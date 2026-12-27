@@ -23,18 +23,12 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 
-/// W21 a49a0a rd u32 (b, off) -> int.
-fn w21_a49a0a_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// W21 a49a0a wr u32 (b, off, v) -> int.
 /// W21 a49a0a rd u64 (b, off) -> int.
 fn w21_a49a0a_rd_u64(b:int, off:int) -> int =
-  w21_a49a0a_rd_u32(b, off) + (w21_a49a0a_rd_u32(b, off + 4) << 32);
+  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
-/// W21 a49a0a wr u64 (b, off, v) -> int.
-fn w21_a49a0a_wr_u64(b:int, off:int, v:int) -> int =
-  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 /// W21 a49a0a cpy step (acc, i, st) -> int.
 fn w21_a49a0a_cpy_step(acc:int, i:int, st:int) -> int =
@@ -46,7 +40,7 @@ fn w21_a49a0a_cpy_step(acc:int, i:int, st:int) -> int =
 /// W21 a49a0a mem cpy (dst, src, n, tmp) -> int.
 fn w21_a49a0a_mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
-  let u = w21_a49a0a_wr_u64(tmp, 0, src) + w21_a49a0a_wr_u64(tmp, 8, dst) in
+  let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
   iterate(w21_a49a0a_cpy_step, n + u * 0, 0, tmp);
 
 /// W21 a49a0a eq step (acc, i, st) -> int.
@@ -58,14 +52,14 @@ fn w21_a49a0a_eq_step(acc:int, i:int, st:int) -> int =
 
 /// W21 a49a0a mem eq (a, b, n, tmp) -> int.
 fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = w21_a49a0a_wr_u64(tmp, 0, a) + w21_a49a0a_wr_u64(tmp, 8, b) in
+  let u = bslice_put_u64_le(tmp, 0, a) + bslice_put_u64_le(tmp, 8, b) in
   iterate(w21_a49a0a_eq_step, n + u * 0, 1, tmp);
 
 /// W23 gs test cap bpf standalone a49a0a find sub (hay, hlen, ndl, nlen, st) -> int.
 fn w23_gs_test_cap_bpf_standalone_a49a0a_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = w21_a49a0a_wr_u64(st, 0, hay) + w21_a49a0a_wr_u64(st, 8, hlen) + w21_a49a0a_wr_u64(st, 16, ndl) + w21_a49a0a_wr_u64(st, 24, nlen) + w21_a49a0a_wr_u64(st, 32, 0) + w21_a49a0a_wr_u64(st, 40, 0) in
+  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
@@ -75,7 +69,7 @@ fn w21_a49a0a_fmt_digits_step(acc:int, i:int, st:int) -> int =
   v == 0 ? acc :
   let d = v % 10 in
   let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = w21_a49a0a_wr_u64(st, 16, v / 10) in
+  let u = bslice_put_u64_le(st, 16, v / 10) in
   (acc + 1) + (w + u) * 0;
 
 /// W21 a49a0a rev digits step (acc, i, st) -> int.
@@ -91,9 +85,9 @@ effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
     0 + r * 0
   ) :
-  let u0 = w21_a49a0a_wr_u64(st, 16, sz) in
+  let u0 = bslice_put_u64_le(st, 16, sz) in
   let cnt = iterate(w21_a49a0a_fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = w21_a49a0a_wr_u64(st, 24, cnt) in
+  let u1 = bslice_put_u64_le(st, 24, cnt) in
   let u2 = iterate(w21_a49a0a_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
@@ -104,7 +98,7 @@ effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
 
 /// W21 a49a0a read all fd (fd, dst, cap, st) -> int.
 fn w21_a49a0a_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = w21_a49a0a_wr_u64(st, 0, 0) + w21_a49a0a_wr_u64(st, 8, fd) + w21_a49a0a_wr_u64(st, 16, dst) + w21_a49a0a_wr_u64(st, 24, cap) in
+  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
   iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 /// W23 gs test cap bpf standalone a49a0a read file (path, dst, cap, st) -> int.
@@ -131,10 +125,10 @@ effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let r1 = in_len > 0 ? sys_pipe2(pfd + r0 * 0 + 8, 0) : (0 + r0 * 0) in
-  let pr = w21_a49a0a_rd_u32(pfd + (r0 + r1) * 0, 0) in
-  let pw = w21_a49a0a_rd_u32(pfd + (r0 + r1) * 0, 4) in
-  let ir = in_len > 0 ? w21_a49a0a_rd_u32(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
-  let iw = in_len > 0 ? w21_a49a0a_rd_u32(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
+  let pr = bslice_get_u32_le(pfd + (r0 + r1) * 0, 0) in
+  let pw = bslice_get_u32_le(pfd + (r0 + r1) * 0, 4) in
+  let ir = in_len > 0 ? bslice_get_u32_le(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
+  let iw = in_len > 0 ? bslice_get_u32_le(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
   let pid = sys_fork() + (pr + pw + ir + iw) * 0 in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
@@ -156,9 +150,9 @@ effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
     let n = w21_a49a0a_read_all_fd(pr + c3 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = w21_a49a0a_rd_u32(wstat + wp * 0, 0) in
+    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
     let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = w21_a49a0a_wr_u64(ctx, 96, n) + w21_a49a0a_wr_u64(ctx, 104, rc) in
+    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
     rc + u * 0
   );
 
@@ -175,8 +169,8 @@ fn w21_a49a0a_has_tok(ctx:int, tok:int, tlen:int) -> int =
 fn w21_a49a0a_run_sh(ctx:int, cmd:int) -> int =
   let pool = w21_a49a0a_rd_u64(ctx, 0) in
   let argv = w21_a49a0a_rd_u64(ctx, 32) in
-  let ui = w21_a49a0a_wr_u64(ctx, 64, 0) + w21_a49a0a_wr_u64(ctx, 72, 0) in
-  let ua = w21_a49a0a_wr_u64(argv, 0, pool + 0) + w21_a49a0a_wr_u64(argv, 8, pool + 8) + w21_a49a0a_wr_u64(argv, 16, cmd) + w21_a49a0a_wr_u64(argv, 24, 0) in
+  let ui = bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) in
+  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 8) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   run_ctx(ctx + (ui + ua) * 0);
 
 /// W23 gs test cap bpf standalone a49a0a file exists (path) -> int.

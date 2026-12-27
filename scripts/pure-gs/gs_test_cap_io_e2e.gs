@@ -1,18 +1,12 @@
 import "std/slice.gs"
 
 
-/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
-fn w21_4ae60d_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w21_4ae60d_rd_u64(b:int, off:int) -> int =
-  w21_4ae60d_rd_u32(b, off) + (w21_4ae60d_rd_u32(b, off + 4) << 32);
+  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
-/// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
-fn w21_4ae60d_wr_u64(b:int, off:int, v:int) -> int =
-  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
 
@@ -20,7 +14,7 @@ fn w21_4ae60d_wr_u64(b:int, off:int, v:int) -> int =
 fn w22_gs_test_cap_io_e2e_4ae60d_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = w21_4ae60d_wr_u64(st, 0, hay) + w21_4ae60d_wr_u64(st, 8, hlen) + w21_4ae60d_wr_u64(st, 16, ndl) + w21_4ae60d_wr_u64(st, 24, nlen) + w21_4ae60d_wr_u64(st, 32, 0) + w21_4ae60d_wr_u64(st, 40, 0) in
+  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
@@ -32,7 +26,7 @@ fn w21_4ae60d_emit_cstr(fd:int, s:int) -> int =
 
 /// Drains file descriptor fd into dst up to cap bytes and returns total read.
 fn w21_4ae60d_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = w21_4ae60d_wr_u64(st, 0, 0) + w21_4ae60d_wr_u64(st, 8, fd) + w21_4ae60d_wr_u64(st, 16, dst) + w21_4ae60d_wr_u64(st, 24, cap) in
+  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
   iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, mmap)
@@ -48,8 +42,8 @@ fn w21_4ae60d_run_ctx(ctx:int) -> int =
   let argv0 = w21_4ae60d_rd_u64(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
-  let pr = w21_4ae60d_rd_u32(pfd + r0 * 0, 0) in
-  let pw = w21_4ae60d_rd_u32(pfd + r0 * 0, 4) in
+  let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
+  let pw = bslice_get_u32_le(pfd + r0 * 0, 4) in
   let pid = sys_fork() + (pr + pw) * 0 in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
@@ -64,9 +58,9 @@ fn w21_4ae60d_run_ctx(ctx:int) -> int =
     let n = w21_4ae60d_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = w21_4ae60d_rd_u32(wstat + wp * 0, 0) in
+    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
     let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = w21_4ae60d_wr_u64(ctx, 96, n) + w21_4ae60d_wr_u64(ctx, 104, rc) in
+    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
     rc + u * 0
   );
 
@@ -85,7 +79,7 @@ effect(fs_ro, proc, mmap)
 fn w21_4ae60d_run_sh(ctx:int, cmd:int) -> int =
   let pool = w21_4ae60d_rd_u64(ctx, 0) in
   let argv = w21_4ae60d_rd_u64(ctx, 32) in
-  let ua = w21_4ae60d_wr_u64(argv, 0, pool + 0) + w21_4ae60d_wr_u64(argv, 8, pool + 10) + w21_4ae60d_wr_u64(argv, 16, cmd) + w21_4ae60d_wr_u64(argv, 24, 0) in
+  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   w21_4ae60d_run_ctx(ctx + ua * 0);
 /// Stores byte value v at offset off inside static test pool buffer p.
 fn w21_4ae60d_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
@@ -237,8 +231,8 @@ fn main(argc_dummy:int) -> int =
   let argv = mem + 16448 in
   let envp = mem + 16576 in
   let out_b = mem + 20480 in
-  let uc = w21_4ae60d_wr_u64(ctx, 0, pool) + w21_4ae60d_wr_u64(ctx, 8, st) + w21_4ae60d_wr_u64(ctx, 16, pfd) + w21_4ae60d_wr_u64(ctx, 24, wstat) + w21_4ae60d_wr_u64(ctx, 32, argv) + w21_4ae60d_wr_u64(ctx, 40, envp) + w21_4ae60d_wr_u64(ctx, 48, out_b) + w21_4ae60d_wr_u64(ctx, 56, 65536) in
-  let ue = w21_4ae60d_wr_u64(envp, 0, pool + 13) + w21_4ae60d_wr_u64(envp, 8, 0) in
+  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
+  let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
   let rc = w21_4ae60d_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = w21_4ae60d_has_tok(ctx, pool + 1857, 12) in
   rc != 0 || ok < 0 ? w21_4ae60d_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :

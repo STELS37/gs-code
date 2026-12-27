@@ -1,8 +1,5 @@
 import "std/slice.gs"
 
-/// W22 gs law check c430fb rd u32 (b, off) -> int.
-fn w22_gs_law_check_c430fb_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// W22 gs law check c430fb wr u32 (b, off, v) -> int.
 /// W22 gs law check c430fb wr u64 (b, off, v) -> int.
@@ -13,7 +10,7 @@ fn w22_gs_law_check_c430fb_wr_u64(b:int, off:int, v:int) -> int =
 
 /// W22 gs law check c430fb rd u64 (b, off) -> int.
 fn w22_gs_law_check_c430fb_rd_u64(b:int, off:int) -> int =
-  w22_gs_law_check_c430fb_rd_u32(b, off) + (w22_gs_law_check_c430fb_rd_u32(b, off + 4) << 32);
+  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 /// W29 law check is ws (c) -> int.
 fn w29_law_check_is_ws(c:int) -> int =

@@ -3,24 +3,17 @@ import "std/slice.gs"
 // Pure-GS zero-libc replacement for scripts/gs-self-test.sh
 // Usage: gs_self_test.elf [--self-test | <repo-root>]
 
-/// Write u32 LE.
-/// Read u32 LE.
-fn w22_gs_self_test_cdc19a_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-/// Write u64 LE.
-fn w22_gs_self_test_cdc19a_wr_u64(b:int, off:int, v:int) -> int =
-  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 /// Read u64 LE.
 fn w22_gs_self_test_cdc19a_rd_u64(b:int, off:int) -> int =
-  w22_gs_self_test_cdc19a_rd_u32(b, off) + (w22_gs_self_test_cdc19a_rd_u32(b, off + 4) << 32);
+  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 
 /// Copy byte from ptr.
 fn w22_gs_self_test_cdc19a_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i, buf_byte(w22_gs_self_test_cdc19a_rd_u64(b, 24), i)) + acc * 0;
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(w22_gs_self_test_cdc19a_rd_u64(b, 24), i)) + acc * 0;
 
 effect(mmap)
 /// Copy bounded C-string from ptr.
@@ -28,7 +21,7 @@ fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
   let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
   let u0 = bslice_put_u32_le(b, 0, dst_off) in
-  let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 24, src_ptr) in
+  let u1 = bslice_put_u64_le(b, 24, src_ptr) in
   let r = iterate(w22_gs_self_test_cdc19a_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
@@ -36,7 +29,7 @@ fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
 /// Compare byte step.
 fn w22_gs_self_test_cdc19a_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i) == buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 4) + i) ? 1 : 0;
+  buf_byte(b, bslice_get_u32_le(b, 0) + i) == buf_byte(b, bslice_get_u32_le(b, 4) + i) ? 1 : 0;
 
 /// Compare buffer slices.
 fn w22_gs_self_test_cdc19a_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
@@ -52,7 +45,7 @@ fn w22_gs_self_test_cdc19a_is_hex_byte(c:int) -> int =
 /// Check hex64 byte step.
 fn w22_gs_self_test_cdc19a_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  w22_gs_self_test_cdc19a_is_hex_byte(buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i));
+  w22_gs_self_test_cdc19a_is_hex_byte(buf_byte(b, bslice_get_u32_le(b, 0) + i));
 
 /// Validate 64-char hex digest.
 fn w22_gs_self_test_cdc19a_is_hex64(b:int, off:int) -> int =
@@ -90,9 +83,9 @@ effect(write, mmap)
 fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let sent = acc % 1048576 in
-  let total = w22_gs_self_test_cdc19a_rd_u32(b, 32) in
+  let total = bslice_get_u32_le(b, 32) in
   done == 1 || sent >= total ? (1048576 + sent) : (
-    let fd = w22_gs_self_test_cdc19a_rd_u32(b, 68) in
+    let fd = bslice_get_u32_le(b, 68) in
     let base = w22_gs_self_test_cdc19a_rd_u64(b, 40) in
     let rem = total - sent in
     let chunk = rem > 32768 ? 32768 : rem in
@@ -105,7 +98,7 @@ effect(write, mmap)
 fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   in_len <= 0 ? 0 : (
     let u0 = bslice_put_u32_le(b, 32, in_len) in
-    let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 40, in_ptr) in
+    let u1 = bslice_put_u64_le(b, 40, in_ptr) in
     (iterate(write_all_step, 512 + (u0 + u1) * 0, 0, b)) % 1048576
   );
 
@@ -115,11 +108,11 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
   (p_in != 0 || p_out != 0) ? 0 : (
-    let in_r = w22_gs_self_test_cdc19a_rd_u32(b, 64) in
-    let in_w = w22_gs_self_test_cdc19a_rd_u32(b, 68) in
-    let out_r = w22_gs_self_test_cdc19a_rd_u32(b, 72) in
-    let out_w = w22_gs_self_test_cdc19a_rd_u32(b, 76) in
-    let env0 = w22_gs_self_test_cdc19a_wr_u64(b, 240, 0) in
+    let in_r = bslice_get_u32_le(b, 64) in
+    let in_w = bslice_get_u32_le(b, 68) in
+    let out_r = bslice_get_u32_le(b, 72) in
+    let out_w = bslice_get_u32_le(b, 76) in
+    let env0 = bslice_put_u64_le(b, 240, 0) in
     let pid = sys_fork() in
     pid == 0 ? (
       let d0 = sys_dup2(in_r, 0) in
@@ -141,7 +134,7 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
       let nout = rn > 0 ? rn : 0 in
       let z = buf_set_byte(b, 4096 + nout, 0) in
       let u0 = bslice_put_u32_le(b, 100, nout) in
-      let raw = w22_gs_self_test_cdc19a_rd_u32(b, 96) in
+      let raw = bslice_get_u32_le(b, 96) in
       let rc = (raw & 127) == 0 ? ((raw >> 8) & 255) : 128 in
       let u1 = bslice_put_u32_le(b, 96, rc) in
       (wr > 0 ? 1 : 0) + (c0 + c1 + c3 + z + u0 + u1) * 0
@@ -156,15 +149,15 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
 
 /// Set exec argv[0].
 fn w22_gs_self_test_cdc19a_set_argv0(b:int, exe_off:int) -> int =
-  w22_gs_self_test_cdc19a_wr_u64(b, 160, b + exe_off) + w22_gs_self_test_cdc19a_wr_u64(b, 168, 0);
+  bslice_put_u64_le(b, 160, b + exe_off) + bslice_put_u64_le(b, 168, 0);
 
 /// Set exec argv[1].
 fn w22_gs_self_test_cdc19a_set_argv1(b:int, exe_off:int, a1_off:int) -> int =
-  w22_gs_self_test_cdc19a_wr_u64(b, 160, b + exe_off) + w22_gs_self_test_cdc19a_wr_u64(b, 168, b + a1_off) + w22_gs_self_test_cdc19a_wr_u64(b, 176, 0);
+  bslice_put_u64_le(b, 160, b + exe_off) + bslice_put_u64_le(b, 168, b + a1_off) + bslice_put_u64_le(b, 176, 0);
 
 /// Write i64 word.
 fn w22_gs_self_test_cdc19a_set_i64_w(b:int, idx:int, v:int) -> int =
-  w22_gs_self_test_cdc19a_wr_u64(b, 256 + idx * 8, v);
+  bslice_put_u64_le(b, 256 + idx * 8, v);
 
 /// Set vector bytes 0..3.
 fn w22_gs_self_test_cdc19a_p03(b:int, w0:int, w1:int, w2:int, w3:int) -> int =
@@ -186,7 +179,7 @@ effect(proc, read, write, close, exit_group, mmap)
 /// Verify i64 test vector.
 fn w22_gs_self_test_cdc19a_check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   let a0 = w22_gs_self_test_cdc19a_set_argv0(b, 2048) in
-  (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && w22_gs_self_test_cdc19a_rd_u32(b, 100) >= 8 && w22_gs_self_test_cdc19a_rd_u64(b, 4096) == exp) ? 1 : 0;
+  (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && w22_gs_self_test_cdc19a_rd_u64(b, 4096) == exp) ? 1 : 0;
 /// Write seed ELF path.
 fn p_seed(b:int, o:int) -> int =
   let w0 = bslice_put_u32_le(b, o + 0, 1953460066) in
@@ -326,7 +319,7 @@ fn p_od(b:int, o:int) -> int =
 effect(write, mmap, fs_ro, proc)
 /// Run internal self-test.
 fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
-  let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 256, 987654321) in
+  let u1 = bslice_put_u64_le(b, 256, 987654321) in
   let ok1 = w22_gs_self_test_cdc19a_rd_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
   let h0 = p_seed(b, 512) in
   let ok2 = w22_gs_self_test_cdc19a_buf_eq_at(b, 512, 512, h0) == 1 ? 1 : 0 in
@@ -372,7 +365,7 @@ fn verify_seed_fallback(b:int, rlen:int) -> int =
     ) : (
       let us2 = w22_gs_self_test_cdc19a_prep_root(b, rlen, 2048) + p_seed(b, 2048 + rlen + 1) in
       let av = w22_gs_self_test_cdc19a_set_argv1(b, 3584 + us2 * 0, 2048) in
-      let rc_ok = (run_child_ptr(b, b + 256, 0 + av * 0) == 1 && w22_gs_self_test_cdc19a_rd_u32(b, 96) == 0 && w22_gs_self_test_cdc19a_rd_u32(b, 100) >= 64) ? 1 : 0 in
+      let rc_ok = (run_child_ptr(b, b + 256, 0 + av * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && bslice_get_u32_le(b, 100) >= 64) ? 1 : 0 in
       let match_ok = (rc_ok == 1 && w22_gs_self_test_cdc19a_buf_eq_at(b, 4096, 8192, 64) == 1) ? 1 : 0 in
       match_ok == 1 ? (
         let w0 = sys_write(1, "GS_NATIVE_SELF_TEST=SEED_PASS (seed=", 36) in

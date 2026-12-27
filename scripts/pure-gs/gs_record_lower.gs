@@ -2,9 +2,6 @@
 // CLI: gs_record_lower.elf <0=lower|1=check> <in_file> [schema1 schema2 ...]
 // Zero recursion, explicit sys_exit, deterministic.
 
-/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
-fn w21_4eb0f8_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w21_4eb0f8_wr_u32(b:int, off:int, v:int) -> int =
@@ -29,8 +26,8 @@ fn w21_4eb0f8_is_alnum(c:int) -> int = (w29_record_low_is_alpha(c) == 1 || w29_r
 
 /// Copies one byte within buffer b during a bounded intra-buffer copy.
 fn w21_4eb0f8_copy_bb_step(acc:int, k:int, b:int) -> int =
-  let dst = w21_4eb0f8_rd_u32(b, 44) in
-  let src = w21_4eb0f8_rd_u32(b, 40) in
+  let dst = bslice_get_u32_le(b, 44) in
+  let src = bslice_get_u32_le(b, 40) in
   buf_set_byte(b, dst + k, buf_byte(b, src + k));
 
 /// Copies len bytes within buffer b from offset src to dst.
@@ -42,8 +39,8 @@ fn w21_4eb0f8_copy_bb(b:int, dst:int, src:int, len:int) -> int =
 /// Compares one byte pair in buffer b and clears match flag on mismatch.
 fn w21_4eb0f8_eq_bb_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
-  let a = w21_4eb0f8_rd_u32(b, 40) in
-  let c = w21_4eb0f8_rd_u32(b, 44) in
+  let a = bslice_get_u32_le(b, 40) in
+  let c = bslice_get_u32_le(b, 44) in
   buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
 /// Returns 1 if slices [a, alen) and [c, clen) in buffer b are equal.
@@ -56,7 +53,7 @@ fn w21_4eb0f8_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
 
 /// Appends len bytes from src into the string pool in buffer b and returns offset.
 fn w21_4eb0f8_pool_intern(b:int, src:int, len:int) -> int =
-  let off = w21_4eb0f8_rd_u32(b, 16) in
+  let off = bslice_get_u32_le(b, 16) in
   let base = 1048576 in
   (off + len + 4 > 2097152) ? (0 - 1) :
   let c = w21_4eb0f8_copy_bb(b, base + off, src, len) in
@@ -66,7 +63,7 @@ fn w21_4eb0f8_pool_intern(b:int, src:int, len:int) -> int =
 
 /// Extracts one decimal digit while formatting an unsigned integer.
 fn w21_4eb0f8_fmt_u_step(acc:int, k:int, b:int) -> int =
-  let v = w21_4eb0f8_rd_u32(b, 88) in
+  let v = bslice_get_u32_le(b, 88) in
   v == 0 ? acc :
   let d = v % 10 in
   let w0 = buf_set_byte(b, 2048 + acc, 48 + d) in
@@ -75,7 +72,7 @@ fn w21_4eb0f8_fmt_u_step(acc:int, k:int, b:int) -> int =
 
 /// Reverses one formatted digit byte into left-to-right order.
 fn w21_4eb0f8_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
-  let n = w21_4eb0f8_rd_u32(b, 92) in
+  let n = bslice_get_u32_le(b, 92) in
   let t = buf_byte(b, 2048 + k) in
   let w0 = buf_set_byte(b, 2048 + k, buf_byte(b, 2048 + n - 1 - k)) in
   let w1 = buf_set_byte(b, 2048 + n - 1 - k, t) in
@@ -223,7 +220,7 @@ effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  w29_record_low_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 /// Trims trailing whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_s(b:int, p:int, l:int) -> int =
@@ -235,7 +232,7 @@ fn w21_4eb0f8_trim_l_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let l = acc % 65536 in
   (done == 1 || l == 0) ? acc :
-  w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
+  w29_record_low_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
 
 /// Trims leading whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
@@ -245,7 +242,7 @@ fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
 /// Validates one character inside a candidate identifier slice.
 fn is_ident_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
-  w21_4eb0f8_is_alnum(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + 1 + k)) == 1 ? 1 : 0;
+  w21_4eb0f8_is_alnum(buf_byte(b, bslice_get_u32_le(b, 52) + 1 + k)) == 1 ? 1 : 0;
 
 /// Returns 1 if slice [p, l) in buffer b is a valid identifier.
 fn w21_4eb0f8_is_ident(b:int, p:int, l:int) -> int =
@@ -266,7 +263,7 @@ fn is_scalar_type(b:int, p:int, l:int) -> int =
 /// Accumulates one decimal digit in unsigned integer parsing.
 fn w22_gs_record_lower_4eb0f8_parse_uint_step(acc:int, k:int, b:int) -> int =
   acc < 0 ? acc :
-  let c = buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + k) in
+  let c = buf_byte(b, bslice_get_u32_le(b, 52) + k) in
   w29_record_low_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
 
 /// Parses an unsigned decimal integer from slice [p, l) in buffer b.
@@ -278,7 +275,7 @@ fn parse_uint_r(b:int, p:int, l:int) -> int =
 /// Scans one byte toward delimiter ch inside the current slice.
 fn w21_4eb0f8_find_char_step(acc:int, k:int, b:int) -> int =
   acc != 4294967295 ? acc :
-  buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + k) == w21_4eb0f8_rd_u32(b, 56) ? k : acc;
+  buf_byte(b, bslice_get_u32_le(b, 52) + k) == bslice_get_u32_le(b, 56) ? k : acc;
 
 /// Returns index of first occurrence of byte ch in [p, l), or -1.
 fn w21_4eb0f8_find_char(b:int, p:int, l:int, ch:int) -> int =
@@ -290,8 +287,8 @@ fn w21_4eb0f8_find_char(b:int, p:int, l:int, ch:int) -> int =
 /// Scans one byte toward top-level delimiter ch tracking nesting depth.
 fn find_dchar_step(acc:int, k:int, b:int) -> int =
   acc != 4294967295 ? acc :
-  let p = w21_4eb0f8_rd_u32(b, 52) in
-  let ch = w21_4eb0f8_rd_u32(b, 56) in
+  let p = bslice_get_u32_le(b, 52) in
+  let ch = bslice_get_u32_le(b, 56) in
   (buf_byte(b, p + k) == ch && buf_byte(b, p + k + 1) == ch) ? k : acc;
 
 /// Returns index of delimiter ch at nesting depth zero in [p, l), or -1.
@@ -307,18 +304,18 @@ fn find_dchar(b:int, p:int, l:int, ch:int) -> int =
 fn find_rec_step(acc:int, i:int, b:int) -> int =
   acc != 4294967295 ? acc :
   let re = 8192 + i * 32 in
-  w21_4eb0f8_eq_bb(b, w21_4eb0f8_rd_u32(b, re), w21_4eb0f8_rd_u32(b, re + 4), w21_4eb0f8_rd_u32(b, 60), w21_4eb0f8_rd_u32(b, 64)) == 1 ? i : acc;
+  w21_4eb0f8_eq_bb(b, bslice_get_u32_le(b, re), bslice_get_u32_le(b, re + 4), bslice_get_u32_le(b, 60), bslice_get_u32_le(b, 64)) == 1 ? i : acc;
 
 /// Returns record table index for name [np, nl), or -1 if absent.
 fn find_rec(b:int, np:int, nl:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 60, np) in
   let u1 = w21_4eb0f8_wr_u32(b, 64, nl) in
-  let r = iterate(find_rec_step, w21_4eb0f8_rd_u32(b, 4) + (u0 + u1) * 0, 4294967295, b) in
+  let r = iterate(find_rec_step, bslice_get_u32_le(b, 4) + (u0 + u1) * 0, 4294967295, b) in
   r == 4294967295 ? (0 - 1) : r;
 
 /// Registers a new record schema entry [np, nl) in buffer b and returns its index.
 fn add_rec(b:int, np:int, nl:int) -> int =
-  let rcnt = w21_4eb0f8_rd_u32(b, 4) in
+  let rcnt = bslice_get_u32_le(b, 4) in
   let off = w21_4eb0f8_pool_intern(b, np, nl) in
   let re = 8192 + rcnt * 32 in
   let w0 = w21_4eb0f8_wr_u32(b, re + 0, off) in
@@ -337,22 +334,22 @@ fn find_fld_step(acc:int, k:int, b:int) -> int =
   res != 65535 ? acc :
   fi == 65535 ? acc :
   let fe = 32768 + fi * 32 in
-  w21_4eb0f8_eq_bb(b, w21_4eb0f8_rd_u32(b, fe), w21_4eb0f8_rd_u32(b, fe + 4), w21_4eb0f8_rd_u32(b, 60), w21_4eb0f8_rd_u32(b, 64)) == 1 ? (65535 * 65536 + fi) :
-  let nxt = w21_4eb0f8_rd_u32(b, fe + 24) in
+  w21_4eb0f8_eq_bb(b, bslice_get_u32_le(b, fe), bslice_get_u32_le(b, fe + 4), bslice_get_u32_le(b, 60), bslice_get_u32_le(b, 64)) == 1 ? (65535 * 65536 + fi) :
+  let nxt = bslice_get_u32_le(b, fe + 24) in
   (nxt == 4294967295 ? 65535 : nxt) * 65536 + 65535;
 
 /// Returns field index for name [np, nl) in record ridx, or -1 if absent.
 fn find_fld(b:int, ridx:int, np:int, nl:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 60, np) in
   let u1 = w21_4eb0f8_wr_u32(b, 64, nl) in
-  let head = w21_4eb0f8_rd_u32(b, 8192 + ridx * 32 + 12) in
+  let head = bslice_get_u32_le(b, 8192 + ridx * 32 + 12) in
   head == 4294967295 ? (0 - 1) :
   let r = (iterate(find_fld_step, 4096 + (u0 + u1) * 0, head * 65536 + 65535, b)) % 65536 in
   r == 65535 ? (0 - 1) : r;
 
 /// Registers a lowered field descriptor for record ridx with word offset and bit specs.
 fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) -> int =
-  let fcnt = w21_4eb0f8_rd_u32(b, 8) in
+  let fcnt = bslice_get_u32_le(b, 8) in
   let off = w21_4eb0f8_pool_intern(b, np, nl) in
   let fe = 32768 + fcnt * 32 in
   let w0 = w21_4eb0f8_wr_u32(b, fe + 0, off) in
@@ -363,7 +360,7 @@ fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) 
   let w5 = w21_4eb0f8_wr_u32(b, fe + 20, a2) in
   let w6 = w21_4eb0f8_wr_u32(b, fe + 24, 4294967295) in
   let re = 8192 + ridx * 32 in
-  let tail = w21_4eb0f8_rd_u32(b, re + 16) in
+  let tail = bslice_get_u32_le(b, re + 16) in
   let wl = tail == 4294967295 ?
     (w21_4eb0f8_wr_u32(b, re + 12, fcnt) + w21_4eb0f8_wr_u32(b, re + 16, fcnt)) :
     (w21_4eb0f8_wr_u32(b, 32768 + tail * 32 + 24, fcnt) + w21_4eb0f8_wr_u32(b, re + 16, fcnt)) in
@@ -372,7 +369,7 @@ fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) 
 
 /// Appends source line slice [lp, ll) into the lowering line table.
 fn add_line(b:int, lp:int, ll:int) -> int =
-  let lcnt = w21_4eb0f8_rd_u32(b, 12) in
+  let lcnt = bslice_get_u32_le(b, 12) in
   let off = w21_4eb0f8_pool_intern(b, lp, ll) in
   let le = 262144 + lcnt * 16 in
   let w0 = w21_4eb0f8_wr_u32(b, le + 0, off) in
@@ -400,14 +397,14 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   find_fld(b, ridx, fp, fl) >= 0 ? die_simple(6) :
   let re = 8192 + ridx * 32 in
   is_scalar_type(b, tp, tl) == 1 ? (
-    let woff = w21_4eb0f8_rd_u32(b, re + 8) in
+    let woff = bslice_get_u32_le(b, re + 8) in
     let af = add_fld(b, ridx, fp, fl, 1, woff, 0, 0) in
     w21_4eb0f8_wr_u32(b, re + 8, woff + 1) + af * 0
   ) :
   (tl >= 6 && buf_byte(b, tp + 3) == 91 && buf_byte(b, tp + tl - 1) == 93 && is_scalar_type(b, tp, 3) == 1) ? (
     let an = parse_uint_r(b, tp + 4, tl - 5) in
     an < 1 ? die_simple(7) :
-    let woff = w21_4eb0f8_rd_u32(b, re + 8) in
+    let woff = bslice_get_u32_le(b, re + 8) in
     let af = add_fld(b, ridx, fp, fl, 2, woff, an, 0) in
     w21_4eb0f8_wr_u32(b, re + 8, woff + an) + af * 0
   ) :
@@ -432,20 +429,20 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
     let lo = parse_uint_r(b, rp, lo_l) in
     let hi = parse_uint_r(b, hp, hl) in
     let pf = find_fld(b, ridx, par_p, par_l) in
-    (pf < 0 || w21_4eb0f8_rd_u32(b, 32768 + pf * 32 + 8) != 1) ? die_simple(9) :
+    (pf < 0 || bslice_get_u32_le(b, 32768 + pf * 32 + 8) != 1) ? die_simple(9) :
     (lo < 0 || hi < lo || hi > 60) ? die_simple(10) :
-    add_fld(b, ridx, fp, fl, 3, w21_4eb0f8_rd_u32(b, 32768 + pf * 32 + 12), lo, hi)
+    add_fld(b, ridx, fp, fl, 3, bslice_get_u32_le(b, 32768 + pf * 32 + 12), lo, hi)
   ) : die_simple(8);
 
 effect(write, exit_group, mmap)
 /// Splits and parses one field declaration inside a record block.
 fn parse_fields_step(acc:int, k:int, b:int) -> int =
-  let p = w21_4eb0f8_rd_u32(b, 172) in
-  let l = w21_4eb0f8_rd_u32(b, 176) in
+  let p = bslice_get_u32_le(b, 172) in
+  let l = bslice_get_u32_le(b, 176) in
   acc >= l ? acc :
   let sc = w21_4eb0f8_find_char(b, p + acc, l - acc, 59) in
   let sl = sc < 0 ? (l - acc) : sc in
-  let ps = parse_one_stmt(b, w21_4eb0f8_rd_u32(b, 68), p + acc, sl) in
+  let ps = parse_one_stmt(b, bslice_get_u32_le(b, 68), p + acc, sl) in
   (sc < 0 ? l : (acc + sc + 1)) + ps * 0;
 
 effect(write, exit_group, mmap)
@@ -466,7 +463,7 @@ fn skip_hws_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  w22_gs_record_lower_4eb0f8_is_hws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  w22_gs_record_lower_4eb0f8_is_hws(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 /// Skips horizontal whitespace starting at index i in [p, l).
 fn skip_hws(b:int, p:int, l:int, i:int) -> int =
@@ -478,7 +475,7 @@ fn w22_gs_record_lower_4eb0f8_skip_alnum_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  w21_4eb0f8_is_alnum(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  w21_4eb0f8_is_alnum(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 /// Skips identifier characters starting at index i in [p, l).
 fn w22_gs_record_lower_4eb0f8_skip_alnum(b:int, p:int, l:int, i:int) -> int =
@@ -512,8 +509,8 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
   let ts = w22_gs_record_lower_4eb0f8_trim_s(b, lp, clen) in
   let cp = lp + ts in
   let cl = w22_gs_record_lower_4eb0f8_trim_l(b, cp, clen - ts) in
-  let is_prim = w21_4eb0f8_rd_u32(b, 28) in
-  w21_4eb0f8_rd_u32(b, 20) == 0 ? (
+  let is_prim = bslice_get_u32_le(b, 28) in
+  bslice_get_u32_le(b, 20) == 0 ? (
     let kwl = rec_kw_len(b, cp, cl) in
     let ok_kw = (kwl > 0 && cl > kwl && w22_gs_record_lower_4eb0f8_is_hws(buf_byte(b, cp + kwl)) == 1) ? 1 : 0 in
     ok_kw == 0 ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
@@ -535,7 +532,7 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
     (is_prim == 1 ? emit_lowered_hdr(b, np, nl) : 0) + pf * 0
   ) : (
     let br = w21_4eb0f8_find_char(b, cp, cl, 125) in
-    let ridx = w21_4eb0f8_rd_u32(b, 24) in
+    let ridx = bslice_get_u32_le(b, 24) in
     let pf = br >= 0 ?
       ((br > 0 ? parse_rec_fields(b, ridx, cp, br) : 0) + w21_4eb0f8_wr_u32(b, 20, 0)) :
       (cl > 0 ? parse_rec_fields(b, ridx, cp, cl) : 0) in
@@ -545,8 +542,8 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
 effect(write, exit_group, mmap)
 /// Reads and splits one line from the current input file buffer.
 fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
-  let flen = w21_4eb0f8_rd_u32(b, 32) in
-  let pos = w21_4eb0f8_rd_u32(b, 36) in
+  let flen = bslice_get_u32_le(b, 32) in
+  let pos = bslice_get_u32_le(b, 36) in
   pos >= flen ? acc :
   let nl = w21_4eb0f8_find_char(b, 3145728 + pos, flen - pos, 10) in
   let rlen0 = nl < 0 ? (flen - pos) : nl in
@@ -569,7 +566,7 @@ fn w21_4eb0f8_parse_file(b:int, fp:int, is_prim:int) -> int =
   let u2 = w21_4eb0f8_wr_u32(b, 20, 0) in
   let u3 = w21_4eb0f8_wr_u32(b, 28, is_prim) in
   let it = iterate(w22_gs_record_lower_4eb0f8_parse_file_step, 32768 + (cl+u0+u1+u2+u3)*0, 0, b) in
-  w21_4eb0f8_rd_u32(b, 20) == 1 ? die_simple(3) : it * 0;
+  bslice_get_u32_le(b, 20) == 1 ? die_simple(3) : it * 0;
 
 // Find matching ')' starting at '(' at cur_p + open_pos
 /// Tracks parenthesis depth while searching for a matching closing parenthesis.
@@ -578,7 +575,7 @@ fn fcp_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let d = (acc / 65536) % 256 in
   let pos = acc % 65536 in
-  let c = buf_byte(b, w21_4eb0f8_rd_u32(b, 96) + pos) in
+  let c = buf_byte(b, bslice_get_u32_le(b, 96) + pos) in
   let nd = c == 40 ? (d + 1) : (c == 41 ? (d - 1) : d) in
   nd == 0 ? (16777216 + pos) : (nd * 65536 + pos + 1);
 
@@ -594,7 +591,7 @@ fn sa_step(acc:int, k:int, b:int) -> int =
   let n = acc / 16777216 in
   let d = (acc / 65536) % 256 in
   let st = acc % 65536 in
-  let ap = w21_4eb0f8_rd_u32(b, 132) in
+  let ap = bslice_get_u32_le(b, 132) in
   let c = buf_byte(b, ap + k) in
   (c == 40 || c == 91 || c == 123) ? (n * 16777216 + (d + 1) * 65536 + st) :
   (c == 41 || c == 93 || c == 125) ? (n * 16777216 + (d - 1) * 65536 + st) :
@@ -623,9 +620,9 @@ fn split_args(b:int, ap:int, al:int) -> int =
 // Find next Ident::Ident in cur_buf[p..cur_l]
 /// Scans one token inside a record projection expression.
 fn ftok_step(acc:int, k:int, b:int) -> int =
-  w21_4eb0f8_rd_u32(b, 112) != 4294967295 ? acc :
-  let cur_p = w21_4eb0f8_rd_u32(b, 96) in
-  let cur_l = w21_4eb0f8_rd_u32(b, 84) in
+  bslice_get_u32_le(b, 112) != 4294967295 ? acc :
+  let cur_p = bslice_get_u32_le(b, 96) in
+  let cur_l = bslice_get_u32_le(b, 84) in
   let s = acc in
   s >= cur_l ? cur_l :
   (w29_record_low_is_alpha(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
@@ -646,33 +643,33 @@ effect(write, exit_group, fs_ro, mmap)
 /// Emits lowered arithmetic projection for a record method call expression.
 fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   let argc = split_args(b, ap, al) in
-  let nxt = w21_4eb0f8_rd_u32(b, 100) in
-  let dp = w21_4eb0f8_rd_u32(b, 104) in
+  let nxt = bslice_get_u32_le(b, 100) in
+  let dp = bslice_get_u32_le(b, 104) in
   let re = 8192 + ridx * 32 in
   // 1. get_<f>
   (ml > 4 && buf_byte(b,mp)==103 && buf_byte(b,mp+1)==101 && buf_byte(b,mp+2)==116 && buf_byte(b,mp+3)==95) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
     let fe = 32768 + fi * 32 in
-    let kind = w21_4eb0f8_rd_u32(b, fe+8) in
-    let off = w21_4eb0f8_rd_u32(b, fe+12) in
+    let kind = bslice_get_u32_le(b, fe+8) in
+    let off = bslice_get_u32_le(b, fe+12) in
     kind == 1 ? (
       (argc != 1 && argc != 2) ? die_simple(14) :
       let d1 = dp_ints_get(b, nxt, dp) in
-      let d2 = dp_put_mem(b, nxt, d1, ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)) in
+      let d2 = dp_put_mem(b, nxt, d1, ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)) in
       let d3 = argc == 1 ? dp_put_u(b, nxt, dp_cs(b, nxt, d2), off) :
-               dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off) in
+               dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off) in
       w21_4eb0f8_wr_u32(b, 104, dp_c0p(b, nxt, d3))
     ) : kind == 3 ? (
       (argc != 1 && argc != 2) ? die_simple(14) :
-      let lo = w21_4eb0f8_rd_u32(b, fe+16) in
-      let hi = w21_4eb0f8_rd_u32(b, fe+20) in
+      let lo = bslice_get_u32_le(b, fe+16) in
+      let hi = bslice_get_u32_le(b, fe+20) in
       let mask = pow2_i(hi - lo + 1) - 1 in
       let d0 = lo == 0 ? dp_put_b(b, nxt, dp, 40) : dp_put_b(b, nxt, dp_put_b(b, nxt, dp, 40), 40) in
       let d1 = dp_ints_get(b, nxt, d0) in
-      let d2 = dp_put_mem(b, nxt, d1, ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)) in
+      let d2 = dp_put_mem(b, nxt, d1, ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)) in
       let d3 = argc == 1 ? dp_put_u(b, nxt, dp_cs(b, nxt, d2), off) :
-               dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off) in
+               dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off) in
       let d4 = dp_c0p(b, nxt, d3) in
       let d5 = lo == 0 ? d4 : dp_put_b(b, nxt, dp_put_u(b, nxt, dp_shr(b, nxt, d4), lo), 41) in
       w21_4eb0f8_wr_u32(b, 104, dp_put_b(b, nxt, dp_put_u(b, nxt, dp_and(b, nxt, d5), mask), 41))
@@ -683,27 +680,27 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
     let fe = 32768 + fi * 32 in
-    let kind = w21_4eb0f8_rd_u32(b, fe+8) in
-    let off = w21_4eb0f8_rd_u32(b, fe+12) in
+    let kind = bslice_get_u32_le(b, fe+8) in
+    let off = bslice_get_u32_le(b, fe+12) in
     kind == 1 ? (
       (argc != 2 && argc != 3) ? die_simple(14) :
       let d1 = dp_ints_set(b, nxt, dp) in
-      let d2 = dp_put_mem(b, nxt, d1, ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)) in
+      let d2 = dp_put_mem(b, nxt, d1, ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)) in
       let d3 = argc == 2 ?
-        dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d2), off)), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228)) :
-        dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off)), ap + w21_4eb0f8_rd_u32(b, 4104), w21_4eb0f8_rd_u32(b, 4232)) in
+        dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d2), off)), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228)) :
+        dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d2), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off)), ap + bslice_get_u32_le(b, 4104), bslice_get_u32_le(b, 4232)) in
       w21_4eb0f8_wr_u32(b, 104, dp_put_b(b, nxt, d3, 41))
     ) : kind == 3 ? (
       (argc != 2 && argc != 3) ? die_simple(14) :
-      let lo = w21_4eb0f8_rd_u32(b, fe+16) in
-      let hi = w21_4eb0f8_rd_u32(b, fe+20) in
+      let lo = bslice_get_u32_le(b, fe+16) in
+      let hi = bslice_get_u32_le(b, fe+20) in
       let mask = pow2_i(hi - lo + 1) - 1 in
       let smask = mask * pow2_i(lo) in
-      let rp = ap + w21_4eb0f8_rd_u32(b, 4096) in let rl = w21_4eb0f8_rd_u32(b, 4224) in
-      let vp = argc == 2 ? (ap + w21_4eb0f8_rd_u32(b, 4100)) : (ap + w21_4eb0f8_rd_u32(b, 4104)) in
-      let vl = argc == 2 ? w21_4eb0f8_rd_u32(b, 4228) : w21_4eb0f8_rd_u32(b, 4232) in
+      let rp = ap + bslice_get_u32_le(b, 4096) in let rl = bslice_get_u32_le(b, 4224) in
+      let vp = argc == 2 ? (ap + bslice_get_u32_le(b, 4100)) : (ap + bslice_get_u32_le(b, 4104)) in
+      let vl = argc == 2 ? bslice_get_u32_le(b, 4228) : bslice_get_u32_le(b, 4232) in
       let ol = argc == 2 ? dp_put_u(b, 4352, 0, off) :
-               dp_put_u(b, 4352, dp_rp_plus(b, 4352, dp_put_mem(b, 4352, dp_put_b(b, 4352, 0, 40), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off) in
+               dp_put_u(b, 4352, dp_rp_plus(b, 4352, dp_put_mem(b, 4352, dp_put_b(b, 4352, 0, 40), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off) in
       // ints_set(r, off, ((ge ^ (ge & smask)) | (((v) & mask) << lo)))
       let d1 = dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_mem(b, nxt, dp_ints_set(b, nxt, dp), rp, rl)), 4352, ol) in
       let d2 = dp_put_b(b, nxt, dp_put_b(b, nxt, dp_cs(b, nxt, d1), 40), 40) in
@@ -720,27 +717,27 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   // 3. extract_<bf>
   (ml > 8 && buf_byte(b,mp)==101 && buf_byte(b,mp+1)==120 && buf_byte(b,mp+2)==116 && buf_byte(b,mp+3)==114 && buf_byte(b,mp+4)==97 && buf_byte(b,mp+5)==99 && buf_byte(b,mp+6)==116 && buf_byte(b,mp+7)==95) ? (
     let fi = find_fld(b, ridx, mp+8, ml-8) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     argc != 1 ? die_simple(14) :
     let fe = 32768 + fi * 32 in
-    let lo = w21_4eb0f8_rd_u32(b, fe+16) in let hi = w21_4eb0f8_rd_u32(b, fe+20) in
+    let lo = bslice_get_u32_le(b, fe+16) in let hi = bslice_get_u32_le(b, fe+20) in
     let mask = pow2_i(hi - lo + 1) - 1 in
     let d0 = lo == 0 ? dp_put_b(b, nxt, dp_put_b(b, nxt, dp, 40), 40) : dp_put_b(b, nxt, dp_put_b(b, nxt, dp_put_b(b, nxt, dp, 40), 40), 40) in
-    let d1 = dp_put_b(b, nxt, dp_put_mem(b, nxt, d0, ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)), 41) in
+    let d1 = dp_put_b(b, nxt, dp_put_mem(b, nxt, d0, ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)), 41) in
     let d2 = lo == 0 ? d1 : dp_put_b(b, nxt, dp_put_u(b, nxt, dp_shr(b, nxt, d1), lo), 41) in
     w21_4eb0f8_wr_u32(b, 104, dp_put_b(b, nxt, dp_put_u(b, nxt, dp_and(b, nxt, d2), mask), 41))
   ) :
   // 4. pack_<bf>
   (ml > 5 && buf_byte(b,mp)==112 && buf_byte(b,mp+1)==97 && buf_byte(b,mp+2)==99 && buf_byte(b,mp+3)==107 && buf_byte(b,mp+4)==95) ? (
     let fi = find_fld(b, ridx, mp+5, ml-5) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     argc != 2 ? die_simple(14) :
     let fe = 32768 + fi * 32 in
-    let lo = w21_4eb0f8_rd_u32(b, fe+16) in let hi = w21_4eb0f8_rd_u32(b, fe+20) in
+    let lo = bslice_get_u32_le(b, fe+16) in let hi = bslice_get_u32_le(b, fe+20) in
     let mask = pow2_i(hi - lo + 1) - 1 in
     let smask = mask * pow2_i(lo) in
-    let wp = ap + w21_4eb0f8_rd_u32(b, 4096) in let wl = w21_4eb0f8_rd_u32(b, 4224) in
-    let vp = ap + w21_4eb0f8_rd_u32(b, 4100) in let vl = w21_4eb0f8_rd_u32(b, 4228) in
+    let wp = ap + bslice_get_u32_le(b, 4096) in let wl = bslice_get_u32_le(b, 4224) in
+    let vp = ap + bslice_get_u32_le(b, 4100) in let vl = bslice_get_u32_le(b, 4228) in
     let d1 = dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_put_b(b, nxt, dp_put_b(b, nxt, dp_put_b(b, nxt, dp, 40), 40), 40), wp, wl), 41) in
     let d2 = dp_put_u(b, nxt, dp_and(b, nxt, dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_put_b(b, nxt, dp_xor_lp(b, nxt, d1), 40), wp, wl), 41)), lo == 0 ? mask : smask) in
     let d3 = dp_or_lp(b, nxt, d2) in
@@ -752,84 +749,84 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   // 5. <arr>_get
   (ml > 4 && buf_byte(b,mp+ml-4)==95 && buf_byte(b,mp+ml-3)==103 && buf_byte(b,mp+ml-2)==101 && buf_byte(b,mp+ml-1)==116) ? (
     let fi = find_fld(b, ridx, mp, ml-4) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
-    let off = w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 12) in
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
+    let off = bslice_get_u32_le(b, 32768 + fi * 32 + 12) in
     (argc != 2 && argc != 3) ? die_simple(14) :
-    let d1 = dp_put_mem(b, nxt, dp_ints_get(b, nxt, dp), ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)) in
+    let d1 = dp_put_mem(b, nxt, dp_ints_get(b, nxt, dp), ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)) in
     let d2 = argc == 2 ?
-      dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d1), off)), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228)), 41) :
-      dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d1), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off)), ap + w21_4eb0f8_rd_u32(b, 4104), w21_4eb0f8_rd_u32(b, 4232)), 41) in
+      dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d1), off)), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228)), 41) :
+      dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d1), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off)), ap + bslice_get_u32_le(b, 4104), bslice_get_u32_le(b, 4232)), 41) in
     w21_4eb0f8_wr_u32(b, 104, dp_c0p(b, nxt, d2))
   ) :
   // 6. <arr>_set
   (ml > 4 && buf_byte(b,mp+ml-4)==95 && buf_byte(b,mp+ml-3)==115 && buf_byte(b,mp+ml-2)==101 && buf_byte(b,mp+ml-1)==116) ? (
     let fi = find_fld(b, ridx, mp, ml-4) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
-    let off = w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 12) in
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
+    let off = bslice_get_u32_le(b, 32768 + fi * 32 + 12) in
     (argc != 3 && argc != 4) ? die_simple(14) :
-    let d1 = dp_put_mem(b, nxt, dp_ints_set(b, nxt, dp), ap + w21_4eb0f8_rd_u32(b, 4096), w21_4eb0f8_rd_u32(b, 4224)) in
+    let d1 = dp_put_mem(b, nxt, dp_ints_set(b, nxt, dp), ap + bslice_get_u32_le(b, 4096), bslice_get_u32_le(b, 4224)) in
     let d2 = argc == 3 ?
-      dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d1), off)), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228)), 41)), ap + w21_4eb0f8_rd_u32(b, 4104), w21_4eb0f8_rd_u32(b, 4232)) :
-      dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d1), ap + w21_4eb0f8_rd_u32(b, 4100), w21_4eb0f8_rd_u32(b, 4228))), off)), ap + w21_4eb0f8_rd_u32(b, 4104), w21_4eb0f8_rd_u32(b, 4232)), 41)), ap + w21_4eb0f8_rd_u32(b, 4108), w21_4eb0f8_rd_u32(b, 4236)) in
+      dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_cs(b, nxt, d1), off)), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228)), 41)), ap + bslice_get_u32_le(b, 4104), bslice_get_u32_le(b, 4232)) :
+      dp_put_mem(b, nxt, dp_cs(b, nxt, dp_put_b(b, nxt, dp_put_mem(b, nxt, dp_plus_lp(b, nxt, dp_put_u(b, nxt, dp_rp_plus(b, nxt, dp_put_mem(b, nxt, dp_cs_lp(b, nxt, d1), ap + bslice_get_u32_le(b, 4100), bslice_get_u32_le(b, 4228))), off)), ap + bslice_get_u32_le(b, 4104), bslice_get_u32_le(b, 4232)), 41)), ap + bslice_get_u32_le(b, 4108), bslice_get_u32_le(b, 4236)) in
     w21_4eb0f8_wr_u32(b, 104, dp_put_b(b, nxt, d2, 41))
   ) : die_simple(16);
 
 effect(write, exit_group, mmap)
 /// Emits lowered constant offset projection for a record attribute expression.
 fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
-  let nxt = w21_4eb0f8_rd_u32(b, 100) in
-  let dp = w21_4eb0f8_rd_u32(b, 104) in
+  let nxt = bslice_get_u32_le(b, 100) in
+  let dp = bslice_get_u32_le(b, 104) in
   let re = 8192 + ridx * 32 in
   (ml == 5 && buf_byte(b,mp)==119 && buf_byte(b,mp+1)==111 && buf_byte(b,mp+2)==114 && buf_byte(b,mp+3)==100 && buf_byte(b,mp+4)==115) ?
-    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, w21_4eb0f8_rd_u32(b, re + 8))) :
+    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, re + 8))) :
   (ml > 4 && buf_byte(b,mp)==111 && buf_byte(b,mp+1)==102 && buf_byte(b,mp+2)==102 && buf_byte(b,mp+3)==95) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
-    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 12)))
+    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 12)))
   ) :
   (ml > 4 && buf_byte(b,mp)==108 && buf_byte(b,mp+1)==101 && buf_byte(b,mp+2)==110 && buf_byte(b,mp+3)==95) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
-    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 16)))
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
+    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 16)))
   ) :
   (ml > 5 && buf_byte(b,mp)==109 && buf_byte(b,mp+1)==97 && buf_byte(b,mp+2)==115 && buf_byte(b,mp+3)==107 && buf_byte(b,mp+4)==95) ? (
     let fi = find_fld(b, ridx, mp+5, ml-5) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     let fe = 32768 + fi * 32 in
-    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, pow2_i(w21_4eb0f8_rd_u32(b, fe+20) - w21_4eb0f8_rd_u32(b, fe+16) + 1) - 1))
+    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, pow2_i(bslice_get_u32_le(b, fe+20) - bslice_get_u32_le(b, fe+16) + 1) - 1))
   ) :
   (ml > 6 && buf_byte(b,mp)==115 && buf_byte(b,mp+1)==104 && buf_byte(b,mp+2)==105 && buf_byte(b,mp+3)==102 && buf_byte(b,mp+4)==116 && buf_byte(b,mp+5)==95) ? (
     let fi = find_fld(b, ridx, mp+6, ml-6) in
-    (fi < 0 || w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
-    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, w21_4eb0f8_rd_u32(b, 32768 + fi * 32 + 16)))
+    (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
+    w21_4eb0f8_wr_u32(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 16)))
   ) : die_simple(16);
 
 effect(write, exit_group, mmap, fs_ro)
 /// Scans one line for record projection calls to lower.
 fn expand_scan_step(acc:int, k:int, b:int) -> int =
-  let cur_p = w21_4eb0f8_rd_u32(b, 96) in
-  let cur_l = w21_4eb0f8_rd_u32(b, 84) in
-  let p = w21_4eb0f8_rd_u32(b, 108) in
+  let cur_p = bslice_get_u32_le(b, 96) in
+  let cur_l = bslice_get_u32_le(b, 84) in
+  let p = bslice_get_u32_le(b, 108) in
   p >= cur_l ? acc :
-  let nxt = w21_4eb0f8_rd_u32(b, 100) in
+  let nxt = bslice_get_u32_le(b, 100) in
   let u_rs = w21_4eb0f8_wr_u32(b, 112, 4294967295) in
   let ft = iterate(ftok_step, cur_l - p + u_rs * 0, p, b) in
-  let rs = w21_4eb0f8_rd_u32(b, 112) in
+  let rs = bslice_get_u32_le(b, 112) in
   rs == 4294967295 ? (
-    let dp = w21_4eb0f8_rd_u32(b, 104) in
+    let dp = bslice_get_u32_le(b, 104) in
     let c = w21_4eb0f8_copy_bb(b, nxt + dp, cur_p + p, cur_l - p) in
     let w0 = w21_4eb0f8_wr_u32(b, 104, dp + (cur_l - p)) in
     let w1 = w21_4eb0f8_wr_u32(b, 108, cur_l) in
     acc + (ft + c + w0 + w1) * 0
   ) : (
-    let dp0 = w21_4eb0f8_rd_u32(b, 104) in
+    let dp0 = bslice_get_u32_le(b, 104) in
     let c0 = w21_4eb0f8_copy_bb(b, nxt + dp0, cur_p + p, rs - p) in
     let dp1 = dp0 + (rs - p) in
     let wd1 = w21_4eb0f8_wr_u32(b, 104, dp1) in
-    let rl = w21_4eb0f8_rd_u32(b, 116) in
-    let ms = w21_4eb0f8_rd_u32(b, 120) in
-    let ml = w21_4eb0f8_rd_u32(b, 124) in
-    let te = w21_4eb0f8_rd_u32(b, 128) in
+    let rl = bslice_get_u32_le(b, 116) in
+    let ms = bslice_get_u32_le(b, 120) in
+    let ml = bslice_get_u32_le(b, 124) in
+    let te = bslice_get_u32_le(b, 128) in
     let ridx = find_rec(b, cur_p + rs, rl) in
     ridx < 0 ? die_simple(11) :
     (te < cur_l && buf_byte(b, cur_p + te) == 40) ? (
@@ -860,14 +857,14 @@ fn expand_scan_step(acc:int, k:int, b:int) -> int =
 effect(write, exit_group, mmap)
 /// Runs one lowering rewrite pass across all buffered source lines.
 fn expand_pass_step(acc:int, k:int, b:int) -> int =
-  w21_4eb0f8_rd_u32(b, 80) == 0 ? acc :
+  bslice_get_u32_le(b, 80) == 0 ? acc :
   let u0 = w21_4eb0f8_wr_u32(b, 80, 0) in
   let u1 = w21_4eb0f8_wr_u32(b, 104, 0) in
   let u2 = w21_4eb0f8_wr_u32(b, 108, 0) in
   let sc = iterate(expand_scan_step, 128 + (u0+u1+u2)*0, 0, b) in
-  let cur = w21_4eb0f8_rd_u32(b, 96) in
-  let nxt = w21_4eb0f8_rd_u32(b, 100) in
-  let nl = w21_4eb0f8_rd_u32(b, 104) in
+  let cur = bslice_get_u32_le(b, 96) in
+  let nxt = bslice_get_u32_le(b, 100) in
+  let nl = bslice_get_u32_le(b, 104) in
   let u3 = w21_4eb0f8_wr_u32(b, 96, nxt) in
   let u4 = w21_4eb0f8_wr_u32(b, 100, cur) in
   let u5 = w21_4eb0f8_wr_u32(b, 84, nl) in
@@ -877,8 +874,8 @@ effect(write, exit_group, mmap)
 /// Validates lowered output invariants for line index li.
 fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
-  let lp = w21_4eb0f8_rd_u32(b, le) in
-  let ll = w21_4eb0f8_rd_u32(b, le + 4) in
+  let lp = bslice_get_u32_le(b, le) in
+  let ll = bslice_get_u32_le(b, le + 4) in
   let cmt = find_dchar(b, lp, ll, 47) in
   let clen = cmt < 0 ? ll : cmt in
   let c0 = w21_4eb0f8_copy_bb(b, 5242880, lp, clen) in
@@ -893,8 +890,8 @@ effect(write, exit_group, mmap)
 /// Writes lowered source line li to stdout.
 fn emit_line_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
-  let lp = w21_4eb0f8_rd_u32(b, le) in
-  let ll = w21_4eb0f8_rd_u32(b, le + 4) in
+  let lp = bslice_get_u32_le(b, le) in
+  let ll = bslice_get_u32_le(b, le + 4) in
   let cmt = find_dchar(b, lp, ll, 47) in
   let clen = cmt < 0 ? ll : cmt in
   let c0 = w21_4eb0f8_copy_bb(b, 5242880, lp, clen) in
@@ -903,8 +900,8 @@ fn emit_line_step(acc:int, li:int, b:int) -> int =
   let u2 = w21_4eb0f8_wr_u32(b, 84, clen) in
   let u3 = w21_4eb0f8_wr_u32(b, 80, 1) in
   let ex = iterate(expand_pass_step, 16 + (c0+u0+u1+u2+u3)*0, 0, b) in
-  let out_p = w21_4eb0f8_rd_u32(b, 96) in
-  let out_l = w21_4eb0f8_rd_u32(b, 84) in
+  let out_p = bslice_get_u32_le(b, 96) in
+  let out_l = bslice_get_u32_le(b, 84) in
   let w1 = out_l > 0 ? sys_write(1, b + out_p, out_l) : 0 in
   let w2 = cmt >= 0 ? sys_write(1, b + lp + cmt, ll - cmt) : 0 in
   let w3 = sys_write(1, "\n", 1) in
@@ -913,12 +910,12 @@ fn emit_line_step(acc:int, li:int, b:int) -> int =
 effect(write, mmap)
 /// Prints schema summary for one field entry of a record.
 fn print_fld_step(acc:int, k:int, b:int) -> int =
-  let fi = w21_4eb0f8_rd_u32(b, 144) in
+  let fi = bslice_get_u32_le(b, 144) in
   fi == 4294967295 ? acc :
   let fe = 32768 + fi * 32 in
-  let f0 = w21_4eb0f8_rd_u32(b, 164) == 0 ? sys_write(1, ",", 1) : w21_4eb0f8_wr_u32(b, 164, 0) in
-  let f1 = sys_write(1, b + w21_4eb0f8_rd_u32(b, fe), w21_4eb0f8_rd_u32(b, fe + 4)) in
-  let nxt = w21_4eb0f8_rd_u32(b, fe + 24) in
+  let f0 = bslice_get_u32_le(b, 164) == 0 ? sys_write(1, ",", 1) : w21_4eb0f8_wr_u32(b, 164, 0) in
+  let f1 = sys_write(1, b + bslice_get_u32_le(b, fe), bslice_get_u32_le(b, fe + 4)) in
+  let nxt = bslice_get_u32_le(b, fe + 24) in
   let u = w21_4eb0f8_wr_u32(b, 144, nxt) in
   acc + (f0 + f1 + u) * 0;
 
@@ -927,11 +924,11 @@ effect(write, mmap)
 fn print_rec_step(acc:int, i:int, b:int) -> int =
   let re = 8192 + i * 32 in
   let w0 = sys_write(1, "RECORD ", 7) in
-  let w1 = sys_write(1, b + w21_4eb0f8_rd_u32(b, re), w21_4eb0f8_rd_u32(b, re + 4)) in
+  let w1 = sys_write(1, b + bslice_get_u32_le(b, re), bslice_get_u32_le(b, re + 4)) in
   let w2 = sys_write(1, " words=", 7) in
-  let w3 = w21_4eb0f8_wr_u(b, w21_4eb0f8_rd_u32(b, re + 8)) in
+  let w3 = w21_4eb0f8_wr_u(b, bslice_get_u32_le(b, re + 8)) in
   let w4 = sys_write(1, " fields=", 8) in
-  let u0 = w21_4eb0f8_wr_u32(b, 144, w21_4eb0f8_rd_u32(b, re + 12)) in
+  let u0 = w21_4eb0f8_wr_u32(b, 144, bslice_get_u32_le(b, re + 12)) in
   let u1 = w21_4eb0f8_wr_u32(b, 164, 1) in
   let pf = iterate(print_fld_step, 512 + (w0+w1+w2+w3+w4+u0+u1)*0, 0, b) in
   let w5 = sys_write(1, "\n", 1) in
@@ -952,8 +949,8 @@ fn run_lower(ac:int, mode:int, b:int) -> int =
   let u4 = w21_4eb0f8_wr_u32(b, 16, 0) in
   let ns = ac > 3 ? iterate(w22_gs_record_lower_4eb0f8_parse_schemas_step, (ac - 3) + (u0+u1+u2+u3+u4)*0, 0, b) : 0 in
   let pm = w21_4eb0f8_parse_file(b, cli_argv_ptr(2), 1 + ns * 0) in
-  let rcnt = w21_4eb0f8_rd_u32(b, 4) in
-  let lcnt = w21_4eb0f8_rd_u32(b, 12) in
+  let rcnt = bslice_get_u32_le(b, 4) in
+  let lcnt = bslice_get_u32_le(b, 12) in
   let res = mode == 1 ? (
     let pr = iterate(print_rec_step, rcnt + pm * 0, 0, b) in
     let el = iterate(emit_line_check_step, lcnt + pr * 0, 0, b) in

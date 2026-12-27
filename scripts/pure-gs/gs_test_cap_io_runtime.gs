@@ -1,18 +1,12 @@
 import "std/slice.gs"
 
 
-/// Cior rd u32 (b, off) -> int.
-fn cior_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Cior wr u32 (b, off, v) -> int.
 /// Cior rd u64 (b, off) -> int.
 fn cior_rd_u64(b:int, off:int) -> int =
-  cior_rd_u32(b, off) + (cior_rd_u32(b, off + 4) << 32);
+  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
-/// Cior wr u64 (b, off, v) -> int.
-fn cior_wr_u64(b:int, off:int, v:int) -> int =
-  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
 
@@ -20,7 +14,7 @@ fn cior_wr_u64(b:int, off:int, v:int) -> int =
 fn w22_gs_test_cap_io_runtime_061ca0_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = cior_wr_u64(st, 0, hay) + cior_wr_u64(st, 8, hlen) + cior_wr_u64(st, 16, ndl) + cior_wr_u64(st, 24, nlen) + cior_wr_u64(st, 32, 0) + cior_wr_u64(st, 40, 0) in
+  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
@@ -32,7 +26,7 @@ fn cior_emit_cstr(fd:int, s:int) -> int =
 
 /// Cior read all fd (fd, dst, cap, st) -> int.
 fn cior_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = cior_wr_u64(st, 0, 0) + cior_wr_u64(st, 8, fd) + cior_wr_u64(st, 16, dst) + cior_wr_u64(st, 24, cap) in
+  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
   iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, mmap)
@@ -48,8 +42,8 @@ fn cior_run_ctx(ctx:int) -> int =
   let argv0 = cior_rd_u64(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
-  let pr = cior_rd_u32(pfd + r0 * 0, 0) in
-  let pw = cior_rd_u32(pfd + r0 * 0, 4) in
+  let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
+  let pw = bslice_get_u32_le(pfd + r0 * 0, 4) in
   let pid = sys_fork() + (pr + pw) * 0 in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
@@ -64,9 +58,9 @@ fn cior_run_ctx(ctx:int) -> int =
     let n = cior_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = cior_rd_u32(wstat + wp * 0, 0) in
+    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
     let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = cior_wr_u64(ctx, 96, n) + cior_wr_u64(ctx, 104, rc) in
+    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
     rc + u * 0
   );
 
@@ -85,7 +79,7 @@ effect(fs_ro, proc, mmap)
 fn cior_run_sh(ctx:int, cmd:int) -> int =
   let pool = cior_rd_u64(ctx, 0) in
   let argv = cior_rd_u64(ctx, 32) in
-  let ua = cior_wr_u64(argv, 0, pool + 0) + cior_wr_u64(argv, 8, pool + 10) + cior_wr_u64(argv, 16, cmd) + cior_wr_u64(argv, 24, 0) in
+  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   cior_run_ctx(ctx + ua * 0);
 /// Cior set b (p, off, v) -> int.
 fn cior_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
@@ -279,8 +273,8 @@ fn main(argc_dummy:int) -> int =
   let argv = mem + 16448 in
   let envp = mem + 16576 in
   let out_b = mem + 20480 in
-  let uc = cior_wr_u64(ctx, 0, pool) + cior_wr_u64(ctx, 8, st) + cior_wr_u64(ctx, 16, pfd) + cior_wr_u64(ctx, 24, wstat) + cior_wr_u64(ctx, 32, argv) + cior_wr_u64(ctx, 40, envp) + cior_wr_u64(ctx, 48, out_b) + cior_wr_u64(ctx, 56, 65536) in
-  let ue = cior_wr_u64(envp, 0, pool + 13) + cior_wr_u64(envp, 8, 0) in
+  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
+  let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
   let rc = cior_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = cior_has_tok(ctx, pool + 2429, 11) in
   rc != 0 || ok < 0 ? cior_fail_msg(pool + 2541 + (rc + ok) * 0, 1) :

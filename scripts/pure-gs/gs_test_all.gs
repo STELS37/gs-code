@@ -25,9 +25,6 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-/// Read u32 LE.
-fn w23_gs_test_all_d785eb_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w0 = wr_u32(b, off, v & 4294967295) in
@@ -54,8 +51,8 @@ effect(mmap) fn fmt_u_dig_step(acc:int, i:int, b:int) -> int =
   ((v / 10) * 65536) + (pos - 1) + _w * 0;
 
 effect(mmap) fn copy_dig_step(a:int, i:int, b2:int) -> int =
-  let out = w23_gs_test_all_d785eb_rd_u32(b2, 8184) in
-  let start = w23_gs_test_all_d785eb_rd_u32(b2, 8188) in
+  let out = bslice_get_u32_le(b2, 8184) in
+  let start = bslice_get_u32_le(b2, 8188) in
   buf_set_byte(b2, out + i, buf_byte(b2, start + i)) + a * 0;
 
 effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
@@ -152,7 +149,7 @@ effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landl
   cpid == 0 ? (let _x = sys_execve(path, b + 2048, b + 2064) in sys_exit(255 + _x * 0)) :
   let _w = sys_wait4(cpid, b + 2080, 0, 0) in
   let _u = sys_unlinkat(-100, path, 0) in
-  let status = w23_gs_test_all_d785eb_rd_u32(b, 2080 + (_w + _u) * 0) in
+  let status = bslice_get_u32_le(b, 2080 + (_w + _u) * 0) in
   (status & 127) != 0 ? -1 : ((status >> 8) & 255);
 
 effect(openat, read, close) fn file_exists(path:int) -> int =
@@ -173,7 +170,7 @@ effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1
   cpid < 0 ? 127 :
   cpid == 0 ? (let _x = sys_execve(bin, b + 3072, b + 3104) in sys_exit(127 + _x * 0)) :
   let _w = sys_wait4(cpid, b + 3112, 0, 0) in
-  let st = w23_gs_test_all_d785eb_rd_u32(b, 3112 + _w * 0) in
+  let st = bslice_get_u32_le(b, 3112 + _w * 0) in
   (st & 127) != 0 ? 128 : ((st >> 8) & 255);
 
 /// Match CLI flag exactly.
