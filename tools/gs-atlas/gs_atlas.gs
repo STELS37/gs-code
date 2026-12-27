@@ -309,7 +309,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_freshness(mem:int, require_fp:int) -> int
     ) : 0
   ) : (
     let rbuf = mem + 4770512 in
-    let fn_n = sys_read(ffd, rbuf, 128) in let fcl = sys_close(ffd) in
+    let fn_n = sys_read(ffd, rbuf, 160) in let fcl = sys_close(ffd) in
     let ctx = mem + 1024 in let dbuf = mem + 1052672 + 32768 in
     let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
     let i1 = ga_put64(ctx, 32, 0) + ga_put64(ctx, 40, 0) + ga_put64(ctx, 144, mem) + ga_put64(ctx, 488, 0) in
@@ -318,11 +318,12 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_freshness(mem:int, require_fp:int) -> int
     let pcnt = buf_u64(wctx0, 488) in
     let ord = mem + 47630000 in
     let wctx1 = pcnt > 1 ? ga_msort_all(wctx0, ord, mem + 47664000, pcnt) : wctx0 in
-    let fp_ok = ga_fp_compute(mem, ord, pcnt + (wctx1 & 0)) in
+    let is_v1 = (fn_n == 112 && buf_u64(rbuf, 0) == 5139525221647025713) ? 1 : 0 in
+    let is_v2 = (fn_n == 128 && buf_u64(rbuf, 0) == 5139525221647025714) ? 1 : 0 in
+    let fp_ok = (is_v1 == 1 || is_v2 == 1) ? ga_fp_compute(mem, ord, pcnt + (wctx1 & 0), is_v1) : 0 in
     let st = mem + 47700000 in
     let out_ok = ga_fp_outputs_ok(mem) in
-    let ok = (fn_n == 112 && out_ok == 1 && fp_ok == 1 &&
-              buf_u64(rbuf, 0) == 5139525221647025713 &&
+    let ok = ((is_v1 == 1 || is_v2 == 1) && out_ok == 1 && fp_ok == 1 &&
               buf_u64(rbuf, 8) == pcnt &&
               buf_u64(rbuf, 16) == buf_u64(st, 384) &&
               buf_u64(rbuf, 24) == buf_u64(st, 392)) ? 1 : 0 in
@@ -3044,15 +3045,30 @@ effect(mmap) fn ga_fp_self_path(p:int) -> int =
            buf_set_byte(p, 12, 120) + buf_set_byte(p, 13, 101) + buf_set_byte(p, 14, 0) in
   p + ((u0 + u1) & 0);
 
-/// Compute snapshot fingerprint over self exe, roadmap, and all sorted .gs files.
+/// Compute self binary (/proc/self/exe) stat fingerprint into st+416 (h1) and st+424 (h2).
+/// Returns 1 if stat succeeded, 0 otherwise.
+effect(mmap, fs_ro) fn ga_fp_self_compute(st:int, mem:int) -> int =
+  let rc = sys_stat(ga_fp_self_path(mem + 4770320), st) in
+  rc != 0 ? (let u = ga_put64(st, 416, 0) + ga_put64(st, 424, 0) in 0 + (u & 0)) : (
+    let ino = buf_u64(st, 8) in let sz = buf_u64(st, 48) in
+    let mt_s = buf_u64(st, 88) in let mt_ns = buf_u64(st, 96) in
+    let sh1 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(1469598103934665603, ino), sz), mt_s), mt_ns) in
+    let sh2 = ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(1469598103934665603, ino), mt_ns), sz), mt_s) in
+    1 + ((ga_put64(st, 416, sh1) + ga_put64(st, 424, sh2)) & 0)
+  );
+
+/// Compute snapshot fingerprint over roadmap and all sorted .gs files (v2 tree-only when mix_self==0; legacy v1 when mix_self==1).
+/// Also writes /proc/self/exe stat fingerprint into st+416/st+424 so sync stays binary-aware without causing spurious check E_ATLAS_STALE.
 /// Returns 1 if fingerprint computed cleanly (miss==0), 0 otherwise.
-effect(mmap, fs_ro) fn ga_fp_compute(mem:int, ord:int, pcnt:int) -> int =
+effect(mmap, fs_ro) fn ga_fp_compute(mem:int, ord:int, pcnt:int, mix_self:int) -> int =
   let st = mem + 47700000 in
   let u0 = ga_put64(st, 384, 1469598103934665603) + ga_put64(st, 392, 1469598103934665603 ^ pcnt) +
            ga_put64(st, 400, 0) + ga_put64(st, 408, mem) in
-  let u1 = ga_fp_stat_mix(st, ga_fp_self_path(mem + 4770320), 14) in let u2 = ga_fp_stat_mix(st, ga_path_kind(mem + 2048, 1), 27) in
-  let r = pcnt > 0 ? iterate(ga_fp_file_step, pcnt, st + ((u0 + u1 + u2) & 0), ord) : (st + ((u0 + u1 + u2) & 0)) in
-  buf_u64(r, 400) == 0 ? 1 : 0;
+  let us = mix_self == 1 ? ga_fp_stat_mix(st, ga_fp_self_path(mem + 4770320), 14) : 0 in
+  let u2 = ga_fp_stat_mix(st, ga_path_kind(mem + 2048, 1), 27) in
+  let r = pcnt > 0 ? iterate(ga_fp_file_step, pcnt, st + ((u0 + us + u2) & 0), ord) : (st + ((u0 + us + u2) & 0)) in
+  let sf = mix_self == 0 ? ga_fp_self_compute(st, mem) : 1 in
+  (buf_u64(r, 400) == 0 && sf == 1) ? 1 : 0;
 
 /// Check that a single atlas output file exists and is non-empty.
 effect(mmap, fs_ro) fn ga_fp_one_ok(st:int, p:int, kind:int) -> int =
@@ -3089,25 +3105,28 @@ effect(mmap, fs_rw) fn ga_print_sync_vals(vals:int, sc:int) -> int =
   sys_write(1, " dangling=", 10) + ga_write_u64(1, buf_u64(vals, 72), sc) +
   sys_write(1, "\n", 1);
 
-/// Try loading and matching .gs-cache/gs-atlas-sync.fp (112B). On hit, prints cached summary line and returns 1.
+/// Try loading and matching .gs-cache/gs-atlas-sync.fp (v2, 128B: tree fp + binary self fp).
+/// On hit, prints cached summary line and returns 1.
 effect(mmap, fs_ro, fs_rw) fn ga_fp_try_hit(mem:int, pcnt:int) -> int =
   ga_fp_outputs_ok(mem) == 0 ? 0 : (
     let st = mem + 47700000 in let rbuf = mem + 4770512 in
     let sc = mem + 1052672 + 16384 in let fd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 131072, 0) in
     fd < 0 ? 0 : (
-      let n = sys_read(fd, rbuf, 128) in let cl = sys_close(fd) in
-      let ok = (n == 112 && buf_u64(rbuf, 0) == 5139525221647025713 &&
+      let n = sys_read(fd, rbuf, 160) in let cl = sys_close(fd) in
+      let ok = (n == 128 && buf_u64(rbuf, 0) == 5139525221647025714 &&
                 buf_u64(rbuf, 8) == pcnt &&
                 buf_u64(rbuf, 16) == buf_u64(st, 384) &&
-                buf_u64(rbuf, 24) == buf_u64(st, 392)) ? 1 : 0 in
+                buf_u64(rbuf, 24) == buf_u64(st, 392) &&
+                buf_u64(rbuf, 112) == buf_u64(st, 416) &&
+                buf_u64(rbuf, 120) == buf_u64(st, 424)) ? 1 : 0 in
       ok == 1 ? (let w = ga_print_sync_vals(rbuf + 32, sc) in 1 + ((cl + w) & 0)) : (0 + (cl & 0))
     )
   );
 
-/// Save snapshot fingerprint and 10 u64 counters into .gs-cache/gs-atlas-sync.fp (112B).
+/// Save snapshot fingerprint (v2 tree fp + binary self fp) and 10 u64 counters into .gs-cache/gs-atlas-sync.fp (128B).
 effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, uctx:int, dang:int) -> int =
   let st = mem + 47700000 in let rbuf = mem + 4770512 in
-  let u0 = ga_put64(rbuf, 0, 5139525221647025713) + ga_put64(rbuf, 8, pcnt) +
+  let u0 = ga_put64(rbuf, 0, 5139525221647025714) + ga_put64(rbuf, 8, pcnt) +
            ga_put64(rbuf, 16, buf_u64(st, 384)) + ga_put64(rbuf, 24, buf_u64(st, 392)) in
   let u1 = ga_put64(rbuf, 32, buf_u64(wctx, 16)) + ga_put64(rbuf, 40, buf_u64(wctx, 24)) +
            ga_put64(rbuf, 48, buf_u64(wctx, 32)) + ga_put64(rbuf, 56, buf_u64(wctx, 40)) +
@@ -3115,14 +3134,15 @@ effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_fp_save(mem:int
   let u2 = ga_put64(rbuf, 72, buf_u64(wctx, 56)) + ga_put64(rbuf, 80, buf_u64(wctx, 64)) +
            ga_put64(rbuf, 88, buf_u64(fctx, 432)) + ga_put64(rbuf, 96, buf_u64(uctx, 280)) +
            ga_put64(rbuf, 104, dang) in
+  let u3 = ga_put64(rbuf, 112, buf_u64(st, 416)) + ga_put64(rbuf, 120, buf_u64(st, 424)) in
   let fp_p = ga_fp_cache_path(mem + 4770256) in
   let fp_tmp = ga_tmp_path(mem + 47710448, fp_p, mem + 1052672 + 16384) in
   let umk = buf_set_byte(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + buf_set_byte(fp_p, 9, 47) in
   let fd = sys_openat(0 - 100, fp_tmp + (umk & 0), 131649, 420) in
-  fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
-    let w = sys_write(fd, rbuf, 112) in
-    let _cm = ga_atomic_commit_fd(fd, fp_tmp, fp_p, w == 112 ? 1 : 0) in
-    (u0 + u1 + u2 + _cm) & 0
+  fd < 0 ? (0 + ((u0 + u1 + u2 + u3) & 0)) : (
+    let w = sys_write(fd, rbuf, 128) in
+    let _cm = ga_atomic_commit_fd(fd, fp_tmp, fp_p, w == 128 ? 1 : 0) in
+    (u0 + u1 + u2 + u3 + _cm) & 0
   );
 
 /// Execute full live self-syncing scan and regenerate all Living Atlas artifacts.
@@ -3307,7 +3327,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
   let ilut = iterate(ga_init_id_lut_step, 256, mem + 1052672 + 8192, 0) in let i6 = (i4 + i5 + i7 + i8 + i9 + ilut) & 0 in let iq = buf_set_byte(mem + 4096, 0, 46) + buf_set_byte(mem + 4096, 1, 0) in
   let wctx0 = iterate(ga_walk_step, 4096, ctx + ((i0 + i1 + i2 + i3 + i6 + iq) & 0), dbuf) in let pcnt = buf_u64(wctx0, 488) in
   let ord = mem + 47630000 in let wctx1 = pcnt > 1 ? ga_msort_all(wctx0, ord, mem + 47664000, pcnt) : wctx0 in
-  let fp_ok = is_gc == 0 ? ga_fp_compute(mem, ord, pcnt) : 0 in
+  let fp_ok = is_gc == 0 ? ga_fp_compute(mem, ord, pcnt, 0) : 0 in
   let fp_hit = (force_full == 0 && fp_ok == 1) ? ga_fp_try_hit(mem, pcnt) : 0 in
   fp_hit == 1 ? 0 : (
     let wctx2 = pcnt > 0 ? iterate(ga_register_sorted_step, pcnt, wctx1, ord) : wctx1 in

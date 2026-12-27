@@ -5,10 +5,6 @@ set -eu
 if [ -x /usr/local/bin/gs-pre-commit ]; then
   git diff --cached --name-only --diff-filter=ACM | /usr/local/bin/gs-pre-commit || exit 1
 fi
-# GS-ATLAS-1: fail-closed Living Atlas check (all atlas files + roadmap target paths exist)
-if [ -x /usr/local/bin/gs-atlas ] && git diff --cached --name-only --diff-filter=ACMRD | grep -qE '(\.gs$|^std/|^evolution/atlas-|^apps/pure-gs/gs\.projects\.jsonl$)'; then
-  env -i PATH="" /usr/local/bin/gs-atlas check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
-fi
 # GS Code pre-commit hook (Phase 0 v2.0): content-addressed SHA-256 binary cache (<20ms warm).
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
@@ -44,6 +40,21 @@ gs_cached_bin() {
 
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
 STAGED_ALL="$(git diff --cached --name-only)"
+
+# GS-ATLAS-1: fail-closed Living Atlas check (prefer repo-source cached gs_atlas.elf over live /usr/local/bin/gs-atlas)
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '(\.gs$|^std/|^evolution/atlas-|^apps/pure-gs/gs\.projects\.jsonl$)'; then
+  ATLAS_BIN=""
+  if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-atlas/gs_atlas.gs" ]; then
+    ATLAS_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_ATLAS compile)" >&2; exit 1; }
+  elif [ -x "$ROOT/.gs-cache/cas/gs_atlas.elf" ]; then
+    ATLAS_BIN="$ROOT/.gs-cache/cas/gs_atlas.elf"
+  elif [ -x /usr/local/bin/gs-atlas ]; then
+    ATLAS_BIN="/usr/local/bin/gs-atlas"
+  fi
+  if [ -n "$ATLAS_BIN" ]; then
+    env -i PATH="" "$ATLAS_BIN" check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
+  fi
+fi
 
 # GS_UNIFIED_PRECOMMIT_FACADE: zero-libc pure-GS pre-commit-check (NEW_NON_GS, STD_GATE_GS, TRACKED_ELF<=7, stages SHA256SUMS 6/6)
 if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ] && [ -x "$SEED" ]; then
