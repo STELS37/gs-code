@@ -261,12 +261,12 @@ effect(mmap, write) fn w28_land_emit_u64(st:int, fd:int, v:int) -> int =
   v == 0 ?
   (let z = buf_set_byte(st, 4096, 48) in
    let w = sys_write(fd, st + 4096, 1) in
-   st + ((z + w) & 0)) :
+   w == 1 ? st + (z & 0) : w28_land_sset(st + (z & 0), 0, 2)) :
   (let st1 = w28_land_sset(w28_land_sset(st, 0, v), 1, 0) in
    let st2 = iterate(put_u64_step, 20, st1) in
    let n = w23_gs_land_d99c9f_sget(st2, 1) in
    let w = sys_write(fd, st2 + 4201 - n, n) in
-   st2 + (w & 0));
+   w == n ? st2 : w28_land_sset(st2, 0, 2));
 
 /// Print gs_land CLI usage message to stdout.
 effect(mmap, write) fn w28_land_emit_usage(st:int) -> int =
