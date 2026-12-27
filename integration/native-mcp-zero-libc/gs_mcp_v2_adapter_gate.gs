@@ -45,11 +45,9 @@ fn ad_get64(b:int, o:int) -> int =
 fn ad_build_sa(sa:int, tag:int) -> int =
   let _f = ad_put16(sa, 0, 1) in
   let _z = ad_sb(sa, 2, 0) in
-  let _0 = ad_sb(sa, 3, 103) in let _1 = ad_sb(sa, 4, 115) in let _2 = ad_sb(sa, 5, 95) in
-  let _3 = ad_sb(sa, 6, 109) in let _4 = ad_sb(sa, 7, 99) in let _5 = ad_sb(sa, 8, 112) in
-  let _6 = ad_sb(sa, 9, 95) in let _7 = ad_sb(sa, 10, 118) in let _8 = ad_sb(sa, 11, 50) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = ad_sb(sa, 11, 50) in
   let _9 = ad_sb(sa, 12, 95) in let _a = ad_sb(sa, 13, 97) in let _b = ad_sb(sa, 14, tag) in
-  15 + ((_f + _z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 8-byte GMV2 header: returns pay_len (0..256) on valid, -1 on corrupt/truncated
 /// Validates the framing header of an incoming MCP v2 adapter frame.
@@ -153,32 +151,30 @@ effect(pure) fn ad_put_dec(b:int, off:int, v:int) -> int =
 
 /// Writes the final adapter gate metrics summary line to stdout.
 effect(write) fn ad_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
-  let _0 = ad_sb(out, 0, 77) in let _1 = ad_sb(out, 1, 67) in let _2 = ad_sb(out, 2, 80) in
-  let _3 = ad_sb(out, 3, 95) in let _4 = ad_sb(out, 4, 86) in let _5 = ad_sb(out, 5, 50) in
-  let _6 = ad_sb(out, 6, 95) in let _7 = ad_sb(out, 7, 65) in let _8 = ad_sb(out, 8, 68) in
+  let _0 = (buf_set_u64(out, 0, 4710539081800500045) & 0) in let _8 = ad_sb(out, 8, 68) in
   let _9 = ad_sb(out, 9, 65) in let _a = ad_sb(out, 10, 80) in let _b = ad_sb(out, 11, 84) in
   let _c = ad_sb(out, 12, 69) in let _d = ad_sb(out, 13, 82) in let _e = ad_sb(out, 14, 61) in
   let _st = pass == 1 ?
-    (ad_sb(out, 15, 80) + ad_sb(out, 16, 65) + ad_sb(out, 17, 83) + ad_sb(out, 18, 83)) :
-    (ad_sb(out, 15, 70) + ad_sb(out, 16, 65) + ad_sb(out, 17, 73) + ad_sb(out, 18, 76)) in
-  let d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _st) & 0 in
+    ((buf_set_u64(out, 15, 1397965136) & 0)) :
+    ((buf_set_u64(out, 15, 1279869254) & 0)) in
+  let d = (_0 + _8 + _9 + _a + _b + _c + _d + _e + _st) & 0 in
   let _k = ad_sb(out, 19 + d, 32) + ad_sb(out, 20, 111) + ad_sb(out, 21, 107) + ad_sb(out, 22, 61) in
   let o1 = ad_put_dec(out, 23 + (_k & 0), okc) in
   let _s = ad_sb(out, o1, 47) in
   let o2 = ad_put_dec(out, o1 + 1 + (_s & 0), total) in
-  let _p = ad_sb(out, o2, 32) + ad_sb(out, o2+1, 112) + ad_sb(out, o2+2, 53) + ad_sb(out, o2+3, 48) + ad_sb(out, o2+4, 61) in
+  let _p = (buf_set_u64(out, o2, 262801813536) & 0) in
   let o3 = ad_put_dec(out, o2 + 5 + (_p & 0), p50) in
-  let _q = ad_sb(out, o3, 32) + ad_sb(out, o3+1, 112) + ad_sb(out, o3+2, 57) + ad_sb(out, o3+3, 53) + ad_sb(out, o3+4, 61) in
+  let _q = (buf_set_u64(out, o3, 262885961760) & 0) in
   let o4 = ad_put_dec(out, o3 + 5 + (_q & 0), p95) in
-  let _r = ad_sb(out, o4, 32) + ad_sb(out, o4+1, 112) + ad_sb(out, o4+2, 57) + ad_sb(out, o4+3, 57) + ad_sb(out, o4+4, 61) in
+  let _r = (buf_set_u64(out, o4, 262953070624) & 0) in
   let o5 = ad_put_dec(out, o4 + 5 + (_r & 0), p99) in
-  let _m = ad_sb(out, o5, 32) + ad_sb(out, o5+1, 109) + ad_sb(out, o5+2, 97) + ad_sb(out, o5+3, 120) + ad_sb(out, o5+4, 61) in
+  let _m = (buf_set_u64(out, o5, 264012655904) & 0) in
   let o6 = ad_put_dec(out, o5 + 5 + (_m & 0), mx) in
-  let _rc = ad_sb(out, o6, 32) + ad_sb(out, o6+1, 114) + ad_sb(out, o6+2, 101) + ad_sb(out, o6+3, 99) + ad_sb(out, o6+4, 61) in
+  let _rc = (buf_set_u64(out, o6, 263660597792) & 0) in
   let o7 = ad_put_dec(out, o6 + 5 + (_rc & 0), rec) in
-  let _ng = ad_sb(out, o7, 32) + ad_sb(out, o7+1, 110) + ad_sb(out, o7+2, 101) + ad_sb(out, o7+3, 103) + ad_sb(out, o7+4, 61) in
+  let _ng = (buf_set_u64(out, o7, 263727705632) & 0) in
   let o8 = ad_put_dec(out, o7 + 5 + (_ng & 0), neg) in
-  let _fl = ad_sb(out, o8, 32) + ad_sb(out, o8+1, 102) + ad_sb(out, o8+2, 100) + ad_sb(out, o8+3, 108) + ad_sb(out, o8+4, 61) in
+  let _fl = (buf_set_u64(out, o8, 263811524128) & 0) in
   let o9 = ad_put_dec(out, o8 + 5 + (_fl & 0), fdl) in
   let _nl = ad_sb(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));

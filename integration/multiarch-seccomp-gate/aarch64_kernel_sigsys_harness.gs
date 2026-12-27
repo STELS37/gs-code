@@ -144,8 +144,7 @@ effect(mmap) fn kh_check_prof(b:int, src:int, st:int, p:int) -> int =
   let _s = kh_p64(st, 16, b + kh_filt_off()) + kh_p64(st, 24, src + boff) in
   let _cp = iterate(kh_copy_s, n_insns * 8, 0, st) in
   let total = kh_filt_off() + n_insns * 8 in
-  let _eh = kh_sb(b, 0, 127) + kh_sb(b, 1, 69) + kh_sb(b, 2, 76) + kh_sb(b, 3, 70) +
-            kh_sb(b, 4, 2) + kh_sb(b, 5, 1) + kh_sb(b, 6, 1) +
+  let _eh = (buf_set_u64(b, 0, 282584257676671) & 0) +
             kh_p16(b, 16, 2) + kh_p16(b, 18, 183) + kh_p32(b, 20, 1) +
             kh_p64(b, 24, kh_base_va() + kh_prologue_off()) + kh_p64(b, 32, 64) +
             kh_p16(b, 52, 64) + kh_p16(b, 54, 56) + kh_p16(b, 56, 1) in
@@ -166,11 +165,9 @@ effect(mmap) fn kh_check_prof(b:int, src:int, st:int, p:int) -> int =
 
 /// Writes the harness OK status line to stdout.
 effect(mmap) fn kh_write_ok(b:int) -> int =
-  let _0 = kh_sb(b, 0, 65) + kh_sb(b, 1, 54) + kh_sb(b, 2, 52) + kh_sb(b, 3, 95) in
-  let _1 = kh_sb(b, 4, 75) + kh_sb(b, 5, 72) + kh_sb(b, 6, 65) + kh_sb(b, 7, 82) in
-  let _2 = kh_sb(b, 8, 78) + kh_sb(b, 9, 69) + kh_sb(b, 10, 83) + kh_sb(b, 11, 83) in
-  let _3 = kh_sb(b, 12, 95) + kh_sb(b, 13, 79) + kh_sb(b, 14, 75) + kh_sb(b, 15, 10) in
-  16 + ((_0 + _1 + _2 + _3) & 0);
+  let _0 = buf_set_u64(b, 0, 5927098073153287745) in
+  let _1 = buf_set_u64(b, 8, 741773834471032142) in
+  16 + ((_0 + _1) & 0);
 
 effect(fs_ro, write, mmap, exit_group)
 /// Entry point for aarch64_kernel_sigsys_harness CLI.

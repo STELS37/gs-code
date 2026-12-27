@@ -47,11 +47,9 @@ fn pp_get64(b:int, o:int) -> int =
 fn pp_build_sa(sa:int, tag:int) -> int =
   let _f = pp_put16(sa, 0, 1) in
   let _z = pp_sb(sa, 2, 0) in
-  let _0 = pp_sb(sa, 3, 103) in let _1 = pp_sb(sa, 4, 115) in let _2 = pp_sb(sa, 5, 95) in
-  let _3 = pp_sb(sa, 6, 109) in let _4 = pp_sb(sa, 7, 99) in let _5 = pp_sb(sa, 8, 112) in
-  let _6 = pp_sb(sa, 9, 95) in let _7 = pp_sb(sa, 10, 118) in let _8 = pp_sb(sa, 11, 50) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = pp_sb(sa, 11, 50) in
   let _9 = pp_sb(sa, 12, 95) in let _a = pp_sb(sa, 13, 112) in let _b = pp_sb(sa, 14, tag) in
-  15 + ((_f + _z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
 /// Validates the framing header of an incoming MCP v2 pipeline frame.
@@ -219,31 +217,29 @@ fn pp_put_dec(b:int, off:int, v:int) -> int =
 /// Writes the final pipeline gate metrics summary line to stdout.
 effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_PIPE="
-  let _0 = pp_sb(out, 0, 77) in let _1 = pp_sb(out, 1, 67) in let _2 = pp_sb(out, 2, 80) in
-  let _3 = pp_sb(out, 3, 95) in let _4 = pp_sb(out, 4, 86) in let _5 = pp_sb(out, 5, 50) in
-  let _6 = pp_sb(out, 6, 95) in let _7 = pp_sb(out, 7, 80) in let _8 = pp_sb(out, 8, 73) in
+  let _0 = (buf_set_u64(out, 0, 5791402992369419085) & 0) in let _8 = pp_sb(out, 8, 73) in
   let _9 = pp_sb(out, 9, 80) in let _a = pp_sb(out, 10, 69) in let _b = pp_sb(out, 11, 61) in
   let _st = pass == 1 ?
-    (pp_sb(out, 12, 80) + pp_sb(out, 13, 65) + pp_sb(out, 14, 83) + pp_sb(out, 15, 83)) :
-    (pp_sb(out, 12, 70) + pp_sb(out, 13, 65) + pp_sb(out, 14, 73) + pp_sb(out, 15, 76)) in
-  let d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _st) & 0 in
+    ((buf_set_u64(out, 12, 1397965136) & 0)) :
+    ((buf_set_u64(out, 12, 1279869254) & 0)) in
+  let d = (_0 + _8 + _9 + _a + _b + _st) & 0 in
   let _k = pp_sb(out, 16 + d, 32) + pp_sb(out, 17, 111) + pp_sb(out, 18, 107) + pp_sb(out, 19, 61) in
   let o1 = pp_put_dec(out, 20 + (_k & 0), okc) in
   let _s = pp_sb(out, o1, 47) in
   let o2 = pp_put_dec(out, o1 + 1 + (_s & 0), total) in
-  let _p = pp_sb(out, o2, 32) + pp_sb(out, o2+1, 112) + pp_sb(out, o2+2, 53) + pp_sb(out, o2+3, 48) + pp_sb(out, o2+4, 61) in
+  let _p = (buf_set_u64(out, o2, 262801813536) & 0) in
   let o3 = pp_put_dec(out, o2 + 5 + (_p & 0), p50) in
-  let _q = pp_sb(out, o3, 32) + pp_sb(out, o3+1, 112) + pp_sb(out, o3+2, 57) + pp_sb(out, o3+3, 53) + pp_sb(out, o3+4, 61) in
+  let _q = (buf_set_u64(out, o3, 262885961760) & 0) in
   let o4 = pp_put_dec(out, o3 + 5 + (_q & 0), p95) in
-  let _r = pp_sb(out, o4, 32) + pp_sb(out, o4+1, 112) + pp_sb(out, o4+2, 57) + pp_sb(out, o4+3, 57) + pp_sb(out, o4+4, 61) in
+  let _r = (buf_set_u64(out, o4, 262953070624) & 0) in
   let o5 = pp_put_dec(out, o4 + 5 + (_r & 0), p99) in
-  let _m = pp_sb(out, o5, 32) + pp_sb(out, o5+1, 109) + pp_sb(out, o5+2, 97) + pp_sb(out, o5+3, 120) + pp_sb(out, o5+4, 61) in
+  let _m = (buf_set_u64(out, o5, 264012655904) & 0) in
   let o6 = pp_put_dec(out, o5 + 5 + (_m & 0), mx) in
-  let _rc = pp_sb(out, o6, 32) + pp_sb(out, o6+1, 114) + pp_sb(out, o6+2, 101) + pp_sb(out, o6+3, 99) + pp_sb(out, o6+4, 61) in
+  let _rc = (buf_set_u64(out, o6, 263660597792) & 0) in
   let o7 = pp_put_dec(out, o6 + 5 + (_rc & 0), rec) in
-  let _ng = pp_sb(out, o7, 32) + pp_sb(out, o7+1, 110) + pp_sb(out, o7+2, 101) + pp_sb(out, o7+3, 103) + pp_sb(out, o7+4, 61) in
+  let _ng = (buf_set_u64(out, o7, 263727705632) & 0) in
   let o8 = pp_put_dec(out, o7 + 5 + (_ng & 0), neg) in
-  let _fl = pp_sb(out, o8, 32) + pp_sb(out, o8+1, 102) + pp_sb(out, o8+2, 100) + pp_sb(out, o8+3, 108) + pp_sb(out, o8+4, 61) in
+  let _fl = (buf_set_u64(out, o8, 263811524128) & 0) in
   let o9 = pp_put_dec(out, o8 + 5 + (_fl & 0), fdl) in
   let _nl = pp_sb(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));

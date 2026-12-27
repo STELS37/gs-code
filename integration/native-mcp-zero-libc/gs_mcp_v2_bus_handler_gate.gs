@@ -50,11 +50,9 @@ fn bh_get64(b:int, o:int) -> int =
 fn bh_build_sa(sa:int, tag:int) -> int =
   let _f = bh_put16(sa, 0, 1) in
   let _z = bh_sb(sa, 2, 0) in
-  let _0 = bh_sb(sa, 3, 103) in let _1 = bh_sb(sa, 4, 115) in let _2 = bh_sb(sa, 5, 95) in
-  let _3 = bh_sb(sa, 6, 109) in let _4 = bh_sb(sa, 7, 99) in let _5 = bh_sb(sa, 8, 112) in
-  let _6 = bh_sb(sa, 9, 95) in let _7 = bh_sb(sa, 10, 118) in let _8 = bh_sb(sa, 11, 50) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = bh_sb(sa, 11, 50) in
   let _9 = bh_sb(sa, 12, 95) in let _a = bh_sb(sa, 13, 98) in let _b = bh_sb(sa, 14, tag) in
-  15 + ((_f + _z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
 /// Validates the framing header of an incoming MCP v2 bus frame.
@@ -235,34 +233,32 @@ effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
 /// Writes the final gate metrics summary line to stdout.
 effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_BUS="
-  let _0 = bh_sb(out, 0, 77) in let _1 = bh_sb(out, 1, 67) in let _2 = bh_sb(out, 2, 80) in
-  let _3 = bh_sb(out, 3, 95) in let _4 = bh_sb(out, 4, 86) in let _5 = bh_sb(out, 5, 50) in
-  let _6 = bh_sb(out, 6, 95) in let _7 = bh_sb(out, 7, 66) in let _8 = bh_sb(out, 8, 85) in
+  let _0 = (buf_set_u64(out, 0, 4782596675838427981) & 0) in let _8 = bh_sb(out, 8, 85) in
   let _9 = bh_sb(out, 9, 83) in let _a = bh_sb(out, 10, 61) in
   let _st = pass == 1 ?
-    (bh_sb(out, 11, 80) + bh_sb(out, 12, 65) + bh_sb(out, 13, 83) + bh_sb(out, 14, 83)) :
-    (bh_sb(out, 11, 70) + bh_sb(out, 12, 65) + bh_sb(out, 13, 73) + bh_sb(out, 14, 76)) in
-  let d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _st) & 0 in
+    ((buf_set_u64(out, 11, 1397965136) & 0)) :
+    ((buf_set_u64(out, 11, 1279869254) & 0)) in
+  let d = (_0 + _8 + _9 + _a + _st) & 0 in
   let _k = bh_sb(out, 15 + d, 32) + bh_sb(out, 16, 111) + bh_sb(out, 17, 107) + bh_sb(out, 18, 61) in
   let o1 = bh_put_dec(out, 19 + (_k & 0), okc) in
   let _s = bh_sb(out, o1, 47) in
   let o2 = bh_put_dec(out, o1 + 1 + (_s & 0), total) in
-  let _ss = bh_sb(out, o2, 32) + bh_sb(out, o2+1, 115) + bh_sb(out, o2+2, 101) + bh_sb(out, o2+3, 115) + bh_sb(out, o2+4, 115) + bh_sb(out, o2+5, 61) + bh_sb(out, o2+6, 50) in
-  let _sq = bh_sb(out, o2+7 + (_ss & 0), 32) + bh_sb(out, o2+8, 115) + bh_sb(out, o2+9, 101) + bh_sb(out, o2+10, 113) + bh_sb(out, o2+11, 61) in
+  let _ss = (buf_set_u64(out, o2, 14141314902094624) & 0) in
+  let _sq = bh_sb(out, o2+7 + (_ss & 0), 32) + (buf_set_u64(out, o2 + 8, 1030841715) & 0) in
   let o3 = bh_put_dec(out, o2 + 12 + (_sq & 0), seq) in
-  let _p = bh_sb(out, o3, 32) + bh_sb(out, o3+1, 112) + bh_sb(out, o3+2, 53) + bh_sb(out, o3+3, 48) + bh_sb(out, o3+4, 61) in
+  let _p = (buf_set_u64(out, o3, 262801813536) & 0) in
   let o4 = bh_put_dec(out, o3 + 5 + (_p & 0), p50) in
-  let _q = bh_sb(out, o4, 32) + bh_sb(out, o4+1, 112) + bh_sb(out, o4+2, 57) + bh_sb(out, o4+3, 53) + bh_sb(out, o4+4, 61) in
+  let _q = (buf_set_u64(out, o4, 262885961760) & 0) in
   let o5 = bh_put_dec(out, o4 + 5 + (_q & 0), p95) in
-  let _r = bh_sb(out, o5, 32) + bh_sb(out, o5+1, 112) + bh_sb(out, o5+2, 57) + bh_sb(out, o5+3, 57) + bh_sb(out, o5+4, 61) in
+  let _r = (buf_set_u64(out, o5, 262953070624) & 0) in
   let o6 = bh_put_dec(out, o5 + 5 + (_r & 0), p99) in
-  let _m = bh_sb(out, o6, 32) + bh_sb(out, o6+1, 109) + bh_sb(out, o6+2, 97) + bh_sb(out, o6+3, 120) + bh_sb(out, o6+4, 61) in
+  let _m = (buf_set_u64(out, o6, 264012655904) & 0) in
   let o7 = bh_put_dec(out, o6 + 5 + (_m & 0), mx) in
-  let _rc = bh_sb(out, o7, 32) + bh_sb(out, o7+1, 114) + bh_sb(out, o7+2, 101) + bh_sb(out, o7+3, 99) + bh_sb(out, o7+4, 61) in
+  let _rc = (buf_set_u64(out, o7, 263660597792) & 0) in
   let o8 = bh_put_dec(out, o7 + 5 + (_rc & 0), rec) in
-  let _ng = bh_sb(out, o8, 32) + bh_sb(out, o8+1, 110) + bh_sb(out, o8+2, 101) + bh_sb(out, o8+3, 103) + bh_sb(out, o8+4, 61) in
+  let _ng = (buf_set_u64(out, o8, 263727705632) & 0) in
   let o9 = bh_put_dec(out, o8 + 5 + (_ng & 0), neg) in
-  let _fl = bh_sb(out, o9, 32) + bh_sb(out, o9+1, 102) + bh_sb(out, o9+2, 100) + bh_sb(out, o9+3, 108) + bh_sb(out, o9+4, 61) in
+  let _fl = (buf_set_u64(out, o9, 263811524128) & 0) in
   let o10 = bh_put_dec(out, o9 + 5 + (_fl & 0), fdl) in
   let _nl = bh_sb(out, o10, 10) in
   sys_write(1, out, o10 + 1 + (_nl & 0));
