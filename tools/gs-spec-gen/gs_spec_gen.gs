@@ -305,7 +305,7 @@ fn main(x:int) -> int =
   let pm_1024_1 = k_put_u64_le(st, 1032, 8535293461668259174) in
   let pm_1024_2 = buf_set_byte(st, 1040, 0) in
   let fd1 = sys_openat(0 - 100, st + 1024 + (pm_1024_0 + pm_1024_1 + pm_1024_2) * 0, 131072, 0) in
-  fd1 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_std_manifest\n", 41) in sys_exit(1 + e * 0)) :
+  fd1 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_std_manifest (run from repo root)\n", 62) in sys_exit(1 + e * 0)) :
   let nr1 = sys_read(fd1, mbuf, 65535) in
   let cl1 = sys_close(fd1) in
   nr1 <= 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=empty_std_manifest\n", 39) in sys_exit(1 + (e + cl1) * 0)) :

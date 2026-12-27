@@ -1793,9 +1793,9 @@ effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
   let _p4 = sys_write(fd, "fn check_argc(argc:int) -> int =\n", 33) in
   let _p5 = sys_write(fd, "  (argc >= 1 ? 0 : 1);\n", 23) in
   let _p6 = sys_write(fd, "\n", 1) in
-  let _p7 = sys_write(fd, "fn main(argc:int, argv:int) -> int =\n", 37) in
-  let _p8 = sys_write(fd, "  let dummy = (argv == 0 ? 0 : 0) in\n", 37) in
-  let _p9 = sys_write(fd, "  check_argc(argc + dummy);\n", 28) in
+  let _p7 = sys_write(fd, "effect(write) fn main(argc:int, argv:int) -> int =\n", 51) in
+  let _p8 = sys_write(fd, "  let dummy = (argc + argv) & 0 in\n", 35) in
+  let _p9 = sys_write(fd, "  check_argc(cli_argc() + dummy);\n", 34) in
   10 + ((_p0 + _p1 + _p2a + _p2b + _p2c + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9) & 0);
 /// Write pure-GS script template scaffold into buffer.
 effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
@@ -1810,7 +1810,7 @@ effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
   let _p6 = sys_write(fd, "fn is_valid(v:int) -> int =\n", 28) in
   let _p7 = sys_write(fd, "  (v >= 0 ? 1 : 0);\n", 20) in
   let _p8 = sys_write(fd, "\n", 1) in
-  let _p9 = sys_write(fd, "fn main(x:int) -> int =\n", 24) in
+  let _p9 = sys_write(fd, "effect(write) fn main(x:int) -> int =\n", 38) in
   let _p10 = sys_write(fd, "  let res = compute(20, 2) + x in\n", 34) in
   let _p11 = sys_write(fd, "  let ok = is_valid(res) in\n", 28) in
   let _p12 = sys_write(fd, "  (ok == 1 ? 0 : 1);\n", 21) in
