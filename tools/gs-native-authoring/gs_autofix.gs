@@ -247,13 +247,13 @@ fn O_m_ksig() -> int = 624;      // "KERNEL_SIGNAL="
 /// Helper function O_p_ksrc handling O p ksrc.
 fn O_p_ksrc() -> int = 656;      // "/tools/gs-native-authoring/authoring_kernel.gs"
 /// Helper function O_p_kelf handling O p kelf.
-fn O_p_kelf() -> int = 720;      // "/tools/gs-native-authoring/gs_authoring_kernel.elf"
+fn O_p_kelf() -> int = 720;      // "/.gs-cache/cas/gs_authoring_kernel.elf"
 /// Helper function O_p_acore handling O p acore.
 fn O_p_acore() -> int = 784;     // "/.gs-cache/cas/gs_native_authoring_core_pure.elf"
 /// Helper function O_p_wcore handling O p wcore.
 fn O_p_wcore() -> int = 880;     // "/.gs-cache/cas/gs_native_wp_repair_core_pure.elf"
 /// Helper function O_p_bsh handling O p bsh.
-fn O_p_bsh() -> int = 976;       // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh"
+fn O_p_bsh() -> int = 976;       // "--det-compile" (repurposed from removed legacy build_and_test.sh)
 /// Apply autofix transformation for gs autofix 283134 O p comp.
 fn w22_gs_autofix_283134_O_p_comp() -> int = 1056;     // "/bootstrap/gs-seed.x86_64.elf"
 
@@ -335,14 +335,12 @@ fn init_strs_e(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 24, 110, 103, 47, 97, 117, 116, 104, 111) +
   w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 32, 114, 105, 110, 103, 95, 107, 101, 114) +
   w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 40, 110, 101, 108, 46, 103, 115, 0, 0) +
-  // "/tools/gs-native-authoring/gs_authoring_kernel.elf" (50)
-  w22_gs_autofix_283134_ps8(s, O_p_kelf(), 47, 116, 111, 111, 108, 115, 47, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 8, 115, 45, 110, 97, 116, 105, 118, 101) +
-  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 16, 45, 97, 117, 116, 104, 111, 114, 105) +
-  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 24, 110, 103, 47, 103, 115, 95, 97, 117) +
-  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 32, 116, 104, 111, 114, 105, 110, 103, 95) +
-  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 40, 107, 101, 114, 110, 101, 108, 46, 101) +
-  w22_gs_autofix_283134_ps4(s, O_p_kelf() + 48, 108, 102, 0, 0);
+  // "/.gs-cache/cas/gs_authoring_kernel.elf" (39)
+  w22_gs_autofix_283134_ps8(s, O_p_kelf(), 47, 46, 103, 115, 45, 99, 97, 99) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 8, 104, 101, 47, 99, 97, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 16, 115, 95, 97, 117, 116, 104, 111, 114) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 24, 105, 110, 103, 95, 107, 101, 114, 110) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 32, 101, 108, 46, 101, 108, 102, 0, 0);
 
 /// Helper function init_strs_f handling init strs f.
 fn init_strs_f(s:int) -> int =
@@ -368,16 +366,9 @@ fn init_strs_g(s:int) -> int =
 
 /// Helper function init_strs_h handling init strs h.
 fn init_strs_h(s:int) -> int =
-  // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh" (68)
-  w22_gs_autofix_283134_ps8(s, O_p_bsh(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 48, 118, 50, 47, 98, 117, 105, 108, 100) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 56, 95, 97, 110, 100, 95, 116, 101, 115) +
-  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 64, 116, 46, 115, 104, 0, 0, 0, 0) +
+  // "--det-compile" (13)
+  w22_gs_autofix_283134_ps8(s, O_p_bsh(), 45, 45, 100, 101, 116, 45, 99, 111) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 8, 109, 112, 105, 108, 101, 0, 0, 0) +
   // "/bootstrap/gs-seed.x86_64.elf" (29)
   w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp(), 47, 98, 111, 111, 116, 115, 116, 114) +
   w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp() + 8, 97, 112, 47, 103, 115, 45, 115, 101) +
@@ -674,21 +665,18 @@ fn afx_run_build(ctx:int) -> int =
   let av = buf_u64(ctx, 24) in
   let ev = buf_u64(ctx, 32) in
   let stp = buf_u64(ctx, 16) in
-  let sh = s + O_sh() in
   let comp = buf_u64(ctx, 88) in
   let u1 =
     buf_set_u64(av, 0, comp) +
-    buf_set_u64(av, 8, buf_u64(ctx, 48)) +
-    buf_set_u64(av, 16, buf_u64(ctx, 56)) +
-    buf_set_u64(av, 24, s + w22_gs_autofix_283134_O_f_reg()) +
-    buf_set_u64(av, 32, s + O_one()) +
-    buf_set_u64(av, 40, s + w22_gs_autofix_283134_O_f_scl()) +
-    buf_set_u64(av, 48, s + O_zero()) +
-    buf_set_u64(av, 56, 0) in
-  let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
-  rc1 != 0 ? rc1 :
-  let u2 = buf_set_u64(av, 0, sh) + buf_set_u64(av, 8, buf_u64(ctx, 80)) + buf_set_u64(av, 16, 0) in
-  spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
+    buf_set_u64(av, 8, s + O_p_bsh()) +
+    buf_set_u64(av, 16, buf_u64(ctx, 48)) +
+    buf_set_u64(av, 24, buf_u64(ctx, 56)) +
+    buf_set_u64(av, 32, s + w22_gs_autofix_283134_O_f_reg()) +
+    buf_set_u64(av, 40, s + O_one()) +
+    buf_set_u64(av, 48, s + w22_gs_autofix_283134_O_f_scl()) +
+    buf_set_u64(av, 56, s + O_zero()) +
+    buf_set_u64(av, 64, 0) in
+  spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0);
 
 /// Run verification check for autofix run selftest.
 fn w34_autofix_run_selftest(ctx:int) -> int =
