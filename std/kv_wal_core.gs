@@ -17,7 +17,6 @@
 //   s[7]  : last_val_quoted (0=unquoted, 1=single, 2=double)
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
-import "std/math.gs"
 import "std/binary.gs"
 /// KV write-ahead log (WAL) core: kv cc is ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ctrl(b:int) -> int = (b < 32 && b != 9) || b == 127 ? 1 : 0;

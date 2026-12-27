@@ -4,8 +4,6 @@
 // === begin std/uri.gs ===
 // Canonical GS Standard Library: std/uri (ABI v1)
 // RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment).
-import "std/hdr_status.gs"
-import "std/math.gs"
 
 /// [url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;

@@ -4,7 +4,6 @@
 // === begin std/ip.gs ===
 // Canonical GS Standard Library: std/ip (ABI v1)
 // Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts.
-import "std/hdr_status.gs"
 
 /// [net core proto] std ip cidr prefix ok. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn std_ip_cidr_prefix_ok(p:int) -> int = (p >= 0 && p <= 32) ? 1 : 0;
@@ -20,7 +19,6 @@ fn std_ip_valid_v4(a:int, b:int, c:int, d:int) -> int =
 // === begin std/net-address.gs ===
 // Canonical GS Standard Library: std/net-address (ABI v1)
 // Scalar contract facade matching src/stdlib/net-address.gs (no duplicated engine).
-import "std/math.gs"
 
 /// [net core proto] std net is ipv4 octet. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_net_is_ipv4_octet(v:int) -> int =

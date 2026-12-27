@@ -5,7 +5,6 @@
 // Canonical GS Standard Library: std/cbor (ABI v1)
 // RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null).
 import "std/hdr_status.gs"
-import "std/bits.gs"
 
 /// [codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cbor_major(b:int) -> int = (b >> 5) & 7;

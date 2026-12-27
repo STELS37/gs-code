@@ -158,7 +158,6 @@ fn pcap_validate_pkt(incl_len: int, orig_len: int, snaplen: int, ts_sub: int, is
 // === begin std/glob.gs ===
 // Canonical GS Standard Library: std/glob (ABI v1)
 // Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune).
-import "std/math.gs"
 
 /// [fs path archive] std glob is meta. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_glob_is_meta(b:int) -> int =

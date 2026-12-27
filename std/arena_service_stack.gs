@@ -9,8 +9,6 @@ import "std/codec_json.gs"
 import "std/net_tls.gs"
 import "std/http_core.gs"
 import "std/net_dns.gs"
-import "std/hdr_status.gs"
-import "std/bits.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).

@@ -28,7 +28,6 @@ fn dotenv_key_char_ok(c: int) -> int =
 //   s[6] : comment_lines
 //   s[7] : blank_lines
 //   s[16..23] : parser state scratch
-import "std/math.gs"
 import "std/unicode_text.gs"
 
 /// [codec config] std ini is comment. Params: (b). Returns: int (negative/non-zero signals contract error).

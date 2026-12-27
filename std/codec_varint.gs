@@ -4,7 +4,6 @@
 // === begin std/netstring.gs ===
 // Canonical GS Standard Library: std/netstring (ABI v1)
 // djb Netstrings canonical <len>:<bytes>, framing contracts (zero heap, strict bounds).
-import "std/math.gs"
 // === end std/netstring.gs ===
 
 // === begin std/tlv_ber.gs ===
@@ -26,7 +25,6 @@ fn ber_len_bytes_ok(n: int) -> int =
 // === begin std/varint.gs ===
 // Canonical GS Standard Library: std/varint (ABI v1)
 // Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection.
-import "std/hdr_status.gs"
 import "std/bits.gs"
 
 /// [codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).

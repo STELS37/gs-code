@@ -1,6 +1,5 @@
 import "std/binary.gs"
 import "std/sha256.gs"
-import "std/bits.gs"
 // std/sha256_fast_stream.gs
 // Reusable pure-GS zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers.
 // Uses buf_u64/buf_set_u64 with 4x message-schedule expansion and 8x round unrolling.

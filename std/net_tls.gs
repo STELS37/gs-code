@@ -10,7 +10,6 @@
 import "std/hdr_status.gs"
 import "std/sha256.gs"
 import "std/crypto_aead_hash.gs"
-import "std/sha256-protocol.gs"
 
 // Protocol versions and fixed framing sizes (RFC 8446 §4, §5)
 /// TLS 1.3 handshake/record framing: std tls13 legacy version. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

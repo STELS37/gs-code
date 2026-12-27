@@ -14,7 +14,6 @@ fn std_png_dec_workspace_words(scanline_words:int) -> int =
 // === begin std/png.gs ===
 // Canonical GS Standard Library: std/png (ABI v1)
 // Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
-import "std/binary.gs"
 
 
 /// [png raster] std png row stride. Params: (width, bpp). Returns: int (negative/non-zero signals contract error).

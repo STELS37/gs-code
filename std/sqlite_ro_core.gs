@@ -5,7 +5,6 @@
 // Canonical GS Standard Library: std/sqlite-ro (ABI v1)
 // Zero-libc read-only SQLite3 v3 header (100 bytes) & B-tree page validator.
 // No libsqlite3, no Python, no shell sqlite3 binary required for format/health checks.
-import "std/bits.gs"
 import "std/math.gs"
 import "std/codec_varint.gs"
 

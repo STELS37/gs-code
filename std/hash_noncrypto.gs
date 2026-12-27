@@ -104,7 +104,6 @@ fn xxh64_rotl(x: int, r: int) -> int =
 // === begin std/bloom.gs ===
 // Canonical GS Standard Library: std/bloom (ABI v1)
 // Deterministic fixed-memory Bloom filter using double-hashing (zero heap, strict bounds).
-import "std/hdr_status.gs"
 import "std/bits.gs"
 
 /// [hash noncrypto] std bloom params ok. Params: (bit_count, hash_count). Returns: int (negative/non-zero signals contract error).
