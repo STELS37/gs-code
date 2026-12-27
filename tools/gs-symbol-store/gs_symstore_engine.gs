@@ -131,7 +131,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn sym_slot_
 /// Iterative step helper for init shard.
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn init_shard_step(b:int, sid:int) -> int =
   let m = shard_meta(sid) in
-  let z = bslice_put_u64_le_ret(b, m, 1) + bslice_put_u64_le_ret(b, m + 8, 0) + bslice_put_u64_le_ret(b, m + 16, 0) + bslice_put_u64_le_ret(b, m + 24, 0) + bslice_put_u64_le_ret(b, m + 32, 0) in
+  let _z = buf_set_u64(b, m, 1) + buf_set_u64(b, m + 8, 0) + buf_set_u64(b, m + 16, 0) + buf_set_u64(b, m + 24, 0) + buf_set_u64(b, m + 32, 0) in
   b;
 
 /// Initialize all shards state in buffer.
