@@ -148,13 +148,13 @@ fn w22_gs_check_phase0_moratorium_73b8b2_is_foreign_ext(b:int, bo:int, bn:int) -
   e_js == 1 ? 1 :
   let e_ts = (bn >= 3 && buf_byte(b, bo + bn - 3) == 46 && buf_byte(b, bo + bn - 2) == 116 && buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
   e_ts == 1 ? 1 :
-  let e_mjs = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 109 && buf_byte(b, bo + bn - 2) == 106 && buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
+  let e_mjs = (bn >= 4 && (buf_u64(b, bo + bn - 4) & 4294967295) == 1936354606) ? 1 : 0 in
   e_mjs == 1 ? 1 :
-  let e_bak = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 98 && buf_byte(b, bo + bn - 2) == 97 && buf_byte(b, bo + bn - 1) == 107) ? 1 : 0 in
+  let e_bak = (bn >= 4 && (buf_u64(b, bo + bn - 4) & 4294967295) == 1801544238) ? 1 : 0 in
   e_bak == 1 ? 1 :
-  let e_tmp = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 116 && buf_byte(b, bo + bn - 2) == 109 && buf_byte(b, bo + bn - 1) == 112) ? 1 : 0 in
+  let e_tmp = (bn >= 4 && (buf_u64(b, bo + bn - 4) & 4294967295) == 1886221358) ? 1 : 0 in
   e_tmp == 1 ? 1 :
-  let e_orig = (bn >= 5 && buf_byte(b, bo + bn - 5) == 46 && buf_byte(b, bo + bn - 4) == 111 && buf_byte(b, bo + bn - 3) == 114 && buf_byte(b, bo + bn - 2) == 105 && buf_byte(b, bo + bn - 1) == 103) ? 1 : 0 in
+  let e_orig = (bn >= 5 && (buf_u64(b, bo + bn - 5) & 1099511627775) == 444150738734) ? 1 : 0 in
   e_orig;
 
 /// Returns 1 if path violates phase-0 moratorium policy rules.
@@ -181,10 +181,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b:int, off:int, n:int) -> 
                  buf_byte(b, bo + bn - 1) == 100) ? 1 : 0 in
   m_score == 1 ? 1 :
   let m_elf = (bn >= 4 &&
-               buf_byte(b, bo + bn - 4) == 46 &&
-               buf_byte(b, bo + bn - 3) == 101 &&
-               buf_byte(b, bo + bn - 2) == 108 &&
-               buf_byte(b, bo + bn - 1) == 102) ? 1 : 0 in
+               (buf_u64(b, bo + bn - 4) & 4294967295) == 1718379822) ? 1 : 0 in
   m_elf == 0 ? 0 :
   (n == 28 && w22_gs_check_phase0_moratorium_73b8b2_bytes_eq(b, off, 640, 28) == 1) ? 0 : 1;
 
@@ -401,24 +398,19 @@ effect(mmap)
 /// Returns 1 if CLI argument requests --selftest.
 fn w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 11 &&
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
-  buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 &&
-  buf_byte(p,8)==101 && buf_byte(p,9)==115 && buf_byte(p,10)==116 ? 1 : 0;
+  buf_u64(p, 0) == 8371459898096168237 && buf_u64(p, 3) == 8391162080373664869 ? 1 : 0;
 
 effect(mmap)
 /// Returns 1 if CLI argument requests checklist mode.
 fn is_checklist_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 12 &&
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==99 && buf_byte(p,3)==104 &&
-  buf_byte(p,4)==101 && buf_byte(p,5)==99 && buf_byte(p,6)==107 && buf_byte(p,7)==45 &&
-  buf_byte(p,8)==108 && buf_byte(p,9)==105 && buf_byte(p,10)==115 && buf_byte(p,11)==116 ? 1 : 0;
+  buf_u64(p, 0) == 3272818841408974125 && buf_u64(p, 4) == 8391166444060762981 ? 1 : 0;
 
 effect(mmap)
 /// Returns 1 if CLI argument specifies a --base git reference.
 fn is_base_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 6 &&
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==98 && buf_byte(p,3)==97 &&
-  buf_byte(p,4)==115 && buf_byte(p,5)==101 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 111546229468461 ? 1 : 0;
 
 effect(proc, read, write, close, mem)
 /// Runs git diff against base ref and validates every changed path.
