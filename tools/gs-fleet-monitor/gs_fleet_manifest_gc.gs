@@ -127,20 +127,20 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn fg_scan_loop_step(done:i
 
 /// Fleet-manifest-gc helper: emit audit.
 effect(mmap) fn fg_emit_audit(ob:int, st:int) -> int =
-  let u0 = buf_set_u64(ob,0,6072335866479465287)+buf_set_u64(ob,8,5279438402444543839)+fg_sb(ob, 16, 84) + fg_sb(ob, 17, 32) in
+  let u0 = buf_set_u64(ob,0,6072335866479465287)+buf_set_u64(ob,8,5279438402444543839) + buf_set_u64(ob, 10, 2329567465094340419) in
   let u1 = buf_set_u64(ob,18,4427994362201534053) in
   let p1 = fg_wr_dec(ob, 26, buf_u64(st, 0)) in
   let u2 = fg_sb(ob, p1, 32) + fg_sb(ob, p1 + 1, 102) + fg_sb(ob, p1 + 2, 105) + fg_sb(ob, p1 + 3, 108) + fg_sb(ob, p1 + 4, 101) + fg_sb(ob, p1 + 5, 115) + fg_sb(ob, p1 + 6, 61) in
   let p2 = fg_wr_dec(ob, p1 + 7, buf_u64(st, 8)) in
   let u3 = fg_sb(ob, p2, 32) + fg_sb(ob, p2 + 1, 100) + fg_sb(ob, p2 + 2, 105) + fg_sb(ob, p2 + 3, 114) + fg_sb(ob, p2 + 4, 115) + fg_sb(ob, p2 + 5, 61) in
   let p3 = fg_wr_dec(ob, p2 + 6, buf_u64(st, 16)) in
-  let u4 = buf_set_u64(ob, p3, 7741240723910521632) + fg_sb(ob, p3 + 8, 115) + fg_sb(ob, p3 + 9, 61) in
+  let u4 = buf_set_u64(ob, p3, 7741240723910521632) + buf_set_u64(ob, p3+2, 4428000980594617721) in
   let p4 = fg_wr_dec(ob, p3 + 10, buf_u64(st, 24)) in
   let u5 = fg_sb(ob, p4, 32) + fg_sb(ob, p4 + 1, 101) + fg_sb(ob, p4 + 2, 108) + fg_sb(ob, p4 + 3, 102) + fg_sb(ob, p4 + 4, 61) in
   let p5 = fg_wr_dec(ob, p4 + 5, buf_u64(st, 32)) in
-  let u6 = buf_set_u64(ob, p5, 7810754043763321376) + fg_sb(ob, p5 + 8, 102) + fg_sb(ob, p5 + 9, 61) in
+  let u6 = buf_set_u64(ob, p5, 7810754043763321376) + buf_set_u64(ob, p5+2, 4424342866586463861) in
   let p6 = fg_wr_dec(ob, p5 + 10, buf_u64(st, 40)) in
-  let u7 = buf_set_u64(ob, p6, 7594299786672826912) + fg_sb(ob, p6 + 8, 114) + fg_sb(ob, p6 + 9, 115) + fg_sb(ob, p6 + 10, 61) in
+  let u7 = buf_set_u64(ob, p6, 7594299786672826912) + buf_set_u64(ob, p6+3, 4428008655616437102) in
   let p7 = fg_wr_dec(ob, p6 + 11, buf_u64(st, 48)) in let u8 = fg_sb(ob, p7, 10) in
   p7 + 1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0);
 
@@ -162,13 +162,13 @@ effect(mmap) fn fg_eq_guard_flag(p:int) -> int =
 /// Writes constant string/path (guard bin) into buffer.
 effect(mmap) fn fg_put_guard_bin(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 7165064483209180463) + buf_set_u64(dst, 8, 8675448462125263969) + buf_set_u64(dst, 16, 8315667409661813605) + buf_set_u64(dst, 24, 8030051668088218975) in
-  let w1 = buf_set_u64(dst, 32, 8241997879908265577) + fg_sb(dst, 40, 100) + fg_sb(dst, 41, 46) + fg_sb(dst, 42, 101) in
+  let w1 = buf_set_u64(dst, 32, 8241997879908265577) + buf_set_u64(dst, 35, 7290875289183545183) in
   let w2 = fg_sb(dst, 43, 108) + fg_sb(dst, 44, 102) + fg_sb(dst, 45, 0) in
   (w0 + w1 + w2) & 0;
 
 /// Writes constant string/path (check flag) into buffer.
 effect(mmap) fn fg_put_check_flag(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 3272818841408974125) + buf_set_u64(dst, 8, 7310577382525465200) + fg_sb(dst, 16, 100) + fg_sb(dst, 17, 0) in
+  let w0 = buf_set_u64(dst, 0, 3272818841408974125) + buf_set_u64(dst, 8, 7310577382525465200) + buf_set_u64(dst, 10, 28259048229270639) in
   (w0) & 0;
 
 /// Runs fail-closed check for entrypoint guard.
@@ -201,7 +201,7 @@ effect(mmap) fn fg_put_tflag(dst:int) -> int =
 
 /// Writes constant string/path (tag) into buffer.
 effect(mmap) fn fg_put_tag(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 7308325342110053729) + fg_sb(dst, 8, 97) + fg_sb(dst, 9, 110) + fg_sb(dst, 10, 117) in
+  let w0 = buf_set_u64(dst, 0, 7308325342110053729) + buf_set_u64(dst, 3, 8461807838113770863) in
   let w1 = fg_sb(dst, 11, 112) + fg_sb(dst, 12, 0) in
   (w0 + w1) & 0;
 
@@ -228,13 +228,13 @@ effect(mmap) fn fg_put_clean(dst:int) -> int =
 
 /// Writes constant string/path (jctl) into buffer.
 effect(mmap) fn fg_put_jctl(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7809644666712713775) + fg_sb(dst, 16, 99) + fg_sb(dst, 17, 116) in
+  let w0 = buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7809644666712713775) + buf_set_u64(dst, 10, 8386666096814617967) in
   let w1 = fg_sb(dst, 18, 108) + fg_sb(dst, 19, 0) in
   (w0 + w1) & 0;
 
 /// Writes constant string/path (vsz) into buffer.
 effect(mmap) fn fg_put_vsz(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 7887339392106638637) + buf_set_u64(dst, 8, 3472905768710796077) + fg_sb(dst, 16, 48) + fg_sb(dst, 17, 77) in
+  let w0 = buf_set_u64(dst, 0, 7887339392106638637) + buf_set_u64(dst, 8, 3472905768710796077) + buf_set_u64(dst, 10, 5561998532139121257) in
   let w1 = fg_sb(dst, 18, 0) in
   (w0 + w1) & 0;
 
@@ -245,7 +245,7 @@ effect(mmap) fn fg_put_vtm(dst:int) -> int =
 
 /// Writes constant string/path (nopgr) into buffer.
 effect(mmap) fn fg_put_nopgr(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 7449358599092841773) + fg_sb(dst, 8, 101) + fg_sb(dst, 9, 114) + fg_sb(dst, 10, 0) in
+  let w0 = buf_set_u64(dst, 0, 7449358599092841773) + buf_set_u64(dst, 3, 32199642035793263) in
   (w0) & 0;
 
 /// Writes constant string/path (msg2) into buffer.
@@ -311,7 +311,7 @@ effect(mmap) fn fg_eq_fsgc_flag(p:int) -> int =
 /// Writes constant string/path (lock path) into buffer.
 effect(mmap) fn fg_put_lock_path(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 8098436605426364975) + buf_set_u64(dst, 8, 7954877984780154669) + buf_set_u64(dst, 16, 8391733797358367604) + buf_set_u64(dst, 24, 7813589417811796577) in
-  let w1 = buf_set_u64(dst, 32, 7165064478947897196) + fg_sb(dst, 40, 107) + fg_sb(dst, 41, 0) in
+  let w1 = buf_set_u64(dst, 32, 7165064478947897196) + buf_set_u64(dst, 34, 30227152715543669) in
   (w0 + w1) & 0;
 
 /// Writes constant string/path (rel dir) into buffer.
@@ -328,7 +328,7 @@ effect(mmap) fn fg_put_gen_dir(dst:int) -> int =
 
 /// Writes constant string/path (mountinfo) into buffer.
 effect(mmap) fn fg_put_mountinfo(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8389772277271455340) + fg_sb(dst, 16, 105) + fg_sb(dst, 17, 110) in
+  let w0 = buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8389772277271455340) + buf_set_u64(dst, 10, 7956018234492153135) in
   let w1 = fg_sb(dst, 18, 102) + fg_sb(dst, 19, 111) + fg_sb(dst, 20, 0) in
   (w0 + w1) & 0;
 
@@ -494,7 +494,7 @@ effect(mmap) fn fg_put_proc(dst:int) -> int =
 
 /// Writes constant string/path (relenv) into buffer.
 effect(mmap) fn fg_put_relenv(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 3343205160543085938) + fg_sb(dst, 8, 101) + fg_sb(dst, 9, 110) + fg_sb(dst, 10, 118) in
+  let w0 = buf_set_u64(dst, 0, 3343205160543085938) + buf_set_u64(dst, 3, 8533869593858629989) in
   let w1 = fg_sb(dst, 11, 0) in
   (w0 + w1) & 0;
 
@@ -777,7 +777,7 @@ effect(mmap) fn fg_gen_buf_step(off:int, i:int, cfg:int) -> int =
 
 /// Writes constant string/path (pub dir) into buffer.
 effect(mmap) fn fg_put_pub_dir(dst:int) -> int =
-  let w0 = buf_set_u64(dst, 0, 8608480258408150575) + buf_set_u64(dst, 8, 8103716722239105071) + fg_sb(dst, 16, 110) + fg_sb(dst, 17, 0) in
+  let w0 = buf_set_u64(dst, 0, 8608480258408150575) + buf_set_u64(dst, 8, 8103716722239105071) + buf_set_u64(dst, 10, 31085900342259060) in
   (w0) & 0;
 
 /// Writes constant string/path (art dir) into buffer.
@@ -794,7 +794,7 @@ effect(mmap) fn fg_put_rel_cur(dst:int) -> int =
 /// Writes constant string/path (gen cur) into buffer.
 effect(mmap) fn fg_put_gen_cur(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 8101259051840665135) + buf_set_u64(dst, 8, 7090204225407511855) + buf_set_u64(dst, 16, 7147058077565806433) + buf_set_u64(dst, 24, 8083236132117311087) in
-  let w1 = buf_set_u64(dst, 32, 8247607347815276908) + fg_sb(dst, 40, 114) + fg_sb(dst, 41, 101) + fg_sb(dst, 42, 110) in
+  let w1 = buf_set_u64(dst, 32, 8247607347815276908) + buf_set_u64(dst, 35, 7954890152741121893) in
   let w2 = fg_sb(dst, 43, 116) + fg_sb(dst, 44, 0) in
   (w0 + w1 + w2) & 0;
 
@@ -1447,7 +1447,7 @@ effect(mmap) fn fg_eq_max_age_h(p:int) -> int =
 
 /// Writes constant string/path (tm dir) into buffer.
 effect(mmap) fn fg_put_tm_dir(b:int) -> int =
-  let _a = buf_set_u64(b,0,8101259051840665135)+buf_set_u64(b,8,7021788454331970607)+buf_set_u64(b,16,8674334613951504237)+buf_set_u64(b,24,7234308633116111919)+fg_sb(b, 32, 105) + fg_sb(b, 33, 97) + fg_sb(b, 34, 0) in
+  let _a = buf_set_u64(b,0,8101259051840665135)+buf_set_u64(b,8,7021788454331970607)+buf_set_u64(b,16,8674334613951504237)+buf_set_u64(b,24,7234308633116111919) + buf_set_u64(b, 27, 27418952660246384) in
   34 + (_a & 0);
 
 /// Iterate step performing cstr eq.
@@ -1533,12 +1533,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_tm_scan_
 /// Emits tmp-media-gc output (emit).
 effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_tm_emit(ob:int, dry:int, rem:int, freed:int, sc:int) -> int =
   let o0 = dry == 1 ? (
-    buf_set_u64(ob,0,7310010030096740215)+buf_set_u64(ob,8,7811887588561022829)+fg_sb(ob, 16, 101) + fg_sb(ob, 17, 115) + fg_sb(ob, 18, 61)
+    buf_set_u64(ob,0,7310010030096740215)+buf_set_u64(ob,8,7811887588561022829) + buf_set_u64(ob, 11, 4427994374934519653)
   ) : (
-    buf_set_u64(ob,0,6873730490624206194)+fg_sb(ob, 8, 102) + fg_sb(ob, 9, 105) + fg_sb(ob, 10, 108) + fg_sb(ob, 11, 101) + fg_sb(ob, 12, 115) + fg_sb(ob, 13, 61)
+    buf_set_u64(ob,0,6873730490624206194) + buf_set_u64(ob, 6, 4427994374934519652)
   ) in
   let p1 = fg_wr_dec_f(ob, (dry == 1 ? 19 : 14) + (o0 & 0), rem, sc) in
-  let _s = buf_set_u64(ob, p1, 7448782695350560288) + fg_sb(ob, p1 + 8, 105) + fg_sb(ob, p1 + 9, 98) + fg_sb(ob, p1 + 10, 61) in
+  let _s = buf_set_u64(ob, p1, 7448782695350560288) + buf_set_u64(ob, p1+3, 4423213676734211429) in
   let cents = (freed * 100 + 536870912) / 1073741824 in let gd = cents % 100 in let p2 = fg_wr_dec_f(ob, p1 + 11 + (_s & 0), cents / 100, sc) in
   let _d = fg_sb(ob,p2,46)+fg_sb(ob,p2+1,48+(gd/10))+fg_sb(ob,p2+2,48+(gd%10))+fg_sb(ob, p2 + 3, 10) in
   p2 + 4 + (_d & 0);
@@ -1581,7 +1581,7 @@ effect(mmap) fn fg_eq_so_chk(p:int) -> int =
 /// Writes constant string/path (so root) into buffer.
 effect(mmap) fn fg_put_so_root(b:int) -> int =
   // "/var/lib/server-storage-gc\0" (26 bytes + NUL)
-  let _a = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947)+fg_sb(b, 24, 103) + fg_sb(b, 25, 99) + fg_sb(b, 26, 0) in
+  let _a = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947) + buf_set_u64(b, 19, 27979467366818162) in
   26 + (_a & 0);
 
 /// Iterate step for stale-orphan audit (match).
@@ -1772,7 +1772,7 @@ effect(mmap) fn fg_put_tr_uptime(b:int) -> int =
 
 /// Writes constant string/path (tr lib) into buffer.
 effect(mmap) fn fg_put_tr_lib(b:int) -> int =
-  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947)+fg_sb(b, 24, 103) + fg_sb(b, 25, 99) + fg_sb(b, 26, 0) in 26+(u&0);
+  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947) + buf_set_u64(b, 19, 27979467366818162) in 26+(u&0);
 
 /// Writes constant string/path (tr log) into buffer.
 effect(mmap) fn fg_put_tr_log(b:int) -> int =
@@ -1927,16 +1927,16 @@ effect(mmap) fn fg_tr_k0(b:int) -> int =
   let u = buf_set_u64(b,0,4189025396767335035)+fg_sb(b, 8, 32) in 9+(u&0);
 /// Writes tmp-residency audit key literal k1 into buffer.
 effect(mmap) fn fg_tr_k1(b:int) -> int =
-  let u = buf_set_u64(b,0,8460403761777614892)+fg_sb(b, 8, 109) + fg_sb(b, 9, 34) + fg_sb(b, 10, 58) + fg_sb(b, 11, 32) in 12+(u&0);
+  let u = buf_set_u64(b,0,8460403761777614892) + buf_set_u64(b, 4, 2322206411379532901) in 12+(u&0);
 /// Writes tmp-residency audit key literal k2 into buffer.
 effect(mmap) fn fg_tr_k2(b:int) -> int =
   let u = buf_set_u64(b,0,8315162703893241900)+buf_set_u64(b,8,7310291509283217268)+buf_set_u64(b,16,2322206436864454499) in 24+(u&0);
 /// Writes tmp-residency audit key literal k3 into buffer.
 effect(mmap) fn fg_tr_k3(b:int) -> int =
-  let u = buf_set_u64(b,0,7305805557823316012)+buf_set_u64(b,8,7017579498168480627)+fg_sb(b, 16, 110) + fg_sb(b, 17, 110) + fg_sb(b, 18, 101) + fg_sb(b, 19, 100) + fg_sb(b, 20, 34) + fg_sb(b, 21, 58) + fg_sb(b, 22, 32) in 23+(u&0);
+  let u = buf_set_u64(b,0,7305805557823316012)+buf_set_u64(b,8,7017579498168480627) + buf_set_u64(b, 15, 2322206372456722017) in 23+(u&0);
 /// Writes tmp-residency audit key literal k4 into buffer.
 effect(mmap) fn fg_tr_k4(b:int) -> int =
-  let u = buf_set_u64(b,0,8245918730096353324)+fg_sb(b, 8, 100) + fg_sb(b, 9, 115) + fg_sb(b, 10, 34) + fg_sb(b, 11, 58) + fg_sb(b, 12, 32) in 13+(u&0);
+  let u = buf_set_u64(b,0,8245918730096353324) + buf_set_u64(b, 5, 2322206436864716643) in 13+(u&0);
 /// Executes tr audit subcommand handler.
 effect(mmap, fs_ro, openat, read, write, close, getdents64) fn fg_do_tr_audit(mem:int) -> int =
   let p_proc = mem + 370000 in let p_up = mem + 370016 in let sc = mem + 370144 in let cnt = mem + 371936 in let rbuf = mem + 372512 in let ob = mem + 372000 in let _pu = fg_put_tr_proc(p_proc) + fg_put_tr_uptime(p_up) in
@@ -1981,11 +1981,11 @@ effect(mmap) fn fg_put_ict_pmem(b:int) -> int =
 
 /// Writes constant string/path (ict pio) into buffer.
 effect(mmap) fn fg_put_ict_pio(b:int) -> int =
-  let u = buf_set_u64(b,0,8246143021833416751)+buf_set_u64(b,8,7579388240159011685)+fg_sb(b, 16, 111) + fg_sb(b, 17, 0) in 17+(u&0);
+  let u = buf_set_u64(b,0,8246143021833416751)+buf_set_u64(b,8,7579388240159011685) + buf_set_u64(b, 10, 31359374701262195) in 17+(u&0);
 
 /// Writes constant string/path (ict lib) into buffer.
 effect(mmap) fn fg_put_ict_lib(b:int) -> int =
-  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947)+fg_sb(b, 24, 103) + fg_sb(b, 25, 99) + fg_sb(b, 26, 0) in 26+(u&0);
+  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947) + buf_set_u64(b, 19, 27979467366818162) in 26+(u&0);
 
 /// Writes constant string/path (ict lck) into buffer.
 effect(mmap) fn fg_put_ict_lck(b:int) -> int =
@@ -2005,7 +2005,7 @@ effect(mmap) fn fg_ict_k2(b:int) -> int =
 
 /// Writes inode/cache trim key literal k3 into buffer.
 effect(mmap) fn fg_ict_k3(b:int) -> int =
-  let u = buf_set_u64(b,0,7598540551497523756)+buf_set_u64(b,8,8530204058448786271)+buf_set_u64(b,16,3472329705765482855)+fg_sb(b, 24, 34) + fg_sb(b, 25, 58) + fg_sb(b, 26, 0) in 26+(u&0);
+  let u = buf_set_u64(b,0,7598540551497523756)+buf_set_u64(b,8,8530204058448786271)+buf_set_u64(b,16,3472329705765482855) + buf_set_u64(b, 19, 16363139011541087) in 26+(u&0);
 
 /// Writes inode/cache trim key literal k4 into buffer.
 effect(mmap) fn fg_ict_k4(b:int) -> int =
@@ -2272,7 +2272,7 @@ effect(mmap) fn fg_tpc_k0(b:int) -> int =
 
 /// Writes tmp-pressure-controller key literal k1 into buffer.
 effect(mmap) fn fg_tpc_k1(b:int) -> int =
-  let u = buf_set_u64(b,0,8457602240627223586)+buf_set_u64(b,8,3472329705768904051)+fg_sb(b, 16, 34) + fg_sb(b, 17, 58) + fg_sb(b, 18, 0) in 18+(u&0);
+  let u = buf_set_u64(b,0,8457602240627223586)+buf_set_u64(b,8,3472329705768904051) + buf_set_u64(b, 11, 16363139011541087) in 18+(u&0);
 
 /// Writes tmp-pressure-controller key literal k3 into buffer.
 effect(mmap) fn fg_tpc_k3(b:int) -> int =
@@ -2284,7 +2284,7 @@ effect(mmap) fn fg_tpc_k4(b:int) -> int =
 
 /// Writes tmp-pressure-controller key literal k5 into buffer.
 effect(mmap) fn fg_tpc_k5(b:int) -> int =
-  let u = buf_set_u64(b,0,7306934700384526892)+buf_set_u64(b,8,8387513897337840494)+buf_set_u64(b,16,7596551556203244639)+buf_set_u64(b,24,3472329705769953645)+fg_sb(b, 32, 34) + fg_sb(b, 33, 58) + fg_sb(b, 34, 0) in 34+(u&0);
+  let u = buf_set_u64(b,0,7306934700384526892)+buf_set_u64(b,8,8387513897337840494)+buf_set_u64(b,16,7596551556203244639)+buf_set_u64(b,24,3472329705769953645) + buf_set_u64(b, 27, 16363139011541087) in 34+(u&0);
 
 /// Writes tmp-pressure-controller key literal k6 into buffer.
 effect(mmap) fn fg_tpc_k6(b:int) -> int =
@@ -2388,7 +2388,7 @@ effect(mmap) fn fg_eq_ta_json(p:int) -> int = fg_cstr_len(p) == 6 && fg_ub(p,0)=
 
 /// Writes constant string/path (ta tmp) into buffer.
 effect(mmap) fn fg_put_ta_tmp(b:int) -> int =
-  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947)+buf_set_u64(b,24,7002376611033998183)+buf_set_u64(b,32,7598827536817222772)+buf_set_u64(b,40,8315180248785055343)+buf_set_u64(b,48,8371750182285094516)+fg_sb(b, 56, 109) + fg_sb(b, 57, 112) + fg_sb(b, 58, 0) in 58+(u&0);
+  let u = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947)+buf_set_u64(b,24,7002376611033998183)+buf_set_u64(b,32,7598827536817222772)+buf_set_u64(b,40,8315180248785055343)+buf_set_u64(b,48,8371750182285094516) + buf_set_u64(b, 51, 31645543154216819) in 58+(u&0);
 
 /// Writes constant string/path (ta state) into buffer.
 effect(mmap) fn fg_put_ta_state(b:int) -> int =
@@ -2404,7 +2404,7 @@ effect(mmap) fn fg_put_ta_tmp_dir(b:int) -> int =
 
 /// Writes tmp-attribution argument/label literal a0 into buffer.
 effect(mmap) fn fg_ta_a0(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,7021786328373338747)+buf_set_u64(b,o+8,8246128830367032679)+buf_set_u64(b,o+16,8026363910366258031)+fg_sb(b, o + 24, 117) + fg_sb(b, o + 25, 110) + fg_sb(b, o + 26, 116) + fg_sb(b, o + 27, 34) + fg_sb(b, o + 28, 58) in o+29+(u&0);
+  let u = buf_set_u64(b,o,7021786328373338747)+buf_set_u64(b,o+8,8246128830367032679)+buf_set_u64(b,o+16,8026363910366258031) + buf_set_u64(b, o+21, 4189038621173441375) in o+29+(u&0);
 
 /// Writes tmp-attribution argument/label literal a1 into buffer.
 effect(mmap) fn fg_ta_a1(b:int, o:int) -> int =
@@ -2412,7 +2412,7 @@ effect(mmap) fn fg_ta_a1(b:int, o:int) -> int =
 
 /// Writes tmp-attribution argument/label literal a2 into buffer.
 effect(mmap) fn fg_ta_a2(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,3832955127512965676)+buf_set_u64(b,o+8,2462396079756294690)+buf_set_u64(b,o+16,3475127675182477164)+buf_set_u64(b,o+24,8029111285145677870)+buf_set_u64(b,o+32,8243128980394370404)+buf_set_u64(b,o+40,3180213561203633519)+buf_set_u64(b,o+48,2466321565079268898)+buf_set_u64(b,o+56,2338326076208608624)+buf_set_u64(b,o+64,8386114214840984175)+buf_set_u64(b,o+72,8371945882168225641)+buf_set_u64(b,o+80,7598263564521992301)+buf_set_u64(b,o+88,3180225711666656610)+buf_set_u64(b,o+96,6878243912639935010)+buf_set_u64(b,o+104,7311142561214656372)+buf_set_u64(b,o+112,7307497714779250540)+buf_set_u64(b,o+120,8296242243043992179)+buf_set_u64(b,o+128,8098984394111348065)+fg_sb(b, o + 136, 111) + fg_sb(b, o + 137, 99) + fg_sb(b, o + 138, 104) + fg_sb(b, o + 139, 34) + fg_sb(b, o + 140, 58) in o+141+(u&0);
+  let u = buf_set_u64(b,o,3832955127512965676)+buf_set_u64(b,o+8,2462396079756294690)+buf_set_u64(b,o+16,3475127675182477164)+buf_set_u64(b,o+24,8029111285145677870)+buf_set_u64(b,o+32,8243128980394370404)+buf_set_u64(b,o+40,3180213561203633519)+buf_set_u64(b,o+48,2466321565079268898)+buf_set_u64(b,o+56,2338326076208608624)+buf_set_u64(b,o+64,8386114214840984175)+buf_set_u64(b,o+72,8371945882168225641)+buf_set_u64(b,o+80,7598263564521992301)+buf_set_u64(b,o+88,3180225711666656610)+buf_set_u64(b,o+96,6878243912639935010)+buf_set_u64(b,o+104,7311142561214656372)+buf_set_u64(b,o+112,7307497714779250540)+buf_set_u64(b,o+120,8296242243043992179)+buf_set_u64(b,o+128,8098984394111348065) + buf_set_u64(b, o+133, 4189025379688670559) in o+141+(u&0);
 
 /// Writes tmp-attribution argument/label literal a3 into buffer.
 effect(mmap) fn fg_ta_a3(b:int, o:int) -> int =
@@ -2420,15 +2420,15 @@ effect(mmap) fn fg_ta_a3(b:int, o:int) -> int =
 
 /// Writes tmp-attribution argument/label literal a4 into buffer.
 effect(mmap) fn fg_ta_a4(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,8319660823114162732)+buf_set_u64(b,o+8,8315180351699772517)+fg_sb(b, o + 16, 34) + fg_sb(b, o + 17, 58) in o+18+(u&0);
+  let u = buf_set_u64(b,o,8319660823114162732)+buf_set_u64(b,o+8,8315180351699772517) + buf_set_u64(b, o+10, 4189037482990985823) in o+18+(u&0);
 
 /// Writes tmp-attribution argument/label literal a5 into buffer.
 effect(mmap) fn fg_ta_a5(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,8319660823114162732)+buf_set_u64(b,o+8,7305808800527639653)+fg_sb(b, o + 16, 110) + fg_sb(b, o + 17, 116) + fg_sb(b, o + 18, 34) + fg_sb(b, o + 19, 58) in o+20+(u&0);
+  let u = buf_set_u64(b,o,8319660823114162732)+buf_set_u64(b,o+8,7305808800527639653) + buf_set_u64(b, o+12, 4189038620904223333) in o+20+(u&0);
 
 /// Writes tmp-attribution argument/label literal a6 into buffer.
 effect(mmap) fn fg_ta_a6(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,8028910374935274028)+buf_set_u64(b,o+8,8319395810661852257)+fg_sb(b, o + 16, 34) + fg_sb(b, o + 17, 58) + fg_sb(b, o + 18, 91) + fg_sb(b, o + 19, 93) + fg_sb(b, o + 20, 125) + fg_sb(b, o + 21, 10) in o+22+(u&0);
+  let u = buf_set_u64(b,o,8028910374935274028)+buf_set_u64(b,o+8,8319395810661852257) + buf_set_u64(b, o+14, 755862958866854772) in o+22+(u&0);
 
 /// Validates target path for tmp-attribution (fail-closed, NUL-terminated).
 effect(mmap, fs_ro) fn fg_ta_check_path(path:int, mem:int) -> int =
@@ -2567,23 +2567,23 @@ effect(mmap) fn fg_put_ug_frz(b:int) -> int =
 
 /// Writes usage-gc summary argument/label literal a0 into buffer.
 effect(mmap) fn fg_ug_a0(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,7020378893159965307)+buf_set_u64(b,o+8,7954877713287821858)+buf_set_u64(b,o+16,7304667507525251685)+fg_sb(b, o + 24, 112) + fg_sb(b, o + 25, 111) + fg_sb(b, o + 26, 99) + fg_sb(b, o + 27, 104) + fg_sb(b, o + 28, 34) + fg_sb(b, o + 29, 58) in o+30+(u&0);
+  let u = buf_set_u64(b,o,7020378893159965307)+buf_set_u64(b,o+8,7954877713287821858)+buf_set_u64(b,o+16,7304667507525251685) + buf_set_u64(b, o+22, 4189025379688670559) in o+30+(u&0);
 
 /// Writes usage-gc summary argument/label literal a1 into buffer.
 effect(mmap) fn fg_ug_a1(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,7162247809296507436)+buf_set_u64(b,o+8,4189038625367940980)+buf_set_u64(b,o+16,8246143103488175906)+buf_set_u64(b,o+24,3180231230597982831)+buf_set_u64(b,o+32,8026363849985715746)+fg_sb(b, o + 40, 117) + fg_sb(b, o + 41, 110) + fg_sb(b, o + 42, 116) + fg_sb(b, o + 43, 34) + fg_sb(b, o + 44, 58) in o+45+(u&0);
+  let u = buf_set_u64(b,o,7162247809296507436)+buf_set_u64(b,o+8,4189038625367940980)+buf_set_u64(b,o+16,8246143103488175906)+buf_set_u64(b,o+24,3180231230597982831)+buf_set_u64(b,o+32,8026363849985715746) + buf_set_u64(b, o+37, 4189038621173441375) in o+45+(u&0);
 
 /// Writes usage-gc summary argument/label literal a2 into buffer.
 effect(mmap) fn fg_ug_a2(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,7882834762089570860)+buf_set_u64(b,o+8,7376742710829735780)+fg_sb(b, o + 16, 105) + fg_sb(b, o + 17, 108) + fg_sb(b, o + 18, 101) + fg_sb(b, o + 19, 115) + fg_sb(b, o + 20, 34) + fg_sb(b, o + 21, 58) in o+22+(u&0);
+  let u = buf_set_u64(b,o,7882834762089570860)+buf_set_u64(b,o+8,7376742710829735780) + buf_set_u64(b, o+14, 4189037482855720543) in o+22+(u&0);
 
 /// Writes usage-gc summary argument/label literal a3 into buffer.
 effect(mmap) fn fg_ug_a3(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,7596573524993974828)+buf_set_u64(b,o+8,8819566987293189475)+fg_sb(b, o + 16, 101) + fg_sb(b, o + 17, 114) + fg_sb(b, o + 18, 34) + fg_sb(b, o + 19, 58) + fg_sb(b, o + 20, 34) in o+21+(u&0);
+  let u = buf_set_u64(b,o,7596573524993974828)+buf_set_u64(b,o+8,8819566987293189475) + buf_set_u64(b, o+13, 2466321620662904165) in o+21+(u&0);
 
 /// Writes usage-gc summary argument/label literal a4 into buffer.
 effect(mmap) fn fg_ug_a4(b:int, o:int) -> int =
-  let u = buf_set_u64(b,o,2478497599672429602)+buf_set_u64(b,o+8,7795009067167654458)+buf_set_u64(b,o+16,8029392758599017065)+buf_set_u64(b,o+24,8224236174776165748)+buf_set_u64(b,o+32,8749489599856009573)+buf_set_u64(b,o+40,8315665150698156064)+buf_set_u64(b,o+48,7451606245505658912)+buf_set_u64(b,o+56,7449362205536646248)+buf_set_u64(b,o+64,3344046287156096357)+buf_set_u64(b,o+72,8030604370149077866)+buf_set_u64(b,o+80,8097301041942586740)+buf_set_u64(b,o+88,2338324199374218610)+buf_set_u64(b,o+96,7311156825135870576)+buf_set_u64(b,o+104,8386654083790479460)+fg_sb(b, o + 112, 34) + fg_sb(b, o + 113, 93) + fg_sb(b, o + 114, 125) + fg_sb(b, o + 115, 10) in o+116+(u&0);
+  let u = buf_set_u64(b,o,2478497599672429602)+buf_set_u64(b,o+8,7795009067167654458)+buf_set_u64(b,o+16,8029392758599017065)+buf_set_u64(b,o+24,8224236174776165748)+buf_set_u64(b,o+32,8749489599856009573)+buf_set_u64(b,o+40,8315665150698156064)+buf_set_u64(b,o+48,7451606245505658912)+buf_set_u64(b,o+56,7449362205536646248)+buf_set_u64(b,o+64,3344046287156096357)+buf_set_u64(b,o+72,8030604370149077866)+buf_set_u64(b,o+80,8097301041942586740)+buf_set_u64(b,o+88,2338324199374218610)+buf_set_u64(b,o+96,7311156825135870576)+buf_set_u64(b,o+104,8386654083790479460) + buf_set_u64(b, o+108, 755862715031052660) in o+116+(u&0);
 
 /// Validates target path for usage-gc summary (fail-closed, NUL-terminated).
 effect(mmap, fs_ro) fn fg_ug_check_path(path:int, mem:int) -> int =
@@ -2925,9 +2925,9 @@ effect(mmap) fn fg_ugrd_arr_step(off:int, i:int, cfg:int) -> int =
 effect(mmap) fn fg_ugrd_append_mp(mp_buf:int, mp_len:int, mp_cnt:int, q:int, ql:int, buf:int, aw:int, obj_e:int, scfg:int) -> int =
   mp_len + ql + 64 >= 65500 ? mp_len : (
     let o0 = mp_cnt > 0 ? (let _c0 = fg_sb(mp_buf, mp_len, 44) in mp_len + 1 + (_c0 & 0)) : mp_len in
-    let o1 = (let _q1 = buf_set_u64(mp_buf,o0,8676578743003652731)+fg_sb(mp_buf, o0 + 8, 34) + fg_sb(mp_buf, o0 + 9, 58) + fg_sb(mp_buf, o0 + 10, 34) in o0+11+(_q1&0)) in
+    let o1 = (let _q1 = buf_set_u64(mp_buf,o0,8676578743003652731) + buf_set_u64(mp_buf, o0+3, 2466321646498506098) in o0+11+(_q1&0)) in
     let o2 = fg_ugrd_cp(mp_buf, o1, q, ql, scfg) in
-    let o3 = (let _q2 = buf_set_u64(mp_buf,o2,8030869648866159650)+fg_sb(mp_buf, o2 + 8, 110) + fg_sb(mp_buf, o2 + 9, 115) + fg_sb(mp_buf, o2 + 10, 34) + fg_sb(mp_buf, o2 + 11, 58) in o2+12+(_q2&0)) in
+    let o3 = (let _q2 = buf_set_u64(mp_buf,o2,8030869648866159650) + buf_set_u64(mp_buf, o2+4, 4189037521561411941) in o2+12+(_q2&0)) in
     let vb = fg_ugrd_skip_ws(buf, aw + 1, obj_e, scfg) in
     let o4 = vb < obj_e && fg_ub(buf, vb) == 91 ? (
       let _c = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, obj_e) +
@@ -3063,7 +3063,7 @@ effect(mmap) fn fg_ugrd_put_hdr(ob:int, st_code:int, g_avail:int, hot:int, scfg:
   let o1 = g_avail == 1 ? (let _t0 = fg_sb(ob, o0 + 0, 116) + fg_sb(ob, o0 + 1, 114) + fg_sb(ob, o0 + 2, 117) + fg_sb(ob, o0 + 3, 101) in o0+4+(_t0&0)) : (let _f0 = fg_sb(ob, o0 + 0, 102) + fg_sb(ob, o0 + 1, 97) + fg_sb(ob, o0 + 2, 108) + fg_sb(ob, o0 + 3, 115) + fg_sb(ob, o0 + 4, 101) in o0+5+(_f0&0)) in
   let o2 = (let _q2 = buf_set_u64(ob,o1,6874868395014562348)+buf_set_u64(ob,o1+8,4189037551708894323)+fg_sb(ob, o1 + 16, 34) in o1+17+(_q2&0)) in
   let o3 = st_code == 0 ? (let _s0 = fg_sb(ob, o2 + 0, 111) + fg_sb(ob, o2 + 1, 107) in o2+2+(_s0&0)) : (
-    st_code == 2 ? (let _s1 = buf_set_u64(ob,o2,8243607556558255219)+fg_sb(ob, o2 + 8, 97) + fg_sb(ob, o2 + 9, 112) + fg_sb(ob, o2 + 10, 104) in o2+11+(_s1&0)) : (let _s2 = buf_set_u64(ob,o2,3271705053495519597)+buf_set_u64(ob,o2+8,7809653445420216943)+buf_set_u64(ob,o2+16,7525622121321292905) in o2+24+(_s2&0))
+    st_code == 2 ? (let _s1 = buf_set_u64(ob,o2,8243607556558255219) + buf_set_u64(ob, o2+3, 7525622121321293164) in o2+11+(_s1&0)) : (let _s2 = buf_set_u64(ob,o2,3271705053495519597)+buf_set_u64(ob,o2+8,7809653445420216943)+buf_set_u64(ob,o2+16,7525622121321292905) in o2+24+(_s2&0))
   ) in
   let o4 = (let _q4 = buf_set_u64(ob,o3,4189038625245244450) in o3+8+(_q4&0)) in
   hot == 1 ? (let _t1 = fg_sb(ob, o4 + 0, 116) + fg_sb(ob, o4 + 1, 114) + fg_sb(ob, o4 + 2, 117) + fg_sb(ob, o4 + 3, 101) in o4+4+(_t1&0)) : (let _f1 = fg_sb(ob, o4 + 0, 102) + fg_sb(ob, o4 + 1, 97) + fg_sb(ob, o4 + 2, 108) + fg_sb(ob, o4 + 3, 115) + fg_sb(ob, o4 + 4, 101) in o4+5+(_f1&0));
@@ -3071,29 +3071,29 @@ effect(mmap) fn fg_ugrd_put_hdr(ob:int, st_code:int, g_avail:int, hot:int, scfg:
 /// Writes usage-guard path/constant (mid) into buffer.
 effect(mmap) fn fg_ugrd_put_mid(ob:int, o5:int, last_seen:int, norm_p:int, norm_l:int, res:int) -> int =
   let scfg = buf_u64(res, 48) in let protect = buf_u64(res, 32) in let hss_l = buf_u64(res, 112) in
-  let o5a = (let _qh = buf_set_u64(ob,o5,6877966904630714924)+buf_set_u64(ob,o5+8,7310291509216962931)+fg_sb(ob, o5 + 16, 101) + fg_sb(ob, o5 + 17, 110) + fg_sb(ob, o5 + 18, 34) + fg_sb(ob, o5 + 19, 58) in o5+20+(_qh&0)) in
+  let o5a = (let _qh = buf_set_u64(ob,o5,6877966904630714924)+buf_set_u64(ob,o5+8,7310291509216962931) + buf_set_u64(ob, o5+12, 4189031985180794725) in o5+20+(_qh&0)) in
   let o5b = hss_l > 0 ? fg_ugrd_cp(ob, o5a, buf_u64(res, 128), hss_l, scfg) : (let _nu = fg_sb(ob, o5a + 0, 110) + fg_sb(ob, o5a + 1, 117) + fg_sb(ob, o5a + 2, 108) + fg_sb(ob, o5a + 3, 108) in o5a+4+(_nu&0)) in
-  let o6 = (let _q6 = buf_set_u64(ob,o5b,8313491476053762604)+buf_set_u64(ob,o5b+8,7165069112864826725)+fg_sb(ob, o5b + 16, 104) + fg_sb(ob, o5b + 17, 34) + fg_sb(ob, o5b + 18, 58) in o5b+19+(_q6&0)) in
+  let o6 = (let _q6 = buf_set_u64(ob,o5b,8313491476053762604)+buf_set_u64(ob,o5b+8,7165069112864826725) + buf_set_u64(ob, o5b+11, 4189025379688670559) in o5b+19+(_q6&0)) in
   let o7 = fg_wr_dec_f(ob, o6, last_seen, buf_u64(res, 56)) in let mp_l = buf_u64(res, 120) in
   let o7b = mp_l > 0 ? (
-    let m0 = (let _qm = buf_set_u64(ob,o7,7595430123062239788)+buf_set_u64(ob,o7+8,7594869363792897902)+fg_sb(ob, o7 + 16, 120) + fg_sb(ob, o7 + 17, 101) + fg_sb(ob, o7 + 18, 115) + fg_sb(ob, o7 + 19, 34) + fg_sb(ob, o7 + 20, 58) + fg_sb(ob, o7 + 21, 91) in o7+22+(_qm&0)) in
+    let m0 = (let _qm = buf_set_u64(ob,o7,7595430123062239788)+buf_set_u64(ob,o7+8,7594869363792897902) + buf_set_u64(ob, o7+14, 6573604485119633766) in o7+22+(_qm&0)) in
     let m1 = fg_ugrd_cp(ob, m0, buf_u64(res, 136), mp_l, scfg) in
     (let _mc = fg_sb(ob, m1, 93) in m1 + 1 + (_mc & 0))
   ) : o7 in
   let o8 = (let _q8 = buf_set_u64(ob,o7b,4189025452468216364)+fg_sb(ob, o7b + 8, 34) in o7b+9+(_q8&0)) in
   let o9 = fg_ugrd_cp(ob, o8, norm_p, norm_l, scfg) in
-  let o10 = (let _q10 = buf_set_u64(ob,o9,7310590632427400226)+fg_sb(ob, o9 + 8, 99) + fg_sb(ob, o9 + 9, 116) + fg_sb(ob, o9 + 10, 34) + fg_sb(ob, o9 + 11, 58) in o9+12+(_q10&0)) in
+  let o10 = (let _q10 = buf_set_u64(ob,o9,7310590632427400226) + buf_set_u64(ob, o9+4, 4189038573660696434) in o9+12+(_q10&0)) in
   let o11 = protect == 1 ? (let _t2 = fg_sb(ob, o10 + 0, 116) + fg_sb(ob, o10 + 1, 114) + fg_sb(ob, o10 + 2, 117) + fg_sb(ob, o10 + 3, 101) in o10+4+(_t2&0)) : (let _f2 = fg_sb(ob, o10 + 0, 102) + fg_sb(ob, o10 + 1, 97) + fg_sb(ob, o10 + 2, 108) + fg_sb(ob, o10 + 3, 115) + fg_sb(ob, o10 + 4, 101) in o10+5+(_f2&0)) in
-  (let _q12 = buf_set_u64(ob,o11,7957705928737956396)+fg_sb(ob, o11 + 8, 115) + fg_sb(ob, o11 + 9, 34) + fg_sb(ob, o11 + 10, 58) + fg_sb(ob, o11 + 11, 91) in o11+12+(_q12&0));
+  (let _q12 = buf_set_u64(ob,o11,7957705928737956396) + buf_set_u64(ob, o11+4, 6573604485270041441) in o11+12+(_q12&0));
 
 /// Writes usage-guard path/constant (reasons) into buffer.
 effect(mmap) fn fg_ugrd_put_reasons(ob:int, o12:int, res:int) -> int =
   let scfg = buf_u64(res, 48) in let dep = buf_u64(res, 24) in let warm = buf_u64(res, 16) in let hot = buf_u64(res, 8) in let rec_seen = buf_u64(res, 40) in
-  let o13 = dep == 1 ? (let _q13 = buf_set_u64(ob,o12,7434710054549550370)+buf_set_u64(ob,o12+8,8098989651084206450)+buf_set_u64(ob,o12+16,8083244923696213605)+fg_sb(ob, o12 + 24, 97) + fg_sb(ob, o12 + 25, 116) + fg_sb(ob, o12 + 26, 104) + fg_sb(ob, o12 + 27, 34) in o12+28+(_q13&0)) : o12 in
+  let o13 = dep == 1 ? (let _q13 = buf_set_u64(ob,o12,7434710054549550370)+buf_set_u64(ob,o12+8,8098989651084206450)+buf_set_u64(ob,o12+16,8083244923696213605) + buf_set_u64(ob, o12+20, 2479359556710134894) in o12+28+(_q13&0)) : o12 in
   let n13 = dep in
   let o14 = warm == 1 ? (
     let t = n13 > 0 ? (let _c1 = fg_sb(ob, o13 + 0, 44) in o13+1+(_c1&0)) : o13 in
-    (let _q14 = buf_set_u64(ob,t,7434710054549550370)+buf_set_u64(ob,t+8,8391725825886544242)+buf_set_u64(ob,t+16,8391184066311189109)+fg_sb(ob, t + 24, 101) + fg_sb(ob, t + 25, 109) + fg_sb(ob, t + 26, 100) + fg_sb(ob, t + 27, 34) in t+28+(_q14&0))
+    (let _q14 = buf_set_u64(ob,t,7434710054549550370)+buf_set_u64(ob,t+8,8391725825886544242)+buf_set_u64(ob,t+16,8391184066311189109) + buf_set_u64(ob, t+20, 2478225977473464691) in t+28+(_q14&0))
   ) : o13 in
   let n14 = n13 + warm in
   let o15 = hot == 1 ? (
@@ -3103,7 +3103,7 @@ effect(mmap) fn fg_ugrd_put_reasons(ob:int, o12:int, res:int) -> int =
   let n15 = n14 + hot in
   let o16 = rec_seen == 1 ? (
     let t = n15 > 0 ? (let _c3 = fg_sb(ob, o15 + 0, 44) in o15+1+(_c3&0)) : o15 in
-    (let _q16 = buf_set_u64(ob,t,7434710054549550370)+buf_set_u64(ob,t+8,7162256321753932146)+buf_set_u64(ob,t+16,7310236619686309477)+fg_sb(ob, t + 24, 101) + fg_sb(ob, t + 25, 110) + fg_sb(ob, t + 26, 34) in t+27+(_q16&0))
+    (let _q16 = buf_set_u64(ob,t,7434710054549550370)+buf_set_u64(ob,t+8,7162256321753932146)+buf_set_u64(ob,t+16,7310236619686309477) + buf_set_u64(ob, t+19, 2481031931126184300) in t+27+(_q16&0))
   ) : o15 in
   let o17 = (let _q17 = buf_set_u64(ob,o16,2480764732687133789)+fg_sb(ob, o16 + 8, 58) in o16+9+(_q17&0)) in
   let o18 = warm == 1 ? (let _t3 = fg_sb(ob, o17 + 0, 116) + fg_sb(ob, o17 + 1, 114) + fg_sb(ob, o17 + 2, 117) + fg_sb(ob, o17 + 3, 101) in o17+4+(_t3&0)) : (let _f3 = fg_sb(ob, o17 + 0, 102) + fg_sb(ob, o17 + 1, 97) + fg_sb(ob, o17 + 2, 108) + fg_sb(ob, o17 + 3, 115) + fg_sb(ob, o17 + 4, 101) in o17+5+(_f3&0)) in
@@ -3112,7 +3112,7 @@ effect(mmap) fn fg_ugrd_put_reasons(ob:int, o12:int, res:int) -> int =
 
 /// Initializes usage-guard state/constants (pats).
 effect(mmap) fn fg_ugrd_init_pats(patb:int) -> int =
-  let p0 = (let _pg = buf_set_u64(patb,0,8386109761109976866)+buf_set_u64(patb,8,7521978331166631013)+fg_sb(patb, 16, 34) + fg_sb(patb, 17, 58) in patb+(_pg&0)) in
+  let p0 = (let _pg = buf_set_u64(patb,0,8386109761109976866)+buf_set_u64(patb,8,7521978331166631013) + buf_set_u64(patb, 10, 4189025379688670559) in patb+(_pg&0)) in
   let p1 = (let _pn = fg_sb(patb + 64,0,34)+fg_sb(patb + 64,1,110)+fg_sb(patb + 64,2,111)+fg_sb(patb + 64,3,100)+fg_sb(patb + 64,4,101)+fg_sb(patb + 64,5,115)+fg_sb(patb + 64,6,34)+fg_sb(patb + 64,7,58) in patb + 64+(_pn&0)) in
   let p2 = (let _ph = fg_sb(patb + 128,0,34)+fg_sb(patb + 128,1,104)+fg_sb(patb + 128,2,111)+fg_sb(patb + 128,3,116)+fg_sb(patb + 128,4,34)+fg_sb(patb + 128,5,58) in patb + 128+(_ph&0)) in
   let p3 = (let _pw = fg_sb(patb + 160,0,34)+fg_sb(patb + 160,1,119)+fg_sb(patb + 160,2,97)+fg_sb(patb + 160,3,114)+fg_sb(patb + 160,4,109)+fg_sb(patb + 160,5,34)+fg_sb(patb + 160,6,58) in patb + 160+(_pw&0)) in
@@ -3367,12 +3367,12 @@ effect(mmap) fn fg_am_put_def_pr(buf:int) -> int =
 effect(mmap) fn fg_am_put_slice_name(buf:int, off:int, idx:int) -> int =
   idx == 0 ? (let _sn = buf_set_u64(buf,off,7163375924265640813)+fg_sb(buf, off + 8, 101) in 9 + (_sn & 0)) :
   idx == 1 ? (let _sn = buf_set_u64(buf,off,7308895112555032419)+buf_set_u64(buf,off+8,7305798935034884978) in 16 + (_sn & 0)) :
-  idx == 2 ? (let _sn = buf_set_u64(buf,off,8299691445803252083)+fg_sb(buf, off + 8, 108) + fg_sb(buf, off + 9, 105) + fg_sb(buf, off + 10, 99) + fg_sb(buf, off + 11, 101) in 12 + (_sn & 0)) :
-  idx == 3 ? (let _sn = buf_set_u64(buf,off,7814640873049976675)+fg_sb(buf, off + 8, 105) + fg_sb(buf, off + 9, 99) + fg_sb(buf, off + 10, 101) in 11 + (_sn & 0)) :
-  idx == 4 ? (let _sn = buf_set_u64(buf,off,7814640830286035309)+fg_sb(buf, off + 8, 105) + fg_sb(buf, off + 9, 99) + fg_sb(buf, off + 10, 101) in 11 + (_sn & 0)) :
-  idx == 5 ? (let _sn = buf_set_u64(buf,off,3343762647280611956)+fg_sb(buf, off + 8, 115) + fg_sb(buf, off + 9, 108) + fg_sb(buf, off + 10, 105) + fg_sb(buf, off + 11, 99) + fg_sb(buf, off + 12, 101) in 13 + (_sn & 0)) :
-  idx == 6 ? (let _sn = buf_set_u64(buf,off,7596573314792125301)+fg_sb(buf, off + 8, 99) + fg_sb(buf, off + 9, 101) in 10 + (_sn & 0)) :
-  (let _sn = buf_set_u64(buf,off,7814640804297990498)+fg_sb(buf, off + 8, 105) + fg_sb(buf, off + 9, 99) + fg_sb(buf, off + 10, 101) in 11 + (_sn & 0));
+  idx == 2 ? (let _sn = buf_set_u64(buf,off,8299691445803252083) + buf_set_u64(buf, off+4, 7305798935034883429) in 12 + (_sn & 0)) :
+  idx == 3 ? (let _sn = buf_set_u64(buf,off,7814640873049976675) + buf_set_u64(buf, off+3, 7305798935034886245) in 11 + (_sn & 0)) :
+  idx == 4 ? (let _sn = buf_set_u64(buf,off,7814640830286035309) + buf_set_u64(buf, off+3, 7305798935034883696) in 11 + (_sn & 0)) :
+  idx == 5 ? (let _sn = buf_set_u64(buf,off,3343762647280611956) + buf_set_u64(buf, off+5, 7305798935034881902) in 13 + (_sn & 0)) :
+  idx == 6 ? (let _sn = buf_set_u64(buf,off,7596573314792125301) + buf_set_u64(buf, off+2, 7305798935034884709) in 10 + (_sn & 0)) :
+  (let _sn = buf_set_u64(buf,off,7814640804297990498) + buf_set_u64(buf, off+3, 7305798935034882147) in 11 + (_sn & 0));
 
 /// Writes PSI/cgroup monitor path/constant (io pressure suffix) into buffer.
 effect(mmap) fn fg_am_put_io_pressure_suffix(buf:int, off:int) -> int =
@@ -3495,12 +3495,12 @@ effect(mmap) fn fg_am_emit_kv_fp(ob:int, pos:int, first:int, kbuf:int, klen:int,
 effect(mmap) fn fg_am_emit_psi_obj(ob:int, pos:int, vals:int, kb:int, pcfg:int) -> int =
   let _o = fg_sb(ob, pos, 123) in let p = pos + 1 + (_o & 0) in
   // sorted keys: full_avg10, full_avg300, full_avg60, some_avg10, some_avg300, some_avg60
-  let _k0 = buf_set_u64(kb,0,7455253295627269478)+fg_sb(kb, 8, 49) + fg_sb(kb, 9, 48) in
-  let _k1 = buf_set_u64(kb,16,7455253295627269478)+fg_sb(kb, 24, 51) + fg_sb(kb, 25, 48) + fg_sb(kb, 26, 48) in
-  let _k2 = buf_set_u64(kb,32,7455253295627269478)+fg_sb(kb, 40, 54) + fg_sb(kb, 41, 48) in
-  let _k3 = buf_set_u64(kb,48,7455253295509892979)+fg_sb(kb, 56, 49) + fg_sb(kb, 57, 48) in
-  let _k4 = buf_set_u64(kb,64,7455253295509892979)+fg_sb(kb, 72, 51) + fg_sb(kb, 73, 48) + fg_sb(kb, 74, 48) in
-  let _k5 = buf_set_u64(kb,80,7455253295509892979)+fg_sb(kb, 88, 54) + fg_sb(kb, 89, 48) in
+  let _k0 = buf_set_u64(kb,0,7455253295627269478) + buf_set_u64(kb, 2, 3472670545816808556) in
+  let _k1 = buf_set_u64(kb,16,7455253295627269478) + buf_set_u64(kb, 19, 3472331832163393388) in
+  let _k2 = buf_set_u64(kb,32,7455253295627269478) + buf_set_u64(kb, 34, 3474077920700361836) in
+  let _k3 = buf_set_u64(kb,48,7455253295509892979) + buf_set_u64(kb, 50, 3472670545816806765) in
+  let _k4 = buf_set_u64(kb,64,7455253295509892979) + buf_set_u64(kb, 67, 3472331832163393381) in
+  let _k5 = buf_set_u64(kb,80,7455253295509892979) + buf_set_u64(kb, 82, 3474077920700360045) in
   let kb0 = kb + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0) in let v0 = buf_u64(vals, 24) in let v1 = buf_u64(vals, 40) in let v2 = buf_u64(vals, 32) in let v3 = buf_u64(vals, 0) in let v4 = buf_u64(vals, 16) in
   let v5 = buf_u64(vals, 8) in let p1 = v0 >= 0 ? fg_am_emit_kv_fp(ob, p, 1, kb0 + 0, 10, v0, pcfg) : p in let f1 = p1 == p ? 1 : 0 in let p2 = v1 >= 0 ? fg_am_emit_kv_fp(ob, p1, f1, kb0 + 16, 11, v1, pcfg) : p1 in
   let f2 = p2 == p ? 1 : 0 in let p3 = v2 >= 0 ? fg_am_emit_kv_fp(ob, p2, f2, kb0 + 32, 10, v2, pcfg) : p2 in let f3 = p3 == p ? 1 : 0 in let p4 = v3 >= 0 ? fg_am_emit_kv_fp(ob, p3, f3, kb0 + 48, 10, v3, pcfg) : p3 in
@@ -3520,7 +3520,7 @@ effect(mmap) fn fg_am_scope_step(pos:int, idx:int, cfg:int) -> int =
 /// Performs PSI/cgroup monitor operation (read proc psi).
 effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, kind:int, pbuf:int, fbuf:int, vals:int, pcfg:int) -> int =
   let p1 = fg_ugrd_cp(pbuf, 0, pr, pl, pcfg) in
-  let _0 = buf_set_u64(pbuf,p1,8247625232059363375)+fg_sb(pbuf, p1 + 8, 101) + fg_sb(pbuf, p1 + 9, 47) in
+  let _0 = buf_set_u64(pbuf,p1,8247625232059363375) + buf_set_u64(pbuf, p1+2, 3415261741204071794) in
   let p2 = kind == 0 ? (let _sn = (buf_set_u64(pbuf, p1 + 10, 7696483) & 0) in p1 + 13 + (_sn & 0)) :
            kind == 1 ? (let _sn = fg_sb(pbuf, p1 + 10, 105) + fg_sb(pbuf, p1 + 11, 111) + fg_sb(pbuf, p1 + 12, 0) in p1 + 12 + (_sn & 0)) :
                        (let _sn = (buf_set_u64(pbuf, p1 + 10, 133532402673005) & 0) in p1 + 16 + (_sn & 0)) in
@@ -3586,25 +3586,25 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_do_am(argc:int, mem:
   let labuf = mem + 325500 in let lfd = sys_openat(0 - 100, pbuf + (_lp & 0), 131072, 0) in let ln = lfd >= 0 ? fg_ugrd_read_all(lfd, labuf, 256, pcfg) : 0 in let _lcl = lfd >= 0 ? sys_close(lfd) : 0 in
   let _lc = buf_set_u64(pcfg, 0, labuf) + buf_set_u64(pcfg, 8, ln) in let lal = ln > 0 ? iterate(fg_am_la_len_step, 16, 0 - 1, pcfg + ((_lcl + _lc) & 0)) : 0 in let la_len = lal > 0 ? lal : 0 in
   // Emit JSON (sorted top-level keys: captured_epoch, cpu, io, load1, memory, protected_io, version)
-  let _j0 = buf_set_u64(ob,0,8247626318617977467)+buf_set_u64(ob,8,7521978331166631013)+fg_sb(ob, 16, 34) + fg_sb(ob, 17, 58) + fg_sb(ob, 18, 32) in
+  let _j0 = buf_set_u64(ob,0,8247626318617977467)+buf_set_u64(ob,8,7521978331166631013) + buf_set_u64(ob, 11, 2322206389603102821) in
   let q1 = fg_wr_dec(ob, 19 + ((_sc + _j0) & 0), epoch) in
   let _j1 = buf_set_u64(ob,q1,4189039728967950380)+fg_sb(ob, q1 + 8, 32) in
   let _rc = fg_am_read_proc_psi(pr_p, pr_l, 0, pbuf, fbuf, vals, pcfg) in let q2 = fg_am_emit_psi_obj(ob, q1 + 9 + ((_j1 + _rc) & 0), vals, kb, pcfg) in
   let _j2 = buf_set_u64(ob,q2,2322206419763470380) in
   let _ri = fg_am_read_proc_psi(pr_p, pr_l, 1, pbuf, fbuf, vals, pcfg) in let q3 = fg_am_emit_psi_obj(ob, q2 + 8 + ((_j2 + _ri) & 0), vals, kb, pcfg) in
-  let _j3 = buf_set_u64(ob,q3,3559076736712974380)+fg_sb(ob, q3 + 8, 34) + fg_sb(ob, q3 + 9, 58) + fg_sb(ob, q3 + 10, 32) in
+  let _j3 = buf_set_u64(ob,q3,3559076736712974380) + buf_set_u64(ob, q3+3, 2322206153395761004) in
   let q4 = la_len > 0 ? fg_ugrd_cp(ob, q3 + 11 + (_j3 & 0), labuf, la_len, pcfg) : (let _z = fg_sb(ob, q3 + 11, 48) + fg_sb(ob, q3 + 12, 46) + fg_sb(ob, q3 + 13, 48) in q3 + 14 + (_z & 0)) in
-  let _j4 = buf_set_u64(ob,q4,8245929725128745004)+fg_sb(ob, q4 + 8, 121) + fg_sb(ob, q4 + 9, 34) + fg_sb(ob, q4 + 10, 58) + fg_sb(ob, q4 + 11, 32) in
+  let _j4 = buf_set_u64(ob,q4,8245929725128745004) + buf_set_u64(ob, q4+4, 2322206462869204325) in
   let _rm = fg_am_read_proc_psi(pr_p, pr_l, 2, pbuf, fbuf, vals, pcfg) in let q5 = fg_am_emit_psi_obj(ob, q4 + 12 + ((_j4 + _rm) & 0), vals, kb, pcfg) in
-  let _j5 = buf_set_u64(ob,q5,7310590632427397164)+buf_set_u64(ob,q5+8,2481317778131612771)+fg_sb(ob, q5 + 16, 58) + fg_sb(ob, q5 + 17, 32) in
+  let _j5 = buf_set_u64(ob,q5,7310590632427397164)+buf_set_u64(ob,q5+8,2481317778131612771) + buf_set_u64(ob, q5+10, 2322206419767485541) in
   let q6 = (perr != 0 || pcnt < 2) ? (let _e = fg_sb(ob, q5 + 18, 123) + fg_sb(ob, q5 + 19, 125) in q5 + 20 + ((_j5 + _e) & 0)) : (
-    let _o0 = buf_set_u64(ob,q5+18,7016445957548417659)+fg_sb(ob, q5 + 26, 118) + fg_sb(ob, q5 + 27, 103) + fg_sb(ob, q5 + 28, 49) + fg_sb(ob, q5 + 29, 48) + fg_sb(ob, q5 + 30, 34) + fg_sb(ob, q5 + 31, 58) + fg_sb(ob, q5 + 32, 32) in
+    let _o0 = buf_set_u64(ob,q5+18,7016445957548417659) + buf_set_u64(ob, q5+25, 2322206148245550689) in
     let r1 = fg_am_put_fp100(ob, q5 + 33 + ((_j5 + _o0) & 0), mf10) in
     let _o1 = buf_set_u64(ob,r1,6875989982568390700)+buf_set_u64(ob,r1+8,2322206148329436769) in
     let r2 = fg_am_put_fp100(ob, r1 + 16 + (_o1 & 0), mf60) in
     let _o2 = buf_set_u64(ob,r2,7309464668146376748)+buf_set_u64(ob,r2+8,4189038621173441375)+fg_sb(ob, r2 + 16, 32) in
     let r3 = fg_wr_dec(ob, r2 + 17 + (_o2 & 0), pcnt) in
-    let _o3 = buf_set_u64(ob,r3,7309464668146376748)+fg_sb(ob, r3 + 8, 115) + fg_sb(ob, r3 + 9, 34) + fg_sb(ob, r3 + 10, 58) + fg_sb(ob, r3 + 11, 32) + fg_sb(ob, r3 + 12, 91) in
+    let _o3 = buf_set_u64(ob,r3,7309464668146376748) + buf_set_u64(ob, r3+5, 6566312176345509999) in
     let _scfg = buf_set_u64(pcfg, 0, pmsk) + buf_set_u64(pcfg, 8, ob) + buf_set_u64(pcfg, 16, 1) in let r4 = iterate(fg_am_scope_step, 8, r3 + 13 + ((_o3 + _scfg) & 0), pcfg) in
     let _o4 = buf_set_u64(ob,r4,7308620310576639069)+buf_set_u64(ob,r4+8,4188963613630161247)+fg_sb(ob, r4 + 16, 32) in
     let r5 = fg_am_put_fp100(ob, r4 + 17 + (_o4 & 0), ms60) in let _o5 = fg_sb(ob, r5, 125) in
@@ -5022,7 +5022,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     let stbl = mem + 324096 in let _st0 = buf_set_u64(stbl, 48, 10) + buf_set_u64(stbl + 64, 48, 30) + buf_set_u64(stbl + 128, 48, 20) in let _st1 = fg_sort_desc_mtime(stbl, 3, mem + 323200, mem + 323456) in
     let ok_s = buf_u64(stbl, 48) == 30 && buf_u64(stbl + 64, 48) == 20 && buf_u64(stbl + 128, 48) == 10 ? 1 : 0 in
     let ok = ok0 == 1 && ok_e == 1 && ok_a == 1 && ok_s == 1 ? (1 + ((_sh0 + _sabc + _sh1 + _st0 + _st1) & 0)) : 0 in let ob = mem + 256 in
-    let u0 = buf_set_u64(ob,0,6072335866479465287)+buf_set_u64(ob,8,5719382768841082719)+fg_sb(ob, 16, 75) + fg_sb(ob, 17, 10) in
+    let u0 = buf_set_u64(ob,0,6072335866479465287)+buf_set_u64(ob,8,5719382768841082719) + buf_set_u64(ob, 10, 741773834487816003) in
     let w = ok == 1 ? sys_write(1, ob + (u0 & 0), 18) : 0 in
     sys_exit(ok == 1 && w == 18 ? 0 : 1)
   ) : (

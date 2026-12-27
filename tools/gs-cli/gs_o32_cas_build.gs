@@ -146,21 +146,21 @@ effect(mmap) fn fmt_dec(base:int, dst:int, val:int) -> int =
 // Static string writers for gs-seed argv (zero-shell direct execve)
 effect(mmap) fn put_seed_path(p:int) -> int =
   let a = w27_o32b_wr64(p, 0, 8391178552680263470) + w27_o32b_wr64(p, 8, 8299416575328412018) in
-  let b = buf_set_u64(p, 16, 6860733171171091813) + w27_o32b_sb(p, 24, 54) + w27_o32b_sb(p, 25, 52) + w27_o32b_sb(p, 26, 46) + w27_o32b_sb(p, 27, 101) + w27_o32b_sb(p, 28, 108) + w27_o32b_sb(p, 29, 102) + w27_o32b_sb(p, 30, 0) in
+  let b = buf_set_u64(p, 16, 6860733171171091813) + buf_set_u64(p, 23, 28829629447157343) in
   (a + b) & 0;
 
 effect(mmap) fn put_seed_flags(base:int) -> int =
   let f1 = base + 1280 in
-  let u1 = buf_set_u64(f1, 0, 8026308938844876077) + w27_o32b_sb(f1, 8, 109) + w27_o32b_sb(f1, 9, 112) + w27_o32b_sb(f1, 10, 105) + w27_o32b_sb(f1, 11, 108) + w27_o32b_sb(f1, 12, 101) + w27_o32b_sb(f1, 13, 0) in
+  let u1 = buf_set_u64(f1, 0, 8026308938844876077) + buf_set_u64(f1, 6, 28548172761362275) in
   let f2 = base + 1312 in
   let u2 = w27_o32b_sb(f2, 0, 45) + w27_o32b_sb(f2, 1, 45) + w27_o32b_sb(f2, 2, 99) + w27_o32b_sb(f2, 3, 108) +
            w27_o32b_sb(f2, 4, 105) + w27_o32b_sb(f2, 5, 0) in
   let f3 = base + 1344 in
-  let u3 = buf_set_u64(f3, 0, 7957694959391485229) + w27_o32b_sb(f3, 8, 115) + w27_o32b_sb(f3, 9, 0) in
+  let u3 = buf_set_u64(f3, 0, 7957694959391485229) + buf_set_u64(f3, 2, 32491047110534514) in
   let f4 = base + 1376 in
   let u4 = w27_o32b_sb(f4, 0, 48) + w27_o32b_sb(f4, 1, 0) in
   let f5 = base + 1408 in
-  let u5 = buf_set_u64(f5, 0, 8241987958600838445) + w27_o32b_sb(f5, 8, 115) + w27_o32b_sb(f5, 9, 0) in
+  let u5 = buf_set_u64(f5, 0, 8241987958600838445) + buf_set_u64(f5, 2, 32495385077441395) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
 effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
@@ -244,8 +244,8 @@ effect(mmap) fn is_peer_flag(p:int) -> int =
 
 // Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
 effect(mmap) fn put_bridge_path(p:int) -> int =
-  let a = buf_set_u64(p, 0, 7165064483209180463) + w27_o32b_sb(p, 8, 97) + w27_o32b_sb(p, 9, 108) + w27_o32b_sb(p, 10, 47) + w27_o32b_sb(p, 11, 108) in
-  let b = buf_set_u64(p, 12, 7435270797274735209) + w27_o32b_sb(p, 20, 115) + w27_o32b_sb(p, 21, 47) + w27_o32b_sb(p, 22, 103) + w27_o32b_sb(p, 23, 115) in
+  let a = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 4, 7795568645537492015) in
+  let b = buf_set_u64(p, 12, 7435270797274735209) + buf_set_u64(p, 16, 8315667409661813605) in
   let c = w27_o32b_wr64(p, 24, 8242255217201209188) + w27_o32b_wr64(p, 32, 7380385139297576041) + w27_o32b_sb(p, 40, 0) in
   (a + b + c) & 0;
 
@@ -257,8 +257,8 @@ effect(mmap) fn put_default_port(p:int) -> int =
    w27_o32b_sb(p, 4, 56) + w27_o32b_sb(p, 5, 0)) & 0;
 
 effect(mmap) fn put_default_key_path(p:int) -> int =
-  let a = buf_set_u64(p, 0, 7091318039309809199) + w27_o32b_sb(p, 8, 47) + w27_o32b_sb(p, 9, 103) + w27_o32b_sb(p, 10, 115) + w27_o32b_sb(p, 11, 100) in
-  let b = buf_set_u64(p, 12, 7307985846504087855) + w27_o32b_sb(p, 20, 121) + w27_o32b_sb(p, 21, 0) in
+  let a = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 4, 7238242479326719023) in
+  let b = buf_set_u64(p, 12, 7307985846504087855) + buf_set_u64(p, 14, 34169983196492917) in
   (a + b) & 0;
 
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
@@ -288,8 +288,8 @@ effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn
 effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = w27_o32b_wr64(m, 0, 4782632869059056455) + w27_o32b_wr64(m, 8, 7022364301399443797) + w27_o32b_sb(m, 16, 116) + w27_o32b_sb(m, 17, 117) + w27_o32b_sb(m, 18, 115) + w27_o32b_sb(m, 19, 61) in
-  let p1 = buf_set_u64(m, 20, 5214963121928357202) + w27_o32b_sb(m, 28, 73) + w27_o32b_sb(m, 29, 84) in
-  let p2 = buf_set_u64(m, 30, 7234315302948594976) + w27_o32b_sb(m, 38, 95) + w27_o32b_sb(m, 39, 117) + w27_o32b_sb(m, 40, 115) + w27_o32b_sb(m, 41, 61) in
+  let p1 = buf_set_u64(m, 20, 5214963121928357202) + buf_set_u64(m, 22, 6073465146508070733) in
+  let p2 = buf_set_u64(m, 30, 7234315302948594976) + buf_set_u64(m, 34, 4428011911202042736) in
   let p3 = 42 + fmt_dec(base, m + 42, elapsed_us) in
   let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 98) + w27_o32b_sb(m, p3 + 2, 121) + w27_o32b_sb(m, p3 + 3, 116) +
            w27_o32b_sb(m, p3 + 4, 101) + w27_o32b_sb(m, p3 + 5, 115) + w27_o32b_sb(m, p3 + 6, 61) in
