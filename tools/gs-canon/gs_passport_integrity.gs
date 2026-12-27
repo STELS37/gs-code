@@ -397,15 +397,24 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
   );
 
 
+/// gs_passport_integrity: field value nonempty after colon [effect(mmap)] (b, p, le) -> int =.
+effect(mmap) fn field_val_nonempty(b:int, p:int, le:int) -> int =
+  let q0 = (p < le && (buf_byte(b, p) == 32 || buf_byte(b, p) == 9)) ? (p + 1) : p in
+  let q1 = (q0 < le && (buf_byte(b, q0) == 32 || buf_byte(b, q0) == 9)) ? (q0 + 1) : q0 in
+  let q2 = (q1 < le && (buf_byte(b, q1) == 32 || buf_byte(b, q1) == 9)) ? (q1 + 1) : q1 in
+  (q2 + 1 < le && buf_byte(b, q2) == 34 && buf_byte(b, q2 + 1) != 34) ? 1 : 0;
+
 /// gs_passport_integrity: line has description [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn line_has_desc(b:int, ls:int, le:int) -> int =
   let _w = buf_pack8(b, 72000, 8100131176265901090, 8) + buf_pack8(b, 72008, 63919556094324, 6) in
-  find_lit(b, ls, le, b + 72000, 14) >= 0 ? (1 + (_w & 0)) : (0 + (_w & 0));
+  let idx = find_lit(b, ls, le, b + 72000, 14) in
+  (idx >= 0 ? field_val_nonempty(b, idx + 14, le) : 0) + (_w & 0);
 
 /// gs_passport_integrity: line has context [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn line_has_ctx(b:int, ls:int, le:int) -> int =
   let _w = buf_pack8(b, 72032, 8392569456348324642, 8) + buf_pack8(b, 72040, 14882, 2) in
-  find_lit(b, ls, le, b + 72032, 10) >= 0 ? (1 + (_w & 0)) : (0 + (_w & 0));
+  let idx = find_lit(b, ls, le, b + 72032, 10) in
+  (idx >= 0 ? field_val_nonempty(b, idx + 10, le) : 0) + (_w & 0);
 
 /// gs_passport_integrity: scan line step [effect(openat, read, close, getdents64, write, mmap)] (acc, iter, b) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, iter:int, b:int) -> int =
@@ -518,9 +527,11 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
   let _td = buf_pack8(b, 73800, 7598244868600898171, 8) + buf_pack8(b, 73808, 2466321603649696880, 8) + buf_pack8(b, 73816, 8389765627403575928, 8) + buf_pack8(b, 73824, 2484054302553045093, 8) + buf_pack8(b, 73832, 125, 1) in
   let t7 = (line_has_desc(b, 73800, 73833) == 1 && line_has_ctx(b, 73800, 73833) == 1 && line_has_desc(b, 73728, 73776) == 0 && line_has_ctx(b, 73728, 73776) == 0) ? 1 : 0 in
   let t8 = (passport_passes(104, 0, 0, 104, 104) == 1 && passport_passes(104, 0, 0, 103, 104) == 0 && passport_passes(104, 0, 0, 104, 103) == 0 && passport_passes(104, 0, 1, 104, 104) == 0 && passport_passes(104, 1, 0, 104, 104) == 0 && passport_passes(0, 0, 0, 0, 0) == 0) ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td) & 0) in
-  ok == 8 ? (
-    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 8/8\n", 27) in
+  let _te = buf_pack8(b, 73840, 7598244868600898171, 8) + buf_pack8(b, 73848, 2466321603649696880, 8) + buf_pack8(b, 73856, 7310589519812766754, 8) + buf_pack8(b, 73864, 35221902488401016, 7) in
+  let t9 = (line_has_desc(b, 73840, 73871) == 0 && line_has_ctx(b, 73840, 73871) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td + _te) & 0) in
+  ok == 9 ? (
+    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 9/9\n", 27) in
     0 + (_w & 0)
   ) : (
     let _w = sys_write(1, "PASSPORT_SELFTEST=FAIL\n", 23) in
