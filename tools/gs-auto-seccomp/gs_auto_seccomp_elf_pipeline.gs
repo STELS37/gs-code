@@ -21,56 +21,92 @@ import "std/slice.gs"
 import "seccomp_arg_common.gs"
 effect(write)
 
+/// Implements pb.
 fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
 
 effect(mmap)
+/// Implements wr64 ret.
 fn wr64_ret(b:int, v:int) -> int =
   let n = bslice_put_u64_le_ret(b, 0, v) in
   n >= 0 ? b : b;
 
 effect(write, mmap)
+/// Emits i64.
 fn emit_i64(b:int, v:int) -> int =
   fx_write(1, wr64_ret(b, v), 8) == 8 ? 0 : 1;
 
 
+/// Implements audit arch val.
 fn audit_arch_val(arch:int) -> int =
   arch == 0 ? 3221225534 : 3221225655;
 
+/// Implements deny ret val.
 fn deny_ret_val(deny:int) -> int =
   deny == 0 ? 2147483648 : 327681;
 
+/// Implements nr read.
 fn nr_read(arch:int) -> int = arch == 0 ? 0 : 63;
+/// Implements nr write.
 fn nr_write(arch:int) -> int = arch == 0 ? 1 : 64;
+/// Implements nr exit group.
 fn nr_exit_group(arch:int) -> int = arch == 0 ? 231 : 94;
+/// Implements nr exit.
 fn nr_exit(arch:int) -> int = arch == 0 ? 60 : 93;
+/// Implements nr mmap.
 fn nr_mmap(arch:int) -> int = arch == 0 ? 9 : 222;
+/// Implements nr mprotect.
 fn nr_mprotect(arch:int) -> int = arch == 0 ? 10 : 226;
+/// Implements nr munmap.
 fn nr_munmap(arch:int) -> int = arch == 0 ? 11 : 215;
+/// Implements nr openat.
 fn nr_openat(arch:int) -> int = arch == 0 ? 257 : 56;
+/// Implements nr close.
 fn nr_close(arch:int) -> int = arch == 0 ? 3 : 57;
+/// Implements nr fstat.
 fn nr_fstat(arch:int) -> int = arch == 0 ? 5 : 80;
+/// Implements nr fsync.
 fn nr_fsync(arch:int) -> int = arch == 0 ? 74 : 82;
+/// Implements nr unlinkat.
 fn nr_unlinkat(arch:int) -> int = arch == 0 ? 263 : 35;
+/// Implements nr unlink.
 fn nr_unlink(arch:int) -> int = arch == 0 ? 87 : 35;
+/// Implements nr renameat.
 fn nr_renameat(arch:int) -> int = arch == 0 ? 264 : 38;
+/// Implements nr rename.
 fn nr_rename(arch:int) -> int = arch == 0 ? 82 : 38;
+/// Implements nr socket.
 fn nr_socket(arch:int) -> int = arch == 0 ? 41 : 198;
+/// Implements nr bind.
 fn nr_bind(arch:int) -> int = arch == 0 ? 49 : 200;
+/// Implements nr listen.
 fn nr_listen(arch:int) -> int = arch == 0 ? 50 : 201;
+/// Implements nr accept4.
 fn nr_accept4(arch:int) -> int = arch == 0 ? 288 : 242;
+/// Implements nr setsockopt.
 fn nr_setsockopt(arch:int) -> int = arch == 0 ? 54 : 208;
+/// Implements nr clock gettime.
 fn nr_clock_gettime(arch:int) -> int = arch == 0 ? 228 : 113;
+/// Implements nr epoll create1.
 fn nr_epoll_create1(arch:int) -> int = arch == 0 ? 291 : 20;
+/// Implements nr epoll ctl.
 fn nr_epoll_ctl(arch:int) -> int = arch == 0 ? 233 : 21;
+/// Implements nr epoll wait.
 fn nr_epoll_wait(arch:int) -> int = arch == 0 ? 232 : 22;
+/// Implements nr getdents64.
 fn nr_getdents64(arch:int) -> int = arch == 0 ? 217 : 61;
+/// Implements nr clone.
 fn nr_clone(arch:int) -> int = arch == 0 ? 56 : 220;
+/// Implements nr execve.
 fn nr_execve(arch:int) -> int = arch == 0 ? 59 : 221;
+/// Implements nr wait4.
 fn nr_wait4(arch:int) -> int = arch == 0 ? 61 : 260;
+/// Implements nr pipe2.
 fn nr_pipe2(arch:int) -> int = arch == 0 ? 293 : 59;
+/// Implements nr getpid.
 fn nr_getpid(arch:int) -> int = arch == 0 ? 39 : 172;
 
+/// Counts allowed.
 fn count_allowed(mask:int) -> int =
   ((mask & 1) != 0 ? 1 : 0) +
   ((mask & 2) != 0 ? 1 : 0) +
@@ -85,6 +121,7 @@ fn count_allowed(mask:int) -> int =
   ((mask & 1024) != 0 ? 1 : 0) +
   ((mask & 2048) != 0 ? 5 : 0);
 
+/// Implements bpf insn count.
 fn bpf_insn_count(mask:int, arch:int) -> int =
   arch == 2 ? 0 :
   4 + count_allowed(mask) * 2
@@ -95,6 +132,7 @@ fn bpf_insn_count(mask:int, arch:int) -> int =
   + ((mask & 2048) != 0 ? 8 : 0)
   + 1;
 
+/// Stores insn.
 fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
   let s = pb(b, off, code) + pb(b, off + 1, code >> 8) +
           pb(b, off + 2, jt) + pb(b, off + 3, jf) +
@@ -102,9 +140,11 @@ fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
           pb(b, off + 6, k >> 16) + pb(b, off + 7, k >> 24) in
   s >= 0 ? off + 8 : off + 8;
 
+/// Stores allow.
 fn put_allow(b:int, off:int, nr:int) -> int =
   put_insn(b, put_insn(b, off, 21, 0, 1, nr), 6, 0, 0, 2147418112);
 
+/// Stores allow arg eq.
 fn put_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
   let i0 = put_insn(b, off, 21, 0, 4, nr) in
   let i1 = put_insn(b, i0,  32, 0, 0, arg_off) in
@@ -113,6 +153,7 @@ fn put_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) 
   let i4 = put_insn(b, i3,   6, 0, 0, 2147418112) in
   put_insn(b, i4, 32, 0, 0, 0);
 
+/// Stores allow arg ne.
 fn put_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) -> int =
   let i0 = put_insn(b, off, 21, 0, 4, nr) in
   let i1 = put_insn(b, i0,  32, 0, 0, arg_off) in
@@ -121,12 +162,15 @@ fn put_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) 
   let i4 = put_insn(b, i3,   6, 0, 0, 2147418112) in
   put_insn(b, i4, 32, 0, 0, 0);
 
+/// Stores allow socktype.
 fn put_allow_socktype(b:int, off:int, nr:int, stype:int) -> int =
   put_allow_arg_eq(b, off, nr, 24, 15, stype);
 
+/// Stores allow wx.
 fn put_allow_wx(b:int, off:int, nr:int) -> int =
   put_allow_arg_ne(b, off, nr, 32, 6, 6);
 
+/// Builds bpf.
 fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o0 = put_insn(b, base, 32, 0, 0, 4) in
   let o1 = put_insn(b, o0, 21, 1, 0, audit_arch_val(arch)) in
@@ -150,6 +194,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o14 = (mask & 2048) != 0 ? put_allow(b, o14b, nr_getpid(arch)) : o13 in
   put_insn(b, o14, 6, 0, 0, deny_ret_val(deny));
 
+/// Writes ehdr arch.
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
   let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
           pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
@@ -158,6 +203,7 @@ fn write_ehdr_arch(b:int, e_machine:int) -> int =
           bslice_put_u32_le_ret(b, 48, 0) + bslice_put_u16_le_cur(b, 52, 64) + bslice_put_u16_le_cur(b, 54, 56) + bslice_put_u16_le_cur(b, 56, 1) in
   s >= 0 ? 64 : 64;
 
+/// Writes phdr.
 fn write_phdr(b:int, total_sz:int) -> int =
   let s = bslice_put_u32_le_ret(b, 64, 1) + bslice_put_u32_le_ret(b, 68, 5) +
           bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 4194304) + bslice_put_u64_le_ret(b, 88, 4194304) +
@@ -165,6 +211,7 @@ fn write_phdr(b:int, total_sz:int) -> int =
   s >= 0 ? 120 : 120;
 
 // x86_64 startup stub: prctl(NO_NEW_PRIVS, 1) + prctl(SET_SECCOMP, FILTER, &prog@0x100)
+/// Writes x64 stub.
 fn write_x64_stub(b:int) -> int =
   let s = pb(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
           pb(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
@@ -180,6 +227,7 @@ fn write_x64_stub(b:int) -> int =
           pb(b, 175, 15) + pb(b, 176, 5) in
   s >= 0 ? 177 : 177;
 
+/// Writes x64 body.
 fn write_x64_body(b:int, probe:int) -> int =
   probe == 0 ? (
     let s = pb(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 1) +
@@ -209,6 +257,7 @@ fn write_x64_body(b:int, probe:int) -> int =
 //   0x80 _start: bl fn_install_seccomp (0x90); bl fn_body (0xc0); brk #0
 //   0x90 fn_install_seccomp: prctl(38,1,0,0,0); prctl(22,2,&prog@0x100,0,0); ret
 //   0xc0 fn_body: probe=0 write(1,"OK\n"@0xf0,3)+exit_group(0); probe=1 getuid()+exit_group(|rax|)
+/// Writes a64 multifn.
 fn write_a64_multifn(b:int, probe:int) -> int =
   let s0 = bslice_put_u32_le_ret(b, 128, 2483027972) + bslice_put_u32_le_ret(b, 132, 2483027983) + bslice_put_u32_le_ret(b, 136, 3558866944) +
            bslice_put_u32_le_ret(b, 144, 3531609320) + bslice_put_u32_le_ret(b, 148, 3531605184) + bslice_put_u32_le_ret(b, 152, 3531604001) +
@@ -228,6 +277,7 @@ fn write_a64_multifn(b:int, probe:int) -> int =
   (s0 + s1) >= 0 ? 256 : 256;
 
 effect(write, mmap)
+/// Emits self sandboxing elf.
 fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, arch) in
   let total_sz = 272 + n_insns * 8 in
@@ -238,18 +288,23 @@ fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> i
           build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
+/// Implements a64 mz.
 fn a64_mz(rd:int, imm16:int, hw:int) -> int =
   3531603968 + (hw * 2097152) + (imm16 * 32) + rd;
 
+/// Implements a64 mk.
 fn a64_mk(rd:int, imm16:int, hw:int) -> int =
   4068474880 + (hw * 2097152) + (imm16 * 32) + rd;
 
+/// Implements gasepw16 a64 cbnz.
 fn gasepw16_a64_cbnz(rt:int, off_i:int) -> int =
   3036676096 + (off_i * 32) + rt;
 
+/// Implements a64 cbz.
 fn a64_cbz(rt:int, off_i:int) -> int =
   3019898880 + (off_i * 32) + rt;
 
+/// Writes a64 failclosed prologue.
 fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0 = bslice_put_u32_le_ret(b, off + 0, a64_mz(8, 167, 0)) in
   let o1 = bslice_put_u32_le_ret(b, off + 4, a64_mz(0, 38, 0)) in
@@ -278,6 +333,7 @@ fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   off + 92 + z;
 
 effect(write, mmap)
+/// Emits a64 failclosed elf.
 fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, 1) in
   let fprog_off = 232 in
@@ -294,11 +350,13 @@ fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
           build_bpf(b, filt_off, mask, 1, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
+/// Validates bpf.
 fn validate_bpf(mask:int, arch:int, deny:int) -> int =
   (mask < 0 || mask > 4095 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
   arch == 2 ? 1 :
   (bpf_insn_count(mask, arch) >= 5 ? 1 : 0);
 
+/// Implements mf put dec.
 fn mf_put_dec(b:int, off:int, v:int) -> int =
   v >= 1000 ? (
     let d3 = v / 1000 in let r3 = v - d3 * 1000 in
@@ -321,6 +379,7 @@ fn mf_put_dec(b:int, off:int, v:int) -> int =
   );
 
 effect(write, mmap)
+/// Emits manifest.
 fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let insns = bpf_insn_count(mask, arch) in
   let _0 = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 95) + pb(b, 3, 83) + pb(b, 4, 69) + pb(b, 5, 67) + pb(b, 6, 67) + pb(b, 7, 79) +
@@ -342,6 +401,7 @@ fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   (((_0 + _1 + _2 + _3 + _4 + _5) & 0) == 0 && fx_write(1, b, total) == total) ? 0 : 1;
 
 
+/// Implements bundle mask.
 fn bundle_mask(v:int, p:int) -> int =
   v == 1 ? (
     p == 0 ? 7 : p == 1 ? 135 : p == 2 ? 23 : p == 3 ? 39 : p == 4 ? 71 :
@@ -355,19 +415,23 @@ fn bundle_mask(v:int, p:int) -> int =
     p == 10 ? 1044 : p == 11 ? 2052 : 3087
   );
 
+/// Implements bundle p16.
 fn bundle_p16(b:int, off:int, v:int) -> int =
   let _0 = pb(b, off, v) in
   let _1 = pb(b, off + 1, v >> 8) in
   (_0 + _1) & 0;
 
+/// Implements bundle p32.
 fn bundle_p32(b:int, off:int, v:int) -> int =
   let _0 = bundle_p16(b, off, v) in
   let _1 = bundle_p16(b, off + 2, v >> 16) in
   (_0 + _1) & 0;
 
+/// Implements bundle zero hdr.
 fn bundle_zero_hdr(acc:int, i:int, b:int) -> int =
   let _w = pb(b, i, 0) in acc + (_w & 0);
 
+/// Implements bundle emit step.
 fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   let arch = buf_byte(b, 7680) in
   let deny = buf_byte(b, 7681) in
@@ -379,6 +443,7 @@ fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   end_off == cur + ni * 8 ? (end_off + (_h & 0)) : (0 - 1);
 
 effect(write, mmap)
+/// Emits bpf bundle1.
 fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
   let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
@@ -392,6 +457,7 @@ fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
     (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
 
 effect(write, mmap)
+/// Emits bpf bundle.
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
@@ -405,6 +471,7 @@ fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
     (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
 
 effect(mmap, write)
+/// CLI entry point.
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (
