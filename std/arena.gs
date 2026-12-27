@@ -641,3 +641,21 @@ effect(mmap) fn k_scan_env_entry_step(acc:int, k:int, b:int) -> int =
     matched == 1 ? (1048576 + pos + klen) :
     buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
   );
+
+/// [arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
+fn k_find_step(acc:int, i:int, ctx:int) -> int =
+  acc != 0 ? acc :
+  let hlen = k_get_u32_le(ctx, 16) in
+  let nlen = k_get_u32_le(ctx, 20) in
+  i + nlen > hlen ? 0 :
+  k_memeq(k_get_u64_le(ctx, 0), i, k_get_u64_le(ctx, 8), 0, nlen, ctx + 32);
+
+/// [arena] Shared byte-slice substring containment check using k_find_step.
+fn k_bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
+  hlen < nlen ? 0 :
+  let _0 = k_put_u64_le(scr, 0, hay) in
+  let _1 = k_put_u64_le(scr, 8, needle) in
+  let _2 = k_put_u32_le(scr, 16, hlen) in
+  let _3 = k_put_u32_le(scr, 20, nlen) in
+  let lim = hlen - nlen + 1 in
+  iterate(k_find_step, lim, 0, scr + ((_0 + _1 + _2 + _3) & 0));

@@ -2212,13 +2212,6 @@ effect(mmap) fn parse_target_arg(p:int) -> int =
   (w28_tirc_ub(p, 0) == 119 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 109 && w28_tirc_ub(p, 4) == 51 && w28_tirc_ub(p, 5) == 50 && w28_tirc_ub(p, 6) == 0) ? 3 : 0;
 
 /// Read an entire input source file into arena memory.
-effect(openat, read, close, mmap) fn w28_tirc_read_file(m:int, path_p:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
-  (fd < 0) ? (0 - 1) : (
-    let n = sys_read(fd, m, 262140) in let _c = sys_close(fd) in
-    (n < 0) ? (0 - 1) : (n + (_c & 0))
-  );
-
 /// Write the compiled output buffer to a file path.
 effect(openat, write, close, mmap) fn w28_tirc_write_file(m:int, path_p:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 131649, mode) in
@@ -2284,7 +2277,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
     sys_exit((rc4 == 0) ? w28_tirc_emit_ok(m) : rc4)
   ) :
   (w28_tirc_is_flag_check(a1) != 0 && argc >= 3) ? (
-    let n = w28_tirc_read_file(m, cli_argv_ptr(2)) in
+    let n = bslice_read_file_262k(m, cli_argv_ptr(2)) in
     (n <= 0) ? sys_exit(10) : (
       let rc = compile_buf(m, n, 0) in
       sys_exit((rc == 0) ? w28_tirc_emit_ok(m) : rc)
@@ -2293,7 +2286,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (is_flag_no_opt(a1) != 0 && argc == 6 && is_flag_target(cli_argv_ptr(2)) != 0) ? (
     let tgt = parse_target_arg(cli_argv_ptr(3)) in
     (tgt == 0) ? sys_exit(2) : (
-      let n = w28_tirc_read_file(m, cli_argv_ptr(4)) in
+      let n = bslice_read_file_262k(m, cli_argv_ptr(4)) in
       (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf_opt(m, n, tgt, 0) in
         (rc != 0) ? sys_exit(rc) : (
@@ -2306,7 +2299,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (is_flag_target(a1) != 0 && argc >= 5) ? (
     let tgt = parse_target_arg(cli_argv_ptr(2)) in
     (tgt == 0) ? sys_exit(2) : (
-      let n = w28_tirc_read_file(m, cli_argv_ptr(3)) in
+      let n = bslice_read_file_262k(m, cli_argv_ptr(3)) in
       (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf(m, n, tgt) in
         (rc != 0) ? sys_exit(rc) : (

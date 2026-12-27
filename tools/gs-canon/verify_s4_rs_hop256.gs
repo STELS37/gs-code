@@ -23,24 +23,8 @@ effect(mmap)
 // Substring search: returns 1 if needle[0..nlen) occurs in hay[0..hlen), else 0.
 effect(mmap)
 /// verify_s4_rs_hop256: find step (acc, i, ctx) -> int =.
-fn find_step(acc:int, i:int, ctx:int) -> int =
-  acc != 0 ? acc :
-  let hlen = k_get_u32_le(ctx, 16) in
-  let nlen = k_get_u32_le(ctx, 20) in
-  i + nlen > hlen ? 0 :
-  k_memeq(k_get_u64_le(ctx, 0), i, k_get_u64_le(ctx, 8), 0, nlen, ctx + 32);
-
 effect(mmap)
 /// verify_s4_rs_hop256: bytes contains (hay, hlen, needle, nlen, ...) -> int =.
-fn bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
-  hlen < nlen ? 0 :
-  let _0 = k_put_u64_le(scr, 0, hay) in
-  let _1 = k_put_u64_le(scr, 8, needle) in
-  let _2 = k_put_u32_le(scr, 16, hlen) in
-  let _3 = k_put_u32_le(scr, 20, nlen) in
-  let lim = hlen - nlen + 1 in
-  iterate(find_step, lim, 0, scr + ((_0 + _1 + _2 + _3) & 0));
-
 // Write fixed 64-byte hex constants.
 effect(mmap)
 /// verify_s4_rs_hop256: put driver sha (b) -> int =.
@@ -229,7 +213,7 @@ fn check_exec_guard(st:int, out:int, a:int, scr:int, nm:int) -> int =
   let _ex = exec_capture(envp, argv + _d, wrk, res, ob, 4096, eb, 4096, 15000) in
   let rc = k_get_u32_le(res, 0 + (_ex & 0)) in
   let elen = k_get_u32_le(res, 12) in
-  let has = bytes_contains(eb, elen, ndl, 22, scr) in
+  let has = k_bytes_contains(eb, elen, ndl, 22, scr) in
   assert_eq(st, out, rc != 0 && has == 1 ? 1 : 0, 1, nm);
 
 
@@ -319,8 +303,8 @@ fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> 
   let _ex = exec_capture_long(envp, argv + _d, wrk, res, ob, 16384, eb, 4096, 120000) in
   let rc = k_get_u32_le(res, 0 + (_ex & 0)) in
   let olen = k_get_u32_le(res, 8) in
-  let has_ok = bytes_contains(ob, olen, n_ok, 40, scr) in
-  let has_sha = bytes_contains(ob, olen, n_sha, 78, scr) in
+  let has_ok = k_bytes_contains(ob, olen, n_ok, 40, scr) in
+  let has_sha = k_bytes_contains(ob, olen, n_sha, 78, scr) in
   let a1 = assert_eq(st, out, rc == 0 && has_ok == 1 ? 1 : 0, 1, nm_ok) in
   assert_eq(st + (a1 & 0), out, has_sha, 1, nm_sha);
 

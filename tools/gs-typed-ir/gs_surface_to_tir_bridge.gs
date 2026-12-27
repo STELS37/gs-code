@@ -4315,14 +4315,6 @@ fn is_flag_no_opt(p:int) -> int =
 
 effect(openat, read, close, mmap)
 /// Surface-to-TIR bridge helper: read file.
-fn w28_sttb_read_file(m:int, path_p:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
-  (fd < 0) ? (0 - 1) : (
-    let n = sys_read(fd, m, 262140) in
-    let _c = sys_close(fd) in
-    (n < 0) ? (0 - 1) : (n + (_c & 0))
-  );
-
 effect(openat, write, close, mmap)
 /// Surface-to-TIR bridge helper: write file.
 fn w28_sttb_write_file(m:int, path_p:int, len:int) -> int =

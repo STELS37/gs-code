@@ -1889,3 +1889,23 @@ effect(mmap, write) fn bslice_write_all_step_off(acc:int, i:int, wctx:int) -> in
     nw > 0 ? (let _o = buf_set_u64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = buf_set_u64(wctx, 32, 1) in acc + (_e & 0))
   );
+
+/// [slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
+effect(mmap) fn bslice_sha_emit_hex(b:int, i:int) -> int =
+  let w = buf_u64(b, 256 + (i << 3)) in
+  let p = buf_u64(b, 160) + (i << 3) in
+  let c0 = bslice_hex_dig_lc((w >> 28) & 15) in let c1 = bslice_hex_dig_lc((w >> 24) & 15) in
+  let c2 = bslice_hex_dig_lc((w >> 20) & 15) in let c3 = bslice_hex_dig_lc((w >> 16) & 15) in
+  let c4 = bslice_hex_dig_lc((w >> 12) & 15) in let c5 = bslice_hex_dig_lc((w >> 8) & 15) in
+  let c6 = bslice_hex_dig_lc((w >> 4) & 15) in let c7 = bslice_hex_dig_lc(w & 15) in
+  let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
+  b + (buf_set_u64(b, p, hw) & 0);
+
+/// [slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
+effect(openat, read, close, mmap) fn bslice_read_file_262k(m:int, path_p:int) -> int =
+  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
+  (fd < 0) ? (0 - 1) : (
+    let n = sys_read(fd, m, 262140) in
+    let _c = sys_close(fd) in
+    (n < 0) ? (0 - 1) : (n + (_c & 0))
+  );

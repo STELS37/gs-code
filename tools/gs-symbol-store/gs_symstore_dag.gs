@@ -456,16 +456,6 @@ fn sha_tail_copy(b:int, i:int) -> int =
   b + (z & 0);
 
 /// SHA-256 digest helper: sha emit hex.
-effect(mmap) fn sha_emit_hex(b:int, i:int) -> int =
-  let w = buf_u64(b, 256 + (i << 3)) in
-  let p = buf_u64(b, 160) + (i << 3) in
-  let c0 = bslice_hex_dig_lc((w >> 28) & 15) in let c1 = bslice_hex_dig_lc((w >> 24) & 15) in
-  let c2 = bslice_hex_dig_lc((w >> 20) & 15) in let c3 = bslice_hex_dig_lc((w >> 16) & 15) in
-  let c4 = bslice_hex_dig_lc((w >> 12) & 15) in let c5 = bslice_hex_dig_lc((w >> 8) & 15) in
-  let c6 = bslice_hex_dig_lc((w >> 4) & 15) in let c7 = bslice_hex_dig_lc(w & 15) in
-  let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
-  b + (buf_set_u64(b, p, hw) & 0);
-
 /// SHA-256 digest helper: sha emit raw.
 effect(mmap) fn sha_emit_raw(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + i * 8) in
@@ -511,7 +501,7 @@ effect(mmap) fn sha256_core_at(b:int, src:int, slen:int) -> int =
 effect(mmap) fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let z0 = buf_set_u64(b1, 160, dst_hex) in
-  let b2 = iterate(sha_emit_hex, 8, b1) + (z0 & 0) in
+  let b2 = iterate(bslice_sha_emit_hex, 8, b1) + (z0 & 0) in
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + (b2);
 
 /// Symstore DAG helper: sha256 raw at.
