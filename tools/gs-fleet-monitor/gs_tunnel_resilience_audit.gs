@@ -824,16 +824,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
 // === --usage-graph-phase-a (read-only pure-GS zero-libc Phase A sampler) ===
 /// Return 1 if CLI arg matches "--usage-graph-phase-a".
 effect(mmap) fn ug_eq_flag(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 97 && tr_ub(p, 21) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 14) == 27352986491644016 ? 1 : 0);
 /// Return 1 if CLI arg matches "--usage-graph-phase-a-selftest".
 effect(mmap) fn ug_eq_selftest(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236515549148001 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236515549148001 && buf_u64(p, 23) == 32777976880196709 ? 1 : 0);
 /// Return 1 if CLI arg matches "--dry-run".
 effect(mmap) fn ug_eq_dry(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 8462876649416043821 && tr_ub(p, 8) == 110 && tr_ub(p, 9) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 8462876649416043821 && buf_u64(p, 2) == 31091380687827556 ? 1 : 0);
 /// Return 1 if CLI arg matches "--check-root".
 effect(mmap) fn ug_eq_root(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 3272818841408974125 && tr_ub(p, 8) == 114 && tr_ub(p, 9) == 111 && tr_ub(p, 10) == 111 && tr_ub(p, 11) == 116 && tr_ub(p, 12) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3272818841408974125 && buf_u64(p, 5) == 32773621746068323 ? 1 : 0);
 /// Write default "/srv/projects\0" path.
 effect(mmap) fn ug_p_proj_def(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_u64(dst, 6, 32497592573783922) in 14 + (_w & 0);
@@ -1316,9 +1316,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usag
 
 // === Usage Graph Phase B (read-only zero-libc sampler) ===
 /// Exact CLI flag check for --usage-graph-phase-b.
-effect(mmap) fn ugb_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 98 && tr_ub(p, 21) == 0 ? 1 : 0);
+effect(mmap) fn ugb_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 14) == 27634461468354672 ? 1 : 0);
 /// Exact CLI flag check for --usage-graph-phase-b-selftest.
-effect(mmap) fn ugb_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236519844115297 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+effect(mmap) fn ugb_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236519844115297 && buf_u64(p, 23) == 32777976880196709 ? 1 : 0);
 /// Write workspace ELF path literal into buffer.
 effect(mmap) fn ugb_w_ws_elf(d:int) -> int = ((buf_set_u64(d, 0, 8243121340625743663) + buf_set_u64(d, 8, 8245937480771200374) + buf_set_u64(d, 16, 7074982834416740193) + buf_set_u64(d, 24, 6873451201848897129) + buf_set_u64(d, 32, 7161128523522010999) + buf_set_u64(d, 40, 3347132607453683557) + buf_set_u64(d, 48, 6712421)) & 0) + 51;
 /// Write workspace CLI argument literal into buffer.
@@ -1335,8 +1335,8 @@ effect(mmap) fn ugb_w_cwd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 1685545775)) &
 effect(mmap) fn ugb_w_fd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 6579759)) & 0) + 3;
 /// Match exact MAINT_UNIT_RE from usage-graph.py.
 effect(mmap) fn ugb_is_maint_unit(p:int, n:int) -> int =
-  (n >= 18 ? ((buf_u64(p, 0) == 8299415468418164083 && buf_u64(p, 8) == 7434710054549483380 && tr_ub(p, 16) == 99 && tr_ub(p, 17) == 45) ? 1 : 0) : 0) == 1 ? 1 : (
-  (n >= 19 ? ((buf_u64(p, 0) == 7017282731934507885 && buf_u64(p, 8) == 8675390231097009511 && tr_ub(p, 16) == 101 && tr_ub(p, 17) == 99 && tr_ub(p, 18) == 45) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 18 ? ((buf_u64(p, 0) == 8299415468418164083 && buf_u64(p, 8) == 7434710054549483380 && buf_u64(p, 10) == 3270571199073575282) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 19 ? ((buf_u64(p, 0) == 7017282731934507885 && buf_u64(p, 8) == 8675390231097009511 && buf_u64(p, 11) == 3270569322169070452) ? 1 : 0) : 0) == 1 ? 1 : (
   (n >= 21 ? ((buf_u64(p, 0) == 7017282731934507885 && buf_u64(p, 8) == 8462032198750332263 && buf_u64(p, 13) == 3275371954855833389) ? 1 : 0) : 0) == 1 ? 1 : (
   (n >= 15 ? (tr_ub(p, n - 15) == 99 && tr_ub(p, n - 14) == 108 && tr_ub(p, n - 13) == 101 && tr_ub(p, n - 12) == 97 && tr_ub(p, n - 11) == 110 && tr_ub(p, n - 10) == 117 && tr_ub(p, n - 9) == 112 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
   (n >= 15 ? (tr_ub(p, n - 15) == 106 && tr_ub(p, n - 14) == 97 && tr_ub(p, n - 13) == 110 && tr_ub(p, n - 12) == 105 && tr_ub(p, n - 11) == 116 && tr_ub(p, n - 10) == 111 && tr_ub(p, n - 9) == 114 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
@@ -1672,11 +1672,11 @@ effect(mmap) fn ugc_w_unk(d:int, o:int) -> int = o + 7 + ((buf_set_u64(d, o + 0,
 
 /// Return 1 if CLI arg matches "--usage-graph-phase-c".
 effect(mmap) fn ugc_eq_flag(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 99 && tr_ub(p, 21) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 14) == 27915936445065328 ? 1 : 0);
 
 /// Return 1 if CLI arg matches "--usage-graph-phase-c-selftest".
 effect(mmap) fn ugc_eq_selftest(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236524139082593 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236524139082593 && buf_u64(p, 23) == 32777976880196709 ? 1 : 0);
 
 /// Return 1 if CLI arg matches "--out".
 effect(mmap) fn ugc_eq_out(p:int) -> int =
@@ -2525,16 +2525,16 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
 
 /// Compare CLI argument buffer against NUL-terminated flag literal.
 effect(mmap) fn od_eq_flag(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && tr_ub(p, 16) == 108 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 110 && tr_ub(p, 19) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && buf_u64(p, 12) == 31069365804556900 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-db-plan-selftest".
 effect(mmap) fn od_eq_selftest(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && buf_u64(p, 16) == 7380385434711253356 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && buf_u64(p, 16) == 7380385434711253356 && buf_u64(p, 21) == 32777976880196709 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-hc-eval".
 effect(mmap) fn oh_eq_flag(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && tr_ub(p, 16) == 118 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 108 && tr_ub(p, 19) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && buf_u64(p, 12) == 30506458616259432 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-hc-eval-selftest".
 effect(mmap) fn oh_eq_selftest(p:int) -> int =
-  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && buf_u64(p, 16) == 7380385434711122294 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && buf_u64(p, 16) == 7380385434711122294 && buf_u64(p, 21) == 32777976880196709 ? 1 : 0);
 
 /// Parse unsigned decimal integer from NUL-terminated string into st[0]; return 1 if valid.
 effect(mmap) fn om_parse_u64_step(acc:int, i:int, p:int) -> int =
@@ -2783,16 +2783,16 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval_selftest() -> int =
   );
 
 /// Return 1 if CLI arg matches '--peer-tunnel-guard'.
-effect(mmap) fn ptg_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 114 && tr_ub(p, 18) == 100 && tr_ub(p, 19) == 0 ? 1 : 0);
+effect(mmap) fn ptg_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && buf_u64(p, 12) == 28273260578155884 ? 1 : 0);
 
 /// Return 1 if CLI arg matches '--peer-tunnel-guard-selftest'.
-effect(mmap) fn ptg_eq_selftest_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && buf_u64(p, 16) == 7380385434710602337 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+effect(mmap) fn ptg_eq_selftest_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && buf_u64(p, 16) == 7380385434710602337 && buf_u64(p, 21) == 32777976880196709 ? 1 : 0);
 
 /// Return 1 if CLI arg matches '--selftest'.
-effect(mmap) fn ptg_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7310580710873705773 && tr_ub(p, 8) == 115 && tr_ub(p, 9) == 116 && tr_ub(p, 10) == 0 ? 1 : 0);
+effect(mmap) fn ptg_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709 ? 1 : 0);
 
 /// Return 1 if CLI arg matches '--env-file'.
-effect(mmap) fn ptg_eq_env_file(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7594807808288435501 && tr_ub(p, 8) == 108 && tr_ub(p, 9) == 101 && tr_ub(p, 10) == 0 ? 1 : 0);
+effect(mmap) fn ptg_eq_env_file(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7594807808288435501 && buf_u64(p, 3) == 28548172589397614 ? 1 : 0);
 
 /// Write constant 'LOCAL_PORT' into buffer b.
 effect(mmap) fn ptg_k_lp(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 21586)) & 0) + 10;
@@ -3789,37 +3789,17 @@ effect(mmap) fn bko_has_pfx(p:int, pfx:int, n:int, sc:int) -> int =
 
 /// Return 1 if CLI arg matches "--backup-orchestrate".
 effect(mmap) fn bko_eq_flag(p:int) -> int =
-  p == 0 ? 0 : (
-    tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==98 && tr_ub(p,3)==97 &&
-    tr_ub(p,4)==99 && tr_ub(p,5)==107 && tr_ub(p,6)==117 && tr_ub(p,7)==112 &&
-    tr_ub(p,8)==45 && tr_ub(p,9)==111 && tr_ub(p,10)==114 && tr_ub(p,11)==99 &&
-    tr_ub(p,12)==104 && tr_ub(p,13)==101 && tr_ub(p,14)==115 && tr_ub(p,15)==116 &&
-    tr_ub(p,16)==114 && tr_ub(p,17)==97 && tr_ub(p,18)==116 && tr_ub(p,19)==101 &&
-    tr_ub(p,20)==0
-  ) ? 1 : 0;
+  p == 0 ? 0 : (buf_u64(p, 0) == 8103501179102833965 && buf_u64(p, 8) == 8391162029740814125 && buf_u64(p, 13) == 28556934528660325) ? 1 : 0;
 
 /// Return 1 if CLI arg matches "--backup-orchestrate-selftest".
 effect(mmap) fn bko_eq_selftest(p:int) -> int =
-  p == 0 ? 0 : (
-    tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==98 && tr_ub(p,3)==97 &&
-    tr_ub(p,4)==99 && tr_ub(p,5)==107 && tr_ub(p,6)==117 && tr_ub(p,7)==112 &&
-    tr_ub(p,8)==45 && tr_ub(p,9)==111 && tr_ub(p,10)==114 && tr_ub(p,11)==99 &&
-    tr_ub(p,12)==104 && tr_ub(p,13)==101 && tr_ub(p,14)==115 && tr_ub(p,15)==116 &&
-    tr_ub(p,16)==114 && tr_ub(p,17)==97 && tr_ub(p,18)==116 && tr_ub(p,19)==101 &&
-    tr_ub(p,20)==45 && tr_ub(p,21)==115 && tr_ub(p,22)==101 && tr_ub(p,23)==108 &&
-    tr_ub(p,24)==102 && tr_ub(p,25)==116 && tr_ub(p,26)==101 && tr_ub(p,27)==115 &&
-    tr_ub(p,28)==116 && tr_ub(p,29)==0
-  ) ? 1 : 0;
+  p == 0 ? 0 : (buf_u64(p, 0) == 8103501179102833965 && buf_u64(p, 8) == 8391162029740814125 && buf_u64(p, 16) == 7810775767556841842 && buf_u64(p, 22) == 32777976880196709) ? 1 : 0;
 
 /// Return 1 for "omniroute", 2 for "keycloak", else 0.
 effect(mmap) fn bko_parse_profile(p:int) -> int =
   p == 0 ? 0 : (
-    (tr_ub(p,0)==111 && tr_ub(p,1)==109 && tr_ub(p,2)==110 && tr_ub(p,3)==105 &&
-     tr_ub(p,4)==114 && tr_ub(p,5)==111 && tr_ub(p,6)==117 && tr_ub(p,7)==116 &&
-     tr_ub(p,8)==101 && tr_ub(p,9)==0) ? 1 :
-    ((tr_ub(p,0)==107 && tr_ub(p,1)==101 && tr_ub(p,2)==121 && tr_ub(p,3)==99 &&
-      tr_ub(p,4)==108 && tr_ub(p,5)==111 && tr_ub(p,6)==97 && tr_ub(p,7)==107 &&
-      tr_ub(p,8)==0) ? 2 : 0)
+    (buf_u64(p, 0) == 8391736017860586863 && buf_u64(p, 2) == 28557020377540974) ? 1 :
+    ((buf_u64(p, 0) == 7737588146115274091 && buf_u64(p, 1) == 30224953695762789) ? 2 : 0)
   );
 
 /// Return 1 if NUL-terminated string p ends with suffix of length n.

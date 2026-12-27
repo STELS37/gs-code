@@ -283,7 +283,7 @@ effect(mmap, fork, execve, wait4, exit_group) fn fg_do_auto_cleanup(mem:int) -> 
 
 /// Matches NUL-terminated CLI flag for fsgc flag.
 effect(mmap) fn fg_eq_fsgc_flag(p:int) -> int =
-  (buf_u64(p, 0) == 3275354315289931053 && buf_u64(p, 8) == 3271134372583928947 && buf_byte(p, 16) == 103 && buf_byte(p, 17) == 99 && buf_byte(p, 18) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275354315289931053 && buf_u64(p, 8) == 3271134372583928947 && buf_u64(p, 11) == 27979467366818162) ? 1 : 0;
 
 /// Writes constant string/path (lock path) into buffer.
 effect(mmap) fn fg_put_lock_path(dst:int) -> int =
@@ -416,7 +416,7 @@ effect(mmap) fn fg_eq_apply_flag(p:int) -> int = (buf_u64(p, 0) == 3417770235954
 
 /// Matches NUL-terminated CLI flag for chkpath flag.
 effect(mmap) fn fg_eq_chkpath_flag(p:int) -> int =
-  (buf_u64(p, 0) == 7146477479675702573 && buf_u64(p, 8) == 8386107321518089576 && buf_byte(p, 16) == 104 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7146477479675702573 && buf_u64(p, 8) == 8386107321518089576 && buf_u64(p, 10) == 29401359420582755) ? 1 : 0;
 
 /// Writes constant string/path (proc) into buffer.
 effect(mmap) fn fg_put_proc(dst:int) -> int =
@@ -1567,12 +1567,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_pn_au
 
 /// Matches NUL-terminated CLI flag for tr audit.
 effect(mmap) fn fg_eq_tr_audit(p:int) -> int =
-  fg_cstr_len(p) == 21 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_byte(p,16)==97 && buf_byte(p,17)==117 && buf_byte(p,18)==100 &&
+  fg_cstr_len(p) == 21 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_u64(p, 11) == 7238798824005922405 &&
   buf_byte(p,19)==105 && buf_byte(p,20)==116 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for tr chk.
 effect(mmap) fn fg_eq_tr_chk(p:int) -> int =
-  fg_cstr_len(p) == 26 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_u64(p, 16) == 7021161758322944099 && buf_byte(p,24)==116 && buf_byte(p,25)==104 ? 1 : 0;
+  fg_cstr_len(p) == 26 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_u64(p, 16) == 7021161758322944099 && buf_u64(p, 18) == 7526748011669185381 ? 1 : 0;
 
 /// Writes constant string/path (tr proc) into buffer.
 effect(mmap) fn fg_put_tr_proc(b:int) -> int =
@@ -1777,7 +1777,7 @@ effect(mmap) fn fg_eq_ict_dry(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ict chk.
 effect(mmap) fn fg_eq_ict_chk(p:int) -> int =
-  fg_cstr_len(p) == 27 && buf_u64(p, 0) == 7161113929289641261 && buf_u64(p, 8) == 8243116143710922088 && buf_u64(p, 16) == 8083234980847182637 && buf_byte(p,24)==97 && buf_byte(p,25)==116 && buf_byte(p,26)==104 ? 1 : 0;
+  fg_cstr_len(p) == 27 && buf_u64(p, 0) == 7161113929289641261 && buf_u64(p, 8) == 8243116143710922088 && buf_u64(p, 16) == 8083234980847182637 && buf_u64(p, 19) == 7526748011669185381 ? 1 : 0;
 
 /// Writes constant string/path (ict vfs) into buffer.
 effect(mmap) fn fg_put_ict_vfs(b:int) -> int =
@@ -1948,7 +1948,7 @@ effect(mmap) fn fg_eq_ir(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ir chk.
 effect(mmap) fn fg_eq_ir_chk(p:int) -> int =
-  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && buf_u64(p, 16) == 3272818841408974201 && buf_byte(p,24)==112 && buf_byte(p,25)==97 && buf_byte(p,26)==116 && buf_byte(p,27)==104 ? 1 : 0;
+  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && buf_u64(p, 16) == 3272818841408974201 && buf_u64(p, 20) == 7526748011669185381 ? 1 : 0;
 
 /// Writes constant string/path (ir status) into buffer.
 effect(mmap) fn fg_put_ir_status(b:int) -> int =
@@ -2052,7 +2052,7 @@ effect(mmap) fn fg_eq_tpc(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for tpc chk.
 effect(mmap) fn fg_eq_tpc_chk(p:int) -> int =
-  fg_cstr_len(p) == 36 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && buf_u64(p, 24) == 3272818841408974194 && buf_byte(p,32)==112 && buf_byte(p,33)==97 && buf_byte(p,34)==116 && buf_byte(p,35)==104 ? 1 : 0;
+  fg_cstr_len(p) == 36 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && buf_u64(p, 24) == 3272818841408974194 && buf_u64(p, 28) == 7526748011669185381 ? 1 : 0;
 
 /// Writes constant string/path (tpc attr) into buffer.
 effect(mmap) fn fg_put_tpc_attr(b:int) -> int =
@@ -2185,7 +2185,7 @@ effect(mmap) fn fg_eq_ta(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ta chk.
 effect(mmap) fn fg_eq_ta_chk(p:int) -> int =
-  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && buf_u64(p, 16) == 3272818841408974190 && buf_byte(p,24)==112 && buf_byte(p,25)==97 && buf_byte(p,26)==116 && buf_byte(p,27)==104 ? 1 : 0;
+  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && buf_u64(p, 16) == 3272818841408974190 && buf_u64(p, 20) == 7526748011669185381 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ta json.
 effect(mmap) fn fg_eq_ta_json(p:int) -> int = fg_cstr_len(p) == 6 && buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 ? 1 : 0;
@@ -2343,7 +2343,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn fg_d
 
 /// Matches NUL-terminated CLI flag for ug.
 effect(mmap) fn fg_eq_ug(p:int) -> int =
-  fg_cstr_len(p) == 13 && buf_u64(p, 0) == 3271134372601081133 && buf_byte(p,8)==103 && buf_byte(p,9)==114 && buf_byte(p,10)==97 && buf_byte(p,11)==112 && buf_byte(p,12)==104 ? 1 : 0;
+  fg_cstr_len(p) == 13 && buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 5) == 7525622121321293159 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ug chk.
 effect(mmap) fn fg_eq_ug_chk(p:int) -> int =
@@ -2447,7 +2447,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, time) fn fg_do_ug(me
 // === --usage-guard (read-only fail-closed port of usage_guard.py) ===
 /// Matches NUL-terminated CLI flag for ugrd.
 effect(mmap) fn fg_eq_ugrd(p:int) -> int =
-  buf_u64(p, 0) == 3271134372601081133 && buf_byte(p,8)==103 && buf_byte(p,9)==117 &&
+  buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 2) == 8459780338588152693 &&
   buf_byte(p,10)==97 && buf_byte(p,11)==114 && buf_byte(p,12)==100 && buf_byte(p,13)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd chk.
@@ -2462,7 +2462,7 @@ effect(mmap) fn fg_eq_ugrd_path(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ugrd rh.
 effect(mmap) fn fg_eq_ugrd_rh(p:int) -> int =
-  buf_u64(p, 0) == 8389754633415961901 && buf_byte(p,8)==45 && buf_byte(p,9)==104 &&
+  buf_u64(p, 0) == 8389754633415961901 && buf_u64(p, 2) == 7506784171392722290 &&
   buf_byte(p,10)==111 && buf_byte(p,11)==117 && buf_byte(p,12)==114 && buf_byte(p,13)==115 && buf_byte(p,14)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd ma.
@@ -3096,7 +3096,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
 
 /// Matches NUL-terminated CLI flag for am.
 effect(mmap) fn fg_eq_am(p:int) -> int =
-  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && buf_byte(p,16)==105 && buf_byte(p,17)==99 && buf_byte(p,18)==115 && buf_byte(p,19)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && buf_u64(p, 12) == 32478926864672109 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for am chk.
 effect(mmap) fn fg_eq_am_chk(p:int) -> int =
@@ -3106,12 +3106,12 @@ effect(mmap) fn fg_eq_am_chk(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for am cg.
 effect(mmap) fn fg_eq_am_cg(p:int) -> int =
-  buf_u64(p, 0) == 8103505641674583341 && buf_byte(p,8)==45 && buf_byte(p,9)==114 &&
+  buf_u64(p, 0) == 8103505641674583341 && buf_u64(p, 2) == 8227355743959017315 &&
   buf_byte(p,10)==111 && buf_byte(p,11)==111 && buf_byte(p,12)==116 && buf_byte(p,13)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for am pr.
 effect(mmap) fn fg_eq_am_pr(p:int) -> int =
-  buf_u64(p, 0) == 8227341424588238125 && buf_byte(p,8)==111 && buf_byte(p,9)==111 &&
+  buf_u64(p, 0) == 8227341424588238125 && buf_u64(p, 2) == 8029762199892226672 &&
   buf_byte(p,10)==116 && buf_byte(p,11)==0 ? 1 : 0;
 
 /// Iterate step for PSI/cgroup monitor (has dotdot).
@@ -3130,11 +3130,11 @@ effect(mmap, fs_ro) fn fg_am_check_path(raw:int, mem:int) -> int =
   n <= 0 || n >= 250 || buf_byte(raw, 0) != 47 ? 78 : (
     let cfg = mem + 320000 in let _c = buf_set_u64(cfg, 0, raw) + buf_set_u64(cfg, 8, n) in let dd = iterate(fg_am_has_dotdot_step, n, 0, cfg + (_c & 0)) in
     dd == 1 ? 78 : (
-      let ok_cg = n >= 14 && buf_u64(raw, 1) == 7147058016380221811 && buf_byte(raw,9)==103 && buf_byte(raw,10)==114 && buf_byte(raw,11)==111 &&
+      let ok_cg = n >= 14 && buf_u64(raw, 1) == 7147058016380221811 && buf_u64(raw, 4) == 8030594761250530863 &&
                   buf_byte(raw,12)==117 && buf_byte(raw,13)==112 && (n==14 || buf_byte(raw,14)==47) ? 1 : 0 in
-      let ok_pr = n >= 14 && buf_u64(raw, 1) == 7310028494009758320 && buf_byte(raw,9)==115 && buf_byte(raw,10)==115 && buf_byte(raw,11)==117 &&
+      let ok_pr = n >= 14 && buf_u64(raw, 1) == 7310028494009758320 && buf_u64(raw, 4) == 8463235004308139875 &&
                   buf_byte(raw,12)==114 && buf_byte(raw,13)==101 && (n==14 || buf_byte(raw,14)==47) ? 1 : 0 in
-      let ok_la = n == 13 && buf_u64(raw, 1) == 7020949294881403504 && buf_byte(raw,9)==100 && buf_byte(raw,10)==97 && buf_byte(raw,11)==118 &&
+      let ok_la = n == 13 && buf_u64(raw, 1) == 7020949294881403504 && buf_u64(raw, 4) == 8530209538860396387 &&
                   buf_byte(raw,12)==103 ? 1 : 0 in
       (ok_cg == 0 && ok_pr == 0 && ok_la == 0) ? 78 : (
         let st = mem + 320128 in let lrc = sys_lstat(raw, st) in
@@ -3874,10 +3874,10 @@ effect(mmap) fn fg_sc_parse_iso_utc(p:int, n:int, cfg:int) -> int =
 /// Performs status-contract operation (class id).
 effect(mmap) fn fg_sc_class_id(p:int, n:int) -> int =
   n == 9 && buf_u64(p, 0) == 7595089296251578724 && buf_byte(p,8)==116 ? 1 : (
-  n == 10 && buf_u64(p, 0) == 7434710114946870901 && buf_byte(p,8)==105 && buf_byte(p,9)==116 ? 2 : (
-  n == 18 && buf_u64(p, 0) == 3273685299622538869 && buf_u64(p, 8) == 7953759798970774128 && buf_byte(p,16)==99 && buf_byte(p,17)==101 ? 3 : (
-  n == 14 && buf_u64(p, 0) == 7451607100320997741 && buf_byte(p,8)==114 && buf_byte(p,9)==97 && buf_byte(p,10)==116 && buf_byte(p,11)==105 && buf_byte(p,12)==111 && buf_byte(p,13)==110 ? 4 : (
-  n == 11 && buf_u64(p, 0) == 7017502596729829741 && buf_byte(p,8)==99 && buf_byte(p,9)==104 && buf_byte(p,10)==101 ? 5 : (
+  n == 10 && buf_u64(p, 0) == 7434710114946870901 && buf_u64(p, 2) == 8388349225627644265 ? 2 : (
+  n == 18 && buf_u64(p, 0) == 3273685299622538869 && buf_u64(p, 8) == 7953759798970774128 && buf_u64(p, 10) == 7305804385268102767 ? 3 : (
+  n == 14 && buf_u64(p, 0) == 7451607100320997741 && buf_u64(p, 6) == 7957695015158966121 ? 4 : (
+  n == 11 && buf_u64(p, 0) == 7017502596729829741 && buf_u64(p, 3) == 7307199665335529072 ? 5 : (
   n == 17 && buf_u64(p, 0) == 3271705053242684020 && buf_u64(p, 8) == 8386094384959873379 && buf_byte(p,16)==101 ? 6 : 0)))));
 
 // Helper to write small ASCII string literal bytes directly to buffer

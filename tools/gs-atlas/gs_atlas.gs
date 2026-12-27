@@ -256,7 +256,7 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
      buf_byte(p, 16) == 115 && buf_byte(p, 17) == 116 && buf_byte(p, 18) == 0) ? 19 :
     (c0 == 99 && c1 == 108 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 20 :
     (c0 == 114 && c1 == 101 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 0) ? 21 :
-    (c0 == 99 && c1 == 111 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 102 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 109 && buf_byte(p, 7) == 0) ? 22 :
+    (buf_u64(p, 0) == 30806569477107555) ? 22 :
     (c0 == 108 && c1 == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 115 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 0) ? 23 : 24
   );
 
@@ -2990,7 +2990,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
 effect(mmap) fn ga_has_flag_step(found:int, i:int, c2:int) -> int =
   found != 0 ? 1 : (
     let p = cli_argv_ptr(i + 2) in
-    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && ((c2 == 102 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 114 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) || (c2 == 110 && buf_u64(p, 2) == 7020949527056969582 && buf_u64(p, 4) == 28254628858917421))) ? 1 : 0
+    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && ((c2 == 102 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 114 && buf_u64(p, 0) == 29400277126098221) || (c2 == 110 && buf_u64(p, 2) == 7020949527056969582 && buf_u64(p, 4) == 28254628858917421))) ? 1 : 0
   );
 
 /// Check whether --full flag was passed anywhere in argv[2..ac-1].
@@ -5106,26 +5106,14 @@ effect(mmap) fn ga_lc_len(p:int, max_n:int) -> int =
 effect(mmap) fn ga_lc_state_id(p:int, n:int) -> int =
   (n == 7 && buf_byte(p, 0) == 99 && buf_byte(p, 1) == 108 && buf_byte(p, 2) == 97 &&
    buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 100) ? 0 :
-  (n == 8 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 118 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 1 :
-  (n == 9 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 120 && buf_byte(p, 2) == 101 &&
-   buf_byte(p, 3) == 99 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 105 &&
-   buf_byte(p, 7) == 110 && buf_byte(p, 8) == 103) ? 2 :
-  (n == 9 && buf_byte(p, 0) == 115 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 98 &&
-   buf_byte(p, 3) == 109 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 116 &&
-   buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100) ? 3 :
-  (n == 8 && buf_byte(p, 0) == 118 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 114 &&
-   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 4 :
-  (n == 8 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 5 :
-  (n == 12 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 97 &&
-   buf_byte(p, 7) == 108 && buf_byte(p, 8) == 105 && buf_byte(p, 9) == 122 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 100) ? 6 :
-  (n == 9 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 116 &&
-   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 118 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 116 &&
-   buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100) ? 7 :
-  (n == 8 && buf_byte(p, 0) == 99 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 110 &&
-   buf_byte(p, 3) == 115 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 8 :
+  (n == 8 && buf_u64(p, 0) == 7234318571485226354) ? 1 :
+  (n == 9 && buf_u64(p, 0) == 7956018264254281829 && buf_u64(p, 1) == 7453010382251320696) ? 2 :
+  (n == 9 && buf_u64(p, 0) == 7310596091284714867 && buf_u64(p, 1) == 7234316419774374517) ? 3 :
+  (n == 8 && buf_u64(p, 0) == 7234304265017255286) ? 4 :
+  (n == 8 && buf_u64(p, 0) == 7234316402526741345) ? 5 :
+  (n == 12 && buf_u64(p, 0) == 7809639168886464877 && buf_u64(p, 4) == 7234322969649047922) ? 6 :
+  (n == 9 && buf_u64(p, 0) == 7310575256332428129 && buf_u64(p, 1) == 7234316338387842147) ? 7 :
+  (n == 8 && buf_u64(p, 0) == 7234308727655788387) ? 8 :
   (0 - 1);
 
 /// Returns required evidence bitmask for entering state id 0..8.
