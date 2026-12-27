@@ -569,6 +569,42 @@ fn emit_not_found(file_p:int, sym_p:int) -> int =
   let w4 = sys_write(2, "\n", 1) in
   sys_exit((w0 + w1 + w2 + w3 + w4) >= 0 ? 1 : 1);
 
+/// Writes a single lowercase hex digit (0..15) to stdout.
+fn wr_json_hex_nib(n:int) -> int =
+  n == 0 ? sys_write(1, "0", 1) : n == 1 ? sys_write(1, "1", 1) :
+  n == 2 ? sys_write(1, "2", 1) : n == 3 ? sys_write(1, "3", 1) :
+  n == 4 ? sys_write(1, "4", 1) : n == 5 ? sys_write(1, "5", 1) :
+  n == 6 ? sys_write(1, "6", 1) : n == 7 ? sys_write(1, "7", 1) :
+  n == 8 ? sys_write(1, "8", 1) : n == 9 ? sys_write(1, "9", 1) :
+  n == 10 ? sys_write(1, "a", 1) : n == 11 ? sys_write(1, "b", 1) :
+  n == 12 ? sys_write(1, "c", 1) : n == 13 ? sys_write(1, "d", 1) :
+  n == 14 ? sys_write(1, "e", 1) : sys_write(1, "f", 1);
+
+/// Writes one byte of a JSON string value, escaping quotes, backslashes, and control bytes (< 0x20).
+fn wr_json_byte_step(acc:int, i:int, p:int) -> int =
+  let c = buf_byte(p, i) & 255 in
+  let w =
+    c == 34 ? sys_write(1, "\\\"", 2) :
+    c == 92 ? sys_write(1, "\\\\", 2) :
+    c == 8  ? sys_write(1, "\\b", 2) :
+    c == 12 ? sys_write(1, "\\f", 2) :
+    c == 10 ? sys_write(1, "\\n", 2) :
+    c == 13 ? sys_write(1, "\\r", 2) :
+    c == 9  ? sys_write(1, "\\t", 2) :
+    c < 32  ? (
+      let a = sys_write(1, "\\u00", 4) in
+      let b = wr_json_hex_nib((c >> 4) & 15) in
+      let d = wr_json_hex_nib(c & 15) in
+      a + b + d
+    ) :
+    sys_write(1, p + i, 1)
+  in
+  acc + w;
+
+/// Writes len bytes from p to stdout as JSON-escaped string content.
+fn wr_json_slice(p:int, len:int) -> int =
+  len <= 0 ? 0 : iterate(wr_json_byte_step, len, 0, p);
+
 effect(write, exit_group, mmap)
 /// Writes full impact analysis report for target function ti as JSON.
 fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
@@ -577,15 +613,15 @@ fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let nl = bslice_get_u32_le(b, 488) in
   let nte = bslice_get_u32_le(b, 492) in
   let a0 = sys_write(1, "{\"file\":\"", 9) in
-  let a1 = w22_gs_impact_197516_wr_cstr(1, file_p) in
+  let a1 = wr_json_slice(file_p, bslice_cstr_len(file_p, 65536)) in
   let a2 = sys_write(1, "\",\"symbol\":\"", 12) in
-  let a3 = w22_gs_impact_197516_wr_cstr(1, sym_p) in
+  let a3 = wr_json_slice(sym_p, bslice_cstr_len(sym_p, 65536)) in
   let a4 = sys_write(1, "\",\"start\":", 10) in
   let a5 = sys_write_i64(1, bslice_get_u32_le(b, 20480 + ti * 4)) in
   let a6 = sys_write(1, ",\"end\":", 7) in
   let a7 = sys_write_i64(1, bslice_get_u32_le(b, 21504 + ti * 4)) in
   let a8 = sys_write(1, ",\"declared_effects\":\"", 21) in
-  let a9 = wr_entry(b, 26624 + ti * 64) in
+  let a9 = wr_json_slice(b + 26624 + ti * 64 + 1, buf_byte(b, 26624 + ti * 64)) in
   let aa = sys_write(1, "\",\"transitive_effects\":\"", 24) in
   let ab = nte == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_list_step, nte, 0, b) in
   let ac = sys_write(1, "\",\"callers\":[", 13) in
