@@ -66,8 +66,9 @@ effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
   let want = buf_u64(ctx, 16) in
   let done = w28_casb_ub(ctx, 24) in
   (done == 1 || sent >= want) ? sent : (
-    let n = sys_write(fd, buf + sent, want - sent) in
-    n <= 0 ? (let u = w28_casb_sb(ctx, 24, 1) in sent + (u & 0)) : (sent + n)
+    let rem = want - sent in
+    let n = sys_write(fd, buf + sent, rem) in
+    (n <= 0 || n > rem) ? (let u = w28_casb_sb(ctx, 24, 1) in sent + (u & 0)) : (sent + n)
   );
 
 // ---- Native 64-bit FIPS 202 Keccak-f[1600] / SHAKE256 (rate = 136 B, suffix = 31) ----
