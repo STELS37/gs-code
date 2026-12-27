@@ -23,27 +23,34 @@
 // Layout: 16 slots x 48 bytes (state, port, cid, dev_id, epoch, opened_ms,
 //         last_rx_ms, bytes_rx, missed_probes at u32 offsets +0..+32).
 
+/// Writes an unsigned byte v at offset o in arena buffer b.
 effect(mmap) fn bl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads an unsigned byte at offset o from arena buffer b.
 effect(mmap) fn bl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// Reads a little-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn bl_get_u32(b:int, o:int) -> int =
   bl_ub(b, o) |
   (bl_ub(b, o + 1) << 8) |
   (bl_ub(b, o + 2) << 16) |
   (bl_ub(b, o + 3) << 24);
 
+/// Writes a little-endian 32-bit integer v at b+o.
 effect(mmap) fn bl_set_u32(b:int, o:int, v:int) -> int =
   let a = bl_sb(b, o, v & 255) + bl_sb(b, o + 1, (v >> 8) & 255) in
   let c = bl_sb(b, o + 2, (v >> 16) & 255) + bl_sb(b, o + 3, (v >> 24) & 255) in
   (a + c) & 0;
 
+/// Computes the byte offset of field within lease table slot.
 effect(mmap) fn bl_off(slot:int, field:int) -> int = slot * 48 + field;
 
+/// Returns nonzero when active slot holds the specified port.
 effect(mmap) fn bl_match_port(tbl:int, slot:int, port:int) -> int =
   let st = bl_get_u32(tbl, bl_off(slot, 0)) in
   let p = bl_get_u32(tbl, bl_off(slot, 4)) in
   (st == 1 && p == port) ? slot : -1;
 
+/// Searches the lower half of the lease table for port.
 effect(mmap) fn bl_find_port_lo(tbl:int, port:int) -> int =
   let r0 = bl_match_port(tbl, 0, port) in r0 >= 0 ? r0 : (
   let r1 = bl_match_port(tbl, 1, port) in r1 >= 0 ? r1 : (
@@ -54,6 +61,7 @@ effect(mmap) fn bl_find_port_lo(tbl:int, port:int) -> int =
   let r6 = bl_match_port(tbl, 6, port) in r6 >= 0 ? r6 :
   bl_match_port(tbl, 7, port)))))));
 
+/// Searches the upper half of the lease table for port.
 effect(mmap) fn bl_find_port_hi(tbl:int, port:int) -> int =
   let r8 = bl_match_port(tbl, 8, port) in r8 >= 0 ? r8 : (
   let r9 = bl_match_port(tbl, 9, port) in r9 >= 0 ? r9 : (
@@ -64,13 +72,16 @@ effect(mmap) fn bl_find_port_hi(tbl:int, port:int) -> int =
   let r14 = bl_match_port(tbl, 14, port) in r14 >= 0 ? r14 :
   bl_match_port(tbl, 15, port)))))));
 
+/// Returns the slot index owning port or -1 if unleased.
 effect(mmap) fn bl_find_port(tbl:int, port:int) -> int =
   let a = bl_find_port_lo(tbl, port) in
   a >= 0 ? a : bl_find_port_hi(tbl, port);
 
+/// Returns nonzero when the given lease table slot is unoccupied.
 effect(mmap) fn bl_is_free(tbl:int, slot:int) -> int =
   bl_get_u32(tbl, bl_off(slot, 0)) == 0 ? slot : -1;
 
+/// Searches the lower half of the lease table for a free slot.
 effect(mmap) fn bl_find_free_lo(tbl:int) -> int =
   let r0 = bl_is_free(tbl, 0) in r0 >= 0 ? r0 : (
   let r1 = bl_is_free(tbl, 1) in r1 >= 0 ? r1 : (
@@ -81,6 +92,7 @@ effect(mmap) fn bl_find_free_lo(tbl:int) -> int =
   let r6 = bl_is_free(tbl, 6) in r6 >= 0 ? r6 :
   bl_is_free(tbl, 7)))))));
 
+/// Searches the upper half of the lease table for a free slot.
 effect(mmap) fn bl_find_free_hi(tbl:int) -> int =
   let r8 = bl_is_free(tbl, 8) in r8 >= 0 ? r8 : (
   let r9 = bl_is_free(tbl, 9) in r9 >= 0 ? r9 : (
@@ -91,10 +103,12 @@ effect(mmap) fn bl_find_free_hi(tbl:int) -> int =
   let r14 = bl_is_free(tbl, 14) in r14 >= 0 ? r14 :
   bl_is_free(tbl, 15)))))));
 
+/// Returns the index of a free lease table slot or -1 if full.
 effect(mmap) fn bl_find_free(tbl:int) -> int =
   let a = bl_find_free_lo(tbl) in
   a >= 0 ? a : bl_find_free_hi(tbl);
 
+/// Zeroes and marks the given lease table slot as free.
 effect(mmap) fn bl_clear_slot(tbl:int, slot:int) -> int =
   let z0 = bl_set_u32(tbl, bl_off(slot, 0), 0) + bl_set_u32(tbl, bl_off(slot, 4), 0) in
   let z1 = bl_set_u32(tbl, bl_off(slot, 8), 0) + bl_set_u32(tbl, bl_off(slot, 12), 0) in
@@ -103,6 +117,7 @@ effect(mmap) fn bl_clear_slot(tbl:int, slot:int) -> int =
   let z4 = bl_set_u32(tbl, bl_off(slot, 32), 0) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
+/// Populates lease slot fields for port, connection id, device, epoch, and timestamp.
 effect(mmap) fn bl_write_slot(tbl:int, slot:int, port:int, cid:int, dev_id:int, epoch:int, now_ms:int) -> int =
   let z0 = bl_set_u32(tbl, bl_off(slot, 0), 1) + bl_set_u32(tbl, bl_off(slot, 4), port) in
   let z1 = bl_set_u32(tbl, bl_off(slot, 8), cid) + bl_set_u32(tbl, bl_off(slot, 12), dev_id) in
@@ -111,6 +126,7 @@ effect(mmap) fn bl_write_slot(tbl:int, slot:int, port:int, cid:int, dev_id:int, 
   let z4 = bl_set_u32(tbl, bl_off(slot, 32), 0) in
   slot + ((z0 + z1 + z2 + z3 + z4) & 0);
 
+/// Attempts to acquire a lease for port and returns the slot index or error code.
 effect(mmap) fn bl_acquire(tbl:int, port:int, cid:int, dev_id:int, epoch:int, now_ms:int) -> int =
   let ex = bl_find_port(tbl, port) in
   ex >= 0 ? (
@@ -122,18 +138,21 @@ effect(mmap) fn bl_acquire(tbl:int, port:int, cid:int, dev_id:int, epoch:int, no
     fr < 0 ? -507 : bl_write_slot(tbl, fr, port, cid, dev_id, epoch, now_ms)
   );
 
+/// Releases the lease for port only if cid is still the active owner.
 effect(mmap) fn bl_release_if_owner(tbl:int, port:int, cid:int) -> int =
   let ex = bl_find_port(tbl, port) in
   ex < 0 ? -404 : (
     bl_get_u32(tbl, bl_off(ex, 8)) != cid ? -409 : bl_clear_slot(tbl, ex)
   );
 
+/// Marks a slot superseded when dev_id reconnects with a newer epoch.
 effect(mmap) fn bl_supersede_slot(tbl:int, slot:int, dev_id:int, new_epoch:int) -> int =
   let st = bl_get_u32(tbl, bl_off(slot, 0)) in
   let d = bl_get_u32(tbl, bl_off(slot, 12)) in
   let ep = bl_get_u32(tbl, bl_off(slot, 16)) in
   (st == 1 && d == dev_id && ep < new_epoch) ? (let c = bl_clear_slot(tbl, slot) in 1 + (c & 0)) : 0;
 
+/// Supersedes all existing lease slots belonging to dev_id older than new_epoch.
 effect(mmap) fn bl_supersede_device(tbl:int, dev_id:int, new_epoch:int) -> int =
   let a = bl_supersede_slot(tbl, 0, dev_id, new_epoch) + bl_supersede_slot(tbl, 1, dev_id, new_epoch)
         + bl_supersede_slot(tbl, 2, dev_id, new_epoch) + bl_supersede_slot(tbl, 3, dev_id, new_epoch) in
@@ -145,6 +164,7 @@ effect(mmap) fn bl_supersede_device(tbl:int, dev_id:int, new_epoch:int) -> int =
         + bl_supersede_slot(tbl, 14, dev_id, new_epoch) + bl_supersede_slot(tbl, 15, dev_id, new_epoch) in
   a + b + c + d;
 
+/// Updates last-RX timestamp, byte counter, and missed-probe count for slot.
 effect(mmap) fn bl_record_rx(tbl:int, slot:int, nbytes:int, now_ms:int) -> int =
   let cur = bl_get_u32(tbl, bl_off(slot, 28)) in
   let z0 = bl_set_u32(tbl, bl_off(slot, 28), cur + nbytes) in
@@ -152,10 +172,12 @@ effect(mmap) fn bl_record_rx(tbl:int, slot:int, nbytes:int, now_ms:int) -> int =
   let z2 = bl_set_u32(tbl, bl_off(slot, 32), 0) in
   (z0 + z1 + z2) & 0;
 
+/// Increments the consecutive missed-probe counter for slot.
 effect(mmap) fn bl_record_missed_probe(tbl:int, slot:int) -> int =
   let cur = bl_get_u32(tbl, bl_off(slot, 32)) in
   bl_set_u32(tbl, bl_off(slot, 32), cur + 1);
 
+/// Classifies slot liveness as alive, first-byte timeout, idle, or half-open.
 effect(mmap) fn bl_classify_liveness(tbl:int, slot:int, now_ms:int) -> int =
   let opened = bl_get_u32(tbl, bl_off(slot, 20)) in
   let last_rx = bl_get_u32(tbl, bl_off(slot, 24)) in
@@ -167,6 +189,7 @@ effect(mmap) fn bl_classify_liveness(tbl:int, slot:int, now_ms:int) -> int =
     )
   );
 
+/// Releases slot if its liveness classification indicates expiration.
 effect(mmap) fn bl_reap_slot(tbl:int, slot:int, now_ms:int) -> int =
   let st = bl_get_u32(tbl, bl_off(slot, 0)) in
   st != 1 ? 0 : (
@@ -174,6 +197,7 @@ effect(mmap) fn bl_reap_slot(tbl:int, slot:int, now_ms:int) -> int =
     act != 0 ? (let c = bl_clear_slot(tbl, slot) in 1 + (c & 0)) : 0
   );
 
+/// Scans all lease slots and reaps any expired or half-open entries.
 effect(mmap) fn bl_reap_expired(tbl:int, now_ms:int) -> int =
   let a = bl_reap_slot(tbl, 0, now_ms) + bl_reap_slot(tbl, 1, now_ms)
         + bl_reap_slot(tbl, 2, now_ms) + bl_reap_slot(tbl, 3, now_ms) in
@@ -185,9 +209,11 @@ effect(mmap) fn bl_reap_expired(tbl:int, now_ms:int) -> int =
         + bl_reap_slot(tbl, 14, now_ms) + bl_reap_slot(tbl, 15, now_ms) in
   a + b + c + d;
 
+/// Drains and clears a single active lease slot during shutdown.
 effect(mmap) fn bl_drain_slot(tbl:int, slot:int) -> int =
   bl_get_u32(tbl, bl_off(slot, 0)) == 1 ? (let c = bl_clear_slot(tbl, slot) in 1 + (c & 0)) : 0;
 
+/// Drains and clears all active lease slots in the table.
 effect(mmap) fn bl_drain_all(tbl:int) -> int =
   let a = bl_drain_slot(tbl, 0) + bl_drain_slot(tbl, 1)
         + bl_drain_slot(tbl, 2) + bl_drain_slot(tbl, 3) in
@@ -199,6 +225,7 @@ effect(mmap) fn bl_drain_all(tbl:int) -> int =
         + bl_drain_slot(tbl, 14) + bl_drain_slot(tbl, 15) in
   a + b + c + d;
 
+/// Returns the number of currently active lease slots in tbl.
 effect(mmap) fn bl_count_active(tbl:int) -> int =
   (bl_get_u32(tbl, bl_off(0, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(1, 0)) == 1 ? 1 : 0)
   + (bl_get_u32(tbl, bl_off(2, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(3, 0)) == 1 ? 1 : 0)
@@ -210,6 +237,7 @@ effect(mmap) fn bl_count_active(tbl:int) -> int =
   + (bl_get_u32(tbl, bl_off(14, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(15, 0)) == 1 ? 1 : 0);
 
 // 1. superseded_release
+/// Tests that a superseded connection cannot release a newer owner's lease.
 effect(mmap) fn test_superseded_release(tbl:int) -> int =
   let s1 = bl_acquire(tbl, 20002, 101, 1, 1, 1000) in
   let rel = bl_supersede_device(tbl, 1, 2) in
@@ -218,6 +246,7 @@ effect(mmap) fn test_superseded_release(tbl:int) -> int =
   (s1 >= 0 && rel == 1 && s2 >= 0) ? 1 + (c & 0) : 0;
 
 // 2. public_port_taken
+/// Tests that acquiring an already-leased public port fails closed.
 effect(mmap) fn test_public_port_taken(tbl:int) -> int =
   let s1 = bl_acquire(tbl, 20002, 201, 2, 1, 1000) in
   let dup = bl_acquire(tbl, 20002, 202, 3, 1, 1100) in
@@ -228,6 +257,7 @@ effect(mmap) fn test_public_port_taken(tbl:int) -> int =
   (s1 >= 0 && dup == -409 && bad_rel == -409 && good_rel == 0 && re >= 0) ? 1 + (c & 0) : 0;
 
 // 3. first_byte_timeout
+/// Tests detection and reaping of a first-byte timeout lease.
 effect(mmap) fn test_first_byte_timeout(tbl:int) -> int =
   let s = bl_acquire(tbl, 20003, 301, 4, 1, 1000) in
   let ok_early = bl_classify_liveness(tbl, s, 5999) in
@@ -236,6 +266,7 @@ effect(mmap) fn test_first_byte_timeout(tbl:int) -> int =
   (ok_early == 0 && exp == 2) ? 1 + (c & 0) : 0;
 
 // 4. idle_timeout
+/// Tests detection and reaping of an idle lease.
 effect(mmap) fn test_idle_timeout(tbl:int) -> int =
   let s = bl_acquire(tbl, 20004, 401, 5, 1, 1000) in
   let rx = bl_record_rx(tbl, s, 64, 2000) in
@@ -245,6 +276,7 @@ effect(mmap) fn test_idle_timeout(tbl:int) -> int =
   (ok_mid == 0 && exp == 3) ? 1 + ((rx + c) & 0) : 0;
 
 // 5. half_open_bridge
+/// Tests detection of a half-open bridge lease after missed probes.
 effect(mmap) fn test_half_open_bridge(tbl:int) -> int =
   let s = bl_acquire(tbl, 20005, 501, 6, 1, 1000) in
   let rx0 = bl_record_rx(tbl, s, 32, 2000) in
@@ -261,10 +293,12 @@ effect(mmap) fn test_half_open_bridge(tbl:int) -> int =
 
 // Zero-allocation fast-drop classifier for healthcheck probes / unauthenticated WS connects.
 // Returns 0 = DROP_UNKNOWN_NO_SESSION, 1 = ACCEPT_REGISTER.
+/// Classifies a WebSocket connect request based on device id and auth flag.
 effect(mmap) fn ws_classify_connect(dev_id:int, has_auth:int) -> int =
   (dev_id <= 0 || has_auth == 0) ? 0 : 1;
 
 // 6. unknown_device_fast_drop
+/// Tests immediate rejection of connections from unknown devices.
 effect(mmap) fn test_unknown_device_fast_drop(tbl:int) -> int =
   let a = ws_classify_connect(0, 0) + ws_classify_connect(0, 1) + ws_classify_connect(42, 0) in
   let ok_accept = ws_classify_connect(42, 1) in
@@ -272,6 +306,7 @@ effect(mmap) fn test_unknown_device_fast_drop(tbl:int) -> int =
   (a == 0 && ok_accept == 1 && free_slot == 0) ? 1 : 0;
 
 // 7. valid_device_lifecycle
+/// Tests acquire, RX activity, supersede, and release for a valid device.
 effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
   let cls = ws_classify_connect(77, 1) in
   let s = bl_acquire(tbl, 20002, 901, 77, 1, 1000) in
@@ -282,6 +317,7 @@ effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
 
 // --- Pure-GS zero-libc TCP / HTTP-Upgrade loopback runtime ---
 // Fill IPv4 loopback sockaddr_in (16 bytes) for 127.0.0.1:<port>
+/// Initializes a loopback IPv4 sockaddr_in structure at sa for port.
 effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
   let z0 = bl_sb(sa, 0, 2) + bl_sb(sa, 1, 0) in
   let z1 = bl_sb(sa, 2, (port >> 8) & 255) + bl_sb(sa, 3, port & 255) in
@@ -291,6 +327,7 @@ effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 // Write minimal HTTP/1.1 101 Switching Protocols response (68 bytes).
+/// Writes a static HTTP/1.1 101 Switching Protocols response into dst.
 effect(mmap) fn bl_fill_http_101(dst:int) -> int =
   // "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: U"
   let a = bl_sb(dst, 0, 72) + bl_sb(dst, 1, 84) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 80) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 49) + bl_sb(dst, 6, 46) + bl_sb(dst, 7, 49) in
@@ -312,39 +349,47 @@ effect(mmap) fn bl_fill_http_101(dst:int) -> int =
 //   7168..7231 : ws_ctx (64 B: frame loop / header parser state)
 //   7232..7295 : wctx_proxy (64 B: bl_proxy_one write_all ctx)
 
+/// Rotates a 32-bit integer x left by n bits.
 effect(mmap) fn bl_u32_rotl(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u << n) | (u >> (32 - n))) & 4294967295;
 
+/// Reads a big-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn bl_get_u32_be(b:int, o:int) -> int =
   ((bl_ub(b, o) << 24) | (bl_ub(b, o + 1) << 16) | (bl_ub(b, o + 2) << 8) | bl_ub(b, o + 3)) & 4294967295;
 
+/// Writes a big-endian 32-bit integer v at b+o.
 effect(mmap) fn bl_set_u32_be(b:int, o:int, v:int) -> int =
   let u = v & 4294967295 in
   let a = bl_sb(b, o, (u >> 24) & 255) + bl_sb(b, o + 1, (u >> 16) & 255) in
   let c = bl_sb(b, o + 2, (u >> 8) & 255) + bl_sb(b, o + 3, u & 255) in
   (a + c) & 0;
 
+/// Fold step that zeroes one byte at dst+i.
 effect(mmap) fn bl_zero_step(acc:int, i:int, dst:int) -> int =
   acc + (bl_sb(dst, i, 0) & 0);
 
+/// Fold step that copies one byte from source to destination buffer.
 effect(mmap) fn bl_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = bl_get_u64(ctx, 0) in
   let dst = bl_get_u64(ctx, 8) in
   acc + (bl_sb(dst, i, bl_ub(src, i)) & 0);
 
+/// Fold step that loads one big-endian SHA-1 message schedule word.
 effect(mmap) fn bl_sha1_load_w_step(acc:int, i:int, ctx:int) -> int =
   let blk = bl_get_u64(ctx, 0) in
   let wbuf = bl_get_u64(ctx, 8) in
   let v = bl_get_u32_be(blk, i * 4) in
   acc + (bl_set_u32(wbuf, i * 4, v) & 0);
 
+/// Fold step that expands SHA-1 message schedule words W[16..79].
 effect(mmap) fn bl_sha1_exp_w_step(acc:int, i:int, wbuf:int) -> int =
   let idx = i + 16 in
   let x = bl_get_u32(wbuf, (idx - 3) * 4) ^ bl_get_u32(wbuf, (idx - 8) * 4) ^
           bl_get_u32(wbuf, (idx - 14) * 4) ^ bl_get_u32(wbuf, (idx - 16) * 4) in
   acc + (bl_set_u32(wbuf, idx * 4, bl_u32_rotl(x, 1)) & 0);
 
+/// Executes one SHA-1 compression round i on working state in ctx.
 effect(mmap) fn bl_sha1_round_step(acc:int, i:int, ctx:int) -> int =
   let wbuf = bl_get_u64(ctx, 8) in
   let hbuf = bl_get_u64(ctx, 16) in
@@ -368,6 +413,7 @@ effect(mmap) fn bl_sha1_round_step(acc:int, i:int, ctx:int) -> int =
   let z1 = bl_set_u32(hbuf, 28, bl_u32_rotl(b, 30)) + bl_set_u32(hbuf, 24, a) + bl_set_u32(hbuf, 20, tmp) in
   acc + ((z0 + z1) & 0);
 
+/// Compresses one 64-byte block blk into SHA-1 state hbuf.
 effect(mmap) fn bl_sha1_compress(blk:int, wbuf:int, hbuf:int, ctx:int) -> int =
   let c0 = bl_put_u64(ctx, 0, blk) + bl_put_u64(ctx, 8, wbuf) + bl_put_u64(ctx, 16, hbuf) in
   let z0 = iterate(bl_sha1_load_w_step, 16, 0 + (c0 & 0), ctx) in
@@ -383,6 +429,7 @@ effect(mmap) fn bl_sha1_compress(blk:int, wbuf:int, hbuf:int, ctx:int) -> int =
   (z2 + a0 + a1 + a2 + a3 + a4) & 0;
 
 // Compute SHA-1 over msg[0..mlen-1] (mlen <= 119); writes 20-byte digest to tbl+6784+40.
+/// Computes the 20-byte SHA-1 digest of msg[0..mlen] for WebSocket Sec-WebSocket-Accept.
 effect(mmap) fn bl_sha1(tbl:int, msg:int, mlen:int) -> int =
   let sbuf = tbl + 6272 in
   let wbuf = tbl + 6464 in
@@ -402,6 +449,7 @@ effect(mmap) fn bl_sha1(tbl:int, msg:int, mlen:int) -> int =
   let d1 = bl_set_u32_be(hbuf, 48, bl_get_u32(hbuf, 8)) + bl_set_u32_be(hbuf, 52, bl_get_u32(hbuf, 12)) + bl_set_u32_be(hbuf, 56, bl_get_u32(hbuf, 16)) in
   (r0 + r1 + d0 + d1) & 0;
 
+/// Maps a 6-bit value v to its standard Base64 ASCII character.
 effect(mmap) fn bl_b64_ch(v:int) -> int =
   let u = v & 63 in
   u < 26 ? (65 + u) :
@@ -409,6 +457,7 @@ effect(mmap) fn bl_b64_ch(v:int) -> int =
   u < 62 ? (48 + (u - 52)) :
   u == 62 ? 43 : 47;
 
+/// Fold step that encodes one 3-byte group into 4 Base64 characters.
 effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
   let src = bl_get_u64(ctx, 0) in
   let dst = bl_get_u64(ctx, 8) in
@@ -423,6 +472,7 @@ effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
   acc + (z & 0);
 
 // Base64-encode 20-byte digest at src -> 28 chars at dst.
+/// Base64-encodes a 20-byte SHA-1 digest from src into dst.
 effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
   let c0 = bl_put_u64(ctx, 0, src) + bl_put_u64(ctx, 8, dst) in
   let g0 = iterate(bl_b64_grp_step, 6, 0 + (c0 & 0), ctx) in
@@ -436,6 +486,7 @@ effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
   (g0 + z) & 0;
 
 // Put RFC 6455 GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" (36 bytes) at dst+off.
+/// Writes the RFC 6455 WebSocket GUID literal at dst+off.
 effect(mmap) fn bl_put_ws_guid(dst:int, off:int) -> int =
   let z0 = bl_sb(dst, off, 50) + bl_sb(dst, off+1, 53) + bl_sb(dst, off+2, 56) + bl_sb(dst, off+3, 69) in
   let z1 = bl_sb(dst, off+4, 65) + bl_sb(dst, off+5, 70) + bl_sb(dst, off+6, 65) + bl_sb(dst, off+7, 53) in
@@ -449,6 +500,7 @@ effect(mmap) fn bl_put_ws_guid(dst:int, off:int) -> int =
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
 // Write canonical RFC 6455 HTTP/1.1 101 response (129 bytes) using key at tbl+6144 (key_len bytes).
+/// Builds an HTTP/1.1 101 response with computed Sec-WebSocket-Accept header.
 effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   let kbuf = tbl + 6144 in
   let b64 = tbl + 6848 in
@@ -481,10 +533,12 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   let tr = bl_sb(dst, 125, 13) + bl_sb(dst, 126, 10) + bl_sb(dst, 127, 13) + bl_sb(dst, 128, 10) in
   129 + ((a0 + a1 + a2 + a3 + a4 + u0 + u1 + u2 + c0 + c1 + c2 + s0 + s1 + s2 + cp + tr) & 0);
 
+/// Converts an uppercase ASCII letter byte c to lowercase.
 effect(mmap) fn bl_ascii_lc(c:int) -> int =
   (c >= 65 && c <= 90) ? (c + 32) : c;
 
 // Match "sec-websocket-key:" (18 bytes) case-insensitively at req+pos.
+/// Matches the 'Sec-WebSocket-Key:' header name case-insensitively at req+pos.
 effect(mmap) fn bl_match_ws_key_hdr(req:int, n:int, pos:int) -> int =
   (pos + 18 <= n &&
    bl_ascii_lc(bl_ub(req, pos)) == 115 &&
@@ -506,6 +560,7 @@ effect(mmap) fn bl_match_ws_key_hdr(req:int, n:int, pos:int) -> int =
    bl_ascii_lc(bl_ub(req, pos + 16)) == 121 &&
    bl_ub(req, pos + 17) == 58) ? 1 : 0;
 
+/// Fold step that locates the Sec-WebSocket-Key header in an HTTP request.
 effect(mmap) fn bl_find_ws_key_step(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let req = bl_get_u64(ctx, 0) in
@@ -513,11 +568,13 @@ effect(mmap) fn bl_find_ws_key_step(acc:int, i:int, ctx:int) -> int =
     (i + 18 <= n && (i == 0 || bl_ub(req, i - 1) == 10) && bl_match_ws_key_hdr(req, n, i) == 1) ? i : -1
   );
 
+/// Fold step that advances past leading horizontal whitespace.
 effect(mmap) fn bl_trim_lws_step(pos:int, i:int, ctx:int) -> int =
   let req = bl_get_u64(ctx, 0) in
   let n = bl_get_u64(ctx, 8) in
   (pos < n && (bl_ub(req, pos) == 32 || bl_ub(req, pos) == 9)) ? (pos + 1 + (i & 0)) : pos;
 
+/// Fold step that scans forward to the end of an HTTP header line.
 effect(mmap) fn bl_find_eol_step(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let req = bl_get_u64(ctx, 0) in
@@ -527,6 +584,7 @@ effect(mmap) fn bl_find_eol_step(acc:int, i:int, ctx:int) -> int =
     (p >= n) ? n : ((bl_ub(req, p) == 13 || bl_ub(req, p) == 10) ? p : -1)
   );
 
+/// Fold step that trims trailing horizontal whitespace.
 effect(mmap) fn bl_trim_rws_step(endp:int, i:int, ctx:int) -> int =
   let req = bl_get_u64(ctx, 0) in
   let start = bl_get_u64(ctx, 16) in
@@ -534,6 +592,7 @@ effect(mmap) fn bl_trim_rws_step(endp:int, i:int, ctx:int) -> int =
 
 // Extract Sec-WebSocket-Key value from HTTP request req[0..n-1] into out_key.
 // Returns key_len (1..64) if found, 0 if absent/invalid.
+/// Extracts the trimmed Sec-WebSocket-Key header value from HTTP request req.
 effect(mmap) fn bl_extract_ws_key(tbl:int, req:int, n:int, out_key:int) -> int =
   let ctx = tbl + 7168 in
   let c0 = bl_put_u64(ctx, 0, req) + bl_put_u64(ctx, 8, n) in
@@ -552,6 +611,7 @@ effect(mmap) fn bl_extract_ws_key(tbl:int, req:int, n:int, out_key:int) -> int =
   );
 
 // --- RFC 6455 keep-alive frame handler (Ping->Pong, Close->Close, EOF/timeout exit) ---
+/// Fold step that reads remaining exact bytes from descriptor fd.
 effect(mmap, read) fn bl_read_exact_step(acc:int, i:int, rctx:int) -> int =
   let err = bl_get_u64(rctx, 32) in
   let off = bl_get_u64(rctx, 24) in
@@ -564,6 +624,7 @@ effect(mmap, read) fn bl_read_exact_step(acc:int, i:int, rctx:int) -> int =
     (nr == (0 - 4)) ? acc : (let u = bl_put_u64(rctx, 32, 1) in acc + (u & 0))
   );
 
+/// Reads exactly total bytes from descriptor fd into buf.
 effect(mmap, read) fn bl_read_exact(rctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let _i = bl_put_u64(rctx, 0, fd) + bl_put_u64(rctx, 8, buf) + bl_put_u64(rctx, 16, total) + bl_put_u64(rctx, 24, 0) + bl_put_u64(rctx, 32, 0) in
@@ -573,6 +634,7 @@ effect(mmap, read) fn bl_read_exact(rctx:int, fd:int, buf:int, total:int) -> int
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Fold step that XOR-unmasks one WebSocket payload byte.
 effect(mmap) fn bl_unmask_step(acc:int, i:int, ctx:int) -> int =
   let pay = bl_get_u64(ctx, 0) in
   let mask = bl_get_u64(ctx, 8) in
@@ -580,6 +642,7 @@ effect(mmap) fn bl_unmask_step(acc:int, i:int, ctx:int) -> int =
 
 // Process up to 32 RFC 6455 frames on an upgraded WebSocket fd.
 // ctx: +0 tbl, +8 cfd, +16 done
+/// Fold step that reads, unmasks, and handles one WebSocket frame.
 effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int =
   let done = bl_get_u64(ctx, 16) in
   done != 0 ? frames : (
@@ -630,6 +693,7 @@ effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int
     )
   );
 
+/// Runs the WebSocket keepalive frame loop on connected socket cfd.
 effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
   let ctx = tbl + 7168 in
   let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, cfd) + bl_put_u64(ctx, 16, 0) in
@@ -638,6 +702,7 @@ effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
 // Write synthetic WS HTTP request:
 //   mode=0 -> "GET /ws HTTP/1.1\r\n\r\n" (healthcheck probe, dev_id=0, has_auth=0)
 //   mode=1 -> "GET /ws?d=7 HTTP/1.1\r\n\r\n" (valid device dev_id=7, has_auth=1)
+/// Writes a synthetic HTTP WebSocket upgrade request fixture for mode.
 effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
   let a = bl_sb(dst, 0, 71) + bl_sb(dst, 1, 69) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 32) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 119) + bl_sb(dst, 6, 115) in
   mode == 0 ? (
@@ -650,6 +715,7 @@ effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
 
 // Parse GET /ws request line to extract (dev_id, has_auth) packed as dev_id * 2 + has_auth.
 // Zero allocation: checks exact "?d=<digit>" after "/ws".
+/// Validates a WebSocket upgrade HTTP request header in req[0..n].
 effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
   (n >= 11 && bl_ub(req, 4) == 47 && bl_ub(req, 5) == 119 && bl_ub(req, 6) == 115 && bl_ub(req, 7) == 63 && bl_ub(req, 8) == 100 && bl_ub(req, 9) == 61)
     ? ((bl_ub(req, 10) - 48) * 2 + 1)
@@ -657,6 +723,7 @@ effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
 
 // Handle one accepted connection synchronously: read req -> emit HTTP 101 -> fast-drop or lease.
 // Returns: 0 = fast-dropped probe (0 slots used), 1 = valid device leased & released, <0 = error.
+/// Fold step that writes remaining bytes to descriptor fd.
 effect(mmap, write) fn bl_write_all_step(acc:int, i:int, wctx:int) -> int =
   let err = bl_get_u64(wctx, 32) in
   let off = bl_get_u64(wctx, 24) in
@@ -669,6 +736,7 @@ effect(mmap, write) fn bl_write_all_step(acc:int, i:int, wctx:int) -> int =
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = bl_put_u64(wctx, 32, 1) in acc + (u & 0))
   );
 
+/// Writes total bytes from buf to descriptor fd handling partial writes.
 effect(mmap, write) fn bl_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let _i = bl_put_u64(wctx, 0, fd) + bl_put_u64(wctx, 8, buf) + bl_put_u64(wctx, 16, total) + bl_put_u64(wctx, 24, 0) + bl_put_u64(wctx, 32, 0) in
@@ -678,6 +746,7 @@ effect(mmap, write) fn bl_write_all(wctx:int, fd:int, buf:int, total:int) -> int
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Handles an incoming WebSocket connection upgrade and keepalive sequence.
 effect(mmap, read, write, close) fn bl_handle_ws_conn(tbl:int, cfd:int, buf:int, resp:int) -> int =
   let rn = sys_read(cfd, buf, 64) in
   rn <= 0 ? (let cl = sys_close(cfd) in -1 + (cl & 0)) : (
@@ -700,11 +769,13 @@ effect(mmap, read, write, close) fn bl_handle_ws_conn(tbl:int, cfd:int, buf:int,
   );
 
 // Enable SO_REUSEADDR (SOL_SOCKET=1, SO_REUSEADDR=2) before bind to avoid TIME_WAIT EADDRINUSE.
+/// Enables SO_REUSEADDR on socket descriptor fd.
 effect(mmap, net_tcp) fn bl_enable_reuseaddr(fd:int, scratch:int) -> int =
   let o = bl_set_u32(scratch, 0, 1) in
   sys_setsockopt(fd, 1, 2, scratch + (o & 0), 4);
 
 // Set SO_RCVTIMEO (20) and SO_SNDTIMEO (21) on fd using struct timeval {sec, usec}.
+/// Applies send/receive socket timeouts (sec, usec) to descriptor fd.
 effect(mmap, net_tcp) fn bl_set_sock_timeouts(fd:int, tv:int, sec:int, usec:int) -> int =
   let z0 = bl_put_u64(tv, 0, sec) + bl_put_u64(tv, 8, usec) in
   let r1 = sys_setsockopt(fd, 1, 20, tv + (z0 & 0), 16) in
@@ -712,6 +783,7 @@ effect(mmap, net_tcp) fn bl_set_sock_timeouts(fd:int, tv:int, sec:int, usec:int)
   (r1 == 0 && r2 == 0) ? 0 : -1;
 
 // Monotonic clock in milliseconds (clamped to non-negative u31 for lease slot math).
+/// Reads monotonic clock time in milliseconds using timespec buffer ts.
 effect(mmap, clock_gettime) fn bl_now_ms(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = bl_get_u64(ts, 0) in
@@ -719,6 +791,7 @@ effect(mmap, clock_gettime) fn bl_now_ms(ts:int) -> int =
   ((sec * 1000 + (nsec / 1000000)) & 2147483647) + (r & 0);
 
 // 8. loopback_ws_upgrade: real AF_INET TCP socket accept -> fast-drop probe -> valid lease
+/// Tests loopback WebSocket upgrade handshake and RFC 6455 accept header.
 effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -> int =
   let sa = tbl + 2048 in
   let req = tbl + 2112 in
@@ -753,6 +826,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -
   (h1 == 0 && free_after_probe == 0 && h2 == 1 && ok_101 == 1) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
 
 // 9. loopback_proxy_slice: client -> GS bridge (:19317) -> echo upstream (:19318) -> client
+/// Tests loopback TCP byte-forwarding slice through the bridge proxy.
 effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) -> int =
   let sa_br = tbl + 2048 in
   let sa_up = tbl + 2064 in
@@ -799,6 +873,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) 
   ok + ((cl0 + cl1 + cl2 + cl3 + cl4 + cl5) & 0);
 
 // 10. hung_client_timeout: 0-byte client closes on SO_RCVTIMEO without blocking healthy client
+/// Tests that a hung client times out cleanly without leaking leases.
 effect(mmap, net_tcp, read, write, close) fn test_hung_client_timeout(tbl:int) -> int =
   let sa = tbl + 2048 in
   let req = tbl + 2112 in
@@ -832,6 +907,7 @@ effect(mmap, net_tcp, read, write, close) fn test_hung_client_timeout(tbl:int) -
   (to1 == 0 && h1 == -1 && to2 == 0 && h2 == 1 && rr2 == 36) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
 
 // 11. reap_and_drain: expired leases reaped accurately, drain clears remaining active slots
+/// Tests batch reaping of expired leases and full table drain.
 effect(mmap) fn test_reap_expired_and_drain(tbl:int) -> int =
   let d0 = bl_drain_all(tbl) in
   // Slot A: 0 rx, opened at 1000 -> expires at 6000 (CLOSE_FIRST_BYTE)
@@ -853,6 +929,7 @@ effect(mmap) fn test_reap_expired_and_drain(tbl:int) -> int =
    r_early == 0 && r_fb == 1 && act_mid == 2 && r_idle == 1 &&
    act_after_idle == 1 && drained == 1 && act_final == 0) ? 1 : 0;
 
+/// Prints the selftest PASS/FAIL summary line with passed test count.
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
   // "BL=<dd>/12\n" (or single digit when < 10)
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
@@ -865,6 +942,7 @@ effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
   );
 
 // --- CLI helpers & resident daemon mode (--listen <port> --upstream <port>) ---
+/// Reads a 64-bit integer at offset o from buffer b.
 effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
   (bl_ub(b, o)) |
   (bl_ub(b, o + 1) << 8) |
@@ -875,27 +953,33 @@ effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
   (bl_ub(b, o + 6) << 48) |
   (bl_ub(b, o + 7) << 56);
 
+/// Writes a 64-bit integer v at offset o in buffer b.
 effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int =
   let a = bl_sb(b, o, v & 255) + bl_sb(b, o + 1, (v >> 8) & 255) + bl_sb(b, o + 2, (v >> 16) & 255) + bl_sb(b, o + 3, (v >> 24) & 255) in
   let c = bl_sb(b, o + 4, (v >> 32) & 255) + bl_sb(b, o + 5, (v >> 40) & 255) + bl_sb(b, o + 6, (v >> 48) & 255) + bl_sb(b, o + 7, (v >> 56) & 255) in
   (a + c) & 0;
 
+/// Fold step that parses one decimal digit of a 16-bit port number.
 effect(mmap) fn bl_parse_u16_step(acc:int, i:int, ptr:int) -> int =
   let c = bl_ub(ptr, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses an ASCII decimal string at ptr into a 16-bit unsigned port.
 effect(mmap) fn bl_parse_u16(ptr:int) -> int =
   iterate(bl_parse_u16_step, 8, 0, ptr);
 
+/// Returns nonzero when CLI argument ptr equals '--listen'.
 effect(mmap) fn bl_is_listen_flag(ptr:int) -> int =
   (bl_ub(ptr, 0) == 45 && bl_ub(ptr, 1) == 45 && bl_ub(ptr, 2) == 108 && bl_ub(ptr, 3) == 105 &&
    bl_ub(ptr, 4) == 115 && bl_ub(ptr, 5) == 116 && bl_ub(ptr, 6) == 101 && bl_ub(ptr, 7) == 110 && bl_ub(ptr, 8) == 0) ? 1 : 0;
 
+/// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
   // struct sigaction: sa_handler = SIG_IGN (1), flags = 0
   let z0 = bl_put_u64(act, 0, 1) + bl_put_u64(act, 8, 0) + bl_put_u64(act, 16, 0) + bl_put_u64(act, 24, 0) in
   sys_rt_sigaction(13, act + (z0 & 0), 0, 8);
 
+/// Forwards one client connection cfd to the configured upstream loopback socket.
 effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, buf:int, rn:int, tv:int) -> int =
   let ufd = sys_socket(2, 1, 0) in
   let _to = ufd >= 0 ? bl_set_sock_timeouts(ufd, tv, 0, 500000) : -1 in
@@ -912,6 +996,7 @@ effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, bu
 //   +8  : srv fd (u64)
 //   +16 : sa_up ptr (u64)
 //   +24 : done flag (u64)
+/// Fold step that accepts and proxies one incoming connection in daemon mode.
 effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handled:int, i:int, ctx:int) -> int =
   let done = bl_get_u64(ctx, 24) in
   done != 0 ? handled : (
@@ -962,12 +1047,14 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
     )
   );
 
+/// Writes the listen-ready status line to stdout.
 effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
   // "LISTEN=OK\n"
   let a = bl_sb(out, 0, 76) + bl_sb(out, 1, 73) + bl_sb(out, 2, 83) + bl_sb(out, 3, 84) + bl_sb(out, 4, 69) in
   let b = bl_sb(out, 5, 78) + bl_sb(out, 6, 61) + bl_sb(out, 7, 79) + bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
   sys_write(1, out + ((a + b) & 0), 10);
 
+/// Runs the loopback WebSocket/TCP bridge daemon forwarding listen_port to upstream_port.
 effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
   let sa_br = tbl + 2048 in
@@ -994,6 +1081,7 @@ fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
 
 
 // 12. rfc6455_handshake_accept: canonical RFC 6455 vector "dGhlIHNhbXBsZSBub25jZQ==" -> "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+/// Writes the canonical RFC 6455 test Sec-WebSocket-Key fixture into dst.
 effect(mmap) fn bl_fill_rfc6455_key(dst:int) -> int =
   let z0 = bl_sb(dst, 0, 100) + bl_sb(dst, 1, 71) + bl_sb(dst, 2, 104) + bl_sb(dst, 3, 108) + bl_sb(dst, 4, 73) + bl_sb(dst, 5, 72) in
   let z1 = bl_sb(dst, 6, 78) + bl_sb(dst, 7, 104) + bl_sb(dst, 8, 98) + bl_sb(dst, 9, 88) + bl_sb(dst, 10, 66) + bl_sb(dst, 11, 115) in
@@ -1001,6 +1089,7 @@ effect(mmap) fn bl_fill_rfc6455_key(dst:int) -> int =
   let z3 = bl_sb(dst, 18, 53) + bl_sb(dst, 19, 106) + bl_sb(dst, 20, 90) + bl_sb(dst, 21, 81) + bl_sb(dst, 22, 61) + bl_sb(dst, 23, 61) in
   24 + ((z0 + z1 + z2 + z3) & 0);
 
+/// Verifies SHA-1 and Base64 accept key calculation against the RFC 6455 vector.
 effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
   let kbuf = tbl + 6144 in
   let resp = tbl + 2240 in
@@ -1016,6 +1105,7 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
    bl_ub(resp, 117) == 82 && bl_ub(resp, 118) == 98 && bl_ub(resp, 119) == 75 && bl_ub(resp, 120) == 43 &&
    bl_ub(resp, 121) == 120 && bl_ub(resp, 122) == 79 && bl_ub(resp, 123) == 111 && bl_ub(resp, 124) == 61) ? 1 : 0;
 
+/// Executes the full lease, WebSocket, timeout, and loopback selftest suite.
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
@@ -1036,6 +1126,7 @@ fn bl_run_selftest(tbl:int) -> int =
   let rc = passed == 12 ? 0 : 1 in
   sys_exit(rc + (w & 0));
 
+/// Allocates arena memory, ignores SIGPIPE, and dispatches --listen or selftest mode.
 effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let tbl = sys_mmap_rw(16384) in
