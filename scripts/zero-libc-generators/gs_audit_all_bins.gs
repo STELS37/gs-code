@@ -53,7 +53,7 @@ fn w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b:int) -> int =
 effect(openat, read, close, mmap)
 /// Inspect ELF64 headers at path for static zero-libc compliance.
 fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? w22_gs_audit_all_bins_135d20_rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? w22_gs_audit_all_bins_135d20_rd_u64_le(b, 4096 + 48) : 0 in

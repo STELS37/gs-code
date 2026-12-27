@@ -118,7 +118,7 @@ fn zlg_run_selftest(b:int) -> int =
 effect(openat, read, close, mmap)
 /// Open file at path and validate it as a zero-libc ELF64 binary.
 fn zlg_check_elf_path(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 10 :
   let n = sys_read(fd, b + 8192, 65536) in
   let c0 = sys_close(fd) in
@@ -137,7 +137,7 @@ fn zlg_sha_step(done:int, step:int, b:int) -> int =
 effect(openat, read, close, mmap)
 /// Compute SHA-256 digest of file at path into scratch buffer.
 fn zlg_compute_sha(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
   let s0 = s256_init(b) in
   let w0 = buf_set_byte(b + 4096, 0, fd & 255) in
@@ -222,7 +222,7 @@ fn zlg_manifest_step(st:int, idx:int, b:int) -> int =
 effect(openat, read, close, mmap)
 /// Verify all SHA-256 entries listed in the specified manifest file.
 fn zlg_verify_manifest(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, b + 8192, 65535) in
   let c0 = sys_close(fd) in
@@ -249,7 +249,7 @@ fn zlg_eq_sources_flag(p:int) -> int =
 effect(openat, read, close, mmap)
 /// Verify file at path exists and contains at least one byte.
 fn zlg_check_nonempty_file(p:int, scratch:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, scratch, 1) in
   let c0 = sys_close(fd) in
@@ -278,7 +278,7 @@ fn zlg_sources_step(st:int, idx:int, b:int) -> int =
 effect(openat, read, close, mmap)
 /// Verify all source files listed in the sources manifest are non-empty.
 fn zlg_verify_sources(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, b + 8192, 65535) in
   let c0 = sys_close(fd) in

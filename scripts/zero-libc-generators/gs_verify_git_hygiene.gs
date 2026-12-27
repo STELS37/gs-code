@@ -204,7 +204,7 @@ fn w22_gs_verify_git_hygiene_814b4a_dfs_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Validate a CLI-supplied path as a static zero-libc ELF64 binary.
 fn w22_gs_verify_git_hygiene_814b4a_do_check_elf_cli(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 4096 + 48) : 0 in
