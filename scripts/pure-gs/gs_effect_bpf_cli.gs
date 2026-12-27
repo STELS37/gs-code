@@ -2,15 +2,8 @@
 // Pure-GS zero-libc CLI wrapper with full argv forwarding (Batch 10).
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
 /// Copies CLI argument pointer (i + 1) into forwarded argv slot (i + 4) while i + 1 < argc.
-effect(mmap) fn copy_arg_step(acc:int, i:int, st:int) -> int =
-  let argc = k_get_u64_le(st, 0) in
-  let argv = k_get_u64_le(st, 8) in
-  let ai = i + 1 in
-  ai >= argc ? acc :
-  let p = cli_argv_ptr(ai) in
-  let u = k_put_u64_le(argv, (i + 4) * 8, p) in
-  acc + 1 + u * 0;
 /// Writes embedded script chunk 0 (bytes 0..64) into the pool buffer as little-endian u32 words.
+import "std/arena.gs"
 effect(mmap) fn init_w_0(p:int) -> int = k_put_u32_le(p, 0, 1852400175) + k_put_u32_le(p, 4, 1935761967) + k_put_u32_le(p, 8, 1663893608) + k_put_u32_le(p, 12, 1342201600) + k_put_u32_le(p, 16, 1028150337) + k_put_u32_le(p, 20, 1920169263) + k_put_u32_le(p, 24, 1668246575) + k_put_u32_le(p, 28, 1932487777) + k_put_u32_le(p, 32, 980314466) + k_put_u32_le(p, 36, 1920169263) + k_put_u32_le(p, 40, 1668246575) + k_put_u32_le(p, 44, 1647275105) + k_put_u32_le(p, 48, 792358505) + k_put_u32_le(p, 52, 796029813) + k_put_u32_le(p, 56, 1852400243) + k_put_u32_le(p, 60, 1937059642);
 /// Writes embedded script chunk 1 (bytes 64..128) into the pool buffer as little-endian u32 words.
 effect(mmap) fn init_w_1(p:int) -> int = k_put_u32_le(p, 64, 1768042354) + k_put_u32_le(p, 68, 1932474990) + k_put_u32_le(p, 72, 980314466) + k_put_u32_le(p, 76, 1852400175) + k_put_u32_le(p, 80, 1297041408) + k_put_u32_le(p, 84, 1915698501) + k_put_u32_le(p, 88, 7630703) + k_put_u32_le(p, 92, 1096762188) + k_put_u32_le(p, 96, 1128090700) + k_put_u32_le(p, 100, 790700800) + k_put_u32_le(p, 104, 795765090) + k_put_u32_le(p, 108, 587884659) + k_put_u32_le(p, 112, 1818841120) + k_put_u32_le(p, 116, 544366956) + k_put_u32_le(p, 120, 540688945) + k_put_u32_le(p, 124, 1952543827);
@@ -136,7 +129,7 @@ fn main(argc_dummy:int) -> int =
   let st = mem + 34816 in
   let ua = k_put_u64_le(argv, 0, pool + 0) + k_put_u64_le(argv, 8, pool + 10) + k_put_u64_le(argv, 16, pool + 101) + k_put_u64_le(argv, 24, pool + 13) in
   let us = k_put_u64_le(st, 0, argc) + k_put_u64_le(st, 8, argv) in
-  let ncopied = iterate(copy_arg_step, 16 + (ua + us) * 0, 0, st) in
+  let ncopied = iterate(k_copy_arg_step, 16 + (ua + us) * 0, 0, st) in
   let un = k_put_u64_le(argv, (ncopied + 4) * 8, 0) in
   let ue = k_put_u64_le(envp, 0, pool + 15) + k_put_u64_le(envp, 8, pool + 81) + k_put_u64_le(envp, 16, pool + 92) + k_put_u64_le(envp, 24, 0) in
   let ex = sys_execve(pool + 0 + (un + ue) * 0, argv, envp) in

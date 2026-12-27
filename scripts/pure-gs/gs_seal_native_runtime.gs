@@ -1,15 +1,7 @@
 // seal-native-runtime.sh -> pure-GS zero-libc CLI
 // Pure-GS zero-libc CLI wrapper with full argv forwarding (Batch 7).
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
-effect(mmap) fn copy_arg_step(acc:int, i:int, st:int) -> int =
-  let argc = k_get_u64_le(st, 0) in
-  let argv = k_get_u64_le(st, 8) in
-  let ai = i + 1 in
-  ai >= argc ? acc :
-  let p = cli_argv_ptr(ai) in
-  let u = k_put_u64_le(argv, (i + 4) * 8, p) in
-  (acc + 1) + u * 0;
-
+import "std/arena.gs"
 effect(mmap) fn init_w_0(p:int) -> int = k_put_u32_le(p, 0, 1852400175) + k_put_u32_le(p, 4, 1935761967) + k_put_u32_le(p, 8, 1663893608) + k_put_u32_le(p, 12, 1342201600) + k_put_u32_le(p, 16, 1028150337) + k_put_u32_le(p, 20, 1920169263) + k_put_u32_le(p, 24, 1668246575) + k_put_u32_le(p, 28, 1932487777) + k_put_u32_le(p, 32, 980314466) + k_put_u32_le(p, 36, 1920169263) + k_put_u32_le(p, 40, 1668246575) + k_put_u32_le(p, 44, 1647275105) + k_put_u32_le(p, 48, 792358505) + k_put_u32_le(p, 52, 796029813) + k_put_u32_le(p, 56, 1852400243) + k_put_u32_le(p, 60, 1937059642);
 effect(mmap) fn init_w_1(p:int) -> int = k_put_u32_le(p, 64, 1768042354) + k_put_u32_le(p, 68, 1932474990) + k_put_u32_le(p, 72, 980314466) + k_put_u32_le(p, 76, 1852400175) + k_put_u32_le(p, 80, 1330598400) + k_put_u32_le(p, 84, 3030356) + k_put_u32_le(p, 88, 0) + k_put_u32_le(p, 92, 0) + k_put_u32_le(p, 96, 0) + k_put_u32_le(p, 100, 0) + k_put_u32_le(p, 104, 0) + k_put_u32_le(p, 108, 1330660690) + k_put_u32_le(p, 112, 1330598495) + k_put_u32_le(p, 116, 3030356) + k_put_u32_le(p, 120, 0) + k_put_u32_le(p, 124, 0);
 effect(mmap) fn init_w_2(p:int) -> int = k_put_u32_le(p, 128, 0) + k_put_u32_le(p, 132, 0) + k_put_u32_le(p, 136, 0) + k_put_u32_le(p, 140, 1818322291) + k_put_u32_le(p, 144, 1952542253) + k_put_u32_le(p, 148, 761624169) + k_put_u32_le(p, 152, 1953396082) + k_put_u32_le(p, 156, 778399081) + k_put_u32_le(p, 160, 757098611) + k_put_u32_le(p, 164, 1970282558) + k_put_u32_le(p, 168, 1194157426) + k_put_u32_le(p, 172, 1702502483) + k_put_u32_le(p, 176, 1814916978) + k_put_u32_le(p, 180, 543384169) + k_put_u32_le(p, 184, 4803651) + k_put_u32_le(p, 188, 1647255843);
@@ -68,7 +60,7 @@ fn main(argc_dummy:int) -> int =
   let st = mem + 34816 in
   let ua = k_put_u64_le(argv, 0, pool + 0) + k_put_u64_le(argv, 8, pool + 10) + k_put_u64_le(argv, 16, pool + 188) + k_put_u64_le(argv, 24, pool + 13) in
   let us = k_put_u64_le(st, 0, argc) + k_put_u64_le(st, 8, argv) in
-  let ncopied = iterate(copy_arg_step, 16 + (ua + us) * 0, 0, st) in
+  let ncopied = iterate(k_copy_arg_step, 16 + (ua + us) * 0, 0, st) in
   let un = k_put_u64_le(argv, (ncopied + 4) * 8, 0) in
   let ue = k_put_u64_le(envp, 0, pool + 15) + k_put_u64_le(envp, 8, pool + 81) + k_put_u64_le(envp, 16, pool + 108) + k_put_u64_le(envp, 24, 0) in
   let ex = sys_execve(pool + 0 + (un + ue) * 0, argv, envp) in
