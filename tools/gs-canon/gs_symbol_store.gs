@@ -1,3 +1,4 @@
+import "std/symbol_store.gs"
 import "gs_ob_common.gs"
 // tools/gs-canon/gs_symbol_store.gs
 // Pure-GS Zero-Libc Symbol Store Core & GSNP v1 Snapshot Verifier
@@ -16,17 +17,12 @@ fn rd32_le(p:int, off:int) -> int =
 effect(write, mmap)
 
 // ---- Canonical std/symbol_store.gs kernel ----
-/// gs_symbol_store: ss norm hash (x) -> int =.
-fn ss_norm_hash(x:int) -> int =
-  let m = 2147483647 in
-  let r = x % m in
-  (r < 0) ? (r + m) : r;
 
 /// gs_symbol_store: ss mix step (acc, val) -> int =.
 fn ss_mix_step(acc:int, val:int) -> int =
-  let a = ss_norm_hash(acc) in
-  let v = ss_norm_hash(val) in
-  ss_norm_hash((a * 65599) + v + 17);
+  let a = symstore_norm_hash(acc) in
+  let v = symstore_norm_hash(val) in
+  symstore_norm_hash((a * 65599) + v + 17);
 
 /// gs_symbol_store: ss hash symbol (kind, name_hash, arity, eff_mask, ...) -> int =.
 fn ss_hash_symbol(kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int) -> int =
@@ -46,8 +42,8 @@ fn ss_hash_edge(src_hash:int, dst_hash:int, edge_kind:int) -> int =
 
 /// gs_symbol_store: ss combine pair (left_h, right_h) -> int =.
 fn ss_combine_pair(left_h:int, right_h:int) -> int =
-  let a = ss_norm_hash(left_h) in
-  let b = ss_norm_hash(right_h) in
+  let a = symstore_norm_hash(left_h) in
+  let b = symstore_norm_hash(right_h) in
   let lo = (a <= b) ? a : b in
   let hi = (a <= b) ? b : a in
   let h0 = ss_mix_step(911382323, lo) in

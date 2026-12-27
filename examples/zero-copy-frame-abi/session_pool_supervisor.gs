@@ -1,3 +1,4 @@
+import "std/hash_io.gs"
 import "std/session_loop.gs"
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
@@ -166,11 +167,6 @@ fn sup_fbuf_read_step(st:int, _i:int, fd:int, buf:int, sz:int) -> int =
 
 
 // Fast 64-byte block SHA-256 feeder (v7): directly reuses shared s256_compress_ptr.
-effect(mmap)
-/// Update streaming SHA-256 context with one 64-byte worker block.
-fn sup_s256_blk_step(buf:int, blk_i:int, c:int) -> int =
-  let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
-  buf + (_cm & 0);
 effect(mmap, openat, fstat, read, close)
 /// Open, stat, read, and verify worker ELF SHA-256 digest before execve.
 fn sup_verify_sha256(m:int) -> int =
@@ -191,7 +187,7 @@ fn sup_verify_sha256(m:int) -> int =
   let c = sup_o_s256(m) in
   let _i = s256_init(c) in
   let nblk = sz >> 6 in
-  let _b = nblk > 0 ? iterate(sup_s256_blk_step, nblk, fbuf, c + (_i & 0)) : fbuf in
+  let _b = nblk > 0 ? iterate(sha256_blk_s, nblk, fbuf, c + (_i & 0)) : fbuf in
   let _wt = wr_u64_le(c + (_b & 0), 96, nblk << 9) in
   let _wb = wr_u64_le(c + (_wt & 0), 104, 0) in
   let tail = sz & 63 in

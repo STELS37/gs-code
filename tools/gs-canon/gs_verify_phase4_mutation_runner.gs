@@ -1,3 +1,4 @@
+import "std/proof_receipt.gs"
 import "gs_verify_io_common.gs"
 // tools/gs-canon/gs_verify_phase4_mutation_runner.gs
 // Pure-GS zero-libc replacement for ci/checks.tsv check:
@@ -35,13 +36,7 @@ fn prc_min_catch_pct_floor() -> int = 95;
 fn prc_law_code_valid(code:int) -> int =
   (code >= 1 && code <= 999) ? 1 : 0;
 
-/// [gs_verify_phase4_mutation_runner] prc effect mask valid (allowed_mask, used_mask) -> int.
-fn prc_effect_mask_valid(allowed_mask:int, used_mask:int) -> int =
-  (allowed_mask >= 0 && used_mask >= 0 && ((used_mask & allowed_mask) == used_mask)) ? 1 : 0;
 
-/// [gs_verify_phase4_mutation_runner] prc mutation ok (caught, total) -> int.
-fn prc_mutation_ok(caught:int, total:int) -> int =
-  (total >= prc_min_mutations() && caught >= 0 && caught <= total && (caught * 100 > total * prc_min_catch_pct_floor())) ? 1 : 0;
 
 /// [gs_verify_phase4_mutation_runner] prc mix step (acc, val) -> int.
 fn prc_mix_step(acc:int, val:int) -> int =

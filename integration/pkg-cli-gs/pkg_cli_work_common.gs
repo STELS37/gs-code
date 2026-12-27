@@ -175,7 +175,7 @@ fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
   (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
     (let nblk = n >> 6 in
-     let _b = iterate(s256_blk_s, nblk, ptr, ctx) in
+     let _b = iterate(sha256_blk_s, nblk, ptr, ctx) in
      let _wt = buf_set_u64(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
      let tail = n & 63 in
      tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :

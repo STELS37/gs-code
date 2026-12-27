@@ -1,3 +1,4 @@
+import "std/hash_io.gs"
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
@@ -502,11 +503,6 @@ fn init_gso_pool(b:int) -> int =
   p0 + p1 + p2 + p3;
 
 // ---- FIPS 180-4 SHA-256 ----
-effect(mmap)
-/// Processes one 64-byte SHA-256 compression block step.
-fn s256_blk_s(buf:int, blk_i:int, c:int) -> int =
-  let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
-  buf + (_cm & 0);
 
 effect(mmap)
 /// Finalizes SHA-256 hashing and emits lowercase hexadecimal digest bytes.
