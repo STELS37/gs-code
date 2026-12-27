@@ -182,31 +182,16 @@ effect(mmap) fn wgk_write_peer(b: int, o: int, ep_mode: int, ka_mode: int) -> in
   let _4 = wgk_sb(b, o + 4, 107) in
   let _5 = wgk_sb(b, o + 5, 9) in
   let o1 = wgk_write_ep(b, o + 6 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0), ep_mode) in
-  let _6 = wgk_sb(b, o1, 9) in
-  let _7 = wgk_sb(b, o1 + 1, 97) in
-  let _8 = wgk_sb(b, o1 + 2, 9) in
-  let _9 = wgk_sb(b, o1 + 3, 48) in
-  let _10 = wgk_sb(b, o1 + 4, 9) in
-  let _11 = wgk_sb(b, o1 + 5, 48) in
-  let _12 = wgk_sb(b, o1 + 6, 9) in
-  let _13 = wgk_sb(b, o1 + 7, 48) in
-  let _14 = wgk_sb(b, o1 + 8, 9) in
-  let o2 = wgk_write_ka(b, o1 + 9 + ((_6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14) & 0), ka_mode) in
+  let _6 = buf_set_u64(b, o1, 3461350604629696777) in
+  let _7 = buf_set_u64(b, o1 + 1, 662039247140686177) in
+  let o2 = wgk_write_ka(b, o1 + 9 + ((_6 + _7) & 0), ka_mode) in
   let _15 = wgk_sb(b, o2, 10) in
   o2 + 1 + (_15 & 0);
 
 effect(mmap) fn wgk_write_iface(b: int, o: int) -> int =
-  let _0 = wgk_sb(b, o, 119) in
-  let _1 = wgk_sb(b, o + 1, 9) in
-  let _2 = wgk_sb(b, o + 2, 112) in
-  let _3 = wgk_sb(b, o + 3, 9) in
-  let _4 = wgk_sb(b, o + 4, 107) in
-  let _5 = wgk_sb(b, o + 5, 9) in
-  let _6 = wgk_sb(b, o + 6, 48) in
-  let _7 = wgk_sb(b, o + 7, 9) in
-  let _8 = wgk_sb(b, o + 8, 111) in
-  let _9 = wgk_sb(b, o + 9, 10) in
-  o + 10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
+  let _0 = buf_set_u64(b, o, 662039500547950967) in
+  let _2 = buf_set_u64(b, o + 2, 751829764715252080) in
+  o + 10 + ((_0 + _2) & 0);
 
 effect(fs_rw) fn wgk_selftest(seed: int) -> int =
   let b = sys_mmap_rw(65792) in
