@@ -101,15 +101,15 @@ fn basename_start(b:int, off:int, n:int) -> int =
 /// Populates forbidden file extension and path pattern tables inside buffer b.
 fn init_patterns(b:int) -> int =
   // 512: "-hdr-pure-gs" (12)
-  let s0 = buf_set_u64(b, 512, 8247621633093953581) + buf_set_byte(b, 520, 101) + buf_set_byte(b, 521, 45) + buf_set_byte(b, 522, 103) + buf_set_byte(b, 523, 115) in
+  let s0 = buf_set_u64(b, 512, 8247621633093953581) + buf_set_u64(b, 516, 8315665150698156077) in
   // 544: "cores-bundle-" (13)
-  let s1 = buf_set_u64(b, 544, 8458373023801700195) + buf_set_byte(b, 552, 110) + buf_set_byte(b, 553, 100) + buf_set_byte(b, 554, 108) + buf_set_byte(b, 555, 101) + buf_set_byte(b, 556, 45) in
+  let s1 = buf_set_u64(b, 544, 8458373023801700195) + buf_set_u64(b, 549, 3271139882960249389) in
   // 576: "gs_coreutils_elim_w" (19)
   let s2 = buf_set_u64(b, 576, 8459293297819480935) + buf_set_u64(b, 584, 7596558132099967348) + buf_set_byte(b, 592, 109) + buf_set_byte(b, 593, 95) + buf_set_byte(b, 594, 119) in
   // 608: "SCORECARD_" (10)
   let s3 = buf_set_u64(b, 608, 5927092549609014099) + buf_set_byte(b, 616, 68) + buf_set_byte(b, 617, 95) in
   // 640: "bootstrap/gs-seed.x86_64.elf" (28)
-  let s4 = buf_set_u64(b, 640, 7021802808247545698) + buf_set_u64(b, 648, 7306372609525362544) + buf_set_u64(b, 656, 3762299225194901092) + buf_set_byte(b, 664, 46) + buf_set_byte(b, 665, 101) + buf_set_byte(b, 666, 108) + buf_set_byte(b, 667, 102) in
+  let s4 = buf_set_u64(b, 640, 7021802808247545698) + buf_set_u64(b, 648, 7306372609525362544) + buf_set_u64(b, 656, 3762299225194901092) + buf_set_u64(b, 660, 7380385138472279862) in
   // 672: "std/" (4)
   let s5 = buf_set_byte(b, 672, 115) + buf_set_byte(b, 673, 116) + buf_set_byte(b, 674, 100) + buf_set_byte(b, 675, 47) in
   // 680: "_gate.gs" (8)
@@ -123,13 +123,13 @@ fn init_patterns(b:int) -> int =
 /// Initializes static git diff command string constants inside buffer b.
 fn init_git_strs(b:int) -> int =
   // 2600: "/usr/bin/git\0"
-  let g0 = buf_set_u64(b, 2600, 7955998172649846063) + buf_set_byte(b, 2608, 47) + buf_set_byte(b, 2609, 103) + buf_set_byte(b, 2610, 105) + buf_set_byte(b, 2611, 116) + buf_set_byte(b, 2612, 0) in
+  let g0 = buf_set_u64(b, 2600, 7955998172649846063) + buf_set_u64(b, 2605, 32766989196749154) in
   // 2624: "diff\0"
   let g1 = buf_set_byte(b, 2624, 100) + buf_set_byte(b, 2625, 105) + buf_set_byte(b, 2626, 102) + buf_set_byte(b, 2627, 102) + buf_set_byte(b, 2628, 0) in
   // 2640: "--cached\0"
   let g2 = buf_set_u64(b, 2640, 7234303152485510445) + buf_set_byte(b, 2648, 0) in
   // 2656: "--name-only\0"
-  let g3 = buf_set_u64(b, 2656, 8011170832622431533) + buf_set_byte(b, 2664, 110) + buf_set_byte(b, 2665, 108) + buf_set_byte(b, 2666, 121) + buf_set_byte(b, 2667, 0) in
+  let g3 = buf_set_u64(b, 2656, 8011170832622431533) + buf_set_u64(b, 2660, 34177693749437805) in
   // 2672: "--diff-filter=A\0"
   let g4 = buf_set_u64(b, 2672, 7362653555861499181) + buf_set_u64(b, 2680, 18363435023887465) in
   // 2696: "HEAD\0"
