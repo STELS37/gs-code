@@ -194,19 +194,13 @@ fn is_help_arg(st:int, off:int) -> int =
   ((buf_byte(st, off) == 45 && buf_byte(st, off + 1) == 104 && buf_byte(st, off + 2) == 0) ? 1 : 0);
 
 fn w23_gs_land_d99c9f_is_selftest_arg(st:int, off:int) -> int =
-  (glnd_is_eq4(st, off, 45, 45, 115, 101) != 0 &&
-   glnd_is_eq4(st, off + 4, 108, 102, 116, 101) != 0 &&
-   buf_byte(st, off + 8) == 115 && buf_byte(st, off + 9) == 116 && buf_byte(st, off + 10) == 0) ? 1 : 0;
+  (buf_u64(st, off) == 7310580710873705773 && buf_u64(st, off + 3) == 32777976880196709) ? 1 : 0;
 
 fn is_dry_run_arg(st:int, off:int) -> int =
-  (glnd_is_eq4(st, off, 45, 45, 100, 114) != 0 &&
-   glnd_is_eq4(st, off + 4, 121, 45, 114, 117) != 0 &&
-   buf_byte(st, off + 8) == 110 && buf_byte(st, off + 9) == 0) ? 1 : 0;
+  (buf_u64(st, off) == 8462876649416043821 && buf_u64(st, off + 2) == 31091380687827556) ? 1 : 0;
 
 fn is_txlog_arg(st:int, off:int) -> int =
-  (glnd_is_eq4(st, off, 45, 45, 116, 120) != 0 &&
-   buf_byte(st, off + 4) == 108 && buf_byte(st, off + 5) == 111 &&
-   buf_byte(st, off + 6) == 103 && buf_byte(st, off + 7) == 0) ? 1 : 0;
+  (buf_u64(st, off) == 29114434269228333) ? 1 : 0;
 
 effect(mmap) fn put_u64_step(st:int, i:int) -> int =
   let p = w23_gs_land_d99c9f_sget(st, 0) in
@@ -461,16 +455,8 @@ effect(mmap) fn find_last_nl(st:int, base:int, total:int) -> int =
 
 fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
   (le - ls >= 12 &&
-   buf_byte(st, base + ls) == 123 &&
-   buf_byte(st, base + ls + 1) == 34 &&
-   buf_byte(st, base + ls + 2) == 111 &&
-   buf_byte(st, base + ls + 3) == 107 &&
-   buf_byte(st, base + ls + 4) == 34 &&
-   buf_byte(st, base + ls + 5) == 58 &&
-   buf_byte(st, base + ls + 6) == 116 &&
-   buf_byte(st, base + ls + 7) == 114 &&
-   buf_byte(st, base + ls + 8) == 117 &&
-   buf_byte(st, base + ls + 9) == 101 &&
+   buf_u64(st, base + ls) == 8247280737127965307 &&
+   buf_u64(st, base + ls + 2) == 7310875413622975343 &&
    buf_byte(st, base + le - 1) == 125) ? 1 : 0;
 
 // Single-pass JSONL key scanner: finds ,"sym":", ,"base":", ,"sha":" into slots 35, 36, 37
@@ -478,21 +464,11 @@ effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
   (w23_gs_land_d99c9f_sget(st, 35) != 0 && w23_gs_land_d99c9f_sget(st, 36) != 0 && w23_gs_land_d99c9f_sget(st, 37) != 0) ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 8 > le ? st :
-   (buf_byte(st, base + p) != 44 || buf_byte(st, base + p + 1) != 34 ? st :
-    (let c2 = buf_byte(st, base + p + 2) in
-     c2 == 115 ?
-       (let c3 = buf_byte(st, base + p + 3) in
-        (w23_gs_land_d99c9f_sget(st, 35) == 0 && c3 == 121 && buf_byte(st, base + p + 4) == 109 &&
-         buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
-         buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 35, p + 1) :
-        ((w23_gs_land_d99c9f_sget(st, 37) == 0 && c3 == 104 && buf_byte(st, base + p + 4) == 97 &&
-          buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
-          buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 37, p + 1) : st)) :
-     ((w23_gs_land_d99c9f_sget(st, 36) == 0 && c2 == 98 && p + 9 <= le &&
-       buf_byte(st, base + p + 3) == 97 && buf_byte(st, base + p + 4) == 115 &&
-       buf_byte(st, base + p + 5) == 101 && buf_byte(st, base + p + 6) == 34 &&
-       buf_byte(st, base + p + 7) == 58 && buf_byte(st, base + p + 8) == 34) ?
-        w28_land_sset(st, 36, p + 1) : st))));
+   (let w = buf_u64(st, base + p) in
+    (w23_gs_land_d99c9f_sget(st, 35) == 0 && w == 2466321599523136044) ? w28_land_sset(st, 35, p + 1) :
+    ((w23_gs_land_d99c9f_sget(st, 37) == 0 && w == 2466321547698315820) ? w28_land_sset(st, 37, p + 1) :
+     ((w23_gs_land_d99c9f_sget(st, 36) == 0 && p + 9 <= le && w == 4189022149637448236 &&
+       buf_byte(st, base + p + 8) == 34) ? w28_land_sset(st, 36, p + 1) : st))));
 
 effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
   jsonl_has_ok_true(st, base, ls, le) == 0 ? 0 :
