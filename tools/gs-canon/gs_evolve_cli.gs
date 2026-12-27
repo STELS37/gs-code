@@ -122,7 +122,7 @@ effect(execve, mmap) fn exec_seed_sub(st:int, mode:int, target_p:int) -> int =
 
 /// gs_evolve_cli: check passport [effect(openat, close, write, mmap)] (st, path_p) -> int =.
 effect(openat, close, write, mmap) fn check_passport(st:int, path_p:int) -> int =
-  let fd = sys_openat(-100, path_p, 131072, 0) in
+  let fd = sys_openat(-100, path_p, 655360, 0) in
   (fd < 0) ? 12 : (
     let c = sys_close(fd) in
     let w = emit_passport_ok(st) in

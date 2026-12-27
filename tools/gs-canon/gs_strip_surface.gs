@@ -157,7 +157,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   cli_argc() < 3 ? sys_exit(2) :
   let in_p = cli_argv_ptr(1) in
   let out_p = cli_argv_ptr(2) in
-  let rfd = sys_openat(0 - 100, in_p, 131072, 0) in
+  let rfd = sys_openat(0 - 100, in_p, 655360, 0) in
   rfd < 0 ? sys_exit(3) :
   let nr = sys_read(rfd, b + 4096, 520192) in
   let _cr = sys_close(rfd) in

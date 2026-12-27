@@ -225,7 +225,7 @@ fn sc_read_step(acc:int, i:int, b:int) -> int =
 effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc read file (b, path, dst_off, cap) -> int =.
 fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let _0 = sc_set(b, 5248, fd) in
   let _1 = sc_wr64(b, 5280, b + dst_off) in
@@ -408,7 +408,7 @@ fn sc_stream_hash_step(acc:int, i:int, b:int) -> int =
 effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc stream hash file (b, path) -> int =.
 fn sc_stream_hash_file(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let _i0 = s256_init(b) in
   let _0 = sc_set(b, 5248, fd) in
