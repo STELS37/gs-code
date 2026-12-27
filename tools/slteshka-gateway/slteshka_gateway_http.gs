@@ -221,7 +221,7 @@ gh_ub(p, start + i) == 46 ? (start + i) : (0 - 1)
 effect(mmap) fn gh_verify_jwt_hs256(tok:int, tlen:int, key:int, klen:int, mem:int) -> int =
 let cfg = mem + 39680 in
 let _u1 = buf_set_u64(cfg, 0, tok) + buf_set_u64(cfg, 8, 0) in
-let d1 = tlen > 10 ? iterate(gh_find_dot_s, tlen, (0 - 1) + (_u1 & 0), cfg) : (0 - 1) in
+let d1 = (klen > 0 && tlen > 10) ? iterate(gh_find_dot_s, tlen, (0 - 1) + (_u1 & 0), cfg) : (0 - 1) in
 d1 <= 0 ? 0 : (
 let _u2 = buf_set_u64(cfg, 0, tok) + buf_set_u64(cfg, 8, d1 + 1) in
 let rem = tlen - d1 - 1 in
@@ -533,30 +533,41 @@ let rip_ok = (has_rip == 1 && rip_len == 9 && gh_ip_10_66_1_2(rip_buf) == 1) ? 1
 /// Iteration step verifying every byte of `X-Request-Id` is allowed.
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
 bslice_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
+/// Matches `content-length:` (15 B, case-insensitive).
+effect(mmap) fn gh_hdr_cl(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 99 && gh_lower(gh_ub(p, 1)) == 111 && gh_lower(gh_ub(p, 2)) == 110 && gh_lower(gh_ub(p, 3)) == 116 && gh_lower(gh_ub(p, 4)) == 101 && gh_lower(gh_ub(p, 5)) == 110 && gh_lower(gh_ub(p, 6)) == 116 && gh_ub(p, 7) == 45 && gh_lower(gh_ub(p, 8)) == 108 && gh_lower(gh_ub(p, 9)) == 101 && gh_lower(gh_ub(p, 10)) == 110 && gh_lower(gh_ub(p, 11)) == 103 && gh_lower(gh_ub(p, 12)) == 116 && gh_lower(gh_ub(p, 13)) == 104 && gh_ub(p, 14) == 58) ? 1 : 0;
+/// Matches `transfer-encoding:` (18 B, case-insensitive).
+effect(mmap) fn gh_hdr_te(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 116 && gh_lower(gh_ub(p, 1)) == 114 && gh_lower(gh_ub(p, 2)) == 97 && gh_lower(gh_ub(p, 3)) == 110 && gh_lower(gh_ub(p, 4)) == 115 && gh_lower(gh_ub(p, 5)) == 102 && gh_lower(gh_ub(p, 6)) == 101 && gh_lower(gh_ub(p, 7)) == 114 && gh_ub(p, 8) == 45 && gh_lower(gh_ub(p, 9)) == 101 && gh_lower(gh_ub(p, 10)) == 110 && gh_lower(gh_ub(p, 11)) == 99 && gh_lower(gh_ub(p, 12)) == 111 && gh_lower(gh_ub(p, 13)) == 100 && gh_lower(gh_ub(p, 14)) == 105 && gh_lower(gh_ub(p, 15)) == 110 && gh_lower(gh_ub(p, 16)) == 103 && gh_ub(p, 17) == 58) ? 1 : 0;
+/// Matches `x-request-id:` (13 B, case-insensitive).
+effect(mmap) fn gh_hdr_rid(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_lower(gh_ub(p, 2)) == 114 && gh_lower(gh_ub(p, 3)) == 101 && gh_lower(gh_ub(p, 4)) == 113 && gh_lower(gh_ub(p, 5)) == 117 && gh_lower(gh_ub(p, 6)) == 101 && gh_lower(gh_ub(p, 7)) == 115 && gh_lower(gh_ub(p, 8)) == 116 && gh_ub(p, 9) == 45 && gh_lower(gh_ub(p, 10)) == 105 && gh_lower(gh_ub(p, 11)) == 100 && gh_ub(p, 12) == 58) ? 1 : 0;
+/// Matches `authorization: bearer ` (22 B, case-insensitive).
+effect(mmap) fn gh_hdr_auth_bearer(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 97 && gh_lower(gh_ub(p, 1)) == 117 && gh_lower(gh_ub(p, 2)) == 116 && gh_lower(gh_ub(p, 3)) == 104 && gh_lower(gh_ub(p, 4)) == 111 && gh_lower(gh_ub(p, 5)) == 114 && gh_lower(gh_ub(p, 6)) == 105 && gh_lower(gh_ub(p, 7)) == 122 && gh_lower(gh_ub(p, 8)) == 97 && gh_lower(gh_ub(p, 9)) == 116 && gh_lower(gh_ub(p, 10)) == 105 && gh_lower(gh_ub(p, 11)) == 111 && gh_lower(gh_ub(p, 12)) == 110 && gh_ub(p, 13) == 58 && gh_ub(p, 14) == 32 && gh_lower(gh_ub(p, 15)) == 98 && gh_lower(gh_ub(p, 16)) == 101 && gh_lower(gh_ub(p, 17)) == 97 && gh_lower(gh_ub(p, 18)) == 114 && gh_lower(gh_ub(p, 19)) == 101 && gh_lower(gh_ub(p, 20)) == 114 && gh_ub(p, 21) == 32) ? 1 : 0;
 /// Parses a single HTTP header line and updates request state in `mem`.
 effect(mmap) fn gh_scan_hdr_line(line:int, llen:int, mem:int) -> int =
 let cfg = mem + 39680 in
 let st = mem + 41216 in
 let rid_buf = mem + 32768 in
 let tok_buf = mem + 33792 in
-(llen >= 15 && gh_lower(gh_ub(line, 0)) == 99 && gh_lower(gh_ub(line, 1)) == 111 && gh_lower(gh_ub(line, 8)) == 108 && gh_ub(line, 7) == 45 && gh_ub(line, 14) == 58 ? 1 : 0) == 1 ? (
+(llen >= 15 && gh_hdr_cl(line) == 1) ? (
 let vp = line + 15 in
 let s0 = gh_ub(vp, 0) == 32 ? 1 : 0 in
 let clv = gh_parse_int(vp + s0, llen - 15 - s0) in
 let cc = buf_u64(st, 72) in
 buf_set_u64(st, 64, 1) + buf_set_u64(st, 72, cc + 1) + buf_set_u64(st, 80, clv)
 ) :
-(llen >= 18 && gh_lower(gh_ub(line, 0)) == 116 && gh_lower(gh_ub(line, 1)) == 114 && gh_ub(line, 8) == 45 && gh_lower(gh_ub(line, 9)) == 101 && gh_ub(line, 17) == 58 ? 1 : 0) == 1 ? buf_set_u64(st, 88, 1) :
-(llen >= 13 && gh_lower(gh_ub(line, 0)) == 120 && gh_ub(line, 1) == 45 && gh_lower(gh_ub(line, 2)) == 114 && gh_lower(gh_ub(line, 9)) == 45 && gh_lower(gh_ub(line, 10)) == 105 && gh_lower(gh_ub(line, 11)) == 100 && gh_ub(line, 12) == 58 ? 1 : 0) == 1 ? (
+(llen >= 18 && gh_hdr_te(line) == 1) ? buf_set_u64(st, 88, 1) :
+(llen >= 13 && gh_hdr_rid(line) == 1) ? (
 let s0 = gh_ub(line + 13, 0) == 32 ? 1 : 0 in
 let vlen = llen - 13 - s0 in
 let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 13 + s0) : 1 in
 bad == 0 ? (gh_copy(rid_buf, line + 13 + s0, vlen, cfg) + buf_set_u64(st, 96, 1) + buf_set_u64(st, 104, vlen)) : 0
 ) :
-(llen >= 21 && gh_lower(gh_ub(line, 0)) == 97 && gh_lower(gh_ub(line, 1)) == 117 && gh_lower(gh_ub(line, 13)) == 58 && gh_lower(gh_ub(line, 15)) == 98 && gh_lower(gh_ub(line, 16)) == 101 && gh_lower(gh_ub(line, 20)) == 114 ? 1 : 0) == 1 ? (
-let s0 = gh_ub(line + 21, 0) == 32 ? 1 : 0 in
-let vlen = llen - 21 - s0 in
-(vlen > 10 && vlen <= 960) ? (gh_copy(tok_buf, line + 21 + s0, vlen, cfg) + buf_set_u64(st, 112, 1) + buf_set_u64(st, 120, vlen)) : 0
+(llen >= 22 && gh_hdr_auth_bearer(line) == 1) ? (
+let vlen = llen - 22 in
+(vlen > 10 && vlen <= 960) ? (gh_copy(tok_buf, line + 22, vlen, cfg) + buf_set_u64(st, 112, 1) + buf_set_u64(st, 120, vlen)) : 0
 ) :
 (llen >= 42 && gh_hdr_cr_tg(line) == 1) ? (
 let s0 = gh_ub(line + 42, 0) == 32 ? 1 : 0 in
@@ -985,8 +996,16 @@ let t23_b = (gh_cr_auth_code(2, tp + 448 + ((_sv4 + _wpvf) & 0), 71, 0, mem) == 
 let t23 = (t23_a == 1 && t23_b == 1) ? 1 : 0 in
 let _un = buf_set_u64(cr_cfg, 112, 0) in
 let t24 = gh_cr_auth_code(2, tp + 448, 71, 0, mem + (_un & 0)) == 401 ? 1 : 0 in
-let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + ((_h + _mu + _mz + _mt) & 0) in
-ok == 24 ? 0 : (10 + ok);
+let _sp_a = gh_sb(src, 0, 65) + gh_sb(src, 1, 117) + gh_sb(src, 2, 88) + gh_sb(src, 3, 88) + gh_sb(src, 4, 88) + gh_sb(src, 5, 88) + gh_sb(src, 6, 88) + gh_sb(src, 7, 88) + gh_sb(src, 8, 88) + gh_sb(src, 9, 88) + gh_sb(src, 10, 88) + gh_sb(src, 11, 88) + gh_sb(src, 12, 88) + gh_sb(src, 13, 58) + gh_sb(src, 14, 32) + gh_sb(src, 15, 66) + gh_sb(src, 16, 69) + gh_sb(src, 17, 88) + gh_sb(src, 18, 88) + gh_sb(src, 19, 88) + gh_sb(src, 20, 114) + gh_sb(src, 21, 32) in
+let _sp_ok = gh_sb(src + 32, 0, 97) + gh_sb(src + 32, 1, 117) + gh_sb(src + 32, 2, 116) + gh_sb(src + 32, 3, 104) + gh_sb(src + 32, 4, 111) + gh_sb(src + 32, 5, 114) + gh_sb(src + 32, 6, 105) + gh_sb(src + 32, 7, 122) + gh_sb(src + 32, 8, 97) + gh_sb(src + 32, 9, 116) + gh_sb(src + 32, 10, 105) + gh_sb(src + 32, 11, 111) + gh_sb(src + 32, 12, 110) + gh_sb(src + 32, 13, 58) + gh_sb(src + 32, 14, 32) + gh_sb(src + 32, 15, 98) + gh_sb(src + 32, 16, 101) + gh_sb(src + 32, 17, 97) + gh_sb(src + 32, 18, 114) + gh_sb(src + 32, 19, 101) + gh_sb(src + 32, 20, 114) + gh_sb(src + 32, 21, 32) in
+let _sp_cl = gh_sb(src + 64, 0, 67) + gh_sb(src + 64, 1, 111) + gh_sb(src + 64, 2, 88) + gh_sb(src + 64, 3, 88) + gh_sb(src + 64, 4, 88) + gh_sb(src + 64, 5, 88) + gh_sb(src + 64, 6, 88) + gh_sb(src + 64, 7, 45) + gh_sb(src + 64, 8, 76) + gh_sb(src + 64, 9, 88) + gh_sb(src + 64, 10, 88) + gh_sb(src + 64, 11, 88) + gh_sb(src + 64, 12, 88) + gh_sb(src + 64, 13, 88) + gh_sb(src + 64, 14, 58) in
+let _sp_te = gh_sb(src + 96, 0, 84) + gh_sb(src + 96, 1, 114) + gh_sb(src + 96, 2, 88) + gh_sb(src + 96, 3, 88) + gh_sb(src + 96, 4, 88) + gh_sb(src + 96, 5, 88) + gh_sb(src + 96, 6, 88) + gh_sb(src + 96, 7, 88) + gh_sb(src + 96, 8, 45) + gh_sb(src + 96, 9, 69) + gh_sb(src + 96, 10, 88) + gh_sb(src + 96, 11, 88) + gh_sb(src + 96, 12, 88) + gh_sb(src + 96, 13, 88) + gh_sb(src + 96, 14, 88) + gh_sb(src + 96, 15, 88) + gh_sb(src + 96, 16, 88) + gh_sb(src + 96, 17, 58) in
+let _sp_ri = gh_sb(src + 128, 0, 88) + gh_sb(src + 128, 1, 45) + gh_sb(src + 128, 2, 82) + gh_sb(src + 128, 3, 88) + gh_sb(src + 128, 4, 88) + gh_sb(src + 128, 5, 88) + gh_sb(src + 128, 6, 88) + gh_sb(src + 128, 7, 88) + gh_sb(src + 128, 8, 88) + gh_sb(src + 128, 9, 45) + gh_sb(src + 128, 10, 73) + gh_sb(src + 128, 11, 100) + gh_sb(src + 128, 12, 58) in
+let t25 = (gh_hdr_auth_bearer(src + (_sp_a & 0)) == 0 && gh_hdr_auth_bearer(src + 32 + (_sp_ok & 0)) == 1 && gh_hdr_cl(src + 64 + (_sp_cl & 0)) == 0 && gh_hdr_te(src + 96 + (_sp_te & 0)) == 0 && gh_hdr_rid(src + 128 + (_sp_ri & 0)) == 0) ? 1 : 0 in
+let _tk = gh_sb(src + 160, 0, 97) + gh_sb(src + 160, 1, 97) + gh_sb(src + 160, 2, 97) + gh_sb(src + 160, 3, 46) + gh_sb(src + 160, 4, 98) + gh_sb(src + 160, 5, 98) + gh_sb(src + 160, 6, 98) + gh_sb(src + 160, 7, 46) + gh_sb(src + 160, 8, 99) + gh_sb(src + 160, 9, 99) + gh_sb(src + 160, 10, 99) in
+let t26 = gh_verify_jwt_hs256(src + 160 + (_tk & 0), 11, src, 0, mem) == 0 ? 1 : 0 in
+let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + t25 + t26 + ((_h + _mu + _mz + _mt) & 0) in
+ok == 26 ? 0 : (10 + ok);
 /// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
 acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
@@ -1006,7 +1025,7 @@ let sec = mem + 41472 in
 let argc = cli_argc() in
 (argc >= 2 && (gh_ub(cli_argv_ptr(1), 0) == 45 && gh_ub(cli_argv_ptr(1), 1) == 45 && gh_ub(cli_argv_ptr(1), 2) == 115 && gh_ub(cli_argv_ptr(1), 3) == 101 && gh_ub(cli_argv_ptr(1), 4) == 108 && gh_ub(cli_argv_ptr(1), 5) == 102 && gh_ub(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
 let rc = gh_selftest(mem) in
-let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=24\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
+let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=26\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
 sys_exit(rc + (_w & 0))
 ) : (
 let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
