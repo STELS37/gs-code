@@ -1,34 +1,10 @@
+import "std/arena.gs"
 import "std/slice.gs"
 // std/arena.gs — std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf.
 // Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
 // Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).
 
-effect(openat) fn k_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
-effect(close) fn k_fx_close(fd:int) -> int = sys_close(fd);
-effect(read) fn k_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
-effect(write) fn k_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
-effect(fstat) fn k_fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
-effect(fstat) fn k_fx_flock(fd:int, op:int) -> int = sys_flock(fd, op);
-effect(mkdirat) fn k_fx_mkdirat(dirfd:int, p:int, mode:int) -> int = sys_mkdirat(dirfd, p, mode);
-effect(fsync) fn k_fx_fsync(fd:int) -> int = sys_fsync(fd);
-effect(rename) fn k_fx_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
-effect(unlinkat) fn k_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
-effect(unlinkat) fn k_fx_symlinkat(tgt:int, dirfd:int, linkp:int) -> int = sys_symlinkat(tgt, dirfd, linkp);
-effect(openat) fn k_fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
-effect(proc) fn k_fx_fork() -> int = sys_fork();
-effect(proc) fn k_fx_pipe2(fds:int, flags:int) -> int = sys_pipe2(fds, flags);
-effect(proc) fn k_fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
-effect(proc) fn k_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
-effect(proc) fn k_fx_wait4(pid:int, st:int, opts:int) -> int = sys_wait4(pid, st, opts, 0);
-effect(proc) fn k_fx_getpid() -> int = sys_getpid();
-effect(kill) fn k_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
-effect(nanosleep) fn k_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
-effect(clock_gettime) fn k_fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
-effect(exit_group) fn k_fx_exit(code:int) -> int = sys_exit(code);
-effect(mmap) fn k_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 
-effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
-effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 /// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
@@ -60,10 +36,6 @@ fn w29_build_cli_arena_init(base:int, cap:int) -> int =
   let _3 = w29_build_cli_k_put_u64_le(base, 24, 32) in
   base + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u64_le(a, 0);
-effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u64_le(a, 8);
-effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u64_le(a, 16);
-effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u64_le(a, 24);
 
 effect(mmap)
 /// Allocates an aligned byte range from the arena and returns its offset.
@@ -98,8 +70,6 @@ fn w29_build_cli_slice_make(out:int, ptr:int, len:int) -> int =
   let _1 = w29_build_cli_k_put_u64_le(out, 8, len) in
   out + ((_0 + _1) & 0);
 
-effect(mmap) fn slice_ptr(s:int) -> int = w29_build_cli_k_get_u64_le(s, 0);
-effect(mmap) fn slice_len(s:int) -> int = w29_build_cli_k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
 effect(mmap)
@@ -135,81 +105,20 @@ fn w29_build_cli_k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) 
   maxn <= 0 ? 0 : bslice_cstr_eq(a + aoff, b + boff, maxn);
 
 effect(mmap)
-/// Copies one byte of a C string into the output buffer.
-fn w29_build_cli_k_put_cstr_s(dst:int, i:int, scr:int) -> int =
-  let _u = w29_build_cli_k_get_u32_le(scr, 0) == 1 ? 0 :
-    let src = w29_build_cli_k_get_u64_le(scr, 8) in
-    let c = kb(src, i) in
-    c == 0 ? w29_build_cli_k_put_u32_le(scr, 0, 1) :
-    let _w = ksb(dst, i, c) in
-    w29_build_cli_k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
-  dst + (_u & 0);
-
-effect(mmap)
 /// Writes a NUL-terminated string into buffer b at offset off.
 fn w29_build_cli_k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
-  let _0 = w29_build_cli_k_put_u32_le(scr, 0, 0) in
-  let _1 = w29_build_cli_k_put_u32_le(scr, 4, 0) in
-  let _2 = w29_build_cli_k_put_u64_le(scr, 8, src + soff) in
-  let _it = iterate(w29_build_cli_k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
-  off + w29_build_cli_k_get_u32_le(scr, 4 + (_it & 0));
-
-effect(mmap)
-/// Extracts one decimal digit in reverse order for i64 formatting.
-fn w29_build_cli_k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
-  let v = w29_build_cli_k_get_u64_le(scr, 0) in
-  let cnt = w29_build_cli_k_get_u32_le(scr, 8) in
-  let _u = v == 0 && cnt > 0 ? 0 :
-    let d = v % 10 in
-    let _w = ksb(scr, 12 + cnt, 48 + d) in
-    let _v = w29_build_cli_k_put_u64_le(scr, 0, v / 10) in
-    w29_build_cli_k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
-  scr + (_u & 0);
-
-effect(mmap)
-/// Copies one reversed decimal digit into left-to-right order.
-fn w29_build_cli_k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
-  let cnt = w29_build_cli_k_get_u32_le(scr, 8) in
-  let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
-  dst + (_w & 0);
+  k_put_cstr(dst, off, src, soff, scr);
 
 effect(mmap)
 /// Formats signed 64-bit integer v as decimal ASCII into buffer b.
 fn w29_build_cli_k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
-  let neg = v < 0 ? 1 : 0 in
-  let av = v < 0 ? (0 - v) : v in
-  let o0 = neg == 1 ? (let _m = ksb(buf, off, 45) in off + 1 + (_m & 0)) : off in
-  let _0 = w29_build_cli_k_put_u64_le(scr, 0, av) in
-  let _1 = w29_build_cli_k_put_u32_le(scr, 8, 0) in
-  let _r = iterate(w29_build_cli_k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
-  let cnt = w29_build_cli_k_get_u32_le(scr, 8 + (_r & 0)) in
-  let _c = iterate(w29_build_cli_k_put_dec_copy_s, cnt, buf + o0, scr) in
-  o0 + cnt + (_c & 0);
+  k_put_i64(buf, off, v, scr);
 
 // Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
 effect(mmap)
-/// Consumes one decimal digit while parsing a signed 64-bit integer.
-fn w29_build_cli_k_parse_i64_s(buf:int, i:int, scr:int) -> int =
-  let _u = w29_build_cli_k_get_u32_le(scr, 12) == 1 ? 0 :
-    let c = kb(buf, i) in
-    c >= 48 && c <= 57 ?
-      let acc = w29_build_cli_k_get_u64_le(scr, 0) in
-      let _a = w29_build_cli_k_put_u64_le(scr, 0, acc * 10 + (c - 48)) in
-      w29_build_cli_k_put_u32_le(scr, 8, 1 + (_a & 0)) :
-      w29_build_cli_k_put_u32_le(scr, 12, 1) in
-  buf + (_u & 0);
-
-effect(mmap)
 /// Parses a signed decimal 64-bit integer from buffer slice.
 fn w29_build_cli_k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
-  let neg = kb(buf, off) == 45 ? 1 : 0 in
-  let o0 = neg == 1 ? off + 1 : off in
-  let _0 = w29_build_cli_k_put_u64_le(scr, 0, 0) in
-  let _1 = w29_build_cli_k_put_u32_le(scr, 8, 0) in
-  let _2 = w29_build_cli_k_put_u32_le(scr, 12, 0) in
-  let _it = maxn > 0 ? iterate(w29_build_cli_k_parse_i64_s, maxn, buf + o0, scr + ((_0 + _1 + _2) & 0)) : 0 in
-  w29_build_cli_k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
-    (neg == 1 ? (0 - w29_build_cli_k_get_u64_le(scr, 0)) : w29_build_cli_k_get_u64_le(scr, 0)) : 0;
+  k_parse_i64(buf, off, maxn, scr);
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
 effect(mmap)
@@ -220,9 +129,6 @@ fn w29_build_cli_sb_init(sb:int, buf:int, cap:int) -> int =
   let _2 = w29_build_cli_k_put_u64_le(sb, 16, cap) in
   sb + ((_0 + _1 + _2) & 0);
 
-effect(mmap) fn sb_ptr(sb:int) -> int = w29_build_cli_k_get_u64_le(sb, 0);
-effect(mmap) fn sb_len(sb:int) -> int = w29_build_cli_k_get_u64_le(sb, 8);
-effect(mmap) fn sb_cap(sb:int) -> int = w29_build_cli_k_get_u64_le(sb, 16);
 
 effect(mmap)
 /// Appends one byte to the string builder if capacity allows.
