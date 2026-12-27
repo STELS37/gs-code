@@ -2968,7 +2968,7 @@ effect(mmap) fn bko_join_path(dst:int, dir:int, name:int, sc:int) -> int =
   base + nl + ((_d + _s + _n + _z) & 0);
 
 /// Parse CLI option flags for --backup-orchestrate into state struct st.
-/// st layout: 0=prof, 8=dir, 16=lock, 24=target, 32=keep, 40=min_free_mb, 48=dry_run, 56=json, 64=err, 72=argc, 80=idx.
+/// st layout: 0=prof, 8=dir, 16=lock, 24=target, 32=keep, 40=min_free_mb, 48=dry_run, 56=json, 64=err, 72=argc, 80=idx, 120=op_id, 128=receipt.
 effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
   (buf_u64(st, 64) != 0 || buf_u64(st, 80) >= buf_u64(st, 72)) ? st : (
     let i = buf_u64(st, 80) in
@@ -3018,6 +3018,16 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
     (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==100 && tr_ub(a,3)==114 && tr_ub(a,4)==121 && tr_ub(a,5)==45 && tr_ub(a,6)==114 && tr_ub(a,7)==117 && tr_ub(a,8)==110 && tr_ub(a,9)==0) ? (
       let _w = buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, i + 1) in st + (_w & 0)
     ) :
+    // --op-id
+    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==111 && tr_ub(a,3)==112 && tr_ub(a,4)==45 && tr_ub(a,5)==105 && tr_ub(a,6)==100 && tr_ub(a,7)==0) ? (
+      (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
+      (let _w = buf_set_u64(st, 120, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
+    ) :
+    // --receipt
+    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==114 && tr_ub(a,3)==101 && tr_ub(a,4)==99 && tr_ub(a,5)==101 && tr_ub(a,6)==105 && tr_ub(a,7)==112 && tr_ub(a,8)==116 && tr_ub(a,9)==0) ? (
+      (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
+      (let _w = buf_set_u64(st, 128, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
+    ) :
     // --json
     (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==106 && tr_ub(a,3)==115 && tr_ub(a,4)==111 && tr_ub(a,5)==110 && tr_ub(a,6)==0) ? (
       let _w = buf_set_u64(st, 56, 1) + buf_set_u64(st, 80, i + 1) in st + (_w & 0)
@@ -3056,6 +3066,157 @@ effect(mmap, fs_rw) fn bko_scan_step(pos:int, _i:int, cfg:int) -> int =
     )
   );
 
+/// Check one byte of an operation_id (allowed: A-Z, a-z, 0-9, '-', '_', '.').
+effect(mmap) fn bko_opid_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (
+    let c = tr_ub(buf_u64(cfg, 0), i) in
+    ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46) ? 1 : 0
+  );
+
+/// Validate operation_id: non-empty, length 1..64, safe ASCII charset.
+effect(mmap) fn bko_valid_opid(p:int, sc:int) -> int =
+  p == 0 ? 0 : (
+    let n = bko_strlen(p, 65) in
+    (n < 1 || n > 64) ? 0 : (
+      let _c = buf_set_u64(sc, 0, p) in
+      iterate(bko_opid_step, n, 1, sc) + (_c & 0)
+    )
+  );
+
+/// Accumulate FNV-1a 64-bit hash for one byte (prime=1099511628211, masked to 60-bit non-negative).
+effect(mmap) fn bko_fnv_step(h:int, i:int, cfg:int) -> int =
+  let b = tr_ub(buf_u64(cfg, 0), i) in
+  ((h ^ b) * 1099511628211) & 1152921504606846975;
+
+/// Compute masked 60-bit FNV-1a checksum over buf[0..len).
+effect(mmap) fn bko_fnv_buf(buf:int, len:int, sc:int) -> int =
+  let _c = buf_set_u64(sc, 0, buf) in
+  iterate(bko_fnv_step, len, 1469598103934665603, sc) + (_c & 0);
+
+/// Write one hex nibble (0..15) as lowercase ASCII digit into dst[pos].
+effect(mmap) fn bko_hex_nib(dst:int, pos:int, nib:int) -> int =
+  tr_sb(dst, pos, nib < 10 ? (48 + nib) : (87 + nib));
+
+/// Write 16-char lowercase hex representation of val into dst[off..off+16).
+effect(mmap) fn bko_hex_step(off:int, i:int, cfg:int) -> int =
+  let dst = buf_u64(cfg, 0) in
+  let val = buf_u64(cfg, 8) in
+  let shift = (15 - i) * 4 in
+  let nib = (val >> shift) & 15 in
+  let _w = bko_hex_nib(dst, off + i, nib) in
+  off + (_w & 0);
+
+/// Format canonical idempotency receipt into dst; returns total length including trailing LF.
+effect(mmap) fn bko_fmt_receipt(dst:int, prof:int, op_id:int, existing:int, rotated:int, sc:int) -> int =
+  // "GS_BKO_RECEIPT_V1 profile=" (26 bytes)
+  let _h = tr_sb(dst,0,71)+tr_sb(dst,1,83)+tr_sb(dst,2,95)+tr_sb(dst,3,66)+tr_sb(dst,4,75)+tr_sb(dst,5,79)+
+           tr_sb(dst,6,95)+tr_sb(dst,7,82)+tr_sb(dst,8,69)+tr_sb(dst,9,67)+tr_sb(dst,10,69)+tr_sb(dst,11,73)+
+           tr_sb(dst,12,80)+tr_sb(dst,13,84)+tr_sb(dst,14,95)+tr_sb(dst,15,86)+tr_sb(dst,16,49)+tr_sb(dst,17,32)+
+           tr_sb(dst,18,112)+tr_sb(dst,19,114)+tr_sb(dst,20,111)+tr_sb(dst,21,102)+tr_sb(dst,22,105)+tr_sb(dst,23,108)+
+           tr_sb(dst,24,101)+tr_sb(dst,25,61) in
+  let p1 = prof == 1 ? (
+    let _u = tr_sb(dst,26,111)+tr_sb(dst,27,109)+tr_sb(dst,28,110)+tr_sb(dst,29,105)+tr_sb(dst,30,114)+tr_sb(dst,31,111)+tr_sb(dst,32,117)+tr_sb(dst,33,116)+tr_sb(dst,34,101) in
+    35 + (_u & 0)
+  ) : (
+    let _u = tr_sb(dst,26,107)+tr_sb(dst,27,101)+tr_sb(dst,28,121)+tr_sb(dst,29,99)+tr_sb(dst,30,108)+tr_sb(dst,31,111)+tr_sb(dst,32,97)+tr_sb(dst,33,107) in
+    34 + (_u & 0)
+  ) in
+  // " op_id=" (7 bytes)
+  let _m1 = tr_sb(dst,p1,32)+tr_sb(dst,p1+1,111)+tr_sb(dst,p1+2,112)+tr_sb(dst,p1+3,95)+tr_sb(dst,p1+4,105)+tr_sb(dst,p1+5,100)+tr_sb(dst,p1+6,61) in
+  let olen = bko_strlen(op_id, 64) in
+  let _cp = tr_wr_str(dst, p1 + 7, op_id, olen, sc) in
+  let p2 = p1 + 7 + olen in
+  // " existing=" (10 bytes)
+  let _m2 = tr_sb(dst,p2,32)+tr_sb(dst,p2+1,101)+tr_sb(dst,p2+2,120)+tr_sb(dst,p2+3,105)+tr_sb(dst,p2+4,115)+tr_sb(dst,p2+5,116)+tr_sb(dst,p2+6,105)+tr_sb(dst,p2+7,110)+tr_sb(dst,p2+8,103)+tr_sb(dst,p2+9,61) in
+  let p3 = tr_wr_dec(dst, p2 + 10, existing, sc) in
+  // " rotated=" (9 bytes)
+  let _m3 = tr_sb(dst,p3,32)+tr_sb(dst,p3+1,114)+tr_sb(dst,p3+2,111)+tr_sb(dst,p3+3,116)+tr_sb(dst,p3+4,97)+tr_sb(dst,p3+5,116)+tr_sb(dst,p3+6,101)+tr_sb(dst,p3+7,100)+tr_sb(dst,p3+8,61) in
+  let p4 = tr_wr_dec(dst, p3 + 9, rotated, sc) in
+  let _sp = tr_sb(dst, p4, 32) in
+  let prefix_len = p4 + 1 in
+  let hval = bko_fnv_buf(dst, prefix_len, sc) in
+  // "chk=" (4 bytes)
+  let _m4 = tr_sb(dst,prefix_len,99)+tr_sb(dst,prefix_len+1,104)+tr_sb(dst,prefix_len+2,107)+tr_sb(dst,prefix_len+3,61) in
+  let hcfg = sc + 64 in
+  let _hc = buf_set_u64(hcfg, 0, dst) + buf_set_u64(hcfg, 8, hval) in
+  let _hx = iterate(bko_hex_step, 16, prefix_len + 4, hcfg) in
+  let _lf = tr_sb(dst, prefix_len + 20, 10) in
+  prefix_len + 21 + ((_h + _m1 + _cp + _m2 + _m3 + _sp + _m4 + _hc + _hx + _lf) & 0);
+
+/// Copy byte-for-byte check helper for bko_verify_receipt prefix comparison.
+effect(mmap) fn bko_eq_bytes_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (tr_ub(buf_u64(cfg, 0), i) == tr_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+
+/// Append ".tmp" to src path into dst (bounded); returns new length or -1.
+effect(mmap) fn bko_mk_tmp_path(dst:int, src:int, sc:int) -> int =
+  let n = bko_strlen(src, 490) in
+  (n < 1 || n >= 490) ? (0 - 1) : (
+    let _cp = tr_wr_str(dst, 0, src, n, sc) in
+    let _sf = tr_sb(dst, n, 46) + tr_sb(dst, n + 1, 116) + tr_sb(dst, n + 2, 109) + tr_sb(dst, n + 3, 112) + tr_sb(dst, n + 4, 0) in
+    n + 4 + ((_cp + _sf) & 0)
+  );
+
+/// Parse decimal value after key byte offset in receipt buffer; stores result in out_val, returns 1 on success.
+effect(mmap) fn bko_parse_dec_at(buf:int, rlen:int, start:int, out_val:int) -> int =
+  start >= rlen ? 0 : (
+    let _z = buf_set_u64(out_val, 0, 0) + buf_set_u64(out_val, 8, 0) in
+    let end_p = start in
+    // Use scratch at out_val+16: 0=buf, 8=val, 16=ok, 24=done
+    let _s0 = buf_set_u64(out_val + 16, 0, buf) + buf_set_u64(out_val + 16, 8, 0) +
+              buf_set_u64(out_val + 16, 16, 0) + buf_set_u64(out_val + 16, 24, 0) in
+    let p = iterate(bko_dec_step, rlen - start, start, out_val + 16) in
+    (buf_u64(out_val + 16, 16) == 1) ? (
+      let _w = buf_set_u64(out_val, 0, buf_u64(out_val + 16, 8)) + buf_set_u64(out_val, 8, p) in
+      1 + ((_z + _s0 + end_p + _w) & 0)
+    ) : (0 + ((_z + _s0 + end_p) & 0))
+  );
+
+/// Step helper for bko_parse_dec_at.
+effect(mmap) fn bko_dec_step(pos:int, _i:int, cfg:int) -> int =
+  buf_u64(cfg, 24) != 0 ? pos : (
+    let c = tr_ub(buf_u64(cfg, 0), pos) in
+    (c >= 48 && c <= 57) ? (
+      let _w = buf_set_u64(cfg, 8, buf_u64(cfg, 8) * 10 + (c - 48)) + buf_set_u64(cfg, 16, 1) in
+      pos + 1 + (_w & 0)
+    ) : (
+      let _w = buf_set_u64(cfg, 24, 1) in pos + (_w & 0)
+    )
+  );
+
+/// Verify raw receipt buffer rbuf[0..rlen) against expected (prof, op_id); stores (existing, rotated) at out_pair.
+/// Returns 1 on exact canonical+checksum match, 0 on foreign/tampered/corrupt receipt.
+effect(mmap) fn bko_verify_receipt(rbuf:int, rlen:int, prof:int, op_id:int, out_pair:int, exp_buf:int, sc:int) -> int =
+  rlen < 50 ? 0 : (
+    // First locate " existing=" (bytes: 32,101,120,105,115,116,105,110,103,61) by formatting the exact expected prefix
+    let _p = buf_set_u64(out_pair, 0, 0) + buf_set_u64(out_pair, 8, 0) in
+    let dummy_len = bko_fmt_receipt(exp_buf, prof, op_id, 0, 0, sc) in
+    let key_pfx_len = 26 + (prof == 1 ? 9 : 8) + 7 + bko_strlen(op_id, 64) + 10 in
+    (rlen <= key_pfx_len || dummy_len <= key_pfx_len) ? 0 : (
+      let _c0 = buf_set_u64(sc + 128, 0, rbuf) + buf_set_u64(sc + 128, 8, exp_buf) in
+      let pfx_ok = iterate(bko_eq_bytes_step, key_pfx_len, 1, sc + 128) in
+      pfx_ok == 0 ? 0 : (
+        let ok_ex = bko_parse_dec_at(rbuf, rlen, key_pfx_len, sc + 192) in
+        ok_ex == 0 ? 0 : (
+          let ex = buf_u64(sc + 192, 0) in
+          let p_after_ex = buf_u64(sc + 192, 8) in
+          let ok_rot = bko_parse_dec_at(rbuf, rlen, p_after_ex + 9, sc + 256) in
+          ok_rot == 0 ? 0 : (
+            let rot = buf_u64(sc + 256, 0) in
+            let elen = bko_fmt_receipt(exp_buf, prof, op_id, ex, rot, sc) in
+            elen != rlen ? 0 : (
+              let _c1 = buf_set_u64(sc + 128, 0, rbuf) + buf_set_u64(sc + 128, 8, exp_buf) in
+              let exact = iterate(bko_eq_bytes_step, elen, 1, sc + 128) in
+              exact == 1 ? (
+                let _wo = buf_set_u64(out_pair, 0, ex) + buf_set_u64(out_pair, 8, rot) in
+                1 + ((_p + _c0 + _c1 + _wo) & 0)
+              ) : (0 + ((_p + _c0 + _c1) & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
 /// Execute --backup-orchestrate with fail-closed symlink, statfs, flock, chmod, fsync, and rotation checks.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_backup_orchestrate(argc:int) -> int =
   let mem = sys_mmap_rw(131072) in
@@ -3066,12 +3227,17 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
   let jp = mem + 4096 in
   let ob = mem + 6144 in
   let sc = mem + 8192 in
+  let rbuf = mem + 10240 in
+  let rfmt = mem + 11264 in
+  let rtmp = mem + 12288 in
+  let rpair = mem + 13312 in
   let dbuf = mem + 16384 in
   let _init = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) +
               buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) +
               buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) +
               buf_set_u64(st, 72, argc) + buf_set_u64(st, 80, 2) +
-              buf_set_u64(st, 104, 0) + buf_set_u64(st, 112, 0) in
+              buf_set_u64(st, 104, 0) + buf_set_u64(st, 112, 0) +
+              buf_set_u64(st, 120, 0) + buf_set_u64(st, 128, 0) in
   let _p = iterate(bko_parse_step, 32, st, 0) in
   let prof = buf_u64(st, 0) in
   let dir = buf_u64(st, 8) in
@@ -3082,14 +3248,61 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
   let dry = buf_u64(st, 48) in
   let js = buf_u64(st, 56) in
   let perr = buf_u64(st, 64) in
-  (perr != 0 || prof == 0 || dir == 0 || lock == 0 || keep < 1) ? (
-    let _e = sys_write(2, "WHAT: invalid --backup-orchestrate arguments\nWHY: missing or invalid --profile/--dir/--lock/--keep/--min-free-mb\nFIX: pass --profile omniroute|keycloak --dir <d> --lock <f> --keep <N> --min-free-mb <M> [--dry-run] [--json]\n", 226) in
+  let op_id = buf_u64(st, 120) in
+  let rcpt = buf_u64(st, 128) in
+  let rcpt_bad = ((op_id != 0 && rcpt == 0) || (op_id == 0 && rcpt != 0) || (op_id != 0 && bko_valid_opid(op_id, sc) == 0)) ? 1 : 0 in
+  (perr != 0 || rcpt_bad != 0 || prof == 0 || dir == 0 || lock == 0 || keep < 1) ? (
+    let _e = sys_write(2, "WHAT: invalid --backup-orchestrate arguments\nWHY: missing or invalid --profile/--dir/--lock/--keep/--min-free-mb/--op-id/--receipt\nFIX: pass --profile omniroute|keycloak --dir <d> --lock <f> --keep <N> --min-free-mb <M> [--op-id <id> --receipt <f>] [--dry-run] [--json]\n", 270) in
     64 + ((_init + _p + _e) & 0)
   ) : (
-    (bko_is_symlink(dir, rl) == 1 || bko_is_symlink(lock, rl) == 1 || (tgt != 0 && bko_is_symlink(tgt, rl) == 1)) ? (
+    (bko_is_symlink(dir, rl) == 1 || bko_is_symlink(lock, rl) == 1 || (tgt != 0 && bko_is_symlink(tgt, rl) == 1) || (rcpt != 0 && bko_is_symlink(rcpt, rl) == 1)) ? (
       let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
       78 + (_e & 0)
     ) : (
+      let rchk_fd = rcpt == 0 ? (0 - 2) : sys_openat(0 - 100, rcpt, 655360, 0) in
+      rchk_fd == (0 - 40) ? (
+        let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
+        78 + (_e & 0)
+      ) : (
+      let r_state = rchk_fd < 0 ? 0 : (
+        let rlen = sys_read(rchk_fd, rbuf, 512) in
+        let _rcl = sys_close(rchk_fd) in
+        rlen <= 0 ? (2 + (_rcl & 0)) : (
+          bko_verify_receipt(rbuf, rlen, prof, op_id, rpair, rfmt, sc) == 1 ? (1 + (_rcl & 0)) : (2 + (_rcl & 0))
+        )
+      ) in
+      r_state == 2 ? (
+        let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=receipt_tampered_or_foreign\n", 52) in
+        79 + (_e & 0)
+      ) : (
+      r_state == 1 ? (
+        let rex = buf_u64(rpair, 0) in
+        let rrot = buf_u64(rpair, 8) in
+        let _ro = js == 1 ? (
+          let _w0 = sys_write(1, "{\"status\":\"OK\",\"profile\":\"", 26) in
+          let _w1 = prof == 1 ? sys_write(1, "omniroute", 9) : sys_write(1, "keycloak", 8) in
+          let _w2 = sys_write(1, "\",\"mode\":\"idempotent-replay\",\"op_id\":\"", 38) in
+          let _w3 = sys_write(1, op_id, bko_strlen(op_id, 64)) in
+          let _w4 = sys_write(1, "\",\"existing\":", 13) in
+          let _w5 = sys_write(1, ob, tr_wr_dec(ob, 0, rex, sc)) in
+          let _w6 = sys_write(1, ",\"rotated\":", 11) in
+          let _w7 = sys_write(1, ob, tr_wr_dec(ob, 0, rrot, sc)) in
+          let _w8 = sys_write(1, ",\"receipt_verified\":1}\n", 23) in
+          _w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8
+        ) : (
+          let _w0 = sys_write(1, "BACKUP_ORCH=OK profile=", 23) in
+          let _w1 = prof == 1 ? sys_write(1, "omniroute", 9) : sys_write(1, "keycloak", 8) in
+          let _w2 = sys_write(1, " mode=idempotent-replay op_id=", 30) in
+          let _w3 = sys_write(1, op_id, bko_strlen(op_id, 64)) in
+          let _w4 = sys_write(1, " existing=", 10) in
+          let _w5 = sys_write(1, ob, tr_wr_dec(ob, 0, rex, sc)) in
+          let _w6 = sys_write(1, " rotated=", 9) in
+          let _w7 = sys_write(1, ob, tr_wr_dec(ob, 0, rrot, sc)) in
+          let _w8 = sys_write(1, " receipt_verified=1 status=OK\n", 30) in
+          _w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8
+        ) in
+        0 + (_ro & 0)
+      ) : (
       let dfd = sys_openat(0 - 100, dir, 720896, 0) in
       dfd < 0 ? (
         let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=open_dir_failed\n", 40) in
@@ -3123,11 +3336,34 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
                         buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, jp) in
               let _sc = dn <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
               let _ds = (dry == 0 && buf_u64(st, 112) > 0) ? sys_fsync(dfd) : 0 in
-              let _lu = dry == 1 ? 0 : (sys_flock(lfd, 8) + sys_close(lfd)) in
-              let _cd = sys_close(dfd) in
               let existing = buf_u64(st, 104) in
               let rotated = buf_u64(st, 112) in
               let rot_plan = existing > keep ? (existing - keep) : 0 in
+              let rw_rc = (dry == 1 || rcpt == 0) ? 0 : (
+                let rtmpl = bko_mk_tmp_path(rtmp, rcpt, sc) in
+                (rtmpl < 0 || bko_is_symlink(rtmp, rl) == 1) ? 78 : (
+                  let rlen = bko_fmt_receipt(rfmt, prof, op_id, existing, rotated, sc) in
+                  let rfd = sys_openat(0 - 100, rtmp, 655937, 384) in
+                  rfd < 0 ? 74 : (
+                    let ww = sys_write(rfd, rfmt, rlen) in
+                    let _rcm = sys_fchmod(rfd, 384) in
+                    let _rfs = sys_fsync(rfd) in
+                    let _rcl = sys_close(rfd) in
+                    ww != rlen ? (let _ul = sys_unlinkat(0 - 100, rtmp, 0) in 74 + ((_rcm + _rfs + _rcl + _ul) & 0)) : (
+                      let rrn = sys_rename(rtmp, rcpt) in
+                      rrn < 0 ? (let _ul = sys_unlinkat(0 - 100, rtmp, 0) in 74 + ((_rcm + _rfs + _rcl + _ul) & 0)) : (
+                        0 + ((_rcm + _rfs + _rcl) & 0)
+                      )
+                    )
+                  )
+                )
+              ) in
+              let _lu = dry == 1 ? 0 : (sys_flock(lfd, 8) + sys_close(lfd)) in
+              let _cd = sys_close(dfd) in
+              rw_rc != 0 ? (
+                let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=receipt_write_failed\n", 45) in
+                rw_rc + ((_lc + _c0 + _sc + _ds + _lu + _cd + _e) & 0)
+              ) : (
               let _o = js == 1 ? (
                 let _w0 = sys_write(1, "{\"status\":\"OK\",\"profile\":\"", 26) in
                 let _w1 = prof == 1 ? sys_write(1, "omniroute", 9) : sys_write(1, "keycloak", 8) in
@@ -3163,9 +3399,13 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
                 _w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13
               ) in
               0 + ((_lc + _c0 + _sc + _ds + _lu + _cd + _o) & 0)
+              )
             )
           )
         )
+      )
+      )
+      )
       )
     )
   );
@@ -3224,9 +3464,22 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let rot = buf_u64(st, 112) in
   let _cl1 = sys_unlinkat(0 - 100, f1, 0) + sys_unlinkat(0 - 100, f2, 0) + sys_unlinkat(0 - 100, f3, 0) in
   let t5 = (fd1 >= 0 && fd2 >= 0 && fd3 >= 0 && ex >= 3 && rot == 0) ? 1 : 0 in
-  let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=5/5\n", 37) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
-  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _w) & 0)) : (99 + (_w & 0));
+  let oid1 = mem + 960 in
+  let oid2 = mem + 992 in
+  let r_raw = mem + 10240 in
+  let r_exp = mem + 11264 in
+  let r_out = mem + 12288 in
+  let _os = tr_sb(oid1,0,111)+tr_sb(oid1,1,112)+tr_sb(oid1,2,49)+tr_sb(oid1,3,0)+
+            tr_sb(oid2,0,111)+tr_sb(oid2,1,112)+tr_sb(oid2,2,50)+tr_sb(oid2,3,0) in
+  let rlen_s = bko_fmt_receipt(r_raw, 1, oid1, 3, 2, sc) in
+  let t6 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 1 && buf_u64(r_out, 0) == 3 && buf_u64(r_out, 8) == 2) ? 1 : 0 in
+  let t7 = (bko_verify_receipt(r_raw, rlen_s, 1, oid2, r_out, r_exp, sc) == 0 && bko_verify_receipt(r_raw, rlen_s, 2, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
+  let orig_b = tr_ub(r_raw, 0) in
+  let _tb = tr_sb(r_raw, 0, orig_b ^ 1) in
+  let t8 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
+  let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1 && t7 == 1 && t8 == 1) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=8/8\n", 37) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
+  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _w) & 0)) : (99 + (_w & 0));
 
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4, exit_group) fn main() -> int =
