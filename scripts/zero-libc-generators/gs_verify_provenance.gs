@@ -115,9 +115,6 @@ fn run_verify_sums(root_fd:int, mfd:int, b:int) -> int =
   w22_gs_verify_provenance_d2f87d_emit_result(entries, pass, fail);
 
 /// Return 1 if CLI argument equals the SHA-256 flag.
-fn w22_gs_verify_provenance_d2f87d_is_flag_s(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0) ? 1 : 0;
-
 /// Return 1 if CLI argument equals the manifest flag.
 fn is_flag_m(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 109 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
@@ -127,7 +124,7 @@ effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 196608, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 131072, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
-  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_s(cli_argv_ptr(1)) == 1 ? hi_do_sha256_cli(cli_argv_ptr(2), b) :
+  ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1 ? hi_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? (
     let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
     let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 131072, 0) : (0 - 1) in

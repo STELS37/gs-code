@@ -3,10 +3,6 @@ import "std/slice.gs"
 /// W23 gs test gs symstore e2e 63cc70 find sub (hay, hlen, ndl, nlen, st) -> int.
 
 /// Thin write syscall wrapper for emit cstr (fd, s).
-effect(fs_rw, mmap) fn emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 65536) in
-  sys_write(fd, s, n);
-
 /// Sse2e read all fd (fd, dst, cap, st) -> int.
 
 /// Sse2e fail msg (msg, rc) -> int.

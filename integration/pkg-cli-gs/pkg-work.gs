@@ -4492,9 +4492,6 @@ fn w30_pkg_work_4_init_wrk_pool(b:int) -> int =
 
 effect(mmap)
 /// Work request helper: is lhex.
-fn wrk_is_lhex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 effect(mmap)
 /// Work request helper: bytes eq.
 fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
@@ -4535,7 +4532,7 @@ effect(mmap)
 /// Execute one loop step for wrk check hex64.
 fn step_wrk_check_hex64(b:int, i:int) -> int =
   buf_u64(b, 514048) == 0 ? b : (
-    wrk_is_lhex(buf_byte(b, buf_u64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
+    bslice_is_hex_lower(buf_byte(b, buf_u64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
   );
 
 effect(mmap)
@@ -5342,7 +5339,7 @@ effect(mmap)
 fn step_gso_copy_hex64(b:int, i:int) -> int =
   buf_u64(b, 515240) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 515304) + i) in
-    wrk_is_lhex(c) == 1 ? (
+    bslice_is_hex_lower(c) == 1 ? (
       let z = buf_set_byte(b, buf_u64(b, 515312) + i, c) in
       z != 999999999 ? b : b
     ) : wr64(b, 515240, 1)
@@ -6258,7 +6255,7 @@ effect(mmap)
 /// Execute one loop step for rvc check hex64.
 fn step_rvc_check_hex64(b:int, i:int) -> int =
   let c = buf_byte(b, buf_u64(b, 770560) + i) in
-  wrk_is_lhex(c) == 1 ? b : wr64(b, 770576, 0);
+  bslice_is_hex_lower(c) == 1 ? b : wr64(b, 770576, 0);
 
 effect(mmap)
 /// Review/receipt verification helper: check hex64.

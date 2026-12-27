@@ -65,10 +65,6 @@ effect(proc, fs_ro, mmap) fn run_ctx(ctx:int) -> int =
   );
 
 /// Writes failure message msg to stderr and returns exit code rc.
-effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
-  let w = bslice_emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
-
 /// Checks whether captured stdout in ctx contains the specified token substring.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
@@ -295,6 +291,6 @@ fn main(argc_dummy:int) -> int =
   let rc = run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = has_tok(ctx, pool + 5735, 24) in
   let nout = k_get_u64_le(ctx, 96) in
-  rc != 0 || ok < 0 ? fail_msg(pool + 5760 + (rc + ok + nout) * 0, 1) :
+  rc != 0 || ok < 0 ? bslice_fail_msg(pool + 5760 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

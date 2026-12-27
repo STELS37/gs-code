@@ -53,15 +53,12 @@ effect(mmap)
 fn bg_copy_n(dst:int, src:int, n:int, ctx:int) -> int = n <= 0 ? n : (let u = bslice_copy_n(dst, 0, src, 0, n) in n + (u & 0));
 
 /// Returns 1 if ASCII byte `c` is a hexadecimal digit.
-effect(mmap) fn bg_is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 /// Iteration step validating one byte of a 40-character hex commit SHA.
 effect(mmap) fn bg_hex40_step(ctx:int, i:int) -> int =
   let ok = buf_u64(ctx, 8) in
   ok == 0 ? ctx :
   (let p = buf_u64(ctx, 0) in
-   bg_is_hex(bg_cb(p, i)) == 1 ? ctx : (let _z = bg_put_u64(ctx, 8, 0) in ctx + (_z & 0)));
+   bslice_is_hex_lower(bg_cb(p, i)) == 1 ? ctx : (let _z = bg_put_u64(ctx, 8, 0) in ctx + (_z & 0)));
 
 /// Returns 1 if slice `p[0..len]` is a valid 40-character hexadecimal SHA.
 effect(mmap) fn bg_is_hex40(p:int, len:int, ctx:int) -> int =

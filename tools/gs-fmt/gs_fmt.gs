@@ -42,12 +42,9 @@ fn w22_gs_fmt_16aa5b_fnv_step(h:int, b:int) -> int =
   (x * 1099511628211) & 4611686018427387903;
 
 /// Returns 1 if byte c can start a GS identifier (ASCII letter or underscore).
-fn w22_gs_fmt_16aa5b_is_ident_start(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
-
 /// Returns 1 if byte c can continue a GS identifier (alphanumeric or underscore).
 fn gfw16_is_ident_char(c:int) -> int =
-  (w22_gs_fmt_16aa5b_is_ident_start(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Finalizes the current identifier token hash and updates formatter stats.
 fn flush_ident(st:int) -> int =
@@ -117,7 +114,7 @@ fn lint_byte(st:int, c:int) -> int =
   let s5 = w22_gs_fmt_16aa5b_sset(s4, 18, 0) in
   let s6 = w22_gs_fmt_16aa5b_sset(s5, 17, w22_gs_fmt_16aa5b_fnv_step(w22_gs_fmt_16aa5b_sget(s5, 17), c)) in
   c == 34 ? (let s7 = flush_ident(s6) in w22_gs_fmt_16aa5b_sset(s7, 7, 1)) :
-  (gfw16_is_ident_char(c) == 1 && (w22_gs_fmt_16aa5b_sget(s6, 20) > 0 || w22_gs_fmt_16aa5b_is_ident_start(c) == 1)) ? push_ident_char(s6, c) :
+  (gfw16_is_ident_char(c) == 1 && (w22_gs_fmt_16aa5b_sget(s6, 20) > 0 || bslice_is_alpha_us(c) == 1)) ? push_ident_char(s6, c) :
   let s7 = flush_ident(s6) in
   c == 40 ? w22_gs_fmt_16aa5b_sset(s7, 4, w22_gs_fmt_16aa5b_sget(s7, 4) + 1) :
   c == 41 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 4) - 1 in let s8 = d < 0 ? w27_fmt_set_err(s7, 12) : s7 in w22_gs_fmt_16aa5b_sset(s8, 4, d)) :

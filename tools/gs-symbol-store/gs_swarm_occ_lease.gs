@@ -133,12 +133,9 @@ effect(mmap) fn occ_fill_byte(b:int, dst:int, bv:int, n:int) -> int =
    r & 0);
 
 /// Returns 1 if ASCII byte c is a lowercase/uppercase hex digit.
-fn occ_is_hex(ch:int) -> int =
-  ((ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102)) ? 1 : 0;
-
 /// Validates one character of a 64-char hex SHA-256 digest.
 effect(mmap) fn occ_valid_hex64_step(acc:int, i:int, p:int) -> int =
-  acc == 0 ? 0 : occ_is_hex(buf_byte(p, i));
+  acc == 0 ? 0 : bslice_is_hex_lower(buf_byte(p, i));
 
 /// Checks whether buf holds 64 valid hex characters.
 effect(mmap) fn occ_valid_hex64(p:int) -> int =
@@ -774,9 +771,6 @@ effect(mmap) fn occ_init_shard_heads(b:int) -> int =
   occ_wr_u64(b, 240464, 0) + (f0 & 0);
 
 /// Returns 1 if ASCII byte c is a decimal digit ('0'..'9').
-effect(mmap) fn occ_is_digit(ch:int) -> int =
-  (ch >= 48 && ch <= 57) ? 1 : 0;
-
 // Returns:
 //   -1 : non-seg_* filename (ignore)
 //   -2 : malformed seg_* filename or index >= 256 (reject rc=9)
@@ -784,10 +778,10 @@ effect(mmap) fn occ_is_digit(ch:int) -> int =
 /// Parses a numeric segment index from a WAL segment filename.
 effect(mmap) fn occ_parse_seg_name(p:int) -> int =
   (buf_u64(p, 0) & 4294967295) == 1600611699 ?
-    ((occ_is_digit(buf_byte(p, 4)) == 1 &&
-      occ_is_digit(buf_byte(p, 5)) == 1 &&
-      occ_is_digit(buf_byte(p, 6)) == 1 &&
-      occ_is_digit(buf_byte(p, 7)) == 1 &&
+    ((bslice_is_digit(buf_byte(p, 4)) == 1 &&
+      bslice_is_digit(buf_byte(p, 5)) == 1 &&
+      bslice_is_digit(buf_byte(p, 6)) == 1 &&
+      bslice_is_digit(buf_byte(p, 7)) == 1 &&
       (buf_u64(p, 8) & 72057594037927935) == 119221572037166) ?
         (let idx = (buf_byte(p, 4) - 48) * 1000 +
                    (buf_byte(p, 5) - 48) * 100 +

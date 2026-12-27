@@ -61,13 +61,10 @@ effect(mmap)
 
 effect(mmap)
 /// Return 1 if byte can start an identifier.
-fn sm_is_id0(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
-
 effect(mmap)
 /// Return 1 if byte can continue an identifier.
 fn sm_is_id(c:int) -> int =
-  (sm_is_id0(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 effect(mmap)
 /// Iteration step trimming trailing slashes from a path.

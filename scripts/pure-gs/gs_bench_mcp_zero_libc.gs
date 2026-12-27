@@ -93,13 +93,6 @@ effect(fs_ro, mmap) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   n + c * 0;
 
 /// Write file into the target buffer or fd.
-effect(fs_ro, fs_rw) fn write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = len > 0 ? sys_write(fd, src, len) : 0 in
-  let c = sys_close(fd + w * 0) in
-  w + c * 0;
-
 /// Run ctx and return status code.
 effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   let st = k_get_u64_le(ctx, 8) in
@@ -149,10 +142,6 @@ effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   );
 
 /// Perform fail msg (effect: fs_rw).
-effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
-  let w = bslice_emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
-
 /// Predicate checking whether tok holds.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
@@ -351,7 +340,7 @@ fn main(argc_dummy:int) -> int =
   let uc = k_put_u64_le(ctx, 0, pool) + k_put_u64_le(ctx, 8, st) + k_put_u64_le(ctx, 16, pfd) + k_put_u64_le(ctx, 24, wstat) + k_put_u64_le(ctx, 32, argv) + k_put_u64_le(ctx, 40, envp) + k_put_u64_le(ctx, 48, out_b) + k_put_u64_le(ctx, 56, 65536) + k_put_u64_le(ctx, 80, pool + 0) + k_put_u64_le(ctx, 88, 0) + k_put_u64_le(ctx, 120, ts) in
   let ua = k_put_u64_le(argv, 0, elf) + k_put_u64_le(argv, 8, 0) + k_put_u64_le(envp, 0, 0) in
   let fd = sys_openat(0 - 100, elf + (uc + ua) * 0, 131072, 0) in
-  fd < 0 ? fail_msg(pool + 1567, 1) :
+  fd < 0 ? bslice_fail_msg(pool + 1567, 1) :
   let elf_sz = read_all_fd(fd, elf_b, 800000, st) in
   let c0 = sys_close(fd + elf_sz * 0) in
   let s0 = bslice_emit_cstr(1, pool + 1400 + c0 * 0) in
@@ -368,6 +357,6 @@ fn main(argc_dummy:int) -> int =
   let n0 = bslice_emit_cstr(1, pool + 1513) in
   let n1 = emit_u64(1, st + n0 * 0, neg_cnt) in
   let n2 = bslice_emit_cstr(1, pool + 1537 + n1 * 0) in
-  neg_cnt != 3 ? fail_msg(pool + 1620 + n2 * 0, 1) :
+  neg_cnt != 3 ? bslice_fail_msg(pool + 1620 + n2 * 0, 1) :
   let ok = bslice_emit_cstr(1, pool + 1541) in
   sys_exit(0 + ok * 0);
