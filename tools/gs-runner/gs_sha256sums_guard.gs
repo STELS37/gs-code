@@ -10,16 +10,9 @@ fn w28_shag_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_shag_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 /// Loads the 64-bit state slot at index slot from state buffer st.
-fn w28_shag_sget(st:int, slot:int) -> int =
-  let o = slot * 8 in
-  w28_shag_ub(st, o) | (w28_shag_ub(st, o+1) << 8) | (w28_shag_ub(st, o+2) << 16) | (w28_shag_ub(st, o+3) << 24) |
-  (w28_shag_ub(st, o+4) << 32) | (w28_shag_ub(st, o+5) << 40) | (w28_shag_ub(st, o+6) << 48) | (w28_shag_ub(st, o+7) << 56);
+fn w28_shag_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Stores value v into the 64-bit state slot at index slot in state buffer st.
-fn w28_shag_sset(st:int, slot:int, v:int) -> int =
-  let o = slot * 8 in
-  let u0 = w28_shag_wb(st, o, v) + w28_shag_wb(st, o+1, v >> 8) + w28_shag_wb(st, o+2, v >> 16) + w28_shag_wb(st, o+3, v >> 24) in
-  let u1 = w28_shag_wb(st, o+4, v >> 32) + w28_shag_wb(st, o+5, v >> 40) + w28_shag_wb(st, o+6, v >> 48) + w28_shag_wb(st, o+7, v >> 56) in
-  st + ((u0 + u1) & 0);
+fn w28_shag_sset(st:int, slot:int, v:int) -> int = st + (buf_set_u64(st, slot * 8, v) & 0);
 
 // State layout inside mmap arena (2 MiB):
 //   0..255     : scalar slots
@@ -75,8 +68,7 @@ fn w28_shag_is_dotdot(p:int, n:int) -> int = n == 2 && w28_shag_ub(p, 0) == 46 &
 /// Returns 1 if the n-byte directory name should be skipped during traversal.
 fn is_skip_dir(p:int, n:int) -> int =
   (n == 4 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 103 && w28_shag_ub(p, 2) == 105 && w28_shag_ub(p, 3) == 116) ? 1 : // .git
-  (n == 9 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 103 && w28_shag_ub(p, 2) == 115 && w28_shag_ub(p, 3) == 45 &&
-             w28_shag_ub(p, 4) == 99 && w28_shag_ub(p, 5) == 97 && w28_shag_ub(p, 6) == 99 && w28_shag_ub(p, 7) == 104 && w28_shag_ub(p, 8) == 101) ? 1 : // .gs-cache
+  (n == 9 && buf_u64(p, 0) == 7521962881231054638 && w28_shag_ub(p, 8) == 101) ? 1 : // .gs-cache
   0;
 
 /// Returns 1 if the n-byte entry name equals 'SHA256SUMS'.

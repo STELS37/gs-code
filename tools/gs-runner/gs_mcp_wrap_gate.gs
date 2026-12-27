@@ -6,16 +6,12 @@
 
 
 /// Stores a byte value at offset inside the MCP wrap gate buffer.
-effect(mmap) fn w28_mcpwg_bsb_p8(b:int, o:int, v:int) -> int =
-  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
+effect(mmap) fn w28_mcpwg_bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Reads an unsigned byte from raw memory at offset.
 fn w28_mcpwg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Reads a byte from the wrap gate scratch buffer.
-fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int =
-  let o = slot * 8 in
-  w28_mcpwg_ub(st, o) | (w28_mcpwg_ub(st, o+1) << 8) | (w28_mcpwg_ub(st, o+2) << 16) | (w28_mcpwg_ub(st, o+3) << 24) |
-  (w28_mcpwg_ub(st, o+4) << 32) | (w28_mcpwg_ub(st, o+5) << 40) | (w28_mcpwg_ub(st, o+6) << 48) | (w28_mcpwg_ub(st, o+7) << 56);
+fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Writes a byte to the wrap gate scratch buffer.
 effect(mmap) fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int = buf_set_u64(st, slot * 8, v) & 0;
 
@@ -89,10 +85,12 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_mcp(b:int, req:int, rlen:int, out:int, c
   let _r1 = sys_pipe2(p_in, 0) in
   let _r2 = sys_pipe2(p_out, 0) in
   (_r1 < 0 || _r2 < 0) ? (0 - 1) :
-  let in_r = w28_mcpwg_ub(p_in, 0) | (w28_mcpwg_ub(p_in, 1) << 8) | (w28_mcpwg_ub(p_in, 2) << 16) | (w28_mcpwg_ub(p_in, 3) << 24) in
-  let in_w = w28_mcpwg_ub(p_in, 4) | (w28_mcpwg_ub(p_in, 5) << 8) | (w28_mcpwg_ub(p_in, 6) << 16) | (w28_mcpwg_ub(p_in, 7) << 24) in
-  let out_r = w28_mcpwg_ub(p_out, 0) | (w28_mcpwg_ub(p_out, 1) << 8) | (w28_mcpwg_ub(p_out, 2) << 16) | (w28_mcpwg_ub(p_out, 3) << 24) in
-  let out_w = w28_mcpwg_ub(p_out, 4) | (w28_mcpwg_ub(p_out, 5) << 8) | (w28_mcpwg_ub(p_out, 6) << 16) | (w28_mcpwg_ub(p_out, 7) << 24) in
+  let in_p = buf_u64(p_in, 0) in
+  let in_r = in_p & 4294967295 in
+  let in_w = (in_p >> 32) & 4294967295 in
+  let out_p = buf_u64(p_out, 0) in
+  let out_r = out_p & 4294967295 in
+  let out_w = (out_p >> 32) & 4294967295 in
   let pid = sys_fork() in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
