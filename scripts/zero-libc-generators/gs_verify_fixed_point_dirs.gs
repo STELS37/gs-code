@@ -123,11 +123,11 @@ fn run_ab(da:int, db:int, b:int) -> int =
 /// Return 1 if CLI argument equals the SHA-256 flag.
 /// Return 1 if CLI argument equals the dir-A flag.
 fn is_flag_da(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 27353042158628141) ? 1 : 0;
 
 /// Return 1 if CLI argument equals the dir-B flag.
 fn is_flag_db(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 27634517135338797) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Entry point dispatching SHA-256 CLI or fixed-point dir comparison.

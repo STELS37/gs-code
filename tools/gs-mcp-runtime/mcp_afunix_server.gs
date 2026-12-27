@@ -58,9 +58,7 @@ effect(mmap) fn m_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (m_u8(m_g6
 
 /// Checks whether CLI arguments request self-test mode.
 effect(mmap) fn m_is_selftest(b:int, off:int, len:int) -> int =
-  (len == 10 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 && buf_byte(b,off+2)==115 &&
-   buf_byte(b,off+3)==101 && buf_byte(b,off+4)==108 && buf_byte(b,off+5)==102 &&
-   buf_byte(b,off+6)==116 && buf_byte(b,off+7)==101 && buf_byte(b,off+8)==115 && buf_byte(b,off+9)==116) ? 1 : 0;
+  (len == 10 && buf_byte(b,off)==45 && buf_u64(b, off + 1) == 8315180270263563053 && buf_byte(b,off+9)==116) ? 1 : 0;
 
 /// Classifies an incoming MCP request payload into a reply kind.
 effect(mmap) fn m_classify(buf:int, n:int) -> int =

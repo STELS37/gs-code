@@ -64,9 +64,7 @@ fn w21_d7e827_is_skip_dir(p:int) -> int =
 
 /// Return 1 if filename equals SHA256SUMS manifest name.
 fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =
-  (buf_byte(p, 0) == 83 && buf_byte(p, 1) == 72 && buf_byte(p, 2) == 65 &&
-   buf_byte(p, 3) == 50 && buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 &&
-   buf_byte(p, 6) == 83 && buf_byte(p, 7) == 85 && buf_byte(p, 8) == 77 &&
+  (buf_u64(p, 0) == 6148317518395164755 && buf_byte(p, 8) == 77 &&
    buf_byte(p, 9) == 83 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(mmap)

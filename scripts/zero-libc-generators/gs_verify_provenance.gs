@@ -117,7 +117,7 @@ fn run_verify_sums(root_fd:int, mfd:int, b:int) -> int =
 /// Return 1 if CLI argument equals the SHA-256 flag.
 /// Return 1 if CLI argument equals the manifest flag.
 fn is_flag_m(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 109 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7306643368257072429 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Parse CLI flags and dispatch SHA-256 or provenance verification.

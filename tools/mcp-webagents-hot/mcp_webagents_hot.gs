@@ -698,5 +698,5 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_cli_start(mem:int, sp:in
 /// Entry point for mcp_webagents_hot daemon.
 effect(net_tcp, proc, openat, read, write, close, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(65536) in let _sig = mh_ignore_sigpipe(mem + 60672) in let sp = mem + 58368 in let _ip = mh_init_pool(sp) in let argc = cli_argc() in
-  let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in let is_st = a1 != 0 && (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ? 1 : 0 in
+  let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in let is_st = a1 != 0 && (buf_u64(a1, 0) == 7310580710873705773 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ? 1 : 0 in
   is_st == 1 ? mh_selftest(mem + (_ip & 0)) : mh_cli_start(mem, sp + (_ip & 0), argc, a1);

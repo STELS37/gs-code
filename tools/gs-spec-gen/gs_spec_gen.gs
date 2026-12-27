@@ -19,9 +19,7 @@ effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
 fn flag_mode(ac:int) -> int =
   ac < 2 ? 0 :
   let p = cli_argv_ptr(1) in
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 &&
-   buf_byte(p, 6) == 107 && buf_byte(p, 7) == 0) ? 1 :
+  (buf_u64(p, 0) == 30227109702217005) ? 1 :
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 &&
    buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
    buf_byte(p, 6) == 0) ? 2 :
