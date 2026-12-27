@@ -1824,9 +1824,9 @@ effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:in
   argc <= nbase ? (let _w = sys_write(2, u_msg, 60) in sys_exit(2 + (_w & 0))) : (
     let k_ptr = gm_arg(mem, nbase) in
     (gm_p5_is_h(k_ptr) == 1 || gm_p5c_is_help_flag(k_ptr) == 1) ? (
-      let _w = sys_write(1, u_msg, 68) in sys_exit(_w >= 0 ? 0 : 1)
+      let _w = sys_write(1, u_msg, 60) in sys_exit(_w >= 0 ? 0 : 1)
     ) : argc <= nbase + 1 ? (
-      let _w = sys_write(2, u_msg, 68) in sys_exit(2 + (_w & 0))
+      let _w = sys_write(2, u_msg, 60) in sys_exit(2 + (_w & 0))
     ) : (
       let kind_id =
         gm_p5_is_k_ktest(k_ptr) == 1 ? 1 :
