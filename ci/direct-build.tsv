@@ -186,6 +186,8 @@
 .gs-cache/cas/prod_frame_sessions_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs	.gs-cache/cas/prod_frame_sessions_gate.elf	--cli
 .gs-cache/cas/session_pool_supervisor.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/session_pool_supervisor.gs	.gs-cache/cas/session_pool_supervisor.elf	--cli
 .gs-cache/cas/native_session_supervisor_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/native_session_supervisor_gate.gs	.gs-cache/cas/native_session_supervisor_gate.elf	--cli
+.gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	std/gs_multicall.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gmc_ci_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	--cli
 .gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
 .gs-cache/cas/gs_projects_paths_check.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_projects_paths_check.gs	.gs-cache/cas/gs_projects_paths_check.elf	--cli
