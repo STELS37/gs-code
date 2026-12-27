@@ -485,19 +485,13 @@ effect(write, exit_group, mmap)
 fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let tb = 5373952 in
   // "// [lowered record <name>]"
-  let w0 = buf_set_byte(b, tb+0, 47) in let w1 = buf_set_byte(b, tb+1, 47) in
-  let w2 = buf_set_byte(b, tb+2, 32) in let w3 = buf_set_byte(b, tb+3, 91) in
-  let w4 = buf_set_byte(b, tb+4, 108) in let w5 = buf_set_byte(b, tb+5, 111) in
-  let w6 = buf_set_byte(b, tb+6, 119) in let w7 = buf_set_byte(b, tb+7, 101) in
-  let w8 = buf_set_byte(b, tb+8, 114) in let w9 = buf_set_byte(b, tb+9, 101) in
-  let w10 = buf_set_byte(b, tb+10, 100) in let w11 = buf_set_byte(b, tb+11, 32) in
-  let w12 = buf_set_byte(b, tb+12, 114) in let w13 = buf_set_byte(b, tb+13, 101) in
-  let w14 = buf_set_byte(b, tb+14, 99) in let w15 = buf_set_byte(b, tb+15, 111) in
+  let w0 = buf_set_u64(b, tb+0, 7311435031235276591) & 0 in
+  let w1 = buf_set_u64(b, tb+8, 8026370501748483442) & 0 in
   let w16 = buf_set_byte(b, tb+16, 114) in let w17 = buf_set_byte(b, tb+17, 100) in
   let w18 = buf_set_byte(b, tb+18, 32) in
   let c = w21_4eb0f8_copy_bb(b, tb + 19, np, nl) in
   let z = buf_set_byte(b, tb + 19 + nl, 93) in
-  add_line(b, tb, 20 + nl + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15+w16+w17+w18+c+z)*0);
+  add_line(b, tb, 20 + nl + (w0+w1+w16+w17+w18+c+z)*0);
 
 effect(write, exit_group, mmap)
 /// Processes one input source line while scanning record schemas.

@@ -1017,7 +1017,7 @@ fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
   let ch = buf_byte(b, base + p) in
   sl_is_digit(ch) == 0 ? (1048576 + p) :
   let cur = sl_rd_i64(b, 3014700) in
-  let u = bslice_put_u64_le(b, 3014700, cur * 10 + (ch - 48)) in
+  let u = (buf_set_u64(b, 3014700, cur * 10 + (ch - 48) & 0)) in
   (p + 1) + u * 0;
 
 /// Parses a signed decimal integer in slicer range [p0, endp).
@@ -1026,12 +1026,12 @@ fn sl_parse_sint(b:int, base:int, p0:int, endp:int) -> int =
   let u1 = bslice_put_u32_le(b, 3014672, endp) in
   let neg = (p0 < endp && buf_byte(b, base + p0) == 45) ? 1 : 0 in
   let ds = p0 + neg + (u0 + u1) * 0 in
-  let u2 = bslice_put_u64_le(b, 3014700, 0) in
+  let u2 = (buf_set_u64(b, 3014700, 0) & 0) in
   let de = (iterate(sl_parse_int_digits_step, 32 + u2 * 0, ds, b)) % 1048576 in
   de == ds ? bslice_put_u32_le(b, 3014696, 0) : (
     let v = sl_rd_i64(b, 3014700) in
     let sv = neg == 1 ? (0 - v) : v in
-    let w0 = bslice_put_u64_le(b, 3014700, sv) in
+    let w0 = (buf_set_u64(b, 3014700, sv) & 0) in
     let w1 = bslice_put_u32_le(b, 3014708, de) in
     let w2 = bslice_put_u32_le(b, 3014696, 1) in
     (w0 + w1 + w2) * 0 + 1
@@ -1043,7 +1043,7 @@ fn sl_add_wval(b:int, sid:int, v:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = bslice_get_u32_le(b, eb + 44) in
   wc >= 16 ? 0 :
-  let w0 = bslice_put_u64_le(b, 2949120 + sid * 128 + wc * 8, v) in
+  let w0 = (buf_set_u64(b, 2949120 + sid * 128 + wc * 8, v) & 0) in
   let w1 = bslice_put_u32_le(b, eb + 44, wc + 1) in
   let w2 = bslice_put_u32_le(b, eb + 40, 1) in
   (w0 + w1 + w2) * 0 + 1;
@@ -1083,7 +1083,7 @@ fn sl_in_wset(b:int, sid:int, v:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = bslice_get_u32_le(b, eb + 44) in
   let u0 = bslice_put_u32_le(b, 3014676, sid) in
-  let u1 = bslice_put_u64_le(b, 3014700, v) in
+  let u1 = (buf_set_u64(b, 3014700, v) & 0) in
   iterate(sl_in_wset_step, wc + (u0 + u1) * 0, 0, b);
 
 // Check if ANY w in sfn[sid]'s witness set satisfies lo <= w <= hi
@@ -1101,8 +1101,8 @@ fn sl_range_hit(b:int, sid:int, lo:int, hi:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = bslice_get_u32_le(b, eb + 44) in
   let u0 = bslice_put_u32_le(b, 3014676, sid) in
-  let u1 = bslice_put_u64_le(b, 3014700, lo) in
-  let u2 = bslice_put_u64_le(b, 3014704, hi) in
+  let u1 = (buf_set_u64(b, 3014700, lo) & 0) in
+  let u2 = (buf_set_u64(b, 3014704, hi) & 0) in
   iterate(sl_range_hit_step, wc + (u0 + u1 + u2) * 0, 0, b);
 
 // Find matching ':' at ternary/paren depth 0 after '?' in src_all[p..endp)
@@ -1219,7 +1219,7 @@ fn sl_copy_wset_step(acc:int, i:int, b:int) -> int =
   let src_id = bslice_get_u32_le(b, 3014676) in
   let dst_id = bslice_get_u32_le(b, 3014720) in
   let v = sl_rd_i64(b, 2949120 + src_id * 128 + i * 8) in
-  bslice_put_u64_le(b, 2949120 + dst_id * 128 + i * 8, v);
+  (buf_set_u64(b, 2949120 + dst_id * 128 + i * 8, v) & 0);
 
 /// Scans one token inside a function body for witness value propagation.
 fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
