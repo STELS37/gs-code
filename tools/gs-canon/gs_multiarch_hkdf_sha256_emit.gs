@@ -14,6 +14,7 @@ import "gc_emit_common.gs"
 
 
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc patch mode [effect(mmap)] (b, foff, loff, m) -> int =.
 effect(mmap) fn mhkdf_gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 1) ? gc_sb(b, foff + 6, gc_u8(b, foff + 6) ^ 1) :
   (m == 2) ? gc_put32le(b, loff, 70) :
@@ -21,6 +22,7 @@ effect(mmap) fn mhkdf_gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 4) ? gc_sb(b, foff + 0, 88) :
   (m == 5) ? gc_sb(b, foff + 4, 1) : 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
@@ -40,6 +42,7 @@ effect(mmap) fn mhkdf_gc_x64_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 2637532488, 2332033029) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 365325, 1576633088) in
   let _1 = gc_put64le(b, 136, 109786994, 1163085629) in
@@ -59,6 +62,7 @@ effect(mmap) fn mhkdf_gc_x64_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 1340, 3518) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 361580544, 1306) in
   let _1 = gc_put64le(b, 264, 5817, 93146112) in
@@ -78,6 +82,7 @@ effect(mmap) fn mhkdf_gc_x64_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 1428, 2745) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 3332698880, 364549) in
   let _1 = gc_put64le(b, 392, 2370306560, 323389) in
@@ -97,6 +102,7 @@ effect(mmap) fn mhkdf_gc_x64_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 77739405, 716832768) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 251658240, 3959369989) in
   let _1 = gc_put64le(b, 520, 2735907, 485163008) in
@@ -116,6 +122,7 @@ effect(mmap) fn mhkdf_gc_x64_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 1582952053, 1032669265) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 1356, 2204017907) in
   let _1 = gc_put64le(b, 648, 2370322630, 327485) in
@@ -135,6 +142,7 @@ effect(mmap) fn mhkdf_gc_x64_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 2338237256, 2370315276) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 330557, 1587868416) in
   let _1 = gc_put64le(b, 776, 20811080, 3321888773) in
@@ -154,6 +162,7 @@ effect(mmap) fn mhkdf_gc_x64_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 2302788751, 3368108480) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 3246997767, 315212097) in
   let _1 = gc_put64le(b, 904, 1141106881, 826589233) in
@@ -173,6 +182,7 @@ effect(mmap) fn mhkdf_gc_x64_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 3242312073, 3368094665) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 3224454169, 1103638852) in
   let _1 = gc_put64le(b, 1032, 1091589515, 591777929) in
@@ -192,6 +202,7 @@ effect(mmap) fn mhkdf_gc_x64_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 1166754072, 1166622992) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 1166754068, 3489743884) in
   let _1 = gc_put64le(b, 1160, 272992577, 138775361) in
@@ -211,6 +222,7 @@ effect(mmap) fn mhkdf_gc_x64_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 1779033703, 3144134277) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 1013904242, 2773480762) in
   let _1 = gc_put64le(b, 1288, 1359893119, 2600822924) in
@@ -230,6 +242,7 @@ effect(mmap) fn mhkdf_gc_x64_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 2554220882, 2821834349) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 2952996808, 3210313671) in
   let _1 = gc_put64le(b, 1416, 3336571891, 3584528711) in
@@ -249,6 +262,7 @@ effect(mmap) fn mhkdf_gc_x64_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 1955562222, 2024104815) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc x64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_x64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 2227730452, 2361852424) in
   let _1 = gc_put64le(b, 1544, 2428436474, 2756734187) in
@@ -268,6 +282,7 @@ effect(mmap) fn mhkdf_gc_x64_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 258379877, 17439) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc build x64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn mhkdf_gc_build_x64(b:int, m:int) -> int =
   let _c0 = mhkdf_gc_x64_c0(b) in
   let _c1 = mhkdf_gc_x64_c1(b) in
@@ -285,6 +300,7 @@ effect(mmap) fn mhkdf_gc_build_x64(b:int, m:int) -> int =
   let _pm = mhkdf_gc_patch_mode(b, 1564, 1560, m) in
   1664 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _pm) & 0);
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
@@ -304,6 +320,7 @@ effect(mmap) fn mhkdf_gc_a64_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 268458803, 268459572) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 268458688, 3107979265) in
   let _1 = gc_put64le(b, 136, 1895920703, 1409286659) in
@@ -323,6 +340,7 @@ effect(mmap) fn mhkdf_gc_a64_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 1895848031, 1409296712) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 335544647, 2432725600) in
   let _1 = gc_put64le(b, 264, 3531604385, 2432703074) in
@@ -342,6 +360,7 @@ effect(mmap) fn mhkdf_gc_a64_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 3531604993, 2432811650) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 3531604323, 2432729732) in
   let _1 = gc_put64le(b, 392, 2483028271, 960529024) in
@@ -361,6 +380,7 @@ effect(mmap) fn mhkdf_gc_a64_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 956429952, 960543360) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 956430976, 960544384) in
   let _1 = gc_put64le(b, 520, 956432000, 960545408) in
@@ -380,6 +400,7 @@ effect(mmap) fn mhkdf_gc_a64_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 956446336, 960559744) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 956447360, 960560768) in
   let _1 = gc_put64le(b, 648, 956448384, 960538208) in
@@ -399,6 +420,7 @@ effect(mmap) fn mhkdf_gc_a64_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 2483028179, 960578176) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 956367488, 960579200) in
   let _1 = gc_put64le(b, 776, 956368512, 960580224) in
@@ -418,6 +440,7 @@ effect(mmap) fn mhkdf_gc_a64_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 1241841796, 704905315) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 960532100, 960551525) in
   let _1 = gc_put64le(b, 904, 1241841796, 704905315) in
@@ -437,6 +460,7 @@ effect(mmap) fn mhkdf_gc_a64_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 1241841796, 704905315) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 960540292, 960559717) in
   let _1 = gc_put64le(b, 1032, 1241841796, 704905315) in
@@ -456,6 +480,7 @@ effect(mmap) fn mhkdf_gc_a64_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 1241841796, 704905315) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 960548484, 960567909) in
   let _1 = gc_put64le(b, 1160, 1241841796, 704905315) in
@@ -475,6 +500,7 @@ effect(mmap) fn mhkdf_gc_a64_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 1241841796, 704905315) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 960556676, 960576101) in
   let _1 = gc_put64le(b, 1288, 1241841796, 704905315) in
@@ -494,6 +520,7 @@ effect(mmap) fn mhkdf_gc_a64_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 1241841796, 704905315) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 960564868, 960584293) in
   let _1 = gc_put64le(b, 1416, 1241841796, 704905315) in
@@ -513,6 +540,7 @@ effect(mmap) fn mhkdf_gc_a64_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 3531606024, 3531604000) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 2432729729, 3531605314) in
   let _1 = gc_put64le(b, 1544, 3556769793, 3531603968) in
@@ -532,6 +560,7 @@ effect(mmap) fn mhkdf_gc_a64_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 946169862, 941975878) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 2432697509, 1795227839) in
   let _1 = gc_put64le(b, 1672, 1426063203, 2432975499) in
@@ -551,6 +580,7 @@ effect(mmap) fn mhkdf_gc_a64_c13(b:int) -> int =
   let _15 = gc_put64le(b, 1784, 2432697509, 4043374783) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 1426063203, 2432942728) in
   let _1 = gc_put64le(b, 1800, 2432762217, 3531603973) in
@@ -570,6 +600,7 @@ effect(mmap) fn mhkdf_gc_a64_c14(b:int) -> int =
   let _15 = gc_put64le(b, 1912, 941713734, 285221925) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 1895891135, 1409286249) in
   let _1 = gc_put64le(b, 1928, 3531608086, 335544322) in
@@ -589,6 +620,7 @@ effect(mmap) fn mhkdf_gc_a64_c15(b:int) -> int =
   let _15 = gc_put64le(b, 2040, 3531603989, 1796604607) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 1409290850, 2333409605) in
   let _1 = gc_put64le(b, 2056, 2433303180, 3531603974) in
@@ -608,6 +640,7 @@ effect(mmap) fn mhkdf_gc_a64_c16(b:int) -> int =
   let _15 = gc_put64le(b, 2168, 185139431, 3531604872) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 3406299336, 3093850505) in
   let _1 = gc_put64le(b, 2184, 185139431, 3089525127) in
@@ -627,6 +660,7 @@ effect(mmap) fn mhkdf_gc_a64_c17(b:int) -> int =
   let _15 = gc_put64le(b, 2296, 1242038503, 1242104039) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 3107983784, 3107984809) in
   let _1 = gc_put64le(b, 2312, 168362249, 707265512) in
@@ -646,6 +680,7 @@ effect(mmap) fn mhkdf_gc_a64_c18(b:int) -> int =
   let _15 = gc_put64le(b, 2424, 3103792553, 3107984809) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 3103791529, 3107983785) in
   let _1 = gc_put64le(b, 2440, 3103790505, 3107982761) in
@@ -665,6 +700,7 @@ effect(mmap) fn mhkdf_gc_a64_c19(b:int) -> int =
   let _15 = gc_put64le(b, 2552, 3107982759, 185008326) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 3103788390, 3107983718) in
   let _1 = gc_put64le(b, 2568, 3107983783, 185008326) in
@@ -684,6 +720,7 @@ effect(mmap) fn mhkdf_gc_a64_c20(b:int) -> int =
   let _15 = gc_put64le(b, 2680, 3103788774, 3107983718) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 1522534598, 3103789798) in
   let _1 = gc_put64le(b, 2696, 3107984742, 1522534598) in
@@ -703,6 +740,7 @@ effect(mmap) fn mhkdf_gc_a64_c21(b:int) -> int =
   let _15 = gc_put64le(b, 2808, 3624381080, 310598401) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc a64 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_a64_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 607225278, 1426881987) in
   let _1 = gc_put64le(b, 2824, 1925078388, 2162078206) in
@@ -722,6 +760,7 @@ effect(mmap) fn mhkdf_gc_a64_c22(b:int) -> int =
   let _15 = gc_put64le(b, 2936, 2730485921, 2820302411) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc a64 c23 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_a64_c23(b:int) -> int =
   let _0 = gc_put64le(b, 2944, 3259730800, 3345764771) in
   let _1 = gc_put64le(b, 2952, 3516065817, 3600352804) in
@@ -741,6 +780,7 @@ effect(mmap) fn hkdf256_gc_a64_c23(b:int) -> int =
   let _15 = gc_put64le(b, 3064, 50462976, 117835012) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc a64 c24 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_a64_c24(b:int) -> int =
   let _0 = gc_put64le(b, 3072, 185207048, 4075941900) in
   let _1 = gc_put64le(b, 3080, 4143314163, 1023015159) in
@@ -752,6 +792,7 @@ effect(mmap) fn hkdf256_gc_a64_c24(b:int) -> int =
   let _7 = gc_put64le(b, 3128, 101, 0) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc build a64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn mhkdf_gc_build_a64(b:int, m:int) -> int =
   let _c0 = mhkdf_gc_a64_c0(b) in
   let _c1 = mhkdf_gc_a64_c1(b) in
@@ -781,6 +822,7 @@ effect(mmap) fn mhkdf_gc_build_a64(b:int, m:int) -> int =
   let _pm = mhkdf_gc_patch_mode(b, 3036, 3032, m) in
   3136 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22 + _c23 + _c24 + _pm) & 0);
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1836278016, 1) in
   let _1 = gc_put64le(b, 8, 1610882049, 2139062020) in
@@ -800,6 +842,7 @@ effect(mmap) fn mhkdf_gc_w32_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 2949152, 1191321604) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 759250948, 2099983) in
   let _1 = gc_put64le(b, 136, 570753069, 1259749636) in
@@ -819,6 +862,7 @@ effect(mmap) fn mhkdf_gc_w32_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 537969729, 754986240) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 1090519098, 2101445) in
   let _1 = gc_put64le(b, 264, 976093229, 3326148608) in
@@ -838,6 +882,7 @@ effect(mmap) fn mhkdf_gc_w32_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 14851, 537969729) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 67120387, 1090519098) in
   let _1 = gc_put64le(b, 392, 52433093, 973406253) in
@@ -857,6 +902,7 @@ effect(mmap) fn mhkdf_gc_w32_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 2949920, 14863) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 537972801, 268446979) in
   let _1 = gc_put64le(b, 520, 1090519098, 52433105) in
@@ -876,6 +922,7 @@ effect(mmap) fn mhkdf_gc_w32_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 282804480, 2949920) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 14875, 537975873) in
   let _1 = gc_put64le(b, 648, 469773571, 1090519098) in
@@ -895,6 +942,7 @@ effect(mmap) fn mhkdf_gc_w32_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 3813120, 283590912) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 2949152, 14896) in
   let _1 = gc_put64le(b, 776, 537978945, 822095104) in
@@ -914,6 +962,7 @@ effect(mmap) fn mhkdf_gc_w32_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 536870970, 1780826371) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 756065601, 3801088) in
   let _1 = gc_put64le(b, 904, 1090723840, 2789304870) in
@@ -933,6 +982,7 @@ effect(mmap) fn mhkdf_gc_w32_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 50343171, 2949152) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 561148726, 537206789) in
   let _1 = gc_put64le(b, 1032, 67120387, 2949152) in
@@ -952,6 +1002,7 @@ effect(mmap) fn mhkdf_gc_w32_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 184560899, 2949152) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 561148734, 537206789) in
   let _1 = gc_put64le(b, 1160, 201338115, 2949152) in
@@ -971,6 +1022,7 @@ effect(mmap) fn mhkdf_gc_w32_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 318778627, 2949152) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 561148742, 537206789) in
   let _1 = gc_put64le(b, 1288, 335555843, 2949152) in
@@ -990,6 +1042,7 @@ effect(mmap) fn mhkdf_gc_w32_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 452996355, 2949152) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 561148750, 537206789) in
   let _1 = gc_put64le(b, 1416, 469773571, 2949152) in
@@ -1009,6 +1062,7 @@ effect(mmap) fn mhkdf_gc_w32_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 587214083, 2949152) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 561148758, 537206789) in
   let _1 = gc_put64le(b, 1544, 603991299, 2949152) in
@@ -1028,6 +1082,7 @@ effect(mmap) fn mhkdf_gc_w32_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 37093441, 293880064) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 37093441, 294142208) in
   let _1 = gc_put64le(b, 1672, 37093441, 294404352) in
@@ -1047,6 +1102,7 @@ effect(mmap) fn mhkdf_gc_w32_c13(b:int) -> int =
   let _15 = gc_put64le(b, 1784, 54526469, 537206848) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 17649409, 538017857) in
   let _1 = gc_put64le(b, 1800, 2124293, 761922848) in
@@ -1066,6 +1122,7 @@ effect(mmap) fn mhkdf_gc_w32_c14(b:int) -> int =
   let _15 = gc_put64le(b, 1912, 3863019520, 294011153) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 1090519085, 3830582) in
   let _1 = gc_put64le(b, 1928, 300368128, 756123457) in
@@ -1085,6 +1142,7 @@ effect(mmap) fn mhkdf_gc_w32_c15(b:int) -> int =
   let _15 = gc_put64le(b, 2040, 1090519085, 3830582) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 300892416, 756125505) in
   let _1 = gc_put64le(b, 2056, 910229504, 14963) in
@@ -1104,6 +1162,7 @@ effect(mmap) fn mhkdf_gc_w32_c16(b:int) -> int =
   let _15 = gc_put64le(b, 2168, 301416704, 756127553) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 910229504, 14963) in
   let _1 = gc_put64le(b, 2184, 1091696705, 2953624) in
@@ -1123,6 +1182,7 @@ effect(mmap) fn mhkdf_gc_w32_c17(b:int) -> int =
   let _15 = gc_put64le(b, 2296, 910229504, 14963) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 1091731521, 2953632) in
   let _1 = gc_put64le(b, 2312, 1932935424, 1090519098) in
@@ -1142,6 +1202,7 @@ effect(mmap) fn mhkdf_gc_w32_c18(b:int) -> int =
   let _15 = gc_put64le(b, 2424, 1091733569, 2953640) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 1932935424, 1090519098) in
   let _1 = gc_put64le(b, 2440, 2839614089, 11537) in
@@ -1161,6 +1222,7 @@ effect(mmap) fn mhkdf_gc_w32_c19(b:int) -> int =
   let _15 = gc_put64le(b, 2552, 1932935424, 1090519098) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 2973831825, 11537) in
   let _1 = gc_put64le(b, 2568, 980629057, 2453733376) in
@@ -1180,6 +1242,7 @@ effect(mmap) fn mhkdf_gc_w32_c20(b:int) -> int =
   let _15 = gc_put64le(b, 2680, 3108049561, 11537) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 980629057, 2587951104) in
   let _1 = gc_put64le(b, 2696, 297419026, 1090519085) in
@@ -1199,6 +1262,7 @@ effect(mmap) fn mhkdf_gc_w32_c21(b:int) -> int =
   let _15 = gc_put64le(b, 2808, 2976261, 14848) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc w32 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_w32_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 21038368, 201662826) in
   let _1 = gc_put64le(b, 2824, 1091242752, 52433376) in
@@ -1218,6 +1282,7 @@ effect(mmap) fn mhkdf_gc_w32_c22(b:int) -> int =
   let _15 = gc_put64le(b, 2936, 300302592, 756123201) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c23 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c23(b:int) -> int =
   let _0 = gc_put64le(b, 2944, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 2952, 300368128, 756123457) in
@@ -1237,6 +1302,7 @@ effect(mmap) fn hkdf256_gc_w32_c23(b:int) -> int =
   let _15 = gc_put64le(b, 3064, 300826880, 756125249) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c24 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c24(b:int) -> int =
   let _0 = gc_put64le(b, 3072, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3080, 300892416, 756125505) in
@@ -1256,6 +1322,7 @@ effect(mmap) fn hkdf256_gc_w32_c24(b:int) -> int =
   let _15 = gc_put64le(b, 3192, 301351168, 756127297) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c25 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c25(b:int) -> int =
   let _0 = gc_put64le(b, 3200, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3208, 301416704, 756127553) in
@@ -1275,6 +1342,7 @@ effect(mmap) fn hkdf256_gc_w32_c25(b:int) -> int =
   let _15 = gc_put64le(b, 3320, 301875456, 756129345) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c26 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c26(b:int) -> int =
   let _0 = gc_put64le(b, 3328, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3336, 301940992, 756129601) in
@@ -1294,6 +1362,7 @@ effect(mmap) fn hkdf256_gc_w32_c26(b:int) -> int =
   let _15 = gc_put64le(b, 3448, 310788352, 756131393) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c27 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c27(b:int) -> int =
   let _0 = gc_put64le(b, 3456, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3464, 310853888, 756131649) in
@@ -1313,6 +1382,7 @@ effect(mmap) fn hkdf256_gc_w32_c27(b:int) -> int =
   let _15 = gc_put64le(b, 3576, 311312640, 756133441) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c28 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c28(b:int) -> int =
   let _0 = gc_put64le(b, 3584, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3592, 311378176, 756133697) in
@@ -1332,6 +1402,7 @@ effect(mmap) fn hkdf256_gc_w32_c28(b:int) -> int =
   let _15 = gc_put64le(b, 3704, 311836928, 756135489) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c29 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c29(b:int) -> int =
   let _0 = gc_put64le(b, 3712, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3720, 311902464, 756135745) in
@@ -1351,6 +1422,7 @@ effect(mmap) fn hkdf256_gc_w32_c29(b:int) -> int =
   let _15 = gc_put64le(b, 3832, 312361216, 756137537) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c30 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c30(b:int) -> int =
   let _0 = gc_put64le(b, 3840, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3848, 312426752, 756137793) in
@@ -1370,6 +1442,7 @@ effect(mmap) fn hkdf256_gc_w32_c30(b:int) -> int =
   let _15 = gc_put64le(b, 3960, 313016576, 756140097) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c31 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c31(b:int) -> int =
   let _0 = gc_put64le(b, 3968, 3801088, 313082112) in
   let _1 = gc_put64le(b, 3976, 756140353, 3801088) in
@@ -1389,6 +1462,7 @@ effect(mmap) fn hkdf256_gc_w32_c31(b:int) -> int =
   let _15 = gc_put64le(b, 4088, 3801088, 313737472) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c32(b:int) -> int =
   let _0 = gc_put64le(b, 4096, 756142913, 3801088) in
   let _1 = gc_put64le(b, 4104, 313803008, 756143169) in
@@ -1408,6 +1482,7 @@ effect(mmap) fn hkdf256_gc_w32_c32(b:int) -> int =
   let _15 = gc_put64le(b, 4216, 756145473, 3801088) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c33 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c33(b:int) -> int =
   let _0 = gc_put64le(b, 4224, 314458368, 756145729) in
   let _1 = gc_put64le(b, 4232, 3801088, 314523904) in
@@ -1427,6 +1502,7 @@ effect(mmap) fn hkdf256_gc_w32_c33(b:int) -> int =
   let _15 = gc_put64le(b, 4344, 327696640, 37093441) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c34 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c34(b:int) -> int =
   let _0 = gc_put64le(b, 4352, 327958784, 37093441) in
   let _1 = gc_put64le(b, 4360, 328220928, 37093441) in
@@ -1446,6 +1522,7 @@ effect(mmap) fn hkdf256_gc_w32_c34(b:int) -> int =
   let _15 = gc_put64le(b, 4472, 331890944, 37093441) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c35 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c35(b:int) -> int =
   let _0 = gc_put64le(b, 4480, 332153088, 37093441) in
   let _1 = gc_put64le(b, 4488, 332415232, 37093441) in
@@ -1465,6 +1542,7 @@ effect(mmap) fn hkdf256_gc_w32_c35(b:int) -> int =
   let _15 = gc_put64le(b, 4600, 1097466912, 18901764) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c36 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c36(b:int) -> int =
   let _0 = gc_put64le(b, 4608, 276038465, 144899) in
   let _1 = gc_put64le(b, 4616, 1091821633, 36178048) in
@@ -1484,6 +1562,7 @@ effect(mmap) fn hkdf256_gc_w32_c36(b:int) -> int =
   let _15 = gc_put64le(b, 4728, 3762361504, 1778720786) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c37 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c37(b:int) -> int =
   let _0 = gc_put64le(b, 4736, 268436008, 144899) in
   let _1 = gc_put64le(b, 4744, 1091871809, 85988068) in
@@ -1503,6 +1582,7 @@ effect(mmap) fn hkdf256_gc_w32_c37(b:int) -> int =
   let _15 = gc_put64le(b, 4856, 51380226, 1090519606) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c38 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c38(b:int) -> int =
   let _0 = gc_put64le(b, 4864, 2151748800, 1778720787) in
   let _1 = gc_put64le(b, 4872, 268436008, 144899) in
@@ -1522,6 +1602,7 @@ effect(mmap) fn hkdf256_gc_w32_c38(b:int) -> int =
   let _15 = gc_put64le(b, 4984, 329007380, 678036768) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c39 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c39(b:int) -> int =
   let _0 = gc_put64le(b, 4992, 51380226, 1090519606) in
   let _1 = gc_put64le(b, 5000, 52494528, 1073954818) in
@@ -1541,6 +1622,7 @@ effect(mmap) fn hkdf256_gc_w32_c39(b:int) -> int =
   let _15 = gc_put64le(b, 5112, 1778851946, 536871478) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c40 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c40(b:int) -> int =
   let _0 = gc_put64le(b, 5120, 1778663683, 787233) in
   let _1 = gc_put64le(b, 5128, 2151746315, 333463828) in
@@ -1560,6 +1642,7 @@ effect(mmap) fn hkdf256_gc_w32_c40(b:int) -> int =
   let _15 = gc_put64le(b, 5240, 2420179213, 141332) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c41 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c41(b:int) -> int =
   let _0 = gc_put64le(b, 5248, 2151746081, 141332) in
   let _1 = gc_put64le(b, 5256, 2621508385, 141332) in
@@ -1579,6 +1662,7 @@ effect(mmap) fn hkdf256_gc_w32_c41(b:int) -> int =
   let _15 = gc_put64le(b, 5368, 344473856, 1895825960) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: hkdf256 gc w32 c42 [effect(mmap)] (b) -> int =.
 effect(mmap) fn hkdf256_gc_w32_c42(b:int) -> int =
   let _0 = gc_put64le(b, 5376, 153184883, 1091869761) in
   let _1 = gc_put64le(b, 5384, 36181144, 144896) in
@@ -1598,6 +1682,7 @@ effect(mmap) fn hkdf256_gc_w32_c42(b:int) -> int =
   let _15 = gc_put64le(b, 5496, 2151743490, 141332) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: gc w32 c43 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_w32_c43(b:int) -> int =
   let _0 = gc_put64le(b, 5504, 145002, 1091822657) in
   let _1 = gc_put64le(b, 5512, 36180964, 344211712) in
@@ -1617,6 +1702,7 @@ effect(mmap) fn gc_w32_c43(b:int) -> int =
   let _15 = gc_put64le(b, 5624, 335298835, 1090519592) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: gc w32 c44 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_w32_c44(b:int) -> int =
   let _0 = gc_put64le(b, 5632, 36181148, 37120512) in
   let _1 = gc_put64le(b, 5640, 1090854912, 560595136) in
@@ -1636,6 +1722,7 @@ effect(mmap) fn gc_w32_c44(b:int) -> int =
   let _15 = gc_put64le(b, 5752, 4165036568, 141331) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: gc w32 c45 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_w32_c45(b:int) -> int =
   let _0 = gc_put64le(b, 5760, 37094160, 1090658304) in
   let _1 = gc_put64le(b, 5768, 4232145436, 141331) in
@@ -1655,6 +1742,7 @@ effect(mmap) fn gc_w32_c45(b:int) -> int =
   let _15 = gc_put64le(b, 5880, 301021526, 2191809009) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: gc w32 c46 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_w32_c46(b:int) -> int =
   let _0 = gc_put64le(b, 5888, 1591054911, 2862131996) in
   let _1 = gc_put64le(b, 5896, 1526847495, 2243826307) in
@@ -1674,6 +1762,7 @@ effect(mmap) fn gc_w32_c46(b:int) -> int =
   let _15 = gc_put64le(b, 6008, 180053258, 3375265386) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: gc w32 c47 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_w32_c47(b:int) -> int =
   let _0 = gc_put64le(b, 6016, 746947010, 3902902898) in
   let _1 = gc_put64le(b, 6024, 1716232895, 2339416090) in
@@ -1690,6 +1779,7 @@ effect(mmap) fn gc_w32_c47(b:int) -> int =
   let _12 = gc_put64le(b, 6112, 2029174521, 50801) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12) & 0;
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc build w32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mhkdf_gc_build_w32(b:int) -> int =
   let _c0 = mhkdf_gc_w32_c0(b) in
   let _c1 = mhkdf_gc_w32_c1(b) in
@@ -1741,6 +1831,7 @@ effect(mmap) fn mhkdf_gc_build_w32(b:int) -> int =
   let _c47 = gc_w32_c47(b) in
   6118 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22 + _c23 + _c24 + _c25 + _c26 + _c27 + _c28 + _c29 + _c30 + _c31 + _c32 + _c33 + _c34 + _c35 + _c36 + _c37 + _c38 + _c39 + _c40 + _c41 + _c42 + _c43 + _c44 + _c45 + _c46 + _c47) & 0);
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc path [effect(mmap)] (p, arch, m) -> int =.
 effect(mmap) fn mhkdf_gc_path(p:int, arch:int, m:int) -> int =
   let _p12_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _p12 = gc_sb_pack8(p, 8, 409739750248, 5) in
@@ -1756,6 +1847,7 @@ effect(mmap) fn mhkdf_gc_path(p:int, arch:int, m:int) -> int =
     p + ((_p12_u0 + _p12 + _e0 + _e4 + _e5 + _e10) & 0)
   );
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc ok msg [effect(mmap)] (p) -> int =.
 effect(mmap) fn mhkdf_gc_ok_msg(p:int) -> int =
   let _b22_u0 = gc_sb_pack8(p, 0, 4921106591568450375, 8) in
   let _b22_u1 = gc_sb_pack8(p, 8, 3906083507781459782, 8) in
@@ -1763,11 +1855,13 @@ effect(mmap) fn mhkdf_gc_ok_msg(p:int) -> int =
   p + ((_b22_u0 + _b22_u1 + _b22) & 0);
 
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc print ok [effect(mmap,write)] (p) -> int =.
 effect(mmap,write) fn mhkdf_gc_print_ok(p:int) -> int =
   let msg = mhkdf_gc_ok_msg(p) in
   let nw = sys_write(1, msg, 22) in
   (nw == 22) ? 0 : (0 - 1);
 
+/// gs_multiarch_hkdf_sha256_emit: mhkdf gc emit arch modes [effect(mmap,openat,write,fsync,close)] (buf, pbuf, arch, m) -> int =.
 effect(mmap,openat,write,fsync,close) fn mhkdf_gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let len = (arch == 0) ? mhkdf_gc_build_x64(buf, m) : mhkdf_gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
@@ -1775,6 +1869,7 @@ effect(mmap,openat,write,fsync,close) fn mhkdf_gc_emit_arch_modes(buf:int, pbuf:
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
   gc_write_file(mhkdf_gc_path(pbuf, arch, m), buf, len);
 
+/// gs_multiarch_hkdf_sha256_emit: main [effect(mmap,openat,write,fsync,close)] (argc) -> int =.
 effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? sys_exit(10) :

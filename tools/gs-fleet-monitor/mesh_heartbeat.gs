@@ -4207,6 +4207,7 @@ effect(mmap) fn dpp_parse_psi_avg10(db:int, buf_off:int, len:int, key_off:int) -
     )
   );
 
+/// [mesh-heartbeat] dpp severity(used_bp:int, high_bp:int, crit_bp:int, emerg_bp:int) -> int.
 fn dpp_severity(used_bp:int, high_bp:int, crit_bp:int, emerg_bp:int) -> int =
   used_bp >= emerg_bp ? 3 : (
     used_bp >= crit_bp ? 2 : (
@@ -4214,6 +4215,7 @@ fn dpp_severity(used_bp:int, high_bp:int, crit_bp:int, emerg_bp:int) -> int =
     )
   );
 
+/// [mesh-heartbeat] dpp check admission(load1_x100:int, cpu_some:int, io_full:int, io_some:int, mem_f...) -> int.
 fn dpp_check_admission(load1_x100:int, cpu_some:int, io_full:int, io_some:int, mem_full:int) -> int =
   (load1_x100 <= 4800 && cpu_some <= 3500 && io_full <= 200 && io_some <= 2000 && mem_full <= 100) ? 1 : 0;
 
@@ -7463,6 +7465,7 @@ effect(io, mmap) fn mxb_dispatch(b:int, argc:int) -> int =
 
 
 
+/// [mesh-heartbeat] main() -> int.
 fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in

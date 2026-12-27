@@ -17,8 +17,10 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   b +  73728 .. 335871 : passport jsonl buffer (max 262144 B)
 //   b + 335872 ..2097151 : file read buffer (max 1761280 B)
 
+/// gs_passport_integrity: st get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
 effect(mmap) fn st_get(b:int, off:int) -> int = s256_get_u32(b, off);
 
+/// gs_passport_integrity: buf pack8 [effect(mmap)] (b, off, w, n) -> int =.
 effect(mmap) fn buf_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = buf_set_byte(b, off, w & 255) in
   let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
@@ -29,25 +31,31 @@ effect(mmap) fn buf_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
+/// gs_passport_integrity: st set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
 effect(mmap) fn st_set(b:int, off:int, v:int) -> int = s256_set_u32(b, off, v);
 
+/// gs_passport_integrity: st inc [effect(mmap)] (b, off) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);.
 effect(mmap) fn st_inc(b:int, off:int) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);
 
+/// gs_passport_integrity: eq hex64 step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 5888 + i)) ? 1 : 0;
 
+/// gs_passport_integrity: match lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn match_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let pos = st_get(b, 6040) in
   let s = rd_u64_le(b, 6032) in
   buf_byte(b, pos + i) == buf_byte(s, i) ? 1 : 0;
 
+/// gs_passport_integrity: match lit [effect(mmap)] (b, pos, lim, s, ...) -> int =.
 effect(mmap) fn match_lit(b:int, pos:int, lim:int, s:int, slen:int) -> int =
   (pos + slen > lim) ? 0 :
   let _p = st_set(b, 6040, pos) in
   let _s = wr_u64_le(b, 6032, s) in
   iterate(match_lit_step, slen, 1, b) + ((_p + _s) & 0);
 
+/// gs_passport_integrity: find lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn find_lit_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let start = st_get(b, 6048) in
@@ -59,6 +67,7 @@ effect(mmap) fn find_lit_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, pos) != buf_byte(s, 0) ? (0 - 1) :
   match_lit(b, pos, end, s, slen) == 1 ? pos : (0 - 1);
 
+/// gs_passport_integrity: find lit [effect(mmap)] (b, start, end, s, ...) -> int =.
 effect(mmap) fn find_lit(b:int, start:int, end:int, s:int, slen:int) -> int =
   let span = end - start - slen + 1 in
   span <= 0 ? (0 - 1) :
@@ -68,25 +77,30 @@ effect(mmap) fn find_lit(b:int, start:int, end:int, s:int, slen:int) -> int =
   let _s = wr_u64_le(b, 6032, s) in
   iterate(find_lit_step, span, 0 - 1, b) + ((_a + _e + _l + _s) & 0);
 
+/// gs_passport_integrity: find nl step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn find_nl_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let start = st_get(b, 6048) in
   buf_byte(b, start + i) == 10 ? (start + i) : (0 - 1);
 
+/// gs_passport_integrity: find nl [effect(mmap)] (b, start, end) -> int =.
 effect(mmap) fn find_nl(b:int, start:int, end:int) -> int =
   let span = end - start in
   span <= 0 ? (0 - 1) :
   let _a = st_set(b, 6048, start) in
   iterate(find_nl_step, span, 0 - 1, b) + (_a & 0);
 
+/// gs_passport_integrity: gpiw16 fmt u64 step [effect(mmap)] (v, i, b) -> int =.
 effect(mmap) fn gpiw16_fmt_u64_step(v:int, i:int, b:int) -> int =
   v == 0 ? 0 :
   let _w = buf_set_byte(b, 6131 - i, 48 + (v % 10)) in
   (v / 10) + (_w & 0);
 
+/// gs_passport_integrity: fmt u64 len step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn fmt_u64_len_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, 6131 - i) == 0 ? acc : (i + 1);
 
+/// gs_passport_integrity: write u64 [effect(write, mmap)] (b, v) -> int =.
 effect(write, mmap) fn write_u64(b:int, v:int) -> int =
   v == 0 ? sys_write(1, "0", 1) :
   let _z0 = wr_u64_le(b, 6112, 0) in
@@ -96,6 +110,7 @@ effect(write, mmap) fn write_u64(b:int, v:int) -> int =
   let dlen = iterate(fmt_u64_len_step, 20, 0, b) in
   sys_write(1, b + 6132 - dlen, dlen) + ((_z0 + _z1 + _z2 + _f) & 0);
 
+/// gs_passport_integrity: init strs [effect(mmap)] (b) -> int =.
 effect(mmap) fn init_strs(b:int) -> int =
   // 6144: "-parts/" (7)
   let _a6 = buf_pack8(b, 6144, 13356267877789741, 7) in
@@ -126,9 +141,11 @@ effect(mmap) fn init_strs(b:int) -> int =
   let _hu = buf_pack8(b, 6344, 119221572037166, 7) in
   ((_a6 + _b9_u0 + _b9 + _c0 + _c1 + _c2 + _c4 + _d5 + _e9_u0 + _e9 + _fe_u0 + _fe + _gg_u0 + _gg_u1 + _gg + _hu_u0 + _hu_u1 + _hu_u2 + _hu) & 0);
 
+/// gs_passport_integrity: path is mp [effect(mmap)] (b, plen) -> int =.
 effect(mmap) fn path_is_mp(b:int, plen:int) -> int =
   find_lit(b, 4352, 4352 + plen, b + 6144, 7) >= 0 ? 1 : 0;
 
+/// gs_passport_integrity: line has multi parts [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn line_has_multi_parts(b:int, ls:int, le:int) -> int =
   let p = find_lit(b, ls, le, b + 6160, 10) in
   p < 0 ? 0 :
@@ -136,11 +153,13 @@ effect(mmap) fn line_has_multi_parts(b:int, ls:int, le:int) -> int =
   rb < 0 ? 0 :
   find_lit(b, p + 10, rb, b + 6192, 1) >= 0 ? 1 : 0;
 
+/// gs_passport_integrity: copy path step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_path_step(acc:int, i:int, b:int) -> int =
   let ps = st_get(b, 6056) in
   let _w = buf_set_byte(b, 4352 + i, buf_byte(b, ps + i)) in
   acc + (_w & 0);
 
+/// gs_passport_integrity: extract path [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn extract_path(b:int, ls:int, le:int) -> int =
   let idp = find_lit(b, ls, le, b + 6208, 6) in
   idp < 0 ? 0 :
@@ -156,10 +175,12 @@ effect(mmap) fn extract_path(b:int, ls:int, le:int) -> int =
   let _l = st_set(b, 5976, plen) in
   1 + ((_p + _c + _z + _l) & 0);
 
+/// gs_passport_integrity: path safe [effect(mmap)] (b, plen) -> int =.
 effect(mmap) fn path_safe(b:int, plen:int) -> int =
   (plen <= 0 || buf_byte(b, 4352) == 47) ? 0 :
   find_lit(b, 4352, 4352 + plen, b + 6256, 2) >= 0 ? 0 : 1;
 
+/// gs_passport_integrity: parse dec step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn parse_dec_step(acc:int, i:int, b:int) -> int =
   st_get(b, 6060) == 1 ? acc :
   let c = buf_byte(b, st_get(b, 6056) + i) in
@@ -167,6 +188,7 @@ effect(mmap) fn parse_dec_step(acc:int, i:int, b:int) -> int =
   let _d = st_set(b, 6060, 1) in
   acc + (_d & 0);
 
+/// gs_passport_integrity: extract source bytes [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn extract_source_bytes(b:int, ls:int, le:int) -> int =
   let p = find_lit(b, ls, le, b + 6272, 15) in
   p < 0 ? (st_set(b, 6016, 0) & 0) :
@@ -181,6 +203,7 @@ effect(mmap) fn extract_source_bytes(b:int, ls:int, le:int) -> int =
   let _u2 = st_set(b, 6016, 1) in
   1 + ((_p + _d + _u1 + _u2) & 0);
 
+/// gs_passport_integrity: copy hex step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_hex_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let c = buf_byte(b, st_get(b, 6056) + i) in
@@ -189,6 +212,7 @@ effect(mmap) fn copy_hex_step(acc:int, i:int, b:int) -> int =
     1 + (_w & 0)
   ) : 0;
 
+/// gs_passport_integrity: extract source sha [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn extract_source_sha(b:int, ls:int, le:int) -> int =
   let p = find_lit(b, ls, le, b + 6288, 17) in
   p < 0 ? (st_set(b, 6020, 0) & 0) :
@@ -199,13 +223,16 @@ effect(mmap) fn extract_source_sha(b:int, ls:int, le:int) -> int =
   let _u = st_set(b, 6020, ok) in
   ok + ((_p + _u) & 0);
 
+/// gs_passport_integrity: last slash step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn last_slash_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, 4352 + i) == 47 ? i : acc;
 
+/// gs_passport_integrity: copy dir step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_dir_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 4864 + i, buf_byte(b, 4352 + i)) in
   acc + (_w & 0);
 
+/// gs_passport_integrity: set dir from path [effect(mmap)] (b, is_dir) -> int =.
 effect(mmap) fn set_dir_from_path(b:int, is_dir:int) -> int =
   let plen = st_get(b, 5976) in
   let dlen = is_dir == 1 ? plen : iterate(last_slash_step, plen, 0, b) in
@@ -219,10 +246,12 @@ effect(mmap) fn set_dir_from_path(b:int, is_dir:int) -> int =
     dlen + ((_c + _z + _l) & 0)
   );
 
+/// gs_passport_integrity: copy child dir step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_child_dir_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 5376 + i, buf_byte(b, 4864 + i)) in
   acc + (_w & 0);
 
+/// gs_passport_integrity: copy child name step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_child_name_step(acc:int, i:int, b:int) -> int =
   st_get(b, 6060) == 1 ? acc :
   let off = st_get(b, 6056) in
@@ -237,9 +266,11 @@ effect(mmap) fn copy_child_name_step(acc:int, i:int, b:int) -> int =
     (i + 1) + (_w & 0)
   );
 
+/// gs_passport_integrity: ends with gs (nptr, nlen) -> int =.
 fn ends_with_gs(nptr:int, nlen:int) -> int =
   (nlen >= 3 && buf_byte(nptr, nlen - 3) == 46 && buf_byte(nptr, nlen - 2) == 103 && buf_byte(nptr, nlen - 1) == 115) ? 1 : 0;
 
+/// gs_passport_integrity: dent step [effect(openat, close, mmap)] (sum, iter, b) -> int =.
 effect(openat, close, mmap) fn dent_step(sum:int, iter:int, b:int) -> int =
   st_get(b, 6080) == 1 ? sum :
   let pos = st_get(b, 6072) in
@@ -265,6 +296,7 @@ effect(openat, close, mmap) fn dent_step(sum:int, iter:int, b:int) -> int =
     sum + sz + (_cl & 0)
   ) : sum;
 
+/// gs_passport_integrity: sum dir step [effect(openat, close, getdents64, mmap)] (sum, iter, b) -> int =.
 effect(openat, close, getdents64, mmap) fn sum_dir_step(sum:int, iter:int, b:int) -> int =
   st_get(b, 6088) == 1 ? sum :
   let dfd = st_get(b, 6084) in
@@ -275,6 +307,7 @@ effect(openat, close, getdents64, mmap) fn sum_dir_step(sum:int, iter:int, b:int
   let _d = st_set(b, 6080, 0) in
   iterate(dent_step, 2048, sum, b) + ((_p + _n + _d) & 0);
 
+/// gs_passport_integrity: sum mp dir [effect(openat, close, getdents64, mmap)] (b, is_dir) -> int =.
 effect(openat, close, getdents64, mmap) fn sum_mp_dir(b:int, is_dir:int) -> int =
   let _d = set_dir_from_path(b, is_dir) in
   let dfd = sys_openat(0 - 100, b + 4864 + (_d & 0), 65536, 0) in
@@ -285,6 +318,7 @@ effect(openat, close, getdents64, mmap) fn sum_mp_dir(b:int, is_dir:int) -> int 
   let _cl = sys_close(dfd) in
   total + ((_fd + _dn + _cl) & 0);
 
+/// gs_passport_integrity: hash chunk step [effect(read, mmap)] (tot, iter, b) -> int =.
 effect(read, mmap) fn hash_chunk_step(tot:int, iter:int, b:int) -> int =
   st_get(b, 6108) == 1 ? tot :
   let fd = st_get(b, 6104) in
@@ -293,6 +327,7 @@ effect(read, mmap) fn hash_chunk_step(tot:int, iter:int, b:int) -> int =
   let _u = s256_update(b, b + 335872, nr) in
   tot + nr + (_u & 0);
 
+/// gs_passport_integrity: hash single file [effect(openat, read, close, mmap)] (b, path) -> int =.
 effect(openat, read, close, mmap) fn hash_single_file(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -309,6 +344,7 @@ effect(openat, read, close, mmap) fn hash_single_file(b:int, path:int) -> int =
   let _fn = s256_final_hex(b) in
   sz + ((_in + _fd + _dn + _cl + _fn) & 0);
 
+/// gs_passport_integrity: verify one line [effect(openat, read, close, getdents64, write, mmap)] (b, ls, le) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, ls:int, le:int) -> int =
   (le <= ls) ? 0 :
   let _ne = st_inc(b, 5952) in
@@ -358,6 +394,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     ) : ((_cs + _cl0 + _eb + _es) & 0)
   );
 
+/// gs_passport_integrity: scan line step [effect(openat, read, close, getdents64, write, mmap)] (acc, iter, b) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, iter:int, b:int) -> int =
   st_get(b, 6100) == 1 ? acc :
   let pos = st_get(b, 6092) in
@@ -370,6 +407,7 @@ effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, 
   let _np = st_set(b, 6092, next_pos) in
   acc + ((_v + _np) & 0);
 
+/// gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (
@@ -415,18 +453,21 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let _nl = sys_write(1, "\n", 1) in
   pass == 1 ? (0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _nl + _sc) & 0)) : 1;
 
+/// gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_lit_step(acc:int, i:int, b:int) -> int =
   let off = st_get(b, 6056) in
   let s = rd_u64_le(b, 6032) in
   let _w = buf_set_byte(b, off + i, buf_byte(s, i)) in
   acc + (_w & 0);
 
+/// gs_passport_integrity: copy lit [effect(mmap)] (b, off, s, len) -> int =.
 effect(mmap) fn copy_lit(b:int, off:int, s:int, len:int) -> int =
   let _o = st_set(b, 6056, off) in
   let _s = wr_u64_le(b, 6032, s) in
   let _c = iterate(copy_lit_step, len, 0, b) in
   len + ((_o + _s + _c) & 0);
 
+/// gs_passport_integrity: run selftest [effect(write, mmap)] (b) -> int =.
 effect(write, mmap) fn run_selftest(b:int) -> int =
   // s1 = "{\"id\":\"a\",\"path\":\"foo/bar.gs\",\"source_bytes\":42}" (46 B at 73728)
   let _tb_u0 = buf_pack8(b, 73728, 6999220690275082875, 8) in
@@ -458,9 +499,11 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
     1 + (_w & 0)
   );
 
+/// gs_passport_integrity: is selftest (p) -> int =.
 fn is_selftest(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101) ? 1 : 0;
 
+/// gs_passport_integrity: main [effect(openat, read, close, getdents64, write, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, getdents64, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let ac = cli_argc() in
   let b = sys_mmap_rw(2097152) in

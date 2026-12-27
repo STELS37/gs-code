@@ -21,13 +21,16 @@ import "std/policy-eval.gs"
 import "std/arena.gs"
 
 // Scalar RFC 4648 helpers mirroring std/codec_base.gs (avoids pulling ints/7 transitive std/*.gs in zero-libc CLI)
+/// [subs-health] sh b64 sextet(c:int) -> int.
 fn sh_b64_sextet(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 97 && c <= 122) ? (c - 71) :
   ((c >= 48 && c <= 57) ? (c + 4) :
   (c == 43 ? 62 : (c == 47 ? 63 : 0 - 1))));
 
+/// [subs-health] sh b64 pad2 ok(s1:int) -> int.
 fn sh_b64_pad2_ok(s1:int) -> int = (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
+/// [subs-health] sh b64 pad1 ok(s2:int) -> int.
 fn sh_b64_pad1_ok(s2:int) -> int = (s2 >= 0 && (s2 % 4) == 0) ? 1 : 0;
 
 effect(openat) fn w27_subh_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
@@ -49,6 +52,7 @@ fn sh_set(st:int, off:int, v:int) -> int = buf_set_u64(st, off, v) & 0;
 
 effect(mmap) fn sh_inc(st:int, off:int) -> int = sh_set(st, off, sh_get(st, off) + 1);
 
+/// [subs-health] sh argv step(i:int, k:int, idx:int, dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_argv_step(i:int, k:int, idx:int, dst:int) -> int =
   let c = cli_argv_byte(idx, i) & 255 in
@@ -64,6 +68,7 @@ fn sh_parse_min_uris_strict(p:int, n:int) -> int =
     (k_get_u32_le(p + 4096, 12) == 0 && std_in_range(v, 1, 10000) == 1) ? v : 0
   );
 
+/// [subs-health] sh fmt rev(acc:int, k:int, tmp:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_fmt_rev(acc:int, k:int, tmp:int) -> int =
   let cur = acc >> 16 in
@@ -72,10 +77,12 @@ fn sh_fmt_rev(acc:int, k:int, tmp:int) -> int =
   let u = sh_wb(tmp, len, 48 + (cur % 10)) in
   (((cur / 10) << 16) | (len + 1)) + u;
 
+/// [subs-health] sh rev copy(i:int, k:int, dst:int, tmp:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rev_copy(i:int, k:int, dst:int, tmp:int, n:int) -> int =
   i >= n ? i : (let u = sh_wb(dst, i, sh_cb(tmp, n - 1 - i)) in i + 1 + u);
 
+/// [subs-health] sh write u64(fd:int, v:int, tmp:int, out:int) -> int [effect(write, mmap)].
 effect(write, mmap)
 fn sh_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
   v == 0 ? (let u = sh_wb(out, 0, 48) in w27_subh_fx_write(fd, out, 1) + u) :
@@ -84,10 +91,12 @@ fn sh_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
   let u = iterate(sh_rev_copy, n + 1, 0, out, tmp, n) in
   w27_subh_fx_write(fd, out, n) + (u & 0);
 
+/// [subs-health] sh is ws(c:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 // Strip ASCII whitespace from raw buffer -> clean buffer
+/// [subs-health] sh strip step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_strip_step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int =
   let st = mem + 5120 in
@@ -99,6 +108,7 @@ fn sh_strip_step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int =
   i + 1 + (u & 0);
 
 // Validate & decode one 4-char RFC 4648 base64 quartet
+/// [subs-health] sh dec quartet(mem:int, g:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dec_quartet(mem:int, g:int) -> int =
   let st = mem + 5120 in
@@ -137,6 +147,7 @@ fn sh_dec_quartet(mem:int, g:int) -> int =
     sh_wb(out_b, op + 2, ((s2 & 3) << 6) | s3) +
     sh_set(st, 16, op + 3)) & 0);
 
+/// [subs-health] sh dec step(g:int, k:int, mem:int, groups:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dec_step(g:int, k:int, mem:int, groups:int) -> int =
   let st = mem + 5120 in
@@ -145,6 +156,7 @@ fn sh_dec_step(g:int, k:int, mem:int, groups:int) -> int =
   g + 1 + (u & 0);
 
 // Count occurrences of "://" in decoded bytes without printing content
+/// [subs-health] sh count uri step(i:int, k:int, mem:int, dec_len:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_count_uri_step(i:int, k:int, mem:int, dec_len:int) -> int =
   let st = mem + 5120 in
@@ -156,6 +168,7 @@ fn sh_count_uri_step(i:int, k:int, mem:int, dec_len:int) -> int =
 
 // Evaluate raw buffer (raw_ptr, raw_len, min_uris). Writes result into st:
 //   st+24 = uri_cnt, st+32 = reason code (0, 410, 411, 412)
+/// [subs-health] sh eval buf(mem:int, raw:int, raw_len:int, min_uris:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_eval_buf(mem:int, raw:int, raw_len:int, min_uris:int) -> int =
   let st = mem + 5120 in
@@ -178,6 +191,7 @@ fn sh_eval_buf(mem:int, raw:int, raw_len:int, min_uris:int) -> int =
   code + ((uz + us + ud + uc + ue) & 0);
 
 // Write structured diagnostic line (never logs URLs or payload)
+/// [subs-health] sh emit diag(mem:int, code:int, got:int, min_uris:int) -> int [effect(write, mmap)].
 effect(write, mmap)
 fn sh_emit_diag(mem:int, code:int, got:int, min_uris:int) -> int =
   let tmp = mem + 6144 in
@@ -194,11 +208,13 @@ fn sh_emit_diag(mem:int, code:int, got:int, min_uris:int) -> int =
   (u1 + u2 + u3 + u4 + u5) & 0;
 
 // Base64 of "a://x\n" (6 bytes) is "YTovL3gK" (8 bytes, exact 2 quartets, no padding)
+/// [subs-health] sh put b64 uri(buf:int, i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_put_b64_uri(buf:int, i:int) -> int =
   let o = i * 8 in
   ((buf_set_u64(buf, o, 5433367878943331417) & 0)) & 0;
 
+/// [subs-health] sh selftest(mem:int) -> int [effect(write, mmap)].
 effect(write, mmap)
 fn sh_selftest(mem:int) -> int =
   let tb = mem + 794624 in
@@ -230,26 +246,31 @@ fn sh_selftest(mem:int) -> int =
     let uw = sys_write(2, "GS_SUBS_HEALTH_SELFTEST=FAIL salt=131991\n", 41) in 2 + (uw & 0)
   );
 
+/// [subs-health] sh is selftest arg(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_is_selftest_arg(p:int, n:int) -> int =
   (n == 10 && buf_u64(p, 0) == 7310580710873705773 &&
    sh_cb(p,8)==115 && sh_cb(p,9)==116) ? 1 : 0;
 
+/// [subs-health] sh is help arg(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_is_help_arg(p:int, n:int) -> int =
   ((n == 2 && sh_cb(p,0)==45 && sh_cb(p,1)==104) ||
    (n == 6 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 &&
     sh_cb(p,3)==101 && sh_cb(p,4)==108 && sh_cb(p,5)==112)) ? 1 : 0;
 
+/// [subs-health] sh is file flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_is_file_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==102 &&
    sh_cb(p,3)==105 && sh_cb(p,4)==108 && sh_cb(p,5)==101) ? 1 : 0;
 
+/// [subs-health] sh is min uris flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_is_min_uris_flag(p:int, n:int) -> int =
   (n == 10 && buf_u64(p, 0) == 8247548244837346605 && sh_cb(p,8)==105 && sh_cb(p,9)==115) ? 1 : 0;
 
+/// [subs-health] sh check file(mem:int, min_uris:int) -> int [effect(openat, read, write, close, mmap)].
 effect(openat, read, write, close, mmap)
 fn sh_check_file(mem:int, min_uris:int) -> int =
   let fd = w27_subh_fx_open_ro(mem) in
@@ -262,6 +283,7 @@ fn sh_check_file(mem:int, min_uris:int) -> int =
     (code == 0 ? 0 : 2) + ((uc + ue) & 0)
   );
 
+/// [subs-health] sh emit invalid args() -> int [effect(write)].
 effect(write)
 fn sh_emit_invalid_args() -> int =
   let u = sys_write(2, "status=fail code=410 reason=invalid_args action=kept_old\n", 57) in
@@ -395,12 +417,14 @@ fn sh_hc_live(mem:int) -> int =
 
 // --- server-storage-gc-recovery-retention read-only dry-run port ---
 
+/// [subs-health] sh rr lit cid(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_cid(dst:int) -> int =
   let u0 = sh_set(dst,0,7815279654878782075) in
   let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,95)|sh_wb(dst,10,105)|sh_wb(dst,11,100)|sh_wb(dst,12,34)|sh_wb(dst,13,58) in
   14 + ((u0|u1) & 0);
 
+/// [subs-health] sh rr lit rsn(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_rsn(dst:int) -> int =
   let u0 = sh_set(dst,0,7957705928737956396) in
@@ -412,17 +436,20 @@ fn sh_rr_lit_rsn(dst:int) -> int =
   let u6 = sh_wb(dst,48,125) in
   49 + ((u0|u1|u2|u3|u4|u5|u6) & 0);
 
+/// [subs-health] sh rr lit status(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_status(dst:int) -> int =
   let u0 = sh_wb(dst,0,115)|sh_wb(dst,1,116)|sh_wb(dst,2,97)|sh_wb(dst,3,116)|sh_wb(dst,4,117)|sh_wb(dst,5,115) in
   6 + ((u0) & 0);
 
+/// [subs-health] sh rr lit manifest(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_manifest(dst:int) -> int =
   let u0 = sh_set(dst,0,8391162021251277165) in
   let u1 = sh_wb(dst,8,46)|sh_wb(dst,9,106)|sh_wb(dst,10,115)|sh_wb(dst,11,111)|sh_wb(dst,12,110) in
   13 + ((u0|u1) & 0);
 
+/// [subs-health] sh rr lit hdr(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_hdr(dst:int) -> int =
   let u0 = sh_set(dst,0,7954882391399604859) in
@@ -435,6 +462,7 @@ fn sh_rr_lit_hdr(dst:int) -> int =
   let u7 = sh_wb(dst,56,58)|sh_wb(dst,57,91) in
   58 + ((u0|u1|u2|u3|u4|u5|u6|u7) & 0);
 
+/// [subs-health] sh rr lit mid(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_mid(dst:int) -> int =
   let u0 = sh_set(dst,0,8387229063774874717) in
@@ -444,11 +472,13 @@ fn sh_rr_lit_mid(dst:int) -> int =
   let u4 = sh_wb(dst,32,58)|sh_wb(dst,33,91) in
   34 + ((u0|u1|u2|u3|u4) & 0);
 
+/// [subs-health] sh rr lit end(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_end(dst:int) -> int =
   let u0 = sh_wb(dst,0,93)|sh_wb(dst,1,125)|sh_wb(dst,2,10) in
   3 + ((u0) & 0);
 
+/// [subs-health] sh rr lit t1(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_t1(dst:int) -> int =
   let u0 = sh_set(dst,0,3256436976205836338) in
@@ -456,6 +486,7 @@ fn sh_rr_lit_t1(dst:int) -> int =
   let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
   20 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rr lit t2(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_t2(dst:int) -> int =
   let u0 = sh_set(dst,0,3256719550794838066) in
@@ -463,6 +494,7 @@ fn sh_rr_lit_t2(dst:int) -> int =
   let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
   20 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rr lit m1(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_m1(dst:int) -> int =
   let u0 = sh_set(dst,0,7954882391399604859) in
@@ -479,17 +511,20 @@ fn sh_rr_lit_m1(dst:int) -> int =
   let u11 = sh_wb(dst,88,116)|sh_wb(dst,89,109)|sh_wb(dst,90,112)|sh_wb(dst,91,47)|sh_wb(dst,92,120)|sh_wb(dst,93,34)|sh_wb(dst,94,125) in
   95 + ((u0|u1|u2|u3|u4|u5|u6|u7|u8|u9|u10|u11) & 0);
 
+/// [subs-health] sh rr lit st ok(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_st_ok(dst:int) -> int =
   let u0 = sh_set(dst,0,8515596002595332451) in
   let u1 = sh_set(dst,8,748834941414503013) in
   16 + ((u0|u1) & 0);
 
+/// [subs-health] sh rr lit st bad(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_st_bad(dst:int) -> int =
   let u0 = sh_set(dst,0,749689261916054896) in
   8 + ((u0) & 0);
 
+/// [subs-health] sh rr lit f1(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_f1(dst:int) -> int =
   let u0 = sh_set(dst,0,7311153517777005869) in
@@ -497,6 +532,7 @@ fn sh_rr_lit_f1(dst:int) -> int =
   let u2 = sh_wb(dst,16,116)|sh_wb(dst,17,105)|sh_wb(dst,18,111)|sh_wb(dst,19,110)|sh_wb(dst,20,120) in
   21 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rr lit f2(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_lit_f2(dst:int) -> int =
   let u0 = sh_set(dst,0,7311153517777005869) in
@@ -586,6 +622,7 @@ effect(mmap)
 fn sh_rr_append_ch(dst:int, off:int, cap:int, ch:int) -> int =
   off < cap ? (let _u = sh_wb(dst, off, ch) in off + 1 + (_u & 0)) : off;
 
+/// [subs-health] sh rr copy step(i:int, k:int, dst:int, src:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let _u = sh_wb(dst, i, sh_cb(src, i)) in i + 1 + (_u & 0));
@@ -597,6 +634,7 @@ fn sh_rr_append_bytes(dst:int, off:int, cap:int, src:int, len:int) -> int =
   let n = rem <= 0 ? 0 : (len < rem ? len : rem) in
   off + iterate(sh_rr_copy_step, n + 1, 0, dst + off, src, n);
 
+/// [subs-health] sh rr json str step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_json_str_step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> int =
   let i = acc >> 32 in
@@ -615,6 +653,7 @@ fn sh_rr_append_json_str(dst:int, off:int, cap:int, src:int, len:int) -> int =
   let acc = iterate(sh_rr_json_str_step, len + 1, c0, dst, cap, src, len) in
   sh_rr_append_ch(dst, acc & 4294967295, cap, 34);
 
+/// [subs-health] sh rr eq step(acc:int, k:int, buf:int, pos:int, lit:int, klen:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_eq_step(acc:int, k:int, buf:int, pos:int, lit:int, klen:int) -> int =
   let i = acc >> 1 in
@@ -629,6 +668,7 @@ effect(mmap)
 fn sh_rr_eq_at(buf:int, pos:int, n:int, lit:int, klen:int) -> int =
   pos + klen > n ? 0 : (iterate(sh_rr_eq_step, klen + 1, 1, buf, pos, lit, klen) & 1);
 
+/// [subs-health] sh rr ws step(i:int, k:int, buf:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_ws_step(i:int, k:int, buf:int, n:int) -> int =
   i >= n ? i : (sh_is_ws(sh_cb(buf, i)) == 1 ? i + 1 : i);
@@ -638,6 +678,7 @@ effect(mmap)
 fn sh_rr_skip_ws(buf:int, pos:int, n:int) -> int =
   iterate(sh_rr_ws_step, n - pos + 1, pos, buf, n);
 
+/// [subs-health] sh rr find key step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_find_key_step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int =
   let found = acc >> 32 in
@@ -656,6 +697,7 @@ fn sh_rr_find_json_key(buf:int, n:int, lit:int, klen:int) -> int =
   let res = iterate(sh_rr_find_key_step, n + 1, 0, buf, n, lit, klen) >> 32 in
   res == 0 ? (0 - 1) : (res - 1);
 
+/// [subs-health] sh rr get str step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_get_str_step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> int =
   let done = (acc >> 48) & 1 in
@@ -680,6 +722,7 @@ fn sh_rr_json_get_str(buf:int, n:int, lit:int, klen:int, out:int, out_cap:int) -
     ((acc >> 48) & 1) == 1 ? (acc & 16777215) : (0 - 1)
   );
 
+/// [subs-health] sh rr get int step(acc:int, k:int, buf:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_get_int_step(acc:int, k:int, buf:int, n:int) -> int =
   let i = acc >> 48 in
@@ -699,6 +742,7 @@ fn sh_rr_json_get_int(buf:int, n:int, lit:int, klen:int) -> int =
     ((acc >> 40) & 255) > 0 ? (acc & 1099511627775) : (0 - 1)
   );
 
+/// [subs-health] sh rr trim step(n:int, k:int, buf:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_trim_step(n:int, k:int, buf:int) -> int =
   n <= 0 ? 0 : (sh_is_ws(sh_cb(buf, n - 1)) == 1 ? n - 1 : n);
@@ -847,6 +891,7 @@ fn sh_rr_eval_entry(mem:int, dlen:int, name:int, nlen:int) -> int =
     )
   );
 
+/// [subs-health] sh rr cstr step(i:int, k:int, p:int, cap:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_cstr_step(i:int, k:int, p:int, cap:int) -> int =
   (i >= cap || sh_cb(p, i) == 0) ? i : i + 1;
@@ -856,6 +901,7 @@ effect(mmap)
 fn sh_rr_cstr_len(p:int, cap:int) -> int =
   iterate(sh_rr_cstr_step, cap + 1, 0, p, cap);
 
+/// [subs-health] sh rr dent step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_rr_dent_step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int =
   pos + 19 > nr ? nr : (
@@ -869,6 +915,7 @@ fn sh_rr_dent_step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int 
     )
   );
 
+/// [subs-health] sh rr batch step(done:int, k:int, mem:int, fd:int, dlen:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_rr_batch_step(done:int, k:int, mem:int, fd:int, dlen:int) -> int =
   done == 1 ? 1 : (
@@ -912,6 +959,7 @@ fn sh_rr_scan_dir(mem:int, dlen:int) -> int =
     (_b + _cl + uw + _z0 + _ct + _z1) & 0
   );
 
+/// [subs-health] sh rr cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 48) & 1 in
@@ -974,6 +1022,7 @@ fn sh_rr_selftest(mem:int) -> int =
 
 // --- server-storage-gc-recovery-canary read-only preflight port ---
 
+/// [subs-health] sh rc lit def key(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_def_key(dst:int) -> int =
   let u0 = sh_set(dst,0,8243121340340790575) in
@@ -983,6 +1032,7 @@ fn sh_rc_lit_def_key(dst:int) -> int =
   let u4 = sh_wb(dst,32,107)|sh_wb(dst,33,101)|sh_wb(dst,34,121)|sh_wb(dst,35,0) in
   36 + ((u0|u1|u2|u3|u4) & 0);
 
+/// [subs-health] sh rc lit def lock(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_def_lock(dst:int) -> int =
   let u0 = sh_set(dst,0,7165064483208001071) in
@@ -993,53 +1043,63 @@ fn sh_rc_lit_def_lock(dst:int) -> int =
   let u5 = sh_wb(dst,40,107)|sh_wb(dst,41,0) in
   42 + ((u0|u1|u2|u3|u4|u5) & 0);
 
+/// [subs-health] sh rc lit p1(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_p1(dst:int) -> int =
   let u0 = sh_set(dst,0,7955998172649846063) in
   let u1 = sh_wb(dst,8,47) in
   9 + ((u0|u1) & 0);
 
+/// [subs-health] sh rc lit p2(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_p2(dst:int) -> int =
   let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,98)|sh_wb(dst,2,105)|sh_wb(dst,3,110)|sh_wb(dst,4,47) in
   5 + ((u0) & 0);
 
+/// [subs-health] sh rc lit p3(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_p3(dst:int) -> int =
   let u0 = sh_set(dst,0,7165064483209180463) in
   let u1 = sh_wb(dst,8,97)|sh_wb(dst,9,108)|sh_wb(dst,10,47)|sh_wb(dst,11,98)|sh_wb(dst,12,105)|sh_wb(dst,13,110)|sh_wb(dst,14,47) in
   15 + ((u0|u1) & 0);
 
+/// [subs-health] sh rc lit t tar(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_tar(dst:int) -> int =
   let u0 = sh_wb(dst,0,116)|sh_wb(dst,1,97)|sh_wb(dst,2,114) in
   3 + ((u0) & 0);
 
+/// [subs-health] sh rc lit t zstd(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_zstd(dst:int) -> int =
   let u0 = sh_wb(dst,0,122)|sh_wb(dst,1,115)|sh_wb(dst,2,116)|sh_wb(dst,3,100) in
   4 + ((u0) & 0);
 
+/// [subs-health] sh rc lit t gpg(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_gpg(dst:int) -> int =
   let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,112)|sh_wb(dst,2,103) in
   3 + ((u0) & 0);
 
+/// [subs-health] sh rc lit t git(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_git(dst:int) -> int =
   let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,105)|sh_wb(dst,2,116) in
   3 + ((u0) & 0);
 
+/// [subs-health] sh rc lit t gh(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_gh(dst:int) -> int =
   let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,104) in
   2 + ((u0) & 0);
 
+/// [subs-health] sh rc lit t diff(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_t_diff(dst:int) -> int =
   let u0 = sh_wb(dst,0,100)|sh_wb(dst,1,105)|sh_wb(dst,2,102)|sh_wb(dst,3,102) in
   4 + ((u0) & 0);
 
+/// [subs-health] sh rc lit f1(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_f1(dst:int) -> int =
   let u0 = sh_set(dst,0,7311153517777005869) in
@@ -1047,6 +1107,7 @@ fn sh_rc_lit_f1(dst:int) -> int =
   let u2 = sh_wb(dst,16,121)|sh_wb(dst,17,120) in
   18 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rc lit f2(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_f2(dst:int) -> int =
   let u0 = sh_set(dst,0,7311153517777005869) in
@@ -1055,6 +1116,7 @@ fn sh_rc_lit_f2(dst:int) -> int =
   let u3 = sh_wb(dst,24,115)|sh_wb(dst,25,116)|sh_wb(dst,26,120) in
   27 + ((u0|u1|u2|u3) & 0);
 
+/// [subs-health] sh rc lit j hdr(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_hdr(dst:int) -> int =
   let u0 = sh_set(dst,0,4189022085448540795) in
@@ -1063,18 +1125,21 @@ fn sh_rc_lit_j_hdr(dst:int) -> int =
   let u3 = sh_wb(dst,24,107)|sh_wb(dst,25,34)|sh_wb(dst,26,58) in
   27 + ((u0|u1|u2|u3) & 0);
 
+/// [subs-health] sh rc lit j km(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_km(dst:int) -> int =
   let u0 = sh_set(dst,0,8029178685668663852) in
   let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
   15 + ((u0|u1) & 0);
 
+/// [subs-health] sh rc lit j ks(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_ks(dst:int) -> int =
   let u0 = sh_set(dst,0,7598521971301360172) in
   let u1 = sh_wb(dst,8,122)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
   15 + ((u0|u1) & 0);
 
+/// [subs-health] sh rc lit j lf(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_lf(dst:int) -> int =
   let u0 = sh_set(dst,0,8313481511964516908) in
@@ -1082,6 +1147,7 @@ fn sh_rc_lit_j_lf(dst:int) -> int =
   let u2 = sh_wb(dst,16,102)|sh_wb(dst,17,114)|sh_wb(dst,18,101)|sh_wb(dst,19,101)|sh_wb(dst,20,34) in
   21 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rc lit j la(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_la(dst:int) -> int =
   let u0 = sh_set(dst,0,8313481511964516908) in
@@ -1089,6 +1155,7 @@ fn sh_rc_lit_j_la(dst:int) -> int =
   let u2 = sh_wb(dst,16,97)|sh_wb(dst,17,98)|sh_wb(dst,18,115)|sh_wb(dst,19,101)|sh_wb(dst,20,110)|sh_wb(dst,21,116)|sh_wb(dst,22,34) in
   23 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rc lit j lb(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_lb(dst:int) -> int =
   let u0 = sh_set(dst,0,8313481511964516908) in
@@ -1096,12 +1163,14 @@ fn sh_rc_lit_j_lb(dst:int) -> int =
   let u2 = sh_wb(dst,16,98)|sh_wb(dst,17,117)|sh_wb(dst,18,115)|sh_wb(dst,19,121)|sh_wb(dst,20,34) in
   21 + ((u0|u1|u2) & 0);
 
+/// [subs-health] sh rc lit j to(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_to(dst:int) -> int =
   let u0 = sh_set(dst,0,6877960281791930924) in
   let u1 = sh_wb(dst,8,111)|sh_wb(dst,9,107)|sh_wb(dst,10,34)|sh_wb(dst,11,58) in
   12 + ((u0|u1) & 0);
 
+/// [subs-health] sh rc lit j tt(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_tt(dst:int) -> int =
   let u0 = sh_set(dst,0,6877960281791930924) in
@@ -1110,11 +1179,13 @@ fn sh_rc_lit_j_tt(dst:int) -> int =
   let u3 = sh_wb(dst,24,34)|sh_wb(dst,25,58)|sh_wb(dst,26,34) in
   27 + ((u0|u1|u2|u3) & 0);
 
+/// [subs-health] sh rc lit j ok(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_ok(dst:int) -> int =
   let u0 = sh_wb(dst,0,111)|sh_wb(dst,1,107)|sh_wb(dst,2,34)|sh_wb(dst,3,125)|sh_wb(dst,4,10) in
   5 + ((u0) & 0);
 
+/// [subs-health] sh rc lit j fail(dst:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_lit_j_fail(dst:int) -> int =
   let u0 = sh_wb(dst,0,102)|sh_wb(dst,1,97)|sh_wb(dst,2,105)|sh_wb(dst,3,108)|sh_wb(dst,4,34)|sh_wb(dst,5,125)|sh_wb(dst,6,10) in
@@ -1229,6 +1300,7 @@ fn sh_rc_run_preflight(mem:int) -> int =
   let uw = sys_write(1, out, o11) in
   (all_ok == 1 ? 0 : 75) + (uw & 0);
 
+/// [subs-health] sh rc cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -1280,21 +1352,29 @@ fn sh_rc_selftest(mem:int) -> int =
 effect(write)
 
 // --- Priority 3: read-only --offsite-proof-health (globalsystem-mail-offsite-proof-health.timer) ---
+/// [subs-health] sh oph is flag(buf:int, n:int) -> int.
 fn sh_oph_is_flag(buf:int, n:int) -> int =
   (n == 22 && buf_u64(buf, 0) == 8388362664596679981 && buf_u64(buf, 8) == 3271424703783251301 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104) ? 1 : 0;
+/// [subs-health] sh oph is selftest flag(buf:int, n:int) -> int.
 fn sh_oph_is_selftest_flag(buf:int, n:int) -> int =
   (n == 31 && buf_u64(buf, 0) == 8388362664596679981 && buf_u64(buf, 8) == 3271424703783251301 && buf_u64(buf, 16) == 8299404537557509480 && sh_cb(buf, 24) == 101 && sh_cb(buf, 25) == 108 && sh_cb(buf, 26) == 102 && sh_cb(buf, 27) == 116 && sh_cb(buf, 28) == 101 && sh_cb(buf, 29) == 115 && sh_cb(buf, 30) == 116) ? 1 : 0;
+/// [subs-health] sh oph is local flag(buf:int, n:int) -> int.
 fn sh_oph_is_local_flag(buf:int, n:int) -> int =
   (n == 14 && buf_u64(buf, 0) == 3273098108890524973 && sh_cb(buf, 8) == 109 && sh_cb(buf, 9) == 97 && sh_cb(buf, 10) == 114 && sh_cb(buf, 11) == 107 && sh_cb(buf, 12) == 101 && sh_cb(buf, 13) == 114) ? 1 : 0;
+/// [subs-health] sh oph is offsite flag(buf:int, n:int) -> int.
 fn sh_oph_is_offsite_flag(buf:int, n:int) -> int =
   (n == 15 && buf_u64(buf, 0) == 8388362664596679981 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102) ? 1 : 0;
+/// [subs-health] sh oph is tag ok(buf:int, n:int) -> int.
 fn sh_oph_is_tag_ok(buf:int, n:int) -> int =
   (n == 13 && buf_u64(buf, 0) == 7957698008935129453 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 116 && sh_cb(buf, 10) == 101 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 109) ? 1 : 0;
+/// [subs-health] sh oph is root ok(buf:int, n:int) -> int.
 fn sh_oph_is_root_ok(buf:int, n:int) -> int =
   (n == 9 && buf_u64(buf, 0) == 7593470497273247279 && sh_cb(buf, 8) == 108) ? 1 : 0;
+/// [subs-health] sh oph is backend ok(buf:int, n:int) -> int.
 fn sh_oph_is_backend_ok(buf:int, n:int) -> int =
   (n == 27 && buf_u64(buf, 0) == 8227340350678919527 && buf_u64(buf, 8) == 7092937843126072165 && buf_u64(buf, 16) == 8244240634872030570 && sh_cb(buf, 24) == 114 && sh_cb(buf, 25) == 111 && sh_cb(buf, 26) == 114) ? 1 : 0;
 
+/// [subs-health] sh oph lit f1(dst:int) -> int.
 fn sh_oph_lit_f1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8388362664596679981) in
   let _p1 = sh_set(dst, 8, 3271424703783251301) in
@@ -1306,12 +1386,14 @@ fn sh_oph_lit_f1(dst:int) -> int =
   let _p7 = sh_wb(dst, 21, 104) in
   let _p8 = sh_wb(dst, 22, 0) in
   22 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh oph lit f2(dst:int) -> int.
 fn sh_oph_lit_f2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8388362664596679981) in
   let _p1 = sh_set(dst, 8, 3271424703783251301) in
   let _p2 = sh_set(dst, 16, 8299404537557509480) in
   let _p3 = sh_set(dst, 24, 32777976880196709) in
   31 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh oph lit def local(dst:int) -> int.
 fn sh_oph_lit_def_local(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7091318039309809199) in
   let _p1 = sh_set(dst, 8, 3274791438451569455) in
@@ -1328,6 +1410,7 @@ fn sh_oph_lit_def_local(dst:int) -> int =
   let _p12 = sh_wb(dst, 68, 110) in
   let _p13 = sh_wb(dst, 69, 0) in
   69 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11 | _p12 | _p13) & 0);
+/// [subs-health] sh oph lit def offsite(dst:int) -> int.
 fn sh_oph_lit_def_offsite(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7091318039309809199) in
   let _p1 = sh_set(dst, 8, 3274791438451569455) in
@@ -1344,6 +1427,7 @@ fn sh_oph_lit_def_offsite(dst:int) -> int =
   let _p12 = sh_wb(dst, 68, 110) in
   let _p13 = sh_wb(dst, 69, 0) in
   69 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11 | _p12 | _p13) & 0);
+/// [subs-health] sh oph lit k schema(dst:int) -> int.
 fn sh_oph_lit_k_schema(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 115) in
   let _u1 = sh_wb(dst, 1, 99) in
@@ -1353,24 +1437,29 @@ fn sh_oph_lit_k_schema(dst:int) -> int =
   let _u5 = sh_wb(dst, 5, 97) in
   let _uz = sh_wb(dst, 6, 0) in
   6 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _uz) & 0);
+/// [subs-health] sh oph lit k tag(dst:int) -> int.
 fn sh_oph_lit_k_tag(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 116) in
   let _u1 = sh_wb(dst, 1, 97) in
   let _u2 = sh_wb(dst, 2, 103) in
   let _uz = sh_wb(dst, 3, 0) in
   3 + ((_u0 + _u1 + _u2 + _uz) & 0);
+/// [subs-health] sh oph lit k root(dst:int) -> int.
 fn sh_oph_lit_k_root(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8029762414791188845) in
   let _p1 = sh_wb(dst, 8, 116) in
   let _p2 = sh_wb(dst, 9, 0) in
   9 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh oph lit k backend(dst:int) -> int.
 fn sh_oph_lit_k_backend(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 28268879543492962) in
   7 + ((_p0) & 0);
+/// [subs-health] sh oph lit k gen(dst:int) -> int.
 fn sh_oph_lit_k_gen(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7310575239085057383) in
   let _p1 = sh_set(dst, 8, 29382727856119652) in
   15 + ((_p0 | _p1) & 0);
+/// [subs-health] sh oph lit j ok hdr(dst:int) -> int.
 fn sh_oph_lit_j_ok_hdr(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7020378893159965307) in
   let _p1 = sh_set(dst, 8, 7022364309584951842) in
@@ -1385,6 +1474,7 @@ fn sh_oph_lit_j_ok_hdr(dst:int) -> int =
   let _p10 = sh_wb(dst, 45, 58) in
   let _p11 = sh_wb(dst, 46, 0) in
   46 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11) & 0);
+/// [subs-health] sh oph lit j ng hdr(dst:int) -> int.
 fn sh_oph_lit_j_ng_hdr(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7020378893159965307) in
   let _p1 = sh_set(dst, 8, 7022364309584951842) in
@@ -1395,6 +1485,7 @@ fn sh_oph_lit_j_ng_hdr(dst:int) -> int =
   let _p6 = sh_wb(dst, 48, 58) in
   let _p7 = sh_wb(dst, 49, 0) in
   49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh oph lit j lo(dst:int) -> int.
 fn sh_oph_lit_j_lo(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6875977810786918956) in
   let _p1 = sh_wb(dst, 8, 111) in
@@ -1403,6 +1494,7 @@ fn sh_oph_lit_j_lo(dst:int) -> int =
   let _p4 = sh_wb(dst, 11, 58) in
   let _p5 = sh_wb(dst, 12, 0) in
   12 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh oph lit j oo(dst:int) -> int.
 fn sh_oph_lit_j_oo(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8388362664596677164) in
   let _p1 = sh_wb(dst, 8, 101) in
@@ -1413,6 +1505,7 @@ fn sh_oph_lit_j_oo(dst:int) -> int =
   let _p6 = sh_wb(dst, 13, 58) in
   let _p7 = sh_wb(dst, 14, 0) in
   14 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh oph lit j la(dst:int) -> int.
 fn sh_oph_lit_j_la(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6875977810786918956) in
   let _p1 = sh_wb(dst, 8, 97) in
@@ -1422,10 +1515,12 @@ fn sh_oph_lit_j_la(dst:int) -> int =
   let _p5 = sh_wb(dst, 12, 58) in
   let _p6 = sh_wb(dst, 13, 0) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh oph lit j oa(dst:int) -> int.
 fn sh_oph_lit_j_oa(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8388362664596677164) in
   let _p1 = sh_set(dst, 8, 16363367570693989) in
   15 + ((_p0 | _p1) & 0);
+/// [subs-health] sh oph lit j t(dst:int) -> int.
 fn sh_oph_lit_j_t(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7310590610773254700) in
   let _p1 = sh_set(dst, 8, 8315164890018966879) in
@@ -1439,6 +1534,7 @@ fn sh_oph_lit_j_t(dst:int) -> int =
   let _p9 = sh_wb(dst, 44, 10) in
   let _p10 = sh_wb(dst, 45, 0) in
   45 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10) & 0);
+/// [subs-health] sh oph lit j f(dst:int) -> int.
 fn sh_oph_lit_j_f(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7310590610773254700) in
   let _p1 = sh_set(dst, 8, 8315164890018966879) in
@@ -1454,6 +1550,7 @@ fn sh_oph_lit_j_f(dst:int) -> int =
   let _p11 = sh_wb(dst, 46, 0) in
   46 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11) & 0);
 
+/// [subs-health] sh oph path step(acc:int, i:int, buf:int, n:int) -> int.
 fn sh_oph_path_step(acc:int, i:int, buf:int, n:int) -> int =
   let bad = (acc >> 32) & 1 in
   (bad == 1 || i >= n) ? acc : (
@@ -1468,6 +1565,7 @@ fn sh_oph_path_safe(buf:int, n:int) -> int =
     ((acc >> 32) & 1) == 1 ? 0 : 1
   );
 
+/// [subs-health] sh oph u64 rev step(acc:int, i:int, tmp:int) -> int.
 fn sh_oph_u64_rev_step(acc:int, i:int, tmp:int) -> int =
   let v = acc >> 16 in
   let n = acc & 65535 in
@@ -1477,12 +1575,14 @@ fn sh_oph_u64_rev_step(acc:int, i:int, tmp:int) -> int =
     ((v / 10) << 16) | ((n + 1) + (_w & 0))
   );
 
+/// [subs-health] sh oph u64 copy step(off:int, i:int, out:int, tmp:int, n:int) -> int.
 fn sh_oph_u64_copy_step(off:int, i:int, out:int, tmp:int, n:int) -> int =
   (i >= n || off >= 1000) ? off : (
     let _w = sh_wb(out, off, sh_cb(tmp, n - 1 - i)) in
     (off + 1) + (_w & 0)
   );
 
+/// [subs-health] sh oph append i64(out:int, off:int, cap:int, tmp:int, v:int) -> int.
 fn sh_oph_append_i64(out:int, off:int, cap:int, tmp:int, v:int) -> int =
   v == 0 ? sh_rr_append_ch(out, off, cap, 48) : (
     let neg = v < 0 ? 1 : 0 in
@@ -1564,6 +1664,7 @@ fn sh_oph_run(mem:int) -> int =
   let uw = sys_write(1, out, o11) in
   (all_ok == 1 ? 0 : 2) + ((_ct + uw) & 0);
 
+/// [subs-health] sh oph cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_oph_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -1616,13 +1717,17 @@ fn sh_oph_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_OFFSITE_PROOF_HEALTH_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
 
 // --- Priority 4: read-only --trading-provenance (server-storage-gc-trading-provenance.timer) ---
+/// [subs-health] sh tp is flag(buf:int, n:int) -> int.
 fn sh_tp_is_flag(buf:int, n:int) -> int =
   (n == 20 && buf_u64(buf, 0) == 7956000586421513517 && buf_u64(buf, 8) == 7954894537853250919 && sh_cb(buf, 16) == 97 && sh_cb(buf, 17) == 110 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 101) ? 1 : 0;
+/// [subs-health] sh tp is selftest flag(buf:int, n:int) -> int.
 fn sh_tp_is_selftest_flag(buf:int, n:int) -> int =
   (n == 29 && buf_u64(buf, 0) == 7956000586421513517 && buf_u64(buf, 8) == 7954894537853250919 && buf_u64(buf, 16) == 7810775767555731041 && sh_cb(buf, 24) == 102 && sh_cb(buf, 25) == 116 && sh_cb(buf, 26) == 101 && sh_cb(buf, 27) == 115 && sh_cb(buf, 28) == 116) ? 1 : 0;
+/// [subs-health] sh tp is root flag(buf:int, n:int) -> int.
 fn sh_tp_is_root_flag(buf:int, n:int) -> int =
   (n == 6 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 114 && sh_cb(buf, 3) == 111 && sh_cb(buf, 4) == 111 && sh_cb(buf, 5) == 116) ? 1 : 0;
 
+/// [subs-health] sh tp lit f1(dst:int) -> int.
 fn sh_tp_lit_f1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7956000586421513517) in
   let _p1 = sh_set(dst, 8, 7954894537853250919) in
@@ -1632,6 +1737,7 @@ fn sh_tp_lit_f1(dst:int) -> int =
   let _p5 = sh_wb(dst, 19, 101) in
   let _p6 = sh_wb(dst, 20, 0) in
   20 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh tp lit f2(dst:int) -> int.
 fn sh_tp_lit_f2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7956000586421513517) in
   let _p1 = sh_set(dst, 8, 7954894537853250919) in
@@ -1643,6 +1749,7 @@ fn sh_tp_lit_f2(dst:int) -> int =
   let _p7 = sh_wb(dst, 28, 116) in
   let _p8 = sh_wb(dst, 29, 0) in
   29 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh tp lit def root(dst:int) -> int.
 fn sh_tp_lit_def_root(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8030604434708001583) in
   let _p1 = sh_set(dst, 8, 8247268990542636394) in
@@ -1650,6 +1757,7 @@ fn sh_tp_lit_def_root(dst:int) -> int =
   let _p3 = sh_wb(dst, 24, 98) in
   let _p4 = sh_wb(dst, 25, 0) in
   25 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh tp lit s auth(dst:int) -> int.
 fn sh_tp_lit_s_auth(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8242826671492722479) in
   let _p1 = sh_set(dst, 8, 7811043232248591977) in
@@ -1661,6 +1769,7 @@ fn sh_tp_lit_s_auth(dst:int) -> int =
   let _p7 = sh_wb(dst, 21, 104) in
   let _p8 = sh_wb(dst, 22, 0) in
   22 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh tp lit s keep(dst:int) -> int.
 fn sh_tp_lit_s_keep(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8099005053021482799) in
   let _p1 = sh_set(dst, 8, 7959393743410590319) in
@@ -1671,6 +1780,7 @@ fn sh_tp_lit_s_keep(dst:int) -> int =
   let _p6 = sh_wb(dst, 34, 116) in
   let _p7 = sh_wb(dst, 35, 0) in
   35 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh tp lit s rb(dst:int) -> int.
 fn sh_tp_lit_s_rb(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7813589426636877615) in
   let _p1 = sh_set(dst, 8, 8242536657851605612) in
@@ -1680,6 +1790,7 @@ fn sh_tp_lit_s_rb(dst:int) -> int =
   let _p5 = sh_wb(dst, 26, 110) in
   let _p6 = sh_wb(dst, 27, 0) in
   27 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh tp lit s c1(dst:int) -> int.
 fn sh_tp_lit_s_c1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8391102626332238895) in
   let _p1 = sh_wb(dst, 8, 114) in
@@ -1688,15 +1799,18 @@ fn sh_tp_lit_s_c1(dst:int) -> int =
   let _p4 = sh_wb(dst, 11, 109) in
   let _p5 = sh_wb(dst, 12, 0) in
   12 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh tp lit s c2(dst:int) -> int.
 fn sh_tp_lit_s_c2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8319400234612781615) in
   let _p1 = sh_wb(dst, 8, 0) in
   8 + ((_p0 | _p1) & 0);
+/// [subs-health] sh tp lit s c3(dst:int) -> int.
 fn sh_tp_lit_s_c3(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8531277164734145583) in
   let _p1 = sh_set(dst, 8, 8602282311380397669) in
   let _p2 = sh_wb(dst, 16, 0) in
   16 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh tp lit j ok(dst:int) -> int.
 fn sh_tp_lit_j_ok(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7020378893159965307) in
   let _p1 = sh_set(dst, 8, 7237123119745415714) in
@@ -1715,6 +1829,7 @@ fn sh_tp_lit_j_ok(dst:int) -> int =
   let _p14 = sh_wb(dst, 84, 58) in
   let _p15 = sh_wb(dst, 85, 0) in
   85 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11 | _p12 | _p13 | _p14 | _p15) & 0);
+/// [subs-health] sh tp lit j fc(dst:int) -> int.
 fn sh_tp_lit_j_fc(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7020378893159965307) in
   let _p1 = sh_set(dst, 8, 7237123119745415714) in
@@ -1730,11 +1845,13 @@ fn sh_tp_lit_j_fc(dst:int) -> int =
   let _p11 = sh_wb(dst, 60, 58) in
   let _p12 = sh_wb(dst, 61, 0) in
   61 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11 | _p12) & 0);
+/// [subs-health] sh tp lit j au(dst:int) -> int.
 fn sh_tp_lit_j_au(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8245924292133462572) in
   let _p1 = sh_set(dst, 8, 4189028729495319657) in
   let _p2 = sh_wb(dst, 16, 0) in
   16 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh tp lit j kp(dst:int) -> int.
 fn sh_tp_lit_j_kp(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8025256641793040940) in
   let _p1 = sh_wb(dst, 8, 107) in
@@ -1742,10 +1859,12 @@ fn sh_tp_lit_j_kp(dst:int) -> int =
   let _p3 = sh_wb(dst, 10, 58) in
   let _p4 = sh_wb(dst, 11, 0) in
   11 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh tp lit j rb(dst:int) -> int.
 fn sh_tp_lit_j_rb(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7017290382378672684) in
   let _p1 = sh_set(dst, 8, 16363393474587491) in
   15 + ((_p0 | _p1) & 0);
+/// [subs-health] sh tp lit j co(dst:int) -> int.
 fn sh_tp_lit_j_co(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8025243486475461164) in
   let _p1 = sh_wb(dst, 8, 107) in
@@ -1753,6 +1872,7 @@ fn sh_tp_lit_j_co(dst:int) -> int =
   let _p3 = sh_wb(dst, 10, 58) in
   let _p4 = sh_wb(dst, 11, 0) in
   11 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh tp lit j end(dst:int) -> int.
 fn sh_tp_lit_j_end(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8385531456665100844) in
   let _p1 = sh_set(dst, 8, 9021618398074860655) in
@@ -1764,6 +1884,7 @@ fn sh_tp_lit_j_end(dst:int) -> int =
 fn sh_tp_copy_step(off:int, i:int, dst:int, src:int, len:int) -> int =
   (i >= len || off >= 1020) ? off : (let _w = sh_wb(dst, off, sh_cb(src, i)) in (off + 1) + (_w & 0));
 
+/// [subs-health] sh tp join(dst:int, root:int, rlen:int, suf:int, slen:int) -> int.
 fn sh_tp_join(dst:int, root:int, rlen:int, suf:int, slen:int) -> int =
   let o1 = iterate(sh_tp_copy_step, 760, 0, dst, root, rlen) in
   let o2 = iterate(sh_tp_copy_step, 250, o1, dst, suf, slen) in
@@ -1788,20 +1909,24 @@ fn sh_tp_json_head_step(acc:int, i:int, buf:int, n:int) -> int =
     )
   );
 
+/// [subs-health] sh tp json head ok(buf:int, n:int) -> int.
 fn sh_tp_json_head_ok(buf:int, n:int) -> int =
   n <= 0 ? 0 : (
     let acc = iterate(sh_tp_json_head_step, 256, 0, buf, n) in
     ((acc >> 32) == 1) ? 1 : 0
   );
 
+/// [subs-health] sh tp stat dir(pathp:int, sb:int) -> int [effect(openat, close, mmap)].
 effect(openat, close, mmap)
 fn sh_tp_stat_dir(pathp:int, sb:int) -> int =
   sys_stat(pathp, sb) == 0 ? sh_tp_is_dir_mode(sh_rc_u32(sb, 24)) : 0;
 
+/// [subs-health] sh tp stat reg nonempty(pathp:int, sb:int) -> int [effect(openat, close, mmap)].
 effect(openat, close, mmap)
 fn sh_tp_stat_reg_nonempty(pathp:int, sb:int) -> int =
   sys_stat(pathp, sb) == 0 ? ((sh_tp_is_reg_mode(sh_rc_u32(sb, 24)) == 1 && sh_get(sb, 48) > 0) ? 1 : 0) : 0;
 
+/// [subs-health] sh tp check rollback json(pathp:int, sb:int, rbuf:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_tp_check_rollback_json(pathp:int, sb:int, rbuf:int) -> int =
   sh_tp_stat_reg_nonempty(pathp, sb) == 0 ? 0 : (
@@ -1818,6 +1943,7 @@ fn sh_tp_cslen_step(acc:int, i:int, buf:int) -> int =
   let done = (acc >> 32) & 1 in
   done == 1 ? acc : (sh_cb(buf, i) == 0 ? ((1 << 32) | i) : (i + 1));
 
+/// [subs-health] sh tp cslen(buf:int) -> int.
 fn sh_tp_cslen(buf:int) -> int =
   let acc = iterate(sh_tp_cslen_step, 1020, 0, buf) in
   acc & 65535;
@@ -1862,6 +1988,7 @@ fn sh_tp_run(mem:int) -> int =
   let uw = sys_write(1, out, o11) in
   (all_ok == 1 ? 0 : 2) + ((_j1 + _j2 + _j3 + _j4 + _j5 + _j6 + uw) & 0);
 
+/// [subs-health] sh tp cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_tp_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -1905,16 +2032,22 @@ fn sh_tp_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_TRADING_PROVENANCE_SELFTEST=FAIL\n", 36) in 2 + (uw & 0));
 
 // --- read-only --recovery-pending-converge slice (zero-libc, no recursion) ---
+/// [subs-health] sh rpc is flag(p:int, n:int) -> int.
 fn sh_rpc_is_flag(p:int, n:int) -> int =
   (n == 27 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7594316253606279538 && buf_u64(p, 16) == 7311152469766924142 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101) ? 1 : 0;
+/// [subs-health] sh rpc is selftest flag(p:int, n:int) -> int.
 fn sh_rpc_is_selftest_flag(p:int, n:int) -> int =
   (n == 36 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7594316253606279538 && buf_u64(p, 16) == 7311152469766924142 && buf_u64(p, 24) == 7380385434710665074 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+/// [subs-health] sh rpc is caps flag(p:int, n:int) -> int.
 fn sh_rpc_is_caps_flag(p:int, n:int) -> int =
   (n == 10 && buf_u64(p, 0) == 7218552704252194093 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 114) ? 1 : 0;
+/// [subs-health] sh rpc is staging flag(p:int, n:int) -> int.
 fn sh_rpc_is_staging_flag(p:int, n:int) -> int =
   (n == 13 && buf_u64(p, 0) == 7956003884989885741 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
+/// [subs-health] sh rpc is lock flag(p:int, n:int) -> int.
 fn sh_rpc_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
+/// [subs-health] sh rpc lit def caps(dst:int) -> int.
 fn sh_rpc_lit_def_caps(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7091318039309809199) in
   let _p1 = sh_set(dst, 8, 3274791438451569455) in
@@ -1927,6 +2060,7 @@ fn sh_rpc_lit_def_caps(dst:int) -> int =
   let _p8 = sh_wb(dst, 43, 115) in
   let _p9 = sh_wb(dst, 44, 0) in
   44 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9) & 0);
+/// [subs-health] sh rpc lit def staging(dst:int) -> int.
 fn sh_rpc_lit_def_staging(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7091318039309809199) in
   let _p1 = sh_set(dst, 8, 3274791438451569455) in
@@ -1938,6 +2072,7 @@ fn sh_rpc_lit_def_staging(dst:int) -> int =
   let _p7 = sh_wb(dst, 42, 103) in
   let _p8 = sh_wb(dst, 43, 0) in
   43 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh rpc lit def lock(dst:int) -> int.
 fn sh_rpc_lit_def_lock(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7165064483208001071) in
   let _p1 = sh_set(dst, 8, 8243124926671957867) in
@@ -1947,6 +2082,7 @@ fn sh_rpc_lit_def_lock(dst:int) -> int =
   let _p5 = sh_wb(dst, 40, 107) in
   let _p6 = sh_wb(dst, 41, 0) in
   41 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh rpc lit f1(dst:int) -> int.
 fn sh_rpc_lit_f1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7311153517777005869) in
   let _p1 = sh_set(dst, 8, 7594316253606279538) in
@@ -1956,6 +2092,7 @@ fn sh_rpc_lit_f1(dst:int) -> int =
   let _p5 = sh_wb(dst, 26, 101) in
   let _p6 = sh_wb(dst, 27, 0) in
   27 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh rpc lit f2(dst:int) -> int.
 fn sh_rpc_lit_f2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7311153517777005869) in
   let _p1 = sh_set(dst, 8, 7594316253606279538) in
@@ -1967,6 +2104,7 @@ fn sh_rpc_lit_f2(dst:int) -> int =
   let _p7 = sh_wb(dst, 35, 116) in
   let _p8 = sh_wb(dst, 36, 0) in
   36 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh rpc lit p1(dst:int) -> int.
 fn sh_rpc_lit_p1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6219263575435727687) in
   let _p1 = sh_set(dst, 8, 4921947654261920325) in
@@ -1977,6 +2115,7 @@ fn sh_rpc_lit_p1(dst:int) -> int =
   let _p6 = sh_set(dst, 48, 4427994375136702561) in
   let _p7 = sh_wb(dst, 56, 0) in
   56 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh rpc lit p2(dst:int) -> int.
 fn sh_rpc_lit_p2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6219263575435727687) in
   let _p1 = sh_set(dst, 8, 4921947654261920325) in
@@ -1987,14 +2126,17 @@ fn sh_rpc_lit_p2(dst:int) -> int =
   let _p6 = sh_set(dst, 48, 4427994375136702561) in
   let _p7 = sh_wb(dst, 56, 0) in
   56 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh rpc lit sf(dst:int) -> int.
 fn sh_rpc_lit_sf(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7453010326082319136) in
   let _p1 = sh_set(dst, 8, 17296853027087967) in
   15 + ((_p0 | _p1) & 0);
+/// [subs-health] sh rpc lit sb(dst:int) -> int.
 fn sh_rpc_lit_sb(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7453010326082319136) in
   let _p1 = sh_set(dst, 8, 17296853162353247) in
   15 + ((_p0 | _p1) & 0);
+/// [subs-health] sh rpc lit ls(dst:int) -> int.
 fn sh_rpc_lit_ls(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8391155445555751968) in
   let _p1 = sh_wb(dst, 8, 97) in
@@ -2004,6 +2146,7 @@ fn sh_rpc_lit_ls(dst:int) -> int =
   let _p5 = sh_wb(dst, 12, 61) in
   let _p6 = sh_wb(dst, 13, 0) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh rpc lit free(dst:int) -> int.
 fn sh_rpc_lit_free(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 102) in
   let _u1 = sh_wb(dst, 1, 114) in
@@ -2012,9 +2155,11 @@ fn sh_rpc_lit_free(dst:int) -> int =
   let _u4 = sh_wb(dst, 4, 10) in
   let _uz = sh_wb(dst, 5, 0) in
   5 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _uz) & 0);
+/// [subs-health] sh rpc lit abs(dst:int) -> int.
 fn sh_rpc_lit_abs(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 2942767264391777) in
   7 + ((_p0) & 0);
+/// [subs-health] sh rpc lit busy(dst:int) -> int.
 fn sh_rpc_lit_busy(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 98) in
   let _u1 = sh_wb(dst, 1, 117) in
@@ -2024,6 +2169,7 @@ fn sh_rpc_lit_busy(dst:int) -> int =
   let _uz = sh_wb(dst, 5, 0) in
   5 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _uz) & 0);
 
+/// [subs-health] sh rpc u64 rev step(acc:int, i:int, tmp:int) -> int.
 fn sh_rpc_u64_rev_step(acc:int, i:int, tmp:int) -> int =
   let v = acc >> 8 in
   let n = acc & 255 in
@@ -2033,6 +2179,7 @@ fn sh_rpc_u64_rev_step(acc:int, i:int, tmp:int) -> int =
     ((v / 10) << 8) | ((n + 1) + (_w & 0))
   );
 
+/// [subs-health] sh rpc u64 copy step(off:int, i:int, out:int, tmp:int, n:int) -> int.
 fn sh_rpc_u64_copy_step(off:int, i:int, out:int, tmp:int, n:int) -> int =
   (i >= n || off >= 1900) ? off : (
     let _w = sh_wb(out, off, sh_cb(tmp, (n - 1) - i)) in
@@ -2080,6 +2227,7 @@ fn sh_rpc_eval_entry(mem:int, np:int, nlen:int) -> int =
     )
   );
 
+/// [subs-health] sh rpc dent step(pos:int, k:int, mem:int, dents:int, nr:int) -> int [effect(openat, close, mmap)].
 effect(openat, close, mmap)
 fn sh_rpc_dent_step(pos:int, k:int, mem:int, dents:int, nr:int) -> int =
   pos + 19 > nr ? nr : (
@@ -2093,6 +2241,7 @@ fn sh_rpc_dent_step(pos:int, k:int, mem:int, dents:int, nr:int) -> int =
     )
   );
 
+/// [subs-health] sh rpc batch step(done:int, k:int, mem:int, fd:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_rpc_batch_step(done:int, k:int, mem:int, fd:int) -> int =
   done == 1 ? 1 : (
@@ -2149,6 +2298,7 @@ fn sh_rpc_run(mem:int) -> int =
   let rc = lk == 2 ? 75 : (ok == 1 ? 0 : 2) in
   rc + ((_z0 + _z1 + _z2 + uw) & 0);
 
+/// [subs-health] sh rpc cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rpc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -2212,18 +2362,25 @@ fn sh_rpc_selftest(mem:int) -> int =
 
 
 // --- read-only --tmpfs-emergency-preflight slice (zero-libc, no recursion) ---
+/// [subs-health] sh te is flag(p:int, n:int) -> int.
 fn sh_te_is_flag(p:int, n:int) -> int =
   (n == 27 && buf_u64(p, 0) == 3275073987087183149 && buf_u64(p, 8) == 7164775552168324453 && buf_u64(p, 16) == 7596559257364868473 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
+/// [subs-health] sh te is selftest flag(p:int, n:int) -> int.
 fn sh_te_is_selftest_flag(p:int, n:int) -> int =
   (n == 36 && buf_u64(p, 0) == 3275073987087183149 && buf_u64(p, 8) == 7164775552168324453 && buf_u64(p, 16) == 7596559257364868473 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+/// [subs-health] sh te is tmp flag(p:int, n:int) -> int.
 fn sh_te_is_tmp_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 7594244832549416237 && sh_cb(p, 8) == 114) ? 1 : 0;
+/// [subs-health] sh te is lock flag(p:int, n:int) -> int.
 fn sh_te_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
+/// [subs-health] sh te is policy flag(p:int, n:int) -> int.
 fn sh_te_is_policy_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
+/// [subs-health] sh te is loadavg flag(p:int, n:int) -> int.
 fn sh_te_is_loadavg_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 8530209538860395821 && sh_cb(p, 8) == 103) ? 1 : 0;
+/// [subs-health] sh te lit def tmp(dst:int) -> int.
 fn sh_te_lit_def_tmp(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 47) in
   let _u1 = sh_wb(dst, 1, 116) in
@@ -2231,6 +2388,7 @@ fn sh_te_lit_def_tmp(dst:int) -> int =
   let _u3 = sh_wb(dst, 3, 112) in
   let _uz = sh_wb(dst, 4, 0) in
   4 + ((_u0 + _u1 + _u2 + _u3 + _uz) & 0);
+/// [subs-health] sh te lit def lock(dst:int) -> int.
 fn sh_te_lit_def_lock(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7165064483208001071) in
   let _p1 = sh_set(dst, 8, 8243124926671957867) in
@@ -2242,6 +2400,7 @@ fn sh_te_lit_def_lock(dst:int) -> int =
   let _p7 = sh_wb(dst, 35, 107) in
   let _p8 = sh_wb(dst, 36, 0) in
   36 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh te lit def policy(dst:int) -> int.
 fn sh_te_lit_def_policy(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8243121340625743663) in
   let _p1 = sh_set(dst, 8, 8245937480771200374) in
@@ -2251,6 +2410,7 @@ fn sh_te_lit_def_policy(dst:int) -> int =
   let _p5 = sh_wb(dst, 33, 108) in
   let _p6 = sh_wb(dst, 34, 0) in
   34 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh te lit def loadavg(dst:int) -> int.
 fn sh_te_lit_def_loadavg(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8028844339812790319) in
   let _p1 = sh_wb(dst, 8, 97) in
@@ -2260,6 +2420,7 @@ fn sh_te_lit_def_loadavg(dst:int) -> int =
   let _p5 = sh_wb(dst, 12, 103) in
   let _p6 = sh_wb(dst, 13, 0) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh te lit f1(dst:int) -> int.
 fn sh_te_lit_f1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 3275073987087183149) in
   let _p1 = sh_set(dst, 8, 7164775552168324453) in
@@ -2269,6 +2430,7 @@ fn sh_te_lit_f1(dst:int) -> int =
   let _p5 = sh_wb(dst, 26, 116) in
   let _p6 = sh_wb(dst, 27, 0) in
   27 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh te lit f2(dst:int) -> int.
 fn sh_te_lit_f2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 3275073987087183149) in
   let _p1 = sh_set(dst, 8, 7164775552168324453) in
@@ -2280,6 +2442,7 @@ fn sh_te_lit_f2(dst:int) -> int =
   let _p7 = sh_wb(dst, 35, 116) in
   let _p8 = sh_wb(dst, 36, 0) in
   36 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh te lit p1(dst:int) -> int.
 fn sh_te_lit_p1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6000571846576001863) in
   let _p1 = sh_set(dst, 8, 5639992527026996575) in
@@ -2291,6 +2454,7 @@ fn sh_te_lit_p1(dst:int) -> int =
   let _p7 = sh_wb(dst, 56, 61) in
   let _p8 = sh_wb(dst, 57, 0) in
   57 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh te lit p2(dst:int) -> int.
 fn sh_te_lit_p2(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 6000571846576001863) in
   let _p1 = sh_set(dst, 8, 5639992527026996575) in
@@ -2302,12 +2466,14 @@ fn sh_te_lit_p2(dst:int) -> int =
   let _p7 = sh_wb(dst, 56, 61) in
   let _p8 = sh_wb(dst, 57, 0) in
   57 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh te lit td(dst:int) -> int.
 fn sh_te_lit_td(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8244230953949295648) in
   let _p1 = sh_wb(dst, 8, 115) in
   let _p2 = sh_wb(dst, 9, 61) in
   let _p3 = sh_wb(dst, 10, 0) in
   10 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh te lit tf(dst:int) -> int.
 fn sh_te_lit_tf(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7811887588744983584) in
   let _p1 = sh_wb(dst, 8, 101) in
@@ -2315,6 +2481,7 @@ fn sh_te_lit_tf(dst:int) -> int =
   let _p3 = sh_wb(dst, 10, 61) in
   let _p4 = sh_wb(dst, 11, 0) in
   11 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh te lit lm(dst:int) -> int.
 fn sh_te_lit_lm(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 7881072180122840096) in
   let _p1 = sh_wb(dst, 8, 105) in
@@ -2324,6 +2491,7 @@ fn sh_te_lit_lm(dst:int) -> int =
   let _p5 = sh_wb(dst, 12, 61) in
   let _p6 = sh_wb(dst, 13, 0) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh te lit ls(dst:int) -> int.
 fn sh_te_lit_ls(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8391155445555751968) in
   let _p1 = sh_wb(dst, 8, 97) in
@@ -2359,6 +2527,7 @@ fn sh_te_load1_step(acc:int, i:int, buf:int, n:int) -> int =
     )
   );
 
+/// [subs-health] sh te parse load1 milli(buf:int, n:int) -> int.
 fn sh_te_parse_load1_milli(buf:int, n:int) -> int =
   n <= 0 ? (0 - 1) : (
     let acc = iterate(sh_te_load1_step, 32, 0, buf, n) in
@@ -2370,6 +2539,7 @@ fn sh_te_parse_load1_milli(buf:int, n:int) -> int =
     )
   );
 
+/// [subs-health] sh te read load1(pathp:int, rbuf:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_te_read_load1(pathp:int, rbuf:int) -> int =
   let fd = w27_subh_fx_open_ro(pathp) in
@@ -2379,6 +2549,7 @@ fn sh_te_read_load1(pathp:int, rbuf:int) -> int =
     sh_te_parse_load1_milli(rbuf, nr) + (_cl & 0)
   );
 
+/// [subs-health] sh te eval entry(mem:int, np:int, nlen:int) -> int [effect(openat, close, mmap)].
 effect(openat, close, mmap)
 fn sh_te_eval_entry(mem:int, np:int, nlen:int) -> int =
   let dirp = mem + 960000 in
@@ -2395,6 +2566,7 @@ fn sh_te_eval_entry(mem:int, np:int, nlen:int) -> int =
     )
   );
 
+/// [subs-health] sh te dent step(pos:int, k:int, mem:int, dents:int, nr:int) -> int [effect(openat, close, mmap)].
 effect(openat, close, mmap)
 fn sh_te_dent_step(pos:int, k:int, mem:int, dents:int, nr:int) -> int =
   pos + 19 > nr ? nr : (
@@ -2408,6 +2580,7 @@ fn sh_te_dent_step(pos:int, k:int, mem:int, dents:int, nr:int) -> int =
     )
   );
 
+/// [subs-health] sh te batch step(done:int, k:int, mem:int, fd:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_te_batch_step(done:int, k:int, mem:int, fd:int) -> int =
   done == 1 ? 1 : (
@@ -2470,6 +2643,7 @@ fn sh_te_run(mem:int) -> int =
   let rc = lk == 2 ? 75 : (ok == 1 ? 0 : 2) in
   rc + ((_z0 + _z1 + uw) & 0);
 
+/// [subs-health] sh te cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_te_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -2544,24 +2718,31 @@ fn sh_te_selftest(mem:int) -> int =
 // Zero-libc, O_NOFOLLOW, fail-closed rc=64 on bad args, rc=75 on busy lock.
 // =========================================================================
 
+/// [subs-health] sh sr is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_flag(p:int, n:int) -> int =
   (n == 28 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 7594034821364806189 && buf_u64(p, 16) == 7811042145903404396 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
+/// [subs-health] sh sr is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_selftest_flag(p:int, n:int) -> int =
   (n == 37 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 7594034821364806189 && buf_u64(p, 16) == 7811042145903404396 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
+/// [subs-health] sh sr is rec flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_rec_flag(p:int, n:int) -> int =
   (n == 11 && buf_u64(p, 0) == 7164786529887464749 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 101) ? 1 : 0;
+/// [subs-health] sh sr is dep flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_dep_flag(p:int, n:int) -> int =
   (n == 12 && buf_u64(p, 0) == 8750331830997364013 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
+/// [subs-health] sh sr is sys flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_sys_flag(p:int, n:int) -> int =
   (n == 13 && buf_u64(p, 0) == 7882834762089573677 && sh_cb(p, 8) == 100 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
+/// [subs-health] sh sr is lock flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
+/// [subs-health] sh sr lit def rec(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_def_rec(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -2572,6 +2753,7 @@ fn sh_sr_lit_def_rec(d:int) -> int =
   let _p5 = sh_set(d, 40, 7957705966469082217) in
   let _p6 = sh_wb(d, 48, 0) in
   48 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh sr lit def dep(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_def_dep(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -2583,6 +2765,7 @@ fn sh_sr_lit_def_dep(d:int) -> int =
   let _p6 = sh_wb(d, 48, 110) in
   let _p7 = sh_wb(d, 49, 0) in
   49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh sr lit def sys(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_def_sys(d:int) -> int =
   let _p0 = sh_set(d, 0, 8243121340625743663) in
@@ -2596,6 +2779,7 @@ fn sh_sr_lit_def_sys(d:int) -> int =
   let _p8 = sh_wb(d, 29, 100) in
   let _p9 = sh_wb(d, 30, 0) in
   30 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9) & 0);
+/// [subs-health] sh sr lit def lock(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_def_lock(d:int) -> int =
   let _p0 = sh_set(d, 0, 7165064483208001071) in
@@ -2605,6 +2789,7 @@ fn sh_sr_lit_def_lock(d:int) -> int =
   let _p4 = sh_set(d, 32, 7018134777289860451) in
   let _p5 = sh_set(d, 40, 30227152715539827) in
   47 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh sr lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_p1(d:int) -> int =
   let _p0 = sh_set(d, 0, 4851033547820979015) in
@@ -2615,12 +2800,14 @@ fn sh_sr_lit_p1(d:int) -> int =
   let _p5 = sh_set(d, 40, 7957688353944530549) in
   let _p6 = sh_set(d, 48, 4425753514335824227) in
   56 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh sr lit rb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_rb(d:int) -> int =
   let _p0 = sh_set(d, 0, 7594034821364806176) in
   let _p1 = sh_set(d, 8, 8315180351699772780) in
   let _p2 = sh_wb(d, 16, 61) in
   17 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh sr lit do(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_do(d:int) -> int =
   let _p0 = sh_set(d, 0, 7888458733848978464) in
@@ -2632,6 +2819,7 @@ fn sh_sr_lit_do(d:int) -> int =
   let _p6 = sh_wb(d, 13, 107) in
   let _p7 = sh_wb(d, 14, 61) in
   15 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh sr lit db(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_db(d:int) -> int =
   let _p0 = sh_set(d, 0, 7888458733848978464) in
@@ -2639,6 +2827,7 @@ fn sh_sr_lit_db(d:int) -> int =
   let _p2 = sh_wb(d, 16, 115) in
   let _p3 = sh_wb(d, 17, 61) in
   18 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh sr lit so(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_so(d:int) -> int =
   let _p0 = sh_set(d, 0, 7236551727082205984) in
@@ -2647,12 +2836,14 @@ fn sh_sr_lit_so(d:int) -> int =
   let _p3 = sh_wb(d, 10, 107) in
   let _p4 = sh_wb(d, 11, 61) in
   12 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh sr lit se(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_se(d:int) -> int =
   let _p0 = sh_set(d, 0, 7236551727082205984) in
   let _p1 = sh_set(d, 8, 8315168227310069087) in
   let _p2 = sh_wb(d, 16, 61) in
   17 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh sr lit ls(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_ls(d:int) -> int =
   let _p0 = sh_set(d, 0, 8391155445555751968) in
@@ -2662,18 +2853,23 @@ fn sh_sr_lit_ls(d:int) -> int =
   let _p4 = sh_wb(d, 11, 115) in
   let _p5 = sh_wb(d, 12, 61) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh sr lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + ((_w0 + _w1 + _w2 + _w3) & 0);
+/// [subs-health] sh sr lit free(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_free(d:int) -> int =
   let _w0 = sh_wb(d, 0, 102) in let _w1 = sh_wb(d, 1, 114) in let _w2 = sh_wb(d, 2, 101) in let _w3 = sh_wb(d, 3, 101) in 4 + ((_w0 + _w1 + _w2 + _w3) & 0);
+/// [subs-health] sh sr lit abs(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_abs(d:int) -> int =
   let _w0 = sh_wb(d, 0, 97) in let _w1 = sh_wb(d, 1, 98) in let _w2 = sh_wb(d, 2, 115) in let _w3 = sh_wb(d, 3, 101) in let _w4 = sh_wb(d, 4, 110) in let _w5 = sh_wb(d, 5, 116) in 6 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0);
+/// [subs-health] sh sr lit busy(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_busy(d:int) -> int =
   let _w0 = sh_wb(d, 0, 98) in let _w1 = sh_wb(d, 1, 117) in let _w2 = sh_wb(d, 2, 115) in let _w3 = sh_wb(d, 3, 121) in 4 + ((_w0 + _w1 + _w2 + _w3) & 0);
+/// [subs-health] sh sr lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_f1(d:int) -> int =
   let _p0 = sh_set(d, 0, 7305808869231635757) in
@@ -2684,6 +2880,7 @@ fn sh_sr_lit_f1(d:int) -> int =
   let _p5 = sh_wb(d, 26, 104) in
   let _p6 = sh_wb(d, 27, 116) in
   28 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh sr lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_f2(d:int) -> int =
   let _p0 = sh_set(d, 0, 7305808869231635757) in
@@ -2718,6 +2915,7 @@ fn sh_sr_probe_json(mem:int, pathp:int, out_cnt:int) -> int =
     )
   );
 
+/// [subs-health] sh sr dent step(pos:int, k:int, dents:int, nread:int, cnt:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_dent_step(pos:int, k:int, dents:int, nread:int, cnt:int) -> int =
   pos >= nread ? nread : (
@@ -2731,6 +2929,7 @@ fn sh_sr_dent_step(pos:int, k:int, dents:int, nread:int, cnt:int) -> int =
     )
   );
 
+/// [subs-health] sh sr batch step(done:int, k:int, dents:int, fd:int, cnt:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_sr_batch_step(done:int, k:int, dents:int, fd:int, cnt:int) -> int =
   done == 1 ? 1 : (
@@ -2759,6 +2958,7 @@ fn sh_sr_probe_dir(mem:int, dirp:int, out_cnt:int) -> int =
     )
   );
 
+/// [subs-health] sh sr fmt line(out:int, tmp:int, rec_info:int, dep_info:int, dir_info:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_fmt_line(out:int, tmp:int, rec_info:int, dep_info:int, dir_info:int) -> int =
   let rec_ok = sh_get(rec_info, 0) in
@@ -2810,6 +3010,7 @@ fn sh_sr_run(mem:int) -> int =
   let rc = lk == 2 ? 75 : (ok == 1 ? 0 : 2) in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh sr cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -2896,24 +3097,31 @@ fn sh_sr_selftest(mem:int) -> int =
 // Zero-libc, O_NOFOLLOW, no secrets/network, fail-closed rc=64 / rc=75 busy.
 // =========================================================================
 
+/// [subs-health] sh pr is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_flag(p:int, n:int) -> int =
   (n == 29 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 8534149106248807013 && buf_u64(p, 16) == 7378429390641263205 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 105 && sh_cb(p, 26) == 103 && sh_cb(p, 27) == 104 && sh_cb(p, 28) == 116) ? 1 : 0;
+/// [subs-health] sh pr is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_selftest_flag(p:int, n:int) -> int =
   (n == 38 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 8534149106248807013 && buf_u64(p, 16) == 7378429390641263205 && buf_u64(p, 24) == 7310236598143510892 && sh_cb(p, 32) == 108 && sh_cb(p, 33) == 102 && sh_cb(p, 34) == 116 && sh_cb(p, 35) == 101 && sh_cb(p, 36) == 115 && sh_cb(p, 37) == 116) ? 1 : 0;
+/// [subs-health] sh pr is mon flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_mon_flag(p:int, n:int) -> int =
   (n == 15 && buf_u64(p, 0) == 8031159958545181997 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 115 && sh_cb(p, 11) == 116 && sh_cb(p, 12) == 97 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 101) ? 1 : 0;
+/// [subs-health] sh pr is rec flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_rec_flag(p:int, n:int) -> int =
   (n == 16 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7310575247905618290) ? 1 : 0;
+/// [subs-health] sh pr is aud flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_aud_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 97 && sh_cb(p, 3) == 117 && sh_cb(p, 4) == 100 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 116) ? 1 : 0;
+/// [subs-health] sh pr is lock flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
+/// [subs-health] sh pr lit def mon(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_def_mon(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -2922,6 +3130,7 @@ fn sh_pr_lit_def_mon(d:int) -> int =
   let _p3 = sh_set(d, 24, 7957705966469084257) in
   let _p4 = sh_wb(d, 32, 0) in
   32 + ((_p0 | _p1 | _p2 | _p3 | _p4) & 0);
+/// [subs-health] sh pr lit def rec(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_def_rec(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -2931,6 +3140,7 @@ fn sh_pr_lit_def_rec(d:int) -> int =
   let _p4 = sh_set(d, 32, 3276775983993021285) in
   let _p5 = sh_set(d, 40, 31084788931519844) in
   47 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh pr lit def aud(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_def_aud(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -2944,6 +3154,7 @@ fn sh_pr_lit_def_aud(d:int) -> int =
   let _p8 = sh_wb(d, 50, 108) in
   let _p9 = sh_wb(d, 51, 0) in
   51 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9) & 0);
+/// [subs-health] sh pr lit def lock(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_def_lock(d:int) -> int =
   let _p0 = sh_set(d, 0, 8243121340525408815) in
@@ -2956,6 +3167,7 @@ fn sh_pr_lit_def_lock(d:int) -> int =
   let _p7 = sh_wb(d, 42, 107) in
   let _p8 = sh_wb(d, 43, 0) in
   43 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8) & 0);
+/// [subs-health] sh pr lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_p1(d:int) -> int =
   let _p0 = sh_set(d, 0, 5284498427720192839) in
@@ -2972,6 +3184,7 @@ fn sh_pr_lit_p1(d:int) -> int =
   let _p11 = sh_wb(d, 53, 107) in
   let _p12 = sh_wb(d, 54, 61) in
   55 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11 | _p12) & 0);
+/// [subs-health] sh pr lit mb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_mb(d:int) -> int =
   let _p0 = sh_set(d, 0, 8245937438911851808) in
@@ -2983,6 +3196,7 @@ fn sh_pr_lit_mb(d:int) -> int =
   let _p6 = sh_wb(d, 13, 115) in
   let _p7 = sh_wb(d, 14, 61) in
   15 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh pr lit ro(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_ro(d:int) -> int =
   let _p0 = sh_set(d, 0, 8243124913752601120) in
@@ -2992,17 +3206,20 @@ fn sh_pr_lit_ro(d:int) -> int =
   let _p4 = sh_wb(d, 11, 107) in
   let _p5 = sh_wb(d, 12, 61) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh pr lit rb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_rb(d:int) -> int =
   let _p0 = sh_set(d, 0, 8243124913752601120) in
   let _p1 = sh_set(d, 8, 4427994409562431353) in
   16 + ((_p0 | _p1) & 0);
+/// [subs-health] sh pr lit ao(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_ao(d:int) -> int =
   let _p0 = sh_set(d, 0, 8025261057003315488) in
   let _p1 = sh_wb(d, 8, 107) in
   let _p2 = sh_wb(d, 9, 61) in
   10 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh pr lit ab(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_ab(d:int) -> int =
   let _p0 = sh_set(d, 0, 7088512334510252320) in
@@ -3012,6 +3229,7 @@ fn sh_pr_lit_ab(d:int) -> int =
   let _p4 = sh_wb(d, 11, 115) in
   let _p5 = sh_wb(d, 12, 61) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh pr lit ls(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_ls(d:int) -> int =
   let _p0 = sh_set(d, 0, 8391155445555751968) in
@@ -3021,9 +3239,11 @@ fn sh_pr_lit_ls(d:int) -> int =
   let _p4 = sh_wb(d, 11, 115) in
   let _p5 = sh_wb(d, 12, 61) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh pr lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + ((_w0 + _w1 + _w2 + _w3) & 0);
+/// [subs-health] sh pr lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_f1(d:int) -> int =
   let _p0 = sh_set(d, 0, 7235444497380814125) in
@@ -3035,6 +3255,7 @@ fn sh_pr_lit_f1(d:int) -> int =
   let _p6 = sh_wb(d, 27, 104) in
   let _p7 = sh_wb(d, 28, 116) in
   29 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh pr lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_f2(d:int) -> int =
   let _p0 = sh_set(d, 0, 7235444497380814125) in
@@ -3064,6 +3285,7 @@ fn sh_pr_probe_file(mem:int, pathp:int, out_cnt:int) -> int =
     ok + ((_z0 + _z1 + _zs + _zo) & 0)
   );
 
+/// [subs-health] sh pr fmt line(out:int, tmp:int, mon_info:int, rec_info:int, aud_info:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_fmt_line(out:int, tmp:int, mon_info:int, rec_info:int, aud_info:int) -> int =
   let mon_ok = sh_get(mon_info, 0) in
@@ -3115,6 +3337,7 @@ fn sh_pr_run(mem:int) -> int =
   let rc = lk == 2 ? 75 : (ok == 1 ? 0 : 2) in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh pr cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -3200,24 +3423,31 @@ fn sh_pr_selftest(mem:int) -> int =
 // Zero-libc, O_NOFOLLOW, fail-closed rc=64 on malformed/unknown args.
 // =========================================================================
 
+/// [subs-health] sh sv is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_flag(p:int, n:int) -> int =
   (n == 25 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 3276762806965597741 && buf_u64(p, 16) == 7523097616841011824 && sh_cb(p, 24) == 116) ? 1 : 0;
+/// [subs-health] sh sv is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_selftest_flag(p:int, n:int) -> int =
   (n == 34 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 3276762806965597741 && buf_u64(p, 16) == 7523097616841011824 && buf_u64(p, 24) == 7310580710873705844 && sh_cb(p, 32) == 115 && sh_cb(p, 33) == 116) ? 1 : 0;
+/// [subs-health] sh sv is dep flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_dep_flag(p:int, n:int) -> int =
   (n == 12 && buf_u64(p, 0) == 8750331830997364013 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
+/// [subs-health] sh sv is prf flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_prf_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 102) ? 1 : 0;
+/// [subs-health] sh sv is pol flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_pol_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
+/// [subs-health] sh sv is log flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_log_flag(p:int, n:int) -> int =
   (n == 5 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 103) ? 1 : 0;
+/// [subs-health] sh sv lit def dep(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_def_dep(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -3229,6 +3459,7 @@ fn sh_sv_lit_def_dep(d:int) -> int =
   let _p6 = sh_wb(d, 48, 110) in
   let _p7 = sh_wb(d, 49, 0) in
   49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
+/// [subs-health] sh sv lit def prf(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_def_prf(d:int) -> int =
   let _p0 = sh_set(d, 0, 7091318039309809199) in
@@ -3242,6 +3473,7 @@ fn sh_sv_lit_def_prf(d:int) -> int =
   let _p8 = sh_wb(d, 57, 110) in
   let _p9 = sh_wb(d, 58, 0) in
   58 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9) & 0);
+/// [subs-health] sh sv lit def pol(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_def_pol(d:int) -> int =
   let _p0 = sh_set(d, 0, 8243121340625743663) in
@@ -3252,6 +3484,7 @@ fn sh_sv_lit_def_pol(d:int) -> int =
   let _p5 = sh_wb(d, 33, 108) in
   let _p6 = sh_wb(d, 34, 0) in
   34 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh sv lit def log(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_def_log(d:int) -> int =
   let _p0 = sh_set(d, 0, 7453294859359712815) in
@@ -3265,6 +3498,7 @@ fn sh_sv_lit_def_log(d:int) -> int =
   let _p8 = sh_wb(d, 50, 103) in
   let _p9 = sh_wb(d, 51, 0) in
   51 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9) & 0);
+/// [subs-health] sh sv lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_p1(d:int) -> int =
   let _p0 = sh_set(d, 0, 4851033547820979015) in
@@ -3280,6 +3514,7 @@ fn sh_sv_lit_p1(d:int) -> int =
   let _p10 = sh_wb(d, 52, 107) in
   let _p11 = sh_wb(d, 53, 61) in
   54 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | _p8 | _p9 | _p10 | _p11) & 0);
+/// [subs-health] sh sv lit db(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_db(d:int) -> int =
   let _p0 = sh_set(d, 0, 7888458733848978464) in
@@ -3287,12 +3522,14 @@ fn sh_sv_lit_db(d:int) -> int =
   let _p2 = sh_wb(d, 16, 115) in
   let _p3 = sh_wb(d, 17, 61) in
   18 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh sv lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_po(d:int) -> int =
   let _p0 = sh_set(d, 0, 8025245689794687008) in
   let _p1 = sh_wb(d, 8, 107) in
   let _p2 = sh_wb(d, 9, 61) in
   10 + ((_p0 | _p1 | _p2) & 0);
+/// [subs-health] sh sv lit pb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_pb(d:int) -> int =
   let _p0 = sh_set(d, 0, 7088496967301623840) in
@@ -3302,6 +3539,7 @@ fn sh_sv_lit_pb(d:int) -> int =
   let _p4 = sh_wb(d, 11, 115) in
   let _p5 = sh_wb(d, 12, 61) in
   13 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
+/// [subs-health] sh sv lit lo(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_lo(d:int) -> int =
   let _p0 = sh_set(d, 0, 6879639210227101728) in
@@ -3309,6 +3547,7 @@ fn sh_sv_lit_lo(d:int) -> int =
   let _p2 = sh_wb(d, 9, 107) in
   let _p3 = sh_wb(d, 10, 61) in
   11 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh sv lit lb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_lb(d:int) -> int =
   let _p0 = sh_set(d, 0, 6879639210227101728) in
@@ -3319,10 +3558,12 @@ fn sh_sv_lit_lb(d:int) -> int =
   let _p5 = sh_wb(d, 12, 115) in
   let _p6 = sh_wb(d, 13, 61) in
   14 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+/// [subs-health] sh sv lit go(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_go(d:int) -> int =
   let _p0 = sh_set(d, 0, 4425753514369575968) in
   8 + ((_p0) & 0);
+/// [subs-health] sh sv lit gb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_gb(d:int) -> int =
   let _p0 = sh_set(d, 0, 8392847542478400544) in
@@ -3330,9 +3571,11 @@ fn sh_sv_lit_gb(d:int) -> int =
   let _p2 = sh_wb(d, 9, 115) in
   let _p3 = sh_wb(d, 10, 61) in
   11 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh sv lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + ((_w0 + _w1 + _w2 + _w3) & 0);
+/// [subs-health] sh sv lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_f1(d:int) -> int =
   let _p0 = sh_set(d, 0, 7305808869231635757) in
@@ -3340,6 +3583,7 @@ fn sh_sv_lit_f1(d:int) -> int =
   let _p2 = sh_set(d, 16, 7523097616841011824) in
   let _p3 = sh_wb(d, 24, 116) in
   25 + ((_p0 | _p1 | _p2 | _p3) & 0);
+/// [subs-health] sh sv lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_f2(d:int) -> int =
   let _p0 = sh_set(d, 0, 7305808869231635757) in
@@ -3350,6 +3594,7 @@ fn sh_sv_lit_f2(d:int) -> int =
   let _p5 = sh_wb(d, 33, 116) in
   34 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5) & 0);
 
+/// [subs-health] sh sv fmt line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let d_ok = sh_get(d_i, 0) in
@@ -3403,6 +3648,7 @@ fn sh_sv_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh sv cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -3484,90 +3730,112 @@ fn sh_sv_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_SOURCE_VERIFY_PREFLIGHT_SELFTEST=FAIL\n", 41) in 2 + (uw & 0));
 
 
+/// [subs-health] sh vh is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_flag(p:int, n:int) -> int =
   (n == 22 && buf_u64(p, 0) == 7307140347765075245 && buf_u64(p, 8) == 7310028485504035937 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
+/// [subs-health] sh vh is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_selftest_flag(p:int, n:int) -> int =
   (n == 31 && buf_u64(p, 0) == 7307140347765075245 && buf_u64(p, 8) == 7310028485504035937 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
+/// [subs-health] sh vh is live flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_live_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 105 && sh_cb(p, 4) == 118 && sh_cb(p, 5) == 101) ? 1 : 0;
 
+/// [subs-health] sh vh is state flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_state_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 116 && sh_cb(p, 4) == 97 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 101) ? 1 : 0;
 
+/// [subs-health] sh vh is exits flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_exits_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 101 && sh_cb(p, 3) == 120 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 115) ? 1 : 0;
 
+/// [subs-health] sh vh is script flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_is_script_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
+/// [subs-health] sh vh lit def live(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_def_live(d:int) -> int =
   let _w0 = sh_set(d, 0, 8102091382077092399) in let _w8 = sh_set(d, 8, 8103798089353817967) in let _w16 = sh_set(d, 16, 7596496623823629678) in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 101)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
 
+/// [subs-health] sh vh lit def state(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_def_state(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3417228741685831983) in let _w16 = sh_set(d, 16, 8103714531856251245) in let _w24 = sh_set(d, 24, 7526760042811895150) in let _w32 = sh_set(d, 32, 7651164367474684717) in let _w40 = sh_wb(d, 40, 115)  in let _w41 = sh_wb(d, 41, 111)  in let _w42 = sh_wb(d, 42, 110) in 43 + (_w42 & 0);
 
+/// [subs-health] sh vh lit def exits(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_def_exits(d:int) -> int =
   let _w0 = sh_set(d, 0, 8102091382077092399) in let _w8 = sh_set(d, 8, 8103798089353817967) in let _w16 = sh_set(d, 16, 3275089350368767342) in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 50)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
 
+/// [subs-health] sh vh lit def script(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_def_script(d:int) -> int =
   let _w0 = sh_set(d, 0, 3274232581636255535) in let _w8 = sh_set(d, 8, 8029968135336456816) in let _w16 = sh_set(d, 16, 7310030993676528751) in let _w24 = sh_set(d, 24, 8100131176262366318) in let _w32 = sh_set(d, 32, 7957990805458613108) in let _w40 = sh_set(d, 40, 7018130353410831967) in let _w48 = sh_wb(d, 48, 108)  in let _w49 = sh_wb(d, 49, 116)  in let _w50 = sh_wb(d, 50, 104)  in let _w51 = sh_wb(d, 51, 46)  in let _w52 = sh_wb(d, 52, 112)  in let _w53 = sh_wb(d, 53, 121) in 54 + (_w53 & 0);
 
+/// [subs-health] sh vh lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 5214973000471761735) in let _w8 = sh_set(d, 8, 5931345473503510853) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8532469855578059309) in let _w40 = sh_wb(d, 40, 101)  in let _w41 = sh_wb(d, 41, 95)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 107)  in let _w44 = sh_wb(d, 44, 61) in 45 + (_w44 & 0);
 
+/// [subs-health] sh vh lit lb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_lb(d:int) -> int =
   let _w0 = sh_set(d, 0, 8746658315689880608) in let _w8 = sh_wb(d, 8, 116)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 115)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
 
+/// [subs-health] sh vh lit so(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_so(d:int) -> int =
   let _w0 = sh_set(d, 0, 8025244611523146528) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
+/// [subs-health] sh vh lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088495889030083360) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh vh lit eo(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_eo(d:int) -> int =
   let _w0 = sh_set(d, 0, 8025260004820411680) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
+/// [subs-health] sh vh lit eb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_eb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088511282327348512) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh vh lit co(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_co(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh vh lit cb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_cb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh vh lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 107)  in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh vh lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7307140347765075245) in let _w8 = sh_set(d, 8, 7310028485504035937) in let _w16 = sh_wb(d, 16, 102)  in let _w17 = sh_wb(d, 17, 108)  in let _w18 = sh_wb(d, 18, 105)  in let _w19 = sh_wb(d, 19, 103)  in let _w20 = sh_wb(d, 20, 104)  in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
+/// [subs-health] sh vh lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7307140347765075245) in let _w8 = sh_set(d, 8, 7310028485504035937) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101)  in let _w25 = sh_wb(d, 25, 108)  in let _w26 = sh_wb(d, 26, 102)  in let _w27 = sh_wb(d, 27, 116)  in let _w28 = sh_wb(d, 28, 101)  in let _w29 = sh_wb(d, 29, 115)  in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
 
+/// [subs-health] sh vh fmt line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let d_ok = sh_get(d_i, 0) in
@@ -3621,6 +3889,7 @@ fn sh_vh_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh vh cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_vh_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -3702,90 +3971,112 @@ fn sh_vh_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_VPN_HEALTH_PREFLIGHT_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
 
 
+/// [subs-health] sh gwc is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_flag(p:int, n:int) -> int =
   (n == 26 && buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 7306934700536131427 && buf_u64(p, 16) == 7451606245505658925 && sh_cb(p, 24) == 104 && sh_cb(p, 25) == 116) ? 1 : 0;
 
+/// [subs-health] sh gwc is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_selftest_flag(p:int, n:int) -> int =
   (n == 35 && buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 7306934700536131427 && buf_u64(p, 16) == 7451606245505658925 && buf_u64(p, 24) == 8387510539003982952 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 115 && sh_cb(p, 34) == 116) ? 1 : 0;
 
+/// [subs-health] sh gwc is conv flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_conv_flag(p:int, n:int) -> int =
   (n == 10 && buf_u64(p, 0) == 8243124909658811693 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 101) ? 1 : 0;
 
+/// [subs-health] sh gwc is track flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_track_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 97 && sh_cb(p, 5) == 99 && sh_cb(p, 6) == 107) ? 1 : 0;
 
+/// [subs-health] sh gwc is cons flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_cons_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 7887337240561659181 && sh_cb(p, 8) == 101) ? 1 : 0;
 
+/// [subs-health] sh gwc is cache flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_is_cache_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 104 && sh_cb(p, 6) == 101) ? 1 : 0;
 
+/// [subs-health] sh gwc lit def conv(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_def_conv(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 8030879308034044517) in let _w56 = sh_wb(d, 56, 110) in 57 + (_w56 & 0);
 
+/// [subs-health] sh gwc lit def track(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_def_track(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 7021802507347653221) in let _w56 = sh_wb(d, 56, 99)  in let _w57 = sh_wb(d, 57, 107)  in let _w58 = sh_wb(d, 58, 46)  in let _w59 = sh_wb(d, 59, 106)  in let _w60 = sh_wb(d, 60, 115)  in let _w61 = sh_wb(d, 61, 111)  in let _w62 = sh_wb(d, 62, 110) in 63 + (_w62 & 0);
 
+/// [subs-health] sh gwc lit def cons(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_def_cons(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8317708033553949537) in let _w48 = sh_set(d, 48, 7957705966469082485) in 56 + (_w48 & 0);
 
+/// [subs-health] sh gwc lit def cache(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_def_cache(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 8030604425832133221) in let _w56 = sh_set(d, 56, 7307199665335527023) in let _w64 = sh_wb(d, 64, 46)  in let _w65 = sh_wb(d, 65, 106)  in let _w66 = sh_wb(d, 66, 115)  in let _w67 = sh_wb(d, 67, 111)  in let _w68 = sh_wb(d, 68, 110) in 69 + (_w68 & 0);
 
+/// [subs-health] sh gwc lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 6005373392161559367) in let _w8 = sh_set(d, 8, 5139246361766478687) in let _w16 = sh_set(d, 16, 5281673726546435909) in let _w24 = sh_set(d, 24, 7306087009986299975) in let _w32 = sh_set(d, 32, 7959393456083854397) in let _w40 = sh_set(d, 40, 7454131892584932128) in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
+/// [subs-health] sh gwc lit cb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_cb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7454131892584932128) in let _w8 = sh_set(d, 8, 4427994409562431333) in 16 + (_w8 & 0);
 
+/// [subs-health] sh gwc lit to(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_to(d:int) -> int =
   let _w0 = sh_set(d, 0, 8025251135578338336) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
+/// [subs-health] sh gwc lit tb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_tb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088502413085275168) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh gwc lit no(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_no(d:int) -> int =
   let _w0 = sh_set(d, 0, 7308626908926665504) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 107)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
 
+/// [subs-health] sh gwc lit nb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_nb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7308626908926665504) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
 
+/// [subs-health] sh gwc lit ao(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_ao(d:int) -> int =
   let _w0 = sh_set(d, 0, 8025244560015844128) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
+/// [subs-health] sh gwc lit ab(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_ab(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088495837522780960) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh gwc lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 107)  in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh gwc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 3275092390937308461) in let _w8 = sh_set(d, 8, 7306934700536131427) in let _w16 = sh_set(d, 16, 7451606245505658925) in let _w24 = sh_wb(d, 24, 104)  in let _w25 = sh_wb(d, 25, 116) in 26 + (_w25 & 0);
 
+/// [subs-health] sh gwc lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 3275092390937308461) in let _w8 = sh_set(d, 8, 7306934700536131427) in let _w16 = sh_set(d, 16, 7451606245505658925) in let _w24 = sh_set(d, 24, 8387510539003982952) in let _w32 = sh_wb(d, 32, 101)  in let _w33 = sh_wb(d, 33, 115)  in let _w34 = sh_wb(d, 34, 116) in 35 + (_w34 & 0);
 
+/// [subs-health] sh gwc fmt line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let d_ok = sh_get(d_i, 0) in
@@ -3839,6 +4130,7 @@ fn sh_gwc_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh gwc cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_gwc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -3920,90 +4212,112 @@ fn sh_gwc_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_GH_WS_CONVERGE_PREFLIGHT_SELFTEST=FAIL\n", 42) in 2 + (uw & 0));
 
 
+/// [subs-health] sh so is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_flag(p:int, n:int) -> int =
   (n == 27 && buf_u64(p, 0) == 7449365466510994733 && buf_u64(p, 8) == 7020949531154918757 && buf_u64(p, 16) == 7596559257364868452 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
 
+/// [subs-health] sh so is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_selftest_flag(p:int, n:int) -> int =
   (n == 36 && buf_u64(p, 0) == 7449365466510994733 && buf_u64(p, 8) == 7020949531154918757 && buf_u64(p, 16) == 7596559257364868452 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 
+/// [subs-health] sh so is sum flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_sum_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 8241989109954063661 && sh_cb(p, 8) == 121) ? 1 : 0;
 
+/// [subs-health] sh so is scr flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_scr_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
+/// [subs-health] sh so is lck flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_lck_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8243112767786855725) ? 1 : 0;
 
+/// [subs-health] sh so is adm flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_is_adm_flag(p:int, n:int) -> int =
   (n == 11 && buf_u64(p, 0) == 8319108855239879981 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 111 && sh_cb(p, 10) == 110) ? 1 : 0;
 
+/// [subs-health] sh so lit def sum(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_def_sum(d:int) -> int =
   let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 7449365466510994786) in let _w40 = sh_set(d, 40, 7020949531154918757) in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 106)  in let _w51 = sh_wb(d, 51, 115)  in let _w52 = sh_wb(d, 52, 111)  in let _w53 = sh_wb(d, 53, 110) in 54 + (_w53 & 0);
 
+/// [subs-health] sh so lit def scr(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_def_scr(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8460139896067026537) in let _w32 = sh_set(d, 32, 7449365466510994786) in let _w40 = sh_set(d, 40, 7020949531154918757) in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 112)  in let _w51 = sh_wb(d, 51, 121) in 52 + (_w51 & 0);
 
+/// [subs-health] sh so lit def lck(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_def_lck(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8752290014008667753) in let _w32 = sh_set(d, 32, 8462876589035580461) in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
 
+/// [subs-health] sh so lit def adm(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_def_adm(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 3272836450704387689) in let _w32 = sh_set(d, 32, 8028074750291829857) in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
 
+/// [subs-health] sh so lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 4708034303917773639) in let _w8 = sh_set(d, 8, 5714019295019615559) in let _w16 = sh_set(d, 16, 5496156615090324545) in let _w24 = sh_set(d, 24, 7237123111828080457) in let _w32 = sh_set(d, 32, 8462876649416047973) in let _w40 = sh_set(d, 40, 8241989109954060398) in let _w48 = sh_wb(d, 48, 121)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
+/// [subs-health] sh so lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 8751164148550038304) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
 
+/// [subs-health] sh so lit co(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_co(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh so lit cb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_cb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh so lit lo(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_lo(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh so lit lb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_lb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh so lit ao(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_ao(d:int) -> int =
   let _w0 = sh_set(d, 0, 7598543892948214048) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 110)  in let _w10 = sh_wb(d, 10, 95)  in let _w11 = sh_wb(d, 11, 111)  in let _w12 = sh_wb(d, 12, 107)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh so lit ab(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_ab(d:int) -> int =
   let _w0 = sh_set(d, 0, 7598543892948214048) in let _w8 = sh_set(d, 8, 8315180351699775087) in let _w16 = sh_wb(d, 16, 61) in 17 + (_w16 & 0);
 
+/// [subs-health] sh so lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 107)  in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh so lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7449365466510994733) in let _w8 = sh_set(d, 8, 7020949531154918757) in let _w16 = sh_set(d, 16, 7596559257364868452) in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 104)  in let _w26 = sh_wb(d, 26, 116) in 27 + (_w26 & 0);
 
+/// [subs-health] sh so lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7449365466510994733) in let _w8 = sh_set(d, 8, 7020949531154918757) in let _w16 = sh_set(d, 16, 7596559257364868452) in let _w24 = sh_set(d, 24, 7380385434711648359) in let _w32 = sh_wb(d, 32, 116)  in let _w33 = sh_wb(d, 33, 101)  in let _w34 = sh_wb(d, 34, 115)  in let _w35 = sh_wb(d, 35, 116) in 36 + (_w35 & 0);
 
+/// [subs-health] sh so fmt line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let d_ok = sh_get(d_i, 0) in
@@ -4057,6 +4371,7 @@ fn sh_so_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh so cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_so_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -4138,90 +4453,112 @@ fn sh_so_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_SALVAGE_OFFLOAD_PREFLIGHT_SELFTEST=FAIL\n", 43) in 2 + (uw & 0));
 
 
+/// [subs-health] sh hc2 is flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_flag(p:int, n:int) -> int =
   (n == 22 && buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7310028485452915553 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
+/// [subs-health] sh hc2 is selftest flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_selftest_flag(p:int, n:int) -> int =
   (n == 31 && buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7310028485452915553 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
+/// [subs-health] sh hc2 is scr flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_scr_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
+/// [subs-health] sh hc2 is pol flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_pol_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 
+/// [subs-health] sh hc2 is log flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_log_flag(p:int, n:int) -> int =
   (n == 5 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 103) ? 1 : 0;
 
+/// [subs-health] sh hc2 is lck flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_is_lck_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8243112767786855725) ? 1 : 0;
 
+/// [subs-health] sh hc2 lit def scr(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_def_scr(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 3275369751331696233) in let _w32 = sh_set(d, 32, 7162743645922353507) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 121) in let _w43 = sh_wb(d, 43, 0) in 43 + (_w43 & 0);
 
+/// [subs-health] sh hc2 lit def pol(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_def_pol(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 8083789150947731297) in let _w24 = sh_set(d, 24, 7023696192754773103) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
 
+/// [subs-health] sh hc2 lit def log(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_def_log(d:int) -> int =
   let _w0 = sh_set(d, 0, 7453294859359712815) in let _w8 = sh_set(d, 8, 8243121340608966447) in let _w16 = sh_set(d, 16, 8245937480771200374) in let _w24 = sh_set(d, 24, 7507328398644307809) in let _w32 = sh_set(d, 32, 7521962881231123311) in let _w40 = sh_set(d, 40, 7453294854813461861) in let _w48 = sh_wb(d, 48, 0) in 48 + (_w48 & 0);
 
+/// [subs-health] sh hc2 lit def lck(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_def_lck(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8752290014008667753) in let _w32 = sh_set(d, 32, 8462876589035580461) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
 
+/// [subs-health] sh hc2 lit p1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 6869206931628577607) in let _w8 = sh_set(d, 8, 5931345460416692547) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8242558326147478061) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
 
+/// [subs-health] sh hc2 lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh hc2 lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_po(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh hc2 lit pb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_pb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh hc2 lit lo(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_lo(d:int) -> int =
   let _w0 = sh_set(d, 0, 4425753514369575968) in 8 + (_w0 & 0);
 
+/// [subs-health] sh hc2 lit lb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_lb(d:int) -> int =
   let _w0 = sh_set(d, 0, 8392847542478400544) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh hc2 lit ko(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_ko(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh hc2 lit kb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_kb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh hc2 lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh hc2 lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7146496222846004525) in let _w8 = sh_set(d, 8, 7310028485452915553) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
+/// [subs-health] sh hc2 lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7146496222846004525) in let _w8 = sh_set(d, 8, 7310028485452915553) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
 
+/// [subs-health] sh hc2 fmt line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let s_ok = sh_get(d_i, 0) in
@@ -4275,6 +4612,7 @@ fn sh_hc2_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
+/// [subs-health] sh hc2 cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_hc2_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
@@ -4391,26 +4729,32 @@ effect(mmap)
 fn sh_mch_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 6866944076652958535) in let _w8 = sh_set(d, 8, 4703244960132121923) in let _w16 = sh_set(d, 16, 5063543861197427788) in let _w24 = sh_set(d, 24, 8029109257033435468) in let _w32 = sh_set(d, 32, 8227365626490742116) in let _w40 = sh_set(d, 40, 8245933023747403381) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 95) in let _w50 = sh_wb(d, 50, 111) in let _w51 = sh_wb(d, 51, 107) in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
+/// [subs-health] sh mch lit rb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_rb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878248353854222880) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh mch lit so(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_so(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh mch lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh mch lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh mch lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7146487383568756013) in let _w8 = sh_set(d, 8, 7809634726950761061) in let _w16 = sh_set(d, 16, 7811042145903405172) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 104) in let _w27 = sh_wb(d, 27, 116) in 28 + (_w27 & 0);
 
+/// [subs-health] sh mch lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_mch_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7146487383568756013) in let _w8 = sh_set(d, 8, 7809634726950761061) in let _w16 = sh_set(d, 16, 7811042145903405172) in let _w24 = sh_set(d, 24, 7810775767807715177) in let _w32 = sh_wb(d, 32, 102) in let _w33 = sh_wb(d, 33, 116) in let _w34 = sh_wb(d, 34, 101) in let _w35 = sh_wb(d, 35, 115) in let _w36 = sh_wb(d, 36, 116) in 37 + (_w36 & 0);
@@ -4560,34 +4904,42 @@ effect(mmap)
 fn sh_prd_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 5284498427720192839) in let _w8 = sh_set(d, 8, 4918288488154154308) in let _w16 = sh_set(d, 16, 5931345520730918473) in let _w24 = sh_set(d, 24, 2329566378267002437) in let _w32 = sh_set(d, 32, 8751167240791158637) in let _w40 = sh_set(d, 40, 7022364302106784301) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 101) in let _w50 = sh_wb(d, 50, 95) in let _w51 = sh_wb(d, 51, 111) in let _w52 = sh_wb(d, 52, 107) in let _w53 = sh_wb(d, 53, 61) in 54 + (_w53 & 0);
 
+/// [subs-health] sh prd lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088495889030083360) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh prd lit ao(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_ao(d:int) -> int =
   let _w0 = sh_set(d, 0, 8025261057003315488) in let _w8 = sh_wb(d, 8, 107) in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
+/// [subs-health] sh prd lit ab(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_ab(d:int) -> int =
   let _w0 = sh_set(d, 0, 7088512334510252320) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
+/// [subs-health] sh prd lit co(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_co(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh prd lit cb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_cb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh prd lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh prd lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7235444497380814125) in let _w8 = sh_set(d, 8, 7594301959988671077) in let _w16 = sh_set(d, 16, 7310028485688517998) in let _w24 = sh_wb(d, 24, 102) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 103) in let _w28 = sh_wb(d, 28, 104) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
 
+/// [subs-health] sh prd lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_prd_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7235444497380814125) in let _w8 = sh_set(d, 8, 7594301959988671077) in let _w16 = sh_set(d, 16, 7310028485688517998) in let _w24 = sh_set(d, 24, 8299417680074075238) in let _w32 = sh_wb(d, 32, 101) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 102) in let _w35 = sh_wb(d, 35, 116) in let _w36 = sh_wb(d, 36, 101) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 116) in 39 + (_w38 & 0);
@@ -4766,42 +5118,52 @@ effect(mmap)
 fn sh_dgc_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 4993158619598902087) in let _w8 = sh_set(d, 8, 4995143306788167506) in let _w16 = sh_set(d, 16, 7863377618799250502) in let _w24 = sh_set(d, 24, 3276775978741097583) in let _w32 = sh_set(d, 32, 7598244867443946866) in let _w40 = sh_wb(d, 40, 112) in let _w41 = sh_wb(d, 41, 116) in let _w42 = sh_wb(d, 42, 95) in let _w43 = sh_wb(d, 43, 111) in let _w44 = sh_wb(d, 44, 107) in let _w45 = sh_wb(d, 45, 61) in 46 + (_w45 & 0);
 
+/// [subs-health] sh dgc lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh dgc lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_po(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh dgc lit pb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_pb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh dgc lit lo(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_lo(d:int) -> int =
   let _w0 = sh_set(d, 0, 4425753514369575968) in 8 + (_w0 & 0);
 
+/// [subs-health] sh dgc lit lb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_lb(d:int) -> int =
   let _w0 = sh_set(d, 0, 8392847542478400544) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh dgc lit ko(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_ko(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh dgc lit kb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_kb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh dgc lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh dgc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243112767786331437) in let _w8 = sh_set(d, 8, 7378429390639818541) in let _w16 = sh_wb(d, 16, 108) in let _w17 = sh_wb(d, 17, 105) in let _w18 = sh_wb(d, 18, 103) in let _w19 = sh_wb(d, 19, 104) in let _w20 = sh_wb(d, 20, 116) in 21 + (_w20 & 0);
 
+/// [subs-health] sh dgc lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_dgc_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 8243112767786331437) in let _w8 = sh_set(d, 8, 7378429390639818541) in let _w16 = sh_set(d, 16, 7310236598143510892) in let _w24 = sh_wb(d, 24, 108) in let _w25 = sh_wb(d, 25, 102) in let _w26 = sh_wb(d, 26, 116) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 115) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
@@ -4977,26 +5339,32 @@ effect(mmap)
 fn sh_sgc_lit_p1(d:int) -> int =
   let _w0 = sh_set(d, 0, 4706911784150192967) in let _w8 = sh_set(d, 8, 5931345451811816775) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8242558326147478061) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
 
+/// [subs-health] sh sgc lit sb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_sb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh sgc lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_po(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
+/// [subs-health] sh sgc lit pb(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_pb(d:int) -> int =
   let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
+/// [subs-health] sh sgc lit ok(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_ok(d:int) -> int =
   let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
 
+/// [subs-health] sh sgc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_f1(d:int) -> int =
   let _w0 = sh_set(d, 0, 7449361081668152621) in let _w8 = sh_set(d, 8, 7310028485419281765) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
+/// [subs-health] sh sgc lit f2(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sgc_lit_f2(d:int) -> int =
   let _w0 = sh_set(d, 0, 7449361081668152621) in let _w8 = sh_set(d, 8, 7310028485419281765) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
@@ -5484,11 +5852,13 @@ fn sh_tsn_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_TMP_SANITIZE_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 50) in uw & 0) :
             (let uw = sys_write(2, "GS_TMP_SANITIZE_PREFLIGHT_SELFTEST=FAIL\n", 40) in 2 + (uw & 0));
 
+/// [subs-health] sh emit usage(fd:int, rc:int) -> int.
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
   rc + (u & 0);
 
+/// [subs-health] sh run flag cli(mem:int, argc:int) -> int [effect(openat, read, write, close, mmap)].
 effect(openat, read, write, close, mmap)
 fn sh_run_flag_cli(mem:int, argc:int) -> int =
   let a1l = sh_argv_copy(1, mem + 4096) in
@@ -5522,6 +5892,7 @@ fn sh_run_flag_cli(mem:int, argc:int) -> int =
   ) :
   sh_emit_invalid_args();
 
+/// [subs-health] main() -> int [effect(openat, read, write, close, mmap, net_tcp, exit_group)].
 effect(openat, read, write, close, mmap, net_tcp, exit_group)
 fn main() -> int =
   let mem = w27_subh_fx_mmap_rw(1048576) in

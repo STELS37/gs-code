@@ -15,6 +15,7 @@ import "gc_emit_common.gs"
 
 
 
+/// gs_multiarch_mldsa65_emit: x64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c0(b:int) -> int =
   let _q0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _q1 = gc_put64le(b, 16, 4063234, 1) in
@@ -39,6 +40,7 @@ effect(mmap) fn x64_c0(b:int) -> int =
   let _q20 = gc_put64le(b, 184, 0, 35456) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c1(b:int) -> int =
   let _q0 = gc_put64le(b, 192, 0, 34816) in
   let _q1 = gc_put64le(b, 200, 0, 8390912) in
@@ -66,6 +68,7 @@ effect(mmap) fn x64_c1(b:int) -> int =
   let _q23 = gc_put64le(b, 376, 962947328, 1325804288) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c2(b:int) -> int =
   let _q0 = gc_put64le(b, 384, 1407152896, 1340093184) in
   let _q1 = gc_put64le(b, 392, 1325820672, 1991355904) in
@@ -93,6 +96,7 @@ effect(mmap) fn x64_c2(b:int) -> int =
   let _q23 = gc_put64le(b, 568, 1230323456, 961738240) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c3(b:int) -> int =
   let _q0 = gc_put64le(b, 576, 1649822208, 1705837824) in
   let _q1 = gc_put64le(b, 584, 1134173184, 1403674368) in
@@ -120,6 +124,7 @@ effect(mmap) fn x64_c3(b:int) -> int =
   let _q23 = gc_put64le(b, 760, 1568176640, 891444736) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c4(b:int) -> int =
   let _q0 = gc_put64le(b, 768, 1074560512, 1812582656) in
   let _q1 = gc_put64le(b, 776, 1540698624, 1808061184) in
@@ -147,6 +152,7 @@ effect(mmap) fn x64_c4(b:int) -> int =
   let _q23 = gc_put64le(b, 952, 1517125632, 1638635520) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c5(b:int) -> int =
   let _q0 = gc_put64le(b, 960, 408786432, 1132409088) in
   let _q1 = gc_put64le(b, 968, 1182963712, 1713987584) in
@@ -174,6 +180,7 @@ effect(mmap) fn x64_c5(b:int) -> int =
   let _q23 = gc_put64le(b, 1144, 1624732160, 150077696) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c6(b:int) -> int =
   let _q0 = gc_put64le(b, 1152, 1843405824, 135163136) in
   let _q1 = gc_put64le(b, 1160, 1443073536, 1767278592) in
@@ -201,6 +208,7 @@ effect(mmap) fn x64_c6(b:int) -> int =
   let _q23 = gc_put64le(b, 1336, 1583956480, 1373695232) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c7(b:int) -> int =
   let _q0 = gc_put64le(b, 1344, 1705882368, 749069824) in
   let _q1 = gc_put64le(b, 1352, 2044853760, 2067817472) in
@@ -228,6 +236,7 @@ effect(mmap) fn x64_c7(b:int) -> int =
   let _q23 = gc_put64le(b, 1528, 827119108, 3263383744) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c8(b:int) -> int =
   let _q0 = gc_put64le(b, 1536, 76238085, 3224456406) in
   let _q1 = gc_put64le(b, 1544, 96633672, 3590622029) in
@@ -255,6 +264,7 @@ effect(mmap) fn x64_c8(b:int) -> int =
   let _q23 = gc_put64le(b, 1720, 4294928105, 1183534591) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c9(b:int) -> int =
   let _q0 = gc_put64le(b, 1728, 495798280, 4294965901) in
   let _q1 = gc_put64le(b, 1736, 1848479048, 1174405114) in
@@ -282,6 +292,7 @@ effect(mmap) fn x64_c9(b:int) -> int =
   let _q23 = gc_put64le(b, 1912, 1306141005, 2303512625) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c10(b:int) -> int =
   let _q0 = gc_put64le(b, 1920, 3389081802, 3590621517) in
   let _q1 = gc_put64le(b, 1928, 29459272, 4294943977) in
@@ -309,6 +320,7 @@ effect(mmap) fn x64_c10(b:int) -> int =
   let _q23 = gc_put64le(b, 2104, 222606863, 3054452992) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c11(b:int) -> int =
   let _q0 = gc_put64le(b, 2112, 826805268, 344474050) in
   let _q1 = gc_put64le(b, 2120, 3246606348, 4292667649) in
@@ -336,6 +348,7 @@ effect(mmap) fn x64_c11(b:int) -> int =
   let _q23 = gc_put64le(b, 2296, 1073741824, 2169040177) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c12(b:int) -> int =
   let _q0 = gc_put64le(b, 2304, 65789, 2323844864) in
   let _q1 = gc_put64le(b, 2312, 1224736768, 1191298435) in
@@ -363,6 +376,7 @@ effect(mmap) fn x64_c12(b:int) -> int =
   let _q23 = gc_put64le(b, 2488, 12403199, 1073741825) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c13(b:int) -> int =
   let _q0 = gc_put64le(b, 2496, 443, 4219553792) in
   let _q1 = gc_put64le(b, 2504, 128, 10389263) in
@@ -390,6 +404,7 @@ effect(mmap) fn x64_c13(b:int) -> int =
   let _q23 = gc_put64le(b, 2680, 4185999360, 256) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c14(b:int) -> int =
   let _q0 = gc_put64le(b, 2688, 2392847, 2336292864) in
   let _q1 = gc_put64le(b, 2696, 256478724, 826327215) in
@@ -417,6 +432,7 @@ effect(mmap) fn x64_c14(b:int) -> int =
   let _q23 = gc_put64le(b, 2872, 16351560, 251658241) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c15(b:int) -> int =
   let _q0 = gc_put64le(b, 2880, 10115, 76234752) in
   let _q1 = gc_put64le(b, 2888, 76236174, 3221310601) in
@@ -444,6 +460,7 @@ effect(mmap) fn x64_c15(b:int) -> int =
   let _q23 = gc_put64le(b, 3064, 2202583089, 1388511722) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c16(b:int) -> int =
   let _q0 = gc_put64le(b, 3072, 1086884172, 3141653041) in
   let _q1 = gc_put64le(b, 3080, 523776, 1525937993) in
@@ -471,6 +488,7 @@ effect(mmap) fn x64_c16(b:int) -> int =
   let _q23 = gc_put64le(b, 3256, 3892314112, 4294966016) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c17(b:int) -> int =
   let _q0 = gc_put64le(b, 3264, 1239779661, 167822721) in
   let _q1 = gc_put64le(b, 3272, 826277888, 3979428059) in
@@ -498,6 +516,7 @@ effect(mmap) fn x64_c17(b:int) -> int =
   let _q23 = gc_put64le(b, 3448, 2169037449, 131266) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c18(b:int) -> int =
   let _q0 = gc_put64le(b, 3456, 1119436800, 1090519040) in
   let _q1 = gc_put64le(b, 3464, 35000, 532234496) in
@@ -525,6 +544,7 @@ effect(mmap) fn x64_c18(b:int) -> int =
   let _q23 = gc_put64le(b, 3640, 1431552859, 1447122241) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c19(b:int) -> int =
   let _q0 = gc_put64le(b, 3648, 1392413001, 1223133516) in
   let _q1 = gc_put64le(b, 3656, 33605505, 3124756480) in
@@ -552,6 +572,7 @@ effect(mmap) fn x64_c19(b:int) -> int =
   let _q23 = gc_put64le(b, 3832, 1226107073, 1075112323) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c20(b:int) -> int =
   let _q0 = gc_put64le(b, 3840, 2279604664, 3626584064) in
   let _q1 = gc_put64le(b, 3848, 1104294208, 2145386939) in
@@ -579,6 +600,7 @@ effect(mmap) fn x64_c20(b:int) -> int =
   let _q23 = gc_put64le(b, 4024, 193203968, 1073741824) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c21(b:int) -> int =
   let _q0 = gc_put64le(b, 4032, 2145386680, 452864) in
   let _q1 = gc_put64le(b, 4040, 3091202048, 1) in
@@ -606,6 +628,7 @@ effect(mmap) fn x64_c21(b:int) -> int =
   let _q23 = gc_put64le(b, 4216, 826341001, 3526444525) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c22(b:int) -> int =
   let _q0 = gc_put64le(b, 4224, 117277512, 7045903) in
   let _q1 = gc_put64le(b, 4232, 826605568, 3375449536) in
@@ -633,6 +656,7 @@ effect(mmap) fn x64_c22(b:int) -> int =
   let _q23 = gc_put64le(b, 4408, 126226176, 1207959552) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c23 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c23(b:int) -> int =
   let _q0 = gc_put64le(b, 4416, 3758221953, 3091202175) in
   let _q1 = gc_put64le(b, 4424, 524288, 1221601608) in
@@ -660,6 +684,7 @@ effect(mmap) fn x64_c23(b:int) -> int =
   let _q23 = gc_put64le(b, 4600, 2303524863, 3800123586) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c24 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c24(b:int) -> int =
   let _q0 = gc_put64le(b, 4608, 1048575, 3758209088) in
   let _q1 = gc_put64le(b, 4616, 692584583, 3526443216) in
@@ -687,6 +712,7 @@ effect(mmap) fn x64_c24(b:int) -> int =
   let _q23 = gc_put64le(b, 4792, 4294967210, 1564565057) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c25 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c25(b:int) -> int =
   let _q0 = gc_put64le(b, 4800, 1405311837, 1096106325) in
   let _q1 = gc_put64le(b, 4808, 4253632854, 1089898825) in
@@ -714,6 +740,7 @@ effect(mmap) fn x64_c25(b:int) -> int =
   let _q23 = gc_put64le(b, 4984, 29524809, 4294958825) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c26 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c26(b:int) -> int =
   let _q0 = gc_put64le(b, 4992, 28852479, 1090519040) in
   let _q1 = gc_put64le(b, 5000, 1566392670, 826327899) in
@@ -741,6 +768,7 @@ effect(mmap) fn x64_c26(b:int) -> int =
   let _q23 = gc_put64le(b, 5176, 1464, 1200111616) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c27 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c27(b:int) -> int =
   let _q0 = gc_put64le(b, 5184, 3884534817, 13074760) in
   let _q1 = gc_put64le(b, 5192, 1073741838, 32958) in
@@ -768,6 +796,7 @@ effect(mmap) fn x64_c27(b:int) -> int =
   let _q23 = gc_put64le(b, 5368, 1174405119, 2202660145) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c28 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c28(b:int) -> int =
   let _q0 = gc_put64le(b, 5376, 2198800125, 321) in
   let _q1 = gc_put64le(b, 5384, 1223133516, 1879099265) in
@@ -795,6 +824,7 @@ effect(mmap) fn x64_c28(b:int) -> int =
   let _q23 = gc_put64le(b, 5560, 3242848137, 21826279) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c29 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c29(b:int) -> int =
   let _q0 = gc_put64le(b, 5568, 3347139047, 22528) in
   let _q1 = gc_put64le(b, 5576, 1222871372, 1879098241) in
@@ -822,6 +852,7 @@ effect(mmap) fn x64_c29(b:int) -> int =
   let _q23 = gc_put64le(b, 5752, 28672, 4294534120) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c30 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c30(b:int) -> int =
   let _q0 = gc_put64le(b, 5760, 3884535039, 2160558408) in
   let _q1 = gc_put64le(b, 5768, 1073741838, 16574) in
@@ -849,6 +880,7 @@ effect(mmap) fn x64_c30(b:int) -> int =
   let _q23 = gc_put64le(b, 5944, 2303459328, 3263252706) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c31 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c31(b:int) -> int =
   let _q0 = gc_put64le(b, 5952, 512, 6469952) in
   let _q1 = gc_put64le(b, 5960, 3091267584, 136) in
@@ -876,6 +908,7 @@ effect(mmap) fn x64_c31(b:int) -> int =
   let _q23 = gc_put64le(b, 6136, 3347138791, 34816) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c32(b:int) -> int =
   let _q0 = gc_put64le(b, 6144, 1223067980, 251709057) in
   let _q1 = gc_put64le(b, 6152, 2303197184, 3925953770) in
@@ -903,6 +936,7 @@ effect(mmap) fn x64_c32(b:int) -> int =
   let _q23 = gc_put64le(b, 6328, 21760738, 3263252706) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c33 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c33(b:int) -> int =
   let _q0 = gc_put64le(b, 6336, 39936, 4294044392) in
   let _q1 = gc_put64le(b, 6344, 3330492927, 4289980673) in
@@ -930,6 +964,7 @@ effect(mmap) fn x64_c33(b:int) -> int =
   let _q23 = gc_put64le(b, 6520, 4008181760, 1291845611) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c34 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c34(b:int) -> int =
   let _q0 = gc_put64le(b, 6528, 2169038729, 2457799) in
   let _q1 = gc_put64le(b, 6536, 817774592, 1275068416) in
@@ -957,6 +992,7 @@ effect(mmap) fn x64_c34(b:int) -> int =
   let _q23 = gc_put64le(b, 6712, 4293981672, 4152970495) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c35 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c35(b:int) -> int =
   let _q0 = gc_put64le(b, 6720, 4282170944, 3337093127) in
   let _q1 = gc_put64le(b, 6728, 1224736753, 251721859) in
@@ -984,6 +1020,7 @@ effect(mmap) fn x64_c35(b:int) -> int =
   let _q23 = gc_put64le(b, 6904, 625935, 826277888) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c36 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c36(b:int) -> int =
   let _q0 = gc_put64le(b, 6912, 3492366528, 1220708680) in
   let _q1 = gc_put64le(b, 6920, 4265409153, 2198798339) in
@@ -1011,6 +1048,7 @@ effect(mmap) fn x64_c36(b:int) -> int =
   let _q23 = gc_put64le(b, 7096, 21536260, 4025346247) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c37 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c37(b:int) -> int =
   let _q0 = gc_put64le(b, 7104, 1213923327, 2215628857) in
   let _q1 = gc_put64le(b, 7112, 15, 112704) in
@@ -1038,6 +1076,7 @@ effect(mmap) fn x64_c37(b:int) -> int =
   let _q23 = gc_put64le(b, 7288, 4024967366, 1291845619) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c38 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c38(b:int) -> int =
   let _q0 = gc_put64le(b, 7296, 2169038729, 13107399) in
   let _q1 = gc_put64le(b, 7304, 4270410752, 818316104) in
@@ -1065,6 +1104,7 @@ effect(mmap) fn x64_c38(b:int) -> int =
   let _q23 = gc_put64le(b, 7480, 4293406952, 3884535039) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c39 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c39(b:int) -> int =
   let _q0 = gc_put64le(b, 7488, 13074760, 1073741826) in
   let _q1 = gc_put64le(b, 7496, 2285944881, 2285912135) in
@@ -1092,6 +1132,7 @@ effect(mmap) fn x64_c39(b:int) -> int =
   let _q23 = gc_put64le(b, 7672, 3909207427, 4294967225) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c40 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c40(b:int) -> int =
   let _q0 = gc_put64le(b, 7680, 1240281413, 252116355) in
   let _q1 = gc_put64le(b, 7688, 127363, 3884534784) in
@@ -1119,6 +1160,7 @@ effect(mmap) fn x64_c40(b:int) -> int =
   let _q23 = gc_put64le(b, 7864, 1087408456, 1217332361) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c41 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c41(b:int) -> int =
   let _q0 = gc_put64le(b, 7872, 3909206403, 4294967247) in
   let _q1 = gc_put64le(b, 7880, 1223133516, 1946208129) in
@@ -1146,6 +1188,7 @@ effect(mmap) fn x64_c41(b:int) -> int =
   let _q23 = gc_put64le(b, 8056, 251721859, 6020) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c42 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c42(b:int) -> int =
   let _q0 = gc_put64le(b, 8064, 4202907648, 160370432) in
   let _q1 = gc_put64le(b, 8072, 1207959552, 3910123651) in
@@ -1173,6 +1216,7 @@ effect(mmap) fn x64_c42(b:int) -> int =
   let _q23 = gc_put64le(b, 8248, 4294960433, 1223133516) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c43 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c43(b:int) -> int =
   let _q0 = gc_put64le(b, 8256, 633390977, 3191865344) in
   let _q1 = gc_put64le(b, 8264, 48, 1222805836) in
@@ -1200,6 +1244,7 @@ effect(mmap) fn x64_c43(b:int) -> int =
   let _q23 = gc_put64le(b, 8440, 93145088, 265) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c44 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c44(b:int) -> int =
   let _q0 = gc_put64le(b, 8448, 1227918148, 256310915) in
   let _q1 = gc_put64le(b, 8456, 2947, 717176832) in
@@ -1227,6 +1272,7 @@ effect(mmap) fn x64_c44(b:int) -> int =
   let _q23 = gc_put64le(b, 8632, 1277609603, 2169037449) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 c45 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_c45(b:int) -> int =
   let _q0 = gc_put64le(b, 8640, 1573058, 4203669504) in
   let _q1 = gc_put64le(b, 8648, 2202599423, 2215576056) in
@@ -1251,6 +1297,7 @@ effect(mmap) fn x64_c45(b:int) -> int =
   let _b20 = gc_sb(b, 8786, 197) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _b18 + _b19 + _b20) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 g0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_g0(b:int) -> int =
   let _s0 = x64_c0(b) in
   let _s1 = x64_c1(b) in
@@ -1286,6 +1333,7 @@ effect(mmap) fn x64_g0(b:int) -> int =
   let _s31 = x64_c31(b) in
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31) & 0;
 
+/// gs_multiarch_mldsa65_emit: x64 g1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn x64_g1(b:int) -> int =
   let _s32 = x64_c32(b) in
   let _s33 = x64_c33(b) in
@@ -1303,11 +1351,13 @@ effect(mmap) fn x64_g1(b:int) -> int =
   let _s45 = x64_c45(b) in
   (_s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45) & 0;
 
+/// gs_multiarch_mldsa65_emit: gc fill x64 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_fill_x64(b:int) -> int =
   let _g0 = x64_g0(b) in
   let _g1 = x64_g1(b) in
   (_g0 + _g1) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c0(b:int) -> int =
   let _q0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _q1 = gc_put64le(b, 16, 11993090, 1) in
@@ -1332,6 +1382,7 @@ effect(mmap) fn a64_c0(b:int) -> int =
   let _q20 = gc_put64le(b, 184, 32777, 2147483648) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c1(b:int) -> int =
   let _q0 = gc_put64le(b, 192, 138, 0) in
   let _q1 = gc_put64le(b, 200, 136, 0) in
@@ -1359,6 +1410,7 @@ effect(mmap) fn a64_c1(b:int) -> int =
   let _q23 = gc_put64le(b, 376, 3765607, 3761513) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c2(b:int) -> int =
   let _q0 = gc_put64le(b, 384, 5178923, 5496691) in
   let _q1 = gc_put64le(b, 392, 5234739, 5178987) in
@@ -1386,6 +1438,7 @@ effect(mmap) fn a64_c2(b:int) -> int =
   let _q23 = gc_put64le(b, 568, 7562881, 4805951) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c3(b:int) -> int =
   let _q0 = gc_put64le(b, 576, 3756790, 6444618) in
   let _q1 = gc_put64le(b, 584, 6663429, 4430364) in
@@ -1413,6 +1466,7 @@ effect(mmap) fn a64_c3(b:int) -> int =
   let _q23 = gc_put64le(b, 760, 5989328, 6125690) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c4(b:int) -> int =
   let _q0 = gc_put64le(b, 768, 3482206, 4197502) in
   let _q1 = gc_put64le(b, 776, 7080401, 6018354) in
@@ -1440,6 +1494,7 @@ effect(mmap) fn a64_c4(b:int) -> int =
   let _q23 = gc_put64le(b, 952, 1009365, 5926272) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c5(b:int) -> int =
   let _q0 = gc_put64le(b, 960, 6400920, 1596822) in
   let _q1 = gc_put64le(b, 968, 4423473, 4620952) in
@@ -1467,6 +1522,7 @@ effect(mmap) fn a64_c5(b:int) -> int =
   let _q23 = gc_put64le(b, 1144, 6006015, 6346610) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c6(b:int) -> int =
   let _q0 = gc_put64le(b, 1152, 586241, 7200804) in
   let _q1 = gc_put64le(b, 1160, 527981, 5637006) in
@@ -1494,6 +1550,7 @@ effect(mmap) fn a64_c6(b:int) -> int =
   let _q23 = gc_put64le(b, 1336, 2358373, 6187330) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c7(b:int) -> int =
   let _q0 = gc_put64le(b, 1344, 5365997, 6663603) in
   let _q1 = gc_put64le(b, 1352, 2926054, 7987710) in
@@ -1521,6 +1578,7 @@ effect(mmap) fn a64_c7(b:int) -> int =
   let _q23 = gc_put64le(b, 1528, 3389325312, 2432701572) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c8(b:int) -> int =
   let _q0 = gc_put64le(b, 1536, 4167334533, 3389325312) in
   let _q1 = gc_put64le(b, 1544, 2432701572, 4167334533) in
@@ -1548,6 +1606,7 @@ effect(mmap) fn a64_c8(b:int) -> int =
   let _q23 = gc_put64le(b, 1720, 4181722757, 285201655) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c9(b:int) -> int =
   let _q0 = gc_put64le(b, 1728, 285201432, 3531603974) in
   let _q1 = gc_put64le(b, 1736, 4043333855, 1409286498) in
@@ -1575,6 +1634,7 @@ effect(mmap) fn a64_c9(b:int) -> int =
   let _q23 = gc_put64le(b, 1912, 402653153, 285198391) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c10(b:int) -> int =
   let _q0 = gc_put64le(b, 1920, 4168514272, 4181721733) in
   let _q1 = gc_put64le(b, 1928, 3388997797, 4177527429) in
@@ -1602,6 +1662,7 @@ effect(mmap) fn a64_c10(b:int) -> int =
   let _q23 = gc_put64le(b, 2104, 2432697443, 402653177) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c11(b:int) -> int =
   let _q0 = gc_put64le(b, 2112, 947350113, 3390636065) in
   let _q1 = gc_put64le(b, 2120, 943155809, 3506439939) in
@@ -1629,6 +1690,7 @@ effect(mmap) fn a64_c11(b:int) -> int =
   let _q23 = gc_put64le(b, 2296, 2853700585, 2333541130) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c12(b:int) -> int =
   let _q0 = gc_put64le(b, 2304, 3943301439, 1409286978) in
   let _q1 = gc_put64le(b, 2312, 2333540643, 3093527168) in
@@ -1656,6 +1718,7 @@ effect(mmap) fn a64_c12(b:int) -> int =
   let _q23 = gc_put64le(b, 2488, 1409287400, 3531603992) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c13(b:int) -> int =
   let _q0 = gc_put64le(b, 2496, 4043571999, 1409287234) in
   let _q1 = gc_put64le(b, 2504, 3506439894, 3094772392) in
@@ -1683,6 +1746,7 @@ effect(mmap) fn a64_c13(b:int) -> int =
   let _q23 = gc_put64le(b, 2680, 2597390352, 2601615872) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c14(b:int) -> int =
   let _q0 = gc_put64le(b, 2688, 3089332864, 2432697443) in
   let _q1 = gc_put64le(b, 2696, 402653174, 2831247352) in
@@ -1710,6 +1774,7 @@ effect(mmap) fn a64_c14(b:int) -> int =
   let _q23 = gc_put64le(b, 2872, 2597390480, 2601619972) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c15(b:int) -> int =
   let _q0 = gc_put64le(b, 2880, 3089332228, 2432697443) in
   let _q1 = gc_put64le(b, 2888, 402653173, 3596551104) in
@@ -1737,6 +1802,7 @@ effect(mmap) fn a64_c15(b:int) -> int =
   let _q23 = gc_put64le(b, 3064, 3533684753, 4070572273) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c16(b:int) -> int =
   let _q0 = gc_put64le(b, 3072, 2597390640, 2601625092) in
   let _q1 = gc_put64le(b, 3080, 2853176288, 3596551104) in
@@ -1764,6 +1830,7 @@ effect(mmap) fn a64_c16(b:int) -> int =
   let _q23 = gc_put64le(b, 3256, 4070576105, 4043571359) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c17(b:int) -> int =
   let _q0 = gc_put64le(b, 3264, 1409286722, 946039461) in
   let _q1 = gc_put64le(b, 3272, 2432697443, 946039462) in
@@ -1791,6 +1858,7 @@ effect(mmap) fn a64_c17(b:int) -> int =
   let _q23 = gc_put64le(b, 3448, 946039461, 2432697443) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c18(b:int) -> int =
   let _q0 = gc_put64le(b, 3456, 3531604465, 2316370086) in
   let _q1 = gc_put64le(b, 3464, 4043318495, 1409286466) in
@@ -1818,6 +1886,7 @@ effect(mmap) fn a64_c18(b:int) -> int =
   let _q23 = gc_put64le(b, 3640, 2433221218, 3531606083) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c19(b:int) -> int =
   let _q0 = gc_put64le(b, 3648, 3531608324, 3531604965) in
   let _q1 = gc_put64le(b, 3656, 2550136409, 2435318389) in
@@ -1845,6 +1914,7 @@ effect(mmap) fn a64_c19(b:int) -> int =
   let _q23 = gc_put64le(b, 3832, 2853569506, 3531605507) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c20(b:int) -> int =
   let _q0 = gc_put64le(b, 3840, 3531608324, 3531604965) in
   let _q1 = gc_put64le(b, 3848, 2550136361, 2435318389) in
@@ -1872,6 +1942,7 @@ effect(mmap) fn a64_c20(b:int) -> int =
   let _q23 = gc_put64le(b, 4024, 1409286339, 942106629) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c21(b:int) -> int =
   let _q0 = gc_put64le(b, 4032, 2432697575, 3544775845) in
   let _q1 = gc_put64le(b, 4040, 3506446534, 402653178) in
@@ -1899,6 +1970,7 @@ effect(mmap) fn a64_c21(b:int) -> int =
   let _q23 = gc_put64le(b, 4216, 3531603973, 3531603974) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c22(b:int) -> int =
   let _q0 = gc_put64le(b, 4224, 3531603971, 4043571327) in
   let _q1 = gc_put64le(b, 4232, 1409286882, 3093526570) in
@@ -1926,6 +1998,7 @@ effect(mmap) fn a64_c22(b:int) -> int =
   let _q23 = gc_put64le(b, 4408, 3533701105, 4070572529) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c23 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c23(b:int) -> int =
   let _q0 = gc_put64le(b, 4416, 2316370088, 3533439010) in
   let _q1 = gc_put64le(b, 4424, 4070576354, 3406299202) in
@@ -1953,6 +2026,7 @@ effect(mmap) fn a64_c23(b:int) -> int =
   let _q23 = gc_put64le(b, 4600, 2852127732, 2852193269) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c24 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c24(b:int) -> int =
   let _q0 = gc_put64le(b, 4608, 3531800578, 2550136035) in
   let _q1 = gc_put64le(b, 4616, 3531603975, 3531603972) in
@@ -1980,6 +2054,7 @@ effect(mmap) fn a64_c24(b:int) -> int =
   let _q23 = gc_put64le(b, 4792, 3531603988, 4043315871) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c25 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c25(b:int) -> int =
   let _q0 = gc_put64le(b, 4800, 1409286754, 3531603989) in
   let _q1 = gc_put64le(b, 4808, 4043314879, 1409286594) in
@@ -2007,6 +2082,7 @@ effect(mmap) fn a64_c25(b:int) -> int =
   let _q23 = gc_put64le(b, 4984, 2333278901, 2436893365) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c26 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c26(b:int) -> int =
   let _q0 = gc_put64le(b, 4992, 2435842741, 2853503968) in
   let _q1 = gc_put64le(b, 5000, 2436399713, 2853438434) in
@@ -2034,6 +2110,7 @@ effect(mmap) fn a64_c26(b:int) -> int =
   let _q23 = gc_put64le(b, 5176, 402653168, 2436914784) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c27 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c27(b:int) -> int =
   let _q0 = gc_put64le(b, 5184, 2852127713, 3547780738) in
   let _q1 = gc_put64le(b, 5192, 2333278274, 2436894786) in
@@ -2061,6 +2138,7 @@ effect(mmap) fn a64_c27(b:int) -> int =
   let _q23 = gc_put64le(b, 5368, 2436892256, 2432729088) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c28 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c28(b:int) -> int =
   let _q0 = gc_put64le(b, 5376, 2436898401, 2550136477) in
   let _q1 = gc_put64le(b, 5384, 2436498016, 3531606017) in
@@ -2088,6 +2166,7 @@ effect(mmap) fn a64_c28(b:int) -> int =
   let _q23 = gc_put64le(b, 5560, 2550135798, 2433286752) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c29 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c29(b:int) -> int =
   let _q0 = gc_put64le(b, 5568, 2436563553, 3531606018) in
   let _q1 = gc_put64le(b, 5576, 2550135786, 2436629088) in
@@ -2115,6 +2194,7 @@ effect(mmap) fn a64_c29(b:int) -> int =
   let _q23 = gc_put64le(b, 5752, 3531603989, 4043314879) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c30 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c30(b:int) -> int =
   let _q0 = gc_put64le(b, 5760, 1409286658, 3531604129) in
   let _q1 = gc_put64le(b, 5768, 2600566401, 2333409313) in
@@ -2142,6 +2222,7 @@ effect(mmap) fn a64_c30(b:int) -> int =
   let _q23 = gc_put64le(b, 5944, 2550135694, 2433286752) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c31 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c31(b:int) -> int =
   let _q0 = gc_put64le(b, 5952, 2436893281, 2434269217) in
   let _q1 = gc_put64le(b, 5960, 3531628546, 2550135689) in
@@ -2169,6 +2250,7 @@ effect(mmap) fn a64_c31(b:int) -> int =
   let _q23 = gc_put64le(b, 6136, 4070572257, 2550136069) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c32(b:int) -> int =
   let _q0 = gc_put64le(b, 6144, 3036671840, 2432698004) in
   let _q1 = gc_put64le(b, 6152, 402653155, 3531603993) in
@@ -2196,6 +2278,7 @@ effect(mmap) fn a64_c32(b:int) -> int =
   let _q23 = gc_put64le(b, 6328, 2434793538, 2550135945) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c33 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c33(b:int) -> int =
   let _q0 = gc_put64le(b, 6336, 2436914784, 2434793472) in
   let _q1 = gc_put64le(b, 6344, 2550135859, 2436914784) in
@@ -2223,6 +2306,7 @@ effect(mmap) fn a64_c33(b:int) -> int =
   let _q23 = gc_put64le(b, 6520, 2550135550, 2436892256) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c34 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c34(b:int) -> int =
   let _q0 = gc_put64le(b, 6528, 2434842624, 2436903521) in
   let _q1 = gc_put64le(b, 6536, 2434793505, 2550136243) in
@@ -2250,6 +2334,7 @@ effect(mmap) fn a64_c34(b:int) -> int =
   let _q23 = gc_put64le(b, 6712, 2436498016, 3531606017) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c35 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c35(b:int) -> int =
   let _q0 = gc_put64le(b, 6720, 2853438434, 3531666435) in
   let _q1 = gc_put64le(b, 6728, 3531608324, 3531604965) in
@@ -2277,6 +2362,7 @@ effect(mmap) fn a64_c35(b:int) -> int =
   let _q23 = gc_put64le(b, 6904, 2432698103, 402653168) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c36 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c36(b:int) -> int =
   let _q0 = gc_put64le(b, 6912, 3531603991, 4043315967) in
   let _q1 = gc_put64le(b, 6920, 1409289474, 2436914784) in
@@ -2304,6 +2390,7 @@ effect(mmap) fn a64_c36(b:int) -> int =
   let _q23 = gc_put64le(b, 7096, 2436914785, 2435842081) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c37 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c37(b:int) -> int =
   let _q0 = gc_put64le(b, 7104, 2436914786, 2433744962) in
   let _q1 = gc_put64le(b, 7112, 2550135750, 2436914784) in
@@ -2331,6 +2418,7 @@ effect(mmap) fn a64_c37(b:int) -> int =
   let _q23 = gc_put64le(b, 7288, 2432711680, 335544322) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c38 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c38(b:int) -> int =
   let _q0 = gc_put64le(b, 7296, 2432697344, 3531604465) in
   let _q1 = gc_put64le(b, 7304, 2316369920, 3548179456) in
@@ -2358,6 +2446,7 @@ effect(mmap) fn a64_c38(b:int) -> int =
   let _q23 = gc_put64le(b, 7480, 3531603968, 2831247352) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c39 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c39(b:int) -> int =
   let _q0 = gc_put64le(b, 7488, 2831245302, 2831243252) in
   let _q1 = gc_put64le(b, 7496, 2831252477, 3596551104) in
@@ -2385,6 +2474,7 @@ effect(mmap) fn a64_c39(b:int) -> int =
   let _q23 = gc_put64le(b, 7672, 3019899104, 2436892256) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 c40 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_c40(b:int) -> int =
   let _q0 = gc_put64le(b, 7680, 2434793472, 960495617) in
   let _q1 = gc_put64le(b, 7688, 3531604002, 3389128737) in
@@ -2411,6 +2501,7 @@ effect(mmap) fn a64_c40(b:int) -> int =
   let _b22 = gc_sb(b, 7849, 197) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _b21 + _b22) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 g0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_g0(b:int) -> int =
   let _s0 = a64_c0(b) in
   let _s1 = a64_c1(b) in
@@ -2446,6 +2537,7 @@ effect(mmap) fn a64_g0(b:int) -> int =
   let _s31 = a64_c31(b) in
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31) & 0;
 
+/// gs_multiarch_mldsa65_emit: a64 g1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn a64_g1(b:int) -> int =
   let _s32 = a64_c32(b) in
   let _s33 = a64_c33(b) in
@@ -2458,11 +2550,13 @@ effect(mmap) fn a64_g1(b:int) -> int =
   let _s40 = a64_c40(b) in
   (_s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40) & 0;
 
+/// gs_multiarch_mldsa65_emit: gc fill a64 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_fill_a64(b:int) -> int =
   let _g0 = a64_g0(b) in
   let _g1 = a64_g1(b) in
   (_g0 + _g1) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c0(b:int) -> int =
   let _q0 = gc_put64le(b, 0, 1836278016, 1) in
   let _q1 = gc_put64le(b, 8, 486645761, 2139030368) in
@@ -2490,6 +2584,7 @@ effect(mmap) fn w32_c0(b:int) -> int =
   let _q23 = gc_put64le(b, 184, 218893066, 286265102) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c1(b:int) -> int =
   let _q0 = gc_put64le(b, 192, 353637138, 421009174) in
   let _q1 = gc_put64le(b, 200, 85728026, 67174660) in
@@ -2517,6 +2612,7 @@ effect(mmap) fn w32_c1(b:int) -> int =
   let _q23 = gc_put64le(b, 376, 1946370305, 207210) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c2(b:int) -> int =
   let _q0 = gc_put64le(b, 384, 76589121, 54591776) in
   let _q1 = gc_put64le(b, 392, 53045876, 3493954816) in
@@ -2544,6 +2640,7 @@ effect(mmap) fn w32_c2(b:int) -> int =
   let _q23 = gc_put64le(b, 568, 1090519863, 537170128) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c3(b:int) -> int =
   let _q0 = gc_put64le(b, 576, 1946370305, 2429567338) in
   let _q1 = gc_put64le(b, 584, 1090592772, 694842371) in
@@ -2571,6 +2668,7 @@ effect(mmap) fn w32_c3(b:int) -> int =
   let _q23 = gc_put64le(b, 760, 4262667, 1073873441) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c4(b:int) -> int =
   let _q0 = gc_put64le(b, 768, 35667971, 223287617) in
   let _q1 = gc_put64le(b, 776, 553664769, 54526465) in
@@ -2598,6 +2696,7 @@ effect(mmap) fn w32_c4(b:int) -> int =
   let _q23 = gc_put64le(b, 952, 75530305, 54591520) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c5(b:int) -> int =
   let _q0 = gc_put64le(b, 960, 53045876, 53970176) in
   let _q1 = gc_put64le(b, 968, 1090527232, 2189825) in
@@ -2625,6 +2724,7 @@ effect(mmap) fn w32_c5(b:int) -> int =
   let _q23 = gc_put64le(b, 1144, 537170048, 2976259) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c6(b:int) -> int =
   let _q0 = gc_put64le(b, 1152, 1929715712, 1090519098) in
   let _q1 = gc_put64le(b, 1160, 537170048, 21064196) in
@@ -2652,6 +2752,7 @@ effect(mmap) fn w32_c6(b:int) -> int =
   let _q23 = gc_put64le(b, 1336, 1090592769, 19032577) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c7(b:int) -> int =
   let _q0 = gc_put64le(b, 1344, 1098121793, 1778680448) in
   let _q1 = gc_put64le(b, 1352, 553648680, 553852933) in
@@ -2679,6 +2780,7 @@ effect(mmap) fn w32_c7(b:int) -> int =
   let _q23 = gc_put64le(b, 1528, 223281792, 3229696257) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c8(b:int) -> int =
   let _q0 = gc_put64le(b, 1536, 18875391, 577438017) in
   let _q1 = gc_put64le(b, 1544, 1946304769, 75661377) in
@@ -2706,6 +2808,7 @@ effect(mmap) fn w32_c8(b:int) -> int =
   let _q23 = gc_put64le(b, 1720, 1090519592, 66961569) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c9(b:int) -> int =
   let _q0 = gc_put64le(b, 1728, 37094416, 1090789376) in
   let _q1 = gc_put64le(b, 1736, 69298689, 185270284) in
@@ -2733,6 +2836,7 @@ effect(mmap) fn w32_c9(b:int) -> int =
   let _q23 = gc_put64le(b, 1912, 536944746, 1946304771) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c10(b:int) -> int =
   let _q0 = gc_put64le(b, 1920, 141418, 52429344) in
   let _q1 = gc_put64le(b, 1928, 1785987649, 1778385448) in
@@ -2760,6 +2864,7 @@ effect(mmap) fn w32_c10(b:int) -> int =
   let _q23 = gc_put64le(b, 2104, 3229696256, 577766399) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c11(b:int) -> int =
   let _q0 = gc_put64le(b, 2112, 4236263681, 35745823) in
   let _q1 = gc_put64le(b, 2120, 2151744032, 72028158) in
@@ -2787,6 +2892,7 @@ effect(mmap) fn w32_c11(b:int) -> int =
   let _q23 = gc_put64le(b, 2296, 41959685, 1090587983) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c12(b:int) -> int =
   let _q0 = gc_put64le(b, 2304, 537175168, 2976260) in
   let _q1 = gc_put64le(b, 2312, 2759868672, 1090789380) in
@@ -2814,6 +2920,7 @@ effect(mmap) fn w32_c12(b:int) -> int =
   let _q23 = gc_put64le(b, 2488, 102920463, 71895361) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c13(b:int) -> int =
   let _q0 = gc_put64le(b, 2496, 536879168, 1946304772) in
   let _q1 = gc_put64le(b, 2504, 3229958506, 102761471) in
@@ -2841,6 +2948,7 @@ effect(mmap) fn w32_c13(b:int) -> int =
   let _q23 = gc_put64le(b, 2680, 2976259, 86027520) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c14(b:int) -> int =
   let _q0 = gc_put64le(b, 2688, 562333357, 1090723846) in
   let _q1 = gc_put64le(b, 2696, 52521473, 138478880) in
@@ -2868,6 +2976,7 @@ effect(mmap) fn w32_c14(b:int) -> int =
   let _q23 = gc_put64le(b, 2872, 1785987649, 69206048) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c15(b:int) -> int =
   let _q0 = gc_put64le(b, 2880, 1785987649, 905970216) in
   let _q1 = gc_put64le(b, 2888, 2097154, 37815328) in
@@ -2895,6 +3004,7 @@ effect(mmap) fn w32_c15(b:int) -> int =
   let _q23 = gc_put64le(b, 3064, 184552451, 1090592779) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c16(b:int) -> int =
   let _q0 = gc_put64le(b, 3072, 560597120, 1090658305) in
   let _q1 = gc_put64le(b, 3080, 35744257, 185270284) in
@@ -2922,6 +3032,7 @@ effect(mmap) fn w32_c16(b:int) -> int =
   let _q23 = gc_put64le(b, 3256, 1107365199, 1090986240) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c17(b:int) -> int =
   let _q0 = gc_put64le(b, 3264, 1090789632, 33759488) in
   let _q1 = gc_put64le(b, 3272, 541066048, 41959683) in
@@ -2949,6 +3060,7 @@ effect(mmap) fn w32_c17(b:int) -> int =
   let _q23 = gc_put64le(b, 3448, 4260897, 1073873697) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c18(b:int) -> int =
   let _q0 = gc_put64le(b, 3456, 52445187, 1325563969) in
   let _q1 = gc_put64le(b, 3464, 1073873165, 69222403) in
@@ -2976,6 +3088,7 @@ effect(mmap) fn w32_c18(b:int) -> int =
   let _q23 = gc_put64le(b, 3640, 1778655232, 3801888) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c19(b:int) -> int =
   let _q0 = gc_put64le(b, 3648, 1090789376, 69298689) in
   let _q1 = gc_put64le(b, 3656, 1090723851, 52521473) in
@@ -3003,6 +3116,7 @@ effect(mmap) fn w32_c19(b:int) -> int =
   let _q23 = gc_put64le(b, 3832, 185270284, 69272864) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c20(b:int) -> int =
   let _q0 = gc_put64le(b, 3840, 2151743520, 2189832) in
   let _q1 = gc_put64le(b, 3848, 21037600, 201466218) in
@@ -3030,6 +3144,7 @@ effect(mmap) fn w32_c20(b:int) -> int =
   let _q23 = gc_put64le(b, 4024, 524353928, 403702544) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c21(b:int) -> int =
   let _q0 = gc_put64le(b, 4032, 18939969, 1073954818) in
   let _q1 = gc_put64le(b, 4040, 88146208, 1090587983) in
@@ -3057,6 +3172,7 @@ effect(mmap) fn w32_c21(b:int) -> int =
   let _q23 = gc_put64le(b, 4216, 4034937099, 4034937097) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c22(b:int) -> int =
   let _q0 = gc_put64le(b, 4224, 2424324361, 1090592773) in
   let _q1 = gc_put64le(b, 4232, 275411978, 4034937097) in
@@ -3084,6 +3200,7 @@ effect(mmap) fn w32_c22(b:int) -> int =
   let _q23 = gc_put64le(b, 4408, 2151744688, 303039984) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c23 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c23(b:int) -> int =
   let _q0 = gc_put64le(b, 4416, 78479425, 1090568257) in
   let _q1 = gc_put64le(b, 4424, 1090826368, 2285965216) in
@@ -3111,6 +3228,7 @@ effect(mmap) fn w32_c23(b:int) -> int =
   let _q23 = gc_put64le(b, 4600, 1785989697, 78544961) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c24 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c24(b:int) -> int =
   let _q0 = gc_put64le(b, 4608, 35651872, 1091571818) in
   let _q1 = gc_put64le(b, 4616, 537315456, 1946829058) in
@@ -3138,6 +3256,7 @@ effect(mmap) fn w32_c24(b:int) -> int =
   let _q23 = gc_put64le(b, 4792, 141418, 255920912) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c25 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c25(b:int) -> int =
   let _q0 = gc_put64le(b, 4800, 537141361, 1946370307) in
   let _q1 = gc_put64le(b, 4808, 1785332801, 268436008) in
@@ -3165,6 +3284,7 @@ effect(mmap) fn w32_c25(b:int) -> int =
   let _q23 = gc_put64le(b, 4984, 71634192, 553664832) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c26 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c26(b:int) -> int =
   let _q0 = gc_put64le(b, 4992, 184683526, 21037600) in
   let _q1 = gc_put64le(b, 5000, 201466218, 537594624) in
@@ -3192,6 +3312,7 @@ effect(mmap) fn w32_c26(b:int) -> int =
   let _q23 = gc_put64le(b, 5176, 2155888904, 1090916362) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c27 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c27(b:int) -> int =
   let _q0 = gc_put64le(b, 5184, 1091207296, 269483648) in
   let _q1 = gc_put64le(b, 5192, 1074021645, 102826049) in
@@ -3219,6 +3340,7 @@ effect(mmap) fn w32_c27(b:int) -> int =
   let _q23 = gc_put64le(b, 5368, 3232776448, 2692759812) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c28 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c28(b:int) -> int =
   let _q0 = gc_put64le(b, 5376, 1091833863, 1090836912) in
   let _q1 = gc_put64le(b, 5384, 268945536, 99683094) in
@@ -3246,6 +3368,7 @@ effect(mmap) fn w32_c28(b:int) -> int =
   let _q23 = gc_put64le(b, 5560, 524353928, 2151744272) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c29 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c29(b:int) -> int =
   let _q0 = gc_put64le(b, 5568, 35654280, 2151747856) in
   let _q1 = gc_put64le(b, 5576, 84937352, 52494401) in
@@ -3273,6 +3396,7 @@ effect(mmap) fn w32_c29(b:int) -> int =
   let _q23 = gc_put64le(b, 5752, 543847434, 1946304772) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c30 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c30(b:int) -> int =
   let _q0 = gc_put64le(b, 5760, 141418, 1098124609) in
   let _q1 = gc_put64le(b, 5768, 67092609, 145008) in
@@ -3300,6 +3424,7 @@ effect(mmap) fn w32_c30(b:int) -> int =
   let _q23 = gc_put64le(b, 5944, 2151745057, 52430792) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c31 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c31(b:int) -> int =
   let _q0 = gc_put64le(b, 5952, 1785989697, 54592544) in
   let _q1 = gc_put64le(b, 5960, 1778663796, 141418) in
@@ -3327,6 +3452,7 @@ effect(mmap) fn w32_c31(b:int) -> int =
   let _q23 = gc_put64le(b, 6136, 184552451, 1158160395) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c32(b:int) -> int =
   let _q0 = gc_put64le(b, 6144, 100363, 3326148896) in
   let _q1 = gc_put64le(b, 6152, 1074022656, 185543233) in
@@ -3354,6 +3480,7 @@ effect(mmap) fn w32_c32(b:int) -> int =
   let _q23 = gc_put64le(b, 6328, 128, 16777216) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c33 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c33(b:int) -> int =
   let _q0 = gc_put64le(b, 6336, 8388608, 2164260864) in
   let _q1 = gc_put64le(b, 6344, 8388736, 159383552) in
@@ -3381,6 +3508,7 @@ effect(mmap) fn w32_c33(b:int) -> int =
   let _q23 = gc_put64le(b, 6520, 184844760, 185010712) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c34 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c34(b:int) -> int =
   let _q0 = gc_put64le(b, 6528, 84087313, 404031504) in
   let _q1 = gc_put64le(b, 6536, 320278276, 335678477) in
@@ -3408,6 +3536,7 @@ effect(mmap) fn w32_c34(b:int) -> int =
   let _q23 = gc_put64le(b, 6712, 296928000, 100901888) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c35 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c35(b:int) -> int =
   let _q0 = gc_put64le(b, 6720, 237759744, 280439808) in
   let _q1 = gc_put64le(b, 6728, 1247753472, 530388224) in
@@ -3435,6 +3564,7 @@ effect(mmap) fn w32_c35(b:int) -> int =
   let _q23 = gc_put64le(b, 6904, 1291784704, 1078781952) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c36 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c36(b:int) -> int =
   let _q0 = gc_put64le(b, 6912, 1252360704, 508880384) in
   let _q1 = gc_put64le(b, 6920, 1326891264, 444496128) in
@@ -3462,6 +3592,7 @@ effect(mmap) fn w32_c36(b:int) -> int =
   let _q23 = gc_put64le(b, 7096, 709785600, 302654208) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c37 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c37(b:int) -> int =
   let _q0 = gc_put64le(b, 7104, 22325248, 163053312) in
   let _q1 = gc_put64le(b, 7112, 1130268416, 1132460032) in
@@ -3489,6 +3620,7 @@ effect(mmap) fn w32_c37(b:int) -> int =
   let _q23 = gc_put64le(b, 7288, 1577459200, 2027949312) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c38 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c38(b:int) -> int =
   let _q0 = gc_put64le(b, 7296, 1653356288, 1034290176) in
   let _q1 = gc_put64le(b, 7304, 1256537088, 522020864) in
@@ -3516,6 +3648,7 @@ effect(mmap) fn w32_c38(b:int) -> int =
   let _q23 = gc_put64le(b, 7480, 1948153856, 795022848) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _q11 + _q12 + _q13 + _q14 + _q15 + _q16 + _q17 + _q18 + _q19 + _q20 + _q21 + _q22 + _q23) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 c39 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_c39(b:int) -> int =
   let _q0 = gc_put64le(b, 7488, 1862930688, 130085120) in
   let _q1 = gc_put64le(b, 7496, 2003634944, 220196864) in
@@ -3531,6 +3664,7 @@ effect(mmap) fn w32_c39(b:int) -> int =
   let _w11 = gc_put32le(b, 7576, 1958139648) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _q9 + _q10 + _w11) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 g0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_g0(b:int) -> int =
   let _s0 = w32_c0(b) in
   let _s1 = w32_c1(b) in
@@ -3566,6 +3700,7 @@ effect(mmap) fn w32_g0(b:int) -> int =
   let _s31 = w32_c31(b) in
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31) & 0;
 
+/// gs_multiarch_mldsa65_emit: w32 g1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn w32_g1(b:int) -> int =
   let _s32 = w32_c32(b) in
   let _s33 = w32_c33(b) in
@@ -3577,11 +3712,13 @@ effect(mmap) fn w32_g1(b:int) -> int =
   let _s39 = w32_c39(b) in
   (_s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39) & 0;
 
+/// gs_multiarch_mldsa65_emit: gc fill w32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn gc_fill_w32(b:int) -> int =
   let _g0 = w32_g0(b) in
   let _g1 = w32_g1(b) in
   (_g0 + _g1) & 0;
 
+/// gs_multiarch_mldsa65_emit: m65 gc patch mode [effect(mmap)] (b, m, foff, loff, ...) -> int =.
 effect(mmap) fn m65_gc_patch_mode(b:int, m:int, foff:int, loff:int, toff:int) -> int =
   (m == 1) ? gc_sb(b, toff, 1) :
   (m == 2) ? gc_put32le(b, loff, 40) :
@@ -3589,20 +3726,24 @@ effect(mmap) fn m65_gc_patch_mode(b:int, m:int, foff:int, loff:int, toff:int) ->
   (m == 4) ? gc_sb(b, foff, 88) :
   (m == 5) ? gc_sb(b, foff + 4, 1) : 0;
 
+/// gs_multiarch_mldsa65_emit: m65 gc build x64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn m65_gc_build_x64(b:int, m:int) -> int =
   let _f = gc_fill_x64(b) in
   let _p = m65_gc_patch_mode(b, m, 8717, 8713, 8712) in
   8787 + ((_f + _p) & 0);
 
+/// gs_multiarch_mldsa65_emit: m65 gc build a64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn m65_gc_build_a64(b:int, m:int) -> int =
   let _f = gc_fill_a64(b) in
   let _p = m65_gc_patch_mode(b, m, 7780, 7776, 7772) in
   7850 + ((_f + _p) & 0);
 
+/// gs_multiarch_mldsa65_emit: m65 gc build w32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn m65_gc_build_w32(b:int) -> int =
   let _f = gc_fill_w32(b) in
   7581 + (_f & 0);
 
+/// gs_multiarch_mldsa65_emit: gc path x64 [effect(mmap)] (p) -> int =.
 effect(mmap) fn gc_path_x64(p:int) -> int =
   let _b26_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _b26_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
@@ -3610,6 +3751,7 @@ effect(mmap) fn gc_path_x64(p:int) -> int =
   let _b26 = gc_sb_pack8(p, 24, 26220, 3) in
   p + ((_b26_u0 + _b26_u1 + _b26_u2 + _b26) & 0);
 
+/// gs_multiarch_mldsa65_emit: gc path a64 [effect(mmap)] (p) -> int =.
 effect(mmap) fn gc_path_a64(p:int) -> int =
   let _b26_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _b26_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
@@ -3617,6 +3759,7 @@ effect(mmap) fn gc_path_a64(p:int) -> int =
   let _b26 = gc_sb_pack8(p, 24, 26220, 3) in
   p + ((_b26_u0 + _b26_u1 + _b26_u2 + _b26) & 0);
 
+/// gs_multiarch_mldsa65_emit: gc path w32 [effect(mmap)] (p) -> int =.
 effect(mmap) fn gc_path_w32(p:int) -> int =
   let _b24_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _b24_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
@@ -3624,12 +3767,14 @@ effect(mmap) fn gc_path_w32(p:int) -> int =
   let _b24 = gc_sb_pack8(p, 24, 0, 1) in
   p + ((_b24_u0 + _b24_u1 + _b24_u2 + _b24) & 0);
 
+/// gs_multiarch_mldsa65_emit: m65 gc path [effect(mmap)] (p, arch, m) -> int =.
 effect(mmap) fn m65_gc_path(p:int, arch:int, m:int) -> int =
   (arch == 2) ? gc_path_w32(p) :
   let _q = (arch == 0) ? gc_path_x64(p) : gc_path_a64(p) in
   let _m = gc_sb(p, 21, 48 + m) in
   _q + (_m & 0);
 
+/// gs_multiarch_mldsa65_emit: m65 gc ok msg [effect(mmap)] (p) -> int =.
 effect(mmap) fn m65_gc_ok_msg(p:int) -> int =
   let _b18_u0 = gc_sb_pack8(p, 0, 4921393564103299911, 8) in
   let _b18_u1 = gc_sb_pack8(p, 8, 5999164402450186579, 8) in
@@ -3637,11 +3782,13 @@ effect(mmap) fn m65_gc_ok_msg(p:int) -> int =
   p + ((_b18_u0 + _b18_u1 + _b18) & 0);
 
 
+/// gs_multiarch_mldsa65_emit: m65 gc print ok [effect(mmap,write)] (p) -> int =.
 effect(mmap,write) fn m65_gc_print_ok(p:int) -> int =
   let msg = m65_gc_ok_msg(p) in
   let nw = sys_write(1, msg, 18) in
   (nw == 18) ? 0 : (0 - 1);
 
+/// gs_multiarch_mldsa65_emit: m65 gc emit arch modes [effect(mmap,openat,write,fsync,close)] (buf, pbuf, arch, m) -> int =.
 effect(mmap,openat,write,fsync,close) fn m65_gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let len = (arch == 0) ? m65_gc_build_x64(buf, m) : m65_gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
@@ -3649,6 +3796,7 @@ effect(mmap,openat,write,fsync,close) fn m65_gc_emit_arch_modes(buf:int, pbuf:in
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
   gc_write_file(m65_gc_path(pbuf, arch, m), buf, len);
 
+/// gs_multiarch_mldsa65_emit: main [effect(mmap,openat,write,fsync,close)] (argc) -> int =.
 effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   (mem < 0) ? sys_exit(10) :

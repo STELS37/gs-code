@@ -18,12 +18,14 @@ fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (buf_set_u64(st, slot * 
 // 6: c_gs, 7: c_elf, 8: c_elf_out, 9: c_c, 10: c_py, 11: c_mjs, 12: c_sh, 13: c_md, 14: c_junk
 // 15: line_start, 16: d_pos, 17: d_len, 18: st_pass, 19: st_fail
 
+/// [hygiene] reset counts(st:int) -> int.
 fn reset_counts(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 4, 0), 5, 0), 6, 0), 7, 0) in
   let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 8, 0), 9, 0), 10, 0), 11, 0) in
   w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s1, 12, 0), 13, 0), 14, 0), 15, 0);
 
 // Suffix & prefix matchers on buffer [p + off .. p + off + len)
+/// [hygiene] has prefix bootstrap(p:int, off:int, len:int) -> int.
 fn has_prefix_bootstrap(p:int, off:int, len:int) -> int =
   (len >= 10 &&
    ub(p, off + 0) == 98  && ub(p, off + 1) == 111 && ub(p, off + 2) == 111 &&
@@ -31,13 +33,17 @@ fn has_prefix_bootstrap(p:int, off:int, len:int) -> int =
    ub(p, off + 6) == 114 && ub(p, off + 7) == 97  && ub(p, off + 8) == 112 &&
    ub(p, off + 9) == 47) ? 1 : 0;
 
+/// [hygiene] end2(p:int, e:int, a:int, b:int) -> int.
 fn end2(p:int, e:int, a:int, b:int) -> int = (e >= 2 && ub(p, e - 2) == a && ub(p, e - 1) == b) ? 1 : 0;
 
+/// [hygiene] end3(p:int, e:int, a:int, b:int, c:int) -> int.
 fn end3(p:int, e:int, a:int, b:int, c:int) -> int = (e >= 3 && ub(p, e - 3) == a && ub(p, e - 2) == b && ub(p, e - 1) == c) ? 1 : 0;
 
+/// [hygiene] end4(p:int, e:int, a:int, b:int, c:int, d:int) -> int.
 fn end4(p:int, e:int, a:int, b:int, c:int, d:int) -> int = (e >= 4 && ub(p, e - 4) == a && ub(p, e - 3) == b && ub(p, e - 2) == c && ub(p, e - 1) == d) ? 1 : 0;
 
 // Detect ".bak" or ".mcpbackup" or ".orig" anywhere in path
+/// [hygiene] is junk at(p:int, i:int, end_p:int) -> int.
 fn is_junk_at(p:int, i:int, end_p:int) -> int =
   let rem = end_p - i in
   (rem >= 4 && ub(p, i) == 46 && ub(p, i + 1) == 98 && ub(p, i + 2) == 97 && ub(p, i + 3) == 107) ? 1 : // .bak
@@ -46,12 +52,14 @@ fn is_junk_at(p:int, i:int, end_p:int) -> int =
    ub(p, i + 4) == 98 && ub(p, i + 5) == 97 && ub(p, i + 6) == 99 && ub(p, i + 7) == 107 &&
    ub(p, i + 8) == 117 && ub(p, i + 9) == 112) ? 1 : 0; // .mcpbackup
 
+/// [hygiene] junk scan step(acc:int, i:int, st:int) -> int.
 fn junk_scan_step(acc:int, i:int, st:int) -> int =
   acc == 1 ? 1 :
   let base = w24_rob_sget(st, 15) in
   let end_p = w24_rob_sget(st, 16) in
   is_junk_at(st + 4096, base + i, end_p);
 
+/// [hygiene] classify path(st:int, off:int, len:int) -> int.
 fn classify_path(st:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let buf = st + 4096 in
@@ -71,6 +79,7 @@ fn classify_path(st:int, off:int, len:int) -> int =
   let s8 = end3(buf, e, 46, 109, 100) == 1 ? w34_rob_sset(s7, 13, w24_rob_sget(s7, 13) + 1) : s7 in // .md
   w34_rob_sset(s8, 4, w24_rob_sget(s8, 4) + 1);
 
+/// [hygiene] w22 gs hygiene 215938 line scan step(acc:int, i:int, st:int) -> int.
 fn w22_gs_hygiene_215938_line_scan_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
   c == 10 ? (
@@ -80,6 +89,7 @@ fn w22_gs_hygiene_215938_line_scan_step(acc:int, i:int, st:int) -> int =
     (i + 1) + (u & 0)
   ) : acc;
 
+/// [hygiene] audit tree buf(st:int, n:int) -> int.
 fn audit_tree_buf(st:int, n:int) -> int =
   let s0 = reset_counts(st) in
   let last_start = iterate(w22_gs_hygiene_215938_line_scan_step, n, 0, s0) in
@@ -87,6 +97,7 @@ fn audit_tree_buf(st:int, n:int) -> int =
 
 // Native Linux x86-64 getdents64 directory scanner (counts "gs-" prefixed entries)
 // struct linux_dirent64: d_ino(8), d_off(8), d_reclen(2 @ +16), d_type(1 @ +18), d_name(@ +19)
+/// [hygiene] w22 gs hygiene 215938 dirent step(acc:int, i:int, st:int) -> int.
 fn w22_gs_hygiene_215938_dirent_step(acc:int, i:int, st:int) -> int =
   let pos = w24_rob_sget(st, 16) in
   let dlen = w24_rob_sget(st, 17) in
@@ -114,6 +125,7 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 
 // Output helpers
 
+/// [hygiene] w24 rob rev digit step(acc:int, i:int, st:int) -> int.
 fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w24_rob_sget(st, 1) in
@@ -122,11 +134,13 @@ fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
+/// [hygiene] w24 rob emit rev step(acc:int, i:int, st:int) -> int.
 fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w24_rob_sget(st, 1) in
   let ch = ub(st + 1536, cnt - 1 - i) in
   let u = w24_rob_ob_put(st, ch) in acc + (u & 0);
 
+/// [hygiene] w24 rob ob put int(st:int, v:int) -> int.
 fn w24_rob_ob_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? w24_rob_ob_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
@@ -139,12 +153,14 @@ fn w24_rob_ob_put_int(st:int, v:int) -> int =
 effect(write, mmap)
 
 // Selftest
+/// [hygiene] ghyg buf put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int.
 fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p0 = wr_b(buf, off, a) in
   let p1 = wr_b(p0, off + 1, b) in
   let p2 = wr_b(p1, off + 2, c) in
   let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
+/// [hygiene] w24 rob st check(st:int, cond:int) -> int.
 fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 18, w24_rob_sget(st, 18) + 1) : w34_rob_sset(st, 19, w24_rob_sget(st, 19) + 1);
 
 effect(write)
@@ -915,6 +931,7 @@ fn is_scan_openat_nf(p:int) -> int =
 fn is_scan_net_timeout(p:int) -> int =
   (buf_u64(p, 0) == 8387231022451876723 && buf_u64(p, 8) == 8391735962092794925 && ub(p, 16) == 0) ? 1 : 0;
 
+/// [hygiene] w34 rob is all prof(p:int, n:int) -> int.
 fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
 
@@ -4647,12 +4664,15 @@ effect(openat, read, close, write, mmap) fn ict_run(st:int, argc:int) -> int =
 // proof-cache JSON objects via O_NOFOLLOW.
 // ============================================================================
 
+/// [hygiene] gwc is mode arg(p:int) -> int.
 fn gwc_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7094691637185948973 && buf_u64(p, 8) == 7021238724389205805 && buf_u64(p, 16) == 7311152469766923619 && buf_u64(p, 24) == 7594323931887396722 && ub(p, 32) == 116 && ub(p, 33) == 0) ? 1 : 0;
 
+/// [hygiene] gwc is track arg(p:int) -> int.
 fn gwc_is_track_arg(p:int) -> int =
   (buf_u64(p, 0) == 3272818824397991213 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
 
+/// [hygiene] gwc is cache arg(p:int) -> int.
 fn gwc_is_cache_arg(p:int) -> int =
   (buf_u64(p, 0) == 3271135480399473965 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
 
@@ -4834,9 +4854,11 @@ effect(openat, read, close, write, mmap) fn gwc_run(st:int, argc:int) -> int =
 // 1min). Validates state JSON and counts receipt files via O_NOFOLLOW.
 // ============================================================================
 
+/// [hygiene] gso is mode arg(p:int) -> int.
 fn gso_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7094691637185948973 && buf_u64(p, 8) == 7306916081684280109 && buf_u64(p, 16) == 7233184987898867501 && ub(p, 24) == 45 && ub(p, 25) == 97 && ub(p, 26) == 117 && ub(p, 27) == 100 && ub(p, 28) == 105 && ub(p, 29) == 116 && ub(p, 30) == 0) ? 1 : 0;
 
+/// [hygiene] gso is dir arg(p:int) -> int.
 fn gso_is_dir_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 0) ? 1 : 0;
 
@@ -5003,15 +5025,19 @@ effect(openat, read, getdents64, close, write, mmap) fn gso_run(st:int, argc:int
 // Validates policy.yaml, lock file, and /srv/worktrees via O_NOFOLLOW.
 // ============================================================================
 
+/// [hygiene] hca is mode arg(p:int) -> int.
 fn hca_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7238798823670702945 && ub(p, 16) == 105 && ub(p, 17) == 116 && ub(p, 18) == 0) ? 1 : 0;
 
+/// [hygiene] hca is policy arg(p:int) -> int.
 fn hca_is_policy_arg(p:int) -> int =
   (buf_u64(p, 0) == 8746950815730642221 && ub(p, 8) == 45 && ub(p, 9) == 102 && ub(p, 10) == 105 && ub(p, 11) == 108 && ub(p, 12) == 101 && ub(p, 13) == 0) ? 1 : 0;
 
+/// [hygiene] hca is lock arg(p:int) -> int.
 fn hca_is_lock_arg(p:int) -> int =
   (buf_u64(p, 0) == 7362659040635923757 && ub(p, 8) == 105 && ub(p, 9) == 108 && ub(p, 10) == 101 && ub(p, 11) == 0) ? 1 : 0;
 
+/// [hygiene] hca is wt arg(p:int) -> int.
 fn hca_is_wt_arg(p:int) -> int =
   (buf_u64(p, 0) == 8247334956862745901 && buf_u64(p, 8) == 32204026325198181) ? 1 : 0;
 
@@ -5178,6 +5204,7 @@ effect(openat, read, getdents64, close, write, mmap) fn hca_run(st:int, argc:int
 // Validates /var/lib/server-storage-gc/tmp-residency.json via O_NOFOLLOW.
 // ============================================================================
 
+/// [hygiene] tra is mode arg(p:int) -> int.
 fn tra_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 && ub(p, 20) == 116 && ub(p, 21) == 0) ? 1 : 0;
 
@@ -5285,6 +5312,7 @@ effect(openat, read, close, write, mmap) fn tra_run(st:int, argc:int) -> int =
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
+/// [hygiene] mdm is mode arg(p:int) -> int.
 fn mdm_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7218544977606683949 && buf_u64(p, 8) == 7089073068561755237 && buf_u64(p, 16) == 8458091574845860969 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
@@ -5383,6 +5411,7 @@ effect(openat, read, close, write, mmap) fn mdm_run(st:int, argc:int) -> int =
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
+/// [hygiene] mgs is mode arg(p:int) -> int.
 fn mgs_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 8299397944716847463 && buf_u64(p, 16) == 8458091488661894511 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
@@ -5481,6 +5510,7 @@ effect(openat, read, close, write, mmap) fn mgs_run(st:int, argc:int) -> int =
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
+/// [hygiene] wdc is mode arg(p:int) -> int.
 fn wdc_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7310021024155001697 && buf_u64(p, 16) == 8388346236258579555 && ub(p, 24) == 0) ? 1 : 0;
 
@@ -5579,6 +5609,7 @@ effect(openat, read, close, write, mmap) fn wdc_run(st:int, argc:int) -> int =
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
+/// [hygiene] mrp is mode arg(p:int) -> int.
 fn mrp_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8026096685789556013 && buf_u64(p, 8) == 7163384721281527160 && buf_u64(p, 16) == 7002364520722231341 && ub(p, 24) == 117 && ub(p, 25) == 100 && ub(p, 26) == 105 && ub(p, 27) == 116 && ub(p, 28) == 0) ? 1 : 0;
 
@@ -5678,9 +5709,11 @@ effect(openat, read, close, write, mmap) fn mrp_run(st:int, argc:int) -> int =
 // Validates script readability and non-empty content via O_NOFOLLOW.
 // ============================================================================
 
+/// [hygiene] lwa is mode arg(p:int) -> int.
 fn lwa_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8587630477025488173 && buf_u64(p, 8) == 3271706131346715745 && ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 && ub(p, 20) == 116 && ub(p, 21) == 0) ? 1 : 0;
 
+/// [hygiene] lwa is script arg(p:int) -> int.
 fn lwa_is_script_arg(p:int) -> int =
   (buf_u64(p, 0) == 8390322045806914861 && ub(p, 8) == 0) ? 1 : 0;
 
@@ -5776,6 +5809,7 @@ effect(openat, read, close, write, mmap) fn lwa_run(st:int, argc:int) -> int =
 // globalsystem-mail-de3-mx2-csr-sync.service (de2-mx2-csr-renew.py).
 // Flags: --mx2-csr-sync-audit [--dry-run] [--selftest] [--script <path>]
 // Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+/// [hygiene] mxr is mode arg(p:int) -> int.
 fn mxr_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8314539031848103213 && buf_u64(p, 8) == 7002362321766133106 && ub(p, 16) == 117 && ub(p, 17) == 100 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 0) ? 1 : 0;
 
@@ -5846,6 +5880,7 @@ effect(openat, read, close, write, mmap) fn mxr_run(st:int, argc:int) -> int =
 // mexc-browser-idle-park.service (/srv/projects/mexc/tools/browser_idle_park.py).
 // Flags: --mexc-idle-park-audit [--dry-run] [--selftest] [--script <path>]
 // Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+/// [hygiene] mip is mode arg(p:int) -> int.
 fn mip_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7578823116683291949 && buf_u64(p, 8) == 7742357843829156964 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
 
@@ -5908,6 +5943,7 @@ effect(openat, read, close, write, mmap) fn mip_run(st:int, argc:int) -> int =
 // mcp-server-ops-desktop-enroll.service (desktop_enrollment_runner.py).
 // Flags: --desktop-enroll-audit [--dry-run] [--selftest] [--script <path>]
 // Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+/// [hygiene] dea is mode arg(p:int) -> int.
 fn dea_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8031162178874912045 && buf_u64(p, 8) == 7812741990850047344 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
 
