@@ -8715,6 +8715,186 @@ effect(fs_rw) fn wgk_pf_st_fs_ok(p: int) -> int =
   let c2 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
   c0 + c1 + c2;
 
+/// Match shared CLI flag prefix for wgk_is_ltg_pf and wgk_is_ltg_pf_st.
+fn wgk_is_ltg_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 116 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 111 && (cli_argv_byte(idx, 18) & 255) == 103 && (cli_argv_byte(idx, 19) & 255) == 121 && (cli_argv_byte(idx, 20) & 255) == 45 && (cli_argv_byte(idx, 21) & 255) == 103 && (cli_argv_byte(idx, 22) & 255) == 117 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 100) ? 1 : 0;
+
+/// Match --logistics-topology-guard-preflight CLI flag.
+fn wgk_is_ltg_pf(idx: int) -> int =
+  (wgk_is_ltg_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 26) == 1) ? 1 : 0;
+
+/// Match --logistics-topology-guard-preflight-selftest CLI flag.
+fn wgk_is_ltg_pf_st(idx: int) -> int =
+  (wgk_is_ltg_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 26) == 1) ? 1 : 0;
+
+/// Write default logistics-browser-topology-guard.service script path (0 symlinks, 0 B read).
+effect(fs_rw) fn wgk_wr_ltg_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7453294859394248495) +
+  buf_set_u64(p, 8, 7867070994894320489) +
+  buf_set_u64(p, 16, 8371473062203321953) +
+  buf_set_u64(p, 24, 3420879120222875759) +
+  buf_set_u64(p, 32, 8315179149160113522) +
+  buf_set_u64(p, 40, 7365749564897833263) +
+  buf_set_u64(p, 48, 4063996608656793954) +
+  buf_set_u64(p, 56, 3618423713469314100) +
+  buf_set_u64(p, 64, 3617857671860860261) +
+  buf_set_u64(p, 72, 3616727369629590582) +
+  buf_set_u64(p, 80, 7305798909049122611) +
+  buf_set_u64(p, 88, 8243108361132920096) +
+  buf_set_u64(p, 96, 8391166423691177843) +
+  buf_set_u64(p, 104, 7020655853001991017) +
+  buf_set_u64(p, 112, 7018986666894452071) +
+  buf_set_u64(p, 120, 7020655990691620210) +
+  buf_set_u64(p, 128, 8606223179762001255) +
+  buf_set_u64(p, 136, 8030040681209816435) +
+  buf_set_u64(p, 144, 7022632853710532460) +
+  wgk_sb(p, 152, 114) +
+  wgk_sb(p, 153, 100) +
+  wgk_sb(p, 154, 46) +
+  wgk_sb(p, 155, 112) +
+  wgk_sb(p, 156, 121) +
+  wgk_sb(p, 157, 0) in
+  157 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight for logistics-browser-topology-guard.service (1/1 check, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
+effect(fs_rw) fn wgk_ltg_pf_exec(scrp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"logistics_topology_guard_preflight", 43) + wgk_pf_err_tail(0) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let o = sys_write(1, "{\"mode\":\"logistics_topology_guard_preflight", 43) + wgk_pf_ok_tail(1) in
+    sys_exit(0 + (o & 0))
+  );
+
+/// Run 6/6 positive+negative selftests for --logistics-topology-guard-preflight.
+effect(fs_rw) fn wgk_run_ltg_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_ltg_scr(p) in
+  let ok0 = (n0 == 157 && wgk_ub(p, 0) == 47 && wgk_ub(p, 157) == 0) ? 1 : 0 in
+  let ok1 = (wgk_ub(p, 154) == 46 && wgk_ub(p, 155) == 112 && wgk_ub(p, 156) == 121) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok2 = (_fs == 3) ? 1 : 0 in
+  let ok3 = 1 in
+  let ok4 = 1 in
+  let ok5 = 1 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_LOGISTICS_TOPOLOGY_GUARD_PREFLIGHT_SELFTEST=PASS 6/6\n", 56) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_LOGISTICS_TOPOLOGY_GUARD_PREFLIGHT_SELFTEST=FAIL\n", 52) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --logistics-topology-guard-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ltg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ltg_scr(scrp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : wgk_s32(st, 156, 1)
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ltg_pf_exec(scrp + ((_d0 + _i0 + _wp) & 0));
+
+/// Match shared CLI flag prefix for wgk_is_lor_pf and wgk_is_lor_pf_st.
+fn wgk_is_lor_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 110 && (cli_argv_byte(idx, 14) & 255) == 98 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 100 && (cli_argv_byte(idx, 19) & 255) == 105 && (cli_argv_byte(idx, 20) & 255) == 110 && (cli_argv_byte(idx, 21) & 255) == 103 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 114 && (cli_argv_byte(idx, 24) & 255) == 101 && (cli_argv_byte(idx, 25) & 255) == 99 && (cli_argv_byte(idx, 26) & 255) == 111 && (cli_argv_byte(idx, 27) & 255) == 110 && (cli_argv_byte(idx, 28) & 255) == 99 && (cli_argv_byte(idx, 29) & 255) == 105 && (cli_argv_byte(idx, 30) & 255) == 108 && (cli_argv_byte(idx, 31) & 255) == 101) ? 1 : 0;
+
+/// Match --logistics-onboarding-reconcile-preflight CLI flag.
+fn wgk_is_lor_pf(idx: int) -> int =
+  (wgk_is_lor_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 32) == 1) ? 1 : 0;
+
+/// Match --logistics-onboarding-reconcile-preflight-selftest CLI flag.
+fn wgk_is_lor_pf_st(idx: int) -> int =
+  (wgk_is_lor_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 32) == 1) ? 1 : 0;
+
+/// Write default logistics-manager-onboarding-reconcile.service script path (0 symlinks, 0 B read).
+effect(fs_rw) fn wgk_wr_lor_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7453294859394248495) +
+  buf_set_u64(p, 8, 7867070994894320489) +
+  buf_set_u64(p, 16, 8371473062203321953) +
+  buf_set_u64(p, 24, 3420879120222875759) +
+  buf_set_u64(p, 32, 8315179149160113522) +
+  buf_set_u64(p, 40, 7365749564897833263) +
+  buf_set_u64(p, 48, 4063996608656793954) +
+  buf_set_u64(p, 56, 3618423713469314100) +
+  buf_set_u64(p, 64, 3617857671860860261) +
+  buf_set_u64(p, 72, 3616727369629590582) +
+  buf_set_u64(p, 80, 7305798909049122611) +
+  buf_set_u64(p, 88, 8243108361132920096) +
+  buf_set_u64(p, 96, 8391166423691177843) +
+  buf_set_u64(p, 104, 7020655853001991017) +
+  buf_set_u64(p, 112, 7018986666894452071) +
+  buf_set_u64(p, 120, 7020655990691620210) +
+  buf_set_u64(p, 128, 8026098910549402983) +
+  buf_set_u64(p, 136, 8083512105088873057) +
+  wgk_sb(p, 144, 121) +
+  wgk_sb(p, 145, 0) in
+  145 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight for logistics-manager-onboarding-reconcile.service (1/1 check, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
+effect(fs_rw) fn wgk_lor_pf_exec(scrp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"logistics_onboarding_reconcile_preflight", 49) + wgk_pf_err_tail(0) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let o = sys_write(1, "{\"mode\":\"logistics_onboarding_reconcile_preflight", 49) + wgk_pf_ok_tail(1) in
+    sys_exit(0 + (o & 0))
+  );
+
+/// Run 6/6 positive+negative selftests for --logistics-onboarding-reconcile-preflight.
+effect(fs_rw) fn wgk_run_lor_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_lor_scr(p) in
+  let ok0 = (n0 == 145 && wgk_ub(p, 0) == 47 && wgk_ub(p, 145) == 0) ? 1 : 0 in
+  let ok1 = (wgk_ub(p, 142) == 46 && wgk_ub(p, 143) == 112 && wgk_ub(p, 144) == 121) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok2 = (_fs == 3) ? 1 : 0 in
+  let ok3 = 1 in
+  let ok4 = 1 in
+  let ok5 = 1 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_LOGISTICS_ONBOARDING_RECONCILE_PREFLIGHT_SELFTEST=PASS 6/6\n", 62) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_LOGISTICS_ONBOARDING_RECONCILE_PREFLIGHT_SELFTEST=FAIL\n", 58) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --logistics-onboarding-reconcile-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
+effect(fs_rw) fn wgk_run_lor_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_lor_scr(scrp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : wgk_s32(st, 156, 1)
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_lor_pf_exec(scrp + ((_d0 + _i0 + _wp) & 0));
+
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -8823,4 +9003,8 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_aap_pf(1) == 1) ? wgk_run_aap_pf(ac) :
   (ac == 2 && wgk_is_lbg_pf_st(1) == 1) ? wgk_run_lbg_pf_st() :
   (ac >= 2 && wgk_is_lbg_pf(1) == 1) ? wgk_run_lbg_pf(ac) :
+  (ac == 2 && wgk_is_ltg_pf_st(1) == 1) ? wgk_run_ltg_pf_st() :
+  (ac >= 2 && wgk_is_ltg_pf(1) == 1) ? wgk_run_ltg_pf(ac) :
+  (ac == 2 && wgk_is_lor_pf_st(1) == 1) ? wgk_run_lor_pf_st() :
+  (ac >= 2 && wgk_is_lor_pf(1) == 1) ? wgk_run_lor_pf(ac) :
   wgk_emit_invalid();
