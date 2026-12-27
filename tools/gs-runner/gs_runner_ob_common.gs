@@ -62,7 +62,7 @@ fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 7, w
 
 /// Return 1 if C-string `p` equals `--selftest`, else 0.
 fn w24_rob_is_selftest_arg(p:int) -> int = 
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 /// Fold one byte at offset `i` of `buf` into the 62-bit masked FNV-1a hash `h`.
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
@@ -181,10 +181,8 @@ fn has_shell_meta(p:int, max_len:int) -> int = iterate(scan_meta_step, max_len, 
 /// Return 1 if C-string `p` names a shell interpreter such as `sh` or `/bin/sh`.
 fn is_sh_tok_cstr(p:int) -> int =
   (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) ? 1 :
-  (buf_byte(p, 0) == 47 && buf_byte(p, 1) == 98 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 110 &&
-   buf_byte(p, 4) == 47 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) ? 1 :
-  (buf_byte(p, 0) == 47 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 114 &&
-   buf_byte(p, 4) == 47 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 110 &&
+  (buf_u64(p, 0) == 29400045130965551) ? 1 :
+  (buf_u64(p, 0) == 7955998172649846063 &&
    buf_byte(p, 8) == 47 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 0) ? 1 : 0;
 
 /// Return 1 if slice `(p, n)` equals the literal `default` profile token.
@@ -269,9 +267,7 @@ fn is_seed_flag(p:int) -> int =
 
 /// Return 1 if slice `(p, n)` equals the `@GS_SEED` placeholder token.
 fn is_gs_seed_tok(p:int, n:int) -> int =
-  (n == 9 && buf_byte(p, 0) == 64 && buf_byte(p, 1) == 71 && buf_byte(p, 2) == 83 &&
-   buf_byte(p, 3) == 95 && buf_byte(p, 4) == 83 && buf_byte(p, 5) == 69 && buf_byte(p, 6) == 69 &&
-   buf_byte(p, 7) == 68 && buf_byte(p, 8) == 64) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 4919414392356030272 && buf_byte(p, 8) == 64) ? 1 : 0;
 
 /// Write the default `./bootstrap/gs-seed.x86_64.elf` path into `st + 1032192`.
 fn init_default_seed_str(st:int) -> int =
@@ -345,8 +341,7 @@ fn is_cat_bin(p:int) -> int = (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 99 && b
 // @capture <out_file> <bin> [arg1 ...]
 /// Return 1 if C-string `p` equals the built-in `@capture` command token.
 fn is_capture_bin(p:int) -> int =
-  (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 112 &&
-   buf_byte(p, 4) == 116 && buf_byte(p, 5) == 117 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310034288137823040 && buf_byte(p, 8) == 0) ? 1 : 0;
 
 effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
 /// Execute the target binary under `@capture <out_file> <bin> ...`, redirecting stdout to `<out_file>`.
@@ -400,8 +395,7 @@ fn run_stdin_argv(st:int, argc:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--bundle` CLI flag.
 fn is_bundle_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 117 &&
-   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 108 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7308326720894020909 && buf_byte(p, 8) == 0) ? 1 : 0;
 
 /// Iterative step helper for cat copy fd.
 effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
@@ -607,11 +601,11 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--prebuild-cas` CLI flag.
 fn is_prebuild_cas_arg(p:int) -> int = 
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 117 && buf_byte(p, 7) == 105 && buf_byte(p, 8) == 108 && buf_byte(p, 9) == 100 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 && buf_byte(p, 12) == 97 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7599088134108753197 && buf_byte(p, 8) == 108 && buf_byte(p, 9) == 100 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 && buf_byte(p, 12) == 97 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 0) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--verify-cas` CLI flag.
 fn is_verify_cas_arg(p:int) -> int = 
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8747795266263199021 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 : 0;
 
 /// Execute binary `bin` twice via `run_once` and compare exit codes and output hashes for determinism.
 fn verify_bin_2run(st:int, bin:int) -> int =
@@ -634,10 +628,9 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--direct-exec` CLI flag.
 fn is_direct_exec_arg(p:int) -> int = 
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 120 && buf_byte(p, 11) == 101 && buf_byte(p, 12) == 99 && buf_byte(p, 13) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8386658473162845485 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 120 && buf_byte(p, 11) == 101 && buf_byte(p, 12) == 99 && buf_byte(p, 13) == 0) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--run-tsv` CLI flag.
 fn is_run_tsv_arg(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 117 &&
-   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 115 &&
+  (buf_u64(p, 0) == 8319324364100218157 &&
    buf_byte(p, 8) == 118 && buf_byte(p, 9) == 0) ? 1 : 0;

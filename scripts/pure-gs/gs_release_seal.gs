@@ -731,9 +731,7 @@ fn run_subsystems_only(b:int, root:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--subsystems".
 fn eq_subsystems_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 117 && buf_byte(a, 4) == 98 && buf_byte(a, 5) == 115 &&
-   buf_byte(a, 6) == 121 && buf_byte(a, 7) == 115 && buf_byte(a, 8) == 116 &&
+  (buf_u64(a, 0) == 8320808653258173741 && buf_byte(a, 8) == 116 &&
    buf_byte(a, 9) == 101 && buf_byte(a, 10) == 109 && buf_byte(a, 11) == 115 &&
    buf_byte(a, 12) == 0) ? 1 : 0;
 
@@ -758,23 +756,17 @@ fn run_sums_file(b:int, dir:int, sname:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--contracts".
 fn eq_contracts_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
-   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 114 && buf_byte(a, 7) == 97 && buf_byte(a, 8) == 99 &&
+  (buf_u64(a, 0) == 7021802786688019757 && buf_byte(a, 8) == 99 &&
    buf_byte(a, 9) == 116 && buf_byte(a, 10) == 115 && buf_byte(a, 11) == 0) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--gen-seal".
 fn eq_gen_seal_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 103 &&
-   buf_byte(a, 3) == 101 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 45 &&
-   buf_byte(a, 6) == 115 && buf_byte(a, 7) == 101 && buf_byte(a, 8) == 97 &&
+  (buf_u64(a, 0) == 7310236572323360045 && buf_byte(a, 8) == 97 &&
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 0) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--sums-file".
 fn eq_sums_file_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
-   buf_byte(a, 6) == 45 && buf_byte(a, 7) == 102 && buf_byte(a, 8) == 105 &&
+  (buf_u64(a, 0) == 7362667879779740973 && buf_byte(a, 8) == 105 &&
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 0) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--out".
@@ -784,9 +776,7 @@ fn eq_out_flag(a:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--stat-sig".
 fn eq_stat_sig_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 116 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 45 && buf_byte(a, 7) == 115 && buf_byte(a, 8) == 105 &&
+  (buf_u64(a, 0) == 8299417650228047149 && buf_byte(a, 8) == 105 &&
    buf_byte(a, 9) == 103 && buf_byte(a, 10) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap)
@@ -820,7 +810,7 @@ fn run_stat_sig(b:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--pqc-level5".
 fn eq_pqc_l5_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 && buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 108 && buf_byte(a, 7) == 101 && buf_byte(a, 8) == 118 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 108 && buf_byte(a, 11) == 53 && buf_byte(a, 12) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 7308266200443661613 && buf_byte(a, 8) == 118 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 108 && buf_byte(a, 11) == 53 && buf_byte(a, 12) == 0) ? 1 : 0;
 
 /// Writes the PQC Level-5 KEM artifact relative path into buffer p.
 fn put_pqc_l5_kem(p:int) -> int =
@@ -867,7 +857,7 @@ fn run_pqc_level5(b:int, root:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--pqc-trifecta".
 fn eq_pqc_trifecta_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 && buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 116 && buf_byte(a, 7) == 114 && buf_byte(a, 8) == 105 && buf_byte(a, 9) == 102 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 99 && buf_byte(a, 12) == 116 && buf_byte(a, 13) == 97 && buf_byte(a, 14) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 8247266722750410029 && buf_byte(a, 8) == 105 && buf_byte(a, 9) == 102 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 99 && buf_byte(a, 12) == 116 && buf_byte(a, 13) == 97 && buf_byte(a, 14) == 0) ? 1 : 0;
 
 /// Writes the PQC SLH-DSA artifact relative path into buffer p.
 fn put_pqc_slhdsa(p:int) -> int =

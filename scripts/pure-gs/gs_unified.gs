@@ -944,28 +944,19 @@ effect(mmap) fn gu_put_default_passports(buf:int, off:int) -> int =
 /// Helper (match path key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_path_key(lb:int, pos:int, llen:int) -> int =
   pos + 8 <= llen &&
-  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 112 && buf_byte(lb, pos + 2) == 97 &&
-  buf_byte(lb, pos + 3) == 116 && buf_byte(lb, pos + 4) == 104 && buf_byte(lb, pos + 5) == 34 &&
-  buf_byte(lb, pos + 6) == 58 && buf_byte(lb, pos + 7) == 34 ? 1 : 0;
+  buf_u64(lb, pos) == 2466321577963253794 ? 1 : 0;
 
 /// Helper (match bytes key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_bytes_key(lb:int, pos:int, llen:int) -> int =
   pos + 15 <= llen &&
-  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
-  buf_byte(lb, pos + 3) == 117 && buf_byte(lb, pos + 4) == 114 && buf_byte(lb, pos + 5) == 99 &&
-  buf_byte(lb, pos + 6) == 101 && buf_byte(lb, pos + 7) == 95 && buf_byte(lb, pos + 8) == 98 &&
+  buf_u64(lb, pos) == 6874009749498589986 && buf_byte(lb, pos + 8) == 98 &&
   buf_byte(lb, pos + 9) == 121 && buf_byte(lb, pos + 10) == 116 && buf_byte(lb, pos + 11) == 101 &&
   buf_byte(lb, pos + 12) == 115 && buf_byte(lb, pos + 13) == 34 && buf_byte(lb, pos + 14) == 58 ? 1 : 0;
 
 /// Helper (match sha key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_sha_key(lb:int, pos:int, llen:int) -> int =
   pos + 17 <= llen &&
-  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
-  buf_byte(lb, pos + 3) == 117 && buf_byte(lb, pos + 4) == 114 && buf_byte(lb, pos + 5) == 99 &&
-  buf_byte(lb, pos + 6) == 101 && buf_byte(lb, pos + 7) == 95 && buf_byte(lb, pos + 8) == 115 &&
-  buf_byte(lb, pos + 9) == 104 && buf_byte(lb, pos + 10) == 97 && buf_byte(lb, pos + 11) == 50 &&
-  buf_byte(lb, pos + 12) == 53 && buf_byte(lb, pos + 13) == 54 && buf_byte(lb, pos + 14) == 34 &&
-  buf_byte(lb, pos + 15) == 58 && buf_byte(lb, pos + 16) == 34 ? 1 : 0;
+  buf_u64(lb, pos) == 6874009749498589986 && buf_u64(lb, pos + 8) == 4188970205514393715 && buf_byte(lb, pos + 16) == 34 ? 1 : 0;
 
 /// Helper (u64 step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_u64_step(acc:int, i:int, b:int) -> int =

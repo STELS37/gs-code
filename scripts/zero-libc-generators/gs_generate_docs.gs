@@ -324,7 +324,7 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
 
 /// Return 1 if CLI argument matches the --check flag.
 fn w22_gs_generate_docs_2e5fd7_is_flag_check(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 30227109702217005) ? 1 : 0;
 
 /// Return 1 if CLI argument matches the --root flag.
 fn is_flag_root(p:int) -> int =
@@ -332,8 +332,7 @@ fn is_flag_root(p:int) -> int =
 
 /// [docs gen] Full NUL-terminated match for --selftest CLI flag.
 fn gd_is_flag_selftest(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
-   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
+  (buf_u64(p, 0) == 7310580710873705773 &&
    buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(mmap)

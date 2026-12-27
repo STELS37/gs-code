@@ -962,8 +962,7 @@ effect(mmap) fn bl_parse_u16(ptr:int) -> int =
 
 /// Returns nonzero when CLI argument ptr equals '--listen'.
 effect(mmap) fn bl_is_listen_flag(ptr:int) -> int =
-  (buf_byte(ptr, 0) == 45 && buf_byte(ptr, 1) == 45 && buf_byte(ptr, 2) == 108 && buf_byte(ptr, 3) == 105 &&
-   buf_byte(ptr, 4) == 115 && buf_byte(ptr, 5) == 116 && buf_byte(ptr, 6) == 101 && buf_byte(ptr, 7) == 110 && buf_byte(ptr, 8) == 0) ? 1 : 0;
+  (buf_u64(ptr, 0) == 7954892355858607405 && buf_byte(ptr, 8) == 0) ? 1 : 0;
 
 /// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
@@ -1090,12 +1089,9 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
   let rlen = bl_fill_http_101_ws(resp, tbl, klen) in
   // Expected accept at resp+97..124: "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
   (rlen == 129 &&
-   buf_byte(resp, 97) == 115 && buf_byte(resp, 98) == 51 && buf_byte(resp, 99) == 112 && buf_byte(resp, 100) == 80 &&
-   buf_byte(resp, 101) == 76 && buf_byte(resp, 102) == 77 && buf_byte(resp, 103) == 66 && buf_byte(resp, 104) == 105 &&
-   buf_byte(resp, 105) == 84 && buf_byte(resp, 106) == 120 && buf_byte(resp, 107) == 97 && buf_byte(resp, 108) == 81 &&
-   buf_byte(resp, 109) == 57 && buf_byte(resp, 110) == 107 && buf_byte(resp, 111) == 89 && buf_byte(resp, 112) == 71 &&
-   buf_byte(resp, 113) == 122 && buf_byte(resp, 114) == 122 && buf_byte(resp, 115) == 104 && buf_byte(resp, 116) == 90 &&
-   buf_byte(resp, 117) == 82 && buf_byte(resp, 118) == 98 && buf_byte(resp, 119) == 75 && buf_byte(resp, 120) == 43 &&
+   buf_u64(resp, 97) == 7584709712607720307 &&
+   buf_u64(resp, 105) == 5141258343542782036 &&
+   buf_u64(resp, 113) == 3119695272727837306 &&
    buf_byte(resp, 121) == 120 && buf_byte(resp, 122) == 79 && buf_byte(resp, 123) == 111 && buf_byte(resp, 124) == 61) ? 1 : 0;
 
 /// Tests positive, stale-epoch (-7), and expired-lease (-3) shared fence/lease guards.

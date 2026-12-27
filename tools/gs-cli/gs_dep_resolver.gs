@@ -102,9 +102,7 @@ effect(mmap) fn dr_eq_st(p:int) -> int =
 
 /// Compare or query eq idx flag.
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 105 &&
-  buf_byte(p, 3) == 110 && buf_byte(p, 4) == 100 && buf_byte(p, 5) == 101 &&
-  buf_byte(p, 6) == 120 && buf_byte(p, 7) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 33888479228800301 ? 1 : 0;
 
 /// Helper function dr_def_atlas handling def atlas.
 effect(mmap) fn dr_def_atlas(b:int) -> int =
@@ -167,10 +165,7 @@ effect(mmap) fn dr_is_shared_mod(abuf:int, mo:int, ml:int) -> int =
   buf_byte(abuf, mo) == 115 && buf_byte(abuf, mo + 1) == 101 &&
   buf_byte(abuf, mo + 2) == 108 && buf_byte(abuf, mo + 3) == 102 &&
   buf_byte(abuf, mo + 16) == 47 && buf_byte(abuf, mo + 17) == 115 &&
-  buf_byte(abuf, mo + 29) == 47 && buf_byte(abuf, mo + 30) == 115 &&
-  buf_byte(abuf, mo + 31) == 104 && buf_byte(abuf, mo + 32) == 97 &&
-  buf_byte(abuf, mo + 33) == 114 && buf_byte(abuf, mo + 34) == 101 &&
-  buf_byte(abuf, mo + 35) == 100 && buf_byte(abuf, mo + 36) == 95 &&
+  buf_u64(abuf, mo + 29) == 6873730473209131823 &&
   buf_byte(abuf, mo + ml - 3) == 46 && buf_byte(abuf, mo + ml - 2) == 103 &&
   buf_byte(abuf, mo + ml - 1) == 115 ? 1 : 0;
 
@@ -419,9 +414,9 @@ effect(mmap) fn dr_dtab_has(scfg:int, sptr:int, slen:int) -> int =
 /// Check whether identifier is a compiler memory builtin shadowed by legacy atlas entries.
 effect(mmap) fn dr_is_builtin_id(p:int, n:int) -> int =
   n == 7 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 52 ? 1 :
-  n == 8 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 98 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 ? 1 :
-  n == 11 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 115 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 95 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 54 && buf_byte(p, 10) == 52 ? 1 :
-  n == 12 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 115 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 95 && buf_byte(p, 8) == 98 && buf_byte(p, 9) == 121 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 :
+  n == 8 && buf_u64(p, 0) == 7310601558543463778 ? 1 :
+  n == 11 && buf_u64(p, 0) == 6878234077097784674 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 54 && buf_byte(p, 10) == 52 ? 1 :
+  n == 12 && buf_u64(p, 0) == 6878234077097784674 && buf_byte(p, 8) == 98 && buf_byte(p, 9) == 121 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 :
   0;
 
 /// Check whether byte c is ASCII whitespace.
@@ -910,9 +905,7 @@ effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, 
 
 /// Compare or query eq explain flag.
 effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 101 &&
-  buf_byte(p, 3) == 120 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 108 &&
-  buf_byte(p, 6) == 97 && buf_byte(p, 7) == 105 && buf_byte(p, 8) == 110 &&
+  buf_u64(p, 0) == 7593469677035400493 && buf_byte(p, 8) == 110 &&
   buf_byte(p, 9) == 0 ? 1 : 0;
 
 /// Helper function dr_cstr_len handling cstr len.
@@ -971,15 +964,11 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
 
 /// Low-level syscall helper for eq stats flag.
 effect(mmap) fn dr_eq_stats_flag(p:int) -> int =
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-  buf_byte(p, 3) == 116 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 116 &&
-  buf_byte(p, 6) == 115 && buf_byte(p, 7) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 32497584236080429 ? 1 : 0;
 
 /// Compare or query eq coll flag.
 effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-  buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 &&
-  buf_byte(p, 6) == 105 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 105 &&
+  buf_u64(p, 0) == 8316297399897369901 && buf_byte(p, 8) == 105 &&
   buf_byte(p, 9) == 111 && buf_byte(p, 10) == 110 && buf_byte(p, 11) == 115 &&
   buf_byte(p, 12) == 0 ? 1 : 0;
 

@@ -325,10 +325,7 @@ effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
 /// Checks whether a CLI argument matches --policy.
 effect(mmap) fn ud_is_policy_flag(p:int) -> int =
   (p != 0 &&
-   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 &&
-   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 105 &&
-   buf_byte(p, 6) == 99 && buf_byte(p, 7) == 121 &&
+   buf_u64(p, 0) == 8746950815730642221 &&
    buf_byte(p, 8) == 0) ? 1 : 0;
 
 /// Formats and appends an unsigned 64-bit integer in decimal.
@@ -439,10 +436,7 @@ effect(mmap, write) fn ud_compare(b1:int, n1:int, b2:int, n2:int, mem:int, silen
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn ud_is_selftest(p:int) -> int =
   (p != 0 &&
-   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
-   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
-   buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
+   buf_u64(p, 0) == 7310580710873705773 &&
    buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 &&
    buf_byte(p, 10) == 0) ? 1 : 0;
 
@@ -520,21 +514,18 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
 
 /// Returns 1 if NUL-terminated string p equals "--swap-monitor".
 effect(mmap) fn sm_is_swap_monitor_flag(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==119 &&
-   buf_byte(p,4)==97 && buf_byte(p,5)==112 && buf_byte(p,6)==45 && buf_byte(p,7)==109 &&
+  (buf_u64(p, 0) == 7867067688004300077 &&
    buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==105 && buf_byte(p,11)==116 &&
    buf_byte(p,12)==111 && buf_byte(p,13)==114 && buf_byte(p,14)==0) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--dry-run".
 effect(mmap) fn sm_is_dry_run_flag(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==100 && buf_byte(p,3)==114 &&
-   buf_byte(p,4)==121 && buf_byte(p,5)==45 && buf_byte(p,6)==114 && buf_byte(p,7)==117 &&
+  (buf_u64(p, 0) == 8462876649416043821 &&
    buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--meminfo".
 effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==109 && buf_byte(p,3)==101 &&
-   buf_byte(p,4)==109 && buf_byte(p,5)==105 && buf_byte(p,6)==110 && buf_byte(p,7)==102 &&
+  (buf_u64(p, 0) == 7380952757880827181 &&
    buf_byte(p,8)==111 && buf_byte(p,9)==0) ? 1 : 0;
 
 /// Writes "/proc/meminfo\0" into dst.
@@ -547,22 +538,19 @@ effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
 /// Checks if line at buf[o..n) starts with "SwapTotal:".
 effect(mmap) fn sm_at_swap_total(buf:int, o:int, n:int) -> int =
   (o + 10 <= n &&
-   buf_byte(buf,o+0)==83 && buf_byte(buf,o+1)==119 && buf_byte(buf,o+2)==97 && buf_byte(buf,o+3)==112 &&
-   buf_byte(buf,o+4)==84 && buf_byte(buf,o+5)==111 && buf_byte(buf,o+6)==116 && buf_byte(buf,o+7)==97 &&
+   buf_u64(buf, o) == 7022360127430817619 &&
    buf_byte(buf,o+8)==108 && buf_byte(buf,o+9)==58) ? 1 : 0;
 
 /// Checks if line at buf[o..n) starts with "SwapFree:".
 effect(mmap) fn sm_at_swap_free(buf:int, o:int, n:int) -> int =
   (o + 9 <= n &&
-   buf_byte(buf,o+0)==83 && buf_byte(buf,o+1)==119 && buf_byte(buf,o+2)==97 && buf_byte(buf,o+3)==112 &&
-   buf_byte(buf,o+4)==70 && buf_byte(buf,o+5)==114 && buf_byte(buf,o+6)==101 && buf_byte(buf,o+7)==101 &&
+   buf_u64(buf, o) == 7306371617337210707 &&
    buf_byte(buf,o+8)==58) ? 1 : 0;
 
 /// Checks if line at buf[o..n) starts with "MemAvailable:".
 effect(mmap) fn sm_at_mem_avail(buf:int, o:int, n:int) -> int =
   (o + 13 <= n &&
-   buf_byte(buf,o+0)==77 && buf_byte(buf,o+1)==101 && buf_byte(buf,o+2)==109 && buf_byte(buf,o+3)==65 &&
-   buf_byte(buf,o+4)==118 && buf_byte(buf,o+5)==97 && buf_byte(buf,o+6)==105 && buf_byte(buf,o+7)==108 &&
+   buf_u64(buf, o) == 7811882189182559565 &&
    buf_byte(buf,o+8)==97 && buf_byte(buf,o+9)==98 && buf_byte(buf,o+10)==108 && buf_byte(buf,o+11)==101 &&
    buf_byte(buf,o+12)==58) ? 1 : 0;
 

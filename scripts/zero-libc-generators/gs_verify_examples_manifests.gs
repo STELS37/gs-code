@@ -412,9 +412,7 @@ fn set_key_manifest(b:int) -> int =
 effect(mmap)
 /// Return 1 if the staged path buffer `b + 11280` begins with `gs-code/`.
 fn starts_gs_code_slash(b:int) -> int =
-  (buf_byte(b, 11280) == 103 && buf_byte(b, 11281) == 115 && buf_byte(b, 11282) == 45 &&
-   buf_byte(b, 11283) == 99 && buf_byte(b, 11284) == 111 && buf_byte(b, 11285) == 100 &&
-   buf_byte(b, 11286) == 101 && buf_byte(b, 11287) == 47) ? 1 : 0;
+  (buf_u64(b, 11280) == 3415246321998459751) ? 1 : 0;
 
 effect(mmap)
 /// Validate that character `i` of the documentation directory name in `b + 11792` is allowed.
@@ -430,9 +428,7 @@ fn valid_doc_dir_name(b:int) -> int =
   n == 0 ? 0 :
   (n == 5 && buf_byte(b, 11792) == 105 && buf_byte(b, 11793) == 110 &&
    buf_byte(b, 11794) == 100 && buf_byte(b, 11795) == 101 && buf_byte(b, 11796) == 120) ? 0 :
-  (n == 9 && buf_byte(b, 11792) == 112 && buf_byte(b, 11793) == 114 &&
-   buf_byte(b, 11794) == 111 && buf_byte(b, 11795) == 118 && buf_byte(b, 11796) == 105 &&
-   buf_byte(b, 11797) == 100 && buf_byte(b, 11798) == 101 && buf_byte(b, 11799) == 114 &&
+  (n == 9 && buf_u64(b, 11792) == 8243105097092919920 &&
    buf_byte(b, 11800) == 115) ? 0 :
   iterate(doc_name_chars_step, n, 1, b);
 
@@ -653,8 +649,7 @@ fn main(x:int) -> int =
      w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
   argc == 2 ?
     (let a1 = cli_argv_ptr(1) in
-     (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 &&
-      buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 &&
+     (buf_u64(a1, 0) == 7310580710873705773 &&
       buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
        ve_selftest(b + _zz) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :

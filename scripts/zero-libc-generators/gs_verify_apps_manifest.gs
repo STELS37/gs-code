@@ -425,9 +425,7 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `schemaVersion`.
 fn key_is_schemaVersion(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
-   buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 99 && buf_byte(b, 11282) == 104 &&
-   buf_byte(b, 11283) == 101 && buf_byte(b, 11284) == 109 && buf_byte(b, 11285) == 97 &&
-   buf_byte(b, 11286) == 86 && buf_byte(b, 11287) == 101 && buf_byte(b, 11288) == 114 &&
+   buf_u64(b, 11280) == 7302130968308507507 && buf_byte(b, 11288) == 114 &&
    buf_byte(b, 11289) == 115 && buf_byte(b, 11290) == 105 && buf_byte(b, 11291) == 111 &&
    buf_byte(b, 11292) == 110) ? 1 : 0;
 
@@ -435,18 +433,14 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `s1_s5_bytes`.
 fn key_is_s1_s5_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 11 &&
-   buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 49 && buf_byte(b, 11282) == 95 &&
-   buf_byte(b, 11283) == 115 && buf_byte(b, 11284) == 53 && buf_byte(b, 11285) == 95 &&
-   buf_byte(b, 11286) == 98 && buf_byte(b, 11287) == 121 && buf_byte(b, 11288) == 116 &&
+   buf_u64(b, 11280) == 8746658109480448371 && buf_byte(b, 11288) == 116 &&
    buf_byte(b, 11289) == 101 && buf_byte(b, 11290) == 115) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `launcher_bytes`.
 fn key_is_launcher_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 14 &&
-   buf_byte(b, 11280) == 108 && buf_byte(b, 11281) == 97 && buf_byte(b, 11282) == 117 &&
-   buf_byte(b, 11283) == 110 && buf_byte(b, 11284) == 99 && buf_byte(b, 11285) == 104 &&
-   buf_byte(b, 11286) == 101 && buf_byte(b, 11287) == 114 && buf_byte(b, 11288) == 95 &&
+   buf_u64(b, 11280) == 8243109469235798380 && buf_byte(b, 11288) == 95 &&
    buf_byte(b, 11289) == 98 && buf_byte(b, 11290) == 121 && buf_byte(b, 11291) == 116 &&
    buf_byte(b, 11292) == 101 && buf_byte(b, 11293) == 115) ? 1 : 0;
 
@@ -454,17 +448,13 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `entry_fn`.
 fn key_is_entry_fn(b:int) -> int =
   (rd_u64_le(b, 8584) == 8 &&
-   buf_byte(b, 11280) == 101 && buf_byte(b, 11281) == 110 && buf_byte(b, 11282) == 116 &&
-   buf_byte(b, 11283) == 114 && buf_byte(b, 11284) == 121 && buf_byte(b, 11285) == 95 &&
-   buf_byte(b, 11286) == 102 && buf_byte(b, 11287) == 110) ? 1 : 0;
+   buf_u64(b, 11280) == 7955150767012474469) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `source_sha256`.
 fn key_is_source_sha256(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
-   buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 111 && buf_byte(b, 11282) == 117 &&
-   buf_byte(b, 11283) == 114 && buf_byte(b, 11284) == 99 && buf_byte(b, 11285) == 101 &&
-   buf_byte(b, 11286) == 95 && buf_byte(b, 11287) == 115 && buf_byte(b, 11288) == 104 &&
+   buf_u64(b, 11280) == 8313474914945691507 && buf_byte(b, 11288) == 104 &&
    buf_byte(b, 11289) == 97 && buf_byte(b, 11290) == 50 && buf_byte(b, 11291) == 53 &&
    buf_byte(b, 11292) == 54) ? 1 : 0;
 
@@ -480,9 +470,7 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `source_bytes`.
 fn key_is_source_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 12 &&
-   buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 111 && buf_byte(b, 11282) == 117 &&
-   buf_byte(b, 11283) == 114 && buf_byte(b, 11284) == 99 && buf_byte(b, 11285) == 101 &&
-   buf_byte(b, 11286) == 95 && buf_byte(b, 11287) == 98 && buf_byte(b, 11288) == 121 &&
+   buf_u64(b, 11280) == 7088495816300916595 && buf_byte(b, 11288) == 121 &&
    buf_byte(b, 11289) == 116 && buf_byte(b, 11290) == 101 && buf_byte(b, 11291) == 115) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
