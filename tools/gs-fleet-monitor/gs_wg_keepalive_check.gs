@@ -7844,6 +7844,294 @@ effect(fs_rw) fn wgk_run_gcp_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_gcp_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+
+// === Batch C: final 3 read-only O_NOFOLLOW daemon preflights (gemini-watchdog, telega-bot, provider-warp-ns) ===
+
+/// Match --gemini-watchdog-preflight CLI flag.
+fn wgk_is_gwd_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 45 && (cli_argv_byte(idx, 18) & 255) == 112 && (cli_argv_byte(idx, 19) & 255) == 114 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 102 && (cli_argv_byte(idx, 22) & 255) == 108 && (cli_argv_byte(idx, 23) & 255) == 105 && (cli_argv_byte(idx, 24) & 255) == 103 && (cli_argv_byte(idx, 25) & 255) == 104 && (cli_argv_byte(idx, 26) & 255) == 116 && (cli_argv_byte(idx, 27) & 255) == 0) ? 1 : 0;
+
+/// Match --gemini-watchdog-preflight-selftest CLI flag.
+fn wgk_is_gwd_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 45 && (cli_argv_byte(idx, 18) & 255) == 112 && (cli_argv_byte(idx, 19) & 255) == 114 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 102 && (cli_argv_byte(idx, 22) & 255) == 108 && (cli_argv_byte(idx, 23) & 255) == 105 && (cli_argv_byte(idx, 24) & 255) == 103 && (cli_argv_byte(idx, 25) & 255) == 104 && (cli_argv_byte(idx, 26) & 255) == 116 && (cli_argv_byte(idx, 27) & 255) == 45 && (cli_argv_byte(idx, 28) & 255) == 115 && (cli_argv_byte(idx, 29) & 255) == 101 && (cli_argv_byte(idx, 30) & 255) == 108 && (cli_argv_byte(idx, 31) & 255) == 102 && (cli_argv_byte(idx, 32) & 255) == 116 && (cli_argv_byte(idx, 33) & 255) == 101 && (cli_argv_byte(idx, 34) & 255) == 115 && (cli_argv_byte(idx, 35) & 255) == 116 && (cli_argv_byte(idx, 36) & 255) == 0) ? 1 : 0;
+
+/// Match --etc-dir CLI flag.
+fn wgk_is_gwd_etc_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match --telega-bot-preflight CLI flag.
+fn wgk_is_tlb_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 98 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 112 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 102 && (cli_argv_byte(idx, 17) & 255) == 108 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 103 && (cli_argv_byte(idx, 20) & 255) == 104 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 0) ? 1 : 0;
+
+/// Match --telega-bot-preflight-selftest CLI flag.
+fn wgk_is_tlb_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 98 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 112 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 102 && (cli_argv_byte(idx, 17) & 255) == 108 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 103 && (cli_argv_byte(idx, 20) & 255) == 104 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 115 && (cli_argv_byte(idx, 24) & 255) == 101 && (cli_argv_byte(idx, 25) & 255) == 108 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 101 && (cli_argv_byte(idx, 29) & 255) == 115 && (cli_argv_byte(idx, 30) & 255) == 116 && (cli_argv_byte(idx, 31) & 255) == 0) ? 1 : 0;
+
+/// Match --provider-warp-ns-preflight CLI flag.
+fn wgk_is_pwn_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 45 && (cli_argv_byte(idx, 11) & 255) == 119 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 110 && (cli_argv_byte(idx, 17) & 255) == 115 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 0) ? 1 : 0;
+
+/// Match --provider-warp-ns-preflight-selftest CLI flag.
+fn wgk_is_pwn_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 45 && (cli_argv_byte(idx, 11) & 255) == 119 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 110 && (cli_argv_byte(idx, 17) & 255) == 115 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 45 && (cli_argv_byte(idx, 29) & 255) == 115 && (cli_argv_byte(idx, 30) & 255) == 101 && (cli_argv_byte(idx, 31) & 255) == 108 && (cli_argv_byte(idx, 32) & 255) == 102 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 115 && (cli_argv_byte(idx, 36) & 255) == 116 && (cli_argv_byte(idx, 37) & 255) == 0) ? 1 : 0;
+
+/// Write default /srv/projects/gemini-account-watchdog path.
+effect(fs_rw) fn wgk_wr_gwd_work(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 7306861093352334698) +
+  buf_set_u64(p, 16, 7161674680119486829) +
+  buf_set_u64(p, 24, 8386115018251203951) +
+  wgk_sb(p, 32, 99) +
+  wgk_sb(p, 33, 104) +
+  wgk_sb(p, 34, 100) +
+  wgk_sb(p, 35, 111) +
+  wgk_sb(p, 36, 103) +
+  wgk_sb(p, 37, 0) in
+  37 + (_w & 0);
+
+/// Write default /etc/gemini-account-watchdog path.
+effect(fs_rw) fn wgk_wr_gwd_etc(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7882820176011617583) +
+  buf_set_u64(p, 8, 8026368229929217641) +
+  buf_set_u64(p, 16, 7166460071544909429) +
+  wgk_sb(p, 24, 104) +
+  wgk_sb(p, 25, 100) +
+  wgk_sb(p, 26, 111) +
+  wgk_sb(p, 27, 103) +
+  wgk_sb(p, 28, 0) in
+  28 + (_w & 0);
+
+/// Write default /srv/projects/super_telega_bot path.
+effect(fs_rw) fn wgk_wr_tlb_work(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 8463160297679709546) +
+  buf_set_u64(p, 16, 7308327845807416688) +
+  wgk_sb(p, 24, 103) +
+  wgk_sb(p, 25, 97) +
+  wgk_sb(p, 26, 95) +
+  wgk_sb(p, 27, 98) +
+  wgk_sb(p, 28, 111) +
+  wgk_sb(p, 29, 116) +
+  wgk_sb(p, 30, 0) in
+  30 + (_w & 0);
+
+/// Write default /usr/local/lib/myvpn/egress/provider_warp_namespace.py path.
+effect(fs_rw) fn wgk_wr_pwn_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 7867615278965681249) +
+  buf_set_u64(p, 16, 8243668897315714681) +
+  buf_set_u64(p, 24, 8534165645048378213) +
+  buf_set_u64(p, 32, 8242000044889564265) +
+  buf_set_u64(p, 40, 8102931675030118256) +
+  wgk_sb(p, 48, 97) +
+  wgk_sb(p, 49, 99) +
+  wgk_sb(p, 50, 101) +
+  wgk_sb(p, 51, 46) +
+  wgk_sb(p, 52, 112) +
+  wgk_sb(p, 53, 121) +
+  wgk_sb(p, 54, 0) in
+  54 + (_w & 0);
+
+/// Write default /usr/local/lib/myvpn/egress path.
+effect(fs_rw) fn wgk_wr_pwn_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 7867615278965681249) +
+  buf_set_u64(p, 16, 8243668897315714681) +
+  wgk_sb(p, 24, 101) +
+  wgk_sb(p, 25, 115) +
+  wgk_sb(p, 26, 115) +
+  wgk_sb(p, 27, 0) in
+  27 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW dir preflight checks for de3 gemini-account-watchdog (omits config.json 640 and python3 symlink).
+effect(fs_rw) fn wgk_gwd_pf_exec(workp: int, etcp: int) -> int =
+  (wgk_mm_check_dir(workp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(etcp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --gemini-watchdog-preflight.
+effect(fs_rw) fn wgk_run_gwd_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_gwd_work(p) in
+  let ok0 = (n0 == 37 && wgk_ub(p, 0) == 47 && wgk_ub(p, 37) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_gwd_etc(p) in
+  let ok1 = (n1 == 28 && wgk_ub(p, 0) == 47 && wgk_ub(p, 28) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_GEMINI_WATCHDOG_PREFLIGHT_SELFTEST=PASS 6/6\n", 47) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_GEMINI_WATCHDOG_PREFLIGHT_SELFTEST=FAIL\n", 43) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --gemini-watchdog-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_gwd_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let workp = b in
+  let etcp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_gwd_work(workp) in
+  let _d1 = wgk_wr_gwd_etc(etcp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(workp, st, i + 1) in
+        (cp > 0 && wgk_ub(workp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_gwd_etc_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(etcp, st, i + 1) in
+          (cp > 0 && wgk_ub(etcp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_gwd_pf_exec(workp, etcp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW dir preflight check for de2 telega-bot (omits .venv/bin/python symlink and 1.py 600).
+effect(fs_rw) fn wgk_tlb_pf_exec(workp: int) -> int =
+  (wgk_mm_check_dir(workp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"telega_bot_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let o = sys_write(1, "{\"mode\":\"telega_bot_preflight\",\"status\":\"ok\",\"checks_passed\":1,\"checks_total\":1,\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    sys_exit(0 + (o & 0))
+  );
+
+/// Run 6/6 positive+negative selftests for --telega-bot-preflight.
+effect(fs_rw) fn wgk_run_tlb_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_tlb_work(p) in
+  let ok0 = (n0 == 30 && wgk_ub(p, 0) == 47 && wgk_ub(p, 30) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok1 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let ok2 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_TELEGA_BOT_PREFLIGHT_SELFTEST=PASS 6/6\n", 42) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_TELEGA_BOT_PREFLIGHT_SELFTEST=FAIL\n", 38) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --telega-bot-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_tlb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let workp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_tlb_work(workp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(workp, st, i + 1) in
+        (cp > 0 && wgk_ub(workp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : wgk_s32(st, 156, 1)
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_tlb_pf_exec(workp + ((_d0 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-provider-warp-namespace (omits wg.conf 600).
+effect(fs_rw) fn wgk_pwn_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --provider-warp-ns-preflight.
+effect(fs_rw) fn wgk_run_pwn_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_pwn_scr(p) in
+  let ok0 = (n0 == 54 && wgk_ub(p, 0) == 47 && wgk_ub(p, 54) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_pwn_dir(p) in
+  let ok1 = (n1 == 27 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_PROVIDER_WARP_NS_PREFLIGHT_SELFTEST=PASS 6/6\n", 48) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_PROVIDER_WARP_NS_PREFLIGHT_SELFTEST=FAIL\n", 44) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --provider-warp-ns-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_pwn_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_pwn_scr(scrp) in
+  let _d1 = wgk_wr_pwn_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_pwn_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -7938,4 +8226,10 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_ucc_pf(1) == 1) ? wgk_run_ucc_pf(ac) :
   (ac == 2 && wgk_is_gcp_pf_st(1) == 1) ? wgk_run_gcp_pf_st() :
   (ac >= 2 && wgk_is_gcp_pf(1) == 1) ? wgk_run_gcp_pf(ac) :
+  (ac == 2 && wgk_is_gwd_pf_st(1) == 1) ? wgk_run_gwd_pf_st() :
+  (ac >= 2 && wgk_is_gwd_pf(1) == 1) ? wgk_run_gwd_pf(ac) :
+  (ac == 2 && wgk_is_tlb_pf_st(1) == 1) ? wgk_run_tlb_pf_st() :
+  (ac >= 2 && wgk_is_tlb_pf(1) == 1) ? wgk_run_tlb_pf(ac) :
+  (ac == 2 && wgk_is_pwn_pf_st(1) == 1) ? wgk_run_pwn_pf_st() :
+  (ac >= 2 && wgk_is_pwn_pf(1) == 1) ? wgk_run_pwn_pf(ac) :
   wgk_emit_invalid();
