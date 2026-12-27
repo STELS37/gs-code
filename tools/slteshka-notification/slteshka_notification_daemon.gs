@@ -93,55 +93,31 @@ effect(mmap) fn nd_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
 /// Checks whether the request path matches /status.
 effect(mmap) fn nd_path_is_status(b:int, o:int, n:int) -> int =
   (n == 24 &&
-   nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
-   nd_ub(b, o + 4) == 47 && nd_ub(b, o + 5) == 110 && nd_ub(b, o + 6) == 111 && nd_ub(b, o + 7) == 116 &&
-   nd_ub(b, o + 8) == 105 && nd_ub(b, o + 9) == 102 && nd_ub(b, o + 10) == 105 && nd_ub(b, o + 11) == 99 &&
-   nd_ub(b, o + 12) == 97 && nd_ub(b, o + 13) == 116 && nd_ub(b, o + 14) == 105 && nd_ub(b, o + 15) == 111 &&
-   nd_ub(b, o + 16) == 110 && nd_ub(b, o + 17) == 47 && nd_ub(b, o + 18) == 115 && nd_ub(b, o + 19) == 116 &&
-   nd_ub(b, o + 20) == 97 && nd_ub(b, o + 21) == 116 && nd_ub(b, o + 22) == 117 && nd_ub(b, o + 23) == 115) ? 1 : 0;
+   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7598820990313394273 && buf_u64(b, o + 9) == 7957695015157983590 && nd_ub(b, o + 17) == 47 && nd_ub(b, o + 18) == 115 && nd_ub(b, o + 19) == 116 && nd_ub(b, o + 20) == 97 && nd_ub(b, o + 21) == 116 && nd_ub(b, o + 22) == 117 && nd_ub(b, o + 23) == 115) ? 1 : 0;
 
 // /api/v1/notification/status (len=27)
 /// Checks whether the request path matches /v1/status.
 effect(mmap) fn nd_path_is_status_v1(b:int, o:int, n:int) -> int =
   (n == 27 &&
-   nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
-   nd_ub(b, o + 4) == 47 && nd_ub(b, o + 5) == 118 && nd_ub(b, o + 6) == 49 && nd_ub(b, o + 7) == 47 &&
-   nd_ub(b, o + 8) == 110 && nd_ub(b, o + 9) == 111 && nd_ub(b, o + 10) == 116 && nd_ub(b, o + 11) == 105 &&
-   nd_ub(b, o + 12) == 102 && nd_ub(b, o + 13) == 105 && nd_ub(b, o + 14) == 99 && nd_ub(b, o + 15) == 97 &&
-   nd_ub(b, o + 16) == 116 && nd_ub(b, o + 17) == 105 && nd_ub(b, o + 18) == 111 && nd_ub(b, o + 19) == 110 &&
-   nd_ub(b, o + 20) == 47 && nd_ub(b, o + 21) == 115 && nd_ub(b, o + 22) == 116 && nd_ub(b, o + 23) == 97 &&
-   nd_ub(b, o + 24) == 116 && nd_ub(b, o + 25) == 117 && nd_ub(b, o + 26) == 115) ? 1 : 0;
+   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7939619051748814945 && buf_u64(b, o + 9) == 8386093285481477231 && buf_u64(b, o + 17) == 8386112019206401897 && nd_ub(b, o + 25) == 117 && nd_ub(b, o + 26) == 115) ? 1 : 0;
 
 // /api/main/sendNotification (len=26)
 /// Checks whether the request path matches the staff send endpoint.
 effect(mmap) fn nd_path_is_staff_send(b:int, o:int, n:int) -> int =
   (n == 26 &&
-   nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
-   nd_ub(b, o + 4) == 47 && nd_ub(b, o + 5) == 109 && nd_ub(b, o + 6) == 97 && nd_ub(b, o + 7) == 105 &&
-   nd_ub(b, o + 8) == 110 && nd_ub(b, o + 9) == 47 && nd_ub(b, o + 10) == 115 && nd_ub(b, o + 11) == 101 &&
-   nd_ub(b, o + 12) == 110 && nd_ub(b, o + 13) == 100 && nd_ub(b, o + 14) == 78 && nd_ub(b, o + 15) == 111 &&
-   nd_ub(b, o + 16) == 116 && nd_ub(b, o + 17) == 105 && nd_ub(b, o + 18) == 102 && nd_ub(b, o + 19) == 105 &&
-   nd_ub(b, o + 20) == 99 && nd_ub(b, o + 21) == 97 && nd_ub(b, o + 22) == 116 && nd_ub(b, o + 23) == 105 &&
-   nd_ub(b, o + 24) == 111 && nd_ub(b, o + 25) == 110) ? 1 : 0;
+   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7955997338301460577 && buf_u64(b, o + 9) == 8390010824070361903 && buf_u64(b, o + 17) == 8028075772393121385 && nd_ub(b, o + 25) == 110) ? 1 : 0;
 
 // /internal/notifications/messages (len=32)
 /// Checks whether the request path matches the outbound notification endpoint.
 effect(mmap) fn nd_path_is_outbound(b:int, o:int, n:int) -> int =
   (n == 32 &&
-   nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 105 && nd_ub(b, o + 2) == 110 && nd_ub(b, o + 3) == 116 &&
-   nd_ub(b, o + 4) == 101 && nd_ub(b, o + 5) == 114 && nd_ub(b, o + 6) == 110 && nd_ub(b, o + 7) == 97 &&
-   nd_ub(b, o + 8) == 108 && nd_ub(b, o + 9) == 47 && nd_ub(b, o + 10) == 110 && nd_ub(b, o + 11) == 111 &&
-   nd_ub(b, o + 12) == 116 && nd_ub(b, o + 13) == 105 && nd_ub(b, o + 14) == 102 && nd_ub(b, o + 15) == 105 &&
-   nd_ub(b, o + 16) == 99 && nd_ub(b, o + 17) == 97 && nd_ub(b, o + 18) == 116 && nd_ub(b, o + 19) == 105 &&
-   nd_ub(b, o + 20) == 111 && nd_ub(b, o + 21) == 110 && nd_ub(b, o + 22) == 115 && nd_ub(b, o + 23) == 47 &&
-   nd_ub(b, o + 24) == 109 && nd_ub(b, o + 25) == 101 && nd_ub(b, o + 26) == 115 && nd_ub(b, o + 27) == 115 &&
-   nd_ub(b, o + 28) == 97 && nd_ub(b, o + 29) == 103 && nd_ub(b, o + 30) == 101 && nd_ub(b, o + 31) == 115) ? 1 : 0;
+   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7809644666444607081 && buf_u64(b, o + 9) == 7163369285420543535 && buf_u64(b, o + 17) == 7867633992192324705 && nd_ub(b, o + 25) == 101 && nd_ub(b, o + 26) == 115 && nd_ub(b, o + 27) == 115 && nd_ub(b, o + 28) == 97 && nd_ub(b, o + 29) == 103 && nd_ub(b, o + 30) == 101 && nd_ub(b, o + 31) == 115) ? 1 : 0;
 
 // /actuator/health (len=16)
 /// Checks whether the request path matches /actuator/health.
 effect(mmap) fn nd_path_is_actuator_health(b:int, o:int, n:int) -> int =
   (n == 16 &&
-   nd_ub(b, o + 0) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 99 && nd_ub(b, o + 3) == 116 && nd_ub(b, o + 4) == 117 && nd_ub(b, o + 5) == 97 && nd_ub(b, o + 6) == 116 && nd_ub(b, o + 7) == 111 && nd_ub(b, o + 8) == 114 && nd_ub(b, o + 9) == 47 && nd_ub(b, o + 10) == 104 && nd_ub(b, o + 11) == 101 && nd_ub(b, o + 12) == 97 && nd_ub(b, o + 13) == 108 && nd_ub(b, o + 14) == 116 && nd_ub(b, o + 15) == 104) ? 1 : 0;
+   buf_u64(b, o) == 8031151192600174895 && buf_u64(b, o + 8) == 7526760042811895666) ? 1 : 0;
 
 // Route ID: 1=status, 2=status_v1, 3=sendNotification, 4=outbound, 5=actuator_health, 0=unknown
 /// Maps a parsed HTTP request path to its internal route identifier.
