@@ -61,53 +61,6 @@ fn w22_gs_test_gs_symbol_store_0ca9ec_read_file(path:int, dst:int, cap:int, st:i
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
-  let st = bslice_get_u64_le(ctx, 8) in
-  let pfd = bslice_get_u64_le(ctx, 16) in
-  let wstat = bslice_get_u64_le(ctx, 24) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let envp0 = bslice_get_u64_le(ctx, 88) in
-  let envp = envp0 != 0 ? envp0 : bslice_get_u64_le(ctx, 40) in
-  let out_b = bslice_get_u64_le(ctx, 48) in
-  let out_cap = bslice_get_u64_le(ctx, 56) in
-  let in_b = bslice_get_u64_le(ctx, 64) in
-  let in_len = bslice_get_u64_le(ctx, 72) in
-  let cwd_opt = bslice_get_u64_le(ctx, 80) in
-  let argv0 = bslice_get_u64_le(argv, 0) in
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) :
-  let r1 = in_len > 0 ? sys_pipe2(pfd + r0 * 0 + 8, 0) : (0 + r0 * 0) in
-  let pr = bslice_get_u32_le(pfd + (r0 + r1) * 0, 0) in
-  let pw = bslice_get_u32_le(pfd + (r0 + r1) * 0, 4) in
-  let ir = in_len > 0 ? bslice_get_u32_le(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
-  let iw = in_len > 0 ? bslice_get_u32_le(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
-  let pid = sys_fork() + (pr + pw + ir + iw) * 0 in
-  pid < 0 ? (0 - 2) :
-  pid == 0 ? (
-    let c0 = sys_close(pr) in
-    let ch = cwd_opt != 0 ? sys_chdir(cwd_opt + c0 * 0) : (0 + c0 * 0) in
-    let d1 = sys_dup2(pw + ch * 0, 1) in
-    let d2 = sys_dup2(pw + d1 * 0, 2) in
-    let c1 = sys_close(pw + d2 * 0) in
-    let c2 = in_len > 0 ? sys_close(iw + c1 * 0) : (0 + c1 * 0) in
-    let d0 = in_len > 0 ? sys_dup2(ir + c2 * 0, 0) : (0 + c2 * 0) in
-    let c3 = in_len > 0 ? sys_close(ir + d0 * 0) : (0 + d0 * 0) in
-    let ex = sys_execve(argv0 + c3 * 0, argv, envp) in
-    sys_exit(127 + ex * 0)
-  ) : (
-    let c1 = sys_close(pw) in
-    let c2 = in_len > 0 ? sys_close(ir + c1 * 0) : (0 + c1 * 0) in
-    let w_in = in_len > 0 ? sys_write(iw + c2 * 0, in_b, in_len) : (0 + c2 * 0) in
-    let c3 = in_len > 0 ? sys_close(iw + w_in * 0) : (0 + w_in * 0) in
-    let n = bslice_read_all_fd(pr + c3 * 0, out_b, out_cap, st) in
-    let c0 = sys_close(pr + n * 0) in
-    let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
-    let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
-    rc + u * 0
-  );
-
 /// Ssst fail msg (msg, rc) -> int.
 
 /// Ssst has tok (ctx, tok, tlen) -> int.
@@ -120,7 +73,7 @@ fn ssst_run_sh(ctx:int, cmd:int) -> int =
   let argv = bslice_get_u64_le(ctx, 32) in
   let ui = bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 8) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  run_ctx(ctx + (ui + ua) * 0);
+  bslice_run_ctx_full(ctx + (ui + ua) * 0);
 
 /// W22 gs test gs symbol store 0ca9ec file exists (path) -> int.
 fn w22_gs_test_gs_symbol_store_0ca9ec_file_exists(path:int) -> int =
