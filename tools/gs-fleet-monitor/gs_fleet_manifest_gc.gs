@@ -63,9 +63,7 @@ effect(mmap) fn fg_has_sub3(p:int, len:int, sc:int, a:int, b:int, c:int) -> int 
 effect(mmap) fn fg_sub6_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let p = buf_u64(cfg, 0) in let d = buf_byte(p, i + 7) in
-    buf_byte(p, i) == 95 && buf_byte(p, i + 1) == 103 && buf_byte(p, i + 2) == 97 &&
-    buf_byte(p, i + 3) == 116 && buf_byte(p, i + 4) == 101 && buf_byte(p, i + 5) == 95 &&
-    buf_byte(p, i + 6) == 112 && d >= 48 && d <= 57 ? 1 : 0
+    (buf_u64(p, i) & 72057594037927935) == 31630086740469599 && d >= 48 && d <= 57 ? 1 : 0
   );
 
 /// Returns 1 if predicate junk name holds, else 0.
@@ -3494,8 +3492,7 @@ effect(mmap) fn fg_eq_sc_chk(p:int) -> int =
 /// Matches NUL-terminated CLI flag for sc proof.
 effect(mmap) fn fg_eq_sc_proof(p:int) -> int =
   fg_ugrd_cstr_len(p) == 7 &&
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==112 && buf_byte(p,3)==114 &&
-  buf_byte(p,4)==111 && buf_byte(p,5)==111 && buf_byte(p,6)==102 ? 1 : 0;
+  buf_u64(p, 0) == 28832972076494125 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc manifest.
 effect(mmap) fn fg_eq_sc_manifest(p:int) -> int =
