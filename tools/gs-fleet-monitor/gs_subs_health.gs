@@ -350,7 +350,7 @@ fn sh_hc_is_selftest_flag(p:int, n:int) -> int =
 effect(write, mmap)
 /// Writes a synthetic 16-byte `HTTP/1.0 XYZ\r\n\r\n` header into selftest buffer b.
 fn sh_hc_write_hdr200(b:int, c9:int, c10:int, c11:int) -> int =
-  let u0 = sh_wb(b,0,72)|sh_wb(b,1,84)|sh_wb(b,2,84)|sh_wb(b,3,80)|sh_wb(b,4,47)|sh_wb(b,5,49)|sh_wb(b,6,46)|sh_wb(b,7,48) in
+  let u0 = sh_set(b,0,3471766442030158920) in
   let u1 = sh_wb(b,8,32)|sh_wb(b,9,c9)|sh_wb(b,10,c10)|sh_wb(b,11,c11)|sh_wb(b,12,13)|sh_wb(b,13,10)|sh_wb(b,14,13)|sh_wb(b,15,10) in
   (u0 | u1) & 0;
 
@@ -374,7 +374,7 @@ fn sh_hc_selftest(mem:int) -> int =
   let c4 = sh_hc_eval_livez_http(b, 0) in
   let u5 = sh_wb(b, 0, 106) | sh_wb(b, 1, 117) | sh_wb(b, 2, 110) | sh_wb(b, 3, 107) in
   let c5 = sh_hc_eval_livez_http(b, 4 + (u5 & 0)) in
-  let u6 = sh_wb(b,0,45)|sh_wb(b,1,45)|sh_wb(b,2,104)|sh_wb(b,3,101)|sh_wb(b,4,97)|sh_wb(b,5,108)|sh_wb(b,6,116)|sh_wb(b,7,104)|sh_wb(b,8,99)|sh_wb(b,9,104)|sh_wb(b,10,101)|sh_wb(b,11,99)|sh_wb(b,12,107)|sh_wb(b,13,120) in
+  let u6 = sh_set(b,0,7526760042811895085)|sh_wb(b,8,99)|sh_wb(b,9,104)|sh_wb(b,10,101)|sh_wb(b,11,99)|sh_wb(b,12,107)|sh_wb(b,13,120) in
   let f_ok = sh_hc_is_hc_flag(b + (u6 & 0), 13) in
   let f_bad = sh_hc_is_hc_flag(b + (u6 & 0), 14) in
   let ok = (c1 == 0 && c2 == 1 && c3 == 1 && c4 == 3 && c5 == 1 && f_ok == 1 && f_bad == 0) ? 1 : 0 in
@@ -412,18 +412,18 @@ fn sh_hc_live(mem:int) -> int =
 
 effect(mmap)
 fn sh_rr_lit_cid(dst:int) -> int =
-  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,99)|sh_wb(dst,3,97)|sh_wb(dst,4,112)|sh_wb(dst,5,115)|sh_wb(dst,6,117)|sh_wb(dst,7,108) in
+  let u0 = sh_set(dst,0,7815279654878782075) in
   let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,95)|sh_wb(dst,10,105)|sh_wb(dst,11,100)|sh_wb(dst,12,34)|sh_wb(dst,13,58) in
   14 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rr_lit_rsn(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,97)|sh_wb(dst,5,115)|sh_wb(dst,6,111)|sh_wb(dst,7,110) in
-  let u1 = sh_wb(dst,8,34)|sh_wb(dst,9,58)|sh_wb(dst,10,34)|sh_wb(dst,11,115)|sh_wb(dst,12,111)|sh_wb(dst,13,117)|sh_wb(dst,14,114)|sh_wb(dst,15,99) in
-  let u2 = sh_wb(dst,16,101)|sh_wb(dst,17,45)|sh_wb(dst,18,97)|sh_wb(dst,19,98)|sh_wb(dst,20,115)|sh_wb(dst,21,101)|sh_wb(dst,22,110)|sh_wb(dst,23,116) in
-  let u3 = sh_wb(dst,24,45)|sh_wb(dst,25,119)|sh_wb(dst,26,105)|sh_wb(dst,27,116)|sh_wb(dst,28,104)|sh_wb(dst,29,111)|sh_wb(dst,30,117)|sh_wb(dst,31,116) in
-  let u4 = sh_wb(dst,32,45)|sh_wb(dst,33,100)|sh_wb(dst,34,101)|sh_wb(dst,35,108)|sh_wb(dst,36,101)|sh_wb(dst,37,116)|sh_wb(dst,38,105)|sh_wb(dst,39,111) in
-  let u5 = sh_wb(dst,40,110)|sh_wb(dst,41,45)|sh_wb(dst,42,97)|sh_wb(dst,43,117)|sh_wb(dst,44,100)|sh_wb(dst,45,105)|sh_wb(dst,46,116)|sh_wb(dst,47,34) in
+  let u0 = sh_set(dst,0,7957705928737956396) in
+  let u1 = sh_set(dst,8,7165919078633323042) in
+  let u2 = sh_set(dst,16,8389754702083992933) in
+  let u3 = sh_set(dst,24,8391735975095138093) in
+  let u4 = sh_set(dst,32,8028075789723722797) in
+  let u5 = sh_set(dst,40,2482725174774934894) in
   let u6 = sh_wb(dst,48,125) in
   49 + ((u0|u1|u2|u3|u4|u5|u6) & 0);
 
@@ -434,28 +434,28 @@ fn sh_rr_lit_status(dst:int) -> int =
 
 effect(mmap)
 fn sh_rr_lit_manifest(dst:int) -> int =
-  let u0 = sh_wb(dst,0,109)|sh_wb(dst,1,97)|sh_wb(dst,2,110)|sh_wb(dst,3,105)|sh_wb(dst,4,102)|sh_wb(dst,5,101)|sh_wb(dst,6,115)|sh_wb(dst,7,116) in
+  let u0 = sh_set(dst,0,8391162021251277165) in
   let u1 = sh_wb(dst,8,46)|sh_wb(dst,9,106)|sh_wb(dst,10,115)|sh_wb(dst,11,111)|sh_wb(dst,12,110) in
   13 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rr_lit_hdr(dst:int) -> int =
-  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,98)|sh_wb(dst,3,97)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,101)|sh_wb(dst,7,110) in
-  let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,34)|sh_wb(dst,10,58)|sh_wb(dst,11,34)|sh_wb(dst,12,103)|sh_wb(dst,13,105)|sh_wb(dst,14,116)|sh_wb(dst,15,104) in
-  let u2 = sh_wb(dst,16,117)|sh_wb(dst,17,98)|sh_wb(dst,18,34)|sh_wb(dst,19,44)|sh_wb(dst,20,34)|sh_wb(dst,21,109)|sh_wb(dst,22,111)|sh_wb(dst,23,100) in
-  let u3 = sh_wb(dst,24,101)|sh_wb(dst,25,34)|sh_wb(dst,26,58)|sh_wb(dst,27,34)|sh_wb(dst,28,100)|sh_wb(dst,29,114)|sh_wb(dst,30,121)|sh_wb(dst,31,45) in
-  let u4 = sh_wb(dst,32,114)|sh_wb(dst,33,117)|sh_wb(dst,34,110)|sh_wb(dst,35,34)|sh_wb(dst,36,44)|sh_wb(dst,37,34)|sh_wb(dst,38,101)|sh_wb(dst,39,108) in
-  let u5 = sh_wb(dst,40,105)|sh_wb(dst,41,103)|sh_wb(dst,42,105)|sh_wb(dst,43,98)|sh_wb(dst,44,108)|sh_wb(dst,45,101)|sh_wb(dst,46,95)|sh_wb(dst,47,99) in
-  let u6 = sh_wb(dst,48,97)|sh_wb(dst,49,112)|sh_wb(dst,50,115)|sh_wb(dst,51,117)|sh_wb(dst,52,108)|sh_wb(dst,53,101)|sh_wb(dst,54,115)|sh_wb(dst,55,34) in
+  let u0 = sh_set(dst,0,7954882391399604859) in
+  let u1 = sh_set(dst,8,7526756768919724644) in
+  let u2 = sh_set(dst,16,7237123119744442997) in
+  let u3 = sh_set(dst,24,3276775978285277797) in
+  let u4 = sh_set(dst,32,7810686701695563122) in
+  let u5 = sh_set(dst,40,7160553448724326249) in
+  let u6 = sh_set(dst,48,2482439336112648289) in
   let u7 = sh_wb(dst,56,58)|sh_wb(dst,57,91) in
   58 + ((u0|u1|u2|u3|u4|u5|u6|u7) & 0);
 
 effect(mmap)
 fn sh_rr_lit_mid(dst:int) -> int =
-  let u0 = sh_wb(dst,0,93)|sh_wb(dst,1,44)|sh_wb(dst,2,34)|sh_wb(dst,3,100)|sh_wb(dst,4,101)|sh_wb(dst,5,108)|sh_wb(dst,6,101)|sh_wb(dst,7,116) in
-  let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,100)|sh_wb(dst,10,95)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,112)|sh_wb(dst,14,115)|sh_wb(dst,15,117) in
-  let u2 = sh_wb(dst,16,108)|sh_wb(dst,17,101)|sh_wb(dst,18,115)|sh_wb(dst,19,34)|sh_wb(dst,20,58)|sh_wb(dst,21,48)|sh_wb(dst,22,44)|sh_wb(dst,23,34) in
-  let u3 = sh_wb(dst,24,98)|sh_wb(dst,25,108)|sh_wb(dst,26,111)|sh_wb(dst,27,99)|sh_wb(dst,28,107)|sh_wb(dst,29,101)|sh_wb(dst,30,100)|sh_wb(dst,31,34) in
+  let u0 = sh_set(dst,0,8387229063774874717) in
+  let u1 = sh_set(dst,8,8463231688340628581) in
+  let u2 = sh_set(dst,16,2462396122509043052) in
+  let u3 = sh_set(dst,24,2478217206864768098) in
   let u4 = sh_wb(dst,32,58)|sh_wb(dst,33,91) in
   34 + ((u0|u1|u2|u3|u4) & 0);
 
@@ -466,57 +466,57 @@ fn sh_rr_lit_end(dst:int) -> int =
 
 effect(mmap)
 fn sh_rr_lit_t1(dst:int) -> int =
-  let u0 = sh_wb(dst,0,50)|sh_wb(dst,1,48)|sh_wb(dst,2,50)|sh_wb(dst,3,48)|sh_wb(dst,4,45)|sh_wb(dst,5,48)|sh_wb(dst,6,49)|sh_wb(dst,7,45) in
-  let u1 = sh_wb(dst,8,48)|sh_wb(dst,9,49)|sh_wb(dst,10,84)|sh_wb(dst,11,48)|sh_wb(dst,12,48)|sh_wb(dst,13,58)|sh_wb(dst,14,48)|sh_wb(dst,15,48) in
+  let u0 = sh_set(dst,0,3256436976205836338) in
+  let u1 = sh_set(dst,8,3472339291346317616) in
   let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
   20 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rr_lit_t2(dst:int) -> int =
-  let u0 = sh_wb(dst,0,50)|sh_wb(dst,1,48)|sh_wb(dst,2,50)|sh_wb(dst,3,54)|sh_wb(dst,4,45)|sh_wb(dst,5,49)|sh_wb(dst,6,50)|sh_wb(dst,7,45) in
-  let u1 = sh_wb(dst,8,50)|sh_wb(dst,9,55)|sh_wb(dst,10,84)|sh_wb(dst,11,48)|sh_wb(dst,12,48)|sh_wb(dst,13,58)|sh_wb(dst,14,48)|sh_wb(dst,15,48) in
+  let u0 = sh_set(dst,0,3256719550794838066) in
+  let u1 = sh_set(dst,8,3472339291346319154) in
   let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
   20 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rr_lit_m1(dst:int) -> int =
-  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,98)|sh_wb(dst,3,97)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,101)|sh_wb(dst,7,110) in
-  let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,34)|sh_wb(dst,10,58)|sh_wb(dst,11,34)|sh_wb(dst,12,103)|sh_wb(dst,13,105)|sh_wb(dst,14,116)|sh_wb(dst,15,104) in
-  let u2 = sh_wb(dst,16,117)|sh_wb(dst,17,98)|sh_wb(dst,18,34)|sh_wb(dst,19,44)|sh_wb(dst,20,34)|sh_wb(dst,21,99)|sh_wb(dst,22,114)|sh_wb(dst,23,101) in
-  let u3 = sh_wb(dst,24,97)|sh_wb(dst,25,116)|sh_wb(dst,26,101)|sh_wb(dst,27,100)|sh_wb(dst,28,95)|sh_wb(dst,29,117)|sh_wb(dst,30,116)|sh_wb(dst,31,99) in
-  let u4 = sh_wb(dst,32,34)|sh_wb(dst,33,58)|sh_wb(dst,34,34)|sh_wb(dst,35,50)|sh_wb(dst,36,48)|sh_wb(dst,37,50)|sh_wb(dst,38,48)|sh_wb(dst,39,45) in
-  let u5 = sh_wb(dst,40,48)|sh_wb(dst,41,49)|sh_wb(dst,42,45)|sh_wb(dst,43,48)|sh_wb(dst,44,49)|sh_wb(dst,45,84)|sh_wb(dst,46,48)|sh_wb(dst,47,48) in
-  let u6 = sh_wb(dst,48,58)|sh_wb(dst,49,48)|sh_wb(dst,50,48)|sh_wb(dst,51,58)|sh_wb(dst,52,48)|sh_wb(dst,53,48)|sh_wb(dst,54,90)|sh_wb(dst,55,34) in
-  let u7 = sh_wb(dst,56,44)|sh_wb(dst,57,34)|sh_wb(dst,58,114)|sh_wb(dst,59,101)|sh_wb(dst,60,116)|sh_wb(dst,61,101)|sh_wb(dst,62,110)|sh_wb(dst,63,116) in
-  let u8 = sh_wb(dst,64,105)|sh_wb(dst,65,111)|sh_wb(dst,66,110)|sh_wb(dst,67,95)|sh_wb(dst,68,100)|sh_wb(dst,69,97)|sh_wb(dst,70,121)|sh_wb(dst,71,115) in
-  let u9 = sh_wb(dst,72,34)|sh_wb(dst,73,58)|sh_wb(dst,74,51)|sh_wb(dst,75,48)|sh_wb(dst,76,44)|sh_wb(dst,77,34)|sh_wb(dst,78,115)|sh_wb(dst,79,111) in
-  let u10 = sh_wb(dst,80,117)|sh_wb(dst,81,114)|sh_wb(dst,82,99)|sh_wb(dst,83,101)|sh_wb(dst,84,34)|sh_wb(dst,85,58)|sh_wb(dst,86,34)|sh_wb(dst,87,47) in
+  let u0 = sh_set(dst,0,7954882391399604859) in
+  let u1 = sh_set(dst,8,7526756768919724644) in
+  let u2 = sh_set(dst,16,7310014143596225141) in
+  let u3 = sh_set(dst,24,7166481959620015201) in
+  let u4 = sh_set(dst,32,3256157713169791522) in
+  let u5 = sh_set(dst,40,3472367882941051184) in
+  let u6 = sh_set(dst,48,2475343928886308922) in
+  let u7 = sh_set(dst,56,8389754706430403116) in
+  let u8 = sh_set(dst,64,8320788870269398889) in
+  let u9 = sh_set(dst,72,8030800133714295330) in
+  let u10 = sh_set(dst,80,3396340988395090549) in
   let u11 = sh_wb(dst,88,116)|sh_wb(dst,89,109)|sh_wb(dst,90,112)|sh_wb(dst,91,47)|sh_wb(dst,92,120)|sh_wb(dst,93,34)|sh_wb(dst,94,125) in
   95 + ((u0|u1|u2|u3|u4|u5|u6|u7|u8|u9|u10|u11) & 0);
 
 effect(mmap)
 fn sh_rr_lit_st_ok(dst:int) -> int =
-  let u0 = sh_wb(dst,0,99)|sh_wb(dst,1,97)|sh_wb(dst,2,110)|sh_wb(dst,3,97)|sh_wb(dst,4,114)|sh_wb(dst,5,121)|sh_wb(dst,6,45)|sh_wb(dst,7,118) in
-  let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,114)|sh_wb(dst,10,105)|sh_wb(dst,11,102)|sh_wb(dst,12,105)|sh_wb(dst,13,101)|sh_wb(dst,14,100)|sh_wb(dst,15,10) in
+  let u0 = sh_set(dst,0,8515596002595332451) in
+  let u1 = sh_set(dst,8,748834941414503013) in
   16 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rr_lit_st_bad(dst:int) -> int =
-  let u0 = sh_wb(dst,0,112)|sh_wb(dst,1,101)|sh_wb(dst,2,110)|sh_wb(dst,3,100)|sh_wb(dst,4,105)|sh_wb(dst,5,110)|sh_wb(dst,6,103)|sh_wb(dst,7,10) in
+  let u0 = sh_set(dst,0,749689261916054896) in
   8 + ((u0) & 0);
 
 effect(mmap)
 fn sh_rr_lit_f1(dst:int) -> int =
-  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
-  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,114)|sh_wb(dst,12,101)|sh_wb(dst,13,116)|sh_wb(dst,14,101)|sh_wb(dst,15,110) in
+  let u0 = sh_set(dst,0,7311153517777005869) in
+  let u1 = sh_set(dst,8,7954892295875950962) in
   let u2 = sh_wb(dst,16,116)|sh_wb(dst,17,105)|sh_wb(dst,18,111)|sh_wb(dst,19,110)|sh_wb(dst,20,120) in
   21 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rr_lit_f2(dst:int) -> int =
-  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
-  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,114)|sh_wb(dst,12,101)|sh_wb(dst,13,116)|sh_wb(dst,14,101)|sh_wb(dst,15,110) in
-  let u2 = sh_wb(dst,16,116)|sh_wb(dst,17,105)|sh_wb(dst,18,111)|sh_wb(dst,19,110)|sh_wb(dst,20,45)|sh_wb(dst,21,115)|sh_wb(dst,22,101)|sh_wb(dst,23,108) in
+  let u0 = sh_set(dst,0,7311153517777005869) in
+  let u1 = sh_set(dst,8,7954892295875950962) in
+  let u2 = sh_set(dst,16,7810775767707511156) in
   let u3 = sh_wb(dst,24,102)|sh_wb(dst,25,116)|sh_wb(dst,26,101)|sh_wb(dst,27,115)|sh_wb(dst,28,116)|sh_wb(dst,29,120) in
   30 + ((u0|u1|u2|u3) & 0);
 
@@ -744,12 +744,12 @@ fn sh_rr_put_k_backend(dst:int) -> int =
 effect(mmap)
 /// Writes ASCII literal "created_utc" (11 B) at dst.
 fn sh_rr_put_k_created(dst:int) -> int =
-  let u = sh_wb(dst,0,99)|sh_wb(dst,1,114)|sh_wb(dst,2,101)|sh_wb(dst,3,97)|sh_wb(dst,4,116)|sh_wb(dst,5,101)|sh_wb(dst,6,100)|sh_wb(dst,7,95)|sh_wb(dst,8,117)|sh_wb(dst,9,116)|sh_wb(dst,10,99) in 11 + (u & 0);
+  let u = sh_set(dst,0,6873730481798869603)|sh_wb(dst,8,117)|sh_wb(dst,9,116)|sh_wb(dst,10,99) in 11 + (u & 0);
 
 effect(mmap)
 /// Writes ASCII literal "retention_days" (14 B) at dst.
 fn sh_rr_put_k_retdays(dst:int) -> int =
-  let u = sh_wb(dst,0,114)|sh_wb(dst,1,101)|sh_wb(dst,2,116)|sh_wb(dst,3,101)|sh_wb(dst,4,110)|sh_wb(dst,5,116)|sh_wb(dst,6,105)|sh_wb(dst,7,111)|sh_wb(dst,8,110)|sh_wb(dst,9,95)|sh_wb(dst,10,100)|sh_wb(dst,11,97)|sh_wb(dst,12,121)|sh_wb(dst,13,115) in 14 + (u & 0);
+  let u = sh_set(dst,0,8028075828261971314)|sh_wb(dst,8,110)|sh_wb(dst,9,95)|sh_wb(dst,10,100)|sh_wb(dst,11,97)|sh_wb(dst,12,121)|sh_wb(dst,13,115) in 14 + (u & 0);
 
 effect(mmap)
 /// Writes ASCII literal "source" (6 B) at dst.
@@ -759,9 +759,9 @@ fn sh_rr_put_k_source(dst:int) -> int =
 effect(mmap)
 /// Writes default capsules path "/var/lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
 fn sh_rr_write_default_dir(dst:int) -> int =
-  let u1 = sh_wb(dst,0,47)|sh_wb(dst,1,118)|sh_wb(dst,2,97)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,105)|sh_wb(dst,7,98)|sh_wb(dst,8,47) in
-  let u2 = sh_wb(dst,9,115)|sh_wb(dst,10,101)|sh_wb(dst,11,114)|sh_wb(dst,12,118)|sh_wb(dst,13,101)|sh_wb(dst,14,114)|sh_wb(dst,15,45)|sh_wb(dst,16,115)|sh_wb(dst,17,116)|sh_wb(dst,18,111)|sh_wb(dst,19,114)|sh_wb(dst,20,97)|sh_wb(dst,21,103)|sh_wb(dst,22,101)|sh_wb(dst,23,45)|sh_wb(dst,24,103)|sh_wb(dst,25,99)|sh_wb(dst,26,47) in
-  let u3 = sh_wb(dst,27,114)|sh_wb(dst,28,101)|sh_wb(dst,29,99)|sh_wb(dst,30,111)|sh_wb(dst,31,118)|sh_wb(dst,32,101)|sh_wb(dst,33,114)|sh_wb(dst,34,121)|sh_wb(dst,35,47)|sh_wb(dst,36,99)|sh_wb(dst,37,97)|sh_wb(dst,38,112)|sh_wb(dst,39,115)|sh_wb(dst,40,117)|sh_wb(dst,41,108)|sh_wb(dst,42,101)|sh_wb(dst,43,115)|sh_wb(dst,44,0) in
+  let u1 = sh_set(dst,0,7091318039309809199)|sh_wb(dst,8,47) in
+  let u2 = sh_set(dst,9,8299415468418164083)|sh_set(dst,17,7434710054549483380)|sh_wb(dst,25,99)|sh_wb(dst,26,47) in
+  let u3 = sh_set(dst,27,8751168585283626354)|sh_set(dst,35,7308345433982591791)|sh_wb(dst,43,115)|sh_wb(dst,44,0) in
   44 + ((u1 | u2 | u3) & 0);
 
 effect(openat, read, close, mmap)
@@ -995,26 +995,26 @@ fn sh_rr_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_rc_lit_def_key(dst:int) -> int =
-  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,101)|sh_wb(dst,2,116)|sh_wb(dst,3,99)|sh_wb(dst,4,47)|sh_wb(dst,5,115)|sh_wb(dst,6,101)|sh_wb(dst,7,114) in
-  let u1 = sh_wb(dst,8,118)|sh_wb(dst,9,101)|sh_wb(dst,10,114)|sh_wb(dst,11,45)|sh_wb(dst,12,115)|sh_wb(dst,13,116)|sh_wb(dst,14,111)|sh_wb(dst,15,114) in
-  let u2 = sh_wb(dst,16,97)|sh_wb(dst,17,103)|sh_wb(dst,18,101)|sh_wb(dst,19,45)|sh_wb(dst,20,103)|sh_wb(dst,21,99)|sh_wb(dst,22,47)|sh_wb(dst,23,114) in
-  let u3 = sh_wb(dst,24,101)|sh_wb(dst,25,99)|sh_wb(dst,26,111)|sh_wb(dst,27,118)|sh_wb(dst,28,101)|sh_wb(dst,29,114)|sh_wb(dst,30,121)|sh_wb(dst,31,46) in
+  let u0 = sh_set(dst,0,8243121340340790575) in
+  let u1 = sh_set(dst,8,8245937480771200374) in
+  let u2 = sh_set(dst,16,8227904339023587169) in
+  let u3 = sh_set(dst,24,3348833578030949221) in
   let u4 = sh_wb(dst,32,107)|sh_wb(dst,33,101)|sh_wb(dst,34,121)|sh_wb(dst,35,0) in
   36 + ((u0|u1|u2|u3|u4) & 0);
 
 effect(mmap)
 fn sh_rc_lit_def_lock(dst:int) -> int =
-  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,118)|sh_wb(dst,2,97)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,111)|sh_wb(dst,7,99) in
-  let u1 = sh_wb(dst,8,107)|sh_wb(dst,9,47)|sh_wb(dst,10,115)|sh_wb(dst,11,101)|sh_wb(dst,12,114)|sh_wb(dst,13,118)|sh_wb(dst,14,101)|sh_wb(dst,15,114) in
-  let u2 = sh_wb(dst,16,45)|sh_wb(dst,17,115)|sh_wb(dst,18,116)|sh_wb(dst,19,111)|sh_wb(dst,20,114)|sh_wb(dst,21,97)|sh_wb(dst,22,103)|sh_wb(dst,23,101) in
-  let u3 = sh_wb(dst,24,45)|sh_wb(dst,25,103)|sh_wb(dst,26,99)|sh_wb(dst,27,45)|sh_wb(dst,28,114)|sh_wb(dst,29,101)|sh_wb(dst,30,99)|sh_wb(dst,31,111) in
-  let u4 = sh_wb(dst,32,118)|sh_wb(dst,33,101)|sh_wb(dst,34,114)|sh_wb(dst,35,121)|sh_wb(dst,36,46)|sh_wb(dst,37,108)|sh_wb(dst,38,111)|sh_wb(dst,39,99) in
+  let u0 = sh_set(dst,0,7165064483208001071) in
+  let u1 = sh_set(dst,8,8243124926671957867) in
+  let u2 = sh_set(dst,16,7306916064555987757) in
+  let u3 = sh_set(dst,24,8026370501966522157) in
+  let u4 = sh_set(dst,32,7165064479031584118) in
   let u5 = sh_wb(dst,40,107)|sh_wb(dst,41,0) in
   42 + ((u0|u1|u2|u3|u4|u5) & 0);
 
 effect(mmap)
 fn sh_rc_lit_p1(dst:int) -> int =
-  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,117)|sh_wb(dst,2,115)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,98)|sh_wb(dst,6,105)|sh_wb(dst,7,110) in
+  let u0 = sh_set(dst,0,7955998172649846063) in
   let u1 = sh_wb(dst,8,47) in
   9 + ((u0|u1) & 0);
 
@@ -1025,7 +1025,7 @@ fn sh_rc_lit_p2(dst:int) -> int =
 
 effect(mmap)
 fn sh_rc_lit_p3(dst:int) -> int =
-  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,117)|sh_wb(dst,2,115)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,111)|sh_wb(dst,7,99) in
+  let u0 = sh_set(dst,0,7165064483209180463) in
   let u1 = sh_wb(dst,8,97)|sh_wb(dst,9,108)|sh_wb(dst,10,47)|sh_wb(dst,11,98)|sh_wb(dst,12,105)|sh_wb(dst,13,110)|sh_wb(dst,14,47) in
   15 + ((u0|u1) & 0);
 
@@ -1061,71 +1061,71 @@ fn sh_rc_lit_t_diff(dst:int) -> int =
 
 effect(mmap)
 fn sh_rc_lit_f1(dst:int) -> int =
-  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
-  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,110)|sh_wb(dst,14,97)|sh_wb(dst,15,114) in
+  let u0 = sh_set(dst,0,7311153517777005869) in
+  let u1 = sh_set(dst,8,8241990157619526002) in
   let u2 = sh_wb(dst,16,121)|sh_wb(dst,17,120) in
   18 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rc_lit_f2(dst:int) -> int =
-  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
-  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,110)|sh_wb(dst,14,97)|sh_wb(dst,15,114) in
-  let u2 = sh_wb(dst,16,121)|sh_wb(dst,17,45)|sh_wb(dst,18,115)|sh_wb(dst,19,101)|sh_wb(dst,20,108)|sh_wb(dst,21,102)|sh_wb(dst,22,116)|sh_wb(dst,23,101) in
+  let u0 = sh_set(dst,0,7311153517777005869) in
+  let u1 = sh_set(dst,8,8241990157619526002) in
+  let u2 = sh_set(dst,16,7310580710873705849) in
   let u3 = sh_wb(dst,24,115)|sh_wb(dst,25,116)|sh_wb(dst,26,120) in
   27 + ((u0|u1|u2|u3) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_hdr(dst:int) -> int =
-  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,109)|sh_wb(dst,3,111)|sh_wb(dst,4,100)|sh_wb(dst,5,101)|sh_wb(dst,6,34)|sh_wb(dst,7,58) in
-  let u1 = sh_wb(dst,8,34)|sh_wb(dst,9,100)|sh_wb(dst,10,114)|sh_wb(dst,11,121)|sh_wb(dst,12,45)|sh_wb(dst,13,114)|sh_wb(dst,14,117)|sh_wb(dst,15,110) in
-  let u2 = sh_wb(dst,16,34)|sh_wb(dst,17,44)|sh_wb(dst,18,34)|sh_wb(dst,19,107)|sh_wb(dst,20,101)|sh_wb(dst,21,121)|sh_wb(dst,22,95)|sh_wb(dst,23,111) in
+  let u0 = sh_set(dst,0,4189022085448540795) in
+  let u1 = sh_set(dst,8,7959393456083854370) in
+  let u2 = sh_set(dst,16,8025266537493572642) in
   let u3 = sh_wb(dst,24,107)|sh_wb(dst,25,34)|sh_wb(dst,26,58) in
   27 + ((u0|u1|u2|u3) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_km(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,107)|sh_wb(dst,3,101)|sh_wb(dst,4,121)|sh_wb(dst,5,95)|sh_wb(dst,6,109)|sh_wb(dst,7,111) in
+  let u0 = sh_set(dst,0,8029178685668663852) in
   let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
   15 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_ks(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,107)|sh_wb(dst,3,101)|sh_wb(dst,4,121)|sh_wb(dst,5,95)|sh_wb(dst,6,115)|sh_wb(dst,7,105) in
+  let u0 = sh_set(dst,0,7598521971301360172) in
   let u1 = sh_wb(dst,8,122)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
   15 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_lf(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
-  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u0 = sh_set(dst,0,8313481511964516908) in
+  let u1 = sh_set(dst,8,2466321625225912692) in
   let u2 = sh_wb(dst,16,102)|sh_wb(dst,17,114)|sh_wb(dst,18,101)|sh_wb(dst,19,101)|sh_wb(dst,20,34) in
   21 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_la(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
-  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u0 = sh_set(dst,0,8313481511964516908) in
+  let u1 = sh_set(dst,8,2466321625225912692) in
   let u2 = sh_wb(dst,16,97)|sh_wb(dst,17,98)|sh_wb(dst,18,115)|sh_wb(dst,19,101)|sh_wb(dst,20,110)|sh_wb(dst,21,116)|sh_wb(dst,22,34) in
   23 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_lb(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
-  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u0 = sh_set(dst,0,8313481511964516908) in
+  let u1 = sh_set(dst,8,2466321625225912692) in
   let u2 = sh_wb(dst,16,98)|sh_wb(dst,17,117)|sh_wb(dst,18,115)|sh_wb(dst,19,121)|sh_wb(dst,20,34) in
   21 + ((u0|u1|u2) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_to(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,116)|sh_wb(dst,3,111)|sh_wb(dst,4,111)|sh_wb(dst,5,108)|sh_wb(dst,6,115)|sh_wb(dst,7,95) in
+  let u0 = sh_set(dst,0,6877960281791930924) in
   let u1 = sh_wb(dst,8,111)|sh_wb(dst,9,107)|sh_wb(dst,10,34)|sh_wb(dst,11,58) in
   12 + ((u0|u1) & 0);
 
 effect(mmap)
 fn sh_rc_lit_j_tt(dst:int) -> int =
-  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,116)|sh_wb(dst,3,111)|sh_wb(dst,4,111)|sh_wb(dst,5,108)|sh_wb(dst,6,115)|sh_wb(dst,7,95) in
-  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,111)|sh_wb(dst,10,116)|sh_wb(dst,11,97)|sh_wb(dst,12,108)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,54) in
-  let u2 = sh_wb(dst,16,44)|sh_wb(dst,17,34)|sh_wb(dst,18,115)|sh_wb(dst,19,116)|sh_wb(dst,20,97)|sh_wb(dst,21,116)|sh_wb(dst,22,117)|sh_wb(dst,23,115) in
+  let u0 = sh_set(dst,0,6877960281791930924) in
+  let u1 = sh_set(dst,8,3907473475584159604) in
+  let u2 = sh_set(dst,16,8319683848551211564) in
   let u3 = sh_wb(dst,24,34)|sh_wb(dst,25,58)|sh_wb(dst,26,34) in
   27 + ((u0|u1|u2|u3) & 0);
 
@@ -3529,51 +3529,51 @@ fn sh_vh_is_script_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_vh_lit_def_live(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 114)  in let _w2 = sh_wb(d, 2, 117)  in let _w3 = sh_wb(d, 3, 110)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 105)  in let _w6 = sh_wb(d, 6, 112)  in let _w7 = sh_wb(d, 7, 112)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 108)  in let _w11 = sh_wb(d, 11, 47)  in let _w12 = sh_wb(d, 12, 109)  in let _w13 = sh_wb(d, 13, 121)  in let _w14 = sh_wb(d, 14, 118)  in let _w15 = sh_wb(d, 15, 112)  in let _w16 = sh_wb(d, 16, 110)  in let _w17 = sh_wb(d, 17, 45)  in let _w18 = sh_wb(d, 18, 118)  in let _w19 = sh_wb(d, 19, 112)  in let _w20 = sh_wb(d, 20, 110)  in let _w21 = sh_wb(d, 21, 45)  in let _w22 = sh_wb(d, 22, 108)  in let _w23 = sh_wb(d, 23, 105)  in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 101)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
+  let _w0 = sh_set(d, 0, 8102091382077092399) in let _w8 = sh_set(d, 8, 8103798089353817967) in let _w16 = sh_set(d, 16, 7596496623823629678) in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 101)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
 
 effect(mmap)
 fn sh_vh_lit_def_state(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 105)  in let _w10 = sh_wb(d, 10, 112)  in let _w11 = sh_wb(d, 11, 112)  in let _w12 = sh_wb(d, 12, 111)  in let _w13 = sh_wb(d, 13, 111)  in let _w14 = sh_wb(d, 14, 108)  in let _w15 = sh_wb(d, 15, 47)  in let _w16 = sh_wb(d, 16, 109)  in let _w17 = sh_wb(d, 17, 121)  in let _w18 = sh_wb(d, 18, 118)  in let _w19 = sh_wb(d, 19, 112)  in let _w20 = sh_wb(d, 20, 110)  in let _w21 = sh_wb(d, 21, 45)  in let _w22 = sh_wb(d, 22, 118)  in let _w23 = sh_wb(d, 23, 112)  in let _w24 = sh_wb(d, 24, 110)  in let _w25 = sh_wb(d, 25, 45)  in let _w26 = sh_wb(d, 26, 104)  in let _w27 = sh_wb(d, 27, 101)  in let _w28 = sh_wb(d, 28, 97)  in let _w29 = sh_wb(d, 29, 108)  in let _w30 = sh_wb(d, 30, 116)  in let _w31 = sh_wb(d, 31, 104)  in let _w32 = sh_wb(d, 32, 45)  in let _w33 = sh_wb(d, 33, 115)  in let _w34 = sh_wb(d, 34, 116)  in let _w35 = sh_wb(d, 35, 97)  in let _w36 = sh_wb(d, 36, 116)  in let _w37 = sh_wb(d, 37, 101)  in let _w38 = sh_wb(d, 38, 46)  in let _w39 = sh_wb(d, 39, 106)  in let _w40 = sh_wb(d, 40, 115)  in let _w41 = sh_wb(d, 41, 111)  in let _w42 = sh_wb(d, 42, 110) in 43 + (_w42 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3417228741685831983) in let _w16 = sh_set(d, 16, 8103714531856251245) in let _w24 = sh_set(d, 24, 7526760042811895150) in let _w32 = sh_set(d, 32, 7651164367474684717) in let _w40 = sh_wb(d, 40, 115)  in let _w41 = sh_wb(d, 41, 111)  in let _w42 = sh_wb(d, 42, 110) in 43 + (_w42 & 0);
 
 effect(mmap)
 fn sh_vh_lit_def_exits(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 114)  in let _w2 = sh_wb(d, 2, 117)  in let _w3 = sh_wb(d, 3, 110)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 105)  in let _w6 = sh_wb(d, 6, 112)  in let _w7 = sh_wb(d, 7, 112)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 108)  in let _w11 = sh_wb(d, 11, 47)  in let _w12 = sh_wb(d, 12, 109)  in let _w13 = sh_wb(d, 13, 121)  in let _w14 = sh_wb(d, 14, 118)  in let _w15 = sh_wb(d, 15, 112)  in let _w16 = sh_wb(d, 16, 110)  in let _w17 = sh_wb(d, 17, 45)  in let _w18 = sh_wb(d, 18, 101)  in let _w19 = sh_wb(d, 19, 120)  in let _w20 = sh_wb(d, 20, 105)  in let _w21 = sh_wb(d, 21, 116)  in let _w22 = sh_wb(d, 22, 115)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 50)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
+  let _w0 = sh_set(d, 0, 8102091382077092399) in let _w8 = sh_set(d, 8, 8103798089353817967) in let _w16 = sh_set(d, 16, 3275089350368767342) in let _w24 = sh_wb(d, 24, 118)  in let _w25 = sh_wb(d, 25, 50)  in let _w26 = sh_wb(d, 26, 46)  in let _w27 = sh_wb(d, 27, 106)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 110) in 31 + (_w30 & 0);
 
 effect(mmap)
 fn sh_vh_lit_def_script(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 112)  in let _w3 = sh_wb(d, 3, 116)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 105)  in let _w6 = sh_wb(d, 6, 112)  in let _w7 = sh_wb(d, 7, 45)  in let _w8 = sh_wb(d, 8, 112)  in let _w9 = sh_wb(d, 9, 114)  in let _w10 = sh_wb(d, 10, 111)  in let _w11 = sh_wb(d, 11, 120)  in let _w12 = sh_wb(d, 12, 121)  in let _w13 = sh_wb(d, 13, 45)  in let _w14 = sh_wb(d, 14, 112)  in let _w15 = sh_wb(d, 15, 111)  in let _w16 = sh_wb(d, 16, 111)  in let _w17 = sh_wb(d, 17, 108)  in let _w18 = sh_wb(d, 18, 47)  in let _w19 = sh_wb(d, 19, 99)  in let _w20 = sh_wb(d, 20, 117)  in let _w21 = sh_wb(d, 21, 114)  in let _w22 = sh_wb(d, 22, 114)  in let _w23 = sh_wb(d, 23, 101)  in let _w24 = sh_wb(d, 24, 110)  in let _w25 = sh_wb(d, 25, 116)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 115)  in let _w28 = sh_wb(d, 28, 99)  in let _w29 = sh_wb(d, 29, 114)  in let _w30 = sh_wb(d, 30, 105)  in let _w31 = sh_wb(d, 31, 112)  in let _w32 = sh_wb(d, 32, 116)  in let _w33 = sh_wb(d, 33, 115)  in let _w34 = sh_wb(d, 34, 47)  in let _w35 = sh_wb(d, 35, 109)  in let _w36 = sh_wb(d, 36, 121)  in let _w37 = sh_wb(d, 37, 118)  in let _w38 = sh_wb(d, 38, 112)  in let _w39 = sh_wb(d, 39, 110)  in let _w40 = sh_wb(d, 40, 95)  in let _w41 = sh_wb(d, 41, 118)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 110)  in let _w44 = sh_wb(d, 44, 95)  in let _w45 = sh_wb(d, 45, 104)  in let _w46 = sh_wb(d, 46, 101)  in let _w47 = sh_wb(d, 47, 97)  in let _w48 = sh_wb(d, 48, 108)  in let _w49 = sh_wb(d, 49, 116)  in let _w50 = sh_wb(d, 50, 104)  in let _w51 = sh_wb(d, 51, 46)  in let _w52 = sh_wb(d, 52, 112)  in let _w53 = sh_wb(d, 53, 121) in 54 + (_w53 & 0);
+  let _w0 = sh_set(d, 0, 3274232581636255535) in let _w8 = sh_set(d, 8, 8029968135336456816) in let _w16 = sh_set(d, 16, 7310030993676528751) in let _w24 = sh_set(d, 24, 8100131176262366318) in let _w32 = sh_set(d, 32, 7957990805458613108) in let _w40 = sh_set(d, 40, 7018130353410831967) in let _w48 = sh_wb(d, 48, 108)  in let _w49 = sh_wb(d, 49, 116)  in let _w50 = sh_wb(d, 50, 104)  in let _w51 = sh_wb(d, 51, 46)  in let _w52 = sh_wb(d, 52, 112)  in let _w53 = sh_wb(d, 53, 121) in 54 + (_w53 & 0);
 
 effect(mmap)
 fn sh_vh_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71)  in let _w1 = sh_wb(d, 1, 83)  in let _w2 = sh_wb(d, 2, 95)  in let _w3 = sh_wb(d, 3, 86)  in let _w4 = sh_wb(d, 4, 80)  in let _w5 = sh_wb(d, 5, 78)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 72)  in let _w8 = sh_wb(d, 8, 69)  in let _w9 = sh_wb(d, 9, 65)  in let _w10 = sh_wb(d, 10, 76)  in let _w11 = sh_wb(d, 11, 84)  in let _w12 = sh_wb(d, 12, 72)  in let _w13 = sh_wb(d, 13, 95)  in let _w14 = sh_wb(d, 14, 80)  in let _w15 = sh_wb(d, 15, 82)  in let _w16 = sh_wb(d, 16, 69)  in let _w17 = sh_wb(d, 17, 70)  in let _w18 = sh_wb(d, 18, 76)  in let _w19 = sh_wb(d, 19, 73)  in let _w20 = sh_wb(d, 20, 71)  in let _w21 = sh_wb(d, 21, 72)  in let _w22 = sh_wb(d, 22, 84)  in let _w23 = sh_wb(d, 23, 32)  in let _w24 = sh_wb(d, 24, 109)  in let _w25 = sh_wb(d, 25, 111)  in let _w26 = sh_wb(d, 26, 100)  in let _w27 = sh_wb(d, 27, 101)  in let _w28 = sh_wb(d, 28, 61)  in let _w29 = sh_wb(d, 29, 100)  in let _w30 = sh_wb(d, 30, 114)  in let _w31 = sh_wb(d, 31, 121)  in let _w32 = sh_wb(d, 32, 45)  in let _w33 = sh_wb(d, 33, 114)  in let _w34 = sh_wb(d, 34, 117)  in let _w35 = sh_wb(d, 35, 110)  in let _w36 = sh_wb(d, 36, 32)  in let _w37 = sh_wb(d, 37, 108)  in let _w38 = sh_wb(d, 38, 105)  in let _w39 = sh_wb(d, 39, 118)  in let _w40 = sh_wb(d, 40, 101)  in let _w41 = sh_wb(d, 41, 95)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 107)  in let _w44 = sh_wb(d, 44, 61) in 45 + (_w44 & 0);
+  let _w0 = sh_set(d, 0, 5214973000471761735) in let _w8 = sh_set(d, 8, 5931345473503510853) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8532469855578059309) in let _w40 = sh_wb(d, 40, 101)  in let _w41 = sh_wb(d, 41, 95)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 107)  in let _w44 = sh_wb(d, 44, 61) in 45 + (_w44 & 0);
 
 effect(mmap)
 fn sh_vh_lit_lb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 108)  in let _w2 = sh_wb(d, 2, 105)  in let _w3 = sh_wb(d, 3, 118)  in let _w4 = sh_wb(d, 4, 101)  in let _w5 = sh_wb(d, 5, 95)  in let _w6 = sh_wb(d, 6, 98)  in let _w7 = sh_wb(d, 7, 121)  in let _w8 = sh_wb(d, 8, 116)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 115)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
+  let _w0 = sh_set(d, 0, 8746658315689880608) in let _w8 = sh_wb(d, 8, 116)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 115)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
 
 effect(mmap)
 fn sh_vh_lit_so(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 116)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 116)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 111)  in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
+  let _w0 = sh_set(d, 0, 8025244611523146528) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
 effect(mmap)
 fn sh_vh_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 116)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 116)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088495889030083360) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_vh_lit_eo(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 101)  in let _w2 = sh_wb(d, 2, 120)  in let _w3 = sh_wb(d, 3, 105)  in let _w4 = sh_wb(d, 4, 116)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 111)  in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
+  let _w0 = sh_set(d, 0, 8025260004820411680) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
 effect(mmap)
 fn sh_vh_lit_eb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 101)  in let _w2 = sh_wb(d, 2, 120)  in let _w3 = sh_wb(d, 3, 105)  in let _w4 = sh_wb(d, 4, 116)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088511282327348512) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_vh_lit_co(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 99)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 112)  in let _w6 = sh_wb(d, 6, 116)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_vh_lit_cb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 99)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 112)  in let _w6 = sh_wb(d, 6, 116)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_vh_lit_ok(d:int) -> int =
@@ -3581,11 +3581,11 @@ fn sh_vh_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_vh_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 118)  in let _w3 = sh_wb(d, 3, 112)  in let _w4 = sh_wb(d, 4, 110)  in let _w5 = sh_wb(d, 5, 45)  in let _w6 = sh_wb(d, 6, 104)  in let _w7 = sh_wb(d, 7, 101)  in let _w8 = sh_wb(d, 8, 97)  in let _w9 = sh_wb(d, 9, 108)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 104)  in let _w12 = sh_wb(d, 12, 45)  in let _w13 = sh_wb(d, 13, 112)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 101)  in let _w16 = sh_wb(d, 16, 102)  in let _w17 = sh_wb(d, 17, 108)  in let _w18 = sh_wb(d, 18, 105)  in let _w19 = sh_wb(d, 19, 103)  in let _w20 = sh_wb(d, 20, 104)  in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
+  let _w0 = sh_set(d, 0, 7307140347765075245) in let _w8 = sh_set(d, 8, 7310028485504035937) in let _w16 = sh_wb(d, 16, 102)  in let _w17 = sh_wb(d, 17, 108)  in let _w18 = sh_wb(d, 18, 105)  in let _w19 = sh_wb(d, 19, 103)  in let _w20 = sh_wb(d, 20, 104)  in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
 effect(mmap)
 fn sh_vh_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 118)  in let _w3 = sh_wb(d, 3, 112)  in let _w4 = sh_wb(d, 4, 110)  in let _w5 = sh_wb(d, 5, 45)  in let _w6 = sh_wb(d, 6, 104)  in let _w7 = sh_wb(d, 7, 101)  in let _w8 = sh_wb(d, 8, 97)  in let _w9 = sh_wb(d, 9, 108)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 104)  in let _w12 = sh_wb(d, 12, 45)  in let _w13 = sh_wb(d, 13, 112)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 101)  in let _w16 = sh_wb(d, 16, 102)  in let _w17 = sh_wb(d, 17, 108)  in let _w18 = sh_wb(d, 18, 105)  in let _w19 = sh_wb(d, 19, 103)  in let _w20 = sh_wb(d, 20, 104)  in let _w21 = sh_wb(d, 21, 116)  in let _w22 = sh_wb(d, 22, 45)  in let _w23 = sh_wb(d, 23, 115)  in let _w24 = sh_wb(d, 24, 101)  in let _w25 = sh_wb(d, 25, 108)  in let _w26 = sh_wb(d, 26, 102)  in let _w27 = sh_wb(d, 27, 116)  in let _w28 = sh_wb(d, 28, 101)  in let _w29 = sh_wb(d, 29, 115)  in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
+  let _w0 = sh_set(d, 0, 7307140347765075245) in let _w8 = sh_set(d, 8, 7310028485504035937) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101)  in let _w25 = sh_wb(d, 25, 108)  in let _w26 = sh_wb(d, 26, 102)  in let _w27 = sh_wb(d, 27, 116)  in let _w28 = sh_wb(d, 28, 101)  in let _w29 = sh_wb(d, 29, 115)  in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
 
 effect(mmap)
 fn sh_vh_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
@@ -3747,11 +3747,11 @@ fn sh_gwc_is_cache_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_def_conv(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 115)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 114)  in let _w12 = sh_wb(d, 12, 118)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 45)  in let _w16 = sh_wb(d, 16, 115)  in let _w17 = sh_wb(d, 17, 116)  in let _w18 = sh_wb(d, 18, 111)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 97)  in let _w21 = sh_wb(d, 21, 103)  in let _w22 = sh_wb(d, 22, 101)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 99)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 119)  in let _w35 = sh_wb(d, 35, 111)  in let _w36 = sh_wb(d, 36, 114)  in let _w37 = sh_wb(d, 37, 107)  in let _w38 = sh_wb(d, 38, 115)  in let _w39 = sh_wb(d, 39, 112)  in let _w40 = sh_wb(d, 40, 97)  in let _w41 = sh_wb(d, 41, 99)  in let _w42 = sh_wb(d, 42, 101)  in let _w43 = sh_wb(d, 43, 45)  in let _w44 = sh_wb(d, 44, 99)  in let _w45 = sh_wb(d, 45, 111)  in let _w46 = sh_wb(d, 46, 110)  in let _w47 = sh_wb(d, 47, 118)  in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 114)  in let _w50 = sh_wb(d, 50, 103)  in let _w51 = sh_wb(d, 51, 101)  in let _w52 = sh_wb(d, 52, 46)  in let _w53 = sh_wb(d, 53, 106)  in let _w54 = sh_wb(d, 54, 115)  in let _w55 = sh_wb(d, 55, 111)  in let _w56 = sh_wb(d, 56, 110) in 57 + (_w56 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 8030879308034044517) in let _w56 = sh_wb(d, 56, 110) in 57 + (_w56 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_def_track(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 115)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 114)  in let _w12 = sh_wb(d, 12, 118)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 45)  in let _w16 = sh_wb(d, 16, 115)  in let _w17 = sh_wb(d, 17, 116)  in let _w18 = sh_wb(d, 18, 111)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 97)  in let _w21 = sh_wb(d, 21, 103)  in let _w22 = sh_wb(d, 22, 101)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 99)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 119)  in let _w35 = sh_wb(d, 35, 111)  in let _w36 = sh_wb(d, 36, 114)  in let _w37 = sh_wb(d, 37, 107)  in let _w38 = sh_wb(d, 38, 115)  in let _w39 = sh_wb(d, 39, 112)  in let _w40 = sh_wb(d, 40, 97)  in let _w41 = sh_wb(d, 41, 99)  in let _w42 = sh_wb(d, 42, 101)  in let _w43 = sh_wb(d, 43, 45)  in let _w44 = sh_wb(d, 44, 99)  in let _w45 = sh_wb(d, 45, 111)  in let _w46 = sh_wb(d, 46, 110)  in let _w47 = sh_wb(d, 47, 118)  in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 114)  in let _w50 = sh_wb(d, 50, 103)  in let _w51 = sh_wb(d, 51, 101)  in let _w52 = sh_wb(d, 52, 45)  in let _w53 = sh_wb(d, 53, 116)  in let _w54 = sh_wb(d, 54, 114)  in let _w55 = sh_wb(d, 55, 97)  in let _w56 = sh_wb(d, 56, 99)  in let _w57 = sh_wb(d, 57, 107)  in let _w58 = sh_wb(d, 58, 46)  in let _w59 = sh_wb(d, 59, 106)  in let _w60 = sh_wb(d, 60, 115)  in let _w61 = sh_wb(d, 61, 111)  in let _w62 = sh_wb(d, 62, 110) in 63 + (_w62 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 7021802507347653221) in let _w56 = sh_wb(d, 56, 99)  in let _w57 = sh_wb(d, 57, 107)  in let _w58 = sh_wb(d, 58, 46)  in let _w59 = sh_wb(d, 59, 106)  in let _w60 = sh_wb(d, 60, 115)  in let _w61 = sh_wb(d, 61, 111)  in let _w62 = sh_wb(d, 62, 110) in 63 + (_w62 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_def_cons(d:int) -> int =
@@ -3759,11 +3759,11 @@ fn sh_gwc_lit_def_cons(d:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_def_cache(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 115)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 114)  in let _w12 = sh_wb(d, 12, 118)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 45)  in let _w16 = sh_wb(d, 16, 115)  in let _w17 = sh_wb(d, 17, 116)  in let _w18 = sh_wb(d, 18, 111)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 97)  in let _w21 = sh_wb(d, 21, 103)  in let _w22 = sh_wb(d, 22, 101)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 99)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 119)  in let _w35 = sh_wb(d, 35, 111)  in let _w36 = sh_wb(d, 36, 114)  in let _w37 = sh_wb(d, 37, 107)  in let _w38 = sh_wb(d, 38, 115)  in let _w39 = sh_wb(d, 39, 112)  in let _w40 = sh_wb(d, 40, 97)  in let _w41 = sh_wb(d, 41, 99)  in let _w42 = sh_wb(d, 42, 101)  in let _w43 = sh_wb(d, 43, 45)  in let _w44 = sh_wb(d, 44, 99)  in let _w45 = sh_wb(d, 45, 111)  in let _w46 = sh_wb(d, 46, 110)  in let _w47 = sh_wb(d, 47, 118)  in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 114)  in let _w50 = sh_wb(d, 50, 103)  in let _w51 = sh_wb(d, 51, 101)  in let _w52 = sh_wb(d, 52, 45)  in let _w53 = sh_wb(d, 53, 112)  in let _w54 = sh_wb(d, 54, 114)  in let _w55 = sh_wb(d, 55, 111)  in let _w56 = sh_wb(d, 56, 111)  in let _w57 = sh_wb(d, 57, 102)  in let _w58 = sh_wb(d, 58, 45)  in let _w59 = sh_wb(d, 59, 99)  in let _w60 = sh_wb(d, 60, 97)  in let _w61 = sh_wb(d, 61, 99)  in let _w62 = sh_wb(d, 62, 104)  in let _w63 = sh_wb(d, 63, 101)  in let _w64 = sh_wb(d, 64, 46)  in let _w65 = sh_wb(d, 65, 106)  in let _w66 = sh_wb(d, 66, 115)  in let _w67 = sh_wb(d, 67, 111)  in let _w68 = sh_wb(d, 68, 110) in 69 + (_w68 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8533880815667733345) in let _w48 = sh_set(d, 48, 8030604425832133221) in let _w56 = sh_set(d, 56, 7307199665335527023) in let _w64 = sh_wb(d, 64, 46)  in let _w65 = sh_wb(d, 65, 106)  in let _w66 = sh_wb(d, 66, 115)  in let _w67 = sh_wb(d, 67, 111)  in let _w68 = sh_wb(d, 68, 110) in 69 + (_w68 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71)  in let _w1 = sh_wb(d, 1, 83)  in let _w2 = sh_wb(d, 2, 95)  in let _w3 = sh_wb(d, 3, 71)  in let _w4 = sh_wb(d, 4, 72)  in let _w5 = sh_wb(d, 5, 95)  in let _w6 = sh_wb(d, 6, 87)  in let _w7 = sh_wb(d, 7, 83)  in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 67)  in let _w10 = sh_wb(d, 10, 79)  in let _w11 = sh_wb(d, 11, 78)  in let _w12 = sh_wb(d, 12, 86)  in let _w13 = sh_wb(d, 13, 69)  in let _w14 = sh_wb(d, 14, 82)  in let _w15 = sh_wb(d, 15, 71)  in let _w16 = sh_wb(d, 16, 69)  in let _w17 = sh_wb(d, 17, 95)  in let _w18 = sh_wb(d, 18, 80)  in let _w19 = sh_wb(d, 19, 82)  in let _w20 = sh_wb(d, 20, 69)  in let _w21 = sh_wb(d, 21, 70)  in let _w22 = sh_wb(d, 22, 76)  in let _w23 = sh_wb(d, 23, 73)  in let _w24 = sh_wb(d, 24, 71)  in let _w25 = sh_wb(d, 25, 72)  in let _w26 = sh_wb(d, 26, 84)  in let _w27 = sh_wb(d, 27, 32)  in let _w28 = sh_wb(d, 28, 109)  in let _w29 = sh_wb(d, 29, 111)  in let _w30 = sh_wb(d, 30, 100)  in let _w31 = sh_wb(d, 31, 101)  in let _w32 = sh_wb(d, 32, 61)  in let _w33 = sh_wb(d, 33, 100)  in let _w34 = sh_wb(d, 34, 114)  in let _w35 = sh_wb(d, 35, 121)  in let _w36 = sh_wb(d, 36, 45)  in let _w37 = sh_wb(d, 37, 114)  in let _w38 = sh_wb(d, 38, 117)  in let _w39 = sh_wb(d, 39, 110)  in let _w40 = sh_wb(d, 40, 32)  in let _w41 = sh_wb(d, 41, 99)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 110)  in let _w44 = sh_wb(d, 44, 118)  in let _w45 = sh_wb(d, 45, 101)  in let _w46 = sh_wb(d, 46, 114)  in let _w47 = sh_wb(d, 47, 103)  in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
+  let _w0 = sh_set(d, 0, 6005373392161559367) in let _w8 = sh_set(d, 8, 5139246361766478687) in let _w16 = sh_set(d, 16, 5281673726546435909) in let _w24 = sh_set(d, 24, 7306087009986299975) in let _w32 = sh_set(d, 32, 7959393456083854397) in let _w40 = sh_set(d, 40, 7454131892584932128) in let _w48 = sh_wb(d, 48, 101)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_cb(d:int) -> int =
@@ -3771,27 +3771,27 @@ fn sh_gwc_lit_cb(d:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_to(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 116)  in let _w2 = sh_wb(d, 2, 114)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 99)  in let _w5 = sh_wb(d, 5, 107)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 111)  in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
+  let _w0 = sh_set(d, 0, 8025251135578338336) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_tb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 116)  in let _w2 = sh_wb(d, 2, 114)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 99)  in let _w5 = sh_wb(d, 5, 107)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088502413085275168) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_no(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 99)  in let _w2 = sh_wb(d, 2, 111)  in let _w3 = sh_wb(d, 3, 110)  in let _w4 = sh_wb(d, 4, 115)  in let _w5 = sh_wb(d, 5, 117)  in let _w6 = sh_wb(d, 6, 109)  in let _w7 = sh_wb(d, 7, 101)  in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 107)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
+  let _w0 = sh_set(d, 0, 7308626908926665504) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 107)  in let _w11 = sh_wb(d, 11, 61) in 12 + (_w11 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_nb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 99)  in let _w2 = sh_wb(d, 2, 111)  in let _w3 = sh_wb(d, 3, 110)  in let _w4 = sh_wb(d, 4, 115)  in let _w5 = sh_wb(d, 5, 117)  in let _w6 = sh_wb(d, 6, 109)  in let _w7 = sh_wb(d, 7, 101)  in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
+  let _w0 = sh_set(d, 0, 7308626908926665504) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_ao(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 99)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 99)  in let _w4 = sh_wb(d, 4, 104)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 111)  in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
+  let _w0 = sh_set(d, 0, 8025244560015844128) in let _w8 = sh_wb(d, 8, 107)  in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_ab(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 99)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 99)  in let _w4 = sh_wb(d, 4, 104)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 95)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088495837522780960) in let _w8 = sh_wb(d, 8, 121)  in let _w9 = sh_wb(d, 9, 116)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 115)  in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_ok(d:int) -> int =
@@ -3799,11 +3799,11 @@ fn sh_gwc_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 103)  in let _w3 = sh_wb(d, 3, 104)  in let _w4 = sh_wb(d, 4, 45)  in let _w5 = sh_wb(d, 5, 119)  in let _w6 = sh_wb(d, 6, 115)  in let _w7 = sh_wb(d, 7, 45)  in let _w8 = sh_wb(d, 8, 99)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 110)  in let _w11 = sh_wb(d, 11, 118)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 114)  in let _w14 = sh_wb(d, 14, 103)  in let _w15 = sh_wb(d, 15, 101)  in let _w16 = sh_wb(d, 16, 45)  in let _w17 = sh_wb(d, 17, 112)  in let _w18 = sh_wb(d, 18, 114)  in let _w19 = sh_wb(d, 19, 101)  in let _w20 = sh_wb(d, 20, 102)  in let _w21 = sh_wb(d, 21, 108)  in let _w22 = sh_wb(d, 22, 105)  in let _w23 = sh_wb(d, 23, 103)  in let _w24 = sh_wb(d, 24, 104)  in let _w25 = sh_wb(d, 25, 116) in 26 + (_w25 & 0);
+  let _w0 = sh_set(d, 0, 3275092390937308461) in let _w8 = sh_set(d, 8, 7306934700536131427) in let _w16 = sh_set(d, 16, 7451606245505658925) in let _w24 = sh_wb(d, 24, 104)  in let _w25 = sh_wb(d, 25, 116) in 26 + (_w25 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 103)  in let _w3 = sh_wb(d, 3, 104)  in let _w4 = sh_wb(d, 4, 45)  in let _w5 = sh_wb(d, 5, 119)  in let _w6 = sh_wb(d, 6, 115)  in let _w7 = sh_wb(d, 7, 45)  in let _w8 = sh_wb(d, 8, 99)  in let _w9 = sh_wb(d, 9, 111)  in let _w10 = sh_wb(d, 10, 110)  in let _w11 = sh_wb(d, 11, 118)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 114)  in let _w14 = sh_wb(d, 14, 103)  in let _w15 = sh_wb(d, 15, 101)  in let _w16 = sh_wb(d, 16, 45)  in let _w17 = sh_wb(d, 17, 112)  in let _w18 = sh_wb(d, 18, 114)  in let _w19 = sh_wb(d, 19, 101)  in let _w20 = sh_wb(d, 20, 102)  in let _w21 = sh_wb(d, 21, 108)  in let _w22 = sh_wb(d, 22, 105)  in let _w23 = sh_wb(d, 23, 103)  in let _w24 = sh_wb(d, 24, 104)  in let _w25 = sh_wb(d, 25, 116)  in let _w26 = sh_wb(d, 26, 45)  in let _w27 = sh_wb(d, 27, 115)  in let _w28 = sh_wb(d, 28, 101)  in let _w29 = sh_wb(d, 29, 108)  in let _w30 = sh_wb(d, 30, 102)  in let _w31 = sh_wb(d, 31, 116)  in let _w32 = sh_wb(d, 32, 101)  in let _w33 = sh_wb(d, 33, 115)  in let _w34 = sh_wb(d, 34, 116) in 35 + (_w34 & 0);
+  let _w0 = sh_set(d, 0, 3275092390937308461) in let _w8 = sh_set(d, 8, 7306934700536131427) in let _w16 = sh_set(d, 16, 7451606245505658925) in let _w24 = sh_set(d, 24, 8387510539003982952) in let _w32 = sh_wb(d, 32, 101)  in let _w33 = sh_wb(d, 33, 115)  in let _w34 = sh_wb(d, 34, 116) in 35 + (_w34 & 0);
 
 effect(mmap)
 fn sh_gwc_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
@@ -3965,51 +3965,51 @@ fn sh_so_is_adm_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_so_lit_def_sum(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 115)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 114)  in let _w12 = sh_wb(d, 12, 118)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 45)  in let _w16 = sh_wb(d, 16, 115)  in let _w17 = sh_wb(d, 17, 116)  in let _w18 = sh_wb(d, 18, 111)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 97)  in let _w21 = sh_wb(d, 21, 103)  in let _w22 = sh_wb(d, 22, 101)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 99)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 115)  in let _w35 = sh_wb(d, 35, 97)  in let _w36 = sh_wb(d, 36, 108)  in let _w37 = sh_wb(d, 37, 118)  in let _w38 = sh_wb(d, 38, 97)  in let _w39 = sh_wb(d, 39, 103)  in let _w40 = sh_wb(d, 40, 101)  in let _w41 = sh_wb(d, 41, 45)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 102)  in let _w44 = sh_wb(d, 44, 102)  in let _w45 = sh_wb(d, 45, 108)  in let _w46 = sh_wb(d, 46, 111)  in let _w47 = sh_wb(d, 47, 97)  in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 106)  in let _w51 = sh_wb(d, 51, 115)  in let _w52 = sh_wb(d, 52, 111)  in let _w53 = sh_wb(d, 53, 110) in 54 + (_w53 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 7449365466510994786) in let _w40 = sh_set(d, 40, 7020949531154918757) in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 106)  in let _w51 = sh_wb(d, 51, 115)  in let _w52 = sh_wb(d, 52, 111)  in let _w53 = sh_wb(d, 53, 110) in 54 + (_w53 & 0);
 
 effect(mmap)
 fn sh_so_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 112)  in let _w3 = sh_wb(d, 3, 116)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 101)  in let _w7 = sh_wb(d, 7, 114)  in let _w8 = sh_wb(d, 8, 118)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 114)  in let _w11 = sh_wb(d, 11, 45)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 116)  in let _w14 = sh_wb(d, 14, 111)  in let _w15 = sh_wb(d, 15, 114)  in let _w16 = sh_wb(d, 16, 97)  in let _w17 = sh_wb(d, 17, 103)  in let _w18 = sh_wb(d, 18, 101)  in let _w19 = sh_wb(d, 19, 45)  in let _w20 = sh_wb(d, 20, 103)  in let _w21 = sh_wb(d, 21, 99)  in let _w22 = sh_wb(d, 22, 47)  in let _w23 = sh_wb(d, 23, 98)  in let _w24 = sh_wb(d, 24, 105)  in let _w25 = sh_wb(d, 25, 110)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 115)  in let _w35 = sh_wb(d, 35, 97)  in let _w36 = sh_wb(d, 36, 108)  in let _w37 = sh_wb(d, 37, 118)  in let _w38 = sh_wb(d, 38, 97)  in let _w39 = sh_wb(d, 39, 103)  in let _w40 = sh_wb(d, 40, 101)  in let _w41 = sh_wb(d, 41, 45)  in let _w42 = sh_wb(d, 42, 111)  in let _w43 = sh_wb(d, 43, 102)  in let _w44 = sh_wb(d, 44, 102)  in let _w45 = sh_wb(d, 45, 108)  in let _w46 = sh_wb(d, 46, 111)  in let _w47 = sh_wb(d, 47, 97)  in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 112)  in let _w51 = sh_wb(d, 51, 121) in 52 + (_w51 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8460139896067026537) in let _w32 = sh_set(d, 32, 7449365466510994786) in let _w40 = sh_set(d, 40, 7020949531154918757) in let _w48 = sh_wb(d, 48, 100)  in let _w49 = sh_wb(d, 49, 46)  in let _w50 = sh_wb(d, 50, 112)  in let _w51 = sh_wb(d, 51, 121) in 52 + (_w51 & 0);
 
 effect(mmap)
 fn sh_so_lit_def_lck(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 112)  in let _w3 = sh_wb(d, 3, 116)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 101)  in let _w7 = sh_wb(d, 7, 114)  in let _w8 = sh_wb(d, 8, 118)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 114)  in let _w11 = sh_wb(d, 11, 45)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 116)  in let _w14 = sh_wb(d, 14, 111)  in let _w15 = sh_wb(d, 15, 114)  in let _w16 = sh_wb(d, 16, 97)  in let _w17 = sh_wb(d, 17, 103)  in let _w18 = sh_wb(d, 18, 101)  in let _w19 = sh_wb(d, 19, 45)  in let _w20 = sh_wb(d, 20, 103)  in let _w21 = sh_wb(d, 21, 99)  in let _w22 = sh_wb(d, 22, 47)  in let _w23 = sh_wb(d, 23, 98)  in let _w24 = sh_wb(d, 24, 105)  in let _w25 = sh_wb(d, 25, 110)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 104)  in let _w28 = sh_wb(d, 28, 101)  in let _w29 = sh_wb(d, 29, 97)  in let _w30 = sh_wb(d, 30, 118)  in let _w31 = sh_wb(d, 31, 121)  in let _w32 = sh_wb(d, 32, 45)  in let _w33 = sh_wb(d, 33, 108)  in let _w34 = sh_wb(d, 34, 111)  in let _w35 = sh_wb(d, 35, 99)  in let _w36 = sh_wb(d, 36, 107)  in let _w37 = sh_wb(d, 37, 45)  in let _w38 = sh_wb(d, 38, 114)  in let _w39 = sh_wb(d, 39, 117)  in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8752290014008667753) in let _w32 = sh_set(d, 32, 8462876589035580461) in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
 
 effect(mmap)
 fn sh_so_lit_def_adm(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 111)  in let _w2 = sh_wb(d, 2, 112)  in let _w3 = sh_wb(d, 3, 116)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 101)  in let _w7 = sh_wb(d, 7, 114)  in let _w8 = sh_wb(d, 8, 118)  in let _w9 = sh_wb(d, 9, 101)  in let _w10 = sh_wb(d, 10, 114)  in let _w11 = sh_wb(d, 11, 45)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 116)  in let _w14 = sh_wb(d, 14, 111)  in let _w15 = sh_wb(d, 15, 114)  in let _w16 = sh_wb(d, 16, 97)  in let _w17 = sh_wb(d, 17, 103)  in let _w18 = sh_wb(d, 18, 101)  in let _w19 = sh_wb(d, 19, 45)  in let _w20 = sh_wb(d, 20, 103)  in let _w21 = sh_wb(d, 21, 99)  in let _w22 = sh_wb(d, 22, 47)  in let _w23 = sh_wb(d, 23, 98)  in let _w24 = sh_wb(d, 24, 105)  in let _w25 = sh_wb(d, 25, 110)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 100)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 115)  in let _w30 = sh_wb(d, 30, 107)  in let _w31 = sh_wb(d, 31, 45)  in let _w32 = sh_wb(d, 32, 97)  in let _w33 = sh_wb(d, 33, 100)  in let _w34 = sh_wb(d, 34, 109)  in let _w35 = sh_wb(d, 35, 105)  in let _w36 = sh_wb(d, 36, 115)  in let _w37 = sh_wb(d, 37, 115)  in let _w38 = sh_wb(d, 38, 105)  in let _w39 = sh_wb(d, 39, 111)  in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 3272836450704387689) in let _w32 = sh_set(d, 32, 8028074750291829857) in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 46)  in let _w42 = sh_wb(d, 42, 112)  in let _w43 = sh_wb(d, 43, 121) in 44 + (_w43 & 0);
 
 effect(mmap)
 fn sh_so_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71)  in let _w1 = sh_wb(d, 1, 83)  in let _w2 = sh_wb(d, 2, 95)  in let _w3 = sh_wb(d, 3, 83)  in let _w4 = sh_wb(d, 4, 65)  in let _w5 = sh_wb(d, 5, 76)  in let _w6 = sh_wb(d, 6, 86)  in let _w7 = sh_wb(d, 7, 65)  in let _w8 = sh_wb(d, 8, 71)  in let _w9 = sh_wb(d, 9, 69)  in let _w10 = sh_wb(d, 10, 95)  in let _w11 = sh_wb(d, 11, 79)  in let _w12 = sh_wb(d, 12, 70)  in let _w13 = sh_wb(d, 13, 70)  in let _w14 = sh_wb(d, 14, 76)  in let _w15 = sh_wb(d, 15, 79)  in let _w16 = sh_wb(d, 16, 65)  in let _w17 = sh_wb(d, 17, 68)  in let _w18 = sh_wb(d, 18, 95)  in let _w19 = sh_wb(d, 19, 80)  in let _w20 = sh_wb(d, 20, 82)  in let _w21 = sh_wb(d, 21, 69)  in let _w22 = sh_wb(d, 22, 70)  in let _w23 = sh_wb(d, 23, 76)  in let _w24 = sh_wb(d, 24, 73)  in let _w25 = sh_wb(d, 25, 71)  in let _w26 = sh_wb(d, 26, 72)  in let _w27 = sh_wb(d, 27, 84)  in let _w28 = sh_wb(d, 28, 32)  in let _w29 = sh_wb(d, 29, 109)  in let _w30 = sh_wb(d, 30, 111)  in let _w31 = sh_wb(d, 31, 100)  in let _w32 = sh_wb(d, 32, 101)  in let _w33 = sh_wb(d, 33, 61)  in let _w34 = sh_wb(d, 34, 100)  in let _w35 = sh_wb(d, 35, 114)  in let _w36 = sh_wb(d, 36, 121)  in let _w37 = sh_wb(d, 37, 45)  in let _w38 = sh_wb(d, 38, 114)  in let _w39 = sh_wb(d, 39, 117)  in let _w40 = sh_wb(d, 40, 110)  in let _w41 = sh_wb(d, 41, 32)  in let _w42 = sh_wb(d, 42, 115)  in let _w43 = sh_wb(d, 43, 117)  in let _w44 = sh_wb(d, 44, 109)  in let _w45 = sh_wb(d, 45, 109)  in let _w46 = sh_wb(d, 46, 97)  in let _w47 = sh_wb(d, 47, 114)  in let _w48 = sh_wb(d, 48, 121)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
+  let _w0 = sh_set(d, 0, 4708034303917773639) in let _w8 = sh_set(d, 8, 5714019295019615559) in let _w16 = sh_set(d, 16, 5496156615090324545) in let _w24 = sh_set(d, 24, 7237123111828080457) in let _w32 = sh_set(d, 32, 8462876649416047973) in let _w40 = sh_set(d, 40, 8241989109954060398) in let _w48 = sh_wb(d, 48, 121)  in let _w49 = sh_wb(d, 49, 95)  in let _w50 = sh_wb(d, 50, 111)  in let _w51 = sh_wb(d, 51, 107)  in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
 effect(mmap)
 fn sh_so_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 117)  in let _w3 = sh_wb(d, 3, 109)  in let _w4 = sh_wb(d, 4, 109)  in let _w5 = sh_wb(d, 5, 97)  in let _w6 = sh_wb(d, 6, 114)  in let _w7 = sh_wb(d, 7, 121)  in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
+  let _w0 = sh_set(d, 0, 8751164148550038304) in let _w8 = sh_wb(d, 8, 95)  in let _w9 = sh_wb(d, 9, 98)  in let _w10 = sh_wb(d, 10, 121)  in let _w11 = sh_wb(d, 11, 116)  in let _w12 = sh_wb(d, 12, 101)  in let _w13 = sh_wb(d, 13, 115)  in let _w14 = sh_wb(d, 14, 61) in 15 + (_w14 & 0);
 
 effect(mmap)
 fn sh_so_lit_co(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 99)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 112)  in let _w6 = sh_wb(d, 6, 116)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_so_lit_cb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 115)  in let _w2 = sh_wb(d, 2, 99)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 112)  in let _w6 = sh_wb(d, 6, 116)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_so_lit_lo(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 108)  in let _w2 = sh_wb(d, 2, 111)  in let _w3 = sh_wb(d, 3, 99)  in let _w4 = sh_wb(d, 4, 107)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 114)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 107)  in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_so_lit_lb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 108)  in let _w2 = sh_wb(d, 2, 111)  in let _w3 = sh_wb(d, 3, 99)  in let _w4 = sh_wb(d, 4, 107)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 114)  in let _w7 = sh_wb(d, 7, 95)  in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98)  in let _w9 = sh_wb(d, 9, 121)  in let _w10 = sh_wb(d, 10, 116)  in let _w11 = sh_wb(d, 11, 101)  in let _w12 = sh_wb(d, 12, 115)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_so_lit_ao(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 97)  in let _w2 = sh_wb(d, 2, 100)  in let _w3 = sh_wb(d, 3, 109)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 115)  in let _w7 = sh_wb(d, 7, 105)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 110)  in let _w10 = sh_wb(d, 10, 95)  in let _w11 = sh_wb(d, 11, 111)  in let _w12 = sh_wb(d, 12, 107)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 7598543892948214048) in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 110)  in let _w10 = sh_wb(d, 10, 95)  in let _w11 = sh_wb(d, 11, 111)  in let _w12 = sh_wb(d, 12, 107)  in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_so_lit_ab(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 97)  in let _w2 = sh_wb(d, 2, 100)  in let _w3 = sh_wb(d, 3, 109)  in let _w4 = sh_wb(d, 4, 105)  in let _w5 = sh_wb(d, 5, 115)  in let _w6 = sh_wb(d, 6, 115)  in let _w7 = sh_wb(d, 7, 105)  in let _w8 = sh_wb(d, 8, 111)  in let _w9 = sh_wb(d, 9, 110)  in let _w10 = sh_wb(d, 10, 95)  in let _w11 = sh_wb(d, 11, 98)  in let _w12 = sh_wb(d, 12, 121)  in let _w13 = sh_wb(d, 13, 116)  in let _w14 = sh_wb(d, 14, 101)  in let _w15 = sh_wb(d, 15, 115)  in let _w16 = sh_wb(d, 16, 61) in 17 + (_w16 & 0);
+  let _w0 = sh_set(d, 0, 7598543892948214048) in let _w8 = sh_set(d, 8, 8315180351699775087) in let _w16 = sh_wb(d, 16, 61) in 17 + (_w16 & 0);
 
 effect(mmap)
 fn sh_so_lit_ok(d:int) -> int =
@@ -4017,11 +4017,11 @@ fn sh_so_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_so_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 115)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 108)  in let _w5 = sh_wb(d, 5, 118)  in let _w6 = sh_wb(d, 6, 97)  in let _w7 = sh_wb(d, 7, 103)  in let _w8 = sh_wb(d, 8, 101)  in let _w9 = sh_wb(d, 9, 45)  in let _w10 = sh_wb(d, 10, 111)  in let _w11 = sh_wb(d, 11, 102)  in let _w12 = sh_wb(d, 12, 102)  in let _w13 = sh_wb(d, 13, 108)  in let _w14 = sh_wb(d, 14, 111)  in let _w15 = sh_wb(d, 15, 97)  in let _w16 = sh_wb(d, 16, 100)  in let _w17 = sh_wb(d, 17, 45)  in let _w18 = sh_wb(d, 18, 112)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 101)  in let _w21 = sh_wb(d, 21, 102)  in let _w22 = sh_wb(d, 22, 108)  in let _w23 = sh_wb(d, 23, 105)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 104)  in let _w26 = sh_wb(d, 26, 116) in 27 + (_w26 & 0);
+  let _w0 = sh_set(d, 0, 7449365466510994733) in let _w8 = sh_set(d, 8, 7020949531154918757) in let _w16 = sh_set(d, 16, 7596559257364868452) in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 104)  in let _w26 = sh_wb(d, 26, 116) in 27 + (_w26 & 0);
 
 effect(mmap)
 fn sh_so_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45)  in let _w1 = sh_wb(d, 1, 45)  in let _w2 = sh_wb(d, 2, 115)  in let _w3 = sh_wb(d, 3, 97)  in let _w4 = sh_wb(d, 4, 108)  in let _w5 = sh_wb(d, 5, 118)  in let _w6 = sh_wb(d, 6, 97)  in let _w7 = sh_wb(d, 7, 103)  in let _w8 = sh_wb(d, 8, 101)  in let _w9 = sh_wb(d, 9, 45)  in let _w10 = sh_wb(d, 10, 111)  in let _w11 = sh_wb(d, 11, 102)  in let _w12 = sh_wb(d, 12, 102)  in let _w13 = sh_wb(d, 13, 108)  in let _w14 = sh_wb(d, 14, 111)  in let _w15 = sh_wb(d, 15, 97)  in let _w16 = sh_wb(d, 16, 100)  in let _w17 = sh_wb(d, 17, 45)  in let _w18 = sh_wb(d, 18, 112)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 101)  in let _w21 = sh_wb(d, 21, 102)  in let _w22 = sh_wb(d, 22, 108)  in let _w23 = sh_wb(d, 23, 105)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 104)  in let _w26 = sh_wb(d, 26, 116)  in let _w27 = sh_wb(d, 27, 45)  in let _w28 = sh_wb(d, 28, 115)  in let _w29 = sh_wb(d, 29, 101)  in let _w30 = sh_wb(d, 30, 108)  in let _w31 = sh_wb(d, 31, 102)  in let _w32 = sh_wb(d, 32, 116)  in let _w33 = sh_wb(d, 33, 101)  in let _w34 = sh_wb(d, 34, 115)  in let _w35 = sh_wb(d, 35, 116) in 36 + (_w35 & 0);
+  let _w0 = sh_set(d, 0, 7449365466510994733) in let _w8 = sh_set(d, 8, 7020949531154918757) in let _w16 = sh_set(d, 16, 7596559257364868452) in let _w24 = sh_set(d, 24, 7380385434711648359) in let _w32 = sh_wb(d, 32, 116)  in let _w33 = sh_wb(d, 33, 101)  in let _w34 = sh_wb(d, 34, 115)  in let _w35 = sh_wb(d, 35, 116) in 36 + (_w35 & 0);
 
 effect(mmap)
 fn sh_so_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
@@ -4183,35 +4183,35 @@ fn sh_hc2_is_lck_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_hc2_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 104) in let _w28 = sh_wb(d, 28, 111) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in let _w31 = sh_wb(d, 31, 45) in let _w32 = sh_wb(d, 32, 99) in let _w33 = sh_wb(d, 33, 97) in let _w34 = sh_wb(d, 34, 99) in let _w35 = sh_wb(d, 35, 104) in let _w36 = sh_wb(d, 36, 101) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 103) in let _w39 = sh_wb(d, 39, 99) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 121) in let _w43 = sh_wb(d, 43, 0) in 43 + (_w43 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 3275369751331696233) in let _w32 = sh_set(d, 32, 7162743645922353507) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 121) in let _w43 = sh_wb(d, 43, 0) in 43 + (_w43 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_def_pol(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 112) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 99) in let _w28 = sh_wb(d, 28, 121) in let _w29 = sh_wb(d, 29, 46) in let _w30 = sh_wb(d, 30, 121) in let _w31 = sh_wb(d, 31, 97) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 8083789150947731297) in let _w24 = sh_set(d, 24, 7023696192754773103) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_def_log(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 111) in let _w7 = sh_wb(d, 7, 103) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 111) in let _w10 = sh_wb(d, 10, 112) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 47) in let _w13 = sh_wb(d, 13, 115) in let _w14 = sh_wb(d, 14, 101) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 118) in let _w17 = sh_wb(d, 17, 101) in let _w18 = sh_wb(d, 18, 114) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 115) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 111) in let _w23 = sh_wb(d, 23, 114) in let _w24 = sh_wb(d, 24, 97) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 101) in let _w27 = sh_wb(d, 27, 45) in let _w28 = sh_wb(d, 28, 103) in let _w29 = sh_wb(d, 29, 99) in let _w30 = sh_wb(d, 30, 47) in let _w31 = sh_wb(d, 31, 104) in let _w32 = sh_wb(d, 32, 111) in let _w33 = sh_wb(d, 33, 115) in let _w34 = sh_wb(d, 34, 116) in let _w35 = sh_wb(d, 35, 45) in let _w36 = sh_wb(d, 36, 99) in let _w37 = sh_wb(d, 37, 97) in let _w38 = sh_wb(d, 38, 99) in let _w39 = sh_wb(d, 39, 104) in let _w40 = sh_wb(d, 40, 101) in let _w41 = sh_wb(d, 41, 45) in let _w42 = sh_wb(d, 42, 103) in let _w43 = sh_wb(d, 43, 99) in let _w44 = sh_wb(d, 44, 46) in let _w45 = sh_wb(d, 45, 108) in let _w46 = sh_wb(d, 46, 111) in let _w47 = sh_wb(d, 47, 103) in let _w48 = sh_wb(d, 48, 0) in 48 + (_w48 & 0);
+  let _w0 = sh_set(d, 0, 7453294859359712815) in let _w8 = sh_set(d, 8, 8243121340608966447) in let _w16 = sh_set(d, 16, 8245937480771200374) in let _w24 = sh_set(d, 24, 7507328398644307809) in let _w32 = sh_set(d, 32, 7521962881231123311) in let _w40 = sh_set(d, 40, 7453294854813461861) in let _w48 = sh_wb(d, 48, 0) in 48 + (_w48 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_def_lck(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 104) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 97) in let _w30 = sh_wb(d, 30, 118) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 111) in let _w35 = sh_wb(d, 35, 99) in let _w36 = sh_wb(d, 36, 107) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 117) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8752290014008667753) in let _w32 = sh_set(d, 32, 8462876589035580461) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 72) in let _w4 = sh_wb(d, 4, 79) in let _w5 = sh_wb(d, 5, 83) in let _w6 = sh_wb(d, 6, 84) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 67) in let _w9 = sh_wb(d, 9, 65) in let _w10 = sh_wb(d, 10, 67) in let _w11 = sh_wb(d, 11, 72) in let _w12 = sh_wb(d, 12, 69) in let _w13 = sh_wb(d, 13, 95) in let _w14 = sh_wb(d, 14, 80) in let _w15 = sh_wb(d, 15, 82) in let _w16 = sh_wb(d, 16, 69) in let _w17 = sh_wb(d, 17, 70) in let _w18 = sh_wb(d, 18, 76) in let _w19 = sh_wb(d, 19, 73) in let _w20 = sh_wb(d, 20, 71) in let _w21 = sh_wb(d, 21, 72) in let _w22 = sh_wb(d, 22, 84) in let _w23 = sh_wb(d, 23, 32) in let _w24 = sh_wb(d, 24, 109) in let _w25 = sh_wb(d, 25, 111) in let _w26 = sh_wb(d, 26, 100) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 61) in let _w29 = sh_wb(d, 29, 100) in let _w30 = sh_wb(d, 30, 114) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 114) in let _w34 = sh_wb(d, 34, 117) in let _w35 = sh_wb(d, 35, 110) in let _w36 = sh_wb(d, 36, 32) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 99) in let _w39 = sh_wb(d, 39, 114) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
+  let _w0 = sh_set(d, 0, 6869206931628577607) in let _w8 = sh_set(d, 8, 5931345460416692547) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8242558326147478061) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_po(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_pb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_lo(d:int) -> int =
@@ -4219,15 +4219,15 @@ fn sh_hc2_lit_lo(d:int) -> int =
 
 effect(mmap)
 fn sh_hc2_lit_lb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 98) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 116) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 8392847542478400544) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_ko(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_kb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_ok(d:int) -> int =
@@ -4235,11 +4235,11 @@ fn sh_hc2_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_hc2_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 104) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 115) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 97) in let _w9 = sh_wb(d, 9, 99) in let _w10 = sh_wb(d, 10, 104) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
+  let _w0 = sh_set(d, 0, 7146496222846004525) in let _w8 = sh_set(d, 8, 7310028485452915553) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 104) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 115) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 97) in let _w9 = sh_wb(d, 9, 99) in let _w10 = sh_wb(d, 10, 104) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 45) in let _w23 = sh_wb(d, 23, 115) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
+  let _w0 = sh_set(d, 0, 7146496222846004525) in let _w8 = sh_set(d, 8, 7310028485452915553) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
 
 effect(mmap)
 fn sh_hc2_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
@@ -4398,7 +4398,7 @@ fn sh_mch_is_scr_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Writes default mail-cert-health report JSON path (NUL-terminated).
 fn sh_mch_lit_def_rep(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 105) in let _w7 = sh_wb(d, 7, 98) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 103) in let _w10 = sh_wb(d, 10, 108) in let _w11 = sh_wb(d, 11, 111) in let _w12 = sh_wb(d, 12, 98) in let _w13 = sh_wb(d, 13, 97) in let _w14 = sh_wb(d, 14, 108) in let _w15 = sh_wb(d, 15, 115) in let _w16 = sh_wb(d, 16, 121) in let _w17 = sh_wb(d, 17, 115) in let _w18 = sh_wb(d, 18, 116) in let _w19 = sh_wb(d, 19, 101) in let _w20 = sh_wb(d, 20, 109) in let _w21 = sh_wb(d, 21, 45) in let _w22 = sh_wb(d, 22, 109) in let _w23 = sh_wb(d, 23, 97) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 45) in let _w27 = sh_wb(d, 27, 112) in let _w28 = sh_wb(d, 28, 108) in let _w29 = sh_wb(d, 29, 97) in let _w30 = sh_wb(d, 30, 116) in let _w31 = sh_wb(d, 31, 102) in let _w32 = sh_wb(d, 32, 111) in let _w33 = sh_wb(d, 33, 114) in let _w34 = sh_wb(d, 34, 109) in let _w35 = sh_wb(d, 35, 47) in let _w36 = sh_wb(d, 36, 99) in let _w37 = sh_wb(d, 37, 101) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 116) in let _w40 = sh_wb(d, 40, 45) in let _w41 = sh_wb(d, 41, 104) in let _w42 = sh_wb(d, 42, 101) in let _w43 = sh_wb(d, 43, 97) in let _w44 = sh_wb(d, 44, 108) in let _w45 = sh_wb(d, 45, 116) in let _w46 = sh_wb(d, 46, 104) in let _w47 = sh_wb(d, 47, 47) in let _w48 = sh_wb(d, 48, 108) in let _w49 = sh_wb(d, 49, 97) in let _w50 = sh_wb(d, 50, 116) in let _w51 = sh_wb(d, 51, 101) in let _w52 = sh_wb(d, 52, 115) in let _w53 = sh_wb(d, 53, 116) in let _w54 = sh_wb(d, 54, 46) in let _w55 = sh_wb(d, 55, 106) in let _w56 = sh_wb(d, 56, 115) in let _w57 = sh_wb(d, 57, 111) in let _w58 = sh_wb(d, 58, 110) in let _w59 = sh_wb(d, 59, 0) in 59 + (_w59 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 8317129687250528047) in let _w16 = sh_set(d, 16, 7020317342017287033) in let _w24 = sh_set(d, 24, 7382632807533472873) in let _w32 = sh_set(d, 32, 8390880532416524911) in let _w40 = sh_set(d, 40, 3416108326199846957) in let _w48 = sh_set(d, 48, 7651180855921238380) in let _w56 = sh_wb(d, 56, 115) in let _w57 = sh_wb(d, 57, 111) in let _w58 = sh_wb(d, 58, 110) in let _w59 = sh_wb(d, 59, 0) in 59 + (_w59 & 0);
 
 effect(mmap)
 /// Writes default mail-cert-health.py script path (NUL-terminated).
@@ -4408,19 +4408,19 @@ fn sh_mch_lit_def_scr(d:int) -> int =
 effect(mmap)
 /// Writes output prefix for mail-cert-health preflight.
 fn sh_mch_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 77) in let _w4 = sh_wb(d, 4, 65) in let _w5 = sh_wb(d, 5, 73) in let _w6 = sh_wb(d, 6, 76) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 67) in let _w9 = sh_wb(d, 9, 69) in let _w10 = sh_wb(d, 10, 82) in let _w11 = sh_wb(d, 11, 84) in let _w12 = sh_wb(d, 12, 95) in let _w13 = sh_wb(d, 13, 72) in let _w14 = sh_wb(d, 14, 69) in let _w15 = sh_wb(d, 15, 65) in let _w16 = sh_wb(d, 16, 76) in let _w17 = sh_wb(d, 17, 84) in let _w18 = sh_wb(d, 18, 72) in let _w19 = sh_wb(d, 19, 95) in let _w20 = sh_wb(d, 20, 80) in let _w21 = sh_wb(d, 21, 82) in let _w22 = sh_wb(d, 22, 69) in let _w23 = sh_wb(d, 23, 70) in let _w24 = sh_wb(d, 24, 76) in let _w25 = sh_wb(d, 25, 73) in let _w26 = sh_wb(d, 26, 71) in let _w27 = sh_wb(d, 27, 72) in let _w28 = sh_wb(d, 28, 84) in let _w29 = sh_wb(d, 29, 32) in let _w30 = sh_wb(d, 30, 109) in let _w31 = sh_wb(d, 31, 111) in let _w32 = sh_wb(d, 32, 100) in let _w33 = sh_wb(d, 33, 101) in let _w34 = sh_wb(d, 34, 61) in let _w35 = sh_wb(d, 35, 100) in let _w36 = sh_wb(d, 36, 114) in let _w37 = sh_wb(d, 37, 121) in let _w38 = sh_wb(d, 38, 45) in let _w39 = sh_wb(d, 39, 114) in let _w40 = sh_wb(d, 40, 117) in let _w41 = sh_wb(d, 41, 110) in let _w42 = sh_wb(d, 42, 32) in let _w43 = sh_wb(d, 43, 114) in let _w44 = sh_wb(d, 44, 101) in let _w45 = sh_wb(d, 45, 112) in let _w46 = sh_wb(d, 46, 111) in let _w47 = sh_wb(d, 47, 114) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 95) in let _w50 = sh_wb(d, 50, 111) in let _w51 = sh_wb(d, 51, 107) in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
+  let _w0 = sh_set(d, 0, 6866944076652958535) in let _w8 = sh_set(d, 8, 4703244960132121923) in let _w16 = sh_set(d, 16, 5063543861197427788) in let _w24 = sh_set(d, 24, 8029109257033435468) in let _w32 = sh_set(d, 32, 8227365626490742116) in let _w40 = sh_set(d, 40, 8245933023747403381) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 95) in let _w50 = sh_wb(d, 50, 111) in let _w51 = sh_wb(d, 51, 107) in let _w52 = sh_wb(d, 52, 61) in 53 + (_w52 & 0);
 
 effect(mmap)
 fn sh_mch_lit_rb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 114) in let _w2 = sh_wb(d, 2, 101) in let _w3 = sh_wb(d, 3, 112) in let _w4 = sh_wb(d, 4, 111) in let _w5 = sh_wb(d, 5, 114) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878248353854222880) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_mch_lit_so(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_mch_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_mch_lit_ok(d:int) -> int =
@@ -4428,11 +4428,11 @@ fn sh_mch_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_mch_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 109) in let _w3 = sh_wb(d, 3, 97) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 114) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 104) in let _w13 = sh_wb(d, 13, 101) in let _w14 = sh_wb(d, 14, 97) in let _w15 = sh_wb(d, 15, 108) in let _w16 = sh_wb(d, 16, 116) in let _w17 = sh_wb(d, 17, 104) in let _w18 = sh_wb(d, 18, 45) in let _w19 = sh_wb(d, 19, 112) in let _w20 = sh_wb(d, 20, 114) in let _w21 = sh_wb(d, 21, 101) in let _w22 = sh_wb(d, 22, 102) in let _w23 = sh_wb(d, 23, 108) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 104) in let _w27 = sh_wb(d, 27, 116) in 28 + (_w27 & 0);
+  let _w0 = sh_set(d, 0, 7146487383568756013) in let _w8 = sh_set(d, 8, 7809634726950761061) in let _w16 = sh_set(d, 16, 7811042145903405172) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 104) in let _w27 = sh_wb(d, 27, 116) in 28 + (_w27 & 0);
 
 effect(mmap)
 fn sh_mch_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 109) in let _w3 = sh_wb(d, 3, 97) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 114) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 104) in let _w13 = sh_wb(d, 13, 101) in let _w14 = sh_wb(d, 14, 97) in let _w15 = sh_wb(d, 15, 108) in let _w16 = sh_wb(d, 16, 116) in let _w17 = sh_wb(d, 17, 104) in let _w18 = sh_wb(d, 18, 45) in let _w19 = sh_wb(d, 19, 112) in let _w20 = sh_wb(d, 20, 114) in let _w21 = sh_wb(d, 21, 101) in let _w22 = sh_wb(d, 22, 102) in let _w23 = sh_wb(d, 23, 108) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 104) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 45) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 101) in let _w31 = sh_wb(d, 31, 108) in let _w32 = sh_wb(d, 32, 102) in let _w33 = sh_wb(d, 33, 116) in let _w34 = sh_wb(d, 34, 101) in let _w35 = sh_wb(d, 35, 115) in let _w36 = sh_wb(d, 36, 116) in 37 + (_w36 & 0);
+  let _w0 = sh_set(d, 0, 7146487383568756013) in let _w8 = sh_set(d, 8, 7809634726950761061) in let _w16 = sh_set(d, 16, 7811042145903405172) in let _w24 = sh_set(d, 24, 7810775767807715177) in let _w32 = sh_wb(d, 32, 102) in let _w33 = sh_wb(d, 33, 116) in let _w34 = sh_wb(d, 34, 101) in let _w35 = sh_wb(d, 35, 115) in let _w36 = sh_wb(d, 36, 116) in 37 + (_w36 & 0);
 
 effect(mmap)
 /// Formats single-line GS_MAIL_CERT_HEALTH_PREFLIGHT summary.
@@ -4562,42 +4562,42 @@ fn sh_prd_is_scr_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Writes default provider-readiness state JSON path (NUL-terminated).
 fn sh_prd_lit_def_sta(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 105) in let _w7 = sh_wb(d, 7, 98) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 114) in let _w12 = sh_wb(d, 12, 118) in let _w13 = sh_wb(d, 13, 101) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 45) in let _w16 = sh_wb(d, 16, 103) in let _w17 = sh_wb(d, 17, 117) in let _w18 = sh_wb(d, 18, 97) in let _w19 = sh_wb(d, 19, 114) in let _w20 = sh_wb(d, 20, 100) in let _w21 = sh_wb(d, 21, 47) in let _w22 = sh_wb(d, 22, 112) in let _w23 = sh_wb(d, 23, 114) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 118) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 100) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 114) in let _w30 = sh_wb(d, 30, 45) in let _w31 = sh_wb(d, 31, 114) in let _w32 = sh_wb(d, 32, 101) in let _w33 = sh_wb(d, 33, 97) in let _w34 = sh_wb(d, 34, 100) in let _w35 = sh_wb(d, 35, 105) in let _w36 = sh_wb(d, 36, 110) in let _w37 = sh_wb(d, 37, 101) in let _w38 = sh_wb(d, 38, 115) in let _w39 = sh_wb(d, 39, 115) in let _w40 = sh_wb(d, 40, 45) in let _w41 = sh_wb(d, 41, 115) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 97) in let _w44 = sh_wb(d, 44, 116) in let _w45 = sh_wb(d, 45, 101) in let _w46 = sh_wb(d, 46, 46) in let _w47 = sh_wb(d, 47, 106) in let _w48 = sh_wb(d, 48, 115) in let _w49 = sh_wb(d, 49, 111) in let _w50 = sh_wb(d, 50, 110) in let _w51 = sh_wb(d, 51, 0) in 51 + (_w51 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 8246143026177602919) in let _w24 = sh_set(d, 24, 8227357874077660783) in let _w32 = sh_set(d, 32, 8319104461572432229) in let _w40 = sh_set(d, 40, 7651164367474684717) in let _w48 = sh_wb(d, 48, 115) in let _w49 = sh_wb(d, 49, 111) in let _w50 = sh_wb(d, 50, 110) in let _w51 = sh_wb(d, 51, 0) in 51 + (_w51 & 0);
 
 effect(mmap)
 /// Writes default provider-readiness audit JSONL path (NUL-terminated).
 fn sh_prd_lit_def_aud(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 105) in let _w7 = sh_wb(d, 7, 98) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 114) in let _w12 = sh_wb(d, 12, 118) in let _w13 = sh_wb(d, 13, 101) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 45) in let _w16 = sh_wb(d, 16, 103) in let _w17 = sh_wb(d, 17, 117) in let _w18 = sh_wb(d, 18, 97) in let _w19 = sh_wb(d, 19, 114) in let _w20 = sh_wb(d, 20, 100) in let _w21 = sh_wb(d, 21, 47) in let _w22 = sh_wb(d, 22, 112) in let _w23 = sh_wb(d, 23, 114) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 118) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 100) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 114) in let _w30 = sh_wb(d, 30, 45) in let _w31 = sh_wb(d, 31, 114) in let _w32 = sh_wb(d, 32, 101) in let _w33 = sh_wb(d, 33, 97) in let _w34 = sh_wb(d, 34, 100) in let _w35 = sh_wb(d, 35, 105) in let _w36 = sh_wb(d, 36, 110) in let _w37 = sh_wb(d, 37, 101) in let _w38 = sh_wb(d, 38, 115) in let _w39 = sh_wb(d, 39, 115) in let _w40 = sh_wb(d, 40, 45) in let _w41 = sh_wb(d, 41, 97) in let _w42 = sh_wb(d, 42, 117) in let _w43 = sh_wb(d, 43, 100) in let _w44 = sh_wb(d, 44, 105) in let _w45 = sh_wb(d, 45, 116) in let _w46 = sh_wb(d, 46, 46) in let _w47 = sh_wb(d, 47, 106) in let _w48 = sh_wb(d, 48, 115) in let _w49 = sh_wb(d, 49, 111) in let _w50 = sh_wb(d, 50, 110) in let _w51 = sh_wb(d, 51, 108) in let _w52 = sh_wb(d, 52, 0) in 52 + (_w52 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 8246143026177602919) in let _w24 = sh_set(d, 24, 8227357874077660783) in let _w32 = sh_set(d, 32, 8319104461572432229) in let _w40 = sh_set(d, 40, 7651180812954853677) in let _w48 = sh_wb(d, 48, 115) in let _w49 = sh_wb(d, 49, 111) in let _w50 = sh_wb(d, 50, 110) in let _w51 = sh_wb(d, 51, 108) in let _w52 = sh_wb(d, 52, 0) in 52 + (_w52 & 0);
 
 effect(mmap)
 /// Writes default provider_readiness.py script path (NUL-terminated).
 fn sh_prd_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 103) in let _w13 = sh_wb(d, 13, 117) in let _w14 = sh_wb(d, 14, 97) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 100) in let _w17 = sh_wb(d, 17, 47) in let _w18 = sh_wb(d, 18, 108) in let _w19 = sh_wb(d, 19, 105) in let _w20 = sh_wb(d, 20, 110) in let _w21 = sh_wb(d, 21, 117) in let _w22 = sh_wb(d, 22, 120) in let _w23 = sh_wb(d, 23, 47) in let _w24 = sh_wb(d, 24, 112) in let _w25 = sh_wb(d, 25, 114) in let _w26 = sh_wb(d, 26, 111) in let _w27 = sh_wb(d, 27, 118) in let _w28 = sh_wb(d, 28, 105) in let _w29 = sh_wb(d, 29, 100) in let _w30 = sh_wb(d, 30, 101) in let _w31 = sh_wb(d, 31, 114) in let _w32 = sh_wb(d, 32, 95) in let _w33 = sh_wb(d, 33, 114) in let _w34 = sh_wb(d, 34, 101) in let _w35 = sh_wb(d, 35, 97) in let _w36 = sh_wb(d, 36, 100) in let _w37 = sh_wb(d, 37, 105) in let _w38 = sh_wb(d, 38, 110) in let _w39 = sh_wb(d, 39, 101) in let _w40 = sh_wb(d, 40, 115) in let _w41 = sh_wb(d, 41, 115) in let _w42 = sh_wb(d, 42, 46) in let _w43 = sh_wb(d, 43, 112) in let _w44 = sh_wb(d, 44, 121) in let _w45 = sh_wb(d, 45, 0) in 45 + (_w45 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8241997879069271414) in let _w16 = sh_set(d, 16, 3420613034063441764) in let _w24 = sh_set(d, 24, 8243105097092919920) in let _w32 = sh_set(d, 32, 7308895125120578143) in let _w40 = sh_wb(d, 40, 115) in let _w41 = sh_wb(d, 41, 115) in let _w42 = sh_wb(d, 42, 46) in let _w43 = sh_wb(d, 43, 112) in let _w44 = sh_wb(d, 44, 121) in let _w45 = sh_wb(d, 45, 0) in 45 + (_w45 & 0);
 
 effect(mmap)
 /// Writes output prefix for provider-readiness preflight.
 fn sh_prd_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 80) in let _w4 = sh_wb(d, 4, 82) in let _w5 = sh_wb(d, 5, 79) in let _w6 = sh_wb(d, 6, 86) in let _w7 = sh_wb(d, 7, 73) in let _w8 = sh_wb(d, 8, 68) in let _w9 = sh_wb(d, 9, 69) in let _w10 = sh_wb(d, 10, 82) in let _w11 = sh_wb(d, 11, 95) in let _w12 = sh_wb(d, 12, 82) in let _w13 = sh_wb(d, 13, 69) in let _w14 = sh_wb(d, 14, 65) in let _w15 = sh_wb(d, 15, 68) in let _w16 = sh_wb(d, 16, 73) in let _w17 = sh_wb(d, 17, 78) in let _w18 = sh_wb(d, 18, 69) in let _w19 = sh_wb(d, 19, 83) in let _w20 = sh_wb(d, 20, 83) in let _w21 = sh_wb(d, 21, 95) in let _w22 = sh_wb(d, 22, 80) in let _w23 = sh_wb(d, 23, 82) in let _w24 = sh_wb(d, 24, 69) in let _w25 = sh_wb(d, 25, 70) in let _w26 = sh_wb(d, 26, 76) in let _w27 = sh_wb(d, 27, 73) in let _w28 = sh_wb(d, 28, 71) in let _w29 = sh_wb(d, 29, 72) in let _w30 = sh_wb(d, 30, 84) in let _w31 = sh_wb(d, 31, 32) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 111) in let _w34 = sh_wb(d, 34, 100) in let _w35 = sh_wb(d, 35, 101) in let _w36 = sh_wb(d, 36, 61) in let _w37 = sh_wb(d, 37, 100) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 121) in let _w40 = sh_wb(d, 40, 45) in let _w41 = sh_wb(d, 41, 114) in let _w42 = sh_wb(d, 42, 117) in let _w43 = sh_wb(d, 43, 110) in let _w44 = sh_wb(d, 44, 32) in let _w45 = sh_wb(d, 45, 115) in let _w46 = sh_wb(d, 46, 116) in let _w47 = sh_wb(d, 47, 97) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 101) in let _w50 = sh_wb(d, 50, 95) in let _w51 = sh_wb(d, 51, 111) in let _w52 = sh_wb(d, 52, 107) in let _w53 = sh_wb(d, 53, 61) in 54 + (_w53 & 0);
+  let _w0 = sh_set(d, 0, 5284498427720192839) in let _w8 = sh_set(d, 8, 4918288488154154308) in let _w16 = sh_set(d, 16, 5931345520730918473) in let _w24 = sh_set(d, 24, 2329566378267002437) in let _w32 = sh_set(d, 32, 8751167240791158637) in let _w40 = sh_set(d, 40, 7022364302106784301) in let _w48 = sh_wb(d, 48, 116) in let _w49 = sh_wb(d, 49, 101) in let _w50 = sh_wb(d, 50, 95) in let _w51 = sh_wb(d, 51, 111) in let _w52 = sh_wb(d, 52, 107) in let _w53 = sh_wb(d, 53, 61) in 54 + (_w53 & 0);
 
 effect(mmap)
 fn sh_prd_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 116) in let _w3 = sh_wb(d, 3, 97) in let _w4 = sh_wb(d, 4, 116) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 95) in let _w7 = sh_wb(d, 7, 98) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088495889030083360) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_prd_lit_ao(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 97) in let _w2 = sh_wb(d, 2, 117) in let _w3 = sh_wb(d, 3, 100) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 95) in let _w7 = sh_wb(d, 7, 111) in let _w8 = sh_wb(d, 8, 107) in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
+  let _w0 = sh_set(d, 0, 8025261057003315488) in let _w8 = sh_wb(d, 8, 107) in let _w9 = sh_wb(d, 9, 61) in 10 + (_w9 & 0);
 
 effect(mmap)
 fn sh_prd_lit_ab(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 97) in let _w2 = sh_wb(d, 2, 117) in let _w3 = sh_wb(d, 3, 100) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 95) in let _w7 = sh_wb(d, 7, 98) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
+  let _w0 = sh_set(d, 0, 7088512334510252320) in let _w8 = sh_wb(d, 8, 121) in let _w9 = sh_wb(d, 9, 116) in let _w10 = sh_wb(d, 10, 101) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 61) in 13 + (_w12 & 0);
 
 effect(mmap)
 fn sh_prd_lit_co(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_prd_lit_cb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_prd_lit_ok(d:int) -> int =
@@ -4605,11 +4605,11 @@ fn sh_prd_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_prd_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 111) in let _w5 = sh_wb(d, 5, 118) in let _w6 = sh_wb(d, 6, 105) in let _w7 = sh_wb(d, 7, 100) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 114) in let _w10 = sh_wb(d, 10, 45) in let _w11 = sh_wb(d, 11, 114) in let _w12 = sh_wb(d, 12, 101) in let _w13 = sh_wb(d, 13, 97) in let _w14 = sh_wb(d, 14, 100) in let _w15 = sh_wb(d, 15, 105) in let _w16 = sh_wb(d, 16, 110) in let _w17 = sh_wb(d, 17, 101) in let _w18 = sh_wb(d, 18, 115) in let _w19 = sh_wb(d, 19, 115) in let _w20 = sh_wb(d, 20, 45) in let _w21 = sh_wb(d, 21, 112) in let _w22 = sh_wb(d, 22, 114) in let _w23 = sh_wb(d, 23, 101) in let _w24 = sh_wb(d, 24, 102) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 103) in let _w28 = sh_wb(d, 28, 104) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
+  let _w0 = sh_set(d, 0, 7235444497380814125) in let _w8 = sh_set(d, 8, 7594301959988671077) in let _w16 = sh_set(d, 16, 7310028485688517998) in let _w24 = sh_wb(d, 24, 102) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 103) in let _w28 = sh_wb(d, 28, 104) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
 
 effect(mmap)
 fn sh_prd_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 111) in let _w5 = sh_wb(d, 5, 118) in let _w6 = sh_wb(d, 6, 105) in let _w7 = sh_wb(d, 7, 100) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 114) in let _w10 = sh_wb(d, 10, 45) in let _w11 = sh_wb(d, 11, 114) in let _w12 = sh_wb(d, 12, 101) in let _w13 = sh_wb(d, 13, 97) in let _w14 = sh_wb(d, 14, 100) in let _w15 = sh_wb(d, 15, 105) in let _w16 = sh_wb(d, 16, 110) in let _w17 = sh_wb(d, 17, 101) in let _w18 = sh_wb(d, 18, 115) in let _w19 = sh_wb(d, 19, 115) in let _w20 = sh_wb(d, 20, 45) in let _w21 = sh_wb(d, 21, 112) in let _w22 = sh_wb(d, 22, 114) in let _w23 = sh_wb(d, 23, 101) in let _w24 = sh_wb(d, 24, 102) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 103) in let _w28 = sh_wb(d, 28, 104) in let _w29 = sh_wb(d, 29, 116) in let _w30 = sh_wb(d, 30, 45) in let _w31 = sh_wb(d, 31, 115) in let _w32 = sh_wb(d, 32, 101) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 102) in let _w35 = sh_wb(d, 35, 116) in let _w36 = sh_wb(d, 36, 101) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 116) in 39 + (_w38 & 0);
+  let _w0 = sh_set(d, 0, 7235444497380814125) in let _w8 = sh_set(d, 8, 7594301959988671077) in let _w16 = sh_set(d, 16, 7310028485688517998) in let _w24 = sh_set(d, 24, 8299417680074075238) in let _w32 = sh_wb(d, 32, 101) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 102) in let _w35 = sh_wb(d, 35, 116) in let _w36 = sh_wb(d, 36, 101) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 116) in 39 + (_w38 & 0);
 
 effect(mmap)
 /// Formats single-line GS_PROVIDER_READINESS_PREFLIGHT summary.
@@ -4768,34 +4768,34 @@ fn sh_dgc_lit_def_scr(d:int) -> int =
 effect(mmap)
 /// Writes default server-storage-gc policy.yaml path (NUL-terminated).
 fn sh_dgc_lit_def_pol(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 112) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 99) in let _w28 = sh_wb(d, 28, 121) in let _w29 = sh_wb(d, 29, 46) in let _w30 = sh_wb(d, 30, 121) in let _w31 = sh_wb(d, 31, 97) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 8083789150947731297) in let _w24 = sh_set(d, 24, 7023696192754773103) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
 
 effect(mmap)
 /// Writes default docker-gc.log path (NUL-terminated).
 fn sh_dgc_lit_def_log(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 111) in let _w7 = sh_wb(d, 7, 103) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 111) in let _w10 = sh_wb(d, 10, 112) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 47) in let _w13 = sh_wb(d, 13, 115) in let _w14 = sh_wb(d, 14, 101) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 118) in let _w17 = sh_wb(d, 17, 101) in let _w18 = sh_wb(d, 18, 114) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 115) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 111) in let _w23 = sh_wb(d, 23, 114) in let _w24 = sh_wb(d, 24, 97) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 101) in let _w27 = sh_wb(d, 27, 45) in let _w28 = sh_wb(d, 28, 103) in let _w29 = sh_wb(d, 29, 99) in let _w30 = sh_wb(d, 30, 47) in let _w31 = sh_wb(d, 31, 100) in let _w32 = sh_wb(d, 32, 111) in let _w33 = sh_wb(d, 33, 99) in let _w34 = sh_wb(d, 34, 107) in let _w35 = sh_wb(d, 35, 101) in let _w36 = sh_wb(d, 36, 114) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 103) in let _w39 = sh_wb(d, 39, 99) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 108) in let _w42 = sh_wb(d, 42, 111) in let _w43 = sh_wb(d, 43, 103) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
+  let _w0 = sh_set(d, 0, 7453294859359712815) in let _w8 = sh_set(d, 8, 8243121340608966447) in let _w16 = sh_set(d, 16, 8245937480771200374) in let _w24 = sh_set(d, 24, 7219098022492596065) in let _w32 = sh_set(d, 32, 7162743701707121519) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 108) in let _w42 = sh_wb(d, 42, 111) in let _w43 = sh_wb(d, 43, 103) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
 
 effect(mmap)
 /// Writes default heavy-lock-run.py path (NUL-terminated).
 fn sh_dgc_lit_def_lck(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 104) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 97) in let _w30 = sh_wb(d, 30, 118) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 111) in let _w35 = sh_wb(d, 35, 99) in let _w36 = sh_wb(d, 36, 107) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 117) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8752290014008667753) in let _w32 = sh_set(d, 32, 8462876589035580461) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
 
 effect(mmap)
 /// Writes output prefix for docker-gc preflight.
 fn sh_dgc_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 68) in let _w4 = sh_wb(d, 4, 79) in let _w5 = sh_wb(d, 5, 67) in let _w6 = sh_wb(d, 6, 75) in let _w7 = sh_wb(d, 7, 69) in let _w8 = sh_wb(d, 8, 82) in let _w9 = sh_wb(d, 9, 95) in let _w10 = sh_wb(d, 10, 71) in let _w11 = sh_wb(d, 11, 67) in let _w12 = sh_wb(d, 12, 95) in let _w13 = sh_wb(d, 13, 80) in let _w14 = sh_wb(d, 14, 82) in let _w15 = sh_wb(d, 15, 69) in let _w16 = sh_wb(d, 16, 70) in let _w17 = sh_wb(d, 17, 76) in let _w18 = sh_wb(d, 18, 73) in let _w19 = sh_wb(d, 19, 71) in let _w20 = sh_wb(d, 20, 72) in let _w21 = sh_wb(d, 21, 84) in let _w22 = sh_wb(d, 22, 32) in let _w23 = sh_wb(d, 23, 109) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 100) in let _w26 = sh_wb(d, 26, 101) in let _w27 = sh_wb(d, 27, 61) in let _w28 = sh_wb(d, 28, 100) in let _w29 = sh_wb(d, 29, 114) in let _w30 = sh_wb(d, 30, 121) in let _w31 = sh_wb(d, 31, 45) in let _w32 = sh_wb(d, 32, 114) in let _w33 = sh_wb(d, 33, 117) in let _w34 = sh_wb(d, 34, 110) in let _w35 = sh_wb(d, 35, 32) in let _w36 = sh_wb(d, 36, 115) in let _w37 = sh_wb(d, 37, 99) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 105) in let _w40 = sh_wb(d, 40, 112) in let _w41 = sh_wb(d, 41, 116) in let _w42 = sh_wb(d, 42, 95) in let _w43 = sh_wb(d, 43, 111) in let _w44 = sh_wb(d, 44, 107) in let _w45 = sh_wb(d, 45, 61) in 46 + (_w45 & 0);
+  let _w0 = sh_set(d, 0, 4993158619598902087) in let _w8 = sh_set(d, 8, 4995143306788167506) in let _w16 = sh_set(d, 16, 7863377618799250502) in let _w24 = sh_set(d, 24, 3276775978741097583) in let _w32 = sh_set(d, 32, 7598244867443946866) in let _w40 = sh_wb(d, 40, 112) in let _w41 = sh_wb(d, 41, 116) in let _w42 = sh_wb(d, 42, 95) in let _w43 = sh_wb(d, 43, 111) in let _w44 = sh_wb(d, 44, 107) in let _w45 = sh_wb(d, 45, 61) in 46 + (_w45 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_po(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_pb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_lo(d:int) -> int =
@@ -4803,15 +4803,15 @@ fn sh_dgc_lit_lo(d:int) -> int =
 
 effect(mmap)
 fn sh_dgc_lit_lb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 98) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 116) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 8392847542478400544) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_ko(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_kb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6877671092852321312) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_ok(d:int) -> int =
@@ -4819,11 +4819,11 @@ fn sh_dgc_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_dgc_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 100) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 99) in let _w5 = sh_wb(d, 5, 107) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 45) in let _w9 = sh_wb(d, 9, 103) in let _w10 = sh_wb(d, 10, 99) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 112) in let _w13 = sh_wb(d, 13, 114) in let _w14 = sh_wb(d, 14, 101) in let _w15 = sh_wb(d, 15, 102) in let _w16 = sh_wb(d, 16, 108) in let _w17 = sh_wb(d, 17, 105) in let _w18 = sh_wb(d, 18, 103) in let _w19 = sh_wb(d, 19, 104) in let _w20 = sh_wb(d, 20, 116) in 21 + (_w20 & 0);
+  let _w0 = sh_set(d, 0, 8243112767786331437) in let _w8 = sh_set(d, 8, 7378429390639818541) in let _w16 = sh_wb(d, 16, 108) in let _w17 = sh_wb(d, 17, 105) in let _w18 = sh_wb(d, 18, 103) in let _w19 = sh_wb(d, 19, 104) in let _w20 = sh_wb(d, 20, 116) in 21 + (_w20 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 100) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 99) in let _w5 = sh_wb(d, 5, 107) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 45) in let _w9 = sh_wb(d, 9, 103) in let _w10 = sh_wb(d, 10, 99) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 112) in let _w13 = sh_wb(d, 13, 114) in let _w14 = sh_wb(d, 14, 101) in let _w15 = sh_wb(d, 15, 102) in let _w16 = sh_wb(d, 16, 108) in let _w17 = sh_wb(d, 17, 105) in let _w18 = sh_wb(d, 18, 103) in let _w19 = sh_wb(d, 19, 104) in let _w20 = sh_wb(d, 20, 116) in let _w21 = sh_wb(d, 21, 45) in let _w22 = sh_wb(d, 22, 115) in let _w23 = sh_wb(d, 23, 101) in let _w24 = sh_wb(d, 24, 108) in let _w25 = sh_wb(d, 25, 102) in let _w26 = sh_wb(d, 26, 116) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 115) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
+  let _w0 = sh_set(d, 0, 8243112767786331437) in let _w8 = sh_set(d, 8, 7378429390639818541) in let _w16 = sh_set(d, 16, 7310236598143510892) in let _w24 = sh_wb(d, 24, 108) in let _w25 = sh_wb(d, 25, 102) in let _w26 = sh_wb(d, 26, 116) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 115) in let _w29 = sh_wb(d, 29, 116) in 30 + (_w29 & 0);
 
 effect(mmap)
 /// Formats single-line GS_DOCKER_GC_PREFLIGHT summary.
@@ -4984,29 +4984,29 @@ fn sh_sgc_is_pol_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Writes default gc.py script path (NUL-terminated).
 fn sh_sgc_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 103) in let _w28 = sh_wb(d, 28, 99) in let _w29 = sh_wb(d, 29, 46) in let _w30 = sh_wb(d, 30, 112) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 0) in 32 + (_w32 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 8750545080448675433) in let _w32 = sh_wb(d, 32, 0) in 32 + (_w32 & 0);
 
 effect(mmap)
 /// Writes default server-storage-gc policy.yaml path (NUL-terminated).
 fn sh_sgc_lit_def_pol(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 112) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 99) in let _w28 = sh_wb(d, 28, 121) in let _w29 = sh_wb(d, 29, 46) in let _w30 = sh_wb(d, 30, 121) in let _w31 = sh_wb(d, 31, 97) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 8083789150947731297) in let _w24 = sh_set(d, 24, 7023696192754773103) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
 
 effect(mmap)
 /// Writes output prefix for storage-gc preflight.
 fn sh_sgc_lit_p1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 83) in let _w4 = sh_wb(d, 4, 84) in let _w5 = sh_wb(d, 5, 79) in let _w6 = sh_wb(d, 6, 82) in let _w7 = sh_wb(d, 7, 65) in let _w8 = sh_wb(d, 8, 71) in let _w9 = sh_wb(d, 9, 69) in let _w10 = sh_wb(d, 10, 95) in let _w11 = sh_wb(d, 11, 71) in let _w12 = sh_wb(d, 12, 67) in let _w13 = sh_wb(d, 13, 95) in let _w14 = sh_wb(d, 14, 80) in let _w15 = sh_wb(d, 15, 82) in let _w16 = sh_wb(d, 16, 69) in let _w17 = sh_wb(d, 17, 70) in let _w18 = sh_wb(d, 18, 76) in let _w19 = sh_wb(d, 19, 73) in let _w20 = sh_wb(d, 20, 71) in let _w21 = sh_wb(d, 21, 72) in let _w22 = sh_wb(d, 22, 84) in let _w23 = sh_wb(d, 23, 32) in let _w24 = sh_wb(d, 24, 109) in let _w25 = sh_wb(d, 25, 111) in let _w26 = sh_wb(d, 26, 100) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 61) in let _w29 = sh_wb(d, 29, 100) in let _w30 = sh_wb(d, 30, 114) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 114) in let _w34 = sh_wb(d, 34, 117) in let _w35 = sh_wb(d, 35, 110) in let _w36 = sh_wb(d, 36, 32) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 99) in let _w39 = sh_wb(d, 39, 114) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
+  let _w0 = sh_set(d, 0, 4706911784150192967) in let _w8 = sh_set(d, 8, 5931345451811816775) in let _w16 = sh_set(d, 16, 2329566378267002437) in let _w24 = sh_set(d, 24, 8751167240791158637) in let _w32 = sh_set(d, 32, 8242558326147478061) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
 
 effect(mmap)
 fn sh_sgc_lit_sb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6878246129094587168) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_sgc_lit_po(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
 
 effect(mmap)
 fn sh_sgc_lit_pb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+  let _w0 = sh_set(d, 0, 6879639210227101728) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
 
 effect(mmap)
 fn sh_sgc_lit_ok(d:int) -> int =
@@ -5014,11 +5014,11 @@ fn sh_sgc_lit_ok(d:int) -> int =
 
 effect(mmap)
 fn sh_sgc_lit_f1(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 115) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 111) in let _w5 = sh_wb(d, 5, 114) in let _w6 = sh_wb(d, 6, 97) in let _w7 = sh_wb(d, 7, 103) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 45) in let _w10 = sh_wb(d, 10, 103) in let _w11 = sh_wb(d, 11, 99) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
+  let _w0 = sh_set(d, 0, 7449361081668152621) in let _w8 = sh_set(d, 8, 7310028485419281765) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
 
 effect(mmap)
 fn sh_sgc_lit_f2(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 115) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 111) in let _w5 = sh_wb(d, 5, 114) in let _w6 = sh_wb(d, 6, 97) in let _w7 = sh_wb(d, 7, 103) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 45) in let _w10 = sh_wb(d, 10, 103) in let _w11 = sh_wb(d, 11, 99) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 45) in let _w23 = sh_wb(d, 23, 115) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
+  let _w0 = sh_set(d, 0, 7449361081668152621) in let _w8 = sh_set(d, 8, 7310028485419281765) in let _w16 = sh_set(d, 16, 8299417680074075238) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
 
 effect(mmap)
 /// Formats single-line GS_STORAGE_GC_PREFLIGHT summary.
