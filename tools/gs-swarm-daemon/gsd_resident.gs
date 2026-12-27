@@ -3844,19 +3844,27 @@ effect(mmap) fn gsd_lt_find_sp(mem:int, base:int, off:int, lim:int) -> int =
 effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, pptr:int, plen:int, ttl_raw:int, now_s:int) -> int =
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || plen <= 0 || plen > 95) ? (0 - 1) : (
-    gsd_lt_path_busy(mem, pptr, plen, now_s) == 1 ? (0 - 2) : (
-      let slot = gsd_lt_find_free(mem, now_s) in
-      slot < 0 ? (0 - 3) : (
-        let ep = gsd_get_u64(mem, 2024) + 1 in
-        let ue = gsd_put_u64(mem, 2024, ep) in
-        let uz = gsd_lt_zero_slot(mem + (ue & 0), slot) in
-        let base = mem + 75497472 + slot * 256 + (uz & 0) in
-        let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 24, 0) in
-        let u1 = gsd_put_u64(base, 32, tlen) + gsd_put_u64(base, 40, plen) + gsd_put_u64(base, 48, hlen) in
-        let c0 = gsd_lt_copy(mem, base + 64, tptr, tlen) in
-        let c1 = gsd_lt_copy(mem, base + 128, pptr, plen) in
-        let c2 = gsd_lt_copy(mem, base + 224, hptr, hlen) in
-        ep + ((u0 + u1 + c0 + c1 + c2) & 0)
+    let eslot = gsd_lt_find_task(mem, tptr, tlen) in
+    let ebase = eslot >= 0 ? (mem + 75497472 + eslot * 256) : 0 in
+    let e_st = eslot >= 0 ? gsd_get_u64(ebase, 8) : 0 in
+    let e_exp = eslot >= 0 ? gsd_get_u64(ebase, 16) : 0 in
+    (eslot >= 0 && e_st >= 8) ? (0 - 3) : (
+      (eslot >= 0 && now_s < e_exp) ? (0 - 2) : (
+        gsd_lt_path_busy(mem, pptr, plen, now_s) == 1 ? (0 - 2) : (
+          let slot = eslot >= 0 ? eslot : gsd_lt_find_free(mem, now_s) in
+          slot < 0 ? (0 - 3) : (
+            let ep = gsd_get_u64(mem, 2024) + 1 in
+            let ue = gsd_put_u64(mem, 2024, ep) in
+            let uz = gsd_lt_zero_slot(mem + (ue & 0), slot) in
+            let base = mem + 75497472 + slot * 256 + (uz & 0) in
+            let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 24, 0) in
+            let u1 = gsd_put_u64(base, 32, tlen) + gsd_put_u64(base, 40, plen) + gsd_put_u64(base, 48, hlen) in
+            let c0 = gsd_lt_copy(mem, base + 64, tptr, tlen) in
+            let c1 = gsd_lt_copy(mem, base + 128, pptr, plen) in
+            let c2 = gsd_lt_copy(mem, base + 224, hptr, hlen) in
+            ep + ((u0 + u1 + c0 + c1 + c2) & 0)
+          )
+        )
       )
     )
   );
@@ -3883,7 +3891,7 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
 
 /// Confirm a lease epoch transition and update its task status.
 effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:int) -> int =
-  (tlen <= 0 || tlen > 63 || new_st < 0 || new_st > 8) ? (0 - 1) : (
+  (tlen <= 0 || tlen > 63 || req_ep <= 0 || new_st < 0 || new_st > 8) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
     slot < 0 ? (0 - 2) : (
       let base = mem + 75497472 + slot * 256 in
@@ -3942,7 +3950,7 @@ effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
             let t3 = iterate(gsd_lt_scan_tab_step, eol - (t2 + 1), (0 - 1) + (u2 & 0), ctx) in
             let pe = t3 >= 0 ? t3 : eol in
             let sl = t2 - (t1 + 1) in
-            let is_open = (sl == 4 && (buf_byte(rb, t1 + 1) & 255) == 79 && (buf_byte(rb, t1 + 2) & 255) == 80) ? 1 : 0 in
+            let is_open = (sl == 4 && (buf_byte(rb, t1 + 1) & 255) == 79 && (buf_byte(rb, t1 + 2) & 255) == 80 && (buf_byte(rb, t1 + 3) & 255) == 69 && (buf_byte(rb, t1 + 4) & 255) == 78) ? 1 : 0 in
             is_open == 0 ? 0 : (
               let tlen = t1 - off in
               let plen = pe - (t2 + 1) in
@@ -3969,7 +3977,7 @@ effect(mmap) fn gsd_lt_claim_auto(mem:int, hptr:int, hlen:int, ttl_s:int, now_s:
   rl <= 0 ? (0 - 4) : (
     let st = mem + 75496800 in
     let u = gsd_put_u64(st, 0, 0) + gsd_put_u64(st, 8, hptr) + gsd_put_u64(st, 16, hlen) + gsd_put_u64(st, 24, ttl_s) + gsd_put_u64(st, 32, now_s) in
-    let ep = iterate(gsd_lt_pick_ready_step, 128, 0 + (u & 0), mem) in
+    let ep = iterate(gsd_lt_pick_ready_step, 2048, 0 + (u & 0), mem) in
     ep > 0 ? ep : (0 - 2)
   );
 

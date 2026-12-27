@@ -5204,8 +5204,7 @@ effect(mmap) fn ga_lc_eval(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int
     (to_s >= 4 && ga_lc_present(buf_u64(ctx, 32), buf_u64(ctx, 40), 1) == 0) ? 9 :
     (to_s >= 8 && ga_lc_present(buf_u64(ctx, 64), buf_u64(ctx, 72), 1) == 0) ? 10 : (
       let pd_p = buf_u64(ctx, 112) in let pd_n = buf_u64(ctx, 120) in
-      let pi_n = buf_u64(ctx, 104) in
-      (pi_n == 0 && ga_lc_present(pd_p, pd_n, 1) == 1) ? (
+      ga_lc_present(pd_p, pd_n, 1) == 1 ? (
         let h = ga_lc_digest(ctx, to_s) in
         let lp = sc + 64 in let u0 = ga_put64(lp, 0, 0) in
         let u1 = ga_eh_app_hex16(sc + 128, lp, 32, h) in
@@ -5334,9 +5333,11 @@ effect(mmap, write) fn ga_do_lifecycle_selftest(mem:int) -> int =
     (ga_lc_eval(7, 8, 511, ctx + (ga_put64(ctx, 32, fx + 32) + ga_put64(ctx, 40, 4) + ga_put64(ctx, 64, fx + 112) + ga_put64(ctx, 72, 1) & 0), sc) == 10 ? 1 : 0) in
   let n_idem_bad =
     (ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 64, fx + 64) + ga_put64(ctx, 72, 4) + ga_put64(ctx, 96, fx + 80) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 128) + ga_put64(ctx, 120, 16) & 0), sc) == 11 ? 1 : 0) +
-    (ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 96, fx + 96) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 192) + ga_put64(ctx, 120, 16) & 0), sc) == 11 ? 1 : 0) in
+    (ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 96, fx + 96) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 192) + ga_put64(ctx, 120, 16) & 0), sc) == 11 ? 1 : 0) +
+    (ga_lc_eval(2, 3, 15, ctx + (ga_put64(ctx, 96, fx + 112) + ga_put64(ctx, 104, 1) + ga_put64(ctx, 112, fx + 128) + ga_put64(ctx, 120, 16) & 0), sc) == 13 ? 1 : 0) +
+    (ga_lc_eval(2, 3, 15, ctx + (ga_put64(ctx, 96, fx + 80) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 128) + ga_put64(ctx, 120, 16) & 0), sc) == 13 ? 1 : 0) in
   let neg = n_bad_state + n_skip + n_reg + n_hb + n_bind + n_idem_bad + (ur & 0) in
-  let ok = (pos == 8 && idem == 3 && neg == 22) ? 1 : 0 in
+  let ok = (pos == 8 && idem == 3 && neg == 24) ? 1 : 0 in
   let ob = mem + 16384 in let lp2 = mem + 20480 in let tmp = mem + 20544 in
   let w0 = sys_write(1, "ATLAS_LIFECYCLE_SELFTEST=", 25) in
   let w1 = ok == 1 ? sys_write(1, "PASS", 4) : sys_write(1, "FAIL", 4) in
@@ -5349,7 +5350,7 @@ effect(mmap, write) fn ga_do_lifecycle_selftest(mem:int) -> int =
              ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 51) + ga_append_b(ob, lp2, 512, 32) +
              ga_append_b(ob, lp2, 512, 110) + ga_append_b(ob, lp2, 512, 101) + ga_append_b(ob, lp2, 512, 103) + ga_append_b(ob, lp2, 512, 61) +
              ga_rm_app_u(ob, lp2, 512, neg, tmp) +
-             ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 50) + ga_append_b(ob, lp2, 512, 50) + ga_append_b(ob, lp2, 512, 32) +
+             ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 50) + ga_append_b(ob, lp2, 512, 52) + ga_append_b(ob, lp2, 512, 32) +
              ga_append_b(ob, lp2, 512, 115) + ga_append_b(ob, lp2, 512, 97) + ga_append_b(ob, lp2, 512, 108) + ga_append_b(ob, lp2, 512, 116) + ga_append_b(ob, lp2, 512, 61) +
              ga_append_b(ob, lp2, 512, 49) + ga_append_b(ob, lp2, 512, 52) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 54) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 10) in
   let w = sys_write(1, ob, buf_u64(lp2, 0)) + ((w0 + w1) & 0) in
