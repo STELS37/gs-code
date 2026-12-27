@@ -2,6 +2,8 @@
 // Monolithic Zero-Libc Pure-GS Multicall CLI Router (Phase A + B)
 // Direct sys_execve dispatch (zero fork, zero libc, env -i PATH="")
 
+import "std/slice.gs"
+
 /// Reads an unsigned byte (0..255) from buffer b at offset o.
 effect(mmap) fn mc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes the low 8 bits of v into buffer b at offset o.
@@ -1304,22 +1306,8 @@ effect(mmap) fn mc_s2_st_ok(dst:int) -> int =
   let c19 = mc_sb(dst, 74, 0) in
   74 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
-/// Compares one byte pair of two NUL-terminated strings in an iterate step.
-effect(mmap) fn mc_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
-  acc != 0 ? acc : (
-    let a = mc_u64(cfg, 0) in
-    let b = mc_u64(cfg, 8) in
-    let ca = mc_ub(a, i) in
-    let cb = mc_ub(b, i) in
-    ca != cb ? (0 - 1) : ca == 0 ? 1 : 0
-  );
-
 /// Compares two NUL-terminated C strings for exact equality.
-effect(mmap) fn mc_cstr_eq(a:int, b:int, cfg:int) -> int =
-  let u0 = mc_put64(cfg, 0, a) in
-  let u1 = mc_put64(cfg, 8, b) in
-  let r = iterate(mc_cstr_eq_step, 128, (u0 + u1) & 0, cfg) in
-  r == 1 ? 1 : 0;
+effect(mmap) fn mc_cstr_eq(a:int, b:int, cfg:int) -> int = bslice_cstr_eq(a, b, 128) + (cfg & 0);
 
 /// Returns 1 if ASCII byte c is a decimal digit ('0'..'9'), else 0.
 effect(mmap) fn mc_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
@@ -1894,14 +1882,8 @@ effect(mmap) fn mc_parse_http_code_gs(txt:int, tlen:int, key_h:int, out:int, cfg
     )
   );
 
-/// Advances one byte while computing the length of a NUL-terminated string.
-effect(mmap) fn mc_cstrlen_step(acc:int, i:int, src:int) -> int =
-  acc < 0 ? acc : (mc_ub(src, i) == 0 ? (0 - 2 - acc) : (acc + 1));
-
 /// Returns the byte length of NUL-terminated string src (bounded).
-effect(mmap) fn mc_cstrlen(src:int) -> int =
-  let r = iterate(mc_cstrlen_step, 128, 0, src) in
-  r < (0 - 1) ? (0 - 2 - r) : r;
+effect(mmap) fn mc_cstrlen(src:int) -> int = bslice_cstr_len(src, 128);
 
 /// Reads and parses a wg-guard JSON config file via O_RDONLY|O_NOFOLLOW and prints DRY_RUN summary.
 effect(mmap, openat, read, write, close, fs_ro, exit_group) fn mc_run_wgguard_cfg(mem:int, cfg_path:int) -> int =

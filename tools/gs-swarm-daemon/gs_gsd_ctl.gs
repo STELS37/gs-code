@@ -65,17 +65,7 @@ effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
     (fd1 >= 0 && rc1 == 0) ? fd1 : (let c1 = fd1 >= 0 ? sys_close(fd1) : 0 in (0 - 1) + (c1 & 0))
   );
 
-effect(mmap) fn gc_copy_cstr_step(pos:int, i:int, ctx:int) -> int =
-  let dst = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24) |
-            (gc_ub(ctx, 4) << 32) | (gc_ub(ctx, 5) << 40) | (gc_ub(ctx, 6) << 48) | (gc_ub(ctx, 7) << 56)) in
-  let src = (gc_ub(ctx, 8) | (gc_ub(ctx, 9) << 8) | (gc_ub(ctx, 10) << 16) | (gc_ub(ctx, 11) << 24) |
-            (gc_ub(ctx, 12) << 32) | (gc_ub(ctx, 13) << 40) | (gc_ub(ctx, 14) << 48) | (gc_ub(ctx, 15) << 56)) in
-  let done = gc_ub(ctx, 16) in
-  done == 1 ? pos : (
-    let c = gc_ub(src, i) in
-    c == 0 ? (let u = gc_sb(ctx, 16, 1) in pos + (u & 0)) :
-             (let u = gc_sb(dst, pos, c) in pos + 1 + (u & 0))
-  );
+import "std/slice.gs"
 
 effect(mmap) fn gc_put64(b:int, o:int, v:int) -> int =
   let a = gc_sb(b, o, v & 255) + gc_sb(b, o + 1, (v >> 8) & 255) + gc_sb(b, o + 2, (v >> 16) & 255) + gc_sb(b, o + 3, (v >> 24) & 255) in
@@ -83,11 +73,9 @@ effect(mmap) fn gc_put64(b:int, o:int, v:int) -> int =
   (a + c) & 0;
 
 effect(mmap) fn gc_copy_cstr(mem:int, dst:int, pos:int, src:int) -> int =
-  let ctx = mem + 256 in
-  let u0 = gc_put64(ctx, 0, dst) in
-  let u1 = gc_put64(ctx, 8, src) in
-  let u2 = gc_sb(ctx, 16, 0) in
-  iterate(gc_copy_cstr_step, 500, pos + ((u0 + u1 + u2) & 0), ctx);
+  let n = bslice_cstr_len(src, 500) in
+  let _c = n > 0 ? bslice_copy_n(dst, pos, src, 0, n) : 0 in
+  pos + n + ((_c + (mem & 0)) & 0);
 
 effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
   // "ATLAS_"

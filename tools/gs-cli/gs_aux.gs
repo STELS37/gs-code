@@ -2,6 +2,8 @@
 // Hosts check (extracted from gs_main.gs S2 ceiling), lint/audit-tree/audit-tmp/exec-det,
 // canon, target-route, and test dispatch.
 
+import "std/slice.gs"
+
 /// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
@@ -782,20 +784,13 @@ effect(mmap) fn gax_ga_is_dx_run(p:int) -> int = (ga_ub(p,0)==100 && ga_ub(p,1)=
 /// Checks whether arg equals dx-test.
 effect(mmap) fn gax_ga_is_dx_test(p:int) -> int = (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
 
-/// Copies one byte of a NUL-terminated string.
-effect(mmap) fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
-  let done = (acc >> 32) & 1 in
-  done == 1 ? acc : (
-    let src = ga_get_u64_le(ctx, 0) in let dst = ga_get_u64_le(ctx, 8) in
-    let pos = acc & 65535 in let b = ga_ub(src, i) in
-    b == 0 ? (pos | (1 << 32)) : (let _w = ga_sb(dst, pos, b) in (pos + 1) + (_w & 0))
-  );
-
 /// Appends a NUL-terminated string onto dst buffer.
 effect(mmap) fn gax_ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
-  let _s = ga_put_u64_le(ctx, 0, src) + ga_put_u64_le(ctx, 8, dst) in let r = iterate(ga_copy_cstr_step, 1024, pos + (_s & 0), ctx) in
-  let np = r & 65535 in let _z = ga_sb(dst, np, 0) in
-  np + (_z & 0);
+  let n = bslice_cstr_len(src, 1024) in
+  let _c = n > 0 ? bslice_copy_n(dst, pos, src, 0, n) : 0 in
+  let np = pos + n in
+  let _z = ga_sb(dst, np, 0) in
+  np + ((_c + _z + (ctx & 0)) & 0);
 
 /// Mixes one byte into an FNV-1a 64-bit hash accumulator.
 effect(mmap) fn gax_ga_fnv_step(acc:int, i:int, buf:int) -> int = (acc ^ ga_ub(buf, i)) * 1099511628211;
