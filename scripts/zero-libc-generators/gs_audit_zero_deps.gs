@@ -385,11 +385,8 @@ fn w21_bdd613_run_root(b:int, root:int) -> int =
   let _s2 = buf_set_byte(b + 9232, 2, 99) in let _s3 = buf_set_byte(b + 9232, 3, 0) in
   let _j0 = bslice_path_join_raw(b + 8720, b + 9744 + ((_cp + _zr) & 0), b + 9232 + ((_s0 + _s1 + _s2 + _s3) & 0)) in
   let _p0 = _j0 >= 0 ? w21_bdd613_push_stack(b, b + 8720 + (_j0 & 0), 0) : 0 in
-  let _c0 = buf_set_byte(b + 9232, 0, 115) in let _c1 = buf_set_byte(b + 9232, 1, 99) in
-  let _c2 = buf_set_byte(b + 9232, 2, 114) in let _c3 = buf_set_byte(b + 9232, 3, 105) in
-  let _c4 = buf_set_byte(b + 9232, 4, 112) in let _c5 = buf_set_byte(b + 9232, 5, 116) in
-  let _c6 = buf_set_byte(b + 9232, 6, 115) in let _c7 = buf_set_byte(b + 9232, 7, 0) in
-  let _j1 = bslice_path_join_raw(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7) & 0)) in
+  let _c0 = buf_set_u64(b + 9232, 0, 32497648475988851) & 0 in
+  let _j1 = bslice_path_join_raw(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + (_c0 & 0)) in
   let _p1 = _j1 >= 0 ? w21_bdd613_push_stack(b, b + 8720 + (_j1 & 0), 1) : 0 in
   let _t0 = buf_set_byte(b + 9232, 0, 116) in let _t1 = buf_set_byte(b + 9232, 1, 101) in
   let _t2 = buf_set_byte(b + 9232, 2, 115) in let _t3 = buf_set_byte(b + 9232, 3, 116) in

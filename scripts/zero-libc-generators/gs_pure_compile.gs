@@ -60,19 +60,12 @@ fn pc_flag_kind(p:int) -> int =
 effect(mmap)
 /// Write default pure-GS compiler binary path into buffer.
 fn pc_put_def_comp(b:int, dst:int) -> int =
-  let _0 = buf_set_byte(b, dst + 0, 115) in let _1 = buf_set_byte(b, dst + 1, 114) in let _2 = buf_set_byte(b, dst + 2, 99) in
-  let _3 = buf_set_byte(b, dst + 3, 47) in let _4 = buf_set_byte(b, dst + 4, 103) in let _5 = buf_set_byte(b, dst + 5, 101) in
-  let _6 = buf_set_byte(b, dst + 6, 110) in let _7 = buf_set_byte(b, dst + 7, 101) in let _8 = buf_set_byte(b, dst + 8, 114) in
-  let _9 = buf_set_byte(b, dst + 9, 97) in let _10 = buf_set_byte(b, dst + 10, 116) in let _11 = buf_set_byte(b, dst + 11, 101) in
-  let _12 = buf_set_byte(b, dst + 12, 100) in let _13 = buf_set_byte(b, dst + 13, 47) in let _14 = buf_set_byte(b, dst + 14, 103) in
-  let _15 = buf_set_byte(b, dst + 15, 115) in let _16 = buf_set_byte(b, dst + 16, 45) in let _17 = buf_set_byte(b, dst + 17, 110) in
-  let _18 = buf_set_byte(b, dst + 18, 97) in let _19 = buf_set_byte(b, dst + 19, 116) in let _20 = buf_set_byte(b, dst + 20, 105) in
-  let _21 = buf_set_byte(b, dst + 21, 118) in let _22 = buf_set_byte(b, dst + 22, 101) in let _23 = buf_set_byte(b, dst + 23, 45) in
-  let _24 = buf_set_byte(b, dst + 24, 108) in let _25 = buf_set_byte(b, dst + 25, 105) in let _26 = buf_set_byte(b, dst + 26, 110) in
-  let _27 = buf_set_byte(b, dst + 28 - 1, 117) in let _28 = buf_set_byte(b, dst + 28, 120) in let _29 = buf_set_byte(b, dst + 29, 46) in
-  let _30 = buf_set_byte(b, dst + 30, 101) in let _31 = buf_set_byte(b, dst + 31, 108) in let _32 = buf_set_byte(b, dst + 32, 102) in
-  let _33 = buf_set_byte(b, dst + 33, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33) >= 0 ? (b + dst) : 0;
+  let _0 = buf_set_u64(b, dst + 0, 7308890739119977075) & 0 in
+  let _1 = buf_set_u64(b, dst + 8, 8315667345208271218) & 0 in
+  let _2 = buf_set_u64(b, dst + 16, 3271150899650719277) & 0 in
+  let _3 = buf_set_u64(b, dst + 24, 7810700223645116780) & 0 in
+  let _4 = buf_set_byte(b, dst + 32, 102) in let _5 = buf_set_byte(b, dst + 33, 0) in
+  (_0 + _1 + _2 + _3 + _4 + _5) >= 0 ? (b + dst) : 0;
 
 effect(read, mmap)
 /// Iteration step reading bytes from fd into buffer.
