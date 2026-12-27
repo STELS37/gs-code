@@ -3625,6 +3625,1360 @@ effect(mmap, write) fn mps_selftest(ib:int) -> int =
   );
 
 
+
+// === --disk-pressure-preflight (read-only zero-libc preflight for server-storage-gc-disk-pressure.timer) ===
+effect(mmap) fn dpp_cli_s0(ib:int) -> int =
+  let w0 = mh_sb(ib, 130688, 45) in
+  let w1 = mh_sb(ib, 130689, 45) in
+  let w2 = mh_sb(ib, 130690, 100) in
+  let w3 = mh_sb(ib, 130691, 105) in
+  let w4 = mh_sb(ib, 130692, 115) in
+  let w5 = mh_sb(ib, 130693, 107) in
+  let w6 = mh_sb(ib, 130694, 45) in
+  let w7 = mh_sb(ib, 130695, 112) in
+  let w8 = mh_sb(ib, 130696, 114) in
+  let w9 = mh_sb(ib, 130697, 101) in
+  let w10 = mh_sb(ib, 130698, 115) in
+  let w11 = mh_sb(ib, 130699, 115) in
+  let w12 = mh_sb(ib, 130700, 117) in
+  let w13 = mh_sb(ib, 130701, 114) in
+  let w14 = mh_sb(ib, 130702, 101) in
+  let w15 = mh_sb(ib, 130703, 45) in
+  let w16 = mh_sb(ib, 130704, 112) in
+  let w17 = mh_sb(ib, 130705, 114) in
+  let w18 = mh_sb(ib, 130706, 101) in
+  let w19 = mh_sb(ib, 130707, 102) in
+  let w20 = mh_sb(ib, 130708, 108) in
+  let w21 = mh_sb(ib, 130709, 105) in
+  let w22 = mh_sb(ib, 130710, 103) in
+  let w23 = mh_sb(ib, 130711, 104) in
+  let w24 = mh_sb(ib, 130712, 116) in
+  let w25 = mh_sb(ib, 130713, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25) & 0;
+effect(mmap) fn dpp_cli_s1(ib:int) -> int =
+  let w0 = mh_sb(ib, 130752, 45) in
+  let w1 = mh_sb(ib, 130753, 45) in
+  let w2 = mh_sb(ib, 130754, 100) in
+  let w3 = mh_sb(ib, 130755, 105) in
+  let w4 = mh_sb(ib, 130756, 115) in
+  let w5 = mh_sb(ib, 130757, 107) in
+  let w6 = mh_sb(ib, 130758, 45) in
+  let w7 = mh_sb(ib, 130759, 112) in
+  let w8 = mh_sb(ib, 130760, 114) in
+  let w9 = mh_sb(ib, 130761, 101) in
+  let w10 = mh_sb(ib, 130762, 115) in
+  let w11 = mh_sb(ib, 130763, 115) in
+  let w12 = mh_sb(ib, 130764, 117) in
+  let w13 = mh_sb(ib, 130765, 114) in
+  let w14 = mh_sb(ib, 130766, 101) in
+  let w15 = mh_sb(ib, 130767, 45) in
+  let w16 = mh_sb(ib, 130768, 112) in
+  let w17 = mh_sb(ib, 130769, 114) in
+  let w18 = mh_sb(ib, 130770, 101) in
+  let w19 = mh_sb(ib, 130771, 102) in
+  let w20 = mh_sb(ib, 130772, 108) in
+  let w21 = mh_sb(ib, 130773, 105) in
+  let w22 = mh_sb(ib, 130774, 103) in
+  let w23 = mh_sb(ib, 130775, 104) in
+  let w24 = mh_sb(ib, 130776, 116) in
+  let w25 = mh_sb(ib, 130777, 45) in
+  let w26 = mh_sb(ib, 130778, 115) in
+  let w27 = mh_sb(ib, 130779, 101) in
+  let w28 = mh_sb(ib, 130780, 108) in
+  let w29 = mh_sb(ib, 130781, 102) in
+  let w30 = mh_sb(ib, 130782, 116) in
+  let w31 = mh_sb(ib, 130783, 101) in
+  let w32 = mh_sb(ib, 130784, 115) in
+  let w33 = mh_sb(ib, 130785, 116) in
+  let w34 = mh_sb(ib, 130786, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34) & 0;
+effect(mmap) fn dpp_cli_s2(ib:int) -> int =
+  let w0 = mh_sb(ib, 130816, 45) in
+  let w1 = mh_sb(ib, 130817, 45) in
+  let w2 = mh_sb(ib, 130818, 100) in
+  let w3 = mh_sb(ib, 130819, 114) in
+  let w4 = mh_sb(ib, 130820, 121) in
+  let w5 = mh_sb(ib, 130821, 45) in
+  let w6 = mh_sb(ib, 130822, 114) in
+  let w7 = mh_sb(ib, 130823, 117) in
+  let w8 = mh_sb(ib, 130824, 110) in
+  let w9 = mh_sb(ib, 130825, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) & 0;
+effect(mmap) fn dpp_cli_s3(ib:int) -> int =
+  let w0 = mh_sb(ib, 130848, 45) in
+  let w1 = mh_sb(ib, 130849, 45) in
+  let w2 = mh_sb(ib, 130850, 99) in
+  let w3 = mh_sb(ib, 130851, 104) in
+  let w4 = mh_sb(ib, 130852, 101) in
+  let w5 = mh_sb(ib, 130853, 99) in
+  let w6 = mh_sb(ib, 130854, 107) in
+  let w7 = mh_sb(ib, 130855, 45) in
+  let w8 = mh_sb(ib, 130856, 114) in
+  let w9 = mh_sb(ib, 130857, 111) in
+  let w10 = mh_sb(ib, 130858, 111) in
+  let w11 = mh_sb(ib, 130859, 116) in
+  let w12 = mh_sb(ib, 130860, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12) & 0;
+effect(mmap) fn dpp_cli_err(ib:int) -> int =
+  let w0 = mh_sb(ib, 130880, 101) in
+  let w1 = mh_sb(ib, 130881, 114) in
+  let w2 = mh_sb(ib, 130882, 114) in
+  let w3 = mh_sb(ib, 130883, 111) in
+  let w4 = mh_sb(ib, 130884, 114) in
+  let w5 = mh_sb(ib, 130885, 58) in
+  let w6 = mh_sb(ib, 130886, 32) in
+  let w7 = mh_sb(ib, 130887, 105) in
+  let w8 = mh_sb(ib, 130888, 110) in
+  let w9 = mh_sb(ib, 130889, 118) in
+  let w10 = mh_sb(ib, 130890, 97) in
+  let w11 = mh_sb(ib, 130891, 108) in
+  let w12 = mh_sb(ib, 130892, 105) in
+  let w13 = mh_sb(ib, 130893, 100) in
+  let w14 = mh_sb(ib, 130894, 32) in
+  let w15 = mh_sb(ib, 130895, 45) in
+  let w16 = mh_sb(ib, 130896, 45) in
+  let w17 = mh_sb(ib, 130897, 100) in
+  let w18 = mh_sb(ib, 130898, 105) in
+  let w19 = mh_sb(ib, 130899, 115) in
+  let w20 = mh_sb(ib, 130900, 107) in
+  let w21 = mh_sb(ib, 130901, 45) in
+  let w22 = mh_sb(ib, 130902, 112) in
+  let w23 = mh_sb(ib, 130903, 114) in
+  let w24 = mh_sb(ib, 130904, 101) in
+  let w25 = mh_sb(ib, 130905, 115) in
+  let w26 = mh_sb(ib, 130906, 115) in
+  let w27 = mh_sb(ib, 130907, 117) in
+  let w28 = mh_sb(ib, 130908, 114) in
+  let w29 = mh_sb(ib, 130909, 101) in
+  let w30 = mh_sb(ib, 130910, 45) in
+  let w31 = mh_sb(ib, 130911, 112) in
+  let w32 = mh_sb(ib, 130912, 114) in
+  let w33 = mh_sb(ib, 130913, 101) in
+  let w34 = mh_sb(ib, 130914, 102) in
+  let w35 = mh_sb(ib, 130915, 108) in
+  let w36 = mh_sb(ib, 130916, 105) in
+  let w37 = mh_sb(ib, 130917, 103) in
+  let w38 = mh_sb(ib, 130918, 104) in
+  let w39 = mh_sb(ib, 130919, 116) in
+  let w40 = mh_sb(ib, 130920, 32) in
+  let w41 = mh_sb(ib, 130921, 97) in
+  let w42 = mh_sb(ib, 130922, 114) in
+  let w43 = mh_sb(ib, 130923, 103) in
+  let w44 = mh_sb(ib, 130924, 117) in
+  let w45 = mh_sb(ib, 130925, 109) in
+  let w46 = mh_sb(ib, 130926, 101) in
+  let w47 = mh_sb(ib, 130927, 110) in
+  let w48 = mh_sb(ib, 130928, 116) in
+  let w49 = mh_sb(ib, 130929, 115) in
+  let w50 = mh_sb(ib, 130930, 10) in
+  let w51 = mh_sb(ib, 130931, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + w42 + w43 + w44 + w45 + w46 + w47 + w48 + w49 + w50 + w51) & 0;
+
+effect(mmap) fn dpp_init_cli(ib:int) -> int =
+  let c0 = dpp_cli_s0(ib) in
+  let c1 = dpp_cli_s1(ib) in
+  let c2 = dpp_cli_s2(ib) in
+  let c3 = dpp_cli_s3(ib) in
+  let c4 = dpp_cli_err(ib) in
+  (c0 + c1 + c2 + c3 + c4) & 0;
+
+effect(mmap) fn dpp_is_prefix(ib:int, o:int) -> int =
+  mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 100 && mh_gb(ib, o + 3) == 105 &&
+  mh_gb(ib, o + 4) == 115 && mh_gb(ib, o + 5) == 107 && mh_gb(ib, o + 6) == 45 && mh_gb(ib, o + 7) == 112 &&
+  mh_gb(ib, o + 8) == 114 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 115 && mh_gb(ib, o + 11) == 115 &&
+  mh_gb(ib, o + 12) == 117 && mh_gb(ib, o + 13) == 114 && mh_gb(ib, o + 14) == 101 && mh_gb(ib, o + 15) == 45 ? 1 : 0;
+
+effect(mmap, write) fn dpp_err64(ib:int) -> int =
+  let l = mh_cstr_len(ib, 130880, 64) in
+  let w = sys_write(2, ib + 130880, l) in
+  64 + (w & 0);
+
+effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
+  let found = mh_rd64(ib, 2288) in
+  found != 0 ? ib : (
+    let o = mh_rd64(ib, 2280) in
+    let len = mh_rd64(ib, 2296) in
+    i + 1 >= len ? ib : (
+      let c0 = mh_gb(ib, o + i) in
+      let c1 = mh_gb(ib, o + i + 1) in
+      (c0 == 46 && c1 == 46) ? (let z = mh_wr64(ib, 2288, 1) in ib + (z & 0)) : ib
+    )
+  );
+
+effect(mmap) fn dpp_has_dotdot(ib:int, o:int) -> int =
+  let len = mh_cstr_len(ib, o, 240) in
+  len == 0 ? 1 : (
+    (len == 1 && mh_gb(ib, o) == 47) ? 1 : (
+      let z0 = mh_wr64(ib, 2280, o) in
+      let z1 = mh_wr64(ib, 2288, 0) in
+      let z2 = mh_wr64(ib, 2296, len) in
+      let z3 = iterate(dpp_dotdot_step, 240, ib + ((z0 + z1 + z2) & 0)) in
+      mh_rd64(ib, 2288) + (z3 & 0)
+    )
+  );
+
+effect(mmap) fn dpp_str_0(db:int) -> int =
+  let w0 = mh_sb(db, 0, 47) in
+  let w1 = mh_sb(db, 1, 111) in
+  let w2 = mh_sb(db, 2, 112) in
+  let w3 = mh_sb(db, 3, 116) in
+  let w4 = mh_sb(db, 4, 47) in
+  let w5 = mh_sb(db, 5, 115) in
+  let w6 = mh_sb(db, 6, 101) in
+  let w7 = mh_sb(db, 7, 114) in
+  let w8 = mh_sb(db, 8, 118) in
+  let w9 = mh_sb(db, 9, 101) in
+  let w10 = mh_sb(db, 10, 114) in
+  let w11 = mh_sb(db, 11, 45) in
+  let w12 = mh_sb(db, 12, 115) in
+  let w13 = mh_sb(db, 13, 116) in
+  let w14 = mh_sb(db, 14, 111) in
+  let w15 = mh_sb(db, 15, 114) in
+  let w16 = mh_sb(db, 16, 97) in
+  let w17 = mh_sb(db, 17, 103) in
+  let w18 = mh_sb(db, 18, 101) in
+  let w19 = mh_sb(db, 19, 45) in
+  let w20 = mh_sb(db, 20, 103) in
+  let w21 = mh_sb(db, 21, 99) in
+  let w22 = mh_sb(db, 22, 47) in
+  let w23 = mh_sb(db, 23, 112) in
+  let w24 = mh_sb(db, 24, 111) in
+  let w25 = mh_sb(db, 25, 108) in
+  let w26 = mh_sb(db, 26, 105) in
+  let w27 = mh_sb(db, 27, 99) in
+  let w28 = mh_sb(db, 28, 121) in
+  let w29 = mh_sb(db, 29, 46) in
+  let w30 = mh_sb(db, 30, 121) in
+  let w31 = mh_sb(db, 31, 97) in
+  let w32 = mh_sb(db, 32, 109) in
+  let w33 = mh_sb(db, 33, 108) in
+  let w34 = mh_sb(db, 34, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34) & 0;
+
+effect(mmap) fn dpp_str_1(db:int) -> int =
+  let w0 = mh_sb(db, 64, 47) in
+  let w1 = mh_sb(db, 65, 118) in
+  let w2 = mh_sb(db, 66, 97) in
+  let w3 = mh_sb(db, 67, 114) in
+  let w4 = mh_sb(db, 68, 47) in
+  let w5 = mh_sb(db, 69, 108) in
+  let w6 = mh_sb(db, 70, 105) in
+  let w7 = mh_sb(db, 71, 98) in
+  let w8 = mh_sb(db, 72, 47) in
+  let w9 = mh_sb(db, 73, 115) in
+  let w10 = mh_sb(db, 74, 101) in
+  let w11 = mh_sb(db, 75, 114) in
+  let w12 = mh_sb(db, 76, 118) in
+  let w13 = mh_sb(db, 77, 101) in
+  let w14 = mh_sb(db, 78, 114) in
+  let w15 = mh_sb(db, 79, 45) in
+  let w16 = mh_sb(db, 80, 115) in
+  let w17 = mh_sb(db, 81, 116) in
+  let w18 = mh_sb(db, 82, 111) in
+  let w19 = mh_sb(db, 83, 114) in
+  let w20 = mh_sb(db, 84, 97) in
+  let w21 = mh_sb(db, 85, 103) in
+  let w22 = mh_sb(db, 86, 101) in
+  let w23 = mh_sb(db, 87, 45) in
+  let w24 = mh_sb(db, 88, 103) in
+  let w25 = mh_sb(db, 89, 99) in
+  let w26 = mh_sb(db, 90, 47) in
+  let w27 = mh_sb(db, 91, 100) in
+  let w28 = mh_sb(db, 92, 105) in
+  let w29 = mh_sb(db, 93, 115) in
+  let w30 = mh_sb(db, 94, 107) in
+  let w31 = mh_sb(db, 95, 45) in
+  let w32 = mh_sb(db, 96, 112) in
+  let w33 = mh_sb(db, 97, 114) in
+  let w34 = mh_sb(db, 98, 101) in
+  let w35 = mh_sb(db, 99, 115) in
+  let w36 = mh_sb(db, 100, 115) in
+  let w37 = mh_sb(db, 101, 117) in
+  let w38 = mh_sb(db, 102, 114) in
+  let w39 = mh_sb(db, 103, 101) in
+  let w40 = mh_sb(db, 104, 45) in
+  let w41 = mh_sb(db, 105, 99) in
+  let w42 = mh_sb(db, 106, 111) in
+  let w43 = mh_sb(db, 107, 110) in
+  let w44 = mh_sb(db, 108, 116) in
+  let w45 = mh_sb(db, 109, 114) in
+  let w46 = mh_sb(db, 110, 111) in
+  let w47 = mh_sb(db, 111, 108) in
+  let w48 = mh_sb(db, 112, 108) in
+  let w49 = mh_sb(db, 113, 101) in
+  let w50 = mh_sb(db, 114, 114) in
+  let w51 = mh_sb(db, 115, 46) in
+  let w52 = mh_sb(db, 116, 106) in
+  let w53 = mh_sb(db, 117, 115) in
+  let w54 = mh_sb(db, 118, 111) in
+  let w55 = mh_sb(db, 119, 110) in
+  let w56 = mh_sb(db, 120, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + w42 + w43 + w44 + w45 + w46 + w47 + w48 + w49 + w50 + w51 + w52 + w53 + w54 + w55 + w56) & 0;
+
+effect(mmap) fn dpp_str_2(db:int) -> int =
+  let w0 = mh_sb(db, 160, 47) in
+  let w1 = mh_sb(db, 161, 118) in
+  let w2 = mh_sb(db, 162, 97) in
+  let w3 = mh_sb(db, 163, 114) in
+  let w4 = mh_sb(db, 164, 47) in
+  let w5 = mh_sb(db, 165, 108) in
+  let w6 = mh_sb(db, 166, 105) in
+  let w7 = mh_sb(db, 167, 98) in
+  let w8 = mh_sb(db, 168, 47) in
+  let w9 = mh_sb(db, 169, 115) in
+  let w10 = mh_sb(db, 170, 101) in
+  let w11 = mh_sb(db, 171, 114) in
+  let w12 = mh_sb(db, 172, 118) in
+  let w13 = mh_sb(db, 173, 101) in
+  let w14 = mh_sb(db, 174, 114) in
+  let w15 = mh_sb(db, 175, 45) in
+  let w16 = mh_sb(db, 176, 115) in
+  let w17 = mh_sb(db, 177, 116) in
+  let w18 = mh_sb(db, 178, 111) in
+  let w19 = mh_sb(db, 179, 114) in
+  let w20 = mh_sb(db, 180, 97) in
+  let w21 = mh_sb(db, 181, 103) in
+  let w22 = mh_sb(db, 182, 101) in
+  let w23 = mh_sb(db, 183, 45) in
+  let w24 = mh_sb(db, 184, 103) in
+  let w25 = mh_sb(db, 185, 99) in
+  let w26 = mh_sb(db, 186, 47) in
+  let w27 = mh_sb(db, 187, 119) in
+  let w28 = mh_sb(db, 188, 111) in
+  let w29 = mh_sb(db, 189, 114) in
+  let w30 = mh_sb(db, 190, 107) in
+  let w31 = mh_sb(db, 191, 115) in
+  let w32 = mh_sb(db, 192, 112) in
+  let w33 = mh_sb(db, 193, 97) in
+  let w34 = mh_sb(db, 194, 99) in
+  let w35 = mh_sb(db, 195, 101) in
+  let w36 = mh_sb(db, 196, 45) in
+  let w37 = mh_sb(db, 197, 115) in
+  let w38 = mh_sb(db, 198, 97) in
+  let w39 = mh_sb(db, 199, 108) in
+  let w40 = mh_sb(db, 200, 118) in
+  let w41 = mh_sb(db, 201, 97) in
+  let w42 = mh_sb(db, 202, 103) in
+  let w43 = mh_sb(db, 203, 101) in
+  let w44 = mh_sb(db, 204, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + w42 + w43 + w44) & 0;
+
+effect(mmap) fn dpp_str_3(db:int) -> int =
+  let w0 = mh_sb(db, 224, 47) in
+  let w1 = mh_sb(db, 225, 118) in
+  let w2 = mh_sb(db, 226, 97) in
+  let w3 = mh_sb(db, 227, 114) in
+  let w4 = mh_sb(db, 228, 47) in
+  let w5 = mh_sb(db, 229, 108) in
+  let w6 = mh_sb(db, 230, 105) in
+  let w7 = mh_sb(db, 231, 98) in
+  let w8 = mh_sb(db, 232, 47) in
+  let w9 = mh_sb(db, 233, 115) in
+  let w10 = mh_sb(db, 234, 101) in
+  let w11 = mh_sb(db, 235, 114) in
+  let w12 = mh_sb(db, 236, 118) in
+  let w13 = mh_sb(db, 237, 101) in
+  let w14 = mh_sb(db, 238, 114) in
+  let w15 = mh_sb(db, 239, 45) in
+  let w16 = mh_sb(db, 240, 115) in
+  let w17 = mh_sb(db, 241, 116) in
+  let w18 = mh_sb(db, 242, 111) in
+  let w19 = mh_sb(db, 243, 114) in
+  let w20 = mh_sb(db, 244, 97) in
+  let w21 = mh_sb(db, 245, 103) in
+  let w22 = mh_sb(db, 246, 101) in
+  let w23 = mh_sb(db, 247, 45) in
+  let w24 = mh_sb(db, 248, 103) in
+  let w25 = mh_sb(db, 249, 99) in
+  let w26 = mh_sb(db, 250, 47) in
+  let w27 = mh_sb(db, 251, 103) in
+  let w28 = mh_sb(db, 252, 105) in
+  let w29 = mh_sb(db, 253, 116) in
+  let w30 = mh_sb(db, 254, 104) in
+  let w31 = mh_sb(db, 255, 117) in
+  let w32 = mh_sb(db, 256, 98) in
+  let w33 = mh_sb(db, 257, 45) in
+  let w34 = mh_sb(db, 258, 119) in
+  let w35 = mh_sb(db, 259, 111) in
+  let w36 = mh_sb(db, 260, 114) in
+  let w37 = mh_sb(db, 261, 107) in
+  let w38 = mh_sb(db, 262, 115) in
+  let w39 = mh_sb(db, 263, 112) in
+  let w40 = mh_sb(db, 264, 97) in
+  let w41 = mh_sb(db, 265, 99) in
+  let w42 = mh_sb(db, 266, 101) in
+  let w43 = mh_sb(db, 267, 45) in
+  let w44 = mh_sb(db, 268, 97) in
+  let w45 = mh_sb(db, 269, 114) in
+  let w46 = mh_sb(db, 270, 99) in
+  let w47 = mh_sb(db, 271, 104) in
+  let w48 = mh_sb(db, 272, 105) in
+  let w49 = mh_sb(db, 273, 118) in
+  let w50 = mh_sb(db, 274, 101) in
+  let w51 = mh_sb(db, 275, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + w42 + w43 + w44 + w45 + w46 + w47 + w48 + w49 + w50 + w51) & 0;
+
+effect(mmap) fn dpp_str_4(db:int) -> int =
+  let w0 = mh_sb(db, 288, 47) in
+  let w1 = mh_sb(db, 289, 112) in
+  let w2 = mh_sb(db, 290, 114) in
+  let w3 = mh_sb(db, 291, 111) in
+  let w4 = mh_sb(db, 292, 99) in
+  let w5 = mh_sb(db, 293, 47) in
+  let w6 = mh_sb(db, 294, 108) in
+  let w7 = mh_sb(db, 295, 111) in
+  let w8 = mh_sb(db, 296, 97) in
+  let w9 = mh_sb(db, 297, 100) in
+  let w10 = mh_sb(db, 298, 97) in
+  let w11 = mh_sb(db, 299, 118) in
+  let w12 = mh_sb(db, 300, 103) in
+  let w13 = mh_sb(db, 301, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
+
+effect(mmap) fn dpp_str_5(db:int) -> int =
+  let w0 = mh_sb(db, 320, 47) in
+  let w1 = mh_sb(db, 321, 112) in
+  let w2 = mh_sb(db, 322, 114) in
+  let w3 = mh_sb(db, 323, 111) in
+  let w4 = mh_sb(db, 324, 99) in
+  let w5 = mh_sb(db, 325, 47) in
+  let w6 = mh_sb(db, 326, 112) in
+  let w7 = mh_sb(db, 327, 114) in
+  let w8 = mh_sb(db, 328, 101) in
+  let w9 = mh_sb(db, 329, 115) in
+  let w10 = mh_sb(db, 330, 115) in
+  let w11 = mh_sb(db, 331, 117) in
+  let w12 = mh_sb(db, 332, 114) in
+  let w13 = mh_sb(db, 333, 101) in
+  let w14 = mh_sb(db, 334, 47) in
+  let w15 = mh_sb(db, 335, 105) in
+  let w16 = mh_sb(db, 336, 111) in
+  let w17 = mh_sb(db, 337, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) & 0;
+
+effect(mmap) fn dpp_str_6(db:int) -> int =
+  let w0 = mh_sb(db, 352, 47) in
+  let w1 = mh_sb(db, 353, 112) in
+  let w2 = mh_sb(db, 354, 114) in
+  let w3 = mh_sb(db, 355, 111) in
+  let w4 = mh_sb(db, 356, 99) in
+  let w5 = mh_sb(db, 357, 47) in
+  let w6 = mh_sb(db, 358, 112) in
+  let w7 = mh_sb(db, 359, 114) in
+  let w8 = mh_sb(db, 360, 101) in
+  let w9 = mh_sb(db, 361, 115) in
+  let w10 = mh_sb(db, 362, 115) in
+  let w11 = mh_sb(db, 363, 117) in
+  let w12 = mh_sb(db, 364, 114) in
+  let w13 = mh_sb(db, 365, 101) in
+  let w14 = mh_sb(db, 366, 47) in
+  let w15 = mh_sb(db, 367, 109) in
+  let w16 = mh_sb(db, 368, 101) in
+  let w17 = mh_sb(db, 369, 109) in
+  let w18 = mh_sb(db, 370, 111) in
+  let w19 = mh_sb(db, 371, 114) in
+  let w20 = mh_sb(db, 372, 121) in
+  let w21 = mh_sb(db, 373, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
+
+effect(mmap) fn dpp_str_7(db:int) -> int =
+  let w0 = mh_sb(db, 384, 47) in
+  let w1 = mh_sb(db, 385, 112) in
+  let w2 = mh_sb(db, 386, 114) in
+  let w3 = mh_sb(db, 387, 111) in
+  let w4 = mh_sb(db, 388, 99) in
+  let w5 = mh_sb(db, 389, 47) in
+  let w6 = mh_sb(db, 390, 112) in
+  let w7 = mh_sb(db, 391, 114) in
+  let w8 = mh_sb(db, 392, 101) in
+  let w9 = mh_sb(db, 393, 115) in
+  let w10 = mh_sb(db, 394, 115) in
+  let w11 = mh_sb(db, 395, 117) in
+  let w12 = mh_sb(db, 396, 114) in
+  let w13 = mh_sb(db, 397, 101) in
+  let w14 = mh_sb(db, 398, 47) in
+  let w15 = mh_sb(db, 399, 99) in
+  let w16 = mh_sb(db, 400, 112) in
+  let w17 = mh_sb(db, 401, 117) in
+  let w18 = mh_sb(db, 402, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18) & 0;
+
+effect(mmap) fn dpp_str_8(db:int) -> int =
+  let w0 = mh_sb(db, 416, 115) in
+  let w1 = mh_sb(db, 417, 111) in
+  let w2 = mh_sb(db, 418, 109) in
+  let w3 = mh_sb(db, 419, 101) in
+  let w4 = mh_sb(db, 420, 32) in
+  let w5 = mh_sb(db, 421, 97) in
+  let w6 = mh_sb(db, 422, 118) in
+  let w7 = mh_sb(db, 423, 103) in
+  let w8 = mh_sb(db, 424, 49) in
+  let w9 = mh_sb(db, 425, 48) in
+  let w10 = mh_sb(db, 426, 61) in
+  let w11 = mh_sb(db, 427, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) & 0;
+
+effect(mmap) fn dpp_str_9(db:int) -> int =
+  let w0 = mh_sb(db, 448, 102) in
+  let w1 = mh_sb(db, 449, 117) in
+  let w2 = mh_sb(db, 450, 108) in
+  let w3 = mh_sb(db, 451, 108) in
+  let w4 = mh_sb(db, 452, 32) in
+  let w5 = mh_sb(db, 453, 97) in
+  let w6 = mh_sb(db, 454, 118) in
+  let w7 = mh_sb(db, 455, 103) in
+  let w8 = mh_sb(db, 456, 49) in
+  let w9 = mh_sb(db, 457, 48) in
+  let w10 = mh_sb(db, 458, 61) in
+  let w11 = mh_sb(db, 459, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) & 0;
+
+effect(mmap) fn dpp_str_10(db:int) -> int =
+  let w0 = mh_sb(db, 480, 34) in
+  let w1 = mh_sb(db, 481, 114) in
+  let w2 = mh_sb(db, 482, 111) in
+  let w3 = mh_sb(db, 483, 111) in
+  let w4 = mh_sb(db, 484, 116) in
+  let w5 = mh_sb(db, 485, 95) in
+  let w6 = mh_sb(db, 486, 117) in
+  let w7 = mh_sb(db, 487, 115) in
+  let w8 = mh_sb(db, 488, 101) in
+  let w9 = mh_sb(db, 489, 100) in
+  let w10 = mh_sb(db, 490, 95) in
+  let w11 = mh_sb(db, 491, 112) in
+  let w12 = mh_sb(db, 492, 101) in
+  let w13 = mh_sb(db, 493, 114) in
+  let w14 = mh_sb(db, 494, 99) in
+  let w15 = mh_sb(db, 495, 101) in
+  let w16 = mh_sb(db, 496, 110) in
+  let w17 = mh_sb(db, 497, 116) in
+  let w18 = mh_sb(db, 498, 34) in
+  let w19 = mh_sb(db, 499, 58) in
+  let w20 = mh_sb(db, 500, 32) in
+  let w21 = mh_sb(db, 501, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
+
+effect(mmap) fn dpp_str_11(db:int) -> int =
+  let w0 = mh_sb(db, 512, 34) in
+  let w1 = mh_sb(db, 513, 104) in
+  let w2 = mh_sb(db, 514, 105) in
+  let w3 = mh_sb(db, 515, 103) in
+  let w4 = mh_sb(db, 516, 104) in
+  let w5 = mh_sb(db, 517, 34) in
+  let w6 = mh_sb(db, 518, 58) in
+  let w7 = mh_sb(db, 519, 32) in
+  let w8 = mh_sb(db, 520, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) & 0;
+
+effect(mmap) fn dpp_str_12(db:int) -> int =
+  let w0 = mh_sb(db, 544, 34) in
+  let w1 = mh_sb(db, 545, 99) in
+  let w2 = mh_sb(db, 546, 114) in
+  let w3 = mh_sb(db, 547, 105) in
+  let w4 = mh_sb(db, 548, 116) in
+  let w5 = mh_sb(db, 549, 105) in
+  let w6 = mh_sb(db, 550, 99) in
+  let w7 = mh_sb(db, 551, 97) in
+  let w8 = mh_sb(db, 552, 108) in
+  let w9 = mh_sb(db, 553, 34) in
+  let w10 = mh_sb(db, 554, 58) in
+  let w11 = mh_sb(db, 555, 32) in
+  let w12 = mh_sb(db, 556, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12) & 0;
+
+effect(mmap) fn dpp_str_13(db:int) -> int =
+  let w0 = mh_sb(db, 576, 34) in
+  let w1 = mh_sb(db, 577, 101) in
+  let w2 = mh_sb(db, 578, 109) in
+  let w3 = mh_sb(db, 579, 101) in
+  let w4 = mh_sb(db, 580, 114) in
+  let w5 = mh_sb(db, 581, 103) in
+  let w6 = mh_sb(db, 582, 101) in
+  let w7 = mh_sb(db, 583, 110) in
+  let w8 = mh_sb(db, 584, 99) in
+  let w9 = mh_sb(db, 585, 121) in
+  let w10 = mh_sb(db, 586, 34) in
+  let w11 = mh_sb(db, 587, 58) in
+  let w12 = mh_sb(db, 588, 32) in
+  let w13 = mh_sb(db, 589, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
+
+effect(mmap) fn dpp_str_14(db:int) -> int =
+  let w0 = mh_sb(db, 608, 110) in
+  let w1 = mh_sb(db, 609, 111) in
+  let w2 = mh_sb(db, 610, 114) in
+  let w3 = mh_sb(db, 611, 109) in
+  let w4 = mh_sb(db, 612, 97) in
+  let w5 = mh_sb(db, 613, 108) in
+  let w6 = mh_sb(db, 614, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
+
+effect(mmap) fn dpp_str_15(db:int) -> int =
+  let w0 = mh_sb(db, 624, 104) in
+  let w1 = mh_sb(db, 625, 105) in
+  let w2 = mh_sb(db, 626, 103) in
+  let w3 = mh_sb(db, 627, 104) in
+  let w4 = mh_sb(db, 628, 0) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+effect(mmap) fn dpp_str_16(db:int) -> int =
+  let w0 = mh_sb(db, 640, 99) in
+  let w1 = mh_sb(db, 641, 114) in
+  let w2 = mh_sb(db, 642, 105) in
+  let w3 = mh_sb(db, 643, 116) in
+  let w4 = mh_sb(db, 644, 105) in
+  let w5 = mh_sb(db, 645, 99) in
+  let w6 = mh_sb(db, 646, 97) in
+  let w7 = mh_sb(db, 647, 108) in
+  let w8 = mh_sb(db, 648, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) & 0;
+
+effect(mmap) fn dpp_str_17(db:int) -> int =
+  let w0 = mh_sb(db, 656, 101) in
+  let w1 = mh_sb(db, 657, 109) in
+  let w2 = mh_sb(db, 658, 101) in
+  let w3 = mh_sb(db, 659, 114) in
+  let w4 = mh_sb(db, 660, 103) in
+  let w5 = mh_sb(db, 661, 101) in
+  let w6 = mh_sb(db, 662, 110) in
+  let w7 = mh_sb(db, 663, 99) in
+  let w8 = mh_sb(db, 664, 121) in
+  let w9 = mh_sb(db, 665, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) & 0;
+
+effect(mmap) fn dpp_str_18(db:int) -> int =
+  let w0 = mh_sb(db, 672, 68) in
+  let w1 = mh_sb(db, 673, 73) in
+  let w2 = mh_sb(db, 674, 83) in
+  let w3 = mh_sb(db, 675, 75) in
+  let w4 = mh_sb(db, 676, 95) in
+  let w5 = mh_sb(db, 677, 80) in
+  let w6 = mh_sb(db, 678, 82) in
+  let w7 = mh_sb(db, 679, 69) in
+  let w8 = mh_sb(db, 680, 83) in
+  let w9 = mh_sb(db, 681, 83) in
+  let w10 = mh_sb(db, 682, 85) in
+  let w11 = mh_sb(db, 683, 82) in
+  let w12 = mh_sb(db, 684, 69) in
+  let w13 = mh_sb(db, 685, 95) in
+  let w14 = mh_sb(db, 686, 80) in
+  let w15 = mh_sb(db, 687, 82) in
+  let w16 = mh_sb(db, 688, 69) in
+  let w17 = mh_sb(db, 689, 70) in
+  let w18 = mh_sb(db, 690, 76) in
+  let w19 = mh_sb(db, 691, 73) in
+  let w20 = mh_sb(db, 692, 71) in
+  let w21 = mh_sb(db, 693, 72) in
+  let w22 = mh_sb(db, 694, 84) in
+  let w23 = mh_sb(db, 695, 95) in
+  let w24 = mh_sb(db, 696, 83) in
+  let w25 = mh_sb(db, 697, 69) in
+  let w26 = mh_sb(db, 698, 76) in
+  let w27 = mh_sb(db, 699, 70) in
+  let w28 = mh_sb(db, 700, 84) in
+  let w29 = mh_sb(db, 701, 69) in
+  let w30 = mh_sb(db, 702, 83) in
+  let w31 = mh_sb(db, 703, 84) in
+  let w32 = mh_sb(db, 704, 61) in
+  let w33 = mh_sb(db, 705, 80) in
+  let w34 = mh_sb(db, 706, 65) in
+  let w35 = mh_sb(db, 707, 83) in
+  let w36 = mh_sb(db, 708, 83) in
+  let w37 = mh_sb(db, 709, 32) in
+  let w38 = mh_sb(db, 710, 111) in
+  let w39 = mh_sb(db, 711, 107) in
+  let w40 = mh_sb(db, 712, 61) in
+  let w41 = mh_sb(db, 713, 54) in
+  let w42 = mh_sb(db, 714, 47) in
+  let w43 = mh_sb(db, 715, 54) in
+  let w44 = mh_sb(db, 716, 10) in
+  let w45 = mh_sb(db, 717, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + w42 + w43 + w44 + w45) & 0;
+
+effect(mmap) fn dpp_str_19(db:int) -> int =
+  let w0 = mh_sb(db, 736, 68) in
+  let w1 = mh_sb(db, 737, 73) in
+  let w2 = mh_sb(db, 738, 83) in
+  let w3 = mh_sb(db, 739, 75) in
+  let w4 = mh_sb(db, 740, 95) in
+  let w5 = mh_sb(db, 741, 80) in
+  let w6 = mh_sb(db, 742, 82) in
+  let w7 = mh_sb(db, 743, 69) in
+  let w8 = mh_sb(db, 744, 83) in
+  let w9 = mh_sb(db, 745, 83) in
+  let w10 = mh_sb(db, 746, 85) in
+  let w11 = mh_sb(db, 747, 82) in
+  let w12 = mh_sb(db, 748, 69) in
+  let w13 = mh_sb(db, 749, 95) in
+  let w14 = mh_sb(db, 750, 80) in
+  let w15 = mh_sb(db, 751, 82) in
+  let w16 = mh_sb(db, 752, 69) in
+  let w17 = mh_sb(db, 753, 70) in
+  let w18 = mh_sb(db, 754, 76) in
+  let w19 = mh_sb(db, 755, 73) in
+  let w20 = mh_sb(db, 756, 71) in
+  let w21 = mh_sb(db, 757, 72) in
+  let w22 = mh_sb(db, 758, 84) in
+  let w23 = mh_sb(db, 759, 95) in
+  let w24 = mh_sb(db, 760, 83) in
+  let w25 = mh_sb(db, 761, 69) in
+  let w26 = mh_sb(db, 762, 76) in
+  let w27 = mh_sb(db, 763, 70) in
+  let w28 = mh_sb(db, 764, 84) in
+  let w29 = mh_sb(db, 765, 69) in
+  let w30 = mh_sb(db, 766, 83) in
+  let w31 = mh_sb(db, 767, 84) in
+  let w32 = mh_sb(db, 768, 61) in
+  let w33 = mh_sb(db, 769, 70) in
+  let w34 = mh_sb(db, 770, 65) in
+  let w35 = mh_sb(db, 771, 73) in
+  let w36 = mh_sb(db, 772, 76) in
+  let w37 = mh_sb(db, 773, 10) in
+  let w38 = mh_sb(db, 774, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38) & 0;
+
+effect(mmap) fn dpp_str_20(db:int) -> int =
+  let w0 = mh_sb(db, 800, 123) in
+  let w1 = mh_sb(db, 801, 34) in
+  let w2 = mh_sb(db, 802, 99) in
+  let w3 = mh_sb(db, 803, 112) in
+  let w4 = mh_sb(db, 804, 117) in
+  let w5 = mh_sb(db, 805, 95) in
+  let w6 = mh_sb(db, 806, 115) in
+  let w7 = mh_sb(db, 807, 111) in
+  let w8 = mh_sb(db, 808, 109) in
+  let w9 = mh_sb(db, 809, 101) in
+  let w10 = mh_sb(db, 810, 95) in
+  let w11 = mh_sb(db, 811, 120) in
+  let w12 = mh_sb(db, 812, 49) in
+  let w13 = mh_sb(db, 813, 48) in
+  let w14 = mh_sb(db, 814, 48) in
+  let w15 = mh_sb(db, 815, 34) in
+  let w16 = mh_sb(db, 816, 58) in
+  let w17 = mh_sb(db, 817, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) & 0;
+
+effect(mmap) fn dpp_str_21(db:int) -> int =
+  let w0 = mh_sb(db, 832, 44) in
+  let w1 = mh_sb(db, 833, 34) in
+  let w2 = mh_sb(db, 834, 100) in
+  let w3 = mh_sb(db, 835, 105) in
+  let w4 = mh_sb(db, 836, 115) in
+  let w5 = mh_sb(db, 837, 107) in
+  let w6 = mh_sb(db, 838, 95) in
+  let w7 = mh_sb(db, 839, 97) in
+  let w8 = mh_sb(db, 840, 100) in
+  let w9 = mh_sb(db, 841, 109) in
+  let w10 = mh_sb(db, 842, 105) in
+  let w11 = mh_sb(db, 843, 115) in
+  let w12 = mh_sb(db, 844, 115) in
+  let w13 = mh_sb(db, 845, 105) in
+  let w14 = mh_sb(db, 846, 111) in
+  let w15 = mh_sb(db, 847, 110) in
+  let w16 = mh_sb(db, 848, 95) in
+  let w17 = mh_sb(db, 849, 111) in
+  let w18 = mh_sb(db, 850, 112) in
+  let w19 = mh_sb(db, 851, 101) in
+  let w20 = mh_sb(db, 852, 110) in
+  let w21 = mh_sb(db, 853, 34) in
+  let w22 = mh_sb(db, 854, 58) in
+  let w23 = mh_sb(db, 855, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) & 0;
+
+effect(mmap) fn dpp_str_22(db:int) -> int =
+  let w0 = mh_sb(db, 864, 44) in
+  let w1 = mh_sb(db, 865, 34) in
+  let w2 = mh_sb(db, 866, 100) in
+  let w3 = mh_sb(db, 867, 114) in
+  let w4 = mh_sb(db, 868, 121) in
+  let w5 = mh_sb(db, 869, 95) in
+  let w6 = mh_sb(db, 870, 114) in
+  let w7 = mh_sb(db, 871, 117) in
+  let w8 = mh_sb(db, 872, 110) in
+  let w9 = mh_sb(db, 873, 34) in
+  let w10 = mh_sb(db, 874, 58) in
+  let w11 = mh_sb(db, 875, 116) in
+  let w12 = mh_sb(db, 876, 114) in
+  let w13 = mh_sb(db, 877, 117) in
+  let w14 = mh_sb(db, 878, 101) in
+  let w15 = mh_sb(db, 879, 44) in
+  let w16 = mh_sb(db, 880, 34) in
+  let w17 = mh_sb(db, 881, 105) in
+  let w18 = mh_sb(db, 882, 111) in
+  let w19 = mh_sb(db, 883, 95) in
+  let w20 = mh_sb(db, 884, 102) in
+  let w21 = mh_sb(db, 885, 117) in
+  let w22 = mh_sb(db, 886, 108) in
+  let w23 = mh_sb(db, 887, 108) in
+  let w24 = mh_sb(db, 888, 95) in
+  let w25 = mh_sb(db, 889, 120) in
+  let w26 = mh_sb(db, 890, 49) in
+  let w27 = mh_sb(db, 891, 48) in
+  let w28 = mh_sb(db, 892, 48) in
+  let w29 = mh_sb(db, 893, 34) in
+  let w30 = mh_sb(db, 894, 58) in
+  let w31 = mh_sb(db, 895, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) & 0;
+
+effect(mmap) fn dpp_str_23(db:int) -> int =
+  let w0 = mh_sb(db, 912, 44) in
+  let w1 = mh_sb(db, 913, 34) in
+  let w2 = mh_sb(db, 914, 105) in
+  let w3 = mh_sb(db, 915, 111) in
+  let w4 = mh_sb(db, 916, 95) in
+  let w5 = mh_sb(db, 917, 115) in
+  let w6 = mh_sb(db, 918, 111) in
+  let w7 = mh_sb(db, 919, 109) in
+  let w8 = mh_sb(db, 920, 101) in
+  let w9 = mh_sb(db, 921, 95) in
+  let w10 = mh_sb(db, 922, 120) in
+  let w11 = mh_sb(db, 923, 49) in
+  let w12 = mh_sb(db, 924, 48) in
+  let w13 = mh_sb(db, 925, 48) in
+  let w14 = mh_sb(db, 926, 34) in
+  let w15 = mh_sb(db, 927, 58) in
+  let w16 = mh_sb(db, 928, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) & 0;
+
+effect(mmap) fn dpp_str_24(db:int) -> int =
+  let w0 = mh_sb(db, 944, 44) in
+  let w1 = mh_sb(db, 945, 34) in
+  let w2 = mh_sb(db, 946, 108) in
+  let w3 = mh_sb(db, 947, 111) in
+  let w4 = mh_sb(db, 948, 97) in
+  let w5 = mh_sb(db, 949, 100) in
+  let w6 = mh_sb(db, 950, 49) in
+  let w7 = mh_sb(db, 951, 95) in
+  let w8 = mh_sb(db, 952, 120) in
+  let w9 = mh_sb(db, 953, 49) in
+  let w10 = mh_sb(db, 954, 48) in
+  let w11 = mh_sb(db, 955, 48) in
+  let w12 = mh_sb(db, 956, 34) in
+  let w13 = mh_sb(db, 957, 58) in
+  let w14 = mh_sb(db, 958, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0;
+
+effect(mmap) fn dpp_str_25(db:int) -> int =
+  let w0 = mh_sb(db, 976, 44) in
+  let w1 = mh_sb(db, 977, 34) in
+  let w2 = mh_sb(db, 978, 109) in
+  let w3 = mh_sb(db, 979, 101) in
+  let w4 = mh_sb(db, 980, 109) in
+  let w5 = mh_sb(db, 981, 95) in
+  let w6 = mh_sb(db, 982, 102) in
+  let w7 = mh_sb(db, 983, 117) in
+  let w8 = mh_sb(db, 984, 108) in
+  let w9 = mh_sb(db, 985, 108) in
+  let w10 = mh_sb(db, 986, 95) in
+  let w11 = mh_sb(db, 987, 120) in
+  let w12 = mh_sb(db, 988, 49) in
+  let w13 = mh_sb(db, 989, 48) in
+  let w14 = mh_sb(db, 990, 48) in
+  let w15 = mh_sb(db, 991, 34) in
+  let w16 = mh_sb(db, 992, 58) in
+  let w17 = mh_sb(db, 993, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) & 0;
+
+effect(mmap) fn dpp_str_26(db:int) -> int =
+  let w0 = mh_sb(db, 1008, 44) in
+  let w1 = mh_sb(db, 1009, 34) in
+  let w2 = mh_sb(db, 1010, 109) in
+  let w3 = mh_sb(db, 1011, 111) in
+  let w4 = mh_sb(db, 1012, 100) in
+  let w5 = mh_sb(db, 1013, 101) in
+  let w6 = mh_sb(db, 1014, 34) in
+  let w7 = mh_sb(db, 1015, 58) in
+  let w8 = mh_sb(db, 1016, 34) in
+  let w9 = mh_sb(db, 1017, 100) in
+  let w10 = mh_sb(db, 1018, 105) in
+  let w11 = mh_sb(db, 1019, 115) in
+  let w12 = mh_sb(db, 1020, 107) in
+  let w13 = mh_sb(db, 1021, 45) in
+  let w14 = mh_sb(db, 1022, 112) in
+  let w15 = mh_sb(db, 1023, 114) in
+  let w16 = mh_sb(db, 1024, 101) in
+  let w17 = mh_sb(db, 1025, 115) in
+  let w18 = mh_sb(db, 1026, 115) in
+  let w19 = mh_sb(db, 1027, 117) in
+  let w20 = mh_sb(db, 1028, 114) in
+  let w21 = mh_sb(db, 1029, 101) in
+  let w22 = mh_sb(db, 1030, 45) in
+  let w23 = mh_sb(db, 1031, 112) in
+  let w24 = mh_sb(db, 1032, 114) in
+  let w25 = mh_sb(db, 1033, 101) in
+  let w26 = mh_sb(db, 1034, 102) in
+  let w27 = mh_sb(db, 1035, 108) in
+  let w28 = mh_sb(db, 1036, 105) in
+  let w29 = mh_sb(db, 1037, 103) in
+  let w30 = mh_sb(db, 1038, 104) in
+  let w31 = mh_sb(db, 1039, 116) in
+  let w32 = mh_sb(db, 1040, 34) in
+  let w33 = mh_sb(db, 1041, 44) in
+  let w34 = mh_sb(db, 1042, 34) in
+  let w35 = mh_sb(db, 1043, 111) in
+  let w36 = mh_sb(db, 1044, 107) in
+  let w37 = mh_sb(db, 1045, 34) in
+  let w38 = mh_sb(db, 1046, 58) in
+  let w39 = mh_sb(db, 1047, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39) & 0;
+
+effect(mmap) fn dpp_str_27(db:int) -> int =
+  let w0 = mh_sb(db, 1072, 44) in
+  let w1 = mh_sb(db, 1073, 34) in
+  let w2 = mh_sb(db, 1074, 112) in
+  let w3 = mh_sb(db, 1075, 97) in
+  let w4 = mh_sb(db, 1076, 116) in
+  let w5 = mh_sb(db, 1077, 104) in
+  let w6 = mh_sb(db, 1078, 115) in
+  let w7 = mh_sb(db, 1079, 95) in
+  let w8 = mh_sb(db, 1080, 111) in
+  let w9 = mh_sb(db, 1081, 107) in
+  let w10 = mh_sb(db, 1082, 34) in
+  let w11 = mh_sb(db, 1083, 58) in
+  let w12 = mh_sb(db, 1084, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12) & 0;
+
+effect(mmap) fn dpp_str_28(db:int) -> int =
+  let w0 = mh_sb(db, 1104, 44) in
+  let w1 = mh_sb(db, 1105, 34) in
+  let w2 = mh_sb(db, 1106, 112) in
+  let w3 = mh_sb(db, 1107, 97) in
+  let w4 = mh_sb(db, 1108, 116) in
+  let w5 = mh_sb(db, 1109, 104) in
+  let w6 = mh_sb(db, 1110, 115) in
+  let w7 = mh_sb(db, 1111, 95) in
+  let w8 = mh_sb(db, 1112, 116) in
+  let w9 = mh_sb(db, 1113, 111) in
+  let w10 = mh_sb(db, 1114, 116) in
+  let w11 = mh_sb(db, 1115, 97) in
+  let w12 = mh_sb(db, 1116, 108) in
+  let w13 = mh_sb(db, 1117, 34) in
+  let w14 = mh_sb(db, 1118, 58) in
+  let w15 = mh_sb(db, 1119, 56) in
+  let w16 = mh_sb(db, 1120, 44) in
+  let w17 = mh_sb(db, 1121, 34) in
+  let w18 = mh_sb(db, 1122, 114) in
+  let w19 = mh_sb(db, 1123, 111) in
+  let w20 = mh_sb(db, 1124, 111) in
+  let w21 = mh_sb(db, 1125, 116) in
+  let w22 = mh_sb(db, 1126, 95) in
+  let w23 = mh_sb(db, 1127, 117) in
+  let w24 = mh_sb(db, 1128, 115) in
+  let w25 = mh_sb(db, 1129, 101) in
+  let w26 = mh_sb(db, 1130, 100) in
+  let w27 = mh_sb(db, 1131, 95) in
+  let w28 = mh_sb(db, 1132, 120) in
+  let w29 = mh_sb(db, 1133, 49) in
+  let w30 = mh_sb(db, 1134, 48) in
+  let w31 = mh_sb(db, 1135, 48) in
+  let w32 = mh_sb(db, 1136, 34) in
+  let w33 = mh_sb(db, 1137, 58) in
+  let w34 = mh_sb(db, 1138, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34) & 0;
+
+effect(mmap) fn dpp_str_29(db:int) -> int =
+  let w0 = mh_sb(db, 1152, 44) in
+  let w1 = mh_sb(db, 1153, 34) in
+  let w2 = mh_sb(db, 1154, 115) in
+  let w3 = mh_sb(db, 1155, 101) in
+  let w4 = mh_sb(db, 1156, 118) in
+  let w5 = mh_sb(db, 1157, 101) in
+  let w6 = mh_sb(db, 1158, 114) in
+  let w7 = mh_sb(db, 1159, 105) in
+  let w8 = mh_sb(db, 1160, 116) in
+  let w9 = mh_sb(db, 1161, 121) in
+  let w10 = mh_sb(db, 1162, 34) in
+  let w11 = mh_sb(db, 1163, 58) in
+  let w12 = mh_sb(db, 1164, 34) in
+  let w13 = mh_sb(db, 1165, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
+
+effect(mmap) fn dpp_str_30(db:int) -> int =
+  let w0 = mh_sb(db, 1184, 34) in
+  let w1 = mh_sb(db, 1185, 125) in
+  let w2 = mh_sb(db, 1186, 10) in
+  let w3 = mh_sb(db, 1187, 0) in
+  (w0 + w1 + w2 + w3) & 0;
+
+effect(mmap) fn dpp_str_31(db:int) -> int =
+  let w0 = mh_sb(db, 1200, 116) in
+  let w1 = mh_sb(db, 1201, 114) in
+  let w2 = mh_sb(db, 1202, 117) in
+  let w3 = mh_sb(db, 1203, 101) in
+  let w4 = mh_sb(db, 1204, 0) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+effect(mmap) fn dpp_str_32(db:int) -> int =
+  let w0 = mh_sb(db, 1216, 102) in
+  let w1 = mh_sb(db, 1217, 97) in
+  let w2 = mh_sb(db, 1218, 108) in
+  let w3 = mh_sb(db, 1219, 115) in
+  let w4 = mh_sb(db, 1220, 101) in
+  let w5 = mh_sb(db, 1221, 0) in
+  (w0 + w1 + w2 + w3 + w4 + w5) & 0;
+
+effect(mmap) fn dpp_init_db(db:int) -> int =
+  let s0 = dpp_str_0(db) in
+  let s1 = dpp_str_1(db) in
+  let s2 = dpp_str_2(db) in
+  let s3 = dpp_str_3(db) in
+  let s4 = dpp_str_4(db) in
+  let s5 = dpp_str_5(db) in
+  let s6 = dpp_str_6(db) in
+  let s7 = dpp_str_7(db) in
+  let s8 = dpp_str_8(db) in
+  let s9 = dpp_str_9(db) in
+  let s10 = dpp_str_10(db) in
+  let s11 = dpp_str_11(db) in
+  let s12 = dpp_str_12(db) in
+  let s13 = dpp_str_13(db) in
+  let s14 = dpp_str_14(db) in
+  let s15 = dpp_str_15(db) in
+  let s16 = dpp_str_16(db) in
+  let s17 = dpp_str_17(db) in
+  let s18 = dpp_str_18(db) in
+  let s19 = dpp_str_19(db) in
+  let s20 = dpp_str_20(db) in
+  let s21 = dpp_str_21(db) in
+  let s22 = dpp_str_22(db) in
+  let s23 = dpp_str_23(db) in
+  let s24 = dpp_str_24(db) in
+  let s25 = dpp_str_25(db) in
+  let s26 = dpp_str_26(db) in
+  let s27 = dpp_str_27(db) in
+  let s28 = dpp_str_28(db) in
+  let s29 = dpp_str_29(db) in
+  let s30 = dpp_str_30(db) in
+  let s31 = dpp_str_31(db) in
+  let s32 = dpp_str_32(db) in
+  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32) & 0;
+
+
+effect(mmap) fn dpp_out_ch(db:int, ch:int) -> int =
+  let n = mh_rd64(db, 4096) in
+  n >= 1530 ? 0 : (
+    let w = mh_sb(db, 2560 + n, ch) in
+    mh_wr64(db, 4096, n + 1) + (w & 0)
+  );
+
+effect(mmap) fn dpp_out_cstr_step(db:int, i:int) -> int =
+  let done = mh_rd64(db, 4184) in
+  done != 0 ? db : (
+    let src = mh_rd64(db, 4160) in
+    let c = mh_gb(db, src + i) in
+    c == 0 ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
+      let w = dpp_out_ch(db, c) in
+      db + (w & 0)
+    )
+  );
+
+effect(mmap) fn dpp_out_cstr(db:int, src:int) -> int =
+  let z0 = mh_wr64(db, 4160, src) in
+  let z1 = mh_wr64(db, 4184, 0) in
+  let z2 = iterate(dpp_out_cstr_step, 128, db + ((z0 + z1) & 0)) in
+  z2 & 0;
+
+effect(mmap) fn dpp_out_uint_step(db:int, i:int) -> int =
+  let p = mh_rd64(db, 4128) in
+  p == 0 ? db : (
+    let x = mh_rd64(db, 4144) in
+    let d = (x / p) % 10 in
+    let w = dpp_out_ch(db, 48 + d) in
+    let z = mh_wr64(db, 4128, p / 10) in
+    db + ((w + z) & 0)
+  );
+
+effect(mmap) fn dpp_findp_step(db:int, i:int) -> int =
+  let x = mh_rd64(db, 4144) in
+  let p = mh_rd64(db, 4128) in
+  x / p >= 10 ? (let z = mh_wr64(db, 4128, p * 10) in db + (z & 0)) : db;
+
+effect(mmap) fn dpp_out_uint(db:int, v:int) -> int =
+  v <= 0 ? dpp_out_ch(db, 48) : (
+    let z0 = mh_wr64(db, 4144, v) in
+    let z1 = mh_wr64(db, 4128, 1) in
+    let z2 = iterate(dpp_findp_step, 20, db + ((z0 + z1) & 0)) in
+    let z3 = iterate(dpp_out_uint_step, 20, db + (z2 & 0)) in
+    z3 & 0
+  );
+
+effect(mmap, openat, close) fn dpp_open_nofollow_ok(db:int, path_off:int) -> int =
+  let fd = sys_openat(-100, db + path_off, 131072, 0) in
+  fd < 0 ? 0 : (
+    let c = sys_close(fd) in
+    1 + (c & 0)
+  );
+
+effect(mmap, openat, read, close) fn dpp_read_nofollow(db:int, path_off:int, dst_off:int, max_len:int) -> int =
+  let fd = sys_openat(-100, db + path_off, 131072, 0) in
+  fd < 0 ? -1 : (
+    let n = sys_read(fd, db + dst_off, max_len - 1) in
+    let c = sys_close(fd) in
+    n < 0 ? -1 : (
+      let z = mh_sb(db, dst_off + n, 0) in
+      n + ((c + z) & 0)
+    )
+  );
+
+effect(mmap) fn dpp_copy_rel_step(db:int, i:int) -> int =
+  let done = mh_rd64(db, 4184) in
+  done != 0 ? db : (
+    let rel = mh_rd64(db, 4160) in
+    let rlen = mh_rd64(db, 4176) in
+    let c = mh_gb(db, rel + i) in
+    let w = mh_sb(db, 2048 + rlen + i, c) in
+    c == 0 ? (let z = mh_wr64(db, 4184, 1) in db + ((w + z) & 0)) : db + (w & 0)
+  );
+
+effect(mmap) fn dpp_skip_sp_step(db:int, i:int) -> int =
+  let pos = mh_rd64(db, 4104) in
+  let lim = mh_rd64(db, 4112) in
+  pos >= lim ? db : (
+    let c = mh_gb(db, pos) in
+    (c == 32 || c == 9) ? (let z = mh_wr64(db, 4104, pos + 1) in db + (z & 0)) : db
+  );
+
+effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
+  let done = mh_rd64(db, 4184) in
+  done != 0 ? db : (
+    let pos = mh_rd64(db, 4104) in
+    let lim = mh_rd64(db, 4112) in
+    pos >= lim ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
+      let c = mh_gb(db, pos) in
+      (c >= 48 && c <= 57) ? (
+        let z0 = mh_wr64(db, 4144, mh_rd64(db, 4144) * 10 + (c - 48)) in
+        let z1 = mh_wr64(db, 4152, mh_rd64(db, 4152) + 1) in
+        let z2 = mh_wr64(db, 4104, pos + 1) in
+        db + ((z0 + z1 + z2) & 0)
+      ) : (let z = mh_wr64(db, 4184, 1) in db + (z & 0))
+    )
+  );
+
+effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
+  let z0 = mh_wr64(db, 4104, pos) in
+  let z1 = mh_wr64(db, 4112, lim) in
+  let z2 = mh_wr64(db, 4144, 0) in
+  let z3 = mh_wr64(db, 4152, 0) in
+  let z4 = mh_wr64(db, 4184, 0) in
+  let s0 = iterate(dpp_skip_sp_step, 16, db + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+  let s1 = iterate(dpp_parse_int_step, 16, db + (s0 & 0)) in
+  let cnt = mh_rd64(db, 4152) in
+  let acc = mh_rd64(db, 4144) in
+  let p = mh_rd64(db, 4104) in
+  cnt == 0 ? -1 + (s1 & 0) : (
+    (p < lim && mh_gb(db, p) == 46) ? (
+      let d1 = (p + 1 < lim) ? mh_gb(db, p + 1) : 0 in
+      (d1 >= 48 && d1 <= 57) ? (
+        let d2 = (p + 2 < lim) ? mh_gb(db, p + 2) : 0 in
+        (d2 >= 48 && d2 <= 57) ?
+          acc * 100 + (d1 - 48) * 10 + (d2 - 48) + (s1 & 0) :
+          acc * 100 + (d1 - 48) * 10 + (s1 & 0)
+      ) : acc * 100 + (s1 & 0)
+    ) : acc * 100 + (s1 & 0)
+  );
+
+effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
+  let ok = mh_rd64(db, 4136) in
+  ok == 0 ? db : (
+    let klen = mh_rd64(db, 4128) in
+    i >= klen ? db : (
+      let pos = mh_rd64(db, 4104) in
+      let lim = mh_rd64(db, 4112) in
+      let key = mh_rd64(db, 4120) in
+      pos + i >= lim ? (let z = mh_wr64(db, 4136, 0) in db + (z & 0)) : (
+        mh_gb(db, pos + i) == mh_gb(db, key + i) ? db : (let z = mh_wr64(db, 4136, 0) in db + (z & 0))
+      )
+    )
+  );
+
+effect(mmap) fn dpp_find_sub_step(db:int, i:int) -> int =
+  let found = mh_rd64(db, 4152) in
+  found >= 0 ? db : (
+    let pos = mh_rd64(db, 4104) in
+    let lim = mh_rd64(db, 4112) in
+    let klen = mh_rd64(db, 4128) in
+    pos + klen > lim ? db : (
+      let z0 = mh_wr64(db, 4136, 1) in
+      let s0 = iterate(dpp_match_sub_step, 32, db + (z0 & 0)) in
+      mh_rd64(db, 4136) == 1 ?
+        (let z1 = mh_wr64(db, 4152, pos + klen) in db + ((s0 + z1) & 0)) :
+        (let z2 = mh_wr64(db, 4104, pos + 1) in db + ((s0 + z2) & 0))
+    )
+  );
+
+effect(mmap) fn dpp_find_sub(db:int, start:int, lim:int, key_off:int) -> int =
+  let klen = mh_cstr_len(db, key_off, 32) in
+  klen == 0 ? -1 : (
+    let z0 = mh_wr64(db, 4104, start) in
+    let z1 = mh_wr64(db, 4112, lim) in
+    let z2 = mh_wr64(db, 4120, key_off) in
+    let z3 = mh_wr64(db, 4128, klen) in
+    let z4 = mh_wr64(db, 4152, -1) in
+    let s0 = iterate(dpp_find_sub_step, 16384, db + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+    mh_rd64(db, 4152) + (s0 & 0)
+  );
+
+effect(mmap) fn dpp_parse_psi_avg10(db:int, buf_off:int, len:int, key_off:int) -> int =
+  len <= 0 ? 0 : (
+    let p = dpp_find_sub(db, buf_off, buf_off + len, key_off) in
+    p < 0 ? 0 : (
+      let v = dpp_parse_centi(db, p, buf_off + len) in
+      v < 0 ? 0 : v
+    )
+  );
+
+fn dpp_severity(used_bp:int, high_bp:int, crit_bp:int, emerg_bp:int) -> int =
+  used_bp >= emerg_bp ? 3 : (
+    used_bp >= crit_bp ? 2 : (
+      used_bp >= high_bp ? 1 : 0
+    )
+  );
+
+fn dpp_check_admission(load1_x100:int, cpu_some:int, io_full:int, io_some:int, mem_full:int) -> int =
+  (load1_x100 <= 4800 && cpu_some <= 3500 && io_full <= 200 && io_some <= 2000 && mem_full <= 100) ? 1 : 0;
+
+effect(mmap, write) fn dpp_selftest(ib:int) -> int =
+  let db = sys_mmap_rw(8192) in
+  let init = dpp_init_db(db) in
+  let t1 = dpp_severity(5294, 6800, 8400, 9200) == 0 ? 1 : 0 in
+  let t2 = dpp_severity(6800, 6800, 8400, 9200) == 1 ? 1 : 0 in
+  let t3 = dpp_severity(8400, 6800, 8400, 9200) == 2 ? 1 : 0 in
+  let t4 = dpp_severity(9200, 6800, 8400, 9200) == 3 ? 1 : 0 in
+  let t5 = dpp_check_admission(1057, 1201, 124, 356, 0) == 1 ? 1 : 0 in
+  let t6 = dpp_check_admission(1057, 1201, 250, 356, 0) == 0 ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 in
+  let msg = ok == 6 ? 672 : 736 in
+  let l = mh_cstr_len(db, msg, 64) in
+  let w = sys_write(1, db + msg, l) in
+  (ok == 6 ? 0 : 1) + ((init + w) & 0);
+
+effect(mmap) fn dpp_prep_path(db:int, ib:int, root_off:int, rel_off:int) -> int =
+  let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
+  let z0 = mh_wr64(db, 4160, rel_off) in
+  let z1 = mh_wr64(db, 4176, rlen) in
+  let z2 = mh_wr64(db, 4184, 0) in
+  let s0 = iterate(dpp_copy_rel_step, 128, db + ((z0 + z1 + z2) & 0)) in
+  s0 & 0;
+
+effect(mmap) fn dpp_copy_ib_to_db_step(db:int, i:int) -> int =
+  let rlen = mh_rd64(db, 4176) in
+  i >= rlen ? db : (
+    let ib = mh_rd64(db, 4168) in
+    let ro = mh_rd64(db, 4160) in
+    let w = mh_sb(db, 2048 + i, mh_gb(ib, ro + i)) in
+    db + (w & 0)
+  );
+
+effect(mmap) fn dpp_join_full(db:int, ib:int, root_off:int, rel_off:int) -> int =
+  let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
+  let z0 = mh_wr64(db, 4168, ib) in
+  let z1 = mh_wr64(db, 4160, root_off) in
+  let z2 = mh_wr64(db, 4176, rlen) in
+  let s0 = rlen > 0 ? iterate(dpp_copy_ib_to_db_step, 240, db + ((z0 + z1 + z2) & 0)) : db in
+  let s1 = dpp_prep_path(db, ib, root_off, rel_off) in
+  (s0 + s1) & 0;
+
+effect(mmap, openat, read, write, close) fn dpp_run(ib:int, root_off:int) -> int =
+  let db = sys_mmap_rw(65536) in
+  let init = dpp_init_db(db) in
+  let j0 = dpp_join_full(db, ib, root_off, 0) in
+  let p0 = dpp_open_nofollow_ok(db, 2048) in
+  let j1 = dpp_join_full(db, ib, root_off, 64) in
+  let p1 = dpp_open_nofollow_ok(db, 2048) in
+  let slen = dpp_read_nofollow(db, 2048, 16896, 32768) in
+  let j2 = dpp_join_full(db, ib, root_off, 160) in
+  let p2 = dpp_open_nofollow_ok(db, 2048) in
+  let j3 = dpp_join_full(db, ib, root_off, 224) in
+  let p3 = dpp_open_nofollow_ok(db, 2048) in
+  let j4 = dpp_join_full(db, ib, root_off, 288) in
+  let p4 = dpp_open_nofollow_ok(db, 2048) in
+  let llen = dpp_read_nofollow(db, 2048, 4352, 256) in
+  let j5 = dpp_join_full(db, ib, root_off, 320) in
+  let p5 = dpp_open_nofollow_ok(db, 2048) in
+  let iolen = dpp_read_nofollow(db, 2048, 4608, 4096) in
+  let j6 = dpp_join_full(db, ib, root_off, 352) in
+  let p6 = dpp_open_nofollow_ok(db, 2048) in
+  let mmlen = dpp_read_nofollow(db, 2048, 8704, 4096) in
+  let j7 = dpp_join_full(db, ib, root_off, 384) in
+  let p7 = dpp_open_nofollow_ok(db, 2048) in
+  let cplen = dpp_read_nofollow(db, 2048, 12800, 4096) in
+  let paths_ok = p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 in
+  let lv = llen > 0 ? dpp_parse_centi(db, 4352, 4352 + llen) : 0 in
+  let load1 = lv < 0 ? 0 : lv in
+  let io_some = dpp_parse_psi_avg10(db, 4608, iolen, 416) in
+  let io_full = dpp_parse_psi_avg10(db, 4608, iolen, 448) in
+  let mem_full = dpp_parse_psi_avg10(db, 8704, mmlen, 448) in
+  let cpu_some = dpp_parse_psi_avg10(db, 12800, cplen, 416) in
+  let used_bp = dpp_parse_psi_avg10(db, 16896, slen, 480) in
+  let hv = dpp_parse_psi_avg10(db, 16896, slen, 512) in
+  let high_bp = hv > 0 ? hv : 6800 in
+  let cv = dpp_parse_psi_avg10(db, 16896, slen, 544) in
+  let crit_bp = cv > 0 ? cv : 8400 in
+  let ev = dpp_parse_psi_avg10(db, 16896, slen, 576) in
+  let emerg_bp = ev > 0 ? ev : 9200 in
+  let sev = dpp_severity(used_bp, high_bp, crit_bp, emerg_bp) in
+  let sev_off = sev == 3 ? 656 : (sev == 2 ? 640 : (sev == 1 ? 624 : 608)) in
+  let adm = dpp_check_admission(load1, cpu_some, io_full, io_some, mem_full) in
+  let ok = paths_ok == 8 ? 1 : 0 in
+  let z0 = mh_wr64(db, 4096, 0) in
+  let o0 = dpp_out_cstr(db, 800) in
+  let o1 = dpp_out_uint(db, cpu_some) in
+  let o2 = dpp_out_cstr(db, 832) in
+  let o3 = dpp_out_cstr(db, adm == 1 ? 1200 : 1216) in
+  let o4 = dpp_out_cstr(db, 864) in
+  let o5 = dpp_out_uint(db, io_full) in
+  let o6 = dpp_out_cstr(db, 912) in
+  let o7 = dpp_out_uint(db, io_some) in
+  let o8 = dpp_out_cstr(db, 944) in
+  let o9 = dpp_out_uint(db, load1) in
+  let o10 = dpp_out_cstr(db, 976) in
+  let o11 = dpp_out_uint(db, mem_full) in
+  let o12 = dpp_out_cstr(db, 1008) in
+  let o13 = dpp_out_cstr(db, ok == 1 ? 1200 : 1216) in
+  let o14 = dpp_out_cstr(db, 1072) in
+  let o15 = dpp_out_uint(db, paths_ok) in
+  let o16 = dpp_out_cstr(db, 1104) in
+  let o17 = dpp_out_uint(db, used_bp) in
+  let o18 = dpp_out_cstr(db, 1152) in
+  let o19 = dpp_out_cstr(db, sev_off) in
+  let o20 = dpp_out_cstr(db, 1184) in
+  let out_len = mh_rd64(db, 4096) in
+  let w = sys_write(1, db + 2560, out_len) in
+  (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + o15 + o16 + o17 + o18 + o19 + o20 + w) & 0);
+
+effect(mmap, openat, read, write, close) fn dpp_dispatch(ib:int, argc:int) -> int =
+  mh_cstr_eq(ib, 2816, 130752, 64) == 1 ? (
+    argc == 2 ? dpp_selftest(ib) : dpp_err64(ib)
+  ) : (
+    mh_cstr_eq(ib, 2816, 130688, 64) != 1 ? dpp_err64(ib) : (
+      argc == 2 ? dpp_run(ib, -1) : (
+        argc == 3 ? (
+          let a2 = ict_copy_argv(ib, 2, 2560, 240) in
+          mh_cstr_eq(ib, 2560, 130816, 64) == 1 ?
+            dpp_run(ib, -1) + (a2 & 0) :
+            dpp_err64(ib) + (a2 & 0)
+        ) : (
+          argc == 4 ? (
+            let a2 = ict_copy_argv(ib, 2, 2560, 240) in
+            let a3 = ict_copy_argv(ib, 3, 2304, 240) in
+            (mh_cstr_eq(ib, 2560, 130848, 64) == 1 && dpp_has_dotdot(ib, 2304) == 0) ?
+              dpp_run(ib, 2304) + ((a2 + a3) & 0) :
+              dpp_err64(ib) + ((a2 + a3) & 0)
+          ) : (
+            argc == 5 ? (
+              let a2 = ict_copy_argv(ib, 2, 2560, 240) in
+              let a3 = ict_copy_argv(ib, 3, 2304, 240) in
+              let a4 = ict_copy_argv(ib, 4, 2048, 240) in
+              (mh_cstr_eq(ib, 2560, 130816, 64) == 1 && mh_cstr_eq(ib, 2304, 130848, 64) == 1 && dpp_has_dotdot(ib, 2048) == 0) ?
+                dpp_run(ib, 2048) + ((a2 + a3 + a4) & 0) :
+                dpp_err64(ib) + ((a2 + a3 + a4) & 0)
+            ) : dpp_err64(ib)
+          )
+        )
+      )
+    )
+  );
+
 effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
@@ -3637,8 +4991,11 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn
   let ib = sys_mmap_rw(131072) in
   let iq = ict_init_pool(ib) in
   let mq = mps_init_pool(ib) in
-  let ib0 = ib + ((iq + mq) & 0) in
+  let dq = dpp_init_cli(ib) in
+  let ib0 = ib + ((iq + mq + dq) & 0) in
   let a1_pre = argc >= 2 ? ict_copy_argv(ib0, 1, 2816, 240) : 0 in
+  let is_dpp = (argc >= 2 && (mh_cstr_eq(ib0, 2816, 130688, 64) == 1 || mh_cstr_eq(ib0, 2816, 130752, 64) == 1 || dpp_is_prefix(ib0, 2816) == 1)) ? 1 : 0 in
+  is_dpp == 1 ? dpp_dispatch(ib0, argc) + (a1_pre & 0) : (
   let is_mps = (argc >= 2 && (mh_cstr_eq(ib0, 2816, 108032, 64) == 1 || mh_cstr_eq(ib0, 2816, 108096, 64) == 1 || mps_is_prefix(ib0, 2816) == 1)) ? 1 : 0 in
   is_mps == 1 ? (
     mh_cstr_eq(ib0, 2816, 108096, 64) == 1 ? (
@@ -3740,6 +5097,7 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn
           )
       ) : mh_emit_err(b0, 16128, 16160)
     )
+  )
   )
   )
   );
