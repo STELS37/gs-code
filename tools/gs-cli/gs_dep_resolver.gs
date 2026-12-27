@@ -5,10 +5,14 @@
 
 import "std/slice.gs"
 
+/// Helper function dr_ub handling ub.
 effect(mmap) fn dr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Helper function dr_sb handling sb.
 effect(mmap) fn dr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Helper function dr_hex_d handling hex d.
 effect(mmap) fn dr_hex_d(d:int) -> int = d < 10 ? (48 + d) : (87 + d);
 
+/// Execute one iteration step for wr hex64.
 effect(mmap) fn dr_wr_hex64_step(acc:int, i:int, cfg:int) -> int =
   let b = buf_u64(cfg, 0) in
   let o = buf_u64(cfg, 8) in
@@ -17,11 +21,13 @@ effect(mmap) fn dr_wr_hex64_step(acc:int, i:int, cfg:int) -> int =
   let u = dr_sb(b, o + i, dr_hex_d((v >> sh) & 15)) in
   acc + (u & 0);
 
+/// Write or encode wr hex64.
 effect(mmap) fn dr_wr_hex64(b:int, o:int, v:int, scratch:int) -> int =
   let u0 = buf_set_u64(scratch, 0, b) + buf_set_u64(scratch, 8, o) + buf_set_u64(scratch, 16, v) in
   let u1 = iterate(dr_wr_hex64_step, 16, 0, scratch) in
   o + 16 + ((u0 + u1) & 0);
 
+/// Helper function dr_dec_len handling dec len.
 effect(mmap) fn dr_dec_len(v:int) -> int =
   v < 10 ? 1 : v < 100 ? 2 : v < 1000 ? 3 : v < 10000 ? 4 :
   v < 100000 ? 5 : v < 1000000 ? 6 : v < 10000000 ? 7 : v < 100000000 ? 8 :
@@ -30,6 +36,7 @@ effect(mmap) fn dr_dec_len(v:int) -> int =
   v < 1000000000000000 ? 15 : v < 10000000000000000 ? 16 :
   v < 100000000000000000 ? 17 : v < 1000000000000000000 ? 18 : 19;
 
+/// Execute one iteration step for dec put.
 effect(mmap) fn dr_dec_put_step(acc:int, _i:int, b:int) -> int =
   acc <= 0 ? 0 : (
     let pos = acc & 1048575 in
@@ -40,6 +47,7 @@ effect(mmap) fn dr_dec_put_step(acc:int, _i:int, b:int) -> int =
     q > 0 ? ((q << 20) | (pos - 1) + (u & 0)) : 0 + (u & 0)
   );
 
+/// Write or encode wr dec.
 effect(mmap) fn dr_wr_dec(b:int, o:int, v:int) -> int =
   v <= 0 ? (o + 1 + (dr_sb(b, o, 48) & 0)) : (
     let l = dr_dec_len(v) in
@@ -48,6 +56,7 @@ effect(mmap) fn dr_wr_dec(b:int, o:int, v:int) -> int =
     endp + (u & 0)
   );
 
+/// Execute one iteration step for match7.
 effect(mmap) fn dr_match7_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let b = buf_u64(cfg, 0) in
@@ -60,6 +69,7 @@ effect(mmap) fn dr_match7_step(acc:int, i:int, cfg:int) -> int =
     dr_ub(b, i + 6) == buf_u64(cfg, 56) ? 1 : 0
   );
 
+/// Compare or query match7.
 effect(mmap) fn dr_match7(b:int, len:int, sc:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int) -> int =
   len < 7 ? 0 : (
     let u0 = buf_set_u64(sc, 0, b) + buf_set_u64(sc, 8, a0) +
@@ -69,26 +79,34 @@ effect(mmap) fn dr_match7(b:int, len:int, sc:int, a0:int, a1:int, a2:int, a3:int
     iterate(dr_match7_step, len - 6, 0, sc) + (u0 & 0)
   );
 
+/// Helper function dr_needs_slice handling needs slice.
 effect(mmap) fn dr_needs_slice(b:int, len:int, sc:int) -> int = dr_match7(b, len, sc, 98, 115, 108, 105, 99, 101, 95);
 
+/// Helper function dr_needs_sha handling needs sha.
 effect(mmap) fn dr_needs_sha(b:int, len:int, sc:int) -> int = dr_match7(b, len, sc, 115, 104, 97, 50, 53, 54, 95);
 
+/// Execute one iteration step for fnv.
 effect(mmap) fn dr_fnv_step(acc:int, i:int, b:int) -> int =
   let x = acc ^ dr_ub(b, i) in
   x * 1099511628211;
 
+/// Helper function dr_fnv64 handling fnv64.
 effect(mmap) fn dr_fnv64(b:int, len:int) -> int = iterate(dr_fnv_step, len, 2166136261, b);
 
+/// Execute one iteration step for fnv slice.
 effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ dr_ub(b, i)) * 1099511628211;
 
+/// Compare or query eq st.
 effect(mmap) fn dr_eq_st(p:int) -> int =
   (dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 && dr_ub(p, 3) == 101 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 102 && dr_ub(p, 6) == 116 && dr_ub(p, 7) == 101 && dr_ub(p, 8) == 115 && dr_ub(p, 9) == 116 && dr_ub(p, 10) == 0) ? 1 : 0;
 
+/// Compare or query eq idx flag.
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 105 &&
   dr_ub(p, 3) == 110 && dr_ub(p, 4) == 100 && dr_ub(p, 5) == 101 &&
   dr_ub(p, 6) == 120 && dr_ub(p, 7) == 0 ? 1 : 0;
 
+/// Helper function dr_def_atlas handling def atlas.
 effect(mmap) fn dr_def_atlas(b:int) -> int =
   let u = buf_set_u64(b, 0, 8028075858443859557) +
           buf_set_u64(b, 8, 3275068472465370990) +
@@ -96,6 +114,7 @@ effect(mmap) fn dr_def_atlas(b:int) -> int =
           buf_set_u64(b, 24, 7762804) in
   b + (u & 0);
 
+/// Execute one iteration step for read loop.
 effect(mmap, read) fn dr_read_loop_step(acc:int, _i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let fd = buf_u64(cfg, 0) in
@@ -113,6 +132,7 @@ effect(mmap, read) fn dr_read_loop_step(acc:int, _i:int, cfg:int) -> int =
     )
   );
 
+/// Low-level syscall helper for read all.
 effect(mmap, fs_ro, openat, read, close) fn dr_read_all(path:int, init_cap:int, out_cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? -1 : (
@@ -126,16 +146,21 @@ effect(mmap, fs_ro, openat, read, close) fn dr_read_all(path:int, init_cap:int, 
     )
   );
 
+/// Compare or query is id start.
 effect(mmap) fn dr_is_id_start(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 ? 1 : 0;
 
+/// Compare or query is id.
 effect(mmap) fn dr_is_id(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
+/// Execute one iteration step for eq bytes.
 effect(mmap) fn dr_eq_bytes_step(acc:int, i:int, cfg:int) -> int = acc != 0 ? 1 : (dr_ub(buf_u64(cfg, 0), i) != dr_ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
+/// Compare or query eq bytes.
 effect(mmap) fn dr_eq_bytes(a:int, b:int, n:int, sc:int) -> int =
   let u = buf_set_u64(sc, 0, a) + buf_set_u64(sc, 8, b) in
   iterate(dr_eq_bytes_step, n, 0, sc) == 0 ? 1 + (u & 0) : 0 + (u & 0);
 
+/// Compare or query is shared mod.
 effect(mmap) fn dr_is_shared_mod(abuf:int, mo:int, ml:int) -> int =
   ml >= 41 &&
   dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 101 &&
@@ -148,6 +173,7 @@ effect(mmap) fn dr_is_shared_mod(abuf:int, mo:int, ml:int) -> int =
   dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
   dr_ub(abuf, mo + ml - 1) == 115 ? 1 : 0;
 
+/// Compare or query is local mod.
 effect(mmap) fn dr_is_local_mod(abuf:int, mo:int, ml:int) -> int =
   ml >= 10 &&
   dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
@@ -159,6 +185,7 @@ effect(mmap) fn dr_is_local_mod(abuf:int, mo:int, ml:int) -> int =
    (dr_ub(abuf, mo) == 105 && dr_ub(abuf, mo + 1) == 110 && dr_ub(abuf, mo + 2) == 116 &&
     dr_ub(abuf, mo + 11) == 47)) ? 1 : 0;
 
+/// Helper function dr_mod_tier handling mod tier.
 effect(mmap) fn dr_mod_tier(abuf:int, mo:int, ml:int) -> int =
   (ml >= 8 &&
    dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 116 &&
@@ -168,17 +195,21 @@ effect(mmap) fn dr_mod_tier(abuf:int, mo:int, ml:int) -> int =
   dr_is_shared_mod(abuf, mo, ml) == 1 ? 2 :
   dr_is_local_mod(abuf, mo, ml) == 1 ? 1 : 0;
 
+/// Compare or query is std mod.
 effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int = dr_mod_tier(abuf, mo, ml);
 
+/// Compare or query is slice mod.
 effect(mmap) fn dr_is_slice_mod(abuf:int, mo:int, ml:int) -> int =
   ml == 12 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 108 &&
   dr_ub(abuf, mo + 6) == 105 && dr_ub(abuf, mo + 7) == 99 && dr_ub(abuf, mo + 8) == 101 ? 1 : 0;
 
+/// Compare or query is sha mod.
 effect(mmap) fn dr_is_sha_mod(abuf:int, mo:int, ml:int) -> int =
   ml == 13 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 104 &&
   dr_ub(abuf, mo + 6) == 97 && dr_ub(abuf, mo + 7) == 50 &&
   dr_ub(abuf, mo + 8) == 53 && dr_ub(abuf, mo + 9) == 54 ? 1 : 0;
 
+/// Execute one iteration step for find char.
 effect(mmap) fn dr_find_char_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let p = buf_u64(cfg, 8) + i in
@@ -187,6 +218,7 @@ effect(mmap) fn dr_find_char_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Compare or query find char.
 effect(mmap) fn dr_find_char(b:int, start:int, len:int, ch:int, sc:int) -> int =
   start >= len ? len : (
     let u = buf_set_u64(sc, 0, b) + buf_set_u64(sc, 8, start) +
@@ -196,6 +228,7 @@ effect(mmap) fn dr_find_char(b:int, start:int, len:int, ch:int, sc:int) -> int =
     (r >= 0 ? r : len) + (u & 0)
   );
 
+/// Execute one iteration step for get or add mod.
 effect(mmap) fn dr_get_or_add_mod_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let mtab = buf_u64(cfg, 0) in
@@ -209,6 +242,7 @@ effect(mmap) fn dr_get_or_add_mod_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Read or parse get or add mod.
 effect(mmap) fn dr_get_or_add_mod(icfg:int, abuf:int, mo:int, ml:int) -> int =
   let mtab = buf_u64(icfg, 32) in
   let mc = buf_u64(icfg, 40) in
@@ -226,6 +260,7 @@ effect(mmap) fn dr_get_or_add_mod(icfg:int, abuf:int, mo:int, ml:int) -> int =
     )
   );
 
+/// Execute one iteration step for ht insert.
 effect(mmap) fn dr_ht_insert_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let htab = buf_u64(cfg, 0) in
@@ -255,6 +290,7 @@ effect(mmap) fn dr_ht_insert_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Helper function dr_ht_insert handling ht insert.
 effect(mmap) fn dr_ht_insert(icfg:int, abuf:int, so:int, sl:int, midx:int, h:int, tier:int) -> int =
   let cfg = icfg + 128 in
   let u = buf_set_u64(cfg, 0, buf_u64(icfg, 24)) + buf_set_u64(cfg, 8, h & 32767) +
@@ -263,6 +299,7 @@ effect(mmap) fn dr_ht_insert(icfg:int, abuf:int, so:int, sl:int, midx:int, h:int
           buf_set_u64(cfg, 48, abuf) + buf_set_u64(cfg, 56, tier) in
   iterate(dr_ht_insert_step, 32, 0, cfg) + (u & 0);
 
+/// Execute one iteration step for parse atlas.
 effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
   let abuf = buf_u64(icfg, 0) in
   let alen = buf_u64(icfg, 8) in
@@ -295,6 +332,7 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
     )
   );
 
+/// Execute one iteration step for ht lookup.
 effect(mmap) fn dr_ht_lookup_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let htab = buf_u64(cfg, 0) in
@@ -310,6 +348,7 @@ effect(mmap) fn dr_ht_lookup_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Helper function dr_ht_lookup handling ht lookup.
 effect(mmap) fn dr_ht_lookup(scfg:int, sptr:int, slen:int) -> int =
   let h = iterate(dr_fnv_slice_step, slen, 2166136261, sptr) in
   let lcfg = scfg + 128 in
@@ -320,6 +359,7 @@ effect(mmap) fn dr_ht_lookup(scfg:int, sptr:int, slen:int) -> int =
   let r = iterate(dr_ht_lookup_step, 32, 0, lcfg) in
   r > 0 ? r + (u & 0) : 0 + (u & 0);
 
+/// Execute one iteration step for ident len.
 effect(mmap) fn dr_ident_len_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let p = buf_u64(cfg, 8) + i in
@@ -328,6 +368,7 @@ effect(mmap) fn dr_ident_len_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Execute one iteration step for scan src.
 effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
   let len = buf_u64(scfg, 8) in
   let pos = buf_u64(scfg, 16) in
@@ -396,14 +437,17 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
     )
   );
 
+/// Execute one iteration step for count used.
 effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) != 0 ? 1 : 0);
 
+/// Execute one iteration step for copy.
 effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let src = buf_u64(cfg, 8) in
   let u = dr_sb(dst, i, dr_ub(src, i)) in
   acc + (u & 0);
 
+/// Execute one iteration step for emit deps.
 effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
   let mtab = buf_u64(ecfg, 0) in
   let me = mtab + i * 32 in
@@ -421,6 +465,7 @@ effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
     pos + 7 + ml + ((u0 + u1 + u2 + u3) & 0)
   );
 
+/// Format and emit emit to stdout.
 effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:int, with_deps:int) -> int =
   let u0 = dr_sb(ob, 0, 71) + dr_sb(ob, 1, 83) + dr_sb(ob, 2, 95) + dr_sb(ob, 3, 68) +
            dr_sb(ob, 4, 69) + dr_sb(ob, 5, 80) + dr_sb(ob, 6, 95) + dr_sb(ob, 7, 82) +
@@ -443,20 +488,24 @@ effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:
   p1 + 1 + ((u0 + u1 + u2 + u4) & 0);
 
 
+/// Execute one iteration step for fnv64 u64.
 effect(mmap) fn dr_fnv64_u64_step(acc:int, i:int, b:int) -> int = (acc ^ buf_u64(b, i * 8)) * 1099511628211;
 
+/// Helper function dr_fnv64_fast handling fnv64 fast.
 effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
   let nw = len >> 3 in
   let h0 = iterate(dr_fnv64_u64_step, nw, 2166136261, b) in
   let rem = len & 7 in
   rem == 0 ? h0 : iterate(dr_fnv_step, rem, h0, b + (nw << 3));
 
+/// Helper function dr_cache_path handling cache path.
 effect(mmap) fn dr_cache_path(b:int) -> int =
   let u = buf_set_u64(b, 0, 8315666018247472175) +
           buf_set_u64(b, 8, 6879358834544108639) +
           dr_sb(b, 16, 118) + dr_sb(b, 17, 53) + dr_sb(b, 18, 46) + dr_sb(b, 19, 98) + dr_sb(b, 20, 105) + dr_sb(b, 21, 110) + dr_sb(b, 22, 0) in
   b + (u & 0);
 
+/// Execute one iteration step for read exact.
 effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let fd = buf_u64(cfg, 0) in
@@ -474,12 +523,14 @@ effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
     )
   );
 
+/// Low-level syscall helper for read exact.
 effect(mmap, read) fn dr_read_exact(fd:int, buf:int, want:int, cfg:int) -> int =
   let u0 = buf_set_u64(cfg, 0, fd) + buf_set_u64(cfg, 8, buf) +
            buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, want) in
   let r = iterate(dr_read_exact_step, 32, 0, cfg) in
   (r == 1 && buf_u64(cfg, 16) == want) ? 1 + (u0 & 0) : 0 + (u0 & 0);
 
+/// Execute one iteration step for write exact.
 effect(mmap, write) fn dr_write_exact_step(acc:int, _i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let fd = buf_u64(cfg, 0) in
@@ -497,18 +548,21 @@ effect(mmap, write) fn dr_write_exact_step(acc:int, _i:int, cfg:int) -> int =
     )
   );
 
+/// Low-level syscall helper for write exact.
 effect(mmap, write) fn dr_write_exact(fd:int, buf:int, want:int, cfg:int) -> int =
   let u0 = buf_set_u64(cfg, 0, fd) + buf_set_u64(cfg, 8, buf) +
            buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, want) in
   let r = iterate(dr_write_exact_step, 32, 0, cfg) in
   (r == 1 && buf_u64(cfg, 16) == want) ? 1 + (u0 & 0) : 0 + (u0 & 0);
 
+/// Execute one iteration step for copy byte.
 effect(mmap) fn dr_copy_byte_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
   let u = dr_sb(dst, i, dr_ub(src, i)) in
   acc + (u & 0);
 
+/// Execute one iteration step for pack mstr.
 effect(mmap) fn dr_pack_mstr_step(acc:int, i:int, cfg:int) -> int =
   let mtab = buf_u64(cfg, 0) in
   let abuf = buf_u64(cfg, 8) in
@@ -523,6 +577,7 @@ effect(mmap) fn dr_pack_mstr_step(acc:int, i:int, cfg:int) -> int =
   let u2 = buf_set_u64(e, 0, d) + buf_set_u64(e, 8, clen) in
   acc + ((u0 + u1 + u2) & 0);
 
+/// Low-level syscall helper for stat tsv.
 effect(mmap, fs_ro, openat, fstat, close) fn dr_stat_tsv(path:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
@@ -531,6 +586,7 @@ effect(mmap, fs_ro, openat, fstat, close) fn dr_stat_tsv(path:int, st:int) -> in
     sr == 0 ? 1 + (cl & 0) : 0 + (cl & 0)
   );
 
+/// Read or parse cache load v2.
 effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, ms:int, mns:int, ino:int, hdr:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, cpath, 131072, 0) in
   fd < 0 ? 0 : (
@@ -549,19 +605,23 @@ effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, 
     mc + (cl & 0)
   );
 
+/// Compare or query eq explain flag.
 effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 101 &&
   dr_ub(p, 3) == 120 && dr_ub(p, 4) == 112 && dr_ub(p, 5) == 108 &&
   dr_ub(p, 6) == 97 && dr_ub(p, 7) == 105 && dr_ub(p, 8) == 110 &&
   dr_ub(p, 9) == 0 ? 1 : 0;
 
+/// Helper function dr_cstr_len handling cstr len.
 effect(mmap) fn dr_cstr_len(p:int) -> int = bslice_cstr_len(p, 128);
 
+/// Write or encode wr cstr.
 effect(mmap) fn dr_wr_cstr(dst:int, pos:int, src:int, sl:int, ccfg:int) -> int =
   let u0 = buf_set_u64(ccfg, 0, dst + pos) + buf_set_u64(ccfg, 8, src) in
   let u1 = iterate(dr_copy_step, sl, 0, ccfg) in
   pos + sl + ((u0 + u1) & 0);
 
+/// Execute one iteration step for explain.
 effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
   let abuf = buf_u64(cfg, 0) in
   let alen = buf_u64(cfg, 8) in
@@ -608,11 +668,13 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
     )
   );
 
+/// Low-level syscall helper for eq stats flag.
 effect(mmap) fn dr_eq_stats_flag(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 &&
   dr_ub(p, 3) == 116 && dr_ub(p, 4) == 97 && dr_ub(p, 5) == 116 &&
   dr_ub(p, 6) == 115 && dr_ub(p, 7) == 0 ? 1 : 0;
 
+/// Compare or query eq coll flag.
 effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 99 &&
   dr_ub(p, 3) == 111 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 108 &&
@@ -620,6 +682,7 @@ effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
   dr_ub(p, 9) == 111 && dr_ub(p, 10) == 110 && dr_ub(p, 11) == 115 &&
   dr_ub(p, 12) == 0 ? 1 : 0;
 
+/// Execute one iteration step for ht stats.
 effect(mmap) fn dr_ht_stats_step(acc:int, i:int, cfg:int) -> int =
   let htab = buf_u64(cfg, 0) in
   let slot = htab + i * 16 in
@@ -646,9 +709,11 @@ effect(mmap) fn dr_ht_stats_step(acc:int, i:int, cfg:int) -> int =
     acc + ((u0 + u1) & 0)
   );
 
+/// Execute one iteration step for zero u64.
 effect(mmap) fn dr_zero_u64_step(acc:int, i:int, b:int) -> int =
   let u = buf_set_u64(b, i * 8, 0) in acc + (u & 0);
 
+/// Execute one iteration step for pick top.
 effect(mmap) fn dr_pick_top_step(acc:int, i:int, cfg:int) -> int =
   let ma = buf_u64(cfg, 0) in
   let v = buf_u64(ma, i * 8) in
@@ -656,6 +721,7 @@ effect(mmap) fn dr_pick_top_step(acc:int, i:int, cfg:int) -> int =
     let u = buf_set_u64(cfg, 8, v) + buf_set_u64(cfg, 16, i) in acc + (u & 0)
   ) : acc;
 
+/// Execute one iteration step for emit top coll.
 effect(mmap) fn dr_emit_top_coll_step(acc:int, _k:int, cfg:int) -> int =
   let ma = buf_u64(cfg, 0) in
   let mc = buf_u64(cfg, 24) in
@@ -683,11 +749,13 @@ effect(mmap) fn dr_emit_top_coll_step(acc:int, _k:int, cfg:int) -> int =
     p2 + 1 + ((u0 + up + uz + uw + us + un) & 0)
   );
 
+/// Write or encode wr lit sp.
 effect(mmap) fn dr_wr_lit_sp(ob:int, p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   let u = dr_sb(ob, p, a) + dr_sb(ob, p + 1, b) + dr_sb(ob, p + 2, c) +
           dr_sb(ob, p + 3, d) + dr_sb(ob, p + 4, e) + dr_sb(ob, p + 5, f) in
   p + 6 + (u & 0);
 
+/// Helper function dr_cache_tmp_path handling cache tmp path.
 effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
   let u = buf_set_u64(tpath, 0, 8315666018247472175) +
           buf_set_u64(tpath, 8, 6879358834544108639) +
@@ -698,6 +766,7 @@ effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
   let u2 = dr_sb(tpath, p, 0) in
   tpath + ((u + u2) & 0);
 
+/// Helper function dr_cache_save_v2 handling cache save v2.
 effect(mmap, fs_rw, openat, write, close, rename, unlink, getpid) fn dr_cache_save_v2(cpath:int, sz:int, ms:int, mns:int, th:int, mc:int, hdr:int, cfg:int) -> int =
   (mc <= 0 || mc > 510 || sz <= 0 || th <= 0) ? 0 : (
     let tpath = dr_cache_tmp_path(cfg + 128, sys_getpid()) in
@@ -721,6 +790,7 @@ effect(mmap, fs_rw, openat, write, close, rename, unlink, getpid) fn dr_cache_sa
     )
   );
 
+/// Entry point for gs_dep_resolver CLI.
 effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, getpid, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(2097152) in
   let argc = cli_argc() in
