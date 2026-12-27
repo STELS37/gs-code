@@ -2177,7 +2177,7 @@ effect(mmap, fs_rw, write) fn eg_as_write_step(acc:int, i:int, cfg:int) -> int =
       let off = buf_u64(cfg, 16) in
       let ptr = buf + off in
       let nw = sys_write(fd, ptr, rem) in
-      nw <= 0 ? (0 - 1) : (
+      (nw <= 0 || nw > rem) ? (0 - 1) : (
         let z = buf_set_u64(cfg, 16, off + nw) in
         acc + nw + (z & 0))));
 

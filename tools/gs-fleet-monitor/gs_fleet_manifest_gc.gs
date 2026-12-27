@@ -1900,8 +1900,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn fg_do_ict(mem:int, dry
     let wfd = sys_openat(0 - 100, p_vfs, 131649, 420) in
     wfd >= 0 ? (
       let dl = fg_wr_dec_f(ob, 0, des, sc) in let _nl = buf_set_byte(ob, dl, 10) in let _w = sys_write(wfd, ob + (_nl & 0), dl + 1) in let _c = sys_close(wfd) in
-      _w + _c
-    ) : 0
+      (_w == dl + 1 && _c == 0) ? 0 : (0 - 1)
+    ) : (0 - 1)
   ) : 0 in
   let _p0 = sys_write(1, ob + ((fg_ict_k0(ob) + _wr) & 0), 11) in let _pv = chg == 1 ? sys_write(1, "true", 4) : sys_write(1, "false", 5) in
   let _p1 = sys_write(1, ob + ((fg_ict_k1(ob) + _p0 + _pv) & 0), 30) in let l1 = fg_wr_dec_f(ob, 0, av_x, sc) in
@@ -1910,7 +1910,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn fg_do_ict(mem:int, dry
   let l4 = fg_wr_dec_f(ob, 0, chg == 1 ? des : cur, sc) in let _p4v = sys_write(1, ob + (_p4 & 0), l4) in let _p5 = sys_write(1, ob + ((fg_ict_k5(ob) + _p4v) & 0), 11) in
   let _pr = rec_now == 1 ? sys_write(1, "memory-reclaim", 14) : (cache_cand == 1 ? sys_write(1, "io-cache-candidate", 18) : (cache_hold == 1 ? sys_write(1, "io-cache-hold", 13) : sys_write(1, "balanced", 8))) in
   let w = sys_write(1, ob + ((fg_ict_k6(ob) + _p5 + _pr) & 0), 3) in
-  w == 3 ? 0 : 1;
+  (w == 3 && _wr == 0) ? 0 : 1;
 
 /// Writes constant string/path (cpu online) into buffer.
 effect(mmap) fn fg_put_cpu_online(b:int) -> int =

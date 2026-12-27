@@ -406,7 +406,7 @@ fn sh_hc_live(mem:int) -> int =
     let cr = sys_connect(fd, sa + ((ut + us) & 0), 16) in
     cr != 0 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=connect_failed\n", 49) in 3 + ((cl + u) & 0)) : (
       let wr = sys_write(fd, "GET /api/livez HTTP/1.0\r\nHost: 127.0.0.1:18080\r\nConnection: close\r\n\r\n", 69) in
-      wr < 0 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=write_failed\n", 47) in 3 + ((cl + u) & 0)) : (
+      wr != 69 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=write_failed\n", 47) in 3 + ((cl + u) & 0)) : (
         let n1 = sys_read(fd, rx, 4096) in
         let n2 = (n1 > 0 && n1 < 4096) ? sys_read(fd, rx + n1, 4096 - n1) : 0 in
         let cl = sys_close(fd) in
