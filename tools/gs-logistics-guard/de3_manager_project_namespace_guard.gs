@@ -9,20 +9,29 @@
 //   - Atomic snapshot write on --apply (<state>.gs-tmp, O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, fsync, fchmod 0644, rename)
 // Exit: 0=CLEAN/PASS, 1=DRIFT, 2=IO_ERR/STATE_ERR/LIMIT, 64=ARGS_ERR.
 
+/// Reads an unsigned byte from raw memory at address a.
 effect(mmap) fn pn_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at address a.
 effect(mmap) fn pn_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit unsigned integer from raw memory at address a.
 effect(mmap) fn pn_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit unsigned integer v to raw memory at address a.
 effect(mmap) fn pn_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn pn_is_selftest(b:int) -> int =
   (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 115 && pn_ub(b, 3) == 101 && pn_ub(b, 4) == 108 && pn_ub(b, 5) == 102 && pn_ub(b, 6) == 116 && pn_ub(b, 7) == 101 && pn_ub(b, 8) == 115 && pn_ub(b, 9) == 116 && pn_ub(b, 10) == 0) ? 1 : 0;
+/// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn pn_is_dry_run(b:int) -> int =
   (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 100 && pn_ub(b, 3) == 114 && pn_ub(b, 4) == 121 && pn_ub(b, 5) == 45 && pn_ub(b, 6) == 114 && pn_ub(b, 7) == 117 && pn_ub(b, 8) == 110 && pn_ub(b, 9) == 0) ? 1 : 0;
+/// Checks whether a CLI argument matches --apply.
 effect(mmap) fn pn_is_apply(b:int) -> int =
   (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 97 && pn_ub(b, 3) == 112 && pn_ub(b, 4) == 112 && pn_ub(b, 5) == 108 && pn_ub(b, 6) == 121 && pn_ub(b, 7) == 0) ? 1 : 0;
+/// Checks whether a CLI argument matches --state.
 effect(mmap) fn pn_is_state_flag(b:int) -> int =
   (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 115 && pn_ub(b, 3) == 116 && pn_ub(b, 4) == 97 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 101 && pn_ub(b, 7) == 0) ? 1 : 0;
 
+/// Populates the buffer with the default scan root path.
 effect(mmap) fn pn_fill_default_root(b:int) -> int =
   let _b0 = pn_sb(b, 0, 47) in
   let _b1 = pn_sb(b, 1, 115) in
@@ -39,6 +48,7 @@ effect(mmap) fn pn_fill_default_root(b:int) -> int =
   let _b12 = pn_sb(b, 12, 115) in
   let _z = pn_sb(b, 13, 0) in
   13 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _z) & 0);
+/// Populates the buffer with the default state file path.
 effect(mmap) fn pn_fill_default_state(b:int) -> int =
   let _b0 = pn_sb(b, 0, 47) in
   let _b1 = pn_sb(b, 1, 97) in
@@ -120,6 +130,7 @@ effect(mmap) fn pn_fill_default_state(b:int) -> int =
   let _z = pn_sb(b, 77, 0) in
   77 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _z) & 0);
 
+/// Appends the .gs-tmp temporary suffix to the path buffer.
 effect(mmap) fn pn_app_gstmp(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 46) in
   let _b1 = pn_sb(b, o + 1, 103) in
@@ -129,6 +140,7 @@ effect(mmap) fn pn_app_gstmp(b:int, o:int) -> int =
   let _b5 = pn_sb(b, o + 5, 109) in
   let _b6 = pn_sb(b, o + 6, 112) in
   o + 7 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6) & 0);
+/// Appends the success status JSON prefix to the output buffer.
 effect(mmap) fn pn_app_ok_pre(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 123) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -233,6 +245,7 @@ effect(mmap) fn pn_app_ok_pre(b:int, o:int) -> int =
   let _b100 = pn_sb(b, o + 100, 34) in
   let _b101 = pn_sb(b, o + 101, 58) in
   o + 102 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101) & 0);
+/// Appends the dry-run status JSON prefix to the output buffer.
 effect(mmap) fn pn_app_dr_pre(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 123) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -338,6 +351,7 @@ effect(mmap) fn pn_app_dr_pre(b:int, o:int) -> int =
   let _b101 = pn_sb(b, o + 101, 34) in
   let _b102 = pn_sb(b, o + 102, 58) in
   o + 103 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101 + _b102) & 0);
+/// Appends the I/O error status JSON prefix to the output buffer.
 effect(mmap) fn pn_app_io_pre(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 123) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -444,6 +458,7 @@ effect(mmap) fn pn_app_io_pre(b:int, o:int) -> int =
   let _b102 = pn_sb(b, o + 102, 34) in
   let _b103 = pn_sb(b, o + 103, 58) in
   o + 104 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101 + _b102 + _b103) & 0);
+/// Appends the closing JSON suffix for status output.
 effect(mmap) fn pn_app_out_end(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 44) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -485,6 +500,7 @@ effect(mmap) fn pn_app_out_end(b:int, o:int) -> int =
   let _b37 = pn_sb(b, o + 37, 125) in
   let _b38 = pn_sb(b, o + 38, 10) in
   o + 39 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38) & 0);
+/// Appends the opening JSON prefix for apply state output.
 effect(mmap) fn pn_app_j_pre(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 123) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -713,6 +729,7 @@ effect(mmap) fn pn_app_j_pre(b:int, o:int) -> int =
   let _b224 = pn_sb(b, o + 224, 34) in
   let _b225 = pn_sb(b, o + 225, 58) in
   o + 226 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101 + _b102 + _b103 + _b104 + _b105 + _b106 + _b107 + _b108 + _b109 + _b110 + _b111 + _b112 + _b113 + _b114 + _b115 + _b116 + _b117 + _b118 + _b119 + _b120 + _b121 + _b122 + _b123 + _b124 + _b125 + _b126 + _b127 + _b128 + _b129 + _b130 + _b131 + _b132 + _b133 + _b134 + _b135 + _b136 + _b137 + _b138 + _b139 + _b140 + _b141 + _b142 + _b143 + _b144 + _b145 + _b146 + _b147 + _b148 + _b149 + _b150 + _b151 + _b152 + _b153 + _b154 + _b155 + _b156 + _b157 + _b158 + _b159 + _b160 + _b161 + _b162 + _b163 + _b164 + _b165 + _b166 + _b167 + _b168 + _b169 + _b170 + _b171 + _b172 + _b173 + _b174 + _b175 + _b176 + _b177 + _b178 + _b179 + _b180 + _b181 + _b182 + _b183 + _b184 + _b185 + _b186 + _b187 + _b188 + _b189 + _b190 + _b191 + _b192 + _b193 + _b194 + _b195 + _b196 + _b197 + _b198 + _b199 + _b200 + _b201 + _b202 + _b203 + _b204 + _b205 + _b206 + _b207 + _b208 + _b209 + _b210 + _b211 + _b212 + _b213 + _b214 + _b215 + _b216 + _b217 + _b218 + _b219 + _b220 + _b221 + _b222 + _b223 + _b224 + _b225) & 0);
+/// Appends the middle JSON delimiter for apply state output.
 effect(mmap) fn pn_app_j_mid(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 44) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -734,6 +751,7 @@ effect(mmap) fn pn_app_j_mid(b:int, o:int) -> int =
   let _b17 = pn_sb(b, o + 17, 34) in
   let _b18 = pn_sb(b, o + 18, 58) in
   o + 19 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18) & 0);
+/// Appends the closing JSON suffix for apply state output.
 effect(mmap) fn pn_app_j_end(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 44) in
   let _b1 = pn_sb(b, o + 1, 34) in
@@ -755,29 +773,39 @@ effect(mmap) fn pn_app_j_end(b:int, o:int) -> int =
   let _b17 = pn_sb(b, o + 17, 10) in
   o + 18 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17) & 0);
 
+/// Returns 1 if the directory entry name is '.' or '..'.
 effect(mmap) fn pn_is_dot_or_dotdot(b:int, o:int) -> int =
   pn_ub(b, o) != 46 ? 0 :
   pn_ub(b, o + 1) == 0 ? 1 :
   (pn_ub(b, o + 1) == 46 && pn_ub(b, o + 2) == 0) ? 1 : 0;
 
+/// Checks whether a directory name matches a canonical namespace.
 effect(mmap) fn pn_is_canonical(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 79 && pn_ub(b, o + 1) == 102 && pn_ub(b, o + 2) == 102 && pn_ub(b, o + 3) == 105 && pn_ub(b, o + 4) == 99 && pn_ub(b, o + 5) == 101 && pn_ub(b, o + 6) == 32 && pn_ub(b, o + 7) == 77 && pn_ub(b, o + 8) == 97 && pn_ub(b, o + 9) == 110 && pn_ub(b, o + 10) == 97 && pn_ub(b, o + 11) == 103 && pn_ub(b, o + 12) == 101 && pn_ub(b, o + 13) == 114 && pn_ub(b, o + 14) == 115 && pn_ub(b, o + 15) == 0) ? 1 : 0;
 
+/// Matches the first workspace container directory name.
 effect(mmap) fn pn_wc_0(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 97 && pn_ub(b, o + 2) == 103 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 110 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 45 && pn_ub(b, o + 7) == 99 && pn_ub(b, o + 8) == 108 && pn_ub(b, o + 9) == 111 && pn_ub(b, o + 10) == 110 && pn_ub(b, o + 11) == 101 && pn_ub(b, o + 12) == 115 && pn_ub(b, o + 13) == 0) ? 1 : 0;
+/// Matches the second workspace container directory name.
 effect(mmap) fn pn_wc_1(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 97 && pn_ub(b, o + 2) == 103 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 110 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 45 && pn_ub(b, o + 7) == 119 && pn_ub(b, o + 8) == 111 && pn_ub(b, o + 9) == 114 && pn_ub(b, o + 10) == 107 && pn_ub(b, o + 11) == 115 && pn_ub(b, o + 12) == 112 && pn_ub(b, o + 13) == 97 && pn_ub(b, o + 14) == 99 && pn_ub(b, o + 15) == 101 && pn_ub(b, o + 16) == 115 && pn_ub(b, o + 17) == 0) ? 1 : 0;
+/// Matches the third workspace container directory name.
 effect(mmap) fn pn_wc_2(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 105 && pn_ub(b, o + 2) == 115 && pn_ub(b, o + 3) == 111 && pn_ub(b, o + 4) == 108 && pn_ub(b, o + 5) == 97 && pn_ub(b, o + 6) == 116 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 100 && pn_ub(b, o + 9) == 0) ? 1 : 0;
+/// Matches the fourth workspace container directory name.
 effect(mmap) fn pn_wc_3(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 119 && pn_ub(b, o + 2) == 111 && pn_ub(b, o + 3) == 114 && pn_ub(b, o + 4) == 107 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 114 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
+/// Matches the fifth workspace container directory name.
 effect(mmap) fn pn_wc_4(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 95 && pn_ub(b, o + 1) == 119 && pn_ub(b, o + 2) == 111 && pn_ub(b, o + 3) == 114 && pn_ub(b, o + 4) == 107 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 114 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
+/// Matches the sixth workspace container directory name.
 effect(mmap) fn pn_wc_5(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 119 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 107 && pn_ub(b, o + 4) == 116 && pn_ub(b, o + 5) == 114 && pn_ub(b, o + 6) == 101 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 115 && pn_ub(b, o + 9) == 0) ? 1 : 0;
+/// Matches the seventh workspace container directory name.
 effect(mmap) fn pn_wc_6(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 119 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 107 && pn_ub(b, o + 4) == 115 && pn_ub(b, o + 5) == 112 && pn_ub(b, o + 6) == 97 && pn_ub(b, o + 7) == 99 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
 
+/// Returns 1 if the name is a recognized workspace container directory.
 effect(mmap) fn pn_is_ws_container(b:int, o:int) -> int =
   pn_wc_0(b, o) == 1 ? 1 :
   pn_wc_1(b, o) == 1 ? 1 :
@@ -787,25 +815,35 @@ effect(mmap) fn pn_is_ws_container(b:int, o:int) -> int =
   pn_wc_5(b, o) == 1 ? 1 :
   pn_wc_6(b, o) == 1 ? 1 : 0;
 
+/// Matches the first pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_0(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 105 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 0) ? 1 : 0;
+/// Matches the second pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_1(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 110 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 100 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 95 && pn_ub(b, o + 5) == 109 && pn_ub(b, o + 6) == 111 && pn_ub(b, o + 7) == 100 && pn_ub(b, o + 8) == 117 && pn_ub(b, o + 9) == 108 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 115 && pn_ub(b, o + 12) == 0) ? 1 : 0;
+/// Matches the third pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_2(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 97 && pn_ub(b, o + 4) == 100 && pn_ub(b, o + 5) == 108 && pn_ub(b, o + 6) == 101 && pn_ub(b, o + 7) == 0) ? 1 : 0;
+/// Matches the fourth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_3(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 118 && pn_ub(b, o + 2) == 101 && pn_ub(b, o + 3) == 110 && pn_ub(b, o + 4) == 118 && pn_ub(b, o + 5) == 0) ? 1 : 0;
+/// Matches the fifth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_4(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 118 && pn_ub(b, o + 1) == 101 && pn_ub(b, o + 2) == 110 && pn_ub(b, o + 3) == 118 && pn_ub(b, o + 4) == 0) ? 1 : 0;
+/// Matches the sixth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_5(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 95 && pn_ub(b, o + 1) == 95 && pn_ub(b, o + 2) == 112 && pn_ub(b, o + 3) == 121 && pn_ub(b, o + 4) == 99 && pn_ub(b, o + 5) == 97 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 104 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 95 && pn_ub(b, o + 10) == 95 && pn_ub(b, o + 11) == 0) ? 1 : 0;
+/// Matches the seventh pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_6(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 112 && pn_ub(b, o + 2) == 121 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 101 && pn_ub(b, o + 5) == 115 && pn_ub(b, o + 6) == 116 && pn_ub(b, o + 7) == 95 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 97 && pn_ub(b, o + 10) == 99 && pn_ub(b, o + 11) == 104 && pn_ub(b, o + 12) == 101 && pn_ub(b, o + 13) == 0) ? 1 : 0;
+/// Matches the eighth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_7(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 109 && pn_ub(b, o + 2) == 121 && pn_ub(b, o + 3) == 112 && pn_ub(b, o + 4) == 121 && pn_ub(b, o + 5) == 95 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 97 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 104 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 0) ? 1 : 0;
+/// Matches the ninth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_8(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 114 && pn_ub(b, o + 2) == 117 && pn_ub(b, o + 3) == 102 && pn_ub(b, o + 4) == 102 && pn_ub(b, o + 5) == 95 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 97 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 104 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 0) ? 1 : 0;
 
+/// Returns 1 if the directory name should be pruned from traversal.
 effect(mmap) fn pn_is_pruned(b:int, o:int) -> int =
   pn_pr_0(b, o) == 1 ? 1 :
   pn_pr_1(b, o) == 1 ? 1 :
@@ -817,10 +855,12 @@ effect(mmap) fn pn_is_pruned(b:int, o:int) -> int =
   pn_pr_7(b, o) == 1 ? 1 :
   pn_pr_8(b, o) == 1 ? 1 : 0;
 
+/// Converts an ASCII byte to lowercase alphanumeric or 0.
 fn pn_to_alnum_lower(c:int) -> int =
   (c >= 65 && c <= 90) ? (c + 32) :
   ((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) ? c : 0;
 
+/// Processes one byte in the identifier normalization loop.
 effect(mmap) fn pn_norm_step(acc:int, _k:int, st:int) -> int =
   pn_r64(st, 48) != 0 ? acc : (
     let idx = pn_r64(st, 24) in
@@ -845,6 +885,7 @@ effect(mmap) fn pn_norm_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Normalizes a directory name into lowercase alphanumeric tokens.
 effect(mmap) fn pn_normalize(st:int, src:int, soff:int, nbuf:int) -> int =
   let _0 = pn_w64(st, 0, src) in
   let _1 = pn_w64(st, 8, soff) in
@@ -859,9 +900,11 @@ effect(mmap) fn pn_normalize(st:int, src:int, soff:int, nbuf:int) -> int =
   let _z = pn_sb(nbuf, nlen, 0) in
   nlen + ((_r + _z) & 0);
 
+/// Returns 1 if a byte index sits at a token boundary.
 effect(mmap) fn pn_bnd(b:int, nlen:int, plen:int) -> int =
   (nlen == plen || (nlen > plen && pn_ub(b, plen) == 45)) ? 1 : 0;
 
+/// Matches the forbidden office_manager namespace pattern.
 effect(mmap) fn pn_m_office_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 111 && pn_ub(b, 1) == 102 && pn_ub(b, 2) == 102 && pn_ub(b, 3) == 105 &&
    pn_ub(b, 4) == 99 && pn_ub(b, 5) == 101 && pn_ub(b, 6) == 45 && pn_ub(b, 7) == 109 &&
@@ -869,11 +912,13 @@ effect(mmap) fn pn_m_office_mgr(b:int, n:int) -> int =
    pn_ub(b, 12) == 101 && pn_ub(b, 13) == 114 &&
    (pn_bnd(b, n, 14) == 1 || (n >= 15 && pn_ub(b, 14) == 115 && pn_bnd(b, n, 15) == 1))) ? 1 : 0;
 
+/// Matches the forbidden office_mail namespace pattern.
 effect(mmap) fn pn_m_office_mail(b:int, n:int) -> int =
   (pn_ub(b, 0) == 111 && pn_ub(b, 1) == 102 && pn_ub(b, 2) == 102 && pn_ub(b, 3) == 105 &&
    pn_ub(b, 4) == 99 && pn_ub(b, 5) == 101 && pn_ub(b, 6) == 45 && pn_ub(b, 7) == 109 &&
    pn_ub(b, 8) == 97 && pn_ub(b, 9) == 105 && pn_ub(b, 10) == 108 && pn_bnd(b, n, 11) == 1) ? 1 : 0;
 
+/// Matches the forbidden logistics_manager namespace pattern.
 effect(mmap) fn pn_m_logistics_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 108 && pn_ub(b, 1) == 111 && pn_ub(b, 2) == 103 && pn_ub(b, 3) == 105 &&
    pn_ub(b, 4) == 115 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 105 && pn_ub(b, 7) == 99 &&
@@ -882,6 +927,7 @@ effect(mmap) fn pn_m_logistics_mgr(b:int, n:int) -> int =
    pn_ub(b, 16) == 114 &&
    (pn_bnd(b, n, 17) == 1 || (n >= 18 && pn_ub(b, 17) == 115 && pn_bnd(b, n, 18) == 1))) ? 1 : 0;
 
+/// Matches the forbidden sales_manager namespace pattern.
 effect(mmap) fn pn_m_sales_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 115 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 108 && pn_ub(b, 3) == 101 &&
    pn_ub(b, 4) == 115 && pn_ub(b, 5) == 45 && pn_ub(b, 6) == 109 && pn_ub(b, 7) == 97 &&
@@ -889,6 +935,7 @@ effect(mmap) fn pn_m_sales_mgr(b:int, n:int) -> int =
    pn_ub(b, 12) == 114 &&
    (pn_bnd(b, n, 13) == 1 || (n >= 14 && pn_ub(b, 13) == 115 && pn_bnd(b, n, 14) == 1))) ? 1 : 0;
 
+/// Matches the forbidden bank_account_manager namespace pattern.
 effect(mmap) fn pn_m_bank_account_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
    pn_ub(b, 4) == 45 && pn_ub(b, 5) == 97 && pn_ub(b, 6) == 99 && pn_ub(b, 7) == 99 &&
@@ -897,6 +944,7 @@ effect(mmap) fn pn_m_bank_account_mgr(b:int, n:int) -> int =
    pn_ub(b, 16) == 97 && pn_ub(b, 17) == 103 && pn_ub(b, 18) == 101 && pn_ub(b, 19) == 114 &&
    pn_bnd(b, n, 20) == 1) ? 1 : 0;
 
+/// Matches the forbidden bank_credit_manager namespace pattern.
 effect(mmap) fn pn_m_bank_credit_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
    pn_ub(b, 4) == 45 && pn_ub(b, 5) == 99 && pn_ub(b, 6) == 114 && pn_ub(b, 7) == 101 &&
@@ -904,6 +952,7 @@ effect(mmap) fn pn_m_bank_credit_mgr(b:int, n:int) -> int =
    pn_ub(b, 12) == 109 && pn_ub(b, 13) == 97 && pn_ub(b, 14) == 110 && pn_ub(b, 15) == 97 &&
    pn_ub(b, 16) == 103 && pn_ub(b, 17) == 101 && pn_ub(b, 18) == 114 && pn_bnd(b, n, 19) == 1) ? 1 : 0;
 
+/// Matches the forbidden banking_managers namespace pattern.
 effect(mmap) fn pn_m_banking_mgrs(b:int, n:int) -> int =
   (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
    pn_ub(b, 4) == 105 && pn_ub(b, 5) == 110 && pn_ub(b, 6) == 103 && pn_ub(b, 7) == 45 &&
@@ -911,6 +960,7 @@ effect(mmap) fn pn_m_banking_mgrs(b:int, n:int) -> int =
    pn_ub(b, 12) == 103 && pn_ub(b, 13) == 101 && pn_ub(b, 14) == 114 && pn_ub(b, 15) == 115 &&
    pn_bnd(b, n, 16) == 1) ? 1 : 0;
 
+/// Matches the forbidden executive_manager namespace pattern.
 effect(mmap) fn pn_m_exec_mgr(b:int, n:int) -> int =
   (pn_ub(b, 0) == 101 && pn_ub(b, 1) == 120 && pn_ub(b, 2) == 101 && pn_ub(b, 3) == 99 &&
    pn_ub(b, 4) == 117 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 105 && pn_ub(b, 7) == 118 &&
@@ -918,6 +968,7 @@ effect(mmap) fn pn_m_exec_mgr(b:int, n:int) -> int =
    pn_ub(b, 12) == 110 && pn_ub(b, 13) == 97 && pn_ub(b, 14) == 103 && pn_ub(b, 15) == 101 &&
    pn_ub(b, 16) == 114 && pn_bnd(b, n, 17) == 1) ? 1 : 0;
 
+/// Returns 1 if the normalized name matches any forbidden manager namespace.
 effect(mmap) fn pn_is_forbidden(b:int, n:int) -> int =
   n < 11 ? 0 :
   pn_m_office_mgr(b, n) == 1 ? 1 :
@@ -929,6 +980,7 @@ effect(mmap) fn pn_is_forbidden(b:int, n:int) -> int =
   pn_m_banking_mgrs(b, n) == 1 ? 1 :
   pn_m_exec_mgr(b, n) == 1 ? 1 : 0;
 
+/// Copies one byte of a C string during bounded copy.
 effect(mmap) fn pn_copy_step(acc:int, _k:int, st:int) -> int =
   pn_r64(st, 288) != 0 ? acc : (
     let pos = pn_r64(st, 280) in
@@ -945,6 +997,7 @@ effect(mmap) fn pn_copy_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Copies a NUL-terminated C string into a destination buffer.
 effect(mmap) fn pn_copy_cstr(st:int, src:int, dst:int, max_len:int) -> int =
   let _0 = pn_w64(st, 256, src) in
   let _1 = pn_w64(st, 264, dst) in
@@ -954,6 +1007,7 @@ effect(mmap) fn pn_copy_cstr(st:int, src:int, dst:int, max_len:int) -> int =
   let _r = iterate(pn_copy_step, max_len + 1, 0 + ((_0 + _1 + _2 + _3 + _4) & 0), st) in
   pn_r64(st, 280) + (_r & 0);
 
+/// Appends one byte of a C string during bounded append.
 effect(mmap) fn pn_app_step(acc:int, _k:int, st:int) -> int =
   pn_r64(st, 288) != 0 ? acc : (
     let pos = pn_r64(st, 280) in
@@ -974,6 +1028,7 @@ effect(mmap) fn pn_app_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Appends a NUL-terminated C string to a destination buffer.
 effect(mmap) fn pn_app_cstr(st:int, dst:int, off:int, cap:int, src:int) -> int =
   let _0 = pn_w64(st, 312, dst) in
   let _1 = pn_w64(st, 256, src) in
@@ -989,6 +1044,7 @@ effect(mmap) fn pn_app_cstr(st:int, dst:int, off:int, cap:int, src:int) -> int =
     noff + ((_r + _z) & 0)
   );
 
+/// Formats an unsigned 64-bit integer into reversed decimal digits.
 effect(mmap) fn pn_fmt_u64_rev(acc:int, _k:int, st:int) -> int =
   let v = pn_r64(st, 304) in
   v == 0 ? acc : (
@@ -1000,6 +1056,7 @@ effect(mmap) fn pn_fmt_u64_rev(acc:int, _k:int, st:int) -> int =
     acc + ((_w + _p + _v) & 0)
   );
 
+/// Reverses formatted decimal digits into the destination buffer.
 effect(mmap) fn pn_fmt_copy_rev(acc:int, _k:int, st:int) -> int =
   let i = pn_r64(st, 280) in
   let len = pn_r64(st, 272) in
@@ -1010,6 +1067,7 @@ effect(mmap) fn pn_fmt_copy_rev(acc:int, _k:int, st:int) -> int =
     acc + ((_w + _p) & 0)
   );
 
+/// Formats an unsigned 64-bit integer as decimal ASCII.
 effect(mmap) fn pn_fmt_u64(st:int, dst:int, off:int, v:int) -> int =
   v == 0 ? (
     let _w = pn_sb(dst, off, 48) in
@@ -1029,6 +1087,7 @@ effect(mmap) fn pn_fmt_u64(st:int, dst:int, off:int, v:int) -> int =
     off + len + (_cp & 0)
   );
 
+/// Joins a parent directory path and child entry name with '/'.
 effect(mmap) fn pn_join_path(st:int, pbuf:int, plen:int, dbuf:int, noff:int, cbuf:int) -> int =
   let _0 = pn_copy_cstr(st, pbuf, cbuf, 490) in
   let o1 = (plen > 0 && pn_ub(cbuf, plen - 1) == 47) ? plen : (
@@ -1038,6 +1097,7 @@ effect(mmap) fn pn_join_path(st:int, pbuf:int, plen:int, dbuf:int, noff:int, cbu
   let o2 = pn_app_cstr(st, cbuf, o1, 500, dbuf + noff) in
   o2 < 0 ? (0 - 1) : (o2 + (_0 & 0));
 
+/// Pushes a directory path onto the iterative DFS stack.
 effect(mmap) fn pn_stk_push(st:int, depth:int, path_ptr:int) -> int =
   let top = pn_r64(st, 200) in
   top >= 3800 ? (0 - 1) : (
@@ -1048,6 +1108,7 @@ effect(mmap) fn pn_stk_push(st:int, depth:int, path_ptr:int) -> int =
     0 + ((_d + _c + _t) & 0)
   );
 
+/// Writes a structured JSON status line to stdout.
 effect(mmap) fn pn_emit_status(st:int, obuf:int, kind:int) -> int =
   let o1 = kind == 0 ? pn_app_ok_pre(obuf, 0) :
            kind == 1 ? pn_app_dr_pre(obuf, 0) :
@@ -1057,6 +1118,7 @@ effect(mmap) fn pn_emit_status(st:int, obuf:int, kind:int) -> int =
   let o4 = pn_fmt_u64(st, obuf, o3, pn_r64(st, 192)) in
   pn_app_out_end(obuf, o4);
 
+/// Builds the JSON payload written during --apply state persistence.
 effect(mmap) fn pn_emit_apply_json(st:int, obuf:int) -> int =
   let o1 = pn_app_j_pre(obuf, 0) in
   let o2 = pn_fmt_u64(st, obuf, o1, pn_r64(st, 184)) in
@@ -1064,6 +1126,7 @@ effect(mmap) fn pn_emit_apply_json(st:int, obuf:int) -> int =
   let o4 = pn_fmt_u64(st, obuf, o3, pn_r64(st, 192)) in
   pn_app_j_end(obuf, o4);
 
+/// Atomically writes the guard state file via a temporary file and rename.
 effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, olen:int, tbuf:int) -> int =
   let sp = pn_r64(st, 168) in
   let sl = pn_copy_cstr(st, sp, tbuf, 3900) in
@@ -1088,6 +1151,7 @@ effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, ol
     )
   );
 
+/// Appends '/.git' to a directory path buffer.
 effect(mmap) fn pn_app_dotgit(b:int, o:int) -> int =
   let _b0 = pn_sb(b, o + 0, 47) in
   let _b1 = pn_sb(b, o + 1, 46) in
@@ -1098,6 +1162,7 @@ effect(mmap) fn pn_app_dotgit(b:int, o:int) -> int =
   o + 5 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5) & 0);
 
 // Returns 1 if <path>/.git is a regular file or directory (atomic git worktree/repo boundary).
+/// Returns 1 if the given directory contains a .git marker.
 effect(openat, mmap) fn pn_has_git_marker(st:int, cbuf:int, clen:int) -> int =
   let tbuf = st + 49152 in
   let _c = pn_copy_cstr(st, cbuf, tbuf, 3900) in
@@ -1109,6 +1174,7 @@ effect(openat, mmap) fn pn_has_git_marker(st:int, cbuf:int, clen:int) -> int =
     ((mode == 16384 || mode == 32768) ? 1 : 0) + ((_c + gl) & 0)
   );
 
+/// Processes a single linux_dirent64 record during directory scan.
 effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
   (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
     let pos = pn_r64(st, 112) in
@@ -1164,6 +1230,7 @@ effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Iterates over all directory entries returned by getdents64.
 effect(openat, mmap) fn pn_scan_dents_buf(st:int, dbuf:int, nbytes:int, nbuf:int) -> int =
   let _0 = pn_w64(st, 96, dbuf) in
   let _1 = pn_w64(st, 104, nbytes) in
@@ -1171,6 +1238,7 @@ effect(openat, mmap) fn pn_scan_dents_buf(st:int, dbuf:int, nbytes:int, nbuf:int
   let _3 = pn_w64(st, 120, nbuf) in
   iterate(pn_dent_step, 2048, 0 + ((_0 + _1 + _2 + _3) & 0), st);
 
+/// Reads and scans one batch of directory entries for an open fd.
 effect(openat, read, mmap) fn pn_dir_loop_step(acc:int, _k:int, st:int) -> int =
   (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
     let fd = pn_r64(st, 216) in
@@ -1181,6 +1249,7 @@ effect(openat, read, mmap) fn pn_dir_loop_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Pops and processes one directory from the iterative DFS stack.
 effect(openat, read, close, mmap) fn pn_dfs_step(acc:int, _k:int, st:int) -> int =
   (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
     let top = pn_r64(st, 200) in
@@ -1212,6 +1281,7 @@ effect(openat, read, close, mmap) fn pn_dfs_step(acc:int, _k:int, st:int) -> int
     )
   );
 
+/// Executes the full namespace guard scan and emits status/state output.
 effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
   let root_ptr = pn_r64(st, 160) in
   let _0 = pn_w64(st, 184, 0) in
@@ -1251,6 +1321,7 @@ effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
     )
   );
 
+/// Runs the built-in namespace classification and normalization self-tests.
 effect(mmap, write, exit_group) fn pn_selftest(st:int, dbuf:int, nbuf:int) -> int =
   let _0 = pn_sb(dbuf, 0, 83) in
   let _1 = pn_sb(dbuf, 1, 97) in
@@ -1287,10 +1358,12 @@ effect(mmap, write, exit_group) fn pn_selftest(st:int, dbuf:int, nbuf:int) -> in
     sys_exit(1 + (w & 0))
   );
 
+/// Writes a CLI argument error message and returns exit code 64.
 effect(mmap, write, exit_group) fn pn_args_err() -> int =
   let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_manager_project_namespace_guard\",\"salt\":135862,\"state\":\"ARGS_ERR\"}\n", 92) in
   sys_exit(64 + (w & 0));
 
+/// Parses a single command-line argument into runtime guard options.
 effect(mmap) fn pn_parse_step(acc:int, _k:int, st:int) -> int =
   let idx = pn_r64(st, 344) in
   let argc = pn_r64(st, 392) in
@@ -1331,6 +1404,7 @@ effect(mmap) fn pn_parse_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Entry point for de3_manager_project_namespace_guard CLI.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(2097152) in
   mem <= 0 ? sys_exit(2) :
