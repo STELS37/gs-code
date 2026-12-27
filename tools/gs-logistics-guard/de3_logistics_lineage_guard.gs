@@ -48,10 +48,7 @@ effect(mmap) fn lg_copy(st:int, dst:int, doff:int, src:int, soff:int, n:int) -> 
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn lg_is_selftest(p:int) -> int =
-  (lg_ub(p, 0) == 45 && lg_ub(p, 1) == 45 && lg_ub(p, 2) == 115 &&
-   lg_ub(p, 3) == 101 && lg_ub(p, 4) == 108 && lg_ub(p, 5) == 102 &&
-   lg_ub(p, 6) == 116 && lg_ub(p, 7) == 101 && lg_ub(p, 8) == 115 &&
-   lg_ub(p, 9) == 116 && lg_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && lg_ub(p, 8) == 115 && lg_ub(p, 9) == 116 && lg_ub(p, 10) == 0) ? 1 : 0;
 
 /// Reads file content in a loop until EOF or buffer capacity.
 effect(read, mmap) fn lg_read_loop(done:int, _k:int, st:int) -> int =
@@ -73,7 +70,7 @@ effect(mmap, fs_ro, openat, read, close) fn lg_read_fd(st:int, fd:int, dst:int, 
   );
 
 /// Matches the lineage_active key literal at buffer offset.
-effect(mmap) fn lg_m_lac(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 108 && lg_ub(b, o + 2) == 97 && lg_ub(b, o + 3) == 115 && lg_ub(b, o + 4) == 116 && lg_ub(b, o + 5) == 95 && lg_ub(b, o + 6) == 97 && lg_ub(b, o + 7) == 99 && lg_ub(b, o + 8) == 99 && lg_ub(b, o + 9) == 101 && lg_ub(b, o + 10) == 112 && lg_ub(b, o + 11) == 116 && lg_ub(b, o + 12) == 101 && lg_ub(b, o + 13) == 100 && lg_ub(b, o + 14) == 95 && lg_ub(b, o + 15) == 99 && lg_ub(b, o + 16) == 111 && lg_ub(b, o + 17) == 109 && lg_ub(b, o + 18) == 109 && lg_ub(b, o + 19) == 105 && lg_ub(b, o + 20) == 116 && lg_ub(b, o + 21) == 34 && lg_ub(b, o + 22) == 58 && lg_ub(b, o + 23) == 32 && lg_ub(b, o + 24) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_lac(b:int, o:int) -> int = (buf_u64(b, o) == 7161109836252408866 && buf_u64(b, o + 8) == 7160552319450375523 && buf_u64(b, o + 16) == 2322206441243241839 && lg_ub(b, o + 24) == 34) ? 1 : 0;
 /// Advances the search offset looking for the lineage_active key.
 effect(mmap) fn lg_fs_lac(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 25 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_lac(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -81,7 +78,7 @@ effect(mmap) fn lg_fs_lac(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_lac(st:int, hay:int, hlen:int) -> int =
   hlen < 25 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_lac, hlen - 24, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the lineage_guard key literal at buffer offset.
-effect(mmap) fn lg_m_lgr(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 108 && lg_ub(b, o + 2) == 97 && lg_ub(b, o + 3) == 115 && lg_ub(b, o + 4) == 116 && lg_ub(b, o + 5) == 95 && lg_ub(b, o + 6) == 103 && lg_ub(b, o + 7) == 111 && lg_ub(b, o + 8) == 111 && lg_ub(b, o + 9) == 100 && lg_ub(b, o + 10) == 95 && lg_ub(b, o + 11) == 114 && lg_ub(b, o + 12) == 101 && lg_ub(b, o + 13) == 108 && lg_ub(b, o + 14) == 101 && lg_ub(b, o + 15) == 97 && lg_ub(b, o + 16) == 115 && lg_ub(b, o + 17) == 101 && lg_ub(b, o + 18) == 34 && lg_ub(b, o + 19) == 58 && lg_ub(b, o + 20) == 32 && lg_ub(b, o + 21) == 34 && lg_ub(b, o + 22) == 47 && lg_ub(b, o + 23) == 111 && lg_ub(b, o + 24) == 112 && lg_ub(b, o + 25) == 116 && lg_ub(b, o + 26) == 47 && lg_ub(b, o + 27) == 108 && lg_ub(b, o + 28) == 111 && lg_ub(b, o + 29) == 103 && lg_ub(b, o + 30) == 105 && lg_ub(b, o + 31) == 115 && lg_ub(b, o + 32) == 116 && lg_ub(b, o + 33) == 105 && lg_ub(b, o + 34) == 99 && lg_ub(b, o + 35) == 115 && lg_ub(b, o + 36) == 45 && lg_ub(b, o + 37) == 109 && lg_ub(b, o + 38) == 97 && lg_ub(b, o + 39) == 110 && lg_ub(b, o + 40) == 97 && lg_ub(b, o + 41) == 103 && lg_ub(b, o + 42) == 101 && lg_ub(b, o + 43) == 114 && lg_ub(b, o + 44) == 45 && lg_ub(b, o + 45) == 116 && lg_ub(b, o + 46) == 111 && lg_ub(b, o + 47) == 112 && lg_ub(b, o + 48) == 111 && lg_ub(b, o + 49) == 108 && lg_ub(b, o + 50) == 111 && lg_ub(b, o + 51) == 103 && lg_ub(b, o + 52) == 121 && lg_ub(b, o + 53) == 47 && lg_ub(b, o + 54) == 114 && lg_ub(b, o + 55) == 101 && lg_ub(b, o + 56) == 108 && lg_ub(b, o + 57) == 101 && lg_ub(b, o + 58) == 97 && lg_ub(b, o + 59) == 115 && lg_ub(b, o + 60) == 101 && lg_ub(b, o + 61) == 115 && lg_ub(b, o + 62) == 47) ? 1 : 0;
+effect(mmap) fn lg_m_lgr(b:int, o:int) -> int = (buf_u64(b, o) == 8027489814567808034 && buf_u64(b, o + 8) == 7018134777293137007 && buf_u64(b, o + 16) == 8011659783925032307 && buf_u64(b, o + 24) == 8316291915170411632 && buf_u64(b, o + 32) == 7953758458889857396 && buf_u64(b, o + 40) == 8101821993204410209 && buf_u64(b, o + 48) == 7309957343648640111 && lg_ub(b, o + 56) == 108 && lg_ub(b, o + 57) == 101 && lg_ub(b, o + 58) == 97 && lg_ub(b, o + 59) == 115 && lg_ub(b, o + 60) == 101 && lg_ub(b, o + 61) == 115 && lg_ub(b, o + 62) == 47) ? 1 : 0;
 /// Advances the search offset looking for the lineage_guard key.
 effect(mmap) fn lg_fs_lgr(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 63 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_lgr(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -89,7 +86,7 @@ effect(mmap) fn lg_fs_lgr(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_lgr(st:int, hay:int, hlen:int) -> int =
   hlen < 63 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_lgr, hlen - 62, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the version key literal at buffer offset.
-effect(mmap) fn lg_m_ver(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 118 && lg_ub(b, o + 2) == 101 && lg_ub(b, o + 3) == 114 && lg_ub(b, o + 4) == 115 && lg_ub(b, o + 5) == 105 && lg_ub(b, o + 6) == 111 && lg_ub(b, o + 7) == 110 && lg_ub(b, o + 8) == 34 && lg_ub(b, o + 9) == 58 && lg_ub(b, o + 10) == 32 && lg_ub(b, o + 11) == 49) ? 1 : 0;
+effect(mmap) fn lg_m_ver(b:int, o:int) -> int = (buf_u64(b, o) == 7957695011148363298 && lg_ub(b, o + 8) == 34 && lg_ub(b, o + 9) == 58 && lg_ub(b, o + 10) == 32 && lg_ub(b, o + 11) == 49) ? 1 : 0;
 /// Advances the search offset looking for the version key.
 effect(mmap) fn lg_fs_ver(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 12 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_ver(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -97,7 +94,7 @@ effect(mmap) fn lg_fs_ver(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_ver(st:int, hay:int, hlen:int) -> int =
   hlen < 12 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_ver, hlen - 11, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the scope key literal at buffer offset.
-effect(mmap) fn lg_m_sc(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 115 && lg_ub(b, o + 2) == 111 && lg_ub(b, o + 3) == 117 && lg_ub(b, o + 4) == 114 && lg_ub(b, o + 5) == 99 && lg_ub(b, o + 6) == 101 && lg_ub(b, o + 7) == 95 && lg_ub(b, o + 8) == 99 && lg_ub(b, o + 9) == 111 && lg_ub(b, o + 10) == 109 && lg_ub(b, o + 11) == 109 && lg_ub(b, o + 12) == 105 && lg_ub(b, o + 13) == 116 && lg_ub(b, o + 14) == 34 && lg_ub(b, o + 15) == 58 && lg_ub(b, o + 16) == 32 && lg_ub(b, o + 17) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_sc(b:int, o:int) -> int = (buf_u64(b, o) == 6874009749498589986 && buf_u64(b, o + 8) == 4189038599564259171 && lg_ub(b, o + 16) == 32 && lg_ub(b, o + 17) == 34) ? 1 : 0;
 /// Advances the search offset looking for the scope key.
 effect(mmap) fn lg_fs_sc(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 18 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_sc(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -105,7 +102,7 @@ effect(mmap) fn lg_fs_sc(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_sc(st:int, hay:int, hlen:int) -> int =
   hlen < 18 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_sc, hlen - 17, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the trace key literal at buffer offset.
-effect(mmap) fn lg_m_trc(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 116 && lg_ub(b, o + 2) == 111 && lg_ub(b, o + 3) == 112 && lg_ub(b, o + 4) == 111 && lg_ub(b, o + 5) == 108 && lg_ub(b, o + 6) == 111 && lg_ub(b, o + 7) == 103 && lg_ub(b, o + 8) == 121 && lg_ub(b, o + 9) == 95 && lg_ub(b, o + 10) == 114 && lg_ub(b, o + 11) == 101 && lg_ub(b, o + 12) == 108 && lg_ub(b, o + 13) == 101 && lg_ub(b, o + 14) == 97 && lg_ub(b, o + 15) == 115 && lg_ub(b, o + 16) == 101 && lg_ub(b, o + 17) == 95 && lg_ub(b, o + 18) == 99 && lg_ub(b, o + 19) == 111 && lg_ub(b, o + 20) == 109 && lg_ub(b, o + 21) == 109 && lg_ub(b, o + 22) == 105 && lg_ub(b, o + 23) == 116 && lg_ub(b, o + 24) == 34 && lg_ub(b, o + 25) == 58 && lg_ub(b, o + 26) == 32 && lg_ub(b, o + 27) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_trc(b:int, o:int) -> int = (buf_u64(b, o) == 7453295134204982306 && buf_u64(b, o + 8) == 8314037903335513977 && buf_u64(b, o + 16) == 8388356097741905765 && lg_ub(b, o + 24) == 34 && lg_ub(b, o + 25) == 58 && lg_ub(b, o + 26) == 32 && lg_ub(b, o + 27) == 34) ? 1 : 0;
 /// Advances the search offset looking for the trace key.
 effect(mmap) fn lg_fs_trc(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 28 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_trc(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -113,7 +110,7 @@ effect(mmap) fn lg_fs_trc(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_trc(st:int, hay:int, hlen:int) -> int =
   hlen < 28 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_trc, hlen - 27, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the active key literal at buffer offset.
-effect(mmap) fn lg_m_act(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 97 && lg_ub(b, o + 2) == 99 && lg_ub(b, o + 3) == 116 && lg_ub(b, o + 4) == 105 && lg_ub(b, o + 5) == 118 && lg_ub(b, o + 6) == 97 && lg_ub(b, o + 7) == 116 && lg_ub(b, o + 8) == 105 && lg_ub(b, o + 9) == 111 && lg_ub(b, o + 10) == 110 && lg_ub(b, o + 11) == 95 && lg_ub(b, o + 12) == 115 && lg_ub(b, o + 13) == 116 && lg_ub(b, o + 14) == 97 && lg_ub(b, o + 15) == 116 && lg_ub(b, o + 16) == 101 && lg_ub(b, o + 17) == 34 && lg_ub(b, o + 18) == 58 && lg_ub(b, o + 19) == 32 && lg_ub(b, o + 20) == 34 && lg_ub(b, o + 21) == 80 && lg_ub(b, o + 22) == 82 && lg_ub(b, o + 23) == 73 && lg_ub(b, o + 24) == 77 && lg_ub(b, o + 25) == 65 && lg_ub(b, o + 26) == 82 && lg_ub(b, o + 27) == 89 && lg_ub(b, o + 28) == 95 && lg_ub(b, o + 29) == 67 && lg_ub(b, o + 30) == 65 && lg_ub(b, o + 31) == 78 && lg_ub(b, o + 32) == 79 && lg_ub(b, o + 33) == 78 && lg_ub(b, o + 34) == 73 && lg_ub(b, o + 35) == 67 && lg_ub(b, o + 36) == 65 && lg_ub(b, o + 37) == 76 && lg_ub(b, o + 38) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_act(b:int, o:int) -> int = (buf_u64(b, o) == 8386114176436887842 && buf_u64(b, o + 8) == 8386112020011708265 && buf_u64(b, o + 16) == 5283373420358804069 && buf_u64(b, o + 24) == 5638862285244088653 && lg_ub(b, o + 32) == 79 && lg_ub(b, o + 33) == 78 && lg_ub(b, o + 34) == 73 && lg_ub(b, o + 35) == 67 && lg_ub(b, o + 36) == 65 && lg_ub(b, o + 37) == 76 && lg_ub(b, o + 38) == 34) ? 1 : 0;
 /// Advances the search offset looking for the active key.
 effect(mmap) fn lg_fs_act(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 39 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_act(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -121,7 +118,7 @@ effect(mmap) fn lg_fs_act(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_act(st:int, hay:int, hlen:int) -> int =
   hlen < 39 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_act, hlen - 38, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the migration key literal at buffer offset.
-effect(mmap) fn lg_m_mig(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 109 && lg_ub(b, o + 2) == 105 && lg_ub(b, o + 3) == 103 && lg_ub(b, o + 4) == 114 && lg_ub(b, o + 5) == 97 && lg_ub(b, o + 6) == 116 && lg_ub(b, o + 7) == 105 && lg_ub(b, o + 8) == 111 && lg_ub(b, o + 9) == 110 && lg_ub(b, o + 10) == 95 && lg_ub(b, o + 11) == 115 && lg_ub(b, o + 12) == 116 && lg_ub(b, o + 13) == 97 && lg_ub(b, o + 14) == 116 && lg_ub(b, o + 15) == 101 && lg_ub(b, o + 16) == 34 && lg_ub(b, o + 17) == 58 && lg_ub(b, o + 18) == 32 && lg_ub(b, o + 19) == 34 && lg_ub(b, o + 20) == 67 && lg_ub(b, o + 21) == 76 && lg_ub(b, o + 22) == 79 && lg_ub(b, o + 23) == 83 && lg_ub(b, o + 24) == 69 && lg_ub(b, o + 25) == 68 && lg_ub(b, o + 26) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_mig(b:int, o:int) -> int = (buf_u64(b, o) == 7598805615269997858 && buf_u64(b, o + 8) == 7310575247908892271 && buf_u64(b, o + 16) == 6003100679527217698 && lg_ub(b, o + 24) == 69 && lg_ub(b, o + 25) == 68 && lg_ub(b, o + 26) == 34) ? 1 : 0;
 /// Advances the search offset looking for the migration key.
 effect(mmap) fn lg_fs_mig(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 27 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_mig(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -129,7 +126,7 @@ effect(mmap) fn lg_fs_mig(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_mig(st:int, hay:int, hlen:int) -> int =
   hlen < 27 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_mig, hlen - 26, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the state key literal at buffer offset.
-effect(mmap) fn lg_m_st(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 115 && lg_ub(b, o + 2) == 116 && lg_ub(b, o + 3) == 97 && lg_ub(b, o + 4) == 116 && lg_ub(b, o + 5) == 101 && lg_ub(b, o + 6) == 34 && lg_ub(b, o + 7) == 58 && lg_ub(b, o + 8) == 32 && lg_ub(b, o + 9) == 34 && lg_ub(b, o + 10) == 67 && lg_ub(b, o + 11) == 65 && lg_ub(b, o + 12) == 78 && lg_ub(b, o + 13) == 79 && lg_ub(b, o + 14) == 78 && lg_ub(b, o + 15) == 73 && lg_ub(b, o + 16) == 67 && lg_ub(b, o + 17) == 65 && lg_ub(b, o + 18) == 76 && lg_ub(b, o + 19) == 95 && lg_ub(b, o + 20) == 68 && lg_ub(b, o + 21) == 69 && lg_ub(b, o + 22) == 51 && lg_ub(b, o + 23) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_st(b:int, o:int) -> int = (buf_u64(b, o) == 4189022153933615906 && buf_u64(b, o + 8) == 5282246610473132576 && buf_u64(b, o + 16) == 2464389581060718915) ? 1 : 0;
 /// Advances the search offset looking for the state key.
 effect(mmap) fn lg_fs_st(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 24 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_st(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -137,7 +134,7 @@ effect(mmap) fn lg_fs_st(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_st(st:int, hay:int, hlen:int) -> int =
   hlen < 24 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_st, hlen - 23, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the owner key literal at buffer offset.
-effect(mmap) fn lg_m_own(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 111 && lg_ub(b, o + 2) == 119 && lg_ub(b, o + 3) == 110 && lg_ub(b, o + 4) == 101 && lg_ub(b, o + 5) == 114 && lg_ub(b, o + 6) == 95 && lg_ub(b, o + 7) == 97 && lg_ub(b, o + 8) == 117 && lg_ub(b, o + 9) == 116 && lg_ub(b, o + 10) == 104 && lg_ub(b, o + 11) == 111 && lg_ub(b, o + 12) == 114 && lg_ub(b, o + 13) == 105 && lg_ub(b, o + 14) == 116 && lg_ub(b, o + 15) == 121 && lg_ub(b, o + 16) == 34 && lg_ub(b, o + 17) == 58 && lg_ub(b, o + 18) == 32 && lg_ub(b, o + 19) == 34 && lg_ub(b, o + 20) == 68 && lg_ub(b, o + 21) == 69 && lg_ub(b, o + 22) == 51 && lg_ub(b, o + 23) == 95 && lg_ub(b, o + 24) == 79 && lg_ub(b, o + 25) == 78 && lg_ub(b, o + 26) == 76 && lg_ub(b, o + 27) == 89 && lg_ub(b, o + 28) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_own(b:int, o:int) -> int = (buf_u64(b, o) == 7016452524437106466 && buf_u64(b, o + 8) == 8751735916104021109 && buf_u64(b, o + 16) == 6859902816348027426 && lg_ub(b, o + 24) == 79 && lg_ub(b, o + 25) == 78 && lg_ub(b, o + 26) == 76 && lg_ub(b, o + 27) == 89 && lg_ub(b, o + 28) == 34) ? 1 : 0;
 /// Advances the search offset looking for the owner key.
 effect(mmap) fn lg_fs_own(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 29 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_own(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -145,7 +142,7 @@ effect(mmap) fn lg_fs_own(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_own(st:int, hay:int, hlen:int) -> int =
   hlen < 29 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_own, hlen - 28, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the authority key literal at buffer offset.
-effect(mmap) fn lg_m_auth(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 97 && lg_ub(b, o + 2) == 117 && lg_ub(b, o + 3) == 116 && lg_ub(b, o + 4) == 104 && lg_ub(b, o + 5) == 111 && lg_ub(b, o + 6) == 114 && lg_ub(b, o + 7) == 105 && lg_ub(b, o + 8) == 116 && lg_ub(b, o + 9) == 121 && lg_ub(b, o + 10) == 34 && lg_ub(b, o + 11) == 58 && lg_ub(b, o + 12) == 32 && lg_ub(b, o + 13) == 34 && lg_ub(b, o + 14) == 78 && lg_ub(b, o + 15) == 65 && lg_ub(b, o + 16) == 84 && lg_ub(b, o + 17) == 73 && lg_ub(b, o + 18) == 86 && lg_ub(b, o + 19) == 69 && lg_ub(b, o + 20) == 95 && lg_ub(b, o + 21) == 79 && lg_ub(b, o + 22) == 78 && lg_ub(b, o + 23) == 76 && lg_ub(b, o + 24) == 89 && lg_ub(b, o + 25) == 34) ? 1 : 0;
+effect(mmap) fn lg_m_auth(b:int, o:int) -> int = (buf_u64(b, o) == 7598258015748579618 && buf_u64(b, o + 8) == 4705736182458382708 && buf_u64(b, o + 16) == 5498419465669724500 && lg_ub(b, o + 24) == 89 && lg_ub(b, o + 25) == 34) ? 1 : 0;
 /// Advances the search offset looking for the authority key.
 effect(mmap) fn lg_fs_auth(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 26 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_auth(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -153,7 +150,7 @@ effect(mmap) fn lg_fs_auth(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_auth(st:int, hay:int, hlen:int) -> int =
   hlen < 26 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_auth, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the boot_tag key literal at buffer offset.
-effect(mmap) fn lg_m_bt(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 98 && lg_ub(b, o + 2) == 114 && lg_ub(b, o + 3) == 111 && lg_ub(b, o + 4) == 119 && lg_ub(b, o + 5) == 115 && lg_ub(b, o + 6) == 101 && lg_ub(b, o + 7) == 114 && lg_ub(b, o + 8) == 95 && lg_ub(b, o + 9) == 116 && lg_ub(b, o + 10) == 114 && lg_ub(b, o + 11) == 97 && lg_ub(b, o + 12) == 110 && lg_ub(b, o + 13) == 115 && lg_ub(b, o + 14) == 112 && lg_ub(b, o + 15) == 111 && lg_ub(b, o + 16) == 114 && lg_ub(b, o + 17) == 116 && lg_ub(b, o + 18) == 34 && lg_ub(b, o + 19) == 58 && lg_ub(b, o + 20) == 32 && lg_ub(b, o + 21) == 102 && lg_ub(b, o + 22) == 97 && lg_ub(b, o + 23) == 108 && lg_ub(b, o + 24) == 115 && lg_ub(b, o + 25) == 101) ? 1 : 0;
+effect(mmap) fn lg_m_bt(b:int, o:int) -> int = (buf_u64(b, o) == 8243121649779630626 && buf_u64(b, o + 8) == 8030045053520082015 && buf_u64(b, o + 16) == 7809635517437473906 && lg_ub(b, o + 24) == 115 && lg_ub(b, o + 25) == 101) ? 1 : 0;
 /// Advances the search offset looking for the boot_tag key.
 effect(mmap) fn lg_fs_bt(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 26 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_bt(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
@@ -161,7 +158,7 @@ effect(mmap) fn lg_fs_bt(acc:int, i:int, st:int) -> int =
 effect(mmap) fn lg_find_bt(st:int, hay:int, hlen:int) -> int =
   hlen < 26 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_bt, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the fallback key literal at buffer offset.
-effect(mmap) fn lg_m_fb(b:int, o:int) -> int = (lg_ub(b, o + 0) == 34 && lg_ub(b, o + 1) == 102 && lg_ub(b, o + 2) == 97 && lg_ub(b, o + 3) == 108 && lg_ub(b, o + 4) == 108 && lg_ub(b, o + 5) == 98 && lg_ub(b, o + 6) == 97 && lg_ub(b, o + 7) == 99 && lg_ub(b, o + 8) == 107 && lg_ub(b, o + 9) == 95 && lg_ub(b, o + 10) == 116 && lg_ub(b, o + 11) == 111 && lg_ub(b, o + 12) == 95 && lg_ub(b, o + 13) == 98 && lg_ub(b, o + 14) == 114 && lg_ub(b, o + 15) == 111 && lg_ub(b, o + 16) == 119 && lg_ub(b, o + 17) == 115 && lg_ub(b, o + 18) == 101 && lg_ub(b, o + 19) == 114 && lg_ub(b, o + 20) == 34 && lg_ub(b, o + 21) == 58 && lg_ub(b, o + 22) == 32 && lg_ub(b, o + 23) == 102 && lg_ub(b, o + 24) == 97 && lg_ub(b, o + 25) == 108 && lg_ub(b, o + 26) == 115 && lg_ub(b, o + 27) == 101) ? 1 : 0;
+effect(mmap) fn lg_m_fb(b:int, o:int) -> int = (buf_u64(b, o) == 7161113100310111778 && buf_u64(b, o + 8) == 8030589247586328427 && buf_u64(b, o + 16) == 7358945710745940855 && lg_ub(b, o + 24) == 97 && lg_ub(b, o + 25) == 108 && lg_ub(b, o + 26) == 115 && lg_ub(b, o + 27) == 101) ? 1 : 0;
 /// Advances the search offset looking for the fallback key.
 effect(mmap) fn lg_fs_fb(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc : ((i + 28 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_fb(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
