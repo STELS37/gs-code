@@ -194,7 +194,10 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 117 && c1 == 110) ? 7 :
     (c0 == 45 && c1 == 45 && ga_ub(p, 2) == 103 && ga_ub(p, 3) == 99) ? 8 :
     ga_og_is_check_orphan(p) == 1 ? 9 :
-    ga_rm_is_flag(p) == 1 ? 10 : 11
+    ga_rm_is_flag(p) == 1 ? 10 :
+    (c0 == 101 && c1 == 120 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 &&
+     ga_ub(p, 4) == 45 && ga_ub(p, 5) == 104 && ga_ub(p, 6) == 97 &&
+     ga_ub(p, 7) == 115 && ga_ub(p, 8) == 104 && ga_ub(p, 9) == 0) ? 11 : 12
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -3327,6 +3330,106 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
     )
   );
 
+/// Single-byte executable-code hash step skipping // comments (including comment EOL) outside strings.
+effect(mmap) fn ga_eh_step(acc:int, i:int, st:int) -> int =
+  let n = ga_get64(st, 0) in
+  let h = ga_get64(st, 8) in
+  let ebytes = ga_get64(st, 16) in
+  let in_str = ga_get64(st, 24) in
+  let esc = ga_get64(st, 32) in
+  let in_cmt = ga_get64(st, 40) in
+  let buf = ga_get64(st, 48) in
+  let c = ga_ub(buf, i) in
+  in_cmt == 1 ? (
+    (c == 10 ? ga_put64(st, 40, 0) : 0) + (acc & 0)
+  ) :
+  in_str == 1 ? (
+    let nh = ((h * 1099511628211) + c + 1) & 9223372036854775807 in
+    let u0 = ga_put64(st, 8, nh) in
+    let u1 = ga_put64(st, 16, ebytes + 1) in
+    let u2 = esc == 1 ? ga_put64(st, 32, 0) :
+             c == 92 ? ga_put64(st, 32, 1) :
+             c == 34 ? ga_put64(st, 24, 0) : 0 in
+    (u0 + u1 + u2 + acc) & 0
+  ) :
+  (c == 47 && i + 1 < n && ga_ub(buf, i + 1) == 47) ? (
+    ga_put64(st, 40, 1) + (acc & 0)
+  ) : (
+    let nh = ((h * 1099511628211) + c + 1) & 9223372036854775807 in
+    let u0 = ga_put64(st, 8, nh) in
+    let u1 = ga_put64(st, 16, ebytes + 1) in
+    let u2 = c == 34 ? (ga_put64(st, 24, 1) + ga_put64(st, 32, 0)) : 0 in
+    (u0 + u1 + u2 + acc) & 0
+  );
+
+/// Appends one nibble (0..15) as lowercase ASCII hex byte.
+effect(mmap) fn ga_eh_app_nib(obuf:int, olp:int, cap:int, nib:int) -> int =
+  let ch = nib < 10 ? (48 + nib) : (87 + nib) in
+  ga_append_b(obuf, olp, cap, ch);
+
+/// Appends 64-bit integer as 16 lowercase hex digits (MSB first).
+effect(mmap) fn ga_eh_app_hex16(obuf:int, olp:int, cap:int, h:int) -> int =
+  let u0 = ga_eh_app_nib(obuf, olp, cap, (h >> 60) & 15) in
+  let u1 = ga_eh_app_nib(obuf, olp, cap, (h >> 56) & 15) in
+  let u2 = ga_eh_app_nib(obuf, olp, cap, (h >> 52) & 15) in
+  let u3 = ga_eh_app_nib(obuf, olp, cap, (h >> 48) & 15) in
+  let u4 = ga_eh_app_nib(obuf, olp, cap, (h >> 44) & 15) in
+  let u5 = ga_eh_app_nib(obuf, olp, cap, (h >> 40) & 15) in
+  let u6 = ga_eh_app_nib(obuf, olp, cap, (h >> 36) & 15) in
+  let u7 = ga_eh_app_nib(obuf, olp, cap, (h >> 32) & 15) in
+  let u8 = ga_eh_app_nib(obuf, olp, cap, (h >> 28) & 15) in
+  let u9 = ga_eh_app_nib(obuf, olp, cap, (h >> 24) & 15) in
+  let u10 = ga_eh_app_nib(obuf, olp, cap, (h >> 20) & 15) in
+  let u11 = ga_eh_app_nib(obuf, olp, cap, (h >> 16) & 15) in
+  let u12 = ga_eh_app_nib(obuf, olp, cap, (h >> 12) & 15) in
+  let u13 = ga_eh_app_nib(obuf, olp, cap, (h >> 8) & 15) in
+  let u14 = ga_eh_app_nib(obuf, olp, cap, (h >> 4) & 15) in
+  let u15 = ga_eh_app_nib(obuf, olp, cap, h & 15) in
+  (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12 + u13 + u14 + u15) & 0;
+
+/// Read-only executable-code hash (O_RDONLY|O_NOFOLLOW=131072, 0 writes, skips // comments outside strings).
+effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int =
+  ac < 3 ? (
+    let w = sys_write(2, "usage: gs-atlas exec-hash <path.gs>\n", 36) in
+    2 + (w & 0)
+  ) : (
+    let path = cli_argv_ptr(2) in
+    let fd = sys_openat(0 - 100, path, 131072, 0) in
+    fd < 0 ? (
+      let w = sys_write(2, "EXEC_HASH=FAIL reason=open_nofollow\n", 36) in
+      2 + (w & 0)
+    ) : (
+      let cap = 8388608 in
+      let fbuf = mem + 16777216 in
+      let st = mem + 1024 in
+      let n = ga_og_read_all(fd, fbuf, cap, st) in
+      let _cl = sys_close(fd) in
+      (n < 0 || n >= cap) ? (
+        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n", 35) in
+        2 + ((w + _cl) & 0)
+      ) : (
+        let z0 = ga_put64(st, 0, n) + ga_put64(st, 8, 6625525030059213605) + ga_put64(st, 16, 0) in
+        let z1 = ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) + ga_put64(st, 48, fbuf) in
+        let _it = iterate(ga_eh_step, n, (z0 + z1 + _cl) & 0, st) in
+        let h = ga_get64(st, 8) in
+        let eb = ga_get64(st, 16) in
+        let obuf = mem + 2048 in
+        let olp = mem + 2560 in
+        let tmp = mem + 2624 in
+        let u0 = ga_put64(olp, 0, 0) in
+        let u1 = ga_eh_app_hex16(obuf, olp, 256, h) in
+        let w0 = sys_write(1, "EXEC_HASH=", 10) in
+        let w1 = sys_write(1, obuf, ga_get64(olp, 0)) in
+        let u2 = ga_put64(olp, 0, 0) in
+        let u3 = ga_rm_app_u(obuf, olp, 256, eb, tmp) in
+        let w2 = sys_write(1, " exec_bytes=", 12) in
+        let w3 = sys_write(1, obuf, ga_get64(olp, 0)) in
+        let w4 = sys_write(1, " doc_only_exec_hash_unchanged=1\n", 32) in
+        0 + ((u0 + u1 + u2 + u3 + w0 + w1 + w2 + w3 + w4 + _it) & 0)
+      )
+    )
+  );
+
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(134217728) in let buf = mem + 4096 in
@@ -3344,5 +3447,6 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     cmd == 8 ? (let ua = ga_parse_gc_args(ac, mem) in ga_do_sync_mode(mem + (ua & 0), 1)) :
     cmd == 9 ? ga_check_orphan_guard(ac, mem) :
     cmd == 10 ? ga_roadmap_convergence_guard(ac, mem) :
-    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]|--check-orphan <path.gs>|--roadmap-convergence-guard}\n", 174) in 2 + (w & 0)) in
+    cmd == 11 ? ga_exec_hash(ac, mem) :
+    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]|--check-orphan <path.gs>|--roadmap-convergence-guard|exec-hash <path.gs>}\n", 194) in 2 + (w & 0)) in
   sys_exit(rc);

@@ -2892,7 +2892,6 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     )
   );
 
-effect(mmap, write)
 /// Copy one argv pointer into child execve vector.
 effect(mmap) fn gm_ev_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
@@ -3102,7 +3101,6 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     gm_p5c_exec_vec(mem, o32_bin + ((_ac + _ae) & 0), av)
   );
 
-effect(mmap, write, exit_group)
 /// Accumulate CI stats counter for one input row.
 effect(mmap, write) fn gm_p5c_cistats_step(mode:int, i:int, ctx:int) -> int =
   mode < 0 ? mode : (
@@ -3236,7 +3234,6 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
 // Hosts check (extracted from gs_main.gs S2 ceiling), lint/audit-tree/audit-tmp/exec-det,
 // canon, target-route, and test dispatch.
 
-effect(mmap)
 
 
 /// Copy one argv pointer for auxiliary tool invocation.
@@ -3805,7 +3802,6 @@ effect(mmap) fn ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
 effect(mmap) fn ga_is_infer_abi(p:int) -> int =
   (buf_u64(p, 0) == 7088997257808604777 && ((buf_u64(p, 8) & 65535) == 105)) ? 1 : 0;
 
-effect(mmap)
 /// Infer entry ABI signature and flags from a .gs source file.
 effect(mmap, fs_rw, read, write, close, exit_group) fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
   argc <= base ? (
@@ -4774,7 +4770,6 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 // === IN-PROCESS EMBED: shared_sha256_pure.gs + gs_unified.gs (Phase 6K) ===
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
@@ -5897,7 +5892,7 @@ fn cp_scan_step(acc:int, i:int, st:int) -> int =
       let is_eff = (is_bol == 1 && c == 101 && i + 6 < n && buf_byte(buf, i + 1) == 102 && buf_byte(buf, i + 2) == 102 && buf_byte(buf, i + 3) == 101 && buf_byte(buf, i + 4) == 99 && buf_byte(buf, i + 5) == 116 && buf_byte(buf, i + 6) == 40) ? 1 : 0 in
       let _nf = (is_fn == 1 || is_eff == 1) ? (
         let d_bad = (buf_u64(st, 40) != 0 || buf_u64(st, 48) != 0 || buf_u64(st, 56) != 0) ? 1 : 0 in
-        let p_bad = (is_fn == 1 && buf_u64(st, 80) == 1 && buf_u64(st, 88) != 59) ? 1 : 0 in
+        let p_bad = ((is_fn == 1 || is_eff == 1) && buf_u64(st, 80) == 1 && buf_u64(st, 88) != 59) ? 1 : 0 in
         let _e = (d_bad == 1 || p_bad == 1) ? buf_set_u64(st, 72, 1) : 0 in
         buf_set_u64(st, 80, 1) + (_e & 0)
       ) : 0 in
@@ -5907,7 +5902,7 @@ fn cp_scan_step(acc:int, i:int, st:int) -> int =
     )
   );
 
-/// Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 4/4).
+/// Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
 effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int, argc:int, base:int, mode:int) -> int =
   let st = mem + 32768 in
   let tb = mem + 33280 in
@@ -5928,9 +5923,13 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
     let _r4 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 43) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
     let _i4 = iterate(cp_scan_step, 43, (_p4 + _r4 + _i3) & 0, st) in
     let ok4 = (buf_u64(st, 40) == 0 && buf_u64(st, 48) == 0 && buf_u64(st, 56) == 0 && buf_u64(st, 64) == 0 && buf_u64(st, 72) == 0) ? 1 : 0 in
-    let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1) ? 1 : 0 in
-    let _w = ok == 1 ? sys_write(1, "PROJ_SELFTEST=PASS 4/4\n", 23) : sys_write(2, "PROJ_SELFTEST=FAIL\n", 19) in
-    sys_exit((ok == 1 ? 0 : 1) + ((_w + _i4) & 0))
+    let _p5 = buf_set_u64(tb, 0, 3251644184366444134) + buf_set_u64(tb, 8, 2323048667233722430) + buf_set_u64(tb, 16, 7162243372370508593) + buf_set_u64(tb, 24, 732239978174425204) + buf_set_u64(tb, 32, 3251644184383221350) + buf_set_u64(tb, 40, 2323048667233722430) + buf_set_u64(tb, 48, 670514) in
+    let _r5 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 51) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+    let _i5 = iterate(cp_scan_step, 51, (_p5 + _r5 + _i4) & 0, st) in
+    let ok5 = buf_u64(st, 72) == 1 ? 1 : 0 in
+    let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1 && ok5 == 1) ? 1 : 0 in
+    let _w = ok == 1 ? sys_write(1, "PROJ_SELFTEST=PASS 5/5\n", 23) : sys_write(2, "PROJ_SELFTEST=FAIL\n", 19) in
+    sys_exit((ok == 1 ? 0 : 1) + ((_w + _i5) & 0))
   ) :
   argc <= base ? (
     let _w = sys_write(2, "WHAT: missing file path for '--check-projection'\nUSAGE: gs --check-projection <file.gs>\n", 88) in
