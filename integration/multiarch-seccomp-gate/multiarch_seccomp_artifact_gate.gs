@@ -151,7 +151,8 @@ fn main(argc_dummy:int) -> int =
         + ma_chk(ex1, ea1, nins, 217, 61,  0, st, ctx)
         + ma_chk(ex1, ea1, nins, 59,  221, 0, st, ctx)
         + ma_chk(ex1, ea1, nins, 101, 117, 0, st, ctx)
-        + ma_chk(ex1, ea1, nins, 169, 142, 0, st, ctx) in
+        + ma_chk(ex1, ea1, nins, 169, 142, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 13,  134, 0, st, ctx) in
       let errs = hdr_err + det_err + sp_err + pf_err + ((_zx + _za + _zx2 + _za2 + _cx + _ca) & 0) in
       (errs != 0) ? (20 + (errs & 63)) : (
         let olen = ma_write_ok(outb) in

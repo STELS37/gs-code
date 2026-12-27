@@ -109,6 +109,8 @@ fn nr_wait4(arch:int) -> int = arch == 0 ? 61 : 260;
 fn nr_pipe2(arch:int) -> int = arch == 0 ? 293 : 59;
 /// Implements nr getpid.
 fn nr_getpid(arch:int) -> int = arch == 0 ? 39 : 172;
+/// Returns the Linux syscall number for rt_sigaction on x86_64 (13) or AArch64 (134).
+fn nr_rt_sigaction(arch:int) -> int = arch == 0 ? 13 : 134;
 
 /// Counts allowed.
 fn count_allowed(mask:int) -> int =
@@ -123,7 +125,7 @@ fn count_allowed(mask:int) -> int =
   ((mask & 256) != 0 ? 3 : 0) +
   ((mask & 512) != 0 ? 3 : 0) +
   ((mask & 1024) != 0 ? 1 : 0) +
-  ((mask & 2048) != 0 ? 5 : 0);
+  ((mask & 2048) != 0 ? 6 : 0);
 
 /// Implements bpf insn count.
 fn bpf_insn_count(mask:int, arch:int) -> int =
@@ -192,7 +194,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o13 = (mask & 1024) != 0 ? put_allow(b, o12, nr_getdents64(arch)) : o12 in
   let o14a = (mask & 2048) != 0 ? put_allow(b, put_allow(b, put_allow_arg_eq(b, o13, nr_clone(arch), 16, 2114068480, 0), nr_execve(arch)), nr_wait4(arch)) : o13 in
   let o14b = (mask & 2048) != 0 ? put_allow_arg_eq(b, o14a, nr_pipe2(arch), 24, 4294440959, 0) : o13 in
-  let o14 = (mask & 2048) != 0 ? put_allow(b, o14b, nr_getpid(arch)) : o13 in
+  let o14 = (mask & 2048) != 0 ? put_allow(b, put_allow(b, o14b, nr_getpid(arch)), nr_rt_sigaction(arch)) : o13 in
   put_insn(b, o14, 6, 0, 0, deny_ret_val(deny));
 
 /// Writes ehdr arch.
