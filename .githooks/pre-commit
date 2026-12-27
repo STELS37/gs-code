@@ -356,6 +356,47 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/
   done
 fi
 
+# BUF_SET_U64_PTR_RET_GUARD: reject unsafe buf_set_u64 pointer-return bugs in staged .gs files
+_ptr_staged="$(git diff --cached --name-only --diff-filter=ACM -- '*.gs' 2>/dev/null || true)"
+if [ -n "$_ptr_staged" ]; then
+  _cp_tmp=""
+  _cp_bin="$ROOT/.gs-cache/cas/gs_contracts_policy.elf"
+  if [ ! -x "$_cp_bin" ] || ! env -i PATH='' "$_cp_bin" --selftest >/dev/null 2>&1; then
+    _cp_seed=""
+    if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+      _cp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+    elif command -v gs-seed >/dev/null 2>&1; then
+      _cp_seed="$(command -v gs-seed)"
+    fi
+    if [ -z "$_cp_seed" ] || [ ! -f "$ROOT/scripts/pure-gs/gs_contracts_policy.gs" ]; then
+      echo "BUF_SET_U64_PTR_RET_GUARD_FAIL" >&2
+      echo "  WHAT: Missing gs_contracts_policy.elf and gs-seed/source to build it." >&2
+      echo "  WHY:  Fail-closed guard prevents b3776bb72-style buf_set_u64 SIGSEGV regressions." >&2
+      exit 1
+    fi
+    _cp_tmp="$(mktemp /tmp/gs-contracts-policy.XXXXXX)"
+    "$_cp_seed" --det-compile "$ROOT/scripts/pure-gs/gs_contracts_policy.gs" "$_cp_tmp" --cli >/dev/null 2>&1 || {
+      rm -f "$_cp_tmp"
+      echo "BUF_SET_U64_PTR_RET_GUARD_FAIL: failed to compile scripts/pure-gs/gs_contracts_policy.gs" >&2
+      exit 1
+    }
+    chmod +x "$_cp_tmp"
+    _cp_bin="$_cp_tmp"
+  fi
+  for _pf in $_ptr_staged; do
+    [ -f "$ROOT/$_pf" ] || continue
+    if ! env -i PATH='' "$_cp_bin" --check-ptr-ret "$ROOT/$_pf" >/dev/null 2>&1; then
+      [ -n "$_cp_tmp" ] && rm -f "$_cp_tmp"
+      echo "BUF_SET_U64_PTR_RET_GUARD_FAIL" >&2
+      echo "  WHAT: Unsafe buf_set_u64 pointer-return detected in $_pf" >&2
+      echo "  WHY:  buf_set_u64 returns 0/status, not buffer ptr (causes SIGSEGV like b3776bb72)." >&2
+      echo "  FIX:  Use bslice_put_u64_le_ret, or discard explicitly with * 0 / & 0 / != 999999999 ? b : b." >&2
+      exit 1
+    fi
+  done
+  [ -n "$_cp_tmp" ] && rm -f "$_cp_tmp"
+fi
+
 # GSBUNDLE_INTEGRITY_GUARD: fail-closed against UTF-8 U+FFFD corruption in *.gsbundle
 # and strict entry-length/SHA-256 verification for ALL GSBUNDLE-format archives.
 _gsb_staged="$(git diff --cached --name-only --diff-filter=ACM -- '*.gsbundle' 2>/dev/null || true)"
@@ -455,7 +496,7 @@ _af="$ROOT/evolution/atlas-boot.txt"
 if [ -f "$_hf" ]; then
   for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
     "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" \
-    "CLI_FLAG_NULL_TERM_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "GUARD_SENTINEL_CHECK:"; do
+    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
       echo "  WHAT: Mandatory guard sentinel $_s missing from .githooks/pre-commit" >&2
