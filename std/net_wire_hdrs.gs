@@ -103,6 +103,9 @@ fn tcp_validate_hdr(src_port: int, dst_port: int, data_off: int, flags: int, ava
   (data_off < 5 || data_off > 15 ? gs_hdr_err2() :
   (avail < data_off * 4 ? gs_hdr_err4() :
   (((flags & 3) == 3) || ((flags & 6) == 6) ? gs_hdr_err3() : gs_hdr_ok())));
+/// [net wire hdrs] tcp socket bpf allowed. Params: (domain, sock_type). Returns: int (1 if allowed, 0 otherwise).
+fn tcp_socket_bpf_allowed(domain: int, sock_type: int) -> int =
+  ((domain == 2 || domain == 10) && ((sock_type & 255) == 1)) ? 1 : 0;
 // === end std/tcp_hdr.gs ===
 
 // === begin std/udp_hdr.gs ===

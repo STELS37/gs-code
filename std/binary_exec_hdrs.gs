@@ -89,14 +89,6 @@ fn scsi_cdb_validate(opcode: int, avail: int) -> int =
 // Validates exact 32-byte pubkey, 64-byte signature, and top-byte S[31] canonicality guard.
 
 
-/// [binary exec hdrs] ed25519 validate layout. Params: (pk_len, sig_len, s_top_byte, s_is_zero). Returns: int (negative/non-zero signals contract error).
-/// Validate Ed25519 key/signature lengths and scalar top-byte bound.
-fn ed25519_validate_layout(pk_len: int, sig_len: int, s_top_byte: int, s_is_zero: bool) -> int =
-  pk_len != gs_c_32() ? gs_hdr_err1() :
-  (sig_len != gs_c_64() ? gs_hdr_err2() :
-  (s_is_zero ? gs_hdr_err4() :
-  (s_top_byte < 0 || s_top_byte > 16 ? gs_hdr_err3() : gs_hdr_ok())));
-
 /// Restored Wave 9 PQC-safe std helper `elf64_ehdr_validate`.
 fn elf64_ehdr_validate(magic: int, cls: int, data: int, ehsize: int, avail: int) -> int =
   avail < 64 ? gs_hdr_err1() :

@@ -63,7 +63,3 @@ fn recover_epoch_head(start_seq: int, remaining: int, base_head: int, prev_hash:
   foreign_cnt == 0 && elf_count == 7 && start_seq >= 1 && remaining >= 0 && remaining <= 200 && base_head > 0 && prev_hash >= 0
     ? step192(prev_hash, start_seq, remaining, base_head)
     : 0;
-
-/// [gsd admission exporter] solve. Params: (start_seq, remaining, base_head, prev_hash, foreign_cnt, elf_count). Returns: int (negative/non-zero signals contract error).
-fn solve(start_seq: int, remaining: int, base_head: int, prev_hash: int, foreign_cnt: int, elf_count: int) -> int =
-  recover_epoch_head(start_seq, remaining, base_head, prev_hash, foreign_cnt, elf_count);

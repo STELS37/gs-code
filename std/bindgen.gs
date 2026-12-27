@@ -118,18 +118,6 @@ fn bemit_wasm_layout(out: ints, mem_bytes: int) -> ints =
 // std/bindgen_http_json.gs — Pure-GS HTTP/JSON thin binding generator contract for GSE4 envelopes
 // Deterministic status mapping, Content-Length bounds, and zero-heap request validation.
 
-// Map GSE4 fail-closed status code (0..7) to canonical HTTP status code
-/// [bindgen] bhttp status code. Params: (env_status). Returns: int (negative/non-zero signals contract error).
-fn bhttp_status_code(env_status: int) -> int =
-  env_status == 0 ? 200 :
-  (env_status == 1 ? 400 :
-  (env_status == 2 ? 400 :
-  (env_status == 3 ? 413 :
-  (env_status == 4 ? 400 :
-  (env_status == 5 ? 403 :
-  (env_status == 6 ? 408 :
-  (env_status == 7 ? 401 : 500)))))));
-
 // Validate Content-Length header fits within bounded JSON envelope limit
 /// [bindgen] bhttp content len ok. Params: (content_len). Returns: int (negative/non-zero signals contract error).
 fn bhttp_content_len_ok(content_len: int) -> int =
@@ -156,11 +144,6 @@ import "std/hdr_status.gs"
 fn busock_max_path_len() -> int = 107;
 /// [bindgen] busock o nofollow. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn busock_o_nofollow() -> int = 131072; // octal 0400000
-// Validate sun_path length (1..107 bytes, excluding trailing NUL)
-/// [bindgen] busock path len ok. Params: (path_len). Returns: int (negative/non-zero signals contract error).
-fn busock_path_len_ok(path_len: int) -> int =
-  path_len >= 1 && path_len <= busock_max_path_len() ? 1 : 0;
-
 // Compute total length-prefixed wire bytes over AF_UNIX stream socket
 /// [bindgen] busock frame bytes. Params: (req_len, auth_len). Returns: int (negative/non-zero signals contract error).
 fn busock_frame_bytes(req_len: int, auth_len: int) -> int =
@@ -177,19 +160,6 @@ fn busock_flags_safe(open_flags: int) -> int =
 // === begin std/bindgen_wasm.gs ===
 // std/bindgen_wasm.gs — Pure-GS WebAssembly linear-memory ABI binding contract for GSE4 envelopes
 // Deterministic 64 KiB page-bounded layout for (resp, hdr, req, auth) in little-endian i32 words.
-
-/// [bindgen] bwasm hdr offset. Params: (none). Returns: int (negative/non-zero signals contract error).
-/// Return byte offset of WASM bindgen header region (256).
-fn bwasm_hdr_offset() -> int = 256;      // 16 * 4 = 64 B
-/// [bindgen] bwasm req offset. Params: (none). Returns: int (negative/non-zero signals contract error).
-/// Return byte offset of WASM bindgen request region (320).
-fn bwasm_req_offset() -> int = 320;      // 64 * 4 = 256 B
-/// [bindgen] bwasm auth offset. Params: (none). Returns: int (negative/non-zero signals contract error).
-/// Return byte offset of WASM bindgen auth region (576).
-fn bwasm_auth_offset() -> int = 576;     // 16 * 4 = 64 B
-/// [bindgen] bwasm total bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
-/// Return total byte size of WASM bindgen shared frame (640).
-fn bwasm_total_bytes() -> int = 640;
 
 // Verify WASM linear memory size holds the full 4-region GSE4 layout without OOB trap
 /// [bindgen] bwasm mem ok. Params: (mem_bytes). Returns: int (negative/non-zero signals contract error).
