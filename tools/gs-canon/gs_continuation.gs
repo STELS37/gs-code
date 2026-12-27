@@ -207,15 +207,13 @@ fn gcnt_atomic_write_file(st:int, path:int) -> int =
   rn != 0 ? (let ul = sys_unlink(tp) in (0 - 1) + (ul & 0)) : 0;
 
 // Parse unsigned decimal int from C string
-fn parse_uint_step(acc:int, i:int, st:int) -> int =
-  sget(st, 32) != 0 ? acc :
-  let b = ub(sget(st, 31), i) in
-  (b >= 48 && b <= 57) ? (acc * 10 + (b - 48)) :
-  (let u = sset(st, 32, 1) in acc + (u & 0));
+fn parse_uint_step(acc:int, i:int, ptr:int) -> int =
+  let b = ub(ptr, i) in
+  (b >= 48 && b <= 57) ? (acc * 10 + (b - 48)) : acc;
 
 fn parse_uint_cstr(st:int, ptr:int) -> int =
-  let s0 = sset(sset(st, 31, ptr), 32, 0) in
-  iterate(parse_uint_step, 20, 0, s0);
+  let len = bslice_cstr_len(ptr, 20) in
+  iterate(parse_uint_step, len, 0, ptr + (st & 0));
 
 // Compare C string at ptr with buffer slice [off..off+len)
 fn eq_cstr_step(acc:int, i:int, st:int) -> int =
