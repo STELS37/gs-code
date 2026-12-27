@@ -830,22 +830,11 @@ fn gar_init_strs(d:int) -> int =
   let s33 = init_s_33(d) in
   init_s_34(d) + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33) & 0);
 
-/// GS arena helper: cstrlen step.
-fn gar_cstrlen_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : (w28_arena_ub(p, i) == 0 ? i : (0 - 1));
-/// GS arena helper: cstrlen.
-fn gar_cstrlen(p:int, i:int) -> int =
-  let r = iterate(gar_cstrlen_step, 4096, 0 - 1, p) in r < 0 ? 4096 : r;
+/// GS arena helper: cstrlen (delegates to std/slice.gs:bslice_cstr_len).
+fn gar_cstrlen(p:int, i:int) -> int = bslice_cstr_len(p, 4096);
 
-/// GS arena helper: cstreq step.
-fn gar_cstreq_step(st:int, i:int, a:int, b:int) -> int =
-  st >= 0 ? st :
-  let ca = w28_arena_ub(a, i) in
-  let cb = w28_arena_ub(b, i) in
-  ca != cb ? 0 : (ca == 0 ? 1 : (0 - 1));
-/// GS arena helper: cstreq.
-fn gar_cstreq(a:int, b:int, i:int) -> int =
-  let r = iterate(gar_cstreq_step, 4096, 0 - 1, a, b) in r < 0 ? 0 : r;
+/// GS arena helper: cstreq (delegates to std/slice.gs:bslice_cstr_eq).
+fn gar_cstreq(a:int, b:int, i:int) -> int = bslice_cstr_eq(a, b, 4096);
 
 /// GS arena helper: cpy step.
 fn gar_cpy_step(st:int, i:int, dst:int, src:int, n:int) -> int =

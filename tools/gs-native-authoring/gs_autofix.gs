@@ -8,15 +8,11 @@ import "std/slice.gs"
 //   scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->
 
 // ---- Basic C-string and buffer helpers ----
-fn w34_fio_cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
+/// Return NUL-terminated length capped at 4096 bytes via std/slice.gs.
+fn w34_fio_cstrlen(p:int) -> int = p == 0 ? 0 : bslice_cstr_len(p, 4096);
 
-fn w22_gs_autofix_283134_cstreq_step(st:int, k:int, a:int, b:int) -> int =
-  st < 0 ? st :
-  let ca = c_b(a, st) in
-  let cb = c_b(b, st) in
-  ca != cb ? (0 - 1) : (ca == 0 ? (0 - 2) : st + 1);
-fn w22_gs_autofix_283134_cstreq(a:int, b:int) -> int =
-  let r = iterate(w22_gs_autofix_283134_cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
+/// Compare two NUL-terminated strings up to 4096 bytes via std/slice.gs.
+fn w22_gs_autofix_283134_cstreq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 4096);
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = w24_fio_wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
