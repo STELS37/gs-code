@@ -3,7 +3,7 @@ import "std/slice.gs"
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 /// Write a single byte into a buffer at the given offset.
 effect(mmap) fn s1cd18_bsb_p8(p:int, o:int, v:int) -> int =
-  (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
+  buf_set_u64(p, o, v) & 0;
 
 // GS Stage-1 Combined Pure-GS Driver
 // Bundles gs_compiler_decl + std/sha256 + shared_sha256_pure + hash_io + driver-bundler + driver-core-cli
