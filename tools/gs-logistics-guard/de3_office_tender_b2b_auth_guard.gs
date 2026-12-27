@@ -22,7 +22,7 @@ effect(mmap) fn tba_is_json_obj(b:int, n:int) -> int =
 
 /// Validates tender B2B auth primary JSON under root fd rfd.
 effect(openat, read, close, mmap) fn tba_check_primary_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "company_registry.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "company_registry.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -31,9 +31,9 @@ effect(openat, read, close, mmap) fn tba_check_primary_fd(rfd:int, buf:int) -> i
 
 /// Validates optional tender B2B auth artifact slot 0.
 effect(openat, read, close) fn tba_check_opt0(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "tender_b2b_auth_service.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "tender_b2b_auth_service.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -80,8 +80,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? tba_selftest(buf) :
-  argc == 1 ? tba_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? tba_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? tba_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? tba_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_tender_b2b_auth_guard\",\"salt\":137741,\"state\":\"ARGS_ERR\"}\n", 89) in
     sys_exit(2 + (w & 0))
   );

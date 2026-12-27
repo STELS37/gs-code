@@ -31,7 +31,7 @@ effect(mmap) fn sh_is_json_obj_start(b:int, n:int) -> int =
 
 /// Validates handoff email identifier JSON under root fd rfd.
 effect(openat, read, close, mmap) fn sh_check_email_id_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "email_identity.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "email_identity.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -40,7 +40,7 @@ effect(openat, read, close, mmap) fn sh_check_email_id_fd(rfd:int, buf:int) -> i
 
 /// Validates handoff mail accounts JSON under root fd rfd.
 effect(openat, read, close, mmap) fn sh_check_mail_accts_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "mail_accounts.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "mail_accounts.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -49,7 +49,7 @@ effect(openat, read, close, mmap) fn sh_check_mail_accts_fd(rfd:int, buf:int) ->
 
 /// Validates optional handoff sync script accessibility.
 effect(openat, read, close) fn sh_check_opt_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/sales_handoff_orchestrator.py\0", 131072, 0) in
+  let fd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/sales_handoff_orchestrator.py\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -97,8 +97,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? sh_selftest(buf) :
-  argc == 1 ? sh_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Sales Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? sh_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? sh_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Sales Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? sh_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_sales_execution_handoff_sync_guard\",\"salt\":136920,\"state\":\"ARGS_ERR\"}\n", 95) in
     sys_exit(2 + (w & 0))
   );

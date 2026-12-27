@@ -32,7 +32,7 @@ effect(mmap) fn mor_is_json_obj(b:int, n:int) -> int =
 
 /// Validates onboarding reconcile JSON file under root fd rfd.
 effect(openat, read, close, mmap) fn mor_check_json_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "manager_registry.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "manager_registry.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -41,9 +41,9 @@ effect(openat, read, close, mmap) fn mor_check_json_fd(rfd:int, buf:int) -> int 
 
 /// Validates optional onboarding reconcile artifact slot 0.
 effect(openat, read, close) fn mor_check_opt0(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/Logistics Managers/shared\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/Logistics Managers/shared\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "manager_onboarding.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "manager_onboarding.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -90,8 +90,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? mor_selftest(buf) :
-  argc == 1 ? mor_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? mor_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? mor_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? mor_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_manager_onboarding_reconcile_guard\",\"salt\":137421,\"state\":\"ARGS_ERR\"}\n", 105) in
     sys_exit(2 + (w & 0))
   );

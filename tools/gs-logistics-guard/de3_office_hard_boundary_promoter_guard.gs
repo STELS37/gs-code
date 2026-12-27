@@ -31,7 +31,7 @@ effect(mmap) fn hb_is_json_obj_start(b:int, n:int) -> int =
 
 /// Validates hard boundary promoter tokens JSON under dir fd dfd.
 effect(openat, read, close, mmap) fn hb_check_tokens_fd(dfd:int, buf:int) -> int =
-  let fd = sys_openat(dfd, "refresh-tokens.json\0", 131072, 0) in
+  let fd = sys_openat(dfd, "refresh-tokens.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -40,7 +40,7 @@ effect(openat, read, close, mmap) fn hb_check_tokens_fd(dfd:int, buf:int) -> int
 
 /// Validates optional attestation script accessibility.
 effect(openat, read, close) fn hb_check_att_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/mcp-webagents/current/src/mcp_webagents/office_manager_attestation.py\0", 131072, 0) in
+  let fd = sys_openat(0 - 100, "/opt/mcp-webagents/current/src/mcp_webagents/office_manager_attestation.py\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -49,7 +49,7 @@ effect(openat, read, close) fn hb_check_att_py(buf:int) -> int =
 
 /// Validates optional promoter script accessibility.
 effect(openat, read, close) fn hb_check_prom_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/governance/hard_boundary_promoter.py\0", 131072, 0) in
+  let fd = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/governance/hard_boundary_promoter.py\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -97,8 +97,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? hb_selftest(buf) :
-  argc == 1 ? hb_check_dir(sys_openat(0 - 100, "/var/lib/mcp-webagents/office-manager-attestation\0", 196608, 0), 1, buf) :
-  argc == 2 ? hb_check_dir(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? hb_check_dir(sys_openat(0 - 100, "/var/lib/mcp-webagents/office-manager-attestation\0", 720896, 0), 1, buf) :
+  argc == 2 ? hb_check_dir(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_hard_boundary_promoter_guard\",\"salt\":136540,\"state\":\"ARGS_ERR\"}\n", 96) in
     sys_exit(2 + (w & 0))
   );
