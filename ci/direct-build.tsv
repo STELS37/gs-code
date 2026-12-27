@@ -21,7 +21,7 @@
 .gs-cache/cas/cross_platform_suite_gate.elf	default	0	@GS_SEED@	--det-compile	integration/cross-platform-suite/cross_platform_suite_gate.gs	.gs-cache/cas/cross_platform_suite_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
 .gs-cache/cas/ex_slteshka_parity_guard.elf	default	0	@GS_SEED@	--det-compile	examples/pure-gs/ex_slteshka_parity_guard.gs	.gs-cache/cas/ex_slteshka_parity_guard.elf	--regions	0	--scalars	0
 .gs-cache/cas/frame_abi_domain_gate.elf	default	0	@GS_SEED@	--det-compile	integration/frame-abi-domain-gate/frame_abi_domain_gate.gs	.gs-cache/cas/frame_abi_domain_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
-.gs-cache/cas/frame_abi_eof_strict_contract.elf	default	0	@GS_SEED@	--det-compile	std/frame_abi_eof_strict_contract.gs	.gs-cache/cas/frame_abi_eof_strict_contract.elf
+.gs-cache/cas/frame_abi_eof_strict_contract.elf	default	0	@GS_SEED@	--det-compile	tests/std/frame_abi_eof_strict_contract.gs	.gs-cache/cas/frame_abi_eof_strict_contract.elf
 .gs-cache/cas/gcra_admission.elf	default	0	@GS_SEED@	--det-compile	std/gcra_admission.gs	.gs-cache/cas/gcra_admission.elf	--scalar-result
 .gs-cache/cas/greenchat_e2e_contract.elf	default	0	@GS_SEED@	--det-compile	integration/e2e-contracts/greenchat_e2e_contract.gs	.gs-cache/cas/greenchat_e2e_contract.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_arena.elf	default	0	@GS_SEED@	--det-compile	tools/gs-arena/gs_arena.gs	.gs-cache/cas/gs_arena.elf
@@ -362,7 +362,7 @@
 .gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_subs_health.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_subs_health.gs	.gs-cache/cas/gs_subs_health.elf
-.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	default	0	@GS_SEED@	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
+.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	default	0	@GS_SEED@	--det-compile	tests/std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
 .gs-cache/cas/multiarch-emit-matrix-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf
 .gs-cache/cas/multiarch-struct-align-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf
 .gs-cache/cas/riscv64-branch-loop-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf

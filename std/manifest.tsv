@@ -26,12 +26,10 @@ std/elf-stream	std/elf_runtime.gs	net	1	-	Zero-libc Linux stream transport helpe
 std/elf-websocket	std/elf_runtime.gs	net	1	-	Zero-libc WebSocket frame helpers	tier2
 std/elf	std/elf_runtime.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: src/selfhost/elf.gs)	tier2
 std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
-std/fenced_wrapper_eof_fix_spec	std/fenced_wrapper_eof_fix_spec.gs	runtime	1	-	Pure-GS minimal replacement/fix contract for the fenced system wrapper binary	tier2
 std/fmt	std/cli_text_util.gs	encoding	1	std/math	Deterministic integer/hex/base/padding/escaping format primitives	tier0
 std/frame-abi	std/frame-abi.gs	encoding	1	-	Zero-Copy Frame/Slice ABI v1 bounded framing and multi-slice reducers (--regions 1 --scalars 0)	tier1
 std/frame-envelope	std/frame-envelope.gs	encoding	1	std/frame-abi	Zero-Copy 4-Region Service Envelope ABI v1 (resp, hdr, req, auth) with capability/expiry/tag enforcement	tier1
 std/frame_abi_contract_core	std/frame_abi_contract_core.gs	core	1	-	Domain-neutral Frame-ABI v1 mix64 and error-frame helpers shared by contract modules	tier0
-std/frame_abi_eof_strict_contract	std/frame_abi_eof_strict_contract.gs	compiler	1	-	Pure-GS zero-libc strict frame-length & EOF contract check.	tier2
 std/frame_envelope_schema	std/frame_envelope_schema.gs	encoding	1	std/frame-envelope	Canonical machine-readable GSE4 schema descriptor, capability bits & wire-size contracts	tier2
 std/fs_archive_hdrs	std/fs_path_archive.gs	core	1	-	Consolidated domain module (8 modules merged in Stage 2 Wave 3)	tier2
 std/fs_io	std/fs_io.gs	core	1	std/arena	std/kit Layer 2 filesystem: fs_read_all, fs_write_atomic (O_NOFOLLOW)	tier1

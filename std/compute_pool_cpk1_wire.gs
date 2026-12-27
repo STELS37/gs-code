@@ -941,18 +941,6 @@ fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pre
   let _5 = k_put_u32_le(cbuf, 20, prev_r) in
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
-/// [cpk1 wire] Write an entire buffer to fd using a context struct and k_ctx_write_step.
-effect(mmap, write)
-/// Compute ctx write all from the given arguments.
-fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 /// [cpk1 wire] Read exactly len bytes from fd using a context struct and cw_read_exact_step.
 effect(mmap, read)
 /// Compute ctx read exact from the given arguments.

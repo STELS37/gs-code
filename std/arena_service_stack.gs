@@ -9,24 +9,12 @@ import "std/codec_json.gs"
 import "std/net_tls.gs"
 import "std/http_core.gs"
 import "std/net_dns.gs"
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
-/// [hdr status] gs c 16. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_c_16() -> int = 16;
-/// [hdr status] gs hdr err3. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_hdr_err3() -> int = -3;
-/// [hdr status] gs hdr err2. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_hdr_err2() -> int = -2;
-/// [hdr status] gs hdr err1. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_hdr_err1() -> int = -1;
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).
-/// [hdr status] gs hdr ok. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_hdr_ok() -> int = 0;
-/// [hdr status] gs hdr err4. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn gs_hdr_err4() -> int = -4;
 /// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
-/// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn u32(x:int) -> int = x & 4294967295;
 effect(mmap)
 /// Pure-GS helper `jw_obj_close`.
 fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
