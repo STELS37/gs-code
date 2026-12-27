@@ -162,11 +162,6 @@ fn w29_symstore_b_sb_push_i64(sb:int, v:int, scr:int) -> int =
   w29_symstore_b_k_put_u64_le(sb, 8, e);
 
 effect(mmap)
-/// Appends a trailing NUL byte and returns the string builder slice offset.
-fn w29_symstore_b_sb_finish_cstr(sb:int) -> int =
-  let ln = sb_len(sb) in
-  let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
-  sb_ptr(sb) + (_z & 0);
 
 // --- write_all_fd ---
 effect(write,mmap)
@@ -200,16 +195,11 @@ fn w29_symstore_b_k_print_buf(buf:int, len:int, scr:int) -> int = w29_symstore_b
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
 effect(mmap)
-/// Appends 2 literal ASCII bytes to the staging buffer.
-fn w29_symstore_b_k_p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in
-  let _1 = ksb(b + (_0 & 0), o + 1, c1) in
-  o + 2 + (_1 & 0);
 
 effect(mmap)
 /// Appends 4 literal ASCII bytes to the staging buffer.
 fn w29_symstore_b_k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  w29_symstore_b_k_p2(b, w29_symstore_b_k_p2(b, o, c0, c1), c2, c3);
+  k_p2(b, k_p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
 /// Appends 8 literal ASCII bytes to the staging buffer.

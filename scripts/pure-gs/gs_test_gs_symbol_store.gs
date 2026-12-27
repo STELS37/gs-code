@@ -6,11 +6,6 @@ import "std/slice.gs"
 
 
 
-/// Ssst mem cpy (dst, src, n, tmp) -> int.
-fn ssst_mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
-  n <= 0 ? 0 :
-  let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
-  iterate(bslice_cpy_step, n + u * 0, 0, tmp);
 
 /// Ssst mem eq (a, b, n, tmp) -> int.
 fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =

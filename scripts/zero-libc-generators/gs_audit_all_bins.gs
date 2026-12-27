@@ -14,11 +14,6 @@ fn w22_gs_audit_all_bins_135d20_rd_u64_le(b:int, o:int) -> int =
   w22_gs_audit_all_bins_135d20_rd_u32_le(b, o) + w22_gs_audit_all_bins_135d20_rd_u32_le(b, o + 4) * 4294967296;
 
 effect(mmap)
-/// Write little-endian 64-bit integer into buffer at offset.
-fn w22_gs_audit_all_bins_135d20_wr_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = bslice_put_u32_le(b, o, v & 4294967295) in
-  let _1 = bslice_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
-  (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
 
@@ -39,7 +34,7 @@ fn w22_gs_audit_all_bins_135d20_push_stack(b:int, path:int) -> int =
   let slot = b + 524288 + sp * 512 in
   let _c = bslice_copy_n(slot, 0, path, 0, l) in
   let _z = buf_set_byte(slot, l, 0) in
-  let _s = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, sp + 1) in
+  let _s = bslice_wr_u64_le_z(b, 8448, sp + 1) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(mmap)
@@ -52,7 +47,7 @@ fn w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b:int) -> int =
   let l = bslice_cstr_len(slot, 512) in
   let _c = bslice_copy_n(b + 26624, 0, slot, 0, l) in
   let _z = buf_set_byte(b + 26624, l, 0) in
-  let _s = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, nsp) in
+  let _s = bslice_wr_u64_le_z(b, 8448, nsp) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(openat, read, close, mmap)
@@ -66,7 +61,7 @@ fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
   let want = sz < 4096 ? sz : 4096 in
   let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : 0 in
-  let _s = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8544, sz) in
+  let _s = bslice_wr_u64_le_z(b, 8544, sz) in
   (is_reg == 0 || got < 64 || cl != 0 || _s != 0) ? (0 - 1) :
   (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? (0 - 1) :
   (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? (0 - 1) :
@@ -77,7 +72,7 @@ fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
   let phnum = w22_gs_audit_all_bins_135d20_rd_u16_le(b, 4352 + 56) in
   (etype != 2 || emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? (0 - 1) :
   let ph = iterate(bslice_elf64_ph_count_step, phnum, 0, b) in
-  let _p = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8552, ph) in
+  let _p = bslice_wr_u64_le_z(b, 8552, ph) in
   let pl = ph & 65535 in
   let pi = (ph >> 16) & 65535 in
   let pd = (ph >> 32) & 65535 in
@@ -88,8 +83,8 @@ effect(openat, read, close, mmap)
 fn record_elf(b:int, path:int) -> int =
   let rc = w22_gs_audit_all_bins_135d20_check_elf64_path(b, path) in
   let chk = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8456) + 1 in
-  let _c = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8456, chk) in
-  rc != 0 ? w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
+  let _c = bslice_wr_u64_le_z(b, 8456, chk) in
+  rc != 0 ? bslice_wr_u64_le_z(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
   let sz = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8544) in
   let fld = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) in
   let tot = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8472) + sz in
@@ -97,9 +92,9 @@ fn record_elf(b:int, path:int) -> int =
   let mn = (chk - fld == 1 || sz < mn0) ? sz : mn0 in
   let mx0 = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8488) in
   let mx = sz > mx0 ? sz : mx0 in
-  let _t = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8472, tot) in
-  let _n = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8480, mn) in
-  let _x = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8488, mx) in
+  let _t = bslice_wr_u64_le_z(b, 8472, tot) in
+  let _n = bslice_wr_u64_le_z(b, 8480, mn) in
+  let _x = bslice_wr_u64_le_z(b, 8488, mx) in
   (_c + _t + _n + _x) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
@@ -119,10 +114,10 @@ fn dent_step(acc:int, i:int, b:int) -> int =
   off >= nread ? acc :
   let ent = b + 9216 + off in
   let reclen = w22_gs_audit_all_bins_135d20_rd_u16_le(ent, 16) in
-  reclen == 0 ? w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8504, nread) :
+  reclen == 0 ? bslice_wr_u64_le_z(b, 8504, nread) :
   let dtype = buf_byte(ent, 18) in
   let name = ent + 19 in
-  let _no = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8504, off + reclen) in
+  let _no = bslice_wr_u64_le_z(b, 8504, off + reclen) in
   let _h = w22_gs_audit_all_bins_135d20_handle_dent_entry(b, name, dtype) in
   acc + ((_no + _h) & 0);
 
@@ -132,9 +127,9 @@ fn w22_gs_audit_all_bins_135d20_drain_chunk_step(acc:int, i:int, b:int) -> int =
   let dfd = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8512) in
   dfd < 0 ? acc :
   let nr = sys_getdents64(dfd, b + 9216, 16384) in
-  nr <= 0 ? w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8512, 0 - 1) + sys_close(dfd) :
-  let _nr = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8496, nr) in
-  let _of = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8504, 0) in
+  nr <= 0 ? bslice_wr_u64_le_z(b, 8512, 0 - 1) + sys_close(dfd) :
+  let _nr = bslice_wr_u64_le_z(b, 8496, nr) in
+  let _of = bslice_wr_u64_le_z(b, 8504, 0) in
   let _d = iterate(dent_step, 1024, 0, b) in
   acc + ((_nr + _of + _d) & 0);
 
@@ -144,8 +139,8 @@ fn w22_gs_audit_all_bins_135d20_scan_one_popped(b:int) -> int =
   let _p = w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
   let dfd = sys_openat(0 - 100, b + 26624, 196608, 0) in
-  dfd < 0 ? w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
-  let _fd = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8512, dfd) in
+  dfd < 0 ? bslice_wr_u64_le_z(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
+  let _fd = bslice_wr_u64_le_z(b, 8512, dfd) in
   let _dr = iterate(w22_gs_audit_all_bins_135d20_drain_chunk_step, 512, 0, b) in
   let rem = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8512) in
   let _cl = rem >= 0 ? sys_close(rem) : 0 in
@@ -211,12 +206,12 @@ effect(mmap)
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Audit all ELF binaries under the given repository root directory.
 fn w22_gs_audit_all_bins_135d20_run_root(b:int, root:int) -> int =
-  let _z0 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, 0) in
-  let _z1 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8456, 0) in
-  let _z2 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8464, 0) in
-  let _z3 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8472, 0) in
-  let _z4 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8480, 0) in
-  let _z5 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8488, 0) in
+  let _z0 = bslice_wr_u64_le_z(b, 8448, 0) in
+  let _z1 = bslice_wr_u64_le_z(b, 8456, 0) in
+  let _z2 = bslice_wr_u64_le_z(b, 8464, 0) in
+  let _z3 = bslice_wr_u64_le_z(b, 8472, 0) in
+  let _z4 = bslice_wr_u64_le_z(b, 8480, 0) in
+  let _z5 = bslice_wr_u64_le_z(b, 8488, 0) in
   let _s0 = wr_s_src_gen(b + 27648) in
   let j0 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p0 = j0 >= 0 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) : 0 in
@@ -231,12 +226,12 @@ fn w22_gs_audit_all_bins_135d20_run_root(b:int, root:int) -> int =
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Audit all ELF binaries within a single explicitly supplied directory.
 fn run_single_dir(b:int, dir:int) -> int =
-  let _z0 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, 0) in
-  let _z1 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8456, 0) in
-  let _z2 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8464, 0) in
-  let _z3 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8472, 0) in
-  let _z4 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8480, 0) in
-  let _z5 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8488, 0) in
+  let _z0 = bslice_wr_u64_le_z(b, 8448, 0) in
+  let _z1 = bslice_wr_u64_le_z(b, 8456, 0) in
+  let _z2 = bslice_wr_u64_le_z(b, 8464, 0) in
+  let _z3 = bslice_wr_u64_le_z(b, 8472, 0) in
+  let _z4 = bslice_wr_u64_le_z(b, 8480, 0) in
+  let _z5 = bslice_wr_u64_le_z(b, 8488, 0) in
   let p0 = w22_gs_audit_all_bins_135d20_push_stack(b, dir) in
   run_dfs_and_emit(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + p0) & 0));
 

@@ -536,12 +536,6 @@ fn p_s5(b:int, o:int) -> int =
   let w13 = bslice_put_u32_le(b, o + 52, 6712421) in
   55 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) * 0;
 
-/// Writes the --selftest CLI flag string into buffer b at offset o.
-fn w22_gs_contracts_7aea38_a_st_flag(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o + 0, 1702047021) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1949132396) in
-  let w2 = bslice_put_u32_le(b, o + 8, 7631717) in
-  11 + (w0 + w1 + w2) * 0;
 
 /// Writes the selftest subcommand argument into buffer b at offset o.
 fn a_selftest(b:int, o:int) -> int =
@@ -1105,7 +1099,7 @@ effect(mmap, fs_ro, fs_rw)
 fn w22_gs_contracts_7aea38_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_contracts_7aea38_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
-    let fl = w22_gs_contracts_7aea38_a_st_flag(b, 512) in
+    let fl = bslice_a_st_flag(b, 512) in
     buf_eq_trim(b, 8000, ln, 512, fl)
   );
 

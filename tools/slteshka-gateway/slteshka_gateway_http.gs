@@ -51,12 +51,6 @@ acc | (gh_ub(a, i) ^ gh_ub(b, i));
 effect(mmap) fn gh_ct_eq32(a:int, b:int, cfg:int) -> int =
 let _u = buf_set_u64(cfg, 0, a) + buf_set_u64(cfg, 8, b) in
 iterate(gh_ct_eq32_s, 32, 0 + (_u & 0), cfg) == 0 ? 1 : 0;
-/// Returns 1 if byte `c` is permitted in an `X-Request-Id` header value.
-fn gh_rid_char_ok(c:int) -> int =
-(c >= 65 && c <= 90) ? 1 :
-(c >= 97 && c <= 122) ? 1 :
-(c >= 48 && c <= 57) ? 1 :
-(c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
 /// Decodes a single Base64url character to its 6-bit value, or -1 if invalid.
 fn gh_b64u_val(c:int) -> int =
 (c >= 65 && c <= 90) ? (c - 65) :
@@ -334,7 +328,7 @@ rid == 55 ? (p_ia > 0 ? p_ia : dflt) :
 dflt;
 /// Iteration step verifying every byte of `X-Request-Id` is allowed.
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
-gh_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
+bslice_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
 /// Parses a single HTTP header line and updates request state in `mem`.
 effect(mmap) fn gh_scan_hdr_line(line:int, llen:int, mem:int) -> int =
 let cfg = mem + 39680 in
@@ -644,7 +638,7 @@ let t1 = (gh_ub(out, 0) == 186 && gh_ub(out, 1) == 120 && gh_ub(out, 2) == 22 &&
 let t2 = bslice_http_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
 let t3 = bslice_http_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
 let t4 = bslice_http_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
-let t5 = gh_rid_char_ok(65) == 1 && gh_rid_char_ok(13) == 0 && gh_rid_char_ok(10) == 0 ? 1 : 0 in
+let t5 = bslice_rid_char_ok(65) == 1 && bslice_rid_char_ok(13) == 0 && bslice_rid_char_ok(10) == 0 ? 1 : 0 in
 let t6 = gh_b64u_val(65) == 0 && gh_b64u_val(97) == 26 && gh_b64u_val(45) == 62 && gh_b64u_val(95) == 63 ? 1 : 0 in
 let _mu = buf_set_u64(mem + 41216, 40, 18096) + buf_set_u64(mem + 41216, 48, 18106) + buf_set_u64(mem + 41216, 56, 18107) + buf_set_u64(mem + 41216, 128, 18108) in
 let t7 = (gh_route_upstream_port(1, mem + 41216) == 18096 && gh_route_upstream_port(15, mem + 41216) == 18106 && gh_route_upstream_port(20, mem + 41216) == 18107 && gh_route_upstream_port(25, mem + 41216) == 18108) ? 1 : 0 in

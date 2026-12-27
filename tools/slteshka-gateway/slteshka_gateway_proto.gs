@@ -33,12 +33,6 @@ fn gw_salt_base() -> int = 131571;
 // --- RFC 9112 smuggling & framing guard (mirrors std/http_core.gs) ---
 
 // --- X-Request-Id validator (mirrors RequestIdGlobalFilter.java: [A-Za-z0-9._:-]{1,128}) ---
-/// Returns 1 if byte c is valid inside an X-Request-Id header value.
-fn gw_rid_char_ok(c:int) -> int =
-  (c >= 65 && c <= 90) ? 1 :
-  (c >= 97 && c <= 122) ? 1 :
-  (c >= 48 && c <= 57) ? 1 :
-  (c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
 
 /// Selects accept/sanitize/generate action for an X-Request-Id header.
 fn gw_rid_action(present:int, len:int, bad_chars:int) -> int =
@@ -163,7 +157,7 @@ fn gw_selftest() -> int =
   let t24 = gw_rid_action(1, 129, 0) == 2 ? 0 : 24 in
   let t25 = gw_rid_action(1, 10, 1) == 2 ? 0 : 25 in
   let t26 = gw_rid_action(0, 0, 0) == 2 ? 0 : 26 in
-  let t27 = gw_rid_char_ok(65) == 1 && gw_rid_char_ok(10) == 0 && gw_rid_char_ok(13) == 0 ? 0 : 27 in
+  let t27 = bslice_rid_char_ok(65) == 1 && bslice_rid_char_ok(10) == 0 && bslice_rid_char_ok(13) == 0 ? 0 : 27 in
   let t28 = gw_server_ops_principal(0, 1, 1, 200, 1) == 401 ? 0 : 28 in
   let t29 = gw_server_ops_principal(1, 1, 0, 200, 1) == 401 ? 0 : 29 in
   let t30 = gw_server_ops_principal(1, 1, 1, 404, 1) == 401 ? 0 : 30 in

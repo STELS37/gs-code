@@ -1159,3 +1159,36 @@ fn bslice_check_sig_pipe(mem:int) -> int =
   (buf_byte(mem + 128, 0) & 255) != 1 ? 13 :
   sys_rt_sigaction(13, 0, 0, 4) != (0 - 22) ? 14 :
   sys_rt_sigaction(9, mem, 0, 8) != (0 - 22) ? 15 : 0;
+
+/// Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
+fn bslice_rid_char_ok(c:int) -> int =
+  (c >= 65 && c <= 90) ? 1 :
+  (c >= 97 && c <= 122) ? 1 :
+  (c >= 48 && c <= 57) ? 1 :
+  (c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
+
+/// Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
+fn bslice_eq_bb_step(acc:int, k:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let a = bslice_get_u32_le(b, 296) in
+  let c = bslice_get_u32_le(b, 300) in
+  buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
+
+/// Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
+fn bslice_a_st_flag(b:int, o:int) -> int =
+  let w0 = bslice_put_u32_le(b, o + 0, 1702047021) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1949132396) in
+  let w2 = bslice_put_u32_le(b, o + 8, 7631717) in
+  11 + (w0 + w1 + w2) * 0;
+
+/// Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
+fn bslice_wr_u64_le_z(b:int, o:int, v:int) -> int =
+  let _0 = bslice_put_u32_le(b, o, v & 4294967295) in
+  let _1 = bslice_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
+  (_0 + _1) >= 0 ? 0 : 1;
+
+/// Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
+fn bslice_mem_cpy_tmp(dst:int, src:int, n:int, tmp:int) -> int =
+  n <= 0 ? 0 :
+  let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
+  iterate(bslice_cpy_step, n + u * 0, 0, tmp);

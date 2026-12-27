@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc law/witness extractor & harness emitter for gs-law-verify.sh (zero recursion).
 // Usage: gs_law_extract.elf <harness_out> <meta_out> <counts_out> <file1> [file2 ...]
 
@@ -28,12 +29,6 @@ fn w21_79f165_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   let u1 = bslice_put_u32_le(b, 300, src) in
   iterate(w21_79f165_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
-/// Compares one byte pair within buffer b and clears equality flag on mismatch.
-fn w21_79f165_eq_bb_step(acc:int, k:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let a = bslice_get_u32_le(b, 296) in
-  let c = bslice_get_u32_le(b, 300) in
-  buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
 /// Returns 1 if slices [a, alen) and [c, clen) in buffer b match byte-for-byte.
 fn w21_79f165_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
@@ -41,7 +36,7 @@ fn w21_79f165_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   alen == 0 ? 1 :
   let u0 = bslice_put_u32_le(b, 296, a) in
   let u1 = bslice_put_u32_le(b, 300, c) in
-  iterate(w21_79f165_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
+  iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
 /// Appends len bytes from src into the string pool in buffer b and returns its offset.
 fn w21_79f165_pool_intern(b:int, src:int, len:int) -> int =

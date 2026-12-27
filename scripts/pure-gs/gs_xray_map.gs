@@ -52,12 +52,6 @@ fn copy_ptr_to_b(b:int, dst:int, ptr:int, len:int) -> int =
   let u2 = bslice_put_u32_le(b, 304, ptr / 4294967296) in
   iterate(copy_pb_step, len + (u0 + u1 + u2) * 0, 0, b);
 
-/// W21 2dc03c eq bb step (acc, k, b) -> int.
-fn w21_2dc03c_eq_bb_step(acc:int, k:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let a = bslice_get_u32_le(b, 296) in
-  let c = bslice_get_u32_le(b, 300) in
-  buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
 /// W21 2dc03c eq bb (b, a, alen, c, clen) -> int.
 fn w21_2dc03c_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
@@ -65,7 +59,7 @@ fn w21_2dc03c_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   alen == 0 ? 1 :
   let u0 = bslice_put_u32_le(b, 296, a) in
   let u1 = bslice_put_u32_le(b, 300, c) in
-  iterate(w21_2dc03c_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
+  iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
 // Output helpers
 effect(write)

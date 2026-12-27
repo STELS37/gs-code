@@ -26,11 +26,6 @@ import "std/slice.gs"
 
 
 
-/// W21 a49a0a mem cpy (dst, src, n, tmp) -> int.
-fn w21_a49a0a_mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
-  n <= 0 ? 0 :
-  let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
-  iterate(bslice_cpy_step, n + u * 0, 0, tmp);
 
 /// W21 a49a0a mem eq (a, b, n, tmp) -> int.
 fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =

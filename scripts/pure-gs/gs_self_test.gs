@@ -211,12 +211,6 @@ fn p_sha256bin(b:int, o:int) -> int =
   let w6 = buf_set_byte(b, o + 18, 0) in
   18 + (w0 + w1 + w2 + w3 + w4 + w5 + w6) * 0;
 
-/// Write --selftest flag.
-fn w22_gs_self_test_cdc19a_a_st_flag(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o + 0, 1702047021) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1949132396) in
-  let w2 = bslice_put_u32_le(b, o + 8, 7631717) in
-  11 + (w0 + w1 + w2) * 0;
 /// Write gate path.
 fn p_gate(b:int, o:int) -> int =
   let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
@@ -331,7 +325,7 @@ effect(mmap, fs_ro, fs_rw, proc)
 fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_self_test_cdc19a_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
-    let fl = w22_gs_self_test_cdc19a_a_st_flag(b, 512) in
+    let fl = bslice_a_st_flag(b, 512) in
     ln == fl ? w22_gs_self_test_cdc19a_buf_eq_at(b, 8000, 512, fl) : 0
   );
 
