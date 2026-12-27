@@ -321,8 +321,8 @@ effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
 effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
   let z0 = bl_sb(sa, 0, 2) + bl_sb(sa, 1, 0) in
   let z1 = bl_sb(sa, 2, (port >> 8) & 255) + bl_sb(sa, 3, port & 255) in
-  let z2 = bl_sb(sa, 4, 127) + bl_sb(sa, 5, 0) + bl_sb(sa, 6, 0) + bl_sb(sa, 7, 1) in
-  let z3 = bl_sb(sa, 8, 0) + bl_sb(sa, 9, 0) + bl_sb(sa, 10, 0) + bl_sb(sa, 11, 0) in
+  let z2 = buf_set_u64(sa, 4, 16777343) in
+  let z3 = 0 in
   let z4 = bl_sb(sa, 12, 0) + bl_sb(sa, 13, 0) + bl_sb(sa, 14, 0) + bl_sb(sa, 15, 0) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
@@ -330,10 +330,10 @@ effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
 /// Writes a static HTTP/1.1 101 Switching Protocols response into dst.
 effect(mmap) fn bl_fill_http_101(dst:int) -> int =
   // "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: U"
-  let a = bl_sb(dst, 0, 72) + bl_sb(dst, 1, 84) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 80) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 49) + bl_sb(dst, 6, 46) + bl_sb(dst, 7, 49) in
-  let b = bl_sb(dst, 8, 32) + bl_sb(dst, 9, 49) + bl_sb(dst, 10, 48) + bl_sb(dst, 11, 49) + bl_sb(dst, 12, 32) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 119) + bl_sb(dst, 15, 105) in
-  let c = bl_sb(dst, 16, 116) + bl_sb(dst, 17, 99) + bl_sb(dst, 18, 104) + bl_sb(dst, 19, 105) + bl_sb(dst, 20, 110) + bl_sb(dst, 21, 103) + bl_sb(dst, 22, 32) + bl_sb(dst, 23, 80) in
-  let d = bl_sb(dst, 24, 114) + bl_sb(dst, 25, 111) + bl_sb(dst, 26, 116) + bl_sb(dst, 27, 111) + bl_sb(dst, 28, 99) + bl_sb(dst, 29, 111) + bl_sb(dst, 30, 108) + bl_sb(dst, 31, 115) in
+  let a = buf_set_u64(dst, 0, 3543824036068086856) in
+  let b = buf_set_u64(dst, 8, 7599634293940302112) in
+  let c = buf_set_u64(dst, 16, 5773728446201488244) in
+  let d = buf_set_u64(dst, 24, 8317145084708810610) in
   let e = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) + bl_sb(dst, 34, 13) + bl_sb(dst, 35, 10) in
   36 + ((a + b + c + d + e) & 0);
 
@@ -488,14 +488,14 @@ effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
 // Put RFC 6455 GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" (36 bytes) at dst+off.
 /// Writes the RFC 6455 WebSocket GUID literal at dst+off.
 effect(mmap) fn bl_put_ws_guid(dst:int, off:int) -> int =
-  let z0 = bl_sb(dst, off, 50) + bl_sb(dst, off+1, 53) + bl_sb(dst, off+2, 56) + bl_sb(dst, off+3, 69) in
-  let z1 = bl_sb(dst, off+4, 65) + bl_sb(dst, off+5, 70) + bl_sb(dst, off+6, 65) + bl_sb(dst, off+7, 53) in
-  let z2 = bl_sb(dst, off+8, 45) + bl_sb(dst, off+9, 69) + bl_sb(dst, off+10, 57) + bl_sb(dst, off+11, 49) in
-  let z3 = bl_sb(dst, off+12, 52) + bl_sb(dst, off+13, 45) + bl_sb(dst, off+14, 52) + bl_sb(dst, off+15, 55) in
-  let z4 = bl_sb(dst, off+16, 68) + bl_sb(dst, off+17, 65) + bl_sb(dst, off+18, 45) + bl_sb(dst, off+19, 57) in
-  let z5 = bl_sb(dst, off+20, 53) + bl_sb(dst, off+21, 67) + bl_sb(dst, off+22, 65) + bl_sb(dst, off+23, 45) in
-  let z6 = bl_sb(dst, off+24, 67) + bl_sb(dst, off+25, 53) + bl_sb(dst, off+26, 65) + bl_sb(dst, off+27, 66) in
-  let z7 = bl_sb(dst, off+28, 48) + bl_sb(dst, off+29, 68) + bl_sb(dst, off+30, 67) + bl_sb(dst, off+31, 56) in
+  let z0 = buf_set_u64(dst, off, 3837425603644503346) in
+  let z1 = 0 in
+  let z2 = buf_set_u64(dst, off + 8, 3977854073062376749) in
+  let z3 = 0 in
+  let z4 = buf_set_u64(dst, off + 16, 3260961501064544580) in
+  let z5 = 0 in
+  let z6 = buf_set_u64(dst, off + 24, 4054159063624267075) in
+  let z7 = 0 in
   let z8 = bl_sb(dst, off+32, 53) + bl_sb(dst, off+33, 66) + bl_sb(dst, off+34, 49) + bl_sb(dst, off+35, 49) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
@@ -508,22 +508,22 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   let sh = bl_sha1(tbl, kbuf + (g & 0), key_len + 36) in
   let eb = bl_base64_20(tbl + 6784 + 40 + (sh & 0), b64, tbl + 7168) in
   // "HTTP/1.1 101 Switching Protocols\r\n" (34 bytes)
-  let a0 = bl_sb(dst, 0, 72) + bl_sb(dst, 1, 84) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 80) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 49) + bl_sb(dst, 6, 46) + bl_sb(dst, 7, 49) in
-  let a1 = bl_sb(dst, 8, 32) + bl_sb(dst, 9, 49) + bl_sb(dst, 10, 48) + bl_sb(dst, 11, 49) + bl_sb(dst, 12, 32) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 119) + bl_sb(dst, 15, 105) in
-  let a2 = bl_sb(dst, 16, 116) + bl_sb(dst, 17, 99) + bl_sb(dst, 18, 104) + bl_sb(dst, 19, 105) + bl_sb(dst, 20, 110) + bl_sb(dst, 21, 103) + bl_sb(dst, 22, 32) + bl_sb(dst, 23, 80) in
-  let a3 = bl_sb(dst, 24, 114) + bl_sb(dst, 25, 111) + bl_sb(dst, 26, 116) + bl_sb(dst, 27, 111) + bl_sb(dst, 28, 99) + bl_sb(dst, 29, 111) + bl_sb(dst, 30, 108) + bl_sb(dst, 31, 115) in
+  let a0 = buf_set_u64(dst, 0, 3543824036068086856) in
+  let a1 = buf_set_u64(dst, 8, 7599634293940302112) in
+  let a2 = buf_set_u64(dst, 16, 5773728446201488244) in
+  let a3 = buf_set_u64(dst, 24, 8317145084708810610) in
   let a4 = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) in
   // "Upgrade: websocket\r\n" (20 bytes -> 34..53)
-  let u0 = bl_sb(dst, 34, 85) + bl_sb(dst, 35, 112) + bl_sb(dst, 36, 103) + bl_sb(dst, 37, 114) + bl_sb(dst, 38, 97) + bl_sb(dst, 39, 100) + bl_sb(dst, 40, 101) + bl_sb(dst, 41, 58) in
-  let u1 = bl_sb(dst, 42, 32) + bl_sb(dst, 43, 119) + bl_sb(dst, 44, 101) + bl_sb(dst, 45, 98) + bl_sb(dst, 46, 115) + bl_sb(dst, 47, 111) + bl_sb(dst, 48, 99) + bl_sb(dst, 49, 107) in
+  let u0 = buf_set_u64(dst, 34, 4207879796541583445) in
+  let u1 = buf_set_u64(dst, 42, 7738151126115383072) in
   let u2 = bl_sb(dst, 50, 101) + bl_sb(dst, 51, 116) + bl_sb(dst, 52, 13) + bl_sb(dst, 53, 10) in
   // "Connection: Upgrade\r\n" (21 bytes -> 54..74)
-  let c0 = bl_sb(dst, 54, 67) + bl_sb(dst, 55, 111) + bl_sb(dst, 56, 110) + bl_sb(dst, 57, 110) + bl_sb(dst, 58, 101) + bl_sb(dst, 59, 99) + bl_sb(dst, 60, 116) + bl_sb(dst, 61, 105) in
-  let c1 = bl_sb(dst, 62, 111) + bl_sb(dst, 63, 110) + bl_sb(dst, 64, 58) + bl_sb(dst, 65, 32) + bl_sb(dst, 66, 85) + bl_sb(dst, 67, 112) + bl_sb(dst, 68, 103) + bl_sb(dst, 69, 114) in
+  let c0 = buf_set_u64(dst, 54, 7598807758576447299) in
+  let c1 = buf_set_u64(dst, 62, 8243681153840213615) in
   let c2 = bl_sb(dst, 70, 97) + bl_sb(dst, 71, 100) + bl_sb(dst, 72, 101) + bl_sb(dst, 73, 13) + bl_sb(dst, 74, 10) in
   // "Sec-WebSocket-Accept: " (22 bytes -> 75..96)
-  let s0 = bl_sb(dst, 75, 83) + bl_sb(dst, 76, 101) + bl_sb(dst, 77, 99) + bl_sb(dst, 78, 45) + bl_sb(dst, 79, 87) + bl_sb(dst, 80, 101) + bl_sb(dst, 81, 98) + bl_sb(dst, 82, 83) in
-  let s1 = bl_sb(dst, 83, 111) + bl_sb(dst, 84, 99) + bl_sb(dst, 85, 107) + bl_sb(dst, 86, 101) + bl_sb(dst, 87, 116) + bl_sb(dst, 88, 45) + bl_sb(dst, 89, 65) + bl_sb(dst, 90, 99) in
+  let s0 = buf_set_u64(dst, 75, 6008476277963711827) in
+  let s1 = buf_set_u64(dst, 83, 7152047661182051183) in
   let s2 = bl_sb(dst, 91, 99) + bl_sb(dst, 92, 101) + bl_sb(dst, 93, 112) + bl_sb(dst, 94, 116) + bl_sb(dst, 95, 58) + bl_sb(dst, 96, 32) in
   // Copy 28-byte Base64 accept value -> 97..124
   let ctx = tbl + 7168 in
