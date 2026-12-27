@@ -30,23 +30,23 @@ effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 effect(mmap) fn mh_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
-  let aidx = mh_rd64(b, 13328) in
-  let dst = mh_rd64(b, 13336) in
-  let cur = mh_rd64(b, 13352) in
-  let done = mh_rd64(b, 13432) in
+  let aidx = buf_u64(b, 13328) in
+  let dst = buf_u64(b, 13336) in
+  let cur = buf_u64(b, 13352) in
+  let done = buf_u64(b, 13432) in
   done != 0 ? b : (
     let c = cli_argv_byte(aidx, cur) & 255 in
     c == 0 ? (let z1 = mh_sb(b, dst + cur, 0) in let z2 = mh_wr64(b, 13432, 1) in b + ((z1 + z2) & 0)) :
-             (let z1 = mh_sb(b, dst + cur, c) in let z2 = mh_wr64(b, 13352, cur + 1) in b + ((z1 + z2) & 0)));
+             (let z1 = mh_sb(b, dst + cur, c) in let z2 = buf_set_u64(b, 13352, cur + 1) in b + ((z1 + z2) & 0)));
 
 effect(mmap) fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
-  let z0 = mh_wr64(b, 13328, aidx) in
-  let z1 = mh_wr64(b, 13336, dst) in
-  let z2 = mh_wr64(b, 13344, max_len) in
-  let z3 = mh_wr64(b, 13352, 0) in
-  let z4 = mh_wr64(b, 13432, 0) in
+  let z0 = buf_set_u64(b, 13328, aidx) in
+  let z1 = buf_set_u64(b, 13336, dst) in
+  let z2 = buf_set_u64(b, 13344, max_len) in
+  let z3 = buf_set_u64(b, 13352, 0) in
+  let z4 = buf_set_u64(b, 13432, 0) in
   let z5 = iterate(mh_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  let len = mh_rd64(z5, 13352) in
+  let len = buf_u64(z5, 13352) in
   let z6 = mh_sb(z5, dst + len, 0) in
   len + (z6 & 0);
 
@@ -61,29 +61,29 @@ fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
   max_len <= 0 ? 1 : bslice_cstr_eq(b + a, b + c, max_len);
 
 effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
-  let src = mh_rd64(b, 13368) in
-  let dst = mh_rd64(b, 13336) in
-  let idx = mh_rd64(b, 13352) in
+  let src = buf_u64(b, 13368) in
+  let dst = buf_u64(b, 13336) in
+  let idx = buf_u64(b, 13352) in
   let z0 = mh_sb(b, dst + idx, mh_gb(b, src + idx)) in
-  let z1 = mh_wr64(b, 13352, idx + 1) in
+  let z1 = buf_set_u64(b, 13352, idx + 1) in
   b + ((z0 + z1) & 0);
 
 effect(mmap) fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
-  let z0 = mh_wr64(b, 13368, src) in
-  let z1 = mh_wr64(b, 13336, dst) in
-  let z2 = mh_wr64(b, 13352, 0) in
+  let z0 = buf_set_u64(b, 13368, src) in
+  let z1 = buf_set_u64(b, 13336, dst) in
+  let z2 = buf_set_u64(b, 13352, 0) in
   let z3 = iterate(mh_copy_step, n, b + ((z0 + z1 + z2) & 0)) in
   z3 & 0;
 
 effect(mmap) fn mh_out_reset(b:int) -> int = mh_wr64(b, 13376, 0);
 
 effect(mmap) fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
-  let n = mh_rd64(b, 13376) in
+  let n = buf_u64(b, 13376) in
   let l = mh_cstr_len(b, src, max_len) in
-  n + l >= 1000 ? 0 : (let z0 = mhb_mh_copy_bytes(b, src, 12288 + n, l) in let z1 = mh_wr64(b, 13376, n + l) in (z0 + z1) & 0);
+  n + l >= 1000 ? 0 : (let z0 = mhb_mh_copy_bytes(b, src, 12288 + n, l) in let z1 = buf_set_u64(b, 13376, n + l) in (z0 + z1) & 0);
 
 effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
-  let n = mh_rd64(b, 13376) in
+  let n = buf_u64(b, 13376) in
   sys_write(fd, b + 12288, n);
 
 effect(mmap)
@@ -112,28 +112,28 @@ fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
   (k_get_u32_le(b + 32832, 28) == 1 && v >= 0) ? v : (0 - 1);
 
 effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
-  let ok = mh_rd64(b, 13432) in
+  let ok = buf_u64(b, 13432) in
   ok == 0 ? b : (
-    let src = mh_rd64(b, 13368) in
-    let idx = mh_rd64(b, 13352) in
+    let src = buf_u64(b, 13368) in
+    let idx = buf_u64(b, 13352) in
     let c = mh_gb(b, src + idx) in
     let is_d = (c >= 48 && c <= 57) ? 1 : 0 in
     let is_h = ((c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0 in
     let is_s = (c == 46 || c == 58) ? 1 : 0 in
     let z0 = (is_d + is_h + is_s == 0) ? mh_wr64(b, 13432, 0) : 0 in
-    let zs = is_s == 1 ? mh_wr64(b, 13424, mh_rd64(b, 13424) + 1) : 0 in
-    let z1 = mh_wr64(b, 13352, idx + 1) in
+    let zs = is_s == 1 ? mh_wr64(b, 13424, buf_u64(b, 13424) + 1) : 0 in
+    let z1 = buf_set_u64(b, 13352, idx + 1) in
     b + ((z0 + zs + z1) & 0));
 
 effect(mmap) fn mh_valid_ip(b:int, off:int) -> int =
   let l = mh_cstr_len(b, off, 65) in
   (l == 0 || l > 64) ? 0 : (
-    let z0 = mh_wr64(b, 13368, off) in
-    let z1 = mh_wr64(b, 13352, 0) in
-    let z2 = mh_wr64(b, 13432, 1) in
-    let zs = mh_wr64(b, 13424, 0) in
+    let z0 = buf_set_u64(b, 13368, off) in
+    let z1 = buf_set_u64(b, 13352, 0) in
+    let z2 = buf_set_u64(b, 13432, 1) in
+    let zs = buf_set_u64(b, 13424, 0) in
     let z3 = iterate(mh_valid_ip_step, l, b + ((z0 + z1 + z2 + zs) & 0)) in
-    (mh_rd64(z3, 13432) == 1 && mh_rd64(z3, 13424) >= 1) ? 1 : 0);
+    (buf_u64(z3, 13432) == 1 && buf_u64(z3, 13424) >= 1) ? 1 : 0);
 
 effect(mmap, write) fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
   let z0 = mh_out_reset(b) in
@@ -195,29 +195,29 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) 
   let c0 = mh_cat3(b, 9728, 64, 9472, 11520) in
   let c1 = mh_cat2(b, 15264, 10496, 11648) in
   let c2 = mh_cat3(b, 15360, 32, 9216, 12032) in
-  let a0 = mh_wr64(b, 13568 + 0, b + 15040) in
-  let a1 = mh_wr64(b, 13568 + 8, b + 15072) in
-  let a2 = mh_wr64(b, 13568 + 16, b + 9984) in
-  let a3 = mh_wr64(b, 13568 + 24, b + 15080) in
-  let a4 = mh_wr64(b, 13568 + 32, b + 15088) in
-  let a5 = mh_wr64(b, 13568 + 40, b + 15080) in
-  let a6 = mh_wr64(b, 13568 + 48, b + 15120) in
-  let a7 = mh_wr64(b, 13568 + 56, b + 15080) in
-  let a8 = mh_wr64(b, 13568 + 64, b + 15152) in
-  let a9 = mh_wr64(b, 13568 + 72, b + 15080) in
-  let a10 = mh_wr64(b, 13568 + 80, b + 15200) in
-  let a11 = mh_wr64(b, 13568 + 88, b + 15080) in
-  let a12 = mh_wr64(b, 13568 + 96, b + 11648) in
-  let a13 = mh_wr64(b, 13568 + 104, b + 15080) in
-  let a14 = mh_wr64(b, 13568 + 112, b + 15296) in
-  let a15 = mh_wr64(b, 13568 + 120, b + 15080) in
-  let a16 = mh_wr64(b, 13568 + 128, b + 15328) in
-  let a17 = mh_wr64(b, 13568 + 136, b + 11520) in
-  let a18 = mh_wr64(b, 13568 + 144, b + 12032) in
-  let a19 = mh_wr64(b, 13568 + 152, 0) in
-  let e0 = mh_wr64(b, 13760 + 0, b + 15392) in
-  let e1 = mh_wr64(b, 13760 + 8, b + 15424) in
-  let e2 = mh_wr64(b, 13760 + 16, 0) in
+  let a0 = buf_set_u64(b, 13568 + 0, b + 15040) in
+  let a1 = buf_set_u64(b, 13568 + 8, b + 15072) in
+  let a2 = buf_set_u64(b, 13568 + 16, b + 9984) in
+  let a3 = buf_set_u64(b, 13568 + 24, b + 15080) in
+  let a4 = buf_set_u64(b, 13568 + 32, b + 15088) in
+  let a5 = buf_set_u64(b, 13568 + 40, b + 15080) in
+  let a6 = buf_set_u64(b, 13568 + 48, b + 15120) in
+  let a7 = buf_set_u64(b, 13568 + 56, b + 15080) in
+  let a8 = buf_set_u64(b, 13568 + 64, b + 15152) in
+  let a9 = buf_set_u64(b, 13568 + 72, b + 15080) in
+  let a10 = buf_set_u64(b, 13568 + 80, b + 15200) in
+  let a11 = buf_set_u64(b, 13568 + 88, b + 15080) in
+  let a12 = buf_set_u64(b, 13568 + 96, b + 11648) in
+  let a13 = buf_set_u64(b, 13568 + 104, b + 15080) in
+  let a14 = buf_set_u64(b, 13568 + 112, b + 15296) in
+  let a15 = buf_set_u64(b, 13568 + 120, b + 15080) in
+  let a16 = buf_set_u64(b, 13568 + 128, b + 15328) in
+  let a17 = buf_set_u64(b, 13568 + 136, b + 11520) in
+  let a18 = buf_set_u64(b, 13568 + 144, b + 12032) in
+  let a19 = buf_set_u64(b, 13568 + 152, 0) in
+  let e0 = buf_set_u64(b, 13760 + 0, b + 15392) in
+  let e1 = buf_set_u64(b, 13760 + 8, b + 15424) in
+  let e2 = buf_set_u64(b, 13760 + 16, 0) in
   let pr = sys_pipe2(b + 13312, 0) in
   pr < 0 ? -1 : (
     let rfd = mh_rd32(b, 13312) in
@@ -240,7 +240,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) 
         let cr = sys_close(rfd) in
         let n_ok = nr >= 0 ? nr : 0 in
         let zz = mh_sb(b, 5120 + n_ok, 0) in
-        let wl = mh_wr64(b, 13376, n_ok) in
+        let wl = buf_set_u64(b, 13376, n_ok) in
         let w4 = sys_wait4(pid, b + 13320, 0, 0) in
         let st = mh_rd32(b, 13320) in
         ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + ((c0 + c1 + c2 + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 + a19 + e0 + e1 + e2 + cw + cr + zz + wl + w4) & 0))));
@@ -260,7 +260,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_config_json
             (ok_k != 1 || mh_gb(b, 10496) != 47 || mh_file_exists(b, 10496) != 1) ? mh_emit_err(b, 15504, 15696) : (
               let rc = mh_run_ssh(b) in
               rc != 0 ? mh_emit_err(b, 15728, 15760) : (
-                let rlen = mh_rd64(b, 13376) in
+                let rlen = buf_u64(b, 13376) in
                 let rsv = mh_json_get_int(b, 5120, rlen, 14400) in
                 let rok_n = mh_json_get_str(b, 5120, rlen, 14432, 16384, 64) in
                 let rok_hb = mh_json_get_str(b, 5120, rlen, 14592, 11264, 64) in
@@ -918,16 +918,16 @@ effect(mmap) fn mbgc_cstr_len_step(acc:int, i:int) -> int =
   let b = acc & -2 in
   let done = acc & 1 in
   done != 0 ? acc : (
-    let o = mh_rd64(b, 19040) in
-    mh_gb(b, o + i) == 0 ? (let z = mh_wr64(b, 19048, i) in b + 1 + (z & 0)) : acc
+    let o = buf_u64(b, 19040) in
+    mh_gb(b, o + i) == 0 ? (let z = buf_set_u64(b, 19048, i) in b + 1 + (z & 0)) : acc
   );
 
 /// Computes NUL-terminated string length safely up to max_len.
 effect(mmap) fn mbgc_cstr_len(b:int, o:int, max_len:int) -> int =
-  let z0 = mh_wr64(b, 19040, o) in
-  let z1 = mh_wr64(b, 19048, max_len) in
+  let z0 = buf_set_u64(b, 19040, o) in
+  let z1 = buf_set_u64(b, 19048, max_len) in
   let r = iterate(mbgc_cstr_len_step, max_len, b + ((z0 + z1) & 0)) in
-  mh_rd64(r & -2, 19048);
+  buf_u64(r & -2, 19048);
 
 /// Writes NUL-terminated string at b+o to fd.
 effect(mmap, write) fn mbgc_wstr(fd:int, b:int, o:int) -> int =
@@ -940,28 +940,28 @@ effect(mmap, write) fn mbgc_wdec(fd:int, b:int, v:int) -> int =
     let z0 = mh_wr64(b, 28680, v) in
     let z1 = mh_wr64(b, 28688, 0) in
     let r = iterate(mbgc_wdec_step, 20, b + (z0 + z1)) in
-    let len = mh_rd64(r, 28688) in
-    let z2 = mh_wr64(b, 28696, len) in
+    let len = buf_u64(r, 28688) in
+    let z2 = buf_set_u64(b, 28696, len) in
     let r2 = iterate(mbgc_wdec_rev, 20, r + (z2 & 0)) in
     sys_write(fd, b + 28736, len) + ((r2 & 0) & 0)
   );
 
 /// One division step for decimal conversion.
 effect(mmap) fn mbgc_wdec_step(b:int, i:int) -> int =
-  let v = mh_rd64(b, 28680) in
+  let v = buf_u64(b, 28680) in
   v == 0 ? b : (
     let q = v / 10 in
     let d = v - q * 10 in
-    let len = mh_rd64(b, 28688) in
+    let len = buf_u64(b, 28688) in
     let z0 = mh_sb(b, 28704 + len, 48 + d) in
-    let z1 = mh_wr64(b, 28680, q) in
-    let z2 = mh_wr64(b, 28688, len + 1) in
+    let z1 = buf_set_u64(b, 28680, q) in
+    let z2 = buf_set_u64(b, 28688, len + 1) in
     b + ((z0 + z1 + z2) & 0)
   );
 
 /// Reverses decimal digits into b+28736.
 effect(mmap) fn mbgc_wdec_rev(b:int, i:int) -> int =
-  let len = mh_rd64(b, 28696) in
+  let len = buf_u64(b, 28696) in
   i >= len ? b : (
     let c = mh_gb(b, 28704 + (len - 1 - i)) in
     let z = mh_sb(b, 28736 + i, c) in
@@ -979,20 +979,20 @@ effect(mmap) fn mbgc_is_mail_prefix(b:int, o:int) -> int =
 /// Executes `/usr/bin/docker exec slteshka-ms-mail-postgres-1 psql -v ON_ERROR_STOP=1 -U mail_app -d mail -Atc <sql_off>`.
 /// Captures stdout/stderr into b+20480 (max 4095 B), length in slot 18960.
 effect(mmap, openat, read, write, close, proc) fn mbgc_run_psql(b:int, sql_off:int) -> int =
-  let a0 = mh_wr64(b, 18688 + 0, b + 16640) in
-  let a1 = mh_wr64(b, 18688 + 8, b + 16672) in
-  let a2 = mh_wr64(b, 18688 + 16, b + 16704) in
-  let a3 = mh_wr64(b, 18688 + 24, b + 16768) in
-  let a4 = mh_wr64(b, 18688 + 32, b + 16784) in
-  let a5 = mh_wr64(b, 18688 + 40, b + 16800) in
-  let a6 = mh_wr64(b, 18688 + 48, b + 16832) in
-  let a7 = mh_wr64(b, 18688 + 56, b + 16848) in
-  let a8 = mh_wr64(b, 18688 + 64, b + 16864) in
-  let a9 = mh_wr64(b, 18688 + 72, b + 16880) in
-  let a10 = mh_wr64(b, 18688 + 80, b + 16896) in
-  let a11 = mh_wr64(b, 18688 + 88, b + sql_off) in
-  let a12 = mh_wr64(b, 18688 + 96, 0) in
-  let e0 = mh_wr64(b, 18800, 0) in
+  let a0 = buf_set_u64(b, 18688 + 0, b + 16640) in
+  let a1 = buf_set_u64(b, 18688 + 8, b + 16672) in
+  let a2 = buf_set_u64(b, 18688 + 16, b + 16704) in
+  let a3 = buf_set_u64(b, 18688 + 24, b + 16768) in
+  let a4 = buf_set_u64(b, 18688 + 32, b + 16784) in
+  let a5 = buf_set_u64(b, 18688 + 40, b + 16800) in
+  let a6 = buf_set_u64(b, 18688 + 48, b + 16832) in
+  let a7 = buf_set_u64(b, 18688 + 56, b + 16848) in
+  let a8 = buf_set_u64(b, 18688 + 64, b + 16864) in
+  let a9 = buf_set_u64(b, 18688 + 72, b + 16880) in
+  let a10 = buf_set_u64(b, 18688 + 80, b + 16896) in
+  let a11 = buf_set_u64(b, 18688 + 88, b + sql_off) in
+  let a12 = buf_set_u64(b, 18688 + 96, 0) in
+  let e0 = buf_set_u64(b, 18800, 0) in
   let pr = sys_pipe2(b + 18944, 0) in
   pr < 0 ? -1 : (
     let rfd = mh_rd32(b, 18944) in
@@ -1015,7 +1015,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run_psql(b:int, sql_off:i
         let cr = sys_close(rfd) in
         let n_ok = nr >= 0 ? nr : 0 in
         let zz = mh_sb(b, 20480 + n_ok, 0) in
-        let wl = mh_wr64(b, 18960, n_ok) in
+        let wl = buf_set_u64(b, 18960, n_ok) in
         let w4 = sys_wait4(pid, b + 18952, 0, 0) in
         let st = mh_rd32(b, 18952) in
         ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + e0 + cw + cr + zz + wl + w4) & 0)
@@ -1029,15 +1029,15 @@ effect(mmap) fn mbgc_parse_dec_step(acc:int, i:int) -> int =
   let b = acc & -2 in
   let bad = acc & 1 in
   bad != 0 ? acc : (
-    let o = mh_rd64(b, 19056) in
-    let n = mh_rd64(b, 19064) in
+    let o = buf_u64(b, 19056) in
+    let n = buf_u64(b, 19064) in
     i >= n ? acc : (
       let c = mh_gb(b, o + i) in
       (c == 10 || c == 13 || c == 32 || c == 9) ? acc : (
         (c >= 48 && c <= 57) ? (
-          let cur = mh_rd64(b, 19072) in
-          let z0 = mh_wr64(b, 19072, cur * 10 + (c - 48)) in
-          let z1 = mh_wr64(b, 19080, mh_rd64(b, 19080) + 1) in
+          let cur = buf_u64(b, 19072) in
+          let z0 = buf_set_u64(b, 19072, cur * 10 + (c - 48)) in
+          let z1 = buf_set_u64(b, 19080, buf_u64(b, 19080) + 1) in
           b + ((z0 + z1) & 0)
         ) : (b + 1)
       )
@@ -1046,60 +1046,60 @@ effect(mmap) fn mbgc_parse_dec_step(acc:int, i:int) -> int =
 
 /// Trims trailing whitespace from buffer length.
 effect(mmap) fn mbgc_trim_len(b:int, o:int, n:int) -> int =
-  let z0 = mh_wr64(b, 19088, n) in
+  let z0 = buf_set_u64(b, 19088, n) in
   let r = iterate(mbgc_trim_step, 32, b + (z0 & 0)) in
-  let cur = mh_rd64(r, 19088) in
+  let cur = buf_u64(r, 19088) in
   cur;
 
 /// Single step trimming trailing CR/LF/space/tab.
 effect(mmap) fn mbgc_trim_step(b:int, i:int) -> int =
-  let n = mh_rd64(b, 19088) in
+  let n = buf_u64(b, 19088) in
   n <= 0 ? b : (
-    let o = mh_rd64(b, 19056) in
+    let o = buf_u64(b, 19056) in
     let c = mh_gb(b, o + n - 1) in
-    (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = mh_wr64(b, 19088, n - 1) in b + (z & 0)) : b
+    (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = buf_set_u64(b, 19088, n - 1) in b + (z & 0)) : b
   );
 
 /// Parses strict decimal integer at b+o with length n.
 effect(mmap) fn mbgc_parse_dec(b:int, o:int, n:int) -> int =
-  let z0 = mh_wr64(b, 19056, o) in
+  let z0 = buf_set_u64(b, 19056, o) in
   let tl = mbgc_trim_len(b, o, n) in
-  let z1 = mh_wr64(b, 19064, tl) in
-  let z2 = mh_wr64(b, 19072, 0) in
-  let z3 = mh_wr64(b, 19080, 0) in
+  let z1 = buf_set_u64(b, 19064, tl) in
+  let z2 = buf_set_u64(b, 19072, 0) in
+  let z3 = buf_set_u64(b, 19080, 0) in
   let r = iterate(mbgc_parse_dec_step, 20, b + ((z0 + z1 + z2 + z3) & 0)) in
   let bad = r & 1 in
-  let digits = mh_rd64(b, 19080) in
-  (bad != 0 || digits == 0 || digits != tl) ? -1 : mh_rd64(b, 19072);
+  let digits = buf_u64(b, 19080) in
+  (bad != 0 || digits == 0 || digits != tl) ? -1 : buf_u64(b, 19072);
 
 /// Checks that trimmed psql guard output equals exact "t".
 effect(mmap) fn mbgc_is_guard_t(b:int, n:int) -> int =
-  let z0 = mh_wr64(b, 19056, 20480) in
+  let z0 = buf_set_u64(b, 19056, 20480) in
   let tl = mbgc_trim_len(b, 20480, n) in
   tl == 1 && mh_gb(b, 20480) == 116 ? 1 : 0;
 
 /// One bounded batch step (max 20) calling mail_attachment_blob_gc_batch(500).
 effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) -> int =
-  let stopped = mh_rd64(b, 18984) in
+  let stopped = buf_u64(b, 18984) in
   stopped != 0 ? b : (
-    let lfd = mh_rd64(b, 19000) in
+    let lfd = buf_u64(b, 19000) in
     let rc = mbgc_run_psql(b, 17856) in
     rc != 0 ? (
       let w0 = mbgc_wstr(lfd, b, 20032) in
-      let z0 = mh_wr64(b, 18984, 1) in
-      let z1 = mh_wr64(b, 19008, 4) in
+      let z0 = buf_set_u64(b, 18984, 1) in
+      let z1 = buf_set_u64(b, 19008, 4) in
       b + ((w0 + z0 + z1) & 0)
     ) : (
-      let n = mh_rd64(b, 18960) in
+      let n = buf_u64(b, 18960) in
       let del = mbgc_parse_dec(b, 20480, n) in
       del < 0 ? (
         let w0 = mbgc_wstr(lfd, b, 19392) in
-        let z0 = mh_wr64(b, 18984, 1) in
-        let z1 = mh_wr64(b, 19008, 4) in
+        let z0 = buf_set_u64(b, 18984, 1) in
+        let z1 = buf_set_u64(b, 19008, 4) in
         b + ((w0 + z0 + z1) & 0)
       ) : (
-        let tot = mh_rd64(b, 18968) + del in
-        let zt = mh_wr64(b, 18968, tot) in
+        let tot = buf_u64(b, 18968) + del in
+        let zt = buf_set_u64(b, 18968, tot) in
         let w1 = mbgc_wstr(lfd, b, 19456) in
         let w2 = mbgc_wdec(lfd, b, i + 1) in
         let w3 = mbgc_wstr(lfd, b, 19488) in
@@ -1116,11 +1116,11 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) 
 
 /// Finds first space in b+20480..20480+tl, returning offset or -1.
 effect(mmap) fn mbgc_find_sp_step(b:int, i:int) -> int =
-  let found = mh_rd64(b, 19096) in
+  let found = buf_u64(b, 19096) in
   found >= 0 ? b : (
-    let tl = mh_rd64(b, 19104) in
+    let tl = buf_u64(b, 19104) in
     i >= tl ? b : (
-      mh_gb(b, 20480 + i) == 32 ? (let z = mh_wr64(b, 19096, i) in b + (z & 0)) : b
+      mh_gb(b, 20480 + i) == 32 ? (let z = buf_set_u64(b, 19096, i) in b + (z & 0)) : b
     )
   );
 
@@ -1128,10 +1128,10 @@ effect(mmap) fn mbgc_find_sp_step(b:int, i:int) -> int =
 effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -> int =
   let lfd = dry_run == 1 ? 1 : sys_openat(-100, b + 16928, 656449, 416) in
   lfd < 0 ? (let z = mbgc_wstr(2, b, 19968) in 2) : (
-    let z_lfd = mh_wr64(b, 19000, lfd) in
-    let z_tot = mh_wr64(b, 18968, 0) in
-    let z_stp = mh_wr64(b, 18984, 0) in
-    let z_err = mh_wr64(b, 19008, 0) in
+    let z_lfd = buf_set_u64(b, 19000, lfd) in
+    let z_tot = buf_set_u64(b, 18968, 0) in
+    let z_stp = buf_set_u64(b, 18984, 0) in
+    let z_err = buf_set_u64(b, 19008, 0) in
     let ws = dry_run == 0 ? mbgc_wstr(lfd, b, 19200) : 0 in
     let grc = mbgc_run_psql(b, 17664) in
     grc != 0 ? (
@@ -1139,7 +1139,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
       let cl = dry_run == 0 ? sys_close(lfd) : 0 in
       3 + ((z_lfd + z_tot + z_stp + z_err + ws + w + cl) & 0)
     ) : (
-      let gn = mh_rd64(b, 18960) in
+      let gn = buf_u64(b, 18960) in
       mbgc_is_guard_t(b, gn) != 1 ? (
         let w = mbgc_wstr(lfd, b, 19328) in
         let cl = dry_run == 0 ? sys_close(lfd) : 0 in
@@ -1147,7 +1147,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
       ) : (
         let wd = dry_run == 1 ? mbgc_wstr(lfd, b, 19264) : 0 in
         let br = dry_run == 1 ? b : iterate(mbgc_batch_step, 20, b) in
-        let bad = mh_rd64(br, 19008) in
+        let bad = buf_u64(br, 19008) in
         bad != 0 ? (
           let cl = dry_run == 0 ? sys_close(lfd) : 0 in
           bad + ((z_lfd + z_tot + z_stp + z_err + ws + wd + cl) & 0)
@@ -1158,13 +1158,13 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
             let cl = dry_run == 0 ? sys_close(lfd) : 0 in
             4 + ((z_lfd + z_tot + z_stp + z_err + ws + wd + w + cl) & 0)
           ) : (
-            let rn = mh_rd64(b, 18960) in
-            let z_o = mh_wr64(b, 19056, 20480) in
+            let rn = buf_u64(b, 18960) in
+            let z_o = buf_set_u64(b, 19056, 20480) in
             let rtl = mbgc_trim_len(b, 20480, rn) in
-            let z_sp0 = mh_wr64(b, 19096, -1) in
-            let z_tl0 = mh_wr64(b, 19104, rtl) in
+            let z_sp0 = buf_set_u64(b, 19096, -1) in
+            let z_tl0 = buf_set_u64(b, 19104, rtl) in
             let fs = iterate(mbgc_find_sp_step, 64, b + ((z_o + z_sp0 + z_tl0) & 0)) in
-            let sp = mh_rd64(fs, 19096) in
+            let sp = buf_u64(fs, 19096) in
             sp <= 0 ? (
               let w = mbgc_wstr(lfd, b, 19392) in
               let cl = dry_run == 0 ? sys_close(lfd) : 0 in
@@ -1172,7 +1172,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
             ) : (
               let old_cnt = mbgc_parse_dec(b, 20480, sp) in
               let old_bytes = mbgc_parse_dec(b, 20480 + sp + 1, rtl - sp - 1) in
-              let tot = mh_rd64(b, 18968) in
+              let tot = buf_u64(b, 18968) in
               let w1 = mbgc_wstr(lfd, b, 19552) in
               let w2 = mbgc_wdec(lfd, b, old_cnt >= 0 ? old_cnt : 0) in
               let w3 = mbgc_wstr(lfd, b, 19616) in
@@ -2170,42 +2170,42 @@ effect(mmap) fn ict_is_prefix(ib:int, o:int) -> int =
   mh_gb(ib, o + 8) == 104 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 45 ? 1 : 0;
 
 effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
-  let aidx = mh_rd64(ib, 3336) in
-  let dst = mh_rd64(ib, 3360) in
-  let cur = mh_rd64(ib, 3376) in
-  let done = mh_rd64(ib, 3368) in
+  let aidx = buf_u64(ib, 3336) in
+  let dst = buf_u64(ib, 3360) in
+  let cur = buf_u64(ib, 3376) in
+  let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
     let c = cli_argv_byte(aidx, cur) & 255 in
     c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
-             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = mh_wr64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
+             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
 effect(mmap) fn ict_copy_argv(ib:int, aidx:int, dst:int, max_len:int) -> int =
-  let z0 = mh_wr64(ib, 3336, aidx) in
-  let z1 = mh_wr64(ib, 3360, dst) in
-  let z2 = mh_wr64(ib, 3368, 0) in
-  let z3 = mh_wr64(ib, 3376, 0) in
+  let z0 = buf_set_u64(ib, 3336, aidx) in
+  let z1 = buf_set_u64(ib, 3360, dst) in
+  let z2 = buf_set_u64(ib, 3368, 0) in
+  let z3 = buf_set_u64(ib, 3376, 0) in
   let z4 = iterate(ict_copy_argv_step, max_len, ib + ((z0 + z1 + z2 + z3) & 0)) in
-  let len = mh_rd64(z4, 3376) in
+  let len = buf_u64(z4, 3376) in
   let z5 = mh_sb(z4, dst + len, 0) in
   len + (z5 & 0);
 
 effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
-  let src = mh_rd64(ib, 3352) in
-  let dst = mh_rd64(ib, 3360) in
-  let cur = mh_rd64(ib, 3376) in
-  let done = mh_rd64(ib, 3368) in
+  let src = buf_u64(ib, 3352) in
+  let dst = buf_u64(ib, 3360) in
+  let cur = buf_u64(ib, 3376) in
+  let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
     let c = mh_gb(ib, src + cur) in
     c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
-             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = mh_wr64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
+             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
 effect(mmap) fn ict_copy_cstr(ib:int, src:int, dst:int, max_len:int) -> int =
-  let z0 = mh_wr64(ib, 3352, src) in
-  let z1 = mh_wr64(ib, 3360, dst) in
-  let z2 = mh_wr64(ib, 3368, 0) in
-  let z3 = mh_wr64(ib, 3376, 0) in
+  let z0 = buf_set_u64(ib, 3352, src) in
+  let z1 = buf_set_u64(ib, 3360, dst) in
+  let z2 = buf_set_u64(ib, 3368, 0) in
+  let z3 = buf_set_u64(ib, 3376, 0) in
   let z4 = iterate(ict_copy_cstr_step, max_len, ib + ((z0 + z1 + z2 + z3) & 0)) in
-  let len = mh_rd64(z4, 3376) in
+  let len = buf_u64(z4, 3376) in
   let z5 = mh_sb(z4, dst + len, 0) in
   len + (z5 & 0);
 
@@ -2215,63 +2215,63 @@ effect(mmap) fn ict_cat2(ib:int, a:int, c:int, dst:int) -> int =
   la + lc;
 
 effect(mmap) fn ict_cfg_defaults(ib:int) -> int =
-  let z0 = mh_wr64(ib, 3104, 1) in
-  let z1 = mh_wr64(ib, 3112, 50) in
-  let z2 = mh_wr64(ib, 3120, 100) in
-  let z3 = mh_wr64(ib, 3128, 150) in
-  let z4 = mh_wr64(ib, 3136, 3500) in
-  let z5 = mh_wr64(ib, 3144, 500) in
-  let z6 = mh_wr64(ib, 3152, 2000) in
-  let z7 = mh_wr64(ib, 3160, 3000) in
-  let z8 = mh_wr64(ib, 3168, 750) in
-  let z9 = mh_wr64(ib, 3176, 2000) in
-  let z10 = mh_wr64(ib, 3184, 200) in
-  let z11 = mh_wr64(ib, 3192, 1000) in
-  let z12 = mh_wr64(ib, 3200, 2) in
+  let z0 = buf_set_u64(ib, 3104, 1) in
+  let z1 = buf_set_u64(ib, 3112, 50) in
+  let z2 = buf_set_u64(ib, 3120, 100) in
+  let z3 = buf_set_u64(ib, 3128, 150) in
+  let z4 = buf_set_u64(ib, 3136, 3500) in
+  let z5 = buf_set_u64(ib, 3144, 500) in
+  let z6 = buf_set_u64(ib, 3152, 2000) in
+  let z7 = buf_set_u64(ib, 3160, 3000) in
+  let z8 = buf_set_u64(ib, 3168, 750) in
+  let z9 = buf_set_u64(ib, 3176, 2000) in
+  let z10 = buf_set_u64(ib, 3184, 200) in
+  let z11 = buf_set_u64(ib, 3192, 1000) in
+  let z12 = buf_set_u64(ib, 3200, 2) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
 effect(mmap) fn ict_match_step(ib:int, i:int) -> int =
-  let ok = mh_rd64(ib, 3408) in
+  let ok = buf_u64(ib, 3408) in
   ok == 0 ? ib : (
-    let pos = mh_rd64(ib, 3352) in
-    let koff = mh_rd64(ib, 3304) in
-    mh_gb(ib, pos + i) == mh_gb(ib, koff + i) ? ib : (let z = mh_wr64(ib, 3408, 0) in ib + (z & 0)));
+    let pos = buf_u64(ib, 3352) in
+    let koff = buf_u64(ib, 3304) in
+    mh_gb(ib, pos + i) == mh_gb(ib, koff + i) ? ib : (let z = buf_set_u64(ib, 3408, 0) in ib + (z & 0)));
 
 effect(mmap) fn ict_match_at(ib:int, pos:int, key_off:int, klen:int) -> int =
-  let z0 = mh_wr64(ib, 3408, 1) in
-  let z1 = mh_wr64(ib, 3304, key_off) in
-  let z2 = mh_wr64(ib, 3352, pos) in
+  let z0 = buf_set_u64(ib, 3408, 1) in
+  let z1 = buf_set_u64(ib, 3304, key_off) in
+  let z2 = buf_set_u64(ib, 3352, pos) in
   let z3 = iterate(ict_match_step, klen, ib + ((z0 + z1 + z2) & 0)) in
-  mh_rd64(z3, 3408);
+  buf_u64(z3, 3408);
 
 effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
-  let done = mh_rd64(ib, 3368) in
+  let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
-    let pos = mh_rd64(ib, 3208) in
-    let lim = mh_rd64(ib, 3216) in
+    let pos = buf_u64(ib, 3208) in
+    let lim = buf_u64(ib, 3216) in
     pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
       let c = mh_gb(ib, pos) in
       c >= 48 && c <= 57 ? (
-        let v = mh_rd64(ib, 3232) in
-        let z1 = mh_wr64(ib, 3232, v * 10 + (c - 48)) in
-        let z2 = mh_wr64(ib, 3208, pos + 1) in
-        let z3 = mh_wr64(ib, 3416, 1) in
+        let v = buf_u64(ib, 3232) in
+        let z1 = buf_set_u64(ib, 3232, v * 10 + (c - 48)) in
+        let z2 = buf_set_u64(ib, 3208, pos + 1) in
+        let z3 = buf_set_u64(ib, 3416, 1) in
         ib + ((z1 + z2 + z3) & 0)
-      ) : (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0))));
+      ) : (let z = buf_set_u64(ib, 3368, 1) in ib + (z & 0))));
 
 effect(mmap) fn ict_parse_uint(ib:int, pos:int, lim:int) -> int =
-  let z0 = mh_wr64(ib, 3208, pos) in
-  let z1 = mh_wr64(ib, 3216, lim) in
-  let z2 = mh_wr64(ib, 3232, 0) in
-  let z3 = mh_wr64(ib, 3416, 0) in
-  let z4 = mh_wr64(ib, 3368, 0) in
+  let z0 = buf_set_u64(ib, 3208, pos) in
+  let z1 = buf_set_u64(ib, 3216, lim) in
+  let z2 = buf_set_u64(ib, 3232, 0) in
+  let z3 = buf_set_u64(ib, 3416, 0) in
+  let z4 = buf_set_u64(ib, 3368, 0) in
   let z5 = iterate(ict_parse_uint_step, 18, ib + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  mh_rd64(z5, 3416) == 1 ? mh_rd64(z5, 3232) : -1;
+  buf_u64(z5, 3416) == 1 ? buf_u64(z5, 3232) : -1;
 
 effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
   let ipart = ict_parse_uint(ib, pos, lim) in
   ipart < 0 ? -1 : (
-    let p1 = mh_rd64(ib, 3208) in
+    let p1 = buf_u64(ib, 3208) in
     p1 < lim && mh_gb(ib, p1) == 46 ? (
       let p2 = p1 + 1 in
       let d0 = (p2 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57) ? (mh_gb(ib, p2) - 48) : 0 in
@@ -2282,33 +2282,33 @@ effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
     ) : (ipart * 100));
 
 effect(mmap) fn ict_skip_ws_step(ib:int, i:int) -> int =
-  let pos = mh_rd64(ib, 3208) in
-  let lim = mh_rd64(ib, 3216) in
+  let pos = buf_u64(ib, 3208) in
+  let lim = buf_u64(ib, 3216) in
   pos >= lim ? ib : (
     let c = mh_gb(ib, pos) in
-    c == 32 || c == 9 ? (let z = mh_wr64(ib, 3208, pos + 1) in ib + (z & 0)) : ib);
+    c == 32 || c == 9 ? (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0)) : ib);
 
 effect(mmap) fn ict_skip_ws(ib:int, pos:int, lim:int) -> int =
-  let z0 = mh_wr64(ib, 3208, pos) in
-  let z1 = mh_wr64(ib, 3216, lim) in
+  let z0 = buf_set_u64(ib, 3208, pos) in
+  let z1 = buf_set_u64(ib, 3216, lim) in
   let z2 = iterate(ict_skip_ws_step, 64, ib + ((z0 + z1) & 0)) in
-  mh_rd64(z2, 3208);
+  buf_u64(z2, 3208);
 
 effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
-  let done = mh_rd64(ib, 3368) in
+  let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
-    let pos = mh_rd64(ib, 3208) in
-    let lim = mh_rd64(ib, 3216) in
+    let pos = buf_u64(ib, 3208) in
+    let lim = buf_u64(ib, 3216) in
     pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
       mh_gb(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
-                             (let z = mh_wr64(ib, 3208, pos + 1) in ib + (z & 0))));
+                             (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0))));
 
 effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
-  let z0 = mh_wr64(ib, 3208, pos) in
-  let z1 = mh_wr64(ib, 3216, lim) in
-  let z2 = mh_wr64(ib, 3368, 0) in
+  let z0 = buf_set_u64(ib, 3208, pos) in
+  let z1 = buf_set_u64(ib, 3216, lim) in
+  let z2 = buf_set_u64(ib, 3368, 0) in
   let z3 = iterate(ict_find_nl_step, 512, ib + ((z0 + z1 + z2) & 0)) in
-  mh_rd64(z3, 3208);
+  buf_u64(z3, 3208);
 
 effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi:int, is_bool:int) -> int =
   let klen = mh_cstr_len(ib, key_off, 64) in
@@ -2321,29 +2321,29 @@ effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:in
           ict_match_at(ib, vpos, 1280, 4) == 1 ? (let z = mh_wr64(ib, slot, 1) in 1 + (z & 0)) : 0
         ) : (
           let v = is_centi == 1 ? ict_parse_centi(ib, vpos, lend) : ict_parse_uint(ib, vpos, lend) in
-          v >= 0 ? (let z = mh_wr64(ib, slot, v) in 1 + (z & 0)) : 0
+          v >= 0 ? (let z = buf_set_u64(ib, slot, v) in 1 + (z & 0)) : 0
         )
       )
     )
   );
 
 effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
-  let pos = mh_rd64(ib, 3392) in
-  let lim = mh_rd64(ib, 3384) in
+  let pos = buf_u64(ib, 3392) in
+  let lim = buf_u64(ib, 3384) in
   pos >= lim ? ib : (
-    let sec = mh_rd64(ib, 3296) in
+    let sec = buf_u64(ib, 3296) in
     sec == 2 ? ib : (
       let nl = ict_find_nl(ib, pos, lim) in
       let next_pos = nl < lim ? nl + 1 : lim in
       let c0 = mh_gb(ib, pos) in
-      let z_next = mh_wr64(ib, 3392, next_pos) in
+      let z_next = buf_set_u64(ib, 3392, next_pos) in
       sec == 0 ? (
         nl - pos >= 15 && ict_match_at(ib, pos, 896, 15) == 1 ?
           (let z = mh_wr64(ib, 3296, 1) in ib + ((z + z_next) & 0)) :
           ib + (z_next & 0)
       ) : (
         c0 == 10 || c0 == 13 || c0 == 35 ? ib + (z_next & 0) : (
-          c0 != 32 && c0 != 9 ? (let z = mh_wr64(ib, 3296, 2) in ib + ((z + z_next) & 0)) : (
+          c0 != 32 && c0 != 9 ? (let z = buf_set_u64(ib, 3296, 2) in ib + ((z + z_next) & 0)) : (
             let ks = ict_skip_ws(ib, pos, nl) in
             let r0 = ict_policy_kv(ib, ks, nl, 4096, 3104, 0, 1) in
             let r1 = ict_policy_kv(ib, ks, nl, 4160, 3112, 0, 0) in
@@ -2367,21 +2367,21 @@ effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
 
 effect(mmap) fn ict_parse_policy(ib:int, base:int, plen:int) -> int =
   let zd = ict_cfg_defaults(ib) in
-  let z0 = mh_wr64(ib, 3392, base) in
-  let z1 = mh_wr64(ib, 3384, base + plen) in
-  let z2 = mh_wr64(ib, 3296, 0) in
+  let z0 = buf_set_u64(ib, 3392, base) in
+  let z1 = buf_set_u64(ib, 3384, base + plen) in
+  let z2 = buf_set_u64(ib, 3296, 0) in
   let z3 = iterate(ict_policy_line_step, 1500, ib + ((zd + z0 + z1 + z2) & 0)) in
-  let cache = mh_rd64(z3, 3112) in
-  let bal = mh_rd64(z3, 3120) in
-  let rec = mh_rd64(z3, 3128) in
+  let cache = buf_u64(z3, 3112) in
+  let bal = buf_u64(z3, 3120) in
+  let rec = buf_u64(z3, 3128) in
   cache >= 10 && cache <= bal && bal <= rec && rec <= 1000 ? 0 : 2;
 
 effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
-  let pos = mh_rd64(ib, 3392) in
-  let lim = mh_rd64(ib, 3384) in
+  let pos = buf_u64(ib, 3392) in
+  let lim = buf_u64(ib, 3384) in
   pos >= lim ? ib : (
     let nl = ict_find_nl(ib, pos, lim) in
-    let z_next = mh_wr64(ib, 3392, nl < lim ? nl + 1 : lim) in
+    let z_next = buf_set_u64(ib, 3392, nl < lim ? nl + 1 : lim) in
     nl - pos >= 9 && ict_match_at(ib, pos, 1728, 9) == 1 ? (
       let vp = ict_skip_ws(ib, pos + 9, nl) in
       let v = ict_parse_uint(ib, vp, nl) in
@@ -2398,42 +2398,42 @@ effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
   );
 
 effect(mmap) fn ict_parse_mem_avail_centi(ib:int, base:int, mlen:int) -> int =
-  let z0 = mh_wr64(ib, 3392, base) in
-  let z1 = mh_wr64(ib, 3384, base + mlen) in
-  let z2 = mh_wr64(ib, 3280, 0) in
-  let z3 = mh_wr64(ib, 3288, 0) in
+  let z0 = buf_set_u64(ib, 3392, base) in
+  let z1 = buf_set_u64(ib, 3384, base + mlen) in
+  let z2 = buf_set_u64(ib, 3280, 0) in
+  let z3 = buf_set_u64(ib, 3288, 0) in
   let z4 = iterate(ict_meminfo_line_step, 256, ib + ((z0 + z1 + z2 + z3) & 0)) in
-  let tot = mh_rd64(z4, 3280) in
-  let avl = mh_rd64(z4, 3288) in
+  let tot = buf_u64(z4, 3280) in
+  let avl = buf_u64(z4, 3288) in
   tot <= 0 ? 0 : (avl * 10000 + tot / 2) / tot;
 
 effect(mmap) fn ict_psi_find_avg_step(ib:int, i:int) -> int =
-  let found = mh_rd64(ib, 3224) in
+  let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
-    let pos = mh_rd64(ib, 3248) in
-    let lim = mh_rd64(ib, 3400) in
+    let pos = buf_u64(ib, 3248) in
+    let lim = buf_u64(ib, 3400) in
     pos + 6 > lim ? ib : (
       ict_match_at(ib, pos, 1984, 6) == 1 ? (
         let v = ict_parse_centi(ib, pos + 6, lim) in
         let z1 = v >= 0 ? mh_wr64(ib, 3232, v) : 0 in
-        let z2 = mh_wr64(ib, 3224, 1) in
+        let z2 = buf_set_u64(ib, 3224, 1) in
         ib + ((z1 + z2) & 0)
-      ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+      ) : (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
     )
   );
 
 effect(mmap) fn ict_psi_line_step(ib:int, i:int) -> int =
-  let found = mh_rd64(ib, 3224) in
+  let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
-    let pos = mh_rd64(ib, 3392) in
-    let lim = mh_rd64(ib, 3384) in
+    let pos = buf_u64(ib, 3392) in
+    let lim = buf_u64(ib, 3384) in
     pos >= lim ? ib : (
       let nl = ict_find_nl(ib, pos, lim) in
-      let koff = mh_rd64(ib, 3424) in
-      let z_next = mh_wr64(ib, 3392, nl < lim ? nl + 1 : lim) in
+      let koff = buf_u64(ib, 3424) in
+      let z_next = buf_set_u64(ib, 3392, nl < lim ? nl + 1 : lim) in
       nl - pos >= 5 && ict_match_at(ib, pos, koff, 5) == 1 ? (
-        let z_p = mh_wr64(ib, 3248, pos + 5) in
-        let z_l = mh_wr64(ib, 3400, nl) in
+        let z_p = buf_set_u64(ib, 3248, pos + 5) in
+        let z_l = buf_set_u64(ib, 3400, nl) in
         let z_s = iterate(ict_psi_find_avg_step, 128, ib + ((z_p + z_l) & 0)) in
         z_s + (z_next & 0)
       ) : ib + (z_next & 0)
@@ -2442,92 +2442,92 @@ effect(mmap) fn ict_psi_line_step(ib:int, i:int) -> int =
 
 effect(mmap) fn ict_parse_psi_centi(ib:int, base:int, plen:int, line_koff:int) -> int =
   plen <= 0 ? 10000 : (
-    let z0 = mh_wr64(ib, 3392, base) in
-    let z1 = mh_wr64(ib, 3384, base + plen) in
-    let z2 = mh_wr64(ib, 3224, 0) in
-    let z3 = mh_wr64(ib, 3232, 10000) in
-    let z4 = mh_wr64(ib, 3424, line_koff) in
+    let z0 = buf_set_u64(ib, 3392, base) in
+    let z1 = buf_set_u64(ib, 3384, base + plen) in
+    let z2 = buf_set_u64(ib, 3224, 0) in
+    let z3 = buf_set_u64(ib, 3232, 10000) in
+    let z4 = buf_set_u64(ib, 3424, line_koff) in
     let z5 = iterate(ict_psi_line_step, 16, ib + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-    mh_rd64(z5, 3232)
+    buf_u64(z5, 3232)
   );
 
 effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
-  let found = mh_rd64(ib, 3224) in
+  let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
-    let pos = mh_rd64(ib, 3248) in
-    let lim = mh_rd64(ib, 3400) in
-    let klen = mh_rd64(ib, 3312) in
-    let koff = mh_rd64(ib, 3424) in
+    let pos = buf_u64(ib, 3248) in
+    let lim = buf_u64(ib, 3400) in
+    let klen = buf_u64(ib, 3312) in
+    let koff = buf_u64(ib, 3424) in
     pos + klen + 1 > lim ? ib : (
       ict_match_at(ib, pos, koff, klen) == 1 ? (
         let p1 = ict_skip_ws(ib, pos + klen, lim) in
         p1 < lim && mh_gb(ib, p1) == 58 ? (
           let p2 = ict_skip_ws(ib, p1 + 1, lim) in
           let v = ict_parse_uint(ib, p2, lim) in
-          v >= 0 ? (let z1 = mh_wr64(ib, 3232, v) in let z2 = mh_wr64(ib, 3224, 1) in ib + ((z1 + z2) & 0)) :
+          v >= 0 ? (let z1 = buf_set_u64(ib, 3232, v) in let z2 = buf_set_u64(ib, 3224, 1) in ib + ((z1 + z2) & 0)) :
                    (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
         ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
-      ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+      ) : (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
     )
   );
 
 effect(mmap) fn ict_json_get_uint(ib:int, base:int, slen:int, koff:int) -> int =
   slen <= 0 ? -1 : (
     let klen = mh_cstr_len(ib, koff, 64) in
-    let z0 = mh_wr64(ib, 3248, base) in
-    let z1 = mh_wr64(ib, 3400, base + slen) in
-    let z2 = mh_wr64(ib, 3424, koff) in
-    let z3 = mh_wr64(ib, 3312, klen) in
-    let z4 = mh_wr64(ib, 3224, 0) in
-    let z5 = mh_wr64(ib, 3232, -1) in
+    let z0 = buf_set_u64(ib, 3248, base) in
+    let z1 = buf_set_u64(ib, 3400, base + slen) in
+    let z2 = buf_set_u64(ib, 3424, koff) in
+    let z3 = buf_set_u64(ib, 3312, klen) in
+    let z4 = buf_set_u64(ib, 3224, 0) in
+    let z5 = buf_set_u64(ib, 3232, -1) in
     let z6 = iterate(ict_json_find_key_step, 1024, ib + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
-    mh_rd64(z6, 3224) == 1 ? mh_rd64(z6, 3232) : -1
+    buf_u64(z6, 3224) == 1 ? buf_u64(z6, 3232) : -1
   );
 
 effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
-  let cache = mh_rd64(ib, 3112) in
-  let bal = mh_rd64(ib, 3120) in
-  let rec = mh_rd64(ib, 3128) in
+  let cache = buf_u64(ib, 3112) in
+  let bal = buf_u64(ib, 3120) in
+  let rec = buf_u64(ib, 3128) in
   !(cache >= 10 && cache <= bal && bal <= rec && rec <= 1000) ? 2 : (
     let reclaim_now =
-      (mem_full_c >= mh_rd64(ib, 3192)) ||
-      (avail_c <= mh_rd64(ib, 3176) && mem_full_c >= mh_rd64(ib, 3184)) ? 1 : 0 in
+      (mem_full_c >= buf_u64(ib, 3192)) ||
+      (avail_c <= buf_u64(ib, 3176) && mem_full_c >= buf_u64(ib, 3184)) ? 1 : 0 in
     let cache_cand =
-      (avail_c >= mh_rd64(ib, 3136) && mem_full_c <= mh_rd64(ib, 3144) && io_some_c >= mh_rd64(ib, 3152)) ? 1 : 0 in
+      (avail_c >= buf_u64(ib, 3136) && mem_full_c <= buf_u64(ib, 3144) && io_some_c >= buf_u64(ib, 3152)) ? 1 : 0 in
     let cache_hold =
-      (current == cache && avail_c >= mh_rd64(ib, 3160) && mem_full_c <= mh_rd64(ib, 3168)) ? 1 : 0 in
-    let need_raw = mh_rd64(ib, 3200) in
+      (current == cache && avail_c >= buf_u64(ib, 3160) && mem_full_c <= buf_u64(ib, 3168)) ? 1 : 0 in
+    let need_raw = buf_u64(ib, 3200) in
     let need = need_raw < 1 ? 1 : need_raw in
     reclaim_now == 1 ? (
-      let z0 = mh_wr64(ib, 3256, rec) in
-      let z1 = mh_wr64(ib, 3264, 0) in
-      let z2 = mh_wr64(ib, 3272, 4) in
+      let z0 = buf_set_u64(ib, 3256, rec) in
+      let z1 = buf_set_u64(ib, 3264, 0) in
+      let z2 = buf_set_u64(ib, 3272, 4) in
       (z0 + z1 + z2) & 0
     ) : (
       cache_cand == 1 ? (
         let ns = streak + 1 in
         ns >= need ? (
-          let z0 = mh_wr64(ib, 3256, cache) in
-          let z1 = mh_wr64(ib, 3264, ns) in
-          let z2 = mh_wr64(ib, 3272, 0) in
+          let z0 = buf_set_u64(ib, 3256, cache) in
+          let z1 = buf_set_u64(ib, 3264, ns) in
+          let z2 = buf_set_u64(ib, 3272, 0) in
           (z0 + z1 + z2) & 0
         ) : (
           let keep = (current == cache || current == bal || current == rec) ? current : bal in
-          let z0 = mh_wr64(ib, 3256, keep) in
-          let z1 = mh_wr64(ib, 3264, ns) in
-          let z2 = mh_wr64(ib, 3272, 1) in
+          let z0 = buf_set_u64(ib, 3256, keep) in
+          let z1 = buf_set_u64(ib, 3264, ns) in
+          let z2 = buf_set_u64(ib, 3272, 1) in
           (z0 + z1 + z2) & 0
         )
       ) : (
         cache_hold == 1 ? (
-          let z0 = mh_wr64(ib, 3256, cache) in
-          let z1 = mh_wr64(ib, 3264, 0) in
-          let z2 = mh_wr64(ib, 3272, 2) in
+          let z0 = buf_set_u64(ib, 3256, cache) in
+          let z1 = buf_set_u64(ib, 3264, 0) in
+          let z2 = buf_set_u64(ib, 3272, 2) in
           (z0 + z1 + z2) & 0
         ) : (
-          let z0 = mh_wr64(ib, 3256, bal) in
-          let z1 = mh_wr64(ib, 3264, 0) in
-          let z2 = mh_wr64(ib, 3272, 3) in
+          let z0 = buf_set_u64(ib, 3256, bal) in
+          let z1 = buf_set_u64(ib, 3264, 0) in
+          let z2 = buf_set_u64(ib, 3272, 3) in
           (z0 + z1 + z2) & 0
         )
       )
@@ -2535,34 +2535,34 @@ effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_ful
   );
 
 effect(mmap) fn ict_out_cstr(ib:int, src:int) -> int =
-  let p = mh_rd64(ib, 3240) in
+  let p = buf_u64(ib, 3240) in
   let n = ict_copy_cstr(ib, src, 102400 + p, 256) in
   mh_wr64(ib, 3240, p + n);
 
 effect(mmap) fn ict_out_ch(ib:int, ch:int) -> int =
-  let p = mh_rd64(ib, 3240) in
+  let p = buf_u64(ib, 3240) in
   let z = mh_sb(ib, 102400 + p, ch) in
   mh_wr64(ib, 3240, p + 1 + (z & 0));
 
 effect(mmap) fn ict_out_uint_step(ib:int, i:int) -> int =
-  let d = mh_rd64(ib, 3328) in
+  let d = buf_u64(ib, 3328) in
   d <= 0 ? ib : (
-    let v = mh_rd64(ib, 3232) in
+    let v = buf_u64(ib, 3232) in
     let dig = v / d in
-    let z0 = mh_wr64(ib, 3232, v - dig * d) in
-    let z1 = mh_wr64(ib, 3328, d / 10) in
-    let started = mh_rd64(ib, 3224) in
+    let z0 = buf_set_u64(ib, 3232, v - dig * d) in
+    let z1 = buf_set_u64(ib, 3328, d / 10) in
+    let started = buf_u64(ib, 3224) in
     dig > 0 || started == 1 || d == 1 ? (
-      let z2 = mh_wr64(ib, 3224, 1) in
+      let z2 = buf_set_u64(ib, 3224, 1) in
       let z3 = ict_out_ch(ib, 48 + dig) in
       ib + ((z0 + z1 + z2 + z3) & 0)
     ) : ib + ((z0 + z1) & 0)
   );
 
 effect(mmap) fn ict_out_uint(ib:int, v:int) -> int =
-  let z0 = mh_wr64(ib, 3232, v < 0 ? 0 : v) in
-  let z1 = mh_wr64(ib, 3328, 1000000000) in
-  let z2 = mh_wr64(ib, 3224, 0) in
+  let z0 = buf_set_u64(ib, 3232, v < 0 ? 0 : v) in
+  let z1 = buf_set_u64(ib, 3328, 1000000000) in
+  let z2 = buf_set_u64(ib, 3224, 0) in
   let z3 = iterate(ict_out_uint_step, 10, ib + ((z0 + z1 + z2) & 0)) in
   z3 & 0;
 
@@ -2579,7 +2579,7 @@ effect(mmap) fn ict_out_centi(ib:int, c:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, reason_id:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
-  let z_rst = mh_wr64(ib, 3240, 0) in
+  let z_rst = buf_set_u64(ib, 3240, 0) in
   let r_off = reason_id == 0 ? 960 : (reason_id == 1 ? 1024 : (reason_id == 2 ? 1088 : (reason_id == 3 ? 1152 : 1216))) in
   let z0 = ict_out_cstr(ib, 5056) in
   let z1 = ict_out_cstr(ib, changed == 1 ? 1280 : 1344) in
@@ -2592,17 +2592,17 @@ effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, rea
   let z8 = ict_out_cstr(ib, 5312) in
   let z9 = ict_out_centi(ib, mem_full_c) in
   let z10 = ict_out_cstr(ib, 5376) in
-  let z11 = ict_out_uint(ib, mh_rd64(ib, 3120)) in
+  let z11 = ict_out_uint(ib, buf_u64(ib, 3120)) in
   let z12 = ict_out_cstr(ib, 5440) in
-  let z13 = ict_out_uint(ib, mh_rd64(ib, 3112)) in
+  let z13 = ict_out_uint(ib, buf_u64(ib, 3112)) in
   let z14 = ict_out_cstr(ib, 5504) in
-  let z15 = ict_out_uint(ib, mh_rd64(ib, 3128)) in
+  let z15 = ict_out_uint(ib, buf_u64(ib, 3128)) in
   let z16 = ict_out_cstr(ib, 5568) in
   let z17 = ict_out_cstr(ib, r_off) in
   let z18 = ict_out_cstr(ib, 5632) in
   let z19 = ict_out_uint(ib, desired) in
   let z20 = ict_out_cstr(ib, 5696) in
-  mh_rd64(ib, 3240) + ((z_rst + z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0);
+  buf_u64(ib, 3240) + ((z_rst + z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0);
 
 effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, ib + path_off, 131072, 0) in
@@ -2624,10 +2624,10 @@ effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, dat
   );
 
 effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:int) -> int =
-  let z_rst = mh_wr64(ib, 3240, 0) in
+  let z_rst = buf_set_u64(ib, 3240, 0) in
   let z0 = ict_out_uint(ib, val) in
   let z1 = ict_out_ch(ib, 10) in
-  let n = mh_rd64(ib, 3240) in
+  let n = buf_u64(ib, 3240) in
   let fd = sys_openat(-100, ib + path_off, 131649, 420) in
   fd < 0 ? -1 : (
     let nw = sys_write(fd, ib + 102400, n) in
@@ -2641,38 +2641,38 @@ effect(mmap) fn ict_err64(ib:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
-  let bad = mh_rd64(ib, 3344) in
+  let bad = buf_u64(ib, 3344) in
   bad != 0 ? ib : (
-    let aidx = mh_rd64(ib, 3336) in
+    let aidx = buf_u64(ib, 3336) in
     let argc = cli_argc() in
     aidx >= argc ? ib : (
       let alen = ict_copy_argv(ib, aidx, 2816, 240) in
       alen <= 0 || alen >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
         mh_cstr_eq(ib, 2816, 128, 64) == 1 ? (
-          mh_rd64(ib, 3072) == 1 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+          buf_u64(ib, 3072) == 1 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
           (let z1 = mh_wr64(ib, 3072, 1) in let z2 = mh_wr64(ib, 3336, aidx + 1) in ib + ((z1 + z2) & 0))
         ) : (
           mh_cstr_eq(ib, 2816, 192, 64) == 1 ? (
-            mh_rd64(ib, 3080) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+            buf_u64(ib, 3080) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
               let vl = ict_copy_argv(ib, aidx + 1, 2048, 240) in
               vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
               (let z1 = mh_wr64(ib, 3080, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
             )
           ) : (
             mh_cstr_eq(ib, 2816, 256, 64) == 1 ? (
-              mh_rd64(ib, 3088) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+              buf_u64(ib, 3088) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
                 let vl = ict_copy_argv(ib, aidx + 1, 2304, 240) in
                 vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
                 (let z1 = mh_wr64(ib, 3088, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
               )
             ) : (
               mh_cstr_eq(ib, 2816, 320, 64) == 1 ? (
-                mh_rd64(ib, 3096) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+                buf_u64(ib, 3096) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
                   let vl = ict_copy_argv(ib, aidx + 1, 2560, 240) in
                   vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
-                  (let z1 = mh_wr64(ib, 3096, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+                  (let z1 = buf_set_u64(ib, 3096, 1) in let z2 = buf_set_u64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
                 )
-              ) : (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0))
+              ) : (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0))
             )
           )
         )
@@ -2681,10 +2681,10 @@ effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
-  let has_cpd = mh_rd64(ib, 3080) in
-  let has_pol = mh_rd64(ib, 3088) in
-  let has_sout = mh_rd64(ib, 3096) in
-  let dry = mh_rd64(ib, 3072) in
+  let has_cpd = buf_u64(ib, 3080) in
+  let has_pol = buf_u64(ib, 3088) in
+  let has_sout = buf_u64(ib, 3096) in
+  let dry = buf_u64(ib, 3072) in
   let proc_off = has_cpd == 1 ? 2048 : 576 in
   let pol_off = has_pol == 1 ? 2304 : 384 in
   let stt_off = has_sout == 1 ? 2560 : 448 in
@@ -2692,7 +2692,7 @@ effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
   plen <= 0 ? 2 : (
     let prc = ict_parse_policy(ib, 8192, plen) in
     prc != 0 ? prc : (
-      mh_rd64(ib, 3104) == 0 ? 0 : (
+      buf_u64(ib, 3104) == 0 ? 0 : (
         let z_mp = ict_cat2(ib, proc_off, 640, 3584) in
         let mlen = ict_read_file(ib, 3584, 73728, 16384) in
         mlen <= 0 ? 2 : (
@@ -2715,9 +2715,9 @@ effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
               let old_streak = s2 >= 0 ? s2 : 0 in
               let crc = ict_choose(ib, current, old_streak, avail_c, mem_full_c, io_some_c) in
               crc != 0 ? crc : (
-                let desired = mh_rd64(ib, 3256) in
-                let new_streak = mh_rd64(ib, 3264) in
-                let reason_id = mh_rd64(ib, 3272) in
+                let desired = buf_u64(ib, 3256) in
+                let new_streak = buf_u64(ib, 3264) in
+                let reason_id = buf_u64(ib, 3272) in
                 let ro_mode = (dry == 1 || has_cpd == 1) ? 1 : 0 in
                 let changed = desired != current ? 1 : 0 in
                 let wvfs = (changed == 1 && ro_mode == 0) ? ict_write_vfs(ib, 3584, desired) : 0 in
@@ -2737,15 +2737,15 @@ effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
   );
 
 effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
-  let z0 = mh_wr64(ib, 3072, 0) in
-  let z1 = mh_wr64(ib, 3080, 0) in
-  let z2 = mh_wr64(ib, 3088, 0) in
-  let z3 = mh_wr64(ib, 3096, 0) in
-  let z4 = mh_wr64(ib, 3336, 2) in
-  let z5 = mh_wr64(ib, 3344, 0) in
+  let z0 = buf_set_u64(ib, 3072, 0) in
+  let z1 = buf_set_u64(ib, 3080, 0) in
+  let z2 = buf_set_u64(ib, 3088, 0) in
+  let z3 = buf_set_u64(ib, 3096, 0) in
+  let z4 = buf_set_u64(ib, 3336, 2) in
+  let z5 = buf_set_u64(ib, 3344, 0) in
   let z6 = iterate(ict_parse_cli_step, 16, ib + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
-  mh_rd64(z6, 3344) != 0 ? ict_err64(z6) : (
-    let ro_mode = (mh_rd64(z6, 3072) == 1 || mh_rd64(z6, 3080) == 1) ? 1 : 0 in
+  buf_u64(z6, 3344) != 0 ? ict_err64(z6) : (
+    let ro_mode = (buf_u64(z6, 3072) == 1 || buf_u64(z6, 3080) == 1) ? 1 : 0 in
     ro_mode == 1 ? ict_execute_core(z6) : (
       let lfd = sys_openat(-100, z6 + 512, 131138, 420) in
       lfd < 0 ? 2 : (
@@ -2763,18 +2763,18 @@ effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
 effect(mmap, write) fn ict_selftest(ib:int) -> int =
   let zd = ict_cfg_defaults(ib) in
   let r1 = ict_choose(ib, 100, 0, 5000, 0, 500) in
-  let ok1 = (r1 == 0 && mh_rd64(ib, 3256) == 100 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 3) ? 1 : 0 in
+  let ok1 = (r1 == 0 && buf_u64(ib, 3256) == 100 && buf_u64(ib, 3264) == 0 && buf_u64(ib, 3272) == 3) ? 1 : 0 in
   let r2 = ict_choose(ib, 100, 0, 5000, 100, 2500) in
-  let ok2 = (r2 == 0 && mh_rd64(ib, 3256) == 100 && mh_rd64(ib, 3264) == 1 && mh_rd64(ib, 3272) == 1) ? 1 : 0 in
+  let ok2 = (r2 == 0 && buf_u64(ib, 3256) == 100 && buf_u64(ib, 3264) == 1 && buf_u64(ib, 3272) == 1) ? 1 : 0 in
   let r3 = ict_choose(ib, 100, 1, 5000, 100, 2500) in
-  let ok3 = (r3 == 0 && mh_rd64(ib, 3256) == 50 && mh_rd64(ib, 3264) == 2 && mh_rd64(ib, 3272) == 0) ? 1 : 0 in
+  let ok3 = (r3 == 0 && buf_u64(ib, 3256) == 50 && buf_u64(ib, 3264) == 2 && buf_u64(ib, 3272) == 0) ? 1 : 0 in
   let r4 = ict_choose(ib, 50, 0, 3200, 600, 500) in
-  let ok4 = (r4 == 0 && mh_rd64(ib, 3256) == 50 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 2) ? 1 : 0 in
+  let ok4 = (r4 == 0 && buf_u64(ib, 3256) == 50 && buf_u64(ib, 3264) == 0 && buf_u64(ib, 3272) == 2) ? 1 : 0 in
   let r5 = ict_choose(ib, 50, 2, 6000, 1000, 3000) in
-  let ok5 = (r5 == 0 && mh_rd64(ib, 3256) == 150 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 4) ? 1 : 0 in
+  let ok5 = (r5 == 0 && buf_u64(ib, 3256) == 150 && buf_u64(ib, 3264) == 0 && buf_u64(ib, 3272) == 4) ? 1 : 0 in
   let r6 = ict_choose(ib, 100, 0, 1900, 250, 0) in
-  let ok6 = (r6 == 0 && mh_rd64(ib, 3256) == 150 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 4) ? 1 : 0 in
-  let zb = mh_wr64(ib, 3112, 200) in
+  let ok6 = (r6 == 0 && buf_u64(ib, 3256) == 150 && buf_u64(ib, 3264) == 0 && buf_u64(ib, 3272) == 4) ? 1 : 0 in
+  let zb = buf_set_u64(ib, 3112, 200) in
   let r7 = ict_choose(ib, 100, 0, 5000, 0, 0) in
   let ok7 = r7 == 2 ? 1 : 0 in
   let zr = ict_cfg_defaults(ib) in
@@ -2793,9 +2793,9 @@ effect(mmap, write) fn ict_selftest(ib:int) -> int =
   ) : (
     let l1 = mh_cstr_len(ib, 1536, 64) in
     let w1 = sys_write(1, ib + 1536, l1) in
-    let z_rst = mh_wr64(ib, 3240, 0) in
+    let z_rst = buf_set_u64(ib, 3240, 0) in
     let z_u = ict_out_uint(ib, ok) in
-    let w2 = sys_write(1, ib + 102400, mh_rd64(ib, 3240)) in
+    let w2 = sys_write(1, ib + 102400, buf_u64(ib, 3240)) in
     let l3 = mh_cstr_len(ib, 1600, 64) in
     let w3 = sys_write(1, ib + 1600, l3) in
     1 + ((zd + zb + zr + zs0 + zs1 + zs2 + zs3 + zs4 + zs5 + w1 + z_rst + z_u + w2 + w3) & 0)
@@ -3127,10 +3127,10 @@ effect(mmap) fn mps_is_root_path(ib:int, off:int) -> int =
   mh_gb(ib, off) == 47 && mh_gb(ib, off + 1) == 0 ? 1 : 0;
 
 effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
-  let l = mh_rd64(ib, 111312) in
+  let l = buf_u64(ib, 111312) in
   l <= 0 ? ib : (
     let c = mh_gb(ib, 128640 + l - 1) in
-    c == 10 || c == 13 || c == 32 ? (let z1 = mh_sb(ib, 128640 + l - 1, 0) in let z2 = mh_wr64(ib, 111312, l - 1) in ib + ((z1 + z2) & 0)) : ib);
+    c == 10 || c == 13 || c == 32 ? (let z1 = mh_sb(ib, 128640 + l - 1, 0) in let z2 = buf_set_u64(ib, 111312, l - 1) in ib + ((z1 + z2) & 0)) : ib);
 
 /// Writes NUL-terminated literal for mps_k_entries into arena at o.
 effect(mmap) fn mps_k_entries(b:int, o:int) -> int =
@@ -3152,71 +3152,71 @@ effect(mmap) fn mps_k_bytes(b:int, o:int) -> int =
   (w0) & 0;
 
 effect(mmap) fn vb_match_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10672) == 0 ? vb : (
-    let pos = mh_rd64(vb, 10680) in
-    let koff = mh_rd64(vb, 10576) in
-    mh_gb(vb, pos + i) == mh_gb(vb, koff + i) ? vb : (let z = mh_wr64(vb, 10672, 0) in vb + (z & 0)));
+  buf_u64(vb, 10672) == 0 ? vb : (
+    let pos = buf_u64(vb, 10680) in
+    let koff = buf_u64(vb, 10576) in
+    mh_gb(vb, pos + i) == mh_gb(vb, koff + i) ? vb : (let z = buf_set_u64(vb, 10672, 0) in vb + (z & 0)));
 
 effect(mmap) fn vb_match(vb:int, pos:int, koff:int, klen:int) -> int =
-  let z0 = mh_wr64(vb, 10672, 1) in
-  let z1 = mh_wr64(vb, 10680, pos) in
-  let z2 = mh_wr64(vb, 10576, koff) in
+  let z0 = buf_set_u64(vb, 10672, 1) in
+  let z1 = buf_set_u64(vb, 10680, pos) in
+  let z2 = buf_set_u64(vb, 10576, koff) in
   let z3 = iterate(vb_match_step, klen, vb + ((z0 + z1 + z2) & 0)) in
-  mh_rd64(z3, 10672);
+  buf_u64(z3, 10672);
 
 effect(mmap) fn vb_skip_ws_step(vb:int, i:int) -> int =
-  let p = mh_rd64(vb, 10600) in
-  let lim = mh_rd64(vb, 10568) in
+  let p = buf_u64(vb, 10600) in
+  let lim = buf_u64(vb, 10568) in
   p >= lim ? vb : (
     let c = mh_gb(vb, p) in
-    c == 32 || c == 9 || c == 10 || c == 13 ? (let z = mh_wr64(vb, 10600, p + 1) in vb + (z & 0)) : vb);
+    c == 32 || c == 9 || c == 10 || c == 13 ? (let z = buf_set_u64(vb, 10600, p + 1) in vb + (z & 0)) : vb);
 
 effect(mmap) fn vb_skip_ws(vb:int, pos:int, lim:int) -> int =
-  let z0 = mh_wr64(vb, 10600, pos) in
-  let z1 = mh_wr64(vb, 10568, lim) in
+  let z0 = buf_set_u64(vb, 10600, pos) in
+  let z1 = buf_set_u64(vb, 10568, lim) in
   let z2 = iterate(vb_skip_ws_step, 128, vb + ((z0 + z1) & 0)) in
-  mh_rd64(z2, 10600);
+  buf_u64(z2, 10600);
 
 effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10592) != 0 ? vb : (
-    let p = mh_rd64(vb, 10560) in
-    let lim = mh_rd64(vb, 10568) in
-    let klen = mh_rd64(vb, 10584) in
-    let koff = mh_rd64(vb, 10576) in
+  buf_u64(vb, 10592) != 0 ? vb : (
+    let p = buf_u64(vb, 10560) in
+    let lim = buf_u64(vb, 10568) in
+    let klen = buf_u64(vb, 10584) in
+    let koff = buf_u64(vb, 10576) in
     p + klen + 1 > lim ? vb : (
       vb_match(vb, p, koff, klen) == 1 ? (
         let p1 = vb_skip_ws(vb, p + klen, lim) in
         p1 < lim && mh_gb(vb, p1) == 58 ? (
           let p2 = vb_skip_ws(vb, p1 + 1, lim) in
-          let z1 = mh_wr64(vb, 10600, p2) in
-          let z2 = mh_wr64(vb, 10592, 1) in
+          let z1 = buf_set_u64(vb, 10600, p2) in
+          let z2 = buf_set_u64(vb, 10592, 1) in
           vb + ((z1 + z2) & 0)
         ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
-      ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+      ) : (let z = buf_set_u64(vb, 10560, p + 1) in vb + (z & 0))
     )
   );
 
 effect(mmap) fn vb_find_key(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
-  let z0 = mh_wr64(vb, 10560, start) in
-  let z1 = mh_wr64(vb, 10568, lim) in
-  let z2 = mh_wr64(vb, 10576, koff) in
-  let z3 = mh_wr64(vb, 10584, klen) in
-  let z4 = mh_wr64(vb, 10592, 0) in
+  let z0 = buf_set_u64(vb, 10560, start) in
+  let z1 = buf_set_u64(vb, 10568, lim) in
+  let z2 = buf_set_u64(vb, 10576, koff) in
+  let z3 = buf_set_u64(vb, 10584, klen) in
+  let z4 = buf_set_u64(vb, 10592, 0) in
   let z5 = iterate(vb_find_key_step, 4096, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  mh_rd64(z5, 10592) == 1 ? mh_rd64(z5, 10600) : -1;
+  buf_u64(z5, 10592) == 1 ? buf_u64(z5, 10600) : -1;
 
 effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10624) != 0 ? vb : (
-    let p = mh_rd64(vb, 10600) in
-    let lim = mh_rd64(vb, 10568) in
-    let dst = mh_rd64(vb, 10616) in
-    let n = mh_rd64(vb, 10608) in
+  buf_u64(vb, 10624) != 0 ? vb : (
+    let p = buf_u64(vb, 10600) in
+    let lim = buf_u64(vb, 10568) in
+    let dst = buf_u64(vb, 10616) in
+    let n = buf_u64(vb, 10608) in
     p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
       let c = mh_gb(vb, p) in
-      c == 34 ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+      c == 34 ? (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0)) : (
         let z1 = mh_sb(vb, dst + n, c) in
-        let z2 = mh_wr64(vb, 10608, n + 1) in
-        let z3 = mh_wr64(vb, 10600, p + 1) in
+        let z2 = buf_set_u64(vb, 10608, n + 1) in
+        let z3 = buf_set_u64(vb, 10600, p + 1) in
         vb + ((z1 + z2 + z3) & 0)
       )
     )
@@ -3225,124 +3225,124 @@ effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
 effect(mmap) fn vb_get_str(vb:int, start:int, lim:int, koff:int, klen:int, dst:int) -> int =
   let vp = vb_find_key(vb, start, lim, koff, klen) in
   vp < 0 || vp >= lim || mh_gb(vb, vp) != 34 ? -1 : (
-    let z0 = mh_wr64(vb, 10600, vp + 1) in
-    let z1 = mh_wr64(vb, 10568, lim) in
-    let z2 = mh_wr64(vb, 10616, dst) in
-    let z3 = mh_wr64(vb, 10608, 0) in
-    let z4 = mh_wr64(vb, 10624, 0) in
+    let z0 = buf_set_u64(vb, 10600, vp + 1) in
+    let z1 = buf_set_u64(vb, 10568, lim) in
+    let z2 = buf_set_u64(vb, 10616, dst) in
+    let z3 = buf_set_u64(vb, 10608, 0) in
+    let z4 = buf_set_u64(vb, 10624, 0) in
     let z5 = iterate(vb_copy_str_step, 480, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-    let n = mh_rd64(z5, 10608) in
+    let n = buf_u64(z5, 10608) in
     let z6 = mh_sb(z5, dst + n, 0) in
-    mh_rd64(z5, 10624) == 1 && n > 0 ? n + (z6 & 0) : -1
+    buf_u64(z5, 10624) == 1 && n > 0 ? n + (z6 & 0) : -1
   );
 
 effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10624) != 0 ? vb : (
-    let p = mh_rd64(vb, 10600) in
-    let lim = mh_rd64(vb, 10568) in
+  buf_u64(vb, 10624) != 0 ? vb : (
+    let p = buf_u64(vb, 10600) in
+    let lim = buf_u64(vb, 10568) in
     p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
       let c = mh_gb(vb, p) in
       c >= 48 && c <= 57 ? (
-        let z1 = mh_wr64(vb, 10648, mh_rd64(vb, 10648) * 10 + (c - 48)) in
-        let z2 = mh_wr64(vb, 10600, p + 1) in
-        let z3 = mh_wr64(vb, 10656, 1) in
+        let z1 = buf_set_u64(vb, 10648, buf_u64(vb, 10648) * 10 + (c - 48)) in
+        let z2 = buf_set_u64(vb, 10600, p + 1) in
+        let z3 = buf_set_u64(vb, 10656, 1) in
         vb + ((z1 + z2 + z3) & 0)
-      ) : (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0))
+      ) : (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0))
     )
   );
 
 effect(mmap) fn vb_get_uint(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
   let vp = vb_find_key(vb, start, lim, koff, klen) in
   vp < 0 || vp >= lim ? -1 : (
-    let z0 = mh_wr64(vb, 10600, vp) in
-    let z1 = mh_wr64(vb, 10568, lim) in
-    let z2 = mh_wr64(vb, 10648, 0) in
-    let z3 = mh_wr64(vb, 10656, 0) in
-    let z4 = mh_wr64(vb, 10624, 0) in
+    let z0 = buf_set_u64(vb, 10600, vp) in
+    let z1 = buf_set_u64(vb, 10568, lim) in
+    let z2 = buf_set_u64(vb, 10648, 0) in
+    let z3 = buf_set_u64(vb, 10656, 0) in
+    let z4 = buf_set_u64(vb, 10624, 0) in
     let z5 = iterate(vb_parse_uint_step, 20, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-    mh_rd64(z5, 10656) == 1 ? mh_rd64(z5, 10648) : -1
+    buf_u64(z5, 10656) == 1 ? buf_u64(z5, 10648) : -1
   );
 
 effect(mmap) fn vb_find_close_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10592) != 0 ? vb : (
-    let p = mh_rd64(vb, 10560) in
-    let lim = mh_rd64(vb, 10568) in
+  buf_u64(vb, 10592) != 0 ? vb : (
+    let p = buf_u64(vb, 10560) in
+    let lim = buf_u64(vb, 10568) in
     p >= lim ? vb : (
       let c = mh_gb(vb, p) in
       c == 125 ? (
-        let z1 = mh_wr64(vb, 10528, p) in
-        let z2 = mh_wr64(vb, 10592, 1) in
+        let z1 = buf_set_u64(vb, 10528, p) in
+        let z2 = buf_set_u64(vb, 10592, 1) in
         vb + ((z1 + z2) & 0)
-      ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+      ) : (let z = buf_set_u64(vb, 10560, p + 1) in vb + (z & 0))
     )
   );
 
 effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10624) != 0 ? vb : (
-    let src = mh_rd64(vb, 10680) in
-    let dst = mh_rd64(vb, 10616) in
-    let n = mh_rd64(vb, 10608) in
+  buf_u64(vb, 10624) != 0 ? vb : (
+    let src = buf_u64(vb, 10680) in
+    let dst = buf_u64(vb, 10616) in
+    let n = buf_u64(vb, 10608) in
     let c = mh_gb(vb, src + n) in
     c == 0 ? (let z1 = mh_sb(vb, dst + n, 0) in let z2 = mh_wr64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
-             (let z1 = mh_sb(vb, dst + n, c) in let z2 = mh_wr64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
+             (let z1 = mh_sb(vb, dst + n, c) in let z2 = buf_set_u64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
 
 effect(mmap) fn vb_copy_from_ib(vb:int, ib:int, ib_off:int, vb_dst:int, max_len:int) -> int =
-  let z0 = mh_wr64(vb, 10680, ib + ib_off - vb) in
-  let z1 = mh_wr64(vb, 10616, vb_dst) in
-  let z2 = mh_wr64(vb, 10608, 0) in
-  let z3 = mh_wr64(vb, 10624, 0) in
+  let z0 = buf_set_u64(vb, 10680, ib + ib_off - vb) in
+  let z1 = buf_set_u64(vb, 10616, vb_dst) in
+  let z2 = buf_set_u64(vb, 10608, 0) in
+  let z3 = buf_set_u64(vb, 10624, 0) in
   let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
-  mh_rd64(z4, 10608);
+  buf_u64(z4, 10608);
 
 effect(mmap) fn vb_copy_local(vb:int, src:int, dst:int, max_len:int) -> int =
-  let z0 = mh_wr64(vb, 10680, src) in
-  let z1 = mh_wr64(vb, 10616, dst) in
-  let z2 = mh_wr64(vb, 10608, 0) in
-  let z3 = mh_wr64(vb, 10624, 0) in
+  let z0 = buf_set_u64(vb, 10680, src) in
+  let z1 = buf_set_u64(vb, 10616, dst) in
+  let z2 = buf_set_u64(vb, 10608, 0) in
+  let z3 = buf_set_u64(vb, 10624, 0) in
   let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
-  mh_rd64(z4, 10608);
+  buf_u64(z4, 10608);
 
 effect(mmap, lstat) fn vb_verify_entry(vb:int, obj_s:int, obj_e:int) -> int =
   let slen = vb_get_str(vb, obj_s, obj_e, 8256, 6, 8448) in
   let rlen = vb_get_str(vb, obj_s, obj_e, 8320, 11, 8960) in
   let exp = vb_get_uint(vb, obj_s, obj_e, 8384, 7) in
   slen <= 0 || rlen <= 0 || exp <= 0 ? 0 : (
-    let blen = mh_rd64(vb, 10640) in
+    let blen = buf_u64(vb, 10640) in
     let l0 = vb_copy_local(vb, 10752, 9472, 240) in
     let zsl = mh_sb(vb, 9472 + l0, 47) in
     let l1 = vb_copy_local(vb, 8960, 9472 + l0 + 1, 240) in
     let lr1 = sys_lstat(vb + 8448, vb + 9984) in
     let lr2 = sys_lstat(vb + 9472, vb + 10240) in
     lr1 != 0 || lr2 != 0 ? 0 + ((blen + zsl + l1) & 0) : (
-      let s_dev = mh_rd64(vb, 9984) in
-      let s_ino = mh_rd64(vb, 9992) in
-      let s_sz = mh_rd64(vb, 10032) in
-      let l_dev = mh_rd64(vb, 10240) in
-      let l_ino = mh_rd64(vb, 10248) in
-      let l_sz = mh_rd64(vb, 10288) in
+      let s_dev = buf_u64(vb, 9984) in
+      let s_ino = buf_u64(vb, 9992) in
+      let s_sz = buf_u64(vb, 10032) in
+      let l_dev = buf_u64(vb, 10240) in
+      let l_ino = buf_u64(vb, 10248) in
+      let l_sz = buf_u64(vb, 10288) in
       (s_dev == l_dev && s_ino == l_ino && s_sz == l_sz && s_sz == exp) ? 1 + ((blen + zsl + l1) & 0) : 0 + ((blen + zsl + l1) & 0)
     )
   );
 
 effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
-  mh_rd64(vb, 10536) == 0 ? vb : (
-    let p = mh_rd64(vb, 10504) in
-    let lim = mh_rd64(vb, 10512) in
+  buf_u64(vb, 10536) == 0 ? vb : (
+    let p = buf_u64(vb, 10504) in
+    let lim = buf_u64(vb, 10512) in
     p >= lim ? vb : (
       let p1 = vb_skip_ws(vb, p, lim) in
       p1 >= lim || mh_gb(vb, p1) == 93 ? (let z = mh_wr64(vb, 10504, lim) in vb + (z & 0)) : (
         mh_gb(vb, p1) == 44 ? (let z = mh_wr64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
           mh_gb(vb, p1) != 123 ? (let z = mh_wr64(vb, 10536, 0) in vb + (z & 0)) : (
-            let z0 = mh_wr64(vb, 10560, p1 + 1) in
-            let z1 = mh_wr64(vb, 10568, lim) in
-            let z2 = mh_wr64(vb, 10592, 0) in
+            let z0 = buf_set_u64(vb, 10560, p1 + 1) in
+            let z1 = buf_set_u64(vb, 10568, lim) in
+            let z2 = buf_set_u64(vb, 10592, 0) in
             let z3 = iterate(vb_find_close_step, 1024, vb + ((z0 + z1 + z2) & 0)) in
-            mh_rd64(z3, 10592) == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
-              let obj_e = mh_rd64(z3, 10528) in
+            buf_u64(z3, 10592) == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
+              let obj_e = buf_u64(z3, 10528) in
               let ok = vb_verify_entry(z3, p1 + 1, obj_e) in
-              ok == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
-                let zc = mh_wr64(z3, 10544, mh_rd64(z3, 10544) + 1) in
-                let zn = mh_wr64(z3, 10504, obj_e + 1) in
+              ok == 0 ? (let z = buf_set_u64(z3, 10536, 0) in z3 + (z & 0)) : (
+                let zc = buf_set_u64(z3, 10544, buf_u64(z3, 10544) + 1) in
+                let zn = buf_set_u64(z3, 10504, obj_e + 1) in
                 z3 + ((zc + zn) & 0)
               )
             )
@@ -3360,7 +3360,7 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
   let k3 = mps_k_bytes(vb, 8384) in
   let zbl = vb_copy_from_ib(vb, ib, 128640, 10752, 240) in
   let z_bnul = mh_sb(vb, 10752 + blen, 0) in
-  let z_bl = mh_wr64(vb, 10640, blen + (z_bnul & 0)) in
+  let z_bl = buf_set_u64(vb, 10640, blen + (z_bnul & 0)) in
   let fd = sys_openat(-100, ib + 128640, 131072, 0) in
   fd < 0 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl) & 0) : (
     let mlen = sys_read(fd, vb, 8191) in
@@ -3369,13 +3369,13 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
       let zn = mh_sb(vb, mlen, 0) in
       let ep = vb_find_key(vb, 0, mlen, 8192, 9) in
       ep < 0 || ep >= mlen || mh_gb(vb, ep) != 91 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : (
-        let z0 = mh_wr64(vb, 10504, ep + 1) in
-        let z1 = mh_wr64(vb, 10512, mlen) in
-        let z2 = mh_wr64(vb, 10536, 1) in
-        let z3 = mh_wr64(vb, 10544, 0) in
+        let z0 = buf_set_u64(vb, 10504, ep + 1) in
+        let z1 = buf_set_u64(vb, 10512, mlen) in
+        let z2 = buf_set_u64(vb, 10536, 1) in
+        let z3 = buf_set_u64(vb, 10544, 0) in
         let z4 = iterate(vb_entry_loop_step, 32, vb + ((z0 + z1 + z2 + z3) & 0)) in
-        let ok = mh_rd64(z4, 10536) in
-        let cnt = mh_rd64(z4, 10544) in
+        let ok = buf_u64(z4, 10536) in
+        let cnt = buf_u64(z4, 10544) in
         (ok == 1 && cnt > 0) ? 1 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0)
       )
     )
@@ -3383,7 +3383,7 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
 
 // Verify source.txt -> <batch>/manifest.json exists & non-empty, then write marker (0644) + atomic status (0644).
 effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name_off:int) -> int =
-  mh_rd64(ib, 111288) != 0 ? 0 : (
+  buf_u64(ib, 111288) != 0 ? 0 : (
     let l0 = ict_copy_cstr(ib, 109888, 129152, 240) in
     let l1 = ict_copy_cstr(ib, 109568, 129152 + l0, 8) in
     let l2 = ict_copy_cstr(ib, name_off, 129152 + l0 + l1, 200) in
@@ -3391,9 +3391,9 @@ effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:in
     let ls = ict_copy_cstr(ib, 128128, 129152 + base_len, 16) in
     let slen = ict_read_file(ib, 129152, 128640, 240) in
     slen <= 0 ? 0 : (
-      let ztl = mh_wr64(ib, 111312, slen) in
+      let ztl = buf_set_u64(ib, 111312, slen) in
       let ztr = iterate(mps_trim_nl_step, 8, ib + (ztl & 0)) in
-      let blen = mh_rd64(ztr, 111312) in
+      let blen = buf_u64(ztr, 111312) in
       blen <= 0 ? 0 : (
         let z_nul = mh_sb(ib, 128640 + blen, 0) in
         let lm = ict_copy_cstr(ib, 128192, 128640 + blen, 24) in
@@ -3405,7 +3405,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:in
           let lst = ict_copy_cstr(ib, 108480, 129152 + base_len, 16) in
           let st_len = mh_cstr_len(ib, 128320, 64) in
           let ws = wm == 0 ? ict_write_atomic(ib, 129152, 128320, st_len) : -1 in
-          ws == 0 ? (let za = mh_wr64(ib, 111288, 1) in 1 + ((ls + lm + lmk + lst + za) & 0)) : 0
+          ws == 0 ? (let za = buf_set_u64(ib, 111288, 1) in 1 + ((ls + lm + lmk + lst + za) & 0)) : 0
         )
       )
     )
@@ -3418,33 +3418,33 @@ effect(lstat, mmap, openat, read, write, close) fn mps_check_capsule_status(ib:i
   let l3 = ict_copy_cstr(ib, 108480, 110144 + l0 + l1 + l2, 16) in
   let slen = ict_read_file(ib, 110144, 110656, 256) in
   let cls = mps_classify_status(ib, 110656, slen) in
-  let z_up = cls == 1 ? mh_wr64(ib, 111240, mh_rd64(ib, 111240) + 1) : 0 in
-  let z_lv = cls == 2 ? mh_wr64(ib, 111248, mh_rd64(ib, 111248) + 1) : 0 in
-  let z_ab = (mh_rd64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
+  let z_up = cls == 1 ? mh_wr64(ib, 111240, buf_u64(ib, 111240) + 1) : 0 in
+  let z_lv = cls == 2 ? mh_wr64(ib, 111248, buf_u64(ib, 111248) + 1) : 0 in
+  let z_ab = (buf_u64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
   (l3 + z_up + z_lv + z_ab) & 0;
 
 effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
-  let pos = mh_rd64(ib, 111216) in
-  let nr = mh_rd64(ib, 111208) in
+  let pos = buf_u64(ib, 111216) in
+  let nr = buf_u64(ib, 111208) in
   pos >= nr ? ib : (
     let base = 111616 + pos in
     let reclen = mh_gb(ib, base + 16) | (mh_gb(ib, base + 17) << 8) in
-    reclen <= 0 ? (let z = mh_wr64(ib, 111216, nr) in ib + (z & 0)) : (
+    reclen <= 0 ? (let z = buf_set_u64(ib, 111216, nr) in ib + (z & 0)) : (
       let dtype = mh_gb(ib, base + 18) in
       let name_off = base + 19 in
-      let z_next = mh_wr64(ib, 111216, pos + reclen) in
+      let z_next = buf_set_u64(ib, 111216, pos + reclen) in
       mps_is_dot(ib, name_off) == 1 ? ib + (z_next & 0) : (
-        let mode = mh_rd64(ib, 111272) in
+        let mode = buf_u64(ib, 111272) in
         mode == 0 ? (
-          let z = mh_wr64(ib, 111256, mh_rd64(ib, 111256) + 1) in
+          let z = buf_set_u64(ib, 111256, buf_u64(ib, 111256) + 1) in
           ib + ((z + z_next) & 0)
         ) : (
           mode == 2 ? (
-            let z = (dtype == 4 || dtype == 0) ? mh_wr64(ib, 111264, mh_rd64(ib, 111264) + 1) : 0 in
+            let z = (dtype == 4 || dtype == 0) ? mh_wr64(ib, 111264, buf_u64(ib, 111264) + 1) : 0 in
             ib + ((z + z_next) & 0)
           ) : (
             dtype == 4 || dtype == 0 ? (
-              let zt = mh_wr64(ib, 111232, mh_rd64(ib, 111232) + 1) in
+              let zt = buf_set_u64(ib, 111232, buf_u64(ib, 111232) + 1) in
               let zc = mps_check_capsule_status(ib, name_off) in
               ib + ((zt + zc + z_next) & 0)
             ) : ib + (z_next & 0)
@@ -3455,13 +3455,13 @@ effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:i
   );
 
 effect(lstat, getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int, i:int) -> int =
-  let done = mh_rd64(ib, 111224) in
+  let done = buf_u64(ib, 111224) in
   done != 0 ? ib : (
-    let fd = mh_rd64(ib, 111200) in
+    let fd = buf_u64(ib, 111200) in
     let nr = sys_getdents64(fd, ib + 111616, 16384) in
-    nr <= 0 ? (let z = mh_wr64(ib, 111224, 1) in ib + (z & 0)) : (
-      let z0 = mh_wr64(ib, 111208, nr) in
-      let z1 = mh_wr64(ib, 111216, 0) in
+    nr <= 0 ? (let z = buf_set_u64(ib, 111224, 1) in ib + (z & 0)) : (
+      let z0 = buf_set_u64(ib, 111208, nr) in
+      let z1 = buf_set_u64(ib, 111216, 0) in
       let z2 = iterate(mps_gd_entry_step, 512, ib + ((z0 + z1) & 0)) in
       z2
     )
@@ -3472,9 +3472,9 @@ effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir
   let z_cp = ict_copy_cstr(ib, dir_off, 109888, 240) in
   let fd = sys_openat(-100, ib + 109888, 196608, 0) in
   fd < 0 ? 0 + (z_cp & 0) : (
-    let z0 = mh_wr64(ib, 111200, fd) in
-    let z1 = mh_wr64(ib, 111224, 0) in
-    let z2 = mh_wr64(ib, 111272, mode) in
+    let z0 = buf_set_u64(ib, 111200, fd) in
+    let z1 = buf_set_u64(ib, 111224, 0) in
+    let z2 = buf_set_u64(ib, 111272, mode) in
     let z3 = iterate(mps_gd_batch_step, 64, ib + ((z0 + z1 + z2) & 0)) in
     let zc = sys_close(fd) in
     (z_cp + zc + z3) & 0
@@ -3486,28 +3486,28 @@ effect(mmap) fn mps_err64(ib:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
-  let bad = mh_rd64(ib, 111184) in
+  let bad = buf_u64(ib, 111184) in
   bad != 0 ? ib : (
-    let aidx = mh_rd64(ib, 111192) in
+    let aidx = buf_u64(ib, 111192) in
     let argc = cli_argc() in
     aidx >= argc ? ib : (
       let alen = ict_copy_argv(ib, aidx, 2816, 240) in
       alen <= 0 || alen >= 239 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) : (
         mh_cstr_eq(ib, 2816, 108160, 64) == 1 ? (
-          mh_rd64(ib, 111168) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
+          buf_u64(ib, 111168) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
           (let z1 = mh_wr64(ib, 111168, 1) in let z2 = mh_wr64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
         ) : (
           mh_cstr_eq(ib, 2816, 108224, 64) == 1 ? (
-            mh_rd64(ib, 111176) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) : (
+            buf_u64(ib, 111176) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) : (
               let vl = ict_copy_argv(ib, aidx + 1, 109632, 200) in
               vl <= 0 || vl >= 199 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
               (let z1 = mh_wr64(ib, 111176, 1) in let z2 = mh_wr64(ib, 111192, aidx + 2) in ib + ((z1 + z2) & 0))
             )
           ) : (
             mh_cstr_eq(ib, 2816, 128000, 64) == 1 ? (
-              mh_rd64(ib, 111280) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
-              (let z1 = mh_wr64(ib, 111280, 1) in let z2 = mh_wr64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
-            ) : (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0))
+              buf_u64(ib, 111280) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
+              (let z1 = buf_set_u64(ib, 111280, 1) in let z2 = buf_set_u64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
+            ) : (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0))
           )
         )
       )
@@ -3524,49 +3524,49 @@ effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib
   let s1 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 0) in
   let lp2 = mps_build_path(ib, hr, 108416, 110144) in
   let s2 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 2) in
-  let zr = mh_wr64(ib, 3240, 0) in
+  let zr = buf_set_u64(ib, 3240, 0) in
   let j0 = ict_out_cstr(ib, 108928) in
-  let j1 = ict_out_uint(ib, mh_rd64(ib, 111264)) in
+  let j1 = ict_out_uint(ib, buf_u64(ib, 111264)) in
   let j2 = ict_out_cstr(ib, 108992) in
-  let j3 = ict_out_uint(ib, mh_rd64(ib, 111232)) in
+  let j3 = ict_out_uint(ib, buf_u64(ib, 111232)) in
   let j4 = ict_out_cstr(ib, 109056) in
   let j5 = ict_out_cstr(ib, app == 1 ? 109504 : ((dry == 1 || hr == 1) ? 109440 : 109504)) in
   let j6 = ict_out_cstr(ib, 109120) in
-  let j7 = ict_out_uint(ib, mh_rd64(ib, 111248)) in
+  let j7 = ict_out_uint(ib, buf_u64(ib, 111248)) in
   let j8 = ict_out_cstr(ib, 109184) in
   let j9 = ict_out_cstr(ib, 109248) in
-  let j10 = ict_out_uint(ib, mh_rd64(ib, 111256)) in
+  let j10 = ict_out_uint(ib, buf_u64(ib, 111256)) in
   let j11 = ict_out_cstr(ib, 109312) in
-  let j12 = ict_out_uint(ib, mh_rd64(ib, 111240)) in
+  let j12 = ict_out_uint(ib, buf_u64(ib, 111240)) in
   let ja0 = app == 1 ? ict_out_cstr(ib, 128448) : 0 in
-  let ja1 = app == 1 ? ict_out_uint(ib, mh_rd64(ib, 111288)) : 0 in
+  let ja1 = app == 1 ? ict_out_uint(ib, buf_u64(ib, 111288)) : 0 in
   let ja2 = app == 1 ? ict_out_cstr(ib, 128512) : 0 in
   let ja3 = app == 1 ? ict_out_cstr(ib, 109440) : 0 in
   let ja4 = app == 1 ? ict_out_cstr(ib, 128576) : 0 in
   let ja5 = app == 1 ? ict_out_cstr(ib, lkd == 1 ? 109440 : 109504) : 0 in
   let j13 = ict_out_cstr(ib, 109376) in
-  let jlen = mh_rd64(ib, 3240) in
+  let jlen = buf_u64(ib, 3240) in
   let wo = sys_write(1, ib + 102400, jlen) in
   0 + ((lp0 + s0 + lp1 + s1 + lp2 + s2 + zr + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + j10 + j11 + j12 + ja0 + ja1 + ja2 + ja3 + ja4 + ja5 + j13 + wo) & 0);
 
 effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
-  let z0 = mh_wr64(ib, 111168, 0) in
-  let z1 = mh_wr64(ib, 111176, 0) in
-  let z2 = mh_wr64(ib, 111184, 0) in
-  let z3 = mh_wr64(ib, 111192, 2) in
-  let z4 = mh_wr64(ib, 111232, 0) in
-  let z5 = mh_wr64(ib, 111240, 0) in
-  let z6 = mh_wr64(ib, 111248, 0) in
-  let z7 = mh_wr64(ib, 111256, 0) in
-  let z8 = mh_wr64(ib, 111264, 0) in
-  let za = mh_wr64(ib, 111280, 0) in
-  let zb = mh_wr64(ib, 111288, 0) in
-  let zc = mh_wr64(ib, 111296, 0) in
+  let z0 = buf_set_u64(ib, 111168, 0) in
+  let z1 = buf_set_u64(ib, 111176, 0) in
+  let z2 = buf_set_u64(ib, 111184, 0) in
+  let z3 = buf_set_u64(ib, 111192, 2) in
+  let z4 = buf_set_u64(ib, 111232, 0) in
+  let z5 = buf_set_u64(ib, 111240, 0) in
+  let z6 = buf_set_u64(ib, 111248, 0) in
+  let z7 = buf_set_u64(ib, 111256, 0) in
+  let z8 = buf_set_u64(ib, 111264, 0) in
+  let za = buf_set_u64(ib, 111280, 0) in
+  let zb = buf_set_u64(ib, 111288, 0) in
+  let zc = buf_set_u64(ib, 111296, 0) in
   let z9 = iterate(mps_parse_cli_step, 16, ib + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + za + zb + zc) & 0)) in
-  let bad = mh_rd64(z9, 111184) in
-  let hr = mh_rd64(z9, 111176) in
-  let dry = mh_rd64(z9, 111168) in
-  let app = mh_rd64(z9, 111280) in
+  let bad = buf_u64(z9, 111184) in
+  let hr = buf_u64(z9, 111176) in
+  let dry = buf_u64(z9, 111168) in
+  let app = buf_u64(z9, 111280) in
   (bad != 0) || (app == 1 && (hr == 0 || dry == 1 || mps_is_root_path(z9, 109632) == 1)) ? mps_err64(z9) : (
     app == 0 ? mps_run_locked(z9, hr, dry, 0, 0) : (
       let ll = mps_build_path(z9, hr, 128064, 110144) in
@@ -3605,9 +3605,9 @@ effect(mmap, write) fn mps_selftest(ib:int) -> int =
   ) : (
     let l1 = mh_cstr_len(ib, 108800, 64) in
     let w1 = sys_write(1, ib + 108800, l1) in
-    let zr = mh_wr64(ib, 3240, 0) in
+    let zr = buf_set_u64(ib, 3240, 0) in
     let zu = ict_out_uint(ib, ok) in
-    let w2 = sys_write(1, ib + 102400, mh_rd64(ib, 3240)) in
+    let w2 = sys_write(1, ib + 102400, buf_u64(ib, 3240)) in
     let l3 = mh_cstr_len(ib, 108864, 64) in
     let w3 = sys_write(1, ib + 108864, l3) in
     1 + ((zdot0 + zdot1 + zdot2 + w1 + zr + zu + w2 + w3) & 0)
@@ -3617,28 +3617,28 @@ effect(mmap, write) fn mps_selftest(ib:int) -> int =
 
 // === --disk-pressure-preflight (read-only zero-libc preflight for server-storage-gc-disk-pressure.timer) ===
 effect(mmap) fn dpp_cli_s0(ib:int) -> int =
-  let w0 = mh_wr64(ib, 130688, 8083235049633492269) in
-  let w8 = mh_wr64(ib, 130696, 3271146553128215922) in
-  let w16 = mh_wr64(ib, 130704, 7523097616841011824) in
+  let w0 = buf_set_u64(ib, 130688, 8083235049633492269) in
+  let w8 = buf_set_u64(ib, 130696, 3271146553128215922) in
+  let w16 = buf_set_u64(ib, 130704, 7523097616841011824) in
   let w24 = mh_sb(ib, 130712, 116) in
   let w25 = mh_sb(ib, 130713, 0) in
   (w0 + w8 + w16 + w24 + w25) & 0;
 effect(mmap) fn dpp_cli_s1(ib:int) -> int =
-  let w0 = mh_wr64(ib, 130752, 8083235049633492269) in
-  let w8 = mh_wr64(ib, 130760, 3271146553128215922) in
-  let w16 = mh_wr64(ib, 130768, 7523097616841011824) in
-  let w24 = mh_wr64(ib, 130776, 7310580710873705844) in
+  let w0 = buf_set_u64(ib, 130752, 8083235049633492269) in
+  let w8 = buf_set_u64(ib, 130760, 3271146553128215922) in
+  let w16 = buf_set_u64(ib, 130768, 7523097616841011824) in
+  let w24 = buf_set_u64(ib, 130776, 7310580710873705844) in
   let w32 = mh_sb(ib, 130784, 115) in
   let w33 = mh_sb(ib, 130785, 116) in
   let w34 = mh_sb(ib, 130786, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
 effect(mmap) fn dpp_cli_s2(ib:int) -> int =
-  let w0 = mh_wr64(ib, 130816, 8462876649416043821) in
+  let w0 = buf_set_u64(ib, 130816, 8462876649416043821) in
   let w8 = mh_sb(ib, 130824, 110) in
   let w9 = mh_sb(ib, 130825, 0) in
   (w0 + w8 + w9) & 0;
 effect(mmap) fn dpp_cli_s3(ib:int) -> int =
-  let w0 = mh_wr64(ib, 130848, 3272818841408974125) in
+  let w0 = buf_set_u64(ib, 130848, 3272818841408974125) in
   let w8 = mh_sb(ib, 130856, 114) in
   let w9 = mh_sb(ib, 130857, 111) in
   let w10 = mh_sb(ib, 130858, 111) in
@@ -3646,12 +3646,12 @@ effect(mmap) fn dpp_cli_s3(ib:int) -> int =
   let w12 = mh_sb(ib, 130860, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
 effect(mmap) fn dpp_cli_err(ib:int) -> int =
-  let w0 = mh_wr64(ib, 130880, 7575118836407628389) in
-  let w8 = mh_wr64(ib, 130888, 3251709334914168430) in
-  let w16 = mh_wr64(ib, 130896, 8246140857236415533) in
-  let w24 = mh_wr64(ib, 130904, 8083228448471085925) in
-  let w32 = mh_wr64(ib, 130912, 8388068008465425778) in
-  let w40 = mh_wr64(ib, 130920, 7954884667833999648) in
+  let w0 = buf_set_u64(ib, 130880, 7575118836407628389) in
+  let w8 = buf_set_u64(ib, 130888, 3251709334914168430) in
+  let w16 = buf_set_u64(ib, 130896, 8246140857236415533) in
+  let w24 = buf_set_u64(ib, 130904, 8083228448471085925) in
+  let w32 = buf_set_u64(ib, 130912, 8388068008465425778) in
+  let w40 = buf_set_u64(ib, 130920, 7954884667833999648) in
   let w48 = mh_sb(ib, 130928, 116) in
   let w49 = mh_sb(ib, 130929, 115) in
   let w50 = mh_sb(ib, 130930, 10) in
@@ -3678,14 +3678,14 @@ effect(mmap, write) fn dpp_err64(ib:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
-  let found = mh_rd64(ib, 2288) in
+  let found = buf_u64(ib, 2288) in
   found != 0 ? ib : (
-    let o = mh_rd64(ib, 2280) in
-    let len = mh_rd64(ib, 2296) in
+    let o = buf_u64(ib, 2280) in
+    let len = buf_u64(ib, 2296) in
     i + 1 >= len ? ib : (
       let c0 = mh_gb(ib, o + i) in
       let c1 = mh_gb(ib, o + i + 1) in
-      (c0 == 46 && c1 == 46) ? (let z = mh_wr64(ib, 2288, 1) in ib + (z & 0)) : ib
+      (c0 == 46 && c1 == 46) ? (let z = buf_set_u64(ib, 2288, 1) in ib + (z & 0)) : ib
     )
   );
 
@@ -3693,41 +3693,41 @@ effect(mmap) fn dpp_has_dotdot(ib:int, o:int) -> int =
   let len = mh_cstr_len(ib, o, 240) in
   len == 0 ? 1 : (
     (len == 1 && mh_gb(ib, o) == 47) ? 1 : (
-      let z0 = mh_wr64(ib, 2280, o) in
-      let z1 = mh_wr64(ib, 2288, 0) in
-      let z2 = mh_wr64(ib, 2296, len) in
+      let z0 = buf_set_u64(ib, 2280, o) in
+      let z1 = buf_set_u64(ib, 2288, 0) in
+      let z2 = buf_set_u64(ib, 2296, len) in
       let z3 = iterate(dpp_dotdot_step, 240, ib + ((z0 + z1 + z2) & 0)) in
-      mh_rd64(ib, 2288) + (z3 & 0)
+      buf_u64(ib, 2288) + (z3 & 0)
     )
   );
 
 effect(mmap) fn dpp_str_0(db:int) -> int =
-  let w0 = mh_wr64(db, 0, 8243121340625743663) in
-  let w8 = mh_wr64(db, 8, 8245937480771200374) in
-  let w16 = mh_wr64(db, 16, 8083789150947731297) in
-  let w24 = mh_wr64(db, 24, 7023696192754773103) in
+  let w0 = buf_set_u64(db, 0, 8243121340625743663) in
+  let w8 = buf_set_u64(db, 8, 8245937480771200374) in
+  let w16 = buf_set_u64(db, 16, 8083789150947731297) in
+  let w24 = buf_set_u64(db, 24, 7023696192754773103) in
   let w32 = mh_sb(db, 32, 109) in
   let w33 = mh_sb(db, 33, 108) in
   let w34 = mh_sb(db, 34, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
 
 effect(mmap) fn dpp_str_1(db:int) -> int =
-  let w0 = mh_wr64(db, 64, 7091318039309809199) in
-  let w8 = mh_wr64(db, 72, 3274791438451569455) in
-  let w16 = mh_wr64(db, 80, 3271134372583928947) in
-  let w24 = mh_wr64(db, 88, 3272836450704384871) in
-  let w32 = mh_wr64(db, 96, 7310034283893453424) in
-  let w40 = mh_wr64(db, 104, 7813589722905666349) in
-  let w48 = mh_wr64(db, 112, 7957705966469932396) in
+  let w0 = buf_set_u64(db, 64, 7091318039309809199) in
+  let w8 = buf_set_u64(db, 72, 3274791438451569455) in
+  let w16 = buf_set_u64(db, 80, 3271134372583928947) in
+  let w24 = buf_set_u64(db, 88, 3272836450704384871) in
+  let w32 = buf_set_u64(db, 96, 7310034283893453424) in
+  let w40 = buf_set_u64(db, 104, 7813589722905666349) in
+  let w48 = buf_set_u64(db, 112, 7957705966469932396) in
   let w56 = mh_sb(db, 120, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w48 + w56) & 0;
 
 effect(mmap) fn dpp_str_2(db:int) -> int =
-  let w0 = mh_wr64(db, 160, 7091318039309809199) in
-  let w8 = mh_wr64(db, 168, 3274791438451569455) in
-  let w16 = mh_wr64(db, 176, 3271134372583928947) in
-  let w24 = mh_wr64(db, 184, 8316866959936283495) in
-  let w32 = mh_wr64(db, 192, 7809649867648885104) in
+  let w0 = buf_set_u64(db, 160, 7091318039309809199) in
+  let w8 = buf_set_u64(db, 168, 3274791438451569455) in
+  let w16 = buf_set_u64(db, 176, 3271134372583928947) in
+  let w24 = buf_set_u64(db, 184, 8316866959936283495) in
+  let w32 = buf_set_u64(db, 192, 7809649867648885104) in
   let w40 = mh_sb(db, 200, 118) in
   let w41 = mh_sb(db, 201, 97) in
   let w42 = mh_sb(db, 202, 103) in
@@ -3736,12 +3736,12 @@ effect(mmap) fn dpp_str_2(db:int) -> int =
   (w0 + w8 + w16 + w24 + w32 + w40 + w41 + w42 + w43 + w44) & 0;
 
 effect(mmap) fn dpp_str_3(db:int) -> int =
-  let w0 = mh_wr64(db, 224, 7091318039309809199) in
-  let w8 = mh_wr64(db, 232, 3274791438451569455) in
-  let w16 = mh_wr64(db, 240, 3271134372583928947) in
-  let w24 = mh_wr64(db, 248, 8460139896067023719) in
-  let w32 = mh_wr64(db, 256, 8102938293810179426) in
-  let w40 = mh_wr64(db, 264, 7521981564337873761) in
+  let w0 = buf_set_u64(db, 224, 7091318039309809199) in
+  let w8 = buf_set_u64(db, 232, 3274791438451569455) in
+  let w16 = buf_set_u64(db, 240, 3271134372583928947) in
+  let w24 = buf_set_u64(db, 248, 8460139896067023719) in
+  let w32 = buf_set_u64(db, 256, 8102938293810179426) in
+  let w40 = buf_set_u64(db, 264, 7521981564337873761) in
   let w48 = mh_sb(db, 272, 105) in
   let w49 = mh_sb(db, 273, 118) in
   let w50 = mh_sb(db, 274, 101) in
@@ -3749,7 +3749,7 @@ effect(mmap) fn dpp_str_3(db:int) -> int =
   (w0 + w8 + w16 + w24 + w32 + w40 + w48 + w49 + w50 + w51) & 0;
 
 effect(mmap) fn dpp_str_4(db:int) -> int =
-  let w0 = mh_wr64(db, 288, 8028844339812790319) in
+  let w0 = buf_set_u64(db, 288, 8028844339812790319) in
   let w8 = mh_sb(db, 296, 97) in
   let w9 = mh_sb(db, 297, 100) in
   let w10 = mh_sb(db, 298, 97) in
@@ -3759,15 +3759,15 @@ effect(mmap) fn dpp_str_4(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
 
 effect(mmap) fn dpp_str_5(db:int) -> int =
-  let w0 = mh_wr64(db, 320, 8246143021833416751) in
-  let w8 = mh_wr64(db, 328, 7579388240159011685) in
+  let w0 = buf_set_u64(db, 320, 8246143021833416751) in
+  let w8 = buf_set_u64(db, 328, 7579388240159011685) in
   let w16 = mh_sb(db, 336, 111) in
   let w17 = mh_sb(db, 337, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
 effect(mmap) fn dpp_str_6(db:int) -> int =
-  let w0 = mh_wr64(db, 352, 8246143021833416751) in
-  let w8 = mh_wr64(db, 360, 7867618616310723429) in
+  let w0 = buf_set_u64(db, 352, 8246143021833416751) in
+  let w8 = buf_set_u64(db, 360, 7867618616310723429) in
   let w16 = mh_sb(db, 368, 101) in
   let w17 = mh_sb(db, 369, 109) in
   let w18 = mh_sb(db, 370, 111) in
@@ -3777,15 +3777,15 @@ effect(mmap) fn dpp_str_6(db:int) -> int =
   (w0 + w8 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
 
 effect(mmap) fn dpp_str_7(db:int) -> int =
-  let w0 = mh_wr64(db, 384, 8246143021833416751) in
-  let w8 = mh_wr64(db, 392, 7147042675931444069) in
+  let w0 = buf_set_u64(db, 384, 8246143021833416751) in
+  let w8 = buf_set_u64(db, 392, 7147042675931444069) in
   let w16 = mh_sb(db, 400, 112) in
   let w17 = mh_sb(db, 401, 117) in
   let w18 = mh_sb(db, 402, 0) in
   (w0 + w8 + w16 + w17 + w18) & 0;
 
 effect(mmap) fn dpp_str_8(db:int) -> int =
-  let w0 = mh_wr64(db, 416, 7455253024926953331) in
+  let w0 = buf_set_u64(db, 416, 7455253024926953331) in
   let w8 = mh_sb(db, 424, 49) in
   let w9 = mh_sb(db, 425, 48) in
   let w10 = mh_sb(db, 426, 61) in
@@ -3793,7 +3793,7 @@ effect(mmap) fn dpp_str_8(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11) & 0;
 
 effect(mmap) fn dpp_str_9(db:int) -> int =
-  let w0 = mh_wr64(db, 448, 7455253025044329830) in
+  let w0 = buf_set_u64(db, 448, 7455253025044329830) in
   let w8 = mh_sb(db, 456, 49) in
   let w9 = mh_sb(db, 457, 48) in
   let w10 = mh_sb(db, 458, 61) in
@@ -3801,8 +3801,8 @@ effect(mmap) fn dpp_str_9(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11) & 0;
 
 effect(mmap) fn dpp_str_10(db:int) -> int =
-  let w0 = mh_wr64(db, 480, 8319660840327279138) in
-  let w8 = mh_wr64(db, 488, 7305808800527639653) in
+  let w0 = buf_set_u64(db, 480, 8319660840327279138) in
+  let w8 = buf_set_u64(db, 488, 7305808800527639653) in
   let w16 = mh_sb(db, 496, 110) in
   let w17 = mh_sb(db, 497, 116) in
   let w18 = mh_sb(db, 498, 34) in
@@ -3812,12 +3812,12 @@ effect(mmap) fn dpp_str_10(db:int) -> int =
   (w0 + w8 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
 
 effect(mmap) fn dpp_str_11(db:int) -> int =
-  let w0 = mh_wr64(db, 512, 2322206389669816354) in
+  let w0 = buf_set_u64(db, 512, 2322206389669816354) in
   let w8 = mh_sb(db, 520, 0) in
   (w0 + w8) & 0;
 
 effect(mmap) fn dpp_str_12(db:int) -> int =
-  let w0 = mh_wr64(db, 544, 7017568593079591714) in
+  let w0 = buf_set_u64(db, 544, 7017568593079591714) in
   let w8 = mh_sb(db, 552, 108) in
   let w9 = mh_sb(db, 553, 34) in
   let w10 = mh_sb(db, 554, 58) in
@@ -3826,7 +3826,7 @@ effect(mmap) fn dpp_str_12(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
 
 effect(mmap) fn dpp_str_13(db:int) -> int =
-  let w0 = mh_wr64(db, 576, 7954878057845450018) in
+  let w0 = buf_set_u64(db, 576, 7954878057845450018) in
   let w8 = mh_sb(db, 584, 99) in
   let w9 = mh_sb(db, 585, 121) in
   let w10 = mh_sb(db, 586, 34) in
@@ -3854,22 +3854,22 @@ effect(mmap) fn dpp_str_15(db:int) -> int =
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 effect(mmap) fn dpp_str_16(db:int) -> int =
-  let w0 = mh_wr64(db, 640, 7809632533412934243) in
+  let w0 = buf_set_u64(db, 640, 7809632533412934243) in
   let w8 = mh_sb(db, 648, 0) in
   (w0 + w8) & 0;
 
 effect(mmap) fn dpp_str_17(db:int) -> int =
-  let w0 = mh_wr64(db, 656, 7164775552168324453) in
+  let w0 = buf_set_u64(db, 656, 7164775552168324453) in
   let w8 = mh_sb(db, 664, 121) in
   let w9 = mh_sb(db, 665, 0) in
   (w0 + w8 + w9) & 0;
 
 effect(mmap) fn dpp_str_18(db:int) -> int =
-  let w0 = mh_wr64(db, 672, 4995143306923166020) in
-  let w8 = mh_wr64(db, 680, 5931345460585648979) in
-  let w16 = mh_wr64(db, 688, 6869194802656462405) in
-  let w24 = mh_wr64(db, 696, 6076276550511904083) in
-  let w32 = mh_wr64(db, 704, 7741441826724335677) in
+  let w0 = buf_set_u64(db, 672, 4995143306923166020) in
+  let w8 = buf_set_u64(db, 680, 5931345460585648979) in
+  let w16 = buf_set_u64(db, 688, 6869194802656462405) in
+  let w24 = buf_set_u64(db, 696, 6076276550511904083) in
+  let w32 = buf_set_u64(db, 704, 7741441826724335677) in
   let w40 = mh_sb(db, 712, 61) in
   let w41 = mh_sb(db, 713, 54) in
   let w42 = mh_sb(db, 714, 47) in
@@ -3879,10 +3879,10 @@ effect(mmap) fn dpp_str_18(db:int) -> int =
   (w0 + w8 + w16 + w24 + w32 + w40 + w41 + w42 + w43 + w44 + w45) & 0;
 
 effect(mmap) fn dpp_str_19(db:int) -> int =
-  let w0 = mh_wr64(db, 736, 4995143306923166020) in
-  let w8 = mh_wr64(db, 744, 5931345460585648979) in
-  let w16 = mh_wr64(db, 752, 6869194802656462405) in
-  let w24 = mh_wr64(db, 760, 6076276550511904083) in
+  let w0 = buf_set_u64(db, 736, 4995143306923166020) in
+  let w8 = buf_set_u64(db, 744, 5931345460585648979) in
+  let w16 = buf_set_u64(db, 752, 6869194802656462405) in
+  let w24 = buf_set_u64(db, 760, 6076276550511904083) in
   let w32 = mh_sb(db, 768, 61) in
   let w33 = mh_sb(db, 769, 70) in
   let w34 = mh_sb(db, 770, 65) in
@@ -3893,33 +3893,33 @@ effect(mmap) fn dpp_str_19(db:int) -> int =
   (w0 + w8 + w16 + w24 + w32 + w33 + w34 + w35 + w36 + w37 + w38) & 0;
 
 effect(mmap) fn dpp_str_20(db:int) -> int =
-  let w0 = mh_wr64(db, 800, 8030867518533083771) in
-  let w8 = mh_wr64(db, 808, 2463521985202709869) in
+  let w0 = buf_set_u64(db, 800, 8030867518533083771) in
+  let w8 = buf_set_u64(db, 808, 2463521985202709869) in
   let w16 = mh_sb(db, 816, 58) in
   let w17 = mh_sb(db, 817, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
 effect(mmap) fn dpp_str_21(db:int) -> int =
-  let w0 = mh_wr64(db, 832, 7016444887900103212) in
-  let w8 = mh_wr64(db, 840, 7957695011165400420) in
-  let w16 = mh_wr64(db, 848, 16363406192832351) in
+  let w0 = buf_set_u64(db, 832, 7016444887900103212) in
+  let w8 = buf_set_u64(db, 840, 7957695011165400420) in
+  let w16 = buf_set_u64(db, 848, 16363406192832351) in
   (w0 + w8 + w16) & 0;
 
 effect(mmap) fn dpp_str_22(db:int) -> int =
-  let w0 = mh_wr64(db, 864, 8462931624997429804) in
-  let w8 = mh_wr64(db, 872, 3199092244753293934) in
-  let w16 = mh_wr64(db, 880, 7812748536129218850) in
-  let w24 = mh_wr64(db, 888, 16363139011541087) in
+  let w0 = buf_set_u64(db, 864, 8462931624997429804) in
+  let w8 = buf_set_u64(db, 872, 3199092244753293934) in
+  let w16 = buf_set_u64(db, 880, 7812748536129218850) in
+  let w24 = buf_set_u64(db, 888, 16363139011541087) in
   (w0 + w8 + w16 + w24) & 0;
 
 effect(mmap) fn dpp_str_23(db:int) -> int =
-  let w0 = mh_wr64(db, 912, 7885648326277276204) in
-  let w8 = mh_wr64(db, 920, 4188963586954518373) in
+  let w0 = buf_set_u64(db, 912, 7885648326277276204) in
+  let w8 = buf_set_u64(db, 920, 4188963586954518373) in
   let w16 = mh_sb(db, 928, 0) in
   (w0 + w8 + w16) & 0;
 
 effect(mmap) fn dpp_str_24(db:int) -> int =
-  let w0 = mh_wr64(db, 944, 6859374077105938988) in
+  let w0 = buf_set_u64(db, 944, 6859374077105938988) in
   let w8 = mh_sb(db, 952, 120) in
   let w9 = mh_sb(db, 953, 49) in
   let w10 = mh_sb(db, 954, 48) in
@@ -3930,22 +3930,22 @@ effect(mmap) fn dpp_str_24(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0;
 
 effect(mmap) fn dpp_str_25(db:int) -> int =
-  let w0 = mh_wr64(db, 976, 8459553873519780396) in
-  let w8 = mh_wr64(db, 984, 2463521985202711660) in
+  let w0 = buf_set_u64(db, 976, 8459553873519780396) in
+  let w8 = buf_set_u64(db, 984, 2463521985202711660) in
   let w16 = mh_sb(db, 992, 58) in
   let w17 = mh_sb(db, 993, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
 effect(mmap) fn dpp_str_26(db:int) -> int =
-  let w0 = mh_wr64(db, 1008, 4189022085448540716) in
-  let w8 = mh_wr64(db, 1016, 8246140857236415522) in
-  let w16 = mh_wr64(db, 1024, 8083228448471085925) in
-  let w24 = mh_wr64(db, 1032, 8388068008465425778) in
-  let w32 = mh_wr64(db, 1040, 16363393470573602) in
+  let w0 = buf_set_u64(db, 1008, 4189022085448540716) in
+  let w8 = buf_set_u64(db, 1016, 8246140857236415522) in
+  let w16 = buf_set_u64(db, 1024, 8083228448471085925) in
+  let w24 = buf_set_u64(db, 1032, 8388068008465425778) in
+  let w32 = buf_set_u64(db, 1040, 16363393470573602) in
   (w0 + w8 + w16 + w24 + w32) & 0;
 
 effect(mmap) fn dpp_str_27(db:int) -> int =
-  let w0 = mh_wr64(db, 1072, 6877955904985113132) in
+  let w0 = buf_set_u64(db, 1072, 6877955904985113132) in
   let w8 = mh_sb(db, 1080, 111) in
   let w9 = mh_sb(db, 1081, 107) in
   let w10 = mh_sb(db, 1082, 34) in
@@ -3954,17 +3954,17 @@ effect(mmap) fn dpp_str_27(db:int) -> int =
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
 
 effect(mmap) fn dpp_str_28(db:int) -> int =
-  let w0 = mh_wr64(db, 1104, 6877955904985113132) in
-  let w8 = mh_wr64(db, 1112, 4051588663660015476) in
-  let w16 = mh_wr64(db, 1120, 8457606647185023532) in
-  let w24 = mh_wr64(db, 1128, 3472329705768904051) in
+  let w0 = buf_set_u64(db, 1104, 6877955904985113132) in
+  let w8 = buf_set_u64(db, 1112, 4051588663660015476) in
+  let w16 = buf_set_u64(db, 1120, 8457606647185023532) in
+  let w24 = buf_set_u64(db, 1128, 3472329705768904051) in
   let w32 = mh_sb(db, 1136, 34) in
   let w33 = mh_sb(db, 1137, 58) in
   let w34 = mh_sb(db, 1138, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
 
 effect(mmap) fn dpp_str_29(db:int) -> int =
-  let w0 = mh_wr64(db, 1152, 7598247080510038572) in
+  let w0 = buf_set_u64(db, 1152, 7598247080510038572) in
   let w8 = mh_sb(db, 1160, 116) in
   let w9 = mh_sb(db, 1161, 121) in
   let w10 = mh_sb(db, 1162, 34) in
@@ -4035,48 +4035,48 @@ effect(mmap) fn dpp_init_db(db:int) -> int =
 
 
 effect(mmap) fn dpp_out_ch(db:int, ch:int) -> int =
-  let n = mh_rd64(db, 4096) in
+  let n = buf_u64(db, 4096) in
   n >= 1530 ? 0 : (
     let w = mh_sb(db, 2560 + n, ch) in
     mh_wr64(db, 4096, n + 1) + (w & 0)
   );
 
 effect(mmap) fn dpp_out_cstr_step(db:int, i:int) -> int =
-  let done = mh_rd64(db, 4184) in
+  let done = buf_u64(db, 4184) in
   done != 0 ? db : (
-    let src = mh_rd64(db, 4160) in
+    let src = buf_u64(db, 4160) in
     let c = mh_gb(db, src + i) in
-    c == 0 ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
+    c == 0 ? (let z = buf_set_u64(db, 4184, 1) in db + (z & 0)) : (
       let w = dpp_out_ch(db, c) in
       db + (w & 0)
     )
   );
 
 effect(mmap) fn dpp_out_cstr(db:int, src:int) -> int =
-  let z0 = mh_wr64(db, 4160, src) in
-  let z1 = mh_wr64(db, 4184, 0) in
+  let z0 = buf_set_u64(db, 4160, src) in
+  let z1 = buf_set_u64(db, 4184, 0) in
   let z2 = iterate(dpp_out_cstr_step, 128, db + ((z0 + z1) & 0)) in
   z2 & 0;
 
 effect(mmap) fn dpp_out_uint_step(db:int, i:int) -> int =
-  let p = mh_rd64(db, 4128) in
+  let p = buf_u64(db, 4128) in
   p == 0 ? db : (
-    let x = mh_rd64(db, 4144) in
+    let x = buf_u64(db, 4144) in
     let d = (x / p) % 10 in
     let w = dpp_out_ch(db, 48 + d) in
-    let z = mh_wr64(db, 4128, p / 10) in
+    let z = buf_set_u64(db, 4128, p / 10) in
     db + ((w + z) & 0)
   );
 
 effect(mmap) fn dpp_findp_step(db:int, i:int) -> int =
-  let x = mh_rd64(db, 4144) in
-  let p = mh_rd64(db, 4128) in
-  x / p >= 10 ? (let z = mh_wr64(db, 4128, p * 10) in db + (z & 0)) : db;
+  let x = buf_u64(db, 4144) in
+  let p = buf_u64(db, 4128) in
+  x / p >= 10 ? (let z = buf_set_u64(db, 4128, p * 10) in db + (z & 0)) : db;
 
 effect(mmap) fn dpp_out_uint(db:int, v:int) -> int =
   v <= 0 ? dpp_out_ch(db, 48) : (
-    let z0 = mh_wr64(db, 4144, v) in
-    let z1 = mh_wr64(db, 4128, 1) in
+    let z0 = buf_set_u64(db, 4144, v) in
+    let z1 = buf_set_u64(db, 4128, 1) in
     let z2 = iterate(dpp_findp_step, 20, db + ((z0 + z1) & 0)) in
     let z3 = iterate(dpp_out_uint_step, 20, db + (z2 & 0)) in
     z3 & 0
@@ -4101,50 +4101,50 @@ effect(mmap, openat, read, close) fn dpp_read_nofollow(db:int, path_off:int, dst
   );
 
 effect(mmap) fn dpp_copy_rel_step(db:int, i:int) -> int =
-  let done = mh_rd64(db, 4184) in
+  let done = buf_u64(db, 4184) in
   done != 0 ? db : (
-    let rel = mh_rd64(db, 4160) in
-    let rlen = mh_rd64(db, 4176) in
+    let rel = buf_u64(db, 4160) in
+    let rlen = buf_u64(db, 4176) in
     let c = mh_gb(db, rel + i) in
     let w = mh_sb(db, 2048 + rlen + i, c) in
-    c == 0 ? (let z = mh_wr64(db, 4184, 1) in db + ((w + z) & 0)) : db + (w & 0)
+    c == 0 ? (let z = buf_set_u64(db, 4184, 1) in db + ((w + z) & 0)) : db + (w & 0)
   );
 
 effect(mmap) fn dpp_skip_sp_step(db:int, i:int) -> int =
-  let pos = mh_rd64(db, 4104) in
-  let lim = mh_rd64(db, 4112) in
+  let pos = buf_u64(db, 4104) in
+  let lim = buf_u64(db, 4112) in
   pos >= lim ? db : (
     let c = mh_gb(db, pos) in
-    (c == 32 || c == 9) ? (let z = mh_wr64(db, 4104, pos + 1) in db + (z & 0)) : db
+    (c == 32 || c == 9) ? (let z = buf_set_u64(db, 4104, pos + 1) in db + (z & 0)) : db
   );
 
 effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
-  let done = mh_rd64(db, 4184) in
+  let done = buf_u64(db, 4184) in
   done != 0 ? db : (
-    let pos = mh_rd64(db, 4104) in
-    let lim = mh_rd64(db, 4112) in
+    let pos = buf_u64(db, 4104) in
+    let lim = buf_u64(db, 4112) in
     pos >= lim ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
       let c = mh_gb(db, pos) in
       (c >= 48 && c <= 57) ? (
-        let z0 = mh_wr64(db, 4144, mh_rd64(db, 4144) * 10 + (c - 48)) in
-        let z1 = mh_wr64(db, 4152, mh_rd64(db, 4152) + 1) in
-        let z2 = mh_wr64(db, 4104, pos + 1) in
+        let z0 = buf_set_u64(db, 4144, buf_u64(db, 4144) * 10 + (c - 48)) in
+        let z1 = buf_set_u64(db, 4152, buf_u64(db, 4152) + 1) in
+        let z2 = buf_set_u64(db, 4104, pos + 1) in
         db + ((z0 + z1 + z2) & 0)
-      ) : (let z = mh_wr64(db, 4184, 1) in db + (z & 0))
+      ) : (let z = buf_set_u64(db, 4184, 1) in db + (z & 0))
     )
   );
 
 effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
-  let z0 = mh_wr64(db, 4104, pos) in
-  let z1 = mh_wr64(db, 4112, lim) in
-  let z2 = mh_wr64(db, 4144, 0) in
-  let z3 = mh_wr64(db, 4152, 0) in
-  let z4 = mh_wr64(db, 4184, 0) in
+  let z0 = buf_set_u64(db, 4104, pos) in
+  let z1 = buf_set_u64(db, 4112, lim) in
+  let z2 = buf_set_u64(db, 4144, 0) in
+  let z3 = buf_set_u64(db, 4152, 0) in
+  let z4 = buf_set_u64(db, 4184, 0) in
   let s0 = iterate(dpp_skip_sp_step, 16, db + ((z0 + z1 + z2 + z3 + z4) & 0)) in
   let s1 = iterate(dpp_parse_int_step, 16, db + (s0 & 0)) in
-  let cnt = mh_rd64(db, 4152) in
-  let acc = mh_rd64(db, 4144) in
-  let p = mh_rd64(db, 4104) in
+  let cnt = buf_u64(db, 4152) in
+  let acc = buf_u64(db, 4144) in
+  let p = buf_u64(db, 4104) in
   cnt == 0 ? -1 + (s1 & 0) : (
     (p < lim && mh_gb(db, p) == 46) ? (
       let d1 = (p + 1 < lim) ? mh_gb(db, p + 1) : 0 in
@@ -4158,44 +4158,44 @@ effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
   );
 
 effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
-  let ok = mh_rd64(db, 4136) in
+  let ok = buf_u64(db, 4136) in
   ok == 0 ? db : (
-    let klen = mh_rd64(db, 4128) in
+    let klen = buf_u64(db, 4128) in
     i >= klen ? db : (
-      let pos = mh_rd64(db, 4104) in
-      let lim = mh_rd64(db, 4112) in
-      let key = mh_rd64(db, 4120) in
+      let pos = buf_u64(db, 4104) in
+      let lim = buf_u64(db, 4112) in
+      let key = buf_u64(db, 4120) in
       pos + i >= lim ? (let z = mh_wr64(db, 4136, 0) in db + (z & 0)) : (
-        mh_gb(db, pos + i) == mh_gb(db, key + i) ? db : (let z = mh_wr64(db, 4136, 0) in db + (z & 0))
+        mh_gb(db, pos + i) == mh_gb(db, key + i) ? db : (let z = buf_set_u64(db, 4136, 0) in db + (z & 0))
       )
     )
   );
 
 effect(mmap) fn dpp_find_sub_step(db:int, i:int) -> int =
-  let found = mh_rd64(db, 4152) in
+  let found = buf_u64(db, 4152) in
   found >= 0 ? db : (
-    let pos = mh_rd64(db, 4104) in
-    let lim = mh_rd64(db, 4112) in
-    let klen = mh_rd64(db, 4128) in
+    let pos = buf_u64(db, 4104) in
+    let lim = buf_u64(db, 4112) in
+    let klen = buf_u64(db, 4128) in
     pos + klen > lim ? db : (
-      let z0 = mh_wr64(db, 4136, 1) in
+      let z0 = buf_set_u64(db, 4136, 1) in
       let s0 = iterate(dpp_match_sub_step, 32, db + (z0 & 0)) in
-      mh_rd64(db, 4136) == 1 ?
-        (let z1 = mh_wr64(db, 4152, pos + klen) in db + ((s0 + z1) & 0)) :
-        (let z2 = mh_wr64(db, 4104, pos + 1) in db + ((s0 + z2) & 0))
+      buf_u64(db, 4136) == 1 ?
+        (let z1 = buf_set_u64(db, 4152, pos + klen) in db + ((s0 + z1) & 0)) :
+        (let z2 = buf_set_u64(db, 4104, pos + 1) in db + ((s0 + z2) & 0))
     )
   );
 
 effect(mmap) fn dpp_find_sub(db:int, start:int, lim:int, key_off:int) -> int =
   let klen = mh_cstr_len(db, key_off, 32) in
   klen == 0 ? -1 : (
-    let z0 = mh_wr64(db, 4104, start) in
-    let z1 = mh_wr64(db, 4112, lim) in
-    let z2 = mh_wr64(db, 4120, key_off) in
-    let z3 = mh_wr64(db, 4128, klen) in
-    let z4 = mh_wr64(db, 4152, -1) in
+    let z0 = buf_set_u64(db, 4104, start) in
+    let z1 = buf_set_u64(db, 4112, lim) in
+    let z2 = buf_set_u64(db, 4120, key_off) in
+    let z3 = buf_set_u64(db, 4128, klen) in
+    let z4 = buf_set_u64(db, 4152, -1) in
     let s0 = iterate(dpp_find_sub_step, 16384, db + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-    mh_rd64(db, 4152) + (s0 & 0)
+    buf_u64(db, 4152) + (s0 & 0)
   );
 
 effect(mmap) fn dpp_parse_psi_avg10(db:int, buf_off:int, len:int, key_off:int) -> int =
@@ -4234,26 +4234,26 @@ effect(mmap, write) fn dpp_selftest(ib:int) -> int =
 
 effect(mmap) fn dpp_prep_path(db:int, ib:int, root_off:int, rel_off:int) -> int =
   let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
-  let z0 = mh_wr64(db, 4160, rel_off) in
-  let z1 = mh_wr64(db, 4176, rlen) in
-  let z2 = mh_wr64(db, 4184, 0) in
+  let z0 = buf_set_u64(db, 4160, rel_off) in
+  let z1 = buf_set_u64(db, 4176, rlen) in
+  let z2 = buf_set_u64(db, 4184, 0) in
   let s0 = iterate(dpp_copy_rel_step, 128, db + ((z0 + z1 + z2) & 0)) in
   s0 & 0;
 
 effect(mmap) fn dpp_copy_ib_to_db_step(db:int, i:int) -> int =
-  let rlen = mh_rd64(db, 4176) in
+  let rlen = buf_u64(db, 4176) in
   i >= rlen ? db : (
-    let ib = mh_rd64(db, 4168) in
-    let ro = mh_rd64(db, 4160) in
+    let ib = buf_u64(db, 4168) in
+    let ro = buf_u64(db, 4160) in
     let w = mh_sb(db, 2048 + i, mh_gb(ib, ro + i)) in
     db + (w & 0)
   );
 
 effect(mmap) fn dpp_join_full(db:int, ib:int, root_off:int, rel_off:int) -> int =
   let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
-  let z0 = mh_wr64(db, 4168, ib) in
-  let z1 = mh_wr64(db, 4160, root_off) in
-  let z2 = mh_wr64(db, 4176, rlen) in
+  let z0 = buf_set_u64(db, 4168, ib) in
+  let z1 = buf_set_u64(db, 4160, root_off) in
+  let z2 = buf_set_u64(db, 4176, rlen) in
   let s0 = rlen > 0 ? iterate(dpp_copy_ib_to_db_step, 240, db + ((z0 + z1 + z2) & 0)) : db in
   let s1 = dpp_prep_path(db, ib, root_off, rel_off) in
   (s0 + s1) & 0;
@@ -4300,7 +4300,7 @@ effect(mmap, openat, read, write, close) fn dpp_run(ib:int, root_off:int) -> int
   let sev_off = sev == 3 ? 656 : (sev == 2 ? 640 : (sev == 1 ? 624 : 608)) in
   let adm = dpp_check_admission(load1, cpu_some, io_full, io_some, mem_full) in
   let ok = paths_ok == 8 ? 1 : 0 in
-  let z0 = mh_wr64(db, 4096, 0) in
+  let z0 = buf_set_u64(db, 4096, 0) in
   let o0 = dpp_out_cstr(db, 800) in
   let o1 = dpp_out_uint(db, cpu_some) in
   let o2 = dpp_out_cstr(db, 832) in
@@ -4322,7 +4322,7 @@ effect(mmap, openat, read, write, close) fn dpp_run(ib:int, root_off:int) -> int
   let o18 = dpp_out_cstr(db, 1152) in
   let o19 = dpp_out_cstr(db, sev_off) in
   let o20 = dpp_out_cstr(db, 1184) in
-  let out_len = mh_rd64(db, 4096) in
+  let out_len = buf_u64(db, 4096) in
   let w = sys_write(1, db + 2560, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + o15 + o16 + o17 + o18 + o19 + o20 + w) & 0);
 
@@ -4362,62 +4362,62 @@ effect(mmap, openat, read, write, close) fn dpp_dispatch(ib:int, argc:int) -> in
 
 // === --usage-graph-preflight (read-only zero-libc preflight for server-storage-gc-usage-graph.timer) ===
 effect(mmap) fn ugp_init_cli(ub:int) -> int =
-  let w1 = mh_wr64(ub, 0, 3271134372601081133) in
-  let w2 = mh_wr64(ub, 8, 8246140844300661351) in
-  let w3 = mh_wr64(ub, 16, 32765890658068069) in
-  let w4 = mh_wr64(ub, 64, 3271134372601081133) in
-  let w5 = mh_wr64(ub, 72, 8246140844300661351) in
-  let w6 = mh_wr64(ub, 80, 3275357622364825189) in
-  let w7 = mh_wr64(ub, 88, 8391162081330357619) in
+  let w1 = buf_set_u64(ub, 0, 3271134372601081133) in
+  let w2 = buf_set_u64(ub, 8, 8246140844300661351) in
+  let w3 = buf_set_u64(ub, 16, 32765890658068069) in
+  let w4 = buf_set_u64(ub, 64, 3271134372601081133) in
+  let w5 = buf_set_u64(ub, 72, 8246140844300661351) in
+  let w6 = buf_set_u64(ub, 80, 3275357622364825189) in
+  let w7 = buf_set_u64(ub, 88, 8391162081330357619) in
   let s8 = mh_sb(ub, 96, 0) in
-  let w9 = mh_wr64(ub, 128, 8462876649416043821) in
+  let w9 = buf_set_u64(ub, 128, 8462876649416043821) in
   let s10 = mh_sb(ub, 136, 110) in
   let s11 = mh_sb(ub, 137, 0) in
-  let w12 = mh_wr64(ub, 192, 3272818841408974125) in
+  let w12 = buf_set_u64(ub, 192, 3272818841408974125) in
   let s13 = mh_sb(ub, 200, 114) in
   let s14 = mh_sb(ub, 201, 111) in
   let s15 = mh_sb(ub, 202, 111) in
   let s16 = mh_sb(ub, 203, 116) in
   let s17 = mh_sb(ub, 204, 0) in
-  let w18 = mh_wr64(ub, 256, 8243607556474368885) in
-  let w19 = mh_wr64(ub, 264, 7378429390640148577) in
-  let w20 = mh_wr64(ub, 272, 7575118844879399276) in
-  let w21 = mh_wr64(ub, 280, 6998704224886421102) in
-  let w22 = mh_wr64(ub, 288, 4423504775676651378) in
+  let w18 = buf_set_u64(ub, 256, 8243607556474368885) in
+  let w19 = buf_set_u64(ub, 264, 7378429390640148577) in
+  let w20 = buf_set_u64(ub, 272, 7575118844879399276) in
+  let w21 = buf_set_u64(ub, 280, 6998704224886421102) in
+  let w22 = buf_set_u64(ub, 288, 4423504775676651378) in
   let s23 = mh_sb(ub, 296, 54) in
   let s24 = mh_sb(ub, 297, 52) in
   let s25 = mh_sb(ub, 298, 41) in
   let s26 = mh_sb(ub, 299, 10) in
   let s27 = mh_sb(ub, 300, 0) in
-  let w28 = mh_wr64(ub, 384, 3271134372601081133) in
-  let w29 = mh_wr64(ub, 392, 8246140844300661351) in
-  let w30 = mh_wr64(ub, 400, 32765890658068069) in
+  let w28 = buf_set_u64(ub, 384, 3271134372601081133) in
+  let w29 = buf_set_u64(ub, 392, 8246140844300661351) in
+  let w30 = buf_set_u64(ub, 400, 32765890658068069) in
   let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + s8 + w9 + s10 + s11 + w12 + s13 + s14 + s15 + s16 + s17 + w18 + w19 + w20 + w21 + w22 + s23 + s24) & 0 in
   let g2 = (s25 + s26 + s27 + w28 + w29 + w30) & 0 in
   (g1 + g2) & 0;
 
 effect(mmap) fn ugp_init_data_a(ud:int) -> int =
-  let w1 = mh_wr64(ud, 0, 8243121340625743663) in
-  let w2 = mh_wr64(ud, 8, 8245937480771200374) in
-  let w3 = mh_wr64(ud, 16, 7074982834416740193) in
-  let w4 = mh_wr64(ud, 24, 7306916068947095145) in
-  let w5 = mh_wr64(ud, 32, 8083513213057132333) in
+  let w1 = buf_set_u64(ud, 0, 8243121340625743663) in
+  let w2 = buf_set_u64(ud, 8, 8245937480771200374) in
+  let w3 = buf_set_u64(ud, 16, 7074982834416740193) in
+  let w4 = buf_set_u64(ud, 24, 7306916068947095145) in
+  let w5 = buf_set_u64(ud, 32, 8083513213057132333) in
   let s6 = mh_sb(ud, 40, 121) in
   let s7 = mh_sb(ud, 41, 0) in
-  let w8 = mh_wr64(ud, 128, 7091318039309809199) in
-  let w9 = mh_wr64(ud, 136, 3274791438451569455) in
-  let w10 = mh_wr64(ud, 144, 3271134372583928947) in
-  let w11 = mh_wr64(ud, 152, 7306916068947092327) in
-  let w12 = mh_wr64(ud, 160, 7651167648829564717) in
+  let w8 = buf_set_u64(ud, 128, 7091318039309809199) in
+  let w9 = buf_set_u64(ud, 136, 3274791438451569455) in
+  let w10 = buf_set_u64(ud, 144, 3271134372583928947) in
+  let w11 = buf_set_u64(ud, 152, 7306916068947092327) in
+  let w12 = buf_set_u64(ud, 160, 7651167648829564717) in
   let s13 = mh_sb(ud, 168, 115) in
   let s14 = mh_sb(ud, 169, 111) in
   let s15 = mh_sb(ud, 170, 110) in
   let s16 = mh_sb(ud, 171, 0) in
-  let w17 = mh_wr64(ud, 256, 7453294859359712815) in
-  let w18 = mh_wr64(ud, 264, 8243121340608966447) in
-  let w19 = mh_wr64(ud, 272, 8245937480771200374) in
-  let w20 = mh_wr64(ud, 280, 8444077121137370977) in
-  let w21 = mh_wr64(ud, 288, 7021788213696487795) in
+  let w17 = buf_set_u64(ud, 256, 7453294859359712815) in
+  let w18 = buf_set_u64(ud, 264, 8243121340608966447) in
+  let w19 = buf_set_u64(ud, 272, 8245937480771200374) in
+  let w20 = buf_set_u64(ud, 280, 8444077121137370977) in
+  let w21 = buf_set_u64(ud, 288, 7021788213696487795) in
   let s22 = mh_sb(ud, 296, 112) in
   let s23 = mh_sb(ud, 297, 104) in
   let s24 = mh_sb(ud, 298, 46) in
@@ -4425,22 +4425,22 @@ effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let s26 = mh_sb(ud, 300, 111) in
   let s27 = mh_sb(ud, 301, 103) in
   let s28 = mh_sb(ud, 302, 0) in
-  let w29 = mh_wr64(ud, 384, 8320808433912931631) in
-  let w30 = mh_wr64(ud, 392, 8320808433929250164) in
-  let w31 = mh_wr64(ud, 400, 8534995789211854196) in
-  let w32 = mh_wr64(ud, 408, 7021797314963272293) in
-  let w33 = mh_wr64(ud, 416, 8319605791592899943) in
-  let w34 = mh_wr64(ud, 424, 8097879392457680737) in
-  let w35 = mh_wr64(ud, 432, 7163386916009881192) in
+  let w29 = buf_set_u64(ud, 384, 8320808433912931631) in
+  let w30 = buf_set_u64(ud, 392, 8320808433929250164) in
+  let w31 = buf_set_u64(ud, 400, 8534995789211854196) in
+  let w32 = buf_set_u64(ud, 408, 7021797314963272293) in
+  let w33 = buf_set_u64(ud, 416, 8319605791592899943) in
+  let w34 = buf_set_u64(ud, 424, 8097879392457680737) in
+  let w35 = buf_set_u64(ud, 432, 7163386916009881192) in
   let s36 = mh_sb(ud, 440, 101) in
   let s37 = mh_sb(ud, 441, 0) in
-  let w38 = mh_wr64(ud, 512, 8320808433912931631) in
-  let w39 = mh_wr64(ud, 520, 8320808433929250164) in
-  let w40 = mh_wr64(ud, 528, 8534995789211854196) in
-  let w41 = mh_wr64(ud, 536, 7021797314963272293) in
-  let w42 = mh_wr64(ud, 544, 8319605791592899943) in
-  let w43 = mh_wr64(ud, 552, 8097879392457680737) in
-  let w44 = mh_wr64(ud, 560, 32199667940077160) in
+  let w38 = buf_set_u64(ud, 512, 8320808433912931631) in
+  let w39 = buf_set_u64(ud, 520, 8320808433929250164) in
+  let w40 = buf_set_u64(ud, 528, 8534995789211854196) in
+  let w41 = buf_set_u64(ud, 536, 7021797314963272293) in
+  let w42 = buf_set_u64(ud, 544, 8319605791592899943) in
+  let w43 = buf_set_u64(ud, 552, 8097879392457680737) in
+  let w44 = buf_set_u64(ud, 560, 32199667940077160) in
   let s45 = mh_sb(ud, 640, 115) in
   let s46 = mh_sb(ud, 641, 99) in
   let s47 = mh_sb(ud, 642, 104) in
@@ -4448,14 +4448,14 @@ effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let s49 = mh_sb(ud, 644, 109) in
   let s50 = mh_sb(ud, 645, 97) in
   let s51 = mh_sb(ud, 646, 0) in
-  let w52 = mh_wr64(ud, 672, 8462091486226575214) in
+  let w52 = buf_set_u64(ud, 672, 8462091486226575214) in
   let s53 = mh_sb(ud, 680, 110) in
   let s54 = mh_sb(ud, 681, 116) in
   let s55 = mh_sb(ud, 682, 0) in
-  let w56 = mh_wr64(ud, 704, 7306087015340339048) in
+  let w56 = buf_set_u64(ud, 704, 7306087015340339048) in
   let s57 = mh_sb(ud, 712, 115) in
   let s58 = mh_sb(ud, 713, 0) in
-  let w59 = mh_wr64(ud, 736, 7237124482344837495) in
+  let w59 = buf_set_u64(ud, 736, 7237124482344837495) in
   let s60 = mh_sb(ud, 744, 101) in
   let s61 = mh_sb(ud, 745, 115) in
   let s62 = mh_sb(ud, 746, 0) in
@@ -4465,37 +4465,37 @@ effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   (g1 + g2 + g3) & 0;
 
 effect(mmap) fn ugp_init_data_b(ud:int) -> int =
-  let w1 = mh_wr64(ud, 768, 5928812185609392981) in
-  let w2 = mh_wr64(ud, 776, 5063543861197426753) in
-  let w3 = mh_wr64(ud, 784, 7741441830835145036) in
+  let w1 = buf_set_u64(ud, 768, 5928812185609392981) in
+  let w2 = buf_set_u64(ud, 776, 5063543861197426753) in
+  let w3 = buf_set_u64(ud, 784, 7741441830835145036) in
   let s4 = mh_sb(ud, 792, 61) in
   let s5 = mh_sb(ud, 793, 0) in
-  let w6 = mh_wr64(ud, 832, 8025259953463848992) in
+  let w6 = buf_set_u64(ud, 832, 8025259953463848992) in
   let s7 = mh_sb(ud, 840, 107) in
   let s8 = mh_sb(ud, 841, 61) in
   let s9 = mh_sb(ud, 842, 0) in
-  let w10 = mh_wr64(ud, 864, 7882821499124462895) in
+  let w10 = buf_set_u64(ud, 864, 7882821499124462895) in
   let s11 = mh_sb(ud, 872, 97) in
   let s12 = mh_sb(ud, 873, 61) in
   let s13 = mh_sb(ud, 874, 0) in
-  let w14 = mh_wr64(ud, 896, 8026363849985715744) in
+  let w14 = buf_set_u64(ud, 896, 8026363849985715744) in
   let s15 = mh_sb(ud, 904, 117) in
   let s16 = mh_sb(ud, 905, 110) in
   let s17 = mh_sb(ud, 906, 116) in
   let s18 = mh_sb(ud, 907, 61) in
   let s19 = mh_sb(ud, 908, 0) in
-  let w20 = mh_wr64(ud, 928, 7237124482462083104) in
+  let w20 = buf_set_u64(ud, 928, 7237124482462083104) in
   let s21 = mh_sb(ud, 936, 101) in
   let s22 = mh_sb(ud, 937, 115) in
   let s23 = mh_sb(ud, 938, 61) in
   let s24 = mh_sb(ud, 939, 0) in
-  let w25 = mh_wr64(ud, 960, 8029460109323237152) in
+  let w25 = buf_set_u64(ud, 960, 8029460109323237152) in
   let s26 = mh_sb(ud, 968, 100) in
   let s27 = mh_sb(ud, 969, 101) in
   let s28 = mh_sb(ud, 970, 115) in
   let s29 = mh_sb(ud, 971, 61) in
   let s30 = mh_sb(ud, 972, 0) in
-  let w31 = mh_wr64(ud, 992, 8746658354227800608) in
+  let w31 = buf_set_u64(ud, 992, 8746658354227800608) in
   let s32 = mh_sb(ud, 1000, 116) in
   let s33 = mh_sb(ud, 1001, 101) in
   let s34 = mh_sb(ud, 1002, 115) in
@@ -4514,19 +4514,19 @@ effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   let s47 = mh_sb(ud, 1045, 0) in
   let s48 = mh_sb(ud, 1056, 10) in
   let s49 = mh_sb(ud, 1057, 0) in
-  let w50 = mh_wr64(ud, 1088, 5928812185609392981) in
-  let w51 = mh_wr64(ud, 1096, 5063543861197426753) in
-  let w52 = mh_wr64(ud, 1104, 4995441227278534988) in
-  let w53 = mh_wr64(ud, 1112, 5781870213235754572) in
-  let w54 = mh_wr64(ud, 1120, 3836340582617404225) in
+  let w50 = buf_set_u64(ud, 1088, 5928812185609392981) in
+  let w51 = buf_set_u64(ud, 1096, 5063543861197426753) in
+  let w52 = buf_set_u64(ud, 1104, 4995441227278534988) in
+  let w53 = buf_set_u64(ud, 1112, 5781870213235754572) in
+  let w54 = buf_set_u64(ud, 1120, 3836340582617404225) in
   let s55 = mh_sb(ud, 1128, 47) in
   let s56 = mh_sb(ud, 1129, 53) in
   let s57 = mh_sb(ud, 1130, 10) in
   let s58 = mh_sb(ud, 1131, 0) in
-  let w59 = mh_wr64(ud, 1152, 5928812185609392981) in
-  let w60 = mh_wr64(ud, 1160, 5063543861197426753) in
-  let w61 = mh_wr64(ud, 1168, 4995441227278534988) in
-  let w62 = mh_wr64(ud, 1176, 5061294272856475212) in
+  let w59 = buf_set_u64(ud, 1152, 5928812185609392981) in
+  let w60 = buf_set_u64(ud, 1160, 5063543861197426753) in
+  let w61 = buf_set_u64(ud, 1168, 4995441227278534988) in
+  let w62 = buf_set_u64(ud, 1176, 5061294272856475212) in
   let s63 = mh_sb(ud, 1184, 65) in
   let s64 = mh_sb(ud, 1185, 73) in
   let s65 = mh_sb(ud, 1186, 76) in
@@ -4538,19 +4538,19 @@ effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   (g1 + g2 + g3) & 0;
 
 effect(mmap) fn ugp_init_data_c(ud:int) -> int =
-  let w1 = mh_wr64(ud, 1280, 2482439301651899003) in
-  let w2 = mh_wr64(ud, 1288, 2484643538757909306) in
-  let w3 = mh_wr64(ud, 1296, 4189017725888652147) in
-  let w4 = mh_wr64(ud, 1304, 7306087014312196409) in
-  let w5 = mh_wr64(ud, 1312, 4189038621173441375) in
-  let w6 = mh_wr64(ud, 1320, 8296242381053311289) in
-  let w7 = mh_wr64(ud, 1328, 3547185458350221411) in
-  let w8 = mh_wr64(ud, 1336, 7160553414583001644) in
-  let w9 = mh_wr64(ud, 1344, 3690482339310105967) in
-  let w10 = mh_wr64(ud, 1352, 8029460139338113580) in
-  let w11 = mh_wr64(ud, 1360, 3184664211283469668) in
-  let w12 = mh_wr64(ud, 1368, 8029460109323237154) in
-  let w13 = mh_wr64(ud, 1376, 35241796379567460) in
+  let w1 = buf_set_u64(ud, 1280, 2482439301651899003) in
+  let w2 = buf_set_u64(ud, 1288, 2484643538757909306) in
+  let w3 = buf_set_u64(ud, 1296, 4189017725888652147) in
+  let w4 = buf_set_u64(ud, 1304, 7306087014312196409) in
+  let w5 = buf_set_u64(ud, 1312, 4189038621173441375) in
+  let w6 = buf_set_u64(ud, 1320, 8296242381053311289) in
+  let w7 = buf_set_u64(ud, 1328, 3547185458350221411) in
+  let w8 = buf_set_u64(ud, 1336, 7160553414583001644) in
+  let w9 = buf_set_u64(ud, 1344, 3690482339310105967) in
+  let w10 = buf_set_u64(ud, 1352, 8029460139338113580) in
+  let w11 = buf_set_u64(ud, 1360, 3184664211283469668) in
+  let w12 = buf_set_u64(ud, 1368, 8029460109323237154) in
+  let w13 = buf_set_u64(ud, 1376, 35241796379567460) in
   let s14 = mh_sb(ud, 1536, 46) in
   let s15 = mh_sb(ud, 1537, 46) in
   let s16 = mh_sb(ud, 1538, 47) in
@@ -4558,7 +4558,7 @@ effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let s18 = mh_sb(ud, 1540, 97) in
   let s19 = mh_sb(ud, 1541, 100) in
   let s20 = mh_sb(ud, 1542, 0) in
-  let w21 = mh_wr64(ud, 1552, 8099571301459260463) in
+  let w21 = buf_set_u64(ud, 1552, 8099571301459260463) in
   let s22 = mh_sb(ud, 1560, 45) in
   let s23 = mh_sb(ud, 1561, 111) in
   let s24 = mh_sb(ud, 1562, 107) in
@@ -4568,20 +4568,20 @@ effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let s28 = mh_sb(ud, 1570, 46) in
   let s29 = mh_sb(ud, 1571, 98) in
   let s30 = mh_sb(ud, 1572, 0) in
-  let w31 = mh_wr64(ud, 1584, 27636423107502383) in
-  let w32 = mh_wr64(ud, 1600, 3271134372601081133) in
-  let w33 = mh_wr64(ud, 1608, 8246140844300661351) in
-  let w34 = mh_wr64(ud, 1616, 3275357622364825189) in
+  let w31 = buf_set_u64(ud, 1584, 27636423107502383) in
+  let w32 = buf_set_u64(ud, 1600, 3271134372601081133) in
+  let w33 = buf_set_u64(ud, 1608, 8246140844300661351) in
+  let w34 = buf_set_u64(ud, 1616, 3275357622364825189) in
   let s35 = mh_sb(ud, 1624, 102) in
   let s36 = mh_sb(ud, 1625, 111) in
   let s37 = mh_sb(ud, 1626, 111) in
   let s38 = mh_sb(ud, 1627, 0) in
-  let w39 = mh_wr64(ud, 1648, 8083235049633492269) in
-  let w40 = mh_wr64(ud, 1656, 3271146553128215922) in
-  let w41 = mh_wr64(ud, 1664, 7523097616841011824) in
+  let w39 = buf_set_u64(ud, 1648, 8083235049633492269) in
+  let w40 = buf_set_u64(ud, 1656, 3271146553128215922) in
+  let w41 = buf_set_u64(ud, 1664, 7523097616841011824) in
   let s42 = mh_sb(ud, 1672, 116) in
   let s43 = mh_sb(ud, 1673, 0) in
-  let w44 = mh_wr64(ud, 1696, 6874584755391916397) in
+  let w44 = buf_set_u64(ud, 1696, 6874584755391916397) in
   let s45 = mh_sb(ud, 1704, 107) in
   let s46 = mh_sb(ud, 1705, 101) in
   let s47 = mh_sb(ud, 1706, 121) in
@@ -4602,7 +4602,7 @@ effect(mmap, write) fn ugp_err64(ub:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
-  let st = mh_rd64(ub, 3584) in
+  let st = buf_u64(ub, 3584) in
   st != 0 ? ub : (
     let c = mh_gb(ub, 384 + i) in
     c == 0 ? ub + (mh_wr64(ub, 3584, 1) & 0) : (
@@ -4612,15 +4612,15 @@ effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
   );
 
 effect(mmap) fn ugp_is_prefix(ub:int) -> int =
-  let z = mh_wr64(ub, 3584, 0) in
+  let z = buf_set_u64(ub, 3584, 0) in
   let r = iterate(ugp_is_prefix_step, 24, ub + (z & 0)) in
-  let st = mh_rd64(ub, 3584) in
+  let st = buf_u64(ub, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
-  let base = mh_rd64(ub, 3592) in
-  let found = mh_rd64(ub, 3600) in
-  let done = mh_rd64(ub, 3608) in
+  let base = buf_u64(ub, 3592) in
+  let found = buf_u64(ub, 3600) in
+  let done = buf_u64(ub, 3608) in
   (found != 0 || done != 0) ? ub : (
     let c0 = mh_gb(ub, base + i) in
     c0 == 0 ? ub + (mh_wr64(ub, 3608, 1) & 0) : (
@@ -4637,55 +4637,55 @@ effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
   );
 
 effect(mmap) fn ugp_has_dotdot(ub:int, off:int) -> int =
-  let z0 = mh_wr64(ub, 3592, off) in
-  let z1 = mh_wr64(ub, 3600, 0) in
-  let z2 = mh_wr64(ub, 3608, 0) in
+  let z0 = buf_set_u64(ub, 3592, off) in
+  let z1 = buf_set_u64(ub, 3600, 0) in
+  let z2 = buf_set_u64(ub, 3608, 0) in
   let r = iterate(ugp_has_dotdot_step, 240, ub + ((z0 + z1 + z2) & 0)) in
-  let found = mh_rd64(ub, 3600) in
+  let found = buf_u64(ub, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
-  let done = mh_rd64(ud, 4160) in
+  let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
     let c = mh_gb(ud, 4864 + i) in
     c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
-      let pos = mh_rd64(ud, 4152) in
+      let pos = buf_u64(ud, 4152) in
       pos >= 230 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
         let s = mh_sb(ud, 4608 + pos, c) in
-        let p = mh_wr64(ud, 4152, pos + 1) in
+        let p = buf_set_u64(ud, 4152, pos + 1) in
         ud + ((s + p) & 0)
       )
     )
   );
 
 effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
-  let done = mh_rd64(ud, 4160) in
+  let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
-    let rel_off = mh_rd64(ud, 4168) in
+    let rel_off = buf_u64(ud, 4168) in
     let c = mh_gb(ud, rel_off + i) in
     c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
-      let pos = mh_rd64(ud, 4152) in
+      let pos = buf_u64(ud, 4152) in
       pos >= 254 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
         let s = mh_sb(ud, 4608 + pos, c) in
-        let p = mh_wr64(ud, 4152, pos + 1) in
+        let p = buf_set_u64(ud, 4152, pos + 1) in
         ud + ((s + p) & 0)
       )
     )
   );
 
 effect(mmap) fn ugp_copy_ub_to_ud_step(ud:int, i:int) -> int =
-  let ub = mh_rd64(ud, 4136) in
-  let uboff = mh_rd64(ud, 4144) in
+  let ub = buf_u64(ud, 4136) in
+  let uboff = buf_u64(ud, 4144) in
   let c = mh_gb(ub, uboff + i) in
   ud + (mh_sb(ud, 4864 + i, c) & 0);
 
 effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int =
-  let z0 = mh_wr64(ud, 4152, 0) in
-  let z1 = mh_wr64(ud, 4160, 0) in
-  let z2 = mh_wr64(ud, 4168, rel_off) in
+  let z0 = buf_set_u64(ud, 4152, 0) in
+  let z1 = buf_set_u64(ud, 4160, 0) in
+  let z2 = buf_set_u64(ud, 4168, rel_off) in
   let rc = root_off >= 0 ? (
-    let su = mh_wr64(ud, 4136, ub) in
-    let so = mh_wr64(ud, 4144, root_off) in
+    let su = buf_set_u64(ud, 4136, ub) in
+    let so = buf_set_u64(ud, 4144, root_off) in
     let cr = iterate(ugp_copy_ub_to_ud_step, 230, ud + ((su + so) & 0)) in
     let tz = mh_sb(ud, 4864 + 230, 0) in
     let rlen0 = mh_cstr_len(ud, 4864, 230) in
@@ -4695,9 +4695,9 @@ effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int 
     let cp = iterate(ugp_copy_root_step, 230, ud + ((cr + tz + rlen) & 0)) in
     cp & 0
   ) : 0 in
-  let z3 = mh_wr64(ud, 4160, 0) in
+  let z3 = buf_set_u64(ud, 4160, 0) in
   let cr2 = iterate(ugp_copy_rel_step, 128, ud + ((z0 + z1 + z2 + rc + z3) & 0)) in
-  let pos = mh_rd64(ud, 4152) in
+  let pos = buf_u64(ud, 4152) in
   let nul = mh_sb(ud, 4608 + pos, 0) in
   pos + ((cr2 + nul) & 0);
 
@@ -4706,10 +4706,10 @@ effect(mmap, openat, close) fn ugp_open_nofollow_ok(ud:int, path_off:int) -> int
   fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
 
 effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
-  let done = mh_rd64(ud, 4184) in
+  let done = buf_u64(ud, 4184) in
   done != 0 ? ud : (
-    let fd = mh_rd64(ud, 4176) in
-    let tot = mh_rd64(ud, 4104) in
+    let fd = buf_u64(ud, 4176) in
+    let tot = buf_u64(ud, 4104) in
     tot >= 2097152 ? ud + (mh_wr64(ud, 4184, 1) & 0) : (
       let rem = 2097152 - tot in
       let chunk = rem > 65536 ? 65536 : rem in
@@ -4719,26 +4719,26 @@ effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, close) fn ugp_read_json(ud:int, path_off:int) -> int =
-  let z0 = mh_wr64(ud, 4104, 0) in
-  let z1 = mh_wr64(ud, 4184, 0) in
+  let z0 = buf_set_u64(ud, 4104, 0) in
+  let z1 = buf_set_u64(ud, 4184, 0) in
   let fd = sys_openat(-100, ud + path_off, 131072, 0) in
   fd < 0 ? (-1 + ((z0 + z1) & 0)) : (
-    let sfd = mh_wr64(ud, 4176, fd) in
+    let sfd = buf_set_u64(ud, 4176, fd) in
     let rd = iterate(ugp_read_loop_step, 64, ud + ((z0 + z1 + sfd) & 0)) in
     let cl = sys_close(fd) in
-    let tot = mh_rd64(ud, 4104) in
+    let tot = buf_u64(ud, 4104) in
     let nul = mh_sb(ud, 7680 + tot, 0) in
     tot + ((rd + cl + nul) & 0)
   );
 
 effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
-  let ok = mh_rd64(ud, 4248) in
+  let ok = buf_u64(ud, 4248) in
   ok == 0 ? ud : (
-    let klen = mh_rd64(ud, 4128) in
+    let klen = buf_u64(ud, 4128) in
     i >= klen ? ud : (
-      let jb = mh_rd64(ud, 4112) in
-      let idx = mh_rd64(ud, 4192) in
-      let koff = mh_rd64(ud, 4120) in
+      let jb = buf_u64(ud, 4112) in
+      let idx = buf_u64(ud, 4192) in
+      let koff = buf_u64(ud, 4120) in
       let c1 = mh_gb(ud, jb + idx + i) in
       let c2 = mh_gb(ud, koff + i) in
       c1 != c2 ? ud + (mh_wr64(ud, 4248, 0) & 0) : ud
@@ -4746,21 +4746,21 @@ effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
   );
 
 effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
-  let mode = mh_rd64(ud, 4240) in
+  let mode = buf_u64(ud, 4240) in
   mode == 3 ? ud : (
-    let idx = mh_rd64(ud, 4192) in
-    let jlen = mh_rd64(ud, 4104) in
+    let idx = buf_u64(ud, 4192) in
+    let jlen = buf_u64(ud, 4104) in
     idx >= jlen ? ud + (mh_wr64(ud, 4240, 3) & 0) : (
-      let jb = mh_rd64(ud, 4112) in
+      let jb = buf_u64(ud, 4112) in
       let c = mh_gb(ud, jb + idx) in
       mode == 2 ? (
         (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
           ud + (mh_wr64(ud, 4192, idx + 1) & 0) :
           (c >= 48 && c <= 57 ? (
-            let s1 = mh_wr64(ud, 4232, c - 48) in
-            let s2 = mh_wr64(ud, 4224, 1) in
-            let s3 = mh_wr64(ud, 4240, 1) in
-            let s4 = mh_wr64(ud, 4192, idx + 1) in
+            let s1 = buf_set_u64(ud, 4232, c - 48) in
+            let s2 = buf_set_u64(ud, 4224, 1) in
+            let s3 = buf_set_u64(ud, 4240, 1) in
+            let s4 = buf_set_u64(ud, 4192, idx + 1) in
             ud + ((s1 + s2 + s3 + s4) & 0)
           ) : (
             ud + (mh_wr64(ud, 4240, 0) & 0)
@@ -4768,30 +4768,30 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
       ) : (
         mode == 1 ? (
           (c >= 48 && c <= 57) ? (
-            let v = mh_rd64(ud, 4232) in
-            let s1 = mh_wr64(ud, 4232, v * 10 + (c - 48)) in
-            let s2 = mh_wr64(ud, 4192, idx + 1) in
+            let v = buf_u64(ud, 4232) in
+            let s1 = buf_set_u64(ud, 4232, v * 10 + (c - 48)) in
+            let s2 = buf_set_u64(ud, 4192, idx + 1) in
             ud + ((s1 + s2) & 0)
           ) : (
             ud + (mh_wr64(ud, 4240, 3) & 0)
           )
         ) : (
-          let in_str = mh_rd64(ud, 4208) in
+          let in_str = buf_u64(ud, 4208) in
           in_str == 1 ? (
-            let esc = mh_rd64(ud, 4216) in
+            let esc = buf_u64(ud, 4216) in
             esc == 1 ? (
-              let s1 = mh_wr64(ud, 4216, 0) in
-              let s2 = mh_wr64(ud, 4192, idx + 1) in
+              let s1 = buf_set_u64(ud, 4216, 0) in
+              let s2 = buf_set_u64(ud, 4192, idx + 1) in
               ud + ((s1 + s2) & 0)
             ) : (
               c == 92 ? (
-                let s1 = mh_wr64(ud, 4216, 1) in
-                let s2 = mh_wr64(ud, 4192, idx + 1) in
+                let s1 = buf_set_u64(ud, 4216, 1) in
+                let s2 = buf_set_u64(ud, 4192, idx + 1) in
                 ud + ((s1 + s2) & 0)
               ) : (
                 c == 34 ? (
-                  let s1 = mh_wr64(ud, 4208, 0) in
-                  let s2 = mh_wr64(ud, 4192, idx + 1) in
+                  let s1 = buf_set_u64(ud, 4208, 0) in
+                  let s2 = buf_set_u64(ud, 4192, idx + 1) in
                   ud + ((s1 + s2) & 0)
                 ) : (
                   ud + (mh_wr64(ud, 4192, idx + 1) & 0)
@@ -4799,43 +4799,43 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
               )
             )
           ) : (
-            let depth = mh_rd64(ud, 4200) in
+            let depth = buf_u64(ud, 4200) in
             c == 123 ? (
-              let s1 = mh_wr64(ud, 4200, depth + 1) in
-              let s2 = mh_wr64(ud, 4192, idx + 1) in
+              let s1 = buf_set_u64(ud, 4200, depth + 1) in
+              let s2 = buf_set_u64(ud, 4192, idx + 1) in
               ud + ((s1 + s2) & 0)
             ) : (
               c == 125 ? (
-                let s1 = mh_wr64(ud, 4200, depth > 0 ? depth - 1 : 0) in
-                let s2 = mh_wr64(ud, 4192, idx + 1) in
+                let s1 = buf_set_u64(ud, 4200, depth > 0 ? depth - 1 : 0) in
+                let s2 = buf_set_u64(ud, 4192, idx + 1) in
                 ud + ((s1 + s2) & 0)
               ) : (
                 c == 34 ? (
                   depth == 1 ? (
-                    let klen = mh_rd64(ud, 4128) in
+                    let klen = buf_u64(ud, 4128) in
                     let has_room = (idx + 1 + klen < jlen) ? 1 : 0 in
                     has_room == 1 && mh_gb(ud, jb + idx + 1 + klen) == 34 ? (
-                      let s0 = mh_wr64(ud, 4248, 1) in
-                      let si = mh_wr64(ud, 4192, idx + 1) in
+                      let s0 = buf_set_u64(ud, 4248, 1) in
+                      let si = buf_set_u64(ud, 4192, idx + 1) in
                       let m = iterate(ugp_key_match_step, 32, ud + ((s0 + si) & 0)) in
-                      let ok = mh_rd64(ud, 4248) in
+                      let ok = buf_u64(ud, 4248) in
                       ok == 1 ? (
-                        let sn = mh_wr64(ud, 4192, idx + 1 + klen + 1) in
-                        let sm = mh_wr64(ud, 4240, 2) in
+                        let sn = buf_set_u64(ud, 4192, idx + 1 + klen + 1) in
+                        let sm = buf_set_u64(ud, 4240, 2) in
                         ud + ((m + sn + sm) & 0)
                       ) : (
-                        let sn = mh_wr64(ud, 4192, idx + 1) in
-                        let ss = mh_wr64(ud, 4208, 1) in
+                        let sn = buf_set_u64(ud, 4192, idx + 1) in
+                        let ss = buf_set_u64(ud, 4208, 1) in
                         ud + ((m + sn + ss) & 0)
                       )
                     ) : (
-                      let s1 = mh_wr64(ud, 4208, 1) in
-                      let s2 = mh_wr64(ud, 4192, idx + 1) in
+                      let s1 = buf_set_u64(ud, 4208, 1) in
+                      let s2 = buf_set_u64(ud, 4192, idx + 1) in
                       ud + ((s1 + s2) & 0)
                     )
                   ) : (
-                    let s1 = mh_wr64(ud, 4208, 1) in
-                    let s2 = mh_wr64(ud, 4192, idx + 1) in
+                    let s1 = buf_set_u64(ud, 4208, 1) in
+                    let s2 = buf_set_u64(ud, 4192, idx + 1) in
                     ud + ((s1 + s2) & 0)
                   )
                 ) : (
@@ -4850,68 +4850,68 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
   );
 
 effect(mmap) fn ugp_json_outer_step(ud:int, o:int) -> int =
-  let mode = mh_rd64(ud, 4240) in
+  let mode = buf_u64(ud, 4240) in
   mode == 3 ? ud : iterate(ugp_json_inner_step, 8192, ud);
 
 effect(mmap) fn ugp_parse_json_u64(ud:int, json_base:int, json_len:int, key_off:int) -> int =
   let klen = mh_cstr_len(ud, key_off, 32) in
-  let z0 = mh_wr64(ud, 4104, json_len) in
-  let z1 = mh_wr64(ud, 4112, json_base) in
-  let z2 = mh_wr64(ud, 4120, key_off) in
-  let z3 = mh_wr64(ud, 4128, klen) in
-  let z4 = mh_wr64(ud, 4192, 0) in
-  let z5 = mh_wr64(ud, 4200, 0) in
-  let z6 = mh_wr64(ud, 4208, 0) in
-  let z7 = mh_wr64(ud, 4216, 0) in
-  let z8 = mh_wr64(ud, 4224, 0) in
-  let z9 = mh_wr64(ud, 4232, 0) in
-  let za = mh_wr64(ud, 4240, 0) in
+  let z0 = buf_set_u64(ud, 4104, json_len) in
+  let z1 = buf_set_u64(ud, 4112, json_base) in
+  let z2 = buf_set_u64(ud, 4120, key_off) in
+  let z3 = buf_set_u64(ud, 4128, klen) in
+  let z4 = buf_set_u64(ud, 4192, 0) in
+  let z5 = buf_set_u64(ud, 4200, 0) in
+  let z6 = buf_set_u64(ud, 4208, 0) in
+  let z7 = buf_set_u64(ud, 4216, 0) in
+  let z8 = buf_set_u64(ud, 4224, 0) in
+  let z9 = buf_set_u64(ud, 4232, 0) in
+  let za = buf_set_u64(ud, 4240, 0) in
   let r = iterate(ugp_json_outer_step, 260, ud + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + za) & 0)) in
-  let found = mh_rd64(ud, 4224) in
-  let val = mh_rd64(ud, 4232) in
+  let found = buf_u64(ud, 4224) in
+  let val = buf_u64(ud, 4232) in
   (found == 1 ? val : -1) + (r & 0);
 
 effect(mmap) fn ugp_out_byte(ud:int, ch:int) -> int =
-  let pos = mh_rd64(ud, 4096) in
+  let pos = buf_u64(ud, 4096) in
   pos >= 2500 ? 0 : (
     let s = mh_sb(ud, 5120 + pos, ch) in
-    let p = mh_wr64(ud, 4096, pos + 1) in
+    let p = buf_set_u64(ud, 4096, pos + 1) in
     (s + p) & 0
   );
 
 effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
-  let done = mh_rd64(ud, 4256) in
+  let done = buf_u64(ud, 4256) in
   done != 0 ? ud : (
-    let soff = mh_rd64(ud, 4280) in
+    let soff = buf_u64(ud, 4280) in
     let c = mh_gb(ud, soff + i) in
     c == 0 ? ud + (mh_wr64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
   );
 
 effect(mmap) fn ugp_out_cstr(ud:int, soff:int) -> int =
-  let z = mh_wr64(ud, 4256, 0) in
-  let s = mh_wr64(ud, 4280, soff) in
+  let z = buf_set_u64(ud, 4256, 0) in
+  let s = buf_set_u64(ud, 4280, soff) in
   let r = iterate(ugp_out_cstr_step, 128, ud + ((z + s) & 0)) in
   r & 0;
 
 effect(mmap) fn ugp_out_uint_rev_step(ud:int, i:int) -> int =
-  let n = mh_rd64(ud, 4264) in
-  let d = mh_rd64(ud, 4272) in
+  let n = buf_u64(ud, 4264) in
+  let d = buf_u64(ud, 4272) in
   (n == 0 && d > 0) ? ud : (
     let rem = n % 10 in
     let s = mh_sb(ud, 4288 + d, 48 + rem) in
-    let sd = mh_wr64(ud, 4272, d + 1) in
-    let sn = mh_wr64(ud, 4264, n / 10) in
+    let sd = buf_set_u64(ud, 4272, d + 1) in
+    let sn = buf_set_u64(ud, 4264, n / 10) in
     ud + ((s + sd + sn) & 0)
   );
 
 effect(mmap) fn ugp_out_uint_emit_step(ud:int, i:int) -> int =
-  let d = mh_rd64(ud, 4272) in
+  let d = buf_u64(ud, 4272) in
   i >= d ? ud : ud + (ugp_out_byte(ud, mh_gb(ud, 4288 + d - 1 - i)) & 0);
 
 effect(mmap) fn ugp_out_uint(ud:int, v:int) -> int =
   v < 0 ? (let a = ugp_out_byte(ud, 45) in let b = ugp_out_byte(ud, 49) in (a + b) & 0) : (
-    let z0 = mh_wr64(ud, 4264, v) in
-    let z1 = mh_wr64(ud, 4272, 0) in
+    let z0 = buf_set_u64(ud, 4264, v) in
+    let z1 = buf_set_u64(ud, 4272, 0) in
     let r1 = iterate(ugp_out_uint_rev_step, 24, ud + ((z0 + z1) & 0)) in
     let r2 = iterate(ugp_out_uint_emit_step, 24, ud + (r1 & 0)) in
     r2 & 0
@@ -4937,7 +4937,7 @@ effect(mmap, openat, read, write, close) fn ugp_run(ub:int, root_off:int) -> int
   let hot_nodes = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 704) : -1 in
   let warm_nodes = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 736) : -1 in
   let ok = (paths_ok == 5 && jlen > 0 && schema == 1 && node_count >= 0 && hot_nodes >= 0 && warm_nodes >= 0) ? 1 : 0 in
-  let z0 = mh_wr64(ud, 4096, 0) in
+  let z0 = buf_set_u64(ud, 4096, 0) in
   let o0 = ugp_out_cstr(ud, 768) in
   let o1 = ugp_out_cstr(ud, ok == 1 ? 1024 : 1040) in
   let o2 = ugp_out_cstr(ud, 832) in
@@ -4953,20 +4953,20 @@ effect(mmap, openat, read, write, close) fn ugp_run(ub:int, root_off:int) -> int
   let o12 = ugp_out_cstr(ud, 992) in
   let o13 = ugp_out_uint(ud, jlen > 0 ? jlen : 0) in
   let o14 = ugp_out_cstr(ud, 1056) in
-  let out_len = mh_rd64(ud, 4096) in
+  let out_len = buf_u64(ud, 4096) in
   let w = sys_write(1, ud + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + w) & 0);
 
 effect(mmap) fn ugp_copy_ud_to_ub_step(ud:int, i:int) -> int =
-  let ub = mh_rd64(ud, 4320) in
-  let ud_off = mh_rd64(ud, 4328) in
-  let ub_off = mh_rd64(ud, 4336) in
+  let ub = buf_u64(ud, 4320) in
+  let ud_off = buf_u64(ud, 4328) in
+  let ub_off = buf_u64(ud, 4336) in
   ud + (mh_sb(ub, ub_off + i, mh_gb(ud, ud_off + i)) & 0);
 
 effect(mmap) fn ugp_copy_ud_to_ub(ud:int, ud_off:int, ub:int, ub_off:int, n:int) -> int =
-  let s0 = mh_wr64(ud, 4320, ub) in
-  let s1 = mh_wr64(ud, 4328, ud_off) in
-  let s2 = mh_wr64(ud, 4336, ub_off) in
+  let s0 = buf_set_u64(ud, 4320, ub) in
+  let s1 = buf_set_u64(ud, 4328, ud_off) in
+  let s2 = buf_set_u64(ud, 4336, ub_off) in
   iterate(ugp_copy_ud_to_ub_step, n, ud + ((s0 + s1 + s2) & 0)) & 0;
 
 effect(mmap, write) fn ugp_selftest(ub:int) -> int =
@@ -4990,10 +4990,10 @@ effect(mmap, write) fn ugp_selftest(ub:int) -> int =
   let t3 = (s_v == 1 && n_v == 73 && h_v == 32 && w_v == 4) ? 1 : 0 in
   let m_v = ugp_parse_json_u64(ud, 1280, jlen, 1696) in
   let t4 = m_v == -1 ? 1 : 0 in
-  let z0 = mh_wr64(ud, 4096, 0) in
+  let z0 = buf_set_u64(ud, 4096, 0) in
   let fu0 = ugp_out_uint(ud, 0) in
   let fu1 = ugp_out_uint(ud, 73) in
-  let t5 = (mh_rd64(ud, 4096) == 3 && mh_gb(ud, 5120) == 48 && mh_gb(ud, 5121) == 55 && mh_gb(ud, 5122) == 51) ? 1 : 0 in
+  let t5 = (buf_u64(ud, 4096) == 3 && mh_gb(ud, 5120) == 48 && mh_gb(ud, 5121) == 55 && mh_gb(ud, 5122) == 51) ? 1 : 0 in
   let ok = (t1 + t2 + t3 + t4 + t5 == 5) ? 1 : 0 in
   let soff = ok == 1 ? 1088 : 1152 in
   let slen = mh_cstr_len(ud, soff, 80) in
@@ -5036,38 +5036,38 @@ effect(mmap, openat, read, write, close) fn ugp_dispatch(ub:int, argc:int) -> in
 
 // === --gh-archive-tmp-preflight (read-only zero-libc preflight for server-storage-gc-github-workspace-archive-tmp.timer) ===
 effect(mmap) fn gap_init_cli(gb:int) -> int =
-  let w1 = mh_wr64(gb, 0, 7165896804752895277) in
-  let w2 = mh_wr64(gb, 8, 8101259043033999720) in
-  let w3 = mh_wr64(gb, 16, 7451606245505658925) in
+  let w1 = buf_set_u64(gb, 0, 7165896804752895277) in
+  let w2 = buf_set_u64(gb, 8, 8101259043033999720) in
+  let w3 = buf_set_u64(gb, 16, 7451606245505658925) in
   let s4 = mh_sb(gb, 24, 104) in
   let s5 = mh_sb(gb, 25, 116) in
   let s6 = mh_sb(gb, 26, 0) in
-  let w7 = mh_wr64(gb, 64, 7165896804752895277) in
-  let w8 = mh_wr64(gb, 72, 8101259043033999720) in
-  let w9 = mh_wr64(gb, 80, 7451606245505658925) in
-  let w10 = mh_wr64(gb, 88, 8387510539003982952) in
+  let w7 = buf_set_u64(gb, 64, 7165896804752895277) in
+  let w8 = buf_set_u64(gb, 72, 8101259043033999720) in
+  let w9 = buf_set_u64(gb, 80, 7451606245505658925) in
+  let w10 = buf_set_u64(gb, 88, 8387510539003982952) in
   let s11 = mh_sb(gb, 96, 101) in
   let s12 = mh_sb(gb, 97, 115) in
   let s13 = mh_sb(gb, 98, 116) in
   let s14 = mh_sb(gb, 99, 0) in
-  let w15 = mh_wr64(gb, 128, 8462876649416043821) in
+  let w15 = buf_set_u64(gb, 128, 8462876649416043821) in
   let s16 = mh_sb(gb, 136, 110) in
   let s17 = mh_sb(gb, 137, 0) in
-  let w18 = mh_wr64(gb, 192, 3272818841408974125) in
+  let w18 = buf_set_u64(gb, 192, 3272818841408974125) in
   let s19 = mh_sb(gb, 200, 114) in
   let s20 = mh_sb(gb, 201, 111) in
   let s21 = mh_sb(gb, 202, 111) in
   let s22 = mh_sb(gb, 203, 116) in
   let s23 = mh_sb(gb, 204, 0) in
-  let w24 = mh_wr64(gb, 256, 7595430114468128871) in
-  let w25 = mh_wr64(gb, 264, 8083240521602786678) in
-  let w26 = mh_wr64(gb, 272, 8388068008465425778) in
-  let w27 = mh_wr64(gb, 280, 7596553832753602618) in
-  let w28 = mh_wr64(gb, 288, 2891437848909652068) in
-  let w29 = mh_wr64(gb, 296, 2860053992137586) in
-  let w30 = mh_wr64(gb, 384, 7165896804752895277) in
-  let w31 = mh_wr64(gb, 392, 8101259043033999720) in
-  let w32 = mh_wr64(gb, 400, 7451606245505658925) in
+  let w24 = buf_set_u64(gb, 256, 7595430114468128871) in
+  let w25 = buf_set_u64(gb, 264, 8083240521602786678) in
+  let w26 = buf_set_u64(gb, 272, 8388068008465425778) in
+  let w27 = buf_set_u64(gb, 280, 7596553832753602618) in
+  let w28 = buf_set_u64(gb, 288, 2891437848909652068) in
+  let w29 = buf_set_u64(gb, 296, 2860053992137586) in
+  let w30 = buf_set_u64(gb, 384, 7165896804752895277) in
+  let w31 = buf_set_u64(gb, 392, 8101259043033999720) in
+  let w32 = buf_set_u64(gb, 400, 7451606245505658925) in
   let s33 = mh_sb(gb, 408, 104) in
   let s34 = mh_sb(gb, 409, 116) in
   let s35 = mh_sb(gb, 410, 0) in
@@ -5076,59 +5076,59 @@ effect(mmap) fn gap_init_cli(gb:int) -> int =
   (g1 + g2) & 0;
 
 effect(mmap) fn gap_init_data_a(gd:int) -> int =
-  let w1 = mh_wr64(gd, 0, 8243121340625743663) in
-  let w2 = mh_wr64(gd, 8, 8245937480771200374) in
-  let w3 = mh_wr64(gd, 16, 7074982834416740193) in
-  let w4 = mh_wr64(gd, 24, 8460139896067026537) in
-  let w5 = mh_wr64(gd, 32, 8102938293810179426) in
-  let w6 = mh_wr64(gd, 40, 7521981564337873761) in
-  let w7 = mh_wr64(gd, 48, 7953747763247019625) in
+  let w1 = buf_set_u64(gd, 0, 8243121340625743663) in
+  let w2 = buf_set_u64(gd, 8, 8245937480771200374) in
+  let w3 = buf_set_u64(gd, 16, 7074982834416740193) in
+  let w4 = buf_set_u64(gd, 24, 8460139896067026537) in
+  let w5 = buf_set_u64(gd, 32, 8102938293810179426) in
+  let w6 = buf_set_u64(gd, 40, 7521981564337873761) in
+  let w7 = buf_set_u64(gd, 48, 7953747763247019625) in
   let s8 = mh_sb(gd, 56, 46) in
   let s9 = mh_sb(gd, 57, 112) in
   let s10 = mh_sb(gd, 58, 121) in
   let s11 = mh_sb(gd, 59, 0) in
-  let w12 = mh_wr64(gd, 128, 7091318039309809199) in
-  let w13 = mh_wr64(gd, 136, 3274791438451569455) in
-  let w14 = mh_wr64(gd, 144, 3271134372583928947) in
-  let w15 = mh_wr64(gd, 152, 8460139896067023719) in
-  let w16 = mh_wr64(gd, 160, 8102938293810179426) in
-  let w17 = mh_wr64(gd, 168, 7521981564337873761) in
-  let w18 = mh_wr64(gd, 176, 7953747763247019625) in
+  let w12 = buf_set_u64(gd, 128, 7091318039309809199) in
+  let w13 = buf_set_u64(gd, 136, 3274791438451569455) in
+  let w14 = buf_set_u64(gd, 144, 3271134372583928947) in
+  let w15 = buf_set_u64(gd, 152, 8460139896067023719) in
+  let w16 = buf_set_u64(gd, 160, 8102938293810179426) in
+  let w17 = buf_set_u64(gd, 168, 7521981564337873761) in
+  let w18 = buf_set_u64(gd, 176, 7953747763247019625) in
   let s19 = mh_sb(gd, 184, 46) in
   let s20 = mh_sb(gd, 185, 106) in
   let s21 = mh_sb(gd, 186, 115) in
   let s22 = mh_sb(gd, 187, 111) in
   let s23 = mh_sb(gd, 188, 110) in
   let s24 = mh_sb(gd, 189, 0) in
-  let w25 = mh_wr64(gd, 256, 7091318039309809199) in
-  let w26 = mh_wr64(gd, 264, 3274791438451569455) in
-  let w27 = mh_wr64(gd, 272, 3271134372583928947) in
-  let w28 = mh_wr64(gd, 280, 8460139896067023719) in
-  let w29 = mh_wr64(gd, 288, 8102938293810179426) in
-  let w30 = mh_wr64(gd, 296, 7521981564337873761) in
-  let w31 = mh_wr64(gd, 304, 8318840530530563689) in
-  let w32 = mh_wr64(gd, 312, 31084788931523183) in
-  let w33 = mh_wr64(gd, 384, 8320808433912931631) in
-  let w34 = mh_wr64(gd, 392, 8320808433929250164) in
-  let w35 = mh_wr64(gd, 400, 8534995789211854196) in
-  let w36 = mh_wr64(gd, 408, 7021797314963272293) in
-  let w37 = mh_wr64(gd, 416, 7595089201539671399) in
-  let w38 = mh_wr64(gd, 424, 8245940479547762804) in
-  let w39 = mh_wr64(gd, 432, 7002364473141916523) in
-  let w40 = mh_wr64(gd, 440, 8371458841600615282) in
-  let w41 = mh_wr64(gd, 448, 7599387201283977325) in
+  let w25 = buf_set_u64(gd, 256, 7091318039309809199) in
+  let w26 = buf_set_u64(gd, 264, 3274791438451569455) in
+  let w27 = buf_set_u64(gd, 272, 3271134372583928947) in
+  let w28 = buf_set_u64(gd, 280, 8460139896067023719) in
+  let w29 = buf_set_u64(gd, 288, 8102938293810179426) in
+  let w30 = buf_set_u64(gd, 296, 7521981564337873761) in
+  let w31 = buf_set_u64(gd, 304, 8318840530530563689) in
+  let w32 = buf_set_u64(gd, 312, 31084788931523183) in
+  let w33 = buf_set_u64(gd, 384, 8320808433912931631) in
+  let w34 = buf_set_u64(gd, 392, 8320808433929250164) in
+  let w35 = buf_set_u64(gd, 400, 8534995789211854196) in
+  let w36 = buf_set_u64(gd, 408, 7021797314963272293) in
+  let w37 = buf_set_u64(gd, 416, 7595089201539671399) in
+  let w38 = buf_set_u64(gd, 424, 8245940479547762804) in
+  let w39 = buf_set_u64(gd, 432, 7002364473141916523) in
+  let w40 = buf_set_u64(gd, 440, 8371458841600615282) in
+  let w41 = buf_set_u64(gd, 448, 7599387201283977325) in
   let s42 = mh_sb(gd, 456, 99) in
   let s43 = mh_sb(gd, 457, 101) in
   let s44 = mh_sb(gd, 458, 0) in
-  let w45 = mh_wr64(gd, 512, 8320808433912931631) in
-  let w46 = mh_wr64(gd, 520, 8320808433929250164) in
-  let w47 = mh_wr64(gd, 528, 8534995789211854196) in
-  let w48 = mh_wr64(gd, 536, 7021797314963272293) in
-  let w49 = mh_wr64(gd, 544, 7595089201539671399) in
-  let w50 = mh_wr64(gd, 552, 8245940479547762804) in
-  let w51 = mh_wr64(gd, 560, 7002364473141916523) in
-  let w52 = mh_wr64(gd, 568, 8371458841600615282) in
-  let w53 = mh_wr64(gd, 576, 8243114992659755117) in
+  let w45 = buf_set_u64(gd, 512, 8320808433912931631) in
+  let w46 = buf_set_u64(gd, 520, 8320808433929250164) in
+  let w47 = buf_set_u64(gd, 528, 8534995789211854196) in
+  let w48 = buf_set_u64(gd, 536, 7021797314963272293) in
+  let w49 = buf_set_u64(gd, 544, 7595089201539671399) in
+  let w50 = buf_set_u64(gd, 552, 8245940479547762804) in
+  let w51 = buf_set_u64(gd, 560, 7002364473141916523) in
+  let w52 = buf_set_u64(gd, 568, 8371458841600615282) in
+  let w53 = buf_set_u64(gd, 576, 8243114992659755117) in
   let s54 = mh_sb(gd, 584, 0) in
   let s55 = mh_sb(gd, 640, 115) in
   let s56 = mh_sb(gd, 641, 99) in
@@ -5137,14 +5137,14 @@ effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let s59 = mh_sb(gd, 644, 109) in
   let s60 = mh_sb(gd, 645, 97) in
   let s61 = mh_sb(gd, 646, 0) in
-  let w62 = mh_wr64(gd, 672, 7310575252086552165) in
+  let w62 = buf_set_u64(gd, 672, 7310575252086552165) in
   let s63 = mh_sb(gd, 680, 100) in
   let s64 = mh_sb(gd, 681, 0) in
-  let w65 = mh_wr64(gd, 704, 7234318571535561313) in
-  let w66 = mh_wr64(gd, 712, 8387229111175570271) in
+  let w65 = buf_set_u64(gd, 704, 7234318571535561313) in
+  let w66 = buf_set_u64(gd, 712, 8387229111175570271) in
   let s67 = mh_sb(gd, 720, 101) in
   let s68 = mh_sb(gd, 721, 0) in
-  let w69 = mh_wr64(gd, 736, 7236828730661825908) in
+  let w69 = buf_set_u64(gd, 736, 7236828730661825908) in
   let s70 = mh_sb(gd, 744, 105) in
   let s71 = mh_sb(gd, 745, 100) in
   let s72 = mh_sb(gd, 746, 97) in
@@ -5152,12 +5152,12 @@ effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let s74 = mh_sb(gd, 748, 101) in
   let s75 = mh_sb(gd, 749, 115) in
   let s76 = mh_sb(gd, 750, 0) in
-  let w77 = mh_wr64(gd, 768, 6877116977579712886) in
-  let w78 = mh_wr64(gd, 776, 8386094384959873379) in
+  let w77 = buf_set_u64(gd, 768, 6877116977579712886) in
+  let w78 = buf_set_u64(gd, 776, 8386094384959873379) in
   let s79 = mh_sb(gd, 784, 101) in
   let s80 = mh_sb(gd, 785, 115) in
   let s81 = mh_sb(gd, 786, 0) in
-  let w82 = mh_wr64(gd, 800, 6876549599514881396) in
+  let w82 = buf_set_u64(gd, 800, 6876549599514881396) in
   let s83 = mh_sb(gd, 808, 98) in
   let s84 = mh_sb(gd, 809, 121) in
   let s85 = mh_sb(gd, 810, 116) in
@@ -5171,48 +5171,48 @@ effect(mmap) fn gap_init_data_a(gd:int) -> int =
   (g1 + g2 + g3 + g4) & 0;
 
 effect(mmap) fn gap_init_data_b(gd:int) -> int =
-  let w1 = mh_wr64(gd, 864, 5280544583655049287) in
-  let w2 = mh_wr64(gd, 872, 5791435938879980886) in
-  let w3 = mh_wr64(gd, 880, 6073182477646972242) in
+  let w1 = buf_set_u64(gd, 864, 5280544583655049287) in
+  let w2 = buf_set_u64(gd, 872, 5791435938879980886) in
+  let w3 = buf_set_u64(gd, 880, 6073182477646972242) in
   let s4 = mh_sb(gd, 888, 32) in
   let s5 = mh_sb(gd, 889, 111) in
   let s6 = mh_sb(gd, 890, 107) in
   let s7 = mh_sb(gd, 891, 61) in
   let s8 = mh_sb(gd, 892, 0) in
-  let w9 = mh_wr64(gd, 928, 8025259953463848992) in
+  let w9 = buf_set_u64(gd, 928, 8025259953463848992) in
   let s10 = mh_sb(gd, 936, 107) in
   let s11 = mh_sb(gd, 937, 61) in
   let s12 = mh_sb(gd, 938, 0) in
-  let w13 = mh_wr64(gd, 960, 7882821499124462895) in
+  let w13 = buf_set_u64(gd, 960, 7882821499124462895) in
   let s14 = mh_sb(gd, 968, 97) in
   let s15 = mh_sb(gd, 969, 61) in
   let s16 = mh_sb(gd, 970, 0) in
-  let w17 = mh_wr64(gd, 992, 6877682122580386592) in
-  let w18 = mh_wr64(gd, 1000, 17277096060019571) in
-  let w19 = mh_wr64(gd, 1024, 8386113089492641056) in
+  let w17 = buf_set_u64(gd, 992, 6877682122580386592) in
+  let w18 = buf_set_u64(gd, 1000, 17277096060019571) in
+  let w19 = buf_set_u64(gd, 1024, 8386113089492641056) in
   let s20 = mh_sb(gd, 1032, 101) in
   let s21 = mh_sb(gd, 1033, 100) in
   let s22 = mh_sb(gd, 1034, 61) in
   let s23 = mh_sb(gd, 1035, 0) in
-  let w24 = mh_wr64(gd, 1056, 7311146942148534560) in
-  let w25 = mh_wr64(gd, 1064, 7308339910638002020) in
+  let w24 = buf_set_u64(gd, 1056, 7311146942148534560) in
+  let w25 = buf_set_u64(gd, 1064, 7308339910638002020) in
   let s26 = mh_sb(gd, 1072, 116) in
   let s27 = mh_sb(gd, 1073, 101) in
   let s28 = mh_sb(gd, 1074, 61) in
   let s29 = mh_sb(gd, 1075, 0) in
-  let w30 = mh_wr64(gd, 1088, 7953747678472270880) in
-  let w31 = mh_wr64(gd, 1096, 4427994409159911780) in
+  let w30 = buf_set_u64(gd, 1088, 7953747678472270880) in
+  let w31 = buf_set_u64(gd, 1096, 4427994409159911780) in
   let s32 = mh_sb(gd, 1104, 0) in
-  let w33 = mh_wr64(gd, 1120, 8101259257999095328) in
-  let w34 = mh_wr64(gd, 1128, 7017849999419597663) in
+  let w33 = buf_set_u64(gd, 1120, 8101259257999095328) in
+  let w34 = buf_set_u64(gd, 1128, 7017849999419597663) in
   let s35 = mh_sb(gd, 1136, 116) in
   let s36 = mh_sb(gd, 1137, 101) in
   let s37 = mh_sb(gd, 1138, 115) in
   let s38 = mh_sb(gd, 1139, 61) in
   let s39 = mh_sb(gd, 1140, 0) in
-  let w40 = mh_wr64(gd, 1152, 7956010473402233888) in
-  let w41 = mh_wr64(gd, 1160, 17296853162353247) in
-  let w42 = mh_wr64(gd, 1184, 8746658353991873312) in
+  let w40 = buf_set_u64(gd, 1152, 7956010473402233888) in
+  let w41 = buf_set_u64(gd, 1160, 17296853162353247) in
+  let w42 = buf_set_u64(gd, 1184, 8746658353991873312) in
   let s43 = mh_sb(gd, 1192, 116) in
   let s44 = mh_sb(gd, 1193, 101) in
   let s45 = mh_sb(gd, 1194, 115) in
@@ -5231,11 +5231,11 @@ effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let s58 = mh_sb(gd, 1237, 0) in
   let s59 = mh_sb(gd, 1248, 10) in
   let s60 = mh_sb(gd, 1249, 0) in
-  let w61 = mh_wr64(gd, 1280, 5280544583655049287) in
-  let w62 = mh_wr64(gd, 1288, 5791435938879980886) in
-  let w63 = mh_wr64(gd, 1296, 6073182477646972242) in
-  let w64 = mh_wr64(gd, 1304, 6000294739445109599) in
-  let w65 = mh_wr64(gd, 1312, 8007491754507910484) in
+  let w61 = buf_set_u64(gd, 1280, 5280544583655049287) in
+  let w62 = buf_set_u64(gd, 1288, 5791435938879980886) in
+  let w63 = buf_set_u64(gd, 1296, 6073182477646972242) in
+  let w64 = buf_set_u64(gd, 1304, 6000294739445109599) in
+  let w65 = buf_set_u64(gd, 1312, 8007491754507910484) in
   let s66 = mh_sb(gd, 1320, 107) in
   let s67 = mh_sb(gd, 1321, 61) in
   let s68 = mh_sb(gd, 1322, 53) in
@@ -5243,11 +5243,11 @@ effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let s70 = mh_sb(gd, 1324, 53) in
   let s71 = mh_sb(gd, 1325, 10) in
   let s72 = mh_sb(gd, 1326, 0) in
-  let w73 = mh_wr64(gd, 1344, 5280544583655049287) in
-  let w74 = mh_wr64(gd, 1352, 5791435938879980886) in
-  let w75 = mh_wr64(gd, 1360, 6073182477646972242) in
-  let w76 = mh_wr64(gd, 1368, 6000294739445109599) in
-  let w77 = mh_wr64(gd, 1376, 2898627278552404) in
+  let w73 = buf_set_u64(gd, 1344, 5280544583655049287) in
+  let w74 = buf_set_u64(gd, 1352, 5791435938879980886) in
+  let w75 = buf_set_u64(gd, 1360, 6073182477646972242) in
+  let w76 = buf_set_u64(gd, 1368, 6000294739445109599) in
+  let w77 = buf_set_u64(gd, 1376, 2898627278552404) in
   let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + s7 + s8 + w9 + s10 + s11 + s12 + w13 + s14 + s15 + s16 + w17 + w18 + w19 + s20 + s21 + s22 + s23 + w24) & 0 in
   let g2 = (w25 + s26 + s27 + s28 + s29 + w30 + w31 + s32 + w33 + w34 + s35 + s36 + s37 + s38 + s39 + w40 + w41 + w42 + s43 + s44 + s45 + s46 + s47 + s48) & 0 in
   let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + s55 + s56 + s57 + s58 + s59 + s60 + w61 + w62 + w63 + w64 + w65 + s66 + s67 + s68 + s69 + s70 + s71 + s72) & 0 in
@@ -5255,28 +5255,28 @@ effect(mmap) fn gap_init_data_b(gd:int) -> int =
   (g1 + g2 + g3 + g4) & 0;
 
 effect(mmap) fn gap_init_data_c(gd:int) -> int =
-  let w1 = mh_wr64(gd, 1408, 7020378893159965307) in
-  let w2 = mh_wr64(gd, 1416, 7022911866375846434) in
-  let w3 = mh_wr64(gd, 1424, 4189020990315001196) in
-  let w4 = mh_wr64(gd, 1432, 7595430114467392562) in
-  let w5 = mh_wr64(gd, 1440, 8101253777302250870) in
-  let w6 = mh_wr64(gd, 1448, 3184390330933077356) in
-  let w7 = mh_wr64(gd, 1456, 7953747678472270882) in
-  let w8 = mh_wr64(gd, 1464, 2482439370135857508) in
-  let w9 = mh_wr64(gd, 1472, 6877666740955525946) in
-  let w10 = mh_wr64(gd, 1480, 7236828730661825908) in
-  let w11 = mh_wr64(gd, 1488, 4189037482989413481) in
-  let w12 = mh_wr64(gd, 1496, 7881141488323800112) in
-  let w13 = mh_wr64(gd, 1504, 8315180351699775081) in
-  let w14 = mh_wr64(gd, 1512, 4051040852757592610) in
+  let w1 = buf_set_u64(gd, 1408, 7020378893159965307) in
+  let w2 = buf_set_u64(gd, 1416, 7022911866375846434) in
+  let w3 = buf_set_u64(gd, 1424, 4189020990315001196) in
+  let w4 = buf_set_u64(gd, 1432, 7595430114467392562) in
+  let w5 = buf_set_u64(gd, 1440, 8101253777302250870) in
+  let w6 = buf_set_u64(gd, 1448, 3184390330933077356) in
+  let w7 = buf_set_u64(gd, 1456, 7953747678472270882) in
+  let w8 = buf_set_u64(gd, 1464, 2482439370135857508) in
+  let w9 = buf_set_u64(gd, 1472, 6877666740955525946) in
+  let w10 = buf_set_u64(gd, 1480, 7236828730661825908) in
+  let w11 = buf_set_u64(gd, 1488, 4189037482989413481) in
+  let w12 = buf_set_u64(gd, 1496, 7881141488323800112) in
+  let w13 = buf_set_u64(gd, 1504, 8315180351699775081) in
+  let w14 = buf_set_u64(gd, 1512, 4051040852757592610) in
   let s15 = mh_sb(gd, 1520, 54) in
   let s16 = mh_sb(gd, 1521, 52) in
   let s17 = mh_sb(gd, 1522, 125) in
   let s18 = mh_sb(gd, 1523, 0) in
-  let w19 = mh_wr64(gd, 1600, 7234316415412347515) in
-  let w20 = mh_wr64(gd, 1608, 7307199741559519778) in
-  let w21 = mh_wr64(gd, 1616, 3205781427708911981) in
-  let w22 = mh_wr64(gd, 1624, 2477381552340955938) in
+  let w19 = buf_set_u64(gd, 1600, 7234316415412347515) in
+  let w20 = buf_set_u64(gd, 1608, 7307199741559519778) in
+  let w21 = buf_set_u64(gd, 1616, 3205781427708911981) in
+  let w22 = buf_set_u64(gd, 1624, 2477381552340955938) in
   let s23 = mh_sb(gd, 1632, 58) in
   let s24 = mh_sb(gd, 1633, 49) in
   let s25 = mh_sb(gd, 1634, 125) in
@@ -5288,7 +5288,7 @@ effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let s31 = mh_sb(gd, 1668, 97) in
   let s32 = mh_sb(gd, 1669, 100) in
   let s33 = mh_sb(gd, 1670, 0) in
-  let w34 = mh_wr64(gd, 1680, 8097867058436207663) in
+  let w34 = buf_set_u64(gd, 1680, 8097867058436207663) in
   let s35 = mh_sb(gd, 1688, 45) in
   let s36 = mh_sb(gd, 1689, 111) in
   let s37 = mh_sb(gd, 1690, 107) in
@@ -5298,10 +5298,10 @@ effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let s41 = mh_sb(gd, 1698, 46) in
   let s42 = mh_sb(gd, 1699, 98) in
   let s43 = mh_sb(gd, 1700, 0) in
-  let w44 = mh_wr64(gd, 1712, 27636423107502383) in
-  let w45 = mh_wr64(gd, 1728, 7165896804752895277) in
-  let w46 = mh_wr64(gd, 1736, 8101259043033999720) in
-  let w47 = mh_wr64(gd, 1744, 7451606245505658925) in
+  let w44 = buf_set_u64(gd, 1712, 27636423107502383) in
+  let w45 = buf_set_u64(gd, 1728, 7165896804752895277) in
+  let w46 = buf_set_u64(gd, 1736, 8101259043033999720) in
+  let w47 = buf_set_u64(gd, 1744, 7451606245505658925) in
   let s48 = mh_sb(gd, 1752, 104) in
   let s49 = mh_sb(gd, 1753, 116) in
   let s50 = mh_sb(gd, 1754, 45) in
@@ -5309,10 +5309,10 @@ effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let s52 = mh_sb(gd, 1756, 111) in
   let s53 = mh_sb(gd, 1757, 111) in
   let s54 = mh_sb(gd, 1758, 0) in
-  let w55 = mh_wr64(gd, 1776, 3271134372601081133) in
-  let w56 = mh_wr64(gd, 1784, 8246140844300661351) in
-  let w57 = mh_wr64(gd, 1792, 32765890658068069) in
-  let w58 = mh_wr64(gd, 1824, 6874584755391916397) in
+  let w55 = buf_set_u64(gd, 1776, 3271134372601081133) in
+  let w56 = buf_set_u64(gd, 1784, 8246140844300661351) in
+  let w57 = buf_set_u64(gd, 1792, 32765890658068069) in
+  let w58 = buf_set_u64(gd, 1824, 6874584755391916397) in
   let s59 = mh_sb(gd, 1832, 107) in
   let s60 = mh_sb(gd, 1833, 101) in
   let s61 = mh_sb(gd, 1834, 121) in
@@ -5334,7 +5334,7 @@ effect(mmap, write) fn gap_err64(gb:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
-  let st = mh_rd64(gb, 3584) in
+  let st = buf_u64(gb, 3584) in
   st != 0 ? gb : (
     let c = mh_gb(gb, 384 + i) in
     c == 0 ? gb + (mh_wr64(gb, 3584, 1) & 0) : (
@@ -5344,15 +5344,15 @@ effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
   );
 
 effect(mmap) fn gap_is_prefix(gb:int) -> int =
-  let z = mh_wr64(gb, 3584, 0) in
+  let z = buf_set_u64(gb, 3584, 0) in
   let r = iterate(gap_is_prefix_step, 28, gb + (z & 0)) in
-  let st = mh_rd64(gb, 3584) in
+  let st = buf_u64(gb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
-  let base = mh_rd64(gb, 3592) in
-  let found = mh_rd64(gb, 3600) in
-  let done = mh_rd64(gb, 3608) in
+  let base = buf_u64(gb, 3592) in
+  let found = buf_u64(gb, 3600) in
+  let done = buf_u64(gb, 3608) in
   (found != 0 || done != 0) ? gb : (
     let c0 = mh_gb(gb, base + i) in
     c0 == 0 ? gb + (mh_wr64(gb, 3608, 1) & 0) : (
@@ -5369,11 +5369,11 @@ effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
   );
 
 effect(mmap) fn gap_has_dotdot(gb:int, off:int) -> int =
-  let z0 = mh_wr64(gb, 3592, off) in
-  let z1 = mh_wr64(gb, 3600, 0) in
-  let z2 = mh_wr64(gb, 3608, 0) in
+  let z0 = buf_set_u64(gb, 3592, off) in
+  let z1 = buf_set_u64(gb, 3600, 0) in
+  let z2 = buf_set_u64(gb, 3608, 0) in
   let r = iterate(gap_has_dotdot_step, 240, gb + ((z0 + z1 + z2) & 0)) in
-  let found = mh_rd64(gb, 3600) in
+  let found = buf_u64(gb, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap, openat, read, close) fn gap_read_nofollow(gd:int, path_off:int, dst_off:int, max_len:int) -> int =
@@ -5418,7 +5418,7 @@ effect(mmap, openat, read, write, close) fn gap_run(gb:int, root_off:int) -> int
   let vtmp_c = scan_len > 0 ? ugp_parse_json_u64(gd, 8192, scan_len, 768) : -1 in
   let tmin_b = scan_len > 0 ? ugp_parse_json_u64(gd, 8192, scan_len, 800) : -1 in
   let ok = (paths_ok == 5 && scan_len > 0 && cur_len > 0 && schema == 5 && cschema == 1 && eval_v >= 0 && arch_v >= 0 && tmp_c >= 0 && vtmp_c >= 0 && tmin_b >= 0) ? 1 : 0 in
-  let z0 = mh_wr64(gd, 4096, 0) in
+  let z0 = buf_set_u64(gd, 4096, 0) in
   let o0 = ugp_out_cstr(gd, 864) in
   let o1 = ugp_out_cstr(gd, ok == 1 ? 1216 : 1232) in
   let o2 = ugp_out_cstr(gd, 928) in
@@ -5440,7 +5440,7 @@ effect(mmap, openat, read, write, close) fn gap_run(gb:int, root_off:int) -> int
   let oi = ugp_out_cstr(gd, 1184) in
   let oj = ugp_out_uint(gd, scan_len > 0 ? scan_len : 0) in
   let ok_nl = ugp_out_cstr(gd, 1248) in
-  let out_len = mh_rd64(gd, 4096) in
+  let out_len = buf_u64(gd, 4096) in
   let w = sys_write(1, gd + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + od + oe + of_ + og + oh + oi + oj + ok_nl + w) & 0);
 
@@ -5511,44 +5511,44 @@ effect(mmap, openat, read, write, close) fn gap_dispatch(gb:int, argc:int) -> in
 
 // === --docker-emergency-preflight (read-only zero-libc preflight for server-storage-gc-docker-emergency.timer) ===
 effect(mmap) fn dep_init_cli(eb:int) -> int =
-  let w1 = mh_wr64(eb, 0, 8243112767786331437) in
-  let w2 = mh_wr64(eb, 8, 7954878057845450029) in
-  let w3 = mh_wr64(eb, 16, 7811042145903409507) in
+  let w1 = buf_set_u64(eb, 0, 8243112767786331437) in
+  let w2 = buf_set_u64(eb, 8, 7954878057845450029) in
+  let w3 = buf_set_u64(eb, 16, 7811042145903409507) in
   let s4 = mh_sb(eb, 24, 105) in
   let s5 = mh_sb(eb, 25, 103) in
   let s6 = mh_sb(eb, 26, 104) in
   let s7 = mh_sb(eb, 27, 116) in
   let s8 = mh_sb(eb, 28, 0) in
-  let w9 = mh_wr64(eb, 64, 8243112767786331437) in
-  let w10 = mh_wr64(eb, 72, 7954878057845450029) in
-  let w11 = mh_wr64(eb, 80, 7811042145903409507) in
-  let w12 = mh_wr64(eb, 88, 7810775767807715177) in
+  let w9 = buf_set_u64(eb, 64, 8243112767786331437) in
+  let w10 = buf_set_u64(eb, 72, 7954878057845450029) in
+  let w11 = buf_set_u64(eb, 80, 7811042145903409507) in
+  let w12 = buf_set_u64(eb, 88, 7810775767807715177) in
   let s13 = mh_sb(eb, 96, 102) in
   let s14 = mh_sb(eb, 97, 116) in
   let s15 = mh_sb(eb, 98, 101) in
   let s16 = mh_sb(eb, 99, 115) in
   let s17 = mh_sb(eb, 100, 116) in
   let s18 = mh_sb(eb, 101, 0) in
-  let w19 = mh_wr64(eb, 128, 8462876649416043821) in
+  let w19 = buf_set_u64(eb, 128, 8462876649416043821) in
   let s20 = mh_sb(eb, 136, 110) in
   let s21 = mh_sb(eb, 137, 0) in
-  let w22 = mh_wr64(eb, 192, 3272818841408974125) in
+  let w22 = buf_set_u64(eb, 192, 3272818841408974125) in
   let s23 = mh_sb(eb, 200, 114) in
   let s24 = mh_sb(eb, 201, 111) in
   let s25 = mh_sb(eb, 202, 111) in
   let s26 = mh_sb(eb, 203, 116) in
   let s27 = mh_sb(eb, 204, 0) in
-  let w28 = mh_wr64(eb, 256, 7290609151701643108) in
-  let w29 = mh_wr64(eb, 264, 8746956283089937773) in
-  let w30 = mh_wr64(eb, 272, 7451606245505658925) in
-  let w31 = mh_wr64(eb, 280, 7022922066722190440) in
-  let w32 = mh_wr64(eb, 288, 8315740998443755884) in
-  let w33 = mh_wr64(eb, 296, 2969057691633330208) in
+  let w28 = buf_set_u64(eb, 256, 7290609151701643108) in
+  let w29 = buf_set_u64(eb, 264, 8746956283089937773) in
+  let w30 = buf_set_u64(eb, 272, 7451606245505658925) in
+  let w31 = buf_set_u64(eb, 280, 7022922066722190440) in
+  let w32 = buf_set_u64(eb, 288, 8315740998443755884) in
+  let w33 = buf_set_u64(eb, 296, 2969057691633330208) in
   let s34 = mh_sb(eb, 304, 10) in
   let s35 = mh_sb(eb, 305, 0) in
-  let w36 = mh_wr64(eb, 384, 8243112767786331437) in
-  let w37 = mh_wr64(eb, 392, 7954878057845450029) in
-  let w38 = mh_wr64(eb, 400, 7811042145903409507) in
+  let w36 = buf_set_u64(eb, 384, 8243112767786331437) in
+  let w37 = buf_set_u64(eb, 392, 7954878057845450029) in
+  let w38 = buf_set_u64(eb, 400, 7811042145903409507) in
   let s39 = mh_sb(eb, 408, 105) in
   let s40 = mh_sb(eb, 409, 103) in
   let s41 = mh_sb(eb, 410, 104) in
@@ -5559,43 +5559,43 @@ effect(mmap) fn dep_init_cli(eb:int) -> int =
   (g1 + g2) & 0;
 
 effect(mmap) fn dep_init_data_a(ed:int) -> int =
-  let w1 = mh_wr64(ed, 0, 8243121340625743663) in
-  let w2 = mh_wr64(ed, 8, 8245937480771200374) in
-  let w3 = mh_wr64(ed, 16, 7074982834416740193) in
-  let w4 = mh_wr64(ed, 24, 7308044150412111465) in
-  let w5 = mh_wr64(ed, 32, 34181816720502130) in
-  let w6 = mh_wr64(ed, 128, 8243121340625743663) in
-  let w7 = mh_wr64(ed, 136, 8245937480771200374) in
-  let w8 = mh_wr64(ed, 144, 8083789150947731297) in
-  let w9 = mh_wr64(ed, 152, 7023696192754773103) in
+  let w1 = buf_set_u64(ed, 0, 8243121340625743663) in
+  let w2 = buf_set_u64(ed, 8, 8245937480771200374) in
+  let w3 = buf_set_u64(ed, 16, 7074982834416740193) in
+  let w4 = buf_set_u64(ed, 24, 7308044150412111465) in
+  let w5 = buf_set_u64(ed, 32, 34181816720502130) in
+  let w6 = buf_set_u64(ed, 128, 8243121340625743663) in
+  let w7 = buf_set_u64(ed, 136, 8245937480771200374) in
+  let w8 = buf_set_u64(ed, 144, 8083789150947731297) in
+  let w9 = buf_set_u64(ed, 152, 7023696192754773103) in
   let s10 = mh_sb(ed, 160, 109) in
   let s11 = mh_sb(ed, 161, 108) in
   let s12 = mh_sb(ed, 162, 0) in
-  let w13 = mh_wr64(ed, 256, 7091318039309809199) in
-  let w14 = mh_wr64(ed, 264, 3274791438451569455) in
-  let w15 = mh_wr64(ed, 272, 3271134372583928947) in
-  let w16 = mh_wr64(ed, 280, 7308044150412108647) in
-  let w17 = mh_wr64(ed, 288, 7954887657063394674) in
-  let w18 = mh_wr64(ed, 296, 8030879308068055396) in
+  let w13 = buf_set_u64(ed, 256, 7091318039309809199) in
+  let w14 = buf_set_u64(ed, 264, 3274791438451569455) in
+  let w15 = buf_set_u64(ed, 272, 3271134372583928947) in
+  let w16 = buf_set_u64(ed, 280, 7308044150412108647) in
+  let w17 = buf_set_u64(ed, 288, 7954887657063394674) in
+  let w18 = buf_set_u64(ed, 296, 8030879308068055396) in
   let s19 = mh_sb(ed, 304, 110) in
   let s20 = mh_sb(ed, 305, 0) in
-  let w21 = mh_wr64(ed, 384, 7091318039309809199) in
-  let w22 = mh_wr64(ed, 392, 3274791438451569455) in
-  let w23 = mh_wr64(ed, 400, 3271134372583928947) in
-  let w24 = mh_wr64(ed, 408, 7308044150412108647) in
-  let w25 = mh_wr64(ed, 416, 7307502048469069170) in
-  let w26 = mh_wr64(ed, 424, 7310021093814840695) in
-  let w27 = mh_wr64(ed, 432, 8316510735302550893) in
+  let w21 = buf_set_u64(ed, 384, 7091318039309809199) in
+  let w22 = buf_set_u64(ed, 392, 3274791438451569455) in
+  let w23 = buf_set_u64(ed, 400, 3271134372583928947) in
+  let w24 = buf_set_u64(ed, 408, 7308044150412108647) in
+  let w25 = buf_set_u64(ed, 416, 7307502048469069170) in
+  let w26 = buf_set_u64(ed, 424, 7310021093814840695) in
+  let w27 = buf_set_u64(ed, 432, 8316510735302550893) in
   let s28 = mh_sb(ed, 440, 111) in
   let s29 = mh_sb(ed, 441, 110) in
   let s30 = mh_sb(ed, 442, 0) in
-  let w31 = mh_wr64(ed, 512, 8320808433912931631) in
-  let w32 = mh_wr64(ed, 520, 8320808433929250164) in
-  let w33 = mh_wr64(ed, 528, 8534995789211854196) in
-  let w34 = mh_wr64(ed, 536, 7021797314963272293) in
-  let w35 = mh_wr64(ed, 544, 8026590340837107047) in
-  let w36 = mh_wr64(ed, 552, 7308609016159365987) in
-  let w37 = mh_wr64(ed, 560, 8299704631251265394) in
+  let w31 = buf_set_u64(ed, 512, 8320808433912931631) in
+  let w32 = buf_set_u64(ed, 520, 8320808433929250164) in
+  let w33 = buf_set_u64(ed, 528, 8534995789211854196) in
+  let w34 = buf_set_u64(ed, 536, 7021797314963272293) in
+  let w35 = buf_set_u64(ed, 544, 8026590340837107047) in
+  let w36 = buf_set_u64(ed, 552, 7308609016159365987) in
+  let w37 = buf_set_u64(ed, 560, 8299704631251265394) in
   let s38 = mh_sb(ed, 568, 101) in
   let s39 = mh_sb(ed, 569, 114) in
   let s40 = mh_sb(ed, 570, 118) in
@@ -5603,23 +5603,23 @@ effect(mmap) fn dep_init_data_a(ed:int) -> int =
   let s42 = mh_sb(ed, 572, 99) in
   let s43 = mh_sb(ed, 573, 101) in
   let s44 = mh_sb(ed, 574, 0) in
-  let w45 = mh_wr64(ed, 640, 8320808433912931631) in
-  let w46 = mh_wr64(ed, 648, 8320808433929250164) in
-  let w47 = mh_wr64(ed, 656, 8534995789211854196) in
-  let w48 = mh_wr64(ed, 664, 7021797314963272293) in
-  let w49 = mh_wr64(ed, 672, 8026590340837107047) in
-  let w50 = mh_wr64(ed, 680, 7308609016159365987) in
-  let w51 = mh_wr64(ed, 688, 8371762225289193330) in
+  let w45 = buf_set_u64(ed, 640, 8320808433912931631) in
+  let w46 = buf_set_u64(ed, 648, 8320808433929250164) in
+  let w47 = buf_set_u64(ed, 656, 8534995789211854196) in
+  let w48 = buf_set_u64(ed, 664, 7021797314963272293) in
+  let w49 = buf_set_u64(ed, 672, 8026590340837107047) in
+  let w50 = buf_set_u64(ed, 680, 7308609016159365987) in
+  let w51 = buf_set_u64(ed, 688, 8371762225289193330) in
   let s52 = mh_sb(ed, 696, 105) in
   let s53 = mh_sb(ed, 697, 109) in
   let s54 = mh_sb(ed, 698, 101) in
   let s55 = mh_sb(ed, 699, 114) in
   let s56 = mh_sb(ed, 700, 0) in
-  let w57 = mh_wr64(ed, 768, 8299415468418164083) in
-  let w58 = mh_wr64(ed, 776, 7434710054549483380) in
-  let w59 = mh_wr64(ed, 784, 7307502048469069155) in
-  let w60 = mh_wr64(ed, 792, 7310021093814840695) in
-  let w61 = mh_wr64(ed, 800, 3564088328031462765) in
+  let w57 = buf_set_u64(ed, 768, 8299415468418164083) in
+  let w58 = buf_set_u64(ed, 776, 7434710054549483380) in
+  let w59 = buf_set_u64(ed, 784, 7307502048469069155) in
+  let w60 = buf_set_u64(ed, 792, 7310021093814840695) in
+  let w61 = buf_set_u64(ed, 800, 3564088328031462765) in
   let s62 = mh_sb(ed, 808, 0) in
   let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + s10 + s11 + s12 + w13 + w14 + w15 + w16 + w17 + w18 + s19 + s20 + w21 + w22 + w23 + w24) & 0 in
   let g2 = (w25 + w26 + w27 + s28 + s29 + s30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + w45 + w46 + w47 + w48) & 0 in
@@ -5627,9 +5627,9 @@ effect(mmap) fn dep_init_data_a(ed:int) -> int =
   (g1 + g2 + g3) & 0;
 
 effect(mmap) fn dep_init_data_b(ed:int) -> int =
-  let w1 = mh_wr64(ed, 832, 4998804568973463364) in
-  let w2 = mh_wr64(ed, 840, 6432070752271484237) in
-  let w3 = mh_wr64(ed, 848, 5136720714687205471) in
+  let w1 = buf_set_u64(ed, 832, 4998804568973463364) in
+  let w2 = buf_set_u64(ed, 840, 6432070752271484237) in
+  let w3 = buf_set_u64(ed, 848, 5136720714687205471) in
   let s4 = mh_sb(ed, 856, 72) in
   let s5 = mh_sb(ed, 857, 84) in
   let s6 = mh_sb(ed, 858, 32) in
@@ -5637,23 +5637,23 @@ effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let s8 = mh_sb(ed, 860, 107) in
   let s9 = mh_sb(ed, 861, 61) in
   let s10 = mh_sb(ed, 862, 0) in
-  let w11 = mh_wr64(ed, 896, 8025259953463848992) in
+  let w11 = buf_set_u64(ed, 896, 8025259953463848992) in
   let s12 = mh_sb(ed, 904, 107) in
   let s13 = mh_sb(ed, 905, 61) in
   let s14 = mh_sb(ed, 906, 0) in
-  let w15 = mh_wr64(ed, 928, 7594316253605410351) in
-  let w16 = mh_wr64(ed, 936, 8389772277106829166) in
+  let w15 = buf_set_u64(ed, 928, 7594316253605410351) in
+  let w16 = buf_set_u64(ed, 936, 8389772277106829166) in
   let s17 = mh_sb(ed, 944, 61) in
   let s18 = mh_sb(ed, 945, 0) in
-  let w19 = mh_wr64(ed, 960, 7453010313414537248) in
-  let w20 = mh_wr64(ed, 968, 17296853162353247) in
-  let w21 = mh_wr64(ed, 992, 7882832520031859232) in
-  let w22 = mh_wr64(ed, 1000, 8392847542680055397) in
+  let w19 = buf_set_u64(ed, 960, 7453010313414537248) in
+  let w20 = buf_set_u64(ed, 968, 17296853162353247) in
+  let w21 = buf_set_u64(ed, 992, 7882832520031859232) in
+  let w22 = buf_set_u64(ed, 1000, 8392847542680055397) in
   let s23 = mh_sb(ed, 1008, 101) in
   let s24 = mh_sb(ed, 1009, 115) in
   let s25 = mh_sb(ed, 1010, 61) in
   let s26 = mh_sb(ed, 1011, 0) in
-  let w27 = mh_wr64(ed, 1024, 6872894788654560032) in
+  let w27 = buf_set_u64(ed, 1024, 6872894788654560032) in
   let s28 = mh_sb(ed, 1032, 111) in
   let s29 = mh_sb(ed, 1033, 107) in
   let s30 = mh_sb(ed, 1034, 61) in
@@ -5671,18 +5671,18 @@ effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let s42 = mh_sb(ed, 1077, 0) in
   let s43 = mh_sb(ed, 1088, 10) in
   let s44 = mh_sb(ed, 1089, 0) in
-  let w45 = mh_wr64(ed, 1120, 4998804568973463364) in
-  let w46 = mh_wr64(ed, 1128, 6432070752271484237) in
-  let w47 = mh_wr64(ed, 1136, 5136720714687205471) in
-  let w48 = mh_wr64(ed, 1144, 6072625008190903368) in
-  let w49 = mh_wr64(ed, 1152, 6004214541097128773) in
-  let w50 = mh_wr64(ed, 1160, 735546019855167264) in
+  let w45 = buf_set_u64(ed, 1120, 4998804568973463364) in
+  let w46 = buf_set_u64(ed, 1128, 6432070752271484237) in
+  let w47 = buf_set_u64(ed, 1136, 5136720714687205471) in
+  let w48 = buf_set_u64(ed, 1144, 6072625008190903368) in
+  let w49 = buf_set_u64(ed, 1152, 6004214541097128773) in
+  let w50 = buf_set_u64(ed, 1160, 735546019855167264) in
   let s51 = mh_sb(ed, 1168, 0) in
-  let w52 = mh_wr64(ed, 1184, 4998804568973463364) in
-  let w53 = mh_wr64(ed, 1192, 6432070752271484237) in
-  let w54 = mh_wr64(ed, 1200, 5136720714687205471) in
-  let w55 = mh_wr64(ed, 1208, 6072625008190903368) in
-  let w56 = mh_wr64(ed, 1216, 5496996590114853701) in
+  let w52 = buf_set_u64(ed, 1184, 4998804568973463364) in
+  let w53 = buf_set_u64(ed, 1192, 6432070752271484237) in
+  let w54 = buf_set_u64(ed, 1200, 5136720714687205471) in
+  let w55 = buf_set_u64(ed, 1208, 6072625008190903368) in
+  let w56 = buf_set_u64(ed, 1216, 5496996590114853701) in
   let s57 = mh_sb(ed, 1224, 10) in
   let s58 = mh_sb(ed, 1225, 0) in
   let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + w11 + s12 + s13 + s14 + w15 + w16 + s17 + s18 + w19 + w20 + w21 + w22 + s23 + s24) & 0 in
@@ -5694,25 +5694,25 @@ effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s1 = mh_sb(ed, 1280, 91) in
   let s2 = mh_sb(ed, 1281, 93) in
   let s3 = mh_sb(ed, 1282, 0) in
-  let w4 = mh_wr64(ed, 1296, 2477580317957890651) in
+  let w4 = buf_set_u64(ed, 1296, 2477580317957890651) in
   let s5 = mh_sb(ed, 1304, 93) in
   let s6 = mh_sb(ed, 1305, 0) in
-  let w7 = mh_wr64(ed, 1328, 7020378893159965307) in
-  let w8 = mh_wr64(ed, 1336, 7311156825131465250) in
-  let w9 = mh_wr64(ed, 1344, 7449361081668152690) in
-  let w10 = mh_wr64(ed, 1352, 7310028485419281765) in
-  let w11 = mh_wr64(ed, 1360, 8387235420649646454) in
-  let w12 = mh_wr64(ed, 1368, 8319395793566265961) in
-  let w13 = mh_wr64(ed, 1376, 8026296533851928111) in
-  let w14 = mh_wr64(ed, 1384, 8318822986595529838) in
+  let w7 = buf_set_u64(ed, 1328, 7020378893159965307) in
+  let w8 = buf_set_u64(ed, 1336, 7311156825131465250) in
+  let w9 = buf_set_u64(ed, 1344, 7449361081668152690) in
+  let w10 = buf_set_u64(ed, 1352, 7310028485419281765) in
+  let w11 = buf_set_u64(ed, 1360, 8387235420649646454) in
+  let w12 = buf_set_u64(ed, 1368, 8319395793566265961) in
+  let w13 = buf_set_u64(ed, 1376, 8026296533851928111) in
+  let w14 = buf_set_u64(ed, 1384, 8318822986595529838) in
   let s15 = mh_sb(ed, 1392, 34) in
   let s16 = mh_sb(ed, 1393, 58) in
   let s17 = mh_sb(ed, 1394, 123) in
   let s18 = mh_sb(ed, 1395, 125) in
   let s19 = mh_sb(ed, 1396, 125) in
   let s20 = mh_sb(ed, 1397, 0) in
-  let w21 = mh_wr64(ed, 1424, 7020378893159965307) in
-  let w22 = mh_wr64(ed, 1432, 8243109542261570082) in
+  let w21 = buf_set_u64(ed, 1424, 7020378893159965307) in
+  let w22 = buf_set_u64(ed, 1432, 8243109542261570082) in
   let s23 = mh_sb(ed, 1440, 47) in
   let s24 = mh_sb(ed, 1441, 118) in
   let s25 = mh_sb(ed, 1442, 48) in
@@ -5726,7 +5726,7 @@ effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s33 = mh_sb(ed, 1476, 97) in
   let s34 = mh_sb(ed, 1477, 100) in
   let s35 = mh_sb(ed, 1478, 0) in
-  let w36 = mh_wr64(ed, 1488, 8098989659808166959) in
+  let w36 = buf_set_u64(ed, 1488, 8098989659808166959) in
   let s37 = mh_sb(ed, 1496, 45) in
   let s38 = mh_sb(ed, 1497, 111) in
   let s39 = mh_sb(ed, 1498, 107) in
@@ -5736,15 +5736,15 @@ effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s43 = mh_sb(ed, 1506, 46) in
   let s44 = mh_sb(ed, 1507, 98) in
   let s45 = mh_sb(ed, 1508, 0) in
-  let w46 = mh_wr64(ed, 1520, 27636423107502383) in
-  let w47 = mh_wr64(ed, 1536, 8243112767786331437) in
-  let w48 = mh_wr64(ed, 1544, 7954878057845450029) in
-  let w49 = mh_wr64(ed, 1552, 7811042145903409507) in
-  let w50 = mh_wr64(ed, 1560, 8029749006037444457) in
+  let w46 = buf_set_u64(ed, 1520, 27636423107502383) in
+  let w47 = buf_set_u64(ed, 1536, 8243112767786331437) in
+  let w48 = buf_set_u64(ed, 1544, 7954878057845450029) in
+  let w49 = buf_set_u64(ed, 1552, 7811042145903409507) in
+  let w50 = buf_set_u64(ed, 1560, 8029749006037444457) in
   let s51 = mh_sb(ed, 1568, 0) in
-  let w52 = mh_wr64(ed, 1584, 7165896804752895277) in
-  let w53 = mh_wr64(ed, 1592, 8101259043033999720) in
-  let w54 = mh_wr64(ed, 1600, 7451606245505658925) in
+  let w52 = buf_set_u64(ed, 1584, 7165896804752895277) in
+  let w53 = buf_set_u64(ed, 1592, 8101259043033999720) in
+  let w54 = buf_set_u64(ed, 1600, 7451606245505658925) in
   let s55 = mh_sb(ed, 1608, 104) in
   let s56 = mh_sb(ed, 1609, 116) in
   let s57 = mh_sb(ed, 1610, 0) in
@@ -5765,7 +5765,7 @@ effect(mmap, write) fn dep_err64(eb:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
-  let st = mh_rd64(eb, 3584) in
+  let st = buf_u64(eb, 3584) in
   st != 0 ? eb : (
     let c = mh_gb(eb, 384 + i) in
     c == 0 ? eb + (mh_wr64(eb, 3584, 1) & 0) : (
@@ -5775,15 +5775,15 @@ effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
   );
 
 effect(mmap) fn dep_is_prefix(eb:int) -> int =
-  let z = mh_wr64(eb, 3584, 0) in
+  let z = buf_set_u64(eb, 3584, 0) in
   let r = iterate(dep_is_prefix_step, 30, eb + (z & 0)) in
-  let st = mh_rd64(eb, 3584) in
+  let st = buf_u64(eb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
-  let base = mh_rd64(eb, 3592) in
-  let found = mh_rd64(eb, 3600) in
-  let done = mh_rd64(eb, 3608) in
+  let base = buf_u64(eb, 3592) in
+  let found = buf_u64(eb, 3600) in
+  let done = buf_u64(eb, 3608) in
   (found != 0 || done != 0) ? eb : (
     let c0 = mh_gb(eb, base + i) in
     c0 == 0 ? eb + (mh_wr64(eb, 3608, 1) & 0) : (
@@ -5800,42 +5800,42 @@ effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
   );
 
 effect(mmap) fn dep_has_dotdot(eb:int, off:int) -> int =
-  let z0 = mh_wr64(eb, 3592, off) in
-  let z1 = mh_wr64(eb, 3600, 0) in
-  let z2 = mh_wr64(eb, 3608, 0) in
+  let z0 = buf_set_u64(eb, 3592, off) in
+  let z1 = buf_set_u64(eb, 3600, 0) in
+  let z2 = buf_set_u64(eb, 3608, 0) in
   let r = iterate(dep_has_dotdot_step, 240, eb + ((z0 + z1 + z2) & 0)) in
-  let found = mh_rd64(eb, 3600) in
+  let found = buf_u64(eb, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
 // Count top-level JSON array items: returns -1 if not an array, else item count
 // Slots in ed: 4352=base, 4360=len, 4368=idx, 4376=depth, 4384=in_str, 4392=esc, 4400=count, 4408=has_tok, 4416=started, 4424=done
 effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
-  let done = mh_rd64(ed, 4424) in
+  let done = buf_u64(ed, 4424) in
   done != 0 ? ed : (
-    let idx = mh_rd64(ed, 4368) in
-    let alen = mh_rd64(ed, 4360) in
+    let idx = buf_u64(ed, 4368) in
+    let alen = buf_u64(ed, 4360) in
     idx >= alen ? ed + (mh_wr64(ed, 4424, 1) & 0) : (
-      let ab = mh_rd64(ed, 4352) in
+      let ab = buf_u64(ed, 4352) in
       let c = mh_gb(ed, ab + idx) in
-      let started = mh_rd64(ed, 4416) in
+      let started = buf_u64(ed, 4416) in
       started == 0 ? (
         (c == 32 || c == 9 || c == 10 || c == 13) ?
           ed + (mh_wr64(ed, 4368, idx + 1) & 0) : (
             c == 91 ? (
-              let s1 = mh_wr64(ed, 4416, 1) in
-              let s2 = mh_wr64(ed, 4376, 1) in
-              let s3 = mh_wr64(ed, 4368, idx + 1) in
+              let s1 = buf_set_u64(ed, 4416, 1) in
+              let s2 = buf_set_u64(ed, 4376, 1) in
+              let s3 = buf_set_u64(ed, 4368, idx + 1) in
               ed + ((s1 + s2 + s3) & 0)
             ) : (
-              let s1 = mh_wr64(ed, 4400, -1) in
-              let s2 = mh_wr64(ed, 4424, 1) in
+              let s1 = buf_set_u64(ed, 4400, -1) in
+              let s2 = buf_set_u64(ed, 4424, 1) in
               ed + ((s1 + s2) & 0)
             )
           )
       ) : (
-        let in_str = mh_rd64(ed, 4384) in
+        let in_str = buf_u64(ed, 4384) in
         in_str == 1 ? (
-          let esc = mh_rd64(ed, 4392) in
+          let esc = buf_u64(ed, 4392) in
           esc == 1 ? ed + ((mh_wr64(ed, 4392, 0) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
             c == 92 ? ed + ((mh_wr64(ed, 4392, 1) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
               c == 34 ? ed + ((mh_wr64(ed, 4384, 0) + mh_wr64(ed, 4368, idx + 1)) & 0) :
@@ -5843,7 +5843,7 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
             )
           )
         ) : (
-          let depth = mh_rd64(ed, 4376) in
+          let depth = buf_u64(ed, 4376) in
           c == 34 ? (
             let s0 = depth == 1 ? mh_wr64(ed, 4408, 1) : 0 in
             ed + ((s0 + mh_wr64(ed, 4384, 1) + mh_wr64(ed, 4368, idx + 1)) & 0)
@@ -5855,15 +5855,15 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
               c == 125 ? ed + ((mh_wr64(ed, 4376, depth > 0 ? depth - 1 : 0) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
                 c == 93 ? (
                   depth == 1 ? (
-                    let cnt = mh_rd64(ed, 4400) in
-                    let ht = mh_rd64(ed, 4408) in
+                    let cnt = buf_u64(ed, 4400) in
+                    let ht = buf_u64(ed, 4408) in
                     let sc = ht == 1 ? mh_wr64(ed, 4400, cnt + 1) : 0 in
                     ed + ((sc + mh_wr64(ed, 4424, 1)) & 0)
                   ) : ed + ((mh_wr64(ed, 4376, depth > 0 ? depth - 1 : 0) + mh_wr64(ed, 4368, idx + 1)) & 0)
                 ) : (
                   c == 44 ? (
                     depth == 1 ? (
-                      let cnt = mh_rd64(ed, 4400) in
+                      let cnt = buf_u64(ed, 4400) in
                       let s1 = mh_wr64(ed, 4400, cnt + 1) in
                       let s2 = mh_wr64(ed, 4408, 0) in
                       ed + ((s1 + s2 + mh_wr64(ed, 4368, idx + 1)) & 0)
@@ -5885,55 +5885,55 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
   );
 
 effect(mmap) fn dep_count_json_array(ed:int, base:int, alen:int) -> int =
-  let z0 = mh_wr64(ed, 4352, base) in
-  let z1 = mh_wr64(ed, 4360, alen) in
-  let z2 = mh_wr64(ed, 4368, 0) in
-  let z3 = mh_wr64(ed, 4376, 0) in
-  let z4 = mh_wr64(ed, 4384, 0) in
-  let z5 = mh_wr64(ed, 4392, 0) in
-  let z6 = mh_wr64(ed, 4400, 0) in
-  let z7 = mh_wr64(ed, 4408, 0) in
-  let z8 = mh_wr64(ed, 4416, 0) in
-  let z9 = mh_wr64(ed, 4424, 0) in
+  let z0 = buf_set_u64(ed, 4352, base) in
+  let z1 = buf_set_u64(ed, 4360, alen) in
+  let z2 = buf_set_u64(ed, 4368, 0) in
+  let z3 = buf_set_u64(ed, 4376, 0) in
+  let z4 = buf_set_u64(ed, 4384, 0) in
+  let z5 = buf_set_u64(ed, 4392, 0) in
+  let z6 = buf_set_u64(ed, 4400, 0) in
+  let z7 = buf_set_u64(ed, 4408, 0) in
+  let z8 = buf_set_u64(ed, 4416, 0) in
+  let z9 = buf_set_u64(ed, 4424, 0) in
   let r = iterate(dep_arr_step, 4096, ed + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0)) in
-  mh_rd64(ed, 4416) == 1 ? mh_rd64(ed, 4400) + (r & 0) : -1 + (r & 0);
+  buf_u64(ed, 4416) == 1 ? buf_u64(ed, 4400) + (r & 0) : -1 + (r & 0);
 
 // Substring match for schema string in buffer
 // Slots: 4440=base, 4448=len, 4456=needle_off, 4464=nlen, 4472=found, 4480=match_ok, 4488=cur_pos
 effect(mmap) fn dep_sub_cmp_step(ed:int, j:int) -> int =
-  let ok = mh_rd64(ed, 4480) in
+  let ok = buf_u64(ed, 4480) in
   ok == 0 ? ed : (
-    let nl = mh_rd64(ed, 4464) in
+    let nl = buf_u64(ed, 4464) in
     j >= nl ? ed : (
-      let pos = mh_rd64(ed, 4488) in
-      let b = mh_rd64(ed, 4440) in
-      let noff = mh_rd64(ed, 4456) in
+      let pos = buf_u64(ed, 4488) in
+      let b = buf_u64(ed, 4440) in
+      let noff = buf_u64(ed, 4456) in
       mh_gb(ed, b + pos + j) != mh_gb(ed, noff + j) ? ed + (mh_wr64(ed, 4480, 0) & 0) : ed
     )
   );
 
 effect(mmap) fn dep_sub_scan_step(ed:int, i:int) -> int =
-  let found = mh_rd64(ed, 4472) in
+  let found = buf_u64(ed, 4472) in
   found != 0 ? ed : (
-    let blen = mh_rd64(ed, 4448) in
-    let nl = mh_rd64(ed, 4464) in
+    let blen = buf_u64(ed, 4448) in
+    let nl = buf_u64(ed, 4464) in
     i + nl > blen ? ed : (
-      let s0 = mh_wr64(ed, 4480, 1) in
-      let s1 = mh_wr64(ed, 4488, i) in
+      let s0 = buf_set_u64(ed, 4480, 1) in
+      let s1 = buf_set_u64(ed, 4488, i) in
       let m = iterate(dep_sub_cmp_step, 64, ed + ((s0 + s1) & 0)) in
-      mh_rd64(ed, 4480) == 1 ? ed + ((m + mh_wr64(ed, 4472, 1)) & 0) : ed + (m & 0)
+      buf_u64(ed, 4480) == 1 ? ed + ((m + mh_wr64(ed, 4472, 1)) & 0) : ed + (m & 0)
     )
   );
 
 effect(mmap) fn dep_contains(ed:int, base:int, blen:int, needle_off:int) -> int =
   let nl = mh_cstr_len(ed, needle_off, 64) in
-  let z0 = mh_wr64(ed, 4440, base) in
-  let z1 = mh_wr64(ed, 4448, blen) in
-  let z2 = mh_wr64(ed, 4456, needle_off) in
-  let z3 = mh_wr64(ed, 4464, nl) in
-  let z4 = mh_wr64(ed, 4472, 0) in
+  let z0 = buf_set_u64(ed, 4440, base) in
+  let z1 = buf_set_u64(ed, 4448, blen) in
+  let z2 = buf_set_u64(ed, 4456, needle_off) in
+  let z3 = buf_set_u64(ed, 4464, nl) in
+  let z4 = buf_set_u64(ed, 4472, 0) in
   let r = iterate(dep_sub_scan_step, 4096, ed + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  mh_rd64(ed, 4472) + (r & 0);
+  buf_u64(ed, 4472) + (r & 0);
 
 effect(mmap, openat, read, write, close) fn dep_run(eb:int, root_off:int) -> int =
   let ed = sys_mmap_rw(65536) in
@@ -5956,7 +5956,7 @@ effect(mmap, openat, read, write, close) fn dep_run(eb:int, root_off:int) -> int
   let pend_cnt = pend_len > 0 ? dep_count_json_array(ed, 8192, pend_len) : -1 in
   let schema_ok = ret_len > 0 ? dep_contains(ed, 24576, ret_len, 768) : 0 in
   let ok = (paths_ok == 6 && pend_len > 0 && pend_cnt >= 0 && ret_len > 0 && schema_ok == 1) ? 1 : 0 in
-  let z0 = mh_wr64(ed, 4096, 0) in
+  let z0 = buf_set_u64(ed, 4096, 0) in
   let o0 = ugp_out_cstr(ed, 832) in
   let o1 = ugp_out_cstr(ed, ok == 1 ? 1056 : 1072) in
   let o2 = ugp_out_cstr(ed, 896) in
@@ -5970,7 +5970,7 @@ effect(mmap, openat, read, write, close) fn dep_run(eb:int, root_off:int) -> int
   let oa = ugp_out_cstr(ed, 1024) in
   let ob = ugp_out_uint(ed, schema_ok) in
   let oc = ugp_out_cstr(ed, 1088) in
-  let out_len = mh_rd64(ed, 4096) in
+  let out_len = buf_u64(ed, 4096) in
   let w = sys_write(1, ed + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + j5 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + w) & 0);
 
@@ -6032,90 +6032,90 @@ effect(mmap, openat, read, write, close) fn dep_dispatch(eb:int, argc:int) -> in
 
 // === --tmp-artifact-preflight (read-only zero-libc preflight for server-storage-gc-tmp-artifact.timer) ===
 effect(mmap) fn tap_init_cli(tb:int) -> int =
-  let w1 = mh_wr64(tb, 0, 8241918753960635693) in
-  let w2 = mh_wr64(tb, 8, 8083244876384594292) in
-  let w3 = mh_wr64(tb, 16, 8388068008465425778) in
+  let w1 = buf_set_u64(tb, 0, 8241918753960635693) in
+  let w2 = buf_set_u64(tb, 8, 8083244876384594292) in
+  let w3 = buf_set_u64(tb, 16, 8388068008465425778) in
   let s4 = mh_sb(tb, 24, 0) in
-  let w5 = mh_wr64(tb, 64, 8241918753960635693) in
-  let w6 = mh_wr64(tb, 72, 8083244876384594292) in
-  let w7 = mh_wr64(tb, 80, 8388068008465425778) in
-  let w8 = mh_wr64(tb, 88, 8315180270263563053) in
+  let w5 = buf_set_u64(tb, 64, 8241918753960635693) in
+  let w6 = buf_set_u64(tb, 72, 8083244876384594292) in
+  let w7 = buf_set_u64(tb, 80, 8388068008465425778) in
+  let w8 = buf_set_u64(tb, 88, 8315180270263563053) in
   let s9 = mh_sb(tb, 96, 116) in
   let s10 = mh_sb(tb, 97, 0) in
-  let w11 = mh_wr64(tb, 128, 8462876649416043821) in
+  let w11 = buf_set_u64(tb, 128, 8462876649416043821) in
   let s12 = mh_sb(tb, 136, 110) in
   let s13 = mh_sb(tb, 137, 0) in
-  let w14 = mh_wr64(tb, 192, 3272818841408974125) in
+  let w14 = buf_set_u64(tb, 192, 3272818841408974125) in
   let s15 = mh_sb(tb, 200, 114) in
   let s16 = mh_sb(tb, 201, 111) in
   let s17 = mh_sb(tb, 202, 111) in
   let s18 = mh_sb(tb, 203, 116) in
   let s19 = mh_sb(tb, 204, 0) in
-  let w20 = mh_wr64(tb, 256, 7598824232980606324) in
-  let w21 = mh_wr64(tb, 264, 7310028485704245606) in
-  let w22 = mh_wr64(tb, 272, 2322296549623295078) in
-  let w23 = mh_wr64(tb, 280, 2334106421097295465) in
-  let w24 = mh_wr64(tb, 288, 7165834076940104289) in
+  let w20 = buf_set_u64(tb, 256, 7598824232980606324) in
+  let w21 = buf_set_u64(tb, 264, 7310028485704245606) in
+  let w22 = buf_set_u64(tb, 272, 2322296549623295078) in
+  let w23 = buf_set_u64(tb, 280, 2334106421097295465) in
+  let w24 = buf_set_u64(tb, 288, 7165834076940104289) in
   let s25 = mh_sb(tb, 296, 61) in
   let s26 = mh_sb(tb, 297, 54) in
   let s27 = mh_sb(tb, 298, 52) in
   let s28 = mh_sb(tb, 299, 41) in
   let s29 = mh_sb(tb, 300, 10) in
   let s30 = mh_sb(tb, 301, 0) in
-  let w31 = mh_wr64(tb, 384, 8241918753960635693) in
-  let w32 = mh_wr64(tb, 392, 8083244876384594292) in
-  let w33 = mh_wr64(tb, 400, 8388068008465425778) in
+  let w31 = buf_set_u64(tb, 384, 8241918753960635693) in
+  let w32 = buf_set_u64(tb, 392, 8083244876384594292) in
+  let w33 = buf_set_u64(tb, 400, 8388068008465425778) in
   let s34 = mh_sb(tb, 408, 0) in
   let g1 = (w1 + w2 + w3 + s4 + w5 + w6 + w7 + w8 + s9 + s10 + w11 + s12 + s13 + w14 + s15 + s16 + s17 + s18 + s19 + w20 + w21 + w22 + w23 + w24) & 0 in
   let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + w31 + w32 + w33 + s34) & 0 in
   (g1 + g2) & 0;
 
 effect(mmap) fn tap_init_data_a(td:int) -> int =
-  let w1 = mh_wr64(td, 0, 8243121340625743663) in
-  let w2 = mh_wr64(td, 8, 8245937480771200374) in
-  let w3 = mh_wr64(td, 16, 7074982834416740193) in
-  let w4 = mh_wr64(td, 24, 7002376611034001001) in
-  let w5 = mh_wr64(td, 32, 3275352098986357874) in
+  let w1 = buf_set_u64(td, 0, 8243121340625743663) in
+  let w2 = buf_set_u64(td, 8, 8245937480771200374) in
+  let w3 = buf_set_u64(td, 16, 7074982834416740193) in
+  let w4 = buf_set_u64(td, 24, 7002376611034001001) in
+  let w5 = buf_set_u64(td, 32, 3275352098986357874) in
   let s6 = mh_sb(td, 40, 103) in
   let s7 = mh_sb(td, 41, 99) in
   let s8 = mh_sb(td, 42, 46) in
   let s9 = mh_sb(td, 43, 112) in
   let s10 = mh_sb(td, 44, 121) in
   let s11 = mh_sb(td, 45, 0) in
-  let w12 = mh_wr64(td, 128, 8243121340625743663) in
-  let w13 = mh_wr64(td, 136, 8245937480771200374) in
-  let w14 = mh_wr64(td, 144, 8083789150947731297) in
-  let w15 = mh_wr64(td, 152, 7023696192754773103) in
+  let w12 = buf_set_u64(td, 128, 8243121340625743663) in
+  let w13 = buf_set_u64(td, 136, 8245937480771200374) in
+  let w14 = buf_set_u64(td, 144, 8083789150947731297) in
+  let w15 = buf_set_u64(td, 152, 7023696192754773103) in
   let s16 = mh_sb(td, 160, 109) in
   let s17 = mh_sb(td, 161, 108) in
   let s18 = mh_sb(td, 162, 0) in
-  let w19 = mh_wr64(td, 256, 7091318039309809199) in
-  let w20 = mh_wr64(td, 264, 3274791438451569455) in
-  let w21 = mh_wr64(td, 272, 3271134372583928947) in
-  let w22 = mh_wr64(td, 280, 7002376611033998183) in
-  let w23 = mh_wr64(td, 288, 3275352098986357874) in
-  let w24 = mh_wr64(td, 296, 7651178596800947564) in
+  let w19 = buf_set_u64(td, 256, 7091318039309809199) in
+  let w20 = buf_set_u64(td, 264, 3274791438451569455) in
+  let w21 = buf_set_u64(td, 272, 3271134372583928947) in
+  let w22 = buf_set_u64(td, 280, 7002376611033998183) in
+  let w23 = buf_set_u64(td, 288, 3275352098986357874) in
+  let w24 = buf_set_u64(td, 296, 7651178596800947564) in
   let s25 = mh_sb(td, 304, 115) in
   let s26 = mh_sb(td, 305, 111) in
   let s27 = mh_sb(td, 306, 110) in
   let s28 = mh_sb(td, 307, 0) in
-  let w29 = mh_wr64(td, 384, 8320808433912931631) in
-  let w30 = mh_wr64(td, 392, 8320808433929250164) in
-  let w31 = mh_wr64(td, 400, 8534995789211854196) in
-  let w32 = mh_wr64(td, 408, 7021797314963272293) in
-  let w33 = mh_wr64(td, 416, 7886978752388621671) in
-  let w34 = mh_wr64(td, 424, 7018413018159590768) in
-  let w35 = mh_wr64(td, 432, 7599387201283978339) in
+  let w29 = buf_set_u64(td, 384, 8320808433912931631) in
+  let w30 = buf_set_u64(td, 392, 8320808433929250164) in
+  let w31 = buf_set_u64(td, 400, 8534995789211854196) in
+  let w32 = buf_set_u64(td, 408, 7021797314963272293) in
+  let w33 = buf_set_u64(td, 416, 7886978752388621671) in
+  let w34 = buf_set_u64(td, 424, 7018413018159590768) in
+  let w35 = buf_set_u64(td, 432, 7599387201283978339) in
   let s36 = mh_sb(td, 440, 99) in
   let s37 = mh_sb(td, 441, 101) in
   let s38 = mh_sb(td, 442, 0) in
-  let w39 = mh_wr64(td, 512, 8320808433912931631) in
-  let w40 = mh_wr64(td, 520, 8320808433929250164) in
-  let w41 = mh_wr64(td, 528, 8534995789211854196) in
-  let w42 = mh_wr64(td, 536, 7021797314963272293) in
-  let w43 = mh_wr64(td, 544, 7886978752388621671) in
-  let w44 = mh_wr64(td, 552, 7018413018159590768) in
-  let w45 = mh_wr64(td, 560, 8243114992659756131) in
+  let w39 = buf_set_u64(td, 512, 8320808433912931631) in
+  let w40 = buf_set_u64(td, 520, 8320808433929250164) in
+  let w41 = buf_set_u64(td, 528, 8534995789211854196) in
+  let w42 = buf_set_u64(td, 536, 7021797314963272293) in
+  let w43 = buf_set_u64(td, 544, 7886978752388621671) in
+  let w44 = buf_set_u64(td, 552, 7018413018159590768) in
+  let w45 = buf_set_u64(td, 560, 8243114992659756131) in
   let s46 = mh_sb(td, 568, 0) in
   let s47 = mh_sb(td, 640, 115) in
   let s48 = mh_sb(td, 641, 99) in
@@ -6131,7 +6131,7 @@ effect(mmap) fn tap_init_data_a(td:int) -> int =
   let s58 = mh_sb(td, 676, 115) in
   let s59 = mh_sb(td, 677, 34) in
   let s60 = mh_sb(td, 678, 0) in
-  let w61 = mh_wr64(td, 704, 8751164148550038306) in
+  let w61 = buf_set_u64(td, 704, 8751164148550038306) in
   let s62 = mh_sb(td, 712, 34) in
   let s63 = mh_sb(td, 713, 0) in
   let g1 = (w1 + w2 + w3 + w4 + w5 + s6 + s7 + s8 + s9 + s10 + s11 + w12 + w13 + w14 + w15 + s16 + s17 + s18 + w19 + w20 + w21 + w22 + w23 + w24) & 0 in
@@ -6140,32 +6140,32 @@ effect(mmap) fn tap_init_data_a(td:int) -> int =
   (g1 + g2 + g3) & 0;
 
 effect(mmap) fn tap_init_data_b(td:int) -> int =
-  let w1 = mh_wr64(td, 768, 5283938703537884500) in
-  let w2 = mh_wr64(td, 776, 4995143307073110342) in
-  let w3 = mh_wr64(td, 784, 8007492806875106374) in
+  let w1 = buf_set_u64(td, 768, 5283938703537884500) in
+  let w2 = buf_set_u64(td, 776, 4995143307073110342) in
+  let w3 = buf_set_u64(td, 784, 8007492806875106374) in
   let s4 = mh_sb(td, 792, 107) in
   let s5 = mh_sb(td, 793, 61) in
   let s6 = mh_sb(td, 794, 0) in
-  let w7 = mh_wr64(td, 832, 8025259953463848992) in
+  let w7 = buf_set_u64(td, 832, 8025259953463848992) in
   let s8 = mh_sb(td, 840, 107) in
   let s9 = mh_sb(td, 841, 61) in
   let s10 = mh_sb(td, 842, 0) in
-  let w11 = mh_wr64(td, 864, 7882821499124462895) in
+  let w11 = buf_set_u64(td, 864, 7882821499124462895) in
   let s12 = mh_sb(td, 872, 97) in
   let s13 = mh_sb(td, 873, 61) in
   let s14 = mh_sb(td, 874, 0) in
-  let w15 = mh_wr64(td, 896, 8606223167211530272) in
+  let w15 = buf_set_u64(td, 896, 8606223167211530272) in
   let s16 = mh_sb(td, 904, 115) in
   let s17 = mh_sb(td, 905, 61) in
   let s18 = mh_sb(td, 906, 0) in
-  let w19 = mh_wr64(td, 928, 7887337176204142624) in
+  let w19 = buf_set_u64(td, 928, 7887337176204142624) in
   let s20 = mh_sb(td, 936, 109) in
   let s21 = mh_sb(td, 937, 97) in
   let s22 = mh_sb(td, 938, 114) in
   let s23 = mh_sb(td, 939, 121) in
   let s24 = mh_sb(td, 940, 61) in
   let s25 = mh_sb(td, 941, 0) in
-  let w26 = mh_wr64(td, 960, 6877671075688573984) in
+  let w26 = buf_set_u64(td, 960, 6877671075688573984) in
   let s27 = mh_sb(td, 968, 98) in
   let s28 = mh_sb(td, 969, 121) in
   let s29 = mh_sb(td, 970, 116) in
@@ -6186,20 +6186,20 @@ effect(mmap) fn tap_init_data_b(td:int) -> int =
   let s44 = mh_sb(td, 1013, 0) in
   let s45 = mh_sb(td, 1024, 10) in
   let s46 = mh_sb(td, 1025, 0) in
-  let w47 = mh_wr64(td, 1056, 5283938703537884500) in
-  let w48 = mh_wr64(td, 1064, 4995143307073110342) in
-  let w49 = mh_wr64(td, 1072, 6007613097345895494) in
-  let w50 = mh_wr64(td, 1080, 4419248691589041221) in
-  let w51 = mh_wr64(td, 1088, 4425753243449246032) in
+  let w47 = buf_set_u64(td, 1056, 5283938703537884500) in
+  let w48 = buf_set_u64(td, 1064, 4995143307073110342) in
+  let w49 = buf_set_u64(td, 1072, 6007613097345895494) in
+  let w50 = buf_set_u64(td, 1080, 4419248691589041221) in
+  let w51 = buf_set_u64(td, 1088, 4425753243449246032) in
   let s52 = mh_sb(td, 1096, 53) in
   let s53 = mh_sb(td, 1097, 47) in
   let s54 = mh_sb(td, 1098, 53) in
   let s55 = mh_sb(td, 1099, 10) in
   let s56 = mh_sb(td, 1100, 0) in
-  let w57 = mh_wr64(td, 1120, 5283938703537884500) in
-  let w58 = mh_wr64(td, 1128, 4995143307073110342) in
-  let w59 = mh_wr64(td, 1136, 6007613097345895494) in
-  let w60 = mh_wr64(td, 1144, 4419248691589041221) in
+  let w57 = buf_set_u64(td, 1120, 5283938703537884500) in
+  let w58 = buf_set_u64(td, 1128, 4995143307073110342) in
+  let w59 = buf_set_u64(td, 1136, 6007613097345895494) in
+  let w60 = buf_set_u64(td, 1144, 4419248691589041221) in
   let s61 = mh_sb(td, 1152, 70) in
   let s62 = mh_sb(td, 1153, 65) in
   let s63 = mh_sb(td, 1154, 73) in
@@ -6212,19 +6212,19 @@ effect(mmap) fn tap_init_data_b(td:int) -> int =
   (g1 + g2 + g3) & 0;
 
 effect(mmap) fn tap_init_data_c(td:int) -> int =
-  let w1 = mh_wr64(td, 1216, 7020378893159965307) in
-  let w2 = mh_wr64(td, 1224, 8606222904024185378) in
-  let w3 = mh_wr64(td, 1232, 8296242243043992179) in
-  let w4 = mh_wr64(td, 1240, 4189044135575776629) in
-  let w5 = mh_wr64(td, 1248, 2462396122507846267) in
-  let w6 = mh_wr64(td, 1256, 2477861793166926434) in
+  let w1 = buf_set_u64(td, 1216, 7020378893159965307) in
+  let w2 = buf_set_u64(td, 1224, 8606222904024185378) in
+  let w3 = buf_set_u64(td, 1232, 8296242243043992179) in
+  let w4 = buf_set_u64(td, 1240, 4189044135575776629) in
+  let w5 = buf_set_u64(td, 1248, 2462396122507846267) in
+  let w6 = buf_set_u64(td, 1256, 2477861793166926434) in
   let s7 = mh_sb(td, 1264, 58) in
   let s8 = mh_sb(td, 1265, 48) in
   let s9 = mh_sb(td, 1266, 125) in
   let s10 = mh_sb(td, 1267, 125) in
   let s11 = mh_sb(td, 1268, 0) in
-  let w12 = mh_wr64(td, 1312, 7020378893159965307) in
-  let w13 = mh_wr64(td, 1320, 8606222904024250914) in
+  let w12 = buf_set_u64(td, 1312, 7020378893159965307) in
+  let w13 = buf_set_u64(td, 1320, 8606222904024250914) in
   let s14 = mh_sb(td, 1328, 115) in
   let s15 = mh_sb(td, 1329, 34) in
   let s16 = mh_sb(td, 1330, 58) in
@@ -6239,7 +6239,7 @@ effect(mmap) fn tap_init_data_c(td:int) -> int =
   let s25 = mh_sb(td, 1380, 97) in
   let s26 = mh_sb(td, 1381, 100) in
   let s27 = mh_sb(td, 1382, 0) in
-  let w28 = mh_wr64(td, 1392, 8097881352087368751) in
+  let w28 = buf_set_u64(td, 1392, 8097881352087368751) in
   let s29 = mh_sb(td, 1400, 45) in
   let s30 = mh_sb(td, 1401, 111) in
   let s31 = mh_sb(td, 1402, 107) in
@@ -6249,18 +6249,18 @@ effect(mmap) fn tap_init_data_c(td:int) -> int =
   let s35 = mh_sb(td, 1410, 46) in
   let s36 = mh_sb(td, 1411, 98) in
   let s37 = mh_sb(td, 1412, 0) in
-  let w38 = mh_wr64(td, 1424, 27636423107502383) in
-  let w39 = mh_wr64(td, 1440, 8241918753960635693) in
-  let w40 = mh_wr64(td, 1448, 8083244876384594292) in
-  let w41 = mh_wr64(td, 1456, 8388068008465425778) in
+  let w38 = buf_set_u64(td, 1424, 27636423107502383) in
+  let w39 = buf_set_u64(td, 1440, 8241918753960635693) in
+  let w40 = buf_set_u64(td, 1448, 8083244876384594292) in
+  let w41 = buf_set_u64(td, 1456, 8388068008465425778) in
   let s42 = mh_sb(td, 1464, 45) in
   let s43 = mh_sb(td, 1465, 102) in
   let s44 = mh_sb(td, 1466, 111) in
   let s45 = mh_sb(td, 1467, 111) in
   let s46 = mh_sb(td, 1468, 0) in
-  let w47 = mh_wr64(td, 1488, 8243112767786331437) in
-  let w48 = mh_wr64(td, 1496, 7954878057845450029) in
-  let w49 = mh_wr64(td, 1504, 7811042145903409507) in
+  let w47 = buf_set_u64(td, 1488, 8243112767786331437) in
+  let w48 = buf_set_u64(td, 1496, 7954878057845450029) in
+  let w49 = buf_set_u64(td, 1504, 7811042145903409507) in
   let s50 = mh_sb(td, 1512, 105) in
   let s51 = mh_sb(td, 1513, 103) in
   let s52 = mh_sb(td, 1514, 104) in
@@ -6283,7 +6283,7 @@ effect(mmap, write) fn tap_err64(tb:int) -> int =
   64 + (w & 0);
 
 effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
-  let st = mh_rd64(tb, 3584) in
+  let st = buf_u64(tb, 3584) in
   st != 0 ? tb : (
     let c = mh_gb(tb, 384 + i) in
     c == 0 ? tb + (mh_wr64(tb, 3584, 1) & 0) : (
@@ -6293,15 +6293,15 @@ effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
   );
 
 effect(mmap) fn tap_is_prefix(tb:int) -> int =
-  let z = mh_wr64(tb, 3584, 0) in
+  let z = buf_set_u64(tb, 3584, 0) in
   let r = iterate(tap_is_prefix_step, 26, tb + (z & 0)) in
-  let st = mh_rd64(tb, 3584) in
+  let st = buf_u64(tb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
-  let base = mh_rd64(tb, 3592) in
-  let found = mh_rd64(tb, 3600) in
-  let done = mh_rd64(tb, 3608) in
+  let base = buf_u64(tb, 3592) in
+  let found = buf_u64(tb, 3600) in
+  let done = buf_u64(tb, 3608) in
   (found != 0 || done != 0) ? tb : (
     let c0 = mh_gb(tb, base + i) in
     c0 == 0 ? tb + (mh_wr64(tb, 3608, 1) & 0) : (
@@ -6318,11 +6318,11 @@ effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
   );
 
 effect(mmap) fn tap_has_dotdot(tb:int, off:int) -> int =
-  let z0 = mh_wr64(tb, 3592, off) in
-  let z1 = mh_wr64(tb, 3600, 0) in
-  let z2 = mh_wr64(tb, 3608, 0) in
+  let z0 = buf_set_u64(tb, 3592, off) in
+  let z1 = buf_set_u64(tb, 3600, 0) in
+  let z2 = buf_set_u64(tb, 3608, 0) in
   let r = iterate(tap_has_dotdot_step, 240, tb + ((z0 + z1 + z2) & 0)) in
-  let found = mh_rd64(tb, 3600) in
+  let found = buf_u64(tb, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
 effect(mmap, openat, read, write, close) fn tap_run(tb:int, root_off:int) -> int =
@@ -6344,7 +6344,7 @@ effect(mmap, openat, read, write, close) fn tap_run(tb:int, root_off:int) -> int
   let has_rows = led_len > 0 ? dep_contains(td, 8192, led_len, 672) : 0 in
   let has_summary = led_len > 0 ? dep_contains(td, 8192, led_len, 704) : 0 in
   let ok = (paths_ok == 5 && led_len > 0 && schema == 1 && has_rows == 1 && has_summary == 1) ? 1 : 0 in
-  let z0 = mh_wr64(td, 4096, 0) in
+  let z0 = buf_set_u64(td, 4096, 0) in
   let o0 = ugp_out_cstr(td, 768) in
   let o1 = ugp_out_cstr(td, ok == 1 ? 992 : 1008) in
   let o2 = ugp_out_cstr(td, 832) in
@@ -6358,7 +6358,7 @@ effect(mmap, openat, read, write, close) fn tap_run(tb:int, root_off:int) -> int
   let oa = ugp_out_cstr(td, 960) in
   let ob = ugp_out_uint(td, led_len > 0 ? led_len : 0) in
   let oc = ugp_out_cstr(td, 1024) in
-  let out_len = mh_rd64(td, 4096) in
+  let out_len = buf_u64(td, 4096) in
   let w = sys_write(1, td + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + w) & 0);
 
@@ -6503,15 +6503,15 @@ effect(mmap) fn vtp_is_prefix(b:int) -> int =
   mh_gb(b, 530) == 116 ? 1 : 0;
 
 effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
-  let src = mh_rd64(b, 3000) in
-  let dst = mh_rd64(b, 3008) in
-  let pos = mh_rd64(b, 3016) in
-  let done = mh_rd64(b, 3024) in
+  let src = buf_u64(b, 3000) in
+  let dst = buf_u64(b, 3008) in
+  let pos = buf_u64(b, 3016) in
+  let done = buf_u64(b, 3024) in
   let r = done != 0 ? 0 : (
     let c = mh_gb(b, src + i) in
     c == 0 || pos >= 240 ? mh_wr64(b, 3024, 1) : (
       let s1 = mh_sb(b, dst + pos, c) in
-      let s2 = mh_wr64(b, 3016, pos + 1) in
+      let s2 = buf_set_u64(b, 3016, pos + 1) in
       (s1 + s2) & 0
     )
   ) in
@@ -6519,17 +6519,17 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
 
 effect(mmap) fn vtp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> int =
   let r0 = mh_gb(b, root_off) in
-  let p0 = mh_wr64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
+  let p0 = buf_set_u64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
   let c1 = r0 == 0 ? 0 : iterate(vtp_cp_step, 120, b) in
-  let p1 = mh_wr64(b, 3000, rel_off) + mh_wr64(b, 3024, 0) in
+  let p1 = buf_set_u64(b, 3000, rel_off) + mh_wr64(b, 3024, 0) in
   let c2 = iterate(vtp_cp_step, 120, b) in
-  let end_pos = mh_rd64(b, 3016) in
+  let end_pos = buf_u64(b, 3016) in
   let z = mh_sb(b, dst_off + end_pos, 0) in
   end_pos + ((p0 + c1 + p1 + c2 + z) & 0);
 
 effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
-  let n = mh_rd64(b, 3032) in
-  let found = mh_rd64(b, 3040) in
+  let n = buf_u64(b, 3032) in
+  let found = buf_u64(b, 3040) in
   let r = found != 0 || i + 7 > n ? 0 : (
     let o = 32768 + i in
     let c0 = mh_gb(b, o) in
@@ -6545,13 +6545,13 @@ effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
   b + (r & 0);
 
 effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
-  let q = mh_wr64(b, 3032, len) + mh_wr64(b, 3040, 0) in
+  let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
     mh_wr64(b, 3000, off) + mh_wr64(b, 3008, 32768) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, 0) +
     iterate(vtp_cp_step, 120, b)
   ) in
   let r = iterate(vtp_scan_step, 65536, b) in
-  mh_rd64(b, 3040) + ((q + st + r) & 0);
+  buf_u64(b, 3040) + ((q + st + r) & 0);
 
 effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
   let rel_off = 2048 + idx * 128 in
@@ -6572,18 +6572,18 @@ effect(io, mmap) fn vtp_read_policy(b:int, root_off:int) -> int =
   );
 
 effect(mmap) fn vtp_dig_step(b:int, i:int) -> int =
-  let v = mh_rd64(b, 3056) in
+  let v = buf_u64(b, 3056) in
   let r = v <= 0 ? 0 : (
     let d = v % 10 in
     let s1 = mh_sb(b, 3600 + i, 48 + d) in
-    let s2 = mh_wr64(b, 3056, v / 10) in
-    let s3 = mh_wr64(b, 3048, i + 1) in
+    let s2 = buf_set_u64(b, 3056, v / 10) in
+    let s3 = buf_set_u64(b, 3048, i + 1) in
     (s1 + s2 + s3) & 0
   ) in
   b + (r & 0);
 
 effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
-  let n = mh_rd64(b, 3064) in
+  let n = buf_u64(b, 3064) in
   let j = n - 1 - i in
   let r = i >= j ? 0 : (
     let a = mh_gb(b, 3600 + i) in
@@ -6594,13 +6594,13 @@ effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
 
 effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
   let q = val <= 0 ? (mh_sb(b, 3600, 48) + mh_sb(b, 3601, 0) + mh_wr64(b, 3048, 1)) : (
-    let s1 = mh_wr64(b, 3056, val) + mh_wr64(b, 3048, 0) in
+    let s1 = buf_set_u64(b, 3056, val) + mh_wr64(b, 3048, 0) in
     let r = iterate(vtp_dig_step, 20, b) in
-    let n = mh_rd64(b, 3048) in
+    let n = buf_u64(b, 3048) in
     let z = mh_sb(b, 3600 + n, 0) in
     (s1 + r + z) & 0
   ) in
-  let n2 = mh_rd64(b, 3048) in
+  let n2 = buf_u64(b, 3048) in
   let rev = n2 <= 1 ? 0 : (
     mh_wr64(b, 3064, n2) + iterate(vtp_rev_step, 20, b)
   ) in
@@ -6764,8 +6764,8 @@ effect(mmap) fn tgp_is_prefix(b:int) -> int =
 
 
 effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
-  let n = mh_rd64(b, 3032) in
-  let found = mh_rd64(b, 3040) in
+  let n = buf_u64(b, 3032) in
+  let found = buf_u64(b, 3040) in
   let r = found != 0 || i + 10 > n ? 0 : (
     let o = 32768 + i in
     (mh_gb(b, o) == 116 && mh_gb(b, o + 1) == 109 && mh_gb(b, o + 2) == 112 &&
@@ -6777,13 +6777,13 @@ effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   b + (r & 0);
 
 effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
-  let q = mh_wr64(b, 3032, len) + mh_wr64(b, 3040, 0) in
+  let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
     mh_wr64(b, 3000, off) + mh_wr64(b, 3008, 32768) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, 0) +
     iterate(vtp_cp_step, 120, b)
   ) in
   let r = iterate(tgp_scan_step, 65536, b) in
-  mh_rd64(b, 3040) + ((q + st + r) & 0);
+  buf_u64(b, 3040) + ((q + st + r) & 0);
 
 
 
@@ -6915,9 +6915,9 @@ effect(mmap) fn hcp_is_prefix(b:int) -> int =
   mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 104 && mh_gb(b, 515) == 111 && mh_gb(b, 516) == 115 && mh_gb(b, 517) == 116 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 99 && mh_gb(b, 520) == 97 && mh_gb(b, 521) == 99 && mh_gb(b, 522) == 104 && mh_gb(b, 523) == 101 && mh_gb(b, 524) == 45 && mh_gb(b, 525) == 112 && mh_gb(b, 526) == 114 && mh_gb(b, 527) == 101 && mh_gb(b, 528) == 102 && mh_gb(b, 529) == 108 && mh_gb(b, 530) == 105 && mh_gb(b, 531) == 103 && mh_gb(b, 532) == 104 && mh_gb(b, 533) == 116 ? 1 : 0;
 
 effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
-  let found = mh_rd64(b, 3040) in
-  let off = mh_rd64(b, 3032) in
-  let lim = mh_rd64(b, 3072) in
+  let found = buf_u64(b, 3040) in
+  let off = buf_u64(b, 3032) in
+  let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (mh_gb(b, p + 0) == 104 && mh_gb(b, p + 1) == 111 && mh_gb(b, p + 2) == 115 && mh_gb(b, p + 3) == 116 && mh_gb(b, p + 4) == 95 && mh_gb(b, p + 5) == 99 && mh_gb(b, p + 6) == 97 && mh_gb(b, p + 7) == 99 && mh_gb(b, p + 8) == 104 && mh_gb(b, p + 9) == 101 && mh_gb(b, p + 10) == 95 && mh_gb(b, p + 11) == 99 && mh_gb(b, p + 12) == 111 && mh_gb(b, p + 13) == 111 && mh_gb(b, p + 14) == 108 && mh_gb(b, p + 15) == 100 && mh_gb(b, p + 16) == 111 && mh_gb(b, p + 17) == 119 && mh_gb(b, p + 18) == 110 && mh_gb(b, p + 19) == 95 && mh_gb(b, p + 20) == 115 && mh_gb(b, p + 21) == 101 && mh_gb(b, p + 22) == 99 && mh_gb(b, p + 23) == 111 && mh_gb(b, p + 24) == 110 && mh_gb(b, p + 25) == 100 && mh_gb(b, p + 26) == 115) ?
@@ -6928,9 +6928,9 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
 effect(mmap) fn hcp_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 27 in
   lim < 0 ? 0 : (
-    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
     let r = iterate(hcp_scan_step, 32768, b) in
-    mh_rd64(b, 3040) + ((q + r) & 0)
+    buf_u64(b, 3040) + ((q + r) & 0)
   );
 
 effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
@@ -7058,9 +7058,9 @@ effect(mmap) fn msm_is_prefix(b:int) -> int =
 
 /// Single iterate step scanning policy bytes for mailbox_external_recovery_required.
 effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
-  let found = mh_rd64(b, 3040) in
-  let off = mh_rd64(b, 3032) in
-  let lim = mh_rd64(b, 3072) in
+  let found = buf_u64(b, 3040) in
+  let off = buf_u64(b, 3032) in
+  let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (mh_gb(b, p + 0) == 109 && mh_gb(b, p + 1) == 97 && mh_gb(b, p + 2) == 105 && mh_gb(b, p + 3) == 108 && mh_gb(b, p + 4) == 98 && mh_gb(b, p + 5) == 111 && mh_gb(b, p + 6) == 120 && mh_gb(b, p + 7) == 95 && mh_gb(b, p + 8) == 101 && mh_gb(b, p + 9) == 120 && mh_gb(b, p + 10) == 116 && mh_gb(b, p + 11) == 101 && mh_gb(b, p + 12) == 114 && mh_gb(b, p + 13) == 110 && mh_gb(b, p + 14) == 97 && mh_gb(b, p + 15) == 108 && mh_gb(b, p + 16) == 95 && mh_gb(b, p + 17) == 114 && mh_gb(b, p + 18) == 101 && mh_gb(b, p + 19) == 99 && mh_gb(b, p + 20) == 111 && mh_gb(b, p + 21) == 118 && mh_gb(b, p + 22) == 101 && mh_gb(b, p + 23) == 114 && mh_gb(b, p + 24) == 121 && mh_gb(b, p + 25) == 95 && mh_gb(b, p + 26) == 114 && mh_gb(b, p + 27) == 101 && mh_gb(b, p + 28) == 113 && mh_gb(b, p + 29) == 117 && mh_gb(b, p + 30) == 105 && mh_gb(b, p + 31) == 114 && mh_gb(b, p + 32) == 101 && mh_gb(b, p + 33) == 100) ?
@@ -7072,9 +7072,9 @@ effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
 effect(mmap) fn msm_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 34 in
   lim < 0 ? 0 : (
-    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
     let r = iterate(msm_scan_step, 32768, b) in
-    mh_rd64(b, 3040) + ((q + r) & 0)
+    buf_u64(b, 3040) + ((q + r) & 0)
   );
 
 /// Runs read-only O_NOFOLLOW verification of the 5 mail-storage-monitor contract paths and policy.yaml.
@@ -7205,9 +7205,9 @@ effect(mmap) fn mbp_is_prefix(b:int) -> int =
 
 /// Single iterate step scanning browser_idle_park.py bytes for DEFAULT_CDP_URL.
 effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
-  let found = mh_rd64(b, 3040) in
-  let off = mh_rd64(b, 3032) in
-  let lim = mh_rd64(b, 3072) in
+  let found = buf_u64(b, 3040) in
+  let off = buf_u64(b, 3032) in
+  let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (mh_gb(b, p + 0) == 68 && mh_gb(b, p + 1) == 69 && mh_gb(b, p + 2) == 70 && mh_gb(b, p + 3) == 65 && mh_gb(b, p + 4) == 85 && mh_gb(b, p + 5) == 76 && mh_gb(b, p + 6) == 84 && mh_gb(b, p + 7) == 95 && mh_gb(b, p + 8) == 67 && mh_gb(b, p + 9) == 68 && mh_gb(b, p + 10) == 80 && mh_gb(b, p + 11) == 95 && mh_gb(b, p + 12) == 85 && mh_gb(b, p + 13) == 82 && mh_gb(b, p + 14) == 76) ?
@@ -7219,9 +7219,9 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
 effect(mmap) fn mbp_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 15 in
   lim < 0 ? 0 : (
-    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
     let r = iterate(mbp_scan_step, 32768, b) in
-    mh_rd64(b, 3040) + ((q + r) & 0)
+    buf_u64(b, 3040) + ((q + r) & 0)
   );
 
 /// Runs read-only O_NOFOLLOW verification of the 5 mexc-browser-idle-park contract paths and script key.
@@ -7352,9 +7352,9 @@ effect(mmap) fn mxb_is_prefix(b:int) -> int =
 
 /// Single iterate step scanning run_bot.sh bytes for MEXC_GLOBAL_LOCK_HELD.
 effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
-  let found = mh_rd64(b, 3040) in
-  let off = mh_rd64(b, 3032) in
-  let lim = mh_rd64(b, 3072) in
+  let found = buf_u64(b, 3040) in
+  let off = buf_u64(b, 3032) in
+  let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (mh_gb(b, p + 0) == 77 && mh_gb(b, p + 1) == 69 && mh_gb(b, p + 2) == 88 && mh_gb(b, p + 3) == 67 && mh_gb(b, p + 4) == 95 && mh_gb(b, p + 5) == 71 && mh_gb(b, p + 6) == 76 && mh_gb(b, p + 7) == 79 && mh_gb(b, p + 8) == 66 && mh_gb(b, p + 9) == 65 && mh_gb(b, p + 10) == 76 && mh_gb(b, p + 11) == 95 && mh_gb(b, p + 12) == 76 && mh_gb(b, p + 13) == 79 && mh_gb(b, p + 14) == 67 && mh_gb(b, p + 15) == 75 && mh_gb(b, p + 16) == 95 && mh_gb(b, p + 17) == 72 && mh_gb(b, p + 18) == 69 && mh_gb(b, p + 19) == 76 && mh_gb(b, p + 20) == 68) ?
@@ -7366,9 +7366,9 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
 effect(mmap) fn mxb_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 21 in
   lim < 0 ? 0 : (
-    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
     let r = iterate(mxb_scan_step, 32768, b) in
-    mh_rd64(b, 3040) + ((q + r) & 0)
+    buf_u64(b, 3040) + ((q + r) & 0)
   );
 
 /// Runs read-only O_NOFOLLOW verification of the 5 non-secret mexc-bot contract paths and lock guard token.
