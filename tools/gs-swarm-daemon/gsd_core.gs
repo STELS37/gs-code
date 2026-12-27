@@ -11,6 +11,7 @@ import "gsd_cli_common.gs"
 
 
 
+/// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
   let l0 = gsd_c_put_u32_le(base, off, v) in
   let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
@@ -18,6 +19,7 @@ effect(mmap) fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
 
 
 
+/// Probes OCC table entries recursively for a matching key.
 effect(mmap) fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
@@ -29,6 +31,7 @@ effect(mmap) fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
+/// Looks up a symbol key in the OCC state table.
 effect(mmap) fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
   let st = mem + 49600 in
   let start = (key * 2654435761) & 1023 in
@@ -43,6 +46,7 @@ effect(mmap) fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
 //   +0: heads_base, +8: tbl_base, +16: key, +24: expect_ver,
 //   +32: lane, +40: payload, +48: rec_buf (0 to skip logging), +56: rec_cnt_off
 // Returns 0 on commit success, 12 on OCC version conflict, 17 if table full
+/// Commits an optimistic-concurrency update if the version matches.
 effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
   let heads_base = gsd_c_get_u64_le(req, 0) in
   let tbl_base = gsd_c_get_u64_le(req, 8) in
@@ -76,6 +80,7 @@ effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
   let rwc = rec_buf > 0 ? gsd_put_u64_le(mem, rec_cnt_off, rc + 1) : 0 in
   (w0 + w1 + w2 + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
+/// Folds one shard digest into the running tree head recursively.
 effect(mmap) fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
   let heads = gsd_c_get_u64_le(st, 0) in
   let acc = gsd_c_get_u64_le(st, 8) in
@@ -84,6 +89,7 @@ effect(mmap) fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
   let w = gsd_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
 
+/// Computes the aggregate Merkle-style tree head digest.
 effect(mmap) fn gsd_tree_head(mem:int, heads_base:int) -> int =
   let st = mem + 49664 in
   let s0 = gsd_put_u64_le(st, 0, heads_base) in
@@ -92,6 +98,7 @@ effect(mmap) fn gsd_tree_head(mem:int, heads_base:int) -> int =
   gsd_c_get_u64_le(st, 8) + (run & 0);
 
 // Advisory TTL-lease table (256 slots at mem + 32768)
+/// Scans the lease table recursively for a matching owner key.
 effect(mmap) fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
@@ -103,6 +110,7 @@ effect(mmap) fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
+/// Looks up an active lease slot by key.
 effect(mmap) fn gsd_lease_find(mem:int, key:int) -> int =
   let st = mem + 49728 in
   let start = (key * 40503) & 255 in
@@ -113,11 +121,13 @@ effect(mmap) fn gsd_lease_find(mem:int, key:int) -> int =
   let run = iterate(gsd_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
+/// Returns the current monotonic timestamp in seconds.
 effect(mmap, clock_gettime) fn gsd_now_sec(mem:int) -> int =
   let ts = mem + 49216 in
   let r = sys_clock_gettime(1, ts) in
   r == 0 ? gsd_c_get_u64_le(ts, 0) : 0;
 
+/// Attempts to acquire or renew a timed shard lease.
 effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
   let now = gsd_now_sec(mem) in
   let slot = gsd_lease_find(mem, key) in
@@ -128,6 +138,7 @@ effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, tt
   let w2 = gsd_put_u64_le(off, 16, now + ttl_sec) in
   1 + ((w0 + w1 + w2) & 0);
 
+/// Reports whether a shard lease is currently active and unexpired.
 effect(mmap) fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
   let slot = gsd_lease_find(mem, key) in
   slot < 0 ? 0 :
@@ -138,6 +149,7 @@ effect(mmap) fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
   exp > check_sec ? 1 : 0;
 
 // Commit 128 disjoint-shard symbols (keys 1..128, 2 per shard across 64 shards)
+/// Commits a batch of 128 synthetic transactions recursively.
 effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_c_get_u64_le(st, 0) in
   let req = mem + 50240 in
@@ -155,6 +167,7 @@ effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   st + ((w + extra) & 0);
 
 // Replay txlog records into zeroed recovery tables at mem+53248 / mem+53760
+/// Replays one transaction log record recursively.
 effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_c_get_u64_le(st, 0) in
   let buf = gsd_c_get_u64_le(st, 8) in
@@ -176,12 +189,14 @@ effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let w = rc == 0 ? gsd_put_u64_le(st, 16, ok + 1) : 0 in
   st + ((w + extra) & 0);
 
+/// Writes the default txlog path literal into the buffer.
 effect(mmap) fn gsd_write_path(p:int) -> int =
   let b23_u0 = gsd_c_pack8(p, 0, 7238242479561864239, 8) in
   let b23_u1 = gsd_c_pack8(p, 8, 8679667271166026591, 8) in
   let b23 = gsd_c_pack8(p, 16, 31078117844414316, 8) in
   (b23_u0 + b23_u1 + b23) & 0;
 
+/// Persists the current transaction log buffer to disk.
 effect(mmap, openat, write, fsync, close) fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
   let wp = gsd_write_path(p) in
@@ -193,6 +208,7 @@ effect(mmap, openat, write, fsync, close) fn gsd_txlog_persist(mem:int, rec_coun
   let cl = sys_close(fd + (fs & 0)) in
   nw == nbytes ? 1 : (0 + ((wp + cl) & 0));
 
+/// Loads and replays the persisted transaction log on startup.
 effect(mmap, openat, read, close) fn gsd_txlog_recover(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
   let fd = sys_openat(0 - 100, p, 655360, 0) in
@@ -209,6 +225,7 @@ effect(mmap, openat, read, close) fn gsd_txlog_recover(mem:int, rec_count:int) -
   gsd_c_get_u64_le(st, 16) + ((run + cl) & 0);
 
 // Real TCP loopback bind+listen+connect handshake on 127.0.0.1:19473 (port bytes: 76, 17)
+/// Performs a minimal loopback TCP handshake probe.
 effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
   let sa = mem + 49248 in
   let z0 = gsd_put_u64_le(sa, 0, 0) in
@@ -226,6 +243,7 @@ effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
   let cl2 = sys_close(srv) in
   (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
+/// Extracts decimal digits of a u64 into scratch storage recursively.
 effect(mmap) fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let v = gsd_c_get_u64_le(st, 0) in
   let pos = gsd_c_get_u64_le(st, 8) in
@@ -237,6 +255,7 @@ effect(mmap) fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let wp = gsd_put_u64_le(st, 8, pos + 1) in
   st + ((wb + wv + wp + extra) & 0);
 
+/// Formats an unsigned 64-bit integer followed by a newline.
 effect(mmap, write) fn gsd_emit_u64_nl(mem:int, val:int) -> int =
   let st = mem + 50048 in
   let buf = mem + 50112 in
@@ -250,6 +269,7 @@ effect(mmap, write) fn gsd_emit_u64_nl(mem:int, val:int) -> int =
   let w2 = sys_write(1, buf + 32, 1) in
   (run + nl + w1 + w2) & 0;
 
+/// Writes a key=value diagnostic metric pair to stdout.
 effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let buf = mem + 50000 in
   let b0 = buf_set_byte(buf, 0, c0) in
@@ -260,12 +280,14 @@ effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> 
   let wn = gsd_emit_u64_nl(mem, val) in
   (b0 + b1 + b2 + b3 + w + wn) & 0;
 
+/// Writes the gsd core verification PASS status line.
 effect(mmap, write) fn gsd_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
   let b6 = gsd_c_pack8(buf, 0, 2897554039919431, 7) in
   let w = sys_write(1, buf, 7) in
   (b6 + w) & 0;
 
+/// Entry point for the gsd swarm daemon core self-test.
 effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let st = mem + 49792 in

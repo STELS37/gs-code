@@ -17,24 +17,30 @@
 // Composed with std/session_loop.gs at build time (zero edit to shared std/manifest.tsv).
 
 effect(mmap)
+/// Reads a game session state word by index.
 fn w33_game_sessi_2_gs_get(buf:int, idx:int) -> int =
   sloop_rd_i32(buf, idx * 4);
 
 effect(mmap)
+/// Writes a game session state word by index.
 fn w33_game_sessi_2_gs_set(buf:int, idx:int, v:int) -> int =
   sloop_wr_i32(buf, idx * 4, v);
 
+/// Returns the absolute value of a signed integer.
 fn g_abs(x:int) -> int =
   x < 0 ? (0 - x) : x;
 
+/// Clamps an integer value within inclusive min and max bounds.
 fn g_clamp(x:int, lo:int, hi:int) -> int =
   x < lo ? lo : (x > hi ? hi : x);
 
+/// Advances the deterministic game PRNG seed.
 fn g_next_seed(seed:int) -> int =
   let s = seed < 0 ? (0 - seed) : seed in
   let s2 = s % 1000003 in
   (s2 * 757 + 12347) % 1000003;
 
+/// Computes a deterministic hash over the current game state.
 fn g_state_hash(ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
                 tx:int, ty:int, score:int, combo:int, seed:int, cols:int) -> int =
   let h0 = 17 in
@@ -52,9 +58,11 @@ fn g_state_hash(ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
   let h12 = (h11 * 31 + seed) % 1000000007 in
   (h12 * 31 + cols) % 1000000007;
 
+/// Checks whether a controller input axis value is within range.
 fn g_valid_axis(v:int) -> int =
   (v == -1 || v == 0 || v == 1) ? 1 : 0;
 
+/// Validates invariants of the current v2 game session state.
 fn g_valid_state(ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
                  tx:int, ty:int, score:int, combo:int, seed:int, cols:int) -> int =
   (ver == 2 &&
@@ -72,10 +80,12 @@ fn g_valid_state(ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
    cols >= 0 && cols <= 100000000) ? 1 : 0;
 
 effect(mmap)
+/// Records an error code in the session response state.
 fn g_set_err(buf:int, code:int) -> int =
   w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, code), 24, 0);
 
 effect(mmap)
+/// Serializes the current game state record into the output buffer.
 fn g_write_state(buf:int, ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
                  tx:int, ty:int, score:int, combo:int, seed:int, cols:int, hash:int) -> int =
   let b1 = w33_game_sessi_2_gs_set(buf, 2, ver) in
@@ -94,6 +104,7 @@ fn g_write_state(buf:int, ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:
   w33_game_sessi_2_gs_set(b13, 15, hash);
 
 effect(mmap)
+/// Serializes the graphics frame summary into the output buffer.
 fn g_write_gfx(buf:int, aw:int, ah:int, px:int, py:int, hp:int,
                tx:int, ty:int, hit:int) -> int =
   let b1 = w33_game_sessi_2_gs_set(buf, 24, 3) in
@@ -110,6 +121,7 @@ fn g_write_gfx(buf:int, aw:int, ah:int, px:int, py:int, hp:int,
   w33_game_sessi_2_gs_set(b11, 35, hit == 1 ? 2 : 1);
 
 effect(mmap)
+/// Serializes the audio mix state summary into the output buffer.
 fn g_write_audio(buf:int, hit:int, combo:int) -> int =
   let cnt = hit == 1 ? (combo >= 3 ? 2 : 1) : 0 in
   let ev = hit == 1 ? (combo >= 3 ? 102 : 101) : 0 in
@@ -122,6 +134,7 @@ fn g_write_audio(buf:int, hit:int, combo:int) -> int =
   w33_game_sessi_2_gs_set(b3, 43, pitch);
 
 effect(mmap)
+/// Advances the game simulation by one deterministic input tick.
 fn g_do_step(buf:int) -> int =
   let dt = w33_game_sessi_2_gs_get(buf, 16) in
   let mx = w33_game_sessi_2_gs_get(buf, 17) in
@@ -170,6 +183,7 @@ fn g_do_step(buf:int) -> int =
     let b_o3 = w33_game_sessi_2_gs_set(b_o2, 50, nhash) in
     w33_game_sessi_2_gs_set(b_o3, 51, dt))));
 
+/// Validates a legacy v1 game session save record.
 fn g_valid_v1(magic:int, v1ver:int, v1tick:int, v1x:int, v1y:int, v1score:int) -> int =
   magic != 1446199601 ? 0 :
   (v1ver != 1 ? 0 :
@@ -179,6 +193,7 @@ fn g_valid_v1(magic:int, v1ver:int, v1tick:int, v1x:int, v1y:int, v1score:int) -
   ((v1score < 0 || v1score > 100000000) ? 0 : 1)))));
 
 effect(mmap)
+/// Migrates a validated v1 game save record to v2 format.
 fn g_do_migrate_v1_to_v2(buf:int) -> int =
   let magic = w33_game_sessi_2_gs_get(buf, 48) in
   let v1ver = w33_game_sessi_2_gs_get(buf, 49) in
@@ -198,6 +213,7 @@ fn g_do_migrate_v1_to_v2(buf:int) -> int =
    w33_game_sessi_2_gs_set(b_m1, 55, 1));
 
 effect(mmap)
+/// Validates a serialized game session record against schema rules.
 fn g_do_validate(buf:int) -> int =
   let ver = w33_game_sessi_2_gs_get(buf, 2) in
   let tick = w33_game_sessi_2_gs_get(buf, 3) in
@@ -220,6 +236,7 @@ fn g_do_validate(buf:int) -> int =
     g_set_err(buf, 4);
 
 effect(mmap)
+/// Runs built-in simulation, migration, and validation self-tests.
 fn g_do_selftest(buf:int) -> int =
   let t1 = g_clamp(-5, 0, 1000) == 0 ? 1 : 0 in
   let t2 = g_clamp(1200, 0, 1000) == 1000 ? 1 : 0 in
@@ -236,6 +253,7 @@ fn g_do_selftest(buf:int) -> int =
   w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
 
 effect(mmap)
+/// Dispatches a game session command opcode to its handler.
 fn game_dispatch(buf:int) -> int =
   let mode = w33_game_sessi_2_gs_get(buf, 0) in
   mode == 0 ? g_do_step(buf) :
@@ -251,6 +269,7 @@ fn game_dispatch(buf:int) -> int =
 //   m+640          : stop code (0=running, 1=clean EOF, 2=truncated/read err, 3=bad header, 4=write err)
 //   m+648          : frame counter
 effect(read, write, mmap)
+/// Executes one inner command-processing step in a session loop.
 fn session_inner_step(m:int, _it_i:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
   let rh = sloop_read_exact(m, 0, m + 128, 8) in
@@ -266,11 +285,13 @@ fn session_inner_step(m:int, _it_i:int) -> int =
 
 // Outer loop gives 1000 * 1000 = 1,000,000 frames max per process with zero stack growth.
 effect(read, write, mmap)
+/// Runs the outer loop over batches of game session commands.
 fn session_outer_step(m:int, _it_o:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
   iterate(session_inner_step, 1000, m);
 
 effect(read, write, mmap, exit_group)
+/// Entry point for the universal game session exam module.
 fn main() -> int =
   let m = sys_mmap_rw(4096) in
   (m <= 0) ? sys_exit(1) :
