@@ -2749,7 +2749,7 @@ fn gm_is_effect_at(buf:int, pos:int, n:int) -> int =
    buf_byte(buf, pos + 4) == 99 && buf_byte(buf, pos + 5) == 116 &&
    buf_byte(buf, pos + 6) == 40) ? 1 : 0;
 
-/// Scan source bytes to flag a top-level `fn main` without `effect(...)` on the same or previous non-empty line.
+/// Scan source bytes to flag a top-level `fn main` without `effect(...)` (skipping blank and `//` or `///` lines).
 fn gm_scan_pure_main_step(acc:int, i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
@@ -2757,13 +2757,15 @@ fn gm_scan_pure_main_step(acc:int, i:int, ctx:int) -> int =
     let prev_eff = (acc >> 1) & 1 in
     let line_start = (acc >> 2) & 1 in
     let cur_eff = (acc >> 3) & 1 in
+    let cur_cmt = (acc >> 4) & 1 in
     let c = buf_byte(buf, i) in
     c == 10 ? (
-      let next_prev = cur_eff == 1 ? 1 : (line_start == 1 ? prev_eff : 0) in
+      let next_prev = cur_eff == 1 ? 1 : ((line_start == 1 || cur_cmt == 1) ? prev_eff : 0) in
       (next_prev << 1) | 4
     ) :
     line_start == 1 ? (
       (c == 32 || c == 9 || c == 13) ? acc : (
+        (c == 47 && i + 1 < n && buf_byte(buf, i + 1) == 47) ? ((prev_eff << 1) | 16) :
         gm_is_effect_at(buf, i, n) == 1 ? 8 :
         (gm_is_fn_main_at(buf, i, n) == 1 && prev_eff == 0) ? 1 : 0
       )
