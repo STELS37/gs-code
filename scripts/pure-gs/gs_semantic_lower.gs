@@ -27,12 +27,33 @@ fn w21_619967_copy_bb_step(acc:int, i:int, b:int) -> int =
   let s = bslice_get_u32_le(b, 184) in
   acc + buf_set_byte(b, d + i, buf_byte(b, s + i));
 
+/// W21 619967 copy bb u64 step (acc, i, b) -> int.
+fn w21_619967_copy_bb_u64_step(acc:int, i:int, b:int) -> int =
+  let d = bslice_get_u32_le(b, 180) in
+  let s = bslice_get_u32_le(b, 184) in
+  let o = i * 8 in
+  acc + buf_set_u64(b, d + o, buf_u64(b, s + o));
+
 /// W21 619967 copy bb (b, dst, src, len) -> int.
 fn w21_619967_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = bslice_put_u32_le(b, 180, dst) in
-  let u1 = bslice_put_u32_le(b, 184, src) in
-  iterate(w21_619967_copy_bb_step, len + (u0 + u1) * 0, 0, b);
+  dst == src ? 0 :
+  (dst + len <= src || src + len <= dst) ? (
+    let q = len / 8 in
+    let r = len - q * 8 in
+    let u0 = bslice_put_u32_le(b, 180, dst) in
+    let u1 = bslice_put_u32_le(b, 184, src) in
+    let c0 = q > 0 ? iterate(w21_619967_copy_bb_u64_step, q + (u0 + u1) * 0, 0, b) : (u0 + u1) * 0 in
+    r > 0 ? (
+      let v0 = bslice_put_u32_le(b, 180, dst + q * 8) in
+      let v1 = bslice_put_u32_le(b, 184, src + q * 8) in
+      c0 + iterate(w21_619967_copy_bb_step, r + (v0 + v1 + c0) * 0, 0, b)
+    ) : c0
+  ) : (
+    let u0 = bslice_put_u32_le(b, 180, dst) in
+    let u1 = bslice_put_u32_le(b, 184, src) in
+    iterate(w21_619967_copy_bb_step, len + (u0 + u1) * 0, 0, b)
+  );
 
 /// W21 619967 copy ptr step (acc, i, b) -> int.
 fn w21_619967_copy_ptr_step(acc:int, i:int, b:int) -> int =
@@ -41,12 +62,26 @@ fn w21_619967_copy_ptr_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(p, i) in
   acc + buf_set_byte(b, d + i, c);
 
+/// W21 619967 copy ptr u64 step (acc, i, b) -> int.
+fn w21_619967_copy_ptr_u64_step(acc:int, i:int, b:int) -> int =
+  let d = bslice_get_u32_le(b, 180) in
+  let p = buf_u64(b, 1040) in
+  let o = i * 8 in
+  acc + buf_set_u64(b, d + o, buf_u64(p, o));
+
 /// Copy ptr (b, dst, ptr, len) -> int.
 fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
   len <= 0 ? 0 :
+  let q = len / 8 in
+  let r = len - q * 8 in
   let u0 = bslice_put_u32_le(b, 180, dst) in
   let u1 = w21_619967_wr_u64(b, 1040, ptr) in
-  iterate(w21_619967_copy_ptr_step, len + (u0 + u1) * 0, 0, b);
+  let c0 = q > 0 ? iterate(w21_619967_copy_ptr_u64_step, q + (u0 + u1) * 0, 0, b) : (u0 + u1) * 0 in
+  r > 0 ? (
+    let v0 = bslice_put_u32_le(b, 180, dst + q * 8) in
+    let v1 = w21_619967_wr_u64(b, 1040, ptr + q * 8) in
+    c0 + iterate(w21_619967_copy_ptr_step, r + (v0 + v1 + c0) * 0, 0, b)
+  ) : c0;
 
 
 
@@ -726,13 +761,28 @@ effect(mmap) fn eq_bb_step(acc:int, i:int, b:int) -> int =
   let c = bslice_get_u32_le(b, 176) in
   buf_byte(b, a + i) == buf_byte(b, c + i) ? 1 : 0;
 
+/// Loop step helper comparing 8-byte eq bb chunks.
+effect(mmap) fn eq_bb_u64_step(acc:int, i:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let a = bslice_get_u32_le(b, 172) in
+  let c = bslice_get_u32_le(b, 176) in
+  let o = i * 8 in
+  buf_u64(b, a + o) == buf_u64(b, c + o) ? 1 : 0;
+
 /// W21 619967 eq bb (b, a, al, c, cl) -> int.
 fn w21_619967_eq_bb(b:int, a:int, al:int, c:int, cl:int) -> int =
   al != cl ? 0 :
   al == 0 ? 1 :
+  let q = al / 8 in
+  let r = al - q * 8 in
   let u0 = bslice_put_u32_le(b, 172, a) in
   let u1 = bslice_put_u32_le(b, 176, c) in
-  iterate(eq_bb_step, al + (u0 + u1) * 0, 1, b);
+  let ok = q > 0 ? iterate(eq_bb_u64_step, q + (u0 + u1) * 0, 1, b) : (1 + (u0 + u1) * 0) in
+  ok == 0 ? 0 :
+  r == 0 ? 1 :
+  let v0 = bslice_put_u32_le(b, 172, a + q * 8) in
+  let v1 = bslice_put_u32_le(b, 176, c + q * 8) in
+  iterate(eq_bb_step, r + (v0 + v1 + ok) * 0, 1, b);
 
 /// Compare equality for lit step (acc, i, b) -> int.
 fn eq_lit_step(acc:int, i:int, b:int) -> int =
@@ -742,12 +792,28 @@ fn eq_lit_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(p, i) in
   buf_byte(b, a + i) == c ? 1 : 0;
 
+/// Compare equality for lit 8-byte step (acc, i, b) -> int.
+fn eq_lit_u64_step(acc:int, i:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let a = bslice_get_u32_le(b, 172) in
+  let p = buf_u64(b, 1040) in
+  let o = i * 8 in
+  buf_u64(b, a + o) == buf_u64(p, o) ? 1 : 0;
+
 /// Compare equality for lit (b, a, al, lit, ll) -> int.
 fn eq_lit(b:int, a:int, al:int, lit:int, ll:int) -> int =
   al != ll ? 0 :
+  ll == 0 ? 1 :
+  let q = ll / 8 in
+  let r = ll - q * 8 in
   let u0 = bslice_put_u32_le(b, 172, a) in
   let u1 = w21_619967_wr_u64(b, 1040, lit) in
-  iterate(eq_lit_step, ll + (u0 + u1) * 0, 1, b);
+  let ok = q > 0 ? iterate(eq_lit_u64_step, q + (u0 + u1) * 0, 1, b) : (1 + (u0 + u1) * 0) in
+  ok == 0 ? 0 :
+  r == 0 ? 1 :
+  let v0 = bslice_put_u32_le(b, 172, a + q * 8) in
+  let v1 = w21_619967_wr_u64(b, 1040, lit + q * 8) in
+  iterate(eq_lit_step, r + (v0 + v1 + ok) * 0, 1, b);
 
 /// Starts lit (b, a, al, lit, ll) -> int.
 fn starts_lit(b:int, a:int, al:int, lit:int, ll:int) -> int =
