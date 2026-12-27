@@ -3,7 +3,7 @@
 //   - fn sum_to(n) { acc = 0; for (i = 1; i <= n; i++) acc += i; return acc; }
 //   - x86_64-linux-elf64  (162 B: _start calls sum_to with push rbp / mov rbp,rsp / pop rbp / ret frame + jg loop)
 //   - aarch64-linux-elf64 (184 B: _start bl sum_to with stp x29,x30 / mov x29,sp / ldp x29,x30 / ret frame + b.gt loop)
-//   - wasm32-mvp          (80 B:  WASM32 MVP exporting sum_to(i32)->i32 with block/loop/br_if structured loop)
+//   - wasm32-mvp          (79 B:  WASM32 MVP exporting sum_to(i32)->i32 with block/loop/br_if structured loop)
 // Emits /tmp/gs_emit_sum_{x86_64_hi,x86_64_lo,aarch64_hi,aarch64_lo}.elf and /tmp/gs_emit_sum_wasm32.wasm.
 // Compile sequentially with nice -n 10 using --cli (preserves REPO_ELF_COUNT=7).
 
@@ -159,7 +159,7 @@ fn temit_build_aarch64_sum(buf:int, n:int) -> int =
   let _f = temit_put32le(c + (_e & 0), 60, 0 - 698416192) in
   184 + (_f & 0);
 
-// wasm32-mvp (80 B): exports sum_to(i32)->i32 with block/loop/br_if
+// wasm32-mvp (79 B): exports sum_to(i32)->i32 with block/loop/br_if
 effect(mmap)
 /// [target emit] temit build wasm32 sum. Params: (buf). Returns: int (negative/non-zero signals contract error).
 fn temit_build_wasm32_sum(buf:int) -> int =

@@ -66,8 +66,8 @@ fn sloop_hdr_ok(hdr:int, expected_slots:int, expected_flags:int) -> int =
   let fl = sloop_rd_u32(hdr, 4) & 4294967295 in
   (sc == expected_slots && fl == expected_flags) ? 1 : 0;
 
-/// [session loop] Validate Frame-ABI v1 GSF1 request header with caller minimum payload length.
 effect(mmap)
+/// [session loop] Validate Frame-ABI v1 GSF1 request header with caller minimum payload length.
 fn sloop_gsf1_validate(buf:int, min_plen:int) -> int =
   let magic = sloop_rd_i32(buf, 0) in
   let ver = sloop_rd_i32(buf, 4) in
