@@ -853,3 +853,44 @@ fn bslice_read_pipe_4095_step(acc:int, k:int, b:int) -> int =
     let n = sys_read(fd, b + 4096 + total, 4095 - total) in
     n <= 0 ? (65536 + total) : (total + n)
   );
+
+effect(mmap)
+/// [slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offset 4352.
+fn bslice_elf64_zero_dep_ph_step(acc:int, i:int, b:int) -> int =
+  let phoff = bslice_get_u64_le(b, 4352 + 32) in
+  let phent = (buf_byte(b, 4352 + 54) & 255) | ((buf_byte(b, 4352 + 55) & 255) << 8) in
+  let pt = bslice_get_u32_le(b, 4352 + phoff + i * phent) in
+  let hl = (acc % 2 == 1 || pt == 1) ? 1 : 0 in
+  let hi = (((acc / 2) % 2) == 1 || pt == 3) ? 2 : 0 in
+  let hd = (((acc / 4) % 2) == 1 || pt == 2) ? 4 : 0 in
+  hl + hi + hd;
+
+effect(mmap)
+/// [slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Returns 1 if valid, 0 otherwise.
+fn bslice_elf64_zero_dep_check_hdr(b:int, got:int) -> int =
+  (got < 64) ? 0 :
+  (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? 0 :
+  (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? 0 :
+  (((buf_byte(b, 4352 + 18) & 255) | ((buf_byte(b, 4352 + 19) & 255) << 8)) != 62) ? 0 :
+  let phoff = bslice_get_u64_le(b, 4352 + 32) in
+  let phent = (buf_byte(b, 4352 + 54) & 255) | ((buf_byte(b, 4352 + 55) & 255) << 8) in
+  let phnum = (buf_byte(b, 4352 + 56) & 255) | ((buf_byte(b, 4352 + 57) & 255) << 8) in
+  (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
+  iterate(bslice_elf64_zero_dep_ph_step, phnum, 0, b) == 1 ? 1 : 0;
+
+effect(openat, read, write, close, mmap, exit_group)
+/// [slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON status, and exits 0/1.
+fn bslice_elf64_zero_dep_do_check(path:int, b:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
+  let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
+  let sz = fst == 0 ? bslice_get_u64_le(b, 4096 + 48) : 0 in
+  let is_reg = (fst == 0 && (mode / 4096) % 16 == 8 && sz >= 64) ? 1 : 0 in
+  let want = sz < 4096 ? sz : 4096 in
+  let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
+  let cl = fd >= 0 ? sys_close(fd) : 0 in
+  let zok = (is_reg == 1 && got == want && cl == 0 && bslice_elf64_zero_dep_check_hdr(b, got) == 1) ? 1 : 0 in
+  let w = zok == 1
+    ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
+    : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
+  sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));

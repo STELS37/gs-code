@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 import "std/hash_io.gs"
 
@@ -16,44 +17,6 @@ import "std/hash_io.gs"
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 fn w22_gs_verify_all_trees_master_91294f_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
-effect(mmap)
-fn w22_gs_verify_all_trees_master_91294f_ph_step(acc:int, i:int, b:int) -> int =
-  let phoff = rd_u64_le(b, 4352 + 32) in
-  let phent = rd_u16_le(b, 4352 + 54) in
-  let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
-  let hl = (acc % 2 == 1 || pt == 1) ? 1 : 0 in
-  let hi = (((acc / 2) % 2) == 1 || pt == 3) ? 2 : 0 in
-  let hd = (((acc / 4) % 2) == 1 || pt == 2) ? 4 : 0 in
-  hl + hi + hd;
-
-effect(mmap)
-fn w22_gs_verify_all_trees_master_91294f_check_elf_hdr(b:int, got:int) -> int =
-  (got < 64) ? 0 :
-  (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? 0 :
-  (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? 0 :
-  (rd_u16_le(b, 4352 + 18) != 62) ? 0 :
-  let phoff = rd_u64_le(b, 4352 + 32) in
-  let phent = rd_u16_le(b, 4352 + 54) in
-  let phnum = rd_u16_le(b, 4352 + 56) in
-  (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
-  iterate(w22_gs_verify_all_trees_master_91294f_ph_step, phnum, 0, b) == 1 ? 1 : 0;
-
-effect(openat, read, write, close, mmap, exit_group)
-fn w22_gs_verify_all_trees_master_91294f_do_check_elf(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
-  let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
-  let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let is_reg = (fst == 0 && (mode / 4096) % 16 == 8 && sz >= 64) ? 1 : 0 in
-  let want = sz < 4096 ? sz : 4096 in
-  let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
-  let cl = fd >= 0 ? sys_close(fd) : 0 in
-  let zok = (is_reg == 1 && got == want && cl == 0 && w22_gs_verify_all_trees_master_91294f_check_elf_hdr(b, got) == 1) ? 1 : 0 in
-  let w = zok == 1
-    ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
-    : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
-  sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
 
 effect(openat, read, close, mmap)
 fn w22_gs_verify_all_trees_master_91294f_hash_fd_stream(fd:int, b:int) -> int =
@@ -123,7 +86,7 @@ fn verify_elf_extra(b:int, mode:int, sz:int, rlen:int) -> int =
   let _ex = xok == 1 ? s256_set_u32(b, 9056, s256_get_u32(b, 9056) + 1) : 0 in
   let hlen = sz < 4096 ? sz : 4096 in
   let _ch = iterate(copy_hdr_step, hlen, 0, b) in
-  let zok = w22_gs_verify_all_trees_master_91294f_check_elf_hdr(b, hlen + (_ch & 0)) == 1 ? 1 : 0 in
+  let zok = bslice_elf64_zero_dep_check_hdr(b, hlen + (_ch & 0)) == 1 ? 1 : 0 in
   let _zl = zok == 1 ? s256_set_u32(b, 9060, s256_get_u32(b, 9060) + 1) : 0 in
   let ef = (xok == 0 ? 1 : 0) + (zok == 0 ? 1 : 0) in
   let _ef = ef > 0 ? s256_set_u32(b, 9044, s256_get_u32(b, 9044) + ef) : 0 in
@@ -259,7 +222,7 @@ fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
   ac == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, ".\0", 65536, 0), b) :
-  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_c(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_do_check_elf(cli_argv_ptr(2), b) :
+  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_c(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_s(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
   ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_r(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
