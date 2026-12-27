@@ -7,10 +7,6 @@
 //   - Cold-restart WAL receipt chain replay (4/4) + mid-journal corruption fail-closed
 import "std/arena.gs"
 
-
-
-effect(mmap)
-
 effect(mmap)
 /// Derives the per-epoch signing key constant for epoch.
 fn mpm_epoch_key(epoch:int) -> int =

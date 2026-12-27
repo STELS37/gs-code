@@ -1678,11 +1678,6 @@ fn op_pop_lparen_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
-
-
-effect(mmap)
-
-effect(mmap)
 /// Records a compiler error code and diagnostic location.
 fn err(b:int, c:int) -> int = b_wr64(b, 72, c);
 effect(mmap)

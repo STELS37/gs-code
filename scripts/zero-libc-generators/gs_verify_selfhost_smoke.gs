@@ -23,8 +23,6 @@ effect(mmap)
 fn sm_get_u32(b:int, off:int) -> int = s256_get_u32(b, off);
 
 effect(mmap)
-
-effect(mmap)
 effect(mmap)
 /// Return length of a NUL-terminated C string up to 512 bytes.
 fn sm_cstr_len(p:int) -> int = iterate(bslice_cstr_len_idx_step, 512, 0, p);
@@ -47,8 +45,6 @@ fn sm_eq_step(acc:int, i:int, a:int, b:int) -> int =
 effect(mmap)
 /// Return 1 if n bytes at pointers a and b match exactly.
 fn sm_mem_eq(a:int, b:int, n:int) -> int = iterate(sm_eq_step, n, 1, a, b);
-
-effect(mmap)
 
 effect(mmap)
 /// Return 1 if byte can start an identifier.

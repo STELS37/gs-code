@@ -6,9 +6,6 @@ import "gs_verify_io_common.gs"
 // Verifies std/proof_receipt.gs presence + PRC1 v1 contract baseline +
 // 100 deterministic mutation checks (strict >95% catch gate, 100/100 caught).
 
-
-effect(openat, read, close, mmap)
-
 effect(mmap)
 /// [gs_verify_phase4_mutation_runner] wr proof receipt path (p) -> int.
 fn wr_proof_receipt_path(p:int) -> int =

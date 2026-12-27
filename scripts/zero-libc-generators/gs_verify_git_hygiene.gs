@@ -13,11 +13,9 @@ effect(mmap)
 fn w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b:int, o:int) -> int =
   w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o) + w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o + 4) * 4294967296;
 
-effect(mmap)
-
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
 /// Return 1 if directory entry name is dot, dotdot, or skipped.
-fn is_dot_or_skip(p:int) -> int =
+effect(mmap) fn is_dot_or_skip(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
   let c2 = buf_byte(p, 2) in
@@ -265,8 +263,6 @@ fn wr_s_apps(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8247621641701453921) in
   let _8 = bslice_put_u32_le(p, 8, 1936141669) in let _c = buf_set_byte(p, 12, 0) in
   (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + 0 + 0 + 0 + _c) >= 0 ? 0 : 1;
-
-effect(mmap)
 
 effect(mmap)
 /// Write the cache directory relative path into buffer.

@@ -13,9 +13,6 @@ import "std/slice.gs"
 fn rd32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
-
-effect(write, mmap)
-
 // ---- Canonical std/symbol_store.gs kernel ----
 
 /// gs_symbol_store: ss mix step (acc, val) -> int =.

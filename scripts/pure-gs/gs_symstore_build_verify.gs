@@ -22,8 +22,6 @@ effect(mmap)
 fn w29_symstore_b_k_put_u64_le(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, v) & 0;
 
-effect(mmap)
-
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
 /// Initializes a linear bump-allocator arena descriptor in buffer b.
@@ -158,8 +156,6 @@ fn w29_symstore_b_sb_push_i64(sb:int, v:int, scr:int) -> int =
   let e = w29_symstore_b_k_put_i64(sb_ptr(sb), ln, v, scr) in
   w29_symstore_b_k_put_u64_le(sb, 8, e);
 
-effect(mmap)
-
 // --- write_all_fd ---
 effect(write,mmap)
 /// Performs one write syscall iteration to drain remaining bytes to fd.
@@ -191,7 +187,6 @@ effect(write,mmap)
 fn w29_symstore_b_k_print_buf(buf:int, len:int, scr:int) -> int = w29_symstore_b_k_write_all_fd(1, buf, 0, len, scr);
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
-effect(mmap)
 
 effect(mmap)
 /// Appends 4 literal ASCII bytes to the staging buffer.

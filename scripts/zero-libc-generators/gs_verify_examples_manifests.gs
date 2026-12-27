@@ -38,10 +38,6 @@ import "std/codec_json.gs"
 fn w32_verify_exa_1_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
-effect(openat, read, close, mmap)
-
-effect(openat, read, close, mmap, write, exit_group)
-
 effect(mmap)
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
 fn w22_gs_verify_examples_manifests_69f776_ph_check_step(acc:int, i:int, b:int) -> int =

@@ -34,26 +34,6 @@ effect(fs_ro)
 /// gs_verify_phase1_and_ui: sys open trunc (path) -> int = sys_openat(0 - 100, path, 131649, 420);.
 fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 131649, 420);
 
-effect(mem)
-effect(mmap)
-
-
-
-
-
-
-
-effect(write)
-
-
-effect(read)
-
-
-effect(write, mem, fs_rw)
-
-
-effect(openat, read, close)
-
 effect(openat, write, close)
 /// gs_verify_phase1_and_ui: write file buf (path, buf, len) -> int =.
 fn write_file_buf(path:int, buf:int, len:int) -> int =
@@ -519,8 +499,6 @@ fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   let p = bp_put(p, 95) in
   let p = bp_put_int(p, pid) in
   pool_end(p);
-
-effect(write, mem, fs_rw)
 
 // Compile src -> out_p with --det-compile --no-isolate --regions 0 --scalars 0 (and optional --cli)
 effect(fork, execve, wait4, exit_group, mem, proc)

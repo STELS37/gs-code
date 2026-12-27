@@ -14,12 +14,9 @@ import "std/slice.gs"
 //   gs_schema_gate.elf <manifest.tsv> <SHA256SUMS>
 // Exit codes: 0=OK, 1=IO/usage, 2=dup_id, 3=dup_path, 4=bad_sum, 5=dup_sum, 6=bad_cols, 7=missing_file, 8=sha_mismatch
 
-effect(mmap)
-effect(mmap)
-
 // Uses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
 /// gs_schema_gate: s256 reset h (c) -> int =.
-fn s256_reset_h(c:int) -> int =
+effect(mmap) fn s256_reset_h(c:int) -> int =
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
   let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
@@ -74,11 +71,6 @@ fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
 
 // Output buffer at st + 1024 (up to 4096 B), rev digits at st + 512
 
-
-
-
-
-effect(write, mem)
 
 // Read file into st + sget(st, 22) (max sget(st, 30) bytes)
 effect(read, mem)

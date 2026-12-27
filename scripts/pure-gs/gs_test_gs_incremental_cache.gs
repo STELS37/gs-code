@@ -2,8 +2,6 @@ import "std/slice.gs"
 
 /// Returns byte offset of first occurrence of needle in haystack, or -1 if absent.
 
-effect(fs_rw, mmap)
-
 /// Reads from fd into dst up to cap bytes and returns total bytes read.
 
 effect(proc, fs_ro, mmap)

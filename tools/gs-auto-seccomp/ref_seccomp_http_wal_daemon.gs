@@ -9,8 +9,6 @@
 
 import "std/slice.gs"
 import "seccomp_arg_common.gs"
-effect(write)
-
 
 effect(write, mmap)
 /// Write signed 64-bit integer v in decimal into output buffer b.

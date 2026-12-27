@@ -7,15 +7,6 @@ import "gc_emit_common.gs"
 // Modes: 0=valid (rc=0, 6d225bbc), 1=bad seq (rc=21), 2=replay (rc=22),
 //        3=truncated (rc=23), 4=tampered payload/checksum (rc=24), 5=bad magic (rc=25).
 
-
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-
 /// [gs_multiarch_gse4_chain_emit] gc gse4 get32le (b, o) -> int [effect: mmap].
 effect(mmap) fn gc_gse4_get32le(b:int, o:int) -> int =
   gc_get16le(b, o) | (gc_get16le(b, o + 2) << 16);

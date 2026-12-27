@@ -10,13 +10,6 @@
 import "std/arena.gs"
 import "std/compute_pool_cpk1_wire.gs"
 
-
-
-effect(mmap)
-
-
-effect(mmap)
-
 effect(mmap)
 /// Serialize a CPK1 checkpoint header into buf with epoch and min_gen.
 fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:int) -> int =

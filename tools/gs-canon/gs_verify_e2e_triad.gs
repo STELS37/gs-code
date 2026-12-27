@@ -32,16 +32,10 @@ fn frame_geo() -> int = 64;
 fn frame_stride() -> int = 14;
 
 // --- Low-level byte/word memory helpers ---
-effect(mmap)
-
-
-
-
 
 
 
 // --- Syscall helpers using built-in pure-GS intrinsics ---
-effect(openat)
 
 // --- Pool builder ---
 /// gs_verify_e2e_triad: bp put cstr step (acc, i, b) -> int =.
@@ -58,29 +52,13 @@ effect(mmap) fn bp_put_cstr(b:int, s:int) -> int =
   let r = iterate(bp_put_cstr_step, 4096, 0, b + (w & 0)) in
   b + (r & 0);
 
-effect(mmap)
-
-
-
 
 /// gs_verify_e2e_triad: pool begin (st) -> int =.
-fn pool_begin(st:int) -> int =
+effect(mmap) fn pool_begin(st:int) -> int =
   let cur = rd_u64_le(st, 0) in
   let cur2 = cur < 4096 ? 4096 : cur in
   let a = wr_u64_le(st, 24, cur2) in
   bp_set(st + (a & 0), st + cur2, 0);
-
-effect(mmap)
-
-
-
-effect(write)
-
-
-effect(read)
-
-
-effect(write, mmap)
 
 // --- Static string builders ---
 
@@ -150,14 +128,10 @@ effect(mmap) fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
   let p = bp_put4(p, 46, 101, 108, 102) in
   pool_end(p);
 
-effect(mmap)
-
-
-
 
 
 /// gs_verify_e2e_triad: s geo val (st) -> int =.
-fn s_geo_val(st:int) -> int =
+effect(mmap) fn s_geo_val(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 54, 52, 44, 48) in
   let p = bp_put4(p, 44, 48, 44, 48) in
@@ -231,8 +205,6 @@ effect(mmap) fn s_kv_act(st:int) -> int =
   let p = bp_put(p, 61) in
   pool_end(p);
 
-effect(mmap)
-
 // --- File helpers ---
 /// gs_verify_e2e_triad: file nonempty [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn file_nonempty(st:int, path:int) -> int =
@@ -241,11 +213,6 @@ effect(openat, read, close) fn file_nonempty(st:int, path:int) -> int =
   let n = sys_read(fd, st + 71000, 16) in
   let c = sys_close(fd) in
   n > 0 ? 1 + (c & 0) : 0 + (c & 0);
-
-effect(openat, read, close)
-
-effect(mmap)
-
 
 // --- Zero-libc ELF64 header validator ---
 
@@ -294,10 +261,8 @@ effect(mmap) fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
 /// gs_verify_e2e_triad: out get [effect(mmap)] (st, idx) -> int = rd_i32_le(st + 71000, idx * 4);.
 effect(mmap) fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
 
-effect(mmap)
-
 /// gs_verify_e2e_triad: build op1 base (st, magic) -> int =.
-fn build_op1_base(st:int, magic:int) -> int =
+effect(mmap) fn build_op1_base(st:int, magic:int) -> int =
   let h = wr_u64_le(st, 70000, frame_geo()) in
   let z = iterate(zero_frame_it, frame_geo(), 0, st + (h & 0)) in
   let h0 = fw_set(st, 0, magic) in

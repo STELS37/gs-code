@@ -786,8 +786,6 @@ fn collect_corpus(b:int) -> int =
   let _z = buf_set_byte(b + 4352, 64, 0) in
   (_cp + _z) & 0;
 
-effect(mmap)
-
 /// Check whether ident c (c) -> int.
 fn is_ident_c(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;

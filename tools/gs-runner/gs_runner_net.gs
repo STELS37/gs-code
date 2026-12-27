@@ -26,27 +26,13 @@ fn w34_rob_sset(st:int, slot:int, v:int) -> int = (buf_set_u64(st, slot * 8, v) 
 
 // V22: 8-byte word hashing (8x fewer iterate steps, full byte coverage, deterministic)
 
-
-
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
 // Direct execve without sh -c (argv at argv_ptr, empty envp at st + 576)
-effect(fork, execve, wait4, exit_group, mmap)
-
-
-effect(fork, execve, wait4, exit_group, mmap)
 
 // Shell metacharacter detector: rejects ; & | < > $ ` ( ) ' " \ * ?
 
 
 
 // Output helpers
-
-
-
-
-effect(write, mmap)
 
 // V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
 // V28: Native --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
@@ -63,17 +49,6 @@ fn is_net_or_ipc_prof(p:int, n:int) -> int =
 
 
 
-
-
-
-
-
-
-
-effect(fork, execve, wait4, exit_group, mmap)
-
-effect(mkdirat)
-effect(fs_rw)
 
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
@@ -106,28 +81,6 @@ fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
 
 // V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
-
-
-
-
-effect(openat, read, close)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, close, write)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, close, write)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, write, close, fork, execve, wait4, exit_group)
-effect(fs_ro, fs_rw, proc, mmap)
-
-
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
 
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)

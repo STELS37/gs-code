@@ -10,13 +10,6 @@
 import "std/arena.gs"
 import "std/compute_pool_cpk1_wire.gs"
 
-
-
-effect(mmap)
-
-
-effect(mmap)
-
 effect(mmap)
 /// Write a compaction checkpoint record with epoch, grace_ep, and min_gen.
 fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_ep:int, min_gen:int, fctx:int) -> int =

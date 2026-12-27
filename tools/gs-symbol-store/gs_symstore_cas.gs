@@ -134,8 +134,6 @@ effect(mmap) fn ssca_is_hex64_at(b:int, off:int, len:int) -> int =
    is_hex8_ok(buf_u64(b, off + 32)) & is_hex8_ok(buf_u64(b, off + 40)) &
    is_hex8_ok(buf_u64(b, off + 48)) & is_hex8_ok(buf_u64(b, off + 56)));
 
-effect(mmap)
-
 // Zero-fill n bytes
 /// Zero one byte in the target buffer range.
 effect(mmap) fn zero_step(b:int, i:int) -> int =
@@ -189,8 +187,6 @@ effect(mmap) fn out_bytes(b:int, src:int, len:int) -> int =
   n <= 0 ? b :
   (let b1 = bslice_move_n(b, 65536 + p, b, src, n) in
    ((buf_set_u64(b1, 0, p + n) & 0) + b1));
-
-effect(mmap)
 
 /// Extract decimal digits of an integer in reverse order.
 effect(mmap) fn ssca_out_u64_rev(b:int, i:int) -> int =
@@ -251,7 +247,6 @@ effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
 
 // ---- Read-all syscall helper ----
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
-effect(mmap)
 
 /// Initialize one SHA-256 round constant entry.
 effect(mmap) fn sha_k_init_step(b:int, i:int) -> int =
@@ -259,10 +254,6 @@ effect(mmap) fn sha_k_init_step(b:int, i:int) -> int =
 
 /// Ensure SHA-256 round constants are initialized in memory.
 effect(mmap) fn sha_ensure_k(b:int) -> int = b;
-
-effect(mmap)
-
-effect(mmap)
 
 /// Execute one SHA-256 compression round.
 effect(mmap) fn sha_r_step(b:int, i:int) -> int =
@@ -309,8 +300,6 @@ effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let bp = buf_u64(b, 168) in
   let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
   b + (z & 0);
-
-effect(mmap)
 
 /// Copy residual input bytes into the SHA-256 padding tail block.
 effect(mmap) fn sha_tail_copy(b:int, i:int) -> int =
@@ -451,18 +440,11 @@ effect(mmap, clock_gettime, nanosleep) fn ssca_nanosleep_us(b:int, usec:int) -> 
 
 // ---- Buffer append helpers for path/record construction ----
 // Uses scalar slot 2048 for pos
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
 
 // ssc_emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
-effect(mmap, write)
 
 // mkdir_ok: 0 on success or -EEXIST (-17), -1 otherwise
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 /// Decode one ASCII hex character to its 4-bit nibble value.
 effect(mmap) fn hex_nib(c:int) -> int =
@@ -489,13 +471,10 @@ effect(mmap, openat, write, unlink, close) fn write_obj_excl(b:int, final_off:in
     wr < 0 ? (let u0 = sys_unlink(b + final_off) in -1) : 0));
 
 // build_path4(b, dst, a, bb, c, d) — 0 means empty/skip
-effect(mmap)
 
 // fsync_dir(b, dir_off)
-effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
 
 // openat_ro_nofollow(b, path_off)
-effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
 /// Query file size in bytes via fstat on an open descriptor.
@@ -586,9 +565,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssca_read_ref_record(b:i
     let z4 = buf_set_byte(b3, sig_out + 64, 0) in
     0));
 
-
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
@@ -675,7 +652,6 @@ effect(mmap) fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
   b + (z & 0);
 
 // make_sha_file(b, dst, sha_off, suf_off) -> writes <64hex><suf>\0
-effect(mmap)
 
 // do_cas_put(b, store, sym, body_off, body_len, expect_off, json_mode, quiet)
 // Returns: 0=OK, 1=ERR, 3=CAS_CONFLICT

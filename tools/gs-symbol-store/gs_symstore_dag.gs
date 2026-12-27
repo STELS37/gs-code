@@ -144,11 +144,9 @@ effect(mmap) fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
    let b1 = iterate(is_hex64_step, 64, b) + (z & 0) in
    buf_u64(b1, 104));
 
-effect(mmap)
-
 // Zero-fill n bytes
 /// Zero one 8-byte chunk inside a memory buffer.
-fn ssd_zero_q_step(b:int, i:int) -> int =
+effect(mmap) fn ssd_zero_q_step(b:int, i:int) -> int =
   (buf_set_u64(b, buf_u64(b, 96) + (i << 3), 0) & 0) + b;
 
 /// Zero one byte inside a memory buffer.
@@ -212,10 +210,8 @@ effect(mmap) fn out_bytes(b:int, src:int, len:int) -> int =
   (let b1 = bslice_move_n(b, 65536 + p, b, src, n) in
    (((buf_set_u64(b1, 0, p + n) & 0) & 0) + b1));
 
-effect(mmap)
-
 /// Symstore DAG helper: out u64 rev.
-fn ssd_out_u64_rev(b:int, i:int) -> int =
+effect(mmap) fn ssd_out_u64_rev(b:int, i:int) -> int =
   let v = buf_u64(b, 480) in
   let z = (v == 0 && i > 0) ? 0 :
     (let d = v - (v / 10) * 10 in
@@ -273,10 +269,9 @@ effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
 
 // ---- Read-all syscall helper ----
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
-effect(mmap)
 
 /// Symstore DAG helper: sha k init step.
-fn ssd_sha_k_init_step(b:int, i:int) -> int =
+effect(mmap) fn ssd_sha_k_init_step(b:int, i:int) -> int =
   (buf_set_u64(b, 19000 + i * 8, sha256_k(i)) & 0) + (b);
 
 // Phase 3.5/3.6/3.11: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576, "REFS_INDEX\0" at 19584
@@ -355,13 +350,11 @@ effect(mmap) fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:in
   let h2 = buf_u64(b3, 2992) in
   tag_emit_hex8(tag_emit_hex8(b3, h1, dst_off), h2, dst_off + 8);
 
-effect(mmap)
-
 // 4x unrolled SHA-256 message schedule extension (12 iterations instead of 48)
 
 // 8x unrolled register-resident SHA-256 round (8 iterations instead of 16; cuts a..h memory traffic by 87.5%)
 /// Symstore DAG helper: sha round8.
-fn ssd_sha_round8(b:int, g:int) -> int =
+effect(mmap) fn ssd_sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
   let wo = 512 + i0 * 8 in
@@ -439,10 +432,8 @@ effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 168) + i, 0) in
   b + (z & 0);
 
-effect(mmap)
-
 /// SHA-256 digest helper: sha tail copy.
-fn sha_tail_copy(b:int, i:int) -> int =
+effect(mmap) fn sha_tail_copy(b:int, i:int) -> int =
   let z = buf_set_byte(b, 1024 + i, buf_byte(b, buf_u64(b, 176) + i)) in
   b + (z & 0);
 
@@ -525,16 +516,11 @@ effect(mmap, clock_gettime, nanosleep) fn ssd_nanosleep_us(b:int, usec:int) -> i
 
 // ---- Buffer append helpers for path/record construction ----
 // Uses scalar slot 2048 for pos
-effect(mmap)
-
-
 
 // ssc_emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
-effect(mmap, write)
 
 // mkdir_ok: 0 on success or -EEXIST (-17), -1 otherwise
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // Fast store-prefixed path builders using cached store len at slot 3592
 /// Symstore DAG internal helper: build store dir.
@@ -563,13 +549,10 @@ effect(mmap) fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard
   b4 + (z3 & 0);
 
 // build_path4(b, dst, a, bb, c, d) — 0 means empty/skip
-effect(mmap)
 
 // fsync_dir(b, dir_off)
-effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
 
 // openat_ro_nofollow(b, path_off)
-effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
 /// Symstore DAG helper: fstat size.
@@ -718,9 +701,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_read_ref_record(b:in
     let z7 = buf_set_byte(b5, 36512848 + 64, 0) + buf_set_u64(b5, 3744, (has_c5 != 0 && has_c6 != 0) ? 6 : 4) in
     ((z5 | z6 | z7) & 0)));
 
-
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
@@ -840,7 +821,6 @@ effect(mmap) fn ssd_make_shard2(b:int, dst:int, sha_off:int) -> int =
   b + (z & 0);
 
 // make_sha_file(b, dst, sha_off, suf_off) -> writes <64hex><suf>\0
-effect(mmap)
 
 // do_cas_put(b, store, sym, body_off, body_len, expect_off, json_mode, quiet)
 // Returns: 0=OK, 1=ERR, 3=CAS_CONFLICT
@@ -849,7 +829,6 @@ effect(mmap)
 //       P_SHARD_A(13696), P_SHARD_B(13704),
 //       P_DIR_A(10624)=obj_dir, P_DIR_B(11136)=ref_dir, P_DIR_C(11648)=lease_dir,
 //       P_PATH_A(9600)=lease_path, P_PATH_B(10112)=ref_path/obj_path
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep)
 
 /// Symstore DAG helper: lsha find step.
 fn ssd_lsha_find_step(b:int, i:int) -> int =
@@ -1546,10 +1525,8 @@ effect(mmap) fn ridx_parse_step(b:int, iter_i:int) -> int =
          let z3 = buf_set_byte(b3, ent + 136, 0) + buf_set_u64(b3, ent + 304, csz) + buf_set_u64(b3, 3080, cnt + 1) + buf_set_u64(b3, 3064, p4 + 1) in
          (z3 & 0) + b3)))))));
 
-effect(mmap, openat, read, close)
-
 /// Symstore DAG internal helper: load refs index.
-fn load_refs_index(b:int, store:int) -> int =
+effect(mmap, openat, read, close) fn load_refs_index(b:int, store:int) -> int =
   let b1 = build_path4(b, 10112, store, 16693, 19584, 0) in
   let sz = read_ref_fast(b1, 10112, 1310720, 1048000) in
   (sz <= 0 || sz >= 1048000 || buf_byte(b1, 1310720 + sz - 1) != 10) ? -1 :
@@ -1745,8 +1722,6 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let bo9 = out_cstr(bo8, 17809) in
        let fl = out_flush(bo9, 1) in
        0))))));
-
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 
 // Persistent batch/serve helpers (pure-GS, zero-libc)
 // Pool extras: 17900="serve\0", 17910="--no-fsync\0", 17924="QUIT\0", 17932="CAS_PUT\0"
@@ -3743,8 +3718,6 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let bo1 = out_cstr(bo, 21200) in let bo2 = out_i64(bo1, dry) in
     let bo3 = out_cstr(bo2, 21228) in let fl = out_flush(bo3, 1) in
     0));
-
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 
 /// Initialize constant string literals used by packfile commit and materialization.
 effect(mmap) fn init_pack_strs(b:int) -> int =

@@ -15,8 +15,6 @@ effect(mmap) fn wr_p8(p:int, o:int, v:int) -> int =
 /// [gs_verify_cross_module_mutations] ub (p, o) -> int [effect: mmap].
 effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 
-effect(openat, read, close, mmap)
-
 // --- Byte-exact non-recursive scan for "verify-e2e-triad.py" (19 bytes) ---
 // Uses rolling check starting at offset i in buffer [0..len).
 /// [gs_verify_cross_module_mutations] match triad py (buf, i, len) -> int [effect: mmap].

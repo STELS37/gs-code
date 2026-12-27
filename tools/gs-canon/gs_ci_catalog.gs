@@ -79,11 +79,6 @@ fn ob_put(st:int, b:int) -> int =
 /// gs_ci_catalog: ob put2 (st, a, b) -> int = ob_put(ob_put(st, a), b);.
 fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 
-
-
-
-effect(write, mem)
-
 // File reader into st + 65536 (up to 524288 B)
 /// gs_ci_catalog: read fd step [effect(read, mem)] (acc, i, st) -> int =.
 effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =

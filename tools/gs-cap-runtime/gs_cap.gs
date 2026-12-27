@@ -115,10 +115,9 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   off + n + ((w + z) & 0);
 
 // ---- Low-level I/O ----
-effect(fs_rw)
 
 /// Implements w34 fio rd all (3 args) -> int.
-fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
+effect(fs_rw) fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(bslice_rd_all_step, 4096, 0, fd, buf, cap);
 
 

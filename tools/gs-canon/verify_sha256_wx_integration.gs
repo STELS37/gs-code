@@ -11,16 +11,6 @@ import "gs_verify_bin_common.gs"
 //
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
-
-
-
-effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
-
-effect(fs_ro, mmap)
-
 effect(mmap)
 /// [verify_sha256_wx_integration] chk has (buf, blen, pat, plen) -> int.
 fn chk_has(buf:int, blen:int, pat:int, plen:int) -> int =

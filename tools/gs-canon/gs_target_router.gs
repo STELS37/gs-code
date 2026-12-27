@@ -31,11 +31,6 @@ fn parse_uint(p:int) -> int =
 
 
 
-
-
-
-effect(write, mmap)
-
 // Target capability matrix (fail-closed: unknown target returns -1)
 // x86_64-linux : 1|2|4|8|16|32|64|128 = 255 (headless full Linux zero-libc)
 // aarch64-linux: 1|2|32               = 35  (compute + fs_ro + clock proven via QEMU)

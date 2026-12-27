@@ -92,8 +92,6 @@ fn gcnt_ob_put_cstr(st:int, ptr:int) -> int =
   let r = iterate(ob_copy_cstr_step, 1024, 0, s0) in
   s0 + (r & 0);
 
-effect(write, mmap)
-
 // Read file into st + 65536 (max 1048576 B). Slots: 2=fd, 3=eof
 effect(read, mmap)
 /// gs_continuation: read fd step (acc, i, st) -> int =.

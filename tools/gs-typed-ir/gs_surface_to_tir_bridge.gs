@@ -65,8 +65,6 @@ effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn w28_sttb_sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
 effect(mmap)
-
-effect(mmap)
 /// Surface-to-TIR bridge helper: p32.
 fn w28_sttb_p32(p:int, o:int, v:int) -> int =
   (w28_sttb_sb(p, o, v) + w28_sttb_sb(p, o + 1, v >> 8) + w28_sttb_sb(p, o + 2, v >> 16) + w28_sttb_sb(p, o + 3, v >> 24)) & 0;

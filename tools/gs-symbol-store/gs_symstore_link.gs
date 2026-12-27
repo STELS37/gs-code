@@ -9,15 +9,7 @@ import "gs_symstore_cas_common.gs"
 //   link-dir  <parts_dir>    <out_src.gs>
 //   --selftest
 
-
 // ---- byte / string helpers ----
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
 
 effect(mmap)
 /// Iteration step comparing one byte pair between two strings in buffer.
@@ -99,7 +91,6 @@ fn ssl_copy_argv(b:int, idx:int, dst:int) -> int =
   b1 + (z2 & 0);
 
 // ---- low-level I/O ----
-effect(mmap, fs_rw)
 
 effect(mmap, write)
 /// Write len bytes from buffer offset src to file descriptor fd.
@@ -108,16 +99,12 @@ fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let b1 = iterate(wr_step, 512, b + (z & 0)) in
   buf_u64(b1, 1928) == len ? 0 : -1;
 
-effect(mmap, fs_rw)
-
 effect(mmap, read)
 /// Read up to cap bytes from fd into buffer offset dst.
 fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, dst) + buf_set_u64(b, 1920, cap) + buf_set_u64(b, 1928, 0) + buf_set_u64(b, 1936, 0) in
   let b1 = iterate(rd_step, 512, b + (z & 0)) in
   buf_u64(b1, 1928);
-
-effect(mmap, openat, read, close)
 
 effect(mmap, openat, write, close, getpid, rename, unlink)
 /// Atomically write buffer slice to path via temp file and rename.
@@ -138,7 +125,6 @@ fn ssl_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
       r == 0 ? 0 : (let u = sys_unlink(b + 12160) in -1)));
 
 // ---- stdout builder (65536, pos at 2048) ----
-effect(mmap)
 
 effect(mmap)
 /// Write NUL-terminated C string from buffer to stdout.
@@ -160,8 +146,6 @@ fn ssl_out_i64(b:int, v:int) -> int =
   let pos = ssl_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
   let z = buf_set_u64(b, 2048, pos) in
   b + (z & 0);
-
-effect(mmap, write)
 
 effect(mmap, write)
 /// Emit structured JSON error payload with message and exit code.
@@ -214,8 +198,6 @@ effect(mmap)
 fn sha_k_init(b:int, i:int) -> int =
   let z = bslice_put_u32_le(b, i * 4, sha_k(i)) in
   b + (z & 0);
-
-effect(mmap)
 
 effect(mmap)
 /// Load big-endian 32-bit message schedule word i from block.
@@ -367,7 +349,6 @@ fn ssl_init_strs(b:int) -> int =
   ssl_init_strs_b(ssl_init_strs_a(b));
 
 // ---- path join ----
-effect(mmap)
 
 // ---- check .gs suffix ----
 effect(mmap)

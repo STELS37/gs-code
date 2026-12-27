@@ -1029,10 +1029,8 @@ effect(mmap) fn s_st_iv1(st:int) -> int =
   let p = bp_put(p, 49) in
   pool_end(p);
 
-effect(mmap)
-
 /// gs_local_activate: s st iv2 (st) -> int =.
-fn s_st_iv2(st:int) -> int =
+effect(mmap) fn s_st_iv2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
   let p = bp_put(p, 45) in

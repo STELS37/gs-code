@@ -63,10 +63,9 @@ fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
     fmt_u64(dst, off, v, tmp);
 
 // ---- I/O helpers ----
-effect(fs_rw)
 
 /// Read or parse fio rd all.
-fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
+effect(fs_rw) fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(bslice_rd_all_step, 65536, 0, fd, buf, cap);
 
 /// Format and emit gs autofix 283134 emit i64 to stdout.

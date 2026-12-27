@@ -6,8 +6,6 @@ import "std/net_tls.gs"
 // std/dns, std/tls_record & std/x509_tbs (222 checks, let-in pure-GS canon).
 // Contract: exits 0 iff all 94 checks pass; returns (94 - ok) otherwise.
 
-effect(exit_group, mem)
-
 /// Run DNS header and scratch-size unit assertions (batch A).
 fn chk_dns_a() -> int =
   let c1 = (std_dns_header_words() == 48 ? 1 : 0) +

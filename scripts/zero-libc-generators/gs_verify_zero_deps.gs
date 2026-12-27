@@ -432,8 +432,6 @@ fn w21_0ab9d6_dfs_step(acc:int, i:int, b:int) -> int =
   _cl & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
-
-effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print SHA-256 hex digest for CLI-supplied file path.
 fn w21_0ab9d6_do_sha256(b:int, path:int) -> int =
   let rc = w21_0ab9d6_hash_file_path(b, path) in

@@ -2,8 +2,6 @@ import "std/slice.gs"
 
 /// W22 gs test cap io runtime 061ca0 find sub (hay, hlen, ndl, nlen, st) -> int.
 
-effect(fs_rw, mmap)
-
 /// Cior read all fd (fd, dst, cap, st) -> int.
 
 effect(proc, fs_ro, mmap)

@@ -973,11 +973,6 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int
 // ring math (Q=8380417, zeta=1753, N_INV=8347681) from src/selfhost/mldsa-polynomial.gs.
 // Zero libc, zero recursion (bounded iterate), DET=2/2, single 256 KiB arena.
 
-
-effect(mmap)
-
-
-
 // Control register helpers (base 1024)
 
 // Modular arithmetic over Q = 8380417 (exact signed-64 / 32-bit-safe helpers)
@@ -990,12 +985,10 @@ effect(mmap)
 
 
 /// Initializes the Keccak round constant table used by the ML-DSA path.
-fn md_init_rc(b:int) -> int = pb_pk_init_rc(b);
-
-effect(mmap)
+effect(mmap) fn md_init_rc(b:int) -> int = pb_pk_init_rc(b);
 
 /// Fold step that computes the Keccak theta parity column x.
-fn md_theta_step(acc:int, x:int, b:int) -> int =
+effect(mmap) fn md_theta_step(acc:int, x:int, b:int) -> int =
   let o = x * 8 in
   let lo = md_g32(b, o) ^ md_g32(b, o + 40) ^ md_g32(b, o + 80) ^ md_g32(b, o + 120) ^ md_g32(b, o + 160) in
   let hi = md_g32(b, o + 4) ^ md_g32(b, o + 44) ^ md_g32(b, o + 84) ^ md_g32(b, o + 124) ^ md_g32(b, o + 164) in
@@ -1059,9 +1052,6 @@ effect(mmap) fn keccak_f1600(b:int) -> int = pb_keccak_f1600(b);
 
 // Streaming sponge using control regs:
 // 12=sp_rate, 13=sp_pos, 14=sp_src, 15=sp_dst, 16=sp_len, 17=sp_suffix
-effect(mmap)
-
-
 
 
 
@@ -1167,7 +1157,7 @@ effect(mmap)
 
 
 /// Generates an ML-DSA signature over the prepared message digest in buffer b.
-fn mldsa_sign(b:int) -> int =
+effect(mmap) fn mldsa_sign(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let _0 = md_copy(b, 3168, 9216, 32) in
@@ -1193,9 +1183,6 @@ fn mldsa_sign(b:int) -> int =
   iterate(sg_try_step, 64, 0, b);
 
 // ---- Verify_internal (pk at 6144, msg_p[5] at 3136, sig at 14336) ----
-effect(mmap)
-
-
 
 
 
@@ -1205,7 +1192,7 @@ effect(mmap)
 
 
 /// Verifies an ML-DSA signature against the public key and digest in buffer b.
-fn mldsa_verify(b:int) -> int =
+effect(mmap) fn mldsa_verify(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let beta = md_rc(b, 5) in

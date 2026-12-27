@@ -42,9 +42,6 @@ import "gs_symstore_cas_common.gs"
 // ---- Low-level memory helpers ----
 // ---- String / byte helpers ----
 
-effect(mmap)
-
-
 /// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
 effect(mmap)
 /// Compare two memory slices of length n for byte equality.
@@ -81,12 +78,9 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
    iterate(w23_gs_symstore_occ_1b6c06_zero_step, n, b + (z & 0)));
 
 // ---- Buffer append helpers ----
-effect(mmap)
-effect(mmap)
-effect(mmap)
 
 /// Extract one reversed decimal digit into OCC scratch buffer.
-fn ssoc_buf_i64_rev(b:int, i:int) -> int =
+effect(mmap) fn ssoc_buf_i64_rev(b:int, i:int) -> int =
   let v = buf_u64(b, 1944) in
   let c = buf_u64(b, 1952) in
   let z = v == 0 ? 0 :
@@ -139,20 +133,12 @@ fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let b1 = iterate(wr_step, 256, b + (z & 0)) in
   buf_u64(b1, 1928) == len ? 0 : -1;
 
-effect(fs_rw, mmap)
-
-effect(fs_rw, mmap)
-
 effect(mmap, read)
 /// Read up to capacity bytes from fd into buffer until EOF.
 fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, dst) + buf_set_u64(b, 1920, cap) + buf_set_u64(b, 1928, 0) + buf_set_u64(b, 1936, 0) in
   let b1 = iterate(rd_step, 256, b + (z & 0)) in
   buf_u64(b1, 1928);
-
-effect(mmap, openat, read, close)
-
-effect(mmap, mkdir)
 
 // ---- stdout builder (G_OUT at 65536, pos slot 2048) ----
 effect(mmap)
@@ -174,7 +160,6 @@ fn sso_out_i64(b:int, v:int) -> int =
   let p = ssoc_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
   let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
-effect(mmap, write)
 
 // ---- FIPS 180-4 SHA-256 (K table at 0..255, state at 256..287, W at 320..575, blk at 600..663) ----
 /// Return SHA-256 round constant K[i].
@@ -184,10 +169,8 @@ fn sso_sha_k(i:int) -> int = sha256_k(i);
 fn sha_k_init(b:int, i:int) -> int =
   let _w = bslice_put_u32_le(b, i << 2, sso_sha_k(i)) in b;
 
-effect(mmap)
-
 /// Load one big-endian message schedule word for SHA-256.
-fn ssoc_sha_w_load(b:int, i:int) -> int =
+effect(mmap) fn ssoc_sha_w_load(b:int, i:int) -> int =
   let off = buf_u64(b, 672) + (i << 2) in
   let v = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) |
           (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
@@ -440,7 +423,6 @@ fn unlock_store(fd:int) -> int =
    0);
 
 // ---- Path builders ----
-effect(mmap)
 
 effect(mmap)
 /// Join three path segments with '/' into destination buffer.

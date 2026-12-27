@@ -37,11 +37,6 @@ fn hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   let _cp = iterate(bslice_copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
   is_elf == 1 ? check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
-effect(mmap)
-
-effect(mmap)
-
-
 effect(openat, read, close, mmap)
 /// Hash and compare two open file descriptors for byte equality.
 fn cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =

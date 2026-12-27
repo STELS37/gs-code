@@ -8,11 +8,6 @@ import "tools/gs-canon/gs_pqc_keccak_lib.gs";
 // ring math (Q=8380417, zeta=1753, N_INV=8347681) from src/selfhost/mldsa-polynomial.gs.
 // Zero libc, zero recursion (bounded iterate), DET=2/2, single 256 KiB arena.
 
-
-effect(mmap)
-
-
-
 // Control register helpers (base 1024)
 
 // Modular arithmetic over Q = 8380417 (exact signed-64 / 32-bit-safe helpers)
@@ -59,10 +54,8 @@ effect(mmap) fn mld_md_init_rc(b:int) -> int =
   let _23 = md64_put_u64(b, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
 
-effect(mmap)
-
 /// [gs_pqc_mldsa] mld md round step (acc, r, kb) -> int.
-fn mld_md_round_step(acc:int, r:int, kb:int) -> int =
+effect(mmap) fn mld_md_round_step(acc:int, r:int, kb:int) -> int =
   // Theta: C[x] = A[x,0] ^ A[x,1] ^ A[x,2] ^ A[x,3] ^ A[x,4]
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
   let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
@@ -143,12 +136,8 @@ effect(mmap) fn md_round_4x(acc:int, r4:int, b:int) -> int =
   let a2 = mld_md_round_step(a1, r + 2, b) in
   mld_md_round_step(a2, r + 3, b);
 
-
 // Streaming sponge using control regs:
 // 12=sp_rate, 13=sp_pos, 14=sp_src, 15=sp_dst, 16=sp_len, 17=sp_suffix
-effect(mmap)
-
-
 
 
 
@@ -254,7 +243,7 @@ effect(mmap)
 
 
 /// [gs_pqc_mldsa] mld mldsa sign (b) -> int.
-fn mld_mldsa_sign(b:int) -> int =
+effect(mmap) fn mld_mldsa_sign(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let _0 = md_copy(b, 3168, 9216, 32) in
@@ -280,9 +269,6 @@ fn mld_mldsa_sign(b:int) -> int =
   iterate(sg_try_step, 64, 0, b);
 
 // ---- Verify_internal (pk at 6144, msg_p[5] at 3136, sig at 14336) ----
-effect(mmap)
-
-
 
 
 
@@ -292,7 +278,7 @@ effect(mmap)
 
 
 /// [gs_pqc_mldsa] mld mldsa verify (b) -> int.
-fn mld_mldsa_verify(b:int) -> int =
+effect(mmap) fn mld_mldsa_verify(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let beta = md_rc(b, 5) in

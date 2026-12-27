@@ -10,8 +10,6 @@ effect(mmap) fn w28_afpg_wb(b:int, off:int, v:int) -> int =
 /// Reads a single unsigned byte from buffer b at offset off.
 effect(mmap) fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
-effect(mmap)
-
 /// Writes a 64-bit little-endian integer into buffer b at offset off.
 /// Writes an 8-byte little-endian integer word into buffer b at offset off.
 effect(mmap) fn wb8(b:int, off:int, w:int) -> int =

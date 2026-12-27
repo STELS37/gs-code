@@ -28,11 +28,6 @@ fn ob_put_cstr(st:int, p:int) -> int =
   let r = iterate(ob_cstr_step, l, 0, s0) in
   s0 + (r & 0);
 
-
-
-
-effect(write, mmap)
-
 // Read file into st + 65536 (up to 524288 B)
 effect(read, mmap)
 /// gs_impact: read fd step (acc, i, st) -> int =.

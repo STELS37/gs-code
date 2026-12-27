@@ -19,7 +19,6 @@
 
 import "std/slice.gs"
 import "seccomp_arg_common.gs"
-effect(write)
 
 /// Implements pb.
 fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);

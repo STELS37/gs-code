@@ -956,10 +956,8 @@ effect(mmap) fn ints_get_arg_step(st:int, i:int, p:int, e:int) -> int =
   dl == 0 ? ((1 << 32) | st) :
   ((p3 + dl) << 8) | (com + 1);
 
-effect(mmap)
-
 /// Check whether a body matches a trivial ints_get wrapper.
-fn check_ints_get(a:int, p:int, n:int) -> int =
+effect(mmap) fn check_ints_get(a:int, p:int, n:int) -> int =
   let lb = a + a_scratch() + 9000 in
   (n < 14 || memeq_b(p, lb, lit_ints_get(lb)) == 0 || buf_byte(p, n - 1) != 41) ? 0 :
   let e = n - 1 in

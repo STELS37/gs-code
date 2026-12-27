@@ -12,9 +12,7 @@ import "std/hash_io.gs"
 //   b +   9216 ..  74751 : RECEIPTS_SHA256SUMS content (max 65536 B)
 //   b +  75776 ..1048575 : target file read chunk buffer (972800 B, streamed in 65536 B chunks)
 
-
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-effect(mmap)
 
 effect(mmap)
 /// Read little-endian 32-bit signed integer from buffer at offset.

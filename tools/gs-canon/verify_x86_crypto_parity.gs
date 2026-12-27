@@ -5,17 +5,6 @@ import "gs_verify_bin_common.gs"
 // pure-GS std/sha256_fast_stream.gs + std/crypto_aead_hash.gs (ASM_S=0, zero asm).
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
-
-
-
-effect(mmap)
-
-effect(mmap)
-effect(mmap)
-effect(mmap)
-
-effect(fs_ro, mmap)
-
 effect(mmap)
 /// [verify_x86_crypto_parity] check ok (buf, blen, pat, plen, ...) -> int.
 fn check_ok(buf:int, blen:int, pat:int, plen:int, bit:int, fail_mask:int) -> int =

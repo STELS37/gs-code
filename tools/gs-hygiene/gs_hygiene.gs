@@ -122,8 +122,6 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 
 // Output helpers
 
-effect(write, mmap)
-
 // Selftest
 /// [hygiene] ghyg buf put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int.
 fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =

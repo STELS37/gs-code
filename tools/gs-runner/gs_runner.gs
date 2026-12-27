@@ -24,27 +24,13 @@ fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot
 
 // V22: 8-byte word hashing (8x fewer iterate steps, full byte coverage, deterministic)
 
-
-
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
 // Direct execve without sh -c (argv at argv_ptr, empty envp at st + 576)
-effect(fork, execve, wait4, exit_group, mmap)
-
-
-effect(fork, execve, wait4, exit_group, mmap)
 
 // Shell metacharacter detector: rejects ; & | < > $ ` ( ) ' " \ * ?
 
 
 
 // Output helpers
-
-
-
-
-effect(write, mmap)
 
 // V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
 // V28: Native --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
@@ -62,14 +48,10 @@ fn w34_rob_is_all_prof(p:int, n:int) -> int =
 
 
 
-
-
 /// Put lit prebuild tsv (d) -> int.
-effect(fork, execve, wait4, exit_group, mmap)
 
 effect(mkdirat)
 /// Writes the NUL-terminated path literal "ci/direct-build.tsv" into buffer d.
-effect(fs_rw)
 
 /// gs_runner: put lit prebuild tsv (d) -> int.
 fn put_lit_prebuild_tsv(d:int) -> int =
@@ -183,28 +165,6 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
 
 // V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
 
-
-
-
-effect(openat, read, close)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, close, write)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, close, write)
-effect(fs_ro, fs_rw, proc, mmap)
-
-effect(openat, read, write, close, fork, execve, wait4, exit_group)
-effect(fs_ro, fs_rw, proc, mmap)
-
-
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
-
-
 /// [gs-runner] Bounded C-string length up to max_len via std/slice.gs.
 fn cstr_len_bounded(p:int, max_len:int) -> int = max_len <= 0 ? 0 : bslice_cstr_len(p, max_len);
 
@@ -288,9 +248,6 @@ fn run_expect_exec_cli(st:int, argc:int) -> int =
   let wp = sys_wait4(pid + (zw & 0), z1 + 528, 0, 0) in
   let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(z1, 528)) in
   rc != 0 ? rc : (expect_substr(z1, z1 + 131072, got, marker, mlen) == 1 ? 0 : 1);
-
-effect(write)
-effect(fs_ro, fs_rw, proc, mmap)
 
 /// [gs-runner] Matches exact NUL-terminated --scan-gs CLI flag.
 fn is_scan_gs_arg(p:int) -> int =
@@ -884,11 +841,6 @@ fn gr_run_selftest(st:int) -> int =
   let o4 = w24_rob_ob_put(w24_rob_ob_put_int(o3, pass + fail), 10) in
   let fl = w24_rob_ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
-
-
-
-
-effect(openat, getdents64, read, write, close, mkdirat, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 
 /// [gs-runner] Matches exact NUL-terminated --region-result-effect-selftest CLI flag.
 fn is_rre_selftest_arg(p:int) -> int =

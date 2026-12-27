@@ -13,8 +13,6 @@ effect(mmap)
 fn w22_gs_audit_all_bins_135d20_rd_u64_le(b:int, o:int) -> int =
   w22_gs_audit_all_bins_135d20_rd_u32_le(b, o) + w22_gs_audit_all_bins_135d20_rd_u32_le(b, o + 4) * 4294967296;
 
-effect(mmap)
-
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
 
 effect(mmap)
@@ -195,8 +193,6 @@ fn wr_s_spg_bin(p:int) -> int =
   let _8 = buf_set_u64(p, 8, 8315665150698156077) in
   let _g = bslice_put_u32_le(p, 16, 1852400175) in let _k = buf_set_byte(p, 20, 0) in
   (_0 + _8 + _g + 0 + 0 + 0 + _k) >= 0 ? 0 : 1;
-
-effect(mmap)
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Audit all ELF binaries under the given repository root directory.

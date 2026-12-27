@@ -20,11 +20,6 @@ import "../gs-symbol-store/gs_symstore_cas_common.gs"
 
 
 
-
-
-
-effect(write)
-
 /// gs_catalog_gate: read loop step [effect(openat, read, close)] (acc, i, st) -> int =.
 effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 983000 - acc in

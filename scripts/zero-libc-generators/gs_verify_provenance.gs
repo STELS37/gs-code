@@ -15,17 +15,10 @@ import "std/hash_io.gs"
 //   b +  75776 ..1048575 : target file read chunk buffer (972800 B, streamed in 65536 B chunks)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-effect(openat, read, close, mmap)
-
-effect(openat, read, write, close, mmap, exit_group)
 
 /// Iteration step comparing one byte pair of hex64 digests.
 fn w22_gs_verify_provenance_d2f87d_eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 8960 + i)) ? 1 : 0;
-
-effect(mmap)
-
-effect(mmap)
 
 effect(mmap, fs_ro, fs_rw)
 /// Iteration step validating one hex digest character.

@@ -37,11 +37,6 @@ fn w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd:int, b:int, slot:int, 
   let _cp = iterate(bslice_copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
   is_elf == 1 ? w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
-effect(mmap)
-
-effect(mmap)
-
-
 effect(openat, read, close, mmap)
 /// Hash and compare two open file descriptors for byte-exact parity.
 fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =

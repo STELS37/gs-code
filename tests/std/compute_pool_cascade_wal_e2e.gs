@@ -10,10 +10,6 @@
 import "std/arena.gs"
 import "std/compute_pool_cpk1_wire.gs"
 
-
-
-effect(mmap)
-
 effect(mmap)
 /// Derive the FNV-1a generation key for cascade WAL receipt signing.
 fn ccw_gen_key(gen:int) -> int = cw_fnv_u32(2166136261, gen ^ 2654435761);

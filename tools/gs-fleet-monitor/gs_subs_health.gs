@@ -99,7 +99,6 @@ fn sh_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
   w27_subh_fx_write(fd, out, n) + (u & 0);
 
 /// [subs-health] sh is ws(c:int) -> int [effect(mmap)].
-effect(mmap)
 
 // Strip ASCII whitespace from raw buffer -> clean buffer
 /// [subs-health] sh strip step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int [effect(mmap)].
@@ -1353,8 +1352,6 @@ fn sh_rc_selftest(mem:int) -> int =
   let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
   ok == 1 ? (let uw = sys_write(1, "GS_RECOVERY_CANARY_SELFTEST=PASS cases=6/6\n", 43) in uw & 0) :
             (let uw = sys_write(2, "GS_RECOVERY_CANARY_SELFTEST=FAIL\n", 33) in 2 + (uw & 0));
-
-effect(write)
 
 // --- Priority 3: read-only --offsite-proof-health (globalsystem-mail-offsite-proof-health.timer) ---
 /// [subs-health] sh oph is flag(buf:int, n:int) -> int.
@@ -3563,7 +3560,6 @@ fn sh_gwc_lit_ab(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7088495837522780960) in let _w8 = (buf_set_u64(d, 5, 4427994409562431333) & 0) in 13 + (0 & 0);
 
 /// [subs-health] sh gwc lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh gwc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -3726,7 +3722,6 @@ fn sh_so_is_sum_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 8241989109954063661 && sh_cb(p, 8) == 121) ? 1 : 0;
 
 /// [subs-health] sh so is scr flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh so is lck flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
@@ -3769,10 +3764,8 @@ fn sh_so_lit_sb(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8751164148550038304) in let _w8 = (buf_set_u64(d, 7, 4427994409562431353) & 0) in 15 + (0 & 0);
 
 /// [subs-health] sh so lit co(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh so lit cb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh so lit lo(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -3795,7 +3788,6 @@ fn sh_so_lit_ab(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7598543892948214048) in let _w8 = (buf_set_u64(d, 8, 8315180351699775087) & 0) in let _w16 = sh_wb(d, 16, 61) in 17 + (_w16 & 0);
 
 /// [subs-health] sh so lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh so lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -3953,16 +3945,12 @@ fn sh_hc2_is_selftest_flag(p:int, n:int) -> int =
   (n == 31 && buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7310028485452915553 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
 /// [subs-health] sh hc2 is scr flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 is pol flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 is log flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 is lck flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 lit def scr(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -3990,7 +3978,6 @@ fn sh_hc2_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 6869206931628577607) in let _w8 = (buf_set_u64(d, 8, 5931345460416692547) & 0) in let _w16 = (buf_set_u64(d, 16, 2329566378267002437) & 0) in let _w24 = (buf_set_u64(d, 24, 8751167240791158637) & 0) in let _w32 = (buf_set_u64(d, 32, 8242558326147478061) & 0) in let _w40 = (buf_set_u64(d, 39, 4425753514587744626) & 0) in 47 + (0 & 0);
 
 /// [subs-health] sh hc2 lit sb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4013,13 +4000,10 @@ fn sh_hc2_lit_lb(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8392847542478400544) in let _w8 = (buf_set_u64(d, 3, 4427994409562431335) & 0) in 11 + (0 & 0);
 
 /// [subs-health] sh hc2 lit ko(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 lit kb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh hc2 lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4205,13 +4189,10 @@ fn sh_mch_lit_rb(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 6878248353854222880) in let _w8 = (buf_set_u64(d, 6, 4427994409562431348) & 0) in 14 + (0 & 0);
 
 /// [subs-health] sh mch lit so(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh mch lit sb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh mch lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh mch lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4362,7 +4343,6 @@ fn sh_prd_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 5284498427720192839) in let _w8 = (buf_set_u64(d, 8, 4918288488154154308) & 0) in let _w16 = (buf_set_u64(d, 16, 5931345520730918473) & 0) in let _w24 = (buf_set_u64(d, 24, 2329566378267002437) & 0) in let _w32 = (buf_set_u64(d, 32, 8751167240791158637) & 0) in let _w40 = (buf_set_u64(d, 40, 7022364302106784301) & 0) in let _w48 = (buf_set_u64(d, 46, 4425753514336346484) & 0) in 54 + (0 & 0);
 
 /// [subs-health] sh prd lit sb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh prd lit ao(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4375,13 +4355,10 @@ fn sh_prd_lit_ab(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7088512334510252320) in let _w8 = (buf_set_u64(d, 5, 4427994409562431348) & 0) in 13 + (0 & 0);
 
 /// [subs-health] sh prd lit co(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh prd lit cb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh prd lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh prd lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4555,28 +4532,20 @@ fn sh_dgc_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 4993158619598902087) in let _w8 = (buf_set_u64(d, 8, 4995143306788167506) & 0) in let _w16 = (buf_set_u64(d, 16, 7863377618799250502) & 0) in let _w24 = (buf_set_u64(d, 24, 3276775978741097583) & 0) in let _w32 = (buf_set_u64(d, 32, 7598244867443946866) & 0) in let _w40 = (buf_set_u64(d, 38, 4425753514587744626) & 0) in 46 + (0 & 0);
 
 /// [subs-health] sh dgc lit sb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit po(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit pb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit lo(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit lb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit ko(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit kb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh dgc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
@@ -4753,16 +4722,12 @@ fn sh_sgc_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 4706911784150192967) in let _w8 = (buf_set_u64(d, 8, 5931345451811816775) & 0) in let _w16 = (buf_set_u64(d, 16, 2329566378267002437) & 0) in let _w24 = (buf_set_u64(d, 24, 8751167240791158637) & 0) in let _w32 = (buf_set_u64(d, 32, 8242558326147478061) & 0) in let _w40 = (buf_set_u64(d, 39, 4425753514587744626) & 0) in 47 + (0 & 0);
 
 /// [subs-health] sh sgc lit sb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh sgc lit po(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh sgc lit pb(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh sgc lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 
 /// [subs-health] sh sgc lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
