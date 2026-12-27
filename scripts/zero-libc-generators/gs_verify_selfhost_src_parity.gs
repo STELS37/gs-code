@@ -103,56 +103,32 @@ fn sp_eq_step(acc:int, i:int, a:int, b:int) -> int =
 effect(mmap)
 /// Write parity target relative filename 0 into destination buffer.
 fn sp_put_n0(b:int, p:int) -> int =
-  let _0 = buf_set_byte(b, p + 0, 115) in let _1 = buf_set_byte(b, p + 1, 111) in let _2 = buf_set_byte(b, p + 2, 117) in let _3 = buf_set_byte(b, p + 3, 114) in
-  let _4 = buf_set_byte(b, p + 4, 99) in let _5 = buf_set_byte(b, p + 5, 101) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 105) in
-  let _8 = buf_set_byte(b, p + 8, 110) in let _9 = buf_set_byte(b, p + 9, 118) in let _10 = buf_set_byte(b, p + 10, 101) in let _11 = buf_set_byte(b, p + 11, 110) in
-  let _12 = buf_set_byte(b, p + 12, 116) in let _13 = buf_set_byte(b, p + 13, 111) in let _14 = buf_set_byte(b, p + 14, 114) in let _15 = buf_set_byte(b, p + 15, 121) in
-  let _16 = buf_set_byte(b, p + 16, 45) in let _17 = buf_set_byte(b, p + 17, 98) in let _18 = buf_set_byte(b, p + 18, 117) in let _19 = buf_set_byte(b, p + 19, 105) in
-  let _20 = buf_set_byte(b, p + 20, 108) in let _21 = buf_set_byte(b, p + 21, 100) in let _22 = buf_set_byte(b, p + 22, 101) in let _23 = buf_set_byte(b, p + 23, 114) in
-  let _24 = buf_set_byte(b, p + 24, 46) in let _25 = buf_set_byte(b, p + 25, 103) in let _26 = buf_set_byte(b, p + 26, 115) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26) >= 0 ? 27 : 27;
+  let _w = buf_set_u64(b, p + 0, 7578825225730879347) + buf_set_u64(b, p + 8, 8751179571793327726) + buf_set_u64(b, p + 16, 8243105109760107053) + buf_set_u64(b, p + 19, 8315666305825139817) in
+  (_w & 0) + 27;
 
 effect(mmap)
 /// Write parity target relative filename 1 into destination buffer.
 fn sp_put_n1(b:int, p:int) -> int =
-  let _0 = buf_set_byte(b, p + 0, 115) in let _1 = buf_set_byte(b, p + 1, 111) in let _2 = buf_set_byte(b, p + 2, 117) in let _3 = buf_set_byte(b, p + 3, 114) in
-  let _4 = buf_set_byte(b, p + 4, 99) in let _5 = buf_set_byte(b, p + 5, 101) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 105) in
-  let _8 = buf_set_byte(b, p + 8, 110) in let _9 = buf_set_byte(b, p + 9, 118) in let _10 = buf_set_byte(b, p + 10, 101) in let _11 = buf_set_byte(b, p + 11, 110) in
-  let _12 = buf_set_byte(b, p + 12, 116) in let _13 = buf_set_byte(b, p + 13, 111) in let _14 = buf_set_byte(b, p + 14, 114) in let _15 = buf_set_byte(b, p + 15, 121) in
-  let _16 = buf_set_byte(b, p + 16, 45) in let _17 = buf_set_byte(b, p + 17, 114) in let _18 = buf_set_byte(b, p + 18, 101) in let _19 = buf_set_byte(b, p + 19, 115) in
-  let _20 = buf_set_byte(b, p + 20, 111) in let _21 = buf_set_byte(b, p + 21, 108) in let _22 = buf_set_byte(b, p + 22, 118) in let _23 = buf_set_byte(b, p + 23, 101) in
-  let _24 = buf_set_byte(b, p + 24, 114) in let _25 = buf_set_byte(b, p + 25, 46) in let _26 = buf_set_byte(b, p + 26, 103) in let _27 = buf_set_byte(b, p + 27, 115) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) >= 0 ? 28 : 28;
+  let _w = buf_set_u64(b, p + 0, 7578825225730879347) + buf_set_u64(b, p + 8, 8751179571793327726) + buf_set_u64(b, p + 16, 7311150271015776813) + buf_set_u64(b, p + 20, 8315666305826319471) in
+  (_w & 0) + 28;
 
 effect(mmap)
 /// Write parity target relative filename 2 into destination buffer.
 fn sp_put_n2(b:int, p:int) -> int =
-  let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
-  let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 112) in
-  let _8 = buf_set_byte(b, p + 8, 114) in let _9 = buf_set_byte(b, p + 9, 111) in let _10 = buf_set_byte(b, p + 10, 106) in let _11 = buf_set_byte(b, p + 11, 101) in
-  let _12 = buf_set_byte(b, p + 12, 99) in let _13 = buf_set_byte(b, p + 13, 116) in let _14 = buf_set_byte(b, p + 14, 111) in let _15 = buf_set_byte(b, p + 15, 114) in
-  let _16 = buf_set_byte(b, p + 16, 46) in let _17 = buf_set_byte(b, p + 17, 103) in let _18 = buf_set_byte(b, p + 18, 115) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18) >= 0 ? 19 : 19;
+  let _w = buf_set_u64(b, p + 0, 8083227348857742706) + buf_set_u64(b, p + 8, 8245937412990726002) + buf_set_u64(b, p + 11, 8315666305993958245) in
+  (_w & 0) + 19;
 
 effect(mmap)
 /// Write parity target relative filename 3 into destination buffer.
 fn sp_put_n3(b:int, p:int) -> int =
-  let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
-  let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 101) in
-  let _8 = buf_set_byte(b, p + 8, 109) in let _9 = buf_set_byte(b, p + 9, 105) in let _10 = buf_set_byte(b, p + 10, 116) in let _11 = buf_set_byte(b, p + 11, 116) in
-  let _12 = buf_set_byte(b, p + 12, 101) in let _13 = buf_set_byte(b, p + 13, 114) in let _14 = buf_set_byte(b, p + 14, 46) in let _15 = buf_set_byte(b, p + 15, 103) in
-  let _16 = buf_set_byte(b, p + 16, 115) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) >= 0 ? 17 : 17;
+  let _w = buf_set_u64(b, p + 0, 7290593814440535410) + buf_set_u64(b, p + 8, 7435005814906317165) + buf_set_u64(b, p + 9, 8315666305826190441) in
+  (_w & 0) + 17;
 
 effect(mmap)
 /// Write parity target relative filename 4 into destination buffer.
 fn sp_put_n4(b:int, p:int) -> int =
-  let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
-  let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 101) in
-  let _8 = buf_set_byte(b, p + 8, 108) in let _9 = buf_set_byte(b, p + 9, 102) in let _10 = buf_set_byte(b, p + 10, 45) in let _11 = buf_set_byte(b, p + 11, 108) in
-  let _12 = buf_set_byte(b, p + 12, 105) in let _13 = buf_set_byte(b, p + 13, 110) in let _14 = buf_set_byte(b, p + 14, 107) in let _15 = buf_set_byte(b, p + 15, 101) in
-  let _16 = buf_set_byte(b, p + 16, 114) in let _17 = buf_set_byte(b, p + 17, 46) in let _18 = buf_set_byte(b, p + 18, 103) in let _19 = buf_set_byte(b, p + 19, 115) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19) >= 0 ? 20 : 20;
+  let _w = buf_set_u64(b, p + 0, 7290593814440535410) + buf_set_u64(b, p + 8, 7308056219404297836) + buf_set_u64(b, p + 12, 8315666305825599081) in
+  (_w & 0) + 20;
 
 effect(mmap)
 /// Join root path and indexed target filename into destination buffer.
@@ -276,7 +252,8 @@ fn sp_run_root(root_p:int, b:int) -> int =
 effect(mmap)
 /// Return 1 if argument string matches the two-char CLI flag code.
 fn sp_is_flag(p:int, c2:int) -> int =
-  ((c2 == 99 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0)) || (c2 == 115 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0)) || (c2 == 114 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0))) ? 1 : 0;
+  let n = sp_cstr_len(p) in
+  ((c2 == 99 && n == 11 && buf_u64(p, 0) == 3272818841408974125 && buf_u64(p, 3) == 7380385135103010152) || (c2 == 115 && n == 8 && buf_u64(p, 0) == 3906083645759368493) || (c2 == 114 && n == 6 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116)) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, fs_rw, exit_group)
 /// Entry point dispatching SHA-256 CLI mode or selfhost parity check.
