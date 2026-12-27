@@ -4,9 +4,11 @@ import "std/arena.gs"
 // Extracts live std/ module counts, EF_* effect lattice, and E_* diagnostic codes.
 // Usage: gs_spec_gen.elf [--check|--json]
 
+/// Append one byte to output buffer at position.
 effect(mmap) fn emit_b(out:int, pos:int, c:int) -> int =
   let w = buf_set_byte(out, pos, c) in pos + 1 + w * 0;
 
+/// Format unsigned decimal integer into output buffer at position.
 effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
   n >= 1000 ? emit_b(out, emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 1000) % 10)), 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
   n >= 100 ? emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
@@ -30,6 +32,7 @@ fn is_tier_at(b:int, i:int, d:int) -> int =
    buf_byte(b, i + 2) == 101 && buf_byte(b, i + 3) == 114 &&
    buf_byte(b, i + 4) == d) ? 1 : 0;
 
+/// Scan manifest input buffer bytes and count catalog entries.
 effect(mmap) fn scan_manifest(st:int, i:int, inbuf:int) -> int =
   let c = buf_byte(inbuf, i) in
   let lstart = k_get_u64_le(st, 32) in
@@ -59,6 +62,7 @@ fn is_ef_max_at(b:int, i:int) -> int =
   (buf_byte(b, i + 6) == 77 && buf_byte(b, i + 7) == 65 && buf_byte(b, i + 8) == 88) ? 1 : 0;
 
 // State offsets in st: 64=ef_lstart 72=ef_mode 80=ef_count 88=ef_emitted 96=ef_pos 104=ef_buf_ptr 112=ef_skip
+/// Append one byte into the effect-token staging buffer.
 effect(mmap) fn ef_put(st:int, ch:int) -> int =
   let pos = k_get_u64_le(st, 96) in
   pos >= 500 ? 0 :
@@ -66,6 +70,7 @@ effect(mmap) fn ef_put(st:int, ch:int) -> int =
   let w = buf_set_byte(eb, pos, ch) in
   k_put_u64_le(st, 96, pos + 1 + w * 0);
 
+/// Iteration step scanning source bytes for effect declarations.
 effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
   let c = buf_byte(src, i) in
   let mode = k_get_u64_le(st, 72) in
@@ -113,6 +118,7 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
 fn is_e_ch(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
+/// Append one byte into the diagnostic-code staging buffer.
 effect(mmap) fn d_put(st:int, ch:int) -> int =
   let pos = k_get_u64_le(st, 208) in
   pos >= 2000 ? 0 :
@@ -120,16 +126,19 @@ effect(mmap) fn d_put(st:int, ch:int) -> int =
   let w = buf_set_byte(db, pos, ch) in
   k_put_u64_le(st, 208, pos + 1 + w * 0);
 
+/// Iteration step checking whether diagnostic code was already seen.
 effect(mmap) fn d_seen_step(st:int, k:int, ctx:int) -> int =
   let ht = k_get_u64_le(st, 232) in
   let h = k_get_u64_le(st, 248) in
   k_get_u64_le(ht, k * 8) == h ? (let u = k_put_u64_le(st, 272, 1) in st + (u + ctx) * 0) : st + ctx * 0;
 
+/// Iteration step copying diagnostic code bytes into table slot.
 effect(mmap) fn d_copy_step(st:int, k:int, src:int) -> int =
   let ds = k_get_u64_le(st, 240) in
   let u = d_put(st, buf_byte(src, ds + k)) in
   st + u * 0;
 
+/// Deduplicate and commit staged diagnostic code into table.
 effect(mmap) fn d_commit(st:int, src:int) -> int =
   let cnt = k_get_u64_le(st, 200) in
   let dlen = k_get_u64_le(st, 256) in
@@ -146,6 +155,7 @@ effect(mmap) fn d_commit(st:int, src:int) -> int =
   let ue = k_get_u64_le(s2, 208) < 1990 ? k_put_u64_le(s2, 264, k_get_u64_le(s2, 264) + 1) : 0 in
   s2 + (uc + ue) * 0;
 
+/// Iteration step scanning source bytes for diagnostic code literals.
 effect(mmap) fn scan_diag_step(st:int, i:int, src:int) -> int =
   let c = buf_byte(src, i) in
   let dm = k_get_u64_le(st, 224) in
@@ -170,6 +180,7 @@ effect(mmap) fn scan_diag_step(st:int, i:int, src:int) -> int =
     )
   );
 
+/// Iteration step reading input specification bytes from stdin.
 effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
   let done = k_get_u64_le(st, 128) in
   done == 1 ? st :
@@ -182,6 +193,7 @@ effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
   let u = k_put_u64_le(st, 136, pos + n) in
   st + u * 0;
 
+/// Write spec generation mode and section counts to stdout.
 effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int =
   let tot = k_get_u64_le(st, 0) in
   let t0 = k_get_u64_le(st, 8) in

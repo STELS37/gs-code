@@ -13,12 +13,14 @@ import "std/slice.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
+/// Verify ELF64 header bytes at buffer offset and copy prefix.
 fn check_hdr_at(b:int, sz:int, dst_off:int) -> int =
   let hlen = sz < 4096 ? sz : 4096 in
   let _ch = iterate(copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
   bslice_elf64_zero_dep_check_hdr(b, hlen + (_ch & 0)) == 1 ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// Stream-hash file descriptor into slot with optional ELF check.
 fn hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   let dst_off = slot == 0 ? 16384 : 524288 in
   let dig_off = slot == 0 ? 8448 : 8480 in
@@ -36,25 +38,30 @@ fn hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   is_elf == 1 ? check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
 effect(mmap)
+/// Iteration step copying 32-byte SHA-256 digest to destination.
 fn copy_dig_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, acc + i, buf_byte(b, i)) in
   acc + (_w & 0);
 
 effect(mmap)
+/// Iteration step copying ELF64 header bytes into check slot.
 fn copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 4352 + i, buf_byte(b, acc + i)) in
   acc + (_w & 0);
 
+/// Iteration step comparing two 32-byte SHA-256 digests.
 fn eq_dig32_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
+/// Hash and compare two open file descriptors for byte equality.
 fn cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
   let sa = hash_fd_at(fa, b, 0, is_elf) in
   let sb = hash_fd_at(fb, b, 1, is_elf) in
   (sa >= 0 && sb >= 0 && sa == sb && iterate(eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Compute and print hex SHA-256 digest for CLI-supplied path.
 fn do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let sz = hash_fd_at(fd, b, 0, 0) in
@@ -63,6 +70,7 @@ fn do_sha256_cli(path:int, b:int) -> int =
   sys_exit((sz >= 0 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emit fixed-point stage, atlas, byte, and failure summary line.
 fn emit_fp(stages:int, atlas:int, sbytes:int, failed:int) -> int =
   let ok = (failed == 0 && stages == 5 && atlas == 1) ? 1 : 0 in
   let w0 = sys_write(1, "{\"ok\":", 6) in
@@ -78,6 +86,7 @@ fn emit_fp(stages:int, atlas:int, sbytes:int, failed:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emit fixed-point verification counters stored in buffer.
 fn emit_fp_buf(b:int) -> int =
   let stages = s256_get_u32(b, 9036) in
   let sbytes = s256_get_u32(b, 9040) in
@@ -85,6 +94,7 @@ fn emit_fp_buf(b:int) -> int =
   emit_fp(stages, atlas, sbytes, (5 - stages) + (1 - atlas));
 
 effect(openat, read, close, mmap)
+/// Compare one numbered stage ELF binary between directories A and B.
 fn step_elf(da:int, db:int, b:int, s:int) -> int =
   s < 0 ? 0 : (
     let _1 = s256_set_u32(b, 9036, s256_get_u32(b, 9036) + 1) in
@@ -93,6 +103,7 @@ fn step_elf(da:int, db:int, b:int, s:int) -> int =
   );
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Compare all fixed-point stage ELFs and atlas across two dir fds.
 fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
   let _z0 = s256_set_u32(b, 9036, 0) in
   let _z1 = s256_set_u32(b, 9040, 0) in
@@ -107,6 +118,7 @@ fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
   emit_fp_buf(b + ((_z0 + _z1 + _z2 + _0 + _1 + _2 + _3 + _4 + _a) >= 0 ? 0 : 0));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Run fixed-point directory parity check under repository root fd.
 fn run_root(rfd:int, b:int) -> int =
   let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 196608, 0) : (0 - 1) in
   let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 196608, 0) : (0 - 1) in
@@ -115,19 +127,24 @@ fn run_root(rfd:int, b:int) -> int =
   run_pair(gen_fd, gen_fd, seed_fd, b);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Run fixed-point parity check for explicit directory fd pair.
 fn run_ab(da:int, db:int, b:int) -> int =
   (da < 0 || db < 0) ? sys_exit(emit_fp(0, 0, 0, 6)) : run_pair(da, db, da, b);
 
+/// Return 1 if CLI argument equals the SHA-256 flag.
 fn is_flag_s(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument equals the dir-A flag.
 fn is_flag_da(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument equals the dir-B flag.
 fn is_flag_db(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point dispatching SHA-256 CLI or fixed-point dir comparison.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in

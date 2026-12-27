@@ -33,46 +33,55 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //     +64  : key64 (64 ASCII lowercase hex bytes)
 //     +128 : proof64 (64 ASCII lowercase hex bytes)
 
+/// Read little-endian 64-bit value from buffer at offset.
 effect(mmap) fn sb_rd_u64(p:int, o:int) -> int =
   buf_u64(p, o);
 
+/// Write little-endian 64-bit value into buffer at offset.
 effect(mmap) fn sb_wr_u64(p:int, o:int, v:int) -> int =
   buf_set_u64(p, o, v) & 0;
 
+/// Iteration step copying one byte from source to destination offset.
 effect(mmap) fn sb_copy_step(acc:int, i:int, ctx:int) -> int =
   let dst = sb_rd_u64(ctx, 0) in
   let src = sb_rd_u64(ctx, 8) in
   acc + buf_set_byte(dst, i, buf_byte(src, i));
 
+/// Copy n bytes from src offset to dst offset within buffer.
 effect(mmap) fn sb_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
   let ctx = b + 2128 in
   let w0 = sb_wr_u64(ctx, 0, dst) in
   let w1 = sb_wr_u64(ctx, 8, src) in
   iterate(sb_copy_step, n, 0, ctx + ((w0 + w1) & 0));
 
+/// Iteration step filling one byte slot with constant value.
 effect(mmap) fn sb_fill_step(acc:int, i:int, ctx:int) -> int =
   let dst = sb_rd_u64(ctx, 0) in
   let ch = sb_rd_u64(ctx, 8) in
   acc + buf_set_byte(dst, i, ch);
 
+/// Fill n bytes at dst offset with byte value ch.
 effect(mmap) fn sb_fill_byte(b:int, dst:int, ch:int, n:int) -> int =
   let ctx = b + 2128 in
   let w0 = sb_wr_u64(ctx, 0, dst) in
   let w1 = sb_wr_u64(ctx, 8, ch) in
   iterate(sb_fill_step, n, 0, ctx + ((w0 + w1) & 0));
 
+/// Iteration step comparing two buffer byte positions for equality.
 effect(mmap) fn sb_eq_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   (let p1 = sb_rd_u64(ctx, 0) in
    let p2 = sb_rd_u64(ctx, 8) in
    buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0);
 
+/// Return 1 if n bytes at p1 and p2 are identical.
 effect(mmap) fn sb_eq_bytes(b:int, p1:int, p2:int, n:int) -> int =
   let ctx = b + 2128 in
   let w0 = sb_wr_u64(ctx, 0, p1) in
   let w1 = sb_wr_u64(ctx, 8, p2) in
   iterate(sb_eq_step, n, 1, ctx + ((w0 + w1) & 0));
 
+/// Compute SHA-256 digest of slice and write 64-byte hex string.
 effect(mmap) fn sb_sha256_hex(b:int, src:int, n:int, out64:int) -> int =
   let i0 = s256_init(b) in
   let u0 = s256_update(b + (i0 & 0), src, n) in
@@ -81,8 +90,10 @@ effect(mmap) fn sb_sha256_hex(b:int, src:int, n:int, out64:int) -> int =
 
 // === Speculative Micro-Batch Bisect O(log K) ===
 
+/// Return scratch buffer pointer for transaction record at index.
 effect(mmap) fn sb_tx_ptr(b:int, idx:int) -> int = b + 8192 + (idx << 5);
 
+/// Iteration step initializing one synthetic transaction entry.
 effect(mmap) fn sb_init_tx_step(acc:int, i:int, b:int) -> int =
   let p = sb_tx_ptr(b, i) in
   let w0 = sb_wr_u64(p, 0, 1000 + i) in
@@ -91,17 +102,20 @@ effect(mmap) fn sb_init_tx_step(acc:int, i:int, b:int) -> int =
   let w3 = sb_wr_u64(p, 24, 0) in
   acc + ((w0 + w1 + w2 + w3) & 0) + 1;
 
+/// Initialize a batch of k clean transaction records in buffer.
 effect(mmap) fn sb_reset_batch(b:int, k:int) -> int =
   let w0 = sb_wr_u64(b, 2048, 0) in
   let w1 = sb_wr_u64(b, 2056, 0) in
   let w2 = sb_wr_u64(b, 2064, 0) in
   iterate(sb_init_tx_step, k, 0, b + ((w0 + w1 + w2) & 0));
 
+/// Mark transaction entry at idx as poisoned for bisect testing.
 effect(mmap) fn sb_set_poison(b:int, idx:int) -> int =
   sb_wr_u64(sb_tx_ptr(b, idx), 24, 1);
 
 // Speculative oracle over [lo, lo+len): ignores already-isolated tx (status==2).
 // Returns 1 if any non-isolated tx in range is poison, else 0.
+/// Iteration step testing whether a transaction slice contains poison.
 effect(mmap) fn sb_probe_step(acc:int, off:int, ctx:int) -> int =
   acc == 1 ? 1 :
   (let b = sb_rd_u64(ctx, 0) in
@@ -109,6 +123,7 @@ effect(mmap) fn sb_probe_step(acc:int, off:int, ctx:int) -> int =
    let p = sb_tx_ptr(b, lo + off) in
    (sb_rd_u64(p, 16) != 2 && sb_rd_u64(p, 24) == 1) ? 1 : 0);
 
+/// Probe contiguous transaction range [lo, lo+len) for poison.
 effect(mmap) fn sb_probe_range(b:int, lo:int, len:int) -> int =
   let pr = sb_rd_u64(b, 2048) in
   let wp = sb_wr_u64(b, 2048, pr + 1) in
@@ -119,6 +134,7 @@ effect(mmap) fn sb_probe_range(b:int, lo:int, len:int) -> int =
 
 // Single O(log K) bisect pass assuming caller knows [lo, hi) has at least 1 poison tx.
 // State packed at b+2192 (lo), b+2200 (hi), b+2208 (done).
+/// Single binary-search step narrowing the poisoned transaction range.
 effect(mmap) fn sb_bisect_one_step(acc:int, step:int, b:int) -> int =
   let done = sb_rd_u64(b, 2208) in
   done == 1 ? acc :
@@ -136,6 +152,7 @@ effect(mmap) fn sb_bisect_one_step(acc:int, step:int, b:int) -> int =
         (let wh = sb_wr_u64(b, 2200, mid) in acc + (wh & 0)) :
         (let wl = sb_wr_u64(b, 2192, mid) in acc + (wl & 0))));
 
+/// Locate the single poisoned transaction index within batch of k.
 effect(mmap) fn sb_bisect_one(b:int, k:int) -> int =
   let w0 = sb_wr_u64(b, 2192, 0) in
   let w1 = sb_wr_u64(b, 2200, k) in
@@ -143,11 +160,13 @@ effect(mmap) fn sb_bisect_one(b:int, k:int) -> int =
   iterate(sb_bisect_one_step, 16, -1, b + ((w0 + w1 + w2) & 0));
 
 // Commit all non-isolated pending tx once the remaining batch passes verification.
+/// Iteration step committing one unpoisoned transaction slot.
 effect(mmap) fn sb_commit_rest_step(acc:int, i:int, b:int) -> int =
   let p = sb_tx_ptr(b, i) in
   sb_rd_u64(p, 16) == 0 ?
     (let w = sb_wr_u64(p, 16, 1) in acc + 1 + (w & 0)) : acc;
 
+/// Commit remaining non-poisoned transactions in batch of k.
 effect(mmap) fn sb_commit_rest(b:int, k:int) -> int =
   let cnt = iterate(sb_commit_rest_step, k, 0, b) in
   let w = sb_wr_u64(b, 2056, cnt) in
@@ -155,6 +174,7 @@ effect(mmap) fn sb_commit_rest(b:int, k:int) -> int =
 
 // Full speculative batch loop: optimistic batch probe, then iterative O(log K) bisect
 // until the remaining batch verifies green, committing all innocent transactions.
+/// Iteration step executing one bisect-and-commit round.
 effect(mmap) fn sb_run_batch_step(acc:int, round:int, ctx:int) -> int =
   let done = sb_rd_u64(ctx, 16) in
   done == 1 ? acc :
@@ -168,6 +188,7 @@ effect(mmap) fn sb_run_batch_step(acc:int, round:int, ctx:int) -> int =
      (let iso = sb_bisect_one(b, k) in
       acc + (iso & 0)));
 
+/// Run full speculative bisect batch loop over k transactions.
 effect(mmap) fn sb_run_batch(b:int, k:int) -> int =
   let ctx = b + 2240 in
   let w0 = sb_wr_u64(ctx, 0, b) in
@@ -177,12 +198,15 @@ effect(mmap) fn sb_run_batch(b:int, k:int) -> int =
 
 // === Proof-Carry Verification Cache ===
 
+/// Return hash-cache slot pointer for masked index.
 effect(mmap) fn sb_slot_ptr(b:int, idx:int) -> int = b + 65536 + ((idx & 511) << 8);
 
+/// Map 64-byte cache key to a 512-slot table index.
 effect(mmap) fn sb_hash_key_idx(key64:int) -> int =
   let h0 = buf_byte(key64, 0) | (buf_byte(key64, 1) << 8) | (buf_byte(key64, 2) << 16) | (buf_byte(key64, 3) << 24) in
   (h0 ^ (buf_byte(key64, 4) << 3)) & 511;
 
+/// Derive 64-byte hex cache key from symbol, epoch, and deps.
 effect(mmap) fn sb_compute_key64(b:int, sym64:int, epoch:int, deps64:int, out64:int) -> int =
   let buf = b + 1408 in
   let c0 = sb_copy_bytes(b, buf, sym64, 64) in
@@ -192,6 +216,7 @@ effect(mmap) fn sb_compute_key64(b:int, sym64:int, epoch:int, deps64:int, out64:
   let c1 = sb_copy_bytes(b, buf + 74, deps64, 64) in
   sb_sha256_hex(b + ((c0 + d0 + e0 + d1 + c1) & 0), buf, 138, out64);
 
+/// Derive 64-byte hex proof digest from key and verdict.
 effect(mmap) fn sb_compute_proof64(b:int, key64:int, verdict:int, out64:int) -> int =
   let buf = b + 1408 in
   let p0 = buf_set_u64(buf, 0, 136551343346503) in
@@ -200,6 +225,7 @@ effect(mmap) fn sb_compute_proof64(b:int, key64:int, verdict:int, out64:int) -> 
   let p7 = buf_set_byte(buf, 71, verdict & 255) in
   sb_sha256_hex(b + ((p0 + c0 + p6 + p7) & 0), buf, 72, out64);
 
+/// Store verdict and derived proof digest into cache table slot.
 effect(mmap) fn sb_cache_store(b:int, sym64:int, epoch:int, deps64:int, verdict:int) -> int =
   let key64 = b + 1024 in
   let prf64 = b + 1088 in
@@ -214,6 +240,7 @@ effect(mmap) fn sb_cache_store(b:int, sym64:int, epoch:int, deps64:int, verdict:
   (w0 + w1 + w2 + ck + cp) & 0;
 
 // Returns: 0 = HIT_PASS, 1 = MISS, 2 = TAMPER_REJECT (fail-closed)
+/// Look up cached verdict matching symbol, epoch, and deps key.
 effect(mmap) fn sb_cache_lookup(b:int, sym64:int, epoch:int, deps64:int) -> int =
   let key64 = b + 1024 in
   let prf64 = b + 1088 in
@@ -227,9 +254,11 @@ effect(mmap) fn sb_cache_lookup(b:int, sym64:int, epoch:int, deps64:int) -> int 
    sb_eq_bytes(b + (hp & 0), sp + 128, prf64, 64) != 1 ? 2 :
    (v == 1 ? 0 : 1))));
 
+/// Return 1 if CLI argument invokes speculative bisect self-test.
 effect(mmap) fn sb_is_selftest(a:int) -> int =
   (buf_u64(a, 0) == 8371459898096168237 && (buf_u64(a, 8) & 4294967295) == 7631717) ? 1 : 0;
 
+/// Run self-test covering poison bisect and proof cache paths.
 effect(mmap) fn sb_run_selftest(b:int) -> int =
   // T1: Single poison tx (idx=73) in failed 128-tx batch isolated in EXACTLY 7 probes
   let r1 = sb_reset_batch(b, 128) in
@@ -277,6 +306,7 @@ effect(mmap) fn sb_run_selftest(b:int) -> int =
      (miss_dep != 1 ? 16 :
      (bad != 2 ? 17 : 0))))));
 
+/// Entry point dispatching speculative bisect self-test mode.
 effect(mmap, exit_group) fn main(x:int) -> int =
   let b = sys_mmap_rw(16777216) in
   b <= 0 ? sys_exit(2) :

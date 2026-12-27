@@ -16,6 +16,7 @@ import "std/codec_json.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
+/// Append a single byte to the document output buffer.
 fn out_u8(b:int, ch:int) -> int =
   let op = s256_get_u32(b, 4356) in
   op >= 131072 ? 1 :
@@ -23,6 +24,7 @@ fn out_u8(b:int, ch:int) -> int =
   s256_set_u32(b, 4356, op + 1) + (_w & 0);
 
 effect(mmap)
+/// Append n little-endian bytes of a 64-bit value to output buffer.
 fn out_u64(b:int, v:int, n:int) -> int =
   let _0 = n > 0 ? out_u8(b, v & 255) : 0 in
   let _1 = n > 1 ? out_u8(b, (v >> 8) & 255) : 0 in
@@ -35,6 +37,7 @@ fn out_u64(b:int, v:int, n:int) -> int =
   _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7;
 
 effect(mmap)
+/// Write n little-endian bytes of a 64-bit value at buffer offset.
 fn wr_u64_at(b:int, off:int, v:int, n:int) -> int =
   let _0 = n > 0 ? buf_set_byte(b, off, v & 255) : 0 in
   let _1 = n > 1 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
@@ -47,6 +50,7 @@ fn wr_u64_at(b:int, off:int, v:int, n:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) >= 0 ? 0 : 1;
 
 effect(mmap)
+/// Emit top-level Markdown heading literal into output buffer.
 fn lit_hdr1(b:int) -> int =
   out_u64(b, 5125146047801985546, 8) + out_u64(b, 7234316338320469605, 8) + out_u64(b, 8026576090274358816, 8) + out_u64(b, 8028074707556201315, 8) +
   out_u64(b, 7070772839928442478, 8) + out_u64(b, 8390322045806911609, 8) + out_u64(b, 7021786293846093683, 8) + out_u64(b, 3347128278139626868, 8) +
@@ -54,26 +58,32 @@ fn lit_hdr1(b:int) -> int =
   out_u64(b, 7359008687684591732, 8) + out_u64(b, 4480286820544113769, 8) + out_u64(b, 8316262987340122634, 8) + out_u64(b, 11039918745971, 6);
 
 effect(mmap)
+/// Emit agent section label literal into output buffer.
 fn lit_agent(b:int) -> int =
   out_u64(b, 7885595277856541194, 8) + out_u64(b, 7599093335346864496, 8) + out_u64(b, 8027139005666451812, 8) + out_u64(b, 8319395793465319538, 8) + out_u64(b, 2570, 2);
 
 effect(mmap)
+/// Emit principles section label literal into output buffer.
 fn lit_princ(b:int) -> int =
   out_u64(b, 7236850772009296675, 8) + out_u64(b, 2336349433641923681, 8) + out_u64(b, 7813861229262893680, 8) + out_u64(b, 168457061, 4);
 
 effect(mmap)
+/// Emit milestones section label literal into output buffer.
 fn lit_mile(b:int) -> int =
   out_u64(b, 8098988782841242403, 8) + out_u64(b, 7596763766275858804, 8) + out_u64(b, 8315173711983633772, 8) + out_u64(b, 2570, 2);
 
 effect(mmap)
+/// Emit boundaries section label literal into output buffer.
 fn lit_bound(b:int) -> int =
   out_u64(b, 7309464667609375523, 8) + out_u64(b, 7453005623143063840, 8) + out_u64(b, 7453010373393084009, 8) + out_u64(b, 7813861229346776096, 8) + out_u64(b, 43124092521, 5);
 
 effect(mmap)
+/// Emit metrics section label literal into output buffer.
 fn lit_metr(b:int) -> int =
   out_u64(b, 7305792376082015011, 8) + out_u64(b, 7598263500298810227, 8) + out_u64(b, 168457059, 4);
 
 effect(mmap)
+/// Emit primary relative artifact path literal into buffer.
 fn lit_rel_a(b:int) -> int =
   out_u64(b, 8386103163565908771, 8) + out_u64(b, 7887319652481655909, 8) + out_u64(b, 2318520423168634469, 8) + out_u64(b, 8101813437696656475, 8) +
   out_u64(b, 7020955827811804525, 8) + out_u64(b, 5715675258869083492, 8) + out_u64(b, 7236491098482099265, 8) + out_u64(b, 7310030993675532841, 8) +
@@ -84,6 +94,7 @@ fn lit_rel_a(b:int) -> int =
   out_u64(b, 7813573208857080400, 8);
 
 effect(mmap)
+/// Emit secondary relative artifact path literal into buffer.
 fn lit_rel_b(b:int) -> int =
   out_u64(b, 6076847175839852637, 8) + out_u64(b, 4190991348336054089, 8) + out_u64(b, 8459008537411285536, 8) + out_u64(b, 7309940765157910883, 8) +
   out_u64(b, 6998708597263787379, 8) + out_u64(b, 7815838198359155822, 8) + out_u64(b, 7167589996774777957, 8) + out_u64(b, 3245457494535725416, 8) +
@@ -94,6 +105,7 @@ fn lit_rel_b(b:int) -> int =
   out_u64(b, 3347130451665448041, 8) + out_u64(b, 10, 1);
 
 effect(mmap)
+/// Iteration step skipping JSON whitespace characters in input buffer.
 fn w22_gs_generate_docs_2e5fd7_j_ws_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let jpos = s256_get_u32(b, 4360) in
@@ -104,11 +116,13 @@ fn w22_gs_generate_docs_2e5fd7_j_ws_step(acc:int, i:int, b:int) -> int =
     (let _u = s256_set_u32(b, 4360, jpos + 1) in (_u >= 0 ? 1 : 1)) : 0;
 
 effect(mmap)
+/// Advance JSON parser cursor past spaces, tabs, and newlines.
 fn j_skip_ws(b:int) -> int =
   let _r = iterate(w22_gs_generate_docs_2e5fd7_j_ws_step, 1024, 1, b) in
   s256_get_u32(b, 4360) + (_r & 0);
 
 effect(mmap)
+/// Iteration step copying escaped JSON string bytes into output.
 fn w22_gs_generate_docs_2e5fd7_j_str_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let jpos = s256_get_u32(b, 4360) in
@@ -129,6 +143,7 @@ fn w22_gs_generate_docs_2e5fd7_j_str_step(acc:int, i:int, b:int) -> int =
   (_o + _u) >= 0 ? 1 : 1;
 
 effect(mmap)
+/// Parse a quoted JSON string literal and emit its text.
 fn j_emit_str(b:int) -> int =
   let jpos = j_skip_ws(b) in
   let jlen = s256_get_u32(b, 4352) in
@@ -138,6 +153,7 @@ fn j_emit_str(b:int) -> int =
   (_r >= 0) ? 0 : 0;
 
 effect(mmap)
+/// Consume an expected JSON delimiter byte or signal parse error.
 fn j_expect(b:int, ch:int) -> int =
   let jpos = j_skip_ws(b) in
   let jlen = s256_get_u32(b, 4352) in
@@ -157,6 +173,7 @@ fn j_find_key_buf(b:int, klen:int) -> int =
   (let _u = s256_set_u32(b, 4360, voff) in _u & 0);
 
 effect(mmap)
+/// Iteration step rendering one JSON key-value pair into Markdown.
 fn emit_pairs_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let jpos = j_skip_ws(b) in
@@ -178,9 +195,11 @@ fn emit_pairs_step(acc:int, i:int, b:int) -> int =
   j_expect(b, 44) != 0 ? 2 : 0;
 
 effect(mmap)
+/// Render up to 128 JSON key-value pairs into the output buffer.
 fn emit_pairs_loop(b:int) -> int = iterate(emit_pairs_step, 128, 0, b) == 1 ? 0 : 1;
 
 effect(mmap)
+/// Iteration step rendering one metrics entry into Markdown.
 fn emit_metrics_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let jpos = j_skip_ws(b) in
@@ -197,9 +216,11 @@ fn emit_metrics_step(acc:int, i:int, b:int) -> int =
   j_expect(b, 44) != 0 ? 2 : 0;
 
 effect(mmap)
+/// Render up to 128 JSON metrics entries into the output buffer.
 fn emit_metrics_loop(b:int) -> int = iterate(emit_metrics_step, 128, 0, b) == 1 ? 0 : 1;
 
 effect(mmap)
+/// Render the complete vision document from parsed JSON metadata.
 fn render_vision(b:int) -> int =
   let _r = s256_set_u32(b, 4356, 0) in
   let _0 = out_u64(b, 8227, 2) + wr_u64_at(b, 4416, 435611265396, 5) + j_find_key_buf(b, 5) + j_emit_str(b) in
@@ -213,21 +234,25 @@ fn render_vision(b:int) -> int =
   (_r + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) == 0 ? 1 : 0;
 
 effect(mmap)
+/// Iteration step comparing two output buffer ranges byte by byte.
 fn w22_gs_generate_docs_2e5fd7_buf_eq_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 139264 + i) == buf_byte(b, 270336 + i)) ? 1 : 0;
 
 effect(mmap)
+/// Iteration step checking equality of a substring slice.
 fn sub_eq_step(acc:int, i:int, b:int) -> int =
   let pos = s256_get_u32(b, 4372) in
   (acc == 1 && buf_byte(b, 270336 + pos + i) == buf_byte(b, 4416 + i)) ? 1 : 0;
 
 effect(mmap)
+/// Iteration step searching buffer for a target substring match.
 fn has_sub_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   let _p = s256_set_u32(b, 4372, i) in
   iterate(sub_eq_step, s256_get_u32(b, 4376) + (_p & 0), 1, b);
 
 effect(openat, read, close, mmap)
+/// Compare generated artifact bytes against an open target file descriptor.
 fn check_art_fd(fd:int, b:int, is_js:int) -> int =
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
@@ -248,6 +273,7 @@ fn check_art_fd(fd:int, b:int, is_js:int) -> int =
   iterate(has_sub_step, got - mlen + 1 + ((_m + _l) & 0), 0, b);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emit generation success summary line with mode and byte counts.
 fn w22_gs_generate_docs_2e5fd7_emit_ok(b:int, check_only:int, vlen:int, wrote:int) -> int =
   let _h0 = s256_init(b) in
   let _h1 = sha256_feed_fast(b, b + 139264, vlen) in
@@ -264,6 +290,7 @@ fn w22_gs_generate_docs_2e5fd7_emit_ok(b:int, check_only:int, vlen:int, wrote:in
   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) > 0 ? 0 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Close root fd and exit with the specified failure code.
 fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let w = code == 1 ? sys_write(2, "ERR: cannot read docs/vision.json\n", 34) :
@@ -274,6 +301,7 @@ fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
   sys_exit((w + cl) >= 0 ? 1 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Load spec JSON, render docs, and verify or write artifacts.
 fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let jfd = sys_openat(root_fd, "docs/vision.json\0", 131072, 0) in
   let jst = jfd >= 0 ? sys_fstat(jfd, b + 4096) : (0 - 1) in
@@ -299,9 +327,11 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   cl != 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, 0 - 1) :
   w22_gs_generate_docs_2e5fd7_emit_ok(b, check_only, vlen, wrote);
 
+/// Return 1 if CLI argument matches the --check flag.
 fn w22_gs_generate_docs_2e5fd7_is_flag_check(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument matches the --root flag.
 fn is_flag_root(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
 
@@ -338,10 +368,12 @@ fn gd_selftest(b:int) -> int =
     (let _w = sys_write(2, "GS_GENERATE_DOCS_SELFTEST=FAIL
 ", 31) in sys_exit(_w >= 0 ? 1 : 1));
 
+/// Return 1 if CLI argument matches the --help flag.
 fn is_flag_help(p:int) -> int =
   ((buf_byte(p, 0) == 45 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) || (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 112 && buf_byte(p, 6) == 0)) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Parse CLI flags and dispatch docs generation or check mode.
 fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_docs(0 - 100, 0, b) :
   ac == 2 && gd_is_flag_selftest(cli_argv_ptr(1)) == 1 ? gd_selftest(b) :
@@ -357,6 +389,7 @@ fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
   sys_exit(w >= 0 ? 2 : 2);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point allocating scratch buffer and dispatching doc generator.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
   b <= 0 ? sys_exit(1) :
