@@ -4312,7 +4312,7 @@ effect(openat, read, close, mmap)
 effect(openat, write, close, mmap)
 /// Surface-to-TIR bridge helper: write file.
 fn w28_sttb_write_file(m:int, path_p:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 131649, 420) in
+  let fd = sys_openat(0 - 100, path_p, 655937, 420) in
   (fd < 0) ? (0 - 1) : (
     let w = sys_write(fd, m + w28_sttb_o_out(), len) in
     let _c = sys_close(fd) in

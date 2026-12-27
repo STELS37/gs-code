@@ -1005,7 +1005,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
     _w != 999999999 ? 42 : 42
   ) : (
     let in_fd = sys_openat(0 - 100, bfq + 3402000, 655360, 0) in
-    let out_fd = sys_openat(0 - 100, bfq + 3402512, 131649, 384) in
+    let out_fd = sys_openat(0 - 100, bfq + 3402512, 655937, 384) in
     (in_fd < 0 || out_fd < 0) ? (
       let _w = sys_write(1, "O32_GATE_FAIL code=2\n", 21) in
       _w != 999999999 ? 42 : 42

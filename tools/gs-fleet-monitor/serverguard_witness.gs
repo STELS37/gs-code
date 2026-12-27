@@ -596,7 +596,7 @@ effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int
     let pid = sys_fork() + ((zc + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + e0) & 0) in
     pid < 0 ? 0 : (
       pid == 0 ? (
-        let d0 = sys_dup2(in_r, 0) in let d1 = sys_dup2(out_w, 1) in let dn = sys_openat(0 - 100, b + 30000, 131073, 0) in let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in let cl1 = sys_close(in_r) in let cl2 = sys_close(in_w) in
+        let d0 = sys_dup2(in_r, 0) in let d1 = sys_dup2(out_w, 1) in let dn = sys_openat(0 - 100, b + 30000, 655361, 0) in let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in let cl1 = sys_close(in_r) in let cl2 = sys_close(in_w) in
         let cl3 = sys_close(out_r) in let cl4 = sys_close(out_w) in let ex = sys_execve(b + 29504, b + 30900, b + 30968 + ((d0 + d1 + d2 + cl1 + cl2 + cl3 + cl4) & 0)) in
         sys_exit(127 + (ex & 0))
       ) : (

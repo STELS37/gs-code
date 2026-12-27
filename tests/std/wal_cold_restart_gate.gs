@@ -158,7 +158,7 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Writes, closes, reopens, and replays the WAL file to verify cold restart.
 fn wcg_file_roundtrip(mem:int, wal_sz:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_wal_cold42.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 131649, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 655937, 420) in
   let wn = fdw >= 0 ? wcg_write_all(fdw, mem + 1024, wal_sz, mem + 8192) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
