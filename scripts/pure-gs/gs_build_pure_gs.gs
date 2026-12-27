@@ -43,19 +43,12 @@ effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
-/// Iteration step comparing one byte pair across two buffer slices.
-effect(mmap) fn cmp_buf_step(acc:int, i:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let o1 = k_get_u32_le(b, 0) in
-  let o2 = k_get_u32_le(b, 4) in
-  buf_byte(b, o1 + i) == buf_byte(b, o2 + i) ? 1 : 0;
-
 /// Return 1 if len bytes at offsets o1 and o2 match exactly.
 effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = k_put_u32_le(b, 0, o1) in
   let u1 = k_put_u32_le(b, 4, o2) in
-  iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
+  iterate(k_cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
 /// Emit single character to output.
 fn w23_gs_build_pure_gs_6039ab_emit_c(b:int, off:int, c:int) -> int =

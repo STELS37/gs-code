@@ -659,3 +659,10 @@ fn k_bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
   let _3 = k_put_u32_le(scr, 20, nlen) in
   let lim = hlen - nlen + 1 in
   iterate(k_find_step, lim, 0, scr + ((_0 + _1 + _2 + _3) & 0));
+
+/// [arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
+effect(mmap) fn k_cmp_buf_step(acc:int, i:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let o1 = k_get_u32_le(b, 0) in
+  let o2 = k_get_u32_le(b, 4) in
+  buf_byte(b, o1 + i) == buf_byte(b, o2 + i) ? 1 : 0;
