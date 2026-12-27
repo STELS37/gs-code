@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-transport-accounting/slteshka_ta_core.gs
 // DE2-SLTESHA-TOP4-RAM-SERVICE-AND-FOREIGN-BATCH-PURE-GS-V1 (salts=133721..133740)
 // Pure-GS zero-libc core of de2 slteshka-ms-transport-accounting-service-1 (1.27GiB / 4.5GiB RAM).
@@ -45,12 +46,6 @@ fn ta_route_visibility(route_id:int) -> int =
   (route_id >= 1 && route_id <= 10) ? 1 : 0;
 
 // --- RFC 9112 framing check ---
-/// Validates HTTP Content-Length vs Transfer-Encoding framing invariants.
-fn ta_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-  (has_cl != 0 && has_te != 0) ? 400 :
-  (cl_count > 1) ? 400 :
-  (has_cl != 0 && cl_val < 0) ? 400 :
-  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- Dispatch route ID + method -> HTTP status (404 unknown, 405 wrong method, 200 ok) ---
 /// Checks whether method_bit is allowed on route_id and returns HTTP status.
@@ -144,9 +139,9 @@ fn ta_selftest() -> int =
   let t19 = ta_check_access(11, 1, 0, 0) == 403 ? 0 : 19 in
   let t20 = ta_check_access(11, 1, 0, 1) == 200 ? 0 : 20 in
   let t21 = ta_check_access(12, 1, 0, 1) == 403 ? 0 : 21 in
-  let t22 = ta_check_framing(1, 1, 1, 10, ta_max_body_bytes()) == 400 ? 0 : 22 in
-  let t23 = ta_check_framing(1, 0, 2, 10, ta_max_body_bytes()) == 400 ? 0 : 23 in
-  let t24 = ta_check_framing(1, 0, 1, ta_max_body_bytes() + 1, ta_max_body_bytes()) == 413 ? 0 : 24 in
+  let t22 = bslice_http_check_framing(1, 1, 1, 10, ta_max_body_bytes()) == 400 ? 0 : 22 in
+  let t23 = bslice_http_check_framing(1, 0, 2, 10, ta_max_body_bytes()) == 400 ? 0 : 23 in
+  let t24 = bslice_http_check_framing(1, 0, 1, ta_max_body_bytes() + 1, ta_max_body_bytes()) == 413 ? 0 : 24 in
   let t25 = (ta_validate_page(0, 50) == 200 && ta_validate_page(-1, 50) == 400 && ta_validate_page(0, 0) == 400 && ta_validate_page(0, 501) == 400) ? 0 : 25 in
   let t26 = ta_check_row_write(1, 0, 1, 0, 1, 7, 7) == 200 ? 0 : 26 in
   let t27 = ta_check_row_write(0, 0, 1, 0, 1, 7, 7) == 4001 ? 0 : 27 in

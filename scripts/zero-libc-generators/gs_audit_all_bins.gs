@@ -21,12 +21,6 @@ fn w22_gs_audit_all_bins_135d20_wr_u64_le(b:int, o:int, v:int) -> int =
   (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
-/// Return 1 if directory entry name equals dot or dotdot.
-fn w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(p:int) -> int =
-  let c0 = buf_byte(p, 0) in
-  let c1 = buf_byte(p, 1) in
-  let c2 = buf_byte(p, 2) in
-  (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
 effect(mmap)
 /// Return 1 if filename ends with the .elf extension.
@@ -111,7 +105,7 @@ fn record_elf(b:int, path:int) -> int =
 effect(openat, read, close, mmap)
 /// Route a dirent64 entry to subdirectory push or ELF audit.
 fn w22_gs_audit_all_bins_135d20_handle_dent_entry(b:int, name:int, dtype:int) -> int =
-  w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(name) == 1 ? 0 :
+  bslice_is_dot_or_dotdot(name) == 1 ? 0 :
   let jl = bslice_path_join_trim(b + 25600, b + 26624, name) in
   jl < 0 ? 0 :
   dtype == 4 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) :

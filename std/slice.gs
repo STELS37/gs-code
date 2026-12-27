@@ -1133,3 +1133,29 @@ fn bslice_elf64_do_check_elf(b:int, path:int) -> int =
      let _1 = sys_write_i64(1, sz) in
      let _2 = sys_write(1, "\n", 1) in
      sys_exit((_0 + _1 + _2) >= 0 ? 1 : 1));
+
+/// Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
+fn bslice_http_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
+  (has_cl != 0 && has_te != 0) ? 400 :
+  (cl_count > 1) ? 400 :
+  (has_cl != 0 && cl_val < 0) ? 400 :
+  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
+
+/// Return 1 if null-terminated string at `p` is "." or "..", else 0.
+fn bslice_is_dot_or_dotdot(p:int) -> int =
+  let c0 = buf_byte(p, 0) in
+  let c1 = buf_byte(p, 1) in
+  let c2 = buf_byte(p, 2) in
+  (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
+
+/// Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
+fn bslice_check_sig_pipe(mem:int) -> int =
+  let w1 = buf_set_byte(mem, 0, 1) in
+  let r1 = sys_rt_sigaction(13, w1 >= 0 ? mem : mem, 0, 8) in
+  r1 != 0 ? 11 :
+  let w2 = buf_set_byte(mem + 128, 0, 99) in
+  let r2 = sys_rt_sigaction(13, 0, w2 >= 0 ? (mem + 128) : (mem + 128), 8) in
+  r2 != 0 ? 12 :
+  (buf_byte(mem + 128, 0) & 255) != 1 ? 13 :
+  sys_rt_sigaction(13, 0, 0, 4) != (0 - 22) ? 14 :
+  sys_rt_sigaction(9, mem, 0, 8) != (0 - 22) ? 15 : 0;

@@ -249,18 +249,6 @@ fn wgk_is_help(idx: int) -> int =
    (cli_argv_byte(idx, 5) & 255) == 112 &&
    (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
-fn wgk_is_selftest(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 &&
-   (cli_argv_byte(idx, 1) & 255) == 45 &&
-   (cli_argv_byte(idx, 2) & 255) == 115 &&
-   (cli_argv_byte(idx, 3) & 255) == 101 &&
-   (cli_argv_byte(idx, 4) & 255) == 108 &&
-   (cli_argv_byte(idx, 5) & 255) == 102 &&
-   (cli_argv_byte(idx, 6) & 255) == 116 &&
-   (cli_argv_byte(idx, 7) & 255) == 101 &&
-   (cli_argv_byte(idx, 8) & 255) == 115 &&
-   (cli_argv_byte(idx, 9) & 255) == 116 &&
-   (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
 fn wgk_is_stdin(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
@@ -5585,7 +5573,7 @@ effect(fs_rw) fn main() -> int =
     let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest|--sess-cont-gate [--dry-run] [--script <abs>] [--report <abs>]|--sess-cont-gate-selftest|--docker-gc-gate [--dry-run] [--script <abs>] [--policy <abs>] [--wrapper <abs>]|--docker-gc-gate-selftest|--gc-auto-gate [--dry-run] [--script <abs>] [--policy <abs>] [--status <abs>]|--gc-auto-gate-selftest|--lmkd-watchdog-gate [--dry-run] [--script <abs>] [--json <abs>] [--prom <abs>]|--lmkd-watchdog-gate-selftest|--mcp-hc-gate [--dry-run] [--config <abs>] [--upstream <abs>] [--template <abs>]|--mcp-hc-gate-selftest|--mexc-park-gate [--dry-run] [--script <abs>] [--unit <abs>]|--mexc-park-gate-selftest|--spaceweb-rec-gate [--dry-run] [--script <abs>] [--ru1-cfg <abs>] [--ru2-cfg <abs>]|--spaceweb-rec-gate-selftest|--mcp-maint-gate [--dry-run] [--runtime-dir <abs>] [--audit-dir <abs>] [--hot-dir <abs>] [--sqlite-dir <abs>] [--metrics-dir <abs>]|--mcp-maint-gate-selftest]\n", 2432) in
     sys_exit(0 + (o & 0))
   ) :
-  (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
+  (ac == 2 && pe_is_selftest_flag(1) == 1) ? wgk_run_selftest() :
   (ac == 2 && wgk_is_stdin(1) == 1) ? wgk_run_stdin() :
   (ac == 2 && wgk_is_sg_selftest(1) == 1) ? wgk_run_sg_selftest() :
   (sc_match_arg1_is_selftest() == 1) ? (ac == 2 ? sc_selftest() : sc_emit_bad_args()) :

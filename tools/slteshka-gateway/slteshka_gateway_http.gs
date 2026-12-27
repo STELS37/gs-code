@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "std/sha256.gs"
 // slteshka_gateway_http.gs — zero-libc pure-GS gateway (Java parity, multi-upstream, SIGTERM drain)
 /// Reads a 32-bit little-endian unsigned integer from buffer `b` at offset `o`.
@@ -243,12 +244,6 @@ gh_ct_eq32(dec_sig, calc_sig, cfg) + (_h & 0)
 )
 )
 );
-/// Validates HTTP `Content-Length` and `Transfer-Encoding` framing constraints.
-fn gh_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-(has_cl != 0 && has_te != 0) ? 400 :
-(cl_count > 1) ? 400 :
-(has_cl != 0 && cl_val < 0) ? 400 :
-(has_cl != 0 && cl_val > max_body) ? 413 : 0;
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn gh_parse_int_s(acc:int, i:int, buf:int) -> int =
 let val = acc >> 1 in
@@ -563,7 +558,7 @@ let plen = sp2 > 0 ? sp2 : 0 in
 let _hcfg = mem + 39808 in
 let _uh = buf_set_u64(_hcfg, 0, req) + buf_set_u64(_hcfg, 8, rlen) + buf_set_u64(_hcfg, 16, mem) in
 let _hs = nl0 >= 0 ? iterate(gh_hdr_loop_s, 64, nl0 + 1 + ((_uz + _uh) & 0), _hcfg) : 0 in
-let fr = gh_check_framing(buf_u64(st, 64), buf_u64(st, 88), buf_u64(st, 72), buf_u64(st, 80), 16777216) in
+let fr = bslice_http_check_framing(buf_u64(st, 64), buf_u64(st, 88), buf_u64(st, 72), buf_u64(st, 80), 16777216) in
 let rid = gh_match_route(path, gh_path_nqs(path, plen, cfg)) in
 let is_rw = rid == 2 ? 1 : 0 in
 let up_port = gh_route_upstream_port(rid, st) in
@@ -646,9 +641,9 @@ let out = mem + 35840 in
 let _ua = gh_sb(src, 0, 97) + gh_sb(src, 1, 98) + gh_sb(src, 2, 99) in
 let _h = gh_sha256(src, 3 + (_ua & 0), out, ctx, pad, cfg) in
 let t1 = (gh_ub(out, 0) == 186 && gh_ub(out, 1) == 120 && gh_ub(out, 2) == 22 && gh_ub(out, 3) == 191) ? 1 : 0 in
-let t2 = gh_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
-let t3 = gh_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
-let t4 = gh_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
+let t2 = bslice_http_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
+let t3 = bslice_http_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
+let t4 = bslice_http_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
 let t5 = gh_rid_char_ok(65) == 1 && gh_rid_char_ok(13) == 0 && gh_rid_char_ok(10) == 0 ? 1 : 0 in
 let t6 = gh_b64u_val(65) == 0 && gh_b64u_val(97) == 26 && gh_b64u_val(45) == 62 && gh_b64u_val(95) == 63 ? 1 : 0 in
 let _mu = buf_set_u64(mem + 41216, 40, 18096) + buf_set_u64(mem + 41216, 48, 18106) + buf_set_u64(mem + 41216, 56, 18107) + buf_set_u64(mem + 41216, 128, 18108) in

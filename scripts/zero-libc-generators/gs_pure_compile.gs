@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS ABI v2 zero-libc Provenance Receipt Verifier (replaces gs_verify_provenance.c).
 // Embeds reusable FIPS 180-4 streaming SHA-256 (from w25_sha256_stream.gs).
 // Buffer layout inside sys_mmap_rw(1048576):
@@ -13,16 +14,6 @@
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
-fn pc_set_u64(b:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(b, off + 0, v & 255) in
-  let _1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) >= 0 ? 1 : 0;
 
 effect(mmap)
 fn pc_get_i32(b:int, off:int) -> int =
@@ -200,11 +191,11 @@ fn pc_run_once(b:int, comp:int, entry:int, src_buf:int, src_len:int, out_buf:int
       let _c3 = sys_close(out_w) in
       let _m0 = buf_set_byte(b, 1100, 45) in
       let _m1 = buf_set_byte(b, 1101, 0) in
-      let _a0 = pc_set_u64(b, 1120, comp) in
-      let _a1 = pc_set_u64(b, 1128, b + 1100) in
-      let _a2 = pc_set_u64(b, 1136, entry) in
-      let _a3 = pc_set_u64(b, 1144, 0) in
-      let _e0 = pc_set_u64(b, 1160, 0) in
+      let _a0 = bslice_put_u64_le(b, 1120, comp) in
+      let _a1 = bslice_put_u64_le(b, 1128, b + 1100) in
+      let _a2 = bslice_put_u64_le(b, 1136, entry) in
+      let _a3 = bslice_put_u64_le(b, 1144, 0) in
+      let _e0 = bslice_put_u64_le(b, 1160, 0) in
       let _ex = (_c0 + _c1 + _d0 + _d1 + _c2 + _c3 + _m0 + _m1 + _a0 + _a1 + _a2 + _a3 + _e0) >= 0 ? sys_execve(comp, b + 1120, b + 1160) : (0 - 1) in
       sys_exit(_ex >= 0 ? 127 : 127)
     ) : (
@@ -289,28 +280,28 @@ fn pc_parse_step(acc:int, i:int, b:int, ac:int) -> int =
     let fk = pc_flag_kind(arg) in
     fk == 1 && idx + 1 < ac ? (
       let _m = s256_set_u32(b, 1208, 1) in
-      let _p = pc_set_u64(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = s256_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 2 && idx + 1 < ac ? (
       let _m = s256_set_u32(b, 1208, 2) in
-      let _p = pc_set_u64(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = s256_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 3 && idx + 1 < ac ? (
-      let _p = pc_set_u64(b, 1232, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1232, cli_argv_ptr(idx + 1)) in
       let _i = s256_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 4 && idx + 1 < ac ? (
-      let _p = pc_set_u64(b, 1240, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1240, cli_argv_ptr(idx + 1)) in
       let _i = s256_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 5 && idx + 1 < ac ? (
-      let _p = pc_set_u64(b, 1248, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1248, cli_argv_ptr(idx + 1)) in
       let _i = s256_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : (s256_get_u32(b, 1224) == 0 && s256_get_u32(b, 1228) == 0 && (buf_byte(arg, 0) != 45 || buf_byte(arg, 1) == 0)) ? (
-      let _p = pc_set_u64(b, 1224, arg) in
+      let _p = bslice_put_u64_le(b, 1224, arg) in
       let _i = s256_set_u32(b, 1200, idx + 1) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : (
@@ -326,12 +317,12 @@ fn main(x:int) -> int =
   let _i0 = s256_set_u32(b, 1200, 1) in
   let _i1 = s256_set_u32(b, 1204, 0) in
   let _i2 = s256_set_u32(b, 1208, 0) in
-  let _i3 = pc_set_u64(b, 1216, 0) in
-  let _i4 = pc_set_u64(b, 1224, 0) in
-  let _i5 = pc_set_u64(b, 1232, 0) in
-  let _i6 = pc_set_u64(b, 1240, 0) in
+  let _i3 = bslice_put_u64_le(b, 1216, 0) in
+  let _i4 = bslice_put_u64_le(b, 1224, 0) in
+  let _i5 = bslice_put_u64_le(b, 1232, 0) in
+  let _i6 = bslice_put_u64_le(b, 1240, 0) in
   let def_c = pc_put_def_comp(b, 1300) in
-  let _i7 = pc_set_u64(b, 1248, def_c) in
+  let _i7 = bslice_put_u64_le(b, 1248, def_c) in
   let _ps = (_i0 + _i1 + _i2 + _i3 + _i4 + _i5 + _i6 + _i7) >= 0 ? iterate(pc_parse_step, 32, 0, b, ac) : 0 in
   let err = _ps >= 0 ? s256_get_u32(b, 1204) : 1 in
   let mode = s256_get_u32(b, 1208) in

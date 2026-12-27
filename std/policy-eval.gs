@@ -13,3 +13,17 @@ fn std_within_grace(elapsed:int, limit:int, grace:int) -> int = elapsed <= limit
 fn std_quorum_ok(approvals:int, required:int) -> int = required > 0 && approvals >= required ? 1 : 0;
 /// [policy-eval] std bool all3. Params: (a, b, c). Returns: int (negative/non-zero signals contract error).
 fn std_bool_all3(a:int, b:int, c:int) -> int = a == 1 && b == 1 && c == 1 ? 1 : 0;
+
+/// Return 1 if CLI argv[idx] equals "--selftest", else 0.
+fn pe_is_selftest_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 101 &&
+   (cli_argv_byte(idx, 4) & 255) == 108 &&
+   (cli_argv_byte(idx, 5) & 255) == 102 &&
+   (cli_argv_byte(idx, 6) & 255) == 116 &&
+   (cli_argv_byte(idx, 7) & 255) == 101 &&
+   (cli_argv_byte(idx, 8) & 255) == 115 &&
+   (cli_argv_byte(idx, 9) & 255) == 116 &&
+   (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;

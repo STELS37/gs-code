@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-notification/slteshka_notification_core.gs
 // DE2-SLTESHA-NOTIFICATION-PURE-GS-CORE-V1 (salts=132861..132880)
 // Pure-GS zero-libc core of de2 slteshka-ms-notification-service-1 (367.6MiB / 1.5GiB RAM).
@@ -44,12 +45,6 @@ fn notif_route_is_public(route_id:int) -> int =
   (route_id == 3) ? 1 : 0;
 
 // --- RFC 9112 framing check ---
-/// Validates HTTP request framing constraints for notifications.
-fn notif_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-  (has_cl != 0 && has_te != 0) ? 400 :
-  (cl_count > 1) ? 400 :
-  (has_cl != 0 && cl_val < 0) ? 400 :
-  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- Dispatch route ID + method -> HTTP status (0=unknown 404, wrong method 405, ok 200) ---
 /// Maps a route ID and HTTP method to a dispatch action code.
@@ -144,9 +139,9 @@ fn notif_selftest() -> int =
   let t8 = notif_route_dispatch(99, 1) == 404 ? 0 : 8 in
   let t9 = notif_route_is_public(3) == 1 && notif_route_is_public(4) == 0 ? 0 : 9 in
   let t10 = notif_status_http(0) == 200 && notif_status_http(1) == 200 && notif_status_http(2) == 400 ? 0 : 10 in
-  let t11 = notif_check_framing(1, 1, 1, 10, 65536) == 400 ? 0 : 11 in
-  let t12 = notif_check_framing(1, 0, 2, 10, 65536) == 400 ? 0 : 12 in
-  let t13 = notif_check_framing(1, 0, 1, 70000, 65536) == 413 ? 0 : 13 in
+  let t11 = bslice_http_check_framing(1, 1, 1, 10, 65536) == 400 ? 0 : 11 in
+  let t12 = bslice_http_check_framing(1, 0, 2, 10, 65536) == 400 ? 0 : 12 in
+  let t13 = bslice_http_check_framing(1, 0, 1, 70000, 65536) == 413 ? 0 : 13 in
   let t14 = notif_validate_callback(10, 1, 12, 1, 50, 200) == 200 ? 0 : 14 in
   let t15 = notif_validate_callback(0, 0, 12, 1, 0, 100) == 400 ? 0 : 15 in
   let t16 = notif_validate_callback(161, 1, 12, 1, 0, 200) == 400 ? 0 : 16 in

@@ -79,18 +79,6 @@ fn egress_is_help_flag(idx: int) -> int =
    (cli_argv_byte(idx, 5) & 255) == 112 &&
    (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
-fn egress_is_selftest_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 &&
-   (cli_argv_byte(idx, 1) & 255) == 45 &&
-   (cli_argv_byte(idx, 2) & 255) == 115 &&
-   (cli_argv_byte(idx, 3) & 255) == 101 &&
-   (cli_argv_byte(idx, 4) & 255) == 108 &&
-   (cli_argv_byte(idx, 5) & 255) == 102 &&
-   (cli_argv_byte(idx, 6) & 255) == 116 &&
-   (cli_argv_byte(idx, 7) & 255) == 101 &&
-   (cli_argv_byte(idx, 8) & 255) == 115 &&
-   (cli_argv_byte(idx, 9) & 255) == 116 &&
-   (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
 fn egress_is_profile_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
@@ -652,7 +640,7 @@ fn wc_parse_opts_step(i: int, k: int, argc: int, mem: int) -> int =
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -1084,7 +1072,7 @@ effect(fs_rw, mmap) fn fsg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -1344,7 +1332,7 @@ effect(fs_rw, mmap) fn lgg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -1621,7 +1609,7 @@ effect(fs_rw, mmap) fn shg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -1796,7 +1784,7 @@ effect(fs_rw, mmap) fn rsg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -1933,7 +1921,7 @@ effect(fs_rw, mmap) fn mtg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -2094,7 +2082,7 @@ effect(fs_rw, mmap) fn smg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -2374,7 +2362,7 @@ effect(fs_rw, mmap) fn dep_parse_step(acc: int, i: int, argc: int, mem: int) -> 
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    egress_is_selftest_flag(cur) == 1 ? (
+    pe_is_selftest_flag(cur) == 1 ? (
       let u1 = buf_set_u64(st, 16, 1) in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
@@ -2642,7 +2630,7 @@ effect(fs_rw, mmap) fn wsp_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -2804,7 +2792,7 @@ effect(fs_rw, mmap) fn inv_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -2981,7 +2969,7 @@ effect(fs_rw, mmap) fn pdr_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3149,7 +3137,7 @@ effect(fs_rw, mmap) fn gwa_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3274,7 +3262,7 @@ effect(fs_rw, mmap) fn gwc_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3412,7 +3400,7 @@ effect(fs_rw, mmap) fn sst_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3526,7 +3514,7 @@ effect(fs_rw, mmap) fn wgg_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3639,7 +3627,7 @@ effect(fs_rw, mmap) fn mgm_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3746,7 +3734,7 @@ effect(fs_rw, mmap) fn mcg_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3872,7 +3860,7 @@ effect(fs_rw, mmap) fn mdv_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -3998,7 +3986,7 @@ effect(fs_rw, mmap) fn msv_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4102,7 +4090,7 @@ effect(fs_rw, mmap) fn mlb_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4207,7 +4195,7 @@ effect(fs_rw, mmap) fn mbp_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4309,7 +4297,7 @@ effect(fs_rw, mmap) fn mgs_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4410,7 +4398,7 @@ effect(fs_rw, mmap) fn dcs_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4510,7 +4498,7 @@ effect(fs_rw, mmap) fn rls_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4602,7 +4590,7 @@ effect(fs_rw, mmap) fn wgc_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   let cur = buf_u64(st, 0) in
   (err != 0 || cur >= argc) ? 0 : (
     wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    pe_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -4659,7 +4647,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
     let o = sys_write(1, "usage: gs_egress_exec [--profile <ati-direct-first|gpb-ru-only|leasing-ru-only> [--direct-ok|--direct-down] [--proxy-ok|--proxy-down|--proxy-timeout] | --selftest | --help]\n", 173) in
     sys_exit(0 + (o & 0))
   ) :
-  (egress_is_selftest_flag(1) == 1 && argc == 2) ? run_selftest() :
+  (pe_is_selftest_flag(1) == 1 && argc == 2) ? run_selftest() :
   (egress_is_profile_flag(1) == 1) ? run_profile_cli(argc) :
   (wc_is_wal_compact(1) == 1) ? wc_run_cli(argc) :
   (mcr_is_mode_flag(1) == 1) ? mcr_dispatch(argc) :

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-gateway/slteshka_gateway_proto.gs
 // DE2-SLTESHA-GATEWAY-PURE-GS-PROTO-V1 (salts=131571..131580)
 // Pure-GS zero-libc prototype of de2 slteshka-microservices gateway.
@@ -30,12 +31,6 @@ fn gw_route_count() -> int = 58;
 fn gw_salt_base() -> int = 131571;
 
 // --- RFC 9112 smuggling & framing guard (mirrors std/http_core.gs) ---
-/// Validates HTTP Content-Length and Transfer-Encoding request framing.
-fn gw_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-  (has_cl != 0 && has_te != 0) ? 400 :
-  (cl_count > 1) ? 400 :
-  (has_cl != 0 && cl_val < 0) ? 400 :
-  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- X-Request-Id validator (mirrors RequestIdGlobalFilter.java: [A-Za-z0-9._:-]{1,128}) ---
 /// Returns 1 if byte c is valid inside an X-Request-Id header value.
@@ -144,11 +139,11 @@ fn gw_selftest() -> int =
   let routes_ok = iterate(gw_verify_route_step, 58, 1, 0) in
   let t1 = routes_ok == 1 ? 0 : 1 in
   let t2 = gw_route_count() == 58 ? 0 : 2 in
-  let t3 = gw_check_framing(1, 1, 1, 10, 16777216) == 400 ? 0 : 3 in
-  let t4 = gw_check_framing(1, 0, 2, 10, 16777216) == 400 ? 0 : 4 in
-  let t5 = gw_check_framing(1, 0, 1, 0 - 1, 16777216) == 400 ? 0 : 5 in
-  let t6 = gw_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 0 : 6 in
-  let t7 = gw_check_framing(1, 0, 1, 512, 16777216) == 0 ? 0 : 7 in
+  let t3 = bslice_http_check_framing(1, 1, 1, 10, 16777216) == 400 ? 0 : 3 in
+  let t4 = bslice_http_check_framing(1, 0, 2, 10, 16777216) == 400 ? 0 : 4 in
+  let t5 = bslice_http_check_framing(1, 0, 1, 0 - 1, 16777216) == 400 ? 0 : 5 in
+  let t6 = bslice_http_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 0 : 6 in
+  let t7 = bslice_http_check_framing(1, 0, 1, 512, 16777216) == 0 ? 0 : 7 in
   let t8 = gw_dispatch(0, 1, 1, 1, 0, 0) == 404 ? 0 : 8 in
   let t9 = gw_dispatch(59, 1, 1, 1, 0, 0) == 404 ? 0 : 9 in
   let t10 = gw_dispatch(20, 2, 0, 0, 0, 0) == 200 ? 0 : 10 in

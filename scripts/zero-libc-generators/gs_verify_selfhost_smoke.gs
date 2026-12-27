@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS ABI v2 zero-libc Provenance Receipt Verifier (replaces gs_verify_provenance.c).
 // Embeds reusable FIPS 180-4 streaming SHA-256 (from w25_sha256_stream.gs).
 // Buffer layout inside sys_mmap_rw(1048576):
@@ -19,16 +20,6 @@ effect(mmap)
 fn sm_get_u32(b:int, off:int) -> int = s256_get_u32(b, off);
 
 effect(mmap)
-fn sm_set_i64(b:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(b, off + 0, v & 255) in
-  let _1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) >= 0 ? 1 : 0;
 
 effect(mmap)
 fn sm_get_i32(b:int, off:int) -> int =
@@ -347,20 +338,20 @@ fn sm_parse_step(acc:int, i:int, b:int, ac:int) -> int =
     let fk = sm_flag_kind(arg) in
     fk == 1 && idx + 1 < ac ? (
       let _m = sm_set_u32(b, 1208, 1) in
-      let _p = sm_set_i64(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 2 && idx + 1 < ac ? (
       let _m = sm_set_u32(b, 1208, 2) in
-      let _p = sm_set_i64(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 3 && idx + 1 < ac ? (
-      let _p = sm_set_i64(b, 1224, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1224, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 4 && idx + 1 < ac ? (
-      let _p = sm_set_i64(b, 1232, cli_argv_ptr(idx + 1)) in
+      let _p = bslice_put_u64_le(b, 1232, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : (
@@ -381,10 +372,10 @@ fn main(x:int) -> int =
   let _i0 = sm_set_u32(b, 1200, 1) in
   let _i1 = sm_set_u32(b, 1204, 0) in
   let _i2 = sm_set_u32(b, 1208, 0) in
-  let _i3 = sm_set_i64(b, 1216, 0) in
+  let _i3 = bslice_put_u64_le(b, 1216, 0) in
   let dot = sm_put_str_id(b, 1300, 1) in
-  let _i4 = sm_set_i64(b, 1224, dot) in
-  let _i5 = sm_set_i64(b, 1232, 0) in
+  let _i4 = bslice_put_u64_le(b, 1224, dot) in
+  let _i5 = bslice_put_u64_le(b, 1232, 0) in
   let _ps = (_i0+_i1+_i2+_i3+_i4+_i5) >= 0 ? iterate(sm_parse_step, 32, 0, b, ac) : 0 in
   let err = _ps >= 0 ? sm_get_u32(b, 1204) : 1 in
   let mode = _ps >= 0 ? sm_get_u32(b, 1208) : 0 in

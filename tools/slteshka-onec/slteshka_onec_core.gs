@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-onec/slteshka_onec_core.gs
 // DE2-SLTESHA-ONEC-CONNECTOR-PURE-GS-CORE-V1 (salts=133941..133960)
 // Pure-GS zero-libc core mirroring de2 slteshka-ms-onec-connector-service-1 (769.1MiB / 1.75GiB RAM).
@@ -81,12 +82,6 @@ fn onec_route_dispatch(rid:int, method_bit:int, caller_is_internal:int) -> int =
   ((allowed & method_bit) == 0 ? 405 : 200);
 
 // RFC 9112 framing check
-/// Validates HTTP request framing constraints for 1C routes.
-fn onec_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-  (has_cl != 0 && has_te != 0) ? 400 :
-  (cl_count > 1) ? 400 :
-  (has_cl != 0 && cl_val < 0) ? 400 :
-  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // Request text / quota / rate-limit validation
 /// Validates payload bounds for assistant requests.
@@ -158,11 +153,11 @@ fn onec_selftest() -> int =
   let t9 = onec_route_dispatch(12, 1, 1) == 200 ? 0 : 9 in
   let t10 = onec_route_dispatch(12, 2, 1) == 405 ? 0 : 10 in
   // RFC 9112 framing (5 checks)
-  let f1 = onec_check_framing(1, 1, 1, 10, 1024) == 400 ? 0 : 11 in
-  let f2 = onec_check_framing(1, 0, 2, 10, 1024) == 400 ? 0 : 12 in
-  let f3 = onec_check_framing(1, 0, 1, 0 - 1, 1024) == 400 ? 0 : 13 in
-  let f4 = onec_check_framing(1, 0, 1, 2048, 1024) == 413 ? 0 : 14 in
-  let f5 = onec_check_framing(1, 0, 1, 128, 1024) == 0 ? 0 : 15 in
+  let f1 = bslice_http_check_framing(1, 1, 1, 10, 1024) == 400 ? 0 : 11 in
+  let f2 = bslice_http_check_framing(1, 0, 2, 10, 1024) == 400 ? 0 : 12 in
+  let f3 = bslice_http_check_framing(1, 0, 1, 0 - 1, 1024) == 400 ? 0 : 13 in
+  let f4 = bslice_http_check_framing(1, 0, 1, 2048, 1024) == 413 ? 0 : 14 in
+  let f5 = bslice_http_check_framing(1, 0, 1, 128, 1024) == 0 ? 0 : 15 in
   // Limits / quotas / workspace (7 checks)
   let l1 = onec_validate_assistant_req(100, 5, 19) == 200 ? 0 : 16 in
   let l2 = onec_validate_assistant_req(256, 5, 0) == 400 ? 0 : 17 in

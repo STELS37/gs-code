@@ -45,27 +45,6 @@ fn w32_verify_exa_1_is_hex(c:int) -> int =
 effect(openat, read, close, mmap)
 
 effect(openat, read, close, mmap, write, exit_group)
-/// Compute and emit the streaming SHA-256 digest for the file at `path`.
-fn w22_gs_verify_examples_manifests_69f776_do_sha256(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
-  fd < 0 ? sys_exit(1) :
-  let fst = sys_fstat(fd, b + 4096) in
-  let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
-  let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let is_reg = (fst == 0 && (mode / 4096) % 16 == 8) ? 1 : 0 in
-  is_reg == 0 ? (let _c = sys_close(fd) in sys_exit(1 + (_c & 0))) :
-  let _hi = s256_init(b) in
-  let _wf = wr_u64_le(b, 8448, fd) in
-  let _wr = wr_u64_le(b, 8456, sz) in
-  let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
-  let _st = iterate(hi_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
-  let rem = rd_u64_le(b, 8456) in
-  let _cl = sys_close(fd + ((_st + rem) & 0)) in
-  (rem != 0 || _st < 0 || _cl != 0) ? sys_exit(1) :
-  let _fn = s256_final_hex(b) in
-  let _nl = buf_set_byte(b, 304, 10) in
-  let _w = sys_write(1, b + 240 + ((_fn + _nl) & 0), 65) in
-  sys_exit(_w == 65 ? 0 : 1);
 
 effect(mmap)
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
@@ -722,7 +701,7 @@ fn main(x:int) -> int =
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     bslice_eq_flag_sha256(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_do_sha256(b, a2) :
+     bslice_eq_flag_sha256(a1) == 1 ? hi_do_sha256_file(b, a2) :
      bslice_eq_flag_check_elf64(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_do_check_elf(b, a2) :
      bslice_eq_flag_root(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, a2) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :

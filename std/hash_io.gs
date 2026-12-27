@@ -96,3 +96,40 @@ fn hi_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _u = sha256_feed_fast(b, b + 32768, got) in
   let _r = bslice_put_u64_le(b, 8456, rem - got) in
   (_u + _r) & 0;
+
+/// Stream-hash regular file at `path` in 64 KiB chunks, write 64-byte hex digest + newline to stdout, and exit 0/1.
+fn hi_do_sha256_file(b:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  fd < 0 ? sys_exit(1) :
+  let fst = sys_fstat(fd, b + 4096) in
+  let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
+  let sz = fst == 0 ? bslice_get_u64_le(b, 4096 + 48) : 0 in
+  let is_reg = (fst == 0 && (mode / 4096) % 16 == 8) ? 1 : 0 in
+  is_reg == 0 ? (let _c = sys_close(fd) in sys_exit(1 + (_c & 0))) :
+  let _hi = s256_init(b) in
+  let _wf = bslice_put_u64_le(b, 8448, fd) in
+  let _wr = bslice_put_u64_le(b, 8456, sz) in
+  let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
+  let _st = iterate(hi_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
+  let rem = bslice_get_u64_le(b, 8456) in
+  let _cl = sys_close(fd + ((_st + rem) & 0)) in
+  (rem != 0 || _st < 0 || _cl != 0) ? sys_exit(1) :
+  let _fn = s256_final_hex(b) in
+  let _nl = buf_set_byte(b, 304, 10) in
+  let _w = sys_write(1, b + 240 + ((_fn + _nl) & 0), 65) in
+  sys_exit(_w == 65 ? 0 : 1);
+
+/// Open file at `path` (O_CLOEXEC|O_NOFOLLOW), stream-hash via `hi_hash_fd_stream`, print hex + newline, exit 0/1.
+fn hi_do_sha256_cli(path:int, b:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let ok = fd >= 0 ? hi_hash_fd_stream(fd, b) : 0 in
+  let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
+  let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
+  sys_exit((ok == 1 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
+
+/// Iterate step copying relative path bytes from offset s256_get_u32(b,9028) into b+8448.
+fn hi_copy_rel_step(acc:int, i:int, b:int) -> int =
+  let src = s256_get_u32(b, 9028) in
+  let c = buf_byte(b, src + i) in
+  let _w = buf_set_byte(b, 8448 + i, c) in
+  acc + (_w & 0);

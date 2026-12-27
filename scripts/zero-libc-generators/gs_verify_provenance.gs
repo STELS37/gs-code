@@ -18,22 +18,11 @@ import "std/hash_io.gs"
 effect(openat, read, close, mmap)
 
 effect(openat, read, write, close, mmap, exit_group)
-fn w22_gs_verify_provenance_d2f87d_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  let ok = fd >= 0 ? hi_hash_fd_stream(fd, b) : 0 in
-  let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
-  let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
-  sys_exit((ok == 1 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
 
 fn w22_gs_verify_provenance_d2f87d_eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 8960 + i)) ? 1 : 0;
 
 effect(mmap)
-fn w22_gs_verify_provenance_d2f87d_copy_rel_step(acc:int, i:int, b:int) -> int =
-  let src = s256_get_u32(b, 9028) in
-  let c = buf_byte(b, src + i) in
-  let _w = buf_set_byte(b, 8448 + i, c) in
-  acc + (_w & 0);
 
 effect(mmap)
 
@@ -54,7 +43,7 @@ fn w22_gs_verify_provenance_d2f87d_verify_one_entry(b:int, lstart:int, llen:int,
   let rlen = llen - 66 in
   (rlen <= 0 || rlen >= 500) ? 0 :
   let _u1 = s256_set_u32(b, 9028, lstart + 66) in
-  let _c0 = iterate(w22_gs_verify_provenance_d2f87d_copy_rel_step, rlen + (_u1 & 0), 0, b) in
+  let _c0 = iterate(hi_copy_rel_step, rlen + (_u1 & 0), 0, b) in
   let _z0 = buf_set_byte(b, 8448 + rlen, 0) in
   let _u2 = s256_set_u32(b, 9024, rlen) in
   let bad_rel = (buf_byte(b, 8448) == 47 || iterate(hi_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
@@ -129,7 +118,7 @@ effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 196608, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 131072, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
-  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_s(cli_argv_ptr(1)) == 1 ? w22_gs_verify_provenance_d2f87d_do_sha256_cli(cli_argv_ptr(2), b) :
+  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_s(cli_argv_ptr(1)) == 1 ? hi_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? (
     let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
     let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 131072, 0) : (0 - 1) in

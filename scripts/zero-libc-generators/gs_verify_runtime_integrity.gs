@@ -22,11 +22,6 @@ import "std/hash_io.gs"
 //   b + 163840 .. 229375 : streaming read chunk buf (65536 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-fn w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(p:int) -> int =
-  let c0 = buf_byte(p, 0) in
-  let c1 = buf_byte(p, 1) in
-  let c2 = buf_byte(p, 2) in
-  (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
 fn w21_a0ab8f_eq_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (buf_byte(p, i) == buf_byte(p - 10240 + 240, i) ? 1 : 0);
@@ -250,7 +245,7 @@ fn verify_sums(b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn handle_dent(b:int, name:int) -> int =
-  w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(name) == 1 ? 0 :
+  bslice_is_dot_or_dotdot(name) == 1 ? 0 :
   w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(name) == 1 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8472) :
   w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(name) == 0 ? 0 :
   let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
