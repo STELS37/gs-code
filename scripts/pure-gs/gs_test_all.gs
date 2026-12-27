@@ -72,54 +72,103 @@ effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
 
 /// Writes chunk 1 of test suite label/argument fixture #23 into scratch buffer `b`.
 effect(mmap) fn wr_h_0_0(b:int) -> int = wr_u32(b, 4096, 1498563675) + wr_u32(b, 4100, 1314214445) + wr_u32(b, 4104, 1919950941) + wr_u32(b, 4108, 1768711781) + wr_u32(b, 4112, 762603623) + wr_u32(b, 4116, 1684955500);
+/// Write test-case 0 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_0_1(b:int) -> int = wr_u32(b, 4120, 1801678700) + wr_u32(b, 4124, 1768055085) + wr_u32(b, 4128, 1663052576) + wr_u32(b, 4132, 1818326113) + wr_u32(b, 4136, 544434031) + wr_u32(b, 4140, 1970479147);
+/// Write test-case 0 literal chunk 2 into buffer.
 effect(mmap) fn wr_h_0_2(b:int) -> int = wr_u32(b, 4144, 1936028777) + buf_set_byte(b, 4148, 10);
+/// Write test-case 1 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_1_0(b:int) -> int = wr_u32(b, 4096, 1279869254) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700);
+/// Write test-case 1 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_1_1(b:int) -> int = wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1312902176) + wr_u32(b, 4128, 1129270340) + wr_u32(b, 4132, 1111580491) + buf_set_byte(b, 4136, 73) + buf_set_byte(b, 4137, 61);
+/// Write test-case 2 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_2_0(b:int) -> int = wr_u32(b, 4096, 1397965136) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700);
+/// Write test-case 2 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_2_1(b:int) -> int = wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1095510048) + wr_u32(b, 4128, 1330398286) + wr_u32(b, 4132, 1096764227) + buf_set_byte(b, 4136, 66) + buf_set_byte(b, 4137, 73);
+/// Write test-case 2 literal chunk 2 into buffer.
 effect(mmap) fn wr_h_2_2(b:int) -> int = buf_set_byte(b, 4138, 61);
+/// Write test-case 3 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_3_0(b:int) -> int = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550);
+/// Write test-case 3 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_3_1(b:int) -> int = wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0);
+/// Write test-case 4 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_4_0(b:int) -> int = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802);
+/// Write test-case 4 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_4_1(b:int) -> int = buf_set_byte(b, 5224, 0);
+/// Write test-case 5 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_5_0(b:int) -> int = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594);
+/// Write test-case 5 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_5_1(b:int) -> int = wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0);
+/// Write test-case 6 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_6_0(b:int) -> int = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1396789309);
+/// Write test-case 6 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_6_1(b:int) -> int = wr_u32(b, 4120, 1095508051) + wr_u32(b, 4124, 1330398286) + wr_u32(b, 4128, 1096764227) + buf_set_byte(b, 4132, 66) + buf_set_byte(b, 4133, 73) + buf_set_byte(b, 4134, 61);
+/// Write test-case 7 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_7_0(b:int) -> int = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1229014589);
+/// Write test-case 7 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_7_1(b:int) -> int = wr_u32(b, 4120, 1768759372) + wr_u32(b, 4124, 1852404595) + wr_u32(b, 4128, 1852399463) + wr_u32(b, 4132, 1937012080) + buf_set_byte(b, 4136, 10);
+/// Write test-case 8 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_8_0(b:int) -> int = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1935635303) + wr_u32(b, 5140, 1683973236);
+/// Write test-case 8 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_8_1(b:int) -> int = wr_u32(b, 5144, 1886741605) + wr_u32(b, 5148, 1701339999) + wr_u32(b, 5152, 1697540963) + buf_set_byte(b, 5156, 108) + buf_set_byte(b, 5157, 102) + buf_set_byte(b, 5158, 0);
+/// Write test-case 9 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_9_0(b:int) -> int = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095777605) + wr_u32(b, 4116, 1914721107);
+/// Write test-case 9 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_9_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+/// Write test-case 10 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_10_0(b:int) -> int = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095122245) + wr_u32(b, 4116, 1914719305);
+/// Write test-case 10 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_10_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+/// Write test-case 11 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_11_0(b:int) -> int = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1700754279) + wr_u32(b, 5140, 1667589734);
+/// Write test-case 11 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_11_1(b:int) -> int = wr_u32(b, 5144, 1885495156) + wr_u32(b, 5148, 1818451814) + wr_u32(b, 5152, 1818570345) + buf_set_byte(b, 5156, 102) + buf_set_byte(b, 5157, 0);
+/// Write test-case 12 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_12_0(b:int) -> int = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095777606);
+/// Write test-case 12 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_12_1(b:int) -> int = wr_u32(b, 4120, 1914721107) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10);
+/// Write test-case 13 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_13_0(b:int) -> int = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095122246);
+/// Write test-case 13 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_13_1(b:int) -> int = wr_u32(b, 4120, 1914719305) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10);
+/// Write test-case 14 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_14_0(b:int) -> int = wr_u32(b, 5120, 1819242356) + wr_u32(b, 5124, 1936142195) + wr_u32(b, 5128, 1701994797) + wr_u32(b, 5132, 1731158382) + wr_u32(b, 5136, 1918984051) + wr_u32(b, 5140, 778137189);
+/// Write test-case 14 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_14_1(b:int) -> int = buf_set_byte(b, 5144, 101) + buf_set_byte(b, 5145, 108) + buf_set_byte(b, 5146, 102) + buf_set_byte(b, 5147, 0);
+/// Write test-case 15 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_15_0(b:int) -> int = wr_u32(b, 5200, 1751330093) + wr_u32(b, 5204, 762012517) + wr_u32(b, 5208, 1919378802) + wr_u32(b, 5212, 1769173861) + buf_set_byte(b, 5216, 111) + buf_set_byte(b, 5217, 110);
+/// Write test-case 15 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_15_1(b:int) -> int = buf_set_byte(b, 5218, 0);
+/// Write test-case 16 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_16_0(b:int) -> int = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1346195023) + wr_u32(b, 4116, 542331713);
+/// Write test-case 16 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_16_1(b:int) -> int = wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10);
+/// Write test-case 17 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_17_0(b:int) -> int = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1178422863) + wr_u32(b, 4116, 541870401);
+/// Write test-case 17 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_17_1(b:int) -> int = wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10);
+/// Write test-case 18 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_18_0(b:int) -> int = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550);
+/// Write test-case 18 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_18_1(b:int) -> int = wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0);
+/// Write test-case 19 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_19_0(b:int) -> int = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802);
+/// Write test-case 19 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_19_1(b:int) -> int = buf_set_byte(b, 5224, 0);
+/// Write test-case 20 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_20_0(b:int) -> int = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594);
+/// Write test-case 20 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_20_1(b:int) -> int = wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0);
+/// Write test-case 21 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_21_0(b:int) -> int = wr_u32(b, 5360, 1886418291) + wr_u32(b, 5364, 1663924588) + wr_u32(b, 5368, 1852399976) + wr_u32(b, 5372, 1919252013) + buf_set_byte(b, 5376, 105) + buf_set_byte(b, 5377, 102);
+/// Write test-case 21 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_21_1(b:int) -> int = buf_set_byte(b, 5378, 121) + buf_set_byte(b, 5379, 0);
+/// Write test-case 22 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_22_0(b:int) -> int = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1396789280) + wr_u32(b, 4108, 540360019) + wr_u32(b, 4112, 1279869254) + wr_u32(b, 4116, 1914712125);
+/// Write test-case 22 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_22_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+/// Write test-case 23 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_23_0(b:int) -> int = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1229014560) + wr_u32(b, 4108, 540097868) + wr_u32(b, 4112, 1852732786) + wr_u32(b, 4116, 1883075173);
+/// Write test-case 23 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_23_1(b:int) -> int = wr_u32(b, 4120, 761623157) + buf_set_byte(b, 4124, 103) + buf_set_byte(b, 4125, 115) + buf_set_byte(b, 4126, 10);
 
 /// Emits the minimal embedded x86_64 Landlock probe ELF binary into buffer `e`.

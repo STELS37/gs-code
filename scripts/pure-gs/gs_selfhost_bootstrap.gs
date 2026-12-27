@@ -7,6 +7,7 @@ import "std/arena.gs"
 
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u32_le, k_put_u64_le)
 
+/// Iteration step copying one byte from raw pointer to buffer offset.
 effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let src = k_get_u32_le(b, 4) in
@@ -14,17 +15,20 @@ effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   let p = is_cli == 1 ? cli_argv_ptr(src) : src in
   buf_set_byte(b, dst + i, buf_byte(p, i)) + acc * 0;
 
+/// Iteration step copying one byte between offsets inside buffer.
 effect(mmap) fn copy_from_buf_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let src = k_get_u32_le(b, 4) in
   buf_set_byte(b, dst + i, buf_byte(b, src + i)) + acc * 0;
 
+/// Copy len bytes from src_off to dst_off within scratch buffer.
 effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = k_put_u32_le(b, 0, dst_off) in
   let u1 = k_put_u32_le(b, 4, src_off) in
   iterate(copy_from_buf_step, len + (u0 + u1) * 0, 0, b);
 
+/// Copy CLI argument aidx into buffer offset up to max_len bytes.
 effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
   let n = bslice_cstr_len(p, 4096) in
@@ -36,12 +40,14 @@ effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
+/// Iteration step comparing one byte pair across two buffer slices.
 effect(mmap) fn cmp_buf_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let o1 = k_get_u32_le(b, 0) in
   let o2 = k_get_u32_le(b, 4) in
   buf_byte(b, o1 + i) == buf_byte(b, o2 + i) ? 1 : 0;
 
+/// Return 1 if len bytes at offsets o1 and o2 match exactly.
 effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = k_put_u32_le(b, 0, o1) in
@@ -52,11 +58,13 @@ effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
 fn put_str_to_step(acc:int, i:int, b:int) -> int =
   acc + 1 + b * 0;
 
+/// Iteration step copying one literal byte into destination offset.
 effect(mmap) fn copy_lit_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let p = k_get_u32_le(b, 4) in
   buf_set_byte(b, dst + i, buf_byte(p, i)) + acc * 0;
 
+/// Write literal string bytes of length slen into buffer at dst_off.
 effect(mmap) fn put_lit_bytes(b:int, dst_off:int, s:int, slen:int) -> int =
   let u0 = k_put_u32_le(b, 0, dst_off) in
   let u1 = k_put_u32_le(b, 4, s) in
@@ -155,6 +163,7 @@ fn write_suf_cas(b:int, off:int) -> int =
   o - off;
 
 // Derive repo root into b+256 (returns root length)
+/// Derive repository root directory path from argv[0] prefix.
 effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
   let l1 = write_suf_scripts(b, 81920) in
   let l2 = write_suf_cas(b, 82000) in
@@ -176,6 +185,7 @@ effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
   );
 
 // Scan /proc/self/environ buffer at 16384 (len in k_get_u32_le(b, 12)) for key at 82100 (klen in k_get_u32_le(b, 16))
+/// Iteration step locating target environment variable key in buffer.
 effect(mmap) fn find_env_step(acc:int, k:int, b:int) -> int =
   let found = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -195,6 +205,7 @@ effect(mmap) fn find_env_step(acc:int, k:int, b:int) -> int =
     skipping == 1 ? (buf_byte(b, 16384 + pos) == 0 ? next_pos : (4194304 + next_pos)) : (4194304 + next_pos)
   );
 
+/// Iteration step scanning one NUL-terminated env entry line.
 effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
   // state: 0=at_start, 1=found, 2=skipping_entry, 3=done
   let st = acc / 1048576 in
@@ -212,6 +223,7 @@ effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
     buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
   );
 
+/// Read /proc/self/environ and copy value for key into buffer.
 effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(131072 - 100, "/proc/self/environ\0", 0, 0) in
   fd < 0 ? 0 : (
@@ -235,6 +247,7 @@ effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int
     )
   );
 
+/// Return 1 if first CLI argument matches the given literal string.
 effect(mmap) fn arg1_is(b:int, lit:int, llen:int) -> int =
   let n = copy_cli_to(b, 82200, 1, 64) in
   let l = put_str_to_step(0, 0, 0) in
@@ -257,6 +270,7 @@ fn write_lit_dryrun(b:int, off:int) -> int =
   let o = emit_c(b, o, 45) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 110) in
   o - off;
 
+/// Run self-test validating bootstrap path resolution and helpers.
 effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   // Test deriving root from "/srv/repo/scripts/pure-gs/gs_selfhost_bootstrap.elf"
   let o = emit_c(b, 6000, 47) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 118) in

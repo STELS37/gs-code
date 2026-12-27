@@ -7,27 +7,32 @@ import "std/arena.gs"
 
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u32_le, k_put_u64_le)
 
+/// Return length of a NUL-terminated C string.
 effect(mmap) fn cstr_len(p:int) -> int =
   let r = bslice_find_u8(p, 0, 4096, 0) in
   r < 0 ? 4096 : r;
 
+/// Iteration step copying one byte from raw pointer to buffer offset.
 effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let aidx = k_get_u32_le(b, 4) in
   let p = cli_argv_ptr(aidx) in
   buf_set_byte(b, dst + i, buf_byte(p, i)) + acc * 0;
 
+/// Iteration step copying one byte between offsets inside buffer.
 effect(mmap) fn copy_from_buf_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let src = k_get_u32_le(b, 4) in
   buf_set_byte(b, dst + i, buf_byte(b, src + i)) + acc * 0;
 
+/// Copy len bytes from src_off to dst_off within scratch buffer.
 effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = k_put_u32_le(b, 0, dst_off) in
   let u1 = k_put_u32_le(b, 4, src_off) in
   iterate(copy_from_buf_step, len + (u0 + u1) * 0, 0, b);
 
+/// Copy CLI argument aidx into buffer offset up to max_len bytes.
 effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
   let n = cstr_len(p) in
@@ -38,12 +43,14 @@ effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
+/// Iteration step comparing one byte pair across two buffer slices.
 effect(mmap) fn cmp_buf_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let o1 = k_get_u32_le(b, 0) in
   let o2 = k_get_u32_le(b, 4) in
   buf_byte(b, o1 + i) == buf_byte(b, o2 + i) ? 1 : 0;
 
+/// Return 1 if len bytes at offsets o1 and o2 match exactly.
 effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = k_put_u32_le(b, 0, o1) in
@@ -165,6 +172,7 @@ fn w23_gs_build_pure_gs_6039ab_write_lit_dryrun(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
   o - off;
 
+/// Derive repository root directory path from argv[0] prefix.
 effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
   let l1 = w23_gs_build_pure_gs_6039ab_write_suf_scripts(b, 81920) in
   let l2 = w23_gs_build_pure_gs_6039ab_write_suf_cas(b, 82000) in
@@ -185,6 +193,7 @@ effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
     1 + (w0 + w1) * 0
   );
 
+/// Iteration step scanning one NUL-terminated env entry line.
 effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
   let st = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -201,6 +210,7 @@ effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
     buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
   );
 
+/// Read /proc/self/environ and copy value for key into buffer.
 effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(131072 - 100, "/proc/self/environ\0", 0, 0) in
   fd < 0 ? 0 : (
@@ -224,16 +234,19 @@ effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int
     )
   );
 
+/// Return 1 if first CLI argument matches the given literal string.
 effect(mmap) fn arg1_is(b:int, lit:int, llen:int) -> int =
   let n = copy_cli_to(b, 82200, 1, 64) in
   (n == llen && buf_eq_slice(b, 82200, lit, llen) == 1) ? 1 : 0;
 
+/// Iteration step packing forwarded CLI argument pointers.
 effect(mmap) fn pack_fwd_step(acc:int, i:int, b:int) -> int =
   let base_idx = k_get_u32_le(b, 20) in
   let p = cli_argv_ptr(base_idx + i) in
   let w = k_put_u64_le(b, 4352 + (4 + i) * 8, p) in
   acc + 1 + w * 0;
 
+/// Run self-test validating build wrapper path and arg helpers.
 effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, 6000, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 111) in

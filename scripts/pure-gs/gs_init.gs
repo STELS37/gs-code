@@ -9,6 +9,7 @@ import "std/arena.gs"
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
+/// Iteration step copying one byte of a NUL-terminated CLI string.
 effect(mmap) fn copy_cstr_step(acc:int, k:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let n = k_get_u32_le(b, 4) in
@@ -16,6 +17,7 @@ effect(mmap) fn copy_cstr_step(acc:int, k:int, b:int) -> int =
   let src = cli_argv_ptr(aidx) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
+/// Copy CLI argument aidx into buffer offset up to max_len bytes.
 effect(mmap) fn copy_cstr_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
   let n = bslice_cstr_len(p, 1024) in
@@ -27,12 +29,14 @@ effect(mmap) fn copy_cstr_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
+/// Iteration step copying one byte between buffer offsets.
 effect(mmap) fn copy_bytes_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let src = k_get_u32_le(b, 4) in
   let w = buf_set_byte(b, dst + i, buf_byte(b, src + i)) in
   acc + 1 + w * 0;
 
+/// Copy len bytes from src_off to dst_off within scratch buffer.
 effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = k_put_u32_le(b, 0, dst_off) in
@@ -48,6 +52,7 @@ fn strip_slash_step(acc:int, k:int, b:int) -> int =
 fn find_last_slash_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, 1024 + i) == 47 ? i : acc;
 
+/// Derive project name from the basename of target path.
 effect(mmap) fn derive_name_from_target(b:int, tlen:int) -> int =
   let nlen0 = iterate(strip_slash_step, 16, tlen, b) in
   let last_sl = iterate(find_last_slash_step, nlen0, 0 - 1, b) in
@@ -63,6 +68,7 @@ effect(mmap) fn derive_name_from_target(b:int, tlen:int) -> int =
     blen + (cp + w) * 0
   );
 
+/// Iteration step checking directory entries beyond dot/dotdot.
 effect(mmap) fn check_nonempty_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -79,6 +85,7 @@ effect(mmap) fn check_nonempty_step(acc:int, k:int, b:int) -> int =
   (is_dot == 1 || is_dotdot == 1) ? (pos + reclen) : (2097152 + pos);
 
 effect(openat, getdents64, close)
+/// Return 1 if target directory contains any non-dot entries.
 effect(mmap) fn dir_is_nonempty(b:int) -> int =
   let dfd = sys_openat(0 - 100, b + 1024, 196608, 0) in
   dfd < 0 ? 0 :
@@ -143,6 +150,7 @@ fn write_readme(fd:int, b:int, nlen:int) -> int =
   (w1 == 2 && w2 == nlen && w3 == 123 && c == 0) ? 0 : 1;
 
 effect(openat, read, write, close, mkdir, getdents64, exit_group)
+/// Execute project initialization flow for CLI arguments.
 effect(mmap) fn run_init(ac:int, b:int) -> int =
   let tlen = copy_cstr_to(b, 1024, 1, 512) in
   let wt = buf_set_byte(b, 1024 + tlen, 0) in
