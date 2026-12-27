@@ -207,70 +207,42 @@ effect(mmap)
 /// Write indexed path literal string into destination buffer.
 fn sm_put_str_id(b:int, dst:int, id:int) -> int =
   id == 0 ? (
-    let _0 = buf_set_byte(b, dst+0, 115) in let _1 = buf_set_byte(b, dst+1, 101) in let _2 = buf_set_byte(b, dst+2, 108) in
-    let _3 = buf_set_byte(b, dst+3, 102) in let _4 = buf_set_byte(b, dst+4, 104) in let _5 = buf_set_byte(b, dst+5, 111) in
-    let _6 = buf_set_byte(b, dst+6, 115) in let _7 = buf_set_byte(b, dst+7, 116) in let _8 = buf_set_byte(b, dst+8, 45) in
-    let _9 = buf_set_byte(b, dst+9, 112) in let _10 = buf_set_byte(b, dst+10, 117) in let _11 = buf_set_byte(b, dst+11, 114) in
-    let _12 = buf_set_byte(b, dst+12, 101) in let _13 = buf_set_byte(b, dst+13, 45) in let _14 = buf_set_byte(b, dst+14, 103) in
-    let _15 = buf_set_byte(b, dst+15, 115) in let _16 = buf_set_byte(b, dst+16, 47) in let _17 = buf_set_byte(b, dst+17, 103) in
-    let _18 = buf_set_byte(b, dst+18, 101) in let _19 = buf_set_byte(b, dst+19, 110) in let _20 = buf_set_byte(b, dst+20, 0) in
-    (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? (b + dst) : 0
+    let _0 = buf_set_u64(b, dst + 0, 8391173024907027827) & 0 in
+  let _8 = buf_set_u64(b, dst + 8, 8315665150698156077) & 0 in
+  let _16 = buf_set_byte(b, dst+16, 47) in
+  let _17 = buf_set_byte(b, dst+17, 103) in
+  let _18 = buf_set_byte(b, dst+18, 101) in
+  let _19 = buf_set_byte(b, dst+19, 110) in
+  let _20 = buf_set_byte(b, dst+20, 0) in
+    (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+_17+_18+_19+_20) >= 0 ? (b + dst) : 0
   ) : (
-    let _0 = buf_set_byte(b, dst+0, 46) in let _1 = buf_set_byte(b, dst+1, 0) in
-    (_0 + _1) >= 0 ? (b + dst) : 0
+    let _0 = buf_set_byte(b, dst+0, 46) in let _0 = buf_set_byte(b, dst+1, 0) in
+    (_0 + _0) >= 0 ? (b + dst) : 0
   );
 
 effect(mmap)
 /// Write first half of binary target names into buffer.
 fn sm_put_bname_a(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 110) in
-  let _1 = buf_set_byte(dst, 1, 97) in
-  let _2 = buf_set_byte(dst, 2, 116) in
-  let _3 = buf_set_byte(dst, 3, 105) in
-  let _4 = buf_set_byte(dst, 4, 118) in
-  let _5 = buf_set_byte(dst, 5, 101) in
-  let _6 = buf_set_byte(dst, 6, 45) in
-  let _7 = buf_set_byte(dst, 7, 115) in
-  let _8 = buf_set_byte(dst, 8, 111) in
-  let _9 = buf_set_byte(dst, 9, 117) in
-  let _10 = buf_set_byte(dst, 10, 114) in
-  let _11 = buf_set_byte(dst, 11, 99) in
-  let _12 = buf_set_byte(dst, 12, 101) in
-  let _13 = buf_set_byte(dst, 13, 45) in
-  let _14 = buf_set_byte(dst, 14, 105) in
-  let _15 = buf_set_byte(dst, 15, 110) in
+  let _0 = buf_set_u64(dst, 0, 8299401247563473262) & 0 in
+  let _8 = buf_set_u64(dst, 8, 7955940130210084207) & 0 in
   let _16 = buf_set_byte(dst, 16, 118) in
   let _17 = buf_set_byte(dst, 17, 101) in
   let _18 = buf_set_byte(dst, 18, 110) in
   let _19 = buf_set_byte(dst, 19, 116) in
   let _20 = buf_set_byte(dst, 20, 111) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
+  (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
 /// Write second half of binary target names into buffer.
 fn sm_put_bname_b(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 21, 114) in
-  let _1 = buf_set_byte(dst, 22, 121) in
-  let _2 = buf_set_byte(dst, 23, 45) in
-  let _3 = buf_set_byte(dst, 24, 98) in
-  let _4 = buf_set_byte(dst, 25, 117) in
-  let _5 = buf_set_byte(dst, 26, 105) in
-  let _6 = buf_set_byte(dst, 27, 108) in
-  let _7 = buf_set_byte(dst, 28, 100) in
-  let _8 = buf_set_byte(dst, 29, 101) in
-  let _9 = buf_set_byte(dst, 30, 114) in
-  let _10 = buf_set_byte(dst, 31, 45) in
-  let _11 = buf_set_byte(dst, 32, 108) in
-  let _12 = buf_set_byte(dst, 33, 105) in
-  let _13 = buf_set_byte(dst, 34, 110) in
-  let _14 = buf_set_byte(dst, 35, 117) in
-  let _15 = buf_set_byte(dst, 36, 120) in
+  let _0 = buf_set_u64(dst, 21, 7236274654156781938) & 0 in
+  let _8 = buf_set_u64(dst, 29, 8679965255892038245) & 0 in
   let _16 = buf_set_byte(dst, 37, 46) in
   let _17 = buf_set_byte(dst, 38, 101) in
   let _18 = buf_set_byte(dst, 39, 108) in
   let _19 = buf_set_byte(dst, 40, 102) in
   let _20 = buf_set_byte(dst, 41, 0) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
+  (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
 /// Populate all expected selfhost binary target names in buffer.
@@ -279,55 +251,27 @@ fn sm_put_bname(dst:int) -> int = sm_put_bname_a(dst) + sm_put_bname_b(dst);
 effect(mmap)
 /// Write first half of relative source paths into buffer.
 fn sm_put_rname_a(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 110) in
-  let _1 = buf_set_byte(dst, 1, 97) in
-  let _2 = buf_set_byte(dst, 2, 116) in
-  let _3 = buf_set_byte(dst, 3, 105) in
-  let _4 = buf_set_byte(dst, 4, 118) in
-  let _5 = buf_set_byte(dst, 5, 101) in
-  let _6 = buf_set_byte(dst, 6, 45) in
-  let _7 = buf_set_byte(dst, 7, 115) in
-  let _8 = buf_set_byte(dst, 8, 111) in
-  let _9 = buf_set_byte(dst, 9, 117) in
-  let _10 = buf_set_byte(dst, 10, 114) in
-  let _11 = buf_set_byte(dst, 11, 99) in
-  let _12 = buf_set_byte(dst, 12, 101) in
-  let _13 = buf_set_byte(dst, 13, 45) in
-  let _14 = buf_set_byte(dst, 14, 105) in
-  let _15 = buf_set_byte(dst, 15, 110) in
+  let _0 = buf_set_u64(dst, 0, 8299401247563473262) & 0 in
+  let _8 = buf_set_u64(dst, 8, 7955940130210084207) & 0 in
   let _16 = buf_set_byte(dst, 16, 118) in
   let _17 = buf_set_byte(dst, 17, 101) in
   let _18 = buf_set_byte(dst, 18, 110) in
   let _19 = buf_set_byte(dst, 19, 116) in
   let _20 = buf_set_byte(dst, 20, 111) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
+  (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
 /// Write second half of relative source paths into buffer.
 fn sm_put_rname_b(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 21, 114) in
-  let _1 = buf_set_byte(dst, 22, 121) in
-  let _2 = buf_set_byte(dst, 23, 45) in
-  let _3 = buf_set_byte(dst, 24, 114) in
-  let _4 = buf_set_byte(dst, 25, 101) in
-  let _5 = buf_set_byte(dst, 26, 115) in
-  let _6 = buf_set_byte(dst, 27, 111) in
-  let _7 = buf_set_byte(dst, 28, 108) in
-  let _8 = buf_set_byte(dst, 29, 118) in
-  let _9 = buf_set_byte(dst, 30, 101) in
-  let _10 = buf_set_byte(dst, 31, 114) in
-  let _11 = buf_set_byte(dst, 32, 45) in
-  let _12 = buf_set_byte(dst, 33, 108) in
-  let _13 = buf_set_byte(dst, 34, 105) in
-  let _14 = buf_set_byte(dst, 35, 110) in
-  let _15 = buf_set_byte(dst, 36, 117) in
+  let _0 = buf_set_u64(dst, 21, 7813590758055573874) & 0 in
+  let _8 = buf_set_u64(dst, 29, 8461816663215596918) & 0 in
   let _16 = buf_set_byte(dst, 37, 120) in
   let _17 = buf_set_byte(dst, 38, 46) in
   let _18 = buf_set_byte(dst, 39, 101) in
   let _19 = buf_set_byte(dst, 40, 108) in
   let _20 = buf_set_byte(dst, 41, 102) in
   let _21 = buf_set_byte(dst, 42, 0) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21) >= 0 ? 22 : 22;
+  (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+_17+_18+_19+_20+_21) >= 0 ? 22 : 22;
 
 effect(mmap)
 /// Populate all expected relative source paths in buffer.

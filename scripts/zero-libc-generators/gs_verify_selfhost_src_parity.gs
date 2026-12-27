@@ -139,32 +139,30 @@ fn sp_join_id(b:int, dst:int, root_p:int, name_id:int) -> int =
   let p1 = dst + rl in
   let _1 = need_s == 1 ? buf_set_byte(b, p1, 47) : 0 in
   let p2 = p1 + need_s in
-  let _m0 = buf_set_byte(b, p2 + 0, 115) in let _m1 = buf_set_byte(b, p2 + 1, 101) in let _m2 = buf_set_byte(b, p2 + 2, 108) in
-  let _m3 = buf_set_byte(b, p2 + 3, 102) in let _m4 = buf_set_byte(b, p2 + 4, 104) in let _m5 = buf_set_byte(b, p2 + 5, 111) in
-  let _m6 = buf_set_byte(b, p2 + 6, 115) in let _m7 = buf_set_byte(b, p2 + 7, 116) in let _m8 = buf_set_byte(b, p2 + 8, 45) in
-  let _m9 = buf_set_byte(b, p2 + 9, 112) in let _m10 = buf_set_byte(b, p2 + 10, 117) in let _m11 = buf_set_byte(b, p2 + 11, 114) in
-  let _m12 = buf_set_byte(b, p2 + 12, 101) in let _m13 = buf_set_byte(b, p2 + 13, 45) in let _m14 = buf_set_byte(b, p2 + 14, 103) in
-  let _m15 = buf_set_byte(b, p2 + 15, 115) in let _m16 = buf_set_byte(b, p2 + 16, 47) in let _m17 = buf_set_byte(b, p2 + 17, 115) in
-  let _m18 = buf_set_byte(b, p2 + 18, 114) in let _m19 = buf_set_byte(b, p2 + 19, 99) in let _m20 = buf_set_byte(b, p2 + 20, 47) in
+  let _m0 = buf_set_u64(b, p2 + 0, 8391173024907027827) & 0 in
+  let _m8 = buf_set_u64(b, p2 + 8, 8315665150698156077) & 0 in
+  let _m16 = buf_set_byte(b, p2 + 16, 47) in
+  let _m17 = buf_set_byte(b, p2 + 17, 115) in
+  let _m18 = buf_set_byte(b, p2 + 18, 114) in
+  let _m19 = buf_set_byte(b, p2 + 19, 99) in
+  let _m20 = buf_set_byte(b, p2 + 20, 47) in
   let p3 = p2 + 21 in
   let _n = name_id == 0 ? sp_put_n0(b, p3) : name_id == 1 ? sp_put_n1(b, p3) : name_id == 2 ? sp_put_n2(b, p3) : name_id == 3 ? sp_put_n3(b, p3) : sp_put_n4(b, p3) in
   let p4 = p3 + _n in
   let _z = buf_set_byte(b, p4, 0) in
-  (_0 + _1 + _m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8 + _m9 + _m10 + _m11 + _m12 + _m13 + _m14 + _m15 + _m16 + _m17 + _m18 + _m19 + _m20 + _z) >= 0 ? (p4 - dst) : (0 - 1);
+  (_0 + _1 + _m0 + _m0 + _m0 + _m0 + _m0 + _m0 + _m0 + _m0 + _m8 + _m8 + _m8 + _m8 + _m8 + _m8 + _m8 + _m8 + _m16 + _m17 + _m18 + _m19 + _m20 + _z) >= 0 ? (p4 - dst) : (0 - 1);
 
 effect(mmap)
 /// Write indexed selfhost relative filename into destination buffer.
 fn sp_put_rel_id(b:int, dst:int, name_id:int) -> int =
-  let _0 = buf_set_byte(b, dst + 0, 46) in let _1 = buf_set_byte(b, dst + 1, 46) in let _2 = buf_set_byte(b, dst + 2, 47) in
-  let _3 = buf_set_byte(b, dst + 3, 46) in let _4 = buf_set_byte(b, dst + 4, 46) in let _5 = buf_set_byte(b, dst + 5, 47) in
-  let _6 = buf_set_byte(b, dst + 6, 115) in let _7 = buf_set_byte(b, dst + 7, 114) in let _8 = buf_set_byte(b, dst + 8, 99) in
-  let _9 = buf_set_byte(b, dst + 9, 47) in let _10 = buf_set_byte(b, dst + 10, 115) in let _11 = buf_set_byte(b, dst + 11, 101) in
-  let _12 = buf_set_byte(b, dst + 12, 108) in let _13 = buf_set_byte(b, dst + 13, 102) in let _14 = buf_set_byte(b, dst + 14, 104) in
-  let _15 = buf_set_byte(b, dst + 15, 111) in let _16 = buf_set_byte(b, dst + 16, 115) in let _17 = buf_set_byte(b, dst + 17, 116) in
+  let _0 = buf_set_u64(b, dst + 0, 8246987218035355182) & 0 in
+  let _8 = buf_set_u64(b, dst + 8, 8027778951532457827) & 0 in
+  let _16 = buf_set_byte(b, dst + 16, 115) in
+  let _17 = buf_set_byte(b, dst + 17, 116) in
   let _18 = buf_set_byte(b, dst + 18, 47) in
   let nl = name_id == 0 ? sp_put_n0(b, dst + 19) : name_id == 1 ? sp_put_n1(b, dst + 19) : name_id == 2 ? sp_put_n2(b, dst + 19) : name_id == 3 ? sp_put_n3(b, dst + 19) : sp_put_n4(b, dst + 19) in
   let _z = buf_set_byte(b, dst + 19 + nl, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _z) >= 0 ? (19 + nl) : (0 - 1);
+  (_0 + _0 + _0 + _0 + _0 + _0 + _0 + _0 + _8 + _8 + _8 + _8 + _8 + _8 + _8 + _8 + _16 + _17 + _18 + _z) >= 0 ? (19 + nl) : (0 - 1);
 
 effect(openat, read, close, mmap, fs_rw)
 /// Verify that a target source entry is not a forbidden symlink.

@@ -560,11 +560,8 @@ fn validate_app_entry(b:int) -> int =
   let okh = iterate(w22_gs_verify_apps_manifest_666a1d_is_hex64_step, 64, 1, b) in
   (badn != 0 || okh != 1) ? 0 :
   let _ja = w22_gs_verify_apps_manifest_666a1d_join_into(b + 10256, b + 8720, b + 11024) in
-  let _m0 = buf_set_byte(b + 11536, 0, 109) in let _m1 = buf_set_byte(b + 11536, 1, 97) in
-  let _m2 = buf_set_byte(b + 11536, 2, 105) in let _m3 = buf_set_byte(b + 11536, 3, 110) in
-  let _m4 = buf_set_byte(b + 11536, 4, 46) in let _m5 = buf_set_byte(b + 11536, 5, 103) in
-  let _m6 = buf_set_byte(b + 11536, 6, 115) in let _m7 = buf_set_byte(b + 11536, 7, 0) in
-  let _jm = (_ja >= 0) ? w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 10256, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7) & 0)) : (0 - 1) in
+  let _m0 = buf_set_u64(b + 11536, 0, 32483071440281965) & 0 in
+  let _jm = (_ja >= 0) ? w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 10256, b + 11536 + ((_m0+_m0+_m0+_m0+_m0+_m0+_m0+_m0) & 0)) : (0 - 1) in
   _jm < 0 ? 0 :
   let msz = file_size_reg(b, b + 9232) in
   msz <= 0 ? 0 :
@@ -670,24 +667,23 @@ fn w22_gs_verify_apps_manifest_666a1d_run_root(b:int, root:int) -> int =
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   // Build "apps/pure-gs"
-  let _a0 = buf_set_byte(b + 11536, 0, 97) in let _a1 = buf_set_byte(b + 11536, 1, 112) in
-  let _a2 = buf_set_byte(b + 11536, 2, 112) in let _a3 = buf_set_byte(b + 11536, 3, 115) in
-  let _a4 = buf_set_byte(b + 11536, 4, 47) in let _a5 = buf_set_byte(b + 11536, 5, 112) in
-  let _a6 = buf_set_byte(b + 11536, 6, 117) in let _a7 = buf_set_byte(b + 11536, 7, 114) in
-  let _a8 = buf_set_byte(b + 11536, 8, 101) in let _a9 = buf_set_byte(b + 11536, 9, 45) in
-  let _aa = buf_set_byte(b + 11536, 10, 103) in let _ab = buf_set_byte(b + 11536, 11, 115) in
+  let _a0 = buf_set_u64(b + 11536, 0, 8247621641701453921) & 0 in
+  let _a8 = buf_set_byte(b + 11536, 8, 101) in
+  let _a9 = buf_set_byte(b + 11536, 9, 45) in
+  let _aa = buf_set_byte(b + 11536, 10, 103) in
+  let _ab = buf_set_byte(b + 11536, 11, 115) in
   let _ac = buf_set_byte(b + 11536, 12, 0) in
-  let ja = w22_gs_verify_apps_manifest_666a1d_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11536 + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_aa+_ab+_ac) & 0)) in
+  let ja = w22_gs_verify_apps_manifest_666a1d_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11536 + ((_a0+_a0+_a0+_a0+_a0+_a0+_a0+_a0+_a8+_a9+_aa+_ab+_ac) & 0)) in
   ja < 0 ? sys_exit(1) :
   // Build "manifest.json"
-  let _m0 = buf_set_byte(b + 11536, 0, 109) in let _m1 = buf_set_byte(b + 11536, 1, 97) in
-  let _m2 = buf_set_byte(b + 11536, 2, 110) in let _m3 = buf_set_byte(b + 11536, 3, 105) in
-  let _m4 = buf_set_byte(b + 11536, 4, 102) in let _m5 = buf_set_byte(b + 11536, 5, 101) in
-  let _m6 = buf_set_byte(b + 11536, 6, 115) in let _m7 = buf_set_byte(b + 11536, 7, 116) in
-  let _m8 = buf_set_byte(b + 11536, 8, 46) in let _m9 = buf_set_byte(b + 11536, 9, 106) in
-  let _ma = buf_set_byte(b + 11536, 10, 115) in let _mb = buf_set_byte(b + 11536, 11, 111) in
-  let _mc = buf_set_byte(b + 11536, 12, 110) in let _md = buf_set_byte(b + 11536, 13, 0) in
-  let jm = w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 8720, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7+_m8+_m9+_ma+_mb+_mc+_md) & 0)) in
+  let _m0 = buf_set_u64(b + 11536, 0, 8391162021251277165) & 0 in
+  let _m8 = buf_set_byte(b + 11536, 8, 46) in
+  let _m9 = buf_set_byte(b + 11536, 9, 106) in
+  let _ma = buf_set_byte(b + 11536, 10, 115) in
+  let _mb = buf_set_byte(b + 11536, 11, 111) in
+  let _mc = buf_set_byte(b + 11536, 12, 110) in
+  let _md = buf_set_byte(b + 11536, 13, 0) in
+  let jm = w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 8720, b + 11536 + ((_m0+_m0+_m0+_m0+_m0+_m0+_m0+_m0+_m8+_m9+_ma+_mb+_mc+_md) & 0)) in
   jm < 0 ? sys_exit(1) :
   let jsz = w22_gs_verify_apps_manifest_666a1d_read_json_file(b, b + 9232, 262144, 262144) in
   jsz <= 0 ?

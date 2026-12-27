@@ -579,14 +579,13 @@ fn w22_gs_verify_examples_manifests_69f776_dent_walk_step(acc:int, i:int, b:int)
   let _zn = buf_set_byte(b + 11792, nlen, 0) in
   let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 9232, b + 8720, b + 11792 + ((_wp + _cn + _zn) & 0)) in
   je < 0 ? acc :
-  let _g0 = buf_set_byte(b + 11280, 0, 103) in let _g1 = buf_set_byte(b + 11280, 1, 115) in
-  let _g2 = buf_set_byte(b + 11280, 2, 45) in let _g3 = buf_set_byte(b + 11280, 3, 99) in
-  let _g4 = buf_set_byte(b + 11280, 4, 111) in let _g5 = buf_set_byte(b + 11280, 5, 100) in
-  let _g6 = buf_set_byte(b + 11280, 6, 101) in let _g7 = buf_set_byte(b + 11280, 7, 46) in
-  let _g8 = buf_set_byte(b + 11280, 8, 106) in let _g9 = buf_set_byte(b + 11280, 9, 115) in
-  let _ga = buf_set_byte(b + 11280, 10, 111) in let _gb = buf_set_byte(b + 11280, 11, 110) in
+  let _g0 = buf_set_u64(b + 11280, 0, 3343188727960531815) & 0 in
+  let _g8 = buf_set_byte(b + 11280, 8, 106) in
+  let _g9 = buf_set_byte(b + 11280, 9, 115) in
+  let _ga = buf_set_byte(b + 11280, 10, 111) in
+  let _gb = buf_set_byte(b + 11280, 11, 110) in
   let _gc = buf_set_byte(b + 11280, 12, 0) in
-  let jm = w22_gs_verify_examples_manifests_69f776_join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g1+_g2+_g3+_g4+_g5+_g6+_g7+_g8+_g9+_ga+_gb+_gc) & 0)) in
+  let jm = w22_gs_verify_examples_manifests_69f776_join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g8+_g9+_ga+_gb+_gc) & 0)) in
   (jm < 0 || w22_gs_verify_examples_manifests_69f776_path_exists(b, b + 10256) == 0) ? acc :
   (validate_manifest(b) & 0) + acc;
 
@@ -608,12 +607,9 @@ fn w22_gs_verify_examples_manifests_69f776_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
-  let _e0 = buf_set_byte(b + 11280, 0, 101) in let _e1 = buf_set_byte(b + 11280, 1, 120) in
-  let _e2 = buf_set_byte(b + 11280, 2, 97) in let _e3 = buf_set_byte(b + 11280, 3, 109) in
-  let _e4 = buf_set_byte(b + 11280, 4, 112) in let _e5 = buf_set_byte(b + 11280, 5, 108) in
-  let _e6 = buf_set_byte(b + 11280, 6, 101) in let _e7 = buf_set_byte(b + 11280, 7, 115) in
+  let _e0 = buf_set_u64(b + 11280, 0, 8315171517136730213) & 0 in
   let _e8 = buf_set_byte(b + 11280, 8, 0) in
-  let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11280 + ((_e0+_e1+_e2+_e3+_e4+_e5+_e6+_e7+_e8) & 0)) in
+  let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11280 + ((_e0+_e0+_e0+_e0+_e0+_e0+_e0+_e0+_e8) & 0)) in
   let _sc = je < 0 ? wr_u64_le(b, 8520, 1) :
     (let fd = sys_openat(0 - 100, b + 8720, 720896, 0) in
      fd < 0 ?
