@@ -61,9 +61,9 @@ fn w21_d7e827_is_skip_dir(p:int) -> int =
   (c0 == 46 && c1 == 0) ? 1 :
   (c0 == 46 && c1 == 46 && c2 == 0) ? 1 :
   (c0 == 46 && c1 == 103 && c2 == 105 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ? 1 :
-  (c0 == 46 && c1 == 98 && c2 == 117 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 109 && buf_byte(p, 9) == 112 && buf_byte(p, 10) == 0) ? 1 :
-  (c0 == 110 && c1 == 111 && c2 == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 95 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 100 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 :
-  (c0 == 46 && c1 == 103 && c2 == 115 && buf_byte(p, 3) == 45 && buf_byte(p, 4) == 99 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0) ? 1 : 0;
+  (bslice_cstr_len(p, 32) == 10 && buf_u64(p, 0) == 8385531447975698990 && buf_u64(p, 2) == 8101259257764931957) ? 1 :
+  (bslice_cstr_len(p, 32) == 12 && buf_u64(p, 0) == 7237123382698078062 && buf_u64(p, 4) == 8315171538461486431) ? 1 :
+  (bslice_cstr_len(p, 32) == 9 && buf_u64(p, 0) == 7521962881231054638 && buf_u64(p, 1) == 7307199665335530343) ? 1 : 0;
 
 /// Return 1 if filename equals SHA256SUMS manifest name.
 fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =

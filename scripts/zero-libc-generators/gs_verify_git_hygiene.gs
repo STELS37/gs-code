@@ -23,7 +23,7 @@ fn is_dot_or_skip(p:int) -> int =
   let c2 = buf_byte(p, 2) in
   (c0 == 46 && c1 == 0) ? 1 :
   (c0 == 46 && c1 == 46 && c2 == 0) ? 1 :
-  (c0 == 46 && c1 == 98 && c2 == 117 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 109 && buf_byte(p, 9) == 112 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (bslice_cstr_len(p, 32) == 10 && buf_u64(p, 0) == 8385531447975698990 && buf_u64(p, 2) == 8101259257764931957) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if filename carries a forbidden binary or artifact extension.
