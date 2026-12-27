@@ -328,3 +328,7 @@ mesh-heartbeat-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MESH
 mesh-heartbeat-mail-blob-gc-badflag	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gcx
 mesh-heartbeat-mail-blob-gc-baddry	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gc	--dry-runx
 mesh-heartbeat-mail-blob-gc-extra	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gc	extra
+gs-hygiene-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_HYG_TEST 26/26	.gs-cache/cas/gs_hygiene.elf	--selftest
+gs-hygiene-state-orphan-gc-badflag	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--bogus
+gs-hygiene-state-orphan-gc-missing-dir	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--dir
+gs-hygiene-state-orphan-gc-bad-age	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--min-age	abc
