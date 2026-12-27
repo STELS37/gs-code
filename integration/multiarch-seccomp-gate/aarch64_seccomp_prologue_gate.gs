@@ -100,10 +100,7 @@ effect(fs_ro, mmap) fn ap_read_bpf(b:int, off:int, need:int) -> int =
 
 /// Emits the ELF64 AArch64 header and program headers.
 effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
-  let _e0 = ap_sb(b, 0, 127) in let _e1 = ap_sb(b, 1, 69) in
-  let _e2 = ap_sb(b, 2, 76)  in let _e3 = ap_sb(b, 3, 70) in
-  let _e4 = ap_sb(b, 4, 2)   in let _e5 = ap_sb(b, 5, 1)  in
-  let _e6 = ap_sb(b, 6, 1)   in
+  let _e0 = buf_set_u64(b, 0, 282584257676671) in
   let _et = ap_p16(b, 16, 2) in
   let _em = ap_p16(b, 18, 183) in
   let _ev = ap_p32(b, 20, 1) in
@@ -120,7 +117,7 @@ effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _fs = ap_p64(b, 96, total) in
   let _ms = ap_p64(b, 104, total) in
   let _al = ap_p64(b, 112, 65536) in
-  (_e0 + _e1 + _e2 + _e3 + _e4 + _e5 + _e6 + _et + _em + _ev + _en + _ph + _eh + _pe + _pn + _pt + _pf + _po + _pv + _pp + _fs + _ms + _al) & 0;
+  (_e0 + _et + _em + _ev + _en + _ph + _eh + _pe + _pn + _pt + _pf + _po + _pv + _pp + _fs + _ms + _al) & 0;
 
 /// Copies one byte between source and destination buffers.
 effect(mmap) fn ap_copy_step(acc:int, i:int, b:int) -> int =

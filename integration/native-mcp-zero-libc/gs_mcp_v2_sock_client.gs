@@ -193,42 +193,28 @@ fn sc_rpc_step(acc:int, i:int, ctx:int) -> int =
 effect(mmap)
 /// Writes the default MCP v2 Unix socket path into the buffer.
 fn sc_put_default_path(p:int) -> int =
-  let _0 = sc_sb(p, 0, 47) in let _1 = sc_sb(p, 1, 116) in let _2 = sc_sb(p, 2, 109) in
-  let _3 = sc_sb(p, 3, 112) in let _4 = sc_sb(p, 4, 47) in let _5 = sc_sb(p, 5, 103) in
-  let _6 = sc_sb(p, 6, 115) in let _7 = sc_sb(p, 7, 95) in let _8 = sc_sb(p, 8, 109) in
-  let _9 = sc_sb(p, 9, 99) in let _10 = sc_sb(p, 10, 112) in let _11 = sc_sb(p, 11, 95) in
-  let _12 = sc_sb(p, 12, 118) in let _13 = sc_sb(p, 13, 50) in let _14 = sc_sb(p, 14, 46) in
-  let _15 = sc_sb(p, 15, 115) in let _16 = sc_sb(p, 16, 111) in let _17 = sc_sb(p, 17, 99) in
+  let _0 = buf_set_u64(p, 0, 6877954509372224559) in
+  let _8 = buf_set_u64(p, 8, 8299626647279133549) in
+  let _16 = sc_sb(p, 16, 111) in let _17 = sc_sb(p, 17, 99) in
   let _18 = sc_sb(p, 18, 107) in let _19 = sc_sb(p, 19, 0) in
-  p + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19) & 0);
+  p + ((_0 + _8 + _16 + _17 + _18 + _19) & 0);
 
 // Emit summary line: MCP_V2_SOCK=PASS|FAIL reqs=N ok=K forks=0 p50_us=X p99_us=Y max_us=Z neg_ok=1
 effect(write, mmap)
 /// Writes the client latency and pass-count summary line to stdout.
 fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok:int, pass:int) -> int =
   // "MCP_V2_SOCK="
-  let _0 = sc_sb(out, 0, 77) in let _1 = sc_sb(out, 1, 67) in let _2 = sc_sb(out, 2, 80) in
-  let _3 = sc_sb(out, 3, 95) in let _4 = sc_sb(out, 4, 86) in let _5 = sc_sb(out, 5, 50) in
-  let _6 = sc_sb(out, 6, 95) in let _7 = sc_sb(out, 7, 83) in let _8 = sc_sb(out, 8, 79) in
-  let _9 = sc_sb(out, 9, 67) in let _10 = sc_sb(out, 10, 75) in let _11 = sc_sb(out, 11, 61) in
-  let _p0 = pass == 1 ? (
-    let _a = sc_sb(out, 12, 80) in let _b = sc_sb(out, 13, 65) in
-    let _c = sc_sb(out, 14, 83) in let _d = sc_sb(out, 15, 83) in (_a + _b + _c + _d) & 0
-  ) : (
-    let _a = sc_sb(out, 12, 70) in let _b = sc_sb(out, 13, 65) in
-    let _c = sc_sb(out, 14, 73) in let _d = sc_sb(out, 15, 76) in (_a + _b + _c + _d) & 0
-  ) in
-  let o0 = 16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _p0) & 0) in
+  let _0 = buf_set_u64(out, 0, 6007575774483202893) in
+  let _p0 = pass == 1 ? buf_set_u64(out, 8, 6004214541096534863) : buf_set_u64(out, 8, 5496996590114259791) in
+  let o0 = 16 + ((_0 + _p0) & 0) in
   // " ok="
   let _r0 = sc_sb(out, o0, 32) in let _r1 = sc_sb(out, o0 + 1, 111) in let _r2 = sc_sb(out, o0 + 2, 107) in let _r3 = sc_sb(out, o0 + 3, 61) in
   let o1 = sc_put_dec(out, o0 + 4 + ((_r0 + _r1 + _r2 + _r3) & 0), okc) in
   let _s0 = sc_sb(out, o1, 47) in
   let o2 = sc_put_dec(out, o1 + 1 + (_s0 & 0), total) in
   // " p50_us="
-  let _p1 = sc_sb(out, o2, 32) in let _p2 = sc_sb(out, o2 + 1, 112) in let _p3 = sc_sb(out, o2 + 2, 53) in
-  let _p4 = sc_sb(out, o2 + 3, 48) in let _p5 = sc_sb(out, o2 + 4, 95) in let _p6 = sc_sb(out, o2 + 5, 117) in
-  let _p7 = sc_sb(out, o2 + 6, 115) in let _p8 = sc_sb(out, o2 + 7, 61) in
-  let o3 = sc_put_dec(out, o2 + 8 + ((_p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8) & 0), p50) in
+  let _p1 = buf_set_u64(out, o2, 4428011910326480928) in
+  let o3 = sc_put_dec(out, o2 + 8 + (_p1 & 0), p50) in
   // " p99_us="
   let _q1 = sc_sb(out, o3, 32) in let _q2 = sc_sb(out, o3 + 1, 112) in let _q3 = sc_sb(out, o3 + 2, 57) in
   let _q4 = sc_sb(out, o3 + 3, 57) in let _q5 = sc_sb(out, o3 + 4, 95) in let _q6 = sc_sb(out, o3 + 5, 117) in

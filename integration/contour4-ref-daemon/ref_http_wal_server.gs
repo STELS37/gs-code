@@ -113,14 +113,8 @@ effect(mmap)
 /// Writes a valid HTTP GET request fixture into the buffer.
 fn srv_mk_get(b:int) -> int =
   let _7 = buf_set_u64(b, 0, 7018130145941931335) in
-  let _8 = srv_sb(b, 8, 108) in
-  let _9 = srv_sb(b, 9, 116) in
-  let _a = srv_sb(b, 10, 104) in
-  let _b = srv_sb(b, 11, 13) in
-  let _c = srv_sb(b, 12, 10) in
-  let _d = srv_sb(b, 13, 13) in
-  let _e = srv_sb(b, 14, 10) in
-  15 + (_e & 0);
+  let _8 = buf_set_u64(b, 8, 2829086592889964) in
+  15 + (_8 & 0);
 
 // "Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n" (49 bytes)
 effect(mmap)
