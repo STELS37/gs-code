@@ -10,6 +10,7 @@ import "std/slice.gs"
 // Feeds deterministically mutated inputs (xorshift64* + 6 mutators) to <target_elf> <fmt_arg> -
 // via sys_pipe2 + sys_fork + sys_dup2 + sys_execve + sys_wait4 (empty envp).
 
+/// Writes a single byte into a buffer at the given offset.
 fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
@@ -17,6 +18,7 @@ fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, s
 // 6: cur_len, 7: st_pass, 8: st_fail, 9: rev_cnt, 10: target_ptr, 11: fmt_ptr
 // 12: burst_ch, 13: burst_base
 
+/// Advances the deterministic pseudo-random generator state.
 fn rng_next(st:int) -> int =
   let x0 = w24_rob_sget(st, 0) in
   let x1 = x0 ^ (x0 >> 12) in
@@ -25,6 +27,7 @@ fn rng_next(st:int) -> int =
   let s0 = w34_rob_sset(st, 0, x3 == 0 ? 88172645463325252 : x3) in
   ((x3 * 2685821657736338717) & 4611686018427387903) + (s0 & 0);
 
+/// Returns a boundary or magic byte value for mutation fuzzing.
 fn magic_byte(idx:int) -> int =
   let m = idx & 15 in
   m == 0 ? 0 : m == 1 ? 9 : m == 2 ? 10 : m == 3 ? 13 :
@@ -32,12 +35,14 @@ fn magic_byte(idx:int) -> int =
   m == 8 ? 91 : m == 9 ? 92 : m == 10 ? 93 : m == 11 ? 123 :
   m == 12 ? 124 : m == 13 ? 125 : m == 14 ? 127 : 255;
 
+/// Writes a 32-bit integer in little-endian order.
 fn put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p0 = wr_b(buf, off, a) in
   let p1 = wr_b(p0, off + 1, b) in
   let p2 = wr_b(p1, off + 2, c) in
   let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
+/// Loads the initial fuzzing seed input into the working buffer.
 fn load_seed(st:int, idx:int) -> int =
   let b = st + 4096 in
   let k = idx % 5 in
@@ -77,15 +82,18 @@ fn load_seed(st:int, idx:int) -> int =
     w34_rob_sset(st, 6, o3)
   );
 
+/// Applies one burst byte-mutation step to a seed copy.
 fn burst_step(acc:int, i:int, st:int) -> int =
   let base = w24_rob_sget(st, 13) in
   let ch = w24_rob_sget(st, 12) in
   let u = wr_b(st + 4096, base + i, ch) in acc + (u & 0);
 
+/// Duplicates a byte slice during structural mutation.
 fn dup_step(acc:int, i:int, st:int) -> int =
   let base = w24_rob_sget(st, 13) in
   let u = wr_b(st + 4096, base + i, ub(st + 4096, i)) in acc + (u & 0);
 
+/// Applies a single randomized mutation operator to the input buffer.
 fn mutate_once(st:int) -> int =
   let b = st + 4096 in
   let n = w24_rob_sget(st, 6) in
@@ -124,21 +132,27 @@ fn mutate_once(st:int) -> int =
     w34_rob_sset(s0 + (lp & 0), 6, end_n)
   );
 
+/// Applies a sequence of mutation steps recursively.
 fn mutate_step(acc:int, i:int, st:int) -> int =
   let u = mutate_once(st) in acc + (u & 0);
 
+/// Generates a mutated fuzz input candidate from the current seed.
 fn gen_mutant(st:int, iter:int) -> int =
   let s0 = load_seed(st, iter) in
   let steps = (rng_next(s0) & 3) + 1 in
   let lp = iterate(mutate_step, steps, 0, s0) in
   w24_rob_sget(s0 + (lp & 0), 6);
 
+/// Extracts the terminating signal number from a wait4 status word.
 fn w_termsig(ws:int) -> int = ws & 127;
+/// Reports whether a child process exited due to a signal.
 fn w_signaled(ws:int) -> int =
   let s = w_termsig(ws) in
   (s > 0 && s < 127) ? 1 : 0;
+/// Extracts the exit code from a wait4 status word.
 fn w_exitcode(ws:int) -> int = (ws & 65280) / 256;
 
+/// Spawns a target binary on a mutated input and records outcome.
 effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
   let pin = st + 512 in
   let pout = st + 528 in
@@ -184,6 +198,7 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   let wp = sys_wait4(pid + (zw & 0), st + 544, 0, 0) in
   wp < 0 ? (0 - 3) : bslice_get_u32_le(st, 544);
 
+/// Executes one generate-and-execute fuzzing iteration.
 effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
   let target = w24_rob_sget(st, 10) in
   let fmt_arg = w24_rob_sget(st, 11) in
@@ -200,6 +215,7 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   );
 
 // Output helpers
+/// Appends one byte to the buffered output accumulator.
 fn ob1_put(st:int, c:int) -> int =
   let p = w24_rob_sget(st, 1) in
   let u = wr_b(st + 1024, p, c) in
@@ -208,15 +224,19 @@ fn ob1_put(st:int, c:int) -> int =
 
 
 
+/// Flushes the buffered output accumulator to stdout.
 effect(write, mmap) fn ob1_flush(st:int) -> int =
   let n = w24_rob_sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
   w34_rob_sset(st + (w & 0), 1, 0);
+/// Appends a 4-byte sequence to the output accumulator.
 fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int = ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
+/// Copies reversed decimal digits into the output accumulator.
 fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w24_rob_sget(st, 9) in
   let ch = ub(st + 1536, cnt - 1 - i) in
   let u = ob1_put(st, ch) in acc + (u & 0);
+/// Formats an unsigned integer as decimal ASCII into the accumulator.
 fn ob1_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? ob1_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
@@ -228,6 +248,7 @@ fn ob1_put_int(st:int, v:int) -> int =
 
 
 effect(write)
+/// Runs the deterministic fuzzer mutation and execution self-test.
 effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let r1 = rng_next(w34_rob_sset(s0, 0, 123456789)) in
@@ -256,8 +277,10 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
+/// Checks whether CLI arguments select all fuzzing profiles.
 fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
+/// Entry point for the pure-GS zero-libc fuzzing harness.
 effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

@@ -9,29 +9,42 @@
 //
 // Method bitmask: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
 
+/// Returns the total number of notification API routes.
 fn notif_route_count() -> int = 4;
+/// Returns the base salt constant used for notification hashing.
 fn notif_salt_base() -> int = 132861;
 
 // Exact validation limits from StaffNotificationService.java
+/// Returns the maximum permitted notification message length.
 fn notif_max_message_len() -> int = 4000;
+/// Returns the maximum allowed client name length.
 fn notif_max_client_name() -> int = 160;
+/// Returns the maximum allowed phone number string length.
 fn notif_max_phone() -> int = 64;
+/// Returns the maximum allowed email address string length.
 fn notif_max_email() -> int = 320;
+/// Returns the maximum allowed comment field length.
 fn notif_max_comment() -> int = 1000;
+/// Returns the maximum allowed scalar field length.
 fn notif_max_scalar() -> int = 160;
+/// Returns the maximum length of a primary waypoint field.
 fn notif_max_waypoint() -> int = 512;
+/// Returns the maximum count of additional waypoints allowed.
 fn notif_max_extra_waypoints() -> int = 20;
 
 // --- Route method bitmask ---
+/// Returns the allowed HTTP method bitmask for a route ID.
 fn notif_route_methods(route_id:int) -> int =
   (route_id == 1 || route_id == 2) ? 1 :
   (route_id == 3 || route_id == 4) ? 2 : 0;
 
 // --- Route visibility: 1=public gateway-routed, 0=internal/not-routed ---
+/// Reports whether a notification route accepts public access.
 fn notif_route_is_public(route_id:int) -> int =
   (route_id == 3) ? 1 : 0;
 
 // --- RFC 9112 framing check ---
+/// Validates HTTP request framing constraints for notifications.
 fn notif_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
@@ -39,21 +52,25 @@ fn notif_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_bod
   (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- Dispatch route ID + method -> HTTP status (0=unknown 404, wrong method 405, ok 200) ---
+/// Maps a route ID and HTTP method to a dispatch action code.
 fn notif_route_dispatch(route_id:int, method_bit:int) -> int =
   let allowed = notif_route_methods(route_id) in
   allowed == 0 ? 404 :
   ((allowed & method_bit) == 0 ? 405 : 200);
 
 // --- NotificationStatusResponse contract ---
+/// Translates an internal notification status code to HTTP status.
 fn notif_status_http(polling_enabled:int) -> int =
   (polling_enabled == 0 || polling_enabled == 1) ? 200 : 400;
 
 // --- Public staff notification markdown security invariant ---
 // StaffNotificationService.java: public lead-form input MUST never enable Telegram Markdown.
+/// Selects effective markdown formatting for staff alerts.
 fn notif_staff_effective_markdown(requested_markdown:int) -> int =
   requested_markdown * 0;
 
 // --- StaffNotificationRequest validation (exact mirror of StaffNotificationService.validate) ---
+/// Validates fields of an incoming callback notification payload.
 fn notif_validate_callback(
   client_name_len:int, client_name_has_text:int,
   phone_len:int, phone_has_text:int,
@@ -66,6 +83,7 @@ fn notif_validate_callback(
   (comment_len < 0 || comment_len > notif_max_comment()) ? 400 :
   (rendered_len < 0 || rendered_len > notif_max_message_len()) ? 400 : 200;
 
+/// Validates fields of an incoming bid notification payload.
 fn notif_validate_bid(
   has_calc:int,
   transport_len:int, transport_has_text:int,
@@ -89,6 +107,7 @@ fn notif_validate_bid(
 
 // --- OutboundMessageController / SendMessageRequest validation ---
 // Returns: 200=OK, 4001=blank chatId, 4002=blank text, 4003=text too long, 4004=bad markdown flag.
+/// Validates fields of an outbound notification request.
 fn notif_validate_outbound(
   chat_id_nonblank:int, chat_id_len:int,
   text_nonblank:int, text_len:int,
@@ -100,6 +119,7 @@ fn notif_validate_outbound(
   (markdown_flag != 0 && markdown_flag != 1) ? 4004 : 200;
 
 // --- Exception -> HTTP status mapping (NotificationExceptionHandler + StaffNotificationController) ---
+/// Maps a downstream dispatch error code to a policy status.
 fn notif_map_dispatch_error(err_kind:int) -> int =
   (err_kind == 0) ? 200 :
   (err_kind == 1) ? 400 :
@@ -107,10 +127,12 @@ fn notif_map_dispatch_error(err_kind:int) -> int =
   (err_kind == 3) ? 500 : 500;
 
 // --- MessageDispatchResult never echoes text (privacy invariant for login codes) ---
+/// Checks whether a dispatch result echoes the expected text.
 fn notif_result_echoes_text(delivered:int) -> int =
   delivered * 0;
 
 // --- Comprehensive positive & negative self-test matrix (30 checks) ---
+/// Runs built-in validation, framing, and routing self-tests.
 fn notif_selftest() -> int =
   let t1 = notif_route_dispatch(1, 1) == 200 ? 0 : 1 in
   let t2 = notif_route_dispatch(2, 1) == 200 ? 0 : 2 in
@@ -148,6 +170,7 @@ fn notif_selftest() -> int =
   t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 +
   t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30;
 
+/// Entry point for the slteshka notification core policy module.
 effect(fs_rw) fn main() -> int =
   let rc = notif_selftest() in
   rc != 0 ? (

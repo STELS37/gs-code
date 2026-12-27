@@ -14,15 +14,21 @@ import "std/sha256.gs"
 //   c + 320 .. 575 : K[0..63] (packed 2x u32 LE per u64)
 //   c + 640 .. 895 : W[0..63] (packed 2x u32 LE per u64)
 
+/// Masks an integer value to 32 bits.
 fn s256_m32(x:int) -> int = x & 4294967295;
+/// Rotates a 32-bit value right by the given bit count.
 fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
+/// Byte-swaps a 32-bit word between endianness orders.
 fn sspw16_s256_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
+/// Converts a 4-bit nibble to its lowercase hex ASCII byte.
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
+/// Reads a 32-bit word from the SHA-256 buffer by index.
 effect(mmap) fn s256_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
+/// Writes a 32-bit word into the SHA-256 buffer by index.
 effect(mmap) fn s256_set_u32(b:int, o:int, v:int) -> int =
   let u = s256_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
@@ -31,25 +37,32 @@ effect(mmap) fn s256_set_u32(b:int, o:int, v:int) -> int =
   let _3 = buf_set_byte(b, o + 3, u & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Reads a 16-bit little-endian integer from memory.
 effect(mmap) fn rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
+/// Reads a 32-bit little-endian integer from memory.
 effect(mmap) fn rd_u32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
+/// Reads a 64-bit little-endian integer from memory.
 effect(mmap) fn rd_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Writes a 64-bit little-endian integer to memory.
 effect(mmap) fn wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
+/// Loads a big-endian 32-bit message schedule word from a block pointer.
 effect(mmap) fn sspw16_s256_ld_w32(b:int, base:int, idx:int) -> int =
   let q = buf_u64(b, base + ((idx >> 1) << 3)) in
   ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
 // ---- FIPS 180-4 SHA-256 ----
+/// Initializes SHA-256 round constant table entries recursively.
 effect(mmap) fn s256_init_k_step(st:int, i:int, c:int) -> int =
   let k0 = std_sha256_k(i * 2) & 4294967295 in
   let k1 = std_sha256_k(i * 2 + 1) & 4294967295 in
   (buf_set_u64(c, 320 + i * 8, k0 | (k1 << 32)) + st) & 0;
 
+/// Initializes the SHA-256 state hash values and round constants.
 effect(mmap) fn s256_init(c:int) -> int =
   let _k0 = iterate(s256_init_k_step, 32, 0, c) in
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
@@ -60,6 +73,7 @@ effect(mmap) fn s256_init(c:int) -> int =
   let _bl = buf_set_u64(c, 104, 0) in
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
+/// Expands two SHA-256 message schedule words per recursive step.
 effect(mmap) fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
   let bp = 704 + i * 16 in
   let p_m16 = buf_u64(c, bp - 64) in
@@ -88,6 +102,7 @@ effect(mmap) fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
   let _s1 = buf_set_u64(c, bp + 8, w2 | (w3 << 32)) in
   acc + ((_s0 + _s1) & 0);
 
+/// Executes eight unrolled SHA-256 compression rounds per step.
 effect(mmap) fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
   let o = i * 32 in
   let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
@@ -127,6 +142,7 @@ effect(mmap) fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
            buf_set_u64(c, 176, e6) + buf_set_u64(c, 184, e5) in
   acc + (_w & 0);
 
+/// Compresses a 64-byte SHA-256 block directly from a pointer.
 effect(mmap) fn s256_compress_ptr(c:int, src:int) -> int =
   let q0 = buf_u64(src, 0) in let q1 = buf_u64(src, 8) in
   let q2 = buf_u64(src, 16) in let q3 = buf_u64(src, 24) in
@@ -163,13 +179,16 @@ effect(mmap) fn s256_compress_ptr(c:int, src:int) -> int =
     s256_set_u32(c, 28, s256_m32(h7 + buf_u64(c, 184))) in
   (_r + _ad) & 0;
 
+/// Compresses the internal 64-byte SHA-256 staging block.
 effect(mmap) fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
 
+/// Processes full 64-byte SHA-256 blocks recursively.
 effect(mmap) fn sspw16_s256_blk_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let _cm = s256_compress_ptr(c, src + (i << 6)) in
   src + (_cm & 0);
 
+/// Feeds remaining bytes into the SHA-256 context recursively.
 effect(mmap) fn s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let bl = buf_u64(c, 104) in
@@ -182,6 +201,7 @@ effect(mmap) fn s256_feed_step(acc:int, i:int, c:int) -> int =
     (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
      src + (_wb & 0));
 
+/// Updates the running SHA-256 state with an input byte slice.
 effect(mmap) fn s256_update(c:int, src:int, n:int) -> int =
   let tl = buf_u64(c, 96) + n * 8 in
   let _wt = buf_set_u64(c, 96, tl) in
@@ -198,17 +218,20 @@ effect(mmap) fn s256_update(c:int, src:int, n:int) -> int =
     (_wt + _f) & 0
   );
 
+/// Zero-pads the trailing SHA-256 block buffer recursively.
 effect(mmap) fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
+/// Encodes one SHA-256 digest byte as two hex ASCII characters.
 effect(mmap) fn s256_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
   let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
   let _1 = buf_set_byte(c, 240 + i * 2 + 1, s256_hex_nib(v)) in
   acc + ((_0 + _1) & 0);
 
+/// Finalizes the SHA-256 digest and writes its 64-char hex string.
 effect(mmap) fn s256_final_hex(c:int) -> int =
   let bits = buf_u64(c, 96) in
   let bl0 = buf_u64(c, 104) in
