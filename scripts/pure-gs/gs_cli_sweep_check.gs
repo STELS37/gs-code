@@ -17,27 +17,15 @@ fn wb(p:int, i:int, v:int) -> int =
 fn w22_gs_cli_sweep_check_9c27ee_load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
 // ---- Basic C-string helpers ----
-/// W29 cli sweep cstrlen step (i, k, p) -> int.
-fn w29_cli_sweep__cstrlen_step(i:int, k:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_c_b(p, i) == 0 ? i : i + 1;
-/// W29 cli sweep cstrlen (p) -> int.
-fn w29_cli_sweep__cstrlen(p:int) -> int = p == 0 ? 0 : iterate(w29_cli_sweep__cstrlen_step, 4096, 0, p);
+/// W29 cli sweep cstrlen (p) -> int via std/slice.gs.
+fn w29_cli_sweep__cstrlen(p:int) -> int = p == 0 ? 0 : bslice_cstr_len(p, 4096);
 
-/// W22 gs cli sweep check 9c27ee cstreq step (st, k, a, b) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_cstreq_step(st:int, k:int, a:int, b:int) -> int =
-  st < 0 ? st :
-  let ca = w22_gs_cli_sweep_check_9c27ee_c_b(a, st) in
-  let cb = w22_gs_cli_sweep_check_9c27ee_c_b(b, st) in
-  ca != cb ? (0 - 1) : (ca == 0 ? (0 - 2) : st + 1);
-/// W22 gs cli sweep check 9c27ee cstreq (a, b) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_cstreq(a:int, b:int) -> int =
-  let r = iterate(w22_gs_cli_sweep_check_9c27ee_cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
+/// W22 gs cli sweep check 9c27ee cstreq (a, b) -> int via std/slice.gs.
+fn w22_gs_cli_sweep_check_9c27ee_cstreq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 4096);
 
-/// W22 gs cli sweep check 9c27ee cpy step (i, k, dst, src, n) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
-  i >= n ? i : (let u = wb(dst, i, w22_gs_cli_sweep_check_9c27ee_c_b(src, i)) in i + 1 + (u & 0));
-/// W22 gs cli sweep check 9c27ee cpy (dst, src, n) -> int.
+/// W22 gs cli sweep check 9c27ee cpy (dst, src, n) -> int via std/slice.gs.
 fn w22_gs_cli_sweep_check_9c27ee_cpy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(w22_gs_cli_sweep_check_9c27ee_cpy_step, n, 0, dst, src, n);
+  n <= 0 ? 0 : (let u = bslice_copy_n(dst, 0, src, 0, n) in n + (u & 0));
 
 /// W22 gs cli sweep check 9c27ee ccat step (i, k, dst, off, src) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
