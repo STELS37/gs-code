@@ -25,11 +25,6 @@ fn sm_get_u32(b:int, off:int) -> int = s256_get_u32(b, off);
 effect(mmap)
 
 effect(mmap)
-/// Read little-endian 32-bit signed value from buffer at offset.
-fn sm_get_i32(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24);
-
-effect(mmap)
 /// Iteration step locating NUL terminator of a C string.
 fn sm_len_step(acc:int, i:int, p:int) -> int =
   acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);

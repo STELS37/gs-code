@@ -16,11 +16,6 @@ effect(mmap) fn w27_o32b_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Write low 8 bits of value v to buffer at the given offset.
 effect(mmap) fn w27_o32b_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
-/// Read little-endian 64-bit integer from buffer at the given offset.
-effect(mmap) fn w27_o32b_rd64(b:int, o:int) -> int =
-  w27_o32b_ub(b, o) | (w27_o32b_ub(b, o + 1) << 8) | (w27_o32b_ub(b, o + 2) << 16) | (w27_o32b_ub(b, o + 3) << 24) |
-  (w27_o32b_ub(b, o + 4) << 32) | (w27_o32b_ub(b, o + 5) << 40) | (w27_o32b_ub(b, o + 6) << 48) | (w27_o32b_ub(b, o + 7) << 56);
-
 /// Write little-endian 64-bit integer v to buffer at the given offset.
 effect(mmap) fn w27_o32b_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 

@@ -36,7 +36,7 @@ effect(mmap) fn m_g64(b:int, off:int) -> int =
 effect(mmap) fn m_put_ev(ev:int, events:int, fd:int) -> int = (m_u32(ev, 0, events) + m_u64(ev, 4, fd)) & 0;
 
 /// Reads the file descriptor from an epoll_event entry.
-effect(mmap) fn m_get_ev_fd(ev:int) -> int = buf_byte(ev, 4) | (buf_byte(ev, 5) << 8) | (buf_byte(ev, 6) << 16) | (buf_byte(ev, 7) << 24);
+effect(mmap) fn m_get_ev_fd(ev:int) -> int = buf_u64(ev, 4) & 4294967295;
 
 /// Formats the /proc/self/cmdline path into the buffer.
 effect(mmap) fn m_write_cmdline_path(b:int) -> int =
