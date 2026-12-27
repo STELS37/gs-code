@@ -216,7 +216,7 @@ effect(openat, read, getdents64, close, mmap) fn w28_pqcpg_walk_step(acc:int, i:
   let _cz = w28_pqcpg_wb(st + 2048, rlen, 0) in
   let _rl = w28_pqcpg_sset(st, 7, rlen) in
   let _ab = build_abs(st, st + 2048, rlen + ((_st0+_cr+_cz+_rl)&0)) in
-  let fd = sys_openat(0 - 100, st + 4096 + (_ab & 0), 65536, 0) in
+  let fd = sys_openat(0 - 100, st + 4096 + (_ab & 0), 196608, 0) in
   fd < 0 ? acc :
   let _f0 = w28_pqcpg_sset(st, 3, fd) in
   let _f1 = w28_pqcpg_sset(st, 4, 0) in

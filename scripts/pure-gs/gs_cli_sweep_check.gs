@@ -121,7 +121,7 @@ fn w22_gs_cli_sweep_check_9c27ee_file_exists(path:int) -> int =
 /// Dir exists (path) -> int.
 fn dir_exists(path:int) -> int =
   // O_RDONLY | O_DIRECTORY = 65536
-  let fd = sys_openat(0 - 100, path, 65536, 0) in
+  let fd = sys_openat(0 - 100, path, 196608, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 /// W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.

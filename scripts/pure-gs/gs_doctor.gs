@@ -100,7 +100,7 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
 effect(openat, read, close, mem)
 /// Count files and bytes in dir.
 fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) -> int =
-  let dfd = sys_openat(0 - 100, dir_ptr, 65536, 0) in
+  let dfd = sys_openat(0 - 100, dir_ptr, 196608, 0) in
   dfd < 0 ? 0 : (
     let u0 = bslice_put_u32_le(b, 80, init_cnt) in
     let u1 = bslice_put_u32_le(b, 84, mode) in

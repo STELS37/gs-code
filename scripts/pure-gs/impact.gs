@@ -697,7 +697,7 @@ fn walk_pop_s(acc:int, i:int, b:int) -> int =
   let ln = bslice_cstr_len(sp, 65536) in
   let _c = cp_b(b + 5120, sp, ln) in
   let _z = buf_set_byte(b + 5120, ln, 0) in
-  let fd = sys_openat(0 - 100, b + 5120, 589824, 0) in
+  let fd = sys_openat(0 - 100, b + 5120, 720896, 0) in
   fd < 0 ? 0 :
   let _wf = wr_u64_le(b + ((_wt + _c + _z) & 0), 7328, fd) in
   let _r = iterate(read_dir_loop_s, 64, 0, b + (_wf & 0)) in

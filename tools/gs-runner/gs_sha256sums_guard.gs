@@ -149,7 +149,7 @@ effect(openat, getdents64, close, mmap) fn w28_shag_walk_step(acc:int, i:int, st
   let _cz = w28_shag_wb(st + 2048, rlen, 0) in
   let _rl = w28_shag_sset(st, 7, rlen) in
   let _ab = build_abs_cur(st + ((_st0 + _cr + _cz + _rl) & 0)) in
-  let fd = sys_openat(0 - 100, st + 4096, 65536, 0) in // O_RDONLY | O_DIRECTORY
+  let fd = sys_openat(0 - 100, st + 4096, 196608, 0) in // O_RDONLY | O_DIRECTORY
   fd < 0 ? (let _oe = w28_shag_sset(st, 12, w28_shag_sget(st, 12) + 1) in acc + ((_ab + _oe) & 0)) :
   let _f0 = w28_shag_sset(st, 3, fd) in
   let _f1 = w28_shag_sset(st, 4, 0) in

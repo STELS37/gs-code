@@ -355,7 +355,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_p
   l0 == 0 ? (u0 & 0) : (
     let d1 = tr_wr_str(ddir, 0, pbuf, p2, sc) in
     let u1 = tr_sb(ddir, d1, 46) + tr_sb(ddir, d1 + 1, 100) + tr_sb(ddir, d1 + 2, 0) in
-    let dfd = sys_openat(0 - 100, ddir, 65536, 0) in
+    let dfd = sys_openat(0 - 100, ddir, 196608, 0) in
     dfd < 0 ? (l0 + (u1 & 0)) : (
       let dn = sys_getdents64(dfd, dbuf, 65536) in
       let cl = sys_close(dfd) in
@@ -633,7 +633,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     let u_d0 = buf_set_u64(st, 32, dl) + buf_set_u64(st, 40, out) in
     let u_d1 = tr_wr_str(pbuf, 0, st + 256, dl, sc) in
     let un = tr_sb(pbuf, dl - 1, 0) + ((u_d0 + u_d1) & 0) in
-    let fd = sys_openat(0 - 100, pbuf, 65536, 0) in
+    let fd = sys_openat(0 - 100, pbuf, 196608, 0) in
     let u1 = fd < 0 ? 0 : (
       let dn = sys_getdents64(fd, dbuf, 65536) in
       let cl = sys_close(fd) in

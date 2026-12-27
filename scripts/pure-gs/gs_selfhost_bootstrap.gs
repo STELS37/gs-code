@@ -213,7 +213,7 @@ effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
   );
 
 effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, "/proc/self/environ\0", 0, 0) in
+  let fd = sys_openat(131072 - 100, "/proc/self/environ\0", 0, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, b + 16384, 65000) in
     let cl = sys_close(fd) in

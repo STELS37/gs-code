@@ -528,7 +528,7 @@ effect(mmap) fn fr_scan_dents_step(b:int, i:int) -> int =
 
 /// List pending JSON forensic report files as a JSON array.
 effect(mmap, openat, close) fn fr_append_pending(b:int, pdir_off:int, out:int, pos:int) -> int =
-  let fd = sys_openat(0 - 100, b + pdir_off, 65536 | 524288, 0) in
+  let fd = sys_openat(0 - 100, b + pdir_off, 720896, 0) in
   fd < 0 ? pos : (
     let nb = sys_getdents64(fd, b + 57344, 16384) in let cl = sys_close(fd + (nb & 0)) in
     nb <= 0 ? pos + (cl & 0) : (

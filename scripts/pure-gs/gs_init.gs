@@ -80,7 +80,7 @@ effect(mmap) fn check_nonempty_step(acc:int, k:int, b:int) -> int =
 
 effect(openat, getdents64, close)
 effect(mmap) fn dir_is_nonempty(b:int) -> int =
-  let dfd = sys_openat(0 - 100, b + 1024, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b + 1024, 196608, 0) in
   dfd < 0 ? 0 :
   let dlen = sys_getdents64(dfd, b + 4096, 16384) in
   let cl = sys_close(dfd) in
@@ -162,7 +162,7 @@ effect(mmap) fn run_init(ac:int, b:int) -> int =
     let e2 = sys_write(2, "\n", 1) in
     sys_exit(1 + (e0 + e1 + e2) * 0)
   ) :
-  let dfd = sys_openat(0 - 100, b + 1024, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b + 1024, 196608, 0) in
   dfd < 0 ? sys_exit(1) :
   let p_m = k_put_u32_le(b, 20480, 1852399981) + k_put_u32_le(b, 20484, 7563054) in
   let p_b = k_put_u32_le(b, 20512, 1818850658) + k_put_u32_le(b, 20516, 1752378980) + buf_set_byte(b, 20520, 0) in
