@@ -43,3 +43,6 @@ fn idl_max_budget_bytes(target_mask: int, max_req: int) -> int =
   let m1 = h > u ? h : u in
   let m2 = c > w ? c : w in
   m1 > m2 ? m1 : m2;
+
+/// Restore public zero-arg constant getter removed during Phase 0.4j dedup (for tasks-v2-corpus.gsbundle).
+fn idl_target_mask_all() -> int = 15;

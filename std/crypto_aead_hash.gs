@@ -1359,3 +1359,9 @@ fn std_pbkdf2_sha256_run(s:ints, pw_off:int, pw_len:int, salt_off:int, salt_len:
   ints_get(s1, 192, 0) != 1 ? s1 :
   ints_set(ints_set(ints_set(s1, 192, 1), 193, 0), 194, out_len);
 // === end std/pbkdf2.gs ===
+
+/// Restore public zero-arg constant getters removed during Phase 0.4h dedup (for tasks-v2-corpus.gsbundle).
+fn std_hmac_sha256_block_size() -> int = 64;
+fn std_hmac_sha256_digest_size() -> int = 32;
+fn std_sha512_block_len() -> int = 128;
+fn std_sha512_digest_len() -> int = 64;

@@ -919,3 +919,6 @@ fn wsf_wire_header_len(payload_len: int, masked: int) -> int =
   payload_len < 0 ? gs_hdr_err5() :
   2 + (payload_len <= 125 ? 0 : (payload_len <= 65535 ? 2 : 8)) + (masked != 0 ? 4 : 0);
 // === end std/websocket_frame.gs ===
+
+/// Restore public zero-arg constant getter removed during Phase 0.4j dedup (for tasks-v2-corpus.gsbundle).
+fn h2f_header_len() -> int = 9;

@@ -165,3 +165,9 @@ fn fabi_gate_region(frame: ints) -> ints =
   (op == 1 ? fabi_region_op1(frame, plen, csum) :
   (op == 2 ? fabi_region_op2(frame, plen, csum) :
   fabi_region_op3(frame, plen, csum)));
+
+/// Restore public zero-arg constant getters removed during Phase 0 dedup (for tasks-v2-corpus.gsbundle).
+fn fabi_version() -> int = 1;
+fn fabi_hdr_words() -> int = 4;
+fn fabi_err_bad_magic() -> int = 1;
+fn fabi_err_bad_version() -> int = 2;

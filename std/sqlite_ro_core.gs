@@ -227,3 +227,6 @@ fn sqls_validate_entry(ncols: int, type_code: int, name_len: int, rootpage: int,
   ((type_code == 1 || type_code == 2) && (rootpage < 1 || rootpage > max_pages) ? gs_hdr_err3() :
   ((type_code == 3 || type_code == 4) && rootpage != 0 ? gs_hdr_err3() : gs_hdr_ok()))));
 // === end std/sqlite_ro_schema.gs ===
+
+/// Restore public zero-arg constant getter removed during Phase 0.4g dedup (for tasks-v2-corpus.gsbundle).
+fn sqhdr_size_bytes() -> int = 100;

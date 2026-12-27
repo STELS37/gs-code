@@ -271,3 +271,6 @@ fn crc8_step(crc: int, byte_val: int) -> int =
   let c0 = (crc ^ (byte_val & 255)) & 255 in
   crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(c0))))))));
 // === end std/crc8.gs ===
+
+/// Restore public zero-arg constant getter removed during Phase 0.4i dedup (for tasks-v2-corpus.gsbundle).
+fn std_crc64_width_bits() -> int = 64;
