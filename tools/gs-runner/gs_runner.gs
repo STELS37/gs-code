@@ -210,7 +210,7 @@ fn cstr_len_bounded(p:int, max_len:int) -> int = max_len <= 0 ? 0 : bslice_cstr_
 /// [gs-runner] Outer position step for expect_substr substring search via std/slice.gs.
 fn expect_substr_step(found:int, pos:int, ctx:int) -> int =
   found != 0 ? 1 :
-  (bslice_cmp_n(bslice_get_u64_le(ctx, 0), pos, bslice_get_u64_le(ctx, 16), 0, bslice_get_u64_le(ctx, 24)) == 0 ? 1 : 0);
+  (bslice_cmp_n(buf_u64(ctx, 0), pos, buf_u64(ctx, 16), 0, buf_u64(ctx, 24)) == 0 ? 1 : 0);
 
 /// [gs-runner] Fail-closed exact substring search (0 if nlen<=0 or nlen>hlen).
 fn expect_substr(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int =
@@ -240,7 +240,7 @@ fn read_all_64k_step(got:int, idx:int, ctx:int) -> int =
   bslice_get_u32_le(ctx, 40) != 0 ? got :
   got >= 65536 ? got :
   let fd = bslice_get_u32_le(ctx, 44) in
-  let buf = bslice_get_u64_le(ctx, 48) in
+  let buf = buf_u64(ctx, 48) in
   let n = sys_read(fd, buf + got, 65536 - got) in
   n <= 0 ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (got + n);
 
@@ -326,8 +326,8 @@ fn sg_flush_batch(ar:int) -> int =
   bcnt <= 0 ? 0 :
   let err = bslice_get_u32_le(ar, 24) in
   err != 0 ? err :
-  let bin = bslice_get_u64_le(ar, 0) in
-  let mode = bslice_get_u64_le(ar, 8) in
+  let bin = buf_u64(ar, 0) in
+  let mode = buf_u64(ar, 8) in
   let base_argv = ar + 256 in
   let u0 = bslice_put_u64_le_ret(base_argv, 0, bin) in
   let off = mode != 0 ? 1 : 0 in
@@ -351,7 +351,7 @@ fn sg_emit_gs_file(ar:int, pdir:int, dlen:int, name:int, nlen:int) -> int =
   bslice_get_u32_le(ar, 24) != 0 ? (fl & 0) :
   let bcnt2 = bslice_get_u32_le(ar, 16) in
   let boff2 = bslice_get_u32_le(ar, 20) in
-  let mode = bslice_get_u64_le(ar, 8) in
+  let mode = buf_u64(ar, 8) in
   let arg_idx = 1 + (mode != 0 ? 1 : 0) + bcnt2 in
   let dst = ar + 1024 + boff2 in
   let c0 = sg_copy_bytes(ar, dst, pdir, dlen) in
@@ -394,7 +394,7 @@ fn sg_dent_step(pos:int, idx:int, ar:int) -> int =
   let name = dbuf + pos + 19 in
   let nlen = cstr_len_bounded(name, reclen - 19) in
   (nlen <= 0 || sg_is_dot_or_dotdot(name, nlen) == 1 || dtype == 10) ? (pos + reclen) :
-  let pdir = bslice_get_u64_le(ar, 48) in
+  let pdir = buf_u64(ar, 48) in
   let dlen = bslice_get_u32_le(ar, 56) in
   let depth = bslice_get_u32_le(ar, 60) in
   let act = dtype == 4 ? sg_push_dir(ar, pdir, dlen, name, nlen, depth) :
@@ -610,7 +610,7 @@ fn pb_rm_dent_step(pos:int, idx:int, ar:int) -> int =
   let name = dbuf + pos + 19 in
   let nlen = cstr_len_bounded(name, reclen - 19) in
   (nlen <= 0 || sg_is_dot_or_dotdot(name, nlen) == 1) ? (pos + reclen) :
-  let pdir = bslice_get_u64_le(ar, 48) in
+  let pdir = buf_u64(ar, 48) in
   let dlen = bslice_get_u32_le(ar, 56) in
   let child = ar + 2048 in
   let need = dlen + 1 + nlen + 1 in
@@ -896,10 +896,10 @@ effect(openat, getdents64, read, write, close, mkdirat, unlinkat, pipe2, dup2, f
 /// [gs-runner] Matches exact NUL-terminated --region-result-effect-selftest CLI flag.
 fn is_rre_selftest_arg(p:int) -> int =
   p == 0 ? 0 : (
-    bslice_get_u64_le(p, 0) == 7957694959391485229 &&
-    bslice_get_u64_le(p, 8) == 3275362080708194861 &&
-    bslice_get_u64_le(p, 16) == 8299417658565486181 &&
-    bslice_get_u64_le(p, 24) == 32777976880196709 ? 1 : 0
+    buf_u64(p, 0) == 7957694959391485229 &&
+    buf_u64(p, 8) == 3275362080708194861 &&
+    buf_u64(p, 16) == 8299417658565486181 &&
+    buf_u64(p, 24) == 32777976880196709 ? 1 : 0
   );
 
 /// [gs-runner] Writes literal for --region-result-effect-selftest.
@@ -977,7 +977,7 @@ fn rre_zero_u64_step(dst:int, i:int, _u:int) -> int =
 
 /// [gs-runner] Compares two byte buffers of length len; returns 1 if identical.
 fn rre_eq_step(ok:int, i:int, cfg:int) -> int =
-  ok == 0 ? 0 : (ub(bslice_get_u64_le(cfg, 0), i) == ub(bslice_get_u64_le(cfg, 8), i) ? 1 : 0);
+  ok == 0 ? 0 : (ub(buf_u64(cfg, 0), i) == ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
 effect(openat, read, close)
 /// [gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
@@ -1091,11 +1091,11 @@ fn run_rre_selftest_cli(st:int, argc:int) -> int =
 
 /// [gs-runner] Matches exact NUL-terminated --atlas-index-bounds-guard CLI flag.
 fn is_aib_guard_arg(p:int) -> int =
-  p == 0 ? 0 : (bslice_get_u64_le(p, 0) == 3275068472465370413 && bslice_get_u64_le(p, 8) == 8026027481048051305 && bslice_get_u64_le(p, 16) == 7022632638861307509 && ub(p, 24) == 114 && ub(p, 25) == 100 && ub(p, 26) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3275068472465370413 && buf_u64(p, 8) == 8026027481048051305 && buf_u64(p, 16) == 7022632638861307509 && ub(p, 24) == 114 && ub(p, 25) == 100 && ub(p, 26) == 0 ? 1 : 0);
 
 /// [gs-runner] Matches exact NUL-terminated --atlas-index-bounds-selftest CLI flag.
 fn is_aib_selftest_arg(p:int) -> int =
-  p == 0 ? 0 : (bslice_get_u64_le(p, 0) == 3275068472465370413 && bslice_get_u64_le(p, 8) == 8026027481048051305 && bslice_get_u64_le(p, 16) == 7810775767790677621 && ub(p, 24) == 102 && ub(p, 25) == 116 && ub(p, 26) == 101 && ub(p, 27) == 115 && ub(p, 28) == 116 && ub(p, 29) == 0 ? 1 : 0);
+  p == 0 ? 0 : (buf_u64(p, 0) == 3275068472465370413 && buf_u64(p, 8) == 8026027481048051305 && buf_u64(p, 16) == 7810775767790677621 && ub(p, 24) == 102 && ub(p, 25) == 116 && ub(p, 26) == 101 && ub(p, 27) == 115 && ub(p, 28) == 116 && ub(p, 29) == 0 ? 1 : 0);
 
 /// [gs-runner] Writes literal for --atlas-index-bounds-guard.
 fn aib_lit_sym_path(d:int) -> int =
@@ -1186,55 +1186,55 @@ fn aib_pack_b(st:int, b:int, exp_tabs:int) -> int =
 
 /// Aib byte header tail (ctx) -> int.
 fn aib_byte_hdr_tail(ctx:int) -> int =
-  let pos = bslice_get_u64_le(ctx, 96) in
-  let nread = bslice_get_u64_le(ctx, 8) in
-  pos >= nread || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
-  let buf = bslice_get_u64_le(ctx, 0) in
-  let tot = bslice_get_u64_le(ctx, 48) in
-  let mx = bslice_get_u64_le(ctx, 40) in
-  let in_h = bslice_get_u64_le(ctx, 56) in
-  let ll = bslice_get_u64_le(ctx, 64) in
+  let pos = buf_u64(ctx, 96) in
+  let nread = buf_u64(ctx, 8) in
+  pos >= nread || buf_u64(ctx, 80) != 0 ? ctx :
+  let buf = buf_u64(ctx, 0) in
+  let tot = buf_u64(ctx, 48) in
+  let mx = buf_u64(ctx, 40) in
+  let in_h = buf_u64(ctx, 56) in
+  let ll = buf_u64(ctx, 64) in
   let c = ub(buf, pos) in
   let tot1 = tot + 1 in
   let _p = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 1), 48, tot1) in
   tot1 >= mx ? bslice_put_u64_le_ret(_p, 80, 2) :
   c == 10 ? (
     in_h == 1 ? (
-      ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(_p, 80, 3) :
+      ll != buf_u64(ctx, 24) ? bslice_put_u64_le_ret(_p, 80, 3) :
       bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 56, 0), 64, 0), 72, 0)
     ) : (
-      (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
+      (ll == 0 || buf_u64(ctx, 72) != buf_u64(ctx, 32)) ?
       buf_set_u64(_p, 80, 4) :
       bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 64, 0), 72, 0)
     )
   ) : (
     in_h == 1 ? (
-      (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
+      (ll >= buf_u64(ctx, 24) || c != ub(buf_u64(ctx, 16), ll)) ?
       buf_set_u64(_p, 80, 5) :
       buf_set_u64(_p, 64, ll + 1)
     ) : (
       let _l = bslice_put_u64_le_ret(_p, 64, ll + 1) in
-      c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
+      c == 9 ? bslice_put_u64_le_ret(_l, 72, buf_u64(ctx, 72) + 1) : _l
     )
   );
 
 /// [gs-runner] Processes exactly 8 body bytes in registers when a SWAR word has a hit, or skips 8 clean bytes.
 fn aib_word8(ctx:int) -> int =
-  let pos = bslice_get_u64_le(ctx, 96) in
-  let nread = bslice_get_u64_le(ctx, 8) in
-  pos >= nread || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
-  let in_h = bslice_get_u64_le(ctx, 56) in
-  let tot = bslice_get_u64_le(ctx, 48) in
-  let mx = bslice_get_u64_le(ctx, 40) in
+  let pos = buf_u64(ctx, 96) in
+  let nread = buf_u64(ctx, 8) in
+  pos >= nread || buf_u64(ctx, 80) != 0 ? ctx :
+  let in_h = buf_u64(ctx, 56) in
+  let tot = buf_u64(ctx, 48) in
+  let mx = buf_u64(ctx, 40) in
   (in_h == 0 && pos + 8 <= nread && tot + 8 < mx) ? (
-    let buf = bslice_get_u64_le(ctx, 0) in
-    let w = bslice_get_u64_le(buf, pos) in
-    let ll = bslice_get_u64_le(ctx, 64) in
+    let buf = buf_u64(ctx, 0) in
+    let w = buf_u64(buf, pos) in
+    let ll = buf_u64(ctx, 64) in
     aib_swar_hit(w) == 0 ? (
       bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 8), 48, tot + 8), 64, ll + 8)
     ) : (
-      let exp_t = bslice_get_u64_le(ctx, 32) in
-      let tabs = bslice_get_u64_le(ctx, 72) in
+      let exp_t = buf_u64(ctx, 32) in
+      let tabs = buf_u64(ctx, 72) in
       let s0 = ll | (tabs << 24) in
       let s1 = aib_pack_b(s0, w & 255, exp_t) in
       let s2 = aib_pack_b(s1, (w >> 8) & 255, exp_t) in
@@ -1260,8 +1260,8 @@ fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
 effect(read)
 /// [gs-runner] Streams one 64 KiB chunk of a TSV file through 8B-guaranteed register-packed SWAR aib_swar_step.
 fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
-  bslice_get_u64_le(ctx, 80) != 0 || bslice_get_u64_le(ctx, 88) != 0 ? ctx :
-  let n = sys_read(fd, bslice_get_u64_le(ctx, 0), 65536) in
+  buf_u64(ctx, 80) != 0 || buf_u64(ctx, 88) != 0 ? ctx :
+  let n = sys_read(fd, buf_u64(ctx, 0), 65536) in
   n < 0 ? bslice_put_u64_le_ret(ctx, 80, 6) :
   n == 0 ? bslice_put_u64_le_ret(ctx, 88, 1) :
   let _r = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 8, n), 96, 0) in
@@ -1277,12 +1277,12 @@ fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes
     let _c1 = buf_set_u64(_c0, 88, 0) in
     let _lp = iterate(aib_chunk_step, 512, _c1, fd) in
     let _cl = sys_close(fd + (_lp & 0)) in
-    let err = bslice_get_u64_le(ctx, 80) in
-    let tot = bslice_get_u64_le(ctx, 48) in
-    let in_h = bslice_get_u64_le(ctx, 56) in
-    let ll = bslice_get_u64_le(ctx, 64) in
-    let tabs = bslice_get_u64_le(ctx, 72) in
-    let eof_bad = (bslice_get_u64_le(ctx, 88) == 0) || (tot <= 0) || (in_h == 1) || (ll > 0 && tabs != exp_tabs) ? 7 : 0 in
+    let err = buf_u64(ctx, 80) in
+    let tot = buf_u64(ctx, 48) in
+    let in_h = buf_u64(ctx, 56) in
+    let ll = buf_u64(ctx, 64) in
+    let tabs = buf_u64(ctx, 72) in
+    let eof_bad = (buf_u64(ctx, 88) == 0) || (tot <= 0) || (in_h == 1) || (ll > 0 && tabs != exp_tabs) ? 7 : 0 in
     let r = err != 0 ? err : eof_bad in
     r == 0 ? (0 + (_cl & 0)) : (r + 10 + (_cl & 0))
   );

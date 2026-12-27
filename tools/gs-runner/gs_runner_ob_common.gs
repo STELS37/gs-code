@@ -7,7 +7,7 @@ fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 /// Load a 64-bit state slot at index `slot` from runner state buffer `st`.
-fn w24_rob_sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn w24_rob_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Append four raw bytes `(a, b, c, d)` to the output buffer in state `st`.
 fn w24_rob_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(st, a), b), c), d);
 /// Accumulate one ASCII decimal digit into `acc` while parsing an unsigned integer at `p`.
@@ -355,8 +355,8 @@ effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
 /// Execute the target binary under `@capture <out_file> <bin> ...`, redirecting stdout to `<out_file>`.
 fn run_capture_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
-  let outp = bslice_get_u64_le(st, 16384 + 8) in
-  let bin = bslice_get_u64_le(st, 16384 + 16) in
+  let outp = buf_u64(st, 16384 + 8) in
+  let bin = buf_u64(st, 16384 + 16) in
   let ofd = sys_openat(0 - 100, outp, 131649, 420) in
   ofd < 0 ? 1 :
   let u0 = buf_set_u64(st, 576, 0) in
@@ -383,8 +383,8 @@ effect(openat, close, dup2, fork, execve, wait4, exit_group, fs_ro, mmap)
 /// Execute the target binary under `@stdin <in_file> <bin> ...`, redirecting stdin from `<in_file>`.
 fn run_stdin_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
-  let inp = bslice_get_u64_le(st, 16384 + 8) in
-  let bin = bslice_get_u64_le(st, 16384 + 16) in
+  let inp = buf_u64(st, 16384 + 8) in
+  let bin = buf_u64(st, 16384 + 16) in
   let ifd = sys_openat(0 - 100, inp, 131072, 0) in
   ifd < 0 ? 1 :
   let u0 = buf_set_u64(st, 576, 0) in
@@ -421,7 +421,7 @@ effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) ->
 /// Iterative step helper for cat arg.
 effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
-  let path = bslice_get_u64_le(st, 16384 + (i + 2) * 8) in
+  let path = buf_u64(st, 16384 + (i + 2) * 8) in
   let ifd = sys_openat(0 - 100, path, 131072, 0) in
   ifd < 0 ? 1 :
   let s0 = w34_rob_sset(st, 42, ifd) in
@@ -432,7 +432,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int,
 /// Perform run cat argv (effect: openat, read, write, close, fs_ro, fs_rw).
 effect(openat, read, write, close, fs_ro, fs_rw) fn run_cat_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
-  let outp = bslice_get_u64_le(st, 16384 + 8) in
+  let outp = buf_u64(st, 16384 + 8) in
   let ofd = sys_openat(0 - 100, outp, 131649, 420) in
   ofd < 0 ? 1 :
   let s0 = w34_rob_sset(st, 43, ofd) in
@@ -469,14 +469,14 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   ) :
   let s2 = w34_rob_sset(s1, 10, w24_rob_sget(s1, 10) + 1) in
   let z = buf_set_u64(s2, 16384 + argc * 8, 0) in
-  let bin = bslice_get_u64_le(s2 + (z & 0), 16384) in
+  let bin = buf_u64(s2 + (z & 0), 16384) in
   let want_rc = w24_rob_sget(s2, 34) in
   let is_cat = is_cat_bin(bin) in
   let is_cap = is_capture_bin(bin) in
   let is_in = is_stdin_bin(bin) in
-  let skip_p = (is_cat != 0 && argc >= 3) ? bslice_get_u64_le(s2, 16384 + 8) :
-    ((argc >= 5 && is_bundle_flag(bslice_get_u64_le(s2, 16384 + 8)) != 0) ? bslice_get_u64_le(s2, 16384 + 32) :
-    (argc >= 4 ? bslice_get_u64_le(s2, 16384 + 24) : 0)) in
+  let skip_p = (is_cat != 0 && argc >= 3) ? buf_u64(s2, 16384 + 8) :
+    ((argc >= 5 && is_bundle_flag(buf_u64(s2, 16384 + 8)) != 0) ? buf_u64(s2, 16384 + 32) :
+    (argc >= 4 ? buf_u64(s2, 16384 + 24) : 0)) in
   let skip_ex = (is_cap == 0 && w24_rob_sget(s2, 38) == 1 && skip_p != 0) ? (
     let tf = sys_openat(0 - 100, skip_p, 131072, 0) in
     tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
