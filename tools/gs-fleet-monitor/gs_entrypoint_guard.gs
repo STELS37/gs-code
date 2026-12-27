@@ -71,81 +71,28 @@ effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cm
 //   4096..36863 file read buffer (32768 B)
 //   36864..38911 output buffer
 effect(mmap) fn eg_put_cmdlit(p:int) -> int = // command="
-  let z = eg_sb(p, 0, 99) + eg_sb(p, 1, 111) + eg_sb(p, 2, 109) + eg_sb(p, 3, 109) +
-          eg_sb(p, 4, 97) + eg_sb(p, 5, 110) + eg_sb(p, 6, 100) + eg_sb(p, 7, 61) +
-          eg_sb(p, 8, 34) + eg_sb(p, 9, 0) in z & 0;
+  let z = eg_wr64(p, 0, 4423782098711441251) + eg_sb(p, 8, 34) + eg_sb(p, 9, 0) in z & 0;
 
 effect(mmap) fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_keys
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-          eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
-          eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 103) +
-          eg_sb(p, 16, 117) + eg_sb(p, 17, 97) + eg_sb(p, 18, 114) + eg_sb(p, 19, 100) +
-          eg_sb(p, 20, 45) + eg_sb(p, 21, 119) + eg_sb(p, 22, 105) + eg_sb(p, 23, 116) +
-          eg_sb(p, 24, 110) + eg_sb(p, 25, 101) + eg_sb(p, 26, 115) + eg_sb(p, 27, 115) +
-          eg_sb(p, 28, 47) + eg_sb(p, 29, 46) + eg_sb(p, 30, 115) + eg_sb(p, 31, 115) +
-          eg_sb(p, 32, 104) + eg_sb(p, 33, 47) + eg_sb(p, 34, 97) + eg_sb(p, 35, 117) +
-          eg_sb(p, 36, 116) + eg_sb(p, 37, 104) + eg_sb(p, 38, 111) + eg_sb(p, 39, 114) +
-          eg_sb(p, 40, 105) + eg_sb(p, 41, 122) + eg_sb(p, 42, 101) + eg_sb(p, 43, 100) +
-          eg_sb(p, 44, 95) + eg_sb(p, 45, 107) + eg_sb(p, 46, 101) + eg_sb(p, 47, 121) +
-          eg_sb(p, 48, 115) + eg_sb(p, 49, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 7454131892651389743) + eg_wr64(p, 16, 8388366817796710773) + eg_wr64(p, 24, 8319043718018721134) + eg_wr64(p, 32, 8245924292133465960) + eg_wr64(p, 40, 8747515908687493737) + eg_sb(p, 48, 115) + eg_sb(p, 49, 0) in z & 0;
 
 effect(mmap) fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 115) + eg_sb(p, 7, 104) +
-          eg_sb(p, 8, 47) + eg_sb(p, 9, 97) + eg_sb(p, 10, 117) + eg_sb(p, 11, 116) +
-          eg_sb(p, 12, 104) + eg_sb(p, 13, 111) + eg_sb(p, 14, 114) + eg_sb(p, 15, 105) +
-          eg_sb(p, 16, 122) + eg_sb(p, 17, 101) + eg_sb(p, 18, 100) + eg_sb(p, 19, 95) +
-          eg_sb(p, 20, 107) + eg_sb(p, 21, 101) + eg_sb(p, 22, 121) + eg_sb(p, 23, 115) +
-          eg_sb(p, 24, 47) + eg_sb(p, 25, 109) + eg_sb(p, 26, 121) + eg_sb(p, 27, 118) +
-          eg_sb(p, 28, 112) + eg_sb(p, 29, 110) + eg_sb(p, 30, 111) + eg_sb(p, 31, 112) +
-          eg_sb(p, 32, 115) + eg_sb(p, 33, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7526486049635460399) + eg_wr64(p, 8, 7598258015748579631) + eg_wr64(p, 16, 8320793298380023162) + eg_wr64(p, 24, 8101815683965873455) + eg_sb(p, 32, 115) + eg_sb(p, 33, 0) in z & 0;
 
 effect(mmap) fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 114) + eg_sb(p, 2, 111) + eg_sb(p, 3, 111) +
-          eg_sb(p, 4, 116) + eg_sb(p, 5, 47) + eg_sb(p, 6, 46) + eg_sb(p, 7, 115) +
-          eg_sb(p, 8, 115) + eg_sb(p, 9, 104) + eg_sb(p, 10, 47) + eg_sb(p, 11, 97) +
-          eg_sb(p, 12, 117) + eg_sb(p, 13, 116) + eg_sb(p, 14, 104) + eg_sb(p, 15, 111) +
-          eg_sb(p, 16, 114) + eg_sb(p, 17, 105) + eg_sb(p, 18, 122) + eg_sb(p, 19, 101) +
-          eg_sb(p, 20, 100) + eg_sb(p, 21, 95) + eg_sb(p, 22, 107) + eg_sb(p, 23, 101) +
-          eg_sb(p, 24, 121) + eg_sb(p, 25, 115) + eg_sb(p, 26, 0) in z & 0;
+  let z = eg_wr64(p, 0, 8299623340422689327) + eg_wr64(p, 8, 8027794383278401651) + eg_wr64(p, 16, 7308039705142651250) + eg_sb(p, 24, 121) + eg_sb(p, 25, 115) + eg_sb(p, 26, 0) in z & 0;
 
 effect(mmap) fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-          eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
-          eg_sb(p, 12, 98) + eg_sb(p, 13, 105) + eg_sb(p, 14, 110) + eg_sb(p, 15, 47) +
-          eg_sb(p, 16, 115) + eg_sb(p, 17, 101) + eg_sb(p, 18, 114) + eg_sb(p, 19, 118) +
-          eg_sb(p, 20, 101) + eg_sb(p, 21, 114) + eg_sb(p, 22, 103) + eg_sb(p, 23, 117) +
-          eg_sb(p, 24, 97) + eg_sb(p, 25, 114) + eg_sb(p, 26, 100) + eg_sb(p, 27, 45) +
-          eg_sb(p, 28, 119) + eg_sb(p, 29, 105) + eg_sb(p, 30, 116) + eg_sb(p, 31, 110) +
-          eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 3417785038780984417) + eg_wr64(p, 16, 8459856205143238003) + eg_wr64(p, 24, 7959102402054091361) + eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0) in z & 0;
 
 effect(mmap) fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-command
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-          eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
-          eg_sb(p, 12, 105) + eg_sb(p, 13, 98) + eg_sb(p, 14, 101) + eg_sb(p, 15, 120) +
-          eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 109) +
-          eg_sb(p, 20, 121) + eg_sb(p, 21, 118) + eg_sb(p, 22, 112) + eg_sb(p, 23, 110) +
-          eg_sb(p, 24, 45) + eg_sb(p, 25, 102) + eg_sb(p, 26, 108) + eg_sb(p, 27, 101) +
-          eg_sb(p, 28, 101) + eg_sb(p, 29, 116) + eg_sb(p, 30, 45) + eg_sb(p, 31, 112) +
-          eg_sb(p, 32, 114) + eg_sb(p, 33, 111) + eg_sb(p, 34, 120) + eg_sb(p, 35, 121) +
-          eg_sb(p, 36, 45) + eg_sb(p, 37, 99) + eg_sb(p, 38, 111) + eg_sb(p, 39, 109) +
-          eg_sb(p, 40, 109) + eg_sb(p, 41, 97) + eg_sb(p, 42, 110) + eg_sb(p, 43, 100) +
-          eg_sb(p, 44, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 8675448462125263969) + eg_wr64(p, 16, 7957990805458608997) + eg_wr64(p, 24, 8083244885042030125) + eg_wr64(p, 32, 7885630519511641970) + eg_sb(p, 40, 109) + eg_sb(p, 41, 97) + eg_sb(p, 42, 110) + eg_sb(p, 43, 100) + eg_sb(p, 44, 0) in z & 0;
 
 effect(mmap) fn eg_put_selftest(p:int) -> int = // --selftest
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 101) +
-          eg_sb(p, 4, 108) + eg_sb(p, 5, 102) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) +
-          eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7310580710873705773) + eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 0) in z & 0;
 
 effect(mmap) fn eg_put_checkflag(p:int) -> int = // --check-protected
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 99) + eg_sb(p, 3, 104) +
-          eg_sb(p, 4, 101) + eg_sb(p, 5, 99) + eg_sb(p, 6, 107) + eg_sb(p, 7, 45) +
-          eg_sb(p, 8, 112) + eg_sb(p, 9, 114) + eg_sb(p, 10, 111) + eg_sb(p, 11, 116) +
-          eg_sb(p, 12, 101) + eg_sb(p, 13, 99) + eg_sb(p, 14, 116) + eg_sb(p, 15, 101) +
-          eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
+  let z = eg_wr64(p, 0, 3272818841408974125) + eg_wr64(p, 8, 7310577382525465200) + eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
 
 effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
   let buf = eg_rd64(cfg, 0) in
@@ -375,36 +322,19 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:in
     (h == 1 ? 1 : 0) + ((z + cl) & 0));
 
 effect(mmap) fn eg_put_crontab(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 99) + eg_sb(p, 6, 114) + eg_sb(p, 7, 111) +
-          eg_sb(p, 8, 110) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 98) + eg_sb(p, 12, 0) in z & 0;
+  let z = eg_wr64(p, 0, 8030590140738200879) + eg_sb(p, 8, 110) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 98) + eg_sb(p, 12, 0) in z & 0;
 
 effect(mmap) fn eg_put_rcron(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 112) + eg_sb(p, 7, 111) +
-          eg_sb(p, 8, 111) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 99) +
-          eg_sb(p, 12, 114) + eg_sb(p, 13, 111) + eg_sb(p, 14, 110) + eg_sb(p, 15, 47) +
-          eg_sb(p, 16, 99) + eg_sb(p, 17, 114) + eg_sb(p, 18, 111) + eg_sb(p, 19, 110) +
-          eg_sb(p, 20, 116) + eg_sb(p, 21, 97) + eg_sb(p, 22, 98) + eg_sb(p, 23, 115) +
-          eg_sb(p, 24, 47) + eg_sb(p, 25, 114) + eg_sb(p, 26, 111) + eg_sb(p, 27, 111) +
-          eg_sb(p, 28, 116) + eg_sb(p, 29, 0) in z & 0;
+  let z = eg_wr64(p, 0, 8030044783221241391) + eg_wr64(p, 8, 3417791704301792367) + eg_wr64(p, 16, 8314315014776255075) + eg_sb(p, 24, 47) + eg_sb(p, 25, 114) + eg_sb(p, 26, 111) + eg_sb(p, 27, 111) + eg_sb(p, 28, 116) + eg_sb(p, 29, 0) in z & 0;
 
 effect(mmap) fn eg_put_crond(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 99) + eg_sb(p, 6, 114) + eg_sb(p, 7, 111) +
-          eg_sb(p, 8, 110) + eg_sb(p, 9, 46) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0) in z & 0;
+  let z = eg_wr64(p, 0, 8030590140738200879) + eg_sb(p, 8, 110) + eg_sb(p, 9, 46) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0) in z & 0;
 
 effect(mmap) fn eg_put_udev(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
-          eg_sb(p, 4, 47) + eg_sb(p, 5, 117) + eg_sb(p, 6, 100) + eg_sb(p, 7, 101) +
-          eg_sb(p, 8, 118) + eg_sb(p, 9, 47) + eg_sb(p, 10, 114) + eg_sb(p, 11, 117) +
-          eg_sb(p, 12, 108) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 46) +
-          eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7306093341894272303) + eg_wr64(p, 8, 3347130464567701366) + eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
 
 effect(mmap) fn eg_put_scanelf(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
-          eg_sb(p, 4, 97) + eg_sb(p, 5, 110) + eg_sb(p, 6, 45) + eg_sb(p, 7, 101) +
-          eg_sb(p, 8, 108) + eg_sb(p, 9, 102) + eg_sb(p, 10, 0) in z & 0;
+  let z = eg_wr64(p, 0, 7290604736342076717) + eg_sb(p, 8, 108) + eg_sb(p, 9, 102) + eg_sb(p, 10, 0) in z & 0;
 
 effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let cmdlit = mem + 256 in
@@ -415,9 +345,7 @@ effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let s1 = mem + 4096 in
   let z = eg_put_cmdlit(cmdlit) + eg_put_t_witness(tw) in
   // Positive: command="/usr/local/sbin/serverguard-witness"
-  let z1 = eg_sb(s1, 0, 99) + eg_sb(s1, 1, 111) + eg_sb(s1, 2, 109) + eg_sb(s1, 3, 109) +
-           eg_sb(s1, 4, 97) + eg_sb(s1, 5, 110) + eg_sb(s1, 6, 100) + eg_sb(s1, 7, 61) +
-           eg_sb(s1, 8, 34) + eg_put_t_witness(s1 + 9) + eg_sb(s1, 44, 34) + eg_sb(s1, 45, 10) in
+  let z1 = eg_wr64(s1, 0, 4423782098711441251) + eg_sb(s1, 8, 34) + eg_put_t_witness(s1 + 9) + eg_sb(s1, 44, 34) + eg_sb(s1, 45, 10) in
   let h1 = eg_scan_buf(s1, 46, tw, 35, cmdlit, cfg, sc, lcfg) in
   // Negative: commented line #command="/usr/local/sbin/serverguard-witness"
   let s2 = mem + 4200 in
@@ -476,111 +404,37 @@ effect(mmap) fn eg_cmp_entry(raw:int, aoff:int, alen:int, boff:int, blen:int, sc
   r != 0 ? r : (alen < blen ? (0 - 1) : (alen > blen ? 1 : 0));
 
 effect(mmap) fn eg_put_str_sw(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 119) +
-  eg_sb(p, 4, 101) + eg_sb(p, 5, 101) + eg_sb(p, 6, 112) + eg_sb(p, 7, 0);
+  eg_wr64(p, 0, 31636683861732653);
 
 effect(mmap) fn eg_put_str_swi(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 119) +
-  eg_sb(p, 4, 101) + eg_sb(p, 5, 101) + eg_sb(p, 6, 112) + eg_sb(p, 7, 45) +
-  eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) +
-  eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 3274228415568489773) + eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) + eg_sb(p, 12, 0);
 
 effect(mmap) fn eg_put_dir_gs(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
-  eg_sb(p, 12, 105) + eg_sb(p, 13, 98) + eg_sb(p, 14, 101) + eg_sb(p, 15, 120) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) +
-  eg_sb(p, 20, 115) + eg_sb(p, 21, 0);
+  eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 8675448462125263969) + eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) + eg_sb(p, 20, 115) + eg_sb(p, 21, 0);
 
 effect(mmap) fn eg_put_dir_sbin(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
-  eg_sb(p, 12, 98) + eg_sb(p, 13, 105) + eg_sb(p, 14, 110) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 31078118998371425);
 
 effect(mmap) fn eg_put_m_prot(p:int) -> int =
-  eg_sb(p, 0, 80) + eg_sb(p, 1, 82) + eg_sb(p, 2, 79) + eg_sb(p, 3, 84) +
-  eg_sb(p, 4, 69) + eg_sb(p, 5, 67) + eg_sb(p, 6, 84) + eg_sb(p, 7, 69) +
-  eg_sb(p, 8, 68) + eg_sb(p, 9, 95) + eg_sb(p, 10, 69) + eg_sb(p, 11, 78) +
-  eg_sb(p, 12, 84) + eg_sb(p, 13, 82) + eg_sb(p, 14, 89) + eg_sb(p, 15, 80) +
-  eg_sb(p, 16, 79) + eg_sb(p, 17, 73) + eg_sb(p, 18, 78) + eg_sb(p, 19, 84) +
-  eg_sb(p, 20, 61) + eg_sb(p, 21, 49) + eg_sb(p, 22, 0);
+  eg_wr64(p, 0, 4995691851707011664) + eg_wr64(p, 8, 5789749318005382980) + eg_sb(p, 16, 79) + eg_sb(p, 17, 73) + eg_sb(p, 18, 78) + eg_sb(p, 19, 84) + eg_sb(p, 20, 61) + eg_sb(p, 21, 49) + eg_sb(p, 22, 0);
 
 effect(mmap) fn eg_put_m_nonex(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 110) + eg_sb(p, 2, 111) + eg_sb(p, 3, 110) +
-  eg_sb(p, 4, 101) + eg_sb(p, 5, 120) + eg_sb(p, 6, 105) + eg_sb(p, 7, 115) +
-  eg_sb(p, 8, 116) + eg_sb(p, 9, 101) + eg_sb(p, 10, 110) + eg_sb(p, 11, 116) +
-  eg_sb(p, 12, 95) + eg_sb(p, 13, 120) + eg_sb(p, 14, 121) + eg_sb(p, 15, 122) +
-  eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 8316310563956157999) + eg_wr64(p, 8, 8825217296179815796) + eg_sb(p, 16, 0);
 
 effect(mmap) fn eg_put_p_base(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
-  eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 121) + eg_sb(p, 17, 112) + eg_sb(p, 18, 111) + eg_sb(p, 19, 105) +
-  eg_sb(p, 20, 110) + eg_sb(p, 21, 116) + eg_sb(p, 22, 45) + eg_sb(p, 23, 103) +
-  eg_sb(p, 24, 117) + eg_sb(p, 25, 97) + eg_sb(p, 26, 114) + eg_sb(p, 27, 100) +
-  eg_sb(p, 28, 47) + eg_sb(p, 29, 98) + eg_sb(p, 30, 97) + eg_sb(p, 31, 115) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 108) + eg_sb(p, 34, 105) + eg_sb(p, 35, 110) +
-  eg_sb(p, 36, 101) + eg_sb(p, 37, 46) + eg_sb(p, 38, 83) + eg_sb(p, 39, 72) +
-  eg_sb(p, 40, 65) + eg_sb(p, 41, 50) + eg_sb(p, 42, 53) + eg_sb(p, 43, 54) +
-  eg_sb(p, 44, 83) + eg_sb(p, 45, 85) + eg_sb(p, 46, 77) + eg_sb(p, 47, 83) +
-  eg_sb(p, 48, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 8247338198455510831) + eg_wr64(p, 16, 7434726577422692473) + eg_wr64(p, 24, 8314034342790848885) + eg_wr64(p, 32, 5211560206976773221) + eg_wr64(p, 40, 6002547694234841665) + eg_sb(p, 48, 0);
 
 effect(mmap) fn eg_put_p_latest(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
-  eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 121) + eg_sb(p, 17, 112) + eg_sb(p, 18, 111) + eg_sb(p, 19, 105) +
-  eg_sb(p, 20, 110) + eg_sb(p, 21, 116) + eg_sb(p, 22, 45) + eg_sb(p, 23, 103) +
-  eg_sb(p, 24, 117) + eg_sb(p, 25, 97) + eg_sb(p, 26, 114) + eg_sb(p, 27, 100) +
-  eg_sb(p, 28, 47) + eg_sb(p, 29, 108) + eg_sb(p, 30, 97) + eg_sb(p, 31, 116) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 116) + eg_sb(p, 35, 46) +
-  eg_sb(p, 36, 83) + eg_sb(p, 37, 72) + eg_sb(p, 38, 65) + eg_sb(p, 39, 50) +
-  eg_sb(p, 40, 53) + eg_sb(p, 41, 54) + eg_sb(p, 42, 83) + eg_sb(p, 43, 85) +
-  eg_sb(p, 44, 77) + eg_sb(p, 45, 83) + eg_sb(p, 46, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 8247338198455510831) + eg_wr64(p, 16, 7434726577422692473) + eg_wr64(p, 24, 8386102931945054581) + eg_wr64(p, 32, 3621255097481458533) + eg_sb(p, 40, 53) + eg_sb(p, 41, 54) + eg_sb(p, 42, 83) + eg_sb(p, 43, 85) + eg_sb(p, 44, 77) + eg_sb(p, 45, 83) + eg_sb(p, 46, 0);
 
 effect(mmap) fn eg_put_p_guard_elf(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
-  eg_sb(p, 12, 105) + eg_sb(p, 13, 98) + eg_sb(p, 14, 101) + eg_sb(p, 15, 120) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) +
-  eg_sb(p, 20, 115) + eg_sb(p, 21, 47) + eg_sb(p, 22, 103) + eg_sb(p, 23, 115) +
-  eg_sb(p, 24, 95) + eg_sb(p, 25, 101) + eg_sb(p, 26, 110) + eg_sb(p, 27, 116) +
-  eg_sb(p, 28, 114) + eg_sb(p, 29, 121) + eg_sb(p, 30, 112) + eg_sb(p, 31, 111) +
-  eg_sb(p, 32, 105) + eg_sb(p, 33, 110) + eg_sb(p, 34, 116) + eg_sb(p, 35, 95) +
-  eg_sb(p, 36, 103) + eg_sb(p, 37, 117) + eg_sb(p, 38, 97) + eg_sb(p, 39, 114) +
-  eg_sb(p, 40, 100) + eg_sb(p, 41, 46) + eg_sb(p, 42, 101) + eg_sb(p, 43, 108) +
-  eg_sb(p, 44, 102) + eg_sb(p, 45, 0);
+  eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 8675448462125263969) + eg_wr64(p, 16, 8315667409661813605) + eg_wr64(p, 24, 8030051668088218975) + eg_wr64(p, 32, 8241997879908265577) + eg_sb(p, 40, 100) + eg_sb(p, 41, 46) + eg_sb(p, 42, 101) + eg_sb(p, 43, 108) + eg_sb(p, 44, 102) + eg_sb(p, 45, 0);
 
 effect(mmap) fn eg_put_p_gc_elf(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
-  eg_sb(p, 12, 105) + eg_sb(p, 13, 98) + eg_sb(p, 14, 101) + eg_sb(p, 15, 120) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) +
-  eg_sb(p, 20, 115) + eg_sb(p, 21, 47) + eg_sb(p, 22, 103) + eg_sb(p, 23, 115) +
-  eg_sb(p, 24, 95) + eg_sb(p, 25, 102) + eg_sb(p, 26, 108) + eg_sb(p, 27, 101) +
-  eg_sb(p, 28, 101) + eg_sb(p, 29, 116) + eg_sb(p, 30, 95) + eg_sb(p, 31, 109) +
-  eg_sb(p, 32, 97) + eg_sb(p, 33, 110) + eg_sb(p, 34, 105) + eg_sb(p, 35, 102) +
-  eg_sb(p, 36, 101) + eg_sb(p, 37, 115) + eg_sb(p, 38, 116) + eg_sb(p, 39, 95) +
-  eg_sb(p, 40, 103) + eg_sb(p, 41, 99) + eg_sb(p, 42, 46) + eg_sb(p, 43, 101) +
-  eg_sb(p, 44, 108) + eg_sb(p, 45, 102) + eg_sb(p, 46, 0);
+  eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 8675448462125263969) + eg_wr64(p, 16, 8315667409661813605) + eg_wr64(p, 24, 7881145851763779167) + eg_wr64(p, 32, 6878249410248666721) + eg_sb(p, 40, 103) + eg_sb(p, 41, 99) + eg_sb(p, 42, 46) + eg_sb(p, 43, 101) + eg_sb(p, 44, 108) + eg_sb(p, 45, 102) + eg_sb(p, 46, 0);
 
 effect(mmap) fn eg_put_p_wit(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
-  eg_sb(p, 12, 98) + eg_sb(p, 13, 105) + eg_sb(p, 14, 110) + eg_sb(p, 15, 47) +
-  eg_sb(p, 16, 115) + eg_sb(p, 17, 101) + eg_sb(p, 18, 114) + eg_sb(p, 19, 118) +
-  eg_sb(p, 20, 101) + eg_sb(p, 21, 114) + eg_sb(p, 22, 103) + eg_sb(p, 23, 117) +
-  eg_sb(p, 24, 97) + eg_sb(p, 25, 114) + eg_sb(p, 26, 100) + eg_sb(p, 27, 45) +
-  eg_sb(p, 28, 119) + eg_sb(p, 29, 105) + eg_sb(p, 30, 116) + eg_sb(p, 31, 110) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0);
+  eg_wr64(p, 0, 7165064483209180463) + eg_wr64(p, 8, 3417785038780984417) + eg_wr64(p, 16, 8459856205143238003) + eg_wr64(p, 24, 7959102402054091361) + eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0);
 
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
   let done = eg_rd64(rctx, 24) in
@@ -720,53 +574,22 @@ effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:in
 // --- Canonical self-verifying status.json publication & --verify-status ---
 
 effect(mmap) fn eg_put_p_status(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
-  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
-  eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 121) + eg_sb(p, 17, 112) + eg_sb(p, 18, 111) + eg_sb(p, 19, 105) +
-  eg_sb(p, 20, 110) + eg_sb(p, 21, 116) + eg_sb(p, 22, 45) + eg_sb(p, 23, 103) +
-  eg_sb(p, 24, 117) + eg_sb(p, 25, 97) + eg_sb(p, 26, 114) + eg_sb(p, 27, 100) +
-  eg_sb(p, 28, 47) + eg_sb(p, 29, 115) + eg_sb(p, 30, 116) + eg_sb(p, 31, 97) +
-  eg_sb(p, 32, 116) + eg_sb(p, 33, 117) + eg_sb(p, 34, 115) + eg_sb(p, 35, 46) +
-  eg_sb(p, 36, 106) + eg_sb(p, 37, 115) + eg_sb(p, 38, 111) + eg_sb(p, 39, 110) +
-  eg_sb(p, 40, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 8247338198455510831) + eg_wr64(p, 16, 7434726577422692473) + eg_wr64(p, 24, 7022364366363320693) + eg_wr64(p, 32, 7957705966470002036) + eg_sb(p, 40, 0);
 
 effect(mmap) fn eg_put_str_vs(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 118) + eg_sb(p, 3, 101) +
-  eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 102) + eg_sb(p, 7, 121) +
-  eg_sb(p, 8, 45) + eg_sb(p, 9, 115) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) +
-  eg_sb(p, 12, 116) + eg_sb(p, 13, 117) + eg_sb(p, 14, 115) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 8747795266263199021) + eg_wr64(p, 8, 32498765033403181);
 
 effect(mmap) fn eg_put_j_pre(p:int) -> int =
-  let z = eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
-  eg_sb(p, 4, 104) + eg_sb(p, 5, 101) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 118) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
-  eg_sb(p, 12, 115) + eg_sb(p, 13, 105) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) +
-  eg_sb(p, 16, 34) + eg_sb(p, 17, 58) + eg_sb(p, 18, 49) + eg_sb(p, 19, 44) +
-  eg_sb(p, 20, 34) + eg_sb(p, 21, 115) + eg_sb(p, 22, 116) + eg_sb(p, 23, 97) +
-  eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) +
-  eg_sb(p, 28, 58) + eg_sb(p, 29, 34) in 30 + (z & 0);
+  let z = eg_wr64(p, 0, 7020378893159965307) + eg_wr64(p, 8, 7957695011148363359) + eg_wr64(p, 16, 7022364309584951842) + eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) + eg_sb(p, 28, 58) + eg_sb(p, 29, 34) in 30 + (z & 0);
 
 effect(mmap) fn eg_put_j_ent(p:int) -> int =
-  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 101) +
-  eg_sb(p, 4, 110) + eg_sb(p, 5, 116) + eg_sb(p, 6, 114) + eg_sb(p, 7, 105) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) in 12 + (z & 0);
+  let z = eg_wr64(p, 0, 7598263538819410978) + eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) in 12 + (z & 0);
 
 effect(mmap) fn eg_put_j_rsha(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) +
-  eg_sb(p, 4, 103) + eg_sb(p, 5, 105) + eg_sb(p, 6, 115) + eg_sb(p, 7, 116) +
-  eg_sb(p, 8, 114) + eg_sb(p, 9, 121) + eg_sb(p, 10, 95) + eg_sb(p, 11, 115) +
-  eg_sb(p, 12, 104) + eg_sb(p, 13, 97) + eg_sb(p, 14, 50) + eg_sb(p, 15, 53) +
-  eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) in 20 + (z & 0);
+  let z = eg_wr64(p, 0, 8391166423525892652) + eg_wr64(p, 8, 3833233334085843314) + eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) in 20 + (z & 0);
 
 effect(mmap) fn eg_put_j_bsha(p:int) -> int =
-  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 98) +
-  eg_sb(p, 4, 97) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 108) +
-  eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) +
-  eg_sb(p, 12, 115) + eg_sb(p, 13, 104) + eg_sb(p, 14, 97) + eg_sb(p, 15, 50) +
-  eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) +
-  eg_sb(p, 20, 34) in 21 + (z & 0);
+  let z = eg_wr64(p, 0, 7810775990839421986) + eg_wr64(p, 8, 3630297619368341097) + eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) + eg_sb(p, 20, 34) in 21 + (z & 0);
 
 effect(mmap) fn eg_put_j_end(p:int) -> int =
   let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) in 3 + (z & 0);
@@ -775,10 +598,7 @@ effect(mmap) fn eg_put_j_ok(p:int) -> int =
   let z = eg_sb(p, 0, 79) + eg_sb(p, 1, 75) in 2 + (z & 0);
 
 effect(mmap) fn eg_put_j_init(p:int) -> int =
-  let z = eg_sb(p, 0, 66) + eg_sb(p, 1, 65) + eg_sb(p, 2, 83) + eg_sb(p, 3, 69) +
-  eg_sb(p, 4, 76) + eg_sb(p, 5, 73) + eg_sb(p, 6, 78) + eg_sb(p, 7, 69) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) +
-  eg_sb(p, 12, 84) in 13 + (z & 0);
+  let z = eg_wr64(p, 0, 4994009628729884994) + eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) + eg_sb(p, 12, 84) in 13 + (z & 0);
 
 effect(mmap) fn eg_put_j_drift(p:int) -> int =
   let z = eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
@@ -939,79 +759,79 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
   );
 
 effect(mmap) fn eg_put_f_adg(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 117) + eg_sb(p, 4, 116) + eg_sb(p, 5, 111) + eg_sb(p, 6, 45) + eg_sb(p, 7, 100) + eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 116) + eg_sb(p, 11, 114) + eg_sb(p, 12, 117) + eg_sb(p, 13, 99) + eg_sb(p, 14, 116) + eg_sb(p, 15, 105) + eg_sb(p, 16, 118) + eg_sb(p, 17, 101) + eg_sb(p, 18, 45) + eg_sb(p, 19, 103) + eg_sb(p, 20, 97) + eg_sb(p, 21, 116) + eg_sb(p, 22, 101) + eg_sb(p, 23, 0) in 23 + (z & 0);
+  let z = eg_wr64(p, 0, 7218548323720965421) + eg_wr64(p, 8, 7598807827363427173) + eg_wr64(p, 16, 28556934339454326) in 23 + (z & 0);
 
 effect(mmap) fn eg_put_f_drp(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 100) + eg_sb(p, 3, 105) + eg_sb(p, 4, 114) + eg_sb(p, 5, 101) + eg_sb(p, 6, 99) + eg_sb(p, 7, 116) + eg_sb(p, 8, 45) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 99) + eg_sb(p, 12, 108) + eg_sb(p, 13, 97) + eg_sb(p, 14, 105) + eg_sb(p, 15, 109) + eg_sb(p, 16, 45) + eg_sb(p, 17, 112) + eg_sb(p, 18, 114) + eg_sb(p, 19, 105) + eg_sb(p, 20, 111) + eg_sb(p, 21, 114) + eg_sb(p, 22, 105) + eg_sb(p, 23, 116) + eg_sb(p, 24, 121) + eg_sb(p, 25, 0) in 25 + (z & 0);
+  let z = eg_wr64(p, 0, 8386658473162845485) + eg_wr64(p, 8, 7883939740840718893) + eg_wr64(p, 16, 8388361603790303277) + eg_sb(p, 24, 121) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
 effect(mmap) fn eg_put_f_policy(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 111) + eg_sb(p, 4, 108) + eg_sb(p, 5, 105) + eg_sb(p, 6, 99) + eg_sb(p, 7, 121) + eg_sb(p, 8, 0) in 8 + (z & 0);
+  let z = eg_wr64(p, 0, 8746950815730642221) + eg_sb(p, 8, 0) in 8 + (z & 0);
 
 effect(mmap) fn eg_put_f_rjson(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 97) + eg_sb(p, 5, 100) + eg_sb(p, 6, 105) + eg_sb(p, 7, 110) + eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) + eg_sb(p, 12, 106) + eg_sb(p, 13, 115) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) + eg_sb(p, 16, 0) in 16 + (z & 0);
+  let z = eg_wr64(p, 0, 7956000586203278637) + eg_wr64(p, 8, 7957705966453224293) + eg_sb(p, 16, 0) in 16 + (z & 0);
 
 effect(mmap) fn eg_put_f_status(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 116) + eg_sb(p, 6, 117) + eg_sb(p, 7, 115) + eg_sb(p, 8, 0) in 8 + (z & 0);
+  let z = eg_wr64(p, 0, 8319683848551214381) + eg_sb(p, 8, 0) in 8 + (z & 0);
 
 effect(mmap) fn eg_put_f_stale(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 108) + eg_sb(p, 6, 101) + eg_sb(p, 7, 45) + eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0) in 13 + (z & 0);
+  let z = eg_wr64(p, 0, 3271139870175866157) + eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
 effect(mmap) fn eg_put_f_json(p:int) -> int =
   let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 106) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
 effect(mmap) fn eg_put_f_reqact(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 113) + eg_sb(p, 5, 117) + eg_sb(p, 6, 105) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 97) + eg_sb(p, 11, 99) + eg_sb(p, 12, 116) + eg_sb(p, 13, 105) + eg_sb(p, 14, 118) + eg_sb(p, 15, 101) + eg_sb(p, 16, 0) in 16 + (z & 0);
+  let z = eg_wr64(p, 0, 8244249722772139309) + eg_wr64(p, 8, 7311146993687014757) + eg_sb(p, 16, 0) in 16 + (z & 0);
 
 effect(mmap) fn eg_put_f_rootbp(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 111) + eg_sb(p, 5, 116) + eg_sb(p, 6, 45) + eg_sb(p, 7, 117) + eg_sb(p, 8, 115) + eg_sb(p, 9, 101) + eg_sb(p, 10, 100) + eg_sb(p, 11, 45) + eg_sb(p, 12, 98) + eg_sb(p, 13, 112) + eg_sb(p, 14, 0) in 14 + (z & 0);
+  let z = eg_wr64(p, 0, 8443532898349493549) + eg_sb(p, 8, 115) + eg_sb(p, 9, 101) + eg_sb(p, 10, 100) + eg_sb(p, 11, 45) + eg_sb(p, 12, 98) + eg_sb(p, 13, 112) + eg_sb(p, 14, 0) in 14 + (z & 0);
 
 effect(mmap) fn eg_put_f_chkpath(p:int) -> int =
-  let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 99) + eg_sb(p, 3, 104) + eg_sb(p, 4, 101) + eg_sb(p, 5, 99) + eg_sb(p, 6, 107) + eg_sb(p, 7, 45) + eg_sb(p, 8, 112) + eg_sb(p, 9, 97) + eg_sb(p, 10, 116) + eg_sb(p, 11, 104) + eg_sb(p, 12, 0) in 12 + (z & 0);
+  let z = eg_wr64(p, 0, 3272818841408974125) + eg_sb(p, 8, 112) + eg_sb(p, 9, 97) + eg_sb(p, 10, 116) + eg_sb(p, 11, 104) + eg_sb(p, 12, 0) in 12 + (z & 0);
 
 effect(mmap) fn eg_put_d_policy(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 111) + eg_sb(p, 2, 112) + eg_sb(p, 3, 116) + eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 114) + eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 114) + eg_sb(p, 11, 45) + eg_sb(p, 12, 115) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) + eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 101) + eg_sb(p, 19, 45) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 47) + eg_sb(p, 23, 112) + eg_sb(p, 24, 111) + eg_sb(p, 25, 108) + eg_sb(p, 26, 105) + eg_sb(p, 27, 99) + eg_sb(p, 28, 121) + eg_sb(p, 29, 46) + eg_sb(p, 30, 121) + eg_sb(p, 31, 97) + eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0) in 34 + (z & 0);
+  let z = eg_wr64(p, 0, 8243121340625743663) + eg_wr64(p, 8, 8245937480771200374) + eg_wr64(p, 16, 8083789150947731297) + eg_wr64(p, 24, 7023696192754773103) + eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0) in 34 + (z & 0);
 
 effect(mmap) fn eg_put_d_status(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) + eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) + eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) + eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 115) + eg_sb(p, 28, 116) + eg_sb(p, 29, 97) + eg_sb(p, 30, 116) + eg_sb(p, 31, 117) + eg_sb(p, 32, 115) + eg_sb(p, 33, 46) + eg_sb(p, 34, 106) + eg_sb(p, 35, 115) + eg_sb(p, 36, 111) + eg_sb(p, 37, 110) + eg_sb(p, 38, 0) in 38 + (z & 0);
+  let z = eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 8463496752512590695) + eg_sb(p, 32, 115) + eg_sb(p, 33, 46) + eg_sb(p, 34, 106) + eg_sb(p, 35, 115) + eg_sb(p, 36, 111) + eg_sb(p, 37, 110) + eg_sb(p, 38, 0) in 38 + (z & 0);
 
 effect(mmap) fn eg_put_d_stale(p:int) -> int =
-  let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) + eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) + eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) + eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 119) + eg_sb(p, 28, 111) + eg_sb(p, 29, 114) + eg_sb(p, 30, 107) + eg_sb(p, 31, 115) + eg_sb(p, 32, 112) + eg_sb(p, 33, 97) + eg_sb(p, 34, 99) + eg_sb(p, 35, 101) + eg_sb(p, 36, 45) + eg_sb(p, 37, 115) + eg_sb(p, 38, 116) + eg_sb(p, 39, 97) + eg_sb(p, 40, 108) + eg_sb(p, 41, 101) + eg_sb(p, 42, 45) + eg_sb(p, 43, 103) + eg_sb(p, 44, 99) + eg_sb(p, 45, 46) + eg_sb(p, 46, 106) + eg_sb(p, 47, 115) + eg_sb(p, 48, 111) + eg_sb(p, 49, 110) + eg_sb(p, 50, 0) in 50 + (z & 0);
+  let z = eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 8316866959936283495) + eg_wr64(p, 32, 7022364357789180272) + eg_wr64(p, 40, 8316510666360710508) + eg_sb(p, 48, 111) + eg_sb(p, 49, 110) + eg_sb(p, 50, 0) in 50 + (z & 0);
 
 effect(mmap) fn eg_put_s_safety(p:int) -> int =
   let z = eg_sb(p, 0, 115) + eg_sb(p, 1, 97) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 116) + eg_sb(p, 5, 121) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
 effect(mmap) fn eg_put_s_tpdg(p:int) -> int =
-  let z = eg_sb(p, 0, 116) + eg_sb(p, 1, 114) + eg_sb(p, 2, 97) + eg_sb(p, 3, 100) + eg_sb(p, 4, 105) + eg_sb(p, 5, 110) + eg_sb(p, 6, 103) + eg_sb(p, 7, 95) + eg_sb(p, 8, 112) + eg_sb(p, 9, 117) + eg_sb(p, 10, 98) + eg_sb(p, 11, 108) + eg_sb(p, 12, 105) + eg_sb(p, 13, 99) + eg_sb(p, 14, 95) + eg_sb(p, 15, 100) + eg_sb(p, 16, 97) + eg_sb(p, 17, 116) + eg_sb(p, 18, 97) + eg_sb(p, 19, 95) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 0) in 22 + (z & 0);
+  let z = eg_wr64(p, 0, 6874584755139080820) + eg_wr64(p, 8, 7232608831021413744) + eg_sb(p, 16, 97) + eg_sb(p, 17, 116) + eg_sb(p, 18, 97) + eg_sb(p, 19, 95) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 0) in 22 + (z & 0);
 
 effect(mmap) fn eg_put_s_wsgc(p:int) -> int =
-  let z = eg_sb(p, 0, 119) + eg_sb(p, 1, 111) + eg_sb(p, 2, 114) + eg_sb(p, 3, 107) + eg_sb(p, 4, 115) + eg_sb(p, 5, 112) + eg_sb(p, 6, 97) + eg_sb(p, 7, 99) + eg_sb(p, 8, 101) + eg_sb(p, 9, 95) + eg_sb(p, 10, 115) + eg_sb(p, 11, 116) + eg_sb(p, 12, 97) + eg_sb(p, 13, 108) + eg_sb(p, 14, 101) + eg_sb(p, 15, 95) + eg_sb(p, 16, 103) + eg_sb(p, 17, 99) + eg_sb(p, 18, 0) in 18 + (z & 0);
+  let z = eg_wr64(p, 0, 7161128523522010999) + eg_wr64(p, 8, 6874019572072275813) + eg_sb(p, 16, 103) + eg_sb(p, 17, 99) + eg_sb(p, 18, 0) in 18 + (z & 0);
 
 effect(mmap) fn eg_put_k_destr(p:int) -> int =
-  let z = eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 114) + eg_sb(p, 5, 117) + eg_sb(p, 6, 99) + eg_sb(p, 7, 116) + eg_sb(p, 8, 105) + eg_sb(p, 9, 118) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) + eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 97) + eg_sb(p, 15, 98) + eg_sb(p, 16, 108) + eg_sb(p, 17, 101) + eg_sb(p, 18, 100) + eg_sb(p, 19, 0) in 19 + (z & 0);
+  let z = eg_wr64(p, 0, 8386676065534436708) + eg_wr64(p, 8, 7089068670129108585) + eg_sb(p, 16, 108) + eg_sb(p, 17, 101) + eg_sb(p, 18, 100) + eg_sb(p, 19, 0) in 19 + (z & 0);
 
 effect(mmap) fn eg_put_k_repro(p:int) -> int =
-  let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 100) + eg_sb(p, 6, 117) + eg_sb(p, 7, 99) + eg_sb(p, 8, 105) + eg_sb(p, 9, 98) + eg_sb(p, 10, 108) + eg_sb(p, 11, 101) + eg_sb(p, 12, 95) + eg_sb(p, 13, 100) + eg_sb(p, 14, 101) + eg_sb(p, 15, 115) + eg_sb(p, 16, 116) + eg_sb(p, 17, 114) + eg_sb(p, 18, 117) + eg_sb(p, 19, 99) + eg_sb(p, 20, 116) + eg_sb(p, 21, 105) + eg_sb(p, 22, 118) + eg_sb(p, 23, 101) + eg_sb(p, 24, 95) + eg_sb(p, 25, 101) + eg_sb(p, 26, 110) + eg_sb(p, 27, 97) + eg_sb(p, 28, 98) + eg_sb(p, 29, 108) + eg_sb(p, 30, 101) + eg_sb(p, 31, 100) + eg_sb(p, 32, 0) in 32 + (z & 0);
+  let z = eg_wr64(p, 0, 7166744811854128498) + eg_wr64(p, 8, 8315162647895761513) + eg_wr64(p, 16, 7311146993688343156) + eg_wr64(p, 24, 7234307546237789535) + eg_sb(p, 32, 0) in 32 + (z & 0);
 
 effect(mmap) fn eg_put_k_recov(p:int) -> int =
-  let z = eg_sb(p, 0, 97) + eg_sb(p, 1, 103) + eg_sb(p, 2, 103) + eg_sb(p, 3, 114) + eg_sb(p, 4, 101) + eg_sb(p, 5, 115) + eg_sb(p, 6, 115) + eg_sb(p, 7, 105) + eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 95) + eg_sb(p, 11, 114) + eg_sb(p, 12, 101) + eg_sb(p, 13, 99) + eg_sb(p, 14, 111) + eg_sb(p, 15, 118) + eg_sb(p, 16, 101) + eg_sb(p, 17, 114) + eg_sb(p, 18, 121) + eg_sb(p, 19, 95) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 97) + eg_sb(p, 23, 98) + eg_sb(p, 24, 108) + eg_sb(p, 25, 101) + eg_sb(p, 26, 100) + eg_sb(p, 27, 0) in 27 + (z & 0);
+  let z = eg_wr64(p, 0, 7598543875852429153) + eg_wr64(p, 8, 8534149106252080502) + eg_wr64(p, 16, 7089068670130418277) + eg_sb(p, 24, 108) + eg_sb(p, 25, 101) + eg_sb(p, 26, 100) + eg_sb(p, 27, 0) in 27 + (z & 0);
 
 effect(mmap) fn eg_put_k_en(p:int) -> int =
-  let z = eg_sb(p, 0, 101) + eg_sb(p, 1, 110) + eg_sb(p, 2, 97) + eg_sb(p, 3, 98) + eg_sb(p, 4, 108) + eg_sb(p, 5, 101) + eg_sb(p, 6, 100) + eg_sb(p, 7, 0) in 7 + (z & 0);
+  let z = eg_wr64(p, 0, 28259013852491365) in 7 + (z & 0);
 
 effect(mmap) fn eg_put_k_prp(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 111) + eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 114) + eg_sb(p, 10, 111) + eg_sb(p, 11, 111) + eg_sb(p, 12, 116) + eg_sb(p, 13, 95) + eg_sb(p, 14, 112) + eg_sb(p, 15, 101) + eg_sb(p, 16, 114) + eg_sb(p, 17, 99) + eg_sb(p, 18, 101) + eg_sb(p, 19, 110) + eg_sb(p, 20, 116) + eg_sb(p, 21, 0) in 21 + (z & 0);
+  let z = eg_wr64(p, 0, 8751735916104086128) + eg_wr64(p, 8, 7309447148912734815) + eg_sb(p, 16, 114) + eg_sb(p, 17, 99) + eg_sb(p, 18, 101) + eg_sb(p, 19, 110) + eg_sb(p, 20, 116) + eg_sb(p, 21, 0) in 21 + (z & 0);
 
 effect(mmap) fn eg_put_k_pbb(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 111) + eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 98) + eg_sb(p, 10, 97) + eg_sb(p, 11, 99) + eg_sb(p, 12, 107) + eg_sb(p, 13, 108) + eg_sb(p, 14, 111) + eg_sb(p, 15, 103) + eg_sb(p, 16, 95) + eg_sb(p, 17, 98) + eg_sb(p, 18, 121) + eg_sb(p, 19, 116) + eg_sb(p, 20, 101) + eg_sb(p, 21, 115) + eg_sb(p, 22, 0) in 22 + (z & 0);
+  let z = eg_wr64(p, 0, 8751735916104086128) + eg_wr64(p, 8, 7453295116806087263) + eg_sb(p, 16, 95) + eg_sb(p, 17, 98) + eg_sb(p, 18, 121) + eg_sb(p, 19, 116) + eg_sb(p, 20, 101) + eg_sb(p, 21, 115) + eg_sb(p, 22, 0) in 22 + (z & 0);
 
 effect(mmap) fn eg_put_k_psma(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 111) + eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 115) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 95) + eg_sb(p, 15, 109) + eg_sb(p, 16, 97) + eg_sb(p, 17, 120) + eg_sb(p, 18, 95) + eg_sb(p, 19, 97) + eg_sb(p, 20, 103) + eg_sb(p, 21, 101) + eg_sb(p, 22, 95) + eg_sb(p, 23, 109) + eg_sb(p, 24, 105) + eg_sb(p, 25, 110) + eg_sb(p, 26, 117) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 115) + eg_sb(p, 30, 0) in 30 + (z & 0);
+  let z = eg_wr64(p, 0, 8751735916104086128) + eg_wr64(p, 8, 7881129423447290719) + eg_wr64(p, 16, 7881129367611340897) + eg_sb(p, 24, 105) + eg_sb(p, 25, 110) + eg_sb(p, 26, 117) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 115) + eg_sb(p, 30, 0) in 30 + (z & 0);
 
 effect(mmap) fn eg_put_k_prd(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 111) + eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 95) + eg_sb(p, 16, 100) + eg_sb(p, 17, 101) + eg_sb(p, 18, 108) + eg_sb(p, 19, 101) + eg_sb(p, 20, 116) + eg_sb(p, 21, 105) + eg_sb(p, 22, 111) + eg_sb(p, 23, 110) + eg_sb(p, 24, 115) + eg_sb(p, 25, 0) in 25 + (z & 0);
+  let z = eg_wr64(p, 0, 8751735916104086128) + eg_wr64(p, 8, 6878243912639935071) + eg_wr64(p, 16, 7957695015225681252) + eg_sb(p, 24, 115) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
 effect(mmap) fn eg_put_k_prdb(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 111) + eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 95) + eg_sb(p, 16, 100) + eg_sb(p, 17, 101) + eg_sb(p, 18, 108) + eg_sb(p, 19, 101) + eg_sb(p, 20, 116) + eg_sb(p, 21, 101) + eg_sb(p, 22, 100) + eg_sb(p, 23, 95) + eg_sb(p, 24, 98) + eg_sb(p, 25, 121) + eg_sb(p, 26, 116) + eg_sb(p, 27, 101) + eg_sb(p, 28, 115) + eg_sb(p, 29, 0) in 29 + (z & 0);
+  let z = eg_wr64(p, 0, 8751735916104086128) + eg_wr64(p, 8, 6878243912639935071) + eg_wr64(p, 16, 6873730481866433892) + eg_sb(p, 24, 98) + eg_sb(p, 25, 121) + eg_sb(p, 26, 116) + eg_sb(p, 27, 101) + eg_sb(p, 28, 115) + eg_sb(p, 29, 0) in 29 + (z & 0);
 
 effect(mmap) fn eg_put_jk_ready(p:int) -> int =
   let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 97) + eg_sb(p, 3, 100) + eg_sb(p, 4, 121) + eg_sb(p, 5, 0) in 5 + (z & 0);
@@ -1023,37 +843,37 @@ effect(mmap) fn eg_put_jk_reason(p:int) -> int =
   let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 97) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
 effect(mmap) fn eg_put_jk_rup(p:int) -> int =
-  let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 111) + eg_sb(p, 2, 111) + eg_sb(p, 3, 116) + eg_sb(p, 4, 95) + eg_sb(p, 5, 117) + eg_sb(p, 6, 115) + eg_sb(p, 7, 101) + eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 112) + eg_sb(p, 11, 101) + eg_sb(p, 12, 114) + eg_sb(p, 13, 99) + eg_sb(p, 14, 101) + eg_sb(p, 15, 110) + eg_sb(p, 16, 116) + eg_sb(p, 17, 0) in 17 + (z & 0);
+  let z = eg_wr64(p, 0, 7310315672988249970) + eg_wr64(p, 8, 7954873659799134052) + eg_sb(p, 16, 116) + eg_sb(p, 17, 0) in 17 + (z & 0);
 
 effect(mmap) fn eg_put_jk_gen(p:int) -> int =
-  let z = eg_sb(p, 0, 103) + eg_sb(p, 1, 101) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 97) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) + eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 117) + eg_sb(p, 11, 116) + eg_sb(p, 12, 99) + eg_sb(p, 13, 0) in 13 + (z & 0);
+  let z = eg_wr64(p, 0, 7310575239085057383) + eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 117) + eg_sb(p, 11, 116) + eg_sb(p, 12, 99) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
 effect(mmap) fn eg_put_jk_del(p:int) -> int =
-  let z = eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 108) + eg_sb(p, 3, 101) + eg_sb(p, 4, 116) + eg_sb(p, 5, 101) + eg_sb(p, 6, 100) + eg_sb(p, 7, 0) in 7 + (z & 0);
+  let z = eg_wr64(p, 0, 28259048263279972) in 7 + (z & 0);
 
 effect(mmap) fn eg_put_jk_delb(p:int) -> int =
-  let z = eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 108) + eg_sb(p, 3, 101) + eg_sb(p, 4, 116) + eg_sb(p, 5, 101) + eg_sb(p, 6, 100) + eg_sb(p, 7, 95) + eg_sb(p, 8, 98) + eg_sb(p, 9, 121) + eg_sb(p, 10, 116) + eg_sb(p, 11, 101) + eg_sb(p, 12, 115) + eg_sb(p, 13, 0) in 13 + (z & 0);
+  let z = eg_wr64(p, 0, 6873730481866433892) + eg_sb(p, 8, 98) + eg_sb(p, 9, 121) + eg_sb(p, 10, 116) + eg_sb(p, 11, 101) + eg_sb(p, 12, 115) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
 effect(mmap) fn eg_put_r1(p:int) -> int =
-  let z = eg_sb(p, 0, 103) + eg_sb(p, 1, 105) + eg_sb(p, 2, 116) + eg_sb(p, 3, 104) + eg_sb(p, 4, 117) + eg_sb(p, 5, 98) + eg_sb(p, 6, 95) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 99) + eg_sb(p, 10, 111) + eg_sb(p, 11, 118) + eg_sb(p, 12, 101) + eg_sb(p, 13, 114) + eg_sb(p, 14, 121) + eg_sb(p, 15, 95) + eg_sb(p, 16, 98) + eg_sb(p, 17, 97) + eg_sb(p, 18, 99) + eg_sb(p, 19, 107) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 100) + eg_sb(p, 23, 95) + eg_sb(p, 24, 97) + eg_sb(p, 25, 99) + eg_sb(p, 26, 116) + eg_sb(p, 27, 105) + eg_sb(p, 28, 118) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0) in 30 + (z & 0);
+  let z = eg_wr64(p, 0, 8241414099514452327) + eg_wr64(p, 8, 6879655685889418085) + eg_wr64(p, 16, 6873740313146646882) + eg_sb(p, 24, 97) + eg_sb(p, 25, 99) + eg_sb(p, 26, 116) + eg_sb(p, 27, 105) + eg_sb(p, 28, 118) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0) in 30 + (z & 0);
 
 effect(mmap) fn eg_put_r2(p:int) -> int =
-  let z = eg_sb(p, 0, 99) + eg_sb(p, 1, 114) + eg_sb(p, 2, 105) + eg_sb(p, 3, 116) + eg_sb(p, 4, 105) + eg_sb(p, 5, 99) + eg_sb(p, 6, 97) + eg_sb(p, 7, 108) + eg_sb(p, 8, 95) + eg_sb(p, 9, 103) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) + eg_sb(p, 12, 104) + eg_sb(p, 13, 117) + eg_sb(p, 14, 98) + eg_sb(p, 15, 95) + eg_sb(p, 16, 98) + eg_sb(p, 17, 97) + eg_sb(p, 18, 99) + eg_sb(p, 19, 107) + eg_sb(p, 20, 117) + eg_sb(p, 21, 112) + eg_sb(p, 22, 95) + eg_sb(p, 23, 118) + eg_sb(p, 24, 101) + eg_sb(p, 25, 114) + eg_sb(p, 26, 105) + eg_sb(p, 27, 102) + eg_sb(p, 28, 105) + eg_sb(p, 29, 101) + eg_sb(p, 30, 100) + eg_sb(p, 31, 0) in 31 + (z & 0);
+  let z = eg_wr64(p, 0, 7809632533412934243) + eg_wr64(p, 8, 6873185072810911583) + eg_wr64(p, 16, 8529659868878168418) + eg_wr64(p, 24, 28259001035223653) in 31 + (z & 0);
 
 effect(mmap) fn eg_put_r3(p:int) -> int =
-  let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 99) + eg_sb(p, 10, 97) + eg_sb(p, 11, 110) + eg_sb(p, 12, 97) + eg_sb(p, 13, 114) + eg_sb(p, 14, 121) + eg_sb(p, 15, 95) + eg_sb(p, 16, 118) + eg_sb(p, 17, 101) + eg_sb(p, 18, 114) + eg_sb(p, 19, 105) + eg_sb(p, 20, 102) + eg_sb(p, 21, 105) + eg_sb(p, 22, 101) + eg_sb(p, 23, 100) + eg_sb(p, 24, 0) in 24 + (z & 0);
+  let z = eg_wr64(p, 0, 8751168585283626354) + eg_wr64(p, 8, 6879655668574413663) + eg_wr64(p, 16, 7234304265017255286) + eg_sb(p, 24, 0) in 24 + (z & 0);
 
 effect(mmap) fn eg_put_r4(p:int) -> int =
-  let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) + eg_sb(p, 8, 95) + eg_sb(p, 9, 107) + eg_sb(p, 10, 101) + eg_sb(p, 11, 121) + eg_sb(p, 12, 95) + eg_sb(p, 13, 108) + eg_sb(p, 14, 111) + eg_sb(p, 15, 99) + eg_sb(p, 16, 97) + eg_sb(p, 17, 108) + eg_sb(p, 18, 95) + eg_sb(p, 19, 115) + eg_sb(p, 20, 101) + eg_sb(p, 21, 99) + eg_sb(p, 22, 117) + eg_sb(p, 23, 114) + eg_sb(p, 24, 101) + eg_sb(p, 25, 0) in 25 + (z & 0);
+  let z = eg_wr64(p, 0, 8751168585283626354) + eg_wr64(p, 8, 7165064689484131167) + eg_wr64(p, 16, 8247607579977411681) + eg_sb(p, 24, 101) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
 effect(mmap) fn eg_put_r5(p:int) -> int =
-  let z = eg_sb(p, 0, 116) + eg_sb(p, 1, 114) + eg_sb(p, 2, 97) + eg_sb(p, 3, 100) + eg_sb(p, 4, 105) + eg_sb(p, 5, 110) + eg_sb(p, 6, 103) + eg_sb(p, 7, 95) + eg_sb(p, 8, 108) + eg_sb(p, 9, 97) + eg_sb(p, 10, 98) + eg_sb(p, 11, 95) + eg_sb(p, 12, 112) + eg_sb(p, 13, 114) + eg_sb(p, 14, 111) + eg_sb(p, 15, 118) + eg_sb(p, 16, 101) + eg_sb(p, 17, 110) + eg_sb(p, 18, 97) + eg_sb(p, 19, 110) + eg_sb(p, 20, 99) + eg_sb(p, 21, 101) + eg_sb(p, 22, 95) + eg_sb(p, 23, 102) + eg_sb(p, 24, 114) + eg_sb(p, 25, 101) + eg_sb(p, 26, 115) + eg_sb(p, 27, 104) + eg_sb(p, 28, 95) + eg_sb(p, 29, 118) + eg_sb(p, 30, 101) + eg_sb(p, 31, 114) + eg_sb(p, 32, 105) + eg_sb(p, 33, 102) + eg_sb(p, 34, 105) + eg_sb(p, 35, 101) + eg_sb(p, 36, 100) + eg_sb(p, 37, 0) in 37 + (z & 0);
+  let z = eg_wr64(p, 0, 6874584755139080820) + eg_wr64(p, 8, 8534165645852565868) + eg_wr64(p, 16, 7376726192384208485) + eg_wr64(p, 24, 8243124845117924722) + eg_sb(p, 32, 105) + eg_sb(p, 33, 102) + eg_sb(p, 34, 105) + eg_sb(p, 35, 101) + eg_sb(p, 36, 100) + eg_sb(p, 37, 0) in 37 + (z & 0);
 
 effect(mmap) fn eg_put_r6(p:int) -> int =
-  let z = eg_sb(p, 0, 102) + eg_sb(p, 1, 117) + eg_sb(p, 2, 108) + eg_sb(p, 3, 108) + eg_sb(p, 4, 95) + eg_sb(p, 5, 105) + eg_sb(p, 6, 110) + eg_sb(p, 7, 118) + eg_sb(p, 8, 101) + eg_sb(p, 9, 110) + eg_sb(p, 10, 116) + eg_sb(p, 11, 111) + eg_sb(p, 12, 114) + eg_sb(p, 13, 121) + eg_sb(p, 14, 95) + eg_sb(p, 15, 102) + eg_sb(p, 16, 114) + eg_sb(p, 17, 101) + eg_sb(p, 18, 115) + eg_sb(p, 19, 104) + eg_sb(p, 20, 95) + eg_sb(p, 21, 99) + eg_sb(p, 22, 111) + eg_sb(p, 23, 109) + eg_sb(p, 24, 112) + eg_sb(p, 25, 108) + eg_sb(p, 26, 101) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 0) in 29 + (z & 0);
+  let z = eg_wr64(p, 0, 8533874202475525478) + eg_wr64(p, 8, 7376748247059295845) + eg_wr64(p, 16, 7885630733974463858) + eg_sb(p, 24, 112) + eg_sb(p, 25, 108) + eg_sb(p, 26, 101) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 0) in 29 + (z & 0);
 
 effect(mmap) fn eg_put_r7(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 111) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 95) + eg_sb(p, 5, 100) + eg_sb(p, 6, 101) + eg_sb(p, 7, 108) + eg_sb(p, 8, 101) + eg_sb(p, 9, 116) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) + eg_sb(p, 12, 114) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 116) + eg_sb(p, 16, 111) + eg_sb(p, 17, 114) + eg_sb(p, 18, 101) + eg_sb(p, 19, 95) + eg_sb(p, 20, 102) + eg_sb(p, 21, 114) + eg_sb(p, 22, 101) + eg_sb(p, 23, 115) + eg_sb(p, 24, 104) + eg_sb(p, 25, 95) + eg_sb(p, 26, 118) + eg_sb(p, 27, 101) + eg_sb(p, 28, 114) + eg_sb(p, 29, 105) + eg_sb(p, 30, 102) + eg_sb(p, 31, 105) + eg_sb(p, 32, 101) + eg_sb(p, 33, 100) + eg_sb(p, 34, 0) in 34 + (z & 0);
+  let z = eg_wr64(p, 0, 7810759489882386288) + eg_wr64(p, 8, 8391162072622527589) + eg_wr64(p, 16, 8315178071022203503) + eg_wr64(p, 24, 7594873761656364904) + eg_sb(p, 32, 101) + eg_sb(p, 33, 100) + eg_sb(p, 34, 0) in 34 + (z & 0);
 
 effect(mmap) fn eg_put_j_true(p:int) -> int =
   let z = eg_sb(p, 0, 116) + eg_sb(p, 1, 114) + eg_sb(p, 2, 117) + eg_sb(p, 3, 101) + eg_sb(p, 4, 0) in 4 + (z & 0);
@@ -1481,34 +1301,34 @@ effect(mmap) fn eg_drp_arg_step(acc:int, i:int, ctx:int) -> int =
       ) : eg_wr64(st, 0, 2))))))));
 
 effect(mmap) fn eg_put_drp_j0(p:int) -> int =
-  let z = eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 97) + eg_sb(p, 3, 99) + eg_sb(p, 4, 116) + eg_sb(p, 5, 105) + eg_sb(p, 6, 118) + eg_sb(p, 7, 101) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) in 10 + (z & 0);
+  let z = eg_wr64(p, 0, 7311146993687011963) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) in 10 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j1(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 98) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 107) + eg_sb(p, 6, 108) + eg_sb(p, 7, 111) + eg_sb(p, 8, 103) + eg_sb(p, 9, 95) + eg_sb(p, 10, 98) + eg_sb(p, 11, 121) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 34) + eg_sb(p, 16, 58) + eg_sb(p, 17, 48) + eg_sb(p, 18, 44) + eg_sb(p, 19, 34) + eg_sb(p, 20, 112) + eg_sb(p, 21, 117) + eg_sb(p, 22, 98) + eg_sb(p, 23, 108) + eg_sb(p, 24, 105) + eg_sb(p, 25, 99) + eg_sb(p, 26, 95) + eg_sb(p, 27, 100) + eg_sb(p, 28, 97) + eg_sb(p, 29, 116) + eg_sb(p, 30, 97) + eg_sb(p, 31, 95) + eg_sb(p, 32, 97) + eg_sb(p, 33, 99) + eg_sb(p, 34, 116) + eg_sb(p, 35, 105) + eg_sb(p, 36, 118) + eg_sb(p, 37, 101) + eg_sb(p, 38, 34) + eg_sb(p, 39, 58) in 40 + (z & 0);
+  let z = eg_wr64(p, 0, 8028910310274507308) + eg_wr64(p, 8, 2482439370538377063) + eg_wr64(p, 16, 7809933828283969594) + eg_wr64(p, 24, 6872902467988710249) + eg_wr64(p, 32, 4189022162657764193) in 40 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j2(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 97) + eg_sb(p, 5, 115) + eg_sb(p, 6, 111) + eg_sb(p, 7, 110) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) + eg_sb(p, 10, 34) in 11 + (z & 0);
+  let z = eg_wr64(p, 0, 7957705928737956396) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) + eg_sb(p, 10, 34) in 11 + (z & 0);
 
 effect(mmap) fn eg_put_drp_r_pub(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 117) + eg_sb(p, 2, 98) + eg_sb(p, 3, 108) + eg_sb(p, 4, 105) + eg_sb(p, 5, 99) + eg_sb(p, 6, 45) + eg_sb(p, 7, 100) + eg_sb(p, 8, 97) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) in 11 + (z & 0);
+  let z = eg_wr64(p, 0, 7218535082185880944) + eg_sb(p, 8, 97) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) in 11 + (z & 0);
 
 effect(mmap) fn eg_put_drp_r_st(p:int) -> int =
-  let z = eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 111) + eg_sb(p, 3, 100) + eg_sb(p, 4, 117) + eg_sb(p, 5, 99) + eg_sb(p, 6, 116) + eg_sb(p, 7, 105) + eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 45) + eg_sb(p, 11, 115) + eg_sb(p, 12, 116) + eg_sb(p, 13, 97) + eg_sb(p, 14, 108) + eg_sb(p, 15, 101) + eg_sb(p, 16, 45) + eg_sb(p, 17, 119) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 107) + eg_sb(p, 21, 115) + eg_sb(p, 22, 112) + eg_sb(p, 23, 97) + eg_sb(p, 24, 99) + eg_sb(p, 25, 101) + eg_sb(p, 26, 115) in 27 + (z & 0);
+  let z = eg_wr64(p, 0, 7598807827128218224) + eg_wr64(p, 8, 7308323448091927926) + eg_wr64(p, 16, 7021238724389205805) + eg_sb(p, 24, 99) + eg_sb(p, 25, 101) + eg_sb(p, 26, 115) in 27 + (z & 0);
 
 effect(mmap) fn eg_put_drp_r_no(p:int) -> int =
   let z = eg_sb(p, 0, 110) + eg_sb(p, 1, 111) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) in 4 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j3(p:int) -> int =
-  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 111) + eg_sb(p, 6, 116) + eg_sb(p, 7, 95) + eg_sb(p, 8, 117) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 100) + eg_sb(p, 12, 95) + eg_sb(p, 13, 112) + eg_sb(p, 14, 101) + eg_sb(p, 15, 114) + eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 110) + eg_sb(p, 19, 116) + eg_sb(p, 20, 34) + eg_sb(p, 21, 58) in 22 + (z & 0);
+  let z = eg_wr64(p, 0, 6878245055348485154) + eg_wr64(p, 8, 8243118247980135285) + eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 110) + eg_sb(p, 19, 116) + eg_sb(p, 20, 34) + eg_sb(p, 21, 58) in 22 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j4(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 108) + eg_sb(p, 6, 101) + eg_sb(p, 7, 95) + eg_sb(p, 8, 119) + eg_sb(p, 9, 111) + eg_sb(p, 10, 114) + eg_sb(p, 11, 107) + eg_sb(p, 12, 115) + eg_sb(p, 13, 112) + eg_sb(p, 14, 97) + eg_sb(p, 15, 99) + eg_sb(p, 16, 101) + eg_sb(p, 17, 95) + eg_sb(p, 18, 97) + eg_sb(p, 19, 99) + eg_sb(p, 20, 116) + eg_sb(p, 21, 105) + eg_sb(p, 22, 118) + eg_sb(p, 23, 101) + eg_sb(p, 24, 34) + eg_sb(p, 25, 58) in 26 + (z & 0);
+  let z = eg_wr64(p, 0, 6874019572072260140) + eg_wr64(p, 8, 7161128523522010999) + eg_wr64(p, 16, 7311146993687027557) + eg_sb(p, 24, 34) + eg_sb(p, 25, 58) in 26 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j5(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 100) + eg_sb(p, 3, 101) + eg_sb(p, 4, 108) + eg_sb(p, 5, 101) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) + eg_sb(p, 8, 100) + eg_sb(p, 9, 34) + eg_sb(p, 10, 58) in 11 + (z & 0);
+  let z = eg_wr64(p, 0, 7310579611361092140) + eg_sb(p, 8, 100) + eg_sb(p, 9, 34) + eg_sb(p, 10, 58) in 11 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j6(p:int) -> int =
-  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 100) + eg_sb(p, 3, 101) + eg_sb(p, 4, 108) + eg_sb(p, 5, 101) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) + eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 98) + eg_sb(p, 11, 121) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 34) + eg_sb(p, 16, 58) in 17 + (z & 0);
+  let z = eg_wr64(p, 0, 7310579611361092140) + eg_wr64(p, 8, 2482439370538377060) + eg_sb(p, 16, 58) in 17 + (z & 0);
 
 effect(mmap) fn eg_put_drp_j7(p:int) -> int =
   let z = eg_sb(p, 0, 125) + eg_sb(p, 1, 10) in 2 + (z & 0);
@@ -1619,89 +1439,49 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
 
 // === --offsite-needed (pure-GS zero-libc ExecCondition for de2-restic-offsite-fallback.service) ===
 effect(mmap) fn eg_put_f_on(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 111) + eg_sb(p, 3, 102) + eg_sb(p, 4, 102) + eg_sb(p, 5, 115) + eg_sb(p, 6, 105) + eg_sb(p, 7, 116) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 101) + eg_sb(p, 13, 100) + eg_sb(p, 14, 101) + eg_sb(p, 15, 100) +
-  eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 8388362664596679981) + eg_wr64(p, 8, 7234298763096763749) + eg_sb(p, 16, 0);
 
 effect(mmap) fn eg_put_on_f_bg(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 98) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 107) + eg_sb(p, 6, 117) + eg_sb(p, 7, 112) +
-  eg_sb(p, 8, 45) + eg_sb(p, 9, 103) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 8103501179102833965) + eg_sb(p, 8, 45) + eg_sb(p, 9, 103) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
 
 effect(mmap) fn eg_put_on_f_og(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 111) + eg_sb(p, 3, 102) + eg_sb(p, 4, 102) + eg_sb(p, 5, 115) + eg_sb(p, 6, 105) + eg_sb(p, 7, 116) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 103) + eg_sb(p, 11, 97) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 0);
+  eg_wr64(p, 0, 8388362664596679981) + eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 103) + eg_sb(p, 11, 97) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 0);
 
 effect(mmap) fn eg_put_on_f_ne(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 110) + eg_sb(p, 3, 111) + eg_sb(p, 4, 119) + eg_sb(p, 5, 45) + eg_sb(p, 6, 101) + eg_sb(p, 7, 112) +
-  eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8098929495889554733) + eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
 
 effect(mmap) fn eg_put_on_def_bg(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
-  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
-  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 97) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
-  eg_sb(p, 32, 47) + eg_sb(p, 33, 98) + eg_sb(p, 34, 97) + eg_sb(p, 35, 99) + eg_sb(p, 36, 107) + eg_sb(p, 37, 117) + eg_sb(p, 38, 112) + eg_sb(p, 39, 45) +
-  eg_sb(p, 40, 115) + eg_sb(p, 41, 117) + eg_sb(p, 42, 99) + eg_sb(p, 43, 99) + eg_sb(p, 44, 101) + eg_sb(p, 45, 115) + eg_sb(p, 46, 115) + eg_sb(p, 47, 46) +
-  eg_sb(p, 48, 106) + eg_sb(p, 49, 115) + eg_sb(p, 50, 111) + eg_sb(p, 51, 110) + eg_sb(p, 52, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 8315180248701297511) + eg_wr64(p, 32, 3274246033187627567) + eg_wr64(p, 40, 3347145827362764147) + eg_sb(p, 48, 106) + eg_sb(p, 49, 115) + eg_sb(p, 50, 111) + eg_sb(p, 51, 110) + eg_sb(p, 52, 0);
 
 effect(mmap) fn eg_put_on_def_og(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
-  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
-  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 97) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
-  eg_sb(p, 32, 47) + eg_sb(p, 33, 114) + eg_sb(p, 34, 101) + eg_sb(p, 35, 99) + eg_sb(p, 36, 111) + eg_sb(p, 37, 118) + eg_sb(p, 38, 101) + eg_sb(p, 39, 114) +
-  eg_sb(p, 40, 121) + eg_sb(p, 41, 45) + eg_sb(p, 42, 107) + eg_sb(p, 43, 101) + eg_sb(p, 44, 121) + eg_sb(p, 45, 45) + eg_sb(p, 46, 111) + eg_sb(p, 47, 102) +
-  eg_sb(p, 48, 102) + eg_sb(p, 49, 115) + eg_sb(p, 50, 105) + eg_sb(p, 51, 116) + eg_sb(p, 52, 101) + eg_sb(p, 53, 45) + eg_sb(p, 54, 118) + eg_sb(p, 55, 101) +
-  eg_sb(p, 56, 114) + eg_sb(p, 57, 105) + eg_sb(p, 58, 102) + eg_sb(p, 59, 105) + eg_sb(p, 60, 101) + eg_sb(p, 61, 100) + eg_sb(p, 62, 46) + eg_sb(p, 63, 106) +
-  eg_sb(p, 64, 115) + eg_sb(p, 65, 111) + eg_sb(p, 66, 110) + eg_sb(p, 67, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 8315180248701297511) + eg_wr64(p, 32, 8243124913752601135) + eg_wr64(p, 40, 7381168313699347833) + eg_wr64(p, 48, 7311080958850593638) + eg_wr64(p, 56, 7651163203671845234) + eg_sb(p, 64, 115) + eg_sb(p, 65, 111) + eg_sb(p, 66, 110) + eg_sb(p, 67, 0);
 
 effect(mmap) fn eg_put_on_hostpath(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 99) + eg_sb(p, 5, 47) + eg_sb(p, 6, 115) + eg_sb(p, 7, 121) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 47) + eg_sb(p, 10, 107) + eg_sb(p, 11, 101) + eg_sb(p, 12, 114) + eg_sb(p, 13, 110) + eg_sb(p, 14, 101) + eg_sb(p, 15, 108) +
-  eg_sb(p, 16, 47) + eg_sb(p, 17, 104) + eg_sb(p, 18, 111) + eg_sb(p, 19, 115) + eg_sb(p, 20, 116) + eg_sb(p, 21, 110) + eg_sb(p, 22, 97) + eg_sb(p, 23, 109) +
-  eg_sb(p, 24, 101) + eg_sb(p, 25, 0);
+  eg_wr64(p, 0, 8751390605029044271) + eg_wr64(p, 8, 7810770566350843763) + eg_wr64(p, 16, 7881702269307021359) + eg_sb(p, 24, 101) + eg_sb(p, 25, 0);
 
 effect(mmap) fn eg_put_on_k_sid(p:int) -> int =
-  eg_sb(p, 0, 115) + eg_sb(p, 1, 110) + eg_sb(p, 2, 97) + eg_sb(p, 3, 112) + eg_sb(p, 4, 115) + eg_sb(p, 5, 104) + eg_sb(p, 6, 111) + eg_sb(p, 7, 116) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 105) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8390039475830484595) + eg_sb(p, 8, 95) + eg_sb(p, 9, 105) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0);
 
 effect(mmap) fn eg_put_on_k_host(p:int) -> int =
   eg_sb(p, 0, 104) + eg_sb(p, 1, 111) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 0);
 
 effect(mmap) fn eg_put_on_k_gen(p:int) -> int =
-  eg_sb(p, 0, 103) + eg_sb(p, 1, 101) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 97) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 101) + eg_sb(p, 11, 112) + eg_sb(p, 12, 111) + eg_sb(p, 13, 99) + eg_sb(p, 14, 104) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 7310575239085057383) + eg_wr64(p, 8, 29382727856119652);
 
 effect(mmap) fn eg_put_on_k_vutc(p:int) -> int =
-  eg_sb(p, 0, 118) + eg_sb(p, 1, 101) + eg_sb(p, 2, 114) + eg_sb(p, 3, 105) + eg_sb(p, 4, 102) + eg_sb(p, 5, 105) + eg_sb(p, 6, 101) + eg_sb(p, 7, 100) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 97) + eg_sb(p, 10, 116) + eg_sb(p, 11, 95) + eg_sb(p, 12, 117) + eg_sb(p, 13, 116) + eg_sb(p, 14, 99) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 7234304265017255286) + eg_wr64(p, 8, 27994070155813215);
 
 effect(mmap) fn eg_put_on_k_b1(p:int) -> int =
-  eg_sb(p, 0, 108) + eg_sb(p, 1, 97) + eg_sb(p, 2, 116) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 116) + eg_sb(p, 6, 95) + eg_sb(p, 7, 115) +
-  eg_sb(p, 8, 110) + eg_sb(p, 9, 97) + eg_sb(p, 10, 112) + eg_sb(p, 11, 115) + eg_sb(p, 12, 104) + eg_sb(p, 13, 111) + eg_sb(p, 14, 116) + eg_sb(p, 15, 95) +
-  eg_sb(p, 16, 105) + eg_sb(p, 17, 100) + eg_sb(p, 18, 115) + eg_sb(p, 19, 95) + eg_sb(p, 20, 109) + eg_sb(p, 21, 97) + eg_sb(p, 22, 116) + eg_sb(p, 23, 99) +
-  eg_sb(p, 24, 104) + eg_sb(p, 25, 0);
+  eg_wr64(p, 0, 8313491476121411948) + eg_wr64(p, 8, 6878245025305616750) + eg_wr64(p, 16, 7166460029434029161) + eg_sb(p, 24, 104) + eg_sb(p, 25, 0);
 
 effect(mmap) fn eg_put_on_k_b2(p:int) -> int =
-  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 107) + eg_sb(p, 10, 101) + eg_sb(p, 11, 121) + eg_sb(p, 12, 95) + eg_sb(p, 13, 108) + eg_sb(p, 14, 111) + eg_sb(p, 15, 99) +
-  eg_sb(p, 16, 97) + eg_sb(p, 17, 108) + eg_sb(p, 18, 95) + eg_sb(p, 19, 115) + eg_sb(p, 20, 110) + eg_sb(p, 21, 97) + eg_sb(p, 22, 112) + eg_sb(p, 23, 115) +
-  eg_sb(p, 24, 104) + eg_sb(p, 25, 111) + eg_sb(p, 26, 116) + eg_sb(p, 27, 95) + eg_sb(p, 28, 109) + eg_sb(p, 29, 97) + eg_sb(p, 30, 116) + eg_sb(p, 31, 99) +
-  eg_sb(p, 32, 104) + eg_sb(p, 33, 0);
+  eg_wr64(p, 0, 8751168585283626354) + eg_wr64(p, 8, 7165064689484131167) + eg_wr64(p, 16, 8318255638763236449) + eg_wr64(p, 24, 7166460029434097512) + eg_sb(p, 32, 104) + eg_sb(p, 33, 0);
 
 effect(mmap) fn eg_put_on_k_b3(p:int) -> int =
-  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 107) + eg_sb(p, 10, 101) + eg_sb(p, 11, 121) + eg_sb(p, 12, 95) + eg_sb(p, 13, 114) + eg_sb(p, 14, 101) + eg_sb(p, 15, 109) +
-  eg_sb(p, 16, 111) + eg_sb(p, 17, 116) + eg_sb(p, 18, 101) + eg_sb(p, 19, 95) + eg_sb(p, 20, 115) + eg_sb(p, 21, 110) + eg_sb(p, 22, 97) + eg_sb(p, 23, 112) +
-  eg_sb(p, 24, 115) + eg_sb(p, 25, 104) + eg_sb(p, 26, 111) + eg_sb(p, 27, 116) + eg_sb(p, 28, 95) + eg_sb(p, 29, 109) + eg_sb(p, 30, 97) + eg_sb(p, 31, 116) +
-  eg_sb(p, 32, 99) + eg_sb(p, 33, 104) + eg_sb(p, 34, 0);
+  eg_wr64(p, 0, 8751168585283626354) + eg_wr64(p, 8, 7882832477166070623) + eg_wr64(p, 16, 8097875046789641327) + eg_wr64(p, 24, 8386104237883353203) + eg_sb(p, 32, 99) + eg_sb(p, 33, 104) + eg_sb(p, 34, 0);
 
 effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
-  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 109) + eg_sb(p, 3, 111) + eg_sb(p, 4, 116) + eg_sb(p, 5, 101) + eg_sb(p, 6, 95) + eg_sb(p, 7, 114) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 112) + eg_sb(p, 10, 111) + eg_sb(p, 11, 115) + eg_sb(p, 12, 105) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 121) + eg_sb(p, 17, 95) + eg_sb(p, 18, 111) + eg_sb(p, 19, 112) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 101) + eg_sb(p, 23, 100) +
-  eg_sb(p, 24, 95) + eg_sb(p, 25, 98) + eg_sb(p, 26, 121) + eg_sb(p, 27, 95) + eg_sb(p, 28, 114) + eg_sb(p, 29, 101) + eg_sb(p, 30, 115) + eg_sb(p, 31, 116) +
-  eg_sb(p, 32, 105) + eg_sb(p, 33, 99) + eg_sb(p, 34, 0);
+  eg_wr64(p, 0, 8241417393871349106) + eg_wr64(p, 8, 8245937438995738725) + eg_wr64(p, 16, 7234309758397669241) + eg_wr64(p, 24, 8391162072623833695) + eg_sb(p, 32, 105) + eg_sb(p, 33, 99) + eg_sb(p, 34, 0);
 
 
 effect(mmap) fn eg_on_u32(b:int, o:int) -> int =
@@ -2003,9 +1783,7 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
 // === --backup-proof-repair (pure-GS zero-libc ExecCondition for server-storage-gc-backup-proof-repair.service) ===
 /// Write NUL-terminated --backup-proof-repair CLI flag.
 effect(mmap) fn eg_put_f_bpr(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 98) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 107) + eg_sb(p, 6, 117) + eg_sb(p, 7, 112) +
-  eg_sb(p, 8, 45) + eg_sb(p, 9, 112) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 111) + eg_sb(p, 13, 102) + eg_sb(p, 14, 45) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 112) + eg_sb(p, 18, 97) + eg_sb(p, 19, 105) + eg_sb(p, 20, 114) + eg_sb(p, 21, 0);
+  eg_wr64(p, 0, 8103501179102833965) + eg_wr64(p, 8, 8227344723072938029) + eg_sb(p, 16, 101) + eg_sb(p, 17, 112) + eg_sb(p, 18, 97) + eg_sb(p, 19, 105) + eg_sb(p, 20, 114) + eg_sb(p, 21, 0);
 
 
 /// Parse CLI args for --backup-proof-repair (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
@@ -2126,8 +1904,7 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
 
 /// Write literal flag --audit-sink into buffer.
 effect(mmap) fn eg_put_f_as(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 117) + eg_sb(p, 4, 100) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 45) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 107) + eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 3275358709192142125) + eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 107) + eg_sb(p, 12, 0);
 
 /// Write literal flag --path into buffer.
 effect(mmap) fn eg_put_as_f_path(p:int) -> int =
@@ -2135,13 +1912,11 @@ effect(mmap) fn eg_put_as_f_path(p:int) -> int =
 
 /// Write literal flag --preflight into buffer.
 effect(mmap) fn eg_put_as_f_pre(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 101) + eg_sb(p, 5, 102) + eg_sb(p, 6, 108) + eg_sb(p, 7, 105) +
-  eg_sb(p, 8, 103) + eg_sb(p, 9, 104) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 7596559257364868397) + eg_sb(p, 8, 103) + eg_sb(p, 9, 104) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
 
 /// Write literal flag --append-line into buffer.
 effect(mmap) fn eg_put_as_f_line(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 112) + eg_sb(p, 4, 112) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 100) +
-  eg_sb(p, 8, 45) + eg_sb(p, 9, 108) + eg_sb(p, 10, 105) + eg_sb(p, 11, 110) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 7236833184827125037) + eg_sb(p, 8, 45) + eg_sb(p, 9, 108) + eg_sb(p, 10, 105) + eg_sb(p, 11, 110) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
 
 
 /// Track the index of the last slash byte while scanning a path buffer.
@@ -2337,183 +2112,111 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
 // ============================================================================
 /// Write literal '--gc-freezer-watchdog' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_f_gfw(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 99) + eg_sb(p, 4, 45) + eg_sb(p, 5, 102) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 122) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 45) + eg_sb(p, 13, 119) + eg_sb(p, 14, 97) + eg_sb(p, 15, 116) +
-  eg_sb(p, 16, 99) + eg_sb(p, 17, 104) + eg_sb(p, 18, 100) + eg_sb(p, 19, 111) + eg_sb(p, 20, 103) + eg_sb(p, 21, 0);
+  eg_wr64(p, 0, 7310017490303003949) + eg_wr64(p, 8, 8386115018217060965) + eg_sb(p, 16, 99) + eg_sb(p, 17, 104) + eg_sb(p, 18, 100) + eg_sb(p, 19, 111) + eg_sb(p, 20, 103) + eg_sb(p, 21, 0);
 
 /// Write literal '--policy' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_pol(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 111) + eg_sb(p, 4, 108) + eg_sb(p, 5, 105) + eg_sb(p, 6, 99) + eg_sb(p, 7, 121) +
-  eg_sb(p, 8, 0);
+  eg_wr64(p, 0, 8746950815730642221) + eg_sb(p, 8, 0);
 
 /// Write literal '--state' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_st(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 116) + eg_sb(p, 6, 101) + eg_sb(p, 7, 0);
+  eg_wr64(p, 0, 28556934562131245);
 
 /// Write literal '--manual' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_man(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 109) + eg_sb(p, 3, 97) + eg_sb(p, 4, 110) + eg_sb(p, 5, 117) + eg_sb(p, 6, 97) + eg_sb(p, 7, 108) +
-  eg_sb(p, 8, 0);
+  eg_wr64(p, 0, 7809652345778548013) + eg_sb(p, 8, 0);
 
 /// Write literal '--gc-cg' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_gc(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 99) + eg_sb(p, 4, 45) + eg_sb(p, 5, 99) + eg_sb(p, 6, 103) + eg_sb(p, 7, 0);
+  eg_wr64(p, 0, 29100969193581869);
 
 /// Write literal '--parent-cg' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_par(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 97) + eg_sb(p, 4, 114) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 116) +
-  eg_sb(p, 8, 45) + eg_sb(p, 9, 99) + eg_sb(p, 10, 103) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8389754697773231405) + eg_sb(p, 8, 45) + eg_sb(p, 9, 99) + eg_sb(p, 10, 103) + eg_sb(p, 11, 0);
 
 /// Write literal '--now-epoch' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_now(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 110) + eg_sb(p, 3, 111) + eg_sb(p, 4, 119) + eg_sb(p, 5, 45) + eg_sb(p, 6, 101) + eg_sb(p, 7, 112) +
-  eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8098929495889554733) + eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
 
 /// Write literal '/opt/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_pol(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 111) + eg_sb(p, 2, 112) + eg_sb(p, 3, 116) + eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 114) +
-  eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 114) + eg_sb(p, 11, 45) + eg_sb(p, 12, 115) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 101) + eg_sb(p, 19, 45) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 47) + eg_sb(p, 23, 112) +
-  eg_sb(p, 24, 111) + eg_sb(p, 25, 108) + eg_sb(p, 26, 105) + eg_sb(p, 27, 99) + eg_sb(p, 28, 121) + eg_sb(p, 29, 46) + eg_sb(p, 30, 121) + eg_sb(p, 31, 97) +
-  eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0);
+  eg_wr64(p, 0, 8243121340625743663) + eg_wr64(p, 8, 8245937480771200374) + eg_wr64(p, 16, 8083789150947731297) + eg_wr64(p, 24, 7023696192754773103) + eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0);
 
 /// Write literal '/var/lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_st(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
-  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
-  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 99) + eg_sb(p, 29, 45) + eg_sb(p, 30, 102) + eg_sb(p, 31, 114) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 101) + eg_sb(p, 34, 122) + eg_sb(p, 35, 101) + eg_sb(p, 36, 114) + eg_sb(p, 37, 45) + eg_sb(p, 38, 119) + eg_sb(p, 39, 97) +
-  eg_sb(p, 40, 116) + eg_sb(p, 41, 99) + eg_sb(p, 42, 104) + eg_sb(p, 43, 100) + eg_sb(p, 44, 111) + eg_sb(p, 45, 103) + eg_sb(p, 46, 46) + eg_sb(p, 47, 106) +
-  eg_sb(p, 48, 115) + eg_sb(p, 49, 111) + eg_sb(p, 50, 110) + eg_sb(p, 51, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 8243326072904442727) + eg_wr64(p, 32, 7023132113259619685) + eg_wr64(p, 40, 7651166545072644980) + eg_sb(p, 48, 115) + eg_sb(p, 49, 111) + eg_sb(p, 50, 110) + eg_sb(p, 51, 0);
 
 /// Write literal '/run/server-storage-gc/manual-freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_man(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 114) + eg_sb(p, 2, 117) + eg_sb(p, 3, 110) + eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 114) +
-  eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 114) + eg_sb(p, 11, 45) + eg_sb(p, 12, 115) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 101) + eg_sb(p, 19, 45) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 47) + eg_sb(p, 23, 109) +
-  eg_sb(p, 24, 97) + eg_sb(p, 25, 110) + eg_sb(p, 26, 117) + eg_sb(p, 27, 97) + eg_sb(p, 28, 108) + eg_sb(p, 29, 45) + eg_sb(p, 30, 102) + eg_sb(p, 31, 114) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 101) + eg_sb(p, 34, 122) + eg_sb(p, 35, 101) + eg_sb(p, 36, 0);
+  eg_wr64(p, 0, 8243121340525408815) + eg_wr64(p, 8, 8245937480771200374) + eg_wr64(p, 16, 7867616368833947489) + eg_wr64(p, 24, 8243326111463075425) + eg_sb(p, 32, 101) + eg_sb(p, 33, 101) + eg_sb(p, 34, 122) + eg_sb(p, 35, 101) + eg_sb(p, 36, 0);
 
 /// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/server-storage-gc.slice/cgroup.freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_gc(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 102) + eg_sb(p, 6, 115) + eg_sb(p, 7, 47) +
-  eg_sb(p, 8, 99) + eg_sb(p, 9, 103) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 117) + eg_sb(p, 13, 112) + eg_sb(p, 14, 47) + eg_sb(p, 15, 115) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 114) + eg_sb(p, 18, 118) + eg_sb(p, 19, 101) + eg_sb(p, 20, 114) + eg_sb(p, 21, 46) + eg_sb(p, 22, 115) + eg_sb(p, 23, 108) +
-  eg_sb(p, 24, 105) + eg_sb(p, 25, 99) + eg_sb(p, 26, 101) + eg_sb(p, 27, 47) + eg_sb(p, 28, 115) + eg_sb(p, 29, 101) + eg_sb(p, 30, 114) + eg_sb(p, 31, 118) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 114) + eg_sb(p, 34, 45) + eg_sb(p, 35, 115) + eg_sb(p, 36, 116) + eg_sb(p, 37, 111) + eg_sb(p, 38, 114) + eg_sb(p, 39, 97) +
-  eg_sb(p, 40, 103) + eg_sb(p, 41, 101) + eg_sb(p, 42, 46) + eg_sb(p, 43, 115) + eg_sb(p, 44, 108) + eg_sb(p, 45, 105) + eg_sb(p, 46, 99) + eg_sb(p, 47, 101) +
-  eg_sb(p, 48, 47) + eg_sb(p, 49, 115) + eg_sb(p, 50, 101) + eg_sb(p, 51, 114) + eg_sb(p, 52, 118) + eg_sb(p, 53, 101) + eg_sb(p, 54, 114) + eg_sb(p, 55, 45) +
-  eg_sb(p, 56, 115) + eg_sb(p, 57, 116) + eg_sb(p, 58, 111) + eg_sb(p, 59, 114) + eg_sb(p, 60, 97) + eg_sb(p, 61, 103) + eg_sb(p, 62, 101) + eg_sb(p, 63, 45) +
-  eg_sb(p, 64, 103) + eg_sb(p, 65, 99) + eg_sb(p, 66, 46) + eg_sb(p, 67, 115) + eg_sb(p, 68, 108) + eg_sb(p, 69, 105) + eg_sb(p, 70, 99) + eg_sb(p, 71, 101) +
-  eg_sb(p, 72, 47) + eg_sb(p, 73, 99) + eg_sb(p, 74, 103) + eg_sb(p, 75, 114) + eg_sb(p, 76, 111) + eg_sb(p, 77, 117) + eg_sb(p, 78, 112) + eg_sb(p, 79, 46) +
-  eg_sb(p, 80, 102) + eg_sb(p, 81, 114) + eg_sb(p, 82, 101) + eg_sb(p, 83, 101) + eg_sb(p, 84, 122) + eg_sb(p, 85, 101) + eg_sb(p, 86, 0);
+  eg_wr64(p, 0, 3419188896091173679) + eg_wr64(p, 8, 8299976287950366563) + eg_wr64(p, 16, 7814640847281353317) + eg_wr64(p, 24, 8534995789211329385) + eg_wr64(p, 32, 7021797314963272293) + eg_wr64(p, 40, 7305798935034881383) + eg_wr64(p, 48, 3274791438451569455) + eg_wr64(p, 56, 3271134372583928947) + eg_wr64(p, 64, 7305798935034880871) + eg_wr64(p, 72, 3346303644657476399) + eg_sb(p, 80, 102) + eg_sb(p, 81, 114) + eg_sb(p, 82, 101) + eg_sb(p, 83, 101) + eg_sb(p, 84, 122) + eg_sb(p, 85, 101) + eg_sb(p, 86, 0);
 
 /// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/cgroup.freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_par(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 102) + eg_sb(p, 6, 115) + eg_sb(p, 7, 47) +
-  eg_sb(p, 8, 99) + eg_sb(p, 9, 103) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 117) + eg_sb(p, 13, 112) + eg_sb(p, 14, 47) + eg_sb(p, 15, 115) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 114) + eg_sb(p, 18, 118) + eg_sb(p, 19, 101) + eg_sb(p, 20, 114) + eg_sb(p, 21, 46) + eg_sb(p, 22, 115) + eg_sb(p, 23, 108) +
-  eg_sb(p, 24, 105) + eg_sb(p, 25, 99) + eg_sb(p, 26, 101) + eg_sb(p, 27, 47) + eg_sb(p, 28, 115) + eg_sb(p, 29, 101) + eg_sb(p, 30, 114) + eg_sb(p, 31, 118) +
-  eg_sb(p, 32, 101) + eg_sb(p, 33, 114) + eg_sb(p, 34, 45) + eg_sb(p, 35, 115) + eg_sb(p, 36, 116) + eg_sb(p, 37, 111) + eg_sb(p, 38, 114) + eg_sb(p, 39, 97) +
-  eg_sb(p, 40, 103) + eg_sb(p, 41, 101) + eg_sb(p, 42, 46) + eg_sb(p, 43, 115) + eg_sb(p, 44, 108) + eg_sb(p, 45, 105) + eg_sb(p, 46, 99) + eg_sb(p, 47, 101) +
-  eg_sb(p, 48, 47) + eg_sb(p, 49, 99) + eg_sb(p, 50, 103) + eg_sb(p, 51, 114) + eg_sb(p, 52, 111) + eg_sb(p, 53, 117) + eg_sb(p, 54, 112) + eg_sb(p, 55, 46) +
-  eg_sb(p, 56, 102) + eg_sb(p, 57, 114) + eg_sb(p, 58, 101) + eg_sb(p, 59, 101) + eg_sb(p, 60, 122) + eg_sb(p, 61, 101) + eg_sb(p, 62, 0);
+  eg_wr64(p, 0, 3419188896091173679) + eg_wr64(p, 8, 8299976287950366563) + eg_wr64(p, 16, 7814640847281353317) + eg_wr64(p, 24, 8534995789211329385) + eg_wr64(p, 32, 7021797314963272293) + eg_wr64(p, 40, 7305798935034881383) + eg_wr64(p, 48, 3346303644657476399) + eg_sb(p, 56, 102) + eg_sb(p, 57, 114) + eg_sb(p, 58, 101) + eg_sb(p, 59, 101) + eg_sb(p, 60, 122) + eg_sb(p, 61, 101) + eg_sb(p, 62, 0);
 
 /// Write literal 'auto_thaw_gc_slice_after_minutes' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_k_pol(p:int) -> int =
-  eg_sb(p, 0, 97) + eg_sb(p, 1, 117) + eg_sb(p, 2, 116) + eg_sb(p, 3, 111) + eg_sb(p, 4, 95) + eg_sb(p, 5, 116) + eg_sb(p, 6, 104) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 119) + eg_sb(p, 9, 95) + eg_sb(p, 10, 103) + eg_sb(p, 11, 99) + eg_sb(p, 12, 95) + eg_sb(p, 13, 115) + eg_sb(p, 14, 108) + eg_sb(p, 15, 105) +
-  eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 95) + eg_sb(p, 19, 97) + eg_sb(p, 20, 102) + eg_sb(p, 21, 116) + eg_sb(p, 22, 101) + eg_sb(p, 23, 114) +
-  eg_sb(p, 24, 95) + eg_sb(p, 25, 109) + eg_sb(p, 26, 105) + eg_sb(p, 27, 110) + eg_sb(p, 28, 117) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
-  eg_sb(p, 32, 0);
+  eg_wr64(p, 0, 7018987972497536353) + eg_wr64(p, 8, 7596573524993990519) + eg_wr64(p, 16, 8243122676040688995) + eg_wr64(p, 24, 8315180334721887583) + eg_sb(p, 32, 0);
 
 /// Write literal '"frozen_since_epoch"' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_k_fse(p:int) -> int =
-  eg_sb(p, 0, 34) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 95) + eg_sb(p, 14, 101) + eg_sb(p, 15, 112) +
-  eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 34) + eg_sb(p, 20, 0);
+  eg_wr64(p, 0, 6876545257571509794) + eg_wr64(p, 8, 8098984393960221043) + eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 34) + eg_sb(p, 20, 0);
 
 /// Write literal 'GC_FREEZER_WATCHDOG action=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_pre(p:int) -> int =
-  eg_sb(p, 0, 71) + eg_sb(p, 1, 67) + eg_sb(p, 2, 95) + eg_sb(p, 3, 70) + eg_sb(p, 4, 82) + eg_sb(p, 5, 69) + eg_sb(p, 6, 69) + eg_sb(p, 7, 90) +
-  eg_sb(p, 8, 69) + eg_sb(p, 9, 82) + eg_sb(p, 10, 95) + eg_sb(p, 11, 87) + eg_sb(p, 12, 65) + eg_sb(p, 13, 84) + eg_sb(p, 14, 67) + eg_sb(p, 15, 72) +
-  eg_sb(p, 16, 68) + eg_sb(p, 17, 79) + eg_sb(p, 18, 71) + eg_sb(p, 19, 32) + eg_sb(p, 20, 97) + eg_sb(p, 21, 99) + eg_sb(p, 22, 116) + eg_sb(p, 23, 105) +
-  eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 61) + eg_sb(p, 27, 0);
+  eg_wr64(p, 0, 6504681456476832583) + eg_wr64(p, 8, 5207098233785897541) + eg_wr64(p, 16, 7598807740085391172) + eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 61) + eg_sb(p, 27, 0);
 
 /// Write literal 'none reason=not-frozen' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_none(p:int) -> int =
-  eg_sb(p, 0, 110) + eg_sb(p, 1, 111) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) + eg_sb(p, 4, 32) + eg_sb(p, 5, 114) + eg_sb(p, 6, 101) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 111) + eg_sb(p, 10, 110) + eg_sb(p, 11, 61) + eg_sb(p, 12, 110) + eg_sb(p, 13, 111) + eg_sb(p, 14, 116) + eg_sb(p, 15, 45) +
-  eg_sb(p, 16, 102) + eg_sb(p, 17, 114) + eg_sb(p, 18, 111) + eg_sb(p, 19, 122) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 0);
+  eg_wr64(p, 0, 7018141077793042286) + eg_wr64(p, 8, 3275365348272926579) + eg_sb(p, 16, 102) + eg_sb(p, 17, 114) + eg_sb(p, 18, 111) + eg_sb(p, 19, 122) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 0);
 
 /// Write literal 'defer reason=manual-freeze-marker' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_man(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 109) + eg_sb(p, 14, 97) + eg_sb(p, 15, 110) +
-  eg_sb(p, 16, 117) + eg_sb(p, 17, 97) + eg_sb(p, 18, 108) + eg_sb(p, 19, 45) + eg_sb(p, 20, 102) + eg_sb(p, 21, 114) + eg_sb(p, 22, 101) + eg_sb(p, 23, 101) +
-  eg_sb(p, 24, 122) + eg_sb(p, 25, 101) + eg_sb(p, 26, 45) + eg_sb(p, 27, 109) + eg_sb(p, 28, 97) + eg_sb(p, 29, 114) + eg_sb(p, 30, 107) + eg_sb(p, 31, 101) +
-  eg_sb(p, 32, 114) + eg_sb(p, 33, 0);
+  eg_wr64(p, 0, 7309940820875306340) + eg_wr64(p, 8, 7953758527526237025) + eg_wr64(p, 16, 7306371753652806005) + eg_wr64(p, 24, 7308060583107847546) + eg_sb(p, 32, 114) + eg_sb(p, 33, 0);
 
 /// Write literal 'defer reason=parent-slice-frozen' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_par(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 112) + eg_sb(p, 14, 97) + eg_sb(p, 15, 114) +
-  eg_sb(p, 16, 101) + eg_sb(p, 17, 110) + eg_sb(p, 18, 116) + eg_sb(p, 19, 45) + eg_sb(p, 20, 115) + eg_sb(p, 21, 108) + eg_sb(p, 22, 105) + eg_sb(p, 23, 99) +
-  eg_sb(p, 24, 101) + eg_sb(p, 25, 45) + eg_sb(p, 26, 102) + eg_sb(p, 27, 114) + eg_sb(p, 28, 111) + eg_sb(p, 29, 122) + eg_sb(p, 30, 101) + eg_sb(p, 31, 110) +
-  eg_sb(p, 32, 0);
+  eg_wr64(p, 0, 7309940820875306340) + eg_wr64(p, 8, 8241992202212832097) + eg_wr64(p, 16, 7163375924249128549) + eg_wr64(p, 24, 7954898935899106661) + eg_sb(p, 32, 0);
 
 /// Write literal 'defer reason=grace-period' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_grp(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 103) + eg_sb(p, 14, 114) + eg_sb(p, 15, 97) +
-  eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 45) + eg_sb(p, 19, 112) + eg_sb(p, 20, 101) + eg_sb(p, 21, 114) + eg_sb(p, 22, 105) + eg_sb(p, 23, 111) +
-  eg_sb(p, 24, 100) + eg_sb(p, 25, 0);
+  eg_wr64(p, 0, 7309940820875306340) + eg_wr64(p, 8, 7021788282567488353) + eg_wr64(p, 16, 8028073590763906403) + eg_sb(p, 24, 100) + eg_sb(p, 25, 0);
 
 /// Write literal 'auto-thaw reason=grace-expired' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_thaw(p:int) -> int =
-  eg_sb(p, 0, 97) + eg_sb(p, 1, 117) + eg_sb(p, 2, 116) + eg_sb(p, 3, 111) + eg_sb(p, 4, 45) + eg_sb(p, 5, 116) + eg_sb(p, 6, 104) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 119) + eg_sb(p, 9, 32) + eg_sb(p, 10, 114) + eg_sb(p, 11, 101) + eg_sb(p, 12, 97) + eg_sb(p, 13, 115) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) +
-  eg_sb(p, 16, 61) + eg_sb(p, 17, 103) + eg_sb(p, 18, 114) + eg_sb(p, 19, 97) + eg_sb(p, 20, 99) + eg_sb(p, 21, 101) + eg_sb(p, 22, 45) + eg_sb(p, 23, 101) +
-  eg_sb(p, 24, 120) + eg_sb(p, 25, 112) + eg_sb(p, 26, 105) + eg_sb(p, 27, 114) + eg_sb(p, 28, 101) + eg_sb(p, 29, 100) + eg_sb(p, 30, 0);
+  eg_wr64(p, 0, 7018987757749171553) + eg_wr64(p, 8, 7957705928737955959) + eg_wr64(p, 16, 7290594849293756221) + eg_sb(p, 24, 120) + eg_sb(p, 25, 112) + eg_sb(p, 26, 105) + eg_sb(p, 27, 114) + eg_sb(p, 28, 101) + eg_sb(p, 29, 100) + eg_sb(p, 30, 0);
 
 /// Write literal ' gc_frozen=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_gc(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 103) + eg_sb(p, 2, 99) + eg_sb(p, 3, 95) + eg_sb(p, 4, 102) + eg_sb(p, 5, 114) + eg_sb(p, 6, 111) + eg_sb(p, 7, 122) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 110) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8822395979054671648) + eg_sb(p, 8, 101) + eg_sb(p, 9, 110) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
 
 /// Write literal ' parent_frozen=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_par(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 112) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 101) + eg_sb(p, 5, 110) + eg_sb(p, 6, 116) + eg_sb(p, 7, 95) +
-  eg_sb(p, 8, 102) + eg_sb(p, 9, 114) + eg_sb(p, 10, 111) + eg_sb(p, 11, 122) + eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 61) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 6878243912891330592) + eg_wr64(p, 8, 17291355704226406);
 
 /// Write literal ' manual=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_man(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 109) + eg_sb(p, 2, 97) + eg_sb(p, 3, 110) + eg_sb(p, 4, 117) + eg_sb(p, 5, 97) + eg_sb(p, 6, 108) + eg_sb(p, 7, 61) +
-  eg_sb(p, 8, 0);
+  eg_wr64(p, 0, 4426019690789301536) + eg_sb(p, 8, 0);
 
 /// Write literal ' frozen_since_epoch=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_fse(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 95) + eg_sb(p, 14, 101) + eg_sb(p, 15, 112) +
-  eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 61) + eg_sb(p, 20, 0);
+  eg_wr64(p, 0, 6876545257571509792) + eg_wr64(p, 8, 8098984393960221043) + eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 61) + eg_sb(p, 20, 0);
 
 /// Write literal ' frozen_seconds=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_fs(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
-  eg_sb(p, 8, 115) + eg_sb(p, 9, 101) + eg_sb(p, 10, 99) + eg_sb(p, 11, 111) + eg_sb(p, 12, 110) + eg_sb(p, 13, 100) + eg_sb(p, 14, 115) + eg_sb(p, 15, 61) +
-  eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 6876545257571509792) + eg_wr64(p, 8, 4427993284113294707) + eg_sb(p, 16, 0);
 
 /// Write literal ' grace_seconds=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_gs(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 103) + eg_sb(p, 2, 114) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 101) + eg_sb(p, 6, 95) + eg_sb(p, 7, 115) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 99) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 100) + eg_sb(p, 13, 115) + eg_sb(p, 14, 61) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 8313474914660280096) + eg_wr64(p, 8, 17296848766067557);
 
 /// Write literal ' policy_minutes=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_pm(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 112) + eg_sb(p, 2, 111) + eg_sb(p, 3, 108) + eg_sb(p, 4, 105) + eg_sb(p, 5, 99) + eg_sb(p, 6, 121) + eg_sb(p, 7, 95) +
-  eg_sb(p, 8, 109) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 117) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 61) +
-  eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 6879639210227101728) + eg_wr64(p, 8, 4427994409496111469) + eg_sb(p, 16, 0);
 
 
 /// Append NUL-terminated ASCII string from src into out[pos..cap) with strict bounds.
@@ -2746,9 +2449,7 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, lstat, exit_group
 // ============================================================================
 /// Write literal '--state-orphan-gc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_f_sog(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 116) + eg_sb(p, 6, 101) + eg_sb(p, 7, 45) +
-  eg_sb(p, 8, 111) + eg_sb(p, 9, 114) + eg_sb(p, 10, 112) + eg_sb(p, 11, 104) + eg_sb(p, 12, 97) + eg_sb(p, 13, 110) + eg_sb(p, 14, 45) + eg_sb(p, 15, 103) +
-  eg_sb(p, 16, 99) + eg_sb(p, 17, 0);
+  eg_wr64(p, 0, 3271148666268888365) + eg_wr64(p, 8, 7434719924501639791) + eg_sb(p, 16, 99) + eg_sb(p, 17, 0);
 
 /// Write literal '--root' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_root(p:int) -> int =
@@ -2756,25 +2457,19 @@ effect(mmap) fn eg_put_sog_f_root(p:int) -> int =
 
 /// Write literal '--min-age' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_age(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 109) + eg_sb(p, 3, 105) + eg_sb(p, 4, 110) + eg_sb(p, 5, 45) + eg_sb(p, 6, 97) + eg_sb(p, 7, 103) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 0);
+  eg_wr64(p, 0, 7449285210885926189) + eg_sb(p, 8, 101) + eg_sb(p, 9, 0);
 
 /// Write literal '--now-epoch' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_now(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 110) + eg_sb(p, 3, 111) + eg_sb(p, 4, 119) + eg_sb(p, 5, 45) + eg_sb(p, 6, 101) + eg_sb(p, 7, 112) +
-  eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8098929495889554733) + eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
 
 /// Write literal '--proc-root' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_proc(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 99) + eg_sb(p, 6, 45) + eg_sb(p, 7, 114) +
-  eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8227341424588238125) + eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
 
 /// Write literal '/var/lib/server-storage-gc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_d_root(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
-  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
-  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
-  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 0);
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 0);
 
 /// Write literal '/proc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_d_proc(p:int) -> int =
@@ -2782,44 +2477,35 @@ effect(mmap) fn eg_put_sog_d_proc(p:int) -> int =
 
 /// Write literal 'STATE_ORPHAN_GC root=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_hdr(p:int) -> int =
-  eg_sb(p, 0, 83) + eg_sb(p, 1, 84) + eg_sb(p, 2, 65) + eg_sb(p, 3, 84) + eg_sb(p, 4, 69) + eg_sb(p, 5, 95) + eg_sb(p, 6, 79) + eg_sb(p, 7, 82) +
-  eg_sb(p, 8, 80) + eg_sb(p, 9, 72) + eg_sb(p, 10, 65) + eg_sb(p, 11, 78) + eg_sb(p, 12, 95) + eg_sb(p, 13, 71) + eg_sb(p, 14, 67) + eg_sb(p, 15, 32) +
-  eg_sb(p, 16, 114) + eg_sb(p, 17, 111) + eg_sb(p, 18, 111) + eg_sb(p, 19, 116) + eg_sb(p, 20, 61) + eg_sb(p, 21, 0);
+  eg_wr64(p, 0, 5931063985641182291) + eg_wr64(p, 8, 2324780307313674320) + eg_sb(p, 16, 114) + eg_sb(p, 17, 111) + eg_sb(p, 18, 111) + eg_sb(p, 19, 116) + eg_sb(p, 20, 61) + eg_sb(p, 21, 0);
 
 /// Write literal ' candidates=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_cand(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 99) + eg_sb(p, 2, 97) + eg_sb(p, 3, 110) + eg_sb(p, 4, 100) + eg_sb(p, 5, 105) + eg_sb(p, 6, 100) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 116) + eg_sb(p, 9, 101) + eg_sb(p, 10, 115) + eg_sb(p, 11, 61) + eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 7017849999419597600) + eg_sb(p, 8, 116) + eg_sb(p, 9, 101) + eg_sb(p, 10, 115) + eg_sb(p, 11, 61) + eg_sb(p, 12, 0);
 
 /// Write literal ' skipped_pid=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_skip(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 115) + eg_sb(p, 2, 107) + eg_sb(p, 3, 105) + eg_sb(p, 4, 112) + eg_sb(p, 5, 112) + eg_sb(p, 6, 101) + eg_sb(p, 7, 100) +
-  eg_sb(p, 8, 95) + eg_sb(p, 9, 112) + eg_sb(p, 10, 105) + eg_sb(p, 11, 100) + eg_sb(p, 12, 61) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 7234312004547867424) + eg_sb(p, 8, 95) + eg_sb(p, 9, 112) + eg_sb(p, 10, 105) + eg_sb(p, 11, 100) + eg_sb(p, 12, 61) + eg_sb(p, 13, 0);
 
 /// Write literal ' candidate_bytes=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_cby(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 99) + eg_sb(p, 2, 97) + eg_sb(p, 3, 110) + eg_sb(p, 4, 100) + eg_sb(p, 5, 105) + eg_sb(p, 6, 100) + eg_sb(p, 7, 97) +
-  eg_sb(p, 8, 116) + eg_sb(p, 9, 101) + eg_sb(p, 10, 95) + eg_sb(p, 11, 98) + eg_sb(p, 12, 121) + eg_sb(p, 13, 116) + eg_sb(p, 14, 101) + eg_sb(p, 15, 115) +
-  eg_sb(p, 16, 61) + eg_sb(p, 17, 0);
+  eg_wr64(p, 0, 7017849999419597600) + eg_wr64(p, 8, 8315180351699772788) + eg_sb(p, 16, 61) + eg_sb(p, 17, 0);
 
 /// Write literal ' min_age=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_min(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 109) + eg_sb(p, 2, 105) + eg_sb(p, 3, 110) + eg_sb(p, 4, 95) + eg_sb(p, 5, 97) + eg_sb(p, 6, 103) + eg_sb(p, 7, 101) +
-  eg_sb(p, 8, 61) + eg_sb(p, 9, 0);
+  eg_wr64(p, 0, 7306915982934109472) + eg_sb(p, 8, 61) + eg_sb(p, 9, 0);
 
 /// Write literal ' now_epoch=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_now(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 110) + eg_sb(p, 2, 111) + eg_sb(p, 3, 119) + eg_sb(p, 4, 95) + eg_sb(p, 5, 101) + eg_sb(p, 6, 112) + eg_sb(p, 7, 111) +
-  eg_sb(p, 8, 99) + eg_sb(p, 9, 104) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8030029596301684256) + eg_sb(p, 8, 99) + eg_sb(p, 9, 104) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
 
 /// Write literal 'CANDIDATE name=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_c(p:int) -> int =
-  eg_sb(p, 0, 67) + eg_sb(p, 1, 65) + eg_sb(p, 2, 78) + eg_sb(p, 3, 68) + eg_sb(p, 4, 73) + eg_sb(p, 5, 68) + eg_sb(p, 6, 65) + eg_sb(p, 7, 84) +
-  eg_sb(p, 8, 69) + eg_sb(p, 9, 32) + eg_sb(p, 10, 110) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 101) + eg_sb(p, 14, 61) + eg_sb(p, 15, 0);
+  eg_wr64(p, 0, 6071208854141419843) + eg_wr64(p, 8, 17281494039797829);
 
 /// Write literal ' bytes=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_b(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 98) + eg_sb(p, 2, 121) + eg_sb(p, 3, 116) + eg_sb(p, 4, 101) + eg_sb(p, 5, 115) + eg_sb(p, 6, 61) + eg_sb(p, 7, 0);
+  eg_wr64(p, 0, 17296853162353184);
 
 /// Write literal ' age=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_a(p:int) -> int =
@@ -2827,14 +2513,11 @@ effect(mmap) fn eg_put_sog_l_a(p:int) -> int =
 
 /// Write literal 'SKIP name=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_s(p:int) -> int =
-  eg_sb(p, 0, 83) + eg_sb(p, 1, 75) + eg_sb(p, 2, 73) + eg_sb(p, 3, 80) + eg_sb(p, 4, 32) + eg_sb(p, 5, 110) + eg_sb(p, 6, 97) + eg_sb(p, 7, 109) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 61) + eg_sb(p, 10, 0);
+  eg_wr64(p, 0, 7881701907940068179) + eg_sb(p, 8, 101) + eg_sb(p, 9, 61) + eg_sb(p, 10, 0);
 
 /// Write literal ' reason=live-pid-hint' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_r(p:int) -> int =
-  eg_sb(p, 0, 32) + eg_sb(p, 1, 114) + eg_sb(p, 2, 101) + eg_sb(p, 3, 97) + eg_sb(p, 4, 115) + eg_sb(p, 5, 111) + eg_sb(p, 6, 110) + eg_sb(p, 7, 61) +
-  eg_sb(p, 8, 108) + eg_sb(p, 9, 105) + eg_sb(p, 10, 118) + eg_sb(p, 11, 101) + eg_sb(p, 12, 45) + eg_sb(p, 13, 112) + eg_sb(p, 14, 105) + eg_sb(p, 15, 100) +
-  eg_sb(p, 16, 45) + eg_sb(p, 17, 104) + eg_sb(p, 18, 105) + eg_sb(p, 19, 110) + eg_sb(p, 20, 116) + eg_sb(p, 21, 0);
+  eg_wr64(p, 0, 4426598025097736736) + eg_wr64(p, 8, 7235437616625510764) + eg_sb(p, 16, 45) + eg_sb(p, 17, 104) + eg_sb(p, 18, 105) + eg_sb(p, 19, 110) + eg_sb(p, 20, 116) + eg_sb(p, 21, 0);
 
 
 /// Match ^\..*\.tmp(?:\.|$) against NUL-terminated entry name of length nlen.
@@ -3095,16 +2778,16 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
 
 /// Write literal '--disk-admission' (NUL-terminated).
 effect(mmap) fn eg_put_f_da(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 100) + eg_sb(p, 3, 105) + eg_sb(p, 4, 115) + eg_sb(p, 5, 107) + eg_sb(p, 6, 45) + eg_sb(p, 7, 97) + eg_sb(p, 8, 100) + eg_sb(p, 9, 109) + eg_sb(p, 10, 105) + eg_sb(p, 11, 115) + eg_sb(p, 12, 115) + eg_sb(p, 13, 105) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) + eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 7002371139064573229) + eg_wr64(p, 8, 7957695011165400420) + eg_sb(p, 16, 0);
 /// Write literal '--profile'.
 effect(mmap) fn eg_put_da_f_prof(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 102) + eg_sb(p, 6, 105) + eg_sb(p, 7, 108) + eg_sb(p, 8, 101) + eg_sb(p, 9, 0);
+  eg_wr64(p, 0, 7811887657498193197) + eg_sb(p, 8, 101) + eg_sb(p, 9, 0);
 /// Write literal '--proc-root'.
 effect(mmap) fn eg_put_da_f_procr(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 99) + eg_sb(p, 6, 45) + eg_sb(p, 7, 114) + eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 8227341424588238125) + eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
 /// Write literal '--cpu-online'.
 effect(mmap) fn eg_put_da_f_cpu(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 99) + eg_sb(p, 3, 112) + eg_sb(p, 4, 117) + eg_sb(p, 5, 45) + eg_sb(p, 6, 111) + eg_sb(p, 7, 110) + eg_sb(p, 8, 108) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 7957629049006927149) + eg_sb(p, 8, 108) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
 /// Write literal '--json'.
 effect(mmap) fn eg_put_da_f_json(p:int) -> int =
   eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 106) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0);
@@ -3113,49 +2796,49 @@ effect(mmap) fn eg_put_da_d_proc(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 99) + eg_sb(p, 5, 0);
 /// Write default cpu online path.
 effect(mmap) fn eg_put_da_d_cpu(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 100) + eg_sb(p, 6, 101) + eg_sb(p, 7, 118) + eg_sb(p, 8, 105) + eg_sb(p, 9, 99) + eg_sb(p, 10, 101) + eg_sb(p, 11, 115) + eg_sb(p, 12, 47) + eg_sb(p, 13, 115) + eg_sb(p, 14, 121) + eg_sb(p, 15, 115) + eg_sb(p, 16, 116) + eg_sb(p, 17, 101) + eg_sb(p, 18, 109) + eg_sb(p, 19, 47) + eg_sb(p, 20, 99) + eg_sb(p, 21, 112) + eg_sb(p, 22, 117) + eg_sb(p, 23, 47) + eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 108) + eg_sb(p, 27, 105) + eg_sb(p, 28, 110) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0);
+  eg_wr64(p, 0, 8531335224086852399) + eg_wr64(p, 8, 8320808434180383593) + eg_wr64(p, 16, 3419763063357531508) + eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 108) + eg_sb(p, 27, 105) + eg_sb(p, 28, 110) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0);
 /// Profile name 'default'.
 effect(mmap) fn eg_put_da_p_def(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 97) + eg_sb(p, 4, 117) + eg_sb(p, 5, 108) + eg_sb(p, 6, 116) + eg_sb(p, 7, 0);
+  eg_wr64(p, 0, 32770348699510116);
 /// Profile name 'recovery'.
 effect(mmap) fn eg_put_da_p_rec(p:int) -> int =
-  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) + eg_sb(p, 8, 0);
+  eg_wr64(p, 0, 8751168585283626354) + eg_sb(p, 8, 0);
 /// Profile name 'direct'.
 effect(mmap) fn eg_put_da_p_dir(p:int) -> int =
   eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 0);
 /// Profile name 'direct-stream'.
 effect(mmap) fn eg_put_da_p_dst(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 45) + eg_sb(p, 7, 115) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 8299417658566273380) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
 /// Profile name 'direct-meta'.
 effect(mmap) fn eg_put_da_p_dmt(p:int) -> int =
-  eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 45) + eg_sb(p, 7, 109) + eg_sb(p, 8, 101) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 7867072094338705764) + eg_sb(p, 8, 101) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 0);
 /// Profile name 'archive-meta'.
 effect(mmap) fn eg_put_da_p_amt(p:int) -> int =
-  eg_sb(p, 0, 97) + eg_sb(p, 1, 114) + eg_sb(p, 2, 99) + eg_sb(p, 3, 104) + eg_sb(p, 4, 105) + eg_sb(p, 5, 118) + eg_sb(p, 6, 101) + eg_sb(p, 7, 45) + eg_sb(p, 8, 109) + eg_sb(p, 9, 101) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) + eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 3271150899449524833) + eg_sb(p, 8, 109) + eg_sb(p, 9, 101) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) + eg_sb(p, 12, 0);
 /// Profile name 'backup-stream'.
 effect(mmap) fn eg_put_da_p_bst(p:int) -> int =
-  eg_sb(p, 0, 98) + eg_sb(p, 1, 97) + eg_sb(p, 2, 99) + eg_sb(p, 3, 107) + eg_sb(p, 4, 117) + eg_sb(p, 5, 112) + eg_sb(p, 6, 45) + eg_sb(p, 7, 115) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 8299413337928851810) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
 /// Profile name 'census'.
 effect(mmap) fn eg_put_da_p_cen(p:int) -> int =
   eg_sb(p, 0, 99) + eg_sb(p, 1, 101) + eg_sb(p, 2, 110) + eg_sb(p, 3, 115) + eg_sb(p, 4, 117) + eg_sb(p, 5, 115) + eg_sb(p, 6, 0);
 /// Relative path '/pressure/cpu'.
 effect(mmap) fn eg_put_da_s_pcpu(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 99) + eg_sb(p, 11, 112) + eg_sb(p, 12, 117) + eg_sb(p, 13, 0);
+  eg_wr64(p, 0, 8247625232059363375) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 99) + eg_sb(p, 11, 112) + eg_sb(p, 12, 117) + eg_sb(p, 13, 0);
 /// Relative path '/pressure/io'.
 effect(mmap) fn eg_put_da_s_pio(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 105) + eg_sb(p, 11, 111) + eg_sb(p, 12, 0);
+  eg_wr64(p, 0, 8247625232059363375) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 105) + eg_sb(p, 11, 111) + eg_sb(p, 12, 0);
 /// Relative path '/pressure/memory'.
 effect(mmap) fn eg_put_da_s_pmem(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 109) + eg_sb(p, 11, 101) + eg_sb(p, 12, 109) + eg_sb(p, 13, 111) + eg_sb(p, 14, 114) + eg_sb(p, 15, 121) + eg_sb(p, 16, 0);
+  eg_wr64(p, 0, 8247625232059363375) + eg_wr64(p, 8, 8751179541578067813) + eg_sb(p, 16, 0);
 /// Relative path '/loadavg'.
 effect(mmap) fn eg_put_da_s_load(p:int) -> int =
-  eg_sb(p, 0, 47) + eg_sb(p, 1, 108) + eg_sb(p, 2, 111) + eg_sb(p, 3, 97) + eg_sb(p, 4, 100) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 0);
+  eg_wr64(p, 0, 7455253316917750831) + eg_sb(p, 8, 0);
 /// PSI key 'some avg10='.
 effect(mmap) fn eg_put_da_k_some(p:int) -> int =
-  eg_sb(p, 0, 115) + eg_sb(p, 1, 111) + eg_sb(p, 2, 109) + eg_sb(p, 3, 101) + eg_sb(p, 4, 32) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 7455253024926953331) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
 /// PSI key 'full avg10='.
 effect(mmap) fn eg_put_da_k_full(p:int) -> int =
-  eg_sb(p, 0, 102) + eg_sb(p, 1, 117) + eg_sb(p, 2, 108) + eg_sb(p, 3, 108) + eg_sb(p, 4, 32) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+  eg_wr64(p, 0, 7455253025044329830) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
 
 /// Reject paths containing '..' traversal segment (fail-closed rc=78).
 effect(mmap) fn eg_da_has_dotdot_step(acc:int, i:int, sc:int) -> int =
@@ -3435,7 +3118,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
 // =============================================================================
 /// Write NUL-terminated literal '--git-maintenance-gc' into buffer p.
 effect(mmap) fn eg_put_f_gmgc(p:int) -> int =
-  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 105) + eg_sb(p, 4, 116) + eg_sb(p, 5, 45) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) + eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 116) + eg_sb(p, 11, 101) + eg_sb(p, 12, 110) + eg_sb(p, 13, 97) + eg_sb(p, 14, 110) + eg_sb(p, 15, 99) + eg_sb(p, 16, 101) + eg_sb(p, 17, 45) + eg_sb(p, 18, 103) + eg_sb(p, 19, 99) + eg_sb(p, 20, 0);
+  eg_wr64(p, 0, 7020317372148297005) + eg_wr64(p, 8, 7164771183969463913) + eg_sb(p, 16, 101) + eg_sb(p, 17, 45) + eg_sb(p, 18, 103) + eg_sb(p, 19, 99) + eg_sb(p, 20, 0);
 
 /// Write NUL-terminated literal '--dry-run' into buffer p.
 effect(mmap) fn eg_put_gm_dry(p:int) -> int =
