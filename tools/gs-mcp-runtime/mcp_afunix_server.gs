@@ -40,7 +40,7 @@ effect(mmap) fn m_get_ev_fd(ev:int) -> int = buf_u64(ev, 4) & 4294967295;
 
 /// Formats the /proc/self/cmdline path into the buffer.
 effect(mmap) fn m_write_cmdline_path(b:int) -> int =
-  (buf_set_byte(b, 0, 47) + buf_set_byte(b, 1, 112) + buf_set_byte(b, 2, 114) + buf_set_byte(b, 3, 111) + buf_set_byte(b, 4, 99) + buf_set_byte(b, 5, 47) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 101) + buf_set_byte(b, 8, 108) + buf_set_byte(b, 9, 102) + buf_set_byte(b, 10, 47) + buf_set_byte(b, 11, 99) + buf_set_byte(b, 12, 109) + buf_set_byte(b, 13, 100) + buf_set_byte(b, 14, 108) + buf_set_byte(b, 15, 105) + buf_set_byte(b, 16, 110) + buf_set_byte(b, 17, 101) + buf_set_byte(b, 18, 0)) & 0;
+  ((buf_set_u64(b, 0, 7310238724270485551) & 0) + (buf_set_u64(b, 8, 7596557092445447788) & 0) + (buf_set_u64(b, 16, 25966) & 0)) & 0;
 
 /// Ignores SIGPIPE so disconnected Unix clients do not terminate the server.
 effect(mmap, proc) fn m_ignore_sigpipe(act:int) -> int =
@@ -88,14 +88,14 @@ effect(mmap) fn m_write_reply(rep:int, code:int) -> int =
   ) : code == 5 ? (
     8 + ((buf_set_u64(rep, 0, 744300469206797135)) & 0)
   ) : code == 6 ? (
-    9 + ((buf_set_byte(rep, 0, 69) + buf_set_byte(rep, 1, 82) + buf_set_byte(rep, 2, 82) + buf_set_byte(rep, 3, 58) + buf_set_byte(rep, 4, 79) + buf_set_byte(rep, 5, 86) + buf_set_byte(rep, 6, 69) + buf_set_byte(rep, 7, 82) + buf_set_byte(rep, 8, 10)) & 0)
+    9 + (((buf_set_u64(rep, 0, 5928239382784004677) & 0) + buf_set_byte(rep, 8, 10)) & 0)
   ) : (
     8 + ((buf_set_u64(rep, 0, 739787991497724485)) & 0)
   );
 
 /// Writes the AF_UNIX MCP server self-test PASS line.
 effect(mmap) fn m_write_selftest_ok(b:int) -> int =
-  25 + ((buf_set_byte(b, 0, 77) + buf_set_byte(b, 1, 67) + buf_set_byte(b, 2, 80) + buf_set_byte(b, 3, 95) + buf_set_byte(b, 4, 65) + buf_set_byte(b, 5, 70) + buf_set_byte(b, 6, 85) + buf_set_byte(b, 7, 78) + buf_set_byte(b, 8, 73) + buf_set_byte(b, 9, 88) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 83) + buf_set_byte(b, 12, 69) + buf_set_byte(b, 13, 76) + buf_set_byte(b, 14, 70) + buf_set_byte(b, 15, 84) + buf_set_byte(b, 16, 69) + buf_set_byte(b, 17, 83) + buf_set_byte(b, 18, 84) + buf_set_byte(b, 19, 61) + buf_set_byte(b, 20, 80) + buf_set_byte(b, 21, 65) + buf_set_byte(b, 22, 83) + buf_set_byte(b, 23, 83) + buf_set_byte(b, 24, 10)) & 0);
+  25 + (((buf_set_u64(b, 0, 5644494954564698957) & 0) + (buf_set_u64(b, 8, 6072625008190904393) & 0) + (buf_set_u64(b, 16, 6004214541097128773) & 0) + buf_set_byte(b, 24, 10)) & 0);
 
 /// Recursively locates the first NUL byte in a buffer.
 effect(mmap) fn m_find_nul_step(found:int, idx:int, ctx:int) -> int =

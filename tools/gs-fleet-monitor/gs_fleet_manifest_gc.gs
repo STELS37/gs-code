@@ -3326,7 +3326,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, 
   let p1 = fg_ugrd_cp(pbuf, 0, pr, pl, pcfg) in
   let _0 = buf_set_u64(pbuf,p1,8247625232059363375) + buf_set_u64(pbuf, p1+2, 3415261741204071794) in
   let p2 = kind == 0 ? (let _sn = (buf_set_u64(pbuf, p1 + 10, 7696483) & 0) in p1 + 13 + (_sn & 0)) :
-           kind == 1 ? (let _sn = buf_set_byte(pbuf, p1 + 10, 105) + buf_set_byte(pbuf, p1 + 11, 111) + buf_set_byte(pbuf, p1 + 12, 0) in p1 + 12 + (_sn & 0)) :
+           kind == 1 ? (let _sn = (buf_set_u64(pbuf, p1 + 10, 28521) & 0) in p1 + 12 + (_sn & 0)) :
                        (let _sn = (buf_set_u64(pbuf, p1 + 10, 133532402673005) & 0) in p1 + 16 + (_sn & 0)) in
   let fd = sys_openat(0 - 100, pbuf + ((_0 + p2) & 0), 655360, 0) in
   fd < 0 ? (

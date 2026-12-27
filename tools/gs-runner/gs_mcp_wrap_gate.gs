@@ -22,14 +22,14 @@ effect(mmap) fn lit_gs_elf(b:int, o:int) -> int =
 effect(mmap) fn lit_dispatch(b:int, o:int) -> int = ((buf_set_u64(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
 /// Writes the --root flag literal into the buffer.
 effect(mmap) fn lit_root_flag(b:int, o:int) -> int =
-  ((bslice_put_u32_le(b, o + 0, 1869753645) + buf_set_byte(b, o + 4, 111) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 0)) & 0) + 6;
+  ((bslice_put_u32_le(b, o + 0, 1869753645) + (buf_set_u64(b, o + 4, 29807) & 0)) & 0) + 6;
 /// Writes the '.' current directory literal into the buffer.
 effect(mmap) fn lit_dot(b:int, o:int) -> int = ((buf_set_byte(b,o+0,46)+buf_set_byte(b,o+1,0)) & 0) + 1;
 /// Writes the mcp subcommand literal into the buffer.
 effect(mmap) fn lit_mcp(b:int, o:int) -> int = ((bslice_put_u32_le(b, o + 0, 7365485)) & 0) + 3;
 /// Writes the invalid-environment diagnostic literal into the buffer.
 effect(mmap) fn lit_bad_env(b:int, o:int) -> int =
-  ((buf_set_u64(b,o+0,4782629579281879879)+buf_set_u64(b,o+8,3418352462950387273)+buf_set_u64(b,o+16,7308901765107377966)+buf_set_u64(b,o+24,6878243912926062968)+buf_set_u64(b,o+32,7881139297878372208)+bslice_put_u32_le(b, o + 40, 1697542243) + buf_set_byte(b, o + 44, 108) + buf_set_byte(b, o + 45, 102) + buf_set_byte(b, o + 46, 0)) & 0) + 46;
+  ((buf_set_u64(b,o+0,4782629579281879879)+buf_set_u64(b,o+8,3418352462950387273)+buf_set_u64(b,o+16,7308901765107377966)+buf_set_u64(b,o+24,6878243912926062968)+buf_set_u64(b,o+32,7881139297878372208)+bslice_put_u32_le(b, o + 40, 1697542243) + (buf_set_u64(b, o + 44, 26220) & 0)) & 0) + 46;
 /// Writes the first MCP JSON-RPC request fixture into the buffer.
 effect(mmap) fn lit_req1(b:int, o:int) -> int =
   ((buf_set_u64(b,o+0,8102660104549704315)+buf_set_u64(b,o+8,2463519789029139043)+buf_set_u64(b,o+16,3184390330915562028)+buf_set_u64(b,o+24,2478228189380701474)+buf_set_u64(b,o+32,7019269490406400570)+buf_set_u64(b,o+40,8080069207699122540)+buf_set_u64(b,o+48,8879447494466040417)+buf_set_u64(b,o+56,8030879256857443709)+buf_set_u64(b,o+64,3612513770476171886)+buf_set_u64(b,o+72,2478221290450858030)+buf_set_u64(b,o+80,7526752396642103866)+buf_set_u64(b,o+88,7956013509033223279)+buf_set_u64(b,o+96,7021781903261573735)+buf_set_u64(b,o+104,755898280677897069)+buf_set_u64(b,o+112,8102660104549704315)+buf_set_u64(b,o+120,2463519789029139043)+buf_set_u64(b,o+128,3184953280868983340)+buf_set_u64(b,o+136,2478228189380701474)+buf_set_u64(b,o+144,3419195767971390010)+buf_set_u64(b,o+152,8080069207815643491)+buf_set_u64(b,o+160,8879447494466040417)+buf_set_u64(b,o+168,2466321564960910882)+buf_set_u64(b,o+176,8386112020011053927)+buf_set_u64(b,o+184,7454127132648829813)+buf_set_u64(b,o+192,4189037547313524085)+bslice_put_u32_le(b, o + 200, 2105376123) + buf_set_byte(b, o + 204, 10)) & 0) + 205;

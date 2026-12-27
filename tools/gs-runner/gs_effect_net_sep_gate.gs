@@ -9,7 +9,7 @@ effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Writes the bootstrap gs-seed executable path literal into the buffer.
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
-  (buf_set_u64(b,o+0,8391178552680263470)+buf_set_u64(b,o+8,8299416575328412018)+buf_set_u64(b,o+16,6860733171171091813)+bslice_put_u32_le(b, o + 24, 1697526838) + buf_set_byte(b, o + 28, 108) + buf_set_byte(b, o + 29, 102) + buf_set_byte(b, o + 30, 0)) & 0;
+  (buf_set_u64(b,o+0,8391178552680263470)+buf_set_u64(b,o+8,8299416575328412018)+buf_set_u64(b,o+16,6860733171171091813)+bslice_put_u32_le(b, o + 24, 1697526838) + (buf_set_u64(b, o + 28, 26220) & 0)) & 0;
 
 /// Writes the '--det-compile' compiler flag literal into the buffer.
 effect(mmap) fn lit_det(b:int, o:int) -> int =
@@ -91,7 +91,7 @@ effect(mmap) fn lit_p_all7_gs(b:int, o:int) -> int =
 
 /// Writes the output ELF path literal for the all-7-effects probe.
 effect(mmap) fn lit_p_all7_elf(b:int, o:int) -> int =
-  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1697527660) + buf_set_byte(b, o + 20, 108) + buf_set_byte(b, o + 21, 102) + buf_set_byte(b, o + 22, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1697527660) + (buf_set_u64(b, o + 20, 26220) & 0)) & 0;
 
 /// Writes the inline GS probe source for the allowed UDP effect case.
 effect(mmap) fn lit_s_uok(b:int, o:int) -> int =
@@ -118,7 +118,7 @@ effect(mmap) fn lit_pass(b:int, o:int) -> int = (buf_set_u64(b,o+0,5647325105647
 
 /// Writes the 'FAIL' status label literal into the output buffer.
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
-  (buf_set_u64(b,o+0,5647325105647666757)+buf_set_u64(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0)) & 0;
+  (buf_set_u64(b,o+0,5647325105647666757)+buf_set_u64(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + (buf_set_u64(b, o + 20, 15725) & 0)) & 0;
 
 /// Reads a 32-bit little-endian integer from memory buffer at offset.
 effect(mmap) fn rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;

@@ -2346,7 +2346,7 @@ fn build_slab_path(b:int, mid:int) -> int =
   let p1 = _m != 999999999 ? append_dec(b1, 5120 + slen + 2, mid) : (5120 + slen + 2) in
   let _t =
     buf_set_byte(b1, p1 + 0, 46) + buf_set_byte(b1, p1 + 1, 111) + buf_set_byte(b1, p1 + 2, 51) +
-    buf_set_byte(b1, p1 + 3, 50) + buf_set_byte(b1, p1 + 4, 115) + buf_set_byte(b1, p1 + 5, 0) in
+    (buf_set_u64(b1, p1 + 3, 29490) & 0) in
   let _ln = buf_set_u64(b1, 224, p1 + 5 - 5120) in
   sq(b1, (_t + _ln));
 
@@ -2883,7 +2883,7 @@ effect(mmap, openat, read, close)
 fn auto_imp_try_load(b:int, plen:int) -> int =
   let has_ext = (plen >= 3 && buf_byte(b, 5632 + plen - 3) == 46 && buf_byte(b, 5632 + plen - 2) == 103 && buf_byte(b, 5632 + plen - 1) == 115) ? 1 : 0 in
   let flen = has_ext == 1 ? plen : (plen + 3) in
-  let _ex = has_ext == 1 ? buf_set_byte(b, 5632 + plen, 0) : (buf_set_byte(b, 5632 + plen, 46) + buf_set_byte(b, 5632 + plen + 1, 103) + buf_set_byte(b, 5632 + plen + 2, 115) + buf_set_byte(b, 5632 + plen + 3, 0)) in
+  let _ex = has_ext == 1 ? buf_set_byte(b, 5632 + plen, 0) : ((buf_set_u64(b, 5632 + plen, 7563054) & 0)) in
   let b1 = sq(b, _ex) in
   imp_is_std_slice(b1, flen) == 1 ? b1 : (
     let h = imp_hash_buf(b1, 5632, flen) in

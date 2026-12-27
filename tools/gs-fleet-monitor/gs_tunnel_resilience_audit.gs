@@ -432,7 +432,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_p
   let l0 = tr_read_append(pbuf, fbuf, 0, 32000) in
   l0 == 0 ? (u0 & 0) : (
     let d1 = tr_wr_str(ddir, 0, pbuf, p2, sc) in
-    let u1 = buf_set_byte(ddir, d1, 46) + buf_set_byte(ddir, d1 + 1, 100) + buf_set_byte(ddir, d1 + 2, 0) in
+    let u1 = (buf_set_u64(ddir, d1, 25646) & 0) in
     let dfd = sys_openat(0 - 100, ddir, 196608, 0) in
     dfd < 0 ? (l0 + (u1 & 0)) : (
       let dn = sys_getdents64(dfd, dbuf, 65536) in
@@ -673,7 +673,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
       let _wk = iterate(cl_dir_step, 256, cl + ((_sc + _p0) & 0), 0) in
       let _jc = (buf_u64(cl, 0) == 0 && buf_u64(cl, 8) == 0) ? (
         let _j0 = buf_set_u64(cl + 896, 0, 7955998172649846063) + buf_set_u64(cl + 896, 8, 7809644666712713775) +
-                  buf_set_byte(cl + 896, 16, 99) + buf_set_byte(cl + 896, 17, 116) + buf_set_byte(cl + 896, 18, 108) + buf_set_byte(cl + 896, 19, 0) +
+                  (buf_set_u64(cl + 896, 16, 7107683) & 0) +
                   buf_set_u64(cl + 960, 0, 7887339392106638637) + buf_set_u64(cl + 960, 8, 5129948956606427949) + buf_set_byte(cl + 960, 16, 0) +
                   buf_set_u64(cl + 144, 0, 0) + buf_set_u64(cl + 768, 0, cl + 896) + buf_set_u64(cl + 768, 8, cl + 960) + buf_set_u64(cl + 768, 16, 0) in
         bslice_run_argv(cl + 896 + (_j0 & 0), cl + 768, cl + 144, cl + 136)

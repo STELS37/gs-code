@@ -225,7 +225,7 @@ effect(mem) fn build_gen_path(b:int, dst:int, store_len:int, add_tmp:int) -> int
   add_tmp == 0 ? (
     let z = buf_set_byte(b, p+10, 0) in (n0 + 10) + (w + z) * 0
   ) : (
-    let t = buf_set_byte(b, p+10, 46) + buf_set_byte(b, p+11, 116) + buf_set_byte(b, p+12, 109) + buf_set_byte(b, p+13, 112) + buf_set_byte(b, p+14, 0) in
+    let t = (buf_set_u64(b, p + 10, 1886221358) & 0) in
     (n0 + 14) + (w + t) * 0
   );
 
@@ -248,7 +248,7 @@ effect(mem) fn build_pin_path(b:int, dst:int, store_len:int, pid_off:int, pid_le
   add_tmp == 0 ? (
     let z = buf_set_byte(b, q+4, 0) in (n0 + 1 + n1 + 4) + (s0 + s1 + z) * 0
   ) : (
-    let t = buf_set_byte(b, q+4, 46) + buf_set_byte(b, q+5, 116) + buf_set_byte(b, q+6, 109) + buf_set_byte(b, q+7, 112) + buf_set_byte(b, q+8, 0) in
+    let t = (buf_set_u64(b, q + 4, 1886221358) & 0) in
     (n0 + 1 + n1 + 8) + (s0 + s1 + t) * 0
   );
 
@@ -301,7 +301,7 @@ fn build_reg_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
     let z = buf_set_byte(b, p + 13, 0) in (n0 + 13) + (s0 + z) * 0
   ) : (
     // ".tmp" (4)
-    let s1 = buf_set_byte(b, p+13, 46) + buf_set_byte(b, p+14, 116) + buf_set_byte(b, p+15, 109) + buf_set_byte(b, p+16, 112) + buf_set_byte(b, p+17, 0) in
+    let s1 = (buf_set_u64(b, p + 13, 1886221358) & 0) in
     (n0 + 17) + (s0 + s1) * 0
   );
 
@@ -311,7 +311,7 @@ fn build_blobs_dir(b:int, dst:int, store_len:int) -> int =
   let p = dst + n0 in
   // "/blobs" (6)
   let s0 = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 98) + buf_set_byte(b, p+2, 108) + buf_set_byte(b, p+3, 111) +
-           buf_set_byte(b, p+4, 98) + buf_set_byte(b, p+5, 115) + buf_set_byte(b, p+6, 0) in
+           (buf_set_u64(b, p + 4, 29538) & 0) in
   (n0 + 6) + s0 * 0;
 
 /// Builds a content-addressed blob path from `store` and `hash` inside `b[dst..]`.
@@ -320,7 +320,7 @@ fn build_blob_path(b:int, dst:int, store_len:int, hash_off:int) -> int =
   let p = dst + n0 in
   let s0 = buf_set_byte(b, p, 47) in
   let n1 = copy_buf(b, p + 1, hash_off, 16) in
-  let s1 = buf_set_byte(b, p + 17, 46) + buf_set_byte(b, p + 18, 103) + buf_set_byte(b, p + 19, 115) + buf_set_byte(b, p + 20, 0) in
+  let s1 = (buf_set_u64(b, p + 17, 7563054) & 0) in
   (n0 + 20) + (s0 + n1 + s1) * 0;
 
 /// Builds the temporary compiled ELF output path inside `b[dst..]`.
@@ -965,7 +965,7 @@ effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:in
   let out_len = buf_u64(b, 368) in
   let wr_rc = upg > 0 ? (
     let n0 = copy_buf(b, 1024, proj_off, proj_len) in
-    let t0 = buf_set_byte(b, 1024 + n0, 46) + buf_set_byte(b, 1024 + n0 + 1, 116) + buf_set_byte(b, 1024 + n0 + 2, 109) + buf_set_byte(b, 1024 + n0 + 3, 112) + buf_set_byte(b, 1024 + n0 + 4, 0) in
+    let t0 = (buf_set_u64(b, 1024 + n0, 1886221358) & 0) in
     let wf = write_file_from(b, 1024, 135168, out_len) in
     wf < 0 ? 10 : (let rn = sys_rename(b + 1024, b + proj_off) in 0 + (t0 + rn) * 0)
   ) : 0 in
@@ -993,7 +993,7 @@ effect(mem) fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, 
   let w1 = buf_set_byte(b, p + 4, 98) + buf_set_byte(b, p + 5, 115) + buf_set_byte(b, p + 6, 47) in
   let n1 = copy_buf(b, p + 7, hash_off, 16) in
   let q = p + 7 + n1 in
-  let w2 = buf_set_byte(b, q, 46) + buf_set_byte(b, q + 1, 103) + buf_set_byte(b, q + 2, 115) + buf_set_byte(b, q + 3, 0) in
+  let w2 = (buf_set_u64(b, q, 7563054) & 0) in
   n0 + 26 + (w0 + w1 + w2) * 0;
 
 /// Iteration step verifying blob existence and integrity for one registry row.

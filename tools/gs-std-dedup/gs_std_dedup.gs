@@ -1439,7 +1439,7 @@ effect(write, mmap) fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_en
     let _f8 = buf_set_byte(fw, o_hp, 40) in
     let _f9 = memcpy_b(fw + o_hp + 1, pnb, pnl) in
     let o_z = o_hp + 1 + pnl in
-    let _fa = buf_set_byte(fw, o_z, 41) + buf_set_byte(fw, o_z + 1, 59) + buf_set_byte(fw, o_z + 2, 0) in
+    let _fa = (buf_set_u64(fw, o_z, 15145) & 0) in
     (o_z + 2) + ((_f0 + _f1 + _f2 + _f3 + _f4 + _f5 + _f6 + _f7 + _f8 + _f9 + _fa) & 0)
   ) in
   let _fl = buf_set_u64(ed, 32, fwd_len) in

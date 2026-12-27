@@ -54,7 +54,7 @@ effect(mmap) fn s_shard_prefix(p:int) -> int =
 
 /// Write shard config path suffix literal into buffer p.
 effect(mmap) fn s_shard_suffix(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 46) in let _1 = buf_set_byte(p, 1, 106) in let _2 = buf_set_byte(p, 2, 115) in let _3 = buf_set_byte(p, 3, 111) in let _4 = buf_set_byte(p, 4, 110) in let _5 = buf_set_byte(p, 5, 0) in 5;
+  let _0 = (buf_set_u64(p, 0, 474316237358) & 0) in 5;
 
 /// Write xray executable path literal into buffer p.
 effect(mmap) fn s_xray_bin(p:int) -> int =
@@ -90,7 +90,7 @@ effect(mmap) fn s_selftest(p:int) -> int =
 
 /// Write --verify CLI flag literal into buffer p.
 effect(mmap) fn s_verify(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 118) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 114) in let _3 = buf_set_byte(p, 3, 105) in let _4 = buf_set_byte(p, 4, 102) in let _5 = buf_set_byte(p, 5, 121) in let _6 = buf_set_byte(p, 6, 0) in 6;
+  let _0 = (buf_set_u64(p, 0, 133480762729846) & 0) in 6;
 
 /// Write missing-file marker literal into buffer p.
 effect(mmap) fn s_missing(p:int) -> int =

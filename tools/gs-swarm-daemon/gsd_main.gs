@@ -41,7 +41,7 @@ effect(mmap) fn gp_write_cmdline_path(b:int) -> int =
   (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
    buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
    buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 99)+buf_set_byte(b, 12, 109)+buf_set_byte(b, 13, 100)+buf_set_byte(b, 14, 108)+
-   buf_set_byte(b, 15, 105)+buf_set_byte(b, 16, 110)+buf_set_byte(b, 17, 101)+buf_set_byte(b, 18, 0)) & 0;
+   (buf_set_u64(b, 15, 6647401) & 0)) & 0;
 
 /// Installs a SIG_IGN handler for SIGPIPE so disconnected clients do not kill gsd.
 effect(mmap, proc) fn gp_ignore_sigpipe(act:int) -> int =
@@ -490,7 +490,7 @@ effect(mmap) fn gp_write_environ_path(b:int) -> int =
   (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
    buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
    buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 101)+buf_set_byte(b, 12, 110)+buf_set_byte(b, 13, 118)+buf_set_byte(b, 14, 105)+
-   buf_set_byte(b, 15, 114)+buf_set_byte(b, 16, 111)+buf_set_byte(b, 17, 110)+buf_set_byte(b, 18, 0)) & 0;
+   (buf_set_u64(b, 15, 7237490) & 0)) & 0;
 
 /// Checks whether LISTEN_FDS=1 appears at offset i in /proc/self/environ.
 effect(mmap) fn gp_match_listen_fds1(b:int, off:int, n:int) -> int =
