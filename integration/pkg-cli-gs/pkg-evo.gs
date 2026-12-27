@@ -1,7 +1,6 @@
 // Consolidated domain module: integration/pkg-cli-gs/pkg-evo.gs
 
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
-import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 import "integration/pkg-cli-gs/pkg_cli_evo_common.gs"
 

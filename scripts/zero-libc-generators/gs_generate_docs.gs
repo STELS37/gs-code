@@ -1,4 +1,3 @@
-import "std/slice.gs"
 import "std/hash_io.gs"
 import "std/arena.gs"
 import "std/codec_json.gs"

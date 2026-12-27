@@ -1,5 +1,4 @@
 // Shared zero-libc helpers for integration/pkg-cli-gs/{gs_pkg_cli,pkg-evo}.gs (salt=95301)
-import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 
 effect(mmap)

@@ -1,4 +1,3 @@
-import "std/slice.gs"
 import "gs_verify_io_common.gs"
 
 // tools/gs-canon/gs_verify_e2e_triad.gs — Pure-GS zero-libc E2E triad verifier.
