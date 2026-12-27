@@ -141,41 +141,20 @@ fn w22_gs_impact_197516_copy_b_step(acc:int, k:int, b:int) -> int =
   let w = buf_set_byte(b, dst + k, buf_byte(b, s + k)) in
   acc + w * 0;
 
-/// Compares one 8-byte word pair between query slice and table entry.
-fn gs_impact_eq_u64_step(acc:int, k:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let s = bslice_get_u32_le(b, 352) in
-  let ent = bslice_get_u32_le(b, 360) in
-  let o = k * 8 in
-  buf_u64(b, s + o) == buf_u64(b, ent + 1 + o) ? 1 : 0;
-
 /// Returns 1 if slice [abs_s, len) matches symbol table entry ent.
 fn match_entry(b:int, abs_s:int, len:int, ent:int) -> int =
   buf_byte(b, ent) != len ? 0 :
-  len <= 0 ? 1 :
-  buf_byte(b, abs_s) != buf_byte(b, ent + 1) ? 0 :
-  len == 1 ? 1 :
   let u0 = bslice_put_u32_le(b, 352, abs_s) in
   let u1 = bslice_put_u32_le(b, 360, ent) in
-  let q = len / 8 in
-  let ok8 = q > 0 ? iterate(gs_impact_eq_u64_step, q + (u0 + u1) * 0, 1, b) : (1 + (u0 + u1) * 0) in
-  ok8 == 0 ? 0 :
-  let tail_off = q * 8 in
-  let rem = len - tail_off in
-  rem <= 0 ? 1 :
-  let u2 = bslice_put_u32_le(b, 352, abs_s + tail_off) in
-  let u3 = bslice_put_u32_le(b, 360, ent + tail_off) in
-  iterate(w22_gs_impact_197516_eq_step, rem + (u2 + u3) * 0, 1, b);
+  iterate(w22_gs_impact_197516_eq_step, len + (u0 + u1) * 0, 1, b);
 
 /// Checks table entry i for a match against query slice.
 fn find_tbl_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let base = bslice_get_u32_le(b, 368) in
-  let ent = base + i * 64 in
-  let len = bslice_get_u32_le(b, 432) in
-  buf_byte(b, ent) != len ? acc :
   let abs_s = bslice_get_u32_le(b, 424) in
-  match_entry(b, abs_s, len, ent) == 1 ? i : acc;
+  let len = bslice_get_u32_le(b, 432) in
+  match_entry(b, abs_s, len, base + i * 64) == 1 ? i : acc;
 
 /// Looks up slice [abs_s, len) in table [base, cnt) and returns index or -1.
 fn tbl_lookup_abs(b:int, base:int, cnt:int, abs_s:int, len:int) -> int =
