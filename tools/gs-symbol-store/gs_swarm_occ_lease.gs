@@ -358,12 +358,8 @@ effect(mmap, fs_rw, fs_ro) fn occ_wal_write_atomic(b:int, path_ptr:int, wal_buf:
   let plen = occ_cstr_len(path_ptr) in
   let tmp_ptr = b + 4096 in
   let c0 = occ_copy_bytes(b, tmp_ptr, path_ptr, plen) in
-  let t0 = buf_set_byte(tmp_ptr, plen + (c0 & 0), 46) in
-  let t1 = buf_set_byte(tmp_ptr, plen + 1, 116) in
-  let t2 = buf_set_byte(tmp_ptr, plen + 2, 109) in
-  let t3 = buf_set_byte(tmp_ptr, plen + 3, 112) in
-  let t4 = buf_set_byte(tmp_ptr, plen + 4, 0) in
-  let fd = sys_openat(0 - 100, tmp_ptr + ((t0 + t1 + t2 + t3 + t4) & 0), 655937, 384) in
+  let t0 = buf_set_u64(tmp_ptr, plen + (c0 & 0), 1886221358) in
+  let fd = sys_openat(0 - 100, tmp_ptr + (t0 & 0), 655937, 384) in
   fd < 0 ? 6 :
   (let nw = sys_write(fd, wal_buf, wal_len) in
    let fs = sys_fsync(fd) in
@@ -760,16 +756,12 @@ effect(mmap) fn occ_is_digit(ch:int) -> int =
 //   >=0: valid seg_XXXX.jsonl index (0..255)
 /// Parses a numeric segment index from a WAL segment filename.
 effect(mmap) fn occ_parse_seg_name(p:int) -> int =
-  (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 101 &&
-   buf_byte(p, 2) == 103 && buf_byte(p, 3) == 95) ?
+  (buf_u64(p, 0) & 4294967295) == 1600611699 ?
     ((occ_is_digit(buf_byte(p, 4)) == 1 &&
       occ_is_digit(buf_byte(p, 5)) == 1 &&
       occ_is_digit(buf_byte(p, 6)) == 1 &&
       occ_is_digit(buf_byte(p, 7)) == 1 &&
-      buf_byte(p, 8) == 46 && buf_byte(p, 9) == 106 &&
-      buf_byte(p, 10) == 115 && buf_byte(p, 11) == 111 &&
-      buf_byte(p, 12) == 110 && buf_byte(p, 13) == 108 &&
-      buf_byte(p, 14) == 0) ?
+      (buf_u64(p, 8) & 72057594037927935) == 119221572037166) ?
         (let idx = (buf_byte(p, 4) - 48) * 1000 +
                    (buf_byte(p, 5) - 48) * 100 +
                    (buf_byte(p, 6) - 48) * 10 +
@@ -1756,10 +1748,7 @@ effect(mmap) fn occ_snap_write_magic(hdr:int) -> int =
 
 /// Validates the snapshot file magic header bytes.
 effect(mmap) fn occ_snap_magic_ok(hdr:int) -> int =
-  (buf_byte(hdr, 0) == 71 && buf_byte(hdr, 1) == 83 &&
-   buf_byte(hdr, 2) == 83 && buf_byte(hdr, 3) == 78 &&
-   buf_byte(hdr, 4) == 65 && buf_byte(hdr, 5) == 80 &&
-   buf_byte(hdr, 6) == 48 && buf_byte(hdr, 7) == 49) ? 1 : 0;
+  buf_u64(hdr, 0) == 3544421148157760327 ? 1 : 0;
 
 /// Exports the full OCC shard table to a snapshot file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_export(b:int, path_ptr:int) -> int =
@@ -1911,22 +1900,11 @@ effect(mmap) fn occ_is_backpressure_selftest(p:int) -> int =
 
 /// Writes the delta-snapshot magic header into buf.
 effect(mmap) fn occ_delta_write_magic(hdr:int) -> int =
-  let w0 = buf_set_byte(hdr, 0, 71) in
-  let w1 = buf_set_byte(hdr, 1, 83) in
-  let w2 = buf_set_byte(hdr, 2, 83) in
-  let w3 = buf_set_byte(hdr, 3, 78) in
-  let w4 = buf_set_byte(hdr, 4, 65) in
-  let w5 = buf_set_byte(hdr, 5, 80) in
-  let w6 = buf_set_byte(hdr, 6, 48) in
-  let w7 = buf_set_byte(hdr, 7, 50) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+  buf_set_u64(hdr, 0, 3616478742195688263) & 0;
 
 /// Validates the delta-snapshot magic header bytes.
 effect(mmap) fn occ_delta_magic_ok(hdr:int) -> int =
-  (buf_byte(hdr, 0) == 71 && buf_byte(hdr, 1) == 83 &&
-   buf_byte(hdr, 2) == 83 && buf_byte(hdr, 3) == 78 &&
-   buf_byte(hdr, 4) == 65 && buf_byte(hdr, 5) == 80 &&
-   buf_byte(hdr, 6) == 48 && buf_byte(hdr, 7) == 50) ? 1 : 0;
+  buf_u64(hdr, 0) == 3616478742195688263 ? 1 : 0;
 
 /// Runs the combined full-snapshot plus delta replay flow.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_full_plus_delta(b:int, path_ptr:int) -> int =
