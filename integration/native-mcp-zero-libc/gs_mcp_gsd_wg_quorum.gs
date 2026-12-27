@@ -355,30 +355,12 @@ fn wq_emit_kv_u64(buf:int, c0:int, c1:int, c2:int, v:int) -> int =
 effect(mmap, write)
 /// Emit the quorum verification OK summary line with tree heads `tha` and `thc`.
 fn wq_emit_ok_summary(buf:int, tha:int, thc:int) -> int =
-  let a0 = buf_set_byte(buf, 0, 87) in let a1 = buf_set_byte(buf, 1, 71) in
-  let a2 = buf_set_byte(buf, 2, 95) in let a3 = buf_set_byte(buf, 3, 81) in
-  let a4 = buf_set_byte(buf, 4, 85) in let a5 = buf_set_byte(buf, 5, 79) in
-  let a6 = buf_set_byte(buf, 6, 82) in let a7 = buf_set_byte(buf, 7, 85) in
-  let a8 = buf_set_byte(buf, 8, 77) in let a9 = buf_set_byte(buf, 9, 95) in
-  let a10 = buf_set_byte(buf, 10, 79) in let a11 = buf_set_byte(buf, 11, 75) in
-  let a12 = buf_set_byte(buf, 12, 32) in let a13 = buf_set_byte(buf, 13, 101) in
-  let a14 = buf_set_byte(buf, 14, 112) in let a15 = buf_set_byte(buf, 15, 61) in
-  let a16 = buf_set_byte(buf, 16, 49) in let a17 = buf_set_byte(buf, 17, 32) in
-  let a18 = buf_set_byte(buf, 18, 113) in let a19 = buf_set_byte(buf, 19, 114) in
-  let a20 = buf_set_byte(buf, 20, 109) in let a21 = buf_set_byte(buf, 21, 61) in
-  let a22 = buf_set_byte(buf, 22, 51) in let a23 = buf_set_byte(buf, 23, 32) in
-  let a24 = buf_set_byte(buf, 24, 116) in let a25 = buf_set_byte(buf, 25, 101) in
-  let a26 = buf_set_byte(buf, 26, 114) in let a27 = buf_set_byte(buf, 27, 109) in
-  let a28 = buf_set_byte(buf, 28, 61) in let a29 = buf_set_byte(buf, 29, 50) in
-  let a30 = buf_set_byte(buf, 30, 32) in let a31 = buf_set_byte(buf, 31, 107) in
-  let a32 = buf_set_byte(buf, 32, 101) in let a33 = buf_set_byte(buf, 33, 112) in
-  let a34 = buf_set_byte(buf, 34, 61) in let a35 = buf_set_byte(buf, 35, 50) in
-  let a36 = buf_set_byte(buf, 36, 32) in let a37 = buf_set_byte(buf, 37, 110) in
-  let a38 = buf_set_byte(buf, 38, 101) in let a39 = buf_set_byte(buf, 39, 103) in
-  let a40 = buf_set_byte(buf, 40, 61) in let a41 = buf_set_byte(buf, 41, 51) in
-  let a42 = buf_set_byte(buf, 42, 32) in let a43 = buf_set_byte(buf, 43, 102) in
-  let a44 = buf_set_byte(buf, 44, 100) in let a45 = buf_set_byte(buf, 45, 61) in
-  let a46 = buf_set_byte(buf, 46, 48) in let a47 = buf_set_byte(buf, 47, 32) in
+  let a0 = buf_set_u64(buf, 0, 6148063669170161495) in
+  let a8 = buf_set_u64(buf, 8, 4427149623082049357) in
+  let a16 = buf_set_u64(buf, 16, 2320265773306683441) in
+  let a24 = buf_set_u64(buf, 24, 7719225000723637620) in
+  let a32 = buf_set_u64(buf, 32, 7450482243115249765) in
+  let a40 = buf_set_u64(buf, 40, 2319421309515215677) in
   let a48 = buf_set_byte(buf, 48, 116) in let a49 = buf_set_byte(buf, 49, 104) in
   let a50 = buf_set_byte(buf, 50, 99) in let a51 = buf_set_byte(buf, 51, 61) in
   let end = wq_put_u64_dec(buf, 52, thc, buf + 128, buf + 192) in
@@ -694,10 +676,7 @@ fn wq_selftest(mem:int) -> int =
   let sa = mem + 64 in
   let a1 = wq_fill_sa_loopback(sa, 39422) in
   let p = mem + 128 in
-  let b0 = buf_set_byte(p, 0, 47) in let b1 = buf_set_byte(p, 1, 116) in
-  let b2 = buf_set_byte(p, 2, 109) in let b3 = buf_set_byte(p, 3, 112) in
-  let b4 = buf_set_byte(p, 4, 47) in let b5 = buf_set_byte(p, 5, 103) in
-  let b6 = buf_set_byte(p, 6, 115) in let b7 = buf_set_byte(p, 7, 95) in
+  let b0 = buf_set_u64(p, 0, 6877954509372224559) in
   let b8 = buf_set_byte(p, 8, 119) in let b9 = buf_set_byte(p, 9, 113) in
   let b10 = buf_set_byte(p, 10, 46) in let b11 = buf_set_byte(p, 11, 98) in
   let b12 = buf_set_byte(p, 12, 105) in let b13 = buf_set_byte(p, 13, 110) in
