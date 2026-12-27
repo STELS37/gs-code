@@ -34,20 +34,26 @@ import "std/slice.gs"
 //   131072..4325375   txlog read buffer (4 MiB)
 //   4325376..21102591 pack.log read buffer (16 MiB)
 
+/// Writes an unsigned byte v at offset off in arena buffer b.
 effect(mmap) fn pb_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
+/// Reads an unsigned byte at offset off from arena buffer b.
 effect(mmap) fn pb_ub(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
+/// Reads a 64-bit integer at offset off from arena buffer b.
 effect(mmap) fn pb_u64(b:int, off:int) -> int = buf_u64(b, off);
 
+/// Reads a little-endian 32-bit unsigned integer at offset off from arena buffer b.
 effect(mmap) fn pb_u32(b:int, off:int) -> int =
   (pb_ub(b, off) |
    (pb_ub(b, off + 1) << 8) |
    (pb_ub(b, off + 2) << 16) |
    (pb_ub(b, off + 3) << 24));
 
+/// Writes a 64-bit integer v at offset off in arena buffer b.
 effect(mmap) fn pb_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
+/// Fold step that copies one byte from a CLI argument into the arena buffer.
 effect(mmap) fn pb_copy_argv_step(pos:int, i:int, ctx:int) -> int =
   let b = pb_u64(ctx, 0) in
   let idx = pb_u64(ctx, 8) in
@@ -62,6 +68,7 @@ effect(mmap) fn pb_copy_argv_step(pos:int, i:int, ctx:int) -> int =
       (let _s = pb_sb(b, dst + pos, c) in
        pos + 1 + (_s & 0)));
 
+/// Copies CLI argument idx into dst up to max_len bytes and NUL-terminates it.
 effect(mmap) fn pb_copy_argv(b:int, idx:int, dst:int, max_len:int) -> int =
   let ctx = 40960 in
   let _w0 = pb_put_u64(b, ctx, b) in
@@ -72,10 +79,12 @@ effect(mmap) fn pb_copy_argv(b:int, idx:int, dst:int, max_len:int) -> int =
   let _z = pb_sb(b, dst + len, 0) in
   len + (_z & 0);
 
+/// Appends byte ch at buf+pos in arena buffer b and returns pos+1.
 effect(mmap) fn pb_app_c(b:int, buf:int, pos:int, ch:int) -> int =
   let _w = pb_sb(b, buf + pos, ch) in
   pos + 1 + (_w & 0);
 
+/// Fold step that appends one byte from a source string into the destination buffer.
 effect(mmap) fn pb_app_bytes_step(pos:int, i:int, ctx:int) -> int =
   let b = pb_u64(ctx, 0) in
   let src = pb_u64(ctx, 8) in
@@ -86,6 +95,7 @@ effect(mmap) fn pb_app_bytes_step(pos:int, i:int, ctx:int) -> int =
     c == 0 ? (let _d = pb_sb(ctx, 24, 1) in pos + (_d & 0)) :
              (let _s = pb_sb(b, dst + pos, c) in pos + 1 + (_s & 0)));
 
+/// Appends NUL-terminated string src to dst+pos and returns the new position.
 effect(mmap) fn pb_app_cstr(b:int, dst:int, pos:int, src:int) -> int =
   let ctx = 41024 in
   let _w0 = pb_put_u64(b, ctx, b) in
@@ -94,13 +104,16 @@ effect(mmap) fn pb_app_cstr(b:int, dst:int, pos:int, src:int) -> int =
   let _w3 = pb_sb(b, ctx + 24, 0) in
   iterate(pb_app_bytes_step, 4096, pos, b + ctx + ((_w0 + _w1 + _w2 + _w3) & 0));
 
+/// Returns nonzero when the NUL-terminated strings at offsets a and c are equal.
 effect(mmap) fn pb_streq(b:int, a:int, c:int) -> int = bslice_cstr_eq(b + a, b + c, 64);
 
+/// Appends one output byte ch to the buffered stdout area in arena b.
 effect(mmap) fn pb_out_c(b:int, ch:int) -> int =
   let p = pb_u64(b, 48) in
   let _w = pb_sb(b, 32768 + p, ch) in
   pb_put_u64(b, 48, p + 1 + (_w & 0));
 
+/// Writes n little-endian bytes from word w at offset off in arena buffer b.
 effect(mmap) fn pb_sb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = pb_sb(b, off, w & 255) in
   let z1 = n > 1 ? pb_sb(b, off + 1, (w >> 8) & 255) : z0 in
@@ -111,6 +124,7 @@ effect(mmap) fn pb_sb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? pb_sb(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? pb_sb(b, off + 7, (w >> 56) & 255) : z6;
 
+/// Appends n little-endian bytes from word w to the buffered stdout area.
 effect(mmap) fn pb_out_pack8(b:int, w:int, n:int) -> int =
   let z0 = pb_out_c(b, w & 255) in
   let z1 = n > 1 ? pb_out_c(b, (w >> 8) & 255) : z0 in
@@ -121,11 +135,13 @@ effect(mmap) fn pb_out_pack8(b:int, w:int, n:int) -> int =
   let z6 = n > 6 ? pb_out_c(b, (w >> 48) & 255) : z5 in
   n > 7 ? pb_out_c(b, (w >> 56) & 255) : z6;
 
+/// Appends NUL-terminated string src to the buffered stdout area.
 effect(mmap) fn pb_out_str(b:int, src:int) -> int =
   let p = pb_u64(b, 48) in
   let p2 = pb_app_cstr(b, 32768, p, src) in
   pb_put_u64(b, 48, p2);
 
+/// Fold step that extracts one decimal digit while formatting a 64-bit unsigned integer.
 effect(mmap) fn pb_out_dig_step(acc:int, _i:int, ctx:int) -> int =
   let b = pb_u64(ctx, 0) in
   let v = pb_u64(ctx, 8) in
@@ -136,11 +152,13 @@ effect(mmap) fn pb_out_dig_step(acc:int, _i:int, ctx:int) -> int =
     let _u = pb_put_u64(ctx, 8, q) in
     acc + 1 + ((_w + _u) & 0));
 
+/// Fold step that emits extracted decimal digits to buffered stdout in forward order.
 effect(mmap) fn pb_out_rev_step(b:int, i:int, n:int) -> int =
   let ch = pb_ub(b, 41200 + (n - 1 - i)) in
   let _w = pb_out_c(b, ch) in
   b + (_w & 0);
 
+/// Formats unsigned 64-bit integer v in decimal to the buffered stdout area.
 effect(mmap) fn pb_out_u64(b:int, v:int) -> int =
   v == 0 ? pb_out_c(b, 48) : (
     let ctx = 41152 in
@@ -150,11 +168,13 @@ effect(mmap) fn pb_out_u64(b:int, v:int) -> int =
     let _r = n > 0 ? iterate(pb_out_rev_step, n, b, n) : b in
     _r & 0);
 
+/// Writes the buffered stdout contents to fd 1 and resets the output cursor.
 effect(mmap, write) fn pb_out_flush(b:int) -> int =
   let n = pb_u64(b, 48) in
   n > 0 ? sys_write(1, b + 32768, n) : 0;
 
 // Write constant ASCII strings into buffer 41300+
+/// Writes the 'verify-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_verify_pack(b:int, off:int) -> int =
   // "verify-pack\0"
   let p = pb_app_c(b, off, 0, 118) in
@@ -170,6 +190,7 @@ effect(mmap) fn pb_wstr_verify_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 107) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'verify-ckp' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_verify_ckp(b:int, off:int) -> int =
   // "verify-ckp\0"
   let p = pb_app_c(b, off, 0, 118) in
@@ -184,6 +205,7 @@ effect(mmap) fn pb_wstr_verify_ckp(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 112) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'commit-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_commit_pack(b:int, off:int) -> int =
   // "commit-pack\0"
   let p = pb_app_c(b, off, 0, 99) in
@@ -199,6 +221,7 @@ effect(mmap) fn pb_wstr_commit_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 107) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'replay-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_replay_pack(b:int, off:int) -> int =
   // "replay-pack\0"
   let p = pb_app_c(b, off, 0, 114) in
@@ -214,6 +237,7 @@ effect(mmap) fn pb_wstr_replay_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 107) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'gsd-op' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_gsd_op(b:int, off:int) -> int =
   // "gsd-op\0"
   let p = pb_app_c(b, off, 0, 103) in
@@ -224,6 +248,7 @@ effect(mmap) fn pb_wstr_gsd_op(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 112) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'batch-commit-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_batch_commit_pack(b:int, off:int) -> int =
   // "batch-commit-pack\0"
   let p = pb_app_c(b, off, 0, 98) in
@@ -245,6 +270,7 @@ effect(mmap) fn pb_wstr_batch_commit_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 107) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'materialize-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_materialize_pack(b:int, off:int) -> int =
   // "materialize-pack\0"
   let p = pb_app_c(b, off, 0, 109) in
@@ -265,6 +291,7 @@ effect(mmap) fn pb_wstr_materialize_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 107) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the 'xnode' command/path literal at offset off.
 effect(mmap) fn pb_wstr_xnode(b:int, off:int) -> int =
   // "--xnode\0"
   let p = pb_app_c(b, off, 0, 45) in
@@ -276,6 +303,7 @@ effect(mmap) fn pb_wstr_xnode(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 101) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the DAG pack binary path literal at offset off.
 effect(mmap) fn pb_wstr_dag_pack(b:int, off:int) -> int =
   // "/txlog/pack.log\0"
   let p = pb_app_c(b, off, 0, 47) in
@@ -295,6 +323,7 @@ effect(mmap) fn pb_wstr_dag_pack(b:int, off:int) -> int =
   let p = pb_app_c(b, off, p, 103) in
   pb_app_c(b, off, p, 0);
 
+/// Writes the DAG transaction helper path literal at offset off.
 effect(mmap) fn pb_wstr_dag_tx(b:int, off:int) -> int =
   // "/txlog/txlog.jsonl\0"
   let p = pb_app_c(b, off, 0, 47) in
@@ -318,6 +347,7 @@ effect(mmap) fn pb_wstr_dag_tx(b:int, off:int) -> int =
   pb_app_c(b, off, p, 0);
 
 // File read loop (handles partial reads cleanly up to max_bytes)
+/// Fold step that reads one chunk from an open file descriptor into the arena buffer.
 effect(mmap, read) fn pb_read_all_step(acc:int, _i:int, ctx:int) -> int =
   let b = pb_u64(ctx, 0) in
   let fd = pb_u64(ctx, 8) in
@@ -330,6 +360,7 @@ effect(mmap, read) fn pb_read_all_step(acc:int, _i:int, ctx:int) -> int =
     let n = sys_read(fd, b + dst + acc, chunk) in
     n <= 0 ? (let _d = pb_sb(ctx, 32, 1) in acc + (_d & 0)) : (acc + n));
 
+/// Opens path_off read-only and reads up to max_bytes into dst_off.
 effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:int, max_bytes:int) -> int =
   let fd = sys_openat(0 - 100, b + path_off, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -344,6 +375,7 @@ effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:i
     tot + (_c & 0));
 
 // Walk pack.log framed records
+/// Fold step that scans pack records and updates validation counters.
 effect(mmap) fn pb_pack_scan_step(b:int, _i:int) -> int =
   pb_u64(b, 24) != 0 ? b : (
     let pos = pb_u64(b, 0) in
@@ -359,10 +391,12 @@ effect(mmap) fn pb_pack_scan_step(b:int, _i:int) -> int =
              let _c = pb_put_u64(b, 16, pb_u64(b, 16) + 1) in
              b + ((_p + _c) & 0))))));
 
+/// Fold step that counts newline characters in the loaded buffer slice.
 effect(mmap) fn pb_count_nl_step(cnt:int, i:int, b:int) -> int =
   let ch = pb_ub(b, 131072 + i) in
   ch == 10 ? (cnt + 1) : cnt;
 
+/// Verifies a pack file structure and emits a JSON summary.
 effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? 2 : (
@@ -409,6 +443,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack(b:int) -> int =
       err != 0 ? 1 : (parity != 1 ? 3 : 0)));
 
 // Exact match of gsd_loop_server.gs ge_s02_mix64 & ge_s02_auth_tag
+/// Applies a 64-bit SplitMix-style mixing transformation to value x.
 fn pb_mix64(x:int) -> int =
   let a = (x ^ ((x >> 30) & 17179869183)) in
   let b = a * 2654435761 in
@@ -416,9 +451,11 @@ fn pb_mix64(x:int) -> int =
   let d = c * 2246822519 in
   d ^ ((d >> 31) & 8589934591);
 
+/// Computes a keyed 64-bit authentication tag from key, challenge, and state.
 fn pb_auth_tag(key:int, chal:int, st:int) -> int =
   pb_mix64(pb_mix64(key ^ chal) ^ (st + 9973));
 
+/// Verifies a checkpoint file and its authentication tag, emitting JSON status.
 effect(mmap, openat, read, write, close) fn pb_cmd_verify_ckp(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -459,6 +496,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_ckp(b:int) -> int =
         ok == 1 ? 0 : 3)));
 
 // Copy argv[start..] into argv pointer array starting at slot `slot_base` and string arena at 49152+
+/// Fold step that packs child process argv pointers into the execve array.
 effect(mmap) fn pb_pack_argv_step(str_pos:int, i:int, b:int) -> int =
   let src_idx = pb_u64(b, 72) + i in
   let slot = pb_u64(b, 80) + i in
@@ -466,6 +504,7 @@ effect(mmap) fn pb_pack_argv_step(str_pos:int, i:int, b:int) -> int =
   let _wp = pb_put_u64(b, 21102592 + slot * 8, b + 21233664 + str_pos) in
   str_pos + len + 1 + (_wp & 0);
 
+/// Forks and executes bin_ptr with prepared argv, waiting for its exit status.
 effect(mmap, proc, exit_group) fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? 1 : (
@@ -477,6 +516,7 @@ effect(mmap, proc, exit_group) fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
       let st = pb_u32(b, 40960) in
       ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + (_w & 0)));
 
+/// Delegates pack commit execution to the external DAG pack binary.
 effect(mmap, proc, exit_group) fn pb_cmd_commit_pack(b:int) -> int =
   let argc = cli_argc() in
   (argc < 7 || argc >= 16382) ? 2 : (
@@ -493,6 +533,7 @@ effect(mmap, proc, exit_group) fn pb_cmd_commit_pack(b:int) -> int =
     let _pn = pb_put_u64(b2, 21102592 + (2 + rem) * 8, 0) in
     pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 21233664));
 
+/// Delegates pack replay execution to the external DAG pack binary.
 effect(mmap, proc, exit_group) fn pb_cmd_replay_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -506,6 +547,7 @@ effect(mmap, proc, exit_group) fn pb_cmd_replay_pack(b:int) -> int =
     let _p3 = pb_put_u64(b, 21102616, 0) in
     pb_fork_exec_wait(b + ((_e0 + l1 + _s1 + _p0 + _p1 + _p2 + _p3) & 0), b + 21233664));
 
+/// Dispatches a gsd-op bridge command to the configured DAG helper binary.
 effect(mmap, proc, exit_group) fn pb_cmd_gsd_op(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? 2 : (
@@ -532,9 +574,11 @@ effect(mmap, proc, exit_group) fn pb_cmd_gsd_op(b:int) -> int =
 //   23340000..23340511  command string literals
 // =========================================================================
 
+/// Reads a little-endian 32-bit lane word from the Keccak state buffer.
 effect(mmap) fn pb_pk_get32(b:int, o:int) -> int =
   pb_ub(b, o) | (pb_ub(b, o + 1) << 8) | (pb_ub(b, o + 2) << 16) | (pb_ub(b, o + 3) << 24);
 
+/// Writes a little-endian 32-bit lane word into the Keccak state buffer.
 effect(mmap) fn pb_pk_put32(b:int, o:int, v:int) -> int =
   let _0 = pb_sb(b, o, v & 255) in
   let _1 = pb_sb(b, o + 1, (v >> 8) & 255) in
@@ -542,12 +586,15 @@ effect(mmap) fn pb_pk_put32(b:int, o:int, v:int) -> int =
   let _3 = pb_sb(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Writes a split lo/hi 64-bit lane into the Keccak state buffer.
 effect(mmap) fn pb_pk_put64(b:int, o:int, lo:int, hi:int) -> int =
   (pb_pk_put32(b, o, lo) + pb_pk_put32(b, o + 4, hi)) & 0;
 
+/// Logically shifts a 32-bit word right by n bits.
 fn pb_pk_shr32(x:int, n:int) -> int =
   n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
 
+/// Computes the low 32-bit word of a 64-bit left rotation by n bits.
 fn pb_pk_rotl_lo(lo:int, hi:int, n:int) -> int =
   let a = lo & 4294967295 in
   let c = hi & 4294967295 in
@@ -556,8 +603,10 @@ fn pb_pk_rotl_lo(lo:int, hi:int, n:int) -> int =
   n < 32 ? (((a << n) | pb_pk_shr32(c, 32 - n)) & 4294967295) :
   (((c << (n - 32)) | pb_pk_shr32(a, 64 - n)) & 4294967295);
 
+/// Computes the high 32-bit word of a 64-bit left rotation by n bits.
 fn pb_pk_rotl_hi(lo:int, hi:int, n:int) -> int = pb_pk_rotl_lo(hi, lo, n);
 
+/// Returns the Keccak rho rotation offset for state coordinates (x, y).
 fn pb_pk_rho(x:int, y:int) -> int =
   x == 0 ? (y == 0 ? 0 : y == 1 ? 36 : y == 2 ? 3 : y == 3 ? 41 : 18) :
   x == 1 ? (y == 0 ? 1 : y == 1 ? 44 : y == 2 ? 10 : y == 3 ? 45 : 2) :
@@ -565,15 +614,18 @@ fn pb_pk_rho(x:int, y:int) -> int =
   x == 3 ? (y == 0 ? 28 : y == 1 ? 55 : y == 2 ? 25 : y == 3 ? 21 : 56) :
   (y == 0 ? 27 : y == 1 ? 20 : y == 2 ? 39 : y == 3 ? 8 : 14);
 
+/// Returns the destination lane index for the Keccak pi permutation at (x, y).
 fn pb_pk_pi_lane(x:int, y:int) -> int =
   let nx = y in
   let raw = 2 * x + 3 * y in
   let ny = raw - 5 * (raw >= 20 ? 4 : raw >= 15 ? 3 : raw >= 10 ? 2 : raw >= 5 ? 1 : 0) in
   ny * 5 + nx;
 
+/// Rotates a 64-bit integer x left by n bits.
 fn pb_rotl64(x:int, n:int) -> int =
   n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
+/// Initializes the 24 Keccak-f[1600] round constants in buffer kb.
 effect(mmap) fn pb_pk_init_rc(kb:int) -> int =
   let _0 = pb_put_u64(kb, 440, 1) in
   let _1 = pb_put_u64(kb, 448, 32898) in
@@ -601,10 +653,12 @@ effect(mmap) fn pb_pk_init_rc(kb:int) -> int =
   let _23 = pb_put_u64(kb, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
 
+/// Fold step that zeroes one word at pointer offset i.
 effect(mmap) fn pb_pk_zero_step(acc:int, i:int, ptr:int) -> int =
   let _z = pb_sb(ptr, i, 0) in
   acc + (_z & 0);
 
+/// Executes one Keccak-f[1600] round r on state buffer kb.
 effect(mmap) fn pb_pk_round_step(acc:int, r:int, kb:int) -> int =
   // Theta: C[x] = A[x,0] ^ A[x,1] ^ A[x,2] ^ A[x,3] ^ A[x,4]
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
@@ -678,6 +732,7 @@ effect(mmap) fn pb_pk_round_step(acc:int, r:int, kb:int) -> int =
   let _a24 = pb_put_u64(kb2, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
+/// Executes four unrolled Keccak-f[1600] rounds starting at index r4.
 effect(mmap) fn pb_pk_round_4x(acc:int, r4:int, b:int) -> int =
   let r = r4 * 4 in
   let a0 = pb_pk_round_step(acc, r, b) in
@@ -685,8 +740,10 @@ effect(mmap) fn pb_pk_round_4x(acc:int, r4:int, b:int) -> int =
   let a2 = pb_pk_round_step(a1, r + 2, b) in
   pb_pk_round_step(a2, r + 3, b);
 
+/// Applies the full 24-round Keccak-f[1600] permutation to state buffer kb.
 effect(mmap) fn pb_keccak_f1600(kb:int) -> int = iterate(pb_pk_round_4x, 6, 0, kb);
 
+/// Absorbs one byte v into the PQC sponge state buffer b.
 effect(mmap) fn pb_pqc_abs_byte(b:int, v:int) -> int =
   let kb = b + 23300000 in
   let pos = pb_u64(b, 23301200) in
@@ -697,16 +754,19 @@ effect(mmap) fn pb_pqc_abs_byte(b:int, v:int) -> int =
     pb_put_u64(b, 23301200, 0) + (_f & 0)
   ) : (pb_put_u64(b, 23301200, np) + (_x & 0));
 
+/// Fold step that absorbs one buffer byte into the PQC sponge state.
 effect(mmap) fn pb_pqc_abs_buf_step(acc:int, i:int, b:int) -> int =
   let v = pb_ub(b, 23320000 + i) in
   let _a = pb_pqc_abs_byte(b, v) in
   acc + (_a & 0);
 
+/// Fold step that absorbs one key byte into the PQC sponge state.
 effect(mmap) fn pb_pqc_abs_key_step(acc:int, i:int, b:int) -> int =
   let v = pb_ub(b, 23301000 + i) in
   let _a = pb_pqc_abs_byte(b, v) in
   acc + (_a & 0);
 
+/// Absorbs a 64-bit integer val in little-endian byte order into the sponge state.
 effect(mmap) fn pb_pqc_abs_u64_le(b:int, val:int) -> int =
   let _0 = pb_pqc_abs_byte(b, val & 255) in
   let _1 = pb_pqc_abs_byte(b, (val >> 8) & 255) in
@@ -718,6 +778,7 @@ effect(mmap) fn pb_pqc_abs_u64_le(b:int, val:int) -> int =
   let _7 = pb_pqc_abs_byte(b, (val >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// XOR-absorbs a 136-byte SHAKE256 rate block into Keccak state kb and permutes.
 effect(mmap) fn pb_pqc_abs_blk136(kb:int, src:int) -> int =
   let _0  = pb_put_u64(kb, 0,   buf_u64(kb, 0)   ^ buf_u64(src, 0)) in
   let _1  = pb_put_u64(kb, 8,   buf_u64(kb, 8)   ^ buf_u64(src, 8)) in
@@ -739,18 +800,21 @@ effect(mmap) fn pb_pqc_abs_blk136(kb:int, src:int) -> int =
   let z = (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0 in
   pb_keccak_f1600(kb + z);
 
+/// Fold step that absorbs one full 136-byte block of pack input.
 effect(mmap) fn pb_pqc_blk_step(off:int, _i:int, b:int) -> int =
   let end = buf_u64(b, 23301224) in
   off + 136 > end ? off : (
     let _f = pb_pqc_abs_blk136(b + 23300000, b + 23320000 + off) in
     off + 136 + (_f & 0));
 
+/// Fold step that absorbs remaining tail bytes into the sponge state.
 effect(mmap) fn pb_pqc_tail_step(off:int, _i:int, b:int) -> int =
   let end = buf_u64(b, 23301224) in
   off >= end ? off : (
     let _a = pb_pqc_abs_byte(b, pb_ub(b, 23320000 + off)) in
     off + 1 + (_a & 0));
 
+/// Fold step that absorbs bytes until the input cursor is aligned to a block boundary.
 effect(mmap) fn pb_pqc_align_step(off:int, _i:int, b:int) -> int =
   let end = buf_u64(b, 23301224) in
   let pos = buf_u64(b, 23301200) in
@@ -758,6 +822,7 @@ effect(mmap) fn pb_pqc_align_step(off:int, _i:int, b:int) -> int =
     let _a = pb_pqc_abs_byte(b, pb_ub(b, 23320000 + off)) in
     off + 1 + (_a & 0));
 
+/// Fold step that streams pack file chunks from fd through the PQC sponge.
 effect(mmap, read) fn pb_pqc_stream_step(done:int, _i:int, b:int) -> int =
   done != 0 ? 1 : (
     let fd = buf_u64(b, 23301216) in
@@ -771,6 +836,7 @@ effect(mmap, read) fn pb_pqc_stream_step(done:int, _i:int, b:int) -> int =
       let _o3 = iterate(pb_pqc_tail_step, 136, o2, b0) in
       0 + (_o3 & 0)));
 
+/// Computes the keyed PQC SHAKE256 MAC over the pack stream from fd.
 effect(mmap, read) fn pb_pqc_compute_pack_mac(b:int, fd:int) -> int =
   let kb = b + 23300000 in
   let _z = iterate(pb_pk_zero_step, 200, 0, kb) in
@@ -794,13 +860,16 @@ effect(mmap, read) fn pb_pqc_compute_pack_mac(b:int, fd:int) -> int =
   let _f = pb_keccak_f1600(kb + ((_l + _x0 + _x1) & 0)) in
   plen + (_f & 0);
 
+/// Fold step that copies one byte of the computed PQC tag into the output buffer.
 effect(mmap) fn pb_pqc_copy_tag_step(acc:int, i:int, b:int) -> int =
   let _s = pb_sb(b, 23301116 + i, pb_ub(b, 23300000 + i)) in
   acc + (_s & 0);
 
+/// Fold step that accumulates constant-time XOR differences between expected and computed tags.
 effect(mmap) fn pb_pqc_cmp_tag_step(diff:int, i:int, b:int) -> int =
   diff | (pb_ub(b, 23301116 + i) ^ pb_ub(b, 23300000 + i));
 
+/// Emits the JSON result for PQC pack signing or verification.
 effect(mmap, write) fn pb_pqc_emit_json(b:int, is_verify:int, plen:int, ok:int) -> int =
   let _z = pb_put_u64(b, 48, 0) in
   let _6 = pb_out_pack8(b, 9634068797792891, 7) in
@@ -825,22 +894,26 @@ effect(mmap, write) fn pb_pqc_emit_json(b:int, is_verify:int, plen:int, ok:int) 
   let _v = pb_out_c(b, 10) in
   pb_out_flush(b + ((_z + _6 + _7 + _m_u0 + _m + _n + _o + _p + _q + _r + _s + _t + _u + _v) & 0));
 
+/// Writes the 'sign-pack' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_sign_pack(b:int, off:int) -> int =
   let _9_u0 = pb_sb_pack8(b, off + 0, 7161128222923909491, 8) in
   let _9 = pb_sb_pack8(b, off + 8, 107, 2) in
   off + 9;
 
+/// Writes the 'verify-pack-pqc' subcommand string literal at offset off.
 effect(mmap) fn pb_wstr_verify_pack_pqc(b:int, off:int) -> int =
   let _15_u0 = pb_sb_pack8(b, off + 0, 8083250386962638198, 8) in
   let _15 = pb_sb_pack8(b, off + 8, 27990749306643297, 8) in
   off + 15;
 
+/// Writes the PQC pack signature sidecar path suffix literal at offset off.
 effect(mmap) fn pb_wstr_dag_pqc(b:int, off:int) -> int =
   let _15_u0 = pb_sb_pack8(b, off + 0, 8083793584412193839, 8) in
   let _15 = pb_sb_pack8(b, off + 8, 27990749323420513, 8) in
   off + 15;
 
 
+/// Computes and writes a keyed PQC MAC signature sidecar for a pack file.
 effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -868,6 +941,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
             let _em = pb_pqc_emit_json(b + (_oc & 0), 0, plen, 1) in
             0 + (_em & 0))))));
 
+/// Verifies a pack file against its keyed PQC MAC signature sidecar.
 effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -921,10 +995,12 @@ effect(mmap)
 
 
 
+/// Initializes the Keccak round constant table used by the ML-DSA path.
 fn md_init_rc(b:int) -> int = pb_pk_init_rc(b);
 
 effect(mmap)
 
+/// Fold step that computes the Keccak theta parity column x.
 fn md_theta_step(acc:int, x:int, b:int) -> int =
   let o = x * 8 in
   let lo = md_g32(b, o) ^ md_g32(b, o + 40) ^ md_g32(b, o + 80) ^ md_g32(b, o + 120) ^ md_g32(b, o + 160) in
@@ -932,6 +1008,7 @@ fn md_theta_step(acc:int, x:int, b:int) -> int =
   let _p = md_p64(b, 200 + o, lo, hi) in
   acc + (_p & 0);
 
+/// Applies the Keccak rho rotation and pi lane permutation for (x, y).
 effect(mmap) fn md_rhopi_lane(b:int, x:int, y:int, dlo:int, dhi:int) -> int =
   let src = (y * 5 + x) * 8 in
   let alo = md_g32(b, src) ^ dlo in
@@ -940,6 +1017,7 @@ effect(mmap) fn md_rhopi_lane(b:int, x:int, y:int, dlo:int, dhi:int) -> int =
   let dst = 240 + md_pi_lane(x, y) * 8 in
   md_p64(b, dst, md_rotl_lo(alo, ahi, sh), md_rotl_hi(alo, ahi, sh));
 
+/// Fold step that applies rho and pi across a Keccak state column x.
 effect(mmap) fn md_rhopi_col_step(acc:int, x:int, b:int) -> int =
   let px = x == 0 ? 4 : x - 1 in
   let nx = x == 4 ? 0 : x + 1 in
@@ -952,6 +1030,7 @@ effect(mmap) fn md_rhopi_col_step(acc:int, x:int, b:int) -> int =
   let _4 = md_rhopi_lane(b, x, 4, dlo, dhi) in
   acc + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+/// Computes the Keccak chi nonlinear step for lane (r, x).
 effect(mmap) fn md_chi_lane(b:int, r:int, x:int) -> int =
   let x1 = x == 4 ? 0 : x + 1 in
   let x2 = x >= 3 ? x - 3 : x + 2 in
@@ -962,6 +1041,7 @@ effect(mmap) fn md_chi_lane(b:int, r:int, x:int) -> int =
   let hi = md_g32(b, ia + 4) ^ ((md_g32(b, ib + 4) ^ 4294967295) & md_g32(b, ic + 4)) in
   md_p64(b, (r + x) * 8, lo, hi);
 
+/// Fold step that applies the Keccak chi step across row y.
 effect(mmap) fn md_chi_step(acc:int, y:int, b:int) -> int =
   let r = y * 5 in
   let _0 = md_chi_lane(b, r, 0) in
@@ -971,6 +1051,7 @@ effect(mmap) fn md_chi_step(acc:int, y:int, b:int) -> int =
   let _4 = md_chi_lane(b, r, 4) in
   acc + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+/// Executes one Keccak round r for the ML-DSA sponge buffer b.
 effect(mmap) fn md_round_step(acc:int, r:int, b:int) -> int =
   let a1 = iterate(md_theta_step, 5, acc, b) in
   let a2 = iterate(md_rhopi_col_step, 5, a1, b) in
@@ -979,6 +1060,7 @@ effect(mmap) fn md_round_step(acc:int, r:int, b:int) -> int =
   let _i = md_p64(b, 0, md_g32(b, 0) ^ md_g32(b, rc_o), md_g32(b, 4) ^ md_g32(b, rc_o + 4)) in
   a3 + (_i & 0);
 
+/// Applies the full 24-round Keccak-f[1600] permutation for ML-DSA hashing.
 effect(mmap) fn keccak_f1600(b:int) -> int = pb_keccak_f1600(b);
 
 // Streaming sponge using control regs:
@@ -1090,6 +1172,7 @@ effect(mmap)
 
 
 
+/// Generates an ML-DSA signature over the prepared message digest in buffer b.
 fn mldsa_sign(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
@@ -1127,6 +1210,7 @@ effect(mmap)
 
 
 
+/// Verifies an ML-DSA signature against the public key and digest in buffer b.
 fn mldsa_verify(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
@@ -1164,66 +1248,81 @@ fn mldsa_verify(b:int) -> int =
     let diff = iterate(vf_cmp_c_step, clen, 0, b) in
     diff == 0 ? 1 : 0));
 
+/// Writes the 'sign-pack-mldsa' subcommand string literal at offset o.
 effect(mmap) fn pb_md_wstr_sign(b:int, o:int) -> int =
   let _0 = pb_put_u64(b, o, 7161128222923909491) in // "sign-pac"
   let _1 = pb_put_u64(b, o + 8, 27429947893951851) in // "k-mldsa\0"
   (_0 + _1) & 0;
 
+/// Writes the 'verify-pack-mldsa' subcommand string literal at offset o.
 effect(mmap) fn pb_md_wstr_verify(b:int, o:int) -> int =
   let _0 = pb_put_u64(b, o, 8083250386962638198) in // "verify-p"
   let _1 = pb_put_u64(b, o + 8, 8314890028202025825) in // "ack-mlds"
   let _2a = pb_sb(b, o + 16, 97) in let _2 = pb_sb(b, o + 17, 0) in // "a\0"
   (_0 + _1 + _2) & 0;
 
+/// Writes the ML-DSA signature file suffix literal at offset o.
 effect(mmap) fn pb_md_wstr_pqc_file(b:int, o:int) -> int =
   let _0 = pb_put_u64(b, o, 8083793584412193839) in // "/txlog/p"
   let _1 = pb_put_u64(b, o + 8, 8314890028218803041) in // "ack.mlds"
   let _2a = pb_sb(b, o + 16, 97) in let _2 = pb_sb(b, o + 17, 0) in // "a\0"
   (_0 + _1 + _2) & 0;
 
+/// Fold step that copies one digest byte from arena b into ML-DSA buffer mb.
 effect(mmap) fn pb_md_copy_dig_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = md_sb(mb, 3136 + i, pb_ub(b, 23300900 + i)) in
   acc + (_0 & 0);
 
+/// Copies the message digest from arena b into ML-DSA scratch buffer mb.
 effect(mmap) fn pb_md_copy_d(b:int, mb:int) -> int =
   iterate(pb_md_copy_dig_step, 32, 0, b, mb);
 
+/// Fold step that zeroes one byte of the ML-DSA randomness buffer in mb.
 effect(mmap) fn pb_md_zero_rnd_step(acc:int, i:int, mb:int) -> int =
   let _0 = md_sb(mb, 3104 + i, 0) in
   acc + (_0 & 0);
 
+/// Fold step that copies one key byte from arena b into ML-DSA buffer mb.
 effect(mmap) fn pb_md_copy_key_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = md_sb(mb, 3072 + i, pb_ub(b, 23301000 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that copies one randomness byte from arena b into ML-DSA buffer mb.
 effect(mmap) fn pb_md_copy_rnd_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = md_sb(mb, 3104 + i, pb_ub(b, 23301032 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that compares public key bytes between arena b and ML-DSA buffer mb.
 effect(mmap) fn pb_md_pk_cmp_step(acc:int, i:int, b:int, mb:int) -> int =
   acc | (md_u8(mb, 6144 + i) ^ pb_ub(b, 23350016 + i));
 
+/// Fold step that copies generated public key bytes from mb to output buffer b.
 effect(mmap) fn pb_md_pk_to_out_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = pb_sb(b, 23350016 + i, md_u8(mb, 6144 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that copies generated signature bytes from mb to output buffer b.
 effect(mmap) fn pb_md_sig_to_out_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = pb_sb(b, 23351968 + i, md_u8(mb, 14336 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that loads input public key bytes from arena b into mb.
 effect(mmap) fn pb_md_pk_from_in_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = md_sb(mb, 6144 + i, pb_ub(b, 23350016 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that loads input signature bytes from arena b into mb.
 effect(mmap) fn pb_md_sig_from_in_step(acc:int, i:int, b:int, mb:int) -> int =
   let _0 = md_sb(mb, 14336 + i, pb_ub(b, 23351968 + i)) in
   acc + (_0 & 0);
 
+/// Fold step that copies one byte of the 32-byte digest into buffer b.
 effect(mmap) fn pb_md_copy_dig32_step(acc:int, i:int, b:int) -> int =
   let _s = pb_sb(b, 23300900 + i, pb_ub(b, 23300000 + i)) in
   acc + (_s & 0);
 
 // Domain-separated SHAKE256(b"GSPQM65\0" + pack_bytes + pack_len_le64) -> b+23300900 (32 B)
+/// Streams pack file descriptor fd to compute its 32-byte Keccak digest.
 effect(mmap, read) fn pb_md_compute_digest(b:int, fd:int) -> int =
   let kb = b + 23300000 in
   let _z = iterate(pb_pk_zero_step, 200, 0, kb) in
@@ -1243,6 +1342,7 @@ effect(mmap, read) fn pb_md_compute_digest(b:int, fd:int) -> int =
   let _cp = iterate(pb_md_copy_dig32_step, 32, 0, b0 + (_f & 0)) in
   plen + (_cp & 0);
 
+/// Emits the JSON result for ML-DSA pack signing or verification.
 effect(mmap, write) fn pb_md_emit_json(b:int, is_ver:int, plen:int, ok:int) -> int =
   let _r = pb_put_u64(b, 48, 0) in
   let _6 = pb_out_pack8(b, 9634068797792891, 7) in
@@ -1274,6 +1374,7 @@ effect(mmap, write) fn pb_md_emit_json(b:int, is_ver:int, plen:int, ok:int) -> i
   let _fl = pb_out_flush(b + ((_c4 + _c9) & 0)) in
   _fl & 0;
 
+/// Signs a pack file using ML-DSA and writes its signature artifact.
 effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -1311,6 +1412,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int
             let _em = pb_md_emit_json(b + (_oc & 0), 0, plen, 1) in
             0 + (_em & 0))))));
 
+/// Verifies a pack file against its ML-DSA signature and public key.
 effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
@@ -1349,6 +1451,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
             let _em = pb_md_emit_json(b, 1, plen, ok) in
             (ok == 1 ? 0 : 3) + (_em & 0))))));
 
+/// Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(33554432) in
   let argc = cli_argc() in
