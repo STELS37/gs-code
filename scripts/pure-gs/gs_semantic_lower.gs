@@ -142,7 +142,7 @@ fn eq_l4(b:int, a:int, al:int) -> int =
 
 /// Compare equality for l5 (b, a, al) -> int.
 fn eq_l5(b:int, a:int, al:int) -> int =
-  (al == 16 && buf_byte(b, a + 0) == 58 && buf_byte(b, a + 1) == 58 && buf_byte(b, a + 2) == 99 && buf_byte(b, a + 3) == 97 && buf_byte(b, a + 4) == 110 && buf_byte(b, a + 5) == 95 && buf_byte(b, a + 6) == 116 && buf_byte(b, a + 7) == 114 && buf_byte(b, a + 8) == 97 && buf_byte(b, a + 9) == 110 && buf_byte(b, a + 10) == 115 && buf_byte(b, a + 11) == 105 && buf_byte(b, a + 12) == 116 && buf_byte(b, a + 13) == 105 && buf_byte(b, a + 14) == 111 && buf_byte(b, a + 15) == 110) ? 1 : 0;
+  (al == 16 && buf_u64(b, a) == 8247321745307155002 && buf_u64(b, a + 8) == 7957695015293251169) ? 1 : 0;
 
 /// Compare equality for l6 (b, a, al) -> int.
 fn eq_l6(b:int, a:int, al:int) -> int =
@@ -158,27 +158,27 @@ fn st_l8(b:int, a:int, al:int) -> int =
 
 /// St l9 (b, a, al) -> int.
 fn st_l9(b:int, a:int, al:int) -> int =
-  (al >= 8 && buf_byte(b, a + 0) == 105 && buf_byte(b, a + 1) == 110 && buf_byte(b, a + 2) == 105 && buf_byte(b, a + 3) == 116 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 97 && buf_byte(b, a + 6) == 108 && buf_byte(b, a + 7) == 32) ? 1 : 0;
+  (al >= 8 && buf_u64(b, a) == 2336349412250971753) ? 1 : 0;
 
 /// St l10 (b, a, al) -> int.
 fn st_l10(b:int, a:int, al:int) -> int =
-  (al >= 8 && buf_byte(b, a + 0) == 105 && buf_byte(b, a + 1) == 110 && buf_byte(b, a + 2) == 105 && buf_byte(b, a + 3) == 116 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 97 && buf_byte(b, a + 6) == 108 && buf_byte(b, a + 7) == 9) ? 1 : 0;
+  (al >= 8 && buf_u64(b, a) == 679024749378629225) ? 1 : 0;
 
 /// St l11 (b, a, al) -> int.
 fn st_l11(b:int, a:int, al:int) -> int =
-  (al >= 9 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 101 && buf_byte(b, a + 2) == 114 && buf_byte(b, a + 3) == 109 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 110 && buf_byte(b, a + 6) == 97 && buf_byte(b, a + 7) == 108 && buf_byte(b, a + 8) == 32) ? 1 : 0;
+  (al >= 9 && buf_u64(b, a) == 7809644627923985780 && buf_byte(b, a + 8) == 32) ? 1 : 0;
 
 /// St l12 (b, a, al) -> int.
 fn st_l12(b:int, a:int, al:int) -> int =
-  (al >= 9 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 101 && buf_byte(b, a + 2) == 114 && buf_byte(b, a + 3) == 109 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 110 && buf_byte(b, a + 6) == 97 && buf_byte(b, a + 7) == 108 && buf_byte(b, a + 8) == 9) ? 1 : 0;
+  (al >= 9 && buf_u64(b, a) == 7809644627923985780 && buf_byte(b, a + 8) == 9) ? 1 : 0;
 
 /// St l13 (b, a, al) -> int.
 fn st_l13(b:int, a:int, al:int) -> int =
-  (al >= 11 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 114 && buf_byte(b, a + 2) == 97 && buf_byte(b, a + 3) == 110 && buf_byte(b, a + 4) == 115 && buf_byte(b, a + 5) == 105 && buf_byte(b, a + 6) == 116 && buf_byte(b, a + 7) == 105 && buf_byte(b, a + 8) == 111 && buf_byte(b, a + 9) == 110 && buf_byte(b, a + 10) == 32) ? 1 : 0;
+  (al >= 11 && buf_u64(b, a) == 7598814415774904948 && buf_byte(b, a + 8) == 111 && buf_byte(b, a + 9) == 110 && buf_byte(b, a + 10) == 32) ? 1 : 0;
 
 /// St l14 (b, a, al) -> int.
 fn st_l14(b:int, a:int, al:int) -> int =
-  (al >= 11 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 114 && buf_byte(b, a + 2) == 97 && buf_byte(b, a + 3) == 110 && buf_byte(b, a + 4) == 115 && buf_byte(b, a + 5) == 105 && buf_byte(b, a + 6) == 116 && buf_byte(b, a + 7) == 105 && buf_byte(b, a + 8) == 111 && buf_byte(b, a + 9) == 110 && buf_byte(b, a + 10) == 9) ? 1 : 0;
+  (al >= 11 && buf_u64(b, a) == 7598814415774904948 && buf_byte(b, a + 8) == 111 && buf_byte(b, a + 9) == 110 && buf_byte(b, a + 10) == 9) ? 1 : 0;
 
 /// St l15 (b, a, al) -> int.
 fn st_l15(b:int, a:int, al:int) -> int =
@@ -214,19 +214,19 @@ fn st_l22(b:int, a:int, al:int) -> int =
 
 /// St l23 (b, a, al) -> int.
 fn st_l23(b:int, a:int, al:int) -> int =
-  (al >= 8 && buf_byte(b, a + 0) == 109 && buf_byte(b, a + 1) == 97 && buf_byte(b, a + 2) == 99 && buf_byte(b, a + 3) == 104 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 110 && buf_byte(b, a + 6) == 101 && buf_byte(b, a + 7) == 32) ? 1 : 0;
+  (al >= 8 && buf_u64(b, a) == 2334393380863435117) ? 1 : 0;
 
 /// St l24 (b, a, al) -> int.
 fn st_l24(b:int, a:int, al:int) -> int =
-  (al >= 8 && buf_byte(b, a + 0) == 109 && buf_byte(b, a + 1) == 97 && buf_byte(b, a + 2) == 99 && buf_byte(b, a + 3) == 104 && buf_byte(b, a + 4) == 105 && buf_byte(b, a + 5) == 110 && buf_byte(b, a + 6) == 101 && buf_byte(b, a + 7) == 9) ? 1 : 0;
+  (al >= 8 && buf_u64(b, a) == 677068717991092589) ? 1 : 0;
 
 /// St l25 (b, a, al) -> int.
 fn st_l25(b:int, a:int, al:int) -> int =
-  (al >= 9 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 111 && buf_byte(b, a + 2) == 112 && buf_byte(b, a + 3) == 111 && buf_byte(b, a + 4) == 108 && buf_byte(b, a + 5) == 111 && buf_byte(b, a + 6) == 103 && buf_byte(b, a + 7) == 121 && buf_byte(b, a + 8) == 32) ? 1 : 0;
+  (al >= 9 && buf_u64(b, a) == 8748083312707268468 && buf_byte(b, a + 8) == 32) ? 1 : 0;
 
 /// St l26 (b, a, al) -> int.
 fn st_l26(b:int, a:int, al:int) -> int =
-  (al >= 9 && buf_byte(b, a + 0) == 116 && buf_byte(b, a + 1) == 111 && buf_byte(b, a + 2) == 112 && buf_byte(b, a + 3) == 111 && buf_byte(b, a + 4) == 108 && buf_byte(b, a + 5) == 111 && buf_byte(b, a + 6) == 103 && buf_byte(b, a + 7) == 121 && buf_byte(b, a + 8) == 9) ? 1 : 0;
+  (al >= 9 && buf_u64(b, a) == 8748083312707268468 && buf_byte(b, a + 8) == 9) ? 1 : 0;
 
 /// St l27 (b, a, al) -> int.
 fn st_l27(b:int, a:int, al:int) -> int =
