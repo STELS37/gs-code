@@ -248,7 +248,7 @@ effect(mmap) fn ga_path_valid(pbuf:int, plen:int) -> int =
 
 /// Reads a 16-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_u16(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+  buf_u64(b, o) & 65535;
 
 /// Opens target ELF path and verifies its ELF64 header matches arch.
 effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =

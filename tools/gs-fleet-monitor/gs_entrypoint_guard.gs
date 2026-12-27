@@ -159,7 +159,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:
 
 
 /// gs_entrypoint_guard: eg u16 [effect(mmap)] (b, o) -> int.
-effect(mmap) fn eg_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+effect(mmap) fn eg_u16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 /// gs_entrypoint_guard: eg skip ws step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_skip_ws_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (let p = buf_u64(cfg, 0) in let c = buf_byte(p, i) in (c == 32 || c == 9) ? (0 - 1) : i);

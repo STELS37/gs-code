@@ -30,7 +30,7 @@ effect(mmap) fn ms_p32(b:int, o:int, v:int) -> int =
   let _0 = ms_p16(b, o, v & 65535) in
   let _1 = ms_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
 /// Reads a 16-bit integer in little-endian order.
-effect(mmap) fn ms_g16(b:int, o:int) -> int = ms_ub(b, o) | (ms_ub(b, o + 1) << 8);
+effect(mmap) fn ms_g16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 /// Reads a 32-bit integer in little-endian order.
 effect(mmap) fn ms_g32(b:int, o:int) -> int =
   ms_ub(b, o) | (ms_ub(b, o + 1) << 8) | (ms_ub(b, o + 2) << 16) | (ms_ub(b, o + 3) << 24);

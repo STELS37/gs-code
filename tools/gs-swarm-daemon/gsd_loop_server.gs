@@ -932,7 +932,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_rw) fn ge_stream_
 
 /// Loop server engine helper: xnode primary.
 effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_primary(mem:int, req:int) -> int =
-  let fault = buf_byte(req, 1) in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+  let fault = buf_byte(req, 1) in let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
   let base_seq = ge_get_u64_le(req, 8) in let rcnt = ge_get_u64_le(req, 16) in let base_th = ge_get_u64_le(req, 24) in let tmo_ms = ge_get_u64_le(req, 40) in
   let tx = mem + 106496 in let tlen = ge_s02_build_frame(mem, tx, base_seq, rcnt, base_th, base_seq) in
   let prim_th = ge_s02_apply_and_th(mem, tx, rcnt, base_th) in let _tam = fault == 1 ? buf_set_byte(tx, 60, buf_byte(tx, 60) ^ 1) : 0 in let send_len = fault == 2 ? 100 : tlen in let lfd = sys_socket(2, 1, 0) in
@@ -960,7 +960,7 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_primary(mem:in
 
 /// Loop server engine helper: xnode replica.
 effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_replica(mem:int, req:int) -> int =
-  let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let exp_seq = ge_get_u64_le(req, 8) in
+  let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let exp_seq = ge_get_u64_le(req, 8) in
   let exp_th = ge_get_u64_le(req, 24) in let prim_th = ge_get_u64_le(req, 32) in let tmo_ms = ge_get_u64_le(req, 40) in let cfd = sys_socket(2, 1, 0) in
   cfd < 0 ? sys_exit(91) :
   (let sa = mem + 78300 in
@@ -980,7 +980,7 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_replica(mem:in
 
 /// Loop server engine helper: xnode primary stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_primary_stream(mem:int, req:int) -> int =
-  let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let target_seq = ge_get_u64_le(req, 8) in
+  let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let target_seq = ge_get_u64_le(req, 8) in
   let rcnt = ge_get_u64_le(req, 16) in let tmo_ms = ge_get_u64_le(req, 40) in let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? sys_exit(99) :
   (let sa = mem + 78200 in
@@ -1012,7 +1012,7 @@ effect(mmap, net_tcp, read, write, close) fn ge_connect_retry_step(cfd:int, i:in
 
 /// Loop server engine helper: xnode replica stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_replica_stream(mem:int, req:int) -> int =
-  let pause_ms = buf_byte(req, 1) * 50 in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+  let pause_ms = buf_byte(req, 1) * 50 in let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
   let req_seq = ge_get_u64_le(req, 8) in let target_seq = ge_get_u64_le(req, 16) in let req_th = ge_get_u64_le(req, 24) in let prim_th = ge_get_u64_le(req, 32) in
   let tmo_ms = ge_get_u64_le(req, 40) in let wmbuf = mem + 115900 in let has_wm = ge_wm_load(mem, wmbuf) in let sseq = has_wm == 1 ? ge_get_u64_le(wmbuf, 8) : req_seq in
   let sth = has_wm == 1 ? ge_get_u64_le(wmbuf, 16) : req_th in let sa = mem + 78300 in let _sa = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let cctx = mem + 115936 in
@@ -1102,7 +1102,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_pr
   let kbuf = mem + 117420 in let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let fault = buf_byte(req, 1) in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let fault = buf_byte(req, 1) in let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let target_seq = ge_get_u64_le(req, 8) in let rcnt = ge_get_u64_le(req, 16) in let term = ge_get_u64_le(req, 24) in let chal_raw = ge_get_u64_le(req, 32) in
    let chal = chal_raw == 0 ? ge_s02_mix64(target_seq ^ (term * 31337) ^ 7771) : chal_raw in let tmo_ms = ge_get_u64_le(req, 40) in let lfd = sys_socket(2, 1, 0) in
    lfd < 0 ? sys_exit(99) :
@@ -1135,7 +1135,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_re
   let kbuf = mem + 117520 in let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let pause_ms = buf_byte(req, 1) * 50 in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let pause_ms = buf_byte(req, 1) * 50 in let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let req_seq = ge_get_u64_le(req, 8) in let target_seq = ge_get_u64_le(req, 16) in let req_th = ge_get_u64_le(req, 24) in let req_term = ge_get_u64_le(req, 32) in
    let tmo_ms = ge_get_u64_le(req, 40) in let wmbuf = mem + 117540 in let has_wm = ge_wm_load(mem, wmbuf) in let sseq = has_wm == 1 ? ge_get_u64_le(wmbuf, 8) : req_seq in
    let sth = has_wm == 1 ? ge_get_u64_le(wmbuf, 16) : req_th in let sa = mem + 78300 in let _sa = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let cctx = mem + 117580 in
@@ -1249,7 +1249,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb
   let kbuf = mem + 115200 in let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let node_id = buf_byte(req, 1) & 15 in let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let node_id = buf_byte(req, 1) & 15 in let port = buf_u64(req, 2) & 65535 in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let mb_raw = ge_get_u64_le(req, 8) in let max_b = mb_raw > 0 ? mb_raw : 1 in let cur_term = ge_get_u64_le(req, 16) in let cur_kep = ge_get_u64_le(req, 24) in
    let am_raw = ge_get_u64_le(req, 32) in let alive_mask = am_raw > 0 ? (am_raw & 15) : 7 in let tmo_raw = ge_get_u64_le(req, 40) in let tmo_ms = tmo_raw > 0 ? tmo_raw : 5000 in
    let sa = mem + 118100 in let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let lfd = sys_socket(2, 1, 0) in
@@ -1277,7 +1277,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb
   let kbuf = mem + 115200 in let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let node_id = buf_byte(req, 1) & 15 in let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let node_id = buf_byte(req, 1) & 15 in let port = buf_u64(req, 2) & 65535 in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let cur_term = ge_get_u64_le(req, 16) in let cur_kep = ge_get_u64_le(req, 24) in let am_raw = ge_get_u64_le(req, 32) in let alive_mask = am_raw > 0 ? (am_raw & 15) : 7 in
    let tmo_raw = ge_get_u64_le(req, 40) in let tmo_ms = tmo_raw > 0 ? tmo_raw : 5000 in let sa = mem + 118100 in let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let cfd = sys_socket(2, 1, 0) in
    cfd < 0 ? sys_exit(91) :
@@ -1473,7 +1473,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peer_probe_step(acc:
    let dctx = ge_get_u64_le(pctx, 8) in let tick = ge_get_u64_le(pctx, 24) in let boff = mem + 120700 + (idx * 16) in let fails = ge_get_u64_le(boff, 0) in let next_t = ge_get_u64_le(boff, 8) in
    (fails > 0 && tick < next_t) ? acc :
    (let pbuf = mem + 120512 in
-    let off = idx * 8 in let port = buf_byte(pbuf, off) | (buf_byte(pbuf, off + 1) << 8) in
+    let off = idx * 8 in let port = buf_u64(pbuf, off) & 65535 in
     port == 0 ? acc :
     (let a = buf_byte(pbuf, off + 4) in
      let b = buf_byte(pbuf, off + 5) in let c = buf_byte(pbuf, off + 6) in let d = buf_byte(pbuf, off + 7) in let sa = mem + 119180 in let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let cfd = sys_socket(2, 2049, 0) in
@@ -2499,7 +2499,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro) fn ge_xnode_
   let kbuf = mem + 115200 in let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let node_id = buf_byte(req, 1) & 15 in let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let node_id = buf_byte(req, 1) & 15 in let port = buf_u64(req, 2) & 65535 in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let cur_term = ge_get_u64_le(req, 16) in let cur_kep = ge_get_u64_le(req, 24) in let am_raw = ge_get_u64_le(req, 32) in let alive_mask = am_raw > 0 ? (am_raw & 15) : 7 in
    let tmo_raw = ge_get_u64_le(req, 40) in let tmo_ms = tmo_raw > 0 ? tmo_raw : 30000 in let sa = mem + 118100 in let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let lfd = sys_socket(2, 1, 0) in
    lfd < 0 ? sys_exit(91) :
@@ -2535,7 +2535,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_cl
   let kbuf = mem + 115200 in let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let node_id = buf_byte(req, 1) & 15 in let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
+   let node_id = buf_byte(req, 1) & 15 in let port = buf_u64(req, 2) & 65535 in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
    let op = buf_byte(req, 8) in let cur_term = ge_get_u64_le(req, 16) in let cur_kep = ge_get_u64_le(req, 24) in let am_val = ge_get_u64_le(req, 32) in
    let tmo_raw = ge_get_u64_le(req, 40) in let tmo_ms = tmo_raw > 0 ? tmo_raw : 10000 in let magic = op == 2 ? 1212697416 : (op == 3 ? 1212697417 : 1212697415) in let sa = mem + 118100 in
    let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in let cfd = sys_socket(2, 1, 0) in
@@ -2859,7 +2859,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
   has_k != 1 ? sys_exit(94) :
   (let key = ge_get_u64_le(kbuf, 0) in
    let epoch = ge_get_u64_le(kbuf, 8) in let enc_key = ge_s02_enc_subkey(key, epoch) in let mac_key = ge_s02_mac_subkey(key, epoch) in let fault = buf_byte(req, 1) in
-   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let target_seq = ge_get_u64_le(req, 8) in
+   let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let target_seq = ge_get_u64_le(req, 8) in
    let rcnt = ge_get_u64_le(req, 16) in let term = ge_get_u64_le(req, 24) in let chal_raw = ge_get_u64_le(req, 32) in let chal = chal_raw == 0 ? ge_s02_mix64(target_seq ^ (term * 31337) ^ (epoch * 991)) : chal_raw in
    let tmo_ms = ge_get_u64_le(req, 40) in let lfd = sys_socket(2, 1, 0) in
    lfd < 0 ? sys_exit(99) :
@@ -2892,7 +2892,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
   let kbuf = mem + 132820 in let has_k = ge_auth_load_key_epoch(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
   (let key = ge_get_u64_le(kbuf, 0) in
-   let key_epoch = ge_get_u64_le(kbuf, 8) in let min_epoch = buf_byte(req, 1) in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in
+   let key_epoch = ge_get_u64_le(kbuf, 8) in let min_epoch = buf_byte(req, 1) in let port = (buf_u64(req, 2) & 65535) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in
    let d = buf_byte(req, 7) in let req_seq = ge_get_u64_le(req, 8) in let target_seq = ge_get_u64_le(req, 16) in let req_th = ge_get_u64_le(req, 24) in
    let req_term = ge_get_u64_le(req, 32) in let tmo_ms = ge_get_u64_le(req, 40) in let wmbuf = mem + 132860 in let has_wm = ge_wm_load(mem, wmbuf) in
    let sseq = has_wm == 1 ? ge_get_u64_le(wmbuf, 8) : req_seq in let sth = has_wm == 1 ? ge_get_u64_le(wmbuf, 16) : req_th in let sa = mem + 78300 in let _sa = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in

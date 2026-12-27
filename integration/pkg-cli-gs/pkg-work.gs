@@ -45,7 +45,7 @@ fn w30_pkg_work_4_s256_set_u32(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 /// Helper function for rd u16 le.
-fn w30_pkg_work_4_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+fn w30_pkg_work_4_rd_u16_le(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 
 effect(mmap)
 /// Helper function for rd u64 le.
@@ -863,7 +863,7 @@ effect(mmap)
 effect(mmap)
 /// Read a little-endian 16-bit integer from memory at offset.
 fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
+  buf_u64(b, off) & 65535;
 
 effect(mmap)
 /// Write a little-endian 64-bit integer into memory at offset.

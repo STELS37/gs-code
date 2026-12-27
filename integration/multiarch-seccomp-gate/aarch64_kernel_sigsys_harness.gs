@@ -55,7 +55,7 @@ effect(mmap) fn kh_p64(b:int, o:int, v:int) -> int =
   let o1 = kh_p32(b, o, v & 4294967295) in
   kh_p32(b, o1, (v >> 32) & 4294967295);
 /// Reads a 16-bit unsigned integer in little-endian byte order.
-effect(mmap) fn kh_g16(b:int, o:int) -> int = kh_ub(b, o) | (kh_ub(b, o + 1) << 8);
+effect(mmap) fn kh_g16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 /// Reads a 32-bit unsigned integer in little-endian byte order.
 effect(mmap) fn kh_g32(b:int, o:int) -> int =
   kh_ub(b, o) | (kh_ub(b, o + 1) << 8) | (kh_ub(b, o + 2) << 16) | (kh_ub(b, o + 3) << 24);

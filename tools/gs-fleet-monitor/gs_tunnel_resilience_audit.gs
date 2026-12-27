@@ -9,7 +9,7 @@ effect(mmap) fn tr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Store single byte value to memory at offset.
 effect(mmap) fn tr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Read little-endian unsigned 16-bit integer from memory.
-effect(mmap) fn tr_u16(b:int, o:int) -> int = tr_ub(b, o) | (tr_ub(b, o + 1) << 8);
+effect(mmap) fn tr_u16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 
 /// Count one decimal digit when measuring integer width.
 effect(mmap) fn tr_dec_cnt_step(acc:int, i:int, v:int) -> int =

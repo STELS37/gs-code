@@ -900,7 +900,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_entry(b:i
   let pos2 = buf_u64(b, 2248) in
   let n2 = buf_u64(b, 2240) in
   (stop2 != 0 || pos2 >= n2) ? ((buf_set_u64(b, 2264, 1) & 0) + b) :
-  (let reclen = (buf_byte(b, 49152 + pos2 + 16) | (buf_byte(b, 49152 + pos2 + 16 + 1) << 8)) in
+  (let reclen = (buf_u64(b, 49152 + pos2 + 16) & 65535) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16551) != 0) ?
@@ -930,7 +930,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_outer_entry(b:i
   let pos1 = buf_u64(b, 2224) in
   let n1 = buf_u64(b, 2216) in
   (stop1 != 0 || pos1 >= n1 || buf_u64(b, 2272) != 0) ? ((buf_set_u64(b, 2256, 1) & 0) + b) :
-  (let reclen = (buf_byte(b, 32768 + pos1 + 16) | (buf_byte(b, 32768 + pos1 + 16 + 1) << 8)) in
+  (let reclen = (buf_u64(b, 32768 + pos1 + 16) & 65535) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?

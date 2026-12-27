@@ -7,7 +7,7 @@ import "std/sha256.gs"
 /// Stores byte val into buffer b at offset off.
 effect(mmap) fn fg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Loads 16-bit unsigned little-endian integer from buffer b at offset off.
-effect(mmap) fn fg_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+effect(mmap) fn fg_u16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 
 /// Iterate step performing dec cnt.
 effect(mmap) fn fg_dec_cnt_step(acc:int, i:int, v:int) -> int =

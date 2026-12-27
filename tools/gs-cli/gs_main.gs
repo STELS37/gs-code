@@ -3113,7 +3113,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   ) : (
     let st = sys_mmap_rw(4096) in
     let _w = sys_wait4(pid, st, 0, 0) in
-    let raw = buf_byte(st, 0) | (buf_byte(st, 1) << 8) in
+    let raw = buf_u64(st, 0) & 65535 in
     (raw & 127) != 0 ? (128 + (raw & 127)) : ((raw >> 8) & 255)
   );
 

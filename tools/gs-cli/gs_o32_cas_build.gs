@@ -255,7 +255,7 @@ effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:i
   ) : (
     let ws = base + 96 in
     let wp = sys_wait4(pid, ws, 0, 0) in
-    let st = w27_o32b_ub(ws, 0) | (w27_o32b_ub(ws, 1) << 8) in
+    let st = buf_u64(ws, 0) & 65535 in
     (wp > 0 && st == 0) ? 0 : (0 - 11)
   );
 

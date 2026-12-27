@@ -945,7 +945,7 @@ effect(mmap, net_udp, socket, bind, connect, write, close, proc, fork, wait4, ex
   let ifr = mem + 320 + (_dk & 0) in
   let _if = (w28_pvpn_sb(ifr,0,103)+w28_pvpn_sb(ifr,1,115)+w28_pvpn_sb(ifr,2,118)+w28_pvpn_sb(ifr,3,112)+w28_pvpn_sb(ifr,4,110)+w28_pvpn_sb(ifr,5,48)+w28_pvpn_sb(ifr,6,0)+
              buf_set_byte(ifr, 16, 1)+buf_set_byte(ifr, 17, 16)) & 0 in
-  let ifflags = w28_pvpn_ub(ifr, 16) | (w28_pvpn_ub(ifr, 17) << 8) in
+  let ifflags = buf_u64(ifr, 16) & 65535 in
   // Build 20-byte IPv4 header (10.77.0.1 -> 10.77.0.2, proto=ICMP 1, total_len=28) + 8-byte ICMP Echo Request
   let pkt = mem + 352 in
   let _ip = ((buf_set_u64(pkt, 0, 1099981389893) & 0) + (buf_set_u64(pkt, 8, 72142299382939968) & 0) + (buf_set_u64(pkt, 16, 34393312522) & 0) + w28_pvpn_sb(pkt,24,0) + w28_pvpn_sb(pkt,25,1) + w28_pvpn_sb(pkt,26,0) + w28_pvpn_sb(pkt,27,1)) & 0 in

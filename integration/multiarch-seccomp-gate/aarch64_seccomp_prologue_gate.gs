@@ -53,7 +53,7 @@ effect(mmap) fn ap_p64(b:int, o:int, v:int) -> int =
   let o1 = ap_p32(b, o, v & 4294967295) in
   ap_p32(b, o1, (v >> 32) & 4294967295);
 /// Reads a 16-bit unsigned integer in little-endian byte order.
-effect(mmap) fn ap_g16(b:int, o:int) -> int = ap_ub(b, o) | (ap_ub(b, o + 1) << 8);
+effect(mmap) fn ap_g16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 /// Reads a 32-bit unsigned integer in little-endian byte order.
 effect(mmap) fn ap_g32(b:int, o:int) -> int =
   ap_ub(b, o) | (ap_ub(b, o + 1) << 8) | (ap_ub(b, o + 2) << 16) | (ap_ub(b, o + 3) << 24);

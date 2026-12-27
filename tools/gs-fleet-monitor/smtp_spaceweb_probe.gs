@@ -250,7 +250,7 @@ fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
           buf_set_byte(pfd, 6, 0) + buf_set_byte(pfd, 7, 0) in
   let pr = sys_poll(pfd, 1, timeout_ms) in
   pr <= 0 ? (pr + (z & 0)) : (
-    let rev = buf_byte(pfd, 6) | (buf_byte(pfd, 7) << 8) in
+    let rev = buf_u64(pfd, 6) & 65535 in
     (rev & 56) != 0 ? (0 - 1) : ((rev & events) != 0 ? 1 : 0)
   );
 

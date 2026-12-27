@@ -51,7 +51,7 @@ effect(mmap) fn tp_build_ifreq(ifreq:int) -> int =
   // "tun-gs0\0" at offset 0, IFF_TUN|IFF_NO_PI = 0x1001 at offset 16
   let u0 = buf_set_u64(ifreq, 0, 13637685863150964) in
   let u1 = tp_sb(ifreq, 16, 1) + tp_sb(ifreq, 17, 16) in
-  (tp_ub(ifreq, 16) | (tp_ub(ifreq, 17) << 8)) == 4097 ? (1 + ((u0 + u1) & 0)) : 0;
+  (buf_u64(ifreq, 16) & 65535) == 4097 ? (1 + ((u0 + u1) & 0)) : 0;
 
 /// Writes the NUL-terminated '/dev/net/tun' path into dst.
 effect(mmap) fn tp_put_tun_path(dst:int) -> int =
