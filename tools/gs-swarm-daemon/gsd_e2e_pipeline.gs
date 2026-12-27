@@ -25,6 +25,7 @@ effect(mmap) fn ge_copy_step(dst:int, i:int, src:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   dst + (w & 0);
 
+/// gsd_e2e_pipeline: ge copy u64 step [effect(mmap)] (dst, i, src) -> int.
 effect(mmap) fn ge_copy_u64_step(dst:int, i:int, src:int) -> int =
   let o = i * 8 in
   let w = buf_set_u64(dst, o, buf_u64(src, o)) in

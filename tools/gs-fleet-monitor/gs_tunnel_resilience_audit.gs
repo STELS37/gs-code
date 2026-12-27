@@ -988,6 +988,7 @@ effect(mmap) fn ug_proj_ent_step(ug:int, _k:int, _u:int) -> int =
     )
   );
 
+/// gs_tunnel_resilience_audit: ug proj batch step [effect(mmap, fs_ro, openat, getdents64)] (ug, _k, _u) -> int.
 effect(mmap, fs_ro, openat, getdents64) fn ug_proj_batch_step(ug:int, _k:int, _u:int) -> int =
   let fd = buf_u64(ug, 104) in
   fd < 0 ? ug : (
@@ -1025,6 +1026,7 @@ effect(mmap) fn ug_wsub_ent_step(ug:int, _k:int, _u:int) -> int =
     )
   );
 
+/// gs_tunnel_resilience_audit: ug wsub batch step [effect(mmap, fs_ro, openat, getdents64)] (ug, _k, _u) -> int.
 effect(mmap, fs_ro, openat, getdents64) fn ug_wsub_batch_step(ug:int, _k:int, _u:int) -> int =
   let fd = buf_u64(ug, 208) in
   fd < 0 ? ug : (
@@ -1035,6 +1037,7 @@ effect(mmap, fs_ro, openat, getdents64) fn ug_wsub_batch_step(ug:int, _k:int, _u
     )
   );
 
+/// gs_tunnel_resilience_audit: ug scan wsub [effect(mmap, fs_ro, openat, close, getdents64)] (ug, sub_path) -> int.
 effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_wsub(ug:int, sub_path:int) -> int =
   let fd = sys_openat(0 - 100, sub_path, 196608, 0) in
   fd < 0 ? 0 : (
@@ -1065,6 +1068,7 @@ effect(mmap, fs_ro, openat, close, getdents64) fn ug_wtop_ent_step(ug:int, _k:in
     )
   );
 
+/// gs_tunnel_resilience_audit: ug wtop batch step [effect(mmap, fs_ro, openat, close, getdents64)] (ug, _k, _u) -> int.
 effect(mmap, fs_ro, openat, close, getdents64) fn ug_wtop_batch_step(ug:int, _k:int, _u:int) -> int =
   let fd = buf_u64(ug, 104) in
   fd < 0 ? ug : (
@@ -1075,6 +1079,7 @@ effect(mmap, fs_ro, openat, close, getdents64) fn ug_wtop_batch_step(ug:int, _k:
     )
   );
 
+/// gs_tunnel_resilience_audit: ug scan wants [effect(mmap, fs_ro, openat, close, getdents64)] (ug, etc_path) -> int.
 effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_wants(ug:int, etc_path:int) -> int =
   let _r0 = buf_set_u64(ug, 240, 0) in
   let fd = sys_openat(0 - 100, etc_path, 196608, 0) in
@@ -1108,6 +1113,7 @@ effect(mmap) fn ug_match_at_step(st:int, i:int, _u:int) -> int =
     )
   );
 
+/// gs_tunnel_resilience_audit: ug match at [effect(mmap)] (buf, pos, pat, pl, st) -> int.
 effect(mmap) fn ug_match_at(buf:int, pos:int, pat:int, pl:int, st:int) -> int =
   let _w = buf_set_u64(st, 0, 1) + buf_set_u64(st, 8, buf) + buf_set_u64(st, 16, pos) + buf_set_u64(st, 24, pat) in
   let _wk = iterate(ug_match_at_step, pl, st + (_w & 0), 0) in
@@ -1151,6 +1157,7 @@ effect(mmap, fs_ro, openat, read, close) fn ug_read_prev_step(ug:int, _k:int, _u
     )
   );
 
+/// gs_tunnel_resilience_audit: ug scan prev [effect(mmap, fs_ro, openat, read, close)] (ug, path) -> int.
 effect(mmap, fs_ro, openat, read, close) fn ug_scan_prev(ug:int, path:int) -> int =
   let _r0 = buf_set_u64(ug, 344, 0) + buf_set_u64(ug, 360, 0) in
   let fd = sys_openat(0 - 100, path, 524288, 0) in

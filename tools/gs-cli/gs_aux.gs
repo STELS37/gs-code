@@ -6,6 +6,7 @@ import "std/slice.gs"
 
 /// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// gs_aux: ga r64 [effect(mmap)] (p, i) -> int.
 effect(mmap) fn ga_r64(p:int, i:int) -> int = buf_u64(p, i);
 
 /// Writes the low 8 bits of v into buffer b at offset o.

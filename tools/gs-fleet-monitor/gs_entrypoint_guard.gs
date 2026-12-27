@@ -7,28 +7,37 @@
 //   (no args)                            (JSON audit of host authorized_keys forced commands)
 
 
+/// gs_entrypoint_guard: eg ub [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// gs_entrypoint_guard: eg sb [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn eg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// gs_entrypoint_guard: eg rd64 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_rd64(b:int, o:int) -> int = buf_u64(b, o);
+/// gs_entrypoint_guard: eg wr64 [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn eg_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// gs_entrypoint_guard: eg cstr step [effect(mmap)] (acc, i, p) -> int.
 effect(mmap) fn eg_cstr_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (eg_ub(p, i) == 0 ? i : (0 - 1));
 
+/// gs_entrypoint_guard: eg cstr len [effect(mmap)] (p, cap) -> int.
 effect(mmap) fn eg_cstr_len(p:int, cap:int) -> int =
   let r = iterate(eg_cstr_step, cap, 0 - 1, p) in
   r < 0 ? cap : r;
 
+/// gs_entrypoint_guard: eg streq step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_streq_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
     eg_ub(a, i) == eg_ub(b, i) ? 1 : 0);
 
+/// gs_entrypoint_guard: eg streq n [effect(mmap)] (a, b, n, sc) -> int.
 effect(mmap) fn eg_streq_n(a:int, b:int, n:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, a) + buf_set_u64(sc, 8, b) in
   iterate(eg_streq_step, n, 1, sc) + (z & 0);
 
+/// gs_entrypoint_guard: eg match at step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_match_at_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let hay = buf_u64(cfg, 0) in
@@ -36,10 +45,12 @@ effect(mmap) fn eg_match_at_step(acc:int, i:int, cfg:int) -> int =
     let ndl = buf_u64(cfg, 16) in
     eg_ub(hay, pos + i) == eg_ub(ndl, i) ? 1 : 0);
 
+/// gs_entrypoint_guard: eg match at [effect(mmap)] (hay, pos, ndl, nlen, sc) -> int.
 effect(mmap) fn eg_match_at(hay:int, pos:int, ndl:int, nlen:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, hay) + buf_set_u64(sc, 8, pos) + buf_set_u64(sc, 16, ndl) in
   iterate(eg_match_at_step, nlen, 1, sc) + (z & 0);
 
+/// gs_entrypoint_guard: eg find step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_find_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let hay = buf_u64(cfg, 0) in
@@ -48,12 +59,14 @@ effect(mmap) fn eg_find_step(acc:int, i:int, cfg:int) -> int =
     let sc = buf_u64(cfg, 24) in
     eg_match_at(hay, i, ndl, nlen, sc) == 1 ? i : (0 - 1));
 
+/// gs_entrypoint_guard: eg find [effect(mmap)] (hay, hlen, ndl, nlen, cfg, sc) -> int.
 effect(mmap) fn eg_find(hay:int, hlen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   (nlen <= 0 || hlen < nlen) ? (0 - 1) : (
     let z = buf_set_u64(cfg, 0, hay) + buf_set_u64(cfg, 8, ndl) + buf_set_u64(cfg, 16, nlen) + buf_set_u64(cfg, 24, sc) in
     iterate(eg_find_step, hlen - nlen + 1, 0 - 1, cfg) + (z & 0));
 
 // Returns 1 if active (non-commented) line contains `command="` followed by needle
+/// gs_entrypoint_guard: eg line has cmd target [effect(mmap)] (line, llen, ndl, nlen, cmdlit, cfg, sc) -> int.
 effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
     let c0 = eg_ub(line, 0) in
@@ -69,30 +82,39 @@ effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cm
 //   256..511   strings (cmdlit, selftest, check-protected, paths)
 //   4096..36863 file read buffer (32768 B)
 //   36864..38911 output buffer
+/// gs_entrypoint_guard: eg put cmdlit [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_cmdlit(p:int) -> int = // command="
   let z = buf_set_u64(p, 0, 4423782098711441251) + eg_sb(p, 8, 34) + eg_sb(p, 9, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put p1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_keys
   let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 7454131892651389743) + buf_set_u64(p, 16, 8388366817796710773) + buf_set_u64(p, 24, 8319043718018721134) + buf_set_u64(p, 32, 8245924292133465960) + buf_set_u64(p, 40, 8747515908687493737) + eg_sb(p, 48, 115) + eg_sb(p, 49, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put p2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
   let z = buf_set_u64(p, 0, 7526486049635460399) + buf_set_u64(p, 8, 7598258015748579631) + buf_set_u64(p, 16, 8320793298380023162) + buf_set_u64(p, 24, 8101815683965873455) + eg_sb(p, 32, 115) + eg_sb(p, 33, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put p3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
   let z = buf_set_u64(p, 0, 8299623340422689327) + buf_set_u64(p, 8, 8027794383278401651) + buf_set_u64(p, 16, 7308039705142651250) + eg_sb(p, 24, 121) + eg_sb(p, 25, 115) + eg_sb(p, 26, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put t witness [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
   let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put t proxy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-command
   let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7957990805458608997) + buf_set_u64(p, 24, 8083244885042030125) + buf_set_u64(p, 32, 7885630519511641970) + eg_sb(p, 40, 109) + eg_sb(p, 41, 97) + eg_sb(p, 42, 110) + eg_sb(p, 43, 100) + eg_sb(p, 44, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put selftest [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_selftest(p:int) -> int = // --selftest
   let z = buf_set_u64(p, 0, 7310580710873705773) + eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put checkflag [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_checkflag(p:int) -> int = // --check-protected
   let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7310577382525465200) + eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg scan buf step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
@@ -115,6 +137,7 @@ effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
         let z = buf_set_u64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
+/// gs_entrypoint_guard: eg scan buf [effect(mmap)] (buf, blen, ndl, nlen, cmdlit, cfg, sc, lcfg) -> int.
 effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
   blen <= 0 ? 0 : (
     let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, ndl) +
@@ -122,6 +145,7 @@ effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cf
             buf_set_u64(cfg, 48, lcfg) + buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 0) in
     iterate(eg_scan_buf_step, blen, 0, cfg) + (z & 0));
 
+/// gs_entrypoint_guard: eg scan file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cmdlit, cfg, sc, lcfg) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
@@ -132,13 +156,18 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:
       eg_scan_buf(buf, nr, ndl, nlen, cmdlit, cfg, sc, lcfg) + ((cl + z) & 0)));
 
 
+/// gs_entrypoint_guard: eg u16 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_u16(b:int, o:int) -> int = eg_ub(b, o) | (eg_ub(b, o + 1) << 8);
+/// gs_entrypoint_guard: eg skip ws step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_skip_ws_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (let p = buf_u64(cfg, 0) in let c = eg_ub(p, i) in (c == 32 || c == 9) ? (0 - 1) : i);
+/// gs_entrypoint_guard: eg first non ws [effect(mmap)] (line, llen, sc) -> int.
 effect(mmap) fn eg_first_non_ws(line:int, llen:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, line) in let r = iterate(eg_skip_ws_step, llen, 0 - 1, sc) in (r < 0 ? llen : r) + (z & 0);
+/// gs_entrypoint_guard: eg cp step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_cp_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in let off = buf_u64(cfg, 16) in acc + (eg_sb(dst, off + i, eg_ub(src, i)) & 0);
+/// gs_entrypoint_guard: eg join path [effect(mmap)] (dst, dir, dlen, name, nlen, sc) -> int.
 effect(mmap) fn eg_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sc:int) -> int =
   let z0 = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, dir) + buf_set_u64(sc, 16, 0) in
   let z1 = iterate(eg_cp_step, dlen, 0, sc) in
@@ -147,9 +176,11 @@ effect(mmap) fn eg_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sc:
   let z4 = iterate(eg_cp_step, nlen, 0, sc) in
   let z5 = eg_sb(dst, dlen + 1 + nlen, 0) in
   dlen + 1 + nlen + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
+/// gs_entrypoint_guard: eg is dot [effect(mmap)] (name) -> int.
 effect(mmap) fn eg_is_dot(name:int) -> int =
   eg_ub(name, 0) == 46 && (eg_ub(name, 1) == 0 || (eg_ub(name, 1) == 46 && eg_ub(name, 2) == 0)) ? 1 : 0;
 
+/// gs_entrypoint_guard: eg line has plain target [effect(mmap)] (line, llen, ndl, nlen, cfg, sc) -> int.
 effect(mmap) fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
     let ws = eg_first_non_ws(line, llen, sc) in
@@ -159,6 +190,7 @@ effect(mmap) fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, 
         let tp = eg_find(line + ws, llen - ws, ndl, nlen, cfg, sc) in
         tp >= 0 ? 1 : 0)));
 
+/// gs_entrypoint_guard: eg scan plain step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
@@ -180,6 +212,7 @@ effect(mmap) fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
         let z = buf_set_u64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
+/// gs_entrypoint_guard: eg scan plain buf [effect(mmap)] (buf, blen, ndl, nlen, cfg, sc, lcfg) -> int.
 effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
   blen <= 0 ? 0 : (
     let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, ndl) +
@@ -187,6 +220,7 @@ effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int,
             buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 0) in
     iterate(eg_scan_plain_step, blen, 0, cfg) + (z & 0));
 
+/// gs_entrypoint_guard: eg scan plain file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cfg, sc, lcfg) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
@@ -241,6 +275,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, 
             let cl = sys_close(fd) in
             (h == 1 ? 1 : 0) + ((zs + cl) & 0))))));
 
+/// gs_entrypoint_guard: eg scan dirent step [effect(mmap, fs_ro, openat, read, close)] (acc, i, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? 1 : (
     let off = buf_u64(dctx, 88) in
@@ -267,6 +302,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, 
           let h = eg_scan_plain_file(fpath, fbuf, ndl, nlen, cfg, sc, lcfg) in
           h + ((zoff + jp + i) & 0)))));
 
+/// gs_entrypoint_guard: eg scan dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dpath, dlen, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
   let fd = sys_openat(0 - 100, dpath, 196608, 0) in
   fd < 0 ? 0 : (
@@ -277,6 +313,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_dir(dpath:int, d
       let z = buf_set_u64(dctx, 8, nb) + buf_set_u64(dctx, 16, dpath) + buf_set_u64(dctx, 24, dlen) + buf_set_u64(dctx, 88, 0) in
       iterate(eg_scan_dirent_step, 128, 0, dctx) + ((z + cl) & 0)));
 
+/// gs_entrypoint_guard: eg scan elf dirent step [effect(mmap, fs_ro, openat, read, close)] (acc, i, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_dirent_step(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? 1 : (
     let off = buf_u64(dctx, 88) in
@@ -302,6 +339,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_dirent_step(acc:int, i:i
           let h = eg_scan_elf_file(fpath, fbuf, ndl, nlen, lcfg, sc) in
           h + ((zoff + jp + i) & 0)))));
 
+/// gs_entrypoint_guard: eg scan elf dir chunk [effect(mmap, fs_ro, openat, read, close, getdents64)] (acc, i, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir_chunk(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? acc : (
     let fd = buf_u64(dctx, 96) in
@@ -312,6 +350,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir_chunk(ac
       let h = iterate(eg_scan_elf_dirent_step, 512, 0, dctx) in
       (h != 0 ? 1 : 0) + ((z + i) & 0)));
 
+/// gs_entrypoint_guard: eg scan elf dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dpath, dlen, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:int, dlen:int, dctx:int) -> int =
   let fd = sys_openat(0 - 100, dpath, 196608, 0) in
   fd < 0 ? 0 : (
@@ -320,21 +359,27 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:in
     let cl = sys_close(fd) in
     (h == 1 ? 1 : 0) + ((z + cl) & 0));
 
+/// gs_entrypoint_guard: eg put crontab [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_crontab(p:int) -> int =
   let z = buf_set_u64(p, 0, 8030590140738200879) + eg_sb(p, 8, 110) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 98) + eg_sb(p, 12, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put rcron [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_rcron(p:int) -> int =
   let z = buf_set_u64(p, 0, 8030044783221241391) + buf_set_u64(p, 8, 3417791704301792367) + buf_set_u64(p, 16, 8314315014776255075) + eg_sb(p, 24, 47) + eg_sb(p, 25, 114) + eg_sb(p, 26, 111) + eg_sb(p, 27, 111) + eg_sb(p, 28, 116) + eg_sb(p, 29, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put crond [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_crond(p:int) -> int =
   let z = buf_set_u64(p, 0, 8030590140738200879) + eg_sb(p, 8, 110) + eg_sb(p, 9, 46) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put udev [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_udev(p:int) -> int =
   let z = buf_set_u64(p, 0, 7306093341894272303) + buf_set_u64(p, 8, 3347130464567701366) + eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg put scanelf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_scanelf(p:int) -> int =
   let z = buf_set_u64(p, 0, 7290604736342076717) + eg_sb(p, 8, 108) + eg_sb(p, 9, 102) + eg_sb(p, 10, 0) in z & 0;
 
+/// gs_entrypoint_guard: eg selftest [effect(mmap, write, exit_group)] (mem) -> int.
 effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let cmdlit = mem + 256 in
   let tw = mem + 512 in
@@ -367,9 +412,11 @@ effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
 
 // --- Native zero-libc --sweep / --sweep-init support ---
 
+/// gs_entrypoint_guard: eg hex nibble [effect(mmap)] (v) -> int.
 effect(mmap) fn eg_hex_nibble(v:int) -> int =
   v < 10 ? (48 + v) : (87 + v);
 
+/// gs_entrypoint_guard: eg hex32 step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
   let h32 = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
@@ -378,16 +425,19 @@ effect(mmap) fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
   let z2 = eg_sb(dst, (i << 1) + 1, eg_hex_nibble(b & 15)) in
   acc + ((z1 + z2) & 0);
 
+/// gs_entrypoint_guard: eg copy bytes step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_copy_bytes_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let src = buf_u64(cfg, 8) in
   let z = eg_sb(dst, i, eg_ub(src, i)) in
   acc + (z & 0);
 
+/// gs_entrypoint_guard: eg copy bytes [effect(mmap)] (dst, src, n, sc) -> int.
 effect(mmap) fn eg_copy_bytes(dst:int, src:int, n:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, src) in
   iterate(eg_copy_bytes_step, n, 0, sc) + (z & 0);
 
+/// gs_entrypoint_guard: eg cmp bytes step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = buf_u64(cfg, 0) in
@@ -396,45 +446,58 @@ effect(mmap) fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
     let bb = eg_ub(b, i) in
     ba < bb ? (0 - 1) : (ba > bb ? 1 : 0));
 
+/// gs_entrypoint_guard: eg cmp entry [effect(mmap)] (raw, aoff, alen, boff, blen, sc) -> int.
 effect(mmap) fn eg_cmp_entry(raw:int, aoff:int, alen:int, boff:int, blen:int, sc:int) -> int =
   let m = alen < blen ? alen : blen in
   let z = buf_set_u64(sc, 0, raw + aoff) + buf_set_u64(sc, 8, raw + boff) in
   let r = iterate(eg_cmp_bytes_step, m, 0, sc) + (z & 0) in
   r != 0 ? r : (alen < blen ? (0 - 1) : (alen > blen ? 1 : 0));
 
+/// gs_entrypoint_guard: eg put str sw [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_str_sw(p:int) -> int =
   buf_set_u64(p, 0, 31636683861732653);
 
+/// gs_entrypoint_guard: eg put str swi [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_str_swi(p:int) -> int =
   buf_set_u64(p, 0, 3274228415568489773) + eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) + eg_sb(p, 12, 0);
 
+/// gs_entrypoint_guard: eg put dir gs [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_dir_gs(p:int) -> int =
   buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) + eg_sb(p, 20, 115) + eg_sb(p, 21, 0);
 
+/// gs_entrypoint_guard: eg put dir sbin [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_dir_sbin(p:int) -> int =
   buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 31078118998371425);
 
+/// gs_entrypoint_guard: eg put m prot [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_m_prot(p:int) -> int =
   buf_set_u64(p, 0, 4995691851707011664) + buf_set_u64(p, 8, 5789749318005382980) + eg_sb(p, 16, 79) + eg_sb(p, 17, 73) + eg_sb(p, 18, 78) + eg_sb(p, 19, 84) + eg_sb(p, 20, 61) + eg_sb(p, 21, 49) + eg_sb(p, 22, 0);
 
+/// gs_entrypoint_guard: eg put m nonex [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_m_nonex(p:int) -> int =
   buf_set_u64(p, 0, 8316310563956157999) + buf_set_u64(p, 8, 8825217296179815796) + eg_sb(p, 16, 0);
 
+/// gs_entrypoint_guard: eg put p base [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_base(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 8247338198455510831) + buf_set_u64(p, 16, 7434726577422692473) + buf_set_u64(p, 24, 8314034342790848885) + buf_set_u64(p, 32, 5211560206976773221) + buf_set_u64(p, 40, 6002547694234841665) + eg_sb(p, 48, 0);
 
+/// gs_entrypoint_guard: eg put p latest [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_latest(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 8247338198455510831) + buf_set_u64(p, 16, 7434726577422692473) + buf_set_u64(p, 24, 8386102931945054581) + buf_set_u64(p, 32, 3621255097481458533) + eg_sb(p, 40, 53) + eg_sb(p, 41, 54) + eg_sb(p, 42, 83) + eg_sb(p, 43, 85) + eg_sb(p, 44, 77) + eg_sb(p, 45, 83) + eg_sb(p, 46, 0);
 
+/// gs_entrypoint_guard: eg put p guard elf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_guard_elf(p:int) -> int =
   buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 8030051668088218975) + buf_set_u64(p, 32, 8241997879908265577) + eg_sb(p, 40, 100) + eg_sb(p, 41, 46) + eg_sb(p, 42, 101) + eg_sb(p, 43, 108) + eg_sb(p, 44, 102) + eg_sb(p, 45, 0);
 
+/// gs_entrypoint_guard: eg put p gc elf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_gc_elf(p:int) -> int =
   buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 7881145851763779167) + buf_set_u64(p, 32, 6878249410248666721) + eg_sb(p, 40, 103) + eg_sb(p, 41, 99) + eg_sb(p, 42, 46) + eg_sb(p, 43, 101) + eg_sb(p, 44, 108) + eg_sb(p, 45, 102) + eg_sb(p, 46, 0);
 
+/// gs_entrypoint_guard: eg put p wit [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_wit(p:int) -> int =
   buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0);
 
+/// gs_entrypoint_guard: eg read all step [effect(mmap, fs_ro, openat, read, close)] (acc, i, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
   let done = buf_u64(rctx, 24) in
   done != 0 ? acc : (
@@ -446,6 +509,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rct
       let n = sys_read(fd, buf + acc, rem) in
       n <= 0 ? (buf_set_u64(rctx, 24, n < 0 ? 2 : 1) & 0) + acc : acc + n));
 
+/// gs_entrypoint_guard: eg read all [effect(mmap, fs_ro, openat, read, close)] (path, buf, cap, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -455,6 +519,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:i
     let zc = sys_close(fd) in
     st == 2 ? (0 - 1) : (tot + ((z + zc) & 0)));
 
+/// gs_entrypoint_guard: eg append sha [effect(mmap, fs_ro, openat, read, close)] (path, plen, sctx, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_append_sha(path:int, plen:int, sctx:int, rctx:int) -> int =
   let raw = buf_u64(sctx, 0) in
   let rlen = buf_u64(sctx, 8) in
@@ -478,6 +543,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_append_sha(path:int, plen:int, sc
       let zu = buf_set_u64(sctx, 8, rlen + line_len) + buf_set_u64(sctx, 24, nents + 1) in
       0 + ((zd + zc0 + zh + zs + zp + zn + ze + zu) & 0)));
 
+/// gs_entrypoint_guard: eg sweep dirent step [effect(mmap, fs_ro, openat, read, close, getdents64)] (off, i, cfg) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dirent_step(off:int, i:int, cfg:int) -> int =
   let dlen = buf_u64(cfg, 8) in
   off >= dlen ? off : (
@@ -505,6 +571,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dirent_step(off
       ) in
       off + reclen + (z & 0)));
 
+/// gs_entrypoint_guard: eg sweep dir chunk [effect(mmap, fs_ro, openat, read, close, getdents64)] (acc, i, cfg) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir_chunk(acc:int, i:int, cfg:int) -> int =
   let dfd = buf_u64(cfg, 56) in
   let dbuf = buf_u64(cfg, 0) in
@@ -514,6 +581,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir_chunk(acc:i
     let z2 = iterate(eg_sweep_dirent_step, 512, 0, cfg) in
     acc + ((z + z2) & 0));
 
+/// gs_entrypoint_guard: eg sweep dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dirp, dirlen, cfg, sctx, rctx, dbuf, fpath) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpath:int) -> int =
   let dfd = sys_openat(0 - 100, dirp, 196608, 0) in
   dfd < 0 ? 0 : (
@@ -524,6 +592,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, d
     let zc = sys_close(dfd) in
     0 + ((z + z2 + zc) & 0));
 
+/// gs_entrypoint_guard: eg sort inner step [effect(mmap)] (acc, j, sctx) -> int.
 effect(mmap) fn eg_sort_inner_step(acc:int, j:int, sctx:int) -> int =
   let i = buf_u64(sctx, 64) in
   let n = buf_u64(sctx, 24) in
@@ -543,6 +612,7 @@ effect(mmap) fn eg_sort_inner_step(acc:int, j:int, sctx:int) -> int =
               buf_set_u64(ents, aj, ao) + buf_set_u64(ents, aj + 8, al) in
       acc + (z & 0)));
 
+/// gs_entrypoint_guard: eg sort outer step [effect(mmap)] (acc, i, sctx) -> int.
 effect(mmap) fn eg_sort_outer_step(acc:int, i:int, sctx:int) -> int =
   let n = buf_u64(sctx, 24) in
   i >= n ? acc : (
@@ -550,6 +620,7 @@ effect(mmap) fn eg_sort_outer_step(acc:int, i:int, sctx:int) -> int =
     let z2 = iterate(eg_sort_inner_step, n, 0, sctx) in
     acc + ((z + z2) & 0));
 
+/// gs_entrypoint_guard: eg emit sorted step [effect(mmap)] (pos, i, sctx) -> int.
 effect(mmap) fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
   let raw = buf_u64(sctx, 0) in
   let ents = buf_u64(sctx, 16) in
@@ -562,6 +633,7 @@ effect(mmap) fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
   let z = eg_copy_bytes(outbuf + pos, raw + loff, llen, sc) in
   pos + llen + (z & 0);
 
+/// gs_entrypoint_guard: eg write all [effect(mmap, fs_rw, openat, read, write, close)] (path, buf, len) -> int.
 effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? (0 - 1) : (
@@ -572,37 +644,48 @@ effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:in
 
 // --- Canonical self-verifying status.json publication & --verify-status ---
 
+/// gs_entrypoint_guard: eg put p status [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_status(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 8247338198455510831) + buf_set_u64(p, 16, 7434726577422692473) + buf_set_u64(p, 24, 7022364366363320693) + buf_set_u64(p, 32, 7957705966470002036) + eg_sb(p, 40, 0);
 
+/// gs_entrypoint_guard: eg put str vs [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_str_vs(p:int) -> int =
   buf_set_u64(p, 0, 8747795266263199021) + buf_set_u64(p, 8, 32498765033403181);
 
+/// gs_entrypoint_guard: eg put j pre [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_pre(p:int) -> int =
   let z = buf_set_u64(p, 0, 7020378893159965307) + buf_set_u64(p, 8, 7957695011148363359) + buf_set_u64(p, 16, 7022364309584951842) + eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) + eg_sb(p, 28, 58) + eg_sb(p, 29, 34) in 30 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j ent [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_ent(p:int) -> int =
   let z = buf_set_u64(p, 0, 7598263538819410978) + eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) in 12 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j rsha [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_rsha(p:int) -> int =
   let z = buf_set_u64(p, 0, 8391166423525892652) + buf_set_u64(p, 8, 3833233334085843314) + eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) in 20 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j bsha [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_bsha(p:int) -> int =
   let z = buf_set_u64(p, 0, 7810775990839421986) + buf_set_u64(p, 8, 3630297619368341097) + eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) + eg_sb(p, 20, 34) in 21 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j end [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_end(p:int) -> int =
   let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) in 3 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j ok [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_ok(p:int) -> int =
   let z = eg_sb(p, 0, 79) + eg_sb(p, 1, 75) in 2 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j init [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_init(p:int) -> int =
   let z = buf_set_u64(p, 0, 4994009628729884994) + eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) + eg_sb(p, 12, 84) in 13 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j drift [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_drift(p:int) -> int =
   let z = eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
   eg_sb(p, 4, 84) in 5 + (z & 0);
 
+/// gs_entrypoint_guard: eg wr dec u [effect(mmap)] (dst, v) -> int.
 effect(mmap) fn eg_wr_dec_u(dst:int, v:int) -> int =
   v >= 100 ? (
     let z = eg_sb(dst, 0, 48 + (v / 100)) +
@@ -620,6 +703,7 @@ effect(mmap) fn eg_wr_dec_u(dst:int, v:int) -> int =
     )
   );
 
+/// gs_entrypoint_guard: eg build status json [effect(mmap)] (jbuf, st, nents, rhex, bhex, sc) -> int.
 effect(mmap) fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex:int, sc:int) -> int =
   let o1 = eg_put_j_pre(jbuf) in
   let o2 = o1 + (st == 0 ? eg_put_j_ok(jbuf + o1) : (st == 1 ? eg_put_j_init(jbuf + o1) : eg_put_j_drift(jbuf + o1))) in
@@ -634,6 +718,7 @@ effect(mmap) fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex
   let o9 = o8 + eg_put_j_end(jbuf + o8) in
   o9 + ((z1 + z2) & 0);
 
+/// gs_entrypoint_guard: eg verify status [effect(mmap, fs_ro, openat, read, write, close, exit_group)] (mem) -> int.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_verify_status(mem:int) -> int =
   let big = sys_mmap_rw(262144) in
   let sc = mem + 80 in
@@ -666,6 +751,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_verify_status(
     sys_exit(ok == 1 && w == 24 ? 0 : 78 + ((zhr + zhb) & 0))
   );
 
+/// gs_entrypoint_guard: eg sweep [effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group)] (mem, force_init) -> int.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) fn eg_sweep(mem:int, force_init:int) -> int =
   let big = sys_mmap_rw(2359296) in
   let sc = mem + 80 in
@@ -757,132 +843,174 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
     )
   );
 
+/// gs_entrypoint_guard: eg put f adg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_adg(p:int) -> int =
   let z = buf_set_u64(p, 0, 7218548323720965421) + buf_set_u64(p, 8, 7598807827363427173) + buf_set_u64(p, 16, 28556934339454326) in 23 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f drp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_drp(p:int) -> int =
   let z = buf_set_u64(p, 0, 8386658473162845485) + buf_set_u64(p, 8, 7883939740840718893) + buf_set_u64(p, 16, 8388361603790303277) + eg_sb(p, 24, 121) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f policy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_policy(p:int) -> int =
   let z = buf_set_u64(p, 0, 8746950815730642221) + eg_sb(p, 8, 0) in 8 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f rjson [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_rjson(p:int) -> int =
   let z = buf_set_u64(p, 0, 7956000586203278637) + buf_set_u64(p, 8, 7957705966453224293) + eg_sb(p, 16, 0) in 16 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f status [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_status(p:int) -> int =
   let z = buf_set_u64(p, 0, 8319683848551214381) + eg_sb(p, 8, 0) in 8 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f stale [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_stale(p:int) -> int =
   let z = buf_set_u64(p, 0, 3271139870175866157) + eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f json [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_json(p:int) -> int =
   let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 106) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f reqact [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_reqact(p:int) -> int =
   let z = buf_set_u64(p, 0, 8244249722772139309) + buf_set_u64(p, 8, 7311146993687014757) + eg_sb(p, 16, 0) in 16 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f rootbp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_rootbp(p:int) -> int =
   let z = buf_set_u64(p, 0, 8443532898349493549) + eg_sb(p, 8, 115) + eg_sb(p, 9, 101) + eg_sb(p, 10, 100) + eg_sb(p, 11, 45) + eg_sb(p, 12, 98) + eg_sb(p, 13, 112) + eg_sb(p, 14, 0) in 14 + (z & 0);
 
+/// gs_entrypoint_guard: eg put f chkpath [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_chkpath(p:int) -> int =
   let z = buf_set_u64(p, 0, 3272818841408974125) + eg_sb(p, 8, 112) + eg_sb(p, 9, 97) + eg_sb(p, 10, 116) + eg_sb(p, 11, 104) + eg_sb(p, 12, 0) in 12 + (z & 0);
 
+/// gs_entrypoint_guard: eg put d policy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_policy(p:int) -> int =
   let z = buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0) in 34 + (z & 0);
 
+/// gs_entrypoint_guard: eg put d status [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_status(p:int) -> int =
   let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8463496752512590695) + eg_sb(p, 32, 115) + eg_sb(p, 33, 46) + eg_sb(p, 34, 106) + eg_sb(p, 35, 115) + eg_sb(p, 36, 111) + eg_sb(p, 37, 110) + eg_sb(p, 38, 0) in 38 + (z & 0);
 
+/// gs_entrypoint_guard: eg put d stale [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_stale(p:int) -> int =
   let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8316866959936283495) + buf_set_u64(p, 32, 7022364357789180272) + buf_set_u64(p, 40, 8316510666360710508) + eg_sb(p, 48, 111) + eg_sb(p, 49, 110) + eg_sb(p, 50, 0) in 50 + (z & 0);
 
+/// gs_entrypoint_guard: eg put s safety [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_safety(p:int) -> int =
   let z = eg_sb(p, 0, 115) + eg_sb(p, 1, 97) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 116) + eg_sb(p, 5, 121) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
+/// gs_entrypoint_guard: eg put s tpdg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_tpdg(p:int) -> int =
   let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 7232608831021413744) + eg_sb(p, 16, 97) + eg_sb(p, 17, 116) + eg_sb(p, 18, 97) + eg_sb(p, 19, 95) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 0) in 22 + (z & 0);
 
+/// gs_entrypoint_guard: eg put s wsgc [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_wsgc(p:int) -> int =
   let z = buf_set_u64(p, 0, 7161128523522010999) + buf_set_u64(p, 8, 6874019572072275813) + eg_sb(p, 16, 103) + eg_sb(p, 17, 99) + eg_sb(p, 18, 0) in 18 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k destr [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_destr(p:int) -> int =
   let z = buf_set_u64(p, 0, 8386676065534436708) + buf_set_u64(p, 8, 7089068670129108585) + eg_sb(p, 16, 108) + eg_sb(p, 17, 101) + eg_sb(p, 18, 100) + eg_sb(p, 19, 0) in 19 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k repro [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_repro(p:int) -> int =
   let z = buf_set_u64(p, 0, 7166744811854128498) + buf_set_u64(p, 8, 8315162647895761513) + buf_set_u64(p, 16, 7311146993688343156) + buf_set_u64(p, 24, 7234307546237789535) + eg_sb(p, 32, 0) in 32 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k recov [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_recov(p:int) -> int =
   let z = buf_set_u64(p, 0, 7598543875852429153) + buf_set_u64(p, 8, 8534149106252080502) + buf_set_u64(p, 16, 7089068670130418277) + eg_sb(p, 24, 108) + eg_sb(p, 25, 101) + eg_sb(p, 26, 100) + eg_sb(p, 27, 0) in 27 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k en [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_en(p:int) -> int =
   let z = buf_set_u64(p, 0, 28259013852491365) in 7 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k prp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prp(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7309447148912734815) + eg_sb(p, 16, 114) + eg_sb(p, 17, 99) + eg_sb(p, 18, 101) + eg_sb(p, 19, 110) + eg_sb(p, 20, 116) + eg_sb(p, 21, 0) in 21 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k pbb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_pbb(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7453295116806087263) + eg_sb(p, 16, 95) + eg_sb(p, 17, 98) + eg_sb(p, 18, 121) + eg_sb(p, 19, 116) + eg_sb(p, 20, 101) + eg_sb(p, 21, 115) + eg_sb(p, 22, 0) in 22 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k psma [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_psma(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7881129423447290719) + buf_set_u64(p, 16, 7881129367611340897) + eg_sb(p, 24, 105) + eg_sb(p, 25, 110) + eg_sb(p, 26, 117) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 115) + eg_sb(p, 30, 0) in 30 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k prd [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prd(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 7957695015225681252) + eg_sb(p, 24, 115) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
+/// gs_entrypoint_guard: eg put k prdb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prdb(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 6873730481866433892) + eg_sb(p, 24, 98) + eg_sb(p, 25, 121) + eg_sb(p, 26, 116) + eg_sb(p, 27, 101) + eg_sb(p, 28, 115) + eg_sb(p, 29, 0) in 29 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk ready [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_ready(p:int) -> int =
   let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 97) + eg_sb(p, 3, 100) + eg_sb(p, 4, 121) + eg_sb(p, 5, 0) in 5 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk failed [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_failed(p:int) -> int =
   let z = eg_sb(p, 0, 102) + eg_sb(p, 1, 97) + eg_sb(p, 2, 105) + eg_sb(p, 3, 108) + eg_sb(p, 4, 101) + eg_sb(p, 5, 100) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk reason [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_reason(p:int) -> int =
   let z = eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 97) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0) in 6 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk rup [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_rup(p:int) -> int =
   let z = buf_set_u64(p, 0, 7310315672988249970) + buf_set_u64(p, 8, 7954873659799134052) + eg_sb(p, 16, 116) + eg_sb(p, 17, 0) in 17 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk gen [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_gen(p:int) -> int =
   let z = buf_set_u64(p, 0, 7310575239085057383) + eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 117) + eg_sb(p, 11, 116) + eg_sb(p, 12, 99) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk del [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_del(p:int) -> int =
   let z = buf_set_u64(p, 0, 28259048263279972) in 7 + (z & 0);
 
+/// gs_entrypoint_guard: eg put jk delb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_delb(p:int) -> int =
   let z = buf_set_u64(p, 0, 6873730481866433892) + eg_sb(p, 8, 98) + eg_sb(p, 9, 121) + eg_sb(p, 10, 116) + eg_sb(p, 11, 101) + eg_sb(p, 12, 115) + eg_sb(p, 13, 0) in 13 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r1(p:int) -> int =
   let z = buf_set_u64(p, 0, 8241414099514452327) + buf_set_u64(p, 8, 6879655685889418085) + buf_set_u64(p, 16, 6873740313146646882) + eg_sb(p, 24, 97) + eg_sb(p, 25, 99) + eg_sb(p, 26, 116) + eg_sb(p, 27, 105) + eg_sb(p, 28, 118) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0) in 30 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r2(p:int) -> int =
   let z = buf_set_u64(p, 0, 7809632533412934243) + buf_set_u64(p, 8, 6873185072810911583) + buf_set_u64(p, 16, 8529659868878168418) + buf_set_u64(p, 24, 28259001035223653) in 31 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r3(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 6879655668574413663) + buf_set_u64(p, 16, 7234304265017255286) + eg_sb(p, 24, 0) in 24 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r4(p:int) -> int =
   let z = buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8247607579977411681) + eg_sb(p, 24, 101) + eg_sb(p, 25, 0) in 25 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r5 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r5(p:int) -> int =
   let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 8534165645852565868) + buf_set_u64(p, 16, 7376726192384208485) + buf_set_u64(p, 24, 8243124845117924722) + eg_sb(p, 32, 105) + eg_sb(p, 33, 102) + eg_sb(p, 34, 105) + eg_sb(p, 35, 101) + eg_sb(p, 36, 100) + eg_sb(p, 37, 0) in 37 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r6 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r6(p:int) -> int =
   let z = buf_set_u64(p, 0, 8533874202475525478) + buf_set_u64(p, 8, 7376748247059295845) + buf_set_u64(p, 16, 7885630733974463858) + eg_sb(p, 24, 112) + eg_sb(p, 25, 108) + eg_sb(p, 26, 101) + eg_sb(p, 27, 116) + eg_sb(p, 28, 101) + eg_sb(p, 29, 0) in 29 + (z & 0);
 
+/// gs_entrypoint_guard: eg put r7 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r7(p:int) -> int =
   let z = buf_set_u64(p, 0, 7810759489882386288) + buf_set_u64(p, 8, 8391162072622527589) + buf_set_u64(p, 16, 8315178071022203503) + buf_set_u64(p, 24, 7594873761656364904) + eg_sb(p, 32, 101) + eg_sb(p, 33, 100) + eg_sb(p, 34, 0) in 34 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j true [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_true(p:int) -> int =
   let z = eg_sb(p, 0, 116) + eg_sb(p, 1, 114) + eg_sb(p, 2, 117) + eg_sb(p, 3, 101) + eg_sb(p, 4, 0) in 4 + (z & 0);
 
+/// gs_entrypoint_guard: eg put j false [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_false(p:int) -> int =
   let z = eg_sb(p, 0, 102) + eg_sb(p, 1, 97) + eg_sb(p, 2, 108) + eg_sb(p, 3, 115) + eg_sb(p, 4, 101) + eg_sb(p, 5, 0) in 5 + (z & 0);
 
 
 // --- Strict full NUL-terminated CLI comparison, path guard & gate/priority subcommands ---
 
+/// gs_entrypoint_guard: eg cstr eq step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = buf_u64(cfg, 0) in
@@ -891,11 +1019,13 @@ effect(mmap) fn eg_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
     let cb = eg_ub(b, i) in
     ca != cb ? (0 - 1) : (ca == 0 ? 1 : 0));
 
+/// gs_entrypoint_guard: eg cstr eq [effect(mmap)] (a, b, cap, sc) -> int.
 effect(mmap) fn eg_cstr_eq(a:int, b:int, cap:int, sc:int) -> int =
   (a <= 0 || b <= 0 || cap <= 0) ? 0 : (
     let z = buf_set_u64(sc, 0, a) + buf_set_u64(sc, 8, b) in
     iterate(eg_cstr_eq_step, cap, 0, sc) == 1 ? (1 + (z & 0)) : (0 + (z & 0)));
 
+/// gs_entrypoint_guard: eg copy cstr step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_copy_cstr_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let dst = buf_u64(cfg, 0) in
@@ -905,6 +1035,7 @@ effect(mmap) fn eg_copy_cstr_step(acc:int, i:int, cfg:int) -> int =
     c == 0 ? (i + 1 + (z & 0)) : (0 + (z & 0)));
 
 // Copies NUL-terminated src to dst with strict capacity cap (fail-closed: returns -1 if truncated).
+/// gs_entrypoint_guard: eg copy cstr bounded [effect(mmap)] (dst, src, cap, sc) -> int.
 effect(mmap) fn eg_copy_cstr_bounded(dst:int, src:int, cap:int, sc:int) -> int =
   (dst <= 0 || src <= 0 || cap <= 1) ? (0 - 1) : (
     let z = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, src) in
@@ -912,6 +1043,7 @@ effect(mmap) fn eg_copy_cstr_bounded(dst:int, src:int, cap:int, sc:int) -> int =
     r <= 0 ? (eg_sb(dst, cap - 1, 0) & 0) - 1 : (r - 1 + (z & 0)));
 
 // Strict absolute path validator: rejects empty, relative, >=cap, control chars, or `..` components.
+/// gs_entrypoint_guard: eg path bad step [effect(mmap)] (bad, i, cfg) -> int.
 effect(mmap) fn eg_path_bad_step(bad:int, i:int, cfg:int) -> int =
   bad != 0 ? 1 : (
     let p = buf_u64(cfg, 0) in
@@ -921,6 +1053,7 @@ effect(mmap) fn eg_path_bad_step(bad:int, i:int, cfg:int) -> int =
       (c == 47 && i + 2 < len && eg_ub(p, i + 1) == 46 && eg_ub(p, i + 2) == 46 &&
         (i + 3 == len || eg_ub(p, i + 3) == 47)) ? 1 : 0));
 
+/// gs_entrypoint_guard: eg path safe [effect(mmap)] (p, cap, sc) -> int.
 effect(mmap) fn eg_path_safe(p:int, cap:int, sc:int) -> int =
   (p <= 0 || cap <= 1) ? 0 : (
     let len = eg_cstr_len(p, cap) in
@@ -929,6 +1062,7 @@ effect(mmap) fn eg_path_safe(p:int, cap:int, sc:int) -> int =
       iterate(eg_path_bad_step, len, 0, sc) == 0 ? (1 + (z & 0)) : (0 + (z & 0))));
 
 // Bounded decimal writer (returns bytes written, or 0 if insufficient cap).
+/// gs_entrypoint_guard: eg u64 div step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_u64_div_step(acc:int, i:int, cfg:int) -> int =
   let v = buf_u64(cfg, 0) in
   v == 0 ? acc : (
@@ -936,6 +1070,7 @@ effect(mmap) fn eg_u64_div_step(acc:int, i:int, cfg:int) -> int =
     let z = eg_sb(tmp, i, 48 + (v % 10)) + buf_set_u64(cfg, 0, v / 10) in
     acc + 1 + (z & 0));
 
+/// gs_entrypoint_guard: eg rev copy step [effect(mmap)] (pos, i, cfg) -> int.
 effect(mmap) fn eg_rev_copy_step(pos:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let tmp = buf_u64(cfg, 8) in
@@ -943,6 +1078,7 @@ effect(mmap) fn eg_rev_copy_step(pos:int, i:int, cfg:int) -> int =
   let z = eg_sb(dst, pos, eg_ub(tmp, n - 1 - i)) in
   pos + 1 + (z & 0);
 
+/// gs_entrypoint_guard: eg out u64 [effect(mmap)] (dst, cap, v, sc) -> int.
 effect(mmap) fn eg_out_u64(dst:int, cap:int, v:int, sc:int) -> int =
   cap <= 0 ? 0 : (
     v == 0 ? (let z = eg_sb(dst, 0, 48) in 1 + (z & 0)) : (
@@ -954,11 +1090,13 @@ effect(mmap) fn eg_out_u64(dst:int, cap:int, v:int, sc:int) -> int =
           let z2 = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, tmp) + buf_set_u64(sc, 16, n) in
           iterate(eg_rev_copy_step, n, 0, sc) + ((z + z2) & 0)))));
 
+/// gs_entrypoint_guard: eg out bytes [effect(mmap)] (dst, cap, pos, src, len, sc) -> int.
 effect(mmap) fn eg_out_bytes(dst:int, cap:int, pos:int, src:int, len:int, sc:int) -> int =
   (len <= 0 || pos < 0 || pos + len > cap) ? pos : (
     let z = eg_copy_bytes(dst + pos, src, len, sc) in
     pos + len + (z & 0));
 
+/// gs_entrypoint_guard: eg out bp pct [effect(mmap)] (dst, cap, pos, bp, sc) -> int.
 effect(mmap) fn eg_out_bp_pct(dst:int, cap:int, pos:int, bp:int, sc:int) -> int =
   let ip = bp / 100 in
   let fp = bp % 100 in
@@ -967,6 +1105,7 @@ effect(mmap) fn eg_out_bp_pct(dst:int, cap:int, pos:int, bp:int, sc:int) -> int 
     let z = eg_sb(dst, p1, 46) + eg_sb(dst, p1 + 1, 48 + (fp / 10)) + eg_sb(dst, p1 + 2, 48 + (fp % 10)) in
     p1 + 3 + (z & 0));
 
+/// gs_entrypoint_guard: eg gp skip ws step [effect(mmap)] (pos, i, cfg) -> int.
 effect(mmap) fn eg_gp_skip_ws_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
@@ -974,10 +1113,12 @@ effect(mmap) fn eg_gp_skip_ws_step(pos:int, i:int, cfg:int) -> int =
     let c = eg_ub(buf, pos) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? pos + 1 : pos);
 
+/// gs_entrypoint_guard: eg gp skip ws [effect(mmap)] (buf, blen, pos, sc) -> int.
 effect(mmap) fn eg_gp_skip_ws(buf:int, blen:int, pos:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) in
   iterate(eg_gp_skip_ws_step, 32, pos, sc) + (z & 0);
 
+/// gs_entrypoint_guard: eg skip hws step [effect(mmap)] (pos, i, cfg) -> int.
 effect(mmap) fn eg_skip_hws_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
@@ -985,10 +1126,12 @@ effect(mmap) fn eg_skip_hws_step(pos:int, i:int, cfg:int) -> int =
     let c = eg_ub(buf, pos) in
     (c == 32 || c == 9) ? pos + 1 : pos);
 
+/// gs_entrypoint_guard: eg skip hws [effect(mmap)] (buf, blen, pos, sc) -> int.
 effect(mmap) fn eg_skip_hws(buf:int, blen:int, pos:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) in
   iterate(eg_skip_hws_step, 32, pos, sc) + (z & 0);
 
+/// gs_entrypoint_guard: eg parse u64 step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_parse_u64_step(acc:int, i:int, cfg:int) -> int =
   let stopped = buf_u64(cfg, 16) in
   stopped != 0 ? acc : (
@@ -1002,11 +1145,13 @@ effect(mmap) fn eg_parse_u64_step(acc:int, i:int, cfg:int) -> int =
         acc * 10 + (c - 48) + (z & 0)
       ) : (let z = buf_set_u64(cfg, 16, 1) in acc + (z & 0))));
 
+/// gs_entrypoint_guard: eg parse u64 [effect(mmap)] (buf, blen, pos, def_val, sc) -> int.
 effect(mmap) fn eg_parse_u64(buf:int, blen:int, pos:int, def_val:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) + buf_set_u64(sc, 16, 0) + buf_set_u64(sc, 24, pos) + buf_set_u64(sc, 32, 0) in
   let v = iterate(eg_parse_u64_step, 20, 0, sc) in
   buf_u64(sc, 32) > 0 ? (v + (z & 0)) : (def_val + (z & 0));
 
+/// gs_entrypoint_guard: eg parse bp [effect(mmap)] (buf, blen, pos, def_bp, sc) -> int.
 effect(mmap) fn eg_parse_bp(buf:int, blen:int, pos:int, def_bp:int, sc:int) -> int =
   let ip = eg_parse_u64(buf, blen, pos, 0 - 1, sc) in
   ip < 0 ? def_bp : (
@@ -1019,11 +1164,13 @@ effect(mmap) fn eg_parse_bp(buf:int, blen:int, pos:int, def_bp:int, sc:int) -> i
 
 // Bounded YAML section/key lookup.
 // cfg: 0=buf 8=blen 16=sec 24=seclen 32=key 40=klen 48=sc 56=in_sec 64=found_pos 72=line_pos
+/// gs_entrypoint_guard: eg next nl step [effect(mmap)] (pos, i, cfg) -> int.
 effect(mmap) fn eg_next_nl_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
   (pos >= blen || eg_ub(buf, pos) == 10) ? pos : pos + 1;
 
+/// gs_entrypoint_guard: eg yaml scan line [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_yaml_scan_line(acc:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 64) >= 0 ? acc : (
     let buf = buf_u64(cfg, 0) in
@@ -1054,6 +1201,7 @@ effect(mmap) fn eg_yaml_scan_line(acc:int, i:int, cfg:int) -> int =
       let z_adv = buf_set_u64(cfg, 72, nlp) in
       acc + ((z_sec + z_adv) & 0)));
 
+/// gs_entrypoint_guard: eg yaml find val [effect(mmap)] (buf, blen, sec, seclen, key, klen, cfg, sc) -> int.
 effect(mmap) fn eg_yaml_find_val(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, cfg:int, sc:int) -> int =
   let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, sec) + buf_set_u64(cfg, 24, seclen) +
           buf_set_u64(cfg, 32, key) + buf_set_u64(cfg, 40, klen) + buf_set_u64(cfg, 48, sc) + buf_set_u64(cfg, 56, 0) +
@@ -1061,6 +1209,7 @@ effect(mmap) fn eg_yaml_find_val(buf:int, blen:int, sec:int, seclen:int, key:int
   let zr = iterate(eg_yaml_scan_line, 2048, 0, cfg) in
   buf_u64(cfg, 64) + ((z + zr) & 0);
 
+/// gs_entrypoint_guard: eg yaml parse bool at [effect(mmap)] (buf, blen, pos, def_val) -> int.
 effect(mmap) fn eg_yaml_parse_bool_at(buf:int, blen:int, pos:int, def_val:int) -> int =
   pos < 0 || pos >= blen ? def_val : (
     let c0 = eg_ub(buf, pos) in
@@ -1069,15 +1218,18 @@ effect(mmap) fn eg_yaml_parse_bool_at(buf:int, blen:int, pos:int, def_val:int) -
       let c = eg_ub(buf, p) in
       (c == 116 || c == 84 || c == 49) ? 1 : ((c == 102 || c == 70 || c == 48) ? 0 : def_val)));
 
+/// gs_entrypoint_guard: eg yaml bool in sec [effect(mmap)] (buf, blen, sec, seclen, key, klen, def_val, cfg, sc) -> int.
 effect(mmap) fn eg_yaml_bool_in_sec(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
   let vp = eg_yaml_find_val(buf, blen, sec, seclen, key, klen, cfg, sc) in
   vp < 0 ? def_val : eg_yaml_parse_bool_at(buf, blen, vp, def_val);
 
+/// gs_entrypoint_guard: eg yaml int in sec [effect(mmap)] (buf, blen, sec, seclen, key, klen, def_val, cfg, sc) -> int.
 effect(mmap) fn eg_yaml_int_in_sec(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
   let vp = eg_yaml_find_val(buf, blen, sec, seclen, key, klen, cfg, sc) in
   vp < 0 ? def_val : eg_parse_u64(buf, blen, vp, def_val, sc);
 
 // Bounded JSON "key": value finder.
+/// gs_entrypoint_guard: eg json val pos [effect(mmap)] (buf, blen, key, klen, cfg, sc) -> int.
 effect(mmap) fn eg_json_val_pos(buf:int, blen:int, key:int, klen:int, cfg:int, sc:int) -> int =
   let qk = sc + 64 in
   klen > 60 ? (0 - 1) : (
@@ -1087,24 +1239,30 @@ effect(mmap) fn eg_json_val_pos(buf:int, blen:int, key:int, klen:int, cfg:int, s
       let p1 = eg_gp_skip_ws(buf, blen, kp + klen + 2, sc) in
       (p1 < blen && eg_ub(buf, p1) == 58) ? eg_gp_skip_ws(buf, blen, p1 + 1, sc) + (zq & 0) : (0 - 1 + (zq & 0))));
 
+/// gs_entrypoint_guard: eg json bool [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
 effect(mmap) fn eg_json_bool(buf:int, blen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_val : (
     let c = eg_ub(buf, vp) in
     c == 116 ? 1 : (c == 102 ? 0 : def_val));
 
+/// gs_entrypoint_guard: eg json int [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
 effect(mmap) fn eg_json_int(buf:int, blen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_val : eg_parse_u64(buf, blen, vp, def_val, sc);
 
+/// gs_entrypoint_guard: eg json bp [effect(mmap)] (buf, blen, key, klen, def_bp, cfg, sc) -> int.
 effect(mmap) fn eg_json_bp(buf:int, blen:int, key:int, klen:int, def_bp:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_bp : eg_parse_bp(buf, blen, vp, def_bp, sc);
 
 // Howard Hinnant days_from_civil(y, m, d) -> Unix epoch seconds for UTC ISO-8601 YYYY-MM-DDTHH:MM:SS.
+/// gs_entrypoint_guard: eg d2 [effect(mmap)] (p, o) -> int.
 effect(mmap) fn eg_d2(p:int, o:int) -> int = (eg_ub(p, o) - 48) * 10 + (eg_ub(p, o + 1) - 48);
+/// gs_entrypoint_guard: eg d4 [effect(mmap)] (p, o) -> int.
 effect(mmap) fn eg_d4(p:int, o:int) -> int = eg_d2(p, o) * 100 + eg_d2(p, o + 2);
 
+/// gs_entrypoint_guard: eg parse iso utc [effect(mmap)] (p, max_len) -> int.
 effect(mmap) fn eg_parse_iso_utc(p:int, max_len:int) -> int =
   (max_len < 19 || eg_ub(p, 4) != 45 || eg_ub(p, 7) != 45 || eg_ub(p, 10) != 84 ||
    eg_ub(p, 13) != 58 || eg_ub(p, 16) != 58) ? (0 - 1) : (
@@ -1125,6 +1283,7 @@ effect(mmap) fn eg_parse_iso_utc(p:int, max_len:int) -> int =
       days * 86400 + hh * 3600 + mm * 60 + ss));
 
 // Check a required readiness key inside status.json: appends key name to outbuf if missing/false.
+/// gs_entrypoint_guard: eg chk req key [effect(mmap)] (jbuf, jlen, key, klen, outbuf, outpos, cfg, sc) -> int.
 effect(mmap) fn eg_chk_req_key(jbuf:int, jlen:int, key:int, klen:int, outbuf:int, outpos:int, cfg:int, sc:int) -> int =
   eg_json_bool(jbuf, jlen, key, klen, 0, cfg, sc) == 1 ? outpos : (
     let p1 = outpos > 0 ? (let zc = eg_sb(outbuf, outpos, 44) in outpos + 1 + (zc & 0)) : outpos in
@@ -1132,6 +1291,7 @@ effect(mmap) fn eg_chk_req_key(jbuf:int, jlen:int, key:int, klen:int, outbuf:int
 
 // Parse CLI args for --auto-destructive-gate (strict NUL-terminated flag match, fail-closed rc=2 on unknown).
 // state slots in ctx+1536: 0=err 8=has_rjson 16=has_chk 24=skip_next
+/// gs_entrypoint_guard: eg adg arg step [effect(mmap)] (acc, i, ctx) -> int.
 effect(mmap) fn eg_adg_arg_step(acc:int, i:int, ctx:int) -> int =
   let st = ctx + 1536 in
   (buf_u64(st, 0) != 0) ? acc : (
@@ -1162,6 +1322,7 @@ effect(mmap) fn eg_adg_arg_step(acc:int, i:int, ctx:int) -> int =
           r < 0 ? buf_set_u64(st, 0, 78) : buf_set_u64(st, 16, 1) + buf_set_u64(st, 24, 1))
       ) : buf_set_u64(st, 0, 2))))));
 
+/// gs_entrypoint_guard: eg auto destructive gate [effect(mmap, fs_ro, openat, read, write, close, exit_group)] (mem) -> int.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructive_gate(mem:int) -> int =
   let ctx = sys_mmap_rw(524288) in
   let cfg = ctx + 0 in
@@ -1265,6 +1426,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
 
 // Parse CLI args for --direct-reclaim-priority.
 // state slots in ctx+1536: 0=err 8=json 16=req_active 24=skip_next 32=has_stale 40=has_chk 48=has_rootbp 56=rootbp_val
+/// gs_entrypoint_guard: eg drp arg step [effect(mmap)] (acc, i, ctx) -> int.
 effect(mmap) fn eg_drp_arg_step(acc:int, i:int, ctx:int) -> int =
   let st = ctx + 1536 in
   (buf_u64(st, 0) != 0) ? acc : (
@@ -1299,39 +1461,51 @@ effect(mmap) fn eg_drp_arg_step(acc:int, i:int, ctx:int) -> int =
           (v < 0 || v > 10000) ? buf_set_u64(st, 0, 2) : buf_set_u64(st, 48, 1) + buf_set_u64(st, 56, v) + buf_set_u64(st, 24, 1))
       ) : buf_set_u64(st, 0, 2))))))));
 
+/// gs_entrypoint_guard: eg put drp j0 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j0(p:int) -> int =
   let z = buf_set_u64(p, 0, 7311146993687011963) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) in 10 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j1(p:int) -> int =
   let z = buf_set_u64(p, 0, 8028910310274507308) + buf_set_u64(p, 8, 2482439370538377063) + buf_set_u64(p, 16, 7809933828283969594) + buf_set_u64(p, 24, 6872902467988710249) + buf_set_u64(p, 32, 4189022162657764193) in 40 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j2(p:int) -> int =
   let z = buf_set_u64(p, 0, 7957705928737956396) + eg_sb(p, 8, 34) + eg_sb(p, 9, 58) + eg_sb(p, 10, 34) in 11 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp r pub [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_pub(p:int) -> int =
   let z = buf_set_u64(p, 0, 7218535082185880944) + eg_sb(p, 8, 97) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) in 11 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp r st [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_st(p:int) -> int =
   let z = buf_set_u64(p, 0, 7598807827128218224) + buf_set_u64(p, 8, 7308323448091927926) + buf_set_u64(p, 16, 7021238724389205805) + eg_sb(p, 24, 99) + eg_sb(p, 25, 101) + eg_sb(p, 26, 115) in 27 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp r no [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_no(p:int) -> int =
   let z = eg_sb(p, 0, 110) + eg_sb(p, 1, 111) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) in 4 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j3(p:int) -> int =
   let z = buf_set_u64(p, 0, 6878245055348485154) + buf_set_u64(p, 8, 8243118247980135285) + eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 110) + eg_sb(p, 19, 116) + eg_sb(p, 20, 34) + eg_sb(p, 21, 58) in 22 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j4(p:int) -> int =
   let z = buf_set_u64(p, 0, 6874019572072260140) + buf_set_u64(p, 8, 7161128523522010999) + buf_set_u64(p, 16, 7311146993687027557) + eg_sb(p, 24, 34) + eg_sb(p, 25, 58) in 26 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j5 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j5(p:int) -> int =
   let z = buf_set_u64(p, 0, 7310579611361092140) + eg_sb(p, 8, 100) + eg_sb(p, 9, 34) + eg_sb(p, 10, 58) in 11 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j6 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j6(p:int) -> int =
   let z = buf_set_u64(p, 0, 7310579611361092140) + buf_set_u64(p, 8, 2482439370538377060) + eg_sb(p, 16, 58) in 17 + (z & 0);
 
+/// gs_entrypoint_guard: eg put drp j7 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j7(p:int) -> int =
   let z = eg_sb(p, 0, 125) + eg_sb(p, 1, 10) in 2 + (z & 0);
 
+/// gs_entrypoint_guard: eg direct reclaim priority [effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group)] (mem) -> int.
 effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg_direct_reclaim_priority(mem:int) -> int =
   let ctx = sys_mmap_rw(524288) in
   let cfg = ctx + 0 in
@@ -1437,91 +1611,116 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
 
 
 // === --offsite-needed (pure-GS zero-libc ExecCondition for de2-restic-offsite-fallback.service) ===
+/// gs_entrypoint_guard: eg put f on [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_on(p:int) -> int =
   buf_set_u64(p, 0, 8388362664596679981) + buf_set_u64(p, 8, 7234298763096763749) + eg_sb(p, 16, 0);
 
+/// gs_entrypoint_guard: eg put on f bg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_bg(p:int) -> int =
   buf_set_u64(p, 0, 8103501179102833965) + eg_sb(p, 8, 45) + eg_sb(p, 9, 103) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
 
+/// gs_entrypoint_guard: eg put on f og [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_og(p:int) -> int =
   buf_set_u64(p, 0, 8388362664596679981) + eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 103) + eg_sb(p, 11, 97) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 0);
 
+/// gs_entrypoint_guard: eg put on f ne [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_ne(p:int) -> int =
   buf_set_u64(p, 0, 8098929495889554733) + eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
 
+/// gs_entrypoint_guard: eg put on def bg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_def_bg(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 3274246033187627567) + buf_set_u64(p, 40, 3347145827362764147) + eg_sb(p, 48, 106) + eg_sb(p, 49, 115) + eg_sb(p, 50, 111) + eg_sb(p, 51, 110) + eg_sb(p, 52, 0);
 
+/// gs_entrypoint_guard: eg put on def og [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_def_og(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 8243124913752601135) + buf_set_u64(p, 40, 7381168313699347833) + buf_set_u64(p, 48, 7311080958850593638) + buf_set_u64(p, 56, 7651163203671845234) + eg_sb(p, 64, 115) + eg_sb(p, 65, 111) + eg_sb(p, 66, 110) + eg_sb(p, 67, 0);
 
+/// gs_entrypoint_guard: eg put on hostpath [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_hostpath(p:int) -> int =
   buf_set_u64(p, 0, 8751390605029044271) + buf_set_u64(p, 8, 7810770566350843763) + buf_set_u64(p, 16, 7881702269307021359) + eg_sb(p, 24, 101) + eg_sb(p, 25, 0);
 
+/// gs_entrypoint_guard: eg put on k sid [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_sid(p:int) -> int =
   buf_set_u64(p, 0, 8390039475830484595) + eg_sb(p, 8, 95) + eg_sb(p, 9, 105) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0);
 
+/// gs_entrypoint_guard: eg put on k host [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_host(p:int) -> int =
   eg_sb(p, 0, 104) + eg_sb(p, 1, 111) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 0);
 
+/// gs_entrypoint_guard: eg put on k gen [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_gen(p:int) -> int =
   buf_set_u64(p, 0, 7310575239085057383) + buf_set_u64(p, 8, 29382727856119652);
 
+/// gs_entrypoint_guard: eg put on k vutc [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_vutc(p:int) -> int =
   buf_set_u64(p, 0, 7234304265017255286) + buf_set_u64(p, 8, 27994070155813215);
 
+/// gs_entrypoint_guard: eg put on k b1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b1(p:int) -> int =
   buf_set_u64(p, 0, 8313491476121411948) + buf_set_u64(p, 8, 6878245025305616750) + buf_set_u64(p, 16, 7166460029434029161) + eg_sb(p, 24, 104) + eg_sb(p, 25, 0);
 
+/// gs_entrypoint_guard: eg put on k b2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b2(p:int) -> int =
   buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8318255638763236449) + buf_set_u64(p, 24, 7166460029434097512) + eg_sb(p, 32, 104) + eg_sb(p, 33, 0);
 
+/// gs_entrypoint_guard: eg put on k b3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b3(p:int) -> int =
   buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7882832477166070623) + buf_set_u64(p, 16, 8097875046789641327) + buf_set_u64(p, 24, 8386104237883353203) + eg_sb(p, 32, 99) + eg_sb(p, 33, 104) + eg_sb(p, 34, 0);
 
+/// gs_entrypoint_guard: eg put on k b4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
   buf_set_u64(p, 0, 8241417393871349106) + buf_set_u64(p, 8, 8245937438995738725) + buf_set_u64(p, 16, 7234309758397669241) + buf_set_u64(p, 24, 8391162072623833695) + eg_sb(p, 32, 105) + eg_sb(p, 33, 99) + eg_sb(p, 34, 0);
 
 
+/// gs_entrypoint_guard: eg on u32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_on_u32(b:int, o:int) -> int =
   eg_ub(b, o) | (eg_ub(b, o + 1) << 8) | (eg_ub(b, o + 2) << 16) | (eg_ub(b, o + 3) << 24);
 
+/// gs_entrypoint_guard: eg on is hex step [effect(mmap)] (ok, i, p) -> int.
 effect(mmap) fn eg_on_is_hex_step(ok:int, i:int, p:int) -> int =
   ok == 0 ? 0 : (
     let c = eg_ub(p, i) in
     ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0);
 
+/// gs_entrypoint_guard: eg on is hex64 [effect(mmap)] (p, len) -> int.
 effect(mmap) fn eg_on_is_hex64(p:int, len:int) -> int =
   len != 64 ? 0 : iterate(eg_on_is_hex_step, 64, 1, p);
 
+/// gs_entrypoint_guard: eg on lower [effect(mmap)] (c) -> int.
 effect(mmap) fn eg_on_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
+/// gs_entrypoint_guard: eg on hex eq step [effect(mmap)] (ok, i, cfg) -> int.
 effect(mmap) fn eg_on_hex_eq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
     eg_on_lower(eg_ub(a, i)) == eg_on_lower(eg_ub(b, i)) ? 1 : 0);
 
+/// gs_entrypoint_guard: eg on hex eq64 [effect(mmap)] (a, b, sc) -> int.
 effect(mmap) fn eg_on_hex_eq64(a:int, b:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, a) + buf_set_u64(sc, 8, b) in
   iterate(eg_on_hex_eq_step, 64, 1, sc + (z & 0));
 
+/// gs_entrypoint_guard: eg on copy lower12 step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_on_copy_lower12_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
   acc + (eg_sb(dst, i, eg_on_lower(eg_ub(src, i))) & 0);
 
+/// gs_entrypoint_guard: eg on copy lower12 [effect(mmap)] (dst, src, sc) -> int.
 effect(mmap) fn eg_on_copy_lower12(dst:int, src:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, src) + buf_set_u64(sc, 8, dst) in
   iterate(eg_on_copy_lower12_step, 12, 0, sc + (z & 0));
 
 // Strict unsigned integer parser for --now-epoch; returns -1 on empty or any non-digit.
+/// gs_entrypoint_guard: eg on parse u64 strict step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_on_parse_u64_strict_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let p = buf_u64(cfg, 0) in
     let c = eg_ub(p, i) in
     (c < 48 || c > 57) ? (0 - 1) : (acc > 922337203685477580 ? (0 - 1) : acc * 10 + (c - 48)));
 
+/// gs_entrypoint_guard: eg on parse u64 strict [effect(mmap)] (p, sc) -> int.
 effect(mmap) fn eg_on_parse_u64_strict(p:int, sc:int) -> int =
   let n = eg_cstr_len(p, 32) in
   (n <= 0 || n >= 20) ? (0 - 1) : (
@@ -1529,6 +1728,7 @@ effect(mmap) fn eg_on_parse_u64_strict(p:int, sc:int) -> int =
     iterate(eg_on_parse_u64_strict_step, n, 0, sc + (z & 0)));
 
 // Read JSON string value at key into dst (bounded by dcap-1); returns length or -1.
+/// gs_entrypoint_guard: eg on jstr step [effect(mmap)] (st, i, cfg) -> int.
 effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
   st < 0 ? st : (
     let done = st & 1 in
@@ -1546,6 +1746,7 @@ effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
             let z = eg_sb(dst, i, c) in
             (pos << 1) + (z & 0))))));
 
+/// gs_entrypoint_guard: eg on json str [effect(mmap)] (buf, blen, key, klen, dst, dcap, cfg, sc) -> int.
 effect(mmap) fn eg_on_json_str(buf:int, blen:int, key:int, klen:int, dst:int, dcap:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen || eg_ub(buf, vp) != 34) ? (0 - 1) : (
@@ -1554,6 +1755,7 @@ effect(mmap) fn eg_on_json_str(buf:int, blen:int, key:int, klen:int, dst:int, dc
     (r < 0 || (r & 1) == 0) ? (0 - 1) : (r >> 1));
 
 // Check ISO-8601 UTC string has explicit timezone indicator (Z or +/- after optional fractional seconds).
+/// gs_entrypoint_guard: eg on tz scan step [effect(mmap)] (st, i, cfg) -> int.
 effect(mmap) fn eg_on_tz_scan_step(st:int, i:int, cfg:int) -> int =
   st != 0 ? st : (
     let p = buf_u64(cfg, 0) in
@@ -1564,6 +1766,7 @@ effect(mmap) fn eg_on_tz_scan_step(st:int, i:int, cfg:int) -> int =
       (c == 90 || c == 43 || c == 45) ? 1 : (
         (c == 46 || (c >= 48 && c <= 57)) ? 0 : 2)));
 
+/// gs_entrypoint_guard: eg on has tz [effect(mmap)] (p, n, sc) -> int.
 effect(mmap) fn eg_on_has_tz(p:int, n:int, sc:int) -> int =
   n < 20 ? 0 : (
     let c19 = eg_ub(p, 19) in
@@ -1573,6 +1776,7 @@ effect(mmap) fn eg_on_has_tz(p:int, n:int, sc:int) -> int =
         iterate(eg_on_tz_scan_step, n - 20, 0, sc + (z & 0)) == 1 ? 1 : 0)));
 
 // Check first non-ws byte is '{' and last non-ws byte is '}'.
+/// gs_entrypoint_guard: eg on last nws step [effect(mmap)] (pos, i, cfg) -> int.
 effect(mmap) fn eg_on_last_nws_step(pos:int, i:int, cfg:int) -> int =
   pos >= 0 ? pos : (
     let buf = buf_u64(cfg, 0) in
@@ -1583,6 +1787,7 @@ effect(mmap) fn eg_on_last_nws_step(pos:int, i:int, cfg:int) -> int =
 
 // Load secure root-owned mode-0600 regular JSON object file.
 // Returns: 0=ok, 1=missing, 2=not-regular, 3=insecure-metadata, 4=invalid-json, 5=not-object.
+/// gs_entrypoint_guard: eg on load secure json [effect(mmap, fs_ro, openat, read, close, lstat)] (path, sb, buf, buf_cap, len_slot, sc) -> int.
 effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:int, sb:int, buf:int, buf_cap:int, len_slot:int, sc:int) -> int =
   let lr = sys_lstat(path, sb) in
   lr != 0 ? 1 : (
@@ -1604,6 +1809,7 @@ effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:i
               let zw = buf_set_u64(len_slot, 0, nr) in
               0 + ((z0 + cl + zw) & 0)))))));
 
+/// gs_entrypoint_guard: eg on read hostname [effect(mmap, fs_ro, openat, read, close)] (p, dst, dcap) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_on_read_hostname(p:int, dst:int, dcap:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 0 : (
@@ -1620,6 +1826,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_on_read_hostname(p:int, dst:int, 
 // CLI parser for --offsite-needed (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
 // state slots in ctx+1536: 0=err 8=has_now 16=now_epoch 24=skip_next
 // paths: ctx+256=backup_gate ctx+512=offsite_gate
+/// gs_entrypoint_guard: eg on arg step [effect(mmap)] (acc, i, ctx) -> int.
 effect(mmap) fn eg_on_arg_step(acc:int, i:int, ctx:int) -> int =
   let st = ctx + 1536 in
   (buf_u64(st, 0) != 0) ? acc : (
@@ -1645,6 +1852,7 @@ effect(mmap) fn eg_on_arg_step(acc:int, i:int, ctx:int) -> int =
           nv < 0 ? buf_set_u64(st, 0, 22) : buf_set_u64(st, 8, 1) + buf_set_u64(st, 16, nv) + buf_set_u64(st, 24, 1))
       ) : buf_set_u64(st, 0, 2)))));
 
+/// gs_entrypoint_guard: eg offsite needed [effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group)] (mem) -> int.
 effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group) fn eg_offsite_needed(mem:int) -> int =
   let ctx = sys_mmap_rw(524288) in
   let cfg = ctx + 0 in
@@ -3357,6 +3565,7 @@ effect(mmap) fn eg_gm_cstr_cmp_step(acc:int, i:int, cfg:int) -> int =
     let cb = eg_ub(b, i) in
     ca < cb ? 2 : (ca > cb ? 1 : (ca == 0 ? 3 : 0)));
 
+/// gs_entrypoint_guard: eg gm cstr cmp [effect(mmap)] (a, b, st, cfg) -> int.
 effect(mmap) fn eg_gm_cstr_cmp(a:int, b:int, st:int, cfg:int) -> int =
   let z0 = buf_set_u64(cfg, 0, a) + buf_set_u64(cfg, 8, b) in
   let r = iterate(eg_gm_cstr_cmp_step, 256, 0, cfg) in
@@ -3737,6 +3946,7 @@ effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group)
   ) : (
   eg_gm_run_all(mem, picked, last, state_p, log_p, audit_p, git_p, lfd, sc)))))));
 
+/// gs_entrypoint_guard: main [effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, rename, proc, exit_group)] () -> int.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, rename, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in

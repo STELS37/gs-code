@@ -39,10 +39,12 @@ import "tools/gs-gso-linker/gs_chunk_cache_common.gs"
 
 
 
+/// gs_relink_dgram: memcpy buf [effect(mmap)] (b, dst, src, n) -> int.
 effect(mmap) fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b : (bslice_copy_n(b, dst, b, src, n) != 999999999 ? b : b);
 
 
+/// gs_relink_dgram: zero buf [effect(mmap)] (b, dst, n) -> int.
 effect(mmap) fn zero_buf(b:int, dst:int, n:int) -> int =
   let _p = buf_set_u64(b, 0, dst) in
   _p != 999999999 ? iterate(zero_step, n, b) : b;
@@ -81,6 +83,7 @@ effect(mmap) fn zero_buf(b:int, dst:int, n:int) -> int =
 
 
 
+/// gs_relink_dgram: parse num step [effect(mmap)] (b, _i) -> int.
 effect(mmap) fn parse_num_step(b:int, _i:int) -> int =
   let stop = buf_u64(b, 88) in
   stop != 0 ? b : (
@@ -96,6 +99,7 @@ effect(mmap) fn parse_num_step(b:int, _i:int) -> int =
     )
   );
 
+/// gs_relink_dgram: skip ws step [effect(mmap)] (b, _i) -> int.
 effect(mmap) fn skip_ws_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 64) in
   let mlen = buf_u64(b, 48) in
@@ -111,6 +115,7 @@ effect(mmap) fn skip_ws_step(b:int, _i:int) -> int =
 
 // Fast-path: validate each indexed .o32 chunk by openat+fstat (size + mtime_sec + mtime_nsec) and copy 16 B code
 
+/// gs_relink_dgram: emit elf64 header [effect(mmap)] (b, total_sz) -> int.
 effect(mmap) fn emit_elf64_header(b:int, total_sz:int) -> int =
   let b1 = zero_buf(b, 2228224, 120) in
   let _e =
@@ -127,6 +132,7 @@ effect(mmap) fn emit_elf64_header(b:int, total_sz:int) -> int =
 
 
 
+/// gs_relink_dgram: cmd build [effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)] (b, force_verify) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn cmd_build(b:int, force_verify:int) -> int =
   let t0 = w24_chc_now_us(b) in
   let bt = t0 != 999999999 ? b : b in
@@ -192,6 +198,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
 // =====================================================================
 
 
+/// gs_relink_dgram: copy tok step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn copy_tok_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 64) in
   let mlen = buf_u64(b, 48) in
@@ -215,6 +222,7 @@ effect(mmap) fn copy_tok_step(b:int, i:int) -> int =
 
 
 
+/// gs_relink_dgram: link one sym [effect(mmap, openat, fstat, read, write, close)] (b, sym_id, code_len, n_relocs) -> int.
 effect(mmap, openat, fstat, read, write, close) fn link_one_sym(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   (sym_id < 0 || sym_id >= 1040 || code_len <= 0 || code_len > 4096 || n_relocs < 0 || n_relocs > 16) ? (
     buf_set_u64(b, 120, 44) != 999999999 ? b : b
@@ -260,6 +268,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_one_sym(b:int, sym_id:in
     )
   );
 
+/// gs_relink_dgram: link line step [effect(mmap, openat, fstat, read, write, close)] (b, _i) -> int.
 effect(mmap, openat, fstat, read, write, close) fn link_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
@@ -316,6 +325,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_line_step(b:int, _i:int)
 
 // Threshold auto-GC inside cmd_link_full when misses > 0 and orphan .o32 count >= 5
 
+/// gs_relink_dgram: cmd link full [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit)] (b, mlen, obj_len, mfv, t0) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit) fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let bz = zero_buf(b, 2109440, 8448) in
   let _init =
@@ -382,6 +392,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 
 
 
+/// gs_relink_dgram: skip to nl step [effect(mmap)] (b, _i) -> int.
 effect(mmap) fn skip_to_nl_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 64) in
   let mlen = buf_u64(b, 48) in
@@ -393,6 +404,7 @@ effect(mmap) fn skip_to_nl_step(b:int, _i:int) -> int =
   );
 
 
+/// gs_relink_dgram: skip to nl step2 [effect(mmap)] (b, _i) -> int.
 effect(mmap) fn skip_to_nl_step2(b:int, _i:int) -> int =
   buf_u64(b, 88) != 0 ? b : (
     let pos = buf_u64(b, 64) in
@@ -405,6 +417,7 @@ effect(mmap) fn skip_to_nl_step2(b:int, _i:int) -> int =
   );
 
 
+/// gs_relink_dgram: hash sec line step [effect(mmap, openat, fstat, read, close)] (b, _i) -> int.
 effect(mmap, openat, fstat, read, close) fn hash_sec_line_step(b:int, _i:int) -> int =
   (buf_u64(b, 120) != 0 || buf_u64(b, 64) >= buf_u64(b, 48)) ? b : (
     let b1 = iterate(skip_ws_step, 8, b) in
@@ -444,6 +457,7 @@ effect(mmap, openat, fstat, read, close) fn hash_sec_line_step(b:int, _i:int) ->
 
 
 
+/// gs_relink_dgram: cmd link [effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)] (b, force_verify) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn cmd_link(b:int, force_verify:int) -> int =
   let t0 = w24_chc_now_us(b) in
   let bt = t0 != 999999999 ? b : b in
@@ -506,6 +520,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
 
 // =====================================================================
 // Orphaned .o32 Chunk Garbage Collector (gc <cache_dir> <manifest>)
+/// gs_relink_dgram: gc mark line step [effect(mmap, openat, fstat, read, close)] (b, _i) -> int.
 effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
@@ -554,6 +569,7 @@ effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> 
     )
   );
 
+/// gs_relink_dgram: cmd gc [effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit)] (b) -> int.
 effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit) fn cmd_gc(b:int) -> int =
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
@@ -608,6 +624,7 @@ effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit) fn c
 //   3400048: stop flag (u64)
 //   3400056: last rc (u64)
 //   3400064..3400191: stdin req buffer
+/// gs_relink_dgram: serve step [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b, _i) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn serve_step(b:int, _i:int) -> int =
   buf_u64(b, 3400048) != 0 ? b : (
     let nr = sys_read(0, b + 3400064, 64) in
@@ -681,6 +698,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Request  (16 B): 'G','3','I','R', version:u32=1, opcode:u32 (1=fast,2=verify,3=quit,4=ping), seq:u32
 // Response (32 B): 'G','3','I','A', status:u32, seq:u32, flags:u32, total:u32, relocs:u32, relink_us:u64
 // Zero dynamic allocations, fail-closed status=90 on malformed frame, status=42 on tamper.
+/// gs_relink_dgram: emit ipc ack [effect(mmap, write)] (b, status, seq, flags, tot, relocs, elapsed_us) -> int.
 effect(mmap, write) fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
   let _h =
     sb(b, 3400128 + 0, 71) + sb(b, 3400128 + 1, 51) +
@@ -694,6 +712,7 @@ effect(mmap, write) fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:i
   let wfd = buf_u64(b, 3400208) in
   _h != 999999999 ? sys_write(wfd, b + 3400128, 32) : -1;
 
+/// gs_relink_dgram: ipc step [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b, _i) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn ipc_step(b:int, _i:int) -> int =
   buf_u64(b, 3400048) != 0 ? b : (
     let rfd = buf_u64(b, 3400200) in
@@ -808,6 +827,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 
 // Ready-to-flip stream-accept interface hook: binds any connected (in_fd, out_fd)
 // pair (stdin/stdout, socketpair, or future sys_accept4 fd) into the resident loop.
+/// gs_relink_dgram: cmd link stream fd [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b, in_fd, out_fd) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn cmd_link_stream_fd(b:int, in_fd:int, out_fd:int) -> int =
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
@@ -823,6 +843,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   let b3 = iterate(ipc_step, 4096, b2) in
   buf_u64(b3, 3400056);
 
+/// gs_relink_dgram: cmd link ipc [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn cmd_link_ipc(b:int) -> int =
   cmd_link_stream_fd(b, 0, 1);
 
@@ -830,9 +851,11 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // CLI: link-dgram <srv_name> <cli_name> <cache_dir> <manifest> <out_elf>
 // Bypasses frozen-compiler sys_accept4 E_S1_PARSE; reuses exact ipc_step framed protocol
 // via abstracted in_fd (b+3400200) / out_fd (b+3400208) ready-to-flip for stream-accept.
+/// gs_relink_dgram: zero dg step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn zero_dg_step(b:int, i:int) -> int =
   sb(b, 3401000 + i, 0) != 999999999 ? b : b;
 
+/// gs_relink_dgram: dg connect retry step [effect(mmap, net_unix, socket, connect)] (b, _i) -> int.
 effect(mmap, net_unix, socket, connect) fn dg_connect_retry_step(b:int, _i:int) -> int =
   buf_u64(b, 3400240) == 1 ? b : (
     let fd = buf_u64(b, 3400200) in
@@ -842,6 +865,7 @@ effect(mmap, net_unix, socket, connect) fn dg_connect_retry_step(b:int, _i:int) 
     cr == 0 ? (buf_set_u64(b, 3400240, 1) != 999999999 ? b : b) : b
   );
 
+/// gs_relink_dgram: cmd link dgram [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind)] (b) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind) fn cmd_link_dgram(b:int) -> int =
   let slen = bslice_cstr_len(b + 3401240, 104) in
   let clen = bslice_cstr_len(b + 3401360, 104) in
@@ -879,6 +903,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Exercises cmd_link_stream_fd + ipc_step across 7 deterministic domains
 // (multi-version/malformed framing, boundary fuzz frames, cold+64x warm burst,
 //  hot-reload force-verify + post-reload warm hit, OP_STATS telemetry, OP_QUIT, cleanup).
+/// gs_relink_dgram: st pack frame [effect(mmap)] (b, idx, m0, m1, m2, m3, ver, op, seq) -> int.
 effect(mmap) fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int, seq:int) -> int =
   let o = 3403000 + idx * 16 in
   let _h =
@@ -886,19 +911,23 @@ effect(mmap) fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ve
     bslice_put_u32_le_ret(b, o + 4, ver) + bslice_put_u32_le_ret(b, o + 8, op) + bslice_put_u32_le_ret(b, o + 12, seq) in
   _h != 999999999 ? b : b;
 
+/// gs_relink_dgram: st pack warm step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn st_pack_warm_step(b:int, i:int) -> int =
   st_pack_frame(b, 12 + i, 71, 51, 73, 82, 1, 1, 20 + i);
 
+/// gs_relink_dgram: st chk magic [effect(mmap)] (b, idx) -> int.
 effect(mmap) fn st_chk_magic(b:int, idx:int) -> int =
   let o = 3405000 + idx * 32 in
   (gb(b, o) == 71 && gb(b, o + 1) == 51 && gb(b, o + 2) == 73 && gb(b, o + 3) == 65) ? 1 : 0;
 
+/// gs_relink_dgram: st chk warm step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn st_chk_warm_step(b:int, i:int) -> int =
   let o = 3405000 + (12 + i) * 32 in
   let ok = (st_chk_magic(b, 12 + i) == 1 && bslice_get_u32_le(b, o + 4) == 0 && bslice_get_u32_le(b, o + 8) == (20 + i) && bslice_get_u32_le(b, o + 12) == 1) ? 1 : 0 in
   let _a = ok == 1 ? buf_set_u64(b, 3408000, buf_u64(b, 3408000) + 1) : 0 in
   _a != 999999999 ? b : b;
 
+/// gs_relink_dgram: st build tmp name [effect(mmap)] (b, dst, cdir_len, tag) -> int.
 effect(mmap) fn st_build_tmp_name(b:int, dst:int, cdir_len:int, tag:int) -> int =
   let b1 = memcpy_buf(b, dst, 4096, cdir_len) in
   let o = dst + cdir_len in
@@ -908,6 +937,7 @@ effect(mmap) fn st_build_tmp_name(b:int, dst:int, cdir_len:int, tag:int) -> int 
     sb(b1, o + 6, tag) + sb(b1, o + 7, 0) in
   _s != 999999999 ? b1 : b1;
 
+/// gs_relink_dgram: st verify all [effect(mmap, write)] (b, rc, nr, u0, u1) -> int.
 effect(mmap, write) fn st_verify_all(b:int, rc:int, nr:int, u0:int, u1:int) -> int =
   let d1 = (st_chk_magic(b, 0) == 1 && bslice_get_u32_le(b, 3405000 + 4) == 90 && bslice_get_u32_le(b, 3405000 + 12) == 2 &&
             st_chk_magic(b, 1) == 1 && bslice_get_u32_le(b, 3405032 + 4) == 90 && bslice_get_u32_le(b, 3405032 + 12) == 2 &&
@@ -944,6 +974,7 @@ effect(mmap, write) fn st_verify_all(b:int, rc:int, nr:int, u0:int, u1:int) -> i
     _w != 999999999 ? 42 : 42
   );
 
+/// gs_relink_dgram: st run stream [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b, in_fd, out_fd) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn st_run_stream(b:int, in_fd:int, out_fd:int) -> int =
   let rc = cmd_link_stream_fd(b, in_fd, out_fd) in
   let ci = sys_close(in_fd) in
@@ -953,6 +984,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   let u1 = sys_unlinkat(0 - 100, b + 3402512, 0) in
   st_verify_all(b, rc, nr, u0, u1);
 
+/// gs_relink_dgram: cmd selftest [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)] (b) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn cmd_selftest(b:int) -> int =
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let br0 = st_build_tmp_name(b, 3402000, cdir_len, 113) in
@@ -987,6 +1019,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
     ) : st_run_stream(bfq, in_fd, out_fd)
   );
 
+/// gs_relink_dgram: main [effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind, exit)] () -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind, exit) fn main() -> int =
   let b0 = sys_mmap_rw(4194304) in
   let argc = cli_argc() in

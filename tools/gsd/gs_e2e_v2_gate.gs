@@ -295,10 +295,12 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_stress500(
   (pass == 1 ? 0 : 1) + (_ev & 0);
 
 effect(mmap)
+/// gs_e2e_v2_gate: e2e cstr step (st, i, p) -> int.
 fn e2e_cstr_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
 
 effect(mmap)
+/// gs_e2e_v2_gate: e2e cstr len (p, lim) -> int.
 fn e2e_cstr_len(p:int, lim:int) -> int =
   iterate(e2e_cstr_step, lim, 0 - 1, p);
 

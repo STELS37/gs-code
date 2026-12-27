@@ -15,6 +15,7 @@
 
 /// Write single byte into mmap buffer.
 effect(mmap) fn ga_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// gs_atlas: ga w64 [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn ga_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 /// Read unsigned byte from mmap buffer.
 effect(mmap) fn ga_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;

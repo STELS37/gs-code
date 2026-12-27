@@ -71,6 +71,7 @@ effect(mkdirat)
 /// Writes the NUL-terminated path literal "ci/direct-build.tsv" into buffer d.
 effect(fs_rw)
 
+/// gs_runner: put lit prebuild tsv (d) -> int.
 fn put_lit_prebuild_tsv(d:int) -> int =
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 99), 1, 105), 2, 47), 3, 100) in
   let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 105), 5, 114), 6, 101), 7, 99) in
@@ -122,6 +123,7 @@ fn put_lit_pf_s2(d:int) -> int =
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
 /// Runs the CAS prebuild step for ci/direct-build.tsv when the expected output marker is absent.
 effect(fs_ro, fs_rw, proc, mmap)
+/// gs_runner: run prebuild if present (st) -> int.
 fn run_prebuild_if_present(st:int) -> int =
   let p_out = put_lit_pf_out2(st + 32832) in
   let f_pf = sys_openat(0 - 100, p_out, 131072, 0) in
@@ -151,6 +153,7 @@ fn is_default_exec_tsv(p:int) -> int =
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 /// Validates the optional profile argument, ensures CAS directories, and executes tasks from a TSV manifest.
 effect(fs_ro, fs_rw, proc, mmap)
+/// gs_runner: run tsv cli (st, path, prof_ptr) -> int.
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :

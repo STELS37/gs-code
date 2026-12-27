@@ -9,16 +9,20 @@ fn w24_chc_ror32(x:int, n:int) -> int =
 /// Gb (b, o) -> int.
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// gs_chunk_cache_common: gb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// gs_chunk_cache_common: sb [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// gs_chunk_cache_common: zero step (b, i) -> int.
 fn zero_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 0) in
   sb(b, dst + i, 0) != 999999999 ? b : b;
 
 /// Xor equality step (acc, i, b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: xor eq step (acc, i, b) -> int.
 fn xor_eq_step(acc:int, i:int, b:int) -> int =
   let a = buf_u64(b, 0) in
   let c = buf_u64(b, 8) in
@@ -26,6 +30,7 @@ fn xor_eq_step(acc:int, i:int, b:int) -> int =
 
 /// Ct equality (b, a, c, n) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: ct eq (b, a, c, n) -> int.
 fn ct_eq(b:int, a:int, c:int, n:int) -> int =
   let _p = buf_set_u64(b, 0, a) + buf_set_u64(b, 8, c) in
   let diff = _p != 999999999 ? iterate(xor_eq_step, n, 0, b) : 1 in
@@ -33,6 +38,7 @@ fn ct_eq(b:int, a:int, c:int, n:int) -> int =
 
 /// FNV hash step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: w24 chc fnv step (b, i) -> int.
 fn w24_chc_fnv_step(b:int, i:int) -> int =
   let off = buf_u64(b, 0) in
   let h = buf_u64(b, 16) in
@@ -41,6 +47,7 @@ fn w24_chc_fnv_step(b:int, i:int) -> int =
 
 /// Fnv64 buffer (b, off, len) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: fnv64 buf (b, off, len) -> int.
 fn fnv64_buf(b:int, off:int, len:int) -> int =
   let _p = buf_set_u64(b, 0, off) + buf_set_u64(b, 16, -3750763034362895579) in
   let b1 = _p != 999999999 ? iterate(w24_chc_fnv_step, len, b) : b in
@@ -48,6 +55,7 @@ fn fnv64_buf(b:int, off:int, len:int) -> int =
 
 /// Gccm SHA load w (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: gccm sha load w (b, i) -> int.
 fn gccm_sha_load_w(b:int, i:int) -> int =
   let off = buf_u64(b, 400) + i * 4 in
   let w = (gb(b, off) << 24) | (gb(b, off + 1) << 16) | (gb(b, off + 2) << 8) | gb(b, off + 3) in
@@ -55,6 +63,7 @@ fn gccm_sha_load_w(b:int, i:int) -> int =
 
 /// SHA ext w (b, j) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha ext w (b, j) -> int.
 fn sha_ext_w(b:int, j:int) -> int =
   let i = j + 16 in
   let w15 = buf_u64(b, 512 + (i - 15) * 8) in
@@ -66,6 +75,7 @@ fn sha_ext_w(b:int, j:int) -> int =
 
 /// SHA round (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha round (b, i) -> int.
 fn sha_round(b:int, i:int) -> int =
   let a = buf_u64(b, 320) in let bb = buf_u64(b, 328) in let c = buf_u64(b, 336) in let d = buf_u64(b, 344) in
   let e = buf_u64(b, 352) in let f = buf_u64(b, 360) in let g = buf_u64(b, 368) in let h = buf_u64(b, 376) in
@@ -81,16 +91,19 @@ fn sha_round(b:int, i:int) -> int =
 
 /// Gccm SHA add h (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: gccm sha add h (b, i) -> int.
 fn gccm_sha_add_h(b:int, i:int) -> int =
   bslice_put_u64_le_ret(b, 256 + i * 8, (buf_u64(b, 256 + i * 8) + buf_u64(b, 320 + i * 8)) & 4294967295) != 999999999 ? b : b;
 
 /// SHA copy h to w (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha copy h to w (b, i) -> int.
 fn sha_copy_h_to_w(b:int, i:int) -> int =
   bslice_put_u64_le_ret(b, 320 + i * 8, buf_u64(b, 256 + i * 8)) != 999999999 ? b : b;
 
 /// SHA block step (b, blk) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha block step (b, blk) -> int.
 fn sha_block_step(b:int, blk:int) -> int =
   let off = 139264 + blk * 64 in
   let _o = buf_set_u64(b, 400, off) in
@@ -102,10 +115,12 @@ fn sha_block_step(b:int, blk:int) -> int =
 
 /// Hex char (v) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: hex char (v) -> int.
 fn hex_char(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 /// SHA emit step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha emit step (b, i) -> int.
 fn sha_emit_step(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + i * 8) in
   let b0 = (w >> 24) & 255 in
@@ -123,6 +138,7 @@ fn sha_emit_step(b:int, i:int) -> int =
 
 /// Copy argv step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: copy argv step (b, i) -> int.
 fn copy_argv_step(b:int, i:int) -> int =
   let done = buf_u64(b, 16) in
   done != 0 ? b : (
@@ -135,6 +151,7 @@ fn copy_argv_step(b:int, i:int) -> int =
 
 /// Copy argv z (b, idx, dst, maxn) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: copy argv z (b, idx, dst, maxn) -> int.
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let _p = buf_set_u64(b, 0, dst) + buf_set_u64(b, 8, idx) + buf_set_u64(b, 16, 0) + buf_set_u64(b, 24, 0) in
   let b1 = _p != 999999999 ? iterate(copy_argv_step, maxn, b) : b in
@@ -143,6 +160,7 @@ fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
 
 /// Decode digit step (b, _i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: dec digit step (b, _i) -> int.
 fn dec_digit_step(b:int, _i:int) -> int =
   let v = buf_u64(b, 32) in
   let n = buf_u64(b, 40) in
@@ -154,12 +172,14 @@ fn dec_digit_step(b:int, _i:int) -> int =
 
 /// Gccm decode rev step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: gccm dec rev step (b, i) -> int.
 fn gccm_dec_rev_step(b:int, i:int) -> int =
   let n = buf_u64(b, 40) in
   sb(b, 2304 + i, gb(b, 2272 + (n - 1 - i))) != 999999999 ? b : b;
 
 /// Write u64 decode (b, v) -> int.
 effect(mmap, write)
+/// gs_chunk_cache_common: write u64 dec (b, v) -> int.
 fn write_u64_dec(b:int, v:int) -> int =
   v == 0 ? sys_write(1, "0", 1) : (
     let _p = buf_set_u64(b, 32, v) + buf_set_u64(b, 40, 0) in
@@ -171,6 +191,7 @@ fn write_u64_dec(b:int, v:int) -> int =
 
 /// Now us (b) -> int.
 effect(mmap, clock_gettime)
+/// gs_chunk_cache_common: w24 chc now us (b) -> int.
 fn w24_chc_now_us(b:int) -> int =
   let _rc = sys_clock_gettime(1, b + 2240) in
   let sec = buf_u64(b, 2240 + (_rc & 0)) in
@@ -179,6 +200,7 @@ fn w24_chc_now_us(b:int) -> int =
 
 /// Read nofollow (b, path_off, dst_off, max_b) -> int.
 effect(mmap, openat, fstat, read, close)
+/// gs_chunk_cache_common: read nofollow (b, path_off, dst_off, max_b) -> int.
 fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -195,6 +217,7 @@ fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
 
 /// Write nofollow (b, path_off, src_off, ...) -> int.
 effect(mmap, openat, write, close)
+/// gs_chunk_cache_common: write nofollow (b, path_off, src_off, len, mode) -> int.
 fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, mode) in
   fd < 0 ? -1 : (
@@ -205,6 +228,7 @@ fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
 
 /// Stat nofollow (b, path_off) -> int.
 effect(mmap, openat, fstat, close)
+/// gs_chunk_cache_common: stat nofollow (b, path_off) -> int.
 fn stat_nofollow(b:int, path_off:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? fd : (
@@ -215,6 +239,7 @@ fn stat_nofollow(b:int, path_off:int) -> int =
 
 /// Print summary (b, hits, misses, ...) -> int.
 effect(mmap, write, clock_gettime)
+/// gs_chunk_cache_common: print summary (b, hits, misses, tot, fast, sha_off, t0) -> int.
 fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0:int) -> int =
   let t1 = w24_chc_now_us(b) in
   let dt = t1 > t0 ? (t1 - t0) : 0 in
@@ -235,6 +260,7 @@ fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0
 
 /// Read second path (b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: read sec path (b) -> int.
 fn read_sec_path(b:int) -> int =
   let _z = buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, 0) in
   let b1 = _z != 999999999 ? iterate(copy_tok_step, 480, b) : b in
@@ -244,6 +270,7 @@ fn read_sec_path(b:int) -> int =
 
 /// Parse reloc pair step (b, _i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: parse reloc pair step (b, _i) -> int.
 fn parse_reloc_pair_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let rem = buf_u64(b, 192) in
@@ -270,6 +297,7 @@ fn parse_reloc_pair_step(b:int, _i:int) -> int =
 
 /// Record reloc step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: record reloc step (b, i) -> int.
 fn record_reloc_step(b:int, i:int) -> int =
   let src = 299008 + 48 + buf_u64(b, 216) + i * 8 in
   let roff = bslice_get_u32_le(b, src) in
@@ -282,6 +310,7 @@ fn record_reloc_step(b:int, i:int) -> int =
 
 /// Copy reloc rb step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: copy reloc rb step (b, i) -> int.
 fn copy_reloc_rb_step(b:int, i:int) -> int =
   let src = 315392 + 48 + buf_u64(b, 216) + i * 8 in
   let roff = bslice_get_u32_le(b, src) in
@@ -294,6 +323,7 @@ fn copy_reloc_rb_step(b:int, i:int) -> int =
 
 /// Patch reloc step (b, i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: patch reloc step (b, i) -> int.
 fn patch_reloc_step(b:int, i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let ro = 2129920 + i * 16 in
@@ -310,6 +340,7 @@ fn patch_reloc_step(b:int, i:int) -> int =
 
 /// Print link summary (b, hits, misses, ...) -> int.
 effect(mmap, write, clock_gettime)
+/// gs_chunk_cache_common: print link summary (b, hits, misses, tot, relocs, fast, sha_off, t0) -> int.
 fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int, sha_off:int, t0:int) -> int =
   buf_u64(b, 3400192) != 0 ? 0 :
   let t1 = w24_chc_now_us(b) in
@@ -335,6 +366,7 @@ fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int
 
 /// Gc cmp64 step (b, k) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: gc cmp64 step (b, k) -> int.
 fn gc_cmp64_step(b:int, k:int) -> int =
   let nm = buf_u64(b, 520056) in
   buf_u64(b, 520048) != 0 ? b : (
@@ -345,6 +377,7 @@ fn gc_cmp64_step(b:int, k:int) -> int =
 
 /// Gc dirent step (b, _i) -> int.
 effect(mmap, unlinkat)
+/// gs_chunk_cache_common: gc dirent step (b, _i) -> int.
 fn gc_dirent_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 520032) in
   let nread = buf_u64(b, 520040) in
@@ -374,6 +407,7 @@ fn gc_dirent_step(b:int, _i:int) -> int =
 
 /// Gc dents batch (b, _i) -> int.
 effect(mmap, getdents64, unlinkat)
+/// gs_chunk_cache_common: gc dents batch (b, _i) -> int.
 fn gc_dents_batch(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let n = sys_getdents64(buf_u64(b, 520024), b + 589824, 65536) in
@@ -385,6 +419,7 @@ fn gc_dents_batch(b:int, _i:int) -> int =
 
 /// Gc count dirent step (b, _i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: gc count dirent step (b, _i) -> int.
 fn gc_count_dirent_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 520032) in
   let nread = buf_u64(b, 520040) in
@@ -406,6 +441,7 @@ fn gc_count_dirent_step(b:int, _i:int) -> int =
 
 /// Gc count batch (b, _i) -> int.
 effect(mmap, getdents64)
+/// gs_chunk_cache_common: gc count batch (b, _i) -> int.
 fn gc_count_batch(b:int, _i:int) -> int =
   let n = sys_getdents64(buf_u64(b, 520024), b + 589824, 65536) in
   n <= 0 ? b : (
@@ -415,6 +451,7 @@ fn gc_count_batch(b:int, _i:int) -> int =
 
 /// Auto gc if needed (b, tot) -> int.
 effect(mmap, openat, close, getdents64, unlinkat)
+/// gs_chunk_cache_common: auto gc if needed (b, tot) -> int.
 fn auto_gc_if_needed(b:int, tot:int) -> int =
   let _z = buf_set_u64(b, 520016, 0) in
   let dfd = _z != 999999999 ? sys_openat(0 - 100, b + 4608, 65536 | 131072, 0) : -1 in
@@ -441,6 +478,7 @@ fn auto_gc_if_needed(b:int, tot:int) -> int =
 
 /// FNV hash w8 acc (h, i, b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: fnv w8 acc (h, i, b) -> int.
 fn fnv_w8_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 8 in
   let w = bslice_get_u32_le(b, o) | (bslice_get_u32_le(b, o + 4) << 32) in
@@ -448,6 +486,7 @@ fn fnv_w8_acc(h:int, i:int, b:int) -> int =
 
 /// FNV hash w64 acc (h, i, b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: fnv w64 acc (h, i, b) -> int.
 fn fnv_w64_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 64 in
   let x0 = (buf_byte(b, o + 0) & 255) | ((buf_byte(b, o + 1) & 255) << 8) | ((buf_byte(b, o + 2) & 255) << 16) | ((buf_byte(b, o + 3) & 255) << 24) |
@@ -477,6 +516,7 @@ fn fnv_w64_acc(h:int, i:int, b:int) -> int =
 
 /// Fnv64 fast buffer (b, off, len) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: fnv64 fast buf (b, off, len) -> int.
 fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
   let nb = len >> 6 in
   let rem_b = len & 63 in
@@ -494,6 +534,7 @@ fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
 
 /// Skip to nl (b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: skip to nl (b) -> int.
 fn skip_to_nl(b:int) -> int =
   let _z = buf_set_u64(b, 88, 0) in
   let b1 = _z != 999999999 ? iterate(skip_to_nl_step2, 64, b) : b in
@@ -501,6 +542,7 @@ fn skip_to_nl(b:int) -> int =
 
 /// Read second path fast (b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: read sec path fast (b) -> int.
 fn read_sec_path_fast(b:int) -> int =
   let _z = buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, 0) in
   let b1 = _z != 999999999 ? iterate(copy_tok_step, 64, b) : b in
@@ -510,6 +552,7 @@ fn read_sec_path_fast(b:int) -> int =
 
 /// Copy slab line step (b, _i) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: copy slab line step (b, _i) -> int.
 fn copy_slab_line_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 64) in
   let slen = buf_u64(b, 48) in
@@ -524,6 +567,7 @@ fn copy_slab_line_step(b:int, _i:int) -> int =
 
 /// Hash slab line step (b, _i) -> int.
 effect(mmap, openat, read, close)
+/// gs_chunk_cache_common: hash slab line step (b, _i) -> int.
 fn hash_slab_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let pos = buf_u64(b, 64) in
@@ -556,6 +600,7 @@ fn hash_slab_line_step(b:int, _i:int) -> int =
 // Shared chunk-cache & relink helpers
 /// SHA-256 raw hex (b, src_off, len) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: sha256 raw hex (b, src_off, len) -> int.
 fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
   let padded = ((len + 9 + 63) / 64) * 64 in
   let nblk = padded / 64 in
@@ -582,6 +627,7 @@ fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
 
 /// Build chunk path from (b, obj_len, hex_off) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: build chunk path from (b, obj_len, hex_off) -> int.
 fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
   let b1 = memcpy_buf(b, 6144, 4608, obj_len) in
   let _sl = sb(b1, 6144 + obj_len, 47) in
@@ -595,6 +641,7 @@ fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
 
 /// Build index path (b, obj_len) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: build index path (b, obj_len) -> int.
 fn build_index_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 7424, 4608, obj_len) in
   let _nm =
@@ -608,6 +655,7 @@ fn build_index_path(b:int, obj_len:int) -> int =
 
 /// Emit o32 chunk (b, sym_id, val) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: emit o32 chunk (b, sym_id, val) -> int.
 fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let _h =
     sb(b, 2336 + 0, 71) + sb(b, 2336 + 1, 79) + sb(b, 2336 + 2, 51) + sb(b, 2336 + 3, 50) +
@@ -625,6 +673,7 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
 
 /// Verify o32 chunk (b, sym_id) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: verify o32 chunk (b, sym_id) -> int.
 fn verify_o32_chunk(b:int, sym_id:int) -> int =
   let mg = gb(b, 2432) == 71 && gb(b, 2433) == 79 && gb(b, 2434) == 51 && gb(b, 2435) == 50 in
   let ver = bslice_get_u32_le(b, 2436) == 1 in
@@ -640,6 +689,7 @@ fn verify_o32_chunk(b:int, sym_id:int) -> int =
 
 /// Compute sym ast SHA (b, sym_id, val) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: compute sym ast sha (b, sym_id, val) -> int.
 fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let _p =
     sb(b, 7168 + 0, 71) + sb(b, 7168 + 1, 83) + sb(b, 7168 + 2, 45) +
@@ -654,6 +704,7 @@ fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
 
 /// Record index entry (b, tot, code_src) -> int.
 effect(mmap, openat, fstat, close)
+/// gs_chunk_cache_common: record idx entry (b, tot, code_src) -> int.
 fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
   let eoff = 262144 + 96 + tot * 128 in
   let sr = stat_nofollow(b, 6144) in
@@ -665,6 +716,7 @@ fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
 
 /// Process sym (b, sym_id, val) -> int.
 effect(mmap, openat, fstat, read, write, close)
+/// gs_chunk_cache_common: process sym (b, sym_id, val) -> int.
 fn process_sym(b:int, sym_id:int, val:int) -> int =
   let b5 = compute_sym_ast_sha(b, sym_id, val) in
   let obj_len = buf_u64(b5, 56) in
@@ -694,6 +746,7 @@ fn process_sym(b:int, sym_id:int, val:int) -> int =
 
 /// Line step (b, _i) -> int.
 effect(mmap, openat, fstat, read, write, close)
+/// gs_chunk_cache_common: sym line step (b, _i) -> int.
 fn sym_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
@@ -717,6 +770,7 @@ fn sym_line_step(b:int, _i:int) -> int =
 
 /// Fast entry step (b, i) -> int.
 effect(mmap, openat, fstat, close)
+/// gs_chunk_cache_common: fast entry step (b, i) -> int.
 fn fast_entry_step(b:int, i:int) -> int =
   buf_u64(b, 152) == 0 ? b : (
     let obj_len = buf_u64(b, 56) in
@@ -735,6 +789,7 @@ fn fast_entry_step(b:int, i:int) -> int =
 
 /// Emit pro epi (b, cur) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: emit pro epi (b, cur) -> int.
 fn emit_pro_epi(b:int, cur:int) -> int =
   let _pro =
     sb(b, 2228224 + 120, 72) + sb(b, 2228224 + 121, 49) + sb(b, 2228224 + 122, 219) +
@@ -751,6 +806,7 @@ fn emit_pro_epi(b:int, cur:int) -> int =
 
 /// Cmd full (b, mlen, obj_len, ...) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+/// gs_chunk_cache_common: cmd full (b, mlen, obj_len, mfv, t0) -> int.
 fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
     buf_set_u64(b, 48, mlen) + buf_set_u64(b, 56, obj_len) + buf_set_u64(b, 64, 0) +
@@ -790,6 +846,7 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
 
 /// Build indexr path (b, obj_len) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: build indexr path (b, obj_len) -> int.
 fn build_indexr_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 495616, 4608, obj_len) in
   let _nm =
@@ -803,6 +860,7 @@ fn build_indexr_path(b:int, obj_len:int) -> int =
 
 /// Seal o32v2 chunk (b, sym_id, code_len, n_relocs) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: seal o32v2 chunk (b, sym_id, code_len, n_relocs) -> int.
 fn seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let _h =
     sb(b, 299008 + 0, 79) + sb(b, 299008 + 1, 51) +
@@ -819,6 +877,7 @@ fn seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
 
 /// Verify o32v2 chunk (b, rsz, sym_id, ...) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: verify o32v2 chunk (b, rsz, sym_id, code_len, n_relocs) -> int.
 fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let exp_sz = 48 + code_len + n_relocs * 8 in
   (rsz != exp_sz ||
@@ -835,6 +894,7 @@ fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) ->
 
 /// Record idxr entry (b, tot, chunk_sz) -> int.
 effect(mmap, openat, fstat, close)
+/// gs_chunk_cache_common: record idxr entry (b, tot, chunk_sz) -> int.
 fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
   let eoff = 2752512 + 96 + tot * 88 in
   let sr = stat_nofollow(b, 6144) in
@@ -847,6 +907,7 @@ fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
 
 /// Fast link entry step (b, i) -> int.
 effect(mmap, openat, fstat, close)
+/// gs_chunk_cache_common: fast link entry step (b, i) -> int.
 fn fast_link_entry_step(b:int, i:int) -> int =
   buf_u64(b, 152) == 0 ? b : (
     let obj_len = buf_u64(b, 56) in
@@ -863,6 +924,7 @@ fn fast_link_entry_step(b:int, i:int) -> int =
 
 /// Derive slabs path (b) -> int.
 effect(mmap)
+/// gs_chunk_cache_common: derive slabs path (b) -> int.
 fn derive_slabs_path(b:int) -> int =
   let mlen = bslice_cstr_len(b + 5120, 480) in
   mlen < 12 ? 0 : (
@@ -884,6 +946,7 @@ fn derive_slabs_path(b:int) -> int =
 
 /// Cmd link serve (b) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+/// gs_chunk_cache_common: cmd link serve (b) -> int.
 fn cmd_link_serve(b:int) -> int =
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in

@@ -6,6 +6,7 @@ import "std/slice.gs"
 
 /// Reads an unsigned byte (0..255) from buffer b at offset o.
 effect(mmap) fn mc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// gs_multicall_router: mc r64 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mc_r64(b:int, o:int) -> int = buf_u64(b, o);
 /// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn mc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);

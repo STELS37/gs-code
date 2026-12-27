@@ -9,9 +9,12 @@ import "std/arena.gs"
 import "std/codec_json.gs"
 // Single fixed 64 KiB mmap arena, zero heap, zero libc, strict validation.
 
+/// mesh_heartbeat: mh gb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// mesh_heartbeat: mh sb [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// mesh_heartbeat: mh sb u64 [effect(mmap)] (b, off, w, n) -> int.
 effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
   let z0 = mh_sb(b, off, w & 255) in
   let z1 = n > 1 ? mh_sb(b, off + 1, (w >> 8) & 255) : z0 in
@@ -22,13 +25,17 @@ effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? mh_sb(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? mh_sb(b, off + 7, (w >> 56) & 255) : z6;
 
+/// mesh_heartbeat: mh rd32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_rd32(b:int, o:int) -> int =
   mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
 
+/// mesh_heartbeat: mh wr64 [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
+/// mesh_heartbeat: mh rd64 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
+/// mesh_heartbeat: mh copy argv step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
   let aidx = buf_u64(b, 13328) in
   let dst = buf_u64(b, 13336) in
@@ -39,6 +46,7 @@ effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
     c == 0 ? (let z1 = mh_sb(b, dst + cur, 0) in let z2 = mh_wr64(b, 13432, 1) in b + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(b, dst + cur, c) in let z2 = buf_set_u64(b, 13352, cur + 1) in b + ((z1 + z2) & 0)));
 
+/// mesh_heartbeat: mh copy argv [effect(mmap)] (b, aidx, dst, max_len) -> int.
 effect(mmap) fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = buf_set_u64(b, 13328, aidx) in
   let z1 = buf_set_u64(b, 13336, dst) in
@@ -60,6 +68,7 @@ effect(mmap)
 fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
   max_len <= 0 ? 1 : bslice_cstr_eq(b + a, b + c, max_len);
 
+/// mesh_heartbeat: mh copy step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
   let src = buf_u64(b, 13368) in
   let dst = buf_u64(b, 13336) in
@@ -68,6 +77,7 @@ effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
   let z1 = buf_set_u64(b, 13352, idx + 1) in
   b + ((z0 + z1) & 0);
 
+/// mesh_heartbeat: mhb mh copy bytes [effect(mmap)] (b, src, dst, n) -> int.
 effect(mmap) fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   let z0 = buf_set_u64(b, 13368, src) in
   let z1 = buf_set_u64(b, 13336, dst) in
@@ -75,13 +85,16 @@ effect(mmap) fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   let z3 = iterate(mh_copy_step, n, b + ((z0 + z1 + z2) & 0)) in
   z3 & 0;
 
+/// mesh_heartbeat: mh out reset [effect(mmap)] (b) -> int.
 effect(mmap) fn mh_out_reset(b:int) -> int = mh_wr64(b, 13376, 0);
 
+/// mesh_heartbeat: mh out cstr [effect(mmap)] (b, src, max_len) -> int.
 effect(mmap) fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
   let n = buf_u64(b, 13376) in
   let l = mh_cstr_len(b, src, max_len) in
   n + l >= 1000 ? 0 : (let z0 = mhb_mh_copy_bytes(b, src, 12288 + n, l) in let z1 = buf_set_u64(b, 13376, n + l) in (z0 + z1) & 0);
 
+/// mesh_heartbeat: mh out flush [effect(mmap, write)] (b, fd) -> int.
 effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
   let n = buf_u64(b, 13376) in
   sys_write(fd, b + 12288, n);
@@ -111,6 +124,7 @@ fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
   let v = json_get_i64(b + 32768 + (_s & 0), b + koff, b + 32832) in
   (k_get_u32_le(b + 32832, 28) == 1 && v >= 0) ? v : (0 - 1);
 
+/// mesh_heartbeat: mh valid ip step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
   let ok = buf_u64(b, 13432) in
   ok == 0 ? b : (
@@ -125,6 +139,7 @@ effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
     let z1 = buf_set_u64(b, 13352, idx + 1) in
     b + ((z0 + zs + z1) & 0));
 
+/// mesh_heartbeat: mh valid ip [effect(mmap)] (b, off) -> int.
 effect(mmap) fn mh_valid_ip(b:int, off:int) -> int =
   let l = mh_cstr_len(b, off, 65) in
   (l == 0 || l > 64) ? 0 : (
@@ -135,6 +150,7 @@ effect(mmap) fn mh_valid_ip(b:int, off:int) -> int =
     let z3 = iterate(mh_valid_ip_step, l, b + ((z0 + z1 + z2 + zs) & 0)) in
     (buf_u64(z3, 13432) == 1 && buf_u64(z3, 13424) >= 1) ? 1 : 0);
 
+/// mesh_heartbeat: mh emit err [effect(mmap, write)] (b, err_off, msg_off) -> int.
 effect(mmap, write) fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
   let z0 = mh_out_reset(b) in
   let z1 = mh_out_cstr(b, 14800, 32) in
@@ -145,6 +161,7 @@ effect(mmap, write) fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
   let z6 = mh_out_flush(b, 1) in
   1 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
 
+/// mesh_heartbeat: mh emit ok [effect(mmap, write)] (b, node_off, host_off, seen_off) -> int.
 effect(mmap, write) fn mh_emit_ok(b:int, node_off:int, host_off:int, seen_off:int) -> int =
   let z0 = mh_out_reset(b) in
   let z1 = mh_out_cstr(b, 14896, 32) in
@@ -157,12 +174,14 @@ effect(mmap, write) fn mh_emit_ok(b:int, node_off:int, host_off:int, seen_off:in
   let z8 = mh_out_flush(b, 1) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// mesh_heartbeat: mh valid node [effect(mmap)] (b, off) -> int.
 effect(mmap) fn mh_valid_node(b:int, off:int) -> int =
   (mh_cstr_eq(b, off, 14336, 16) == 1 ||
    mh_cstr_eq(b, off, 14344, 16) == 1 ||
    mh_cstr_eq(b, off, 14352, 16) == 1 ||
    mh_cstr_eq(b, off, 14360, 16) == 1) ? 1 : 0;
 
+/// mesh_heartbeat: mh read file [effect(mmap, openat, read, close)] (b, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -170,10 +189,12 @@ effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:i
     let zc = sys_close(fd) in
     nr < 0 ? -1 : (let zz = mh_sb(b, dst_off + nr, 0) in nr + ((zc + zz) & 0)));
 
+/// mesh_heartbeat: mh file exists [effect(mmap, openat, close)] (b, path_off) -> int.
 effect(mmap, openat, close) fn mh_file_exists(b:int, path_off:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? 0 : (let zc = sys_close(fd) in 1 + (zc & 0));
 
+/// mesh_heartbeat: mh cat2 [effect(mmap)] (b, a, c, dst) -> int.
 effect(mmap) fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 256) in
   let lc = mh_cstr_len(b, c, 256) in
@@ -182,6 +203,7 @@ effect(mmap) fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
   let z2 = mh_sb(b, dst + la + lc, 0) in
   la + lc + ((z0 + z1 + z2) & 0);
 
+/// mesh_heartbeat: mh cat3 [effect(mmap)] (b, a, sep, c, dst) -> int.
 effect(mmap) fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 128) in
   let lc = mh_cstr_len(b, c, 128) in
@@ -191,6 +213,7 @@ effect(mmap) fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
   let z3 = mh_sb(b, dst + la + 1 + lc, 0) in
   la + 1 + lc + ((z0 + z1 + z2 + z3) & 0);
 
+/// mesh_heartbeat: mh run ssh [effect(mmap, openat, read, write, close, proc, exit_group)] (b) -> int.
 effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) -> int =
   let c0 = mh_cat3(b, 9728, 64, 9472, 11520) in
   let c1 = mh_cat2(b, 15264, 10496, 11648) in
@@ -245,6 +268,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) 
         let st = mh_rd32(b, 13320) in
         ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + ((c0 + c1 + c2 + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 + a19 + e0 + e1 + e2 + cw + cr + zz + wl + w4) & 0))));
 
+/// mesh_heartbeat: mh run config json [effect(mmap, openat, read, write, close, proc, exit_group)] (b, jlen) -> int.
 effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_config_json(b:int, jlen:int) -> int =
   let sv = mh_json_get_int(b, 1024, jlen, 14400) in
   sv != 1 ? mh_emit_err(b, 15504, 15536) : (
@@ -270,6 +294,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_config_json
                   mh_emit_err(b, 15792, 15824) :
                   mh_emit_ok(b, 9216, 9472, 11008))))))));
 
+/// mesh_heartbeat: mhb mh selftest [effect(mmap, write)] (b) -> int.
 effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let c1 = mh_valid_node(b, 14336) in
   let c2 = mh_valid_node(b, 14360) in
@@ -302,32 +327,38 @@ effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let mask = c1 + c2*2 + c3*4 + c4*8 + c5*16 + c6*32 + c7*64 + c8*128 + c9*256 + c10*512 in
   (ok == 10 ? 0 : mask) + (zw & 0);
 
+/// mesh_heartbeat: mh p de [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_de(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 100) in
   let z1 = mh_sb(b, o + 1, 101) in
   let z2 = mh_sb(b, o + 2, 0) in
   (z0 + z1 + z2) & 0;
+/// mesh_heartbeat: mh p fn [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_fn(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 102) in
   let z1 = mh_sb(b, o + 1, 110) in
   let z2 = mh_sb(b, o + 2, 0) in
   (z0 + z1 + z2) & 0;
+/// mesh_heartbeat: mh p ru1 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ru1(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 114) in
   let z1 = mh_sb(b, o + 1, 117) in
   let z2 = mh_sb(b, o + 2, 49) in
   let z3 = mh_sb(b, o + 3, 0) in
   (z0 + z1 + z2 + z3) & 0;
+/// mesh_heartbeat: mh p ru2 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ru2(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 114) in
   let z1 = mh_sb(b, o + 1, 117) in
   let z2 = mh_sb(b, o + 2, 50) in
   let z3 = mh_sb(b, o + 3, 0) in
   (z0 + z1 + z2 + z3) & 0;
+/// mesh_heartbeat: mh p k sv [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_sv(b:int, o:int) -> int =
   let z14_u0 = mh_sb_u64(b, o, 8529643341743678323, 8) in
   let z14 = mh_sb_u64(b, o + 8, 121424789598821, 7) in
   (z14_u0 + z14) & 0;
+/// mesh_heartbeat: mh p k node [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_node(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 110) in
   let z1 = mh_sb(b, o + 1, 111) in
@@ -335,197 +366,240 @@ effect(mmap) fn mh_p_k_node(b:int, o:int) -> int =
   let z3 = mh_sb(b, o + 3, 101) in
   let z4 = mh_sb(b, o + 4, 0) in
   (z0 + z1 + z2 + z3 + z4) & 0;
+/// mesh_heartbeat: mh p k host [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_host(b:int, o:int) -> int =
   let z12_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
   let z12 = mh_sb_u64(b, o + 8, 1953722216, 5) in
   (z12_u0 + z12) & 0;
+/// mesh_heartbeat: mh p k user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_user(b:int, o:int) -> int =
   let z12_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
   let z12 = mh_sb_u64(b, o + 8, 1919251317, 5) in
   (z12_u0 + z12) & 0;
+/// mesh_heartbeat: mh p k id [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_id(b:int, o:int) -> int =
   let z8_u0 = mh_sb_u64(b, o, 8751735924676977769, 8) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
+/// mesh_heartbeat: mh p k kh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_kh(b:int, o:int) -> int =
   let z11_u0 = mh_sb_u64(b, o, 8027771263842741867, 8) in
   let z11 = mh_sb_u64(b, o + 8, 7566451, 4) in
   (z11_u0 + z11) & 0;
+/// mesh_heartbeat: mh p k hb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_hb(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 7018123846601500008, 8) in
   let z9 = mh_sb_u64(b, o + 8, 116, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p k ts [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_ts(b:int, o:int) -> int =
   let z11_u0 = mh_sb_u64(b, o, 6878229593403516275, 8) in
   let z11 = mh_sb_u64(b, o + 8, 6517877, 4) in
   (z11_u0 + z11) & 0;
+/// mesh_heartbeat: mh p v user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_v_user(b:int, o:int) -> int =
   let z19_u0 = mh_sb_u64(b, o, 8459856205143238003, 8) in
   let z19_u1 = mh_sb_u64(b, o + 8, 7959102402054091361, 8) in
   let z19 = mh_sb_u64(b, o + 16, 7566181, 4) in
   (z19_u0 + z19_u1 + z19) & 0;
+/// mesh_heartbeat: mh p v acc [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_v_acc(b:int, o:int) -> int =
   let z8_u0 = mh_sb_u64(b, o, 7234316402526741345, 8) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
+/// mesh_heartbeat: mh p flag st [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_flag_st(b:int, o:int) -> int =
   let z10_u0 = mh_sb_u64(b, o, 7310580710873705773, 8) in
   let z10 = mh_sb_u64(b, o + 8, 29811, 3) in
   (z10_u0 + z10) & 0;
+/// mesh_heartbeat: mh p flag cfg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_flag_cfg(b:int, o:int) -> int =
   let z8_u0 = mh_sb_u64(b, o, 7451599682962402605, 8) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
+/// mesh_heartbeat: mh p jerr0 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jerr0(b:int, o:int) -> int =
   let z21_u0 = mh_sb_u64(b, o, 7018360988809241211, 8) in
   let z21_u1 = mh_sb_u64(b, o + 8, 8246765065116939116, 8) in
   let z21 = mh_sb_u64(b, o + 16, 147004224111, 6) in
   (z21_u0 + z21_u1 + z21) & 0;
+/// mesh_heartbeat: mh p jerr1 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jerr1(b:int, o:int) -> int =
   let z13_u0 = mh_sb_u64(b, o, 7022083123460582434, 8) in
   let z13 = mh_sb_u64(b, o + 8, 147004220775, 6) in
   (z13_u0 + z13) & 0;
+/// mesh_heartbeat: mh p jend [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jend(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 34) in
   let z1 = mh_sb(b, o + 1, 125) in
   let z2 = mh_sb(b, o + 2, 10) in
   let z3 = mh_sb(b, o + 3, 0) in
   (z0 + z1 + z2 + z3) & 0;
+/// mesh_heartbeat: mh p jok0 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok0(b:int, o:int) -> int =
   let z19_u0 = mh_sb_u64(b, o, 8247280737127965307, 8) in
   let z19_u1 = mh_sb_u64(b, o + 8, 7306087014312207733, 8) in
   let z19 = mh_sb_u64(b, o + 16, 2243106, 4) in
   (z19_u0 + z19_u1 + z19) & 0;
+/// mesh_heartbeat: mh p jok1 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok1(b:int, o:int) -> int =
   let z13_u0 = mh_sb_u64(b, o, 7308907241588010018, 8) in
   let z13 = mh_sb_u64(b, o + 8, 147004224371, 6) in
   (z13_u0 + z13) & 0;
+/// mesh_heartbeat: mh p jok2 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok2(b:int, o:int) -> int =
   let z17_u0 = mh_sb_u64(b, o, 6876545167439047714, 8) in
   let z17_u1 = mh_sb_u64(b, o + 8, 4189019955244528737, 8) in
   let z17 = mh_sb_u64(b, o + 16, 34, 2) in
   (z17_u0 + z17_u1 + z17) & 0;
+/// mesh_heartbeat: mh p ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ssh(b:int, o:int) -> int =
   let z12_u0 = mh_sb_u64(b, o, 7955998172649846063, 8) in
   let z12 = mh_sb_u64(b, o + 8, 1752396591, 5) in
   (z12_u0 + z12) & 0;
+/// mesh_heartbeat: mh p mi [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_mi(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 45) in
   let z1 = mh_sb(b, o + 1, 105) in
   let z2 = mh_sb(b, o + 2, 0) in
   (z0 + z1 + z2) & 0;
+/// mesh_heartbeat: mh p mo [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_mo(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 45) in
   let z1 = mh_sb(b, o + 1, 111) in
   let z2 = mh_sb(b, o + 2, 0) in
   (z0 + z1 + z2) & 0;
+/// mesh_heartbeat: mh p bm [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_bm(b:int, o:int) -> int =
   let z13_u0 = mh_sb_u64(b, o, 7237088236948185410, 8) in
   let z13 = mh_sb_u64(b, o + 8, 495623683429, 6) in
   (z13_u0 + z13) & 0;
+/// mesh_heartbeat: mh p io [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_io(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 7598814420070130761, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 8736272358782759781, 8) in
   let z18 = mh_sb_u64(b, o + 16, 29541, 3) in
   (z18_u0 + z18_u1 + z18) & 0;
+/// mesh_heartbeat: mh p shk [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_shk(b:int, o:int) -> int =
   let z25_u0 = mh_sb_u64(b, o, 8018787106852861011, 8) in
   let z25_u1 = mh_sb_u64(b, o + 8, 7307164584078177395, 8) in
   let z25_u2 = mh_sb_u64(b, o + 16, 7311942984456039267, 8) in
   let z25 = mh_sb_u64(b, o + 24, 115, 2) in
   (z25_u0 + z25_u1 + z25_u2 + z25) & 0;
+/// mesh_heartbeat: mh p hka [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_hka(b:int, o:int) -> int =
   let z29_u0 = mh_sb_u64(b, o, 4717913459397979976, 8) in
   let z29_u1 = mh_sb_u64(b, o + 8, 7883679143952344940, 8) in
   let z29_u2 = mh_sb_u64(b, o + 16, 7234238303077350771, 8) in
   let z29 = mh_sb_u64(b, o + 24, 245638706482, 6) in
   (z29_u0 + z29_u1 + z29_u2 + z29) & 0;
+/// mesh_heartbeat: mh p ukh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ukh(b:int, o:int) -> int =
   let z19_u0 = mh_sb_u64(b, o, 8606218683249161045, 8) in
   let z19_u1 = mh_sb_u64(b, o + 8, 7585877566342252654, 8) in
   let z19 = mh_sb_u64(b, o + 16, 4023660, 4) in
   (z19_u0 + z19_u1 + z19) & 0;
+/// mesh_heartbeat: mh p ct [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ct(b:int, o:int) -> int =
   let z17_u0 = mh_sb_u64(b, o, 6085598283779960643, 8) in
   let z17_u1 = mh_sb_u64(b, o + 8, 3548120129166732649, 8) in
   let z17 = mh_sb_u64(b, o + 16, 50, 2) in
   (z17_u0 + z17_u1 + z17) & 0;
+/// mesh_heartbeat: mh p ca [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ca(b:int, o:int) -> int =
   let z20_u0 = mh_sb_u64(b, o, 7598807758576447299, 8) in
   let z20_u1 = mh_sb_u64(b, o + 8, 8101242855550447215, 8) in
   let z20 = mh_sb_u64(b, o + 16, 826110836, 5) in
   (z20_u0 + z20_u1 + z20) & 0;
+/// mesh_heartbeat: mh p hb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_hb(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 7018123846601500008, 8) in
   let z9 = mh_sb_u64(b, o + 8, 116, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p ep [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ep(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 8319607826889851216, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 7074937785511194482, 8) in
   let z18 = mh_sb_u64(b, o + 16, 28265, 3) in
   (z18_u0 + z18_u1 + z18) & 0;
+/// mesh_heartbeat: mh p el [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_el(b:int, o:int) -> int =
   let z6 = mh_sb_u64(b, o, 73930468376908, 7) in
   (z6) & 0;
+/// mesh_heartbeat: mh p dn [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_dn(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 7815273878500238383, 8) in
   let z9 = mh_sb_u64(b, o + 8, 108, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p e cfg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_cfg(b:int, o:int) -> int =
   let z12_u0 = mh_sb_u64(b, o, 7304670823005974371, 8) in
   let z12 = mh_sb_u64(b, o + 8, 1919906418, 5) in
   (z12_u0 + z12) & 0;
+/// mesh_heartbeat: mh p m sv [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_sv(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 7307199741524468066, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 7598542776407384429, 8) in
   let z18 = mh_sb_u64(b, o + 16, 28271, 3) in
   (z18_u0 + z18_u1 + z18) & 0;
+/// mesh_heartbeat: mh p m node [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_node(b:int, o:int) -> int =
   let z8_u0 = mh_sb_u64(b, o, 7306087014282322274, 8) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
+/// mesh_heartbeat: mh p m host [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_host(b:int, o:int) -> int =
   let z16_u0 = mh_sb_u64(b, o, 7959102401835983202, 8) in
   let z16_u1 = mh_sb_u64(b, o + 8, 8391173024790049637, 8) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
+/// mesh_heartbeat: mh p m user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_user(b:int, o:int) -> int =
   let z16_u0 = mh_sb_u64(b, o, 7959102401835983202, 8) in
   let z16_u1 = mh_sb_u64(b, o + 8, 8243121640921330533, 8) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
+/// mesh_heartbeat: mh p m id [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_id(b:int, o:int) -> int =
   let z16_u0 = mh_sb_u64(b, o, 2334956331002456429, 8) in
   let z16_u1 = mh_sb_u64(b, o + 8, 8751735924676977769, 8) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
+/// mesh_heartbeat: mh p m kh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_kh(b:int, o:int) -> int =
   let z19_u0 = mh_sb_u64(b, o, 2334956331002456429, 8) in
   let z19_u1 = mh_sb_u64(b, o + 8, 8027771263842741867, 8) in
   let z19 = mh_sb_u64(b, o + 16, 7566451, 4) in
   (z19_u0 + z19_u1 + z19) & 0;
+/// mesh_heartbeat: mh p e ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_ssh(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 8030606865272959859, 8) in
   let z9 = mh_sb_u64(b, o + 8, 114, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p m ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_ssh(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 2338339511017433463, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 7811882119909110643, 8) in
   let z18 = mh_sb_u64(b, o + 16, 25701, 3) in
   (z18_u0 + z18_u1 + z18) & 0;
+/// mesh_heartbeat: mh p e wit [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_wit(b:int, o:int) -> int =
   let z13_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
   let z13 = mh_sb_u64(b, o + 8, 491496043109, 6) in
   (z13_u0 + z13) & 0;
+/// mesh_heartbeat: mh p m wit [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_wit(b:int, o:int) -> int =
   let z21_u0 = mh_sb_u64(b, o, 2334106421097295465, 8) in
   let z21_u1 = mh_sb_u64(b, o + 8, 2338339511017433463, 8) in
   let z21 = mh_sb_u64(b, o + 16, 521510348146, 6) in
   (z21_u0 + z21_u1 + z21) & 0;
+/// mesh_heartbeat: mh p st ip [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_st_ip(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 3328210934998904881, 8) in
   let z9 = mh_sb_u64(b, o + 8, 50, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p st json [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_st_json(b:int, o:int) -> int =
   let z55_u0 = mh_sb_u64(b, o, 7020378893159965307, 8) in
   let z55_u1 = mh_sb_u64(b, o + 8, 7957695011148363359, 8) in
@@ -535,20 +609,24 @@ effect(mmap) fn mh_p_st_json(b:int, o:int) -> int =
   let z55_u5 = mh_sb_u64(b, o + 40, 7161674632081339489, 8) in
   let z55 = mh_sb_u64(b, o + 48, 35222186683035749, 8) in
   (z55_u0 + z55_u1 + z55_u2 + z55_u3 + z55_u4 + z55_u5 + z55) & 0;
+/// mesh_heartbeat: mh p e arg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_arg(b:int, o:int) -> int =
   let z9_u0 = mh_sb_u64(b, o, 8030606865272894049, 8) in
   let z9 = mh_sb_u64(b, o + 8, 114, 2) in
   (z9_u0 + z9) & 0;
+/// mesh_heartbeat: mh p m arg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_arg(b:int, o:int) -> int =
   let z22_u0 = mh_sb_u64(b, o, 3251663138162045813, 8) in
   let z22_u1 = mh_sb_u64(b, o + 8, 2334950820475265837, 8) in
   let z22 = mh_sb_u64(b, o + 16, 68618350063676, 7) in
   (z22_u0 + z22_u1 + z22) & 0;
+/// mesh_heartbeat: mh p m open [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_open(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 8223700941521445219, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 7380959310842716517, 8) in
   let z18 = mh_sb_u64(b, o + 16, 26473, 3) in
   (z18_u0 + z18_u1 + z18) & 0;
+/// mesh_heartbeat: mh init pool [effect(mmap)] (b) -> int.
 effect(mmap) fn mh_init_pool(b:int) -> int =
   let p0 = mh_p_de(b, 14336) in
   let p1 = mh_p_fn(b, 14344) in
@@ -2102,6 +2180,7 @@ effect(mmap) fn ict_j_10(b:int, o:int) -> int =
   let w0 = mh_sb_u64(b, o + 0, 2685, 3) in
   (w0) & 0;
 
+/// mesh_heartbeat: ict init pool [effect(mmap)] (ib) -> int.
 effect(mmap) fn ict_init_pool(ib:int) -> int =
   let q0 = ict_s_flag(ib, 0) in
   let q1 = ict_s_st(ib, 64) in
@@ -2164,11 +2243,13 @@ effect(mmap) fn ict_init_pool(ib:int) -> int =
   (q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28 + q29 + q30 + q31 + q32 + q33 + q34 + q35 + q36 + q37 + q38 + q39 + q40 + q41 + q42 + q43 + q44 + q45 + q46 + q47 + q48 + q49 + q50 + q51 + q52 + q53 + q54 + q55 + q56 + q57) & 0;
 
 
+/// mesh_heartbeat: ict is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn ict_is_prefix(ib:int, o:int) -> int =
   mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 105 && mh_gb(ib, o + 3) == 111 &&
   mh_gb(ib, o + 4) == 45 && mh_gb(ib, o + 5) == 99 && mh_gb(ib, o + 6) == 97 && mh_gb(ib, o + 7) == 99 &&
   mh_gb(ib, o + 8) == 104 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 45 ? 1 : 0;
 
+/// mesh_heartbeat: ict copy argv step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
   let aidx = buf_u64(ib, 3336) in
   let dst = buf_u64(ib, 3360) in
@@ -2179,6 +2260,7 @@ effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
     c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
+/// mesh_heartbeat: ict copy argv [effect(mmap)] (ib, aidx, dst, max_len) -> int.
 effect(mmap) fn ict_copy_argv(ib:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = buf_set_u64(ib, 3336, aidx) in
   let z1 = buf_set_u64(ib, 3360, dst) in
@@ -2189,6 +2271,7 @@ effect(mmap) fn ict_copy_argv(ib:int, aidx:int, dst:int, max_len:int) -> int =
   let z5 = mh_sb(z4, dst + len, 0) in
   len + (z5 & 0);
 
+/// mesh_heartbeat: ict copy cstr step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
   let src = buf_u64(ib, 3352) in
   let dst = buf_u64(ib, 3360) in
@@ -2199,6 +2282,7 @@ effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
     c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
+/// mesh_heartbeat: ict copy cstr [effect(mmap)] (ib, src, dst, max_len) -> int.
 effect(mmap) fn ict_copy_cstr(ib:int, src:int, dst:int, max_len:int) -> int =
   let z0 = buf_set_u64(ib, 3352, src) in
   let z1 = buf_set_u64(ib, 3360, dst) in
@@ -2209,11 +2293,13 @@ effect(mmap) fn ict_copy_cstr(ib:int, src:int, dst:int, max_len:int) -> int =
   let z5 = mh_sb(z4, dst + len, 0) in
   len + (z5 & 0);
 
+/// mesh_heartbeat: ict cat2 [effect(mmap)] (ib, a, c, dst) -> int.
 effect(mmap) fn ict_cat2(ib:int, a:int, c:int, dst:int) -> int =
   let la = ict_copy_cstr(ib, a, dst, 240) in
   let lc = ict_copy_cstr(ib, c, dst + la, 240) in
   la + lc;
 
+/// mesh_heartbeat: ict cfg defaults [effect(mmap)] (ib) -> int.
 effect(mmap) fn ict_cfg_defaults(ib:int) -> int =
   let z0 = buf_set_u64(ib, 3104, 1) in
   let z1 = buf_set_u64(ib, 3112, 50) in
@@ -2230,6 +2316,7 @@ effect(mmap) fn ict_cfg_defaults(ib:int) -> int =
   let z12 = buf_set_u64(ib, 3200, 2) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// mesh_heartbeat: ict match step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_match_step(ib:int, i:int) -> int =
   let ok = buf_u64(ib, 3408) in
   ok == 0 ? ib : (
@@ -2237,6 +2324,7 @@ effect(mmap) fn ict_match_step(ib:int, i:int) -> int =
     let koff = buf_u64(ib, 3304) in
     mh_gb(ib, pos + i) == mh_gb(ib, koff + i) ? ib : (let z = buf_set_u64(ib, 3408, 0) in ib + (z & 0)));
 
+/// mesh_heartbeat: ict match at [effect(mmap)] (ib, pos, key_off, klen) -> int.
 effect(mmap) fn ict_match_at(ib:int, pos:int, key_off:int, klen:int) -> int =
   let z0 = buf_set_u64(ib, 3408, 1) in
   let z1 = buf_set_u64(ib, 3304, key_off) in
@@ -2244,6 +2332,7 @@ effect(mmap) fn ict_match_at(ib:int, pos:int, key_off:int, klen:int) -> int =
   let z3 = iterate(ict_match_step, klen, ib + ((z0 + z1 + z2) & 0)) in
   buf_u64(z3, 3408);
 
+/// mesh_heartbeat: ict parse uint step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
   let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
@@ -2259,6 +2348,7 @@ effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
         ib + ((z1 + z2 + z3) & 0)
       ) : (let z = buf_set_u64(ib, 3368, 1) in ib + (z & 0))));
 
+/// mesh_heartbeat: ict parse uint [effect(mmap)] (ib, pos, lim) -> int.
 effect(mmap) fn ict_parse_uint(ib:int, pos:int, lim:int) -> int =
   let z0 = buf_set_u64(ib, 3208, pos) in
   let z1 = buf_set_u64(ib, 3216, lim) in
@@ -2268,6 +2358,7 @@ effect(mmap) fn ict_parse_uint(ib:int, pos:int, lim:int) -> int =
   let z5 = iterate(ict_parse_uint_step, 18, ib + ((z0 + z1 + z2 + z3 + z4) & 0)) in
   buf_u64(z5, 3416) == 1 ? buf_u64(z5, 3232) : -1;
 
+/// mesh_heartbeat: ict parse centi [effect(mmap)] (ib, pos, lim) -> int.
 effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
   let ipart = ict_parse_uint(ib, pos, lim) in
   ipart < 0 ? -1 : (
@@ -2281,6 +2372,7 @@ effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
       ipart * 100 + frac
     ) : (ipart * 100));
 
+/// mesh_heartbeat: ict skip ws step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_skip_ws_step(ib:int, i:int) -> int =
   let pos = buf_u64(ib, 3208) in
   let lim = buf_u64(ib, 3216) in
@@ -2288,12 +2380,14 @@ effect(mmap) fn ict_skip_ws_step(ib:int, i:int) -> int =
     let c = mh_gb(ib, pos) in
     c == 32 || c == 9 ? (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0)) : ib);
 
+/// mesh_heartbeat: ict skip ws [effect(mmap)] (ib, pos, lim) -> int.
 effect(mmap) fn ict_skip_ws(ib:int, pos:int, lim:int) -> int =
   let z0 = buf_set_u64(ib, 3208, pos) in
   let z1 = buf_set_u64(ib, 3216, lim) in
   let z2 = iterate(ict_skip_ws_step, 64, ib + ((z0 + z1) & 0)) in
   buf_u64(z2, 3208);
 
+/// mesh_heartbeat: ict find nl step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
   let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
@@ -2303,6 +2397,7 @@ effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
       mh_gb(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
                              (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0))));
 
+/// mesh_heartbeat: ict find nl [effect(mmap)] (ib, pos, lim) -> int.
 effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
   let z0 = buf_set_u64(ib, 3208, pos) in
   let z1 = buf_set_u64(ib, 3216, lim) in
@@ -2310,6 +2405,7 @@ effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
   let z3 = iterate(ict_find_nl_step, 512, ib + ((z0 + z1 + z2) & 0)) in
   buf_u64(z3, 3208);
 
+/// mesh_heartbeat: ict policy kv [effect(mmap)] (ib, kstart, lend, key_off, slot, is_centi, is_bool) -> int.
 effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi:int, is_bool:int) -> int =
   let klen = mh_cstr_len(ib, key_off, 64) in
   kstart + klen + 1 > lend ? 0 : (
@@ -2327,6 +2423,7 @@ effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:in
     )
   );
 
+/// mesh_heartbeat: ict policy line step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
   let pos = buf_u64(ib, 3392) in
   let lim = buf_u64(ib, 3384) in
@@ -2365,6 +2462,7 @@ effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict parse policy [effect(mmap)] (ib, base, plen) -> int.
 effect(mmap) fn ict_parse_policy(ib:int, base:int, plen:int) -> int =
   let zd = ict_cfg_defaults(ib) in
   let z0 = buf_set_u64(ib, 3392, base) in
@@ -2376,6 +2474,7 @@ effect(mmap) fn ict_parse_policy(ib:int, base:int, plen:int) -> int =
   let rec = buf_u64(z3, 3128) in
   cache >= 10 && cache <= bal && bal <= rec && rec <= 1000 ? 0 : 2;
 
+/// mesh_heartbeat: ict meminfo line step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
   let pos = buf_u64(ib, 3392) in
   let lim = buf_u64(ib, 3384) in
@@ -2397,6 +2496,7 @@ effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict parse mem avail centi [effect(mmap)] (ib, base, mlen) -> int.
 effect(mmap) fn ict_parse_mem_avail_centi(ib:int, base:int, mlen:int) -> int =
   let z0 = buf_set_u64(ib, 3392, base) in
   let z1 = buf_set_u64(ib, 3384, base + mlen) in
@@ -2407,6 +2507,7 @@ effect(mmap) fn ict_parse_mem_avail_centi(ib:int, base:int, mlen:int) -> int =
   let avl = buf_u64(z4, 3288) in
   tot <= 0 ? 0 : (avl * 10000 + tot / 2) / tot;
 
+/// mesh_heartbeat: ict psi find avg step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_psi_find_avg_step(ib:int, i:int) -> int =
   let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
@@ -2422,6 +2523,7 @@ effect(mmap) fn ict_psi_find_avg_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict psi line step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_psi_line_step(ib:int, i:int) -> int =
   let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
@@ -2440,6 +2542,7 @@ effect(mmap) fn ict_psi_line_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict parse psi centi [effect(mmap)] (ib, base, plen, line_koff) -> int.
 effect(mmap) fn ict_parse_psi_centi(ib:int, base:int, plen:int, line_koff:int) -> int =
   plen <= 0 ? 10000 : (
     let z0 = buf_set_u64(ib, 3392, base) in
@@ -2451,6 +2554,7 @@ effect(mmap) fn ict_parse_psi_centi(ib:int, base:int, plen:int, line_koff:int) -
     buf_u64(z5, 3232)
   );
 
+/// mesh_heartbeat: ict json find key step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
   let found = buf_u64(ib, 3224) in
   found != 0 ? ib : (
@@ -2471,6 +2575,7 @@ effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict json get uint [effect(mmap)] (ib, base, slen, koff) -> int.
 effect(mmap) fn ict_json_get_uint(ib:int, base:int, slen:int, koff:int) -> int =
   slen <= 0 ? -1 : (
     let klen = mh_cstr_len(ib, koff, 64) in
@@ -2484,6 +2589,7 @@ effect(mmap) fn ict_json_get_uint(ib:int, base:int, slen:int, koff:int) -> int =
     buf_u64(z6, 3224) == 1 ? buf_u64(z6, 3232) : -1
   );
 
+/// mesh_heartbeat: ict choose [effect(mmap)] (ib, current, streak, avail_c, mem_full_c, io_some_c) -> int.
 effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
   let cache = buf_u64(ib, 3112) in
   let bal = buf_u64(ib, 3120) in
@@ -2534,16 +2640,19 @@ effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_ful
     )
   );
 
+/// mesh_heartbeat: ict out cstr [effect(mmap)] (ib, src) -> int.
 effect(mmap) fn ict_out_cstr(ib:int, src:int) -> int =
   let p = buf_u64(ib, 3240) in
   let n = ict_copy_cstr(ib, src, 102400 + p, 256) in
   mh_wr64(ib, 3240, p + n);
 
+/// mesh_heartbeat: ict out ch [effect(mmap)] (ib, ch) -> int.
 effect(mmap) fn ict_out_ch(ib:int, ch:int) -> int =
   let p = buf_u64(ib, 3240) in
   let z = mh_sb(ib, 102400 + p, ch) in
   mh_wr64(ib, 3240, p + 1 + (z & 0));
 
+/// mesh_heartbeat: ict out uint step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_out_uint_step(ib:int, i:int) -> int =
   let d = buf_u64(ib, 3328) in
   d <= 0 ? ib : (
@@ -2559,6 +2668,7 @@ effect(mmap) fn ict_out_uint_step(ib:int, i:int) -> int =
     ) : ib + ((z0 + z1) & 0)
   );
 
+/// mesh_heartbeat: ict out uint [effect(mmap)] (ib, v) -> int.
 effect(mmap) fn ict_out_uint(ib:int, v:int) -> int =
   let z0 = buf_set_u64(ib, 3232, v < 0 ? 0 : v) in
   let z1 = buf_set_u64(ib, 3328, 1000000000) in
@@ -2566,6 +2676,7 @@ effect(mmap) fn ict_out_uint(ib:int, v:int) -> int =
   let z3 = iterate(ict_out_uint_step, 10, ib + ((z0 + z1 + z2) & 0)) in
   z3 & 0;
 
+/// mesh_heartbeat: ict out centi [effect(mmap)] (ib, c) -> int.
 effect(mmap) fn ict_out_centi(ib:int, c:int) -> int =
   let cc = c < 0 ? 0 : c in
   let ip = cc / 100 in
@@ -2578,6 +2689,7 @@ effect(mmap) fn ict_out_centi(ib:int, c:int) -> int =
   let z3 = d2 != 0 ? ict_out_ch(ib, 48 + d2) : 0 in
   (z0 + z1 + z2 + z3) & 0;
 
+/// mesh_heartbeat: ict build json [effect(mmap)] (ib, changed, desired, streak, reason_id, avail_c, mem_full_c, io_some_c) -> int.
 effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, reason_id:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
   let z_rst = buf_set_u64(ib, 3240, 0) in
   let r_off = reason_id == 0 ? 960 : (reason_id == 1 ? 1024 : (reason_id == 2 ? 1088 : (reason_id == 3 ? 1152 : 1216))) in
@@ -2604,6 +2716,7 @@ effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, rea
   let z20 = ict_out_cstr(ib, 5696) in
   buf_u64(ib, 3240) + ((z_rst + z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0);
 
+/// mesh_heartbeat: ict read file [effect(mmap, openat, read, close)] (ib, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, ib + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -2611,6 +2724,7 @@ effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off
     let zc = sys_close(fd) in
     nr < 0 ? -1 : (let zz = mh_sb(ib, dst_off + nr, 0) in nr + ((zc + zz) & 0)));
 
+/// mesh_heartbeat: ict write atomic [effect(mmap, openat, write, close)] (ib, path_off, data_off, data_len) -> int.
 effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, data_off:int, data_len:int) -> int =
   let tl = ict_cat2(ib, path_off, 1664, 106496) in
   let fd = sys_openat(-100, ib + 106496, 131649, 420) in
@@ -2623,6 +2737,7 @@ effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, dat
     )
   );
 
+/// mesh_heartbeat: ict write vfs [effect(mmap, openat, write, close)] (ib, path_off, val) -> int.
 effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:int) -> int =
   let z_rst = buf_set_u64(ib, 3240, 0) in
   let z0 = ict_out_uint(ib, val) in
@@ -2635,11 +2750,13 @@ effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:in
     nw == n ? 0 + ((z_rst + z0 + z1 + zc) & 0) : -1
   );
 
+/// mesh_heartbeat: ict err64 [effect(mmap)] (ib) -> int.
 effect(mmap) fn ict_err64(ib:int) -> int =
   let el = mh_cstr_len(ib, 1408, 64) in
   let w = sys_write(2, ib + 1408, el) in
   64 + (w & 0);
 
+/// mesh_heartbeat: ict parse cli step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
   let bad = buf_u64(ib, 3344) in
   bad != 0 ? ib : (
@@ -2680,6 +2797,7 @@ effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict execute core [effect(mmap, openat, read, write, close)] (ib) -> int.
 effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
   let has_cpd = buf_u64(ib, 3080) in
   let has_pol = buf_u64(ib, 3088) in
@@ -2736,6 +2854,7 @@ effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict run [effect(mmap, openat, read, write, close)] (ib) -> int.
 effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
   let z0 = buf_set_u64(ib, 3072, 0) in
   let z1 = buf_set_u64(ib, 3080, 0) in
@@ -2760,6 +2879,7 @@ effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ict selftest [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn ict_selftest(ib:int) -> int =
   let zd = ict_cfg_defaults(ib) in
   let r1 = ict_choose(ib, 100, 0, 5000, 0, 500) in
@@ -3062,6 +3182,7 @@ effect(mmap) fn mps_s_jlk(b:int, o:int) -> int =
   let w1 = mh_sb_u64(b, o + 8, 14882, 3) in
   (w0 + w1) & 0;
 
+/// mesh_heartbeat: mps init pool [effect(mmap)] (ib) -> int.
 effect(mmap) fn mps_init_pool(ib:int) -> int =
   let m0 = mps_s_flag(ib, 108032) in
   let m1 = mps_s_st(ib, 108096) in
@@ -3101,18 +3222,21 @@ effect(mmap) fn mps_init_pool(ib:int) -> int =
   (m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9) & 0;
 
 
+/// mesh_heartbeat: mps is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn mps_is_prefix(ib:int, o:int) -> int =
   mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 109 && mh_gb(ib, o + 3) == 121 &&
   mh_gb(ib, o + 4) == 118 && mh_gb(ib, o + 5) == 112 && mh_gb(ib, o + 6) == 110 && mh_gb(ib, o + 7) == 45 &&
   mh_gb(ib, o + 8) == 112 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 110 && mh_gb(ib, o + 11) == 100 &&
   mh_gb(ib, o + 12) == 105 && mh_gb(ib, o + 13) == 110 && mh_gb(ib, o + 14) == 103 && mh_gb(ib, o + 15) == 45 ? 1 : 0;
 
+/// mesh_heartbeat: mps is dot [effect(mmap)] (ib, name_off) -> int.
 effect(mmap) fn mps_is_dot(ib:int, name_off:int) -> int =
   let c0 = mh_gb(ib, name_off) in
   let c1 = mh_gb(ib, name_off + 1) in
   let c2 = mh_gb(ib, name_off + 2) in
   (c0 == 46 && c1 == 0) || (c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0;
 
+/// mesh_heartbeat: mps classify status [effect(mmap)] (ib, s_off, slen) -> int.
 effect(mmap) fn mps_classify_status(ib:int, s_off:int, slen:int) -> int =
   slen <= 0 ? 0 : (
     let p0 = ict_skip_ws(ib, s_off, s_off + slen) in
@@ -3123,9 +3247,11 @@ effect(mmap) fn mps_classify_status(ib:int, s_off:int, slen:int) -> int =
   );
 
 
+/// mesh_heartbeat: mps is root path [effect(mmap)] (ib, off) -> int.
 effect(mmap) fn mps_is_root_path(ib:int, off:int) -> int =
   mh_gb(ib, off) == 47 && mh_gb(ib, off + 1) == 0 ? 1 : 0;
 
+/// mesh_heartbeat: mps trim nl step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
   let l = buf_u64(ib, 111312) in
   l <= 0 ? ib : (
@@ -3151,12 +3277,14 @@ effect(mmap) fn mps_k_bytes(b:int, o:int) -> int =
   let w0 = mh_sb_u64(b, o + 0, 9697028791165474, 8) in
   (w0) & 0;
 
+/// mesh_heartbeat: vb match step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_match_step(vb:int, i:int) -> int =
   buf_u64(vb, 10672) == 0 ? vb : (
     let pos = buf_u64(vb, 10680) in
     let koff = buf_u64(vb, 10576) in
     mh_gb(vb, pos + i) == mh_gb(vb, koff + i) ? vb : (let z = buf_set_u64(vb, 10672, 0) in vb + (z & 0)));
 
+/// mesh_heartbeat: vb match [effect(mmap)] (vb, pos, koff, klen) -> int.
 effect(mmap) fn vb_match(vb:int, pos:int, koff:int, klen:int) -> int =
   let z0 = buf_set_u64(vb, 10672, 1) in
   let z1 = buf_set_u64(vb, 10680, pos) in
@@ -3164,6 +3292,7 @@ effect(mmap) fn vb_match(vb:int, pos:int, koff:int, klen:int) -> int =
   let z3 = iterate(vb_match_step, klen, vb + ((z0 + z1 + z2) & 0)) in
   buf_u64(z3, 10672);
 
+/// mesh_heartbeat: vb skip ws step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_skip_ws_step(vb:int, i:int) -> int =
   let p = buf_u64(vb, 10600) in
   let lim = buf_u64(vb, 10568) in
@@ -3171,12 +3300,14 @@ effect(mmap) fn vb_skip_ws_step(vb:int, i:int) -> int =
     let c = mh_gb(vb, p) in
     c == 32 || c == 9 || c == 10 || c == 13 ? (let z = buf_set_u64(vb, 10600, p + 1) in vb + (z & 0)) : vb);
 
+/// mesh_heartbeat: vb skip ws [effect(mmap)] (vb, pos, lim) -> int.
 effect(mmap) fn vb_skip_ws(vb:int, pos:int, lim:int) -> int =
   let z0 = buf_set_u64(vb, 10600, pos) in
   let z1 = buf_set_u64(vb, 10568, lim) in
   let z2 = iterate(vb_skip_ws_step, 128, vb + ((z0 + z1) & 0)) in
   buf_u64(z2, 10600);
 
+/// mesh_heartbeat: vb find key step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
   buf_u64(vb, 10592) != 0 ? vb : (
     let p = buf_u64(vb, 10560) in
@@ -3196,6 +3327,7 @@ effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: vb find key [effect(mmap)] (vb, start, lim, koff, klen) -> int.
 effect(mmap) fn vb_find_key(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
   let z0 = buf_set_u64(vb, 10560, start) in
   let z1 = buf_set_u64(vb, 10568, lim) in
@@ -3205,6 +3337,7 @@ effect(mmap) fn vb_find_key(vb:int, start:int, lim:int, koff:int, klen:int) -> i
   let z5 = iterate(vb_find_key_step, 4096, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
   buf_u64(z5, 10592) == 1 ? buf_u64(z5, 10600) : -1;
 
+/// mesh_heartbeat: vb copy str step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
   buf_u64(vb, 10624) != 0 ? vb : (
     let p = buf_u64(vb, 10600) in
@@ -3222,6 +3355,7 @@ effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: vb get str [effect(mmap)] (vb, start, lim, koff, klen, dst) -> int.
 effect(mmap) fn vb_get_str(vb:int, start:int, lim:int, koff:int, klen:int, dst:int) -> int =
   let vp = vb_find_key(vb, start, lim, koff, klen) in
   vp < 0 || vp >= lim || mh_gb(vb, vp) != 34 ? -1 : (
@@ -3236,6 +3370,7 @@ effect(mmap) fn vb_get_str(vb:int, start:int, lim:int, koff:int, klen:int, dst:i
     buf_u64(z5, 10624) == 1 && n > 0 ? n + (z6 & 0) : -1
   );
 
+/// mesh_heartbeat: vb parse uint step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
   buf_u64(vb, 10624) != 0 ? vb : (
     let p = buf_u64(vb, 10600) in
@@ -3251,6 +3386,7 @@ effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: vb get uint [effect(mmap)] (vb, start, lim, koff, klen) -> int.
 effect(mmap) fn vb_get_uint(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
   let vp = vb_find_key(vb, start, lim, koff, klen) in
   vp < 0 || vp >= lim ? -1 : (
@@ -3263,6 +3399,7 @@ effect(mmap) fn vb_get_uint(vb:int, start:int, lim:int, koff:int, klen:int) -> i
     buf_u64(z5, 10656) == 1 ? buf_u64(z5, 10648) : -1
   );
 
+/// mesh_heartbeat: vb find close step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_find_close_step(vb:int, i:int) -> int =
   buf_u64(vb, 10592) != 0 ? vb : (
     let p = buf_u64(vb, 10560) in
@@ -3277,6 +3414,7 @@ effect(mmap) fn vb_find_close_step(vb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: vb copy batch step [effect(mmap)] (vb, i) -> int.
 effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
   buf_u64(vb, 10624) != 0 ? vb : (
     let src = buf_u64(vb, 10680) in
@@ -3286,6 +3424,7 @@ effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
     c == 0 ? (let z1 = mh_sb(vb, dst + n, 0) in let z2 = mh_wr64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(vb, dst + n, c) in let z2 = buf_set_u64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
 
+/// mesh_heartbeat: vb copy from ib [effect(mmap)] (vb, ib, ib_off, vb_dst, max_len) -> int.
 effect(mmap) fn vb_copy_from_ib(vb:int, ib:int, ib_off:int, vb_dst:int, max_len:int) -> int =
   let z0 = buf_set_u64(vb, 10680, ib + ib_off - vb) in
   let z1 = buf_set_u64(vb, 10616, vb_dst) in
@@ -3294,6 +3433,7 @@ effect(mmap) fn vb_copy_from_ib(vb:int, ib:int, ib_off:int, vb_dst:int, max_len:
   let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
   buf_u64(z4, 10608);
 
+/// mesh_heartbeat: vb copy local [effect(mmap)] (vb, src, dst, max_len) -> int.
 effect(mmap) fn vb_copy_local(vb:int, src:int, dst:int, max_len:int) -> int =
   let z0 = buf_set_u64(vb, 10680, src) in
   let z1 = buf_set_u64(vb, 10616, dst) in
@@ -3302,6 +3442,7 @@ effect(mmap) fn vb_copy_local(vb:int, src:int, dst:int, max_len:int) -> int =
   let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
   buf_u64(z4, 10608);
 
+/// mesh_heartbeat: vb verify entry [effect(mmap, lstat)] (vb, obj_s, obj_e) -> int.
 effect(mmap, lstat) fn vb_verify_entry(vb:int, obj_s:int, obj_e:int) -> int =
   let slen = vb_get_str(vb, obj_s, obj_e, 8256, 6, 8448) in
   let rlen = vb_get_str(vb, obj_s, obj_e, 8320, 11, 8960) in
@@ -3324,6 +3465,7 @@ effect(mmap, lstat) fn vb_verify_entry(vb:int, obj_s:int, obj_e:int) -> int =
     )
   );
 
+/// mesh_heartbeat: vb entry loop step [effect(mmap, lstat)] (vb, i) -> int.
 effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
   buf_u64(vb, 10536) == 0 ? vb : (
     let p = buf_u64(vb, 10504) in
@@ -3352,6 +3494,7 @@ effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: mps verify batch [effect(mmap, openat, read, close, lstat)] (ib, blen) -> int.
 effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -> int =
   let vb = sys_mmap_rw(16384) in
   let k0 = mps_k_entries(vb, 8192) in
@@ -3382,6 +3525,7 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
   );
 
 // Verify source.txt -> <batch>/manifest.json exists & non-empty, then write marker (0644) + atomic status (0644).
+/// mesh_heartbeat: mps try abandon capsule [effect(lstat, mmap, openat, read, write, close)] (ib, name_off) -> int.
 effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name_off:int) -> int =
   buf_u64(ib, 111288) != 0 ? 0 : (
     let l0 = ict_copy_cstr(ib, 109888, 129152, 240) in
@@ -3411,6 +3555,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:in
     )
   );
 
+/// mesh_heartbeat: mps check capsule status [effect(lstat, mmap, openat, read, write, close)] (ib, name_off) -> int.
 effect(lstat, mmap, openat, read, write, close) fn mps_check_capsule_status(ib:int, name_off:int) -> int =
   let l0 = ict_copy_cstr(ib, 109888, 110144, 240) in
   let l1 = ict_copy_cstr(ib, 109568, 110144 + l0, 8) in
@@ -3423,6 +3568,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_check_capsule_status(ib:i
   let z_ab = (buf_u64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
   (l3 + z_up + z_lv + z_ab) & 0;
 
+/// mesh_heartbeat: mps gd entry step [effect(lstat, mmap, openat, read, write, close)] (ib, i) -> int.
 effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
   let pos = buf_u64(ib, 111216) in
   let nr = buf_u64(ib, 111208) in
@@ -3454,6 +3600,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:i
     )
   );
 
+/// mesh_heartbeat: mps gd batch step [effect(lstat, getdents64, openat, read, close, mmap)] (ib, i) -> int.
 effect(lstat, getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int, i:int) -> int =
   let done = buf_u64(ib, 111224) in
   done != 0 ? ib : (
@@ -3468,6 +3615,7 @@ effect(lstat, getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int
   );
 
 // O_RDONLY|O_DIRECTORY|O_NOFOLLOW = 0x30000 = 196608
+/// mesh_heartbeat: mps scan dir [effect(lstat, getdents64, openat, read, close, mmap)] (ib, dir_off, mode) -> int.
 effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir_off:int, mode:int) -> int =
   let z_cp = ict_copy_cstr(ib, dir_off, 109888, 240) in
   let fd = sys_openat(-100, ib + 109888, 196608, 0) in
@@ -3480,11 +3628,13 @@ effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir
     (z_cp + zc + z3) & 0
   );
 
+/// mesh_heartbeat: mps err64 [effect(mmap)] (ib) -> int.
 effect(mmap) fn mps_err64(ib:int) -> int =
   let el = mh_cstr_len(ib, 108672, 64) in
   let w = sys_write(2, ib + 108672, el) in
   64 + (w & 0);
 
+/// mesh_heartbeat: mps parse cli step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
   let bad = buf_u64(ib, 111184) in
   bad != 0 ? ib : (
@@ -3514,9 +3664,11 @@ effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: mps build path [effect(mmap)] (ib, has_root, suffix_off, dst) -> int.
 effect(mmap) fn mps_build_path(ib:int, has_root:int, suffix_off:int, dst:int) -> int =
   has_root == 1 ? ict_cat2(ib, 109632, suffix_off, dst) : ict_copy_cstr(ib, suffix_off, dst, 240);
 
+/// mesh_heartbeat: mps run locked [effect(lstat, getdents64, openat, read, write, close, mmap)] (ib, hr, dry, app, lkd) -> int.
 effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib:int, hr:int, dry:int, app:int, lkd:int) -> int =
   let lp0 = mps_build_path(ib, hr, 108288, 110144) in
   let s0 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 1) in
@@ -3549,6 +3701,7 @@ effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib
   let wo = sys_write(1, ib + 102400, jlen) in
   0 + ((lp0 + s0 + lp1 + s1 + lp2 + s2 + zr + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + j10 + j11 + j12 + ja0 + ja1 + ja2 + ja3 + ja4 + ja5 + j13 + wo) & 0);
 
+/// mesh_heartbeat: mps run [effect(lstat, getdents64, openat, read, write, close, mmap)] (ib) -> int.
 effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
   let z0 = buf_set_u64(ib, 111168, 0) in
   let z1 = buf_set_u64(ib, 111176, 0) in
@@ -3588,6 +3741,7 @@ effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -
     )
   );
 
+/// mesh_heartbeat: mps selftest [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn mps_selftest(ib:int) -> int =
   let ok1 = mps_classify_status(ib, 108544, 14) == 1 ? 1 : 0 in
   let ok2 = mps_classify_status(ib, 108608, 16) == 2 ? 1 : 0 in
@@ -3616,6 +3770,7 @@ effect(mmap, write) fn mps_selftest(ib:int) -> int =
 
 
 // === --disk-pressure-preflight (read-only zero-libc preflight for server-storage-gc-disk-pressure.timer) ===
+/// mesh_heartbeat: dpp cli s0 [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_cli_s0(ib:int) -> int =
   let w0 = buf_set_u64(ib, 130688, 8083235049633492269) in
   let w8 = buf_set_u64(ib, 130696, 3271146553128215922) in
@@ -3623,6 +3778,7 @@ effect(mmap) fn dpp_cli_s0(ib:int) -> int =
   let w24 = mh_sb(ib, 130712, 116) in
   let w25 = mh_sb(ib, 130713, 0) in
   (w0 + w8 + w16 + w24 + w25) & 0;
+/// mesh_heartbeat: dpp cli s1 [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_cli_s1(ib:int) -> int =
   let w0 = buf_set_u64(ib, 130752, 8083235049633492269) in
   let w8 = buf_set_u64(ib, 130760, 3271146553128215922) in
@@ -3632,11 +3788,13 @@ effect(mmap) fn dpp_cli_s1(ib:int) -> int =
   let w33 = mh_sb(ib, 130785, 116) in
   let w34 = mh_sb(ib, 130786, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
+/// mesh_heartbeat: dpp cli s2 [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_cli_s2(ib:int) -> int =
   let w0 = buf_set_u64(ib, 130816, 8462876649416043821) in
   let w8 = mh_sb(ib, 130824, 110) in
   let w9 = mh_sb(ib, 130825, 0) in
   (w0 + w8 + w9) & 0;
+/// mesh_heartbeat: dpp cli s3 [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_cli_s3(ib:int) -> int =
   let w0 = buf_set_u64(ib, 130848, 3272818841408974125) in
   let w8 = mh_sb(ib, 130856, 114) in
@@ -3645,6 +3803,7 @@ effect(mmap) fn dpp_cli_s3(ib:int) -> int =
   let w11 = mh_sb(ib, 130859, 116) in
   let w12 = mh_sb(ib, 130860, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
+/// mesh_heartbeat: dpp cli err [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_cli_err(ib:int) -> int =
   let w0 = buf_set_u64(ib, 130880, 7575118836407628389) in
   let w8 = buf_set_u64(ib, 130888, 3251709334914168430) in
@@ -3658,6 +3817,7 @@ effect(mmap) fn dpp_cli_err(ib:int) -> int =
   let w51 = mh_sb(ib, 130931, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w48 + w49 + w50 + w51) & 0;
 
+/// mesh_heartbeat: dpp init cli [effect(mmap)] (ib) -> int.
 effect(mmap) fn dpp_init_cli(ib:int) -> int =
   let c0 = dpp_cli_s0(ib) in
   let c1 = dpp_cli_s1(ib) in
@@ -3666,17 +3826,20 @@ effect(mmap) fn dpp_init_cli(ib:int) -> int =
   let c4 = dpp_cli_err(ib) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
+/// mesh_heartbeat: dpp is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn dpp_is_prefix(ib:int, o:int) -> int =
   mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 100 && mh_gb(ib, o + 3) == 105 &&
   mh_gb(ib, o + 4) == 115 && mh_gb(ib, o + 5) == 107 && mh_gb(ib, o + 6) == 45 && mh_gb(ib, o + 7) == 112 &&
   mh_gb(ib, o + 8) == 114 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 115 && mh_gb(ib, o + 11) == 115 &&
   mh_gb(ib, o + 12) == 117 && mh_gb(ib, o + 13) == 114 && mh_gb(ib, o + 14) == 101 && mh_gb(ib, o + 15) == 45 ? 1 : 0;
 
+/// mesh_heartbeat: dpp err64 [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn dpp_err64(ib:int) -> int =
   let l = mh_cstr_len(ib, 130880, 64) in
   let w = sys_write(2, ib + 130880, l) in
   64 + (w & 0);
 
+/// mesh_heartbeat: dpp dotdot step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
   let found = buf_u64(ib, 2288) in
   found != 0 ? ib : (
@@ -3689,6 +3852,7 @@ effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp has dotdot [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn dpp_has_dotdot(ib:int, o:int) -> int =
   let len = mh_cstr_len(ib, o, 240) in
   len == 0 ? 1 : (
@@ -3701,6 +3865,7 @@ effect(mmap) fn dpp_has_dotdot(ib:int, o:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp str 0 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_0(db:int) -> int =
   let w0 = buf_set_u64(db, 0, 8243121340625743663) in
   let w8 = buf_set_u64(db, 8, 8245937480771200374) in
@@ -3711,6 +3876,7 @@ effect(mmap) fn dpp_str_0(db:int) -> int =
   let w34 = mh_sb(db, 34, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
 
+/// mesh_heartbeat: dpp str 1 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_1(db:int) -> int =
   let w0 = buf_set_u64(db, 64, 7091318039309809199) in
   let w8 = buf_set_u64(db, 72, 3274791438451569455) in
@@ -3722,6 +3888,7 @@ effect(mmap) fn dpp_str_1(db:int) -> int =
   let w56 = mh_sb(db, 120, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w48 + w56) & 0;
 
+/// mesh_heartbeat: dpp str 2 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_2(db:int) -> int =
   let w0 = buf_set_u64(db, 160, 7091318039309809199) in
   let w8 = buf_set_u64(db, 168, 3274791438451569455) in
@@ -3735,6 +3902,7 @@ effect(mmap) fn dpp_str_2(db:int) -> int =
   let w44 = mh_sb(db, 204, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w41 + w42 + w43 + w44) & 0;
 
+/// mesh_heartbeat: dpp str 3 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_3(db:int) -> int =
   let w0 = buf_set_u64(db, 224, 7091318039309809199) in
   let w8 = buf_set_u64(db, 232, 3274791438451569455) in
@@ -3748,6 +3916,7 @@ effect(mmap) fn dpp_str_3(db:int) -> int =
   let w51 = mh_sb(db, 275, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w48 + w49 + w50 + w51) & 0;
 
+/// mesh_heartbeat: dpp str 4 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_4(db:int) -> int =
   let w0 = buf_set_u64(db, 288, 8028844339812790319) in
   let w8 = mh_sb(db, 296, 97) in
@@ -3758,6 +3927,7 @@ effect(mmap) fn dpp_str_4(db:int) -> int =
   let w13 = mh_sb(db, 301, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
 
+/// mesh_heartbeat: dpp str 5 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_5(db:int) -> int =
   let w0 = buf_set_u64(db, 320, 8246143021833416751) in
   let w8 = buf_set_u64(db, 328, 7579388240159011685) in
@@ -3765,6 +3935,7 @@ effect(mmap) fn dpp_str_5(db:int) -> int =
   let w17 = mh_sb(db, 337, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
+/// mesh_heartbeat: dpp str 6 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_6(db:int) -> int =
   let w0 = buf_set_u64(db, 352, 8246143021833416751) in
   let w8 = buf_set_u64(db, 360, 7867618616310723429) in
@@ -3776,6 +3947,7 @@ effect(mmap) fn dpp_str_6(db:int) -> int =
   let w21 = mh_sb(db, 373, 0) in
   (w0 + w8 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
 
+/// mesh_heartbeat: dpp str 7 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_7(db:int) -> int =
   let w0 = buf_set_u64(db, 384, 8246143021833416751) in
   let w8 = buf_set_u64(db, 392, 7147042675931444069) in
@@ -3784,6 +3956,7 @@ effect(mmap) fn dpp_str_7(db:int) -> int =
   let w18 = mh_sb(db, 402, 0) in
   (w0 + w8 + w16 + w17 + w18) & 0;
 
+/// mesh_heartbeat: dpp str 8 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_8(db:int) -> int =
   let w0 = buf_set_u64(db, 416, 7455253024926953331) in
   let w8 = mh_sb(db, 424, 49) in
@@ -3792,6 +3965,7 @@ effect(mmap) fn dpp_str_8(db:int) -> int =
   let w11 = mh_sb(db, 427, 0) in
   (w0 + w8 + w9 + w10 + w11) & 0;
 
+/// mesh_heartbeat: dpp str 9 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_9(db:int) -> int =
   let w0 = buf_set_u64(db, 448, 7455253025044329830) in
   let w8 = mh_sb(db, 456, 49) in
@@ -3800,6 +3974,7 @@ effect(mmap) fn dpp_str_9(db:int) -> int =
   let w11 = mh_sb(db, 459, 0) in
   (w0 + w8 + w9 + w10 + w11) & 0;
 
+/// mesh_heartbeat: dpp str 10 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_10(db:int) -> int =
   let w0 = buf_set_u64(db, 480, 8319660840327279138) in
   let w8 = buf_set_u64(db, 488, 7305808800527639653) in
@@ -3811,11 +3986,13 @@ effect(mmap) fn dpp_str_10(db:int) -> int =
   let w21 = mh_sb(db, 501, 0) in
   (w0 + w8 + w16 + w17 + w18 + w19 + w20 + w21) & 0;
 
+/// mesh_heartbeat: dpp str 11 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_11(db:int) -> int =
   let w0 = buf_set_u64(db, 512, 2322206389669816354) in
   let w8 = mh_sb(db, 520, 0) in
   (w0 + w8) & 0;
 
+/// mesh_heartbeat: dpp str 12 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_12(db:int) -> int =
   let w0 = buf_set_u64(db, 544, 7017568593079591714) in
   let w8 = mh_sb(db, 552, 108) in
@@ -3825,6 +4002,7 @@ effect(mmap) fn dpp_str_12(db:int) -> int =
   let w12 = mh_sb(db, 556, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
 
+/// mesh_heartbeat: dpp str 13 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_13(db:int) -> int =
   let w0 = buf_set_u64(db, 576, 7954878057845450018) in
   let w8 = mh_sb(db, 584, 99) in
@@ -3835,6 +4013,7 @@ effect(mmap) fn dpp_str_13(db:int) -> int =
   let w13 = mh_sb(db, 589, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
 
+/// mesh_heartbeat: dpp str 14 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_14(db:int) -> int =
   let w0 = mh_sb(db, 608, 110) in
   let w1 = mh_sb(db, 609, 111) in
@@ -3845,6 +4024,7 @@ effect(mmap) fn dpp_str_14(db:int) -> int =
   let w6 = mh_sb(db, 614, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
 
+/// mesh_heartbeat: dpp str 15 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_15(db:int) -> int =
   let w0 = mh_sb(db, 624, 104) in
   let w1 = mh_sb(db, 625, 105) in
@@ -3853,17 +4033,20 @@ effect(mmap) fn dpp_str_15(db:int) -> int =
   let w4 = mh_sb(db, 628, 0) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
+/// mesh_heartbeat: dpp str 16 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_16(db:int) -> int =
   let w0 = buf_set_u64(db, 640, 7809632533412934243) in
   let w8 = mh_sb(db, 648, 0) in
   (w0 + w8) & 0;
 
+/// mesh_heartbeat: dpp str 17 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_17(db:int) -> int =
   let w0 = buf_set_u64(db, 656, 7164775552168324453) in
   let w8 = mh_sb(db, 664, 121) in
   let w9 = mh_sb(db, 665, 0) in
   (w0 + w8 + w9) & 0;
 
+/// mesh_heartbeat: dpp str 18 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_18(db:int) -> int =
   let w0 = buf_set_u64(db, 672, 4995143306923166020) in
   let w8 = buf_set_u64(db, 680, 5931345460585648979) in
@@ -3878,6 +4061,7 @@ effect(mmap) fn dpp_str_18(db:int) -> int =
   let w45 = mh_sb(db, 717, 0) in
   (w0 + w8 + w16 + w24 + w32 + w40 + w41 + w42 + w43 + w44 + w45) & 0;
 
+/// mesh_heartbeat: dpp str 19 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_19(db:int) -> int =
   let w0 = buf_set_u64(db, 736, 4995143306923166020) in
   let w8 = buf_set_u64(db, 744, 5931345460585648979) in
@@ -3892,6 +4076,7 @@ effect(mmap) fn dpp_str_19(db:int) -> int =
   let w38 = mh_sb(db, 774, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34 + w35 + w36 + w37 + w38) & 0;
 
+/// mesh_heartbeat: dpp str 20 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_20(db:int) -> int =
   let w0 = buf_set_u64(db, 800, 8030867518533083771) in
   let w8 = buf_set_u64(db, 808, 2463521985202709869) in
@@ -3899,12 +4084,14 @@ effect(mmap) fn dpp_str_20(db:int) -> int =
   let w17 = mh_sb(db, 817, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
+/// mesh_heartbeat: dpp str 21 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_21(db:int) -> int =
   let w0 = buf_set_u64(db, 832, 7016444887900103212) in
   let w8 = buf_set_u64(db, 840, 7957695011165400420) in
   let w16 = buf_set_u64(db, 848, 16363406192832351) in
   (w0 + w8 + w16) & 0;
 
+/// mesh_heartbeat: dpp str 22 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_22(db:int) -> int =
   let w0 = buf_set_u64(db, 864, 8462931624997429804) in
   let w8 = buf_set_u64(db, 872, 3199092244753293934) in
@@ -3912,12 +4099,14 @@ effect(mmap) fn dpp_str_22(db:int) -> int =
   let w24 = buf_set_u64(db, 888, 16363139011541087) in
   (w0 + w8 + w16 + w24) & 0;
 
+/// mesh_heartbeat: dpp str 23 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_23(db:int) -> int =
   let w0 = buf_set_u64(db, 912, 7885648326277276204) in
   let w8 = buf_set_u64(db, 920, 4188963586954518373) in
   let w16 = mh_sb(db, 928, 0) in
   (w0 + w8 + w16) & 0;
 
+/// mesh_heartbeat: dpp str 24 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_24(db:int) -> int =
   let w0 = buf_set_u64(db, 944, 6859374077105938988) in
   let w8 = mh_sb(db, 952, 120) in
@@ -3929,6 +4118,7 @@ effect(mmap) fn dpp_str_24(db:int) -> int =
   let w14 = mh_sb(db, 958, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0;
 
+/// mesh_heartbeat: dpp str 25 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_25(db:int) -> int =
   let w0 = buf_set_u64(db, 976, 8459553873519780396) in
   let w8 = buf_set_u64(db, 984, 2463521985202711660) in
@@ -3936,6 +4126,7 @@ effect(mmap) fn dpp_str_25(db:int) -> int =
   let w17 = mh_sb(db, 993, 0) in
   (w0 + w8 + w16 + w17) & 0;
 
+/// mesh_heartbeat: dpp str 26 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_26(db:int) -> int =
   let w0 = buf_set_u64(db, 1008, 4189022085448540716) in
   let w8 = buf_set_u64(db, 1016, 8246140857236415522) in
@@ -3944,6 +4135,7 @@ effect(mmap) fn dpp_str_26(db:int) -> int =
   let w32 = buf_set_u64(db, 1040, 16363393470573602) in
   (w0 + w8 + w16 + w24 + w32) & 0;
 
+/// mesh_heartbeat: dpp str 27 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_27(db:int) -> int =
   let w0 = buf_set_u64(db, 1072, 6877955904985113132) in
   let w8 = mh_sb(db, 1080, 111) in
@@ -3953,6 +4145,7 @@ effect(mmap) fn dpp_str_27(db:int) -> int =
   let w12 = mh_sb(db, 1084, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12) & 0;
 
+/// mesh_heartbeat: dpp str 28 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_28(db:int) -> int =
   let w0 = buf_set_u64(db, 1104, 6877955904985113132) in
   let w8 = buf_set_u64(db, 1112, 4051588663660015476) in
@@ -3963,6 +4156,7 @@ effect(mmap) fn dpp_str_28(db:int) -> int =
   let w34 = mh_sb(db, 1138, 0) in
   (w0 + w8 + w16 + w24 + w32 + w33 + w34) & 0;
 
+/// mesh_heartbeat: dpp str 29 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_29(db:int) -> int =
   let w0 = buf_set_u64(db, 1152, 7598247080510038572) in
   let w8 = mh_sb(db, 1160, 116) in
@@ -3973,6 +4167,7 @@ effect(mmap) fn dpp_str_29(db:int) -> int =
   let w13 = mh_sb(db, 1165, 0) in
   (w0 + w8 + w9 + w10 + w11 + w12 + w13) & 0;
 
+/// mesh_heartbeat: dpp str 30 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_30(db:int) -> int =
   let w0 = mh_sb(db, 1184, 34) in
   let w1 = mh_sb(db, 1185, 125) in
@@ -3980,6 +4175,7 @@ effect(mmap) fn dpp_str_30(db:int) -> int =
   let w3 = mh_sb(db, 1187, 0) in
   (w0 + w1 + w2 + w3) & 0;
 
+/// mesh_heartbeat: dpp str 31 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_31(db:int) -> int =
   let w0 = mh_sb(db, 1200, 116) in
   let w1 = mh_sb(db, 1201, 114) in
@@ -3988,6 +4184,7 @@ effect(mmap) fn dpp_str_31(db:int) -> int =
   let w4 = mh_sb(db, 1204, 0) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
+/// mesh_heartbeat: dpp str 32 [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_str_32(db:int) -> int =
   let w0 = mh_sb(db, 1216, 102) in
   let w1 = mh_sb(db, 1217, 97) in
@@ -3997,6 +4194,7 @@ effect(mmap) fn dpp_str_32(db:int) -> int =
   let w5 = mh_sb(db, 1221, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
+/// mesh_heartbeat: dpp init db [effect(mmap)] (db) -> int.
 effect(mmap) fn dpp_init_db(db:int) -> int =
   let s0 = dpp_str_0(db) in
   let s1 = dpp_str_1(db) in
@@ -4034,6 +4232,7 @@ effect(mmap) fn dpp_init_db(db:int) -> int =
   (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32) & 0;
 
 
+/// mesh_heartbeat: dpp out ch [effect(mmap)] (db, ch) -> int.
 effect(mmap) fn dpp_out_ch(db:int, ch:int) -> int =
   let n = buf_u64(db, 4096) in
   n >= 1530 ? 0 : (
@@ -4041,6 +4240,7 @@ effect(mmap) fn dpp_out_ch(db:int, ch:int) -> int =
     mh_wr64(db, 4096, n + 1) + (w & 0)
   );
 
+/// mesh_heartbeat: dpp out cstr step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_out_cstr_step(db:int, i:int) -> int =
   let done = buf_u64(db, 4184) in
   done != 0 ? db : (
@@ -4052,12 +4252,14 @@ effect(mmap) fn dpp_out_cstr_step(db:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp out cstr [effect(mmap)] (db, src) -> int.
 effect(mmap) fn dpp_out_cstr(db:int, src:int) -> int =
   let z0 = buf_set_u64(db, 4160, src) in
   let z1 = buf_set_u64(db, 4184, 0) in
   let z2 = iterate(dpp_out_cstr_step, 128, db + ((z0 + z1) & 0)) in
   z2 & 0;
 
+/// mesh_heartbeat: dpp out uint step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_out_uint_step(db:int, i:int) -> int =
   let p = buf_u64(db, 4128) in
   p == 0 ? db : (
@@ -4068,11 +4270,13 @@ effect(mmap) fn dpp_out_uint_step(db:int, i:int) -> int =
     db + ((w + z) & 0)
   );
 
+/// mesh_heartbeat: dpp findp step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_findp_step(db:int, i:int) -> int =
   let x = buf_u64(db, 4144) in
   let p = buf_u64(db, 4128) in
   x / p >= 10 ? (let z = buf_set_u64(db, 4128, p * 10) in db + (z & 0)) : db;
 
+/// mesh_heartbeat: dpp out uint [effect(mmap)] (db, v) -> int.
 effect(mmap) fn dpp_out_uint(db:int, v:int) -> int =
   v <= 0 ? dpp_out_ch(db, 48) : (
     let z0 = buf_set_u64(db, 4144, v) in
@@ -4082,6 +4286,7 @@ effect(mmap) fn dpp_out_uint(db:int, v:int) -> int =
     z3 & 0
   );
 
+/// mesh_heartbeat: dpp open nofollow ok [effect(mmap, openat, close)] (db, path_off) -> int.
 effect(mmap, openat, close) fn dpp_open_nofollow_ok(db:int, path_off:int) -> int =
   let fd = sys_openat(-100, db + path_off, 131072, 0) in
   fd < 0 ? 0 : (
@@ -4089,6 +4294,7 @@ effect(mmap, openat, close) fn dpp_open_nofollow_ok(db:int, path_off:int) -> int
     1 + (c & 0)
   );
 
+/// mesh_heartbeat: dpp read nofollow [effect(mmap, openat, read, close)] (db, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn dpp_read_nofollow(db:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, db + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -4100,6 +4306,7 @@ effect(mmap, openat, read, close) fn dpp_read_nofollow(db:int, path_off:int, dst
     )
   );
 
+/// mesh_heartbeat: dpp copy rel step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_copy_rel_step(db:int, i:int) -> int =
   let done = buf_u64(db, 4184) in
   done != 0 ? db : (
@@ -4110,6 +4317,7 @@ effect(mmap) fn dpp_copy_rel_step(db:int, i:int) -> int =
     c == 0 ? (let z = buf_set_u64(db, 4184, 1) in db + ((w + z) & 0)) : db + (w & 0)
   );
 
+/// mesh_heartbeat: dpp skip sp step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_skip_sp_step(db:int, i:int) -> int =
   let pos = buf_u64(db, 4104) in
   let lim = buf_u64(db, 4112) in
@@ -4118,6 +4326,7 @@ effect(mmap) fn dpp_skip_sp_step(db:int, i:int) -> int =
     (c == 32 || c == 9) ? (let z = buf_set_u64(db, 4104, pos + 1) in db + (z & 0)) : db
   );
 
+/// mesh_heartbeat: dpp parse int step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
   let done = buf_u64(db, 4184) in
   done != 0 ? db : (
@@ -4134,6 +4343,7 @@ effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp parse centi [effect(mmap)] (db, pos, lim) -> int.
 effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
   let z0 = buf_set_u64(db, 4104, pos) in
   let z1 = buf_set_u64(db, 4112, lim) in
@@ -4157,6 +4367,7 @@ effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
     ) : acc * 100 + (s1 & 0)
   );
 
+/// mesh_heartbeat: dpp match sub step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
   let ok = buf_u64(db, 4136) in
   ok == 0 ? db : (
@@ -4171,6 +4382,7 @@ effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp find sub step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_find_sub_step(db:int, i:int) -> int =
   let found = buf_u64(db, 4152) in
   found >= 0 ? db : (
@@ -4186,6 +4398,7 @@ effect(mmap) fn dpp_find_sub_step(db:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dpp find sub [effect(mmap)] (db, start, lim, key_off) -> int.
 effect(mmap) fn dpp_find_sub(db:int, start:int, lim:int, key_off:int) -> int =
   let klen = mh_cstr_len(db, key_off, 32) in
   klen == 0 ? -1 : (
@@ -4198,6 +4411,7 @@ effect(mmap) fn dpp_find_sub(db:int, start:int, lim:int, key_off:int) -> int =
     buf_u64(db, 4152) + (s0 & 0)
   );
 
+/// mesh_heartbeat: dpp parse psi avg10 [effect(mmap)] (db, buf_off, len, key_off) -> int.
 effect(mmap) fn dpp_parse_psi_avg10(db:int, buf_off:int, len:int, key_off:int) -> int =
   len <= 0 ? 0 : (
     let p = dpp_find_sub(db, buf_off, buf_off + len, key_off) in
@@ -4219,6 +4433,7 @@ fn dpp_severity(used_bp:int, high_bp:int, crit_bp:int, emerg_bp:int) -> int =
 fn dpp_check_admission(load1_x100:int, cpu_some:int, io_full:int, io_some:int, mem_full:int) -> int =
   (load1_x100 <= 4800 && cpu_some <= 3500 && io_full <= 200 && io_some <= 2000 && mem_full <= 100) ? 1 : 0;
 
+/// mesh_heartbeat: dpp selftest [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn dpp_selftest(ib:int) -> int =
   let db = sys_mmap_rw(8192) in
   let init = dpp_init_db(db) in
@@ -4234,6 +4449,7 @@ effect(mmap, write) fn dpp_selftest(ib:int) -> int =
   let w = sys_write(1, db + msg, l) in
   (ok == 6 ? 0 : 1) + ((init + w) & 0);
 
+/// mesh_heartbeat: dpp prep path [effect(mmap)] (db, ib, root_off, rel_off) -> int.
 effect(mmap) fn dpp_prep_path(db:int, ib:int, root_off:int, rel_off:int) -> int =
   let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
   let z0 = buf_set_u64(db, 4160, rel_off) in
@@ -4242,6 +4458,7 @@ effect(mmap) fn dpp_prep_path(db:int, ib:int, root_off:int, rel_off:int) -> int 
   let s0 = iterate(dpp_copy_rel_step, 128, db + ((z0 + z1 + z2) & 0)) in
   s0 & 0;
 
+/// mesh_heartbeat: dpp copy ib to db step [effect(mmap)] (db, i) -> int.
 effect(mmap) fn dpp_copy_ib_to_db_step(db:int, i:int) -> int =
   let rlen = buf_u64(db, 4176) in
   i >= rlen ? db : (
@@ -4251,6 +4468,7 @@ effect(mmap) fn dpp_copy_ib_to_db_step(db:int, i:int) -> int =
     db + (w & 0)
   );
 
+/// mesh_heartbeat: dpp join full [effect(mmap)] (db, ib, root_off, rel_off) -> int.
 effect(mmap) fn dpp_join_full(db:int, ib:int, root_off:int, rel_off:int) -> int =
   let rlen = root_off < 0 ? 0 : mh_cstr_len(ib, root_off, 240) in
   let z0 = buf_set_u64(db, 4168, ib) in
@@ -4260,6 +4478,7 @@ effect(mmap) fn dpp_join_full(db:int, ib:int, root_off:int, rel_off:int) -> int 
   let s1 = dpp_prep_path(db, ib, root_off, rel_off) in
   (s0 + s1) & 0;
 
+/// mesh_heartbeat: dpp run [effect(mmap, openat, read, write, close)] (ib, root_off) -> int.
 effect(mmap, openat, read, write, close) fn dpp_run(ib:int, root_off:int) -> int =
   let db = sys_mmap_rw(65536) in
   let init = dpp_init_db(db) in
@@ -4328,6 +4547,7 @@ effect(mmap, openat, read, write, close) fn dpp_run(ib:int, root_off:int) -> int
   let w = sys_write(1, db + 2560, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + o15 + o16 + o17 + o18 + o19 + o20 + w) & 0);
 
+/// mesh_heartbeat: dpp dispatch [effect(mmap, openat, read, write, close)] (ib, argc) -> int.
 effect(mmap, openat, read, write, close) fn dpp_dispatch(ib:int, argc:int) -> int =
   mh_cstr_eq(ib, 2816, 130752, 64) == 1 ? (
     argc == 2 ? dpp_selftest(ib) : dpp_err64(ib)
@@ -4363,6 +4583,7 @@ effect(mmap, openat, read, write, close) fn dpp_dispatch(ib:int, argc:int) -> in
 
 
 // === --usage-graph-preflight (read-only zero-libc preflight for server-storage-gc-usage-graph.timer) ===
+/// mesh_heartbeat: ugp init cli [effect(mmap)] (ub) -> int.
 effect(mmap) fn ugp_init_cli(ub:int) -> int =
   let w1 = buf_set_u64(ub, 0, 3271134372601081133) in
   let w2 = buf_set_u64(ub, 8, 8246140844300661351) in
@@ -4398,6 +4619,7 @@ effect(mmap) fn ugp_init_cli(ub:int) -> int =
   let g2 = (s25 + s26 + s27 + w28 + w29 + w30) & 0 in
   (g1 + g2) & 0;
 
+/// mesh_heartbeat: ugp init data a [effect(mmap)] (ud) -> int.
 effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let w1 = buf_set_u64(ud, 0, 8243121340625743663) in
   let w2 = buf_set_u64(ud, 8, 8245937480771200374) in
@@ -4466,6 +4688,7 @@ effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let g3 = (s49 + s50 + s51 + w52 + s53 + s54 + s55 + w56 + s57 + s58 + w59 + s60 + s61 + s62) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: ugp init data b [effect(mmap)] (ud) -> int.
 effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   let w1 = buf_set_u64(ud, 768, 5928812185609392981) in
   let w2 = buf_set_u64(ud, 776, 5063543861197426753) in
@@ -4539,6 +4762,7 @@ effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   let g3 = (s49 + w50 + w51 + w52 + w53 + w54 + s55 + s56 + s57 + s58 + w59 + w60 + w61 + w62 + s63 + s64 + s65 + s66 + s67) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: ugp init data c [effect(mmap)] (ud) -> int.
 effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let w1 = buf_set_u64(ud, 1280, 2482439301651899003) in
   let w2 = buf_set_u64(ud, 1288, 2484643538757909306) in
@@ -4592,17 +4816,20 @@ effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + w31 + w32 + w33 + w34 + s35 + s36 + s37 + s38 + w39 + w40 + w41 + s42 + s43 + w44 + s45 + s46 + s47 + s48) & 0 in
   (g1 + g2) & 0;
 
+/// mesh_heartbeat: ugp init data [effect(mmap)] (ud) -> int.
 effect(mmap) fn ugp_init_data(ud:int) -> int =
   let a = ugp_init_data_a(ud) in
   let b = ugp_init_data_b(ud) in
   let c = ugp_init_data_c(ud) in
   (a + b + c) & 0;
 
+/// mesh_heartbeat: ugp err64 [effect(mmap, write)] (ub) -> int.
 effect(mmap, write) fn ugp_err64(ub:int) -> int =
   let l = mh_cstr_len(ub, 256, 120) in
   let w = sys_write(2, ub + 256, l) in
   64 + (w & 0);
 
+/// mesh_heartbeat: ugp is prefix step [effect(mmap)] (ub, i) -> int.
 effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
   let st = buf_u64(ub, 3584) in
   st != 0 ? ub : (
@@ -4613,12 +4840,14 @@ effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp is prefix [effect(mmap)] (ub) -> int.
 effect(mmap) fn ugp_is_prefix(ub:int) -> int =
   let z = buf_set_u64(ub, 3584, 0) in
   let r = iterate(ugp_is_prefix_step, 24, ub + (z & 0)) in
   let st = buf_u64(ub, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: ugp has dotdot step [effect(mmap)] (ub, i) -> int.
 effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
   let base = buf_u64(ub, 3592) in
   let found = buf_u64(ub, 3600) in
@@ -4638,6 +4867,7 @@ effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp has dotdot [effect(mmap)] (ub, off) -> int.
 effect(mmap) fn ugp_has_dotdot(ub:int, off:int) -> int =
   let z0 = buf_set_u64(ub, 3592, off) in
   let z1 = buf_set_u64(ub, 3600, 0) in
@@ -4646,6 +4876,7 @@ effect(mmap) fn ugp_has_dotdot(ub:int, off:int) -> int =
   let found = buf_u64(ub, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: ugp copy root step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
@@ -4660,6 +4891,7 @@ effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp copy rel step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
@@ -4675,12 +4907,14 @@ effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp copy ub to ud step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_copy_ub_to_ud_step(ud:int, i:int) -> int =
   let ub = buf_u64(ud, 4136) in
   let uboff = buf_u64(ud, 4144) in
   let c = mh_gb(ub, uboff + i) in
   ud + (mh_sb(ud, 4864 + i, c) & 0);
 
+/// mesh_heartbeat: ugp join path [effect(mmap)] (ub, ud, root_off, rel_off) -> int.
 effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int =
   let z0 = buf_set_u64(ud, 4152, 0) in
   let z1 = buf_set_u64(ud, 4160, 0) in
@@ -4703,10 +4937,12 @@ effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int 
   let nul = mh_sb(ud, 4608 + pos, 0) in
   pos + ((cr2 + nul) & 0);
 
+/// mesh_heartbeat: ugp open nofollow ok [effect(mmap, openat, close)] (ud, path_off) -> int.
 effect(mmap, openat, close) fn ugp_open_nofollow_ok(ud:int, path_off:int) -> int =
   let fd = sys_openat(-100, ud + path_off, 131072, 0) in
   fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
 
+/// mesh_heartbeat: ugp read loop step [effect(mmap, openat, read, close)] (ud, i) -> int.
 effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4184) in
   done != 0 ? ud : (
@@ -4720,6 +4956,7 @@ effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp read json [effect(mmap, openat, read, close)] (ud, path_off) -> int.
 effect(mmap, openat, read, close) fn ugp_read_json(ud:int, path_off:int) -> int =
   let z0 = buf_set_u64(ud, 4104, 0) in
   let z1 = buf_set_u64(ud, 4184, 0) in
@@ -4733,6 +4970,7 @@ effect(mmap, openat, read, close) fn ugp_read_json(ud:int, path_off:int) -> int 
     tot + ((rd + cl + nul) & 0)
   );
 
+/// mesh_heartbeat: ugp key match step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
   let ok = buf_u64(ud, 4248) in
   ok == 0 ? ud : (
@@ -4747,6 +4985,7 @@ effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp json inner step [effect(mmap)] (ud, k) -> int.
 effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
   let mode = buf_u64(ud, 4240) in
   mode == 3 ? ud : (
@@ -4851,10 +5090,12 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
     )
   );
 
+/// mesh_heartbeat: ugp json outer step [effect(mmap)] (ud, o) -> int.
 effect(mmap) fn ugp_json_outer_step(ud:int, o:int) -> int =
   let mode = buf_u64(ud, 4240) in
   mode == 3 ? ud : iterate(ugp_json_inner_step, 8192, ud);
 
+/// mesh_heartbeat: ugp parse json u64 [effect(mmap)] (ud, json_base, json_len, key_off) -> int.
 effect(mmap) fn ugp_parse_json_u64(ud:int, json_base:int, json_len:int, key_off:int) -> int =
   let klen = mh_cstr_len(ud, key_off, 32) in
   let z0 = buf_set_u64(ud, 4104, json_len) in
@@ -4873,6 +5114,7 @@ effect(mmap) fn ugp_parse_json_u64(ud:int, json_base:int, json_len:int, key_off:
   let val = buf_u64(ud, 4232) in
   (found == 1 ? val : -1) + (r & 0);
 
+/// mesh_heartbeat: ugp out byte [effect(mmap)] (ud, ch) -> int.
 effect(mmap) fn ugp_out_byte(ud:int, ch:int) -> int =
   let pos = buf_u64(ud, 4096) in
   pos >= 2500 ? 0 : (
@@ -4881,6 +5123,7 @@ effect(mmap) fn ugp_out_byte(ud:int, ch:int) -> int =
     (s + p) & 0
   );
 
+/// mesh_heartbeat: ugp out cstr step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4256) in
   done != 0 ? ud : (
@@ -4889,12 +5132,14 @@ effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
     c == 0 ? ud + (mh_wr64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
   );
 
+/// mesh_heartbeat: ugp out cstr [effect(mmap)] (ud, soff) -> int.
 effect(mmap) fn ugp_out_cstr(ud:int, soff:int) -> int =
   let z = buf_set_u64(ud, 4256, 0) in
   let s = buf_set_u64(ud, 4280, soff) in
   let r = iterate(ugp_out_cstr_step, 128, ud + ((z + s) & 0)) in
   r & 0;
 
+/// mesh_heartbeat: ugp out uint rev step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_out_uint_rev_step(ud:int, i:int) -> int =
   let n = buf_u64(ud, 4264) in
   let d = buf_u64(ud, 4272) in
@@ -4906,10 +5151,12 @@ effect(mmap) fn ugp_out_uint_rev_step(ud:int, i:int) -> int =
     ud + ((s + sd + sn) & 0)
   );
 
+/// mesh_heartbeat: ugp out uint emit step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_out_uint_emit_step(ud:int, i:int) -> int =
   let d = buf_u64(ud, 4272) in
   i >= d ? ud : ud + (ugp_out_byte(ud, mh_gb(ud, 4288 + d - 1 - i)) & 0);
 
+/// mesh_heartbeat: ugp out uint [effect(mmap)] (ud, v) -> int.
 effect(mmap) fn ugp_out_uint(ud:int, v:int) -> int =
   v < 0 ? (let a = ugp_out_byte(ud, 45) in let b = ugp_out_byte(ud, 49) in (a + b) & 0) : (
     let z0 = buf_set_u64(ud, 4264, v) in
@@ -4919,6 +5166,7 @@ effect(mmap) fn ugp_out_uint(ud:int, v:int) -> int =
     r2 & 0
   );
 
+/// mesh_heartbeat: ugp run [effect(mmap, openat, read, write, close)] (ub, root_off) -> int.
 effect(mmap, openat, read, write, close) fn ugp_run(ub:int, root_off:int) -> int =
   let ud = sys_mmap_rw(2105344) in
   let init = ugp_init_data(ud) in
@@ -4959,18 +5207,21 @@ effect(mmap, openat, read, write, close) fn ugp_run(ub:int, root_off:int) -> int
   let w = sys_write(1, ud + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + w) & 0);
 
+/// mesh_heartbeat: ugp copy ud to ub step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_copy_ud_to_ub_step(ud:int, i:int) -> int =
   let ub = buf_u64(ud, 4320) in
   let ud_off = buf_u64(ud, 4328) in
   let ub_off = buf_u64(ud, 4336) in
   ud + (mh_sb(ub, ub_off + i, mh_gb(ud, ud_off + i)) & 0);
 
+/// mesh_heartbeat: ugp copy ud to ub [effect(mmap)] (ud, ud_off, ub, ub_off, n) -> int.
 effect(mmap) fn ugp_copy_ud_to_ub(ud:int, ud_off:int, ub:int, ub_off:int, n:int) -> int =
   let s0 = buf_set_u64(ud, 4320, ub) in
   let s1 = buf_set_u64(ud, 4328, ud_off) in
   let s2 = buf_set_u64(ud, 4336, ub_off) in
   iterate(ugp_copy_ud_to_ub_step, n, ud + ((s0 + s1 + s2) & 0)) & 0;
 
+/// mesh_heartbeat: ugp selftest [effect(mmap, write)] (ub) -> int.
 effect(mmap, write) fn ugp_selftest(ub:int) -> int =
   let ud = sys_mmap_rw(2105344) in
   let init = ugp_init_data(ud) in
@@ -5002,6 +5253,7 @@ effect(mmap, write) fn ugp_selftest(ub:int) -> int =
   let w = sys_write(1, ud + soff, slen) in
   (ok == 1 ? 0 : 1) + ((init + c0 + c1 + c2 + c3 + c4 + c5 + z0 + fu0 + fu1 + w) & 0);
 
+/// mesh_heartbeat: ugp dispatch [effect(mmap, openat, read, write, close)] (ub, argc) -> int.
 effect(mmap, openat, read, write, close) fn ugp_dispatch(ub:int, argc:int) -> int =
   mh_cstr_eq(ub, 512, 64, 64) == 1 ? (
     argc == 2 ? ugp_selftest(ub) : ugp_err64(ub)
@@ -5037,6 +5289,7 @@ effect(mmap, openat, read, write, close) fn ugp_dispatch(ub:int, argc:int) -> in
 
 
 // === --gh-archive-tmp-preflight (read-only zero-libc preflight for server-storage-gc-github-workspace-archive-tmp.timer) ===
+/// mesh_heartbeat: gap init cli [effect(mmap)] (gb) -> int.
 effect(mmap) fn gap_init_cli(gb:int) -> int =
   let w1 = buf_set_u64(gb, 0, 7165896804752895277) in
   let w2 = buf_set_u64(gb, 8, 8101259043033999720) in
@@ -5077,6 +5330,7 @@ effect(mmap) fn gap_init_cli(gb:int) -> int =
   let g2 = (w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + s33 + s34 + s35) & 0 in
   (g1 + g2) & 0;
 
+/// mesh_heartbeat: gap init data a [effect(mmap)] (gd) -> int.
 effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let w1 = buf_set_u64(gd, 0, 8243121340625743663) in
   let w2 = buf_set_u64(gd, 8, 8245937480771200374) in
@@ -5172,6 +5426,7 @@ effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let g4 = (s73 + s74 + s75 + s76 + w77 + w78 + s79 + s80 + s81 + w82 + s83 + s84 + s85 + s86 + s87 + s88) & 0 in
   (g1 + g2 + g3 + g4) & 0;
 
+/// mesh_heartbeat: gap init data b [effect(mmap)] (gd) -> int.
 effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let w1 = buf_set_u64(gd, 864, 5280544583655049287) in
   let w2 = buf_set_u64(gd, 872, 5791435938879980886) in
@@ -5256,6 +5511,7 @@ effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let g4 = (w73 + w74 + w75 + w76 + w77) & 0 in
   (g1 + g2 + g3 + g4) & 0;
 
+/// mesh_heartbeat: gap init data c [effect(mmap)] (gd) -> int.
 effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let w1 = buf_set_u64(gd, 1408, 7020378893159965307) in
   let w2 = buf_set_u64(gd, 1416, 7022911866375846434) in
@@ -5324,17 +5580,20 @@ effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + w55 + w56 + w57 + w58 + s59 + s60 + s61 + s62) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: gap init data [effect(mmap)] (gd) -> int.
 effect(mmap) fn gap_init_data(gd:int) -> int =
   let a = gap_init_data_a(gd) in
   let b = gap_init_data_b(gd) in
   let c = gap_init_data_c(gd) in
   (a + b + c) & 0;
 
+/// mesh_heartbeat: gap err64 [effect(mmap, write)] (gb) -> int.
 effect(mmap, write) fn gap_err64(gb:int) -> int =
   let l = mh_cstr_len(gb, 256, 120) in
   let w = sys_write(2, gb + 256, l) in
   64 + (w & 0);
 
+/// mesh_heartbeat: gap is prefix step [effect(mmap)] (gb, i) -> int.
 effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
   let st = buf_u64(gb, 3584) in
   st != 0 ? gb : (
@@ -5345,12 +5604,14 @@ effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: gap is prefix [effect(mmap)] (gb) -> int.
 effect(mmap) fn gap_is_prefix(gb:int) -> int =
   let z = buf_set_u64(gb, 3584, 0) in
   let r = iterate(gap_is_prefix_step, 28, gb + (z & 0)) in
   let st = buf_u64(gb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: gap has dotdot step [effect(mmap)] (gb, i) -> int.
 effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
   let base = buf_u64(gb, 3592) in
   let found = buf_u64(gb, 3600) in
@@ -5370,6 +5631,7 @@ effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: gap has dotdot [effect(mmap)] (gb, off) -> int.
 effect(mmap) fn gap_has_dotdot(gb:int, off:int) -> int =
   let z0 = buf_set_u64(gb, 3592, off) in
   let z1 = buf_set_u64(gb, 3600, 0) in
@@ -5378,6 +5640,7 @@ effect(mmap) fn gap_has_dotdot(gb:int, off:int) -> int =
   let found = buf_u64(gb, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: gap read nofollow [effect(mmap, openat, read, close)] (gd, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn gap_read_nofollow(gd:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, gd + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -5389,13 +5652,16 @@ effect(mmap, openat, read, close) fn gap_read_nofollow(gd:int, path_off:int, dst
     )
   );
 
+/// mesh_heartbeat: gap open nofollow ok [effect(mmap, openat, close)] (gd, path_off) -> int.
 effect(mmap, openat, close) fn gap_open_nofollow_ok(gd:int, path_off:int) -> int =
   let fd = sys_openat(-100, gd + path_off, 131072, 0) in
   fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
 
+/// mesh_heartbeat: gap join path [effect(mmap)] (gb, gd, root_off, rel_off) -> int.
 effect(mmap) fn gap_join_path(gb:int, gd:int, root_off:int, rel_off:int) -> int =
   ugp_join_path(gb, gd, root_off, rel_off);
 
+/// mesh_heartbeat: gap run [effect(mmap, openat, read, write, close)] (gb, root_off) -> int.
 effect(mmap, openat, read, write, close) fn gap_run(gb:int, root_off:int) -> int =
   let gd = sys_mmap_rw(65536) in
   let init = gap_init_data(gd) in
@@ -5446,6 +5712,7 @@ effect(mmap, openat, read, write, close) fn gap_run(gb:int, root_off:int) -> int
   let w = sys_write(1, gd + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + od + oe + of_ + og + oh + oi + oj + ok_nl + w) & 0);
 
+/// mesh_heartbeat: gap selftest [effect(mmap, write)] (gb) -> int.
 effect(mmap, write) fn gap_selftest(gb:int) -> int =
   let gd = sys_mmap_rw(65536) in
   let init = gap_init_data(gd) in
@@ -5477,6 +5744,7 @@ effect(mmap, write) fn gap_selftest(gb:int) -> int =
   let w = sys_write(1, gd + soff, slen) in
   (ok == 1 ? 0 : 1) + ((init + c0 + c1 + c2 + c3 + c4 + c5 + w) & 0);
 
+/// mesh_heartbeat: gap dispatch [effect(mmap, openat, read, write, close)] (gb, argc) -> int.
 effect(mmap, openat, read, write, close) fn gap_dispatch(gb:int, argc:int) -> int =
   mh_cstr_eq(gb, 512, 64, 64) == 1 ? (
     argc == 2 ? gap_selftest(gb) : gap_err64(gb)
@@ -5512,6 +5780,7 @@ effect(mmap, openat, read, write, close) fn gap_dispatch(gb:int, argc:int) -> in
 
 
 // === --docker-emergency-preflight (read-only zero-libc preflight for server-storage-gc-docker-emergency.timer) ===
+/// mesh_heartbeat: dep init cli [effect(mmap)] (eb) -> int.
 effect(mmap) fn dep_init_cli(eb:int) -> int =
   let w1 = buf_set_u64(eb, 0, 8243112767786331437) in
   let w2 = buf_set_u64(eb, 8, 7954878057845450029) in
@@ -5560,6 +5829,7 @@ effect(mmap) fn dep_init_cli(eb:int) -> int =
   let g2 = (s25 + s26 + s27 + w28 + w29 + w30 + w31 + w32 + w33 + s34 + s35 + w36 + w37 + w38 + s39 + s40 + s41 + s42 + s43) & 0 in
   (g1 + g2) & 0;
 
+/// mesh_heartbeat: dep init data a [effect(mmap)] (ed) -> int.
 effect(mmap) fn dep_init_data_a(ed:int) -> int =
   let w1 = buf_set_u64(ed, 0, 8243121340625743663) in
   let w2 = buf_set_u64(ed, 8, 8245937480771200374) in
@@ -5628,6 +5898,7 @@ effect(mmap) fn dep_init_data_a(ed:int) -> int =
   let g3 = (w49 + w50 + w51 + s52 + s53 + s54 + s55 + s56 + w57 + w58 + w59 + w60 + w61 + s62) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: dep init data b [effect(mmap)] (ed) -> int.
 effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let w1 = buf_set_u64(ed, 832, 4998804568973463364) in
   let w2 = buf_set_u64(ed, 840, 6432070752271484237) in
@@ -5692,6 +5963,7 @@ effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let g3 = (w49 + w50 + s51 + w52 + w53 + w54 + w55 + w56 + s57 + s58) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: dep init data c [effect(mmap)] (ed) -> int.
 effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s1 = mh_sb(ed, 1280, 91) in
   let s2 = mh_sb(ed, 1281, 93) in
@@ -5755,17 +6027,20 @@ effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let g3 = (w49 + w50 + s51 + w52 + w53 + w54 + s55 + s56 + s57) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: dep init data [effect(mmap)] (ed) -> int.
 effect(mmap) fn dep_init_data(ed:int) -> int =
   let a = dep_init_data_a(ed) in
   let b = dep_init_data_b(ed) in
   let c = dep_init_data_c(ed) in
   (a + b + c) & 0;
 
+/// mesh_heartbeat: dep err64 [effect(mmap, write)] (eb) -> int.
 effect(mmap, write) fn dep_err64(eb:int) -> int =
   let l = mh_cstr_len(eb, 256, 120) in
   let w = sys_write(2, eb + 256, l) in
   64 + (w & 0);
 
+/// mesh_heartbeat: dep is prefix step [effect(mmap)] (eb, i) -> int.
 effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
   let st = buf_u64(eb, 3584) in
   st != 0 ? eb : (
@@ -5776,12 +6051,14 @@ effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dep is prefix [effect(mmap)] (eb) -> int.
 effect(mmap) fn dep_is_prefix(eb:int) -> int =
   let z = buf_set_u64(eb, 3584, 0) in
   let r = iterate(dep_is_prefix_step, 30, eb + (z & 0)) in
   let st = buf_u64(eb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: dep has dotdot step [effect(mmap)] (eb, i) -> int.
 effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
   let base = buf_u64(eb, 3592) in
   let found = buf_u64(eb, 3600) in
@@ -5801,6 +6078,7 @@ effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dep has dotdot [effect(mmap)] (eb, off) -> int.
 effect(mmap) fn dep_has_dotdot(eb:int, off:int) -> int =
   let z0 = buf_set_u64(eb, 3592, off) in
   let z1 = buf_set_u64(eb, 3600, 0) in
@@ -5811,6 +6089,7 @@ effect(mmap) fn dep_has_dotdot(eb:int, off:int) -> int =
 
 // Count top-level JSON array items: returns -1 if not an array, else item count
 // Slots in ed: 4352=base, 4360=len, 4368=idx, 4376=depth, 4384=in_str, 4392=esc, 4400=count, 4408=has_tok, 4416=started, 4424=done
+/// mesh_heartbeat: dep arr step [effect(mmap)] (ed, k) -> int.
 effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
   let done = buf_u64(ed, 4424) in
   done != 0 ? ed : (
@@ -5886,6 +6165,7 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dep count json array [effect(mmap)] (ed, base, alen) -> int.
 effect(mmap) fn dep_count_json_array(ed:int, base:int, alen:int) -> int =
   let z0 = buf_set_u64(ed, 4352, base) in
   let z1 = buf_set_u64(ed, 4360, alen) in
@@ -5902,6 +6182,7 @@ effect(mmap) fn dep_count_json_array(ed:int, base:int, alen:int) -> int =
 
 // Substring match for schema string in buffer
 // Slots: 4440=base, 4448=len, 4456=needle_off, 4464=nlen, 4472=found, 4480=match_ok, 4488=cur_pos
+/// mesh_heartbeat: dep sub cmp step [effect(mmap)] (ed, j) -> int.
 effect(mmap) fn dep_sub_cmp_step(ed:int, j:int) -> int =
   let ok = buf_u64(ed, 4480) in
   ok == 0 ? ed : (
@@ -5914,6 +6195,7 @@ effect(mmap) fn dep_sub_cmp_step(ed:int, j:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dep sub scan step [effect(mmap)] (ed, i) -> int.
 effect(mmap) fn dep_sub_scan_step(ed:int, i:int) -> int =
   let found = buf_u64(ed, 4472) in
   found != 0 ? ed : (
@@ -5927,6 +6209,7 @@ effect(mmap) fn dep_sub_scan_step(ed:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: dep contains [effect(mmap)] (ed, base, blen, needle_off) -> int.
 effect(mmap) fn dep_contains(ed:int, base:int, blen:int, needle_off:int) -> int =
   let nl = mh_cstr_len(ed, needle_off, 64) in
   let z0 = buf_set_u64(ed, 4440, base) in
@@ -5937,6 +6220,7 @@ effect(mmap) fn dep_contains(ed:int, base:int, blen:int, needle_off:int) -> int 
   let r = iterate(dep_sub_scan_step, 4096, ed + ((z0 + z1 + z2 + z3 + z4) & 0)) in
   buf_u64(ed, 4472) + (r & 0);
 
+/// mesh_heartbeat: dep run [effect(mmap, openat, read, write, close)] (eb, root_off) -> int.
 effect(mmap, openat, read, write, close) fn dep_run(eb:int, root_off:int) -> int =
   let ed = sys_mmap_rw(65536) in
   let init = dep_init_data(ed) in
@@ -5976,6 +6260,7 @@ effect(mmap, openat, read, write, close) fn dep_run(eb:int, root_off:int) -> int
   let w = sys_write(1, ed + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + j5 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + w) & 0);
 
+/// mesh_heartbeat: dep selftest [effect(mmap, write)] (eb) -> int.
 effect(mmap, write) fn dep_selftest(eb:int) -> int =
   let ed = sys_mmap_rw(65536) in
   let init = dep_init_data(ed) in
@@ -5998,6 +6283,7 @@ effect(mmap, write) fn dep_selftest(eb:int) -> int =
   let w = sys_write(1, ed + soff, slen) in
   (ok == 1 ? 0 : 1) + ((init + c0 + c1 + c2 + c3 + c4 + c5 + w) & 0);
 
+/// mesh_heartbeat: dep dispatch [effect(mmap, openat, read, write, close)] (eb, argc) -> int.
 effect(mmap, openat, read, write, close) fn dep_dispatch(eb:int, argc:int) -> int =
   mh_cstr_eq(eb, 512, 64, 64) == 1 ? (
     argc == 2 ? dep_selftest(eb) : dep_err64(eb)
@@ -6033,6 +6319,7 @@ effect(mmap, openat, read, write, close) fn dep_dispatch(eb:int, argc:int) -> in
 
 
 // === --tmp-artifact-preflight (read-only zero-libc preflight for server-storage-gc-tmp-artifact.timer) ===
+/// mesh_heartbeat: tap init cli [effect(mmap)] (tb) -> int.
 effect(mmap) fn tap_init_cli(tb:int) -> int =
   let w1 = buf_set_u64(tb, 0, 8241918753960635693) in
   let w2 = buf_set_u64(tb, 8, 8083244876384594292) in
@@ -6072,6 +6359,7 @@ effect(mmap) fn tap_init_cli(tb:int) -> int =
   let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + w31 + w32 + w33 + s34) & 0 in
   (g1 + g2) & 0;
 
+/// mesh_heartbeat: tap init data a [effect(mmap)] (td) -> int.
 effect(mmap) fn tap_init_data_a(td:int) -> int =
   let w1 = buf_set_u64(td, 0, 8243121340625743663) in
   let w2 = buf_set_u64(td, 8, 8245937480771200374) in
@@ -6141,6 +6429,7 @@ effect(mmap) fn tap_init_data_a(td:int) -> int =
   let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + s55 + s56 + s57 + s58 + s59 + s60 + w61 + s62 + s63) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: tap init data b [effect(mmap)] (td) -> int.
 effect(mmap) fn tap_init_data_b(td:int) -> int =
   let w1 = buf_set_u64(td, 768, 5283938703537884500) in
   let w2 = buf_set_u64(td, 776, 4995143307073110342) in
@@ -6213,6 +6502,7 @@ effect(mmap) fn tap_init_data_b(td:int) -> int =
   let g3 = (w49 + w50 + w51 + s52 + s53 + s54 + s55 + s56 + w57 + w58 + w59 + w60 + s61 + s62 + s63 + s64 + s65 + s66) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: tap init data c [effect(mmap)] (td) -> int.
 effect(mmap) fn tap_init_data_c(td:int) -> int =
   let w1 = buf_set_u64(td, 1216, 7020378893159965307) in
   let w2 = buf_set_u64(td, 1224, 8606222904024185378) in
@@ -6273,17 +6563,20 @@ effect(mmap) fn tap_init_data_c(td:int) -> int =
   let g3 = (w49 + s50 + s51 + s52 + s53 + s54) & 0 in
   (g1 + g2 + g3) & 0;
 
+/// mesh_heartbeat: tap init data [effect(mmap)] (td) -> int.
 effect(mmap) fn tap_init_data(td:int) -> int =
   let a = tap_init_data_a(td) in
   let b = tap_init_data_b(td) in
   let c = tap_init_data_c(td) in
   (a + b + c) & 0;
 
+/// mesh_heartbeat: tap err64 [effect(mmap, write)] (tb) -> int.
 effect(mmap, write) fn tap_err64(tb:int) -> int =
   let l = mh_cstr_len(tb, 256, 120) in
   let w = sys_write(2, tb + 256, l) in
   64 + (w & 0);
 
+/// mesh_heartbeat: tap is prefix step [effect(mmap)] (tb, i) -> int.
 effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
   let st = buf_u64(tb, 3584) in
   st != 0 ? tb : (
@@ -6294,12 +6587,14 @@ effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: tap is prefix [effect(mmap)] (tb) -> int.
 effect(mmap) fn tap_is_prefix(tb:int) -> int =
   let z = buf_set_u64(tb, 3584, 0) in
   let r = iterate(tap_is_prefix_step, 26, tb + (z & 0)) in
   let st = buf_u64(tb, 3584) in
   (st == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: tap has dotdot step [effect(mmap)] (tb, i) -> int.
 effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
   let base = buf_u64(tb, 3592) in
   let found = buf_u64(tb, 3600) in
@@ -6319,6 +6614,7 @@ effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
     )
   );
 
+/// mesh_heartbeat: tap has dotdot [effect(mmap)] (tb, off) -> int.
 effect(mmap) fn tap_has_dotdot(tb:int, off:int) -> int =
   let z0 = buf_set_u64(tb, 3592, off) in
   let z1 = buf_set_u64(tb, 3600, 0) in
@@ -6327,6 +6623,7 @@ effect(mmap) fn tap_has_dotdot(tb:int, off:int) -> int =
   let found = buf_u64(tb, 3600) in
   (found == 1 ? 1 : 0) + (r & 0);
 
+/// mesh_heartbeat: tap run [effect(mmap, openat, read, write, close)] (tb, root_off) -> int.
 effect(mmap, openat, read, write, close) fn tap_run(tb:int, root_off:int) -> int =
   let td = sys_mmap_rw(65536) in
   let init = tap_init_data(td) in
@@ -6364,6 +6661,7 @@ effect(mmap, openat, read, write, close) fn tap_run(tb:int, root_off:int) -> int
   let w = sys_write(1, td + 5120, out_len) in
   (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + oa + ob + oc + w) & 0);
 
+/// mesh_heartbeat: tap selftest [effect(mmap, write)] (tb) -> int.
 effect(mmap, write) fn tap_selftest(tb:int) -> int =
   let td = sys_mmap_rw(65536) in
   let init = tap_init_data(td) in
@@ -6388,6 +6686,7 @@ effect(mmap, write) fn tap_selftest(tb:int) -> int =
   let w = sys_write(1, td + soff, slen) in
   (ok == 1 ? 0 : 1) + ((init + c0 + c1 + c2 + c3 + c4 + c5 + w) & 0);
 
+/// mesh_heartbeat: tap dispatch [effect(mmap, openat, read, write, close)] (tb, argc) -> int.
 effect(mmap, openat, read, write, close) fn tap_dispatch(tb:int, argc:int) -> int =
   mh_cstr_eq(tb, 512, 64, 64) == 1 ? (
     argc == 2 ? tap_selftest(tb) : tap_err64(tb)
@@ -6423,68 +6722,99 @@ effect(mmap, openat, read, write, close) fn tap_dispatch(tb:int, argc:int) -> in
 
 effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) 
 // ==== BEGIN --var-tmp-preflight (zero-libc, O_NOFOLLOW) ====
+/// mesh_heartbeat: vtp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli1(b:int) -> int =
   mh_wr64(b,0,7886978816717237549) + mh_wr64(b,8,7596559257364868464) + mh_sb(b,16,103) + mh_sb(b,17,104) + mh_sb(b,18,116) + mh_sb(b,19,0);
+/// mesh_heartbeat: vtp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli2(b:int) -> int =
   mh_wr64(b,64,7886978816717237549) + mh_wr64(b,72,7596559257364868464) + mh_wr64(b,80,7380385434711648359) + mh_sb(b,88,116) + mh_sb(b,89,101) + mh_sb(b,90,115) + mh_sb(b,91,116) + mh_sb(b,92,0);
+/// mesh_heartbeat: vtp s cli3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli3(b:int) -> int =
   mh_wr64(b,128,8462876649416043821) + mh_sb(b,136,110) + mh_sb(b,137,0);
+/// mesh_heartbeat: vtp s cli4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli4(b:int) -> int =
   mh_wr64(b,192,3272818841408974125) + mh_sb(b,200,114) + mh_sb(b,201,111) + mh_sb(b,202,111) + mh_sb(b,203,116) + mh_sb(b,204,0);
+/// mesh_heartbeat: vtp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_err(b:int) -> int =
   mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,8515512087574309985) + mh_wr64(b,1296,8083240521602789985) + mh_wr64(b,1304,8388068008465425778) + mh_wr64(b,1312,7954884667833999648) + mh_sb(b,1320,116) + mh_sb(b,1321,115) + mh_sb(b,1322,10) + mh_sb(b,1323,0);
+/// mesh_heartbeat: vtp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl1(b:int) -> int =
   mh_wr64(b,1536,6868074456511824214) + mh_wr64(b,1544,5208212086022558288) + mh_sb(b,1552,84) + mh_sb(b,1553,32) + mh_sb(b,1554,111) + mh_sb(b,1555,107) + mh_sb(b,1556,61) + mh_sb(b,1557,0);
+/// mesh_heartbeat: vtp s true [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_true(b:int) -> int =
   mh_sb(b,1600,116) + mh_sb(b,1601,114) + mh_sb(b,1602,117) + mh_sb(b,1603,101) + mh_sb(b,1604,0);
+/// mesh_heartbeat: vtp s false [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_false(b:int) -> int =
   mh_sb(b,1616,102) + mh_sb(b,1617,97) + mh_sb(b,1618,108) + mh_sb(b,1619,115) + mh_sb(b,1620,101) + mh_sb(b,1621,0);
+/// mesh_heartbeat: vtp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl2(b:int) -> int =
   mh_wr64(b,1632,8025259953463848992) + mh_sb(b,1640,107) + mh_sb(b,1641,61) + mh_sb(b,1642,0);
+/// mesh_heartbeat: vtp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl3(b:int) -> int =
   mh_sb(b,1664,47) + mh_sb(b,1665,56) + mh_sb(b,1666,0);
+/// mesh_heartbeat: vtp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl4(b:int) -> int =
   mh_wr64(b,1680,6879639210227101728) + mh_sb(b,1688,98) + mh_sb(b,1689,121) + mh_sb(b,1690,116) + mh_sb(b,1691,101) + mh_sb(b,1692,115) + mh_sb(b,1693,61) + mh_sb(b,1694,0);
+/// mesh_heartbeat: vtp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl5(b:int) -> int =
   mh_wr64(b,1712,8241998945394452512) + mh_sb(b,1720,95) + mh_sb(b,1721,116) + mh_sb(b,1722,109) + mh_sb(b,1723,112) + mh_sb(b,1724,61) + mh_sb(b,1725,0);
+/// mesh_heartbeat: vtp s nl [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_nl(b:int) -> int =
   mh_sb(b,1744,10) + mh_sb(b,1745,0);
+/// mesh_heartbeat: vtp s st ok [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_st_ok(b:int) -> int =
   mh_wr64(b,1800,6868074456511824214) + mh_wr64(b,1808,5208212086022558288) + mh_wr64(b,1816,4995695180055273300) + mh_wr64(b,1824,2329296972264854611) + mh_wr64(b,1832,2873226640059247);
+/// mesh_heartbeat: vtp s st fail [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_st_fail(b:int) -> int =
   mh_wr64(b,1856,6868074456511824214) + mh_wr64(b,1864,5208212086022558288) + mh_wr64(b,1872,4995695180055273300) + mh_wr64(b,1880,742048583309415507) + mh_sb(b,1888,0);
+/// mesh_heartbeat: vtp s p0 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p0(b:int) -> int =
   mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,8371473045271834217) + mh_wr64(b,2080,8750545080448544877) + mh_sb(b,2088,0);
+/// mesh_heartbeat: vtp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p1(b:int) -> int =
   mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,8316866959936286313) + mh_wr64(b,2208,6873451115718074736) + mh_wr64(b,2216,7235440043180321893) + mh_sb(b,2224,103) + mh_sb(b,2225,101) + mh_sb(b,2226,46) + mh_sb(b,2227,112) + mh_sb(b,2228,121) + mh_sb(b,2229,0);
+/// mesh_heartbeat: vtp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p2(b:int) -> int =
   mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,8083789150947731297) + mh_wr64(b,2328,7023696192754773103) + mh_sb(b,2336,109) + mh_sb(b,2337,108) + mh_sb(b,2338,0);
+/// mesh_heartbeat: vtp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p3(b:int) -> int =
   mh_wr64(b,2432,8101259051840665135) + mh_sb(b,2440,0);
+/// mesh_heartbeat: vtp s p4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p4(b:int) -> int =
   mh_wr64(b,2560,7165064483208001071) + mh_wr64(b,2568,8243124926671957867) + mh_wr64(b,2576,7306916064555987757) + mh_wr64(b,2584,3274787039247296301) + mh_wr64(b,2592,7738151095178915188) + mh_sb(b,2600,0);
+/// mesh_heartbeat: vtp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p5(b:int) -> int =
   mh_wr64(b,2688,7453294859359712815) + mh_wr64(b,2696,8243121340608966447) + mh_wr64(b,2704,8245937480771200374) + mh_wr64(b,2712,7002925240378812257) + mh_wr64(b,2720,8030879308285830261) + mh_sb(b,2728,110) + mh_sb(b,2729,108) + mh_sb(b,2730,0);
+/// mesh_heartbeat: vtp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p6(b:int) -> int =
   mh_wr64(b,2816,7453294859359712815) + mh_wr64(b,2824,8243121340608966447) + mh_wr64(b,2832,8245937480771200374) + mh_wr64(b,2840,8516134715175298913) + mh_wr64(b,2848,7434722175261438561) + mh_sb(b,2856,99) + mh_sb(b,2857,46) + mh_sb(b,2858,108) + mh_sb(b,2859,111) + mh_sb(b,2860,103) + mh_sb(b,2861,0);
+/// mesh_heartbeat: vtp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p7(b:int) -> int =
   mh_wr64(b,2944,7091318039309809199) + mh_wr64(b,2952,3274791438451569455) + mh_wr64(b,2960,3271134372583928947) + mh_wr64(b,2968,8534149106248934247) + mh_wr64(b,2976,8318255590345896549) + mh_wr64(b,2984,8241998739236285557) + mh_sb(b,2992,45) + mh_sb(b,2993,116) + mh_sb(b,2994,109) + mh_sb(b,2995,112) + mh_sb(b,2996,0);
+/// mesh_heartbeat: vtp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx1(b:int) -> int =
   mh_wr64(b,3200,8241998737840087072) + mh_sb(b,3208,47) + mh_sb(b,3209,116) + mh_sb(b,3210,109) + mh_sb(b,3211,112) + mh_sb(b,3212,10) + mh_sb(b,3213,0);
+/// mesh_heartbeat: vtp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx2(b:int) -> int =
   mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + mh_sb(b,3280,0);
+/// mesh_heartbeat: vtp s fx3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx3(b:int) -> int =
   mh_wr64(b,3328,33889351140996143);
+/// mesh_heartbeat: vtp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx4(b:int) -> int =
   mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228843968047) + mh_wr64(b,3408,3978993137953433971) + mh_sb(b,3416,54) + mh_sb(b,3417,53) + mh_sb(b,3418,52) + mh_sb(b,3419,51) + mh_sb(b,3420,50) + mh_sb(b,3421,49) + mh_sb(b,3422,0);
+/// mesh_heartbeat: vtp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx5(b:int) -> int =
   mh_wr64(b,3456,7886978816717237549) + mh_wr64(b,3464,7596559257364868464) + mh_wr64(b,3472,8247349193571854439) + mh_sb(b,3480,97) + mh_sb(b,3481,0);
+/// mesh_heartbeat: vtp s fx6 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx6(b:int) -> int =
   mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7886978816717238126) + mh_wr64(b,3560,34181816720502128);
 
+/// mesh_heartbeat: vtp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_init_cli(b:int) -> int =
   vtp_s_cli1(b) + vtp_s_cli2(b) + vtp_s_cli3(b) + vtp_s_cli4(b) + vtp_s_err(b);
 
+/// mesh_heartbeat: vtp init all [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_init_all(b:int) -> int =
   vtp_s_lbl1(b) + vtp_s_true(b) + vtp_s_false(b) + vtp_s_lbl2(b) +
   vtp_s_lbl3(b) + vtp_s_lbl4(b) + vtp_s_lbl5(b) + vtp_s_nl(b) +
@@ -6492,9 +6822,11 @@ effect(mmap) fn vtp_init_all(b:int) -> int =
   vtp_s_p0(b) + vtp_s_p1(b) + vtp_s_p2(b) + vtp_s_p3(b) +
   vtp_s_p4(b) + vtp_s_p5(b) + vtp_s_p6(b) + vtp_s_p7(b);
 
+/// mesh_heartbeat: vtp err64 [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn vtp_err64(b:int) -> int =
   let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
 
+/// mesh_heartbeat: vtp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_is_prefix(b:int) -> int =
   mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 118 &&
   mh_gb(b, 515) == 97 && mh_gb(b, 516) == 114 && mh_gb(b, 517) == 45 &&
@@ -6504,6 +6836,7 @@ effect(mmap) fn vtp_is_prefix(b:int) -> int =
   mh_gb(b, 527) == 105 && mh_gb(b, 528) == 103 && mh_gb(b, 529) == 104 &&
   mh_gb(b, 530) == 116 ? 1 : 0;
 
+/// mesh_heartbeat: vtp cp step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
   let src = buf_u64(b, 3000) in
   let dst = buf_u64(b, 3008) in
@@ -6519,6 +6852,7 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: vtp join path [effect(mmap)] (b, root_off, rel_off, dst_off) -> int.
 effect(mmap) fn vtp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> int =
   let r0 = mh_gb(b, root_off) in
   let p0 = buf_set_u64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
@@ -6529,6 +6863,7 @@ effect(mmap) fn vtp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> 
   let z = mh_sb(b, dst_off + end_pos, 0) in
   end_pos + ((p0 + c1 + p1 + c2 + z) & 0);
 
+/// mesh_heartbeat: vtp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
   let n = buf_u64(b, 3032) in
   let found = buf_u64(b, 3040) in
@@ -6546,6 +6881,7 @@ effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: vtp has var tmp [effect(mmap)] (b, off, len) -> int.
 effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
   let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
@@ -6555,6 +6891,7 @@ effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
   let r = iterate(vtp_scan_step, 65536, b) in
   buf_u64(b, 3040) + ((q + st + r) & 0);
 
+/// mesh_heartbeat: vtp check one [effect(io, mmap)] (b, root_off, idx) -> int.
 effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
   let rel_off = 2048 + idx * 128 in
   let jl = vtp_join_path(b, root_off, rel_off, 4096) in
@@ -6564,6 +6901,7 @@ effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
     1 + ((jl + cl) & 0)
   );
 
+/// mesh_heartbeat: vtp read policy [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn vtp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 2 * 128, 4096) in
   let fd = sys_openat(-100, b + 4096, 131072, 0) in
@@ -6573,6 +6911,7 @@ effect(io, mmap) fn vtp_read_policy(b:int, root_off:int) -> int =
     (n > 0 ? n : 0) + ((jl + cl) & 0)
   );
 
+/// mesh_heartbeat: vtp dig step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_dig_step(b:int, i:int) -> int =
   let v = buf_u64(b, 3056) in
   let r = v <= 0 ? 0 : (
@@ -6584,6 +6923,7 @@ effect(mmap) fn vtp_dig_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: vtp rev step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
   let n = buf_u64(b, 3064) in
   let j = n - 1 - i in
@@ -6594,6 +6934,7 @@ effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: vtp wint [effect(io, mmap)] (b, val) -> int.
 effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
   let q = val <= 0 ? (mh_sb(b, 3600, 48) + mh_sb(b, 3601, 0) + mh_wr64(b, 3048, 1)) : (
     let s1 = buf_set_u64(b, 3056, val) + mh_wr64(b, 3048, 0) in
@@ -6609,6 +6950,7 @@ effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
   let w = sys_write(1, b + 3600, n2) in
   (q + rev + w) & 0;
 
+/// mesh_heartbeat: vtp run [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn vtp_run(b:int, root_off:int) -> int =
   let init = vtp_init_all(b) in
   let ok0 = vtp_check_one(b, root_off, 0) in
@@ -6635,6 +6977,7 @@ effect(io, mmap) fn vtp_run(b:int, root_off:int) -> int =
   let w10 = mbgc_wstr(1, b, 1744) in
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
+/// mesh_heartbeat: vtp selftest [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn vtp_selftest(b:int) -> int =
   let init = vtp_init_all(b) + vtp_s_fx1(b) + vtp_s_fx2(b) + vtp_s_fx3(b) + vtp_s_fx4(b) + vtp_s_fx5(b) + vtp_s_fx6(b) in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
@@ -6655,6 +6998,7 @@ effect(io, mmap) fn vtp_selftest(b:int) -> int =
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
   (ok == 5 ? 0 : 1) + ((init + cp1 + z1 + z2 + jl + w) & 0);
 
+/// mesh_heartbeat: vtp dispatch [effect(io, mmap)] (b, argc) -> int.
 effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
   mh_cstr_eq(b, 512, 64, 64) == 1 ? (
     argc == 2 ? vtp_selftest(b) : vtp_err64(b)
@@ -6692,58 +7036,84 @@ effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
 
 
 // ==== BEGIN --tmp-git-preflight (zero-libc, O_NOFOLLOW) ====
+/// mesh_heartbeat: tgp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli1(b:int) -> int =
   mh_wr64(b,0,7595089257479548205) + mh_wr64(b,8,7596559257364868468) + mh_sb(b,16,103) + mh_sb(b,17,104) + mh_sb(b,18,116) + mh_sb(b,19,0);
+/// mesh_heartbeat: tgp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli2(b:int) -> int =
   mh_wr64(b,64,7595089257479548205) + mh_wr64(b,72,7596559257364868468) + mh_wr64(b,80,7380385434711648359) + mh_sb(b,88,116) + mh_sb(b,89,101) + mh_sb(b,90,115) + mh_sb(b,91,116) + mh_sb(b,92,0);
+/// mesh_heartbeat: tgp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_err(b:int) -> int =
   mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,8371396899498454113) + mh_wr64(b,1296,8083244902251327597) + mh_wr64(b,1304,8388068008465425778) + mh_wr64(b,1312,7954884667833999648) + mh_sb(b,1320,116) + mh_sb(b,1321,115) + mh_sb(b,1322,10) + mh_sb(b,1323,0);
+/// mesh_heartbeat: tgp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl1(b:int) -> int =
   mh_wr64(b,1536,6869195902537452884) + mh_wr64(b,1544,5208212086022558288) + mh_sb(b,1552,84) + mh_sb(b,1553,32) + mh_sb(b,1554,111) + mh_sb(b,1555,107) + mh_sb(b,1556,61) + mh_sb(b,1557,0);
+/// mesh_heartbeat: tgp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl2(b:int) -> int =
   mh_wr64(b,1632,8025259953463848992) + mh_sb(b,1640,107) + mh_sb(b,1641,61) + mh_sb(b,1642,0);
+/// mesh_heartbeat: tgp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl3(b:int) -> int =
   mh_sb(b,1664,47) + mh_sb(b,1665,56) + mh_sb(b,1666,0);
+/// mesh_heartbeat: tgp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl4(b:int) -> int =
   mh_wr64(b,1680,6879639210227101728) + mh_sb(b,1688,98) + mh_sb(b,1689,121) + mh_sb(b,1690,116) + mh_sb(b,1691,101) + mh_sb(b,1692,115) + mh_sb(b,1693,61) + mh_sb(b,1694,0);
+/// mesh_heartbeat: tgp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl5(b:int) -> int =
   mh_wr64(b,1712,8101259258015868960) + mh_wr64(b,1720,4423492918680577887) + mh_sb(b,1728,0);
+/// mesh_heartbeat: tgp s st ok [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_st_ok(b:int) -> int =
   mh_wr64(b,1800,6869195902537452884) + mh_wr64(b,1808,5208212086022558288) + mh_wr64(b,1816,4995695180055273300) + mh_wr64(b,1824,2329296972264854611) + mh_wr64(b,1832,2873226640059247);
+/// mesh_heartbeat: tgp s st fail [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_st_fail(b:int) -> int =
   mh_wr64(b,1856,6869195902537452884) + mh_wr64(b,1864,5208212086022558288) + mh_wr64(b,1872,4995695180055273300) + mh_wr64(b,1880,742048583309415507) + mh_sb(b,1888,0);
+/// mesh_heartbeat: tgp s p0 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p0(b:int) -> int =
   mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,7434722175261568617) + mh_wr64(b,2080,8750545080448545897) + mh_sb(b,2088,0);
+/// mesh_heartbeat: tgp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p1(b:int) -> int =
   mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,7434722175261568617) + mh_sb(b,2208,99) + mh_sb(b,2209,46) + mh_sb(b,2210,112) + mh_sb(b,2211,121) + mh_sb(b,2212,0);
+/// mesh_heartbeat: tgp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p2(b:int) -> int =
   mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,7074982834416740193) + mh_wr64(b,2328,3272836450704387689) + mh_wr64(b,2336,8028074750291829857) + mh_sb(b,2344,110) + mh_sb(b,2345,46) + mh_sb(b,2346,112) + mh_sb(b,2347,121) + mh_sb(b,2348,0);
+/// mesh_heartbeat: tgp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p3(b:int) -> int =
   mh_wr64(b,2432,8243121340625743663) + mh_wr64(b,2440,8245937480771200374) + mh_wr64(b,2448,8083789150947731297) + mh_wr64(b,2456,7023696192754773103) + mh_sb(b,2464,109) + mh_sb(b,2465,108) + mh_sb(b,2466,0);
+/// mesh_heartbeat: tgp s p4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p4(b:int) -> int =
   mh_sb(b,2560,47) + mh_sb(b,2561,116) + mh_sb(b,2562,109) + mh_sb(b,2563,112) + mh_sb(b,2564,0);
+/// mesh_heartbeat: tgp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p5(b:int) -> int =
   mh_wr64(b,2688,8030604434708001583) + mh_sb(b,2696,106) + mh_sb(b,2697,101) + mh_sb(b,2698,99) + mh_sb(b,2699,116) + mh_sb(b,2700,115) + mh_sb(b,2701,0);
+/// mesh_heartbeat: tgp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p6(b:int) -> int =
   mh_wr64(b,2816,7165064483208001071) + mh_wr64(b,2824,8243124926671957867) + mh_wr64(b,2832,7306916064555987757) + mh_wr64(b,2840,3274237274843473709) + mh_wr64(b,2848,7738151095179176295) + mh_sb(b,2856,0);
+/// mesh_heartbeat: tgp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p7(b:int) -> int =
   mh_wr64(b,2944,7453294859359712815) + mh_wr64(b,2952,8243121340608966447) + mh_wr64(b,2960,8245937480771200374) + mh_wr64(b,2968,8372019527099443041) + mh_wr64(b,2976,7434726555909976173) + mh_sb(b,2984,99) + mh_sb(b,2985,46) + mh_sb(b,2986,108) + mh_sb(b,2987,111) + mh_sb(b,2988,103) + mh_sb(b,2989,0);
+/// mesh_heartbeat: tgp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx1(b:int) -> int =
   mh_wr64(b,3200,6878238423605341556) + mh_sb(b,3208,103) + mh_sb(b,3209,99) + mh_sb(b,3210,58) + mh_sb(b,3211,10) + mh_sb(b,3212,0);
+/// mesh_heartbeat: tgp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx2(b:int) -> int =
   mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + mh_sb(b,3280,0);
+/// mesh_heartbeat: tgp s fx3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx3(b:int) -> int =
   mh_wr64(b,3328,33889351140996143);
+/// mesh_heartbeat: tgp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx4(b:int) -> int =
   mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228843115567) + mh_wr64(b,3408,3978993137953433971) + mh_sb(b,3416,54) + mh_sb(b,3417,53) + mh_sb(b,3418,52) + mh_sb(b,3419,51) + mh_sb(b,3420,50) + mh_sb(b,3421,49) + mh_sb(b,3422,0);
+/// mesh_heartbeat: tgp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx5(b:int) -> int =
   mh_wr64(b,3456,7595089257479548205) + mh_wr64(b,3464,7596559257364868468) + mh_wr64(b,3472,8247349193571854439) + mh_sb(b,3480,97) + mh_sb(b,3481,0);
+/// mesh_heartbeat: tgp s fx6 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx6(b:int) -> int =
   mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7595089257479548782) + mh_wr64(b,3560,34181816720502132);
 
+/// mesh_heartbeat: tgp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_init_cli(b:int) -> int =
   tgp_s_cli1(b) + tgp_s_cli2(b) + vtp_s_cli3(b) + vtp_s_cli4(b) + tgp_s_err(b);
 
+/// mesh_heartbeat: tgp init all [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_init_all(b:int) -> int =
   tgp_s_lbl1(b) + vtp_s_true(b) + vtp_s_false(b) + tgp_s_lbl2(b) +
   tgp_s_lbl3(b) + tgp_s_lbl4(b) + tgp_s_lbl5(b) + vtp_s_nl(b) +
@@ -6751,9 +7121,11 @@ effect(mmap) fn tgp_init_all(b:int) -> int =
   tgp_s_p0(b) + tgp_s_p1(b) + tgp_s_p2(b) + tgp_s_p3(b) +
   tgp_s_p4(b) + tgp_s_p5(b) + tgp_s_p6(b) + tgp_s_p7(b);
 
+/// mesh_heartbeat: tgp err64 [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn tgp_err64(b:int) -> int =
   let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
 
+/// mesh_heartbeat: tgp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_is_prefix(b:int) -> int =
   mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 116 &&
   mh_gb(b, 515) == 109 && mh_gb(b, 516) == 112 && mh_gb(b, 517) == 45 &&
@@ -6765,6 +7137,7 @@ effect(mmap) fn tgp_is_prefix(b:int) -> int =
 
 
 
+/// mesh_heartbeat: tgp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   let n = buf_u64(b, 3032) in
   let found = buf_u64(b, 3040) in
@@ -6778,6 +7151,7 @@ effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: tgp has key [effect(mmap)] (b, off, len) -> int.
 effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
   let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
@@ -6792,6 +7166,7 @@ effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
 
 
 
+/// mesh_heartbeat: tgp read policy [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 3 * 128, 4096) in
   let fd = sys_openat(-100, b + 4096, 131072, 0) in
@@ -6801,6 +7176,7 @@ effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
     (n > 0 ? n : 0) + ((jl + cl) & 0)
   );
 
+/// mesh_heartbeat: tgp run [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   let init = tgp_init_all(b) in
   let ok0 = vtp_check_one(b, root_off, 0) in
@@ -6827,6 +7203,7 @@ effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   let w10 = mbgc_wstr(1, b, 1744) in
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
+/// mesh_heartbeat: tgp selftest [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn tgp_selftest(b:int) -> int =
   let init = tgp_init_all(b) + tgp_s_fx1(b) + tgp_s_fx2(b) + tgp_s_fx3(b) + tgp_s_fx4(b) + tgp_s_fx5(b) + tgp_s_fx6(b) in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
@@ -6847,6 +7224,7 @@ effect(io, mmap) fn tgp_selftest(b:int) -> int =
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
   (ok == 5 ? 0 : 1) + ((init + cp1 + z1 + z2 + jl + w) & 0);
 
+/// mesh_heartbeat: tgp dispatch [effect(io, mmap)] (b, argc) -> int.
 effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
   mh_cstr_eq(b, 512, 64, 64) == 1 ? (
     argc == 2 ? tgp_selftest(b) : tgp_err64(b)
@@ -6883,6 +7261,7 @@ effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
 // ==== END --tmp-git-preflight ====
 
 // ==== BEGIN --host-cache-preflight ====
+/// mesh_heartbeat: hcp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_init_cli(b:int) -> int =
   let c0 = mh_wr64(b,0,7146496222846004525) + mh_wr64(b,8,7310028485452915553) + mh_wr64(b,16,127991760383078) in
   let c1 = mh_wr64(b,64,7146496222846004525) + mh_wr64(b,72,7310028485452915553) + mh_wr64(b,80,8299417680074075238) + mh_wr64(b,88,32777976880196709) in
@@ -6891,9 +7270,11 @@ effect(mmap) fn hcp_init_cli(b:int) -> int =
   let c4 = mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,7506705771043318881) + mh_wr64(b,1296,7521962881231123311) + mh_wr64(b,1304,7596559257364868453) + mh_wr64(b,1312,8459856186520660071) + mh_wr64(b,1320,11490990908781) in
   c0 + c1 + c2 + c3 + c4;
 
+/// mesh_heartbeat: hcp err64 [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn hcp_err64(b:int) -> int =
   let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
 
+/// mesh_heartbeat: hcp init all [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_init_all(b:int) -> int =
   let l0 = vtp_s_true(b) + vtp_s_false(b) + vtp_s_nl(b) in
   let l1 = mh_wr64(b,1536,4846228750743064392) + mh_wr64(b,1544,5496156615090324808) + mh_wr64(b,1552,4425753243465303881) + mh_wr64(b,1560,0) in
@@ -6913,9 +7294,11 @@ effect(mmap) fn hcp_init_all(b:int) -> int =
   let p7 = mh_wr64(b,2944,8101259051840665135) + mh_wr64(b,2952,0) in
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
+/// mesh_heartbeat: hcp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_is_prefix(b:int) -> int =
   mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 104 && mh_gb(b, 515) == 111 && mh_gb(b, 516) == 115 && mh_gb(b, 517) == 116 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 99 && mh_gb(b, 520) == 97 && mh_gb(b, 521) == 99 && mh_gb(b, 522) == 104 && mh_gb(b, 523) == 101 && mh_gb(b, 524) == 45 && mh_gb(b, 525) == 112 && mh_gb(b, 526) == 114 && mh_gb(b, 527) == 101 && mh_gb(b, 528) == 102 && mh_gb(b, 529) == 108 && mh_gb(b, 530) == 105 && mh_gb(b, 531) == 103 && mh_gb(b, 532) == 104 && mh_gb(b, 533) == 116 ? 1 : 0;
 
+/// mesh_heartbeat: hcp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
   let found = buf_u64(b, 3040) in
   let off = buf_u64(b, 3032) in
@@ -6927,6 +7310,7 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
   ) in
   b + (r & 0);
 
+/// mesh_heartbeat: hcp has key [effect(mmap)] (b, off, len) -> int.
 effect(mmap) fn hcp_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 27 in
   lim < 0 ? 0 : (
@@ -6935,6 +7319,7 @@ effect(mmap) fn hcp_has_key(b:int, off:int, len:int) -> int =
     buf_u64(b, 3040) + ((q + r) & 0)
   );
 
+/// mesh_heartbeat: hcp run [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
   let init = hcp_init_all(b) in
   let ok0 = vtp_check_one(b, root_off, 0) in
@@ -6961,6 +7346,7 @@ effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
   let w10 = mbgc_wstr(1, b, 1744) in
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
+/// mesh_heartbeat: hcp selftest [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn hcp_selftest(b:int) -> int =
   let init0 = hcp_init_all(b) in
   let f1 = mh_wr64(b,3200,7161114144122564456) + mh_wr64(b,3208,7236281225476793704) + mh_wr64(b,3216,8026370507101075311) + mh_wr64(b,3224,3472338123285029998) + mh_wr64(b,3232,10) in
@@ -6988,6 +7374,7 @@ effect(io, mmap) fn hcp_selftest(b:int) -> int =
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
   (ok == 5 ? 0 : 1) + ((init + cp1 + z1 + z2 + jl + w) & 0);
 
+/// mesh_heartbeat: hcp dispatch [effect(io, mmap)] (b, argc) -> int.
 effect(io, mmap) fn hcp_dispatch(b:int, argc:int) -> int =
   mh_cstr_eq(b, 512, 64, 64) == 1 ? (
     argc == 2 ? hcp_selftest(b) : hcp_err64(b)
