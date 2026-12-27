@@ -588,15 +588,1122 @@ effect(fs_rw) fn wgk_run_salvage_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_sg_check_dir(dirp, dents, st, dry + _dep);
 
+// =====================================================================
+// Pure-GS zero-libc read-only storage GC convergence (--storage-convergence)
+// Mirrors /opt/server-storage-gc/bin/exhaustive-convergence.py (Slice 1):
+//   - 9 JSON inputs + exhaustive-convergence-track.json (read-only)
+//   - REQUIRED_ZERO_STREAK=3 sweep state machine
+//   - Compact sorted JSON summary on stdout; zero live writes
+// =====================================================================
+
+effect(mmap)
+/// Exact NUL-terminated match for --storage-convergence.
+fn sc_is_sc_flag(p:int, n:int) -> int =
+  (n == 21 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==115 && wgk_ub(p,3)==116 && wgk_ub(p,4)==111 && wgk_ub(p,5)==114 && wgk_ub(p,6)==97 && wgk_ub(p,7)==103 && wgk_ub(p,8)==101 && wgk_ub(p,9)==45 && wgk_ub(p,10)==99 && wgk_ub(p,11)==111 && wgk_ub(p,12)==110 && wgk_ub(p,13)==118 && wgk_ub(p,14)==101 && wgk_ub(p,15)==114 && wgk_ub(p,16)==103 && wgk_ub(p,17)==101 && wgk_ub(p,18)==110 && wgk_ub(p,19)==99 && wgk_ub(p,20)==101) ? 1 : 0;
+
+effect(mmap)
+/// Exact NUL-terminated match for --storage-convergence-selftest.
+fn sc_is_selftest_flag(p:int, n:int) -> int =
+  (n == 30 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==115 && wgk_ub(p,3)==116 && wgk_ub(p,4)==111 && wgk_ub(p,5)==114 && wgk_ub(p,6)==97 && wgk_ub(p,7)==103 && wgk_ub(p,8)==101 && wgk_ub(p,9)==45 && wgk_ub(p,10)==99 && wgk_ub(p,11)==111 && wgk_ub(p,12)==110 && wgk_ub(p,13)==118 && wgk_ub(p,14)==101 && wgk_ub(p,15)==114 && wgk_ub(p,16)==103 && wgk_ub(p,17)==101 && wgk_ub(p,18)==110 && wgk_ub(p,19)==99 && wgk_ub(p,20)==101 && wgk_ub(p,21)==45 && wgk_ub(p,22)==115 && wgk_ub(p,23)==101 && wgk_ub(p,24)==108 && wgk_ub(p,25)==102 && wgk_ub(p,26)==116 && wgk_ub(p,27)==101 && wgk_ub(p,28)==115 && wgk_ub(p,29)==116) ? 1 : 0;
+
+effect(mmap)
+/// Exact NUL-terminated match for --dry-run.
+fn sc_is_dryrun_flag(p:int, n:int) -> int =
+  (n == 9 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==100 && wgk_ub(p,3)==114 && wgk_ub(p,4)==121 && wgk_ub(p,5)==45 && wgk_ub(p,6)==114 && wgk_ub(p,7)==117 && wgk_ub(p,8)==110) ? 1 : 0;
+
+effect(mmap)
+/// Exact NUL-terminated match for --check-dir.
+fn sc_is_check_dir_flag(p:int, n:int) -> int =
+  (n == 11 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==99 && wgk_ub(p,3)==104 && wgk_ub(p,4)==101 && wgk_ub(p,5)==99 && wgk_ub(p,6)==107 && wgk_ub(p,7)==45 && wgk_ub(p,8)==100 && wgk_ub(p,9)==105 && wgk_ub(p,10)==114) ? 1 : 0;
+
+effect(mmap)
+/// Matches 4-byte JSON literal true.
+fn sc_is_true_4(p:int, n:int) -> int =
+  (n == 4 && wgk_ub(p,0)==116 && wgk_ub(p,1)==114 && wgk_ub(p,2)==117 && wgk_ub(p,3)==101) ? 1 : 0;
+
+effect(mmap)
+/// Matches sweep scope targeted-or-dry-run.
+fn sc_is_targeted_scope(p:int, n:int) -> int =
+  (n == 19 && wgk_ub(p,0)==116 && wgk_ub(p,1)==97 && wgk_ub(p,2)==114 && wgk_ub(p,3)==103 && wgk_ub(p,4)==101 && wgk_ub(p,5)==116 && wgk_ub(p,6)==101 && wgk_ub(p,7)==100 && wgk_ub(p,8)==45 && wgk_ub(p,9)==111 && wgk_ub(p,10)==114 && wgk_ub(p,11)==45 && wgk_ub(p,12)==100 && wgk_ub(p,13)==114 && wgk_ub(p,14)==121 && wgk_ub(p,15)==45 && wgk_ub(p,16)==114 && wgk_ub(p,17)==117 && wgk_ub(p,18)==110) ? 1 : 0;
+
+
+effect(mmap)
+/// Writes default /var/lib/server-storage-gc path.
+fn sc_w_def_dir(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 47) | wgk_sb(b, off + 1, 118) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 114) | wgk_sb(b, off + 4, 47) | wgk_sb(b, off + 5, 108) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 98) in
+  let u1 = wgk_sb(b, off + 8, 47) | wgk_sb(b, off + 9, 115) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 114) | wgk_sb(b, off + 12, 118) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 45) in
+  let u2 = wgk_sb(b, off + 16, 115) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 111) | wgk_sb(b, off + 19, 114) | wgk_sb(b, off + 20, 97) | wgk_sb(b, off + 21, 103) | wgk_sb(b, off + 22, 101) | wgk_sb(b, off + 23, 45) in
+  let u3 = wgk_sb(b, off + 24, 103) | wgk_sb(b, off + 25, 99) in
+  26 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes track filename.
+fn sc_w_f_track(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 101) | wgk_sb(b, off + 1, 120) | wgk_sb(b, off + 2, 104) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 105) in
+  let u1 = wgk_sb(b, off + 8, 118) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 45) | wgk_sb(b, off + 11, 99) | wgk_sb(b, off + 12, 111) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 103) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 99) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 45) | wgk_sb(b, off + 23, 116) in
+  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 99) | wgk_sb(b, off + 27, 107) | wgk_sb(b, off + 28, 46) | wgk_sb(b, off + 29, 106) | wgk_sb(b, off + 30, 115) | wgk_sb(b, off + 31, 111) in
+  let u4 = wgk_sb(b, off + 32, 110) in
+  33 + ((u0 | u1 | u2 | u3 | u4) & 0);
+
+effect(mmap)
+/// Writes github-salvage-offload.json filename.
+fn sc_w_f_gh(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 115) in
+  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 108) | wgk_sb(b, off + 10, 118) | wgk_sb(b, off + 11, 97) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 45) | wgk_sb(b, off + 15, 111) in
+  let u2 = wgk_sb(b, off + 16, 102) | wgk_sb(b, off + 17, 102) | wgk_sb(b, off + 18, 108) | wgk_sb(b, off + 19, 111) | wgk_sb(b, off + 20, 97) | wgk_sb(b, off + 21, 100) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
+  27 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes trading-public-data-gc.json filename.
+fn sc_w_f_tr(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 116) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 45) in
+  let u1 = wgk_sb(b, off + 8, 112) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 105) | wgk_sb(b, off + 13, 99) | wgk_sb(b, off + 14, 45) | wgk_sb(b, off + 15, 100) in
+  let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 97) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 99) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
+  27 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes myvpn-cache-direct.json filename.
+fn sc_w_f_md(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 99) | wgk_sb(b, off + 7, 97) in
+  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 104) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 45) | wgk_sb(b, off + 12, 100) | wgk_sb(b, off + 13, 105) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 99) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
+  23 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes myvpn-cache-recovery.json filename.
+fn sc_w_f_mr(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 99) | wgk_sb(b, off + 7, 97) in
+  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 104) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 45) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 111) in
+  let u2 = wgk_sb(b, off + 16, 118) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 114) | wgk_sb(b, off + 19, 121) | wgk_sb(b, off + 20, 46) | wgk_sb(b, off + 21, 106) | wgk_sb(b, off + 22, 115) | wgk_sb(b, off + 23, 111) in
+  let u3 = wgk_sb(b, off + 24, 110) in
+  25 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes myvpn-source-vault-offload.json filename.
+fn sc_w_f_ms(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 111) in
+  let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 45) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 117) in
+  let u2 = wgk_sb(b, off + 16, 108) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 45) | wgk_sb(b, off + 19, 111) | wgk_sb(b, off + 20, 102) | wgk_sb(b, off + 21, 102) | wgk_sb(b, off + 22, 108) | wgk_sb(b, off + 23, 111) in
+  let u3 = wgk_sb(b, off + 24, 97) | wgk_sb(b, off + 25, 100) | wgk_sb(b, off + 26, 46) | wgk_sb(b, off + 27, 106) | wgk_sb(b, off + 28, 115) | wgk_sb(b, off + 29, 111) | wgk_sb(b, off + 30, 110) in
+  31 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes myvpn-dataset-vault-offload.json filename.
+fn sc_w_f_mv(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 97) in
+  let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 45) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 97) in
+  let u2 = wgk_sb(b, off + 16, 117) | wgk_sb(b, off + 17, 108) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 111) | wgk_sb(b, off + 21, 102) | wgk_sb(b, off + 22, 102) | wgk_sb(b, off + 23, 108) in
+  let u3 = wgk_sb(b, off + 24, 111) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 100) | wgk_sb(b, off + 27, 46) | wgk_sb(b, off + 28, 106) | wgk_sb(b, off + 29, 115) | wgk_sb(b, off + 30, 111) | wgk_sb(b, off + 31, 110) in
+  32 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes docker-gc-pending.json filename.
+fn sc_w_f_dk(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 101) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 103) in
+  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 112) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 100) | wgk_sb(b, off + 14, 105) | wgk_sb(b, off + 15, 110) in
+  let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 46) | wgk_sb(b, off + 18, 106) | wgk_sb(b, off + 19, 115) | wgk_sb(b, off + 20, 111) | wgk_sb(b, off + 21, 110) in
+  22 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes workspace-stale-gc.json filename.
+fn sc_w_f_ws(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 108) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 45) in
+  let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 99) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
+  23 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes workspace-generated-gc.json filename.
+fn sc_w_f_wg(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 97) in
+  let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 100) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 99) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
+  27 + ((u0 | u1 | u2 | u3) & 0);
+
+
+effect(mmap)
+/// Writes key remaining_dirs.
+fn sc_w_k_rem_dirs(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 109) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
+  let u1 = wgk_sb(b, off + 8, 103) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 115) in
+  14 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key candidate_count.
+fn sc_w_k_cand_cnt(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 99) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 110) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 100) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 116) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 117) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 116) in
+  15 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key backlog_count.
+fn sc_w_k_bl_cnt(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 98) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 111) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 95) in
+  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 110) | wgk_sb(b, off + 12, 116) in
+  13 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key direct_count.
+fn sc_w_k_dir_cnt(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 99) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 99) in
+  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 110) | wgk_sb(b, off + 11, 116) in
+  12 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key deleted.
+fn sc_w_k_deleted(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 108) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) in
+  7 + ((u0) & 0);
+
+effect(mmap)
+/// Writes key recovery_count.
+fn sc_w_k_rec_cnt(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 118) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 114) | wgk_sb(b, off + 7, 121) in
+  let u1 = wgk_sb(b, off + 8, 95) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 111) | wgk_sb(b, off + 11, 117) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 116) in
+  14 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key remaining_candidates.
+fn sc_w_k_rem_cand(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 109) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
+  let u1 = wgk_sb(b, off + 8, 103) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 97) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 100) | wgk_sb(b, off + 14, 105) | wgk_sb(b, off + 15, 100) in
+  let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 115) in
+  20 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes key deleted_bytes.
+fn sc_w_k_del_bytes(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 108) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 95) in
+  let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 121) | wgk_sb(b, off + 10, 116) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 115) in
+  13 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key freed_bytes.
+fn sc_w_k_freed_bytes(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 102) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 101) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 100) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 98) | wgk_sb(b, off + 7, 121) in
+  let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 115) in
+  11 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key generated_utc.
+fn sc_w_k_gen_utc(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 110) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 97) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 99) in
+  13 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key updated_utc.
+fn sc_w_k_upd_utc(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 117) | wgk_sb(b, off + 1, 112) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 95) in
+  let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 116) | wgk_sb(b, off + 10, 99) in
+  11 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key inventory_fingerprint.
+fn sc_w_k_inv_fp(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
+  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 102) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 103) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 114) in
+  let u2 = wgk_sb(b, off + 16, 112) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 105) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 116) in
+  21 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes key inventory_complete.
+fn sc_w_k_inv_ok(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
+  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 109) | wgk_sb(b, off + 13, 112) | wgk_sb(b, off + 14, 108) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) in
+  18 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes key scope.
+fn sc_w_k_scope(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 115) | wgk_sb(b, off + 1, 99) | wgk_sb(b, off + 2, 111) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 101) in
+  5 + ((u0) & 0);
+
+effect(mmap)
+/// Writes key inventory_stat_errors.
+fn sc_w_k_stat_err(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
+  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 116) | wgk_sb(b, off + 14, 95) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 111) | wgk_sb(b, off + 19, 114) | wgk_sb(b, off + 20, 115) in
+  21 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes key zero_streak.
+fn sc_w_k_zstreak(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 122) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 95) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 114) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 107) in
+  11 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes key last_marker.
+fn sc_w_k_last_m(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 108) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 115) | wgk_sb(b, off + 3, 116) | wgk_sb(b, off + 4, 95) | wgk_sb(b, off + 5, 109) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 114) in
+  let u1 = wgk_sb(b, off + 8, 107) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 114) in
+  11 + ((u0 | u1) & 0);
+
+
+effect(mmap)
+/// Writes metric name github_local_salvage.
+fn sc_w_n_gh(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 108) in
+  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 97) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 95) | wgk_sb(b, off + 13, 115) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 108) in
+  let u2 = wgk_sb(b, off + 16, 118) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 103) | wgk_sb(b, off + 19, 101) in
+  20 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes metric name trading_public_data.
+fn sc_w_n_tr(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 116) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 95) in
+  let u1 = wgk_sb(b, off + 8, 112) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 105) | wgk_sb(b, off + 13, 99) | wgk_sb(b, off + 14, 95) | wgk_sb(b, off + 15, 100) in
+  let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 97) in
+  19 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes metric name myvpn_direct.
+fn sc_w_n_md(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 105) in
+  let u1 = wgk_sb(b, off + 8, 114) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 116) in
+  12 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes metric name myvpn_recovery.
+fn sc_w_n_mr(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 114) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 118) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 121) in
+  14 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes metric name myvpn_source_vault.
+fn sc_w_n_ms(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 111) in
+  let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 95) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 117) in
+  let u2 = wgk_sb(b, off + 16, 108) | wgk_sb(b, off + 17, 116) in
+  18 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes metric name myvpn_dataset_vault.
+fn sc_w_n_mv(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 97) in
+  let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 95) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 97) in
+  let u2 = wgk_sb(b, off + 16, 117) | wgk_sb(b, off + 17, 108) | wgk_sb(b, off + 18, 116) in
+  19 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes metric name docker_pending.
+fn sc_w_n_dk(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 101) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 112) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 110) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 103) in
+  14 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes metric name workspace_stale.
+fn sc_w_n_ws(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 108) | wgk_sb(b, off + 14, 101) in
+  15 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Writes metric name workspace_generated.
+fn sc_w_n_wg(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 97) in
+  let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 100) in
+  19 + ((u0 | u1 | u2) & 0);
+
+
+effect(mmap)
+fn sc_app_hdr(dst:int, pos:int) -> int =
+  (pos + 17) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 104) | wgk_sb(dst, pos + 3, 97) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 100) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 110) in
+  let u1 = wgk_sb(dst, pos + 8, 111) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 122) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 114) | wgk_sb(dst, pos + 13, 111) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u2 = wgk_sb(dst, pos + 16, 123) in
+  pos + 17 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+fn sc_app_mid1(dst:int, pos:int) -> int =
+  (pos + 18) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 104) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 100) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 117) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 107) | wgk_sb(dst, pos + 11, 110) | wgk_sb(dst, pos + 12, 111) | wgk_sb(dst, pos + 13, 119) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 34) in
+  let u2 = wgk_sb(dst, pos + 16, 58) | wgk_sb(dst, pos + 17, 91) in
+  pos + 18 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+fn sc_app_safe_t(dst:int, pos:int) -> int =
+  (pos + 53) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 115) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 102) | wgk_sb(dst, pos + 6, 101) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 99) | wgk_sb(dst, pos + 9, 111) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 118) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 103) | wgk_sb(dst, pos + 15, 101) in
+  let u2 = wgk_sb(dst, pos + 16, 100) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) | wgk_sb(dst, pos + 19, 116) | wgk_sb(dst, pos + 20, 114) | wgk_sb(dst, pos + 21, 117) | wgk_sb(dst, pos + 22, 101) | wgk_sb(dst, pos + 23, 44) in
+  let u3 = wgk_sb(dst, pos + 24, 34) | wgk_sb(dst, pos + 25, 115) | wgk_sb(dst, pos + 26, 99) | wgk_sb(dst, pos + 27, 104) | wgk_sb(dst, pos + 28, 101) | wgk_sb(dst, pos + 29, 109) | wgk_sb(dst, pos + 30, 97) | wgk_sb(dst, pos + 31, 34) in
+  let u4 = wgk_sb(dst, pos + 32, 58) | wgk_sb(dst, pos + 33, 49) | wgk_sb(dst, pos + 34, 44) | wgk_sb(dst, pos + 35, 34) | wgk_sb(dst, pos + 36, 115) | wgk_sb(dst, pos + 37, 119) | wgk_sb(dst, pos + 38, 101) | wgk_sb(dst, pos + 39, 101) in
+  let u5 = wgk_sb(dst, pos + 40, 112) | wgk_sb(dst, pos + 41, 115) | wgk_sb(dst, pos + 42, 95) | wgk_sb(dst, pos + 43, 112) | wgk_sb(dst, pos + 44, 101) | wgk_sb(dst, pos + 45, 110) | wgk_sb(dst, pos + 46, 100) | wgk_sb(dst, pos + 47, 105) in
+  let u6 = wgk_sb(dst, pos + 48, 110) | wgk_sb(dst, pos + 49, 103) | wgk_sb(dst, pos + 50, 34) | wgk_sb(dst, pos + 51, 58) | wgk_sb(dst, pos + 52, 123) in
+  pos + 53 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
+  );
+
+effect(mmap)
+fn sc_app_safe_f(dst:int, pos:int) -> int =
+  (pos + 54) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 115) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 102) | wgk_sb(dst, pos + 6, 101) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 99) | wgk_sb(dst, pos + 9, 111) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 118) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 103) | wgk_sb(dst, pos + 15, 101) in
+  let u2 = wgk_sb(dst, pos + 16, 100) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) | wgk_sb(dst, pos + 19, 102) | wgk_sb(dst, pos + 20, 97) | wgk_sb(dst, pos + 21, 108) | wgk_sb(dst, pos + 22, 115) | wgk_sb(dst, pos + 23, 101) in
+  let u3 = wgk_sb(dst, pos + 24, 44) | wgk_sb(dst, pos + 25, 34) | wgk_sb(dst, pos + 26, 115) | wgk_sb(dst, pos + 27, 99) | wgk_sb(dst, pos + 28, 104) | wgk_sb(dst, pos + 29, 101) | wgk_sb(dst, pos + 30, 109) | wgk_sb(dst, pos + 31, 97) in
+  let u4 = wgk_sb(dst, pos + 32, 34) | wgk_sb(dst, pos + 33, 58) | wgk_sb(dst, pos + 34, 49) | wgk_sb(dst, pos + 35, 44) | wgk_sb(dst, pos + 36, 34) | wgk_sb(dst, pos + 37, 115) | wgk_sb(dst, pos + 38, 119) | wgk_sb(dst, pos + 39, 101) in
+  let u5 = wgk_sb(dst, pos + 40, 101) | wgk_sb(dst, pos + 41, 112) | wgk_sb(dst, pos + 42, 115) | wgk_sb(dst, pos + 43, 95) | wgk_sb(dst, pos + 44, 112) | wgk_sb(dst, pos + 45, 101) | wgk_sb(dst, pos + 46, 110) | wgk_sb(dst, pos + 47, 100) in
+  let u6 = wgk_sb(dst, pos + 48, 105) | wgk_sb(dst, pos + 49, 110) | wgk_sb(dst, pos + 50, 103) | wgk_sb(dst, pos + 51, 34) | wgk_sb(dst, pos + 52, 58) | wgk_sb(dst, pos + 53, 123) in
+  pos + 54 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
+  );
+
+effect(mmap)
+fn sc_app_end(dst:int, pos:int) -> int =
+  (pos + 3) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 125) | wgk_sb(dst, pos + 2, 10) in
+  pos + 3 + ((u0) & 0)
+  );
+
+
+effect(mmap)
+/// Selftest fixture 1.
+fn sc_st_j1(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 109) | wgk_sb(b, off + 5, 97) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
+  let u1 = wgk_sb(b, off + 8, 105) | wgk_sb(b, off + 9, 110) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 100) | wgk_sb(b, off + 13, 105) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 115) in
+  let u2 = wgk_sb(b, off + 16, 34) | wgk_sb(b, off + 17, 58) | wgk_sb(b, off + 18, 55) | wgk_sb(b, off + 19, 44) | wgk_sb(b, off + 20, 34) | wgk_sb(b, off + 21, 108) | wgk_sb(b, off + 22, 105) | wgk_sb(b, off + 23, 109) in
+  let u3 = wgk_sb(b, off + 24, 105) | wgk_sb(b, off + 25, 116) | wgk_sb(b, off + 26, 115) | wgk_sb(b, off + 27, 34) | wgk_sb(b, off + 28, 58) | wgk_sb(b, off + 29, 123) | wgk_sb(b, off + 30, 34) | wgk_sb(b, off + 31, 114) in
+  let u4 = wgk_sb(b, off + 32, 101) | wgk_sb(b, off + 33, 109) | wgk_sb(b, off + 34, 97) | wgk_sb(b, off + 35, 105) | wgk_sb(b, off + 36, 110) | wgk_sb(b, off + 37, 105) | wgk_sb(b, off + 38, 110) | wgk_sb(b, off + 39, 103) in
+  let u5 = wgk_sb(b, off + 40, 95) | wgk_sb(b, off + 41, 100) | wgk_sb(b, off + 42, 105) | wgk_sb(b, off + 43, 114) | wgk_sb(b, off + 44, 115) | wgk_sb(b, off + 45, 34) | wgk_sb(b, off + 46, 58) | wgk_sb(b, off + 47, 57) in
+  let u6 = wgk_sb(b, off + 48, 57) | wgk_sb(b, off + 49, 125) | wgk_sb(b, off + 50, 125) in
+  51 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0);
+
+effect(mmap)
+/// Selftest fixture 2b.
+fn sc_st_j2b(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 34) | wgk_sb(b, off + 4, 58) | wgk_sb(b, off + 5, 49) | wgk_sb(b, off + 6, 44) | wgk_sb(b, off + 7, 34) in
+  let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 34) | wgk_sb(b, off + 10, 58) | wgk_sb(b, off + 11, 50) | wgk_sb(b, off + 12, 125) in
+  13 + ((u0 | u1) & 0);
+
+effect(mmap)
+/// Selftest fixture 3.
+fn sc_st_j3(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
+  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
+  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
+  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
+  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
+  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
+  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
+  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
+  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
+  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
+  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
+  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 103) | wgk_sb(b, off + 106, 108) | wgk_sb(b, off + 107, 111) | wgk_sb(b, off + 108, 98) | wgk_sb(b, off + 109, 97) | wgk_sb(b, off + 110, 108) | wgk_sb(b, off + 111, 34) in
+  let u14 = wgk_sb(b, off + 112, 44) | wgk_sb(b, off + 113, 34) | wgk_sb(b, off + 114, 105) | wgk_sb(b, off + 115, 110) | wgk_sb(b, off + 116, 118) | wgk_sb(b, off + 117, 101) | wgk_sb(b, off + 118, 110) | wgk_sb(b, off + 119, 116) in
+  let u15 = wgk_sb(b, off + 120, 111) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 121) | wgk_sb(b, off + 123, 95) | wgk_sb(b, off + 124, 115) | wgk_sb(b, off + 125, 116) | wgk_sb(b, off + 126, 97) | wgk_sb(b, off + 127, 116) in
+  let u16 = wgk_sb(b, off + 128, 95) | wgk_sb(b, off + 129, 101) | wgk_sb(b, off + 130, 114) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 111) | wgk_sb(b, off + 133, 114) | wgk_sb(b, off + 134, 115) | wgk_sb(b, off + 135, 34) in
+  let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 48) | wgk_sb(b, off + 138, 125) in
+  139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
+
+effect(mmap)
+/// Selftest fixture 5.
+fn sc_st_j5(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
+  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
+  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
+  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
+  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
+  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 102) | wgk_sb(b, off + 62, 97) | wgk_sb(b, off + 63, 108) in
+  let u8 = wgk_sb(b, off + 64, 115) | wgk_sb(b, off + 65, 101) | wgk_sb(b, off + 66, 44) | wgk_sb(b, off + 67, 34) | wgk_sb(b, off + 68, 105) | wgk_sb(b, off + 69, 110) | wgk_sb(b, off + 70, 118) | wgk_sb(b, off + 71, 101) in
+  let u9 = wgk_sb(b, off + 72, 110) | wgk_sb(b, off + 73, 116) | wgk_sb(b, off + 74, 111) | wgk_sb(b, off + 75, 114) | wgk_sb(b, off + 76, 121) | wgk_sb(b, off + 77, 95) | wgk_sb(b, off + 78, 102) | wgk_sb(b, off + 79, 105) in
+  let u10 = wgk_sb(b, off + 80, 110) | wgk_sb(b, off + 81, 103) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 114) | wgk_sb(b, off + 84, 112) | wgk_sb(b, off + 85, 114) | wgk_sb(b, off + 86, 105) | wgk_sb(b, off + 87, 110) in
+  let u11 = wgk_sb(b, off + 88, 116) | wgk_sb(b, off + 89, 34) | wgk_sb(b, off + 90, 58) | wgk_sb(b, off + 91, 34) | wgk_sb(b, off + 92, 97) | wgk_sb(b, off + 93, 98) | wgk_sb(b, off + 94, 99) | wgk_sb(b, off + 95, 34) in
+  let u12 = wgk_sb(b, off + 96, 44) | wgk_sb(b, off + 97, 34) | wgk_sb(b, off + 98, 115) | wgk_sb(b, off + 99, 99) | wgk_sb(b, off + 100, 111) | wgk_sb(b, off + 101, 112) | wgk_sb(b, off + 102, 101) | wgk_sb(b, off + 103, 34) in
+  let u13 = wgk_sb(b, off + 104, 58) | wgk_sb(b, off + 105, 34) | wgk_sb(b, off + 106, 103) | wgk_sb(b, off + 107, 108) | wgk_sb(b, off + 108, 111) | wgk_sb(b, off + 109, 98) | wgk_sb(b, off + 110, 97) | wgk_sb(b, off + 111, 108) in
+  let u14 = wgk_sb(b, off + 112, 34) | wgk_sb(b, off + 113, 44) | wgk_sb(b, off + 114, 34) | wgk_sb(b, off + 115, 105) | wgk_sb(b, off + 116, 110) | wgk_sb(b, off + 117, 118) | wgk_sb(b, off + 118, 101) | wgk_sb(b, off + 119, 110) in
+  let u15 = wgk_sb(b, off + 120, 116) | wgk_sb(b, off + 121, 111) | wgk_sb(b, off + 122, 114) | wgk_sb(b, off + 123, 121) | wgk_sb(b, off + 124, 95) | wgk_sb(b, off + 125, 115) | wgk_sb(b, off + 126, 116) | wgk_sb(b, off + 127, 97) in
+  let u16 = wgk_sb(b, off + 128, 116) | wgk_sb(b, off + 129, 95) | wgk_sb(b, off + 130, 101) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 114) | wgk_sb(b, off + 133, 111) | wgk_sb(b, off + 134, 114) | wgk_sb(b, off + 135, 115) in
+  let u17 = wgk_sb(b, off + 136, 34) | wgk_sb(b, off + 137, 58) | wgk_sb(b, off + 138, 48) | wgk_sb(b, off + 139, 125) in
+  140 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
+
+effect(mmap)
+/// Selftest fixture 6.
+fn sc_st_j6(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
+  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
+  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
+  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
+  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
+  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
+  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
+  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
+  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
+  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
+  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
+  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 116) | wgk_sb(b, off + 106, 97) | wgk_sb(b, off + 107, 114) | wgk_sb(b, off + 108, 103) | wgk_sb(b, off + 109, 101) | wgk_sb(b, off + 110, 116) | wgk_sb(b, off + 111, 101) in
+  let u14 = wgk_sb(b, off + 112, 100) | wgk_sb(b, off + 113, 45) | wgk_sb(b, off + 114, 111) | wgk_sb(b, off + 115, 114) | wgk_sb(b, off + 116, 45) | wgk_sb(b, off + 117, 100) | wgk_sb(b, off + 118, 114) | wgk_sb(b, off + 119, 121) in
+  let u15 = wgk_sb(b, off + 120, 45) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 117) | wgk_sb(b, off + 123, 110) | wgk_sb(b, off + 124, 34) | wgk_sb(b, off + 125, 44) | wgk_sb(b, off + 126, 34) | wgk_sb(b, off + 127, 105) in
+  let u16 = wgk_sb(b, off + 128, 110) | wgk_sb(b, off + 129, 118) | wgk_sb(b, off + 130, 101) | wgk_sb(b, off + 131, 110) | wgk_sb(b, off + 132, 116) | wgk_sb(b, off + 133, 111) | wgk_sb(b, off + 134, 114) | wgk_sb(b, off + 135, 121) in
+  let u17 = wgk_sb(b, off + 136, 95) | wgk_sb(b, off + 137, 115) | wgk_sb(b, off + 138, 116) | wgk_sb(b, off + 139, 97) | wgk_sb(b, off + 140, 116) | wgk_sb(b, off + 141, 95) | wgk_sb(b, off + 142, 101) | wgk_sb(b, off + 143, 114) in
+  let u18 = wgk_sb(b, off + 144, 114) | wgk_sb(b, off + 145, 111) | wgk_sb(b, off + 146, 114) | wgk_sb(b, off + 147, 115) | wgk_sb(b, off + 148, 34) | wgk_sb(b, off + 149, 58) | wgk_sb(b, off + 150, 48) | wgk_sb(b, off + 151, 125) in
+  152 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17 | u18) & 0);
+
+effect(mmap)
+/// Selftest fixture 7.
+fn sc_st_j7(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
+  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
+  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
+  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
+  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
+  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
+  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
+  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
+  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
+  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
+  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
+  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 103) | wgk_sb(b, off + 106, 108) | wgk_sb(b, off + 107, 111) | wgk_sb(b, off + 108, 98) | wgk_sb(b, off + 109, 97) | wgk_sb(b, off + 110, 108) | wgk_sb(b, off + 111, 34) in
+  let u14 = wgk_sb(b, off + 112, 44) | wgk_sb(b, off + 113, 34) | wgk_sb(b, off + 114, 105) | wgk_sb(b, off + 115, 110) | wgk_sb(b, off + 116, 118) | wgk_sb(b, off + 117, 101) | wgk_sb(b, off + 118, 110) | wgk_sb(b, off + 119, 116) in
+  let u15 = wgk_sb(b, off + 120, 111) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 121) | wgk_sb(b, off + 123, 95) | wgk_sb(b, off + 124, 115) | wgk_sb(b, off + 125, 116) | wgk_sb(b, off + 126, 97) | wgk_sb(b, off + 127, 116) in
+  let u16 = wgk_sb(b, off + 128, 95) | wgk_sb(b, off + 129, 101) | wgk_sb(b, off + 130, 114) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 111) | wgk_sb(b, off + 133, 114) | wgk_sb(b, off + 134, 115) | wgk_sb(b, off + 135, 34) in
+  let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 49) | wgk_sb(b, off + 138, 125) in
+  139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
+
+effect(mmap)
+/// Selftest track 3.
+fn sc_st_tr3(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 119) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 107) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 112) in
+  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 110) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 101) | wgk_sb(b, off + 20, 100) | wgk_sb(b, off + 21, 34) | wgk_sb(b, off + 22, 58) | wgk_sb(b, off + 23, 123) in
+  let u3 = wgk_sb(b, off + 24, 34) | wgk_sb(b, off + 25, 105) | wgk_sb(b, off + 26, 110) | wgk_sb(b, off + 27, 118) | wgk_sb(b, off + 28, 101) | wgk_sb(b, off + 29, 110) | wgk_sb(b, off + 30, 116) | wgk_sb(b, off + 31, 111) in
+  let u4 = wgk_sb(b, off + 32, 114) | wgk_sb(b, off + 33, 121) | wgk_sb(b, off + 34, 95) | wgk_sb(b, off + 35, 102) | wgk_sb(b, off + 36, 105) | wgk_sb(b, off + 37, 110) | wgk_sb(b, off + 38, 103) | wgk_sb(b, off + 39, 101) in
+  let u5 = wgk_sb(b, off + 40, 114) | wgk_sb(b, off + 41, 112) | wgk_sb(b, off + 42, 114) | wgk_sb(b, off + 43, 105) | wgk_sb(b, off + 44, 110) | wgk_sb(b, off + 45, 116) | wgk_sb(b, off + 46, 34) | wgk_sb(b, off + 47, 58) in
+  let u6 = wgk_sb(b, off + 48, 34) | wgk_sb(b, off + 49, 97) | wgk_sb(b, off + 50, 98) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 34) | wgk_sb(b, off + 53, 44) | wgk_sb(b, off + 54, 34) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 97) | wgk_sb(b, off + 57, 115) | wgk_sb(b, off + 58, 116) | wgk_sb(b, off + 59, 95) | wgk_sb(b, off + 60, 109) | wgk_sb(b, off + 61, 97) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 107) in
+  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 114) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 58) | wgk_sb(b, off + 68, 34) | wgk_sb(b, off + 69, 116) | wgk_sb(b, off + 70, 50) | wgk_sb(b, off + 71, 34) in
+  let u9 = wgk_sb(b, off + 72, 44) | wgk_sb(b, off + 73, 34) | wgk_sb(b, off + 74, 122) | wgk_sb(b, off + 75, 101) | wgk_sb(b, off + 76, 114) | wgk_sb(b, off + 77, 111) | wgk_sb(b, off + 78, 95) | wgk_sb(b, off + 79, 115) in
+  let u10 = wgk_sb(b, off + 80, 116) | wgk_sb(b, off + 81, 114) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 97) | wgk_sb(b, off + 84, 107) | wgk_sb(b, off + 85, 34) | wgk_sb(b, off + 86, 58) | wgk_sb(b, off + 87, 50) in
+  let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
+  90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
+
+effect(mmap)
+/// Selftest track 4.
+fn sc_st_tr4(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 119) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 107) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 112) in
+  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 110) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 101) | wgk_sb(b, off + 20, 100) | wgk_sb(b, off + 21, 34) | wgk_sb(b, off + 22, 58) | wgk_sb(b, off + 23, 123) in
+  let u3 = wgk_sb(b, off + 24, 34) | wgk_sb(b, off + 25, 105) | wgk_sb(b, off + 26, 110) | wgk_sb(b, off + 27, 118) | wgk_sb(b, off + 28, 101) | wgk_sb(b, off + 29, 110) | wgk_sb(b, off + 30, 116) | wgk_sb(b, off + 31, 111) in
+  let u4 = wgk_sb(b, off + 32, 114) | wgk_sb(b, off + 33, 121) | wgk_sb(b, off + 34, 95) | wgk_sb(b, off + 35, 102) | wgk_sb(b, off + 36, 105) | wgk_sb(b, off + 37, 110) | wgk_sb(b, off + 38, 103) | wgk_sb(b, off + 39, 101) in
+  let u5 = wgk_sb(b, off + 40, 114) | wgk_sb(b, off + 41, 112) | wgk_sb(b, off + 42, 114) | wgk_sb(b, off + 43, 105) | wgk_sb(b, off + 44, 110) | wgk_sb(b, off + 45, 116) | wgk_sb(b, off + 46, 34) | wgk_sb(b, off + 47, 58) in
+  let u6 = wgk_sb(b, off + 48, 34) | wgk_sb(b, off + 49, 97) | wgk_sb(b, off + 50, 98) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 34) | wgk_sb(b, off + 53, 44) | wgk_sb(b, off + 54, 34) | wgk_sb(b, off + 55, 108) in
+  let u7 = wgk_sb(b, off + 56, 97) | wgk_sb(b, off + 57, 115) | wgk_sb(b, off + 58, 116) | wgk_sb(b, off + 59, 95) | wgk_sb(b, off + 60, 109) | wgk_sb(b, off + 61, 97) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 107) in
+  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 114) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 58) | wgk_sb(b, off + 68, 34) | wgk_sb(b, off + 69, 116) | wgk_sb(b, off + 70, 51) | wgk_sb(b, off + 71, 34) in
+  let u9 = wgk_sb(b, off + 72, 44) | wgk_sb(b, off + 73, 34) | wgk_sb(b, off + 74, 122) | wgk_sb(b, off + 75, 101) | wgk_sb(b, off + 76, 114) | wgk_sb(b, off + 77, 111) | wgk_sb(b, off + 78, 95) | wgk_sb(b, off + 79, 115) in
+  let u10 = wgk_sb(b, off + 80, 116) | wgk_sb(b, off + 81, 114) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 97) | wgk_sb(b, off + 84, 107) | wgk_sb(b, off + 85, 34) | wgk_sb(b, off + 86, 58) | wgk_sb(b, off + 87, 50) in
+  let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
+  90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
+
+effect(mmap)
+/// Selftest bad flag.
+fn sc_st_badflag(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 45) | wgk_sb(b, off + 1, 45) | wgk_sb(b, off + 2, 115) | wgk_sb(b, off + 3, 116) | wgk_sb(b, off + 4, 111) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 103) in
+  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 114) in
+  let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 110) | wgk_sb(b, off + 19, 99) | wgk_sb(b, off + 20, 101) | wgk_sb(b, off + 21, 120) in
+  22 + ((u0 | u1 | u2) & 0);
+
+
+effect(write)
+/// Emits fail-closed rc=64 error for malformed --storage-convergence CLI arguments.
+fn sc_emit_bad_args() -> int =
+  let u = sys_write(2, "STORAGE_CONVERGENCE=BAD_ARGS\n", 29) in
+  64 + (u & 0);
+
+effect(mmap)
+/// Copies argv[idx] into dst (max 4095 bytes) and NUL-terminates; returns length.
+fn sc_argv_copy(idx:int, dst:int) -> int =
+  let i = wgk_s32(dst, 4096, 0) in
+  let _w = while (wgk_g32(dst, 4096) < 4095) {
+    let k = wgk_g32(dst, 4096) in
+    let c = cli_argv_byte(idx, k) & 255 in
+    let _s = wgk_sb(dst, k, c) in
+    (c == 0) ? wgk_s32(dst, 4096, 4096 + k) : wgk_s32(dst, 4096, k + 1)
+  } in
+  let raw = wgk_g32(dst, 4096) in
+  let len = raw >= 4096 ? (raw - 4096) : raw in
+  let _z = wgk_sb(dst, len, 0) in
+  len + ((i + _w + _z) & 0);
+
+effect(mmap)
+/// Checks whether two byte slices p[0..n) and s[0..slen) are identical.
+fn sc_eq_buf(p:int, n:int, s:int, slen:int, tmp:int) -> int =
+  n != slen ? 0 : (
+    let _a = wgk_s32(tmp, 0, 0) in
+    let _b = wgk_s32(tmp, 4, 0) in
+    let _w = while (wgk_g32(tmp, 0) < n && wgk_g32(tmp, 4) == 0) {
+      let i = wgk_g32(tmp, 0) in
+      (wgk_ub(p, i) != wgk_ub(s, i)) ? wgk_s32(tmp, 4, 1) : wgk_s32(tmp, 0, i + 1)
+    } in
+    (wgk_g32(tmp, 4) == 0 ? 1 : 0) + ((_a + _b + _w) & 0)
+  );
+
+effect(mmap)
+fn sc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+
+effect(mmap)
+/// Copies len bytes from src into dst and NUL-terminates (capped at max-1).
+fn sc_copy_bytes(dst:int, src:int, len:int, max:int, tmp:int) -> int =
+  let n = len < (max - 1) ? len : (max - 1) in
+  let n2 = n > 0 ? n : 0 in
+  let _a = wgk_s32(tmp, 0, 0) in
+  let _w = while (wgk_g32(tmp, 0) < n2) {
+    let i = wgk_g32(tmp, 0) in
+    let _s = wgk_sb(dst, i, wgk_ub(src, i)) in
+    wgk_s32(tmp, 0, i + 1) + (_s & 0)
+  } in
+  let _z = wgk_sb(dst, n2, 0) in
+  n2 + ((_a + _w + _z) & 0);
+
+effect(mmap)
+/// Appends a single byte into dst at pos if pos < max-1; returns next pos.
+fn sc_put_b(dst:int, pos:int, max:int, ch:int) -> int =
+  pos >= (max - 1) ? pos : (let u = wgk_sb(dst, pos, ch) in pos + 1 + (u & 0));
+
+effect(mmap)
+/// Appends n bytes from src into dst at pos (bounded by max-1); returns next pos.
+fn sc_put_buf(dst:int, pos:int, max:int, src:int, n:int, tmp:int) -> int =
+  let room = (max - 1) - pos in
+  let take = n < room ? n : room in
+  let t2 = take > 0 ? take : 0 in
+  let _a = wgk_s32(tmp, 0, 0) in
+  let _w = while (wgk_g32(tmp, 0) < t2) {
+    let i = wgk_g32(tmp, 0) in
+    let _s = wgk_sb(dst, pos + i, wgk_ub(src, i)) in
+    wgk_s32(tmp, 0, i + 1) + (_s & 0)
+  } in
+  (pos + t2) + ((_a + _w) & 0);
+
+effect(mmap)
+/// Appends non-negative integer v as decimal ASCII into dst at pos.
+fn sc_put_u64(dst:int, pos:int, max:int, v:int, tmp:int) -> int =
+  let nv = v < 0 ? 0 : v in
+  nv == 0 ? sc_put_b(dst, pos, max, 48) : (
+    let _a = wgk_s32(tmp, 0, nv) in
+    let _b = wgk_s32(tmp, 4, 0) in
+    let _w1 = while (wgk_g32(tmp, 0) > 0 && wgk_g32(tmp, 4) < 20) {
+      let q = wgk_g32(tmp, 0) in
+      let d = wgk_g32(tmp, 4) in
+      let _s = wgk_sb(tmp, 16 + d, 48 + (q % 10)) in
+      wgk_s32(tmp, 0, q / 10) + wgk_s32(tmp, 4, d + 1) + (_s & 0)
+    } in
+    let cnt = wgk_g32(tmp, 4) in
+    (pos + cnt) >= max ? pos : (
+      let _c = wgk_s32(tmp, 0, 0) in
+      let _w2 = while (wgk_g32(tmp, 0) < cnt) {
+        let i = wgk_g32(tmp, 0) in
+        let _s = wgk_sb(dst, pos + i, wgk_ub(tmp, 16 + cnt - 1 - i)) in
+        wgk_s32(tmp, 0, i + 1) + (_s & 0)
+      } in
+      (pos + cnt) + ((_a + _b + _w1 + _c + _w2) & 0)
+    )
+  );
+
+effect(mmap)
+/// Appends `"key":val` (with leading comma if cnt > 0) into a JSON object buffer.
+fn sc_kv_append(dst:int, pos:int, max:int, cnt:int, key:int, klen:int, val:int, tmp:int) -> int =
+  let p0 = cnt > 0 ? sc_put_b(dst, pos, max, 44) : pos in
+  let p1 = sc_put_b(dst, p0, max, 34) in
+  let p2 = sc_put_buf(dst, p1, max, key, klen, tmp) in
+  let p3 = sc_put_b(dst, p2, max, 34) in
+  let p4 = sc_put_b(dst, p3, max, 58) in
+  sc_put_u64(dst, p4, max, val, tmp);
+
+effect(mmap)
+/// Appends `"key"` (with leading comma if cnt > 0) into a JSON array buffer.
+fn sc_arr_append(dst:int, pos:int, max:int, cnt:int, key:int, klen:int, tmp:int) -> int =
+  let p0 = cnt > 0 ? sc_put_b(dst, pos, max, 44) : pos in
+  let p1 = sc_put_b(dst, p0, max, 34) in
+  let p2 = sc_put_buf(dst, p1, max, key, klen, tmp) in
+  sc_put_b(dst, p2, max, 34);
+
+effect(mmap)
+/// Finds top-level JSON key in object b[0..len), returning value start offset or -1 if absent.
+fn sc_find_key_val(b:int, len:int, key:int, klen:int, st:int) -> int =
+  // st: 0=pos, 4=depth, 8=instr, 12=esc, 16=res, 20=done, 24=tmp
+  let _i0 = wgk_s32(st, 0, 0) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) in
+  let _i1 = wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0 - 1) | wgk_s32(st, 20, 0) in
+  let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 20) == 0) {
+    let pos = wgk_g32(st, 0) in
+    let c = wgk_ub(b, pos) in
+    let depth = wgk_g32(st, 4) in
+    let instr = wgk_g32(st, 8) in
+    let esc = wgk_g32(st, 12) in
+    esc == 1 ? (wgk_s32(st, 12, 0) + wgk_s32(st, 0, pos + 1)) :
+    instr == 1 ? (
+      c == 92 ? (wgk_s32(st, 12, 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 34 ? (wgk_s32(st, 8, 0) + wgk_s32(st, 0, pos + 1)) :
+      wgk_s32(st, 0, pos + 1)
+    ) :
+    c == 123 ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
+    c == 125 ? (wgk_s32(st, 4, depth > 0 ? depth - 1 : 0) + wgk_s32(st, 0, pos + 1)) :
+    c == 91  ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
+    c == 93  ? (wgk_s32(st, 4, depth > 0 ? depth - 1 : 0) + wgk_s32(st, 0, pos + 1)) :
+    c == 34 ? (
+      (depth == 1 && (pos + 1 + klen) < len && wgk_ub(b, pos + 1 + klen) == 34 && sc_eq_buf(b + pos + 1, klen, key, klen, st + 32) == 1) ? (
+        let _q = wgk_s32(st, 24, pos + 1 + klen + 1) in
+        let _ws1 = while (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) {
+          wgk_s32(st, 24, wgk_g32(st, 24) + 1)
+        } in
+        let aq = wgk_g32(st, 24) in
+        (aq < len && wgk_ub(b, aq) == 58) ? (
+          let _v = wgk_s32(st, 24, aq + 1) in
+          let _ws2 = while (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) {
+            wgk_s32(st, 24, wgk_g32(st, 24) + 1)
+          } in
+          wgk_s32(st, 16, wgk_g32(st, 24)) + wgk_s32(st, 20, 1) + ((_q + _ws1 + _v + _ws2) & 0)
+        ) : (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1) + ((_q + _ws1) & 0))
+      ) : (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1))
+    ) :
+    wgk_s32(st, 0, pos + 1)
+  } in
+  let res = wgk_g32(st, 16) in
+  (res == 4294967295 ? (0 - 1) : res) + ((_i0 + _i1 + _w) & 0);
+
+effect(mmap)
+/// Reads a signed integer JSON field at top level (truncating fractional part), or returns def.
+fn sc_json_int(b:int, len:int, key:int, klen:int, def:int, st:int) -> int =
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || vpos >= len) ? def : (
+    let c0 = wgk_ub(b, vpos) in
+    let neg = c0 == 45 ? 1 : 0 in
+    let dstart = neg == 1 ? (vpos + 1) : vpos in
+    let _a = wgk_s32(st, 0, dstart) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) in
+    let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 4) < 18 && wgk_ub(b, wgk_g32(st, 0)) >= 48 && wgk_ub(b, wgk_g32(st, 0)) <= 57) {
+      let p = wgk_g32(st, 0) in
+      let mag = wgk_g32(st, 8) in
+      wgk_s32(st, 8, (mag * 10) + (wgk_ub(b, p) - 48)) +
+      wgk_s32(st, 4, wgk_g32(st, 4) + 1) +
+      wgk_s32(st, 0, p + 1)
+    } in
+    let nd = wgk_g32(st, 4) in
+    let mag = wgk_g32(st, 8) in
+    nd == 0 ? (def + ((_a + _w) & 0)) : ((neg == 1 ? (0 - mag) : mag) + ((_a + _w) & 0))
+  );
+
+effect(mmap)
+/// Reads a boolean JSON field at top level: returns 1 if literal true, else 0.
+fn sc_json_bool(b:int, len:int, key:int, klen:int, st:int) -> int =
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || (vpos + 4) > len) ? 0 : sc_is_true_4(b + vpos, 4);
+
+effect(mmap)
+/// Reads a JSON string field at top level into dst (NUL-terminated), returning copied length.
+fn sc_json_str(b:int, len:int, key:int, klen:int, dst:int, max:int, st:int) -> int =
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 34) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
+    let _a = wgk_s32(st, 0, 0) in
+    let lim = (len - (vpos + 1)) < (max - 1) ? (len - (vpos + 1)) : (max - 1) in
+    let _w = while (wgk_g32(st, 0) < lim) {
+      let i = wgk_g32(st, 0) in
+      let c = wgk_ub(b, vpos + 1 + i) in
+      (c == 34 || c == 92) ? wgk_s32(st, 0, lim + i + 1) : (
+        let _s = wgk_sb(dst, i, c) in
+        wgk_s32(st, 0, i + 1) + (_s & 0)
+      )
+    } in
+    let raw = wgk_g32(st, 0) in
+    let slen = raw > lim ? (raw - lim - 1) : raw in
+    let _z = wgk_sb(dst, slen, 0) in
+    slen + ((_a + _w + _z) & 0)
+  );
+
+effect(mmap)
+/// Extracts a top-level JSON object value `{...}` for key into dst; returns byte length or 0.
+fn sc_json_obj_slice(b:int, len:int, key:int, klen:int, dst:int, max:int, st:int) -> int =
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 123) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
+    let _i0 = wgk_s32(st, 0, vpos) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
+    let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 16) == 0) {
+      let pos = wgk_g32(st, 0) in
+      let c = wgk_ub(b, pos) in
+      let depth = wgk_g32(st, 4) in
+      let instr = wgk_g32(st, 8) in
+      let esc = wgk_g32(st, 12) in
+      esc == 1 ? (wgk_s32(st, 12, 0) + wgk_s32(st, 0, pos + 1)) :
+      instr == 1 ? (
+        c == 92 ? (wgk_s32(st, 12, 1) + wgk_s32(st, 0, pos + 1)) :
+        c == 34 ? (wgk_s32(st, 8, 0) + wgk_s32(st, 0, pos + 1)) :
+        wgk_s32(st, 0, pos + 1)
+      ) :
+      c == 34 ? (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 123 ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 125 ? (
+        depth <= 1 ? wgk_s32(st, 16, pos + 1) : (wgk_s32(st, 4, depth - 1) + wgk_s32(st, 0, pos + 1))
+      ) :
+      wgk_s32(st, 0, pos + 1)
+    } in
+    let endp = wgk_g32(st, 16) in
+    endp <= vpos ? (let z = wgk_sb(dst, 0, 0) in (_i0 + _w + z) & 0) : sc_copy_bytes(dst, b + vpos, endp - vpos, max, st + 32)
+  );
+
+effect(mmap)
+/// Mirrors exhaustive-convergence.py docker_pending: non-dict JSON (e.g. `[]`) coerces to `{}` (0).
+fn sc_docker_dict_len(b:int, len:int, st:int) -> int =
+  let _p = wgk_s32(st, 0, 0) in
+  let _ws = while (wgk_g32(st, 0) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 0))) == 1) {
+    wgk_s32(st, 0, wgk_g32(st, 0) + 1)
+  } in
+  let p = wgk_g32(st, 0) in
+  (len <= 0 || p >= len || wgk_ub(b, p) != 123) ? ((_p + _ws) & 0) : (
+    let _i0 = wgk_s32(st, 0, 0) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
+    let _w = while (wgk_g32(st, 0) < len) {
+      let pos = wgk_g32(st, 0) in
+      let c = wgk_ub(b, pos) in
+      let depth = wgk_g32(st, 4) in
+      let instr = wgk_g32(st, 8) in
+      let esc = wgk_g32(st, 12) in
+      esc == 1 ? (wgk_s32(st, 12, 0) + wgk_s32(st, 0, pos + 1)) :
+      instr == 1 ? (
+        c == 92 ? (wgk_s32(st, 12, 1) + wgk_s32(st, 0, pos + 1)) :
+        c == 34 ? (wgk_s32(st, 8, 0) + wgk_s32(st, 0, pos + 1)) :
+        wgk_s32(st, 0, pos + 1)
+      ) :
+      c == 34 ? (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 123 ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 125 ? (wgk_s32(st, 4, depth > 0 ? depth - 1 : 0) + wgk_s32(st, 0, pos + 1)) :
+      c == 91  ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
+      c == 93  ? (wgk_s32(st, 4, depth > 0 ? depth - 1 : 0) + wgk_s32(st, 0, pos + 1)) :
+      (c == 58 && depth == 1) ? (wgk_s32(st, 16, wgk_g32(st, 16) + 1) + wgk_s32(st, 0, pos + 1)) :
+      wgk_s32(st, 0, pos + 1)
+    } in
+    wgk_g32(st, 16) + ((_p + _ws + _i0 + _w) & 0)
+  );
+
+effect(mmap)
+/// Builds `<dir>/<fname>\0` into dst (max 1536 bytes); returns length or -1 on overflow.
+fn sc_join_path(dir:int, dlen:int, fname:int, flen:int, dst:int, tmp:int) -> int =
+  (dlen <= 0 || flen <= 0 || (dlen + 1 + flen) >= 1535) ? (0 - 1) : (
+    let p0 = sc_copy_bytes(dst, dir, dlen, 1536, tmp) in
+    let p1 = wgk_ub(dst, p0 - 1) == 47 ? p0 : sc_put_b(dst, p0, 1536, 47) in
+    let p2 = sc_put_buf(dst, p1, 1536, fname, flen, tmp) in
+    let u = wgk_sb(dst, p2, 0) in
+    p2 + (u & 0)
+  );
+
+effect(fs_rw)
+/// Reads up to max-1 bytes from path into dst and NUL-terminates; returns length or -1 on error.
+fn sc_read_file(path:int, dst:int, max:int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  fd < 0 ? (let u = wgk_sb(dst, 0, 0) in (0 - 1) + (u & 0)) : (
+    let n1 = sys_read(fd, dst, max - 1) in
+    let n1ok = n1 > 0 ? n1 : 0 in
+    let n2 = (n1ok > 0 && n1ok < (max - 1)) ? sys_read(fd, dst + n1ok, (max - 1) - n1ok) : 0 in
+    let tot = n1ok + (n2 > 0 ? n2 : 0) in
+    let cl = sys_close(fd) in
+    let z = wgk_sb(dst, tot, 0) in
+    tot + ((cl + z) & 0)
+  );
+
+effect(mmap)
+/// Evaluates a single sweep JSON against previous track JSON (REQUIRED_ZERO_STREAK=3).
+/// Returns packed: known | (converged << 1) | (complete << 2) | (streak << 8) | (value << 24).
+fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, name:int, nlen:int, sc:int) -> int =
+  let scan_st = sc + 61600 in
+  let m = sc + 62464 in
+  let fp = sc + 62720 in
+  let old_m = sc + 62976 in
+  let old_fp = sc + 63232 in
+  let ws_sub = sc + 63488 in
+  let scope_b = sc + 65400 in
+  let kb = sc + 92160 in
+  let k0l = sc_w_k_del_bytes(kb, 0) in
+  let v0 = sc_json_int(buf, blen, kb, k0l, 0 - 1, scan_st) in
+  let k1l = sc_w_k_freed_bytes(kb, 0) in
+  let val = v0 >= 0 ? v0 : sc_json_int(buf, blen, kb, k1l, 0 - 1, scan_st) in
+  let k2l = sc_w_k_gen_utc(kb, 0) in
+  let m0 = sc_json_str(buf, blen, kb, k2l, m, 255, scan_st) in
+  let k3l = sc_w_k_upd_utc(kb, 0) in
+  let mlen = m0 > 0 ? m0 : sc_json_str(buf, blen, kb, k3l, m, 255, scan_st) in
+  let k4l = sc_w_k_inv_fp(kb, 0) in
+  let fplen = sc_json_str(buf, blen, kb, k4l, fp, 255, scan_st) in
+  let k5l = sc_w_k_inv_ok(kb, 0) in
+  let inv_ok = sc_json_bool(buf, blen, kb, k5l, scan_st) in
+  let complete = (inv_ok == 1 && fplen > 0) ? 1 : 0 in
+  let k6l = sc_w_k_scope(kb, 0) in
+  let sclen = sc_json_str(buf, blen, kb, k6l, scope_b, 64, scan_st) in
+  let scope_bad = sc_is_targeted_scope(scope_b, sclen) in
+  let k7l = sc_w_k_stat_err(kb, 0) in
+  let stat_err = sc_json_int(buf, blen, kb, k7l, 0, scan_st) in
+  let wlen = sc_json_obj_slice(track, tlen, name, nlen, ws_sub, 1900, scan_st) in
+  let k8l = sc_w_k_zstreak(kb, 0) in
+  let old_streak = wlen > 0 ? sc_json_int(ws_sub, wlen, kb, k8l, 0, scan_st) : 0 in
+  let k9l = sc_w_k_inv_fp(kb, 0) in
+  let old_fplen = wlen > 0 ? sc_json_str(ws_sub, wlen, kb, k9l, old_fp, 255, scan_st) : 0 in
+  let k10l = sc_w_k_last_m(kb, 0) in
+  let old_mlen = wlen > 0 ? sc_json_str(ws_sub, wlen, kb, k10l, old_m, 255, scan_st) : 0 in
+  let fp_same = sc_eq_buf(fp, fplen, old_fp, old_fplen, scan_st + 32) in
+  let m_same = sc_eq_buf(m, mlen, old_m, old_mlen, scan_st + 32) in
+  let reset = (fplen == 0 || fp_same == 0 || val != 0 || scope_bad == 1 || stat_err > 0) ? 1 : 0 in
+  let s0 = reset == 1 ? 0 : old_streak in
+  let s1 = (complete == 1 && val == 0 && mlen > 0 && m_same == 0) ? (s0 + 1) : s0 in
+  let conv = (complete == 1 && val == 0 && s1 >= 3) ? 1 : 0 in
+  let known = val >= 0 ? 1 : 0 in
+  known | (conv << 1) | (complete << 2) | (s1 << 8) | ((val >= 0 ? val : 0) << 24);
+
+effect(mmap)
+/// Records a hard backlog result into hard_nonzero / hard_unknown / all_hard_ok state.
+fn sc_record_hard(st:int, hnz:int, huk:int, name:int, nlen:int, val:int) -> int =
+  val < 0 ? (
+    let p = wgk_g32(st, 8) in
+    let c = wgk_g32(st, 24) in
+    let np = sc_arr_append(huk, p, 2048, c, name, nlen, st + 64) in
+    (wgk_s32(st, 8, np) + wgk_s32(st, 24, c + 1) + wgk_s32(st, 16, 0)) & 0
+  ) :
+  val > 0 ? (
+    let p = wgk_g32(st, 4) in
+    let c = wgk_g32(st, 28) in
+    let np = sc_kv_append(hnz, p, 2048, c, name, nlen, val, st + 64) in
+    (wgk_s32(st, 4, np) + wgk_s32(st, 28, c + 1) + wgk_s32(st, 16, 0)) & 0
+  ) : 0;
+
+effect(mmap)
+/// Records a sweep evaluation into sweeps_pending / all_swp_ok state.
+fn sc_record_sweep(st:int, swp:int, name:int, nlen:int, packed:int) -> int =
+  let known = packed & 1 in
+  let conv = (packed >> 1) & 1 in
+  let val = packed >> 24 in
+  (known == 1 && conv == 0) ? (
+    let p = wgk_g32(st, 12) in
+    let c = wgk_g32(st, 32) in
+    let np = sc_kv_append(swp, p, 2048, c, name, nlen, val, st + 64) in
+    (wgk_s32(st, 12, np) + wgk_s32(st, 32, c + 1) + wgk_s32(st, 20, 0)) & 0
+  ) : (known == 0 ? wgk_s32(st, 20, 0) : 0);
+
+effect(fs_rw)
+/// Reads 9 JSON inputs + track JSON from dir (read-only) and prints compact convergence JSON to stdout.
+fn sc_run_dir(sc:int, dir:int, dlen:int) -> int =
+  let path = sc + 1024 in
+  let buf = sc + 4096 in
+  let track = sc + 36864 in
+  let out = sc + 53248 in
+  let st = sc + 61440 in
+  let scan_st = sc + 61600 in
+  let tmp = sc + 61800 in
+  let hnz = sc + 86016 in
+  let huk = sc + 88064 in
+  let swp = sc + 90112 in
+  let kb = sc + 92160 in
+  let nb = sc + 92416 in
+  let fb = sc + 92672 in
+  let ui = wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) |
+           wgk_s32(st, 16, 1) | wgk_s32(st, 20, 1) |
+           wgk_s32(st, 24, 0) | wgk_s32(st, 28, 0) | wgk_s32(st, 32, 0) in
+  let ft = sc_w_f_track(fb, 0) in
+  let _tp = sc_join_path(dir, dlen, fb, ft, path, tmp) in
+  let tlen = _tp > 0 ? sc_read_file(path, track, 16384) : 0 in
+  let tlen_ok = tlen > 0 ? tlen : 0 in
+  // 1. github_local_salvage
+  let f1 = sc_w_f_gh(fb, 0) in
+  let _p1 = sc_join_path(dir, dlen, fb, f1, path, tmp) in
+  let n1 = _p1 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k1 = sc_w_k_rem_dirs(kb, 0) in
+  let v1 = n1 > 0 ? sc_json_int(buf, n1, kb, k1, 0 - 1, scan_st) : (0 - 1) in
+  let nn1 = sc_w_n_gh(nb, 0) in
+  let u1 = sc_record_hard(st, hnz, huk, nb, nn1, v1) in
+  // 2. trading_public_data
+  let f2 = sc_w_f_tr(fb, 0) in
+  let _p2 = sc_join_path(dir, dlen, fb, f2, path, tmp) in
+  let n2 = _p2 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k2a = sc_w_k_cand_cnt(kb, 0) in
+  let v2a = n2 > 0 ? sc_json_int(buf, n2, kb, k2a, 0 - 1, scan_st) : (0 - 1) in
+  let k2b = sc_w_k_bl_cnt(kb, 0) in
+  let v2 = v2a >= 0 ? v2a : (n2 > 0 ? sc_json_int(buf, n2, kb, k2b, 0 - 1, scan_st) : (0 - 1)) in
+  let nn2 = sc_w_n_tr(nb, 0) in
+  let u2 = sc_record_hard(st, hnz, huk, nb, nn2, v2) in
+  // 3. myvpn_direct
+  let f3 = sc_w_f_md(fb, 0) in
+  let _p3 = sc_join_path(dir, dlen, fb, f3, path, tmp) in
+  let n3 = _p3 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k3a = sc_w_k_cand_cnt(kb, 0) in
+  let v3c0 = n3 > 0 ? sc_json_int(buf, n3, kb, k3a, 0 - 1, scan_st) : (0 - 1) in
+  let k3b = sc_w_k_dir_cnt(kb, 0) in
+  let v3c = v3c0 >= 0 ? v3c0 : (n3 > 0 ? sc_json_int(buf, n3, kb, k3b, 0 - 1, scan_st) : (0 - 1)) in
+  let k3d = sc_w_k_deleted(kb, 0) in
+  let v3d = n3 > 0 ? sc_json_int(buf, n3, kb, k3d, 0, scan_st) : 0 in
+  let v3 = v3c >= 0 ? ((v3c - v3d) > 0 ? (v3c - v3d) : 0) : (0 - 1) in
+  let nn3 = sc_w_n_md(nb, 0) in
+  let u3 = sc_record_hard(st, hnz, huk, nb, nn3, v3) in
+  // 4. myvpn_recovery
+  let f4 = sc_w_f_mr(fb, 0) in
+  let _p4 = sc_join_path(dir, dlen, fb, f4, path, tmp) in
+  let n4 = _p4 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k4a = sc_w_k_cand_cnt(kb, 0) in
+  let v4a = n4 > 0 ? sc_json_int(buf, n4, kb, k4a, 0 - 1, scan_st) : (0 - 1) in
+  let k4b = sc_w_k_rec_cnt(kb, 0) in
+  let v4 = v4a >= 0 ? v4a : (n4 > 0 ? sc_json_int(buf, n4, kb, k4b, 0 - 1, scan_st) : (0 - 1)) in
+  let nn4 = sc_w_n_mr(nb, 0) in
+  let u4 = sc_record_hard(st, hnz, huk, nb, nn4, v4) in
+  // 5. myvpn_source_vault
+  let f5 = sc_w_f_ms(fb, 0) in
+  let _p5 = sc_join_path(dir, dlen, fb, f5, path, tmp) in
+  let n5 = _p5 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k5 = sc_w_k_rem_cand(kb, 0) in
+  let v5 = n5 > 0 ? sc_json_int(buf, n5, kb, k5, 0 - 1, scan_st) : (0 - 1) in
+  let nn5 = sc_w_n_ms(nb, 0) in
+  let u5 = sc_record_hard(st, hnz, huk, nb, nn5, v5) in
+  // 6. myvpn_dataset_vault
+  let f6 = sc_w_f_mv(fb, 0) in
+  let _p6 = sc_join_path(dir, dlen, fb, f6, path, tmp) in
+  let n6 = _p6 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let k6 = sc_w_k_rem_cand(kb, 0) in
+  let v6 = n6 > 0 ? sc_json_int(buf, n6, kb, k6, 0 - 1, scan_st) : (0 - 1) in
+  let nn6 = sc_w_n_mv(nb, 0) in
+  let u6 = sc_record_hard(st, hnz, huk, nb, nn6, v6) in
+  // 7. docker_pending
+  let f7 = sc_w_f_dk(fb, 0) in
+  let _p7 = sc_join_path(dir, dlen, fb, f7, path, tmp) in
+  let n7 = _p7 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let v7 = n7 > 0 ? sc_docker_dict_len(buf, n7, scan_st) : 0 in
+  let nn7 = sc_w_n_dk(nb, 0) in
+  let u7 = sc_record_hard(st, hnz, huk, nb, nn7, v7) in
+  // 8. workspace_stale
+  let f8 = sc_w_f_ws(fb, 0) in
+  let _p8 = sc_join_path(dir, dlen, fb, f8, path, tmp) in
+  let n8 = _p8 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let nn8 = sc_w_n_ws(nb, 0) in
+  let s8 = sc_eval_sweep(buf, n8 > 0 ? n8 : 0, track, tlen_ok, nb, nn8, sc) in
+  let u8 = sc_record_sweep(st, swp, nb, nn8, s8) in
+  // 9. workspace_generated
+  let f9 = sc_w_f_wg(fb, 0) in
+  let _p9 = sc_join_path(dir, dlen, fb, f9, path, tmp) in
+  let n9 = _p9 > 0 ? sc_read_file(path, buf, 32768) : 0 in
+  let nn9 = sc_w_n_wg(nb, 0) in
+  let s9 = sc_eval_sweep(buf, n9 > 0 ? n9 : 0, track, tlen_ok, nb, nn9, sc) in
+  let u9 = sc_record_sweep(st, swp, nb, nn9, s9) in
+  let safe = (wgk_g32(st, 16) == 1 && wgk_g32(st, 20) == 1) ? 1 : 0 in
+  let q0 = sc_app_hdr(out, 0) in
+  let q1 = sc_put_buf(out, q0, 8192, hnz, wgk_g32(st, 4), tmp) in
+  let q2 = sc_app_mid1(out, q1) in
+  let q3 = sc_put_buf(out, q2, 8192, huk, wgk_g32(st, 8), tmp) in
+  let q4 = safe == 1 ? sc_app_safe_t(out, q3) : sc_app_safe_f(out, q3) in
+  let q5 = sc_put_buf(out, q4, 8192, swp, wgk_g32(st, 12), tmp) in
+  let q6 = sc_app_end(out, q5) in
+  let uw = sys_write(1, out, q6) in
+  sys_exit(((ui + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + uw) & 0));
+
+effect(write, mmap)
+/// Runs 8 offline self-tests for JSON parsing, docker dict length, sweep streak machine, and strict CLI flags.
+fn sc_selftest() -> int =
+  let sc = sys_mmap_rw(131072) in
+  let scan_st = sc + 61600 in
+  let tb = sc + 77824 in
+  let tr3 = sc + 36864 in
+  let kb = sc + 92160 in
+  let nb = sc + 92416 in
+  // Case 1: backlog int parsing (present ignores nested key, missing returns -1)
+  let n1 = sc_st_j1(tb, 0) in
+  let k1 = sc_w_k_rem_dirs(kb, 0) in
+  let c1 = sc_json_int(tb, n1, kb, k1, 0 - 1, scan_st) in
+  let k1m = sc_w_k_deleted(kb, 0) in
+  let c1m = sc_json_int(tb, n1, kb, k1m, 0 - 1, scan_st) in
+  // Case 2: docker_pending [] -> 0 and {"a":1,"b":2} -> 2
+  let u2a = wgk_sb(tb, 0, 91) | wgk_sb(tb, 1, 93) in
+  let c2a = sc_docker_dict_len(tb, 2 + (u2a & 0), scan_st) in
+  let n2b = sc_st_j2b(tb, 0) in
+  let c2b = sc_docker_dict_len(tb, n2b, scan_st) in
+  // Case 3: sweep converges on streak 2->3 with complete=true, value=0, new marker, same fp
+  let nnw = sc_w_n_wg(nb, 0) in
+  let n3 = sc_st_j3(tb, 0) in
+  let tn3 = sc_st_tr3(tr3, 0) in
+  let p3 = sc_eval_sweep(tb, n3, tr3, tn3, nb, nnw, sc) in
+  let c3_conv = (p3 >> 1) & 1 in
+  let c3_streak = (p3 >> 8) & 255 in
+  // Case 4: same marker does NOT increment streak (2->2, not converged)
+  let tn4 = sc_st_tr4(tr3, 0) in
+  let p4 = sc_eval_sweep(tb, n3, tr3, tn4, nb, nnw, sc) in
+  let c4_conv = (p4 >> 1) & 1 in
+  let c4_streak = (p4 >> 8) & 255 in
+  // Case 5: incomplete inventory resets streak to 0
+  let n5 = sc_st_j5(tb, 0) in
+  let p5 = sc_eval_sweep(tb, n5, tr3, tn3, nb, nnw, sc) in
+  let c5_conv = (p5 >> 1) & 1 in
+  // Case 6: targeted-or-dry-run resets streak 2->0 (then +1 for complete+zero+new_marker = 1)
+  let tn6 = sc_st_tr3(tr3, 0) in
+  let n6 = sc_st_j6(tb, 0) in
+  let p6 = sc_eval_sweep(tb, n6, tr3, tn6, nb, nnw, sc) in
+  let c6_streak = (p6 >> 8) & 255 in
+  // Case 7: inventory_stat_errors > 0 resets streak 2->0 (then +1 = 1)
+  let n7 = sc_st_j7(tb, 0) in
+  let p7 = sc_eval_sweep(tb, n7, tr3, tn6, nb, nnw, sc) in
+  let c7_streak = (p7 >> 8) & 255 in
+  // Case 8: strict flag match rejects suffix
+  let nbf = sc_st_badflag(kb, 0) in
+  let fb = sc_is_sc_flag(kb, nbf) in
+  let ok = (c1 == 7 && c1m == (0 - 1) && c2a == 0 && c2b == 2 &&
+            c3_conv == 1 && c3_streak == 3 && c4_conv == 0 && c4_streak == 2 &&
+            c5_conv == 0 && c6_streak == 1 && c7_streak == 1 && fb == 0) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "STORAGE_CONVERGENCE_SELFTEST=PASS cases=8/8\n", 44) in sys_exit(uw & 0)) :
+            (let uw = sys_write(2, "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
+
+effect(fs_rw)
+/// Dispatches `--storage-convergence --dry-run [--check-dir <dir>]` with fail-closed rc=64.
+fn sc_cli(argc:int) -> int =
+  let sc = sys_mmap_rw(131072) in
+  let arg2 = sc + 65536 in
+  let arg3 = sc + 69632 + 128 in
+  let arg4 = sc + 73728 + 256 in
+  argc == 3 ? (
+    let a2l = sc_argv_copy(2, arg2) in
+    sc_is_dryrun_flag(arg2, a2l) == 1 ? (
+      let dl = sc_w_def_dir(sc, 0) in
+      let z = wgk_sb(sc, dl, 0) in
+      sc_run_dir(sc, sc, dl + (z & 0))
+    ) : sc_emit_bad_args()
+  ) :
+  argc == 5 ? (
+    let a2l = sc_argv_copy(2, arg2) in
+    let a3l = sc_argv_copy(3, arg3) in
+    let a4l = sc_argv_copy(4, arg4) in
+    (sc_is_dryrun_flag(arg2, a2l) == 1 && sc_is_check_dir_flag(arg3, a3l) == 1 && a4l > 0 && a4l < 1020) ?
+      sc_run_dir(sc, arg4, a4l) :
+    (sc_is_check_dir_flag(arg2, a2l) == 1 && a3l > 0 && a3l < 1020 && sc_is_dryrun_flag(arg4, a4l) == 1) ?
+      sc_run_dir(sc, arg3, a3l) :
+      sc_emit_bad_args()
+  ) : sc_emit_bad_args();
+
+effect(mmap)
+fn sc_match_arg1_is_selftest() -> int =
+  let b = sys_mmap_rw(8192) in
+  let n = sc_argv_copy(1, b) in
+  sc_is_selftest_flag(b, n);
+
+effect(mmap)
+fn sc_match_arg1_is_sc() -> int =
+  let b = sys_mmap_rw(8192) in
+  let n = sc_argv_copy(1, b) in
+  sc_is_sc_flag(b, n);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest]\n", 126) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest]\n", 211) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
   (ac == 2 && wgk_is_stdin(1) == 1) ? wgk_run_stdin() :
   (ac == 2 && wgk_is_sg_selftest(1) == 1) ? wgk_run_sg_selftest() :
+  (sc_match_arg1_is_selftest() == 1) ? (ac == 2 ? sc_selftest() : sc_emit_bad_args()) :
+  (sc_match_arg1_is_sc() == 1) ? sc_cli(ac) :
   (ac >= 2 && wgk_is_salvage_gate(1) == 1) ? wgk_run_salvage_gate(ac) :
   wgk_emit_invalid();
