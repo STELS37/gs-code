@@ -987,20 +987,6 @@ fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
 fn gar_rfind_slash(p:int, i0:int) -> int =
   i0 < 0 ? (0 - 1) : iterate(rfind_sl_step, i0 + 1, 0 - 1, p, i0 + 1);
 
-/// GS arena helper: match at step.
-fn gar_match_at_step(ok:int, i:int, hay:int, ndl:int, nlen:int) -> int =
-  (ok == 0 || i >= nlen) ? ok : (w28_arena_ub(hay, i) == w28_arena_ub(ndl, i) ? 1 : 0);
-/// GS arena helper: match at.
-fn gar_match_at(hay:int, pos:int, ndl:int, nlen:int, i:int) -> int =
-  nlen <= 0 ? 1 : iterate(gar_match_at_step, nlen, 1, hay + pos, ndl, nlen);
-
-/// GS arena helper: find sub step.
-fn gar_find_sub_step(st:int, pos:int, hay:int, ndl:int, nlen:int) -> int =
-  st != 0 ? st : gar_match_at(hay, pos, ndl, nlen, 0);
-/// GS arena helper: find sub.
-fn gar_find_sub(hay:int, hlen:int, ndl:int, nlen:int, pos:int) -> int =
-  hlen < nlen ? 0 : iterate(gar_find_sub_step, hlen - nlen + 1, 0, hay, ndl, nlen);
-
 // Inlined arena_score_kernel.gs
 /// GS arena helper: arena score.
 fn gar_arena_score(exp_v:int, got_v:int, dms:int, ams:int, ebytes:int) -> int =
@@ -1410,7 +1396,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let d_ok = d_got == exp_v ? 1 : 0 in
   let t1 = gar_now_ms(ctx + (d_ok & 0)) in
   let jr = run_gs_autofix(ctx, src, 1) in
-  let a_jok = (jr == 0 && gar_find_sub(buf_u64(ctx, 120), buf_u64(ctx, 224), s + O_ok_true(), L_ok_true(), 0) == 1) ? 1 : 0 in
+  let a_jok = (jr == 0 && bslice_find_sub(buf_u64(ctx, 120), buf_u64(ctx, 224), s + O_ok_true(), L_ok_true(), ctx + 400) >= 0) ? 1 : 0 in
   let ar = run_gs_autofix(ctx + (a_jok & 0), src, 0) in
   let aw = gar_write_file(a_src, buf_u64(ctx, 120), buf_u64(ctx, 224) + (ar & 0)) in
   let abr = run_gs_build(ctx + (aw & 0), a_src, a_elf) in

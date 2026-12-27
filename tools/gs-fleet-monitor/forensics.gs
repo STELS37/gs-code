@@ -256,24 +256,10 @@ effect(mmap) fn fr_bootid_valid(b:int, p:int) -> int =
     let z0 = (buf_set_u64(b, 3616, p) & 0) in let z1 = (buf_set_u64(b, 3640, 1) & 0) in let b1 = iterate(fr_bootid_valid_step, n, b + ((z0 + z1) & 0)) in
     buf_u64(b1, 3640));
 
-/// Compare one byte pair while matching a substring at an offset.
-effect(mmap) fn fr_match_at_step(b:int, j:int) -> int =
-  let p = buf_u64(b, 3616) in let nd = buf_u64(b, 3680) in
-  buf_u64(b, 3640) == 0 ? b : (
-    fr_gb(b, p + j) == fr_gb(b, nd + j) ? b : (let z = (buf_set_u64(b, 3640, 0) & 0) in b + (z & 0)));
-
-/// Scan one candidate offset while searching for a substring.
-effect(mmap) fn fr_substr_step(b:int, i:int) -> int =
-  buf_u64(b, 3648) != 0 ? b : (
-    let h = buf_u64(b, 3664) in let nd = buf_u64(b, 3680) in let nl = buf_u64(b, 3688) in let z0 = (buf_set_u64(b, 3616, h + i) & 0) in let z1 = (buf_set_u64(b, 3640, 1) & 0) in let b1 = iterate(fr_match_at_step, nl, b + ((z0 + z1) & 0)) in
-    buf_u64(b1, 3640) == 1 ? (let z2 = (buf_set_u64(b1, 3648, i + 1) & 0) in b1 + (z2 & 0)) : b1);
-
 /// Find the first occurrence of a substring within a buffer slice.
 effect(mmap) fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
   let nl = fr_cstr_len(b, n_off, 128) in
-  (nl <= 0 || h_len < nl) ? 0 : (
-    let z0 = (buf_set_u64(b, 3664, h_off) & 0) in let z1 = (buf_set_u64(b, 3680, n_off) & 0) in let z2 = (buf_set_u64(b, 3688, nl) & 0) in let z3 = (buf_set_u64(b, 3648, 0) & 0) in let b1 = iterate(fr_substr_step, h_len - nl + 1, b + ((z0 + z1 + z2 + z3) & 0)) in
-    buf_u64(b1, 3648));
+  (nl <= 0 || h_len < nl) ? 0 : bslice_find_sub(b + h_off, h_len, b + n_off, nl, b + 4040) + 1;
 
 /// Advance past one whitespace byte.
 effect(mmap) fn fr_skip_ws_step(b:int, i:int) -> int =
