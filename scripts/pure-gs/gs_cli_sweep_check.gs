@@ -90,7 +90,7 @@ fn find_cli_step(st:int, k:int, buf:int, lim:int) -> int =
 effect(fs_rw) fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in
-  r <= 0 ? n : off + r;
+  (r <= 0 || r > n - off) ? n : off + r;
 /// W22 gs cli sweep check 9c27ee wr all (fd, buf, n) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);

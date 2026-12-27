@@ -47,7 +47,7 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
     let rem = total - sent in
     let chunk = rem > 32768 ? 32768 : rem in
     let n = sys_write(fd, base + sent, chunk) in
-    n <= 0 ? (1048576 + sent) : (sent + n)
+    (n <= 0 || n > chunk) ? (1048576 + sent) : (sent + n)
   );
 
 effect(write, mmap)

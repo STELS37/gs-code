@@ -17,7 +17,7 @@ fn write_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
   done < 0 ? done :
   (
     let n = sys_write(fd, ptr + done, total - done) in
-    n <= 0 ? (0 - 1) : (done + n)
+    (n <= 0 || n > total - done) ? (0 - 1) : (done + n)
   );
 
 effect(read)
