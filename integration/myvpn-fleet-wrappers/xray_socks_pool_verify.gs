@@ -49,16 +49,7 @@ effect(mmap) fn xsv_u32(p:int, o:int) -> int =
 effect(mmap) fn xsv_i32(p:int, o:int) -> int =
   let v = xsv_u32(p, o) in v >= 2147483648 ? v - 4294967296 : v;
 /// Write little-endian 64-bit integer v at buffer offset o.
-effect(mmap) fn xsv_w64(p:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(p, o + 0, v & 255) in
-  let _1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, o + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, o + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, o + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, o + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn xsv_w64(p:int, o:int, v:int) -> int = let _w = buf_set_u64(p, o, v) in (_w & 0);
 
 /// Write SOCKS pool manifest path literal into buffer p.
 effect(mmap) fn s_manifest(p:int) -> int =
