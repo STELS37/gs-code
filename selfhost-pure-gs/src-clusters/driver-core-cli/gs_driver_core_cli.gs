@@ -1502,16 +1502,20 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
       let bp = m + 6353408 in
       let out_fd = sys_openat(-100, bp, 131649, 420) in
       out_fd < 0 ? -1 : (
+        let _zb = wr_u64_le(gdcc_o_bpos(m), 0, 0) in
         let _e1 = ntot > 1 ? iterate(bnd_emit_step, ntot - 1, 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
         let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
+        let _fl = gdcc_bbuf_flush(m, out_fd) in
         let _cl = sys_close(out_fd) in
-        let mb = m + 7018800 in
-        let mp0 = v2_lit_autodep_msg(mb) in
-        let mp1 = gdcc18_sbuf_u64(mb, mp0, ntot - n_before, gdcc18_o_tmp(m)) in
-        let mp2 = mp1 + v2_lit_autodep_suf(mb + mp1) in
-        let _wm = gdcc18_write_all(2, mb, mp2) in
-        let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
-        run_child_wait_err(m, lbin, av + ((_clm + _e1 + _e2 + _cl + _wm + _zs) & 0), o_ep(m))
+        (_fl < 0 || _e1 < 0 || _e2 < 0) ? -1 : (
+          let mb = m + 7018800 in
+          let mp0 = v2_lit_autodep_msg(mb) in
+          let mp1 = gdcc18_sbuf_u64(mb, mp0, ntot - n_before, gdcc18_o_tmp(m)) in
+          let mp2 = mp1 + v2_lit_autodep_suf(mb + mp1) in
+          let _wm = gdcc18_write_all(2, mb, mp2) in
+          let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
+          run_child_wait_err(m, lbin, av + ((_clm + _zb + _e1 + _e2 + _fl + _cl + _wm + _zs) & 0), o_ep(m))
+        )
       )
     )
   );
