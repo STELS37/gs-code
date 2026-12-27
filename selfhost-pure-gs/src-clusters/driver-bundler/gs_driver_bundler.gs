@@ -496,7 +496,9 @@ fn scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_
         let _wc = buf_set_u64(ch, 584, col) in
         let _wn = buf_set_u64(frame, 600, cc + 1) in
         (_jn + _cs + _wl + _wc + _wn) & 0) :
-       (let _jn = cstr_join_norm(m, ch, dir_p, spec) in
+       (let _jn0 = cstr_join_norm(m, ch, dir_p, spec) in
+        let _jn = s1cd_file_exists_nofollow(ch + (_jn0 & 0)) == 1 ? _jn0 :
+          (let _lr = load_std_manifest(m) in cstr_join_norm(m, ch, o_root(m) + (_lr & 0), spec)) in
         let _zs = buf_set_byte(ch + 512, 0, 0) in
         let _wl = buf_set_u64(ch, 576, lno) in
         let _wc = buf_set_u64(ch, 584, col) in

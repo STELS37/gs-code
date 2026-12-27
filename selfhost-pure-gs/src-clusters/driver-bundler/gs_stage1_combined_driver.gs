@@ -818,7 +818,9 @@ effect(mmap, openat, read, close, fstat) fn s1cd_scan_src_line_step(st:int, _i:i
         let _wc = s1cd18_wr_u64_le(ch, 584, col) in
         let _wn = s1cd18_wr_u64_le(frame, 600, cc + 1) in
         (_jn + _cs + _wl + _wc + _wn) & 0) :
-       (let _jn = s1cd_cstr_join_norm(m, ch, dir_p, spec) in
+       (let _jn0 = s1cd_cstr_join_norm(m, ch, dir_p, spec) in
+        let _jn = s1cd_file_exists_nofollow(ch + (_jn0 & 0)) == 1 ? _jn0 :
+          (let _lr = s1cd_load_std_manifest(m) in s1cd_cstr_join_norm(m, ch, s1cd_o_root(m) + (_lr & 0), spec)) in
         let _zs = buf_set_byte(ch + 512, 0, 0) in
         let _wl = s1cd18_wr_u64_le(ch, 576, lno) in
         let _wc = s1cd18_wr_u64_le(ch, 584, col) in
