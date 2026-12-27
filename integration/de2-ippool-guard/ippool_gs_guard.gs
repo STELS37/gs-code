@@ -239,7 +239,6 @@ effect(mmap) fn ip_s_usage(p:int) -> int =
   let _10 = buf_set_u64(p, 79, 2883401533125477) in
   86 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
-
 /// Compares one byte pair of two NUL-terminated strings during ip_streq.
 effect(mmap) fn ip_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
@@ -366,54 +365,6 @@ effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int
    let _z = ip_put(buf, tot, 0) in
    ((_c + _cl + _z) & 0));
 
-// Substring search: returns 1 if needle[0..nlen) in hay[0..hlen)
-/// Compares one byte pair at offset j during ip_match_at.
-effect(mmap) fn ip_match_at_step(ctx:int, j:int) -> int =
-  let ok = buf_u64(ctx, 24) in
-  ok != 1 ? ctx :
-  (let hay = buf_u64(ctx, 0) in
-   let pos = buf_u64(ctx, 8) in
-   let ndl = buf_u64(ctx, 16) in
-   ip_cb(hay, pos + j) != ip_cb(ndl, j) ? (let _z = bslice_put_u64_le(ctx, 24, 0) in ctx + (_z & 0)) : ctx);
-
-/// Returns 1 if needle ndl of length nlen matches haystack hay at pos.
-effect(mmap) fn ip_match_at(mctx:int, hay:int, pos:int, ndl:int, nlen:int) -> int =
-  let _0 = bslice_put_u64_le(mctx, 0, hay) in
-  let _1 = bslice_put_u64_le(mctx, 8, pos) in
-  let _2 = bslice_put_u64_le(mctx, 16, ndl) in
-  let _3 = bslice_put_u64_le(mctx, 24, 1) in
-  let _c = iterate(ip_match_at_step, nlen, mctx + ((_0 + _1 + _2 + _3) & 0)) in
-  buf_u64(mctx, 24);
-
-/// Checks one haystack offset during ip_find_sub substring search.
-effect(mmap) fn ip_find_step(ctx:int, i:int) -> int =
-  let found = buf_u64(ctx, 32) in
-  found != 0 ? ctx :
-  (let hay = buf_u64(ctx, 0) in
-   let ndl = buf_u64(ctx, 8) in
-   let nlen = buf_u64(ctx, 16) in
-   let mctx = buf_u64(ctx, 24) in
-   ip_match_at(mctx, hay, i, ndl, nlen) == 1 ?
-     (let _0 = bslice_put_u64_le(ctx, 32, 1) in
-      let _1 = bslice_put_u64_le(ctx, 40, i) in
-      ctx + ((_0 + _1) & 0)) :
-     ctx);
-
-// Returns offset if found, -1 if not found.
-/// Returns the first offset of ndl (length nlen) in hay (length hlen), or -1.
-effect(mmap) fn ip_find_sub(ctx:int, mctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
-  nlen <= 0 ? 0 :
-  nlen > hlen ? (0 - 1) :
-  (let _0 = bslice_put_u64_le(ctx, 0, hay) in
-   let _1 = bslice_put_u64_le(ctx, 8, ndl) in
-   let _2 = bslice_put_u64_le(ctx, 16, nlen) in
-   let _3 = bslice_put_u64_le(ctx, 24, mctx) in
-   let _4 = bslice_put_u64_le(ctx, 32, 0) in
-   let _5 = bslice_put_u64_le(ctx, 40, 0) in
-   let lim = (hlen - nlen) + 1 in
-   let _c = iterate(ip_find_step, lim, ctx + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)) in
-   buf_u64(ctx, 32) == 1 ? buf_u64(ctx, 40) : (0 - 1));
-
 // Count top-level objects in JSON "routes":[{...},...]
 // state: 0=seeking '[', 1=inside array, 2=done_ok
 /// Scans one byte position for route entries during ip_count_routes.
@@ -448,7 +399,7 @@ effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
 /// Counts route entries under the keybuf section inside the loaded YAML/JSON buffer.
 effect(mmap) fn ip_count_routes(ctx:int, fctx:int, mctx:int, buf:int, len:int, keybuf:int) -> int =
   let klen = ip_s_routes_key(keybuf) in
-  let pos = ip_find_sub(fctx, mctx, buf, len, keybuf, klen) in
+  let pos = bslice_find_sub(buf, len, keybuf, klen, fctx) in
   pos < 0 ? (0 - 1) :
   (let start = pos + klen in
    let rem = len - start in
@@ -473,7 +424,7 @@ effect(mmap, write) fn ip_run_selftest(mem:int) -> int =
   let mctx = mem + 1536 in
   let yl = ip_s_sample_y(sb) in
   let nl = ip_s_services(nb) in
-  let has_s = ip_find_sub(fctx, mctx, sb, yl, nb, nl) >= 0 ? 1 : 0 in
+  let has_s = bslice_find_sub(sb, yl, nb, nl, fctx) >= 0 ? 1 : 0 in
   let jl = ip_s_sample_j(sb) in
   let cnt = ip_count_routes(ctx, fctx, mctx, sb, jl, nb) in
   let al = ip_s_abc(sb) in
@@ -496,7 +447,7 @@ effect(openat, read, close, mmap, write) fn ip_run_check_gost(mem:int, fbuf:int,
   (let flen = buf_u64(ctx, 0) in
    (rrc != 0 || flen == 0) ? (let l = ip_s_cg_empty(ob) in let _w = ip_emit_b(1, ob, l) in 1 + (_w & 0)) :
    (let nl = ip_s_services(nb) in
-    let ok = ip_find_sub(fctx, mctx, fbuf, flen, nb, nl) >= 0 ? 1 : 0 in
+    let ok = bslice_find_sub(fbuf, flen, nb, nl, fctx) >= 0 ? 1 : 0 in
     let h = ip_fnv1a(ctx, fbuf, flen) in
     let l1 = ok == 1 ? ip_s_cg_ok1(ob) : ip_s_cg_ok0(ob) in
     let _w1 = ip_emit_b(1, ob, l1) in
