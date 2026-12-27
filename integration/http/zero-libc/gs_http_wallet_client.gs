@@ -1,3 +1,5 @@
+import "std/slice.gs";
+
 // Pure-GS zero-libc port of integration/http/zero-libc/gs_http_wallet_client.c
 // Supports: --selftest, --eval-json <json>, --probe 127.0.0.1 <port> <path> [timeout_ms]
 

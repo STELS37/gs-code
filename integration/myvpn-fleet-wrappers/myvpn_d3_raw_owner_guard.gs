@@ -1,3 +1,6 @@
+import "std/arena.gs";
+import "std/slice.gs";
+
 // MYVPN-FLEET-WRAPPERS-B3-ZERO-LIBC-CUTOVER (salts=135821..135840)
 // Pure-GS zero-libc owner marker & health JSON guard for de3:myvpn-d3-raw-reconcile.service.
 // Verifies /etc/myvpn/d3-standby-owner (O_NOFOLLOW, S_ISREG, exact 139B match) and
