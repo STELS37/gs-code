@@ -246,7 +246,7 @@ effect(mmap, openat, write, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw save cold path. Params: (path, buf, sz, ioctx). Returns: int (negative/non-zero signals contract error).
 fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
   let _u = sys_unlinkat(0 - 100, path, 0) in
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   let wn = fd >= 0 ? cw_write_all(fd, buf, sz, ioctx) : 0 in
   let fs = fd >= 0 ? sys_fsync(fd) : (0 - 1) in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
@@ -255,7 +255,7 @@ fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
 effect(mmap, openat, read, close)
 /// [compute pool cpk1 wire] cw load cold path. Params: (path, buf, max_sz, ioctx). Returns: int (negative/non-zero signals contract error).
 fn cw_load_cold_path(path:int, buf:int, max_sz:int, ioctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let rn = fd >= 0 ? cw_read_exact(fd, buf, max_sz, ioctx) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && cl == 0) ? rn : (0 - 1);

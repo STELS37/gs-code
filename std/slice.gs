@@ -881,7 +881,7 @@ fn bslice_elf64_zero_dep_check_hdr(b:int, got:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// [slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON status, and exits 0/1.
 fn bslice_elf64_zero_dep_do_check(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? bslice_get_u64_le(b, 4096 + 48) : 0 in

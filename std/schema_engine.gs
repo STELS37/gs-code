@@ -823,7 +823,7 @@ fn main(argc_dummy:int) -> int =
   ) :
   (fmt == 0) ? sys_exit(101) :
   let has_file = (argc >= 3 && !(se_ub(cli_argv_ptr(2), 0) == 45 && se_ub(cli_argv_ptr(2), 1) == 0)) ? 1 : 0 in
-  let fd = (has_file == 1) ? sys_openat(0 - 100, cli_argv_ptr(2), 0, 0) : 0 in
+  let fd = (has_file == 1) ? sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0) : 0 in
   (fd < 0) ? sys_exit(201) :
   let u0 = gs_set(gs_set(st, 19, 0), 20, fd) in
   let nlen = iterate(se_read_all_step, 1024 + (u0 & 0), 0, st) in

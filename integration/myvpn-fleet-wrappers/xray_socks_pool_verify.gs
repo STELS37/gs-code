@@ -11,7 +11,7 @@ import "std/codec_json.gs"
 fn fw_xray_socks_pool_verify_salt() -> int = 135402;
 
 effect(openat) fn xsv_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
-effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 1, 0);
+effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 131073, 0);
 effect(fstat)  fn xsv_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write)  fn xsv_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);

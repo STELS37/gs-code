@@ -150,7 +150,7 @@ fn read_pair(ba:int, bb:int, fda:int, fdb:int) -> int =
 effect(openat, read, write, close, mmap)
 fn run_with_bufs(ba:int, bb:int) -> int =
   (ba <= 0 || bb <= 0) ? w23_p5_deterministic_replay_91559e_emit_err(3, 0 - 12) :
-  read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 0, 0), sys_openat(0 - 100, cli_argv_ptr(2), 0, 0));
+  read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0));
 
 effect(openat, read, write, close, mmap, exit_group)
 fn p5_replay_main(x:int) -> int =

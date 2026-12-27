@@ -535,7 +535,7 @@ fn gmc_emit_cas_get_mcp(st:int, obj_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, obj_ptr) in let s2 = gmc_set(s1, 27, 146036) in
 let c = iterate(gmc_copy_cstr_step, 128, 0, s2) in
-let fd = sys_openat(0 - 100, s2 + 146000 + (c & 0), 0, 0) in
+let fd = sys_openat(0 - 100, s2 + 146000 + (c & 0), 131072, 0) in
 let cl = fd >= 0 ? sys_close(fd) : 0 in let ok = fd >= 0 ? 1 : 0 in
 let e0 = gmc_emit_tool_ok_pfx(s2 + (cl & 0)) in
 let e1 = gmc_o4(e0, 123, 92, 34, 111) in let e2 = gmc_o4(e1, 107, 92, 34, 58) in
@@ -736,7 +736,7 @@ effect(openat, close, time, mem, proc)
 /// [gmc mcp] gmc resolve impact path. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_resolve_impact_path(st:int, off:int) -> int =
 let s0 = gmc_put_impact_rel_path(st, off) in
-let fd0 = sys_openat(0 - 100, s0 + off, 0, 0) in
+let fd0 = sys_openat(0 - 100, s0 + off, 131072, 0) in
 fd0 >= 0 ? (let c0 = sys_close(fd0) in s0 + (c0 & 0)) :
 gmc_put_impact_abs_path(s0, off);
 /// GMC MCP protocol framing/dispatch: gmc capture impact. params: (st:int, has_store:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).

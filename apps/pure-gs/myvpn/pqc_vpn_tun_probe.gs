@@ -132,7 +132,7 @@ fn main() -> int =
   let ifreq_ok = tp_build_ifreq(mem) in
   let tpath = mem + 128 in
   let tpl = tp_put_tun_path(tpath) in
-  let fd = sys_openat(0 - 100, tpath + (tpl & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, tpath + (tpl & 0), 131072, 0) in
   let tun_dev = fd >= 0 ? 1 : 0 in
   let cl = fd >= 0 ? sys_close(fd) : 0 in
   let pkt = mem + 256 in

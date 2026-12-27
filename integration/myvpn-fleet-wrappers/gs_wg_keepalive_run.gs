@@ -773,7 +773,7 @@ effect(mmap) fn wpe_parse_ipv4(p:int, out4:int) -> int =
   wkr_r64(c1, 32) == 1 ? 1 : 0;
 
 effect(openat, read, close, mmap) fn wpe_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let n = wkr_read(fd, buf, cap - 1) in
    let _c = wkr_close(fd) in

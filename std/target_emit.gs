@@ -408,7 +408,7 @@ fn temit_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
 effect(openat,write,fsync,close)
 /// [target emit] temit write file. Params: (path, buf, n). Returns: int (negative/non-zero signals contract error).
 fn temit_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
   let nw = sys_write(fd, buf, n) in
   let fs = sys_fsync(fd + (nw & 0)) in
