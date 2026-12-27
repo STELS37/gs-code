@@ -87,12 +87,12 @@ fn md_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
 // --- Method parsing ---
 /// Parses the leading HTTP method token into a method bitmask.
 effect(mmap) fn md_parse_method(b:int, len:int) -> int =
-  (len >= 4 && md_ub(b, 0 + 0) == 71 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 32) ? 1 :
-  (len >= 5 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 79 && md_ub(b, 0 + 2) == 83 && md_ub(b, 0 + 3) == 84 && md_ub(b, 0 + 4) == 32) ? 2 :
-  (len >= 4 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 85 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 32) ? 4 :
-  (len >= 7 && md_ub(b, 0 + 0) == 68 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 76 && md_ub(b, 0 + 3) == 69 && md_ub(b, 0 + 4) == 84 && md_ub(b, 0 + 5) == 69 && md_ub(b, 0 + 6) == 32) ? 8 :
-  (len >= 6 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 65 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 67 && md_ub(b, 0 + 4) == 72 && md_ub(b, 0 + 5) == 32) ? 16 :
-  (len >= 5 && md_ub(b, 0 + 0) == 72 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 65 && md_ub(b, 0 + 3) == 68 && md_ub(b, 0 + 4) == 32) ? 32 : 0;
+  (len >= 4 && buf_byte(b, 0 + 0) == 71 && buf_byte(b, 0 + 1) == 69 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 32) ? 1 :
+  (len >= 5 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 79 && buf_byte(b, 0 + 2) == 83 && buf_byte(b, 0 + 3) == 84 && buf_byte(b, 0 + 4) == 32) ? 2 :
+  (len >= 4 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 85 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 32) ? 4 :
+  (len >= 7 && buf_byte(b, 0 + 0) == 68 && buf_byte(b, 0 + 1) == 69 && buf_byte(b, 0 + 2) == 76 && buf_byte(b, 0 + 3) == 69 && buf_byte(b, 0 + 4) == 84 && buf_byte(b, 0 + 5) == 69 && buf_byte(b, 0 + 6) == 32) ? 8 :
+  (len >= 6 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 65 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 67 && buf_byte(b, 0 + 4) == 72 && buf_byte(b, 0 + 5) == 32) ? 16 :
+  (len >= 5 && buf_byte(b, 0 + 0) == 72 && buf_byte(b, 0 + 1) == 69 && buf_byte(b, 0 + 2) == 65 && buf_byte(b, 0 + 3) == 68 && buf_byte(b, 0 + 4) == 32) ? 32 : 0;
 
 /// Returns the byte length including trailing space for method bitmask `m`.
 effect(mmap) fn md_method_len(m:int) -> int =
@@ -106,7 +106,7 @@ effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
     let p = buf_u64(ctx, 8) + i in
     let lim = buf_u64(ctx, 16) in
     p >= lim ? i : (
-      let c = md_ub(b, p) in
+      let c = buf_byte(b, p) in
       (c == 32 || c == 63 || c == 35 || c == 13 || c == 10) ? i : (0 - 1)
     )
   );
@@ -117,7 +117,7 @@ effect(mmap) fn md_find_crlfcrlf_s(acc:int, i:int, ctx:int) -> int =
     let b = buf_u64(ctx, 0) in
     let n = buf_u64(ctx, 8) in
     (i + 3 >= n) ? (0 - 1) : (
-      (md_ub(b, i) == 13 && md_ub(b, i + 1) == 10 && md_ub(b, i + 2) == 13 && md_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
+      (buf_byte(b, i) == 13 && buf_byte(b, i + 1) == 10 && buf_byte(b, i + 2) == 13 && buf_byte(b, i + 3) == 10) ? (i + 4) : (0 - 1)
     )
   );
 
@@ -132,7 +132,7 @@ effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
     let b = buf_u64(ctx, 0) in
     let p = buf_u64(ctx, 8) + i in
     let n = buf_u64(ctx, 16) in
-    p >= n ? i : (md_ub(b, p) == 10 ? (i + 1) : (0 - 1))
+    p >= n ? i : (buf_byte(b, p) == 10 ? (i + 1) : (0 - 1))
   );
 
 // --- Prefix match helpers ---
@@ -143,24 +143,24 @@ effect(mmap) fn md_eq_health(b:int, o:int, n:int) -> int =
 // Normalize /api/v1/mail or /api/mail -> return offset after prefix, or -1
 /// Returns prefix length to strip if path starts with `/api/mail`.
 effect(mmap) fn md_strip_mail_prefix(b:int, o:int, n:int) -> int =
-  (n >= 12 && buf_u64(b, o) == 3400629139645948207 && md_ub(b, o + 8) == 109 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108) ? 12 :
-  (n >= 9 && buf_u64(b, o) == 7593470497123229999 && md_ub(b, o + 8) == 108) ? 9 : (0 - 1);
+  (n >= 12 && buf_u64(b, o) == 3400629139645948207 && buf_byte(b, o + 8) == 109 && buf_byte(b, o + 9) == 97 && buf_byte(b, o + 10) == 105 && buf_byte(b, o + 11) == 108) ? 12 :
+  (n >= 9 && buf_u64(b, o) == 7593470497123229999 && buf_byte(b, o + 8) == 108) ? 9 : (0 - 1);
 
 /// Returns 1 if path matches `/status`.
 effect(mmap) fn md_match_status(b:int, o:int, n:int) -> int =
-  (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 115 && md_ub(b, o + 2) == 116 && md_ub(b, o + 3) == 97 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 117 && md_ub(b, o + 6) == 115) ? 1 : 0;
+  (n == 7 && buf_byte(b, o + 0) == 47 && buf_byte(b, o + 1) == 115 && buf_byte(b, o + 2) == 116 && buf_byte(b, o + 3) == 97 && buf_byte(b, o + 4) == 116 && buf_byte(b, o + 5) == 117 && buf_byte(b, o + 6) == 115) ? 1 : 0;
 
 /// Returns 1 if path starts with `/admin`.
 effect(mmap) fn md_match_admin(b:int, o:int, n:int) -> int =
-  (n >= 6 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 100 && md_ub(b, o + 3) == 109 && md_ub(b, o + 4) == 105 && md_ub(b, o + 5) == 110) ? 1 : 0;
+  (n >= 6 && buf_byte(b, o + 0) == 47 && buf_byte(b, o + 1) == 97 && buf_byte(b, o + 2) == 100 && buf_byte(b, o + 3) == 109 && buf_byte(b, o + 4) == 105 && buf_byte(b, o + 5) == 110) ? 1 : 0;
 
 /// Returns 1 if path starts with `/internal`.
 effect(mmap) fn md_match_internal(b:int, o:int, n:int) -> int =
-  (n >= 9 && buf_u64(b, o) == 7020674649187838255 && md_ub(b, o + 8) == 108) ? 1 : 0;
+  (n >= 9 && buf_u64(b, o) == 7020674649187838255 && buf_byte(b, o + 8) == 108) ? 1 : 0;
 
 /// Returns 1 if path starts with `/deliverability`.
 effect(mmap) fn md_match_deliv(b:int, o:int, n:int) -> int =
-  (n >= 15 && buf_u64(b, o) == 8243124888133788719 && md_ub(b, o + 8) == 97 && md_ub(b, o + 9) == 98 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 116 && md_ub(b, o + 14) == 121) ? 1 : 0;
+  (n >= 15 && buf_u64(b, o) == 8243124888133788719 && buf_byte(b, o + 8) == 97 && buf_byte(b, o + 9) == 98 && buf_byte(b, o + 10) == 105 && buf_byte(b, o + 11) == 108 && buf_byte(b, o + 12) == 105 && buf_byte(b, o + 13) == 116 && buf_byte(b, o + 14) == 121) ? 1 : 0;
 
 /// Returns 1 if path starts with `/context`.
 effect(mmap) fn md_match_ctx(b:int, o:int, n:int) -> int =
@@ -172,11 +172,11 @@ effect(mmap) fn md_match_ctx_admin(b:int, o:int, n:int) -> int =
 
 /// Returns 1 if path matches a public authenticated GET mailbox endpoint.
 effect(mmap) fn md_match_public_get(b:int, o:int, n:int) -> int =
-  (n == 10 && buf_u64(b, o) == 8678263224730217775 && md_ub(b, o + 8) == 101 && md_ub(b, o + 9) == 115) ||
-  (n == 13 && buf_u64(b, o) == 7811882150193098031 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
-  (n == 13 && buf_u64(b, o) == 7811882150225341743 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
-  (n == 14 && buf_u64(b, o) == 7306916068917079343 && md_ub(b, o + 8) == 115 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 112 && md_ub(b, o + 11) == 97 && md_ub(b, o + 12) == 103 && md_ub(b, o + 13) == 101) ||
-  (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 101 && md_ub(b, o + 2) == 118 && md_ub(b, o + 3) == 101 && md_ub(b, o + 4) == 110 && md_ub(b, o + 5) == 116 && md_ub(b, o + 6) == 115) ? 1 : 0;
+  (n == 10 && buf_u64(b, o) == 8678263224730217775 && buf_byte(b, o + 8) == 101 && buf_byte(b, o + 9) == 115) ||
+  (n == 13 && buf_u64(b, o) == 7811882150193098031 && buf_byte(b, o + 8) == 98 && buf_byte(b, o + 9) == 111 && buf_byte(b, o + 10) == 120 && buf_byte(b, o + 11) == 101 && buf_byte(b, o + 12) == 115) ||
+  (n == 13 && buf_u64(b, o) == 7811882150225341743 && buf_byte(b, o + 8) == 98 && buf_byte(b, o + 9) == 111 && buf_byte(b, o + 10) == 120 && buf_byte(b, o + 11) == 101 && buf_byte(b, o + 12) == 115) ||
+  (n == 14 && buf_u64(b, o) == 7306916068917079343 && buf_byte(b, o + 8) == 115 && buf_byte(b, o + 9) == 47 && buf_byte(b, o + 10) == 112 && buf_byte(b, o + 11) == 97 && buf_byte(b, o + 12) == 103 && buf_byte(b, o + 13) == 101) ||
+  (n == 7 && buf_byte(b, o + 0) == 47 && buf_byte(b, o + 1) == 101 && buf_byte(b, o + 2) == 118 && buf_byte(b, o + 3) == 101 && buf_byte(b, o + 4) == 110 && buf_byte(b, o + 5) == 116 && buf_byte(b, o + 6) == 115) ? 1 : 0;
 
 /// Maps a request path and HTTP method bitmask to a mail contract route ID.
 effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
@@ -192,26 +192,26 @@ effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
       md_match_ctx_admin(b, so, sn) == 1 ? 34 :
       md_match_ctx(b, so, sn) == 1 ? 33 :
       md_match_public_get(b, so, sn) == 1 ? 2 :
-      (sn >= 10 && buf_u64(b, so) == 8678263224730217775 && md_ub(b, so + 8) == 101 && md_ub(b, so + 9) == 115) ? (m == 2 ? 24 : 2) : 0
+      (sn >= 10 && buf_u64(b, so) == 8678263224730217775 && buf_byte(b, so + 8) == 101 && buf_byte(b, so + 9) == 115) ? (m == 2 ? 24 : 2) : 0
     )
   );
 
 // --- Header matchers ---
 /// Returns 1 if header line starts with `content-length:` (case-insensitive).
 effect(mmap) fn md_h_cl(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 9042521604759584) == 3275364211029340003 && md_lower(md_ub(b, o + 8)) == 108 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 103 && md_lower(md_ub(b, o + 12)) == 116 && md_lower(md_ub(b, o + 13)) == 104 && md_lower(md_ub(b, o + 14)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 9042521604759584) == 3275364211029340003 && md_lower(buf_byte(b, o + 8)) == 108 && md_lower(buf_byte(b, o + 9)) == 101 && md_lower(buf_byte(b, o + 10)) == 110 && md_lower(buf_byte(b, o + 11)) == 103 && md_lower(buf_byte(b, o + 12)) == 116 && md_lower(buf_byte(b, o + 13)) == 104 && md_lower(buf_byte(b, o + 14)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `transfer-encoding:` (case-insensitive).
 effect(mmap) fn md_h_te(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && md_lower(md_ub(b, o + 16)) == 103 && md_lower(md_ub(b, o + 17)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && md_lower(buf_byte(b, o + 16)) == 103 && md_lower(buf_byte(b, o + 17)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-id:` (case-insensitive).
 effect(mmap) fn md_h_uid(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2305878331563704352) == 7578839527988735352 && md_lower(md_ub(b, o + 8)) == 100 && md_lower(md_ub(b, o + 9)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 7578839527988735352 && md_lower(buf_byte(b, o + 8)) == 100 && md_lower(buf_byte(b, o + 9)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-role:` (case-insensitive).
 effect(mmap) fn md_h_role(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2305878331563704352) == 8227357874330086776 && md_lower(md_ub(b, o + 8)) == 111 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 101 && md_lower(md_ub(b, o + 11)) == 115 && md_lower(md_ub(b, o + 12)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 8227357874330086776 && md_lower(buf_byte(b, o + 8)) == 111 && md_lower(buf_byte(b, o + 9)) == 108 && md_lower(buf_byte(b, o + 10)) == 101 && md_lower(buf_byte(b, o + 11)) == 115 && md_lower(buf_byte(b, o + 12)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-internal:` (case-insensitive).
 effect(mmap) fn md_h_int(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2314885530818445344) == 7958535042260086136 && md_lower(md_ub(b, o + 8)) == 97 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 45 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 97 && md_lower(md_ub(b, o + 13)) == 108 && md_lower(md_ub(b, o + 14)) == 108 && md_lower(md_ub(b, o + 15)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818445344) == 7958535042260086136 && md_lower(buf_byte(b, o + 8)) == 97 && md_lower(buf_byte(b, o + 9)) == 108 && md_lower(buf_byte(b, o + 10)) == 45 && md_lower(buf_byte(b, o + 11)) == 99 && md_lower(buf_byte(b, o + 12)) == 97 && md_lower(buf_byte(b, o + 13)) == 108 && md_lower(buf_byte(b, o + 14)) == 108 && md_lower(buf_byte(b, o + 15)) == 58) ? 1 : 0;
 
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
@@ -219,7 +219,7 @@ effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let pos = buf_u64(ctx, 8) + i in
   let st = acc >> 40 in
   let val = acc & 1099511627775 in
-  let c = md_ub(b, pos) in
+  let c = buf_byte(b, pos) in
   st == 2 ? acc :
   (st == 0 && (c == 32 || c == 9)) ? acc :
   bslice_is_digit(c) == 1 ? (
@@ -230,13 +230,13 @@ effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
 
 /// Returns 1 if header value starts with `1` (with optional leading OWS).
 effect(mmap) fn md_val_has_1(b:int, o:int, lim:int) -> int =
-  (o < lim && md_ub(b, o) == 49) ? 1 :
-  (o + 1 < lim && (md_ub(b, o) == 32 || md_ub(b, o) == 9) && md_ub(b, o + 1) == 49) ? 1 : 0;
+  (o < lim && buf_byte(b, o) == 49) ? 1 :
+  (o + 1 < lim && (buf_byte(b, o) == 32 || buf_byte(b, o) == 9) && buf_byte(b, o + 1) == 49) ? 1 : 0;
 
 /// Returns 1 if header value starts with `admin` (with optional leading OWS).
 effect(mmap) fn md_val_is_admin(b:int, o:int, lim:int) -> int =
-  let p = (o < lim && (md_ub(b, o) == 32 || md_ub(b, o) == 9)) ? (o + 1) : o in
-  (p + 5 <= lim && md_lower(md_ub(b, p + 0)) == 97 && md_lower(md_ub(b, p + 1)) == 100 && md_lower(md_ub(b, p + 2)) == 109 && md_lower(md_ub(b, p + 3)) == 105 && md_lower(md_ub(b, p + 4)) == 110) ? 1 : 0;
+  let p = (o < lim && (buf_byte(b, o) == 32 || buf_byte(b, o) == 9)) ? (o + 1) : o in
+  (p + 5 <= lim && md_lower(buf_byte(b, p + 0)) == 97 && md_lower(buf_byte(b, p + 1)) == 100 && md_lower(buf_byte(b, p + 2)) == 109 && md_lower(buf_byte(b, p + 3)) == 105 && md_lower(buf_byte(b, p + 4)) == 110) ? 1 : 0;
 
 // hctx offsets: 0=has_cl, 8=has_te, 16=cl_count, 24=cl_val, 32=has_user, 40=is_admin, 48=is_internal
 /// Iteration step scanning a single HTTP header line into `ctx`.
@@ -248,7 +248,7 @@ effect(mmap) fn md_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   let uctx = buf_u64(ctx, 32) in
   let pos = hstart + i in
   (pos >= hend || acc != 0) ? acc : (
-    let at_sol = (pos == hstart || (pos > hstart && md_ub(b, pos - 1) == 10)) ? 1 : 0 in
+    let at_sol = (pos == hstart || (pos > hstart && buf_byte(b, pos - 1) == 10)) ? 1 : 0 in
     at_sol == 0 ? 0 : (
       (pos + 15 < hend && md_h_cl(b, pos) == 1) ? (
         let _u = buf_set_u64(uctx, 0, b) + buf_set_u64(uctx, 8, pos + 15) in
@@ -484,7 +484,7 @@ fn md_serve(mem:int, port:int, max_req:int) -> int =
   let _sig = md_ignore_sigpipe(mem + 40832) in
   let _f = md_p16_le(sa, 0, 2) in
   let _p = md_p16_be(sa, 2, port) in
-  let _i = md_sb(sa, 4, 127) + md_sb(sa, 5, 0) + md_sb(sa, 6, 0) + md_sb(sa, 7, 1) in
+  let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
   let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
   let _o = md_p32_le(opt, 0, 1) in
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
@@ -515,18 +515,18 @@ effect(mmap) fn md_selftest(mem:int) -> int =
   let t8  = md_check_access(15, 1, 0, 0) == 403 && md_check_access(15, 1, 1, 0) == 200 ? 0 : 8 in
   let t9  = md_check_access(7, 1, 1, 0) == 403 && md_check_access(7, 0, 0, 1) == 200 ? 0 : 9 in
   let t10 = md_check_access(35, 0, 0, 0) == 403 && md_check_access(35, 0, 0, 1) == 200 ? 0 : 10 in
-  let _h  = md_sb(mem, 0, 13) + md_sb(mem, 1, 10) + md_sb(mem, 2, 13) + md_sb(mem, 3, 10) in
+  let _h  = buf_set_byte(mem, 0, 13) + buf_set_byte(mem, 1, 10) + buf_set_byte(mem, 2, 13) + buf_set_byte(mem, 3, 10) in
   let t11 = md_find_crlfcrlf(mem + (_h & 0), 4, mem + 1024) == 4 ? 0 : 11 in
   let t12 = md_o_nofollow() == 131072 && md_max_request_bytes() == 52428800 && md_salt_base() == 134121 ? 0 : 12 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12;
 
 /// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn md_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (md_ub(p, i) == 0 ? i : (0 - 1));
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
 /// Iteration step accumulating decimal digits from a CLI argument string.
 effect(mmap) fn md_parse_arg_s(acc:int, i:int, p:int) -> int =
-  let c = md_ub(p, i) in
+  let c = buf_byte(p, i) in
   bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
 /// Parses a non-negative decimal integer from a CLI argument C string.

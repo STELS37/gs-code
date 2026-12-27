@@ -24,15 +24,15 @@ effect(mmap) fn ga_p64(b:int, o:int, v:int) -> int =
   let o1 = ga_p32(b, o, v & 4294967295) in ga_p32(b, o1, (v >> 32) & 4294967295);
 /// Reads a 32-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_g32(b:int, o:int) -> int =
-  ga_ub(b, o) | (ga_ub(b, o + 1) << 8) | (ga_ub(b, o + 2) << 16) | (ga_ub(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 /// Writes a zero byte at index i during ga_zero.
-effect(mmap) fn ga_zero_s(b:int, i:int, u:int) -> int = let vw = ga_sb(b, i, 0) in b + ((vw + u) & 0);
+effect(mmap) fn ga_zero_s(b:int, i:int, u:int) -> int = let vw = buf_set_byte(b, i, 0) in b + ((vw + u) & 0);
 /// Zero-fills n bytes in buffer b.
 effect(mmap) fn ga_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(ga_zero_s, n, b, 0) & 0);
 
 /// Copies one byte from src to dst at index i.
 effect(mmap) fn ga_copy_s(dst:int, i:int, src:int) -> int =
-  let vw = ga_sb(dst, 320 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 320 + i, buf_byte(src, 64 + i)) in dst + (vw & 0);
 
 /// Reads one chunk from stdin into buf during ga_read_all.
 effect(mmap, fs_ro) fn ga_read_step(got:int, i:int, buf:int) -> int =
@@ -49,7 +49,7 @@ effect(mmap, fs_ro) fn ga_read_all(buf:int, cap:int, got:int) -> int =
 /// Validates the GSBF header, version, and BPF payload length in buf.
 effect(mmap) fn ga_validate_gsbf(buf:int, total:int) -> int =
   (total < 80 || total > 8192) ? 0 :
-  (ga_ub(buf, 0) != 71 || ga_ub(buf, 1) != 83 || ga_ub(buf, 2) != 66 || ga_ub(buf, 3) != 70) ? 0 :
+  (buf_byte(buf, 0) != 71 || buf_byte(buf, 1) != 83 || buf_byte(buf, 2) != 66 || buf_byte(buf, 3) != 70) ? 0 :
   let ver = ga_g32(buf, 4) in
   let arch = ga_g32(buf, 8) in
   let plen = ga_g32(buf, 12) in
@@ -64,17 +64,17 @@ effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
 
 /// Writes the 'ADAPTER_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
-  let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
-           ga_sb(b, 4, 95) + ga_sb(b, 5, 65) + ga_sb(b, 6, 68) + ga_sb(b, 7, 65) +
-           ga_sb(b, 8, 80) + ga_sb(b, 9, 84) + ga_sb(b, 10, 69) + ga_sb(b, 11, 82) +
-           ga_sb(b, 12, 95) + ga_sb(b, 13, 79) + ga_sb(b, 14, 75) + ga_sb(b, 15, 10) in 16 + (vm & 0);
+  let vm = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
+           buf_set_byte(b, 4, 95) + buf_set_byte(b, 5, 65) + buf_set_byte(b, 6, 68) + buf_set_byte(b, 7, 65) +
+           buf_set_byte(b, 8, 80) + buf_set_byte(b, 9, 84) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 82) +
+           buf_set_byte(b, 12, 95) + buf_set_byte(b, 13, 79) + buf_set_byte(b, 14, 75) + buf_set_byte(b, 15, 10) in 16 + (vm & 0);
 
 /// Writes the 'VALID_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_valid_ok(b:int) -> int =
-  let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
-           ga_sb(b, 4, 95) + ga_sb(b, 5, 86) + ga_sb(b, 6, 65) + ga_sb(b, 7, 76) +
-           ga_sb(b, 8, 73) + ga_sb(b, 9, 68) + ga_sb(b, 10, 95) + ga_sb(b, 11, 79) +
-           ga_sb(b, 12, 75) + ga_sb(b, 13, 10) in 14 + (vm & 0);
+  let vm = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
+           buf_set_byte(b, 4, 95) + buf_set_byte(b, 5, 86) + buf_set_byte(b, 6, 65) + buf_set_byte(b, 7, 76) +
+           buf_set_byte(b, 8, 73) + buf_set_byte(b, 9, 68) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 79) +
+           buf_set_byte(b, 12, 75) + buf_set_byte(b, 13, 10) in 14 + (vm & 0);
 
 /// Emits an x86-64 opcode byte followed by a 32-bit immediate into b at offset o.
 effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
@@ -84,8 +84,8 @@ effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
 effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
-  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
-           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
+           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 62) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -95,15 +95,15 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
   let o1 = ga_b_imm(out, 120, 184, 157) in
   let o2 = ga_b_imm(out, o1, 191, 38) in
   let o3 = ga_b_imm(out, o2, 190, 1) in
-  let vx1 = ga_sb(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
+  let vx1 = buf_set_byte(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
   let j1_pos = o3 + 14 in
   let o4 = ga_b_imm(out, o3 + 15, 184, 317) in
   let o5 = ga_b_imm(out, o4, 191, 1) in
-  let vx2 = ga_sb(out, o5, 49) + ga_sb(out, o5+1, 246) in
+  let vx2 = buf_set_byte(out, o5, 49) + buf_set_byte(out, o5+1, 246) in
   let o6 = ga_b_imm(out, o5 + 2, 186, 4194560) in
-  let vx3 = ga_sb(out, o6, 15) + ga_sb(out, o6+1, 5) +
-            ga_sb(out, o6+2, 72) + ga_sb(out, o6+3, 133) + ga_sb(out, o6+4, 192) +
-            ga_sb(out, o6+5, 117) in
+  let vx3 = buf_set_byte(out, o6, 15) + buf_set_byte(out, o6+1, 5) +
+            buf_set_byte(out, o6+2, 72) + buf_set_byte(out, o6+3, 133) + buf_set_byte(out, o6+4, 192) +
+            buf_set_byte(out, o6+5, 117) in
   let j2_pos = o6 + 6 in
   let w0 = o6 + 7 in
   let w_end = (mode == 1) ? (
@@ -111,19 +111,19 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
     let a2 = ga_b_imm(out, a1, 190, 4194576) in
     let a3 = ga_b_imm(out, a2, 186, 22) in
     let a4 = ga_b_imm(out, a3, 184, 1) in
-    let vw1 = ga_sb(out, a4, 15) + ga_sb(out, a4+1, 5) + ga_sb(out, a4+2, 49) + ga_sb(out, a4+3, 255) in
+    let vw1 = buf_set_byte(out, a4, 15) + buf_set_byte(out, a4+1, 5) + buf_set_byte(out, a4+2, 49) + buf_set_byte(out, a4+3, 255) in
     let a5 = ga_b_imm(out, a4 + 4, 184, 231) in
-    let vw2 = ga_sb(out, a5, 15) + ga_sb(out, a5+1, 5) in a5 + 2 + ((vw1 + vw2) & 0)
+    let vw2 = buf_set_byte(out, a5, 15) + buf_set_byte(out, a5+1, 5) in a5 + 2 + ((vw1 + vw2) & 0)
   ) : (
     let a1 = ga_b_imm(out, w0, 184, target_nr) in
-    let vw1 = buf_set_u64(out, a1, 3550474993277206321) + buf_set_u64(out, a1 + 8, 1137494556534719954) + ga_sb(out, a1 + 16, 5) in
+    let vw1 = buf_set_u64(out, a1, 3550474993277206321) + buf_set_u64(out, a1 + 8, 1137494556534719954) + buf_set_byte(out, a1 + 16, 5) in
     let a2 = ga_b_imm(out, a1 + 17, 191, 99) in
     let a3 = ga_b_imm(out, a2, 184, 231) in
-    let vw2 = ga_sb(out, a3, 15) + ga_sb(out, a3+1, 5) in a3 + 2 + ((vw1 + vw2) & 0)
+    let vw2 = buf_set_byte(out, a3, 15) + buf_set_byte(out, a3+1, 5) in a3 + 2 + ((vw1 + vw2) & 0)
   ) in
   let f1 = ga_b_imm(out, w_end, 191, 53) in
   let f2 = ga_b_imm(out, f1, 184, 231) in
-  let vfl = ga_sb(out, f2, 15) + ga_sb(out, f2+1, 5) +
+  let vfl = buf_set_byte(out, f2, 15) + buf_set_byte(out, f2+1, 5) +
             ga_sb(out, j1_pos, w_end - (j1_pos + 1)) +
             ga_sb(out, j2_pos, w_end - (j2_pos + 1)) in
   let vfp = ga_p16(out, 256, plen / 8) + ga_p64(out, 264, 4194624) + ga_put_msg_ok(out, 272) in
@@ -154,8 +154,8 @@ effect(mmap) fn ga_a64_bhi(b:int, o:int, rel_bytes:int) -> int =
 effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
-  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
-           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
+           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 183) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -211,31 +211,31 @@ effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:
 
 /// Copies one BPF bytecode byte from src into dst at offset 528 + i.
 effect(mmap) fn ga_copy_bpf528_s(dst:int, i:int, src:int) -> int =
-  let vw = ga_sb(dst, 528 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 528 + i, buf_byte(src, 64 + i)) in dst + (vw & 0);
 
 /// Copies one target executable path byte from pbuf into dst.
 effect(mmap) fn ga_copy_path_dst_s(dst:int, i:int, pbuf:int) -> int =
-  let vw = ga_sb(dst, 272 + i, ga_ub(pbuf, i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 272 + i, buf_byte(pbuf, i)) in dst + (vw & 0);
 
 /// Copies one byte of CLI argv[idx] into path buffer pbuf.
 effect(mmap) fn ga_load_argv_path_s(pbuf:int, i:int, idx:int) -> int =
-  (i > 0 && ga_ub(pbuf, i - 1) == 0) ? pbuf : (
+  (i > 0 && buf_byte(pbuf, i - 1) == 0) ? pbuf : (
     let ch = cli_argv_byte(idx, i) & 255 in
     let vw = ga_sb(pbuf, i, ch) in pbuf + (vw & 0)
   );
 
 /// Accumulates path length up to the NUL terminator during path validation.
 effect(mmap) fn ga_path_len_s(acc:int, i:int, pbuf:int) -> int =
-  (acc < 256) ? acc : ((ga_ub(pbuf, i) == 0) ? i : acc);
+  (acc < 256) ? acc : ((buf_byte(pbuf, i) == 0) ? i : acc);
 
 /// Checks one byte of pbuf for disallowed path characters.
 effect(mmap) fn ga_path_bad_s(bad:int, i:int, pbuf:int) -> int =
-  let ch = ga_ub(pbuf, i) in
+  let ch = buf_byte(pbuf, i) in
   (ch == 0) ? bad : (
     let ctrl = (ch < 32) ? 1 : 0 in
-    let prev = (i == 0) ? 47 : ga_ub(pbuf, i - 1) in
-    let c1 = ga_ub(pbuf, i + 1) in
-    let c2 = ga_ub(pbuf, i + 2) in
+    let prev = (i == 0) ? 47 : buf_byte(pbuf, i - 1) in
+    let c1 = buf_byte(pbuf, i + 1) in
+    let c2 = buf_byte(pbuf, i + 2) in
     let dotdot = (ch == 46 && c1 == 46 && prev == 47 && (c2 == 0 || c2 == 47)) ? 1 : 0 in
     (bad | ctrl | dotdot)
   );
@@ -243,12 +243,12 @@ effect(mmap) fn ga_path_bad_s(bad:int, i:int, pbuf:int) -> int =
 /// Returns 1 if target executable path pbuf (length plen) is valid and safe.
 effect(mmap) fn ga_path_valid(pbuf:int, plen:int) -> int =
   (plen < 1 || plen > 255) ? 0 :
-  (ga_ub(pbuf, plen - 1) == 47) ? 0 :
+  (buf_byte(pbuf, plen - 1) == 47) ? 0 :
   (iterate(ga_path_bad_s, plen, 0, pbuf) == 0) ? 1 : 0;
 
 /// Reads a 16-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_u16(b:int, o:int) -> int =
-  ga_ub(b, o) | (ga_ub(b, o + 1) << 8);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 /// Opens target ELF path and verifies its ELF64 header matches arch.
 effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
@@ -260,8 +260,8 @@ effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
     let want_mach = (arch == 0) ? 62 : 183 in
     let et = ga_u16(hdr, 16) in
     (n >= 20 && ((vc & 0) == 0) &&
-     ga_ub(hdr, 0) == 127 && ga_ub(hdr, 1) == 69 && ga_ub(hdr, 2) == 76 && ga_ub(hdr, 3) == 70 &&
-     ga_ub(hdr, 4) == 2 && ga_ub(hdr, 5) == 1 &&
+     buf_byte(hdr, 0) == 127 && buf_byte(hdr, 1) == 69 && buf_byte(hdr, 2) == 76 && buf_byte(hdr, 3) == 70 &&
+     buf_byte(hdr, 4) == 2 && buf_byte(hdr, 5) == 1 &&
      (et == 2 || et == 3) && ga_u16(hdr, 18) == want_mach) ? 1 : 0
   );
 
@@ -269,8 +269,8 @@ effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
 effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
-  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
-           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
+           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 62) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -280,28 +280,28 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let o1 = ga_b_imm(out, 120, 184, 157) in
   let o2 = ga_b_imm(out, o1, 191, 38) in
   let o3 = ga_b_imm(out, o2, 190, 1) in
-  let vx1 = ga_sb(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
+  let vx1 = buf_set_byte(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
   let j1_pos = o3 + 14 in
   let o4 = ga_b_imm(out, o3 + 15, 184, 317) in
   let o5 = ga_b_imm(out, o4, 191, 1) in
-  let vx2 = ga_sb(out, o5, 49) + ga_sb(out, o5+1, 246) in
+  let vx2 = buf_set_byte(out, o5, 49) + buf_set_byte(out, o5+1, 246) in
   let o6 = ga_b_imm(out, o5 + 2, 186, 4194560) in
-  let vx3 = ga_sb(out, o6, 15) + ga_sb(out, o6+1, 5) +
-            ga_sb(out, o6+2, 72) + ga_sb(out, o6+3, 133) + ga_sb(out, o6+4, 192) +
-            ga_sb(out, o6+5, 117) in
+  let vx3 = buf_set_byte(out, o6, 15) + buf_set_byte(out, o6+1, 5) +
+            buf_set_byte(out, o6+2, 72) + buf_set_byte(out, o6+3, 133) + buf_set_byte(out, o6+4, 192) +
+            buf_set_byte(out, o6+5, 117) in
   let j2_pos = o6 + 6 in
   let e1 = ga_b_imm(out, o6 + 7, 184, 59) in
   let e2 = ga_b_imm(out, e1, 191, 4194576) in
   let j3_pos = e2 + 9 in
-  let vx4 = buf_set_u64(out, e2, 1100119572808) + ga_sb(out, e2 + 8, 119) +
+  let vx4 = buf_set_u64(out, e2, 1100119572808) + buf_set_byte(out, e2 + 8, 119) +
             buf_set_u64(out, e2 + 10, 4506212101969448264) + buf_set_u64(out, e2 + 14, 364741203784714248) in
   let e3 = ga_b_imm(out, e2 + 22, 191, 54) in
   let e4 = ga_b_imm(out, e3, 184, 231) in
-  let vx5 = ga_sb(out, e4, 15) + ga_sb(out, e4+1, 5) in
+  let vx5 = buf_set_byte(out, e4, 15) + buf_set_byte(out, e4+1, 5) in
   let f0 = e4 + 2 in
   let f1 = ga_b_imm(out, f0, 191, 53) in
   let f2 = ga_b_imm(out, f1, 184, 231) in
-  let vfl = ga_sb(out, f2, 15) + ga_sb(out, f2+1, 5) +
+  let vfl = buf_set_byte(out, f2, 15) + buf_set_byte(out, f2+1, 5) +
             ga_sb(out, j1_pos, f0 - (j1_pos + 1)) +
             ga_sb(out, j2_pos, f0 - (j2_pos + 1)) +
             ga_sb(out, j3_pos, f0 - (j3_pos + 1)) in
@@ -314,8 +314,8 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
 effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
-  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
-           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
+           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 183) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -359,16 +359,16 @@ effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:
 
 /// Copies one BPF bytecode byte from src into dst at the configured offset.
 effect(mmap) fn ga_copy_bpf_at_s(dst:int, i:int, src:int) -> int =
-  let vw = ga_sb(dst, 560 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 560 + i, buf_byte(src, 64 + i)) in dst + (vw & 0);
 
 /// Copies one byte of the 32-byte SHA-256 digest from sha into dst.
 effect(mmap) fn ga_copy_sha32_s(dst:int, i:int, sha:int) -> int =
-  let vw = ga_sb(dst, 528 + i, ga_ub(sha, i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 528 + i, buf_byte(sha, i)) in dst + (vw & 0);
 
 // Fast 8x register-unrolled streaming SHA-256 kernel reused from std/sha256_fast_stream.gs
 /// Copies one byte of the finalized SHA-256 digest from ctx into out32.
 effect(mmap) fn ga_copy_sha_out_s(out32:int, i:int, ctx:int) -> int =
-  let vw = ga_sb(out32, i, ga_ub(ctx, i)) in out32 + (vw & 0);
+  let vw = ga_sb(out32, i, buf_byte(ctx, i)) in out32 + (vw & 0);
 
 /// Converts an ASCII hex digit byte to its 0..15 value, or -1 if invalid.
 fn ga_hex_val(ch:int) -> int =
@@ -394,8 +394,8 @@ effect(mmap) fn ga_parse_hex64(out32:int) -> int =
 
 /// Compares one byte of two 32-byte digests during ga_eq32.
 effect(mmap) fn ga_eq32_s(ok:int, i:int, ctx:int) -> int =
-  let a = ga_ub(ga_g32(ctx, 0) | (ga_g32(ctx, 4) << 32), i) in
-  let b = ga_ub(ga_g32(ctx, 8) | (ga_g32(ctx, 12) << 32), i) in
+  let a = buf_byte(ga_g32(ctx, 0) | (ga_g32(ctx, 4) << 32), i) in
+  let b = buf_byte(ga_g32(ctx, 8) | (ga_g32(ctx, 12) << 32), i) in
   (a == b) ? ok : 0;
 
 /// Returns 1 if the 32-byte buffers a and b are identical, otherwise 0.
@@ -474,12 +474,12 @@ effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> in
     let et = ga_u16(ehdr, 16) in
     let elf_ok = (eof == 1 && err == 0 && tot >= 20 && tot <= 67108864 &&
                   ((vz + vi + vs + vd + vc) & 0) == 0 &&
-                  ga_ub(ehdr, 0) == 127 && ga_ub(ehdr, 1) == 69 && ga_ub(ehdr, 2) == 76 && ga_ub(ehdr, 3) == 70 &&
-                  ga_ub(ehdr, 4) == 2 && ga_ub(ehdr, 5) == 1 &&
+                  buf_byte(ehdr, 0) == 127 && buf_byte(ehdr, 1) == 69 && buf_byte(ehdr, 2) == 76 && buf_byte(ehdr, 3) == 70 &&
+                  buf_byte(ehdr, 4) == 2 && buf_byte(ehdr, 5) == 1 &&
                   (et == 2 || et == 3) && ga_u16(ehdr, 18) == want_mach) ? 1 : 0 in
     (elf_ok == 0) ? 0 : (
       let rem = buf_u64(ctx, 144) in
-      let vt2 = ga_sb(blk, rem, 128) in
+      let vt2 = buf_set_byte(blk, rem, 128) in
       let vz_tail = (rem < 63) ? ga_zero(blk + rem + 1, 63 - rem) : 0 in
       let vov = (rem >= 56) ? (s256f_compress(ctx, wk, blk) + ga_zero(blk, 64)) : 0 in
       let bits = tot << 3 in
@@ -503,7 +503,7 @@ effect(mmap) fn ga_bpf_ins(b:int, o:int, code:int, jt:int, jf:int, k:int) -> int
 
 /// Copies one BPF bytecode byte from src into dst at offset 144 + i.
 effect(mmap) fn ga_copy_bpf_at144_s(dst:int, i:int, src:int) -> int =
-  let vw = ga_sb(dst, 144 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
+  let vw = ga_sb(dst, 144 + i, buf_byte(src, 64 + i)) in dst + (vw & 0);
 
 /// Prepends a nested seccomp/execve guard filter before the user BPF program.
 effect(mmap) fn ga_prepend_nested_guard(dst:int, src:int, plen:int, arch:int) -> int =
@@ -547,7 +547,7 @@ effect(mmap) fn ga_emit_exec_a64_sha(out:int, src:int, plen:int, pbuf:int, path_
 effect(mmap) fn ga_selftest() -> int =
   let b = sys_mmap_rw(128) in
   let vz = ga_zero(b, 128) in
-  let vh = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
+  let vh = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
            ga_p32(b, 4, 65537) + ga_p32(b, 8, 1) + ga_p32(b, 12, 16) + ga_p32(b, 16, 2) in
   let ok_pos = ga_validate_gsbf(b, 80) in
   let bad_eof = ga_validate_gsbf(b, 81) in
@@ -555,21 +555,21 @@ effect(mmap) fn ga_selftest() -> int =
   let bad_arch = ga_validate_gsbf(b, 80) in
   let va0 = ga_p32(b, 8, 0) in
   let ok_x86 = ga_validate_gsbf(b, 80) in
-  let vt = ga_sb(b, 0, 88) in
+  let vt = buf_set_byte(b, 0, 88) in
   let bad_mag = ga_validate_gsbf(b, 80) in
   let p = sys_mmap_rw(32) in
   let vp0 = ga_zero(p, 32) in
-  let vp1 = ga_sb(p, 0, 47) + ga_sb(p, 1, 97) + ga_sb(p, 2, 47) + ga_sb(p, 3, 98) in
+  let vp1 = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 97) + buf_set_byte(p, 2, 47) + buf_set_byte(p, 3, 98) in
   let p_ok = ga_path_valid(p, 4) in
   let p_empty = ga_path_valid(p, 0) in
   let p_slash = ga_path_valid(p, 3) in
-  let vp2 = ga_sb(p, 1, 46) + ga_sb(p, 2, 46) + ga_sb(p, 3, 47) + ga_sb(p, 4, 120) in
+  let vp2 = buf_set_byte(p, 1, 46) + buf_set_byte(p, 2, 46) + buf_set_byte(p, 3, 47) + buf_set_byte(p, 4, 120) in
   let p_dotdot = ga_path_valid(p, 5) in
   let h32 = sys_mmap_rw(32) in
   let ar = s256f_arena_init(sys_mmap_rw(s256f_arena_bytes())) in
   let vsha = s256f_digest_buf_arena(ar, p, 0, h32) in
-  let sha_ok = (ga_ub(h32, 0) == 227 && ga_ub(h32, 1) == 176 && ga_ub(h32, 2) == 196 && ga_ub(h32, 3) == 66 &&
-                ga_ub(h32, 28) == 120 && ga_ub(h32, 29) == 82 && ga_ub(h32, 30) == 184 && ga_ub(h32, 31) == 85) ? 1 : 0 in
+  let sha_ok = (buf_byte(h32, 0) == 227 && buf_byte(h32, 1) == 176 && buf_byte(h32, 2) == 196 && buf_byte(h32, 3) == 66 &&
+                buf_byte(h32, 28) == 120 && buf_byte(h32, 29) == 82 && buf_byte(h32, 30) == 184 && buf_byte(h32, 31) == 85) ? 1 : 0 in
   (ok_pos == 16 && ok_x86 == 16 && bad_eof == 0 && bad_arch == 0 && bad_mag == 0 &&
    p_ok == 1 && p_empty == 0 && p_slash == 0 && p_dotdot == 0 && sha_ok == 1 &&
    ((vz + vh + va + va0 + vt + vp0 + vp1 + vp2 + vsha) & 0) == 0) ? 1 : 0;

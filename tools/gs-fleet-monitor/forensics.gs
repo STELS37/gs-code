@@ -28,11 +28,11 @@ effect(mmap) fn fr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn fr_s64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Read a little-endian 16-bit integer from memory at offset.
-effect(mmap) fn fr_rd16(b:int, o:int) -> int = fr_gb(b, o) | (fr_gb(b, o + 1) << 8);
+effect(mmap) fn fr_rd16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 /// Read a little-endian 32-bit integer from memory at offset.
 effect(mmap) fn fr_rd32(b:int, o:int) -> int =
-  fr_gb(b, o) | (fr_gb(b, o + 1) << 8) | (fr_gb(b, o + 2) << 16) | (fr_gb(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 /// Write a little-endian 64-bit integer into memory at offset.
 effect(mmap) fn fr_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
@@ -45,13 +45,13 @@ effect(mmap) fn fr_copy_argv_step(b:int, i:int) -> int =
   let aidx = buf_u64(b, 3584) in let dst = buf_u64(b, 3592) in let cur = buf_u64(b, 3600) in let done = buf_u64(b, 3608) in
   done != 0 ? b : (
     let c = cli_argv_byte(aidx, cur) & 255 in
-    c == 0 ? (let z1 = fr_sb(b, dst + cur, 0) in let z2 = (buf_set_u64(b, 3608, 1) & 0) in b + ((z1 + z2) & 0)) :
+    c == 0 ? (let z1 = buf_set_byte(b, dst + cur, 0) in let z2 = (buf_set_u64(b, 3608, 1) & 0) in b + ((z1 + z2) & 0)) :
              (let z1 = fr_sb(b, dst + cur, c) in let z2 = (buf_set_u64(b, 3600, cur + 1) & 0) in b + ((z1 + z2) & 0)));
 
 /// Copy a NUL-terminated CLI argument by index into the buffer.
 effect(mmap) fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = (buf_set_u64(b, 3584, aidx) & 0) in let z1 = (buf_set_u64(b, 3592, dst) & 0) in let z2 = (buf_set_u64(b, 3600, 0) & 0) in let z3 = (buf_set_u64(b, 3608, 0) & 0) in
-  let b1 = iterate(fr_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3) & 0)) in let len = buf_u64(b1, 3600) in let z4 = fr_sb(b1, dst + len, 0) in
+  let b1 = iterate(fr_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3) & 0)) in let len = buf_u64(b1, 3600) in let z4 = buf_set_byte(b1, dst + len, 0) in
   len + (z4 & 0);
 
 effect(mmap)
@@ -73,17 +73,17 @@ fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
 
 /// Append a NUL-terminated string from memory to the output buffer.
 effect(mmap) fn fr_append_cstr(b:int, out:int, pos:int, src:int, max_len:int) -> int =
-  let n = fr_cstr_len(b, src, max_len) in let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = fr_sb(b, out + pos + n, 0) in
+  let n = fr_cstr_len(b, src, max_len) in let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = buf_set_byte(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
 /// Append a fixed-length byte slice to the output buffer.
 effect(mmap) fn fr_append_bytes(b:int, out:int, pos:int, src:int, n:int) -> int =
-  let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = fr_sb(b, out + pos + n, 0) in
+  let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = buf_set_byte(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
 /// Append a single byte to the output buffer.
 effect(mmap) fn fr_append_byte(b:int, out:int, pos:int, ch:int) -> int =
-  let z0 = fr_sb(b, out + pos, ch) in let z1 = fr_sb(b, out + pos + 1, 0) in
+  let z0 = fr_sb(b, out + pos, ch) in let z1 = buf_set_byte(b, out + pos + 1, 0) in
   pos + 1 + ((z0 + z1) & 0);
 
 /// Extract one decimal digit while formatting a 64-bit integer.
@@ -96,14 +96,14 @@ effect(mmap) fn fr_u64_div_step(b:int, i:int) -> int =
 
 /// Emit reversed decimal digits into the output buffer.
 effect(mmap) fn fr_u64_rev_step(b:int, i:int) -> int =
-  let cnt = buf_u64(b, 3672) in let dst = buf_u64(b, 3592) in let z0 = fr_sb(b, dst + i, fr_gb(b, 3760 + (cnt - 1 - i))) in
+  let cnt = buf_u64(b, 3672) in let dst = buf_u64(b, 3592) in let z0 = fr_sb(b, dst + i, buf_byte(b, 3760 + (cnt - 1 - i))) in
   b + (z0 & 0);
 
 /// Format and append an unsigned 64-bit integer to output.
 effect(mmap) fn fr_append_u64(b:int, out:int, pos:int, val:int) -> int =
   val <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let z0 = (buf_set_u64(b, 3664, val) & 0) in let z1 = (buf_set_u64(b, 3672, 0) & 0) in let z2 = (buf_set_u64(b, 3608, 0) & 0) in let b1 = iterate(fr_u64_div_step, 20, b + ((z0 + z1 + z2) & 0)) in
-    let cnt = buf_u64(b1, 3672) in let z3 = (buf_set_u64(b1, 3592, out + pos) & 0) in let b2 = iterate(fr_u64_rev_step, cnt, b1 + (z3 & 0)) in let z4 = fr_sb(b2, out + pos + cnt, 0) in
+    let cnt = buf_u64(b1, 3672) in let z3 = (buf_set_u64(b1, 3592, out + pos) & 0) in let b2 = iterate(fr_u64_rev_step, cnt, b1 + (z3 & 0)) in let z4 = buf_set_byte(b2, out + pos + cnt, 0) in
     pos + cnt + (z4 & 0));
 
 /// Append a zero-padded two-digit decimal integer.
@@ -145,7 +145,7 @@ effect(mmap, time) fn fr_now_sec(b:int) -> int =
 effect(mmap)
 /// Appends one JSON-escaped byte using canonical std_json_unescaped_char_ok from std/codec_json.gs.
 fn fr_append_json_esc_step(b:int, i:int) -> int =
-  let src = buf_u64(b, 3616) in let out = buf_u64(b, 3592) in let pos = buf_u64(b, 3632) in let c = fr_gb(b, src + i) in
+  let src = buf_u64(b, 3616) in let out = buf_u64(b, 3592) in let pos = buf_u64(b, 3632) in let c = buf_byte(b, src + i) in
   std_json_unescaped_char_ok(c) == 1 ?
     (let p1 = fr_append_byte(b, out, pos, c) in let z = (buf_set_u64(b, 3632, p1) & 0) in b + (z & 0)) : (
     (c == 34 || c == 92) ?
@@ -162,13 +162,13 @@ effect(mmap) fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) ->
 effect(mmap) fn fr_path_safe_step(b:int, i:int) -> int =
   let p = buf_u64(b, 3616) in let ok = buf_u64(b, 3640) in
   ok == 0 ? b : (
-    (fr_gb(b, p + i) == 47 && fr_gb(b, p + i + 1) == 46 && fr_gb(b, p + i + 2) == 46) ?
+    (buf_byte(b, p + i) == 47 && buf_byte(b, p + i + 1) == 46 && buf_byte(b, p + i + 2) == 46) ?
       (let z = (buf_set_u64(b, 3640, 0) & 0) in b + (z & 0)) : b);
 
 /// Check whether a filesystem path is bounded and free of traversal.
 effect(mmap) fn fr_path_safe(b:int, p:int, max_len:int) -> int =
   let n = fr_cstr_len(b, p, max_len) in
-  (n <= 0 || n >= max_len || fr_gb(b, p) != 47) ? 0 : (
+  (n <= 0 || n >= max_len || buf_byte(b, p) != 47) ? 0 : (
     let z0 = (buf_set_u64(b, 3616, p) & 0) in let z1 = (buf_set_u64(b, 3640, 1) & 0) in let b1 = iterate(fr_path_safe_step, n, b + ((z0 + z1) & 0)) in
     buf_u64(b1, 3640));
 
@@ -176,9 +176,9 @@ effect(mmap) fn fr_path_safe(b:int, p:int, max_len:int) -> int =
 effect(mmap) fn fr_trim_tail_step(b:int, i:int) -> int =
   let p = buf_u64(b, 3616) in let n = buf_u64(b, 3624) in
   n <= 0 ? b : (
-    let c = fr_gb(b, p + n - 1) in
+    let c = buf_byte(b, p + n - 1) in
     (c == 10 || c == 13 || c == 32 || c == 9) ?
-      (let z0 = fr_sb(b, p + n - 1, 0) in let z1 = (buf_set_u64(b, 3624, n - 1) & 0) in b + ((z0 + z1) & 0)) : b);
+      (let z0 = buf_set_byte(b, p + n - 1, 0) in let z1 = (buf_set_u64(b, 3624, n - 1) & 0) in b + ((z0 + z1) & 0)) : b);
 
 /// Trim trailing whitespace from a slice in the buffer.
 effect(mmap) fn fr_trim_tail(b:int, p:int, len:int) -> int =
@@ -191,7 +191,7 @@ effect(mmap, openat, read, close) fn fr_read_file(b:int, path_off:int, dst_off:i
   let fd = sys_openat(0 - 100, b + path_off, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, b + dst_off, max_len - 1) in let c = sys_close(fd + (n & 0)) in
-    n < 0 ? (0 - 1) + (c & 0) : (let z = fr_sb(b, dst_off + n, 0) in n + ((c + z) & 0)));
+    n < 0 ? (0 - 1) + (c & 0) : (let z = buf_set_byte(b, dst_off + n, 0) in n + ((c + z) & 0)));
 
 /// Write data to a temporary file and atomically rename into place.
 effect(mmap, openat, write, close) fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) -> int =
@@ -225,14 +225,14 @@ effect(mmap, read, close, proc) fn fr_exec_capture(b:int, prog_off:int) -> int =
       ) : (
         let c1 = sys_close(wfd) in let z0 = (buf_set_u64(b, 3656, rfd) & 0) in let z1 = (buf_set_u64(b, 3624, 0) & 0) in let z2 = (buf_set_u64(b, 3664, 32700) & 0) in
         let z3 = (buf_set_u64(b, 3608, 0) & 0) in let b1 = iterate(fr_read_loop_step, 64, b + ((c1 + z0 + z1 + z2 + z3) & 0)) in let got = buf_u64(b1, 3624) in let c2 = sys_close(rfd + (got & 0)) in
-        let wt = sys_wait4(pid, b1 + 3816, 0, 0) in let z4 = fr_sb(b1, 73728 + got, 0) in
+        let wt = sys_wait4(pid, b1 + 3816, 0, 0) in let z4 = buf_set_byte(b1, 73728 + got, 0) in
         got + ((c2 + wt + z4) & 0))));
 
 /// Validate one character of a fleet node identifier.
 effect(mmap) fn fr_node_valid_step(b:int, i:int) -> int =
   let p = buf_u64(b, 3616) in let ok = buf_u64(b, 3640) in
   ok == 0 ? b : (
-    let c = fr_gb(b, p + i) in let al = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46 in
+    let c = buf_byte(b, p + i) in let al = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46 in
     al ? b : (let z = (buf_set_u64(b, 3640, 0) & 0) in b + (z & 0)));
 
 /// Verify that a fleet node identifier contains only safe characters.
@@ -246,7 +246,7 @@ effect(mmap) fn fr_node_valid(b:int, p:int) -> int =
 effect(mmap) fn fr_bootid_valid_step(b:int, i:int) -> int =
   let p = buf_u64(b, 3616) in let ok = buf_u64(b, 3640) in
   ok == 0 ? b : (
-    let c = fr_gb(b, p + i) in let v = (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102) || c == 45 in
+    let c = buf_byte(b, p + i) in let v = (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102) || c == 45 in
     v ? b : (let z = (buf_set_u64(b, 3640, 0) & 0) in b + (z & 0)));
 
 /// Verify that a boot ID string has valid UUID hex format.
@@ -264,14 +264,14 @@ effect(mmap) fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
 /// Advance past one whitespace byte.
 effect(mmap) fn fr_skip_ws_step(b:int, i:int) -> int =
   buf_u64(b, 3608) != 0 ? b : (
-    let c = fr_gb(b, buf_u64(b, 3616) + buf_u64(b, 3600)) in
+    let c = buf_byte(b, buf_u64(b, 3616) + buf_u64(b, 3600)) in
     (c == 32 || c == 9) ? (let z = (buf_set_u64(b, 3600, buf_u64(b, 3600) + 1) & 0) in b + (z & 0)) :
                           (let z = (buf_set_u64(b, 3608, 1) & 0) in b + (z & 0)));
 
 /// Fold one ASCII digit into a parsed unsigned integer.
 effect(mmap) fn fr_parse_u64_step(b:int, i:int) -> int =
   buf_u64(b, 3608) != 0 ? b : (
-    let cur = buf_u64(b, 3600) in let c = fr_gb(b, buf_u64(b, 3616) + cur) in
+    let cur = buf_u64(b, 3600) in let c = buf_byte(b, buf_u64(b, 3616) + cur) in
     (c >= 48 && c <= 57) ? (
       let z0 = (buf_set_u64(b, 3664, buf_u64(b, 3664) * 10 + (c - 48)) & 0) in let z1 = (buf_set_u64(b, 3600, cur + 1) & 0) in
       b + ((z0 + z1) & 0)
@@ -290,14 +290,14 @@ effect(mmap) fn fr_parse_u64(b:int, p:int) -> int =
 effect(mmap) fn fr_tok_skip_ws_step(b:int, i:int) -> int =
   let cur = buf_u64(b, 3720) in let lim = buf_u64(b, 3728) in
   cur >= lim ? b : (
-    let c = fr_gb(b, cur) in
+    let c = buf_byte(b, cur) in
     (c == 32 || c == 9) ? (let z = (buf_set_u64(b, 3720, cur + 1) & 0) in b + (z & 0)) : b);
 
 /// Advance across non-whitespace bytes of the current token.
 effect(mmap) fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
   let cur = buf_u64(b, 3720) in let lim = buf_u64(b, 3728) in
   cur >= lim ? b : (
-    let c = fr_gb(b, cur) in
+    let c = buf_byte(b, cur) in
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 0) ? b :
       (let z = (buf_set_u64(b, 3720, cur + 1) & 0) in b + (z & 0)));
 
@@ -310,9 +310,9 @@ effect(mmap) fn fr_tok_next_span(b:int, cur:int, lim:int) -> int =
 // Count CPU cores from /proc/stat ("cpu0", "cpu1", ...)
 /// Count one online processor line in /proc/stat.
 effect(mmap) fn fr_count_cpus_step(b:int, i:int) -> int =
-  let p = buf_u64(b, 3616) in let c0 = fr_gb(b, p + i) in
-  (c0 == 10 && fr_gb(b, p + i + 1) == 99 && fr_gb(b, p + i + 2) == 112 && fr_gb(b, p + i + 3) == 117) ? (
-    let d = fr_gb(b, p + i + 4) in
+  let p = buf_u64(b, 3616) in let c0 = buf_byte(b, p + i) in
+  (c0 == 10 && buf_byte(b, p + i + 1) == 99 && buf_byte(b, p + i + 2) == 112 && buf_byte(b, p + i + 3) == 117) ? (
+    let d = buf_byte(b, p + i + 4) in
     (d >= 48 && d <= 57) ? (let z = (buf_set_u64(b, 3672, buf_u64(b, 3672) + 1) & 0) in b + (z & 0)) : b
   ) : b;
 
@@ -339,7 +339,7 @@ effect(mmap, openat, read, close) fn fr_append_load(b:int, out:int, pos:int) -> 
 /// Scan one byte toward an '=' delimiter.
 effect(mmap) fn fr_find_eq_step(b:int, i:int) -> int =
   buf_u64(b, 3648) != 0 ? b : (
-    fr_gb(b, buf_u64(b, 3616) + i) == 61 ? (let z = (buf_set_u64(b, 3648, i + 1) & 0) in b + (z & 0)) : b);
+    buf_byte(b, buf_u64(b, 3616) + i) == 61 ? (let z = (buf_set_u64(b, 3648, i + 1) & 0) in b + (z & 0)) : b);
 
 /// Parse one pressure-stall metric line from /proc/pressure.
 effect(mmap) fn fr_psi_line_step(b:int, i:int) -> int =
@@ -357,7 +357,7 @@ effect(mmap) fn fr_psi_line_step(b:int, i:int) -> int =
 /// Scan one byte toward a newline delimiter.
 effect(mmap) fn fr_find_nl_step(b:int, i:int) -> int =
   buf_u64(b, 3648) != 0 ? b : (
-    fr_gb(b, buf_u64(b, 3616) + i) == 10 ? (let z = (buf_set_u64(b, 3648, i + 1) & 0) in b + (z & 0)) : b);
+    buf_byte(b, buf_u64(b, 3616) + i) == 10 ? (let z = (buf_set_u64(b, 3648, i + 1) & 0) in b + (z & 0)) : b);
 
 /// Format one PSI pressure metric line as a JSON object.
 effect(mmap) fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int =
@@ -479,21 +479,21 @@ effect(mmap) fn fr_meminfo_bytes(b:int, mlen:int, key_off:int) -> int =
 
 /// Scan backwards to find the last '/' separator in a path.
 effect(mmap) fn fr_dirname_step(b:int, i:int) -> int =
-  fr_gb(b, buf_u64(b, 3616) + i) == 47 ? (let z = (buf_set_u64(b, 3648, i) & 0) in b + (z & 0)) : b;
+  buf_byte(b, buf_u64(b, 3616) + i) == 47 ? (let z = (buf_set_u64(b, 3648, i) & 0) in b + (z & 0)) : b;
 
 /// Extract the parent directory path into a destination slice.
 effect(mmap) fn fr_dirname(b:int, src:int, dst:int) -> int =
   let n = fr_cstr_len(b, src, 500) in let z0 = (buf_set_u64(b, 3616, src) & 0) in let z1 = (buf_set_u64(b, 3648, 0) & 0) in let b1 = iterate(fr_dirname_step, n, b + ((z0 + z1) & 0)) in let slash = buf_u64(b1, 3648) in
-  slash <= 0 ? (let z2 = fr_sb(b1, dst, 47) in let z3 = fr_sb(b1, dst + 1, 0) in 1 + ((z2 + z3) & 0)) : (
-    let z2 = fr_copy_bytes(b1, src, dst, slash) in let z3 = fr_sb(b1, dst + slash, 0) in
+  slash <= 0 ? (let z2 = buf_set_byte(b1, dst, 47) in let z3 = buf_set_byte(b1, dst + 1, 0) in 1 + ((z2 + z3) & 0)) : (
+    let z2 = fr_copy_bytes(b1, src, dst, slash) in let z3 = buf_set_byte(b1, dst + slash, 0) in
     slash + ((z2 + z3) & 0));
 
 /// Check whether a filename ends with the .json suffix.
 effect(mmap) fn fr_ends_json(b:int, p:int, n:int) -> int =
   n < 6 ? 0 : (
-    fr_gb(b, p + n - 5) == 46 && fr_gb(b, p + n - 4) == 106 &&
-    fr_gb(b, p + n - 3) == 115 && fr_gb(b, p + n - 2) == 111 &&
-    fr_gb(b, p + n - 1) == 110 ? 1 : 0);
+    buf_byte(b, p + n - 5) == 46 && buf_byte(b, p + n - 4) == 106 &&
+    buf_byte(b, p + n - 3) == 115 && buf_byte(b, p + n - 2) == 111 &&
+    buf_byte(b, p + n - 1) == 110 ? 1 : 0);
 
 /// Process one directory entry while scanning pending reports.
 effect(mmap) fn fr_scan_dents_step(b:int, i:int) -> int =
@@ -530,8 +530,8 @@ effect(mmap, openat, read, close) fn fr_read_boot_id(b:int) -> int =
 effect(mmap) fn fr_copy_until_quote_step(b:int, i:int) -> int =
   let src = buf_u64(b, 3616) in let dst = buf_u64(b, 3592) in
   buf_u64(b, 3608) != 0 ? b : (
-    let c = fr_gb(b, src + i) in
-    (c == 34 || c == 0) ? (let z0 = fr_sb(b, dst + i, 0) in let z1 = (buf_set_u64(b, 3608, 1) & 0) in b + ((z0 + z1) & 0)) :
+    let c = buf_byte(b, src + i) in
+    (c == 34 || c == 0) ? (let z0 = buf_set_byte(b, dst + i, 0) in let z1 = (buf_set_u64(b, 3608, 1) & 0) in b + ((z0 + z1) & 0)) :
                           (let z0 = fr_sb(b, dst + i, c) in let z1 = (buf_set_u64(b, 3600, i + 1) & 0) in b + ((z0 + z1) & 0)));
 
 /// Extract the previous boot_id field from saved boot state JSON.
@@ -539,7 +539,7 @@ effect(mmap) fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
   let idx1 = fr_find_substr(b, 16384, blen, 246896) in
   idx1 == 0 ? 0 : (
     let kl = fr_cstr_len(b, 246896, 64) in let z0 = (buf_set_u64(b, 3616, 16384 + idx1 - 1 + kl) & 0) in let z1 = (buf_set_u64(b, 3592, dst) & 0) in let z2 = (buf_set_u64(b, 3600, 0) & 0) in
-    let z3 = (buf_set_u64(b, 3608, 0) & 0) in let b1 = iterate(fr_copy_until_quote_step, 64, b + ((z0 + z1 + z2 + z3) & 0)) in let len = buf_u64(b1, 3600) in let z4 = fr_sb(b1, dst + len, 0) in
+    let z3 = (buf_set_u64(b, 3608, 0) & 0) in let b1 = iterate(fr_copy_until_quote_step, 64, b + ((z0 + z1 + z2 + z3) & 0)) in let len = buf_u64(b1, 3600) in let z4 = buf_set_byte(b1, dst + len, 0) in
     len + (z4 & 0));
 
 /// Write buffered output bytes to stdout.
@@ -645,8 +645,8 @@ effect(mmap, openat, read, write, close, time) fn fr_selftest(b:int) -> int =
   let c1 = fr_node_valid(b, 246256) == 1 && fr_node_valid(b, 246264) == 1 ? 1 : 0 in let bl = fr_read_boot_id(b) in
   let c2 = bl >= 8 && fr_bootid_valid(b, 2560) == 1 ? 1 : 0 in let c3 = fr_path_safe(b, 245760, 500) == 1 && fr_path_safe(b, 246256, 500) == 0 ? 1 : 0 in
   let c4 = fr_ends_json(b, 246184, 5) == 0 && fr_ends_json(b, 246088, 12) == 1 ? 1 : 0 in let il = fr_fmt_iso_utc(b, 3072, 0) in
-  let c5 = il == 25 && fr_gb(b, 3072) == 49 && fr_gb(b, 3072 + 1) == 57 && fr_gb(b, 3072 + 2) == 55 && fr_gb(b, 3072 + 3) == 48 ? 1 : 0 in
-  let c6 = fr_parse_u64(b, 3072) == 1970 ? 1 : 0 in let dl = fr_dirname(b, 245760, 1024) in let c7 = dl > 10 && fr_gb(b, 1024) == 47 ? 1 : 0 in let c8 = fr_count_cpus(b) >= 1 ? 1 : 0 in
+  let c5 = il == 25 && buf_byte(b, 3072) == 49 && buf_byte(b, 3072 + 1) == 57 && buf_byte(b, 3072 + 2) == 55 && buf_byte(b, 3072 + 3) == 48 ? 1 : 0 in
+  let c6 = fr_parse_u64(b, 3072) == 1970 ? 1 : 0 in let dl = fr_dirname(b, 245760, 1024) in let c7 = dl > 10 && buf_byte(b, 1024) == 47 ? 1 : 0 in let c8 = fr_count_cpus(b) >= 1 ? 1 : 0 in
   let pass = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 in
   pass == 8 ? fr_emit_cstr(b, 246272, 0) : (let e = sys_write(2, b + 246304, 10) in 1 + (e & 0));
 
@@ -672,11 +672,11 @@ effect(mmap) fn p_proc_mem(b:int, o:int) -> int =
 
 /// Return pool offset for static literal proc stat.
 effect(mmap) fn p_proc_stat(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391102634839404591) in let z1 = fr_sb(b, o + 8, 97) in let z2 = fr_sb(b, o + 9, 116) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391102634839404591) in let z1 = buf_set_byte(b, o + 8, 97) in let z2 = buf_set_byte(b, o + 9, 116) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal proc pcpu.
 effect(mmap) fn p_proc_pcpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7147042675931444069) in let z2 = fr_sb(b, o + 16, 112) in let z3 = fr_sb(b, o + 17, 117) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7147042675931444069) in let z2 = buf_set_byte(b, o + 16, 112) in let z3 = buf_set_byte(b, o + 17, 117) in let z4 = buf_set_byte(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal proc pmem.
 effect(mmap) fn p_proc_pmem(b:int, o:int) -> int =
@@ -684,11 +684,11 @@ effect(mmap) fn p_proc_pmem(b:int, o:int) -> int =
 
 /// Return pool offset for static literal proc pio.
 effect(mmap) fn p_proc_pio(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7579388240159011685) in let z2 = fr_sb(b, o + 16, 111) in let z3 = fr_sb(b, o + 17, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7579388240159011685) in let z2 = buf_set_byte(b, o + 16, 111) in let z3 = buf_set_byte(b, o + 17, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a selftest.
 effect(mmap) fn p_a_selftest(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7310580710873705773) in let z1 = fr_sb(b, o + 8, 115) in let z2 = fr_sb(b, o + 9, 116) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7310580710873705773) in let z1 = buf_set_byte(b, o + 8, 115) in let z2 = buf_set_byte(b, o + 9, 116) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a status.
 effect(mmap) fn p_a_status(b:int, o:int) -> int =
@@ -696,11 +696,11 @@ effect(mmap) fn p_a_status(b:int, o:int) -> int =
 
 /// Return pool offset for static literal a snap.
 effect(mmap) fn p_a_snap(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8390039475830484595) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8390039475830484595) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal a init.
 effect(mmap) fn p_a_init(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7596553777019711081) in let z1 = fr_sb(b, o + 8, 122) in let z2 = fr_sb(b, o + 9, 101) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7596553777019711081) in let z1 = buf_set_byte(b, o + 8, 122) in let z2 = buf_set_byte(b, o + 9, 101) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a boot.
 effect(mmap) fn p_a_boot(b:int, o:int) -> int =
@@ -720,7 +720,7 @@ effect(mmap) fn p_f_root(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s boot state.
 effect(mmap) fn p_s_boot_state(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391100508830392879) in let z1 = buf_set_u64(b, o + 8, 7957705966469084257) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391100508830392879) in let z1 = buf_set_u64(b, o + 8, 7957705966469084257) in let z2 = buf_set_byte(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s latest.
 effect(mmap) fn p_s_latest(b:int, o:int) -> int =
@@ -728,11 +728,11 @@ effect(mmap) fn p_s_latest(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s history.
 effect(mmap) fn p_s_history(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8751179571877472303) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8751179571877472303) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s pending.
 effect(mmap) fn p_s_pending(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7453010313414537263) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7453010313414537263) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s shut file.
 effect(mmap) fn p_s_shut_file(b:int, o:int) -> int =
@@ -752,7 +752,7 @@ effect(mmap) fn p_s_json_ext(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s mt.
 effect(mmap) fn p_s_mt(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7809651250343798093) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7809651250343798093) in let z1 = buf_set_byte(b, o + 8, 58) in let z2 = buf_set_byte(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s ma.
 effect(mmap) fn p_s_ma(b:int, o:int) -> int =
@@ -760,15 +760,15 @@ effect(mmap) fn p_s_ma(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s st.
 effect(mmap) fn p_s_st(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7022360127430817619) in let z1 = fr_sb(b, o + 8, 108) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7022360127430817619) in let z1 = buf_set_byte(b, o + 8, 108) in let z2 = buf_set_byte(b, o + 9, 58) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s sf.
 effect(mmap) fn p_s_sf(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7306371617337210707) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7306371617337210707) in let z1 = buf_set_byte(b, o + 8, 58) in let z2 = buf_set_byte(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s n de.
 effect(mmap) fn p_s_n_de(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 100) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 100) in let z1 = buf_set_byte(b, o + 1, 101) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s n ru1.
 effect(mmap) fn p_s_n_ru1(b:int, o:int) -> int =
@@ -800,11 +800,11 @@ effect(mmap) fn p_s_bid_mid(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s state mid.
 effect(mmap) fn p_s_state_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7310575247904877602) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7310575247904877602) in let z1 = buf_set_byte(b, o + 8, 34) in let z2 = buf_set_byte(b, o + 9, 58) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s lat mid.
 effect(mmap) fn p_s_lat_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391162081246454316) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391162081246454316) in let z1 = buf_set_byte(b, o + 8, 34) in let z2 = buf_set_byte(b, o + 9, 58) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s pend mid.
 effect(mmap) fn p_s_pend_mid(b:int, o:int) -> int =
@@ -816,7 +816,7 @@ effect(mmap) fn p_s_end_arr(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s shut ok.
 effect(mmap) fn p_s_shut_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8008027006974257523) in let z3 = buf_set_u64(b, o + 24, 8313496943831901298) in let z4 = buf_set_u64(b, o + 32, 6876565001351755112) in let z5 = buf_set_u64(b, o + 40, 3180214673634124141) in let z6 = buf_set_u64(b, o + 48, 2466321564810833442) in let z7 = fr_sb(b, o + 56, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8008027006974257523) in let z3 = buf_set_u64(b, o + 24, 8313496943831901298) in let z4 = buf_set_u64(b, o + 32, 6876565001351755112) in let z5 = buf_set_u64(b, o + 40, 3180214673634124141) in let z6 = buf_set_u64(b, o + 48, 2466321564810833442) in let z7 = buf_set_byte(b, o + 56, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
 /// Return pool offset for static literal s ts mid.
 effect(mmap) fn p_s_ts_mid(b:int, o:int) -> int =
@@ -848,7 +848,7 @@ effect(mmap) fn p_s_cur_mid(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s lbid key.
 effect(mmap) fn p_s_lbid_key(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8026082439684254754) in let z1 = buf_set_u64(b, o + 8, 2466321560598705263) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8026082439684254754) in let z1 = buf_set_u64(b, o + 8, 2466321560598705263) in let z2 = buf_set_byte(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s shut body1.
 effect(mmap) fn p_s_shut_body1(b:int, o:int) -> int =
@@ -868,11 +868,11 @@ effect(mmap) fn p_s_bs_body1(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s bs body2.
 effect(mmap) fn p_s_bs_body2(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 6878249393164790818) in let z1 = buf_set_u64(b, o + 8, 2478221553656885090) in let z2 = fr_sb(b, o + 16, 58) in let z3 = fr_sb(b, o + 17, 34) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(b, o + 0, 6878249393164790818) in let z1 = buf_set_u64(b, o + 8, 2478221553656885090) in let z2 = buf_set_byte(b, o + 16, 58) in let z3 = buf_set_byte(b, o + 17, 34) in let z4 = buf_set_byte(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s bs body3.
 effect(mmap) fn p_s_bs_body3(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2478497599689206818) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 34) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2478497599689206818) in let z1 = buf_set_byte(b, o + 8, 58) in let z2 = buf_set_byte(b, o + 9, 34) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s bs body4.
 effect(mmap) fn p_s_bs_body4(b:int, o:int) -> int =
@@ -880,7 +880,7 @@ effect(mmap) fn p_s_bs_body4(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s rb pfx.
 effect(mmap) fn p_s_rb_pfx(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 3275365353188061743) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 3275365353188061743) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s rep1.
 effect(mmap) fn p_s_rep1(b:int, o:int) -> int =
@@ -896,7 +896,7 @@ effect(mmap) fn p_s_rep4(b:int, o:int) -> int =
 
 /// Return pool offset for static literal env path.
 effect(mmap) fn p_env_path(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8319607826889851216) in let z1 = buf_set_u64(b, o + 8, 3403153867334168434) in let z2 = buf_set_u64(b, o + 16, 4210418572061733749) in let z3 = buf_set_u64(b, o + 24, 7074937785511211823) in let z4 = fr_sb(b, o + 32, 105) in let z5 = fr_sb(b, o + 33, 110) in let z6 = fr_sb(b, o + 34, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8319607826889851216) in let z1 = buf_set_u64(b, o + 8, 3403153867334168434) in let z2 = buf_set_u64(b, o + 16, 4210418572061733749) in let z3 = buf_set_u64(b, o + 24, 7074937785511211823) in let z4 = buf_set_byte(b, o + 32, 105) in let z5 = buf_set_byte(b, o + 33, 110) in let z6 = buf_set_byte(b, o + 34, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Return pool offset for static literal env lang.
 effect(mmap) fn p_env_lang(b:int, o:int) -> int =
@@ -904,11 +904,11 @@ effect(mmap) fn p_env_lang(b:int, o:int) -> int =
 
 /// Return pool offset for static literal cmd systemctl.
 effect(mmap) fn p_cmd_systemctl(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = buf_set_u64(b, o + 8, 7164494133044278063) in let z2 = fr_sb(b, o + 16, 116) in let z3 = fr_sb(b, o + 17, 108) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = buf_set_u64(b, o + 8, 7164494133044278063) in let z2 = buf_set_byte(b, o + 16, 116) in let z3 = buf_set_byte(b, o + 17, 108) in let z4 = buf_set_byte(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal arg failed.
 effect(mmap) fn p_arg_failed(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7234307576302021933) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7234307576302021933) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal arg nolegend.
 effect(mmap) fn p_arg_nolegend(b:int, o:int) -> int =
@@ -920,7 +920,7 @@ effect(mmap) fn p_arg_plain(b:int, o:int) -> int =
 
 /// Return pool offset for static literal arg nopager.
 effect(mmap) fn p_arg_nopager(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7449358599092841773) in let z1 = fr_sb(b, o + 8, 101) in let z2 = fr_sb(b, o + 9, 114) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7449358599092841773) in let z1 = buf_set_byte(b, o + 8, 101) in let z2 = buf_set_byte(b, o + 9, 114) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal cmd ps.
 effect(mmap) fn p_cmd_ps(b:int, o:int) -> int =
@@ -948,7 +948,7 @@ effect(mmap) fn p_cmd_jctl(b:int, o:int) -> int =
 
 /// Return pool offset for static literal arg p.
 effect(mmap) fn p_arg_p(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 45) in let z1 = buf_set_byte(b, o + 1, 112) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal arg 03.
 effect(mmap) fn p_arg_03(b:int, o:int) -> int =
@@ -960,15 +960,15 @@ effect(mmap) fn p_arg_since(b:int, o:int) -> int =
 
 /// Return pool offset for static literal arg m3m.
 effect(mmap) fn p_arg_m3m(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391734879756235565) in let z1 = fr_sb(b, o + 8, 101) in let z2 = fr_sb(b, o + 9, 115) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391734879756235565) in let z1 = buf_set_byte(b, o + 8, 101) in let z2 = buf_set_byte(b, o + 9, 115) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal arg n.
 effect(mmap) fn p_arg_n(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 110) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 45) in let z1 = buf_set_byte(b, o + 1, 110) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal arg 50.
 effect(mmap) fn p_arg_50(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 53) in let z1 = fr_sb(b, o + 1, 48) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 53) in let z1 = buf_set_byte(b, o + 1, 48) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal cmd df.
 effect(mmap) fn p_cmd_df(b:int, o:int) -> int =
@@ -980,7 +980,7 @@ effect(mmap) fn p_arg_b1(b:int, o:int) -> int =
 
 /// Return pool offset for static literal arg slash.
 effect(mmap) fn p_arg_slash(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_byte(b, o + 0, 47) in let z1 = buf_set_byte(b, o + 1, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn cpuc.
 effect(mmap) fn p_sn_cpuc(b:int, o:int) -> int =
@@ -992,7 +992,7 @@ effect(mmap) fn p_sn_err(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn fu.
 effect(mmap) fn p_sn_fu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7308332162361732189) in let z1 = buf_set_u64(b, o + 8, 2482455815784849252) in let z2 = fr_sb(b, o + 16, 58) in let z3 = fr_sb(b, o + 17, 91) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7308332162361732189) in let z1 = buf_set_u64(b, o + 8, 2482455815784849252) in let z2 = buf_set_byte(b, o + 16, 58) in let z3 = buf_set_byte(b, o + 17, 91) in let z4 = buf_set_byte(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal sn kc.
 effect(mmap) fn p_sn_kc(b:int, o:int) -> int =
@@ -1016,7 +1016,7 @@ effect(mmap) fn p_sn_st(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn node.
 effect(mmap) fn p_sn_node(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2478497599689206909) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 34) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2478497599689206909) in let z1 = buf_set_byte(b, o + 8, 58) in let z2 = buf_set_byte(b, o + 9, 34) in let z3 = buf_set_byte(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal sn pcpu.
 effect(mmap) fn p_sn_pcpu(b:int, o:int) -> int =
@@ -1024,7 +1024,7 @@ effect(mmap) fn p_sn_pcpu(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn pio.
 effect(mmap) fn p_sn_pio(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8879447477214915709) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8879447477214915709) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn pmem.
 effect(mmap) fn p_sn_pmem(b:int, o:int) -> int =
@@ -1036,11 +1036,11 @@ effect(mmap) fn p_sn_rfs(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn rtot.
 effect(mmap) fn p_sn_rtot(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2480464647488283180) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2480464647488283180) in let z1 = buf_set_byte(b, o + 8, 58) in let z2 = buf_set_byte(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn rused.
 effect(mmap) fn p_sn_rused(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189020990299513388) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189020990299513388) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn rpct.
 effect(mmap) fn p_sn_rpct(b:int, o:int) -> int =
@@ -1056,7 +1056,7 @@ effect(mmap) fn p_sn_tcpu(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn tmem.
 effect(mmap) fn p_sn_tmem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7881141496913734749) in let z1 = buf_set_u64(b, o + 8, 6573604511106952549) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7881141496913734749) in let z1 = buf_set_u64(b, o + 8, 6573604511106952549) in let z2 = buf_set_byte(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn up.
 effect(mmap) fn p_sn_up(b:int, o:int) -> int =
@@ -1064,15 +1064,15 @@ effect(mmap) fn p_sn_up(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn end.
 effect(mmap) fn p_sn_end(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 10) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 125) in let z1 = buf_set_byte(b, o + 1, 10) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal pr comm.
 effect(mmap) fn p_pr_comm(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189030920195613307) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189030920195613307) in let z1 = buf_set_byte(b, o + 8, 34) in let z2 = buf_set_byte(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal pr cpu.
 effect(mmap) fn p_pr_cpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189039728967953442) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189039728967953442) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr mem.
 effect(mmap) fn p_pr_mem(b:int, o:int) -> int =
@@ -1080,7 +1080,7 @@ effect(mmap) fn p_pr_mem(b:int, o:int) -> int =
 
 /// Return pool offset for static literal pr nice.
 effect(mmap) fn p_pr_nice(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189022081052975660) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189022081052975660) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr pid.
 effect(mmap) fn p_pr_pid(b:int, o:int) -> int =
@@ -1088,7 +1088,7 @@ effect(mmap) fn p_pr_pid(b:int, o:int) -> int =
 
 /// Return pool offset for static literal pr ppid.
 effect(mmap) fn p_pr_ppid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189021007428723244) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189021007428723244) in let z1 = buf_set_byte(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr rss.
 effect(mmap) fn p_pr_rss(b:int, o:int) -> int =
@@ -1096,11 +1096,11 @@ effect(mmap) fn p_pr_rss(b:int, o:int) -> int =
 
 /// Return pool offset for static literal pr stat.
 effect(mmap) fn p_pr_stat(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189038565322334764) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189038565322334764) in let z1 = buf_set_byte(b, o + 8, 34) in let z2 = buf_set_byte(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal pr end.
 effect(mmap) fn p_pr_end(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
+  let z0 = buf_set_byte(b, o + 0, 34) in let z1 = buf_set_byte(b, o + 1, 125) in let z2 = buf_set_byte(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal ps total.
 effect(mmap) fn p_ps_total(b:int, o:int) -> int =

@@ -33,12 +33,12 @@ fn srv_put32le(b:int, o:int, v:int) -> int =
 effect(mmap)
 /// Reads a 32-bit unsigned integer in little-endian order.
 fn srv_get32le(b:int, o:int) -> int =
-  srv_u8(b, o) | (srv_u8(b, o + 1) << 8) | (srv_u8(b, o + 2) << 16) | (srv_u8(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 effect(mmap)
 /// Mixes one byte into the FNV-1a checksum accumulator.
 fn srv_fnv_s(h:int, i:int, ptr:int) -> int =
-  ((h ^ srv_u8(ptr, i)) * 16777619) & 4294967295;
+  ((h ^ buf_byte(ptr, i)) * 16777619) & 4294967295;
 
 effect(mmap)
 /// Computes the FNV-1a checksum of a buffer slice.
@@ -48,7 +48,7 @@ fn srv_fnv(buf:int, off:int, n:int) -> int =
 effect(mmap)
 /// Copies one byte between source and destination buffers.
 fn srv_copy_s(dst:int, i:int, src:int) -> int =
-  let _w = srv_sb(dst, i, srv_u8(src, i)) in dst + (_w & 0);
+  let _w = srv_sb(dst, i, buf_byte(src, i)) in dst + (_w & 0);
 
 effect(mmap)
 /// Copies n bytes from source memory to destination memory.
@@ -62,10 +62,10 @@ fn srv_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
   let _0 = srv_put16le(sa, 0, 2) in
   let _1 = srv_sb(sa + (_0 & 0), 2, p_hi) in
   let _2 = srv_sb(sa + (_1 & 0), 3, p_lo) in
-  let _3 = srv_sb(sa + (_2 & 0), 4, 127) in
-  let _4 = srv_sb(sa + (_3 & 0), 5, 0) in
-  let _5 = srv_sb(sa + (_4 & 0), 6, 0) in
-  let _6 = srv_sb(sa + (_5 & 0), 7, 1) in
+  let _3 = buf_set_byte(sa + (_2 & 0), 4, 127) in
+  let _4 = buf_set_byte(sa + (_3 & 0), 5, 0) in
+  let _5 = buf_set_byte(sa + (_4 & 0), 6, 0) in
+  let _6 = buf_set_byte(sa + (_5 & 0), 7, 1) in
   let _7 = srv_put32le(sa + (_6 & 0), 8, 0) in
   let _8 = srv_put32le(sa + (_7 & 0), 12, 0) in
   sa + (_8 & 0);
@@ -74,21 +74,21 @@ fn srv_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
 effect(mmap)
 /// Matches the Content-Length header prefix at offset.
 fn srv_has_cl_at(b:int, o:int) -> int =
-  (srv_u8(b, o) == 67 && srv_u8(b, o + 1) == 111 && srv_u8(b, o + 2) == 110 &&
-   srv_u8(b, o + 3) == 116 && srv_u8(b, o + 4) == 101 && srv_u8(b, o + 5) == 110 &&
-   srv_u8(b, o + 6) == 116 && srv_u8(b, o + 7) == 45 && srv_u8(b, o + 8) == 76 &&
-   srv_u8(b, o + 9) == 101 && srv_u8(b, o + 10) == 110 && srv_u8(b, o + 11) == 103 &&
-   srv_u8(b, o + 12) == 116 && srv_u8(b, o + 13) == 104 && srv_u8(b, o + 14) == 58) ? 1 : 0;
+  (buf_byte(b, o) == 67 && buf_byte(b, o + 1) == 111 && buf_byte(b, o + 2) == 110 &&
+   buf_byte(b, o + 3) == 116 && buf_byte(b, o + 4) == 101 && buf_byte(b, o + 5) == 110 &&
+   buf_byte(b, o + 6) == 116 && buf_byte(b, o + 7) == 45 && buf_byte(b, o + 8) == 76 &&
+   buf_byte(b, o + 9) == 101 && buf_byte(b, o + 10) == 110 && buf_byte(b, o + 11) == 103 &&
+   buf_byte(b, o + 12) == 116 && buf_byte(b, o + 13) == 104 && buf_byte(b, o + 14) == 58) ? 1 : 0;
 
 effect(mmap)
 /// Matches the Transfer-Encoding header prefix at offset.
 fn srv_has_te_at(b:int, o:int) -> int =
-  (srv_u8(b, o) == 84 && srv_u8(b, o + 1) == 114 && srv_u8(b, o + 2) == 97 &&
-   srv_u8(b, o + 3) == 110 && srv_u8(b, o + 4) == 115 && srv_u8(b, o + 5) == 102 &&
-   srv_u8(b, o + 6) == 101 && srv_u8(b, o + 7) == 114 && srv_u8(b, o + 8) == 45 &&
-   srv_u8(b, o + 9) == 69 && srv_u8(b, o + 10) == 110 && srv_u8(b, o + 11) == 99 &&
-   srv_u8(b, o + 12) == 111 && srv_u8(b, o + 13) == 100 && srv_u8(b, o + 14) == 105 &&
-   srv_u8(b, o + 15) == 110 && srv_u8(b, o + 16) == 103 && srv_u8(b, o + 17) == 58) ? 1 : 0;
+  (buf_byte(b, o) == 84 && buf_byte(b, o + 1) == 114 && buf_byte(b, o + 2) == 97 &&
+   buf_byte(b, o + 3) == 110 && buf_byte(b, o + 4) == 115 && buf_byte(b, o + 5) == 102 &&
+   buf_byte(b, o + 6) == 101 && buf_byte(b, o + 7) == 114 && buf_byte(b, o + 8) == 45 &&
+   buf_byte(b, o + 9) == 69 && buf_byte(b, o + 10) == 110 && buf_byte(b, o + 11) == 99 &&
+   buf_byte(b, o + 12) == 111 && buf_byte(b, o + 13) == 100 && buf_byte(b, o + 14) == 105 &&
+   buf_byte(b, o + 15) == 110 && buf_byte(b, o + 16) == 103 && buf_byte(b, o + 17) == 58) ? 1 : 0;
 
 effect(mmap)
 /// Advances the Content-Length header scan by one offset.
@@ -126,43 +126,43 @@ fn srv_mk_smuggle(b:int) -> int =
   let _w = buf_set_u64(b, 24, 8026380204298626406) in
   let _E = buf_set_u64(b, 32, 7521891237854341476) in
   let _M = buf_set_u64(b, 40, 939578197109599861) in
-  let _N = srv_sb(b, 48, 10) in
+  let _N = buf_set_byte(b, 48, 10) in
   49 + (_N & 0);
 
 // "HTTP/1.1 200 OK\r\n{\"ok\":true}\n" (29 bytes)
 effect(mmap)
 /// Writes an HTTP 200 OK response payload into the buffer.
 fn srv_mk_200(o:int) -> int =
-  let _0 = srv_sb(o, 0, 72) in let _1 = srv_sb(o + (_0 & 0), 1, 84) in
-  let _2 = srv_sb(o + (_1 & 0), 2, 84) in let _3 = srv_sb(o + (_2 & 0), 3, 80) in
-  let _4 = srv_sb(o + (_3 & 0), 4, 47) in let _5 = srv_sb(o + (_4 & 0), 5, 49) in
-  let _6 = srv_sb(o + (_5 & 0), 6, 46) in let _7 = srv_sb(o + (_6 & 0), 7, 49) in
-  let _8 = srv_sb(o + (_7 & 0), 8, 32) in let _9 = srv_sb(o + (_8 & 0), 9, 50) in
-  let _a = srv_sb(o + (_9 & 0), 10, 48) in let _b = srv_sb(o + (_a & 0), 11, 48) in
-  let _c = srv_sb(o + (_b & 0), 12, 32) in let _d = srv_sb(o + (_c & 0), 13, 79) in
-  let _e = srv_sb(o + (_d & 0), 14, 75) in let _f = srv_sb(o + (_e & 0), 15, 13) in
-  let _g = srv_sb(o + (_f & 0), 16, 10) in let _h = srv_sb(o + (_g & 0), 17, 123) in
-  let _i = srv_sb(o + (_h & 0), 18, 34) in let _j = srv_sb(o + (_i & 0), 19, 111) in
-  let _k = srv_sb(o + (_j & 0), 20, 107) in let _l = srv_sb(o + (_k & 0), 21, 34) in
-  let _m = srv_sb(o + (_l & 0), 22, 58) in let _n = srv_sb(o + (_m & 0), 23, 116) in
-  let _p = srv_sb(o + (_n & 0), 24, 114) in let _q = srv_sb(o + (_p & 0), 25, 117) in
-  let _r = srv_sb(o + (_q & 0), 26, 101) in let _s = srv_sb(o + (_r & 0), 27, 125) in
-  let _t = srv_sb(o + (_s & 0), 28, 10) in
+  let _0 = buf_set_byte(o, 0, 72) in let _1 = buf_set_byte(o + (_0 & 0), 1, 84) in
+  let _2 = buf_set_byte(o + (_1 & 0), 2, 84) in let _3 = buf_set_byte(o + (_2 & 0), 3, 80) in
+  let _4 = buf_set_byte(o + (_3 & 0), 4, 47) in let _5 = buf_set_byte(o + (_4 & 0), 5, 49) in
+  let _6 = buf_set_byte(o + (_5 & 0), 6, 46) in let _7 = buf_set_byte(o + (_6 & 0), 7, 49) in
+  let _8 = buf_set_byte(o + (_7 & 0), 8, 32) in let _9 = buf_set_byte(o + (_8 & 0), 9, 50) in
+  let _a = buf_set_byte(o + (_9 & 0), 10, 48) in let _b = buf_set_byte(o + (_a & 0), 11, 48) in
+  let _c = buf_set_byte(o + (_b & 0), 12, 32) in let _d = buf_set_byte(o + (_c & 0), 13, 79) in
+  let _e = buf_set_byte(o + (_d & 0), 14, 75) in let _f = buf_set_byte(o + (_e & 0), 15, 13) in
+  let _g = buf_set_byte(o + (_f & 0), 16, 10) in let _h = buf_set_byte(o + (_g & 0), 17, 123) in
+  let _i = buf_set_byte(o + (_h & 0), 18, 34) in let _j = buf_set_byte(o + (_i & 0), 19, 111) in
+  let _k = buf_set_byte(o + (_j & 0), 20, 107) in let _l = buf_set_byte(o + (_k & 0), 21, 34) in
+  let _m = buf_set_byte(o + (_l & 0), 22, 58) in let _n = buf_set_byte(o + (_m & 0), 23, 116) in
+  let _p = buf_set_byte(o + (_n & 0), 24, 114) in let _q = buf_set_byte(o + (_p & 0), 25, 117) in
+  let _r = buf_set_byte(o + (_q & 0), 26, 101) in let _s = buf_set_byte(o + (_r & 0), 27, 125) in
+  let _t = buf_set_byte(o + (_s & 0), 28, 10) in
   29 + (_t & 0);
 
 // "HTTP/1.1 400 Bad\r\n" (18 bytes)
 effect(mmap)
 /// Writes an HTTP 400 Bad Request response payload into the buffer.
 fn srv_mk_400(o:int) -> int =
-  let _0 = srv_sb(o, 0, 72) in let _1 = srv_sb(o + (_0 & 0), 1, 84) in
-  let _2 = srv_sb(o + (_1 & 0), 2, 84) in let _3 = srv_sb(o + (_2 & 0), 3, 80) in
-  let _4 = srv_sb(o + (_3 & 0), 4, 47) in let _5 = srv_sb(o + (_4 & 0), 5, 49) in
-  let _6 = srv_sb(o + (_5 & 0), 6, 46) in let _7 = srv_sb(o + (_6 & 0), 7, 49) in
-  let _8 = srv_sb(o + (_7 & 0), 8, 32) in let _9 = srv_sb(o + (_8 & 0), 9, 52) in
-  let _a = srv_sb(o + (_9 & 0), 10, 48) in let _b = srv_sb(o + (_a & 0), 11, 48) in
-  let _c = srv_sb(o + (_b & 0), 12, 32) in let _d = srv_sb(o + (_c & 0), 13, 66) in
-  let _e = srv_sb(o + (_d & 0), 14, 97) in let _f = srv_sb(o + (_e & 0), 15, 100) in
-  let _g = srv_sb(o + (_f & 0), 16, 13) in let _h = srv_sb(o + (_g & 0), 17, 10) in
+  let _0 = buf_set_byte(o, 0, 72) in let _1 = buf_set_byte(o + (_0 & 0), 1, 84) in
+  let _2 = buf_set_byte(o + (_1 & 0), 2, 84) in let _3 = buf_set_byte(o + (_2 & 0), 3, 80) in
+  let _4 = buf_set_byte(o + (_3 & 0), 4, 47) in let _5 = buf_set_byte(o + (_4 & 0), 5, 49) in
+  let _6 = buf_set_byte(o + (_5 & 0), 6, 46) in let _7 = buf_set_byte(o + (_6 & 0), 7, 49) in
+  let _8 = buf_set_byte(o + (_7 & 0), 8, 32) in let _9 = buf_set_byte(o + (_8 & 0), 9, 52) in
+  let _a = buf_set_byte(o + (_9 & 0), 10, 48) in let _b = buf_set_byte(o + (_a & 0), 11, 48) in
+  let _c = buf_set_byte(o + (_b & 0), 12, 32) in let _d = buf_set_byte(o + (_c & 0), 13, 66) in
+  let _e = buf_set_byte(o + (_d & 0), 14, 97) in let _f = buf_set_byte(o + (_e & 0), 15, 100) in
+  let _g = buf_set_byte(o + (_f & 0), 16, 13) in let _h = buf_set_byte(o + (_g & 0), 17, 10) in
   18 + (_h & 0);
 
 effect(mmap)
@@ -190,16 +190,16 @@ fn srv_wal_verify(rec:int, exp_seq:int) -> int =
 effect(mmap)
 /// Writes the temporary WAL file path into the buffer.
 fn srv_wal_path(p:int) -> int =
-  let _0 = srv_sb(p, 0, 47) in let _1 = srv_sb(p + (_0 & 0), 1, 116) in
-  let _2 = srv_sb(p + (_1 & 0), 2, 109) in let _3 = srv_sb(p + (_2 & 0), 3, 112) in
-  let _4 = srv_sb(p + (_3 & 0), 4, 47) in let _5 = srv_sb(p + (_4 & 0), 5, 103) in
-  let _6 = srv_sb(p + (_5 & 0), 6, 115) in let _7 = srv_sb(p + (_6 & 0), 7, 95) in
-  let _8 = srv_sb(p + (_7 & 0), 8, 107) in let _9 = srv_sb(p + (_8 & 0), 9, 52) in
-  let _a = srv_sb(p + (_9 & 0), 10, 95) in let _b = srv_sb(p + (_a & 0), 11, 115) in
-  let _c = srv_sb(p + (_b & 0), 12, 114) in let _d = srv_sb(p + (_c & 0), 13, 118) in
-  let _e = srv_sb(p + (_d & 0), 14, 46) in let _f = srv_sb(p + (_e & 0), 15, 119) in
-  let _g = srv_sb(p + (_f & 0), 16, 97) in let _h = srv_sb(p + (_g & 0), 17, 108) in
-  let _z = srv_sb(p + (_h & 0), 18, 0) in
+  let _0 = buf_set_byte(p, 0, 47) in let _1 = buf_set_byte(p + (_0 & 0), 1, 116) in
+  let _2 = buf_set_byte(p + (_1 & 0), 2, 109) in let _3 = buf_set_byte(p + (_2 & 0), 3, 112) in
+  let _4 = buf_set_byte(p + (_3 & 0), 4, 47) in let _5 = buf_set_byte(p + (_4 & 0), 5, 103) in
+  let _6 = buf_set_byte(p + (_5 & 0), 6, 115) in let _7 = buf_set_byte(p + (_6 & 0), 7, 95) in
+  let _8 = buf_set_byte(p + (_7 & 0), 8, 107) in let _9 = buf_set_byte(p + (_8 & 0), 9, 52) in
+  let _a = buf_set_byte(p + (_9 & 0), 10, 95) in let _b = buf_set_byte(p + (_a & 0), 11, 115) in
+  let _c = buf_set_byte(p + (_b & 0), 12, 114) in let _d = buf_set_byte(p + (_c & 0), 13, 118) in
+  let _e = buf_set_byte(p + (_d & 0), 14, 46) in let _f = buf_set_byte(p + (_e & 0), 15, 119) in
+  let _g = buf_set_byte(p + (_f & 0), 16, 97) in let _h = buf_set_byte(p + (_g & 0), 17, 108) in
+  let _z = buf_set_byte(p + (_h & 0), 18, 0) in
   p + (_z & 0);
 
 effect(mmap,socket,read,write,close,exit_group)
@@ -214,7 +214,7 @@ fn srv_run_child(lfd:int, sa:int, tx:int, rx:int) -> int =
   let _w1 = sys_write(c1, tx, n1) in
   let r1 = sys_read(c1 + (_w1 & 0), rx, 64) in
   let _cc1 = sys_close(c1 + (r1 & 0)) in
-  (r1 < 12 || srv_u8(rx, 9) != 50) ? sys_exit(72) :
+  (r1 < 12 || buf_byte(rx, 9) != 50) ? sys_exit(72) :
   let c2 = sys_socket(2, 1, 0) in
   (c2 < 0) ? sys_exit(73) :
   let cn2 = sys_connect(c2 + (_cc1 & 0), sa, 16) in
@@ -223,29 +223,29 @@ fn srv_run_child(lfd:int, sa:int, tx:int, rx:int) -> int =
   let _w2 = sys_write(c2, tx + 128, n2) in
   let r2 = sys_read(c2 + (_w2 & 0), rx + 128, 64) in
   let _cc2 = sys_close(c2 + (r2 & 0)) in
-  (r2 < 12 || srv_u8(rx + 128, 9) != 52) ? sys_exit(75) :
+  (r2 < 12 || buf_byte(rx + 128, 9) != 52) ? sys_exit(75) :
   sys_exit((_cc2 & 0));
 
 effect(mmap,write)
 /// Writes the PASS verification line to stdout.
 fn srv_print_pass(out:int) -> int =
-  let _0 = srv_sb(out, 0, 75) in let _1 = srv_sb(out + (_0 & 0), 1, 52) in
-  let _2 = srv_sb(out + (_1 & 0), 2, 95) in let _3 = srv_sb(out + (_2 & 0), 3, 84) in
-  let _4 = srv_sb(out + (_3 & 0), 4, 67) in let _5 = srv_sb(out + (_4 & 0), 5, 80) in
-  let _6 = srv_sb(out + (_5 & 0), 6, 95) in let _7 = srv_sb(out + (_6 & 0), 7, 69) in
-  let _8 = srv_sb(out + (_7 & 0), 8, 80) in let _9 = srv_sb(out + (_8 & 0), 9, 79) in
-  let _a = srv_sb(out + (_9 & 0), 10, 76) in let _b = srv_sb(out + (_a & 0), 11, 76) in
-  let _c = srv_sb(out + (_b & 0), 12, 95) in let _d = srv_sb(out + (_c & 0), 13, 72) in
-  let _e = srv_sb(out + (_d & 0), 14, 84) in let _f = srv_sb(out + (_e & 0), 15, 84) in
-  let _g = srv_sb(out + (_f & 0), 16, 80) in let _h = srv_sb(out + (_g & 0), 17, 95) in
-  let _i = srv_sb(out + (_h & 0), 18, 87) in let _j = srv_sb(out + (_i & 0), 19, 65) in
-  let _k = srv_sb(out + (_j & 0), 20, 76) in let _l = srv_sb(out + (_k & 0), 21, 95) in
-  let _m = srv_sb(out + (_l & 0), 22, 83) in let _n = srv_sb(out + (_m & 0), 23, 69) in
-  let _o = srv_sb(out + (_n & 0), 24, 82) in let _p = srv_sb(out + (_o & 0), 25, 86) in
-  let _q = srv_sb(out + (_p & 0), 26, 69) in let _r = srv_sb(out + (_q & 0), 27, 82) in
-  let _s = srv_sb(out + (_r & 0), 28, 61) in let _t = srv_sb(out + (_s & 0), 29, 80) in
-  let _u = srv_sb(out + (_t & 0), 30, 65) in let _v = srv_sb(out + (_u & 0), 31, 83) in
-  let _w = srv_sb(out + (_v & 0), 32, 83) in let _x = srv_sb(out + (_w & 0), 33, 10) in
+  let _0 = buf_set_byte(out, 0, 75) in let _1 = buf_set_byte(out + (_0 & 0), 1, 52) in
+  let _2 = buf_set_byte(out + (_1 & 0), 2, 95) in let _3 = buf_set_byte(out + (_2 & 0), 3, 84) in
+  let _4 = buf_set_byte(out + (_3 & 0), 4, 67) in let _5 = buf_set_byte(out + (_4 & 0), 5, 80) in
+  let _6 = buf_set_byte(out + (_5 & 0), 6, 95) in let _7 = buf_set_byte(out + (_6 & 0), 7, 69) in
+  let _8 = buf_set_byte(out + (_7 & 0), 8, 80) in let _9 = buf_set_byte(out + (_8 & 0), 9, 79) in
+  let _a = buf_set_byte(out + (_9 & 0), 10, 76) in let _b = buf_set_byte(out + (_a & 0), 11, 76) in
+  let _c = buf_set_byte(out + (_b & 0), 12, 95) in let _d = buf_set_byte(out + (_c & 0), 13, 72) in
+  let _e = buf_set_byte(out + (_d & 0), 14, 84) in let _f = buf_set_byte(out + (_e & 0), 15, 84) in
+  let _g = buf_set_byte(out + (_f & 0), 16, 80) in let _h = buf_set_byte(out + (_g & 0), 17, 95) in
+  let _i = buf_set_byte(out + (_h & 0), 18, 87) in let _j = buf_set_byte(out + (_i & 0), 19, 65) in
+  let _k = buf_set_byte(out + (_j & 0), 20, 76) in let _l = buf_set_byte(out + (_k & 0), 21, 95) in
+  let _m = buf_set_byte(out + (_l & 0), 22, 83) in let _n = buf_set_byte(out + (_m & 0), 23, 69) in
+  let _o = buf_set_byte(out + (_n & 0), 24, 82) in let _p = buf_set_byte(out + (_o & 0), 25, 86) in
+  let _q = buf_set_byte(out + (_p & 0), 26, 69) in let _r = buf_set_byte(out + (_q & 0), 27, 82) in
+  let _s = buf_set_byte(out + (_r & 0), 28, 61) in let _t = buf_set_byte(out + (_s & 0), 29, 80) in
+  let _u = buf_set_byte(out + (_t & 0), 30, 65) in let _v = buf_set_byte(out + (_u & 0), 31, 83) in
+  let _w = buf_set_byte(out + (_v & 0), 32, 83) in let _x = buf_set_byte(out + (_w & 0), 33, 10) in
   sys_write(1, out + (_x & 0), 34);
 
 effect(mmap,socket,proc,openat,read,write,fsync,close,exit_group)
@@ -296,9 +296,9 @@ fn srv_run_parent(lfd:int, ep:int, pid:int, mem:int) -> int =
   let rr = sys_read(rfd, rbuf, wtot) in
   let _rc = sys_close(rfd + (rr & 0)) in
   (rr != wtot || srv_wal_verify(rbuf + (_rc & 0), 1) != 1 || srv_wal_verify(rbuf + wlen, 2) != 1 || is_s1 != 0 || is_s2 != 1) ? sys_exit(35) :
-  let _flip = srv_sb(rbuf, 16, srv_u8(rbuf, 16) ^ 255) in
+  let _flip = srv_sb(rbuf, 16, buf_byte(rbuf, 16) ^ 255) in
   (srv_wal_verify(rbuf + (_flip & 0), 1) != 0) ? sys_exit(36) :
-  let _flip2 = srv_sb(rbuf + wlen, 16, srv_u8(rbuf + wlen, 16) ^ 255) in
+  let _flip2 = srv_sb(rbuf + wlen, 16, buf_byte(rbuf + wlen, 16) ^ 255) in
   (srv_wal_verify(rbuf + wlen + (_flip2 & 0), 2) != 0) ? sys_exit(38) :
   let _pr = srv_print_pass(mem + 6144) in
   sys_exit((_pr == 34) ? 0 : 41);

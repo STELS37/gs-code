@@ -30,10 +30,10 @@ effect(mmap) fn bl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 /// Reads a little-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn bl_get_u32(b:int, o:int) -> int =
-  bl_ub(b, o) |
-  (bl_ub(b, o + 1) << 8) |
-  (bl_ub(b, o + 2) << 16) |
-  (bl_ub(b, o + 3) << 24);
+  buf_byte(b, o) |
+  (buf_byte(b, o + 1) << 8) |
+  (buf_byte(b, o + 2) << 16) |
+  (buf_byte(b, o + 3) << 24);
 
 /// Writes a little-endian 32-bit integer v at b+o.
 effect(mmap) fn bl_set_u32(b:int, o:int, v:int) -> int =
@@ -319,7 +319,7 @@ effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
 // Fill IPv4 loopback sockaddr_in (16 bytes) for 127.0.0.1:<port>
 /// Initializes a loopback IPv4 sockaddr_in structure at sa for port.
 effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
-  let z0 = bl_sb(sa, 0, 2) + bl_sb(sa, 1, 0) in
+  let z0 = buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) in
   let z1 = bl_sb(sa, 2, (port >> 8) & 255) + bl_sb(sa, 3, port & 255) in
   let z2 = buf_set_u64(sa, 4, 16777343) in
   let z3 = 0 in
@@ -356,7 +356,7 @@ effect(mmap) fn bl_u32_rotl(x:int, n:int) -> int =
 
 /// Reads a big-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn bl_get_u32_be(b:int, o:int) -> int =
-  ((bl_ub(b, o) << 24) | (bl_ub(b, o + 1) << 16) | (bl_ub(b, o + 2) << 8) | bl_ub(b, o + 3)) & 4294967295;
+  ((buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3)) & 4294967295;
 
 /// Writes a big-endian 32-bit integer v at b+o.
 effect(mmap) fn bl_set_u32_be(b:int, o:int, v:int) -> int =
@@ -367,13 +367,13 @@ effect(mmap) fn bl_set_u32_be(b:int, o:int, v:int) -> int =
 
 /// Fold step that zeroes one byte at dst+i.
 effect(mmap) fn bl_zero_step(acc:int, i:int, dst:int) -> int =
-  acc + (bl_sb(dst, i, 0) & 0);
+  acc + (buf_set_byte(dst, i, 0) & 0);
 
 /// Fold step that copies one byte from source to destination buffer.
 effect(mmap) fn bl_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = bl_get_u64(ctx, 0) in
   let dst = bl_get_u64(ctx, 8) in
-  acc + (bl_sb(dst, i, bl_ub(src, i)) & 0);
+  acc + (bl_sb(dst, i, buf_byte(src, i)) & 0);
 
 /// Fold step that loads one big-endian SHA-1 message schedule word.
 effect(mmap) fn bl_sha1_load_w_step(acc:int, i:int, ctx:int) -> int =
@@ -438,7 +438,7 @@ effect(mmap) fn bl_sha1(tbl:int, msg:int, mlen:int) -> int =
   let zz = iterate(bl_zero_step, 128, 0, sbuf) in
   let cc = bl_put_u64(ctx, 0, msg) + bl_put_u64(ctx, 8, sbuf) in
   let cp = iterate(bl_copy_step, mlen, 0 + ((zz + cc) & 0), ctx) in
-  let pd = bl_sb(sbuf, mlen, 128) in
+  let pd = buf_set_byte(sbuf, mlen, 128) in
   let nblk = mlen <= 55 ? 1 : 2 in
   let lb = bl_set_u32_be(sbuf, nblk * 64 - 4, mlen * 8) in
   let i0 = bl_set_u32(hbuf, 0, 1732584193) + bl_set_u32(hbuf, 4, 4023233417) in
@@ -461,9 +461,9 @@ effect(mmap) fn bl_b64_ch(v:int) -> int =
 effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
   let src = bl_get_u64(ctx, 0) in
   let dst = bl_get_u64(ctx, 8) in
-  let b0 = bl_ub(src, g * 3) in
-  let b1 = bl_ub(src, g * 3 + 1) in
-  let b2 = bl_ub(src, g * 3 + 2) in
+  let b0 = buf_byte(src, g * 3) in
+  let b1 = buf_byte(src, g * 3 + 1) in
+  let b2 = buf_byte(src, g * 3 + 2) in
   let t = (b0 << 16) | (b1 << 8) | b2 in
   let z = bl_sb(dst, g * 4, bl_b64_ch(t >> 18)) +
           bl_sb(dst, g * 4 + 1, bl_b64_ch(t >> 12)) +
@@ -476,13 +476,13 @@ effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
 effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
   let c0 = bl_put_u64(ctx, 0, src) + bl_put_u64(ctx, 8, dst) in
   let g0 = iterate(bl_b64_grp_step, 6, 0 + (c0 & 0), ctx) in
-  let b0 = bl_ub(src, 18) in
-  let b1 = bl_ub(src, 19) in
+  let b0 = buf_byte(src, 18) in
+  let b1 = buf_byte(src, 19) in
   let t = (b0 << 16) | (b1 << 8) in
   let z = bl_sb(dst, 24, bl_b64_ch(t >> 18)) +
           bl_sb(dst, 25, bl_b64_ch(t >> 12)) +
           bl_sb(dst, 26, bl_b64_ch(t >> 6)) +
-          bl_sb(dst, 27, 61) in
+          buf_set_byte(dst, 27, 61) in
   (g0 + z) & 0;
 
 // Put RFC 6455 GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" (36 bytes) at dst+off.
@@ -512,7 +512,7 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   let a1 = buf_set_u64(dst, 8, 7599634293940302112) in
   let a2 = buf_set_u64(dst, 16, 5773728446201488244) in
   let a3 = buf_set_u64(dst, 24, 8317145084708810610) in
-  let a4 = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) in
+  let a4 = buf_set_byte(dst, 32, 13) + buf_set_byte(dst, 33, 10) in
   // "Upgrade: websocket\r\n" (20 bytes -> 34..53)
   let u0 = buf_set_u64(dst, 34, 4207879796541583445) in
   let u1 = buf_set_u64(dst, 42, 7738151126115383072) in
@@ -520,11 +520,11 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   // "Connection: Upgrade\r\n" (21 bytes -> 54..74)
   let c0 = buf_set_u64(dst, 54, 7598807758576447299) in
   let c1 = buf_set_u64(dst, 62, 8243681153840213615) in
-  let c2 = bslice_put_u32_le(dst, 70, 224748641) + bl_sb(dst, 74, 10) in
+  let c2 = bslice_put_u32_le(dst, 70, 224748641) + buf_set_byte(dst, 74, 10) in
   // "Sec-WebSocket-Accept: " (22 bytes -> 75..96)
   let s0 = buf_set_u64(dst, 75, 6008476277963711827) in
   let s1 = buf_set_u64(dst, 83, 7152047661182051183) in
-  let s2 = bslice_put_u32_le(dst, 91, 1953523043) + bl_sb(dst, 95, 58) + bl_sb(dst, 96, 32) in
+  let s2 = bslice_put_u32_le(dst, 91, 1953523043) + buf_set_byte(dst, 95, 58) + buf_set_byte(dst, 96, 32) in
   // Copy 28-byte Base64 accept value -> 97..124
   let ctx = tbl + 7168 in
   let cp0 = bl_put_u64(ctx, 0, b64 + (eb & 0)) + bl_put_u64(ctx, 8, dst + 97) in
@@ -541,38 +541,38 @@ effect(mmap) fn bl_ascii_lc(c:int) -> int =
 /// Matches the 'Sec-WebSocket-Key:' header name case-insensitively at req+pos.
 effect(mmap) fn bl_match_ws_key_hdr(req:int, n:int, pos:int) -> int =
   (pos + 18 <= n &&
-   bl_ascii_lc(bl_ub(req, pos)) == 115 &&
-   bl_ascii_lc(bl_ub(req, pos + 1)) == 101 &&
-   bl_ascii_lc(bl_ub(req, pos + 2)) == 99 &&
-   bl_ub(req, pos + 3) == 45 &&
-   bl_ascii_lc(bl_ub(req, pos + 4)) == 119 &&
-   bl_ascii_lc(bl_ub(req, pos + 5)) == 101 &&
-   bl_ascii_lc(bl_ub(req, pos + 6)) == 98 &&
-   bl_ascii_lc(bl_ub(req, pos + 7)) == 115 &&
-   bl_ascii_lc(bl_ub(req, pos + 8)) == 111 &&
-   bl_ascii_lc(bl_ub(req, pos + 9)) == 99 &&
-   bl_ascii_lc(bl_ub(req, pos + 10)) == 107 &&
-   bl_ascii_lc(bl_ub(req, pos + 11)) == 101 &&
-   bl_ascii_lc(bl_ub(req, pos + 12)) == 116 &&
-   bl_ub(req, pos + 13) == 45 &&
-   bl_ascii_lc(bl_ub(req, pos + 14)) == 107 &&
-   bl_ascii_lc(bl_ub(req, pos + 15)) == 101 &&
-   bl_ascii_lc(bl_ub(req, pos + 16)) == 121 &&
-   bl_ub(req, pos + 17) == 58) ? 1 : 0;
+   bl_ascii_lc(buf_byte(req, pos)) == 115 &&
+   bl_ascii_lc(buf_byte(req, pos + 1)) == 101 &&
+   bl_ascii_lc(buf_byte(req, pos + 2)) == 99 &&
+   buf_byte(req, pos + 3) == 45 &&
+   bl_ascii_lc(buf_byte(req, pos + 4)) == 119 &&
+   bl_ascii_lc(buf_byte(req, pos + 5)) == 101 &&
+   bl_ascii_lc(buf_byte(req, pos + 6)) == 98 &&
+   bl_ascii_lc(buf_byte(req, pos + 7)) == 115 &&
+   bl_ascii_lc(buf_byte(req, pos + 8)) == 111 &&
+   bl_ascii_lc(buf_byte(req, pos + 9)) == 99 &&
+   bl_ascii_lc(buf_byte(req, pos + 10)) == 107 &&
+   bl_ascii_lc(buf_byte(req, pos + 11)) == 101 &&
+   bl_ascii_lc(buf_byte(req, pos + 12)) == 116 &&
+   buf_byte(req, pos + 13) == 45 &&
+   bl_ascii_lc(buf_byte(req, pos + 14)) == 107 &&
+   bl_ascii_lc(buf_byte(req, pos + 15)) == 101 &&
+   bl_ascii_lc(buf_byte(req, pos + 16)) == 121 &&
+   buf_byte(req, pos + 17) == 58) ? 1 : 0;
 
 /// Fold step that locates the Sec-WebSocket-Key header in an HTTP request.
 effect(mmap) fn bl_find_ws_key_step(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let req = bl_get_u64(ctx, 0) in
     let n = bl_get_u64(ctx, 8) in
-    (i + 18 <= n && (i == 0 || bl_ub(req, i - 1) == 10) && bl_match_ws_key_hdr(req, n, i) == 1) ? i : -1
+    (i + 18 <= n && (i == 0 || buf_byte(req, i - 1) == 10) && bl_match_ws_key_hdr(req, n, i) == 1) ? i : -1
   );
 
 /// Fold step that advances past leading horizontal whitespace.
 effect(mmap) fn bl_trim_lws_step(pos:int, i:int, ctx:int) -> int =
   let req = bl_get_u64(ctx, 0) in
   let n = bl_get_u64(ctx, 8) in
-  (pos < n && (bl_ub(req, pos) == 32 || bl_ub(req, pos) == 9)) ? (pos + 1 + (i & 0)) : pos;
+  (pos < n && (buf_byte(req, pos) == 32 || buf_byte(req, pos) == 9)) ? (pos + 1 + (i & 0)) : pos;
 
 /// Fold step that scans forward to the end of an HTTP header line.
 effect(mmap) fn bl_find_eol_step(acc:int, i:int, ctx:int) -> int =
@@ -581,14 +581,14 @@ effect(mmap) fn bl_find_eol_step(acc:int, i:int, ctx:int) -> int =
     let n = bl_get_u64(ctx, 8) in
     let start = bl_get_u64(ctx, 16) in
     let p = start + i in
-    (p >= n) ? n : ((bl_ub(req, p) == 13 || bl_ub(req, p) == 10) ? p : -1)
+    (p >= n) ? n : ((buf_byte(req, p) == 13 || buf_byte(req, p) == 10) ? p : -1)
   );
 
 /// Fold step that trims trailing horizontal whitespace.
 effect(mmap) fn bl_trim_rws_step(endp:int, i:int, ctx:int) -> int =
   let req = bl_get_u64(ctx, 0) in
   let start = bl_get_u64(ctx, 16) in
-  (endp > start && (bl_ub(req, endp - 1) == 32 || bl_ub(req, endp - 1) == 9)) ? (endp - 1 + (i & 0)) : endp;
+  (endp > start && (buf_byte(req, endp - 1) == 32 || buf_byte(req, endp - 1) == 9)) ? (endp - 1 + (i & 0)) : endp;
 
 // Extract Sec-WebSocket-Key value from HTTP request req[0..n-1] into out_key.
 // Returns key_len (1..64) if found, 0 if absent/invalid.
@@ -638,7 +638,7 @@ effect(mmap, read) fn bl_read_exact(rctx:int, fd:int, buf:int, total:int) -> int
 effect(mmap) fn bl_unmask_step(acc:int, i:int, ctx:int) -> int =
   let pay = bl_get_u64(ctx, 0) in
   let mask = bl_get_u64(ctx, 8) in
-  acc + (bl_sb(pay, i, bl_ub(pay, i) ^ bl_ub(mask, i & 3)) & 0);
+  acc + (bl_sb(pay, i, buf_byte(pay, i) ^ buf_byte(mask, i & 3)) & 0);
 
 // Process up to 32 RFC 6455 frames on an upgraded WebSocket fd.
 // ctx: +0 tbl, +8 cfd, +16 done
@@ -654,8 +654,8 @@ effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int
     let wctx = tbl + 4000 in
     let h = bl_read_exact(rctx, cfd, rxbuf, 2) in
     h != 2 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0) + (i & 0)) : (
-      let b0 = bl_ub(rxbuf, 0) in
-      let b1 = bl_ub(rxbuf, 1) in
+      let b0 = buf_byte(rxbuf, 0) in
+      let b1 = buf_byte(rxbuf, 1) in
       let op = b0 & 15 in
       let masked = (b1 >> 7) & 1 in
       let plen = b1 & 127 in
@@ -672,13 +672,13 @@ effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int
             ) : 0 in
             op == 8 ? (
               // Close frame -> reply [0x88, 0x00] and finish
-              let cw = bl_sb(txbuf, 0, 136) + bl_sb(txbuf, 1, 0) in
+              let cw = buf_set_byte(txbuf, 0, 136) + buf_set_byte(txbuf, 1, 0) in
               let _w = bl_write_all(wctx, cfd, txbuf + ((cw + um) & 0), 2) in
               let d = bl_put_u64(ctx, 16, 1) in
               frames + 1 + ((_w + d) & 0)
             ) : op == 9 ? (
               // Ping frame -> reply Pong [0x8A, plen] + payload
-              let hw = bl_sb(txbuf, 0, 138) + bl_sb(txbuf, 1, plen) in
+              let hw = buf_set_byte(txbuf, 0, 138) + bl_sb(txbuf, 1, plen) in
               let cctx = tbl + 7232 in
               let cc0 = bl_put_u64(cctx, 0, rxbuf + p_off) + bl_put_u64(cctx, 8, txbuf + 2) in
               let cp = plen > 0 ? iterate(bl_copy_step, plen, 0 + (cc0 & 0), cctx) : 0 in
@@ -704,12 +704,12 @@ effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
 //   mode=1 -> "GET /ws?d=7 HTTP/1.1\r\n\r\n" (valid device dev_id=7, has_auth=1)
 /// Writes a synthetic HTTP WebSocket upgrade request fixture for mode.
 effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
-  let a = bslice_put_u32_le(dst, 0, 542393671) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 119) + bl_sb(dst, 6, 115) in
+  let a = bslice_put_u32_le(dst, 0, 542393671) + buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 119) + buf_set_byte(dst, 6, 115) in
   mode == 0 ? (
-    let b = bl_sb(dst, 7, 32) + bl_sb(dst, 8, 72) + bslice_put_u32_le(dst, 9, 168626701) in
+    let b = buf_set_byte(dst, 7, 32) + buf_set_byte(dst, 8, 72) + bslice_put_u32_le(dst, 9, 168626701) in
     13 + ((a + b) & 0)
   ) : (
-    let b = bslice_put_u32_le(dst, 7, 926770239) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
+    let b = bslice_put_u32_le(dst, 7, 926770239) + buf_set_byte(dst, 11, 13) + buf_set_byte(dst, 12, 10) in
     13 + ((a + b) & 0)
   );
 
@@ -717,8 +717,8 @@ effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
 // Zero allocation: checks exact "?d=<digit>" after "/ws".
 /// Validates a WebSocket upgrade HTTP request header in req[0..n].
 effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
-  (n >= 11 && bl_ub(req, 4) == 47 && bl_ub(req, 5) == 119 && bl_ub(req, 6) == 115 && bl_ub(req, 7) == 63 && bl_ub(req, 8) == 100 && bl_ub(req, 9) == 61)
-    ? ((bl_ub(req, 10) - 48) * 2 + 1)
+  (n >= 11 && buf_byte(req, 4) == 47 && buf_byte(req, 5) == 119 && buf_byte(req, 6) == 115 && buf_byte(req, 7) == 63 && buf_byte(req, 8) == 100 && buf_byte(req, 9) == 61)
+    ? ((buf_byte(req, 10) - 48) * 2 + 1)
     : 0;
 
 // Handle one accepted connection synchronously: read req -> emit HTTP 101 -> fast-drop or lease.
@@ -822,7 +822,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -
   let rr2 = c2 >= 0 ? sys_read(c2, rxbuf, 64) : -1 in
   let cl2 = c2 >= 0 ? sys_close(c2) : 0 in
   let clsrv = srv >= 0 ? sys_close(srv) : 0 in
-  let ok_101 = (rr1 == 36 && rr2 == 36 && bl_ub(rxbuf, 9) == 49 && bl_ub(rxbuf, 10) == 48 && bl_ub(rxbuf, 11) == 49) ? 1 : 0 in
+  let ok_101 = (rr1 == 36 && rr2 == 36 && buf_byte(rxbuf, 9) == 49 && buf_byte(rxbuf, 10) == 48 && buf_byte(rxbuf, 11) == 49) ? 1 : 0 in
   (h1 == 0 && free_after_probe == 0 && h2 == 1 && ok_101 == 1) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
 
 // 9. loopback_proxy_slice: client -> GS bridge (:19317) -> echo upstream (:19318) -> client
@@ -863,7 +863,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) 
   let br_ew = br_er == 4 ? sys_write(br_c, pbuf + 48, 4) : -1 in
   // Client reads echoed "PING" and verifies byte-exact match
   let cr = br_ew == 4 ? sys_read(cli, pbuf + 64, 16) : -1 in
-  let ok = (cr == 4 && bl_ub(pbuf, 64) == 80 && bl_ub(pbuf, 65) == 73 && bl_ub(pbuf, 66) == 78 && bl_ub(pbuf, 67) == 71) ? 1 : 0 in
+  let ok = (cr == 4 && buf_byte(pbuf, 64) == 80 && buf_byte(pbuf, 65) == 73 && buf_byte(pbuf, 66) == 78 && buf_byte(pbuf, 67) == 71) ? 1 : 0 in
   let cl0 = up_a >= 0 ? sys_close(up_a) : 0 in
   let cl1 = up_c >= 0 ? sys_close(up_c) : 0 in
   let cl2 = br_c >= 0 ? sys_close(br_c) : 0 in
@@ -932,26 +932,26 @@ effect(mmap) fn test_reap_expired_and_drain(tbl:int) -> int =
 /// Prints the selftest PASS/FAIL summary line with passed test count.
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
   // "BL=<dd>/12\n" (or single digit when < 10)
-  let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
+  let z0 = buf_set_byte(out, 0, 66) + buf_set_byte(out, 1, 76) + buf_set_byte(out, 2, 61) in
   passed >= 10 ? (
-    let z1 = bl_sb(out, 3, 49) + bl_sb(out, 4, 48 + (passed - 10)) + bl_sb(out, 5, 47) + bl_sb(out, 6, 49) + bl_sb(out, 7, 50) + bl_sb(out, 8, 10) in
+    let z1 = buf_set_byte(out, 3, 49) + bl_sb(out, 4, 48 + (passed - 10)) + buf_set_byte(out, 5, 47) + buf_set_byte(out, 6, 49) + buf_set_byte(out, 7, 50) + buf_set_byte(out, 8, 10) in
     sys_write(1, out + ((z0 + z1) & 0), 9)
   ) : (
-    let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 49) + bl_sb(out, 6, 50) + bl_sb(out, 7, 10) in
+    let z1 = bl_sb(out, 3, 48 + passed) + buf_set_byte(out, 4, 47) + buf_set_byte(out, 5, 49) + buf_set_byte(out, 6, 50) + buf_set_byte(out, 7, 10) in
     sys_write(1, out + ((z0 + z1) & 0), 8)
   );
 
 // --- CLI helpers & resident daemon mode (--listen <port> --upstream <port>) ---
 /// Reads a 64-bit integer at offset o from buffer b.
 effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
-  (bl_ub(b, o)) |
-  (bl_ub(b, o + 1) << 8) |
-  (bl_ub(b, o + 2) << 16) |
-  (bl_ub(b, o + 3) << 24) |
-  (bl_ub(b, o + 4) << 32) |
-  (bl_ub(b, o + 5) << 40) |
-  (bl_ub(b, o + 6) << 48) |
-  (bl_ub(b, o + 7) << 56);
+  (buf_byte(b, o)) |
+  (buf_byte(b, o + 1) << 8) |
+  (buf_byte(b, o + 2) << 16) |
+  (buf_byte(b, o + 3) << 24) |
+  (buf_byte(b, o + 4) << 32) |
+  (buf_byte(b, o + 5) << 40) |
+  (buf_byte(b, o + 6) << 48) |
+  (buf_byte(b, o + 7) << 56);
 
 /// Writes a 64-bit integer v at offset o in buffer b.
 effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int =
@@ -961,7 +961,7 @@ effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int =
 
 /// Fold step that parses one decimal digit of a 16-bit port number.
 effect(mmap) fn bl_parse_u16_step(acc:int, i:int, ptr:int) -> int =
-  let c = bl_ub(ptr, i) in
+  let c = buf_byte(ptr, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
 /// Parses an ASCII decimal string at ptr into a 16-bit unsigned port.
@@ -970,8 +970,8 @@ effect(mmap) fn bl_parse_u16(ptr:int) -> int =
 
 /// Returns nonzero when CLI argument ptr equals '--listen'.
 effect(mmap) fn bl_is_listen_flag(ptr:int) -> int =
-  (bl_ub(ptr, 0) == 45 && bl_ub(ptr, 1) == 45 && bl_ub(ptr, 2) == 108 && bl_ub(ptr, 3) == 105 &&
-   bl_ub(ptr, 4) == 115 && bl_ub(ptr, 5) == 116 && bl_ub(ptr, 6) == 101 && bl_ub(ptr, 7) == 110 && bl_ub(ptr, 8) == 0) ? 1 : 0;
+  (buf_byte(ptr, 0) == 45 && buf_byte(ptr, 1) == 45 && buf_byte(ptr, 2) == 108 && buf_byte(ptr, 3) == 105 &&
+   buf_byte(ptr, 4) == 115 && buf_byte(ptr, 5) == 116 && buf_byte(ptr, 6) == 101 && buf_byte(ptr, 7) == 110 && buf_byte(ptr, 8) == 0) ? 1 : 0;
 
 /// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
@@ -1014,7 +1014,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
       let _to = bl_set_sock_timeouts(cfd, tv, 0, 500000) in
       let rn = sys_read(cfd, rxbuf, 2048) in
       rn <= 0 ? (let cl = sys_close(cfd) in handled + ((cl + _to + _reaped) & 0)) : (
-        let is_get = (rn >= 4 && bl_ub(rxbuf, 0) == 71 && bl_ub(rxbuf, 1) == 69 && bl_ub(rxbuf, 2) == 84 && bl_ub(rxbuf, 3) == 32) ? 1 : 0 in
+        let is_get = (rn >= 4 && buf_byte(rxbuf, 0) == 71 && buf_byte(rxbuf, 1) == 69 && buf_byte(rxbuf, 2) == 84 && buf_byte(rxbuf, 3) == 32) ? 1 : 0 in
         is_get == 1 ? (
           let klen = bl_extract_ws_key(tbl, rxbuf, rn, tbl + 6144) in
           let rlen = klen > 0 ? bl_fill_http_101_ws(resp, tbl, klen) : bl_fill_http_101(resp) in
@@ -1051,7 +1051,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
 effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
   // "LISTEN=OK\n"
   let a = buf_set_u64(out, 0, 5709805962250111308) in
-  let b = bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
+  let b = buf_set_byte(out, 8, 75) + buf_set_byte(out, 9, 10) in
   sys_write(1, out + ((a + b) & 0), 10);
 
 /// Runs the loopback WebSocket/TCP bridge daemon forwarding listen_port to upstream_port.
@@ -1098,13 +1098,13 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
   let rlen = bl_fill_http_101_ws(resp, tbl, klen) in
   // Expected accept at resp+97..124: "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
   (rlen == 129 &&
-   bl_ub(resp, 97) == 115 && bl_ub(resp, 98) == 51 && bl_ub(resp, 99) == 112 && bl_ub(resp, 100) == 80 &&
-   bl_ub(resp, 101) == 76 && bl_ub(resp, 102) == 77 && bl_ub(resp, 103) == 66 && bl_ub(resp, 104) == 105 &&
-   bl_ub(resp, 105) == 84 && bl_ub(resp, 106) == 120 && bl_ub(resp, 107) == 97 && bl_ub(resp, 108) == 81 &&
-   bl_ub(resp, 109) == 57 && bl_ub(resp, 110) == 107 && bl_ub(resp, 111) == 89 && bl_ub(resp, 112) == 71 &&
-   bl_ub(resp, 113) == 122 && bl_ub(resp, 114) == 122 && bl_ub(resp, 115) == 104 && bl_ub(resp, 116) == 90 &&
-   bl_ub(resp, 117) == 82 && bl_ub(resp, 118) == 98 && bl_ub(resp, 119) == 75 && bl_ub(resp, 120) == 43 &&
-   bl_ub(resp, 121) == 120 && bl_ub(resp, 122) == 79 && bl_ub(resp, 123) == 111 && bl_ub(resp, 124) == 61) ? 1 : 0;
+   buf_byte(resp, 97) == 115 && buf_byte(resp, 98) == 51 && buf_byte(resp, 99) == 112 && buf_byte(resp, 100) == 80 &&
+   buf_byte(resp, 101) == 76 && buf_byte(resp, 102) == 77 && buf_byte(resp, 103) == 66 && buf_byte(resp, 104) == 105 &&
+   buf_byte(resp, 105) == 84 && buf_byte(resp, 106) == 120 && buf_byte(resp, 107) == 97 && buf_byte(resp, 108) == 81 &&
+   buf_byte(resp, 109) == 57 && buf_byte(resp, 110) == 107 && buf_byte(resp, 111) == 89 && buf_byte(resp, 112) == 71 &&
+   buf_byte(resp, 113) == 122 && buf_byte(resp, 114) == 122 && buf_byte(resp, 115) == 104 && buf_byte(resp, 116) == 90 &&
+   buf_byte(resp, 117) == 82 && buf_byte(resp, 118) == 98 && buf_byte(resp, 119) == 75 && buf_byte(resp, 120) == 43 &&
+   buf_byte(resp, 121) == 120 && buf_byte(resp, 122) == 79 && buf_byte(resp, 123) == 111 && buf_byte(resp, 124) == 61) ? 1 : 0;
 
 /// Executes the full lease, WebSocket, timeout, and loopback selftest suite.
 effect(mmap, net_tcp, read, write, close, exit_group)

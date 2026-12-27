@@ -16,7 +16,7 @@ effect(mmap) fn mp_ub(p:int, i:int) -> int = buf_byte(p, i);
 effect(mmap) fn mp_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 /// Fold step that scans for the NUL terminator of string p.
 effect(mmap) fn mp_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (mp_ub(p, i) == 0 ? i : (0 - 1));
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Returns the length of the NUL-terminated string at p.
 effect(mmap) fn mp_cstr_len(p:int) -> int =
   let r = iterate(mp_cstr_len_s, 1024, (0 - 1), p) in
@@ -27,7 +27,7 @@ effect(mmap) fn mp_parse_int_s(acc:int, i:int, p:int) -> int =
   let val = acc >> 1 in
   let stop = acc & 1 in
   stop != 0 ? acc : (
-    let c = mp_ub(p, i) in
+    let c = buf_byte(p, i) in
     (c >= 48 && c <= 57) ? (((val * 10) + (c - 48)) << 1) : ((val << 1) | 1)
   );
 /// Parses up to maxn ASCII decimal digits at p into an integer.
@@ -79,10 +79,10 @@ effect(net_tcp, write, mmap) fn mp_write_all(fd:int, buf:int, len:int, wctx:int)
 
 /// Parses the three-digit HTTP status code from response buffer buf[0..n].
 effect(mmap) fn mp_parse_http_status(buf:int, n:int) -> int =
-  (n >= 12 && mp_ub(buf, 0) == 72 && mp_ub(buf, 1) == 84 && mp_ub(buf, 2) == 84 && mp_ub(buf, 3) == 80 && mp_ub(buf, 4) == 47 && mp_ub(buf, 8) == 32) ? (
-    let d0 = mp_ub(buf, 9) - 48 in
-    let d1 = mp_ub(buf, 10) - 48 in
-    let d2 = mp_ub(buf, 11) - 48 in
+  (n >= 12 && buf_byte(buf, 0) == 72 && buf_byte(buf, 1) == 84 && buf_byte(buf, 2) == 84 && buf_byte(buf, 3) == 80 && buf_byte(buf, 4) == 47 && buf_byte(buf, 8) == 32) ? (
+    let d0 = buf_byte(buf, 9) - 48 in
+    let d1 = buf_byte(buf, 10) - 48 in
+    let d2 = buf_byte(buf, 11) - 48 in
     (d0 >= 1 && d0 <= 5 && d1 >= 0 && d1 <= 9 && d2 >= 0 && d2 <= 9) ? (d0 * 100 + d1 * 10 + d2) : 0
   ) : 0;
 
@@ -110,7 +110,7 @@ effect(mmap) fn mp_rev_s(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
   let n = buf_u64(cfg, 16) in
-  acc + (mp_sb(dst, i, mp_ub(src, n - 1 - i)) & 0);
+  acc + (mp_sb(dst, i, buf_byte(src, n - 1 - i)) & 0);
 /// Formats unsigned integer val in decimal and writes it to descriptor fd.
 effect(write, mmap) fn mp_write_u64(fd:int, val:int, tmp:int, out:int, cfg:int) -> int =
   let _c = buf_set_u64(cfg, 0, tmp) in
@@ -146,7 +146,7 @@ effect(net_tcp, read, write, close, mmap) fn mp_sock_connect(port:int, addr:int,
 effect(mmap) fn mp_copy_s(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let src = buf_u64(cfg, 8) in
-  acc + (mp_sb(dst, i, mp_ub(src, i)) & 0);
+  acc + (mp_sb(dst, i, buf_byte(src, i)) & 0);
 /// Copies n bytes from src to dst using context cfg.
 effect(mmap) fn mp_copy(dst:int, src:int, n:int, cfg:int) -> int =
   n <= 0 ? 0 : (
@@ -155,19 +155,19 @@ effect(mmap) fn mp_copy(dst:int, src:int, n:int, cfg:int) -> int =
   );
 /// Writes the HTTP probe request path segment for case 5.
 effect(mmap) fn mp_put_p5(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7163369285420543535) + buf_set_u64(p, 16, 7307142546770719841) + buf_set_u64(p, 24, 6076561101258255457) + buf_set_u64(p, 32, 5190976025377451856) + buf_set_u64(p, 40, 3977295435410994031) + buf_set_u64(p, 48, 724289189523107886) + buf_set_u64(p, 56, 8315181416901127512) + buf_set_u64(p, 64, 8101166739872099700) + buf_set_u64(p, 72, 4686573156103253549) + buf_set_u64(p, 80, 7024042509054014581) + buf_set_u64(p, 88, 7296429781626612084) + mp_sb(p, 96, 97) + mp_sb(p, 97, 114) + mp_sb(p, 98, 101) + mp_sb(p, 99, 114) + mp_sb(p, 100, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7163369285420543535) + buf_set_u64(p, 16, 7307142546770719841) + buf_set_u64(p, 24, 6076561101258255457) + buf_set_u64(p, 32, 5190976025377451856) + buf_set_u64(p, 40, 3977295435410994031) + buf_set_u64(p, 48, 724289189523107886) + buf_set_u64(p, 56, 8315181416901127512) + buf_set_u64(p, 64, 8101166739872099700) + buf_set_u64(p, 72, 4686573156103253549) + buf_set_u64(p, 80, 7024042509054014581) + buf_set_u64(p, 88, 7296429781626612084) + buf_set_byte(p, 96, 97) + buf_set_byte(p, 97, 114) + buf_set_byte(p, 98, 101) + buf_set_byte(p, 99, 114) + buf_set_byte(p, 100, 32);
 /// Writes the HTTP probe request path segment for case 7.
 effect(mmap) fn mp_put_p7(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8030045053520081967) + buf_set_u64(p, 16, 8462091503335732338) + buf_set_u64(p, 24, 7307142516689171566) + buf_set_u64(p, 32, 6076561101258255457) + buf_set_u64(p, 40, 5190976025377451856) + buf_set_u64(p, 48, 3977295435410994031) + buf_set_u64(p, 56, 724289189523107886) + buf_set_u64(p, 64, 8315181416901127512) + buf_set_u64(p, 72, 8101166739872099700) + buf_set_u64(p, 80, 4686573156103255085) + buf_set_u64(p, 88, 7024042509054014581) + buf_set_u64(p, 96, 7296429781626612084) + mp_sb(p, 104, 97) + mp_sb(p, 105, 114) + mp_sb(p, 106, 101) + mp_sb(p, 107, 114) + mp_sb(p, 108, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8030045053520081967) + buf_set_u64(p, 16, 8462091503335732338) + buf_set_u64(p, 24, 7307142516689171566) + buf_set_u64(p, 32, 6076561101258255457) + buf_set_u64(p, 40, 5190976025377451856) + buf_set_u64(p, 48, 3977295435410994031) + buf_set_u64(p, 56, 724289189523107886) + buf_set_u64(p, 64, 8315181416901127512) + buf_set_u64(p, 72, 8101166739872099700) + buf_set_u64(p, 80, 4686573156103255085) + buf_set_u64(p, 88, 7024042509054014581) + buf_set_u64(p, 96, 7296429781626612084) + buf_set_byte(p, 104, 97) + buf_set_byte(p, 105, 114) + buf_set_byte(p, 106, 101) + buf_set_byte(p, 107, 114) + buf_set_byte(p, 108, 32);
 /// Writes the HTTP probe request path segment for case 9.
 effect(mmap) fn mp_put_p9(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7598825367824985135) + buf_set_u64(p, 16, 8389187294051922787) + buf_set_u64(p, 24, 3544139754885357672) + buf_set_u64(p, 32, 8391172885918331182) + buf_set_u64(p, 40, 3328210939226955834) + buf_set_u64(p, 48, 5921485885256314416) + buf_set_u64(p, 56, 5272998777692975461) + buf_set_u64(p, 64, 7668554226395527780) + buf_set_u64(p, 72, 7526769799444919415) + buf_set_u64(p, 80, 8028075772779000431) + buf_set_u64(p, 88, 7310012232704735854) + mp_sb(p, 96, 114) + mp_sb(p, 97, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7598825367824985135) + buf_set_u64(p, 16, 8389187294051922787) + buf_set_u64(p, 24, 3544139754885357672) + buf_set_u64(p, 32, 8391172885918331182) + buf_set_u64(p, 40, 3328210939226955834) + buf_set_u64(p, 48, 5921485885256314416) + buf_set_u64(p, 56, 5272998777692975461) + buf_set_u64(p, 64, 7668554226395527780) + buf_set_u64(p, 72, 7526769799444919415) + buf_set_u64(p, 80, 8028075772779000431) + buf_set_u64(p, 88, 7310012232704735854) + buf_set_byte(p, 96, 114) + buf_set_byte(p, 97, 32);
 /// Writes the HTTP probe request path segment for case 11.
 effect(mmap) fn mp_put_p11(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8391102634671370031) + buf_set_u64(p, 16, 6076561101442872417) + buf_set_u64(p, 24, 5190976025377451856) + buf_set_u64(p, 32, 3977295435410994031) + buf_set_u64(p, 40, 724289189523107886) + buf_set_u64(p, 48, 8315181416901127512) + buf_set_u64(p, 56, 8101166739872099700) + buf_set_u64(p, 64, 4686573156103253805) + buf_set_u64(p, 72, 7024042509054014581) + buf_set_u64(p, 80, 7296429781626612084) + mp_sb(p, 88, 97) + mp_sb(p, 89, 114) + mp_sb(p, 90, 101) + mp_sb(p, 91, 114) + mp_sb(p, 92, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8391102634671370031) + buf_set_u64(p, 16, 6076561101442872417) + buf_set_u64(p, 24, 5190976025377451856) + buf_set_u64(p, 32, 3977295435410994031) + buf_set_u64(p, 40, 724289189523107886) + buf_set_u64(p, 48, 8315181416901127512) + buf_set_u64(p, 56, 8101166739872099700) + buf_set_u64(p, 64, 4686573156103253805) + buf_set_u64(p, 72, 7024042509054014581) + buf_set_u64(p, 80, 7296429781626612084) + buf_set_byte(p, 88, 97) + buf_set_byte(p, 89, 114) + buf_set_byte(p, 90, 101) + buf_set_byte(p, 91, 114) + buf_set_byte(p, 92, 32);
 /// Writes the HTTP/1.1 Connection: close trailer into buffer p.
 effect(mmap) fn mp_put_tail(p:int) -> int =
-  buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + mp_sb(p, 16, 111) + mp_sb(p, 17, 115) + mp_sb(p, 18, 101) + mp_sb(p, 19, 13) + mp_sb(p, 20, 10) + mp_sb(p, 21, 13) + mp_sb(p, 22, 10);
+  buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 101) + buf_set_byte(p, 19, 13) + buf_set_byte(p, 20, 10) + buf_set_byte(p, 21, 13) + buf_set_byte(p, 22, 10);
 /// Sends an authenticated HTTP probe request with a Bearer JWT token.
 effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
   let plen = cid == 5 ? 101 : (cid == 7 ? 109 : (cid == 9 ? 98 : 93)) in
@@ -293,8 +293,8 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
 
 /// Formats a synthetic HTTP/1.1 status line with digits d0..d2 for selftest.
 effect(mmap) fn mp_put_http_status(b:int, d0:int, d1:int, d2:int) -> int =
-  buf_set_u64(b, 0, 3543824036068086856) + mp_sb(b, 8, 32) + mp_sb(b, 9, d0) + mp_sb(b, 10, d1) + mp_sb(b, 11, d2) +
-  mp_sb(b, 12, 32) + mp_sb(b, 13, 79) + mp_sb(b, 14, 75);
+  buf_set_u64(b, 0, 3543824036068086856) + buf_set_byte(b, 8, 32) + mp_sb(b, 9, d0) + mp_sb(b, 10, d1) + mp_sb(b, 11, d2) +
+  buf_set_byte(b, 12, 32) + buf_set_byte(b, 13, 79) + buf_set_byte(b, 14, 75);
 
 /// Runs internal HTTP status parsing and mode validation self-tests.
 effect(mmap) fn mp_selftest(mem:int) -> int =
@@ -321,15 +321,15 @@ effect(mmap) fn mp_selftest(mem:int) -> int =
 
 // --- Pure-GS SHA-256, HMAC-SHA256, base64url, HS256 JWT & O_NOFOLLOW secret loader ---
 /// Fold step that zeroes one byte at dst+i.
-effect(mmap) fn mp_zero_s(acc:int, i:int, dst:int) -> int = acc + (mp_sb(dst, i, 0) & 0);
+effect(mmap) fn mp_zero_s(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
 /// Zeroes n bytes starting at address dst.
 effect(mmap) fn mp_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(mp_zero_s, n, 0, dst);
 /// Reads a little-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn mp_u32_le(b:int, o:int) -> int =
-  mp_ub(b, o) | (mp_ub(b, o + 1) << 8) | (mp_ub(b, o + 2) << 16) | (mp_ub(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 /// Reads a big-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn mp_u32_be(b:int, o:int) -> int =
-  (mp_ub(b, o) << 24) | (mp_ub(b, o + 1) << 16) | (mp_ub(b, o + 2) << 8) | mp_ub(b, o + 3);
+  (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 /// Writes a little-endian 32-bit integer v at b+o.
 effect(mmap) fn mp_p32_le(b:int, o:int, v:int) -> int =
   mp_sb(b, o, v) + mp_sb(b, o + 1, v >> 8) + mp_sb(b, o + 2, v >> 16) + mp_sb(b, o + 3, v >> 24);
@@ -422,7 +422,7 @@ effect(mmap) fn mp_sha256(src:int, slen:int, out:int, ctx:int, pad:int, cfg:int)
   let rem = slen - nfull * 64 in
   let _uz = mp_zero(pad, 128) in
   let _uc = rem > 0 ? mp_copy(pad, src + nfull * 64, rem, cfg + 32) : 0 in
-  let _u1 = mp_sb(pad, rem, 128) in
+  let _u1 = buf_set_byte(pad, rem, 128) in
   let tlen = rem < 56 ? 64 : 128 in
   let bl = slen * 8 in
   let _ul = mp_p32_be(pad, tlen - 4, bl) + mp_p32_be(pad, tlen - 8, bl >> 32) in
@@ -436,7 +436,7 @@ effect(mmap) fn mp_xor_pad_s(acc:int, i:int, cfg:int) -> int =
   let kbuf = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
   let x = buf_u64(cfg, 16) in
-  acc + (mp_sb(dst, i, mp_ub(kbuf, i) ^ x) & 0);
+  acc + (mp_sb(dst, i, buf_byte(kbuf, i) ^ x) & 0);
 /// Computes the 32-byte HMAC-SHA256 tag for msg under key into out.
 effect(mmap) fn mp_hmac_sha256(key:int, klen:int, msg:int, mlen:int, out:int, mem:int) -> int =
   let kbuf = mem + 104320 in
@@ -472,9 +472,9 @@ effect(mmap) fn mp_b64u_blk_s(acc:int, i:int, bcfg:int) -> int =
   let dst = buf_u64(bcfg, 8) in
   let si = i * 3 in
   let di = i * 4 in
-  let b0 = mp_ub(src, si) in
-  let b1 = mp_ub(src, si + 1) in
-  let b2 = mp_ub(src, si + 2) in
+  let b0 = buf_byte(src, si) in
+  let b1 = buf_byte(src, si + 1) in
+  let b2 = buf_byte(src, si + 2) in
   let _w =
     mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) +
     mp_sb(dst, di + 1, mp_b64u_ch(((b0 & 3) << 4) | (b1 >> 4))) +
@@ -491,12 +491,12 @@ effect(mmap) fn mp_b64u_enc(src:int, slen:int, dst:int, bcfg:int) -> int =
   let di = nblk * 4 in
   rem == 0 ? (di + (_n & 0)) : (
     rem == 1 ? (
-      let b0 = mp_ub(src, si) in
+      let b0 = buf_byte(src, si) in
       let _w = mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) + mp_sb(dst, di + 1, mp_b64u_ch((b0 & 3) << 4)) in
       di + 2 + ((_n + _w) & 0)
     ) : (
-      let b0 = mp_ub(src, si) in
-      let b1 = mp_ub(src, si + 1) in
+      let b0 = buf_byte(src, si) in
+      let b1 = buf_byte(src, si + 1) in
       let _w =
         mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) +
         mp_sb(dst, di + 1, mp_b64u_ch(((b0 & 3) << 4) | (b1 >> 4))) +
@@ -518,7 +518,7 @@ effect(mmap) fn mp_u64_fmt_buf(val:int, dst:int, tmp:int, out:int, cfg:int) -> i
 // {"alg":"HS256","typ":"JWT"} (27 bytes)
 /// Writes the HS256 JWT header JSON literal into buffer p.
 effect(mmap) fn mp_put_jwt_hdr(p:int) -> int =
-  buf_set_u64(p, 0, 2466321573534048891) + buf_set_u64(p, 8, 2462380712480887624) + buf_set_u64(p, 16, 6289877462657562996) + mp_sb(p, 24, 84) + mp_sb(p, 25, 34) + mp_sb(p, 26, 125);
+  buf_set_u64(p, 0, 2466321573534048891) + buf_set_u64(p, 8, 2462380712480887624) + buf_set_u64(p, 16, 6289877462657562996) + buf_set_byte(p, 24, 84) + buf_set_byte(p, 25, 34) + buf_set_byte(p, 26, 125);
 
 // {"sub":"mesh-probe-timer","iat": (32 bytes)
 /// Writes the JWT payload JSON prefix literal into buffer p.
@@ -528,23 +528,23 @@ effect(mmap) fn mp_put_pay_pre(p:int) -> int =
 // ,"exp": (7 bytes)
 /// Writes the JWT payload JSON middle claims separator into buffer p.
 effect(mmap) fn mp_put_pay_mid(p:int) -> int =
-  mp_sb(p, 0, 44) + mp_sb(p, 1, 34) + mp_sb(p, 2, 101) + mp_sb(p, 3, 120) +
-  mp_sb(p, 4, 112) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58);
+  buf_set_byte(p, 0, 44) + buf_set_byte(p, 1, 34) + buf_set_byte(p, 2, 101) + buf_set_byte(p, 3, 120) +
+  buf_set_byte(p, 4, 112) + buf_set_byte(p, 5, 34) + buf_set_byte(p, 6, 58);
 
 // /proc/self/environ (18 bytes + NUL)
 /// Writes the '/proc/self/environ' path literal into buffer p.
 effect(mmap) fn mp_put_proc_env(p:int) -> int =
-  buf_set_u64(p, 0, 7310238724270485551) + buf_set_u64(p, 8, 8244250809394488940) + mp_sb(p, 16, 111) + mp_sb(p, 17, 110) + mp_sb(p, 18, 0);
+  buf_set_u64(p, 0, 7310238724270485551) + buf_set_u64(p, 8, 8244250809394488940) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 110) + buf_set_byte(p, 18, 0);
 
 // /etc/slteshka-gateway-gs-shadow.env (35 bytes + NUL)
 /// Writes the default gateway env file path literal into buffer p.
 effect(mmap) fn mp_put_def_env(p:int) -> int =
-  buf_set_u64(p, 0, 8389206853253621039) + buf_set_u64(p, 8, 7018628440717292389) + buf_set_u64(p, 16, 8315665236312417652) + buf_set_u64(p, 24, 3348267324894901037) + mp_sb(p, 32, 101) + mp_sb(p, 33, 110) + mp_sb(p, 34, 118) + mp_sb(p, 35, 0);
+  buf_set_u64(p, 0, 8389206853253621039) + buf_set_u64(p, 8, 7018628440717292389) + buf_set_u64(p, 16, 8315665236312417652) + buf_set_u64(p, 24, 3348267324894901037) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 110) + buf_set_byte(p, 34, 118) + buf_set_byte(p, 35, 0);
 
 // /gw_secret (10 bytes + NUL)
 /// Writes the gateway secret credential filename suffix into buffer p.
 effect(mmap) fn mp_put_gw_secret_suf(p:int) -> int =
-  buf_set_u64(p, 0, 8242543289215444783) + mp_sb(p, 8, 101) + mp_sb(p, 9, 116) + mp_sb(p, 10, 0);
+  buf_set_u64(p, 0, 8242543289215444783) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 0);
 
 // Build HS256 JWT into jwtbuf (mem + 103680), return length
 /// Constructs and HS256-signs a short-lived probe JWT using secret sec.
@@ -563,15 +563,15 @@ effect(mmap) fn mp_build_jwt(sec:int, slen:int, now_ep:int, mem:int) -> int =
   let n1 = mp_u64_fmt_buf(now_ep, pay_raw + 32 + ((_h + _pp) & 0), j_tmp, j_out, j_cfg) in
   let _pm = mp_put_pay_mid(pay_raw + 32 + n1) in
   let n2 = mp_u64_fmt_buf(now_ep + 120, pay_raw + 32 + n1 + 7 + (_pm & 0), j_tmp, j_out, j_cfg) in
-  let _pe = mp_sb(pay_raw, 32 + n1 + 7 + n2, 125) in
+  let _pe = buf_set_byte(pay_raw, 32 + n1 + 7 + n2, 125) in
   let pay_len = 32 + n1 + 7 + n2 + 1 + (_pe & 0) in
   let hl = mp_b64u_enc(hdr_raw, 27, signbuf, b_cfg) in
-  let _d1 = mp_sb(signbuf, hl, 46) in
+  let _d1 = buf_set_byte(signbuf, hl, 46) in
   let pl = mp_b64u_enc(pay_raw, pay_len, signbuf + hl + 1 + (_d1 & 0), b_cfg) in
   let sl = hl + 1 + pl in
   let _hm = mp_hmac_sha256(sec, slen, signbuf, sl, sig_raw, mem) in
   let _cp = mp_copy(jwtbuf, signbuf, sl, j_cfg) in
-  let _d2 = mp_sb(jwtbuf, sl, 46) in
+  let _d2 = buf_set_byte(jwtbuf, sl, 46) in
   let gl = mp_b64u_enc(sig_raw, 32, jwtbuf + sl + 1 + ((_hm + _cp + _d2) & 0), b_cfg) in
   sl + 1 + gl;
 
@@ -611,7 +611,7 @@ effect(mmap) fn mp_is_cred_dir(p:int) -> int =
 
 /// Returns nonzero when line prefix p matches the gateway secret key name.
 effect(mmap) fn mp_is_gw_secret_key(p:int) -> int =
-  (buf_u64(p, 0) == 5711762006304839495 && buf_u64(p, 8) == 6072350121458360151 && mp_ub(p, 16) == 61) ? 1 : 0;
+  (buf_u64(p, 0) == 5711762006304839495 && buf_u64(p, 8) == 6072350121458360151 && buf_byte(p, 16) == 61) ? 1 : 0;
 
 /// Fold step that searches /proc/self/environ for CREDENTIALS_DIRECTORY.
 effect(mmap) fn mp_find_env_s(acc:int, i:int, ecfg:int) -> int =
@@ -621,14 +621,14 @@ effect(mmap) fn mp_find_env_s(acc:int, i:int, ecfg:int) -> int =
     let elen = buf_u64(ecfg, 8) in
     let pos = acc >> 1 in
     pos >= elen ? acc : (
-      let at_start = (pos == 0 || mp_ub(ebuf, pos - 1) == 0) ? 1 : 0 in
+      let at_start = (pos == 0 || buf_byte(ebuf, pos - 1) == 0) ? 1 : 0 in
       (at_start == 1 && (pos + 22) <= elen && mp_is_cred_dir(ebuf + pos) == 1) ? (((pos + 22) << 1) | 1) :
       ((pos + 1) << 1) + (i & 0)
     )
   );
 /// Fold step that measures NUL-terminated string length within a bound.
 effect(mmap) fn mp_cstr_bounded_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (mp_ub(p, i) == 0 ? i : (0 - 1));
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Resolves the gateway secret file path from environment or default path.
 effect(mmap) fn mp_resolve_cred_path(envbuf:int, elen:int, pathbuf:int, cfg:int) -> int =
   let _u = buf_set_u64(cfg, 0, envbuf) + buf_set_u64(cfg, 8, elen) in
@@ -655,7 +655,7 @@ effect(mmap) fn mp_trim_l_s(acc:int, i:int, cfg:int) -> int =
     let endp = buf_u64(cfg, 8) in
     let ch = buf_u64(cfg, 16) in
     pos >= endp ? ((pos << 1) | 1) : (
-      let c = mp_ub(p, pos) in
+      let c = buf_byte(p, pos) in
       ((ch == 0 && mp_is_ws(c) == 1) || (ch != 0 && c == ch)) ? (((pos + 1) << 1) + (i & 0)) : ((pos << 1) | 1)
     )
   );
@@ -668,7 +668,7 @@ effect(mmap) fn mp_trim_r_s(acc:int, i:int, cfg:int) -> int =
     let endp = acc >> 1 in
     let ch = buf_u64(cfg, 16) in
     endp <= startp ? ((endp << 1) | 1) : (
-      let c = mp_ub(p, endp - 1) in
+      let c = buf_byte(p, endp - 1) in
       ((ch == 0 && mp_is_ws(c) == 1) || (ch != 0 && c == ch)) ? (((endp - 1) << 1) + (i & 0)) : ((endp << 1) | 1)
     )
   );
@@ -677,7 +677,7 @@ effect(mmap) fn mp_find_nl_s(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let p = buf_u64(cfg, 0) in
     let pos = buf_u64(cfg, 8) + i in
-    mp_ub(p, pos) == 10 ? pos : (0 - 1)
+    buf_byte(p, pos) == 10 ? pos : (0 - 1)
   );
 /// Fold step that scans env file lines for the gateway secret entry.
 effect(mmap) fn mp_find_secret_line_s(acc:int, i:int, cfg:int) -> int =
@@ -687,7 +687,7 @@ effect(mmap) fn mp_find_secret_line_s(acc:int, i:int, cfg:int) -> int =
     let flen = buf_u64(cfg, 8) in
     let pos = acc >> 1 in
     pos >= flen ? acc : (
-      let at_start = (pos == 0 || mp_ub(fbuf, pos - 1) == 10) ? 1 : 0 in
+      let at_start = (pos == 0 || buf_byte(fbuf, pos - 1) == 10) ? 1 : 0 in
       (at_start == 1 && (pos + 17) <= flen && mp_is_gw_secret_key(fbuf + pos) == 1) ? (((pos + 17) << 1) | 1) :
       ((pos + 1) << 1) + (i & 0)
     )
@@ -737,7 +737,7 @@ effect(openat, read, close, mmap) fn mp_load_secret(mem:int) -> int =
   let _pe = mp_put_proc_env(pathbuf) in
   let elen = mp_read_file_nofollow(pathbuf + (_pe & 0), envbuf, 16383, cfg) in
   let el = elen > 0 ? elen : 0 in
-  let _z = mp_sb(envbuf, el, 0) in
+  let _z = buf_set_byte(envbuf, el, 0) in
   let _rp = mp_resolve_cred_path(envbuf, el + (_z & 0), pathbuf, cfg) in
   let flen = mp_read_file_nofollow(pathbuf + (_rp & 0), filebuf, 16383, cfg) in
   flen <= 0 ? 0 : mp_extract_secret(filebuf, flen, secbuf, cfg);
@@ -748,7 +748,7 @@ effect(mmap) fn mp_is_jwt_selftest(p:int) -> int =
 
 /// Returns nonzero when CLI argument p equals '--print-jwt-test'.
 effect(mmap) fn mp_is_print_jwt_test(p:int) -> int =
-  (buf_u64(p, 0) == 3275364228175768877 && buf_u64(p, 8) == 8391162080374585194 && mp_ub(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275364228175768877 && buf_u64(p, 8) == 8391162080374585194 && buf_byte(p, 16) == 0) ? 1 : 0;
 
 /// Returns nonzero when CLI argument p equals '--build-jwt'.
 effect(mmap) fn mp_is_build_jwt_run(p:int) -> int =
@@ -756,13 +756,13 @@ effect(mmap) fn mp_is_build_jwt_run(p:int) -> int =
 
 /// Writes the 'abc' test fixture literal into buffer p.
 effect(mmap) fn mp_put_abc(p:int) -> int =
-  mp_sb(p, 0, 97) + mp_sb(p, 1, 98) + mp_sb(p, 2, 99);
+  buf_set_byte(p, 0, 97) + buf_set_byte(p, 1, 98) + buf_set_byte(p, 2, 99);
 /// Writes the synthetic env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_test_env(p:int) -> int =
-  buf_set_u64(p, 0, 6289006611244470086) + buf_set_u64(p, 8, 6870046911148610399) + buf_set_u64(p, 16, 2467220827578516819) + mp_sb(p, 24, 115) + mp_sb(p, 25, 101) + mp_sb(p, 26, 99) + mp_sb(p, 27, 34) + mp_sb(p, 28, 10);
+  buf_set_u64(p, 0, 6289006611244470086) + buf_set_u64(p, 8, 6870046911148610399) + buf_set_u64(p, 16, 2467220827578516819) + buf_set_byte(p, 24, 115) + buf_set_byte(p, 25, 101) + buf_set_byte(p, 26, 99) + buf_set_byte(p, 27, 34) + buf_set_byte(p, 28, 10);
 /// Writes an empty env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_empty_env(p:int) -> int =
-  buf_set_u64(p, 0, 5711762006304839495) + buf_set_u64(p, 8, 6072350121458360151) + mp_sb(p, 16, 61) + mp_sb(p, 17, 34) + mp_sb(p, 18, 34) + mp_sb(p, 19, 10);
+  buf_set_u64(p, 0, 5711762006304839495) + buf_set_u64(p, 8, 6072350121458360151) + buf_set_byte(p, 16, 61) + buf_set_byte(p, 17, 34) + buf_set_byte(p, 18, 34) + buf_set_byte(p, 19, 10);
 
 /// Runs internal SHA-256, HMAC-SHA256, base64url, and JWT signing self-tests.
 effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
@@ -777,20 +777,20 @@ effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
   let jwtbuf = mem + 103680 in
   let _a = mp_put_abc(src) in
   let _s = mp_sha256(src + (_a & 0), 3, out, ctx, pad, cfg) in
-  let t1 = (mp_ub(out, 0) == 186 && mp_ub(out, 1) == 120 && mp_ub(out, 2) == 22 && mp_ub(out, 3) == 191 && mp_ub(out, 30) == 21 && mp_ub(out, 31) == 173 + (_s & 0)) ? 1 : 0 in
+  let t1 = (buf_byte(out, 0) == 186 && buf_byte(out, 1) == 120 && buf_byte(out, 2) == 22 && buf_byte(out, 3) == 191 && buf_byte(out, 30) == 21 && buf_byte(out, 31) == 173 + (_s & 0)) ? 1 : 0 in
   let bl1 = mp_b64u_enc(src, 3, out, bcfg) in
-  let t2 = (bl1 == 4 && mp_ub(out, 0) == 89 && mp_ub(out, 1) == 87 && mp_ub(out, 2) == 74 && mp_ub(out, 3) == 106) ? 1 : 0 in
+  let t2 = (bl1 == 4 && buf_byte(out, 0) == 89 && buf_byte(out, 1) == 87 && buf_byte(out, 2) == 74 && buf_byte(out, 3) == 106) ? 1 : 0 in
   let bl2 = mp_b64u_enc(src, 1, out, bcfg) in
-  let t3 = (bl2 == 2 && mp_ub(out, 0) == 89 && mp_ub(out, 1) == 81) ? 1 : 0 in
+  let t3 = (bl2 == 2 && buf_byte(out, 0) == 89 && buf_byte(out, 1) == 81) ? 1 : 0 in
   let _te = mp_put_test_env(fbuf) in
   let sn1 = mp_extract_secret(fbuf + (_te & 0), 29, secbuf, cfg) in
-  let t4 = (sn1 == 3 && mp_ub(secbuf, 0) == 115 && mp_ub(secbuf, 1) == 101 && mp_ub(secbuf, 2) == 99) ? 1 : 0 in
+  let t4 = (sn1 == 3 && buf_byte(secbuf, 0) == 115 && buf_byte(secbuf, 1) == 101 && buf_byte(secbuf, 2) == 99) ? 1 : 0 in
   let _ee = mp_put_empty_env(fbuf) in
   let sn2 = mp_extract_secret(fbuf + (_ee & 0), 20, secbuf, cfg) in
   let t5 = sn2 == 0 ? 1 : 0 in
   let _a2 = mp_put_abc(secbuf) in
   let jl = mp_build_jwt(secbuf + (_a2 & 0), 3, 1700000000, mem) in
-  let t6 = (jl > 100 && mp_ub(jwtbuf, 0) == 101 && mp_ub(jwtbuf, 1) == 121 && mp_ub(jwtbuf, 36) == 46) ? 1 : 0 in
+  let t6 = (jl > 100 && buf_byte(jwtbuf, 0) == 101 && buf_byte(jwtbuf, 1) == 121 && buf_byte(jwtbuf, 36) == 46) ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 in
   sum == 6 ? 0 : (20 + sum);
 
@@ -833,7 +833,7 @@ fn main() -> int =
   let act = mem + 17152 in
   let _sp = mp_ignore_sigpipe(act) in
   let argc = cli_argc() in
-  (argc >= 2 && mp_ub(cli_argv_ptr(1), 0) == 45 && mp_ub(cli_argv_ptr(1), 1) == 45 && mp_ub(cli_argv_ptr(1), 2) == 115 && mp_ub(cli_argv_ptr(1), 3) == 101 && mp_ub(cli_argv_ptr(1), 4) == 108 && mp_ub(cli_argv_ptr(1), 5) == 102 && mp_ub(cli_argv_ptr(1), 10) == 0) ? (
+  (argc >= 2 && buf_byte(cli_argv_ptr(1), 0) == 45 && buf_byte(cli_argv_ptr(1), 1) == 45 && buf_byte(cli_argv_ptr(1), 2) == 115 && buf_byte(cli_argv_ptr(1), 3) == 101 && buf_byte(cli_argv_ptr(1), 4) == 108 && buf_byte(cli_argv_ptr(1), 5) == 102 && buf_byte(cli_argv_ptr(1), 10) == 0) ? (
     let rc = mp_selftest(mem) in
     let _w = sys_write(1, rc == 0 ? "MESH_PROBE_SELFTEST_OK checks=8\n" : "MESH_PROBE_SELFTEST_FAIL\n", rc == 0 ? 32 : 25) in
     sys_exit(rc + ((_sp + _w) & 0))
