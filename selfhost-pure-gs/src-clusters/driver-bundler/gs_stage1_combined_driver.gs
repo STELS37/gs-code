@@ -1109,7 +1109,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_cmd_bundle(m:int, src:in
   let _run = iterate(s1cd_dfs_step, 2048, 0, m) in
   let _dep = (_hz + _en + _cp + _z0 + _wm + _wd + _ws + _wc + _wci + _wt + _run) & 0 in
   s1cd18_rd_u64_le(h, 40) != 0 ? (1 + _dep) :
-  let out_fd = sys_openat(-100, out_path,131649, 420) in
+  let out_fd = sys_openat(-100, out_path,655937, 420) in
   out_fd < 0 ? (s1cd_emit_gs_err(m, 8, out_path, 1, 1) & 0) + 1 :
   let ndep = argc >= 6 ? (argc - 4) / 2 : 0 in
   let oc = s1cd18_rd_u64_le(h, 24) in
@@ -1792,7 +1792,7 @@ effect(mmap) fn s1cd_mem_eq_n(a:int, b:int, n:int) -> int = iterate(s1cd18_mem_e
 effect(mmap, openat, read, write, close, fstat) fn s1cd_copy_file_nofollow(m:int, src:int, dst:int) -> int =
   let sz = s1cd_read_file_and_hash(m, src) in
   sz < 0 ? sz :
-  let wfd = sys_openat(-100, dst, 131649, 384) in
+  let wfd = sys_openat(-100, dst, 655937, 384) in
   wfd < 0 ? wfd :
   let w = sys_write(wfd, dcli_o_fbuf(m), sz) in
   let _cw = sys_close(wfd) in

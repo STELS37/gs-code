@@ -881,7 +881,7 @@ effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
 
 /// GS arena helper: write file.
 effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
+  let fd = sys_openat(0 - 100, path, 655937, 420) in
   fd < 0 ? (0 - 1) :
   let w = gar_wr_all(fd, buf, n) in
   let c = sys_close(fd + (w & 0)) in
@@ -1003,7 +1003,7 @@ fn score_ok(cs:int, bs:int, drop:int) -> int =
 effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let s = buf_u64(ctx, 0) in
   let b = buf_u64(ctx, 112) in
-  let fd = sys_openat(0 - 100, s + O_uptime(), 131072, 0) in
+  let fd = sys_openat(0 - 100, s + O_uptime(), 655360, 0) in
   fd < 0 ? 0 :
   let n = gar_rd_all(fd, b, 128, 0) in
   let c = sys_close(fd + (n & 0)) in

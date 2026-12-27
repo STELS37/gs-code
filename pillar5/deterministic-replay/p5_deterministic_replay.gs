@@ -174,7 +174,7 @@ effect(openat, read, write, close, mmap)
 /// Executes hash verification and byte comparison on loaded buffers.
 fn run_with_bufs(ba:int, bb:int) -> int =
   (ba <= 0 || bb <= 0) ? w23_p5_deterministic_replay_91559e_emit_err(3, 0 - 12) :
-  read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0));
+  read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 655360, 0), sys_openat(0 - 100, cli_argv_ptr(2), 655360, 0));
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for the Pillar 5 deterministic replay verifier.
