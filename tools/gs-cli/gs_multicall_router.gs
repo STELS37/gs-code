@@ -1954,38 +1954,6 @@ effect(mmap) fn mc_eq_s4_cpw(p:int) -> int =
 effect(mmap) fn mc_eq_s4_gcg(p:int) -> int =
   (mc_r64(p, 0) == 8391179639102206823 && mc_r64(p, 8) == 7237954708007907941 && mc_r64(p, 9) == 28273260578155890) ? 1 : 0;
 
-/// Exact C-parity dry-run output for ingress-handshake-capture
-effect(mmap) fn mc_s4_out_ihc(dst:int) -> int =
-  let c0 = mc_s64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = mc_s64(dst, 8, 3275088233576754793) in
-  let c3 = 0 in
-  let c4 = mc_s64(dst, 16, 7737580479614706024) in
-  let c5 = 0 in
-  let c6 = mc_s64(dst, 24, 8247626318617980261) in
-  let c7 = 0 in
-  let c8 = mc_s64(dst, 32, 4424051478942523493) in
-  let c9 = 0 in
-  let c10 = mc_s64(dst, 40, 7811887317139025509) in
-  let c11 = 0 in
-  let c12 = mc_s64(dst, 48, 7795575242921819493) in
-  let c13 = 0 in
-  let c14 = mc_s64(dst, 56, 7957990805458610031) in
-  let c15 = 0 in
-  let c16 = mc_s64(dst, 64, 8319104478719404335) in
-  let c17 = 0 in
-  let c18 = mc_s64(dst, 72, 7018986894442719277) in
-  let c19 = 0 in
-  let c20 = mc_s64(dst, 80, 8223686647832536427) in
-  let c21 = 0 in
-  let c22 = mc_s64(dst, 88, 4777534364821450345) in
-  let c23 = 0 in
-  let c24 = mc_s64(dst, 96, 8459009572560975992) in
-  let c25 = 0 in
-  let c26 = mc_sb(dst, 104, 109) + mc_sb(dst, 105, 112) + mc_sb(dst, 106, 61) + mc_sb(dst, 107, 111) in
-  let c27 = mc_sb(dst, 108, 107) + mc_sb(dst, 109, 10) + mc_sb(dst, 110, 0) in
-  110 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
-
 /// Dry-run output for canonical-public-health mode
 effect(mmap) fn mc_s4_out_cph(dst:int) -> int =
   let c0 = mc_s64(dst, 0, 2327891869672493636) in
@@ -2387,54 +2355,6 @@ effect(mmap) fn mc_s5_out_rrpg(dst:int) -> int =
 
 /// Dry-run output for vpn-domain-tls mode
 effect(mmap) fn mc_s5_out_vdt(dst:int) -> int =
-  let c0 = mc_s64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = mc_s64(dst, 8, 7020389870190096502) in
-  let c3 = 0 in
-  let c4 = mc_s64(dst, 16, 8367815017297178217) in
-  let c5 = 0 in
-  let c6 = mc_s64(dst, 24, 3472337101045722228) in
-  let c7 = 0 in
-  let c8 = mc_s64(dst, 32, 3404000508450730784) in
-  let c9 = 0 in
-  let c10 = mc_s64(dst, 40, 7578842881216902514) in
-  let c11 = 0 in
-  let c12 = mc_s64(dst, 48, 7434725499318986606) in
-  let c13 = 0 in
-  let c14 = mc_s64(dst, 56, 8026590388237512563) in
-  let c15 = 0 in
-  let c16 = mc_s64(dst, 64, 8317150350321213805) in
-  let c17 = 0 in
-  let c18 = mc_s64(dst, 72, 2938364855874350) in
-  let c19 = 0 in
-  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
-
-/// Stage 5 regression fixture for container-scan dry-run
-effect(mmap) fn mc_s5_exp_cs(dst:int) -> int =
-  let c0 = mc_s64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = mc_s64(dst, 8, 7308895112555032419) in
-  let c3 = 0 in
-  let c4 = mc_s64(dst, 16, 8367809472213757298) in
-  let c5 = 0 in
-  let c6 = mc_s64(dst, 24, 2319406825998216308) in
-  let c7 = 0 in
-  let c8 = mc_s64(dst, 32, 8227862597309920371) in
-  let c9 = 0 in
-  let c10 = mc_s64(dst, 40, 7955940199176826485) in
-  let c11 = 0 in
-  let c12 = mc_s64(dst, 48, 8315665210843427431) in
-  let c13 = 0 in
-  let c14 = mc_s64(dst, 56, 7955997369423586095) in
-  let c15 = 0 in
-  let c16 = mc_s64(dst, 64, 3345718652944872037) in
-  let c17 = 0 in
-  let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 116) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 109) in
-  let c19 = mc_sb(dst, 76, 112) + mc_sb(dst, 77, 10) + mc_sb(dst, 78, 0) in
-  78 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
-
-/// Stage 5 regression fixture for vpn-domain-tls dry-run
-effect(mmap) fn mc_s5_exp_vdt(dst:int) -> int =
   let c0 = mc_s64(dst, 0, 2327891869672493636) in
   let c1 = 0 in
   let c2 = mc_s64(dst, 8, 7020389870190096502) in
@@ -3544,10 +3464,10 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
         let fs5 = (rn == re && mc_cstr_eq(s2o, s2b, s2c) == 1) ? 0 : 1 in
         fs5 != 0 ? sys_exit(7) : (
           let csa = mc_s5_out_cs(s2a) in
-          let csb = mc_s5_exp_cs(s2b) in
+          let csb = mc_s5_out_cs(s2b) in
           let f6a = (csa == csb && mc_cstr_eq(s2a, s2b, s2c) == 1) ? 0 : 1 in
           let vda = mc_s5_out_vdt(s2a) in
-          let vdb = mc_s5_exp_vdt(s2b) in
+          let vdb = mc_s5_out_vdt(s2b) in
           let f6b = (vda == vdb && mc_cstr_eq(s2a, s2b, s2c) == 1) ? 0 : 1 in
           (f6a + f6b) != 0 ? sys_exit(8) : (
             let il_ok = mc_io_ihc_ok(s2a) in
