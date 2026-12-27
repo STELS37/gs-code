@@ -1038,9 +1038,16 @@ fn sso_cmd_gc(b:int) -> int =
 
 // ---- cmd_land <store> <out_dir> ----
 // Reads append-only txlog.jsonl, counts valid entries, runs deterministic materialize
-/// Count one newline-delimited transaction log record.
-fn tx_count_step(b:int, i:int) -> int =
-  let z = buf_byte(b, 2359296 + i) == 10 ? bslice_put_u64_le(b, 2404, buf_u64(b, 2404) + 1) : 0 in
+/// Count newline bytes in one 8-byte aligned chunk of txlog using SWAR.
+fn tx_count_step8(b:int, i:int) -> int =
+  let x = buf_u64(b, 2359296 + (i << 3)) ^ 723401728380766730 in
+  let m = (x - 72340172838076673) & (x ^ -1) & (72340172838076673 << 7) in
+  let z = m == 0 ? 0 : bslice_put_u64_le(b, 2404, buf_u64(b, 2404) + ((((m >> 7) * 72340172838076673) >> 56) & 255)) in
+  b + (z & 0);
+
+/// Count newline bytes in trailing bytes of txlog.
+fn tx_count_tail(b:int, i:int) -> int =
+  let z = buf_byte(b, 2359296 + buf_u64(b, 2412) + i) == 10 ? bslice_put_u64_le(b, 2404, buf_u64(b, 2404) + 1) : 0 in
   b + (z & 0);
 
 effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
@@ -1055,7 +1062,11 @@ fn cmd_land(b:int) -> int =
     let tlen_raw = read_file_into(b3, 11648, 2359296, 1048500) in
     let tlen = tlen_raw < 0 ? 0 : tlen_raw in
     (let z = bslice_put_u64_le(b3, 2404, 0) in
-     let b4 = tlen > 0 ? iterate(tx_count_step, tlen, b3 + (z & 0)) : (b3 + (z & 0)) in
+     let n8 = tlen >> 3 in
+     let rem = tlen & 7 in
+     let zt = bslice_put_u64_le(b3 + (z & 0), 2412, n8 << 3) in
+     let b3w = n8 > 0 ? iterate(tx_count_step8, n8, b3 + (z & 0) + (zt & 0)) : (b3 + (z & 0) + (zt & 0)) in
+     let b4 = rem > 0 ? iterate(tx_count_tail, rem, b3w) : b3w in
      let txc = buf_u64(b4, 2404) in
      let cnt = do_materialize(b4, 8192, 8704) in
      let un = unlock_store(lfd) in
