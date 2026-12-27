@@ -136,7 +136,7 @@ fn init_c_59(p:int) -> int = buf_set_u64(p, 1888, 2329296972264850738) + buf_set
 /// Initializes embedded capability I/O script pool chunk 60 in buffer p.
 fn init_c_60(p:int) -> int = buf_set_u64(p, 1920, 7310293699583045488) + buf_set_u64(p, 1928, 6874574879865781619) + buf_set_u64(p, 1936, 3401692633828257893) + buf_set_u64(p, 1944, 4702707247183039029);
 /// Initializes embedded capability I/O script pool chunk 61 in buffer p.
-fn init_c_61(p:int) -> int = buf_set_u64(p, 1952, 6436850359414702416) + buf_set_u64(p, 1960, 4414990283239803231) + buf_set_byte(p, 1968, 70) + buf_set_byte(p, 1969, 65) + buf_set_byte(p, 1970, 73) + buf_set_byte(p, 1971, 76) + buf_set_byte(p, 1972, 10) + buf_set_byte(p, 1973, 0);
+fn init_c_61(p:int) -> int = buf_set_u64(p, 1952, 6436850359414702416) + buf_set_u64(p, 1960, 4414990283239803231) + buf_set_u64(p, 1966, 2898627278552389);
 /// Initializes static script pool chunk group 0 (chunks 0..15) in buffer p.
 fn w21_4ae60d_init_g_0(p:int) -> int = w21_4ae60d_init_c_0(p) + w21_4ae60d_init_c_1(p) + w21_4ae60d_init_c_2(p) + w21_4ae60d_init_c_3(p) + w21_4ae60d_init_c_4(p) + w21_4ae60d_init_c_5(p) + w21_4ae60d_init_c_6(p) + w21_4ae60d_init_c_7(p) + w21_4ae60d_init_c_8(p) + w21_4ae60d_init_c_9(p) + w21_4ae60d_init_c_10(p) + w21_4ae60d_init_c_11(p) + w21_4ae60d_init_c_12(p) + w21_4ae60d_init_c_13(p) + w21_4ae60d_init_c_14(p) + w21_4ae60d_init_c_15(p);
 /// Initializes static script pool chunk group 1 (chunks 16..31) in buffer p.

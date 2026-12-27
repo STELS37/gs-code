@@ -202,7 +202,7 @@ effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, mem:int) -> int 
     od_write_all(cfd, out + (_p & 0), 159, wctx)
   ) :
   code == 400 ? (
-    let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 7233135182548579360) + buf_set_u64(out, 16, 8391162085809410592) + buf_set_u64(out, 24, 7954892334481738253) + buf_set_u64(out, 32, 2322280091609214324) + buf_set_u64(out, 40, 8386093285582598241) + buf_set_u64(out, 48, 7957705966486450025) + buf_set_u64(out, 56, 7162252202994764301) + buf_set_u64(out, 64, 7810121614123559284) + buf_set_u64(out, 72, 7957652777040442223) + buf_set_u64(out, 80, 7954848074930480500) + buf_set_u64(out, 88, 951440535282283623) + buf_set_u64(out, 96, 8246765066436349194) + buf_set_u64(out, 104, 7233170375677473391) + buf_set_u64(out, 112, 8391162085809418847) + buf_set_byte(out, 120, 34) + buf_set_byte(out, 121, 125) + buf_set_byte(out, 122, 10) in
+    let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 7233135182548579360) + buf_set_u64(out, 16, 8391162085809410592) + buf_set_u64(out, 24, 7954892334481738253) + buf_set_u64(out, 32, 2322280091609214324) + buf_set_u64(out, 40, 8386093285582598241) + buf_set_u64(out, 48, 7957705966486450025) + buf_set_u64(out, 56, 7162252202994764301) + buf_set_u64(out, 64, 7810121614123559284) + buf_set_u64(out, 72, 7957652777040442223) + buf_set_u64(out, 80, 7954848074930480500) + buf_set_u64(out, 88, 951440535282283623) + buf_set_u64(out, 96, 8246765066436349194) + buf_set_u64(out, 104, 7233170375677473391) + buf_set_u64(out, 112, 8391162085809418847) + buf_set_u64(out, 115, 755798196015691121) in
     od_write_all(cfd, out + (_p & 0), 123, wctx)
   ) :
   code == 403 ? (
@@ -230,7 +230,7 @@ effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, mem:int) -> int 
     od_write_all(cfd, out + (_p & 0), 135, wctx)
   ) :
   (
-    let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8171027397268747296) + buf_set_u64(out, 16, 7883925121058170229) + buf_set_u64(out, 24, 8017262814554320741) + buf_set_u64(out, 32, 8742662754724574318) + buf_set_u64(out, 40, 7813868915942647152) + buf_set_u64(out, 48, 3417791665935573865) + buf_set_u64(out, 56, 8017262814453265258) + buf_set_u64(out, 64, 7957695015191670382) + buf_set_u64(out, 72, 965304617537839162) + buf_set_u64(out, 80, 8389754706581209866) + buf_set_u64(out, 88, 4208741839360314413) + buf_set_u64(out, 96, 8865913153254863392) + buf_set_u64(out, 104, 4189036426395018530) + buf_set_u64(out, 112, 8391162085809418786) + buf_set_u64(out, 120, 8391735962092794975) + buf_set_byte(out, 128, 34) + buf_set_byte(out, 129, 125) + buf_set_byte(out, 130, 10) in
+    let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8171027397268747296) + buf_set_u64(out, 16, 7883925121058170229) + buf_set_u64(out, 24, 8017262814554320741) + buf_set_u64(out, 32, 8742662754724574318) + buf_set_u64(out, 40, 7813868915942647152) + buf_set_u64(out, 48, 3417791665935573865) + buf_set_u64(out, 56, 8017262814453265258) + buf_set_u64(out, 64, 7957695015191670382) + buf_set_u64(out, 72, 965304617537839162) + buf_set_u64(out, 80, 8389754706581209866) + buf_set_u64(out, 88, 4208741839360314413) + buf_set_u64(out, 96, 8865913153254863392) + buf_set_u64(out, 104, 4189036426395018530) + buf_set_u64(out, 112, 8391162085809418786) + buf_set_u64(out, 120, 8391735962092794975) + buf_set_u64(out, 123, 755798196049896813) in
     od_write_all(cfd, out + (_p & 0), 131, wctx)
   );
 

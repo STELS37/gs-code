@@ -95,21 +95,21 @@ effect(mmap) fn oc_w_selftest_path(dst:int) -> int =
 
 /// Write runtime state directory path into destination buffer.
 effect(mmap) fn oc_w_rundir(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + buf_set_byte(dst, 24, 100) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 0)) & 0;
+  (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + buf_set_u64(dst, 19, 28539402220103024)) & 0;
 
 /// Write generated password file path into destination buffer.
 effect(mmap) fn oc_w_pwpath(dst:int) -> int =
   let u0 = oc_w_rundir(dst) in
-  let w = buf_set_u64(dst, 26, 8245940780479377455) + buf_set_byte(dst, 34, 100) + buf_set_byte(dst, 35, 0) in
+  let w = buf_set_u64(dst, 26, 8245940780479377455) + buf_set_u64(dst, 28, 28273320742056801) in
   (u0 + w) & 0;
 
 /// Write environment file path into destination buffer.
 effect(mmap) fn oc_w_epath(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 110) + buf_set_byte(dst, 18, 0)) & 0;
+  (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + buf_set_u64(dst, 11, 31084784624496229)) & 0;
 
 /// Write target OpenCode executable path into destination buffer.
 effect(mmap) fn oc_w_bin(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 0)) & 0;
+  (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + buf_set_u64(dst, 10, 28539402220103024)) & 0;
 
 /// Write OPENCODE_SERVER_PASSWORD= prefix at buffer offset.
 effect(mmap) fn oc_w_opencode_eq(dst:int, off:int) -> int =
@@ -126,7 +126,7 @@ effect(mmap) fn oc_w_env_u0(dst:int) -> int =
 effect(mmap) fn oc_w_env_u1(dst:int) -> int =
   // OPENCODE_USERNAME=opencode\0 (27 B)
   let p = oc_w_opencode_eq(dst, 0) in
-  let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 0) in
+  let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + buf_set_u64(dst, 19, 28539402220103024) in
   (p + w) & 0;
 
 /// Build primary password environment entry using generated token.
@@ -150,8 +150,8 @@ effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
 /// Populate execve argv array slots for the wrapped binary.
 effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x1 = buf_set_u64(a1,0,435778905459) in
-  let x2 = buf_set_u64(a2, 0, 7020676908256341293) + buf_set_byte(a2, 8, 109) + buf_set_byte(a2, 9, 101) + buf_set_byte(a2, 10, 0) in
-  let x3 = buf_set_u64(a3, 0, 3328210909095473713) + buf_set_byte(a3, 8, 49) + buf_set_byte(a3, 9, 0) in
+  let x2 = buf_set_u64(a2, 0, 7020676908256341293) + buf_set_u64(a2, 3, 28549237880157039) in
+  let x3 = buf_set_u64(a3, 0, 3328210909095473713) + buf_set_u64(a3, 2, 13843058327039543) in
   let x4 = buf_set_u64(a4,0,128034844716333) in
   let x5 = buf_set_u64(a5,0,909717556) in
   (x1 + x2 + x3 + x4 + x5) & 0;

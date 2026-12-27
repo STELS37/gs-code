@@ -497,9 +497,7 @@ effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
 
 /// Helper function dr_cache_path handling cache path.
 effect(mmap) fn dr_cache_path(b:int) -> int =
-  let u = buf_set_u64(b, 0, 8315666018247472175) +
-          buf_set_u64(b, 8, 6879358834544108639) +
-          buf_set_byte(b, 16, 118) + buf_set_byte(b, 17, 53) + buf_set_byte(b, 18, 46) + buf_set_byte(b, 19, 98) + buf_set_byte(b, 20, 105) + buf_set_byte(b, 21, 110) + buf_set_byte(b, 22, 0) in
+  let u = buf_set_u64(b, 0, 8315666018247472175) + buf_set_u64(b, 8, 6879358834544108639) + buf_set_u64(b, 15, 31078117841139295) in
   b + (u & 0);
 
 /// Execute one iteration step for read exact.
@@ -754,11 +752,7 @@ effect(mmap) fn dr_wr_lit_sp(ob:int, p:int, a:int, b:int, c:int, d:int, e:int, f
 
 /// Helper function dr_cache_tmp_path handling cache tmp path.
 effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
-  let u = buf_set_u64(tpath, 0, 8315666018247472175) +
-          buf_set_u64(tpath, 8, 6879358834544108639) +
-          buf_set_byte(tpath, 16, 118) + buf_set_byte(tpath, 17, 53) + buf_set_byte(tpath, 18, 46) +
-          buf_set_byte(tpath, 19, 98) + buf_set_byte(tpath, 20, 105) + buf_set_byte(tpath, 21, 110) +
-          buf_set_byte(tpath, 22, 46) in
+  let u = buf_set_u64(tpath, 0, 8315666018247472175) + buf_set_u64(tpath, 8, 6879358834544108639) + buf_set_u64(tpath, 15, 3345727443585824351) in
   let p = dr_wr_dec(tpath, 23, pid > 0 ? pid : 0) in
   let u2 = buf_set_byte(tpath, p, 0) in
   tpath + ((u + u2) & 0);

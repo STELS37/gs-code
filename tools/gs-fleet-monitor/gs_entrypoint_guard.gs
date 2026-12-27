@@ -84,35 +84,35 @@ effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cm
 //   36864..38911 output buffer
 /// gs_entrypoint_guard: eg put cmdlit [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_cmdlit(p:int) -> int = // command="
-  let z = buf_set_u64(p, 0, 4423782098711441251) + buf_set_byte(p, 8, 34) + buf_set_byte(p, 9, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 4423782098711441251) + buf_set_u64(p, 2, 9637650766065005) in z & 0;
 
 /// gs_entrypoint_guard: eg put p1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_keys
-  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 7454131892651389743) + buf_set_u64(p, 16, 8388366817796710773) + buf_set_u64(p, 24, 8319043718018721134) + buf_set_u64(p, 32, 8245924292133465960) + buf_set_u64(p, 40, 8747515908687493737) + buf_set_byte(p, 48, 115) + buf_set_byte(p, 49, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 7454131892651389743) + buf_set_u64(p, 16, 8388366817796710773) + buf_set_u64(p, 24, 8319043718018721134) + buf_set_u64(p, 32, 8245924292133465960) + buf_set_u64(p, 40, 8747515908687493737) + buf_set_u64(p, 42, 32503098821796965) in z & 0;
 
 /// gs_entrypoint_guard: eg put p2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
-  let z = buf_set_u64(p, 0, 7526486049635460399) + buf_set_u64(p, 8, 7598258015748579631) + buf_set_u64(p, 16, 8320793298380023162) + buf_set_u64(p, 24, 8101815683965873455) + buf_set_byte(p, 32, 115) + buf_set_byte(p, 33, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7526486049635460399) + buf_set_u64(p, 8, 7598258015748579631) + buf_set_u64(p, 16, 8320793298380023162) + buf_set_u64(p, 24, 8101815683965873455) + buf_set_u64(p, 26, 32493246218270329) in z & 0;
 
 /// gs_entrypoint_guard: eg put p3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
-  let z = buf_set_u64(p, 0, 8299623340422689327) + buf_set_u64(p, 8, 8027794383278401651) + buf_set_u64(p, 16, 7308039705142651250) + buf_set_byte(p, 24, 121) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 8299623340422689327) + buf_set_u64(p, 8, 8027794383278401651) + buf_set_u64(p, 16, 7308039705142651250) + buf_set_u64(p, 19, 32503098821796965) in z & 0;
 
 /// gs_entrypoint_guard: eg put t witness [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
-  let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 115) + buf_set_byte(p, 34, 115) + buf_set_byte(p, 35, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + buf_set_u64(p, 28, 32496501803739511) in z & 0;
 
 /// gs_entrypoint_guard: eg put t proxy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-command
-  let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7957990805458608997) + buf_set_u64(p, 24, 8083244885042030125) + buf_set_u64(p, 32, 7885630519511641970) + buf_set_byte(p, 40, 109) + buf_set_byte(p, 41, 97) + buf_set_byte(p, 42, 110) + buf_set_byte(p, 43, 100) + buf_set_byte(p, 44, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7957990805458608997) + buf_set_u64(p, 24, 8083244885042030125) + buf_set_u64(p, 32, 7885630519511641970) + buf_set_u64(p, 37, 28268862397837155) in z & 0;
 
 /// gs_entrypoint_guard: eg put selftest [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_selftest(p:int) -> int = // --selftest
-  let z = buf_set_u64(p, 0, 7310580710873705773) + buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7310580710873705773) + buf_set_u64(p, 3, 32777976880196709) in z & 0;
 
 /// gs_entrypoint_guard: eg put checkflag [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_checkflag(p:int) -> int = // --check-protected
-  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7310577382525465200) + buf_set_byte(p, 16, 100) + buf_set_byte(p, 17, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7310577382525465200) + buf_set_u64(p, 10, 28259048229270639) in z & 0;
 
 /// gs_entrypoint_guard: eg scan buf step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
@@ -361,23 +361,23 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:in
 
 /// gs_entrypoint_guard: eg put crontab [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_crontab(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8030590140738200879) + buf_set_byte(p, 8, 110) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 98) + buf_set_byte(p, 12, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 8030590140738200879) + buf_set_u64(p, 5, 27691700414542435) in z & 0;
 
 /// gs_entrypoint_guard: eg put rcron [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_rcron(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8030044783221241391) + buf_set_u64(p, 8, 3417791704301792367) + buf_set_u64(p, 16, 8314315014776255075) + buf_set_byte(p, 24, 47) + buf_set_byte(p, 25, 114) + buf_set_byte(p, 26, 111) + buf_set_byte(p, 27, 111) + buf_set_byte(p, 28, 116) + buf_set_byte(p, 29, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 8030044783221241391) + buf_set_u64(p, 8, 3417791704301792367) + buf_set_u64(p, 16, 8314315014776255075) + buf_set_u64(p, 22, 32773621746201442) in z & 0;
 
 /// gs_entrypoint_guard: eg put crond [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_crond(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8030590140738200879) + buf_set_byte(p, 8, 110) + buf_set_byte(p, 9, 46) + buf_set_byte(p, 10, 100) + buf_set_byte(p, 11, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 8030590140738200879) + buf_set_u64(p, 4, 28198549522113327) in z & 0;
 
 /// gs_entrypoint_guard: eg put udev [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_udev(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7306093341894272303) + buf_set_u64(p, 8, 3347130464567701366) + buf_set_byte(p, 16, 100) + buf_set_byte(p, 17, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7306093341894272303) + buf_set_u64(p, 8, 3347130464567701366) + buf_set_u64(p, 10, 28198570828789106) in z & 0;
 
 /// gs_entrypoint_guard: eg put scanelf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_scanelf(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7290604736342076717) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 102) + buf_set_byte(p, 10, 0) in z & 0;
+  let z = buf_set_u64(p, 0, 7290604736342076717) + buf_set_u64(p, 3, 28829629434192227) in z & 0;
 
 /// gs_entrypoint_guard: eg selftest [effect(mmap, write, exit_group)] (mem) -> int.
 effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
@@ -459,11 +459,11 @@ effect(mmap) fn eg_put_str_sw(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put str swi [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_str_swi(p:int) -> int =
-  buf_set_u64(p, 0, 3274228415568489773) + buf_set_byte(p, 8, 105) + buf_set_byte(p, 9, 110) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 116) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 3274228415568489773) + buf_set_u64(p, 5, 32767020230340709);
 
 /// gs_entrypoint_guard: eg put dir gs [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_dir_gs(p:int) -> int =
-  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_byte(p, 16, 101) + buf_set_byte(p, 17, 99) + buf_set_byte(p, 18, 47) + buf_set_byte(p, 19, 103) + buf_set_byte(p, 20, 115) + buf_set_byte(p, 21, 0);
+  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 14, 32483075550443621);
 
 /// gs_entrypoint_guard: eg put dir sbin [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_dir_sbin(p:int) -> int =
@@ -471,7 +471,7 @@ effect(mmap) fn eg_put_dir_sbin(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put m prot [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_m_prot(p:int) -> int =
-  buf_set_u64(p, 0, 4995691851707011664) + buf_set_u64(p, 8, 5789749318005382980) + buf_set_byte(p, 16, 79) + buf_set_byte(p, 17, 73) + buf_set_byte(p, 18, 78) + buf_set_byte(p, 19, 84) + buf_set_byte(p, 20, 61) + buf_set_byte(p, 21, 49) + buf_set_byte(p, 22, 0);
+  buf_set_u64(p, 0, 4995691851707011664) + buf_set_u64(p, 8, 5789749318005382980) + buf_set_u64(p, 15, 13859706158796624);
 
 /// gs_entrypoint_guard: eg put m nonex [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_m_nonex(p:int) -> int =
@@ -483,19 +483,19 @@ effect(mmap) fn eg_put_p_base(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put p latest [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_latest(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 8247338198455510831) + buf_set_u64(p, 16, 7434726577422692473) + buf_set_u64(p, 24, 8386102931945054581) + buf_set_u64(p, 32, 3621255097481458533) + buf_set_byte(p, 40, 53) + buf_set_byte(p, 41, 54) + buf_set_byte(p, 42, 83) + buf_set_byte(p, 43, 85) + buf_set_byte(p, 44, 77) + buf_set_byte(p, 45, 83) + buf_set_byte(p, 46, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 8247338198455510831) + buf_set_u64(p, 16, 7434726577422692473) + buf_set_u64(p, 24, 8386102931945054581) + buf_set_u64(p, 32, 3621255097481458533) + buf_set_u64(p, 39, 23447451930604850);
 
 /// gs_entrypoint_guard: eg put p guard elf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_guard_elf(p:int) -> int =
-  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 8030051668088218975) + buf_set_u64(p, 32, 8241997879908265577) + buf_set_byte(p, 40, 100) + buf_set_byte(p, 41, 46) + buf_set_byte(p, 42, 101) + buf_set_byte(p, 43, 108) + buf_set_byte(p, 44, 102) + buf_set_byte(p, 45, 0);
+  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 8030051668088218975) + buf_set_u64(p, 32, 8241997879908265577) + buf_set_u64(p, 38, 28829629450318433);
 
 /// gs_entrypoint_guard: eg put p gc elf [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_gc_elf(p:int) -> int =
-  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 7881145851763779167) + buf_set_u64(p, 32, 6878249410248666721) + buf_set_byte(p, 40, 103) + buf_set_byte(p, 41, 99) + buf_set_byte(p, 42, 46) + buf_set_byte(p, 43, 101) + buf_set_byte(p, 44, 108) + buf_set_byte(p, 45, 102) + buf_set_byte(p, 46, 0);
+  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 8315667409661813605) + buf_set_u64(p, 24, 7881145851763779167) + buf_set_u64(p, 32, 6878249410248666721) + buf_set_u64(p, 39, 28829629450250079);
 
 /// gs_entrypoint_guard: eg put p wit [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_p_wit(p:int) -> int =
-  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 115) + buf_set_byte(p, 34, 115) + buf_set_byte(p, 35, 0);
+  buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 3417785038780984417) + buf_set_u64(p, 16, 8459856205143238003) + buf_set_u64(p, 24, 7959102402054091361) + buf_set_u64(p, 28, 32496501803739511);
 
 /// gs_entrypoint_guard: eg read all step [effect(mmap, fs_ro, openat, read, close)] (acc, i, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
@@ -654,19 +654,19 @@ effect(mmap) fn eg_put_str_vs(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put j pre [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_pre(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7020378893159965307) + buf_set_u64(p, 8, 7957695011148363359) + buf_set_u64(p, 16, 7022364309584951842) + buf_set_byte(p, 24, 116) + buf_set_byte(p, 25, 117) + buf_set_byte(p, 26, 115) + buf_set_byte(p, 27, 34) + buf_set_byte(p, 28, 58) + buf_set_byte(p, 29, 34) in 30 + (z & 0);
+  let z = buf_set_u64(p, 0, 7020378893159965307) + buf_set_u64(p, 8, 7957695011148363359) + buf_set_u64(p, 16, 7022364309584951842) + buf_set_u64(p, 22, 2466321625225912692) in 30 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j ent [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_ent(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7598263538819410978) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 115) + buf_set_byte(p, 10, 34) + buf_set_byte(p, 11, 58) in 12 + (z & 0);
+  let z = buf_set_u64(p, 0, 7598263538819410978) + buf_set_u64(p, 4, 4189037482805982318) in 12 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j rsha [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_rsha(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8391166423525892652) + buf_set_u64(p, 8, 3833233334085843314) + buf_set_byte(p, 16, 54) + buf_set_byte(p, 17, 34) + buf_set_byte(p, 18, 58) + buf_set_byte(p, 19, 34) in 20 + (z & 0);
+  let z = buf_set_u64(p, 0, 8391166423525892652) + buf_set_u64(p, 8, 3833233334085843314) + buf_set_u64(p, 12, 2466321362154840424) in 20 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j bsha [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_bsha(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7810775990839421986) + buf_set_u64(p, 8, 3630297619368341097) + buf_set_byte(p, 16, 53) + buf_set_byte(p, 17, 54) + buf_set_byte(p, 18, 34) + buf_set_byte(p, 19, 58) + buf_set_byte(p, 20, 34) in 21 + (z & 0);
+  let z = buf_set_u64(p, 0, 7810775990839421986) + buf_set_u64(p, 8, 3630297619368341097) + buf_set_u64(p, 13, 2466321362154840424) in 21 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j end [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_end(p:int) -> int =
@@ -678,7 +678,7 @@ effect(mmap) fn eg_put_j_ok(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put j init [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_init(p:int) -> int =
-  let z = buf_set_u64(p, 0, 4994009628729884994) + buf_set_byte(p, 8, 95) + buf_set_byte(p, 9, 73) + buf_set_byte(p, 10, 78) + buf_set_byte(p, 11, 73) + buf_set_byte(p, 12, 84) in 13 + (z & 0);
+  let z = buf_set_u64(p, 0, 4994009628729884994) + buf_set_u64(p, 5, 6073471649523781193) in 13 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j drift [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_drift(p:int) -> int =
@@ -849,7 +849,7 @@ effect(mmap) fn eg_put_f_adg(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put f drp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_drp(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8386658473162845485) + buf_set_u64(p, 8, 7883939740840718893) + buf_set_u64(p, 16, 8388361603790303277) + buf_set_byte(p, 24, 121) + buf_set_byte(p, 25, 0) in 25 + (z & 0);
+  let z = buf_set_u64(p, 0, 8386658473162845485) + buf_set_u64(p, 8, 7883939740840718893) + buf_set_u64(p, 16, 8388361603790303277) + buf_set_u64(p, 18, 34186468422281586) in 25 + (z & 0);
 
 /// gs_entrypoint_guard: eg put f policy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_policy(p:int) -> int =
@@ -865,7 +865,7 @@ effect(mmap) fn eg_put_f_status(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put f stale [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_stale(p:int) -> int =
-  let z = buf_set_u64(p, 0, 3271139870175866157) + buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 116) + buf_set_byte(p, 12, 101) + buf_set_byte(p, 13, 0) in 13 + (z & 0);
+  let z = buf_set_u64(p, 0, 3271139870175866157) + buf_set_u64(p, 6, 28556934562131301) in 13 + (z & 0);
 
 /// gs_entrypoint_guard: eg put f json [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_json(p:int) -> int =
@@ -877,23 +877,23 @@ effect(mmap) fn eg_put_f_reqact(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put f rootbp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_rootbp(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8443532898349493549) + buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 101) + buf_set_byte(p, 10, 100) + buf_set_byte(p, 11, 45) + buf_set_byte(p, 12, 98) + buf_set_byte(p, 13, 112) + buf_set_byte(p, 14, 0) in 14 + (z & 0);
+  let z = buf_set_u64(p, 0, 8443532898349493549) + buf_set_u64(p, 7, 31633144489014133) in 14 + (z & 0);
 
 /// gs_entrypoint_guard: eg put f chkpath [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_f_chkpath(p:int) -> int =
-  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_byte(p, 8, 112) + buf_set_byte(p, 9, 97) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 104) + buf_set_byte(p, 12, 0) in 12 + (z & 0);
+  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 5, 29401359420582755) in 12 + (z & 0);
 
 /// gs_entrypoint_guard: eg put d policy [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_policy(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + buf_set_byte(p, 32, 109) + buf_set_byte(p, 33, 108) + buf_set_byte(p, 34, 0) in 34 + (z & 0);
+  let z = buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + buf_set_u64(p, 27, 30519562897095011) in 34 + (z & 0);
 
 /// gs_entrypoint_guard: eg put d status [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_status(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8463496752512590695) + buf_set_byte(p, 32, 115) + buf_set_byte(p, 33, 46) + buf_set_byte(p, 34, 106) + buf_set_byte(p, 35, 115) + buf_set_byte(p, 36, 111) + buf_set_byte(p, 37, 110) + buf_set_byte(p, 38, 0) in 38 + (z & 0);
+  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8463496752512590695) + buf_set_u64(p, 31, 31084788931523445) in 38 + (z & 0);
 
 /// gs_entrypoint_guard: eg put d stale [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_d_stale(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8316866959936283495) + buf_set_u64(p, 32, 7022364357789180272) + buf_set_u64(p, 40, 8316510666360710508) + buf_set_byte(p, 48, 111) + buf_set_byte(p, 49, 110) + buf_set_byte(p, 50, 0) in 50 + (z & 0);
+  let z = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8316866959936283495) + buf_set_u64(p, 32, 7022364357789180272) + buf_set_u64(p, 40, 8316510666360710508) + buf_set_u64(p, 43, 31084788931519335) in 50 + (z & 0);
 
 /// gs_entrypoint_guard: eg put s safety [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_safety(p:int) -> int =
@@ -901,15 +901,15 @@ effect(mmap) fn eg_put_s_safety(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put s tpdg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_tpdg(p:int) -> int =
-  let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 7232608831021413744) + buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 116) + buf_set_byte(p, 18, 97) + buf_set_byte(p, 19, 95) + buf_set_byte(p, 20, 103) + buf_set_byte(p, 21, 99) + buf_set_byte(p, 22, 0) in 22 + (z & 0);
+  let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 7232608831021413744) + buf_set_u64(p, 15, 27979682048926052) in 22 + (z & 0);
 
 /// gs_entrypoint_guard: eg put s wsgc [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_s_wsgc(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7161128523522010999) + buf_set_u64(p, 8, 6874019572072275813) + buf_set_byte(p, 16, 103) + buf_set_byte(p, 17, 99) + buf_set_byte(p, 18, 0) in 18 + (z & 0);
+  let z = buf_set_u64(p, 0, 7161128523522010999) + buf_set_u64(p, 8, 6874019572072275813) + buf_set_u64(p, 11, 27979682115510644) in 18 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k destr [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_destr(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8386676065534436708) + buf_set_u64(p, 8, 7089068670129108585) + buf_set_byte(p, 16, 108) + buf_set_byte(p, 17, 101) + buf_set_byte(p, 18, 100) + buf_set_byte(p, 19, 0) in 19 + (z & 0);
+  let z = buf_set_u64(p, 0, 8386676065534436708) + buf_set_u64(p, 8, 7089068670129108585) + buf_set_u64(p, 12, 28259013852491365) in 19 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k repro [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_repro(p:int) -> int =
@@ -917,7 +917,7 @@ effect(mmap) fn eg_put_k_repro(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put k recov [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_recov(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7598543875852429153) + buf_set_u64(p, 8, 8534149106252080502) + buf_set_u64(p, 16, 7089068670130418277) + buf_set_byte(p, 24, 108) + buf_set_byte(p, 25, 101) + buf_set_byte(p, 26, 100) + buf_set_byte(p, 27, 0) in 27 + (z & 0);
+  let z = buf_set_u64(p, 0, 7598543875852429153) + buf_set_u64(p, 8, 8534149106252080502) + buf_set_u64(p, 16, 7089068670130418277) + buf_set_u64(p, 20, 28259013852491365) in 27 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k en [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_en(p:int) -> int =
@@ -925,23 +925,23 @@ effect(mmap) fn eg_put_k_en(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put k prp [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prp(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7309447148912734815) + buf_set_byte(p, 16, 114) + buf_set_byte(p, 17, 99) + buf_set_byte(p, 18, 101) + buf_set_byte(p, 19, 110) + buf_set_byte(p, 20, 116) + buf_set_byte(p, 21, 0) in 21 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7309447148912734815) + buf_set_u64(p, 14, 32772479037629808) in 21 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k pbb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_pbb(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7453295116806087263) + buf_set_byte(p, 16, 95) + buf_set_byte(p, 17, 98) + buf_set_byte(p, 18, 121) + buf_set_byte(p, 19, 116) + buf_set_byte(p, 20, 101) + buf_set_byte(p, 21, 115) + buf_set_byte(p, 22, 0) in 22 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7453295116806087263) + buf_set_u64(p, 15, 32481173248827239) in 22 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k psma [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_psma(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7881129423447290719) + buf_set_u64(p, 16, 7881129367611340897) + buf_set_byte(p, 24, 105) + buf_set_byte(p, 25, 110) + buf_set_byte(p, 26, 117) + buf_set_byte(p, 27, 116) + buf_set_byte(p, 28, 101) + buf_set_byte(p, 29, 115) + buf_set_byte(p, 30, 0) in 30 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 7881129423447290719) + buf_set_u64(p, 16, 7881129367611340897) + buf_set_u64(p, 23, 32481173182507373) in 30 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k prd [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prd(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 7957695015225681252) + buf_set_byte(p, 24, 115) + buf_set_byte(p, 25, 0) in 25 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 7957695015225681252) + buf_set_u64(p, 18, 32491047111386476) in 25 + (z & 0);
 
 /// gs_entrypoint_guard: eg put k prdb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_k_prdb(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 6873730481866433892) + buf_set_byte(p, 24, 98) + buf_set_byte(p, 25, 121) + buf_set_byte(p, 26, 116) + buf_set_byte(p, 27, 101) + buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 0) in 29 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751735916104086128) + buf_set_u64(p, 8, 6878243912639935071) + buf_set_u64(p, 16, 6873730481866433892) + buf_set_u64(p, 22, 32481173248827236) in 29 + (z & 0);
 
 /// gs_entrypoint_guard: eg put jk ready [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_ready(p:int) -> int =
@@ -957,11 +957,11 @@ effect(mmap) fn eg_put_jk_reason(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put jk rup [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_rup(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7310315672988249970) + buf_set_u64(p, 8, 7954873659799134052) + buf_set_byte(p, 16, 116) + buf_set_byte(p, 17, 0) in 17 + (z & 0);
+  let z = buf_set_u64(p, 0, 7310315672988249970) + buf_set_u64(p, 8, 7954873659799134052) + buf_set_u64(p, 10, 32772479037629808) in 17 + (z & 0);
 
 /// gs_entrypoint_guard: eg put jk gen [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_gen(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7310575239085057383) + buf_set_byte(p, 8, 100) + buf_set_byte(p, 9, 95) + buf_set_byte(p, 10, 117) + buf_set_byte(p, 11, 116) + buf_set_byte(p, 12, 99) + buf_set_byte(p, 13, 0) in 13 + (z & 0);
+  let z = buf_set_u64(p, 0, 7310575239085057383) + buf_set_u64(p, 6, 27994070154765684) in 13 + (z & 0);
 
 /// gs_entrypoint_guard: eg put jk del [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_del(p:int) -> int =
@@ -969,11 +969,11 @@ effect(mmap) fn eg_put_jk_del(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put jk delb [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_jk_delb(p:int) -> int =
-  let z = buf_set_u64(p, 0, 6873730481866433892) + buf_set_byte(p, 8, 98) + buf_set_byte(p, 9, 121) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 115) + buf_set_byte(p, 13, 0) in 13 + (z & 0);
+  let z = buf_set_u64(p, 0, 6873730481866433892) + buf_set_u64(p, 6, 32481173248827236) in 13 + (z & 0);
 
 /// gs_entrypoint_guard: eg put r1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r1(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8241414099514452327) + buf_set_u64(p, 8, 6879655685889418085) + buf_set_u64(p, 16, 6873740313146646882) + buf_set_byte(p, 24, 97) + buf_set_byte(p, 25, 99) + buf_set_byte(p, 26, 116) + buf_set_byte(p, 27, 105) + buf_set_byte(p, 28, 118) + buf_set_byte(p, 29, 101) + buf_set_byte(p, 30, 0) in 30 + (z & 0);
+  let z = buf_set_u64(p, 0, 8241414099514452327) + buf_set_u64(p, 8, 6879655685889418085) + buf_set_u64(p, 16, 6873740313146646882) + buf_set_u64(p, 23, 28559167944089951) in 30 + (z & 0);
 
 /// gs_entrypoint_guard: eg put r2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r2(p:int) -> int =
@@ -985,19 +985,19 @@ effect(mmap) fn eg_put_r3(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put r4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r4(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8247607579977411681) + buf_set_byte(p, 24, 101) + buf_set_byte(p, 25, 0) in 25 + (z & 0);
+  let z = buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8247607579977411681) + buf_set_u64(p, 18, 28554821152109407) in 25 + (z & 0);
 
 /// gs_entrypoint_guard: eg put r5 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r5(p:int) -> int =
-  let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 8534165645852565868) + buf_set_u64(p, 16, 7376726192384208485) + buf_set_u64(p, 24, 8243124845117924722) + buf_set_byte(p, 32, 105) + buf_set_byte(p, 33, 102) + buf_set_byte(p, 34, 105) + buf_set_byte(p, 35, 101) + buf_set_byte(p, 36, 100) + buf_set_byte(p, 37, 0) in 37 + (z & 0);
+  let z = buf_set_u64(p, 0, 6874584755139080820) + buf_set_u64(p, 8, 8534165645852565868) + buf_set_u64(p, 16, 7376726192384208485) + buf_set_u64(p, 24, 8243124845117924722) + buf_set_u64(p, 30, 28259001035223653) in 37 + (z & 0);
 
 /// gs_entrypoint_guard: eg put r6 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r6(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8533874202475525478) + buf_set_u64(p, 8, 7376748247059295845) + buf_set_u64(p, 16, 7885630733974463858) + buf_set_byte(p, 24, 112) + buf_set_byte(p, 25, 108) + buf_set_byte(p, 26, 101) + buf_set_byte(p, 27, 116) + buf_set_byte(p, 28, 101) + buf_set_byte(p, 29, 0) in 29 + (z & 0);
+  let z = buf_set_u64(p, 0, 8533874202475525478) + buf_set_u64(p, 8, 7376748247059295845) + buf_set_u64(p, 16, 7885630733974463858) + buf_set_u64(p, 22, 28556951607602543) in 29 + (z & 0);
 
 /// gs_entrypoint_guard: eg put r7 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_r7(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7810759489882386288) + buf_set_u64(p, 8, 8391162072622527589) + buf_set_u64(p, 16, 8315178071022203503) + buf_set_u64(p, 24, 7594873761656364904) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 100) + buf_set_byte(p, 34, 0) in 34 + (z & 0);
+  let z = buf_set_u64(p, 0, 7810759489882386288) + buf_set_u64(p, 8, 8391162072622527589) + buf_set_u64(p, 16, 8315178071022203503) + buf_set_u64(p, 24, 7594873761656364904) + buf_set_u64(p, 27, 28259001035223653) in 34 + (z & 0);
 
 /// gs_entrypoint_guard: eg put j true [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_j_true(p:int) -> int =
@@ -1463,7 +1463,7 @@ effect(mmap) fn eg_drp_arg_step(acc:int, i:int, ctx:int) -> int =
 
 /// gs_entrypoint_guard: eg put drp j0 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j0(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7311146993687011963) + buf_set_byte(p, 8, 34) + buf_set_byte(p, 9, 58) in 10 + (z & 0);
+  let z = buf_set_u64(p, 0, 7311146993687011963) + buf_set_u64(p, 2, 4189022162657764193) in 10 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp j1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j1(p:int) -> int =
@@ -1471,15 +1471,15 @@ effect(mmap) fn eg_put_drp_j1(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put drp j2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j2(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7957705928737956396) + buf_set_byte(p, 8, 34) + buf_set_byte(p, 9, 58) + buf_set_byte(p, 10, 34) in 11 + (z & 0);
+  let z = buf_set_u64(p, 0, 7957705928737956396) + buf_set_u64(p, 3, 2466321603650347365) in 11 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp r pub [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_pub(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7218535082185880944) + buf_set_byte(p, 8, 97) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 97) in 11 + (z & 0);
+  let z = buf_set_u64(p, 0, 7218535082185880944) + buf_set_u64(p, 3, 7022344801863559532) in 11 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp r st [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_st(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7598807827128218224) + buf_set_u64(p, 8, 7308323448091927926) + buf_set_u64(p, 16, 7021238724389205805) + buf_set_byte(p, 24, 99) + buf_set_byte(p, 25, 101) + buf_set_byte(p, 26, 115) in 27 + (z & 0);
+  let z = buf_set_u64(p, 0, 7598807827128218224) + buf_set_u64(p, 8, 7308323448091927926) + buf_set_u64(p, 16, 7021238724389205805) + buf_set_u64(p, 19, 8315161557159078770) in 27 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp r no [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_r_no(p:int) -> int =
@@ -1487,15 +1487,15 @@ effect(mmap) fn eg_put_drp_r_no(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put drp j3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j3(p:int) -> int =
-  let z = buf_set_u64(p, 0, 6878245055348485154) + buf_set_u64(p, 8, 8243118247980135285) + buf_set_byte(p, 16, 99) + buf_set_byte(p, 17, 101) + buf_set_byte(p, 18, 110) + buf_set_byte(p, 19, 116) + buf_set_byte(p, 20, 34) + buf_set_byte(p, 21, 58) in 22 + (z & 0);
+  let z = buf_set_u64(p, 0, 6878245055348485154) + buf_set_u64(p, 8, 8243118247980135285) + buf_set_u64(p, 14, 4189038620904223333) in 22 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp j4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j4(p:int) -> int =
-  let z = buf_set_u64(p, 0, 6874019572072260140) + buf_set_u64(p, 8, 7161128523522010999) + buf_set_u64(p, 16, 7311146993687027557) + buf_set_byte(p, 24, 34) + buf_set_byte(p, 25, 58) in 26 + (z & 0);
+  let z = buf_set_u64(p, 0, 6874019572072260140) + buf_set_u64(p, 8, 7161128523522010999) + buf_set_u64(p, 16, 7311146993687027557) + buf_set_u64(p, 18, 4189022162657764193) in 26 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp j5 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j5(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7310579611361092140) + buf_set_byte(p, 8, 100) + buf_set_byte(p, 9, 34) + buf_set_byte(p, 10, 58) in 11 + (z & 0);
+  let z = buf_set_u64(p, 0, 7310579611361092140) + buf_set_u64(p, 3, 4189020990315261029) in 11 + (z & 0);
 
 /// gs_entrypoint_guard: eg put drp j6 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_drp_j6(p:int) -> int =
@@ -1617,31 +1617,31 @@ effect(mmap) fn eg_put_f_on(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put on f bg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_bg(p:int) -> int =
-  buf_set_u64(p, 0, 8103501179102833965) + buf_set_byte(p, 8, 45) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 116) + buf_set_byte(p, 12, 101) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 8103501179102833965) + buf_set_u64(p, 6, 28556934339457141);
 
 /// gs_entrypoint_guard: eg put on f og [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_og(p:int) -> int =
-  buf_set_u64(p, 0, 8388362664596679981) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 45) + buf_set_byte(p, 10, 103) + buf_set_byte(p, 11, 97) + buf_set_byte(p, 12, 116) + buf_set_byte(p, 13, 101) + buf_set_byte(p, 14, 0);
+  buf_set_u64(p, 0, 8388362664596679981) + buf_set_u64(p, 7, 28556934339454324);
 
 /// gs_entrypoint_guard: eg put on f ne [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_f_ne(p:int) -> int =
-  buf_set_u64(p, 0, 8098929495889554733) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 99) + buf_set_byte(p, 10, 104) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8098929495889554733) + buf_set_u64(p, 4, 29382727856106871);
 
 /// gs_entrypoint_guard: eg put on def bg [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_def_bg(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 3274246033187627567) + buf_set_u64(p, 40, 3347145827362764147) + buf_set_byte(p, 48, 106) + buf_set_byte(p, 49, 115) + buf_set_byte(p, 50, 111) + buf_set_byte(p, 51, 110) + buf_set_byte(p, 52, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 3274246033187627567) + buf_set_u64(p, 40, 3347145827362764147) + buf_set_u64(p, 45, 31084788931523443);
 
 /// gs_entrypoint_guard: eg put on def og [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_def_og(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 8243124913752601135) + buf_set_u64(p, 40, 7381168313699347833) + buf_set_u64(p, 48, 7311080958850593638) + buf_set_u64(p, 56, 7651163203671845234) + buf_set_byte(p, 64, 115) + buf_set_byte(p, 65, 111) + buf_set_byte(p, 66, 110) + buf_set_byte(p, 67, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8315180248701297511) + buf_set_u64(p, 32, 8243124913752601135) + buf_set_u64(p, 40, 7381168313699347833) + buf_set_u64(p, 48, 7311080958850593638) + buf_set_u64(p, 56, 7651163203671845234) + buf_set_u64(p, 60, 31084788931519589);
 
 /// gs_entrypoint_guard: eg put on hostpath [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_hostpath(p:int) -> int =
-  buf_set_u64(p, 0, 8751390605029044271) + buf_set_u64(p, 8, 7810770566350843763) + buf_set_u64(p, 16, 7881702269307021359) + buf_set_byte(p, 24, 101) + buf_set_byte(p, 25, 0);
+  buf_set_u64(p, 0, 8751390605029044271) + buf_set_u64(p, 8, 7810770566350843763) + buf_set_u64(p, 16, 7881702269307021359) + buf_set_u64(p, 18, 28549237880157039);
 
 /// gs_entrypoint_guard: eg put on k sid [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_sid(p:int) -> int =
-  buf_set_u64(p, 0, 8390039475830484595) + buf_set_byte(p, 8, 95) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 100) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8390039475830484595) + buf_set_u64(p, 4, 28263356367333491);
 
 /// gs_entrypoint_guard: eg put on k host [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_host(p:int) -> int =
@@ -1657,19 +1657,19 @@ effect(mmap) fn eg_put_on_k_vutc(p:int) -> int =
 
 /// gs_entrypoint_guard: eg put on k b1 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b1(p:int) -> int =
-  buf_set_u64(p, 0, 8313491476121411948) + buf_set_u64(p, 8, 6878245025305616750) + buf_set_u64(p, 16, 7166460029434029161) + buf_set_byte(p, 24, 104) + buf_set_byte(p, 25, 0);
+  buf_set_u64(p, 0, 8313491476121411948) + buf_set_u64(p, 8, 6878245025305616750) + buf_set_u64(p, 16, 7166460029434029161) + buf_set_u64(p, 18, 29382749079822195);
 
 /// gs_entrypoint_guard: eg put on k b2 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b2(p:int) -> int =
-  buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8318255638763236449) + buf_set_u64(p, 24, 7166460029434097512) + buf_set_byte(p, 32, 104) + buf_set_byte(p, 33, 0);
+  buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7165064689484131167) + buf_set_u64(p, 16, 8318255638763236449) + buf_set_u64(p, 24, 7166460029434097512) + buf_set_u64(p, 26, 29382749079822196);
 
 /// gs_entrypoint_guard: eg put on k b3 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b3(p:int) -> int =
-  buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7882832477166070623) + buf_set_u64(p, 16, 8097875046789641327) + buf_set_u64(p, 24, 8386104237883353203) + buf_set_byte(p, 32, 99) + buf_set_byte(p, 33, 104) + buf_set_byte(p, 34, 0);
+  buf_set_u64(p, 0, 8751168585283626354) + buf_set_u64(p, 8, 7882832477166070623) + buf_set_u64(p, 16, 8097875046789641327) + buf_set_u64(p, 24, 8386104237883353203) + buf_set_u64(p, 27, 29382749079822196);
 
 /// gs_entrypoint_guard: eg put on k b4 [effect(mmap)] (p) -> int.
 effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
-  buf_set_u64(p, 0, 8241417393871349106) + buf_set_u64(p, 8, 8245937438995738725) + buf_set_u64(p, 16, 7234309758397669241) + buf_set_u64(p, 24, 8391162072623833695) + buf_set_byte(p, 32, 105) + buf_set_byte(p, 33, 99) + buf_set_byte(p, 34, 0);
+  buf_set_u64(p, 0, 8241417393871349106) + buf_set_u64(p, 8, 8245937438995738725) + buf_set_u64(p, 16, 7234309758397669241) + buf_set_u64(p, 24, 8391162072623833695) + buf_set_u64(p, 27, 27981971567506015);
 
 
 /// gs_entrypoint_guard: eg on u32 [effect(mmap)] (b, o) -> int.
@@ -1990,7 +1990,7 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
 // === --backup-proof-repair (pure-GS zero-libc ExecCondition for server-storage-gc-backup-proof-repair.service) ===
 /// Write NUL-terminated --backup-proof-repair CLI flag.
 effect(mmap) fn eg_put_f_bpr(p:int) -> int =
-  buf_set_u64(p, 0, 8103501179102833965) + buf_set_u64(p, 8, 8227344723072938029) + buf_set_byte(p, 16, 101) + buf_set_byte(p, 17, 112) + buf_set_byte(p, 18, 97) + buf_set_byte(p, 19, 105) + buf_set_byte(p, 20, 114) + buf_set_byte(p, 21, 0);
+  buf_set_u64(p, 0, 8103501179102833965) + buf_set_u64(p, 8, 8227344723072938029) + buf_set_u64(p, 14, 32204014563455533);
 
 
 /// Parse CLI args for --backup-proof-repair (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
@@ -2111,7 +2111,7 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
 
 /// Write literal flag --audit-sink into buffer.
 effect(mmap) fn eg_put_f_as(p:int) -> int =
-  buf_set_u64(p, 0, 3275358709192142125) + buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 110) + buf_set_byte(p, 11, 107) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 3275358709192142125) + buf_set_u64(p, 5, 30239221691020393);
 
 /// Write literal flag --path into buffer.
 effect(mmap) fn eg_put_as_f_path(p:int) -> int =
@@ -2119,11 +2119,11 @@ effect(mmap) fn eg_put_as_f_path(p:int) -> int =
 
 /// Write literal flag --preflight into buffer.
 effect(mmap) fn eg_put_as_f_pre(p:int) -> int =
-  buf_set_u64(p, 0, 7596559257364868397) + buf_set_byte(p, 8, 103) + buf_set_byte(p, 9, 104) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7596559257364868397) + buf_set_u64(p, 4, 32765890658068069);
 
 /// Write literal flag --append-line into buffer.
 effect(mmap) fn eg_put_as_f_line(p:int) -> int =
-  buf_set_u64(p, 0, 7236833184827125037) + buf_set_byte(p, 8, 45) + buf_set_byte(p, 9, 108) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 110) + buf_set_byte(p, 12, 101) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 7236833184827125037) + buf_set_u64(p, 6, 28550371713311854);
 
 
 /// Track the index of the last slash byte while scanning a path buffer.
@@ -2319,7 +2319,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
 // ============================================================================
 /// Write literal '--gc-freezer-watchdog' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_f_gfw(p:int) -> int =
-  buf_set_u64(p, 0, 7310017490303003949) + buf_set_u64(p, 8, 8386115018217060965) + buf_set_byte(p, 16, 99) + buf_set_byte(p, 17, 104) + buf_set_byte(p, 18, 100) + buf_set_byte(p, 19, 111) + buf_set_byte(p, 20, 103) + buf_set_byte(p, 21, 0);
+  buf_set_u64(p, 0, 7310017490303003949) + buf_set_u64(p, 8, 8386115018217060965) + buf_set_u64(p, 14, 29114399639958625);
 
 /// Write literal '--policy' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_pol(p:int) -> int =
@@ -2339,31 +2339,31 @@ effect(mmap) fn eg_put_gfw_f_gc(p:int) -> int =
 
 /// Write literal '--parent-cg' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_par(p:int) -> int =
-  buf_set_u64(p, 0, 8389754697773231405) + buf_set_byte(p, 8, 45) + buf_set_byte(p, 9, 99) + buf_set_byte(p, 10, 103) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8389754697773231405) + buf_set_u64(p, 4, 29100969479267698);
 
 /// Write literal '--now-epoch' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_f_now(p:int) -> int =
-  buf_set_u64(p, 0, 8098929495889554733) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 99) + buf_set_byte(p, 10, 104) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8098929495889554733) + buf_set_u64(p, 4, 29382727856106871);
 
 /// Write literal '/opt/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_pol(p:int) -> int =
-  buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + buf_set_byte(p, 32, 109) + buf_set_byte(p, 33, 108) + buf_set_byte(p, 34, 0);
+  buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + buf_set_u64(p, 27, 30519562897095011);
 
 /// Write literal '/var/lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_st(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8243326072904442727) + buf_set_u64(p, 32, 7023132113259619685) + buf_set_u64(p, 40, 7651166545072644980) + buf_set_byte(p, 48, 115) + buf_set_byte(p, 49, 111) + buf_set_byte(p, 50, 110) + buf_set_byte(p, 51, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8243326072904442727) + buf_set_u64(p, 32, 7023132113259619685) + buf_set_u64(p, 40, 7651166545072644980) + buf_set_u64(p, 44, 31084788931520367);
 
 /// Write literal '/run/server-storage-gc/manual-freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_man(p:int) -> int =
-  buf_set_u64(p, 0, 8243121340525408815) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 7867616368833947489) + buf_set_u64(p, 24, 8243326111463075425) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 101) + buf_set_byte(p, 34, 122) + buf_set_byte(p, 35, 101) + buf_set_byte(p, 36, 0);
+  buf_set_u64(p, 0, 8243121340525408815) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 7867616368833947489) + buf_set_u64(p, 24, 8243326111463075425) + buf_set_u64(p, 29, 28563548560057901);
 
 /// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/server-storage-gc.slice/cgroup.freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_gc(p:int) -> int =
-  buf_set_u64(p, 0, 3419188896091173679) + buf_set_u64(p, 8, 8299976287950366563) + buf_set_u64(p, 16, 7814640847281353317) + buf_set_u64(p, 24, 8534995789211329385) + buf_set_u64(p, 32, 7021797314963272293) + buf_set_u64(p, 40, 7305798935034881383) + buf_set_u64(p, 48, 3274791438451569455) + buf_set_u64(p, 56, 3271134372583928947) + buf_set_u64(p, 64, 7305798935034880871) + buf_set_u64(p, 72, 3346303644657476399) + buf_set_byte(p, 80, 102) + buf_set_byte(p, 81, 114) + buf_set_byte(p, 82, 101) + buf_set_byte(p, 83, 101) + buf_set_byte(p, 84, 122) + buf_set_byte(p, 85, 101) + buf_set_byte(p, 86, 0);
+  buf_set_u64(p, 0, 3419188896091173679) + buf_set_u64(p, 8, 8299976287950366563) + buf_set_u64(p, 16, 7814640847281353317) + buf_set_u64(p, 24, 8534995789211329385) + buf_set_u64(p, 32, 7021797314963272293) + buf_set_u64(p, 40, 7305798935034881383) + buf_set_u64(p, 48, 3274791438451569455) + buf_set_u64(p, 56, 3271134372583928947) + buf_set_u64(p, 64, 7305798935034880871) + buf_set_u64(p, 72, 3346303644657476399) + buf_set_u64(p, 79, 28563548560057902);
 
 /// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/cgroup.freeze' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_par(p:int) -> int =
-  buf_set_u64(p, 0, 3419188896091173679) + buf_set_u64(p, 8, 8299976287950366563) + buf_set_u64(p, 16, 7814640847281353317) + buf_set_u64(p, 24, 8534995789211329385) + buf_set_u64(p, 32, 7021797314963272293) + buf_set_u64(p, 40, 7305798935034881383) + buf_set_u64(p, 48, 3346303644657476399) + buf_set_byte(p, 56, 102) + buf_set_byte(p, 57, 114) + buf_set_byte(p, 58, 101) + buf_set_byte(p, 59, 101) + buf_set_byte(p, 60, 122) + buf_set_byte(p, 61, 101) + buf_set_byte(p, 62, 0);
+  buf_set_u64(p, 0, 3419188896091173679) + buf_set_u64(p, 8, 8299976287950366563) + buf_set_u64(p, 16, 7814640847281353317) + buf_set_u64(p, 24, 8534995789211329385) + buf_set_u64(p, 32, 7021797314963272293) + buf_set_u64(p, 40, 7305798935034881383) + buf_set_u64(p, 48, 3346303644657476399) + buf_set_u64(p, 55, 28563548560057902);
 
 /// Write literal 'auto_thaw_gc_slice_after_minutes' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_k_pol(p:int) -> int =
@@ -2371,19 +2371,19 @@ effect(mmap) fn eg_put_gfw_k_pol(p:int) -> int =
 
 /// Write literal '"frozen_since_epoch"' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_k_fse(p:int) -> int =
-  buf_set_u64(p, 0, 6876545257571509794) + buf_set_u64(p, 8, 8098984393960221043) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 99) + buf_set_byte(p, 18, 104) + buf_set_byte(p, 19, 34) + buf_set_byte(p, 20, 0);
+  buf_set_u64(p, 0, 6876545257571509794) + buf_set_u64(p, 8, 8098984393960221043) + buf_set_u64(p, 13, 9684925488850271);
 
 /// Write literal 'GC_FREEZER_WATCHDOG action=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_pre(p:int) -> int =
-  buf_set_u64(p, 0, 6504681456476832583) + buf_set_u64(p, 8, 5207098233785897541) + buf_set_u64(p, 16, 7598807740085391172) + buf_set_byte(p, 24, 111) + buf_set_byte(p, 25, 110) + buf_set_byte(p, 26, 61) + buf_set_byte(p, 27, 0);
+  buf_set_u64(p, 0, 6504681456476832583) + buf_set_u64(p, 8, 5207098233785897541) + buf_set_u64(p, 16, 7598807740085391172) + buf_set_u64(p, 20, 17291398369010529);
 
 /// Write literal 'none reason=not-frozen' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_none(p:int) -> int =
-  buf_set_u64(p, 0, 7018141077793042286) + buf_set_u64(p, 8, 3275365348272926579) + buf_set_byte(p, 16, 102) + buf_set_byte(p, 17, 114) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 122) + buf_set_byte(p, 20, 101) + buf_set_byte(p, 21, 110) + buf_set_byte(p, 22, 0);
+  buf_set_u64(p, 0, 7018141077793042286) + buf_set_u64(p, 8, 3275365348272926579) + buf_set_u64(p, 15, 31073823968355885);
 
 /// Write literal 'defer reason=manual-freeze-marker' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_man(p:int) -> int =
-  buf_set_u64(p, 0, 7309940820875306340) + buf_set_u64(p, 8, 7953758527526237025) + buf_set_u64(p, 16, 7306371753652806005) + buf_set_u64(p, 24, 7308060583107847546) + buf_set_byte(p, 32, 114) + buf_set_byte(p, 33, 0);
+  buf_set_u64(p, 0, 7309940820875306340) + buf_set_u64(p, 8, 7953758527526237025) + buf_set_u64(p, 16, 7306371753652806005) + buf_set_u64(p, 24, 7308060583107847546) + buf_set_u64(p, 26, 32199659499908397);
 
 /// Write literal 'defer reason=parent-slice-frozen' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_par(p:int) -> int =
@@ -2391,15 +2391,15 @@ effect(mmap) fn eg_put_gfw_a_par(p:int) -> int =
 
 /// Write literal 'defer reason=grace-period' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_grp(p:int) -> int =
-  buf_set_u64(p, 0, 7309940820875306340) + buf_set_u64(p, 8, 7021788282567488353) + buf_set_u64(p, 16, 8028073590763906403) + buf_set_byte(p, 24, 100) + buf_set_byte(p, 25, 0);
+  buf_set_u64(p, 0, 7309940820875306340) + buf_set_u64(p, 8, 7021788282567488353) + buf_set_u64(p, 16, 8028073590763906403) + buf_set_u64(p, 18, 28269996352565293);
 
 /// Write literal 'auto-thaw reason=grace-expired' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_a_thaw(p:int) -> int =
-  buf_set_u64(p, 0, 7018987757749171553) + buf_set_u64(p, 8, 7957705928737955959) + buf_set_u64(p, 16, 7290594849293756221) + buf_set_byte(p, 24, 120) + buf_set_byte(p, 25, 112) + buf_set_byte(p, 26, 105) + buf_set_byte(p, 27, 114) + buf_set_byte(p, 28, 101) + buf_set_byte(p, 29, 100) + buf_set_byte(p, 30, 0);
+  buf_set_u64(p, 0, 7018987757749171553) + buf_set_u64(p, 8, 7957705928737955959) + buf_set_u64(p, 16, 7290594849293756221) + buf_set_u64(p, 23, 28259039740721253);
 
 /// Write literal ' gc_frozen=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_gc(p:int) -> int =
-  buf_set_u64(p, 0, 8822395979054671648) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 110) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8822395979054671648) + buf_set_u64(p, 4, 17291355704226406);
 
 /// Write literal ' parent_frozen=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_par(p:int) -> int =
@@ -2411,7 +2411,7 @@ effect(mmap) fn eg_put_gfw_o_man(p:int) -> int =
 
 /// Write literal ' frozen_since_epoch=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_fse(p:int) -> int =
-  buf_set_u64(p, 0, 6876545257571509792) + buf_set_u64(p, 8, 8098984393960221043) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 99) + buf_set_byte(p, 18, 104) + buf_set_byte(p, 19, 61) + buf_set_byte(p, 20, 0);
+  buf_set_u64(p, 0, 6876545257571509792) + buf_set_u64(p, 8, 8098984393960221043) + buf_set_u64(p, 13, 17284749860037983);
 
 /// Write literal ' frozen_seconds=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_o_fs(p:int) -> int =
@@ -2656,7 +2656,7 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, lstat, exit_group
 // ============================================================================
 /// Write literal '--state-orphan-gc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_f_sog(p:int) -> int =
-  buf_set_u64(p, 0, 3271148666268888365) + buf_set_u64(p, 8, 7434719924501639791) + buf_set_byte(p, 16, 99) + buf_set_byte(p, 17, 0);
+  buf_set_u64(p, 0, 3271148666268888365) + buf_set_u64(p, 8, 7434719924501639791) + buf_set_u64(p, 10, 27979467517421680);
 
 /// Write literal '--root' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_root(p:int) -> int =
@@ -2664,19 +2664,19 @@ effect(mmap) fn eg_put_sog_f_root(p:int) -> int =
 
 /// Write literal '--min-age' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_age(p:int) -> int =
-  buf_set_u64(p, 0, 7449285210885926189) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0);
+  buf_set_u64(p, 0, 7449285210885926189) + buf_set_u64(p, 2, 28542639719475565);
 
 /// Write literal '--now-epoch' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_now(p:int) -> int =
-  buf_set_u64(p, 0, 8098929495889554733) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 99) + buf_set_byte(p, 10, 104) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8098929495889554733) + buf_set_u64(p, 4, 29382727856106871);
 
 /// Write literal '--proc-root' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_f_proc(p:int) -> int =
-  buf_set_u64(p, 0, 8227341424588238125) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 111) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8227341424588238125) + buf_set_u64(p, 4, 32773621746066287);
 
 /// Write literal '/var/lib/server-storage-gc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_d_root(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_byte(p, 24, 103) + buf_set_byte(p, 25, 99) + buf_set_byte(p, 26, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 19, 27979467366818162);
 
 /// Write literal '/proc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_d_proc(p:int) -> int =
@@ -2684,27 +2684,27 @@ effect(mmap) fn eg_put_sog_d_proc(p:int) -> int =
 
 /// Write literal 'STATE_ORPHAN_GC root=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_hdr(p:int) -> int =
-  buf_set_u64(p, 0, 5931063985641182291) + buf_set_u64(p, 8, 2324780307313674320) + buf_set_byte(p, 16, 114) + buf_set_byte(p, 17, 111) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 116) + buf_set_byte(p, 20, 61) + buf_set_byte(p, 21, 0);
+  buf_set_u64(p, 0, 5931063985641182291) + buf_set_u64(p, 8, 2324780307313674320) + buf_set_u64(p, 14, 17297995539292227);
 
 /// Write literal ' candidates=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_cand(p:int) -> int =
-  buf_set_u64(p, 0, 7017849999419597600) + buf_set_byte(p, 8, 116) + buf_set_byte(p, 9, 101) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 61) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 7017849999419597600) + buf_set_u64(p, 5, 17296853160780905);
 
 /// Write literal ' skipped_pid=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_skip(p:int) -> int =
-  buf_set_u64(p, 0, 7234312004547867424) + buf_set_byte(p, 8, 95) + buf_set_byte(p, 9, 112) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 100) + buf_set_byte(p, 12, 61) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 7234312004547867424) + buf_set_u64(p, 6, 17280377598993509);
 
 /// Write literal ' candidate_bytes=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_cby(p:int) -> int =
-  buf_set_u64(p, 0, 7017849999419597600) + buf_set_u64(p, 8, 8315180351699772788) + buf_set_byte(p, 16, 61) + buf_set_byte(p, 17, 0);
+  buf_set_u64(p, 0, 7017849999419597600) + buf_set_u64(p, 8, 8315180351699772788) + buf_set_u64(p, 10, 17296853162353247);
 
 /// Write literal ' min_age=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_min(p:int) -> int =
-  buf_set_u64(p, 0, 7306915982934109472) + buf_set_byte(p, 8, 61) + buf_set_byte(p, 9, 0);
+  buf_set_u64(p, 0, 7306915982934109472) + buf_set_u64(p, 2, 17281468269031017);
 
 /// Write literal ' now_epoch=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_o_now(p:int) -> int =
-  buf_set_u64(p, 0, 8030029596301684256) + buf_set_byte(p, 8, 99) + buf_set_byte(p, 9, 104) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8030029596301684256) + buf_set_u64(p, 4, 17284749860037983);
 
 /// Write literal 'CANDIDATE name=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_c(p:int) -> int =
@@ -2720,11 +2720,11 @@ effect(mmap) fn eg_put_sog_l_a(p:int) -> int =
 
 /// Write literal 'SKIP name=' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_s(p:int) -> int =
-  buf_set_u64(p, 0, 7881701907940068179) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 61) + buf_set_byte(p, 10, 0);
+  buf_set_u64(p, 0, 7881701907940068179) + buf_set_u64(p, 3, 17281494039797840);
 
 /// Write literal ' reason=live-pid-hint' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_l_r(p:int) -> int =
-  buf_set_u64(p, 0, 4426598025097736736) + buf_set_u64(p, 8, 7235437616625510764) + buf_set_byte(p, 16, 45) + buf_set_byte(p, 17, 104) + buf_set_byte(p, 18, 105) + buf_set_byte(p, 19, 110) + buf_set_byte(p, 20, 116) + buf_set_byte(p, 21, 0);
+  buf_set_u64(p, 0, 4426598025097736736) + buf_set_u64(p, 8, 7235437616625510764) + buf_set_u64(p, 14, 32772496296862825);
 
 
 /// Match ^\..*\.tmp(?:\.|$) against NUL-terminated entry name of length nlen.
@@ -2988,13 +2988,13 @@ effect(mmap) fn eg_put_f_da(p:int) -> int =
   buf_set_u64(p, 0, 7002371139064573229) + buf_set_u64(p, 8, 7957695011165400420) + buf_set_byte(p, 16, 0);
 /// Write literal '--profile'.
 effect(mmap) fn eg_put_da_f_prof(p:int) -> int =
-  buf_set_u64(p, 0, 7811887657498193197) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0);
+  buf_set_u64(p, 0, 7811887657498193197) + buf_set_u64(p, 2, 28548172593721968);
 /// Write literal '--proc-root'.
 effect(mmap) fn eg_put_da_f_procr(p:int) -> int =
-  buf_set_u64(p, 0, 8227341424588238125) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 111) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8227341424588238125) + buf_set_u64(p, 4, 32773621746066287);
 /// Write literal '--cpu-online'.
 effect(mmap) fn eg_put_da_f_cpu(p:int) -> int =
-  buf_set_u64(p, 0, 7957629049006927149) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 110) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 7957629049006927149) + buf_set_u64(p, 5, 28550371717574445);
 /// Write literal '--json'.
 effect(mmap) fn eg_put_da_f_json(p:int) -> int =
   buf_set_byte(p, 0, 45) + buf_set_byte(p, 1, 45) + buf_set_byte(p, 2, 106) + buf_set_byte(p, 3, 115) + buf_set_byte(p, 4, 111) + buf_set_byte(p, 5, 110) + buf_set_byte(p, 6, 0);
@@ -3003,7 +3003,7 @@ effect(mmap) fn eg_put_da_d_proc(p:int) -> int =
   buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 112) + buf_set_byte(p, 2, 114) + buf_set_byte(p, 3, 111) + buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 0);
 /// Write default cpu online path.
 effect(mmap) fn eg_put_da_d_cpu(p:int) -> int =
-  buf_set_u64(p, 0, 8531335224086852399) + buf_set_u64(p, 8, 8320808434180383593) + buf_set_u64(p, 16, 3419763063357531508) + buf_set_byte(p, 24, 111) + buf_set_byte(p, 25, 110) + buf_set_byte(p, 26, 108) + buf_set_byte(p, 27, 105) + buf_set_byte(p, 28, 110) + buf_set_byte(p, 29, 101) + buf_set_byte(p, 30, 0);
+  buf_set_u64(p, 0, 8531335224086852399) + buf_set_u64(p, 8, 8320808434180383593) + buf_set_u64(p, 16, 3419763063357531508) + buf_set_u64(p, 23, 28550371717574447);
 /// Profile name 'default'.
 effect(mmap) fn eg_put_da_p_def(p:int) -> int =
   buf_set_u64(p, 0, 32770348699510116);
@@ -3015,25 +3015,25 @@ effect(mmap) fn eg_put_da_p_dir(p:int) -> int =
   buf_set_byte(p, 0, 100) + buf_set_byte(p, 1, 105) + buf_set_byte(p, 2, 114) + buf_set_byte(p, 3, 101) + buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 116) + buf_set_byte(p, 6, 0);
 /// Profile name 'direct-stream'.
 effect(mmap) fn eg_put_da_p_dst(p:int) -> int =
-  buf_set_u64(p, 0, 8299417658566273380) + buf_set_byte(p, 8, 116) + buf_set_byte(p, 9, 114) + buf_set_byte(p, 10, 101) + buf_set_byte(p, 11, 97) + buf_set_byte(p, 12, 109) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 8299417658566273380) + buf_set_u64(p, 6, 30787860801286957);
 /// Profile name 'direct-meta'.
 effect(mmap) fn eg_put_da_p_dmt(p:int) -> int =
-  buf_set_u64(p, 0, 7867072094338705764) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7867072094338705764) + buf_set_u64(p, 4, 27431051713148003);
 /// Profile name 'archive-meta'.
 effect(mmap) fn eg_put_da_p_amt(p:int) -> int =
-  buf_set_u64(p, 0, 3271150899449524833) + buf_set_byte(p, 8, 109) + buf_set_byte(p, 9, 101) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 97) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 3271150899449524833) + buf_set_u64(p, 5, 27431051713144182);
 /// Profile name 'backup-stream'.
 effect(mmap) fn eg_put_da_p_bst(p:int) -> int =
-  buf_set_u64(p, 0, 8299413337928851810) + buf_set_byte(p, 8, 116) + buf_set_byte(p, 9, 114) + buf_set_byte(p, 10, 101) + buf_set_byte(p, 11, 97) + buf_set_byte(p, 12, 109) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 8299413337928851810) + buf_set_u64(p, 6, 30787860801286957);
 /// Profile name 'census'.
 effect(mmap) fn eg_put_da_p_cen(p:int) -> int =
   buf_set_byte(p, 0, 99) + buf_set_byte(p, 1, 101) + buf_set_byte(p, 2, 110) + buf_set_byte(p, 3, 115) + buf_set_byte(p, 4, 117) + buf_set_byte(p, 5, 115) + buf_set_byte(p, 6, 0);
 /// Relative path '/pressure/cpu'.
 effect(mmap) fn eg_put_da_s_pcpu(p:int) -> int =
-  buf_set_u64(p, 0, 8247625232059363375) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 99) + buf_set_byte(p, 11, 112) + buf_set_byte(p, 12, 117) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 8247625232059363375) + buf_set_u64(p, 6, 33056143574397557);
 /// Relative path '/pressure/io'.
 effect(mmap) fn eg_put_da_s_pio(p:int) -> int =
-  buf_set_u64(p, 0, 8247625232059363375) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 111) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 8247625232059363375) + buf_set_u64(p, 5, 31359374701262195);
 /// Relative path '/pressure/memory'.
 effect(mmap) fn eg_put_da_s_pmem(p:int) -> int =
   buf_set_u64(p, 0, 8247625232059363375) + buf_set_u64(p, 8, 8751179541578067813) + buf_set_byte(p, 16, 0);
@@ -3042,10 +3042,10 @@ effect(mmap) fn eg_put_da_s_load(p:int) -> int =
   buf_set_u64(p, 0, 7455253316917750831) + buf_set_byte(p, 8, 0);
 /// PSI key 'some avg10='.
 effect(mmap) fn eg_put_da_k_some(p:int) -> int =
-  buf_set_u64(p, 0, 7455253024926953331) + buf_set_byte(p, 8, 49) + buf_set_byte(p, 9, 48) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7455253024926953331) + buf_set_u64(p, 4, 17222962326692128);
 /// PSI key 'full avg10='.
 effect(mmap) fn eg_put_da_k_full(p:int) -> int =
-  buf_set_u64(p, 0, 7455253025044329830) + buf_set_byte(p, 8, 49) + buf_set_byte(p, 9, 48) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7455253025044329830) + buf_set_u64(p, 4, 17222962326692128);
 
 /// Reject paths containing '..' traversal segment (fail-closed rc=78).
 effect(mmap) fn eg_da_has_dotdot_step(acc:int, i:int, sc:int) -> int =
@@ -3325,11 +3325,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
 // =============================================================================
 /// Write NUL-terminated literal '--git-maintenance-gc' into buffer p.
 effect(mmap) fn eg_put_f_gmgc(p:int) -> int =
-  buf_set_u64(p, 0, 7020317372148297005) + buf_set_u64(p, 8, 7164771183969463913) + buf_set_byte(p, 16, 101) + buf_set_byte(p, 17, 45) + buf_set_byte(p, 18, 103) + buf_set_byte(p, 19, 99) + buf_set_byte(p, 20, 0);
+  buf_set_u64(p, 0, 7020317372148297005) + buf_set_u64(p, 8, 7164771183969463913) + buf_set_u64(p, 13, 27979467366559329);
 
 /// Write NUL-terminated literal '--dry-run' into buffer p.
 effect(mmap) fn eg_put_gm_dry(p:int) -> int =
-  buf_set_u64(p, 0, 8462876649416043821) + buf_set_byte(p, 8, 110) + buf_set_byte(p, 9, 0);
+  buf_set_u64(p, 0, 8462876649416043821) + buf_set_u64(p, 2, 31091380687827556);
 
 /// Write NUL-terminated literal '--repo' into buffer p.
 effect(mmap) fn eg_put_gm_repo(p:int) -> int =
@@ -3337,31 +3337,31 @@ effect(mmap) fn eg_put_gm_repo(p:int) -> int =
 
 /// Write NUL-terminated literal '--state-file' into buffer p.
 effect(mmap) fn eg_put_gm_state(p:int) -> int =
-  buf_set_u64(p, 0, 3271148666268888365) + buf_set_byte(p, 8, 102) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 108) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 3271148666268888365) + buf_set_u64(p, 5, 28548172589393268);
 
 /// Write NUL-terminated literal '--lock-file' into buffer p.
 effect(mmap) fn eg_put_gm_lock(p:int) -> int =
-  buf_set_u64(p, 0, 7362659040635923757) + buf_set_byte(p, 8, 105) + buf_set_byte(p, 9, 108) + buf_set_byte(p, 10, 101) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7362659040635923757) + buf_set_u64(p, 4, 28548172589394787);
 
 /// Write NUL-terminated literal '--log-file' into buffer p.
 effect(mmap) fn eg_put_gm_log(p:int) -> int =
-  buf_set_u64(p, 0, 7594807743881162029) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 101) + buf_set_byte(p, 10, 0);
+  buf_set_u64(p, 0, 7594807743881162029) + buf_set_u64(p, 3, 28548172589393775);
 
 /// Write NUL-terminated literal '--audit-file' into buffer p.
 effect(mmap) fn eg_put_gm_audit(p:int) -> int =
-  buf_set_u64(p, 0, 3275358709192142125) + buf_set_byte(p, 8, 102) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 108) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 3275358709192142125) + buf_set_u64(p, 5, 28548172589397097);
 
 /// Write NUL-terminated literal '--git-bin' into buffer p.
 effect(mmap) fn eg_put_gm_git(p:int) -> int =
-  buf_set_u64(p, 0, 7593681899707903277) + buf_set_byte(p, 8, 110) + buf_set_byte(p, 9, 0);
+  buf_set_u64(p, 0, 7593681899707903277) + buf_set_u64(p, 2, 31078117828487527);
 
 /// Write NUL-terminated literal '--proc-root' into buffer p.
 effect(mmap) fn eg_put_gm_proc(p:int) -> int =
-  buf_set_u64(p, 0, 8227341424588238125) + buf_set_byte(p, 8, 111) + buf_set_byte(p, 9, 111) + buf_set_byte(p, 10, 116) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 8227341424588238125) + buf_set_u64(p, 4, 32773621746066287);
 
 /// Write NUL-terminated literal '--cpu-online' into buffer p.
 effect(mmap) fn eg_put_gm_cpu(p:int) -> int =
-  buf_set_u64(p, 0, 7957629049006927149) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 110) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 7957629049006927149) + buf_set_u64(p, 5, 28550371717574445);
 
 /// Write NUL-terminated literal '--json' into buffer p.
 effect(mmap) fn eg_put_gm_json(p:int) -> int =
@@ -3369,7 +3369,7 @@ effect(mmap) fn eg_put_gm_json(p:int) -> int =
 
 /// Write NUL-terminated literal '/var/lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
 effect(mmap) fn eg_put_gm_def_state(p:int) -> int =
-  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 7867072120137671527) + buf_set_u64(p, 32, 7953759798937151841) + buf_set_u64(p, 40, 8316510666360710499) + buf_set_byte(p, 48, 111) + buf_set_byte(p, 49, 110) + buf_set_byte(p, 50, 0);
+  buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 7867072120137671527) + buf_set_u64(p, 32, 7953759798937151841) + buf_set_u64(p, 40, 8316510666360710499) + buf_set_u64(p, 43, 31084788931519335);
 
 /// Write NUL-terminated literal '/var/lock/server-storage-gc-git-maintenance.lock' into buffer p.
 effect(mmap) fn eg_put_gm_def_lock(p:int) -> int =
@@ -3377,15 +3377,15 @@ effect(mmap) fn eg_put_gm_def_lock(p:int) -> int =
 
 /// Write NUL-terminated literal '/var/log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
 effect(mmap) fn eg_put_gm_def_log(p:int) -> int =
-  buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7435270804606379873) + buf_set_u64(p, 32, 8389759023002252393) + buf_set_u64(p, 40, 7434710037586603621) + buf_set_byte(p, 48, 99) + buf_set_byte(p, 49, 46) + buf_set_byte(p, 50, 108) + buf_set_byte(p, 51, 111) + buf_set_byte(p, 52, 103) + buf_set_byte(p, 53, 0);
+  buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7435270804606379873) + buf_set_u64(p, 32, 8389759023002252393) + buf_set_u64(p, 40, 7434710037586603621) + buf_set_u64(p, 46, 29114433026615085);
 
 /// Write NUL-terminated literal '/var/log/ops/server-storage-gc/audit.jsonl' into buffer p.
 effect(mmap) fn eg_put_gm_def_audit(p:int) -> int =
-  buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7002925240378812257) + buf_set_u64(p, 32, 8030879308285830261) + buf_set_byte(p, 40, 110) + buf_set_byte(p, 41, 108) + buf_set_byte(p, 42, 0);
+  buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7002925240378812257) + buf_set_u64(p, 32, 8030879308285830261) + buf_set_u64(p, 35, 30520722441514612);
 
 /// Write NUL-terminated literal '/usr/bin/git' into buffer p.
 effect(mmap) fn eg_put_gm_def_git(p:int) -> int =
-  buf_set_u64(p, 0, 7955998172649846063) + buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 116) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 7955998172649846063) + buf_set_u64(p, 5, 32766989196749154);
 
 /// Write NUL-terminated literal '/proc' into buffer p.
 effect(mmap) fn eg_put_gm_def_proc(p:int) -> int =
@@ -3393,7 +3393,7 @@ effect(mmap) fn eg_put_gm_def_proc(p:int) -> int =
 
 /// Write NUL-terminated literal '/sys/devices/system/cpu/online' into buffer p.
 effect(mmap) fn eg_put_gm_def_cpu(p:int) -> int =
-  buf_set_u64(p, 0, 8531335224086852399) + buf_set_u64(p, 8, 8320808434180383593) + buf_set_u64(p, 16, 3419763063357531508) + buf_set_byte(p, 24, 111) + buf_set_byte(p, 25, 110) + buf_set_byte(p, 26, 108) + buf_set_byte(p, 27, 105) + buf_set_byte(p, 28, 110) + buf_set_byte(p, 29, 101) + buf_set_byte(p, 30, 0);
+  buf_set_u64(p, 0, 8531335224086852399) + buf_set_u64(p, 8, 8320808434180383593) + buf_set_u64(p, 16, 3419763063357531508) + buf_set_u64(p, 23, 28550371717574447);
 
 /// Write NUL-terminated literal '/srv/projects/green_chat' into buffer p.
 effect(mmap) fn eg_put_gm_r0(p:int) -> int =
@@ -3401,15 +3401,15 @@ effect(mmap) fn eg_put_gm_r0(p:int) -> int =
 
 /// Write NUL-terminated literal '/srv/projects/vpn' into buffer p.
 effect(mmap) fn eg_put_gm_r1(p:int) -> int =
-  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 8103716752420201834) + buf_set_byte(p, 16, 110) + buf_set_byte(p, 17, 0);
+  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 8103716752420201834) + buf_set_u64(p, 10, 31085900342719587);
 
 /// Write NUL-terminated literal '/srv/projects/slteshka-microservices' into buffer p.
 effect(mmap) fn eg_put_gm_r2(p:int) -> int =
-  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7814641951338358122) + buf_set_u64(p, 16, 7867051238027912564) + buf_set_u64(p, 24, 8534995790285923177) + buf_set_byte(p, 32, 105) + buf_set_byte(p, 33, 99) + buf_set_byte(p, 34, 101) + buf_set_byte(p, 35, 115) + buf_set_byte(p, 36, 0);
+  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7814641951338358122) + buf_set_u64(p, 16, 7867051238027912564) + buf_set_u64(p, 24, 8534995790285923177) + buf_set_u64(p, 29, 32481099967263333);
 
 /// Write NUL-terminated literal '/srv/projects/slteshka-backend' into buffer p.
 effect(mmap) fn eg_put_gm_r3(p:int) -> int =
-  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7814641951338358122) + buf_set_u64(p, 16, 7074417703610705268) + buf_set_byte(p, 24, 97) + buf_set_byte(p, 25, 99) + buf_set_byte(p, 26, 107) + buf_set_byte(p, 27, 101) + buf_set_byte(p, 28, 110) + buf_set_byte(p, 29, 100) + buf_set_byte(p, 30, 0);
+  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7814641951338358122) + buf_set_u64(p, 16, 7074417703610705268) + buf_set_u64(p, 23, 28268879543492962);
 
 /// Write NUL-terminated literal '/srv/projects/slteshka-frontend' into buffer p.
 effect(mmap) fn eg_put_gm_r4(p:int) -> int =
@@ -3417,7 +3417,7 @@ effect(mmap) fn eg_put_gm_r4(p:int) -> int =
 
 /// Write NUL-terminated literal '/srv/projects/clone-manager' into buffer p.
 effect(mmap) fn eg_put_gm_r5(p:int) -> int =
-  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7810138351710987626) + buf_set_u64(p, 16, 7020655990658133615) + buf_set_byte(p, 24, 103) + buf_set_byte(p, 25, 101) + buf_set_byte(p, 26, 114) + buf_set_byte(p, 27, 0);
+  buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 7810138351710987626) + buf_set_u64(p, 16, 7020655990658133615) + buf_set_u64(p, 20, 32199642035675501);
 
 /// Write NUL-terminated literal '/.git' into buffer p.
 effect(mmap) fn eg_put_gm_s_gitdir(p:int) -> int =
@@ -3425,7 +3425,7 @@ effect(mmap) fn eg_put_gm_s_gitdir(p:int) -> int =
 
 /// Write NUL-terminated literal '"last_repo":"' into buffer p.
 effect(mmap) fn eg_put_gm_s_lastkey(p:int) -> int =
-  buf_set_u64(p, 0, 7310010098932345890) + buf_set_byte(p, 8, 112) + buf_set_byte(p, 9, 111) + buf_set_byte(p, 10, 34) + buf_set_byte(p, 11, 58) + buf_set_byte(p, 12, 34) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 7310010098932345890) + buf_set_u64(p, 6, 9634068781098354);
 
 /// Write NUL-terminated literal '.tmp' into buffer p.
 effect(mmap) fn eg_put_gm_s_tmpsuf(p:int) -> int =
@@ -3433,11 +3433,11 @@ effect(mmap) fn eg_put_gm_s_tmpsuf(p:int) -> int =
 
 /// Write NUL-terminated literal '/pressure/cpu' into buffer p.
 effect(mmap) fn eg_put_gm_s_pcpu(p:int) -> int =
-  buf_set_u64(p, 0, 8247625232059363375) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 99) + buf_set_byte(p, 11, 112) + buf_set_byte(p, 12, 117) + buf_set_byte(p, 13, 0);
+  buf_set_u64(p, 0, 8247625232059363375) + buf_set_u64(p, 6, 33056143574397557);
 
 /// Write NUL-terminated literal '/pressure/io' into buffer p.
 effect(mmap) fn eg_put_gm_s_pio(p:int) -> int =
-  buf_set_u64(p, 0, 8247625232059363375) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 105) + buf_set_byte(p, 11, 111) + buf_set_byte(p, 12, 0);
+  buf_set_u64(p, 0, 8247625232059363375) + buf_set_u64(p, 5, 31359374701262195);
 
 /// Write NUL-terminated literal '/pressure/memory' into buffer p.
 effect(mmap) fn eg_put_gm_s_pmem(p:int) -> int =
@@ -3445,11 +3445,11 @@ effect(mmap) fn eg_put_gm_s_pmem(p:int) -> int =
 
 /// Write NUL-terminated literal 'some avg10=' into buffer p.
 effect(mmap) fn eg_put_gm_s_some(p:int) -> int =
-  buf_set_u64(p, 0, 7455253024926953331) + buf_set_byte(p, 8, 49) + buf_set_byte(p, 9, 48) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7455253024926953331) + buf_set_u64(p, 4, 17222962326692128);
 
 /// Write NUL-terminated literal 'full avg10=' into buffer p.
 effect(mmap) fn eg_put_gm_s_full(p:int) -> int =
-  buf_set_u64(p, 0, 7455253025044329830) + buf_set_byte(p, 8, 49) + buf_set_byte(p, 9, 48) + buf_set_byte(p, 10, 61) + buf_set_byte(p, 11, 0);
+  buf_set_u64(p, 0, 7455253025044329830) + buf_set_u64(p, 4, 17222962326692128);
 
 /// Write NUL-terminated literal '-C' into buffer p.
 effect(mmap) fn eg_put_gm_a_C(p:int) -> int =
@@ -3469,7 +3469,7 @@ effect(mmap) fn eg_put_gm_a_prune(p:int) -> int =
 
 /// Write NUL-terminated literal '--expire=14.days.ago' into buffer p.
 effect(mmap) fn eg_put_gm_a_exp14(p:int) -> int =
-  buf_set_u64(p, 0, 7310021076952886573) + buf_set_u64(p, 8, 8320788869443498301) + buf_set_byte(p, 16, 46) + buf_set_byte(p, 17, 97) + buf_set_byte(p, 18, 103) + buf_set_byte(p, 19, 111) + buf_set_byte(p, 20, 0);
+  buf_set_u64(p, 0, 7310021076952886573) + buf_set_u64(p, 8, 8320788869443498301) + buf_set_u64(p, 13, 31357389503691105);
 
 /// Write NUL-terminated literal 'reflog' into buffer p.
 effect(mmap) fn eg_put_gm_a_rf(p:int) -> int =
@@ -3481,7 +3481,7 @@ effect(mmap) fn eg_put_gm_a_expire(p:int) -> int =
 
 /// Write NUL-terminated literal '--expire=30.days.ago' into buffer p.
 effect(mmap) fn eg_put_gm_a_exp30(p:int) -> int =
-  buf_set_u64(p, 0, 7310021076952886573) + buf_set_u64(p, 8, 8320788869443236669) + buf_set_byte(p, 16, 46) + buf_set_byte(p, 17, 97) + buf_set_byte(p, 18, 103) + buf_set_byte(p, 19, 111) + buf_set_byte(p, 20, 0);
+  buf_set_u64(p, 0, 7310021076952886573) + buf_set_u64(p, 8, 8320788869443236669) + buf_set_u64(p, 13, 31357389503691105);
 
 /// Write NUL-terminated literal '--expire-unreachable=14.days.ago' into buffer p.
 effect(mmap) fn eg_put_gm_a_expu14(p:int) -> int =
@@ -3493,11 +3493,11 @@ effect(mmap) fn eg_put_gm_a_all(p:int) -> int =
 
 /// Write NUL-terminated literal 'pack.threads=1' into buffer p.
 effect(mmap) fn eg_put_gm_a_pt1(p:int) -> int =
-  buf_set_u64(p, 0, 8243966860620685680) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 97) + buf_set_byte(p, 10, 100) + buf_set_byte(p, 11, 115) + buf_set_byte(p, 12, 61) + buf_set_byte(p, 13, 49) + buf_set_byte(p, 14, 0);
+  buf_set_u64(p, 0, 8243966860620685680) + buf_set_u64(p, 7, 13859839673460082);
 
 /// Write NUL-terminated literal 'pack.windowMemory=128m' into buffer p.
 effect(mmap) fn eg_put_gm_a_pwm(p:int) -> int =
-  buf_set_u64(p, 0, 7956021257980567920) + buf_set_u64(p, 8, 8245929724597464932) + buf_set_byte(p, 16, 121) + buf_set_byte(p, 17, 61) + buf_set_byte(p, 18, 49) + buf_set_byte(p, 19, 50) + buf_set_byte(p, 20, 56) + buf_set_byte(p, 21, 109) + buf_set_byte(p, 22, 0);
+  buf_set_u64(p, 0, 7956021257980567920) + buf_set_u64(p, 8, 8245929724597464932) + buf_set_u64(p, 15, 30742560687094130);
 
 /// Write NUL-terminated literal 'pack.deltaCacheSize=64m' into buffer p.
 effect(mmap) fn eg_put_gm_a_pdc(p:int) -> int =
@@ -3509,19 +3509,19 @@ effect(mmap) fn eg_put_gm_a_gc(p:int) -> int =
 
 /// Write NUL-terminated literal '--prune=14.days.ago' into buffer p.
 effect(mmap) fn eg_put_gm_a_gcp(p:int) -> int =
-  buf_set_u64(p, 0, 4424063659671563565) + buf_set_u64(p, 8, 3347152407265948721) + buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 103) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 0);
+  buf_set_u64(p, 0, 4424063659671563565) + buf_set_u64(p, 8, 3347152407265948721) + buf_set_u64(p, 12, 31357389503691105);
 
 /// Write raw bytes (len=22) into buffer p.
 effect(mmap) fn eg_put_gm_j0(p:int) -> int =
-  buf_set_u64(p, 0, 7020378893159965307) + buf_set_u64(p, 8, 7022364309584951842) + buf_set_byte(p, 16, 116) + buf_set_byte(p, 17, 117) + buf_set_byte(p, 18, 115) + buf_set_byte(p, 19, 34) + buf_set_byte(p, 20, 58) + buf_set_byte(p, 21, 34);
+  buf_set_u64(p, 0, 7020378893159965307) + buf_set_u64(p, 8, 7022364309584951842) + buf_set_u64(p, 14, 2466321625225912692);
 
 /// Write raw bytes (len=10) into buffer p.
 effect(mmap) fn eg_put_gm_j1(p:int) -> int =
-  buf_set_u64(p, 0, 2481325500713282594) + buf_set_byte(p, 8, 58) + buf_set_byte(p, 9, 34);
+  buf_set_u64(p, 0, 2481325500713282594) + buf_set_u64(p, 2, 2466321607961178658);
 
 /// Write raw bytes (len=15) into buffer p.
 effect(mmap) fn eg_put_gm_j2(p:int) -> int =
-  buf_set_u64(p, 0, 6878249393164790818) + buf_set_byte(p, 8, 114) + buf_set_byte(p, 9, 101) + buf_set_byte(p, 10, 112) + buf_set_byte(p, 11, 111) + buf_set_byte(p, 12, 34) + buf_set_byte(p, 13, 58) + buf_set_byte(p, 14, 34);
+  buf_set_u64(p, 0, 6878249393164790818) + buf_set_u64(p, 7, 2466321607961178719);
 
 /// Write raw bytes (len=3) into buffer p.
 effect(mmap) fn eg_put_gm_j3(p:int) -> int =
@@ -3545,15 +3545,15 @@ effect(mmap) fn eg_put_gm_st_dr(p:int) -> int =
 
 /// Write raw bytes (len=21) into buffer p.
 effect(mmap) fn eg_put_gm_st_wp(p:int) -> int =
-  buf_set_u64(p, 0, 7306371814822932343) + buf_set_u64(p, 8, 7362652490911871021) + buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 105) + buf_set_byte(p, 18, 108) + buf_set_byte(p, 19, 101) + buf_set_byte(p, 20, 100);
+  buf_set_u64(p, 0, 7306371814822932343) + buf_set_u64(p, 8, 7362652490911871021) + buf_set_u64(p, 13, 7234307576302021989);
 
 /// Write raw bytes (len=20) into buffer p.
 effect(mmap) fn eg_put_gm_st_re(p:int) -> int =
-  buf_set_u64(p, 0, 7290597100040381810) + buf_set_u64(p, 8, 7018346983037956216) + buf_set_byte(p, 16, 105) + buf_set_byte(p, 17, 108) + buf_set_byte(p, 18, 101) + buf_set_byte(p, 19, 100);
+  buf_set_u64(p, 0, 7290597100040381810) + buf_set_u64(p, 8, 7018346983037956216) + buf_set_u64(p, 12, 7234307576302021989);
 
 /// Write raw bytes (len=13) into buffer p.
 effect(mmap) fn eg_put_gm_st_gc(p:int) -> int =
-  buf_set_u64(p, 0, 7362650260616014183) + buf_set_byte(p, 8, 97) + buf_set_byte(p, 9, 105) + buf_set_byte(p, 10, 108) + buf_set_byte(p, 11, 101) + buf_set_byte(p, 12, 100);
+  buf_set_u64(p, 0, 7362650260616014183) + buf_set_u64(p, 5, 7234307576302021987);
 
 /// Compare two NUL-terminated strings lexicographically (up to 256 bytes).
 /// Lexicographic strcmp step for NUL-terminated C strings (acc: 0=eq, 1=gt, 2=lt, 3=done-eq).

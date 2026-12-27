@@ -105,9 +105,9 @@ fn init_patterns(b:int) -> int =
   // 544: "cores-bundle-" (13)
   let s1 = buf_set_u64(b, 544, 8458373023801700195) + buf_set_u64(b, 549, 3271139882960249389) in
   // 576: "gs_coreutils_elim_w" (19)
-  let s2 = buf_set_u64(b, 576, 8459293297819480935) + buf_set_u64(b, 584, 7596558132099967348) + buf_set_byte(b, 592, 109) + buf_set_byte(b, 593, 95) + buf_set_byte(b, 594, 119) in
+  let s2 = buf_set_u64(b, 576, 8459293297819480935) + buf_set_u64(b, 584, 7596558132099967348) + buf_set_u64(b, 587, 8601714112858513267) in
   // 608: "SCORECARD_" (10)
-  let s3 = buf_set_u64(b, 608, 5927092549609014099) + buf_set_byte(b, 616, 68) + buf_set_byte(b, 617, 95) in
+  let s3 = buf_set_u64(b, 608, 5927092549609014099) + buf_set_u64(b, 610, 6864702172274446927) in
   // 640: "bootstrap/gs-seed.x86_64.elf" (28)
   let s4 = buf_set_u64(b, 640, 7021802808247545698) + buf_set_u64(b, 648, 7306372609525362544) + buf_set_u64(b, 656, 3762299225194901092) + buf_set_u64(b, 660, 7380385138472279862) in
   // 672: "std/" (4)
@@ -117,7 +117,7 @@ fn init_patterns(b:int) -> int =
   // 696: "-parts/" (7)
   let s7 = buf_set_byte(b, 696, 45) + buf_set_byte(b, 697, 112) + buf_set_byte(b, 698, 97) + buf_set_byte(b, 699, 114) + buf_set_byte(b, 700, 116) + buf_set_byte(b, 701, 115) + buf_set_byte(b, 702, 47) in
   // 712: ".mcpbackup" (10)
-  let s8 = buf_set_u64(b, 712, 7738135660172897582) + buf_set_byte(b, 720, 117) + buf_set_byte(b, 721, 112) in
+  let s8 = buf_set_u64(b, 712, 7738135660172897582) + buf_set_u64(b, 714, 8103501179102851171) in
   (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) & 1;
 
 /// Initializes static git diff command string constants inside buffer b.

@@ -251,7 +251,7 @@ fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_50(p:int) -> int = buf_set_u64(p, 16
 /// Initializes embedded script pool byte chunk 51 inside buffer p.
 fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_51(p:int) -> int = buf_set_u64(p, 1632, 4414444942334578514) + buf_set_u64(p, 1640, 8675384376383062342) + buf_set_u64(p, 1648, 3684054882096211312) + buf_set_u64(p, 1656, 3474019357944722223);
 /// Initializes embedded script pool byte chunk 52 inside buffer p.
-fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_52(p:int) -> int = buf_set_u64(p, 1664, 8386658438736912434) + buf_set_byte(p, 1672, 105) + buf_set_byte(p, 1673, 111) + buf_set_byte(p, 1674, 110) + buf_set_byte(p, 1675, 115) + buf_set_byte(p, 1676, 41) + buf_set_byte(p, 1677, 10) + buf_set_byte(p, 1678, 0);
+fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_52(p:int) -> int = buf_set_u64(p, 1664, 8386658438736912434) + buf_set_u64(p, 1671, 2860325517879668);
 /// Initializes embedded script pool chunk group 0 inside buffer p.
 fn w21_0ad3d6_init_g_0(p:int) -> int = w21_0ad3d6_init_c_0(p) + w21_0ad3d6_init_c_1(p) + w21_0ad3d6_init_c_2(p) + w21_0ad3d6_init_c_3(p) + w21_0ad3d6_init_c_4(p) + w21_0ad3d6_init_c_5(p) + w21_0ad3d6_init_c_6(p) + w21_0ad3d6_init_c_7(p) + w21_0ad3d6_init_c_8(p) + w21_0ad3d6_init_c_9(p) + w21_0ad3d6_init_c_10(p) + w21_0ad3d6_init_c_11(p) + w21_0ad3d6_init_c_12(p) + w21_0ad3d6_init_c_13(p) + w21_0ad3d6_init_c_14(p) + w21_0ad3d6_init_c_15(p);
 /// Initializes embedded script pool chunk group 1 inside buffer p.

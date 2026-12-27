@@ -131,11 +131,11 @@ fn w21_d61411_init_g_2(p:int) -> int = w21_d61411_init_c_32(p) + w21_d61411_init
 /// Initializes extended script pool byte chunk 0 inside buffer p.
 fn init_ext_0(p:int) -> int = buf_set_u64(p, 1280, 32497592573780591);
 /// Initializes extended script pool byte chunk 1 inside buffer p.
-fn init_ext_1(p:int) -> int = buf_set_u64(p, 1296, 7362652524935392557) + buf_set_byte(p, 1304, 105) + buf_set_byte(p, 1305, 108) + buf_set_byte(p, 1306, 101) + buf_set_byte(p, 1307, 0);
+fn init_ext_1(p:int) -> int = buf_set_u64(p, 1296, 7362652524935392557) + buf_set_u64(p, 1300, 28548172589393270);
 /// Initializes extended script pool byte chunk 2 inside buffer p.
-fn init_ext_2(p:int) -> int = buf_set_u64(p, 1312, 3275074807475827759) + buf_set_u64(p, 1320, 7310027691119180147) + buf_set_u64(p, 1328, 8315665180728324653) + buf_set_u64(p, 1336, 8679613395162458159) + buf_set_byte(p, 1344, 116) + buf_set_byte(p, 1345, 0);
+fn init_ext_2(p:int) -> int = buf_set_u64(p, 1312, 3275074807475827759) + buf_set_u64(p, 1320, 7310027691119180147) + buf_set_u64(p, 1328, 8315665180728324653) + buf_set_u64(p, 1336, 8679613395162458159) + buf_set_u64(p, 1338, 32783537688376929);
 /// Initializes extended script pool byte chunk 3 inside buffer p.
-fn init_ext_3(p:int) -> int = buf_set_u64(p, 1360, 3275074807475827759) + buf_set_u64(p, 1368, 7310027691119180147) + buf_set_u64(p, 1376, 8315665180728324653) + buf_set_u64(p, 1384, 8315666241553003311) + buf_set_byte(p, 1392, 115) + buf_set_byte(p, 1393, 114) + buf_set_byte(p, 1394, 0);
+fn init_ext_3(p:int) -> int = buf_set_u64(p, 1360, 3275074807475827759) + buf_set_u64(p, 1368, 7310027691119180147) + buf_set_u64(p, 1376, 8315665180728324653) + buf_set_u64(p, 1384, 8315666241553003311) + buf_set_u64(p, 1387, 32215086834541422);
 /// Initializes extended script pool byte chunk 4 (missing-sibling diagnostic) inside buffer p.
 fn init_ext_4(p:int) -> int = buf_set_u64(p, 1408, 6076285368299115335) + buf_set_u64(p, 1416, 5498971365107389007) + buf_set_u64(p, 1424, 7596763658462512701) + buf_set_u64(p, 1432, 7434947549278598003) + buf_set_u64(p, 1440, 3415250668475329907) + buf_set_u64(p, 1448, 8313490324164141411) + buf_set_u64(p, 1456, 6874026229271588217) + buf_set_u64(p, 1464, 749405569830576483) + buf_set_byte(p, 1472, 0);
 /// Populates the complete embedded script pool inside buffer p.

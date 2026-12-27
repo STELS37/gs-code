@@ -101,11 +101,11 @@ effect(mmap) fn gs_u_w_sys_cc(d:int) -> int =
   41 + _q;
 /// Writes the repository-local CAS binary path into the buffer.
 effect(mmap) fn gs_u_w_repo_cas(d:int) -> int =
-  let _q = (buf_set_u64(d, 0, 7521962881231054638) + buf_set_u64(d, 8, 8315667409564544869) + buf_set_u64(d, 16, 8314035647617920863) + buf_set_u64(d, 24, 7290875263547957855) + buf_set_byte(d, 32, 108) + buf_set_byte(d, 33, 102) + buf_set_byte(d, 34, 0)) & 0 in
+  let _q = (buf_set_u64(d, 0, 7521962881231054638) + buf_set_u64(d, 8, 8315667409564544869) + buf_set_u64(d, 16, 8314035647617920863) + buf_set_u64(d, 24, 7290875263547957855) + buf_set_u64(d, 27, 28829629450316905)) & 0 in
   35 + _q;
 /// Writes the system-installed CAS binary path into the buffer.
 effect(mmap) fn gs_u_w_sys_cas(d:int) -> int =
-  let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 8314035647617920863) + buf_set_u64(d, 32, 7290875263547957855) + buf_set_byte(d, 40, 108) + buf_set_byte(d, 41, 102) + buf_set_byte(d, 42, 0)) & 0 in
+  let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 8314035647617920863) + buf_set_u64(d, 32, 7290875263547957855) + buf_set_u64(d, 35, 28829629450316905)) & 0 in
   43 + _q;
 
 /// Resolves the compiler executable path with repo-then-system fallback.
