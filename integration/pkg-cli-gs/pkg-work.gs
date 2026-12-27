@@ -886,28 +886,19 @@ fn w30_pkg_work_4_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13
 
 effect(write)
 /// Helper function for put s.
-fn w30_pkg_work_4_put_s(b:int, off:int, n:int) -> int =
-  let w = fx_write(1, b + off, n) in
-  w != 999999999 ? 0 : 1;
 
 effect(write)
 /// Helper function for put e.
-fn w30_pkg_work_4_put_e(b:int, off:int, n:int) -> int =
-  let w = fx_write(2, b + off, n) in
-  w != 999999999 ? 0 : 1;
 
 // zero_mem
 effect(mmap)
 /// Execute one loop step for zero.
-fn w30_pkg_work_4_step_zero(b:int, i:int) -> int =
-  let z = buf_set_byte(b, buf_u64(b, 157216) + i, 0) in
-  z != 999999999 ? b : b;
 
 effect(mmap)
 /// Helper function for zero mem.
 fn w30_pkg_work_4_zero_mem(b:int, dst:int, n:int) -> int =
   let z = wr64(b, 157216, dst) in
-  iterate(w30_pkg_work_4_step_zero, n, z);
+  iterate(step_zero, n, z);
 
 // copy_mem
 effect(mmap)
@@ -980,7 +971,7 @@ fn w30_pkg_work_4_st_len(b:int, off:int) -> int =
 effect(mmap, write)
 /// Helper function for put cstr.
 fn w30_pkg_work_4_put_cstr(b:int, off:int) -> int =
-  w30_pkg_work_4_put_s(b, off, w30_pkg_work_4_st_len(b, off));
+  put_s(b, off, w30_pkg_work_4_st_len(b, off));
 
 // st_eq
 effect(mmap)
@@ -1081,14 +1072,14 @@ effect(mmap, write)
 fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
   v == 0 ? (
     let z = buf_set_byte(b, 156880, 48) in
-    z != 999999999 ? w30_pkg_work_4_put_s(b, 156880, 1) : 1
+    z != 999999999 ? put_s(b, 156880, 1) : 1
   ) : (
     let z0 = wr64(b, 157760, v) in
     let z1 = wr64(z0, 157768, 0) in
     let z2 = iterate(w30_pkg_work_4_step_digits, 24, z1) in
     let ln = buf_u64(z2, 157768) in
     let z3 = iterate(step_rev_digits, ln, z2) in
-    w30_pkg_work_4_put_s(z3, 156880 + 32, ln)
+    put_s(z3, 156880 + 32, ln)
   );
 
 // put_hex64
@@ -1100,7 +1091,7 @@ effect(mmap, write)
 fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
   let z0 = wr64(b, 157248, v) in
   let z1 = iterate(step_hex, 16, z0) in
-  w30_pkg_work_4_put_s(z1, 156944, 16);
+  put_s(z1, 156944, 16);
 
 // fnv1a_64
 effect(mmap)
@@ -1384,7 +1375,7 @@ fn w30_pkg_work_4_valid_doc_name(b:int, off:int) -> int =
 effect(write)
 /// Execute CLI subcommand: list.
 fn w30_pkg_work_4_cmd_list(b:int) -> int =
-  let a = w30_pkg_work_4_put_s(b, 160281, 54) + w30_pkg_work_4_put_s(b, 160336, 46) + w30_pkg_work_4_put_s(b, 160383, 57) + w30_pkg_work_4_put_s(b, 160441, 59) + w30_pkg_work_4_put_s(b, 160501, 57) + w30_pkg_work_4_put_s(b, 160559, 69) + w30_pkg_work_4_put_s(b, 160629, 57) + w30_pkg_work_4_put_s(b, 160687, 67) + w30_pkg_work_4_put_s(b, 160755, 73) in
+  let a = put_s(b, 160281, 54) + put_s(b, 160336, 46) + put_s(b, 160383, 57) + put_s(b, 160441, 59) + put_s(b, 160501, 57) + put_s(b, 160559, 69) + put_s(b, 160629, 57) + put_s(b, 160687, 67) + put_s(b, 160755, 73) in
   a != 999999999 ? 0 : 1;
 
 // cmd_docs
@@ -1433,9 +1424,9 @@ fn w30_pkg_work_4_step_docs_outer(b:int, outer:int) -> int =
 effect(mmap, openat, read, write, close)
 /// Execute CLI subcommand: docs.
 fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
-  w30_pkg_work_4_has_dotdot(b, dir_off) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+  w30_pkg_work_4_has_dotdot(b, dir_off) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
     let dfd = fx_open_dir(b + dir_off) in
-    dfd < 0 ? (w30_pkg_work_4_put_e(b, 160849, 18) != 999999999 ? 3 : 1) : (
+    dfd < 0 ? (put_e(b, 160849, 18) != 999999999 ? 3 : 1) : (
       let z0 = wr64(b, 157420, dir_off) in
       let z1 = wr64(z0, 157428, dfd) in
       let z2 = wr64(z1, 157436, 0) in
@@ -1445,11 +1436,11 @@ fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
       let z6 = wr64(z5, 157468, 0) in
       let z7 = iterate(w30_pkg_work_4_step_docs_outer, 128, z6) in
       let cl = fx_close(dfd) in
-      buf_u64(z7, 157460) == 1 ? ((cl + w30_pkg_work_4_put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
+      buf_u64(z7, 157460) == 1 ? ((cl + put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
         let inv = buf_u64(z7, 157452) in
-        let p = w30_pkg_work_4_put_s(b, 160882, 16) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157436)) +
-                w30_pkg_work_4_put_s(b, 160899, 12) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157444)) +
-                w30_pkg_work_4_put_s(b, 160912, 9) + w30_pkg_work_4_put_u64(z7, inv) + w30_pkg_work_4_put_s(b, 160922, 17) in
+        let p = put_s(b, 160882, 16) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157436)) +
+                put_s(b, 160899, 12) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157444)) +
+                put_s(b, 160912, 9) + w30_pkg_work_4_put_u64(z7, inv) + put_s(b, 160922, 17) in
         (cl + p) != 999999999 ? (inv == 0 ? 0 : 3) : 1
       )
     )
@@ -1460,21 +1451,21 @@ effect(mmap, openat, read, write, close)
 /// Execute CLI subcommand: analyze.
 fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
   let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
-  sz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
-    w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
+  sz < 0 ? (put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
       let keys = buf_u64(b, 157200) in
       let strs = buf_u64(b, 157208) in
       let h = w30_pkg_work_4_fnv1a_64(b, 0, sz) in
       let hi = w30_pkg_work_4_find_sub(b, 0, sz, 162519, 9) in
       let hc = w30_pkg_work_4_find_sub(b, 0, sz, 162529, 17) in
       let he = (w30_pkg_work_4_find_sub(b, 0, sz, 162547, 9) == 1 || w30_pkg_work_4_find_sub(b, 0, sz, 162557, 7) == 1) ? 1 : 0 in
-      let p = w30_pkg_work_4_put_s(b, 160977, 39) + w30_pkg_work_4_put_u64(b, sz) +
-              w30_pkg_work_4_put_s(b, 161017, 16) + w30_pkg_work_4_put_u64(b, keys) +
-              w30_pkg_work_4_put_s(b, 161034, 16) + w30_pkg_work_4_put_u64(b, strs) +
-              w30_pkg_work_4_put_s(b, 161051, 14) + (hi == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
-              w30_pkg_work_4_put_s(b, 161066, 22) + (hc == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
-              w30_pkg_work_4_put_s(b, 161089, 14) + (he == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
-              w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(b, h) + w30_pkg_work_4_put_s(b, 161128, 3) in
+      let p = put_s(b, 160977, 39) + w30_pkg_work_4_put_u64(b, sz) +
+              put_s(b, 161017, 16) + w30_pkg_work_4_put_u64(b, keys) +
+              put_s(b, 161034, 16) + w30_pkg_work_4_put_u64(b, strs) +
+              put_s(b, 161051, 14) + (hi == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
+              put_s(b, 161066, 22) + (hc == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
+              put_s(b, 161089, 14) + (he == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
+              put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(b, h) + put_s(b, 161128, 3) in
       p != 999999999 ? ((hi == 0 && hc == 0 && he == 0) ? 2 : 0) : 1
     )
   );
@@ -1503,11 +1494,11 @@ fn w30_pkg_work_4_step_impact(b:int, k:int) -> int =
 effect(mmap, openat, read, write, close)
 /// Execute CLI subcommand: impact.
 fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
-  argc < 4 ? (w30_pkg_work_4_put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
+  argc < 4 ? (put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
     let lm = w30_pkg_work_4_load_argv(b, 2, 149504, 1024) in
     let msz = lm >= 0 ? w30_pkg_work_4_read_file_nofollow(b, 149504, 0, 65536) : (0 - 1) in
-    msz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
-      w30_pkg_work_4_validate_json_object(b, 0, msz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
+    msz < 0 ? (put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
+      w30_pkg_work_4_validate_json_object(b, 0, msz) == 0 ? (put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
         let mkeys = buf_u64(b, 157200) in
         let h0 = w30_pkg_work_4_fnv1a_64(b, 0, msz) in
         let z0 = wr64(b, 157560, argc) in
@@ -1517,12 +1508,12 @@ fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
         let z4 = wr64(z3, 157592, 0) in
         let z5 = iterate(w30_pkg_work_4_step_impact, argc - 3, z4) in
         let ec = buf_u64(z5, 157592) in
-        ec == 1 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
-          ec == 2 ? (w30_pkg_work_4_put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
-            let p = w30_pkg_work_4_put_s(b, 161166, 45) + w30_pkg_work_4_put_u64(z5, mkeys) +
-                    w30_pkg_work_4_put_s(b, 161212, 17) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157568)) +
-                    w30_pkg_work_4_put_s(b, 161230, 20) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157576)) +
-                    w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(z5, buf_u64(z5, 157584)) + w30_pkg_work_4_put_s(b, 161128, 3) in
+        ec == 1 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+          ec == 2 ? (put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
+            let p = put_s(b, 161166, 45) + w30_pkg_work_4_put_u64(z5, mkeys) +
+                    put_s(b, 161212, 17) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157568)) +
+                    put_s(b, 161230, 20) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157576)) +
+                    put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(z5, buf_u64(z5, 157584)) + put_s(b, 161128, 3) in
             p != 999999999 ? 0 : 1
           )
         )
@@ -1535,9 +1526,9 @@ effect(mmap, openat, read, write, close)
 /// Execute CLI subcommand: demo.
 fn w30_pkg_work_4_cmd_demo(b:int, path_off:int) -> int =
   let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
-  sz < 0 ? (w30_pkg_work_4_put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
-    w30_pkg_work_4_find_sub(b, 0, sz, 162565, 16) == 0 ? (w30_pkg_work_4_put_e(b, 161268, 27) != 999999999 ? 3 : 1) : (
-      let p = w30_pkg_work_4_put_s(b, 161296, 94) + w30_pkg_work_4_put_u64(b, 130) + w30_pkg_work_4_put_s(b, 161391, 27) + w30_pkg_work_4_put_s(b, 161419, 6) + w30_pkg_work_4_put_s(b, 161433, 13) + w30_pkg_work_4_put_u64(b, 1) + w30_pkg_work_4_put_s(b, 161447, 3) in
+  sz < 0 ? (put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_find_sub(b, 0, sz, 162565, 16) == 0 ? (put_e(b, 161268, 27) != 999999999 ? 3 : 1) : (
+      let p = put_s(b, 161296, 94) + w30_pkg_work_4_put_u64(b, 130) + put_s(b, 161391, 27) + put_s(b, 161419, 6) + put_s(b, 161433, 13) + w30_pkg_work_4_put_u64(b, 1) + put_s(b, 161447, 3) in
       p != 999999999 ? 0 : 1
     )
   );
@@ -1546,14 +1537,14 @@ fn w30_pkg_work_4_cmd_demo(b:int, path_off:int) -> int =
 effect(mmap, openat, read, write, close)
 /// Execute CLI subcommand: test http.
 fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
-  w30_pkg_work_4_join_path(b, 148480, dir_off, 160141) != 1 ? (w30_pkg_work_4_put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
+  w30_pkg_work_4_join_path(b, 148480, dir_off, 160141) != 1 ? (put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
     let sz = w30_pkg_work_4_read_file_nofollow(b, 148480, 0, 65536) in
-    sz < 0 ? (w30_pkg_work_4_put_e(b, 161461, 22) != 999999999 ? 3 : 1) : (
-      w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 161484, 26) != 999999999 ? 3 : 1) : (
-        let p = w30_pkg_work_4_put_s(b, 161511, 33) + w30_pkg_work_4_put_u64(b, 70) +
-                w30_pkg_work_4_put_s(b, 161545, 15) + w30_pkg_work_4_put_u64(b, buf_u64(b, 157200)) +
-                w30_pkg_work_4_put_s(b, 161561, 7) + w30_pkg_work_4_put_u64(b, sz) +
-                w30_pkg_work_4_put_s(b, 160922, 17) in
+    sz < 0 ? (put_e(b, 161461, 22) != 999999999 ? 3 : 1) : (
+      w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (put_e(b, 161484, 26) != 999999999 ? 3 : 1) : (
+        let p = put_s(b, 161511, 33) + w30_pkg_work_4_put_u64(b, 70) +
+                put_s(b, 161545, 15) + w30_pkg_work_4_put_u64(b, buf_u64(b, 157200)) +
+                put_s(b, 161561, 7) + w30_pkg_work_4_put_u64(b, sz) +
+                put_s(b, 160922, 17) in
         p != 999999999 ? 0 : 1
       )
     )
@@ -1607,15 +1598,15 @@ fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let npairs = argc > 2 ? ((argc - 1) / 2) : 0 in
   let z7 = iterate(w30_pkg_work_4_step_bootstrap, npairs, z6) in
   let ec = buf_u64(z7, 157648) in
-  ec == 1 ? (w30_pkg_work_4_put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
-    ec == 2 ? (w30_pkg_work_4_put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
-      (buf_u64(z7, 157624) == 1 && buf_u64(z7, 157616) == 0) ? (w30_pkg_work_4_put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
-        (buf_u64(z7, 157632) == 1 && w30_pkg_work_4_has_dotdot(z7, 154624) != 0) ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
-          let p = (is_build == 1 ? w30_pkg_work_4_put_s(b, 161659, 21) : w30_pkg_work_4_put_s(b, 161681, 21)) +
-                  w30_pkg_work_4_put_s(b, 161703, 8) + (buf_u64(z7, 157608) == 1 ? w30_pkg_work_4_put_cstr(z7, 152576) : w30_pkg_work_4_put_cstr(z7, 160170)) +
-                  w30_pkg_work_4_put_s(b, 161712, 7) + (buf_u64(z7, 157616) == 1 ? w30_pkg_work_4_put_cstr(z7, 153600) : w30_pkg_work_4_put_cstr(z7, 160174)) +
-                  w30_pkg_work_4_put_s(b, 161720, 5) + (buf_u64(z7, 157624) == 1 ? w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157640)) : w30_pkg_work_4_put_cstr(z7, 160179)) +
-                  w30_pkg_work_4_put_s(b, 160922, 17) in
+  ec == 1 ? (put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
+    ec == 2 ? (put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
+      (buf_u64(z7, 157624) == 1 && buf_u64(z7, 157616) == 0) ? (put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
+        (buf_u64(z7, 157632) == 1 && w30_pkg_work_4_has_dotdot(z7, 154624) != 0) ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+          let p = (is_build == 1 ? put_s(b, 161659, 21) : put_s(b, 161681, 21)) +
+                  put_s(b, 161703, 8) + (buf_u64(z7, 157608) == 1 ? w30_pkg_work_4_put_cstr(z7, 152576) : w30_pkg_work_4_put_cstr(z7, 160170)) +
+                  put_s(b, 161712, 7) + (buf_u64(z7, 157616) == 1 ? w30_pkg_work_4_put_cstr(z7, 153600) : w30_pkg_work_4_put_cstr(z7, 160174)) +
+                  put_s(b, 161720, 5) + (buf_u64(z7, 157624) == 1 ? w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157640)) : w30_pkg_work_4_put_cstr(z7, 160179)) +
+                  put_s(b, 160922, 17) in
           p != 999999999 ? 0 : 1
         )
       )
@@ -1644,30 +1635,30 @@ fn w30_pkg_work_4_step_test_args(b:int, k:int) -> int =
 effect(mmap, proc, openat, fstat, read, write, close)
 /// Execute CLI subcommand: test.
 fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
-  argc < 3 ? (w30_pkg_work_4_put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
+  argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
   let cp0 = w30_pkg_work_4_copy_cstr(b, 155648, 160084, 1024) in
   let z0 = cp0 >= 0 ? wr64(b, 157660, argc) : b in
   let z1 = wr64(z0, 157668, 0) in
   let z2 = wr64(z1, 157676, 0) in
   let narg = argc > 2 ? (argc - 2) : 0 in
   let z3 = iterate(w30_pkg_work_4_step_test_args, narg, z2) in
-  buf_u64(z3, 157676) == 1 ? (w30_pkg_work_4_put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
-    w30_pkg_work_4_has_dotdot(z3, 155648) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+  buf_u64(z3, 157676) == 1 ? (put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_has_dotdot(z3, 155648) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
       let fd = fx_open_nf(z3 + 155648) in
-      fd < 0 ? (w30_pkg_work_4_put_e(b, 161741, 18) != 999999999 ? 3 : 1) : (
+      fd < 0 ? (put_e(b, 161741, 18) != 999999999 ? 3 : 1) : (
         let z4 = w30_pkg_work_4_zero_mem(z3, 156672, 144) in
         let fs = fx_fstat(fd, z4 + 156672) in
-        fs < 0 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161760, 19)) != 999999999 ? 3 : 1) : (
+        fs < 0 ? ((fx_close(fd) + put_e(b, 161760, 19)) != 999999999 ? 3 : 1) : (
           let sm = bslice_get_u32_le(z4, 156672 + 24) in
-          (sm & 61440) != 32768 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161780, 21)) != 999999999 ? 3 : 1) : (
+          (sm & 61440) != 32768 ? ((fx_close(fd) + put_e(b, 161780, 21)) != 999999999 ? 3 : 1) : (
             let z5 = w30_pkg_work_4_zero_mem(z4, 156816, 4) in
             let r = fx_read(fd, z5 + 156816, 4) in
             let cl = r != 999999999 ? fx_close(fd) : (0 - 1) in
             (cl != 999999999 && (r != 4 || buf_byte(z5, 156816) != 127 || buf_byte(z5, 156816 + 1) != 69 || buf_byte(z5, 156816 + 2) != 76 || buf_byte(z5, 156816 + 3) != 70)) ? (
-              w30_pkg_work_4_put_e(b, 161802, 18) != 999999999 ? 3 : 1
+              put_e(b, 161802, 18) != 999999999 ? 3 : 1
             ) : (
               buf_u64(z5, 157668) == 0 ? (
-                let p = w30_pkg_work_4_put_s(b, 161840, 28) + w30_pkg_work_4_put_cstr(z5, 155648) + w30_pkg_work_4_put_s(b, 161869, 30) in
+                let p = put_s(b, 161840, 28) + w30_pkg_work_4_put_cstr(z5, 155648) + put_s(b, 161869, 30) in
                 p != 999999999 ? 0 : 1
               ) : (
                 let a0 = wr64(z5, 157136, z5 + 155648) in
@@ -1675,7 +1666,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
                 let a2 = wr64(a1, 157136 + 16, 0) in
                 let e0 = wr64(a2, 157168, 0) in
                 let ex = fx_execve(e0 + 155648, e0 + 157136, e0 + 157168) in
-                (ex + w30_pkg_work_4_put_e(b, 161821, 18)) != 999999999 ? 127 : 127
+                (ex + put_e(b, 161821, 18)) != 999999999 ? 127 : 127
               )
             )
           )
@@ -1689,27 +1680,27 @@ effect(mmap, write)
 /// Execute CLI subcommand: selftest.
 fn w30_pkg_work_4_cmd_selftest(b:int) -> int =
   (w30_pkg_work_4_validate_json_object(b, 160184, 26) == 0 || buf_u64(b, 157200) != 3) ? (
-    w30_pkg_work_4_put_e(b, 161900, 24) != 999999999 ? 1 : 1
+    put_e(b, 161900, 24) != 999999999 ? 1 : 1
   ) : (
     w30_pkg_work_4_validate_json_object(b, 160211, 16) != 0 ? (
-      w30_pkg_work_4_put_e(b, 161925, 23) != 999999999 ? 1 : 1
+      put_e(b, 161925, 23) != 999999999 ? 1 : 1
     ) : (
       (w30_pkg_work_4_valid_doc_name(b, 160228) == 0 ||
        w30_pkg_work_4_valid_doc_name(b, 160154) != 0 ||
        w30_pkg_work_4_valid_doc_name(b, 160160) != 0 ||
        w30_pkg_work_4_valid_doc_name(b, 160240) != 0) ? (
-        w30_pkg_work_4_put_e(b, 161949, 22) != 999999999 ? 1 : 1
+        put_e(b, 161949, 22) != 999999999 ? 1 : 1
       ) : (
         (w30_pkg_work_4_has_dotdot(b, 160248) == 0 || w30_pkg_work_4_has_dotdot(b, 160037) != 0) ? (
-          w30_pkg_work_4_put_e(b, 161972, 21) != 999999999 ? 1 : 1
+          put_e(b, 161972, 21) != 999999999 ? 1 : 1
         ) : (
           ((100 - 30) != 70 || (100 + 30) != 130) ? (
-            w30_pkg_work_4_put_e(b, 161994, 21) != 999999999 ? 1 : 1
+            put_e(b, 161994, 21) != 999999999 ? 1 : 1
           ) : (
             w30_pkg_work_4_fnv1a_64(b, 160262, 2) == 0 ? (
-              w30_pkg_work_4_put_e(b, 162016, 18) != 999999999 ? 1 : 1
+              put_e(b, 162016, 18) != 999999999 ? 1 : 1
             ) : (
-              w30_pkg_work_4_put_s(b, 162035, 82) != 999999999 ? 0 : 1
+              put_s(b, 162035, 82) != 999999999 ? 0 : 1
             )
           )
         )
@@ -3209,7 +3200,7 @@ fn w30_pkg_work_4_init_ext_pool(b:int) -> int =
 effect(mmap, write)
 /// Helper function for put ecstr.
 fn w30_pkg_work_4_put_ecstr(b:int, off:int) -> int =
-  w30_pkg_work_4_put_e(b, off, w30_pkg_work_4_st_len(b, off));
+  put_e(b, off, w30_pkg_work_4_st_len(b, off));
 
 effect(mmap)
 /// Initialize static ext2 pool string chunk 0.
@@ -5023,9 +5014,9 @@ fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
 effect(mmap, openat, fstat, read, write, close)
 /// Work request helper: emit store err.
 fn wrk_emit_store_err(b:int, sr:int) -> int =
-  sr == (0 - 2) ? (w30_pkg_work_4_put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
-    sr == (0 - 3) ? (w30_pkg_work_4_put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
-      w30_pkg_work_4_put_e(b, 426288, 126) != 999999999 ? 1 : 1
+  sr == (0 - 2) ? (put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
+    sr == (0 - 3) ? (put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
+      put_e(b, 426288, 126) != 999999999 ? 1 : 1
     )
   );
 
@@ -5708,7 +5699,7 @@ fn gso_emit_anchored(b:int, head_rev:int) -> int =
   let z7 = gso_wr_bytes(z6, 428144, 19) in
   let z8 = gso_wr_bytes(z7, 515760, 64) in
   let z9 = gso_wr_bytes(z8, 428168, 8) in
-  w30_pkg_work_4_put_s(z9, 720896, buf_u64(z9, 515288));
+  put_s(z9, 720896, buf_u64(z9, 515288));
 
 effect(mmap, write)
 /// GSO commit/anchor helper: emit inspected.
@@ -5732,17 +5723,17 @@ fn gso_emit_inspected(b:int, head_rev:int) -> int =
   let zf = gso_wr_bytes(ze, 428328, 22) in
   let zg = gso_wr_u64(zf, buf_u64(zf, 515272)) in
   let zh = gso_wr_bytes(zg, 428352, 23) in
-  w30_pkg_work_4_put_s(zh, 720896, buf_u64(zh, 515288));
+  put_s(zh, 720896, buf_u64(zh, 515288));
 
 effect(mmap, openat, fstat, read, write, close)
 /// Run pkg-work subcommand handler: inspect live.
 fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    w30_pkg_work_4_put_e(b, 428568, 37) != 999999999 ? 1 : 1
+    put_e(b, 428568, 37) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      w30_pkg_work_4_put_e(b, 428496, 64) != 999999999 ? 1 : 1
+      put_e(b, 428496, 64) != 999999999 ? 1 : 1
     ) : (
       let o = gso_emit_inspected(b, head_rev) in
       o != 999999999 ? 0 : 1
@@ -6046,21 +6037,21 @@ fn prp_emit_proposed(b:int, head_rev:int) -> int =
   let z9 = gso_wr_bytes(z8q, 429296, 22) in
   let za = gso_wr_bytes(z9, 753664, 64) in
   let zb = gso_wr_bytes(za, 429320, 4) in
-  w30_pkg_work_4_put_s(zb, 720896, buf_u64(zb, 515288));
+  put_s(zb, 720896, buf_u64(zb, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: propose live.
 fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    w30_pkg_work_4_put_e(b, 429400, 37) != 999999999 ? 1 : 1
+    put_e(b, 429400, 37) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      w30_pkg_work_4_put_e(b, 429328, 64) != 999999999 ? 1 : 1
+      put_e(b, 429328, 64) != 999999999 ? 1 : 1
     ) : (
       let h = prp_compute_handoff_id(b, req_len, head_rev) in
       prp_persist_atomic(h, req_len, head_rev) != 1 ? (
-        w30_pkg_work_4_put_e(h, 429440, 46) != 999999999 ? 1 : 1
+        put_e(h, 429440, 46) != 999999999 ? 1 : 1
       ) : (
         let o = prp_emit_proposed(h, head_rev) in
         o != 999999999 ? 0 : 1
@@ -6432,21 +6423,21 @@ fn rvc_emit_reviewed(b:int, head_rev:int) -> int =
   let zb = gso_wr_bytes(za, 429856, 14) in
   let zc = gso_wr_bytes(zb, 757376, 64) in
   let zd = gso_wr_bytes(zc, 429872, 3) in
-  w30_pkg_work_4_put_s(zd, 720896, buf_u64(zd, 515288));
+  put_s(zd, 720896, buf_u64(zd, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: review live.
 fn wrk_cmd_review_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    w30_pkg_work_4_put_e(b, 430336, 49) != 999999999 ? 1 : 1
+    put_e(b, 430336, 49) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      w30_pkg_work_4_put_e(b, 430280, 50) != 999999999 ? 1 : 1
+      put_e(b, 430280, 50) != 999999999 ? 1 : 1
     ) : (
       let h = rvc_compute_ids(b, req_len, head_rev) in
       rvc_persist_review(h, req_len, head_rev) != 1 ? (
-        w30_pkg_work_4_put_e(h, 430072, 46) != 999999999 ? 1 : 1
+        put_e(h, 430072, 46) != 999999999 ? 1 : 1
       ) : (
         let o = rvc_emit_reviewed(h, head_rev) in
         o != 999999999 ? 0 : 1
@@ -6490,34 +6481,34 @@ fn rvc_emit_accepted(b:int, head_rev:int) -> int =
   let z5 = gso_wr_bytes(z4, 429976, 27) in
   let z6 = gso_wr_bytes(z5, 757376, 64) in
   let z7 = gso_wr_bytes(z6, 430008, 25) in
-  w30_pkg_work_4_put_s(z7, 720896, buf_u64(z7, 515288));
+  put_s(z7, 720896, buf_u64(z7, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: compose live.
 fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    w30_pkg_work_4_put_e(b, 430336, 49) != 999999999 ? 1 : 1
+    put_e(b, 430336, 49) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      w30_pkg_work_4_put_e(b, 430280, 50) != 999999999 ? 1 : 1
+      put_e(b, 430280, 50) != 999999999 ? 1 : 1
     ) : (
       rvc_extract_hex64_key(b, req_len, 430040, 10, 757376, 0) != 1 ? (
-        w30_pkg_work_4_put_e(b, 430120, 46) != 999999999 ? 1 : 1
+        put_e(b, 430120, 46) != 999999999 ? 1 : 1
       ) : (
         let z0 = rvc_build_review_path(b) in
         w30_pkg_work_4_has_dotdot(z0, 761088) != 0 ? (
-          w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+          put_e(z0, 430168, 52) != 999999999 ? 1 : 1
         ) : (
           let rsz = w30_pkg_work_4_read_file_nofollow(z0, 761088, 762368, 8192) in
           (rsz <= 0 || w30_pkg_work_4_validate_json_object(z0, 762368, rsz) == 0) ? (
-            w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+            put_e(z0, 430168, 52) != 999999999 ? 1 : 1
           ) : (
             rvc_extract_hex64_key(z0, 762368 + rsz, 430056, 14, 757440, 762368) != 1 ? (
-              w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+              put_e(z0, 430168, 52) != 999999999 ? 1 : 1
             ) : (
               rvc_persist_receipt(z0, req_len, head_rev) != 1 ? (
-                w30_pkg_work_4_put_e(z0, 430224, 55) != 999999999 ? 1 : 1
+                put_e(z0, 430224, 55) != 999999999 ? 1 : 1
               ) : (
                 let o = rvc_emit_accepted(z0, head_rev) in
                 o != 999999999 ? 0 : 1
@@ -6532,12 +6523,12 @@ fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
 effect(mmap, openat, fstat, read, write, close)
 /// Run pkg-work subcommand handler: anchor.
 fn wrk_cmd_anchor(b:int, argc:int) -> int =
-  argc != 3 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+  argc != 3 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let sr = wrk_resolve_store(b) in
     sr != 1 ? wrk_emit_store_err(b, sr) : (
       let head_rev = gso_load_live_anchor(b) in
-      head_rev == (0 - 1) ? (w30_pkg_work_4_put_e(b, 428608, 44) != 999999999 ? 1 : 1) : (
-        head_rev < 0 ? (w30_pkg_work_4_put_e(b, 428568, 37) != 999999999 ? 1 : 1) : (
+      head_rev == (0 - 1) ? (put_e(b, 428608, 44) != 999999999 ? 1 : 1) : (
+        head_rev < 0 ? (put_e(b, 428568, 37) != 999999999 ? 1 : 1) : (
           let o = gso_emit_anchored(b, head_rev) in
           o != 999999999 ? 0 : 1
         )
@@ -6548,36 +6539,36 @@ fn wrk_cmd_anchor(b:int, argc:int) -> int =
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: with req.
 fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
-  argc != 4 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+  argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let l3 = w30_pkg_work_4_load_argv(b, 3, 151552, 1024) in
     l3 < 0 ? 1 : (
       let sz = w30_pkg_work_4_read_file_nofollow(b, 151552, 0, 65536) in
       sz < 0 ? (
-        let e = w30_pkg_work_4_put_e(b, 163968, 41) + w30_pkg_work_4_put_ecstr(b, 151552) + w30_pkg_work_4_put_e(b, 164016, 2) in
+        let e = put_e(b, 163968, 41) + w30_pkg_work_4_put_ecstr(b, 151552) + put_e(b, 164016, 2) in
         e != 999999999 ? 1 : 1
       ) : (
         w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (
-          w30_pkg_work_4_put_e(b, 172216, 61) != 999999999 ? 1 : 1
+          put_e(b, 172216, 61) != 999999999 ? 1 : 1
         ) : (
           let pr = wrk_parse_req(b, 0, sz, act) in
-          pr == 3 ? (w30_pkg_work_4_put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (
-            pr != 1 ? (w30_pkg_work_4_put_e(b, 172216, 61) != 999999999 ? 1 : 1) : (
+          pr == 3 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (
+            pr != 1 ? (put_e(b, 172216, 61) != 999999999 ? 1 : 1) : (
               let sr = wrk_resolve_store(b) in
               sr != 1 ? wrk_emit_store_err(b, sr) : (
                 act == 1 ? (
-                  buf_u64(b, 514280) == 0 ? (w30_pkg_work_4_put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
-                    let o = w30_pkg_work_4_put_s(b, 427000, 18) + w30_pkg_work_4_put_s(b, 438272, 64) + w30_pkg_work_4_put_s(b, 427024, 32) in
+                  buf_u64(b, 514280) == 0 ? (put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
+                    let o = put_s(b, 427000, 18) + put_s(b, 438272, 64) + put_s(b, 427024, 32) in
                     o != 999999999 ? 3 : 1
                   )
                 ) : (
-                  buf_u64(b, 514304) == 0 ? (w30_pkg_work_4_put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
+                  buf_u64(b, 514304) == 0 ? (put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
                     act == 2 ? wrk_cmd_inspect_live(b, sz) : (
                       act == 3 ? (
-                        buf_u64(b, 514312) == buf_u64(b, 514320) ? (w30_pkg_work_4_put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
+                        buf_u64(b, 514312) == buf_u64(b, 514320) ? (put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
                       ) : (
-                        buf_u64(b, 514296) == 0 ? (w30_pkg_work_4_put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
+                        buf_u64(b, 514296) == 0 ? (put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
                           act == 4 ? wrk_cmd_review_live(b, sz) : (
-                            buf_u64(b, 514288) == 0 ? (w30_pkg_work_4_put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
+                            buf_u64(b, 514288) == 0 ? (put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
                           )
                         )
                       )
@@ -6595,7 +6586,7 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Dispatch package work subcommands (inspect, propose, review, compose, anchor).
 fn cmd_work(b:int, argc:int) -> int =
-  argc < 3 ? (w30_pkg_work_4_put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
+  argc < 3 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
     let l2 = w30_pkg_work_4_load_argv(b, 2, 150528, 1024) in
     l2 < 0 ? 1 : (
       w30_pkg_work_4_st_eq(b, 150528, 172032) == 1 ? wrk_cmd_anchor(b, argc) : (
@@ -6604,7 +6595,7 @@ fn cmd_work(b:int, argc:int) -> int =
             w30_pkg_work_4_st_eq(b, 150528, 172056) == 1 ? wrk_cmd_with_req(b, argc, 3) : (
               w30_pkg_work_4_st_eq(b, 150528, 172064) == 1 ? wrk_cmd_with_req(b, argc, 4) : (
                 w30_pkg_work_4_st_eq(b, 150528, 172072) == 1 ? wrk_cmd_with_req(b, argc, 5) : (
-                  w30_pkg_work_4_put_e(b, 172152, 59) != 999999999 ? 1 : 1
+                  put_e(b, 172152, 59) != 999999999 ? 1 : 1
                 )
               )
             )
