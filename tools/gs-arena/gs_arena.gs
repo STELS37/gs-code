@@ -1350,8 +1350,52 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(
 /// Join two path segments with a slash into a destination buffer.
 fn build_path2(dst:int, p1:int, p2:int, p3:int) -> int =
   let l1 = gar_cat_c(dst, 0, p1) in
-  let l2 = gar_cat_c(dst, l1, p2) in
-  gar_cat_c(dst, l2, p3);
+  let p2x = (l1 > 0 && bslice_ub(dst, l1 - 1) == 47 && bslice_ub(p2, 0) == 47) ? (p2 + 1) : p2 in
+  let l2 = gar_cat_c(dst, l1, p2x) in
+  let p3x = (l2 > 0 && bslice_ub(dst, l2 - 1) == 47 && bslice_ub(p3, 0) == 47) ? (p3 + 1) : p3 in
+  gar_cat_c(dst, l2, p3x);
+
+
+/// Write /tasks-v2-corpus.gsbundle filename.
+effect(mmap) fn gar_s_bname(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8515589375761937455) in
+  let _1 = buf_set_u64(p, 8, 8319679523434212658) in
+  let _2 = buf_set_u64(p, 16, 7810489104209241902) in
+  let _3 = buf_set_u64(p, 18, 28548151253492339) in
+  25 + ((_0 + _1 + _2 + _3) & 0);
+/// Write GSBUNDLE v1 FILE marker prefix.
+effect(mmap) fn gar_s_bfile(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4993446652384460093) in
+  let _1 = buf_set_u64(p, 3, 9071268561765920) in
+  10 + ((_0 + _1) & 0);
+/// Write GSBUNDLE v1 END marker prefix.
+effect(mmap) fn gar_s_bend(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4921947447531224330) in
+  let _1 = buf_set_u64(p, 3, 9071264300081213) in
+  10 + ((_0 + _1) & 0);
+
+/// Extract one <id>.gs entry from loaded GSBUNDLE v1 buffer into out_path; returns 1 on success, 0 if missing.
+effect(fs_rw, mmap) fn gar_bundle_extract(ctx:int, id_p:int, out_path:int) -> int =
+  let bbuf = buf_u64(ctx, 408) in
+  let blen = buf_u64(ctx, 416) in
+  blen <= 0 ? 0 :
+  let ndl = buf_u64(ctx, 128) + 2048 in
+  let l0 = gar_s_bfile(ndl) in
+  let l1 = gar_cat_c(ndl, l0, id_p) in
+  let l2 = gar_cat_c(ndl, l1, buf_u64(ctx, 0) + O_sfx_gs()) in
+  let l3 = buf_set_byte(ndl, l2, 32) in
+  let hp = bslice_find_sub(bbuf, blen, ndl, l2 + 1 + (l3 & 0), ctx + 424) in
+  hp < 0 ? 0 :
+  let hnl = gar_find_ch(bbuf, hp, blen, 10) in
+  hnl <= hp ? 0 :
+  let bs = hnl + 1 in
+  let e0 = gar_s_bend(ndl) in
+  let e1 = gar_cat_c(ndl, e0, id_p) in
+  let e2 = gar_cat_c(ndl, e1, buf_u64(ctx, 0) + O_sfx_gs()) in
+  let ep = bslice_find_sub(bbuf + bs, blen - bs, ndl, e2, ctx + 424) in
+  ep < 0 ? 0 :
+  let wr = gar_write_file(out_path, bbuf + bs, ep + 1) in
+  wr >= 0 ? 1 : 0;
 
 /// Execute one arena benchmark/evaluation task and record its result.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -> int =
@@ -1369,7 +1413,15 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let sl2 = gar_cat_c(src, sl, s + gar_O_slash()) in
   let sl3 = gar_cat_c(src, sl2, id_p) in
   let sl4 = gar_cat_c(src, sl3, s + O_sfx_gs()) in
-  gar_file_exists(src + (sl4 & 0)) == 0 ? fail_kv(ctx, s + O_p_miss_src(), src) :
+  let has_loose = gar_file_exists(src + (sl4 & 0)) in
+  let bsrc = pb + 2048 in
+  let bl0 = gar_cat_c(bsrc, 0, wd) in
+  let bl1 = gar_cat_c(bsrc, bl0, s + gar_O_slash()) in
+  let bl2 = gar_cat_c(bsrc, bl1, id_p) in
+  let bl3 = gar_cat_c(bsrc, bl2, s + O_sfx_gs()) in
+  let from_b = (has_loose == 0) ? gar_bundle_extract(ctx, id_p, bsrc + (bl3 & 0)) : 0 in
+  let use_src = has_loose == 1 ? src : (from_b == 1 ? bsrc : src) in
+  (has_loose == 0 && from_b == 0) ? fail_kv(ctx, s + O_p_miss_src(), src) :
   let dl = gar_cat_c(d_elf, 0, wd) in
   let dl2 = gar_cat_c(d_elf, dl, s + gar_O_slash()) in
   let dl3 = gar_cat_c(d_elf, dl2, id_p) in
@@ -1383,16 +1435,16 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let ael3 = gar_cat_c(a_elf, ael2, id_p) in
   let ael4 = gar_cat_c(a_elf, ael3, s + O_sfx_ael()) in
   let t0 = gar_now_ms(ctx + ((dl4 + al4 + ael4) & 0)) in
-  let br = run_gs_build(ctx, src, d_elf) in
+  let br = run_gs_build(ctx, use_src, d_elf) in
   let d_ms = gar_now_ms(ctx + (br & 0)) - t0 in
   let d_bytes = file_size(d_elf, buf_u64(ctx, 384)) in
   let ds_r = gar_sha256_file(ctx + (d_bytes & 0), d_elf, d_sha) in
   let d_got = run_task_elf(ctx + (ds_r & 0), d_elf, a_val, b_val) in
   let d_ok = d_got == exp_v ? 1 : 0 in
   let t1 = gar_now_ms(ctx + (d_ok & 0)) in
-  let jr = run_gs_autofix(ctx, src, 1) in
+  let jr = run_gs_autofix(ctx, use_src, 1) in
   let a_jok = (jr == 0 && bslice_find_sub(buf_u64(ctx, 120), buf_u64(ctx, 224), s + O_ok_true(), L_ok_true(), ctx + 400) >= 0) ? 1 : 0 in
-  let ar = run_gs_autofix(ctx + (a_jok & 0), src, 0) in
+  let ar = run_gs_autofix(ctx + (a_jok & 0), use_src, 0) in
   let aw = gar_write_file(a_src, buf_u64(ctx, 120), buf_u64(ctx, 224) + (ar & 0)) in
   let abr = run_gs_build(ctx + (aw & 0), a_src, a_elf) in
   let a_ms = gar_now_ms(ctx + (abr & 0)) - t1 in
@@ -1405,7 +1457,8 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
   let rm2 = sys_unlinkat(0 - 100, a_src, 0) in
   let rm3 = sys_unlinkat(0 - 100, a_elf, 0) in
-  let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1) +
+  let rm4 = from_b == 1 ? sys_unlinkat(0 - 100, bsrc, 0) : 0 in
+  let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1 + (rm4 & 0)) +
           buf_set_u64(ctx, 168, buf_u64(ctx, 168) + d_ok) +
           buf_set_u64(ctx, 176, buf_u64(ctx, 176) + a_ok) +
           buf_set_u64(ctx, 184, buf_u64(ctx, 184) + det) +
@@ -1495,7 +1548,12 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_arena_report(ctx:int, rep_path:int) -> i
   let tdir = buf_u64(ctx, 360) in
   let sl = gar_rfind_slash(tf, gar_cstrlen(tf, 0) - 1) in
   let td = sl >= 0 ? gar_cat_n(tdir, 0, tf, sl) : gar_cat_c(tdir, 0, s + gar_O_dot()) in
-  let u = buf_set_u64(ctx, 312, tn) + buf_set_u64(ctx, 280, 0) +
+  let bp = buf_u64(ctx, 128) + 2560 in
+  let bpl0 = gar_cat_c(bp, 0, tdir + (td & 0)) in
+  let bpl1 = gar_s_bname(bp + bpl0) in
+  let bl = gar_file_exists(bp + (bpl1 & 0)) == 1 ? gar_read_file(bp, buf_u64(ctx, 408), 655360) : 0 in
+  let bu = buf_set_u64(ctx, 416, bl > 0 ? bl : 0) in
+  let u = buf_set_u64(ctx, 312, tn + (bu & 0)) + buf_set_u64(ctx, 280, 0) +
           buf_set_u64(ctx, 160, 0) + buf_set_u64(ctx, 168, 0) + buf_set_u64(ctx, 176, 0) +
           buf_set_u64(ctx, 184, 0) + buf_set_u64(ctx, 192, 0) + buf_set_u64(ctx, 200, 0) +
           buf_set_u64(ctx, 208, 0) + buf_set_u64(ctx, 216, 0) in
@@ -1706,7 +1764,7 @@ fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
   buf_set_u64(ctx, 256, mem + 3457664) + buf_set_u64(ctx, 264, mem + 3457800) +
   buf_set_u64(ctx, 272, mem + 2392064) + buf_set_u64(ctx, 288, mem + 2654208) +
   buf_set_u64(ctx, 296, mem + 2916352) + buf_set_u64(ctx, 304, mem + 3178496) +
-  buf_set_u64(ctx, 384, mem + 3458048) + (e1 & 0);
+  buf_set_u64(ctx, 384, mem + 3458048) + buf_set_u64(ctx, 408, mem + 3500000) + buf_set_u64(ctx, 416, 0) + (e1 & 0);
 
 /// GS arena CLI entrypoint initializing context buffers and running arena report or selftest.
 effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_in:int) -> int =
