@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "std/sha256.gs"
 // tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs
 // Phase 5: Pure-GS Zero-Libc Fleet Runtime Inventory, Manifest & GC Classifier
@@ -257,18 +258,6 @@ effect(mmap) fn fg_put_msg2(dst:int) -> int =
 effect(mmap) fn fg_eq_auto_cleanup(p:int) -> int =
   (buf_u64(p, 0) == 7146490729683037485 && buf_u64(p, 7) == 31654314332482659) ? 1 : 0;
 
-/// Runs argv workflow.
-effect(mmap, fork, execve, wait4, exit_group) fn fg_run_argv(bin:int, argv:int, envp:int, wstat:int) -> int =
-  let z = buf_set_u64(wstat, 0, 0) in let pid = sys_fork() in
-  pid < 0 ? (1 + (z & 0)) : (
-    pid == 0 ? (
-      let er = sys_execve(bin, argv, envp) in
-      sys_exit(er < 0 ? 127 : 126)
-    ) : (
-      let wr = sys_wait4(pid, wstat, 0, 0) in
-      wr < 0 ? (1 + (z & 0)) : (
-        let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
-        (sig != 0 ? 128 + sig : ec) + (z & 0))));
 
 /// Executes auto cleanup subcommand handler.
 effect(mmap, fork, execve, wait4, exit_group) fn fg_do_auto_cleanup(mem:int) -> int =
@@ -279,22 +268,22 @@ effect(mmap, fork, execve, wait4, exit_group) fn fg_do_auto_cleanup(mem:int) -> 
            buf_set_u64(argv, 0, b0) + buf_set_u64(argv, 8, b1) +
            buf_set_u64(argv, 16, b2) + buf_set_u64(argv, 24, b3) +
            buf_set_u64(argv, 32, b4) + buf_set_u64(argv, 40, 0) in
-  let r1 = fg_run_argv(b0, argv, envp, wstat) + (z1 & 0) in
+  let r1 = bslice_run_argv(b0, argv, envp, wstat) + (z1 & 0) in
   r1 != 0 ? r1 : (
     let z2 = fg_put_apt(b0) + fg_put_clean(b1) +
              buf_set_u64(argv, 0, b0) + buf_set_u64(argv, 8, b1) + buf_set_u64(argv, 16, 0) in
-    let r2 = fg_run_argv(b0, argv, envp, wstat) + (z2 & 0) in
+    let r2 = bslice_run_argv(b0, argv, envp, wstat) + (z2 & 0) in
     r2 != 0 ? r2 : (
       let z3 = fg_put_jctl(b0) + fg_put_vsz(b1) + fg_put_vtm(b2) + fg_put_nopgr(b3) +
                buf_set_u64(argv, 0, b0) + buf_set_u64(argv, 8, b1) +
                buf_set_u64(argv, 16, b2) + buf_set_u64(argv, 24, b3) + buf_set_u64(argv, 32, 0) in
-      let r3 = fg_run_argv(b0, argv, envp, wstat) + (z3 & 0) in
+      let r3 = bslice_run_argv(b0, argv, envp, wstat) + (z3 & 0) in
       r3 != 0 ? r3 : (
         let z4 = fg_put_logger(b0) + fg_put_tflag(b1) + fg_put_tag(b2) + fg_put_dd(b3) + fg_put_msg2(b5) +
                  buf_set_u64(argv, 0, b0) + buf_set_u64(argv, 8, b1) +
                  buf_set_u64(argv, 16, b2) + buf_set_u64(argv, 24, b3) +
                  buf_set_u64(argv, 32, b5) + buf_set_u64(argv, 40, 0) in
-        fg_run_argv(b0, argv, envp, wstat) + (z4 & 0)
+        bslice_run_argv(b0, argv, envp, wstat) + (z4 & 0)
       )
     )
   );
@@ -1174,7 +1163,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, fork, execve, wait4, exit_group)
                       buf_set_u64(argv, 0, ln_bin) + buf_set_u64(argv, 8, ddash) +
                       buf_set_u64(argv, 16, vp) + buf_set_u64(argv, 24, stg) +
                       buf_set_u64(argv, 32, 0) + buf_set_u64(envp, 0, 0) in
-            let lrc = fg_run_argv(ln_bin + ((_sx + _za) & 0), argv, envp, wstat) in let rrc = lrc == 0 ? sys_rename(stg, ap) : (0 - 1) in let _ul = rrc != 0 ? sys_unlinkat(0 - 100, stg, 0) : 0 in
+            let lrc = bslice_run_argv(ln_bin + ((_sx + _za) & 0), argv, envp, wstat) in let rrc = lrc == 0 ? sys_rename(stg, ap) : (0 - 1) in let _ul = rrc != 0 ? sys_unlinkat(0 - 100, stg, 0) : 0 in
             rrc == 0 ? (
               let p1 = fg_wr_apk_dedup(ob, olen) in let _c = fg_cp_n(ob + p1, ent, 68, sc) in let _sp = fg_sb(ob, p1 + 68, 32) in let p2 = fg_wr_dec_f(ob, p1 + 69 + ((_c + _sp) & 0), sz, sc) in let _nl = fg_sb(ob, p2, 10) in
               let _u = buf_set_u64(mem, 152104, p2 + 1 + (_nl & 0)) +
@@ -4992,11 +4981,11 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, fork, execve, wait4, exit
             let envp = mem + 327000 in let wstat = mem + 327024 in let argv = mem + 327040 in
             let _e0 = buf_set_u64(envp, 0, 0) in
             let _a1 = buf_set_u64(argv, 0, s + 259) + buf_set_u64(argv, 8, s + 275) + buf_set_u64(argv, 16, 0) in
-            let r1 = fg_run_argv(s + 259, argv, envp, wstat) + ((_ug + _hc + _hz + _e0 + _a1) & 0) in
+            let r1 = bslice_run_argv(s + 259, argv, envp, wstat) + ((_ug + _hc + _hz + _e0 + _a1) & 0) in
             let _a2 = buf_set_u64(argv, 8, s + 282) + buf_set_u64(argv, 16, s + 140) + buf_set_u64(argv, 24, s + 296) + buf_set_u64(argv, 32, s + 302) + buf_set_u64(argv, 40, s + 316) + buf_set_u64(argv, 48, hb) + buf_set_u64(argv, 56, 0) in
-            let r2 = r1 != 0 ? r1 : fg_run_argv(s + 259, argv, envp, wstat) + (_a2 & 0) in
+            let r2 = r1 != 0 ? r1 : bslice_run_argv(s + 259, argv, envp, wstat) + (_a2 & 0) in
             let _a3 = buf_set_u64(argv, 8, s + 289) + buf_set_u64(argv, 16, s + 296) + buf_set_u64(argv, 24, s + 302) + buf_set_u64(argv, 32, s + 323) + buf_set_u64(argv, 40, s + 336) + buf_set_u64(argv, 48, s + 339) + buf_set_u64(argv, 56, s + 353) + buf_set_u64(argv, 64, s + 356) + buf_set_u64(argv, 72, s + 371) + buf_set_u64(argv, 80, s + 375) + buf_set_u64(argv, 88, s + 389) + buf_set_u64(argv, 96, 0) in
-            let r3 = r2 != 0 ? r2 : fg_run_argv(s + 259, argv, envp, wstat) + (_a3 & 0) in
+            let r3 = r2 != 0 ? r2 : bslice_run_argv(s + 259, argv, envp, wstat) + (_a3 & 0) in
             let _ul = sys_flock(lfd, 8) in let _lc = sys_close(lfd) in
             r3 != 0 ? (let w = sys_write(1, s + 617, 29) in r3 + ((_ul + _lc + w) & 0)) : (
               let w = sys_write(1, s + 510, 21) in 0 + ((_ul + _lc + w) & 0)

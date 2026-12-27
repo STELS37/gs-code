@@ -442,6 +442,7 @@ fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
 
 /// Iterative sys_write step using a 24-byte ctx {fd:u32@0, off:u32@4, buf:u64@8, total:u32@16}.
 effect(mmap, write)
+/// Writes one chunk into fd during ctx write loop.
 fn k_ctx_write_step(acc:int, i:int, ctx:int) -> int =
   let total = k_get_u32_le(ctx, 16) in
   let off = k_get_u32_le(ctx, 4) in
@@ -455,6 +456,7 @@ fn k_ctx_write_step(acc:int, i:int, ctx:int) -> int =
 
 /// Iterative sys_read step using a 24-byte ctx {fd:u32@0, off:u32@4, buf:u64@8, total:u32@16, eof:u32@20}.
 effect(mmap, read)
+/// Reads one chunk from fd during ctx read loop.
 fn k_ctx_read_step(acc:int, i:int, ctx:int) -> int =
   let total = k_get_u32_le(ctx, 16) in
   let off = k_get_u32_le(ctx, 4) in
@@ -471,6 +473,7 @@ fn k_ctx_read_step(acc:int, i:int, ctx:int) -> int =
 
 /// Writes len bytes from buf to fd using 24-byte scratch ctx and k_ctx_write_step (up to 16 iterations).
 effect(mmap, write)
+/// Writes full buffer len bytes to fd using ctx scratch.
 fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
@@ -481,6 +484,7 @@ fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
 
 /// Reads up to len bytes from fd into buf using 24-byte scratch ctx and k_ctx_read_step (up to 16 iterations).
 effect(mmap, read)
+/// Reads exact buffer len bytes from fd using ctx scratch.
 fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
@@ -491,6 +495,7 @@ fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
 
 /// Opens a 127.0.0.1 ephemeral TCP listener socket, stores fd in fd_slot, updates addr_ptr/alen_ptr via getsockname. Returns 1 on success, 0 on error.
 effect(mmap, net_tcp)
+/// Opens and binds a loopback TCP server socket.
 fn k_tcp_srv_open_lo(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
   let _z0 = k_put_u64_le(addr_ptr, 0, 0) in
   let _z1 = k_put_u64_le(addr_ptr, 8, 0) in
@@ -508,6 +513,7 @@ fn k_tcp_srv_open_lo(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
 
 /// Connects TCP to addr_ptr, sends 24-byte request from cbuf, reads 20-byte response into cbuf+64, copies 5 u32 words to out_ptr. Returns word 0 (or 999 on short read).
 effect(mmap, net_tcp, write, read, close)
+/// Sends a 24-byte TCP RPC request and reads a 20-byte response.
 fn k_tcp_rpc_send_24_20(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr_ptr, 16) : (0 - 1) in
@@ -524,6 +530,7 @@ fn k_tcp_rpc_send_24_20(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
 
 /// Copy one CLI argv pointer (index i+1) into argv[(i+4)*8] for iterate().
 effect(mmap)
+/// Copies one argument byte in the k_copy_arg loop.
 fn k_copy_arg_step(acc:int, i:int, st:int) -> int =
   let argc = k_get_u64_le(st, 0) in
   let argv = k_get_u64_le(st, 8) in

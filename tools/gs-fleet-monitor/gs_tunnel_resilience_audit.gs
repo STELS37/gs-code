@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs
 // Permanent pure-GS zero-libc fleet resilience auditor (replaces Python audit_tunnel_resilience.py).
 // Scans /etc/systemd/system/ via sys_getdents64 + sys_openat/sys_read.
@@ -588,21 +589,6 @@ effect(mmap) fn cl_s_is_dir(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440)
 /// Return 1 if stat mode indicates a regular file.
 effect(mmap) fn cl_s_is_reg(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 32768 ? 1 : 0;
 
-/// Parse cleanup-logs subcommand CLI arguments.
-effect(mmap, fork, execve, wait4, exit_group) fn cl_run_argv(bin:int, argv:int, envp:int, wstat:int) -> int =
-  let z = buf_set_u64(wstat, 0, 0) in let pid = sys_fork() in
-  pid < 0 ? (1 + (z & 0)) : (
-    pid == 0 ? (
-      let er = sys_execve(bin, argv, envp) in
-      sys_exit(er < 0 ? 127 : 126)
-    ) : (
-      let wr = sys_wait4(pid, wstat, 0, 0) in
-      wr < 0 ? (1 + (z & 0)) : (
-        let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
-        (sig != 0 ? 128 + sig : ec) + (z & 0)
-      )
-    )
-  );
 
 /// Parse one option token in cleanup-logs mode.
 effect(mmap) fn cl_parse_step(cl:int, _k:int, _u:int) -> int =
@@ -690,7 +676,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
                   tr_sb(cl + 896, 16, 99) + tr_sb(cl + 896, 17, 116) + tr_sb(cl + 896, 18, 108) + tr_sb(cl + 896, 19, 0) +
                   buf_set_u64(cl + 960, 0, 7887339392106638637) + buf_set_u64(cl + 960, 8, 5129948956606427949) + tr_sb(cl + 960, 16, 0) +
                   buf_set_u64(cl + 144, 0, 0) + buf_set_u64(cl + 768, 0, cl + 896) + buf_set_u64(cl + 768, 8, cl + 960) + buf_set_u64(cl + 768, 16, 0) in
-        cl_run_argv(cl + 896 + (_j0 & 0), cl + 768, cl + 144, cl + 136)
+        bslice_run_argv(cl + 896 + (_j0 & 0), cl + 768, cl + 144, cl + 136)
       ) : 0 in
       let b = cl + 1152 in
       let _w1 = sys_write(1, "deleted_count=", 14) in

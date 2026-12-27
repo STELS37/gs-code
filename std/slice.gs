@@ -998,6 +998,7 @@ fn bslice_run_ctx_simple(ctx:int) -> int =
 
 /// Fork/exec a command described by ctx (optional stdin pipe, chdir, envp override), storing stdout+stderr bytes and exit code at ctx[96]/ctx[104].
 effect(proc, mem, fs_ro, fs_rw)
+/// Runs command context with full stdin/stdout/stderr capture.
 fn bslice_run_ctx_full(ctx:int) -> int =
   let st = bslice_get_u64_le(ctx, 8) in
   let pfd = bslice_get_u64_le(ctx, 16) in
@@ -1627,3 +1628,16 @@ effect(openat, read, close, mmap) fn bslice_rw_chk_iface_raw(pbuf:int, tbuf:int,
     (let n = sys_read(fd, tbuf, 64) in
      let _c = sys_close(fd) in
      n > 0 ? 1 : (0 + (_c & 0)))));
+
+/// Fork/execve argv directly and return exit code (or 128+sig on signal).
+effect(mmap, fork, execve, wait4, exit_group) fn bslice_run_argv(bin:int, argv:int, envp:int, wstat:int) -> int =
+  let z = buf_set_u64(wstat, 0, 0) in let pid = sys_fork() in
+  pid < 0 ? (1 + (z & 0)) : (
+    pid == 0 ? (
+      let er = sys_execve(bin, argv, envp) in
+      sys_exit(er < 0 ? 127 : 126)
+    ) : (
+      let wr = sys_wait4(pid, wstat, 0, 0) in
+      wr < 0 ? (1 + (z & 0)) : (
+        let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
+        (sig != 0 ? 128 + sig : ec) + (z & 0))));
