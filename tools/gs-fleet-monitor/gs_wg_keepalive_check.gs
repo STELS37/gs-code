@@ -4677,11 +4677,301 @@ effect(fs_rw) fn wgk_run_pn_gate(ac: int) -> int =
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_pn_exec(scrp, prmp, rbuf + _dep);
 
+
+/// Match --emerg-ingress-gate CLI flag.
+fn wgk_is_ei_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 101 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 116 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 0) ? 1 : 0;
+
+/// Match --emerg-ingress-gate-selftest CLI flag.
+fn wgk_is_ei_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 101 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 116 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 45 && (cli_argv_byte(idx, 21) & 255) == 115 && (cli_argv_byte(idx, 22) & 255) == 101 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 102 && (cli_argv_byte(idx, 25) & 255) == 116 && (cli_argv_byte(idx, 26) & 255) == 101 && (cli_argv_byte(idx, 27) & 255) == 115 && (cli_argv_byte(idx, 28) & 255) == 116 && (cli_argv_byte(idx, 29) & 255) == 0) ? 1 : 0;
+
+/// Match --server-cfg CLI flag.
+fn wgk_is_ei_cfg_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 102 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
+
+/// Match --sharelink CLI flag.
+fn wgk_is_ei_shl_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 104 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 107 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Write default path /etc/myvpn/topology.json.
+effect(fs_rw) fn wgk_write_default_ei_topo(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 101) +
+  wgk_sb(p, 2, 116) +
+  wgk_sb(p, 3, 99) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 109) +
+  wgk_sb(p, 6, 121) +
+  wgk_sb(p, 7, 118) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 47) +
+  wgk_sb(p, 11, 116) +
+  wgk_sb(p, 12, 111) +
+  wgk_sb(p, 13, 112) +
+  wgk_sb(p, 14, 111) +
+  wgk_sb(p, 15, 108) +
+  wgk_sb(p, 16, 111) +
+  wgk_sb(p, 17, 103) +
+  wgk_sb(p, 18, 121) +
+  wgk_sb(p, 19, 46) +
+  wgk_sb(p, 20, 106) +
+  wgk_sb(p, 21, 115) +
+  wgk_sb(p, 22, 111) +
+  wgk_sb(p, 23, 110) +
+  wgk_sb(p, 24, 0) in
+  24 + (_w & 0);
+
+/// Write default path /opt/cfvpn/reality-server.json.
+effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 111) +
+  wgk_sb(p, 2, 112) +
+  wgk_sb(p, 3, 116) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 99) +
+  wgk_sb(p, 6, 102) +
+  wgk_sb(p, 7, 118) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 47) +
+  wgk_sb(p, 11, 114) +
+  wgk_sb(p, 12, 101) +
+  wgk_sb(p, 13, 97) +
+  wgk_sb(p, 14, 108) +
+  wgk_sb(p, 15, 105) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 121) +
+  wgk_sb(p, 18, 45) +
+  wgk_sb(p, 19, 115) +
+  wgk_sb(p, 20, 101) +
+  wgk_sb(p, 21, 114) +
+  wgk_sb(p, 22, 118) +
+  wgk_sb(p, 23, 101) +
+  wgk_sb(p, 24, 114) +
+  wgk_sb(p, 25, 46) +
+  wgk_sb(p, 26, 106) +
+  wgk_sb(p, 27, 115) +
+  wgk_sb(p, 28, 111) +
+  wgk_sb(p, 29, 110) +
+  wgk_sb(p, 30, 0) in
+  30 + (_w & 0);
+
+/// Write default path /opt/cfvpn/reality-grpc-sharelink-de2.txt.
+effect(fs_rw) fn wgk_write_default_ei_shl(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 111) +
+  wgk_sb(p, 2, 112) +
+  wgk_sb(p, 3, 116) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 99) +
+  wgk_sb(p, 6, 102) +
+  wgk_sb(p, 7, 118) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 47) +
+  wgk_sb(p, 11, 114) +
+  wgk_sb(p, 12, 101) +
+  wgk_sb(p, 13, 97) +
+  wgk_sb(p, 14, 108) +
+  wgk_sb(p, 15, 105) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 121) +
+  wgk_sb(p, 18, 45) +
+  wgk_sb(p, 19, 103) +
+  wgk_sb(p, 20, 114) +
+  wgk_sb(p, 21, 112) +
+  wgk_sb(p, 22, 99) +
+  wgk_sb(p, 23, 45) +
+  wgk_sb(p, 24, 115) +
+  wgk_sb(p, 25, 104) +
+  wgk_sb(p, 26, 97) +
+  wgk_sb(p, 27, 114) +
+  wgk_sb(p, 28, 101) +
+  wgk_sb(p, 29, 108) +
+  wgk_sb(p, 30, 105) +
+  wgk_sb(p, 31, 110) +
+  wgk_sb(p, 32, 107) +
+  wgk_sb(p, 33, 45) +
+  wgk_sb(p, 34, 100) +
+  wgk_sb(p, 35, 101) +
+  wgk_sb(p, 36, 50) +
+  wgk_sb(p, 37, 46) +
+  wgk_sb(p, 38, 116) +
+  wgk_sb(p, 39, 120) +
+  wgk_sb(p, 40, 116) +
+  wgk_sb(p, 41, 0) in
+  41 + (_w & 0);
+
+/// Write default path /var/lib/myvpn/emergency-ingresses.json.
+effect(fs_rw) fn wgk_write_default_ei_st(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 118) +
+  wgk_sb(p, 2, 97) +
+  wgk_sb(p, 3, 114) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 108) +
+  wgk_sb(p, 6, 105) +
+  wgk_sb(p, 7, 98) +
+  wgk_sb(p, 8, 47) +
+  wgk_sb(p, 9, 109) +
+  wgk_sb(p, 10, 121) +
+  wgk_sb(p, 11, 118) +
+  wgk_sb(p, 12, 112) +
+  wgk_sb(p, 13, 110) +
+  wgk_sb(p, 14, 47) +
+  wgk_sb(p, 15, 101) +
+  wgk_sb(p, 16, 109) +
+  wgk_sb(p, 17, 101) +
+  wgk_sb(p, 18, 114) +
+  wgk_sb(p, 19, 103) +
+  wgk_sb(p, 20, 101) +
+  wgk_sb(p, 21, 110) +
+  wgk_sb(p, 22, 99) +
+  wgk_sb(p, 23, 121) +
+  wgk_sb(p, 24, 45) +
+  wgk_sb(p, 25, 105) +
+  wgk_sb(p, 26, 110) +
+  wgk_sb(p, 27, 103) +
+  wgk_sb(p, 28, 114) +
+  wgk_sb(p, 29, 101) +
+  wgk_sb(p, 30, 115) +
+  wgk_sb(p, 31, 115) +
+  wgk_sb(p, 32, 101) +
+  wgk_sb(p, 33, 115) +
+  wgk_sb(p, 34, 46) +
+  wgk_sb(p, 35, 106) +
+  wgk_sb(p, 36, 115) +
+  wgk_sb(p, 37, 111) +
+  wgk_sb(p, 38, 110) +
+  wgk_sb(p, 39, 0) in
+  39 + (_w & 0);
+
+/// Self-test for --emerg-ingress-gate helpers (6/6).
+effect(fs_rw) fn wgk_run_ei_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let l1 = wgk_write_default_ei_topo(b) in
+  let l2 = wgk_write_default_ei_cfg(b + 512) in
+  let l3 = wgk_write_default_ei_shl(b + 1024) in
+  let l4 = wgk_write_default_ei_st(b + 1536) in
+  let t1 = (l1 == 24 && wgk_ub(b, 0) == 47 && wgk_ub(b, 23) == 110 && wgk_ub(b, 24) == 0) ? 1 : 0 in
+  let t2 = (l2 == 30 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 29) == 110 && wgk_ub(b + 512, 30) == 0) ? 1 : 0 in
+  let t3 = (l3 == 41 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 40) == 116 && wgk_ub(b + 1024, 41) == 0) ? 1 : 0 in
+  let t4 = (l4 == 39 && wgk_ub(b + 1536, 0) == 47 && wgk_ub(b + 1536, 38) == 110 && wgk_ub(b + 1536, 39) == 0) ? 1 : 0 in
+  let t5 = (wgk_wf_classify_fd(3) == 1 && wgk_wf_classify_fd(0 - 2) == 0 && wgk_wf_classify_fd(0 - 40) == 2 && wgk_wf_classify_fd(0 - 13) == 2) ? 1 : 0 in
+  let _s0 = wgk_sb(b + 2048, 0, 118) in
+  let t6 = (wgk_wf_state_ok(b + 2048, 1) == 1 && wgk_wf_state_ok(b + 2048, 0) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + (_s0 & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_EMERG_INGRESS_GATE_SELFTEST=PASS 6/6\n", 40) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_EMERG_INGRESS_GATE_SELFTEST=FAIL\n", 36) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --emerg-ingress-gate read-only check on NUL-terminated non-secret inputs.
+effect(fs_rw) fn wgk_ei_exec(topop: int, cfgp: int, shlp: int, statep: int, rbuf: int, st: int) -> int =
+  let c1 = wgk_pa_check_req_json(topop, rbuf, st) in
+  (c1 == 2) ? (
+    let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (c1 != 0) ? (
+      let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in
+      sys_exit(3 + (o & 0))
+    ) : (
+      let c2 = wgk_pa_check_req_json(cfgp, rbuf, st) in
+      (c2 == 2) ? (
+        let o = sys_write(2, "status=error reason=server_cfg_open_failed\n", 43) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        (c2 != 0) ? (
+          let o = sys_write(2, "status=error reason=server_cfg_invalid\n", 39) in
+          sys_exit(3 + (o & 0))
+        ) : (
+          let c3 = wgk_wf_check_iface(shlp, rbuf) in
+          (c3 != 0) ? (
+            let o = sys_write(2, "status=error reason=sharelink_open_failed\n", 42) in
+            sys_exit(2 + (o & 0))
+          ) : (
+            let c4 = wgk_pa_check_req_json(statep, rbuf, st) in
+            (c4 == 2) ? (
+              let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in
+              sys_exit(2 + (o & 0))
+            ) : (
+              (c4 != 0) ? (
+                let o = sys_write(2, "status=error reason=state_invalid\n", 34) in
+                sys_exit(3 + (o & 0))
+              ) : (
+                let o = sys_write(1, "status=ok executed=false reason=emerg_ingress_inputs_ready\n", 59) in
+                sys_exit(0 + (o & 0))
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --emerg-ingress-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ei_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let topop = b in
+  let cfgp = b + 512 in
+  let shlp = b + 1024 in
+  let statep = b + 1536 in
+  let st = b + 2048 in
+  let rbuf = b + 4096 in
+  let _d0 = wgk_write_default_ei_topo(topop) in
+  let _d1 = wgk_write_default_ei_cfg(cfgp) in
+  let _d2 = wgk_write_default_ei_shl(shlp) in
+  let _d3 = wgk_write_default_ei_st(statep) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) + wgk_s32(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 152) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_topology_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(topop, st, i + 1) in
+        (cp > 0 && wgk_ub(topop, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 152, 1)
+      ) : (
+        (wgk_is_ei_cfg_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(cfgp, st, i + 1) in
+          (cp > 0 && wgk_ub(cfgp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 152, 1)
+        ) : (
+          (wgk_is_ei_shl_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(shlp, st, i + 1) in
+            (cp > 0 && wgk_ub(shlp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 152, 1)
+          ) : (
+            (wgk_is_state_flag(i) == 1 && wgk_g32(st, 148) == 0 && i + 1 < ac) ? (
+              let cp = wgk_copy_argv(statep, st, i + 1) in
+              (cp > 0 && wgk_ub(statep, 0) == 47) ? (
+                wgk_s32(st, 148, 1) + wgk_s32(st, 128, i + 2)
+              ) : wgk_s32(st, 152, 1)
+            ) : wgk_s32(st, 152, 1)
+          )
+        )
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _d2 + _d3 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 152) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_ei_exec(topop, cfgp, shlp, statep, rbuf + _dep, st);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest]\n", 1422) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest]\n", 1561) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -4714,4 +5004,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_ap_gate(1) == 1) ? wgk_run_ap_gate(ac) :
   (ac == 2 && wgk_is_pn_selftest(1) == 1) ? wgk_run_pn_selftest() :
   (ac >= 2 && wgk_is_pn_gate(1) == 1) ? wgk_run_pn_gate(ac) :
+  (ac == 2 && wgk_is_ei_selftest(1) == 1) ? wgk_run_ei_selftest() :
+  (ac >= 2 && wgk_is_ei_gate(1) == 1) ? wgk_run_ei_gate(ac) :
   wgk_emit_invalid();
