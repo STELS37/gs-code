@@ -369,6 +369,207 @@ effect(mmap) fn dr_ident_len_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Execute one iteration step for dtab insert.
+effect(mmap) fn dr_dtab_insert_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? 1 : (
+    let dtab = buf_u64(cfg, 0) in
+    let idx = (buf_u64(cfg, 8) + i) & 32767 in
+    let slot = dtab + idx * 16 in
+    let sl = buf_u64(slot, 8) in
+    sl == 0 ? (
+      let u = buf_set_u64(slot, 0, buf_u64(cfg, 16)) + buf_set_u64(slot, 8, buf_u64(cfg, 24)) in
+      1 + (u & 0)
+    ) : (
+      buf_u64(slot, 0) == buf_u64(cfg, 16) && sl == buf_u64(cfg, 24) ? 1 : 0
+    )
+  );
+
+/// Insert a locally defined symbol hash and length into dtab.
+effect(mmap) fn dr_dtab_insert(dcfg:int, sptr:int, slen:int) -> int =
+  let h = iterate(dr_fnv_slice_step, slen, 2166136261, sptr) in
+  let ic = dcfg + 128 in
+  let u = buf_set_u64(ic, 0, buf_u64(dcfg, 32)) + buf_set_u64(ic, 8, h & 32767) +
+          buf_set_u64(ic, 16, h) + buf_set_u64(ic, 24, slen) in
+  iterate(dr_dtab_insert_step, 32, 0, ic) + (u & 0);
+
+/// Execute one iteration step for dtab lookup.
+effect(mmap) fn dr_dtab_has_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let dtab = buf_u64(cfg, 0) in
+    let idx = (buf_u64(cfg, 8) + i) & 32767 in
+    let slot = dtab + idx * 16 in
+    let sl = buf_u64(slot, 8) in
+    sl == 0 ? -1 : (
+      buf_u64(slot, 0) == buf_u64(cfg, 16) && sl == buf_u64(cfg, 24) ? 1 : 0
+    )
+  );
+
+/// Check whether a symbol hash and length are present in dtab.
+effect(mmap) fn dr_dtab_has(scfg:int, sptr:int, slen:int) -> int =
+  let dtab = buf_u64(scfg, 72) in
+  dtab == 0 ? 0 : (
+    let h = iterate(dr_fnv_slice_step, slen, 2166136261, sptr) in
+    let lc = scfg + 192 in
+    let u = buf_set_u64(lc, 0, dtab) + buf_set_u64(lc, 8, h & 32767) +
+            buf_set_u64(lc, 16, h) + buf_set_u64(lc, 24, slen) in
+    let r = iterate(dr_dtab_has_step, 32, 0, lc) in
+    (r > 0 ? 1 : 0) + (u & 0)
+  );
+
+/// Check whether byte c is ASCII whitespace.
+fn dr_is_ws(c:int) -> int = c == 32 || c == 9 || c == 10 || c == 13 ? 1 : 0;
+
+/// Execute one iteration step to skip ASCII whitespace.
+effect(mmap) fn dr_skip_ws_step(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let p = buf_u64(cfg, 8) + i in
+    p >= buf_u64(cfg, 16) ? i : (
+      dr_is_ws(buf_byte(buf_u64(cfg, 0), p)) == 0 ? i : -1
+    )
+  );
+
+/// Execute one iteration step to mark an already-imported module in mtab.
+effect(mmap) fn dr_mark_imp_mod_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let mtab = buf_u64(cfg, 0) in
+    let mstr = buf_u64(cfg, 8) in
+    let pbuf = buf_u64(cfg, 16) in
+    let plen = buf_u64(cfg, 24) in
+    let me = mtab + i * 32 in
+    let mo = buf_u64(me, 0) in
+    let ml = buf_u64(me, 8) in
+    ml == plen && dr_eq_bytes(mstr + mo, pbuf, plen, cfg + 32) == 1 ? (
+      let u = buf_set_u64(me, 16, 2) in
+      1 + (u & 0)
+    ) : 0
+  );
+
+/// Execute one iteration step to collect local fn definitions and imported paths.
+effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
+  let len = buf_u64(dcfg, 8) in
+  let pos = buf_u64(dcfg, 16) in
+  pos >= len ? acc : (
+    let buf = buf_u64(dcfg, 0) in
+    let mode = buf_u64(dcfg, 48) in
+    let c = buf_byte(buf, pos) in
+    let c1 = pos + 1 < len ? buf_byte(buf, pos + 1) : 0 in
+    mode == 1 ? (
+      let nl = dr_find_char(buf, pos, len, 10, dcfg + 256) in
+      let u = buf_set_u64(dcfg, 16, nl < len ? nl + 1 : len) + buf_set_u64(dcfg, 48, 0) in
+      acc + (u & 0)
+    ) : mode == 3 ? (
+      c == 42 && c1 == 47 ? (
+        let u = buf_set_u64(dcfg, 16, pos + 2) + buf_set_u64(dcfg, 48, 0) in
+        acc + (u & 0)
+      ) : (
+        let u = buf_set_u64(dcfg, 16, pos + 1) in
+        acc + (u & 0)
+      )
+    ) : mode == 2 ? (
+      c == 92 && pos + 1 < len ? (
+        let u = buf_set_u64(dcfg, 16, pos + 2) in
+        acc + (u & 0)
+      ) : c == 34 ? (
+        let u = buf_set_u64(dcfg, 16, pos + 1) + buf_set_u64(dcfg, 48, 0) in
+        acc + (u & 0)
+      ) : (
+        let u = buf_set_u64(dcfg, 16, pos + 1) in
+        acc + (u & 0)
+      )
+    ) : (
+      c == 47 && c1 == 47 ? (
+        let u = buf_set_u64(dcfg, 16, pos + 2) + buf_set_u64(dcfg, 48, 1) in
+        acc + (u & 0)
+      ) : c == 47 && c1 == 42 ? (
+        let u = buf_set_u64(dcfg, 16, pos + 2) + buf_set_u64(dcfg, 48, 3) in
+        acc + (u & 0)
+      ) : c == 34 ? (
+        let u = buf_set_u64(dcfg, 16, pos + 1) + buf_set_u64(dcfg, 48, 2) in
+        acc + (u & 0)
+      ) : c == 102 && c1 == 110 && pos + 2 < len && dr_is_ws(buf_byte(buf, pos + 2)) == 1 && (pos == 0 || dr_is_id(buf_byte(buf, pos - 1)) == 0) ? (
+        let wc = dcfg + 256 in
+        let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, pos + 2) + buf_set_u64(wc, 16, len) in
+        let remw = len - (pos + 2) in
+        let ws = iterate(dr_skip_ws_step, remw > 64 ? 64 : remw, -1, wc) in
+        let np = ws >= 0 ? pos + 2 + ws : len in
+        let ui = np < len && dr_is_id_start(buf_byte(buf, np)) == 1 ? (
+          let u2 = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, np) + buf_set_u64(wc, 16, len) in
+          let rem = len - np in
+          let cap = rem > 128 ? 128 : rem in
+          let il = iterate(dr_ident_len_step, cap, -1, wc) in
+          let idlen = il >= 0 ? il : cap in
+          let ins = idlen >= 3 ? dr_dtab_insert(dcfg, buf + np, idlen) : 0 in
+          let up = buf_set_u64(dcfg, 16, np + idlen) in
+          u2 + ins + up
+        ) : buf_set_u64(dcfg, 16, pos + 2) in
+        acc + ((uw + ui) & 0)
+      ) : buf_u64(dcfg, 56) != 0 && c == 105 && pos + 7 < len &&
+          buf_byte(buf, pos + 1) == 109 && buf_byte(buf, pos + 2) == 112 &&
+          buf_byte(buf, pos + 3) == 111 && buf_byte(buf, pos + 4) == 114 &&
+          buf_byte(buf, pos + 5) == 116 && dr_is_ws(buf_byte(buf, pos + 6)) == 1 &&
+          (pos == 0 || dr_is_id(buf_byte(buf, pos - 1)) == 0) ? (
+        let wc = dcfg + 256 in
+        let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, pos + 6) + buf_set_u64(wc, 16, len) in
+        let remw = len - (pos + 6) in
+        let ws = iterate(dr_skip_ws_step, remw > 64 ? 64 : remw, -1, wc) in
+        let qp = ws >= 0 ? pos + 6 + ws : len in
+        let ui = qp < len && buf_byte(buf, qp) == 34 ? (
+          let ps = qp + 1 in
+          let pe = dr_find_char(buf, ps, len, 34, dcfg + 256) in
+          let pl = pe - ps in
+          let ic = buf_u64(dcfg, 64) in
+          let um = pl > 0 && pl < 250 && ic < 32 ? (
+            let lst = buf_u64(dcfg, 56) in
+            let le = lst + ic * 16 in
+            buf_set_u64(le, 0, ps) + buf_set_u64(le, 8, pl) + buf_set_u64(dcfg, 64, ic + 1)
+          ) : 0 in
+          let up = buf_set_u64(dcfg, 16, pe < len ? pe + 1 : len) in
+          um + up
+        ) : buf_set_u64(dcfg, 16, pos + 6) in
+        acc + ((uw + ui) & 0)
+      ) : (
+        let u = buf_set_u64(dcfg, 16, pos + 1) in
+        acc + (u & 0)
+      )
+    )
+  );
+
+/// Execute one iteration step to copy a NUL-terminated path into dst.
+effect(mmap) fn dr_copy_cpath_step(acc:int, i:int, cfg:int) -> int =
+  let u = buf_set_byte(buf_u64(cfg, 0), i, buf_byte(buf_u64(cfg, 8), i)) in
+  acc + (u & 0);
+
+/// Execute one iteration step to scan each imported file for local fn defs and mark it already imported.
+effect(mmap) fn dr_scan_imp_step(acc:int, i:int, cfg:int) -> int =
+  let mc = buf_u64(cfg, 0) in
+  let lst = buf_u64(cfg, 8) in
+  let sbuf = buf_u64(cfg, 16) in
+  let mtab = buf_u64(cfg, 24) in
+  let mstr = buf_u64(cfg, 32) in
+  let dtab = buf_u64(cfg, 40) in
+  let pbuf = buf_u64(cfg, 48) in
+  let rcfg = cfg + 64 in
+  let sub = cfg + 128 in
+  let le = lst + i * 16 in
+  let ps = buf_u64(le, 0) in
+  let pl = buf_u64(le, 8) in
+  let ccfg = cfg + 640 in
+  let uc = buf_set_u64(ccfg, 0, pbuf) + buf_set_u64(ccfg, 8, sbuf + ps) in
+  let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(pbuf, pl, 0) in
+  let mcfg = cfg + 672 in
+  let um0 = buf_set_u64(mcfg, 0, mtab) + buf_set_u64(mcfg, 8, mstr) +
+            buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
+  let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
+  let rn = dr_read_all(pbuf, 1048576, rcfg) in
+  let us = rn > 0 ? (
+    let ibuf = buf_u64(rcfg, 8) in
+    let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
+             buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
+             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, 0) + buf_set_u64(sub, 64, 0) in
+    u0 + iterate(dr_scan_defs_step, rn + 1, 0, sub)
+  ) : 0 in
+  acc + ((uc + cp + um0 + mk + us) & 0);
+
 /// Execute one iteration step for scan src.
 effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
   let len = buf_u64(scfg, 8) in
@@ -417,7 +618,7 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
         let cap = rem > 128 ? 128 : rem in
         let il = iterate(dr_ident_len_step, cap, -1, ic) in
         let idlen = il >= 0 ? il : cap in
-        let hit = idlen >= 3 ? dr_ht_lookup(scfg, buf + pos, idlen) : 0 in
+        let hit = idlen >= 3 && dr_dtab_has(scfg, buf + pos, idlen) == 0 ? dr_ht_lookup(scfg, buf + pos, idlen) : 0 in
         let um = hit > 0 ? (
           let midx = hit - 1 in
           let mtab = buf_u64(scfg, 40) in
@@ -425,9 +626,11 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
           let me = mtab + midx * 32 in
           let mo = buf_u64(me, 0) in
           let ml = buf_u64(me, 8) in
-          buf_set_u64(me, 16, 1) +
-          (abuf != 0 && dr_is_slice_mod(abuf, mo, ml) == 1 ? buf_set_u64(scfg, 56, 1) : 0) +
-          (abuf != 0 && dr_is_sha_mod(abuf, mo, ml) == 1 ? buf_set_u64(scfg, 64, 1) : 0)
+          buf_u64(me, 16) == 2 ? 0 : (
+            buf_set_u64(me, 16, 1) +
+            (abuf != 0 && dr_is_slice_mod(abuf, mo, ml) == 1 ? buf_set_u64(scfg, 56, 1) : 0) +
+            (abuf != 0 && dr_is_sha_mod(abuf, mo, ml) == 1 ? buf_set_u64(scfg, 64, 1) : 0)
+          )
         ) : 0 in
         let up = buf_set_u64(scfg, 16, pos + idlen) in
         acc + ((ui + um + up) & 0)
@@ -439,7 +642,7 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
   );
 
 /// Execute one iteration step for count used.
-effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) != 0 ? 1 : 0);
+effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) == 1 ? 1 : 0);
 
 /// Execute one iteration step for copy.
 effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
@@ -452,7 +655,7 @@ effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
   let mtab = buf_u64(ecfg, 0) in
   let me = mtab + i * 32 in
-  buf_u64(me, 16) == 0 ? pos : (
+  buf_u64(me, 16) != 1 ? pos : (
     let ob = buf_u64(ecfg, 8) in
     let abuf = buf_u64(ecfg, 16) in
     let mo = buf_u64(me, 0) in
@@ -946,13 +1149,30 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let mc_hit = (st_ok == 1 && tsz > 0) ? dr_cache_load_v2(cpath, tsz, tms, tmns, tino, chdr, ccfg) : 0 in
       let atl_cfg = mem + 16384 in
       let an = mc_hit > 0 ? tsz : (st_ok == 1 ? dr_read_all(idx_path, 8388608, atl_cfg) : 0) in
+      let dtab = mem + 1048576 in
+      let ilst = mem + 1572864 in
+      let dcfg = mem + 1573888 in
+      let icfg2 = mem + 1574912 in
+      let ipbuf = mem + 1575936 in
       let mc = mc_hit > 0 ? (
+        let zd = iterate(dr_zero_u64_step, 65536, 0, dtab) in
+        let ud = buf_set_u64(dcfg, 0, buf) + buf_set_u64(dcfg, 8, n) +
+                 buf_set_u64(dcfg, 16, 0) + buf_set_u64(dcfg, 32, dtab) +
+                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, ilst) + buf_set_u64(dcfg, 64, 0) in
+        let udx = iterate(dr_scan_defs_step, n + 1, 0, dcfg) in
+        let icnt = buf_u64(dcfg, 64) in
+        let uic = buf_set_u64(icfg2, 0, mc_hit) + buf_set_u64(icfg2, 8, ilst) +
+                  buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
+                  buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
+                  buf_set_u64(icfg2, 48, ipbuf) in
+        let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
                  buf_set_u64(scfg, 32, htab) + buf_set_u64(scfg, 40, mtab) +
-                 buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) + buf_set_u64(scfg, 64, 0) in
+                 buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) + buf_set_u64(scfg, 64, 0) +
+                 buf_set_u64(scfg, 72, dtab) in
         let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) in
-        mc_hit + ((us + ux) & 0)
+        mc_hit + ((zd + ud + udx + uic + uix + us + ux) & 0)
       ) : (an > 0 ? (
         let abuf = buf_u64(atl_cfg, 8) in
         let th = dr_fnv64_fast(abuf, an) in
@@ -966,11 +1186,23 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let upk = buf_set_u64(pcfg, 0, mtab) + buf_set_u64(pcfg, 8, abuf) + buf_set_u64(pcfg, 16, mstr) in
         let pm = m > 0 ? iterate(dr_pack_mstr_step, m, 0, pcfg) : 0 in
         let sv = dr_cache_save_v2(cpath, an, tms, tmns, tino, m, chdr, ccfg) + (th & 0) in
+        let zd = iterate(dr_zero_u64_step, 65536, 0, dtab) in
+        let ud = buf_set_u64(dcfg, 0, buf) + buf_set_u64(dcfg, 8, n) +
+                 buf_set_u64(dcfg, 16, 0) + buf_set_u64(dcfg, 32, dtab) +
+                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, ilst) + buf_set_u64(dcfg, 64, 0) in
+        let udx = iterate(dr_scan_defs_step, n + 1, 0, dcfg) in
+        let icnt = buf_u64(dcfg, 64) in
+        let uic = buf_set_u64(icfg2, 0, m) + buf_set_u64(icfg2, 8, ilst) +
+                  buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
+                  buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
+                  buf_set_u64(icfg2, 48, ipbuf) in
+        let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
                  buf_set_u64(scfg, 32, htab) + buf_set_u64(scfg, 40, mtab) +
-                 buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) + buf_set_u64(scfg, 64, 0) in
-        let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) in
+                 buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) + buf_set_u64(scfg, 64, 0) +
+                 buf_set_u64(scfg, 72, dtab) in
+        let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) + ((zd + ud + udx + uic + uix) & 0) in
         m + ((ui + up + upk + pm + sv + us + ux) & 0)
       ) : 0) in
       let ndeps = mc > 0 ? iterate(dr_count_used_step, mc, 0, mtab) : 0 in
