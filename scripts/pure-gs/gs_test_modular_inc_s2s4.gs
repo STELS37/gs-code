@@ -120,29 +120,14 @@ fn w29_test_modul_k_memset(dst:int, off:int, val:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(w29_test_modul_k_memset_s, n, dst + off, val) & 0);
 
 effect(mmap)
-/// W29 test modul k memcpy s (dst, i, src) -> int.
-fn w29_test_modul_k_memcpy_s(dst:int, i:int, src:int) -> int =
-  let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
-
-effect(mmap)
 /// W29 test modul k memcpy (dst, doff, src, soff, n) -> int.
 fn w29_test_modul_k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(w29_test_modul_k_memcpy_s, n, dst + doff, src + soff) & 0);
-
-effect(mmap)
-/// W29 test modul k memeq s (a, i, scr) -> int.
-fn w29_test_modul_k_memeq_s(a:int, i:int, scr:int) -> int =
-  let b = w29_test_modul_k_get_u64_le(scr, 8) in
-  let _u = kb(a, i) != kb(b, i) ? w29_test_modul_k_put_u32_le(scr, 0, 0) : 0 in
-  a + (_u & 0);
+  n <= 0 ? 0 : (bslice_copy_n(dst, doff, src, soff, n) & 0);
 
 effect(mmap)
 /// W29 test modul k memeq (a, aoff, b, boff, ...) -> int.
 fn w29_test_modul_k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
-  let _0 = w29_test_modul_k_put_u32_le(scr, 0, 1) in
-  let _1 = w29_test_modul_k_put_u64_le(scr, 8, b + boff) in
-  let _it = n > 0 ? iterate(w29_test_modul_k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
-  w29_test_modul_k_get_u32_le(scr, 0 + (_it & 0));
+  n <= 0 ? 1 : (bslice_cmp_n(a, aoff, b, boff, n) == 0 ? 1 : 0);
 
 effect(mmap)
 /// W29 test modul slice eq (a, b, scr) -> int.
@@ -152,39 +137,14 @@ fn w29_test_modul_slice_eq(a:int, b:int, scr:int) -> int =
   w29_test_modul_k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
 
 effect(mmap)
-/// W29 test modul k cstr len s (buf, i, scr) -> int.
-fn w29_test_modul_k_cstr_len_s(buf:int, i:int, scr:int) -> int =
-  let _u = w29_test_modul_k_get_u32_le(scr, 0) == 1 ? 0 :
-    kb(buf, i) == 0 ? w29_test_modul_k_put_u32_le(scr, 0, 1) :
-    w29_test_modul_k_put_u32_le(scr, 4, w29_test_modul_k_get_u32_le(scr, 4) + 1) in
-  buf + (_u & 0);
-
-effect(mmap)
 /// W29 test modul k cstr len (buf, off, maxn, scr) -> int.
 fn w29_test_modul_k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
-  let _0 = w29_test_modul_k_put_u32_le(scr, 0, 0) in
-  let _1 = w29_test_modul_k_put_u32_le(scr, 4, 0) in
-  let _it = maxn > 0 ? iterate(w29_test_modul_k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
-  w29_test_modul_k_get_u32_le(scr, 4 + (_it & 0));
-
-effect(mmap)
-/// W29 test modul k cstr eq s (a, i, scr) -> int.
-fn w29_test_modul_k_cstr_eq_s(a:int, i:int, scr:int) -> int =
-  let _u = w29_test_modul_k_get_u32_le(scr, 0) != 0 ? 0 :
-    let b = w29_test_modul_k_get_u64_le(scr, 8) in
-    let ca = kb(a, i) in
-    let cb = kb(b, i) in
-    ca != cb ? w29_test_modul_k_put_u32_le(scr, 0, 2) :
-    ca == 0 ? w29_test_modul_k_put_u32_le(scr, 0, 1) : 0 in
-  a + (_u & 0);
+  maxn <= 0 ? 0 : bslice_cstr_len(buf + off, maxn);
 
 effect(mmap)
 /// W29 test modul k cstr eq (a, aoff, b, boff, ...) -> int.
 fn w29_test_modul_k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
-  let _0 = w29_test_modul_k_put_u32_le(scr, 0, 0) in
-  let _1 = w29_test_modul_k_put_u64_le(scr, 8, b + boff) in
-  let _it = maxn > 0 ? iterate(w29_test_modul_k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
-  w29_test_modul_k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
+  maxn <= 0 ? 0 : bslice_cstr_eq(a + aoff, b + boff, maxn);
 
 effect(mmap)
 /// W29 test modul k put cstr s (dst, i, scr) -> int.
