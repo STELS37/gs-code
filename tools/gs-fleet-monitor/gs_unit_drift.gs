@@ -124,35 +124,25 @@ effect(mmap) fn ud_is_false_tok(p:int, o:int, n:int) -> int =
 // 7: RuntimeDirectoryPreserve (24)
 /// Maps a recognized systemd unit key name to its numeric ID.
 effect(mmap) fn ud_key_id(p:int, o:int, n:int) -> int =
-  (n == 12 && ud_cb(p, o) == 69 && ud_cb(p, o + 1) == 120 && ud_cb(p, o + 2) == 101 && ud_cb(p, o + 3) == 99 &&
-   ud_cb(p, o + 4) == 83 && ud_cb(p, o + 5) == 116 && ud_cb(p, o + 6) == 97 && ud_cb(p, o + 7) == 114 &&
+  (n == 12 && buf_u64(p,o)==8241996694563420229 &&
    ud_cb(p, o + 8) == 116 && ud_cb(p, o + 9) == 80 && ud_cb(p, o + 10) == 114 && ud_cb(p, o + 11) == 101) ? 0 :
-  ((n == 9 && ud_cb(p, o) == 69 && ud_cb(p, o + 1) == 120 && ud_cb(p, o + 2) == 101 && ud_cb(p, o + 3) == 99 &&
-    ud_cb(p, o + 4) == 83 && ud_cb(p, o + 5) == 116 && ud_cb(p, o + 6) == 97 && ud_cb(p, o + 7) == 114 &&
+  ((n == 9 && buf_u64(p,o)==8241996694563420229 &&
     ud_cb(p, o + 8) == 116) ? 1 :
-  ((n == 13 && ud_cb(p, o) == 80 && ud_cb(p, o + 1) == 114 && ud_cb(p, o + 2) == 111 && ud_cb(p, o + 3) == 116 &&
-    ud_cb(p, o + 4) == 101 && ud_cb(p, o + 5) == 99 && ud_cb(p, o + 6) == 116 && ud_cb(p, o + 7) == 83 &&
+  ((n == 13 && buf_u64(p,o)==6013540689842762320 &&
     ud_cb(p, o + 8) == 121 && ud_cb(p, o + 9) == 115 && ud_cb(p, o + 10) == 116 && ud_cb(p, o + 11) == 101 &&
     ud_cb(p, o + 12) == 109) ? 2 :
-  ((n == 11 && ud_cb(p, o) == 80 && ud_cb(p, o + 1) == 114 && ud_cb(p, o + 2) == 111 && ud_cb(p, o + 3) == 116 &&
-    ud_cb(p, o + 4) == 101 && ud_cb(p, o + 5) == 99 && ud_cb(p, o + 6) == 116 && ud_cb(p, o + 7) == 72 &&
+  ((n == 11 && buf_u64(p,o)==5220907155425555024 &&
     ud_cb(p, o + 8) == 111 && ud_cb(p, o + 9) == 109 && ud_cb(p, o + 10) == 101) ? 3 :
-  ((n == 14 && ud_cb(p, o) == 82 && ud_cb(p, o + 1) == 101 && ud_cb(p, o + 2) == 97 && ud_cb(p, o + 3) == 100 &&
-    ud_cb(p, o + 4) == 87 && ud_cb(p, o + 5) == 114 && ud_cb(p, o + 6) == 105 && ud_cb(p, o + 7) == 116 &&
+  ((n == 14 && buf_u64(p,o)==8388361500626085202 &&
     ud_cb(p, o + 8) == 101 && ud_cb(p, o + 9) == 80 && ud_cb(p, o + 10) == 97 && ud_cb(p, o + 11) == 116 &&
     ud_cb(p, o + 12) == 104 && ud_cb(p, o + 13) == 115) ? 4 :
-  ((n == 11 && ud_cb(p, o) == 76 && ud_cb(p, o + 1) == 105 && ud_cb(p, o + 2) == 109 && ud_cb(p, o + 3) == 105 &&
-    ud_cb(p, o + 4) == 116 && ud_cb(p, o + 5) == 78 && ud_cb(p, o + 6) == 79 && ud_cb(p, o + 7) == 70 &&
+  ((n == 11 && buf_u64(p,o)==5066354367707048268 &&
     ud_cb(p, o + 8) == 73 && ud_cb(p, o + 9) == 76 && ud_cb(p, o + 10) == 69) ? 5 :
-  ((n == 9 && ud_cb(p, o) == 77 && ud_cb(p, o + 1) == 101 && ud_cb(p, o + 2) == 109 && ud_cb(p, o + 3) == 111 &&
-    ud_cb(p, o + 4) == 114 && ud_cb(p, o + 5) == 121 && ud_cb(p, o + 6) == 77 && ud_cb(p, o + 7) == 97 &&
+  ((n == 9 && buf_u64(p,o)==7011393727288403277 &&
     ud_cb(p, o + 8) == 120) ? 6 :
-  ((n == 24 && ud_cb(p, o) == 82 && ud_cb(p, o + 1) == 117 && ud_cb(p, o + 2) == 110 && ud_cb(p, o + 3) == 116 &&
-    ud_cb(p, o + 4) == 105 && ud_cb(p, o + 5) == 109 && ud_cb(p, o + 6) == 101 && ud_cb(p, o + 7) == 68 &&
-    ud_cb(p, o + 8) == 105 && ud_cb(p, o + 9) == 114 && ud_cb(p, o + 10) == 101 && ud_cb(p, o + 11) == 99 &&
-    ud_cb(p, o + 12) == 116 && ud_cb(p, o + 13) == 111 && ud_cb(p, o + 14) == 114 && ud_cb(p, o + 15) == 121 &&
-    ud_cb(p, o + 16) == 80 && ud_cb(p, o + 17) == 114 && ud_cb(p, o + 18) == 101 && ud_cb(p, o + 19) == 115 &&
-    ud_cb(p, o + 20) == 101 && ud_cb(p, o + 21) == 114 && ud_cb(p, o + 22) == 118 && ud_cb(p, o + 23) == 101) ? 7 :
+  ((n == 24 && buf_u64(p,o)==4928465666919265618 &&
+    buf_u64(p,o+8)==8751179571608777321 &&
+    buf_u64(p,o+16)==7311156825135870544) ? 7 :
   (0 - 1))))))));
 
 // Scan buffer for "argv[]=" starting at off, up to end
@@ -586,8 +576,7 @@ effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
 
 /// Writes "/proc/meminfo\0" into dst.
 effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
-  let _ = ud_put(dst,0,47) + ud_put(dst,1,112) + ud_put(dst,2,114) + ud_put(dst,3,111) +
-          ud_put(dst,4,99) + ud_put(dst,5,47) + ud_put(dst,6,109) + ud_put(dst,7,101) +
+  let _ = (buf_set_u64(dst,0,7308549874410221615)&0) +
           ud_put(dst,8,109) + ud_put(dst,9,105) + ud_put(dst,10,110) + ud_put(dst,11,102) +
           ud_put(dst,12,111) + ud_put(dst,13,0) in
   (_ & 0);
@@ -691,13 +680,13 @@ effect(mmap, write) fn sm_emit_swap_hdr(tmp:int) -> int =
 
 /// Emits the RAM used percentage label and value.
 effect(mmap, write) fn sm_emit_pct_used(tmp:int) -> int =
-  let _ = ud_put(tmp,0,37)+ud_put(tmp,1,32)+ud_put(tmp,2,117)+ud_put(tmp,3,115)+ud_put(tmp,4,101)+ud_put(tmp,5,100)+ud_put(tmp,6,32)+ud_put(tmp,7,40) in
+  let _ = (buf_set_u64(tmp,0,2891421347663388709)&0) in
   ud_emit_b(tmp, 8);
 
 /// Emits the RAM MiB metric prefix.
 effect(mmap, write) fn sm_emit_mib_ram(tmp:int) -> int =
-  let _ = ud_put(tmp,0,32)+ud_put(tmp,1,77)+ud_put(tmp,2,105)+ud_put(tmp,3,66)+ud_put(tmp,4,41)+ud_put(tmp,5,44)+ud_put(tmp,6,32)+ud_put(tmp,7,82)+
-          ud_put(tmp,8,65)+ud_put(tmp,9,77)+ud_put(tmp,10,32)+ud_put(tmp,11,97)+ud_put(tmp,12,118)+ud_put(tmp,13,97)+ud_put(tmp,14,105)+ud_put(tmp,15,108)+
+  let _ = (buf_set_u64(tmp,0,5917778466084310304)&0)+
+          (buf_set_u64(tmp,8,7811882189714378049)&0)+
           ud_put(tmp,16,97)+ud_put(tmp,17,98)+ud_put(tmp,18,108)+ud_put(tmp,19,101)+ud_put(tmp,20,61) in
   ud_emit_b(tmp, 21);
 
@@ -708,14 +697,14 @@ effect(mmap, write) fn sm_emit_mib_nl(tmp:int) -> int =
 
 /// Emits the action= JSON/log prefix for swap/memory checks.
 effect(mmap, write) fn sm_emit_action_prefix(tmp:int) -> int =
-  let _ = ud_put(tmp,0,83)+ud_put(tmp,1,87)+ud_put(tmp,2,65)+ud_put(tmp,3,80)+ud_put(tmp,4,95)+ud_put(tmp,5,77)+ud_put(tmp,6,79)+ud_put(tmp,7,78)+
-          ud_put(tmp,8,73)+ud_put(tmp,9,84)+ud_put(tmp,10,79)+ud_put(tmp,11,82)+ud_put(tmp,12,32)+ud_put(tmp,13,97)+ud_put(tmp,14,99)+ud_put(tmp,15,116)+
+  let _ = (buf_set_u64(tmp,0,5642813929882212179)&0)+
+          (buf_set_u64(tmp,8,8386653722541773897)&0)+
           ud_put(tmp,16,105)+ud_put(tmp,17,111)+ud_put(tmp,18,110)+ud_put(tmp,19,61) in
   ud_emit_b(tmp, 20);
 
 /// Emits the no_swap action status.
 effect(mmap, write) fn sm_emit_act_no_swap(tmp:int) -> int =
-  let _ = ud_put(tmp,0,78)+ud_put(tmp,1,79)+ud_put(tmp,2,95)+ud_put(tmp,3,83)+ud_put(tmp,4,87)+ud_put(tmp,5,65)+ud_put(tmp,6,80)+ud_put(tmp,7,10) in
+  let _ = (buf_set_u64(tmp,0,743165781832847182)&0) in
   ud_emit_b(tmp, 8);
 
 /// Emits the ok action status.
@@ -725,30 +714,30 @@ effect(mmap, write) fn sm_emit_act_ok(tmp:int) -> int =
 
 /// Emits the warn action status.
 effect(mmap, write) fn sm_emit_act_warn(tmp:int) -> int =
-  let _ = ud_put(tmp,0,87)+ud_put(tmp,1,65)+ud_put(tmp,2,82)+ud_put(tmp,3,78)+ud_put(tmp,4,95)+ud_put(tmp,5,78)+ud_put(tmp,6,79)+ud_put(tmp,7,95)+
+  let _ = (buf_set_u64(tmp,0,6867794128006168919)&0)+
           ud_put(tmp,8,82)+ud_put(tmp,9,65)+ud_put(tmp,10,77)+ud_put(tmp,11,10) in
   ud_emit_b(tmp, 12);
 
 /// Emits the reset_dry_run action status.
 effect(mmap, write) fn sm_emit_act_reset_dr(tmp:int, dry_run:int) -> int =
-  let _ = ud_put(tmp,0,82)+ud_put(tmp,1,69)+ud_put(tmp,2,83)+ud_put(tmp,3,69)+ud_put(tmp,4,84)+ud_put(tmp,5,95)+ud_put(tmp,6,69)+ud_put(tmp,7,76)+
-          ud_put(tmp,8,73)+ud_put(tmp,9,71)+ud_put(tmp,10,73)+ud_put(tmp,11,66)+ud_put(tmp,12,76)+ud_put(tmp,13,69)+ud_put(tmp,14,32)+ud_put(tmp,15,100)+
+  let _ = (buf_set_u64(tmp,0,5495903735820535122)&0)+
+          (buf_set_u64(tmp,8,7214842796879464265)&0)+
           ud_put(tmp,16,114)+ud_put(tmp,17,121)+ud_put(tmp,18,95)+ud_put(tmp,19,114)+ud_put(tmp,20,117)+ud_put(tmp,21,110)+ud_put(tmp,22,61)+
           ud_put(tmp,23,dry_run == 1 ? 49 : 48)+ud_put(tmp,24,10) in
   ud_emit_b(tmp, 25);
 
 /// Emits a CLI argument error message for memory-check mode.
 effect(mmap, write) fn sm_emit_err_arg(tmp:int) -> int =
-  let _ = ud_put(tmp,0,69)+ud_put(tmp,1,82)+ud_put(tmp,2,82)+ud_put(tmp,3,32)+ud_put(tmp,4,115)+ud_put(tmp,5,119)+ud_put(tmp,6,97)+ud_put(tmp,7,112)+
-          ud_put(tmp,8,45)+ud_put(tmp,9,109)+ud_put(tmp,10,111)+ud_put(tmp,11,110)+ud_put(tmp,12,105)+ud_put(tmp,13,116)+ud_put(tmp,14,111)+ud_put(tmp,15,114)+
-          ud_put(tmp,16,58)+ud_put(tmp,17,32)+ud_put(tmp,18,98)+ud_put(tmp,19,97)+ud_put(tmp,20,100)+ud_put(tmp,21,32)+ud_put(tmp,22,97)+ud_put(tmp,23,114)+
+  let _ = (buf_set_u64(tmp,0,8097884941336072773)&0)+
+          (buf_set_u64(tmp,8,8245937438911851821)&0)+
+          (buf_set_u64(tmp,16,8241904408567357498)&0)+
           ud_put(tmp,24,103)+ud_put(tmp,25,10) in
   ud_write(2, tmp, 26);
 
 /// Emits an I/O error message for memory-check mode.
 effect(mmap, write) fn sm_emit_err_io(tmp:int) -> int =
-  let _ = ud_put(tmp,0,69)+ud_put(tmp,1,82)+ud_put(tmp,2,82)+ud_put(tmp,3,32)+ud_put(tmp,4,115)+ud_put(tmp,5,119)+ud_put(tmp,6,97)+ud_put(tmp,7,112)+
-          ud_put(tmp,8,45)+ud_put(tmp,9,109)+ud_put(tmp,10,111)+ud_put(tmp,11,110)+ud_put(tmp,12,105)+ud_put(tmp,13,116)+ud_put(tmp,14,111)+ud_put(tmp,15,114)+
+  let _ = (buf_set_u64(tmp,0,8097884941336072773)&0)+
+          (buf_set_u64(tmp,8,8245937438911851821)&0)+
           ud_put(tmp,16,58)+ud_put(tmp,17,32)+ud_put(tmp,18,105)+ud_put(tmp,19,111)+ud_put(tmp,20,10) in
   ud_write(2, tmp, 21);
 
