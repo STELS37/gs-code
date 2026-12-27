@@ -222,7 +222,7 @@ effect(mmap)
 
 /// Write string literal "--dep" (flag dep) into buffer and return length+1.
 fn s1cd_lit_flag_dep(b:int) -> int =
-  6 + ((buf_set_byte(b,0,45)+buf_set_byte(b,1,45)+buf_set_byte(b,2,100)+buf_set_byte(b,3,101)+buf_set_byte(b,4,112)+buf_set_byte(b,5,0)) & 0);
+  6 + ((bslice_put_u32_le(b, 0, 1701063981) + buf_set_byte(b, 4, 112) + buf_set_byte(b, 5, 0)) & 0);
 
 // ---- string literals ----
 /// Write string literal (cmd bundle) into buffer and return length+1.
@@ -230,22 +230,22 @@ effect(mmap) fn s1cd18_lit_cmd_bundle(b:int) -> int = 9 + ((s1cd18_bsb_p8(b,0,73
 
 /// Write string literal (cmd list deps) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_cmd_list_deps(b:int) -> int =
-  12 + ((s1cd18_bsb_p8(b,0,7218553816783531309)+buf_set_byte(b,8,101)+buf_set_byte(b,9,112)+buf_set_byte(b,10,115)+buf_set_byte(b,11,0)) & 0);
+  12 + ((s1cd18_bsb_p8(b,0,7218553816783531309)+bslice_put_u32_le(b, 8, 7565413)) & 0);
 
 /// Write string literal (usage ld) into buffer and return length+1.
 effect(mmap) fn s1cd18_lit_usage_ld(b:int) -> int =
-  45 + ((s1cd18_bsb_p8(b,0,7431003592361866069)+s1cd18_bsb_p8(b,8,8243124888234385267)+s1cd18_bsb_p8(b,16,2334672638660800607)+s1cd18_bsb_p8(b,24,7218553816783531309)+s1cd18_bsb_p8(b,32,7165916659179548773)+buf_set_byte(b,40,46)+buf_set_byte(b,41,103)+buf_set_byte(b,42,115)+buf_set_byte(b,43,62)+buf_set_byte(b,44,10)) & 0);
+  45 + ((s1cd18_bsb_p8(b,0,7431003592361866069)+s1cd18_bsb_p8(b,8,8243124888234385267)+s1cd18_bsb_p8(b,16,2334672638660800607)+s1cd18_bsb_p8(b,24,7218553816783531309)+s1cd18_bsb_p8(b,32,7165916659179548773)+bslice_put_u32_le(b, 40, 1047750446) + buf_set_byte(b, 44, 10)) & 0);
 
 /// Write string literal (default gen) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_default_gen(b:int) -> int =
-  21 + ((s1cd18_bsb_p8(b,0,8391173024907027827)+s1cd18_bsb_p8(b,8,8315665150698156077)+buf_set_byte(b,16,47)+buf_set_byte(b,17,103)+buf_set_byte(b,18,101)+buf_set_byte(b,19,110)+buf_set_byte(b,20,0)) & 0);
+  21 + ((s1cd18_bsb_p8(b,0,8391173024907027827)+s1cd18_bsb_p8(b,8,8315665150698156077)+bslice_put_u32_le(b, 16, 1852139311) + buf_set_byte(b, 20, 0)) & 0);
 
 /// Write string literal (std man) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_std_man(b:int) -> int = 17 + ((s1cd18_bsb_p8(b,0,7597116742995047539)+s1cd18_bsb_p8(b,8,8535293461668259174)+buf_set_byte(b,16,0)) & 0);
 
 /// Write string literal "std/" (std pfx) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_std_pfx(b:int) -> int =
-  5 + ((buf_set_byte(b,0,115)+buf_set_byte(b,1,116)+buf_set_byte(b,2,100)+buf_set_byte(b,3,47)+buf_set_byte(b,4,0)) & 0);
+  5 + ((bslice_put_u32_le(b, 0, 795112563) + buf_set_byte(b, 4, 0)) & 0);
 
 /// Write string literal (selfhost seg) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_selfhost_seg(b:int) -> int =
@@ -257,15 +257,15 @@ effect(mmap) fn s1cd_lit_unk_pfx(b:int) -> int =
 
 /// Write string literal (unk sfx) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_unk_sfx(b:int) -> int =
-  14 + ((s1cd18_bsb_p8(b,0,3255293811642083360)+buf_set_byte(b,8,104)+buf_set_byte(b,9,101)+buf_set_byte(b,10,108)+buf_set_byte(b,11,112)+buf_set_byte(b,12,41)+buf_set_byte(b,13,10)) & 0);
+  14 + ((s1cd18_bsb_p8(b,0,3255293811642083360)+bslice_put_u32_le(b, 8, 1886152040) + buf_set_byte(b, 12, 41) + buf_set_byte(b, 13, 10)) & 0);
 
 /// Write string literal "GS_ERR|" (gs err) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_gs_err(b:int) -> int =
-  7 + ((buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,69)+buf_set_byte(b,4,82)+buf_set_byte(b,5,82)+buf_set_byte(b,6,124)) & 0);
+  7 + ((bslice_put_u32_le(b, 0, 1163875143) + buf_set_byte(b, 4, 82) + buf_set_byte(b, 5, 82) + buf_set_byte(b, 6, 124)) & 0);
 
 /// Write string literal (e depth) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_e_depth(b:int) -> int =
-  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,68)+buf_set_byte(b,10,69)+buf_set_byte(b,11,80)+buf_set_byte(b,12,84)+buf_set_byte(b,13,72)) & 0);
+  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1346716767) + buf_set_byte(b, 12, 84) + buf_set_byte(b, 13, 72)) & 0);
 
 /// Write string literal (h depth) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_depth(b:int) -> int =
@@ -273,7 +273,7 @@ effect(mmap) fn s1cd_lit_h_depth(b:int) -> int =
 
 /// Write string literal (e limit) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_e_limit(b:int) -> int =
-  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,76)+buf_set_byte(b,10,73)+buf_set_byte(b,11,77)+buf_set_byte(b,12,73)+buf_set_byte(b,13,84)) & 0);
+  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1296649311) + buf_set_byte(b, 12, 73) + buf_set_byte(b, 13, 84)) & 0);
 
 /// Write string literal (h limit) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_limit(b:int) -> int =
@@ -281,19 +281,19 @@ effect(mmap) fn s1cd_lit_h_limit(b:int) -> int =
 
 /// Write string literal (e cycle) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_e_cycle(b:int) -> int =
-  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,67)+buf_set_byte(b,10,89)+buf_set_byte(b,11,67)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
+  14 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1129923423) + buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0);
 
 /// Write string literal (h cycle) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_cycle(b:int) -> int =
-  21 + ((s1cd18_bsb_p8(b,0,7594018311476965986)+s1cd18_bsb_p8(b,8,7592913259526972274)+buf_set_byte(b,16,109)+buf_set_byte(b,17,112)+buf_set_byte(b,18,111)+buf_set_byte(b,19,114)+buf_set_byte(b,20,116)) & 0);
+  21 + ((s1cd18_bsb_p8(b,0,7594018311476965986)+s1cd18_bsb_p8(b,8,7592913259526972274)+bslice_put_u32_le(b, 16, 1919905901) + buf_set_byte(b, 20, 116)) & 0);
 
 /// Write string literal (e miss file) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_e_miss_file(b:int) -> int =
-  14 + ((s1cd18_bsb_p8(b,0,5641131625435455301)+buf_set_byte(b,8,71)+buf_set_byte(b,9,95)+buf_set_byte(b,10,70)+buf_set_byte(b,11,73)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
+  14 + ((s1cd18_bsb_p8(b,0,5641131625435455301)+bslice_put_u32_le(b, 8, 1229348679) + buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0);
 
 /// Write string literal (h miss file) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_miss_file(b:int) -> int =
-  22 + ((s1cd18_bsb_p8(b,0,8030867475365455971)+s1cd18_bsb_p8(b,8,7811887588559778421)+buf_set_byte(b,16,101)+buf_set_byte(b,17,95)+buf_set_byte(b,18,112)+buf_set_byte(b,19,97)+buf_set_byte(b,20,116)+buf_set_byte(b,21,104)) & 0);
+  22 + ((s1cd18_bsb_p8(b,0,8030867475365455971)+s1cd18_bsb_p8(b,8,7811887588559778421)+bslice_put_u32_le(b, 16, 1634754405) + buf_set_byte(b, 20, 116) + buf_set_byte(b, 21, 104)) & 0);
 
 /// Write string literal (e miss imp) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_e_miss_imp(b:int) -> int = 16 + ((s1cd18_bsb_p8(b,0,6076006053588852549)+s1cd18_bsb_p8(b,8,5138124847104740703)) & 0);
@@ -307,7 +307,7 @@ effect(mmap) fn s1cd_lit_e_unknown(b:int) -> int = 16 + ((s1cd18_bsb_p8(b,0,6076
 
 /// Write string literal (h unknown) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_unknown(b:int) -> int =
-  22 + ((s1cd18_bsb_p8(b,0,8391155445555095651)+s1cd18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
+  22 + ((s1cd18_bsb_p8(b,0,8391155445555095651)+s1cd18_bsb_p8(b,8,7306643368257085284)+bslice_put_u32_le(b, 16, 1952412787) + buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 118)) & 0);
 
 /// Write string literal (h mdeps) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_mdeps(b:int) -> int =
@@ -319,7 +319,7 @@ effect(mmap) fn s1cd_lit_e_ioread(b:int) -> int = 9 + ((s1cd18_bsb_p8(b,0,470325
 
 /// Write string literal (h ioread) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_h_ioread(b:int) -> int =
-  30 + ((s1cd18_bsb_p8(b,0,7594862736440649827)+s1cd18_bsb_p8(b,8,7596853926446458220)+s1cd18_bsb_p8(b,16,8025259979150291827)+buf_set_byte(b,24,114)+buf_set_byte(b,25,95)+buf_set_byte(b,26,115)+buf_set_byte(b,27,105)+buf_set_byte(b,28,122)+buf_set_byte(b,29,101)) & 0);
+  30 + ((s1cd18_bsb_p8(b,0,7594862736440649827)+s1cd18_bsb_p8(b,8,7596853926446458220)+s1cd18_bsb_p8(b,16,8025259979150291827)+bslice_put_u32_le(b, 24, 1769168754) + buf_set_byte(b, 28, 122) + buf_set_byte(b, 29, 101)) & 0);
 
 // ---- arena layout (m = 16 MiB) ----
 /// Return arena offset pointer for tmp.
@@ -1129,8 +1129,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_cmd_bundle(m:int, src:in
 /// Diagnostic bridge helper: lit diag json.
 effect(mmap) fn s1cd_db_lit_diag_json(b:int) -> int =
   11 + ((s1cd18_wr_u64_le(b, 0, 7655388609677372717) +
-         buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
-         buf_set_byte(b, 10, 110) + buf_set_byte(b, 11, 0)) & 0);
+         bslice_put_u32_le(b, 8, 7237491)) & 0);
 
 /// Diagnostic bridge helper: is diag json.
 effect(mmap) fn s1cd_db_is_diag_json(ptr:int, tmp:int) -> int = s1cd18_cstr_eq(ptr, tmp + (s1cd_db_lit_diag_json(tmp) & 0));

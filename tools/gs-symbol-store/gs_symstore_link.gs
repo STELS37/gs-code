@@ -345,7 +345,7 @@ fn ssl_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
 effect(mmap)
 /// Populate first half of static string literals inside buffer.
 fn ssl_init_strs_a(b:int) -> int =
-  let z0 = buf_set_byte(b, 16384, 46) + buf_set_byte(b, 16385, 116) + buf_set_byte(b, 16386, 109) + buf_set_byte(b, 16387, 112) + buf_set_u64(b, 16392, 8316297129248057708) + buf_set_byte(b, 16400, 116) + buf_set_u64(b, 16408, 8244230739117107564) + buf_set_u64(b, 16424, 7310580710873705773) in
+  let z0 = bslice_put_u32_le(b, 16384, 1886221358) + buf_set_u64(b, 16392, 8316297129248057708) + buf_set_byte(b, 16400, 116) + buf_set_u64(b, 16408, 8244230739117107564) + buf_set_u64(b, 16424, 7310580710873705773) in
   let z1 = buf_set_byte(b, 16432, 115) + buf_set_byte(b, 16433, 116) + buf_set_byte(b, 16440, 46) + buf_set_byte(b, 16441, 103) + buf_set_byte(b, 16442, 115) + buf_set_u64(b, 16448, 8247280737127965307) + buf_set_u64(b, 16456, 2478225967503140213) + buf_set_byte(b, 16464, 58) in
   let z2 = buf_set_byte(b, 16465, 34) + buf_set_u64(b, 16472, 8319400174478830626) + buf_set_byte(b, 16480, 34) + buf_set_byte(b, 16481, 58) + buf_set_u64(b, 16488, 2482439370538361388) + buf_set_byte(b, 16496, 58) + buf_set_u64(b, 16504, 2466321547698315820) + buf_set_byte(b, 16520, 34) in
   let z3 = buf_set_byte(b, 16521, 125) + buf_set_byte(b, 16522, 10) + buf_set_u64(b, 16528, 8247280737127965307) + buf_set_u64(b, 16536, 2478225967503140213) + buf_set_u64(b, 16544, 7310580710873702970) + buf_set_byte(b, 16552, 115) + buf_set_byte(b, 16553, 116) + buf_set_byte(b, 16554, 34) in
@@ -357,11 +357,11 @@ effect(mmap)
 /// Populate second half of static string literals inside buffer.
 fn ssl_init_strs_b(b:int) -> int =
   let z0 = buf_set_u64(b, 16611, 7234307576302034798) + buf_set_u64(b, 16624, 7593463006615397746) + buf_set_byte(b, 16632, 108) + buf_set_byte(b, 16633, 101) + buf_set_byte(b, 16634, 100) + buf_set_u64(b, 16640, 7018401958652899959) + buf_set_byte(b, 16648, 105) + buf_set_byte(b, 16649, 108) in
-  let z1 = buf_set_byte(b, 16650, 101) + buf_set_byte(b, 16651, 100) + buf_set_u64(b, 16656, 8319400174482845550) + buf_set_u64(b, 16672, 8243124913685558626) + buf_set_byte(b, 16680, 102) + buf_set_byte(b, 16681, 108) + buf_set_byte(b, 16682, 111) + buf_set_byte(b, 16683, 119) in
-  let z2 = buf_set_u64(b, 16688, 8391162081330357619) + buf_set_byte(b, 16696, 95) + buf_set_byte(b, 16697, 102) + buf_set_byte(b, 16698, 97) + buf_set_byte(b, 16699, 105) + buf_set_byte(b, 16700, 108) + buf_set_byte(b, 16704, 97) + buf_set_byte(b, 16705, 98) in
+  let z1 = buf_set_byte(b, 16650, 101) + buf_set_byte(b, 16651, 100) + buf_set_u64(b, 16656, 8319400174482845550) + buf_set_u64(b, 16672, 8243124913685558626) + bslice_put_u32_le(b, 16680, 2003790950) in
+  let z2 = buf_set_u64(b, 16688, 8391162081330357619) + bslice_put_u32_le(b, 16696, 1767990879) + buf_set_byte(b, 16700, 108) + buf_set_byte(b, 16704, 97) + buf_set_byte(b, 16705, 98) in
   let z3 = buf_set_byte(b, 16706, 99) + buf_set_u64(b, 16712, 7377518724610744674) + buf_set_u64(b, 16720, 7018128170539836984) + buf_set_u64(b, 16728, 7306017496223723828) + buf_set_u64(b, 16736, 3689066236800492597) + buf_set_u64(b, 16744, 3702294477532049506) + buf_set_u64(b, 16752, 7149852773204440633) + buf_set_u64(b, 16760, 3546134345682072674) in
-  let z4 = buf_set_u64(b, 16768, 7233120961911861862) + buf_set_byte(b, 16784, 112) + buf_set_byte(b, 16785, 48) + buf_set_byte(b, 16786, 49) + buf_set_byte(b, 16787, 46) + buf_set_byte(b, 16788, 103) + buf_set_byte(b, 16789, 115) + buf_set_byte(b, 16792, 112) in
-  let z5 = buf_set_byte(b, 16793, 48) + buf_set_byte(b, 16794, 50) + buf_set_byte(b, 16795, 46) + buf_set_byte(b, 16796, 103) + buf_set_byte(b, 16797, 115) in
+  let z4 = buf_set_u64(b, 16768, 7233120961911861862) + bslice_put_u32_le(b, 16784, 774975600) + buf_set_byte(b, 16788, 103) + buf_set_byte(b, 16789, 115) + buf_set_byte(b, 16792, 112) in
+  let z5 = bslice_put_u32_le(b, 16793, 1731080752) + buf_set_byte(b, 16797, 115) in
   b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
 
 effect(mmap)
