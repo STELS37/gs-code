@@ -834,14 +834,501 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
     1 + ((_w1 + _w2) & 0)
   );
 
+
+// === --usage-graph-phase-a (read-only pure-GS zero-libc Phase A sampler) ===
+/// Return 1 if CLI arg matches "--usage-graph-phase-a".
+effect(mmap) fn ug_eq_flag(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 97 && tr_ub(p, 21) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--usage-graph-phase-a-selftest".
+effect(mmap) fn ug_eq_selftest(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236515549148001 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--dry-run".
+effect(mmap) fn ug_eq_dry(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8462876649416043821 && tr_ub(p, 8) == 110 && tr_ub(p, 9) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--check-root".
+effect(mmap) fn ug_eq_root(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 3272818841408974125 && tr_ub(p, 8) == 114 && tr_ub(p, 9) == 111 && tr_ub(p, 10) == 111 && tr_ub(p, 11) == 116 && tr_ub(p, 12) == 0 ? 1 : 0);
+/// Write default "/srv/projects\0" path.
+effect(mmap) fn ug_p_proj_def(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8030604434708001583) + tr_sb(dst, 8, 106) + tr_sb(dst, 9, 101) + tr_sb(dst, 10, 99) + tr_sb(dst, 11, 116) + tr_sb(dst, 12, 115) + tr_sb(dst, 13, 0) in 14 + (_w & 0);
+/// Write default "/etc/systemd/system\0" path.
+effect(mmap) fn ug_p_etc_def(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + tr_sb(dst, 16, 116) + tr_sb(dst, 17, 101) + tr_sb(dst, 18, 109) + tr_sb(dst, 19, 0) in 20 + (_w & 0);
+/// Write default GC slice cgroup.freeze path.
+effect(mmap) fn ug_p_frz_def(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 3419188896091173679) + buf_set_u64(dst, 8, 8299976287950366563) + buf_set_u64(dst, 16, 7814640847281353317) + buf_set_u64(dst, 24, 8534995789211329385) + buf_set_u64(dst, 32, 7021797314963272293) + buf_set_u64(dst, 40, 7305798935034881383) + buf_set_u64(dst, 48, 3274791438451569455) + buf_set_u64(dst, 56, 3271134372583928947) + buf_set_u64(dst, 64, 7305798935034880871) + buf_set_u64(dst, 72, 3346303644657476399) + tr_sb(dst, 80, 102) + tr_sb(dst, 81, 114) + tr_sb(dst, 82, 101) + tr_sb(dst, 83, 101) + tr_sb(dst, 84, 122) + tr_sb(dst, 85, 101) + tr_sb(dst, 86, 0) in 87 + (_w & 0);
+/// Write default usage-graph.json state path.
+effect(mmap) fn ug_p_st_def(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 3274791438451569455) + buf_set_u64(dst, 16, 3271134372583928947) + buf_set_u64(dst, 24, 7306916068947092327) + buf_set_u64(dst, 32, 7651167648829564717) + tr_sb(dst, 40, 115) + tr_sb(dst, 41, 111) + tr_sb(dst, 42, 110) + tr_sb(dst, 43, 0) in 44 + (_w & 0);
+/// Write relative "/srv/projects\0" suffix.
+effect(mmap) fn ug_p_proj_rel(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8030604434708001583) + tr_sb(dst, 8, 106) + tr_sb(dst, 9, 101) + tr_sb(dst, 10, 99) + tr_sb(dst, 11, 116) + tr_sb(dst, 12, 115) + tr_sb(dst, 13, 0) in 14 + (_w & 0);
+/// Write relative "/etc/systemd/system\0" suffix.
+effect(mmap) fn ug_p_etc_rel(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + tr_sb(dst, 16, 116) + tr_sb(dst, 17, 101) + tr_sb(dst, 18, 109) + tr_sb(dst, 19, 0) in 20 + (_w & 0);
+/// Write relative "/cgroup.freeze\0" suffix.
+effect(mmap) fn ug_p_frz_rel(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 3346303644657476399) + tr_sb(dst, 8, 102) + tr_sb(dst, 9, 114) + tr_sb(dst, 10, 101) + tr_sb(dst, 11, 101) + tr_sb(dst, 12, 122) + tr_sb(dst, 13, 101) + tr_sb(dst, 14, 0) in 15 + (_w & 0);
+/// Write relative "/usage-graph.json\0" suffix.
+effect(mmap) fn ug_p_st_rel(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 7434710054549550383) + buf_set_u64(dst, 8, 8030879308084961650) + tr_sb(dst, 16, 110) + tr_sb(dst, 17, 0) in 18 + (_w & 0);
+/// Write JSON key needle for last_seen_epoch.
+effect(mmap) fn ug_p_pat_lse(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 7310291573909056546) + buf_set_u64(dst, 8, 7521978331166633573) + tr_sb(dst, 16, 34) + tr_sb(dst, 17, 58) in 18 + (_w & 0);
+/// Write selftest temp prefix.
+effect(mmap) fn ug_st_prefix(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 6878249384395433845) in 16 + (_w & 0);
+/// Write "/srv\0" literal.
+effect(mmap) fn ug_st_s_srv(dst:int) -> int =
+  let _w = tr_sb(dst, 0, 47) + tr_sb(dst, 1, 115) + tr_sb(dst, 2, 114) + tr_sb(dst, 3, 118) + tr_sb(dst, 4, 0) in 5 + (_w & 0);
+/// Write "/etc\0" literal.
+effect(mmap) fn ug_st_s_etc(dst:int) -> int =
+  let _w = tr_sb(dst, 0, 47) + tr_sb(dst, 1, 101) + tr_sb(dst, 2, 116) + tr_sb(dst, 3, 99) + tr_sb(dst, 4, 0) in 5 + (_w & 0);
+/// Write "/etc/systemd\0" literal.
+effect(mmap) fn ug_st_s_sysd(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + tr_sb(dst, 8, 116) + tr_sb(dst, 9, 101) + tr_sb(dst, 10, 109) + tr_sb(dst, 11, 100) + tr_sb(dst, 12, 0) in 13 + (_w & 0);
+/// Write "/alpha\0" literal.
+effect(mmap) fn ug_st_s_alpha(dst:int) -> int =
+  let _w = tr_sb(dst, 0, 47) + tr_sb(dst, 1, 97) + tr_sb(dst, 2, 108) + tr_sb(dst, 3, 112) + tr_sb(dst, 4, 104) + tr_sb(dst, 5, 97) + tr_sb(dst, 6, 0) in 7 + (_w & 0);
+/// Write "/beta\0" literal.
+effect(mmap) fn ug_st_s_beta(dst:int) -> int =
+  let _w = tr_sb(dst, 0, 47) + tr_sb(dst, 1, 98) + tr_sb(dst, 2, 101) + tr_sb(dst, 3, 116) + tr_sb(dst, 4, 97) + tr_sb(dst, 5, 0) in 6 + (_w & 0);
+/// Write "/symdir\0" literal.
+effect(mmap) fn ug_st_s_symdir(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 32204027399336751) in 8 + (_w & 0);
+/// Write "/timers.target.wants\0" literal.
+effect(mmap) fn ug_st_s_tw(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 3347144728019301423) + buf_set_u64(dst, 8, 8587929518318182772) + tr_sb(dst, 16, 97) + tr_sb(dst, 17, 110) + tr_sb(dst, 18, 116) + tr_sb(dst, 19, 115) + tr_sb(dst, 20, 0) in 21 + (_w & 0);
+/// Write "/a.timer\0" literal.
+effect(mmap) fn ug_st_s_at(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8243114992659751215) + tr_sb(dst, 8, 0) in 9 + (_w & 0);
+/// Write "/b.service\0" literal.
+effect(mmap) fn ug_st_s_bs(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 7599387201283973679) + tr_sb(dst, 8, 99) + tr_sb(dst, 9, 101) + tr_sb(dst, 10, 0) in 11 + (_w & 0);
+/// Write selftest usage-graph.json payload.
+effect(mmap) fn ug_st_s_json(dst:int) -> int =
+  let _w = buf_set_u64(dst, 0, 8313491476053762683) + buf_set_u64(dst, 8, 7165069112864826725) + buf_set_u64(dst, 16, 3472335996836258408) + buf_set_u64(dst, 24, 7791925794920997420) + buf_set_u64(dst, 32, 7954875863016960865) + buf_set_u64(dst, 40, 4189025379688670559) + tr_sb(dst, 48, 32) + tr_sb(dst, 49, 48) + tr_sb(dst, 50, 125) + tr_sb(dst, 51, 125) in 52 + (_w & 0);
+/// Return 1 if directory name ends with ".wants".
+effect(mmap) fn ug_suf_wants(p:int, n:int) -> int =
+  n < 6 ? 0 : (tr_ub(p, n - 6) == 46 && tr_ub(p, n - 5) == 119 && tr_ub(p, n - 4) == 97 && tr_ub(p, n - 3) == 110 && tr_ub(p, n - 2) == 116 && tr_ub(p, n - 1) == 115 ? 1 : 0);
+/// Return 1 if directory name ends with ".requires".
+effect(mmap) fn ug_suf_requires(p:int, n:int) -> int =
+  n < 9 ? 0 : (tr_ub(p, n - 9) == 46 && tr_ub(p, n - 8) == 114 && tr_ub(p, n - 7) == 101 && tr_ub(p, n - 6) == 113 && tr_ub(p, n - 5) == 117 && tr_ub(p, n - 4) == 105 && tr_ub(p, n - 3) == 114 && tr_ub(p, n - 2) == 101 && tr_ub(p, n - 1) == 115 ? 1 : 0);
+/// Return 1 if name ends with ".service".
+effect(mmap) fn ug_suf_service(p:int, n:int) -> int =
+  n < 8 ? 0 : (tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0);
+/// Return 1 if name ends with ".timer".
+effect(mmap) fn ug_suf_timer(p:int, n:int) -> int =
+  n < 6 ? 0 : (tr_ub(p, n - 6) == 46 && tr_ub(p, n - 5) == 116 && tr_ub(p, n - 4) == 105 && tr_ub(p, n - 3) == 109 && tr_ub(p, n - 2) == 101 && tr_ub(p, n - 1) == 114 ? 1 : 0);
+/// Return 1 if name ends with ".path".
+effect(mmap) fn ug_suf_path(p:int, n:int) -> int =
+  n < 5 ? 0 : (tr_ub(p, n - 5) == 46 && tr_ub(p, n - 4) == 112 && tr_ub(p, n - 3) == 97 && tr_ub(p, n - 2) == 116 && tr_ub(p, n - 1) == 104 ? 1 : 0);
+/// Return 1 if name ends with ".socket".
+effect(mmap) fn ug_suf_socket(p:int, n:int) -> int =
+  n < 7 ? 0 : (tr_ub(p, n - 7) == 46 && tr_ub(p, n - 6) == 115 && tr_ub(p, n - 5) == 111 && tr_ub(p, n - 4) == 99 && tr_ub(p, n - 3) == 107 && tr_ub(p, n - 2) == 101 && tr_ub(p, n - 1) == 116 ? 1 : 0);
+/// Return 1 if name ends with ".mount".
+effect(mmap) fn ug_suf_mount(p:int, n:int) -> int =
+  n < 6 ? 0 : (tr_ub(p, n - 6) == 46 && tr_ub(p, n - 5) == 109 && tr_ub(p, n - 4) == 111 && tr_ub(p, n - 3) == 117 && tr_ub(p, n - 2) == 110 && tr_ub(p, n - 1) == 116 ? 1 : 0);
+/// Return 1 if name ends with ".target".
+effect(mmap) fn ug_suf_target(p:int, n:int) -> int =
+  n < 7 ? 0 : (tr_ub(p, n - 7) == 46 && tr_ub(p, n - 6) == 116 && tr_ub(p, n - 5) == 97 && tr_ub(p, n - 4) == 114 && tr_ub(p, n - 3) == 103 && tr_ub(p, n - 2) == 101 && tr_ub(p, n - 1) == 116 ? 1 : 0);
+
+/// Return 1 if name ends with a tracked systemd unit suffix.
+effect(mmap) fn ug_is_unit_name(p:int, n:int) -> int =
+  (ug_suf_service(p, n) == 1 || ug_suf_timer(p, n) == 1 || ug_suf_path(p, n) == 1 ||
+   ug_suf_socket(p, n) == 1 || ug_suf_mount(p, n) == 1 || ug_suf_target(p, n) == 1) ? 1 : 0;
+
+/// Return 1 if dirent name is "." or "..".
+effect(mmap) fn ug_is_dot(p:int, n:int) -> int =
+  (n == 1 && tr_ub(p, 0) == 46) ? 1 : (
+  (n == 2 && tr_ub(p, 0) == 46 && tr_ub(p, 1) == 46) ? 1 : 0);
+
+/// Join base (bl bytes, no trailing NUL) + "/" + name (nl bytes) + NUL into dst.
+effect(mmap) fn ug_join(dst:int, base:int, bl:int, name:int, nl:int, sc:int) -> int =
+  let _a = cl_cp(dst, base, bl, sc) in
+  let _b = tr_sb(dst, bl, 47) in
+  let _c = cl_cp(dst + bl + 1, name, nl, sc) in
+  let _d = tr_sb(dst, bl + 1 + nl, 0) in
+  bl + 1 + nl + ((_a + _b + _c + _d) & 0);
+
+/// Append rel (NUL-terminated, starts with "/") to base (bl bytes) into dst.
+effect(mmap) fn ug_cat(dst:int, base:int, bl:int, rel:int, sc:int) -> int =
+  let rl = cl_slen(rel) in
+  let _a = cl_cp(dst, base, bl, sc) in
+  let _b = cl_cp(dst + bl, rel, rl, sc) in
+  let _c = tr_sb(dst, bl + rl, 0) in
+  bl + rl + ((_a + _b + _c) & 0);
+
+/// Parse CLI args starting at index 2 for --usage-graph-phase-a.
+effect(mmap) fn ug_parse_step(ug:int, _k:int, _u:int) -> int =
+  let idx = buf_u64(ug, 0) in
+  let argc = buf_u64(ug, 8) in
+  let err = buf_u64(ug, 40) in
+  (err != 0 || idx >= argc) ? ug : (
+    let ap = cli_argv_ptr(idx) in
+    ug_eq_dry(ap) == 1 ? (
+      let _w = buf_set_u64(ug, 16, 1) + buf_set_u64(ug, 0, idx + 1) in ug + (_w & 0)
+    ) : (
+    ug_eq_root(ap) == 1 ? (
+      idx + 1 >= argc ? (
+        let _w = buf_set_u64(ug, 40, 64) in ug + (_w & 0)
+      ) : (
+        let rp = cli_argv_ptr(idx + 1) in
+        cl_slen(rp) == 0 ? (
+          let _w = buf_set_u64(ug, 40, 64) in ug + (_w & 0)
+        ) : (
+          let _w = buf_set_u64(ug, 24, 1) + buf_set_u64(ug, 32, rp) + buf_set_u64(ug, 0, idx + 2) in ug + (_w & 0)
+        )
+      )
+    ) : (
+      let _w = buf_set_u64(ug, 40, 64) in ug + (_w & 0)
+    ))
+  );
+
+/// Scan dirent batch counting top-level non-dot DT_DIR entries.
+effect(mmap) fn ug_proj_ent_step(ug:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ug, 112) in
+  let dn = buf_u64(ug, 120) in
+  pos >= dn ? ug : (
+    let ent = buf_u64(ug, 128) + pos in
+    let reclen = tr_ub(ent, 16) + (tr_ub(ent, 17) * 256) in
+    reclen <= 0 ? (let _w = buf_set_u64(ug, 112, dn) in ug + (_w & 0)) : (
+      let dtype = tr_ub(ent, 18) in
+      let np = ent + 19 in
+      let nl = cl_slen(np) in
+      let inc = (dtype == 4 && ug_is_dot(np, nl) == 0) ? 1 : 0 in
+      let _w = buf_set_u64(ug, 136, buf_u64(ug, 136) + inc) + buf_set_u64(ug, 112, pos + reclen) in
+      ug + (_w & 0)
+    )
+  );
+
+effect(mmap, fs_ro, openat, getdents64) fn ug_proj_batch_step(ug:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(ug, 104) in
+  fd < 0 ? ug : (
+    let dn = sys_getdents64(fd, buf_u64(ug, 128), 65536) in
+    dn <= 0 ? (let _w = buf_set_u64(ug, 104, 0 - 1) + buf_set_u64(ug, 120, 0) in ug + (_w & 0)) : (
+      let _w = buf_set_u64(ug, 112, 0) + buf_set_u64(ug, 120, dn) in
+      iterate(ug_proj_ent_step, 1024, ug + (_w & 0), 0)
+    )
+  );
+
+/// Count top-level non-dot DT_DIR entries in proj_path. Returns -1 if openat fails.
+effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_proj(ug:int, proj_path:int) -> int =
+  let fd = sys_openat(0 - 100, proj_path, 196608, 0) in
+  fd < 0 ? (0 - 1) : (
+    let _w = buf_set_u64(ug, 104, fd) + buf_set_u64(ug, 136, 0) + buf_set_u64(ug, 128, ug + 65536) in
+    let _wk = iterate(ug_proj_batch_step, 64, ug + (_w & 0), 0) in
+    let _cl = sys_close(fd) in
+    buf_u64(ug, 136) + ((_wk + _cl) & 0)
+  );
+
+/// Scan dirent batch inside a *.wants/*.requires dir counting DT_LNK unit symlinks.
+effect(mmap) fn ug_wsub_ent_step(ug:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ug, 216) in
+  let dn = buf_u64(ug, 224) in
+  pos >= dn ? ug : (
+    let ent = buf_u64(ug, 232) + pos in
+    let reclen = tr_ub(ent, 16) + (tr_ub(ent, 17) * 256) in
+    reclen <= 0 ? (let _w = buf_set_u64(ug, 216, dn) in ug + (_w & 0)) : (
+      let dtype = tr_ub(ent, 18) in
+      let np = ent + 19 in
+      let nl = cl_slen(np) in
+      let inc = (dtype == 10 && ug_is_unit_name(np, nl) == 1) ? 1 : 0 in
+      let _w = buf_set_u64(ug, 240, buf_u64(ug, 240) + inc) + buf_set_u64(ug, 216, pos + reclen) in
+      ug + (_w & 0)
+    )
+  );
+
+effect(mmap, fs_ro, openat, getdents64) fn ug_wsub_batch_step(ug:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(ug, 208) in
+  fd < 0 ? ug : (
+    let dn = sys_getdents64(fd, buf_u64(ug, 232), 65536) in
+    dn <= 0 ? (let _w = buf_set_u64(ug, 208, 0 - 1) in ug + (_w & 0)) : (
+      let _w = buf_set_u64(ug, 216, 0) + buf_set_u64(ug, 224, dn) in
+      iterate(ug_wsub_ent_step, 1024, ug + (_w & 0), 0)
+    )
+  );
+
+effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_wsub(ug:int, sub_path:int) -> int =
+  let fd = sys_openat(0 - 100, sub_path, 196608, 0) in
+  fd < 0 ? 0 : (
+    let _w = buf_set_u64(ug, 208, fd) + buf_set_u64(ug, 232, ug + 196608) in
+    let _wk = iterate(ug_wsub_batch_step, 64, ug + (_w & 0), 0) in
+    let _cl = sys_close(fd) in
+    (_wk + _cl) & 0
+  );
+
+/// Scan /etc/systemd/system top-level entries for *.wants and *.requires dirs.
+effect(mmap, fs_ro, openat, close, getdents64) fn ug_wtop_ent_step(ug:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ug, 112) in
+  let dn = buf_u64(ug, 120) in
+  pos >= dn ? ug : (
+    let ent = buf_u64(ug, 128) + pos in
+    let reclen = tr_ub(ent, 16) + (tr_ub(ent, 17) * 256) in
+    reclen <= 0 ? (let _w = buf_set_u64(ug, 112, dn) in ug + (_w & 0)) : (
+      let dtype = tr_ub(ent, 18) in
+      let np = ent + 19 in
+      let nl = cl_slen(np) in
+      let _s = (dtype == 4 && (ug_suf_wants(np, nl) == 1 || ug_suf_requires(np, nl) == 1)) ? (
+        let sp = buf_u64(ug, 176) in
+        let _j = ug_join(sp, buf_u64(ug, 160), buf_u64(ug, 168), np, nl, buf_u64(ug, 184)) in
+        ug_scan_wsub(ug, sp) + (_j & 0)
+      ) : 0 in
+      let _w = buf_set_u64(ug, 112, pos + reclen) in
+      ug + ((_s + _w) & 0)
+    )
+  );
+
+effect(mmap, fs_ro, openat, close, getdents64) fn ug_wtop_batch_step(ug:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(ug, 104) in
+  fd < 0 ? ug : (
+    let dn = sys_getdents64(fd, buf_u64(ug, 128), 65536) in
+    dn <= 0 ? (let _w = buf_set_u64(ug, 104, 0 - 1) in ug + (_w & 0)) : (
+      let _w = buf_set_u64(ug, 112, 0) + buf_set_u64(ug, 120, dn) in
+      iterate(ug_wtop_ent_step, 1024, ug + (_w & 0), 0)
+    )
+  );
+
+effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_wants(ug:int, etc_path:int) -> int =
+  let _r0 = buf_set_u64(ug, 240, 0) in
+  let fd = sys_openat(0 - 100, etc_path, 196608, 0) in
+  fd < 0 ? (0 + (_r0 & 0)) : (
+    let _w = buf_set_u64(ug, 104, fd) + buf_set_u64(ug, 128, ug + 65536) +
+             buf_set_u64(ug, 160, etc_path) + buf_set_u64(ug, 168, cl_slen(etc_path)) +
+             buf_set_u64(ug, 176, ug + 4096) + buf_set_u64(ug, 184, ug + 4608) in
+    let _wk = iterate(ug_wtop_batch_step, 32, ug + (_w & 0), 0) in
+    let _cl = sys_close(fd) in
+    buf_u64(ug, 240) + ((_wk + _cl) & 0)
+  );
+
+/// Read cgroup.freeze first byte: 0=running, 1=frozen, 2=unknown.
+effect(mmap, fs_ro, openat, read, close) fn ug_read_freezer(ug:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  fd < 0 ? 2 : (
+    let b = ug + 4864 in
+    let nr = sys_read(fd, b, 16) in
+    let _cl = sys_close(fd) in
+    nr <= 0 ? (2 + (_cl & 0)) : (
+      let c = tr_ub(b, 0) in
+      c == 48 ? (0 + (_cl & 0)) : (c == 49 ? (1 + (_cl & 0)) : (2 + (_cl & 0)))
+    )
+  );
+
+/// Match needle of len pl at buf+pos, preserving accumulator pointer st.
+effect(mmap) fn ug_match_at_step(st:int, i:int, _u:int) -> int =
+  buf_u64(st, 0) == 0 ? st : (
+    tr_ub(buf_u64(st, 8) + buf_u64(st, 16) + i, 0) == tr_ub(buf_u64(st, 24) + i, 0) ? st : (
+      let _z = buf_set_u64(st, 0, 0) in st + (_z & 0)
+    )
+  );
+
+effect(mmap) fn ug_match_at(buf:int, pos:int, pat:int, pl:int, st:int) -> int =
+  let _w = buf_set_u64(st, 0, 1) + buf_set_u64(st, 8, buf) + buf_set_u64(st, 16, pos) + buf_set_u64(st, 24, pat) in
+  let _wk = iterate(ug_match_at_step, pl, st + (_w & 0), 0) in
+  buf_u64(st, 0) + (_wk & 0);
+
+/// Scan chunk of usage-graph.json for '"last_seen_epoch":' followed by non-zero digit.
+effect(mmap) fn ug_lse_scan_step(ug:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ug, 320) in
+  let nr = buf_u64(ug, 312) in
+  let pl = buf_u64(ug, 336) in
+  pos + pl + 1 >= nr ? ug : (
+    let buf = buf_u64(ug, 304) in
+    tr_ub(buf, pos) != 34 ? (
+      let _w = buf_set_u64(ug, 320, pos + 1) in ug + (_w & 0)
+    ) : (
+      ug_match_at(buf, pos, buf_u64(ug, 328), pl, buf_u64(ug, 352)) == 1 ? (
+        let q0 = pos + pl in
+        let q = tr_ub(buf, q0) == 32 ? (q0 + 1) : q0 in
+        let d = tr_ub(buf, q) in
+        let inc = (d >= 49 && d <= 57) ? 1 : 0 in
+        let _w = buf_set_u64(ug, 344, buf_u64(ug, 344) + inc) + buf_set_u64(ug, 320, q + 1) in
+        ug + (_w & 0)
+      ) : (
+        let _w = buf_set_u64(ug, 320, pos + 1) in ug + (_w & 0)
+      )
+    )
+  );
+
+/// Read up to 1 MiB of previous usage-graph.json; write total bytes to [360], seen count to [344].
+effect(mmap, fs_ro, openat, read, close) fn ug_read_prev_step(ug:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(ug, 368) in
+  fd < 0 ? ug : (
+    let buf = buf_u64(ug, 304) in
+    let tot = buf_u64(ug, 360) in
+    let rem = 1048576 - tot in
+    rem <= 0 ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (
+      let nr = sys_read(fd, buf + tot, rem) in
+      nr <= 0 ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (
+        let _w = buf_set_u64(ug, 360, tot + nr) in ug + (_w & 0)
+      )
+    )
+  );
+
+effect(mmap, fs_ro, openat, read, close) fn ug_scan_prev(ug:int, path:int) -> int =
+  let _r0 = buf_set_u64(ug, 344, 0) + buf_set_u64(ug, 360, 0) in
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  fd < 0 ? (0 + (_r0 & 0)) : (
+    let buf = ug + 262144 in
+    let pat = ug + 5120 in
+    let pl = ug_p_pat_lse(pat) in
+    let _w0 = buf_set_u64(ug, 304, buf) + buf_set_u64(ug, 328, pat) + buf_set_u64(ug, 336, pl) +
+              buf_set_u64(ug, 352, ug + 5248) + buf_set_u64(ug, 368, fd) in
+    let _rd = iterate(ug_read_prev_step, 64, ug + (_w0 & 0), 0) in
+    let _cl = sys_close(fd) in
+    let tot = buf_u64(ug, 360) in
+    let _w1 = buf_set_u64(ug, 312, tot) + buf_set_u64(ug, 320, 0) in
+    let _sc = tot > 0 ? iterate(ug_lse_scan_step, tot, ug + ((_rd + _cl + _w1) & 0), 0) : 0 in
+    buf_u64(ug, 344) + (_sc & 0)
+  );
+
+/// Execute Phase A scan against root paths at ug+1024(proj), ug+1536(etc), ug+2048(frz), ug+2560(state).
+effect(mmap, fs_ro, openat, read, write, close, getdents64) fn ug_exec_phase_a(ug:int, dry:int, emit:int) -> int =
+  let proj = ug + 1024 in
+  let etcp = ug + 1536 in
+  let frzp = ug + 2048 in
+  let stp = ug + 2560 in
+  let np = ug_scan_proj(ug, proj) in
+  np < 0 ? (
+    emit == 1 ? (
+      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: ensure /srv/projects or <check-root>/srv/projects exists\n", 150) & 0)
+    ) : 66
+  ) : (
+    let nw = ug_scan_wants(ug, etcp) in
+    let frz = ug_read_freezer(ug, frzp) in
+    let ps = ug_scan_prev(ug, stp) in
+    let pb = buf_u64(ug, 360) in
+    let _s0 = buf_set_u64(ug, 400, np) + buf_set_u64(ug, 408, nw) + buf_set_u64(ug, 416, ps) +
+              buf_set_u64(ug, 424, pb) + buf_set_u64(ug, 432, frz) in
+    emit == 0 ? (0 + (_s0 & 0)) : (
+      let ob = ug + 6144 in
+      let sc = ug + 6400 in
+      let _w0 = sys_write(1, "USAGE_GRAPH_PHASE_A ok=true proj_dirs=", 38) in
+      let n1 = tr_wr_dec(ob, 0, np, sc) in
+      let _w1 = sys_write(1, ob, n1) + sys_write(1, " wants_links=", 13) in
+      let n2 = tr_wr_dec(ob, 0, nw, sc) in
+      let _w2 = sys_write(1, ob, n2) + sys_write(1, " prev_seen=", 11) in
+      let n3 = tr_wr_dec(ob, 0, ps, sc) in
+      let _w3 = sys_write(1, ob, n3) + sys_write(1, " prev_bytes=", 12) in
+      let n4 = tr_wr_dec(ob, 0, pb, sc) in
+      let _w4 = sys_write(1, ob, n4) + sys_write(1, " freezer=", 9) in
+      let _w5 = frz == 0 ? sys_write(1, "running", 7) : (frz == 1 ? sys_write(1, "frozen", 6) : sys_write(1, "unknown", 7)) in
+      let _w6 = sys_write(1, " dry_run=", 9) + (dry == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, "\n", 1) in
+      0 + ((_s0 + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0)
+    )
+  );
+
+/// CLI handler for --usage-graph-phase-a [--dry-run] [--check-root <dir>].
+effect(mmap, fs_ro, openat, read, write, close, getdents64) fn tr_do_usage_graph_phase_a(argc:int) -> int =
+  let ug = sys_mmap_rw(1572864) in
+  let _init = buf_set_u64(ug, 0, 2) + buf_set_u64(ug, 8, argc) + buf_set_u64(ug, 16, 0) +
+              buf_set_u64(ug, 24, 0) + buf_set_u64(ug, 32, 0) + buf_set_u64(ug, 40, 0) in
+  let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
+  let err = buf_u64(ug, 40) in
+  err != 0 ? (
+    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-a [--dry-run] [--check-root <dir>]\n", 136) & 0)
+  ) : (
+    let sc = ug + 4608 in
+    let rel = ug + 5632 in
+    let _rp = buf_u64(ug, 24) == 0 ? (
+      ug_p_proj_def(ug + 1024) + ug_p_etc_def(ug + 1536) + ug_p_frz_def(ug + 2048) + ug_p_st_def(ug + 2560)
+    ) : (
+      let rb = buf_u64(ug, 32) in
+      let rl = cl_slen(rb) in
+      let _a = ug_p_proj_rel(rel) + ug_cat(ug + 1024, rb, rl, rel, sc) in
+      let _b = ug_p_etc_rel(rel) + ug_cat(ug + 1536, rb, rl, rel, sc) in
+      let _c = ug_p_frz_rel(rel) + ug_cat(ug + 2048, rb, rl, rel, sc) in
+      let _d = ug_p_st_rel(rel) + ug_cat(ug + 2560, rb, rl, rel, sc) in
+      (_a + _b + _c + _d) & 0
+    ) in
+    ug_exec_phase_a(ug + ((_pa + _rp) & 0), buf_u64(ug, 16), 1)
+  );
+
+/// Write bytes to a new file (O_CREAT|O_WRONLY|O_TRUNC|O_NOFOLLOW). Returns 1 on success.
+effect(mmap, fs_rw, openat, write, close) fn ug_st_write(p:int, data:int, n:int) -> int =
+  let fd = sys_openat(0 - 100, p, 131649, 420) in
+  fd < 0 ? 0 : (
+    let nw = sys_write(fd, data, n) in
+    let _cl = sys_close(fd) in
+    nw == n ? (1 + (_cl & 0)) : (0 + (_cl & 0))
+  );
+
+/// Self-test for --usage-graph-phase-a in an isolated /tmp directory.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usage_graph_phase_a_selftest() -> int =
+  let ug = sys_mmap_rw(1572864) in
+  let sc = ug + 4608 in
+  let lit = ug + 6656 in
+  let root = ug + 7168 in
+  let d1 = ug + 7424 in
+  let d2 = ug + 7680 in
+  let d3 = ug + 7936 in
+  let d4 = ug + 8192 in
+  let d5 = ug + 8448 in
+  let d6 = ug + 8704 in
+  let f1 = ug + 8960 in
+  let f2 = ug + 9216 in
+  let f3 = ug + 9472 in
+  let txt = ug + 10240 in
+  let p0 = ug_st_prefix(root) in
+  let rl = tr_wr_dec(root, p0, sys_getpid(), sc) in
+  let _rz = tr_sb(root, rl, 0) in
+  let _a1 = ug_p_proj_rel(lit) + ug_cat(ug + 1024, root, rl, lit, sc) in
+  let _a2 = ug_p_etc_rel(lit) + ug_cat(ug + 1536, root, rl, lit, sc) in
+  let _a3 = ug_p_frz_rel(lit) + ug_cat(ug + 2048, root, rl, lit, sc) in
+  let _a4 = ug_p_st_rel(lit) + ug_cat(ug + 2560, root, rl, lit, sc) in
+  let _m0 = sys_mkdir(root, 448) in
+  let _m1 = ug_st_s_srv(lit) + ug_cat(d1, root, rl, lit, sc) + sys_mkdir(d1, 448) + sys_mkdir(ug + 1024, 448) in
+  let _m2 = ug_st_s_etc(lit) + ug_cat(d2, root, rl, lit, sc) + sys_mkdir(d2, 448) +
+            ug_st_s_sysd(lit) + ug_cat(d3, root, rl, lit, sc) + sys_mkdir(d3, 448) +
+            sys_mkdir(ug + 1536, 448) in
+  let pl = cl_slen(ug + 1024) in
+  let _m3 = ug_st_s_alpha(lit) + ug_cat(d4, ug + 1024, pl, lit, sc) + sys_mkdir(d4, 448) in
+  let _m4 = ug_st_s_beta(lit) + ug_cat(d5, ug + 1024, pl, lit, sc) + sys_mkdir(d5, 448) in
+  let _s1 = ug_st_s_symdir(lit) + ug_cat(f1, ug + 1024, pl, lit, sc) + sys_symlink(d4, f1) in
+  let _m5 = ug_st_s_tw(lit) + ug_cat(d6, ug + 1536, cl_slen(ug + 1536), lit, sc) + sys_mkdir(d6, 448) in
+  let d6l = cl_slen(d6) in
+  let _s2 = ug_st_s_at(lit) + ug_cat(f2, d6, d6l, lit, sc) + sys_symlink(d4, f2) in
+  let _s3 = ug_st_s_bs(lit) + ug_cat(f3, d6, d6l, lit, sc) + sys_symlink(d4, f3) in
+  let _w1 = tr_sb(txt, 0, 48) + tr_sb(txt, 1, 10) + ug_st_write(ug + 2048, txt, 2) in
+  let jlen = ug_st_s_json(txt) in
+  let _w2 = ug_st_write(ug + 2560, txt, jlen) in
+  let rc = ug_exec_phase_a(ug + ((_rz + _a1 + _a2 + _a3 + _a4 + _m0 + _m1 + _m2 + _m3 + _m4 + _s1 + _m5 + _s2 + _s3 + _w1 + _w2) & 0), 1, 0) in
+  let np = buf_u64(ug, 400) in
+  let nw = buf_u64(ug, 408) in
+  let ps = buf_u64(ug, 416) in
+  let frz = buf_u64(ug, 432) in
+  let _cl = sys_unlinkat(0 - 100, f2, 0) + sys_unlinkat(0 - 100, f3, 0) +
+            sys_unlinkat(0 - 100, d6, 512) + sys_unlinkat(0 - 100, ug + 1536, 512) +
+            sys_unlinkat(0 - 100, d3, 512) + sys_unlinkat(0 - 100, d2, 512) +
+            sys_unlinkat(0 - 100, f1, 0) + sys_unlinkat(0 - 100, d4, 512) +
+            sys_unlinkat(0 - 100, d5, 512) + sys_unlinkat(0 - 100, ug + 1024, 512) +
+            sys_unlinkat(0 - 100, d1, 512) + sys_unlinkat(0 - 100, ug + 2048, 0) +
+            sys_unlinkat(0 - 100, ug + 2560, 0) + sys_unlinkat(0 - 100, root, 512) in
+  let ok = (rc == 0 && np == 2 && nw == 2 && ps == 1 && frz == 0) ? 1 : 0 in
+  ok == 1 ? (
+    0 + ((sys_write(1, "USAGE_GRAPH_PHASE_A_SELFTEST=PASS\n", 34) + _cl) & 0)
+  ) : (
+    let ob = ug + 6144 in
+    let _e1 = sys_write(2, "USAGE_GRAPH_PHASE_A_SELFTEST=FAIL np=", 37) in
+    let _e2 = sys_write(2, ob, tr_wr_dec(ob, 0, np, sc)) + sys_write(2, " nw=", 4) in
+    let _e3 = sys_write(2, ob, tr_wr_dec(ob, 0, nw, sc)) + sys_write(2, " ps=", 4) in
+    let _e4 = sys_write(2, ob, tr_wr_dec(ob, 0, ps, sc)) + sys_write(2, " frz=", 5) in
+    let _e5 = sys_write(2, ob, tr_wr_dec(ob, 0, frz, sc)) + sys_write(2, "\n", 1) in
+    1 + ((_e1 + _e2 + _e3 + _e4 + _e5 + _cl) & 0)
+  );
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc >= 2 ? (
     cl_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs(argc)) : (
     cl_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs_selftest()) : (
-      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, or --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 157) in
+    ug_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a(argc)) : (
+    ug_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a_selftest()) : (
+      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, or --usage-graph-phase-a\n", 136) in
       sys_exit(64 + (_e & 0))
+    )
+    )
     )
     )
   ) : (
