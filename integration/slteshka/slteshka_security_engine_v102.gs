@@ -1841,13 +1841,9 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d89_d90_jwt_wh(w:int) -> in
 /// Returns nonzero if v46 v14 policy flags violate fail-closed bounds.
 fn slt_v46_v14_bad(w:int) -> int = slt_v40_v10_bad(w);
 
-/// Extracts 32-bit unsigned word for v46 policy checks.
-fn slt_v46_u32(w:int) -> int =
-  w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
-
 /// Masks lower 25 bits of policy word for v46 checks.
 fn slt_v46_lo25(w:int) -> int =
-  let u = slt_v46_u32(w) in
+  let u = slt_v43_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
 /// Evaluates D91/D92 security policy checks for ssh bastion.
@@ -1950,13 +1946,9 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d95_d96_mesh(w:int) -> int
 /// Returns nonzero if v49 v16 policy flags violate fail-closed bounds.
 fn slt_v49_v16_bad(w:int) -> int = slt_v40_v10_bad(w);
 
-/// Extracts 32-bit unsigned word for v49 policy checks.
-fn slt_v49_u32(w:int) -> int =
-  w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
-
 /// Masks lower 25 bits of policy word for v49 checks.
 fn slt_v49_lo25(w:int) -> int =
-  let u = slt_v49_u32(w) in
+  let u = slt_v43_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
 /// Evaluates D97/D98 security policy checks for kms.
@@ -2059,13 +2051,9 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d101_d102_waf(w:int) -> int
 /// Returns nonzero if v52 v18 policy flags violate fail-closed bounds.
 fn slt_v52_v18_bad(w:int) -> int = slt_v40_v10_bad(w);
 
-/// Extracts 32-bit unsigned word for v52 policy checks.
-fn slt_v52_u32(w:int) -> int =
-  w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
-
 /// Masks lower 25 bits of policy word for v52 checks.
 fn slt_v52_lo25(w:int) -> int =
-  let u = slt_v52_u32(w) in
+  let u = slt_v43_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
 /// Evaluates D103/D104 security policy checks for tls.
@@ -2265,10 +2253,6 @@ fn slt_v58_g5_bad(w:int) -> int =
   let u = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
-/// Extracts 32-bit unsigned word for v58 policy checks.
-fn slt_v58_u32(w:int) -> int =
-  w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
-
 /// Masks lower 25 bits of policy word for v58 checks.
 fn slt_v58_lo25(w:int) -> int =
   let u = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w in
@@ -2397,10 +2381,6 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d120_g15(g1:int, g5:in
 
 /// Returns nonzero if v61 g9 policy flags violate fail-closed bounds.
 fn slt_v61_g9_bad(w:int) -> int = slt_v58_g5_bad(w);
-
-/// Extracts 32-bit unsigned word for v61 policy checks.
-fn slt_v61_u32(w:int) -> int =
-  w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
 /// Masks lower 25 bits of policy word for v61 checks.
 fn slt_v61_lo25(w:int) -> int = slt_v58_lo25(w);

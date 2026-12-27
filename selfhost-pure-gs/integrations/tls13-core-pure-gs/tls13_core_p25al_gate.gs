@@ -2247,15 +2247,11 @@ fn p25w_cert_chain_alert(unsolicited:int, ctx_len:int, chain_len:int, cert_size:
   ((ctx_len < 0 || chain_len <= 0 || chain_len > 10 || cert_size <= 0 || cert_size > 16384) ? 50 : 0);
 
 // 0-RTT anti-replay ticket-age window (RFC 8446 §4.2.11.1 / §8)
-/// TLS 1.3 P25W gate helper for abs diff.
-fn p25w_abs_diff(a:int, b:int) -> int =
-  a >= b ? (a - b) : (b - a);
-
 // Returns 0=accept 0-RTT, 1=reject (stale/skew/replay)
 /// TLS 1.3 P25W gate helper for zrtt age reject.
 fn p25w_zrtt_age_reject(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int =
   (client_age_ms < 0 || server_age_ms < 0 || nonce_bit <= 0) ? 1 :
-  ((p25w_abs_diff(client_age_ms, server_age_ms) > 10000) ? 1 :
+  ((p25o_abs_diff(client_age_ms, server_age_ms) > 10000) ? 1 :
    (((seen_mask & nonce_bit) != 0) ? 1 : 0));
 
 /// TLS 1.3 P25W gate helper for zrtt age next.

@@ -324,15 +324,11 @@ fn serr_is_known(code: int) -> int =
   (sdsp_err_domain(code) != 99) ? 1 : 0;
 
 // ---- Retryability (1 = retryable transient, 0 = non-retryable fail-closed) ----
-/// Resident service core: serr retryable. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn serr_retryable(code: int) -> int =
-  ((code == 1) || (code == 3) || (code == 306) || (code == 307) || (code == 606)) ? 1 : 0;
-
 // ---- Severity classification ----
 /// Resident service core: serr severity. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_severity(code: int) -> int =
   (code == 0) ? 0 :
-  (serr_retryable(code) == 1) ? 1 :
+  (sdsp_err_retryable(code) == 1) ? 1 :
   ((code == 405) || (code == 406) || (code == 501) || (code == 505) || (code == 508) ||
    (code == 601) || (code == 605) || (code == 608)) ? 3 :
   ((code == 4) || (code == 201) || (code == 302) || (code == 399) ||
@@ -343,7 +339,7 @@ fn serr_severity(code: int) -> int =
 /// Resident service core: serr fail closed. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_fail_closed(code: int) -> int =
   (code == 0) ? 0 :
-  (serr_retryable(code) == 1) ? 1 : 2;
+  (sdsp_err_retryable(code) == 1) ? 1 : 2;
 
 // ---- Domain-code normalization (returns code if valid pair, else 999) ----
 /// Resident service core: serr normalize. params: (domain: int, code: int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -357,7 +353,7 @@ fn serr_selftest(seed: int) -> int =
   let z = seed & 0 in
   let e1 = (sdsp_err_domain(z) == 0 && sdsp_err_domain(1) == 1 && sdsp_err_domain(101) == 2 && sdsp_err_domain(301) == 3 && sdsp_err_domain(401) == 4 && sdsp_err_domain(501) == 5 && sdsp_err_domain(601) == 6 && sdsp_err_domain(777) == 99) ? 0 : 1 in
   let e2 = (serr_is_known(0) == 1 && serr_is_known(406) == 1 && serr_is_known(608) == 1 && serr_is_known(999) == 0 && serr_is_known(-1) == 0) ? 0 : 2 in
-  let e3 = (serr_retryable(1) == 1 && serr_retryable(3) == 1 && serr_retryable(306) == 1 && serr_retryable(606) == 1 && serr_retryable(406) == 0 && serr_retryable(505) == 0) ? 0 : 4 in
+  let e3 = (sdsp_err_retryable(1) == 1 && sdsp_err_retryable(3) == 1 && sdsp_err_retryable(306) == 1 && sdsp_err_retryable(606) == 1 && sdsp_err_retryable(406) == 0 && sdsp_err_retryable(505) == 0) ? 0 : 4 in
   let e4 = (serr_severity(0) == 0 && serr_severity(306) == 1 && serr_severity(401) == 2 && serr_severity(406) == 3 && serr_severity(505) == 3 && serr_severity(507) == 4 && serr_severity(777) == 4) ? 0 : 8 in
   let e5 = (serr_fail_closed(0) == 0 && serr_fail_closed(307) == 1 && serr_fail_closed(405) == 2 && serr_fail_closed(777) == 2) ? 0 : 16 in
   let e6 = (sdsp_err_http_status(0) == 200 && sdsp_err_http_status(306) == 429 && sdsp_err_http_status(606) == 429 && sdsp_err_http_status(407) == 413 && sdsp_err_http_status(505) == 409 && sdsp_err_http_status(777) == 500) ? 0 : 32 in

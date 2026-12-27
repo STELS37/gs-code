@@ -249,17 +249,13 @@ effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn gsd_sock_burst
 
 /// Read unsigned byte from buffer at the given offset.
 effect(mem) fn gsd_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-/// Perform wb (effect: mem).
-effect(mem) fn gsd_wb(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
 /// Iterative step helper for zero.
 effect(mem) fn gsd_zero_step(p:int, i:int, n:int) -> int =
-  i >= n ? p : gsd_wb(p, i, 0);
+  i >= n ? p : gb_wb(p, i, 0);
 
 /// Iterative step helper for copy.
 effect(mem) fn gsd_copy_step(dst:int, i:int, src:int) -> int =
-  gsd_wb(dst, i, gsd_ub(src, i));
+  gb_wb(dst, i, gsd_ub(src, i));
 
 /// [gsd sock] gsd af unix. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_af_unix() -> int = 1;
@@ -283,39 +279,39 @@ fn gsd_op_batch_impact() -> int = 4;
 effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int =
   (path_len < 1 || path_len > gsd_max_sun_path()) ? (0 - 1) :
   let z = iterate(gsd_zero_step, 110, buf, 110) in
-  let h0 = gsd_wb(z, 0, gsd_af_unix()) in
-  let h1 = gsd_wb(h0, 1, 0) in
+  let h0 = gb_wb(z, 0, gsd_af_unix()) in
+  let h1 = gb_wb(h0, 1, 0) in
   let dst = h1 + 2 in
   let c = iterate(gsd_copy_step, path_len, dst, path_ptr) in
-  let nul = gsd_wb(c, path_len, 0) in
+  let nul = gb_wb(c, path_len, 0) in
   (nul >= 0) ? 110 : 110;
 
 /// Perform build sockaddr in lo (effect: mem).
 effect(mem) fn gsd_build_sockaddr_in_lo(buf:int, port:int) -> int =
   (port < 1 || port > 65535) ? (0 - 1) :
   let z = iterate(gsd_zero_step, 16, buf, 16) in
-  let p0 = gsd_wb(z, 0, gsd_af_inet()) in
-  let p1 = gsd_wb(p0, 1, 0) in
-  let p2 = gsd_wb(p1, 2, (port >> 8) & 255) in
-  let p3 = gsd_wb(p2, 3, port & 255) in
-  let p4 = gsd_wb(p3, 4, 127) in
-  let p5 = gsd_wb(p4, 5, 0) in
-  let p6 = gsd_wb(p5, 6, 0) in
-  let p7 = gsd_wb(p6, 7, 1) in
+  let p0 = gb_wb(z, 0, gsd_af_inet()) in
+  let p1 = gb_wb(p0, 1, 0) in
+  let p2 = gb_wb(p1, 2, (port >> 8) & 255) in
+  let p3 = gb_wb(p2, 3, port & 255) in
+  let p4 = gb_wb(p3, 4, 127) in
+  let p5 = gb_wb(p4, 5, 0) in
+  let p6 = gb_wb(p5, 6, 0) in
+  let p7 = gb_wb(p6, 7, 1) in
   (p7 >= 0) ? 16 : 16;
 
 /// Perform encode rpc frame (effect: mem).
 effect(mem) fn gsd_encode_rpc_frame(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 4) ? (0 - 1) :
   (payload_len < 0 || payload_len > gsd_max_rpc_payload()) ? (0 - 2) :
-  let f0 = gsd_wb(out, 0, 71) in
-  let f1 = gsd_wb(f0, 1, 83) in
-  let f2 = gsd_wb(f1, 2, 68) in
-  let f3 = gsd_wb(f2, 3, 49) in
-  let f4 = gsd_wb(f3, 4, op_id) in
-  let f5 = gsd_wb(f4, 5, 0) in
-  let f6 = gsd_wb(f5, 6, (payload_len >> 8) & 255) in
-  let f7 = gsd_wb(f6, 7, payload_len & 255) in
+  let f0 = gb_wb(out, 0, 71) in
+  let f1 = gb_wb(f0, 1, 83) in
+  let f2 = gb_wb(f1, 2, 68) in
+  let f3 = gb_wb(f2, 3, 49) in
+  let f4 = gb_wb(f3, 4, op_id) in
+  let f5 = gb_wb(f4, 5, 0) in
+  let f6 = gb_wb(f5, 6, (payload_len >> 8) & 255) in
+  let f7 = gb_wb(f6, 7, payload_len & 255) in
   let c = payload_len == 0 ? f7 : iterate(gsd_copy_step, payload_len, f7 + 8, payload_ptr) in
   (c >= 0) ? (8 + payload_len) : (8 + payload_len);
 
@@ -365,15 +361,15 @@ effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
   (r5 != 21 || gsd_ub(frame_buf, 0) != 71 || gsd_ub(frame_buf, 3) != 49 || gsd_ub(frame_buf, 4) != 1 || gsd_ub(frame_buf, 7) != 13) ? 5 :
   (gsd_encode_rpc_frame(frame_buf, 0, pf, 4) >= 0 || gsd_encode_rpc_frame(frame_buf, 5, pf, 4) >= 0 || gsd_encode_rpc_frame(frame_buf, 1, pf, 4089) >= 0) ? 6 :
   (gsd_classify_dial_err(0) != 0 || gsd_classify_dial_err(0 - 111) != 1 || gsd_classify_dial_err(0 - 2) != 1 || gsd_classify_dial_err(0 - 13) != 2 || gsd_classify_dial_err(0 - 36) != 3) ? 7 :
-  let a0 = gsd_wb(codes_buf, 0, 0) in
-  let a1 = gsd_wb(a0, 1, 0) in
-  let a2 = gsd_wb(a1, 2, 0) in
+  let a0 = gb_wb(codes_buf, 0, 0) in
+  let a1 = gb_wb(a0, 1, 0) in
+  let a2 = gb_wb(a1, 2, 0) in
   let agg_ok = gsd_batch_impact_aggregate(a2, 3) in
   let ok_tot = agg_ok & 65535 in
   let ok_pass = (agg_ok >> 16) & 65535 in
   let ok_fail = (agg_ok >> 32) & 65535 in
   (ok_tot != 3 || ok_pass != 3 || ok_fail != 0) ? 8 :
-  let b1 = gsd_wb(a2, 1, 1) in
+  let b1 = gb_wb(a2, 1, 1) in
   let agg_fail = gsd_batch_impact_aggregate(b1, 3) in
   let f_pass = (agg_fail >> 16) & 65535 in
   let f_fail = (agg_fail >> 32) & 65535 in
@@ -388,18 +384,6 @@ effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
 
 /// Perform gl ub (effect: mmap).
 effect(mmap) fn gl_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-/// Perform gl wb (effect: mmap).
-effect(mmap) fn gl_wb(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
-/// Perform gl rd32 le (effect: mmap).
-effect(mmap) fn gl_rd32_le(p:int, off:int) -> int =
-  std_bin_get_u32_le(p, off);
-
-/// Perform gl rd64 le (effect: mmap).
-effect(mmap) fn gl_rd64_le(p:int, off:int) -> int =
-  std_bin_get_u64_le(p, off);
-
 /// Perform gl put u64 le (effect: mmap).
 effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
   let z0 = std_bin_put_u64_le(buf, off, v) in buf + (z0 & 0);
@@ -409,9 +393,9 @@ effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
 effect(mmap) fn gl_init_sa(sa:int) -> int =
   let _z = std_bin_zero_u64(sa, 16) in
   let z0 = sa + (_z & 0) in
-  let f0 = gl_wb(z0, 0, 2) in
-  let a0 = gl_wb(f0, 4, 127) in
-  gl_wb(a0, 7, 1);
+  let f0 = gb_wb(z0, 0, 2) in
+  let a0 = gb_wb(f0, 4, 127) in
+  gb_wb(a0, 7, 1);
 
 // Encode 8-byte GSD1 frame + 13-byte "/tmp/gsd.sock" payload (21 bytes total)
 /// Perform gl build req (effect: mmap).
@@ -430,11 +414,11 @@ effect(mmap) fn gl_validate_frame(buf:int, n:int) -> int =
 
 /// Iterative step helper for gl emit digits.
 effect(mmap) fn gl_emit_digits_step(st:int, i:int, buf:int) -> int =
-  let v = gl_rd64_le(st, 0) in
-  let pos = gl_rd64_le(st, 8) in
+  let v = gb_rd64(st, 0) in
+  let pos = gb_rd64(st, 8) in
   (v == 0 && i > 0) ? st :
   let d = v - (v / 10) * 10 in
-  let wb = gl_wb(buf, 19 - pos, 48 + d) in
+  let wb = gb_wb(buf, 19 - pos, 48 + d) in
   let q = gl_put_u64_le(st, 0, v / 10) in
   let p0 = gl_put_u64_le(q, 8, pos + 1) in
   (wb + p0) >= 0 ? st : st;
@@ -451,8 +435,8 @@ effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
   let s0 = gl_put_u64_le(st, 0, rtt_us) in
   let s1 = gl_put_u64_le(s0, 8, 0) in
   let run = iterate(gl_emit_digits_step, 20, s1, dbuf) in
-  let dlen = gl_rd64_le(run, 8) in
-  let nl = gl_wb(dbuf, 20, 10) in
+  let dlen = gb_rd64(run, 8) in
+  let nl = gb_wb(dbuf, 20, 10) in
   let w2 = sys_write(1, nl + (20 - dlen), dlen) in
   let w3 = sys_write(1, dbuf + 20, 1) in
   (w1 + w2 + w3) & 0;
@@ -472,7 +456,7 @@ fn gsd_sock_loopback_main(argc_dummy:int) -> int =
   let rb = sys_bind(srv, sa, 16) in
   rb != 0 ? 2 :
   let len_p = mem + 3584 in
-  let l0 = gl_wb(len_p, 0, 16) in
+  let l0 = gb_wb(len_p, 0, 16) in
   let rgs = sys_getsockname(srv, sa, l0) in
   rgs != 0 ? 3 :
   let rl = sys_listen(srv, 4) in
@@ -490,21 +474,21 @@ fn gsd_sock_loopback_main(argc_dummy:int) -> int =
   let rn_srv = sys_read(acc, rx_srv, 64) in
   let vlen = gl_validate_frame(rx_srv, rn_srv) in
   vlen != 13 ? 8 :
-  let ack = gl_wb(rx_srv, 4, gl_ub(rx_srv, 4) | 128) in
+  let ack = gb_wb(rx_srv, 4, gl_ub(rx_srv, 4) | 128) in
   let wn_srv = sys_write(acc, ack, req_len) in
   wn_srv != req_len ? 14 :
   let rn_cli = sys_read(cli, rx_cli, 64) in
   let t1r = sys_clock_gettime(1, ts1) in
   let avlen = gl_validate_frame(rx_cli, rn_cli) in
   (avlen != 13 || gl_ub(rx_cli, 4) != 129 || gl_ub(rx_cli, 8) != 47 || gl_ub(rx_cli, 20) != 107) ? 9 :
-  let s0 = gl_rd64_le(ts0, 0) in
-  let ns0 = gl_rd64_le(ts0, 8) in
-  let s1 = gl_rd64_le(ts1, 0) in
-  let ns1 = gl_rd64_le(ts1, 8) in
+  let s0 = gb_rd64(ts0, 0) in
+  let ns0 = gb_rd64(ts0, 8) in
+  let s1 = gb_rd64(ts1, 0) in
+  let ns1 = gb_rd64(ts1, 8) in
   let rtt_us = (s1 - s0) * 1000000 + (ns1 - ns0) / 1000 + ((t0r + t1r) & 0) in
   let emit = gl_emit_rtt_line(mem, rtt_us) in
   // NEG 1: corrupted frame magic MUST be rejected
-  let bad = gl_wb(rx_cli, 0, 88) in
+  let bad = gb_wb(rx_cli, 0, 88) in
   gl_validate_frame(bad, req_len) >= 0 ? 10 :
   let cl_a = sys_close(acc) in
   let cl_c = sys_close(cli) in

@@ -6284,10 +6284,6 @@ fn rvc_build_review_path(b:int) -> int =
   prp_p_byte(f4, 0);
 
 effect(mmap)
-/// Review/receipt verification helper: is hex lower.
-fn rvc_is_hex_lower(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 // Scratch for rvc iterate helpers:
 //   770560 = check/copy src_off, 770568 = copy dst_off, 770576 = check ok flag
 //   770584 = ws pos, 770592 = ws lim, 770600 = ws done
@@ -6297,7 +6293,7 @@ effect(mmap)
 /// Execute one loop step for rvc check hex64.
 fn step_rvc_check_hex64(b:int, i:int) -> int =
   let c = buf_byte(b, buf_u64(b, 770560) + i) in
-  rvc_is_hex_lower(c) == 1 ? b : wr64(b, 770576, 0);
+  wrk_is_lhex(c) == 1 ? b : wr64(b, 770576, 0);
 
 effect(mmap)
 /// Review/receipt verification helper: check hex64.
