@@ -140,7 +140,7 @@ effect(mmap) fn rr_join(dir:int, dlen:int, suf:int, slen:int) -> int =
   let out = rr_mmap(512) in
   let _1 = rr_copy(out, 0, dir, dlen) in
   let _2 = rr_copy(out, dlen, suf, slen) in
-  let _3 = rr_sb(out, dlen + slen, 0) in
+  let _3 = buf_set_byte(out, dlen + slen, 0) in
   out;
 
 /// Low-level syscall helper for read reg.
@@ -562,7 +562,7 @@ effect(mmap) fn mr_set_add_pre(hdr:int, name:int, noff:int, nlen:int, sctx:int, 
    (let cnt = buf_u64(hdr, 8) in let cap = buf_u64(hdr, 16) in cnt >= cap ? 0 :
     (let data = buf_u64(hdr, 0) in let eoff = cnt * 160 in
      let _ = mr_copy_off_pre(data, eoff, name, noff, nlen, cctx) in
-     let _1 = rr_sb(data, eoff + nlen, 0) in let _2 = rr_w64(hdr, 8, cnt + 1) in 1)));
+     let _1 = buf_set_byte(data, eoff + nlen, 0) in let _2 = rr_w64(hdr, 8, cnt + 1) in 1)));
 /// Write or encode mr set add.
 effect(mmap) fn mr_set_add(hdr:int, name:int, nlen:int) -> int =
   let sctx = rr_mmap(48) in let cctx = rr_mmap(32) in mr_set_add_pre(hdr, name, 0, nlen, sctx, cctx);
@@ -681,7 +681,7 @@ effect(fstat, mmap) fn mr_ret_file_step(ctx:int, i:int) -> int =
         ((ps0 >= sz || rr_ub(buf, ps0) != 58) ? ctx :
          (let esz = mr_parse_int_pre(buf, ps0 + 1, sz, wctx) in esz <= 0 ? ctx :
           (let nb = buf_u64(ctx, 144) in let _cp = mr_copy_off_pre(nb, 0, buf, ns, nlen, buf_u64(ctx, 136)) in
-           let _nul = rr_sb(nb, nlen, 0) in
+           let _nul = buf_set_byte(nb, nlen, 0) in
            mr_verify_ret_file(buf_u64(ctx, 48), buf_u64(ctx, 56), nb, nlen, esz) == 1 ?
              (let _ap = mr_set_add_pre(buf_u64(ctx, 32), nb, 0, nlen, buf_u64(ctx, 128), buf_u64(ctx, 136)) in ctx) : ctx)))))))));
 /// Helper function ms_k_gen_at handling ms k gen at.
@@ -747,8 +747,8 @@ effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:
     (bval < 0 || sok == 0 || (buf_u64(out, 8) - buf_u64(out, 0)) != 64) ? 1 :
     (let pfx = rr_mmap(160) in let ab = rr_mmap(32) in let _ab = ms_abi_pfx(ab) in
      let o0 = mr_put_bytes(pfx, 0, ab, ms_abi_pfx_len()) in let o1 = mr_put_dec(pfx, o0, bval) in
-     let _d1 = rr_sb(pfx, o1, 45) in let o2 = mr_copy_low(pfx, o1 + 1, buf, buf_u64(out, 0), 64, lc) in
-     let _d2 = rr_sb(pfx, o2, 45) in let _nul = rr_sb(pfx, o2 + 1, 0) in
+     let _d1 = buf_set_byte(pfx, o1, 45) in let o2 = mr_copy_low(pfx, o1 + 1, buf, buf_u64(out, 0), 64, lc) in
+     let _d2 = buf_set_byte(pfx, o2, 45) in let _nul = buf_set_byte(pfx, o2 + 1, 0) in
      let _add = mr_set_add_pre(abiset, pfx, 0, o2 + 1, sctx, cctx) in 1)));
 /// Execute one iteration step for mr html attr.
 effect(mmap) fn mr_html_attr_step(ctx:int, i:int) -> int =
@@ -785,7 +785,7 @@ effect(mmap) fn mr_dev_scan_step(ctx:int, i:int) -> int =
          (let tn = buf_u64(ctx, 96) in
           let _lo = mr_copy_low(tn, 0, buf, s, 64, buf_u64(ctx, 72)) in
           let _a = mr_copy_off_pre(tn, 64, buf_u64(ctx, 104), 0, 4, buf_u64(ctx, 88)) in
-          let _na = rr_sb(tn, 68, 0) in
+          let _na = buf_set_byte(tn, 68, 0) in
           let _add1 = mr_set_add_pre(buf_u64(ctx, 16), tn, 0, 68, buf_u64(ctx, 80), buf_u64(ctx, 88)) in
           let _d = mr_copy_off_pre(tn, 64, buf_u64(ctx, 112), 0, 4, buf_u64(ctx, 88)) in
           let _add2 = mr_set_add_pre(buf_u64(ctx, 16), tn, 0, 68, buf_u64(ctx, 80), buf_u64(ctx, 88)) in ctx))))) :

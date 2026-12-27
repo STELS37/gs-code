@@ -59,7 +59,7 @@ effect(mmap) fn s_shard_prefix(p:int) -> int =
 
 /// Write shard config path suffix literal into buffer p.
 effect(mmap) fn s_shard_suffix(p:int) -> int =
-  let _0 = xsv_sb(p, 0, 46) in let _1 = xsv_sb(p, 1, 106) in let _2 = xsv_sb(p, 2, 115) in let _3 = xsv_sb(p, 3, 111) in let _4 = xsv_sb(p, 4, 110) in let _5 = xsv_sb(p, 5, 0) in 5;
+  let _0 = buf_set_byte(p, 0, 46) in let _1 = buf_set_byte(p, 1, 106) in let _2 = buf_set_byte(p, 2, 115) in let _3 = buf_set_byte(p, 3, 111) in let _4 = buf_set_byte(p, 4, 110) in let _5 = buf_set_byte(p, 5, 0) in 5;
 
 /// Write xray executable path literal into buffer p.
 effect(mmap) fn s_xray_bin(p:int) -> int =
@@ -95,7 +95,7 @@ effect(mmap) fn s_selftest(p:int) -> int =
 
 /// Write --verify CLI flag literal into buffer p.
 effect(mmap) fn s_verify(p:int) -> int =
-  let _0 = xsv_sb(p, 0, 118) in let _1 = xsv_sb(p, 1, 101) in let _2 = xsv_sb(p, 2, 114) in let _3 = xsv_sb(p, 3, 105) in let _4 = xsv_sb(p, 4, 102) in let _5 = xsv_sb(p, 5, 121) in let _6 = xsv_sb(p, 6, 0) in 6;
+  let _0 = buf_set_byte(p, 0, 118) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 114) in let _3 = buf_set_byte(p, 3, 105) in let _4 = buf_set_byte(p, 4, 102) in let _5 = buf_set_byte(p, 5, 121) in let _6 = buf_set_byte(p, 6, 0) in 6;
 
 /// Write missing-file marker literal into buffer p.
 effect(mmap) fn s_missing(p:int) -> int =
@@ -177,7 +177,7 @@ effect(mmap) fn xsv_json_uint(buf:int, blen:int, key:int, klen:int) -> int =
    let scr = mem + 160 in
    let n = klen - 3 in
    let _c = iterate(xsv_strip_key_step, n, uk, key) in
-   let _z = xsv_sb(uk, n, 0) in
+   let _z = buf_set_byte(uk, n, 0) in
    let slp = slice_make(sl, buf, blen) in
    let v = json_get_i64(slp, uk + ((_c + _z) & 0), scr) in
    (k_get_u32_le(scr, 28) == 1 && v >= 0) ? v : (0 - 1));
@@ -186,18 +186,18 @@ effect(mmap) fn xsv_json_uint(buf:int, blen:int, key:int, klen:int) -> int =
 effect(mmap) fn xsv_sample_esc(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 6663113281774887547) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=xsv_sb(p,8,34) in let _9=xsv_sb(p,9,121) in let _10=xsv_sb(p,10,34) in let _11=xsv_sb(p,11,44) in
+  let _8=buf_set_byte(p, 8, 34) in let _9=buf_set_byte(p, 9, 121) in let _10=buf_set_byte(p, 10, 34) in let _11=buf_set_byte(p, 11, 44) in
   let _12=s_k_count(p+12) in let _13=xsv_sb(p,20,55) in let _14=xsv_sb(p,21,55) in let _15=xsv_sb(p,22,55) in
-  let _16=xsv_sb(p,23,125) in
+  let _16=buf_set_byte(p, 23, 125) in
   24 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16)&0);
 
 /// [xray socks pool verify] Build nested-object regression JSON: {"n":{"count":999},"count":42} (30 bytes).
 effect(mmap) fn xsv_sample_nest(p:int) -> int =
-  let _0=xsv_sb(p,0,123) in let _1=xsv_sb(p,1,34) in let _2=xsv_sb(p,2,110) in let _3=xsv_sb(p,3,34) in
-  let _4=xsv_sb(p,4,58) in let _5=xsv_sb(p,5,123) in let _6=s_k_count(p+6) in
-  let _7=xsv_sb(p,14,57) in let _8=xsv_sb(p,15,57) in let _9=xsv_sb(p,16,57) in
-  let _10=xsv_sb(p,17,125) in let _11=xsv_sb(p,18,44) in let _12=s_k_count(p+19) in
-  let _13=xsv_sb(p,27,52) in let _14=xsv_sb(p,28,50) in let _15=xsv_sb(p,29,125) in
+  let _0=buf_set_byte(p, 0, 123) in let _1=buf_set_byte(p, 1, 34) in let _2=buf_set_byte(p, 2, 110) in let _3=buf_set_byte(p, 3, 34) in
+  let _4=buf_set_byte(p, 4, 58) in let _5=buf_set_byte(p, 5, 123) in let _6=s_k_count(p+6) in
+  let _7=buf_set_byte(p, 14, 57) in let _8=buf_set_byte(p, 15, 57) in let _9=buf_set_byte(p, 16, 57) in
+  let _10=buf_set_byte(p, 17, 125) in let _11=buf_set_byte(p, 18, 44) in let _12=s_k_count(p+19) in
+  let _13=buf_set_byte(p, 27, 52) in let _14=buf_set_byte(p, 28, 50) in let _15=buf_set_byte(p, 29, 125) in
   30 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15)&0);
 
 /// Iteration step formatting one decimal digit of unsigned int.

@@ -41,11 +41,11 @@ effect(mmap) fn vpc_w64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v);
 // String builders (no rodata literals needed)
 /// Writes the legacy tmp suffix/pattern literal into the buffer.
 effect(mmap) fn s_tmp(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 47) in
-  let _1 = vpc_sb(b, 1, 116) in
-  let _2 = vpc_sb(b, 2, 109) in
-  let _3 = vpc_sb(b, 3, 112) in
-  let _4 = vpc_sb(b, 4, 0) in
+  let _0 = buf_set_byte(b, 0, 47) in
+  let _1 = buf_set_byte(b, 1, 116) in
+  let _2 = buf_set_byte(b, 2, 109) in
+  let _3 = buf_set_byte(b, 3, 112) in
+  let _4 = buf_set_byte(b, 4, 0) in
   4 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 /// Writes the --selftest CLI flag literal into the buffer.
@@ -58,19 +58,19 @@ effect(mmap) fn s_selftest(b:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = vpc_sb(b, 8, 115) in
-  let _9 = vpc_sb(b, 9, 116) in
-  let _10 = vpc_sb(b, 10, 0) in
+  let _8 = buf_set_byte(b, 8, 115) in
+  let _9 = buf_set_byte(b, 9, 116) in
+  let _10 = buf_set_byte(b, 10, 0) in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
 /// Writes the default VPN pool directory path into the buffer.
 effect(mmap) fn s_dir(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 45) in
-  let _1 = vpc_sb(b, 1, 45) in
-  let _2 = vpc_sb(b, 2, 100) in
-  let _3 = vpc_sb(b, 3, 105) in
-  let _4 = vpc_sb(b, 4, 114) in
-  let _5 = vpc_sb(b, 5, 0) in
+  let _0 = buf_set_byte(b, 0, 45) in
+  let _1 = buf_set_byte(b, 1, 45) in
+  let _2 = buf_set_byte(b, 2, 100) in
+  let _3 = buf_set_byte(b, 3, 105) in
+  let _4 = buf_set_byte(b, 4, 114) in
+  let _5 = buf_set_byte(b, 5, 0) in
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // "[vpnpool] removed " (18 bytes)
@@ -95,7 +95,7 @@ effect(mmap) fn s_rem_suf(b:int) -> int =
   let _15 = 0 in let _16 = (buf_set_u64(b, 16, 7308332182666701158) & 0) in let _17 = 0 in
   let _18 = 0 in let _19 = 0 in let _20 = 0 in
   let _21 = 0 in let _22 = 0 in let _23 = 0 in
-  let _24 = vpc_sb(b, 24, 115) in let _25 = vpc_sb(b, 25, 10) in
+  let _24 = buf_set_byte(b, 24, 115) in let _25 = buf_set_byte(b, 25, 10) in
   26 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25) & 0);
 
 // "VPN_POOL_CLEAN_SELFTEST=PASS 10/10\n" (35 bytes)
@@ -112,7 +112,7 @@ effect(mmap) fn s_st_ok(b:int) -> int =
   let _24 = (buf_set_u64(b, 24, 3400271733571404112) & 0) in let _25 = 0 in let _26 = 0 in
   let _27 = 0 in let _28 = 0 in let _29 = 0 in
   let _30 = 0 in let _31 = 0 in let _32 = vpc_sb(b, 32, 49) in
-  let _33 = vpc_sb(b, 33, 48) in let _34 = vpc_sb(b, 34, 10) in
+  let _33 = buf_set_byte(b, 33, 48) in let _34 = buf_set_byte(b, 34, 10) in
   35 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34) & 0);
 
 // "VPN_POOL_CLEAN_SELFTEST=FAIL\n" (29 bytes)
@@ -126,8 +126,8 @@ effect(mmap) fn s_st_fail(b:int) -> int =
   let _15 = 0 in let _16 = (buf_set_u64(b, 16, 4419248691589041221) & 0) in let _17 = 0 in
   let _18 = 0 in let _19 = 0 in let _20 = 0 in
   let _21 = 0 in let _22 = 0 in let _23 = 0 in
-  let _24 = vpc_sb(b, 24, 70) in let _25 = vpc_sb(b, 25, 65) in let _26 = vpc_sb(b, 26, 73) in
-  let _27 = vpc_sb(b, 27, 76) in let _28 = vpc_sb(b, 28, 10) in
+  let _24 = buf_set_byte(b, 24, 70) in let _25 = buf_set_byte(b, 25, 65) in let _26 = buf_set_byte(b, 26, 73) in
+  let _27 = buf_set_byte(b, 27, 76) in let _28 = buf_set_byte(b, 28, 10) in
   29 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0);
 
 // "bad_arg\n" (8 bytes)
@@ -323,9 +323,9 @@ effect(mmap) fn fill_vpnpool(b:int, dlen:int, dbyte:int) -> int =
   let _d5 = vpc_sb(b, 13, dlen >= 6 ? 54 : 0) in
   let _d6 = vpc_sb(b, 14, dlen >= 7 ? 55 : 0) in
   let o = 8 + dlen in
-  let _s0 = vpc_sb(b, o + 0, 46) in let _s1 = vpc_sb(b, o + 1, 106) in
-  let _s2 = vpc_sb(b, o + 2, 115) in let _s3 = vpc_sb(b, o + 3, 111) in
-  let _s4 = vpc_sb(b, o + 4, 110) in let _s5 = vpc_sb(b, o + 5, 0) in
+  let _s0 = buf_set_byte(b, o + 0, 46) in let _s1 = buf_set_byte(b, o + 1, 106) in
+  let _s2 = buf_set_byte(b, o + 2, 115) in let _s3 = buf_set_byte(b, o + 3, 111) in
+  let _s4 = buf_set_byte(b, o + 4, 110) in let _s5 = buf_set_byte(b, o + 5, 0) in
   (_0+_1+_2+_3+_4+_5+_6+_7+_d0+_d1+_d2+_d3+_d4+_d5+_d6+_s0+_s1+_s2+_s3+_s4+_s5) & 0;
 
 /// Runs the built-in pattern matching and cleanup self-tests.

@@ -79,7 +79,7 @@ effect(mmap) fn s_default_path(b:int) -> int =
   let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in
   let _32 = (buf_set_u64(b, 32, 7957705966469672809) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in
   let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
-  let _40=rf_sb(b,40,0) in
+  let _40=buf_set_byte(b, 40, 0) in
   40 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40)&0);
 
 /// Write expected retention JSON schema identifier into buffer b.
@@ -91,14 +91,14 @@ effect(mmap) fn s_expected_schema(b:int) -> int =
   let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
   let _16 = (buf_set_u64(b, 16, 3417791665936426356) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in
   let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in
-  let _24=rf_sb(b,24,118) in let _25=rf_sb(b,25,49) in let _26=rf_sb(b,26,0) in
+  let _24=buf_set_byte(b, 24, 118) in let _25=buf_set_byte(b, 25, 49) in let _26=buf_set_byte(b, 26, 0) in
   26 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26)&0);
 
 /// Write --selftest CLI flag literal into buffer b.
 effect(mmap) fn s_selftest(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,116) in let _10=rf_sb(b,10,0) in
+  let _8=buf_set_byte(b, 8, 115) in let _9=buf_set_byte(b, 9, 116) in let _10=buf_set_byte(b, 10, 0) in
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
 
 /// Write JSON schema key literal into buffer b.
@@ -111,7 +111,7 @@ effect(mmap) fn s_k_schema(b:int) -> int =
 effect(mmap) fn s_k_exp(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 8315178084193559842) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,97) in let _10=rf_sb(b,10,116) in let _11=rf_sb(b,11,34) in
+  let _8=buf_set_byte(b, 8, 95) in let _9=buf_set_byte(b, 9, 97) in let _10=buf_set_byte(b, 10, 116) in let _11=buf_set_byte(b, 11, 34) in
   12 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
 
 /// Write JSON last-sync key literal into buffer b.
@@ -126,14 +126,14 @@ effect(mmap) fn s_k_sync(b:int) -> int =
 effect(mmap) fn s_k_rel(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310293708390625826) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,34) in
+  let _8=buf_set_byte(b, 8, 115) in let _9=buf_set_byte(b, 9, 34) in
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
 
 // Output prefixes
 /// Write output field label for path into buffer b.
 effect(mmap) fn s_p_path(b:int) -> int =
-  let _0=rf_sb(b,0,112) in let _1=rf_sb(b,1,97) in let _2=rf_sb(b,2,116) in
-  let _3=rf_sb(b,3,104) in let _4=rf_sb(b,4,61) in 5+((_0+_1+_2+_3+_4)&0);
+  let _0=buf_set_byte(b, 0, 112) in let _1=buf_set_byte(b, 1, 97) in let _2=buf_set_byte(b, 2, 116) in
+  let _3=buf_set_byte(b, 3, 104) in let _4=buf_set_byte(b, 4, 61) in 5+((_0+_1+_2+_3+_4)&0);
 /// Write output field label for schema into buffer b.
 effect(mmap) fn s_p_schema(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 4422936591365010208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
@@ -143,18 +143,18 @@ effect(mmap) fn s_p_schema(b:int) -> int =
 effect(mmap) fn s_p_rel(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310293708390625824) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,61) in 10+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
+  let _8=buf_set_byte(b, 8, 115) in let _9=buf_set_byte(b, 9, 61) in 10+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
 /// Write output field label for TTL into buffer b.
 effect(mmap) fn s_p_ttl(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7882832476948952096) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,115) in let _10=rf_sb(b,10,61) in
+  let _8=buf_set_byte(b, 8, 95) in let _9=buf_set_byte(b, 9, 115) in let _10=buf_set_byte(b, 10, 61) in
   11+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
 /// Write output field label for sync age into buffer b.
 effect(mmap) fn s_p_sync(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7449340139307365152) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,101) in let _9=rf_sb(b,9,95) in let _10=rf_sb(b,10,115) in let _11=rf_sb(b,11,61) in
+  let _8=buf_set_byte(b, 8, 101) in let _9=buf_set_byte(b, 9, 95) in let _10=buf_set_byte(b, 10, 115) in let _11=buf_set_byte(b, 11, 61) in
   12+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
 /// Write OK status label literal into buffer b.
 effect(mmap) fn s_st_ok(b:int) -> int =
@@ -169,7 +169,7 @@ effect(mmap) fn s_st_ok(b:int) -> int =
   let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in
   let _32 = (buf_set_u64(b, 32, 2329296972264854611) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in
   let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
-  let _40=rf_sb(b,40,56) in let _41=rf_sb(b,41,47) in let _42=rf_sb(b,42,56) in let _43=rf_sb(b,43,10) in
+  let _40=buf_set_byte(b, 40, 56) in let _41=buf_set_byte(b, 41, 47) in let _42=buf_set_byte(b, 42, 56) in let _43=buf_set_byte(b, 43, 10) in
   44 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40+_41+_42+_43)&0);
 /// Write FAIL status label literal into buffer b.
 effect(mmap) fn s_st_fail(b:int) -> int =
@@ -200,7 +200,7 @@ effect(mmap) fn rf_find_val(buf:int, len:int, key:int, klen:int) -> int =
    let scr = mem + 160 in
    let n = klen - 2 in
    let _c = iterate(rf_strip_key_step, n, uk, key) in
-   let _z = rf_sb(uk, n, 0) in
+   let _z = buf_set_byte(uk, n, 0) in
    let slp = slice_make(sl, buf, len) in
    let voff0 = json_find_val_off(slp, uk + ((_c + _z) & 0), scr) in
    voff0 < 0 ? (0 - 1) : j_skip_ws_at(buf, voff0, len, scr));
@@ -216,20 +216,20 @@ effect(mmap) fn rf_parse_int(buf:int, len:int, pos:int) -> int =
 effect(mmap) fn rf_build_esc_json(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 6663113281774887547) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
-  let _8=rf_sb(b,8,34) in let _9=rf_sb(b,9,121) in let _10=rf_sb(b,10,34) in let _11=rf_sb(b,11,44) in
+  let _8=buf_set_byte(b, 8, 34) in let _9=buf_set_byte(b, 9, 121) in let _10=buf_set_byte(b, 10, 34) in let _11=buf_set_byte(b, 11, 44) in
   let _12=s_k_exp(b+12) in let _13=rf_sb(b,24,58) in
-  let _14=rf_sb(b,25,55) in let _15=rf_sb(b,26,55) in let _16=rf_sb(b,27,55) in let _17=rf_sb(b,28,125) in
+  let _14=buf_set_byte(b, 25, 55) in let _15=buf_set_byte(b, 26, 55) in let _16=buf_set_byte(b, 27, 55) in let _17=buf_set_byte(b, 28, 125) in
   29 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17)&0);
 
 /// [retention freshness] Build nested-object regression JSON: {"n":{"expires_at":999},"expires_at":1234} (42 bytes).
 effect(mmap) fn rf_build_nest_json(b:int) -> int =
-  let _0=rf_sb(b,0,123) in let _1=rf_sb(b,1,34) in let _2=rf_sb(b,2,110) in let _3=rf_sb(b,3,34) in
-  let _4=rf_sb(b,4,58) in let _5=rf_sb(b,5,123) in
+  let _0=buf_set_byte(b, 0, 123) in let _1=buf_set_byte(b, 1, 34) in let _2=buf_set_byte(b, 2, 110) in let _3=buf_set_byte(b, 3, 34) in
+  let _4=buf_set_byte(b, 4, 58) in let _5=buf_set_byte(b, 5, 123) in
   let _6=s_k_exp(b+6) in let _7=rf_sb(b,18,58) in
-  let _8=rf_sb(b,19,57) in let _9=rf_sb(b,20,57) in let _10=rf_sb(b,21,57) in
-  let _11=rf_sb(b,22,125) in let _12=rf_sb(b,23,44) in
+  let _8=buf_set_byte(b, 19, 57) in let _9=buf_set_byte(b, 20, 57) in let _10=buf_set_byte(b, 21, 57) in
+  let _11=buf_set_byte(b, 22, 125) in let _12=buf_set_byte(b, 23, 44) in
   let _13=s_k_exp(b+24) in let _14=rf_sb(b,36,58) in
-  let _15=rf_sb(b,37,49) in let _16=rf_sb(b,38,50) in let _17=rf_sb(b,39,51) in let _18=rf_sb(b,40,52) in let _19=rf_sb(b,41,125) in
+  let _15=buf_set_byte(b, 37, 49) in let _16=buf_set_byte(b, 38, 50) in let _17=buf_set_byte(b, 39, 51) in let _18=buf_set_byte(b, 40, 52) in let _19=buf_set_byte(b, 41, 125) in
   42 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19)&0);
 
 // Extract JSON string starting at '"' into out (max 63 chars)
@@ -255,7 +255,7 @@ effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
    let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,out) in let _5=rf_w64(ctx,40,0) in
    let c1 = iterate(rf_parse_str_step, 63, ctx + ((_0+_1+_2+_3+_4+_5)&0)) in
    let sl = buf_u64(c1, 40) in
-   let _z = rf_sb(out, sl, 0) in
+   let _z = buf_set_byte(out, sl, 0) in
    sl + (_z & 0));
 
 // Count elements in JSON array starting at '['
@@ -327,7 +327,7 @@ effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) 
   let exp_s = mem + 256 in
   let ob = mem + 384 in
   let nl = mem + 512 in
-  let _nl = rf_sb(nl, 0, 10) in
+  let _nl = buf_set_byte(nl, 0, 10) in
   let ks = s_k_schema(kb) in
   let sv = rf_find_val(buf, len, kb, ks) in
   let sl = rf_parse_str(buf, len, sv, sb) in
@@ -362,27 +362,27 @@ effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) 
 // Write test JSON: {"schema":"myvpn-release-retention/v1","expires_at":10000,"source_sync_at":9000,"releases":[{"a":[1,2]},{"b":3}]}
 /// Synthesize retention test JSON payload with configurable faults.
 effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> int =
-  let _0=rf_sb(b,0,123) in
+  let _0=buf_set_byte(b, 0, 123) in
   let _1=s_k_schema(b+1) in
-  let _2=rf_sb(b,9,58) in let _3=rf_sb(b,10,34) in
+  let _2=buf_set_byte(b, 9, 58) in let _3=buf_set_byte(b, 10, 34) in
   let _4=s_expected_schema(b+11) in
   let _5=bad_sch == 1 ? rf_sb(b, 36, 50) : 0 in
-  let _6=rf_sb(b,37,34) in let _7=rf_sb(b,38,44) in
+  let _6=buf_set_byte(b, 37, 34) in let _7=buf_set_byte(b, 38, 44) in
   let _8=s_k_exp(b+39) in
-  let _9=rf_sb(b,51,58) in
+  let _9=buf_set_byte(b, 51, 58) in
   // 5 digits for expires_at: 10000 or 13600 or 13599
-  let _e0=rf_sb(b,52,49) in
+  let _e0=buf_set_byte(b, 52, 49) in
   let _e1=rf_sb(b,53,exp_d==0?48:51) in
   let _e2=rf_sb(b,54,exp_d==1?54:53) in
   let _e3=rf_sb(b,55,exp_d==2?57:48) in
   let _e4=rf_sb(b,56,exp_d==2?57:48) in
-  let _10=rf_sb(b,57,44) in
+  let _10=buf_set_byte(b, 57, 44) in
   let _11=s_k_sync(b+58) in
-  let _12=rf_sb(b,74,58) in
-  let _s0=rf_sb(b,75,57) in let _s1=rf_sb(b,76,48) in let _s2=rf_sb(b,77,48) in let _s3=rf_sb(b,78,48) in
-  let _13=rf_sb(b,79,44) in
+  let _12=buf_set_byte(b, 74, 58) in
+  let _s0=buf_set_byte(b, 75, 57) in let _s1=buf_set_byte(b, 76, 48) in let _s2=buf_set_byte(b, 77, 48) in let _s3=buf_set_byte(b, 78, 48) in
+  let _13=buf_set_byte(b, 79, 44) in
   let _14=s_k_rel(b+80) in
-  let _15=rf_sb(b,90,58) in let _16=rf_sb(b,91,91) in
+  let _15=buf_set_byte(b, 90, 58) in let _16=buf_set_byte(b, 91, 91) in
   let _r0 = nrel == 0 ?
     (let _c0=rf_sb(b,92,93) in let _c1=rf_sb(b,93,125) in 94 + ((_c0+_c1)&0)) :
     (nrel == 1 ?
@@ -398,7 +398,7 @@ effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> i
 effect(mmap, write) fn rf_selftest() -> int =
   let mem = sys_mmap_rw(2048) in
   let b = mem + 0 in let ob = mem + 512 in let p = mem + 768 in
-  let _p = rf_sb(p, 0, 116) in let _pz = rf_sb(p, 1, 0) in
+  let _p = buf_set_byte(p, 0, 116) in let _pz = buf_set_byte(p, 1, 0) in
   let l1 = rf_build_test_json(b, 1, 0, 2) in // expires=13600, now=10000 -> rem=3600 PASS
   let t1 = rf_eval(p, b, l1, 10000, 0) == 0 ? 1 : 0 in
   let l2 = rf_build_test_json(b, 2, 0, 2) in // expires=13599, now=10000 -> rem=3599 FAIL

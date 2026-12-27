@@ -60,8 +60,8 @@ effect(mmap) fn pb_copy_argv_step(pos:int, i:int, ctx:int) -> int =
   done != 0 ? pos : (
     let c = cli_argv_byte(idx, i) & 255 in
     c == 0 ?
-      (let _s = pb_sb(b, dst + pos, 0) in
-       let _d = pb_sb(ctx, 24, 1) in
+      (let _s = buf_set_byte(b, dst + pos, 0) in
+       let _d = buf_set_byte(ctx, 24, 1) in
        pos + ((_s + _d) & 0)) :
       (let _s = pb_sb(b, dst + pos, c) in
        pos + 1 + (_s & 0)));
@@ -72,9 +72,9 @@ effect(mmap) fn pb_copy_argv(b:int, idx:int, dst:int, max_len:int) -> int =
   let _w0 = pb_put_u64(b, ctx, b) in
   let _w1 = pb_put_u64(b, ctx + 8, idx) in
   let _w2 = pb_put_u64(b, ctx + 16, dst) in
-  let _w3 = pb_sb(b, ctx + 24, 0) in
+  let _w3 = buf_set_byte(b, ctx + 24, 0) in
   let len = iterate(pb_copy_argv_step, max_len, 0, b + ctx + ((_w0 + _w1 + _w2 + _w3) & 0)) in
-  let _z = pb_sb(b, dst + len, 0) in
+  let _z = buf_set_byte(b, dst + len, 0) in
   len + (_z & 0);
 
 /// Appends byte ch at buf+pos in arena buffer b and returns pos+1.
@@ -90,7 +90,7 @@ effect(mmap) fn pb_app_bytes_step(pos:int, i:int, ctx:int) -> int =
   let done = pb_ub(ctx, 24) in
   done != 0 ? pos : (
     let c = pb_ub(b, src + i) in
-    c == 0 ? (let _d = pb_sb(ctx, 24, 1) in pos + (_d & 0)) :
+    c == 0 ? (let _d = buf_set_byte(ctx, 24, 1) in pos + (_d & 0)) :
              (let _s = pb_sb(b, dst + pos, c) in pos + 1 + (_s & 0)));
 
 /// Appends NUL-terminated string src to dst+pos and returns the new position.
@@ -99,7 +99,7 @@ effect(mmap) fn pb_app_cstr(b:int, dst:int, pos:int, src:int) -> int =
   let _w0 = pb_put_u64(b, ctx, b) in
   let _w1 = pb_put_u64(b, ctx + 8, src) in
   let _w2 = pb_put_u64(b, ctx + 16, dst) in
-  let _w3 = pb_sb(b, ctx + 24, 0) in
+  let _w3 = buf_set_byte(b, ctx + 24, 0) in
   iterate(pb_app_bytes_step, 4096, pos, b + ctx + ((_w0 + _w1 + _w2 + _w3) & 0));
 
 /// Returns nonzero when the NUL-terminated strings at offsets a and c are equal.
@@ -356,7 +356,7 @@ effect(mmap, read) fn pb_read_all_step(acc:int, _i:int, ctx:int) -> int =
     let want = maxb - acc in
     let chunk = want > 1048576 ? 1048576 : want in
     let n = sys_read(fd, b + dst + acc, chunk) in
-    n <= 0 ? (let _d = pb_sb(ctx, 32, 1) in acc + (_d & 0)) : (acc + n));
+    n <= 0 ? (let _d = buf_set_byte(ctx, 32, 1) in acc + (_d & 0)) : (acc + n));
 
 /// Opens path_off read-only and reads up to max_bytes into dst_off.
 effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:int, max_bytes:int) -> int =
@@ -367,7 +367,7 @@ effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:i
     let _w1 = pb_put_u64(b, ctx + 8, fd) in
     let _w2 = pb_put_u64(b, ctx + 16, dst_off) in
     let _w3 = pb_put_u64(b, ctx + 24, max_bytes) in
-    let _w4 = pb_sb(b, ctx + 32, 0) in
+    let _w4 = buf_set_byte(b, ctx + 32, 0) in
     let tot = iterate(pb_read_all_step, 64, 0, b + ctx + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0)) in
     let _c = sys_close(fd) in
     tot + (_c & 0));
@@ -403,10 +403,10 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack(b:int) -> int =
     let _st = pb_wstr_dag_tx(b, 41364) in
     let p_len = pb_app_cstr(b, 8192, 0, 24576) in
     let p_len2 = pb_app_cstr(b, 8192, p_len, 41300) in
-    let _pz = pb_sb(b, 8192 + p_len2, 0) in
+    let _pz = buf_set_byte(b, 8192 + p_len2, 0) in
     let t_len = pb_app_cstr(b, 16384, 0, 24576) in
     let t_len2 = pb_app_cstr(b, 16384, t_len, 41364) in
-    let _tz = pb_sb(b, 16384 + t_len2, 0) in
+    let _tz = buf_set_byte(b, 16384 + t_len2, 0) in
     let plen = pb_read_file(b, 8192, 4325376, 16777216) in
     let tlen = pb_read_file(b, 16384, 131072, 4194304) in
     (plen < 0 || tlen < 0) ? 1 : (
@@ -653,7 +653,7 @@ effect(mmap) fn pb_pk_init_rc(kb:int) -> int =
 
 /// Fold step that zeroes one word at pointer offset i.
 effect(mmap) fn pb_pk_zero_step(acc:int, i:int, ptr:int) -> int =
-  let _z = pb_sb(ptr, i, 0) in
+  let _z = buf_set_byte(ptr, i, 0) in
   acc + (_z & 0);
 
 /// Executes one Keccak-f[1600] round r on state buffer kb.
@@ -957,7 +957,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int
           let exp_len = buf_u64(b, 23301108) in
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-          let _z0 = pb_sb(b, 23302000 + _ap, 0) in
+          let _z0 = buf_set_byte(b, 23302000 + _ap, 0) in
           let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
           fd < 0 ? 1 : (
             let plen = pb_pqc_compute_pack_mac(b, fd) in
@@ -1256,14 +1256,14 @@ effect(mmap) fn pb_md_wstr_sign(b:int, o:int) -> int =
 effect(mmap) fn pb_md_wstr_verify(b:int, o:int) -> int =
   let _0 = pb_put_u64(b, o, 8083250386962638198) in // "verify-p"
   let _1 = pb_put_u64(b, o + 8, 8314890028202025825) in // "ack-mlds"
-  let _2a = pb_sb(b, o + 16, 97) in let _2 = pb_sb(b, o + 17, 0) in // "a\0"
+  let _2a = buf_set_byte(b, o + 16, 97) in let _2 = buf_set_byte(b, o + 17, 0) in // "a\0"
   (_0 + _1 + _2) & 0;
 
 /// Writes the ML-DSA signature file suffix literal at offset o.
 effect(mmap) fn pb_md_wstr_pqc_file(b:int, o:int) -> int =
   let _0 = pb_put_u64(b, o, 8083793584412193839) in // "/txlog/p"
   let _1 = pb_put_u64(b, o + 8, 8314890028218803041) in // "ack.mlds"
-  let _2a = pb_sb(b, o + 16, 97) in let _2 = pb_sb(b, o + 17, 0) in // "a\0"
+  let _2a = buf_set_byte(b, o + 16, 97) in let _2 = buf_set_byte(b, o + 17, 0) in // "a\0"
   (_0 + _1 + _2) & 0;
 
 /// Fold step that copies one digest byte from arena b into ML-DSA buffer mb.
@@ -1421,7 +1421,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
     klen < 32 ? 1 : (
       let _sp2 = pb_md_wstr_pqc_file(b, 23340400) in
       let _ap2 = pb_app_cstr(b + (_sp2 & 0), 23302000, _sl, 23340400) in
-      let _z2 = pb_sb(b, 23302000 + _ap2, 0) in
+      let _z2 = buf_set_byte(b, 23302000 + _ap2, 0) in
       let qlen = pb_read_file(b + (_z2 & 0), 23302000, 23350000, 5300) in
       qlen != 5277 ? 1 : (
         let magic = buf_u64(b, 23350000) in
@@ -1429,7 +1429,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
           let exp_len = buf_u64(b, 23350008) in
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-          let _z0 = pb_sb(b, 23302000 + _ap, 0) in
+          let _z0 = buf_set_byte(b, 23302000 + _ap, 0) in
           let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
           fd < 0 ? 1 : (
             let plen = pb_md_compute_digest(b, fd) in
