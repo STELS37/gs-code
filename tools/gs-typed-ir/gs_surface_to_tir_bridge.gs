@@ -790,8 +790,19 @@ fn read_str_lit_s(done:int, _i:int, m:int) -> int =
         let cur = w28_sttb_st_g(m, 304) in
         let l = w28_sttb_st_g(m, 64) in
         (l >= 256 || cur + l >= 16380) ? (let _e = fail_err(m, 33) in 1) : (
-          let _1 = w28_sttb_sb(m + o_str_data(), cur + l, c) + w28_sttb_st_s(m, 64, l + 1) + w28_sttb_st_s(m, 8, pos + 1) in
-          0 + (_1 & 0)
+          (c == 92) ? (
+            (pos + 1 >= slen) ? (let _e = fail_err(m, 32) in 1) : (
+              let esc = w28_sttb_ub(m, pos + 1) in
+              let ev = (esc == 34) ? 34 : (esc == 92) ? 92 : (esc == 110) ? 10 : (esc == 116) ? 9 : (0 - 1) in
+              (ev < 0) ? (let _e = fail_err(m, 32) in 1) : (
+                let _1 = w28_sttb_sb(m + o_str_data(), cur + l, ev) + w28_sttb_st_s(m, 64, l + 1) + w28_sttb_st_s(m, 8, pos + 2) in
+                0 + (_1 & 0)
+              )
+            )
+          ) : (
+            let _1 = w28_sttb_sb(m + o_str_data(), cur + l, c) + w28_sttb_st_s(m, 64, l + 1) + w28_sttb_st_s(m, 8, pos + 1) in
+            0 + (_1 & 0)
+          )
         )
       )
     )
@@ -890,6 +901,7 @@ fn parse_atom_only(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      (is_kw_str_eq(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_str_eq_expr(m) :
       (w28_sttb_peek_c(m) == 46) ? (
         let _0 = w28_sttb_expect_c(m, 46) in
         let _l2 = w28_sttb_read_id(m) in
@@ -915,6 +927,12 @@ fn parse_atom_only(m:int) -> int =
       )
     ) : (let _e = fail_err(m, 32) in 1)
   );
+
+effect(mmap)
+/// Return 1 if the non-literal expression at pool[off..off+len] names a packed str variable.
+fn is_str_var_pool(m:int, off:int, len:int, inum:int) -> int =
+  (inum != 0 || len <= 0) ? 0 :
+  (find_str_var(m, w28_sttb_hash_slice(m, m + o_pool() + off, len)) >= 0) ? 1 : 0;
 
 /// Return operator precedence for simple parenthesized expression lowering.
 fn spexpr_op_prec(okind:int) -> int =
@@ -948,14 +966,17 @@ fn spexpr_reduce_top(m:int) -> int =
     (okind <= 0) ? (let _e = fail_err(m, 32) in 1) : (
       let rb = m + o_spexpr_val() + (vsp - 1) * 32 in
       let lb = m + o_spexpr_val() + (vsp - 2) * 32 in
-      let roff = buf_u64(rb, 0) in let rlen = buf_u64(rb, 8) in
-      let loff = buf_u64(lb, 0) in let llen = buf_u64(lb, 8) in
-      let _0 = w28_sttb_p64(m + o_spexpr_st(), 0, vsp - 2) + w28_sttb_p64(m + o_spexpr_st(), 8, osp - 1) in
-      let _1 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
-      (w28_sttb_st_g(m, 24) != 0) ? 1 : (
-        let _2 = spexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
-                                 w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) in
-        (_0 + _1 + _2) & 0
+      let roff = buf_u64(rb, 0) in let rlen = buf_u64(rb, 8) in let rinum = buf_u64(rb, 16) in
+      let loff = buf_u64(lb, 0) in let llen = buf_u64(lb, 8) in let linum = buf_u64(lb, 16) in
+      ((okind >= 9 && okind <= 12) && (is_str_var_pool(m, loff, llen, linum) != 0 || is_str_var_pool(m, roff, rlen, rinum) != 0)) ?
+        (let _e = fail_err(m, 32) in 1) : (
+        let _0 = w28_sttb_p64(m + o_spexpr_st(), 0, vsp - 2) + w28_sttb_p64(m + o_spexpr_st(), 8, osp - 1) in
+        let _1 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
+        (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+          let _2 = spexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
+                                   w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) in
+          (_0 + _1 + _2) & 0
+        )
       )
     )
   );
@@ -1083,23 +1104,52 @@ fn parse_simple_paren_expr(m:int) -> int =
   );
 
 effect(mmap)
-/// Surface parser helper: simple arg (supports parenthesized subexpressions and + - * / %).
-fn parse_simple_arg(m:int) -> int =
-  let _0 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
-  (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+/// Surface parser helper: tail loop for left-associative * / % inside simple arg.
+fn parse_simple_term_tail(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
-    let okind = (c == 43) ? 1 : (c == 45) ? 2 : (c == 42) ? 3 : (c == 47 && peek_c_at(m, 1) != 47) ? 13 : (c == 37) ? 14 : 0 in
-    (okind == 0) ? (_0 & 0) : (
+    let okind = (c == 42) ? 3 : (c == 47 && peek_c_at(m, 1) != 47) ? 13 : (c == 37) ? 14 : 0 in
+    (okind == 0) ? 1 : (
       let loff = w28_sttb_st_g(m, 144) in let llen = w28_sttb_st_g(m, 152) in
       let _1 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) in
       let _2 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
       (w28_sttb_st_g(m, 24) != 0) ? 1 : (
         let roff = w28_sttb_st_g(m, 144) in let rlen = w28_sttb_st_g(m, 152) in
         let _3 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
-        (_0 + _1 + _2 + _3) & 0
+        0 + ((_1 + _2 + _3) & 0)
       )
     )
   );
+
+effect(mmap)
+/// Surface parser helper: multiplicative term for simple arg (* / % with bounded chain).
+fn parse_simple_term(m:int) -> int =
+  let _0 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_term_tail, 32, _0 & 0, m) & 0);
+
+effect(mmap)
+/// Surface parser helper: tail loop for left-associative + - inside simple arg.
+fn parse_simple_arg_tail(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let c = w28_sttb_peek_c(m) in
+    let okind = (c == 43) ? 1 : (c == 45) ? 2 : 0 in
+    (okind == 0) ? 1 : (
+      let loff = w28_sttb_st_g(m, 144) in let llen = w28_sttb_st_g(m, 152) in
+      let _1 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) in
+      let _2 = parse_simple_term(m) in
+      (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+        let roff = w28_sttb_st_g(m, 144) in let rlen = w28_sttb_st_g(m, 152) in
+        let _3 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
+        0 + ((_1 + _2 + _3) & 0)
+      )
+    )
+  );
+
+effect(mmap)
+/// Surface parser helper: simple arg (supports parenthesized subexpressions and bounded multi-op + - * / %).
+fn parse_simple_arg(m:int) -> int =
+  let _0 = parse_simple_term(m) in
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_arg_tail, 32, _0 & 0, m) & 0);
 
 effect(mmap)
 /// Surface parser helper: slice get expr.
@@ -1318,14 +1368,17 @@ fn pexpr_reduce_top(m:int) -> int =
     (okind <= 0) ? (let _e = fail_err(m, 32) in 1) : (
       let rb = m + o_pexpr_val() + (vsp - 1) * 32 in
       let lb = m + o_pexpr_val() + (vsp - 2) * 32 in
-      let roff = buf_u64(rb, 0) in let rlen = buf_u64(rb, 8) in
-      let loff = buf_u64(lb, 0) in let llen = buf_u64(lb, 8) in
-      let _0 = w28_sttb_p64(m + o_pexpr_st(), 0, vsp - 2) + w28_sttb_p64(m + o_pexpr_st(), 8, osp - 1) in
-      let _1 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
-      (w28_sttb_st_g(m, 24) != 0) ? 1 : (
-        let _2 = pexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
-                                w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) in
-        (_0 + _1 + _2) & 0
+      let roff = buf_u64(rb, 0) in let rlen = buf_u64(rb, 8) in let rinum = buf_u64(rb, 16) in
+      let loff = buf_u64(lb, 0) in let llen = buf_u64(lb, 8) in let linum = buf_u64(lb, 16) in
+      ((okind >= 9 && okind <= 12) && (is_str_var_pool(m, loff, llen, linum) != 0 || is_str_var_pool(m, roff, rlen, rinum) != 0)) ?
+        (let _e = fail_err(m, 32) in 1) : (
+        let _0 = w28_sttb_p64(m + o_pexpr_st(), 0, vsp - 2) + w28_sttb_p64(m + o_pexpr_st(), 8, osp - 1) in
+        let _1 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
+        (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+          let _2 = pexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
+                                  w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) in
+          (_0 + _1 + _2) & 0
+        )
       )
     )
   );
@@ -1606,10 +1659,68 @@ fn parse_or(m:int) -> int =
   let _0 = parse_xor(m) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_or_tail, 32, _0 & 0, m) & 0);
 
+// Natural string equality/inequality lowering: s == "lit", "lit" == s, s1 == s2, and != forms.
+effect(mmap)
+/// Lower a string == or != comparison to constant 1 or 0; return 0 without consuming on non-string input.
+fn try_parse_str_cmp(m:int) -> int =
+  let save_p = w28_sttb_st_g(m, 8) in
+  let c0 = w28_sttb_peek_c(m) in
+  (c0 == 34) ? (
+    let sa_slot = m + o_str_slots() + 1024 in
+    let la = read_str_lit_pack(m, sa_slot) in
+    (la < 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+      let oc0 = w28_sttb_peek_c(m) in
+      let oc1 = peek_c_at(m, 1) in
+      let opk = (oc0 == 61 && oc1 == 61) ? 1 : (oc0 == 33 && oc1 == 61) ? 2 : 0 in
+      (opk == 0) ? (let _e = fail_err(m, 32) in 1) : (
+        let _adv = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 2) in
+        let sb = parse_str_eq_arg(m, m + o_str_slots() + 1040) in
+        (w28_sttb_st_g(m, 24) != 0 || sb <= 0) ? (let _e = (w28_sttb_st_g(m, 24) != 0) ? 0 : fail_err(m, 32) in 1) : (
+          let eq = w28_sttb_str_eq(m, sa_slot, sb) in
+          (eq < 0) ? (let _e = fail_err(m, 32) in 1) : (
+            let rv = (opk == 2) ? (1 - eq) : eq in
+            let _f = pool_fmt_i64(m, rv) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, rv) in
+            1 + ((_adv + _f) & 0)
+          )
+        )
+      )
+    )
+  ) :
+  (w28_sttb_is_id0(c0) != 0) ? (
+    let _l = w28_sttb_read_id(m) in
+    let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
+    let vh = w28_sttb_hash_slice(m, m + s1, l1) in
+    let si = find_str_var(m, vh) in
+    let oc0 = w28_sttb_peek_c(m) in
+    let oc1 = peek_c_at(m, 1) in
+    let opk = (oc0 == 61 && oc1 == 61) ? 1 : (oc0 == 33 && oc1 == 61) ? 2 : 0 in
+    (opk == 0) ? (let _r = w28_sttb_st_s(m, 8, save_p) in (_l + _r) & 0) :
+    (si < 0) ? (
+      let op_p = w28_sttb_st_g(m, 8) in
+      let _adv = w28_sttb_st_s(m, 8, op_p + 2) in
+      (w28_sttb_peek_c(m) == 34) ? (let _e = fail_err(m, 32) in 1 + (_adv & 0)) :
+      (let _r = w28_sttb_st_s(m, 8, save_p) in (_l + _adv + _r) & 0)
+    ) : (
+      let sa = buf_u64(m + o_str_vars() + si * 32, 8) in
+      let _adv = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 2) in
+      let sb = parse_str_eq_arg(m, m + o_str_slots() + 1040) in
+      (w28_sttb_st_g(m, 24) != 0 || sb <= 0) ? (let _e = (w28_sttb_st_g(m, 24) != 0) ? 0 : fail_err(m, 32) in 1) : (
+        let eq = w28_sttb_str_eq(m, sa, sb) in
+        (eq < 0) ? (let _e = fail_err(m, 32) in 1) : (
+          let rv = (opk == 2) ? (1 - eq) : eq in
+          let _f = pool_fmt_i64(m, rv) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, rv) in
+          1 + ((_l + _adv + _f) & 0)
+        )
+      )
+    )
+  ) : 0;
+
 // Precedence level: == (9), != (10), < (11), > (12)
 effect(mmap)
 /// Surface parser helper: expr cmp.
 fn parse_expr_cmp(m:int) -> int =
+  let sc = try_parse_str_cmp(m) in
+  (sc != 0 || w28_sttb_st_g(m, 24) != 0) ? (sc & 0) :
   let _0 = parse_or(m) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c0 = w28_sttb_peek_c(m) in
@@ -1622,12 +1733,17 @@ fn parse_expr_cmp(m:int) -> int =
     let adv = (okind == 9 || okind == 10) ? 2 : (okind == 11 || okind == 12) ? 1 : 0 in
     (okind == 0) ? (_0 & 0) : (
       let loff = w28_sttb_st_g(m, 144) in let llen = w28_sttb_st_g(m, 152) in
+      let linum = w28_sttb_st_g(m, 160) in
       let _1 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + adv) in
       let _2 = parse_or(m) in
       (w28_sttb_st_g(m, 24) != 0) ? 1 : (
         let roff = w28_sttb_st_g(m, 144) in let rlen = w28_sttb_st_g(m, 152) in
-        let _3 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
-        (_0 + _1 + _2 + _3) & 0
+        let rinum = w28_sttb_st_g(m, 160) in
+        ((okind >= 9 && okind <= 12) && (is_str_var_pool(m, loff, llen, linum) != 0 || is_str_var_pool(m, roff, rlen, rinum) != 0)) ?
+          (let _e = fail_err(m, 32) in 1) : (
+          let _3 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
+          (_0 + _1 + _2 + _3) & 0
+        )
       )
     )
   );
@@ -1665,17 +1781,38 @@ fn stmt_let(m:int) -> int =
     let _1 = w28_sttb_expect_c(m, 61) in
     let n = w28_sttb_st_g(m, 296) in
     (n >= 64) ? (let _e = fail_err(m, 33) in 1) : (
-      let slot = m + o_str_slots() + n * 16 in
-      let slen = read_str_lit_pack(m, slot) in
-      let _2 = w28_sttb_expect_c(m, 59) in
-      (slen < 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
-        let vh = w28_sttb_hash_slice(m, m + vs, vl) in
-        let _3 = add_str_var(m, vh, slot, slen) in
-        let _4 = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
-                 out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) +
-                 w28_sttb_out_i64(m, slen) + out_b2(m, 59, 10) in
-        0 + ((_lv + _0 + _lt + _1 + _2 + _3 + _4) & 0)
-      )
+      let sc = w28_sttb_peek_c(m) in
+      (sc == 34) ? (
+        let slot = m + o_str_slots() + n * 16 in
+        let slen = read_str_lit_pack(m, slot) in
+        let _2 = w28_sttb_expect_c(m, 59) in
+        (slen < 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+          let vh = w28_sttb_hash_slice(m, m + vs, vl) in
+          let _3 = add_str_var(m, vh, slot, slen) in
+          let _4 = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
+                   out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) +
+                   w28_sttb_out_i64(m, slen) + out_b2(m, 59, 10) in
+          0 + ((_lv + _0 + _lt + _1 + _2 + _3 + _4) & 0)
+        )
+      ) :
+      (w28_sttb_is_id0(sc) != 0) ? (
+        let _lr = w28_sttb_read_id(m) in
+        let rs = w28_sttb_st_g(m, 88) in let rl = w28_sttb_st_g(m, 96) in
+        let rvh = w28_sttb_hash_slice(m, m + rs, rl) in
+        let rsi = find_str_var(m, rvh) in
+        let _2 = w28_sttb_expect_c(m, 59) in
+        (rsi < 0 || w28_sttb_st_g(m, 24) != 0) ? (let _e = (w28_sttb_st_g(m, 24) != 0) ? 0 : fail_err(m, 32) in 1) : (
+          let re = m + o_str_vars() + rsi * 32 in
+          let rslot = buf_u64(re, 8) in
+          let rlen = buf_u64(re, 16) in
+          let vh = w28_sttb_hash_slice(m, m + vs, vl) in
+          let _3 = add_str_var(m, vh, rslot, rlen) in
+          let _4 = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
+                   out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) +
+                   w28_sttb_out_i64(m, rlen) + out_b2(m, 59, 10) in
+          0 + ((_lv + _0 + _lt + _1 + _lr + _2 + _3 + _4) & 0)
+        )
+      ) : (let _e = fail_err(m, 32) in 1)
     )
   ) : (
     let _1 = w28_sttb_expect_c(m, 61) in
