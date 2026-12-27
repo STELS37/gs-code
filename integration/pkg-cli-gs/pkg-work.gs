@@ -181,30 +181,33 @@ fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c, 132, a) in let _7 = w30_pkg_work_4_s256_set_u32(c, 128, w30_pkg_work_4_s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
+/// Load big-endian 32-bit word from buffer at byte offset.
+fn s256_ld_be32(src:int, off:int) -> int =
+  (((buf_byte(src, off) << 24) | (buf_byte(src, off + 1) << 16) | (buf_byte(src, off + 2) << 8) | buf_byte(src, off + 3)) & 4294967295);
 effect(mmap)
 effect(mmap)
 /// Load SHA-256 message schedule word batch 0.
 fn s256_ldw0(c:int, src:int) -> int =
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 640, (((buf_byte(src, 0) << 24) | (buf_byte(src, 1) << 16) | (buf_byte(src, 2) << 8) | buf_byte(src, 3)) & 4294967295)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 644, (((buf_byte(src, 4) << 24) | (buf_byte(src, 5) << 16) | (buf_byte(src, 6) << 8) | buf_byte(src, 7)) & 4294967295)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 648, (((buf_byte(src, 8) << 24) | (buf_byte(src, 9) << 16) | (buf_byte(src, 10) << 8) | buf_byte(src, 11)) & 4294967295)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 652, (((buf_byte(src, 12) << 24) | (buf_byte(src, 13) << 16) | (buf_byte(src, 14) << 8) | buf_byte(src, 15)) & 4294967295)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 656, (((buf_byte(src, 16) << 24) | (buf_byte(src, 17) << 16) | (buf_byte(src, 18) << 8) | buf_byte(src, 19)) & 4294967295)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 660, (((buf_byte(src, 20) << 24) | (buf_byte(src, 21) << 16) | (buf_byte(src, 22) << 8) | buf_byte(src, 23)) & 4294967295)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 664, (((buf_byte(src, 24) << 24) | (buf_byte(src, 25) << 16) | (buf_byte(src, 26) << 8) | buf_byte(src, 27)) & 4294967295)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 668, (((buf_byte(src, 28) << 24) | (buf_byte(src, 29) << 16) | (buf_byte(src, 30) << 8) | buf_byte(src, 31)) & 4294967295)) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 640, s256_ld_be32(src, 0)) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 644, s256_ld_be32(src, 4)) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 648, s256_ld_be32(src, 8)) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 652, s256_ld_be32(src, 12)) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 656, s256_ld_be32(src, 16)) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 660, s256_ld_be32(src, 20)) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 664, s256_ld_be32(src, 24)) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 668, s256_ld_be32(src, 28)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Load SHA-256 message schedule word batch 1.
 fn s256_ldw1(c:int, src:int) -> int =
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 672, (((buf_byte(src, 32) << 24) | (buf_byte(src, 33) << 16) | (buf_byte(src, 34) << 8) | buf_byte(src, 35)) & 4294967295)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 676, (((buf_byte(src, 36) << 24) | (buf_byte(src, 37) << 16) | (buf_byte(src, 38) << 8) | buf_byte(src, 39)) & 4294967295)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 680, (((buf_byte(src, 40) << 24) | (buf_byte(src, 41) << 16) | (buf_byte(src, 42) << 8) | buf_byte(src, 43)) & 4294967295)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 684, (((buf_byte(src, 44) << 24) | (buf_byte(src, 45) << 16) | (buf_byte(src, 46) << 8) | buf_byte(src, 47)) & 4294967295)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 688, (((buf_byte(src, 48) << 24) | (buf_byte(src, 49) << 16) | (buf_byte(src, 50) << 8) | buf_byte(src, 51)) & 4294967295)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 692, (((buf_byte(src, 52) << 24) | (buf_byte(src, 53) << 16) | (buf_byte(src, 54) << 8) | buf_byte(src, 55)) & 4294967295)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 696, (((buf_byte(src, 56) << 24) | (buf_byte(src, 57) << 16) | (buf_byte(src, 58) << 8) | buf_byte(src, 59)) & 4294967295)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 700, (((buf_byte(src, 60) << 24) | (buf_byte(src, 61) << 16) | (buf_byte(src, 62) << 8) | buf_byte(src, 63)) & 4294967295)) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 672, s256_ld_be32(src, 32)) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 676, s256_ld_be32(src, 36)) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 680, s256_ld_be32(src, 40)) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 684, s256_ld_be32(src, 44)) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 688, s256_ld_be32(src, 48)) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 692, s256_ld_be32(src, 52)) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 696, s256_ld_be32(src, 56)) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 700, s256_ld_be32(src, 60)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 0.
