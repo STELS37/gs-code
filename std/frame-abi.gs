@@ -174,3 +174,6 @@ fn fabi_hdr_words() -> int = 4;
 fn fabi_err_bad_magic() -> int = 1;
 /// frame abi helper `fabi_err_bad_version` (fabi err bad version) () -> int (pure).
 fn fabi_err_bad_version() -> int = 2;
+
+/// [frame abi] Restored public zero-arg const getter (Wave 3, from dfaee189).
+fn fabi_ok() -> int = 0;

@@ -30,3 +30,6 @@ fn std_png_row_stride(width:int, bpp:int) -> int =
 fn std_raster_buffer_bytes(width:int, height:int) -> int =
   std_max(0, width) * std_max(0, height) * 4;
 // === end std/raster-image.gs ===
+
+/// [raster] Restored public zero-arg const getter (Wave 4, from dfaee189).
+fn std_raster_rgba_bytes() -> int = 4;

@@ -922,3 +922,9 @@ fn wsf_wire_header_len(payload_len: int, masked: int) -> int =
 
 /// Restore public zero-arg constant getter removed during Phase 0.4j dedup (for tasks-v2-corpus.gsbundle).
 fn h2f_header_len() -> int = 9;
+
+/// [http core] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_http1_max_request_line() -> int = 4096;
+
+/// [http core] Restored public zero-arg const getter (Wave 3, from 2907418e).
+fn std_http1_max_headers() -> int = 128;

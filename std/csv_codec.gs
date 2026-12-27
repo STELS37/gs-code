@@ -27,3 +27,6 @@ fn csvs_validate_record(rec_len: int, max_rec_len: int, col_count: int, expected
   (in_quote_eof ? gs_hdr_err1() :
   (col_count < 1 || (expected_cols > 0 && col_count != expected_cols) ? gs_hdr_err2() : gs_hdr_ok()));
 // === end std/csv_field_scan.gs ===
+
+/// [csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_csv_err_overflow() -> int = 3;

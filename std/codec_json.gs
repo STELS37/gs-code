@@ -1401,3 +1401,9 @@ fn std_val_slug_run(s:ints, off:int, len:int) -> ints =
   let s1 = iterate(std_val_slug_step, len, std_val_init(s), off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
 // === end std/validate.gs ===
+
+/// [JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
+fn std_val_is_dec_digit(ch:int) -> int = (ch >= 48 && ch <= 57) ? 1 : 0;
+
+/// [json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
+fn std_jint_status_ok() -> int = 1;

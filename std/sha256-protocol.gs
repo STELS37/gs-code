@@ -12,3 +12,6 @@ fn std_sha256p_len_word() -> int = 190;
 /// [sha256-protocol] std sha256p key start word. Params: (length). Returns: int (negative/non-zero signals contract error).
 fn std_sha256p_key_start_word(length:int) -> int =
   192 + ((std_max(0, length) + 3) / 4);
+
+/// [sha256p] Restored public zero-arg const getter (Wave 3, from dfaee189).
+fn std_sha256p_region_words() -> int = 2048;

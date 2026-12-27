@@ -75,3 +75,13 @@ fn std_storage_remaining(length:int, used:int) -> int =
 fn std_storage_min_object_bytes(payload_bytes:int) -> int =
   std_binary_physical_bytes(payload_bytes);
 // === end std/storage.gs ===
+
+/// [storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+fn std_srot_header_bytes() -> int = 64;
+/// [storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+fn std_srot_min_segments() -> int = 2;
+/// [storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+fn std_avl_node_words() -> int = 6;
+
+/// [ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
+fn std_ordered_page_default_stride() -> int = 1;

@@ -268,3 +268,8 @@ fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 fn urlq_len_ok(n: int) -> int =
   (n >= 0 && n <= 8192) ? 1 : 0;
 // === end std/url_query.gs ===
+
+/// [url uri] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_url_max_port() -> int = 65535;
+/// [url uri] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_uri_max_len() -> int = 2048;

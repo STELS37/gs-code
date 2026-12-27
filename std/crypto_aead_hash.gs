@@ -1368,3 +1368,32 @@ fn std_hmac_sha256_digest_size() -> int = 32;
 fn std_sha512_block_len() -> int = 128;
 /// crypto aead hash helper `std_sha512_digest_len` (std sha512 digest len) () -> int (pure).
 fn std_sha512_digest_len() -> int = 64;
+
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_scram_scratch_words() -> int = 288;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 2, from dfaee189).
+fn std_scram_phase_proof() -> int = 2;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_hmac_sha512_block_len() -> int = 128;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_hmac_sha512_digest_len() -> int = 64;
+
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 2907418e).
+fn std_hmac_sha512_ipad() -> int = 54;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 2907418e).
+fn std_hmac_sha512_opad() -> int = 92;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 29d33589).
+fn std_hkdf_sha512_hash_len() -> int = 64;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 4e6e0510).
+fn std_aead_key_len() -> int = 32;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 4e6e0510).
+fn std_aead_nonce_len() -> int = 12;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 3, from 4e6e0510).
+fn std_aead_tag_len() -> int = 16;
+
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 5, from 29d33589).
+fn std_pbkdf2_sha256_hash_len() -> int = 32;
+/// [crypto aead hash] Restored public zero-arg const getter (Wave 5, from 29d33589).
+fn std_sha256_block_bytes() -> int = 64;
+/// [pem] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
+fn std_pem_max_label_len() -> int = 64;

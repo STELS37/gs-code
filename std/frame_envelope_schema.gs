@@ -32,3 +32,14 @@ fn fschema_wire_bytes(req_len: int, auth_len: int) -> int =
   auth_len < 5 || auth_len > 16
     ? -1
     : (8 + req_len + auth_len) * 4;
+
+/// [frame envelope schema] Restored public zero-arg const getter (Wave 2, from 6b270d13).
+fn fschema_region_count() -> int = 4;
+
+/// [frame envelope schema] Restored public zero-arg const getter (Wave 3, from 6b270d13).
+fn fschema_resp_cap() -> int = 64;
+/// [frame envelope schema] Restored public zero-arg const getter (Wave 3, from 6b270d13).
+fn fschema_auth_cap() -> int = 16;
+
+/// [frame envelope schema] Restored public zero-arg const getter (Wave 5, from 6b270d13).
+fn fschema_hdr_cap() -> int = 16;

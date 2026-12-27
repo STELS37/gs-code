@@ -285,3 +285,6 @@ fn std_path_byte_safe(b:int) -> int = (b > 0 && b <= 255) ? 1 : 0;
 /// [fs path archive] std tar is safe typeflag. Params: (t). Returns: int (negative/non-zero signals contract error).
 fn std_tar_is_safe_typeflag(t:int) -> int = (t == 0 || t == 48 || t == 53) ? 1 : 0;
 // === end std/tar.gs ===
+
+/// [fs path archive] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_tar_block_size() -> int = 512;

@@ -396,3 +396,20 @@ fn ulid_first_char_ok(c: int) -> int =
 fn ulid_len_ok(n: int) -> int =
   (n == ulid_len()) ? 1 : 0;
 // === end std/ulid.gs ===
+
+/// [codec config] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_ini_err_ok() -> int = 0;
+/// [codec config] Restored public control-char predicate (Wave 2, matches std_toml_is_ctrl).
+fn std_ini_is_ctrl(b:int) -> int = std_cc_is_bad_ctrl(b);
+
+/// [semver] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+fn std_semver_err_overflow() -> int = 3;
+/// [netstring] Restored public zero-arg const getter (Wave 4, from 29d33589).
+fn std_netstring_max_payload() -> int = 65536;
+/// [netstring] Restored public length-check predicate (Wave 4, from 2907418e).
+fn std_netstring_len_ok(n:int) -> int = (n >= 0 && n <= 65536) ? 1 : 0;
+/// [xml] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+fn std_xml_max_depth() -> int = 64;
+
+/// [codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
+fn std_xml_max_entity_refs() -> int = 32;

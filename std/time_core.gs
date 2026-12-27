@@ -47,3 +47,6 @@ fn std_time_is_valid_offset(sign:int, oh:int, om:int) -> int =
 fn std_tz_width_bytes(tag:int) -> int =
   tag == 4 ? 4 : 8;
 // === end std/timezone.gs ===
+
+/// [tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
+fn std_tz_meta_words() -> int = 64;

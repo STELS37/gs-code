@@ -230,3 +230,6 @@ fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
 fn qp_is_upper_hex(c: int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70)) ? 1 : 0;
 // === end std/quoted_printable.gs ===
+
+/// [nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+fn std_nfc_status_ok() -> int = 1;

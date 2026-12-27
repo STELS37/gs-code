@@ -62,3 +62,8 @@ fn std_uuid_version_valid(v:int) -> int = (v >= 1 && v <= 8) ? 1 : 0;
 /// [codec varint] std uuid variant rfc4122. Params: (b8). Returns: int (negative/non-zero signals contract error).
 fn std_uuid_variant_rfc4122(b8:int) -> int = std_cc_is_cont_byte(b8);
 // === end std/uuid.gs ===
+
+/// [codec varint] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_uuid_str_len() -> int = 36;
+/// [codec varint] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+fn std_varint_max_bytes_u64() -> int = 10;

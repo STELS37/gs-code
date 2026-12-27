@@ -766,3 +766,7 @@ fn wal_validate_header(magic: int, prev_epoch: int, epoch: int, prev_seq: int, s
   (expected_crc != stored_crc ? gs_hdr_err5() : gs_hdr_ok()))));
 // === end std/wal_frame.gs ===
 
+/// [kv wal core] Restored public zero-arg const getter (Wave 2, from 29d33589).
+fn std_kv_err_ok() -> int = 0;
+/// [kv wal core] Restored public key-head predicate (Wave 2, matches std_kv_is_key_char).
+fn std_kv_is_key_head(b:int) -> int = dotenv_key_start_ok(b);
