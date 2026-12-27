@@ -301,6 +301,11 @@ effect(mmap, fs_rw) fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     ge_encode_hdr(resp, 0, 0, 16) + ((rs + ib + w0 + w1 + w2) & 0)
   ) : (
     let op = buf_byte(req, 4) & 255 in let lane = buf_byte(req, 5) & 255 in let plen = ge_get_u16_be(req, 6) in
+    let fl_rc = (op == 4 || op == 5 || op == 8) ? gsd_c_fence_lease_ok(ge_get_u64_le(mem, 1744), ge_get_u64_le(mem, 1728), ge_get_u64_le(mem, 1752), ge_get_u64_le(mem, 1736)) : 0 in
+    fl_rc != 0 ? (
+      let ib = ge_st_inc(mem, 1584) in let w0 = ge_put_u32_be(resp, 8, fl_rc) in let w1 = ge_put_u32_be(resp, 12, op) in let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
+      ge_encode_hdr(resp, op, lane, 16) + ((rs + ib + w0 + w1 + w2) & 0)
+    ) :
     op == 4 ? (ge_dispatch_batch_impact(mem, req, resp, lane, plen) + (rs & 0)) :
     op == 5 ? (ge_dispatch_occ(mem, req, resp, lane, plen) + (rs & 0)) :
     op == 7 ? (
@@ -2347,12 +2352,14 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_un
     (buf_byte(req_u, 0) & 255) == 65 && (buf_byte(req_u, 1) & 255) == 84 &&
     (buf_byte(req_u, 2) & 255) == 76 && (buf_byte(req_u, 3) & 255) == 65 &&
     (buf_byte(req_u, 4) & 255) == 83 && (buf_byte(req_u, 5) & 255) == 95) ? 1 : 0 in
+  let u_fl_rc = gsd_c_fence_lease_ok(ge_get_u64_le(mem, 1744), ge_get_u64_le(mem, 1728), ge_get_u64_le(mem, 1752), ge_get_u64_le(mem, 1736)) in
   is_atlas == 1 ? (let _ah = gsa_handle_unix(mem, afd, req_u, u_n) in let _ca = sys_close(afd) in 1 + ((_ah + _ca) & 0)) :
   ((u_n >= 8 && gsc_eq_l2_magic(req_u) == 1) ? (let _lh = gsc_handle_cas_list_auth(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0)) :
-   ((u_n >= 8 && gsc_eq_l_magic(req_u) == 1) ? (let _lh = gsc_handle_cas_list(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0)) :
-   ((u_n >= 40 && gsc_eq_q_magic(req_u) == 1) ? (let _ch = gsc_handle_cas(mem, afd, req_u) in let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) :
+   ((u_n >= 8 && gsc_eq_l_magic(req_u) == 1) ? (u_fl_rc != 0 ? (let _ew = sys_write(afd, "ERR fence_lease\n", 16) in let _ca = sys_close(afd) in 1 + ((_ew + _ca) & 0)) : (let _lh = gsc_handle_cas_list(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0))) :
+   ((u_n >= 40 && gsc_eq_q_magic(req_u) == 1) ? (u_fl_rc != 0 ? (let _ew = sys_write(afd, "ERR fence_lease\n", 16) in let _ca = sys_close(afd) in 1 + ((_ew + _ca) & 0)) : (let _ch = gsc_handle_cas(mem, afd, req_u) in let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0))) :
    ((u_n >= 8 && u_n < 40 && gsc_eq_q_magic(req_u) == 1) ?
-     (let req_f = mem + 118700 in
+     (u_fl_rc != 0 ? (let _ew = sys_write(afd, "ERR fence_lease\n", 16) in let _ca = sys_close(afd) in 1 + ((_ew + _ca) & 0)) :
+      let req_f = mem + 118700 in
       let _c0 = ge_put_u64_le(mem, 121608, req_f) in let _c1 = ge_put_u64_le(mem, 121616, req_u) in let _cp = iterate(gsa_copy_req_step, u_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
       let r2 = ge_s02_read_exact_timed(afd, req_f + u_n, 40 - u_n, 500, mem + 78600 + (_cp & 0)) in let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
       let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) :
@@ -2906,11 +2913,32 @@ effect(mmap, proc) fn ge_reap_step(errs:int, i:int, mem:int) -> int =
   (wp == pid && st == 0) ? errs : (errs + 1);
 
 /// Swarm daemon loop server entrypoint initializing sharded state, listeners, and event loop.
+/// Negative selftest for Wave 2 fence/lease guards on ge_dispatch (op 4/5/8) and ge_mesh_d_dispatch_unix.
+effect(mmap, fs_rw, fs_ro, net_tcp, read, write, close) fn ge_fence_lease_selftest(mem:int) -> int =
+  let sv_ib = ge_get_u64_le(mem, 1584) in let sv_rs = ge_get_u64_le(mem, 1608) in let sv_sf = ge_get_u64_le(mem, 1616) in
+  let sv_ce = ge_get_u64_le(mem, 1728) in let sv_nm = ge_get_u64_le(mem, 1736) in let sv_re = ge_get_u64_le(mem, 1744) in let sv_le = ge_get_u64_le(mem, 1752) in
+  let rq = mem + 260000 in let rp = mem + 260256 in let _zsf = ge_put_u64_le(mem, 1616, 0) in
+  let _g0 = ge_put_u64_le(mem, 1728, 5) + ge_put_u64_le(mem, 1736, 1000) + ge_put_u64_le(mem, 1744, 4) + ge_put_u64_le(mem, 1752, 2000) in
+  let _h4 = ge_encode_hdr(rq, 4, 0, 16) in let _r4 = ge_dispatch(mem + ((_g0 + _zsf + _h4) & 0), rq, rp) in let s4 = gsd_c_get_u32_be(rp, 8) in
+  let _h8s = ge_encode_hdr(rq, 8, 0, 0) in let _r8s = ge_dispatch(mem + (_h8s & 0), rq, rp) in let s8s = gsd_c_get_u32_be(rp, 8) in let sf8s = ge_get_u64_le(mem, 1616) in
+  let _g1 = ge_put_u64_le(mem, 1744, 5) + ge_put_u64_le(mem, 1752, 1000) in
+  let _h5 = ge_encode_hdr(rq, 5, 0, 16) in let _r5 = ge_dispatch(mem + ((_g1 + _h5) & 0), rq, rp) in let s5 = gsd_c_get_u32_be(rp, 8) in
+  let _h8e = ge_encode_hdr(rq, 8, 0, 0) in let _r8e = ge_dispatch(mem + (_h8e & 0), rq, rp) in let s8e = gsd_c_get_u32_be(rp, 8) in let sf8e = ge_get_u64_le(mem, 1616) in
+  let _pr = sys_pipe2(mem + 260512, 0) in let p_r = gsd_c_get_u32_le(mem + 260512, 0) in let p_w = gsd_c_get_u32_le(mem + 260512, 4) in
+  let _um = buf_set_u64(rq, 0, 13876194319749959) in
+  let uh = (_pr == 0) ? ge_mesh_d_dispatch_unix(mem + (_um & 0), p_w, rq, 8) : 0 in
+  let un = (_pr == 0) ? sys_read(p_r, rp, 32) : 0 in let _cr = (_pr == 0) ? sys_close(p_r) : 0 in
+  let u_ok = (uh == 1 && un == 16 && (buf_byte(rp, 0) & 255) == 69 && (buf_byte(rp, 4) & 255) == 102) ? 1 : 0 in
+  let _rst = ge_put_u64_le(mem, 1584, sv_ib) + ge_put_u64_le(mem, 1608, sv_rs) + ge_put_u64_le(mem, 1616, sv_sf) + ge_put_u64_le(mem, 1728, sv_ce) + ge_put_u64_le(mem, 1736, sv_nm) + ge_put_u64_le(mem, 1744, sv_re) + ge_put_u64_le(mem, 1752, sv_le) in
+  (s4 == 7 && s8s == 7 && sf8s == 0 && s5 == 3 && s8e == 3 && sf8e == 0 && u_ok == 1 && ((_r4 + _r8s + _r5 + _r8e + _cr + _rst) & 0) == 0) ? 1 : 0;
+
+/// Runs the gsd_loop_server standalone verification suite and epoll daemon.
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw) fn main() -> int =
   let mem = sys_mmap_rw(262144) in let _sp_a = ge_put_u64_le(mem + 4224, 0, 1) + ge_put_u64_le(mem + 4224, 8, 0) + ge_put_u64_le(mem + 4224, 16, 0) + ge_put_u64_le(mem + 4224, 24, 0) in let _sp = sys_rt_sigaction(13, mem + 4224 + (_sp_a & 0), 0, 8) in let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem + (_sp & 0)) : 0 in let wp_init = ge_wal_write_path(mem + 56384) in let wal_fd = sys_openat(0 - 100, mem + 56384, 655938, 420) in
   let wfd_s = ge_put_u64_le(mem, 1688, wal_fd + (wp_init & 0)) in let wal_guard = wal_fd < 0 ? sys_exit(49) : (wfd_s & 0) in let wal_clr = wal_guard & 0 in
   mem <= 0 ? sys_exit(10) : (
-    let init_th = ge_init_leaves(mem) in let sa_p0 = mem + 4096 in let sa_bk = mem + 4112 in let sa_len = mem + 4128 in let wlp = ge_put_u32_le(sa_len, 0, 16) in let sm0 = ge_make_sockaddr(sa_p0, 0) in
+    let _fl_init = ge_put_u64_le(mem, 1728, 5) + ge_put_u64_le(mem, 1736, 1000) + ge_put_u64_le(mem, 1744, 5) + ge_put_u64_le(mem, 1752, 2000) in
+    let init_th = ge_init_leaves(mem + (_fl_init & 0)) in let sa_p0 = mem + 4096 in let sa_bk = mem + 4112 in let sa_len = mem + 4128 in let wlp = ge_put_u32_le(sa_len, 0, 16) in let sm0 = ge_make_sockaddr(sa_p0, 0) in
     let sm1 = ge_make_sockaddr(sa_bk, 0) in let lfd_p0 = sys_socket(2, 1, 0) in let lfd_bk = sys_socket(2, 1, 0) in
     (lfd_p0 < 0 || lfd_bk < 0) ? sys_exit(11 + (init_th & 0)) : (
       let io0 = ge_st_inc(mem, 1592) in let io1 = ge_st_inc(mem, 1592) in let wp0 = ge_put_u64_le(mem, 1640, lfd_p0) in let wbk = ge_put_u64_le(mem, 1648, lfd_bk) in
@@ -2950,7 +2978,7 @@ effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw) fn main
             let fdc = ge_get_u64_le(mem, 1600) in let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 && ge_quorum_kep_health_selftest(mem) == 1 && ge_quorum_heartbeat_elect_selftest(mem) == 1 && ge_etm_epoch_selftest(mem) == 1 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 && ge_quorum_kep_health_selftest(mem) == 1 && ge_quorum_heartbeat_elect_selftest(mem) == 1 && ge_etm_epoch_selftest(mem) == 1 && ge_fence_lease_selftest(mem) == 1 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
