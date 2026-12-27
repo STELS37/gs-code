@@ -2740,6 +2740,141 @@ effect(mmap, write) fn tr_do_omniroute_provider_limits_refresh_selftest() -> int
     1 + ((sys_write(2, "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=FAIL\n", 48) + _e1 + _e2 + _e3) & 0)
   );
 
+
+/// Return 1 when CLI flag matches --p1-timer-unit-audit.
+effect(mmap) fn pt_eq_flag_tua(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==112 && tr_ub(p,3)==49 && tr_ub(p,4)==45 && tr_ub(p,5)==116 && tr_ub(p,6)==105 && tr_ub(p,7)==109 && tr_ub(p,8)==101 && tr_ub(p,9)==114 && tr_ub(p,10)==45 && tr_ub(p,11)==117 && tr_ub(p,12)==110 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==97 && tr_ub(p,17)==117 && tr_ub(p,18)==100 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==0) ? 1 : 0;
+
+/// Return 1 when CLI flag matches --p1-timer-unit-audit-selftest.
+effect(mmap) fn pt_eq_flag_tua_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==112 && tr_ub(p,3)==49 && tr_ub(p,4)==45 && tr_ub(p,5)==116 && tr_ub(p,6)==105 && tr_ub(p,7)==109 && tr_ub(p,8)==101 && tr_ub(p,9)==114 && tr_ub(p,10)==45 && tr_ub(p,11)==117 && tr_ub(p,12)==110 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==97 && tr_ub(p,17)==117 && tr_ub(p,18)==100 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==45 && tr_ub(p,22)==115 && tr_ub(p,23)==101 && tr_ub(p,24)==108 && tr_ub(p,25)==102 && tr_ub(p,26)==116 && tr_ub(p,27)==101 && tr_ub(p,28)==115 && tr_ub(p,29)==116 && tr_ub(p,30)==0) ? 1 : 0;
+
+/// Write literal '/etc/systemd/system/myvpn-transit-monitor.timer' into buffer d.
+effect(mmap) fn pt_s_mtm(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8103798089353880948) + buf_set_u64(d,24,7598538361115258222) + buf_set_u64(d,32,8031159958545182068) + buf_set_u64(d,40,32199667940077170) + (48 & 0);
+
+/// Write literal '/etc/systemd/system/omniroute-cc-lenec-watchdog.timer' into buffer d.
+effect(mmap) fn pt_s_ocw(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7161617746218020722) + buf_set_u64(d,32,8587629351760391213) + buf_set_u64(d,40,3343763725384643681) + tr_sb(d,48,116) + tr_sb(d,49,105) + tr_sb(d,50,109) + tr_sb(d,51,101) + tr_sb(d,52,114) + tr_sb(d,53,0) + (54 & 0);
+
+/// Write literal '/etc/systemd/system/omniroute-provider-limits-refresh.timer' into buffer d.
+effect(mmap) fn pt_s_opl(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,8246140831484178290) + buf_set_u64(d,32,7795012309850093167) + buf_set_u64(d,40,7309955119073291625) + buf_set_u64(d,48,7598749497428374118) + tr_sb(d,56,109) + tr_sb(d,57,101) + tr_sb(d,58,114) + tr_sb(d,59,0) + (60 & 0);
+
+/// Write literal '/etc/systemd/system/omniroute-db-maintenance.timer' into buffer d.
+effect(mmap) fn pt_s_odm(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7089841627156803442) + buf_set_u64(d,32,7954892334383066413) + buf_set_u64(d,40,7883960365307096673) + tr_sb(d,48,101) + tr_sb(d,49,114) + tr_sb(d,50,0) + (51 & 0);
+
+/// Write literal '/etc/systemd/system/omniroute-healthcheck-safe.timer' into buffer d.
+effect(mmap) fn pt_s_ohc(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7307140309177429874) + buf_set_u64(d,32,7162245558566153313) + buf_set_u64(d,40,8371740247724338539) + tr_sb(d,48,105) + tr_sb(d,49,109) + tr_sb(d,50,101) + tr_sb(d,51,114) + tr_sb(d,52,0) + (53 & 0);
+
+/// Write literal '[Timer]' into buffer d.
+effect(mmap) fn pt_s_k_timer(d:int) -> int =
+  tr_sb(d,0,91) + tr_sb(d,1,84) + tr_sb(d,2,105) + tr_sb(d,3,109) + tr_sb(d,4,101) + tr_sb(d,5,114) + tr_sb(d,6,93) + (7 & 0);
+
+/// Write literal 'OnCalendar=' into buffer d.
+effect(mmap) fn pt_s_k_oncal(d:int) -> int =
+  buf_set_u64(d,0,7236833167393648207) + tr_sb(d,8,97) + tr_sb(d,9,114) + tr_sb(d,10,61) + (11 & 0);
+
+/// Write literal 'OnBootSec=' into buffer d.
+effect(mmap) fn pt_s_k_onboot(d:int) -> int =
+  buf_set_u64(d,0,7301307442854522447) + tr_sb(d,8,99) + tr_sb(d,9,61) + (10 & 0);
+
+/// Write literal 'OnUnitActiveSec=' into buffer d.
+effect(mmap) fn pt_s_k_onact(d:int) -> int =
+  buf_set_u64(d,0,7152125679412538959) + buf_set_u64(d,8,4423490667866909044) + (16 & 0);
+
+/// Write literal '[Unit]\n[Timer]\nOnCalendar=*:0/5\n' into buffer d.
+effect(mmap) fn pt_s_st_pos1(d:int) -> int =
+  buf_set_u64(d,0,6560158561784976731) + buf_set_u64(d,8,5695467424672737620) + buf_set_u64(d,16,7017855501239141230) + buf_set_u64(d,24,735545998325726578) + (32 & 0);
+
+/// Write literal '[Timer]\nOnBootSec=2min\nOnUnitActiveSec=10min\n' into buffer d.
+effect(mmap) fn pt_s_st_pos2(d:int) -> int =
+  buf_set_u64(d,0,746878893166253147) + buf_set_u64(d,8,7301307442854522447) + buf_set_u64(d,16,5695486077846044003) + buf_set_u64(d,24,8386618899334845806) + buf_set_u64(d,32,3548101368279823977) + tr_sb(d,40,48) + tr_sb(d,41,109) + tr_sb(d,42,105) + tr_sb(d,43,110) + tr_sb(d,44,10) + (45 & 0);
+
+/// Write literal '[Unit]\nDescription=no\nOnCalendar=daily\n' into buffer d.
+effect(mmap) fn pt_s_st_neg1(d:int) -> int =
+  buf_set_u64(d,0,4902833898912634203) + buf_set_u64(d,8,7598822069473866597) + buf_set_u64(d,16,7948583341039382127) + buf_set_u64(d,24,8241979218375500099) + tr_sb(d,32,61) + tr_sb(d,33,100) + tr_sb(d,34,97) + tr_sb(d,35,105) + tr_sb(d,36,108) + tr_sb(d,37,121) + tr_sb(d,38,10) + (39 & 0);
+
+/// Write literal '[Timer]\nPersistent=true\n' into buffer d.
+effect(mmap) fn pt_s_st_neg2(d:int) -> int =
+  buf_set_u64(d,0,746878893166253147) + buf_set_u64(d,8,7310594991874794832) + buf_set_u64(d,16,749134047463961710) + (24 & 0);
+
+/// Return 1 when systemd timer unit text has [Timer] and a schedule directive.
+effect(mmap) fn pt_timer_cfg_valid(buf:int, blen:int, kbuf:int, c:int) -> int =
+  blen <= 0 ? 0 : (
+    let _k0 = pt_s_k_timer(kbuf) in
+    let has_sec = p1_find(buf, blen, 0, kbuf, 7, c) >= 0 ? 1 : 0 in
+    let _k1 = pt_s_k_oncal(kbuf + 32) in
+    let has_cal = p1_find(buf, blen, 0, kbuf + 32, 11, c) >= 0 ? 1 : 0 in
+    let _k2 = pt_s_k_onboot(kbuf + 64) in
+    let has_boot = p1_find(buf, blen, 0, kbuf + 64, 10, c) >= 0 ? 1 : 0 in
+    let _k3 = pt_s_k_onact(kbuf + 96) in
+    let has_act = p1_find(buf, blen, 0, kbuf + 96, 16, c) >= 0 ? 1 : 0 in
+    ((has_sec == 1 && (has_cal == 1 || has_boot == 1 || has_act == 1)) ? 1 : 0) +
+    ((_k0 + _k1 + _k2 + _k3) & 0)
+  );
+
+/// Read timer unit at path read-only and return 1 if valid, else 0.
+effect(mmap, fs_ro, openat, read, close) fn pt_check_unit(pbuf:int, fbuf:int, kbuf:int, c:int) -> int =
+  let n = p1_read_file(pbuf, fbuf, 16383) in
+  n <= 0 ? 0 : pt_timer_cfg_valid(fbuf, n, kbuf, c);
+
+/// Run read-only audit of the 5 non-protected P1 systemd timer unit files.
+effect(mmap, fs_ro, openat, read, write, close) fn tr_do_p1_timer_unit_audit() -> int =
+  let mem = sys_mmap_rw(32768) in
+  let pbuf = mem in
+  let fbuf = mem + 4096 in
+  let kbuf = mem + 20480 in
+  let ob = mem + 24576 in
+  let sc = mem + 28672 in
+  let _p0 = pt_s_mtm(pbuf) in
+  let mtm = pt_check_unit(pbuf, fbuf, kbuf, sc + 512) in
+  let _p1 = pt_s_ocw(pbuf) in
+  let ocw = pt_check_unit(pbuf, fbuf, kbuf, sc + 512) in
+  let _p2 = pt_s_opl(pbuf) in
+  let opl = pt_check_unit(pbuf, fbuf, kbuf, sc + 512) in
+  let _p3 = pt_s_odm(pbuf) in
+  let odm = pt_check_unit(pbuf, fbuf, kbuf, sc + 512) in
+  let _p4 = pt_s_ohc(pbuf) in
+  let ohc = pt_check_unit(pbuf, fbuf, kbuf, sc + 512) in
+  let ok = mtm + ocw + opl + odm + ohc in
+  let _w0 = sys_write(1, "P1_TIMER_UNIT_AUDIT mtm=", 24) in
+  let _w1 = sys_write(1, ob, tr_wr_dec(ob, 0, mtm, sc)) in
+  let _w2 = sys_write(1, " ocw=", 5) in
+  let _w3 = sys_write(1, ob, tr_wr_dec(ob, 0, ocw, sc)) in
+  let _w4 = sys_write(1, " opl=", 5) in
+  let _w5 = sys_write(1, ob, tr_wr_dec(ob, 0, opl, sc)) in
+  let _w6 = sys_write(1, " odm=", 5) in
+  let _w7 = sys_write(1, ob, tr_wr_dec(ob, 0, odm, sc)) in
+  let _w8 = sys_write(1, " ohc=", 5) in
+  let _w9 = sys_write(1, ob, tr_wr_dec(ob, 0, ohc, sc)) in
+  let _wa = sys_write(1, " ok=", 4) in
+  let _wb = sys_write(1, ob, tr_wr_dec(ob, 0, ok, sc)) in
+  let _wc = ok == 5 ? sys_write(1, "/5 status=PASS\n", 15) : sys_write(1, "/5 status=WARN\n", 15) in
+  (ok == 5 ? 0 : 1) + ((_p0 + _p1 + _p2 + _p3 + _p4 + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa + _wb + _wc) & 0);
+
+/// Run positive and negative in-memory selftests for p1-timer-unit-audit.
+effect(mmap, write) fn tr_do_p1_timer_unit_audit_selftest() -> int =
+  let mem = sys_mmap_rw(16384) in
+  let tb = mem in
+  let kb = mem + 2048 in
+  let sc = mem + 4096 in
+  let _s1 = pt_s_st_pos1(tb) in
+  let r1 = pt_timer_cfg_valid(tb, 33, kb, sc) in
+  let _s2 = pt_s_st_pos2(tb) in
+  let r2 = pt_timer_cfg_valid(tb, 44, kb, sc) in
+  let _s3 = pt_s_st_neg1(tb) in
+  let r3 = pt_timer_cfg_valid(tb, 40, kb, sc) in
+  let _s4 = pt_s_st_neg2(tb) in
+  let r4 = pt_timer_cfg_valid(tb, 24, kb, sc) in
+  let r5 = pt_timer_cfg_valid(tb, 0, kb, sc) in
+  let ok = (r1 == 1 && r2 == 1 && r3 == 0 && r4 == 0 && r5 == 0) ? 1 : 0 in
+  ok == 1 ? (
+    0 + ((sys_write(1, "P1_TIMER_UNIT_AUDIT_SELFTEST=PASS\n", 34) + _s1 + _s2 + _s3 + _s4) & 0)
+  ) : (
+    1 + ((sys_write(2, "P1_TIMER_UNIT_AUDIT_SELFTEST=FAIL\n", 34) + _s1 + _s2 + _s3 + _s4) & 0)
+  );
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
@@ -2762,8 +2897,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
     p1_eq_flag_ocw_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_cc_lenec_watchdog_selftest()) : (
     p1_eq_flag_opl(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_provider_limits_refresh()) : (
     p1_eq_flag_opl_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_provider_limits_refresh_selftest()) : (
+    pt_eq_flag_tua(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_p1_timer_unit_audit()) : (
+    pt_eq_flag_tua_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_p1_timer_unit_audit_selftest()) : (
       let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
       sys_exit(64 + (_e & 0))
+    )
+    )
     )
     )
     )
