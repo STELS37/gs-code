@@ -4441,8 +4441,8 @@ effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
   off + 13 + (_p & 0);
 
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
-  let _p = gm_w2(dst + off, 8319398009853145903, 7563055) in
-  off + 11 + (_p & 0);
+  let _p = gm_w4(dst + off, 8319398009853145903, 8315665150698156079, 8386669407982806831, 495652336239) in
+  off + 29 + (_p & 0);
 
 effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
   let _p = buf_set_u64(dst, off + 0, 46) in
