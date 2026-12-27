@@ -10,11 +10,6 @@
 import "std/arena.gs"
 
 
-fn ccw_fnv_u32(h:int, v:int) -> int =
-  let h0 = cw_fnv_step(h, v & 255) in
-  let h1 = cw_fnv_step(h0, (v >> 8) & 255) in
-  let h2 = cw_fnv_step(h1, (v >> 16) & 255) in
-  cw_fnv_step(h2, (v >> 24) & 255);
 
 effect(mmap)
 fn ccw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
@@ -31,18 +26,18 @@ fn ccw_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   let _2 = k_put_u32_le(ctx, 12, off) in
   iterate(ccw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
-fn ccw_gen_key(gen:int) -> int = ccw_fnv_u32(2166136261, gen ^ 2654435761);
+fn ccw_gen_key(gen:int) -> int = cw_fnv_u32(2166136261, gen ^ 2654435761);
 
 fn ccw_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease_id:int) -> int =
-  let h0 = ccw_fnv_u32(2166136261, ccw_gen_key(gen)) in
-  let h1 = ccw_fnv_u32(h0, prev_r) in
-  let h2 = ccw_fnv_u32(h1, task_h) in
-  let h3 = ccw_fnv_u32(h2, wid) in
-  let h4 = ccw_fnv_u32(h3, delta_h) in
-  ccw_fnv_u32(h4, lease_id);
+  let h0 = cw_fnv_u32(2166136261, ccw_gen_key(gen)) in
+  let h1 = cw_fnv_u32(h0, prev_r) in
+  let h2 = cw_fnv_u32(h1, task_h) in
+  let h3 = cw_fnv_u32(h2, wid) in
+  let h4 = cw_fnv_u32(h3, delta_h) in
+  cw_fnv_u32(h4, lease_id);
 
 fn ccw_merkle_next(prev_r:int, mac:int) -> int =
-  ccw_fnv_u32(ccw_fnv_u32(2166136261, prev_r), mac);
+  cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap)
 fn ccw_idem_seen_step(acc:int, i:int, ctx:int) -> int =

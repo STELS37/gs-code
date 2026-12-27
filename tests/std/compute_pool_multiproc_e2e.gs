@@ -8,11 +8,6 @@
 import "std/arena.gs"
 
 
-fn mpm_fnv_u32(h:int, v:int) -> int =
-  let h0 = cw_fnv_step(h, v & 255) in
-  let h1 = cw_fnv_step(h0, (v >> 8) & 255) in
-  let h2 = cw_fnv_step(h1, (v >> 16) & 255) in
-  cw_fnv_step(h2, (v >> 24) & 255);
 
 effect(mmap)
 fn mpm_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
@@ -32,18 +27,18 @@ fn mpm_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
 fn mpm_epoch_key(epoch:int) -> int =
   epoch == 1 ? 1511506913 :
   epoch == 2 ? 2805830069 :
-  mpm_fnv_u32(2166136261, epoch ^ 2654435761);
+  cw_fnv_u32(2166136261, epoch ^ 2654435761);
 
 fn mpm_sign_receipt(epoch:int, prev_root:int, task_hash:int, worker_id:int, delta_hash:int, lease_exp:int) -> int =
-  let h0 = mpm_fnv_u32(2166136261, mpm_epoch_key(epoch)) in
-  let h1 = mpm_fnv_u32(h0, prev_root) in
-  let h2 = mpm_fnv_u32(h1, task_hash) in
-  let h3 = mpm_fnv_u32(h2, worker_id) in
-  let h4 = mpm_fnv_u32(h3, delta_hash) in
-  mpm_fnv_u32(h4, lease_exp);
+  let h0 = cw_fnv_u32(2166136261, mpm_epoch_key(epoch)) in
+  let h1 = cw_fnv_u32(h0, prev_root) in
+  let h2 = cw_fnv_u32(h1, task_hash) in
+  let h3 = cw_fnv_u32(h2, worker_id) in
+  let h4 = cw_fnv_u32(h3, delta_hash) in
+  cw_fnv_u32(h4, lease_exp);
 
 fn mpm_merkle_next(prev_root:int, mac:int) -> int =
-  mpm_fnv_u32(mpm_fnv_u32(2166136261, prev_root), mac);
+  cw_fnv_u32(cw_fnv_u32(2166136261, prev_root), mac);
 
 fn mpm_key_status(epoch:int, cur_epoch:int, grace_prev:int, revoked_epoch:int) -> int =
   epoch == revoked_epoch ? 401 :

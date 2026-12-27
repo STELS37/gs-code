@@ -10,11 +10,6 @@
 import "std/arena.gs"
 
 
-fn cr_fnv_u32(h:int, v:int) -> int =
-  let h0 = cw_fnv_step(h, v & 255) in
-  let h1 = cw_fnv_step(h0, (v >> 8) & 255) in
-  let h2 = cw_fnv_step(h1, (v >> 16) & 255) in
-  cw_fnv_step(h2, (v >> 24) & 255);
 
 effect(mmap)
 fn cr_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
@@ -32,17 +27,17 @@ fn cr_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   iterate(cr_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
 fn cr_epoch_key(epoch:int, gen:int) -> int =
-  cr_fnv_u32(cr_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
+  cw_fnv_u32(cw_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
 
 fn cr_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int =
-  let h0 = cr_fnv_u32(2166136261, cr_epoch_key(epoch, gen)) in
-  let h1 = cr_fnv_u32(h0, prev_r) in
-  let h2 = cr_fnv_u32(h1, task_h) in
-  let h3 = cr_fnv_u32(h2, wid) in
-  cr_fnv_u32(h3, lid);
+  let h0 = cw_fnv_u32(2166136261, cr_epoch_key(epoch, gen)) in
+  let h1 = cw_fnv_u32(h0, prev_r) in
+  let h2 = cw_fnv_u32(h1, task_h) in
+  let h3 = cw_fnv_u32(h2, wid) in
+  cw_fnv_u32(h3, lid);
 
 fn cr_merkle_next(prev_r:int, mac:int) -> int =
-  cr_fnv_u32(cr_fnv_u32(2166136261, prev_r), mac);
+  cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap)
 fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
