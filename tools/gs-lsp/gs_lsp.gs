@@ -1613,9 +1613,10 @@ effect(mmap) fn lsp_hv_rm_path_eq(tp:int, tplen:int, p:int, plen:int, cfg:int) -
 
 /// Format "\n\nROADMAP: <id> status=<st> owner_lock=<lk>" into out (max 256 B); args at cfg+232..272.
 effect(mmap) fn lsp_hv_rm_fmt(out:int, cfg:int) -> int =
-  let idp = buf_u64(cfg, 232) in let idl = buf_u64(cfg, 240) in
-  let stp = buf_u64(cfg, 248) in let stl = buf_u64(cfg, 256) in
-  let lkp = buf_u64(cfg, 264) in let lkl = buf_u64(cfg, 272) in
+  let rs = buf_u64(cfg, 56) in
+  let idp = buf_u64(rs, 104) in let idl = buf_u64(rs, 112) in
+  let stp = buf_u64(rs, 120) in let stl = buf_u64(rs, 128) in
+  let lkp = buf_u64(rs, 136) in let lkl = buf_u64(rs, 144) in
   let id_c = idl > 64 ? 64 : idl in
   let st_c = stl > 32 ? 32 : stl in
   let lk_c = lkl > 64 ? 64 : lkl in
@@ -1641,7 +1642,7 @@ effect(mmap) fn lsp_hv_rm_eol_step(found:int, i:int, cfg:int) -> int =
 effect(mmap) fn lsp_hv_rm_tab_step(col:int, i:int, cfg:int) -> int =
   let ch = buf_byte(buf_u64(cfg, 0), buf_u64(cfg, 8) + i) in
   ch == 9 ? (
-    col < 11 ? (let _w = buf_set_u64(cfg, 128 + col * 8, i) in (col + 1) + (_w & 0)) : (col + 1)
+    col < 11 ? (let _w = buf_set_u64(buf_u64(cfg, 56), col * 8, i) in (col + 1) + (_w & 0)) : (col + 1)
   ) : col;
 
 /// Scan one roadmap TSV line (10-col or 6-col fallback); returns 0=no match, 1=DONE match, 2=active match.
@@ -1651,23 +1652,24 @@ effect(mmap) fn lsp_hv_rm_check_line(tsv:int, ls:int, le:int, path:int, plen:int
     let _c0 = lsp_p2(cfg, 0, tsv, ls) in
     let ntabs = iterate(lsp_hv_rm_tab_step, llen, 0, cfg) + (_c0 & 0) in
     ntabs < 5 ? 0 : (
-      let t0 = buf_u64(cfg, 128) in
-      let t1 = buf_u64(cfg, 136) in
-      let t2 = buf_u64(cfg, 144) in
+      let rs = buf_u64(cfg, 56) in
+      let t0 = buf_u64(rs, 0) in
+      let t1 = buf_u64(rs, 8) in
+      let t2 = buf_u64(rs, 16) in
       let tp = tsv + ls + t1 + 1 in
       let tplen = t2 - t1 - 1 in
       lsp_hv_rm_path_eq(tp, tplen, path, plen, cfg) == 0 ? 0 : (
         let idp = tsv + ls in let idl = t0 in
         let stp = tsv + ls + t0 + 1 in let stl = t1 - t0 - 1 in
         let has_lock = ntabs >= 9 ? 1 : 0 in
-        let t8 = has_lock == 1 ? buf_u64(cfg, 192) : 0 in
+        let t8 = has_lock == 1 ? buf_u64(rs, 64) : 0 in
         let lkp = has_lock == 1 ? (tsv + ls + t8 + 1) : stp in
         let lkl_raw = has_lock == 1 ? (llen - t8 - 1) : 0 in
         let lkl = (lkl_raw > 0 && buf_byte(lkp, lkl_raw - 1) == 13) ? (lkl_raw - 1) : lkl_raw in
-        let _pa = lsp_p4(cfg, 232, idp, idl, stp, stl) + lsp_p2(cfg, 264, lkp, has_lock == 1 ? lkl : 0) in
+        let _pa = lsp_p4(rs, 104, idp, idl, stp, stl) + lsp_p2(rs, 136, lkp, has_lock == 1 ? lkl : 0) in
         let fl = lsp_hv_rm_fmt(buf_u64(cfg, 48), cfg) + (_pa & 0) in
         let is_done = (stl == 4 && buf_byte(stp, 0) == 68 && buf_byte(stp, 1) == 79 && buf_byte(stp, 2) == 78 && buf_byte(stp, 3) == 69) ? 1 : 0 in
-        let _sv = buf_set_u64(cfg, 224, fl) in
+        let _sv = buf_set_u64(rs, 96, fl) in
         (is_done == 1 ? 1 : 2) + (_sv & 0)
       )
     )
@@ -1690,9 +1692,10 @@ effect(mmap) fn lsp_hv_rm_scan_step(st:int, i:int, cfg:int) -> int =
 /// Pure scanner over evolution/atlas-roadmap.tsv buffer; returns formatted suffix length or 0.
 effect(mmap) fn lsp_hv_rm_scan_buf(tsv:int, tlen:int, path:int, plen:int, out:int, cfg:int) -> int =
   (tlen <= 0 || plen <= 0) ? 0 : (
-    let _c = lsp_p4(cfg, 16, tsv, tlen, path, plen) + lsp_p2(cfg, 48, out, 0) + buf_set_u64(cfg, 224, 0) in
+    let rs = out + 2048 in
+    let _c = lsp_p4(cfg, 16, tsv, tlen, path, plen) + lsp_p2(cfg, 48, out, rs) + buf_set_u64(rs, 96, 0) in
     let st = iterate(lsp_hv_rm_scan_step, 128, 0, cfg) + (_c & 0) in
-    (st & 3) > 0 ? buf_u64(cfg, 224) : 0
+    (st & 3) > 0 ? buf_u64(rs, 96) : 0
   );
 
 /// Read evolution/atlas-roadmap.tsv strictly via O_NOFOLLOW and append matching roadmap line to card; returns appended length.
