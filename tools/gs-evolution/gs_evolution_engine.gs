@@ -356,12 +356,33 @@ fn init_consts(b:int) -> int =
   let c4 = buf_set_u64(b,2112,4210714353854328623)+buf_set_u64(b,2116,2334398929190221413) in
   // 2128: "all" (3)
   let c5 = buf_set_byte(b,2128,97)+buf_set_byte(b,2129,108)+buf_set_byte(b,2130,108)+buf_set_byte(b,2131,0) in
-  (c0 + c1 + c2 + c3 + c4 + c5) & 1;
+  // 2144: "--det-compile\0" (13+1)
+  let c6 = buf_set_u64(b,2144,8026308938844876077)+buf_set_u64(b,2152,435610546285) in
+  (c0 + c1 + c2 + c3 + c4 + c5 + c6) & 1;
 
 // --- Native compile & benchmark (zero shell) ---
 
-/// Spawns the GS compiler subprocess to compile a source file into an ELF binary.
-effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
+/// Spawns compiler with `--det-compile <src> <out>` (gs-seed / gs_driver_core_cli).
+effect(proc, close, mem) fn run_compiler_det(b:int, comp_off:int, src_off:int, out_off:int) -> int =
+  let pid = sys_fork() in
+  pid < 0 ? -1 :
+  pid == 0 ? (
+    let a0 = buf_set_u64(b, 128, b + comp_off) in
+    let a1 = buf_set_u64(b, 136, b + 2144) in
+    let a2 = buf_set_u64(b, 144, b + src_off) in
+    let a3 = buf_set_u64(b, 152, b + out_off) in
+    let a4 = buf_set_u64(b, 160, 0) in
+    let e0 = buf_set_u64(b, 192, 0) in
+    let ex = sys_execve(b + comp_off, b + 128, b + 192) in
+    sys_exit(127 + (a0 + a1 + a2 + a3 + a4 + e0 + ex) * 0)
+  ) : (
+    let w = sys_wait4(pid, b + 208, 0, 0) in
+    let st = bslice_get_u32_le(b, 208) in
+    ((st >> 8) & 255) + ((st & 127) != 0 ? 128 : 0) + w * 0
+  );
+
+/// Spawns compiler with legacy `--target x86_64 <src> <out>` wrapper convention.
+effect(proc, close, mem) fn run_compiler_target(b:int, comp_off:int, src_off:int, out_off:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (
@@ -379,6 +400,11 @@ effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_o
     let st = bslice_get_u32_le(b, 208) in
     ((st >> 8) & 255) + ((st & 127) != 0 ? 128 : 0) + w * 0
   );
+
+/// Spawns GS compiler: tries `--det-compile` first, falls back to `--target x86_64` on rc==2.
+effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
+  let rc = run_compiler_det(b, comp_off, src_off, out_off) in
+  rc == 2 ? run_compiler_target(b, comp_off, src_off, out_off) : rc;
 
 // Run compiled binary once, capture stdout into PIPE_BUF (200704), return elapsed_ns (or -1 on error)
 /// Executes a compiled candidate binary once and measures its elapsed wall time.
