@@ -50,11 +50,11 @@ fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
   (acc + 1) + (u & 0);
 
 fn set_root(st:int, root_ptr:int) -> int =
-  let s0 = bslice_put_u64_le_ret(st, 560, st + 1133000) in
-  let s1 = bslice_put_u64_le_ret(s0, 568, root_ptr) in
-  let s2 = bslice_put_u64_le_ret(s1, 576, 0) in
-  let len = iterate(cstr_copy_step, 1000, 0, s2 + 560) in
-  sset(s2, 20, len);
+  let _u1 = buf_set_u64(st, 560, st + 1133000) in
+  let _u2 = buf_set_u64(st, 568, root_ptr) in
+  let _u3 = buf_set_u64(st, 576, 0) in
+  let len = iterate(cstr_copy_step, 1000, 0, st + 560) in
+  sset(st, 20, len);
 
 fn gctg_set_root_dot(st:int) -> int =
   let u = wr_b(st, 1133000, 46) in
@@ -160,19 +160,19 @@ fn record_check_id(st:int, s:int, len:int) -> int =
   let idx = sget(st, 4) in
   idx >= 512 ? sset(st, 11, 1) :
   let off = 1048576 + idx * 24 in
-  let u1 = bslice_put_u64_le_ret(st, off, s) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
-  let s1 = sset(sset(u2, 14, idx), 4, idx + 1) in
+  let _u1 = buf_set_u64(st, off, s) in
+  let _u2 = buf_set_u64(st, off + 8, len) in
+  let s1 = sset(sset(st, 14, idx), 4, idx + 1) in
   sset(s1, 31, 1);
 
 fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let ne = sget(st, 15) in
   ne >= 2048 ? sset(st, 11, 1) :
   let off = 1065000 + ne * 24 in
-  let u1 = bslice_put_u64_le_ret(st, off, from_idx) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, s) in
-  let u3 = bslice_put_u64_le_ret(u2, off + 16, len) in
-  sset(u3, 15, ne + 1);
+  let _u1 = buf_set_u64(st, off, from_idx) in
+  let _u2 = buf_set_u64(st, off + 8, s) in
+  let _u3 = buf_set_u64(st, off + 16, len) in
+  sset(st, 15, ne + 1);
 
 fn record_src(st:int, s:int, len:int) -> int =
   let ns = sget(st, 46) in
@@ -291,12 +291,12 @@ fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   idx < 0 ? ((acc + 1) + (u & 0)) : (acc + (u & 0));
 
 fn init_node_step(acc:int, i:int, st:int) -> int =
-  let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 0) in
-  acc + (u & 0);
+  let _u1 = buf_set_u64(st, 1124000 + i * 8, 0) in
+  acc + (st & 0);
 
 fn zero_deg_step(acc:int, i:int, st:int) -> int =
-  let u = bslice_put_u64_le_ret(st, 1128100 + i * 8, 0) in
-  acc + (u & 0);
+  let _u1 = buf_set_u64(st, 1128100 + i * 8, 0) in
+  acc + (st & 0);
 
 fn edge_deg_step(acc:int, e:int, st:int) -> int =
   let to = bslice_get_u32_le(st, 1115000 + e * 4) in
@@ -304,8 +304,8 @@ fn edge_deg_step(acc:int, e:int, st:int) -> int =
   let from = bslice_get_u64_le(st, 1065000 + e * 24) in
   (bslice_get_u64_le(st, 1124000 + from * 8) == 0 && bslice_get_u64_le(st, 1124000 + to * 8) == 0) ?
     (let d = bslice_get_u64_le(st, 1128100 + from * 8) in
-     let u = bslice_put_u64_le_ret(st, 1128100 + from * 8, d + 1) in
-     acc + (u & 0)) : acc;
+     let _u1 = buf_set_u64(st, 1128100 + from * 8, d + 1) in
+     acc + (st & 0)) : acc;
 
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
   (bslice_get_u64_le(st, 1124000 + i * 8) == 0 && bslice_get_u64_le(st, 1128100 + i * 8) == 0) ?
@@ -536,9 +536,9 @@ fn cgt_finish_row(st:int, end_off:int) -> int =
         let s1 = sset(st, 65, id_len) in
         let dup = iterate(cgt_dup_step, cnt, 0, s1) in
         dup != 0 ? (let u = sset(s1, 66, 12) in u & 0) : (
-          let u1 = bslice_put_u64_le_ret(s1, 1200000 + cnt * 8, sget(s1, 64)) in
-          let u2 = bslice_put_u64_le_ret(u1, 1204096 + cnt * 8, id_len) in
-          let u3 = sset(u2, 63, cnt + 1) in
+          let _u1 = buf_set_u64(s1, 1200000 + cnt * 8, sget(s1, 64)) in
+          let _u2 = buf_set_u64(s1, 1204096 + cnt * 8, id_len) in
+          let u3 = sset(s1, 63, cnt + 1) in
           u3 & 0
         )
       )

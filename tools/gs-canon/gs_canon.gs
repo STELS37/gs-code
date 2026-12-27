@@ -339,10 +339,10 @@ fn hash_buf_step(acc:int, i:int, st:int) -> int =
 
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn run_once_hash(st:int, bin:int) -> int =
   // argv at st+768: [bin, 0], envp at st+784: [0], pipefds at st+800, wstatus at st+816
-  let u0 = bslice_put_u64_le_ret(st, 768, bin) in
-  let u1 = bslice_put_u64_le_ret(u0, 776, 0) in
-  let u2 = bslice_put_u64_le_ret(u1, 784, 0) in
-  let pr = sys_pipe2(st + 800 + (u2 & 0), 0) in
+  let _u1 = buf_set_u64(st, 768, bin) in
+  let _u2 = buf_set_u64(st, 776, 0) in
+  let _u3 = buf_set_u64(st, 784, 0) in
+  let pr = sys_pipe2(st + 800 + (st & 0), 0) in
   pr < 0 ? (0 - 1) :
   let rfd = bslice_get_u32_le(st, 800) in
   let wfd = bslice_get_u32_le(st, 804) in
@@ -626,8 +626,8 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn
   let u6 = bslice_put_u64_le_ret(u5, 816, p + 36) in    // 0
   let u7 = bslice_put_u64_le_ret(u6, 824, p + 40) in    // --scalars
   let u8 = bslice_put_u64_le_ret(u7, 832, p + 36) in    // 0
-  let u9 = bslice_put_u64_le_ret(u8, 840, 0) in
-  let rc = spawn_argv_rc(u9, seed) in
+  let _u1 = buf_set_u64(u8, 840, 0) in
+  let rc = spawn_argv_rc(u8, seed) in
   rc != 0 ? (0 - 1) :
   let n = read_file_to(s0, out_elf, s0 + 4096) in
   n < 64 ? (0 - 1) :

@@ -667,9 +667,9 @@ fn rc_cmd_parse_step(acc:int, i:int, st:int) -> int =
   c == 34 ? (
     let argc = sget(st, 121) in
     argc >= 30 ? (let u = sset(st, 122, 1) in acc + (u & 0)) :
-    let ua = bslice_put_u64_le_ret(st, 2897152 + argc * 8, st + 2899152 + ao) in
+    let _u1 = buf_set_u64(st, 2897152 + argc * 8, st + 2899152 + ao) in
     let us = sset(sset(sset(st, 114, 1), 115, 0), 121, argc + 1) in
-    acc + ((ua + us) & 0)
+    acc + ((st + us) & 0)
   ) : acc;
 
 fn rc_has_slash_step(acc:int, i:int, st:int) -> int =
@@ -731,20 +731,20 @@ fn rc_setup_const_strs(st:int) -> int =
   let o = pb(b4, o, 106) in let o = pb(b4, o, 115) in
   let o = pb(b4, o, 111) in let o = pb(b4, o, 110) in
   let o = pb(b4, o, 0) in
-  let u1 = bslice_put_u64_le_ret(st, 2897664, st + 2898152) in
-  let u2 = bslice_put_u64_le_ret(st, 2897672, 0) in
-  let u3 = bslice_put_u64_le_ret(st, 2898652, 0) in
-  st + ((o + u1 + u2 + u3) & 0);
+  let _u1 = buf_set_u64(st, 2897664, st + 2898152) in
+  let _u2 = buf_set_u64(st, 2897672, 0) in
+  let _u3 = buf_set_u64(st, 2898652, 0) in
+  st + ((o + st + st + st) & 0);
 
 fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
   let v = bslice_get_u64_le(st, 2897152 + i * 8) in
-  let u = bslice_put_u64_le_ret(st, 2897408 + (i + 1) * 8, v) in
-  acc + (u & 0);
+  let _u1 = buf_set_u64(st, 2897408 + (i + 1) * 8, v) in
+  acc + (st & 0);
 
 effect(write, mem) fn rc_ob_put_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 127) != 0 ? acc :
   let c = ub(sget(st, 126), i) in
-  c == 0 ? (let u = sset(st, 127, 1) in acc + (u & 0)) :
+  c == 0 ? (let st = sset(st, 127, 1) in acc + (st & 0)) :
   ob_put(st, c);
 
 effect(write, mem) fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
@@ -796,8 +796,8 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(s
   let perr = sget(se, 122) in
   perr != 0 || argc <= 0 ?
     (let fl = rc_emit_status(se, target, 15, 2) in 15 + (fl & 0)) :
-  let un = bslice_put_u64_le_ret(se, 2897152 + argc * 8, 0) in
-  let sf = se + (un & 0) in
+  let _u2 = buf_set_u64(se, 2897152 + argc * 8, 0) in
+  let sf = se + (se & 0) in
   let cmd0 = bslice_get_u64_le(sf, 2897152) in
   let use_sl = rc_has_slash(sf, cmd0) in
   let use_sh = rc_is_sh(cmd0) in
@@ -933,8 +933,8 @@ effect(write, fs_ro, proc, mem) fn st_scan_step(acc:int, i:int, st:int) -> int =
     let nd = sget(st, 117) + 1 in
     let u0 = sset(st, 117, nd) in
     let u1 = (nd == 3 && sget(u0, 118) == 1) ? (
-      let w0 = bslice_put_u64_le_ret(u0, 2899192, 0) in
-      let w1 = bslice_put_u64_le_ret(u0 + (w0 & 0), 2899200, 0) in
+      let _u1 = buf_set_u64(u0, 2899192, 0) in
+      let w1 = bslice_put_u64_le_ret(u0 + (u0 & 0), 2899200, 0) in
       let w2 = bslice_put_u64_le_ret(u0 + (w1 & 0), 2899208, 0) in
       let w3 = bslice_put_u64_le_ret(u0 + (w2 & 0), 2899216, 0) in
       sset(sset(sset(u0 + (w3 & 0), 120, 0), 121, 0), 127, 0)
