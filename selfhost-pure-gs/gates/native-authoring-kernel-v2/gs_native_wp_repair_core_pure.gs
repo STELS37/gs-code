@@ -811,16 +811,9 @@ fn nwrc18_mem_zero_step(st:int, _k:int) -> int =
 fn nwrc18_mem_zero(dst:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 : (iterate(nwrc18_mem_zero_step, n, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, n), 8, dst), 16, 0)) & 0);
 
-/// Native WP-repair helper: mem eq step.
-fn nwrc18_mem_eq_step(st:int, _k:int) -> int =
-  (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
-  (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
-   (i >= n) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
-   ((nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i) != nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), i)) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
-/// Native WP-repair helper: mem eq.
+/// Native WP-repair helper: mem eq (delegates to std/slice.gs:bslice_cmp_n).
 fn nwrc18_mem_eq(a:int, b:int, n:int, scr:int) -> int =
-  (n <= 0) ? 1 :
-  ((w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(nwrc18_mem_eq_step, n + 1, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, 0), 8, a), 16, b), 24, 0), 32, n)), 0) == 1) ? 1 : 0);
+  (n <= 0) ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 /// Native WP-repair helper: len step.
 fn nwrc18_len_step(st:int, _i:int) -> int =

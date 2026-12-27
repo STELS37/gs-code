@@ -1136,17 +1136,9 @@ fn nacp18_mem_zero_step(st:int, _k:int) -> int =
 fn nacp18_mem_zero(dst:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 : (iterate(nacp18_mem_zero_step, n, wr64le(wr64le(wr64le(scr, 0, n), 8, dst), 16, 0)) & 0);
 
-/// Native authoring P18 helper: mem eq step.
-fn nacp18_mem_eq_step(st:int, _k:int) -> int =
-  (rd64le(st, 0) != 0) ? st :
-  (let i = rd64le(st, 24) in
-   let n = rd64le(st, 32) in
-   (i >= n) ? wr64le(st, 0, 1) :
-   ((nac_ub(rd64le(st, 8), i) != nac_ub(rd64le(st, 16), i)) ? wr64le(st, 0, 2) : wr64le(st, 24, i + 1)));
-/// Native authoring P18 helper: mem eq.
+/// Native authoring P18 helper: mem eq (delegates to std/slice.gs:bslice_cmp_n).
 fn nacp18_mem_eq(a:int, b:int, n:int, scr:int) -> int =
-  (n <= 0) ? 1 :
-  ((rd64le(iterate(nacp18_mem_eq_step, n + 1, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, a), 16, b), 24, 0), 32, n)), 0) == 1) ? 1 : 0);
+  (n <= 0) ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 /// Native authoring P18 helper: len step.
 fn nacp18_len_step(st:int, _i:int) -> int =
