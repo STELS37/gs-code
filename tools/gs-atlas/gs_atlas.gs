@@ -4458,8 +4458,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_impact(ac:int, mem:int) -> int 
         let d2_buf = mem + 335872 in let d2_lp = mem + 339968 in
         let hbuf = mem + 50176 in let hlp = mem + 51200 in
         let tmp = mem + 49216 in let sc = mem + 49600 in let eqsc = mem + 49920 in
-        let z0 = ga_imp_zero_u64(htc, 65536) + ga_imp_zero_u64(d1_tbl, 16384) +
-                 ga_imp_zero_u64(node_tbl, 16384) + ga_imp_zero_u64(file_tbl, 16384) in
+        let z0 = 0 in
         let pctx = mem + 2048 in
         let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, edges) +
                  ga_put64(pctx, 24, 0) + ga_put64(pctx, 32, htc) + ga_put64(pctx, 40, 0) +
@@ -4655,14 +4654,52 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_edit_target(ac:int, mem:int) ->
 // ATLAS-GRAPH-DEPENDENCY-AND-IMPACT-QUERY (gs-atlas impact|query <sym>)
 // ============================================================================
 
-/// Fast bounded ga_find_ch: probes 128B window first (avoids O(N) tail scan), falls back to full end.
+/// Return byte offset of first match of tgt inside 8-byte word at buf+p (when SWAR hit != 0).
+effect(mmap) fn ga_imp_fch_idx(buf:int, p:int, tgt:int) -> int =
+  buf_byte(buf, p) == tgt ? p :
+  buf_byte(buf, p + 1) == tgt ? (p + 1) :
+  buf_byte(buf, p + 2) == tgt ? (p + 2) :
+  buf_byte(buf, p + 3) == tgt ? (p + 3) :
+  buf_byte(buf, p + 4) == tgt ? (p + 4) :
+  buf_byte(buf, p + 5) == tgt ? (p + 5) :
+  buf_byte(buf, p + 6) == tgt ? (p + 6) : (p + 7);
+
+/// Fast bounded ga_find_ch: inline-probes 6x8B SWAR words before falling back to ga_find_ch.
 effect(mmap) fn ga_imp_fch(buf:int, start:int, end:int, tgt:int, sc:int) -> int =
-  let lim1 = (start + 128 < end) ? (start + 128) : end in
-  let r1 = ga_find_ch(buf, start, lim1, tgt, sc) in
-  (r1 >= 0 || lim1 >= end) ? r1 : (
-    let lim2 = (start + 1024 < end) ? (start + 1024) : end in
-    let r2 = ga_find_ch(buf, lim1, lim2, tgt, sc) in
-    (r2 >= 0 || lim2 >= end) ? r2 : ga_find_ch(buf, lim2, end, tgt, sc)
+  start >= end ? (0 - 1) :
+  start + 8 > end ? ga_find_ch(buf, start, end, tgt, sc) : (
+    let ones = 72340172838076673 in let hi = 128 * ones in let mask = tgt * ones in
+    let x0 = buf_u64(buf, start) ^ mask in
+    ((x0 - ones) & (0 - 1 - x0) & hi) != 0 ? ga_imp_fch_idx(buf, start, tgt) :
+    start + 16 > end ? ga_find_ch(buf, start + 8, end, tgt, sc) : (
+      let x1 = buf_u64(buf, start + 8) ^ mask in
+      ((x1 - ones) & (0 - 1 - x1) & hi) != 0 ? ga_imp_fch_idx(buf, start + 8, tgt) :
+      start + 24 > end ? ga_find_ch(buf, start + 16, end, tgt, sc) : (
+        let x2 = buf_u64(buf, start + 16) ^ mask in
+        ((x2 - ones) & (0 - 1 - x2) & hi) != 0 ? ga_imp_fch_idx(buf, start + 16, tgt) :
+        start + 32 > end ? ga_find_ch(buf, start + 24, end, tgt, sc) : (
+          let x3 = buf_u64(buf, start + 24) ^ mask in
+          ((x3 - ones) & (0 - 1 - x3) & hi) != 0 ? ga_imp_fch_idx(buf, start + 24, tgt) :
+          start + 40 > end ? ga_find_ch(buf, start + 32, end, tgt, sc) : (
+            let x4 = buf_u64(buf, start + 32) ^ mask in
+            ((x4 - ones) & (0 - 1 - x4) & hi) != 0 ? ga_imp_fch_idx(buf, start + 32, tgt) :
+            start + 48 > end ? ga_find_ch(buf, start + 40, end, tgt, sc) : (
+              let x5 = buf_u64(buf, start + 40) ^ mask in
+              ((x5 - ones) & (0 - 1 - x5) & hi) != 0 ? ga_imp_fch_idx(buf, start + 40, tgt) : (
+                let p6 = start + 48 in
+                let lim1 = (p6 + 128 < end) ? (p6 + 128) : end in
+                let r1 = ga_find_ch(buf, p6, lim1, tgt, sc) in
+                (r1 >= 0 || lim1 >= end) ? r1 : (
+                  let lim2 = (p6 + 1024 < end) ? (p6 + 1024) : end in
+                  let r2 = ga_find_ch(buf, lim1, lim2, tgt, sc) in
+                  (r2 >= 0 || lim2 >= end) ? r2 : ga_find_ch(buf, lim2, end, tgt, sc)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
   );
 
 /// Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
@@ -4697,11 +4734,22 @@ effect(mmap) fn ga_imp_eq_step(st:int, i:int, _u:int) -> int =
     buf_byte(a, i) == buf_byte(b, i) ? st : (st + (ga_put64(st, 16, 0) & 0))
   );
 
-/// Compare two byte slices a[0..n) and b[0..n); returns 1 if equal.
+/// Compare two byte slices a[0..n) and b[0..n) with inline u64 fast path; returns 1 if equal.
 effect(mmap) fn ga_imp_eq(a:int, b:int, n:int, sc:int) -> int =
-  let u0 = ga_put64(sc, 0, a) + ga_put64(sc, 8, b) + ga_put64(sc, 16, 1) in
-  let r = iterate(ga_imp_eq_step, n, sc + (u0 & 0), 0) in
-  buf_u64(r, 16);
+  n <= 0 ? 1 :
+  n >= 8 ? (
+    buf_u64(a, 0) != buf_u64(b, 0) ? 0 :
+    n == 8 ? 1 :
+    n <= 16 ? (buf_u64(a, n - 8) == buf_u64(b, n - 8) ? 1 : 0) : (
+      let u0 = ga_put64(sc, 0, a) + ga_put64(sc, 8, b) + ga_put64(sc, 16, 1) in
+      let r = iterate(ga_imp_eq_step, n, sc + (u0 & 0), 0) in
+      buf_u64(r, 16)
+    )
+  ) : (
+    let u0 = ga_put64(sc, 0, a) + ga_put64(sc, 8, b) + ga_put64(sc, 16, 1) in
+    let r = iterate(ga_imp_eq_step, n, sc + (u0 & 0), 0) in
+    buf_u64(r, 16)
+  );
 
 /// Iteration step checking whether a haystack slice contains a needle slice.
 effect(mmap) fn ga_imp_cont_step(st:int, i:int, eqsc:int) -> int =
@@ -4751,12 +4799,13 @@ effect(mmap) fn ga_imp_parse_cal_step(ctx:int, _iter:int, _u:int) -> int =
   pos >= n ? ctx : (
     let cbuf = buf_u64(ctx, 0) in let sc = buf_u64(ctx, 48) in
     let ec = buf_u64(ctx, 24) in
-    let nl0 = ga_imp_fch(cbuf, pos, n, 10, sc) in
+    let c0 = buf_byte(cbuf, pos) in
+    let is_hdr = (c0 == 35 || c0 == 10 || ec >= 199999) ? 1 : 0 in
+    let t1 = is_hdr == 1 ? (0 - 1) : ga_imp_fch(cbuf, pos, n, 9, sc) in
+    let t2 = t1 > pos ? ga_imp_fch(cbuf, t1 + 1, n, 9, sc) : (0 - 1) in
+    let nl0 = t2 > t1 + 1 ? ga_imp_fch(cbuf, t2 + 1, n, 10, sc) : ga_imp_fch(cbuf, pos, n, 10, sc) in
     let lend = nl0 >= 0 ? nl0 : n in
-    let skip = (lend <= pos || buf_byte(cbuf, pos) == 35 || ec >= 199999) ? 1 : 0 in
-    let t1 = skip == 1 ? (0 - 1) : ga_imp_fch(cbuf, pos, lend, 9, sc) in
-    let t2 = t1 >= 0 ? ga_imp_fch(cbuf, t1 + 1, lend, 9, sc) : (0 - 1) in
-    let ok = (t1 > pos && t2 > t1 + 1 && lend > t2 + 1) ? 1 : 0 in
+    let ok = (is_hdr == 0 && t1 > pos && t1 < lend && t2 > t1 + 1 && t2 < lend && lend > t2 + 1) ? 1 : 0 in
     let u_add = ok == 0 ? 0 : (
       let clen = t1 - pos in let lstart = t1 + 1 in let llen = t2 - lstart in
       let fstart = t2 + 1 in let flen = lend - fstart in
@@ -4811,9 +4860,20 @@ effect(mmap) fn ga_imp_vis_add(vis:int, cbuf:int, off:int, len:int, sc:int) -> i
 effect(mmap) fn ga_imp_zero_step(buf:int, i:int, _u:int) -> int =
   buf + (ga_put64(buf, i * 8, 0) & 0);
 
-/// Zero words u64s starting at buf.
+/// Iteration step zeroing eight 64-bit words in an impact scratch buffer.
+effect(mmap) fn ga_imp_zero8_step(buf:int, ci:int, _u:int) -> int =
+  let o = ci * 64 in
+  let u = ga_put64(buf, o, 0) + ga_put64(buf, o + 8, 0) +
+          ga_put64(buf, o + 16, 0) + ga_put64(buf, o + 24, 0) +
+          ga_put64(buf, o + 32, 0) + ga_put64(buf, o + 40, 0) +
+          ga_put64(buf, o + 48, 0) + ga_put64(buf, o + 56, 0) in
+  buf + (u & 0);
+
+/// Zero words u64s starting at buf using an 8x unrolled loop.
 effect(mmap) fn ga_imp_zero_u64(buf:int, words:int) -> int =
-  iterate(ga_imp_zero_step, words, buf, 0);
+  let chunks = words >> 3 in let rem = words & 7 in
+  let r0 = chunks > 0 ? iterate(ga_imp_zero8_step, chunks, buf, 0) : buf in
+  rem > 0 ? iterate(ga_imp_zero_step, rem, r0 + (chunks * 64), 0) : r0;
 
 /// Iteration step expanding one outgoing caller edge during impact BFS.
 effect(mmap) fn ga_imp_bfs_edge_step(st:int, _i:int, _u:int) -> int =
@@ -5042,6 +5102,74 @@ effect(mmap, fs_ro, fs_rw) fn ga_imp_emit_checks(mem:int, file_ptr:int, file_len
     )
   );
 
+/// Scan backward up to 512 bytes from p to find start of line (byte after previous LF, or 0).
+effect(mmap) fn ga_q_bol_step(pos:int, i:int, buf:int) -> int =
+  pos >= 0 ? pos : (
+    let idx = buf_u64(buf, 0) - 1 - i in
+    idx < 0 ? 0 : (buf_byte(buf_u64(buf, 8), idx) == 10 ? (idx + 1) : pos)
+  );
+
+/// Check candidate exact-symbol match at byte offset p in sbuf for column-2 \t<sym>\t.
+/// st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0 [80]=q0m
+effect(mmap) fn ga_q_sym_check_pos(st:int, sbuf:int, p:int) -> int =
+  let n = buf_u64(st, 16) in let slen = buf_u64(st, 8) in
+  (p <= 0 || p + slen >= n) ? st :
+  (buf_byte(sbuf, p) != buf_u64(st, 72) || buf_byte(sbuf, p - 1) != 9 || buf_byte(sbuf, p + slen) != 9) ? st :
+  ga_imp_eq(sbuf + p, buf_u64(st, 0), slen, buf_u64(st, 56)) == 0 ? st : (
+    let sc = buf_u64(st, 64) in
+    let u_b = ga_put64(sc, 0, p) + ga_put64(sc, 8, sbuf) in
+    let ls0 = iterate(ga_q_bol_step, 512, 0 - 1, sc + (u_b & 0)) in
+    let ls = ls0 < 0 ? 0 : ls0 in
+    let is_hdr = buf_byte(sbuf, ls) == 35 ? 1 : 0 in
+    let t1 = is_hdr == 1 ? (0 - 1) : ga_imp_fch(sbuf, ls, p, 9, sc) in
+    t1 != (p - 1) ? st : (
+      let nl0 = ga_imp_fch(sbuf, p + slen + 1, n, 10, sc) in
+      let le = nl0 >= 0 ? nl0 : n in
+      let fs = buf_u64(st, 32) in
+      let u1 = fs < 0 ? (ga_put64(st, 32, ls) + ga_put64(st, 40, le)) :
+                        ga_put64(st, 48, buf_u64(st, 48) + 1) in
+      st + (u1 & 0)
+    )
+  );
+
+/// Check all 8 bytes of a word at sbuf+off when SWAR mask hit != 0 for exact symbol match.
+effect(mmap) fn ga_q_sym_check_w(st:int, sbuf:int, off:int, hit:int) -> int =
+  let s0 = (hit & 128) == 0 ? st : ga_q_sym_check_pos(st, sbuf, off) in
+  let s1 = (hit & 32768) == 0 ? s0 : ga_q_sym_check_pos(s0, sbuf, off + 1) in
+  let s2 = (hit & 8388608) == 0 ? s1 : ga_q_sym_check_pos(s1, sbuf, off + 2) in
+  let s3 = (hit & 2147483648) == 0 ? s2 : ga_q_sym_check_pos(s2, sbuf, off + 3) in
+  let s4 = (hit & 549755813888) == 0 ? s3 : ga_q_sym_check_pos(s3, sbuf, off + 4) in
+  let s5 = (hit & 140737488355328) == 0 ? s4 : ga_q_sym_check_pos(s4, sbuf, off + 5) in
+  let s6 = (hit & 36028797018963968) == 0 ? s5 : ga_q_sym_check_pos(s5, sbuf, off + 6) in
+  (hit & (0 - 9223372036854775808)) == 0 ? s6 : ga_q_sym_check_pos(s6, sbuf, off + 7);
+
+/// 64-byte unrolled SWAR block scan over atlas-symbols.tsv for exact column-2 symbol match.
+effect(mmap) fn ga_q_sym_blk64_step(st:int, bi:int, sbuf:int) -> int =
+  let off = bi * 64 in
+  let ones = 72340172838076673 in let hi = 128 * ones in let q0m = buf_u64(st, 80) in
+  let x0 = buf_u64(sbuf, off) ^ q0m in let h0 = (x0 - ones) & (0 - 1 - x0) & hi in
+  let x1 = buf_u64(sbuf, off + 8) ^ q0m in let h1 = (x1 - ones) & (0 - 1 - x1) & hi in
+  let x2 = buf_u64(sbuf, off + 16) ^ q0m in let h2 = (x2 - ones) & (0 - 1 - x2) & hi in
+  let x3 = buf_u64(sbuf, off + 24) ^ q0m in let h3 = (x3 - ones) & (0 - 1 - x3) & hi in
+  let x4 = buf_u64(sbuf, off + 32) ^ q0m in let h4 = (x4 - ones) & (0 - 1 - x4) & hi in
+  let x5 = buf_u64(sbuf, off + 40) ^ q0m in let h5 = (x5 - ones) & (0 - 1 - x5) & hi in
+  let x6 = buf_u64(sbuf, off + 48) ^ q0m in let h6 = (x6 - ones) & (0 - 1 - x6) & hi in
+  let x7 = buf_u64(sbuf, off + 56) ^ q0m in let h7 = (x7 - ones) & (0 - 1 - x7) & hi in
+  (h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7) == 0 ? st : (
+    let s0 = h0 == 0 ? st : ga_q_sym_check_w(st, sbuf, off, h0) in
+    let s1 = h1 == 0 ? s0 : ga_q_sym_check_w(s0, sbuf, off + 8, h1) in
+    let s2 = h2 == 0 ? s1 : ga_q_sym_check_w(s1, sbuf, off + 16, h2) in
+    let s3 = h3 == 0 ? s2 : ga_q_sym_check_w(s2, sbuf, off + 24, h3) in
+    let s4 = h4 == 0 ? s3 : ga_q_sym_check_w(s3, sbuf, off + 32, h4) in
+    let s5 = h5 == 0 ? s4 : ga_q_sym_check_w(s4, sbuf, off + 40, h5) in
+    let s6 = h6 == 0 ? s5 : ga_q_sym_check_w(s5, sbuf, off + 48, h6) in
+    h7 == 0 ? s6 : ga_q_sym_check_w(s6, sbuf, off + 56, h7)
+  );
+
+/// Tail byte check step after 64-byte SWAR blocks in atlas-symbols.tsv exact-symbol lookup.
+effect(mmap) fn ga_q_sym_tail_step(st:int, ti:int, sbuf:int) -> int =
+  ga_q_sym_check_pos(st, sbuf, buf_u64(st, 88) + ti);
+
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
 effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
@@ -5056,7 +5184,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
                    ga_put64(st, 24, 0) + ga_put64(st, 32, 0 - 1) + ga_put64(st, 40, 0) +
                    ga_put64(st, 48, 0) + ga_put64(st, 56, eqsc) + ga_put64(st, 64, sc) +
                    ga_put64(st, 72, buf_byte(sym, 0)) in
-          let sr = iterate(ga_imp_find_sym_step, 100000, st + (u0 & 0), sbuf) in
+          let nblk_s = sn >> 6 in let rem_s = sn - (nblk_s * 64) in
+          let u_sw = ga_put64(st, 80, buf_byte(sym, 0) * 72340172838076673) + ga_put64(st, 88, nblk_s * 64) in
+          let sr0 = nblk_s > 0 ? iterate(ga_q_sym_blk64_step, nblk_s, st + ((u0 + u_sw) & 0), sbuf) : (st + ((u0 + u_sw) & 0)) in
+          let sr = rem_s > 0 ? iterate(ga_q_sym_tail_step, rem_s, sr0, sbuf) : sr0 in
           let fs = buf_u64(sr, 32) in let fe = buf_u64(sr, 40) in
           fs < 0 ? (
             let w = sys_write(2, "NOT_FOUND ", 10) + sys_write(2, sym, slen) + sys_write(2, "\n", 1) in
@@ -5087,7 +5218,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
                 sys_write(1, "callers_source: evolution/atlas-callers.tsv\n", 44) :
                 sys_write(1, "callers_source: /var/lib/gsd/atlas-callers.tsv\n", 47) in
               let htc = mem + 39849984 in let htf = mem + 40374272 in
-              let uz = ga_imp_zero_u64(htc, 65536) + ga_imp_zero_u64(htf, 65536) in
+              let uz = 0 in
               let pctx = mem + 2048 in
               let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, mem + 31461376) +
                        ga_put64(pctx, 24, 0) + ga_put64(pctx, 32, htc) + ga_put64(pctx, 40, htf) +
