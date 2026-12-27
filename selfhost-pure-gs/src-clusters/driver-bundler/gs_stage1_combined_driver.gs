@@ -573,7 +573,7 @@ effect(mmap, openat, read, close, fstat) fn s1cd18_read_loop_step(st:int, _i:int
 
 /// Read an entire file into a buffer without following symlinks.
 effect(mmap, openat, read, close, fstat) fn s1cd_read_file_raw(m:int, path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? fd :
   let st = s1cd18_o_stat(m) in
   let sr = sys_fstat(fd, st) in
@@ -588,7 +588,7 @@ effect(mmap, openat, read, close, fstat) fn s1cd_read_file_raw(m:int, path:int, 
 
 /// Check whether a path exists without following symlinks.
 effect(openat, close) fn s1cd_file_exists_nofollow(path:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
 
 // ---- std/manifest.tsv loader ----
@@ -1416,7 +1416,7 @@ effect(mmap) fn s1cd_verify_elf64_zero_libc(fb:int, sz:int) -> int =
 
 /// Read a file into the arena buffer and compute its SHA-256 digest.
 effect(mmap, openat, read, close, fstat) fn s1cd_read_file_and_hash(m:int, path:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? fd :
   let st = dcli_o_stat(m) in
   let sr = sys_fstat(fd, st) in
