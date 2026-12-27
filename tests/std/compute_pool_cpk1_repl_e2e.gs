@@ -45,24 +45,6 @@ fn cr_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
 fn cr_merkle_next(prev_r:int, mac:int) -> int =
   cr_fnv_u32(cr_fnv_u32(2166136261, prev_r), mac);
 
-effect(mmap, write)
-fn cr_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-fn cr_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = cr_sign(epoch, gen, prev_r, task_h, wid, lid) in
@@ -169,11 +151,11 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn cr_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 131649, 420) in
-  let wn = fdw >= 0 ? cr_write_all(fdw, src, sz, ioctx) : 0 in
+  let wn = fdw >= 0 ? k_ctx_write_all(fdw, src, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
   let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 131072, 0) : (0 - 1) in
-  let rn = fdr >= 0 ? cr_read_exact(fdr, dst, sz, ioctx) : 0 in
+  let rn = fdr >= 0 ? k_ctx_read_exact(fdr, dst, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
@@ -197,9 +179,9 @@ fn cr_srv_open(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
 effect(mmap, net_tcp, write, read, close, exit_group)
 fn cr_leader_child(srv:int, other_srv:int, cpk:int, ioctx:int, buf:int) -> int =
   let a1 = sys_accept(srv, 0, 0) in
-  let r1 = a1 >= 0 ? cr_read_exact(a1, buf, 4, ioctx) : 0 in
+  let r1 = a1 >= 0 ? k_ctx_read_exact(a1, buf, 4, ioctx) : 0 in
   let c1 = k_get_u32_le(buf, 0) in
-  let w1 = (r1 == 4 && c1 == 1) ? cr_write_all(a1, cpk, 136, ioctx) : 0 in
+  let w1 = (r1 == 4 && c1 == 1) ? k_ctx_write_all(a1, cpk, 136, ioctx) : 0 in
   let _ca1 = a1 >= 0 ? sys_close(a1) : 0 in
   let a2 = w1 == 136 ? sys_accept(srv, 0, 0) : (0 - 1) in
   let _hang = a2 >= 0 ? sys_accept(srv, 0, 0) : 0 in
@@ -219,10 +201,10 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
   let cpk_r = k_get_u64_le(sctx, 48) in
   let afd = sys_accept(srv, 0, 0) in
   afd < 0 ? acc :
-  let rn = cr_read_exact(afd, buf, 4, ioctx) in
+  let rn = k_ctx_read_exact(afd, buf, 4, ioctx) in
   let cmd = k_get_u32_le(buf, 0) in
   cmd == 2 ?
-    let pn = cr_read_exact(afd, cpk_dst, 136, ioctx) in
+    let pn = k_ctx_read_exact(afd, cpk_dst, 136, ioctx) in
     let rt = pn == 136 ? cr_cold_rt(cpk_dst, cpk_r, 136, ioctx) : 0 in
     let vc = rt == 1 ? cr_verify_cpk1(cpk_r, 136, rctx, fctx) : 0 in
     let ve = k_get_u32_le(rctx, 24) in
@@ -231,7 +213,7 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let _ur = st == 0 ? k_put_u32_le(sctx, 56, vr) : 0 in
     let _o0 = k_put_u32_le(buf + 64, 0, st) in
     let _o1 = k_put_u32_le(buf + 64, 4, vr) in
-    let _wn = cr_write_all(afd, buf + 64, 8, ioctx) in
+    let _wn = k_ctx_write_all(afd, buf + 64, 8, ioctx) in
     let _ca = sys_close(afd) in
     (acc + 1) + ((rn + _ur + _o0 + _o1 + _wn + _ca) & 0) :
   cmd == 3 ?
@@ -239,11 +221,11 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let _mg = k_put_u32_le(sctx, 64, 2) in
     let _o0 = k_put_u32_le(buf + 64, 0, 0) in
     let _o1 = k_put_u32_le(buf + 64, 4, k_get_u32_le(sctx, 56)) in
-    let _wn = cr_write_all(afd, buf + 64, 8, ioctx) in
+    let _wn = k_ctx_write_all(afd, buf + 64, 8, ioctx) in
     let _ca = sys_close(afd) in
     (acc + 1) + ((_ep + _mg + _o0 + _o1 + _wn + _ca) & 0) :
   cmd == 4 ?
-    let rn2 = cr_read_exact(afd, buf + 4, 24, ioctx) in
+    let rn2 = k_ctx_read_exact(afd, buf + 4, 24, ioctx) in
     let task_h = k_get_u32_le(buf, 4) in
     let wid = k_get_u32_le(buf, 8) in
     let ep = k_get_u32_le(buf, 12) in
@@ -259,7 +241,7 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let _ur = st == 0 ? k_put_u32_le(sctx, 56, nr) : 0 in
     let _o0 = k_put_u32_le(buf + 64, 0, st) in
     let _o1 = k_put_u32_le(buf + 64, 4, nr) in
-    let _wn = cr_write_all(afd, buf + 64, 8, ioctx) in
+    let _wn = k_ctx_write_all(afd, buf + 64, 8, ioctx) in
     let _ca = sys_close(afd) in
     (acc + 1) + ((_ur + _o0 + _o1 + _wn + _ca) & 0) :
   let _ca = sys_close(afd) in
@@ -287,8 +269,8 @@ fn cr_rpc_pull(addr:int, dst:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
   let _c = k_put_u32_le(buf, 0, 1) in
-  let wn = rc == 0 ? cr_write_all(cli, buf, 4, ioctx) : 0 in
-  let rn = wn == 4 ? cr_read_exact(cli, dst, 136, ioctx) : 0 in
+  let wn = rc == 0 ? k_ctx_write_all(cli, buf, 4, ioctx) : 0 in
+  let rn = wn == 4 ? k_ctx_read_exact(cli, dst, 136, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
   rn + ((_c + _cc) & 0);
 
@@ -304,9 +286,9 @@ fn cr_rpc_repl(addr:int, payload:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
   let _c = k_put_u32_le(buf, 0, 2) in
-  let w1 = rc == 0 ? cr_write_all(cli, buf, 4, ioctx) : 0 in
-  let w2 = w1 == 4 ? cr_write_all(cli, payload, 136, ioctx) : 0 in
-  let rn = w2 == 136 ? cr_read_exact(cli, out, 8, ioctx) : 0 in
+  let w1 = rc == 0 ? k_ctx_write_all(cli, buf, 4, ioctx) : 0 in
+  let w2 = w1 == 4 ? k_ctx_write_all(cli, payload, 136, ioctx) : 0 in
+  let rn = w2 == 136 ? k_ctx_read_exact(cli, out, 8, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_c + _cc) & 0);
 
@@ -315,8 +297,8 @@ fn cr_rpc_promote(addr:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
   let _c = k_put_u32_le(buf, 0, 3) in
-  let w1 = rc == 0 ? cr_write_all(cli, buf, 4, ioctx) : 0 in
-  let rn = w1 == 4 ? cr_read_exact(cli, out, 8, ioctx) : 0 in
+  let w1 = rc == 0 ? k_ctx_write_all(cli, buf, 4, ioctx) : 0 in
+  let rn = w1 == 4 ? k_ctx_read_exact(cli, out, 8, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_c + _cc) & 0);
 
@@ -331,8 +313,8 @@ fn cr_rpc_write(addr:int, task_h:int, wid:int, ep:int, gen:int, lid:int, mac:int
   let _4 = k_put_u32_le(buf, 16, gen) in
   let _5 = k_put_u32_le(buf, 20, lid) in
   let _6 = k_put_u32_le(buf, 24, mac) in
-  let w1 = rc == 0 ? cr_write_all(cli, buf, 28, ioctx) : 0 in
-  let rn = w1 == 28 ? cr_read_exact(cli, out, 8, ioctx) : 0 in
+  let w1 = rc == 0 ? k_ctx_write_all(cli, buf, 28, ioctx) : 0 in
+  let rn = w1 == 28 ? k_ctx_read_exact(cli, out, 8, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _cc) & 0);
 

@@ -45,24 +45,6 @@ fn wc_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
 fn wc_merkle_next(prev_r:int, mac:int) -> int =
   wc_fnv_u32(wc_fnv_u32(2166136261, prev_r), mac);
 
-effect(mmap, write)
-fn wc_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-fn wc_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = wc_sign(epoch, gen, prev_r, task_h, wid, lid) in
@@ -191,11 +173,11 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn wc_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 131649, 420) in
-  let wn = fdw >= 0 ? wc_write_all(fdw, src, sz, ioctx) : 0 in
+  let wn = fdw >= 0 ? k_ctx_write_all(fdw, src, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
   let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 131072, 0) : (0 - 1) in
-  let rn = fdr >= 0 ? wc_read_exact(fdr, dst, sz, ioctx) : 0 in
+  let rn = fdr >= 0 ? k_ctx_read_exact(fdr, dst, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;

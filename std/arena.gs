@@ -468,3 +468,23 @@ fn k_ctx_read_step(acc:int, i:int, ctx:int) -> int =
     acc + (_ef & 0) :
   let _no = k_put_u32_le(ctx, 4, off + n) in
   (acc + n) + (_no & 0);
+
+/// Writes len bytes from buf to fd using 24-byte scratch ctx and k_ctx_write_step (up to 16 iterations).
+effect(mmap, write)
+fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u32_le(ctx, 4, 0) in
+  let _2 = k_put_u64_le(ctx, 8, buf) in
+  let _3 = k_put_u32_le(ctx, 16, len) in
+  let _4 = k_put_u32_le(ctx, 20, 0) in
+  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// Reads up to len bytes from fd into buf using 24-byte scratch ctx and k_ctx_read_step (up to 16 iterations).
+effect(mmap, read)
+fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u32_le(ctx, 4, 0) in
+  let _2 = k_put_u64_le(ctx, 8, buf) in
+  let _3 = k_put_u32_le(ctx, 16, len) in
+  let _4 = k_put_u32_le(ctx, 20, 0) in
+  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);

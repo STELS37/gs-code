@@ -79,26 +79,6 @@ fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   exp_d != got_d ? 422 :
   cpr_sign_receipt(gen, exp_p, task_h, wid, got_d, lid) != got_m ? 401 : 0;
 
-effect(mmap, write)
-fn cpr_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-fn cpr_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(k_ctx_read_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 fn cpr_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, lid:int, outp:int, fctx:int) -> int =
   let wid = k_get_u32_le(outp, 4) in
@@ -188,7 +168,7 @@ fn cpr_worker_step(acc:int, i:int, wctx:int) -> int =
     acc + (_e & 0) :
   let req = buf in
   let rsp = buf + 64 in
-  let rn = cpr_read_exact(acc_fd, req, 24, ioctx) in
+  let rn = k_ctx_read_exact(acc_fd, req, 24, ioctx) in
   let cmd = k_get_u32_le(req, 0) in
   (rn == 24 && cmd == 2) ?
     let _ca = sys_close(acc_fd) in
@@ -209,7 +189,7 @@ fn cpr_worker_step(acc:int, i:int, wctx:int) -> int =
   let _r2 = k_put_u32_le(rsp, 8, gen) in
   let _r3 = k_put_u32_le(rsp, 12, mac) in
   let _r4 = k_put_u32_le(rsp, 16, nroot) in
-  let wn = cpr_write_all(acc_fd, rsp, 20, ioctx) in
+  let wn = k_ctx_write_all(acc_fd, rsp, 20, ioctx) in
   let _ca = sys_close(acc_fd) in
   let _dr = is_drain == 1 ? k_put_u32_le(wctx, 8, 1) : 0 in
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
@@ -236,8 +216,8 @@ fn cpr_rpc_send(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr_ptr, 16) : (0 - 1) in
   let rsp = cbuf + 64 in
-  let wn = rc == 0 ? cpr_write_all(cli, cbuf, 24, ioctx) : 0 in
-  let rn = wn == 24 ? cpr_read_exact(cli, rsp, 20, ioctx) : 0 in
+  let wn = rc == 0 ? k_ctx_write_all(cli, cbuf, 24, ioctx) : 0 in
+  let rn = wn == 24 ? k_ctx_read_exact(cli, rsp, 20, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
   let _o0 = k_put_u32_le(out_ptr, 0, rn == 20 ? k_get_u32_le(rsp, 0) : 999) in
   let _o1 = k_put_u32_le(out_ptr, 4, rn == 20 ? k_get_u32_le(rsp, 4) : 0) in
@@ -272,11 +252,11 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn cpr_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_crash_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_crash_wal.log", 131649, 420) in
-  let wn = fdw >= 0 ? cpr_write_all(fdw, wal, sz, ioctx) : 0 in
+  let wn = fdw >= 0 ? k_ctx_write_all(fdw, wal, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
   let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_crash_wal.log", 131072, 0) : (0 - 1) in
-  let rn = fdr >= 0 ? cpr_read_exact(fdr, wal_r, sz, ioctx) : 0 in
+  let rn = fdr >= 0 ? k_ctx_read_exact(fdr, wal_r, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_crash_wal.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
