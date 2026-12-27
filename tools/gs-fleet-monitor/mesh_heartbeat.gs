@@ -97,7 +97,8 @@ effect(mmap) fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
 /// mesh_heartbeat: mh out flush [effect(mmap, write)] (b, fd) -> int.
 effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
   let n = buf_u64(b, 13376) in
-  sys_write(fd, b + 12288, n);
+  let w = sys_write(fd, b + 12288, n) in
+  w == n ? w : (0 - 1);
 
 effect(mmap)
 /// [mesh_heartbeat] mh has bs step. Params: (hit, i, p). Returns: int (1 if backslash byte found, else 0).
@@ -1010,18 +1011,19 @@ effect(mmap) fn mbgc_cstr_len(b:int, o:int, max_len:int) -> int =
 /// Writes NUL-terminated string at b+o to fd.
 effect(mmap, write) fn mbgc_wstr(fd:int, b:int, o:int) -> int =
   let n = mbgc_cstr_len(b, o, 256) in
-  n > 0 ? sys_write(fd, b + o, n) : 0;
+  n > 0 ? (let w = sys_write(fd, b + o, n) in w == n ? 0 : (0 - 1)) : 0;
 
 /// Writes non-negative integer v as decimal ASCII to fd.
 effect(mmap, write) fn mbgc_wdec(fd:int, b:int, v:int) -> int =
-  v == 0 ? (let z = buf_set_byte(b, 28672, 48) in sys_write(fd, b + 28672, 1) + (z & 0)) : (
+  v == 0 ? (let z = buf_set_byte(b, 28672, 48) in let w = sys_write(fd, b + 28672, 1) in (w == 1 ? 0 : (0 - 1)) + (z & 0)) : (
     let z0 = buf_set_u64(b, 28680, v) in
     let z1 = buf_set_u64(b, 28688, 0) in
     let r = iterate(mbgc_wdec_step, 20, b + (z0 + z1)) in
     let len = buf_u64(r, 28688) in
     let z2 = buf_set_u64(b, 28696, len) in
     let r2 = iterate(mbgc_wdec_rev, 20, r + (z2 & 0)) in
-    sys_write(fd, b + 28736, len) + ((r2 & 0) & 0)
+    let w = sys_write(fd, b + 28736, len) in
+    (w == len ? 0 : (0 - 1)) + (r2 & 0)
   );
 
 /// One division step for decimal conversion.
@@ -1184,8 +1186,10 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) 
         let w6 = mbgc_wdec(lfd, b, tot) in
         let znl = buf_set_byte(b, 28768, 10) in
         let w7 = sys_write(lfd, b + 28768, 1) in
-        let zs = del == 0 ? buf_set_u64(b, 18984, 1) : 0 in
-        b + ((zt + w1 + w2 + w3 + w4 + w5 + w6 + znl + w7 + zs) & 0)
+        let wbad = (w1 != 0 || w2 != 0 || w3 != 0 || w4 != 0 || w5 != 0 || w6 != 0 || w7 != 1) ? 1 : 0 in
+        let we = wbad != 0 ? buf_set_u64(b, 19008, 1) : 0 in
+        let zs = (del == 0 || wbad != 0) ? buf_set_u64(b, 18984, 1) : 0 in
+        b + ((zt + znl + we + zs) & 0)
       )
     )
   );
@@ -1260,7 +1264,9 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
               let final_rc = (dry_run == 0 && old_cnt != 0) ? 5 : 0 in
               let ww = final_rc == 5 ? mbgc_wstr(lfd, b, 19744) : (dry_run == 0 ? mbgc_wstr(lfd, b, 19840) : 0) in
               let cl = dry_run == 0 ? sys_close(lfd) : 0 in
-              final_rc + ((z_lfd + z_tot + z_stp + z_err + ws + wd + w1 + w2 + w3 + w4 + w5 + w6 + znl + w7 + ww + cl) & 0)
+              let werr = (w1 != 0 || w2 != 0 || w3 != 0 || w4 != 0 || w5 != 0 || w6 != 0 || w7 != 1 || ww != 0 || buf_u64(b, 19008) != 0) ? 1 : 0 in
+              let out_rc = (final_rc == 0 && werr != 0) ? 4 : final_rc in
+              out_rc + ((z_lfd + z_tot + z_stp + z_err + ws + wd + znl + cl) & 0)
             )
           )
         )
