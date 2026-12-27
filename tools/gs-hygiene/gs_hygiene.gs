@@ -5007,6 +5007,170 @@ effect(openat, read, getdents64, lstat, close, write, mmap) fn roa_run(st:int, a
   let fl = w24_rob_ob_flush(oe) in
   0 + (_is + ((_scl + fl) & 0));
 
+
+// ============================================================
+// --io-cache-tuner-audit: read-only pure-GS zero-libc audit for
+// server-storage-gc-io-cache-tuner.service (io-cache-tuner.py,
+// 2,880x/day). Uses its own 64 KiB mmap page.
+// Reads /proc/sys/vm/vfs_cache_pressure and validates
+// /var/lib/server-storage-gc/io-cache-tuner.json (O_NOFOLLOW).
+// ============================================================
+
+/// Match exact "\0"-terminated "--io-cache-tuner-audit".
+fn ict_is_mode_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 105 && ub(p, 3) == 111 &&
+  ub(p, 4) == 45 && ub(p, 5) == 99 && ub(p, 6) == 97 && ub(p, 7) == 99 &&
+  ub(p, 8) == 104 && ub(p, 9) == 101 && ub(p, 10) == 45 && ub(p, 11) == 116 &&
+  ub(p, 12) == 117 && ub(p, 13) == 110 && ub(p, 14) == 101 && ub(p, 15) == 114 &&
+  ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 &&
+  ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0 ? 1 : 0;
+
+/// Match exact "\0"-terminated "--vfs-file".
+fn ict_is_vfs_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 102 &&
+  ub(p, 4) == 115 && ub(p, 5) == 45 && ub(p, 6) == 102 && ub(p, 7) == 105 &&
+  ub(p, 8) == 108 && ub(p, 9) == 101 && ub(p, 10) == 0 ? 1 : 0;
+
+/// Write default "/proc/sys/vm/vfs_cache_pressure\0" (31 bytes).
+effect(mmap) fn ict_put_default_vfs(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 112) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 111) in
+  let _1 = buf_set_byte(dst, 4, 99) + buf_set_byte(dst, 5, 47) + buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 121) in
+  let _2 = buf_set_byte(dst, 8, 115) + buf_set_byte(dst, 9, 47) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 109) in
+  let _3 = buf_set_byte(dst, 12, 47) + buf_set_byte(dst, 13, 118) + buf_set_byte(dst, 14, 102) + buf_set_byte(dst, 15, 115) in
+  let _4 = buf_set_byte(dst, 16, 95) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 99) in
+  let _5 = buf_set_byte(dst, 20, 104) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 95) + buf_set_byte(dst, 23, 112) in
+  let _6 = buf_set_byte(dst, 24, 114) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 115) in
+  let _7 = buf_set_byte(dst, 28, 117) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 101) + buf_set_byte(dst, 31, 0) in
+  31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+
+/// Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
+effect(mmap) fn ict_put_default_state(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 105) in
+  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 45) + buf_set_byte(dst, 30, 99) + buf_set_byte(dst, 31, 97) in
+  let _8 = buf_set_byte(dst, 32, 99) + buf_set_byte(dst, 33, 104) + buf_set_byte(dst, 34, 101) + buf_set_byte(dst, 35, 45) in
+  let _9 = buf_set_byte(dst, 36, 116) + buf_set_byte(dst, 37, 117) + buf_set_byte(dst, 38, 110) + buf_set_byte(dst, 39, 101) in
+  let _a = buf_set_byte(dst, 40, 114) + buf_set_byte(dst, 41, 46) + buf_set_byte(dst, 42, 106) + buf_set_byte(dst, 43, 115) in
+  let _b = buf_set_byte(dst, 44, 111) + buf_set_byte(dst, 45, 110) + buf_set_byte(dst, 46, 0) in
+  46 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+
+// Own 64 KiB mmap layout:
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
+//   vfs_path   = base + 1024  (1024 B)
+//   state_path = base + 2048  (1024 B)
+//   sc         = base + 3072  (256 B)
+//   vbuf       = base + 4096  (256 B)
+//   sbuf       = base + 8192  (16384 B)
+effect(mmap) fn ict_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  ict_is_vfs_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 3072) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  roa_is_state_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 2048, dp, dlen, base + 3072) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+/// Parse trimmed ASCII decimal int from buf[0..n-1]; returns -1 on error.
+effect(mmap) fn ict_parse_trimmed_uint(buf:int, n:int) -> int =
+  n <= 0 ? (0 - 1) :
+  let a = iterate(wpa_skip_ws_fwd, n, 0, buf) in
+  let b = iterate(wpa_skip_ws_rev, n, n - 1, buf) in
+  a > b ? (0 - 1) :
+  let _z = buf_set_byte(buf, b + 1, 0) in
+  sogc_parse_uint_strict(buf + a) + (_z & 0);
+
+effect(write, mmap) fn ict_selftest(base:int) -> int =
+  let b1 = base + 3072 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 105) + buf_set_byte(b1, 3, 111) +
+           buf_set_byte(b1, 4, 45) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 97) + buf_set_byte(b1, 7, 99) +
+           buf_set_byte(b1, 8, 104) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 45) + buf_set_byte(b1, 11, 116) +
+           buf_set_byte(b1, 12, 117) + buf_set_byte(b1, 13, 110) + buf_set_byte(b1, 14, 101) + buf_set_byte(b1, 15, 114) +
+           buf_set_byte(b1, 16, 45) + buf_set_byte(b1, 17, 97) + buf_set_byte(b1, 18, 117) + buf_set_byte(b1, 19, 100) +
+           buf_set_byte(b1, 20, 105) + buf_set_byte(b1, 21, 116) + buf_set_byte(b1, 22, 0) in
+  let t1 = ict_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 118) + buf_set_byte(b1, 3, 102) +
+           buf_set_byte(b1, 4, 115) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 102) + buf_set_byte(b1, 7, 105) +
+           buf_set_byte(b1, 8, 108) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 0) in
+  let t2 = ict_is_vfs_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 49) + buf_set_byte(b1, 1, 48) + buf_set_byte(b1, 2, 48) + buf_set_byte(b1, 3, 10) in
+  let t3 = ict_parse_trimmed_uint(b1, 4) == 100 ? 1 : 0 in
+  let _3 = buf_set_byte(b1, 0, 97) + buf_set_byte(b1, 1, 98) + buf_set_byte(b1, 2, 10) in
+  let t4 = ict_parse_trimmed_uint(b1, 3) < 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "IO_CACHE_TUNER_AUDIT_SELFTEST=PASS 4/4\n", 39) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "IO_CACHE_TUNER_AUDIT_SELFTEST=FAIL\n", 35) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn ict_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(65536) in
+  base < 0 ? 64 :
+  let _dv = ict_put_default_vfs(base + 1024) in
+  let _ds = ict_put_default_state(base + 2048) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(ict_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_dv + _ds + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (ict_selftest(base) + _is) :
+  let vfd = sys_openat(0 - 100, base + 1024, 131072, 0) in
+  vfd < 0 ? (64 + _is) :
+  let vbytes = sys_read(vfd, base + 4096, 200) in
+  let _vcl = sys_close(vfd) in
+  let vval = vbytes > 0 ? ict_parse_trimmed_uint(base + 4096, vbytes) : (0 - 1) in
+  (vval < 10 || vval > 1000) ? (64 + _is + (_vcl & 0)) :
+  let sfd = sys_openat(0 - 100, base + 2048, 131072, 0) in
+  sfd < 0 ? (64 + _is + (_vcl & 0)) :
+  let sbytes = sys_read(sfd, base + 8192, 16384) in
+  let _scl = sys_close(sfd) in
+  sbytes < 0 ? (64 + _is + ((_vcl + _scl) & 0)) :
+  let sok = wpa_is_json_obj(base + 8192, sbytes) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 73, 79, 95, 67) in
+  let o1 = w24_rob_ob_put4(o0, 65, 67, 72, 69) in
+  let o2 = w24_rob_ob_put4(o1, 95, 84, 85, 78) in
+  let o3 = w24_rob_ob_put4(o2, 69, 82, 95, 65) in
+  let o4 = w24_rob_ob_put4(o3, 85, 68, 73, 84) in
+  let o5 = w24_rob_ob_put4(o4, 32, 118, 102, 115) in
+  let o6 = w24_rob_ob_put_int(w24_rob_ob_put(o5, 61), vval) in
+  let o7 = w24_rob_ob_put4(o6, 32, 115, 116, 97) in
+  let o8 = w24_rob_ob_put4(o7, 116, 101, 95, 111) in
+  let o9 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o8, 107), 61), sok) in
+  let oa = w24_rob_ob_put4(o9, 32, 115, 116, 97) in
+  let ob = w24_rob_ob_put4(oa, 116, 101, 95, 98) in
+  let oc = w24_rob_ob_put4(ob, 121, 116, 101, 115) in
+  let od = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(oc, 61), sbytes), 10) in
+  let fl = w24_rob_ob_flush(od) in
+  0 + (_is + ((_vcl + _scl + fl) & 0));
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -5059,6 +5223,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   roa_is_mode_arg(a1) == 1 ? (
     let rc = roa_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  ict_is_mode_arg(a1) == 1 ? (
+    let rc = ict_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
