@@ -63,6 +63,7 @@ effect(write)
 fn w22_gs_semantic_lower_619967_wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
+/// Loop step helper accumulating i64 digits state.
 effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
   let v = buf_u64(b, 1048) in
   v == 0 ? acc :
@@ -718,6 +719,7 @@ fn die_s35(b:int, s_off:int, s_len:int) -> int =
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 // --- String compare helpers ---
+/// Loop step helper accumulating eq bb state.
 effect(mmap) fn eq_bb_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = bslice_get_u32_le(b, 172) in

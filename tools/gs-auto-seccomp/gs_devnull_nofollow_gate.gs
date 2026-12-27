@@ -10,6 +10,7 @@
 
 import "seccomp_gate_common.gs";
 
+/// Predicate checking whether tok at holds.
 effect(mmap) fn has_tok_at(b:int, p:int, nl:int) -> int =
   (p + 6 <= nl && ub(b, p) == 48 && ub(b, p + 1) == 120 && ub(b, p + 2) == 50 &&
    ub(b, p + 3) == 48 && ub(b, p + 4) == 48 && ub(b, p + 5) == 48) ? 1 :
@@ -22,10 +23,12 @@ effect(mmap) fn has_tok_at(b:int, p:int, nl:int) -> int =
    ub(b, p + 3) == 54 && ub(b, p + 4) == 52 && ub(b, p + 5) == 57) ? 1 :
   0;
 
+/// Find nl s from the input buffer or path.
 effect(mmap) fn find_nl_s(pos:int, i:int, ctx:int) -> int =
   let tot = g32(ctx, 0) in
   pos >= tot ? tot : (ub(ctx + 64, pos) == 10 ? pos : pos + 1 + (i & 0));
 
+/// Perform chk line s (effect: mmap).
 effect(mmap) fn chk_line_s(found:int, i:int, ctx:int) -> int =
   found == 1 ? 1 : (
     let pos = g32(ctx, 4) in
@@ -33,6 +36,7 @@ effect(mmap) fn chk_line_s(found:int, i:int, ctx:int) -> int =
     has_tok_at(ctx + 64, pos + i, nl)
   );
 
+/// Perform scan s (effect: mmap).
 effect(mmap) fn scan_s(st:int, i:int, ctx:int) -> int =
   let pos = st >> 1 in
   let bad = st & 1 in
@@ -47,6 +51,7 @@ effect(mmap) fn scan_s(st:int, i:int, ctx:int) -> int =
     (npos << 1) | nbad | (i & 0)
   );
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(read, fs_ro, write, mmap, exit_group) fn main() -> int =
   let ctx = sys_mmap_rw(65600) in
   let b = ctx + 64 in

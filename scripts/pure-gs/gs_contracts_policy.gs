@@ -2,6 +2,7 @@ import "std/slice.gs"
 
 // Pure-GS zero-libc policy core for scripts/gs-contracts.sh
 // Slots (8-byte aligned): 0=val, 8=done, 16=bad, 24=len, 32=arg_idx
+/// Thin write syscall wrapper for fx write (fd, buf, n).
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
@@ -21,6 +22,7 @@ fn w22_gs_contracts_policy_f8ff03_init_strings(b:int) -> int =
 fn w22_gs_contracts_policy_f8ff03_is_lhex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// Perform step chk sha (effect: mmap, fs_rw).
 effect(mmap, fs_rw) fn step_chk_sha(b:int, i:int) -> int =
   let c = cli_argv_byte(2, i) in
   i < 64 ? (w22_gs_contracts_policy_f8ff03_is_lhex(c) == 1 ? b : (let _u = bslice_put_u64_le_ret(b, 16, 1) in _u != 999999999 ? b : b))

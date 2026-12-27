@@ -38,6 +38,7 @@ fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 
 /// W21 a49a0a rev digits step (acc, i, st) -> int.
 
+/// Emit u64 into the target buffer or fd.
 effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
@@ -51,6 +52,7 @@ effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
+/// Thin write syscall wrapper for emit cstr (fd, s).
 effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);

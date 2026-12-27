@@ -56,6 +56,7 @@ fn msagw16_ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
   ) in
   fsz + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20) & 0);
 
+/// Perform ma write ok (effect: mmap).
 effect(mmap) fn ma_write_ok(outb:int) -> int =
   let _0 = ma_sb(outb, 0, 77) in   // M
   let _1 = ma_sb(outb, 1, 65) in   // A
@@ -74,6 +75,7 @@ effect(mmap) fn ma_write_ok(outb:int) -> int =
   let _14 = ma_sb(outb, 14, 10) in // \n
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14) & 0);
 
+/// Perform ma read gsbf1 (effect: fs_ro, mmap).
 effect(fs_ro, mmap) fn ma_read_gsbf1(dst:int, want_arch:int, want_bytes:int, hdr:int, st:int, ctx:int) -> int =
   let rh = ma_read_exact(hdr, 64, st, ctx) in
   (rh != 64) ? (0 - 1) :

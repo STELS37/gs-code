@@ -91,6 +91,7 @@ fn find_cli_step(st:int, k:int, buf:int, lim:int) -> int =
   has_cli_at(buf, st) == 1 ? (0 - 1) : st + 1;
 
 // ---- I/O helpers ----
+/// Iterative step helper for wr all.
 effect(fs_rw) fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in
@@ -108,6 +109,7 @@ fn w22_gs_cli_sweep_check_9c27ee_rd_all_step(off:int, k:int, fd:int, buf:int, ca
 fn w22_gs_cli_sweep_check_9c27ee_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(w22_gs_cli_sweep_check_9c27ee_rd_all_step, 65536, 0, fd, buf, cap);
 
+/// Emit c into the target buffer or fd.
 effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_wr_all(fd, p, w29_cli_sweep__cstrlen(p));
 /// W22 gs cli sweep check 9c27ee emit u64 (fd, v, sc) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_emit_u64(fd:int, v:int, sc:int) -> int =
@@ -138,6 +140,7 @@ fn w22_gs_cli_sweep_check_9c27ee_wait_rc(stp:int) -> int =
   (w & 127) == 0 ? ((w >> 8) & 255) : (128 + (w & 127));
 
 // Spawn child with empty envp, optional stdin/stdout/stderr paths (0 = inherit).
+/// Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
 effect(proc, mmap, fs_ro, fs_rw) fn spawn_redir(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int =
   let u = bslice_put_u64_le_ret(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
