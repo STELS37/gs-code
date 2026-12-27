@@ -1227,7 +1227,7 @@ effect(mmap) fn lsp_hv_canon_step(found:int, i:int, cfg:int) -> int =
   found != 0 ? 1 : (
     let p = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
     (i + 15 > lim) ? 0 : (
-      (lsp_ub(p, i) == 116 && lsp_ub(p, i + 1) == 111 && lsp_ub(p, i + 2) == 111 && lsp_ub(p, i + 3) == 108 && lsp_ub(p, i + 4) == 115 && lsp_ub(p, i + 5) == 47 && lsp_ub(p, i + 6) == 103 && lsp_ub(p, i + 7) == 115 && lsp_ub(p, i + 8) == 45 && lsp_ub(p, i + 9) == 99 && lsp_ub(p, i + 10) == 97 && lsp_ub(p, i + 11) == 110 && lsp_ub(p, i + 12) == 111 && lsp_ub(p, i + 13) == 110 && lsp_ub(p, i + 14) == 47) ? 1 : 0
+      (buf_u64(p, i) == 8315667409749897076 && buf_u64(p, i + 7) == 3417791687091760499) ? 1 : 0
     )
   );
 
