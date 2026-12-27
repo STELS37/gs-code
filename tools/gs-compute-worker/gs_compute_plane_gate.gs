@@ -12,6 +12,7 @@
 //   4 = GATE_FAIL_REPLAY
 //   5 = GATE_FAIL_TELEM_SLA
 
+/// Evaluate compute plane gate verdict from dispatch, failover, and mesh auth flags.
 fn cp_gate_check(disp_ok: int, failover_ok: int, mesh_auth_ok: int,
                  key_epoch_ok: int, replay_ok: int, telem_sla_ok: int) -> int =
   (disp_ok < 0 || disp_ok > 1 || failover_ok < 0 || failover_ok > 1 ||
@@ -22,6 +23,7 @@ fn cp_gate_check(disp_ok: int, failover_ok: int, mesh_auth_ok: int,
     (replay_ok != 1 ? 4 :
      (telem_sla_ok != 1 ? 5 : 0))));
 
+/// Run the built-in self-test for compute plane gate checks.
 fn cp_gate_selftest() -> int =
   (cp_gate_check(1, 1, 1, 1, 1, 1) == 0 &&
    cp_gate_check(0, 1, 1, 1, 1, 1) == 2 &&
@@ -33,4 +35,5 @@ fn cp_gate_selftest() -> int =
    cp_gate_check(2, 1, 1, 1, 1, 1) == 1 &&
    cp_gate_check(1, 1, 1, 1, 1, -1) == 1) ? 0 : 1;
 
+/// Entry point returning the compute plane gate self-test verdict.
 fn main() -> int = cp_gate_selftest();

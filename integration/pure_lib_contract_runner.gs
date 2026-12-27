@@ -11,6 +11,7 @@ import "std/service_core.gs"
 // (examples/pure-gs/examples_bench_master_gate.gs is verified live via Frame-ABI v1 in the catalog command.)
 // Verifies 20 positive acceptance and fail-closed rejection checks.
 
+/// Run read/write pure-library contract checks and return the verdict.
 fn pr_rw() -> int =
   (gs_retired_wrappers_gate_eval(4, 8, 7, 0) != 0) ? 21 :
   (gs_retired_wrappers_gate_eval(4, 12, 7, 0) != 0) ? 22 :
@@ -19,6 +20,7 @@ fn pr_rw() -> int =
   (gs_retired_wrappers_gate_eval(4, 8, 6, 0) != 13) ? 25 :
   (gs_retired_wrappers_gate_eval(4, 8, 7, 1) != 14) ? 26 : 0;
 
+/// Run arena pure-library contract checks and return the verdict.
 fn pr_ar() -> int =
   (solve(1000, 1000, 0, 1, 50, 50, 16, 200) != 0) ? 31 :
   (solve(1000, 1000, 0, 0, 50, 50, 16, 200) != 101) ? 32 :
@@ -29,6 +31,7 @@ fn pr_ar() -> int =
   (solve(1000, 1000, 0, 1, 50, 50, 15, 200) != 106) ? 37 :
   (solve(1000, 1000, 0, 1, 50, 50, 16, 199) != 107) ? 38 : 0;
 
+/// Run service pure-library contract checks and return the verdict.
 fn pr_svc() -> int =
   (sfrm_selftest(0) != 0) ? 41 :
   (sfrm_check_envelope(123, 1, 1, 0) != 601) ? 42 :
@@ -37,6 +40,7 @@ fn pr_svc() -> int =
   (sdsp_selftest(0) != 0) ? 45 :
   (sdsp_fsm_transition(0, 6) != 702) ? 46 : 0;
 
+/// Entry point executing the pure-library contract runner suite.
 fn main() -> int =
   let c1 = pr_rw() in
   (c1 != 0) ? c1 :

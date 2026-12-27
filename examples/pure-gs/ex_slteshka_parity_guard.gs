@@ -1,7 +1,9 @@
 // Pure-GS zero-libc guard for examples/zero-copy-frame-abi/test_slteshka_parity.sh
+/// Write status code rc and value v1 into the result buffer buf.
 fn sl_res(buf: ints, rc: int, v1: int) -> ints =
   ints_set(ints_set(buf, 0, rc), 1, v1);
 
+/// Combine Slteshka parity guard booleans into a single pass/fail return code.
 fn sl_rc(v: int, mm: int, neg: int, f: int, zl: int, det: int) -> int =
   (zl != 1 || det != 1) ? 501 :
   (neg != 4 ? 502 :
@@ -9,6 +11,7 @@ fn sl_rc(v: int, mm: int, neg: int, f: int, zl: int, det: int) -> int =
   (v < 120 ? 504 :
   (mm != 0 ? 505 : 0))));
 
+/// Execute the Slteshka example parity guard over buffer buf.
 fn ex_slteshka_parity_guard(buf: ints) -> ints =
   let mode = ints_get(buf, 0, -1) in
   mode == 0 ?

@@ -1056,6 +1056,7 @@ effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
 
 /// Runs the loopback WebSocket/TCP bridge daemon forwarding listen_port to upstream_port.
 effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
+/// Run the lease half-open bridge daemon forwarding listen_port to upstream_port.
 fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
   let sa_br = tbl + 2048 in
   let sa_up = tbl + 2064 in
@@ -1107,6 +1108,7 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
 
 /// Executes the full lease, WebSocket, timeout, and loopback selftest suite.
 effect(mmap, net_tcp, read, write, close, exit_group)
+/// Execute the built-in self-test for the lease half-open bridge daemon.
 fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
   let p1 = test_superseded_release(tbl) in
@@ -1128,6 +1130,7 @@ fn bl_run_selftest(tbl:int) -> int =
 
 /// Allocates arena memory, ignores SIGPIPE, and dispatches --listen or selftest mode.
 effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
+/// Entry point for the gsd lease half-open bridge daemon CLI.
 fn main() -> int =
   let tbl = sys_mmap_rw(16384) in
   let ac = cli_argc() in

@@ -15,10 +15,12 @@ import "gs_spec_common.gs"
 
 
 // .elf = 46,101,108,102
+/// Check whether slice buf[s..e) ends with the .elf extension.
 fn is_elf_ext(buf:int, s:int, e:int) -> int =
   is_ext4(buf, s, e, 46, 101, 108, 102);
 
 // ends with SHA256SUMS (10 bytes: S=83 H=72 A=65 2=50 5=53 6=54 S=83 U=85 M=77 S=83)
+/// Check whether slice buf[s..e) matches the SHA256SUMS filename.
 fn is_s256_name(buf:int, s:int, e:int) -> int =
   (e - s >= 10 &&
    buf_byte(buf, e - 10) == 83 && buf_byte(buf, e - 9) == 72 && buf_byte(buf, e - 8) == 65 &&
@@ -113,6 +115,7 @@ effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
 
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point for checking repository spec invariants.
 fn main(x:int) -> int =
   cli_argc() < 2 ? (
     let e = sys_write(2, "GS_INVARIANT=FAIL reason=missing_arg\n", 37) in

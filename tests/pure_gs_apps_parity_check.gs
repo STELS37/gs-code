@@ -4,6 +4,7 @@
 // non-empty manifest.json and gs.projects.jsonl under env -i PATH="".
 
 effect(openat, read, close, mmap)
+/// Run binary at path p and verify output length and leading four bytes.
 fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, buf:int, err:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? err :
@@ -19,6 +20,7 @@ fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, buf:int, err:int)
   0 + (_cl & 0);
 
 effect(openat, read, close, mmap)
+/// Run binary at path p and verify it produces non-empty output.
 fn check_nonempty(p:int, buf:int, err:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? err :
@@ -27,6 +29,7 @@ fn check_nonempty(p:int, buf:int, err:int) -> int =
   n <= 0 ? err : (0 + (_cl & 0));
 
 effect(openat, read, close, mmap, exit)
+/// Entry point checking pure-GS application output parity.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc != 9 ? (let _e = sys_exit(201) in 201) :

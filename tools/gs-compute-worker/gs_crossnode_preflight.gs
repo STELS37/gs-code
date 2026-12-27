@@ -22,6 +22,7 @@
 //   5 = RT_OVERLAY (verified full-MTU overlay tunnel selected)
 //   6 = RT_FALLBACK_PRIMARY (overlay below 1280B e.g. ru-spaceweb 1200B; fell back to full-MTU primary)
 
+/// Validate peer pin verification status and epoch skew bounds for peer_id.
 fn pf_check_peer(peer_id: int, peer_pin_ok: int, epoch_skew: int,
                  mtu_bytes: int, timeout_ms: int, cb_err_thresh: int) -> int =
   (peer_id < 0 || peer_id > 2 || peer_pin_ok < 0 || peer_pin_ok > 1) ? 1 :
@@ -31,6 +32,7 @@ fn pf_check_peer(peer_id: int, peer_pin_ok: int, epoch_skew: int,
      ((timeout_ms < 100 || timeout_ms > 60000 ||
        cb_err_thresh < 1 || cb_err_thresh > 16) ? 5 : 0))));
 
+/// Select the best route path for peer_id from primary and overlay MTUs.
 fn pf_select_route(peer_id: int, primary_mtu: int, overlay_mtu: int,
                    prefer_overlay: int, pin_ok: int, epoch_skew: int) -> int =
   (peer_id < 0 || peer_id > 2 || prefer_overlay < 0 || prefer_overlay > 1 ||
@@ -43,6 +45,7 @@ fn pf_select_route(peer_id: int, primary_mtu: int, overlay_mtu: int,
       ((primary_mtu >= 1280 && primary_mtu <= 9000) ? 0 :
        ((overlay_mtu >= 1280 && overlay_mtu <= 9000) ? 5 : 4)))));
 
+/// Run the built-in self-test for cross-node preflight checks.
 fn pf_selftest() -> int =
   (pf_check_peer(0, 1, 0, 1500, 5000, 3) == 0 &&
    pf_check_peer(1, 1, 1, 1280, 1000, 5) == 0 &&
@@ -67,4 +70,5 @@ fn pf_selftest() -> int =
    pf_select_route(3, 1500, 1420, 1, 1, 0) == 1 &&
    pf_select_route(0, -1, 1420, 1, 1, 0) == 1) ? 0 : 1;
 
+/// Entry point returning the cross-node preflight self-test verdict.
 fn main() -> int = pf_selftest();

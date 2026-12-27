@@ -3,8 +3,10 @@
 // Exit codes: 0=OK, 101=bad target, 111=truncated, 112=bad machine, 113=misaligned entry,
 //   114=bad ehdr/phdr size, 115=bad p_align, 116=memsz<filesz, 201=bad op.
 
+/// Map target ID t to its expected ELF e_machine architecture code.
 fn ma_expected_mach(t:int) -> int = (t == 1) ? 62 : (t == 2) ? 183 : (t == 4) ? 243 : -1;
 
+/// Validate ELF machine, file/memory sizes, alignment, and entry offset for target t.
 fn ma_hdr_check(t:int, mach:int, filesz:int, memsz:int, p_align:int, entry_off:int) -> int =
   (ma_expected_mach(t) < 0) ? 101 :
   (filesz < 120) ? 111 :
@@ -13,6 +15,7 @@ fn ma_hdr_check(t:int, mach:int, filesz:int, memsz:int, p_align:int, entry_off:i
   (p_align != 4096) ? 115 :
   (memsz < filesz) ? 116 : 0;
 
+/// Dispatch multi-architecture struct alignment gate operation op.
 fn ma_struct_entry(op:int, t:int, a:int, b:int, c:int, d:int) -> int
   requires op >= -1000 && op <= 1000 && t >= -1000 && t <= 1000 && a >= -1000 && a <= 100000 && b >= -1000 && b <= 100000 && c >= -1000 && c <= 100000 && d >= -1000 && d <= 100000
 =

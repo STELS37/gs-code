@@ -14,6 +14,7 @@
 //                            default path: /run/gssr-worker/gssr.sock (len < 108)
 //                            invalid path -> rc=4, unknown flag -> rc=64
 
+/// Evaluate GCRA admission control for priority, burst limit, and token state.
 fn gssr_admit(prio:int, burst_limit:int, used:int, now_ms:int, tat_ms:int) -> int
   requires prio >= 0 && prio <= 1
   requires burst_limit >= 0 && burst_limit <= 10000
@@ -23,6 +24,7 @@ fn gssr_admit(prio:int, burst_limit:int, used:int, now_ms:int, tat_ms:int) -> in
   ensures result >= 0 && result <= 1
 = prio == 1 ? 1 : (used < burst_limit ? 1 : (now_ms >= tat_ms ? 1 : 0));
 
+/// Compute dispatch cost/score given CAS hit flag and current load ratio.
 fn gssr_compute(seed:int, salt:int, cas_hit:int, load_pct:int, max_load:int) -> int
   requires seed >= 0 && seed <= 1000000
   requires salt >= 0 && salt <= 1000000
@@ -32,6 +34,7 @@ fn gssr_compute(seed:int, salt:int, cas_hit:int, load_pct:int, max_load:int) -> 
   ensures result >= -1 && result <= 20000000
 = cas_hit == 1 ? (seed + salt) : (load_pct > max_load ? -1 : (seed * 13 + salt * 7));
 
+/// Check whether frame_bytes lies within inclusive bounds [min_bytes, max_bytes].
 fn gssr_frame_ok(frame_bytes:int, min_bytes:int, max_bytes:int) -> int
   requires frame_bytes >= 0 && frame_bytes <= 1000000
   requires min_bytes >= 1 && min_bytes <= 64
@@ -521,6 +524,7 @@ fn gssr_run_listen(mem:int) -> int =
      (_lp + _cs) & 0)));
 
 effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close)
+/// Entry point for the GSSR LRU dispatch worker binary.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   mem < 0 ? 1 :
