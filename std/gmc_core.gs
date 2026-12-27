@@ -1,13 +1,12 @@
+import "std/slice.gs"
 // std/gmc_core.gs — Multicall core: arena, cmd parser, JSON-RPC 2.0 emitters & scanners.
 import "std/binary.gs"
-/// [gmc core] gmc ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn gmc_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 /// [gmc core] gmc wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn gmc_wr_b(p:int, off:int, v:int) -> int =
 let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
 /// [gmc core] gmc rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd32(p:int, off:int) -> int =
-std_bin_pack_u32_le(gmc_ub(p, off), gmc_ub(p, off + 1), gmc_ub(p, off + 2), gmc_ub(p, off + 3));
+std_bin_pack_u32_le(bslice_ub(p, off), bslice_ub(p, off + 1), bslice_ub(p, off + 2), bslice_ub(p, off + 3));
 /// [gmc core] gmc rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd64(p:int, off:int) -> int =
 (gmc_rd32(p, off) & 4294967295) | ((gmc_rd32(p, off + 4) & 4294967295) << 32);
@@ -40,7 +39,7 @@ fn gmc_o4(st:int, a:int, b:int, c:int, d:int) -> int = gmc_o2(gmc_o2(st, a, b), 
 /// [gmc core] gmc copy step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_copy_step(acc:int, i:int, st:int) -> int =
 let src = gmc_get(st, 11) in
-let c = gmc_ub(st, 4096 + src + i) in
+let c = bslice_ub(st, 4096 + src + i) in
 let s1 = gmc_oc(st, c) in
 acc + 1 + (s1 & 0);
 /// [gmc core] gmc copy in. Params: (st, off, len). Returns: int (negative/non-zero signals contract error).
@@ -53,7 +52,7 @@ s0 + (n & 0);
 fn gmc_emit_cstr_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
 let ptr = gmc_get(st, 11) in
-let c = gmc_ub(ptr, i) in
+let c = bslice_ub(ptr, i) in
 c == 0 ? (0 - 1) :
 let s1 = gmc_oc(st, c) in
 acc + 1 + (s1 & 0);
@@ -70,26 +69,26 @@ gmc_oc(st, 48 + v);
 /// [gmc core] gmc clen step. Params: (acc, i, ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_clen_step(acc:int, i:int, ptr:int) -> int =
 acc != i ? acc :
-gmc_ub(ptr, i) == 0 ? acc : acc + 1;
+bslice_ub(ptr, i) == 0 ? acc : acc + 1;
 /// [gmc core] gmc clen. Params: (ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_clen(ptr:int) -> int = iterate(gmc_clen_step, 64, 0, ptr);
 /// [gmc core] gmc eq3. Params: (p, a, b, c). Returns: int (negative/non-zero signals contract error).
 fn gmc_eq3(p:int, a:int, b:int, c:int) -> int =
-(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == 0) ? 1 : 0;
 /// [gmc core] gmc eq4. Params: (p, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn gmc_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
-(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == 0) ? 1 : 0;
 /// [gmc core] gmc eq5. Params: (p, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 fn gmc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
-(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == e && gmc_ub(p, 5) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == 0) ? 1 : 0;
 /// [gmc core] gmc eq6. Params: (p, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
 fn gmc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == e && gmc_ub(p, 5) == f && gmc_ub(p, 6) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == f && bslice_ub(p, 6) == 0) ? 1 : 0;
 /// [gmc core] gmc parse cmd. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn gmc_parse_cmd(p:int) -> int =
 gmc_eq3(p, 110, 101, 119) == 1 ? 1 :                                                     // "new"
 gmc_eq5(p, 98, 117, 105, 108, 100) == 1 ? 2 :                                            // "build"
-(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 109 && gmc_ub(p, 3) == 112 && gmc_ub(p, 4) == 105 && gmc_ub(p, 5) == 108 && gmc_ub(p, 6) == 101 && gmc_ub(p, 7) == 0) ? 2 : // "compile"
+(bslice_ub(p, 0) == 99 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 109 && bslice_ub(p, 3) == 112 && bslice_ub(p, 4) == 105 && bslice_ub(p, 5) == 108 && bslice_ub(p, 6) == 101 && bslice_ub(p, 7) == 0) ? 2 : // "compile"
 gmc_eq3(p, 114, 117, 110) == 1 ? 3 :                                                     // "run"
 gmc_eq4(p, 116, 101, 115, 116) == 1 ? 4 :                                                // "test"
 gmc_eq5(p, 99, 104, 101, 99, 107) == 1 ? 5 :                                             // "check"
@@ -97,20 +96,20 @@ gmc_eq3(p, 115, 121, 109) == 1 ? 6 :                                            
 gmc_eq3(p, 99, 97, 115) == 1 ? 7 :                                                       // "cas"
 gmc_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 8 :                                       // "doctor"
 gmc_eq3(p, 109, 99, 112) == 1 ? 9 :                                                      // "mcp"
-(gmc_ub(p, 0) == 98 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 111 && gmc_ub(p, 3) == 116 &&
-gmc_ub(p, 4) == 115 && gmc_ub(p, 5) == 116 && gmc_ub(p, 6) == 114 && gmc_ub(p, 7) == 97 &&
-gmc_ub(p, 8) == 112 && gmc_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
-(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 104 && gmc_ub(p, 2) == 0) ? 90 :                  // "-h"
+(bslice_ub(p, 0) == 98 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 111 && bslice_ub(p, 3) == 116 &&
+bslice_ub(p, 4) == 115 && bslice_ub(p, 5) == 116 && bslice_ub(p, 6) == 114 && bslice_ub(p, 7) == 97 &&
+bslice_ub(p, 8) == 112 && bslice_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
+(bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 0) ? 90 :                  // "-h"
 gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                                       // "--help"
-(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 118 && gmc_ub(p, 3) == 101 &&
-gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 115 && gmc_ub(p, 6) == 105 && gmc_ub(p, 7) == 111 &&
-gmc_ub(p, 8) == 110 && gmc_ub(p, 9) == 0) ? 91 :                                        // "--version"
+(bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 118 && bslice_ub(p, 3) == 101 &&
+bslice_ub(p, 4) == 114 && bslice_ub(p, 5) == 115 && bslice_ub(p, 6) == 105 && bslice_ub(p, 7) == 111 &&
+bslice_ub(p, 8) == 110 && bslice_ub(p, 9) == 0) ? 91 :                                        // "--version"
 gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                                // "spec"
-(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 110 && gmc_ub(p, 3) == 116 &&
-gmc_ub(p, 4) == 101 && gmc_ub(p, 5) == 120 && gmc_ub(p, 6) == 116 && gmc_ub(p, 7) == 0) ? 12 : // "context"
+(bslice_ub(p, 0) == 99 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 110 && bslice_ub(p, 3) == 116 &&
+bslice_ub(p, 4) == 101 && bslice_ub(p, 5) == 120 && bslice_ub(p, 6) == 116 && bslice_ub(p, 7) == 0) ? 12 : // "context"
 gmc_eq4(p, 104, 111, 108, 101) == 1 ? 13 :                                               // "hole"
-(gmc_ub(p, 0) == 110 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 114 && gmc_ub(p, 3) == 109 && gmc_ub(p, 4) == 97 && gmc_ub(p, 5) == 108 && gmc_ub(p, 6) == 105 && gmc_ub(p, 7) == 122 && gmc_ub(p, 8) == 101 && gmc_ub(p, 9) == 0) ? 14 :
-(gmc_ub(p, 0) == 118 && gmc_ub(p, 1) == 101 && gmc_ub(p, 2) == 114 && gmc_ub(p, 3) == 105 && gmc_ub(p, 4) == 102 && gmc_ub(p, 5) == 121 && gmc_ub(p, 6) == 45 && gmc_ub(p, 7) == 108 && gmc_ub(p, 8) == 97 && gmc_ub(p, 9) == 119 && gmc_ub(p, 10) == 115 && gmc_ub(p, 11) == 0) ? 15 :
+(bslice_ub(p, 0) == 110 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 109 && bslice_ub(p, 4) == 97 && bslice_ub(p, 5) == 108 && bslice_ub(p, 6) == 105 && bslice_ub(p, 7) == 122 && bslice_ub(p, 8) == 101 && bslice_ub(p, 9) == 0) ? 14 :
+(bslice_ub(p, 0) == 118 && bslice_ub(p, 1) == 101 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 105 && bslice_ub(p, 4) == 102 && bslice_ub(p, 5) == 121 && bslice_ub(p, 6) == 45 && bslice_ub(p, 7) == 108 && bslice_ub(p, 8) == 97 && bslice_ub(p, 9) == 119 && bslice_ub(p, 10) == 115 && bslice_ub(p, 11) == 0) ? 15 :
 0;
 /// [gmc core] gmc emit jsonrpc pfx. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_emit_jsonrpc_pfx(st:int) -> int =
@@ -344,7 +343,7 @@ gmc_o2(s4, 125, 10);
 fn gmc_is_ws(c:int) -> int =
 (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// [gmc core] gmc b. Params: (st, off). Returns: int (negative/non-zero signals contract error).
-fn gmc_b(st:int, off:int) -> int = gmc_ub(st, 4096 + off);
+fn gmc_b(st:int, off:int) -> int = bslice_ub(st, 4096 + off);
 /// [gmc core] gmc brace step. Params: (bal, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_brace_step(bal:int, i:int, st:int) -> int =
 bal < 0 ? bal :

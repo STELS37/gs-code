@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // std/io.gs — Canonical pure-GS zero-libc epoll event loop, non-blocking buffer & byte I/O helpers.
 // Reuses std/io_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
 
@@ -99,8 +100,6 @@ fn std_io_nb_write_step(head:int, tail:int, cap:int, ret:int) -> int =
 
 // Canonical zero-libc byte & little-endian integer buffer helpers
 // (consolidated from duplicated local helpers in std/schema_engine.gs and std/probe_proc.gs).
-/// [io] std io ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn std_io_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
 /// [io] std io wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn std_io_wr_b(p:int, off:int, v:int) -> int =
@@ -108,7 +107,7 @@ fn std_io_wr_b(p:int, off:int, v:int) -> int =
 
 /// [io] std io rd32le. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn std_io_rd32le(p:int, off:int) -> int =
-  std_bin_pack_u32_le(std_io_ub(p, off), std_io_ub(p, off + 1), std_io_ub(p, off + 2), std_io_ub(p, off + 3));
+  std_bin_pack_u32_le(bslice_ub(p, off), bslice_ub(p, off + 1), bslice_ub(p, off + 2), bslice_ub(p, off + 3));
 
 /// [io] std io rd64le. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn std_io_rd64le(p:int, off:int) -> int =

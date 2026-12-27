@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Consolidated pure-GS domain module: std/codec_json.gs
 // Members: std/json-integer.gs, std/json-query.gs, std/json.gs, std/json_io.gs, std/json_patch.gs, std/json_pointer.gs, std/validate.gs
 import "std/binary.gs"
@@ -570,8 +571,6 @@ fn std_json_ser_byte(out:ints, b:int) -> ints =
   2 + len >= ints_len(out) ? ints_set(out, 0, 3) :
   ints_set(ints_set(out, 2 + len, b % 256), 1, len + 1);
 
-/// [JSON codec] std json hex lower. Params: (n). Returns: int (negative/non-zero signals contract error).
-fn std_json_hex_lower(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
 
 /// [JSON codec] std json ser ctrl escape. Params: (out, c). Returns: ints (fail-closed on invalid input).
 fn std_json_ser_ctrl_escape(out:ints, c:int) -> ints =
@@ -585,8 +584,8 @@ fn std_json_ser_ctrl_escape(out:ints, c:int) -> ints =
           117),
         48),
       48),
-    std_json_hex_lower(b / 16)),
-  std_json_hex_lower(b % 16));
+    bslice_hex_dig_lc(b / 16)),
+  bslice_hex_dig_lc(b % 16));
 
 /// [JSON codec] std json ser escaped byte. Params: (out, c). Returns: ints (fail-closed on invalid input).
 fn std_json_ser_escaped_byte(out:ints, c:int) -> ints =

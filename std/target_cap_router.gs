@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "std/binary.gs"
 // Pure-GS zero-libc Unified Multi-Target Capability Router (ARCH-2)
 // Connects single typed IR frontend to pluggable backends (x86_64-elf, aarch64-elf, wasm32)
@@ -23,8 +24,6 @@ import "std/binary.gs"
 //   2 = unknown target or unknown capability
 //   3 = CAP_UNSUPPORTED_ON_TARGET (fail-closed)
 
-/// [target cap router] tcr ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn tcr_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 /// [target cap router] tcr wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn tcr_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? (off + 1) : (off + 1);
@@ -47,7 +46,7 @@ fn target_missing_mask(tid:int, req_mask:int) -> int =
 
 /// [target cap router] cstrlen step. Params: (acc, i, p). Returns: int (negative/non-zero signals contract error).
 fn cstrlen_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (tcr_ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
+  acc < 0 ? acc : (bslice_ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
 
 /// [target cap router] cstrlen. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn cstrlen(p:int) -> int =
@@ -58,7 +57,7 @@ fn cstrlen(p:int) -> int =
 /// [target cap router] put cstr step. Params: (pos, i, b). Returns: int (negative/non-zero signals contract error).
 fn put_cstr_step(pos:int, i:int, b:int) -> int =
   let p = std_bin_get_u64_le(b, 2048) in
-  let c = tcr_ub(p, i) in
+  let c = bslice_ub(p, i) in
   (pos < 0) ? pos :
   (c == 0) ? (0 - pos - 1) : tcr_wr_b(b, pos, c);
 
@@ -154,8 +153,8 @@ fn match_aarch64_linux(p:int) -> int =
 /// [target cap router] match wasm32. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_wasm32(p:int) -> int =
   (cstrlen(p) == 6) &&
-  (tcr_ub(p, 0) == 119) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 115) &&
-  (tcr_ub(p, 3) == 109) && (tcr_ub(p, 4) == 51) && (tcr_ub(p, 5) == 50) ? 1 : 0;
+  (bslice_ub(p, 0) == 119) && (bslice_ub(p, 1) == 97) && (bslice_ub(p, 2) == 115) &&
+  (bslice_ub(p, 3) == 109) && (bslice_ub(p, 4) == 51) && (bslice_ub(p, 5) == 50) ? 1 : 0;
 
 /// [target cap router] parse target id. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn parse_target_id(p:int) -> int =
@@ -167,59 +166,59 @@ fn parse_target_id(p:int) -> int =
 fn match_selftest(p:int) -> int =
   (cstrlen(p) == 10) &&
   (buf_u64(p, 0) == 7310580710873705773) &&
-  (tcr_ub(p, 8) == 115) && (tcr_ub(p, 9) == 116) ? 1 : 0;
+  (bslice_ub(p, 8) == 115) && (bslice_ub(p, 9) == 116) ? 1 : 0;
 
 /// [target cap router] match matrix. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_matrix(p:int) -> int =
   (cstrlen(p) == 6) &&
-  (tcr_ub(p, 0) == 109) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 116) &&
-  (tcr_ub(p, 3) == 114) && (tcr_ub(p, 4) == 105) && (tcr_ub(p, 5) == 120) ? 1 : 0;
+  (bslice_ub(p, 0) == 109) && (bslice_ub(p, 1) == 97) && (bslice_ub(p, 2) == 116) &&
+  (bslice_ub(p, 3) == 114) && (bslice_ub(p, 4) == 105) && (bslice_ub(p, 5) == 120) ? 1 : 0;
 
 /// [target cap router] match route. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_route(p:int) -> int =
   (cstrlen(p) == 5) &&
-  (tcr_ub(p, 0) == 114) && (tcr_ub(p, 1) == 111) && (tcr_ub(p, 2) == 117) &&
-  (tcr_ub(p, 3) == 116) && (tcr_ub(p, 4) == 101) ? 1 : 0;
+  (bslice_ub(p, 0) == 114) && (bslice_ub(p, 1) == 111) && (bslice_ub(p, 2) == 117) &&
+  (bslice_ub(p, 3) == 116) && (bslice_ub(p, 4) == 101) ? 1 : 0;
 
 /// [target cap router] match tok compute. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_compute(p:int, s:int, n:int) -> int =
-  (n == 7) && (tcr_ub(p, s) == 99) && (tcr_ub(p, s + 1) == 111) && (tcr_ub(p, s + 2) == 109) &&
-  (tcr_ub(p, s + 3) == 112) && (tcr_ub(p, s + 4) == 117) && (tcr_ub(p, s + 5) == 116) && (tcr_ub(p, s + 6) == 101) ? 1 : 0;
+  (n == 7) && (bslice_ub(p, s) == 99) && (bslice_ub(p, s + 1) == 111) && (bslice_ub(p, s + 2) == 109) &&
+  (bslice_ub(p, s + 3) == 112) && (bslice_ub(p, s + 4) == 117) && (bslice_ub(p, s + 5) == 116) && (bslice_ub(p, s + 6) == 101) ? 1 : 0;
 
 /// [target cap router] match tok clock. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_clock(p:int, s:int, n:int) -> int =
-  (n == 5) && (tcr_ub(p, s) == 99) && (tcr_ub(p, s + 1) == 108) && (tcr_ub(p, s + 2) == 111) &&
-  (tcr_ub(p, s + 3) == 99) && (tcr_ub(p, s + 4) == 107) ? 1 : 0;
+  (n == 5) && (bslice_ub(p, s) == 99) && (bslice_ub(p, s + 1) == 108) && (bslice_ub(p, s + 2) == 111) &&
+  (bslice_ub(p, s + 3) == 99) && (bslice_ub(p, s + 4) == 107) ? 1 : 0;
 
 /// [target cap router] match tok fs ro. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_fs_ro(p:int, s:int, n:int) -> int =
-  (n == 5) && (tcr_ub(p, s) == 102) && (tcr_ub(p, s + 1) == 115) && (tcr_ub(p, s + 2) == 95) &&
-  (tcr_ub(p, s + 3) == 114) && (tcr_ub(p, s + 4) == 111) ? 1 : 0;
+  (n == 5) && (bslice_ub(p, s) == 102) && (bslice_ub(p, s + 1) == 115) && (bslice_ub(p, s + 2) == 95) &&
+  (bslice_ub(p, s + 3) == 114) && (bslice_ub(p, s + 4) == 111) ? 1 : 0;
 
 /// [target cap router] match tok net tcp. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_net_tcp(p:int, s:int, n:int) -> int =
-  (n == 7) && (tcr_ub(p, s) == 110) && (tcr_ub(p, s + 1) == 101) && (tcr_ub(p, s + 2) == 116) &&
-  (tcr_ub(p, s + 3) == 95) && (tcr_ub(p, s + 4) == 116) && (tcr_ub(p, s + 5) == 99) && (tcr_ub(p, s + 6) == 112) ? 1 : 0;
+  (n == 7) && (bslice_ub(p, s) == 110) && (bslice_ub(p, s + 1) == 101) && (bslice_ub(p, s + 2) == 116) &&
+  (bslice_ub(p, s + 3) == 95) && (bslice_ub(p, s + 4) == 116) && (bslice_ub(p, s + 5) == 99) && (bslice_ub(p, s + 6) == 112) ? 1 : 0;
 
 /// [target cap router] match tok frame. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_frame(p:int, s:int, n:int) -> int =
-  (n == 15) && (tcr_ub(p, s) == 102) && (tcr_ub(p, s + 1) == 114) && (tcr_ub(p, s + 2) == 97) &&
-  (tcr_ub(p, s + 3) == 109) && (tcr_ub(p, s + 4) == 101) && (tcr_ub(p, s + 5) == 95) &&
-  (tcr_ub(p, s + 6) == 98) && (tcr_ub(p, s + 7) == 117) && (tcr_ub(p, s + 8) == 100) &&
-  (tcr_ub(p, s + 9) == 103) && (tcr_ub(p, s + 10) == 101) && (tcr_ub(p, s + 11) == 116) &&
-  (tcr_ub(p, s + 12) == 95) && (tcr_ub(p, s + 13) == 109) && (tcr_ub(p, s + 14) == 115) ? 1 : 0;
+  (n == 15) && (bslice_ub(p, s) == 102) && (bslice_ub(p, s + 1) == 114) && (bslice_ub(p, s + 2) == 97) &&
+  (bslice_ub(p, s + 3) == 109) && (bslice_ub(p, s + 4) == 101) && (bslice_ub(p, s + 5) == 95) &&
+  (bslice_ub(p, s + 6) == 98) && (bslice_ub(p, s + 7) == 117) && (bslice_ub(p, s + 8) == 100) &&
+  (bslice_ub(p, s + 9) == 103) && (bslice_ub(p, s + 10) == 101) && (bslice_ub(p, s + 11) == 116) &&
+  (bslice_ub(p, s + 12) == 95) && (bslice_ub(p, s + 13) == 109) && (bslice_ub(p, s + 14) == 115) ? 1 : 0;
 
 /// [target cap router] match tok audio. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_audio(p:int, s:int, n:int) -> int =
-  (n == 5) && (tcr_ub(p, s) == 97) && (tcr_ub(p, s + 1) == 117) && (tcr_ub(p, s + 2) == 100) &&
-  (tcr_ub(p, s + 3) == 105) && (tcr_ub(p, s + 4) == 111) ? 1 : 0;
+  (n == 5) && (bslice_ub(p, s) == 97) && (bslice_ub(p, s + 1) == 117) && (bslice_ub(p, s + 2) == 100) &&
+  (bslice_ub(p, s + 3) == 105) && (bslice_ub(p, s + 4) == 111) ? 1 : 0;
 
 /// [target cap router] match tok storage. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn match_tok_storage(p:int, s:int, n:int) -> int =
-  (n == 11) && (tcr_ub(p, s) == 115) && (tcr_ub(p, s + 1) == 116) && (tcr_ub(p, s + 2) == 111) &&
-  (tcr_ub(p, s + 3) == 114) && (tcr_ub(p, s + 4) == 97) && (tcr_ub(p, s + 5) == 103) &&
-  (tcr_ub(p, s + 6) == 101) && (tcr_ub(p, s + 7) == 95) && (tcr_ub(p, s + 8) == 99) &&
-  (tcr_ub(p, s + 9) == 97) && (tcr_ub(p, s + 10) == 115) ? 1 : 0;
+  (n == 11) && (bslice_ub(p, s) == 115) && (bslice_ub(p, s + 1) == 116) && (bslice_ub(p, s + 2) == 111) &&
+  (bslice_ub(p, s + 3) == 114) && (bslice_ub(p, s + 4) == 97) && (bslice_ub(p, s + 5) == 103) &&
+  (bslice_ub(p, s + 6) == 101) && (bslice_ub(p, s + 7) == 95) && (bslice_ub(p, s + 8) == 99) &&
+  (bslice_ub(p, s + 9) == 97) && (bslice_ub(p, s + 10) == 115) ? 1 : 0;
 
 /// [target cap router] parse cap bit. Params: (p, s, n). Returns: int (negative/non-zero signals contract error).
 fn parse_cap_bit(p:int, s:int, n:int) -> int =
@@ -235,7 +234,7 @@ fn parse_cap_bit(p:int, s:int, n:int) -> int =
 /// [target cap router] parse caps step. Params: (acc, i, p). Returns: int (negative/non-zero signals contract error).
 fn parse_caps_step(acc:int, i:int, p:int) -> int =
   (acc < 0) ? acc :
-  let c = tcr_ub(p, i) in
+  let c = bslice_ub(p, i) in
   ((c == 44) || (c == 0)) ?
     let start = acc >> 8 in
     let mask = acc & 255 in

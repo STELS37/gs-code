@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "std/hdr_status.gs"
 import "std/codec_bin_wire.gs"
 import "std/binary.gs"
@@ -284,14 +285,12 @@ fn h1_parse_ver(s:ints, off:int) -> int =
   (he_rb(s, off + 7) == 48) ? 0 :
   (he_rb(s, off + 7) == 49) ? 1 : -1;
 
-/// [HTTP core] h1 is digit. Params: (b). Returns: int (negative/non-zero signals contract error).
-fn h1_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
 
 /// [HTTP core] h1 parse u32 step. Params: (s, i, from, len, dst). Returns: ints (fail-closed on invalid input).
 fn h1_parse_u32_step(s:ints, i:int, from:int, len:int, dst:int) -> ints =
   he_rd(s, dst) < 0 ? s :
   let b = he_rb(s, from + i) in
-  h1_is_digit(b) == 0 ? he_wr(s, dst, -1) :
+  bslice_is_digit(b) == 0 ? he_wr(s, dst, -1) :
   let cur = he_rd(s, dst) in
   (cur > 200000000) ? he_wr(s, dst, -1) :
   he_wr(s, dst, cur * 10 + (b - 48));
@@ -462,7 +461,7 @@ fn h1_parse_resp_start(s:ints, ls:int, le:int, end_p:int) -> ints =
   let d1 = he_rb(s, ls + 9) in
   let d2 = he_rb(s, ls + 10) in
   let d3 = he_rb(s, ls + 11) in
-  (h1_is_digit(d1) == 0 || h1_is_digit(d2) == 0 || h1_is_digit(d3) == 0) ? h1_fail(s, -7) :
+  (bslice_is_digit(d1) == 0 || bslice_is_digit(d2) == 0 || bslice_is_digit(d3) == 0) ? h1_fail(s, -7) :
   let st = (d1 - 48) * 100 + (d2 - 48) * 10 + (d3 - 48) in
   (std_http1_status_valid(st) == 0) ? h1_fail(s, -7) :
   let s1 = he_wr(he_wr(he_wr(he_wr(he_wr(s, 1026, 1), 1027, vm), 1028, st), 1034, std_http1_is_keepalive(vm, 0)), 1038, le + 2) in
