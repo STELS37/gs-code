@@ -4,24 +4,6 @@ effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
 fn mgeom_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-
-
-/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
-fn mgeom_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
-fn mgeom_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn mgeom_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -79,11 +61,11 @@ fn geom_selftest() -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the grid layout policy check.
 fn mgeom_run_grid(b:int) -> int =
-  let c = mgeom_parse_nn(b, 2) in
-  let mw = mgeom_parse_nn(b, 3) in
-  let g = mgeom_parse_nn(b, 4) in
-  let w = mgeom_parse_nn(b, 5) in
-  let a = mgeom_parse_nn(b, 6) in
+  let c = bslice_cli_parse_nn(b, 2) in
+  let mw = bslice_cli_parse_nn(b, 3) in
+  let g = bslice_cli_parse_nn(b, 4) in
+  let w = bslice_cli_parse_nn(b, 5) in
+  let a = bslice_cli_parse_nn(b, 6) in
   (c < 0 || mw < 0 || g < 0 || w < 0 || a < 0)
     ? mgeom_emit_str(b, 4256, 15, 2)
     : (grid_check(c, mw, g, w, a) == 1
@@ -93,9 +75,9 @@ fn mgeom_run_grid(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the material clamp policy check.
 fn run_mat(b:int) -> int =
-  let op = mgeom_parse_nn(b, 2) in
-  let gx = mgeom_parse_nn(b, 3) in
-  let bd = mgeom_parse_nn(b, 4) in
+  let op = bslice_cli_parse_nn(b, 2) in
+  let gx = bslice_cli_parse_nn(b, 3) in
+  let bd = bslice_cli_parse_nn(b, 4) in
   (op < 0 || gx < 0 || bd < 0)
     ? mgeom_emit_str(b, 4256, 15, 2)
     : (mat_clamp_ok(op, gx, bd) == 1
@@ -105,8 +87,8 @@ fn run_mat(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the curve flatness policy check.
 fn run_cur(b:int) -> int =
-  let df = mgeom_parse_nn(b, 2) in
-  let dn = mgeom_parse_nn(b, 3) in
+  let df = bslice_cli_parse_nn(b, 2) in
+  let dn = bslice_cli_parse_nn(b, 3) in
   (df < 0 || dn < 0)
     ? mgeom_emit_str(b, 4256, 15, 2)
     : (curve_flat_ok(df, dn) == 1
@@ -117,13 +99,13 @@ effect(write, mmap)
 /// Dispatches geometry math policy CLI subcommands from argv.
 fn mgeom_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mgeom_emit_str(b, 4256, 15, 2) : (
-    mgeom_eq_arg(b, 1, 4288) == 1
+    bslice_cli_eq_arg(b, 1, 4288) == 1
       ? (geom_selftest() == 14 ? mgeom_emit_str(b, 4096, 50, 0) : 1)
-      : (mgeom_eq_arg(b, 1, 4320) == 1 && ac == 7
+      : (bslice_cli_eq_arg(b, 1, 4320) == 1 && ac == 7
         ? mgeom_run_grid(b)
-        : (mgeom_eq_arg(b, 1, 4352) == 1 && ac == 5
+        : (bslice_cli_eq_arg(b, 1, 4352) == 1 && ac == 5
           ? run_mat(b)
-          : (mgeom_eq_arg(b, 1, 4384) == 1 && ac == 4
+          : (bslice_cli_eq_arg(b, 1, 4384) == 1 && ac == 4
             ? run_cur(b)
             : mgeom_emit_str(b, 4256, 15, 2))))
   );

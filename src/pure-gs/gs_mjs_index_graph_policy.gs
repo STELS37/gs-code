@@ -4,24 +4,6 @@ effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
 fn midx_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-
-
-/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
-fn midx_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
-fn midx_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn midx_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -79,8 +61,8 @@ fn idx_selftest() -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the path arity policy check.
 fn run_path(b:int) -> int =
-  let k = midx_parse_nn(b, 2) in
-  let e = midx_parse_nn(b, 3) in
+  let k = bslice_cli_parse_nn(b, 2) in
+  let e = bslice_cli_parse_nn(b, 3) in
   (k < 0 || e < 0)
     ? midx_emit_str(b, 4256, 15, 2)
     : (path_arity(k) == e
@@ -90,10 +72,10 @@ fn run_path(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the ordered page policy check.
 fn run_page(b:int) -> int =
-  let s = midx_parse_nn(b, 2) in
-  let st = midx_parse_nn(b, 3) in
-  let n = midx_parse_nn(b, 4) in
-  let l = midx_parse_nn(b, 5) in
+  let s = bslice_cli_parse_nn(b, 2) in
+  let st = bslice_cli_parse_nn(b, 3) in
+  let n = bslice_cli_parse_nn(b, 4) in
+  let l = bslice_cli_parse_nn(b, 5) in
   (s < 0 || st < 0 || n < 0 || l < 0)
     ? midx_emit_str(b, 4256, 15, 2)
     : (ordered_page_ok(s, st, n, l) == 1
@@ -103,9 +85,9 @@ fn run_page(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the index window policy check.
 fn run_win(b:int) -> int =
-  let c = midx_parse_nn(b, 2) in
-  let eb = midx_parse_nn(b, 3) in
-  let r = midx_parse_nn(b, 4) in
+  let c = bslice_cli_parse_nn(b, 2) in
+  let eb = bslice_cli_parse_nn(b, 3) in
+  let r = bslice_cli_parse_nn(b, 4) in
   (c < 0 || eb < 0 || r < 0)
     ? midx_emit_str(b, 4256, 15, 2)
     : (index_window_ok(c, eb, r) == 1
@@ -115,9 +97,9 @@ fn run_win(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the modular index policy check.
 fn run_mod(b:int) -> int =
-  let n = midx_parse_nn(b, 2) in
-  let c = midx_parse_nn(b, 3) in
-  let t = midx_parse_nn(b, 4) in
+  let n = bslice_cli_parse_nn(b, 2) in
+  let c = bslice_cli_parse_nn(b, 3) in
+  let t = bslice_cli_parse_nn(b, 4) in
   (n < 0 || c < 0 || t < 0)
     ? midx_emit_str(b, 4256, 15, 2)
     : (mod_index_ok(n, c, t) == 1
@@ -128,15 +110,15 @@ effect(write, mmap)
 /// Dispatches index graph policy CLI subcommands from argv.
 fn midx_dispatch(b:int, ac:int) -> int =
   ac < 2 ? midx_emit_str(b, 4256, 15, 2) : (
-    midx_eq_arg(b, 1, 4288) == 1
+    bslice_cli_eq_arg(b, 1, 4288) == 1
       ? (idx_selftest() == 14 ? midx_emit_str(b, 4096, 52, 0) : 1)
-      : (midx_eq_arg(b, 1, 4320) == 1 && ac == 4
+      : (bslice_cli_eq_arg(b, 1, 4320) == 1 && ac == 4
         ? run_path(b)
-        : (midx_eq_arg(b, 1, 4352) == 1 && ac == 6
+        : (bslice_cli_eq_arg(b, 1, 4352) == 1 && ac == 6
           ? run_page(b)
-          : (midx_eq_arg(b, 1, 4384) == 1 && ac == 5
+          : (bslice_cli_eq_arg(b, 1, 4384) == 1 && ac == 5
             ? run_win(b)
-            : (midx_eq_arg(b, 1, 4416) == 1 && ac == 5
+            : (bslice_cli_eq_arg(b, 1, 4416) == 1 && ac == 5
               ? run_mod(b)
               : midx_emit_str(b, 4256, 15, 2)))))
   );

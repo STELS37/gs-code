@@ -4,24 +4,6 @@ effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
 fn msem_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-
-
-/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
-fn msem_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
-fn msem_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn msem_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -72,7 +54,7 @@ fn sem_selftest() -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the clause validity policy check.
 fn run_cl(b:int) -> int =
-  let t = msem_parse_nn(b, 2) in
+  let t = bslice_cli_parse_nn(b, 2) in
   t < 0 ? msem_emit_str(b, 4256, 15, 2)
         : (clause_valid(t) == 1
           ? msem_emit_str(b, 4160, 33, 0)
@@ -81,9 +63,9 @@ fn run_cl(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the schema bounds policy check.
 fn run_sch(b:int) -> int =
-  let v = msem_parse_nn(b, 2) in
-  let lo = msem_parse_nn(b, 3) in
-  let hi = msem_parse_nn(b, 4) in
+  let v = bslice_cli_parse_nn(b, 2) in
+  let lo = bslice_cli_parse_nn(b, 3) in
+  let hi = bslice_cli_parse_nn(b, 4) in
   (v < 0 || lo < 0 || hi < 0)
     ? msem_emit_str(b, 4256, 15, 2)
     : (schema_bounds_ok(v, lo, hi) == 1
@@ -93,9 +75,9 @@ fn run_sch(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the lazy select policy check.
 fn run_lazy(b:int) -> int =
-  let op = msem_parse_nn(b, 2) in
-  let cond = msem_parse_nn(b, 3) in
-  let exp = msem_parse_nn(b, 4) in
+  let op = bslice_cli_parse_nn(b, 2) in
+  let cond = bslice_cli_parse_nn(b, 3) in
+  let exp = bslice_cli_parse_nn(b, 4) in
   (op < 0 || cond < 0 || exp < 0)
     ? msem_emit_str(b, 4256, 15, 2)
     : (lazy_select(op, cond) == exp
@@ -106,13 +88,13 @@ effect(write, mmap)
 /// Dispatches semantics/schema policy CLI subcommands from argv.
 fn msem_dispatch(b:int, ac:int) -> int =
   ac < 2 ? msem_emit_str(b, 4256, 15, 2) : (
-    msem_eq_arg(b, 1, 4288) == 1
+    bslice_cli_eq_arg(b, 1, 4288) == 1
       ? (sem_selftest() == 14 ? msem_emit_str(b, 4096, 57, 0) : 1)
-      : (msem_eq_arg(b, 1, 4320) == 1 && ac == 3
+      : (bslice_cli_eq_arg(b, 1, 4320) == 1 && ac == 3
         ? run_cl(b)
-        : (msem_eq_arg(b, 1, 4352) == 1 && ac == 5
+        : (bslice_cli_eq_arg(b, 1, 4352) == 1 && ac == 5
           ? run_sch(b)
-          : (msem_eq_arg(b, 1, 4384) == 1 && ac == 5
+          : (bslice_cli_eq_arg(b, 1, 4384) == 1 && ac == 5
             ? run_lazy(b)
             : msem_emit_str(b, 4256, 15, 2))))
   );

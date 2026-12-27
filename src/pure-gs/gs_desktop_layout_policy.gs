@@ -6,22 +6,6 @@ fn w23_gs_desktop_layout_policy_b10970_fx_write(fd:int, buf:int, n:int) -> int =
 
 effect(mmap)
 
-/// Implements w21 b10970 parse nn.
-fn w21_b10970_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Implements w21 b10970 eq arg.
-fn w21_b10970_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Implements w21 b10970 emit str.
 fn w21_b10970_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -235,12 +219,12 @@ fn dl_selftest() -> int =
 effect(write)
 /// Runs dl.
 fn run_dl(b:int) -> int =
-  let a2 = w21_b10970_parse_nn(b, 2) in
-  let a3 = w21_b10970_parse_nn(b, 3) in
-  let a4 = w21_b10970_parse_nn(b, 4) in
-  let a5 = w21_b10970_parse_nn(b, 5) in
-  let a6 = w21_b10970_parse_nn(b, 6) in
-  let a7 = w21_b10970_parse_nn(b, 7) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
+  let a6 = bslice_cli_parse_nn(b, 6) in
+  let a7 = bslice_cli_parse_nn(b, 7) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0 || a7 < 0)
     ? w21_b10970_emit_str(b, 4416, 16, 2)
     : (let rc = dl_check(a2, a3, a4, a5, a6, a7) in
@@ -254,9 +238,9 @@ effect(write)
 /// Implements w21 b10970 dispatch.
 fn w21_b10970_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w21_b10970_emit_str(b, 4416, 16, 2) : (
-    w21_b10970_eq_arg(b, 1, 4440) == 1
+    bslice_cli_eq_arg(b, 1, 4440) == 1
       ? (dl_selftest() == 14 ? w21_b10970_emit_str(b, 4096, 54, 0) : 1)
-      : (w21_b10970_eq_arg(b, 1, 4456) == 1 && ac == 8
+      : (bslice_cli_eq_arg(b, 1, 4456) == 1 && ac == 8
         ? run_dl(b)
         : w21_b10970_emit_str(b, 4416, 16, 2))
   );

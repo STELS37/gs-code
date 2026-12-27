@@ -8,22 +8,6 @@ fn w23_gs_pillar5_gate_policy_516d85_fx_write(fd:int, buf:int, n:int) -> int = s
 /// Advance non-negative decimal integer parsing state by one byte in buffer b.
 effect(mmap)
 
-/// Parse CLI argument arg_idx as a non-negative integer using scratch buffer b.
-fn w21_516d85_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Compare CLI argument arg_idx for exact equality with NUL-terminated string at soff.
-fn w21_516d85_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 /// Write len bytes from scratch buffer b at offset off to stdout/stderr and return rc.
 effect(write)
 /// Emits a length-bounded string slice from the policy arena to stdout.
@@ -215,12 +199,12 @@ fn p5_selftest() -> int =
 effect(write)
 /// Evaluates the pillar5 policy gate check and emits verdict output.
 fn run_p5_gate(b:int) -> int =
-  let a2 = w21_516d85_parse_nn(b, 2) in
-  let a3 = w21_516d85_parse_nn(b, 3) in
-  let a4 = w21_516d85_parse_nn(b, 4) in
-  let a5 = w21_516d85_parse_nn(b, 5) in
-  let a6 = w21_516d85_parse_nn(b, 6) in
-  let a7 = w21_516d85_parse_nn(b, 7) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
+  let a6 = bslice_cli_parse_nn(b, 6) in
+  let a7 = bslice_cli_parse_nn(b, 7) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0 || a7 < 0)
     ? w21_516d85_emit_str(b, 4480, 16, 2)
     : (let rc = p5_gate(a2, a3, a4, a5, a6, a7) in
@@ -237,9 +221,9 @@ effect(write)
 /// Dispatches CLI arguments and invokes the pillar5 gate policy check.
 fn w21_516d85_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w21_516d85_emit_str(b, 4480, 16, 2) : (
-    w21_516d85_eq_arg(b, 1, 4504) == 1
+    bslice_cli_eq_arg(b, 1, 4504) == 1
       ? (p5_selftest() == 14 ? w21_516d85_emit_str(b, 4096, 52, 0) : 1)
-      : (w21_516d85_eq_arg(b, 1, 4520) == 1 && ac == 8
+      : (bslice_cli_eq_arg(b, 1, 4520) == 1 && ac == 8
         ? run_p5_gate(b)
         : w21_516d85_emit_str(b, 4480, 16, 2))
   );

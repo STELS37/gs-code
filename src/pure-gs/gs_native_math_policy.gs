@@ -6,22 +6,6 @@ fn w23_gs_native_math_policy_5d3f10_fx_write(fd:int, buf:int, n:int) -> int = sy
 
 effect(mmap)
 
-/// Parse a non-negative integer from CLI argument `arg_idx` using scratch buffer `b`.
-fn w21_5d3f10_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Return 1 if CLI argument `arg_idx` equals the NUL-terminated string at `b + soff`.
-fn w21_5d3f10_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Write `len` bytes from `b + off` to stdout and return exit code `rc`.
 fn w21_5d3f10_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -203,10 +187,10 @@ fn nm_selftest() -> int =
 effect(write)
 /// Parse CLI policy arguments `(det, w, h, fps)` from argv and emit the corresponding status line.
 fn run_nm(b:int) -> int =
-  let a2 = w21_5d3f10_parse_nn(b, 2) in
-  let a3 = w21_5d3f10_parse_nn(b, 3) in
-  let a4 = w21_5d3f10_parse_nn(b, 4) in
-  let a5 = w21_5d3f10_parse_nn(b, 5) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0)
     ? w21_5d3f10_emit_str(b, 4336, 16, 2)
     : (let rc = nm_check(a2, a3, a4, a5) in
@@ -219,9 +203,9 @@ effect(write)
 /// Dispatch CLI subcommands (`--selftest`, `--check-lane`, etc.) against buffer `b`.
 fn w21_5d3f10_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w21_5d3f10_emit_str(b, 4336, 16, 2) : (
-    w21_5d3f10_eq_arg(b, 1, 4360) == 1
+    bslice_cli_eq_arg(b, 1, 4360) == 1
       ? (nm_selftest() == 14 ? w21_5d3f10_emit_str(b, 4096, 51, 0) : 1)
-      : (w21_5d3f10_eq_arg(b, 1, 4376) == 1 && ac == 6
+      : (bslice_cli_eq_arg(b, 1, 4376) == 1 && ac == 6
         ? run_nm(b)
         : w21_5d3f10_emit_str(b, 4336, 16, 2))
   );

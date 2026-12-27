@@ -4,24 +4,6 @@ effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
 fn genir_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-
-
-/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
-fn genir_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
-fn genir_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn genir_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -77,12 +59,12 @@ fn ir_selftest() -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the affine IR policy check.
 fn run_affine(b:int) -> int =
-  let a2 = genir_parse_nn(b, 2) in
-  let a3 = genir_parse_nn(b, 3) in
-  let a4 = genir_parse_nn(b, 4) in
-  let a5 = genir_parse_nn(b, 5) in
-  let a6 = genir_parse_nn(b, 6) in
-  let a7 = genir_parse_nn(b, 7) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
+  let a6 = bslice_cli_parse_nn(b, 6) in
+  let a7 = bslice_cli_parse_nn(b, 7) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0 || a7 < 0)
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_affine(a2, a3, a4, a5, a6) == a7 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
@@ -90,10 +72,10 @@ fn run_affine(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the grid IR policy check.
 fn genir_run_grid(b:int) -> int =
-  let a2 = genir_parse_nn(b, 2) in
-  let a3 = genir_parse_nn(b, 3) in
-  let a4 = genir_parse_nn(b, 4) in
-  let a5 = genir_parse_nn(b, 5) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0)
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_grid(a2, a3, a4) == a5 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
@@ -101,8 +83,8 @@ fn genir_run_grid(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the smoothstep IR policy check.
 fn run_smooth(b:int) -> int =
-  let a2 = genir_parse_nn(b, 2) in
-  let a3 = genir_parse_nn(b, 3) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
   (a2 < 0 || a3 < 0)
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_smooth(a2) == a3 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
@@ -110,9 +92,9 @@ fn run_smooth(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the clamp IR policy check.
 fn run_clamp(b:int) -> int =
-  let a2 = genir_parse_nn(b, 2) in
-  let a3 = genir_parse_nn(b, 3) in
-  let a4 = genir_parse_nn(b, 4) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
   (a2 < 0 || a3 < 0 || a4 < 0)
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_clamp(a2, a3) == a4 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
@@ -121,12 +103,12 @@ effect(write, mmap)
 /// Dispatches generated IR policy CLI subcommands from argv.
 fn genir_dispatch(b:int, ac:int) -> int =
   ac < 2 ? genir_emit_str(b, 4256, 16, 2) : (
-    genir_eq_arg(b, 1, 4280) == 1
+    bslice_cli_eq_arg(b, 1, 4280) == 1
       ? (ir_selftest() == 14 ? genir_emit_str(b, 4096, 52, 0) : 1)
-      : (genir_eq_arg(b, 1, 4296) == 1 && ac == 8 ? run_affine(b) :
-        (genir_eq_arg(b, 1, 4312) == 1 && ac == 6 ? genir_run_grid(b) :
-        (genir_eq_arg(b, 1, 4328) == 1 && ac == 4 ? run_smooth(b) :
-        (genir_eq_arg(b, 1, 4344) == 1 && ac == 5 ? run_clamp(b) :
+      : (bslice_cli_eq_arg(b, 1, 4296) == 1 && ac == 8 ? run_affine(b) :
+        (bslice_cli_eq_arg(b, 1, 4312) == 1 && ac == 6 ? genir_run_grid(b) :
+        (bslice_cli_eq_arg(b, 1, 4328) == 1 && ac == 4 ? run_smooth(b) :
+        (bslice_cli_eq_arg(b, 1, 4344) == 1 && ac == 5 ? run_clamp(b) :
         genir_emit_str(b, 4256, 16, 2)))))
   );
 

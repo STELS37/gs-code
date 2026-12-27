@@ -4,24 +4,6 @@ effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
 fn mpview_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-
-
-/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
-fn mpview_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
-fn mpview_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn mpview_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -72,8 +54,8 @@ fn pv_selftest() -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the grammar slot policy check.
 fn run_gram(b:int) -> int =
-  let r = mpview_parse_nn(b, 2) in
-  let d = mpview_parse_nn(b, 3) in
+  let r = bslice_cli_parse_nn(b, 2) in
+  let d = bslice_cli_parse_nn(b, 3) in
   (r < 0 || d < 0)
     ? mpview_emit_str(b, 4248, 15, 2)
     : (grammar_slot_ok(r, d) == 1
@@ -83,9 +65,9 @@ fn run_gram(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the parser atom policy check.
 fn run_atom(b:int) -> int =
-  let h = mpview_parse_nn(b, 2) in
-  let p = mpview_parse_nn(b, 3) in
-  let c = mpview_parse_nn(b, 4) in
+  let h = bslice_cli_parse_nn(b, 2) in
+  let p = bslice_cli_parse_nn(b, 3) in
+  let c = bslice_cli_parse_nn(b, 4) in
   (h < 0 || p < 0 || c < 0)
     ? mpview_emit_str(b, 4248, 15, 2)
     : (parser_atom_ok(h, p, c) == 1
@@ -95,9 +77,9 @@ fn run_atom(b:int) -> int =
 effect(write, mmap)
 /// Parses CLI arguments and runs the source span policy check.
 fn run_span(b:int) -> int =
-  let s = mpview_parse_nn(b, 2) in
-  let e = mpview_parse_nn(b, 3) in
-  let t = mpview_parse_nn(b, 4) in
+  let s = bslice_cli_parse_nn(b, 2) in
+  let e = bslice_cli_parse_nn(b, 3) in
+  let t = bslice_cli_parse_nn(b, 4) in
   (s < 0 || e < 0 || t < 0)
     ? mpview_emit_str(b, 4248, 15, 2)
     : (source_span_ok(s, e, t) == 1
@@ -108,13 +90,13 @@ effect(write, mmap)
 /// Dispatches parser view policy CLI subcommands from argv.
 fn mpview_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mpview_emit_str(b, 4248, 15, 2) : (
-    mpview_eq_arg(b, 1, 4280) == 1
+    bslice_cli_eq_arg(b, 1, 4280) == 1
       ? (pv_selftest() == 14 ? mpview_emit_str(b, 4096, 52, 0) : 1)
-      : (mpview_eq_arg(b, 1, 4304) == 1 && ac == 4
+      : (bslice_cli_eq_arg(b, 1, 4304) == 1 && ac == 4
         ? run_gram(b)
-        : (mpview_eq_arg(b, 1, 4336) == 1 && ac == 5
+        : (bslice_cli_eq_arg(b, 1, 4336) == 1 && ac == 5
           ? run_atom(b)
-          : (mpview_eq_arg(b, 1, 4368) == 1 && ac == 5
+          : (bslice_cli_eq_arg(b, 1, 4368) == 1 && ac == 5
             ? run_span(b)
             : mpview_emit_str(b, 4248, 15, 2))))
   );

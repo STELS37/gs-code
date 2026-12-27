@@ -6,22 +6,6 @@ fn w22_gs_bindings_gse4_policy_496afb_fx_write(fd:int, buf:int, n:int) -> int = 
 
 effect(mmap)
 
-/// Reads/parses w21 496afb parse nn (2 args) -> int.
-fn w21_496afb_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-
-/// Implements w21 496afb eq arg (3 args) -> int.
-fn w21_496afb_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Writes/updates w21 496afb emit str (4 args) -> int.
 fn w21_496afb_emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -349,11 +333,11 @@ fn gse4_selftest() -> int =
 effect(write)
 /// Executes run http (1 arg) -> int.
 fn run_http(b:int) -> int =
-  let a2 = w21_496afb_parse_nn(b, 2) in
-  let a3 = w21_496afb_parse_nn(b, 3) in
-  let a4 = w21_496afb_parse_nn(b, 4) in
-  let a5 = w21_496afb_parse_nn(b, 5) in
-  let a6 = w21_496afb_parse_nn(b, 6) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
+  let a5 = bslice_cli_parse_nn(b, 5) in
+  let a6 = bslice_cli_parse_nn(b, 6) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0)
     ? w21_496afb_emit_str(b, 4584, 16, 2)
     : (let rc = gse4_http_check(a2, a3, a4, a5, a6) in
@@ -367,9 +351,9 @@ fn run_http(b:int) -> int =
 effect(write)
 /// Executes run unix (1 arg) -> int.
 fn run_unix(b:int) -> int =
-  let a2 = w21_496afb_parse_nn(b, 2) in
-  let a3 = w21_496afb_parse_nn(b, 3) in
-  let a4 = w21_496afb_parse_nn(b, 4) in
+  let a2 = bslice_cli_parse_nn(b, 2) in
+  let a3 = bslice_cli_parse_nn(b, 3) in
+  let a4 = bslice_cli_parse_nn(b, 4) in
   (a2 < 0 || a3 < 0 || a4 < 0)
     ? w21_496afb_emit_str(b, 4584, 16, 2)
     : (let rc = gse4_unix_check(a2, a3, a4) in
@@ -382,11 +366,11 @@ effect(write)
 /// Executes w21 496afb dispatch (2 args) -> int.
 fn w21_496afb_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w21_496afb_emit_str(b, 4584, 16, 2) : (
-    w21_496afb_eq_arg(b, 1, 4608) == 1
+    bslice_cli_eq_arg(b, 1, 4608) == 1
       ? (gse4_selftest() == 14 ? w21_496afb_emit_str(b, 4096, 53, 0) : 1)
-      : (w21_496afb_eq_arg(b, 1, 4624) == 1 && ac == 7
+      : (bslice_cli_eq_arg(b, 1, 4624) == 1 && ac == 7
         ? run_http(b)
-        : (w21_496afb_eq_arg(b, 1, 4640) == 1 && ac == 5
+        : (bslice_cli_eq_arg(b, 1, 4640) == 1 && ac == 5
           ? run_unix(b)
           : w21_496afb_emit_str(b, 4584, 16, 2)))
   );
