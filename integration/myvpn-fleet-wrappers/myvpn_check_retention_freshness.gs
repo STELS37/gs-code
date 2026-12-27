@@ -8,19 +8,31 @@ import "std/codec_json.gs"
 // parses schema, expires_at, source_sync_at, and top-level releases[] count.
 // Exit: 0=OK (schema==myvpn-release-retention/v1 && ttl_rem_s>=3600), 1=policy/json fail, 2=io/arg/symlink error.
 
+/// Return module-unique salt constant for symbol separation.
 fn fw_retention_freshness_salt() -> int = 134822;
 
+/// Open path read-only with O_NOFOLLOW semantics.
 effect(openat)        fn rf_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Invoke fstat syscall on open file descriptor fd.
 effect(fstat)         fn rf_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Read up to n bytes from fd into buf.
 effect(read)          fn rf_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write up to n bytes from buf to fd.
 effect(write)         fn rf_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close open file descriptor fd.
 effect(close)         fn rf_close(fd:int) -> int = sys_close(fd);
+/// Read realtime clock seconds into timespec buffer ts.
 effect(clock_gettime) fn rf_clock_rt(ts:int) -> int = sys_clock_gettime(0, ts);
+/// Allocate n bytes of anonymous read-write memory.
 effect(mmap)          fn rf_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Load masked unsigned byte at buffer offset i.
 effect(mmap) fn rf_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Store masked low byte b at buffer offset i.
 effect(mmap) fn rf_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Read little-endian 64-bit integer from buffer offset o.
 effect(mmap) fn rf_r64(p:int, o:int) -> int = buf_u64(p, o);
+/// Write little-endian 64-bit integer v at buffer offset o.
 effect(mmap) fn rf_w64(p:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(p, o + 0, v & 255) in
   let _1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
@@ -32,20 +44,24 @@ effect(mmap) fn rf_w64(p:int, o:int, v:int) -> int =
   let _7 = buf_set_byte(p, o + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Read little-endian 32-bit unsigned integer from buffer offset o.
 effect(mmap) fn rf_u32(p:int, o:int) -> int =
   rf_ub(p, o) | (rf_ub(p, o + 1) << 8) | (rf_ub(p, o + 2) << 16) | (rf_ub(p, o + 3) << 24);
 
+/// Iteration step locating NUL terminator of string p.
 effect(mmap) fn rf_strlen_step(ctx:int, i:int) -> int =
   rf_r64(ctx, 8) != 0 ? ctx :
   (rf_ub(rf_r64(ctx, 0), i) == 0 ?
      (let _1 = rf_w64(ctx, 8, 1) in let _2 = rf_w64(ctx, 16, i) in ctx + ((_1 + _2) & 0)) : ctx);
 
+/// Return length of C string p capped at maxn bytes.
 effect(mmap) fn rf_strlen(p:int, maxn:int) -> int =
   let ctx = rf_mmap_rw(32) in
   let _0 = rf_w64(ctx, 0, p) in let _1 = rf_w64(ctx, 8, 0) in let _2 = rf_w64(ctx, 16, maxn) in
   let c1 = iterate(rf_strlen_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
   rf_r64(c1, 16);
 
+/// Iteration step comparing one byte pair of two C strings.
 effect(mmap) fn rf_streq_step(ctx:int, i:int) -> int =
   rf_r64(ctx, 16) != 1 ? ctx :
   (let ca = rf_ub(rf_r64(ctx, 0), i) in
@@ -53,6 +69,7 @@ effect(mmap) fn rf_streq_step(ctx:int, i:int) -> int =
    ca != cb ? (let _z = rf_w64(ctx, 16, 0) in ctx + (_z & 0)) :
    ca == 0 ? (let _z = rf_w64(ctx, 16, 2) in ctx + (_z & 0)) : ctx);
 
+/// Return 1 if NUL-terminated C strings a and b are equal.
 effect(mmap) fn rf_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rf_mmap_rw(32) in
@@ -62,6 +79,7 @@ effect(mmap) fn rf_streq(a:int, b:int) -> int =
    (r == 2 || r == 1) ? 1 : 0);
 
 // String builders
+/// Write default retention status JSON path into buffer b.
 effect(mmap) fn s_default_path(b:int) -> int =
   // "/var/www/html/vpn/release-retention.json" (40 bytes + NUL)
   let _0 = (buf_set_u64(b, 0, 8608480258408150575) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
@@ -77,6 +95,7 @@ effect(mmap) fn s_default_path(b:int) -> int =
   let _40=rf_sb(b,40,0) in
   40 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40)&0);
 
+/// Write expected retention JSON schema identifier into buffer b.
 effect(mmap) fn s_expected_schema(b:int) -> int =
   // "myvpn-release-retention/v1" (26 bytes + NUL)
   let _0 = (buf_set_u64(b, 0, 7309955097532201325) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
@@ -88,23 +107,27 @@ effect(mmap) fn s_expected_schema(b:int) -> int =
   let _24=rf_sb(b,24,118) in let _25=rf_sb(b,25,49) in let _26=rf_sb(b,26,0) in
   26 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26)&0);
 
+/// Write --selftest CLI flag literal into buffer b.
 effect(mmap) fn s_selftest(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,116) in let _10=rf_sb(b,10,0) in
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
 
+/// Write JSON schema key literal into buffer b.
 effect(mmap) fn s_k_schema(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 2477381552340955938) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   8 + ((_0+_1+_2+_3+_4+_5+_6+_7)&0);
 
+/// Write JSON expiry timestamp key literal into buffer b.
 effect(mmap) fn s_k_exp(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 8315178084193559842) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,97) in let _10=rf_sb(b,10,116) in let _11=rf_sb(b,11,34) in
   12 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
 
+/// Write JSON last-sync key literal into buffer b.
 effect(mmap) fn s_k_sync(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 6874009749498589986) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
@@ -112,6 +135,7 @@ effect(mmap) fn s_k_sync(b:int) -> int =
   let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
   16 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15)&0);
 
+/// Write JSON releases array key literal into buffer b.
 effect(mmap) fn s_k_rel(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310293708390625826) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
@@ -119,27 +143,33 @@ effect(mmap) fn s_k_rel(b:int) -> int =
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
 
 // Output prefixes
+/// Write output field label for path into buffer b.
 effect(mmap) fn s_p_path(b:int) -> int =
   let _0=rf_sb(b,0,112) in let _1=rf_sb(b,1,97) in let _2=rf_sb(b,2,116) in
   let _3=rf_sb(b,3,104) in let _4=rf_sb(b,4,61) in 5+((_0+_1+_2+_3+_4)&0);
+/// Write output field label for schema into buffer b.
 effect(mmap) fn s_p_schema(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 4422936591365010208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   8+((_0+_1+_2+_3+_4+_5+_6+_7)&0);
+/// Write output field label for releases into buffer b.
 effect(mmap) fn s_p_rel(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7310293708390625824) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,61) in 10+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
+/// Write output field label for TTL into buffer b.
 effect(mmap) fn s_p_ttl(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7882832476948952096) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,115) in let _10=rf_sb(b,10,61) in
   11+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
+/// Write output field label for sync age into buffer b.
 effect(mmap) fn s_p_sync(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 7449340139307365152) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,101) in let _9=rf_sb(b,9,95) in let _10=rf_sb(b,10,115) in let _11=rf_sb(b,11,61) in
   12+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
+/// Write OK status label literal into buffer b.
 effect(mmap) fn s_st_ok(b:int) -> int =
   // "MYVPN_RETENTION_FRESHNESS_SELFTEST=PASS 8/8\n" (44 bytes)
   let _0 = (buf_set_u64(b, 0, 4995159726667225421) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
@@ -154,6 +184,7 @@ effect(mmap) fn s_st_ok(b:int) -> int =
   let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
   let _40=rf_sb(b,40,56) in let _41=rf_sb(b,41,47) in let _42=rf_sb(b,42,56) in let _43=rf_sb(b,43,10) in
   44 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40+_41+_42+_43)&0);
+/// Write FAIL status label literal into buffer b.
 effect(mmap) fn s_st_fail(b:int) -> int =
   // "MYVPN_RETENTION_FRESHNESS_SELFTEST=FAIL\n" (40 bytes)
   let _0 = (buf_set_u64(b, 0, 4995159726667225421) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
@@ -215,6 +246,7 @@ effect(mmap) fn rf_build_nest_json(b:int) -> int =
   42 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19)&0);
 
 // Extract JSON string starting at '"' into out (max 63 chars)
+/// Iteration step copying quoted JSON string characters.
 effect(mmap) fn rf_parse_str_step(ctx:int, i:int) -> int =
   rf_r64(ctx, 24) != 0 ? ctx :
   (let p = rf_r64(ctx, 8) + 1 + i in
@@ -228,6 +260,7 @@ effect(mmap) fn rf_parse_str_step(ctx:int, i:int) -> int =
       (let _1 = rf_sb(out, i, c) in let _2 = rf_w64(ctx, 40, i + 1) in
        ctx + ((_1+_2)&0))));
 
+/// Parse JSON string value starting at pos into out buffer.
 effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
   (pos < 0 || pos >= len || rf_ub(buf, pos) != 34) ? 0 :
   (let ctx = rf_mmap_rw(64) in
@@ -240,6 +273,7 @@ effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
 
 // Count elements in JSON array starting at '['
 // ctx: 0=buf, 8=pos, 16=len, 24=done, 32=depth, 40=in_str, 48=esc, 56=has_elem, 64=commas
+/// Iteration step counting elements in a JSON array slice.
 effect(mmap) fn rf_count_arr_step(ctx:int, _i:int) -> int =
   rf_r64(ctx, 24) != 0 ? ctx :
   (let p = rf_r64(ctx, 8) in
@@ -264,6 +298,7 @@ effect(mmap) fn rf_count_arr_step(ctx:int, _i:int) -> int =
          (let _z = rf_w64(ctx, 56, 1) in ctx + ((_np+_z)&0)) :
        ctx + (_np & 0)))));
 
+/// Count elements inside JSON array beginning at pos.
 effect(mmap) fn rf_count_arr(buf:int, len:int, pos:int) -> int =
   (pos < 0 || pos >= len || rf_ub(buf, pos) != 91) ? 0 :
   (let ctx = rf_mmap_rw(80) in
@@ -273,6 +308,7 @@ effect(mmap) fn rf_count_arr(buf:int, len:int, pos:int) -> int =
    let c1 = iterate(rf_count_arr_step, len - pos, ctx + ((_0+_1+_2+_3+_4+_5+_6+_7+_8)&0)) in
    rf_r64(c1, 56) == 0 ? 0 : (rf_r64(c1, 64) + 1));
 
+/// Iteration step formatting decimal digits of integer v.
 effect(mmap, write) fn rf_emit_u64_step(ctx:int, _i:int) -> int =
   let v = rf_r64(ctx, 0) in let started = rf_r64(ctx, 8) in
   let div = rf_r64(ctx, 16) in let fd = rf_r64(ctx, 24) in let tmp = rf_r64(ctx, 32) in
@@ -283,6 +319,7 @@ effect(mmap, write) fn rf_emit_u64_step(ctx:int, _i:int) -> int =
      let _w = rf_write(fd, tmp, 1) in ctx + ((_0+_1+_2+_w)&0)) :
     ctx + (_0 & 0);
 
+/// Format signed 64-bit integer v as decimal and write to fd.
 effect(mmap, write) fn rf_emit_i64(fd:int, v:int) -> int =
   let tmp = rf_mmap_rw(16) in
   let ctx = rf_mmap_rw(64) in
@@ -295,6 +332,7 @@ effect(mmap, write) fn rf_emit_i64(fd:int, v:int) -> int =
   (_wm + _c) & 0;
 
 // Evaluate parsed buffer against now_sec. Returns 0=OK, 1=FAIL.
+/// Evaluate retention JSON schema, expiry TTL, and release count.
 effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) -> int =
   let mem = rf_mmap_rw(1024) in
   let kb = mem + 0 in
@@ -335,6 +373,7 @@ effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) 
     (1 + ((_nl+_les+_pr)&0));
 
 // Write test JSON: {"schema":"myvpn-release-retention/v1","expires_at":10000,"source_sync_at":9000,"releases":[{"a":[1,2]},{"b":3}]}
+/// Synthesize retention test JSON payload with configurable faults.
 effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> int =
   let _0=rf_sb(b,0,123) in
   let _1=s_k_schema(b+1) in
@@ -368,6 +407,7 @@ effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> i
        108 + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7+_c8+_c9+_ca+_cb+_cc+_cd+_ce+_cf)&0)));
   _r0 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_e0+_e1+_e2+_e3+_e4+_10+_11+_12+_s0+_s1+_s2+_s3+_13+_14+_15+_16)&0);
 
+/// Run built-in retention freshness parser and TTL self-tests.
 effect(mmap, write) fn rf_selftest() -> int =
   let mem = rf_mmap_rw(2048) in
   let b = mem + 0 in let ob = mem + 512 in let p = mem + 768 in
@@ -396,6 +436,7 @@ effect(mmap, write) fn rf_selftest() -> int =
     (let _w = rf_write(1, ob, s_st_ok(ob)) in 0 + (_w & 0)) :
     (let _w = rf_write(2, ob, s_st_fail(ob)) in 1 + (_w & 0));
 
+/// Read retention JSON file at path and evaluate freshness.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(path:int) -> int =
   let fd = rf_open_ro_nf(path) in
   fd < 0 ? 2 :
@@ -415,6 +456,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(pa
         tr != 0 ? (2 + ((_c + tr) & 0)) :
         rf_eval(path, buf, nr, rf_r64(ts, 0), 1) + ((_c + tr) & 0)))));
 
+/// Parse CLI arguments and dispatch selftest or file check.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_main() -> int =
   let mem = rf_mmap_rw(256) in
   let argc = cli_argc() in
@@ -425,4 +467,5 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_main() -> i
      rf_selftest() + (_lst & 0) :
      (argc == 2 ? rf_run_file(cli_argv_ptr(1)) + (_lst & 0) : 2));
 
+/// Entry point delegating execution to rf_main.
 fn main() -> int = rf_main();

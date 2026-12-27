@@ -9,17 +9,26 @@ fn w34_mcp_bg_gc_launcher_salt() -> int = 134861;
 
 /// Allocates `n` bytes of anonymous read-write memory via `sys_mmap_rw`.
 effect(openat)   fn bg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Read up to n bytes from fd into buf.
 effect(read)     fn bg_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write up to n bytes from buf to fd.
 effect(write)    fn bg_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close open file descriptor fd.
 effect(close)    fn bg_close(fd:int) -> int = sys_close(fd);
+/// Read symlink target of p into buf up to n bytes.
 effect(readlink) fn bg_readlink(p:int, buf:int, n:int) -> int = sys_readlink(p, buf, n);
+/// Change current working directory to path p.
 effect(proc)     fn bg_chdir(p:int) -> int = sys_chdir(p);
+/// Replace process image with executable at path p.
 effect(proc)     fn bg_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Allocate n bytes of anonymous read-write memory.
 effect(mmap)     fn bg_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Writes a 64-bit integer `v` into buffer `p` at offset `off`.
 effect(mmap) fn bg_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Store masked low byte b at buffer offset i.
 effect(mmap) fn bg_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Write little-endian 64-bit integer v at buffer offset off.
 effect(mmap) fn bg_put_u64(p:int, off:int, v:int) -> int =
   (buf_set_u64(p, off, v) & 0);
 

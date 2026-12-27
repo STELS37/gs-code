@@ -8,28 +8,47 @@ import "std/codec_json.gs"
 // via direct fork+execve(/usr/local/bin/xray, ["xray","run","-test","-config",cfg], envp).
 // Exit: 0=OK, 1=validation/xray/selftest fail, 2=io/arg/symlink error.
 
+/// Return module-unique salt constant for symbol separation.
 fn fw_xray_socks_pool_verify_salt() -> int = 135402;
 
+/// Open path read-only with O_NOFOLLOW semantics.
 effect(openat) fn xsv_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Open path write-only with O_NOFOLLOW semantics.
 effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 131073, 0);
+/// Invoke fstat syscall on open file descriptor fd.
 effect(fstat)  fn xsv_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Read up to n bytes from fd into buf.
 effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write up to n bytes from buf to fd.
 effect(write)  fn xsv_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close open file descriptor fd.
 effect(close)  fn xsv_close(fd:int) -> int = sys_close(fd);
+/// Allocate n bytes of anonymous read-write memory.
 effect(mmap)   fn xsv_mmap_rw(n:int) -> int = sys_mmap_rw(n);
+/// Fork a child process and return pid or 0.
 effect(proc)   fn xsv_fork() -> int = sys_fork();
+/// Duplicate file descriptor o onto target descriptor n.
 effect(proc)   fn xsv_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Replace process image with executable at path p.
 effect(proc)   fn xsv_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Wait for child process pid and store wait status in st.
 effect(proc)   fn xsv_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+/// Terminate process immediately with exit code rc.
 effect(proc)   fn xsv_exit(rc:int) -> int = sys_exit(rc);
 
+/// Load masked unsigned byte at buffer offset i.
 effect(mmap) fn xsv_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Store masked low byte b at buffer offset i.
 effect(mmap) fn xsv_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Read little-endian 64-bit integer from buffer offset o.
 effect(mmap) fn xsv_r64(p:int, o:int) -> int = buf_u64(p, o);
+/// Read little-endian 32-bit unsigned integer from buffer offset o.
 effect(mmap) fn xsv_u32(p:int, o:int) -> int =
   xsv_ub(p, o) | (xsv_ub(p, o + 1) << 8) | (xsv_ub(p, o + 2) << 16) | (xsv_ub(p, o + 3) << 24);
+/// Read little-endian 32-bit signed integer from buffer offset o.
 effect(mmap) fn xsv_i32(p:int, o:int) -> int =
   let v = xsv_u32(p, o) in v >= 2147483648 ? v - 4294967296 : v;
+/// Write little-endian 64-bit integer v at buffer offset o.
 effect(mmap) fn xsv_w64(p:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(p, o + 0, v & 255) in
   let _1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
@@ -41,15 +60,19 @@ effect(mmap) fn xsv_w64(p:int, o:int, v:int) -> int =
   let _7 = buf_set_byte(p, o + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Write SOCKS pool manifest path literal into buffer p.
 effect(mmap) fn s_manifest(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7953758467363139440) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316510739580151401) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = xsv_sb(p, 32, 111) in let _33 = xsv_sb(p, 33, 110) in let _34 = xsv_sb(p, 34, 0) in 34;
 
+/// Write shard config path prefix literal into buffer p.
 effect(mmap) fn s_shard_prefix(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7018986666776817520) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = xsv_sb(p, 24, 114) in let _25 = xsv_sb(p, 25, 100) in let _26 = xsv_sb(p, 26, 45) in let _27 = xsv_sb(p, 27, 0) in 27;
 
+/// Write shard config path suffix literal into buffer p.
 effect(mmap) fn s_shard_suffix(p:int) -> int =
   let _0 = xsv_sb(p, 0, 46) in let _1 = xsv_sb(p, 1, 106) in let _2 = xsv_sb(p, 2, 115) in let _3 = xsv_sb(p, 3, 111) in let _4 = xsv_sb(p, 4, 110) in let _5 = xsv_sb(p, 5, 0) in 5;
 
+/// Write xray executable path literal into buffer p.
 effect(mmap) fn s_xray_bin(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7165064483209180463) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8660262007354649697) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = xsv_sb(p, 16, 114) in let _17 = xsv_sb(p, 17, 97) in let _18 = xsv_sb(p, 18, 121) in let _19 = xsv_sb(p, 19, 0) in 19;
 
@@ -61,41 +84,53 @@ effect(mmap) fn s_xray_bin(p:int) -> int =
 
 
 
+/// Write /dev/null path literal into buffer p.
 effect(mmap) fn s_devnull(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7815273878500238383) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 108) in let _9 = xsv_sb(p, 9, 0) in 9;
 
+/// Write JSON schema key literal into buffer p.
 effect(mmap) fn s_k_schema(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 2477381552340955938) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 58) in let _9 = xsv_sb(p, 9, 0) in 9;
 
+/// Write JSON shards key literal into buffer p.
 effect(mmap) fn s_k_shards(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 2482438262034559778) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 58) in let _9 = xsv_sb(p, 9, 0) in 9;
 
+/// Write JSON count key literal into buffer p.
 effect(mmap) fn s_k_count(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 4189038621173441314) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 0) in 8;
 
+/// Write --selftest CLI flag literal into buffer p.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 115) in let _9 = xsv_sb(p, 9, 116) in let _10 = xsv_sb(p, 10, 0) in 10;
 
+/// Write --verify CLI flag literal into buffer p.
 effect(mmap) fn s_verify(p:int) -> int =
   let _0 = xsv_sb(p, 0, 118) in let _1 = xsv_sb(p, 1, 101) in let _2 = xsv_sb(p, 2, 114) in let _3 = xsv_sb(p, 3, 105) in let _4 = xsv_sb(p, 4, 102) in let _5 = xsv_sb(p, 5, 121) in let _6 = xsv_sb(p, 6, 0) in 6;
 
+/// Write missing-file marker literal into buffer p.
 effect(mmap) fn s_missing(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 8316310563956157999) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 7021806914236212596) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 6877959130740645753) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316298443524894576) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(p, 32, 8030879308068055411) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = xsv_sb(p, 40, 110) in let _41 = xsv_sb(p, 41, 0) in 41;
 
+/// Write valid sample manifest JSON literal into buffer p.
 effect(mmap) fn s_sample_ok(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462404918602065010) & 0) + (buf_set_u64(p, 24, 4123646292275851107) & 0) + xsv_sb(p,32,54) + xsv_sb(p,33,52) + xsv_sb(p,34,125) + xsv_sb(p,35,0)) & 0) + 35;
 
+/// Write invalid sample manifest JSON literal into buffer p.
 effect(mmap) fn s_sample_bad(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462400520555553906) & 0) + (buf_set_u64(p, 24, 3475127945934499683) & 0) + xsv_sb(p,32,125) + xsv_sb(p,33,0)) & 0) + 33;
 
+/// Write PASS status line to file descriptor fd.
 effect(write) fn say_pass(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 3904398914418327888) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = xsv_sb(b, 40, 10) in
   xsv_write(fd, b, 41);
 
+/// Write FAIL status line to file descriptor fd.
 effect(write) fn say_fail(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = xsv_sb(b, 32, 70) in let _33 = xsv_sb(b, 33, 65) in let _34 = xsv_sb(b, 34, 73) in let _35 = xsv_sb(b, 35, 76) in let _36 = xsv_sb(b, 36, 10) in
   xsv_write(fd, b, 37);
 
+/// Write CLI usage message to file descriptor fd.
 effect(write) fn say_usage(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 8655982691006641013) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7738151126066356594) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 8529655445129813875) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 7810700227688100453) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 7379555244526215270) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(b, 40, 7380385434707000441) & 0) in let _41 = 0 in let _42 = 0 in let _43 = 0 in let _44 = 0 in let _45 = 0 in let _46 = 0 in let _47 = 0 in let _48 = xsv_sb(b, 48, 116) in let _49 = xsv_sb(b, 49, 101) in let _50 = xsv_sb(b, 50, 115) in let _51 = xsv_sb(b, 51, 116) in let _52 = xsv_sb(b, 52, 93) in let _53 = xsv_sb(b, 53, 10) in
@@ -109,20 +144,24 @@ effect(write) fn say_usage(fd:int) -> int =
 
 
 
+/// Write OK summary prefix to file descriptor fd.
 effect(write) fn say_ok_pre(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 8247280737127965307) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7959390388013000053) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = xsv_sb(b, 16, 116) in let _17 = xsv_sb(b, 17, 34) in let _18 = xsv_sb(b, 18, 58) in
   xsv_write(fd, b, 19);
 
+/// Write OK summary suffix to file descriptor fd.
 effect(write) fn say_ok_post(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 8314896574722548268) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(b, 8, 34) in let _9 = xsv_sb(b, 9, 58) in let _10 = xsv_sb(b, 10, 56) in let _11 = xsv_sb(b, 11, 125) in let _12 = xsv_sb(b, 12, 10) in
   xsv_write(fd, b, 13);
 
+/// Extract child exit code from raw wait4 status word.
 fn xsv_exit_from_status(st:int) -> int =
   let sig = st & 127 in
   sig == 0 ? ((st >> 8) & 255) : (128 + sig);
 
+/// Iteration step comparing one byte pair of two C strings.
 effect(mmap) fn xsv_streq_step(ctx:int, i:int) -> int =
   xsv_r64(ctx, 16) != 0 ? ctx :
   (xsv_ub(xsv_r64(ctx, 0), i) != xsv_ub(xsv_r64(ctx, 8), i) ?
@@ -130,6 +169,7 @@ effect(mmap) fn xsv_streq_step(ctx:int, i:int) -> int =
      (xsv_ub(xsv_r64(ctx, 0), i) == 0 ?
         (let _2 = xsv_w64(ctx, 16, 2) in ctx + (_2 & 0)) : ctx));
 
+/// Return 1 if C strings a and b match within maxn bytes.
 effect(mmap) fn xsv_streq(a:int, b:int, maxn:int) -> int =
   let ctx = xsv_mmap_rw(32) in
   let _0 = xsv_w64(ctx, 0, a) in
@@ -175,6 +215,7 @@ effect(mmap) fn xsv_sample_nest(p:int) -> int =
   let _13=xsv_sb(p,27,52) in let _14=xsv_sb(p,28,50) in let _15=xsv_sb(p,29,125) in
   30 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15)&0);
 
+/// Iteration step formatting one decimal digit of unsigned int.
 effect(mmap) fn xsv_uint_step(ctx:int, i:int) -> int =
   xsv_r64(ctx, 24) != 0 ? ctx :
   (let v = xsv_r64(ctx, 8) in
@@ -185,6 +226,7 @@ effect(mmap) fn xsv_uint_step(ctx:int, i:int) -> int =
      (let _d = xsv_w64(ctx, 24, 1) in ctx + ((_w + _d) & 0)) :
      (let _v = xsv_w64(ctx, 8, q) in let _p = xsv_w64(ctx, 16, pos - 1) in ctx + ((_w + _v + _p) & 0)));
 
+/// Format unsigned integer n as decimal and write to fd.
 effect(write, mmap) fn xsv_write_uint(fd:int, n:int) -> int =
   let tmp = xsv_mmap_rw(32) in
   let ctx = xsv_mmap_rw(32) in
@@ -197,6 +239,7 @@ effect(write, mmap) fn xsv_write_uint(fd:int, n:int) -> int =
   xsv_write(fd, tmp + start, 25 - start);
 
 // Build /run/xray-socks-pool/shard-<idx>.json (idx in 0..7)
+/// Format shard configuration path for shard index idx.
 effect(mmap) fn xsv_build_shard_path(out:int, idx:int) -> int =
   let pl = s_shard_prefix(out) in
   let _d = xsv_sb(out, pl, 48 + idx) in
@@ -204,6 +247,7 @@ effect(mmap) fn xsv_build_shard_path(out:int, idx:int) -> int =
   pl + 1 + sl;
 
 // Verify regular non-symlink file with size > 0
+/// Return 1 if path is a regular non-empty file.
 effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
   let fd = xsv_open_ro_nf(path) in
   fd < 0 ? 0 :
@@ -215,6 +259,7 @@ effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
     let sz = xsv_r64(st, 48) in
     ((mode & 61440) == 32768) && (sz > 0) ? 1 : 0));
 
+/// Open, stat, and read manifest file into buf up to maxn bytes.
 effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int, maxn:int) -> int =
   let fd = xsv_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
@@ -229,6 +274,7 @@ effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int,
      n)));
 
 // Child process: redirect stdout/stderr to /dev/null
+/// Redirect stdin, stdout, and stderr to /dev/null in child.
 effect(openat, proc, close, mmap) fn xsv_redirect_null() -> int =
   let dnp = xsv_mmap_rw(32) in let _dn = s_devnull(dnp) in
   let dn = xsv_open_wo(dnp) in
@@ -237,6 +283,7 @@ effect(openat, proc, close, mmap) fn xsv_redirect_null() -> int =
   dn > 2 ? xsv_close(dn) : 0;
 
 // Child process: execve xray run -test -config <cfg>
+/// Run xray config test command inside forked child process.
 effect(openat, proc, close, mmap) fn xsv_child_xray(cfg:int) -> int =
   let _rn = xsv_redirect_null() in
   let bin = xsv_mmap_rw(64) in let _b = s_xray_bin(bin) in
@@ -256,6 +303,7 @@ effect(openat, proc, close, mmap) fn xsv_child_xray(cfg:int) -> int =
   let _ex = xsv_execve(bin, argv, envp) in
   xsv_exit(127);
 
+/// Fork and run xray -test against config path cfg.
 effect(openat, proc, close, mmap) fn xsv_run_xray_test(cfg:int) -> int =
   let pid = xsv_fork() in
   pid < 0 ? 2 :
@@ -264,6 +312,7 @@ effect(openat, proc, close, mmap) fn xsv_run_xray_test(cfg:int) -> int =
    let _w = xsv_wait4(pid, st) in
    xsv_exit_from_status(xsv_i32(st, 0)));
 
+/// Iteration step validating one indexed SOCKS pool shard config.
 effect(openat, fstat, proc, read, write, close, mmap) fn xsv_verify_shard_step(rc:int, idx:int) -> int =
   rc != 0 ? rc :
   (let sp = xsv_mmap_rw(96) in
@@ -272,12 +321,14 @@ effect(openat, fstat, proc, read, write, close, mmap) fn xsv_verify_shard_step(r
    (let xr = xsv_run_xray_test(sp) in
     xr != 0 ? (let _ = say_fail(2) in 1) : 0));
 
+/// Print OK verification summary with validated shard count.
 effect(write, mmap) fn xsv_print_ok(count:int) -> int =
   let _p1 = say_ok_pre(1) in
   let _p2 = xsv_write_uint(1, count) in
   let _p3 = say_ok_post(1) in
   (_p1 + _p2 + _p3) & 0;
 
+/// Verify manifest JSON contains required schema and shards keys.
 effect(openat, fstat, proc, read, write, close, mmap) fn xsv_check_manifest_hdr(buf:int, n:int) -> int =
   let ks = xsv_mmap_rw(32) in let _ks = s_k_schema(ks) in
   let kd = xsv_mmap_rw(32) in let _kd = s_k_shards(kd) in
@@ -287,6 +338,7 @@ effect(openat, fstat, proc, read, write, close, mmap) fn xsv_check_manifest_hdr(
   let count = xsv_json_uint(buf, n, kc, 8) in
   (schema != 1 || shards != 8 || count <= 0) ? (0 - 1) : count;
 
+/// Load pool manifest and verify every shard config via xray.
 effect(openat, fstat, proc, read, write, close, mmap) fn xsv_verify_all() -> int =
   let mp = xsv_mmap_rw(96) in let _m = s_manifest(mp) in
   let buf = xsv_mmap_rw(262144) in
@@ -297,6 +349,7 @@ effect(openat, fstat, proc, read, write, close, mmap) fn xsv_verify_all() -> int
    (let rc = iterate(xsv_verify_shard_step, 8, 0) in
     rc != 0 ? rc : xsv_print_ok(count)));
 
+/// Run built-in manifest header and path builder self-tests.
 effect(openat, fstat, read, write, close, mmap) fn xsv_selftest() -> int =
   let okb = xsv_mmap_rw(128) in let okl = s_sample_ok(okb) in
   let badb = xsv_mmap_rw(128) in let badl = s_sample_bad(badb) in
@@ -318,6 +371,7 @@ effect(openat, fstat, read, write, close, mmap) fn xsv_selftest() -> int =
   let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   ok == 8 ? (let _ = say_pass(1) in 0) : (let _ = say_fail(2) in 1);
 
+/// Entry point dispatching --selftest or --verify mode.
 effect(openat, fstat, proc, read, write, close, mmap) fn main() -> int =
   let ac = cli_argc() in
   ac == 1 ? xsv_verify_all() :

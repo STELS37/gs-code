@@ -1,22 +1,31 @@
 // Shared zero-libc helpers for integration/pkg-cli-gs/{gs_pkg_cli,pkg-evo,pkg-work}.gs (salt=92901)
 import "std/slice.gs"
 
+/// Open path read-only with O_NOFOLLOW semantics.
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 
+/// Open directory path read-only with O_DIRECTORY.
 effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
 
+/// Read directory entries into buffer via getdents64 syscall.
 effect(openat) fn fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
 
+/// Invoke fstat syscall on open file descriptor fd.
 effect(fstat) fn fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 
+/// Read up to n bytes from fd into buf.
 effect(read) fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 
+/// Write up to n bytes from buf to fd.
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
+/// Close open file descriptor fd.
 effect(close) fn fx_close(fd:int) -> int = sys_close(fd);
 
+/// Replace process image with executable at path p.
 effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 
+/// Terminate process immediately with exit code c.
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 /// Checks whether ws.
@@ -844,6 +853,7 @@ fn cmd_selftest(b:int) -> int =
     )
   );
 
+/// Remove file entry at path p via unlinkat syscall.
 effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 // --- Shared evj writer helpers (salt=102801) ---

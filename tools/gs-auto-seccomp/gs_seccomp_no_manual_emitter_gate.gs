@@ -12,6 +12,7 @@
 
 import "seccomp_gate_common.gs";
 
+/// Iteration step locating the next colon delimiter in buffer.
 effect(mmap) fn find_colon_s(pos:int, i:int, ctx:int) -> int =
   let tot = g32(ctx, 0) in
   pos >= tot ? tot : (
@@ -19,17 +20,20 @@ effect(mmap) fn find_colon_s(pos:int, i:int, ctx:int) -> int =
     (ch == 58 || ch == 10) ? pos : pos + 1 + (i & 0)
   );
 
+/// Iteration step locating the next newline delimiter in buffer.
 effect(mmap) fn find_nl_s(pos:int, i:int, ctx:int) -> int =
   let tot = g32(ctx, 0) in
   pos >= tot ? tot : (
     ub(ctx + 64, pos) == 10 ? pos : pos + 1 + (i & 0)
   );
 
+/// Iteration step updating FNV hash over one path byte.
 effect(mmap) fn fnv_s(h:int, i:int, ctx:int) -> int =
   let off = g32(ctx, 4) in
   let ch = ub(ctx + 64, off + i) in
   ((h ^ ch) * 16777619) & 4294967295;
 
+/// Return 1 if file hash and length match the seccomp allowlist.
 effect(mmap) fn is_allowed(h:int, plen:int) -> int =
   // canonical: tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs
   (h == 330488287 && plen == 53) ? 1 :
@@ -37,6 +41,7 @@ effect(mmap) fn is_allowed(h:int, plen:int) -> int =
   (h == 42666415 && plen == 62) ? 1 :
   0;
 
+/// Iteration step scanning grep-style lines for manual emitters.
 effect(mmap) fn scan_s(st:int, i:int, ctx:int) -> int =
   let pos = st >> 1 in
   let bad = st & 1 in
@@ -54,6 +59,7 @@ effect(mmap) fn scan_s(st:int, i:int, ctx:int) -> int =
     (npos << 1) | nbad | (i & 0)
   );
 
+/// Entry point enforcing zero unapproved manual seccomp emitters.
 effect(read, fs_ro, write, mmap, exit_group) fn main() -> int =
   let ctx = sys_mmap_rw(65600) in
   let b = ctx + 64 in

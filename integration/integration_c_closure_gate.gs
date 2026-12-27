@@ -9,13 +9,21 @@
 //   8192..    : static NUL-terminated paths and messages
 
 import "std/slice.gs"
+/// Open path read-only with O_NOFOLLOW semantics.
 effect(openat) fn w27_iccl_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Read up to n bytes from fd into buf.
 effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write up to n bytes from buf to fd.
 effect(write)  fn w27_iccl_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close open file descriptor fd.
 effect(close)  fn w27_iccl_fx_close(fd:int) -> int = sys_close(fd);
+/// Fork a child process and return pid or 0.
 effect(proc)   fn w27_iccl_fx_fork() -> int = sys_fork();
+/// Replace process image with executable at path p.
 effect(proc)   fn w27_iccl_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Wait for child process pid and store status in st.
 effect(proc)   fn w27_iccl_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+/// Terminate process immediately with exit code c.
 effect(exit_group) fn w27_iccl_fx_exit(c:int) -> int = sys_exit(c);
 
 /// Populates static path and message literals in arena buffer b.
