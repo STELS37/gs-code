@@ -136,8 +136,10 @@ fn init_ext_1(p:int) -> int = buf_set_u64(p, 1296, 7362652524935392557) + buf_se
 fn init_ext_2(p:int) -> int = buf_set_u64(p, 1312, 3275074807475827759) + buf_set_u64(p, 1320, 7310027691119180147) + buf_set_u64(p, 1328, 8315665180728324653) + buf_set_u64(p, 1336, 8679613395162458159) + buf_set_byte(p, 1344, 116) + buf_set_byte(p, 1345, 0);
 /// Initializes extended script pool byte chunk 3 inside buffer p.
 fn init_ext_3(p:int) -> int = buf_set_u64(p, 1360, 3275074807475827759) + buf_set_u64(p, 1368, 7310027691119180147) + buf_set_u64(p, 1376, 8315665180728324653) + buf_set_u64(p, 1384, 8315666241553003311) + buf_set_byte(p, 1392, 115) + buf_set_byte(p, 1393, 114) + buf_set_byte(p, 1394, 0);
+/// Initializes extended script pool byte chunk 4 (missing-sibling diagnostic) inside buffer p.
+fn init_ext_4(p:int) -> int = buf_set_u64(p, 1408, 6076285368299115335) + buf_set_u64(p, 1416, 5498971365107389007) + buf_set_u64(p, 1424, 7596763658462512701) + buf_set_u64(p, 1432, 7434947549278598003) + buf_set_u64(p, 1440, 3415250668475329907) + buf_set_u64(p, 1448, 8313490324164141411) + buf_set_u64(p, 1456, 6874026229271588217) + buf_set_u64(p, 1464, 749405569830576483) + buf_set_byte(p, 1472, 0);
 /// Populates the complete embedded script pool inside buffer p.
-fn w21_d61411_init_pool(p:int) -> int = w21_d61411_init_g_0(p) + w21_d61411_init_g_1(p) + w21_d61411_init_g_2(p) + init_ext_0(p) + init_ext_1(p) + init_ext_2(p) + init_ext_3(p);
+fn w21_d61411_init_pool(p:int) -> int = w21_d61411_init_g_0(p) + w21_d61411_init_g_1(p) + w21_d61411_init_g_2(p) + init_ext_0(p) + init_ext_1(p) + init_ext_2(p) + init_ext_3(p) + init_ext_4(p);
 
 /// Extracts the snapshot SHA-256 hex digest from command output in ctx into dst.
 fn extract_snap_sha(ctx:int, dst:int) -> int =
@@ -231,7 +233,10 @@ fn main(argc_dummy:int) -> int =
   let s2_prev = mem + 131456 in
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 16384) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) + buf_set_u64(ctx, 152, envp0) in
   let uenv = buf_set_u64(envp, 0, pool + 16) + buf_set_u64(envp, 8, 0) + buf_set_u64(envp0, 0, 0) in
-  let rm0 = rm_tmp(ctx + (uc + uenv) * 0) in
+  let fd_cas = sys_openat(0 - 100, pool + 82 + (uc + uenv) * 0, 131072, 0) in
+  fd_cas < 0 ? bslice_fail_msg(pool + 1408, 1) :
+  let cl_cas = sys_close(fd_cas) in
+  let rm0 = rm_tmp(ctx + cl_cas * 0) in
   let mk = sys_mkdir(pool + 210 + rm0 * 0, 493) in
   let ui = buf_set_u64(argv, 0, pool + 82 + mk * 0) + buf_set_u64(argv, 8, pool + 449) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, 0) + buf_set_u64(ctx, 88, envp0) in
   let r_in = bslice_run_ctx_full(ctx + ui * 0) in
