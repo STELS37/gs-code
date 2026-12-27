@@ -88,7 +88,6 @@ effect(mmap, write) fn emit_int(b:int, v:int) -> int =
   );
 
 /// Returns 1 if byte c is ASCII whitespace, else 0.
-effect(pure) fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 /// Returns 1 if byte c is an identifier character.
 effect(pure) fn is_ident(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
@@ -97,7 +96,7 @@ effect(pure) fn is_ident(c:int) -> int =
 effect(mmap) fn skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_ws(gb(b, 3407872 + p)) == 1) ? gslw16_b_wr64(b, 200, p + 1) : b;
+  (p < e && bslice_is_hws(gb(b, 3407872 + p)) == 1) ? gslw16_b_wr64(b, 200, p + 1) : b;
 
 /// Skips leading ASCII whitespace starting at pos.
 effect(mmap) fn skip_ws(b:int, p:int, e:int) -> int =
@@ -1574,7 +1573,7 @@ effect(mmap) fn idfs_ws_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 104056) in
   let lim = buf_u64(b, 104064) in
   (done == 1 || pos >= lim) ? b : (
-    is_ws(gb(b, pos)) == 1 ? gslw16_b_wr64(b, 104056, pos + 1) : gslw16_b_wr64(b, 104072, 1)
+    bslice_is_hws(gb(b, pos)) == 1 ? gslw16_b_wr64(b, 104056, pos + 1) : gslw16_b_wr64(b, 104072, 1)
   );
 
 /// Skips leading spaces and tabs in DFS import scanning.

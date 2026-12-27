@@ -8,9 +8,6 @@ import "std/slice.gs"
 /// Returns 1 if byte c is any ASCII whitespace character including newline.
 
 /// Returns 1 if byte c is horizontal whitespace (space or tab).
-fn is_hws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// Returns 1 if byte c is an ASCII letter or underscore.
 
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
@@ -309,33 +306,33 @@ fn register_fn_sig(b:int, len:int) -> int =
 fn match_kw_law(b:int, off:int, len:int) -> int =
   (len >= 4 &&
    buf_byte(b, off) == 108 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 119 &&
-   is_hws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
+   bslice_is_hws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) equals the keyword "fn".
 fn match_kw_fn(b:int, off:int, len:int) -> int =
   (len >= 3 &&
    buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 110 &&
-   is_hws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
+   bslice_is_hws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) equals the keyword "node".
 fn match_kw_node(b:int, off:int, len:int) -> int =
   (len >= 5 &&
    buf_byte(b, off) == 110 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 100 && buf_byte(b, off + 3) == 101 &&
-   (buf_byte(b, off + 4) == 40 || is_hws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
+   (buf_byte(b, off + 4) == 40 || bslice_is_hws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) equals the keyword "effect".
 fn match_kw_effect(b:int, off:int, len:int) -> int =
   (len >= 7 &&
    buf_byte(b, off) == 101 && buf_byte(b, off + 1) == 102 && buf_byte(b, off + 2) == 102 &&
    buf_byte(b, off + 3) == 101 && buf_byte(b, off + 4) == 99 && buf_byte(b, off + 5) == 116 &&
-   (buf_byte(b, off + 6) == 40 || is_hws(buf_byte(b, off + 6)) == 1)) ? 1 : 0;
+   (buf_byte(b, off + 6) == 40 || bslice_is_hws(buf_byte(b, off + 6)) == 1)) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) equals the keyword "import".
 fn match_kw_import(b:int, off:int, len:int) -> int =
   (len >= 7 &&
    buf_byte(b, off) == 105 && buf_byte(b, off + 1) == 109 && buf_byte(b, off + 2) == 112 &&
    buf_byte(b, off + 3) == 111 && buf_byte(b, off + 4) == 114 && buf_byte(b, off + 5) == 116 &&
-   is_hws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
+   bslice_is_hws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) matches a 5-character keyword followed by colon.
 fn match_kw5_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =

@@ -185,8 +185,6 @@ fn ghyg_ends_gs(p:int) -> int =
   end3(p, n, 46, 103, 115);
 
 /// Return 1 if byte is ASCII horizontal whitespace.
-fn ghyg_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// Return 1 if byte before position is word boundary.
 fn ghyg_wb_before(buf:int, i:int) -> int =
   i <= 0 ? 1 : (ghyg_is_word(ub(buf, i - 1)) == 0 ? 1 : 0);
@@ -269,7 +267,7 @@ fn ghyg_pqc_step(acc:int, i:int, st:int) -> int =
   let lstate = w24_rob_sget(st, 21) in
   lstate == 2 ? acc :
   (lstate == 0 && w24_rob_sget(st, 22) == 1) ? (
-    ghyg_is_ws(c) == 1 ? acc :
+    bslice_is_hws(c) == 1 ? acc :
     (c == 47 && i + 1 < n && ub(buf, i + 1) == 47) ? (let u = w34_rob_sset(st, 21, 2) in acc + (u & 0)) :
     (let u = w34_rob_sset(st, 21, 1) in
      (ghyg_pqc_tok_at(buf, i, n) == 1 ? (acc + 1) : acc) + (u & 0))
@@ -2475,12 +2473,9 @@ fn gga_is_keep_arg(p:int) -> int =
   (buf_u64(p, 0) == 7434722140654087469 && buf_u64(p, 8) == 8028075772644519525 && ub(p, 16) == 110 && ub(p, 17) == 115 && ub(p, 18) == 0) ? 1 : 0;
 
 /// True iff byte is lowercase ASCII hex digit [0-9a-f].
-fn gga_is_hex_lower(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 /// Verify next byte of a 40-character lowercase hex SHA-1 digest.
 effect(mmap) fn gga_sha40_step(ok:int, i:int, p:int) -> int =
-  ok == 0 ? 0 : gga_is_hex_lower(ub(p, i));
+  ok == 0 ? 0 : bslice_is_hex_lower(ub(p, i));
 
 /// True iff name has length 40 and all bytes are [0-9a-f].
 effect(mmap) fn gga_is_sha40(p:int, nlen:int) -> int =

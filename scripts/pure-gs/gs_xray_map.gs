@@ -9,9 +9,6 @@ import "std/slice.gs"
 
 
 /// W29 xray map is ws (c) -> int.
-fn w29_xray_map_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// W29 xray map is alpha (c) -> int.
 
 /// W21 2dc03c is alnum (c) -> int.
@@ -204,7 +201,7 @@ fn trim_s_step(acc:int, k:int, b:int) -> int =
   let p = acc % 4194304 in
   done == 1 ? acc :
   let e = bslice_get_u32_le(b, 448) in
-  (p < e && w29_xray_map_is_ws(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
+  (p < e && bslice_is_hws(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
 
 /// W22 gs xray map 2dc03c trim s (b, s, e) -> int.
 fn w22_gs_xray_map_2dc03c_trim_s(b:int, s:int, e:int) -> int =
@@ -217,7 +214,7 @@ fn trim_e_step(acc:int, k:int, b:int) -> int =
   let e = acc % 4194304 in
   done == 1 ? acc :
   let s = bslice_get_u32_le(b, 448) in
-  (e > s && w29_xray_map_is_ws(buf_byte(b, e - 1)) == 1) ? (e - 1) : (4194304 + e);
+  (e > s && bslice_is_hws(buf_byte(b, e - 1)) == 1) ? (e - 1) : (4194304 + e);
 
 /// Trim e (b, s, e) -> int.
 fn trim_e(b:int, s:int, e:int) -> int =
@@ -387,12 +384,12 @@ fn find_body_eq(b:int, s:int, e:int) -> int =
 // Returns kind (0..4) or -1
 /// Parse blk kind (b, s, e) -> int.
 fn parse_blk_kind(b:int, s:int, e:int) -> int =
-  (kw_at(b, s, e, 5, 8) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 8)) == 1) ? 0 :
-  (kw_at(b, s, e, 1, 4) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 4)) == 1) ? 1 :
-  (kw_at(b, s, e, 2, 6) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 6)) == 1) ? 2 :
-  (kw_at(b, s, e, 3, 4) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 4)) == 1) ? 2 :
-  (kw_at(b, s, e, 4, 7) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 7)) == 1) ? 3 :
-  (kw_at(b, s, e, 6, 3) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 3)) == 1) ? 4 :
+  (kw_at(b, s, e, 5, 8) == 1 && bslice_is_hws(buf_byte(b, s + 8)) == 1) ? 0 :
+  (kw_at(b, s, e, 1, 4) == 1 && bslice_is_hws(buf_byte(b, s + 4)) == 1) ? 1 :
+  (kw_at(b, s, e, 2, 6) == 1 && bslice_is_hws(buf_byte(b, s + 6)) == 1) ? 2 :
+  (kw_at(b, s, e, 3, 4) == 1 && bslice_is_hws(buf_byte(b, s + 4)) == 1) ? 2 :
+  (kw_at(b, s, e, 4, 7) == 1 && bslice_is_hws(buf_byte(b, s + 7)) == 1) ? 3 :
+  (kw_at(b, s, e, 6, 3) == 1 && bslice_is_hws(buf_byte(b, s + 3)) == 1) ? 4 :
   (0 - 1);
 
 /// Parse blk kw len (b, s, e) -> int.
@@ -475,7 +472,7 @@ fn try_eff_line(b:int, s:int, e:int) -> int =
     let u1 = bslice_put_u32_le(b, 344, rp - (p + 1)) in
     1 + (u0 + u1) * 0
   ) :
-  (kw_at(b, after, e, 9, 2) == 1 && w29_xray_map_is_ws(buf_byte(b, after + 2)) == 1) ? (
+  (kw_at(b, after, e, 9, 2) == 1 && bslice_is_hws(buf_byte(b, after + 2)) == 1) ? (
     let io = w22_gs_xray_map_2dc03c_str_intern(b, p + 1, rp - (p + 1)) in
     let u0 = bslice_put_u32_le(b, 340, io) in
     let u1 = bslice_put_u32_le(b, 344, rp - (p + 1)) in
@@ -574,7 +571,7 @@ fn w21_2dc03c_process_line(b:int, raw_s:int, raw_e:int) -> int =
   let er = try_eff_line(b, s1, e) in
   er == 1 ? (u * 0) :
   let s2 = er == 2 ? bslice_get_u32_le(b, 352) : s1 in
-  (kw_at(b, s2, e, 9, 2) == 1 && w29_xray_map_is_ws(buf_byte(b, s2 + 2)) == 1) ?
+  (kw_at(b, s2, e, 9, 2) == 1 && bslice_is_hws(buf_byte(b, s2 + 2)) == 1) ?
     handle_fn_decl(b, s2, e) :
     handle_fn_cont(b, s2, e);
 

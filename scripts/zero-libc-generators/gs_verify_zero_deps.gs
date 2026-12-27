@@ -23,7 +23,6 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 /// Return 1 if byte is horizontal whitespace (space, tab, CR).
-fn is_sp(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 /// Return 1 if byte can start a JavaScript identifier.
 fn w21_0ab9d6_is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 64 || c == 95) ? 1 : 0;
 /// Return 1 if byte is valid inside an import specifier.
@@ -170,7 +169,7 @@ fn skip_sp_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
   p >= lim ? acc :
-  (is_sp(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
+  (bslice_is_hws(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
 
 effect(mmap)
 /// Iteration step locating closing quote of a string literal.
@@ -269,7 +268,7 @@ fn scan_byte_step(acc:int, i:int, b:int) -> int =
   pos >= fl ? acc :
   let p = 1048576 + pos in
   let ch = buf_byte(b, p) in
-  let _st = (at_bol == 1 && (ch == 105 || ch == 101 || is_sp(ch) == 1)) ?
+  let _st = (at_bol == 1 && (ch == 105 || ch == 101 || bslice_is_hws(ch) == 1)) ?
     check_static_at(b, pos, fl) : 0 in
   let _dy = (ch == 105 || ch == 114 || ch == 95) ?
     (let pl = match_dyn_pfx_len(b, p, 1048576 + fl) in

@@ -14,9 +14,6 @@ fn wr_u16(b:int, off:int, v:int) -> int =
 
 
 /// Returns 1 if byte c is ASCII whitespace.
-fn w29_impact_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// Returns 1 if byte c is an ASCII letter or underscore.
 
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
@@ -61,7 +58,7 @@ fn w22_gs_impact_197516_skip_ws_step(acc:int, k:int, b:int) -> int =
   let p = acc % 1048576 in
   done == 1 ? acc :
   let e = bslice_get_u32_le(b, 448) in
-  (p < e && w29_impact_is_ws(buf_byte(b, 65536 + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < e && bslice_is_hws(buf_byte(b, 65536 + p)) == 1) ? (p + 1) : (1048576 + p);
 
 /// Skips leading whitespace in buffer range [p, e).
 fn w22_gs_impact_197516_skip_ws(b:int, p:int, e:int) -> int =
@@ -74,7 +71,7 @@ fn trim_end_step(acc:int, k:int, b:int) -> int =
   let e = acc % 1048576 in
   done == 1 ? acc :
   let s = bslice_get_u32_le(b, 448) in
-  (e > s && w29_impact_is_ws(buf_byte(b, 65536 + e - 1)) == 1) ? (e - 1) : (1048576 + e);
+  (e > s && bslice_is_hws(buf_byte(b, 65536 + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
 /// Trims trailing whitespace in buffer range [s, e).
 fn trim_end_ws(b:int, s:int, e:int) -> int =
@@ -273,7 +270,7 @@ fn apply_pending_eff(b:int, fi:int) -> int =
 /// Returns 1 if slice [p, e) equals the keyword "law".
 fn is_kw_law(b:int, p:int, e:int) -> int =
   (p + 4 <= e && buf_byte(b, 65536 + p) == 108 && buf_byte(b, 65536 + p + 1) == 97 &&
-   buf_byte(b, 65536 + p + 2) == 119 && w29_impact_is_ws(buf_byte(b, 65536 + p + 3)) == 1) ? 1 : 0;
+   buf_byte(b, 65536 + p + 2) == 119 && bslice_is_hws(buf_byte(b, 65536 + p + 3)) == 1) ? 1 : 0;
 
 /// Returns 1 if slice [p, e) equals the keyword "effect".
 fn is_kw_effect(b:int, p:int, e:int) -> int =
@@ -284,7 +281,7 @@ fn is_kw_effect(b:int, p:int, e:int) -> int =
 /// Returns 1 if slice [p, e) equals the keyword "fn".
 fn is_kw_fn(b:int, p:int, e:int) -> int =
   (p + 3 <= e && buf_byte(b, 65536 + p) == 102 && buf_byte(b, 65536 + p + 1) == 110 &&
-   w29_impact_is_ws(buf_byte(b, 65536 + p + 2)) == 1) ? 1 : 0;
+   bslice_is_hws(buf_byte(b, 65536 + p + 2)) == 1) ? 1 : 0;
 
 /// Registers a function symbol entry with body bounds [nr, e) in buffer b.
 fn fn_add(b:int, s:int, len:int, nr:int, e:int) -> int =

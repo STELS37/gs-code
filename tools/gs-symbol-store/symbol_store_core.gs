@@ -137,9 +137,6 @@ fn ssc18_is_ident_start(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 
 /// Check whether a byte is ASCII whitespace.
-fn ssc18_is_space(c:int) -> int =
-  (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 // String helpers using b+off (NUL-terminated)
 /// Advance one byte while measuring a NUL-terminated string.
 effect(mmap) fn ssc18_slen_step(b:int, i:int) -> int =
@@ -648,7 +645,7 @@ effect(mmap) fn trim_right_step(b:int, _k:int) -> int =
   let eff = buf_u64(b, 208) in
   let ls = buf_u64(b, 192) in
   let base = buf_u64(b, 480) in
-  let z = (eff > ls && ssc18_is_space(buf_byte(b, base + eff - 1)) != 0) ? (buf_set_u64(b, 208, eff - 1) & 0) : 0 in
+  let z = (eff > ls && bslice_is_hws(buf_byte(b, base + eff - 1)) != 0) ? (buf_set_u64(b, 208, eff - 1) & 0) : 0 in
   b;
 
 /// Check whether a source line ends with a semicolon.
@@ -681,7 +678,7 @@ effect(mmap) fn fn_space_step(b:int, _k:int) -> int =
   let p = buf_u64(b, 224) in
   let le = buf_u64(b, 200) in
   let base = buf_u64(b, 480) in
-  let z = (p < le && ssc18_is_space(buf_byte(b, base + p)) != 0) ? (buf_set_u64(b, 224, p + 1) & 0) : 0 in
+  let z = (p < le && bslice_is_hws(buf_byte(b, base + p)) != 0) ? (buf_set_u64(b, 224, p + 1) & 0) : 0 in
   b;
 
 /// Parse whether a source line declares a GS function.

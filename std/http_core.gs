@@ -21,9 +21,6 @@ fn std_http_srv_valid_route_id(id:int) -> int =
 // Zero-copy HTTP/1.1 framing & RFC 9112 request-smuggling checks built on std/slice.
 
 /// [HTTP core] std http lower. Params: (c). Returns: int (negative/non-zero signals contract error).
-fn std_http_lower(c:int) -> int =
-  (c >= 65 && c <= 90) ? (c + 32) : c;
-
 /// [HTTP core] std http value char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_http_value_char(c:int) -> int =
   (c == 9 || (c >= 32 && c <= 255 && c != 127)) ? 1 : 0;
@@ -302,21 +299,21 @@ fn h1_parse_u32(s:ints, from:int, to:int, dst:int) -> ints =
 
 /// [HTTP core] h1 eq ci 4. Params: (s, off, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_4(s:ints, off:int, a:int, b:int, c:int, d:int) -> int =
-  (std_http_lower(he_rb(s, off)) == a && std_http_lower(he_rb(s, off + 1)) == b &&
-   std_http_lower(he_rb(s, off + 2)) == c && std_http_lower(he_rb(s, off + 3)) == d) ? 1 : 0;
+  (bslice_to_lower(he_rb(s, off)) == a && bslice_to_lower(he_rb(s, off + 1)) == b &&
+   bslice_to_lower(he_rb(s, off + 2)) == c && bslice_to_lower(he_rb(s, off + 3)) == d) ? 1 : 0;
 
 /// [HTTP core] h1 eq ci chunked. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_chunked(s:ints, off:int, len:int) -> int =
   (len != 7) ? 0 :
   (h1_eq_ci_4(s, off, 99, 104, 117, 110) == 1 &&
-   std_http_lower(he_rb(s, off + 4)) == 107 &&
-   std_http_lower(he_rb(s, off + 5)) == 101 &&
-   std_http_lower(he_rb(s, off + 6)) == 100) ? 1 : 0;
+   bslice_to_lower(he_rb(s, off + 4)) == 107 &&
+   bslice_to_lower(he_rb(s, off + 5)) == 101 &&
+   bslice_to_lower(he_rb(s, off + 6)) == 100) ? 1 : 0;
 
 /// [HTTP core] h1 eq ci close. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_close(s:ints, off:int, len:int) -> int =
   (len != 5) ? 0 :
-  (h1_eq_ci_4(s, off, 99, 108, 111, 115) == 1 && std_http_lower(he_rb(s, off + 4)) == 101) ? 1 : 0;
+  (h1_eq_ci_4(s, off, 99, 108, 111, 115) == 1 && bslice_to_lower(he_rb(s, off + 4)) == 101) ? 1 : 0;
 
 /// [HTTP core] h1 eq ci keepalive. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_keepalive(s:ints, off:int, len:int) -> int =
@@ -324,14 +321,14 @@ fn h1_eq_ci_keepalive(s:ints, off:int, len:int) -> int =
   (h1_eq_ci_4(s, off, 107, 101, 101, 112) == 1 &&
    he_rb(s, off + 4) == 45 &&
    h1_eq_ci_4(s, off + 5, 97, 108, 105, 118) == 1 &&
-   std_http_lower(he_rb(s, off + 9)) == 101) ? 1 : 0;
+   bslice_to_lower(he_rb(s, off + 9)) == 101) ? 1 : 0;
 
 /// [HTTP core] h1 eq ci ws. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_ws(s:ints, off:int, len:int) -> int =
   (len != 9) ? 0 :
   (h1_eq_ci_4(s, off, 119, 101, 98, 115) == 1 &&
    h1_eq_ci_4(s, off + 4, 111, 99, 107, 101) == 1 &&
-   std_http_lower(he_rb(s, off + 8)) == 116) ? 1 : 0;
+   bslice_to_lower(he_rb(s, off + 8)) == 116) ? 1 : 0;
 
 // Classify header name: 1=Host, 2=Content-Length, 3=Transfer-Encoding, 4=Connection, 5=Upgrade, 0=other
 /// [HTTP core] h1 name kind. Params: (s, from, len). Returns: int (negative/non-zero signals contract error).
@@ -340,8 +337,8 @@ fn h1_name_kind(s:ints, from:int, len:int) -> int =
   (len == 14 && h1_eq_ci_4(s, from, 99, 111, 110, 116) == 1 &&
    h1_eq_ci_4(s, from + 4, 101, 110, 116, 45) == 1 &&
    h1_eq_ci_4(s, from + 8, 108, 101, 110, 103) == 1 &&
-   std_http_lower(he_rb(s, from + 12)) == 116 &&
-   std_http_lower(he_rb(s, from + 13)) == 104) ? 2 :
+   bslice_to_lower(he_rb(s, from + 12)) == 116 &&
+   bslice_to_lower(he_rb(s, from + 13)) == 104) ? 2 :
   (len == 17 && h1_eq_ci_4(s, from, 116, 114, 97, 110) == 1 &&
    h1_eq_ci_4(s, from + 4, 115, 102, 101, 114) == 1 &&
    he_rb(s, from + 8) == 45 &&
@@ -349,12 +346,12 @@ fn h1_name_kind(s:ints, from:int, len:int) -> int =
    h1_eq_ci_4(s, from + 13, 100, 105, 110, 103) == 1) ? 3 :
   (len == 10 && h1_eq_ci_4(s, from, 99, 111, 110, 110) == 1 &&
    h1_eq_ci_4(s, from + 4, 101, 99, 116, 105) == 1 &&
-   std_http_lower(he_rb(s, from + 8)) == 111 &&
-   std_http_lower(he_rb(s, from + 9)) == 110) ? 4 :
+   bslice_to_lower(he_rb(s, from + 8)) == 111 &&
+   bslice_to_lower(he_rb(s, from + 9)) == 110) ? 4 :
   (len == 7 && h1_eq_ci_4(s, from, 117, 112, 103, 114) == 1 &&
-   std_http_lower(he_rb(s, from + 4)) == 97 &&
-   std_http_lower(he_rb(s, from + 5)) == 100 &&
-   std_http_lower(he_rb(s, from + 6)) == 101) ? 5 : 0;
+   bslice_to_lower(he_rb(s, from + 4)) == 97 &&
+   bslice_to_lower(he_rb(s, from + 5)) == 100 &&
+   bslice_to_lower(he_rb(s, from + 6)) == 101) ? 5 : 0;
 
 /// [HTTP core] h1 chk tchar step. Params: (s, i, from, dst). Returns: ints (fail-closed on invalid input).
 fn h1_chk_tchar_step(s:ints, i:int, from:int, dst:int) -> ints =

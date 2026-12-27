@@ -407,9 +407,8 @@ fn find_slice(m:int, h:int) -> int =
 fn w28_sttb_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is digit.
 /// Surface-to-TIR bridge helper: is id0.
-fn w28_sttb_is_id0(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is id.
-fn w28_sttb_is_id(c:int) -> int = (w28_sttb_is_id0(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
+fn w28_sttb_is_id(c:int) -> int = (bslice_is_alpha_us(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: skip line s.
@@ -471,7 +470,7 @@ effect(mmap)
 fn w28_sttb_read_id(m:int) -> int =
   let _0 = w28_sttb_skip_ws(m) in
   let s = w28_sttb_st_g(m, 8) in
-  (s >= w28_sttb_st_g(m, 0) || w28_sttb_is_id0(w28_sttb_ub(m, s)) == 0) ? (
+  (s >= w28_sttb_st_g(m, 0) || bslice_is_alpha_us(w28_sttb_ub(m, s)) == 0) ? (
     let _1 = w28_sttb_st_s(m, 88, s) + w28_sttb_st_s(m, 96, 0) in 0 + _1
   ) : (
     let _1 = iterate(w28_sttb_read_id_s, 128, _0, m) in
@@ -834,7 +833,7 @@ fn parse_str_eq_arg(m:int, tmp_slot:int) -> int =
     let l = read_str_lit_pack(m, tmp_slot) in
     (l < 0 || w28_sttb_st_g(m, 24) != 0) ? 0 : tmp_slot
   ) :
-  (w28_sttb_is_id0(c) != 0) ? (
+  (bslice_is_alpha_us(c) != 0) ? (
     let _l = w28_sttb_read_id(m) in
     let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
     let vh = w28_sttb_hash_slice(m, m + s1, l1) in
@@ -897,7 +896,7 @@ fn parse_atom_only(m:int) -> int =
         (pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v)) & 0
       )
     ) :
-    (w28_sttb_is_id0(c) != 0) ? (
+    (bslice_is_alpha_us(c) != 0) ? (
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
@@ -1252,7 +1251,7 @@ fn parse_primary_atom(m:int) -> int =
         _0 & 0
       )
     ) :
-    (w28_sttb_is_id0(c) != 0) ? (
+    (bslice_is_alpha_us(c) != 0) ? (
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
@@ -1686,7 +1685,7 @@ fn try_parse_str_cmp(m:int) -> int =
       )
     )
   ) :
-  (w28_sttb_is_id0(c0) != 0) ? (
+  (bslice_is_alpha_us(c0) != 0) ? (
     let _l = w28_sttb_read_id(m) in
     let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
     let vh = w28_sttb_hash_slice(m, m + s1, l1) in
@@ -1795,7 +1794,7 @@ fn stmt_let(m:int) -> int =
           0 + ((_lv + _0 + _lt + _1 + _2 + _3 + _4) & 0)
         )
       ) :
-      (w28_sttb_is_id0(sc) != 0) ? (
+      (bslice_is_alpha_us(sc) != 0) ? (
         let _lr = w28_sttb_read_id(m) in
         let rs = w28_sttb_st_g(m, 88) in let rl = w28_sttb_st_g(m, 96) in
         let rvh = w28_sttb_hash_slice(m, m + rs, rl) in
@@ -1990,7 +1989,7 @@ fn stmt_close_brace(m:int) -> int =
     let _2 = w28_sttb_st_s(m, 176, d - 1) in
     let save_p = w28_sttb_st_g(m, 8) in
     let nc = w28_sttb_peek_c(m) in
-    (w28_sttb_is_id0(nc) != 0) ? (
+    (bslice_is_alpha_us(nc) != 0) ? (
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       (is_kw_else(m + s1, l1) != 0) ? (
@@ -2009,7 +2008,7 @@ fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
     let c = w28_sttb_peek_c(m) in
     (c == 0) ? (let _e = fail_err(m, 32) in 1) :
     (c == 125) ? stmt_close_brace(m) :
-    (w28_sttb_is_id0(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
+    (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
@@ -2070,7 +2069,7 @@ fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
     (c == 125) ? (let _0 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) in 1 + _0) :
-    (w28_sttb_is_id0(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
+    (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _lv = w28_sttb_read_id(m) in
       let vs = w28_sttb_st_g(m, 88) in let vl = w28_sttb_st_g(m, 96) in
       let val = (w28_sttb_peek_c(m) == 61) ? (
@@ -2110,7 +2109,7 @@ fn parse_struct_body_s(done:int, _i:int, m:int) -> int =
       let _0 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) + out_b2(m, 125, 10) in
       1 + (_0 & 0)
     ) :
-    (w28_sttb_is_id0(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
+    (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _lf = w28_sttb_read_id(m) in let fs = w28_sttb_st_g(m, 88) in let fl = w28_sttb_st_g(m, 96) in
       let _0 = w28_sttb_expect_c(m, 58) in
       let _lt = w28_sttb_read_id(m) in let ts = w28_sttb_st_g(m, 88) in let tl = w28_sttb_st_g(m, 96) in
@@ -2147,7 +2146,7 @@ fn w28_sttb_parse_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
     (c == 0) ? 1 :
-    (w28_sttb_is_id0(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
+    (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _l = w28_sttb_read_id(m) in
       let p1 = m + w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       (is_kw_enum(p1, l1) != 0) ? (parse_enum(m) & 0) :
@@ -2414,7 +2413,7 @@ effect(mmap)
 fn p2_read_id(m:int) -> int =
   let _0 = p2_skip_ws(m) in
   let s = p2_g(m, 88) in
-  (s >= p2_g(m, 96) || w28_sttb_is_id0(w28_sttb_ub(p2_g(m, 136), s)) == 0) ? (
+  (s >= p2_g(m, 96) || bslice_is_alpha_us(w28_sttb_ub(p2_g(m, 136), s)) == 0) ? (
     let _1 = p2_s(m, 104, s) + p2_s(m, 112, 0) in 0 + _1
   ) : (
     let _1 = iterate(p2_read_id_s, 128, _0, m) in
@@ -2792,7 +2791,7 @@ fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
   let b = p2_g(m, 136) in
   (done != 0 || p >= e) ? 1 : (
     let c = w28_sttb_ub(b, p) in
-    (w28_sttb_is_id0(c) != 0) ? (
+    (bslice_is_alpha_us(c) != 0) ? (
       let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46) ? 1 : 0 in
       let idl = p2_read_id(m) in
       let ioff = p2_g(m, 104) in
@@ -3062,7 +3061,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
       (w28_sttb_is_ws(c) != 0 && p2_g(m, 448) == 0) ? (
         p2_s(m, 88, p + 1) & 0
       ) :
-      (w28_sttb_is_id0(c) != 0) ? expand_id_tok(m, sp, cid) :
+      (bslice_is_alpha_us(c) != 0) ? expand_id_tok(m, sp, cid) :
       (c == 59) ? (
         let _0 = p2_s(m, 88, p + 1) in
         let is_ret = buf_u64(m + o_cstk() + sp * 64, 40) in

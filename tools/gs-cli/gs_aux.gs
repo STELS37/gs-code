@@ -571,8 +571,6 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_
 // --- Phase 5E: pure-GS infer-abi / is-cli / uses-kit ---
 
 /// Returns 1 if ASCII byte c is whitespace.
-effect(mmap) fn gax_ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// Returns 1 if ASCII byte c is an identifier character.
 effect(mmap) fn ga_is_idch(c:int) -> int = ((c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) || c==95) ? 1 : 0;
 
@@ -650,7 +648,7 @@ effect(mmap) fn gax_ga_abi_find_ch(ctx:int, buf:int, s:int, e:int, ch:int) -> in
 /// Skips one whitespace byte during ABI signature parsing.
 effect(mmap) fn gax_ga_abi_skip_ws_step(acc:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in let e = buf_u64(ctx, 8) in
-  acc >= e ? acc : (gax_ga_is_ws(buf_byte(buf, acc)) == 1 ? (acc + 1) : acc);
+  acc >= e ? acc : (bslice_is_hws(buf_byte(buf, acc)) == 1 ? (acc + 1) : acc);
 
 // Count params inside (ps..pe): sets ctx[24]=regions, ctx[32]=scalars, returns 1=ok 0=bad
 /// Parses one parameter type/name pair in ABI inference.
@@ -676,11 +674,11 @@ effect(mmap) fn gax_ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
 // Scan line [s..e) into state at st (0=solve_n, 8=solve_r, 16=solve_sc, 24=solve_rr, 32=main_n, 40=main_r, 48=main_sc, 56=main_rr, 64=err)
 /// Inspects one function signature line for ABI inference.
 effect(mmap) fn gax_ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
-  (e - s < 14 || buf_byte(buf,s)!=102 || buf_byte(buf,s+1)!=110 || gax_ga_is_ws(buf_byte(buf,s+2))==0) ? 0 : (
+  (e - s < 14 || buf_byte(buf,s)!=102 || buf_byte(buf,s+1)!=110 || bslice_is_hws(buf_byte(buf,s+2))==0) ? 0 : (
     let _p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, e) in
     let nm = iterate(gax_ga_abi_skip_ws_step, 16, s + 2 + (_p & 0), ctx+128) in
-    let is_s = (nm+4 < e && buf_byte(buf,nm)==115 && buf_byte(buf,nm+1)==111 && buf_byte(buf,nm+2)==108 && buf_byte(buf,nm+3)==118 && buf_byte(buf,nm+4)==101 && (buf_byte(buf,nm+5)==40 || gax_ga_is_ws(buf_byte(buf,nm+5))==1)) ? 1 : 0 in
-    let is_m = (nm+3 < e && buf_byte(buf,nm)==109 && buf_byte(buf,nm+1)==97 && buf_byte(buf,nm+2)==105 && buf_byte(buf,nm+3)==110 && (buf_byte(buf,nm+4)==40 || buf_byte(buf,nm+4)==95 || gax_ga_is_ws(buf_byte(buf,nm+4))==1)) ? 1 : 0 in
+    let is_s = (nm+4 < e && buf_byte(buf,nm)==115 && buf_byte(buf,nm+1)==111 && buf_byte(buf,nm+2)==108 && buf_byte(buf,nm+3)==118 && buf_byte(buf,nm+4)==101 && (buf_byte(buf,nm+5)==40 || bslice_is_hws(buf_byte(buf,nm+5))==1)) ? 1 : 0 in
+    let is_m = (nm+3 < e && buf_byte(buf,nm)==109 && buf_byte(buf,nm+1)==97 && buf_byte(buf,nm+2)==105 && buf_byte(buf,nm+3)==110 && (buf_byte(buf,nm+4)==40 || buf_byte(buf,nm+4)==95 || bslice_is_hws(buf_byte(buf,nm+4))==1)) ? 1 : 0 in
     (is_s == 0 && is_m == 0) ? 0 : (
       let lp = gax_ga_abi_find_ch(ctx+128, buf, nm, e, 40) in
       let rp = lp >= 0 ? gax_ga_abi_find_ch(ctx+128, buf, lp + 1, e, 41) : (0 - 1) in

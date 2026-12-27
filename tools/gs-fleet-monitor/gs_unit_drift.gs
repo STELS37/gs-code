@@ -62,9 +62,6 @@ effect(mmap, write) fn ud_emit_digit(tmp:int, d:int) -> int =
 
 // Copy literal string into buffer using 8-char chunks is verbose; write byte helper
 /// Returns 1 if the byte is ASCII whitespace.
-effect(mmap) fn ud_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13) ? 1 : 0;
-
 /// Compares one byte position between memory slice and literal.
 effect(mmap) fn ud_match_str_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
@@ -150,14 +147,14 @@ effect(mmap) fn ud_find_semi_step(found:int, i:int, ctx:int) -> int =
 effect(mmap) fn ud_ltrim_step(pos:int, i:int, ctx:int) -> int =
   let p = ud_get_u64(ctx, 0) in
   let lim = ud_get_u64(ctx, 8) in
-  pos < lim && ud_is_ws(buf_byte(p, pos)) == 1 ? (pos + 1) : pos;
+  pos < lim && bslice_is_hws(buf_byte(p, pos)) == 1 ? (pos + 1) : pos;
 
 // Trim trailing ws: returns new end
 /// Retreats end index past trailing whitespace.
 effect(mmap) fn ud_rtrim_step(ep:int, i:int, ctx:int) -> int =
   let p = ud_get_u64(ctx, 0) in
   let lo = ud_get_u64(ctx, 8) in
-  ep > lo && ud_is_ws(buf_byte(p, ep - 1)) == 1 ? (ep - 1) : ep;
+  ep > lo && bslice_is_hws(buf_byte(p, ep - 1)) == 1 ? (ep - 1) : ep;
 
 // Normalize value slice [s..e) into table slot: writes (off, len) into slot table (16B per key).
 // Handles `{ ... argv[]=CMD ; ... }` for ExecStart / ExecStartPre.
