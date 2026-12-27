@@ -21,7 +21,7 @@ consttime-mac-security-suite-gate	default	0	.gs-cache/cas/ci_preflight_exists_ga
 devnull-nofollow-gate	default	19	.gs-cache/cas/devnull-nofollow-gate.elf
 doctor	default	0	.gs-cache/cas/gs_doctor.elf	.
 driver-p3	default	0	@GS_SEED@	--verify-stack	--json
-effect-seccomp-daemon-gate	net-test	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
+effect-seccomp-daemon-gate	default	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
 effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
 fenced-wrapper-eof-fix-spec	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
 frame-abi-eof-strict-contract	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/frame_abi_eof_strict_contract.elf
@@ -38,10 +38,10 @@ gs-fleet-cutover-preflight	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	
 gs-fleet-smtp-spaceweb-probe	default	2	.gs-cache/cas/smtp_spaceweb_probe.elf
 gs-fleet-watchdog-core	default	2	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
 gs-mail-mx2-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
-gs-mcp-v2-adapter-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf
+gs-mcp-v2-adapter-gate	default	0	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf
 gs-mcp-v2-bus-handler-gate	default	0	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf
 gs-mcp-v2-cocompiler-oracle-e2e	default	0	.gs-cache/cas/gs_impact.elf	--selftest
-gs-mcp-v2-pipeline-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf
+gs-mcp-v2-pipeline-gate	default	0	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf
 gs-mcp-v2-wal-sched-gate	default	0	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf
 gs-projects-passport-contract	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
 gs-proof-receipt-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-proof-receipt
@@ -58,7 +58,7 @@ gs-symbol-store-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--self-test
 gs-symstore-repl-gate	default	0	.gs-cache/cas/gs_symstore_repl_gate.elf
 gs-target-emit-selftest	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
 gs-target-router-pure-gs	default	0	.gs-cache/cas/gs_target_router_pure_gs.elf	--selftest
-gs-test-gsd-epoll-sig-loopback	net-test	0	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
+gs-test-gsd-epoll-sig-loopback	default	0	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
 gs-test-gsd-loopback-sig-poll	default	0	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
 gs-test-sigaction-e2e	default	0	.gs-cache/cas/gs_test_sigaction_e2e.elf
 gs-topology-guard-pure-gs	default	0	.gs-cache/cas/gs_topology_guard_pure_gs.elf
@@ -76,8 +76,8 @@ gsd-loop-server-gate	net-test	0	.gs-cache/cas/gsd_loop_server.elf
 gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
 gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
 gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
-gsd-sock-client-selftest	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
-gsd-sock-loopback-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
+gsd-sock-client-selftest	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
+gsd-sock-loopback-e2e	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
 gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
 gssr-lru-dispatch	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 hygiene-no-bak-clutter	default	0	.gs-cache/cas/gs_test_all.elf	--dry-run
