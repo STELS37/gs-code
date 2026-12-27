@@ -19,6 +19,7 @@ effect(openat, read, close, mmap)
 
 effect(openat, read, write, close, mmap, exit_group)
 
+/// Iteration step comparing one byte pair of hex64 digests.
 fn w22_gs_verify_all_trees_master_91294f_eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 8960 + i)) ? 1 : 0;
 
@@ -27,11 +28,13 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
+/// Iteration step validating one hex digest character.
 fn w22_gs_verify_all_trees_master_91294f_check_hex_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, s256_get_u32(b, 9028) + i) in
   let _w = buf_set_byte(b, 8960 + i, c) in
   (acc == 1 && (((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0) == 1 && _w >= 0) ? 1 : 0;
 
+/// Return 1 if relative path ends with .elf extension.
 fn w22_gs_verify_all_trees_master_91294f_ends_with_elf(b:int, rlen:int) -> int =
   (rlen >= 4 &&
    buf_byte(b, 8448 + rlen - 4) == 46 &&
@@ -40,11 +43,13 @@ fn w22_gs_verify_all_trees_master_91294f_ends_with_elf(b:int, rlen:int) -> int =
    buf_byte(b, 8448 + rlen - 1) == 102) ? 1 : 0;
 
 effect(mmap)
+/// Iteration step copying ELF64 header bytes into check slot.
 fn copy_hdr_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 4352 + i, buf_byte(b, 75776 + i)) in
   acc + (_w & 0);
 
 effect(mmap)
+/// Validate ELF64 header invariants for verified .elf entries.
 fn verify_elf_extra(b:int, mode:int, sz:int, rlen:int) -> int =
   let is_elf = w22_gs_verify_all_trees_master_91294f_ends_with_elf(b, rlen) in
   is_elf == 0 ? 0 :
@@ -60,6 +65,7 @@ fn verify_elf_extra(b:int, mode:int, sz:int, rlen:int) -> int =
   (_ec + _ex + _zl + _ef) >= 0 ? 1 : 0;
 
 effect(openat, read, close, mmap)
+/// Hash and verify one manifest line relative to dir_fd.
 fn w22_gs_verify_all_trees_master_91294f_verify_one_entry(b:int, lstart:int, llen:int, dir_fd:int) -> int =
   (llen < 67 || buf_byte(b, lstart + 64) != 32) ? 0 :
   let sp2 = buf_byte(b, lstart + 65) in
@@ -91,6 +97,7 @@ fn w22_gs_verify_all_trees_master_91294f_verify_one_entry(b:int, lstart:int, lle
   (heq == 1 && _ex >= 0) ? 1 : (_ex >= 0 ? 0 : 0);
 
 effect(openat, read, close, mmap)
+/// Iteration step scanning master manifest lines.
 fn w22_gs_verify_all_trees_master_91294f_scan_line_step(acc:int, i:int, b:int) -> int =
   let sums_len = s256_get_u32(b, 9032) in
   let lstart = acc in
@@ -108,6 +115,7 @@ fn w22_gs_verify_all_trees_master_91294f_scan_line_step(acc:int, i:int, b:int) -
   (i + 1) + ((_e + _p + _f) >= 0 ? 0 : 0);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emit verification counts and pass/fail status line.
 fn w22_gs_verify_all_trees_master_91294f_emit_result(b:int, cd:int) -> int =
   let entries = s256_get_u32(b, 9036) in
   let pass = s256_get_u32(b, 9040) in
@@ -134,6 +142,7 @@ fn w22_gs_verify_all_trees_master_91294f_emit_result(b:int, cd:int) -> int =
   sys_exit((ok == 1 && wok == 1) ? 0 : (wok >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Verify all entries in master manifest under dir_fd.
 fn run_verify_dir(dir_fd:int, b:int) -> int =
   let mfd = dir_fd >= 0 ? sys_openat(dir_fd, "SHA256SUMS\0", 131072, 0) : (0 - 1) in
   let fst = mfd >= 0 ? sys_fstat(mfd, b + 4096) : (0 - 1) in
@@ -158,22 +167,27 @@ fn run_verify_dir(dir_fd:int, b:int) -> int =
   let cd = dir_fd >= 0 ? sys_close(dir_fd) : 0 in
   w22_gs_verify_all_trees_master_91294f_emit_result(b, cd + ((_s >= 0) ? 0 : 0));
 
+/// Return 1 if CLI argument equals the SHA-256 flag.
 fn w22_gs_verify_all_trees_master_91294f_is_flag_s(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument equals the directory flag.
 fn w22_gs_verify_all_trees_master_91294f_is_flag_d(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Close parent fd and run manifest verification on target dir_fd.
 fn close_and_verify(rfd:int, dfd:int, b:int) -> int =
   let cr = rfd >= 0 ? sys_close(rfd) : 0 in
   run_verify_dir(cr == 0 ? dfd : (0 - 1), b);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Run master tree verification rooted at rfd.
 fn w22_gs_verify_all_trees_master_91294f_run_root(rfd:int, b:int) -> int =
   close_and_verify(rfd, rfd >= 0 ? sys_openat(rfd, "integration/all-trees-master-gate\0", 196608, 0) : (0 - 1), b);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point dispatching SHA-256 CLI or master tree verification.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in

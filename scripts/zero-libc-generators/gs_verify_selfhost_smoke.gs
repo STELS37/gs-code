@@ -14,56 +14,70 @@ import "std/slice.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
+/// Write little-endian 32-bit value into buffer at offset.
 fn sm_set_u32(b:int, off:int, v:int) -> int = s256_set_u32(b, off, v);
 
 effect(mmap)
+/// Read little-endian 32-bit unsigned value from buffer at offset.
 fn sm_get_u32(b:int, off:int) -> int = s256_get_u32(b, off);
 
 effect(mmap)
 
 effect(mmap)
+/// Read little-endian 32-bit signed value from buffer at offset.
 fn sm_get_i32(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24);
 
 effect(mmap)
+/// Iteration step locating NUL terminator of a C string.
 fn sm_len_step(acc:int, i:int, p:int) -> int =
   acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
 
 effect(mmap)
+/// Return length of a NUL-terminated C string up to 512 bytes.
 fn sm_cstr_len(p:int) -> int = iterate(sm_len_step, 512, 0, p);
 
 effect(mmap)
+/// Iteration step copying one byte from src to dst.
 fn sm_copy_step(acc:int, i:int, dst:int, src:int) -> int =
   let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
   _w >= 0 ? acc + 1 : acc;
 
 effect(mmap)
+/// Copy n bytes from src pointer to dst pointer.
 fn sm_copy(dst:int, src:int, n:int) -> int = iterate(sm_copy_step, n, 0, dst, src);
 
 effect(mmap)
+/// Iteration step comparing one byte pair across two buffers.
 fn sm_eq_step(acc:int, i:int, a:int, b:int) -> int =
   acc == 0 ? 0 : (buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
 
 effect(mmap)
+/// Return 1 if n bytes at pointers a and b match exactly.
 fn sm_mem_eq(a:int, b:int, n:int) -> int = iterate(sm_eq_step, n, 1, a, b);
 
 effect(mmap)
+/// Return 1 if byte is ASCII whitespace.
 fn sm_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if byte can start an identifier.
 fn sm_is_id0(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if byte can continue an identifier.
 fn sm_is_id(c:int) -> int =
   (sm_is_id0(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 effect(mmap)
+/// Iteration step trimming trailing slashes from a path.
 fn sm_trim_step(n:int, i:int, p:int) -> int =
   n > 1 && buf_byte(p, n - 1) == 47 ? n - 1 : n;
 
 effect(mmap)
+/// Join root directory path and relative path into dst buffer.
 fn sm_join(dst:int, root:int, rel:int) -> int =
   let rl = iterate(sm_trim_step, 16, sm_cstr_len(root), root) in
   let sl = sm_cstr_len(rel) in
@@ -75,6 +89,7 @@ fn sm_join(dst:int, root:int, rel:int) -> int =
   (_0 + _1 + _2 + _3) >= 0 ? (rl + need + sl) : (0 - 1);
 
 effect(read, mmap)
+/// Iteration step reading bytes from file descriptor into buffer.
 fn sm_read_step(acc:int, i:int, fd:int, buf:int, cap:int) -> int =
   acc < 0 ? acc : (
     let done = acc & 1 in
@@ -88,11 +103,13 @@ fn sm_read_step(acc:int, i:int, fd:int, buf:int, cap:int) -> int =
   );
 
 effect(read, mmap)
+/// Read up to cap bytes from fd into buffer.
 fn sm_read_fd_all(fd:int, buf:int, cap:int) -> int =
   let st = iterate(sm_read_step, 128, 0, fd, buf, cap) in
   st < 0 ? (0 - 1) : (st >> 1);
 
 effect(openat, read, close, mmap)
+/// Open file path and read up to cap bytes into buffer.
 fn sm_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -102,6 +119,7 @@ fn sm_read_file(path:int, buf:int, cap:int) -> int =
   );
 
 effect(write, mmap)
+/// Iteration step writing remaining bytes to file descriptor.
 fn sm_write_step(acc:int, i:int, fd:int, buf:int, len:int) -> int =
   acc < 0 ? acc : acc >= len ? acc : (
     let rem = len - acc in
@@ -111,11 +129,13 @@ fn sm_write_step(acc:int, i:int, fd:int, buf:int, len:int) -> int =
   );
 
 effect(write, mmap)
+/// Write all len bytes from buffer to file descriptor fd.
 fn sm_write_all(fd:int, buf:int, len:int) -> int =
   let w = iterate(sm_write_step, 128, 0, fd, buf, len) in
   w == len ? 0 : (0 - 1);
 
 effect(mmap)
+/// Iteration step checking one ELF64 program header entry.
 fn sm_elf_ph_step(acc:int, i:int, buf:int, phoff:int, phent:int) -> int =
   let pt = rd_u32_le(buf, phoff + i * phent) in
   let lc = acc & 65535 in
@@ -124,6 +144,7 @@ fn sm_elf_ph_step(acc:int, i:int, buf:int, phoff:int, phent:int) -> int =
   (pt == 1 ? lc + 1 : lc) | ((pt == 3 ? ic + 1 : ic) << 16) | ((pt == 2 ? dc + 1 : dc) << 32);
 
 effect(mmap)
+/// Validate ELF64 magic and zero-libc static header invariants.
 fn sm_check_elf(buf:int, len:int) -> int =
   len < 64 ? 0 :
   (buf_byte(buf, 0) != 127 || buf_byte(buf, 1) != 69 || buf_byte(buf, 2) != 76 || buf_byte(buf, 3) != 70) ? 0 :
@@ -136,6 +157,7 @@ fn sm_check_elf(buf:int, len:int) -> int =
   );
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Run CLI ELF64 verification for the given file path.
 fn sm_cmd_check_elf(path:int, b:int) -> int =
   let n = sm_read_file(path, b + 65536, 4194304) in
   let info = n > 0 ? sm_check_elf(b + 65536, n) : 0 in
@@ -156,6 +178,7 @@ fn sm_cmd_check_elf(path:int, b:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 effect(mmap)
+/// Compute SHA-256 digest of buffered bytes into scratch slot.
 fn sm_hash_buf(b:int, src:int, len:int) -> int =
   let _i = s256_init(b) in
   let _u = _i >= 0 ? sha256_feed_fast(b, src, len) : 0 in
@@ -163,6 +186,7 @@ fn sm_hash_buf(b:int, src:int, len:int) -> int =
   (_i + _u + _f) >= 0 ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Compute and print hex SHA-256 digest for CLI file path.
 fn sm_cmd_sha256(path:int, b:int) -> int =
   let n = sm_read_file(path, b + 65536, 4194304) in
   n < 0 ? sys_exit(1) : (
@@ -176,6 +200,7 @@ fn sm_cmd_sha256(path:int, b:int) -> int =
   );
 
 effect(mmap)
+/// Classify CLI argument into recognized smoke flag code.
 fn sm_flag_kind(p:int) -> int =
   let l = sm_cstr_len(p) in
   l == 13 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 ? 1 :
@@ -185,6 +210,7 @@ fn sm_flag_kind(p:int) -> int =
   0;
 
 effect(mmap)
+/// Write indexed path literal string into destination buffer.
 fn sm_put_str_id(b:int, dst:int, id:int) -> int =
   id == 0 ? (
     let _0 = buf_set_byte(b, dst+0, 115) in let _1 = buf_set_byte(b, dst+1, 101) in let _2 = buf_set_byte(b, dst+2, 108) in
@@ -201,6 +227,7 @@ fn sm_put_str_id(b:int, dst:int, id:int) -> int =
   );
 
 effect(mmap)
+/// Write first half of binary target names into buffer.
 fn sm_put_bname_a(dst:int) -> int =
   let _0 = buf_set_byte(dst, 0, 110) in
   let _1 = buf_set_byte(dst, 1, 97) in
@@ -226,6 +253,7 @@ fn sm_put_bname_a(dst:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
+/// Write second half of binary target names into buffer.
 fn sm_put_bname_b(dst:int) -> int =
   let _0 = buf_set_byte(dst, 21, 114) in
   let _1 = buf_set_byte(dst, 22, 121) in
@@ -251,9 +279,11 @@ fn sm_put_bname_b(dst:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
+/// Populate all expected selfhost binary target names in buffer.
 fn sm_put_bname(dst:int) -> int = sm_put_bname_a(dst) + sm_put_bname_b(dst);
 
 effect(mmap)
+/// Write first half of relative source paths into buffer.
 fn sm_put_rname_a(dst:int) -> int =
   let _0 = buf_set_byte(dst, 0, 110) in
   let _1 = buf_set_byte(dst, 1, 97) in
@@ -279,6 +309,7 @@ fn sm_put_rname_a(dst:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
+/// Write second half of relative source paths into buffer.
 fn sm_put_rname_b(dst:int) -> int =
   let _0 = buf_set_byte(dst, 21, 114) in
   let _1 = buf_set_byte(dst, 22, 121) in
@@ -305,9 +336,11 @@ fn sm_put_rname_b(dst:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21) >= 0 ? 22 : 22;
 
 effect(mmap)
+/// Populate all expected relative source paths in buffer.
 fn sm_put_rname(dst:int) -> int = sm_put_rname_a(dst) + sm_put_rname_b(dst);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emit selfhost smoke failure diagnostic and exit non-zero.
 fn sm_smoke_fail(b:int, root:int, gen_dir:int) -> int =
   let bp = b + 2048 in
   let rp = b + 4096 in
@@ -330,6 +363,7 @@ fn sm_smoke_fail(b:int, root:int, gen_dir:int) -> int =
   );
 
 effect(mmap)
+/// Iteration step parsing CLI flags and positional arguments.
 fn sm_parse_step(acc:int, i:int, b:int, ac:int) -> int =
   let idx = sm_get_u32(b, 1200) in
   let err = sm_get_u32(b, 1204) in
@@ -361,11 +395,13 @@ fn sm_parse_step(acc:int, i:int, b:int, ac:int) -> int =
   );
 
 effect(write, exit_group)
+/// Emit invalid argument usage message and exit with error code.
 fn sm_bad_args(x:int) -> int =
   let w = sys_write(2, "ERR: unknown argument\n", 22) in
   sys_exit(w >= 0 ? 2 : 2);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point dispatching ELF check, SHA-256, or selfhost smoke test.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(8388608) in
   let ac = cli_argc() in

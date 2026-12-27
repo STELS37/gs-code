@@ -5,9 +5,11 @@ import "std/slice.gs"
 // Usage: gs_test_s1_diagnostics.elf <results_dir>
 // Requires --dep std/slice.gs
 
+/// Read little-endian 32-bit unsigned value from buffer at offset.
 effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Write little-endian 32-bit unsigned value into buffer at offset.
 effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -15,14 +17,17 @@ effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Read little-endian 64-bit unsigned value from buffer at offset.
 effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
+/// Write little-endian 64-bit unsigned value into buffer at offset.
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
 
 
+/// Iteration step testing haystack offset for needle match.
 effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = rd_u64(st, 0) in
@@ -36,12 +41,14 @@ effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64(st, 32, pos + 1) in
   acc + u * 0;
 
+/// Search haystack slice for needle and return offset or -1.
 effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
   iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
+/// Iteration step reading bytes from fd into buffer.
 effect(fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
@@ -56,10 +63,12 @@ effect(fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
   acc + n;
 
+/// Read up to cap bytes from fd into buffer.
 effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 128 + u * 0, 0, st);
 
+/// Open file path and read up to cap bytes into buffer.
 effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -67,6 +76,7 @@ effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   let cl = sys_close(fd + n * 0) in
   n + cl * 0;
 
+/// Write literal probe string into pipe write end for child test.
 effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
   let c0 = sys_close(pw) in
   let r = sys_read(pr + c0 * 0, dst + off, n) in
@@ -74,21 +84,25 @@ effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> in
   let c1 = sys_close(pr + z * 0) in
   n + c1 * 0;
 
+/// Create an anonymous pipe storing fds in pfd buffer.
 effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) : r0;
 
+/// Iteration step parsing ASCII decimal digits of exit code.
 effect(mem) fn parse_rc_step(acc:int, i:int, st:int) -> int =
   let b = rd_u64(st, 0) in
   let lim = rd_u64(st, 8) in
   let c = i < lim ? buf_byte(b, i) : 0 in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
+/// Parse integer return code from captured output bytes.
 effect(mem) fn parse_rc(b:int, n:int, st:int) -> int =
   n <= 0 ? (0 - 1) :
   let u = wr_u64(st, 0, b) + wr_u64(st, 8, n) in
   iterate(parse_rc_step, n > 16 ? 16 : n, 0 + u * 0, st);
 
+/// Run one S1 diagnostic test case and verify rc and token.
 effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let path_b = rd_u64(ctx, 8) in
@@ -111,6 +125,7 @@ effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:i
   let pos = find_sub(out_b, outn, tok, tok_l, st + 64) in
   (rc_ok == 1 && pos >= 0) ? 1 : 0;
 
+/// Iteration step executing each S1 diagnostic regression case.
 effect(fs_ro, mem, fs_rw) fn check_loop_step(acc:int, i:int, ctx:int) -> int =
   let idx = i + 1 in
   let expect_nz = idx <= 10 ? 1 : 0 in
@@ -120,6 +135,7 @@ effect(fs_ro, mem, fs_rw) fn check_loop_step(acc:int, i:int, ctx:int) -> int =
   let wb = buf_set_byte(bits, i, 48 + ok) in
   acc + ok + wb * 0;
 
+/// Entry point running S1 diagnostics regression suite.
 effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn main(argc_dummy:int) -> int =
   cli_argc() < 2 ? (
     let m = "USAGE: gs_test_s1_diagnostics.elf <results_dir>\n" in

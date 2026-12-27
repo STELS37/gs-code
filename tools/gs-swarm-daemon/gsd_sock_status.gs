@@ -10,13 +10,18 @@
 //   4 = short/EOF reply or timeout
 //   5 = invalid GHB3 magic or reply MAC mismatch
 
+/// Store masked low byte into buffer at offset.
 effect(mmap) fn gs_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Load masked unsigned byte from buffer at offset.
 effect(mmap) fn gs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// Read little-endian 64-bit value from buffer at offset.
 effect(mmap) fn gs_get_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Write little-endian 64-bit value into buffer at offset.
 effect(mmap) fn gs_put_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
+/// Apply 64-bit avalanche mixing function to input word.
 effect(mmap) fn gs_mix64(x:int) -> int =
   let a = (x ^ ((x >> 30) & 17179869183)) in
   let b = a * 2654435761 in
@@ -24,15 +29,18 @@ effect(mmap) fn gs_mix64(x:int) -> int =
   let d = c * 2246822519 in
   (d ^ ((d >> 31) & 8589934591));
 
+/// Derive authentication tag from key, challenge, and value.
 effect(mmap) fn gs_auth_tag(key:int, chal:int, val:int) -> int =
   gs_mix64(gs_mix64(key ^ chal) ^ (val + 9973));
 
+/// Write default gsd Unix socket path into buffer.
 effect(mmap) fn gs_write_default_sock(dst:int) -> int =
   // "/run/gsd/gsd.sock\0"
   let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165072175260722991) in
   let e = gs_sb(dst, 16, 107) + gs_sb(dst, 17, 0) in
   17 + ((a + e) & 0);
 
+/// Write default gsd auth key file path into buffer.
 effect(mmap) fn gs_write_default_key(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0"
   let a = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 8391720336851429167) in
@@ -42,12 +50,14 @@ effect(mmap) fn gs_write_default_key(dst:int) -> int =
 
 import "std/slice.gs"
 
+/// Copy NUL-terminated C string into destination buffer offset.
 effect(mmap) fn gs_copy_cstr(ctx:int, dst:int, src:int) -> int =
   let n = bslice_cstr_len(src, 107) in
   let _c = n > 0 ? bslice_copy_n(dst, 0, src, 0, n) : 0 in
   let _z = (n < 107 && gs_ub(src, n) == 0) ? gs_sb(dst, n, 0) : 0 in
   n + ((_c + _z + (ctx & 0)) & 0);
 
+/// Iteration step extracting reversed decimal digits of u64.
 effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
   let v = gs_get_u64_le(ctx, 0) in
   let buf = gs_get_u64_le(ctx, 8) in
@@ -61,6 +71,7 @@ effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
     pos + 1 + ((u0 + u1 + u2) & 0)
   );
 
+/// Iteration step reversing formatted decimal digits in place.
 effect(mmap) fn gs_rev_step(k:int, i:int, ctx:int) -> int =
   let dst = gs_get_u64_le(ctx, 0) in
   let src = gs_get_u64_le(ctx, 8) in
@@ -71,6 +82,7 @@ effect(mmap) fn gs_rev_step(k:int, i:int, ctx:int) -> int =
     k + 1 + (u & 0)
   );
 
+/// Append formatted unsigned 64-bit decimal integer to buffer.
 effect(mmap) fn gs_append_dec(ctx:int, tmp:int, dst:int, pos:int, v:int) -> int =
   let u0 = gs_put_u64_le(ctx, 0, v) in
   let u1 = gs_put_u64_le(ctx, 8, tmp) in
@@ -82,10 +94,12 @@ effect(mmap) fn gs_append_dec(ctx:int, tmp:int, dst:int, pos:int, v:int) -> int 
   let r3 = gs_put_u64_le(ctx, 24, pos) in
   pos + iterate(gs_rev_step, 20, 0 + ((r0 + r1 + r2 + r3) & 0), ctx);
 
+/// Convert 4-bit nibble value to lowercase ASCII hex character.
 effect(mmap) fn gs_hex_nibble(n:int) -> int =
   let d = n & 15 in
   d < 10 ? (48 + d) : (87 + d);
 
+/// Iteration step emitting one hex digit of 64-bit value.
 effect(mmap) fn gs_append_hex16_step(pos:int, i:int, ctx:int) -> int =
   let dst = gs_get_u64_le(ctx, 0) in
   let v = gs_get_u64_le(ctx, 8) in
@@ -93,17 +107,20 @@ effect(mmap) fn gs_append_hex16_step(pos:int, i:int, ctx:int) -> int =
   let u = gs_sb(dst, pos, gs_hex_nibble(v >> shift)) in
   pos + 1 + (u & 0);
 
+/// Append 16-digit lowercase hex representation of 64-bit value.
 effect(mmap) fn gs_append_hex16(ctx:int, dst:int, pos:int, v:int) -> int =
   let u0 = gs_put_u64_le(ctx, 0, dst) in
   let u1 = gs_put_u64_le(ctx, 8, v) in
   iterate(gs_append_hex16_step, 16, pos + ((u0 + u1) & 0), ctx);
 
+/// Write status response header prefix into output buffer.
 effect(mmap) fn gs_emit_hdr(dst:int) -> int =
   // "GSD_STATUS_OK seq="
   let a = buf_set_u64(dst, 0, 6071226489729471303) + buf_set_u64(dst, 8, 7310222127978730325) in
   let e = gs_sb(dst, 16, 113) + gs_sb(dst, 17, 61) in
   18 + ((a + e) & 0);
 
+/// Iteration step writing remaining bytes to socket or stdout.
 effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
   let err = gs_get_u64_le(ctx, 32) in
   let off = gs_get_u64_le(ctx, 24) in
@@ -116,6 +133,7 @@ effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gs_put_u64_le(ctx, 32, 1) in acc + (u & 0))
   );
 
+/// Write total bytes from buffer to fd.
 effect(mmap, write) fn gs_write_all(ctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let u0 = gs_put_u64_le(ctx, 0, fd) in
@@ -129,6 +147,7 @@ effect(mmap, write) fn gs_write_all(ctx:int, fd:int, buf:int, total:int) -> int 
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Iteration step reading exact byte count from daemon socket.
 effect(mmap, read) fn gs_read_exact_step(got:int, i:int, ctx:int) -> int =
   let fd = gs_get_u64_le(ctx, 0) in
   let buf = gs_get_u64_le(ctx, 8) in
