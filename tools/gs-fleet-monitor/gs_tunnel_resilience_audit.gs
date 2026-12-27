@@ -1788,36 +1788,57 @@ effect(mmap) fn ptg_find_sep(buf:int, off:int, blen:int, sep:int, sc:int) -> int
   let r = iterate(ptg_find_sep_step, 512, 0 - 1, sc) in
   (r < 0 ? blen : r) + (u & 0);
 
+/// Return value start offset after stripping matching surrounding single quotes.
+effect(mmap) fn ptg_unq_off(buf:int, off:int, len:int) -> int =
+  (len >= 2 && tr_ub(buf, off) == 39 && tr_ub(buf, off + len - 1) == 39) ? (off + 1) : off;
+
+/// Return value length after stripping matching surrounding single quotes.
+effect(mmap) fn ptg_unq_len(buf:int, off:int, len:int) -> int =
+  (len >= 2 && tr_ub(buf, off) == 39 && tr_ub(buf, off + len - 1) == 39) ? (len - 2) : len;
+
+/// Write constant "LOCAL_PORT='19001'\nREMOTE_PORT='19002'\nREMOTE_SSH_PORT='22'\nREMOTE_HOST='10.66.0.2'\nREMOTE_HOST_KEY_ALIAS='de2-peer'\nREMOTE_USER='tunnel'\nSSH_IDENTITY_FILE=" into buffer b.
+effect(mmap) fn ptg_s_qenvtpl(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 3472338195977163858) + buf_set_u64(b, 16, 6075159382470567729) + buf_set_u64(b, 24, 2827508853553258309) + buf_set_u64(b, 32, 5911580557387512113) + buf_set_u64(b, 40, 6004247479586868549) + buf_set_u64(b, 48, 2827508853553258312) + buf_set_u64(b, 56, 5714299720863003186) + buf_set_u64(b, 64, 4419248734339024212) + buf_set_u64(b, 72, 3471771969080275239) + buf_set_u64(b, 80, 5714299720863003182) + buf_set_u64(b, 88, 6869206931628574036) + buf_set_u64(b, 96, 4704375129421464907) + buf_set_u64(b, 104, 8083172317253287251) + buf_set_u64(b, 112, 5567946717878445413) + buf_set_u64(b, 120, 5928236110638830671) + buf_set_u64(b, 128, 7810770549439997757) + buf_set_u64(b, 136, 4920568832119212583) + buf_set_u64(b, 144, 5070869923984854597) + buf_set_u64(b, 152, 1027951689)) & 0) + 156;
+
+/// Write constant "LOCAL_PORT='19001\nREMOTE_PORT=19002\nREMOTE_SSH_PORT=22\nREMOTE_HOST=10.66.0.2\nREMOTE_HOST_KEY_ALIAS=de2-peer\nREMOTE_USER=tunnel\nSSH_IDENTITY_FILE=" into buffer b.
+effect(mmap) fn ptg_s_qbad(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 3472338195977163858) + buf_set_u64(b, 16, 4995705079954803249) + buf_set_u64(b, 24, 4121142566388191327) + buf_set_u64(b, 32, 5714299720863723568) + buf_set_u64(b, 40, 5791427168539985236) + buf_set_u64(b, 48, 5911592652235887183) + buf_set_u64(b, 56, 5712920878691339589) + buf_set_u64(b, 64, 3906360511309894739) + buf_set_u64(b, 72, 5567946718058524718) + buf_set_u64(b, 80, 6076287494507549775) + buf_set_u64(b, 88, 5281668340774161247) + buf_set_u64(b, 96, 8083172317254734657) + buf_set_u64(b, 104, 5714299720867931493) + buf_set_u64(b, 112, 4418670408620787028) + buf_set_u64(b, 120, 5983714237815354740) + buf_set_u64(b, 128, 6074869106960451667) + buf_set_u64(b, 136, 4993446653443265609) + buf_set_u64(b, 144, 61)) & 0) + 145;
+
 /// Store parsed key presence bit and validate value into state buffer.
 effect(mmap) fn ptg_record_kv(st:int, buf:int, off:int, endp:int, blen:int, sc:int, kbuf:int) -> int =
   let id_dst = st + 128 in
   ptg_key_eq(buf, off, blen, kbuf, ptg_k_lp(kbuf), sc) == 1 ? (
+    let ro = off + 11 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 1) in
-    let _e = ptg_val_port(buf + off + 11, endp - off - 11, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    let _e = ptg_val_port(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rp(kbuf), sc) == 1 ? (
+    let ro = off + 12 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 2) in
-    let _e = ptg_val_port(buf + off + 12, endp - off - 12, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    let _e = ptg_val_port(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rsp(kbuf), sc) == 1 ? (
+    let ro = off + 16 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 4) in
-    let _e = ptg_val_port(buf + off + 16, endp - off - 16, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    let _e = ptg_val_port(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rh(kbuf), sc) == 1 ? (
+    let ro = off + 12 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 8) in
-    let _e = ptg_val_cls(buf + off + 12, endp - off - 12, 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 2) in
+    let _e = ptg_val_cls(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 2) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_ra(kbuf), sc) == 1 ? (
+    let ro = off + 22 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 16) in
-    let _e = ptg_val_cls(buf + off + 22, endp - off - 22, 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 3) in
+    let _e = ptg_val_cls(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 3) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_ru(kbuf), sc) == 1 ? (
+    let ro = off + 12 in let rl = endp - ro in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 32) in
-    let _e = ptg_val_cls(buf + off + 12, endp - off - 12, 1, sc) == 1 ? 0 : buf_set_u64(st, 8, 4) in
+    let _e = ptg_val_cls(buf + ptg_unq_off(buf, ro, rl), ptg_unq_len(buf, ro, rl), 1, sc) == 1 ? 0 : buf_set_u64(st, 8, 4) in
     (_b + _e) & 0
   ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_id(kbuf), sc) == 1 ? (
-    let voff = off + 18 in
-    let vlen = endp - voff in
+    let ro = off + 18 in let rl = endp - ro in
+    let voff = ptg_unq_off(buf, ro, rl) in
+    let vlen = ptg_unq_len(buf, ro, rl) in
     let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 64) in
     let _c = ptg_val_cls(buf + voff, vlen, 2, sc) == 1 ? ptg_copy_z(id_dst, buf, voff, vlen, sc) : buf_set_u64(st, 8, 5) in
     (_b + _c) & 0
@@ -1942,18 +1963,24 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> i
   let t12 = ptg_validate_buf(lit, ptg_s_badenv(lit), 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
   let t13 = ptg_read_file(fbad, ebuf, 1024, 1, work + 1024) < 0 ? 1 : 0 in
   let t14 = ptg_read_file(fenv, ebuf, 1024, 1, work + 1024) == el ? 1 : 0 in
+  let ql1 = ptg_s_qenvtpl(lit) in
+  let _qa = tr_wr_str(ebuf, 0, lit, ql1, sc) + tr_sb(ebuf, ql1, 39) + tr_wr_str(ebuf, ql1 + 1, fid, rl + 3, sc) + tr_sb(ebuf, ql1 + rl + 4, 39) + tr_sb(ebuf, ql1 + rl + 5, 10) in
+  let t15 = ptg_validate_buf(ebuf, ql1 + rl + 6, 10, fssh, fkh, work, 1) == 0 ? 1 : 0 in
+  let qb1 = ptg_s_qbad(lit) in
+  let _qb = tr_wr_str(ebuf, 0, lit, qb1, sc) + tr_wr_str(ebuf, qb1, fid, rl + 3, sc) + tr_sb(ebuf, qb1 + rl + 3, 10) in
+  let t16 = ptg_validate_buf(ebuf, qb1 + rl + 4, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
   let _cl = sys_unlinkat(0 - 100, fenv, 0) + sys_unlinkat(0 - 100, fid, 0) +
             sys_unlinkat(0 - 100, fbad, 0) + sys_unlinkat(0 - 100, fsym, 0) +
             sys_unlinkat(0 - 100, fssh, 0) + sys_unlinkat(0 - 100, fkh, 0) +
             sys_unlinkat(0 - 100, root, 512) in
-  let pass = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 in
-  let _s = (_rz + _mk + _l1 + _l2 + _l3 + _l4 + _l5 + _l6 + _l7 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0 in
-  pass == 14 ? (
-    0 + (sys_write(1, "PEER_TUNNEL_GUARD_SELFTEST=PASS cases=14\n", 41) & 0) + _s
+  let pass = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 in
+  let _s = (_qa + _qb + _rz + _mk + _l1 + _l2 + _l3 + _l4 + _l5 + _l6 + _l7 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0 in
+  pass == 16 ? (
+    0 + (sys_write(1, "PEER_TUNNEL_GUARD_SELFTEST=PASS cases=16\n", 41) & 0) + _s
   ) : (
     let _e1 = sys_write(2, "PEER_TUNNEL_GUARD_SELFTEST=FAIL pass=", 37) in
     let _e2 = sys_write(2, sc, tr_wr_dec(sc, 0, pass, sc + 64)) in
-    let _e3 = sys_write(2, "/14\n", 4) in
+    let _e3 = sys_write(2, "/16\n", 4) in
     1 + ((_e1 + _e2 + _e3) & 0) + _s
   );
 
