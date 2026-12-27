@@ -40,13 +40,7 @@ effect(mmap) fn oc_is_b64u_step(acc:int, i:int, ptr:int) -> int =
 
 effect(mmap) fn oc_check_b64u_64(ptr:int) -> int = iterate(oc_is_b64u_step, 64, 0, ptr) == 64 ? 1 : 0;
 
-effect(mmap) fn oc_cstr_len_step(acc:int, i:int, p:int) -> int =
-  let done = acc >> 32 in
-  done != 0 ? acc : (
-    (buf_byte(p, i) & 255) == 0 ? ((1 << 32) | i) : (i + 1)
-  );
-
-effect(mmap) fn oc_cstr_len(p:int) -> int = iterate(oc_cstr_len_step, 512, 0, p) & 4294967295;
+effect(mmap) fn oc_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
 // Check if env entry starts with "OPENCODE_USERNAME=", "OPENCODE_PASSWORD=",
 // "OPENCODE_SERVER_USERNAME=", or "OPENCODE_SERVER_PASSWORD=".

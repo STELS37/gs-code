@@ -1,4 +1,5 @@
 import "tools/gs-canon/gs_pqc_mldsa_common.gs";
+import "std/slice.gs"
 // tools/gs-swarm-daemon/gsd_pack_bridge.gs
 // Pure-GS zero-libc Phase 3 bridge linking gs_symstore_dag (batch-commit-pack / materialize-pack)
 // with gsd (mode 9/10 signed CKP1 / --xnode) and built-in pack.log/txlog.jsonl parity verification.
@@ -93,24 +94,7 @@ effect(mmap) fn pb_app_cstr(b:int, dst:int, pos:int, src:int) -> int =
   let _w3 = pb_sb(b, ctx + 24, 0) in
   iterate(pb_app_bytes_step, 4096, pos, b + ctx + ((_w0 + _w1 + _w2 + _w3) & 0));
 
-effect(mmap) fn pb_streq_step(ok:int, i:int, ctx:int) -> int =
-  ok == 0 ? 0 : (
-    let b = pb_u64(ctx, 0) in
-    let a = pb_u64(ctx, 8) in
-    let c = pb_u64(ctx, 16) in
-    let done = pb_ub(ctx, 24) in
-    done != 0 ? 1 : (
-      let ca = pb_ub(b, a + i) in
-      let cc = pb_ub(b, c + i) in
-      ca != cc ? 0 : (ca == 0 ? (let _d = pb_sb(ctx, 24, 1) in 1 + (_d & 0)) : 1)));
-
-effect(mmap) fn pb_streq(b:int, a:int, c:int) -> int =
-  let ctx = 41088 in
-  let _w0 = pb_put_u64(b, ctx, b) in
-  let _w1 = pb_put_u64(b, ctx + 8, a) in
-  let _w2 = pb_put_u64(b, ctx + 16, c) in
-  let _w3 = pb_sb(b, ctx + 24, 0) in
-  iterate(pb_streq_step, 64, 1, b + ctx + ((_w0 + _w1 + _w2 + _w3) & 0));
+effect(mmap) fn pb_streq(b:int, a:int, c:int) -> int = bslice_cstr_eq(b + a, b + c, 64);
 
 effect(mmap) fn pb_out_c(b:int, ch:int) -> int =
   let p = pb_u64(b, 48) in
