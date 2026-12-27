@@ -9,6 +9,8 @@
 // Output:
 //   GS_CAS_BUILD status=HIT|MISS elapsed_us=<N> bytes=<B> key=<32hex>
 
+import "std/slice.gs"
+
 effect(mmap) fn w27_o32b_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn w27_o32b_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
@@ -22,11 +24,7 @@ effect(mmap) fn w27_o32b_wr64(b:int, o:int, v:int) -> int =
    w27_o32b_sb(b, o + 4, (v >> 32) & 255) + w27_o32b_sb(b, o + 5, (v >> 40) & 255) +
    w27_o32b_sb(b, o + 6, (v >> 48) & 255) + w27_o32b_sb(b, o + 7, (v >> 56) & 255)) & 0;
 
-effect(mmap) fn w27_o32b_cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (w27_o32b_ub(p, i) == 0 ? i : (0 - 1));
-
-effect(mmap) fn w27_o32b_cstr_len(p:int) -> int =
-  let r = iterate(w27_o32b_cstr_len_step, 512, 0 - 1, p) in
-  r < 0 ? 512 : r;
+effect(mmap) fn w27_o32b_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
 effect(mmap) fn w27_o32b_copy_step(acc:int, i:int, base:int) -> int =
   let src = w27_o32b_rd64(base, 0) in
@@ -323,20 +321,8 @@ effect(mmap) fn dc_is_emit_lib_flag(p:int) -> int =
    w27_o32b_ub(p, 6) == 45 && w27_o32b_ub(p, 7) == 108 && w27_o32b_ub(p, 8) == 105 &&
    w27_o32b_ub(p, 9) == 98 && w27_o32b_ub(p, 10) == 0) ? 1 : 0;
 
-/// Step helper comparing two null-terminated byte strings.
-effect(mmap) fn dc_streq_step(acc:int, i:int, db:int) -> int =
-  acc != 1 ? acc :
-  let a = w27_o32b_rd64(db, 16) in
-  let b = w27_o32b_rd64(db, 24) in
-  let ca = w27_o32b_ub(a, i) in
-  let cb = w27_o32b_ub(b, i) in
-  ca != cb ? 0 : (ca == 0 ? 2 : 1);
-
 /// Return 1 if null-terminated strings a and b are identical, else 0.
-effect(mmap) fn dc_streq(db:int, a:int, b:int) -> int =
-  let u0 = w27_o32b_wr64(db, 16, a) + w27_o32b_wr64(db, 24, b) in
-  let r = iterate(dc_streq_step, 512, 1, db) + (u0 & 0) in
-  r == 2 ? 1 : 0;
+effect(mmap) fn dc_streq(db:int, a:int, b:int) -> int = bslice_cstr_eq(a, b, 512) + (db & 0);
 
 /// Check whether line bytes at p..p+len start with "std/", "tools/", or "selfhost-pure-gs/src-clusters/".
 effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =

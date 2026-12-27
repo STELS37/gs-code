@@ -6,6 +6,8 @@
 //                                        : PQC-Only SHAKE256 fail-closed CAS fetch (bad-sig | bad-hash)
 // Zero libc, zero /bin/sh, DET=2/2, strictly PQC-Only (FIPS 202 Keccak-f[1600] / SHAKE256).
 
+import "std/slice.gs"
+
 effect(mmap) fn w28_casb_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn w28_casb_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
@@ -238,10 +240,7 @@ effect(mmap) fn is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && sz <= 1048576 && w28_casb_ub(buf, 0) == 127 && w28_casb_ub(buf, 1) == 69 &&
    w28_casb_ub(buf, 2) == 76 && w28_casb_ub(buf, 3) == 70 && w28_casb_ub(buf, 4) == 2) ? 1 : 0;
 
-effect(mmap) fn w28_casb_cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (w28_casb_ub(p, i) == 0 ? i : (0 - 1));
-
-effect(mmap) fn w28_casb_cstr_len(p:int) -> int =
-  let r = iterate(w28_casb_cstr_len_step, 512, 0 - 1, p) in r < 0 ? 512 : r;
+effect(mmap) fn w28_casb_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
 effect(mmap) fn w28_casb_parse_u64_step(acc:int, i:int, p:int) -> int =
   let c = w28_casb_ub(p, i) in
@@ -846,8 +845,6 @@ effect(mmap) fn sync_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = w28_casb_rd64(ctx, 8) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(src, i));
 
-effect(mmap) fn sync_cstr_len_step(acc:int, i:int, p:int) -> int = w28_casb_ub(p + i, 0) == 0 ? acc : (acc == i ? acc + 1 : acc);
-
 effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
   pos >= 0 ? pos : (
     let buf = w28_casb_rd64(ctx, 0) in
@@ -858,7 +855,7 @@ effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
   );
 
 effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> int =
-  let clen = iterate(sync_cstr_len_step, 256, 0, cdir) in
+  let clen = bslice_cstr_len(cdir, 256) in
   let cctx = mem + 1101000 in
   let _u0 = w28_casb_wr64(cctx, 0, out_p) + w28_casb_wr64(cctx, 8, cdir) in
   let _c0 = iterate(sync_copy_step, clen, 0 + (_u0 & 0), cctx) in
@@ -1032,7 +1029,7 @@ effect(mmap, fs_dir, getdents64) fn rk_loop_step(done:int, i:int, rcfg:int) -> i
   );
 
 effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
-  let slen = iterate(sync_cstr_len_step, 256, 0, src) in
+  let slen = bslice_cstr_len(src, 256) in
   let cctx = mem + 1101000 in
   let _u = w28_casb_wr64(cctx, 0, dst) + w28_casb_wr64(cctx, 8, src) in
   let _c = iterate(sync_copy_step, slen, 0 + (_u & 0), cctx) in

@@ -3,6 +3,8 @@
 // Scans source (comment/string-aware, growable mmap) against evolution/atlas-symbols.tsv
 // (or --index <path>), emits all needed --dep std/*.gs flags without manual --dep.
 
+import "std/slice.gs"
+
 effect(mmap) fn dr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn dr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn dr_hex_d(d:int) -> int = d < 10 ? (48 + d) : (87 + d);
@@ -553,10 +555,7 @@ effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
   dr_ub(p, 6) == 97 && dr_ub(p, 7) == 105 && dr_ub(p, 8) == 110 &&
   dr_ub(p, 9) == 0 ? 1 : 0;
 
-effect(mmap) fn dr_cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (dr_ub(p, i) == 0 ? i : -1);
-
-effect(mmap) fn dr_cstr_len(p:int) -> int =
-  let r = iterate(dr_cstr_len_step, 128, -1, p) in r >= 0 ? r : 128;
+effect(mmap) fn dr_cstr_len(p:int) -> int = bslice_cstr_len(p, 128);
 
 effect(mmap) fn dr_wr_cstr(dst:int, pos:int, src:int, sl:int, ccfg:int) -> int =
   let u0 = buf_set_u64(ccfg, 0, dst + pos) + buf_set_u64(ccfg, 8, src) in
