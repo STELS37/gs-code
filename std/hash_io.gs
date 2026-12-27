@@ -121,7 +121,7 @@ effect(openat, fstat, read, close, write, exit_group, mmap) fn hi_do_sha256_file
 
 /// Open file at `path` (O_CLOEXEC|O_NOFOLLOW), stream-hash via `hi_hash_fd_stream`, print hex + newline, exit 0/1.
 effect(openat, fstat, read, close, write, exit_group, mmap) fn hi_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let ok = fd >= 0 ? hi_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
   let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
