@@ -2458,6 +2458,356 @@ effect(fs_rw, mmap, exit_group) fn smg_run_cli(argc: int) -> int =
     )
   );
 
+/// Checks whether argv[idx] equals "--docker-emergency-preflight" (NUL-terminated).
+effect(mmap) fn dep_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+    (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 111 &&
+    (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 107 &&
+    (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 114 &&
+    (buf_byte(p, 8) & 255) == 45 && (buf_byte(p, 9) & 255) == 101 &&
+    (buf_byte(p, 10) & 255) == 109 && (buf_byte(p, 11) & 255) == 101 &&
+    (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 103 &&
+    (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 110 &&
+    (buf_byte(p, 16) & 255) == 99 && (buf_byte(p, 17) & 255) == 121 &&
+    (buf_byte(p, 18) & 255) == 45 && (buf_byte(p, 19) & 255) == 112 &&
+    (buf_byte(p, 20) & 255) == 114 && (buf_byte(p, 21) & 255) == 101 &&
+    (buf_byte(p, 22) & 255) == 102 && (buf_byte(p, 23) & 255) == 108 &&
+    (buf_byte(p, 24) & 255) == 105 && (buf_byte(p, 25) & 255) == 103 &&
+    (buf_byte(p, 26) & 255) == 104 && (buf_byte(p, 27) & 255) == 116 &&
+    (buf_byte(p, 28) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals "--tmp-dir" (NUL-terminated).
+effect(mmap) fn dep_is_tmp_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+    (buf_byte(p, 2) & 255) == 116 && (buf_byte(p, 3) & 255) == 109 &&
+    (buf_byte(p, 4) & 255) == 112 && (buf_byte(p, 5) & 255) == 45 &&
+    (buf_byte(p, 6) & 255) == 100 && (buf_byte(p, 7) & 255) == 105 &&
+    (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals "--pending" (NUL-terminated).
+effect(mmap) fn dep_is_pending_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+    (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 101 &&
+    (buf_byte(p, 4) & 255) == 110 && (buf_byte(p, 5) & 255) == 100 &&
+    (buf_byte(p, 6) & 255) == 105 && (buf_byte(p, 7) & 255) == 110 &&
+    (buf_byte(p, 8) & 255) == 103 && (buf_byte(p, 9) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals "--policy" (NUL-terminated).
+effect(mmap) fn dep_is_policy_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+    (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 &&
+    (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 105 &&
+    (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 121 &&
+    (buf_byte(p, 8) & 255) == 0
+  ) ? 1 : 0;
+
+/// Writes default "/tmp" path into dst and returns its length (4).
+effect(mmap) fn dep_put_def_tmp(dst: int) -> int =
+  let z = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 116) + mcr_sb(dst, 2, 109) + mcr_sb(dst, 3, 112) + mcr_sb(dst, 4, 0) in
+  4 + (z & 0);
+
+/// Writes default "/var/lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
+effect(mmap) fn dep_put_def_pending(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 100) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 101) in
+  let z8 = mcr_sb(dst, 32, 114) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 103) + mcr_sb(dst, 35, 99) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 112) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 110) in
+  let z10 = mcr_sb(dst, 40, 100) + mcr_sb(dst, 41, 105) + mcr_sb(dst, 42, 110) + mcr_sb(dst, 43, 103) in
+  let z11 = mcr_sb(dst, 44, 46) + mcr_sb(dst, 45, 106) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 111) in
+  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 0) in
+  49 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0);
+
+/// Writes default "/opt/server-storage-gc/policy.yaml" into dst and returns length (34).
+effect(mmap) fn dep_put_def_policy(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
+  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
+  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
+  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
+  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) + mcr_sb(dst, 34, 0) in
+  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+
+/// Returns 1 if byte b is a lowercase ASCII hex digit ('0'-'9' or 'a'-'f').
+fn dep_is_lhex(b: int) -> int =
+  let v = b & 255 in
+  ((v >= 48 && v <= 57) || (v >= 97 && v <= 102)) ? 1 : 0;
+
+/// Checks one byte at name[13+i] for lowercase hex digit during iterate.
+effect(mmap) fn dep_hex_step(acc: int, i: int, name: int) -> int =
+  acc == 0 ? 0 : dep_is_lhex(buf_byte(name, 13 + i));
+
+/// Matches "^onec-release-([0-9a-f]{40})-image\\.tar\\.gz$" (exact 66 bytes + NUL).
+effect(mmap) fn dep_match_export_name(name: int) -> int =
+  let p_ok = (
+    (buf_byte(name, 0) & 255) == 111 && (buf_byte(name, 1) & 255) == 110 &&
+    (buf_byte(name, 2) & 255) == 101 && (buf_byte(name, 3) & 255) == 99 &&
+    (buf_byte(name, 4) & 255) == 45 && (buf_byte(name, 5) & 255) == 114 &&
+    (buf_byte(name, 6) & 255) == 101 && (buf_byte(name, 7) & 255) == 108 &&
+    (buf_byte(name, 8) & 255) == 101 && (buf_byte(name, 9) & 255) == 97 &&
+    (buf_byte(name, 10) & 255) == 115 && (buf_byte(name, 11) & 255) == 101 &&
+    (buf_byte(name, 12) & 255) == 45
+  ) ? 1 : 0 in
+  let s_ok = (
+    (buf_byte(name, 53) & 255) == 45 && (buf_byte(name, 54) & 255) == 105 &&
+    (buf_byte(name, 55) & 255) == 109 && (buf_byte(name, 56) & 255) == 97 &&
+    (buf_byte(name, 57) & 255) == 103 && (buf_byte(name, 58) & 255) == 101 &&
+    (buf_byte(name, 59) & 255) == 46 && (buf_byte(name, 60) & 255) == 116 &&
+    (buf_byte(name, 61) & 255) == 97 && (buf_byte(name, 62) & 255) == 114 &&
+    (buf_byte(name, 63) & 255) == 46 && (buf_byte(name, 64) & 255) == 103 &&
+    (buf_byte(name, 65) & 255) == 122 && (buf_byte(name, 66) & 255) == 0
+  ) ? 1 : 0 in
+  (p_ok == 1 && s_ok == 1) ? iterate(dep_hex_step, 40, 1, name) : 0;
+
+/// Fills 40 bytes starting at dst+13 with fill_ch during selftest iterate.
+effect(mmap) fn dep_fill_hex_step(acc: int, i: int, dst: int, fill_ch: int) -> int =
+  let u = mcr_sb(dst, 13 + i, fill_ch) in
+  acc + (u & 0);
+
+/// Writes a synthetic export filename into dst using fill_ch for the 40-char hash.
+effect(mmap) fn dep_put_test_name(dst: int, fill_ch: int) -> int =
+  let z0 = mcr_sb(dst, 0, 111) + mcr_sb(dst, 1, 110) + mcr_sb(dst, 2, 101) + mcr_sb(dst, 3, 99) in
+  let z1 = mcr_sb(dst, 4, 45) + mcr_sb(dst, 5, 114) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 108) in
+  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
+  let z3 = mcr_sb(dst, 12, 45) in
+  let f = iterate(dep_fill_hex_step, 40, 0, dst, fill_ch) in
+  let z4 = mcr_sb(dst, 53, 45) + mcr_sb(dst, 54, 105) + mcr_sb(dst, 55, 109) + mcr_sb(dst, 56, 97) in
+  let z5 = mcr_sb(dst, 57, 103) + mcr_sb(dst, 58, 101) + mcr_sb(dst, 59, 46) + mcr_sb(dst, 60, 116) in
+  let z6 = mcr_sb(dst, 61, 97) + mcr_sb(dst, 62, 114) + mcr_sb(dst, 63, 46) + mcr_sb(dst, 64, 103) in
+  let z7 = mcr_sb(dst, 65, 122) + mcr_sb(dst, 66, 0) in
+  66 + ((z0 + z1 + z2 + z3 + f + z4 + z5 + z6 + z7) & 0);
+
+/// Runs 7/7 pure-GS unit checks for export filename matching.
+effect(fs_rw, mmap, exit_group) fn dep_selftest() -> int =
+  let mem = sys_mmap_rw(4096) in
+  (mem <= 0) ? sys_exit(1) : (
+    let t1 = dep_put_test_name(mem, 97) in
+    let c1 = (dep_match_export_name(mem + (t1 & 0)) == 1) ? 1 : 0 in
+    let t2 = dep_put_test_name(mem, 48) in
+    let c2 = (dep_match_export_name(mem + (t2 & 0)) == 1) ? 1 : 0 in
+    let t3 = dep_put_test_name(mem, 65) in
+    let c3 = (dep_match_export_name(mem + (t3 & 0)) == 0) ? 1 : 0 in
+    let t4 = dep_put_test_name(mem, 97) in
+    let b4 = mcr_sb(mem, 52, 45) in
+    let c4 = (dep_match_export_name(mem + ((t4 + b4) & 0)) == 0) ? 1 : 0 in
+    let t5 = dep_put_test_name(mem, 97) in
+    let b5 = mcr_sb(mem, 63, 0) in
+    let c5 = (dep_match_export_name(mem + ((t5 + b5) & 0)) == 0) ? 1 : 0 in
+    let t6 = dep_put_test_name(mem, 97) in
+    let b6 = mcr_sb(mem, 0, 120) in
+    let c6 = (dep_match_export_name(mem + ((t6 + b6) & 0)) == 0) ? 1 : 0 in
+    let t7 = dep_put_test_name(mem, 97) in
+    let b7 = mcr_sb(mem, 66, 120) + mcr_sb(mem, 67, 0) in
+    let c7 = (dep_match_export_name(mem + ((t7 + b7) & 0)) == 0) ? 1 : 0 in
+    let total = c1 + c2 + c3 + c4 + c5 + c6 + c7 in
+    total == 7 ? (
+      let w = sys_write(1, "DEP_SELFTEST=7/7\n", 17) in
+      sys_exit(0 + (w & 0))
+    ) : (
+      let w = sys_write(2, "DEP_SELFTEST=FAIL\n", 18) in
+      sys_exit(1 + (w & 0))
+    )
+  );
+
+/// One step of converting a non-negative integer into ASCII digits in reverse order.
+effect(mmap) fn dep_fmt_digit_step(v: int, i: int, out: int, len_ptr: int) -> int =
+  let cur_len = buf_u64(len_ptr, 0) in
+  (v == 0 && cur_len > 0) ? 0 : (
+    let q = v / 10 in
+    let d = v - q * 10 in
+    let u1 = mcr_sb(out, cur_len, 48 + d) in
+    let u2 = buf_set_u64(len_ptr, 0, cur_len + 1) in
+    q + ((u1 + u2) & 0)
+  );
+
+/// Writes unsigned integer v in decimal to stdout using tmp buffer (96 bytes).
+effect(fs_rw, mmap) fn dep_write_uint(v: int, tmp: int) -> int =
+  let rev = tmp in
+  let fwd = tmp + 32 in
+  let lptr = tmp + 64 in
+  let z = buf_set_u64(lptr, 0, 0) in
+  let rem = iterate(dep_fmt_digit_step, 20, v, rev + (z & 0), lptr) in
+  let n = buf_u64(lptr, 0) in
+  let n2 = (n > 20) ? 20 : n in
+  let r0 = n2 > 0 ? mcr_sb(fwd, 0, buf_byte(rev, n2 - 1)) : 0 in
+  let r1 = n2 > 1 ? mcr_sb(fwd, 1, buf_byte(rev, n2 - 2)) : 0 in
+  let r2 = n2 > 2 ? mcr_sb(fwd, 2, buf_byte(rev, n2 - 3)) : 0 in
+  let r3 = n2 > 3 ? mcr_sb(fwd, 3, buf_byte(rev, n2 - 4)) : 0 in
+  let r4 = n2 > 4 ? mcr_sb(fwd, 4, buf_byte(rev, n2 - 5)) : 0 in
+  let r5 = n2 > 5 ? mcr_sb(fwd, 5, buf_byte(rev, n2 - 6)) : 0 in
+  let r6 = n2 > 6 ? mcr_sb(fwd, 6, buf_byte(rev, n2 - 7)) : 0 in
+  let r7 = n2 > 7 ? mcr_sb(fwd, 7, buf_byte(rev, n2 - 8)) : 0 in
+  let r8 = n2 > 8 ? mcr_sb(fwd, 8, buf_byte(rev, n2 - 9)) : 0 in
+  let r9 = n2 > 9 ? mcr_sb(fwd, 9, buf_byte(rev, n2 - 10)) : 0 in
+  let r10 = n2 > 10 ? mcr_sb(fwd, 10, buf_byte(rev, n2 - 11)) : 0 in
+  let r11 = n2 > 11 ? mcr_sb(fwd, 11, buf_byte(rev, n2 - 12)) : 0 in
+  let r12 = n2 > 12 ? mcr_sb(fwd, 12, buf_byte(rev, n2 - 13)) : 0 in
+  let r13 = n2 > 13 ? mcr_sb(fwd, 13, buf_byte(rev, n2 - 14)) : 0 in
+  let r14 = n2 > 14 ? mcr_sb(fwd, 14, buf_byte(rev, n2 - 15)) : 0 in
+  let r15 = n2 > 15 ? mcr_sb(fwd, 15, buf_byte(rev, n2 - 16)) : 0 in
+  let r16 = n2 > 16 ? mcr_sb(fwd, 16, buf_byte(rev, n2 - 17)) : 0 in
+  let r17 = n2 > 17 ? mcr_sb(fwd, 17, buf_byte(rev, n2 - 18)) : 0 in
+  let r18 = n2 > 18 ? mcr_sb(fwd, 18, buf_byte(rev, n2 - 19)) : 0 in
+  let r19 = n2 > 19 ? mcr_sb(fwd, 19, buf_byte(rev, n2 - 20)) : 0 in
+  let rk = (r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12 + r13 + r14 + r15 + r16 + r17 + r18 + r19 + rem) & 0 in
+  sys_write(1, fwd + rk, n2);
+
+/// Walks dirents inside one getdents64 buffer (dbuf, nread bytes) and counts matching exports.
+effect(mmap) fn dep_scan_buf_step(acc: int, i: int, dbuf: int, nread: int, pos_ptr: int) -> int =
+  let pos = buf_u64(pos_ptr, 0) in
+  (pos + 20 > nread) ? acc : (
+    let lo = buf_byte(dbuf, pos + 16) & 255 in
+    let hi = buf_byte(dbuf, pos + 17) & 255 in
+    let reclen = lo + hi * 256 in
+    (reclen < 20 || pos + reclen > nread) ? acc : (
+      let hit = dep_match_export_name(dbuf + pos + 19) in
+      let u = buf_set_u64(pos_ptr, 0, pos + reclen) in
+      acc + hit + (u & 0)
+    )
+  );
+
+/// Reads up to 64 getdents64 chunks from dir fd and accumulates matching export count.
+effect(fs_rw, mmap) fn dep_scan_batch_step(acc: int, i: int, fd: int, dbuf: int, pos_ptr: int, done_ptr: int) -> int =
+  buf_u64(done_ptr, 0) != 0 ? acc : (
+    let nread = sys_getdents64(fd, dbuf, 8192) in
+    (nread <= 0) ? (
+      let u = buf_set_u64(done_ptr, 0, 1) in
+      acc + (u & 0)
+    ) : (
+      let z = buf_set_u64(pos_ptr, 0, 0) in
+      iterate(dep_scan_buf_step, 409, acc + (z & 0), dbuf, nread, pos_ptr)
+    )
+  );
+
+/// Parses --docker-emergency-preflight CLI flags into state at mem+16384 (fail-closed err=64).
+/// State layout: [0]=cur, [8]=dry, [16]=selftest, [24]=err, [32]=has_tmp, [40]=tmp_idx, [48]=has_pend, [56]=pend_idx, [64]=has_pol, [72]=pol_idx.
+effect(fs_rw, mmap) fn dep_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 8, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    egress_is_selftest_flag(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 16, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    dep_is_tmp_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let rl = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 32, 1) in
+          let u2 = buf_set_u64(st, 40, cur + 1) in
+          let u3 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2 + u3) & 0
+        )
+      )
+    ) :
+    dep_is_pending_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let rl = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 48, 1) in
+          let u2 = buf_set_u64(st, 56, cur + 1) in
+          let u3 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2 + u3) & 0
+        )
+      )
+    ) :
+    dep_is_policy_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let rl = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 64, 1) in
+          let u2 = buf_set_u64(st, 72, cur + 1) in
+          let u3 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2 + u3) & 0
+        )
+      )
+    ) :
+    buf_set_u64(st, 24, 64)
+  );
+
+/// Executes the read-only zero-libc --docker-emergency-preflight check.
+effect(fs_rw, mmap, exit_group) fn dep_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
+    let z2 = buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) in
+    let up = iterate(dep_parse_step, argc, 0, argc, mem + ((z0 + z1 + z2) & 0)) in
+    let err = buf_u64(st, 24 + (up & 0)) in
+    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? dep_selftest() : (
+        let tbuf = mem + 2048 in
+        let pbuf = mem + 3072 in
+        let polbuf = mem + 4096 in
+        let sbuf = mem + 5120 in
+        let dbuf = mem + 6144 in
+        let pos_ptr = mem + 14336 in
+        let done_ptr = mem + 14400 in
+        let fmt_tmp = mem + 14528 in
+        let rt = buf_u64(st, 32) == 0 ? dep_put_def_tmp(tbuf) : wc_argv_copy(buf_u64(st, 40), tbuf) in
+        let rp = buf_u64(st, 48) == 0 ? dep_put_def_pending(pbuf) : wc_argv_copy(buf_u64(st, 56), pbuf) in
+        let rpol = buf_u64(st, 64) == 0 ? dep_put_def_policy(polbuf) : wc_argv_copy(buf_u64(st, 72), polbuf) in
+        let dfd = sys_openat(0 - 100, tbuf + (rt & 0), 720896, 0) in
+        (dfd < 0) ? (
+          let w = sys_write(2, "status=fail executed=false reason=invalid_tmp_dir\n", 50) in
+          sys_exit(64 + (w & 0))
+        ) : (
+          let zd = buf_set_u64(done_ptr, 0, 0) in
+          let exports = iterate(dep_scan_batch_step, 64, 0, dfd, dbuf + (zd & 0), pos_ptr, done_ptr) in
+          let cld = sys_close(dfd) in
+          let pfd = sys_openat(0 - 100, pbuf + (rp & 0), 655360, 0) in
+          let pend_ok = (pfd < 0) ? 0 : (
+            let fst = sys_fstat(pfd, sbuf) in
+            let clp = sys_close(pfd) in
+            (fst != 0) ? (0 + (clp & 0)) : (
+              let mode = buf_u64(sbuf, 24) & 61440 in
+              (mode == 32768) ? (1 + (clp & 0)) : (0 + (clp & 0))
+            )
+          ) in
+          let pend_bytes = (pend_ok == 1) ? buf_u64(sbuf, 48) : 0 in
+          let pol_ok = lgg_file_ok(polbuf + (rpol & 0), sbuf) in
+          let w0 = pol_ok == 1 ? sys_write(1, "status=ok executed=false tmp_exports=", 37) : sys_write(1, "status=fail executed=false tmp_exports=", 39) in
+          let w1 = dep_write_uint(exports + ((cld + w0) & 0), fmt_tmp) in
+          let w2 = sys_write(1, " pending_present=", 17) in
+          let w3 = dep_write_uint(pend_ok + ((w1 + w2) & 0), fmt_tmp) in
+          let w4 = sys_write(1, " pending_bytes=", 15) in
+          let w5 = dep_write_uint(pend_bytes + ((w3 + w4) & 0), fmt_tmp) in
+          let w6 = sys_write(1, " policy_ok=", 11) in
+          let w7 = dep_write_uint(pol_ok + ((w5 + w6) & 0), fmt_tmp) in
+          let w8 = sys_write(1, "\n", 1) in
+          sys_exit((pol_ok == 1 ? 0 : 2) + ((w7 + w8) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -2475,4 +2825,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (rsg_is_mode_flag(1) == 1) ? rsg_run_cli(argc) :
   (mtg_is_mode_flag(1) == 1) ? mtg_run_cli(argc) :
   (smg_is_mode_flag(1) == 1) ? smg_run_cli(argc) :
+  (dep_is_mode_flag(1) == 1) ? dep_run_cli(argc) :
   emit_invalid();
