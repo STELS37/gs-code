@@ -136,7 +136,7 @@ effect(mmap) fn tr_p_dir(b:int) -> int = (buf_set_u64(b,0,8320808433912931631)+b
 /// Write "Restart=" directive token into buffer.
 effect(mmap) fn tr_p_rst(b:int) -> int = (buf_set_u64(b,0,6013557165337568594)+buf_set_u64(b,8,263929750900))*0+13;
 /// Write "RuntimeMaxSec=" directive token into buffer.
-effect(mmap) fn tr_p_rmx(b:int) -> int = (buf_set_u64(b,0,5581211601110000978)+buf_set_u64(b,8,6014945895513356385)+buf_set_byte(b, 16, 101)+buf_set_byte(b, 17, 99)+buf_set_byte(b, 18, 61))*0+19;
+effect(mmap) fn tr_p_rmx(b:int) -> int = (buf_set_u64(b,0,5581211601110000978)+buf_set_u64(b,8,6014945895513356385)+buf_set_u64(b, 11, 4423490668201077861))*0+19;
 /// Write "StartLimitIntervalSec=" directive token into buffer.
 effect(mmap) fn tr_p_sli(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,67497111022689))*0+22;
 /// Write "StartLimitBurst=" directive token into buffer.
@@ -164,13 +164,13 @@ effect(mmap) fn tr_p_one(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+b
 /// Write selftest pass case 1 label into buffer.
 effect(mmap) fn tr_p_ok1(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,3474031659673939041)+buf_set_u64(b,24,5509154007069952560)+buf_set_u64(b,32,8318840389988085097)+buf_set_u64(b,40,8315142490721172852)+buf_set_u64(b,48,8099007406680465780)+buf_set_u64(b,56,8391161933754350963)+buf_set_u64(b,64,7297089655553684065)+buf_set_u64(b,72,3692216556356985196)+buf_set_u64(b,80,7308613579965673520)+buf_set_u64(b,88,8390876207988897135)+buf_set_u64(b,96,752998559332394323)+buf_set_u64(b,104,6013560523749943636)+buf_set_u64(b,112,3548101368280543092)+buf_set_u64(b,120,6008757895071167280)+buf_set_u64(b,128,8319607827630023028)+buf_set_u64(b,136,8319045087944388466)+buf_set_u64(b,144,7957652873170198632)+buf_set_u64(b,152,7308613581743023470)+buf_set_u64(b,160,3251651919004071279)+buf_set_u64(b,168,8243124926669856879)+buf_set_u64(b,176,8389723855964957761)+buf_set_u64(b,184,3832912293569917541)+buf_set_u64(b,192,8534995651521359136)+buf_set_u64(b,200,4856417968348820069)+buf_set_u64(b,208,4429397218812654959)+buf_set_u64(b,216,5783558844754763827)+buf_set_u64(b,224,8532469997344482635)+buf_set_u64(b,232,8011094992157752677)+buf_set_u64(b,240,5075081191497418016)+buf_set_u64(b,248,7009400312473023087)+buf_set_u64(b,256,7311942975934000233)+buf_set_u64(b,264,7512132200413929587)+buf_set_byte(b, 272, 10))*0+273;
 /// Write selftest fail case 1 label into buffer.
-effect(mmap) fn tr_p_bd1(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,734154236372413537)+buf_set_u64(b,24,6013557165337568594)+buf_set_u64(b,32,5911590501365081460)+buf_set_u64(b,40,7011388229495845733)+buf_set_u64(b,48,7301312880235070584)+buf_set_u64(b,56,7597125510080576867)+buf_set_u64(b,64,8026942210006743412)+buf_set_u64(b,72,6013557165335475317)+buf_set_u64(b,80,7956002841124758373)+buf_set_u64(b,88,7308613579966084201)+buf_set_u64(b,96,6012428047946642799)+buf_set_u64(b,104,7956002841124758373)+buf_set_u64(b,112,7162263020326450281)+buf_set_u64(b,120,8444035396687459411)+buf_set_u64(b,128,8299974037165011571)+buf_set_u64(b,136,4644459640172603507)+buf_set_byte(b, 144, 104)+buf_set_byte(b, 145, 10))*0+146;
+effect(mmap) fn tr_p_bd1(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,734154236372413537)+buf_set_u64(b,24,6013557165337568594)+buf_set_u64(b,32,5911590501365081460)+buf_set_u64(b,40,7011388229495845733)+buf_set_u64(b,48,7301312880235070584)+buf_set_u64(b,56,7597125510080576867)+buf_set_u64(b,64,8026942210006743412)+buf_set_u64(b,72,6013557165335475317)+buf_set_u64(b,80,7956002841124758373)+buf_set_u64(b,88,7308613579966084201)+buf_set_u64(b,96,6012428047946642799)+buf_set_u64(b,104,7956002841124758373)+buf_set_u64(b,112,7162263020326450281)+buf_set_u64(b,120,8444035396687459411)+buf_set_u64(b,128,8299974037165011571)+buf_set_u64(b,136,4644459640172603507)+buf_set_u64(b, 138, 749920206787146272))*0+146;
 /// Write selftest pass case 2 label into buffer.
 effect(mmap) fn tr_p_ok2(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,3474031659673939041)+buf_set_u64(b,24,5509154007069952560)+buf_set_u64(b,32,8318840389988085097)+buf_set_u64(b,40,8315142490721172852)+buf_set_u64(b,48,8099007406680465780)+buf_set_u64(b,56,8391161933754350963)+buf_set_u64(b,64,7297089655553684065)+buf_set_u64(b,72,3548101368281129324)+buf_set_u64(b,80,7308613579965673522)+buf_set_u64(b,88,8390876207988897135)+buf_set_u64(b,96,752998559332394323)+buf_set_u64(b,104,6013560523749943636)+buf_set_u64(b,112,3548101368280543092)+buf_set_u64(b,120,6008757895071167285)+buf_set_u64(b,128,8319607827630023028)+buf_set_u64(b,136,7507340502752243570)+buf_set_u64(b,144,2948307939913825))*0+151;
 /// Write selftest fail case 3 label into buffer.
 effect(mmap) fn tr_p_bd3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,7380952551688328052)+buf_set_u64(b,32,11516760387177))*0+38;
 /// Write selftest pass case 3 label into buffer.
-effect(mmap) fn tr_p_ok3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,3472892402386424692)+buf_set_byte(b, 32, 115)+buf_set_byte(b, 33, 10))*0+34;
+effect(mmap) fn tr_p_ok3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,3472892402386424692)+buf_set_u64(b, 26, 752998554833609573))*0+34;
 /// Write audit report header line into buffer.
 effect(mmap) fn tr_p_hdr(b:int) -> int = (buf_set_u64(b,0,5639994700347950418)+buf_set_u64(b,8,6073460705445496131)+buf_set_u64(b,16,8317134136820462624)+buf_set_byte(b, 24, 61))*0+25;
 /// Write tunnel gap counter label into buffer.
@@ -716,7 +716,7 @@ effect(mmap) fn cl_st_n_old2gz(b:int) -> int =
 
 /// Write "fresh.log" literal.
 effect(mmap) fn cl_st_n_fresh(b:int) -> int =
-  buf_set_u64(b, 0, 8028843261842256486) + buf_set_byte(b, 8, 103) + buf_set_byte(b, 9, 0);
+  buf_set_u64(b, 0, 8028843261842256486) + buf_set_u64(b, 2, 29114433026945893);
 
 /// Write "sym.gz" literal.
 effect(mmap) fn cl_st_n_symgz(b:int) -> int =
@@ -836,31 +836,31 @@ effect(mmap) fn ug_eq_root(p:int) -> int =
   p == 0 ? 0 : (buf_u64(p, 0) == 3272818841408974125 && tr_ub(p, 8) == 114 && tr_ub(p, 9) == 111 && tr_ub(p, 10) == 111 && tr_ub(p, 11) == 116 && tr_ub(p, 12) == 0 ? 1 : 0);
 /// Write default "/srv/projects\0" path.
 effect(mmap) fn ug_p_proj_def(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_byte(dst, 8, 106) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) + buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 0) in 14 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_u64(dst, 6, 32497592573783922) in 14 + (_w & 0);
 /// Write default "/etc/systemd/system\0" path.
 effect(mmap) fn ug_p_etc_def(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 109) + buf_set_byte(dst, 19, 0) in 20 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + buf_set_u64(dst, 12, 30792323289412399) in 20 + (_w & 0);
 /// Write default GC slice cgroup.freeze path.
 effect(mmap) fn ug_p_frz_def(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 3419188896091173679) + buf_set_u64(dst, 8, 8299976287950366563) + buf_set_u64(dst, 16, 7814640847281353317) + buf_set_u64(dst, 24, 8534995789211329385) + buf_set_u64(dst, 32, 7021797314963272293) + buf_set_u64(dst, 40, 7305798935034881383) + buf_set_u64(dst, 48, 3274791438451569455) + buf_set_u64(dst, 56, 3271134372583928947) + buf_set_u64(dst, 64, 7305798935034880871) + buf_set_u64(dst, 72, 3346303644657476399) + buf_set_byte(dst, 80, 102) + buf_set_byte(dst, 81, 114) + buf_set_byte(dst, 82, 101) + buf_set_byte(dst, 83, 101) + buf_set_byte(dst, 84, 122) + buf_set_byte(dst, 85, 101) + buf_set_byte(dst, 86, 0) in 87 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 3419188896091173679) + buf_set_u64(dst, 8, 8299976287950366563) + buf_set_u64(dst, 16, 7814640847281353317) + buf_set_u64(dst, 24, 8534995789211329385) + buf_set_u64(dst, 32, 7021797314963272293) + buf_set_u64(dst, 40, 7305798935034881383) + buf_set_u64(dst, 48, 3274791438451569455) + buf_set_u64(dst, 56, 3271134372583928947) + buf_set_u64(dst, 64, 7305798935034880871) + buf_set_u64(dst, 72, 3346303644657476399) + buf_set_u64(dst, 79, 28563548560057902) in 87 + (_w & 0);
 /// Write default usage-graph.json state path.
 effect(mmap) fn ug_p_st_def(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 3274791438451569455) + buf_set_u64(dst, 16, 3271134372583928947) + buf_set_u64(dst, 24, 7306916068947092327) + buf_set_u64(dst, 32, 7651167648829564717) + buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 111) + buf_set_byte(dst, 42, 110) + buf_set_byte(dst, 43, 0) in 44 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 3274791438451569455) + buf_set_u64(dst, 16, 3271134372583928947) + buf_set_u64(dst, 24, 7306916068947092327) + buf_set_u64(dst, 32, 7651167648829564717) + buf_set_u64(dst, 36, 31084788931520624) in 44 + (_w & 0);
 /// Write relative "/srv/projects\0" suffix.
 effect(mmap) fn ug_p_proj_rel(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_byte(dst, 8, 106) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) + buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 0) in 14 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_u64(dst, 6, 32497592573783922) in 14 + (_w & 0);
 /// Write relative "/etc/systemd/system\0" suffix.
 effect(mmap) fn ug_p_etc_rel(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 109) + buf_set_byte(dst, 19, 0) in 20 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 8, 8320808433929250164) + buf_set_u64(dst, 12, 30792323289412399) in 20 + (_w & 0);
 /// Write relative "/cgroup.freeze\0" suffix.
 effect(mmap) fn ug_p_frz_rel(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 3346303644657476399) + buf_set_byte(dst, 8, 102) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 101) + buf_set_byte(dst, 12, 122) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 0) in 15 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 3346303644657476399) + buf_set_u64(dst, 7, 28563548560057902) in 15 + (_w & 0);
 /// Write relative "/usage-graph.json\0" suffix.
 effect(mmap) fn ug_p_st_rel(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 7434710054549550383) + buf_set_u64(dst, 8, 8030879308084961650) + buf_set_byte(dst, 16, 110) + buf_set_byte(dst, 17, 0) in 18 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 7434710054549550383) + buf_set_u64(dst, 8, 8030879308084961650) + buf_set_u64(dst, 10, 31084788931520624) in 18 + (_w & 0);
 /// Write JSON key needle for last_seen_epoch.
 effect(mmap) fn ug_p_pat_lse(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 7310291573909056546) + buf_set_u64(dst, 8, 7521978331166633573) + buf_set_byte(dst, 16, 34) + buf_set_byte(dst, 17, 58) in 18 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 7310291573909056546) + buf_set_u64(dst, 8, 7521978331166633573) + buf_set_u64(dst, 10, 4189025379688670559) in 18 + (_w & 0);
 /// Write selftest temp prefix.
 effect(mmap) fn ug_st_prefix(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 6878249384395433845) in 16 + (_w & 0);
@@ -872,7 +872,7 @@ effect(mmap) fn ug_st_s_etc(dst:int) -> int =
   let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 99) + buf_set_byte(dst, 4, 0) in 5 + (_w & 0);
 /// Write "/etc/systemd\0" literal.
 effect(mmap) fn ug_st_s_sysd(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 109) + buf_set_byte(dst, 11, 100) + buf_set_byte(dst, 12, 0) in 13 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 5, 28267780183914867) in 13 + (_w & 0);
 /// Write "/alpha\0" literal.
 effect(mmap) fn ug_st_s_alpha(dst:int) -> int =
   let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 104) + buf_set_byte(dst, 5, 97) + buf_set_byte(dst, 6, 0) in 7 + (_w & 0);
@@ -884,16 +884,16 @@ effect(mmap) fn ug_st_s_symdir(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 32204027399336751) in 8 + (_w & 0);
 /// Write "/timers.target.wants\0" literal.
 effect(mmap) fn ug_st_s_tw(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 3347144728019301423) + buf_set_u64(dst, 8, 8587929518318182772) + buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 110) + buf_set_byte(dst, 18, 116) + buf_set_byte(dst, 19, 115) + buf_set_byte(dst, 20, 0) in 21 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 3347144728019301423) + buf_set_u64(dst, 8, 8587929518318182772) + buf_set_u64(dst, 13, 32497639752150644) in 21 + (_w & 0);
 /// Write "/a.timer\0" literal.
 effect(mmap) fn ug_st_s_at(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 8243114992659751215) + buf_set_byte(dst, 8, 0) in 9 + (_w & 0);
 /// Write "/b.service\0" literal.
 effect(mmap) fn ug_st_s_bs(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 7599387201283973679) + buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 0) in 11 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 7599387201283973679) + buf_set_u64(dst, 3, 28538277257700723) in 11 + (_w & 0);
 /// Write selftest usage-graph.json payload.
 effect(mmap) fn ug_st_s_json(dst:int) -> int =
-  let _w = buf_set_u64(dst, 0, 8313491476053762683) + buf_set_u64(dst, 8, 7165069112864826725) + buf_set_u64(dst, 16, 3472335996836258408) + buf_set_u64(dst, 24, 7791925794920997420) + buf_set_u64(dst, 32, 7954875863016960865) + buf_set_u64(dst, 40, 4189025379688670559) + buf_set_byte(dst, 48, 32) + buf_set_byte(dst, 49, 48) + buf_set_byte(dst, 50, 125) + buf_set_byte(dst, 51, 125) in 52 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 8313491476053762683) + buf_set_u64(dst, 8, 7165069112864826725) + buf_set_u64(dst, 16, 3472335996836258408) + buf_set_u64(dst, 24, 7791925794920997420) + buf_set_u64(dst, 32, 7954875863016960865) + buf_set_u64(dst, 40, 4189025379688670559) + buf_set_u64(dst, 44, 9042436541802244195) in 52 + (_w & 0);
 /// Return 1 if directory name ends with ".wants".
 effect(mmap) fn ug_suf_wants(p:int, n:int) -> int =
   n < 6 ? 0 : (tr_ub(p, n - 6) == 46 && tr_ub(p, n - 5) == 119 && tr_ub(p, n - 4) == 97 && tr_ub(p, n - 3) == 110 && tr_ub(p, n - 2) == 116 && tr_ub(p, n - 1) == 115 ? 1 : 0);
@@ -1632,7 +1632,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_b_selftest() -> int =
   let ok_d1 = ugb_is_digits(b, 3 + (_d2 & 0), st) in
   let _d3 = buf_set_byte(b, 0, 49) + buf_set_byte(b, 1, 97) + buf_set_byte(b, 2, 0) in
   let ok_d2 = ugb_is_digits(b, 2 + (_d3 & 0), st) == 0 ? 1 : 0 in
-  let _cg = buf_set_byte(b, 0, 48) + buf_set_byte(b, 1, 58) + buf_set_byte(b, 2, 58) + buf_set_byte(b, 3, 47) + buf_set_byte(b, 4, 102) + buf_set_byte(b, 5, 46) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 10) in
+  let _cg = buf_set_u64(b, 0, 752996579114891824) in
   let cl = ugb_extract_cg_unit(b, 8 + (_cg & 0), dst, st) in
   let ok_cg = (cl == 3 && tr_ub(dst, 0) == 102 && tr_ub(dst, 1) == 46 && tr_ub(dst, 2) == 115) ? 1 : 0 in
   let ok = (ok_m1 == 1 && ok_m2 == 1 && ok_r1 == 1 && ok_r2 == 1 && ok_d1 == 1 && ok_d2 == 1 && ok_cg == 1) ? 1 : 0 in
@@ -2511,7 +2511,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
   let pr = mem + 18432 in
   let _pr = buf_set_u64(pr, 0, 8030604434708001583) + buf_set_u64(pr, 8, 495873910122) in
   let _pb = buf_set_byte(pbuf, 0, 97) + buf_set_byte(pbuf, 1, 112) + buf_set_byte(pbuf, 2, 112) + buf_set_byte(pbuf, 3, 10) in
-  let _wb = buf_set_byte(wbuf, 0, 47) + buf_set_byte(wbuf, 1, 119) + buf_set_byte(wbuf, 2, 47) + buf_set_byte(wbuf, 3, 97) + buf_set_byte(wbuf, 4, 9) + buf_set_byte(wbuf, 5, 47) + buf_set_byte(wbuf, 6, 119) + buf_set_byte(wbuf, 7, 10) in
+  let _wb = buf_set_u64(wbuf, 0, 754123179939559215) in
   let nb_st = sys_mmap_rw(16384) in
   let jlen = ugd_emit_json(jb, nb_st, pr + ((_pr + _pb + _wb) & 0), pbuf, 4, wbuf, 8, 1, 1, 0, 1700000000, 0, 0, ctx) in
   let ok_j = (jlen > 200 && tr_ub(jb, 0) == 123 && tr_ub(jb, jlen - 1) == 10 && tr_ub(jb, jlen - 2) == 125) ? 1 : 0 in
@@ -2638,22 +2638,22 @@ effect(mmap) fn od_w_rd(dst:int, o:int) -> int =
   let _w = buf_set_u64(dst, o + 0, 7598819853304427040) + buf_set_u64(dst, o + 8, 4428016317838093935) in (o + 16) + (_w & 0);
 /// Append "' batch_size='" bytes at dst+o.
 effect(mmap) fn od_w_bs(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 8313478213512815136) + buf_set_byte(dst, o + 8, 105) + buf_set_byte(dst, o + 9, 122) + buf_set_byte(dst, o + 10, 101) + buf_set_byte(dst, o + 11, 61) in (o + 12) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 8313478213512815136) + buf_set_u64(dst, o + 4, 4424076802287167587) in (o + 12) + (_w & 0);
 /// Append "' last_deleted='" bytes at dst+o.
 effect(mmap) fn od_w_ld(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 7306069449258396704) + buf_set_byte(dst, o + 8, 108) + buf_set_byte(dst, o + 9, 101) + buf_set_byte(dst, o + 10, 116) + buf_set_byte(dst, o + 11, 101) + buf_set_byte(dst, o + 12, 100) + buf_set_byte(dst, o + 13, 61) in (o + 14) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 7306069449258396704) + buf_set_u64(dst, o + 6, 4423772284576884068) in (o + 14) + (_w & 0);
 /// Append "' continue='" bytes at dst+o.
 effect(mmap) fn od_w_ct(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 8461816698665657120) + buf_set_byte(dst, o + 8, 101) + buf_set_byte(dst, o + 9, 61) in (o + 10) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 8461816698665657120) + buf_set_u64(dst, o + 2, 4424071326037470831) in (o + 10) + (_w & 0);
 /// Append "'{"action":"'" bytes at dst+o.
 effect(mmap) fn oh_w_j0(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 7957695015191388795) + buf_set_byte(dst, o + 8, 34) + buf_set_byte(dst, o + 9, 58) + buf_set_byte(dst, o + 10, 34) in (o + 11) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 7957695015191388795) + buf_set_u64(dst, o + 3, 2466321603649696867) in (o + 11) + (_w & 0);
 /// Append "'ok'" bytes at dst+o.
 effect(mmap) fn oh_w_ok(dst:int, o:int) -> int =
   let _w = buf_set_byte(dst, o + 0, 111) + buf_set_byte(dst, o + 1, 107) in (o + 2) + (_w & 0);
 /// Append "'grace_skip'" bytes at dst+o.
 effect(mmap) fn oh_w_gs(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 7742637073443680871) + buf_set_byte(dst, o + 8, 105) + buf_set_byte(dst, o + 9, 112) in (o + 10) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 7742637073443680871) + buf_set_u64(dst, o + 2, 8100123548068438881) in (o + 10) + (_w & 0);
 /// Append "'wait'" bytes at dst+o.
 effect(mmap) fn oh_w_wt(dst:int, o:int) -> int =
   let _w = buf_set_byte(dst, o + 0, 119) + buf_set_byte(dst, o + 1, 97) + buf_set_byte(dst, o + 2, 105) + buf_set_byte(dst, o + 3, 116) in (o + 4) + (_w & 0);
@@ -2665,10 +2665,10 @@ effect(mmap) fn oh_w_rs(dst:int, o:int) -> int =
   let _w = buf_set_byte(dst, o + 0, 114) + buf_set_byte(dst, o + 1, 101) + buf_set_byte(dst, o + 2, 115) + buf_set_byte(dst, o + 3, 116) + buf_set_byte(dst, o + 4, 97) + buf_set_byte(dst, o + 5, 114) + buf_set_byte(dst, o + 6, 116) in (o + 7) + (_w & 0);
 /// Append "'","failures":'" bytes at dst+o.
 effect(mmap) fn oh_w_j1(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 8461253666968579106) + buf_set_byte(dst, o + 8, 114) + buf_set_byte(dst, o + 9, 101) + buf_set_byte(dst, o + 10, 115) + buf_set_byte(dst, o + 11, 34) + buf_set_byte(dst, o + 12, 58) in (o + 13) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 8461253666968579106) + buf_set_u64(dst, o + 5, 4189037482957171817) in (o + 13) + (_w & 0);
 /// Append "',"remaining":'" bytes at dst+o.
 effect(mmap) fn oh_w_j2(dst:int, o:int) -> int =
-  let _w = buf_set_u64(dst, o + 0, 7955997339208000044) + buf_set_byte(dst, o + 8, 105) + buf_set_byte(dst, o + 9, 110) + buf_set_byte(dst, o + 10, 103) + buf_set_byte(dst, o + 11, 34) + buf_set_byte(dst, o + 12, 58) in (o + 13) + (_w & 0);
+  let _w = buf_set_u64(dst, o + 0, 7955997339208000044) + buf_set_u64(dst, o + 5, 4189024327320889697) in (o + 13) + (_w & 0);
 
 /// Handle --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>.
 effect(mmap, write) fn tr_do_omniroute_db_plan(argc:int) -> int =
@@ -3243,70 +3243,70 @@ effect(mmap) fn p1_eq_flag_opl(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45
 effect(mmap) fn p1_eq_flag_opl_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==112 && tr_ub(p,13)==114 && tr_ub(p,14)==111 && tr_ub(p,15)==118 && tr_ub(p,16)==105 && tr_ub(p,17)==100 && tr_ub(p,18)==101 && tr_ub(p,19)==114 && tr_ub(p,20)==45 && tr_ub(p,21)==108 && tr_ub(p,22)==105 && tr_ub(p,23)==109 && tr_ub(p,24)==105 && tr_ub(p,25)==116 && tr_ub(p,26)==115 && tr_ub(p,27)==45 && tr_ub(p,28)==114 && tr_ub(p,29)==101 && tr_ub(p,30)==102 && tr_ub(p,31)==114 && tr_ub(p,32)==101 && tr_ub(p,33)==115 && tr_ub(p,34)==104 && tr_ub(p,35)==45 && tr_ub(p,36)==115 && tr_ub(p,37)==101 && tr_ub(p,38)==108 && tr_ub(p,39)==102 && tr_ub(p,40)==116 && tr_ub(p,41)==101 && tr_ub(p,42)==115 && tr_ub(p,43)==116 && tr_ub(p,44)==0) ? 1 : 0;
 
 /// Write /etc/myvpn/transit.json path.
-effect(mmap) fn p1_s_mtm_cfg(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 101) + buf_set_byte(d, 2, 116) + buf_set_byte(d, 3, 99) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 109) + buf_set_byte(d, 6, 121) + buf_set_byte(d, 7, 118) + buf_set_byte(d, 8, 112) + buf_set_byte(d, 9, 110) + buf_set_byte(d, 10, 47) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 114) + buf_set_byte(d, 13, 97) + buf_set_byte(d, 14, 110) + buf_set_byte(d, 15, 115) + buf_set_byte(d, 16, 105) + buf_set_byte(d, 17, 116) + buf_set_byte(d, 18, 46) + buf_set_byte(d, 19, 106) + buf_set_byte(d, 20, 115) + buf_set_byte(d, 21, 111) + buf_set_byte(d, 22, 110) + buf_set_byte(d, 23, 0) + (24 & 0);
+effect(mmap) fn p1_s_mtm_cfg(d:int) -> int = buf_set_u64(d, 0, 8536974618956948783) + buf_set_u64(d, 8, 8317692706003316336) + buf_set_u64(d, 16, 31084788931523689) + (24 & 0);
 
 /// Write /run/myvpn-transit/streak path.
-effect(mmap) fn p1_s_mtm_streak(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 114) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 110) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 109) + buf_set_byte(d, 6, 121) + buf_set_byte(d, 7, 118) + buf_set_byte(d, 8, 112) + buf_set_byte(d, 9, 110) + buf_set_byte(d, 10, 45) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 114) + buf_set_byte(d, 13, 97) + buf_set_byte(d, 14, 110) + buf_set_byte(d, 15, 115) + buf_set_byte(d, 16, 105) + buf_set_byte(d, 17, 116) + buf_set_byte(d, 18, 47) + buf_set_byte(d, 19, 115) + buf_set_byte(d, 20, 116) + buf_set_byte(d, 21, 114) + buf_set_byte(d, 22, 101) + buf_set_byte(d, 23, 97) + buf_set_byte(d, 24, 107) + buf_set_byte(d, 25, 0) + (26 & 0);
+effect(mmap) fn p1_s_mtm_streak(d:int) -> int = buf_set_u64(d, 0, 8536974619141567023) + buf_set_u64(d, 8, 8317692706003185264) + buf_set_u64(d, 16, 7018141438801048681) + buf_set_u64(d, 18, 30224910847865647) + (26 & 0);
 
 /// Write /run/myvpn-transit/last_rotate path.
-effect(mmap) fn p1_s_mtm_last(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 114) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 110) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 109) + buf_set_byte(d, 6, 121) + buf_set_byte(d, 7, 118) + buf_set_byte(d, 8, 112) + buf_set_byte(d, 9, 110) + buf_set_byte(d, 10, 45) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 114) + buf_set_byte(d, 13, 97) + buf_set_byte(d, 14, 110) + buf_set_byte(d, 15, 115) + buf_set_byte(d, 16, 105) + buf_set_byte(d, 17, 116) + buf_set_byte(d, 18, 47) + buf_set_byte(d, 19, 108) + buf_set_byte(d, 20, 97) + buf_set_byte(d, 21, 115) + buf_set_byte(d, 22, 116) + buf_set_byte(d, 23, 95) + buf_set_byte(d, 24, 114) + buf_set_byte(d, 25, 111) + buf_set_byte(d, 26, 116) + buf_set_byte(d, 27, 97) + buf_set_byte(d, 28, 116) + buf_set_byte(d, 29, 101) + buf_set_byte(d, 30, 0) + (31 & 0);
+effect(mmap) fn p1_s_mtm_last(d:int) -> int = buf_set_u64(d, 0, 8536974619141567023) + buf_set_u64(d, 8, 8317692706003185264) + buf_set_u64(d, 16, 6878249393165661289) + buf_set_u64(d, 23, 28556934561886815) + (31 & 0);
 
 /// Write JSON key transit_port.
-effect(mmap) fn p1_s_k_tport(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 116) + buf_set_byte(d, 2, 114) + buf_set_byte(d, 3, 97) + buf_set_byte(d, 4, 110) + buf_set_byte(d, 5, 115) + buf_set_byte(d, 6, 105) + buf_set_byte(d, 7, 116) + buf_set_byte(d, 8, 95) + buf_set_byte(d, 9, 112) + buf_set_byte(d, 10, 111) + buf_set_byte(d, 11, 114) + buf_set_byte(d, 12, 116) + buf_set_byte(d, 13, 34) + (14 & 0);
+effect(mmap) fn p1_s_k_tport(d:int) -> int = buf_set_u64(d, 0, 8388362698872747042) + buf_set_u64(d, 6, 2482735117540226153) + (14 & 0);
 
 /// Write JSON key auto_rotate.
-effect(mmap) fn p1_s_k_arot(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 97) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 116) + buf_set_byte(d, 4, 111) + buf_set_byte(d, 5, 95) + buf_set_byte(d, 6, 114) + buf_set_byte(d, 7, 111) + buf_set_byte(d, 8, 116) + buf_set_byte(d, 9, 97) + buf_set_byte(d, 10, 116) + buf_set_byte(d, 11, 101) + buf_set_byte(d, 12, 34) + (13 & 0);
+effect(mmap) fn p1_s_k_arot(d:int) -> int = buf_set_u64(d, 0, 8030586017854873890) + buf_set_u64(d, 5, 2478515131851436639) + (13 & 0);
 
 /// Write JSON literal true.
 effect(mmap) fn p1_s_k_true(d:int) -> int = buf_set_byte(d, 0, 116) + buf_set_byte(d, 1, 114) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 101) + (4 & 0);
 
 /// Write JSON enabled true with space.
-effect(mmap) fn p1_s_k_en1(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 101) + buf_set_byte(d, 2, 110) + buf_set_byte(d, 3, 97) + buf_set_byte(d, 4, 98) + buf_set_byte(d, 5, 108) + buf_set_byte(d, 6, 101) + buf_set_byte(d, 7, 100) + buf_set_byte(d, 8, 34) + buf_set_byte(d, 9, 58) + buf_set_byte(d, 10, 32) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 114) + buf_set_byte(d, 13, 117) + buf_set_byte(d, 14, 101) + (15 & 0);
+effect(mmap) fn p1_s_k_en1(d:int) -> int = buf_set_u64(d, 0, 7234307546237789474) + buf_set_u64(d, 7, 7310875413188321892) + (15 & 0);
 
 /// Write JSON enabled true compact.
-effect(mmap) fn p1_s_k_en2(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 101) + buf_set_byte(d, 2, 110) + buf_set_byte(d, 3, 97) + buf_set_byte(d, 4, 98) + buf_set_byte(d, 5, 108) + buf_set_byte(d, 6, 101) + buf_set_byte(d, 7, 100) + buf_set_byte(d, 8, 34) + buf_set_byte(d, 9, 58) + buf_set_byte(d, 10, 116) + buf_set_byte(d, 11, 114) + buf_set_byte(d, 12, 117) + buf_set_byte(d, 13, 101) + (14 & 0);
+effect(mmap) fn p1_s_k_en2(d:int) -> int = buf_set_u64(d, 0, 7234307546237789474) + buf_set_u64(d, 6, 7310875413622973541) + (14 & 0);
 
 /// Write JSON transport plain with space.
-effect(mmap) fn p1_s_k_pl1(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 116) + buf_set_byte(d, 2, 114) + buf_set_byte(d, 3, 97) + buf_set_byte(d, 4, 110) + buf_set_byte(d, 5, 115) + buf_set_byte(d, 6, 112) + buf_set_byte(d, 7, 111) + buf_set_byte(d, 8, 114) + buf_set_byte(d, 9, 116) + buf_set_byte(d, 10, 34) + buf_set_byte(d, 11, 58) + buf_set_byte(d, 12, 32) + buf_set_byte(d, 13, 34) + buf_set_byte(d, 14, 112) + buf_set_byte(d, 15, 108) + buf_set_byte(d, 16, 97) + buf_set_byte(d, 17, 105) + buf_set_byte(d, 18, 110) + buf_set_byte(d, 19, 34) + (20 & 0);
+effect(mmap) fn p1_s_k_pl1(d:int) -> int = buf_set_u64(d, 0, 8030045053520081954) + buf_set_u64(d, 8, 7813782875297444978) + buf_set_u64(d, 12, 2481036311879754272) + (20 & 0);
 
 /// Write JSON transport plain compact.
-effect(mmap) fn p1_s_k_pl2(d:int) -> int = buf_set_byte(d, 0, 34) + buf_set_byte(d, 1, 116) + buf_set_byte(d, 2, 114) + buf_set_byte(d, 3, 97) + buf_set_byte(d, 4, 110) + buf_set_byte(d, 5, 115) + buf_set_byte(d, 6, 112) + buf_set_byte(d, 7, 111) + buf_set_byte(d, 8, 114) + buf_set_byte(d, 9, 116) + buf_set_byte(d, 10, 34) + buf_set_byte(d, 11, 58) + buf_set_byte(d, 12, 34) + buf_set_byte(d, 13, 112) + buf_set_byte(d, 14, 108) + buf_set_byte(d, 15, 97) + buf_set_byte(d, 16, 105) + buf_set_byte(d, 17, 110) + buf_set_byte(d, 18, 34) + (19 & 0);
+effect(mmap) fn p1_s_k_pl2(d:int) -> int = buf_set_u64(d, 0, 8030045053520081954) + buf_set_u64(d, 8, 7020109211470296178) + buf_set_u64(d, 11, 2481036311879754298) + (19 & 0);
 
 /// Write synthetic transit.json fixture.
-effect(mmap) fn p1_s_mtm_sample(d:int) -> int = buf_set_byte(d, 0, 123) + buf_set_byte(d, 1, 34) + buf_set_byte(d, 2, 116) + buf_set_byte(d, 3, 114) + buf_set_byte(d, 4, 97) + buf_set_byte(d, 5, 110) + buf_set_byte(d, 6, 115) + buf_set_byte(d, 7, 105) + buf_set_byte(d, 8, 116) + buf_set_byte(d, 9, 95) + buf_set_byte(d, 10, 112) + buf_set_byte(d, 11, 111) + buf_set_byte(d, 12, 114) + buf_set_byte(d, 13, 116) + buf_set_byte(d, 14, 34) + buf_set_byte(d, 15, 58) + buf_set_byte(d, 16, 32) + buf_set_byte(d, 17, 53) + buf_set_byte(d, 18, 49) + buf_set_byte(d, 19, 56) + buf_set_byte(d, 20, 50) + buf_set_byte(d, 21, 48) + buf_set_byte(d, 22, 44) + buf_set_byte(d, 23, 32) + buf_set_byte(d, 24, 34) + buf_set_byte(d, 25, 97) + buf_set_byte(d, 26, 117) + buf_set_byte(d, 27, 116) + buf_set_byte(d, 28, 111) + buf_set_byte(d, 29, 95) + buf_set_byte(d, 30, 114) + buf_set_byte(d, 31, 111) + buf_set_byte(d, 32, 116) + buf_set_byte(d, 33, 97) + buf_set_byte(d, 34, 116) + buf_set_byte(d, 35, 101) + buf_set_byte(d, 36, 34) + buf_set_byte(d, 37, 58) + buf_set_byte(d, 38, 32) + buf_set_byte(d, 39, 116) + buf_set_byte(d, 40, 114) + buf_set_byte(d, 41, 117) + buf_set_byte(d, 42, 101) + buf_set_byte(d, 43, 44) + buf_set_byte(d, 44, 32) + buf_set_byte(d, 45, 34) + buf_set_byte(d, 46, 115) + buf_set_byte(d, 47, 101) + buf_set_byte(d, 48, 114) + buf_set_byte(d, 49, 118) + buf_set_byte(d, 50, 101) + buf_set_byte(d, 51, 114) + buf_set_byte(d, 52, 115) + buf_set_byte(d, 53, 34) + buf_set_byte(d, 54, 58) + buf_set_byte(d, 55, 32) + buf_set_byte(d, 56, 91) + buf_set_byte(d, 57, 123) + buf_set_byte(d, 58, 34) + buf_set_byte(d, 59, 101) + buf_set_byte(d, 60, 110) + buf_set_byte(d, 61, 97) + buf_set_byte(d, 62, 98) + buf_set_byte(d, 63, 108) + buf_set_byte(d, 64, 101) + buf_set_byte(d, 65, 100) + buf_set_byte(d, 66, 34) + buf_set_byte(d, 67, 58) + buf_set_byte(d, 68, 32) + buf_set_byte(d, 69, 116) + buf_set_byte(d, 70, 114) + buf_set_byte(d, 71, 117) + buf_set_byte(d, 72, 101) + buf_set_byte(d, 73, 44) + buf_set_byte(d, 74, 32) + buf_set_byte(d, 75, 34) + buf_set_byte(d, 76, 116) + buf_set_byte(d, 77, 114) + buf_set_byte(d, 78, 97) + buf_set_byte(d, 79, 110) + buf_set_byte(d, 80, 115) + buf_set_byte(d, 81, 112) + buf_set_byte(d, 82, 111) + buf_set_byte(d, 83, 114) + buf_set_byte(d, 84, 116) + buf_set_byte(d, 85, 34) + buf_set_byte(d, 86, 58) + buf_set_byte(d, 87, 32) + buf_set_byte(d, 88, 34) + buf_set_byte(d, 89, 112) + buf_set_byte(d, 90, 108) + buf_set_byte(d, 91, 97) + buf_set_byte(d, 92, 105) + buf_set_byte(d, 93, 110) + buf_set_byte(d, 94, 34) + buf_set_byte(d, 95, 125) + buf_set_byte(d, 96, 44) + buf_set_byte(d, 97, 32) + buf_set_byte(d, 98, 123) + buf_set_byte(d, 99, 34) + buf_set_byte(d, 100, 101) + buf_set_byte(d, 101, 110) + buf_set_byte(d, 102, 97) + buf_set_byte(d, 103, 98) + buf_set_byte(d, 104, 108) + buf_set_byte(d, 105, 101) + buf_set_byte(d, 106, 100) + buf_set_byte(d, 107, 34) + buf_set_byte(d, 108, 58) + buf_set_byte(d, 109, 32) + buf_set_byte(d, 110, 116) + buf_set_byte(d, 111, 114) + buf_set_byte(d, 112, 117) + buf_set_byte(d, 113, 101) + buf_set_byte(d, 114, 44) + buf_set_byte(d, 115, 32) + buf_set_byte(d, 116, 34) + buf_set_byte(d, 117, 116) + buf_set_byte(d, 118, 114) + buf_set_byte(d, 119, 97) + buf_set_byte(d, 120, 110) + buf_set_byte(d, 121, 115) + buf_set_byte(d, 122, 112) + buf_set_byte(d, 123, 111) + buf_set_byte(d, 124, 114) + buf_set_byte(d, 125, 116) + buf_set_byte(d, 126, 34) + buf_set_byte(d, 127, 58) + buf_set_byte(d, 128, 32) + buf_set_byte(d, 129, 34) + buf_set_byte(d, 130, 119) + buf_set_byte(d, 131, 97) + buf_set_byte(d, 132, 114) + buf_set_byte(d, 133, 112) + buf_set_byte(d, 134, 34) + buf_set_byte(d, 135, 125) + buf_set_byte(d, 136, 93) + buf_set_byte(d, 137, 125) + (138 & 0);
+effect(mmap) fn p1_s_mtm_sample(d:int) -> int = buf_set_u64(d, 0, 7598538361115255419) + buf_set_u64(d, 8, 4189038638252711796) + buf_set_u64(d, 16, 2318280900438209824) + buf_set_u64(d, 24, 8030586017854873890) + buf_set_u64(d, 32, 8367752027059806580) + buf_set_u64(d, 40, 7310224141731591538) + buf_set_u64(d, 48, 2322206437098747506) + buf_set_u64(d, 56, 7809911830584916827) + buf_set_u64(d, 64, 8462954331545691237) + buf_set_u64(d, 72, 7953764260027313253) + buf_set_u64(d, 80, 2322206441394368627) + buf_set_u64(d, 88, 9016890802834272290) + buf_set_u64(d, 96, 7089068669107118124) + buf_set_u64(d, 104, 8247252251679417708) + buf_set_u64(d, 112, 7021802458941515125) + buf_set_u64(d, 120, 4189038638252716910) + buf_set_u64(d, 128, 9016893040512934432) + buf_set_u64(d, 130, 9033514014443987319) + (138 & 0);
 
 /// Write OmniRoute sqlite path.
-effect(mmap) fn p1_s_ocw_db(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 118) + buf_set_byte(d, 2, 97) + buf_set_byte(d, 3, 114) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 108) + buf_set_byte(d, 6, 105) + buf_set_byte(d, 7, 98) + buf_set_byte(d, 8, 47) + buf_set_byte(d, 9, 111) + buf_set_byte(d, 10, 109) + buf_set_byte(d, 11, 110) + buf_set_byte(d, 12, 105) + buf_set_byte(d, 13, 114) + buf_set_byte(d, 14, 111) + buf_set_byte(d, 15, 117) + buf_set_byte(d, 16, 116) + buf_set_byte(d, 17, 101) + buf_set_byte(d, 18, 47) + buf_set_byte(d, 19, 115) + buf_set_byte(d, 20, 116) + buf_set_byte(d, 21, 111) + buf_set_byte(d, 22, 114) + buf_set_byte(d, 23, 97) + buf_set_byte(d, 24, 103) + buf_set_byte(d, 25, 101) + buf_set_byte(d, 26, 46) + buf_set_byte(d, 27, 115) + buf_set_byte(d, 28, 113) + buf_set_byte(d, 29, 108) + buf_set_byte(d, 30, 105) + buf_set_byte(d, 31, 116) + buf_set_byte(d, 32, 101) + buf_set_byte(d, 33, 0) + (34 & 0);
+effect(mmap) fn p1_s_ocw_db(d:int) -> int = buf_set_u64(d, 0, 7091318039309809199) + buf_set_u64(d, 8, 8462108022002249519) + buf_set_u64(d, 16, 7021797314963400052) + buf_set_u64(d, 24, 8388355015473784167) + buf_set_u64(d, 26, 28556968787538734) + (34 & 0);
 
 /// Write OmniRoute .env path.
-effect(mmap) fn p1_s_ocw_env(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 115) + buf_set_byte(d, 2, 114) + buf_set_byte(d, 3, 118) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 112) + buf_set_byte(d, 6, 114) + buf_set_byte(d, 7, 111) + buf_set_byte(d, 8, 106) + buf_set_byte(d, 9, 101) + buf_set_byte(d, 10, 99) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 115) + buf_set_byte(d, 13, 47) + buf_set_byte(d, 14, 111) + buf_set_byte(d, 15, 109) + buf_set_byte(d, 16, 110) + buf_set_byte(d, 17, 105) + buf_set_byte(d, 18, 114) + buf_set_byte(d, 19, 111) + buf_set_byte(d, 20, 117) + buf_set_byte(d, 21, 116) + buf_set_byte(d, 22, 101) + buf_set_byte(d, 23, 47) + buf_set_byte(d, 24, 46) + buf_set_byte(d, 25, 101) + buf_set_byte(d, 26, 110) + buf_set_byte(d, 27, 118) + buf_set_byte(d, 28, 0) + (29 & 0);
+effect(mmap) fn p1_s_ocw_env(d:int) -> int = buf_set_u64(d, 0, 8030604434708001583) + buf_set_u64(d, 8, 7885573645469443434) + buf_set_u64(d, 16, 3415263940160153966) + buf_set_u64(d, 21, 33335428097467764) + (29 & 0);
 
 /// Write watchdog lock path.
-effect(mmap) fn p1_s_ocw_lock(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 114) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 110) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 111) + buf_set_byte(d, 6, 109) + buf_set_byte(d, 7, 110) + buf_set_byte(d, 8, 105) + buf_set_byte(d, 9, 114) + buf_set_byte(d, 10, 111) + buf_set_byte(d, 11, 117) + buf_set_byte(d, 12, 116) + buf_set_byte(d, 13, 101) + buf_set_byte(d, 14, 45) + buf_set_byte(d, 15, 99) + buf_set_byte(d, 16, 99) + buf_set_byte(d, 17, 45) + buf_set_byte(d, 18, 108) + buf_set_byte(d, 19, 101) + buf_set_byte(d, 20, 110) + buf_set_byte(d, 21, 101) + buf_set_byte(d, 22, 99) + buf_set_byte(d, 23, 45) + buf_set_byte(d, 24, 119) + buf_set_byte(d, 25, 97) + buf_set_byte(d, 26, 116) + buf_set_byte(d, 27, 99) + buf_set_byte(d, 28, 104) + buf_set_byte(d, 29, 100) + buf_set_byte(d, 30, 111) + buf_set_byte(d, 31, 103) + buf_set_byte(d, 32, 46) + buf_set_byte(d, 33, 108) + buf_set_byte(d, 34, 111) + buf_set_byte(d, 35, 99) + buf_set_byte(d, 36, 107) + buf_set_byte(d, 37, 0) + (38 & 0);
+effect(mmap) fn p1_s_ocw_lock(d:int) -> int = buf_set_u64(d, 0, 7957138366140871215) + buf_set_u64(d, 8, 7146479734567694953) + buf_set_u64(d, 16, 3270569279223508323) + buf_set_u64(d, 24, 7453286307829408119) + buf_set_u64(d, 30, 30227152715540335) + (38 & 0);
 
 /// Write watchdog log path.
-effect(mmap) fn p1_s_ocw_log(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 118) + buf_set_byte(d, 2, 97) + buf_set_byte(d, 3, 114) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 108) + buf_set_byte(d, 6, 111) + buf_set_byte(d, 7, 103) + buf_set_byte(d, 8, 47) + buf_set_byte(d, 9, 111) + buf_set_byte(d, 10, 109) + buf_set_byte(d, 11, 110) + buf_set_byte(d, 12, 105) + buf_set_byte(d, 13, 114) + buf_set_byte(d, 14, 111) + buf_set_byte(d, 15, 117) + buf_set_byte(d, 16, 116) + buf_set_byte(d, 17, 101) + buf_set_byte(d, 18, 45) + buf_set_byte(d, 19, 99) + buf_set_byte(d, 20, 99) + buf_set_byte(d, 21, 45) + buf_set_byte(d, 22, 108) + buf_set_byte(d, 23, 101) + buf_set_byte(d, 24, 110) + buf_set_byte(d, 25, 101) + buf_set_byte(d, 26, 99) + buf_set_byte(d, 27, 45) + buf_set_byte(d, 28, 119) + buf_set_byte(d, 29, 97) + buf_set_byte(d, 30, 116) + buf_set_byte(d, 31, 99) + buf_set_byte(d, 32, 104) + buf_set_byte(d, 33, 100) + buf_set_byte(d, 34, 111) + buf_set_byte(d, 35, 103) + buf_set_byte(d, 36, 46) + buf_set_byte(d, 37, 108) + buf_set_byte(d, 38, 111) + buf_set_byte(d, 39, 103) + buf_set_byte(d, 40, 0) + (41 & 0);
+effect(mmap) fn p1_s_ocw_log(d:int) -> int = buf_set_u64(d, 0, 7453294859359712815) + buf_set_u64(d, 8, 8462108022002249519) + buf_set_u64(d, 16, 7308266200204404084) + buf_set_u64(d, 24, 7166460071543793006) + buf_set_u64(d, 32, 7453294854881109096) + buf_set_byte(d, 40, 0) + (41 & 0);
 
 /// Write watchdog lastprobe path.
-effect(mmap) fn p1_s_ocw_probe(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 114) + buf_set_byte(d, 2, 117) + buf_set_byte(d, 3, 110) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 111) + buf_set_byte(d, 6, 109) + buf_set_byte(d, 7, 110) + buf_set_byte(d, 8, 105) + buf_set_byte(d, 9, 114) + buf_set_byte(d, 10, 111) + buf_set_byte(d, 11, 117) + buf_set_byte(d, 12, 116) + buf_set_byte(d, 13, 101) + buf_set_byte(d, 14, 45) + buf_set_byte(d, 15, 99) + buf_set_byte(d, 16, 99) + buf_set_byte(d, 17, 45) + buf_set_byte(d, 18, 108) + buf_set_byte(d, 19, 101) + buf_set_byte(d, 20, 110) + buf_set_byte(d, 21, 101) + buf_set_byte(d, 22, 99) + buf_set_byte(d, 23, 45) + buf_set_byte(d, 24, 119) + buf_set_byte(d, 25, 97) + buf_set_byte(d, 26, 116) + buf_set_byte(d, 27, 99) + buf_set_byte(d, 28, 104) + buf_set_byte(d, 29, 100) + buf_set_byte(d, 30, 111) + buf_set_byte(d, 31, 103) + buf_set_byte(d, 32, 46) + buf_set_byte(d, 33, 108) + buf_set_byte(d, 34, 97) + buf_set_byte(d, 35, 115) + buf_set_byte(d, 36, 116) + buf_set_byte(d, 37, 112) + buf_set_byte(d, 38, 114) + buf_set_byte(d, 39, 111) + buf_set_byte(d, 40, 98) + buf_set_byte(d, 41, 101) + buf_set_byte(d, 42, 0) + (43 & 0);
+effect(mmap) fn p1_s_ocw_probe(d:int) -> int = buf_set_u64(d, 0, 7957138366140871215) + buf_set_u64(d, 8, 7146479734567694953) + buf_set_u64(d, 16, 3270569279223508323) + buf_set_u64(d, 24, 7453286307829408119) + buf_set_u64(d, 32, 8030604731009297454) + buf_set_u64(d, 35, 28537203448640627) + (43 & 0);
 
 /// Write OmniRoute project directory path.
-effect(mmap) fn p1_s_opl_dir(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 115) + buf_set_byte(d, 2, 114) + buf_set_byte(d, 3, 118) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 112) + buf_set_byte(d, 6, 114) + buf_set_byte(d, 7, 111) + buf_set_byte(d, 8, 106) + buf_set_byte(d, 9, 101) + buf_set_byte(d, 10, 99) + buf_set_byte(d, 11, 116) + buf_set_byte(d, 12, 115) + buf_set_byte(d, 13, 47) + buf_set_byte(d, 14, 111) + buf_set_byte(d, 15, 109) + buf_set_byte(d, 16, 110) + buf_set_byte(d, 17, 105) + buf_set_byte(d, 18, 114) + buf_set_byte(d, 19, 111) + buf_set_byte(d, 20, 117) + buf_set_byte(d, 21, 116) + buf_set_byte(d, 22, 101) + buf_set_byte(d, 23, 0) + (24 & 0);
+effect(mmap) fn p1_s_opl_dir(d:int) -> int = buf_set_u64(d, 0, 8030604434708001583) + buf_set_u64(d, 8, 7885573645469443434) + buf_set_u64(d, 16, 28557020377540974) + (24 & 0);
 
 /// Write claude-oauth-sync lock directory path.
-effect(mmap) fn p1_s_opl_lock(d:int) -> int = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 116) + buf_set_byte(d, 2, 109) + buf_set_byte(d, 3, 112) + buf_set_byte(d, 4, 47) + buf_set_byte(d, 5, 99) + buf_set_byte(d, 6, 108) + buf_set_byte(d, 7, 97) + buf_set_byte(d, 8, 117) + buf_set_byte(d, 9, 100) + buf_set_byte(d, 10, 101) + buf_set_byte(d, 11, 45) + buf_set_byte(d, 12, 111) + buf_set_byte(d, 13, 97) + buf_set_byte(d, 14, 117) + buf_set_byte(d, 15, 116) + buf_set_byte(d, 16, 104) + buf_set_byte(d, 17, 45) + buf_set_byte(d, 18, 115) + buf_set_byte(d, 19, 121) + buf_set_byte(d, 20, 110) + buf_set_byte(d, 21, 99) + buf_set_byte(d, 22, 46) + buf_set_byte(d, 23, 108) + buf_set_byte(d, 24, 111) + buf_set_byte(d, 25, 99) + buf_set_byte(d, 26, 107) + buf_set_byte(d, 27, 0) + (28 & 0);
+effect(mmap) fn p1_s_opl_lock(d:int) -> int = buf_set_u64(d, 0, 7020094974564594735) + buf_set_u64(d, 8, 8391720610805671029) + buf_set_u64(d, 16, 7795277331160051048) + buf_set_u64(d, 20, 30227152715539310) + (28 & 0);
 
 /// Write INITIAL_PASSWORD= env key.
-effect(mmap) fn p1_s_k_initpw(d:int) -> int = buf_set_byte(d, 0, 73) + buf_set_byte(d, 1, 78) + buf_set_byte(d, 2, 73) + buf_set_byte(d, 3, 84) + buf_set_byte(d, 4, 73) + buf_set_byte(d, 5, 65) + buf_set_byte(d, 6, 76) + buf_set_byte(d, 7, 95) + buf_set_byte(d, 8, 80) + buf_set_byte(d, 9, 65) + buf_set_byte(d, 10, 83) + buf_set_byte(d, 11, 83) + buf_set_byte(d, 12, 87) + buf_set_byte(d, 13, 79) + buf_set_byte(d, 14, 82) + buf_set_byte(d, 15, 68) + buf_set_byte(d, 16, 61) + (17 & 0);
+effect(mmap) fn p1_s_k_initpw(d:int) -> int = buf_set_u64(d, 0, 6866935315035672137) + buf_set_u64(d, 8, 4923084579148087632) + buf_set_byte(d, 16, 61) + (17 & 0);
 
 /// Write synthetic env fixture non-empty.
-effect(mmap) fn p1_s_env_1(d:int) -> int = buf_set_byte(d, 0, 70) + buf_set_byte(d, 1, 79) + buf_set_byte(d, 2, 79) + buf_set_byte(d, 3, 61) + buf_set_byte(d, 4, 98) + buf_set_byte(d, 5, 97) + buf_set_byte(d, 6, 114) + buf_set_byte(d, 7, 10) + buf_set_byte(d, 8, 73) + buf_set_byte(d, 9, 78) + buf_set_byte(d, 10, 73) + buf_set_byte(d, 11, 84) + buf_set_byte(d, 12, 73) + buf_set_byte(d, 13, 65) + buf_set_byte(d, 14, 76) + buf_set_byte(d, 15, 95) + buf_set_byte(d, 16, 80) + buf_set_byte(d, 17, 65) + buf_set_byte(d, 18, 83) + buf_set_byte(d, 19, 83) + buf_set_byte(d, 20, 87) + buf_set_byte(d, 21, 79) + buf_set_byte(d, 22, 82) + buf_set_byte(d, 23, 68) + buf_set_byte(d, 24, 61) + buf_set_byte(d, 25, 97) + buf_set_byte(d, 26, 98) + buf_set_byte(d, 27, 99) + buf_set_byte(d, 28, 10) + (29 & 0);
+effect(mmap) fn p1_s_env_1(d:int) -> int = buf_set_u64(d, 0, 752771162287591238) + buf_set_u64(d, 8, 6866935315035672137) + buf_set_u64(d, 16, 4923084579148087632) + buf_set_u64(d, 21, 748550132852871759) + (29 & 0);
 
 /// Write synthetic env fixture empty quoted.
-effect(mmap) fn p1_s_env_2(d:int) -> int = buf_set_byte(d, 0, 73) + buf_set_byte(d, 1, 78) + buf_set_byte(d, 2, 73) + buf_set_byte(d, 3, 84) + buf_set_byte(d, 4, 73) + buf_set_byte(d, 5, 65) + buf_set_byte(d, 6, 76) + buf_set_byte(d, 7, 95) + buf_set_byte(d, 8, 80) + buf_set_byte(d, 9, 65) + buf_set_byte(d, 10, 83) + buf_set_byte(d, 11, 83) + buf_set_byte(d, 12, 87) + buf_set_byte(d, 13, 79) + buf_set_byte(d, 14, 82) + buf_set_byte(d, 15, 68) + buf_set_byte(d, 16, 61) + buf_set_byte(d, 17, 34) + buf_set_byte(d, 18, 34) + buf_set_byte(d, 19, 10) + (20 & 0);
+effect(mmap) fn p1_s_env_2(d:int) -> int = buf_set_u64(d, 0, 6866935315035672137) + buf_set_u64(d, 8, 4923084579148087632) + buf_set_u64(d, 12, 730183736122036055) + (20 & 0);
 
 /// Write synthetic env fixture empty unquoted.
-effect(mmap) fn p1_s_env_3(d:int) -> int = buf_set_byte(d, 0, 73) + buf_set_byte(d, 1, 78) + buf_set_byte(d, 2, 73) + buf_set_byte(d, 3, 84) + buf_set_byte(d, 4, 73) + buf_set_byte(d, 5, 65) + buf_set_byte(d, 6, 76) + buf_set_byte(d, 7, 95) + buf_set_byte(d, 8, 80) + buf_set_byte(d, 9, 65) + buf_set_byte(d, 10, 83) + buf_set_byte(d, 11, 83) + buf_set_byte(d, 12, 87) + buf_set_byte(d, 13, 79) + buf_set_byte(d, 14, 82) + buf_set_byte(d, 15, 68) + buf_set_byte(d, 16, 61) + buf_set_byte(d, 17, 10) + (18 & 0);
+effect(mmap) fn p1_s_env_3(d:int) -> int = buf_set_u64(d, 0, 6866935315035672137) + buf_set_u64(d, 8, 4923084579148087632) + buf_set_u64(d, 10, 737821034267759443) + (18 & 0);
 /// Compare byte sequence b[off..off+n] against lit[0..n] step.
 effect(mmap) fn p1_match_step(acc:int, i:int, c:int) -> int =
   acc == 0 ? 0 : (tr_ub(buf_u64(c, 0), buf_u64(c, 16) + i) == tr_ub(buf_u64(c, 8), i) ? 1 : 0);
