@@ -580,7 +580,7 @@ effect(mmap) fn dr_scan_imp2_step(acc:int, i:int, cfg:int) -> int =
     let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
     let ic2 = ilst2 != 0 ? buf_u64(sub, 64) : 0 in
     let u2 = ic2 > 0 ? (
-      let subcfg = cfg + 1024 in
+      let subcfg = cfg + 3072 in
       let usc = buf_set_u64(subcfg, 0, mc) + buf_set_u64(subcfg, 8, ilst2) +
                 buf_set_u64(subcfg, 16, ibuf) + buf_set_u64(subcfg, 24, mtab) +
                 buf_set_u64(subcfg, 32, mstr) + buf_set_u64(subcfg, 40, dtab) +
