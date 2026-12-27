@@ -304,6 +304,7 @@ fn eff_tok_exec(buf:int, p:int, l:int) -> int =
 
 /// gs_impact: eff tok mmap (buf, p, l) -> int.
 fn eff_tok_mmap(buf:int, p:int, l:int) -> int =
+  (l == 3 && ub(buf, p) == 98 && ub(buf, p+1) == 117 && ub(buf, p+2) == 102) ? 16 :
   (l == 3 && ub(buf, p) == 109 && ub(buf, p+1) == 101 && ub(buf, p+2) == 109) ? 16 :
   (l >= 4 && ub(buf, p) == 109 && ub(buf, p+1) == 109 && ub(buf, p+2) == 97 && ub(buf, p+3) == 112) ? 16 :
   (l == 6 && ub(buf, p) == 109 && ub(buf, p+1) == 117 && ub(buf, p+2) == 110 && ub(buf, p+3) == 109 && ub(buf, p+4) == 97 && ub(buf, p+5) == 112) ? 16 :
@@ -343,7 +344,7 @@ fn scan_eff_list_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 47) in
   pos >= n ? (0 - 1) :
   let c = ub(buf, pos) in
-  (c == 41 || c == 10) ? (0 - 1) :
+  (c == 41 || c == 10 || c == 9) ? (0 - 1) :
   is_ident(c) == 0 ? 0 :
   acc == 1 ? 1 :
   let l = ident_len_at(st, buf, pos, n) in
