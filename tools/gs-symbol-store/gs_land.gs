@@ -233,9 +233,8 @@ fn glnd_is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
 
 /// Return 1 if argument is -h or --help.
 fn is_help_arg(st:int, off:int) -> int =
-  (glnd_is_eq4(st, off, 45, 45, 104, 101) != 0 &&
-   buf_byte(st, off + 4) == 108 && buf_byte(st, off + 5) == 112 && buf_byte(st, off + 6) == 0) ? 1 :
-  ((buf_byte(st, off) == 45 && buf_byte(st, off + 1) == 104 && buf_byte(st, off + 2) == 0) ? 1 : 0);
+  (buf_u64(st, off) & 72057594037927935) == 123610860105005 ? 1 :
+  ((buf_u64(st, off) & 16777215) == 26669 ? 1 : 0);
 
 /// Return 1 if argument is --selftest.
 fn w23_gs_land_d99c9f_is_selftest_arg(st:int, off:int) -> int =
@@ -370,11 +369,7 @@ effect(mmap, write) fn wbuf_append_byte(st:int, b:int) -> int =
 effect(openat, read, close, mmap, write) fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int =
   let tlen = bslice_cstr_len(st + target_off, 500) in
   let st1 = bslice_move_n(st, 3072, st, target_off, tlen) in
-  let z = buf_set_byte(st1, 3072 + tlen, 46) +
-          buf_set_byte(st1, 3072 + tlen + 1, 116) +
-          buf_set_byte(st1, 3072 + tlen + 2, 109) +
-          buf_set_byte(st1, 3072 + tlen + 3, 112) +
-          buf_set_byte(st1, 3072 + tlen + 4, 0) in
+  let z = buf_set_u64(st1, 3072 + tlen, 1886221358) in
   let fd = sys_openat(at_fdcwd(), st1 + 3072 + (z & 0), o_tmp_flags(), mode_0600()) in
   fd < 0 ? (0 - 1) :
   (let st2 = w28_land_sset(w28_land_sset(st1, 0, 0), 1, 0) in
@@ -391,12 +386,7 @@ effect(openat, read, close, mmap, write) fn atomic_write_file(st:int, target_off
 effect(mmap) fn build_lock_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 1024, 500) in
   let st1 = bslice_move_n(st, 2048, st, 1024, tlen) in
-  let z = buf_set_byte(st1, 2048 + tlen, 46) +
-          buf_set_byte(st1, 2048 + tlen + 1, 108) +
-          buf_set_byte(st1, 2048 + tlen + 2, 111) +
-          buf_set_byte(st1, 2048 + tlen + 3, 99) +
-          buf_set_byte(st1, 2048 + tlen + 4, 107) +
-          buf_set_byte(st1, 2048 + tlen + 5, 0) in
+  let z = buf_set_u64(st1, 2048 + tlen, 461229747246) in
   st1 + (z & 0);
 
 /// Construct landed state file path.
@@ -410,11 +400,7 @@ effect(mmap) fn build_landed_path(st:int) -> int =
 effect(mmap) fn build_landed_tmp_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 4608, 500) in
   let st1 = bslice_move_n(st, 5632, st, 4608, tlen) in
-  let z = buf_set_byte(st1, 5632 + tlen, 46) +
-          buf_set_byte(st1, 5632 + tlen + 1, 116) +
-          buf_set_byte(st1, 5632 + tlen + 2, 109) +
-          buf_set_byte(st1, 5632 + tlen + 3, 112) +
-          buf_set_byte(st1, 5632 + tlen + 4, 0) in
+  let z = buf_set_u64(st1, 5632 + tlen, 1886221358) in
   st1 + (z & 0);
 
 /// Write current process PID into newly created lockfile.
