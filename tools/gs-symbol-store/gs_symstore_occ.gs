@@ -509,11 +509,29 @@ fn find_tab_at(b:int, off:int, cap:int) -> int =
   let pos = buf_u64(b1, 2436) in
   (pos >= 0 && pos < rem) ? (done + pos) : -1;
 
-// Format: "<pid>\t<mono_sec>\t<ttl_sec>\n" (fail-closed on unreadable/legacy lease)
+/// Clamp requested lease TTL into [1, 3600] enforcing no permanent owners.
+fn sso_clamp_ttl(ttl_s:int) -> int =
+  ttl_s <= 0 ? 90 : (ttl_s > 3600 ? 3600 : ttl_s);
+
+/// Copy one byte of holder string stopping at newline or NUL.
+fn sso_cp_holder_step(b:int, j:int) -> int =
+  let done = buf_u64(b, 2496) in
+  let rem = buf_u64(b, 2504) in
+  let c = (done != 0 || j >= rem) ? 0 : buf_byte(b, buf_u64(b, 2512) + j) in
+  let stop = (done != 0 || j >= rem || c == 0 || c == 10 || c == 9 || c == 34 || c == 92) ? 1 : 0 in
+  let z = stop != 0 ?
+    (done == 0 ? (buf_set_byte(b, 12128 + j, 0) + buf_set_u64(b, 2496, 1)) : 0) :
+    buf_set_byte(b, 12128 + j, c) in
+  b + (z & 0);
+
+// Format: "<pid>\t<mono_sec>\t<ttl_sec>[\t<epoch>\t<holder>]\n"
+// Populates: 2456=cur_ts, 2464=cur_ttl, 2472=cur_epoch, 12128=cur_holder (cstr)
+// Returns 1 if readable lease file parsed, 0 if absent/unreadable.
 effect(mmap, openat, read, close)
-/// Return 1 if existing OCC lease timestamp exceeds TTL.
-fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
-  let n = read_file_into(b, lease_path, 12736, 60) in
+/// Parse existing OCC lease metadata including fencing epoch and holder.
+fn sso_parse_lease_info(b:int, lease_path:int) -> int =
+  let zc = buf_set_u64(b, 2456, 0) + buf_set_u64(b, 2464, 90) + buf_set_u64(b, 2472, 0) + buf_set_byte(b, 12128, 0) in
+  let n = read_file_into(b + (zc & 0), lease_path, 12736, 190) in
   n <= 0 ? 0 :
   (let z0 = buf_set_byte(b, 12736 + n, 0) in
    let b1 = b + (z0 & 0) in
@@ -524,38 +542,96 @@ fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
     let lease_ts = sso_parse_u64_at(b1, off1, rem1) in
     let t2 = find_tab_at(b1, off1, rem1) in
     let lease_ttl = t2 >= 0 ? sso_parse_u64_at(b1, off1 + t2 + 1, rem1 - (t2 + 1)) : 90 in
-    (lease_ts > 0 && now_s >= lease_ts && (now_s - lease_ts) >= lease_ttl) ? 1 : 0));
+    let off2 = t2 >= 0 ? (off1 + t2 + 1) : off1 in
+    let rem2 = t2 >= 0 ? (rem1 - (t2 + 1)) : 0 in
+    let t3 = t2 >= 0 ? find_tab_at(b1, off2, rem2) : -1 in
+    let off3 = t3 >= 0 ? (off2 + t3 + 1) : off2 in
+    let rem3 = t3 >= 0 ? (rem2 - (t3 + 1)) : 0 in
+    let lease_ep = t3 >= 0 ? sso_parse_u64_at(b1, off3, rem3) : 0 in
+    let t4 = t3 >= 0 ? find_tab_at(b1, off3, rem3) : -1 in
+    let off4 = t4 >= 0 ? (off3 + t4 + 1) : off3 in
+    let rem4 = t4 >= 0 ? (rem3 - (t4 + 1)) : 0 in
+    let hcap = rem4 < 96 ? rem4 : 96 in
+    let zh = buf_set_u64(b1, 2456, lease_ts) + buf_set_u64(b1, 2464, lease_ttl) + buf_set_u64(b1, 2472, lease_ep) +
+             buf_set_u64(b1, 2496, 0) + buf_set_u64(b1, 2504, hcap) + buf_set_u64(b1, 2512, off4) in
+    let b2 = t4 >= 0 ? iterate(sso_cp_holder_step, 96, b1 + (zh & 0)) : (b1 + (zh & 0)) in
+    let zend = buf_set_byte(b2, 12128 + 96, 0) in
+    1 + (zend & 0)));
+
+effect(mmap, openat, read, close)
+/// Return 1 if existing OCC lease timestamp exceeds TTL.
+fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
+  sso_parse_lease_info(b, lease_path) == 0 ? 0 :
+  (let lease_ts = buf_u64(b, 2456) in
+   let lease_ttl = buf_u64(b, 2464) in
+   (lease_ts > 0 && now_s >= lease_ts && (now_s - lease_ts) >= lease_ttl) ? 1 : 0);
+
+effect(mmap, openat, read, close)
+/// Read current monotonic fencing epoch for symbol (0 if none).
+fn sso_read_sym_epoch(b:int, epoch_path:int) -> int =
+  let n = read_file_into(b, epoch_path, 12384, 32) in
+  n <= 0 ? 0 : sso_parse_u64_at(b, 12384, n);
+
+effect(mmap, openat, write, close, rename, unlink)
+/// Atomically persist next monotonic fencing epoch for symbol.
+fn sso_write_sym_epoch(b:int, epoch_path:int, ep:int) -> int =
+  let p0 = ssoc_buf_app_i64(b, 12384, 0, ep) in
+  let p1 = buf_app_u8(b, 12384, p0, 10, 48) in
+  sso_write_file_atomic(b, epoch_path, 12384, p1);
 
 effect(mmap, openat, write, close, getpid)
-/// Attempt exclusive creation of OCC lease file.
-fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int) -> int =
+/// Build default pid:<pid> holder string at b+dst.
+fn sso_default_holder(b:int, dst:int) -> int =
+  let p0 = buf_app_cstr(b, dst, 0, 17576, 32) in
+  let p1 = ssoc_buf_app_i64(b, dst, p0, sys_getpid()) in
+  let z = buf_set_byte(b, dst + p1, 0) in
+  p1 + (z & 0);
+
+effect(mmap, openat, write, close, getpid)
+/// Attempt exclusive creation of fenced OCC lease file.
+fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int, ep:int, holder_off:int) -> int =
   let fd = sys_openat(-100, b + lease_path, 655553, 384) in
   fd < 0 ? -1 :
   (let p0 = ssoc_buf_app_i64(b, 12672, 0, sys_getpid()) in
-   let p1 = buf_app_u8(b, 12672, p0, 9, 60) in
+   let p1 = buf_app_u8(b, 12672, p0, 9, 190) in
    let p2 = ssoc_buf_app_i64(b, 12672, p1, now_s) in
-   let p3 = buf_app_u8(b, 12672, p2, 9, 60) in
+   let p3 = buf_app_u8(b, 12672, p2, 9, 190) in
    let p4 = ssoc_buf_app_i64(b, 12672, p3, ttl_s) in
-   let p5 = buf_app_u8(b, 12672, p4, 10, 60) in
-   let w = w34_sio_write_all(b, fd, 12672, p5) in
+   let p5 = buf_app_u8(b, 12672, p4, 9, 190) in
+   let p6 = ssoc_buf_app_i64(b, 12672, p5, ep) in
+   let p7 = buf_app_u8(b, 12672, p6, 9, 190) in
+   let p8 = buf_app_cstr(b, 12672, p7, holder_off, 190) in
+   let p9 = buf_app_u8(b, 12672, p8, 10, 196) in
+   let w = w34_sio_write_all(b, fd, 12672, p9) in
    let c = sys_close(fd) in
    0);
 
-// ---- Lease acquire with crash-safe TTL stale-lease auto-reclaim ----
-effect(mmap, openat, read, write, close, unlink, getpid, clock_gettime)
-/// Acquire OCC lease with TTL, reclaiming expired lease if stale.
-fn acquire_lease_ttl(b:int, lease_path:int, ttl_s:int) -> int =
+// ---- Lease acquire with crash-safe TTL stale-lease auto-reclaim & monotonic fencing epoch ----
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
+/// Acquire fenced OCC lease with clamped TTL, reclaiming expired lease and advancing epoch.
+fn acquire_lease_fenced(b:int, lease_path:int, epoch_path:int, raw_ttl_s:int, holder_off:int) -> int =
+  let ttl_s = sso_clamp_ttl(raw_ttl_s) in
   let now_s = now_mono_sec(b) in
-  try_create_lease(b, lease_path, now_s, ttl_s) == 0 ? 0 :
+  let prev_ep = sso_read_sym_epoch(b, epoch_path) in
+  let next_ep = prev_ep + 1 in
+  let ze = buf_set_u64(b, 2448, next_ep) + buf_set_u64(b, 2464, ttl_s) in
+  let r1 = try_create_lease(b + (ze & 0), lease_path, now_s, ttl_s, next_ep, holder_off) in
+  r1 == 0 ?
+    (let ew = sso_write_sym_epoch(b, epoch_path, next_ep) in 0 + (ew & 0)) :
   (lease_is_stale(b, lease_path, now_s) == 1 ?
     (let u = sys_unlink(b + lease_path) in
-     try_create_lease(b + (u & 0), lease_path, now_s, ttl_s)) :
+     let r2 = try_create_lease(b + (u & 0), lease_path, now_s, ttl_s, next_ep, holder_off) in
+     r2 == 0 ?
+       (let zt = buf_set_u64(b, 2464, ttl_s) in
+        let ew2 = sso_write_sym_epoch(b + (zt & 0), epoch_path, next_ep) in 0 + (ew2 & 0)) :
+       -1) :
     -1);
 
-effect(mmap, openat, read, write, close, unlink, getpid, clock_gettime)
-/// Perform single attempt to acquire OCC lease.
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
+/// Perform single attempt to acquire default 90s fenced OCC lease.
 fn acquire_lease_once(b:int, lease_path:int) -> int =
-  acquire_lease_ttl(b, lease_path, 90);
+  let dh = sso_default_holder(b, 15472) in
+  acquire_lease_fenced(b + (dh & 0), lease_path, 12000, 90, 15472);
 
 // ---- Read current ref hash (first 64 bytes) or write "NONE\0" ----
 effect(mmap, openat, read, close)
@@ -575,7 +651,9 @@ effect(mmap) fn sso_strs_c1(b:int) -> int = let z = buf_set_u64(b,16776,71622478
 /// Initialize OCC constant string table chunk 2.
 effect(mmap) fn sso_strs_c2(b:int) -> int = let z = buf_set_u64(b,17048,6873726004808908800)+buf_set_u64(b,17056,1936159329)+buf_set_u64(b,17064,7304679617380483072)+buf_set_u64(b,17072,1919906418)+buf_set_u64(b,17080,7143320483503538176)+buf_set_u64(b,17088,147004220525)+buf_set_u64(b,17096,7882181345202405376)+buf_set_u64(b,17104,574235236)+buf_set_u64(b,17112,9618673748672512)+buf_set_u64(b,17120,146028888064)+buf_set_u64(b,17128,42949672960)+buf_set_u64(b,17136,27974191445704704)+buf_set_u64(b,17144,4050813463377739776)+buf_set_u64(b,17152,3544445299162494513)+buf_set_u64(b,17160,3545512907689518691)+buf_set_u64(b,17168,7305230251068764212)+buf_set_u64(b,17176,3688501293140292146)+buf_set_u64(b,17184,3977019565247902006)+buf_set_u64(b,17192,3472614384855507255)+buf_set_u64(b,17200,3472330727196354150)+buf_set_u64(b,17208,1684092209)+buf_set_u64(b,17216,8007521521830461440)+buf_set_u64(b,17224,2987133851085056107)+buf_set_u64(b,17232,2338615504303697184)+buf_set_u64(b,17240,43947401277)+buf_set_u64(b,17256,8658280653040676454)+buf_set_u64(b,17264,2323344075185350970)+buf_set_u64(b,17272,4285210492352622185)+buf_set_u64(b,17280,10)+buf_set_u64(b,17296,7165064478678999404)+buf_set_u64(b,17304,107)+buf_set_u64(b,17312,7234306451255861804)+buf_set_u64(b,17320,111555105798690) in b;
 /// Initialize all OCC constant string literals in arena.
-effect(mmap) fn sso_init_strs(b:int) -> int = sso_strs_c2(sso_strs_c1(sso_strs_c0(b)));
+/// Initialize fencing-lease constant string table chunk 3.
+effect(mmap) fn sso_strs_c3(b:int) -> int = let z = buf_set_u64(b,17328,114776280687918)+buf_set_u64(b,17344,2479340925145653804)+buf_set_u64(b,17352,58)+buf_set_u64(b,17360,8243105109859901996)+buf_set_u64(b,17368,2243106)+buf_set_u64(b,17384,2482432739026149932)+buf_set_u64(b,17392,58)+buf_set_u64(b,17400,7308321184530134131)+buf_set_u64(b,17408,7308057365946135393)+buf_set_u64(b,17416,110)+buf_set_u64(b,17424,8386658464824631852)+buf_set_u64(b,17432,7521978331166631013)+buf_set_u64(b,17440,14882)+buf_set_u64(b,17448,7957705928737956396)+buf_set_u64(b,17456,2243106)+buf_set_u64(b,17464,29382727856106797)+buf_set_u64(b,17480,8243105109859904813)+buf_set_u64(b,17496,8027771280988250668)+buf_set_u64(b,17504,9634068830708844)+buf_set_u64(b,17520,8675445146531226988)+buf_set_u64(b,17528,8245914327542032752)+buf_set_u64(b,17536,7310293708390625887)+buf_set_u64(b,17544,100)+buf_set_u64(b,17552,7022342608309544300)+buf_set_u64(b,17560,8243124913686078827)+buf_set_u64(b,17576,979659120) in b;
+effect(mmap) fn sso_init_strs(b:int) -> int = sso_strs_c3(sso_strs_c2(sso_strs_c1(sso_strs_c0(b))));
 
 // ---- Error emitter ----
 effect(mmap, write)
@@ -600,8 +678,11 @@ fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
   let p1 = buf_app_cstr(b1, 13312, p0, 16560, 80) in
   let p2 = buf_app_bytes(b1, 13440, 0, 13056, 64, 80) in
   let p3 = buf_app_cstr(b1, 13440, p2, 16568, 80) in
-  let b2 = join3(b1 + ((p1 + p3) & 0), 10112, store, 16524, 13312) in
-  join3(b2, 10624, store, 16532, 13440);
+  let p4 = buf_app_bytes(b1, 12448, 0, 13056, 64, 80) in
+  let p5 = buf_app_cstr(b1, 12448, p4, 17328, 80) in
+  let b2 = join3(b1 + ((p1 + p3 + p5) & 0), 10112, store, 16524, 13312) in
+  let b3 = join3(b2, 10624, store, 16532, 13440) in
+  join3(b3, 12000, store, 16532, 12448);
 
 // ---- cmd_init <store> ----
 effect(mmap, mkdir, write)
@@ -618,18 +699,34 @@ fn ssoc_cmd_init(b:int) -> int =
     let fl = out_flush(bo4, 1) in
     0));
 
-// ---- cmd_lease <store> <sym> ----
-effect(mmap, mkdir, openat, read, write, close, unlink, getpid, clock_gettime)
-/// Handle OCC lease acquisition subcommand.
+// ---- cmd_lease <store> <sym> [ttl_s] [holder] ----
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
+/// Handle fenced OCC lease acquisition subcommand (TTL clamped to 1..3600s).
 fn ssoc_cmd_lease(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
    let b2 = sso_copy_argv(b1, 3, 8704) in
    let b2t = cli_argc() >= 5 ? sso_copy_argv(b2, 4, 12560) : b2 in
-   let ttl_s = cli_argc() >= 5 ? sso_parse_u64_at(b2t, 12560, 16) : 90 in
-   occ_ensure_store_dirs(b2t, 8192) != 0 ? ssoc_emit_err_json(b2t, 17068, 1) :
-   (let b3 = make_sym_paths(b2t, 8192, 8704) in
-    acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? ssoc_emit_err_json(b3, 17020, 3) :
+   let raw_ttl = cli_argc() >= 5 ? sso_parse_u64_at(b2t, 12560, 16) : 90 in
+   let b2h = cli_argc() >= 6 ? sso_copy_argv(b2t, 5, 15472) : (b2t + (sso_default_holder(b2t, 15472) & 0)) in
+   occ_ensure_store_dirs(b2h, 8192) != 0 ? ssoc_emit_err_json(b2h, 17068, 1) :
+   (let b3 = make_sym_paths(b2h, 8192, 8704) in
+    acquire_lease_fenced(b3, 10624, 12000, raw_ttl, 15472) != 0 ?
+      (let bo = out_reset(b3) in
+       let bo1 = occ_out_cstr(bo, 16824) in
+       let bo2 = occ_out_cstr(bo1, 16888) in
+       let bo3 = occ_out_cstr(bo2, 17020) in
+       let bo4 = occ_out_cstr(bo3, 17124) in
+       let bo5 = occ_out_cstr(bo4, 16840) in
+       let bo6 = occ_out_cstr(bo5, 8704) in
+       let bo7 = occ_out_cstr(bo6, 17124) in
+       let bo8 = occ_out_cstr(bo7, 17344) in
+       let bo9 = sso_out_i64(bo8, buf_u64(b3, 2472)) in
+       let bo10 = occ_out_cstr(bo9, 17496) in
+       let bo11 = occ_out_cstr(bo10, 12128) in
+       let bo12 = occ_out_cstr(bo11, 16904) in
+       let fl = out_flush(bo12, 1) in
+       3) :
     (let bo = out_reset(b3) in
      let bo1 = occ_out_cstr(bo, 16808) in
      let bo2 = occ_out_cstr(bo1, 17100) in
@@ -637,29 +734,58 @@ fn ssoc_cmd_lease(b:int) -> int =
      let bo4 = occ_out_cstr(bo3, 17124) in
      let bo5 = occ_out_cstr(bo4, 16840) in
      let bo6 = occ_out_cstr(bo5, 8704) in
-     let bo7 = occ_out_cstr(bo6, 16904) in
-     let fl = out_flush(bo7, 1) in
+     let bo7 = occ_out_cstr(bo6, 17124) in
+     let bo8 = occ_out_cstr(bo7, 17344) in
+     let bo9 = sso_out_i64(bo8, buf_u64(b3, 2448)) in
+     let bo10 = occ_out_cstr(bo9, 17384) in
+     let bo11 = sso_out_i64(bo10, buf_u64(b3, 2464)) in
+     let bo12 = occ_out_cstr(bo11, 17360) in
+     let bo13 = occ_out_cstr(bo12, 15472) in
+     let bo14 = occ_out_cstr(bo13, 16904) in
+     let fl = out_flush(bo14, 1) in
      0)));
 
-// ---- cmd_release <store> <sym> ----
-effect(mmap, unlink, write)
-/// Handle OCC lease release subcommand.
+// ---- cmd_release <store> <sym> [epoch] ----
+effect(mmap, openat, read, close, unlink, write)
+/// Handle OCC lease release subcommand with optional fencing epoch check.
 fn cmd_release(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
    let b2 = sso_copy_argv(b1, 3, 8704) in
-   let b3 = make_sym_paths(b2, 8192, 8704) in
-   let u = sys_unlink(b3 + 10624) in
-   let bo = out_reset(b3 + (u & 0)) in
-   let bo1 = occ_out_cstr(bo, 16808) in
-   let bo2 = occ_out_cstr(bo1, 17100) in
-   let bo3 = occ_out_cstr(bo2, 16616) in
-   let bo4 = occ_out_cstr(bo3, 17124) in
-   let bo5 = occ_out_cstr(bo4, 16840) in
-   let bo6 = occ_out_cstr(bo5, 8704) in
-   let bo7 = occ_out_cstr(bo6, 16904) in
-   let fl = out_flush(bo7, 1) in
-   0);
+   let b2e = cli_argc() >= 5 ? sso_copy_argv(b2, 4, 12560) : b2 in
+   let req_ep = cli_argc() >= 5 ? sso_parse_u64_at(b2e, 12560, 16) : 0 in
+   let b3 = make_sym_paths(b2e, 8192, 8704) in
+   let has_l = req_ep > 0 ? sso_parse_lease_info(b3, 10624) : 0 in
+   let cur_ep = buf_u64(b3, 2472) in
+   (req_ep > 0 && has_l == 1 && cur_ep != req_ep) ?
+     (let bo = out_reset(b3) in
+      let bo1 = occ_out_cstr(bo, 16824) in
+      let bo2 = occ_out_cstr(bo1, 16888) in
+      let bo3 = occ_out_cstr(bo2, 17400) in
+      let bo4 = occ_out_cstr(bo3, 17124) in
+      let bo5 = occ_out_cstr(bo4, 16840) in
+      let bo6 = occ_out_cstr(bo5, 8704) in
+      let bo7 = occ_out_cstr(bo6, 17124) in
+      let bo8 = occ_out_cstr(bo7, 17344) in
+      let bo9 = sso_out_i64(bo8, cur_ep) in
+      let bo10 = occ_out_cstr(bo9, 17424) in
+      let bo11 = sso_out_i64(bo10, req_ep) in
+      let bo12 = occ_out_cstr(bo11, 17496) in
+      let bo13 = occ_out_cstr(bo12, 12128) in
+      let bo14 = occ_out_cstr(bo13, 16904) in
+      let fl = out_flush(bo14, 1) in
+      3) :
+   (let u = sys_unlink(b3 + 10624) in
+    let bo = out_reset(b3 + (u & 0)) in
+    let bo1 = occ_out_cstr(bo, 16808) in
+    let bo2 = occ_out_cstr(bo1, 17100) in
+    let bo3 = occ_out_cstr(bo2, 16616) in
+    let bo4 = occ_out_cstr(bo3, 17124) in
+    let bo5 = occ_out_cstr(bo4, 16840) in
+    let bo6 = occ_out_cstr(bo5, 8704) in
+    let bo7 = occ_out_cstr(bo6, 16904) in
+    let fl = out_flush(bo7, 1) in
+    0));
 
 // ---- commit_one(b, store_off, sym_off, base_off, src_path_off) -> 0 ok, 3 occ_conflict/lease, 4 parse_error, 1 io ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
@@ -671,7 +797,20 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
    (let b1 = make_sym_paths(b, store_off, sym_off) in
     let b2 = sso_sha256_hex_at(b1, 262144, src_len, 13184) in
     let b3 = join3(b2, 11136, store_off, 16512, 13184) in
-    acquire_lease_once(b3, 10624) != 0 ?
+    let req_ep = buf_u64(b3, 2480) in
+    let zerr = buf_set_u64(b3, 2488, 0) in
+    let acq_ok = req_ep > 0 ?
+      (let has_l = sso_parse_lease_info(b3 + (zerr & 0), 10624) in
+       let now_s = now_mono_sec(b3) in
+       let lts = buf_u64(b3, 2456) in
+       let lttl = buf_u64(b3, 2464) in
+       let lep = buf_u64(b3, 2472) in
+       let expired = (has_l == 1 && lts > 0 && now_s >= lts && (now_s - lts) >= lttl) ? 1 : 0 in
+       (has_l == 1 && expired == 0 && lep == req_ep) ? 0 :
+         (let z2 = buf_set_u64(b3, 2488, (has_l == 1 && expired == 0 && lep != req_ep) ? 3 : 4) in -1 + (z2 & 0))) :
+      (acquire_lease_once(b3 + (zerr & 0), 10624) == 0 ? 0 :
+         (let z2 = buf_set_u64(b3, 2488, 1) in -1 + (z2 & 0))) in
+    acq_ok != 0 ?
       (let hp = read_ref_hash(b3, 10112, 13568) in
        let z = buf_set_u64(b3 + (hp & 0), 2120, hp) in
        3) :
@@ -707,9 +846,9 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
        let ul = sys_unlink(b4 + 10624) in
        (rw == 0 && ta == 0) ? 0 : 1)))));
 
-// ---- cmd_commit <store> <sym> --base <hash> <src_file> ----
+// ---- cmd_commit <store> <sym> --base <hash> <src_file> [--epoch <N>] ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
-/// Handle single-symbol OCC commit subcommand.
+/// Handle single-symbol OCC commit subcommand with optional fencing epoch.
 fn cmd_commit(b:int) -> int =
   cli_argc() < 7 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -718,10 +857,17 @@ fn cmd_commit(b:int) -> int =
    seq_at(b3, 9216, 16588, 32) == 0 ? ssoc_emit_err_json(b3, 17052, 2) :
    (let b4 = sso_copy_argv(b3, 5, 14960) in
     let b5 = sso_copy_argv(b4, 6, 15472) in
-    occ_ensure_store_dirs(b5, 8192) != 0 ? ssoc_emit_err_json(b5, 17068, 1) :
-    (let rc = commit_one(b5, 8192, 8704, 14960, 15472) in
+    let b5f = cli_argc() >= 9 ? sso_copy_argv(b5, 7, 12560) : b5 in
+    let is_ep = (cli_argc() >= 9 && seq_at(b5f, 12560, 17464, 16) != 0) ? 1 : 0 in
+    let b5e = is_ep == 1 ? sso_copy_argv(b5f, 8, 12560) : b5f in
+    let req_ep = is_ep == 1 ? sso_parse_u64_at(b5e, 12560, 16) : 0 in
+    let ze = buf_set_u64(b5e, 2480, req_ep) + buf_set_u64(b5e, 2488, 0) in
+    let b5r = b5e + (ze & 0) in
+    (cli_argc() >= 9 && is_ep == 0) ? ssoc_emit_err_json(b5r, 17052, 2) :
+    occ_ensure_store_dirs(b5r, 8192) != 0 ? ssoc_emit_err_json(b5r, 17068, 1) :
+    (let rc = commit_one(b5r, 8192, 8704, 14960, 15472) in
      rc == 0 ?
-       (let bo = out_reset(b5) in
+       (let bo = out_reset(b5r) in
         let bo1 = occ_out_cstr(bo, 16808) in
         let bo2 = occ_out_cstr(bo1, 17100) in
         let bo3 = occ_out_cstr(bo2, 16628) in
@@ -734,12 +880,14 @@ fn cmd_commit(b:int) -> int =
         let bo10 = occ_out_cstr(bo9, 16904) in
         let fl = out_flush(bo10, 1) in
         0) :
-     rc == 4 ? ssoc_emit_err_json(b5, 17036, 4) :
-     rc == 1 ? ssoc_emit_err_json(b5, 17068, 1) :
-       (let bo = out_reset(b5) in
+     rc == 4 ? ssoc_emit_err_json(b5r, 17036, 4) :
+     rc == 1 ? ssoc_emit_err_json(b5r, 17068, 1) :
+       (let err_k = buf_u64(b5r, 2488) in
+        let err_off = (err_k == 3 || err_k == 4) ? 17400 : (err_k == 1 ? 17020 : 17000) in
+        let bo = out_reset(b5r) in
         let bo1 = occ_out_cstr(bo, 16824) in
         let bo2 = occ_out_cstr(bo1, 16888) in
-        let bo3 = occ_out_cstr(bo2, 17000) in
+        let bo3 = occ_out_cstr(bo2, err_off) in
         let bo4 = occ_out_cstr(bo3, 17124) in
         let bo5 = occ_out_cstr(bo4, 16840) in
         let bo6 = occ_out_cstr(bo5, 8704) in
@@ -749,8 +897,19 @@ fn cmd_commit(b:int) -> int =
         let bo10 = occ_out_cstr(bo9, 17124) in
         let bo11 = occ_out_cstr(bo10, 16920) in
         let bo12 = occ_out_cstr(bo11, 13568) in
-        let bo13 = occ_out_cstr(bo12, 16904) in
-        let fl = out_flush(bo13, 1) in
+        let bo13 = occ_out_cstr(bo12, 17124) in
+        let bo14 = occ_out_cstr(bo13, 17344) in
+        let bo15 = sso_out_i64(bo14, buf_u64(b5r, 2472)) in
+        let bo16 = occ_out_cstr(bo15, 17424) in
+        let bo17 = sso_out_i64(bo16, req_ep) in
+        let bo18 = occ_out_cstr(bo17, 17496) in
+        let bo19 = occ_out_cstr(bo18, 12128) in
+        let bo20 = (err_k == 3 || err_k == 4) ?
+          (let bx = occ_out_cstr(bo19, 17124) in
+           let by = occ_out_cstr(bx, 17448) in
+           occ_out_cstr(by, err_k == 3 ? 17552 : 17520)) : bo19 in
+        let bo21 = occ_out_cstr(bo20, 16904) in
+        let fl = out_flush(bo21, 1) in
         3))));
 
 // ---- Batch parser: lines of <sym>\t<base>\t<src_file> in G_BATCH (3407872) ----
@@ -815,7 +974,8 @@ fn batch_com_step(b:int, i:int) -> int =
   let err = buf_u64(b, 2224) in
   let z = err != 0 ? 0 :
     (let rec = 6291456 + (i << 10) in
-     let rc = commit_one(b, 8192, rec, rec + 384, rec + 512) in
+     let z0 = buf_set_u64(b, 2480, 0) + buf_set_u64(b, 2488, 0) in
+     let rc = commit_one(b + (z0 & 0), 8192, rec, rec + 384, rec + 512) in
      rc != 0 ? buf_set_u64(b, 2224, rc) : 0) in
   b + (z & 0);
 
