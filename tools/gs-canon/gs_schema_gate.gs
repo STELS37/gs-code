@@ -73,12 +73,6 @@ fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
   out_hex + (_hx & 0);
 
 // Output buffer at st + 1024 (up to 4096 B), rev digits at st + 512
-/// gs_schema_gate: ob put (st, b) -> int =.
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 4000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 
 

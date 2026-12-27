@@ -22,8 +22,6 @@ import "std/slice.gs"
 //   check-file <target> <file.gs>
 //   check-projects <gs.projects.jsonl>
 
-/// gs_target_router: sset (st, idx, v) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));.
-fn sset(st:int, idx:int, v:int) -> int = (st + (buf_set_u64(st, idx * 8, v) & 0));
 
 
 /// gs_target_router: parse uint (p) -> int =.
@@ -31,12 +29,6 @@ fn parse_uint(p:int) -> int =
   let r = iterate(parse_uint_step, 10, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
-/// gs_target_router: ob put (st, b) -> int =.
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 4000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 
 

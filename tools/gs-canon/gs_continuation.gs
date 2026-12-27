@@ -234,14 +234,14 @@ fn gcnt_atomic_write_file(st:int, path:int) -> int =
 
 // Parse unsigned decimal int from C string
 /// gs_continuation: parse uint step (acc, i, ptr) -> int =.
-fn parse_uint_step(acc:int, i:int, ptr:int) -> int =
+fn gc_parse_uint_step(acc:int, i:int, ptr:int) -> int =
   let b = ub(ptr, i) in
   (b >= 48 && b <= 57) ? (acc * 10 + (b - 48)) : acc;
 
 /// gs_continuation: parse uint cstr (st, ptr) -> int =.
 fn parse_uint_cstr(st:int, ptr:int) -> int =
   let len = bslice_cstr_len(ptr, 20) in
-  iterate(parse_uint_step, len, 0, ptr + (st & 0));
+  iterate(gc_parse_uint_step, len, 0, ptr + (st & 0));
 
 // Compare C string at ptr with buffer slice [off..off+len)
 /// gs_continuation: eq cstr step (acc, i, st) -> int =.

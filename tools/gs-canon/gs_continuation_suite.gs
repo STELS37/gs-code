@@ -5,11 +5,6 @@ import "gs_ob_common.gs"
 // Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})
 
-/// gs_continuation_suite: sget (st, slot) -> int = bslice_get_u64_le(st, slot * 8);.
-fn sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
-/// gs_continuation_suite: sset (st, slot, val) -> int =.
-fn sset(st:int, slot:int, val:int) -> int =
-  let u = (st + (buf_set_u64(st, slot * 8, val) & 0)) in st + (u & 0);
 
 // Output buffer helper (direct write)
 effect(write)
@@ -47,14 +42,6 @@ fn bp_put_cstr(st:int, ptr:int) -> int =
   let r = iterate(gcnts_bp_copy_cstr_step, 4096, 0, s0) in
   s0 + (r & 0);
 
-/// gs_continuation_suite: rev digit step (acc, i, st) -> int =.
-fn rev_digit_step(acc:int, i:int, st:int) -> int =
-  acc <= 0 ? 0 :
-  let d = acc % 10 in
-  let c = sget(st, 1) in
-  let u = wr_b(st, 512 + c, 48 + d) in
-  let s1 = sset(st + (u & 0), 1, c + 1) in
-  (acc / 10) + (s1 & 0);
 
 /// gs_continuation_suite: bp emit rev step (acc, i, st) -> int =.
 fn bp_emit_rev_step(acc:int, i:int, st:int) -> int =
