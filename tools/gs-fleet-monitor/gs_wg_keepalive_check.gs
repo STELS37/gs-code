@@ -1532,12 +1532,7 @@ fn sc_app_trk_sep(dst:int, pos:int) -> int =
   );
 
 effect(mmap)
-/// Appends JSON fragment for sc_app_trk_end.
-fn sc_app_trk_end(dst:int, pos:int) -> int =
-  (pos + 3) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 125) | wgk_sb(dst, pos + 2, 10) in
-  pos + 3 + ((u0) & 0)
-  );
+/// Appends JSON fragment for sc_app_end.
 
 effect(mmap)
 /// Appends JSON fragment for sc_app_out_hdr.
@@ -1560,14 +1555,7 @@ fn sc_app_out_hnz(dst:int, pos:int) -> int =
   );
 
 effect(mmap)
-/// Appends JSON fragment for sc_app_out_huk.
-fn sc_app_out_huk(dst:int, pos:int) -> int =
-  (pos + 18) >= 8192 ? pos : (
-  let u0 = buf_set_u64(dst, pos + 0, 6873744693958683773) in
-  let u1 = buf_set_u64(dst, pos + 8, 2481051765205331573) in
-  let u2 = wgk_sb(dst, pos + 16, 58) | wgk_sb(dst, pos + 17, 91) in
-  pos + 18 + ((u0 | u1 | u2) & 0)
-  );
+/// Appends JSON fragment for sc_app_mid1.
 
 effect(mmap)
 /// Appends JSON fragment for sc_app_out_mode.
@@ -1597,12 +1585,7 @@ fn sc_app_out_swp(dst:int, pos:int) -> int =
   );
 
 effect(mmap)
-/// Appends JSON fragment for sc_app_out_end.
-fn sc_app_out_end(dst:int, pos:int) -> int =
-  (pos + 3) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 125) | wgk_sb(dst, pos + 2, 10) in
-  pos + 3 + ((u0) & 0)
-  );
+/// Appends JSON fragment for sc_app_end.
 
 
 effect(write)
@@ -1697,7 +1680,7 @@ fn sc_build_track_json(sc:int, dst:int) -> int =
   let p13 = sc_put_u64(dst, p12, 8192, wgk_g32(w + 512, 12), tmp) in
   let p14 = sc_app_trk_mid3(dst, p13) in
   let p15 = sc_put_u64(dst, p14, 8192, wgk_g32(w + 512, 8), tmp) in
-  sc_app_trk_end(dst, p15);
+  sc_app_end(dst, p15);
 
 effect(fs_rw, time)
 /// Atomically writes exhaustive-convergence-track.json and exhaustive-convergence.json to out_dir.
@@ -1720,7 +1703,7 @@ fn sc_write_outputs(sc:int, out_dir:int, odlen:int, q3:int, safe:int) -> int =
   let f1 = sc_put_u64(full_buf, f0, 8192, epoch, tmp) in
   let f2 = sc_app_out_hnz(full_buf, f1) in
   let f3 = sc_put_buf(full_buf, f2, 8192, hnz, wgk_g32(st, 4), tmp) in
-  let f4 = sc_app_out_huk(full_buf, f3) in
+  let f4 = sc_app_mid1(full_buf, f3) in
   let f5 = sc_put_buf(full_buf, f4, 8192, huk, wgk_g32(st, 8), tmp) in
   let f6 = sc_app_out_mode(full_buf, f5) in
   let f7 = safe == 1 ? (
@@ -1737,7 +1720,7 @@ fn sc_write_outputs(sc:int, out_dir:int, odlen:int, q3:int, safe:int) -> int =
   ) in
   let f8 = sc_app_out_swp(full_buf, f7) in
   let f9 = sc_put_buf(full_buf, f8, 8192, swp, wgk_g32(st, 12), tmp) in
-  let f10 = sc_app_out_end(full_buf, f9) in
+  let f10 = sc_app_end(full_buf, f9) in
   let fnt = sc_w_f_track(fb, 0) in
   let r1 = sc_atomic_write(out_dir, odlen, fb, fnt, trk_buf, trk_len, tag, sc) in
   let fno = sc_w_f_out(fb, 0) in
@@ -2579,8 +2562,6 @@ effect(mmap) fn wgk_write_default_pg_state(dst: int) -> int =
   32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Pure classifier for peer-guard state.json openat rc.
-fn wgk_pg_classify_state_fd(fd: int) -> int =
-  (fd >= 0) ? 1 : ((fd == (0 - 2)) ? 0 : 2);
 
 /// Run 6 deterministic self-tests for --peer-guard-gate.
 effect(fs_rw) fn wgk_run_pg_selftest() -> int =
@@ -2590,8 +2571,8 @@ effect(fs_rw) fn wgk_run_pg_selftest() -> int =
   let slen = wgk_write_default_pg_state(b + 512) in
   let t1 = (ilen == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 110 && wgk_ub(b, 32) == 0) ? 1 : 0 in
   let t2 = (slen == 32 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 31) == 110 && wgk_ub(b + 512, 32) == 0) ? 1 : 0 in
-  let t3 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
-  let t4 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let t3 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_slice_fd(0 - 40) == 2 && wgk_cp_classify_slice_fd(0 - 13) == 2) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 34) + wgk_sb(b + 1024, 2, 125) in
   let t5 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 1) ? 1 : 0 in
   let _j1 = wgk_sb(b + 1024, 0, 91) + wgk_sb(b + 1024, 1, 49) + wgk_sb(b + 1024, 2, 93) in
@@ -2621,7 +2602,7 @@ effect(fs_rw) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry: int) 
       sys_exit(3 + ((o + _ci) & 0))
     ) : (
       let sfd = sys_openat(0 - 100, stp, 655360, 0) in
-      let scls = wgk_pg_classify_state_fd(sfd) in
+      let scls = wgk_cp_classify_slice_fd(sfd) in
       (scls == 2) ? (
         let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in
         sys_exit(2 + ((o + _ci) & 0))
@@ -2830,7 +2811,7 @@ effect(fs_rw) fn wgk_run_fa_selftest() -> int =
   let t1 = (tlen == 24 && wgk_ub(b, 0) == 47 && wgk_ub(b, 23) == 110 && wgk_ub(b, 24) == 0) ? 1 : 0 in
   let t2 = (clen == 33 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 32) == 110 && wgk_ub(b + 512, 33) == 0) ? 1 : 0 in
   let t3 = (olen == 32 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 31) == 110 && wgk_ub(b + 1024, 32) == 0) ? 1 : 0 in
-  let t4 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0 && wgk_pg_classify_state_fd(0 - 40) == 2) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0 && wgk_cp_classify_slice_fd(0 - 40) == 2) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1536, 0, 123) + wgk_sb(b + 1536, 1, 34) + wgk_sb(b + 1536, 2, 125) in
   let t5 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 1) ? 1 : 0 in
   let _j1 = wgk_sb(b + 1536, 0, 91) + wgk_sb(b + 1536, 1, 49) + wgk_sb(b + 1536, 2, 93) in
@@ -2872,7 +2853,7 @@ effect(fs_rw) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, st: in
           sys_exit(3 + ((o + _ct + _cc) & 0))
         ) : (
           let ofd = sys_openat(0 - 100, outp, 655360, 0) in
-          let ocls = wgk_pg_classify_state_fd(ofd) in
+          let ocls = wgk_cp_classify_slice_fd(ofd) in
           (ocls == 2) ? (
             let o = sys_write(2, "status=error reason=output_open_failed\n", 39) in
             sys_exit(2 + ((o + _ct + _cc) & 0))
@@ -3091,7 +3072,7 @@ effect(fs_rw) fn wgk_run_cf_selftest() -> int =
   let t4 = (wgk_cf_is_valid_host(b + 1024, st, 3) == 0) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 34) + wgk_sb(b + 1024, 2, 125) in
   let t5 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 1) ? 1 : 0 in
-  let t6 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0 && wgk_pg_classify_state_fd(0 - 40) == 2) ? 1 : 0 in
+  let t6 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0 && wgk_cp_classify_slice_fd(0 - 40) == 2) ? 1 : 0 in
   let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_h0 + _h1 + _j0) & 0) in
   (ok == 6) ? (
     let o = sys_write(1, "GS_CFVPN_PUBLISH_GATE_SELFTEST=PASS 6/6\n", 40) in
@@ -3117,7 +3098,7 @@ effect(fs_rw) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry: int)
       sys_exit(3 + ((o + _ch) & 0))
     ) : (
       let efd = sys_openat(0 - 100, epp, 655360, 0) in
-      let ecls = wgk_pg_classify_state_fd(efd) in
+      let ecls = wgk_cp_classify_slice_fd(efd) in
       (ecls == 2) ? (
         let o = sys_write(2, "status=error reason=endpoint_open_failed\n", 41) in
         sys_exit(2 + ((o + _ch) & 0))
@@ -3302,8 +3283,8 @@ effect(fs_rw) fn wgk_run_ms_selftest() -> int =
   let slen = wgk_write_default_ms_status(b + 512) in
   let t1 = (dlen == 35 && wgk_ub(b, 0) == 47 && wgk_ub(b, 34) == 121 && wgk_ub(b, 35) == 0) ? 1 : 0 in
   let t2 = (slen == 47 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 46) == 110 && wgk_ub(b + 512, 47) == 0) ? 1 : 0 in
-  let t3 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
-  let t4 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let t3 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_slice_fd(0 - 40) == 2 && wgk_cp_classify_slice_fd(0 - 13) == 2) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 34) + wgk_sb(b + 1024, 2, 125) in
   let t5 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 1) ? 1 : 0 in
   let _j1 = wgk_sb(b + 1024, 0, 91) + wgk_sb(b + 1024, 1, 49) + wgk_sb(b + 1024, 2, 93) in
@@ -3328,7 +3309,7 @@ effect(fs_rw) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dry: int
     let _cd = sys_close(dfd) in
     // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
     let sfd = sys_openat(0 - 100, statp, 655360, 0) in
-    let scls = wgk_pg_classify_state_fd(sfd) in
+    let scls = wgk_cp_classify_slice_fd(sfd) in
     (scls == 2) ? (
       let o = sys_write(2, "status=error reason=status_open_failed\n", 39) in
       sys_exit(2 + ((o + _cd) & 0))
@@ -3487,8 +3468,8 @@ effect(fs_rw) fn wgk_run_pa_selftest() -> int =
   let t1 = (ilen == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 110 && wgk_ub(b, 32) == 0) ? 1 : 0 in
   let t2 = (slen == 32 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 31) == 110 && wgk_ub(b + 512, 32) == 0) ? 1 : 0 in
   let t3 = (alen == 40 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 39) == 110 && wgk_ub(b + 1024, 40) == 0) ? 1 : 0 in
-  let t4 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
-  let t5 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0) ? 1 : 0 in
+  let t5 = (wgk_cp_classify_slice_fd(0 - 40) == 2 && wgk_cp_classify_slice_fd(0 - 13) == 2) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1536, 0, 123) + wgk_sb(b + 1536, 1, 34) + wgk_sb(b + 1536, 2, 125) in
   let t6 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 1) ? 1 : 0 in
   let _j1 = wgk_sb(b + 1536, 0, 91) + wgk_sb(b + 1536, 1, 49) + wgk_sb(b + 1536, 2, 93) in
@@ -3514,7 +3495,7 @@ effect(fs_rw) fn wgk_pa_check_req_json(pathp: int, rbuf: int, st: int) -> int =
 /// Validate optional JSON file (O_NOFOLLOW); returns 0=ok, 1=absent, 2=open_err, 3=invalid_json.
 effect(fs_rw) fn wgk_pa_check_opt_json(pathp: int, rbuf: int, st: int) -> int =
   let fd = sys_openat(0 - 100, pathp, 655360, 0) in
-  let cls = wgk_pg_classify_state_fd(fd) in
+  let cls = wgk_cp_classify_slice_fd(fd) in
   (cls == 2) ? 2 : (
     (cls == 0) ? 1 : (
       let n = sys_read(fd, rbuf, 16384) in
@@ -3724,8 +3705,6 @@ fn wgk_is_ir_selftest(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 105 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 111 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 112 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 101 && (cli_argv_byte(idx, 17) & 255) == 45 && (cli_argv_byte(idx, 18) & 255) == 115 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 102 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 101 && (cli_argv_byte(idx, 24) & 255) == 115 && (cli_argv_byte(idx, 25) & 255) == 116 && (cli_argv_byte(idx, 26) & 255) == 0) ? 1 : 0;
 
 /// Match exact CLI flag --topology.
-fn wgk_is_ir_topology_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 108 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 121 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
 /// Match exact CLI flag --source.
 fn wgk_is_ir_source_flag(idx: int) -> int =
@@ -3843,7 +3822,7 @@ effect(fs_rw) fn wgk_run_ir_gate(ac: int) -> int =
     (wgk_is_dry_run(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
-      (wgk_is_ir_topology_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+      (wgk_is_topology_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
         let cp = wgk_copy_argv(topp, st, i + 1) in
         (cp > 0 && wgk_ub(topp, 0) == 47) ? (
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
@@ -3909,8 +3888,8 @@ effect(fs_rw) fn wgk_run_ad_selftest() -> int =
   let l2 = wgk_write_default_ad_hl(b + 512) in
   let t1 = (l1 == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 110 && wgk_ub(b, 32) == 0) ? 1 : 0 in
   let t2 = (l2 == 31 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 30) == 110 && wgk_ub(b + 512, 31) == 0) ? 1 : 0 in
-  let t3 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
-  let t4 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let t3 = (wgk_cp_classify_slice_fd(3) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_slice_fd(0 - 40) == 2 && wgk_cp_classify_slice_fd(0 - 13) == 2) ? 1 : 0 in
   let _j0 = wgk_sb(b + 1024, 0, 123) in
   let t5 = (wgk_ir_json_head_ok(b + 1024, 1) == 1) ? 1 : 0 in
   let t6 = (wgk_ir_json_head_ok(b + 1024, 0) == 0) ? 1 : 0 in
@@ -4636,8 +4615,6 @@ fn wgk_is_sgc_selftest(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 99 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 97 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 116 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 101 && (cli_argv_byte(idx, 17) & 255) == 108 && (cli_argv_byte(idx, 18) & 255) == 102 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 115 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 0) ? 1 : 0;
 
 /// Match --status CLI flag.
-fn wgk_is_sgc_st_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 116 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 115 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
 /// Write default path /opt/server-storage-gc/bin/gc.py.
 effect(fs_rw) fn wgk_write_default_sgc_scr(p: int) -> int =
@@ -4742,7 +4719,7 @@ effect(fs_rw) fn wgk_run_sgc_gate(ac: int) -> int =
             wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
           ) : wgk_s32(st, 148, 1)
         ) : (
-          (wgk_is_sgc_st_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+          (wgk_is_status_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
             let cp = wgk_copy_argv(stap, st, i + 1) in
             (cp > 0 && wgk_ub(stap, 0) == 47) ? (
               wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
@@ -4769,8 +4746,6 @@ fn wgk_is_lw_json_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 106 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 110 && (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
 /// Match --prom CLI flag.
-fn wgk_is_lw_prom_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 109 && (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
 /// Write default path /srv/projects/globalsystem-android-hub/bin/lmkd_watchdog.py.
 effect(fs_rw) fn wgk_write_default_lw_scr(p: int) -> int =
@@ -4898,7 +4873,7 @@ effect(fs_rw) fn wgk_run_lw_gate(ac: int) -> int =
             wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
           ) : wgk_s32(st, 148, 1)
         ) : (
-          (wgk_is_lw_prom_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+          (wgk_is_ap_prm_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
             let cp = wgk_copy_argv(promp, st, i + 1) in
             (cp > 0 && wgk_ub(promp, 0) == 47) ? (
               wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
@@ -4921,8 +4896,6 @@ fn wgk_is_mh_selftest(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 99 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 103 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 102 && (cli_argv_byte(idx, 18) & 255) == 116 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 115 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 0) ? 1 : 0;
 
 /// Match --config CLI flag.
-fn wgk_is_mh_cfg_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 102 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
 /// Match --upstream CLI flag.
 fn wgk_is_mh_up_flag(idx: int) -> int =
@@ -5035,7 +5008,7 @@ effect(fs_rw) fn wgk_run_mh_gate(ac: int) -> int =
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
-      (wgk_is_mh_cfg_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+      (wgk_is_config_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
         let cp = wgk_copy_argv(cfgp, st, i + 1) in
         (cp > 0 && wgk_ub(cfgp, 0) == 47) ? (
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
@@ -5335,8 +5308,6 @@ fn wgk_is_mm_selftest(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 99 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 109 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 115 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 108 && (cli_argv_byte(idx, 20) & 255) == 102 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 101 && (cli_argv_byte(idx, 23) & 255) == 115 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
 
 /// Match --runtime-dir CLI flag.
-fn wgk_is_mm_rt_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 116 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 109 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 100 && (cli_argv_byte(idx, 11) & 255) == 105 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 0) ? 1 : 0;
 
 /// Match --audit-dir CLI flag.
 fn wgk_is_mm_au_flag(idx: int) -> int =
@@ -5497,7 +5468,7 @@ effect(fs_rw) fn wgk_run_mm_gate(ac: int) -> int =
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
-      (wgk_is_mm_rt_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+      (wgk_is_runtime_dir_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
         let cp = wgk_copy_argv(rtp, st, i + 1) in
         (cp > 0 && wgk_ub(rtp, 0) == 47) ? (
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)

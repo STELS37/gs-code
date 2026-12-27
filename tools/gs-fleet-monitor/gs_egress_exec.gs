@@ -748,8 +748,6 @@ fn mcr_is_mode_flag(idx: int) -> int =
 fn mcr_is_dry_run_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 121 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 117 && (cli_argv_byte(idx, 8) & 255) == 110 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 /// Returns 1 iff argv[idx] matches exact NUL-terminated flag --selftest.
-fn mcr_is_selftest_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 102 && (cli_argv_byte(idx, 6) & 255) == 116 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
 /// Writes NUL-terminated string (mcr_put_lock_path) into dst.
 effect(mmap) fn mcr_put_lock_path(dst: int) -> int =
@@ -1018,7 +1016,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run(dry_run: int) ->
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_dispatch(argc: int) -> int =
   (argc == 2) ? mcr_run(0) :
   (argc == 3 && mcr_is_dry_run_flag(2) == 1) ? mcr_run(1) :
-  (argc == 3 && mcr_is_selftest_flag(2) == 1) ? mcr_run_selftest() :
+  (argc == 3 && egress_is_selftest_flag(2) == 1) ? mcr_run_selftest() :
   mcr_emit_bad_args();
 
 
@@ -1312,12 +1310,7 @@ effect(mmap) fn lgg_put_guard_bin(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 8241997879907280737) in
   let z6 = mcr_sb(dst, 48, 100) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 108) + mcr_sb(dst, 52, 102) + mcr_sb(dst, 53, 0) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
-/// Writes NUL-terminated string (lgg_put_py_bin) into dst.
-effect(mmap) fn lgg_put_py_bin(dst: int) -> int =
-  let z0 = buf_set_u64(dst, 0, 7955998172649846063) in
-  let z1 = buf_set_u64(dst, 8, 3706022037793894447) in
-  let z2 = mcr_sb(dst, 16, 0) in
-  (z0 + z1 + z2) & 0;
+/// Writes NUL-terminated string (mcr_put_python3) into dst.
 /// Writes NUL-terminated string (lgg_put_py_script) into dst.
 effect(mmap) fn lgg_put_py_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7165064483209180463) in
@@ -1430,7 +1423,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn lgg_exec_live(mem: int) 
   let e0 = buf_set_u64(envp, 0, 0) in
   let rc = mcr_exec_wait(mem + 5120, argv + ((a0 + a1 + a2 + a3 + a4) & 0), envp + (e0 & 0), mem + 12800, 0, 0) in
   rc == 0 ? sys_exit(0) : (
-    let pb = lgg_put_py_bin(mem + 6144) in
+    let pb = mcr_put_python3(mem + 6144) in
     let ps = lgg_put_py_script(mem + 6400) in
     let pr = lgg_put_repair(mem + 6656) in
     let b0 = buf_set_u64(argv, 0, mem + 6144 + (pb & 0)) in
@@ -2022,8 +2015,6 @@ effect(mmap) fn smg_is_mode_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==115 && (cli_argv_byte(idx,3)&255)==97 && (cli_argv_byte(idx,4)&255)==108 && (cli_argv_byte(idx,5)&255)==101 && (cli_argv_byte(idx,6)&255)==115 && (cli_argv_byte(idx,7)&255)==45 && (cli_argv_byte(idx,8)&255)==109 && (cli_argv_byte(idx,9)&255)==97 && (cli_argv_byte(idx,10)&255)==105 && (cli_argv_byte(idx,11)&255)==110 && (cli_argv_byte(idx,12)&255)==116 && (cli_argv_byte(idx,13)&255)==45 && (cli_argv_byte(idx,14)&255)==103 && (cli_argv_byte(idx,15)&255)==117 && (cli_argv_byte(idx,16)&255)==97 && (cli_argv_byte(idx,17)&255)==114 && (cli_argv_byte(idx,18)&255)==100 && (cli_argv_byte(idx,19)&255)==0) ? 1 : 0;
 
 /// Exact NUL-terminated match for `--script` (9 bytes).
-effect(mmap) fn smg_is_script_flag(idx: int) -> int =
-  ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==115 && (cli_argv_byte(idx,3)&255)==99 && (cli_argv_byte(idx,4)&255)==114 && (cli_argv_byte(idx,5)&255)==105 && (cli_argv_byte(idx,6)&255)==112 && (cli_argv_byte(idx,7)&255)==116 && (cli_argv_byte(idx,8)&255)==0) ? 1 : 0;
 
 /// Exact NUL-terminated match for `--dep-check` (12 bytes).
 effect(mmap) fn smg_is_dep_flag(idx: int) -> int =
@@ -2119,7 +2110,7 @@ effect(fs_rw, mmap) fn smg_parse_step(i: int, k: int, argc: int, mem: int) -> in
       let u2 = buf_set_u64(st, 0, cur + 1) in
       (u1 + u2) & 0
     ) :
-    smg_is_script_flag(cur) == 1 ? (
+    mtg_is_script_flag(cur) == 1 ? (
       cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
         let rl = wc_argv_copy(cur + 1, mem) in
         wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
@@ -2500,11 +2491,6 @@ effect(mmap) fn wsp_is_mode_flag(idx: int) -> int =
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--policy'.
-effect(mmap) fn wsp_is_policy_flag(idx: int) -> int =
-  let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : (
-    buf_u64(p, 0) == 8746950815730642221 && (buf_byte(p, 8) & 255) == 0
-  ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--state'.
 effect(mmap) fn wsp_is_state_flag(idx: int) -> int =
@@ -2549,13 +2535,6 @@ effect(mmap) fn wsp_is_salv_flag(idx: int) -> int =
   ) ? 1 : 0;
 
 /// Writes default policy.yaml path into dst.
-effect(mmap) fn wsp_def_policy(dst: int) -> int =
-  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
-  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
-  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
-  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
-  let z4 = buf_set_u64(dst, 32, 27757) in
-  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default workspace-stale-gc.json path into dst.
 effect(mmap) fn wsp_def_state(dst: int) -> int =
@@ -2666,7 +2645,7 @@ effect(fs_rw, mmap) fn wsp_parse_step(acc: int, i: int, argc: int, mem: int) -> 
     (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        wsp_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        dep_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 96, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         wsp_is_cursor_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 104, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         wsp_is_prot_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 112, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
@@ -2697,7 +2676,7 @@ effect(fs_rw, mmap, exit_group) fn wsp_run_cli(argc: int) -> int =
         let p6 = mem + 7168 in
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
-        let u0 = buf_u64(st, 32) == 0 ? wsp_def_policy(p0) : wc_argv_copy(buf_u64(st, 88), p0) in
+        let u0 = buf_u64(st, 32) == 0 ? dep_put_def_policy(p0) : wc_argv_copy(buf_u64(st, 88), p0) in
         let u1 = buf_u64(st, 40) == 0 ? wsp_def_state(p1) : wc_argv_copy(buf_u64(st, 96), p1) in
         let u2 = buf_u64(st, 48) == 0 ? wsp_def_cursor(p2) : wc_argv_copy(buf_u64(st, 104), p2) in
         let u3 = buf_u64(st, 56) == 0 ? wsp_def_prot(p3) : wc_argv_copy(buf_u64(st, 112), p3) in
@@ -2767,13 +2746,6 @@ effect(mmap) fn inv_def_script(dst: int) -> int =
   39 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default policy.yaml path into dst.
-effect(mmap) fn inv_def_policy(dst: int) -> int =
-  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
-  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
-  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
-  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
-  let z4 = buf_set_u64(dst, 32, 27757) in
-  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default backup-success.json gate path into dst.
 effect(mmap) fn inv_def_bgate(dst: int) -> int =
@@ -2829,7 +2801,7 @@ effect(fs_rw, mmap) fn inv_parse_step(acc: int, i: int, argc: int, mem: int) -> 
       let rl = wc_argv_copy(cur + 1, mem) in
       wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
         inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        wsp_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        dep_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         inv_is_bgate_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         inv_is_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
         buf_set_u64(st, 24, 64)
@@ -2854,7 +2826,7 @@ effect(fs_rw, mmap, exit_group) fn inv_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? inv_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? inv_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? inv_def_bgate(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? inv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3377,13 +3349,6 @@ effect(mmap) fn sst_def_script(dst: int) -> int =
   38 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default '/opt/server-storage-gc/policy.yaml' path into dst.
-effect(mmap) fn sst_def_policy(dst: int) -> int =
-  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
-  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
-  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
-  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
-  let z4 = buf_set_u64(dst, 32, 27757) in
-  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/selftest.json' path into dst.
 effect(mmap) fn sst_def_state(dst: int) -> int =
@@ -3462,7 +3427,7 @@ effect(fs_rw, mmap, exit_group) fn sst_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? sst_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? sst_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3518,17 +3483,15 @@ effect(mmap) fn wgg_def_state(dst: int) -> int =
   54 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --workspace-generated-preflight (returns 1 iff all 4 inputs are valid).
-fn wgg_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && bst > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --workspace-generated-preflight decision rules.
 effect(fs_rw, exit_group) fn wgg_selftest() -> int =
-  let c0 = wgg_all_ok(24353, 22657, 768, 1) == 1 ? 1 : 0 in
-  let c1 = wgg_all_ok(0, 22657, 768, 1) == 0 ? 1 : 0 in
-  let c2 = wgg_all_ok(24353, 0, 768, 1) == 0 ? 1 : 0 in
-  let c3 = wgg_all_ok(24353, 22657, 0, 1) == 0 ? 1 : 0 in
-  let c4 = wgg_all_ok(24353, 22657, 768, 0) == 0 ? 1 : 0 in
-  let c5 = wgg_all_ok(0 - 1, 22657, 768, 1) == 0 ? 1 : 0 in
+  let c0 = sst_all_ok(24353, 22657, 768, 1) == 1 ? 1 : 0 in
+  let c1 = sst_all_ok(0, 22657, 768, 1) == 0 ? 1 : 0 in
+  let c2 = sst_all_ok(24353, 0, 768, 1) == 0 ? 1 : 0 in
+  let c3 = sst_all_ok(24353, 22657, 0, 1) == 0 ? 1 : 0 in
+  let c4 = sst_all_ok(24353, 22657, 768, 0) == 0 ? 1 : 0 in
+  let c5 = sst_all_ok(0 - 1, 22657, 768, 1) == 0 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "WGG_SELFTEST=6/6\n", 17) in
@@ -3556,7 +3519,7 @@ effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? wgg_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? wgg_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3565,7 +3528,7 @@ effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
-          let ok = wgg_all_ok(bs, bp, bst, dok) in
+          let ok = sst_all_ok(bs, bp, bst, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
@@ -3667,7 +3630,7 @@ effect(fs_rw, mmap, exit_group) fn mgm_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? mgm_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? mgm_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
@@ -3718,17 +3681,15 @@ effect(mmap) fn mcg_def_state(dst: int) -> int =
   53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --myvpn-cache-gc-preflight (returns 1 iff all 4 inputs are valid).
-fn mcg_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && bst > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --myvpn-cache-gc-preflight decision rules.
 effect(fs_rw, exit_group) fn mcg_selftest() -> int =
-  let c0 = mcg_all_ok(41745, 22657, 2865, 1) == 1 ? 1 : 0 in
-  let c1 = mcg_all_ok(0, 22657, 2865, 1) == 0 ? 1 : 0 in
-  let c2 = mcg_all_ok(41745, 0, 2865, 1) == 0 ? 1 : 0 in
-  let c3 = mcg_all_ok(41745, 22657, 0, 1) == 0 ? 1 : 0 in
-  let c4 = mcg_all_ok(41745, 22657, 2865, 0) == 0 ? 1 : 0 in
-  let c5 = mcg_all_ok(0 - 1, 22657, 2865, 1) == 0 ? 1 : 0 in
+  let c0 = sst_all_ok(41745, 22657, 2865, 1) == 1 ? 1 : 0 in
+  let c1 = sst_all_ok(0, 22657, 2865, 1) == 0 ? 1 : 0 in
+  let c2 = sst_all_ok(41745, 0, 2865, 1) == 0 ? 1 : 0 in
+  let c3 = sst_all_ok(41745, 22657, 0, 1) == 0 ? 1 : 0 in
+  let c4 = sst_all_ok(41745, 22657, 2865, 0) == 0 ? 1 : 0 in
+  let c5 = sst_all_ok(0 - 1, 22657, 2865, 1) == 0 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "MCG_SELFTEST=6/6\n", 17) in
@@ -3756,7 +3717,7 @@ effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? mcg_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? mcg_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3765,7 +3726,7 @@ effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
-          let ok = mcg_all_ok(bs, bp, bst, dok) in
+          let ok = sst_all_ok(bs, bp, bst, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
@@ -3824,17 +3785,15 @@ effect(mmap) fn mdv_def_dir(dst: int) -> int =
   46 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --myvpn-dataset-vault-preflight (returns 1 iff all 4 inputs are valid).
-fn mdv_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && bst > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --myvpn-dataset-vault-preflight decision rules.
 effect(fs_rw, exit_group) fn mdv_selftest() -> int =
-  let c0 = mdv_all_ok(12857, 22657, 169, 1) == 1 ? 1 : 0 in
-  let c1 = mdv_all_ok(0, 22657, 169, 1) == 0 ? 1 : 0 in
-  let c2 = mdv_all_ok(12857, 0, 169, 1) == 0 ? 1 : 0 in
-  let c3 = mdv_all_ok(12857, 22657, 0, 1) == 0 ? 1 : 0 in
-  let c4 = mdv_all_ok(12857, 22657, 169, 0) == 0 ? 1 : 0 in
-  let c5 = mdv_all_ok(0 - 1, 22657, 169, 1) == 0 ? 1 : 0 in
+  let c0 = sst_all_ok(12857, 22657, 169, 1) == 1 ? 1 : 0 in
+  let c1 = sst_all_ok(0, 22657, 169, 1) == 0 ? 1 : 0 in
+  let c2 = sst_all_ok(12857, 0, 169, 1) == 0 ? 1 : 0 in
+  let c3 = sst_all_ok(12857, 22657, 0, 1) == 0 ? 1 : 0 in
+  let c4 = sst_all_ok(12857, 22657, 169, 0) == 0 ? 1 : 0 in
+  let c5 = sst_all_ok(0 - 1, 22657, 169, 1) == 0 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "MDV_SELFTEST=6/6\n", 17) in
@@ -3862,7 +3821,7 @@ effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? mdv_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? mdv_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? mdv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3871,7 +3830,7 @@ effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
-          let ok = mdv_all_ok(bs, bp, bst, dok) in
+          let ok = sst_all_ok(bs, bp, bst, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
@@ -3930,17 +3889,15 @@ effect(mmap) fn msv_def_dir(dst: int) -> int =
   45 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --myvpn-source-vault-preflight (returns 1 iff all 4 inputs are valid).
-fn msv_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && bst > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --myvpn-source-vault-preflight decision rules.
 effect(fs_rw, exit_group) fn msv_selftest() -> int =
-  let c0 = msv_all_ok(13750, 22657, 145, 1) == 1 ? 1 : 0 in
-  let c1 = msv_all_ok(0, 22657, 145, 1) == 0 ? 1 : 0 in
-  let c2 = msv_all_ok(13750, 0, 145, 1) == 0 ? 1 : 0 in
-  let c3 = msv_all_ok(13750, 22657, 0, 1) == 0 ? 1 : 0 in
-  let c4 = msv_all_ok(13750, 22657, 145, 0) == 0 ? 1 : 0 in
-  let c5 = msv_all_ok(0 - 1, 22657, 145, 1) == 0 ? 1 : 0 in
+  let c0 = sst_all_ok(13750, 22657, 145, 1) == 1 ? 1 : 0 in
+  let c1 = sst_all_ok(0, 22657, 145, 1) == 0 ? 1 : 0 in
+  let c2 = sst_all_ok(13750, 0, 145, 1) == 0 ? 1 : 0 in
+  let c3 = sst_all_ok(13750, 22657, 0, 1) == 0 ? 1 : 0 in
+  let c4 = sst_all_ok(13750, 22657, 145, 0) == 0 ? 1 : 0 in
+  let c5 = sst_all_ok(0 - 1, 22657, 145, 1) == 0 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "MSV_SELFTEST=6/6\n", 17) in
@@ -3968,7 +3925,7 @@ effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? msv_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? msv_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let u3 = buf_u64(st, 56) == 0 ? msv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
@@ -3977,7 +3934,7 @@ effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
-          let ok = msv_all_ok(bs, bp, bst, dok) in
+          let ok = sst_all_ok(bs, bp, bst, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
@@ -4014,17 +3971,15 @@ effect(mmap) fn mlb_def_script(dst: int) -> int =
   53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --mailbox-longterm-backup-preflight (returns 1 iff script, policy, and state dir are valid).
-fn mlb_all_ok(bscr: int, bpol: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --mailbox-longterm-backup-preflight decision rules.
 effect(fs_rw, exit_group) fn mlb_selftest() -> int =
-  let c0 = mlb_all_ok(3760, 22657, 1) == 1 ? 1 : 0 in
-  let c1 = mlb_all_ok(0, 22657, 1) == 0 ? 1 : 0 in
-  let c2 = mlb_all_ok(3760, 0, 1) == 0 ? 1 : 0 in
-  let c3 = mlb_all_ok(3760, 22657, 0) == 0 ? 1 : 0 in
-  let c4 = mlb_all_ok(0 - 1, 22657, 1) == 0 ? 1 : 0 in
-  let c5 = mlb_all_ok(1, 1, 1) == 1 ? 1 : 0 in
+  let c0 = mgm_all_ok(3760, 22657, 1) == 1 ? 1 : 0 in
+  let c1 = mgm_all_ok(0, 22657, 1) == 0 ? 1 : 0 in
+  let c2 = mgm_all_ok(3760, 0, 1) == 0 ? 1 : 0 in
+  let c3 = mgm_all_ok(3760, 22657, 0) == 0 ? 1 : 0 in
+  let c4 = mgm_all_ok(0 - 1, 22657, 1) == 0 ? 1 : 0 in
+  let c5 = mgm_all_ok(1, 1, 1) == 1 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "MLB_SELFTEST=6/6\n", 17) in
@@ -4052,14 +4007,14 @@ effect(fs_rw, mmap, exit_group) fn mlb_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? mlb_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? sst_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
         (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
-          let ok = mlb_all_ok(bs, bp, dok) in
+          let ok = mgm_all_ok(bs, bp, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
@@ -4203,17 +4158,15 @@ effect(mmap) fn mgs_def_dir(dst: int) -> int =
   43 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --mail-gh-sync-preflight (returns 1 iff script and bin dir are valid).
-fn mgs_all_ok(bscr: int, dok: int) -> int =
-  (bscr > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --mail-gh-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn mgs_selftest() -> int =
-  let c0 = mgs_all_ok(2857, 1) == 1 ? 1 : 0 in
-  let c1 = mgs_all_ok(0, 1) == 0 ? 1 : 0 in
-  let c2 = mgs_all_ok(2857, 0) == 0 ? 1 : 0 in
-  let c3 = mgs_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
-  let c4 = mgs_all_ok(0, 0) == 0 ? 1 : 0 in
-  let c5 = mgs_all_ok(1, 1) == 1 ? 1 : 0 in
+  let c0 = mbp_all_ok(2857, 1) == 1 ? 1 : 0 in
+  let c1 = mbp_all_ok(0, 1) == 0 ? 1 : 0 in
+  let c2 = mbp_all_ok(2857, 0) == 0 ? 1 : 0 in
+  let c3 = mbp_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
+  let c4 = mbp_all_ok(0, 0) == 0 ? 1 : 0 in
+  let c5 = mbp_all_ok(1, 1) == 1 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "MGS_SELFTEST=6/6\n", 17) in
@@ -4245,7 +4198,7 @@ effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
         (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
-          let ok = mgs_all_ok(bs, dok) in
+          let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " bin_dir_ok=", 12) + (w1 & 0) in
@@ -4287,17 +4240,15 @@ effect(mmap) fn dcs_def_dir(dst: int) -> int =
   36 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Pure decision helper for --de3-config-sync-preflight (returns 1 iff script and scripts dir are valid).
-fn dcs_all_ok(bscr: int, dok: int) -> int =
-  (bscr > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --de3-config-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn dcs_selftest() -> int =
-  let c0 = dcs_all_ok(10046, 1) == 1 ? 1 : 0 in
-  let c1 = dcs_all_ok(0, 1) == 0 ? 1 : 0 in
-  let c2 = dcs_all_ok(10046, 0) == 0 ? 1 : 0 in
-  let c3 = dcs_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
-  let c4 = dcs_all_ok(0, 0) == 0 ? 1 : 0 in
-  let c5 = dcs_all_ok(1, 1) == 1 ? 1 : 0 in
+  let c0 = mbp_all_ok(10046, 1) == 1 ? 1 : 0 in
+  let c1 = mbp_all_ok(0, 1) == 0 ? 1 : 0 in
+  let c2 = mbp_all_ok(10046, 0) == 0 ? 1 : 0 in
+  let c3 = mbp_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
+  let c4 = mbp_all_ok(0, 0) == 0 ? 1 : 0 in
+  let c5 = mbp_all_ok(1, 1) == 1 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "DCS_SELFTEST=6/6\n", 17) in
@@ -4329,7 +4280,7 @@ effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
         (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
-          let ok = dcs_all_ok(bs, dok) in
+          let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " scripts_dir_ok=", 16) + (w1 & 0) in
@@ -4370,17 +4321,15 @@ effect(mmap) fn rls_def_dir(dst: int) -> int =
   18 + ((z0 | z1 | z2) & 0);
 
 /// Pure decision helper for --ripa-links-sync-preflight (returns 1 iff script and libexec dir are valid).
-fn rls_all_ok(bscr: int, dok: int) -> int =
-  (bscr > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --ripa-links-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn rls_selftest() -> int =
-  let c0 = rls_all_ok(5857, 1) == 1 ? 1 : 0 in
-  let c1 = rls_all_ok(0, 1) == 0 ? 1 : 0 in
-  let c2 = rls_all_ok(5857, 0) == 0 ? 1 : 0 in
-  let c3 = rls_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
-  let c4 = rls_all_ok(0, 0) == 0 ? 1 : 0 in
-  let c5 = rls_all_ok(1, 1) == 1 ? 1 : 0 in
+  let c0 = mbp_all_ok(5857, 1) == 1 ? 1 : 0 in
+  let c1 = mbp_all_ok(0, 1) == 0 ? 1 : 0 in
+  let c2 = mbp_all_ok(5857, 0) == 0 ? 1 : 0 in
+  let c3 = mbp_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
+  let c4 = mbp_all_ok(0, 0) == 0 ? 1 : 0 in
+  let c5 = mbp_all_ok(1, 1) == 1 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "RLS_SELFTEST=6/6\n", 17) in
@@ -4412,7 +4361,7 @@ effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
         (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
-          let ok = rls_all_ok(bs, dok) in
+          let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " libexec_dir_ok=", 16) + (w1 & 0) in
@@ -4445,17 +4394,15 @@ effect(mmap) fn wgc_def_script(dst: int) -> int =
   51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --workspace-gc-preflight (returns 1 iff worker binary, policy, and state dir are valid).
-fn wgc_all_ok(bscr: int, bpol: int, dok: int) -> int =
-  (bscr > 0 && bpol > 0 && dok == 1) ? 1 : 0;
 
 /// Runs 6 deterministic assertions covering --workspace-gc-preflight decision rules.
 effect(fs_rw, exit_group) fn wgc_selftest() -> int =
-  let c0 = wgc_all_ok(37616, 22657, 1) == 1 ? 1 : 0 in
-  let c1 = wgc_all_ok(0, 22657, 1) == 0 ? 1 : 0 in
-  let c2 = wgc_all_ok(37616, 0, 1) == 0 ? 1 : 0 in
-  let c3 = wgc_all_ok(37616, 22657, 0) == 0 ? 1 : 0 in
-  let c4 = wgc_all_ok(0 - 1, 22657, 1) == 0 ? 1 : 0 in
-  let c5 = wgc_all_ok(1, 1, 1) == 1 ? 1 : 0 in
+  let c0 = mgm_all_ok(37616, 22657, 1) == 1 ? 1 : 0 in
+  let c1 = mgm_all_ok(0, 22657, 1) == 0 ? 1 : 0 in
+  let c2 = mgm_all_ok(37616, 0, 1) == 0 ? 1 : 0 in
+  let c3 = mgm_all_ok(37616, 22657, 0) == 0 ? 1 : 0 in
+  let c4 = mgm_all_ok(0 - 1, 22657, 1) == 0 ? 1 : 0 in
+  let c5 = mgm_all_ok(1, 1, 1) == 1 ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
   ok == 1 ? (
     let w = sys_write(1, "WGC_SELFTEST=6/6\n", 17) in
@@ -4483,14 +4430,14 @@ effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
         let sbuf = mem + 8192 in
         let ftmp = mem + 9216 in
         let u0 = buf_u64(st, 32) == 0 ? wgc_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
-        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u1 = buf_u64(st, 40) == 0 ? dep_put_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let u2 = buf_u64(st, 48) == 0 ? sst_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
         (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
-          let ok = wgc_all_ok(bs, bp, dok) in
+          let ok = mgm_all_ok(bs, bp, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false worker_bytes=", 38) : sys_write(1, "status=fail executed=false worker_bytes=", 40) in
           let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
