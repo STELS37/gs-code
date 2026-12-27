@@ -446,9 +446,7 @@ let s3 = gmc_set(s2, 8, tlen > 0 ? 1 : 0) in
 /// [gmc core] gmc meth is init. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_init(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
-(l == 10 && gmc_b(st, o) == 105 && gmc_b(st, o+1) == 110 && gmc_b(st, o+2) == 105 &&
-gmc_b(st, o+3) == 116 && gmc_b(st, o+4) == 105 && gmc_b(st, o+5) == 97 &&
-gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 122 && gmc_b(st, o+9) == 101) ? 1 : 0;
+(l == 10 && buf_u64(st, 4096 + o) == 7596553777019711081 && buf_u64(st, 4096 + o + 2) == 7312272859201107049) ? 1 : 0;
 /// [gmc core] gmc meth is ping. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_ping(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
@@ -456,31 +454,19 @@ let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
 /// [gmc core] gmc meth is tools list. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_tools_list(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
-(l == 10 && gmc_b(st, o) == 116 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 111 &&
-gmc_b(st, o+3) == 108 && gmc_b(st, o+4) == 115 && gmc_b(st, o+5) == 47 &&
-gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 115 && gmc_b(st, o+9) == 116) ? 1 : 0;
+(l == 10 && buf_u64(st, 4096 + o) == 7596498844254170996 && buf_u64(st, 4096 + o + 2) == 8391166444094844015) ? 1 : 0;
 /// [gmc core] gmc meth is res list. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_res_list(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
-(l == 14 && gmc_b(st, o) == 114 && gmc_b(st, o+1) == 101 && gmc_b(st, o+2) == 115 &&
-gmc_b(st, o+3) == 111 && gmc_b(st, o+4) == 117 && gmc_b(st, o+5) == 114 &&
-gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 101 && gmc_b(st, o+8) == 115 &&
-gmc_b(st, o+9) == 47 && gmc_b(st, o+10) == 108 && gmc_b(st, o+11) == 105 &&
-gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 116) ? 1 : 0;
+(l == 14 && buf_u64(st, 4096 + o) == 7305808869231650162 && buf_u64(st, 4096 + o + 6) == 8391166444094842211) ? 1 : 0;
 /// [gmc core] gmc meth is notif. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_notif(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
-(l >= 14 && gmc_b(st, o) == 110 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 116 &&
-gmc_b(st, o+3) == 105 && gmc_b(st, o+4) == 102 && gmc_b(st, o+5) == 105 &&
-gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 97 && gmc_b(st, o+8) == 116 &&
-gmc_b(st, o+9) == 105 && gmc_b(st, o+10) == 111 && gmc_b(st, o+11) == 110 &&
-gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 47) ? 1 : 0;
+(l >= 14 && buf_u64(st, 4096 + o) == 7017568532950183790 && buf_u64(st, 4096 + o + 6) == 3419197966893998435) ? 1 : 0;
 /// [gmc core] gmc meth is tools call. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_meth_is_tools_call(st:int) -> int =
 let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
-(l == 10 && gmc_b(st, o) == 116 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 111 &&
-gmc_b(st, o+3) == 108 && gmc_b(st, o+4) == 115 && gmc_b(st, o+5) == 47 &&
-gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 97 && gmc_b(st, o+8) == 108 && gmc_b(st, o+9) == 108) ? 1 : 0;
+(l == 10 && buf_u64(st, 4096 + o) == 7017504817160351604 && buf_u64(st, 4096 + o + 2) == 7812726532206718063) ? 1 : 0;
 /// [gmc core] gmc match name key. Params: (st, p, endp). Returns: int (negative/non-zero signals contract error).
 fn gmc_match_name_key(st:int, p:int, endp:int) -> int =
 p + 7 > endp ? 0 :

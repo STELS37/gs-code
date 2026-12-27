@@ -801,9 +801,7 @@ gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 112 && gmc_b(st, o+5) == 101 && gmc_b
 /// [GMC oracle] gmo tool eq context. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_tool_eq_context(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 10 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
-gmc_b(st, o+3) == 99 && gmc_b(st, o+4) == 111 && gmc_b(st, o+5) == 110 && gmc_b(st, o+6) == 116 &&
-gmc_b(st, o+7) == 101 && gmc_b(st, o+8) == 120 && gmc_b(st, o+9) == 116) ? 1 : 0;
+(l == 10 && buf_u64(st, 4096 + o) == 7310589519816782695 && buf_u64(st, 4096 + o + 2) == 8392569456348324703) ? 1 : 0;
 /// [GMC oracle] gmo tool eq hole. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_tool_eq_hole(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
@@ -952,11 +950,11 @@ gmc_wr_b(p19, off+20, 0);
 /// [GMC oracle] gmo tool eq normalize. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_tool_eq_normalize(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 12 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 110 && gmc_b(st, o+4) == 111 && gmc_b(st, o+5) == 114 && gmc_b(st, o+6) == 109 && gmc_b(st, o+7) == 97 && gmc_b(st, o+8) == 108 && gmc_b(st, o+9) == 105 && gmc_b(st, o+10) == 122 && gmc_b(st, o+11) == 101) ? 1 : 0;
+(l == 12 && buf_u64(st, 4096 + o) == 7020393217059156839 && buf_u64(st, 4096 + o + 4) == 7312272859201368687) ? 1 : 0;
 /// [GMC oracle] gmo tool eq verify laws. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_tool_eq_verify_laws(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 14 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 118 && gmc_b(st, o+4) == 101 && gmc_b(st, o+5) == 114 && gmc_b(st, o+6) == 105 && gmc_b(st, o+7) == 102 && gmc_b(st, o+8) == 121 && gmc_b(st, o+9) == 95 && gmc_b(st, o+10) == 108 && gmc_b(st, o+11) == 97 && gmc_b(st, o+12) == 119 && gmc_b(st, o+13) == 115) ? 1 : 0;
+(l == 14 && buf_u64(st, 4096 + o) == 7379555244526498663 && buf_u64(st, 4096 + o + 6) == 8320225954676434537) ? 1 : 0;
 /// [GMC oracle] gmo tool eq eval. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_tool_eq_eval(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in

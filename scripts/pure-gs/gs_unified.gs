@@ -385,13 +385,7 @@ effect(mmap) fn gu_is_forbidden_ext(mb:int, pos:int, len:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'std-gate-gs'.
 effect(mmap) fn gu_is_std_gate_gs(mb:int, pos:int, len:int) -> int =
-  (len >= 12 &&
-   buf_byte(mb, pos) == 115 && buf_byte(mb, pos + 1) == 116 &&
-   buf_byte(mb, pos + 2) == 100 && buf_byte(mb, pos + 3) == 47 &&
-   buf_byte(mb, pos + len - 8) == 95 && buf_byte(mb, pos + len - 7) == 103 &&
-   buf_byte(mb, pos + len - 6) == 97 && buf_byte(mb, pos + len - 5) == 116 &&
-   buf_byte(mb, pos + len - 4) == 101 && buf_byte(mb, pos + len - 3) == 46 &&
-   buf_byte(mb, pos + len - 2) == 103 && buf_byte(mb, pos + len - 1) == 115) ? 1 : 0;
+  (len >= 12 && (buf_u64(mb, pos) & 4294967295) == 795112563 && buf_u64(mb, pos + len - 8) == 8315666250242025311) ? 1 : 0;
 
 /// Helper (added step) for gs_unified 'passport-check' subcommand.
 effect(fs_rw, mmap) fn gu_pc_added_step(acc:int, i:int, b:int) -> int =

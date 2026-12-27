@@ -2,28 +2,19 @@
 /// GMC MCP protocol framing/dispatch: gmc tool eq doctor. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_doctor(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 9 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
-gmc_b(st, o+3) == 100 && gmc_b(st, o+4) == 111 && gmc_b(st, o+5) == 99 &&
-gmc_b(st, o+6) == 116 && gmc_b(st, o+7) == 111 && gmc_b(st, o+8) == 114) ? 1 : 0;
+(l == 9 && buf_u64(st, 4096 + o) == 8031153365584933735 && buf_u64(st, 4096 + o + 1) == 8245937413158100851) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq check. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_check(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 8 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
-gmc_b(st, o+3) == 99 && gmc_b(st, o+4) == 104 && gmc_b(st, o+5) == 101 &&
-gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 107) ? 1 : 0;
+(l == 8 && buf_u64(st, 4096 + o) == 7738140083770848103) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq build. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_build(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 8 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
-gmc_b(st, o+3) == 98 && gmc_b(st, o+4) == 117 && gmc_b(st, o+5) == 105 &&
-gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 100) ? 1 : 0;
+(l == 8 && buf_u64(st, 4096 + o) == 7236274654160057191) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq sym. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_sym(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 12 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
-gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 &&
-gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 113 && gmc_b(st, o+8) == 117 &&
-gmc_b(st, o+9) == 101 && gmc_b(st, o+10) == 114 && gmc_b(st, o+11) == 121) ? 1 : 0;
+(l == 12 && buf_u64(st, 4096 + o) == 8169368617467474791 && buf_u64(st, 4096 + o + 4) == 8751168581021953401) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc emit err params. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_err_params(st:int) -> int =
 let s0 = gmc_emit_jsonrpc_pfx(st) in
@@ -411,11 +402,11 @@ let ch = gmc_ub(src, i) in
 /// GMC MCP protocol framing/dispatch: gmc tool eq release. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_release(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 14 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 114 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 108 && gmc_b(st, o+10) == 101 && gmc_b(st, o+11) == 97 && gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 101) ? 1 : 0;
+(l == 14 && buf_u64(st, 4096 + o) == 8241426211505402727 && buf_u64(st, 4096 + o + 6) == 7310293708390625887) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq land. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_land(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 11 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 97 && gmc_b(st, o+9) == 110 && gmc_b(st, o+10) == 100) ? 1 : 0;
+(l == 11 && buf_u64(st, 4096 + o) == 7809080647277835111 && buf_u64(st, 4096 + o + 3) == 7236828769316338035) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc put sub release. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_release(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 114) in
@@ -436,15 +427,15 @@ gmc_wr_b(p3, off+4, 0);
 /// GMC MCP protocol framing/dispatch: gmc tool eq lease. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_lease(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 12 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 97 && gmc_b(st, o+10) == 115 && gmc_b(st, o+11) == 101) ? 1 : 0;
+(l == 12 && buf_u64(st, 4096 + o) == 7809080647277835111 && buf_u64(st, 4096 + o + 4) == 7310293708390231417) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq commit. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_commit(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 13 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 99 && gmc_b(st, o+8) == 111 && gmc_b(st, o+9) == 109 && gmc_b(st, o+10) == 109 && gmc_b(st, o+11) == 105 && gmc_b(st, o+12) == 116) ? 1 : 0;
+(l == 13 && buf_u64(st, 4096 + o) == 7160562300936483687 && buf_u64(st, 4096 + o + 5) == 8388356097741905773) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq cas get. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_cas_get(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 10 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 99 && gmc_b(st, o+4) == 97 && gmc_b(st, o+5) == 115 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 103 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 116) ? 1 : 0;
+(l == 10 && buf_u64(st, 4096 + o) == 7448799170810311527 && buf_u64(st, 4096 + o + 2) == 8387223540702733151) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc tool eq test. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_test(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
@@ -653,7 +644,7 @@ let z = gmc_wr_b(s4, 148448 + endpos, 0) in
 /// GMC MCP protocol framing/dispatch: gmc tool eq impact. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_impact(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
-(l == 13 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 109 && gmc_b(st, o+9) == 112 && gmc_b(st, o+10) == 97 && gmc_b(st, o+11) == 99 && gmc_b(st, o+12) == 116) ? 1 : 0;
+(l == 13 && buf_u64(st, 4096 + o) == 7592907865164051303 && buf_u64(st, 4096 + o + 5) == 8386654066593849197) ? 1 : 0;
 /// GMC MCP protocol framing/dispatch: gmc put sub scan. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_scan(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 115) in
