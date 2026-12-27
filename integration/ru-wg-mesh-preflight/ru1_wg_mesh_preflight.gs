@@ -21,9 +21,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes a single masked byte b into buffer p at index i, returning 0.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Writes n bytes from buffer p to file descriptor fd.
-effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
-  let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
 
 
@@ -38,20 +35,6 @@ effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = bslice_put_u64_le(p, 0, 7310580710873705773) in
   let _1 = rw_put(p, 8, 115) in
   let _2 = rw_put(p, 9, 116) in
-  let _3 = rw_put(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3) & 0);
-// '--config' (8 bytes)
-/// Writes the '--config' flag literal into buffer p.
-effect(mmap) fn s_config(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7451599682962402605) in
-  let _1 = rw_put(p, 8, 0) in
-  8 + ((_0 + _1) & 0);
-// '/operstate' (10 bytes)
-/// Writes the '/operstate' suffix literal into buffer p.
-effect(mmap) fn s_operstate(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7022364654142779183) in
-  let _1 = rw_put(p, 8, 116) in
-  let _2 = rw_put(p, 9, 101) in
   let _3 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 // 'RU1_WG_MESH_PREFLIGHT selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (71 bytes)
@@ -99,13 +82,6 @@ effect(mmap) fn s_out_hdr(p:int) -> int =
   let _9 = rw_put(p, 30, 61) in
   let _10 = rw_put(p, 31, 0) in
   31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
-// ' mesh_ok=' (9 bytes)
-/// Writes the mesh-OK count output label literal into buffer p.
-effect(mmap) fn s_out_mok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7741511186690436384) in
-  let _1 = rw_put(p, 8, 61) in
-  let _2 = rw_put(p, 9, 0) in
-  9 + ((_0 + _1 + _2) & 0);
 // 'wg-d3raw' (8 bytes)
 /// Writes WireGuard mesh interface literal #0 into buffer p.
 effect(mmap) fn s_if0(p:int) -> int =
@@ -213,26 +189,14 @@ effect(mmap) fn s_tok6(p:int) -> int =
   29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 
-/// Reads /sys/class/net/<ifname>/operstate and checks whether the interface is up.
-effect(openat, read, close, mmap) fn rw_chk_iface_raw(pbuf:int, tbuf:int, ifname:int) -> int =
-  bslice_rw_bad_if(ifname) == 1 ? 0 :
-  (let l1 = bslice_rw_sys_net(pbuf) in
-   let l2 = bslice_rw_copy_at(pbuf, l1, ifname) in
-   let _l3 = s_operstate(pbuf + l2) in
-   let fd = rw_open_ro_nf(pbuf) in
-   fd == (0 - 40) ? (0 - 2) :
-   (fd < 0 ? 0 :
-    (let n = rw_read(fd, tbuf, 64) in
-     let _c = rw_close(fd) in
-     n > 0 ? 1 : (0 + (_c & 0)))));
 
-/// Checks one interface via rw_chk_iface_raw and updates pass/fail counters in ctx.
+/// Checks one interface via bslice_rw_chk_iface_raw and updates pass/fail counters in ctx.
 effect(openat, read, close, mmap) fn rw_chk_iface(ctx:int, pbuf:int, tbuf:int, ifname:int) -> int =
-  let r = rw_chk_iface_raw(pbuf, tbuf, ifname) in
+  let r = bslice_rw_chk_iface_raw(pbuf, tbuf, ifname) in
   r == (0 - 2) ? (let _s = bslice_put_u64_le(ctx, 0, 1) in (0 + (_s & 0))) :
   (r > 0 ? 1 : 0);
 
-/// Reads one chunk from the config file descriptor into fbuf during rw_read_cfg.
+/// Reads one chunk from the config file descriptor into fbuf during bslice_rw_read_cfg.
 effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 24) in
   done != 0 ? ctx :
@@ -245,41 +209,7 @@ effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
     n <= 0 ? (let _d = bslice_put_u64_le(ctx, 24, 1) in ctx + (_d & 0)) :
     (let _o = bslice_put_u64_le(ctx, 16, off + n) in ctx + (_o & 0))));
 
-/// Opens and reads the WireGuard config file into fbuf, returning byte count or error.
-effect(openat, read, close, mmap) fn rw_read_cfg(ctx:int, path:int, fbuf:int) -> int =
-  let fd = rw_open_ro_nf(path) in
-  fd == (0 - 40) ? 2 :
-  (fd < 0 ? 1 :
-   (let rc = rw_mmap_rw(64) in
-    let _0 = bslice_put_u64_le(rc, 0, fd) in
-    let _1 = bslice_put_u64_le(rc, 8, fbuf) in
-    let _2 = bslice_put_u64_le(rc, 16, 0) in
-    let _3 = bslice_put_u64_le(rc, 24, 0) in
-    let c1 = iterate(rw_read_step, 16, rc + ((_0 + _1 + _2 + _3) & 0)) in
-    let tot = buf_u64(c1, 16) in
-    let _c = rw_close(fd) in
-    let _s = bslice_put_u64_le(ctx, 8, tot) in
-    0 + ((_c + _s) & 0)));
 
-/// Parses one CLI argument during preflight flag handling.
-effect(mmap) fn rw_parse_step(ctx:int, step:int) -> int =
-  let err = buf_u64(ctx, 40) in
-  let idx = buf_u64(ctx, 32) in
-  let argc = buf_u64(ctx, 48) in
-  (err != 0 || idx >= argc) ? ctx :
-  (let lit = buf_u64(ctx, 56) in
-   let a = cli_argv_ptr(idx) in
-   let _l1 = s_config(lit) in
-   (bslice_streq_c(a, lit) == 1 && idx + 1 < argc) ?
-     (let _s1 = bslice_put_u64_le(ctx, 16, cli_argv_ptr(idx + 1)) in
-      let _s2 = bslice_put_u64_le(ctx, 32, idx + 2) in
-      ctx + ((_l1 + _s1 + _s2) & 0)) :
-   (let _l2 = bslice_rw_s_iface(lit) in
-    (bslice_streq_c(a, lit) == 1 && idx + 1 < argc) ?
-      (let _s1 = bslice_put_u64_le(ctx, 24, cli_argv_ptr(idx + 1)) in
-       let _s2 = bslice_put_u64_le(ctx, 32, idx + 2) in
-       ctx + ((_l1 + _l2 + _s1 + _s2) & 0)) :
-    (let _e = bslice_put_u64_le(ctx, 40, 1) in ctx + ((_l1 + _l2 + _e) & 0))));
 
 /// Checks either the single --iface target or all 5 default ru1 mesh interfaces.
 effect(openat, read, close, mmap) fn rw_chk_ifaces(ctx:int, pbuf:int, tbuf:int, nb:int, extra_if:int) -> int =
@@ -306,17 +236,17 @@ effect(mmap) fn rw_chk_tokens(fbuf:int, flen:int, lit:int) -> int =
 
 /// Formats and writes the structured preflight summary status line to stdout.
 effect(mmap, write) fn rw_emit_status(ob:int, ictx:int, tmp:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int =
-  let _w0 = rw_emit_b(1, ob, s_out_hdr(ob)) in
+  let _w0 = bslice_rw_emit_b(1, ob, s_out_hdr(ob)) in
   let _w1 = bslice_emit_u64_dec(1, ictx, tmp, iok) in
-  let _w2 = rw_emit_b(1, ob, bslice_rw_s_out_ifail(ob)) in
+  let _w2 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_ifail(ob)) in
   let _w3 = bslice_emit_u64_dec(1, ictx, tmp, ifail) in
-  let _w4 = rw_emit_b(1, ob, s_out_mok(ob)) in
+  let _w4 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mok(ob)) in
   let _w5 = bslice_emit_u64_dec(1, ictx, tmp, mok) in
-  let _w6 = rw_emit_b(1, ob, bslice_rw_s_out_mfail(ob)) in
+  let _w6 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mfail(ob)) in
   let _w7 = bslice_emit_u64_dec(1, ictx, tmp, mfail) in
-  let _w8 = rw_emit_b(1, ob, bslice_rw_s_out_mrc(ob)) in
+  let _w8 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mrc(ob)) in
   let _w9 = bslice_emit_u64_dec(1, ictx, tmp, mrc) in
-  let _wa = rw_emit_b(1, ob, bslice_rw_out_tail(ob)) in
+  let _wa = bslice_rw_emit_b(1, ob, bslice_rw_out_tail(ob)) in
   (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0;
 
 /// Runs config token validation and interface operstate checks, returning exit code.
@@ -333,7 +263,7 @@ effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> i
   let extra_if = buf_u64(ctx, 24) in
   let _lc = cfg_arg == 0 ? bslice_rw_def_cfg(pbuf) : 0 in
   let cfg_path = cfg_arg != 0 ? cfg_arg : pbuf in
-  let cfg_rc = rw_read_cfg(ctx, cfg_path, fbuf) in
+  let cfg_rc = bslice_rw_read_cfg(ctx, cfg_path, fbuf) in
   let flen = buf_u64(ctx, 8) in
   let mok = (cfg_rc == 0 && flen > 0) ? rw_chk_tokens(fbuf, flen, lit) : 0 in
   let mfail = 7 - mok in
@@ -365,10 +295,10 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let _i7 = bslice_put_u64_le(ctx, 56, lit) in
   let _lst = s_selftest(lit) in
   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
-    (let l = s_st_ok(ob) in let _w = rw_emit_b(1, ob, l) in 0 + (_w & 0)) :
-  (let c1 = iterate(rw_parse_step, 8, ctx + ((_i0 + _i1 + _i2 + _i3 + _i4 + _i5 + _i6 + _i7 + _lst) & 0)) in
+    (let l = s_st_ok(ob) in let _w = bslice_rw_emit_b(1, ob, l) in 0 + (_w & 0)) :
+  (let c1 = iterate(bslice_rw_parse_step, 8, ctx + ((_i0 + _i1 + _i2 + _i3 + _i4 + _i5 + _i6 + _i7 + _lst) & 0)) in
    (buf_u64(c1, 40) != 0 || buf_u64(c1, 32) < argc) ?
-     (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + (_w & 0)) :
+     (let l = s_bad_arg(ob) in let _w = bslice_rw_emit_b(1, ob, l) in 1 + (_w & 0)) :
    rw_run_check(mem, fbuf));
 
 /// Entry point delegating execution to rw_main.
