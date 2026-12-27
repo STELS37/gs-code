@@ -1,5 +1,6 @@
 
 import "std/slice.gs";
+import "std/sha256.gs";
 /// Zero step (b, i) -> int.
 /// Sb (b, o, v) -> int.
 /// Gb (b, o) -> int.

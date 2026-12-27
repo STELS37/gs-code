@@ -104,6 +104,10 @@ effect(mmap) fn dr_eq_st(p:int) -> int =
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
   buf_u64(p, 0) == 33888479228800301 ? 1 : 0;
 
+/// Compare or query eq all-deps flag ("--all-deps").
+effect(mmap) fn dr_eq_all_deps_flag(p:int) -> int =
+  (buf_u64(p, 0) == 7306014439199812909 && buf_byte(p, 8) == 112 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 0) ? 1 : 0;
+
 /// Helper function dr_def_atlas handling def atlas.
 effect(mmap) fn dr_def_atlas(b:int) -> int =
   let u = buf_set_u64(b, 0, 8028075858443859557) +
@@ -744,6 +748,9 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
 /// Execute one iteration step for count used.
 effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) == 1 ? 1 : 0);
 
+/// Execute one iteration step for counting all transitive and missing deps.
+effect(mmap) fn dr_count_all_deps_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) != 0 ? 1 : 0);
+
 /// Execute one iteration step for copy.
 effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
@@ -755,7 +762,9 @@ effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
   let mtab = buf_u64(ecfg, 0) in
   let me = mtab + i * 32 in
-  buf_u64(me, 16) != 1 ? pos : (
+  let mst = buf_u64(me, 16) in
+  let emit_it = buf_u64(ecfg, 24) == 1 ? (mst != 0 ? 1 : 0) : (mst == 1 ? 1 : 0) in
+  emit_it == 0 ? pos : (
     let ob = buf_u64(ecfg, 8) in
     let abuf = buf_u64(ecfg, 16) in
     let mo = buf_u64(me, 0) in
@@ -1218,8 +1227,32 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
     let w = (ns == 1 && na == 0) ? sys_write(1, ob + (u0 & 0), ml) : 0 in
     sys_exit(ns == 1 && na == 0 && w == ml ? 0 : 1)
   ) : (
-    let path = cli_argv_ptr(1) in
-    let idx_path = (argc >= 4 && dr_eq_idx_flag(cli_argv_ptr(2)) == 1) ? cli_argv_ptr(3) : dr_def_atlas(mem + 4096) in
+    let a1_all = argc >= 2 ? dr_eq_all_deps_flag(cli_argv_ptr(1)) : 0 in
+    let all_deps = a1_all == 1 ? 1 : (
+      (argc == 3 && dr_eq_all_deps_flag(cli_argv_ptr(2)) == 1) ? 1 : (
+      (argc == 5 && dr_eq_all_deps_flag(cli_argv_ptr(2)) == 1 && dr_eq_idx_flag(cli_argv_ptr(3)) == 1) ? 1 : (
+      (argc == 5 && dr_eq_idx_flag(cli_argv_ptr(2)) == 1 && dr_eq_all_deps_flag(cli_argv_ptr(4)) == 1) ? 1 : 0))) in
+    let bad_args = argc > 5 ? 1 : (
+      a1_all == 1 ? (
+        argc == 3 ? 0 : (argc == 5 && dr_eq_idx_flag(cli_argv_ptr(3)) == 1 ? 0 : 1)
+      ) : (
+        argc == 2 ? 0 : (
+        argc == 3 ? (dr_eq_all_deps_flag(cli_argv_ptr(2)) == 1 ? 0 : 1) : (
+        argc == 4 ? (dr_eq_idx_flag(cli_argv_ptr(2)) == 1 ? 0 : 1) : (
+        argc == 5 ? (
+          (dr_eq_all_deps_flag(cli_argv_ptr(2)) == 1 && dr_eq_idx_flag(cli_argv_ptr(3)) == 1) ||
+          (dr_eq_idx_flag(cli_argv_ptr(2)) == 1 && dr_eq_all_deps_flag(cli_argv_ptr(4)) == 1) ? 0 : 1
+        ) : 1)))
+      )) in
+    bad_args == 1 ? sys_exit(2) : (
+    let path = a1_all == 1 ? cli_argv_ptr(2) : cli_argv_ptr(1) in
+    let idx_path = a1_all == 1 ? (
+      argc == 5 ? cli_argv_ptr(4) : dr_def_atlas(mem + 4096)
+    ) : (
+      argc == 4 ? cli_argv_ptr(3) : (
+      (argc == 5 && dr_eq_all_deps_flag(cli_argv_ptr(2)) == 1) ? cli_argv_ptr(4) : (
+      (argc == 5 && dr_eq_idx_flag(cli_argv_ptr(2)) == 1) ? cli_argv_ptr(3) : dr_def_atlas(mem + 4096)))
+    ) in
     let src_cfg = mem + 8192 in
     let n = dr_read_all(path, 1048576, src_cfg) in
     n <= 0 ? sys_exit(2) : (
@@ -1309,15 +1342,16 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) + ((zd + ud + udx + uic + uix) & 0) in
         m + ((ui + up + upk + pm + sv + us + ux) & 0)
       ) : 0) in
-      let ndeps = mc > 0 ? iterate(dr_count_used_step, mc, 0, mtab) : 0 in
+      let ndeps = mc > 0 ? (all_deps == 1 ? iterate(dr_count_all_deps_step, mc, 0, mtab) : iterate(dr_count_used_step, mc, 0, mtab)) : 0 in
       let ob = mem + 720896 in
       let ns = an > 0 ? buf_u64(scfg, 56) : dr_needs_slice(buf, n, sc) in
       let na = an > 0 ? buf_u64(scfg, 64) : dr_needs_sha(buf, n, sc) in
       let p0 = dr_emit(ob, ns, na, ndeps, h, sc, 1) in
       let ecfg = mem + 40960 in
-      let ue = buf_set_u64(ecfg, 0, mtab) + buf_set_u64(ecfg, 8, ob) + buf_set_u64(ecfg, 16, mc > 0 ? mstr : 0) in
+      let ue = buf_set_u64(ecfg, 0, mtab) + buf_set_u64(ecfg, 8, ob) + buf_set_u64(ecfg, 16, mc > 0 ? mstr : 0) + buf_set_u64(ecfg, 24, all_deps) in
       let ml = mc > 0 ? iterate(dr_emit_deps_step, mc, p0, ecfg) : p0 in
       let w = sys_write(1, ob + (ue & 0), ml) in
       sys_exit(w == ml ? 0 : 1)
+    )
     )
   );
