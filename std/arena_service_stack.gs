@@ -477,13 +477,11 @@ effect(mmap)
 fn ass_wal_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, wal_buf) in
   let _1 = k_put_u32_le(ctx, 8, file_sz) in
-  let _2 = k_put_u32_le(ctx, 12, 0) in
-  let _3 = k_put_u32_le(ctx, 16, 0) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let _5 = k_put_u32_le(ctx, 24, 0) in
+  let _3 = buf_set_u64(ctx, 12, 0) in
+  let _5 = buf_set_u64(ctx, 20, 0) in
   let _6 = k_put_u32_le(ctx, 28, 0) in
   let cnt = iterate(ass_wal_replay_step_fn, max_recs, 0, ctx) in
-  cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  cnt + ((_0 + _1 + _3 + _5 + _6) & 0);
 
 // Cold-restart persistence check: unlink -> openat(CREAT|TRUNC|WRONLY) -> write -> fsync -> close -> reopen(RDONLY) -> read -> close -> unlink.
 /// [arena service stack] ass wal file roundtrip. Params: (mem, wal_sz). Returns: int (negative/non-zero signals contract error).
