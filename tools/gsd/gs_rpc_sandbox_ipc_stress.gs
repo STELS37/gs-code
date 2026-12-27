@@ -70,7 +70,7 @@ effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s5 = w28_rpcs_wb(s4, 5, 0) in
   let s6 = w28_rpcs_wb(s5, 6, 0) in
   let s7 = w28_rpcs_wb(s6, 7, 1) in
-  bslice_put_u64_le_ret(s7, 8, 0);
+  ((buf_set_u64(s7, 8, 0) & 0) + s7);
 
 /// Validates RPC class effect permissions against the policy table.
 effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, ddg:int) -> int =
@@ -92,8 +92,8 @@ effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:i
   let b5 = w28_rpcs_wb(b4, 5, blen) in
   let b6 = w28_rpcs_wb(b5, 6, 0) in
   let b7 = w28_rpcs_wb(b6, 7, 0) in
-  let b8 = bslice_put_u64_le_ret(b7, 8, ddg) in
-  let b9 = bslice_put_u64_le_ret(b8, 16, nonce) in
+  let b8 = ((buf_set_u64(b7, 8, ddg) & 0) + b7) in
+  let b9 = ((buf_set_u64(b8, 16, nonce) & 0) + b8) in
   let ok_hdr = (w28_rpcs_ub(b9, 0) == 71 ? 1 : 0) + (w28_rpcs_ub(b9, 1) == frame_ver() ? 1 : 0) in
   let ok_dg = (buf_u64(b9, 8) == ddg ? 1 : 0) + (buf_u64(b9, 16) == nonce ? 1 : 0) in
   (ok_hdr + ok_dg) != 4 ? 4 :
@@ -266,7 +266,7 @@ effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cct
   let pids = buf_u64(cctx, 16) in
   let pid = sys_fork() in
   pid == 0 ? client_child(i, cctx) : (
-    let p0 = bslice_put_u64_le_ret(pids, i * 8, pid) in
+    let p0 = ((buf_set_u64(pids, i * 8, pid) & 0) + pids) in
     acc + (pid > 0 ? 1 : 0) + (p0 & 0)
   );
 
@@ -320,16 +320,16 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_
   let rb = sys_bind(ls, sa0, 16) in
   let rl = rb == 0 ? sys_listen(ls, 64) : (0 - 1) in
   rl < 0 ? (let cl0 = sys_close(ls) in 11 + (cl0 & 0)) : (
-    let c0 = bslice_put_u64_le_ret(cctx, 0, sa0) in
-    let c1 = bslice_put_u64_le_ret(c0, 8, tx_base) in
-    let c2 = bslice_put_u64_le_ret(c1, 16, pids) in
-    let c3 = bslice_put_u64_le_ret(c2, 24, quota_base) in
-    let r0 = bslice_put_u64_le_ret(rctx, 0, pids) in
-    let r1 = bslice_put_u64_le_ret(r0, 8, wstat) in
-    let s0 = bslice_put_u64_le_ret(sctx, 0, quota_base) in
-    let s1 = bslice_put_u64_le_ret(s0, 8, poison_base) in
-    let s2 = bslice_put_u64_le_ret(s1, 16, cool_base) in
-    let s3 = bslice_put_u64_le_ret(s2, 24, tx_base) in
+    let c0 = ((buf_set_u64(cctx, 0, sa0) & 0) + cctx) in
+    let c1 = ((buf_set_u64(c0, 8, tx_base) & 0) + c0) in
+    let c2 = ((buf_set_u64(c1, 16, pids) & 0) + c1) in
+    let c3 = ((buf_set_u64(c2, 24, quota_base) & 0) + c2) in
+    let r0 = ((buf_set_u64(rctx, 0, pids) & 0) + rctx) in
+    let r1 = ((buf_set_u64(r0, 8, wstat) & 0) + r0) in
+    let s0 = ((buf_set_u64(sctx, 0, quota_base) & 0) + sctx) in
+    let s1 = ((buf_set_u64(s0, 8, poison_base) & 0) + s0) in
+    let s2 = ((buf_set_u64(s1, 16, cool_base) & 0) + s1) in
+    let s3 = ((buf_set_u64(s2, 24, tx_base) & 0) + s2) in
     let spawned = iterate(spawn_step, 16, 0, c3) in
     let ok16 = iterate(reap_step, 16, 0, r1) in
     let cl1 = sys_close(ls) in
