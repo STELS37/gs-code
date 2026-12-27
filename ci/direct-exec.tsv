@@ -13,7 +13,7 @@ blind-agent-arena-ci-runner	default	0	.gs-cache/cas/gs_blind_arena_gate.elf
 bootstrap-abi-6arg-guard	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
 build-on-target	default	0	.gs-cache/cas/gs_build_on_target.elf	--self-test
 canon-path-import-sweep	default	0	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--selftest
-canonical-stack-seccomp-gate	net-test	0	.gs-cache/cas/canonical_stack_seccomp_gate.elf
+canonical-stack-seccomp-gate	default	0	.gs-cache/cas/canonical_stack_seccomp_gate.elf
 ci-mandatory-catalog-selftest	default	0	.gs-cache/cas/gs_ci_catalog.elf	--selftest
 cli-stdio-path-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 clone-manager-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
@@ -39,10 +39,10 @@ gs-fleet-smtp-spaceweb-probe	default	2	.gs-cache/cas/smtp_spaceweb_probe.elf
 gs-fleet-watchdog-core	default	2	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
 gs-mail-mx2-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 gs-mcp-v2-adapter-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf
-gs-mcp-v2-bus-handler-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf
+gs-mcp-v2-bus-handler-gate	default	0	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf
 gs-mcp-v2-cocompiler-oracle-e2e	default	0	.gs-cache/cas/gs_impact.elf	--selftest
 gs-mcp-v2-pipeline-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf
-gs-mcp-v2-wal-sched-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf
+gs-mcp-v2-wal-sched-gate	default	0	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf
 gs-projects-passport-contract	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
 gs-proof-receipt-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-proof-receipt
 gs-proof-summary	default	0	@stdin	/dev/zero	.gs-cache/cas/gs_proof_summary.elf
@@ -59,7 +59,7 @@ gs-symstore-repl-gate	default	0	.gs-cache/cas/gs_symstore_repl_gate.elf
 gs-target-emit-selftest	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
 gs-target-router-pure-gs	default	0	.gs-cache/cas/gs_target_router_pure_gs.elf	--selftest
 gs-test-gsd-epoll-sig-loopback	net-test	0	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
-gs-test-gsd-loopback-sig-poll	net-test	0	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
+gs-test-gsd-loopback-sig-poll	default	0	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
 gs-test-sigaction-e2e	default	0	.gs-cache/cas/gs_test_sigaction_e2e.elf
 gs-topology-guard-pure-gs	default	0	.gs-cache/cas/gs_topology_guard_pure_gs.elf
 gs-unified-cli	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_unified_cli.gs	.gs-cache/cas/gs_unified_cli.elf	--cli	--regions	0	--scalars	0
@@ -86,7 +86,7 @@ ipc-error-boundary-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--
 landlock-least-privilege-check	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-activate
 local-activation-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
 mandatory-catalog-selftest	default	0	.gs-cache/cas/mandatory_catalog_selftest.elf	--self-test
-mcp-webagents-afunix-selftest	net-test	0	.gs-cache/cas/mcp_webagents_afunix_selftest.elf	--selftest
+mcp-webagents-afunix-selftest	default	0	.gs-cache/cas/mcp_webagents_afunix_selftest.elf	--selftest
 mldsa87-fips204-gate	default	0	.gs-cache/cas/gs_mldsa87_gate.elf
 mlkem1024-fips203-gate	default	0	.gs-cache/cas/gs_mlkem1024_gate.elf
 multiarch-chacha20-parity	default	0	.gs-cache/cas/multiarch_chacha20_parity.elf
@@ -155,7 +155,7 @@ test-compute-plane-e2e-pure-gs	default	0	.gs-cache/cas/compute_plane_e2e.elf
 test-compute-plane-queue-gate-pure-gs	default	0	.gs-cache/cas/compute_plane_queue_gate.elf
 test-compute-pool-cascade-wal-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cascade_wal_e2e.elf
 test-compute-pool-cpk1-repl-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
-test-compute-pool-cpk1-wire-pure-gs	net-test	0	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf
+test-compute-pool-cpk1-wire-pure-gs	default	0	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf
 test-compute-pool-crash-recovery-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf
 test-compute-pool-merkle-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_merkle_e2e.elf
 test-compute-pool-multiproc-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_multiproc_e2e.elf
