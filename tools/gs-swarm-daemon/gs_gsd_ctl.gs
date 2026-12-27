@@ -19,39 +19,20 @@ effect(mmap) fn gc_em(b:int, o:int, v:int) -> int = let u = gc_sb(b, o, v) in o 
 
 effect(mmap) fn gc_write_sock_path(dst:int) -> int =
   // "/run/gsd/gsd-ipc.sock\0" (22 bytes)
-  let p = gc_em(dst, 0, 47) in
-  let p = gc_em(dst, p, 114) in
-  let p = gc_em(dst, p, 117) in
-  let p = gc_em(dst, p, 110) in
-  let p = gc_em(dst, p, 47) in
-  let p = gc_em(dst, p, 103) in
-  let p = gc_em(dst, p, 115) in
-  let p = gc_em(dst, p, 100) in
-  let p = gc_em(dst, p, 47) in
-  let p = gc_em(dst, p, 103) in
-  let p = gc_em(dst, p, 115) in
-  let p = gc_em(dst, p, 100) in
-  let p = gc_em(dst, p, 45) in
-  let p = gc_em(dst, p, 105) in
-  let p = gc_em(dst, p, 112) in
-  let p = gc_em(dst, p, 99) in
-  let p = gc_em(dst, p, 46) in
+  let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165342650826188591) in
+  let p = gc_em(dst, 16, 46) in
   let p = gc_em(dst, p, 115) in
   let p = gc_em(dst, p, 111) in
   let p = gc_em(dst, p, 99) in
   let p = gc_em(dst, p, 107) in
   let p = gc_em(dst, p, 0) in
-  p & 0;
+  (a + p) & 0;
 
 effect(mmap) fn gc_write_main_sock_path(dst:int) -> int =
   // "/run/gsd/gsd.sock\0" (18 bytes)
-  let p = gc_em(dst, 0, 47) in let p = gc_em(dst, p, 114) in let p = gc_em(dst, p, 117) in
-  let p = gc_em(dst, p, 110) in let p = gc_em(dst, p, 47) in let p = gc_em(dst, p, 103) in
-  let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 100) in let p = gc_em(dst, p, 47) in
-  let p = gc_em(dst, p, 103) in let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 100) in
-  let p = gc_em(dst, p, 46) in let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 111) in
-  let p = gc_em(dst, p, 99) in let p = gc_em(dst, p, 107) in let p = gc_em(dst, p, 0) in
-  p & 0;
+  let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165072175260722991) in
+  let p = gc_em(dst, 16, 107) in let p = gc_em(dst, p, 0) in
+  (a + p) & 0;
 
 effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
   let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_main_sock_path(sa + 2) in
@@ -67,10 +48,7 @@ effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
 
 import "std/slice.gs"
 
-effect(mmap) fn gc_put64(b:int, o:int, v:int) -> int =
-  let a = gc_sb(b, o, v & 255) + gc_sb(b, o + 1, (v >> 8) & 255) + gc_sb(b, o + 2, (v >> 16) & 255) + gc_sb(b, o + 3, (v >> 24) & 255) in
-  let c = gc_sb(b, o + 4, (v >> 32) & 255) + gc_sb(b, o + 5, (v >> 40) & 255) + gc_sb(b, o + 6, (v >> 48) & 255) + gc_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+effect(mmap) fn gc_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 effect(mmap) fn gc_copy_cstr(mem:int, dst:int, pos:int, src:int) -> int =
   let n = bslice_cstr_len(src, 500) in
@@ -93,11 +71,7 @@ effect(mmap) fn gc_emit_cmd_word(req:int, kind:int) -> int =
     let p = gc_em(req, p, 83) in let p = gc_em(req, p, 84) in let p = gc_em(req, p, 65) in
     let p = gc_em(req, p, 84) in let p = gc_em(req, p, 83) in gc_em(req, p, 10)
   ) :
-  kind == 2 ? (
-    let p = gc_em(req, p, 67) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 77) in
-    let p = gc_em(req, p, 80) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 67) in
-    let p = gc_em(req, p, 84) in gc_em(req, p, 10)
-  ) :
+  kind == 2 ? (let a = buf_set_u64(req, p, 744293786222153539) in p + 8 + (a & 0)) :
   kind == 3 ? (
     let p = gc_em(req, p, 66) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 79) in
     let p = gc_em(req, p, 84) in gc_em(req, p, 10)
@@ -106,11 +80,7 @@ effect(mmap) fn gc_emit_cmd_word(req:int, kind:int) -> int =
     let p = gc_em(req, p, 68) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 66) in
     let p = gc_em(req, p, 84) in gc_em(req, p, 10)
   ) :
-  kind == 5 ? (
-    let p = gc_em(req, p, 82) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in
-    let p = gc_em(req, p, 68) in let p = gc_em(req, p, 77) in let p = gc_em(req, p, 65) in
-    let p = gc_em(req, p, 80) in gc_em(req, p, 10)
-  ) : (
+  kind == 5 ? (let a = buf_set_u64(req, p, 743165738629549906) in p + 8 + (a & 0)) : (
     let p = gc_em(req, p, 82) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 76) in
     let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in
     gc_em(req, p, 10)
