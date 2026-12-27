@@ -211,17 +211,20 @@ fn count_nuls(hay:int, hlen:int) -> int =
 
 /// Performs one partial write step inside w27_gmc_wr_all.
 effect(write,mmap) fn w27_gmc_wr_all_step(acc:int, i:int, ctx:int) -> int =
-  let off = buf_u64(ctx, 16) in let tot = buf_u64(ctx, 24) in
-  off >= tot ? acc :
-  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let n = sys_write(fd, buf + off, tot - off) in
-  n <= 0 ? (0 - 1) :
-  let _u = put64(ctx, 16, off + n) in
-  acc + n + _u;
+  let off = buf_u64(ctx, 16) in let tot = buf_u64(ctx, 24) in let done = buf_u64(ctx, 32) in
+  (done != 0 || off >= tot) ? acc :
+  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let rem = tot - off in let n = sys_write(fd, buf + off, rem) in
+  (n <= 0 || n > rem) ?
+    let _f = put64(ctx, 32, 1) in
+    acc + _f
+  :
+    let _u = put64(ctx, 16, off + n) in
+    acc + n + _u;
 
 /// Writes an entire buffer slice to a file descriptor.
 effect(write,mmap) fn w27_gmc_wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
-  let _0 = put64(ctx, 0, fd) in let _1 = put64(ctx, 8, buf) in let _2 = put64(ctx, 16, 0) in let _3 = put64(ctx, 24, tot) in let _w = iterate(w27_gmc_wr_all_step, 32, 0, ctx + ((_0 + _1 + _2 + _3) & 0)) in
-  buf_u64(ctx, 16 + (_w & 0)) == tot ? 0 : (0 - 1);
+  let _0 = put64(ctx, 0, fd) in let _1 = put64(ctx, 8, buf) in let _2 = put64(ctx, 16, 0) in let _3 = put64(ctx, 24, tot) in let _4 = put64(ctx, 32, 0) in let _w = iterate(w27_gmc_wr_all_step, 32, 0, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
+  (buf_u64(ctx, 32 + (_w & 0)) == 0 && buf_u64(ctx, 16 + (_w & 0)) == tot) ? 0 : (0 - 1);
 
 /// Performs one read iteration inside w27_gmc_rd_all.
 effect(read,mmap) fn w27_gmc_rd_all_step(acc:int, i:int, ctx:int) -> int =
@@ -246,7 +249,7 @@ effect(read,mmap) fn w27_gmc_rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
 /// Executes a child subprocess with captured pipe output.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn w27_gmc_run_child(target:int, argv:int, envp:int, req:int, rlen:int, out:int, cap:int, mem:int) -> int =
   let pin = mem + 2048 in let pout = mem + 2064 in let wst = mem + 2080 in let ctx = mem + 2112 in let _p1 = w27_gmc_fx_pipe2(pin, 0) in let _p2 = w27_gmc_fx_pipe2(pout, 0) in let _d = (_p1 + _p2) & 0 in
-  let in_r = u32_le(pin, 0 + _d) in let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = k_fx_fork() in
+  let in_r = u32_le(pin, 0 + _d) in let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = sys_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
     let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
@@ -566,7 +569,7 @@ fn build_sq_req(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
 /// Spawns an asynchronous child worker process.
 effect(read,write,close,proc,mmap,exit_group) fn spawn_async(target:int, argv:int, envp:int, req:int, rlen:int, pout_fd:int, off_slot:int, mem:int) -> int =
   let pin = mem + 2048 in let pout = mem + 2064 in let ctx = mem + 2112 in let _p1 = w27_gmc_fx_pipe2(pin, 0) in let _p2 = w27_gmc_fx_pipe2(pout, 0) in let _d = (_p1 + _p2) & 0 in let in_r = u32_le(pin, 0 + _d) in
-  let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = k_fx_fork() in
+  let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = sys_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
     let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
