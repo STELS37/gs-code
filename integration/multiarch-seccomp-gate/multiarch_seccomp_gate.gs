@@ -167,8 +167,8 @@ effect(read, fs_ro, mmap)
 effect(fs_ro, mmap) fn ms_read_gsbf9(hdr:int, payload:int, want_arch:int, st:int, ctx:int) -> int =
   let rh = ms_read_exact(hdr, 64, st, ctx) in
   (rh != 64) ? (0 - 1) :
-  let ok_m = (ms_ub(hdr, 0) == 71 && ms_ub(hdr, 1) == 83 && ms_ub(hdr, 2) == 66 && ms_ub(hdr, 3) == 70) ? 1 : 0 in
-  let ok_v = (ms_g16(hdr, 4) == 1 && ms_g16(hdr, 6) == 9 && ms_g32(hdr, 8) == want_arch) ? 1 : 0 in
+  let ok_m = (buf_u64(hdr, 0) == 2533280264115015) ? 1 : 0 in
+  let ok_v = (ms_g32(hdr, 8) == want_arch) ? 1 : 0 in
   let tot = ms_g32(hdr, 12) in
   let sum_n = ms_g16(hdr, 16) + ms_g16(hdr, 18) + ms_g16(hdr, 20) + ms_g16(hdr, 22) + ms_g16(hdr, 24) + ms_g16(hdr, 26) + ms_g16(hdr, 28) + ms_g16(hdr, 30) + ms_g16(hdr, 32) in
   (ok_m != 1 || ok_v != 1 || tot <= 0 || tot > 4096 || sum_n * 8 != tot) ? (0 - 1) :

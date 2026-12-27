@@ -124,19 +124,12 @@ effect(mmap)
 /// Maps an incoming HTTP request line to a daemon route ID.
 fn route_http(b:int, off:int, len:int) -> int =
   (len >= 11 &&
-   buf_byte(b, off + 0) == 71 && buf_byte(b, off + 1) == 69 &&
-   buf_byte(b, off + 2) == 84 && buf_byte(b, off + 3) == 32 &&
-   buf_byte(b, off + 4) == 47 && buf_byte(b, off + 5) == 104 &&
-   buf_byte(b, off + 6) == 101 && buf_byte(b, off + 7) == 97 &&
+   buf_u64(b, off) == 7018130145941931335 &&
    buf_byte(b, off + 8) == 108 && buf_byte(b, off + 9) == 116 &&
    buf_byte(b, off + 10) == 104) ? 1 :
   ((len >= 12 &&
-    buf_byte(b, off + 0) == 80 && buf_byte(b, off + 1) == 79 &&
-    buf_byte(b, off + 2) == 83 && buf_byte(b, off + 3) == 84 &&
-    buf_byte(b, off + 4) == 32 && buf_byte(b, off + 5) == 47 &&
-    buf_byte(b, off + 6) == 97 && buf_byte(b, off + 7) == 112 &&
-    buf_byte(b, off + 8) == 112 && buf_byte(b, off + 9) == 101 &&
-    buf_byte(b, off + 10) == 110 && buf_byte(b, off + 11) == 100) ? 2 : 0);
+    buf_u64(b, off) == 8097805420889067344 &&
+    buf_u64(b, off + 4) == 7236833184827125536) ? 2 : 0);
 
 effect(mmap)
 /// Writes the HTTP 200 health check JSON response.

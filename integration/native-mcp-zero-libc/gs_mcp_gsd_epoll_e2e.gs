@@ -168,7 +168,7 @@ fn me_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
 effect(mmap)
 /// Implements me magic ok.
 fn me_magic_ok(b:int) -> int =
-  (buf_byte(b, 0) == 71 && buf_byte(b, 1) == 83 && buf_byte(b, 2) == 68 && buf_byte(b, 3) == 49) ? 1 : 0;
+  (buf_u64(b, 0) & 4294967295) == 826561351 ? 1 : 0;
 
 effect(mmap)
 /// Implements me make sin.
@@ -233,7 +233,7 @@ fn me_wal_path_init(p:int) -> int =
 effect(mmap)
 /// Implements me wal magic ok.
 fn me_wal_magic_ok(b:int) -> int =
-  (buf_byte(b, 0) == 87 && buf_byte(b, 1) == 65 && buf_byte(b, 2) == 76 && buf_byte(b, 3) == 49) ? 1 : 0;
+  (buf_u64(b, 0) & 4294967295) == 827081047 ? 1 : 0;
 
 effect(mmap, write, fsync)
 /// Implements me wal append.
@@ -658,7 +658,7 @@ fn me_ckp_path_init(p:int) -> int =
 effect(mmap)
 /// Implements me ckp magic ok.
 fn me_ckp_magic_ok(b:int) -> int =
-  (buf_byte(b, 0) == 67 && buf_byte(b, 1) == 75 && buf_byte(b, 2) == 80 && buf_byte(b, 3) == 49) ? 1 : 0;
+  (buf_u64(b, 0) & 4294967295) == 827345731 ? 1 : 0;
 
 effect(mmap)
 /// Implements me apply shard.

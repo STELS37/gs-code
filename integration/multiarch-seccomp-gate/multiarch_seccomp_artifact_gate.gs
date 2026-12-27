@@ -79,8 +79,8 @@ effect(mmap) fn ma_write_ok(outb:int) -> int =
 effect(fs_ro, mmap) fn ma_read_gsbf1(dst:int, want_arch:int, want_bytes:int, hdr:int, st:int, ctx:int) -> int =
   let rh = ma_read_exact(hdr, 64, st, ctx) in
   (rh != 64) ? (0 - 1) :
-  let ok_m = (ma_ub(hdr, 0) == 71 && ma_ub(hdr, 1) == 83 && ma_ub(hdr, 2) == 66 && ma_ub(hdr, 3) == 70) ? 1 : 0 in
-  let ok_v = (ma_g16(hdr, 4) == 1 && ma_g16(hdr, 6) == 1 && ma_g32(hdr, 8) == want_arch) ? 1 : 0 in
+  let ok_m = (buf_u64(hdr, 0) == 281480450429767) ? 1 : 0 in
+  let ok_v = (ma_g32(hdr, 8) == want_arch) ? 1 : 0 in
   let tot = ma_g32(hdr, 12) in
   let n0 = ma_g16(hdr, 16) in
   (ok_m != 1 || ok_v != 1 || tot != want_bytes || n0 * 8 != want_bytes) ? (0 - 1) :
