@@ -54,35 +54,57 @@
 // Method bitmask: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
 // Visibility:     1=public, 2=admin-only, 0=internal-only
 
+/// Returns the total number of registered mail API routes.
 fn mail_route_count() -> int = 36;
+/// Returns the base salt constant used for mail hashing.
 fn mail_salt_base() -> int = 133881;
 
 // Real limits from MailMessageService.java, MailSendService.java, application.yml
+/// Returns the default pagination size for mail listings.
 fn mail_default_page_size() -> int = 25;
+/// Returns the maximum allowed pagination size for mail listings.
 fn mail_max_page_size() -> int = 100;
+/// Returns the upper limit on message IDs per thread request.
 fn mail_max_thread_message_ids() -> int = 100;
 
+/// Returns the maximum permitted character count for a mail body.
 fn mail_max_body_chars() -> int = 200000;
+/// Returns the maximum number of attachments allowed per message.
 fn mail_max_attachments() -> int = 20;
+/// Returns the maximum byte size of a single attachment.
 fn mail_max_attachment_bytes() -> int = 15728640;     // 15 MiB
+/// Returns the maximum byte size of an incoming mail API request.
 fn mail_max_request_bytes() -> int = 52428800;        // 50 MiB
 
+/// Returns the batch size for outbound mail dispatch.
 fn mail_outbound_batch_size() -> int = 20;
+/// Returns the maximum delivery retry attempts for outbound mail.
 fn mail_outbound_max_attempts() -> int = 6;
+/// Returns the worker lease duration in milliseconds for outbound mail.
 fn mail_outbound_lease_ms() -> int = 120000;
+/// Returns the initial retry backoff delay in milliseconds.
 fn mail_outbound_retry_base_ms() -> int = 5000;
+/// Returns the maximum retry backoff delay in milliseconds.
 fn mail_outbound_retry_max_ms() -> int = 900000;
+/// Returns the maximum queued message capacity for outbound mail.
 fn mail_outbound_queue_capacity() -> int = 200;
 
+/// Returns the consecutive failure count that trips the circuit breaker.
 fn mail_circuit_failure_threshold() -> int = 3;
+/// Returns how long the mail circuit breaker stays open in milliseconds.
 fn mail_circuit_open_ms() -> int = 60000;
 
+/// Returns the cap on messages synced per folder in one run.
 fn mail_sync_max_messages_per_folder() -> int = 50;
+/// Returns the batch size for folder synchronization.
 fn mail_sync_batch_size() -> int = 25;
+/// Returns the maximum batch size for Gmail sync calls.
 fn mail_gmail_max_batch() -> int = 1000;
+/// Returns the maximum batch size for bank credit mail processing.
 fn mail_bank_credit_max_batch() -> int = 500;
 
 // --- Route method bitmask ---
+/// Returns the allowed HTTP method bitmask for a route ID.
 fn mail_route_methods(route_id:int) -> int =
   (route_id == 1 || route_id == 2 || route_id == 3 || route_id == 4 ||
    route_id == 9 || route_id == 11 || route_id == 12 || route_id == 18 ||
@@ -98,18 +120,21 @@ fn mail_route_methods(route_id:int) -> int =
   (route_id == 26) ? 16 : 0;
 
 // --- Route visibility: 1=public, 2=admin-only, 0=internal-only ---
+/// Returns the access visibility level for a given route ID.
 fn mail_route_visibility(route_id:int) -> int =
   (route_id >= 7 && route_id <= 10) || route_id == 35 ? 0 :
   ((route_id >= 11 && route_id <= 20) || route_id == 32 || route_id == 34 || route_id == 36) ? 2 :
   (route_id >= 1 && route_id <= 36) ? 1 : 0;
 
 // --- Route dispatch (404 / 405 / 200) ---
+/// Maps a route ID and HTTP method to a dispatch action code.
 fn mail_route_dispatch(route_id:int, method_bit:int) -> int =
   let mask = mail_route_methods(route_id) in
   mask == 0 ? 404 :
   (mask & method_bit) == 0 ? 405 : 200;
 
 // --- Access enforcement (200 / 401 / 403 / 404) ---
+/// Checks whether a caller role may access a given route visibility.
 fn mail_check_access(route_id:int, is_auth:int, is_admin:int, is_internal:int) -> int =
   (route_id < 1 || route_id > 36) ? 404 :
   let vis = mail_route_visibility(route_id) in
@@ -119,6 +144,7 @@ fn mail_check_access(route_id:int, is_auth:int, is_admin:int, is_internal:int) -
   vis == 2 ? (is_admin == 1 ? 200 : 403) : 200;
 
 // --- RFC 9112 framing check (0=ok, 400=bad request, 413=payload too large) ---
+/// Validates HTTP request framing constraints for the mail API.
 fn mail_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
   (has_cl == 1 && has_te == 1) ? 400 :
   cl_count > 1 ? 400 :
@@ -126,15 +152,18 @@ fn mail_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body
   (has_cl == 1 && cl_val > max_body) ? 413 : 0;
 
 // --- Pagination & cursor normalization (MailMessageService.java:47-50,162,610) ---
+/// Clamps a requested page size into the valid mail API range.
 fn mail_normalize_page_size(requested:int, is_present:int) -> int =
   is_present == 0 ? mail_default_page_size() :
   requested < 1 ? 1 :
   requested > mail_max_page_size() ? mail_max_page_size() : requested;
 
+/// Validates the requested count of thread message identifiers.
 fn mail_validate_thread_ids(count:int) -> int =
   (count < 0 || count > mail_max_thread_message_ids()) ? 400 : 200;
 
 // --- Attachment & body validation (MailSendService.java:54-56 + application.yml) ---
+/// Validates attachment count and total size limits for a message.
 fn mail_validate_attachment_batch(att_count:int, max_single_bytes:int, total_req_bytes:int, body_chars:int) -> int =
   att_count < 0 ? 400 :
   att_count > mail_max_attachments() ? 400 :
@@ -146,12 +175,14 @@ fn mail_validate_attachment_batch(att_count:int, max_single_bytes:int, total_req
   body_chars > mail_max_body_chars() ? 413 : 200;
 
 // --- Outbound queue admission & exponential retry backoff ---
+/// Checks whether outbound queue depth stays within capacity.
 fn mail_validate_outbound_queue(pending_count:int, attempts:int, batch_req:int) -> int =
   attempts < 0 ? 400 :
   attempts >= mail_outbound_max_attempts() ? 409 :
   pending_count >= mail_outbound_queue_capacity() ? 429 :
   (batch_req < 1 || batch_req > mail_outbound_batch_size()) ? 400 : 200;
 
+/// Returns a bounded power-of-two multiplier for exponential backoff.
 fn mail_pow2_cap(n:int) -> int =
   n <= 0 ? 1 :
   n == 1 ? 2 :
@@ -162,31 +193,37 @@ fn mail_pow2_cap(n:int) -> int =
   n == 6 ? 64 :
   n == 7 ? 128 : 256;
 
+/// Computes the bounded exponential retry backoff delay in milliseconds.
 fn mail_retry_backoff_ms(attempt:int) -> int =
   let a = attempt < 1 ? 1 : attempt in
   let raw = mail_outbound_retry_base_ms() * mail_pow2_cap(a - 1) in
   raw > mail_outbound_retry_max_ms() ? mail_outbound_retry_max_ms() : raw;
 
 // --- Transport router circuit breaker ---
+/// Reports whether the circuit breaker is currently open.
 fn mail_circuit_is_open(consecutive_failures:int, elapsed_ms:int) -> int =
   (consecutive_failures >= mail_circuit_failure_threshold() && elapsed_ms < mail_circuit_open_ms()) ? 1 : 0;
 
 // --- Deduplication & suppression (deliverability/reputation/blob GC) ---
 // Returns: 0=insert, 1=skip_duplicate, 403=suppressed_recipient
+/// Determines whether an incoming message should be processed or skipped as duplicate.
 fn mail_dedup_action(has_existing_key:int, is_suppressed:int) -> int =
   is_suppressed == 1 ? 403 :
   has_existing_key == 1 ? 1 : 0;
 
 // Blob payload GC invariant (MailStorageMaintenanceService.java:374):
 // delete only when refcount == 0
+/// Reports whether a mail blob has zero references and may be deleted.
 fn mail_blob_can_delete(ref_count:int) -> int =
   ref_count == 0 ? 1 : 0;
 
 // --- Batch clampers ---
+/// Clamps a requested batch count to a safe upper bound.
 fn mail_clamp_batch(requested:int, max_batch:int) -> int =
   requested < 1 ? 1 :
   requested > max_batch ? max_batch : requested;
 
+/// Runs built-in policy, validation, and backoff self-tests.
 fn mail_selftest() -> int =
   let t1  = mail_route_count() == 36 ? 0 : 1 in
   let t2  = mail_route_dispatch(1, 1) == 200 ? 0 : 2 in
@@ -239,6 +276,7 @@ fn mail_selftest() -> int =
   t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 +
   t31 + t32 + t33 + t34 + t35 + t36;
 
+/// Entry point for the slteshka mail core policy module.
 effect(fs_rw) fn main() -> int =
   let rc = mail_selftest() in
   rc != 0 ? (

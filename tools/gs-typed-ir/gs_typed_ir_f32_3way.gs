@@ -40,9 +40,12 @@ import "std/slice.gs"
 //  -23 = E_STACK_OVERFLOW
 //  -24 = E_NO_RET
 
+/// Loads an unsigned byte from a buffer at the given offset.
 fn w27_tf32_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 fn w27_tf32_put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
 
+/// Writes eight consecutive bytes packed into a 64-bit value.
 fn put_b_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = w27_tf32_put_b(b, off, w & 255) in
   let z1 = n > 1 ? w27_tf32_put_b(b, off + 1, (w >> 8) & 255) : z0 in
@@ -54,6 +57,7 @@ fn put_b_pack8(b:int, off:int, w:int, n:int) -> int =
   n > 7 ? w27_tf32_put_b(b, off + 7, (w >> 56) & 255) : z6;
 
 
+/// Initializes an empty typed f32 IR instruction buffer.
 fn ir_begin(ir:int, caps:int) -> int =
   let u0 = bslice_put_u32_le_ret(ir, 0, 827609927) in
   let u1 = bslice_put_u32_le_ret(u0, 4, 0) in
@@ -61,6 +65,7 @@ fn ir_begin(ir:int, caps:int) -> int =
   let u3 = bslice_put_u32_le_ret(u2, 12, 0) in
   0 + (u3 & 0);
 
+/// Appends one typed f32 IR instruction to the program buffer.
 fn ir_push(ir:int, op:int, imm:int) -> int =
   let n = bslice_get_u32_le(ir, 4) in
   let off = 16 + n * 8 in
@@ -73,10 +78,12 @@ fn ir_push(ir:int, op:int, imm:int) -> int =
 //   target 0 (x86_64-linux): caps 7 (fs|net|proc)
 //   target 1 (aarch64-linux): caps 7 (fs|net|proc)
 //   target 2 (wasm32-pure): caps 0 (pure compute only; fs/net/proc rejected fail-closed)
+/// Returns the capability bitmask supported by a compilation target.
 fn target_cap_mask(tgt:int) -> int =
   tgt == 0 ? 7 : tgt == 1 ? 7 : tgt == 2 ? 0 : (0 - 1);
 
 // ---- Fail-closed Typed IR Verifier ----
+/// Type-checks a single typed f32 IR instruction step.
 fn verify_step(st:int, i:int, base:int) -> int =
   st < 0 ? st :
   let ir = base + 1024 in
@@ -125,6 +132,7 @@ fn verify_step(st:int, i:int, base:int) -> int =
   ) :
   (0 - 12);
 
+/// Validates the entire typed f32 IR instruction sequence.
 fn ir_verify(base:int, tgt:int) -> int =
   let ir = base + 1024 in
   let magic = bslice_get_u32_le(ir, 0) in
@@ -140,6 +148,7 @@ fn ir_verify(base:int, tgt:int) -> int =
   ((fin >> 16) & 1) == 0 ? (0 - 24) : 0;
 
 // ---- Shared ELF64 static zero-libc header (120 B: 64 B Ehdr + 56 B Phdr) ----
+/// Writes a minimal ELF64 executable header into the output buffer.
 fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   let p = w27_tf32_put_b(out, 0, 127) in
   let p = put_b_pack8(p, 1, 1103844756549, 7) in
@@ -168,17 +177,21 @@ fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   120 + (p & 0);
 
 // ---- Backend 0: x86_64 Linux ELF64 (SSE2 f32 + ALU) ----
+/// Appends one raw x86-64 machine code byte.
 fn x64_b1(c:int, p:int, a:int) -> int =
   let u = w27_tf32_put_b(c, p, a) in p + 1 + (u & 0);
+/// Appends two raw x86-64 machine code bytes.
 fn x64_b2(c:int, p:int, a:int, b:int) -> int =
   let u1 = w27_tf32_put_b(c, p, a) in
   let u2 = w27_tf32_put_b(u1, p + 1, b) in p + 2 + (u2 & 0);
+/// Appends a 32-bit little-endian x86-64 immediate or displacement.
 fn x64_b4(c:int, p:int, a:int, b:int, d:int, e:int) -> int =
   let u1 = w27_tf32_put_b(c, p, a) in
   let u2 = w27_tf32_put_b(u1, p + 1, b) in
   let u3 = w27_tf32_put_b(u2, p + 2, d) in
   let u4 = w27_tf32_put_b(u3, p + 3, e) in p + 4 + (u4 & 0);
 
+/// Emits x86-64 SSE instructions for one f32 IR operation.
 fn x64_emit_fop(c:int, p:int, sse_op:int) -> int =
   let p = x64_b2(c, p, 89, 88) in
   let p = x64_b4(c, p, 102, 15, 110, 201) in
@@ -187,6 +200,7 @@ fn x64_emit_fop(c:int, p:int, sse_op:int) -> int =
   let p = x64_b4(c, p, 102, 15, 126, 192) in
   x64_b1(c, p, 80);
 
+/// Lowers the next typed f32 IR instruction to x86-64 code.
 fn x64_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 8192 + 120 in
@@ -238,6 +252,7 @@ fn x64_step(pos:int, i:int, base:int) -> int =
     x64_b2(uw, p + 4, 15, 5)
   ) : pos;
 
+/// Compiles a verified typed f32 IR program into an x86-64 ELF64 binary.
 fn compile_x86_64(base:int) -> int =
   let v = ir_verify(base, 0) in
   v < 0 ? v :
@@ -248,9 +263,11 @@ fn compile_x86_64(base:int) -> int =
   total + (uh & 0);
 
 // ---- Backend 1: AArch64 Linux ELF64 (ARMv8 FP s0/s1 + ALU) ----
+/// Appends a 32-bit little-endian AArch64 instruction word.
 fn a64_w(c:int, p:int, insn:int) -> int =
   let u = bslice_put_u32_le_ret(c, p, insn) in p + 4 + (u & 0);
 
+/// Emits AArch64 NEON/FP instructions for one f32 IR operation.
 fn a64_fop(c:int, p:int, fp_insn:int) -> int =
   let p = a64_w(c, p, 3091269601) in
   let p = a64_w(c, p, 3091269600) in
@@ -260,6 +277,7 @@ fn a64_fop(c:int, p:int, fp_insn:int) -> int =
   let p = a64_w(c, p, 505806848) in
   a64_w(c, p, 3089043424);
 
+/// Lowers the next typed f32 IR instruction to AArch64 code.
 fn a64_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 8192 + 120 in
@@ -318,6 +336,7 @@ fn a64_step(pos:int, i:int, base:int) -> int =
     a64_w(c, p, 3556769793)
   ) : pos;
 
+/// Compiles a verified typed f32 IR program into an AArch64 ELF64 binary.
 fn compile_aarch64(base:int) -> int =
   let v = ir_verify(base, 1) in
   v < 0 ? v :
@@ -328,6 +347,7 @@ fn compile_aarch64(base:int) -> int =
   total + (uh & 0);
 
 // ---- Backend 2: WASM32 Binary Module (.wasm) ----
+/// Encodes a signed 32-bit integer in WebAssembly LEB128 format.
 fn wasm_sleb32(c:int, p:int, v:int) -> int =
   let sv = (v & 2147483648) != 0 ? (v | (0 - 4294967296)) : (v & 2147483647) in
   let u0 = w27_tf32_put_b(c, p, (sv & 127) | 128) in
@@ -337,12 +357,14 @@ fn wasm_sleb32(c:int, p:int, v:int) -> int =
   let u4 = w27_tf32_put_b(u3, p + 4, (sv >> 28) & 127) in
   p + 5 + (u4 & 0);
 
+/// Encodes an unsigned integer in WebAssembly LEB128 format.
 fn wasm_uleb(c:int, p:int, v:int) -> int =
   v < 128 ? (let u = w27_tf32_put_b(c, p, v) in p + 1 + (u & 0)) :
   let u1 = w27_tf32_put_b(c, p, (v & 127) | 128) in
   let u2 = w27_tf32_put_b(u1, p + 1, (v >> 7) & 127) in
   p + 2 + (u2 & 0);
 
+/// Lowers the next typed f32 IR instruction to WebAssembly bytecode.
 fn wasm_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 24576 in
@@ -362,12 +384,14 @@ fn wasm_step(pos:int, i:int, base:int) -> int =
   op == 15 ? (let u = w27_tf32_put_b(c, pos, 168) in pos + 1 + (u & 0)) :
   op == 16 ? (let u = w27_tf32_put_b(c, pos, 15) in pos + 1 + (u & 0)) : pos;
 
+/// Copies a byte slice between buffers recursively.
 fn w27_tf32_copy_step(st:int, i:int, base:int) -> int =
   let src = base + 24576 in
   let dst = base + 8192 + st in
   let u = w27_tf32_put_b(dst, i, w27_tf32_ub(src, i)) in
   st + (u & 0);
 
+/// Writes the WebAssembly module header and type section.
 fn wasm_hdr_emit(o:int) -> int =
   let p = w27_tf32_put_b(o, 0, 0) in
   let p_u0 = put_b_pack8(p, 1, 72057594061878113, 8) in
@@ -376,6 +400,7 @@ fn wasm_hdr_emit(o:int) -> int =
   let p = put_b_pack8(p, 25, 28265, 3) in
   w27_tf32_put_b(p, 28, 0);
 
+/// Compiles a verified typed f32 IR program into a wasm32 module.
 fn compile_wasm32(base:int) -> int =
   let v = ir_verify(base, 2) in
   v < 0 ? v :
@@ -398,6 +423,7 @@ fn compile_wasm32(base:int) -> int =
 
 // ---- Built-in Canonical Typed IR Programs ----
 // Prog 0 (arith): ((17 + 25) * 3 - 6) = 120 -> f32(120.0) * 1.5 + 3.25 = 183.25 / 2.0 = 91.625 -> i32(91) ^ 10 = 81
+/// Constructs the sample arithmetic f32 IR test program.
 fn build_prog_arith(ir:int) -> int =
   let u = ir_begin(ir, 0) in
   let u = ir_push(ir, 1, 17) in
@@ -420,6 +446,7 @@ fn build_prog_arith(ir:int) -> int =
   ir_push(ir, 16, 0);
 
 // Prog 1 (physics60): Real 60 FPS game physics kinematics step in IEEE-754 f32!
+/// Constructs the 60-step physics integration f32 IR test program.
 fn build_prog_physics60(ir:int) -> int =
   let u = ir_begin(ir, 0) in
   let u = ir_push(ir, 2, 1095237632) in
@@ -451,6 +478,7 @@ fn build_prog_physics60(ir:int) -> int =
   ir_push(ir, 16, 0);
 
 // Prog 2 (fdiv): (1000.0f / 7.0f) - 100.0f = 42.85714... -> trunc = 42
+/// Constructs the sample floating-point division f32 IR test program.
 fn build_prog_fdiv(ir:int) -> int =
   let u = ir_begin(ir, 0) in
   let u = ir_push(ir, 1, 1000) in
@@ -464,23 +492,28 @@ fn build_prog_fdiv(ir:int) -> int =
   ir_push(ir, 16, 0);
 
 // ---- CLI helpers ----
+/// Checks whether a CLI argument matches a 4-byte literal.
 fn arg_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
   w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == 0 ? 1 : 0;
 
+/// Checks whether a CLI argument matches a 6-byte literal.
 fn arg_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == e && w27_tf32_ub(p, 5) == f && w27_tf32_ub(p, 6) == 0 ? 1 : 0;
 
+/// Parses the target architecture selector from CLI arguments.
 fn parse_target(p:int) -> int =
   arg_eq6(p, 120, 56, 54, 95, 54, 52) == 1 ? 0 :
   (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 97 && w27_tf32_ub(p, 2) == 114 && w27_tf32_ub(p, 3) == 99 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 54 && w27_tf32_ub(p, 6) == 52 && w27_tf32_ub(p, 7) == 0) ? 1 :
   arg_eq6(p, 119, 97, 115, 109, 51, 50) == 1 ? 2 : (0 - 1);
 
+/// Parses the built-in test program selector from CLI arguments.
 fn parse_prog(p:int) -> int =
   (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 114 && w27_tf32_ub(p, 2) == 105 && w27_tf32_ub(p, 3) == 116 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 0) ? 0 :
   (w27_tf32_ub(p, 0) == 112 && w27_tf32_ub(p, 1) == 104 && w27_tf32_ub(p, 2) == 121 && w27_tf32_ub(p, 3) == 115 && w27_tf32_ub(p, 4) == 105 && w27_tf32_ub(p, 5) == 99 && w27_tf32_ub(p, 6) == 115 && w27_tf32_ub(p, 7) == 54 && w27_tf32_ub(p, 8) == 48 && w27_tf32_ub(p, 9) == 0) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
 effect(fs_rw, write)
+/// Writes the compiled target artifact bytes to an output file.
 fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 30) :
@@ -489,6 +522,7 @@ fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
   w == n ? 0 : (0 - 31);
 
 effect(write)
+/// Writes the self-test pass summary line to stdout.
 fn emit_pass_msg(m:int) -> int =
   let p = w27_tf32_put_b(m, 0, 71) in
   let p_u0 = put_b_pack8(p, 1, 5495890588589446227, 8) in
@@ -497,6 +531,7 @@ fn emit_pass_msg(m:int) -> int =
   sys_write(1, p, 20) == 20 ? 0 : 99;
 
 effect(write)
+/// Runs the 3-way x86-64, AArch64, and wasm32 f32 IR self-test.
 fn w27_tf32_run_selftest(base:int) -> int =
   let ir = base + 1024 in
   let u0 = build_prog_arith(ir) in
@@ -531,6 +566,7 @@ fn w27_tf32_run_selftest(base:int) -> int =
   emit_pass_msg(base + 32768);
 
 effect(mmap, fs_rw, write, exit_group)
+/// Entry point for the 3-way typed f32 IR compiler and self-test tool.
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(65536) in
