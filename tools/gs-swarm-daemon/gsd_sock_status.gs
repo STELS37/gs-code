@@ -15,8 +15,6 @@ effect(mmap) fn gs_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Load masked unsigned byte from buffer at offset.
 effect(mmap) fn gs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
-/// Read little-endian 64-bit value from buffer at offset.
-effect(mmap) fn gs_get_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Write little-endian 64-bit value into buffer at offset.
 effect(mmap) fn gs_put_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
@@ -59,8 +57,8 @@ effect(mmap) fn gs_copy_cstr(ctx:int, dst:int, src:int) -> int =
 
 /// Iteration step extracting reversed decimal digits of u64.
 effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
-  let v = gs_get_u64_le(ctx, 0) in
-  let buf = gs_get_u64_le(ctx, 8) in
+  let v = buf_u64(ctx, 0) in
+  let buf = buf_u64(ctx, 8) in
   let done = gs_ub(ctx, 16) in
   done == 1 ? pos : (
     let d = v % 10 in
@@ -73,10 +71,10 @@ effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
 
 /// Iteration step reversing formatted decimal digits in place.
 effect(mmap) fn gs_rev_step(k:int, i:int, ctx:int) -> int =
-  let dst = gs_get_u64_le(ctx, 0) in
-  let src = gs_get_u64_le(ctx, 8) in
-  let n = gs_get_u64_le(ctx, 16) in
-  let pos = gs_get_u64_le(ctx, 24) in
+  let dst = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
+  let n = buf_u64(ctx, 16) in
+  let pos = buf_u64(ctx, 24) in
   i >= n ? k : (
     let u = gs_sb(dst, pos + i, gs_ub(src, n - 1 - i)) in
     k + 1 + (u & 0)
@@ -101,8 +99,8 @@ effect(mmap) fn gs_hex_nibble(n:int) -> int =
 
 /// Iteration step emitting one hex digit of 64-bit value.
 effect(mmap) fn gs_append_hex16_step(pos:int, i:int, ctx:int) -> int =
-  let dst = gs_get_u64_le(ctx, 0) in
-  let v = gs_get_u64_le(ctx, 8) in
+  let dst = buf_u64(ctx, 0) in
+  let v = buf_u64(ctx, 8) in
   let shift = (15 - i) * 4 in
   let u = gs_sb(dst, pos, gs_hex_nibble(v >> shift)) in
   pos + 1 + (u & 0);
@@ -122,12 +120,12 @@ effect(mmap) fn gs_emit_hdr(dst:int) -> int =
 
 /// Iteration step writing remaining bytes to socket or stdout.
 effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
-  let err = gs_get_u64_le(ctx, 32) in
-  let off = gs_get_u64_le(ctx, 24) in
-  let total = gs_get_u64_le(ctx, 16) in
+  let err = buf_u64(ctx, 32) in
+  let off = buf_u64(ctx, 24) in
+  let total = buf_u64(ctx, 16) in
   (err != 0 || off >= total) ? acc : (
-    let fd = gs_get_u64_le(ctx, 0) in
-    let buf = gs_get_u64_le(ctx, 8) in
+    let fd = buf_u64(ctx, 0) in
+    let buf = buf_u64(ctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
     nw > 0 ? (let u = gs_put_u64_le(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gs_put_u64_le(ctx, 32, 1) in acc + (u & 0))
@@ -142,16 +140,16 @@ effect(mmap, write) fn gs_write_all(ctx:int, fd:int, buf:int, total:int) -> int 
     let u3 = gs_put_u64_le(ctx, 24, 0) in
     let u4 = gs_put_u64_le(ctx, 32, 0) in
     let _n = iterate(gs_write_all_step, 32, 0 + ((u0 + u1 + u2 + u3 + u4) & 0), ctx) in
-    let err = gs_get_u64_le(ctx, 32) in
-    let off = gs_get_u64_le(ctx, 24) in
+    let err = buf_u64(ctx, 32) in
+    let off = buf_u64(ctx, 24) in
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
 /// Iteration step reading exact byte count from daemon socket.
 effect(mmap, read) fn gs_read_exact_step(got:int, i:int, ctx:int) -> int =
-  let fd = gs_get_u64_le(ctx, 0) in
-  let buf = gs_get_u64_le(ctx, 8) in
-  let want = gs_get_u64_le(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let buf = buf_u64(ctx, 8) in
+  let want = buf_u64(ctx, 16) in
   let done = gs_ub(ctx, 24) in
   (done == 1 || got >= want) ? got : (
     let n = sys_read(fd, buf + got, want - got) in
@@ -193,7 +191,7 @@ fn main() -> int =
     let kn = sys_read(kfd, kbuf, 8) in
     let _kc = sys_close(kfd) in
     kn != 8 ? sys_exit(2 + (_kc & 0)) : (
-      let key = gs_get_u64_le(kbuf, 0) in
+      let key = buf_u64(kbuf, 0) in
       let u0 = gs_sb(sa, 0, 1) + gs_sb(sa, 1, 0) in
       let fd = sys_socket(1, 1, 0) in
       fd < 0 ? sys_exit(3 + (u0 & 0)) : (
@@ -216,10 +214,10 @@ fn main() -> int =
             let rn = iterate(gs_read_exact_step, 32, 0 + ((c0 + c1 + c2 + c3) & 0), ctx) in
             let _cl = sys_close(fd) in
             rn != 32 ? sys_exit(4 + (_cl & 0)) : (
-              let amagic = gs_get_u64_le(ack_f, 0) in
-              let aseq = gs_get_u64_le(ack_f, 8) in
-              let ath = gs_get_u64_le(ack_f, 16) in
-              let atag = gs_get_u64_le(ack_f, 24) in
+              let amagic = buf_u64(ack_f, 0) in
+              let aseq = buf_u64(ack_f, 8) in
+              let ath = buf_u64(ack_f, 16) in
+              let atag = buf_u64(ack_f, 24) in
               let exp_tag = gs_auth_tag(key, term ^ kep, aseq ^ ath) in
               (amagic != 1212697417 || atag != exp_tag) ? sys_exit(5 + (_cl & 0)) : (
                 let p0 = gs_emit_hdr(out) in

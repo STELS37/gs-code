@@ -40,8 +40,6 @@ effect(proc)   fn xsv_exit(rc:int) -> int = sys_exit(rc);
 effect(mmap) fn xsv_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Store masked low byte b at buffer offset i.
 effect(mmap) fn xsv_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Read little-endian 64-bit integer from buffer offset o.
-effect(mmap) fn xsv_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Read little-endian 32-bit unsigned integer from buffer offset o.
 effect(mmap) fn xsv_u32(p:int, o:int) -> int =
   xsv_ub(p, o) | (xsv_ub(p, o + 1) << 8) | (xsv_ub(p, o + 2) << 16) | (xsv_ub(p, o + 3) << 24);
@@ -150,10 +148,10 @@ fn xsv_exit_from_status(st:int) -> int =
 
 /// Iteration step comparing one byte pair of two C strings.
 effect(mmap) fn xsv_streq_step(ctx:int, i:int) -> int =
-  xsv_r64(ctx, 16) != 0 ? ctx :
-  (xsv_ub(xsv_r64(ctx, 0), i) != xsv_ub(xsv_r64(ctx, 8), i) ?
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (xsv_ub(buf_u64(ctx, 0), i) != xsv_ub(buf_u64(ctx, 8), i) ?
      (let _1 = xsv_w64(ctx, 16, 1) in ctx + (_1 & 0)) :
-     (xsv_ub(xsv_r64(ctx, 0), i) == 0 ?
+     (xsv_ub(buf_u64(ctx, 0), i) == 0 ?
         (let _2 = xsv_w64(ctx, 16, 2) in ctx + (_2 & 0)) : ctx));
 
 /// Return 1 if C strings a and b match within maxn bytes.
@@ -163,7 +161,7 @@ effect(mmap) fn xsv_streq(a:int, b:int, maxn:int) -> int =
   let _1 = xsv_w64(ctx, 8, b) in
   let _2 = xsv_w64(ctx, 16, 0) in
   let c1 = iterate(xsv_streq_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
-  xsv_r64(c1, 16) == 2 ? 1 : 0;
+  buf_u64(c1, 16) == 2 ? 1 : 0;
 
 /// [xray socks pool verify] Copy unquoted key bytes from quoted "key": into dst.
 effect(mmap) fn xsv_strip_key_step(dst:int, i:int, src:int) -> int =
@@ -204,10 +202,10 @@ effect(mmap) fn xsv_sample_nest(p:int) -> int =
 
 /// Iteration step formatting one decimal digit of unsigned int.
 effect(mmap) fn xsv_uint_step(ctx:int, i:int) -> int =
-  xsv_r64(ctx, 24) != 0 ? ctx :
-  (let v = xsv_r64(ctx, 8) in
-   let pos = xsv_r64(ctx, 16) in
-   let _w = xsv_sb(xsv_r64(ctx, 0), pos, 48 + (v % 10)) in
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let v = buf_u64(ctx, 8) in
+   let pos = buf_u64(ctx, 16) in
+   let _w = xsv_sb(buf_u64(ctx, 0), pos, 48 + (v % 10)) in
    let q = v / 10 in
    q == 0 ?
      (let _d = xsv_w64(ctx, 24, 1) in ctx + ((_w + _d) & 0)) :
@@ -222,7 +220,7 @@ effect(write, mmap) fn xsv_write_uint(fd:int, n:int) -> int =
   let _2 = xsv_w64(ctx, 16, 24) in
   let _3 = xsv_w64(ctx, 24, 0) in
   let c1 = iterate(xsv_uint_step, 20, ctx + ((_0 + _1 + _2 + _3) & 0)) in
-  let start = xsv_r64(c1, 16) in
+  let start = buf_u64(c1, 16) in
   xsv_write(fd, tmp + start, 25 - start);
 
 // Build /run/xray-socks-pool/shard-<idx>.json (idx in 0..7)
@@ -243,7 +241,7 @@ effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
    let _c = xsv_close(fd) in
    r != 0 ? 0 :
    (let mode = xsv_u32(st, 24) in
-    let sz = xsv_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     ((mode & 61440) == 32768) && (sz > 0) ? 1 : 0));
 
 /// Open, stat, and read manifest file into buf up to maxn bytes.
@@ -254,7 +252,7 @@ effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int,
    let r = xsv_fstat(fd, st) in
    r != 0 ? (let _c = xsv_close(fd) in 0 - 1) :
    (let mode = xsv_u32(st, 24) in
-    let sz = xsv_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _c = xsv_close(fd) in 0 - 1) :
     (let n = xsv_read(fd, buf, sz) in
      let _c = xsv_close(fd) in

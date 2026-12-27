@@ -18,24 +18,22 @@
 effect(mmap) fn mr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn mr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit unsigned integer from raw memory at offset o.
-effect(mmap) fn mr_r64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mr_is_selftest(b:int) -> int =
-  (mr_r64(b, 0) == 7310580710873705773 && mr_r64(b, 3) == 32777976880196709) ? 1 : 0;
+  (buf_u64(b, 0) == 7310580710873705773 && buf_u64(b, 3) == 32777976880196709) ? 1 : 0;
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mr_is_dry_run(b:int) -> int =
-  (mr_r64(b, 0) == 8462876649416043821 && mr_r64(b, 2) == 31091380687827556) ? 1 : 0;
+  (buf_u64(b, 0) == 8462876649416043821 && buf_u64(b, 2) == 31091380687827556) ? 1 : 0;
 /// Checks whether a CLI argument matches --instance.
 effect(mmap) fn mr_is_instance(b:int) -> int =
-  (mr_r64(b, 0) == 7953766456035454253 && mr_r64(b, 3) == 28538298380350318) ? 1 : 0;
+  (buf_u64(b, 0) == 7953766456035454253 && buf_u64(b, 3) == 28538298380350318) ? 1 : 0;
 /// Checks whether a CLI argument specifies a required option.
 effect(mmap) fn mr_is_req_opt(b:int) -> int =
-  (mr_r64(b, 0) == 8244249722772139309 && mr_r64(b, 6) == 32774720103740009) ? 1 : 0;
+  (buf_u64(b, 0) == 8244249722772139309 && buf_u64(b, 6) == 32774720103740009) ? 1 : 0;
 /// Checks whether a CLI argument specifies a skippable option.
 effect(mmap) fn mr_is_skip_opt(b:int) -> int =
-  (mr_r64(b, 0) == 8011182910238567725 && mr_r64(b, 3) == 32774720104458603) ? 1 : 0;
+  (buf_u64(b, 0) == 8011182910238567725 && buf_u64(b, 3) == 32774720104458603) ? 1 : 0;
 
 /// Populates the buffer with the default recovery root path.
 effect(mmap) fn mr_fill_def_root(b:int) -> int =
@@ -102,7 +100,7 @@ effect(mmap) fn mr_fill_py_path(b:int) -> int =
 
 /// Matches the 'attempts' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_attempts_at(b:int, pos:int) -> int =
-  (mr_r64(b, pos + 0) == 8390326388304142626 && mr_r64(b, pos + 2) == 2482455845831799924) ? 1 : 0;
+  (buf_u64(b, pos + 0) == 8390326388304142626 && buf_u64(b, pos + 2) == 2482455845831799924) ? 1 : 0;
 
 /// Advances the scan looking for the 'attempts' JSON key.
 effect(mmap) fn mr_has_attempts_step(acc:int, k:int, b:int) -> int =
@@ -113,7 +111,7 @@ effect(mmap) fn mr_has_attempts(b:int, n:int) -> int =
   n < 10 ? 0 : iterate(mr_has_attempts_step, n - 9, 0, b);
 /// Matches the 'version' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_version_at(b:int, pos:int) -> int =
-  (mr_r64(b, pos + 0) == 7957695011148363298 && mr_r64(b, pos + 1) == 2481042943426848118) ? 1 : 0;
+  (buf_u64(b, pos + 0) == 7957695011148363298 && buf_u64(b, pos + 1) == 2481042943426848118) ? 1 : 0;
 
 /// Advances the scan looking for the 'version' JSON key.
 effect(mmap) fn mr_has_version_step(acc:int, k:int, b:int) -> int =
@@ -181,8 +179,8 @@ effect(openat, read, close, mmap) fn mr_check_recovery_py(pbuf:int, buf:int) -> 
 
 /// Runs the top-level Oleg messenger recovery guard audit.
 effect(openat, read, close, mmap, write, exit_group) fn mr_check_root(st:int, buf:int) -> int =
-  let rptr = mr_r64(st, 0) in
-  let check_opt = mr_r64(st, 8) in
+  let rptr = buf_u64(st, 0) in
+  let check_opt = buf_u64(st, 8) in
   let pbuf = st + 1024 in
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 65536 | 131072 | 524288 = 720896
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
@@ -236,9 +234,9 @@ effect(mmap, write, exit_group) fn mr_selftest(buf:int) -> int =
 // st[0]=root_ptr, st[8]=check_opt, st[16]=idx, st[24]=argc, st[32]=seen_root, st[40]=seen_req, st[48]=seen_skip, st[56]=err
 /// Parses one command-line argument into runtime guard options.
 effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
-  let idx = mr_r64(st, 16) in
-  let argc = mr_r64(st, 24) in
-  (idx >= argc || mr_r64(st, 56) != 0) ? acc : (
+  let idx = buf_u64(st, 16) in
+  let argc = buf_u64(st, 24) in
+  (idx >= argc || buf_u64(st, 56) != 0) ? acc : (
     let arg = cli_argv_ptr(idx) in
     mr_is_dry_run(arg) == 1 ? (
       let _i = buf_set_u64(st, 16, idx + 1) in
@@ -259,7 +257,7 @@ effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
     mr_is_instance(arg) == 1 ? (
       idx + 1 >= argc ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
         let val = cli_argv_ptr(idx + 1) in
-        (mr_ub(val, 0) == 0 || mr_r64(st, 32) == 1) ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
+        (mr_ub(val, 0) == 0 || buf_u64(st, 32) == 1) ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
           let _r = buf_set_u64(st, 0, val) in
           let _sr = buf_set_u64(st, 32, 1) in
           let _o = buf_set_u64(st, 8, 0) in
@@ -271,7 +269,7 @@ effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
     mr_ub(arg, 0) == 45 ? (
       let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)
     ) : (
-      mr_r64(st, 32) == 1 ? (
+      buf_u64(st, 32) == 1 ? (
         let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)
       ) : (
         let _r = buf_set_u64(st, 0, arg) in
@@ -302,6 +300,6 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _7 = buf_set_u64(st, 56, 0) in
   (argc == 2 && mr_is_selftest(cli_argv_ptr(1)) == 1) ? mr_selftest(buf) : (
     let _p = iterate(mr_parse_step, 16, 0 + ((_fr+_0+_1+_2+_3+_4+_5+_6+_7) & 0), st) in
-    (mr_r64(st, 56) != 0 || (mr_r64(st, 40) == 1 && mr_r64(st, 48) == 1)) ? mr_args_err() :
+    (buf_u64(st, 56) != 0 || (buf_u64(st, 40) == 1 && buf_u64(st, 48) == 1)) ? mr_args_err() :
     mr_check_root(st, buf) + (_p & 0)
   );

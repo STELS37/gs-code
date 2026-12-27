@@ -11,10 +11,6 @@
 effect(mmap) fn bi_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn bi_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit word from buffer b at offset o.
-effect(mmap) fn bi_r64(b:int, o:int) -> int = buf_u64(b, o);
-/// Writes a 64-bit word v into buffer b at offset o.
-effect(mmap) fn bi_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn bi_is_selftest(p:int) -> int =
@@ -29,33 +25,33 @@ effect(mmap) fn bi_is_dot_or_dotdot(b:int, o:int) -> int =
 
 /// Inspects one linux_dirent64 entry for unexpected inbox files.
 effect(mmap) fn bi_scan_dents_step(acc:int, _k:int, st:int) -> int =
-  let pos = bi_r64(st, 16) in
-  let nbytes = bi_r64(st, 8) in
+  let pos = buf_u64(st, 16) in
+  let nbytes = buf_u64(st, 8) in
   pos >= nbytes ? acc : (
-    let dbuf = bi_r64(st, 0) in
+    let dbuf = buf_u64(st, 0) in
     let reclen = bi_ub(dbuf, pos + 16) + (bi_ub(dbuf, pos + 17) * 256) in
     reclen < 20 ? (0 - 1) : (
       let bad = bi_is_dot_or_dotdot(dbuf, pos + 19) == 1 ? 0 : 1 in
-      let _p = bi_w64(st, 16, pos + reclen) in
-      let _c = bad == 1 ? bi_w64(st, 24, bi_r64(st, 24) + 1) : 0 in
+      let _p = buf_set_u64(st, 16, pos + reclen) in
+      let _c = bad == 1 ? buf_set_u64(st, 24, buf_u64(st, 24) + 1) : 0 in
       (acc < 0 ? acc : acc + bad) + ((_p + _c) & 0)
     )
   );
 
 /// Scans directory entry buffer of size nbytes for inbox policy violations.
 effect(mmap) fn bi_scan_dents_buf(st:int, dbuf:int, nbytes:int) -> int =
-  let _0 = bi_w64(st, 0, dbuf) in
-  let _1 = bi_w64(st, 8, nbytes) in
-  let _2 = bi_w64(st, 16, 0) in
-  let _3 = bi_w64(st, 24, 0) in
+  let _0 = buf_set_u64(st, 0, dbuf) in
+  let _1 = buf_set_u64(st, 8, nbytes) in
+  let _2 = buf_set_u64(st, 16, 0) in
+  let _3 = buf_set_u64(st, 24, 0) in
   let _r = iterate(bi_scan_dents_step, 1024, 0 + ((_0 + _1 + _2 + _3) & 0), st) in
-  _r < 0 ? (0 - 1) : bi_r64(st, 24);
+  _r < 0 ? (0 - 1) : buf_u64(st, 24);
 
 /// Reads and scans one getdents64 batch from inbox directory fd.
 effect(openat, read, mmap) fn bi_dir_loop_step(acc:int, _k:int, st:int) -> int =
   acc != 0 ? acc : (
-    let fd = bi_r64(st, 32) in
-    let dbuf = bi_r64(st, 40) in
+    let fd = buf_u64(st, 32) in
+    let dbuf = buf_u64(st, 40) in
     let nb = sys_getdents64(fd, dbuf, 16384) in
     nb == 0 ? 2 : (
       nb < 0 ? (0 - 1) : (
@@ -68,8 +64,8 @@ effect(openat, read, mmap) fn bi_dir_loop_step(acc:int, _k:int, st:int) -> int =
 /// Verifies that directory fd contains no entries other than . and ..
 effect(openat, read, close, mmap) fn bi_check_empty_fd(st:int, fd:int, dbuf:int) -> int =
   fd < 0 ? 2 : (
-    let _0 = bi_w64(st, 32, fd) in
-    let _1 = bi_w64(st, 40, dbuf) in
+    let _0 = buf_set_u64(st, 32, fd) in
+    let _1 = buf_set_u64(st, 40, dbuf) in
     let res = iterate(bi_dir_loop_step, 64, 0 + ((_0 + _1) & 0), st) in
     let _c = sys_close(fd) in
     (res == 2 ? 0 : (res == 1 ? 1 : 2)) + (_c & 0)

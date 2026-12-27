@@ -26,8 +26,6 @@ effect(mmap)          fn og_mmap(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn og_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn og_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Reads a 64-bit unsigned integer from raw memory at offset o.
-effect(mmap) fn og_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Reads a 32-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn og_u32(p:int, o:int) -> int =
   og_ub(p, o) | (og_ub(p, o + 1) << 8) | (og_ub(p, o + 2) << 16) | (og_ub(p, o + 3) << 24);
@@ -88,8 +86,8 @@ effect(write,mmap) fn say_err(fd:int) -> int = let b = og_mmap(64) in let _w = (
 
 /// Compares one byte position between two memory slices.
 effect(mmap) fn og_eq_step(ctx:int, i:int) -> int =
-  og_r64(ctx, 16) != 0 ? ctx :
-  (og_ub(og_r64(ctx, 0), i) != og_ub(og_r64(ctx, 8), i) ?
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (og_ub(buf_u64(ctx, 0), i) != og_ub(buf_u64(ctx, 8), i) ?
      (let _1 = og_w64(ctx, 16, 1) in ctx + (_1 & 0)) : ctx);
 
 /// Returns 1 if two memory slices of length n are equal.
@@ -97,7 +95,7 @@ effect(mmap) fn og_memeq(a:int, b:int, n:int) -> int =
   let c = og_mmap(32) in
   let _ = (og_w64(c, 0, a) + og_w64(c, 8, b) + og_w64(c, 16, 0)) & 0 in
   let c1 = iterate(og_eq_step, n, c) in
-  og_r64(c1, 16) == 0 ? 1 : 0;
+  buf_u64(c1, 16) == 0 ? 1 : 0;
 
 /// Returns 1 if two NUL-terminated C strings are equal.
 effect(mmap) fn og_streq(a:int, b:int, n:int) -> int =
@@ -105,33 +103,33 @@ effect(mmap) fn og_streq(a:int, b:int, n:int) -> int =
 
 /// Matches one byte while searching for a literal substring.
 effect(mmap) fn og_match_step(ctx:int, i:int) -> int =
-  og_r64(ctx, 24) != 0 ? ctx :
-  (og_ub(og_r64(ctx, 0), og_r64(ctx, 16) + i) != og_ub(og_r64(ctx, 8), i) ?
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (og_ub(buf_u64(ctx, 0), buf_u64(ctx, 16) + i) != og_ub(buf_u64(ctx, 8), i) ?
      (let _ = og_w64(ctx, 24, 1) in ctx) : ctx);
 
 /// Advances the substring search cursor by one position.
 effect(mmap) fn og_find_step(ctx:int, i:int) -> int =
-  og_r64(ctx, 32) >= 0 ? ctx :
-  (let kl = og_r64(ctx, 16) in
-   i + kl > og_r64(ctx, 24) ? ctx :
+  buf_u64(ctx, 32) >= 0 ? ctx :
+  (let kl = buf_u64(ctx, 16) in
+   i + kl > buf_u64(ctx, 24) ? ctx :
    (let mc = og_mmap(32) in
-    let _ = (og_w64(mc, 0, og_r64(ctx, 0)) + og_w64(mc, 8, og_r64(ctx, 8)) + og_w64(mc, 16, i) + og_w64(mc, 24, 0)) & 0 in
+    let _ = (og_w64(mc, 0, buf_u64(ctx, 0)) + og_w64(mc, 8, buf_u64(ctx, 8)) + og_w64(mc, 16, i) + og_w64(mc, 24, 0)) & 0 in
     let m1 = iterate(og_match_step, kl, mc) in
-    og_r64(m1, 24) == 0 ? (let _ = og_w64(ctx, 32, i + kl) in ctx) : ctx));
+    buf_u64(m1, 24) == 0 ? (let _ = og_w64(ctx, 32, i + kl) in ctx) : ctx));
 
 /// Searches a buffer slice for the first occurrence of a literal.
 effect(mmap) fn og_find(h:int, hl:int, k:int, kl:int) -> int =
   let c = og_mmap(48) in
   let _ = (og_w64(c, 0, h) + og_w64(c, 8, k) + og_w64(c, 16, kl) + og_w64(c, 24, hl) + og_w64(c, 32, 0 - 1)) & 0 in
   let c1 = iterate(og_find_step, hl, c) in
-  og_r64(c1, 32);
+  buf_u64(c1, 32);
 
 /// Accumulates one ASCII decimal digit into a u64 parser.
 effect(mmap) fn og_dig_step(ctx:int, i:int) -> int =
-  og_r64(ctx, 24) != 0 ? ctx :
-  (let b = og_ub(og_r64(ctx, 0), og_r64(ctx, 8) + i) in
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let b = og_ub(buf_u64(ctx, 0), buf_u64(ctx, 8) + i) in
    (b >= 48 && b <= 57) ?
-     (let _ = (og_w64(ctx, 16, og_r64(ctx, 16) * 10 + (b - 48)) + og_w64(ctx, 32, og_r64(ctx, 32) + 1)) & 0 in ctx) :
+     (let _ = (og_w64(ctx, 16, buf_u64(ctx, 16) * 10 + (b - 48)) + og_w64(ctx, 32, buf_u64(ctx, 32) + 1)) & 0 in ctx) :
      (let _ = og_w64(ctx, 24, 1) in ctx));
 
 /// Parses an unsigned 64-bit decimal integer from memory.
@@ -139,7 +137,7 @@ effect(mmap) fn og_parse_u64(buf:int, pos:int) -> int =
   let c = og_mmap(48) in
   let _ = (og_w64(c, 0, buf) + og_w64(c, 8, pos) + og_w64(c, 16, 0) + og_w64(c, 24, 0) + og_w64(c, 32, 0)) & 0 in
   let c1 = iterate(og_dig_step, 16, c) in
-  og_r64(c1, 32) == 0 ? (0 - 1) : og_r64(c1, 16);
+  buf_u64(c1, 32) == 0 ? (0 - 1) : buf_u64(c1, 16);
 
 /// Reads a regular file into a buffer under O_NOFOLLOW.
 effect(openat, fstat, read, close, mmap) fn og_read_reg(path:int, buf:int, maxn:int) -> int =
@@ -149,7 +147,7 @@ effect(openat, fstat, read, close, mmap) fn og_read_reg(path:int, buf:int, maxn:
    let r = og_fstat(fd, st) in
    r != 0 ? (let _ = og_close(fd) in 0 - 1) :
    (let mode = og_u32(st, 24) in
-    let sz = og_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _ = og_close(fd) in 0 - 1) :
     (let n = og_read(fd, buf, sz) in let _ = og_close(fd) in n)));
 
@@ -169,7 +167,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn og_run_live() 
     (og_find(hb, hn, ks, s_k_schema_len()) < 0 || og_find(hb, hn, ko, s_k_ok_len()) < 0 || ts_pos < 0) ?
       (let _ = say_err(2) in 1) :
     (let ts = og_mmap(32) in let _ = og_clock_rt(ts) in
-     let now = og_r64(ts, 0) in
+     let now = buf_u64(ts, 0) in
      let upd = og_parse_u64(hb, ts_pos) in
      (upd <= 0 || now - upd > 600 || upd - now > 120) ? (let _ = say_err(2) in 1) :
      (let _ = say_ok(1) in 0))));

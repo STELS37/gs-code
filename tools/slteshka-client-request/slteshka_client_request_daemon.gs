@@ -17,8 +17,6 @@ effect(mmap) fn cr_p16_be(b:int, o:int, v:int) -> int = cr_sb(b, o, v >> 8) + cr
 /// Writes a 32-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn cr_p32_le(b:int, o:int, v:int) -> int =
   cr_sb(b, o, v) + cr_sb(b, o + 1, v >> 8) + cr_sb(b, o + 2, v >> 16) + cr_sb(b, o + 3, v >> 24);
-/// Reads a 64-bit little-endian integer from buffer b at offset off.
-effect(mmap) fn cr_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns the arena base offset for the daemon salt buffer.
 fn cr_salt_base() -> int = 134341;
@@ -42,10 +40,10 @@ effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
 /// Scans one step for the first occurrence of byte ch in a buffer slice.
 effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = cr_g64_le(ctx, 0) in
-    let s = cr_g64_le(ctx, 8) in
-    let e = cr_g64_le(ctx, 16) in
-    let t = cr_g64_le(ctx, 24) in
+    let b = buf_u64(ctx, 0) in
+    let s = buf_u64(ctx, 8) in
+    let e = buf_u64(ctx, 16) in
+    let t = buf_u64(ctx, 24) in
     let pos = s + i in
     pos >= e ? (0 - 1) : (buf_byte(b, pos) == t ? pos : (0 - 1))
   );
@@ -59,8 +57,8 @@ effect(mmap) fn cr_find_byte(b:int, s:int, e:int, t:int, ctx:int) -> int =
 /// Scans one step for the CRLFCRLF end-of-headers marker.
 effect(mmap) fn cr_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = cr_g64_le(ctx, 0) in
-    let rlen = cr_g64_le(ctx, 8) in
+    let b = buf_u64(ctx, 0) in
+    let rlen = buf_u64(ctx, 8) in
     (i + 3 >= rlen) ? (0 - 1) :
     (buf_byte(b, i) == 13 && buf_byte(b, i + 1) == 10 && buf_byte(b, i + 2) == 13 && buf_byte(b, i + 3) == 10) ? (i + 4) : (0 - 1)
   );
@@ -177,9 +175,9 @@ effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
 
 /// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
-  let b = cr_g64_le(ctx, 0) in
-  let pos = cr_g64_le(ctx, 8) + i in
-  let end = cr_g64_le(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let pos = buf_u64(ctx, 8) + i in
+  let end = buf_u64(ctx, 16) in
   (pos >= end || acc == (0 - 2)) ? acc : (
     let c = buf_byte(b, pos) in
     (c == 32 || c == 9) ? acc :
@@ -192,16 +190,16 @@ effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
 
 /// Scans one HTTP header line for framing headers (CL/TE).
 effect(mmap) fn cr_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
-  let b = cr_g64_le(ctx, 0) in
-  let hdr_end = cr_g64_le(ctx, 8) in
-  let st = cr_g64_le(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let hdr_end = buf_u64(ctx, 8) in
+  let st = buf_u64(ctx, 16) in
   let pos = acc in
   pos >= hdr_end ? pos : (
     let nl = cr_find_byte(b, pos, hdr_end, 10, st + 64) in
     let line_end = nl >= 0 ? nl : hdr_end in
     let line_len = line_end - pos in
     let _cl = (line_len >= 15 && cr_hdr_is_cl(b, pos) == 1) ? (
-      let c0 = cr_g64_le(st, 0) in
+      let c0 = buf_u64(st, 0) in
       let _p = buf_set_u64(st + 128, 0, b) + buf_set_u64(st + 128, 8, pos + 15) + buf_set_u64(st + 128, 16, line_end) in
       let cv = iterate(cr_parse_uint_s, (line_end > pos + 15 ? line_end - pos - 15 : 0), (0 - 1) + (_p & 0), st + 128) in
       let _u = buf_set_u64(st, 0, c0 + 1) + buf_set_u64(st, 8, cv < 0 ? (0 - 1) : cv) in
@@ -228,11 +226,11 @@ effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Writes remaining response bytes in one retry step to the client fd.
 effect(net_tcp, write, mmap) fn cr_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = cr_g64_le(wctx, 24) in
-  let total = cr_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = cr_g64_le(wctx, 0) in
-    let buf = cr_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -321,9 +319,9 @@ effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
       let _z = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) in
       let _sc = buf_set_u64(ctx, 0, req) + buf_set_u64(ctx, 8, hdr_end) + buf_set_u64(ctx, 16, st) in
       let _h = iterate(cr_scan_hdr_s, 64, nl0 + 1 + ((_z + _sc) & 0), ctx) in
-      let cl_count = cr_g64_le(st, 0) in
-      let cl_val = cr_g64_le(st, 8) in
-      let has_te = cr_g64_le(st, 16) in
+      let cl_count = buf_u64(st, 0) in
+      let cl_val = buf_u64(st, 8) in
+      let has_te = buf_u64(st, 16) in
       let fr = cr_check_framing(cl_count > 0 ? 1 : 0, has_te, cl_count, cl_val) + (_h & 0) in
       fr != 0 ? fr : (
         let code = cr_route_status(rid, method) in
@@ -339,10 +337,10 @@ effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
 effect(net_tcp, read, mmap)
 /// Reads one chunk of an incoming HTTP request into the connection buffer.
 fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
-  let done = cr_g64_le(rctx, 16) in
+  let done = buf_u64(rctx, 16) in
   done != 0 ? acc : (
-    let cfd = cr_g64_le(rctx, 0) in
-    let req = cr_g64_le(rctx, 8) in
+    let cfd = buf_u64(rctx, 0) in
+    let req = buf_u64(rctx, 8) in
     let rem = 32768 - acc in
     rem <= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) : (
       let nr = sys_read(cfd, req + acc, rem) in
@@ -366,7 +364,7 @@ fn cr_handle_conn(cfd:int, mem:int) -> int =
   let _to = cr_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) in
   let rlen = iterate(cr_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
-  let to = cr_g64_le(rctx, 16) == 2 ? 1 : 0 in
+  let to = buf_u64(rctx, 16) == 2 ? 1 : 0 in
   let code = (rlen == 0 && to == 1) ? 408 : (rlen <= 0 ? 400 : cr_decide(req, rlen, mem)) in
   let _sr = cr_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
@@ -379,9 +377,9 @@ effect(mmap, proc) fn cr_ignore_sigpipe(act:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
 fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
-  cr_g64_le(sctx, 16) != 0 ? acc : (
-    let lfd = cr_g64_le(sctx, 0) in
-    let mem = cr_g64_le(sctx, 8) in
+  buf_u64(sctx, 16) != 0 ? acc : (
+    let lfd = buf_u64(sctx, 0) in
+    let mem = buf_u64(sctx, 8) in
     let cfd = sys_accept(lfd, 0, 0) in
     cfd == (0 - 4) ? (let _d = buf_set_u64(sctx, 16, 1) in acc + (_d & 0) + (i & 0)) :
     cfd < 0 ? acc : (let _h = cr_handle_conn(cfd, mem) in acc + 1 + ((_h + i) & 0))
@@ -407,7 +405,7 @@ fn cr_serve(mem:int, port:int, max_req:int) -> int =
     let _wr = sys_write(1, "CR_HTTP_READY\n", 14) in
     let _ac = iterate(cr_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    let _dw = cr_g64_le(sctx, 16) != 0 ? sys_write(1, "CR_HTTP_DRAIN_OK\n", 17) : 0 in
+    let _dw = buf_u64(sctx, 16) != 0 ? sys_write(1, "CR_HTTP_DRAIN_OK\n", 17) : 0 in
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 

@@ -37,8 +37,6 @@ effect(mmap) fn vpc_u16(p:int, o:int) -> int = vpc_ub(p, o) | (vpc_ub(p, o + 1) 
 /// Reads a 32-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn vpc_u32(p:int, o:int) -> int =
   vpc_ub(p, o) | (vpc_ub(p, o + 1) << 8) | (vpc_ub(p, o + 2) << 16) | (vpc_ub(p, o + 3) << 24);
-/// Reads a 64-bit unsigned integer from raw memory at offset o.
-effect(mmap) fn vpc_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Writes a 64-bit unsigned integer v to raw memory at offset o.
 effect(mmap) fn vpc_w64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v);
 
@@ -144,9 +142,9 @@ effect(mmap) fn s_bad_arg(b:int) -> int =
 
 /// Advances the length counter by one non-NUL byte.
 effect(mmap) fn vpc_strlen_step(ctx:int, i:int) -> int =
-  let done = vpc_r64(ctx, 8) in
+  let done = buf_u64(ctx, 8) in
   done != 0 ? ctx :
-  (let p = vpc_r64(ctx, 0) in
+  (let p = buf_u64(ctx, 0) in
    vpc_ub(p, i) == 0 ?
      (let _1 = buf_set_u64(ctx, 8, 1) in
       let _2 = buf_set_u64(ctx, 16, i) in
@@ -160,14 +158,14 @@ effect(mmap) fn vpc_strlen(p:int, maxn:int) -> int =
   let _1 = buf_set_u64(ctx, 8, 0) in
   let _2 = buf_set_u64(ctx, 16, maxn) in
   let c1 = iterate(vpc_strlen_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
-  vpc_r64(c1, 16);
+  buf_u64(c1, 16);
 
 /// Compares one byte position between two C strings.
 effect(mmap) fn vpc_streq_step(ctx:int, i:int) -> int =
-  let st = vpc_r64(ctx, 16) in
+  let st = buf_u64(ctx, 16) in
   st != 1 ? ctx :
-  (let a = vpc_r64(ctx, 0) in
-   let b = vpc_r64(ctx, 8) in
+  (let a = buf_u64(ctx, 0) in
+   let b = buf_u64(ctx, 8) in
    let ca = vpc_ub(a, i) in
    let cb = vpc_ub(b, i) in
    ca != cb ? (let _z = buf_set_u64(ctx, 16, 0) in ctx + (_z & 0)) :
@@ -182,7 +180,7 @@ effect(mmap) fn vpc_streq(a:int, b:int) -> int =
    let _1 = buf_set_u64(ctx, 8, b) in
    let _2 = buf_set_u64(ctx, 16, 1) in
    let c1 = iterate(vpc_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = vpc_r64(c1, 16) in
+   let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
 // Exact matcher for ^vpnpool_[0-9]{4,6}\.json$
@@ -191,9 +189,9 @@ effect(mmap) fn vpc_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 /// Verifies one byte position consists of an ASCII digit.
 effect(mmap) fn vpc_digits_step(ctx:int, i:int) -> int =
-  let ok = vpc_r64(ctx, 8) in
+  let ok = buf_u64(ctx, 8) in
   ok == 0 ? ctx :
-  (let p = vpc_r64(ctx, 0) in
+  (let p = buf_u64(ctx, 0) in
    vpc_is_digit(vpc_ub(p, 8 + i)) == 1 ? ctx :
    (let _z = buf_set_u64(ctx, 8, 0) in ctx + (_z & 0)));
 
@@ -209,15 +207,15 @@ effect(mmap) fn vpc_match_name(p:int) -> int =
    let _0 = buf_set_u64(ctx, 0, p) in
    let _1 = buf_set_u64(ctx, 8, 1) in
    let c1 = iterate(vpc_digits_step, n - 13, ctx + ((_0 + _1) & 0)) in
-   vpc_r64(c1, 8));
+   buf_u64(c1, 8));
 
 /// Extracts one reversed decimal digit during u64 formatting.
 effect(mmap, write) fn vpc_emit_u64_step(ctx:int, i:int) -> int =
-  let v = vpc_r64(ctx, 0) in
-  let started = vpc_r64(ctx, 8) in
-  let div = vpc_r64(ctx, 16) in
-  let fd = vpc_r64(ctx, 24) in
-  let tmp = vpc_r64(ctx, 32) in
+  let v = buf_u64(ctx, 0) in
+  let started = buf_u64(ctx, 8) in
+  let div = buf_u64(ctx, 16) in
+  let fd = buf_u64(ctx, 24) in
+  let tmp = buf_u64(ctx, 32) in
   let d = (v / div) % 10 in
   let ndiv = div > 1 ? (div / 10) : 1 in
   let _0 = buf_set_u64(ctx, 16, ndiv) in
@@ -258,28 +256,28 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_process_entry(dfd:int,
 
 /// Processes one linux_dirent64 entry from the buffer.
 effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_walk_buf_step(ctx:int, _i:int) -> int =
-  let pos = vpc_r64(ctx, 24) in
-  let nread = vpc_r64(ctx, 16) in
+  let pos = buf_u64(ctx, 24) in
+  let nread = buf_u64(ctx, 16) in
   pos >= nread ? ctx :
-  (let dfd = vpc_r64(ctx, 0) in
-   let buf = vpc_r64(ctx, 8) in
-   let st = vpc_r64(ctx, 40) in
+  (let dfd = buf_u64(ctx, 0) in
+   let buf = buf_u64(ctx, 8) in
+   let st = buf_u64(ctx, 40) in
    let reclen = vpc_u16(buf, pos + 16) in
    reclen < 20 ? (let _z = buf_set_u64(ctx, 24, nread) in ctx + (_z & 0)) :
    (let dtype = vpc_ub(buf, pos + 18) in
     let name_p = buf + pos + 19 in
     let hit = vpc_process_entry(dfd, name_p, dtype, st) in
-    let rem = vpc_r64(ctx, 32) in
+    let rem = buf_u64(ctx, 32) in
     let _1 = buf_set_u64(ctx, 32, rem + hit) in
     let _2 = buf_set_u64(ctx, 24, pos + reclen) in
     ctx + ((_1 + _2) & 0)));
 
 /// Reads and walks one batch of directory entries.
 effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_scan_loop_step(ctx:int, _i:int) -> int =
-  let done = vpc_r64(ctx, 48) in
+  let done = buf_u64(ctx, 48) in
   done != 0 ? ctx :
-  (let dfd = vpc_r64(ctx, 0) in
-   let buf = vpc_r64(ctx, 8) in
+  (let dfd = buf_u64(ctx, 0) in
+   let buf = buf_u64(ctx, 8) in
    let n = vpc_getdents64(dfd, buf, 32768) in
    n <= 0 ? (let _z = buf_set_u64(ctx, 48, 1) in ctx + (_z & 0)) :
    (let _1 = buf_set_u64(ctx, 16, n) in
@@ -309,7 +307,7 @@ effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_clean_dir(dir_p
    let _3 = buf_set_u64(ctx, 40, st) in
    let _4 = buf_set_u64(ctx, 48, 0) in
    let c1 = iterate(vpc_scan_loop_step, 1024, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-   let rem = vpc_r64(c1, 32) in
+   let rem = buf_u64(c1, 32) in
    let _cl = vpc_close(dfd) in
    let _pr = vpc_print_removed(rem, ob) in
    0 + ((_cl + _pr) & 0));

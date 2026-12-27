@@ -11,8 +11,6 @@ import "std/slice.gs"
 effect(mmap) fn swl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn swl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit word from buffer b at offset o.
-effect(mmap) fn swl_r64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns 1 when byte c is an ASCII decimal digit.
 /// Returns 1 when byte c is ASCII whitespace (space, tab, CR, or LF).
@@ -27,15 +25,15 @@ effect(mmap) fn swl_match_sw(buf:int, pos:int, n:int) -> int =
 
 /// Skips consecutive ASCII whitespace bytes from current scan position.
 effect(mmap) fn swl_skip_ws(acc:int, _i:int, st:int) -> int =
-  let buf = swl_r64(st, 0) in
-  let n = swl_r64(st, 8) in
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
   let p = acc in
   (p < n && swl_is_ws(swl_ub(buf, p)) == 1) ? (p + 1) : p;
 
 /// Skips the first fd argument of a sys_write call.
 effect(mmap) fn swl_skip_fd(acc:int, _i:int, st:int) -> int =
-  let buf = swl_r64(st, 0) in
-  let n = swl_r64(st, 8) in
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
   let p = acc in
   (p < n && swl_ub(buf, p) != 44 && swl_ub(buf, p) != 10 && swl_ub(buf, p) != 41) ? (p + 1) : p;
 
@@ -44,9 +42,9 @@ effect(mmap) fn swl_skip_fd(acc:int, _i:int, st:int) -> int =
 /// Scans one character inside a string literal argument.
 effect(mmap) fn swl_str_step(acc:int, _i:int, st:int) -> int =
   acc < 0 ? acc : (
-    let buf = swl_r64(st, 0) in
-    let n = swl_r64(st, 8) in
-    let done = swl_r64(st, 24) in
+    let buf = buf_u64(st, 0) in
+    let n = buf_u64(st, 8) in
+    let done = buf_u64(st, 24) in
     done == 1 ? acc : (
       acc >= n ? (0 - 1) : (
         let c = swl_ub(buf, acc) in
@@ -56,13 +54,13 @@ effect(mmap) fn swl_str_step(acc:int, _i:int, st:int) -> int =
         ) : c == 92 ? (
           acc + 1 >= n ? (0 - 1) : (
             let e = swl_ub(buf, acc + 1) in
-            let len = swl_r64(st, 16) in
+            let len = buf_u64(st, 16) in
             let zl = buf_set_u64(st, 16, len + 1) in
             let adv = (e == 120 && acc + 3 < n) ? 4 : 2 in
             (acc + adv) + (zl & 0)
           )
         ) : (
-          let len = swl_r64(st, 16) in
+          let len = buf_u64(st, 16) in
           let zl = buf_set_u64(st, 16, len + 1) in
           (acc + 1) + (zl & 0)
         )
@@ -73,16 +71,16 @@ effect(mmap) fn swl_str_step(acc:int, _i:int, st:int) -> int =
 // Parse decimal integer starting at pos; writes value to st+32, digit count to st+40.
 /// Scans one digit of a numeric length literal argument.
 effect(mmap) fn swl_num_step(acc:int, _i:int, st:int) -> int =
-  let buf = swl_r64(st, 0) in
-  let n = swl_r64(st, 8) in
-  let done = swl_r64(st, 24) in
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
+  let done = buf_u64(st, 24) in
   done == 1 ? acc : (
     (acc >= n || bslice_is_digit(swl_ub(buf, acc)) == 0) ? (
       let zd = buf_set_u64(st, 24, 1) in
       acc + (zd & 0)
     ) : (
-      let v = swl_r64(st, 32) in
-      let dc = swl_r64(st, 40) in
+      let v = buf_u64(st, 32) in
+      let dc = buf_u64(st, 40) in
       let zv = buf_set_u64(st, 32, v * 10 + (swl_ub(buf, acc) - 48)) in
       let zc = buf_set_u64(st, 40, dc + 1) in
       (acc + 1) + ((zv + zc) & 0)
@@ -93,8 +91,8 @@ effect(mmap) fn swl_num_step(acc:int, _i:int, st:int) -> int =
 // Returns 1 if mismatch detected, 0 otherwise.
 /// Validates literal string length parity for one sys_write occurrence.
 effect(mmap) fn swl_check_one(st:int, pos:int) -> int =
-  let buf = swl_r64(st, 0) in
-  let n = swl_r64(st, 8) in
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
   let p0 = iterate(swl_skip_ws, 16, pos + 9, st) in
   (p0 >= n || swl_ub(buf, p0) != 40) ? 0 : (
     let p1 = iterate(swl_skip_fd, 32, p0 + 1, st) in
@@ -103,15 +101,15 @@ effect(mmap) fn swl_check_one(st:int, pos:int) -> int =
       (p2 >= n || swl_ub(buf, p2) != 34) ? 0 : (
         let z0 = buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) in
         let p3 = iterate(swl_str_step, 4096, p2 + 1 + (z0 & 0), st) in
-        (p3 < 0 || swl_r64(st, 24) == 0) ? 0 : (
-          let actual = swl_r64(st, 16) in
+        (p3 < 0 || buf_u64(st, 24) == 0) ? 0 : (
+          let actual = buf_u64(st, 16) in
           let p4 = iterate(swl_skip_ws, 16, p3, st) in
           (p4 >= n || swl_ub(buf, p4) != 44) ? 0 : (
             let p5 = iterate(swl_skip_ws, 16, p4 + 1, st) in
             let z1 = buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) in
             let p6 = iterate(swl_num_step, 16, p5 + (z1 & 0), st) in
-            let dc = swl_r64(st, 40) in
-            let claimed = swl_r64(st, 32) in
+            let dc = buf_u64(st, 40) in
+            let claimed = buf_u64(st, 32) in
             let p7 = iterate(swl_skip_ws, 16, p6, st) in
             (dc == 0 || p7 >= n || swl_ub(buf, p7) != 41) ? 0 : (
               claimed == actual ? 0 : 1
@@ -125,8 +123,8 @@ effect(mmap) fn swl_check_one(st:int, pos:int) -> int =
 // Scan buffer chunk of length n. Returns mismatch count.
 /// Scans one position in source buffer for sys_write length mismatches.
 effect(mmap) fn swl_scan_step(mism:int, i:int, st:int) -> int =
-  let buf = swl_r64(st, 0) in
-  let n = swl_r64(st, 8) in
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
   (i < n && swl_ub(buf, i) == 115 && swl_match_sw(buf, i, n) == 1) ?
     (mism + swl_check_one(st, i)) : mism;
 
@@ -180,7 +178,7 @@ effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =
 /// Scans one file path from the CLI argument list.
 effect(mmap, fs_ro, openat, read, close) fn swl_files_step(acc:int, idx:int, st:int) -> int =
   acc < 0 ? acc : (
-    let buf = swl_r64(st, 64) in
+    let buf = buf_u64(st, 64) in
     let r = swl_scan_file(st, buf, cli_argv_ptr(idx + 1)) in
     r < 0 ? (0 - 1) : (acc + r)
   );
