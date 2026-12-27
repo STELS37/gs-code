@@ -2,7 +2,7 @@ import "std/arena.gs"
 // Pure-GS zero-libc live-extracted <2K-token GS spec generator (Mission 3.3).
 // Reads std/manifest.tsv and tools/gs-spec-gen/gs_compiler_decl.gs directly.
 // Extracts live std/ module counts, EF_* effect lattice, and E_* diagnostic codes.
-// Usage: gs_spec_gen.elf [--check|--json]
+// Usage: gs_spec_gen.elf [--llm|--check|--json]
 
 /// Append one byte to output buffer at position.
 effect(mmap) fn emit_b(out:int, pos:int, c:int) -> int =
@@ -24,7 +24,9 @@ fn flag_mode(ac:int) -> int =
    buf_byte(p, 6) == 107 && buf_byte(p, 7) == 0) ? 1 :
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 &&
    buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
-   buf_byte(p, 6) == 0) ? 2 : 0;
+   buf_byte(p, 6) == 0) ? 2 :
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 108 &&
+   buf_byte(p, 3) == 108 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 3 : 0;
 
 /// Check whether buffer b at offset i matches the tier directive prefix.
 fn is_tier_at(b:int, i:int, d:int) -> int =
@@ -274,7 +276,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   ) : (
     let w0 = sys_write(1, "# GS Canonical Language Spec (<2K tokens, live-extracted)\nPure-functional, zero-libc, deterministic ELF64 language.\nGenerated live from `std/manifest.tsv` and `gs_compiler_decl.gs`.\n\n## 1. Core Syntax & Types\n- Functions: `fn name(a:int, b:int) -> int = expr;` (immutable, expression-oriented).\n- Bindings: `let x = e1 in e2` (single-assignment, no mutable globals or loops).\n- Branching: `cond ? then_e : else_e` (ternary; chain with `let ... in`).\n- Types: `int` (64-bit signed), buffer pointers (`sys_mmap_rw(n)`), slices `(ptr, len)`.\n- Iteration: `iterate(step_fn, count, init_acc, ctx)` calls `step_fn(acc, i, ctx)`.\n\n## 2. ADTs: `record`, `enum`, `match`\n- `record Point { x:int, y:int }` — immutable product type.\n- `enum State { Idle, Running, Done(int) }` — tagged sum type.\n- `match s { Idle => 0, Running => 1, Done(v) => v }` — exhaustive match.\n\n## 3. Live Compiler Effect Lattice & `law` Contracts\n- Impure fns declare `effect(cap1, cap2) fn ...`; pure fns omit `effect(...)`.\n- Live `EF_*` bits (extracted from compiler): ", 1044) in
     let w1 = sys_write(1, eb, efl) in
-    let w2 = sys_write(1, "\n- Syscalls: `sys_openat`, `sys_read`, `sys_write`, `sys_close`, `sys_mmap_rw`, `sys_mkdir`, `sys_getdents64`, `sys_socket`, `sys_connect`, `sys_poll`, `sys_accept`, `sys_vfork`, `sys_execve`, `sys_wait4`, `sys_pipe2`, `sys_exit`.\n- Sandbox: `fs_ro` `openat` (`0x20643`), `SOCK_STREAM` only, `pipe2` mask `0x80800`; `effect-bpf` emits seccomp-BPF.\n- `law` contracts encode pre/post invariants checked by gates and proofs.\n\n## 4. Arenas, Slices & CLI ABI\n- Kit helpers (`--dep std/arena.gs`): `k_get_u32_le`, `k_put_u32_le`, `k_get_u64_le`, `k_put_u64_le`.\n- Byte ops: `buf_byte(ptr, off)`, `buf_set_byte(ptr, off, v)` (no libc `memcpy`/`strlen`).\n- CLI args: `cli_argc()`, `cli_argv_ptr(i)` (NUL-terminated C strings).\n- Build: `--det-compile <src> <out.elf> --no-isolate --cli --regions 0 --scalars 0 [--dep <f>]`.\n- ABI: `--regions R --scalars S [--scalar-result | --region-result] [--geo N]`.\n\n## 5. Unified `scripts/gs` CLI\n- Core 8: `build`, `run`, `test`, `check`, `land`, `query`, `doctor`, `mcp`.\n- Tools: `impact`, `dedup`, `replay` (`--selftest` / `<exp> <act>`), `init <dir> [name]`, `cap`, `arena`, `effect-check`, `effect-bpf`, `spec [--check|--json]`.\n\n## 6. Traps & Contracts\n- String literals are NOT NUL-terminated for `sys_openat`; copy path into `mmap` with trailing `0` and use `0 - 100` for `AT_FDCWD`.\n- Run binaries under `env -i PATH=\"\"` and verify 2-run SHA-256 parity (`DET=1`).\n- Never hardcode `/srv/projects/...`; resolve paths dynamically from repo root.\n- No tracked derived `.elf`/`.wasm` or new `.py`/`.sh`/`.mjs`/`.c`; compile lazily into `.gs-cache/cas/`.\n- Push branchless fast-forward to `origin/main`, strictly without `--no-verify`.\n- Tie unused side-effect bindings with `x * 0` so DCE preserves syscalls.\n\n## 7. Live std/ Manifest\n", 1772) in
+    let w2 = sys_write(1, "\n- Syscalls: `sys_openat`, `sys_read`, `sys_write`, `sys_close`, `sys_mmap_rw`, `sys_mkdir`, `sys_getdents64`, `sys_socket`, `sys_connect`, `sys_poll`, `sys_accept`, `sys_vfork`, `sys_execve`, `sys_wait4`, `sys_pipe2`, `sys_fsync`, `sys_statfs`, `sys_exit`.\n- Sandbox: `fs_ro` `openat` (`0x20643`), `SOCK_STREAM` only, `pipe2` mask `0x80800`; `effect-bpf` emits seccomp-BPF.\n- `law` contracts encode pre/post invariants checked by gates and proofs.\n\n## 4. Arenas, Slices & CLI ABI\n- Kit helpers (`--dep std/arena.gs`): `k_get_u32_le`, `k_put_u32_le`, `k_get_u64_le`, `k_put_u64_le`.\n- Byte ops: `buf_byte(ptr, off)`, `buf_set_byte(ptr, off, v)` (no libc `memcpy`/`strlen`).\n- CLI args: `cli_argc()`, `cli_argv_ptr(i)` (NUL-terminated C strings).\n- Build: `--det-compile <src> <out.elf> --no-isolate --cli --regions 0 --scalars 0 [--dep <f>]`.\n- ABI: `--regions R --scalars S [--scalar-result | --region-result] [--geo N]`.\n\n## 5. Monolithic `gs` CLI\n- Live cmds: `brief <sym|file>`, `status [sock] [key]`, `doctor`, `build`, `run`, `test`, `check`, `verify`, `land`, `query`, `patch`, `graph`, `replay`, `spec [--llm|--check|--json]`, `help`.\n- Spec/oracle: `gs-spec [--llm|--check|--json]`; targets: `x86_64`, `aarch64`, `wasm32`.\n\n## 6. Traps & Contracts\n- String literals are NOT NUL-terminated for `sys_openat`; copy path into `mmap` with trailing `0` and use `0 - 100` for `AT_FDCWD`.\n- Run binaries under `env -i PATH=\"\"` and verify 2-run SHA-256 parity (`DET=1`).\n- Never hardcode `/srv/projects/...`; resolve paths dynamically from repo root.\n- No tracked derived `.elf`/`.wasm` or new `.py`/`.sh`/`.mjs`/`.c`; compile lazily into `.gs-cache/cas/`.\n- Push branchless fast-forward to `origin/main`, strictly without `--no-verify`.\n- Tie unused side-effect bindings with `x * 0` so DCE preserves syscalls.\n\n## 7. Live std/ Manifest\n", 1838) in
     let w3 = sys_write(1, "- total_modules: ", 17) in
     let w4 = sys_write(1, b, p0) in
     let w5 = sys_write(1, "\n- tier0: ", 10) in
@@ -316,16 +318,13 @@ fn main(x:int) -> int =
   let pm_1152_4 = k_put_u64_le(sr1, 1184, 495652334691) in
   let fd2 = sys_openat(0 - 100, sr1 + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 131072, 0) in
   fd2 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_compiler_src\n", 41) in sys_exit(1 + (e + sr1) * 0)) :
-  let uc0 = k_put_u64_le(sr1, 120, fd2) in
-  let uc1 = k_put_u64_le(sr1, 128, 0) in
-  let uc2 = k_put_u64_le(sr1, 136, 0) in
-  let rr = iterate(read_all_step, 16, sr1 + (uc0 + uc1 + uc2) * 0, cbuf) in
-  let nr2 = k_get_u64_le(rr, 136) in
+  let nr2 = sys_read(fd2, cbuf, 65535) in
   let cl2 = sys_close(fd2) in
-  let ue0 = k_put_u64_le(rr, 64, 1) in
-  let ue1 = k_put_u64_le(rr, 72, 0) in
-  let ue2 = k_put_u64_le(rr, 104, eb) in
-  let sr2 = iterate(scan_ef_step, nr2, rr + (cl2 + ue0 + ue1 + ue2) * 0, cbuf) in
+  nr2 <= 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=empty_compiler_src\n", 39) in sys_exit(1 + (e + cl2 + sr1) * 0)) :
+  let ue0 = k_put_u64_le(sr1, 64, 1) in
+  let ue1 = k_put_u64_le(sr1, 72, 0) in
+  let ue2 = k_put_u64_le(sr1, 104, eb) in
+  let sr2 = iterate(scan_ef_step, nr2, sr1 + (cl2 + ue0 + ue1 + ue2) * 0, cbuf) in
   let ud0 = k_put_u64_le(sr2, 200, 0) in
   let ud1 = k_put_u64_le(sr2, 208, 0) in
   let ud2 = k_put_u64_le(sr2, 216, db) in
@@ -333,5 +332,5 @@ fn main(x:int) -> int =
   let ud4 = k_put_u64_le(sr2, 232, dht) in
   let ud5 = k_put_u64_le(sr2, 264, 0) in
   let sr3 = iterate(scan_diag_step, nr2, sr2 + (ud0 + ud1 + ud2 + ud3 + ud4 + ud5) * 0, cbuf) in
-  let rc = wr_summary(sr3, mode, 1044, 1772, 745) in
+  let rc = wr_summary(sr3, mode, 1044, 1838, 745) in
   sys_exit(rc);
