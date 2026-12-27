@@ -46,40 +46,13 @@ fn wc_merkle_next(prev_r:int, mac:int) -> int =
   wc_fnv_u32(wc_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap, write)
-fn wc_write_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  (acc < 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_write(fd, buf + off, total - off) in
-  n <= 0 ? (0 - 1) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
-effect(mmap, write)
 fn wc_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(wc_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-fn wc_read_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  let eof = k_get_u32_le(ctx, 20) in
-  (eof != 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_read(fd, buf + off, total - off) in
-  n <= 0 ?
-    let _ef = k_put_u32_le(ctx, 20, 1) in
-    acc + (_ef & 0) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
+  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap, read)
 fn wc_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
@@ -88,7 +61,7 @@ fn wc_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(wc_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
+  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
 fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =

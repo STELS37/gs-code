@@ -439,3 +439,32 @@ fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
   p <= 0 ? 402 :
   let _w = slice_make(out_hdr, p, sz) in
   (_w & 0);
+
+/// Iterative sys_write step using a 24-byte ctx {fd:u32@0, off:u32@4, buf:u64@8, total:u32@16}.
+effect(mmap, write)
+fn k_ctx_write_step(acc:int, i:int, ctx:int) -> int =
+  let total = k_get_u32_le(ctx, 16) in
+  let off = k_get_u32_le(ctx, 4) in
+  (acc < 0 || off >= total) ? acc :
+  let fd = k_get_u32_le(ctx, 0) in
+  let buf = k_get_u64_le(ctx, 8) in
+  let n = sys_write(fd, buf + off, total - off) in
+  n <= 0 ? (0 - 1) :
+  let _no = k_put_u32_le(ctx, 4, off + n) in
+  (acc + n) + (_no & 0);
+
+/// Iterative sys_read step using a 24-byte ctx {fd:u32@0, off:u32@4, buf:u64@8, total:u32@16, eof:u32@20}.
+effect(mmap, read)
+fn k_ctx_read_step(acc:int, i:int, ctx:int) -> int =
+  let total = k_get_u32_le(ctx, 16) in
+  let off = k_get_u32_le(ctx, 4) in
+  let eof = k_get_u32_le(ctx, 20) in
+  (eof != 0 || off >= total) ? acc :
+  let fd = k_get_u32_le(ctx, 0) in
+  let buf = k_get_u64_le(ctx, 8) in
+  let n = sys_read(fd, buf + off, total - off) in
+  n <= 0 ?
+    let _ef = k_put_u32_le(ctx, 20, 1) in
+    acc + (_ef & 0) :
+  let _no = k_put_u32_le(ctx, 4, off + n) in
+  (acc + n) + (_no & 0);

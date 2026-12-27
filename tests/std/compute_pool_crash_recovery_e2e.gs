@@ -80,41 +80,14 @@ fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   cpr_sign_receipt(gen, exp_p, task_h, wid, got_d, lid) != got_m ? 401 : 0;
 
 effect(mmap, write)
-fn cpr_write_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  (acc < 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_write(fd, buf + off, total - off) in
-  n <= 0 ? (0 - 1) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
-effect(mmap, write)
 fn cpr_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cpr_write_step, 16, 0, ctx) in
+  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-fn cpr_read_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  let eof = k_get_u32_le(ctx, 20) in
-  (eof != 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_read(fd, buf + off, total - off) in
-  n <= 0 ?
-    let _ef = k_put_u32_le(ctx, 20, 1) in
-    acc + (_ef & 0) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
 
 effect(mmap, read)
 fn cpr_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
@@ -123,7 +96,7 @@ fn cpr_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cpr_read_step, 16, 0, ctx) in
+  let n = iterate(k_ctx_read_step, 16, 0, ctx) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
