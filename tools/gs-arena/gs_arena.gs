@@ -1320,7 +1320,8 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ct
   let s = buf_u64(ctx, 0) in
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
-  let d = buf_u64(ctx, 424) in
+  let gsp = buf_u64(ctx, 320) in
+  let d = (bslice_ub(gsp, 0) == 47 && bslice_ub(gsp, 1) == 117) ? 1 : 0 in
   let u = d == 1 ? (
     buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
     buf_set_u64(argv, 8, s + O_c_build()) +
@@ -1352,7 +1353,8 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(
   let s = buf_u64(ctx, 0) in
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
-  let d = buf_u64(ctx, 424) in
+  let gsp = buf_u64(ctx, 320) in
+  let d = (bslice_ub(gsp, 0) == 47 && bslice_ub(gsp, 1) == 117) ? 1 : 0 in
   let u = d == 1 ? (
     is_json == 1 ? (
       buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
