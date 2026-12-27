@@ -39,20 +39,6 @@ fn w21_d61411_count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
 
 /// Reverses one formatted digit byte into canonical left-to-right order.
 
-effect(mmap, fs_rw)
-/// Formats and writes unsigned integer sz to file descriptor fd.
-fn w23_gs_test_symstore_repl_d61411_emit_u64(fd:int, st:int, sz:int) -> int =
-  sz == 0 ? (
-    let w0 = buf_set_byte(st, 64, 48) in
-    let r = sys_write(fd, st + 64, 1 + w0 * 0) in
-    0 + r * 0
-  ) :
-  let u0 = buf_set_u64(st, 16, sz) in
-  let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = buf_set_u64(st, 24, cnt) in
-  let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
-  let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
-  0 + r * 0;
 
 /// Drains file descriptor fd into dst up to cap bytes and returns total read.
 

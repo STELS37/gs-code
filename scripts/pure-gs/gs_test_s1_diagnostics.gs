@@ -19,12 +19,6 @@ effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
 
 
 
-/// Search haystack slice for needle and return offset or -1.
-effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
-  iterate(bslice_test_find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
 /// Read up to cap bytes from fd into buffer.
 effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
@@ -77,7 +71,7 @@ effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:i
   outn <= 0 ? 0 :
   let tok = tok_id == 0 ? (pool + 0) : (tok_id == 1 ? (pool + 32) : (pool + 64)) in
   let tok_l = tok_id == 0 ? 10 : (tok_id == 1 ? 15 : 15) in
-  let pos = find_sub(out_b, outn, tok, tok_l, st + 64) in
+  let pos = bslice_find_sub(out_b, outn, tok, tok_l, st + 64) in
   (rc_ok == 1 && pos >= 0) ? 1 : 0;
 
 /// Iteration step executing each S1 diagnostic regression case.

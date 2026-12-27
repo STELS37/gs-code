@@ -20,12 +20,6 @@ effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
 
 
 
-/// Search haystack byte slice for needle and return offset or -1.
-effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
-  iterate(bslice_test_find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
 /// Read up to cap bytes from fd into destination buffer.
 effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
@@ -97,8 +91,8 @@ effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, t1:int, t2:int, c
   let z2 = buf_set_u64(path_b, dir_l + 5, 7632239) in
   let outn = read_file_to(path_b + z2 * 0, out_b, 32768, st) in
   outn <= 0 ? 0 :
-  let p1 = find_sub(out_b, outn, pool + tok_off(t1), tok_len(t1), st + 64) in
-  let p2 = find_sub(out_b, outn, pool + tok_off(t2), tok_len(t2), st + 64) in
+  let p1 = bslice_find_sub(out_b, outn, pool + tok_off(t1), tok_len(t1), st + 64) in
+  let p2 = bslice_find_sub(out_b, outn, pool + tok_off(t2), tok_len(t2), st + 64) in
   (rc_ok == 1 && p1 >= 0 && p2 >= 0) ? 1 : 0;
 
 /// Iteration step dispatching each S2/S3 diagnostic test case.

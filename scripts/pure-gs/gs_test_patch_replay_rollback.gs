@@ -17,12 +17,6 @@ effect(mem) fn rd_u64(b:int, off:int) -> int =
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
-/// Find sub from the input buffer or path.
-effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
-  iterate(bslice_test_find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
 /// Read all fd from the input buffer or path.
 effect(fs_rw, fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
@@ -68,7 +62,7 @@ effect(mem) fn has_tok(ctx:int, ndl:int, nlen:int) -> int =
   let out_b = rd_u64(ctx, 40) in
   let out_len = rd_u64(ctx, 56) in
   let st = rd_u64(ctx, 0) in
-  find_sub(out_b, out_len, ndl, nlen, st + 64);
+  bslice_find_sub(out_b, out_len, ndl, nlen, st + 64);
 
 /// Run p5 and return status code.
 effect(fs_rw, proc, fs_ro, mem) fn run_p5(ctx:int, p5:int, a:int, b:int) -> int =

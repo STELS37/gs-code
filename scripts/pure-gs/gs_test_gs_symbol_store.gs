@@ -18,19 +18,6 @@ fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 
 /// Ssst rev digits step (acc, i, st) -> int.
 
-/// Emit u64 into the target buffer or fd.
-effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
-  sz == 0 ? (
-    let w0 = buf_set_byte(st, 64, 48) in
-    let r = sys_write(fd, st + 64, 1 + w0 * 0) in
-    0 + r * 0
-  ) :
-  let u0 = buf_set_u64(st, 16, sz) in
-  let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = buf_set_u64(st, 24, cnt) in
-  let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
-  let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
-  0 + r * 0;
 
 
 /// Ssst read all fd (fd, dst, cap, st) -> int.
