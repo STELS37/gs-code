@@ -197,8 +197,7 @@ fn sh_emit_diag(mem:int, code:int, got:int, min_uris:int) -> int =
 effect(mmap)
 fn sh_put_b64_uri(buf:int, i:int) -> int =
   let o = i * 8 in
-  (sh_wb(buf, o, 89) + sh_wb(buf, o + 1, 84) + sh_wb(buf, o + 2, 111) + sh_wb(buf, o + 3, 118) +
-   sh_wb(buf, o + 4, 76) + sh_wb(buf, o + 5, 51) + sh_wb(buf, o + 6, 103) + sh_wb(buf, o + 7, 75)) & 0;
+  ((buf_set_u64(buf, o, 5433367878943331417) & 0)) & 0;
 
 effect(write, mmap)
 fn sh_selftest(mem:int) -> int =
@@ -233,8 +232,7 @@ fn sh_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_is_selftest_arg(p:int, n:int) -> int =
-  (n == 10 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==115 && sh_cb(p,3)==101 &&
-   sh_cb(p,4)==108 && sh_cb(p,5)==102 && sh_cb(p,6)==116 && sh_cb(p,7)==101 &&
+  (n == 10 && buf_u64(p, 0) == 7310580710873705773 &&
    sh_cb(p,8)==115 && sh_cb(p,9)==116) ? 1 : 0;
 
 effect(mmap)
@@ -250,9 +248,7 @@ fn sh_is_file_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_is_min_uris_flag(p:int, n:int) -> int =
-  (n == 10 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==109 &&
-   sh_cb(p,3)==105 && sh_cb(p,4)==110 && sh_cb(p,5)==45 &&
-   sh_cb(p,6)==117 && sh_cb(p,7)==114 && sh_cb(p,8)==105 && sh_cb(p,9)==115) ? 1 : 0;
+  (n == 10 && buf_u64(p, 0) == 8247548244837346605 && sh_cb(p,8)==105 && sh_cb(p,9)==115) ? 1 : 0;
 
 effect(openat, read, write, close, mmap)
 fn sh_check_file(mem:int, min_uris:int) -> int =
@@ -293,9 +289,7 @@ fn sh_hc_set_loopback_18080(sa:int) -> int =
 effect(mmap)
 /// Checks whether buf[i..i+9] matches the literal JSON fragment `"ok":true`.
 fn sh_hc_match_ok_true(buf:int, i:int) -> int =
-  (sh_cb(buf, i) == 34 && sh_cb(buf, i + 1) == 111 && sh_cb(buf, i + 2) == 107 &&
-   sh_cb(buf, i + 3) == 34 && sh_cb(buf, i + 4) == 58 && sh_cb(buf, i + 5) == 116 &&
-   sh_cb(buf, i + 6) == 114 && sh_cb(buf, i + 7) == 117 && sh_cb(buf, i + 8) == 101) ? 1 : 0;
+  (buf_u64(buf, i) == 8462954442816974626 && sh_cb(buf, i + 8) == 101) ? 1 : 0;
 
 effect(mmap)
 /// Iterate step scanning HTTP response bytes up to lim for `"ok":true`.
@@ -322,23 +316,19 @@ fn sh_hc_eval_livez_http(buf:int, n:int) -> int =
 effect(mmap)
 /// Exact NUL-terminated match for the `--healthcheck` CLI flag.
 fn sh_hc_is_hc_flag(p:int, n:int) -> int =
-  (n == 13 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 && sh_cb(p,3)==101 &&
-   sh_cb(p,4)==97 && sh_cb(p,5)==108 && sh_cb(p,6)==116 && sh_cb(p,7)==104 &&
+  (n == 13 && buf_u64(p, 0) == 7526760042811895085 &&
    sh_cb(p,8)==99 && sh_cb(p,9)==104 && sh_cb(p,10)==101 && sh_cb(p,11)==99 && sh_cb(p,12)==107) ? 1 : 0;
 
 effect(mmap)
 /// Exact NUL-terminated match for the `--dry-run` CLI flag.
 fn sh_hc_is_dryrun_flag(p:int, n:int) -> int =
-  (n == 9 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==100 && sh_cb(p,3)==114 &&
-   sh_cb(p,4)==121 && sh_cb(p,5)==45 && sh_cb(p,6)==114 && sh_cb(p,7)==117 && sh_cb(p,8)==110) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 8462876649416043821 && sh_cb(p,8)==110) ? 1 : 0;
 
 effect(mmap)
 /// Exact NUL-terminated match for the `--healthcheck-selftest` CLI flag.
 fn sh_hc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 22 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 && sh_cb(p,3)==101 &&
-   sh_cb(p,4)==97 && sh_cb(p,5)==108 && sh_cb(p,6)==116 && sh_cb(p,7)==104 &&
-   sh_cb(p,8)==99 && sh_cb(p,9)==104 && sh_cb(p,10)==101 && sh_cb(p,11)==99 &&
-   sh_cb(p,12)==107 && sh_cb(p,13)==45 && sh_cb(p,14)==115 && sh_cb(p,15)==101 &&
+  (n == 22 && buf_u64(p, 0) == 7526760042811895085 &&
+   buf_u64(p, 8) == 7310236559404787811 &&
    sh_cb(p,16)==108 && sh_cb(p,17)==102 && sh_cb(p,18)==116 && sh_cb(p,19)==101 &&
    sh_cb(p,20)==115 && sh_cb(p,21)==116) ? 1 : 0;
 
@@ -520,26 +510,22 @@ effect(mmap)
 /// Checks exact NUL-bounded byte-for-byte match against "--recovery-retention" (len 20).
 fn sh_rr_is_flag(b:int, n:int) -> int =
   n == 20 &&
-  sh_cb(b, 0) == 45 && sh_cb(b, 1) == 45 && sh_cb(b, 2) == 114 && sh_cb(b, 3) == 101 &&
-  sh_cb(b, 4) == 99 && sh_cb(b, 5) == 111 && sh_cb(b, 6) == 118 && sh_cb(b, 7) == 101 &&
-  sh_cb(b, 8) == 114 && sh_cb(b, 9) == 121 && sh_cb(b, 10) == 45 && sh_cb(b, 11) == 114 &&
-  sh_cb(b, 12) == 101 && sh_cb(b, 13) == 116 && sh_cb(b, 14) == 101 && sh_cb(b, 15) == 110 &&
+  buf_u64(b, 0) == 7311153517777005869 &&
+  buf_u64(b, 8) == 7954892295875950962 &&
   sh_cb(b, 16) == 116 && sh_cb(b, 17) == 105 && sh_cb(b, 18) == 111 && sh_cb(b, 19) == 110 ? 1 : 0;
 
 effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-retention-selftest" (len 29).
 fn sh_rr_is_selftest_flag(b:int, n:int) -> int =
   n == 29 && sh_rr_is_flag(b, 20) == 1 &&
-  sh_cb(b, 20) == 45 && sh_cb(b, 21) == 115 && sh_cb(b, 22) == 101 && sh_cb(b, 23) == 108 &&
-  sh_cb(b, 24) == 102 && sh_cb(b, 25) == 116 && sh_cb(b, 26) == 101 && sh_cb(b, 27) == 115 &&
+  buf_u64(b, 20) == 8315180270263563053 &&
   sh_cb(b, 28) == 116 ? 1 : 0;
 
 effect(mmap)
 /// Checks exact NUL-bounded match against "--check-dir" (len 11).
 fn sh_rr_is_check_dir_flag(b:int, n:int) -> int =
   n == 11 &&
-  sh_cb(b, 0) == 45 && sh_cb(b, 1) == 45 && sh_cb(b, 2) == 99 && sh_cb(b, 3) == 104 &&
-  sh_cb(b, 4) == 101 && sh_cb(b, 5) == 99 && sh_cb(b, 6) == 107 && sh_cb(b, 7) == 45 &&
+  buf_u64(b, 0) == 3272818841408974125 &&
   sh_cb(b, 8) == 100 && sh_cb(b, 9) == 105 && sh_cb(b, 10) == 114 ? 1 : 0;
 
 effect(write)
