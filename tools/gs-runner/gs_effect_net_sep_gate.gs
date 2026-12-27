@@ -120,8 +120,6 @@ effect(mmap) fn lit_pass(b:int, o:int) -> int = (bsb_p8(b,o+0,564732510564766675
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
   (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0)) & 0;
 
-/// Writes a 64-bit little-endian integer into memory buffer at offset.
-effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 /// Reads a 32-bit little-endian integer from memory buffer at offset.
 effect(mmap) fn rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
@@ -135,7 +133,7 @@ effect(fs_rw, mmap) fn write_file(path:int, data:int, n:int) -> int =
 
 /// Forks and executes a child process, waits for exit, and returns status.
 effect(fs_ro, fs_rw, proc, mmap) fn spawn_wait(prog:int, argv:int, envp:int, devnull:int, st:int) -> int =
-  let _z = wr64(st, 0, 0) in
+  let _z = buf_set_u64(st, 0, 0) in
   let pid = sys_fork() in
   pid < 0 ? 255 :
   pid == 0 ? (
@@ -156,21 +154,21 @@ effect(fs_ro, fs_rw, proc, mmap) fn spawn_wait(prog:int, argv:int, envp:int, dev
 effect(fs_ro, fs_rw, proc, mmap) fn det_c(m:int, src:int, out:int) -> int =
   let av = m + 8192 in
   let _a =
-    wr64(av, 0, m) + wr64(av, 8, m + 2048) + wr64(av, 16, src) + wr64(av, 24, out) +
-    wr64(av, 32, m + 2176) + wr64(av, 40, m + 2208) + wr64(av, 48, m + 2240) +
-    wr64(av, 56, m + 2272) + wr64(av, 64, m + 2304) + wr64(av, 72, m + 2272) + wr64(av, 80, 0) in
+    buf_set_u64(av, 0, m) + buf_set_u64(av, 8, m + 2048) + buf_set_u64(av, 16, src) + buf_set_u64(av, 24, out) +
+    buf_set_u64(av, 32, m + 2176) + buf_set_u64(av, 40, m + 2208) + buf_set_u64(av, 48, m + 2240) +
+    buf_set_u64(av, 56, m + 2272) + buf_set_u64(av, 64, m + 2304) + buf_set_u64(av, 72, m + 2272) + buf_set_u64(av, 80, 0) in
   spawn_wait(m, av, m + 8704, m + 2432, m + 8832) + (_a & 0);
 
 /// Compiles and checks expected rc for a single standalone probe case.
 effect(fs_ro, fs_rw, proc, mmap) fn run_c(m:int, bin:int) -> int =
   let av = m + 8192 in
-  let _a = wr64(av, 0, bin) + wr64(av, 8, 0) in
+  let _a = buf_set_u64(av, 0, bin) + buf_set_u64(av, 8, 0) in
   spawn_wait(bin, av, m + 8704, m + 2432, m + 8832) + (_a & 0);
 
 /// Compiles a probe case with the bundle flag and checks expected rc.
 effect(fs_ro, fs_rw, proc, mmap) fn run_b(m:int, sname:int, dst:int) -> int =
   let av = m + 8192 in
-  let _a = wr64(av, 0, m) + wr64(av, 8, m + 2080) + wr64(av, 16, m + 2112) + wr64(av, 24, sname) + wr64(av, 32, dst) + wr64(av, 40, 0) in
+  let _a = buf_set_u64(av, 0, m) + buf_set_u64(av, 8, m + 2080) + buf_set_u64(av, 16, m + 2112) + buf_set_u64(av, 24, sname) + buf_set_u64(av, 32, dst) + buf_set_u64(av, 40, 0) in
   spawn_wait(m, av, m + 8704, m + 2432, m + 8832) + (_a & 0);
 
 /// Runs one network/effect separation probe and verifies pass/fail expectations.
@@ -232,7 +230,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn write_all_src(m:int) -> int =
 effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   let m = sys_mmap_rw(65536) in
   m <= 0 ? 90 :
-  let _i = init_lits_a(m) + init_lits_b(m) + init_lits_c(m) + wr64(m + 8704, 0, 0) in
+  let _i = init_lits_a(m) + init_lits_b(m) + init_lits_c(m) + buf_set_u64(m + 8704, 0, 0) in
   let _w = write_all_src(m + ((_i + argc_dummy) & 0)) in
   let m0 = check_one(m + (_w & 0), m + 3072, m + 3136, 42) in
   let m1 = check_one(m, m + 3200, m + 3264, 159) in
