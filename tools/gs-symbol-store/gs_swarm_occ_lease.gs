@@ -260,74 +260,48 @@ effect(mmap) fn occ_parse_dec(p:int) -> int =
 
 /// Checks whether argv[1] equals --selftest.
 effect(mmap) fn occ_is_selftest(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
-   buf_byte(p, 6) == 45 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 101 &&
-   buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8371459898096168237 &&
+   (buf_u64(p, 8) & 4294967295) == 7631717) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-write.
 effect(mmap) fn occ_is_wal_write(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 119 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 105 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8248111186067270957 &&
+   (buf_u64(p, 8) & 4294967295) == 6648937) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-replay.
 effect(mmap) fn occ_is_wal_replay(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
-   buf_byte(p, 12) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7309955088690654509 &&
+   (buf_u64(p, 8) & 1099511627775) == 2036427888) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-write-segs.
 effect(mmap) fn occ_is_wal_write_segs(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 119 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 105 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 45 &&
-   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 103 &&
-   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8248111186067270957 &&
+   buf_u64(p, 8) == 8315726782320178281 &&
+   (buf_u64(p, 16) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-replay-segs.
 effect(mmap) fn occ_is_wal_replay_segs(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
-   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7309955088690654509 &&
+   buf_u64(p, 8) == 7450487797701504112 &&
+   (buf_u64(p, 16) & 65535) == 115) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-write-segs-n.
 effect(mmap) fn occ_is_wal_write_segs_n(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 119 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 105 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 45 &&
-   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 103 &&
-   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 45 && buf_byte(p, 17) == 110 &&
-   buf_byte(p, 18) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8248111186067270957 &&
+   buf_u64(p, 8) == 8315726782320178281 &&
+   (buf_u64(p, 16) & 16777215) == 28205) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-replay-segs-n.
 effect(mmap) fn occ_is_wal_replay_segs_n(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
-   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 45 &&
-   buf_byte(p, 18) == 110 && buf_byte(p, 19) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7309955088690654509 &&
+   buf_u64(p, 8) == 7450487797701504112 &&
+   (buf_u64(p, 16) & 4294967295) == 7220595) ? 1 : 0;
 
 /// Checks whether argv[1] matches the short segmented replay flag.
 effect(mmap) fn occ_is_wal_replay_segs_short(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
-   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 45 &&
-   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 104 && buf_byte(p, 20) == 111 &&
-   buf_byte(p, 21) == 114 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7309955088690654509 &&
+   buf_u64(p, 8) == 7450487797701504112 &&
+   buf_u64(p, 16) == 32776920117751155) ? 1 : 0;
 
 /// Converts a 4-bit nibble (0..15) to lowercase hex ASCII.
 fn occ_hex_nib(v:int) -> int =
@@ -2011,46 +1985,26 @@ effect(mmap) fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
 // =========================================================================
 /// Checks whether argv[1] equals --delta-export.
 effect(mmap) fn occ_is_delta_export(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
-   buf_byte(p, 5) == 116 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 45 &&
-   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 120 && buf_byte(p, 10) == 112 &&
-   buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
-   buf_byte(p, 14) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3270022813354044717 &&
+   (buf_u64(p, 8) & 72057594037927935) == 128034844735589) ? 1 : 0;
 
 /// Checks whether argv[1] equals --delta-import.
 effect(mmap) fn occ_is_delta_import(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
-   buf_byte(p, 5) == 116 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 45 &&
-   buf_byte(p, 8) == 105 && buf_byte(p, 9) == 109 && buf_byte(p, 10) == 112 &&
-   buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
-   buf_byte(p, 14) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3270022813354044717 &&
+   (buf_u64(p, 8) & 72057594037927935) == 128034844732777) ? 1 : 0;
 
 /// Checks whether argv[1] equals --snapshot-full-delta.
 effect(mmap) fn occ_is_snapshot_full_delta(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 115 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 97 &&
-   buf_byte(p, 5) == 112 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 104 &&
-   buf_byte(p, 8) == 111 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 &&
-   buf_byte(p, 11) == 102 && buf_byte(p, 12) == 117 && buf_byte(p, 13) == 108 &&
-   buf_byte(p, 14) == 108 && buf_byte(p, 15) == 45 && buf_byte(p, 16) == 112 &&
-   buf_byte(p, 17) == 108 && buf_byte(p, 18) == 117 && buf_byte(p, 19) == 115 &&
-   buf_byte(p, 20) == 45 && buf_byte(p, 21) == 100 && buf_byte(p, 22) == 101 &&
-   buf_byte(p, 23) == 108 && buf_byte(p, 24) == 116 && buf_byte(p, 25) == 97 &&
-   buf_byte(p, 26) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7526482966033411373 &&
+   buf_u64(p, 8) == 3273110280672736367 &&
+   buf_u64(p, 16) == 7810759275117374576 &&
+   (buf_u64(p, 24) & 16777215) == 24948) ? 1 : 0;
 
 /// Checks whether argv[1] equals --backpressure-selftest.
 effect(mmap) fn occ_is_backpressure_selftest(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-   buf_byte(p, 2) == 98 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 99 &&
-   buf_byte(p, 5) == 107 && buf_byte(p, 6) == 112 && buf_byte(p, 7) == 114 &&
-   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 115 &&
-   buf_byte(p, 11) == 117 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 101 &&
-   buf_byte(p, 14) == 45 && buf_byte(p, 15) == 115 && buf_byte(p, 16) == 101 &&
-   buf_byte(p, 17) == 108 && buf_byte(p, 18) == 102 && buf_byte(p, 19) == 116 &&
-   buf_byte(p, 20) == 101 && buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 &&
-   buf_byte(p, 23) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8246208992295136557 &&
+   buf_u64(p, 8) == 8299401230584869733 &&
+   buf_u64(p, 16) == 32777976880196709) ? 1 : 0;
 
 /// Writes the delta-snapshot magic header into buf.
 effect(mmap) fn occ_delta_write_magic(hdr:int) -> int =
