@@ -61,8 +61,8 @@ fn w22_gs_cap_bpf_apps_policy_370239_init_strings(b:int) -> int =
   let _s_e3 = w22_gs_cap_bpf_apps_policy_370239_is_4_0(b) + w22_gs_cap_bpf_apps_policy_370239_is_4_1(b) + w22_gs_cap_bpf_apps_policy_370239_is_4_2(b) in
   let _s_e4 = w22_gs_cap_bpf_apps_policy_370239_is_5_0(b) + w22_gs_cap_bpf_apps_policy_370239_is_5_1(b) + w22_gs_cap_bpf_apps_policy_370239_is_5_2(b) in
   let _s_e5 = w22_gs_cap_bpf_apps_policy_370239_is_6_0(b) + w22_gs_cap_bpf_apps_policy_370239_is_6_1(b) + w22_gs_cap_bpf_apps_policy_370239_is_6_2(b) in
-  let _s_arg = buf_set_byte(b, 4480, 69) + buf_set_byte(b, 4481, 82) + buf_set_byte(b, 4482, 82) + buf_set_byte(b, 4483, 95) + buf_set_byte(b, 4484, 73) + buf_set_byte(b, 4485, 78) + buf_set_byte(b, 4486, 86) + buf_set_byte(b, 4487, 65) + buf_set_byte(b, 4488, 76) + buf_set_byte(b, 4489, 73) + buf_set_byte(b, 4490, 68) + buf_set_byte(b, 4491, 95) + buf_set_byte(b, 4492, 65) + buf_set_byte(b, 4493, 82) + buf_set_byte(b, 4494, 71) + buf_set_byte(b, 4495, 10) in
-  let _s_fst = buf_set_byte(b, 4512, 45) + buf_set_byte(b, 4513, 45) + buf_set_byte(b, 4514, 115) + buf_set_byte(b, 4515, 101) + buf_set_byte(b, 4516, 108) + buf_set_byte(b, 4517, 102) + buf_set_byte(b, 4518, 116) + buf_set_byte(b, 4519, 101) + buf_set_byte(b, 4520, 115) + buf_set_byte(b, 4521, 116) + buf_set_byte(b, 4522, 0) in
+  let _s_arg = buf_set_u64(b, 4480, 4708036537501241925) + buf_set_u64(b, 4488, 740651104450398540) in
+  let _s_fst = buf_set_u64(b, 4512, 7310580710873705773) + buf_set_byte(b, 4520, 115) + buf_set_byte(b, 4521, 116) + buf_set_byte(b, 4522, 0) in
   let _s_fgate = buf_set_byte(b, 4528, 45) + buf_set_byte(b, 4529, 45) + buf_set_byte(b, 4530, 103) + buf_set_byte(b, 4531, 97) + buf_set_byte(b, 4532, 116) + buf_set_byte(b, 4533, 101) + buf_set_byte(b, 4534, 0) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
