@@ -206,7 +206,7 @@ fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
 effect(mmap, openat, read, close)
 /// [compute pool cpk1 wire] cw load cold path. Params: (path, buf, max_sz, ioctx). Returns: int (negative/non-zero signals contract error).
 fn cw_load_cold_path(path:int, buf:int, max_sz:int, ioctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let rn = fd >= 0 ? k_ctx_read_exact(fd, buf, max_sz, ioctx) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && cl == 0) ? rn : (0 - 1);
