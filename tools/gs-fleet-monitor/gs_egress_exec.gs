@@ -3536,26 +3536,6 @@ effect(fs_rw, exit_group) fn wgg_selftest() -> int =
   );
 
 /// Parses --workspace-generated-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
-/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
-effect(fs_rw, mmap) fn wgg_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --workspace-generated-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -3563,7 +3543,7 @@ effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
-    let up = iterate(wgg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? wgg_selftest() : (
         let p0 = mem + 1024 in
@@ -3756,26 +3736,6 @@ effect(fs_rw, exit_group) fn mcg_selftest() -> int =
   );
 
 /// Parses --myvpn-cache-gc-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
-/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
-effect(fs_rw, mmap) fn mcg_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --myvpn-cache-gc-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -3783,7 +3743,7 @@ effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
-    let up = iterate(mcg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mcg_selftest() : (
         let p0 = mem + 1024 in
@@ -3882,26 +3842,6 @@ effect(fs_rw, exit_group) fn mdv_selftest() -> int =
   );
 
 /// Parses --myvpn-dataset-vault-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
-/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
-effect(fs_rw, mmap) fn mdv_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --myvpn-dataset-vault-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -3909,7 +3849,7 @@ effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
-    let up = iterate(mdv_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mdv_selftest() : (
         let p0 = mem + 1024 in
@@ -4008,26 +3948,6 @@ effect(fs_rw, exit_group) fn msv_selftest() -> int =
   );
 
 /// Parses --myvpn-source-vault-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
-/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
-effect(fs_rw, mmap) fn msv_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --myvpn-source-vault-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4035,7 +3955,7 @@ effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
-    let up = iterate(msv_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? msv_selftest() : (
         let p0 = mem + 1024 in
@@ -4113,24 +4033,6 @@ effect(fs_rw, exit_group) fn mlb_selftest() -> int =
 
 /// Parses --mailbox-longterm-backup-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
-effect(fs_rw, mmap) fn mlb_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --mailbox-longterm-backup-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn mlb_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4138,7 +4040,7 @@ effect(fs_rw, mmap, exit_group) fn mlb_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
-    let up = iterate(mlb_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mlb_selftest() : (
         let p0 = mem + 1024 in
@@ -4320,23 +4222,6 @@ effect(fs_rw, exit_group) fn mgs_selftest() -> int =
 
 /// Parses --mail-gh-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
-effect(fs_rw, mmap) fn mgs_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --mail-gh-sync-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4344,7 +4229,7 @@ effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
-    let up = iterate(mgs_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mgs_selftest() : (
         let p0 = mem + 1024 in
@@ -4421,23 +4306,6 @@ effect(fs_rw, exit_group) fn dcs_selftest() -> int =
 
 /// Parses --de3-config-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
-effect(fs_rw, mmap) fn dcs_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --de3-config-sync-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4445,7 +4313,7 @@ effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
-    let up = iterate(dcs_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? dcs_selftest() : (
         let p0 = mem + 1024 in
@@ -4521,23 +4389,6 @@ effect(fs_rw, exit_group) fn rls_selftest() -> int =
 
 /// Parses --ripa-links-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
-effect(fs_rw, mmap) fn rls_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --ripa-links-sync-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4545,7 +4396,7 @@ effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
-    let up = iterate(rls_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? rls_selftest() : (
         let p0 = mem + 1024 in
@@ -4613,24 +4464,6 @@ effect(fs_rw, exit_group) fn wgc_selftest() -> int =
 
 /// Parses --workspace-gc-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
-effect(fs_rw, mmap) fn wgc_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
-  let st = mem + 16384 in
-  let err = buf_u64(st, 24) in
-  let cur = buf_u64(st, 0) in
-  (err != 0 || cur >= argc) ? 0 : (
-    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
-    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
-      let rl = wc_argv_copy(cur + 1, mem) in
-      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
-        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
-        buf_set_u64(st, 24, 64)
-      )
-    )
-  );
-
 /// Executes read-only zero-libc --workspace-gc-preflight on private 32 KiB mmap buffer.
 effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -4638,7 +4471,7 @@ effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
     let st = mem + 16384 in
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
-    let up = iterate(wgc_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? wgc_selftest() : (
         let p0 = mem + 1024 in

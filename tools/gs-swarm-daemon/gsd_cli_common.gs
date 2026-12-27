@@ -70,3 +70,72 @@ effect(mmap) fn gsd_c_put_u32_be(b:int, off:int, v:int) -> int =
   let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 8) & 255) : 0 in
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
+
+/// Writes a 64-bit little-endian integer into `base` at byte offset `off` using two 32-bit stores.
+effect(mmap) fn gsd_c_put_u64_le(base:int, off:int, v:int) -> int =
+  let l0 = gsd_c_put_u32_le(base, off, v) in
+  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
+  (l0 + l1) & 0;
+
+/// Returns the current monotonic clock timestamp in whole seconds using scratch buffer `mem + 49216`.
+effect(mmap, clock_gettime) fn gsd_c_now_sec(mem:int) -> int =
+  let ts = mem + 49216 in
+  let r = sys_clock_gettime(1, ts) in
+  r == 0 ? gsd_c_get_u64_le(ts, 0) : 0;
+
+/// Writes a 16-bit big-endian integer into buffer `b` at byte offset `off`.
+effect(mmap) fn gsd_c_wr_u16_be(b:int, off:int, v:int) -> int =
+  let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
+  z1 != 999999999 ? 0 : 0;
+
+/// Writes a 64-bit big-endian integer into buffer `b` at byte offset `off` using two 32-bit stores.
+effect(mmap) fn gsd_c_wr_u64_be(b:int, off:int, v:int) -> int =
+  let z0 = gsd_c_put_u32_be(b, off, (v >> 32) & 4294967295) in
+  let z1 = gsd_c_put_u32_be(b, off + 4, v & 4294967295) in
+  (z0 + z1) * 0;
+
+/// Performs one linear-probing step in a 1024-slot OCC table.
+effect(mmap) fn gsd_c_occ_find_step(st:int, idx:int, extra:int) -> int =
+  let found = gsd_c_get_u64_le(st, 24) in
+  found >= 0 ? st :
+  let tbl = gsd_c_get_u64_le(st, 0) in
+  let key = gsd_c_get_u64_le(st, 8) in
+  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 1023 in
+  let slot_off = tbl + probe * 24 in
+  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
+  let w = (cur_k == key || cur_k == 0) ? gsd_c_put_u64_le(st, 24, probe) : 0 in
+  st + ((w + extra) & 0);
+
+/// Folds one tree head hash entry into the running accumulator.
+effect(mmap) fn gsd_c_tree_head_step(st:int, idx:int, extra:int) -> int =
+  let heads = gsd_c_get_u64_le(st, 0) in
+  let acc = gsd_c_get_u64_le(st, 8) in
+  let h = gsd_c_get_u64_le(heads + idx * 8, 0) in
+  let nxt = gsd_c_mix64(acc, h ^ (idx + 1)) in
+  let w = gsd_c_put_u64_le(st, 8, nxt) in
+  st + ((w + extra) & 0);
+
+/// Performs one linear-probing step in a 256-slot lease table.
+effect(mmap) fn gsd_c_lease_find_step(st:int, idx:int, extra:int) -> int =
+  let found = gsd_c_get_u64_le(st, 24) in
+  found >= 0 ? st :
+  let tbl = gsd_c_get_u64_le(st, 0) in
+  let key = gsd_c_get_u64_le(st, 8) in
+  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 255 in
+  let slot_off = tbl + probe * 24 in
+  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
+  let w = (cur_k == key || cur_k == 0) ? gsd_c_put_u64_le(st, 24, probe) : 0 in
+  st + ((w + extra) & 0);
+
+/// Emits one decimal digit into reverse scratch buffer `buf[31 - pos]`.
+effect(mmap) fn gsd_c_emit_digits_step(st:int, idx:int, extra:int) -> int =
+  let v = gsd_c_get_u64_le(st, 0) in
+  let pos = gsd_c_get_u64_le(st, 8) in
+  let buf = gsd_c_get_u64_le(st, 16) in
+  (v == 0 && idx > 0) ? st :
+  let d = v - (v / 10) * 10 in
+  let wb = buf_set_byte(buf, 31 - pos, 48 + d) in
+  let wv = gsd_c_put_u64_le(st, 0, v / 10) in
+  let wp = gsd_c_put_u64_le(st, 8, pos + 1) in
+  st + ((wb + wv + wp + extra) & 0);

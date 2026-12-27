@@ -3453,24 +3453,6 @@ fn wgk_is_pa_access_flag(idx: int) -> int =
    (cli_argv_byte(idx, 13) & 255) == 101 &&
    (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
 
-/// Write default /opt/server-guard/inventory.json (32 bytes).
-effect(mmap) fn wgk_write_default_pa_inv(dst: int) -> int =
-  let _z0 = buf_set_u64(dst, 0, 8243121340625743663) in
-  let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
-  let _z2 = buf_set_u64(dst, 16, 8389754715170746212) in
-  let _z3 = buf_set_u64(dst, 24, 7957705966470394479) in
-  let _z4 = wgk_sb(dst, 32, 0) in
-  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
-
-/// Write default /var/lib/server-guard/state.json (32 bytes).
-effect(mmap) fn wgk_write_default_pa_state(dst: int) -> int =
-  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
-  let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
-  let _z2 = buf_set_u64(dst, 16, 8391102639183590759) in
-  let _z3 = buf_set_u64(dst, 24, 7957705966469084257) in
-  let _z4 = wgk_sb(dst, 32, 0) in
-  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
-
 /// Write default /var/lib/server-guard/access-grants.json (40 bytes).
 effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
@@ -3486,8 +3468,8 @@ effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
 effect(fs_rw) fn wgk_run_pa_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
-  let ilen = wgk_write_default_pa_inv(b) in
-  let slen = wgk_write_default_pa_state(b + 512) in
+  let ilen = wgk_write_default_pg_inv(b) in
+  let slen = wgk_write_default_pg_state(b + 512) in
   let alen = wgk_write_default_pa_access(b + 1024) in
   let t1 = (ilen == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 110 && wgk_ub(b, 32) == 0) ? 1 : 0 in
   let t2 = (slen == 32 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 31) == 110 && wgk_ub(b + 512, 32) == 0) ? 1 : 0 in
@@ -3560,8 +3542,8 @@ effect(fs_rw) fn wgk_run_pa_gate(ac: int) -> int =
   let accp = b + 1024 in
   let rbuf = b + 2048 in
   let st = b + 24576 in
-  let _d0 = wgk_write_default_pa_inv(invp) in
-  let _d1 = wgk_write_default_pa_state(stp) in
+  let _d0 = wgk_write_default_pg_inv(invp) in
+  let _d1 = wgk_write_default_pg_state(stp) in
   let _d2 = wgk_write_default_pa_access(accp) in
   let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
@@ -4223,14 +4205,6 @@ fn wgk_is_ei_cfg_flag(idx: int) -> int =
 fn wgk_is_ei_shl_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 104 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 107 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
 
-/// Write default path /etc/myvpn/topology.json.
-effect(fs_rw) fn wgk_write_default_ei_topo(p: int) -> int =
-  let _w = buf_set_u64(p, 0, 8536974618956948783) +
-  buf_set_u64(p, 8, 7813587502504046192) +
-  buf_set_u64(p, 16, 7957705966470391663) +
-  wgk_sb(p, 24, 0) in
-  24 + (_w & 0);
-
 /// Write default path /opt/cfvpn/reality-server.json.
 effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8531615599568121647) +
@@ -4268,7 +4242,7 @@ effect(fs_rw) fn wgk_write_default_ei_st(p: int) -> int =
 /// Self-test for --emerg-ingress-gate helpers (6/6).
 effect(fs_rw) fn wgk_run_ei_selftest() -> int =
   let b = sys_mmap_rw(4096) in
-  let l1 = wgk_write_default_ei_topo(b) in
+  let l1 = wgk_write_default_ir_topology(b) in
   let l2 = wgk_write_default_ei_cfg(b + 512) in
   let l3 = wgk_write_default_ei_shl(b + 1024) in
   let l4 = wgk_write_default_ei_st(b + 1536) in
@@ -4341,7 +4315,7 @@ effect(fs_rw) fn wgk_run_ei_gate(ac: int) -> int =
   let statep = b + 1536 in
   let st = b + 2048 in
   let rbuf = b + 4096 in
-  let _d0 = wgk_write_default_ei_topo(topop) in
+  let _d0 = wgk_write_default_ir_topology(topop) in
   let _d1 = wgk_write_default_ei_cfg(cfgp) in
   let _d2 = wgk_write_default_ei_shl(shlp) in
   let _d3 = wgk_write_default_ei_st(statep) in
@@ -4661,17 +4635,6 @@ effect(fs_rw) fn wgk_write_default_sgc_scr(p: int) -> int =
   wgk_sb(p, 32, 0) in
   32 + (_w & 0);
 
-/// Write default path /opt/server-storage-gc/policy.yaml.
-effect(fs_rw) fn wgk_write_default_sgc_pol(p: int) -> int =
-  let _w = buf_set_u64(p, 0, 8243121340625743663) +
-  buf_set_u64(p, 8, 8245937480771200374) +
-  buf_set_u64(p, 16, 8083789150947731297) +
-  buf_set_u64(p, 24, 7023696192754773103) +
-  wgk_sb(p, 32, 109) +
-  wgk_sb(p, 33, 108) +
-  wgk_sb(p, 34, 0) in
-  34 + (_w & 0);
-
 /// Write default path /var/lib/server-storage-gc/status.json.
 effect(fs_rw) fn wgk_write_default_sgc_sta(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
@@ -4691,7 +4654,7 @@ effect(fs_rw) fn wgk_write_default_sgc_sta(p: int) -> int =
 effect(fs_rw) fn wgk_run_sgc_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_sgc_scr(b) in
-  let l2 = wgk_write_default_sgc_pol(b + 512) in
+  let l2 = wgk_write_default_dg_pol(b + 512) in
   let l3 = wgk_write_default_sgc_sta(b + 1024) in
   let t1 = (l1 == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 121 && wgk_ub(b, 32) == 0) ? 1 : 0 in
   let t2 = (l2 == 34 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 33) == 108 && wgk_ub(b + 512, 34) == 0) ? 1 : 0 in
@@ -4746,7 +4709,7 @@ effect(fs_rw) fn wgk_run_sgc_gate(ac: int) -> int =
   let rbuf = b + 2048 in
   let st = b + 4096 in
   let _d0 = wgk_write_default_sgc_scr(scrp) in
-  let _d1 = wgk_write_default_sgc_pol(polp) in
+  let _d1 = wgk_write_default_dg_pol(polp) in
   let _d2 = wgk_write_default_sgc_sta(stap) in
   let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {

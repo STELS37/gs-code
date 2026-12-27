@@ -10,11 +10,6 @@ import "gsd_cli_common.gs"
 // Zero dynamic allocations, zero libc, least-privilege auto-seccomp effect(mmap, write, exit_group).
 
 /// Writes a 16-bit integer in big-endian byte order.
-effect(mmap) fn gv_wr_u16_be(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
-  z1 != 999999999 ? 0 : 0;
-
 /// Reads a 16-bit integer in big-endian byte order.
 effect(mmap) fn gv_rd_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
@@ -22,11 +17,6 @@ effect(mmap) fn gv_rd_u16_be(b:int, off:int) -> int =
 
 
 /// Writes a 64-bit integer in big-endian byte order.
-effect(mmap) fn gv_wr_u64_be(b:int, off:int, v:int) -> int =
-  let z0 = gsd_c_put_u32_be(b, off, (v >> 32) & 4294967295) in
-  let z1 = gsd_c_put_u32_be(b, off + 4, v & 4294967295) in
-  (z0 + z1) * 0;
-
 /// Reads a 64-bit integer in big-endian byte order.
 effect(mmap) fn gv_rd_u64_be(b:int, off:int) -> int =
   (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
@@ -61,10 +51,10 @@ fn gv_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
 effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:int, p50:int, p95:int, p99:int) -> int =
   let off = (slot & 7) * 48 in
   let m0 = buf_set_u64(b, off, 1100339237703) & 0 in
-  let w0 = gv_wr_u16_be(b, off + 6, flags) in
+  let w0 = gsd_c_wr_u16_be(b, off + 6, flags) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, 28) + gsd_c_put_u32_be(b, off + 16, rej) in
-  let w2 = gv_wr_u16_be(b, off + 20, qd) + gv_wr_u16_be(b, off + 22, 30) in
-  let w3 = gv_wr_u64_be(b, off + 24, p50) + gv_wr_u64_be(b, off + 32, p95) + gv_wr_u64_be(b, off + 40, p99) in
+  let w2 = gsd_c_wr_u16_be(b, off + 20, qd) + gsd_c_wr_u16_be(b, off + 22, 30) in
+  let w3 = gsd_c_wr_u64_be(b, off + 24, p50) + gsd_c_wr_u64_be(b, off + 32, p95) + gsd_c_wr_u64_be(b, off + 40, p99) in
   off + m0 + (w0 + w1 + w2 + w3) * 0;
 
 // SLA thresholds: p95 <= 25000 ns, p99 <= 50000 ns, qd < 48, rej <= 5, fd_hygiene == 1
@@ -94,9 +84,9 @@ effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:
   let zseq = gsd_c_put_u32_be(b, 1048, seq) in
   let off = 512 + ((seq - 1) & 7) * 32 in
   let m0 = buf_set_u64(b, off, 1100339106631) & 0 in
-  let w0 = gv_wr_u16_be(b, off + 6, ev_type) in
+  let w0 = gsd_c_wr_u16_be(b, off + 6, ev_type) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, tlm_seq) + gsd_c_put_u32_be(b, off + 16, mask) in
-  let w2 = gv_wr_u16_be(b, off + 20, prev_m) + gv_wr_u16_be(b, off + 22, new_m) in
+  let w2 = gsd_c_wr_u16_be(b, off + 20, prev_m) + gsd_c_wr_u16_be(b, off + 22, new_m) in
   let w3 = gsd_c_put_u32_be(b, off + 24, fs) + gsd_c_put_u32_be(b, off + 28, hs) in
   off + m0 + (zseq + w0 + w1 + w2 + w3) * 0;
 

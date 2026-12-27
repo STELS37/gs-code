@@ -16,11 +16,6 @@ import "gsd_cli_common.gs"
 
 
 /// Stores a 64-bit integer into memory in little-endian order.
-effect(mmap) fn gr_put_u64_le(base:int, off:int, v:int) -> int =
-  let l0 = gsd_c_put_u32_le(base, off, v) in
-  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
-  (l0 + l1) & 0;
-
 
 /// Copies one byte between source and destination buffers.
 effect(mmap) fn gr_copy_step(dst:int, i:int, src:int) -> int =
@@ -87,26 +82,15 @@ effect(mmap) fn gr_frame_validate(buf:int, total_len:int) -> int =
   (plen > 4088 || (8 + plen) != total_len) ? (0 - 13) : op;
 
 /// Checks one OCC table slot during key lookup.
-effect(mmap) fn gr_occ_find_step(st:int, idx:int, extra:int) -> int =
-  let found = gsd_c_get_u64_le(st, 24) in
-  found >= 0 ? st :
-  let tbl = gsd_c_get_u64_le(st, 0) in
-  let key = gsd_c_get_u64_le(st, 8) in
-  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 1023 in
-  let slot_off = tbl + probe * 24 in
-  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
-  let w = (cur_k == key || cur_k == 0) ? gr_put_u64_le(st, 24, probe) : 0 in
-  st + ((w + extra) & 0);
-
 /// Searches the OCC table for an existing entry by key.
 effect(mmap) fn gr_occ_find(mem:int, key:int) -> int =
   let st = mem + 49600 in
   let start = (key * 2654435761) & 1023 in
-  let s0 = gr_put_u64_le(st, 0, mem + 512) in
-  let s1 = gr_put_u64_le(st, 8, key) in
-  let s2 = gr_put_u64_le(st, 16, start) in
-  let s3 = gr_put_u64_le(st, 24, 0 - 1) in
-  let run = iterate(gr_occ_find_step, 1024, st + ((s0 + s1 + s2 + s3) & 0), 0) in
+  let s0 = gsd_c_put_u64_le(st, 0, mem + 512) in
+  let s1 = gsd_c_put_u64_le(st, 8, key) in
+  let s2 = gsd_c_put_u64_le(st, 16, start) in
+  let s3 = gsd_c_put_u64_le(st, 24, 0 - 1) in
+  let run = iterate(gsd_c_occ_find_step, 1024, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
 // Packed OCC commit at req: +0 key, +8 expect_ver, +16 lane, +24 payload
@@ -124,83 +108,59 @@ effect(mmap) fn gr_occ_commit(mem:int, req:int) -> int =
   cur_v != expect_ver ? 12 :
   let new_v = cur_v + 1 in
   let lv = (payload << 1) | (lane & 1) in
-  let w0 = gr_put_u64_le(slot_off, 0, key) in
-  let w1 = gr_put_u64_le(slot_off, 8, new_v) in
-  let w2 = gr_put_u64_le(slot_off, 16, lv) in
+  let w0 = gsd_c_put_u64_le(slot_off, 0, key) in
+  let w1 = gsd_c_put_u64_le(slot_off, 8, new_v) in
+  let w2 = gsd_c_put_u64_le(slot_off, 16, lv) in
   let sid = gr_shard_id(key) in
   let q_off = mem + 51200 + sid * 8 in
   let qseq = gsd_c_get_u64_le(q_off, 0) + 1 in
-  let wq = gr_put_u64_le(q_off, 0, qseq) in
+  let wq = gsd_c_put_u64_le(q_off, 0, qseq) in
   let h_off = mem + sid * 8 in
   let prev_h = gsd_c_get_u64_le(h_off, 0) in
   let next_h = gsd_c_mix64(prev_h, gsd_c_mix64(key, gsd_c_mix64(qseq, lv))) in
-  let wh = gr_put_u64_le(h_off, 0, next_h) in
+  let wh = gsd_c_put_u64_le(h_off, 0, next_h) in
   let rc = gsd_c_get_u64_le(mem, 49408) in
   let ro = mem + 40960 + rc * 24 in
-  let rw0 = rc < 200 ? gr_put_u64_le(ro, 0, key) : 0 in
-  let rw1 = rc < 200 ? gr_put_u64_le(ro, 8, new_v) : 0 in
-  let rw2 = rc < 200 ? gr_put_u64_le(ro, 16, lv) : 0 in
-  let rwc = rc < 200 ? gr_put_u64_le(mem, 49408, rc + 1) : 0 in
+  let rw0 = rc < 200 ? gsd_c_put_u64_le(ro, 0, key) : 0 in
+  let rw1 = rc < 200 ? gsd_c_put_u64_le(ro, 8, new_v) : 0 in
+  let rw2 = rc < 200 ? gsd_c_put_u64_le(ro, 16, lv) : 0 in
+  let rwc = rc < 200 ? gsd_c_put_u64_le(mem, 49408, rc + 1) : 0 in
   (w0 + w1 + w2 + wq + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
 /// Inspects one tree entry while locating the current head.
-effect(mmap) fn gr_tree_head_step(st:int, idx:int, extra:int) -> int =
-  let heads = gsd_c_get_u64_le(st, 0) in
-  let acc = gsd_c_get_u64_le(st, 8) in
-  let h = gsd_c_get_u64_le(heads + idx * 8, 0) in
-  let nxt = gsd_c_mix64(acc, h ^ (idx + 1)) in
-  let w = gr_put_u64_le(st, 8, nxt) in
-  st + ((w + extra) & 0);
-
 /// Returns the current head version/digest for a shard tree.
 effect(mmap) fn gr_tree_head(mem:int) -> int =
   let st = mem + 49664 in
-  let s0 = gr_put_u64_le(st, 0, mem) in
-  let s1 = gr_put_u64_le(st, 8, 14695981039346656037) in
-  let run = iterate(gr_tree_head_step, 64, st + ((s0 + s1) & 0), 0) in
+  let s0 = gsd_c_put_u64_le(st, 0, mem) in
+  let s1 = gsd_c_put_u64_le(st, 8, 14695981039346656037) in
+  let run = iterate(gsd_c_tree_head_step, 64, st + ((s0 + s1) & 0), 0) in
   gsd_c_get_u64_le(st, 8) + (run & 0);
 
 // Advisory TTL-lease table (256 slots at mem + 32768)
 /// Checks one lease table slot during lookup.
-effect(mmap) fn gr_lease_find_step(st:int, idx:int, extra:int) -> int =
-  let found = gsd_c_get_u64_le(st, 24) in
-  found >= 0 ? st :
-  let tbl = gsd_c_get_u64_le(st, 0) in
-  let key = gsd_c_get_u64_le(st, 8) in
-  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 255 in
-  let slot_off = tbl + probe * 24 in
-  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
-  let w = (cur_k == key || cur_k == 0) ? gr_put_u64_le(st, 24, probe) : 0 in
-  st + ((w + extra) & 0);
-
 /// Searches the lease table for an active entry by key.
 effect(mmap) fn gr_lease_find(mem:int, key:int) -> int =
   let st = mem + 49728 in
   let start = (key * 40503) & 255 in
-  let s0 = gr_put_u64_le(st, 0, mem + 32768) in
-  let s1 = gr_put_u64_le(st, 8, key) in
-  let s2 = gr_put_u64_le(st, 16, start) in
-  let s3 = gr_put_u64_le(st, 24, 0 - 1) in
-  let run = iterate(gr_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
+  let s0 = gsd_c_put_u64_le(st, 0, mem + 32768) in
+  let s1 = gsd_c_put_u64_le(st, 8, key) in
+  let s2 = gsd_c_put_u64_le(st, 16, start) in
+  let s3 = gsd_c_put_u64_le(st, 24, 0 - 1) in
+  let run = iterate(gsd_c_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
 /// Returns the current monotonic or wall-clock time in seconds.
-effect(mmap, clock_gettime) fn gr_now_sec(mem:int) -> int =
-  let ts = mem + 49216 in
-  let r = sys_clock_gettime(1, ts) in
-  r == 0 ? gsd_c_get_u64_le(ts, 0) : 0;
-
 // subop: 1=acquire, 2=renew (2=WRONG_OWNER_REJECT on owner mismatch), 3=check (lazy expiry)
 /// Acquires, renews, or validates a lease execution request.
 effect(mmap, clock_gettime) fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
-  let now = gr_now_sec(mem) in
+  let now = gsd_c_now_sec(mem) in
   let slot = gr_lease_find(mem, key) in
   slot < 0 ? 5 :
   let off = mem + 32768 + slot * 24 in
   subop == 1 ? (
-    let w0 = gr_put_u64_le(off, 0, key) in
-    let w1 = gr_put_u64_le(off, 8, owner) in
-    let w2 = gr_put_u64_le(off, 16, now + arg) in
+    let w0 = gsd_c_put_u64_le(off, 0, key) in
+    let w1 = gsd_c_put_u64_le(off, 8, owner) in
+    let w2 = gsd_c_put_u64_le(off, 16, now + arg) in
     1 + ((w0 + w1 + w2) & 0)
   ) :
   subop == 2 ? (
@@ -208,7 +168,7 @@ effect(mmap, clock_gettime) fn gr_lease_exec(mem:int, subop:int, key:int, owner:
     let cur_o = gsd_c_get_u64_le(off, 8) in
     cur_k != key ? 5 :
     cur_o != owner ? 2 :
-    let w2 = gr_put_u64_le(off, 16, now + arg) in
+    let w2 = gsd_c_put_u64_le(off, 16, now + arg) in
     1 + (w2 & 0)
   ) :
   subop == 3 ? (
@@ -239,8 +199,8 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
   op == 1 ? (
     let ep = gsd_c_get_u64_le(mem, 49416) in
     let th = gr_tree_head(mem) in
-    let w0 = gr_put_u64_le(rpay, 0, ep) in
-    let w1 = gr_put_u64_le(rpay, 8, th) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, ep) in
+    let w1 = gsd_c_put_u64_le(rpay, 8, th) in
     gr_frame_encode(resp_buf, 1, rpay + ((w0 + w1) & 0), 16)
   ) :
   op == 2 ? (
@@ -250,8 +210,8 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
     let cur_k = slot < 0 ? 0 : gsd_c_get_u64_le(mem + 512 + slot * 24, 0) in
     let present = cur_k == key ? 1 : 0 in
     let ver = present == 1 ? gsd_c_get_u64_le(mem + 512 + slot * 24, 8) : 0 in
-    let w0 = gr_put_u64_le(rpay, 0, present) in
-    let w1 = gr_put_u64_le(rpay, 8, ver) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, present) in
+    let w1 = gsd_c_put_u64_le(rpay, 8, ver) in
     gr_frame_encode(resp_buf, 2, rpay + ((w0 + w1) & 0), 16)
   ) :
   op == 3 ? (
@@ -261,18 +221,18 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
     let cur_k = slot < 0 ? 0 : gsd_c_get_u64_le(mem + 512 + slot * 24, 0) in
     let lv = cur_k == key ? gsd_c_get_u64_le(mem + 512 + slot * 24, 16) : 0 in
     let val = (lv >> 1) ^ (lv & 1) in
-    let w0 = gr_put_u64_le(rpay, 0, val) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, val) in
     gr_frame_encode(resp_buf, 3, rpay + (w0 & 0), 8)
   ) :
   op == 4 ? (
     let agg = (plen < 0 || plen > 256) ? (0 - 1) : iterate(gr_agg_step, plen, 0, p) in
-    let w0 = gr_put_u64_le(rpay, 0, agg) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, agg) in
     gr_frame_encode(resp_buf, 4, rpay + (w0 & 0), 8)
   ) :
   op == 5 ? (
     plen != 32 ? (0 - 20) :
     let rc = gr_occ_commit(mem, p) in
-    let w0 = gr_put_u64_le(rpay, 0, rc) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, rc) in
     gr_frame_encode(resp_buf, 5, rpay + (w0 & 0), 8)
   ) :
   op == 6 ? (
@@ -282,12 +242,12 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
     let owner = gsd_c_get_u64_le(p, 16) in
     let arg = gsd_c_get_u64_le(p, 24) in
     let lr = gr_lease_exec(mem, subop, key, owner, arg) in
-    let w0 = gr_put_u64_le(rpay, 0, lr) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, lr) in
     gr_frame_encode(resp_buf, 6, rpay + (w0 & 0), 8)
   ) :
   op == 7 ? (
     let th = gr_tree_head(mem) in
-    let w0 = gr_put_u64_le(rpay, 0, th) in
+    let w0 = gsd_c_put_u64_le(rpay, 0, th) in
     gr_frame_encode(resp_buf, 7, rpay + (w0 & 0), 8)
   ) : (0 - 12);
 
@@ -297,8 +257,8 @@ effect(mmap) fn gr_batch_begin(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem + 53248, mem) in
   let c1 = iterate(gr_copy_step, 512, mem + 51712, mem + 51200) in
   let c2 = iterate(gr_copy_step, 24576, mem + 53760, mem + 512) in
-  let s0 = gr_put_u64_le(mem, 49432, gsd_c_get_u64_le(mem, 49408)) in
-  let s1 = gr_put_u64_le(mem, 49424, 0) in
+  let s0 = gsd_c_put_u64_le(mem, 49432, gsd_c_get_u64_le(mem, 49408)) in
+  let s1 = gsd_c_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
 
 /// Reverts staged mutations from an aborted RPC batch.
@@ -306,8 +266,8 @@ effect(mmap) fn gr_batch_rollback(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem, mem + 53248) in
   let c1 = iterate(gr_copy_step, 512, mem + 51200, mem + 51712) in
   let c2 = iterate(gr_copy_step, 24576, mem + 512, mem + 53760) in
-  let s0 = gr_put_u64_le(mem, 49408, gsd_c_get_u64_le(mem, 49432)) in
-  let s1 = gr_put_u64_le(mem, 49424, 0) in
+  let s0 = gsd_c_put_u64_le(mem, 49408, gsd_c_get_u64_le(mem, 49432)) in
+  let s1 = gsd_c_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
 
 /// Persists a committed batch state to the target path.
@@ -330,9 +290,9 @@ effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
   let p = mem + 49152 in
   let wp = gr_write_path(p) in
   let hdr = mem + 49504 in
-  let h0 = gr_put_u64_le(hdr, 0, ep) in
-  let h1 = gr_put_u64_le(hdr, 8, prev_h) in
-  let h2 = gr_put_u64_le(hdr, 16, chain_th) in
+  let h0 = gsd_c_put_u64_le(hdr, 0, ep) in
+  let h1 = gsd_c_put_u64_le(hdr, 8, prev_h) in
+  let h2 = gsd_c_put_u64_le(hdr, 16, chain_th) in
   let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? 0 :
   let w0 = sys_write(fd, hdr, 24) in
@@ -340,10 +300,10 @@ effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
   let w1 = sys_write(fd, mem + 40960, nbytes) in
   let fs = sys_fsync(fd + ((w0 + w1) & 0)) in
   let cl = sys_close(fd + (fs & 0)) in
-  let sp0 = gr_put_u64_le(mem, 49456, prev_h) in
-  let se = gr_put_u64_le(mem, 49416, ep) in
-  let sh = gr_put_u64_le(mem, 49448, chain_th) in
-  let sp = gr_put_u64_le(mem, 49424, 0) in
+  let sp0 = gsd_c_put_u64_le(mem, 49456, prev_h) in
+  let se = gsd_c_put_u64_le(mem, 49416, ep) in
+  let sh = gsd_c_put_u64_le(mem, 49448, chain_th) in
+  let sp = gsd_c_put_u64_le(mem, 49424, 0) in
   (w0 == 24 && w1 == nbytes ? 1 : 0) + ((wp + h0 + h1 + h2 + cl + sp0 + se + sh + sp) & 0);
 
 // 64 disjoint-shard commits via GSD1 op=5
@@ -351,23 +311,23 @@ effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
 effect(mmap, clock_gettime) fn gr_batch64_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_c_get_u64_le(st, 0) in
   let pay = mem + 50256 in
-  let w0 = gr_put_u64_le(pay, 0, idx + 1) in
-  let w1 = gr_put_u64_le(pay, 8, 0) in
-  let w2 = gr_put_u64_le(pay, 16, idx & 1) in
-  let w3 = gr_put_u64_le(pay, 24, 500 + idx * 13) in
+  let w0 = gsd_c_put_u64_le(pay, 0, idx + 1) in
+  let w1 = gsd_c_put_u64_le(pay, 8, 0) in
+  let w2 = gsd_c_put_u64_le(pay, 16, idx & 1) in
+  let w3 = gsd_c_put_u64_le(pay, 24, 500 + idx * 13) in
   let flen = gr_frame_encode(mem + 81920, 5, pay + ((w0 + w1 + w2 + w3) & 0), 32) in
   let rlen = gr_rpc_dispatch(mem, mem + 81920, flen, mem + 86016) in
   let rc = rlen == 16 ? gsd_c_get_u64_le(mem + 86016, 8) : 99 in
   let retries = gsd_c_get_u64_le(st, 8) in
-  let ur = rc != 0 ? gr_put_u64_le(st, 8, retries + 1) : 0 in
+  let ur = rc != 0 ? gsd_c_put_u64_le(st, 8, retries + 1) : 0 in
   st + ((ur + extra) & 0);
 
 // Real TCP loopback handshake on 127.0.0.1:19474 (port bytes: 76, 18)
 /// Performs the loopback TCP handshake for RPC batch verification.
 effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
   let sa = mem + 49248 in
-  let z0 = gr_put_u64_le(sa, 0, 0) in
-  let z1 = gr_put_u64_le(sa, 8, 0) in
+  let z0 = gsd_c_put_u64_le(sa, 0, 0) in
+  let z1 = gsd_c_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
   let a0 = gsd_c_pack8(sa, 2, 8327756, 3) in
   let a3 = buf_set_byte(sa, 7, 1) in
@@ -382,25 +342,14 @@ effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
   (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
 /// Extracts one reversed decimal digit during u64 formatting.
-effect(mmap) fn gr_emit_digits_step(st:int, idx:int, extra:int) -> int =
-  let v = gsd_c_get_u64_le(st, 0) in
-  let pos = gsd_c_get_u64_le(st, 8) in
-  let buf = gsd_c_get_u64_le(st, 16) in
-  (v == 0 && idx > 0) ? st :
-  let d = v - (v / 10) * 10 in
-  let wb = buf_set_byte(buf, 31 - pos, 48 + d) in
-  let wv = gr_put_u64_le(st, 0, v / 10) in
-  let wp = gr_put_u64_le(st, 8, pos + 1) in
-  st + ((wb + wv + wp + extra) & 0);
-
 /// Formats and writes a 64-bit unsigned integer followed by newline.
 effect(mmap, write) fn gr_emit_u64_nl(mem:int, val:int) -> int =
   let st = mem + 50048 in
   let buf = mem + 50112 in
-  let s0 = gr_put_u64_le(st, 0, val) in
-  let s1 = gr_put_u64_le(st, 8, 0) in
-  let s2 = gr_put_u64_le(st, 16, buf) in
-  let run = iterate(gr_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
+  let s0 = gsd_c_put_u64_le(st, 0, val) in
+  let s1 = gsd_c_put_u64_le(st, 8, 0) in
+  let s2 = gsd_c_put_u64_le(st, 16, buf) in
+  let run = iterate(gsd_c_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
   let len = gsd_c_get_u64_le(st, 8) in
   let nl = buf_set_byte(buf, 32, 10) in
   let w1 = sys_write(1, buf + (32 - len), len) in
@@ -438,10 +387,10 @@ effect(mmap) fn gr_sb_tx(mem:int, idx:int) -> int = mem + 98304 + (idx << 5);
 /// Initializes one slot in the sandbox bisection table.
 effect(mmap) fn gr_sb_init_step(acc:int, i:int, mem:int) -> int =
   let tp = gr_sb_tx(mem, i) in
-  let w0 = gr_put_u64_le(tp, 0, 100 + i) in
-  let w1 = gr_put_u64_le(tp, 8, i & 7) in
-  let w2 = gr_put_u64_le(tp, 16, 0) in
-  let w3 = gr_put_u64_le(tp, 24, 0) in
+  let w0 = gsd_c_put_u64_le(tp, 0, 100 + i) in
+  let w1 = gsd_c_put_u64_le(tp, 8, i & 7) in
+  let w2 = gsd_c_put_u64_le(tp, 16, 0) in
+  let w3 = gsd_c_put_u64_le(tp, 24, 0) in
   acc + ((w0 + w1 + w2 + w3) & 0) + 1;
 
 /// Probes one transaction step during sandbox verification.
@@ -455,10 +404,10 @@ effect(mmap) fn gr_sb_probe_step(acc:int, off:int, ctx:int) -> int =
 /// Runs the sandbox probe across a transaction range.
 effect(mmap) fn gr_sb_probe(mem:int, lo:int, len:int) -> int =
   let pr = gsd_c_get_u64_le(mem, 100352) in
-  let wp = gr_put_u64_le(mem, 100352, pr + 1) in
+  let wp = gsd_c_put_u64_le(mem, 100352, pr + 1) in
   let ctx = mem + 100400 in
-  let w0 = gr_put_u64_le(ctx, 0, mem) in
-  let w1 = gr_put_u64_le(ctx, 8, lo) in
+  let w0 = gsd_c_put_u64_le(ctx, 0, mem) in
+  let w1 = gsd_c_put_u64_le(ctx, 8, lo) in
   iterate(gr_sb_probe_step, len, 0, ctx + ((wp + w0 + w1) & 0));
 
 /// Executes one bisection step isolating a failing transaction.
@@ -467,28 +416,28 @@ effect(mmap) fn gr_sb_bisect_step(acc:int, step:int, mem:int) -> int =
   (let lo = gsd_c_get_u64_le(mem, 100368) in
    let hi = gsd_c_get_u64_le(mem, 100376) in
    hi - lo <= 1 ?
-     (let wi = gr_put_u64_le(gr_sb_tx(mem, lo), 16, 2) in
-      let wd = gr_put_u64_le(mem, 100384, 1) in
+     (let wi = gsd_c_put_u64_le(gr_sb_tx(mem, lo), 16, 2) in
+      let wd = gsd_c_put_u64_le(mem, 100384, 1) in
       lo + ((wi + wd) & 0)) :
      (let mid = (lo + hi) >> 1 in
       gr_sb_probe(mem, lo, mid - lo) == 1 ?
-        (let wh = gr_put_u64_le(mem, 100376, mid) in acc + (wh & 0)) :
-        (let wl = gr_put_u64_le(mem, 100368, mid) in acc + (wl & 0))));
+        (let wh = gsd_c_put_u64_le(mem, 100376, mid) in acc + (wh & 0)) :
+        (let wl = gsd_c_put_u64_le(mem, 100368, mid) in acc + (wl & 0))));
 
 /// Applies one commit step during sandbox self-test.
 effect(mmap) fn gr_sb_commit_step(acc:int, i:int, mem:int) -> int =
   let tp = gr_sb_tx(mem, i) in
   gsd_c_get_u64_le(tp, 16) == 0 ?
-    (let w = gr_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
+    (let w = gsd_c_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
 
 /// Runs the built-in sandbox bisection self-tests.
 effect(mmap) fn gr_sb_selftest(mem:int) -> int =
-  let wp = gr_put_u64_le(mem, 100352, 0) in
-  let wl = gr_put_u64_le(mem, 100368, 0) in
-  let wh = gr_put_u64_le(mem, 100376, 64) in
-  let wd = gr_put_u64_le(mem, 100384, 0) in
+  let wp = gsd_c_put_u64_le(mem, 100352, 0) in
+  let wl = gsd_c_put_u64_le(mem, 100368, 0) in
+  let wh = gsd_c_put_u64_le(mem, 100376, 64) in
+  let wd = gsd_c_put_u64_le(mem, 100384, 0) in
   let ini = iterate(gr_sb_init_step, 64, 0, mem + ((wp + wl + wh + wd) & 0)) in
-  let pz = gr_put_u64_le(gr_sb_tx(mem + (ini & 0), 41), 24, 1) in
+  let pz = gsd_c_put_u64_le(gr_sb_tx(mem + (ini & 0), 41), 24, 1) in
   let iso = iterate(gr_sb_bisect_step, 12, -1, mem + (pz & 0)) in
   let probes = gsd_c_get_u64_le(mem, 100352) in
   let com = iterate(gr_sb_commit_step, 64, 0, mem) in
@@ -510,11 +459,11 @@ effect(mmap) fn gr_pc_slot(mem:int, key:int) -> int =
 effect(mmap) fn gr_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> int =
   let k = gr_pc_key(sym, ep, deps) in
   let sp = gr_pc_slot(mem, k) in
-  let w0 = gr_put_u64_le(sp, 0, 1) in
-  let w1 = gr_put_u64_le(sp, 8, k) in
-  let w2 = gr_put_u64_le(sp, 16, ep) in
-  let w3 = gr_put_u64_le(sp, 24, verdict) in
-  let w4 = gr_put_u64_le(sp, 32, gr_pc_proof(k, verdict)) in
+  let w0 = gsd_c_put_u64_le(sp, 0, 1) in
+  let w1 = gsd_c_put_u64_le(sp, 8, k) in
+  let w2 = gsd_c_put_u64_le(sp, 16, ep) in
+  let w3 = gsd_c_put_u64_le(sp, 24, verdict) in
+  let w4 = gsd_c_put_u64_le(sp, 32, gr_pc_proof(k, verdict)) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 // 0=HIT_PASS, 1=MISS, 2=TAMPER_REJECT
@@ -534,7 +483,7 @@ effect(mmap) fn gr_pc_selftest(mem:int) -> int =
   let hit = gr_pc_lookup(mem + (s0 & 0), 77, 3, 555) in
   let miss_ep = gr_pc_lookup(mem, 77, 4, 555) in
   let sp = gr_pc_slot(mem, gr_pc_key(77, 3, 555)) in
-  let tf = gr_put_u64_le(sp, 32, gsd_c_get_u64_le(sp, 32) ^ 1) in
+  let tf = gsd_c_put_u64_le(sp, 32, gsd_c_get_u64_le(sp, 32) ^ 1) in
   let bad = gr_pc_lookup(mem + (tf & 0), 77, 3, 555) in
   (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
 
@@ -554,8 +503,8 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   // 2. Micro-batch #1: 64 disjoint-shard commits via GSD1 op=5 + chained epoch flush
   let bb1 = gr_batch_begin(mem) in
   let st = mem + 49792 in
-  let s0 = gr_put_u64_le(st, 0, mem) in
-  let s1 = gr_put_u64_le(st, 8, 0) in
+  let s0 = gsd_c_put_u64_le(st, 0, mem) in
+  let s1 = gsd_c_put_u64_le(st, 8, 0) in
   let run = iterate(gr_batch64_step, 64, st + ((s0 + s1) & 0), 0) in
   let rtr = gsd_c_get_u64_le(st, 8) in
   let fl = gr_batch_flush(mem) in
@@ -566,11 +515,11 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   let fc = gr_frame_encode(req, 1, pay, 0) in
   let rc_len = gr_rpc_dispatch(mem, req, fc, resp) in
   let ctx_ok = (rc_len == 24 && gsd_c_get_u64_le(resp, 8) == 1 && gsd_c_get_u64_le(resp, 16) == th_after_b1) ? 1 : 0 in
-  let hk0 = gr_put_u64_le(pay, 0, 1) in
+  let hk0 = gsd_c_put_u64_le(pay, 0, 1) in
   let fh1 = gr_frame_encode(req, 2, pay + (hk0 & 0), 8) in
   let rh1 = gr_rpc_dispatch(mem, req, fh1, resp) in
   let h1_ok = (rh1 == 24 && gsd_c_get_u64_le(resp, 8) == 1 && gsd_c_get_u64_le(resp, 16) == 1) ? 1 : 0 in
-  let hk2 = gr_put_u64_le(pay, 0, 999) in
+  let hk2 = gsd_c_put_u64_le(pay, 0, 999) in
   let fh2 = gr_frame_encode(req, 2, pay + (hk2 & 0), 8) in
   let rh2 = gr_rpc_dispatch(mem, req, fh2, resp) in
   let h2_ok = (rh2 == 24 && gsd_c_get_u64_le(resp, 8) == 0) ? 1 : 0 in
@@ -581,17 +530,17 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   // 4. Micro-batch #2: commit valid tx (key 200), hit OCC conflict (key 1, expect_ver=0) -> atomic rollback (incl. queue_seq)!
   let q_before = gsd_c_get_u64_le(mem, 51200 + gr_shard_id(200) * 8) in
   let bb2 = gr_batch_begin(mem) in
-  let v0 = gr_put_u64_le(pay, 0, 200) in
-  let v1 = gr_put_u64_le(pay, 8, 0) in
-  let v2 = gr_put_u64_le(pay, 16, 0) in
-  let v3 = gr_put_u64_le(pay, 24, 777) in
+  let v0 = gsd_c_put_u64_le(pay, 0, 200) in
+  let v1 = gsd_c_put_u64_le(pay, 8, 0) in
+  let v2 = gsd_c_put_u64_le(pay, 16, 0) in
+  let v3 = gsd_c_put_u64_le(pay, 24, 777) in
   let fv = gr_frame_encode(req, 5, pay + ((v0 + v1 + v2 + v3) & 0), 32) in
   let rv = gr_rpc_dispatch(mem, req, fv, resp) in
   let v_rc = rv == 16 ? gsd_c_get_u64_le(resp, 8) : 99 in
-  let k0 = gr_put_u64_le(pay, 0, 1) in
-  let k1 = gr_put_u64_le(pay, 8, 0) in
-  let k2 = gr_put_u64_le(pay, 16, 0) in
-  let k3 = gr_put_u64_le(pay, 24, 999) in
+  let k0 = gsd_c_put_u64_le(pay, 0, 1) in
+  let k1 = gsd_c_put_u64_le(pay, 8, 0) in
+  let k2 = gsd_c_put_u64_le(pay, 16, 0) in
+  let k3 = gsd_c_put_u64_le(pay, 24, 999) in
   let fk = gr_frame_encode(req, 5, pay + ((k0 + k1 + k2 + k3) & 0), 32) in
   let rk = gr_rpc_dispatch(mem, req, fk, resp) in
   let con = rk == 16 ? gsd_c_get_u64_le(resp, 8) : 99 in
@@ -601,29 +550,29 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   let ep_after_rbk = gsd_c_get_u64_le(mem, 49416) in
   let rbk_ok = (th_after_rbk == th_after_b1 && ep_after_rbk == ep_after_b1 && q_after == q_before && gsd_c_get_u64_le(mem, 49408) == 64) ? 1 : 0 in
   // 5. Advisory TTL-lease acquire(1) -> wrong-owner renew reject(2) -> owner renew(1) -> check active(+90) / expired(+200) via op=6
-  let l0 = gr_put_u64_le(pay, 0, 1) in
-  let l1 = gr_put_u64_le(pay, 8, 77) in
-  let l2 = gr_put_u64_le(pay, 16, 9) in
-  let l3 = gr_put_u64_le(pay, 24, 60) in
+  let l0 = gsd_c_put_u64_le(pay, 0, 1) in
+  let l1 = gsd_c_put_u64_le(pay, 8, 77) in
+  let l2 = gsd_c_put_u64_le(pay, 16, 9) in
+  let l3 = gsd_c_put_u64_le(pay, 24, 60) in
   let fl1 = gr_frame_encode(req, 6, pay + ((l0 + l1 + l2 + l3) & 0), 32) in
   let rl1 = gr_rpc_dispatch(mem, req, fl1, resp) in
   let lac = rl1 == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
-  let lw0 = gr_put_u64_le(pay, 0, 2) in
-  let lw1 = gr_put_u64_le(pay, 16, 99) in
+  let lw0 = gsd_c_put_u64_le(pay, 0, 2) in
+  let lw1 = gsd_c_put_u64_le(pay, 16, 99) in
   let flw = gr_frame_encode(req, 6, pay + ((lw0 + lw1) & 0), 32) in
   let rlw = gr_rpc_dispatch(mem, req, flw, resp) in
   let own_rej = rlw == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
-  let l4 = gr_put_u64_le(pay, 16, 9) in
-  let l5 = gr_put_u64_le(pay, 24, 120) in
+  let l4 = gsd_c_put_u64_le(pay, 16, 9) in
+  let l5 = gsd_c_put_u64_le(pay, 24, 120) in
   let fl2 = gr_frame_encode(req, 6, pay + ((l4 + l5) & 0), 32) in
   let rl2 = gr_rpc_dispatch(mem, req, fl2, resp) in
   let lrn = rl2 == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
-  let l6 = gr_put_u64_le(pay, 0, 3) in
-  let l7 = gr_put_u64_le(pay, 24, 90) in
+  let l6 = gsd_c_put_u64_le(pay, 0, 3) in
+  let l7 = gsd_c_put_u64_le(pay, 24, 90) in
   let fl3 = gr_frame_encode(req, 6, pay + ((l6 + l7) & 0), 32) in
   let rl3 = gr_rpc_dispatch(mem, req, fl3, resp) in
   let lck_ok = rl3 == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
-  let l8 = gr_put_u64_le(pay, 24, 200) in
+  let l8 = gsd_c_put_u64_le(pay, 24, 200) in
   let fl4 = gr_frame_encode(req, 6, pay + (l8 & 0), 32) in
   let rl4 = gr_rpc_dispatch(mem, req, fl4, resp) in
   let lex = rl4 == 16 ? gsd_c_get_u64_le(resp, 8) : 1 in

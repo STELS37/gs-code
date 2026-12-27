@@ -7,11 +7,6 @@ import "gsd_cli_common.gs"
 // verifies exact framing, EAGAIN/EOF draining, monotonic latency percentiles, and zero FD leaks (active == 0 && rem == 0).
 
 /// Writes a 16-bit integer v in big-endian byte order to buffer b at offset off.
-effect(mmap) fn gr_wr_u16_be(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
-  z1 != 999999999 ? 0 : 0;
-
 /// Reads a 16-bit big-endian integer from buffer b at offset off.
 effect(mmap) fn gr_rd_u16_be(b:int, off:int) -> int = ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
@@ -213,7 +208,7 @@ effect(mmap) fn gr_magic_ok(b:int, off:int) -> int =
 /// Encodes an RPC frame header (magic, op, lane, plen) into buffer b at offset off.
 effect(mmap) fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
   let z0 = buf_set_u64(b, off, 826561351 | ((op & 255) << 32) | ((lane & 255) << 40)) & 0 in
-  let z6 = gr_wr_u16_be(b, off + 6, plen) in
+  let z6 = gsd_c_wr_u16_be(b, off + 6, plen) in
   8 + plen + z0 + z6 * 0;
 
 /// Dispatches a decoded RPC request from rx_off and writes its response to tx_off.
@@ -442,11 +437,6 @@ fn gr_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
 
 // ---- Bounded GST1 telemetry percentile export ring (8 x 48B @ slab 30720..31103, zero alloc) ----
 /// Writes a 64-bit integer v in big-endian byte order to buffer b at offset off.
-effect(mmap) fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
-  let z0 = gsd_c_put_u32_be(b, off, (v >> 32) & 4294967295) in
-  let z1 = gsd_c_put_u32_be(b, off + 4, v & 4294967295) in
-  (z0 + z1) * 0;
-
 /// Reads a 64-bit big-endian integer from buffer b at offset off.
 effect(mmap) fn gr_rd_u64_be(b:int, off:int) -> int = (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
 
@@ -464,10 +454,10 @@ effect(mmap) fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -
   let fdh = (qd == 0 && eofs == vok) ? 1 : 0 in
   let flags = (fdh & 1) | ((mode == 1 ? 1 : 0) << 1) in
   let m0 = buf_set_u64(b, off, 1100339237703) & 0 in
-  let w0 = gr_wr_u16_be(b, off + 6, flags) in
+  let w0 = gsd_c_wr_u16_be(b, off + 6, flags) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, ok_rpc) + gsd_c_put_u32_be(b, off + 16, bad_rpc) in
-  let w2 = gr_wr_u16_be(b, off + 20, qd) + gr_wr_u16_be(b, off + 22, pk) in
-  let w3 = gr_wr_u64_be(b, off + 24, p50) + gr_wr_u64_be(b, off + 32, p95) + gr_wr_u64_be(b, off + 40, p99) in
+  let w2 = gsd_c_wr_u16_be(b, off + 20, qd) + gsd_c_wr_u16_be(b, off + 22, pk) in
+  let w3 = gsd_c_wr_u64_be(b, off + 24, p50) + gsd_c_wr_u64_be(b, off + 32, p95) + gsd_c_wr_u64_be(b, off + 40, p99) in
   off + m0 + (zseq + w0 + w1 + w2 + w3) * 0;
 
 /// Validates the encoded telemetry frame magic and integrity in buffer b at off.

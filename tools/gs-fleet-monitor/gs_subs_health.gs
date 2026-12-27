@@ -5427,26 +5427,7 @@ fn sh_tsn_lit_p1(d:int) -> int =
   49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
 
 effect(mmap)
-/// Writes script_bytes label (u64-packed).
-fn sh_tsn_lit_sb(d:int) -> int =
-  let _p0 = sh_set(d, 0, 6878246129094587168) in
-  let _p1 = sh_wb(d, 8, 98) in
-  let _p2 = sh_wb(d, 9, 121) in
-  let _p3 = sh_wb(d, 10, 116) in
-  let _p4 = sh_wb(d, 11, 101) in
-  let _p5 = sh_wb(d, 12, 115) in
-  let _p6 = sh_wb(d, 13, 61) in
-  14 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
-
 effect(mmap)
-/// Writes ok label (u64-packed).
-fn sh_tsn_lit_ok(d:int) -> int =
-  let _p0 = sh_wb(d, 0, 32) in
-  let _p1 = sh_wb(d, 1, 111) in
-  let _p2 = sh_wb(d, 2, 107) in
-  let _p3 = sh_wb(d, 3, 61) in
-  4 + ((_p0 | _p1 | _p2 | _p3) & 0);
-
 effect(mmap)
 /// Formats single-line output for --tmp-sanitize-preflight.
 fn sh_tsn_fmt_line(out:int, tmp:int, s_i:int) -> int =
@@ -5454,9 +5435,9 @@ fn sh_tsn_fmt_line(out:int, tmp:int, s_i:int) -> int =
   let s_sz = sh_get(s_i, 8) in
   let o1 = sh_rr_append_bytes(out, 0, 1900, tmp, sh_tsn_lit_p1(tmp)) in
   let o2 = sh_rr_append_ch(out, o1, 1900, 48 + s_ok) in
-  let o3 = sh_rr_append_bytes(out, o2, 1900, tmp, sh_tsn_lit_sb(tmp)) in
+  let o3 = sh_rr_append_bytes(out, o2, 1900, tmp, sh_orb_lit_sb(tmp)) in
   let o4 = sh_rpc_append_u64(out, o3, tmp, s_sz) in
-  let o5 = sh_rr_append_bytes(out, o4, 1900, tmp, sh_tsn_lit_ok(tmp)) in
+  let o5 = sh_rr_append_bytes(out, o4, 1900, tmp, sh_orb_lit_ok(tmp)) in
   let o6 = sh_rr_append_ch(out, o5, 1900, 48 + s_ok) in
   sh_rr_append_ch(out, o6, 1900, 10);
 
@@ -5474,31 +5455,11 @@ fn sh_tsn_run(mem:int) -> int =
   rc + ((_r1 + uw) & 0);
 
 effect(mmap)
-/// Steps strict CLI parser for --tmp-sanitize-preflight (fail-closed rc=64).
-fn sh_tsn_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
-  let bad = (acc >> 32) & 1 in
-  let seen = (acc >> 16) & 3 in
-  let idx = acc & 65535 in
-  (bad == 1 || idx >= argc) ? acc : (
-    let tmp = mem + 967168 in
-    let al = sh_argv_copy(idx, tmp) in
-    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (
-      (seen & 1) != 0 ? ((1 << 32) | (seen << 16) | idx) : (((seen | 1) << 16) | (idx + 1))
-    ) : (
-      sh_dgc_is_scr_flag(tmp, al) == 1 ? (
-        (idx + 1 >= argc || (seen & 2) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
-          let pl = sh_argv_copy(idx + 1, mem + 960000) in
-          sh_oph_path_safe(mem + 960000, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 960000, pl, 0) in (((seen | 2) << 16) | (idx + 2)) + (_z & 0))
-        )
-      ) : ((1 << 32) | (seen << 16) | idx)
-    )
-  );
-
 effect(openat, read, write, close, mmap)
 /// Parses --tmp-sanitize-preflight [--dry-run] [--script <p>] (fail-closed rc=64).
 fn sh_tsn_cli(mem:int, argc:int) -> int =
   let _u1 = sh_tsn_lit_def_scr(mem + 960000) in
-  let acc = iterate(sh_tsn_cli_step, 8, 2, mem, argc) in
+  let acc = iterate(sh_orb_cli_step, 8, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_tsn_run(mem) + (_u1 & 0));
 
 effect(mmap, write)
