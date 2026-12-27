@@ -28,7 +28,7 @@ fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 effect(mmap)
 /// Implements wr64 ret.
 fn wr64_ret(b:int, v:int) -> int =
-  let n = bslice_put_u64_le_ret(b, 0, v) in
+  let n = buf_set_u64(b, 0, v) in
   n >= 0 ? b : b;
 
 effect(write, mmap)
@@ -196,15 +196,15 @@ fn write_ehdr_arch(b:int, e_machine:int) -> int =
   let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
           pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
           bslice_put_u16_le_cur(b, 16, 2) + bslice_put_u16_le_cur(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
-          bslice_put_u64_le_ret(b, 24, 4194432) + bslice_put_u64_le_ret(b, 32, 64) + bslice_put_u64_le_ret(b, 40, 0) +
+          buf_set_u64(b, 24, 4194432) + buf_set_u64(b, 32, 64) + buf_set_u64(b, 40, 0) +
           bslice_put_u32_le_ret(b, 48, 0) + bslice_put_u16_le_cur(b, 52, 64) + bslice_put_u16_le_cur(b, 54, 56) + bslice_put_u16_le_cur(b, 56, 1) in
   s >= 0 ? 64 : 64;
 
 /// Writes phdr.
 fn write_phdr(b:int, total_sz:int) -> int =
   let s = bslice_put_u32_le_ret(b, 64, 1) + bslice_put_u32_le_ret(b, 68, 5) +
-          bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 4194304) + bslice_put_u64_le_ret(b, 88, 4194304) +
-          bslice_put_u64_le_ret(b, 96, total_sz) + bslice_put_u64_le_ret(b, 104, total_sz) + bslice_put_u64_le_ret(b, 112, 4096) in
+          buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 4194304) + buf_set_u64(b, 88, 4194304) +
+          buf_set_u64(b, 96, total_sz) + buf_set_u64(b, 104, total_sz) + buf_set_u64(b, 112, 4096) in
   s >= 0 ? 120 : 120;
 
 // x86_64 startup stub: prctl(NO_NEW_PRIVS, 1) + prctl(SET_SECCOMP, FILTER, &prog@0x100)
@@ -281,7 +281,7 @@ fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> i
   let em = arch == 0 ? 62 : 183 in
   let body_ok = arch == 0 ? (write_x64_stub(b) + write_x64_body(b, probe)) : write_a64_multifn(b, probe) in
   let s = write_ehdr_arch(b, em) + write_phdr(b, total_sz) + body_ok +
-          bslice_put_u16_le_cur(b, 256, n_insns) + bslice_put_u64_le_ret(b, 264, 4194576) +
+          bslice_put_u16_le_cur(b, 256, n_insns) + buf_set_u64(b, 264, 4194576) +
           build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
@@ -343,7 +343,7 @@ fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let pay1 = bslice_put_u32_le_ret(b, p_end + 4, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
   let pay2 = bslice_put_u32_le_ret(b, p_end + 8, 3556769793) in
   let s = write_ehdr_arch(b, 183) + write_phdr(b, total_sz) + pay0 + pay1 + pay2 +
-          bslice_put_u64_le_ret(b, fprog_off, n_insns) + bslice_put_u64_le_ret(b, fprog_off + 8, filt_va) +
+          buf_set_u64(b, fprog_off, n_insns) + buf_set_u64(b, fprog_off + 8, filt_va) +
           build_bpf(b, filt_off, mask, 1, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
