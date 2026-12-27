@@ -45,10 +45,7 @@ effect(mmap) fn oc_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 // Check if env entry starts with "OPENCODE_USERNAME=", "OPENCODE_PASSWORD=",
 // "OPENCODE_SERVER_USERNAME=", or "OPENCODE_SERVER_PASSWORD=".
 effect(mmap) fn oc_is_oc_key(p:int) -> int =
-  (buf_byte(p, 0) & 255) == 79 && (buf_byte(p, 1) & 255) == 80 &&
-  (buf_byte(p, 2) & 255) == 69 && (buf_byte(p, 3) & 255) == 78 &&
-  (buf_byte(p, 4) & 255) == 67 && (buf_byte(p, 5) & 255) == 79 &&
-  (buf_byte(p, 6) & 255) == 68 && (buf_byte(p, 7) & 255) == 69 &&
+  buf_u64(p, 0) == 4991201437527920719 &&
   (buf_byte(p, 8) & 255) == 95 ? (
     ((buf_byte(p, 9) & 255) == 85 && (buf_byte(p, 10) & 255) == 83 && (buf_byte(p, 17) & 255) == 61) ||
     ((buf_byte(p, 9) & 255) == 80 && (buf_byte(p, 10) & 255) == 65 && (buf_byte(p, 17) & 255) == 61) ||
@@ -74,100 +71,66 @@ effect(mmap) fn oc_env_scan_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn oc_is_selftest(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-    (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 101 &&
-    (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 102 &&
-    (buf_byte(p, 6) & 255) == 116 && (buf_byte(p, 7) & 255) == 101 &&
+    buf_u64(p, 0) == 7310580710873705773 &&
     (buf_byte(p, 8) & 255) == 115 && (buf_byte(p, 9) & 255) == 116 &&
     (buf_byte(p, 10) & 255) == 0 ? 1 : 0
   );
 
 effect(mmap) fn oc_w_urandom(dst:int) -> int =
-  let c0 = oc_sb(dst, 0, 47) + oc_sb(dst, 1, 100) + oc_sb(dst, 2, 101) + oc_sb(dst, 3, 118) in
-  let c1 = oc_sb(dst, 4, 47) + oc_sb(dst, 5, 117) + oc_sb(dst, 6, 114) + oc_sb(dst, 7, 97) in
-  let c2 = oc_sb(dst, 8, 110) + oc_sb(dst, 9, 100) + oc_sb(dst, 10, 111) + oc_sb(dst, 11, 109) + oc_sb(dst, 12, 0) in
-  (c0 + c1 + c2) & 0;
+  (buf_set_u64(dst, 0, 7021803615734293551) + oc_sb(dst, 8, 110) + oc_sb(dst, 9, 100) + oc_sb(dst, 10, 111) + oc_sb(dst, 11, 109) + oc_sb(dst, 12, 0)) & 0;
 
 effect(mmap) fn oc_w_selftest_path(dst:int) -> int =
-  let c0 = oc_sb(dst, 0, 47) + oc_sb(dst, 1, 116) + oc_sb(dst, 2, 109) + oc_sb(dst, 3, 112) in
-  let c1 = oc_sb(dst, 4, 47) + oc_sb(dst, 5, 103) + oc_sb(dst, 6, 115) + oc_sb(dst, 7, 95) in
-  let c2 = oc_sb(dst, 8, 111) + oc_sb(dst, 9, 99) + oc_sb(dst, 10, 95) + oc_sb(dst, 11, 115) in
-  let c3 = oc_sb(dst, 12, 116) + oc_sb(dst, 13, 95) + oc_sb(dst, 14, 112) + oc_sb(dst, 15, 119) + oc_sb(dst, 16, 0) in
-  (c0 + c1 + c2 + c3) & 0;
+  (buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 8606483841661494127) + oc_sb(dst, 16, 0)) & 0;
 
 effect(mmap) fn oc_w_rundir(dst:int) -> int =
-  let c0 = oc_sb(dst, 0, 47) + oc_sb(dst, 1, 114) + oc_sb(dst, 2, 117) + oc_sb(dst, 3, 110) in
-  let c1 = oc_sb(dst, 4, 47) + oc_sb(dst, 5, 99) + oc_sb(dst, 6, 111) + oc_sb(dst, 7, 100) in
-  let c2 = oc_sb(dst, 8, 101) + oc_sb(dst, 9, 120) + oc_sb(dst, 10, 45) + oc_sb(dst, 11, 116) in
-  let c3 = oc_sb(dst, 12, 111) + oc_sb(dst, 13, 112) + oc_sb(dst, 14, 105) + oc_sb(dst, 15, 99) in
-  let c4 = oc_sb(dst, 16, 115) + oc_sb(dst, 17, 45) + oc_sb(dst, 18, 111) + oc_sb(dst, 19, 112) in
-  let c5 = oc_sb(dst, 20, 101) + oc_sb(dst, 21, 110) + oc_sb(dst, 22, 99) + oc_sb(dst, 23, 111) in
-  let c6 = oc_sb(dst, 24, 100) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0) in
-  (c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0;
+  (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + oc_sb(dst, 24, 100) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0)) & 0;
 
 effect(mmap) fn oc_w_pwpath(dst:int) -> int =
   let u0 = oc_w_rundir(dst) in
-  let c0 = oc_sb(dst, 26, 47) + oc_sb(dst, 27, 112) + oc_sb(dst, 28, 97) + oc_sb(dst, 29, 115) in
-  let c1 = oc_sb(dst, 30, 115) + oc_sb(dst, 31, 119) + oc_sb(dst, 32, 111) + oc_sb(dst, 33, 114) in
-  let c2 = oc_sb(dst, 34, 100) + oc_sb(dst, 35, 0) in
-  (u0 + c0 + c1 + c2) & 0;
+  let w = buf_set_u64(dst, 26, 8245940780479377455) + oc_sb(dst, 34, 100) + oc_sb(dst, 35, 0) in
+  (u0 + w) & 0;
 
 effect(mmap) fn oc_w_epath(dst:int) -> int =
-  let c0 = oc_sb(dst, 0, 47) + oc_sb(dst, 1, 112) + oc_sb(dst, 2, 114) + oc_sb(dst, 3, 111) in
-  let c1 = oc_sb(dst, 4, 99) + oc_sb(dst, 5, 47) + oc_sb(dst, 6, 115) + oc_sb(dst, 7, 101) in
-  let c2 = oc_sb(dst, 8, 108) + oc_sb(dst, 9, 102) + oc_sb(dst, 10, 47) + oc_sb(dst, 11, 101) in
-  let c3 = oc_sb(dst, 12, 110) + oc_sb(dst, 13, 118) + oc_sb(dst, 14, 105) + oc_sb(dst, 15, 114) in
-  let c4 = oc_sb(dst, 16, 111) + oc_sb(dst, 17, 110) + oc_sb(dst, 18, 0) in
-  (c0 + c1 + c2 + c3 + c4) & 0;
+  (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + oc_sb(dst, 16, 111) + oc_sb(dst, 17, 110) + oc_sb(dst, 18, 0)) & 0;
 
 effect(mmap) fn oc_w_bin(dst:int) -> int =
-  let c0 = oc_sb(dst, 0, 47) + oc_sb(dst, 1, 117) + oc_sb(dst, 2, 115) + oc_sb(dst, 3, 114) in
-  let c1 = oc_sb(dst, 4, 47) + oc_sb(dst, 5, 98) + oc_sb(dst, 6, 105) + oc_sb(dst, 7, 110) in
-  let c2 = oc_sb(dst, 8, 47) + oc_sb(dst, 9, 111) + oc_sb(dst, 10, 112) + oc_sb(dst, 11, 101) in
-  let c3 = oc_sb(dst, 12, 110) + oc_sb(dst, 13, 99) + oc_sb(dst, 14, 111) + oc_sb(dst, 15, 100) + oc_sb(dst, 16, 101) + oc_sb(dst, 17, 0) in
-  (c0 + c1 + c2 + c3) & 0;
+  (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + oc_sb(dst, 16, 101) + oc_sb(dst, 17, 0)) & 0;
 
 effect(mmap) fn oc_w_opencode_eq(dst:int, off:int) -> int =
-  let c0 = oc_sb(dst, off, 79) + oc_sb(dst, off + 1, 80) + oc_sb(dst, off + 2, 69) + oc_sb(dst, off + 3, 78) in
-  let c1 = oc_sb(dst, off + 4, 67) + oc_sb(dst, off + 5, 79) + oc_sb(dst, off + 6, 68) + oc_sb(dst, off + 7, 69) + oc_sb(dst, off + 8, 95) in
-  (c0 + c1) & 0;
+  (buf_set_u64(dst, off, 4991201437527920719) + oc_sb(dst, off + 8, 95)) & 0;
 
 effect(mmap) fn oc_w_env_u0(dst:int) -> int =
   // OPENCODE_SERVER_USERNAME=opencode\0 (34 B)
   let p = oc_w_opencode_eq(dst, 0) in
-  let c0 = oc_sb(dst, 9, 83) + oc_sb(dst, 10, 69) + oc_sb(dst, 11, 82) + oc_sb(dst, 12, 86) + oc_sb(dst, 13, 69) + oc_sb(dst, 14, 82) + oc_sb(dst, 15, 95) in
-  let c1 = oc_sb(dst, 16, 85) + oc_sb(dst, 17, 83) + oc_sb(dst, 18, 69) + oc_sb(dst, 19, 82) + oc_sb(dst, 20, 78) + oc_sb(dst, 21, 65) + oc_sb(dst, 22, 77) + oc_sb(dst, 23, 69) + oc_sb(dst, 24, 61) in
-  let c2 = oc_sb(dst, 25, 111) + oc_sb(dst, 26, 112) + oc_sb(dst, 27, 101) + oc_sb(dst, 28, 110) + oc_sb(dst, 29, 99) + oc_sb(dst, 30, 111) + oc_sb(dst, 31, 100) + oc_sb(dst, 32, 101) + oc_sb(dst, 33, 0) in
-  (p + c0 + c1 + c2) & 0;
+  let w = buf_set_u64(dst, 9, 6151726073765840211) + buf_set_u64(dst, 17, 4415019952588866899) + buf_set_u64(dst, 25, 7306086968346374255) + oc_sb(dst, 33, 0) in
+  (p + w) & 0;
 
 effect(mmap) fn oc_w_env_u1(dst:int) -> int =
   // OPENCODE_USERNAME=opencode\0 (27 B)
   let p = oc_w_opencode_eq(dst, 0) in
-  let c1 = oc_sb(dst, 9, 85) + oc_sb(dst, 10, 83) + oc_sb(dst, 11, 69) + oc_sb(dst, 12, 82) + oc_sb(dst, 13, 78) + oc_sb(dst, 14, 65) + oc_sb(dst, 15, 77) + oc_sb(dst, 16, 69) + oc_sb(dst, 17, 61) in
-  let c2 = oc_sb(dst, 18, 111) + oc_sb(dst, 19, 112) + oc_sb(dst, 20, 101) + oc_sb(dst, 21, 110) + oc_sb(dst, 22, 99) + oc_sb(dst, 23, 111) + oc_sb(dst, 24, 100) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0) in
-  (p + c1 + c2) & 0;
+  let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0) in
+  (p + w) & 0;
 
 effect(mmap) fn oc_w_env_p0(dst:int, raw:int, cfg:int) -> int =
   // OPENCODE_SERVER_PASSWORD=<64>\0
   let p = oc_w_opencode_eq(dst, 0) in
-  let c0 = oc_sb(dst, 9, 83) + oc_sb(dst, 10, 69) + oc_sb(dst, 11, 82) + oc_sb(dst, 12, 86) + oc_sb(dst, 13, 69) + oc_sb(dst, 14, 82) + oc_sb(dst, 15, 95) in
-  let c1 = oc_sb(dst, 16, 80) + oc_sb(dst, 17, 65) + oc_sb(dst, 18, 83) + oc_sb(dst, 19, 83) + oc_sb(dst, 20, 87) + oc_sb(dst, 21, 79) + oc_sb(dst, 22, 82) + oc_sb(dst, 23, 68) + oc_sb(dst, 24, 61) in
+  let c0 = buf_set_u64(dst, 9, 5791438103576200531) + buf_set_u64(dst, 17, 4414744035450901313) in
   let b = oc_b64u_48(raw, dst + 25, cfg) in
   let z = oc_sb(dst, 89, 0) in
-  (p + c0 + c1 + b + z) & 0;
+  (p + c0 + b + z) & 0;
 
 effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
   // OPENCODE_PASSWORD=<64>\0
   let p = oc_w_opencode_eq(dst, 0) in
-  let c1 = oc_sb(dst, 9, 80) + oc_sb(dst, 10, 65) + oc_sb(dst, 11, 83) + oc_sb(dst, 12, 83) + oc_sb(dst, 13, 87) + oc_sb(dst, 14, 79) + oc_sb(dst, 15, 82) + oc_sb(dst, 16, 68) + oc_sb(dst, 17, 61) in
+  let c1 = buf_set_u64(dst, 9, 4923084579148087632) + oc_sb(dst, 17, 61) in
   let b = oc_b64u_48(raw, dst + 18, cfg) in
   let z = oc_sb(dst, 82, 0) in
   (p + c1 + b + z) & 0;
 
 effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x1 = oc_sb(a1, 0, 115) + oc_sb(a1, 1, 101) + oc_sb(a1, 2, 114) + oc_sb(a1, 3, 118) + oc_sb(a1, 4, 101) + oc_sb(a1, 5, 0) in
-  let x2 = oc_sb(a2, 0, 45) + oc_sb(a2, 1, 45) + oc_sb(a2, 2, 104) + oc_sb(a2, 3, 111) + oc_sb(a2, 4, 115) + oc_sb(a2, 5, 116) + oc_sb(a2, 6, 110) + oc_sb(a2, 7, 97) + oc_sb(a2, 8, 109) + oc_sb(a2, 9, 101) + oc_sb(a2, 10, 0) in
-  let x3 = oc_sb(a3, 0, 49) + oc_sb(a3, 1, 50) + oc_sb(a3, 2, 55) + oc_sb(a3, 3, 46) + oc_sb(a3, 4, 48) + oc_sb(a3, 5, 46) + oc_sb(a3, 6, 48) + oc_sb(a3, 7, 46) + oc_sb(a3, 8, 49) + oc_sb(a3, 9, 0) in
+  let x2 = buf_set_u64(a2, 0, 7020676908256341293) + oc_sb(a2, 8, 109) + oc_sb(a2, 9, 101) + oc_sb(a2, 10, 0) in
+  let x3 = buf_set_u64(a3, 0, 3328210909095473713) + oc_sb(a3, 8, 49) + oc_sb(a3, 9, 0) in
   let x4 = oc_sb(a4, 0, 45) + oc_sb(a4, 1, 45) + oc_sb(a4, 2, 112) + oc_sb(a4, 3, 111) + oc_sb(a4, 4, 114) + oc_sb(a4, 5, 116) + oc_sb(a4, 6, 0) in
   let x5 = oc_sb(a5, 0, 52) + oc_sb(a5, 1, 48) + oc_sb(a5, 2, 57) + oc_sb(a5, 3, 54) + oc_sb(a5, 4, 0) in
   (x1 + x2 + x3 + x4 + x5) & 0;
