@@ -176,7 +176,7 @@ effect(read, mmap) fn ta_read_loop(off:int, _i:int, st:int) -> int =
     rem <= 0 ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (
       let chunk = rem > 65536 ? 65536 : rem in
       let r = sys_read(buf_u64(st, 96), buf_u64(st, 192) + off, chunk) in
-      r == (0 - 4) ? off : ((r <= 0 || r > chunk) ? (let _d = buf_set_u64(st, 80, 1) in off + (_d r == (0 - 4) ? off : (r <= 0 ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (off + r)) 0)) : (off + r))
+      r == (0 - 4) ? off : ((r <= 0 || r > chunk) ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (off + r))
     )
   );
 
