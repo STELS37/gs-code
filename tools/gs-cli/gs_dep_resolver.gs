@@ -665,6 +665,39 @@ effect(mmap) fn dr_q_push_all_step(acc:int, i:int, pcfg:int) -> int =
   let u = dr_q_push(qcfg, srcbuf, buf_u64(le, 0), buf_u64(le, 8)) in
   acc + (u & 0);
 
+/// Find the index of the last '/' in a NUL-terminated path (packed as (done<<16)|(last+1)).
+effect(mmap) fn dr_dir_slash_step(acc:int, i:int, path:int) -> int =
+  (acc >> 16) != 0 ? acc : (
+    let c = buf_byte(path, i) in
+    c == 0 ? (acc | 65536) : (c == 47 ? (i + 1) : acc)
+  );
+
+/// Resolve and read an import path, falling back to sibling-relative path under root_path.
+effect(mmap, fs_ro, openat, read, close) fn dr_read_import(pbuf:int, pl:int, rcfg:int, root_path:int, alt_buf:int, qcfg:int) -> int =
+  let rn = dr_read_all(pbuf, 1048576, rcfg) in
+  rn >= 0 ? rn : (
+    (root_path == 0 || pl <= 0 || buf_byte(pbuf, 0) == 47) ? rn : (
+      let sl = iterate(dr_dir_slash_step, 255, 0, root_path) & 65535 in
+      (sl <= 0 || sl + pl >= 255) ? rn : (
+        let ccfg = qcfg + 640 in
+        let u0 = buf_set_u64(ccfg, 0, alt_buf) + buf_set_u64(ccfg, 8, root_path) in
+        let c0 = iterate(dr_copy_cpath_step, sl, 0, ccfg) in
+        let u1 = buf_set_u64(ccfg, 0, alt_buf + sl) + buf_set_u64(ccfg, 8, pbuf) in
+        let c1 = iterate(dr_copy_cpath_step, pl, 0, ccfg) in
+        let nul = buf_set_byte(alt_buf, sl + pl, 0) in
+        let rn2 = dr_read_all(alt_buf + ((u0 + c0 + u1 + c1 + nul) & 0), 1048576, rcfg) in
+        let mc = buf_u64(qcfg, 0) in
+        let mk = (rn2 >= 0 && mc > 0) ? (
+          let mcfg = qcfg + 672 in
+          let um = buf_set_u64(mcfg, 0, buf_u64(qcfg, 24)) + buf_set_u64(mcfg, 8, buf_u64(qcfg, 32)) +
+                   buf_set_u64(mcfg, 16, alt_buf) + buf_set_u64(mcfg, 24, sl + pl) in
+          iterate(dr_mark_imp_mod_step, mc, 0, mcfg) + (um & 0)
+        ) : 0 in
+        rn2 + (mk & 0)
+      )
+    )
+  );
+
 /// Execute one bounded BFS worklist step scanning imported files for fn/let defs and marking them already imported.
 effect(mmap) fn dr_bfs_step(acc:int, _i:int, qcfg:int) -> int =
   let head = buf_u64(qcfg, 64) in
@@ -685,7 +718,8 @@ effect(mmap) fn dr_bfs_step(acc:int, _i:int, qcfg:int) -> int =
               buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
     let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
     let rcfg = qcfg + 80 in
-    let rn = dr_read_all(pbuf, 1048576, rcfg) in
+    let rn = dr_read_import(pbuf, pl, rcfg, buf_u64(qcfg, 800), buf_u64(qcfg, 808), qcfg) in
+    let uunres = rn < 0 ? buf_set_u64(qcfg, 56, buf_u64(qcfg, 56) + 1) : 0 in
     let us = rn > 0 ? (
       let ibuf = buf_u64(rcfg, 8) in
       let sub = qcfg + 128 in
@@ -701,7 +735,7 @@ effect(mmap) fn dr_bfs_step(acc:int, _i:int, qcfg:int) -> int =
       ) : 0 in
       u0 + u1 + up
     ) : 0 in
-    acc + ((uh + um0 + mk + us) & 0)
+    acc + ((uh + um0 + mk + uunres + us) & 0)
   );
 
 /// Execute one iteration step for scan src.
@@ -1320,7 +1354,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let uic = buf_set_u64(qcfg, 0, mc_hit) + buf_set_u64(qcfg, 8, q_paths) +
                   buf_set_u64(qcfg, 16, q_lens) + buf_set_u64(qcfg, 24, mtab) +
                   buf_set_u64(qcfg, 32, mstr) + buf_set_u64(qcfg, 40, dtab) +
-                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) in
+                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 56, 0) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) + buf_set_u64(qcfg, 800, path) + buf_set_u64(qcfg, 808, mem + 1594880) in
         let uen = icnt > 0 ? (
           buf_set_u64(pcfg0, 0, qcfg) + buf_set_u64(pcfg0, 8, q_tmp) + buf_set_u64(pcfg0, 16, buf) +
           iterate(dr_q_push_all_step, icnt, 0, pcfg0)
@@ -1355,7 +1389,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let uic = buf_set_u64(qcfg, 0, m) + buf_set_u64(qcfg, 8, q_paths) +
                   buf_set_u64(qcfg, 16, q_lens) + buf_set_u64(qcfg, 24, mtab) +
                   buf_set_u64(qcfg, 32, mstr) + buf_set_u64(qcfg, 40, dtab) +
-                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) in
+                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 56, 0) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) + buf_set_u64(qcfg, 800, path) + buf_set_u64(qcfg, 808, mem + 1594880) in
         let uen = icnt > 0 ? (
           buf_set_u64(pcfg0, 0, qcfg) + buf_set_u64(pcfg0, 8, q_tmp) + buf_set_u64(pcfg0, 16, buf) +
           iterate(dr_q_push_all_step, icnt, 0, pcfg0)
@@ -1371,14 +1405,26 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       ) : 0) in
       let ndeps = mc > 0 ? (all_deps == 1 ? iterate(dr_count_all_deps_step, mc, 0, mtab) : iterate(dr_count_used_step, mc, 0, mtab)) : 0 in
       let ob = mem + 720896 in
-      let ns = an > 0 ? buf_u64(scfg, 56) : dr_needs_slice(buf, n, sc) in
-      let na = an > 0 ? buf_u64(scfg, 64) : dr_needs_sha(buf, n, sc) in
-      let p0 = dr_emit(ob, ns, na, ndeps, h, sc, 1) in
-      let ecfg = mem + 40960 in
-      let ue = buf_set_u64(ecfg, 0, mtab) + buf_set_u64(ecfg, 8, ob) + buf_set_u64(ecfg, 16, mc > 0 ? mstr : 0) + buf_set_u64(ecfg, 24, all_deps) in
-      let ml = mc > 0 ? iterate(dr_emit_deps_step, mc, p0, ecfg) : p0 in
-      let w = sys_write(1, ob + (ue & 0), ml) in
-      sys_exit(w == ml ? 0 : 1)
+      let unres = mc > 0 ? buf_u64(qcfg, 56) : 0 in
+      (all_deps == 1 && unres > 0) ? (
+        let eu = buf_set_u64(ob, 0, 5935551092327666503) +
+                 buf_set_u64(ob, 8, 5070847942392238917) +
+                 buf_set_u64(ob, 16, 7310026594507835713) +
+                 buf_set_u64(ob, 24, 2323123369734336371) in
+        let ep = dr_wr_dec(ob + (eu & 0), 31, unres) in
+        let en = ep + 1 + (buf_set_byte(ob, ep, 10) & 0) in
+        let ew = sys_write(2, ob, en) in
+        sys_exit(1 + (ew & 0))
+      ) : (
+        let ns = an > 0 ? buf_u64(scfg, 56) : dr_needs_slice(buf, n, sc) in
+        let na = an > 0 ? buf_u64(scfg, 64) : dr_needs_sha(buf, n, sc) in
+        let p0 = dr_emit(ob, ns, na, ndeps, h, sc, 1) in
+        let ecfg = mem + 40960 in
+        let ue = buf_set_u64(ecfg, 0, mtab) + buf_set_u64(ecfg, 8, ob) + buf_set_u64(ecfg, 16, mc > 0 ? mstr : 0) + buf_set_u64(ecfg, 24, all_deps) in
+        let ml = mc > 0 ? iterate(dr_emit_deps_step, mc, p0, ecfg) : p0 in
+        let w = sys_write(1, ob + (ue & 0), ml) in
+        sys_exit(w == ml ? 0 : 1)
+      )
     )
     )
   );
