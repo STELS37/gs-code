@@ -117,7 +117,7 @@ fn ssl_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let p2 = ssl_buf_app_i64(b, 12160, p1, sys_getpid()) in
   let p3 = buf_app_cstr(b, 12160, p2, 16384, 508) in
   let bp = b + (p3 & 0) in
-  let fd = sys_openat(-100, bp + 12160, 524865, 384) in
+  let fd = sys_openat(-100, bp + 12160, 655937, 384) in
   fd < 0 ? -1 :
   (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
@@ -431,7 +431,7 @@ fn cmd_link_dir(b:int) -> int =
   cli_argc() < 4 ? ssl_emit_err_json(b, 16592, 2) :
   (let b1 = ssl_copy_argv(b, 2, 8192) in
    let b2 = ssl_copy_argv(b1, 3, 8704) in
-   let fd = sys_openat(-100, b2 + 8192, 589824, 0) in
+   let fd = sys_openat(-100, b2 + 8192, 720896, 0) in
    fd < 0 ? ssl_emit_err_json(b2, 16608, 1) :
    (let z0 = bslice_put_u64_le(b2, 2100, 0) + bslice_put_u64_le(b2, 2108, 0) + bslice_put_u64_le(b2, 2116, 4194304) + bslice_put_u64_le(b2, 2124, fd) + bslice_put_u64_le(b2, 2164, 0) in
     let b3 = iterate(dir_read_loop, 64, b2 + (z0 & 0)) in

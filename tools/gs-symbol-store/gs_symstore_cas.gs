@@ -1226,7 +1226,7 @@ effect(mmap, openat, write, close) fn bundle_spill_v2(b:int, pos:int) -> int =
   bslice_get_u64_le(b, 2656) == 0 ?
     (let p0 = buf_app_cstr(b, 12160, 0, 8704, 490) in
      let zb = buf_set_u64(b, 12160 + p0, 123615402943022) in
-     let fd = sys_openat(-100, b + (zb & 0) + 12160, 577, 420) in
+     let fd = sys_openat(-100, b + (zb & 0) + 12160, 131649, 420) in
      fd < 0 ? -1 :
      (let wlen = pos > 16 ? pos - 16 : 0 in
       let wrc = wlen > 0 ? write_all(b, fd, 2359296 + 16, wlen) : 0 in
@@ -2168,7 +2168,7 @@ effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:
   (fw != 0 || blen < 48) ? (let u = sys_unlink(b + ((zb + zq) & 0) + 12160) in 1) :
   (let rfd = openat_ro_nf(b + ((zb + zq) & 0), 12160) in
    rfd < 0 ? (let u = sys_unlink(b + 12160) in 1) :
-   (let wfd = sys_openat(-100, b + 10112, 577, 420) in
+   (let wfd = sys_openat(-100, b + 10112, 131649, 420) in
     wfd < 0 ? (let c = sys_close(rfd) in let u = sys_unlink(b + 12160) in 1) :
     (let bh = bslice_move_n(b, 2359296, b, 18657, 8) in
      let zv = buf_set_byte(bh, 2359296 + 7, 50) + bslice_put_u32_le_ret(bh, 2359296 + 8, rcnt) + bslice_put_u32_le_ret(bh, 2359296 + 12, 0) in
@@ -2482,7 +2482,7 @@ fd<0?1:
 (let p1=buf_app_u8(b,10112,buf_app_cstr(b,10112,0,8192,470),47,470) in
 let q1=buf_app_u8(b,11136,buf_app_cstr(b,11136,0,8192,470),47,470) in
 let z=buf_set_u64(b,10112+p1,8319106385751269744)+buf_set_u64(b,10112+p1+8,112)+buf_set_u64(b,11136+q1,8319106385751269744)+buf_set_u64(b,11136+q1+8,482872667760) in
-let tfd=dry==0?sys_openat(-100,b+(z&0)+11136,577,420):0 in
+let tfd=dry==0?sys_openat(-100,b+(z&0)+11136,131649,420):0 in
 (dry==0&&tfd<0)?(let c=sys_close(fd) in 1):
 (let w0=dry==0?write_all(b,tfd,2359296,64):0 in
 let bi=sha_ensure_k(b) in

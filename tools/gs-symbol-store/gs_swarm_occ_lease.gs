@@ -363,7 +363,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_wal_write_atomic(b:int, path_ptr:int, wal_buf:
   let t2 = buf_set_byte(tmp_ptr, plen + 2, 109) in
   let t3 = buf_set_byte(tmp_ptr, plen + 3, 112) in
   let t4 = buf_set_byte(tmp_ptr, plen + 4, 0) in
-  let fd = sys_openat(0 - 100, tmp_ptr + ((t0 + t1 + t2 + t3 + t4) & 0), 524865, 384) in
+  let fd = sys_openat(0 - 100, tmp_ptr + ((t0 + t1 + t2 + t3 + t4) & 0), 655937, 384) in
   fd < 0 ? 6 :
   (let nw = sys_write(fd, wal_buf, wal_len) in
    let fs = sys_fsync(fd) in
@@ -458,7 +458,7 @@ effect(mmap) fn occ_replay_step(st:int, line_i:int, ctx:int) -> int =
 
 /// Replays all records from a single WAL file into shard state.
 effect(mmap, fs_ro) fn occ_wal_replay_file(b:int, path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 524288, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? 6 :
   (let buf = b + 8192 in
    let nr = sys_read(fd, buf, 35200) in
@@ -552,7 +552,7 @@ effect(mmap, fs_ro) fn occ_seg_chunk_step(acc:int, chunk_i:int, ctx:int) -> int 
 effect(mmap, fs_ro) fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int, read_size:int) -> int =
   let path_ptr = b + 6144 in
   let pl = occ_fmt_seg_path(b, dir_ptr, seg_idx, path_ptr) in
-  let fd = sys_openat(0 - 100, path_ptr + (pl & 0), 524288, 0) in
+  let fd = sys_openat(0 - 100, path_ptr + (pl & 0), 655360, 0) in
   fd < 0 ? 7 :
   (let seg_ctx = b + 2320 in
    let i0 = s256_init(seg_ctx) in
@@ -835,7 +835,7 @@ effect(mmap) fn occ_check_contig_step(ok:int, i:int, bmap:int) -> int =
 // Returns discovered seg_count (>0) on success, or negated error code (<0) on failure.
 /// Discovers and validates contiguous WAL segment files in dir.
 effect(mmap, fs_ro) fn occ_discover_segs(b:int, dir_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, dir_ptr, 589824, 0) in
+  let fd = sys_openat(0 - 100, dir_ptr, 720896, 0) in
   fd < 0 ? (0 - 6) :
   (let zmap = occ_fill_byte(b, b + 229376, 0, 256) in
    let ctx = b + 229632 in
@@ -1798,7 +1798,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_export(b:int, path_ptr:int) -> in
 /// Imports and validates a full OCC snapshot file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_import(b:int, path_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
-  let fd = sys_openat(0 - 100, path_ptr, 524288, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? 6 :
   (let rbuf = b + 17825792 in
    let nr = sys_read(fd, rbuf, 1048576) in
@@ -2014,7 +2014,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_delta_export(b:int, base_path:int, delta_p
 /// Applies a validated delta snapshot onto the current table.
 effect(mmap, fs_rw, fs_ro) fn occ_run_delta_import(b:int, base_path:int, delta_path:int) -> int =
   let ih = occ_init_shard_heads(b) in
-  let fd1 = sys_openat(0 - 100, base_path, 524288, 0) in
+  let fd1 = sys_openat(0 - 100, base_path, 655360, 0) in
   fd1 < 0 ? 6 :
   (let rbuf = b + 17825792 in
    let nr1 = sys_read(fd1, rbuf, 1048576) in
@@ -2037,7 +2037,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_delta_import(b:int, base_path:int, delta_p
       (let slb = iterate(occ_pack_shard_head_step, 64, 0, b) in
        let actual_base_th = b + 251024 in
        let _ath = occ_compute_tree_head_hex(b + (slb & 0), actual_base_th) in
-       let fd2 = sys_openat(0 - 100, delta_path, 524288, 0) in
+       let fd2 = sys_openat(0 - 100, delta_path, 655360, 0) in
        fd2 < 0 ? 6 :
        (let db = b + 18874368 in
         let nr2 = sys_read(fd2, db, 1048576) in

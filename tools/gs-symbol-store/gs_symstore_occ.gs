@@ -326,7 +326,7 @@ fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
 // ---- Atomic filesystem primitives ----
 effect(mmap, openat, write, close)
 fn write_obj_excl(b:int, path_off:int, src_off:int, len:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 524993, 384) in
+  let fd = sys_openat(-100, b + path_off, 656065, 384) in
   fd == -17 ? 0 : (fd < 0 ? -1 : (let w = w34_sio_write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
 
 effect(mmap, openat, write, close, rename, unlink, getpid)
@@ -337,7 +337,7 @@ fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let p2 = ssoc_buf_app_i64(b, 12160, p1, sys_getpid()) in
   let p3 = buf_app_cstr(b, 12160, p2, 16500, 508) in
   let bp = b + (p3 & 0) in
-  let fd = sys_openat(-100, bp + 12160, 524865, 384) in
+  let fd = sys_openat(-100, bp + 12160, 655937, 384) in
   fd < 0 ? -1 :
   (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
@@ -349,7 +349,7 @@ fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
 effect(mmap, openat, write, close)
 fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
   // O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC = 1 | 64 | 1024 | 524288 = 525377
-  let fd = sys_openat(-100, b + path_off, 525377, 384) in
+  let fd = sys_openat(-100, b + path_off, 656449, 384) in
   fd < 0 ? -1 :
   (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
@@ -359,7 +359,7 @@ fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
 effect(mmap, openat, flock, close)
 fn lock_store(b:int, store_off:int) -> int =
   let b1 = join2(b, 11900, store_off, 17296) in
-  let fd = sys_openat(-100, b1 + 11900, 524353, 384) in
+  let fd = sys_openat(-100, b1 + 11900, 655425, 384) in
   fd < 0 ? -1 :
   (let rc = sys_flock(fd, 2) in
    rc == 0 ? fd : (let c = sys_close(fd) in -1));
@@ -825,7 +825,7 @@ fn d_collect_loop(b:int, _k:int) -> int =
 effect(mmap, openat, getdents64, read, close)
 fn collect_all_refs(b:int, store:int) -> int =
   let b1 = join2(b, 9600, store, 16524) in
-  let fd = sys_openat(-100, b1 + 9600, 589824, 0) in
+  let fd = sys_openat(-100, b1 + 9600, 720896, 0) in
   fd < 0 ? -1 :
   (let z = bslice_put_u64_le(b1, 2300, 0) + bslice_put_u64_le(b1, 2324, fd) in
    let b2 = iterate(d_collect_loop, 64, b1 + (z & 0)) in
@@ -951,7 +951,7 @@ fn sso_cmd_gc(b:int) -> int =
    let live = collect_all_refs(b1, 8192) in
    live < 0 ? ssoc_emit_err_json(b1, 17068, 1) :
    (let b2 = join2(b1, 9600, 8192, 16512) in
-    let fd = sys_openat(-100, b2 + 9600, 589824, 0) in
+    let fd = sys_openat(-100, b2 + 9600, 720896, 0) in
     fd < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
     (let z = bslice_put_u64_le(b2, 2300, live) + bslice_put_u64_le(b2, 2324, fd) + bslice_put_u64_le(b2, 2396, 0) in
      let b3 = iterate(gc_loop, 64, b2 + (z & 0)) in

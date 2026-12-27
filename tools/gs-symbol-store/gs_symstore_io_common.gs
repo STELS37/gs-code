@@ -38,7 +38,7 @@ fn rd_step(b:int, _k:int) -> int =
      n <= 0 ? bslice_put_u64_le(b, 1936, 1) : bslice_put_u64_le(b, 1928, pos + n)) in
   b + (z & 0);
 fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 524288, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 :
   (let n = w34_sio_read_all(b, fd, dst, cap) in
    let c = sys_close(fd) in

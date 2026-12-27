@@ -358,7 +358,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn write_ato
   let t3 = buf_byte_app(b1, 5120, t2, 109) in
   let t4 = buf_byte_app(b1, 5120, t3, 112) in
   let z = buf_set_byte(b1, 5120 + t4, 0) in
-  let fd = sys_openat(-100, b1 + 5120, 577, 420) in
+  let fd = sys_openat(-100, b1 + 5120, 131649, 420) in
   fd < 0 ? -1 :
   (let zw = bslice_put_u64_le_ret(b1, 640, fd) + bslice_put_u64_le_ret(b1, 648, data_off) + bslice_put_u64_le_ret(b1, 656, data_len) + bslice_put_u64_le_ret(b1, 664, 0) + bslice_put_u64_le_ret(b1, 672, 0) + bslice_put_u64_le_ret(b1, 680, 0) in
    let bw = (data_len > 0) ? iterate(write_all_loop_step, 64, b1) : b1 in
@@ -403,7 +403,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn persist_r
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn open_wal_append(b:int) -> int =
   let plen = build_wal_path(b, 4608) in
-  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 1089, 420) : -1 in
+  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 132161, 420) : -1 in
   (let _w = bslice_put_u64_le_ret(b, 104, fd) in fd);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn append_wal_record(b:int, sid:int, seq:int, sym_id:int, kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int, sym_hash:int, tx_hash:int, new_root:int, chain:int) -> int =
@@ -782,7 +782,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn snap_load
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn load_binary_snapshot_fn(b:int) -> int =
   let plen = build_snapshot_path(b, 4608) in
-  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 0, 0) : -1 in
+  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 131072, 0) : -1 in
   fd < 0 ? 0 :
   (let zw = bslice_put_u64_le_ret(b, 440, 0) + bslice_put_u64_le_ret(b, 448, 0) + bslice_put_u64_le_ret(b, 456, 0) + bslice_put_u64_le_ret(b, 464, fd) in
    let bw = iterate(wal_read_chunk_step, 1024, b) in
@@ -863,7 +863,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn cmd_repla
   let lrc = load_binary_snapshot_fn(b0) in
   lrc != 0 ? lrc :
   (let plen = build_wal_path(b0, 4608) in
-   let fd = plen >= 0 ? sys_openat(-100, b0 + 4608, 0, 0) : -1 in
+   let fd = plen >= 0 ? sys_openat(-100, b0 + 4608, 131072, 0) : -1 in
    fd < 0 ?
      (let groot = compute_global_root_fn(b0) in
       let z2 = bslice_put_u64_le_ret(b0, 272, groot) in
