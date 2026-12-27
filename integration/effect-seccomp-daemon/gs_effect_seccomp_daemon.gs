@@ -2,15 +2,6 @@ import "std/slice.gs"
 
 effect(mmap)
 /// Writes a 64-bit integer in little-endian order.
-fn sd_put_u64(b:int, off:int, w:int, n:int) -> int =
-  let z0 = buf_set_byte(b, off, w & 255) in
-  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
 // Reference pure-GS zero-libc daemon (Mission 4.3: GS-EFFECT-SECCOMP-MULTIARCH)
 // HTTP/1.1 JSON + WAL1 checksummed append-only log + auto seccomp-BPF (--isolate).
@@ -147,7 +138,7 @@ fn put_append_resp(b:int, off:int) -> int =
   let u_88 = buf_set_u64(b, off + 88, 4189028728472013325) in
   let u_96 = buf_set_u64(b, off + 96, 4189035283945237553) in
   let u_104 = buf_set_u64(b, off + 104, 4189029769274338353) in
-  let z114 = sd_put_u64(b, off + 112, 687409, 3) in
+  let z114 = bslice_pack8(b, off + 112, 687409, 3) in
   z114 != 999999 ? (off + 115) : (off + 115);
 
 effect(mmap)
@@ -162,7 +153,7 @@ fn put_404_resp(b:int, off:int) -> int =
   let u_48 = buf_set_u64(b, off + 48, 8387794212349637742) in
   let u_56 = buf_set_u64(b, off + 56, 724246166985783912) in
   let u_64 = buf_set_u64(b, off + 64, 9020773973128847995) in
-  let z72 = sd_put_u64(b, off + 72, 10, 1) in
+  let z72 = bslice_pack8(b, off + 72, 10, 1) in
   z72 != 999999 ? (off + 73) : (off + 73);
 
 effect(mmap)
@@ -178,7 +169,7 @@ effect(mmap)
 fn put_get_health(b:int, off:int) -> int =
   let u_0 = buf_set_u64(b, off, 7018130145941931335) in
   let u_8 = buf_set_u64(b, off + 8, 5788344089836024940) in
-  let z19 = sd_put_u64(b, off + 16, 825110831, 4) in
+  let z19 = bslice_pack8(b, off + 16, 825110831, 4) in
   z19 != 999999 ? (off + 20) : (off + 20);
 
 effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)

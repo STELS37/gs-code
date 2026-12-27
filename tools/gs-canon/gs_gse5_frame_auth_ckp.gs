@@ -32,12 +32,6 @@ effect(mmap) fn ga_get32le(b:int, o:int) -> int =
   pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
 /// [gs_gse5_frame_auth_ckp] ga put32le (b, o, v) -> int [effect: mmap].
-effect(mmap) fn ga_put32le(b:int, o:int, v:int) -> int =
-  let _0 = pk_sb(b, o, v & 255) in
-  let _1 = pk_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = pk_sb(b, o + 2, (v >> 16) & 255) in
-  let _3 = pk_sb(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) & 0;
 
 /// [gs_gse5_frame_auth_ckp] ga get64le (b, o) -> int [effect: mmap].
 effect(mmap) fn ga_get64le(b:int, o:int) -> int =
@@ -45,8 +39,8 @@ effect(mmap) fn ga_get64le(b:int, o:int) -> int =
 
 /// [gs_gse5_frame_auth_ckp] ga put64le (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ga_put64le(b:int, o:int, v:int) -> int =
-  let _0 = ga_put32le(b, o, v) in
-  let _1 = ga_put32le(b, o + 4, v >> 32) in
+  let _0 = pk_put32(b, o, v) in
+  let _1 = pk_put32(b, o + 4, v >> 32) in
   (_0 + _1) & 0;
 
 /// [gs_gse5_frame_auth_ckp] ga key init step (acc, i, mem) -> int [effect: mmap].
@@ -136,7 +130,7 @@ effect(mmap) fn ga_build_frame(mem:int, epoch:int, seq:int) -> int =
   let _m2 = pk_sb(f, 2, 69) in
   let _m3 = pk_sb(f, 3, 53) in
   let _l  = ga_put16le(f, 4, 96) in
-  let _e  = ga_put32le(f, 6, epoch) in
+  let _e  = pk_put32(f, 6, epoch) in
   let _s  = ga_put64le(f, 10, seq) in
   let _p  = iterate(ga_fill_payload_step, 52, 0, mem) in
   let _h  = ga_shake256_mac_64(mem + ((_m0 + _m1 + _m2 + _m3 + _l + _e + _s + _p) & 0), 71, 53, 77, 65, f, 6) in

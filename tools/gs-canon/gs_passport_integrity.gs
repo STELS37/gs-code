@@ -1,3 +1,4 @@
+import "std/slice.gs";
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
 // Pure-GS zero-libc Project Passport Integrity Verifier.
@@ -21,15 +22,6 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 effect(mmap) fn st_get(b:int, off:int) -> int = s256_get_u32(b, off);
 
 /// gs_passport_integrity: buf pack8 [effect(mmap)] (b, off, w, n) -> int =.
-effect(mmap) fn buf_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = buf_set_byte(b, off, w & 255) in
-  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
 /// gs_passport_integrity: st set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
 effect(mmap) fn st_set(b:int, off:int, v:int) -> int = s256_set_u32(b, off, v);
@@ -113,32 +105,32 @@ effect(write, mmap) fn write_u64(b:int, v:int) -> int =
 /// gs_passport_integrity: init strs [effect(mmap)] (b) -> int =.
 effect(mmap) fn init_strs(b:int) -> int =
   // 6144: "-parts/" (7)
-  let _a6 = buf_pack8(b, 6144, 13356267877789741, 7) in
+  let _a6 = bslice_pack8(b, 6144, 13356267877789741, 7) in
   // 6160: "\"parts\":[\"" (10)
-  let _b9_u0 = buf_pack8(b, 6160, 4189037547380371490, 8) in
-  let _b9 = buf_pack8(b, 6168, 8795, 2) in
+  let _b9_u0 = bslice_pack8(b, 6160, 4189037547380371490, 8) in
+  let _b9 = bslice_pack8(b, 6168, 8795, 2) in
   // 6176: "]" (1), 6192: "," (1), 6240: "\"" (1), 6256: ".." (2)
   let _c0 = buf_set_byte(b, 6176, 93) in
   let _c1 = buf_set_byte(b, 6192, 44) in
   let _c2 = buf_set_byte(b, 6240, 34) in
-  let _c4 = buf_pack8(b, 6256, 11822, 2) in
+  let _c4 = bslice_pack8(b, 6256, 11822, 2) in
   // 6208: "\"id\":\"" (6)
-  let _d5 = buf_pack8(b, 6208, 37633080453410, 6) in
+  let _d5 = bslice_pack8(b, 6208, 37633080453410, 6) in
   // 6224: "\",\"path\":\"" (10)
-  let _e9_u0 = buf_pack8(b, 6224, 2479359556709395490, 8) in
-  let _e9 = buf_pack8(b, 6232, 8762, 2) in
+  let _e9_u0 = bslice_pack8(b, 6224, 2479359556709395490, 8) in
+  let _e9 = bslice_pack8(b, 6232, 8762, 2) in
   // 6272: "\"source_bytes\":" (15)
-  let _fe_u0 = buf_pack8(b, 6272, 6874009749498589986, 8) in
-  let _fe = buf_pack8(b, 6280, 16363427667933538, 7) in
+  let _fe_u0 = bslice_pack8(b, 6272, 6874009749498589986, 8) in
+  let _fe = bslice_pack8(b, 6280, 16363427667933538, 7) in
   // 6288: "\"source_sha256\":\"" (17)
-  let _gg_u0 = buf_pack8(b, 6288, 6874009749498589986, 8) in
-  let _gg_u1 = buf_pack8(b, 6296, 4188970205514393715, 8) in
-  let _gg = buf_pack8(b, 6304, 34, 1) in
+  let _gg_u0 = bslice_pack8(b, 6288, 6874009749498589986, 8) in
+  let _gg_u1 = bslice_pack8(b, 6296, 4188970205514393715, 8) in
+  let _gg = bslice_pack8(b, 6304, 34, 1) in
   // 6320: "apps/pure-gs/gs.projects.jsonl\0" (31)
-  let _hu_u0 = buf_pack8(b, 6320, 8247621641701453921, 8) in
-  let _hu_u1 = buf_pack8(b, 6328, 3347132401563676005, 8) in
-  let _hu_u2 = buf_pack8(b, 6336, 8319383698888684144, 8) in
-  let _hu = buf_pack8(b, 6344, 119221572037166, 7) in
+  let _hu_u0 = bslice_pack8(b, 6320, 8247621641701453921, 8) in
+  let _hu_u1 = bslice_pack8(b, 6328, 3347132401563676005, 8) in
+  let _hu_u2 = bslice_pack8(b, 6336, 8319383698888684144, 8) in
+  let _hu = bslice_pack8(b, 6344, 119221572037166, 7) in
   ((_a6 + _b9_u0 + _b9 + _c0 + _c1 + _c2 + _c4 + _d5 + _e9_u0 + _e9 + _fe_u0 + _fe + _gg_u0 + _gg_u1 + _gg + _hu_u0 + _hu_u1 + _hu_u2 + _hu) & 0);
 
 /// gs_passport_integrity: path is mp [effect(mmap)] (b, plen) -> int =.
@@ -237,7 +229,7 @@ effect(mmap) fn set_dir_from_path(b:int, is_dir:int) -> int =
   let plen = st_get(b, 5976) in
   let dlen = is_dir == 1 ? plen : iterate(last_slash_step, plen, 0, b) in
   dlen <= 0 ? (
-    let _w1 = buf_pack8(b, 4864, 46, 2) in
+    let _w1 = bslice_pack8(b, 4864, 46, 2) in
     st_set(b, 5980, 1) + ((_w1) & 0)
   ) : (
     let _c = iterate(copy_dir_step, dlen, 0, b) in
@@ -432,14 +424,14 @@ effect(mmap) fn field_val_len(b:int, p:int, le:int) -> int =
 
 /// gs_passport_integrity: line has description of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
 effect(mmap) fn line_desc_min(b:int, ls:int, le:int, min_len:int) -> int =
-  let _w = buf_pack8(b, 72000, 8100131176265901090, 8) + buf_pack8(b, 72008, 63919556094324, 6) in
+  let _w = bslice_pack8(b, 72000, 8100131176265901090, 8) + bslice_pack8(b, 72008, 63919556094324, 6) in
   let idx = find_lit(b, ls, le, b + 72000, 14) in
   let vlen = idx >= 0 ? field_val_len(b, idx + 14, le) : (0 - 1) in
   (vlen >= min_len ? 1 : 0) + (_w & 0);
 
 /// gs_passport_integrity: line has context of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
 effect(mmap) fn line_ctx_min(b:int, ls:int, le:int, min_len:int) -> int =
-  let _w = buf_pack8(b, 72032, 8392569456348324642, 8) + buf_pack8(b, 72040, 14882, 2) in
+  let _w = bslice_pack8(b, 72032, 8392569456348324642, 8) + bslice_pack8(b, 72040, 14882, 2) in
   let idx = find_lit(b, ls, le, b + 72032, 10) in
   let vlen = idx >= 0 ? field_val_len(b, idx + 10, le) : (0 - 1) in
   (vlen >= min_len ? 1 : 0) + (_w & 0);
@@ -473,7 +465,7 @@ effect(mmap) fn ctx_seen_step(found:int, i:int, b:int) -> int =
 
 /// gs_passport_integrity: record context hash and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
-  let _w = buf_pack8(b, 72032, 8392569456348324642, 8) + buf_pack8(b, 72040, 14882, 2) in
+  let _w = bslice_pack8(b, 72032, 8392569456348324642, 8) + bslice_pack8(b, 72040, 14882, 2) in
   let idx = find_lit(b, ls, le, b + 72032, 10) in
   idx < 0 ? 0 + (_w & 0) :
   let vlen = field_val_len(b, idx + 10, le) in
@@ -586,32 +578,32 @@ effect(mmap) fn copy_lit(b:int, off:int, s:int, len:int) -> int =
 /// gs_passport_integrity: run selftest [effect(write, mmap)] (b) -> int =.
 effect(write, mmap) fn run_selftest(b:int) -> int =
   // s1 = "{\"id\":\"a\",\"path\":\"foo/bar.gs\",\"source_bytes\":42}" (46 B at 73728)
-  let _tb_u0 = buf_pack8(b, 73728, 6999220690275082875, 8) in
-  let _tb_u1 = buf_pack8(b, 73736, 2479359556709395490, 8) in
-  let _tb_u2 = buf_pack8(b, 73744, 7017223325053493818, 8) in
-  let _tb_u3 = buf_pack8(b, 73752, 8296241990046527090, 8) in
-  let _tb_u4 = buf_pack8(b, 73760, 8746658315371705711, 8) in
-  let _tb = buf_pack8(b, 73768, 9021330427867260276, 8) in
+  let _tb_u0 = bslice_pack8(b, 73728, 6999220690275082875, 8) in
+  let _tb_u1 = bslice_pack8(b, 73736, 2479359556709395490, 8) in
+  let _tb_u2 = bslice_pack8(b, 73744, 7017223325053493818, 8) in
+  let _tb_u3 = bslice_pack8(b, 73752, 8296241990046527090, 8) in
+  let _tb_u4 = bslice_pack8(b, 73760, 8746658315371705711, 8) in
+  let _tb = bslice_pack8(b, 73768, 9021330427867260276, 8) in
   let t1 = (extract_path(b, 73728, 73776) == 1 && st_get(b, 5976) == 10 && buf_byte(b, 4352) == 102) ? 1 : 0 in
   let t2 = (extract_source_bytes(b, 73728, 73776) == 1 && st_get(b, 6012) == 42) ? 1 : 0 in
   // s3 = "x-parts/" (8 B at 4352)
-  let _m7 = buf_pack8(b, 4352, 3419204576714173816, 8) in
+  let _m7 = bslice_pack8(b, 4352, 3419204576714173816, 8) in
   let t3 = path_is_mp(b, 8) == 1 ? 1 : 0 in
   // s4 = "../x" (4 B at 4352)
-  let _p3 = buf_pack8(b, 4352, 2016357934, 4) in
+  let _p3 = bslice_pack8(b, 4352, 2016357934, 4) in
   let t4 = path_safe(b, 4) == 0 ? 1 : 0 in
   // s5 = "/x" (2 B at 4352)
-  let _q1 = buf_pack8(b, 4352, 30767, 2) in
+  let _q1 = bslice_pack8(b, 4352, 30767, 2) in
   let t5 = path_safe(b, 2) == 0 ? 1 : 0 in
   let _in = s256_init(b) in
   let _fn = s256_final_hex(b) in
   let t6 = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 && buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
-  let _td = buf_pack8(b, 73800, 7598244868600898171, 8) + buf_pack8(b, 73808, 2466321603649696880, 8) + buf_pack8(b, 73816, 8389765627403575928, 8) + buf_pack8(b, 73824, 2484054302553045093, 8) + buf_pack8(b, 73832, 125, 1) in
+  let _td = bslice_pack8(b, 73800, 7598244868600898171, 8) + bslice_pack8(b, 73808, 2466321603649696880, 8) + bslice_pack8(b, 73816, 8389765627403575928, 8) + bslice_pack8(b, 73824, 2484054302553045093, 8) + bslice_pack8(b, 73832, 125, 1) in
   let t7 = (line_has_desc(b, 73800, 73833) == 1 && line_has_ctx(b, 73800, 73833) == 1 && line_has_desc(b, 73728, 73776) == 0 && line_has_ctx(b, 73728, 73776) == 0) ? 1 : 0 in
   let t8 = (passport_passes(105, 0, 0, 105, 105, 0) == 1 && passport_passes(105, 0, 0, 105, 105, 1) == 0 && passport_passes(105, 0, 0, 104, 105, 0) == 0 && passport_passes(105, 0, 0, 105, 104, 0) == 0 && passport_passes(105, 0, 1, 105, 105, 0) == 0 && passport_passes(105, 1, 0, 105, 105, 0) == 0 && passport_passes(0, 0, 0, 0, 0, 0) == 0) ? 1 : 0 in
-  let _te = buf_pack8(b, 73840, 7598244868600898171, 8) + buf_pack8(b, 73848, 2466321603649696880, 8) + buf_pack8(b, 73856, 7310589519812766754, 8) + buf_pack8(b, 73864, 35221902488401016, 7) in
+  let _te = bslice_pack8(b, 73840, 7598244868600898171, 8) + bslice_pack8(b, 73848, 2466321603649696880, 8) + bslice_pack8(b, 73856, 7310589519812766754, 8) + bslice_pack8(b, 73864, 35221902488401016, 7) in
   let t9 = (line_has_desc(b, 73840, 73871) == 0 && line_has_ctx(b, 73840, 73871) == 0) ? 1 : 0 in
-  let _t10_0 = buf_pack8(b, 73880, 8392569456348324642, 8) + buf_pack8(b, 73888, 7016996765289298466, 8) + buf_pack8(b, 73896, 7016996765293437281, 8) + buf_pack8(b, 73904, 7016996765293437281, 8) + buf_pack8(b, 73912, 7016996765293437281, 8) + buf_pack8(b, 73920, 37801640943969, 6) in
+  let _t10_0 = bslice_pack8(b, 73880, 8392569456348324642, 8) + bslice_pack8(b, 73888, 7016996765289298466, 8) + bslice_pack8(b, 73896, 7016996765293437281, 8) + bslice_pack8(b, 73904, 7016996765293437281, 8) + bslice_pack8(b, 73912, 7016996765293437281, 8) + bslice_pack8(b, 73920, 37801640943969, 6) in
   let t10a = line_ctx_min(b, 73880, 73926, 35) in
   let _t10_1 = buf_set_byte(b, 73925, 97) + buf_set_byte(b, 73926, 34) in
   let t10b = line_ctx_min(b, 73880, 73927, 35) in
