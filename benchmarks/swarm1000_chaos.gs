@@ -282,15 +282,8 @@ effect(mmap, write, clock_gettime) fn worker_send_step(acc:int, j:int, b:int, wf
   let kind = tx_get(b, idx, 24) in
   let t0 = now_ns(b) in
   let fb = 406048 in
-  let f0 = buf_set_byte(b, fb + 0, 71) in
-  let f1 = buf_set_byte(b, fb + 1, 83) in
-  let f2 = buf_set_byte(b, fb + 2, 68) in
-  let f3 = buf_set_byte(b, fb + 3, 49) in
-  let f4 = buf_set_byte(b, fb + 4, 5) in
-  let f5 = buf_set_byte(b, fb + 5, 0) in
-  let f6 = buf_set_byte(b, fb + 6, 0) in
-  let f7 = buf_set_byte(b, fb + 7, 40) in
-  let bp = b + ((f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7) & 0) in
+  let f0 = buf_set_u64(b, fb, 2882303783818515271) in
+  let bp = b + (f0 & 0) in
   let p0 = wr_u64(bp, fb + 8, key) in
   let p1 = wr_u64(p0, fb + 16, wid) in
   let p2 = wr_u64(p1, fb + 24, tier) in
@@ -363,29 +356,10 @@ effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) 
 /// Write the TCP benchmark WAL file path string into the scratch buffer.
 effect(mmap) fn tcp_wal_path(b:int) -> int =
   let p = b + 406256 in
-  let c0 = buf_set_byte(p, 0, 47) in
-  let c1 = buf_set_byte(p, 1, 116) in
-  let c2 = buf_set_byte(p, 2, 109) in
-  let c3 = buf_set_byte(p, 3, 112) in
-  let c4 = buf_set_byte(p, 4, 47) in
-  let c5 = buf_set_byte(p, 5, 103) in
-  let c6 = buf_set_byte(p, 6, 115) in
-  let c7 = buf_set_byte(p, 7, 95) in
-  let c8 = buf_set_byte(p, 8, 115) in
-  let c9 = buf_set_byte(p, 9, 119) in
-  let c10 = buf_set_byte(p, 10, 97) in
-  let c11 = buf_set_byte(p, 11, 114) in
-  let c12 = buf_set_byte(p, 12, 109) in
-  let c13 = buf_set_byte(p, 13, 49) in
-  let c14 = buf_set_byte(p, 14, 48) in
-  let c15 = buf_set_byte(p, 15, 48) in
-  let c16 = buf_set_byte(p, 16, 48) in
-  let c17 = buf_set_byte(p, 17, 46) in
-  let c18 = buf_set_byte(p, 18, 119) in
-  let c19 = buf_set_byte(p, 19, 97) in
-  let c20 = buf_set_byte(p, 20, 108) in
-  let c21 = buf_set_byte(p, 21, 0) in
-  p + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
+  let c0 = buf_set_u64(p, 0, 6877954509372224559) in
+  let c8 = buf_set_u64(p, 8, 3472329658842838899) in
+  let c14 = buf_set_u64(p, 14, 30506461988663344) in
+  p + ((c0 + c8 + c14) & 0);
 
 /// Write WAL bytes to disk and flush durability via fsync.
 effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) -> int =
@@ -444,15 +418,8 @@ effect(mmap, write, read, clock_gettime) fn tcp_send_one_step(acc:int, j:int, b:
   let t0 = now_ns(b) in
   let fb = 406048 in
   let magic0 = (inj_bad == 1 && w == 0 && j == 5) ? 88 : 71 in
-  let f0 = buf_set_byte(b, fb + 0, magic0) in
-  let f1 = buf_set_byte(b, fb + 1, 83) in
-  let f2 = buf_set_byte(b, fb + 2, 68) in
-  let f3 = buf_set_byte(b, fb + 3, 49) in
-  let f4 = buf_set_byte(b, fb + 4, 5) in
-  let f5 = buf_set_byte(b, fb + 5, 0) in
-  let f6 = buf_set_byte(b, fb + 6, 0) in
-  let f7 = buf_set_byte(b, fb + 7, 40) in
-  let bp = b + ((f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7) & 0) in
+  let f0 = buf_set_u64(b, fb, magic0 | 2882303783818515200) in
+  let bp = b + (f0 & 0) in
   let p0 = wr_u64(bp, fb + 8, key) in
   let p1 = wr_u64(p0, fb + 16, wid) in
   let p2 = wr_u64(p1, fb + 24, tier) in
