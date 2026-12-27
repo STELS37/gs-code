@@ -2,6 +2,7 @@
 // Supports: --selftest, --eval-json <json>, --probe 127.0.0.1 <port> <path> [timeout_ms]
 
 effect(mmap)
+/// Implements w23 gs http wallet client 59ae38 wr u32 (3 args) -> int.
 fn w23_gs_http_wallet_client_59ae38_wr_u32(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
@@ -9,30 +10,37 @@ fn w23_gs_http_wallet_client_59ae38_wr_u32(b:int, off:int, v:int) -> int =
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
+/// Implements w28 hwc is ws (1 arg) -> int.
 fn w28_hwc_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
+/// Implements w28 hwc is digit (1 arg) -> int.
 fn w28_hwc_is_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
+/// Checks predicate is esc (1 arg) -> int.
 fn is_esc(c:int) -> int =
   (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116) ? 1 : 0;
 
+/// Implements w28 hwc is hex (1 arg) -> int.
 fn w28_hwc_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 effect(mmap)
+/// Implements out push (2 args) -> int.
 fn out_push(b:int, c:int) -> int =
   let pos = bslice_get_u64_le(b, 141000) in
   pos < 16380 ? (let z0 = buf_set_byte(b, 65536 + pos, c) in bslice_put_u64_le_ret(b, 141000, pos + 1) + z0 * 0) : 0;
 
 effect(mmap, write)
+/// Implements w28 hwc flush out (1 arg) -> int.
 fn w28_hwc_flush_out(b:int) -> int =
   let len = bslice_get_u64_le(b, 141000) in
   let w = len > 0 ? sys_write(1, b + 65536, len) : 0 in
   bslice_put_u64_le_ret(b, 141000, 0) + w * 0;
 
 effect(mmap)
+/// Writes/updates step write dec (2 args) -> int.
 fn step_write_dec(b:int, k:int) -> int =
   let v = bslice_get_u64_le(b, 141376) in
   let pos = bslice_get_u64_le(b, 141368) in
@@ -45,6 +53,7 @@ fn step_write_dec(b:int, k:int) -> int =
   ) : b;
 
 effect(mmap)
+/// Executes step rev dec (2 args) -> int.
 fn step_rev_dec(b:int, k:int) -> int =
   let rem = bslice_get_u64_le(b, 141368) in
   rem > 0 ? (
@@ -56,6 +65,7 @@ fn step_rev_dec(b:int, k:int) -> int =
   ) : b;
 
 effect(mmap)
+/// Implements out dec (2 args) -> int.
 fn out_dec(b:int, v:int) -> int =
   v == 0 ? out_push(b, 48) : (
     let neg = v < 0 ? 1 : 0 in
@@ -68,6 +78,7 @@ fn out_dec(b:int, v:int) -> int =
   );
 
 effect(mmap)
+/// Implements app throw p1 (1 arg) -> int.
 fn app_throw_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 91) in
@@ -129,6 +140,7 @@ fn app_throw_p1(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55) * 0;
 
 effect(mmap)
+/// Implements app throw p2 (1 arg) -> int.
 fn app_throw_p2(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 34) in
@@ -148,6 +160,7 @@ fn app_throw_p2(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
 
 effect(mmap)
+/// Implements app throw p3 (1 arg) -> int.
 fn app_throw_p3(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 34) in
@@ -216,6 +229,7 @@ fn app_throw_p3(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62) * 0;
 
 effect(mmap)
+/// Implements app throw p4 (1 arg) -> int.
 fn app_throw_p4(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 34) in
@@ -227,6 +241,7 @@ fn app_throw_p4(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
 
 effect(mmap)
+/// Implements app ok p1 (1 arg) -> int.
 fn app_ok_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 91) in
@@ -314,6 +329,7 @@ fn app_ok_p1(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64 + _s65 + _s66 + _s67 + _s68 + _s69 + _s70 + _s71 + _s72 + _s73 + _s74 + _s75 + _s76 + _s77 + _s78 + _s79 + _s80 + _s81) * 0;
 
 effect(mmap)
+/// Implements app ok p2 (1 arg) -> int.
 fn app_ok_p2(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 125) in
@@ -384,6 +400,7 @@ fn app_ok_p2(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64) * 0;
 
 effect(mmap)
+/// Implements app ok p3 (1 arg) -> int.
 fn app_ok_p3(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 34) in
@@ -395,6 +412,7 @@ fn app_ok_p3(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
 
 effect(mmap)
+/// Implements app arg err (1 arg) -> int.
 fn app_arg_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 65) in
@@ -409,6 +427,7 @@ fn app_arg_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Implements app usage (1 arg) -> int.
 fn app_usage(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 117) in
@@ -420,6 +439,7 @@ fn app_usage(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
 
 effect(mmap)
+/// Implements app invalid args (1 arg) -> int.
 fn app_invalid_args(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 105) in
@@ -438,6 +458,7 @@ fn app_invalid_args(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
 
 effect(mmap)
+/// Implements app sec err (1 arg) -> int.
 fn app_sec_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 83) in
@@ -457,6 +478,7 @@ fn app_sec_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
 
 effect(mmap)
+/// Implements app non loopback (1 arg) -> int.
 fn app_non_loopback(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 110) in
@@ -491,6 +513,7 @@ fn app_non_loopback(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28) * 0;
 
 effect(mmap)
+/// Implements app invalid port (1 arg) -> int.
 fn app_invalid_port(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 105) in
@@ -509,6 +532,7 @@ fn app_invalid_port(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
 
 effect(mmap)
+/// Implements app invalid path (1 arg) -> int.
 fn app_invalid_path(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 105) in
@@ -527,6 +551,7 @@ fn app_invalid_path(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
 
 effect(mmap)
+/// Implements app invalid timeout (1 arg) -> int.
 fn app_invalid_timeout(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 105) in
@@ -548,6 +573,7 @@ fn app_invalid_timeout(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) * 0;
 
 effect(mmap)
+/// Implements app net err (1 arg) -> int.
 fn app_net_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 78) in
@@ -566,6 +592,7 @@ fn app_net_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
 
 effect(mmap)
+/// Implements app http fail (1 arg) -> int.
 fn app_http_fail(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 104) in
@@ -587,6 +614,7 @@ fn app_http_fail(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) * 0;
 
 effect(mmap)
+/// Implements app http err (1 arg) -> int.
 fn app_http_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 72) in
@@ -602,6 +630,7 @@ fn app_http_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9) * 0;
 
 effect(mmap)
+/// Implements app status dash (1 arg) -> int.
 fn app_status_dash(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 115) in
@@ -615,6 +644,7 @@ fn app_status_dash(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7) * 0;
 
 effect(mmap)
+/// Implements app contract err (1 arg) -> int.
 fn app_contract_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 67) in
@@ -634,6 +664,7 @@ fn app_contract_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
 
 effect(mmap)
+/// Implements app missing bal (1 arg) -> int.
 fn app_missing_bal(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 109) in
@@ -661,6 +692,7 @@ fn app_missing_bal(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21) * 0;
 
 effect(mmap)
+/// Implements app type err (1 arg) -> int.
 fn app_type_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 84) in
@@ -676,6 +708,7 @@ fn app_type_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9) * 0;
 
 effect(mmap)
+/// Implements app mismatch bal (1 arg) -> int.
 fn app_mismatch_bal(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 102) in
@@ -709,6 +742,7 @@ fn app_mismatch_bal(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27) * 0;
 
 effect(mmap)
+/// Implements app syntax err (1 arg) -> int.
 fn app_syntax_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 83) in
@@ -726,6 +760,7 @@ fn app_syntax_err(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11) * 0;
 
 effect(mmap)
+/// Implements app json invalid (1 arg) -> int.
 fn app_json_invalid(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 106) in
@@ -744,6 +779,7 @@ fn app_json_invalid(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
 
 effect(mmap)
+/// Implements app st ok (1 arg) -> int.
 fn app_st_ok(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 123) in
@@ -775,6 +811,7 @@ fn app_st_ok(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25) * 0;
 
 effect(mmap)
+/// Implements app st fail p1 (1 arg) -> int.
 fn app_st_fail_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 123) in
@@ -804,6 +841,7 @@ fn app_st_fail_p1(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23) * 0;
 
 effect(mmap)
+/// Implements app st fail p2 (1 arg) -> int.
 fn app_st_fail_p2(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
   let _s0 = buf_set_byte(b, p + 0, 125) in
@@ -812,6 +850,7 @@ fn app_st_fail_p2(b:int) -> int =
   (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
+/// Reads/parses req get sp (1 arg) -> int.
 fn req_get_sp(b:int) -> int =
   let p = 98304 + bslice_get_u64_le(b, 141104) in
   let _s0 = buf_set_byte(b, p + 0, 71) in
@@ -822,6 +861,7 @@ fn req_get_sp(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4) * 0;
 
 effect(mmap)
+/// Implements req hdrs (1 arg) -> int.
 fn req_hdrs(b:int) -> int =
   let p = 98304 + bslice_get_u64_le(b, 141104) in
   let _s0 = buf_set_byte(b, p + 0, 32) in
@@ -906,19 +946,24 @@ fn req_hdrs(b:int) -> int =
   let _s79 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 79) in
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64 + _s65 + _s66 + _s67 + _s68 + _s69 + _s70 + _s71 + _s72 + _s73 + _s74 + _s75 + _s76 + _s77 + _s78 + _s79) * 0;
 
+/// Implements w23 gs http wallet client 59ae38 is selftest (1 arg) -> int.
 fn w23_gs_http_wallet_client_59ae38_is_selftest(idx:int) -> int =
   ((cli_argv_byte(idx, 0) == 45) && (cli_argv_byte(idx, 1) == 45) && (cli_argv_byte(idx, 2) == 115) && (cli_argv_byte(idx, 3) == 101) && (cli_argv_byte(idx, 4) == 108) && (cli_argv_byte(idx, 5) == 102) && (cli_argv_byte(idx, 6) == 116) && (cli_argv_byte(idx, 7) == 101) && (cli_argv_byte(idx, 8) == 115) && (cli_argv_byte(idx, 9) == 116) && (cli_argv_byte(idx, 10) == 0)) ? 1 : 0;
 
+/// Checks predicate is eval json (1 arg) -> int.
 fn is_eval_json(idx:int) -> int =
   ((cli_argv_byte(idx, 0) == 45) && (cli_argv_byte(idx, 1) == 45) && (cli_argv_byte(idx, 2) == 101) && (cli_argv_byte(idx, 3) == 118) && (cli_argv_byte(idx, 4) == 97) && (cli_argv_byte(idx, 5) == 108) && (cli_argv_byte(idx, 6) == 45) && (cli_argv_byte(idx, 7) == 106) && (cli_argv_byte(idx, 8) == 115) && (cli_argv_byte(idx, 9) == 111) && (cli_argv_byte(idx, 10) == 110) && (cli_argv_byte(idx, 11) == 0)) ? 1 : 0;
 
+/// Checks predicate is probe (1 arg) -> int.
 fn is_probe(idx:int) -> int =
   ((cli_argv_byte(idx, 0) == 45) && (cli_argv_byte(idx, 1) == 45) && (cli_argv_byte(idx, 2) == 112) && (cli_argv_byte(idx, 3) == 114) && (cli_argv_byte(idx, 4) == 111) && (cli_argv_byte(idx, 5) == 98) && (cli_argv_byte(idx, 6) == 101) && (cli_argv_byte(idx, 7) == 0)) ? 1 : 0;
 
+/// Checks predicate is loopback (1 arg) -> int.
 fn is_loopback(idx:int) -> int =
   ((cli_argv_byte(idx, 0) == 49) && (cli_argv_byte(idx, 1) == 50) && (cli_argv_byte(idx, 2) == 55) && (cli_argv_byte(idx, 3) == 46) && (cli_argv_byte(idx, 4) == 48) && (cli_argv_byte(idx, 5) == 46) && (cli_argv_byte(idx, 6) == 48) && (cli_argv_byte(idx, 7) == 46) && (cli_argv_byte(idx, 8) == 49) && (cli_argv_byte(idx, 9) == 0)) ? 1 : 0;
 
 effect(mmap)
+/// Implements st j1 (1 arg) -> int.
 fn st_j1(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -938,6 +983,7 @@ fn st_j1(b:int) -> int =
   (14) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) * 0;
 
 effect(mmap)
+/// Implements st j2 (1 arg) -> int.
 fn st_j2(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -956,6 +1002,7 @@ fn st_j2(b:int) -> int =
   (13) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
 
 effect(mmap)
+/// Implements st j3 (1 arg) -> int.
 fn st_j3(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -985,6 +1032,7 @@ fn st_j3(b:int) -> int =
   (24) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24) * 0;
 
 effect(mmap)
+/// Implements st j4 (1 arg) -> int.
 fn st_j4(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -1003,6 +1051,7 @@ fn st_j4(b:int) -> int =
   (13) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
 
 effect(mmap)
+/// Implements st j5 (1 arg) -> int.
 fn st_j5(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -1024,6 +1073,7 @@ fn st_j5(b:int) -> int =
   (16) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16) * 0;
 
 effect(mmap)
+/// Implements st j6 (1 arg) -> int.
 fn st_j6(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -1056,6 +1106,7 @@ fn st_j6(b:int) -> int =
   (27) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27) * 0;
 
 effect(mmap)
+/// Implements st j7 (1 arg) -> int.
 fn st_j7(b:int) -> int =
   let _s0 = buf_set_byte(b, 102400 + 0, 123) in
   let _s1 = buf_set_byte(b, 102400 + 1, 34) in
@@ -1083,6 +1134,7 @@ fn st_j7(b:int) -> int =
   (22) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw arg usage (1 arg) -> int.
 fn emit_throw_arg_usage(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_arg_err(b) in
@@ -1096,6 +1148,7 @@ fn emit_throw_arg_usage(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw arg inv (1 arg) -> int.
 fn emit_throw_arg_inv(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_arg_err(b) in
@@ -1109,6 +1162,7 @@ fn emit_throw_arg_inv(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw sec (1 arg) -> int.
 fn emit_throw_sec(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_sec_err(b) in
@@ -1122,6 +1176,7 @@ fn emit_throw_sec(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw port (1 arg) -> int.
 fn emit_throw_port(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_arg_err(b) in
@@ -1135,6 +1190,7 @@ fn emit_throw_port(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw path (1 arg) -> int.
 fn emit_throw_path(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_arg_err(b) in
@@ -1148,6 +1204,7 @@ fn emit_throw_path(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw timeout (1 arg) -> int.
 fn emit_throw_timeout(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_arg_err(b) in
@@ -1161,6 +1218,7 @@ fn emit_throw_timeout(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw net (1 arg) -> int.
 fn emit_throw_net(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_net_err(b) in
@@ -1174,6 +1232,7 @@ fn emit_throw_net(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw missing (1 arg) -> int.
 fn emit_throw_missing(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_contract_err(b) in
@@ -1187,6 +1246,7 @@ fn emit_throw_missing(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw type (1 arg) -> int.
 fn emit_throw_type(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_type_err(b) in
@@ -1200,6 +1260,7 @@ fn emit_throw_type(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw syntax (1 arg) -> int.
 fn emit_throw_syntax(b:int) -> int =
   let _s0 = app_throw_p1(b) in
   let _s1 = app_syntax_err(b) in
@@ -1213,28 +1274,33 @@ fn emit_throw_syntax(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
+/// Writes/updates emit throw http (2 args) -> int.
 fn emit_throw_http(b:int, st:int) -> int =
   let z0 = app_throw_p1(b) + app_http_err(b) + app_throw_p2(b) + app_status_dash(b) + out_dec(b, st) in
   let z1 = z0 != 999999999 ? (app_throw_p3(b) + app_http_err(b) + app_throw_p2(b) + app_status_dash(b) + out_dec(b, st) + app_throw_p4(b)) : 0 in
   (z0 + z1) * 0;
 
 effect(mmap)
+/// Writes/updates w23 gs http wallet client 59ae38 emit ok (2 args) -> int.
 fn w23_gs_http_wallet_client_59ae38_emit_ok(b:int, bal:int) -> int =
   let z0 = app_ok_p1(b) + out_dec(b, bal) + app_ok_p2(b) + out_dec(b, bal) + app_ok_p3(b) in
   z0 * 0;
 
 effect(mmap)
+/// Executes w28 hwc skip ws step (2 args) -> int.
 fn w28_hwc_skip_ws_step(b:int, k:int) -> int =
   let i = bslice_get_u64_le(b, 141008) in
   let len = bslice_get_u64_le(b, 141016) in
   (i < len && w28_hwc_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + bslice_put_u64_le_ret(b, 141008, i + 1) * 0) : b;
 
 effect(mmap)
+/// Implements w23 gs http wallet client 59ae38 skip ws (1 arg) -> int.
 fn w23_gs_http_wallet_client_59ae38_skip_ws(b:int) -> int =
   let b1 = iterate(w28_hwc_skip_ws_step, 16384, b) in
   bslice_get_u64_le(b1, 141008);
 
 effect(mmap)
+/// Executes step scan str (2 args) -> int.
 fn step_scan_str(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141288) != 0 ? b : (
     let i = bslice_get_u64_le(b, 141008) in
@@ -1261,6 +1327,7 @@ fn step_scan_str(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Implements scan json str (1 arg) -> int.
 fn scan_json_str(b:int) -> int =
   let i = bslice_get_u64_le(b, 141008) in
   let z0 = bslice_put_u64_le_ret(b, 141072, i + 1) + bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141288, 0) + bslice_put_u64_le_ret(b, 141440, 0) in
@@ -1271,6 +1338,7 @@ fn scan_json_str(b:int) -> int =
   );
 
 effect(mmap)
+/// Executes step scan digits (2 args) -> int.
 fn step_scan_digits(b:int, k:int) -> int =
   let i = bslice_get_u64_le(b, 141008) in
   let len = bslice_get_u64_le(b, 141016) in
@@ -1279,6 +1347,7 @@ fn step_scan_digits(b:int, k:int) -> int =
   ) : b;
 
 effect(mmap)
+/// Implements scan json num (1 arg) -> int.
 fn scan_json_num(b:int) -> int =
   let len = bslice_get_u64_le(b, 141016) in
   let i0 = bslice_get_u64_le(b, 141008) in
@@ -1312,6 +1381,7 @@ fn scan_json_num(b:int) -> int =
   );
 
 effect(mmap)
+/// Executes step cmp bytes (2 args) -> int.
 fn step_cmp_bytes(b:int, k:int) -> int =
   let rem = bslice_get_u64_le(b, 141224) in
   rem == 0 ? b : (
@@ -1325,12 +1395,14 @@ fn step_cmp_bytes(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Checks predicate jbuf eq (4 args) -> int.
 fn jbuf_eq(b:int, a:int, p:int, l:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141208, a) + bslice_put_u64_le_ret(b, 141216, p) + bslice_put_u64_le_ret(b, 141224, l) + bslice_put_u64_le_ret(b, 141200, 1) in
   let b1 = z0 != 999999999 ? iterate(step_cmp_bytes, l + 1, b) : b in
   bslice_get_u64_le(b1, 141200);
 
 effect(mmap)
+/// Verifies step check dup (2 args) -> int.
 fn step_check_dup(b:int, k:int) -> int =
   let idx = bslice_get_u64_le(b, 141248) in
   let nkeys = bslice_get_u64_le(b, 141048) in
@@ -1346,6 +1418,7 @@ fn step_check_dup(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Verifies record key check dup (1 arg) -> int.
 fn record_key_check_dup(b:int) -> int =
   let d = bslice_get_u64_le(b, 141040) in
   let mark = bslice_get_u64_le(b, 142000 + d * 8) in
@@ -1361,6 +1434,7 @@ fn record_key_check_dup(b:int) -> int =
   );
 
 effect(mmap)
+/// Implements after value (1 arg) -> int.
 fn after_value(b:int) -> int =
   let d = bslice_get_u64_le(b, 141040) in
   d == 0 ? bslice_put_u64_le_ret(b, 141264, 6) : (
@@ -1369,6 +1443,7 @@ fn after_value(b:int) -> int =
   );
 
 effect(mmap)
+/// Verifies step json validate (2 args) -> int.
 fn step_json_validate(b:int, k:int) -> int =
   (bslice_get_u64_le(b, 141096) != 0 || bslice_get_u64_le(b, 141024) != 0) ? b : (
     let i = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
@@ -1478,12 +1553,14 @@ fn step_json_validate(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Verifies json validate strict (1 arg) -> int.
 fn json_validate_strict(b:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141008, 0) + bslice_put_u64_le_ret(b, 141024, 0) + bslice_put_u64_le_ret(b, 141040, 0) + bslice_put_u64_le_ret(b, 141048, 0) + bslice_put_u64_le_ret(b, 141096, 0) + bslice_put_u64_le_ret(b, 141264, 0) in
   let b1 = z0 != 999999999 ? iterate(step_json_validate, 16384, b) : b in
   (bslice_get_u64_le(b1, 141024) == 0 && bslice_get_u64_le(b1, 141096) == 1) ? 0 : 1;
 
 effect(mmap)
+/// Checks predicate is key balance (3 args) -> int.
 fn is_key_balance(b:int, ks:int, kl:int) -> int =
   (kl == 7 &&
    buf_byte(b, 102400 + ks) == 98 &&
@@ -1495,6 +1572,7 @@ fn is_key_balance(b:int, ks:int, kl:int) -> int =
    buf_byte(b, 102400 + ks + 6) == 101) ? 1 : 0;
 
 effect(mmap)
+/// Reads/parses step parse bal digits (2 args) -> int.
 fn step_parse_bal_digits(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141296) != 0 ? b : (
     let i = bslice_get_u64_le(b, 141008) in
@@ -1514,6 +1592,7 @@ fn step_parse_bal_digits(b:int, k:int) -> int =
 // Stops with cursor 141008 pointing at ',' or '}' at depth 0.
 // Slots: 141312=skip_done, 141352=in_str, 141360=depth, 141448=esc.
 effect(mmap)
+/// Executes step skip val (2 args) -> int.
 fn step_skip_val(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141312) != 0 ? b : (
     let i = bslice_get_u64_le(b, 141008) in
@@ -1546,6 +1625,7 @@ fn step_skip_val(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Reads/parses step find balance (2 args) -> int.
 fn step_find_balance(b:int, k:int) -> int =
   (bslice_get_u64_le(b, 141088) != 0 || bslice_get_u64_le(b, 141344) != 0) ? b : (
     let i = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
@@ -1589,6 +1669,7 @@ fn step_find_balance(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Implements extract balance int (1 arg) -> int.
 fn extract_balance_int(b:int) -> int =
   json_validate_strict(b) != 0 ? 1 : (
     let z0 = bslice_put_u64_le_ret(b, 141008, 0) in
@@ -1602,6 +1683,7 @@ fn extract_balance_int(b:int) -> int =
   );
 
 effect(mmap)
+/// Writes/updates eval and emit (1 arg) -> int.
 fn eval_and_emit(b:int) -> int =
   let rc = extract_balance_int(b) in
   rc == 0 ? (0 + w23_gs_http_wallet_client_59ae38_emit_ok(b, bslice_get_u64_le(b, 141032)) * 0) :
@@ -1610,6 +1692,7 @@ fn eval_and_emit(b:int) -> int =
   (1 + emit_throw_syntax(b) * 0);
 
 effect(mmap)
+/// Executes step copy argv jbuf (2 args) -> int.
 fn step_copy_argv_jbuf(b:int, k:int) -> int =
   let p = bslice_get_u64_le(b, 141176) in
   let idx = bslice_get_u64_le(b, 141168) in
@@ -1619,6 +1702,7 @@ fn step_copy_argv_jbuf(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Executes step copy argv req (2 args) -> int.
 fn step_copy_argv_req(b:int, k:int) -> int =
   let p = bslice_get_u64_le(b, 141176) in
   let idx = bslice_get_u64_le(b, 141168) in
@@ -1629,6 +1713,7 @@ fn step_copy_argv_req(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Reads/parses w23 gs http wallet client 59ae38 step parse u64 (2 args) -> int.
 fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141320) != 0 ? b : (
     let p = bslice_get_u64_le(b, 141176) in
@@ -1641,12 +1726,14 @@ fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Reads/parses parse u64 argv (2 args) -> int.
 fn parse_u64_argv(b:int, idx:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141168, idx) + bslice_put_u64_le_ret(b, 141176, 0) + bslice_put_u64_le_ret(b, 141056, 0) + bslice_put_u64_le_ret(b, 141024, 0) + bslice_put_u64_le_ret(b, 141320, 0) in
   let b1 = z0 != 999999999 ? iterate(w23_gs_http_wallet_client_59ae38_step_parse_u64, 24, b) : b in
   (bslice_get_u64_le(b1, 141024) != 0 || bslice_get_u64_le(b1, 141176) == 0 || bslice_get_u64_le(b1, 141320) == 0) ? -1 : bslice_get_u64_le(b1, 141056);
 
 effect(mmap)
+/// Verifies step check path (2 args) -> int.
 fn step_check_path(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141328) != 0 ? b : (
     let p = bslice_get_u64_le(b, 141176) in
@@ -1659,6 +1746,7 @@ fn step_check_path(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Implements path is safe argv (2 args) -> int.
 fn path_is_safe_argv(b:int, idx:int) -> int =
   cli_argv_byte(idx, 0) != 47 ? 0 : (
     let z0 = bslice_put_u64_le_ret(b, 141168, idx) + bslice_put_u64_le_ret(b, 141176, 0) + bslice_put_u64_le_ret(b, 141024, 0) + bslice_put_u64_le_ret(b, 141328, 0) in
@@ -1667,6 +1755,7 @@ fn path_is_safe_argv(b:int, idx:int) -> int =
   );
 
 effect(mmap, read)
+/// Reads/parses step read resp (2 args) -> int.
 fn step_read_resp(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141336) != 0 ? b : (
     let off = bslice_get_u64_le(b, 141112) in
@@ -1681,6 +1770,7 @@ fn step_read_resp(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Reads/parses step find hdr end (2 args) -> int.
 fn step_find_hdr_end(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141272) != 0 ? b : (
     let i = bslice_get_u64_le(b, 141248) in
@@ -1693,6 +1783,7 @@ fn step_find_hdr_end(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Executes step copy body to jbuf (2 args) -> int.
 fn step_copy_body_to_jbuf(b:int, k:int) -> int =
   let pos = bslice_get_u64_le(b, 141176) in
   let blen = bslice_get_u64_le(b, 141392) in
@@ -1702,6 +1793,7 @@ fn step_copy_body_to_jbuf(b:int, k:int) -> int =
   );
 
 effect(mmap, net_tcp, read, write, close)
+/// Executes run probe (2 args) -> int.
 fn run_probe(b:int, argc:int) -> int =
   is_loopback(2) == 0 ? (2 + emit_throw_sec(b) * 0) : (
     let port = parse_u64_argv(b, 3) in
@@ -1761,6 +1853,7 @@ fn run_probe(b:int, argc:int) -> int =
   );
 
 effect(mmap)
+/// Executes w28 hwc run selftest (1 arg) -> int.
 fn w28_hwc_run_selftest(b:int) -> int =
   let c1 = st_j1(b) in
   let p1 = c1 != 999999999 ? ((extract_balance_int(b) == 0 && bslice_get_u64_le(b, 141032) == 70) ? 1 : 0) : 0 in
@@ -1782,6 +1875,7 @@ fn w28_hwc_run_selftest(b:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap, exit_group)
+/// Executes main (1 arg) -> int.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(262144) in
   let z0 = bslice_put_u64_le_ret(b, 141000, 0) in
