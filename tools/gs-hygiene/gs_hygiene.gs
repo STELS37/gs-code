@@ -5171,6 +5171,219 @@ effect(openat, read, close, write, mmap) fn ict_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(od) in
   0 + (_is + ((_vcl + _scl + fl) & 0));
 
+
+// ============================================================================
+// --github-workspace-converge-audit: read-only pure-GS zero-libc audit for
+// server-storage-gc-github-workspace-converge.service
+// (github-workspace-converge.py, ~1-2 min). Validates state, track, and
+// proof-cache JSON objects via O_NOFOLLOW.
+// ============================================================================
+
+fn gwc_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 103 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 104 && ub(p, 6) == 117 && ub(p, 7) == 98 && ub(p, 8) == 45 && ub(p, 9) == 119 && ub(p, 10) == 111 && ub(p, 11) == 114 && ub(p, 12) == 107 && ub(p, 13) == 115 && ub(p, 14) == 112 && ub(p, 15) == 97 && ub(p, 16) == 99 && ub(p, 17) == 101 && ub(p, 18) == 45 && ub(p, 19) == 99 && ub(p, 20) == 111 && ub(p, 21) == 110 && ub(p, 22) == 118 && ub(p, 23) == 101 && ub(p, 24) == 114 && ub(p, 25) == 103 && ub(p, 26) == 101 && ub(p, 27) == 45 && ub(p, 28) == 97 && ub(p, 29) == 117 && ub(p, 30) == 100 && ub(p, 31) == 105 && ub(p, 32) == 116 && ub(p, 33) == 0) ? 1 : 0;
+
+fn gwc_is_track_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 114 && ub(p, 4) == 97 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 45 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
+
+fn gwc_is_cache_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 97 && ub(p, 4) == 99 && ub(p, 5) == 104 && ub(p, 6) == 101 && ub(p, 7) == 45 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
+
+effect(mmap) fn gwc_put_default_state(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
+  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
+  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
+  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
+  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
+  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
+  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
+  let _d = buf_set_byte(dst, 52, 46) + buf_set_byte(dst, 53, 106) + buf_set_byte(dst, 54, 115) + buf_set_byte(dst, 55, 111) in
+  let _e = buf_set_byte(dst, 56, 110) + buf_set_byte(dst, 57, 0) in
+  57 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+
+effect(mmap) fn gwc_put_default_track(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
+  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
+  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
+  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
+  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
+  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
+  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
+  let _d = buf_set_byte(dst, 52, 45) + buf_set_byte(dst, 53, 116) + buf_set_byte(dst, 54, 114) + buf_set_byte(dst, 55, 97) in
+  let _e = buf_set_byte(dst, 56, 99) + buf_set_byte(dst, 57, 107) + buf_set_byte(dst, 58, 46) + buf_set_byte(dst, 59, 106) in
+  let _f = buf_set_byte(dst, 60, 115) + buf_set_byte(dst, 61, 111) + buf_set_byte(dst, 62, 110) + buf_set_byte(dst, 63, 0) in
+  63 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f) & 0);
+
+effect(mmap) fn gwc_put_default_cache(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
+  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
+  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
+  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
+  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
+  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
+  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
+  let _d = buf_set_byte(dst, 52, 45) + buf_set_byte(dst, 53, 112) + buf_set_byte(dst, 54, 114) + buf_set_byte(dst, 55, 111) in
+  let _e = buf_set_byte(dst, 56, 111) + buf_set_byte(dst, 57, 102) + buf_set_byte(dst, 58, 45) + buf_set_byte(dst, 59, 99) in
+  let _f = buf_set_byte(dst, 60, 97) + buf_set_byte(dst, 61, 99) + buf_set_byte(dst, 62, 104) + buf_set_byte(dst, 63, 101) in
+  let _10 = buf_set_byte(dst, 64, 46) + buf_set_byte(dst, 65, 106) + buf_set_byte(dst, 66, 115) + buf_set_byte(dst, 67, 111) in
+  let _11 = buf_set_byte(dst, 68, 110) + buf_set_byte(dst, 69, 0) in
+  69 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _10 + _11) & 0);
+
+// Own 64 KiB mmap layout:
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
+//   state_path = base + 1024 (1024 B)
+//   track_path = base + 2048 (1024 B)
+//   cache_path = base + 3072 (1024 B)
+//   sc         = base + 4096 (256 B)
+//   fbuf       = base + 8192 (16384 B)
+effect(mmap) fn gwc_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  roa_is_state_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 4096) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  gwc_is_track_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 2048, dp, dlen, base + 4096) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  gwc_is_cache_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 3072, dp, dlen, base + 4096) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(openat, read, close, mmap) fn gwc_read_file(path:int, dst:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = sys_read(fd, dst, 16384) in
+  let _cl = sys_close(fd) in
+  n + (_cl & 0);
+
+effect(write, mmap) fn gwc_selftest(base:int) -> int =
+  let b1 = base + 4096 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 116) + buf_set_byte(b1, 3, 114) +
+           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 107) + buf_set_byte(b1, 7, 45) +
+           buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
+           buf_set_byte(b1, 12, 0) in
+  let t1 = gwc_is_track_arg(b1) in
+  let _1 = buf_set_byte(b1, 2, 99) + buf_set_byte(b1, 3, 97) + buf_set_byte(b1, 4, 99) + buf_set_byte(b1, 5, 104) +
+           buf_set_byte(b1, 6, 101) in
+  let t2 = gwc_is_cache_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 123) + buf_set_byte(b1, 1, 125) + buf_set_byte(b1, 2, 10) in
+  let t3 = wpa_is_json_obj(b1, 3) == 1 ? 1 : 0 in
+  let _3 = buf_set_byte(b1, 0, 91) + buf_set_byte(b1, 1, 93) + buf_set_byte(b1, 2, 10) in
+  let t4 = wpa_is_json_obj(b1, 3) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "GITHUB_WS_CONVERGE_AUDIT_SELFTEST=PASS 4/4\n", 43) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "GITHUB_WS_CONVERGE_AUDIT_SELFTEST=FAIL\n", 39) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn gwc_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(65536) in
+  base < 0 ? 64 :
+  let _d0 = gwc_put_default_state(base + 1024) in
+  let _d1 = gwc_put_default_track(base + 2048) in
+  let _d2 = gwc_put_default_cache(base + 3072) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(gwc_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _d1 + _d2 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (gwc_selftest(base) + _is) :
+  let sbytes = gwc_read_file(base + 1024, base + 8192) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = wpa_is_json_obj(base + 8192, sbytes) in
+  let tbytes = gwc_read_file(base + 2048, base + 8192) in
+  tbytes < 0 ? (64 + _is) :
+  let tok = wpa_is_json_obj(base + 8192, tbytes) in
+  let cbytes = gwc_read_file(base + 3072, base + 8192) in
+  cbytes < 0 ? (64 + _is) :
+  let cok = wpa_is_json_obj(base + 8192, cbytes) in
+  let ok = (sok == 1 && tok == 1 && cok == 1) ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 71, 73, 84, 72) in
+  let o1 = w24_rob_ob_put4(o0, 85, 66, 95, 87) in
+  let o2 = w24_rob_ob_put4(o1, 83, 95, 67, 79) in
+  let o3 = w24_rob_ob_put4(o2, 78, 86, 69, 82) in
+  let o4 = w24_rob_ob_put4(o3, 71, 69, 95, 65) in
+  let o5 = w24_rob_ob_put4(o4, 85, 68, 73, 84) in
+  let o6 = w24_rob_ob_put4(o5, 32, 115, 116, 97) in
+  let o7 = w24_rob_ob_put4(o6, 116, 101, 95, 111) in
+  let o8 = w24_rob_ob_put(o7, 107) in
+  let o9 = w24_rob_ob_put(o8, 61) in
+  let oa = w24_rob_ob_put_int(o9, sok) in
+  let o0 = w24_rob_ob_put4(oa, 32, 115, 116, 97) in
+  let o1 = w24_rob_ob_put4(o0, 116, 101, 95, 98) in
+  let o2 = w24_rob_ob_put4(o1, 121, 116, 101, 115) in
+  let o3 = w24_rob_ob_put(o2, 61) in
+  let ob = w24_rob_ob_put_int(o3, sbytes) in
+  let o0 = w24_rob_ob_put4(ob, 32, 116, 114, 97) in
+  let o1 = w24_rob_ob_put4(o0, 99, 107, 95, 111) in
+  let o2 = w24_rob_ob_put(o1, 107) in
+  let o3 = w24_rob_ob_put(o2, 61) in
+  let oc = w24_rob_ob_put_int(o3, tok) in
+  let o0 = w24_rob_ob_put4(oc, 32, 116, 114, 97) in
+  let o1 = w24_rob_ob_put4(o0, 99, 107, 95, 98) in
+  let o2 = w24_rob_ob_put4(o1, 121, 116, 101, 115) in
+  let o3 = w24_rob_ob_put(o2, 61) in
+  let od = w24_rob_ob_put_int(o3, tbytes) in
+  let o0 = w24_rob_ob_put4(od, 32, 99, 97, 99) in
+  let o1 = w24_rob_ob_put4(o0, 104, 101, 95, 111) in
+  let o2 = w24_rob_ob_put(o1, 107) in
+  let o3 = w24_rob_ob_put(o2, 61) in
+  let oe = w24_rob_ob_put_int(o3, cok) in
+  let o0 = w24_rob_ob_put4(oe, 32, 99, 97, 99) in
+  let o1 = w24_rob_ob_put4(o0, 104, 101, 95, 98) in
+  let o2 = w24_rob_ob_put4(o1, 121, 116, 101, 115) in
+  let o3 = w24_rob_ob_put(o2, 61) in
+  let of = w24_rob_ob_put(w24_rob_ob_put_int(o3, cbytes), 10) in
+  let fl = w24_rob_ob_flush(of) in
+  (ok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -5223,6 +5436,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   roa_is_mode_arg(a1) == 1 ? (
     let rc = roa_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  gwc_is_mode_arg(a1) == 1 ? (
+    let rc = gwc_run(st, argc) in
     sys_exit(rc)
   ) :
   ict_is_mode_arg(a1) == 1 ? (
