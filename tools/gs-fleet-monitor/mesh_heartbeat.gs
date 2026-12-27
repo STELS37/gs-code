@@ -10135,18 +10135,10 @@ effect(mmap) fn tgp_s_cli1(b:int) -> int =
   mh_sb(b,0,45) + mh_sb(b,1,45) + mh_sb(b,2,116) + mh_sb(b,3,109) + mh_sb(b,4,112) + mh_sb(b,5,45) + mh_sb(b,6,103) + mh_sb(b,7,105) + mh_sb(b,8,116) + mh_sb(b,9,45) + mh_sb(b,10,112) + mh_sb(b,11,114) + mh_sb(b,12,101) + mh_sb(b,13,102) + mh_sb(b,14,108) + mh_sb(b,15,105) + mh_sb(b,16,103) + mh_sb(b,17,104) + mh_sb(b,18,116) + mh_sb(b,19,0);
 effect(mmap) fn tgp_s_cli2(b:int) -> int =
   mh_sb(b,64,45) + mh_sb(b,65,45) + mh_sb(b,66,116) + mh_sb(b,67,109) + mh_sb(b,68,112) + mh_sb(b,69,45) + mh_sb(b,70,103) + mh_sb(b,71,105) + mh_sb(b,72,116) + mh_sb(b,73,45) + mh_sb(b,74,112) + mh_sb(b,75,114) + mh_sb(b,76,101) + mh_sb(b,77,102) + mh_sb(b,78,108) + mh_sb(b,79,105) + mh_sb(b,80,103) + mh_sb(b,81,104) + mh_sb(b,82,116) + mh_sb(b,83,45) + mh_sb(b,84,115) + mh_sb(b,85,101) + mh_sb(b,86,108) + mh_sb(b,87,102) + mh_sb(b,88,116) + mh_sb(b,89,101) + mh_sb(b,90,115) + mh_sb(b,91,116) + mh_sb(b,92,0);
-effect(mmap) fn tgp_s_cli3(b:int) -> int =
-  mh_sb(b,128,45) + mh_sb(b,129,45) + mh_sb(b,130,100) + mh_sb(b,131,114) + mh_sb(b,132,121) + mh_sb(b,133,45) + mh_sb(b,134,114) + mh_sb(b,135,117) + mh_sb(b,136,110) + mh_sb(b,137,0);
-effect(mmap) fn tgp_s_cli4(b:int) -> int =
-  mh_sb(b,192,45) + mh_sb(b,193,45) + mh_sb(b,194,99) + mh_sb(b,195,104) + mh_sb(b,196,101) + mh_sb(b,197,99) + mh_sb(b,198,107) + mh_sb(b,199,45) + mh_sb(b,200,114) + mh_sb(b,201,111) + mh_sb(b,202,111) + mh_sb(b,203,116) + mh_sb(b,204,0);
 effect(mmap) fn tgp_s_err(b:int) -> int =
   mh_sb(b,1280,69) + mh_sb(b,1281,82) + mh_sb(b,1282,82) + mh_sb(b,1283,58) + mh_sb(b,1284,32) + mh_sb(b,1285,105) + mh_sb(b,1286,110) + mh_sb(b,1287,118) + mh_sb(b,1288,97) + mh_sb(b,1289,108) + mh_sb(b,1290,105) + mh_sb(b,1291,100) + mh_sb(b,1292,32) + mh_sb(b,1293,45) + mh_sb(b,1294,45) + mh_sb(b,1295,116) + mh_sb(b,1296,109) + mh_sb(b,1297,112) + mh_sb(b,1298,45) + mh_sb(b,1299,103) + mh_sb(b,1300,105) + mh_sb(b,1301,116) + mh_sb(b,1302,45) + mh_sb(b,1303,112) + mh_sb(b,1304,114) + mh_sb(b,1305,101) + mh_sb(b,1306,102) + mh_sb(b,1307,108) + mh_sb(b,1308,105) + mh_sb(b,1309,103) + mh_sb(b,1310,104) + mh_sb(b,1311,116) + mh_sb(b,1312,32) + mh_sb(b,1313,97) + mh_sb(b,1314,114) + mh_sb(b,1315,103) + mh_sb(b,1316,117) + mh_sb(b,1317,109) + mh_sb(b,1318,101) + mh_sb(b,1319,110) + mh_sb(b,1320,116) + mh_sb(b,1321,115) + mh_sb(b,1322,10) + mh_sb(b,1323,0);
 effect(mmap) fn tgp_s_lbl1(b:int) -> int =
   mh_sb(b,1536,84) + mh_sb(b,1537,77) + mh_sb(b,1538,80) + mh_sb(b,1539,95) + mh_sb(b,1540,71) + mh_sb(b,1541,73) + mh_sb(b,1542,84) + mh_sb(b,1543,95) + mh_sb(b,1544,80) + mh_sb(b,1545,82) + mh_sb(b,1546,69) + mh_sb(b,1547,70) + mh_sb(b,1548,76) + mh_sb(b,1549,73) + mh_sb(b,1550,71) + mh_sb(b,1551,72) + mh_sb(b,1552,84) + mh_sb(b,1553,32) + mh_sb(b,1554,111) + mh_sb(b,1555,107) + mh_sb(b,1556,61) + mh_sb(b,1557,0);
-effect(mmap) fn tgp_s_true(b:int) -> int =
-  mh_sb(b,1600,116) + mh_sb(b,1601,114) + mh_sb(b,1602,117) + mh_sb(b,1603,101) + mh_sb(b,1604,0);
-effect(mmap) fn tgp_s_false(b:int) -> int =
-  mh_sb(b,1616,102) + mh_sb(b,1617,97) + mh_sb(b,1618,108) + mh_sb(b,1619,115) + mh_sb(b,1620,101) + mh_sb(b,1621,0);
 effect(mmap) fn tgp_s_lbl2(b:int) -> int =
   mh_sb(b,1632,32) + mh_sb(b,1633,112) + mh_sb(b,1634,97) + mh_sb(b,1635,116) + mh_sb(b,1636,104) + mh_sb(b,1637,115) + mh_sb(b,1638,95) + mh_sb(b,1639,111) + mh_sb(b,1640,107) + mh_sb(b,1641,61) + mh_sb(b,1642,0);
 effect(mmap) fn tgp_s_lbl3(b:int) -> int =
@@ -10155,8 +10147,6 @@ effect(mmap) fn tgp_s_lbl4(b:int) -> int =
   mh_sb(b,1680,32) + mh_sb(b,1681,112) + mh_sb(b,1682,111) + mh_sb(b,1683,108) + mh_sb(b,1684,105) + mh_sb(b,1685,99) + mh_sb(b,1686,121) + mh_sb(b,1687,95) + mh_sb(b,1688,98) + mh_sb(b,1689,121) + mh_sb(b,1690,116) + mh_sb(b,1691,101) + mh_sb(b,1692,115) + mh_sb(b,1693,61) + mh_sb(b,1694,0);
 effect(mmap) fn tgp_s_lbl5(b:int) -> int =
   mh_sb(b,1712,32) + mh_sb(b,1713,104) + mh_sb(b,1714,97) + mh_sb(b,1715,115) + mh_sb(b,1716,95) + mh_sb(b,1717,116) + mh_sb(b,1718,109) + mh_sb(b,1719,112) + mh_sb(b,1720,95) + mh_sb(b,1721,103) + mh_sb(b,1722,105) + mh_sb(b,1723,116) + mh_sb(b,1724,95) + mh_sb(b,1725,103) + mh_sb(b,1726,99) + mh_sb(b,1727,61) + mh_sb(b,1728,0);
-effect(mmap) fn tgp_s_nl(b:int) -> int =
-  mh_sb(b,1744,10) + mh_sb(b,1745,0);
 effect(mmap) fn tgp_s_st_ok(b:int) -> int =
   mh_sb(b,1800,84) + mh_sb(b,1801,77) + mh_sb(b,1802,80) + mh_sb(b,1803,95) + mh_sb(b,1804,71) + mh_sb(b,1805,73) + mh_sb(b,1806,84) + mh_sb(b,1807,95) + mh_sb(b,1808,80) + mh_sb(b,1809,82) + mh_sb(b,1810,69) + mh_sb(b,1811,70) + mh_sb(b,1812,76) + mh_sb(b,1813,73) + mh_sb(b,1814,71) + mh_sb(b,1815,72) + mh_sb(b,1816,84) + mh_sb(b,1817,95) + mh_sb(b,1818,83) + mh_sb(b,1819,69) + mh_sb(b,1820,76) + mh_sb(b,1821,70) + mh_sb(b,1822,84) + mh_sb(b,1823,69) + mh_sb(b,1824,83) + mh_sb(b,1825,84) + mh_sb(b,1826,61) + mh_sb(b,1827,80) + mh_sb(b,1828,65) + mh_sb(b,1829,83) + mh_sb(b,1830,83) + mh_sb(b,1831,32) + mh_sb(b,1832,111) + mh_sb(b,1833,107) + mh_sb(b,1834,61) + mh_sb(b,1835,53) + mh_sb(b,1836,47) + mh_sb(b,1837,53) + mh_sb(b,1838,10) + mh_sb(b,1839,0);
 effect(mmap) fn tgp_s_st_fail(b:int) -> int =
@@ -10191,11 +10181,11 @@ effect(mmap) fn tgp_s_fx6(b:int) -> int =
   mh_sb(b,3520,47) + mh_sb(b,3521,116) + mh_sb(b,3522,109) + mh_sb(b,3523,112) + mh_sb(b,3524,47) + mh_sb(b,3525,102) + mh_sb(b,3526,120) + mh_sb(b,3527,47) + mh_sb(b,3528,111) + mh_sb(b,3529,112) + mh_sb(b,3530,116) + mh_sb(b,3531,47) + mh_sb(b,3532,115) + mh_sb(b,3533,101) + mh_sb(b,3534,114) + mh_sb(b,3535,118) + mh_sb(b,3536,101) + mh_sb(b,3537,114) + mh_sb(b,3538,45) + mh_sb(b,3539,115) + mh_sb(b,3540,116) + mh_sb(b,3541,111) + mh_sb(b,3542,114) + mh_sb(b,3543,97) + mh_sb(b,3544,103) + mh_sb(b,3545,101) + mh_sb(b,3546,45) + mh_sb(b,3547,103) + mh_sb(b,3548,99) + mh_sb(b,3549,47) + mh_sb(b,3550,98) + mh_sb(b,3551,105) + mh_sb(b,3552,110) + mh_sb(b,3553,47) + mh_sb(b,3554,116) + mh_sb(b,3555,109) + mh_sb(b,3556,112) + mh_sb(b,3557,45) + mh_sb(b,3558,103) + mh_sb(b,3559,105) + mh_sb(b,3560,116) + mh_sb(b,3561,45) + mh_sb(b,3562,103) + mh_sb(b,3563,99) + mh_sb(b,3564,46) + mh_sb(b,3565,112) + mh_sb(b,3566,121) + mh_sb(b,3567,0);
 
 effect(mmap) fn tgp_init_cli(b:int) -> int =
-  tgp_s_cli1(b) + tgp_s_cli2(b) + tgp_s_cli3(b) + tgp_s_cli4(b) + tgp_s_err(b);
+  tgp_s_cli1(b) + tgp_s_cli2(b) + vtp_s_cli3(b) + vtp_s_cli4(b) + tgp_s_err(b);
 
 effect(mmap) fn tgp_init_all(b:int) -> int =
-  tgp_s_lbl1(b) + tgp_s_true(b) + tgp_s_false(b) + tgp_s_lbl2(b) +
-  tgp_s_lbl3(b) + tgp_s_lbl4(b) + tgp_s_lbl5(b) + tgp_s_nl(b) +
+  tgp_s_lbl1(b) + vtp_s_true(b) + vtp_s_false(b) + tgp_s_lbl2(b) +
+  tgp_s_lbl3(b) + tgp_s_lbl4(b) + tgp_s_lbl5(b) + vtp_s_nl(b) +
   tgp_s_st_ok(b) + tgp_s_st_fail(b) +
   tgp_s_p0(b) + tgp_s_p1(b) + tgp_s_p2(b) + tgp_s_p3(b) +
   tgp_s_p4(b) + tgp_s_p5(b) + tgp_s_p6(b) + tgp_s_p7(b);
@@ -10212,30 +10202,7 @@ effect(mmap) fn tgp_is_prefix(b:int) -> int =
   mh_gb(b, 527) == 105 && mh_gb(b, 528) == 103 && mh_gb(b, 529) == 104 &&
   mh_gb(b, 530) == 116 ? 1 : 0;
 
-effect(mmap) fn tgp_cp_step(b:int, i:int) -> int =
-  let src = mh_rd64(b, 3000) in
-  let dst = mh_rd64(b, 3008) in
-  let pos = mh_rd64(b, 3016) in
-  let done = mh_rd64(b, 3024) in
-  let r = done != 0 ? 0 : (
-    let c = mh_gb(b, src + i) in
-    c == 0 || pos >= 240 ? mh_wr64(b, 3024, 1) : (
-      let s1 = mh_sb(b, dst + pos, c) in
-      let s2 = mh_wr64(b, 3016, pos + 1) in
-      (s1 + s2) & 0
-    )
-  ) in
-  b + (r & 0);
 
-effect(mmap) fn tgp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> int =
-  let r0 = mh_gb(b, root_off) in
-  let p0 = mh_wr64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
-  let c1 = r0 == 0 ? 0 : iterate(tgp_cp_step, 120, b) in
-  let p1 = mh_wr64(b, 3000, rel_off) + mh_wr64(b, 3024, 0) in
-  let c2 = iterate(tgp_cp_step, 120, b) in
-  let end_pos = mh_rd64(b, 3016) in
-  let z = mh_sb(b, dst_off + end_pos, 0) in
-  end_pos + ((p0 + c1 + p1 + c2 + z) & 0);
 
 effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   let n = mh_rd64(b, 3032) in
@@ -10254,95 +10221,46 @@ effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
   let q = mh_wr64(b, 3032, len) + mh_wr64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
     mh_wr64(b, 3000, off) + mh_wr64(b, 3008, 32768) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, 0) +
-    iterate(tgp_cp_step, 120, b)
+    iterate(vtp_cp_step, 120, b)
   ) in
   let r = iterate(tgp_scan_step, 65536, b) in
   mh_rd64(b, 3040) + ((q + st + r) & 0);
 
-effect(io, mmap) fn tgp_check_one(b:int, root_off:int, idx:int) -> int =
-  let rel_off = 2048 + idx * 128 in
-  let jl = tgp_join_path(b, root_off, rel_off, 4096) in
-  let fd = sys_openat(-100, b + 4096, 131072, 0) in
-  fd < 0 ? ((jl & 0) + 0) : (
-    let cl = sys_close(fd) in
-    1 + ((jl + cl) & 0)
-  );
 
-effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
-  let jl = tgp_join_path(b, root_off, 2048 + 3 * 128, 4096) in
-  let fd = sys_openat(-100, b + 4096, 131072, 0) in
-  fd < 0 ? ((jl & 0) + 0) : (
-    let n = sys_read(fd, b + 32768, 65536) in
-    let cl = sys_close(fd) in
-    (n > 0 ? n : 0) + ((jl + cl) & 0)
-  );
 
-effect(mmap) fn tgp_dig_step(b:int, i:int) -> int =
-  let v = mh_rd64(b, 3056) in
-  let r = v <= 0 ? 0 : (
-    let d = v % 10 in
-    let s1 = mh_sb(b, 3600 + i, 48 + d) in
-    let s2 = mh_wr64(b, 3056, v / 10) in
-    let s3 = mh_wr64(b, 3048, i + 1) in
-    (s1 + s2 + s3) & 0
-  ) in
-  b + (r & 0);
 
-effect(mmap) fn tgp_rev_step(b:int, i:int) -> int =
-  let n = mh_rd64(b, 3064) in
-  let j = n - 1 - i in
-  let r = i >= j ? 0 : (
-    let a = mh_gb(b, 3600 + i) in
-    let c = mh_gb(b, 3600 + j) in
-    (mh_sb(b, 3600 + i, c) + mh_sb(b, 3600 + j, a)) & 0
-  ) in
-  b + (r & 0);
 
-effect(io, mmap) fn tgp_wint(b:int, val:int) -> int =
-  let q = val <= 0 ? (mh_sb(b, 3600, 48) + mh_sb(b, 3601, 0) + mh_wr64(b, 3048, 1)) : (
-    let s1 = mh_wr64(b, 3056, val) + mh_wr64(b, 3048, 0) in
-    let r = iterate(tgp_dig_step, 20, b) in
-    let n = mh_rd64(b, 3048) in
-    let z = mh_sb(b, 3600 + n, 0) in
-    (s1 + r + z) & 0
-  ) in
-  let n2 = mh_rd64(b, 3048) in
-  let rev = n2 <= 1 ? 0 : (
-    mh_wr64(b, 3064, n2) + iterate(tgp_rev_step, 20, b)
-  ) in
-  let w = sys_write(1, b + 3600, n2) in
-  (q + rev + w) & 0;
 
 effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   let init = tgp_init_all(b) in
-  let ok0 = tgp_check_one(b, root_off, 0) in
-  let ok1 = tgp_check_one(b, root_off, 1) in
-  let ok2 = tgp_check_one(b, root_off, 2) in
-  let ok3 = tgp_check_one(b, root_off, 3) in
-  let ok4 = tgp_check_one(b, root_off, 4) in
-  let ok5 = tgp_check_one(b, root_off, 5) in
-  let ok6 = tgp_check_one(b, root_off, 6) in
-  let ok7 = tgp_check_one(b, root_off, 7) in
+  let ok0 = vtp_check_one(b, root_off, 0) in
+  let ok1 = vtp_check_one(b, root_off, 1) in
+  let ok2 = vtp_check_one(b, root_off, 2) in
+  let ok3 = vtp_check_one(b, root_off, 3) in
+  let ok4 = vtp_check_one(b, root_off, 4) in
+  let ok5 = vtp_check_one(b, root_off, 5) in
+  let ok6 = vtp_check_one(b, root_off, 6) in
+  let ok7 = vtp_check_one(b, root_off, 7) in
   let paths_ok = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 in
-  let pbytes = tgp_read_policy(b, root_off) in
+  let pbytes = vtp_read_policy(b, root_off) in
   let has_k = pbytes > 0 ? tgp_has_key(b, 32768, pbytes) : 0 in
   let all_ok = (paths_ok == 8 && pbytes > 0 && has_k == 1) ? 1 : 0 in
   let w1 = mbgc_wstr(1, b, 1536) in
   let w2 = mbgc_wstr(1, b, all_ok == 1 ? 1600 : 1616) in
   let w3 = mbgc_wstr(1, b, 1632) in
-  let w4 = tgp_wint(b, paths_ok) in
+  let w4 = vtp_wint(b, paths_ok) in
   let w5 = mbgc_wstr(1, b, 1664) in
   let w6 = mbgc_wstr(1, b, 1680) in
-  let w7 = tgp_wint(b, pbytes) in
+  let w7 = vtp_wint(b, pbytes) in
   let w8 = mbgc_wstr(1, b, 1712) in
-  let w9 = tgp_wint(b, has_k) in
+  let w9 = vtp_wint(b, has_k) in
   let w10 = mbgc_wstr(1, b, 1744) in
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 effect(io, mmap) fn tgp_selftest(b:int) -> int =
   let init = tgp_init_all(b) + tgp_s_fx1(b) + tgp_s_fx2(b) + tgp_s_fx3(b) + tgp_s_fx4(b) + tgp_s_fx5(b) + tgp_s_fx6(b) in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
-  let cp1 = tgp_join_path(b, 3456, 3328, 512) in
+  let cp1 = vtp_join_path(b, 3456, 3328, 512) in
   let z1 = mh_sb(b, 512 + 25, 0) in
   let t2a = tgp_is_prefix(b) in
   let z2 = mh_sb(b, 512, 65) in
@@ -10351,7 +10269,7 @@ effect(io, mmap) fn tgp_selftest(b:int) -> int =
   let t3a = tgp_has_key(b, 3200, 12) in
   let t3b = tgp_has_key(b, 3264, 16) in
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
-  let jl = tgp_join_path(b, 3328, 2048, 4096) in
+  let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
   let fd = sys_openat(-100, b + 3392, 131072, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
@@ -10394,6 +10312,148 @@ effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
   );
 // ==== END --tmp-git-preflight ====
 
+// ==== BEGIN --host-cache-preflight ====
+effect(mmap) fn hcp_init_cli(b:int) -> int =
+  let c0 = mh_wr64(b,0,7146496222846004525) + mh_wr64(b,8,7310028485452915553) + mh_wr64(b,16,127991760383078) in
+  let c1 = mh_wr64(b,64,7146496222846004525) + mh_wr64(b,72,7310028485452915553) + mh_wr64(b,80,8299417680074075238) + mh_wr64(b,88,32777976880196709) in
+  let c2 = vtp_s_cli3(b) in
+  let c3 = vtp_s_cli4(b) in
+  let c4 = mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,7506705771043318881) + mh_wr64(b,1296,7521962881231123311) + mh_wr64(b,1304,7596559257364868453) + mh_wr64(b,1312,8459856186520660071) + mh_wr64(b,1320,11490990908781) in
+  c0 + c1 + c2 + c3 + c4;
+
+effect(io, mmap) fn hcp_err64(b:int) -> int =
+  let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
+
+effect(mmap) fn hcp_init_all(b:int) -> int =
+  let l0 = vtp_s_true(b) + vtp_s_false(b) + vtp_s_nl(b) in
+  let l1 = mh_wr64(b,1536,4846228750743064392) + mh_wr64(b,1544,5496156615090324808) + mh_wr64(b,1552,4425753243465303881) + mh_wr64(b,1560,0) in
+  let l2 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
+  let l3 = mh_wr64(b,1664,14383) in
+  let l4 = mh_wr64(b,1680,6879639210227101728) + mh_wr64(b,1688,67565832665442) in
+  let l5 = mh_wr64(b,1712,8317981795943540768) + mh_wr64(b,1720,4424056985006333812) + mh_wr64(b,1728,0) in
+  let l6 = mh_wr64(b,1800,4846228750743064392) + mh_wr64(b,1808,5496156615090324808) + mh_wr64(b,1816,5495890589176579913) + mh_wr64(b,1824,8391086077267760198) + mh_wr64(b,1832,5999164403494515809) + mh_wr64(b,1840,4428010897607499859) + mh_wr64(b,1848,171257653) in
+  let l7 = mh_wr64(b,1856,4846228750743064392) + mh_wr64(b,1864,5496156615090324808) + mh_wr64(b,1872,5495890589176579913) + mh_wr64(b,1880,8391086077267760198) + mh_wr64(b,1888,5278577467998958689) + mh_wr64(b,1896,2636) in
+  let p0 = mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,3275369751331696233) + mh_wr64(b,2080,7162743645922353507) + mh_wr64(b,2088,7958574) in
+  let p1 = mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,8752290014008667753) + mh_wr64(b,2208,8462876589035580461) + mh_wr64(b,2216,2037395054) in
+  let p2 = mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,8083789150947731297) + mh_wr64(b,2328,7023696192754773103) + mh_wr64(b,2336,27757) in
+  let p3 = mh_wr64(b,2432,7453294859359712815) + mh_wr64(b,2440,8243121340608966447) + mh_wr64(b,2448,8245937480771200374) + mh_wr64(b,2456,7002925240378812257) + mh_wr64(b,2464,8030879308285830261) + mh_wr64(b,2472,27758) in
+  let p4 = mh_wr64(b,2560,7453294859359712815) + mh_wr64(b,2568,8243121340608966447) + mh_wr64(b,2576,8245937480771200374) + mh_wr64(b,2584,7507328398644307809) + mh_wr64(b,2592,7521962881231123311) + mh_wr64(b,2600,7453294854813461861) + mh_wr64(b,2608,0) in
+  let p5 = mh_wr64(b,2688,7165064483208001071) + mh_wr64(b,2696,8243124926671957867) + mh_wr64(b,2704,7306916064555987757) + mh_wr64(b,2712,8391173023950137133) + mh_wr64(b,2720,7795279504043238189) + mh_wr64(b,2728,7037807) in
+  let p6 = mh_wr64(b,2816,7146701835815842351) + mh_wr64(b,2824,1701340001) in
+  let p7 = mh_wr64(b,2944,8101259051840665135) + mh_wr64(b,2952,0) in
+  l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
+
+effect(mmap) fn hcp_is_prefix(b:int) -> int =
+  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 104 && mh_gb(b, 515) == 111 && mh_gb(b, 516) == 115 && mh_gb(b, 517) == 116 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 99 && mh_gb(b, 520) == 97 && mh_gb(b, 521) == 99 && mh_gb(b, 522) == 104 && mh_gb(b, 523) == 101 && mh_gb(b, 524) == 45 && mh_gb(b, 525) == 112 && mh_gb(b, 526) == 114 && mh_gb(b, 527) == 101 && mh_gb(b, 528) == 102 && mh_gb(b, 529) == 108 && mh_gb(b, 530) == 105 && mh_gb(b, 531) == 103 && mh_gb(b, 532) == 104 && mh_gb(b, 533) == 116 ? 1 : 0;
+
+effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
+  let found = mh_rd64(b, 3040) in
+  let off = mh_rd64(b, 3032) in
+  let lim = mh_rd64(b, 3072) in
+  let r = (found != 0 || i >= lim) ? 0 : (
+    let p = off + i in
+    (mh_gb(b, p + 0) == 104 && mh_gb(b, p + 1) == 111 && mh_gb(b, p + 2) == 115 && mh_gb(b, p + 3) == 116 && mh_gb(b, p + 4) == 95 && mh_gb(b, p + 5) == 99 && mh_gb(b, p + 6) == 97 && mh_gb(b, p + 7) == 99 && mh_gb(b, p + 8) == 104 && mh_gb(b, p + 9) == 101 && mh_gb(b, p + 10) == 95 && mh_gb(b, p + 11) == 99 && mh_gb(b, p + 12) == 111 && mh_gb(b, p + 13) == 111 && mh_gb(b, p + 14) == 108 && mh_gb(b, p + 15) == 100 && mh_gb(b, p + 16) == 111 && mh_gb(b, p + 17) == 119 && mh_gb(b, p + 18) == 110 && mh_gb(b, p + 19) == 95 && mh_gb(b, p + 20) == 115 && mh_gb(b, p + 21) == 101 && mh_gb(b, p + 22) == 99 && mh_gb(b, p + 23) == 111 && mh_gb(b, p + 24) == 110 && mh_gb(b, p + 25) == 100 && mh_gb(b, p + 26) == 115) ?
+      mh_wr64(b, 3040, 1) : 0
+  ) in
+  b + (r & 0);
+
+effect(mmap) fn hcp_has_key(b:int, off:int, len:int) -> int =
+  let lim = len - 27 in
+  lim < 0 ? 0 : (
+    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let r = iterate(hcp_scan_step, 32768, b) in
+    mh_rd64(b, 3040) + ((q + r) & 0)
+  );
+
+effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
+  let init = hcp_init_all(b) in
+  let ok0 = vtp_check_one(b, root_off, 0) in
+  let ok1 = vtp_check_one(b, root_off, 1) in
+  let ok2 = vtp_check_one(b, root_off, 2) in
+  let ok3 = vtp_check_one(b, root_off, 3) in
+  let ok4 = vtp_check_one(b, root_off, 4) in
+  let ok5 = vtp_check_one(b, root_off, 5) in
+  let ok6 = vtp_check_one(b, root_off, 6) in
+  let ok7 = vtp_check_one(b, root_off, 7) in
+  let paths_ok = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 in
+  let pbytes = vtp_read_policy(b, root_off) in
+  let has_k = pbytes > 0 ? hcp_has_key(b, 32768, pbytes) : 0 in
+  let all_ok = (paths_ok == 8 && pbytes > 0 && has_k == 1) ? 1 : 0 in
+  let w1 = mbgc_wstr(1, b, 1536) in
+  let w2 = mbgc_wstr(1, b, all_ok == 1 ? 1600 : 1616) in
+  let w3 = mbgc_wstr(1, b, 1632) in
+  let w4 = vtp_wint(b, paths_ok) in
+  let w5 = mbgc_wstr(1, b, 1664) in
+  let w6 = mbgc_wstr(1, b, 1680) in
+  let w7 = vtp_wint(b, pbytes) in
+  let w8 = mbgc_wstr(1, b, 1712) in
+  let w9 = vtp_wint(b, has_k) in
+  let w10 = mbgc_wstr(1, b, 1744) in
+  (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
+
+effect(io, mmap) fn hcp_selftest(b:int) -> int =
+  let init0 = hcp_init_all(b) in
+  let f1 = mh_wr64(b,3200,7161114144122564456) + mh_wr64(b,3208,7236281225476793704) + mh_wr64(b,3216,8026370507101075311) + mh_wr64(b,3224,3472338123285029998) + mh_wr64(b,3232,10) in
+  let f2 = mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + mh_wr64(b,3280,0) in
+  let f3 = mh_wr64(b,3328,33889351140996143) in
+  let f4 = mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228842850351) + mh_wr64(b,3408,3978993137953433971) + mh_wr64(b,3416,54091677185334) in
+  let f5 = mh_wr64(b,3456,7146496222846004525) + mh_wr64(b,3464,7310028485452915553) + mh_wr64(b,3472,7290611363543084134) + mh_wr64(b,3480,1634890872) in
+  let f6 = mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7146496222846005102) + mh_wr64(b,3560,3342628793111569249) + mh_wr64(b,3568,31088) in
+  let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
+  let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
+  let cp1 = vtp_join_path(b, 3456, 3328, 512) in
+  let z1 = mh_sb(b, 512 + 28, 0) in
+  let t2a = hcp_is_prefix(b) in
+  let z2 = mh_sb(b, 512, 65) in
+  let t2b = hcp_is_prefix(b) in
+  let t2 = (t2a == 1 && t2b == 0) ? 1 : 0 in
+  let t3a = hcp_has_key(b, 3200, 33) in
+  let t3b = hcp_has_key(b, 3264, 16) in
+  let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
+  let jl = vtp_join_path(b, 3328, 2048, 4096) in
+  let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
+  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
+  let ok = t1 + t2 + t3 + t4 + t5 in
+  let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
+  (ok == 5 ? 0 : 1) + ((init + cp1 + z1 + z2 + jl + w) & 0);
+
+effect(io, mmap) fn hcp_dispatch(b:int, argc:int) -> int =
+  mh_cstr_eq(b, 512, 64, 64) == 1 ? (
+    argc == 2 ? hcp_selftest(b) : hcp_err64(b)
+  ) : (
+    mh_cstr_eq(b, 512, 0, 64) != 1 ? hcp_err64(b) : (
+      let empty = mh_sb(b, 3700, 0) in
+      argc == 2 ? hcp_run(b, 3700) + (empty & 0) : (
+        argc == 3 ? (
+          let a2 = ict_copy_argv(b, 2, 768, 240) in
+          mh_cstr_eq(b, 768, 128, 64) == 1 ?
+            hcp_run(b, 3700) + ((empty + a2) & 0) :
+            hcp_err64(b) + ((empty + a2) & 0)
+        ) : (
+          argc == 4 ? (
+            let a2 = ict_copy_argv(b, 2, 768, 240) in
+            let a3 = ict_copy_argv(b, 3, 1024, 240) in
+            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+              hcp_run(b, 1024) + ((a2 + a3) & 0) :
+              hcp_err64(b) + ((a2 + a3) & 0)
+          ) : (
+            argc == 5 ? (
+              let a2 = ict_copy_argv(b, 2, 768, 240) in
+              let a3 = ict_copy_argv(b, 3, 1024, 240) in
+              let a4 = ict_copy_argv(b, 4, 3712, 240) in
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+                hcp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
+                hcp_err64(b) + ((a2 + a3 + a4) & 0)
+            ) : hcp_err64(b)
+          )
+        )
+      )
+    )
+  );
+// ==== END --host-cache-preflight ====
+
+
 fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
@@ -10426,6 +10486,12 @@ fn main() -> int =
   let a1_gap = argc >= 2 ? ict_copy_argv(gb0, 1, 512, 240) : 0 in
   let is_gap = (argc >= 2 && (mh_cstr_eq(gb0, 512, 0, 64) == 1 || mh_cstr_eq(gb0, 512, 64, 64) == 1 || gap_is_prefix(gb0) == 1)) ? 1 : 0 in
   is_gap == 1 ? gap_dispatch(gb0, argc) + (a1_gap & 0) : (
+  let hb = sys_mmap_rw(131072) in
+  let hq = hcp_init_cli(hb) in
+  let hb0 = hb + (hq & 0) in
+  let a1_hcp = argc >= 2 ? ict_copy_argv(hb0, 1, 512, 240) : 0 in
+  let is_hcp = (argc >= 2 && (mh_cstr_eq(hb0, 512, 0, 64) == 1 || mh_cstr_eq(hb0, 512, 64, 64) == 1 || hcp_is_prefix(hb0) == 1)) ? 1 : 0 in
+  is_hcp == 1 ? hcp_dispatch(hb0, argc) + (a1_hcp & 0) : (
   let tb = sys_mmap_rw(131072) in
   let tq = tgp_init_cli(tb) in
   let tb0 = tb + (tq & 0) in
@@ -10557,4 +10623,5 @@ fn main() -> int =
   )
   )
   )
+   )
   );
