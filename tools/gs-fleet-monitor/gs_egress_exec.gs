@@ -1315,6 +1315,253 @@ effect(fs_rw, mmap, execve) fn fsg_run_cli(argc: int) -> int =
     )
   );
 
+
+// ---- Logistics release lineage guard gate (--lineage-guard-gate) ----
+// Zero-libc replacement for /bin/sh -c wrapper in logistics-release-lineage-guard.service (2880/day).
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --lineage-guard-gate.
+fn lgg_is_mode_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 117 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 116 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --lineage-path.
+fn lgg_is_lineage_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 116 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --chain-path.
+fn lgg_is_chain_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 104 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 112 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 104 && (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
+/// Writes NUL-terminated string (lgg_put_lineage_default) into dst.
+effect(mmap) fn lgg_put_lineage_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 103) in
+  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 105) in
+  let z4 = mcr_sb(dst, 16, 99) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 109) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 103) in
+  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 116) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 108) in
+  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 103) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 108) + mcr_sb(dst, 39, 101) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 105) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 101) in
+  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 103) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
+  let z13 = mcr_sb(dst, 52, 106) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 110) in
+  let z14 = mcr_sb(dst, 56, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
+/// Writes NUL-terminated string (lgg_put_chain_default) into dst.
+effect(mmap) fn lgg_put_chain_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 114) + mcr_sb(dst, 3, 118) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 111) + mcr_sb(dst, 6, 102) + mcr_sb(dst, 7, 102) in
+  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 109) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 97) in
+  let z4 = mcr_sb(dst, 16, 103) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 105) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 114) in
+  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 111) in
+  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 47) + mcr_sb(dst, 30, 82) + mcr_sb(dst, 31, 69) in
+  let z8 = mcr_sb(dst, 32, 76) + mcr_sb(dst, 33, 69) + mcr_sb(dst, 34, 65) + mcr_sb(dst, 35, 83) in
+  let z9 = mcr_sb(dst, 36, 69) + mcr_sb(dst, 37, 95) + mcr_sb(dst, 38, 67) + mcr_sb(dst, 39, 72) in
+  let z10 = mcr_sb(dst, 40, 65) + mcr_sb(dst, 41, 73) + mcr_sb(dst, 42, 78) + mcr_sb(dst, 43, 46) in
+  let z11 = mcr_sb(dst, 44, 106) + mcr_sb(dst, 45, 115) + mcr_sb(dst, 46, 111) + mcr_sb(dst, 47, 110) in
+  let z12 = mcr_sb(dst, 48, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+/// Writes NUL-terminated string (lgg_put_lock_default) into dst.
+effect(mmap) fn lgg_put_lock_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 103) in
+  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 105) in
+  let z4 = mcr_sb(dst, 16, 99) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 109) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 103) in
+  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 116) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 108) in
+  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 103) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
+  let z9 = mcr_sb(dst, 36, 110) + mcr_sb(dst, 37, 97) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 105) in
+  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 109) in
+  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 115) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 101) in
+  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 103) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 114) in
+  let z13 = mcr_sb(dst, 52, 45) + mcr_sb(dst, 53, 111) + mcr_sb(dst, 54, 110) + mcr_sb(dst, 55, 108) in
+  let z14 = mcr_sb(dst, 56, 121) + mcr_sb(dst, 57, 46) + mcr_sb(dst, 58, 108) + mcr_sb(dst, 59, 111) in
+  let z15 = mcr_sb(dst, 60, 99) + mcr_sb(dst, 61, 107) + mcr_sb(dst, 62, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
+/// Writes NUL-terminated string (lgg_put_guard_bin) into dst.
+effect(mmap) fn lgg_put_guard_bin(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
+  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
+  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 103) in
+  let z5 = mcr_sb(dst, 20, 115) + mcr_sb(dst, 21, 47) + mcr_sb(dst, 22, 100) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 51) + mcr_sb(dst, 25, 95) + mcr_sb(dst, 26, 108) + mcr_sb(dst, 27, 111) in
+  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 115) + mcr_sb(dst, 31, 116) in
+  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 99) + mcr_sb(dst, 34, 115) + mcr_sb(dst, 35, 95) in
+  let z9 = mcr_sb(dst, 36, 108) + mcr_sb(dst, 37, 105) + mcr_sb(dst, 38, 110) + mcr_sb(dst, 39, 101) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 103) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 95) in
+  let z11 = mcr_sb(dst, 44, 103) + mcr_sb(dst, 45, 117) + mcr_sb(dst, 46, 97) + mcr_sb(dst, 47, 114) in
+  let z12 = mcr_sb(dst, 48, 100) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 108) in
+  let z13 = mcr_sb(dst, 52, 102) + mcr_sb(dst, 53, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+/// Writes NUL-terminated string (lgg_put_py_bin) into dst.
+effect(mmap) fn lgg_put_py_bin(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 112) + mcr_sb(dst, 10, 121) + mcr_sb(dst, 11, 116) in
+  let z3 = mcr_sb(dst, 12, 104) + mcr_sb(dst, 13, 111) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 51) in
+  let z4 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+/// Writes NUL-terminated string (lgg_put_py_script) into dst.
+effect(mmap) fn lgg_put_py_script(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
+  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
+  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 108) in
+  let z5 = mcr_sb(dst, 20, 111) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 105) + mcr_sb(dst, 23, 115) in
+  let z6 = mcr_sb(dst, 24, 116) + mcr_sb(dst, 25, 105) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 115) in
+  let z7 = mcr_sb(dst, 28, 45) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 108) in
+  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 115) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 108) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 110) in
+  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 101) in
+  let z11 = mcr_sb(dst, 44, 46) + mcr_sb(dst, 45, 112) + mcr_sb(dst, 46, 121) + mcr_sb(dst, 47, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+/// Writes NUL-terminated string (lgg_put_repair) into dst.
+effect(mmap) fn lgg_put_repair(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 114) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 97) in
+  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 114) + mcr_sb(dst, 6, 0) in
+  (z0 + z1) & 0;
+
+/// Pure decision helper for --lineage-guard-gate (returns 1..4).
+fn lgg_decide(ok1: int, ok2: int, ok3: int, dry: int) -> int =
+  (ok1 != 1) ? 1 :
+  (ok2 != 1) ? 2 :
+  (ok3 != 1) ? 3 :
+  (dry == 1) ? 4 : 0;
+
+/// Checks path is a non-empty regular file via O_NOFOLLOW|O_RDONLY|O_CLOEXEC + fstat.
+effect(fs_rw, mmap) fn lgg_file_ok(path: int, sbuf: int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  fd < 0 ? 0 : (
+    let fst = sys_fstat(fd, sbuf) in
+    let cl = sys_close(fd) in
+    (fst != 0) ? (0 + (cl & 0)) : (
+      let mode = buf_u64(sbuf, 24) & 61440 in
+      let fsz = buf_u64(sbuf, 48) in
+      (mode == 32768 && fsz > 0) ? (1 + (cl & 0)) : (0 + (cl & 0))
+    )
+  );
+
+/// Parses --lineage-guard-gate CLI flags into state buffer at mem+16384 (fail-closed err=64).
+effect(fs_rw, mmap) fn lgg_parse_step(i: int, k: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 8, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    egress_is_selftest_flag(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 16, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    lgg_is_lineage_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let l1 = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, l1) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          u2 & 0
+        )
+      )
+    ) :
+    lgg_is_chain_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let l2 = wc_argv_copy(cur + 1, mem + 1024) in
+        wc_path_safe_abs(mem + 1024, l2) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          u2 & 0
+        )
+      )
+    ) :
+    fsg_is_lock_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let l3 = wc_argv_copy(cur + 1, mem + 2048) in
+        wc_path_safe_abs(mem + 2048, l3) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          u2 & 0
+        )
+      )
+    ) :
+    buf_set_u64(st, 24, 64)
+  );
+
+/// Runs 6 deterministic assertions covering all --lineage-guard-gate decision branches.
+effect(fs_rw, mmap) fn lgg_selftest() -> int =
+  let ok = (
+    lgg_decide(0, 1, 1, 1) == 1 &&
+    lgg_decide(1, 0, 1, 1) == 2 &&
+    lgg_decide(1, 1, 0, 1) == 3 &&
+    lgg_decide(1, 1, 1, 1) == 4 &&
+    lgg_decide(1, 1, 1, 0) == 0 &&
+    lgg_decide(0, 0, 0, 0) == 1
+  ) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "GS_LINEAGE_GUARD_GATE_SELFTEST=PASS cases=6/6\n", 46) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "GS_LINEAGE_GUARD_GATE_SELFTEST=FAIL\n", 36) in
+    sys_exit(1 + (w & 0))
+  );
+
+/// Runs de3_logistics_lineage_guard.elf directly; falls back to python3 repair only on non-zero rc.
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn lgg_exec_live(mem: int) -> int =
+  let gb = lgg_put_guard_bin(mem + 5120) in
+  let argv = mem + 12288 in
+  let a0 = buf_set_u64(argv, 0, mem + 5120 + (gb & 0)) in
+  let a1 = buf_set_u64(argv, 8, mem) in
+  let a2 = buf_set_u64(argv, 16, mem + 1024) in
+  let a3 = buf_set_u64(argv, 24, mem + 2048) in
+  let a4 = buf_set_u64(argv, 32, 0) in
+  let envp = mem + 12544 in
+  let e0 = buf_set_u64(envp, 0, 0) in
+  let rc = mcr_exec_wait(mem + 5120, argv + ((a0 + a1 + a2 + a3 + a4) & 0), envp + (e0 & 0), mem + 12800, 0, 0) in
+  rc == 0 ? sys_exit(0) : (
+    let pb = lgg_put_py_bin(mem + 6144) in
+    let ps = lgg_put_py_script(mem + 6400) in
+    let pr = lgg_put_repair(mem + 6656) in
+    let b0 = buf_set_u64(argv, 0, mem + 6144 + (pb & 0)) in
+    let b1 = buf_set_u64(argv, 8, mem + 6400 + (ps & 0)) in
+    let b2 = buf_set_u64(argv, 16, mem + 6656 + (pr & 0)) in
+    let b3 = buf_set_u64(argv, 24, 0) in
+    let er = sys_execve(mem + 6144, argv + ((b0 + b1 + b2 + b3) & 0), envp) in
+    let w = sys_write(2, "status=fail executed=false reason=repair_exec_failed\n", 53) in
+    sys_exit(2 + ((er + w) & 0))
+  );
+
+/// Executes the fail-closed --lineage-guard-gate check.
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn lgg_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let d0 = lgg_put_lineage_default(mem) in
+    let d1 = lgg_put_chain_default(mem + 1024) in
+    let d2 = lgg_put_lock_default(mem + 2048) in
+    let up = iterate(lgg_parse_step, argc, 0, argc, mem + ((z0 + d0 + d1 + d2) & 0)) in
+    let err = buf_u64(st, 24 + (up & 0)) in
+    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? lgg_selftest() : (
+        let dry = buf_u64(st, 8) in
+        let ok1 = lgg_file_ok(mem, mem + 4096) in
+        let ok2 = lgg_file_ok(mem + 1024, mem + 4096) in
+        let ok3 = lgg_file_ok(mem + 2048, mem + 4096) in
+        let dec = lgg_decide(ok1, ok2, ok3, dry) in
+        dec == 1 ? (let w = sys_write(2, "status=fail executed=false reason=lineage_invalid\n", 50) in sys_exit(2 + (w & 0))) :
+        dec == 2 ? (let w = sys_write(2, "status=fail executed=false reason=chain_invalid\n", 48) in sys_exit(2 + (w & 0))) :
+        dec == 3 ? (let w = sys_write(2, "status=fail executed=false reason=lock_invalid\n", 47) in sys_exit(2 + (w & 0))) :
+        dec == 4 ? (let w = sys_write(1, "status=ok executed=false reason=would_exec_guard\n", 49) in sys_exit(0 + (w & 0))) :
+        lgg_exec_live(mem)
+      )
+    )
+  );
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -1327,4 +1574,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (wc_is_wal_compact(1) == 1) ? wc_run_cli(argc) :
   (mcr_is_mode_flag(1) == 1) ? mcr_dispatch(argc) :
   (fsg_is_mode_flag(1) == 1) ? fsg_run_cli(argc) :
+  (lgg_is_mode_flag(1) == 1) ? lgg_run_cli(argc) :
   emit_invalid();
