@@ -6,8 +6,7 @@ effect(mmap) fn ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Store masked low byte v at buffer offset o.
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Read little-endian 32-bit unsigned value from buffer offset o.
-effect(mmap) fn g32(b:int, o:int) -> int =
-  ub(b, o) | (ub(b, o + 1) << 8) | (ub(b, o + 2) << 16) | (ub(b, o + 3) << 24);
+effect(mmap) fn g32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 /// Write little-endian 32-bit integer v at buffer offset o.
 effect(mmap) fn p32(b:int, o:int, v:int) -> int =
   let t0 = sb(b, o, v & 255) in

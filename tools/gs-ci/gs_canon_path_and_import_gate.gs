@@ -562,8 +562,7 @@ effect(mmap) fn pf_rotr(x:int, n:int) -> int =
   ((u >> n) | (u << (32 - n))) & 4294967295;
 
 /// Reads a little-endian 32-bit integer at p+off.
-effect(mmap) fn pf_r32(p:int, off:int) -> int =
-  cb(p, off) | (cb(p, off + 1) << 8) | (cb(p, off + 2) << 16) | (cb(p, off + 3) << 24);
+effect(mmap) fn pf_r32(p:int, off:int) -> int = buf_u64(p, off) & 4294967295;
 
 /// Writes a little-endian 32-bit integer v at p+off.
 effect(mmap) fn pf_w32(p:int, off:int, v:int) -> int =
