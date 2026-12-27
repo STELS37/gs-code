@@ -2426,54 +2426,28 @@ effect(fs_rw, mmap, exit_group) fn smg_run_cli(argc: int) -> int =
 effect(mmap) fn dep_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-    (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 111 &&
-    (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 107 &&
-    (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 114 &&
-    (buf_byte(p, 8) & 255) == 45 && (buf_byte(p, 9) & 255) == 101 &&
-    (buf_byte(p, 10) & 255) == 109 && (buf_byte(p, 11) & 255) == 101 &&
-    (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 103 &&
-    (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 110 &&
-    (buf_byte(p, 16) & 255) == 99 && (buf_byte(p, 17) & 255) == 121 &&
-    (buf_byte(p, 18) & 255) == 45 && (buf_byte(p, 19) & 255) == 112 &&
-    (buf_byte(p, 20) & 255) == 114 && (buf_byte(p, 21) & 255) == 101 &&
-    (buf_byte(p, 22) & 255) == 102 && (buf_byte(p, 23) & 255) == 108 &&
-    (buf_byte(p, 24) & 255) == 105 && (buf_byte(p, 25) & 255) == 103 &&
-    (buf_byte(p, 26) & 255) == 104 && (buf_byte(p, 27) & 255) == 116 &&
-    (buf_byte(p, 28) & 255) == 0
+    buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7954878057845450029 && buf_u64(p, 16) == 7811042145903409507 && (buf_byte(p, 24) & 255) == 105 && (buf_byte(p, 25) & 255) == 103 && (buf_byte(p, 26) & 255) == 104 && (buf_byte(p, 27) & 255) == 116 && (buf_byte(p, 28) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals "--tmp-dir" (NUL-terminated).
 effect(mmap) fn dep_is_tmp_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-    (buf_byte(p, 2) & 255) == 116 && (buf_byte(p, 3) & 255) == 109 &&
-    (buf_byte(p, 4) & 255) == 112 && (buf_byte(p, 5) & 255) == 45 &&
-    (buf_byte(p, 6) & 255) == 100 && (buf_byte(p, 7) & 255) == 105 &&
-    (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 0
+    buf_u64(p, 0) == 7594244832549416237 && (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals "--pending" (NUL-terminated).
 effect(mmap) fn dep_is_pending_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-    (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 101 &&
-    (buf_byte(p, 4) & 255) == 110 && (buf_byte(p, 5) & 255) == 100 &&
-    (buf_byte(p, 6) & 255) == 105 && (buf_byte(p, 7) & 255) == 110 &&
-    (buf_byte(p, 8) & 255) == 103 && (buf_byte(p, 9) & 255) == 0
+    buf_u64(p, 0) == 7956000642037722413 && (buf_byte(p, 8) & 255) == 103 && (buf_byte(p, 9) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals "--policy" (NUL-terminated).
 effect(mmap) fn dep_is_policy_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-    (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 &&
-    (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 105 &&
-    (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 121 &&
-    (buf_byte(p, 8) & 255) == 0
+    buf_u64(p, 0) == 8746950815730642221 && (buf_byte(p, 8) & 255) == 0
   ) ? 1 : 0;
 
 /// Writes default "/tmp" path into dst and returns its length (4).
@@ -2513,22 +2487,10 @@ effect(mmap) fn dep_hex_step(acc: int, i: int, name: int) -> int =
 /// Matches "^onec-release-([0-9a-f]{40})-image\\.tar\\.gz$" (exact 66 bytes + NUL).
 effect(mmap) fn dep_match_export_name(name: int) -> int =
   let p_ok = (
-    (buf_byte(name, 0) & 255) == 111 && (buf_byte(name, 1) & 255) == 110 &&
-    (buf_byte(name, 2) & 255) == 101 && (buf_byte(name, 3) & 255) == 99 &&
-    (buf_byte(name, 4) & 255) == 45 && (buf_byte(name, 5) & 255) == 114 &&
-    (buf_byte(name, 6) & 255) == 101 && (buf_byte(name, 7) & 255) == 108 &&
-    (buf_byte(name, 8) & 255) == 101 && (buf_byte(name, 9) & 255) == 97 &&
-    (buf_byte(name, 10) & 255) == 115 && (buf_byte(name, 11) & 255) == 101 &&
-    (buf_byte(name, 12) & 255) == 45
+    buf_u64(name, 0) == 7810774668010679919 && (buf_byte(name, 8) & 255) == 101 && (buf_byte(name, 9) & 255) == 97 && (buf_byte(name, 10) & 255) == 115 && (buf_byte(name, 11) & 255) == 101 && (buf_byte(name, 12) & 255) == 45
   ) ? 1 : 0 in
   let s_ok = (
-    (buf_byte(name, 53) & 255) == 45 && (buf_byte(name, 54) & 255) == 105 &&
-    (buf_byte(name, 55) & 255) == 109 && (buf_byte(name, 56) & 255) == 97 &&
-    (buf_byte(name, 57) & 255) == 103 && (buf_byte(name, 58) & 255) == 101 &&
-    (buf_byte(name, 59) & 255) == 46 && (buf_byte(name, 60) & 255) == 116 &&
-    (buf_byte(name, 61) & 255) == 97 && (buf_byte(name, 62) & 255) == 114 &&
-    (buf_byte(name, 63) & 255) == 46 && (buf_byte(name, 64) & 255) == 103 &&
-    (buf_byte(name, 65) & 255) == 122 && (buf_byte(name, 66) & 255) == 0
+    buf_u64(name, 53) == 8371740252018927917 && (buf_byte(name, 61) & 255) == 97 && (buf_byte(name, 62) & 255) == 114 && (buf_byte(name, 63) & 255) == 46 && (buf_byte(name, 64) & 255) == 103 && (buf_byte(name, 65) & 255) == 122 && (buf_byte(name, 66) & 255) == 0
   ) ? 1 : 0 in
   (p_ok == 1 && s_ok == 1) ? iterate(dep_hex_step, 40, 1, name) : 0;
 
@@ -2766,42 +2728,42 @@ effect(fs_rw, mmap, exit_group) fn dep_run_cli(argc: int) -> int =
 effect(mmap) fn wsp_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 119 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 99 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 115 && (buf_byte(p, 13) & 255) == 116 && (buf_byte(p, 14) & 255) == 97 && (buf_byte(p, 15) & 255) == 108 && (buf_byte(p, 16) & 255) == 101 && (buf_byte(p, 17) & 255) == 45 && (buf_byte(p, 18) & 255) == 112 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 102 && (buf_byte(p, 22) & 255) == 108 && (buf_byte(p, 23) & 255) == 105 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0
+    buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7809651266868831073 && buf_u64(p, 16) == 7596559257364868453 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--policy'.
 effect(mmap) fn wsp_is_policy_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 121 && (buf_byte(p, 8) & 255) == 0
+    buf_u64(p, 0) == 8746950815730642221 && (buf_byte(p, 8) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--state'.
 effect(mmap) fn wsp_is_state_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 116 && (buf_byte(p, 4) & 255) == 97 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 0
+    buf_u64(p, 0) == 28556934562131245
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--cursor'.
 effect(mmap) fn wsp_is_cursor_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 99 && (buf_byte(p, 3) & 255) == 117 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 115 && (buf_byte(p, 6) & 255) == 111 && (buf_byte(p, 7) & 255) == 114 && (buf_byte(p, 8) & 255) == 0
+    buf_u64(p, 0) == 8245936378171567405 && (buf_byte(p, 8) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--protected'.
 effect(mmap) fn wsp_is_prot_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 111 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 99 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 101 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 0
+    buf_u64(p, 0) == 7162258804412788013 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 101 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 0
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--retry'.
 effect(mmap) fn wsp_is_retry_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 114 && (buf_byte(p, 3) & 255) == 101 && (buf_byte(p, 4) & 255) == 116 && (buf_byte(p, 5) & 255) == 114 && (buf_byte(p, 6) & 255) == 121 && (buf_byte(p, 7) & 255) == 0
+    buf_u64(p, 0) == 34184316425743661
   ) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--lock'.
@@ -2815,7 +2777,7 @@ effect(mmap) fn wsp_is_lock_flag(idx: int) -> int =
 effect(mmap) fn wsp_is_salv_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (
-    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 118 && (buf_byte(p, 6) & 255) == 97 && (buf_byte(p, 7) & 255) == 103 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0
+    buf_u64(p, 0) == 7449365466510994733 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0
   ) ? 1 : 0;
 
 /// Writes default policy.yaml path into dst.
@@ -3010,22 +2972,22 @@ effect(fs_rw, mmap, exit_group) fn wsp_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--inventory-preflight'.
 effect(mmap) fn inv_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 105 && (buf_byte(p, 3) & 255) == 110 && (buf_byte(p, 4) & 255) == 118 && (buf_byte(p, 5) & 255) == 101 && (buf_byte(p, 6) & 255) == 110 && (buf_byte(p, 7) & 255) == 116 && (buf_byte(p, 8) & 255) == 111 && (buf_byte(p, 9) & 255) == 114 && (buf_byte(p, 10) & 255) == 121 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 112 && (buf_byte(p, 13) & 255) == 114 && (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 102 && (buf_byte(p, 16) & 255) == 108 && (buf_byte(p, 17) & 255) == 105 && (buf_byte(p, 18) & 255) == 103 && (buf_byte(p, 19) & 255) == 104 && (buf_byte(p, 20) & 255) == 116 && (buf_byte(p, 21) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 7378429390641263215 && (buf_byte(p, 16) & 255) == 108 && (buf_byte(p, 17) & 255) == 105 && (buf_byte(p, 18) & 255) == 103 && (buf_byte(p, 19) & 255) == 104 && (buf_byte(p, 20) & 255) == 116 && (buf_byte(p, 21) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--script'.
 effect(mmap) fn inv_is_script_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 99 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 112 && (buf_byte(p, 7) & 255) == 116 && (buf_byte(p, 8) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8390322045806914861 && (buf_byte(p, 8) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--backup-gate'.
 effect(mmap) fn inv_is_bgate_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 98 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 117 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 45 && (buf_byte(p, 9) & 255) == 103 && (buf_byte(p, 10) & 255) == 97 && (buf_byte(p, 11) & 255) == 116 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8103501179102833965 && (buf_byte(p, 8) & 255) == 45 && (buf_byte(p, 9) & 255) == 103 && (buf_byte(p, 10) & 255) == 97 && (buf_byte(p, 11) & 255) == 116 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--inv-dir'.
 effect(mmap) fn inv_is_dir_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 105 && (buf_byte(p, 3) & 255) == 110 && (buf_byte(p, 4) & 255) == 118 && (buf_byte(p, 5) & 255) == 45 && (buf_byte(p, 6) & 255) == 100 && (buf_byte(p, 7) & 255) == 105 && (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7594244858335276333 && (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 0) ? 1 : 0;
 
 /// Writes default inventory.sh path into dst.
 effect(mmap) fn inv_def_script(dst: int) -> int =
@@ -3154,7 +3116,7 @@ effect(fs_rw, mmap, exit_group) fn inv_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--post-delete-restore-preflight'.
 effect(mmap) fn pdr_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 115 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 100 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 108 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 116 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 45 && (buf_byte(p, 14) & 255) == 114 && (buf_byte(p, 15) & 255) == 101 && (buf_byte(p, 16) & 255) == 115 && (buf_byte(p, 17) & 255) == 116 && (buf_byte(p, 18) & 255) == 111 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 45 && (buf_byte(p, 22) & 255) == 112 && (buf_byte(p, 23) & 255) == 114 && (buf_byte(p, 24) & 255) == 101 && (buf_byte(p, 25) & 255) == 102 && (buf_byte(p, 26) & 255) == 108 && (buf_byte(p, 27) & 255) == 105 && (buf_byte(p, 28) & 255) == 103 && (buf_byte(p, 29) & 255) == 104 && (buf_byte(p, 30) & 255) == 116 && (buf_byte(p, 31) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7218553816884456749 && buf_u64(p, 8) == 7309955058943487077 && buf_u64(p, 16) == 8246140831450231923 && buf_u64(p, 24) == 32765890658068069) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--gate'.
 effect(mmap) fn pdr_is_gate_flag(idx: int) -> int =
@@ -3164,17 +3126,17 @@ effect(mmap) fn pdr_is_gate_flag(idx: int) -> int =
 /// Checks whether argv[idx] equals '--audit-log'.
 effect(mmap) fn pdr_is_audit_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 97 && (buf_byte(p, 3) & 255) == 117 && (buf_byte(p, 4) & 255) == 100 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 116 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 108 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 103 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3275358709192142125 && (buf_byte(p, 8) & 255) == 108 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 103 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--capsules-dir'.
 effect(mmap) fn pdr_is_caps_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 99 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 112 && (buf_byte(p, 5) & 255) == 115 && (buf_byte(p, 6) & 255) == 117 && (buf_byte(p, 7) & 255) == 108 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 && (buf_byte(p, 10) & 255) == 45 && (buf_byte(p, 11) & 255) == 100 && (buf_byte(p, 12) & 255) == 105 && (buf_byte(p, 13) & 255) == 114 && (buf_byte(p, 14) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7815279654878784813 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 && (buf_byte(p, 10) & 255) == 45 && (buf_byte(p, 11) & 255) == 100 && (buf_byte(p, 12) & 255) == 105 && (buf_byte(p, 13) & 255) == 114 && (buf_byte(p, 14) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--proof-dir'.
 effect(mmap) fn pdr_is_proof_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 111 && (buf_byte(p, 5) & 255) == 111 && (buf_byte(p, 6) & 255) == 102 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3271424703783251245 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
 
 /// Writes default post-delete-restore-audit.py path into dst.
 effect(mmap) fn pdr_def_script(dst: int) -> int =
@@ -3344,12 +3306,12 @@ effect(fs_rw, mmap, exit_group) fn pdr_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--gh-ws-archive-preflight'.
 effect(mmap) fn gwa_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 103 && (buf_byte(p, 3) & 255) == 104 && (buf_byte(p, 4) & 255) == 45 && (buf_byte(p, 5) & 255) == 119 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 114 && (buf_byte(p, 10) & 255) == 99 && (buf_byte(p, 11) & 255) == 104 && (buf_byte(p, 12) & 255) == 105 && (buf_byte(p, 13) & 255) == 118 && (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 112 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 101 && (buf_byte(p, 19) & 255) == 102 && (buf_byte(p, 20) & 255) == 108 && (buf_byte(p, 21) & 255) == 105 && (buf_byte(p, 22) & 255) == 103 && (buf_byte(p, 23) & 255) == 104 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 3271150899449524833 && buf_u64(p, 16) == 7523097616841011824 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--archive-dir'.
 effect(mmap) fn gwa_is_dir_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 97 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 104 && (buf_byte(p, 6) & 255) == 105 && (buf_byte(p, 7) & 255) == 118 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8532465745360137517 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0) ? 1 : 0;
 
 /// Writes default github-workspace-archive-scan.py path into dst.
 effect(mmap) fn gwa_def_script(dst: int) -> int =
@@ -3505,12 +3467,12 @@ effect(fs_rw, mmap, exit_group) fn gwa_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--gh-ws-consume-preflight'.
 effect(mmap) fn gwc_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 103 && (buf_byte(p, 3) & 255) == 104 && (buf_byte(p, 4) & 255) == 45 && (buf_byte(p, 5) & 255) == 119 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 99 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 110 && (buf_byte(p, 11) & 255) == 115 && (buf_byte(p, 12) & 255) == 117 && (buf_byte(p, 13) & 255) == 109 && (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 112 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 101 && (buf_byte(p, 19) & 255) == 102 && (buf_byte(p, 20) & 255) == 108 && (buf_byte(p, 21) & 255) == 105 && (buf_byte(p, 22) & 255) == 103 && (buf_byte(p, 23) & 255) == 104 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 3271141055569751907 && buf_u64(p, 16) == 7523097616841011824 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--scan-state'.
 effect(mmap) fn gwc_is_scan_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 99 && (buf_byte(p, 4) & 255) == 97 && (buf_byte(p, 5) & 255) == 110 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 115 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 97 && (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 101 && (buf_byte(p, 12) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8299411052873067821 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 97 && (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 101 && (buf_byte(p, 12) & 255) == 0) ? 1 : 0;
 
 /// Writes default github-workspace-consume.py path into dst.
 effect(mmap) fn gwc_def_script(dst: int) -> int =
@@ -3625,17 +3587,17 @@ effect(fs_rw, mmap, exit_group) fn gwc_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--ssgc-selftest-preflight'.
 effect(mmap) fn sst_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 115 && (buf_byte(p, 4) & 255) == 103 && (buf_byte(p, 5) & 255) == 99 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 115 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 108 && (buf_byte(p, 10) & 255) == 102 && (buf_byte(p, 11) & 255) == 116 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 115 && (buf_byte(p, 14) & 255) == 116 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 112 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 101 && (buf_byte(p, 19) & 255) == 102 && (buf_byte(p, 20) & 255) == 108 && (buf_byte(p, 21) & 255) == 105 && (buf_byte(p, 22) & 255) == 103 && (buf_byte(p, 23) & 255) == 104 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8299398984283401517 && buf_u64(p, 8) == 3275369708586953829 && buf_u64(p, 16) == 7523097616841011824 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--policy'.
 effect(mmap) fn sst_is_policy_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 121 && (buf_byte(p, 8) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8746950815730642221 && (buf_byte(p, 8) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[idx] equals '--state-dir'.
 effect(mmap) fn sst_is_state_dir_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 116 && (buf_byte(p, 4) & 255) == 97 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3271148666268888365 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/selftest.py' path into dst.
 effect(mmap) fn sst_def_script(dst: int) -> int =
@@ -3763,7 +3725,7 @@ effect(fs_rw, mmap, exit_group) fn sst_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--workspace-generated-preflight'.
 effect(mmap) fn wgg_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 119 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 99 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 103 && (buf_byte(p, 13) & 255) == 101 && (buf_byte(p, 14) & 255) == 110 && (buf_byte(p, 15) & 255) == 101 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 97 && (buf_byte(p, 18) & 255) == 116 && (buf_byte(p, 19) & 255) == 101 && (buf_byte(p, 20) & 255) == 100 && (buf_byte(p, 21) & 255) == 45 && (buf_byte(p, 22) & 255) == 112 && (buf_byte(p, 23) & 255) == 114 && (buf_byte(p, 24) & 255) == 101 && (buf_byte(p, 25) & 255) == 102 && (buf_byte(p, 26) & 255) == 108 && (buf_byte(p, 27) & 255) == 105 && (buf_byte(p, 28) & 255) == 103 && (buf_byte(p, 29) & 255) == 104 && (buf_byte(p, 30) & 255) == 116 && (buf_byte(p, 31) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && buf_u64(p, 24) == 32765890658068069) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
 effect(mmap) fn wgg_def_script(dst: int) -> int =
@@ -3877,7 +3839,7 @@ effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--mailbox-gh-mirror-preflight'.
 effect(mmap) fn mgm_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 105 && (buf_byte(p, 5) & 255) == 108 && (buf_byte(p, 6) & 255) == 98 && (buf_byte(p, 7) & 255) == 111 && (buf_byte(p, 8) & 255) == 120 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 103 && (buf_byte(p, 11) & 255) == 104 && (buf_byte(p, 12) & 255) == 45 && (buf_byte(p, 13) & 255) == 109 && (buf_byte(p, 14) & 255) == 105 && (buf_byte(p, 15) & 255) == 114 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 111 && (buf_byte(p, 18) & 255) == 114 && (buf_byte(p, 19) & 255) == 45 && (buf_byte(p, 20) & 255) == 112 && (buf_byte(p, 21) & 255) == 114 && (buf_byte(p, 22) & 255) == 101 && (buf_byte(p, 23) & 255) == 102 && (buf_byte(p, 24) & 255) == 108 && (buf_byte(p, 25) & 255) == 105 && (buf_byte(p, 26) & 255) == 103 && (buf_byte(p, 27) & 255) == 104 && (buf_byte(p, 28) & 255) == 116 && (buf_byte(p, 29) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8026096685789556013 && buf_u64(p, 8) == 8244240634670951800 && buf_u64(p, 16) == 7378429390640803698 && (buf_byte(p, 24) & 255) == 108 && (buf_byte(p, 25) & 255) == 105 && (buf_byte(p, 26) & 255) == 103 && (buf_byte(p, 27) & 255) == 104 && (buf_byte(p, 28) & 255) == 116 && (buf_byte(p, 29) & 255) == 0) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
 effect(mmap) fn mgm_def_script(dst: int) -> int =
@@ -3984,7 +3946,7 @@ effect(fs_rw, mmap, exit_group) fn mgm_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--myvpn-cache-gc-preflight'.
 effect(mmap) fn mcg_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 121 && (buf_byte(p, 4) & 255) == 118 && (buf_byte(p, 5) & 255) == 112 && (buf_byte(p, 6) & 255) == 110 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 99 && (buf_byte(p, 9) & 255) == 97 && (buf_byte(p, 10) & 255) == 99 && (buf_byte(p, 11) & 255) == 104 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 45 && (buf_byte(p, 14) & 255) == 103 && (buf_byte(p, 15) & 255) == 99 && (buf_byte(p, 16) & 255) == 45 && (buf_byte(p, 17) & 255) == 112 && (buf_byte(p, 18) & 255) == 114 && (buf_byte(p, 19) & 255) == 101 && (buf_byte(p, 20) & 255) == 102 && (buf_byte(p, 21) & 255) == 108 && (buf_byte(p, 22) & 255) == 105 && (buf_byte(p, 23) & 255) == 103 && (buf_byte(p, 24) & 255) == 104 && (buf_byte(p, 25) & 255) == 116 && (buf_byte(p, 26) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 7162743645922353507 && buf_u64(p, 16) == 7451606245505658925 && (buf_byte(p, 24) & 255) == 104 && (buf_byte(p, 25) & 255) == 116 && (buf_byte(p, 26) & 255) == 0) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
 effect(mmap) fn mcg_def_script(dst: int) -> int =
@@ -4097,7 +4059,7 @@ effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--myvpn-dataset-vault-preflight'.
 effect(mmap) fn mdv_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 121 && (buf_byte(p, 4) & 255) == 118 && (buf_byte(p, 5) & 255) == 112 && (buf_byte(p, 6) & 255) == 110 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 97 && (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 97 && (buf_byte(p, 12) & 255) == 115 && (buf_byte(p, 13) & 255) == 101 && (buf_byte(p, 14) & 255) == 116 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 118 && (buf_byte(p, 17) & 255) == 97 && (buf_byte(p, 18) & 255) == 117 && (buf_byte(p, 19) & 255) == 108 && (buf_byte(p, 20) & 255) == 116 && (buf_byte(p, 21) & 255) == 45 && (buf_byte(p, 22) & 255) == 112 && (buf_byte(p, 23) & 255) == 114 && (buf_byte(p, 24) & 255) == 101 && (buf_byte(p, 25) & 255) == 102 && (buf_byte(p, 26) & 255) == 108 && (buf_byte(p, 27) & 255) == 105 && (buf_byte(p, 28) & 255) == 103 && (buf_byte(p, 29) & 255) == 104 && (buf_byte(p, 30) & 255) == 116 && (buf_byte(p, 31) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 3275354375235854692 && buf_u64(p, 16) == 8246140895774466422 && buf_u64(p, 24) == 32765890658068069) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
 effect(mmap) fn mdv_def_script(dst: int) -> int =
@@ -4223,7 +4185,7 @@ effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--myvpn-source-vault-preflight'.
 effect(mmap) fn msv_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 121 && (buf_byte(p, 4) & 255) == 118 && (buf_byte(p, 5) & 255) == 112 && (buf_byte(p, 6) & 255) == 110 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 115 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 117 && (buf_byte(p, 11) & 255) == 114 && (buf_byte(p, 12) & 255) == 99 && (buf_byte(p, 13) & 255) == 101 && (buf_byte(p, 14) & 255) == 45 && (buf_byte(p, 15) & 255) == 118 && (buf_byte(p, 16) & 255) == 97 && (buf_byte(p, 17) & 255) == 117 && (buf_byte(p, 18) & 255) == 108 && (buf_byte(p, 19) & 255) == 116 && (buf_byte(p, 20) & 255) == 45 && (buf_byte(p, 21) & 255) == 112 && (buf_byte(p, 22) & 255) == 114 && (buf_byte(p, 23) & 255) == 101 && (buf_byte(p, 24) & 255) == 102 && (buf_byte(p, 25) & 255) == 108 && (buf_byte(p, 26) & 255) == 105 && (buf_byte(p, 27) & 255) == 103 && (buf_byte(p, 28) & 255) == 104 && (buf_byte(p, 29) & 255) == 116 && (buf_byte(p, 30) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 8515573948223942515 && buf_u64(p, 16) == 7310028485704840545 && (buf_byte(p, 24) & 255) == 102 && (buf_byte(p, 25) & 255) == 108 && (buf_byte(p, 26) & 255) == 105 && (buf_byte(p, 27) & 255) == 103 && (buf_byte(p, 28) & 255) == 104 && (buf_byte(p, 29) & 255) == 116 && (buf_byte(p, 30) & 255) == 0) ? 1 : 0;
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
 effect(mmap) fn msv_def_script(dst: int) -> int =
@@ -4350,7 +4312,7 @@ effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--mailbox-longterm-backup-preflight'.
 effect(mmap) fn mlb_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 105 && (buf_byte(p, 5) & 255) == 108 && (buf_byte(p, 6) & 255) == 98 && (buf_byte(p, 7) & 255) == 111 && (buf_byte(p, 8) & 255) == 120 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 108 && (buf_byte(p, 11) & 255) == 111 && (buf_byte(p, 12) & 255) == 110 && (buf_byte(p, 13) & 255) == 103 && (buf_byte(p, 14) & 255) == 116 && (buf_byte(p, 15) & 255) == 101 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 109 && (buf_byte(p, 18) & 255) == 45 && (buf_byte(p, 19) & 255) == 98 && (buf_byte(p, 20) & 255) == 97 && (buf_byte(p, 21) & 255) == 99 && (buf_byte(p, 22) & 255) == 107 && (buf_byte(p, 23) & 255) == 117 && (buf_byte(p, 24) & 255) == 112 && (buf_byte(p, 25) & 255) == 45 && (buf_byte(p, 26) & 255) == 112 && (buf_byte(p, 27) & 255) == 114 && (buf_byte(p, 28) & 255) == 101 && (buf_byte(p, 29) & 255) == 102 && (buf_byte(p, 30) & 255) == 108 && (buf_byte(p, 31) & 255) == 105 && (buf_byte(p, 32) & 255) == 103 && (buf_byte(p, 33) & 255) == 104 && (buf_byte(p, 34) & 255) == 116 && (buf_byte(p, 35) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8026096685789556013 && buf_u64(p, 8) == 7310581819142581624 && buf_u64(p, 16) == 8460965594855730546 && buf_u64(p, 24) == 7596559257364868464 && (buf_byte(p, 32) & 255) == 103 && (buf_byte(p, 33) & 255) == 104 && (buf_byte(p, 34) & 255) == 116 && (buf_byte(p, 35) & 255) == 0) ? 1 : 0;
 
 /// Writes default mlb_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mlb_def_script(dst: int) -> int =
@@ -4448,7 +4410,7 @@ effect(fs_rw, mmap, exit_group) fn mlb_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--mexc-browser-park-preflight'.
 effect(mmap) fn mbp_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 101 && (buf_byte(p, 4) & 255) == 120 && (buf_byte(p, 5) & 255) == 99 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 98 && (buf_byte(p, 8) & 255) == 114 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 119 && (buf_byte(p, 11) & 255) == 115 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 114 && (buf_byte(p, 14) & 255) == 45 && (buf_byte(p, 15) & 255) == 112 && (buf_byte(p, 16) & 255) == 97 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 107 && (buf_byte(p, 19) & 255) == 45 && (buf_byte(p, 20) & 255) == 112 && (buf_byte(p, 21) & 255) == 114 && (buf_byte(p, 22) & 255) == 101 && (buf_byte(p, 23) & 255) == 102 && (buf_byte(p, 24) & 255) == 108 && (buf_byte(p, 25) & 255) == 105 && (buf_byte(p, 26) & 255) == 103 && (buf_byte(p, 27) & 255) == 104 && (buf_byte(p, 28) & 255) == 116 && (buf_byte(p, 29) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7074419958417796397 && buf_u64(p, 8) == 8083242686254378866 && buf_u64(p, 16) == 7378429390640345697 && (buf_byte(p, 24) & 255) == 108 && (buf_byte(p, 25) & 255) == 105 && (buf_byte(p, 26) & 255) == 103 && (buf_byte(p, 27) & 255) == 104 && (buf_byte(p, 28) & 255) == 116 && (buf_byte(p, 29) & 255) == 0) ? 1 : 0;
 
 /// Writes default mbp_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mbp_def_script(dst: int) -> int =
@@ -4547,7 +4509,7 @@ effect(fs_rw, mmap, exit_group) fn mbp_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--mail-gh-sync-preflight'.
 effect(mmap) fn mgs_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 109 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 105 && (buf_byte(p, 5) & 255) == 108 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 103 && (buf_byte(p, 8) & 255) == 104 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 115 && (buf_byte(p, 11) & 255) == 121 && (buf_byte(p, 12) & 255) == 110 && (buf_byte(p, 13) & 255) == 99 && (buf_byte(p, 14) & 255) == 45 && (buf_byte(p, 15) & 255) == 112 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 101 && (buf_byte(p, 18) & 255) == 102 && (buf_byte(p, 19) & 255) == 108 && (buf_byte(p, 20) & 255) == 105 && (buf_byte(p, 21) & 255) == 103 && (buf_byte(p, 22) & 255) == 104 && (buf_byte(p, 23) & 255) == 116 && (buf_byte(p, 24) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7434717759720467757 && buf_u64(p, 8) == 8083226232335052136 && buf_u64(p, 16) == 8388068008465425778 && (buf_byte(p, 24) & 255) == 0) ? 1 : 0;
 
 /// Writes default mgs_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mgs_def_script(dst: int) -> int =
@@ -4649,7 +4611,7 @@ effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--de3-config-sync-preflight'.
 effect(mmap) fn dcs_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 101 && (buf_byte(p, 4) & 255) == 51 && (buf_byte(p, 5) & 255) == 45 && (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 111 && (buf_byte(p, 8) & 255) == 110 && (buf_byte(p, 9) & 255) == 102 && (buf_byte(p, 10) & 255) == 105 && (buf_byte(p, 11) & 255) == 103 && (buf_byte(p, 12) & 255) == 45 && (buf_byte(p, 13) & 255) == 115 && (buf_byte(p, 14) & 255) == 121 && (buf_byte(p, 15) & 255) == 110 && (buf_byte(p, 16) & 255) == 99 && (buf_byte(p, 17) & 255) == 45 && (buf_byte(p, 18) & 255) == 112 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 102 && (buf_byte(p, 22) & 255) == 108 && (buf_byte(p, 23) & 255) == 105 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8026308659672001837 && buf_u64(p, 8) == 7960520455199745646 && buf_u64(p, 16) == 7596559257364868451 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0) ? 1 : 0;
 
 /// Writes default dcs_def_script path into dst buffer and returns byte length.
 effect(mmap) fn dcs_def_script(dst: int) -> int =
@@ -4750,7 +4712,7 @@ effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--ripa-links-sync-preflight'.
 effect(mmap) fn rls_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 114 && (buf_byte(p, 3) & 255) == 105 && (buf_byte(p, 4) & 255) == 112 && (buf_byte(p, 5) & 255) == 97 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 108 && (buf_byte(p, 8) & 255) == 105 && (buf_byte(p, 9) & 255) == 110 && (buf_byte(p, 10) & 255) == 107 && (buf_byte(p, 11) & 255) == 115 && (buf_byte(p, 12) & 255) == 45 && (buf_byte(p, 13) & 255) == 115 && (buf_byte(p, 14) & 255) == 121 && (buf_byte(p, 15) & 255) == 110 && (buf_byte(p, 16) & 255) == 99 && (buf_byte(p, 17) & 255) == 45 && (buf_byte(p, 18) & 255) == 112 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 102 && (buf_byte(p, 22) & 255) == 108 && (buf_byte(p, 23) & 255) == 105 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 7794993665481518381 && buf_u64(p, 8) == 7960520455401205353 && buf_u64(p, 16) == 7596559257364868451 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0) ? 1 : 0;
 
 /// Writes default rls_def_script path into dst buffer and returns byte length.
 effect(mmap) fn rls_def_script(dst: int) -> int =
@@ -4850,7 +4812,7 @@ effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
 /// Checks whether argv[idx] equals '--workspace-gc-preflight'.
 effect(mmap) fn wgc_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
-  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 119 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 99 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 103 && (buf_byte(p, 13) & 255) == 99 && (buf_byte(p, 14) & 255) == 45 && (buf_byte(p, 15) & 255) == 112 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 101 && (buf_byte(p, 18) & 255) == 102 && (buf_byte(p, 19) & 255) == 108 && (buf_byte(p, 20) & 255) == 105 && (buf_byte(p, 21) & 255) == 103 && (buf_byte(p, 22) & 255) == 104 && (buf_byte(p, 23) & 255) == 116 && (buf_byte(p, 24) & 255) == 0) ? 1 : 0;
+  (p == 0) ? 0 : (buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 8083226200994308961 && buf_u64(p, 16) == 8388068008465425778 && (buf_byte(p, 24) & 255) == 0) ? 1 : 0;
 
 /// Writes default wgc_def_script path into dst buffer via packed u64 words and returns byte length.
 effect(mmap) fn wgc_def_script(dst: int) -> int =
