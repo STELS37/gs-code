@@ -75,7 +75,7 @@ gsd-gmc-slot50-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	slot50
 gsd-loop-server-gate	default	0	.gs-cache/cas/gsd_loop_server.elf
 gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
 gsd-rpc-batch-gate	default	0	.gs-cache/cas/gsd_rpc_batch.elf
-gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
+gsd-sock-burst-p99-e2e	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
 gsd-sock-client-selftest	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
 gsd-sock-loopback-e2e	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
 gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
