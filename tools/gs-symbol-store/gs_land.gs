@@ -229,37 +229,32 @@ effect(mmap, write) fn w28_land_emit_u64(st:int, fd:int, v:int) -> int =
    st2 + (w & 0));
 
 effect(mmap, write) fn w28_land_emit_usage(st:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 4096, 7431003592361866101) + w28_land_bsb_p8(st, 4104, 6566358681949855603) + buf_set_byte(st, 4112, 45) + buf_set_byte(st, 4113, 45) + buf_set_byte(st, 4114, 104) + buf_set_byte(st, 4115, 101) in
-  let z1 = w28_land_bsb_p8(st, 4116, 7810775766617845868) + w28_land_bsb_p8(st, 4124, 3255394945252815974) + buf_set_byte(st, 4132, 100) + buf_set_byte(st, 4133, 114) + buf_set_byte(st, 4134, 121) + buf_set_byte(st, 4135, 45) in
-  let z2 = w28_land_bsb_p8(st, 4136, 8371396899381343602) + w28_land_bsb_p8(st, 4144, 7021177928942578808) + buf_set_byte(st, 4152, 116) + buf_set_byte(st, 4153, 104) + buf_set_byte(st, 4154, 62) + buf_set_byte(st, 4155, 10) in
+  let z0 = w28_land_bsb_p8(st, 4096, 7431003592361866101) + w28_land_bsb_p8(st, 4104, 6566358681949855603) + w28_land_bsb_p8(st, 4112, 1701326125) in
+  let z1 = w28_land_bsb_p8(st, 4116, 7810775766617845868) + w28_land_bsb_p8(st, 4124, 3255394945252815974) + w28_land_bsb_p8(st, 4132, 762933860) in
+  let z2 = w28_land_bsb_p8(st, 4136, 8371396899381343602) + w28_land_bsb_p8(st, 4144, 7021177928942578808) + w28_land_bsb_p8(st, 4152, 171862132) in
   let w = sys_write(1, st + 4096 + ((z0 + z1 + z2) & 0), 60) in
   w;
 
 effect(mmap, write) fn emit_bool(st:int, v:int) -> int =
   v != 0 ?
-  (let z = buf_set_byte(st, 4096, 116) + buf_set_byte(st, 4097, 114) +
-           buf_set_byte(st, 4098, 117) + buf_set_byte(st, 4099, 101) in
+  (let z = w28_land_bsb_p8(st, 4096, 1702195828) in
    let w = sys_write(1, st + 4096 + (z & 0), 4) in
    st + (w & 0)) :
-  (let z = buf_set_byte(st, 4096, 102) + buf_set_byte(st, 4097, 97) +
-           buf_set_byte(st, 4098, 108) + buf_set_byte(st, 4099, 115) +
-           buf_set_byte(st, 4100, 101) in
+  (let z = w28_land_bsb_p8(st, 4096, 435728179558) in
    let w = sys_write(1, st + 4096 + (z & 0), 5) in
    st + (w & 0));
 
 effect(mmap, write) fn w28_land_emit_status(st:int, ok:int, applied:int, skipped:int, lock_busy:int, hash_mm:int) -> int =
-  let z0 = buf_set_byte(st, 4096, 123) + buf_set_byte(st, 4097, 34) +
-           buf_set_byte(st, 4098, 111) + buf_set_byte(st, 4099, 107) +
-           buf_set_byte(st, 4100, 34)  + buf_set_byte(st, 4101, 58) in
+  let z0 = w28_land_bsb_p8(st, 4096, 63919505744507) in
   let w0 = sys_write(1, st + 4096 + (z0 & 0), 6) in
   let st1 = emit_bool(st + (w0 & 0), ok) in
-  let z1 = w28_land_bsb_p8(st1, 4096, 7307491100562891308) + buf_set_byte(st1, 4104, 100) + buf_set_byte(st1, 4105, 34) + buf_set_byte(st1, 4106, 58) in
+  let z1 = w28_land_bsb_p8(st1, 4096, 7307491100562891308) + w28_land_bsb_p8(st1, 4104, 3809892) in
   let w1 = sys_write(1, st1 + 4096 + (z1 & 0), 11) in
   let st2 = w28_land_emit_u64(st1 + (w1 & 0), 1, applied) in
-  let z2 = w28_land_bsb_p8(st2, 4096, 7309465793298899500) + buf_set_byte(st2, 4104, 100) + buf_set_byte(st2, 4105, 34) + buf_set_byte(st2, 4106, 58) in
+  let z2 = w28_land_bsb_p8(st2, 4096, 7309465793298899500) + w28_land_bsb_p8(st2, 4104, 3809892) in
   let w2 = sys_write(1, st2 + 4096 + (z2 & 0), 11) in
   let st3 = w28_land_emit_u64(st2 + (w2 & 0), 1, skipped) in
-  let z3 = w28_land_bsb_p8(st3, 4096, 7088502413319741996) + buf_set_byte(st3, 4104, 117) + buf_set_byte(st3, 4105, 115) + buf_set_byte(st3, 4106, 121) + buf_set_byte(st3, 4107, 34) + buf_set_byte(st3, 4108, 58) in
+  let z3 = w28_land_bsb_p8(st3, 4096, 7088502413319741996) + w28_land_bsb_p8(st3, 4104, 249686487925) in
   let w3 = sys_write(1, st3 + 4096 + (z3 & 0), 13) in
   let st4 = emit_bool(st3 + (w3 & 0), lock_busy) in
   let z4 = w28_land_bsb_p8(st4, 4096, 7881132717686399532) + w28_land_bsb_p8(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
@@ -353,14 +348,7 @@ effect(mmap) fn build_lock_path(st:int) -> int =
 effect(mmap) fn build_landed_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 1024, 500) in
   let st1 = bslice_move_n(st, 4608, st, 1024, tlen) in
-  let z = buf_set_byte(st1, 4608 + tlen, 46) +
-          buf_set_byte(st1, 4608 + tlen + 1, 108) +
-          buf_set_byte(st1, 4608 + tlen + 2, 97) +
-          buf_set_byte(st1, 4608 + tlen + 3, 110) +
-          buf_set_byte(st1, 4608 + tlen + 4, 100) +
-          buf_set_byte(st1, 4608 + tlen + 5, 101) +
-          buf_set_byte(st1, 4608 + tlen + 6, 100) +
-          buf_set_byte(st1, 4608 + tlen + 7, 0) in
+  let z = w28_land_bsb_p8(st1, 4608 + tlen, 28258979694079022) in
   st1 + (z & 0);
 
 effect(mmap) fn build_landed_tmp_path(st:int) -> int =
@@ -388,19 +376,12 @@ effect(pure) fn trim_dec_len(st:int, off:int, n:int) -> int =
    (c == 10 || c == 13 || c == 32) ? (n - 1) : n);
 
 effect(mmap) fn build_proc_stat_path(st:int, pid:int) -> int =
-  let z0 = buf_set_byte(st, 5120, 47) + buf_set_byte(st, 5121, 112) +
-           buf_set_byte(st, 5122, 114) + buf_set_byte(st, 5123, 111) +
-           buf_set_byte(st, 5124, 99) + buf_set_byte(st, 5125, 47) in
+  let z0 = w28_land_bsb_p8(st, 5120, 52104118038575) in
   let st1 = w28_land_sset(w28_land_sset(st + (z0 & 0), 0, pid), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
   let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let st3 = bslice_move_n(st2, 5126, st2, 4201 - n, n) in
-  let z1 = buf_set_byte(st3, 5126 + n, 47) +
-           buf_set_byte(st3, 5126 + n + 1, 115) +
-           buf_set_byte(st3, 5126 + n + 2, 116) +
-           buf_set_byte(st3, 5126 + n + 3, 97) +
-           buf_set_byte(st3, 5126 + n + 4, 116) +
-           buf_set_byte(st3, 5126 + n + 5, 0) in
+  let z1 = w28_land_bsb_p8(st3, 5126 + n, 499851227951) in
   st3 + (z1 & 0);
 
 effect(openat, read, close, mmap) fn lock_pid_is_stale(st:int) -> int =
@@ -697,9 +678,9 @@ effect(openat, close, mmap, write) fn write_raw_file(st:int, path_off:int, data_
    (cl & 0) + (w23_gs_land_d99c9f_sget(st2, 0) == 2 ? (0 - 1) : 0));
 
 effect(mmap) fn init_st_paths(st:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 16384, 6877954509372224559) + w28_land_bsb_p8(st, 16392, 3347427276587164012) + buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) + buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
+  let z0 = w28_land_bsb_p8(st, 16384, 6877954509372224559) + w28_land_bsb_p8(st, 16392, 3347427276587164012) + w28_land_bsb_p8(st, 16400, 6778732) in
   let z1 = w28_land_bsb_p8(st, 16416, 6877954509372224559) + w28_land_bsb_p8(st, 16424, 3347427276587164012) + w28_land_bsb_p8(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
-  let z2 = w28_land_bsb_p8(st, 16448, 6877954509372224559) + w28_land_bsb_p8(st, 16456, 6878249384445632876) + buf_set_byte(st, 16464, 111) + buf_set_byte(st, 16465, 117) + buf_set_byte(st, 16466, 116) + buf_set_byte(st, 16467, 46) + buf_set_byte(st, 16468, 103) + buf_set_byte(st, 16469, 115) + buf_set_byte(st, 16470, 0) in
+  let z2 = w28_land_bsb_p8(st, 16448, 6877954509372224559) + w28_land_bsb_p8(st, 16456, 6878249384445632876) + w28_land_bsb_p8(st, 16464, 126886998209903) in
   st + ((z0 + z1 + z2) & 0);
 
 effect(mmap) fn build_selftest_line(st:int) -> int =
@@ -708,10 +689,7 @@ effect(mmap) fn build_selftest_line(st:int) -> int =
   let z1 = buf_set_byte(st1, 8210, 9) in
   let z2 = buf_set_byte(st1, 8227, 9) in
   let st2 = bslice_move_n(st1 + ((z1 + z2) & 0), 8228, st1 + ((z1 + z2) & 0), 16448, 22) in
-  let z3 = buf_set_byte(st2, 8250, 9) +
-           buf_set_byte(st2, 8251, 111) +
-           buf_set_byte(st2, 8252, 107) +
-           buf_set_byte(st2, 8253, 10) in
+  let z3 = w28_land_bsb_p8(st2, 8250, 174812937) in
   let st3 = st2 + (z3 & 0) in
   let h = compute_entry_hash(st3, 8192, 0, 1, 2, 36, 22, 59, 2) in
   fmt_hex16(st3, 8211, h);
