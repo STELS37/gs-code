@@ -1,4 +1,5 @@
 // tools/gs-runner/gs_runner_ob_common.gs
+import "std/slice.gs";
 // Shared output-buffer, integer formatting, uint parsing, and selftest helpers.
 
 /// Read an unsigned byte value (0..255) from buffer `p` at offset `off`.
@@ -377,7 +378,7 @@ fn run_stdin_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let inp = buf_u64(st, 16384 + 8) in
   let bin = buf_u64(st, 16384 + 16) in
-  let ifd = sys_openat(0 - 100, inp, 131072, 0) in
+  let ifd = sys_openat(0 - 100, inp, 655360, 0) in
   ifd < 0 ? 1 :
   let u0 = buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
@@ -413,7 +414,7 @@ effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) ->
 effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let path = buf_u64(st, 16384 + (i + 2) * 8) in
-  let ifd = sys_openat(0 - 100, path, 131072, 0) in
+  let ifd = sys_openat(0 - 100, path, 655360, 0) in
   ifd < 0 ? 1 :
   let s0 = w34_rob_sset(st, 42, ifd) in
   let cr = iterate(cat_copy_fd_step, 1024, 0, s0) in
@@ -469,7 +470,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
     ((argc >= 5 && is_bundle_flag(buf_u64(s2, 16384 + 8)) != 0) ? buf_u64(s2, 16384 + 32) :
     (argc >= 4 ? buf_u64(s2, 16384 + 24) : 0)) in
   let skip_ex = (is_cap == 0 && w24_rob_sget(s2, 38) == 1 && skip_p != 0) ? (
-    let tf = sys_openat(0 - 100, skip_p, 131072, 0) in
+    let tf = sys_openat(0 - 100, skip_p, 655360, 0) in
     tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
   ) : 0 in
   let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : (is_cap != 0 ? run_capture_argv(s2, argc) : (is_in != 0 ? run_stdin_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384)))) in
@@ -549,7 +550,7 @@ fn init_gs_seed_strs(st:int) -> int =
 
 /// Open `path` and verify its leading bytes contain a valid ELF magic header.
 fn verify_cas_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 2800, 64) in
   let cl = sys_close(fd) in
@@ -573,13 +574,13 @@ fn verify_cas_cli(st:int, path:int) -> int =
 
 /// Prebuild a deterministic ELF from inputs `(s1, s2)` to `out_elf` and emit its CAS status.
 fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
-  let f1 = sys_openat(0 - 100, s1, 131072, 0) in
+  let f1 = sys_openat(0 - 100, s1, 655360, 0) in
   f1 < 0 ? (let fl = emit_cas_status(st, 0, 11) in 2 + (fl & 0)) :
   let buf = st + 131072 in
   let n1 = sys_read(f1, buf, 400000) in
   let c1 = sys_close(f1) in
   (n1 <= 0 || n1 >= 400000) ? (let fl = emit_cas_status(st, 0, 12) in 2 + (c1 & 0) + (fl & 0)) :
-  let f2 = sys_openat(0 - 100, s2, 131072, 0) in
+  let f2 = sys_openat(0 - 100, s2, 655360, 0) in
   f2 < 0 ? (let fl = emit_cas_status(st, 0, 13) in 2 + (fl & 0)) :
   let n2 = sys_read(f2, buf + n1, 400000) in
   let c2 = sys_close(f2) in

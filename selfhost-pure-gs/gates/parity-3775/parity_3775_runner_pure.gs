@@ -1,4 +1,5 @@
 import "std/arena.gs"
+import "std/slice.gs";
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/parity-3775/parity_3775_runner.c
 // Built with: gs_driver_p3.elf --det-compile parity_3775_runner_pure.gs parity_3775_runner.elf --cli --no-isolate --regions 0 --scalars 0
 
@@ -467,7 +468,7 @@ fn w23_parity_3775_runner_pure_e3a824_read_all_step(st:int, _i:int) -> int =
 effect(openat, read, close, mmap)
 /// Reads/parses p3775 read file into (4 args) -> int.
 fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
   (let rf = iterate(w23_parity_3775_runner_pure_e3a824_read_all_step, 4096, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, cap)) in
    let st = w23_parity_3775_runner_pure_e3a824_rd64le(rf, 0) in

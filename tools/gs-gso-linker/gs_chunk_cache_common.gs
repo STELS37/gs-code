@@ -1,4 +1,5 @@
 
+import "std/slice.gs";
 /// Zero step (b, i) -> int.
 /// Sb (b, o, v) -> int.
 /// Gb (b, o) -> int.
@@ -194,7 +195,7 @@ fn w24_chc_now_us(b:int) -> int =
 effect(mmap, openat, fstat, read, close)
 /// gs_chunk_cache_common: read nofollow (b, path_off, dst_off, max_b) -> int.
 fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let fs = sys_fstat(fd, b + 2048) in
     fs < 0 ? (let _c = sys_close(fd) in _c != 999999999 ? -2 : -2) : (
@@ -222,7 +223,7 @@ fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
 effect(mmap, openat, fstat, close)
 /// gs_chunk_cache_common: stat nofollow (b, path_off) -> int.
 fn stat_nofollow(b:int, path_off:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? fd : (
     let fs = sys_fstat(fd, b + 2048) in
     let _c = fs != 999999999 ? sys_close(fd) : 0 in
@@ -564,7 +565,7 @@ fn hash_slab_line_step(b:int, _i:int) -> int =
       let p2 = buf_u64(b1, 64) in
       let _sk = (p2 < slen && gb(b1, 920512 + p2) == 10) ? buf_set_u64(b1, 64, p2 + 1) : 0 in
       plen <= 0 ? ((_p0 + _sk) != 999999999 ? b1 : b1) : (
-        let fd = (_p0 + _sk) != 999999999 ? sys_openat(0 - 100, b1 + 986048, 131072, 0) : -1 in
+        let fd = (_p0 + _sk) != 999999999 ? sys_openat(0 - 100, b1 + 986048, 655360, 0) : -1 in
         fd < 0 ? (buf_set_u64(b1, 120, 44) != 999999999 ? b1 : b1) : (
           let n = sys_read(fd, b1 + 986560, 196000) in
           let _cl = sys_close(fd) in
