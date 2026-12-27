@@ -13,6 +13,7 @@ import "std/slice.gs"
 //   120..127: cnt
 //   128..135: eq
 //   2048..2111: digit scratch
+/// Thin write syscall wrapper for fx write (fd, buf, n).
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)

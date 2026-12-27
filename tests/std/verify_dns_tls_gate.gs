@@ -54,6 +54,7 @@ fn chk_dns_c() -> int =
            (std_dns_label_kind(192) == 2 && std_dns_label_kind(64) == (0 - 1) ? 1 : 0) in
   c1 + c2;
 
+/// Perform chk tls (effect: mem).
 effect(mem) fn chk_tls() -> int =
   let c1 = (std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
            (std_tls_epoch_transition_ok(1, 2) == 1 ? 1 : 0) +

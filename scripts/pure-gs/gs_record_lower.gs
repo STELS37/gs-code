@@ -207,6 +207,7 @@ fn w22_gs_record_lower_4eb0f8_pow2_step(acc:int, k:int, d:int) -> int = acc * 2;
 /// Computes 2 raised to integer exponent n via iteration.
 fn pow2_i(n:int) -> int = iterate(w22_gs_record_lower_4eb0f8_pow2_step, n, 1, 0);
 
+/// Iterative step helper for trim s.
 effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in

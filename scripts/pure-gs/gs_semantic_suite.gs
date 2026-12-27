@@ -4,6 +4,7 @@
 /// Copy one byte of a CLI argument into the scratch buffer at offset i.
 /// Write embedded semantic-suite payload chunk 0 (64 bytes at offset 0) via k_put_u32_le.
 import "std/arena.gs"
+/// Perform init w 0 (effect: mmap).
 effect(mmap) fn init_w_0(p:int) -> int = (buf_set_u64(p, 0, 8314034342958031407) & 0) + (buf_set_u64(p, 8, 5764711978302767208) & 0) + (buf_set_u64(p, 16, 8247064188397573185) & 0) + (buf_set_u64(p, 24, 8299971803802987567) & 0) + (buf_set_u64(p, 32, 8247064188349737314) & 0) + (buf_set_u64(p, 40, 7074992705158212655) & 0) + (buf_set_u64(p, 48, 3418922014268354153) & 0) + (buf_set_u64(p, 56, 8319607814643868275) & 0);
 /// Write embedded semantic-suite payload chunk 1 (64 bytes at offset 64) via k_put_u32_le.
 effect(mmap) fn init_w_1(p:int) -> int = (buf_set_u64(p, 64, 8299916884155969394) & 0) + (buf_set_u64(p, 72, 7955998171709991266) & 0) + (buf_set_u64(p, 80, 8227862412088264704) & 0) + (buf_set_u64(p, 88, 4710557728957034351) & 0) + (buf_set_u64(p, 96, 3396034078049127500) & 0) + (buf_set_u64(p, 104, 2524945385020877154) & 0) + (buf_set_u64(p, 112, 2338038274861912096) & 0) + (buf_set_u64(p, 120, 7594873744202414645) & 0);

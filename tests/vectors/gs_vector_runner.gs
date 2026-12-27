@@ -14,6 +14,7 @@ fn shr32v(x:int, n:int) -> int = (u32v(x) >> n) & 4294967295;
 /// Rotates 32-bit value x right by n bits.
 fn rotr32v(x:int, n:int) -> int = u32v(shr32v(x, n) | (u32v(x) << (32 - n)));
 
+/// Perform flush v (effect: mem, fs_rw).
 effect(mem, fs_rw) fn flush_v(st:int) -> int =
   let n = gs_get(st, 25) in
   let r = n <= 0 ? 0 : sys_write(1, st + 1024, n) in
