@@ -1152,7 +1152,25 @@ fn aib_lit_d_bl(d:int) -> int =
 /// [gs-runner] SWAR 8-byte step scanning buf_u64 for newline (0x0A) and tab (0x09).
 // ctx layout (u64): 0=buf 8=nread 16=hdr 24=hdr_len 32=exp_tabs 40=max_bytes
 //                   48=total_bytes 56=in_hdr 64=line_len 72=tabs 80=err 88=eof 96=pos
-fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
+fn aib_swar_hit(w:int) -> int =
+  let xn = w ^ 723401728380766730 in
+  let xt = w ^ 651061555542690057 in
+  let m8 = 0 - 9187201950435737472 in
+  ((xn - 72340172838076673) & (xn ^ (0 - 1)) & m8) | ((xt - 72340172838076673) & (xt ^ (0 - 1)) & m8);
+
+/// [gs-runner] Packs body-byte state (ll:24, tabs:24, err:8) into a single u64 to avoid ctx reloads.
+fn aib_pack_b(st:int, b:int, exp_tabs:int) -> int =
+  let err = (st >> 48) & 255 in
+  err != 0 ? st :
+  let ll = st & 16777215 in
+  let tabs = (st >> 24) & 16777215 in
+  b == 10 ? (
+    (ll == 0 || tabs != exp_tabs) ? (st | (4 << 48)) : 0
+  ) : (
+    b == 9 ? ((ll + 1) | ((tabs + 1) << 24)) : ((ll + 1) | (tabs << 24))
+  );
+
+fn aib_byte_hdr_tail(ctx:int) -> int =
   let pos = bslice_get_u64_le(ctx, 96) in
   let nread = bslice_get_u64_le(ctx, 8) in
   pos >= nread || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
@@ -1161,49 +1179,78 @@ fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
   let mx = bslice_get_u64_le(ctx, 40) in
   let in_h = bslice_get_u64_le(ctx, 56) in
   let ll = bslice_get_u64_le(ctx, 64) in
-  let w = (in_h == 0 && pos + 8 <= nread && tot + 8 < mx) ? bslice_get_u64_le(buf, pos) : 168430090 in
-  let xn = w ^ 723401728380766730 in
-  let xt = w ^ 651061555542690057 in
-  let m8 = 0 - 9187201950435737472 in
-  let hn = (xn - 72340172838076673) & (xn ^ (0 - 1)) & m8 in
-  let ht = (xt - 72340172838076673) & (xt ^ (0 - 1)) & m8 in
-  (in_h == 0 && pos + 8 <= nread && tot + 8 < mx && (hn | ht) == 0) ? (
-    bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 8), 48, tot + 8), 64, ll + 8)
-  ) : (
-    let c = ub(buf, pos) in
-    let tot1 = tot + 1 in
-    let _p = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 1), 48, tot1) in
-    tot1 >= mx ? bslice_put_u64_le_ret(_p, 80, 2) :
-    c == 10 ? (
-      in_h == 1 ? (
-        ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(_p, 80, 3) :
-        bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 56, 0), 64, 0), 72, 0)
-      ) : (
-        (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
-        bslice_put_u64_le_ret(_p, 80, 4) :
-        bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 64, 0), 72, 0)
-      )
+  let c = ub(buf, pos) in
+  let tot1 = tot + 1 in
+  let _p = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 1), 48, tot1) in
+  tot1 >= mx ? bslice_put_u64_le_ret(_p, 80, 2) :
+  c == 10 ? (
+    in_h == 1 ? (
+      ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(_p, 80, 3) :
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 56, 0), 64, 0), 72, 0)
     ) : (
-      in_h == 1 ? (
-        (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
-        bslice_put_u64_le_ret(_p, 80, 5) :
-        bslice_put_u64_le_ret(_p, 64, ll + 1)
-      ) : (
-        let _l = bslice_put_u64_le_ret(_p, 64, ll + 1) in
-        c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
-      )
+      (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
+      bslice_put_u64_le_ret(_p, 80, 4) :
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 64, 0), 72, 0)
+    )
+  ) : (
+    in_h == 1 ? (
+      (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
+      bslice_put_u64_le_ret(_p, 80, 5) :
+      bslice_put_u64_le_ret(_p, 64, ll + 1)
+    ) : (
+      let _l = bslice_put_u64_le_ret(_p, 64, ll + 1) in
+      c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
     )
   );
 
+/// [gs-runner] Processes exactly 8 body bytes in registers when a SWAR word has a hit, or skips 8 clean bytes.
+fn aib_word8(ctx:int) -> int =
+  let pos = bslice_get_u64_le(ctx, 96) in
+  let nread = bslice_get_u64_le(ctx, 8) in
+  pos >= nread || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
+  let in_h = bslice_get_u64_le(ctx, 56) in
+  let tot = bslice_get_u64_le(ctx, 48) in
+  let mx = bslice_get_u64_le(ctx, 40) in
+  (in_h == 0 && pos + 8 <= nread && tot + 8 < mx) ? (
+    let buf = bslice_get_u64_le(ctx, 0) in
+    let w = bslice_get_u64_le(buf, pos) in
+    let ll = bslice_get_u64_le(ctx, 64) in
+    aib_swar_hit(w) == 0 ? (
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 8), 48, tot + 8), 64, ll + 8)
+    ) : (
+      let exp_t = bslice_get_u64_le(ctx, 32) in
+      let tabs = bslice_get_u64_le(ctx, 72) in
+      let s0 = ll | (tabs << 24) in
+      let s1 = aib_pack_b(s0, w & 255, exp_t) in
+      let s2 = aib_pack_b(s1, (w >> 8) & 255, exp_t) in
+      let s3 = aib_pack_b(s2, (w >> 16) & 255, exp_t) in
+      let s4 = aib_pack_b(s3, (w >> 24) & 255, exp_t) in
+      let s5 = aib_pack_b(s4, (w >> 32) & 255, exp_t) in
+      let s6 = aib_pack_b(s5, (w >> 40) & 255, exp_t) in
+      let s7 = aib_pack_b(s6, (w >> 48) & 255, exp_t) in
+      let s8 = aib_pack_b(s7, (w >> 56) & 255, exp_t) in
+      let err = (s8 >> 48) & 255 in
+      let _a = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 8), 48, tot + 8), 64, s8 & 16777215) in
+      let _b = bslice_put_u64_le_ret(_a, 72, (s8 >> 24) & 16777215) in
+      err != 0 ? bslice_put_u64_le_ret(_b, 80, err) : _b
+    )
+  ) : (
+    aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(aib_byte_hdr_tail(ctx))))))))
+  );
+
+/// [gs-runner] Unrolled 8B-guaranteed register-packed SWAR step (zero recursion, DAG-safe).
+fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
+  aib_word8(ctx);
+
 effect(read)
-/// [gs-runner] Streams one 64 KiB chunk of a TSV file through aib_swar_step.
+/// [gs-runner] Streams one 64 KiB chunk of a TSV file through 8B-guaranteed register-packed SWAR aib_swar_step.
 fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
   bslice_get_u64_le(ctx, 80) != 0 || bslice_get_u64_le(ctx, 88) != 0 ? ctx :
   let n = sys_read(fd, bslice_get_u64_le(ctx, 0), 65536) in
   n < 0 ? bslice_put_u64_le_ret(ctx, 80, 6) :
   n == 0 ? bslice_put_u64_le_ret(ctx, 88, 1) :
   let _r = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 8, n), 96, 0) in
-  iterate(aib_swar_step, n, _r, 0);
+  iterate(aib_swar_step, (n + 7) / 8, _r, 0);
 
 effect(openat, read, close)
 /// [gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
