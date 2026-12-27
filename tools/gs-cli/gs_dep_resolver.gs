@@ -571,23 +571,12 @@ effect(mmap) fn dr_scan_imp2_step(acc:int, i:int, cfg:int) -> int =
             buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
   let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
   let rn = dr_read_all(pbuf, 1048576, rcfg) in
-  let ilst2 = buf_u64(cfg, 56) in
   let us = rn > 0 ? (
     let ibuf = buf_u64(rcfg, 8) in
     let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
              buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
-             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, ilst2) + buf_set_u64(sub, 64, 0) in
-    let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
-    let ic2 = ilst2 != 0 ? buf_u64(sub, 64) : 0 in
-    let u2 = ic2 > 0 ? (
-      let subcfg = cfg + 3072 in
-      let usc = buf_set_u64(subcfg, 0, mc) + buf_set_u64(subcfg, 8, ilst2) +
-                buf_set_u64(subcfg, 16, ibuf) + buf_set_u64(subcfg, 24, mtab) +
-                buf_set_u64(subcfg, 32, mstr) + buf_set_u64(subcfg, 40, dtab) +
-                buf_set_u64(subcfg, 48, pbuf + 256) + buf_set_u64(subcfg, 56, 0) in
-      usc + iterate(dr_scan_imp2_step, ic2, 0, subcfg)
-    ) : 0 in
-    u0 + u1 + u2
+             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, 0) + buf_set_u64(sub, 64, 0) in
+    u0 + iterate(dr_scan_defs_step, rn + 1, 0, sub)
   ) : 0 in
   acc + ((uc + cp + um0 + mk + us) & 0);
 
@@ -613,12 +602,23 @@ effect(mmap) fn dr_scan_imp_step(acc:int, i:int, cfg:int) -> int =
             buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
   let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
   let rn = dr_read_all(pbuf, 1048576, rcfg) in
+  let ilst2 = buf_u64(cfg, 56) in
   let us = rn > 0 ? (
     let ibuf = buf_u64(rcfg, 8) in
     let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
              buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
-             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, 0) + buf_set_u64(sub, 64, 0) in
-    u0 + iterate(dr_scan_defs_step, rn + 1, 0, sub)
+             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, ilst2) + buf_set_u64(sub, 64, 0) in
+    let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
+    let ic2 = ilst2 != 0 ? buf_u64(sub, 64) : 0 in
+    let u2 = ic2 > 0 ? (
+      let subcfg = cfg + 3072 in
+      let usc = buf_set_u64(subcfg, 0, mc) + buf_set_u64(subcfg, 8, ilst2) +
+                buf_set_u64(subcfg, 16, ibuf) + buf_set_u64(subcfg, 24, mtab) +
+                buf_set_u64(subcfg, 32, mstr) + buf_set_u64(subcfg, 40, dtab) +
+                buf_set_u64(subcfg, 48, pbuf + 256) + buf_set_u64(subcfg, 56, 0) in
+      usc + iterate(dr_scan_imp2_step, ic2, 0, subcfg)
+    ) : 0 in
+    u0 + u1 + u2
   ) : 0 in
   acc + ((uc + cp + um0 + mk + us) & 0);
 
