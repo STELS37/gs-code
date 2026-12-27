@@ -1,12 +1,6 @@
 import "std/slice.gs"
 
 
-/// W22 gs law check c430fb wr u32 (b, off, v) -> int.
-/// W22 gs law check c430fb wr u64 (b, off, v) -> int.
-fn w22_gs_law_check_c430fb_wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = bslice_put_u32_le(b, off, v & 4294967295) in
-  let w1 = bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295) in
-  w0 + w1;
 
 
 /// W29 law check is ws (c) -> int.
@@ -39,15 +33,15 @@ fn copy_mem_step(acc:int, i:int, st:int) -> int =
 /// W22 gs law check c430fb copy mem (st, dst, src, n) -> int.
 fn w22_gs_law_check_c430fb_copy_mem(st:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 240, dst) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 248, src) in
+  let u0 = bslice_put_u64_le(st, 240, dst) in
+  let u1 = bslice_put_u64_le(st, 248, src) in
   iterate(copy_mem_step, n + (u0 + u1) * 0, 0, st);
 
 /// Intern str (st, src, n) -> int.
 fn intern_str(st:int, src:int, n:int) -> int =
   let pos = buf_u64(st, 96) in
   let u0 = w22_gs_law_check_c430fb_copy_mem(st, st + pos, src, n) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 96, pos + n) in
+  let u1 = bslice_put_u64_le(st, 96, pos + n) in
   pos + (u0 + u1) * 0;
 
 /// Compare bytes step (acc, i, st) -> int.
@@ -62,8 +56,8 @@ fn cmp_bytes_step(acc:int, i:int, st:int) -> int =
 /// Compare bytes (st, a, alen, b, blen) -> int.
 fn cmp_bytes(st:int, a:int, alen:int, b:int, blen:int) -> int =
   let m = alen < blen ? alen : blen in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 240, a) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 248, b) in
+  let u0 = bslice_put_u64_le(st, 240, a) in
+  let u1 = bslice_put_u64_le(st, 248, b) in
   let r = m <= 0 ? 0 : iterate(cmp_bytes_step, m + (u0 + u1) * 0, 0, st) in
   r == 1 ? (0 - 1) :
   r == 2 ? 1 :
@@ -79,7 +73,7 @@ fn eq_bytes(st:int, a:int, alen:int, b:int, blen:int) -> int =
 fn vput_byte(st:int, c:int) -> int =
   let vp = buf_u64(st, 104) in
   let w = buf_set_byte(st, vp, c) in
-  let u = w22_gs_law_check_c430fb_wr_u64(st, 104, vp + 1) in
+  let u = bslice_put_u64_le(st, 104, vp + 1) in
   w * 0 + u * 0;
 
 /// Vput mem step (acc, i, st) -> int.
@@ -91,7 +85,7 @@ fn vput_mem_step(acc:int, i:int, st:int) -> int =
 /// Vput mem (st, src, n) -> int.
 fn vput_mem(st:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
-  let u = w22_gs_law_check_c430fb_wr_u64(st, 240, src) in
+  let u = bslice_put_u64_le(st, 240, src) in
   iterate(vput_mem_step, n + u * 0, 0, st);
 
 /// Vput i64 step (acc, i, st) -> int.
@@ -100,7 +94,7 @@ fn vput_i64_step(acc:int, i:int, st:int) -> int =
   v == 0 ? acc :
   let d = v % 10 in
   let w = buf_set_byte(st, 224 + (acc & 31), 48 + d) in
-  let u = w22_gs_law_check_c430fb_wr_u64(st, 240, v / 10) in
+  let u = bslice_put_u64_le(st, 240, v / 10) in
   (acc + 1) + (w + u) * 0;
 
 /// Vput i64 rev step (acc, i, st) -> int.
@@ -115,9 +109,9 @@ fn vput_i64(st:int, val:int) -> int =
   let neg = val < 0 ? 1 : 0 in
   let u0 = neg == 1 ? vput_byte(st, 45) : 0 in
   let mag = neg == 1 ? (0 - val) : val in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 240, mag) in
+  let u1 = bslice_put_u64_le(st, 240, mag) in
   let cnt = iterate(vput_i64_step, 24 + (u0 + u1) * 0, 0, st) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 248, cnt) in
+  let u2 = bslice_put_u64_le(st, 248, cnt) in
   iterate(vput_i64_rev_step, cnt + u2 * 0, 0, st);
 
 /// Vbegin (st) -> int.
@@ -129,9 +123,9 @@ fn vcommit(st:int, start_pos:int) -> int =
   let nv = buf_u64(st, 88) in
   let end_pos = buf_u64(st, 104) in
   let base = st + 483328 + nv * 16 in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(base, 0, start_pos) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(base, 8, end_pos - start_pos) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 88, nv + 1) in
+  let u0 = bslice_put_u64_le(base, 0, start_pos) in
+  let u1 = bslice_put_u64_le(base, 8, end_pos - start_pos) in
+  let u2 = bslice_put_u64_le(st, 88, nv + 1) in
   u0 + u1 + u2;
 
 /// Vput viol hdr (st) -> int.
@@ -235,8 +229,8 @@ fn w22_gs_law_check_c430fb_find_char_step(acc:int, i:int, st:int) -> int =
 /// W22 gs law check c430fb find char (st, p, n, ch) -> int.
 fn w22_gs_law_check_c430fb_find_char(st:int, p:int, n:int, ch:int) -> int =
   n <= 0 ? (0 - 1) :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 240, p) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 248, ch) in
+  let u0 = bslice_put_u64_le(st, 240, p) in
+  let u1 = bslice_put_u64_le(st, 248, ch) in
   iterate(w22_gs_law_check_c430fb_find_char_step, n + (u0 + u1) * 0, 0, st) - 1;
 
 /// Find strip comment step (acc, i, p) -> int.
@@ -267,11 +261,11 @@ fn try_parse_int(st:int, p:int, n:int) -> int =
   let start = neg in
   let dlen = n - start in
   dlen <= 0 ? 0 :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 240, p + start) in
+  let u0 = bslice_put_u64_le(st, 240, p + start) in
   let r = iterate(w22_gs_law_check_c430fb_parse_int_step, dlen + u0 * 0, 0, st) in
   (r & 1) == 1 ? 0 :
   let mag = r >> 1 in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 216, neg == 1 ? (0 - mag) : mag) in
+  let u1 = bslice_put_u64_le(st, 216, neg == 1 ? (0 - mag) : mag) in
   1 + u1 * 0;
 
 /// Starts with step (acc, i, st) -> int.
@@ -348,8 +342,8 @@ fn w22_gs_law_check_c430fb_find_enum_step(acc:int, i:int, st:int) -> int =
 fn lookup_enum(st:int, p:int, n:int) -> int =
   let ne = buf_u64(st, 48) in
   ne <= 0 ? (0 - 1) :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 224, n) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 232, p) in
+  let u0 = bslice_put_u64_le(st, 224, n) in
+  let u1 = bslice_put_u64_le(st, 232, p) in
   iterate(w22_gs_law_check_c430fb_find_enum_step, ne + (u0 + u1) * 0, 0, st) - 1;
 
 /// W22 gs law check c430fb scan ident step (acc, i, p) -> int.
@@ -381,12 +375,12 @@ fn add_enum_entry(st:int, ename_off:int, ename_len:int, vname_ptr:int, vname_len
   let u2 = buf_set_byte(st, pos + ename_len + 1, 58) in
   let u3 = w22_gs_law_check_c430fb_copy_mem(st, st + pos + ename_len + 2, vname_ptr, vname_len) in
   let flen = ename_len + 2 + vname_len in
-  let u4 = w22_gs_law_check_c430fb_wr_u64(st, 96, pos + flen) in
+  let u4 = bslice_put_u64_le(st, 96, pos + flen) in
   let base = st + 90112 + ne * 32 in
-  let u5 = w22_gs_law_check_c430fb_wr_u64(base, 0, pos) in
-  let u6 = w22_gs_law_check_c430fb_wr_u64(base, 8, flen) in
-  let u7 = w22_gs_law_check_c430fb_wr_u64(base, 16, vval) in
-  let u8 = w22_gs_law_check_c430fb_wr_u64(st, 48, ne + 1) in
+  let u5 = bslice_put_u64_le(base, 0, pos) in
+  let u6 = bslice_put_u64_le(base, 8, flen) in
+  let u7 = bslice_put_u64_le(base, 16, vval) in
+  let u8 = bslice_put_u64_le(st, 48, ne + 1) in
   u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8;
 
 /// Enum dup check step (acc, i, st) -> int.
@@ -432,11 +426,11 @@ fn w22_gs_law_check_c430fb_parse_enum_item(st:int, ename_off:int, ename_len:int,
   ) :
   let vval = buf_u64(st, 216) in
   let cur_ne = buf_u64(st, 48) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 280, start_ne) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 288, vval) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 296, ename_len) in
-  let u3 = w22_gs_law_check_c430fb_wr_u64(st, 304, p) in
-  let u4 = w22_gs_law_check_c430fb_wr_u64(st, 312, vname_raw_len) in
+  let u0 = bslice_put_u64_le(st, 280, start_ne) in
+  let u1 = bslice_put_u64_le(st, 288, vval) in
+  let u2 = bslice_put_u64_le(st, 296, ename_len) in
+  let u3 = bslice_put_u64_le(st, 304, p) in
+  let u4 = bslice_put_u64_le(st, 312, vname_raw_len) in
   let cnt = cur_ne - start_ne in
   let dup = cnt <= 0 ? 0 : iterate(enum_dup_check_step, cnt + (u0 + u1 + u2 + u3 + u4) * 0, 0, st) in
   dup != 0 ? (
@@ -452,14 +446,14 @@ fn parse_enum_items_step(acc:int, i:int, st:int) -> int =
   let done = buf_u64(st, 336) in
   done != 0 ? acc :
   let cur = buf_u64(st, 344) in
-  cur > len ? (w22_gs_law_check_c430fb_wr_u64(st, 336, 1) * 0 + acc) :
+  cur > len ? (bslice_put_u64_le(st, 336, 1) * 0 + acc) :
   let rem = len - cur in
   let comma = w22_gs_law_check_c430fb_find_char(st, ptr + cur, rem, 44) in
   let seg_len = comma < 0 ? rem : comma in
   let u0 = w22_gs_law_check_c430fb_parse_enum_item(st, buf_u64(st, 352), buf_u64(st, 360), buf_u64(st, 368), ptr + cur, seg_len) in
   let next_cur = comma < 0 ? (len + 1) : (cur + comma + 1) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 344, next_cur) in
-  let u2 = comma < 0 ? w22_gs_law_check_c430fb_wr_u64(st, 336, 1) : 0 in
+  let u1 = bslice_put_u64_le(st, 344, next_cur) in
+  let u2 = comma < 0 ? bslice_put_u64_le(st, 336, 1) : 0 in
   acc + (u0 + u1 + u2) * 0 + 1;
 
 /// Handle enum line (st, p, n) -> int.
@@ -478,16 +472,16 @@ fn handle_enum_line(st:int, p:int, n:int) -> int =
   let tail_l = trim_left(ap + 1 + close_pos + 1, an - close_pos - 2) in
   let tail_n = an - close_pos - 2 - tail_l in
   tail_n > 0 ? add_viol_parse(st, p, n) :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 16, buf_u64(st, 16) + 1) in
+  let u0 = bslice_put_u64_le(st, 16, buf_u64(st, 16) + 1) in
   let ename_off = intern_str(st, rp, enlen) in
   let start_ne = buf_u64(st, 48) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 320, ap + 1) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 328, close_pos) in
-  let u3 = w22_gs_law_check_c430fb_wr_u64(st, 336, 0) in
-  let u4 = w22_gs_law_check_c430fb_wr_u64(st, 344, 0) in
-  let u5 = w22_gs_law_check_c430fb_wr_u64(st, 352, ename_off) in
-  let u6 = w22_gs_law_check_c430fb_wr_u64(st, 360, enlen) in
-  let u7 = w22_gs_law_check_c430fb_wr_u64(st, 368, start_ne) in
+  let u1 = bslice_put_u64_le(st, 320, ap + 1) in
+  let u2 = bslice_put_u64_le(st, 328, close_pos) in
+  let u3 = bslice_put_u64_le(st, 336, 0) in
+  let u4 = bslice_put_u64_le(st, 344, 0) in
+  let u5 = bslice_put_u64_le(st, 352, ename_off) in
+  let u6 = bslice_put_u64_le(st, 360, enlen) in
+  let u7 = bslice_put_u64_le(st, 368, start_ne) in
   iterate(parse_enum_items_step, 128 + (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) * 0, 0, st);
 
 /// W22 gs law check c430fb parse law clause step (acc, i, st) -> int.
@@ -498,7 +492,7 @@ fn w22_gs_law_check_c430fb_parse_law_clause_step(acc:int, i:int, st:int) -> int 
   let len = buf_u64(st, 328) in
   let cur = buf_u64(st, 344) in
   let base = buf_u64(st, 352) in
-  cur > len ? (w22_gs_law_check_c430fb_wr_u64(st, 336, 1) * 0 + acc) :
+  cur > len ? (bslice_put_u64_le(st, 336, 1) * 0 + acc) :
   let rem = len - cur in
   let semi = w22_gs_law_check_c430fb_find_char(st, ptr + cur, rem, 59) in
   let seg_len = semi < 0 ? rem : semi in
@@ -511,26 +505,26 @@ fn w22_gs_law_check_c430fb_parse_law_clause_step(acc:int, i:int, st:int) -> int 
       let vp = sp + 5 + vl in
       let vn = trim_right(vp, sn - 5 - vl) in
       let off = intern_str(st, vp, vn) in
-      w22_gs_law_check_c430fb_wr_u64(base, 16, off) + w22_gs_law_check_c430fb_wr_u64(base, 24, vn)
+      bslice_put_u64_le(base, 16, off) + bslice_put_u64_le(base, 24, vn)
     ) :
     match_must_kw(sp, sn) == 1 ? (
       let vl = trim_left(sp + 5, sn - 5) in
       let vp = sp + 5 + vl in
       let vn = trim_right(vp, sn - 5 - vl) in
       let off = intern_str(st, vp, vn) in
-      w22_gs_law_check_c430fb_wr_u64(base, 32, off) + w22_gs_law_check_c430fb_wr_u64(base, 40, vn)
+      bslice_put_u64_le(base, 32, off) + bslice_put_u64_le(base, 40, vn)
     ) :
     match_forbid_kw(sp, sn) == 1 ? (
       let vl = trim_left(sp + 7, sn - 7) in
       let vp = sp + 7 + vl in
       let vn = trim_right(vp, sn - 7 - vl) in
       let off = intern_str(st, vp, vn) in
-      w22_gs_law_check_c430fb_wr_u64(base, 48, off) + w22_gs_law_check_c430fb_wr_u64(base, 56, vn)
+      bslice_put_u64_le(base, 48, off) + bslice_put_u64_le(base, 56, vn)
     ) : 0
   ) in
   let next_cur = semi < 0 ? (len + 1) : (cur + semi + 1) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 344, next_cur) in
-  let u2 = semi < 0 ? w22_gs_law_check_c430fb_wr_u64(st, 336, 1) : 0 in
+  let u1 = bslice_put_u64_le(st, 344, next_cur) in
+  let u2 = semi < 0 ? bslice_put_u64_le(st, 336, 1) : 0 in
   acc + (u0 + u1 + u2) * 0 + 1;
 
 /// Handle law line (st, p, n) -> int.
@@ -551,37 +545,37 @@ fn handle_law_line(st:int, p:int, n:int) -> int =
   let nl = buf_u64(st, 56) in
   let base = st + 155648 + nl * 128 in
   let noff = intern_str(st, rp, lnlen) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(base, 0, noff) + w22_gs_law_check_c430fb_wr_u64(base, 8, lnlen) + w22_gs_law_check_c430fb_wr_u64(base, 16, 0) + w22_gs_law_check_c430fb_wr_u64(base, 24, 0) + w22_gs_law_check_c430fb_wr_u64(base, 32, 0) + w22_gs_law_check_c430fb_wr_u64(base, 40, 0) + w22_gs_law_check_c430fb_wr_u64(base, 48, 0) + w22_gs_law_check_c430fb_wr_u64(base, 56, 0) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 320, bp) + w22_gs_law_check_c430fb_wr_u64(st, 328, bn) + w22_gs_law_check_c430fb_wr_u64(st, 336, 0) + w22_gs_law_check_c430fb_wr_u64(st, 344, 0) + w22_gs_law_check_c430fb_wr_u64(st, 352, base) in
+  let u0 = bslice_put_u64_le(base, 0, noff) + bslice_put_u64_le(base, 8, lnlen) + bslice_put_u64_le(base, 16, 0) + bslice_put_u64_le(base, 24, 0) + bslice_put_u64_le(base, 32, 0) + bslice_put_u64_le(base, 40, 0) + bslice_put_u64_le(base, 48, 0) + bslice_put_u64_le(base, 56, 0) in
+  let u1 = bslice_put_u64_le(st, 320, bp) + bslice_put_u64_le(st, 328, bn) + bslice_put_u64_le(st, 336, 0) + bslice_put_u64_le(st, 344, 0) + bslice_put_u64_le(st, 352, base) in
   let u2 = iterate(w22_gs_law_check_c430fb_parse_law_clause_step, 32 + (u0 + u1) * 0, 0, st) in
-  let u3 = w22_gs_law_check_c430fb_wr_u64(st, 56, nl + 1) + w22_gs_law_check_c430fb_wr_u64(st, 24, buf_u64(st, 24) + 1) in
+  let u3 = bslice_put_u64_le(st, 56, nl + 1) + bslice_put_u64_le(st, 24, buf_u64(st, 24) + 1) in
   u2 + u3;
 
 /// Resolve atom to slot (st, p, n, slot_ptr) -> int.
 fn resolve_atom_to_slot(st:int, p:int, n:int, slot_ptr:int) -> int =
-  is_true_word(p, n) == 1 ? (w22_gs_law_check_c430fb_wr_u64(slot_ptr, 0, 1) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 8, 1) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 16, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 24, 0)) :
-  is_false_word(p, n) == 1 ? (w22_gs_law_check_c430fb_wr_u64(slot_ptr, 0, 1) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 8, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 16, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 24, 0)) :
+  is_true_word(p, n) == 1 ? (bslice_put_u64_le(slot_ptr, 0, 1) + bslice_put_u64_le(slot_ptr, 8, 1) + bslice_put_u64_le(slot_ptr, 16, 0) + bslice_put_u64_le(slot_ptr, 24, 0)) :
+  is_false_word(p, n) == 1 ? (bslice_put_u64_le(slot_ptr, 0, 1) + bslice_put_u64_le(slot_ptr, 8, 0) + bslice_put_u64_le(slot_ptr, 16, 0) + bslice_put_u64_le(slot_ptr, 24, 0)) :
   let eidx = lookup_enum(st, p, n) in
   eidx >= 0 ? (
     let ev = buf_u64(st + 90112 + eidx * 32, 16) in
-    w22_gs_law_check_c430fb_wr_u64(slot_ptr, 0, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 8, ev) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 16, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 24, 0)
+    bslice_put_u64_le(slot_ptr, 0, 0) + bslice_put_u64_le(slot_ptr, 8, ev) + bslice_put_u64_le(slot_ptr, 16, 0) + bslice_put_u64_le(slot_ptr, 24, 0)
   ) :
   try_parse_int(st, p, n) == 1 ? (
     let iv = buf_u64(st, 216) in
-    w22_gs_law_check_c430fb_wr_u64(slot_ptr, 0, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 8, iv) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 16, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 24, 0)
+    bslice_put_u64_le(slot_ptr, 0, 0) + bslice_put_u64_le(slot_ptr, 8, iv) + bslice_put_u64_le(slot_ptr, 16, 0) + bslice_put_u64_le(slot_ptr, 24, 0)
   ) :
   let s_off = (n >= 2 && buf_byte(p, 0) == 34 && buf_byte(p, n - 1) == 34) ? intern_str(st, p + 1, n - 2) : intern_str(st, p, n) in
   let s_len = (n >= 2 && buf_byte(p, 0) == 34 && buf_byte(p, n - 1) == 34) ? (n - 2) : n in
-  w22_gs_law_check_c430fb_wr_u64(slot_ptr, 0, 2) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 8, 0) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 16, s_off) + w22_gs_law_check_c430fb_wr_u64(slot_ptr, 24, s_len);
+  bslice_put_u64_le(slot_ptr, 0, 2) + bslice_put_u64_le(slot_ptr, 8, 0) + bslice_put_u64_le(slot_ptr, 16, s_off) + bslice_put_u64_le(slot_ptr, 24, s_len);
 
 /// Add env kv (st, kp, kn, vp, vn) -> int.
 fn add_env_kv(st:int, kp:int, kn:int, vp:int, vn:int) -> int =
   let ec = buf_u64(st, 136) in
   let base = st + 253952 + ec * 48 in
   let koff = intern_str(st, kp, kn) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(base, 0, koff) + w22_gs_law_check_c430fb_wr_u64(base, 8, kn) in
+  let u0 = bslice_put_u64_le(base, 0, koff) + bslice_put_u64_le(base, 8, kn) in
   let u1 = resolve_atom_to_slot(st, vp, vn, base + 16) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 136, ec + 1) in
+  let u2 = bslice_put_u64_le(st, 136, ec + 1) in
   u0 + u1 + u2;
 
 /// Parse wit kv step (acc, i, st) -> int.
@@ -591,7 +585,7 @@ fn parse_wit_kv_step(acc:int, i:int, st:int) -> int =
   let ptr = buf_u64(st, 320) in
   let len = buf_u64(st, 328) in
   let cur = buf_u64(st, 344) in
-  cur > len ? (w22_gs_law_check_c430fb_wr_u64(st, 336, 1) * 0 + acc) :
+  cur > len ? (bslice_put_u64_le(st, 336, 1) * 0 + acc) :
   let rem = len - cur in
   let comma = w22_gs_law_check_c430fb_find_char(st, ptr + cur, rem, 44) in
   let seg_len = comma < 0 ? rem : comma in
@@ -608,8 +602,8 @@ fn parse_wit_kv_step(acc:int, i:int, st:int) -> int =
     add_env_kv(st, sp, kn, vp, vn)
   ) in
   let next_cur = comma < 0 ? (len + 1) : (cur + comma + 1) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 344, next_cur) in
-  let u2 = comma < 0 ? w22_gs_law_check_c430fb_wr_u64(st, 336, 1) : 0 in
+  let u1 = bslice_put_u64_le(st, 344, next_cur) in
+  let u2 = comma < 0 ? bslice_put_u64_le(st, 336, 1) : 0 in
   acc + (u0 + u1 + u2) * 0 + 1;
 
 /// Find arrow rev step (acc, i, st) -> int.
@@ -624,8 +618,8 @@ fn find_arrow_rev_step(acc:int, i:int, st:int) -> int =
 /// Find arrow (st, p, n) -> int.
 fn find_arrow(st:int, p:int, n:int) -> int =
   n < 2 ? (0 - 1) :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 240, p) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 248, n) in
+  let u0 = bslice_put_u64_le(st, 240, p) in
+  let u1 = bslice_put_u64_le(st, 248, n) in
   iterate(find_arrow_rev_step, n - 1 + (u0 + u1) * 0, 0, st) - 1;
 
 /// Handle witness line (st, p, n) -> int.
@@ -649,17 +643,17 @@ fn handle_witness_line(st:int, p:int, n:int) -> int =
     is_fail_word(ep, en) == 1 ? 0 : 1
   ) in
   let env_start = buf_u64(st, 136) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 320, ap) + w22_gs_law_check_c430fb_wr_u64(st, 328, args_n) + w22_gs_law_check_c430fb_wr_u64(st, 336, 0) + w22_gs_law_check_c430fb_wr_u64(st, 344, 0) in
+  let u0 = bslice_put_u64_le(st, 320, ap) + bslice_put_u64_le(st, 328, args_n) + bslice_put_u64_le(st, 336, 0) + bslice_put_u64_le(st, 344, 0) in
   let u1 = iterate(parse_wit_kv_step, 64 + u0 * 0, 0, st) in
   let env_cnt = buf_u64(st, 136) - env_start in
   let nw = buf_u64(st, 64) in
   let base = st + 188416 + nw * 96 in
   let lnoff = intern_str(st, rp, lnlen) in
   let aoff = intern_str(st, ap, args_n) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(base, 0, lnoff) + w22_gs_law_check_c430fb_wr_u64(base, 8, lnlen) + w22_gs_law_check_c430fb_wr_u64(base, 16, aoff) + w22_gs_law_check_c430fb_wr_u64(base, 24, args_n) in
-  let u3 = w22_gs_law_check_c430fb_wr_u64(base, 32, env_start) + w22_gs_law_check_c430fb_wr_u64(base, 40, env_cnt) + w22_gs_law_check_c430fb_wr_u64(base, 48, exp_pass) in
-  let u4 = w22_gs_law_check_c430fb_wr_u64(base, 56, buf_u64(st, 152)) + w22_gs_law_check_c430fb_wr_u64(base, 64, buf_u64(st, 160)) + w22_gs_law_check_c430fb_wr_u64(base, 72, buf_u64(st, 168)) in
-  let u5 = w22_gs_law_check_c430fb_wr_u64(st, 64, nw + 1) in
+  let u2 = bslice_put_u64_le(base, 0, lnoff) + bslice_put_u64_le(base, 8, lnlen) + bslice_put_u64_le(base, 16, aoff) + bslice_put_u64_le(base, 24, args_n) in
+  let u3 = bslice_put_u64_le(base, 32, env_start) + bslice_put_u64_le(base, 40, env_cnt) + bslice_put_u64_le(base, 48, exp_pass) in
+  let u4 = bslice_put_u64_le(base, 56, buf_u64(st, 152)) + bslice_put_u64_le(base, 64, buf_u64(st, 160)) + bslice_put_u64_le(base, 72, buf_u64(st, 168)) in
+  let u5 = bslice_put_u64_le(st, 64, nw + 1) in
   u1 + u2 + u3 + u4 + u5;
 
 /// Handle edge line (st, p, n) -> int.
@@ -681,7 +675,7 @@ fn handle_edge_line(st:int, p:int, n:int) -> int =
   let base = st + 385024 + ne * 32 in
   let soff = intern_str(st, rp, slen) in
   let doff = intern_str(st, dp, dn) in
-  w22_gs_law_check_c430fb_wr_u64(base, 0, soff) + w22_gs_law_check_c430fb_wr_u64(base, 8, slen) + w22_gs_law_check_c430fb_wr_u64(base, 16, doff) + w22_gs_law_check_c430fb_wr_u64(base, 24, dn) + w22_gs_law_check_c430fb_wr_u64(st, 72, ne + 1);
+  bslice_put_u64_le(base, 0, soff) + bslice_put_u64_le(base, 8, slen) + bslice_put_u64_le(base, 16, doff) + bslice_put_u64_le(base, 24, dn) + bslice_put_u64_le(st, 72, ne + 1);
 
 /// Handle topo line (st, p, n, kw_len) -> int.
 fn handle_topo_line(st:int, p:int, n:int, kw_len:int) -> int =
@@ -702,7 +696,7 @@ fn handle_topo_line(st:int, p:int, n:int, kw_len:int) -> int =
   let base = st + 450560 + nf * 32 in
   let soff = intern_str(st, rp, slen) in
   let doff = intern_str(st, dp, dn) in
-  w22_gs_law_check_c430fb_wr_u64(base, 0, soff) + w22_gs_law_check_c430fb_wr_u64(base, 8, slen) + w22_gs_law_check_c430fb_wr_u64(base, 16, doff) + w22_gs_law_check_c430fb_wr_u64(base, 24, dn) + w22_gs_law_check_c430fb_wr_u64(st, 80, nf + 1) + w22_gs_law_check_c430fb_wr_u64(st, 40, buf_u64(st, 40) + 1);
+  bslice_put_u64_le(base, 0, soff) + bslice_put_u64_le(base, 8, slen) + bslice_put_u64_le(base, 16, doff) + bslice_put_u64_le(base, 24, dn) + bslice_put_u64_le(st, 80, nf + 1) + bslice_put_u64_le(st, 40, buf_u64(st, 40) + 1);
 
 /// W22 gs law check c430fb process line (st, p, n) -> int.
 fn w22_gs_law_check_c430fb_process_line(st:int, p:int, n:int) -> int =
@@ -725,16 +719,16 @@ fn w22_gs_law_check_c430fb_parse_file_lines_step(acc:int, i:int, st:int) -> int 
   done != 0 ? acc :
   let cur = buf_u64(st, 384) in
   let flen = buf_u64(st, 144) in
-  cur >= flen ? (w22_gs_law_check_c430fb_wr_u64(st, 376, 1) * 0 + acc) :
+  cur >= flen ? (bslice_put_u64_le(st, 376, 1) * 0 + acc) :
   let rem = flen - cur in
   let nl = w22_gs_law_check_c430fb_find_char(st, st + 4096 + cur, rem, 10) in
   let l_len = nl < 0 ? rem : nl in
   let lineno = buf_u64(st, 168) + 1 in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 168, lineno) in
+  let u0 = bslice_put_u64_le(st, 168, lineno) in
   let u1 = w22_gs_law_check_c430fb_process_line(st, st + 4096 + cur, l_len) in
   let next_cur = nl < 0 ? flen : (cur + nl + 1) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st, 384, next_cur) in
-  let u3 = nl < 0 ? w22_gs_law_check_c430fb_wr_u64(st, 376, 1) : 0 in
+  let u2 = bslice_put_u64_le(st, 384, next_cur) in
+  let u3 = nl < 0 ? bslice_put_u64_le(st, 376, 1) : 0 in
   acc + (u0 + u1 + u2 + u3) * 0 + 1;
 
 effect(openat, read, close, write, mmap, exit_group)
@@ -747,8 +741,8 @@ fn read_and_parse_file(st:int, fpath_ptr:int) -> int =
   let c = sys_close(fd) in
   n < 0 ? (2 + c * 0) :
   let foff = intern_str(st, fpath_ptr, flen_path) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 144, n) + w22_gs_law_check_c430fb_wr_u64(st, 152, foff) + w22_gs_law_check_c430fb_wr_u64(st, 160, flen_path) + w22_gs_law_check_c430fb_wr_u64(st, 168, 0) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 376, 0) + w22_gs_law_check_c430fb_wr_u64(st, 384, 0) in
+  let u0 = bslice_put_u64_le(st, 144, n) + bslice_put_u64_le(st, 152, foff) + bslice_put_u64_le(st, 160, flen_path) + bslice_put_u64_le(st, 168, 0) in
+  let u1 = bslice_put_u64_le(st, 376, 0) + bslice_put_u64_le(st, 384, 0) in
   let u2 = iterate(w22_gs_law_check_c430fb_parse_file_lines_step, 4096 + (u0 + u1) * 0, 0, st) in
   0 + u2 * 0;
 
@@ -756,7 +750,7 @@ fn read_and_parse_file(st:int, fpath_ptr:int) -> int =
 fn push_tok(st:int, kind:int, ival:int, off:int, len:int) -> int =
   let tc = buf_u64(st, 112) in
   let base = st + 73728 + tc * 32 in
-  w22_gs_law_check_c430fb_wr_u64(base, 0, kind) + w22_gs_law_check_c430fb_wr_u64(base, 8, ival) + w22_gs_law_check_c430fb_wr_u64(base, 16, off) + w22_gs_law_check_c430fb_wr_u64(base, 24, len) + w22_gs_law_check_c430fb_wr_u64(st, 112, tc + 1);
+  bslice_put_u64_le(base, 0, kind) + bslice_put_u64_le(base, 8, ival) + bslice_put_u64_le(base, 16, off) + bslice_put_u64_le(base, 24, len) + bslice_put_u64_le(st, 112, tc + 1);
 
 /// Word stop step (acc, i, p) -> int.
 fn word_stop_step(acc:int, i:int, p:int) -> int =
@@ -772,27 +766,27 @@ fn tokenize_step(acc:int, i:int, st:int) -> int =
   let p = ptr + cur in
   let c = buf_byte(p, 0) in
   let c1 = (cur + 1 < len) ? buf_byte(p, 1) : 0 in
-  bslice_is_ws(c) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
-  (c == 124 && c1 == 124) ? (push_tok(st, 5, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  (c == 38 && c1 == 38) ? (push_tok(st, 6, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  (c == 61 && c1 == 61) ? (push_tok(st, 8, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  (c == 33 && c1 == 61) ? (push_tok(st, 9, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  (c == 60 && c1 == 61) ? (push_tok(st, 11, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  (c == 62 && c1 == 61) ? (push_tok(st, 13, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
-  c == 40 ? (push_tok(st, 14, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
-  c == 41 ? (push_tok(st, 15, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
-  c == 60 ? (push_tok(st, 10, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
-  c == 62 ? (push_tok(st, 12, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
-  c == 33 ? (push_tok(st, 7, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
+  bslice_is_ws(c) == 1 ? (bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
+  (c == 124 && c1 == 124) ? (push_tok(st, 5, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  (c == 38 && c1 == 38) ? (push_tok(st, 6, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  (c == 61 && c1 == 61) ? (push_tok(st, 8, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  (c == 33 && c1 == 61) ? (push_tok(st, 9, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  (c == 60 && c1 == 61) ? (push_tok(st, 11, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  (c == 62 && c1 == 61) ? (push_tok(st, 13, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 2) * 0 + acc + 1) :
+  c == 40 ? (push_tok(st, 14, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
+  c == 41 ? (push_tok(st, 15, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
+  c == 60 ? (push_tok(st, 10, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
+  c == 62 ? (push_tok(st, 12, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
+  c == 33 ? (push_tok(st, 7, 0, 0, 0) * 0 + bslice_put_u64_le(st, 344, cur + 1) * 0 + acc + 1) :
   let wlen = iterate(word_stop_step, len - cur, 0, p) / 2 in
   let wl = wlen <= 0 ? 1 : wlen in
   let u0 = push_tok(st, 1, 0, (p - st), wl) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 344, cur + wl) in
+  let u1 = bslice_put_u64_le(st, 344, cur + wl) in
   acc + (u0 + u1) * 0 + 1;
 
 /// Tokenize expr (st, off, len) -> int.
 fn tokenize_expr(st:int, off:int, len:int) -> int =
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 112, 0) + w22_gs_law_check_c430fb_wr_u64(st, 120, 0) + w22_gs_law_check_c430fb_wr_u64(st, 320, st + off) + w22_gs_law_check_c430fb_wr_u64(st, 328, len) + w22_gs_law_check_c430fb_wr_u64(st, 344, 0) in
+  let u0 = bslice_put_u64_le(st, 112, 0) + bslice_put_u64_le(st, 120, 0) + bslice_put_u64_le(st, 320, st + off) + bslice_put_u64_le(st, 328, len) + bslice_put_u64_le(st, 344, 0) in
   iterate(tokenize_step, len + 1 + u0 * 0, 0, st);
 
 /// Peek tok kind (st) -> int.
@@ -815,29 +809,29 @@ fn w22_gs_law_check_c430fb_lookup_env_step(acc:int, i:int, st:int) -> int =
 /// Resolve tok to res (st, off, len) -> int.
 fn resolve_tok_to_res(st:int, off:int, len:int) -> int =
   let p = st + off in
-  is_true_word(p, len) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 176, 1) + w22_gs_law_check_c430fb_wr_u64(st, 184, 1) + w22_gs_law_check_c430fb_wr_u64(st, 192, 0) + w22_gs_law_check_c430fb_wr_u64(st, 200, 0)) :
-  is_false_word(p, len) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 176, 1) + w22_gs_law_check_c430fb_wr_u64(st, 184, 0) + w22_gs_law_check_c430fb_wr_u64(st, 192, 0) + w22_gs_law_check_c430fb_wr_u64(st, 200, 0)) :
+  is_true_word(p, len) == 1 ? (bslice_put_u64_le(st, 176, 1) + bslice_put_u64_le(st, 184, 1) + bslice_put_u64_le(st, 192, 0) + bslice_put_u64_le(st, 200, 0)) :
+  is_false_word(p, len) == 1 ? (bslice_put_u64_le(st, 176, 1) + bslice_put_u64_le(st, 184, 0) + bslice_put_u64_le(st, 192, 0) + bslice_put_u64_le(st, 200, 0)) :
   let eidx = lookup_enum(st, p, len) in
   eidx >= 0 ? (
     let ev = buf_u64(st + 90112 + eidx * 32, 16) in
-    w22_gs_law_check_c430fb_wr_u64(st, 176, 0) + w22_gs_law_check_c430fb_wr_u64(st, 184, ev) + w22_gs_law_check_c430fb_wr_u64(st, 192, 0) + w22_gs_law_check_c430fb_wr_u64(st, 200, 0)
+    bslice_put_u64_le(st, 176, 0) + bslice_put_u64_le(st, 184, ev) + bslice_put_u64_le(st, 192, 0) + bslice_put_u64_le(st, 200, 0)
   ) :
   try_parse_int(st, p, len) == 1 ? (
     let iv = buf_u64(st, 216) in
-    w22_gs_law_check_c430fb_wr_u64(st, 176, 0) + w22_gs_law_check_c430fb_wr_u64(st, 184, iv) + w22_gs_law_check_c430fb_wr_u64(st, 192, 0) + w22_gs_law_check_c430fb_wr_u64(st, 200, 0)
+    bslice_put_u64_le(st, 176, 0) + bslice_put_u64_le(st, 184, iv) + bslice_put_u64_le(st, 192, 0) + bslice_put_u64_le(st, 200, 0)
   ) :
   let ec = buf_u64(st, 136) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 224, len) + w22_gs_law_check_c430fb_wr_u64(st, 232, p) in
+  let u0 = bslice_put_u64_le(st, 224, len) + bslice_put_u64_le(st, 232, p) in
   let found = ec <= 0 ? 0 : iterate(w22_gs_law_check_c430fb_lookup_env_step, ec + u0 * 0, 0, st) in
   found > 0 ? (
     let es = buf_u64(st, 128) in
     let base = st + 253952 + (es + found - 1) * 48 in
-    w22_gs_law_check_c430fb_wr_u64(st, 176, buf_u64(base, 16)) + w22_gs_law_check_c430fb_wr_u64(st, 184, buf_u64(base, 24)) + w22_gs_law_check_c430fb_wr_u64(st, 192, buf_u64(base, 32)) + w22_gs_law_check_c430fb_wr_u64(st, 200, buf_u64(base, 40))
+    bslice_put_u64_le(st, 176, buf_u64(base, 16)) + bslice_put_u64_le(st, 184, buf_u64(base, 24)) + bslice_put_u64_le(st, 192, buf_u64(base, 32)) + bslice_put_u64_le(st, 200, buf_u64(base, 40))
   ) :
   (len >= 2 && buf_byte(p, 0) == 34 && buf_byte(p, len - 1) == 34) ? (
-    w22_gs_law_check_c430fb_wr_u64(st, 176, 2) + w22_gs_law_check_c430fb_wr_u64(st, 184, 0) + w22_gs_law_check_c430fb_wr_u64(st, 192, off + 1) + w22_gs_law_check_c430fb_wr_u64(st, 200, len - 2)
+    bslice_put_u64_le(st, 176, 2) + bslice_put_u64_le(st, 184, 0) + bslice_put_u64_le(st, 192, off + 1) + bslice_put_u64_le(st, 200, len - 2)
   ) :
-  w22_gs_law_check_c430fb_wr_u64(st, 176, 2) + w22_gs_law_check_c430fb_wr_u64(st, 184, 0) + w22_gs_law_check_c430fb_wr_u64(st, 192, off) + w22_gs_law_check_c430fb_wr_u64(st, 200, len);
+  bslice_put_u64_le(st, 176, 2) + bslice_put_u64_le(st, 184, 0) + bslice_put_u64_le(st, 192, off) + bslice_put_u64_le(st, 200, len);
 
 /// Res truthy (st) -> int.
 fn res_truthy(st:int) -> int =
@@ -878,14 +872,14 @@ fn w22_gs_law_check_c430fb_op_prec(op:int) -> int =
 fn push_val(st:int, k:int, iv:int, off:int, len:int) -> int =
   let sp = buf_u64(st, 408) in
   let base = st + 1041408 + sp * 32 in
-  w22_gs_law_check_c430fb_wr_u64(base, 0, k) + w22_gs_law_check_c430fb_wr_u64(base, 8, iv) + w22_gs_law_check_c430fb_wr_u64(base, 16, off) + w22_gs_law_check_c430fb_wr_u64(base, 24, len) + w22_gs_law_check_c430fb_wr_u64(st, 408, sp + 1);
+  bslice_put_u64_le(base, 0, k) + bslice_put_u64_le(base, 8, iv) + bslice_put_u64_le(base, 16, off) + bslice_put_u64_le(base, 24, len) + bslice_put_u64_le(st, 408, sp + 1);
 
 /// Apply top op (st) -> int.
 fn apply_top_op(st:int) -> int =
   let osp = buf_u64(st, 400) in
   osp <= 0 ? 1 :
   let op = buf_u64(st + 1040384 + (osp - 1) * 8, 0) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 400, osp - 1) in
+  let u0 = bslice_put_u64_le(st, 400, osp - 1) in
   let vsp = buf_u64(st, 408) in
   op == 7 ? (
     vsp < 1 ? 1 :
@@ -895,7 +889,7 @@ fn apply_top_op(st:int) -> int =
     let tl = buf_u64(vb, 24) in
     let tv = tk == 2 ? (tl > 0 ? 1 : 0) : (ti != 0 ? 1 : 0) in
     let nv = tv == 1 ? 0 : 1 in
-    (w22_gs_law_check_c430fb_wr_u64(vb, 0, 1) + w22_gs_law_check_c430fb_wr_u64(vb, 8, nv) + w22_gs_law_check_c430fb_wr_u64(vb, 16, 0) + w22_gs_law_check_c430fb_wr_u64(vb, 24, 0) + u0) * 0
+    (bslice_put_u64_le(vb, 0, 1) + bslice_put_u64_le(vb, 8, nv) + bslice_put_u64_le(vb, 16, 0) + bslice_put_u64_le(vb, 24, 0) + u0) * 0
   ) :
   vsp < 2 ? 1 :
   let lb = st + 1041408 + (vsp - 2) * 32 in
@@ -913,7 +907,7 @@ fn apply_top_op(st:int) -> int =
     op == 6 ? (((lk == 2 ? (ll > 0 ? 1 : 0) : (li != 0 ? 1 : 0)) == 1 && (rk == 2 ? (rl > 0 ? 1 : 0) : (ri != 0 ? 1 : 0)) == 1) ? 1 : 0) :
     eval_cmp_op(st, op, lb, rb)
   ) in
-  (w22_gs_law_check_c430fb_wr_u64(lb, 0, 1) + w22_gs_law_check_c430fb_wr_u64(lb, 8, res) + w22_gs_law_check_c430fb_wr_u64(lb, 16, 0) + w22_gs_law_check_c430fb_wr_u64(lb, 24, 0) + w22_gs_law_check_c430fb_wr_u64(st, 408, vsp - 1) + u0) * 0;
+  (bslice_put_u64_le(lb, 0, 1) + bslice_put_u64_le(lb, 8, res) + bslice_put_u64_le(lb, 16, 0) + bslice_put_u64_le(lb, 24, 0) + bslice_put_u64_le(st, 408, vsp - 1) + u0) * 0;
 
 /// Pop ops prec step (acc, i, st) -> int.
 fn pop_ops_prec_step(acc:int, i:int, st:int) -> int =
@@ -935,7 +929,7 @@ fn pop_until_lparen_step(acc:int, i:int, st:int) -> int =
   let osp = buf_u64(st, 400) in
   osp <= 0 ? 2 :
   let top = buf_u64(st + 1040384 + (osp - 1) * 8, 0) in
-  top == 14 ? (w22_gs_law_check_c430fb_wr_u64(st, 400, osp - 1) * 0 + 1) :
+  top == 14 ? (bslice_put_u64_le(st, 400, osp - 1) * 0 + 1) :
   apply_top_op(st) != 0 ? 2 : 0;
 
 /// Drain ops step (acc, i, st) -> int.
@@ -949,11 +943,11 @@ fn drain_ops_step(acc:int, i:int, st:int) -> int =
 
 /// Sy handle op (st, k) -> int.
 fn sy_handle_op(st:int, k:int) -> int =
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 416, w22_gs_law_check_c430fb_op_prec(k)) + w22_gs_law_check_c430fb_wr_u64(st, 424, k == 7 ? 1 : 0) in
+  let u0 = bslice_put_u64_le(st, 416, w22_gs_law_check_c430fb_op_prec(k)) + bslice_put_u64_le(st, 424, k == 7 ? 1 : 0) in
   let r = iterate(pop_ops_prec_step, 128 + u0 * 0, 0, st) in
   r == 2 ? 1 :
   let osp = buf_u64(st, 400) in
-  (w22_gs_law_check_c430fb_wr_u64(st + 1040384 + osp * 8, 0, k) + w22_gs_law_check_c430fb_wr_u64(st, 400, osp + 1)) * 0;
+  (bslice_put_u64_le(st + 1040384 + osp * 8, 0, k) + bslice_put_u64_le(st, 400, osp + 1)) * 0;
 
 /// Sy tok step (acc, i, st) -> int.
 fn sy_tok_step(acc:int, i:int, st:int) -> int =
@@ -967,7 +961,7 @@ fn sy_tok_step(acc:int, i:int, st:int) -> int =
   ) :
   k == 14 ? (
     let osp = buf_u64(st, 400) in
-    (w22_gs_law_check_c430fb_wr_u64(st + 1040384 + osp * 8, 0, 14) + w22_gs_law_check_c430fb_wr_u64(st, 400, osp + 1)) * 0
+    (bslice_put_u64_le(st + 1040384 + osp * 8, 0, 14) + bslice_put_u64_le(st, 400, osp + 1)) * 0
   ) :
   k == 15 ? (
     let r = iterate(pop_until_lparen_step, 128, 0, st) in
@@ -981,7 +975,7 @@ fn eval_expr_val(st:int, off:int, len:int) -> int =
   let u0 = tokenize_expr(st, off, len) in
   let tc = buf_u64(st + u0 * 0, 112) in
   tc <= 0 ? 1 :
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 400, 0) + w22_gs_law_check_c430fb_wr_u64(st, 408, 0) in
+  let u1 = bslice_put_u64_le(st, 400, 0) + bslice_put_u64_le(st, 408, 0) in
   let e1 = iterate(sy_tok_step, tc + (u0 + u1) * 0, 0, st) in
   e1 != 0 ? (0 - 1) :
   let e2 = iterate(drain_ops_step, 128 + e1 * 0, 0, st) in
@@ -1007,7 +1001,7 @@ fn find_law_step(acc:int, i:int, st:int) -> int =
 fn lookup_law(st:int, off:int, len:int) -> int =
   let nl = buf_u64(st, 56) in
   nl <= 0 ? (0 - 1) :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 224, len) + w22_gs_law_check_c430fb_wr_u64(st, 232, st + off) in
+  let u0 = bslice_put_u64_le(st, 224, len) + bslice_put_u64_le(st, 232, st + off) in
   iterate(find_law_step, nl + u0 * 0, 0, st) - 1;
 
 /// Eval law clauses (st, lbase) -> int.
@@ -1038,7 +1032,7 @@ fn eval_witness_step(acc:int, i:int, st:int) -> int =
   let foff = buf_u64(wbase, 56) in
   let flen = buf_u64(wbase, 64) in
   let lineno = buf_u64(wbase, 72) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 32, buf_u64(st, 32) + 1) + w22_gs_law_check_c430fb_wr_u64(st, 128, es) + w22_gs_law_check_c430fb_wr_u64(st, 136, ec) in
+  let u0 = bslice_put_u64_le(st, 32, buf_u64(st, 32) + 1) + bslice_put_u64_le(st, 128, es) + bslice_put_u64_le(st, 136, ec) in
   let lidx = lookup_law(st, loff, llen) in
   lidx < 0 ? (
     let s = vbegin(st) in
@@ -1081,16 +1075,16 @@ fn w22_gs_law_check_c430fb_find_node_step(acc:int, i:int, st:int) -> int =
 /// Intern node (st, off, len) -> int.
 fn intern_node(st:int, off:int, len:int) -> int =
   let nn = buf_u64(st, 520) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 224, len) + w22_gs_law_check_c430fb_wr_u64(st, 232, st + off) in
+  let u0 = bslice_put_u64_le(st, 224, len) + bslice_put_u64_le(st, 232, st + off) in
   let f = nn <= 0 ? 0 : iterate(w22_gs_law_check_c430fb_find_node_step, nn + u0 * 0, 0, st) in
   f > 0 ? (f - 1) :
   let base = st + 983040 + nn * 16 in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(base, 0, off) + w22_gs_law_check_c430fb_wr_u64(base, 8, len) + w22_gs_law_check_c430fb_wr_u64(st, 520, nn + 1) in
+  let u1 = bslice_put_u64_le(base, 0, off) + bslice_put_u64_le(base, 8, len) + bslice_put_u64_le(st, 520, nn + 1) in
   nn + u1 * 0;
 
 /// Bfs init step (acc, i, st) -> int.
 fn bfs_init_step(acc:int, i:int, st:int) -> int =
-  w22_gs_law_check_c430fb_wr_u64(st + 1015808 + i * 8, 0, 0 - 1) * 0 + acc + 1;
+  bslice_put_u64_le(st + 1015808 + i * 8, 0, 0 - 1) * 0 + acc + 1;
 
 /// Bfs expand step (acc, i, st) -> int.
 fn bfs_expand_step(acc:int, i:int, st:int) -> int =
@@ -1108,10 +1102,10 @@ fn bfs_expand_step(acc:int, i:int, st:int) -> int =
   let nid = intern_node(st, buf_u64(ebase, 16), buf_u64(ebase, 24)) in
   let par = buf_u64(st + 1015808 + nid * 8, 0) in
   par >= 0 ? acc :
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st + 1015808 + nid * 8, 0, cur_id) in
+  let u0 = bslice_put_u64_le(st + 1015808 + nid * 8, 0, cur_id) in
   let qt = buf_u64(st, 536) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st + 1024000 + qt * 8, 0, nid) + w22_gs_law_check_c430fb_wr_u64(st, 536, qt + 1) in
-  let u2 = nid == dst_id ? w22_gs_law_check_c430fb_wr_u64(st, 544, 1) : 0 in
+  let u1 = bslice_put_u64_le(st + 1024000 + qt * 8, 0, nid) + bslice_put_u64_le(st, 536, qt + 1) in
+  let u2 = nid == dst_id ? bslice_put_u64_le(st, 544, 1) : 0 in
   acc + (u0 + u1 + u2) * 0 + 1;
 
 /// Bfs loop step (acc, i, st) -> int.
@@ -1122,7 +1116,7 @@ fn bfs_loop_step(acc:int, i:int, st:int) -> int =
   let qt = buf_u64(st, 536) in
   qh >= qt ? acc :
   let cur_id = buf_u64(st + 1024000 + qh * 8, 0) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 528, qh + 1) + w22_gs_law_check_c430fb_wr_u64(st, 552, cur_id) in
+  let u0 = bslice_put_u64_le(st, 528, qh + 1) + bslice_put_u64_le(st, 552, cur_id) in
   let ne = buf_u64(st, 72) in
   let u1 = ne <= 0 ? 0 : iterate(bfs_expand_step, ne + u0 * 0, 0, st) in
   acc + u1 * 0 + 1;
@@ -1133,10 +1127,10 @@ fn build_path_step(acc:int, i:int, st:int) -> int =
   let cnt = acc >> 1 in
   let cur = buf_u64(st, 568) in
   let src_id = buf_u64(st, 576) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st + 1032192 + cnt * 8, 0, cur) in
+  let u0 = bslice_put_u64_le(st + 1032192 + cnt * 8, 0, cur) in
   cur == src_id ? (((cnt + 1) << 1) + 1 + u0 * 0) :
   let par = buf_u64(st + 1015808 + cur * 8, 0) in
-  let u1 = w22_gs_law_check_c430fb_wr_u64(st, 568, par) in
+  let u1 = bslice_put_u64_le(st, 568, par) in
   ((cnt + 1) << 1) + (u0 + u1) * 0;
 
 /// Emit path step (acc, i, st) -> int.
@@ -1152,9 +1146,9 @@ fn emit_path_step(acc:int, i:int, st:int) -> int =
 fn check_forbid_after_bfs(st:int, soff:int, slen:int, doff:int, dlen:int) -> int =
   buf_u64(st, 544) == 0 ? 1 :
   let dst_id = buf_u64(st, 560) in
-  let u6 = w22_gs_law_check_c430fb_wr_u64(st, 568, dst_id) in
+  let u6 = bslice_put_u64_le(st, 568, dst_id) in
   let plen = iterate(build_path_step, 512 + u6 * 0, 0, st) >> 1 in
-  let u7 = w22_gs_law_check_c430fb_wr_u64(st, 584, plen) in
+  let u7 = bslice_put_u64_le(st, 584, plen) in
   let s = vbegin(st) in
   let v0 = vput_tag_topo(st) + vput_mem(st, st + soff, slen) + vput_byte(st, 33) + vput_byte(st, 45) + vput_byte(st, 62) + vput_mem(st, st + doff, dlen) in
   let v1 = vput_byte(st, 32) + vput_byte(st, 112) + vput_byte(st, 97) + vput_byte(st, 116) + vput_byte(st, 104) + vput_byte(st, 61) in
@@ -1168,13 +1162,13 @@ fn check_forbid_step(acc:int, i:int, st:int) -> int =
   let slen = buf_u64(fbase, 8) in
   let doff = buf_u64(fbase, 16) in
   let dlen = buf_u64(fbase, 24) in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 520, 0) in
+  let u0 = bslice_put_u64_le(st, 520, 0) in
   let src_id = intern_node(st, soff, slen + u0 * 0) in
   let dst_id = intern_node(st, doff, dlen) in
   let u1 = iterate(bfs_init_step, 512, 0, st) in
-  let u2 = w22_gs_law_check_c430fb_wr_u64(st + 1015808 + src_id * 8, 0, src_id) in
-  let u3 = w22_gs_law_check_c430fb_wr_u64(st + 1024000, 0, src_id) in
-  let u4 = w22_gs_law_check_c430fb_wr_u64(st, 528, 0) + w22_gs_law_check_c430fb_wr_u64(st, 536, 1) + w22_gs_law_check_c430fb_wr_u64(st, 544, src_id == dst_id ? 1 : 0) + w22_gs_law_check_c430fb_wr_u64(st, 560, dst_id) + w22_gs_law_check_c430fb_wr_u64(st, 576, src_id) in
+  let u2 = bslice_put_u64_le(st + 1015808 + src_id * 8, 0, src_id) in
+  let u3 = bslice_put_u64_le(st + 1024000, 0, src_id) in
+  let u4 = bslice_put_u64_le(st, 528, 0) + bslice_put_u64_le(st, 536, 1) + bslice_put_u64_le(st, 544, src_id == dst_id ? 1 : 0) + bslice_put_u64_le(st, 560, dst_id) + bslice_put_u64_le(st, 576, src_id) in
   let u5 = iterate(bfs_loop_step, 512 + (u1 + u2 + u3 + u4) * 0, 0, st) in
   acc + check_forbid_after_bfs(st + u5 * 0, soff, slen, doff, dlen);
 
@@ -1191,7 +1185,7 @@ effect(write, mmap)
 /// Write json str (st, ptr, n) -> int.
 fn write_json_str(st:int, ptr:int, n:int) -> int =
   let uq = buf_set_byte(st, 251, 34) in
-  let u0 = sys_write(1, st + 251 + uq * 0, 1) + w22_gs_law_check_c430fb_wr_u64(st, 240, ptr) in
+  let u0 = sys_write(1, st + 251 + uq * 0, 1) + bslice_put_u64_le(st, 240, ptr) in
   let u1 = n <= 0 ? 0 : iterate(write_json_str_step, n + u0 * 0, 0, st) in
   sys_write(1, st + 251, 1) + u1 * 0;
 
@@ -1277,7 +1271,7 @@ fn main(argc_dummy:int) -> int =
   let jp = cli_argv_ptr(1) in
   let jmode = buf_byte(jp, 0) == 49 ? 1 : 0 in
   let nfiles = argc - 2 in
-  let u0 = w22_gs_law_check_c430fb_wr_u64(st, 0, jmode) + w22_gs_law_check_c430fb_wr_u64(st, 8, nfiles) + w22_gs_law_check_c430fb_wr_u64(st, 96, 524288) + w22_gs_law_check_c430fb_wr_u64(st, 104, 786432) in
+  let u0 = bslice_put_u64_le(st, 0, jmode) + bslice_put_u64_le(st, 8, nfiles) + bslice_put_u64_le(st, 96, 524288) + bslice_put_u64_le(st, 104, 786432) in
   let err = iterate(parse_args_step, nfiles + u0 * 0, 0, st) in
   err != 0 ? sys_exit(2) :
   let u1 = run_witnesses(st) in

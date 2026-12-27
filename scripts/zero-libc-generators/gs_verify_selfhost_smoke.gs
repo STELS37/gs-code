@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "std/hash_io.gs"
 // Pure-GS ABI v2 zero-libc Provenance Receipt Verifier (replaces gs_verify_provenance.c).
 // Embeds reusable FIPS 180-4 streaming SHA-256 (from w25_sha256_stream.gs).
 // Buffer layout inside sys_mmap_rw(1048576):
@@ -177,20 +178,13 @@ fn sm_cmd_check_elf(path:int, b:int) -> int =
   let _w = w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 in
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
-effect(mmap)
-/// Compute SHA-256 digest of buffered bytes into scratch slot.
-fn sm_hash_buf(b:int, src:int, len:int) -> int =
-  let _i = s256_init(b) in
-  let _u = _i >= 0 ? sha256_feed_fast(b, src, len) : 0 in
-  let _f = _u >= 0 ? s256_final_hex(b) : 0 in
-  (_i + _u + _f) >= 0 ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print hex SHA-256 digest for CLI file path.
 fn sm_cmd_sha256(path:int, b:int) -> int =
   let n = sm_read_file(path, b + 65536, 4194304) in
   n < 0 ? sys_exit(1) : (
-    let _h = sm_hash_buf(b, b + 65536, n) in
+    let _h = hi_hash_buf_hex(b, b + 65536, n) in
     let w0 = _h == 1 ? sys_write(1, b + 240, 64) : (0 - 1) in
     let w1 = sys_write(1, "  ", 2) in
     let w2 = sys_write(1, path, sm_cstr_len(path)) in

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs
 // Pure-GS Zero-Libc ARM64 Linux 6.12.107 Kernel SIGSYS 99/99 Verifier, init ELF64 & newc cpio Generator
 // CLI:
@@ -51,22 +52,17 @@ fn r61_exp_status(idx:int) -> int =
   (idx == 41 || idx == 43 || idx == 45 || idx == 47 || idx == 49 || idx == 51 || idx == 52) ? 31 :
   (idx == 56 || idx == 59 || idx == 60 || (idx >= 62 && idx <= 94) || idx == 96 || idx == 98) ? 31 : 0;
 
-/// Implements r61 hex val.
-fn r61_hex_val(c:int) -> int =
-  (c >= 48 && c <= 57) ? (c - 48) :
-  (c >= 97 && c <= 102) ? (c - 87) :
-  (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
 
 /// Implements r61 parse u32 hex.
 fn r61_parse_u32_hex(b:int, off:int) -> int =
-  let h0 = r61_hex_val(r61_gb(b, off)) in
-  let h1 = r61_hex_val(r61_gb(b, off + 1)) in
-  let h2 = r61_hex_val(r61_gb(b, off + 2)) in
-  let h3 = r61_hex_val(r61_gb(b, off + 3)) in
-  let h4 = r61_hex_val(r61_gb(b, off + 4)) in
-  let h5 = r61_hex_val(r61_gb(b, off + 5)) in
-  let h6 = r61_hex_val(r61_gb(b, off + 6)) in
-  let h7 = r61_hex_val(r61_gb(b, off + 7)) in
+  let h0 = bslice_hex_nib(r61_gb(b, off)) in
+  let h1 = bslice_hex_nib(r61_gb(b, off + 1)) in
+  let h2 = bslice_hex_nib(r61_gb(b, off + 2)) in
+  let h3 = bslice_hex_nib(r61_gb(b, off + 3)) in
+  let h4 = bslice_hex_nib(r61_gb(b, off + 4)) in
+  let h5 = bslice_hex_nib(r61_gb(b, off + 5)) in
+  let h6 = bslice_hex_nib(r61_gb(b, off + 6)) in
+  let h7 = bslice_hex_nib(r61_gb(b, off + 7)) in
   (h0 < 0 || h1 < 0 || h2 < 0 || h3 < 0 || h4 < 0 || h5 < 0 || h6 < 0 || h7 < 0) ? (0 - 1) :
   (((((((h0 * 16 + h1) * 16 + h2) * 16 + h3) * 16 + h4) * 16 + h5) * 16 + h6) * 16 + h7);
 

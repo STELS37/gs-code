@@ -1225,3 +1225,16 @@ fn bslice_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   let u0 = bslice_put_u32_le(b, 296, a) in
   let u1 = bslice_put_u32_le(b, 300, c) in
   iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
+
+effect(mmap)
+/// Copy one byte within buffer b using dst/src offsets at 296/300.
+fn bslice_copy_bb_step(acc:int, k:int, b:int) -> int =
+  let dst = bslice_get_u32_le(b, 296) in
+  let src = bslice_get_u32_le(b, 300) in
+  buf_set_byte(b, dst + k, buf_byte(b, src + k));
+
+/// Decode an ASCII hex character to 0..15 nibble value or -1.
+fn bslice_hex_nib(c:int) -> int =
+  (c >= 48 && c <= 57) ? (c - 48) :
+  (c >= 97 && c <= 102) ? (c - 87) :
+  (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);

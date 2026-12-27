@@ -133,3 +133,11 @@ fn hi_copy_rel_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, src + i) in
   let _w = buf_set_byte(b, 8448 + i, c) in
   acc + (_w & 0);
+
+effect(mmap)
+/// Compute SHA-256 digest of buffered bytes into scratch slot.
+fn hi_hash_buf_hex(b:int, src:int, len:int) -> int =
+  let _i = s256_init(b) in
+  let _u = _i >= 0 ? sha256_feed_fast(b, src, len) : 0 in
+  let _f = _u >= 0 ? s256_final_hex(b) : 0 in
+  (_i + _u + _f) >= 0 ? 1 : 0;

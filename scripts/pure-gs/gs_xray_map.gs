@@ -25,18 +25,13 @@ fn pow2_8(e:int) -> int =
 
 
 
-/// W21 2dc03c copy bb step (acc, k, b) -> int.
-fn w21_2dc03c_copy_bb_step(acc:int, k:int, b:int) -> int =
-  let dst = bslice_get_u32_le(b, 296) in
-  let src = bslice_get_u32_le(b, 300) in
-  buf_set_byte(b, dst + k, buf_byte(b, src + k));
 
 /// W21 2dc03c copy bb (b, dst, src, len) -> int.
 fn w21_2dc03c_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = bslice_put_u32_le(b, 296, dst) in
   let u1 = bslice_put_u32_le(b, 300, src) in
-  iterate(w21_2dc03c_copy_bb_step, len + (u0 + u1) * 0, 0, b);
+  iterate(bslice_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
 /// Copy pb step (acc, k, b) -> int.
 fn copy_pb_step(acc:int, k:int, b:int) -> int =
