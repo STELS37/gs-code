@@ -340,7 +340,7 @@ effect(mmap, write) fn ssc_wr_all_step(b:int, _k:int) -> int =
     (let fd = buf_u64(b, 1776) in
      let off = buf_u64(b, 1784) in
      let n = sys_write(fd, b + off, rem) in
-     n <= 0 ? (buf_set_u64(b, 1800, 1) + buf_set_u64(b, 1808, -1)) :
+     (n <= 0 || n > rem) ? (buf_set_u64(b, 1800, 1) + buf_set_u64(b, 1808, -1)) :
               (buf_set_u64(b, 1784, off + n) + buf_set_u64(b, 1792, rem - n))) in
   b + (z & 0);
 

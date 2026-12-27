@@ -396,7 +396,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn write_all
    (let rem = len - pos in
     let req = rem < 65536 ? rem : 65536 in
     let w = sys_write(buf_u64(b, 640), b + buf_u64(b, 648) + pos, req) in
-    w <= 0 ? ((let _w = buf_set_u64(b, 672, -1) in b)) :
+    (w <= 0 || w > req) ? ((let _w = buf_set_u64(b, 672, -1) in b)) :
     ((let _w = buf_set_u64(b, 664, pos + w) in b))));
 
 /// Write atomic buf into the target buffer or fd.

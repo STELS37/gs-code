@@ -31,8 +31,9 @@ effect(write) fn wr_step(b:int, _k:int) -> int =
   let pos = buf_u64(b, 1928) in
   let len = buf_u64(b, 1920) in
   let z = pos >= len ? 0 :
-    (let n = sys_write(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, len - pos) in
-     n <= 0 ? buf_set_u64(b, 1928, len + 1) : buf_set_u64(b, 1928, pos + n)) in
+    (let rem = len - pos in
+     let n = sys_write(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, rem) in
+     (n <= 0 || n > rem) ? buf_set_u64(b, 1928, len + 1) : buf_set_u64(b, 1928, pos + n)) in
   b + (z & 0);
 /// Read step (b, _k) -> int.
 effect(read) fn rd_step(b:int, _k:int) -> int =

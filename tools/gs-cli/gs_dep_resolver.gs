@@ -848,7 +848,7 @@ effect(mmap, write) fn dr_write_exact_step(acc:int, _i:int, cfg:int) -> int =
       let rem = want - pos in
       let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_write(fd, buf + pos, chunk) in
-      n <= 0 ? -1 : (
+      (n <= 0 || n > chunk) ? -1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
         0 + (u & 0)
       )
