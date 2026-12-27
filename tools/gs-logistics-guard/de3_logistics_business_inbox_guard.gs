@@ -18,10 +18,8 @@ effect(mmap) fn bi_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn bi_is_selftest(p:int) -> int =
-  (bi_ub(p, 0) == 45 && bi_ub(p, 1) == 45 && bi_ub(p, 2) == 115 &&
-   bi_ub(p, 3) == 101 && bi_ub(p, 4) == 108 && bi_ub(p, 5) == 102 &&
-   bi_ub(p, 6) == 116 && bi_ub(p, 7) == 101 && bi_ub(p, 8) == 115 &&
-   bi_ub(p, 9) == 116 && bi_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Returns 1 when directory entry name at offset o is . or ..
 effect(mmap) fn bi_is_dot_or_dotdot(b:int, o:int) -> int =
