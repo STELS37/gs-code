@@ -177,6 +177,12 @@ effect(mmap) fn ga_path_kind(p:int, k:int) -> int =
 effect(mmap, fs_ro, fs_rw) fn ga_fd_exists(fd:int) -> int =
   fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0));
 
+/// Return 1 when current working directory contains a .git directory or gitdir file.
+effect(mmap, fs_ro, close) fn ga_cwd_has_git(p:int) -> int =
+  let u = buf_set_byte(p, 0, 46) + buf_set_byte(p, 1, 103) + buf_set_byte(p, 2, 105) + buf_set_byte(p, 3, 116) + buf_set_byte(p, 4, 0) in
+  let fd = sys_openat(0 - 100, p + (u & 0), 524288, 0) in
+  fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
+
 /// Build NUL-terminated "<src>.tmp" inside dst (max 58 bytes before suffix) and return dst.
 effect(mmap) fn ga_tmp_path(dst:int, src:int, sc:int) -> int =
   let n = ga_strlen(src, 58, sc) in
@@ -3297,6 +3303,10 @@ effect(mmap) fn ga_refine_mmap_effects(mem:int, wctx:int) -> int =
 
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
+  ga_cwd_has_git(mem + 2048) == 0 ? (
+    let w = sys_write(2, "E_ATLAS_NOT_REPO\n  WHAT: Current directory has no .git repository.\n  WHY:  gs-atlas sync never creates evolution/ outside a git repo (CWD=/ guard).\n  FIX:  cd to the repo root (e.g. /opt/gs-code-live) before running gs-atlas sync.\n", 231) in
+    1 + (w & 0)
+  ) : (
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
   let ctx = mem in let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in let sym_buf = mem + 4591616 in
@@ -3385,6 +3395,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     let ufp = (is_gc == 0 && err == 0 && fp_ok == 1) ? ga_fp_save(mem, pcnt, wctx, fctx, uctx, dang) : 0 in
     let nr = no_reload == 1 ? 0 : ga_notify_gsd_reload(mem) in
     (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + uov_msg + ufp + nr) & 0)
+  )
   );
 
 /// Fail-closed guard against empty or collapsed call graphs on non-trivial repos (symbols>=1000 && callers<1000).
@@ -4209,14 +4220,14 @@ effect(mmap) fn ga_z_gsd_symbols_path(p:int) -> int =
           buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
   p + (u & 0);
 
-/// Open evolution/atlas-callers.tsv, falling back to /var/lib/gsd/atlas-callers.tsv.
-effect(mmap, fs_ro) fn ga_z_open_callers(mem:int) -> int =
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) in
+/// Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
+effect(mmap, fs_ro, close) fn ga_z_open_callers(mem:int) -> int =
+  let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_callers_path(mem + 2112), 131072, 0);
 
-/// Open evolution/atlas-symbols.tsv, falling back to /var/lib/gsd/atlas-symbols.tsv.
-effect(mmap, fs_ro) fn ga_z_open_symbols(mem:int) -> int =
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
+/// Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
+effect(mmap, fs_ro, close) fn ga_z_open_symbols(mem:int) -> int =
+  let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_symbols_path(mem + 2112), 131072, 0);
 
 /// Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
@@ -4231,9 +4242,9 @@ effect(mmap) fn ga_z_gsd_roadmap_path(p:int) -> int =
           buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
   p + (u & 0);
 
-/// Open evolution/atlas-roadmap.tsv, falling back to /var/lib/gsd/atlas-roadmap.tsv.
-effect(mmap, fs_ro) fn ga_z_open_roadmap(mem:int) -> int =
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) in
+/// Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
+effect(mmap, fs_ro, close) fn ga_z_open_roadmap(mem:int) -> int =
+  let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_roadmap_path(mem + 2112), 131072, 0);
 
 /// Byte-equality step comparing buf[p1+i] against buf2[p2+i].
