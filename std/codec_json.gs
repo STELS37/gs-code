@@ -1196,11 +1196,49 @@ effect(mmap) fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
 /// Perform jw comma (effect: mmap).
 effect(mmap) fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
 
-effect(mmap)
-/// [JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative/non-zero signals contract error).
-fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
+/// [JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
+effect(mmap) fn jw_push_two(sb:int, a:int, b:int) -> int =
+  let _0 = sb_push_byte(sb, a) in
+  _0 < 0 ? (0 - 1) : sb_push_byte(sb + (_0 & 0), b);
+
+/// [JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+effect(mmap) fn jw_push_ctrl_escape(sb:int, c:int) -> int =
+  let b = c < 0 ? 0 : (c % 256) in
+  let _0 = sb_push_byte(sb, 92) in
+  _0 < 0 ? (0 - 1) :
+  let _1 = sb_push_byte(sb + (_0 & 0), 117) in
+  _1 < 0 ? (0 - 1) :
+  let _2 = sb_push_byte(sb + (_1 & 0), 48) in
+  _2 < 0 ? (0 - 1) :
+  let _3 = sb_push_byte(sb + (_2 & 0), 48) in
+  _3 < 0 ? (0 - 1) :
+  let _4 = sb_push_byte(sb + (_3 & 0), bslice_hex_dig_lc(b / 16)) in
+  _4 < 0 ? (0 - 1) :
+  sb_push_byte(sb + (_4 & 0), bslice_hex_dig_lc(b % 16));
+
+/// [JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+effect(mmap) fn jw_push_escaped_byte(sb:int, c:int) -> int =
+  c == 34 ? jw_push_two(sb, 92, 34) :
+  c == 92 ? jw_push_two(sb, 92, 92) :
+  c == 8  ? jw_push_two(sb, 92, 98) :
+  c == 12 ? jw_push_two(sb, 92, 102) :
+  c == 10 ? jw_push_two(sb, 92, 110) :
+  c == 13 ? jw_push_two(sb, 92, 114) :
+  c == 9  ? jw_push_two(sb, 92, 116) :
+  (c >= 0 && c < 32) ? jw_push_ctrl_escape(sb, c) :
+  sb_push_byte(sb, c);
+
+/// [JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
+effect(mmap) fn jw_push_qstr_step(st:int, i:int, sb:int, s:int) -> int =
+  st < 0 ? (0 - 1) : jw_push_escaped_byte(sb, kb(s, i));
+
+/// [JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
+effect(mmap) fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
   let _0 = sb_push_byte(sb, 34) in
-  let _1 = sb_push_cstr(sb + (_0 & 0), s, scr) in
+  _0 < 0 ? (0 - 1) :
+  let n = k_cstr_len(s, 0, 4096, scr + (_0 & 0)) in
+  let _1 = iterate(jw_push_qstr_step, n, 0, sb, s) in
+  _1 < 0 ? (0 - 1) :
   sb_push_byte(sb + (_1 & 0), 34);
 
 effect(mmap)
