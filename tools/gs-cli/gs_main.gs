@@ -3255,7 +3255,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, arg
     )
   );
 
-/// Entry point for gs compile direct seed invocation.
+/// Entry point for gs compile direct seed invocation (repo-local then system-installed fallback).
 effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -3269,12 +3269,18 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
   let _c = gm_w2o(mem + 8000, 16, mem, 0, av + 16) + buf_set_u64(mem + 8000, 8, base) in
   let _ac = n > 0 ? iterate(gm_ev_copy_argv_step, n, 0 + ((_js + _wd + _a0 + _c) & 0), mem + 8000) : 0 in
   let _ae = buf_set_u64(av, (n + 2) * 8, 0) in
-  gm_p5c_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av);
+  let _r1 = sys_execve(mem + 1024 + ((_ac + _ae) & 0), av, 0) in
+  let sb = mem + 1536 in
+  let _s0 = buf_set_u64(sb, 0, 7165064483209180463) + buf_set_u64(sb, 8, 8675448462125263969) + buf_set_u64(sb, 16, 8026029658626548581) +
+            buf_set_u64(sb, 24, 3418339261382095983) + buf_set_u64(sb, 32, 3342908309814211431) + buf_set_u64(sb, 40, 7290822254889678968) +
+            buf_set_u64(sb, 48, 26220) in
+  let _a0b = buf_set_u64(av, 0, sb + ((_r1 + _s0) & 0)) in
+  gm_p5c_exec_vec(mem, sb + (_a0b & 0), av);
 
 /// Print top-level gs CLI usage summary to stdout.
 fn gm_print_help() -> int =
-  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\n" in
-  let w = sys_write(1, msg, 228) in
+  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\n" in
+  let w = sys_write(1, msg, 238) in
   sys_exit(w >= 0 ? 0 : 1);
 
 /// Emit fail-closed error for unknown unified command.

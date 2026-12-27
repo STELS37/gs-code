@@ -2528,6 +2528,221 @@ effect(mmap) fn gsd_sr_cache_rebuild(mem:int) -> int =
     l + (_u1 & 0)
   );
 
+
+// --- Evolution generation pins & structured EVO_CONFLICT IPC (GS-UNIFIED-P1A, salt 139700) ---
+
+/// Returns 1 if byte c is valid in a pin ID [A-Za-z0-9_-].
+fn gsd_evo_pid_ok_byte(c:int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c == 45) ? 1 : 0;
+
+/// Step to measure and validate pin ID starting at rx[off..lim). Stores invalid flag at mem+800.
+effect(mmap) fn gsd_evo_pid_len_step(acc:int, i:int, mem:int) -> int =
+  let done = gsd_get_u64(mem, 792) in
+  done == 1 ? acc : (
+    let off = gsd_get_u64(mem, 776) in
+    let lim = gsd_get_u64(mem, 784) in
+    let idx = off + i in
+    idx >= lim ? (let u = gsd_put_u64(mem, 792, 1) in acc + (u & 0)) : (
+      let c = buf_byte(mem + 2048, idx) & 255 in
+      (c == 10 || c == 13 || c == 32 || c == 0) ? (let u = gsd_put_u64(mem, 792, 1) in acc + (u & 0)) : (
+        gsd_evo_pid_ok_byte(c) == 1 ? (acc + 1) : (
+          let u = gsd_put_u64(mem, 800, 1) + gsd_put_u64(mem, 792, 1) in
+          acc + (u & 0)
+        )
+      )
+    )
+  );
+
+/// Parses a validated pin ID (1..32 chars) from rx[off..n). Returns length or 0 if invalid.
+effect(mmap) fn gsd_evo_parse_pid(mem:int, off:int, n:int) -> int =
+  off >= n ? 0 : (
+    let u0 = gsd_put_u64(mem, 776, off) + gsd_put_u64(mem, 784, n) + gsd_put_u64(mem, 792, 0) + gsd_put_u64(mem, 800, 0) in
+    let maxl = (n - off) > 33 ? 33 : (n - off) in
+    let plen = iterate(gsd_evo_pid_len_step, maxl, 0, mem + (u0 & 0)) in
+    (gsd_get_u64(mem, 800) == 1 || plen <= 0 || plen > 32) ? 0 : plen
+  );
+
+/// Copies pin ID bytes from rx[src..src+i] into dst.
+effect(mmap) fn gsd_evo_copy_pid_step(acc:int, i:int, mem:int) -> int =
+  let dst = gsd_get_u64(mem, 808) in
+  let src = gsd_get_u64(mem, 816) in
+  let c = buf_byte(mem + 2048, src + i) & 255 in
+  acc + gsd_emit_b(dst, i, c) * 0;
+
+/// Copies validated pin ID bytes into dst and returns length.
+effect(mmap) fn gsd_evo_emit_pid(mem:int, dst:int, rx_off:int, plen:int) -> int =
+  let u = gsd_put_u64(mem, 808, dst) + gsd_put_u64(mem, 816, rx_off) in
+  let c = iterate(gsd_evo_copy_pid_step, plen, 0, mem + (u & 0)) in
+  plen + (c & 0);
+
+/// Parses leading decimal u64 from buf[0..lim).
+effect(mmap) fn gsd_evo_parse_buf_u64_step(acc:int, i:int, ctx:int) -> int =
+  let done = buf_u64(ctx, 16) in
+  done == 1 ? acc : (
+    let lim = buf_u64(ctx, 8) in
+    i >= lim ? (let u = buf_set_u64(ctx, 16, 1) in acc + (u & 0)) : (
+      let c = buf_byte(buf_u64(ctx, 0), i) & 255 in
+      (c >= 48 && c <= 57) ? ((acc * 10) + (c - 48)) : (
+        let u = buf_set_u64(ctx, 16, 1) in acc + (u & 0)
+      )
+    )
+  );
+
+/// Reads a single u64 decimal file at path (NUL-terminated) into out_val. Returns 1 if present and valid, else 0.
+effect(mmap, fs_ro, read, close) fn gsd_evo_read_u64_file(mem:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (let u = gsd_put_u64(mem, 768, 0) in 0 + (u & 0)) : (
+    let db = mem + 704 in
+    let nr = sys_read(fd, db, 48) in
+    let cl = sys_close(fd) in
+    (nr <= 0) ? (let u = gsd_put_u64(mem, 768, 0) in 0 + ((u + cl) & 0)) : (
+      let c0 = buf_byte(db, 0) & 255 in
+      (c0 < 48 || c0 > 57) ? (let u = gsd_put_u64(mem, 768, 0) in 0 + ((u + cl) & 0)) : (
+        let ctx = mem + 832 in
+        let uc = buf_set_u64(ctx, 0, db) + buf_set_u64(ctx, 8, nr > 20 ? 20 : nr) + buf_set_u64(ctx, 16, 0) in
+        let v = iterate(gsd_evo_parse_buf_u64_step, nr > 20 ? 20 : nr, 0, ctx + (uc & 0)) in
+        let uv = gsd_put_u64(mem, 768, v) in
+        1 + ((cl + uv) & 0)
+      )
+    )
+  );
+
+/// Writes primary (/var/lib/gsd/evolution/gen.state) or fallback (/srv/projects/gs-code/evolution/gen.state) into dst.
+effect(mmap) fn gsd_evo_write_gen_path(dst:int, fallback:int) -> int =
+  fallback == 0 ? (
+    let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
+    let p = gsd_emit_pack8(dst, p, 8031718239685011247, 8) in
+    let p = gsd_emit_pack8(dst, p, 7435282934601643372, 8) in
+    let p = gsd_emit_pack8(dst, p, 7310575247905680997, 8) in
+    gsd_emit_b(dst, p, 0) & 0
+  ) : (
+    let p = gsd_emit_pack8(dst, 0, 8030604434708001583, 8) in
+    let p = gsd_emit_pack8(dst, p, 8315667409883325802, 8) in
+    let p = gsd_emit_pack8(dst, p, 8531277181646496557, 8) in
+    let p = gsd_emit_pack8(dst, p, 3417791665936886895, 8) in
+    let p = gsd_emit_pack8(dst, p, 8386112019189622119, 8) in
+    let p = gsd_emit_pack8(dst, p, 101, 2) in
+    p & 0
+  );
+
+/// Writes "<store>/pins/<pid>.gen\0" into dst.
+effect(mmap) fn gsd_evo_write_pin_path(mem:int, dst:int, rx_off:int, plen:int, fallback:int) -> int =
+  let p = fallback == 0 ? (
+    let p0 = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
+    let p0 = gsd_emit_pack8(dst, p0, 8031718239685011247, 8) in
+    let p0 = gsd_emit_pack8(dst, p0, 8083801280942994796, 8) in
+    gsd_emit_pack8(dst, p0, 796094057, 4)
+  ) : (
+    let p0 = gsd_emit_pack8(dst, 0, 8030604434708001583, 8) in
+    let p0 = gsd_emit_pack8(dst, p0, 8315667409883325802, 8) in
+    let p0 = gsd_emit_pack8(dst, p0, 8531277181646496557, 8) in
+    let p0 = gsd_emit_pack8(dst, p0, 3417791665936886895, 8) in
+    gsd_emit_pack8(dst, p0, 203800078704, 5)
+  ) in
+  let pn = gsd_evo_emit_pid(mem, dst + p, rx_off, plen) in
+  let q = dst + p + pn in
+  let s = gsd_emit_b(q, 0, 46) + gsd_emit_b(q, 1, 103) + gsd_emit_b(q, 2, 101) + gsd_emit_b(q, 3, 110) + gsd_emit_b(q, 4, 0) in
+  (p + pn + 4) + (s & 0);
+
+/// Reads current evolution generation from primary then fallback store (0 if absent).
+effect(mmap, fs_ro, read, close) fn gsd_evo_read_cur_gen(mem:int) -> int =
+  let pb = mem + 1408 in
+  let u0 = gsd_evo_write_gen_path(pb, 0) in
+  let ok0 = gsd_evo_read_u64_file(mem, pb + (u0 & 0)) in
+  ok0 == 1 ? gsd_get_u64(mem, 768) : (
+    let u1 = gsd_evo_write_gen_path(pb, 1) in
+    let ok1 = gsd_evo_read_u64_file(mem, pb + (u1 & 0)) in
+    ok1 == 1 ? gsd_get_u64(mem, 768) : 0
+  );
+
+/// Reads pinned generation for pid from primary then fallback store. Sets mem+768=val, returns 1 if found else 0.
+effect(mmap, fs_ro, read, close) fn gsd_evo_read_pin_gen(mem:int, rx_off:int, plen:int) -> int =
+  let pb = mem + 1408 in
+  let u0 = gsd_evo_write_pin_path(mem, pb, rx_off, plen, 0) in
+  let ok0 = gsd_evo_read_u64_file(mem, pb + (u0 & 0)) in
+  ok0 == 1 ? 1 : (
+    let u1 = gsd_evo_write_pin_path(mem, pb, rx_off, plen, 1) in
+    gsd_evo_read_u64_file(mem, pb + (u1 & 0))
+  );
+
+/// Matcher: EVO_GEN
+effect(mmap) fn gsd_is_evo_gen_cmd(rx:int, n:int) -> int =
+  (n >= 7 && (buf_byte(rx, 0) & 255) == 69 && (buf_byte(rx, 1) & 255) == 86 && (buf_byte(rx, 2) & 255) == 79 && (buf_byte(rx, 3) & 255) == 95 &&
+   (buf_byte(rx, 4) & 255) == 71 && (buf_byte(rx, 5) & 255) == 69 && (buf_byte(rx, 6) & 255) == 78 &&
+   (n == 7 || (buf_byte(rx, 7) & 255) == 10 || (buf_byte(rx, 7) & 255) == 13 || (buf_byte(rx, 7) & 255) == 0)) ? 1 : 0;
+
+/// Matcher: EVO_PIN <pid>
+effect(mmap) fn gsd_is_evo_pin_cmd(rx:int, n:int) -> int =
+  (n >= 9 && buf_u64(rx, 0) == 2327878666942371397) ? 1 : 0;
+
+/// Matcher: EVO_CONFLICT <pid> <expected_gen>
+effect(mmap) fn gsd_is_evo_conflict_cmd(rx:int, n:int) -> int =
+  (n >= 16 && buf_u64(rx, 0) == 5066073781618824773 &&
+   (buf_byte(rx, 8) & 255) == 76 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 67 && (buf_byte(rx, 11) & 255) == 84 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+
+/// Formats "EVO_GEN=<G>\n".
+effect(mmap, fs_ro, read, close) fn gsd_format_evo_gen(mem:int, out:int) -> int =
+  let g = gsd_evo_read_cur_gen(mem) in
+  let p = gsd_emit_pack8(out, 0, 4417544457341064773, 8) in
+  let p = gsd_emit_u64_dec(mem, out, p, g) in
+  gsd_emit_b(out, p, 10);
+
+/// Formats "EVO_PIN pid=<pid> pinned=<P|NONE> current=<G> stale=<0|1>\n".
+effect(mmap, fs_ro, read, close) fn gsd_format_evo_pin(mem:int, out:int, n:int) -> int =
+  let plen = gsd_evo_parse_pid(mem, 8, n) in
+  plen == 0 ? gsd_format_err(out) : (
+    let cur = gsd_evo_read_cur_gen(mem) in
+    let has_pin = gsd_evo_read_pin_gen(mem, 8, plen) in
+    let pval = gsd_get_u64(mem, 768) in
+    let stale = (has_pin == 1 && pval != cur) ? 1 : 0 in
+    let p = gsd_emit_pack8(out, 0, 2327878666942371397, 8) in
+    let p = gsd_emit_pack8(out, p, 1029990768, 4) in
+    let p = p + gsd_evo_emit_pid(mem, out + p, 8, plen) in
+    let p = gsd_emit_pack8(out, p, 4423772258957881376, 8) in
+    let p = has_pin == 1 ? gsd_emit_u64_dec(mem, out, p, pval) : gsd_emit_pack8(out, p, 1162760014, 4) in
+    let p = gsd_emit_pack8(out, p, 8389754698058785568, 8) in
+    let p = gsd_emit_pack8(out, p, 61, 1) in
+    let p = gsd_emit_u64_dec(mem, out, p, cur) in
+    let p = gsd_emit_pack8(out, p, 17281489745244960, 7) in
+    let p = gsd_emit_b(out, p, 48 + stale) in
+    gsd_emit_b(out, p, 10)
+  );
+
+/// Formats "EVO_OK ..." or "EVO_CONFLICT pid=<pid> expected=<E> current=<G> pinned=<P|NONE> reason=GEN_MISMATCH\n".
+effect(mmap, fs_ro, read, close) fn gsd_format_evo_conflict(mem:int, out:int, n:int) -> int =
+  let plen = gsd_evo_parse_pid(mem, 13, n) in
+  let exp_off = 13 + plen + 1 in
+  (plen == 0 || exp_off >= n || (buf_byte(mem + 2048, 13 + plen) & 255) != 32) ? gsd_format_err(out) : (
+    let c0 = buf_byte(mem + 2048, exp_off) & 255 in
+    (c0 < 48 || c0 > 57) ? gsd_format_err(out) : (
+      let exp = gsd_parse_u64(mem, exp_off, n) in
+      let cur = gsd_evo_read_cur_gen(mem) in
+      let has_pin = gsd_evo_read_pin_gen(mem, 13, plen) in
+      let pval = gsd_get_u64(mem, 768) in
+      let is_eq = (exp == cur) ? 1 : 0 in
+      let p = is_eq == 1 ? gsd_emit_pack8(out, 0, 9090003528275525, 7) : (
+        let p0 = gsd_emit_pack8(out, 0, 5066073781618824773, 8) in
+        gsd_emit_pack8(out, p0, 138852649292, 5)
+      ) in
+      let p = gsd_emit_pack8(out, p, 1029990768, 4) in
+      let p = p + gsd_evo_emit_pid(mem, out + p, 13, plen) in
+      let p = gsd_emit_pack8(out, p, 7310577382458942752, 8) in
+      let p = gsd_emit_pack8(out, p, 15716, 2) in
+      let p = gsd_emit_u64_dec(mem, out, p, exp) in
+      let p = gsd_emit_pack8(out, p, 8389754698058785568, 8) in
+      let p = gsd_emit_pack8(out, p, 61, 1) in
+      let p = gsd_emit_u64_dec(mem, out, p, cur) in
+      let p = gsd_emit_pack8(out, p, 4423772258957881376, 8) in
+      let p = has_pin == 1 ? gsd_emit_u64_dec(mem, out, p, pval) : gsd_emit_pack8(out, p, 1162760014, 4) in
+      let p = is_eq == 1 ? p : (
+        let p1 = gsd_emit_pack8(out, p, 4426598025097736736, 8) in
+        let p2 = gsd_emit_pack8(out, p1, 5571877760647710023, 8) in
+        gsd_emit_pack8(out, p2, 1212372033, 4)
+      ) in
+      gsd_emit_b(out, p, 10)
+    )
+  );
+
 /// Parses and dispatches a single client request frame already loaded in mem+2048.
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_frame(mem:int, cfd:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
@@ -2624,6 +2839,9 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
       )
     ) : (
       let out_len =
+        gsd_is_evo_gen_cmd(rx, n) == 1 ? gsd_format_evo_gen(mem, tx) :
+        gsd_is_evo_pin_cmd(rx, n) == 1 ? gsd_format_evo_pin(mem, tx, n) :
+        gsd_is_evo_conflict_cmd(rx, n) == 1 ? gsd_format_evo_conflict(mem, tx, n) :
         (n >= 4 && b0 == 80 && b1 == 73 && (buf_byte(rx, 2) & 255) == 78 && (buf_byte(rx, 3) & 255) == 71) ?
           gsd_format_pong(tx) :
         (n >= 6 && b0 == 83 && b1 == 84 && (buf_byte(rx, 2) & 255) == 65 && (buf_byte(rx, 3) & 255) == 84) ?
