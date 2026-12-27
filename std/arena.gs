@@ -488,3 +488,36 @@ fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
   iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// Opens a 127.0.0.1 ephemeral TCP listener socket, stores fd in fd_slot, updates addr_ptr/alen_ptr via getsockname. Returns 1 on success, 0 on error.
+effect(mmap, net_tcp)
+fn k_tcp_srv_open_lo(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
+  let _z0 = k_put_u64_le(addr_ptr, 0, 0) in
+  let _z1 = k_put_u64_le(addr_ptr, 8, 0) in
+  let _f0 = ksb(addr_ptr, 0, 2) in
+  let _a0 = ksb(addr_ptr, 4, 127) in
+  let _a3 = ksb(addr_ptr, 7, 1) in
+  let _al = k_put_u32_le(alen_ptr, 0, 16) in
+  let srv = sys_socket(2, 1, 0) in
+  srv < 0 ? 0 :
+  let rb = sys_bind(srv, addr_ptr, 16) in
+  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
+  let rg = rl == 0 ? sys_getsockname(srv, addr_ptr, alen_ptr) : (0 - 1) in
+  let _s0 = k_put_u32_le(fd_slot, 0, srv) in
+  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
+
+/// Connects TCP to addr_ptr, sends 24-byte request from cbuf, reads 20-byte response into cbuf+64, copies 5 u32 words to out_ptr. Returns word 0 (or 999 on short read).
+effect(mmap, net_tcp, write, read, close)
+fn k_tcp_rpc_send_24_20(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
+  let cli = sys_socket(2, 1, 0) in
+  let rc = cli >= 0 ? sys_connect(cli, addr_ptr, 16) : (0 - 1) in
+  let rsp = cbuf + 64 in
+  let wn = rc == 0 ? k_ctx_write_all(cli, cbuf, 24, ioctx) : 0 in
+  let rn = wn == 24 ? k_ctx_read_exact(cli, rsp, 20, ioctx) : 0 in
+  let _cc = cli >= 0 ? sys_close(cli) : 0 in
+  let _o0 = k_put_u32_le(out_ptr, 0, rn == 20 ? k_get_u32_le(rsp, 0) : 999) in
+  let _o1 = k_put_u32_le(out_ptr, 4, rn == 20 ? k_get_u32_le(rsp, 4) : 0) in
+  let _o2 = k_put_u32_le(out_ptr, 8, rn == 20 ? k_get_u32_le(rsp, 8) : 0) in
+  let _o3 = k_put_u32_le(out_ptr, 12, rn == 20 ? k_get_u32_le(rsp, 12) : 0) in
+  let _o4 = k_put_u32_le(out_ptr, 16, rn == 20 ? k_get_u32_le(rsp, 16) : 0) in
+  k_get_u32_le(out_ptr, 0) + ((_cc + _o0 + _o1 + _o2 + _o3 + _o4) & 0);

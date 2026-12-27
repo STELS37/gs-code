@@ -160,22 +160,6 @@ fn cr_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
-effect(mmap, net_tcp)
-fn cr_srv_open(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
-  let _z0 = k_put_u64_le(addr_ptr, 0, 0) in
-  let _z1 = k_put_u64_le(addr_ptr, 8, 0) in
-  let _f0 = ksb(addr_ptr, 0, 2) in
-  let _a0 = ksb(addr_ptr, 4, 127) in
-  let _a3 = ksb(addr_ptr, 7, 1) in
-  let _al = k_put_u32_le(alen_ptr, 0, 16) in
-  let srv = sys_socket(2, 1, 0) in
-  srv < 0 ? 0 :
-  let rb = sys_bind(srv, addr_ptr, 16) in
-  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
-  let rg = rl == 0 ? sys_getsockname(srv, addr_ptr, alen_ptr) : (0 - 1) in
-  let _s0 = k_put_u32_le(fd_slot, 0, srv) in
-  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
-
 effect(mmap, net_tcp, write, read, close, exit_group)
 fn cr_leader_child(srv:int, other_srv:int, cpk:int, ioctx:int, buf:int) -> int =
   let a1 = sys_accept(srv, 0, 0) in
@@ -351,8 +335,8 @@ fn main(argc_dummy:int) -> int =
   let cp_n = cr_copy_bytes(cpk_src + 40, raw + 96, 96, cctx) in
   (ck_sz != 40 || cp_n != 96) ? 11 + (_ai & 0) :
 
-  let ok0 = cr_srv_open(addr0, alen0, fds0) in
-  let ok1 = cr_srv_open(addr1, alen1, fds1) in
+  let ok0 = k_tcp_srv_open_lo(addr0, alen0, fds0) in
+  let ok1 = k_tcp_srv_open_lo(addr1, alen1, fds1) in
   let srv0 = k_get_u32_le(fds0, 0) in
   let srv1 = k_get_u32_le(fds1, 0) in
   (ok0 != 1 || ok1 != 1) ? 12 :

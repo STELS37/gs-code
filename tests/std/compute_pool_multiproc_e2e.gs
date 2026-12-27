@@ -128,22 +128,6 @@ fn mpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _5 = k_put_u32_le(rctx, 28, 0) in
   iterate(mpm_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
-effect(mmap, net_tcp)
-fn mpm_srv_open(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int =
-  let _z0 = k_put_u64_le(addr_ptr, 0, 0) in
-  let _z1 = k_put_u64_le(addr_ptr, 8, 0) in
-  let _f0 = ksb(addr_ptr, 0, 2) in
-  let _a0 = ksb(addr_ptr, 4, 127) in
-  let _a3 = ksb(addr_ptr, 7, 1) in
-  let _al = k_put_u32_le(alen_ptr, 0, 16) in
-  let srv = sys_socket(2, 1, 0) in
-  srv < 0 ? 0 :
-  let rb = sys_bind(srv, addr_ptr, 16) in
-  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
-  let rg = rl == 0 ? sys_getsockname(srv, addr_ptr, alen_ptr) : (0 - 1) in
-  let _s0 = k_put_u32_le(fd_slot, 0, srv) in
-  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
-
 effect(mmap, net_tcp, write, read, close)
 fn mpm_worker_step(acc:int, i:int, wctx:int) -> int =
   let drained = k_get_u32_le(wctx, 8) in
@@ -197,21 +181,6 @@ fn mpm_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int,
   let _c1 = sys_close(other_srv) in
   let ex = sys_exit(rc) in
   ex + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
-
-effect(mmap, net_tcp, write, read, close)
-fn mpm_rpc_send(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
-  let cli = sys_socket(2, 1, 0) in
-  let rc = cli >= 0 ? sys_connect(cli, addr_ptr, 16) : (0 - 1) in
-  let rsp = cbuf + 64 in
-  let wn = rc == 0 ? k_ctx_write_all(cli, cbuf, 24, ioctx) : 0 in
-  let rn = wn == 24 ? k_ctx_read_exact(cli, rsp, 20, ioctx) : 0 in
-  let _cc = cli >= 0 ? sys_close(cli) : 0 in
-  let _o0 = k_put_u32_le(out_ptr, 0, rn == 20 ? k_get_u32_le(rsp, 0) : 999) in
-  let _o1 = k_put_u32_le(out_ptr, 4, rn == 20 ? k_get_u32_le(rsp, 4) : 0) in
-  let _o2 = k_put_u32_le(out_ptr, 8, rn == 20 ? k_get_u32_le(rsp, 8) : 0) in
-  let _o3 = k_put_u32_le(out_ptr, 12, rn == 20 ? k_get_u32_le(rsp, 12) : 0) in
-  let _o4 = k_put_u32_le(out_ptr, 16, rn == 20 ? k_get_u32_le(rsp, 16) : 0) in
-  k_get_u32_le(out_ptr, 0) + ((_cc + _o0 + _o1 + _o2 + _o3 + _o4) & 0);
 
 effect(mmap)
 fn mpm_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, epoch:int, lease:int, prev_r:int) -> int =
@@ -279,8 +248,8 @@ fn main(argc_dummy:int) -> int =
   let wal = mem + 1024 in
   let wal_r = mem + 4096 in
 
-  let ok0 = mpm_srv_open(addr0, alen0, fds0) in
-  let ok1 = mpm_srv_open(addr1, alen1, fds1) in
+  let ok0 = k_tcp_srv_open_lo(addr0, alen0, fds0) in
+  let ok1 = k_tcp_srv_open_lo(addr1, alen1, fds1) in
   let srv0 = k_get_u32_le(fds0, 0) in
   let srv1 = k_get_u32_le(fds1, 0) in
   (ok0 != 1 || ok1 != 1) ? 11 + (_ai & 0) :
@@ -294,7 +263,7 @@ fn main(argc_dummy:int) -> int =
   pid1 < 0 ? 13 :
 
   let _p1 = mpm_pack_req(cbuf, 0, 2001, 8001, 1, 5000, 0) in
-  let s1 = mpm_rpc_send(addr0, cbuf, outp, ioctx) in
+  let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
   let _f1 = mpm_fill_vctx(vctx, 1, 0, 0, 0, 0, outp) in
@@ -303,12 +272,12 @@ fn main(argc_dummy:int) -> int =
   let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? mpm_wal_append_out(wal, 0, 1, 0, 2001, 8001, outp, fctx) : 0 in
 
   let _pd = mpm_pack_req(cbuf, 1, 0, 0, 1, 0, r1) in
-  let sd = wo1 == 48 ? mpm_rpc_send(addr0, cbuf, outp, ioctx) : 999 in
+  let sd = wo1 == 48 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 999 in
   let wp0 = sys_wait4(pid0, st_ptr, 0, 0) in
   let st0 = k_get_u32_le(st_ptr, 0) in
 
   let _p2 = mpm_pack_req(cbuf, 0, 2002, 8002, 1, 5000, r1) in
-  let s2 = (sd == 200 && wp0 == pid0 && st0 == 0) ? mpm_rpc_send(addr1, cbuf, outp, ioctx) : 999 in
+  let s2 = (sd == 200 && wp0 == pid0 && st0 == 0) ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w2 = k_get_u32_le(outp, 4) in
   let r2 = k_get_u32_le(outp, 16) in
   let _f2 = mpm_fill_vctx(vctx, 1, 0, 0, r1, r1, outp) in
@@ -321,7 +290,7 @@ fn main(argc_dummy:int) -> int =
   pid0r < 0 ? 14 :
 
   let _p3 = mpm_pack_req(cbuf, 0, 2003, 8003, 2, 5000, r2) in
-  let s3 = wo2 == 96 ? mpm_rpc_send(addr0, cbuf, outp, ioctx) : 999 in
+  let s3 = wo2 == 96 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 999 in
   let w3 = k_get_u32_le(outp, 4) in
   let e3 = k_get_u32_le(outp, 8) in
   let m3 = k_get_u32_le(outp, 12) in
@@ -332,7 +301,7 @@ fn main(argc_dummy:int) -> int =
   let wo3 = (s3 == 0 && v3 == 0 && w3 == 0 && e3 == 2) ? mpm_wal_append_out(wal, wo2, 3, r2, 2003, 8003, outp, fctx) : 0 in
 
   let _p4 = mpm_pack_req(cbuf, 0, 2004, 8004, 1, 5000, r3) in
-  let s4 = wo3 == 144 ? mpm_rpc_send(addr1, cbuf, outp, ioctx) : 999 in
+  let s4 = wo3 == 144 ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w4 = k_get_u32_le(outp, 4) in
   let e4 = k_get_u32_le(outp, 8) in
   let r4 = k_get_u32_le(outp, 16) in
