@@ -4,12 +4,16 @@
 // and SELFTEST (mode=5) parity vs kv_core.elf under env={}.
 // Compiled on-demand to /tmp/verify_servers_session_worker_gate.elf (TRACKED_ELF_COUNT=7).
 
+/// Perform p2 (effect: mmap).
 effect(mmap) fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in let _1 = ksb(b + (_0 & 0), o + 1, c1) in o + 2 + (_1 & 0);
+/// Perform p4 (effect: mmap).
 effect(mmap) fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
+/// Perform p8 (effect: mmap).
 effect(mmap) fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// Perform pz (effect: mmap).
 effect(mmap) fn pz(b:int, o:int) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);
 
 effect(openat,read,write,close,proc,mmap,exit_group)

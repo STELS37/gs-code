@@ -5,9 +5,11 @@ import "std/slice.gs"
 // Usage: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>
 // Requires --dep std/slice.gs
 
+/// Perform rd u32 (effect: mem).
 effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Perform wr u32 (effect: mem).
 effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -15,12 +17,15 @@ effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Perform rd u64 (effect: mem).
 effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
+/// Perform wr u64 (effect: mem).
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
+/// Loop step helper accumulating find sub state.
 effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = rd_u64(st, 0) in
@@ -34,12 +39,14 @@ effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64(st, 32, pos + 1) in
   acc + u * 0;
 
+/// Find sub from the input buffer or path.
 effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
   iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
+/// Loop step helper accumulating read all state.
 effect(fs_rw, fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
@@ -54,10 +61,12 @@ effect(fs_rw, fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
   acc + n;
 
+/// Read all fd from the input buffer or path.
 effect(fs_rw, fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 128 + u * 0, 0, st);
 
+/// Perform rd pipe str (effect: fs_rw, mem).
 effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
   let c0 = sys_close(pw) in
   let r = sys_read(pr + c0 * 0, dst + off, n) in
@@ -65,6 +74,7 @@ effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> in
   let c1 = sys_close(pr + z * 0) in
   n + c1 * 0;
 
+/// Run ctx and return status code.
 effect(proc, fs_ro, fs_rw, mem) fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 0) in
   let pfd = rd_u64(ctx, 8) in
@@ -98,26 +108,31 @@ effect(proc, fs_ro, fs_rw, mem) fn run_ctx(ctx:int) -> int =
     (status & 127) == 0 ? ((status >> 8) & 255) : (0 - 100 - (status & 127))
   );
 
+/// Predicate checking whether tok holds.
 effect(mem) fn has_tok(ctx:int, ndl:int, nlen:int) -> int =
   let out_b = rd_u64(ctx, 40) in
   let out_len = rd_u64(ctx, 56) in
   let st = rd_u64(ctx, 0) in
   find_sub(out_b, out_len, ndl, nlen, st + 64);
 
+/// Run p5 and return status code.
 effect(fs_rw, proc, fs_ro, mem) fn run_p5(ctx:int, p5:int, a:int, b:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, p5) + wr_u64(argv, 8, a) + wr_u64(argv, 16, b) + wr_u64(argv, 24, 0) in
   run_ctx(ctx + u * 0);
 
+/// Run seal and return status code.
 effect(fs_rw, proc, fs_ro, mem) fn run_seal(ctx:int, seal:int, flag:int, target:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, seal) + wr_u64(argv, 8, flag) + wr_u64(argv, 16, target) + wr_u64(argv, 24, 0) in
   run_ctx(ctx + u * 0);
 
+/// Thin pipe2 syscall wrapper for open str pipe (pfd).
 effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) : r0;
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn main(argc_dummy:int) -> int =
   cli_argc() < 3 ? (
     let m = "USAGE: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>\n" in

@@ -135,9 +135,13 @@ fn is_ev_req1_op(b:int) -> int =
 
 // --- Pure-GS zero-libc Work Store & Schema Engine
 
+/// Perform fx evj open rw (effect: openat).
 effect(openat) fn fx_evj_open_rw(p:int, fl:int, m:int) -> int = sys_openat(0 - 100, p, fl, m);
+/// Perform fx evj mkdirat (effect: mkdirat).
 effect(mkdirat) fn fx_evj_mkdirat(p:int, m:int) -> int = sys_mkdirat(0 - 100, p, m);
+/// Perform fx evj fsync (effect: fsync).
 effect(fsync) fn fx_evj_fsync(fd:int) -> int = sys_fsync(fd);
+/// Perform fx evj rename (effect: rename).
 effect(rename) fn fx_evj_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
 effect(mmap)
 effect(mmap)

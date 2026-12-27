@@ -3,27 +3,32 @@ import "std/arena.gs"
 
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
+/// Loop step helper accumulating cpy state.
 effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
   let src = k_get_u64_le(st, 0) in
   let dst = k_get_u64_le(st, 8) in
   let w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + w * 0 + 1;
 
+/// Perform mem cpy (effect: mmap).
 effect(mmap) fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
   let u = k_put_u64_le(tmp, 0, src) + k_put_u64_le(tmp, 8, dst) in
   iterate(cpy_step, n + u * 0, 0, tmp);
 
+/// Loop step helper accumulating eq state.
 effect(mmap) fn eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let a = k_get_u64_le(st, 0) in
   let b = k_get_u64_le(st, 8) in
   buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
 
+/// Perform mem eq (effect: mmap).
 effect(mmap) fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(eq_step, n + u * 0, 1, tmp);
 
+/// Loop step helper accumulating find sub state.
 effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = k_get_u64_le(st, 0) in
@@ -44,6 +49,7 @@ effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
+/// Find sub from the input buffer or path.
 effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
@@ -51,6 +57,7 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
+/// Loop step helper accumulating count sub state.
 effect(mmap) fn count_sub_step(acc:int, i:int, st:int) -> int =
   let done = k_get_u64_le(st, 48) in
   done != 0 ? acc :
@@ -65,10 +72,12 @@ effect(mmap) fn count_sub_step(acc:int, i:int, st:int) -> int =
   let u = k_put_u64_le(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
 
+/// Perform count sub (effect: mmap).
 effect(mmap) fn count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let u0 = k_put_u64_le(st, 48, 0) + k_put_u64_le(st, 56, 0) + k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) in
   iterate(count_sub_step, 32 + u0 * 0, 0, st);
 
+/// Loop step helper accumulating fmt digits state.
 effect(mmap) fn fmt_digits_step(acc:int, i:int, st:int) -> int =
   let v = k_get_u64_le(st, 16) in
   v == 0 ? acc :
@@ -77,12 +86,14 @@ effect(mmap) fn fmt_digits_step(acc:int, i:int, st:int) -> int =
   let u = k_put_u64_le(st, 16, v / 10) in
   (acc + 1) + (w + u) * 0;
 
+/// Loop step helper accumulating rev digits state.
 effect(mmap) fn rev_digits_step(acc:int, i:int, st:int) -> int =
   let cnt = k_get_u64_le(st, 24) in
   let c = buf_byte(st, 32 + (cnt - 1 - i)) in
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
+/// Emit u64 into the target buffer or fd.
 effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
@@ -96,10 +107,12 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
+/// Thin write syscall wrapper for emit cstr (fd, s).
 effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
+/// Loop step helper accumulating read all state.
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = k_get_u64_le(st, 0) in
   done != 0 ? acc :
@@ -113,10 +126,12 @@ effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
+/// Read all fd from the input buffer or path.
 effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, fd) + k_put_u64_le(st, 16, dst) + k_put_u64_le(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
+/// Read file from the input buffer or path.
 effect(fs_ro, mmap) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -124,6 +139,7 @@ effect(fs_ro, mmap) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
+/// Write file into the target buffer or fd.
 effect(fs_ro, fs_rw) fn write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
@@ -131,6 +147,7 @@ effect(fs_ro, fs_rw) fn write_file(path:int, src:int, len:int) -> int =
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
+/// Run ctx and return status code.
 effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   let st = k_get_u64_le(ctx, 8) in
   let pfd = k_get_u64_le(ctx, 16) in
@@ -178,10 +195,12 @@ effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
+/// Perform fail msg (effect: fs_rw).
 effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
+/// Predicate checking whether tok holds.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
 /// Stores byte value v at offset off inside static benchmark pool buffer p.
@@ -303,12 +322,14 @@ fn w21_0ad3d6_init_g_3(p:int) -> int = w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_
 /// Populates the complete embedded MCP benchmark script pool in buffer p.
 fn w21_0ad3d6_init_pool(p:int) -> int = w21_0ad3d6_init_g_0(p) + w21_0ad3d6_init_g_1(p) + w21_0ad3d6_init_g_2(p) + w21_0ad3d6_init_g_3(p);
 
+/// Perform now ms (effect: mmap).
 effect(mmap) fn now_ms(ts:int) -> int =
   let r = 0 in
   let sec = k_get_u64_le(ts + r * 0, 0) in
   let nsec = k_get_u64_le(ts + r * 0, 8) in
   sec * 1000 + nsec / 1000000;
 
+/// Bench once and return status code.
 effect(fs_ro, fs_rw, proc, mmap) fn bench_once(ctx:int) -> int =
   let ts = k_get_u64_le(ctx, 120) in
   let t0 = now_ms(ts) in
@@ -317,6 +338,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn bench_once(ctx:int) -> int =
   let u = k_put_u64_le(ctx, 112, t1 - t0) in
   rc + u * 0;
 
+/// Loop step helper accumulating bench warm state.
 effect(fs_ro, fs_rw, proc, mmap) fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
   let rc = bench_once(ctx) in
   let dt = k_get_u64_le(ctx, 112) + rc * 0 in
@@ -328,6 +350,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn bench_warm_step(acc:int, i:int, ctx:int) -> 
   let u = k_put_u64_le(ctx, 128, sum) + k_put_u64_le(ctx, 136, nmn) + k_put_u64_le(ctx, 144, nmx) in
   acc + 1 + u * 0;
 
+/// Run series and return status code.
 effect(fs_ro, fs_rw, proc, mmap) fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
   let pool = k_get_u64_le(ctx, 0) in
   let st = k_get_u64_le(ctx, 8) in

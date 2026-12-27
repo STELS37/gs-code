@@ -6,21 +6,37 @@ import "std/slice.gs"
 // Verifies: work anchor -> inspect -> propose -> review -> compose, FIPS 180-4 SHA-256 IDs,
 // fail-closed symlink/tamper/missing/stale-anchor/dotdot checks, owner_lock TTL & depends_on DAG cycle detection.
 
+/// Perform fx mmap (effect: mmap).
 effect(mmap)     fn fx_mmap() -> int = sys_mmap_rw(1048576);
+/// Perform fx open w (effect: openat).
 effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 131649, 384);
+/// Perform fx open r (effect: openat).
 effect(openat)   fn fx_open_r(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Perform fx open nf (effect: openat).
 effect(openat)   fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Perform fx mkdir (effect: mkdirat).
 effect(mkdirat)  fn fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 448);
+/// Perform fx unlink (effect: unlinkat).
 effect(unlinkat) fn fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
+/// Perform fx symlink (effect: unlinkat).
 effect(unlinkat) fn fx_symlink(tgt:int, linkp:int) -> int = sys_symlinkat(tgt, 0 - 100, linkp);
+/// Perform fx read (effect: read).
 effect(read)     fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
+/// Perform fx write (effect: write).
 effect(write)    fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
+/// Perform fx close (effect: close).
 effect(close)    fn fx_close(fd:int) -> int = sys_close(fd);
+/// Perform fx dup2 (effect: proc).
 effect(proc)     fn fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
+/// Perform fx chdir (effect: proc).
 effect(proc)     fn fx_chdir(p:int) -> int = sys_chdir(p);
+/// Perform fx fork (effect: proc).
 effect(proc)     fn fx_fork() -> int = sys_fork();
+/// Perform fx execve (effect: proc).
 effect(proc)     fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Perform fx wait4 (effect: proc).
 effect(proc)     fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+/// Perform fx exit (effect: exit_group).
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).

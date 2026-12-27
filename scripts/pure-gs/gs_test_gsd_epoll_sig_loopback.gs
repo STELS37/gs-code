@@ -1,8 +1,12 @@
 import "std/slice.gs"
 // Live zero-libc E2E: epoll_create1/epoll_ctl/epoll_wait + rt_sigaction + loopback bind(0)/getsockname/accept
+/// Read unsigned byte from buffer at the given offset.
 effect(mmap) fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Perform wb (effect: mmap).
 effect(mmap) fn wb(p:int, off:int, v:int) -> int = let r = buf_set_byte(p, off, v & 255) in r >= 0 ? p : p;
+/// Perform z (effect: mmap).
 effect(mmap) fn z(p:int, i:int, n:int) -> int = i >= n ? p : wb(p, i, 0);
+/// Perform sa loop0 (effect: mmap).
 effect(mmap) fn sa_loop0(sa:int) -> int =
   let p = iterate(z, 16, sa, 16) in
   let p1 = wb(p, 0, 2) in

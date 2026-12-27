@@ -4,6 +4,7 @@ import "std/arena.gs"
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_get_u64_le, k_put_u32_le)
 
+/// Loop step helper accumulating ph state.
 effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
   let phoff = k_get_u64_le(buf, 288) in
   let phent = bslice_get_u16_le(buf, 310) in
@@ -13,6 +14,7 @@ effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
   let hd = (((acc / 4) % 2) == 1 || pt == 2) ? 4 : 0 in
   hl + hi + hd;
 
+/// Check elf hdr and return pass/fail status.
 effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   (got < 64) ? 0 :
   ((buf_u64(buf, 256) & 281474976710655) != 1109280966015) ? 0 :
@@ -51,12 +53,14 @@ fn do_check_one(path:int, buf:int) -> int =
 fn is_name_delim(c:int) -> int =
   (c == 40 || c == 32 || c == 9 || c == 60 || c == 10 || c == 13) ? 1 : 0;
 
+/// Loop step helper accumulating cmp state.
 effect(mmap) fn cmp_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let ns = k_get_u32_le(b, 4864) in
   let tptr = k_get_u64_le(b, 4880) in
   buf_byte(b, ns + i) == buf_byte(tptr, i) ? 1 : 0;
 
+/// Perform name matches (effect: mmap).
 effect(mmap) fn name_matches(b:int, ns:int, ne:int, tptr:int, tlen:int) -> int =
   (ne - ns != tlen) ? 0 :
   let u1 = k_put_u32_le(b, 4864, ns) in
@@ -64,6 +68,7 @@ effect(mmap) fn name_matches(b:int, ns:int, ne:int, tptr:int, tlen:int) -> int =
   let u3 = k_put_u32_le(b, 4884, tptr / 4294967296) in
   iterate(cmp_step, tlen + (u1 + u2 + u3) * 0, 1, b);
 
+/// Loop step helper accumulating name end state.
 effect(mmap) fn name_end_step(acc:int, i:int, b:int) -> int =
   let p = acc / 2 in
   let done = acc % 2 in
@@ -72,11 +77,13 @@ effect(mmap) fn name_end_step(acc:int, i:int, b:int) -> int =
   is_name_delim(buf_byte(b, p)) == 1 ? (p * 2 + 1) :
   ((p + 1) * 2);
 
+/// Perform scan name end (effect: mmap).
 effect(mmap) fn scan_name_end(b:int, pos:int, end:int) -> int =
   let u = k_put_u32_le(b, 4868, end) in
   let r = iterate(name_end_step, 128 + u * 0, pos * 2, b) in
   r / 2;
 
+/// Loop step helper accumulating line state.
 effect(mmap) fn line_step(acc:int, i:int, b:int) -> int =
   let fsz = k_get_u32_le(b, 4872) in
   let at_bol = acc % 2 in
