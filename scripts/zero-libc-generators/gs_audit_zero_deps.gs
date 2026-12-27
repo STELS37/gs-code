@@ -301,37 +301,6 @@ fn w21_bdd613_dfs_step(acc:int, i:int, b:int) -> int =
   _cl & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
-fn w21_bdd613_do_check_elf(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
-  let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
-  let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
-  let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let is_reg = (fd >= 0 && fst == 0 && (mode / 4096) % 16 == 8 && sz >= 64) ? 1 : 0 in
-  let want = sz < 4096 ? sz : 4096 in
-  let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
-  let cl = fd >= 0 ? sys_close(fd) : 0 in
-  (is_reg == 0 || got < 64 || cl != 0) ? sys_exit(1) :
-  (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? sys_exit(1) :
-  (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? sys_exit(1) :
-  let etype = rd_u16_le(b, 4352 + 16) in
-  let emach = rd_u16_le(b, 4352 + 18) in
-  let phoff = rd_u64_le(b, 4352 + 32) in
-  let phent = rd_u16_le(b, 4352 + 54) in
-  let phnum = rd_u16_le(b, 4352 + 56) in
-  (etype != 2 || emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? sys_exit(1) :
-  let ph = iterate(bslice_elf64_ph_count_step, phnum, 0, b) in
-  let pl = ph & 65535 in
-  let pi = (ph >> 16) & 65535 in
-  let pd = (ph >> 32) & 65535 in
-  (pl >= 1 && pi == 0 && pd == 0) ?
-    (let _0 = sys_write(1, "ELF64_ZERO_LIBC=PASS bytes=", 27) in
-     let _1 = sys_write_i64(1, sz) in
-     let _2 = sys_write(1, "\n", 1) in
-     sys_exit((_0 + _1 + _2) >= 0 ? 0 : 1)) :
-    (let _0 = sys_write(1, "ELF64_ZERO_LIBC=FAIL bytes=", 27) in
-     let _1 = sys_write_i64(1, sz) in
-     let _2 = sys_write(1, "\n", 1) in
-     sys_exit((_0 + _1 + _2) >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w21_bdd613_do_sha256(b:int, path:int) -> int =
@@ -429,7 +398,7 @@ fn main(x:int) -> int =
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
      bslice_eq_flag_sha256(a1) == 1 ? w21_bdd613_do_sha256(b, a2) :
-     bslice_eq_flag_check_elf64(a1) == 1 ? w21_bdd613_do_check_elf(b, a2) :
+     bslice_eq_flag_check_elf64(a1) == 1 ? bslice_elf64_do_check_elf(b, a2) :
      bslice_eq_flag_root(a1) == 1 ? w21_bdd613_run_root(b + (_zc & 0), a2) :
      sys_exit(2)) :
   sys_exit(2);

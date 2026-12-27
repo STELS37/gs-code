@@ -257,16 +257,6 @@ fn wr_s_apps(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) >= 0 ? 0 : 1;
 
 effect(mmap)
-fn w22_gs_verify_git_hygiene_814b4a_wr_s_zlg(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 99) in let _2 = buf_set_byte(p, 2, 114) in let _3 = buf_set_byte(p, 3, 105) in
-  let _4 = buf_set_byte(p, 4, 112) in let _5 = buf_set_byte(p, 5, 116) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 47) in
-  let _8 = buf_set_byte(p, 8, 122) in let _9 = buf_set_byte(p, 9, 101) in let _a = buf_set_byte(p, 10, 114) in let _b = buf_set_byte(p, 11, 111) in
-  let _c = buf_set_byte(p, 12, 45) in let _d = buf_set_byte(p, 13, 108) in let _e = buf_set_byte(p, 14, 105) in let _f = buf_set_byte(p, 15, 98) in
-  let _g = buf_set_byte(p, 16, 99) in let _h = buf_set_byte(p, 17, 45) in let _i = buf_set_byte(p, 18, 103) in let _j = buf_set_byte(p, 19, 101) in
-  let _k = buf_set_byte(p, 20, 110) in let _l = buf_set_byte(p, 21, 101) in let _m = buf_set_byte(p, 22, 114) in let _n = buf_set_byte(p, 23, 97) in
-  let _o = buf_set_byte(p, 24, 116) in let _p = buf_set_byte(p, 25, 111) in let _q = buf_set_byte(p, 26, 114) in let _r = buf_set_byte(p, 27, 115) in
-  let _s = buf_set_byte(p, 28, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n + _o + _p + _q + _r + _s) >= 0 ? 0 : 1;
 
 effect(mmap)
 fn wr_s_cache(p:int) -> int =
@@ -288,7 +278,7 @@ fn w22_gs_verify_git_hygiene_814b4a_run_root(b:int, root:int) -> int =
   let _s1 = wr_s_apps(b + 27648) in
   let j1 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p1 = j1 >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0 in
-  let _s2 = w22_gs_verify_git_hygiene_814b4a_wr_s_zlg(b + 27648) in
+  let _s2 = bslice_wr_s_zlg(b + 27648) in
   let j2 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p2 = j2 >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0 in
   let _d = iterate(w22_gs_verify_git_hygiene_814b4a_dfs_step, 4096, 0, b) in

@@ -1,3 +1,4 @@
+import "std/sha256.gs"
 // tools/slteshka-gateway/slteshka_mesh_probe.gs
 // DE2-SLTESHA-GW-MESH-E2E-PROBE-V1 (salts=134501..134520)
 // Standalone pure-GS zero-libc E2E mesh probe for de2 slteshka-gateway-gs-shadow (:18094).
@@ -340,28 +341,8 @@ fn mp_u32(x:int) -> int = x & 4294967295;
 /// Rotates 32-bit integer x right by n bits.
 fn mp_rotr(x:int, n:int) -> int = mp_u32((mp_u32(x) >> n) | (mp_u32(x) << (32 - n)));
 
-/// Returns the SHA-256 round constant for even/low table indices.
-fn mp_sha_k_lo(i:int) -> int =
-  i == 0 ? 1116352408 : i == 1 ? 1899447441 : i == 2 ? 3049323471 : i == 3 ? 3921009573 :
-  i == 4 ? 961987163 : i == 5 ? 1508970993 : i == 6 ? 2453635748 : i == 7 ? 2870763221 :
-  i == 8 ? 3624381080 : i == 9 ? 310598401 : i == 10 ? 607225278 : i == 11 ? 1426881987 :
-  i == 12 ? 1925078388 : i == 13 ? 2162078206 : i == 14 ? 2614888103 : i == 15 ? 3248222580 :
-  i == 16 ? 3835390401 : i == 17 ? 4022224774 : i == 18 ? 264347078 : i == 19 ? 604807628 :
-  i == 20 ? 770255983 : i == 21 ? 1249150122 : i == 22 ? 1555081692 : i == 23 ? 1996064986 :
-  i == 24 ? 2554220882 : i == 25 ? 2821834349 : i == 26 ? 2952996808 : i == 27 ? 3210313671 :
-  i == 28 ? 3336571891 : i == 29 ? 3584528711 : i == 30 ? 113926993 : 338241895;
-/// Returns the SHA-256 round constant for odd/high table indices.
-fn mp_sha_k_hi(i:int) -> int =
-  i == 32 ? 666307205 : i == 33 ? 773529912 : i == 34 ? 1294757372 : i == 35 ? 1396182291 :
-  i == 36 ? 1695183700 : i == 37 ? 1986661051 : i == 38 ? 2177026350 : i == 39 ? 2456956037 :
-  i == 40 ? 2730485921 : i == 41 ? 2820302411 : i == 42 ? 3259730800 : i == 43 ? 3345764771 :
-  i == 44 ? 3516065817 : i == 45 ? 3600352804 : i == 46 ? 4094571909 : i == 47 ? 275423344 :
-  i == 48 ? 430227734 : i == 49 ? 506948616 : i == 50 ? 659060556 : i == 51 ? 883997877 :
-  i == 52 ? 958139571 : i == 53 ? 1322822218 : i == 54 ? 1537002063 : i == 55 ? 1747873779 :
-  i == 56 ? 1955562222 : i == 57 ? 2024104815 : i == 58 ? 2227730452 : i == 59 ? 2361852424 :
-  i == 60 ? 2428436474 : i == 61 ? 2756734187 : i == 62 ? 3204031479 : 3329325298;
 /// Returns the i-th SHA-256 round constant K[i].
-fn mp_sha_k(i:int) -> int = i < 32 ? mp_sha_k_lo(i) : mp_sha_k_hi(i);
+fn mp_sha_k(i:int) -> int = i < 32 ? std_sha256_k_lo(i) : std_sha256_k_hi(i);
 
 /// Initializes the 8-word SHA-256 initial hash state in ctx.
 effect(mmap) fn mp_sha_init(ctx:int) -> int =

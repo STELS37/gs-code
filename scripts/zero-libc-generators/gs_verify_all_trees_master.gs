@@ -16,23 +16,11 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(openat, read, close, mmap)
-fn w22_gs_verify_all_trees_master_91294f_hash_fd_stream(fd:int, b:int) -> int =
-  let _in = s256_init(b) in
-  let fst = sys_fstat(fd, b + 4096) in
-  let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
-  let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let is_reg = (fst == 0 && (mode / 4096) % 16 == 8 && sz <= 972800) ? 1 : 0 in
-  let got = is_reg == 1 ? sys_read(fd, b + 75776, sz) : (0 - 1) in
-  let cl = sys_close(fd) in
-  (is_reg == 0 || got != sz || cl != 0) ? 0 :
-  let _u = got > 0 ? sha256_feed_fast(b, b + 75776, got) : 0 in
-  let _fn = s256_final_hex(b) in
-  (_in + _u + _fn) >= 0 ? 1 : 1;
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_all_trees_master_91294f_do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
-  let ok = fd >= 0 ? w22_gs_verify_all_trees_master_91294f_hash_fd_stream(fd, b) : 0 in
+  let ok = fd >= 0 ? hi_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
   let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
   sys_exit((ok == 1 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
@@ -48,13 +36,6 @@ fn w22_gs_verify_all_trees_master_91294f_copy_rel_step(acc:int, i:int, b:int) ->
   acc + (_w & 0);
 
 effect(mmap)
-fn w22_gs_verify_all_trees_master_91294f_has_dotdot_step(acc:int, i:int, b:int) -> int =
-  let rlen = s256_get_u32(b, 9024) in
-  let c0 = buf_byte(b, 8448 + i) in
-  let c1 = i + 1 < rlen ? buf_byte(b, 8448 + i + 1) : 0 in
-  let prev = i == 0 ? 47 : buf_byte(b, 8448 + i - 1) in
-  let next = i + 2 == rlen ? 47 : buf_byte(b, 8448 + i + 2) in
-  (acc == 1 || (prev == 47 && c0 == 46 && c1 == 46 && next == 47)) ? 1 : 0;
 
 effect(mmap)
 fn w22_gs_verify_all_trees_master_91294f_check_hex_step(acc:int, i:int, b:int) -> int =
@@ -103,7 +84,7 @@ fn w22_gs_verify_all_trees_master_91294f_verify_one_entry(b:int, lstart:int, lle
   let _c0 = iterate(w22_gs_verify_all_trees_master_91294f_copy_rel_step, rlen + (_u1 & 0), 0, b) in
   let _z0 = buf_set_byte(b, 8448 + rlen, 0) in
   let _u2 = s256_set_u32(b, 9024, rlen) in
-  let bad_rel = (buf_byte(b, 8448) == 47 || iterate(w22_gs_verify_all_trees_master_91294f_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
+  let bad_rel = (buf_byte(b, 8448) == 47 || iterate(hi_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
   bad_rel == 1 ? 0 :
   let fd = sys_openat(dir_fd, b + 8448, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in

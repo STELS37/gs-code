@@ -43,17 +43,6 @@ fn w32_verify_exa_1_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-/// Read and fold one streaming chunk of the open file into the SHA-256 state in `b`.
-fn w22_gs_verify_examples_manifests_69f776_stream_hash_step(acc:int, i:int, b:int) -> int =
-  let rem = rd_u64_le(b, 8456) in
-  rem <= 0 ? 1 :
-  let fd = rd_u64_le(b, 8448) in
-  let want = rem < 65536 ? rem : 65536 in
-  let got = sys_read(fd, b + 32768, want) in
-  got <= 0 ? (0 - 1) :
-  let _u = sha256_feed_fast(b, b + 32768, got) in
-  let _r = wr_u64_le(b, 8456, rem - got) in
-  (_u + _r) & 0;
 
 effect(openat, read, close, mmap, write, exit_group)
 /// Compute and emit the streaming SHA-256 digest for the file at `path`.
@@ -69,7 +58,7 @@ fn w22_gs_verify_examples_manifests_69f776_do_sha256(b:int, path:int) -> int =
   let _wf = wr_u64_le(b, 8448, fd) in
   let _wr = wr_u64_le(b, 8456, sz) in
   let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
-  let _st = iterate(w22_gs_verify_examples_manifests_69f776_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
+  let _st = iterate(hi_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
   let rem = rd_u64_le(b, 8456) in
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   (rem != 0 || _st < 0 || _cl != 0) ? sys_exit(1) :

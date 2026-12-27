@@ -1088,3 +1088,48 @@ fn bslice_eq_step(acc:int, i:int, st:int) -> int =
   let a = bslice_get_u64_le(st, 0) in
   let b = bslice_get_u64_le(st, 8) in
   buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
+
+/// Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
+fn bslice_wr_s_zlg(p:int) -> int =
+  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 99) in let _2 = buf_set_byte(p, 2, 114) in let _3 = buf_set_byte(p, 3, 105) in
+  let _4 = buf_set_byte(p, 4, 112) in let _5 = buf_set_byte(p, 5, 116) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 47) in
+  let _8 = buf_set_byte(p, 8, 122) in let _9 = buf_set_byte(p, 9, 101) in let _a = buf_set_byte(p, 10, 114) in let _b = buf_set_byte(p, 11, 111) in
+  let _c = buf_set_byte(p, 12, 45) in let _d = buf_set_byte(p, 13, 108) in let _e = buf_set_byte(p, 14, 105) in let _f = buf_set_byte(p, 15, 98) in
+  let _g = buf_set_byte(p, 16, 99) in let _h = buf_set_byte(p, 17, 45) in let _i = buf_set_byte(p, 18, 103) in let _j = buf_set_byte(p, 19, 101) in
+  let _k = buf_set_byte(p, 20, 110) in let _l = buf_set_byte(p, 21, 101) in let _m = buf_set_byte(p, 22, 114) in let _n = buf_set_byte(p, 23, 97) in
+  let _o = buf_set_byte(p, 24, 116) in let _p = buf_set_byte(p, 25, 111) in let _q = buf_set_byte(p, 26, 114) in let _r = buf_set_byte(p, 27, 115) in
+  let _s = buf_set_byte(p, 28, 0) in
+  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n + _o + _p + _q + _r + _s) >= 0 ? 0 : 1;
+
+/// Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
+fn bslice_elf64_do_check_elf(b:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
+  let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
+  let sz = fst == 0 ? bslice_get_u64_le(b, 4096 + 48) : 0 in
+  let is_reg = (fd >= 0 && fst == 0 && (mode / 4096) % 16 == 8 && sz >= 64) ? 1 : 0 in
+  let want = sz < 4096 ? sz : 4096 in
+  let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
+  let cl = fd >= 0 ? sys_close(fd) : 0 in
+  (is_reg == 0 || got < 64 || cl != 0) ? sys_exit(1) :
+  (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? sys_exit(1) :
+  (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? sys_exit(1) :
+  let etype = bslice_get_u16_le(b, 4352 + 16) in
+  let emach = bslice_get_u16_le(b, 4352 + 18) in
+  let phoff = bslice_get_u64_le(b, 4352 + 32) in
+  let phent = bslice_get_u16_le(b, 4352 + 54) in
+  let phnum = bslice_get_u16_le(b, 4352 + 56) in
+  (etype != 2 || emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? sys_exit(1) :
+  let ph = iterate(bslice_elf64_ph_count_step, phnum, 0, b) in
+  let pl = ph & 65535 in
+  let pi = (ph >> 16) & 65535 in
+  let pd = (ph >> 32) & 65535 in
+  (pl >= 1 && pi == 0 && pd == 0) ?
+    (let _0 = sys_write(1, "ELF64_ZERO_LIBC=PASS bytes=", 27) in
+     let _1 = sys_write_i64(1, sz) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit((_0 + _1 + _2) >= 0 ? 0 : 1)) :
+    (let _0 = sys_write(1, "ELF64_ZERO_LIBC=FAIL bytes=", 27) in
+     let _1 = sys_write_i64(1, sz) in
+     let _2 = sys_write(1, "\n", 1) in
+     sys_exit((_0 + _1 + _2) >= 0 ? 1 : 1));
