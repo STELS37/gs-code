@@ -137,7 +137,7 @@ effect(mmap) fn mh_fill_def_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 8319383698888684144) in
   let _b16 = buf_set_u64(b, 16, 2334381286202167087) in
   let _b24 = buf_set_u64(b, 24, 8318822956397388109) in
-  let _b32 = mh_sb(b, 32, 0) in
+  let _b32 = buf_set_byte(b, 32, 0) in
   (_b0+_b8+_b16+_b24+_b32) & 0;
 
 /// Populates the buffer with the default hygiene lock file path.
@@ -146,12 +146,12 @@ effect(mmap) fn mh_fill_def_lock(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7305798909051219819) in
   let _b16 = buf_set_u64(b, 16, 8243108361132928301) in
   let _b24 = buf_set_u64(b, 24, 7308890748650874925) in
-  let _b32 = mh_sb(b, 32, 46) in
-  let _b33 = mh_sb(b, 33, 108) in
-  let _b34 = mh_sb(b, 34, 111) in
-  let _b35 = mh_sb(b, 35, 99) in
-  let _b36 = mh_sb(b, 36, 107) in
-  let _b37 = mh_sb(b, 37, 0) in
+  let _b32 = buf_set_byte(b, 32, 46) in
+  let _b33 = buf_set_byte(b, 33, 108) in
+  let _b34 = buf_set_byte(b, 34, 111) in
+  let _b35 = buf_set_byte(b, 35, 99) in
+  let _b36 = buf_set_byte(b, 36, 107) in
+  let _b37 = buf_set_byte(b, 37, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35+_b36+_b37) & 0;
 
 /// Populates the buffer with the default GC hygiene root path.
@@ -159,7 +159,7 @@ effect(mmap) fn mh_fill_gc_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 8030604434708001583) in
   let _b8 = buf_set_u64(b, 8, 8243609815845397866) in
   let _b16 = buf_set_u64(b, 16, 8386098757152695653) in
-  let _b24 = mh_sb(b, 24, 0) in
+  let _b24 = buf_set_byte(b, 24, 0) in
   (_b0+_b8+_b16+_b24) & 0;
 
 /// Populates the buffer with the default GC recovery root path.
@@ -167,20 +167,20 @@ effect(mmap) fn mh_fill_gc_rec_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 3418922014267695407) in
   let _b8 = buf_set_u64(b, 8, 8319383698888684144) in
   let _b16 = buf_set_u64(b, 16, 7160563314315126575) in
-  let _b24 = mh_sb(b, 24, 104) in
-  let _b25 = mh_sb(b, 25, 97) in
-  let _b26 = mh_sb(b, 26, 116) in
-  let _b27 = mh_sb(b, 27, 0) in
+  let _b24 = buf_set_byte(b, 24, 104) in
+  let _b25 = buf_set_byte(b, 25, 97) in
+  let _b26 = buf_set_byte(b, 26, 116) in
+  let _b27 = buf_set_byte(b, 27, 0) in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27) & 0;
 
 /// Populates the buffer with the default MCP A/B root path.
 effect(mmap) fn mh_fill_ab_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7161112838417774127) in
-  let _b8 = mh_sb(b, 8, 107) in
-  let _b9 = mh_sb(b, 9, 117) in
-  let _b10 = mh_sb(b, 10, 112) in
-  let _b11 = mh_sb(b, 11, 115) in
-  let _b12 = mh_sb(b, 12, 0) in
+  let _b8 = buf_set_byte(b, 8, 107) in
+  let _b9 = buf_set_byte(b, 9, 117) in
+  let _b10 = buf_set_byte(b, 10, 112) in
+  let _b11 = buf_set_byte(b, 11, 115) in
+  let _b12 = buf_set_byte(b, 12, 0) in
   (_b0+_b8+_b9+_b10+_b11+_b12) & 0;
 
 /// Populate default runtime directory "/run/office-logistics-runtime" with NUL terminator.
@@ -188,12 +188,12 @@ effect(mmap) fn mh_fill_lrs_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7378707289000473135) in
   let _b8 = buf_set_u64(b, 8, 7595161806992401257) in
   let _b16 = buf_set_u64(b, 16, 8462876623394927731) in
-  let _b24 = mh_sb(b, 24, 110) in
-  let _b25 = mh_sb(b, 25, 116) in
-  let _b26 = mh_sb(b, 26, 105) in
-  let _b27 = mh_sb(b, 27, 109) in
-  let _b28 = mh_sb(b, 28, 101) in
-  let _b29 = mh_sb(b, 29, 0) in
+  let _b24 = buf_set_byte(b, 24, 110) in
+  let _b25 = buf_set_byte(b, 25, 116) in
+  let _b26 = buf_set_byte(b, 26, 105) in
+  let _b27 = buf_set_byte(b, 27, 109) in
+  let _b28 = buf_set_byte(b, 28, 101) in
+  let _b29 = buf_set_byte(b, 29, 0) in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29) & 0;
 
 /// Populate default runtime directory "/var/lib/mcp-webagents/runtime" with NUL terminator.
@@ -201,13 +201,13 @@ effect(mmap) fn mh_fill_mm_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 7090204225407511855) in
   let _b16 = buf_set_u64(b, 16, 8227921988134725473) in
-  let _b24 = mh_sb(b, 24, 117) in
-  let _b25 = mh_sb(b, 25, 110) in
-  let _b26 = mh_sb(b, 26, 116) in
-  let _b27 = mh_sb(b, 27, 105) in
-  let _b28 = mh_sb(b, 28, 109) in
-  let _b29 = mh_sb(b, 29, 101) in
-  let _b30 = mh_sb(b, 30, 0) in
+  let _b24 = buf_set_byte(b, 24, 117) in
+  let _b25 = buf_set_byte(b, 25, 110) in
+  let _b26 = buf_set_byte(b, 26, 116) in
+  let _b27 = buf_set_byte(b, 27, 105) in
+  let _b28 = buf_set_byte(b, 28, 109) in
+  let _b29 = buf_set_byte(b, 29, 101) in
+  let _b30 = buf_set_byte(b, 30, 0) in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29+_b30) & 0;
 
 /// Populate default B2B auth profile directory "/var/lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
@@ -229,9 +229,9 @@ effect(mmap) fn mh_fill_vrnd_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7310575256332300335) in
   let _b16 = buf_set_u64(b, 16, 3271130008695238447) in
   let _b24 = buf_set_u64(b, 24, 8227339191254803830) in
-  let _b32 = mh_sb(b, 32, 110) in
-  let _b33 = mh_sb(b, 33, 100) in
-  let _b34 = mh_sb(b, 34, 0) in
+  let _b32 = buf_set_byte(b, 32, 110) in
+  let _b33 = buf_set_byte(b, 33, 100) in
+  let _b34 = buf_set_byte(b, 34, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34) & 0;
 
 /// Populate default state directory "/srv/projects/Office Managers/_state" with NUL terminator.
@@ -240,11 +240,11 @@ effect(mmap) fn mh_fill_tdd_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7372163287949206890) in
   let _b16 = buf_set_u64(b, 16, 7953723218448312678) in
   let _b24 = buf_set_u64(b, 24, 8313415610036217697) in
-  let _b32 = mh_sb(b, 32, 116) in
-  let _b33 = mh_sb(b, 33, 97) in
-  let _b34 = mh_sb(b, 34, 116) in
-  let _b35 = mh_sb(b, 35, 101) in
-  let _b36 = mh_sb(b, 36, 0) in
+  let _b32 = buf_set_byte(b, 32, 116) in
+  let _b33 = buf_set_byte(b, 33, 97) in
+  let _b34 = buf_set_byte(b, 34, 116) in
+  let _b35 = buf_set_byte(b, 35, 101) in
+  let _b36 = buf_set_byte(b, 36, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35+_b36) & 0;
 
 /// Populate default state directory "/var/lib/office-tender-browser/chrome-data" with NUL terminator.
@@ -254,9 +254,9 @@ effect(mmap) fn mh_fill_tsa_root(b:int) -> int =
   let _b16 = buf_set_u64(b, 16, 7074436369471137140) in
   let _b24 = buf_set_u64(b, 24, 7147056913714737010) in
   let _b32 = buf_set_u64(b, 32, 7017784033001042536) in
-  let _b40 = mh_sb(b, 40, 116) in
-  let _b41 = mh_sb(b, 41, 97) in
-  let _b42 = mh_sb(b, 42, 0) in
+  let _b40 = buf_set_byte(b, 40, 116) in
+  let _b41 = buf_set_byte(b, 41, 97) in
+  let _b42 = buf_set_byte(b, 42, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42) & 0;
 
 /// Populate default state directory "/var/lib/globalsystem-mail-platform/outbound" with NUL terminator.
@@ -266,11 +266,11 @@ effect(mmap) fn mh_fill_msi_root(b:int) -> int =
   let _b16 = buf_set_u64(b, 16, 7020317342017287033) in
   let _b24 = buf_set_u64(b, 24, 7382632807533472873) in
   let _b32 = buf_set_u64(b, 32, 7094424433412895343) in
-  let _b40 = mh_sb(b, 40, 111) in
-  let _b41 = mh_sb(b, 41, 117) in
-  let _b42 = mh_sb(b, 42, 110) in
-  let _b43 = mh_sb(b, 43, 100) in
-  let _b44 = mh_sb(b, 44, 0) in
+  let _b40 = buf_set_byte(b, 40, 111) in
+  let _b41 = buf_set_byte(b, 41, 117) in
+  let _b42 = buf_set_byte(b, 42, 110) in
+  let _b43 = buf_set_byte(b, 43, 100) in
+  let _b44 = buf_set_byte(b, 44, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42+_b43+_b44) & 0;
 
 /// Populate default state directory "/var/lib/globalsystem-mail-platform" with NUL terminator.
@@ -279,10 +279,10 @@ effect(mmap) fn mh_fill_mrp_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 8317129687250528047) in
   let _b16 = buf_set_u64(b, 16, 7020317342017287033) in
   let _b24 = buf_set_u64(b, 24, 7382632807533472873) in
-  let _b32 = mh_sb(b, 32, 111) in
-  let _b33 = mh_sb(b, 33, 114) in
-  let _b34 = mh_sb(b, 34, 109) in
-  let _b35 = mh_sb(b, 35, 0) in
+  let _b32 = buf_set_byte(b, 32, 111) in
+  let _b33 = buf_set_byte(b, 33, 114) in
+  let _b34 = buf_set_byte(b, 34, 109) in
+  let _b35 = buf_set_byte(b, 35, 0) in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35) & 0;
 
 /// Skips one ASCII whitespace byte while advancing buffer offset.
@@ -988,24 +988,24 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, bu
 
 /// Runs the built-in office manager hygiene guard self-tests.
 effect(mmap, write, exit_group) fn mh_selftest(buf:int) -> int =
-  let _0 = mh_sb(buf, 0, 32) in
-  let _1 = mh_sb(buf, 1, 9) in
-  let _2 = mh_sb(buf, 2, 123) in
+  let _0 = buf_set_byte(buf, 0, 32) in
+  let _1 = buf_set_byte(buf, 1, 9) in
+  let _2 = buf_set_byte(buf, 2, 123) in
   let ok_ws = mh_has_nonws(buf, 3 + ((_0 + _1 + _2) & 0)) in
   let ok_obj = mh_is_json_obj(buf, 3) in
-  let _3 = mh_sb(buf, 0, 32) in
-  let _4 = mh_sb(buf, 1, 10) in
+  let _3 = buf_set_byte(buf, 0, 32) in
+  let _4 = buf_set_byte(buf, 1, 10) in
   let bad_ws = mh_has_nonws(buf, 2 + ((_3 + _4) & 0)) in
-  let _5 = mh_sb(buf, 0, 91) in
+  let _5 = buf_set_byte(buf, 0, 91) in
   let bad_obj = mh_is_json_obj(buf, 1 + (_5 & 0)) in
   let lk_ok = mh_lock_rc_ok(3) + mh_lock_rc_ok(0 - 2) in
   let lk_bad = mh_lock_rc_ok(0 - 40) + mh_lock_rc_ok(0 - 13) in
-  let _s0 = mh_sb(buf, 0, 83) + mh_sb(buf, 1, 81) + mh_sb(buf, 2, 76) + mh_sb(buf, 3, 105) in
-  let _s1 = mh_sb(buf, 4, 116) + mh_sb(buf, 5, 101) + mh_sb(buf, 6, 32) + mh_sb(buf, 7, 102) in
-  let _s2 = mh_sb(buf, 8, 111) + mh_sb(buf, 9, 114) + mh_sb(buf, 10, 109) + mh_sb(buf, 11, 97) in
-  let _s3 = mh_sb(buf, 12, 116) + mh_sb(buf, 13, 32) + mh_sb(buf, 14, 51) + mh_sb(buf, 15, 0) in
+  let _s0 = buf_set_byte(buf, 0, 83) + buf_set_byte(buf, 1, 81) + buf_set_byte(buf, 2, 76) + buf_set_byte(buf, 3, 105) in
+  let _s1 = buf_set_byte(buf, 4, 116) + buf_set_byte(buf, 5, 101) + buf_set_byte(buf, 6, 32) + buf_set_byte(buf, 7, 102) in
+  let _s2 = buf_set_byte(buf, 8, 111) + buf_set_byte(buf, 9, 114) + buf_set_byte(buf, 10, 109) + buf_set_byte(buf, 11, 97) in
+  let _s3 = buf_set_byte(buf, 12, 116) + buf_set_byte(buf, 13, 32) + buf_set_byte(buf, 14, 51) + buf_set_byte(buf, 15, 0) in
   let sq_ok = mh_is_sqlite_hdr(buf, 16 + ((_s0 + _s1 + _s2 + _s3) & 0)) in
-  let _s4 = mh_sb(buf, 14, 52) in
+  let _s4 = buf_set_byte(buf, 14, 52) in
   let sq_bad = mh_is_sqlite_hdr(buf, 16 + (_s4 & 0)) in
   (ok_ws == 1 && ok_obj == 1 && bad_ws == 0 && bad_obj == 0 && lk_ok == 2 && lk_bad == 0 && sq_ok == 1 && sq_bad == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"selftest\":\"PASS\"}\n", 87) in

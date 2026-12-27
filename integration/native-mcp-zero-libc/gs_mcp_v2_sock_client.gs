@@ -31,15 +31,15 @@ fn sc_copy_path_step(acc:int, i:int, src:int) -> int =
   let n = (acc >> 49) & 127 in
   let c = done == 1 ? 0 : sc_u8(src, i) in
   let ndone = (done == 1 || c == 0) ? 1 : 0 in
-  let _w = ndone == 0 ? sc_sb(sa, 2 + i, c) : sc_sb(sa, 2 + i, 0) in
+  let _w = ndone == 0 ? sc_sb(sa, 2 + i, c) : buf_set_byte(sa, 2 + i, 0) in
   let nn = ndone == 0 ? (n + 1) : n in
   (sa + (_w & 0)) | (ndone << 48) | (nn << 49);
 
 effect(mmap)
 /// Initializes a sockaddr_un structure for the MCP v2 socket.
 fn sc_build_sockaddr_un(sa:int, path_ptr:int) -> int =
-  let _f0 = sc_sb(sa, 0, 1) in
-  let _f1 = sc_sb(sa, 1, 0) in
+  let _f0 = buf_set_byte(sa, 0, 1) in
+  let _f1 = buf_set_byte(sa, 1, 0) in
   let st = iterate(sc_copy_path_step, 108, sa + ((_f0 + _f1) & 0), path_ptr) in
   let done = (st >> 48) & 1 in
   let n = (st >> 49) & 127 in
@@ -103,23 +103,23 @@ effect(mmap)
 /// Writes an MCP v2 operation identifier into the request buffer.
 fn sc_write_op(tx:int, o:int, op:int) -> int =
   op == 0 ? (
-    let _0 = sc_sb(tx, o, 99) in let _1 = sc_sb(tx, o + 1, 111) in let _2 = sc_sb(tx, o + 2, 110) in
-    let _3 = sc_sb(tx, o + 3, 116) in let _4 = sc_sb(tx, o + 4, 101) in let _5 = sc_sb(tx, o + 5, 120) in
-    let _6 = sc_sb(tx, o + 6, 116) in o + 7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)
+    let _0 = buf_set_byte(tx, o, 99) in let _1 = buf_set_byte(tx, o + 1, 111) in let _2 = buf_set_byte(tx, o + 2, 110) in
+    let _3 = buf_set_byte(tx, o + 3, 116) in let _4 = buf_set_byte(tx, o + 4, 101) in let _5 = buf_set_byte(tx, o + 5, 120) in
+    let _6 = buf_set_byte(tx, o + 6, 116) in o + 7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)
   ) : (op == 1 ? (
-    let _0 = sc_sb(tx, o, 63) in let _1 = sc_sb(tx, o + 1, 104) in let _2 = sc_sb(tx, o + 2, 111) in
-    let _3 = sc_sb(tx, o + 3, 108) in let _4 = sc_sb(tx, o + 4, 101) in
+    let _0 = buf_set_byte(tx, o, 63) in let _1 = buf_set_byte(tx, o + 1, 104) in let _2 = buf_set_byte(tx, o + 2, 111) in
+    let _3 = buf_set_byte(tx, o + 3, 108) in let _4 = buf_set_byte(tx, o + 4, 101) in
     o + 5 + ((_0 + _1 + _2 + _3 + _4) & 0)
   ) : (op == 2 ? (
-    let _0 = sc_sb(tx, o, 101) in let _1 = sc_sb(tx, o + 1, 118) in let _2 = sc_sb(tx, o + 2, 97) in
-    let _3 = sc_sb(tx, o + 3, 108) in o + 4 + ((_0 + _1 + _2 + _3) & 0)
+    let _0 = buf_set_byte(tx, o, 101) in let _1 = buf_set_byte(tx, o + 1, 118) in let _2 = buf_set_byte(tx, o + 2, 97) in
+    let _3 = buf_set_byte(tx, o + 3, 108) in o + 4 + ((_0 + _1 + _2 + _3) & 0)
   ) : (op == 3 ? (
     let _0 = buf_set_u64(tx, o, 7809093759646459254) in
-    let _8 = sc_sb(tx, o + 8, 97) in let _9 = sc_sb(tx, o + 9, 119) in let _10 = sc_sb(tx, o + 10, 115) in
+    let _8 = buf_set_byte(tx, o + 8, 97) in let _9 = buf_set_byte(tx, o + 9, 119) in let _10 = buf_set_byte(tx, o + 10, 115) in
     o + 11 + ((_0 + _8 + _9 + _10) & 0)
   ) : (
-    let _0 = sc_sb(tx, o, 108) in let _1 = sc_sb(tx, o + 1, 97) in
-    let _2 = sc_sb(tx, o + 2, 110) in let _3 = sc_sb(tx, o + 3, 100) in
+    let _0 = buf_set_byte(tx, o, 108) in let _1 = buf_set_byte(tx, o + 1, 97) in
+    let _2 = buf_set_byte(tx, o + 2, 110) in let _3 = buf_set_byte(tx, o + 3, 100) in
     o + 4 + ((_0 + _1 + _2 + _3) & 0)
   ))));
 
@@ -127,14 +127,14 @@ effect(mmap)
 /// Serializes a framed MCP v2 socket client request message.
 fn sc_build_req(tx:int, id:int, op:int) -> int =
   // {"id":<id>,"op":"<op>"}\n
-  let _0 = sc_sb(tx, 0, 123) in let _1 = sc_sb(tx, 1, 34) in let _2 = sc_sb(tx, 2, 105) in
-  let _3 = sc_sb(tx, 3, 100) in let _4 = sc_sb(tx, 4, 34) in let _5 = sc_sb(tx, 5, 58) in
+  let _0 = buf_set_byte(tx, 0, 123) in let _1 = buf_set_byte(tx, 1, 34) in let _2 = buf_set_byte(tx, 2, 105) in
+  let _3 = buf_set_byte(tx, 3, 100) in let _4 = buf_set_byte(tx, 4, 34) in let _5 = buf_set_byte(tx, 5, 58) in
   let o1 = sc_put_dec(tx, 6 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0), id) in
-  let _6 = sc_sb(tx, o1, 44) in let _7 = sc_sb(tx, o1 + 1, 34) in let _8 = sc_sb(tx, o1 + 2, 111) in
-  let _9 = sc_sb(tx, o1 + 3, 112) in let _10 = sc_sb(tx, o1 + 4, 34) in let _11 = sc_sb(tx, o1 + 5, 58) in
-  let _12 = sc_sb(tx, o1 + 6, 34) in
+  let _6 = buf_set_byte(tx, o1, 44) in let _7 = buf_set_byte(tx, o1 + 1, 34) in let _8 = buf_set_byte(tx, o1 + 2, 111) in
+  let _9 = buf_set_byte(tx, o1 + 3, 112) in let _10 = buf_set_byte(tx, o1 + 4, 34) in let _11 = buf_set_byte(tx, o1 + 5, 58) in
+  let _12 = buf_set_byte(tx, o1 + 6, 34) in
   let o2 = sc_write_op(tx, o1 + 7 + ((_6 + _7 + _8 + _9 + _10 + _11 + _12) & 0), op) in
-  let _13 = sc_sb(tx, o2, 34) in let _14 = sc_sb(tx, o2 + 1, 125) in let _15 = sc_sb(tx, o2 + 2, 10) in
+  let _13 = buf_set_byte(tx, o2, 34) in let _14 = buf_set_byte(tx, o2 + 1, 125) in let _15 = buf_set_byte(tx, o2 + 2, 10) in
   o2 + 3 + ((_13 + _14 + _15) & 0);
 
 // Response must start with {"ok":true
@@ -195,8 +195,8 @@ effect(mmap)
 fn sc_put_default_path(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 6877954509372224559) in
   let _8 = buf_set_u64(p, 8, 8299626647279133549) in
-  let _16 = sc_sb(p, 16, 111) in let _17 = sc_sb(p, 17, 99) in
-  let _18 = sc_sb(p, 18, 107) in let _19 = sc_sb(p, 19, 0) in
+  let _16 = buf_set_byte(p, 16, 111) in let _17 = buf_set_byte(p, 17, 99) in
+  let _18 = buf_set_byte(p, 18, 107) in let _19 = buf_set_byte(p, 19, 0) in
   p + ((_0 + _8 + _16 + _17 + _18 + _19) & 0);
 
 // Emit summary line: MCP_V2_SOCK=PASS|FAIL reqs=N ok=K forks=0 p50_us=X p99_us=Y max_us=Z neg_ok=1
@@ -208,29 +208,29 @@ fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok
   let _p0 = pass == 1 ? buf_set_u64(out, 8, 6004214541096534863) : buf_set_u64(out, 8, 5496996590114259791) in
   let o0 = 16 + ((_0 + _p0) & 0) in
   // " ok="
-  let _r0 = sc_sb(out, o0, 32) in let _r1 = sc_sb(out, o0 + 1, 111) in let _r2 = sc_sb(out, o0 + 2, 107) in let _r3 = sc_sb(out, o0 + 3, 61) in
+  let _r0 = buf_set_byte(out, o0, 32) in let _r1 = buf_set_byte(out, o0 + 1, 111) in let _r2 = buf_set_byte(out, o0 + 2, 107) in let _r3 = buf_set_byte(out, o0 + 3, 61) in
   let o1 = sc_put_dec(out, o0 + 4 + ((_r0 + _r1 + _r2 + _r3) & 0), okc) in
-  let _s0 = sc_sb(out, o1, 47) in
+  let _s0 = buf_set_byte(out, o1, 47) in
   let o2 = sc_put_dec(out, o1 + 1 + (_s0 & 0), total) in
   // " p50_us="
   let _p1 = buf_set_u64(out, o2, 4428011910326480928) in
   let o3 = sc_put_dec(out, o2 + 8 + (_p1 & 0), p50) in
   // " p99_us="
-  let _q1 = sc_sb(out, o3, 32) in let _q2 = sc_sb(out, o3 + 1, 112) in let _q3 = sc_sb(out, o3 + 2, 57) in
-  let _q4 = sc_sb(out, o3 + 3, 57) in let _q5 = sc_sb(out, o3 + 4, 95) in let _q6 = sc_sb(out, o3 + 5, 117) in
-  let _q7 = sc_sb(out, o3 + 6, 115) in let _q8 = sc_sb(out, o3 + 7, 61) in
+  let _q1 = buf_set_byte(out, o3, 32) in let _q2 = buf_set_byte(out, o3 + 1, 112) in let _q3 = buf_set_byte(out, o3 + 2, 57) in
+  let _q4 = buf_set_byte(out, o3 + 3, 57) in let _q5 = buf_set_byte(out, o3 + 4, 95) in let _q6 = buf_set_byte(out, o3 + 5, 117) in
+  let _q7 = buf_set_byte(out, o3 + 6, 115) in let _q8 = buf_set_byte(out, o3 + 7, 61) in
   let o4 = sc_put_dec(out, o3 + 8 + ((_q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8) & 0), p99) in
   // " max_us="
-  let _m1 = sc_sb(out, o4, 32) in let _m2 = sc_sb(out, o4 + 1, 109) in let _m3 = sc_sb(out, o4 + 2, 97) in
-  let _m4 = sc_sb(out, o4 + 3, 120) in let _m5 = sc_sb(out, o4 + 4, 95) in let _m6 = sc_sb(out, o4 + 5, 117) in
-  let _m7 = sc_sb(out, o4 + 6, 115) in let _m8 = sc_sb(out, o4 + 7, 61) in
+  let _m1 = buf_set_byte(out, o4, 32) in let _m2 = buf_set_byte(out, o4 + 1, 109) in let _m3 = buf_set_byte(out, o4 + 2, 97) in
+  let _m4 = buf_set_byte(out, o4 + 3, 120) in let _m5 = buf_set_byte(out, o4 + 4, 95) in let _m6 = buf_set_byte(out, o4 + 5, 117) in
+  let _m7 = buf_set_byte(out, o4 + 6, 115) in let _m8 = buf_set_byte(out, o4 + 7, 61) in
   let o5 = sc_put_dec(out, o4 + 8 + ((_m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8) & 0), mx) in
   // " neg_ok="
-  let _n1 = sc_sb(out, o5, 32) in let _n2 = sc_sb(out, o5 + 1, 110) in let _n3 = sc_sb(out, o5 + 2, 101) in
-  let _n4 = sc_sb(out, o5 + 3, 103) in let _n5 = sc_sb(out, o5 + 4, 95) in let _n6 = sc_sb(out, o5 + 5, 111) in
-  let _n7 = sc_sb(out, o5 + 6, 107) in let _n8 = sc_sb(out, o5 + 7, 61) in
+  let _n1 = buf_set_byte(out, o5, 32) in let _n2 = buf_set_byte(out, o5 + 1, 110) in let _n3 = buf_set_byte(out, o5 + 2, 101) in
+  let _n4 = buf_set_byte(out, o5 + 3, 103) in let _n5 = buf_set_byte(out, o5 + 4, 95) in let _n6 = buf_set_byte(out, o5 + 5, 111) in
+  let _n7 = buf_set_byte(out, o5 + 6, 107) in let _n8 = buf_set_byte(out, o5 + 7, 61) in
   let o6 = sc_put_dec(out, o5 + 8 + ((_n1 + _n2 + _n3 + _n4 + _n5 + _n6 + _n7 + _n8) & 0), neg_ok) in
-  let _nl = sc_sb(out, o6, 10) in
+  let _nl = buf_set_byte(out, o6, 10) in
   sys_write(1, out, o6 + 1 + (_nl & 0));
 
 effect(net_tcp, read, write, close, time, mmap, exit_group)

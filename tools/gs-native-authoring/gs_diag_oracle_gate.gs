@@ -180,24 +180,24 @@ effect(mmap) fn dg_fill_table(tbl:int) -> int =
 // Write ASCII "DIAG_ORACLE=PASS codes=41 neg_ok=2\n" or FAIL
 /// Writes the diagnostic oracle gate PASS or FAIL result line.
 effect(write, mmap) fn dg_emit(out:int, pass:int) -> int =
-  let _0 = dg_sb(out, 0, 68) in let _1 = dg_sb(out, 1, 73) in let _2 = dg_sb(out, 2, 65) in
-  let _3 = dg_sb(out, 3, 71) in let _4 = dg_sb(out, 4, 95) in let _5 = dg_sb(out, 5, 79) in
-  let _6 = dg_sb(out, 6, 82) in let _7 = dg_sb(out, 7, 65) in let _8 = dg_sb(out, 8, 67) in
-  let _9 = dg_sb(out, 9, 76) in let _10 = dg_sb(out, 10, 69) in let _11 = dg_sb(out, 11, 61) in
+  let _0 = buf_set_byte(out, 0, 68) in let _1 = buf_set_byte(out, 1, 73) in let _2 = buf_set_byte(out, 2, 65) in
+  let _3 = buf_set_byte(out, 3, 71) in let _4 = buf_set_byte(out, 4, 95) in let _5 = buf_set_byte(out, 5, 79) in
+  let _6 = buf_set_byte(out, 6, 82) in let _7 = buf_set_byte(out, 7, 65) in let _8 = buf_set_byte(out, 8, 67) in
+  let _9 = buf_set_byte(out, 9, 76) in let _10 = buf_set_byte(out, 10, 69) in let _11 = buf_set_byte(out, 11, 61) in
   let _p = pass == 1 ? (
-    let _a = dg_sb(out, 12, 80) in let _b = dg_sb(out, 13, 65) in
-    let _c = dg_sb(out, 14, 83) in let _d = dg_sb(out, 15, 83) in (_a + _b + _c + _d) & 0
+    let _a = buf_set_byte(out, 12, 80) in let _b = buf_set_byte(out, 13, 65) in
+    let _c = buf_set_byte(out, 14, 83) in let _d = buf_set_byte(out, 15, 83) in (_a + _b + _c + _d) & 0
   ) : (
-    let _a = dg_sb(out, 12, 70) in let _b = dg_sb(out, 13, 65) in
-    let _c = dg_sb(out, 14, 73) in let _d = dg_sb(out, 15, 76) in (_a + _b + _c + _d) & 0
+    let _a = buf_set_byte(out, 12, 70) in let _b = buf_set_byte(out, 13, 65) in
+    let _c = buf_set_byte(out, 14, 73) in let _d = buf_set_byte(out, 15, 76) in (_a + _b + _c + _d) & 0
   ) in
-  let _12 = dg_sb(out, 16, 32) in let _13 = dg_sb(out, 17, 99) in let _14 = dg_sb(out, 18, 111) in
-  let _15 = dg_sb(out, 19, 100) in let _16 = dg_sb(out, 20, 101) in let _17 = dg_sb(out, 21, 115) in
-  let _18 = dg_sb(out, 22, 61) in let _19 = dg_sb(out, 23, 52) in let _20 = dg_sb(out, 24, 49) in
-  let _21 = dg_sb(out, 25, 32) in let _22 = dg_sb(out, 26, 110) in let _23 = dg_sb(out, 27, 101) in
-  let _24 = dg_sb(out, 28, 103) in let _25 = dg_sb(out, 29, 95) in let _26 = dg_sb(out, 30, 111) in
-  let _27 = dg_sb(out, 31, 107) in let _28 = dg_sb(out, 32, 61) in let _29 = dg_sb(out, 33, 50) in
-  let _30 = dg_sb(out, 34, 10) in
+  let _12 = buf_set_byte(out, 16, 32) in let _13 = buf_set_byte(out, 17, 99) in let _14 = buf_set_byte(out, 18, 111) in
+  let _15 = buf_set_byte(out, 19, 100) in let _16 = buf_set_byte(out, 20, 101) in let _17 = buf_set_byte(out, 21, 115) in
+  let _18 = buf_set_byte(out, 22, 61) in let _19 = buf_set_byte(out, 23, 52) in let _20 = buf_set_byte(out, 24, 49) in
+  let _21 = buf_set_byte(out, 25, 32) in let _22 = buf_set_byte(out, 26, 110) in let _23 = buf_set_byte(out, 27, 101) in
+  let _24 = buf_set_byte(out, 28, 103) in let _25 = buf_set_byte(out, 29, 95) in let _26 = buf_set_byte(out, 30, 111) in
+  let _27 = buf_set_byte(out, 31, 107) in let _28 = buf_set_byte(out, 32, 61) in let _29 = buf_set_byte(out, 33, 50) in
+  let _30 = buf_set_byte(out, 34, 10) in
   sys_write(1, out, 35 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _p + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30) & 0));
 
 // Positive round-trip: read GS_ERR|<code>|... from stdin (after Frame-ABI 8B header) when len > 0;
@@ -212,14 +212,14 @@ effect(read, write, mmap, exit_group) fn main(x:int) -> int =
   let _t = dg_fill_table(tbl) in
   let ok41 = iterate(dg_check_one_hash, 41, 0, _t) in
   // Negative 1: "GS_ERR|E_BOGUS|x:1:1|h"
-  let _n1a = dg_sb(neg1, 0, 71) in let _n1b = dg_sb(neg1, 1, 83) in let _n1c = dg_sb(neg1, 2, 95) in
-  let _n1d = dg_sb(neg1, 3, 69) in let _n1e = dg_sb(neg1, 4, 82) in let _n1f = dg_sb(neg1, 5, 82) in
-  let _n1g = dg_sb(neg1, 6, 124) in let _n1h = dg_sb(neg1, 7, 69) in let _n1i = dg_sb(neg1, 8, 95) in
-  let _n1j = dg_sb(neg1, 9, 66) in let _n1k = dg_sb(neg1, 10, 79) in let _n1l = dg_sb(neg1, 11, 71) in
-  let _n1m = dg_sb(neg1, 12, 124) in
+  let _n1a = buf_set_byte(neg1, 0, 71) in let _n1b = buf_set_byte(neg1, 1, 83) in let _n1c = buf_set_byte(neg1, 2, 95) in
+  let _n1d = buf_set_byte(neg1, 3, 69) in let _n1e = buf_set_byte(neg1, 4, 82) in let _n1f = buf_set_byte(neg1, 5, 82) in
+  let _n1g = buf_set_byte(neg1, 6, 124) in let _n1h = buf_set_byte(neg1, 7, 69) in let _n1i = buf_set_byte(neg1, 8, 95) in
+  let _n1j = buf_set_byte(neg1, 9, 66) in let _n1k = buf_set_byte(neg1, 10, 79) in let _n1l = buf_set_byte(neg1, 11, 71) in
+  let _n1m = buf_set_byte(neg1, 12, 124) in
   let rneg1 = dg_classify_line(neg1 + ((_n1a + _n1b + _n1c + _n1d + _n1e + _n1f + _n1g + _n1h + _n1i + _n1j + _n1k + _n1l + _n1m) & 0), 13) in
   // Negative 2: malformed "BADLINE"
-  let _n2a = dg_sb(neg2, 0, 66) in let _n2b = dg_sb(neg2, 1, 65) in let _n2c = dg_sb(neg2, 2, 68) in
+  let _n2a = buf_set_byte(neg2, 0, 66) in let _n2b = buf_set_byte(neg2, 1, 65) in let _n2c = buf_set_byte(neg2, 2, 68) in
   let rneg2 = dg_classify_line(neg2 + ((_n2a + _n2b + _n2c) & 0), 3) in
   let pass = (ok41 == 41 && rneg1 == 0 && rneg2 == 0) ? 1 : 0 in
   let _w = dg_emit(out, pass) in

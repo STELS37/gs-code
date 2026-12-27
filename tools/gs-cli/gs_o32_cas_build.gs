@@ -178,7 +178,7 @@ effect(mmap) fn put_seed_flags(base:int) -> int =
   let u1 = buf_set_u64(f1, 0, 8026308938844876077) + buf_set_u64(f1, 6, 28548172761362275) in
   let f2 = base + 1312 in
   let u2 = w27_o32b_sb(f2, 0, 45) + w27_o32b_sb(f2, 1, 45) + w27_o32b_sb(f2, 2, 99) + w27_o32b_sb(f2, 3, 108) +
-           w27_o32b_sb(f2, 4, 105) + w27_o32b_sb(f2, 5, 0) in
+           buf_set_byte(f2, 4, 105) + buf_set_byte(f2, 5, 0) in
   let f3 = base + 1344 in
   let u3 = buf_set_u64(f3, 0, 7957694959391485229) + buf_set_u64(f3, 2, 32491047110534514) in
   let f4 = base + 1376 in
@@ -228,10 +228,10 @@ effect(mmap, write) fn print_result(base:int, hit:int, elapsed_us:int, nbytes:in
   let p2 = buf_set_u64(m, p1, 7234315302948594976) + buf_set_u64(m, p1 + 4, 4428011911202042736) in
   let p3 = p1 + 12 + fmt_dec(base, m + p1 + 12, elapsed_us) in
   let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 98) + w27_o32b_sb(m, p3 + 2, 121) + w27_o32b_sb(m, p3 + 3, 116) +
-           w27_o32b_sb(m, p3 + 4, 101) + w27_o32b_sb(m, p3 + 5, 115) + w27_o32b_sb(m, p3 + 6, 61) in
+           buf_set_byte(m, p3 + 4, 101) + buf_set_byte(m, p3 + 5, 115) + buf_set_byte(m, p3 + 6, 61) in
   let p5 = p3 + 7 + fmt_dec(base, m + p3 + 7, nbytes) in
   let p6 = w27_o32b_sb(m, p5, 32) + w27_o32b_sb(m, p5 + 1, 107) + w27_o32b_sb(m, p5 + 2, 101) + w27_o32b_sb(m, p5 + 3, 121) +
-           w27_o32b_sb(m, p5 + 4, 61) in
+           buf_set_byte(m, p5 + 4, 61) in
   let p7 = p5 + 5 + w27_o32b_copy_bytes(base, m + p5 + 5, key_ptr, 32) in
   let p8 = w27_o32b_sb(m, p7, 10) in
   let total = p7 + 1 in
@@ -283,7 +283,7 @@ effect(mmap) fn put_fetch_flag(p:int) -> int = (w27_o32b_wr64(p, 0, 293827491464
 /// Put default port into the target buffer or fd.
 effect(mmap) fn put_default_port(p:int) -> int =
   (w27_o32b_sb(p, 0, 51) + w27_o32b_sb(p, 1, 57) + w27_o32b_sb(p, 2, 52) + w27_o32b_sb(p, 3, 49) +
-   w27_o32b_sb(p, 4, 56) + w27_o32b_sb(p, 5, 0)) & 0;
+   buf_set_byte(p, 4, 56) + buf_set_byte(p, 5, 0)) & 0;
 
 /// Put default key path into the target buffer or fd.
 effect(mmap) fn put_default_key_path(p:int) -> int =
@@ -324,10 +324,10 @@ effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, ke
   let p2 = buf_set_u64(m, 30, 7234315302948594976) + buf_set_u64(m, 34, 4428011911202042736) in
   let p3 = 42 + fmt_dec(base, m + 42, elapsed_us) in
   let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 98) + w27_o32b_sb(m, p3 + 2, 121) + w27_o32b_sb(m, p3 + 3, 116) +
-           w27_o32b_sb(m, p3 + 4, 101) + w27_o32b_sb(m, p3 + 5, 115) + w27_o32b_sb(m, p3 + 6, 61) in
+           buf_set_byte(m, p3 + 4, 101) + buf_set_byte(m, p3 + 5, 115) + buf_set_byte(m, p3 + 6, 61) in
   let p5 = p3 + 7 + fmt_dec(base, m + p3 + 7, nbytes) in
   let p6 = w27_o32b_sb(m, p5, 32) + w27_o32b_sb(m, p5 + 1, 107) + w27_o32b_sb(m, p5 + 2, 101) + w27_o32b_sb(m, p5 + 3, 121) +
-           w27_o32b_sb(m, p5 + 4, 61) in
+           buf_set_byte(m, p5 + 4, 61) in
   let p7 = p5 + 5 + w27_o32b_copy_bytes(base, m + p5 + 5, key_ptr, 32) in
   let p8 = buf_set_u64(m, p7, 4704101333914972192) + buf_set_u64(m, p7 + 6, 735834079148851528) in
   let total = p7 + 14 in
@@ -428,7 +428,7 @@ effect(mmap) fn dc_put_def_o32(p:int) -> int =
    w27_o32b_wr64(p, 8, 8315667409564544869) +
    w27_o32b_wr64(p, 16, 7161113043499446111) +
    w27_o32b_wr64(p, 24, 7380385139281257835) +
-   w27_o32b_sb(p, 32, 0)) & 0;
+   buf_set_byte(p, 32, 0)) & 0;
 
 /// Write default ".gs-cache/cas/gs_dep_resolver.elf" c-string into p.
 effect(mmap) fn dc_put_def_dr(p:int) -> int =
@@ -436,8 +436,8 @@ effect(mmap) fn dc_put_def_dr(p:int) -> int =
    w27_o32b_wr64(p, 8, 8315667409564544869) +
    w27_o32b_wr64(p, 16, 8315178041242641503) +
    w27_o32b_wr64(p, 24, 7810700197607402607) +
-   w27_o32b_sb(p, 32, 102) +
-   w27_o32b_sb(p, 33, 0)) & 0;
+   buf_set_byte(p, 32, 102) +
+   buf_set_byte(p, 33, 0)) & 0;
 
 /// Write system fallback "/usr/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
 effect(mmap) fn dc_put_sys_dr(p:int) -> int =
@@ -446,8 +446,8 @@ effect(mmap) fn dc_put_sys_dr(p:int) -> int =
    w27_o32b_wr64(p, 16, 8315667409661813605) +
    w27_o32b_wr64(p, 24, 8315178041242641503) +
    w27_o32b_wr64(p, 32, 7810700197607402607) +
-   w27_o32b_sb(p, 40, 102) +
-   w27_o32b_sb(p, 41, 0)) & 0;
+   buf_set_byte(p, 40, 102) +
+   buf_set_byte(p, 41, 0)) & 0;
 
 /// Return 1 if path exists (O_RDONLY|O_NOFOLLOW), else 0.
 effect(mmap, fs_ro, close) fn dc_file_exists(path:int) -> int =
@@ -457,7 +457,7 @@ effect(mmap, fs_ro, close) fn dc_file_exists(path:int) -> int =
 /// Write literal "emit-lib" c-string into p.
 effect(mmap) fn dc_put_emit_lib_str(p:int) -> int =
   (w27_o32b_wr64(p, 0, 7091318030753951077) +
-   w27_o32b_sb(p, 8, 0)) & 0;
+   buf_set_byte(p, 8, 0)) & 0;
 
 /// Drain pipe read fd into db+65536 up to 65535 bytes.
 effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
@@ -526,14 +526,14 @@ effect(mmap, write) fn dc_print_summary(base:int, db:int, rc:int, ndeps:int, ela
   let p0 = w27_o32b_wr64(m, 0, 4854654119285052231) +
            w27_o32b_wr64(m, 8, 6869195927872033601) +
            w27_o32b_wr64(m, 16, 8386112018951850316) +
-           w27_o32b_sb(m, 24, 117) +
-           w27_o32b_sb(m, 25, 115) +
-           w27_o32b_sb(m, 26, 61) in
+           buf_set_byte(m, 24, 117) +
+           buf_set_byte(m, 25, 115) +
+           buf_set_byte(m, 26, 61) in
   let p1 = rc == 0 ?
     (let u = w27_o32b_sb(m, 27, 79) + w27_o32b_sb(m, 28, 75) in 29 + (u & 0)) :
     (let u = w27_o32b_sb(m, 27, 69) + w27_o32b_sb(m, 28, 82) + w27_o32b_sb(m, 29, 82) in 30 + (u & 0)) in
   let p2 = w27_o32b_sb(m, p1, 32) + w27_o32b_sb(m, p1 + 1, 100) + w27_o32b_sb(m, p1 + 2, 101) +
-           w27_o32b_sb(m, p1 + 3, 112) + w27_o32b_sb(m, p1 + 4, 115) + w27_o32b_sb(m, p1 + 5, 61) in
+           buf_set_byte(m, p1 + 3, 112) + buf_set_byte(m, p1 + 4, 115) + buf_set_byte(m, p1 + 5, 61) in
   let p3 = p1 + 6 + fmt_dec(base, m + p1 + 6, ndeps) in
   let p4 = buf_set_u64(m, p3, 7234315302948594976) + buf_set_u64(m, p3 + 4, 4428011911202042736) in
   let p5 = p3 + 12 + fmt_dec(base, m + p3 + 12, elapsed_us) in
@@ -696,8 +696,8 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let c1 = w27_o32b_sb(cpath, cdir_len, 47) in
   let c2 = w27_o32b_copy_bytes(base, cpath + cdir_len + 1, key_ptr, 32) in
   let c3 = w27_o32b_sb(cpath, cdir_len + 33, 46) + w27_o32b_sb(cpath, cdir_len + 34, 101) +
-           w27_o32b_sb(cpath, cdir_len + 35, 108) + w27_o32b_sb(cpath, cdir_len + 36, 102) +
-           w27_o32b_sb(cpath, cdir_len + 37, 0) in
+           buf_set_byte(cpath, cdir_len + 35, 108) + buf_set_byte(cpath, cdir_len + 36, 102) +
+           buf_set_byte(cpath, cdir_len + 37, 0) in
   let elf_buf = base + 589824 in
   let hit_sz = gocbw16_read_file_all(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), elf_buf, 1048576) in
   w27_o32b_is_valid_elf64(elf_buf, hit_sz) == 1 ? (

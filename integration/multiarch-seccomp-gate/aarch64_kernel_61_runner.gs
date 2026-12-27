@@ -41,8 +41,8 @@ fn r61_put64(b:int, slot:int, v:int) -> int =
 /// Implements r61 get64.
 fn r61_get64(b:int, slot:int) -> int =
   let o = slot * 8 in
-  r61_gb(b, o) + (r61_gb(b, o + 1) << 8) + (r61_gb(b, o + 2) << 16) + (r61_gb(b, o + 3) << 24) +
-  (r61_gb(b, o + 4) << 32) + (r61_gb(b, o + 5) << 40) + (r61_gb(b, o + 6) << 48) + (r61_gb(b, o + 7) << 56);
+  buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24) +
+  (buf_byte(b, o + 4) << 32) + (buf_byte(b, o + 5) << 40) + (buf_byte(b, o + 6) << 48) + (buf_byte(b, o + 7) << 56);
 
 /// Implements r61 exp status.
 fn r61_exp_status(idx:int) -> int =
@@ -55,27 +55,27 @@ fn r61_exp_status(idx:int) -> int =
 
 /// Implements r61 parse u32 hex.
 fn r61_parse_u32_hex(b:int, off:int) -> int =
-  let h0 = bslice_hex_nib(r61_gb(b, off)) in
-  let h1 = bslice_hex_nib(r61_gb(b, off + 1)) in
-  let h2 = bslice_hex_nib(r61_gb(b, off + 2)) in
-  let h3 = bslice_hex_nib(r61_gb(b, off + 3)) in
-  let h4 = bslice_hex_nib(r61_gb(b, off + 4)) in
-  let h5 = bslice_hex_nib(r61_gb(b, off + 5)) in
-  let h6 = bslice_hex_nib(r61_gb(b, off + 6)) in
-  let h7 = bslice_hex_nib(r61_gb(b, off + 7)) in
+  let h0 = bslice_hex_nib(buf_byte(b, off)) in
+  let h1 = bslice_hex_nib(buf_byte(b, off + 1)) in
+  let h2 = bslice_hex_nib(buf_byte(b, off + 2)) in
+  let h3 = bslice_hex_nib(buf_byte(b, off + 3)) in
+  let h4 = bslice_hex_nib(buf_byte(b, off + 4)) in
+  let h5 = bslice_hex_nib(buf_byte(b, off + 5)) in
+  let h6 = bslice_hex_nib(buf_byte(b, off + 6)) in
+  let h7 = bslice_hex_nib(buf_byte(b, off + 7)) in
   (h0 < 0 || h1 < 0 || h2 < 0 || h3 < 0 || h4 < 0 || h5 < 0 || h6 < 0 || h7 < 0) ? (0 - 1) :
   (((((((h0 * 16 + h1) * 16 + h2) * 16 + h3) * 16 + h4) * 16 + h5) * 16 + h6) * 16 + h7);
 
 /// Implements r61 check line.
 fn r61_check_line(b:int, off:int, len:int) -> int =
-  (len == 11 && r61_gb(b, off) == 80 && r61_gb(b, off + 2) == 58) ? (
-    let d0 = r61_gb(b, off + 1) - 48 in
+  (len == 11 && buf_byte(b, off) == 80 && buf_byte(b, off + 2) == 58) ? (
+    let d0 = buf_byte(b, off + 1) - 48 in
     let st = r61_parse_u32_hex(b, off + 3) in
     (d0 >= 0 && d0 <= 9 && st >= 0) ? (d0 * 2 + (st == r61_exp_status(d0) ? 1 : 0)) : (0 - 1)
   ) :
-  (len == 12 && r61_gb(b, off) == 80 && r61_gb(b, off + 3) == 58) ? (
-    let d0 = r61_gb(b, off + 1) - 48 in
-    let d1 = r61_gb(b, off + 2) - 48 in
+  (len == 12 && buf_byte(b, off) == 80 && buf_byte(b, off + 3) == 58) ? (
+    let d0 = buf_byte(b, off + 1) - 48 in
+    let d1 = buf_byte(b, off + 2) - 48 in
     let idx = d0 * 10 + d1 in
     let st = r61_parse_u32_hex(b, off + 4) in
     (d0 >= 0 && d0 <= 9 && d1 >= 0 && d1 <= 9 && idx >= 0 && idx < 99 && st >= 0) ?
@@ -97,7 +97,7 @@ fn r61_strip_cr_step(acc:int, i:int, st:int) -> int =
 fn r61_scan_step(acc:int, i:int, st:int) -> int =
   let clen = r61_get64(st, 3) in
   let clean = r61_get64(st, 1) in
-  (i == clen || r61_gb(clean, i) == 10) ? (
+  (i == clen || buf_byte(clean, i) == 10) ? (
     let r = r61_check_line(clean, acc, i - acc) in
     let _m = r >= 0 ? ((r & 1) == 1 ? r61_sb(r61_get64(st, 2), r >> 1, 1) : r61_sb(r61_get64(st, 2), r >> 1, 2)) : 0 in
     i + 1 + (_m & 0)
@@ -126,7 +126,7 @@ fn r61_synth_step(acc:int, idx:int, st:int) -> int =
   let tamper_idx = r61_get64(st, 4) in
   let exp = r61_exp_status(idx) in
   let sv = (idx == tamper_idx) ? (exp == 31 ? 0 : 31) : exp in
-  let _0 = r61_sb(b, acc, 80) in
+  let _0 = buf_set_byte(b, acc, 80) in
   let o1 = idx < 10 ? (
     let _d = r61_sb(b, acc + 1, 48 + idx) in acc + 2 + (_d & 0)
   ) : (
@@ -134,12 +134,12 @@ fn r61_synth_step(acc:int, idx:int, st:int) -> int =
     let _d1 = r61_sb(b, acc + 2, 48 + (idx - (idx / 10) * 10)) in
     acc + 3 + ((_d0 + _d1) & 0)
   ) in
-  let _c = r61_sb(b, o1, 58) in
+  let _c = buf_set_byte(b, o1, 58) in
   let _h = r61_put_hex_digit(b, o1 + 1, 0) + r61_put_hex_digit(b, o1 + 2, 0) +
            r61_put_hex_digit(b, o1 + 3, 0) + r61_put_hex_digit(b, o1 + 4, 0) +
            r61_put_hex_digit(b, o1 + 5, 0) + r61_put_hex_digit(b, o1 + 6, 0) +
            r61_put_hex_digit(b, o1 + 7, sv >> 4) + r61_put_hex_digit(b, o1 + 8, sv) in
-  let _e = r61_sb(b, o1 + 9, 13) + r61_sb(b, o1 + 10, 13) + r61_sb(b, o1 + 11, 10) in
+  let _e = buf_set_byte(b, o1 + 9, 13) + buf_set_byte(b, o1 + 10, 13) + buf_set_byte(b, o1 + 11, 10) in
   o1 + 12 + ((_0 + _c + _h + _e) & 0);
 
 effect(fs_ro)
@@ -156,7 +156,7 @@ fn r61_write_ok(b:int) -> int =
            bslice_put_u32_le(b, 4, 1381970230) +
            bslice_put_u32_le(b, 8, 1162759765) +
            bslice_put_u32_le(b, 12, 1263492946) +
-           r61_sb(b, 16, 10) in
+           buf_set_byte(b, 16, 10) in
   17 + (_s & 0);
 
 /// Implements r61 base.
@@ -213,7 +213,7 @@ fn r61_mov32(b:int, off:int, rd:int, v:int) -> int =
 
 /// Implements r61 g16.
 fn r61_g16(b:int, off:int) -> int =
-  r61_gb(b, off) + (r61_gb(b, off + 1) << 8);
+  buf_byte(b, off) + (buf_byte(b, off + 1) << 8);
 
 /// Implements r61 g32.
 fn r61_g32(b:int, off:int) -> int =
@@ -228,12 +228,12 @@ fn r61_sum_insns_step(acc:int, p:int, src:int) -> int =
 
 /// Implements r61 check rsv step.
 fn r61_check_rsv_step(acc:int, i:int, src:int) -> int =
-  acc + (r61_gb(src, 42 + i) == 0 ? 0 : 1);
+  acc + (buf_byte(src, 42 + i) == 0 ? 0 : 1);
 
 /// Implements r61 validate gsbf.
 fn r61_validate_gsbf(src:int, n:int) -> int =
   n < 64 ? 0 :
-  (r61_gb(src, 0) != 71 || r61_gb(src, 1) != 83 || r61_gb(src, 2) != 66 || r61_gb(src, 3) != 70) ? 0 :
+  (buf_byte(src, 0) != 71 || buf_byte(src, 1) != 83 || buf_byte(src, 2) != 66 || buf_byte(src, 3) != 70) ? 0 :
   (r61_g16(src, 4) != 1 || r61_g16(src, 6) != 13 || r61_g32(src, 8) != 1) ? 0 :
   let total_bpf = r61_g32(src, 12) in
   let rsv_bad = iterate(r61_check_rsv_step, 22, 0, src) in
@@ -244,7 +244,7 @@ fn r61_validate_gsbf(src:int, n:int) -> int =
 fn r61_copy_bpf_byte(acc:int, i:int, st:int) -> int =
   let dst = r61_get64(st, 6) in
   let src = r61_get64(st, 0) in
-  let _w = r61_sb(dst, i, r61_gb(src, 64 + i)) in
+  let _w = r61_sb(dst, i, buf_byte(src, 64 + i)) in
   acc + (_w & 0);
 
 /// Implements r61 emit bpf step.
@@ -467,7 +467,7 @@ fn r61_emit_op_step(acc:int, i:int, b:int) -> int =
 /// Implements r61 patch done step.
 fn r61_patch_done_step(dst:int, i:int, b:int) -> int =
   let o = 2368 + i * 4 in
-  let src = r61_gb(b, o) + (r61_gb(b, o + 1) << 8) + (r61_gb(b, o + 2) << 16) + (r61_gb(b, o + 3) << 24) in
+  let src = buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24) in
   let _p = r61_patch_b(b, src, dst) in
   dst + (_p & 0);
 
@@ -479,9 +479,9 @@ fn r61_emit_str_hex(b:int) -> int =
            bslice_put_u32_le(b, 2124, 1717920867) in
   let _1 = bslice_put_u32_le(b, 2144, 1597060690) +
            bslice_put_u32_le(b, 2148, 1380013139) +
-           r61_sb(b, 2152, 84) + r61_sb(b, 2153, 33) + r61_sb(b, 2154, 10) in
+           buf_set_byte(b, 2152, 84) + buf_set_byte(b, 2153, 33) + buf_set_byte(b, 2154, 10) in
   let _2 = bslice_put_u32_le(b, 2176, 1768843567) +
-           r61_sb(b, 2180, 116) + r61_sb(b, 2181, 0) in
+           buf_set_byte(b, 2180, 116) + buf_set_byte(b, 2181, 0) in
   (_0 + _1 + _2) & 0;
 
 /// Implements r61 emit code head.
@@ -535,7 +535,7 @@ fn r61_emit_parent_and_exit(b:int, off:int) -> int =
   let o1 = r61_p32(b, o0, r61_mz(0, 0)) in
   let o2 = r61_p32(b, o1, r61_svc()) in
   let par = o2 in
-  let j_par = r61_gb(b, 2500) + (r61_gb(b, 2501) << 8) + (r61_gb(b, 2502) << 16) + (r61_gb(b, 2503) << 24) in
+  let j_par = buf_byte(b, 2500) + (buf_byte(b, 2501) << 8) + (buf_byte(b, 2502) << 16) + (buf_byte(b, 2503) << 24) in
   let _pp = r61_p32(b, j_par, r61_cbnz(0, (par - j_par) / 4)) in
   let o3 = r61_p32(b, par, r61_mz(8, 260)) in
   let o4 = r61_mov32(b, o3, 1, r61_base() + 2048) in
@@ -595,10 +595,10 @@ fn r61_emit_tail(b:int, off:int) -> int =
   let o7 = r61_p32(b, o6, r61_mz(0, 1)) in
   let o8 = r61_p32(b, o7, r61_svc()) in
   let o9 = r61_p32(b, o8, r61_add_i(19, 19, 1)) in
-  let lh = r61_gb(b, 2504) + (r61_gb(b, 2505) << 8) + (r61_gb(b, 2506) << 16) + (r61_gb(b, 2507) << 24) in
+  let lh = buf_byte(b, 2504) + (buf_byte(b, 2505) << 8) + (buf_byte(b, 2506) << 16) + (buf_byte(b, 2507) << 24) in
   let o10 = r61_p32(b, o9, r61_b((lh - o9) / 4)) in
   let end_prog = o10 in
-  let j_end = r61_gb(b, 2496) + (r61_gb(b, 2497) << 8) + (r61_gb(b, 2498) << 16) + (r61_gb(b, 2499) << 24) in
+  let j_end = buf_byte(b, 2496) + (buf_byte(b, 2497) << 8) + (buf_byte(b, 2498) << 16) + (buf_byte(b, 2499) << 24) in
   let _pe = r61_patch_bcond(b, j_end, 10, end_prog) in
   let o11 = r61_p32(b, end_prog, r61_mz(8, 142)) in
   let o12 = r61_mov32(b, o11, 0, 4276215469) in
@@ -613,13 +613,13 @@ fn r61_emit_tail(b:int, off:int) -> int =
 
 /// Implements r61 zero all.
 fn r61_zero_all(acc:int, i:int, b:int) -> int =
-  let _w = r61_sb(b, i, 0) in acc + (_w & 0);
+  let _w = buf_set_byte(b, i, 0) in acc + (_w & 0);
 
 /// Implements r61 emit init elf.
 fn r61_emit_init_elf(b:int, st:int) -> int =
   let _z = iterate(r61_zero_all, 16384, 0, b) in
   let _eh = bslice_put_u32_le(b, 0, 1179403647) +
-            r61_sb(b, 4, 2) + r61_sb(b, 5, 1) + r61_sb(b, 6, 1) +
+            buf_set_byte(b, 4, 2) + buf_set_byte(b, 5, 1) + buf_set_byte(b, 6, 1) +
             r61_p16(b, 16, 2) + r61_p16(b, 18, 183) + r61_p32(b, 20, 1) +
             r61_p64(b, 24, r61_base() + 256) + r61_p64(b, 32, 64) +
             r61_p16(b, 52, 64) + r61_p16(b, 54, 56) + r61_p16(b, 56, 1) in
@@ -654,8 +654,8 @@ fn r61_put_hex8(b:int, off:int, v:int) -> int =
 
 /// Implements r61 put cpio hdr.
 fn r61_put_cpio_hdr(b:int, off:int, ino:int, mode:int, fsz:int, nsz:int) -> int =
-  let _m = r61_sb(b, off, 48) + r61_sb(b, off + 1, 55) + r61_sb(b, off + 2, 48) +
-           r61_sb(b, off + 3, 55) + r61_sb(b, off + 4, 48) + r61_sb(b, off + 5, 49) in
+  let _m = buf_set_byte(b, off, 48) + buf_set_byte(b, off + 1, 55) + buf_set_byte(b, off + 2, 48) +
+           buf_set_byte(b, off + 3, 55) + buf_set_byte(b, off + 4, 48) + buf_set_byte(b, off + 5, 49) in
   let o1 = r61_put_hex8(b, off + 6, ino) in
   let o2 = r61_put_hex8(b, o1, mode) in
   let o3 = r61_put_hex8(b, o2, 0) in
@@ -673,8 +673,8 @@ fn r61_put_cpio_hdr(b:int, off:int, ino:int, mode:int, fsz:int, nsz:int) -> int 
 /// Implements r61 emit init cpio.
 fn r61_emit_init_cpio(b:int, st:int) -> int =
   let h0 = r61_put_cpio_hdr(b, 0, 1, 33261, 16384, 5) in
-  let _n0 = r61_sb(b, h0, 105) + r61_sb(b, h0 + 1, 110) + r61_sb(b, h0 + 2, 105) +
-            r61_sb(b, h0 + 3, 116) + r61_sb(b, h0 + 4, 0) + r61_sb(b, h0 + 5, 0) in
+  let _n0 = buf_set_byte(b, h0, 105) + buf_set_byte(b, h0 + 1, 110) + buf_set_byte(b, h0 + 2, 105) +
+            buf_set_byte(b, h0 + 3, 116) + buf_set_byte(b, h0 + 4, 0) + buf_set_byte(b, h0 + 5, 0) in
   let elf_sz = r61_emit_init_elf(b + 116, st) in
   let h1 = r61_put_cpio_hdr(b, 16500, 0, 0, 0, 11) in
   let _n1 = buf_set_u64(b, h1, 2401057745290744404) + buf_set_u64(b, h1 + 6, 555819346) in
