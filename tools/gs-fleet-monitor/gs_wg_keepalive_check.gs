@@ -1693,11 +1693,278 @@ fn sc_match_arg1_is_sc() -> int =
   let n = sc_argv_copy(1, b) in
   sc_is_sc_flag(b, n);
 
+// =========================================================================
+// Pure-GS zero-libc --control-plane-gate (server-storage-control-plane-guard
+// preflight, 1440x/day). Read-only checks:
+//   1. Lease file (/run/server-storage-gc/control-plane-pause.json) via
+//      openat(AT_FDCWD, path, O_RDONLY|O_NOFOLLOW|O_CLOEXEC, 0)
+//   2. Runtime slice override dir (/run/systemd/system.control/server-storage-gc.slice.d)
+//      via openat(AT_FDCWD, path, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC, 0)
+//      + getdents64 (reuses wgk_sg_scan_dents)
+//
+// Return codes:
+//   0  clean_no_lease_no_overrides (or --dry-run)
+//   2  unsafe symlink / open failure
+//   3  getdents64 / scan failure
+//   64 bad_args (strict NUL-terminated CLI parser)
+//   75 lease_present_needs_python | slice_override_present_needs_python
+// =========================================================================
+
+/// Match literal "--control-plane-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cp_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 111 &&
+   (cli_argv_byte(idx, 4) & 255) == 110 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 114 &&
+   (cli_argv_byte(idx, 7) & 255) == 111 &&
+   (cli_argv_byte(idx, 8) & 255) == 108 &&
+   (cli_argv_byte(idx, 9) & 255) == 45 &&
+   (cli_argv_byte(idx, 10) & 255) == 112 &&
+   (cli_argv_byte(idx, 11) & 255) == 108 &&
+   (cli_argv_byte(idx, 12) & 255) == 97 &&
+   (cli_argv_byte(idx, 13) & 255) == 110 &&
+   (cli_argv_byte(idx, 14) & 255) == 101 &&
+   (cli_argv_byte(idx, 15) & 255) == 45 &&
+   (cli_argv_byte(idx, 16) & 255) == 103 &&
+   (cli_argv_byte(idx, 17) & 255) == 97 &&
+   (cli_argv_byte(idx, 18) & 255) == 116 &&
+   (cli_argv_byte(idx, 19) & 255) == 101 &&
+   (cli_argv_byte(idx, 20) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--control-plane-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cp_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 111 &&
+   (cli_argv_byte(idx, 4) & 255) == 110 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 114 &&
+   (cli_argv_byte(idx, 7) & 255) == 111 &&
+   (cli_argv_byte(idx, 8) & 255) == 108 &&
+   (cli_argv_byte(idx, 9) & 255) == 45 &&
+   (cli_argv_byte(idx, 10) & 255) == 112 &&
+   (cli_argv_byte(idx, 11) & 255) == 108 &&
+   (cli_argv_byte(idx, 12) & 255) == 97 &&
+   (cli_argv_byte(idx, 13) & 255) == 110 &&
+   (cli_argv_byte(idx, 14) & 255) == 101 &&
+   (cli_argv_byte(idx, 15) & 255) == 45 &&
+   (cli_argv_byte(idx, 16) & 255) == 103 &&
+   (cli_argv_byte(idx, 17) & 255) == 97 &&
+   (cli_argv_byte(idx, 18) & 255) == 116 &&
+   (cli_argv_byte(idx, 19) & 255) == 101 &&
+   (cli_argv_byte(idx, 20) & 255) == 45 &&
+   (cli_argv_byte(idx, 21) & 255) == 115 &&
+   (cli_argv_byte(idx, 22) & 255) == 101 &&
+   (cli_argv_byte(idx, 23) & 255) == 108 &&
+   (cli_argv_byte(idx, 24) & 255) == 102 &&
+   (cli_argv_byte(idx, 25) & 255) == 116 &&
+   (cli_argv_byte(idx, 26) & 255) == 101 &&
+   (cli_argv_byte(idx, 27) & 255) == 115 &&
+   (cli_argv_byte(idx, 28) & 255) == 116 &&
+   (cli_argv_byte(idx, 29) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--lease" at argv[idx] (strict NUL-terminated).
+fn wgk_is_lease_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 108 &&
+   (cli_argv_byte(idx, 3) & 255) == 101 &&
+   (cli_argv_byte(idx, 4) & 255) == 97 &&
+   (cli_argv_byte(idx, 5) & 255) == 115 &&
+   (cli_argv_byte(idx, 6) & 255) == 101 &&
+   (cli_argv_byte(idx, 7) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--slice-dir" at argv[idx] (strict NUL-terminated).
+fn wgk_is_slice_dir_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 108 &&
+   (cli_argv_byte(idx, 4) & 255) == 105 &&
+   (cli_argv_byte(idx, 5) & 255) == 99 &&
+   (cli_argv_byte(idx, 6) & 255) == 101 &&
+   (cli_argv_byte(idx, 7) & 255) == 45 &&
+   (cli_argv_byte(idx, 8) & 255) == 100 &&
+   (cli_argv_byte(idx, 9) & 255) == 105 &&
+   (cli_argv_byte(idx, 10) & 255) == 114 &&
+   (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Write default lease path "/run/server-storage-gc/control-plane-pause.json\0" (47 bytes).
+effect(mmap) fn wgk_write_default_lease(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
+  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
+  let _3 = wgk_sb(dst, 12, 115) + wgk_sb(dst, 13, 116) + wgk_sb(dst, 14, 111) + wgk_sb(dst, 15, 114) in
+  let _4 = wgk_sb(dst, 16, 97) + wgk_sb(dst, 17, 103) + wgk_sb(dst, 18, 101) + wgk_sb(dst, 19, 45) in
+  let _5 = wgk_sb(dst, 20, 103) + wgk_sb(dst, 21, 99) + wgk_sb(dst, 22, 47) + wgk_sb(dst, 23, 99) in
+  let _6 = wgk_sb(dst, 24, 111) + wgk_sb(dst, 25, 110) + wgk_sb(dst, 26, 116) + wgk_sb(dst, 27, 114) in
+  let _7 = wgk_sb(dst, 28, 111) + wgk_sb(dst, 29, 108) + wgk_sb(dst, 30, 45) + wgk_sb(dst, 31, 112) in
+  let _8 = wgk_sb(dst, 32, 108) + wgk_sb(dst, 33, 97) + wgk_sb(dst, 34, 110) + wgk_sb(dst, 35, 101) in
+  let _9 = wgk_sb(dst, 36, 45) + wgk_sb(dst, 37, 112) + wgk_sb(dst, 38, 97) + wgk_sb(dst, 39, 117) in
+  let _a = wgk_sb(dst, 40, 115) + wgk_sb(dst, 41, 101) + wgk_sb(dst, 42, 46) + wgk_sb(dst, 43, 106) in
+  let _b = wgk_sb(dst, 44, 115) + wgk_sb(dst, 45, 111) + wgk_sb(dst, 46, 110) + wgk_sb(dst, 47, 0) in
+  47 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+
+/// Write default slice dir "/run/systemd/system.control/server-storage-gc.slice.d\0" (53 bytes).
+effect(mmap) fn wgk_write_default_slice_dir(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 115) in
+  let _2 = wgk_sb(dst, 8, 116) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 109) + wgk_sb(dst, 11, 100) in
+  let _3 = wgk_sb(dst, 12, 47) + wgk_sb(dst, 13, 115) + wgk_sb(dst, 14, 121) + wgk_sb(dst, 15, 115) in
+  let _4 = wgk_sb(dst, 16, 116) + wgk_sb(dst, 17, 101) + wgk_sb(dst, 18, 109) + wgk_sb(dst, 19, 46) in
+  let _5 = wgk_sb(dst, 20, 99) + wgk_sb(dst, 21, 111) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 116) in
+  let _6 = wgk_sb(dst, 24, 114) + wgk_sb(dst, 25, 111) + wgk_sb(dst, 26, 108) + wgk_sb(dst, 27, 47) in
+  let _7 = wgk_sb(dst, 28, 115) + wgk_sb(dst, 29, 101) + wgk_sb(dst, 30, 114) + wgk_sb(dst, 31, 118) in
+  let _8 = wgk_sb(dst, 32, 101) + wgk_sb(dst, 33, 114) + wgk_sb(dst, 34, 45) + wgk_sb(dst, 35, 115) in
+  let _9 = wgk_sb(dst, 36, 116) + wgk_sb(dst, 37, 111) + wgk_sb(dst, 38, 114) + wgk_sb(dst, 39, 97) in
+  let _a = wgk_sb(dst, 40, 103) + wgk_sb(dst, 41, 101) + wgk_sb(dst, 42, 45) + wgk_sb(dst, 43, 103) in
+  let _b = wgk_sb(dst, 44, 99) + wgk_sb(dst, 45, 46) + wgk_sb(dst, 46, 115) + wgk_sb(dst, 47, 108) in
+  let _c = wgk_sb(dst, 48, 105) + wgk_sb(dst, 49, 99) + wgk_sb(dst, 50, 101) + wgk_sb(dst, 51, 46) in
+  let _d = wgk_sb(dst, 52, 100) + wgk_sb(dst, 53, 0) in
+  53 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0);
+
+/// Pure classifier for control-plane lease openat rc.
+fn wgk_cp_classify_lease_fd(fd: int) -> int =
+  (fd >= 0) ? 75 : ((fd == (0 - 2)) ? 0 : 2);
+
+/// Pure classifier for control-plane slice dir openat rc.
+fn wgk_cp_classify_slice_fd(fd: int) -> int =
+  (fd >= 0) ? 1 : ((fd == (0 - 2)) ? 0 : 2);
+
+/// Run 6 deterministic self-tests for --control-plane-gate.
+effect(fs_rw) fn wgk_run_cp_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let l_len = wgk_write_default_lease(b) in
+  let s_len = wgk_write_default_slice_dir(b + 512) in
+  let t1 = (l_len == 47 && wgk_ub(b, 0) == 47 && wgk_ub(b, 46) == 110 && wgk_ub(b, 47) == 0) ? 1 : 0 in
+  let t2 = (s_len == 53 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 52) == 100 && wgk_ub(b + 512, 53) == 0) ? 1 : 0 in
+  let t3 = (wgk_cp_classify_lease_fd(3) == 75) ? 1 : 0 in
+  let t4 = (wgk_cp_classify_lease_fd(0 - 2) == 0 && wgk_cp_classify_lease_fd(0 - 40) == 2) ? 1 : 0 in
+  let t5 = (wgk_cp_classify_slice_fd(4) == 1 && wgk_cp_classify_slice_fd(0 - 2) == 0) ? 1 : 0 in
+  let t6 = (wgk_cp_classify_slice_fd(0 - 40) == 2 && wgk_cp_classify_slice_fd(0 - 20) == 2) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_CONTROL_PLANE_GATE_SELFTEST=PASS 6/6\n", 40) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CONTROL_PLANE_GATE_SELFTEST=FAIL\n", 36) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Check runtime slice override dir after lease check passed.
+effect(fs_rw) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
+  let fd = sys_openat(0 - 100, slicep, 720896, 0) in
+  let cls = wgk_cp_classify_slice_fd(fd) in
+  (cls == 0) ? (
+    let o = sys_write(1, "status=ok executed=false reason=clean_no_lease_no_overrides\n", 60) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    (cls == 2) ? (
+      let o = sys_write(2, "status=error reason=slice_open_failed\n", 38) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let _st0 = wgk_s32(st, 64, 0) in
+      let _st1 = wgk_s32(st, 68, 0) in
+      let _w = while (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) {
+        let n = sys_getdents64(fd, dents, 4096) in
+        (n < 0) ? wgk_s32(st, 68, 1) : (
+          (n == 0) ? wgk_s32(st, 64, 1) : (
+            let r = wgk_sg_scan_dents(dents, st, n) in
+            (r == 1) ? wgk_s32(st, 64, 2) : (
+              (r < 0) ? wgk_s32(st, 68, 1) : 0
+            )
+          )
+        )
+      } in
+      let _cl = sys_close(fd + ((_st0 + _st1 + _w) & 0)) in
+      let err = wgk_g32(st, 68) in
+      let done = wgk_g32(st, 64) in
+      (err != 0) ? (
+        let o = sys_write(2, "status=error reason=slice_scan_failed\n", 38) in
+        sys_exit(3 + ((o + _cl) & 0))
+      ) : (
+        (done == 2) ? (
+          (dry == 1) ? (
+            let o = sys_write(1, "status=ok executed=false reason=would_clear_slice_override\n", 59) in
+            sys_exit(0 + ((o + _cl) & 0))
+          ) : (
+            let o = sys_write(1, "status=ok executed=false reason=slice_override_present_needs_python\n", 68) in
+            sys_exit(75 + ((o + _cl) & 0))
+          )
+        ) : (
+          let o = sys_write(1, "status=ok executed=false reason=clean_no_lease_no_overrides\n", 60) in
+          sys_exit(0 + ((o + _cl) & 0))
+        )
+      )
+    )
+  );
+
+/// Execute --control-plane-gate check on NUL-terminated leasep and slicep.
+effect(fs_rw) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 0 | 131072 | 524288 = 655360
+  let lfd = sys_openat(0 - 100, leasep, 655360, 0) in
+  let lcls = wgk_cp_classify_lease_fd(lfd) in
+  (lcls == 75) ? (
+    let _cl = sys_close(lfd) in
+    (dry == 1) ? (
+      let o = sys_write(1, "status=ok executed=false reason=would_check_lease\n", 50) in
+      sys_exit(0 + ((o + _cl) & 0))
+    ) : (
+      let o = sys_write(1, "status=ok executed=false reason=lease_present_needs_python\n", 59) in
+      sys_exit(75 + ((o + _cl) & 0))
+    )
+  ) : (
+    (lcls == 2) ? (
+      let o = sys_write(2, "status=error reason=lease_open_failed\n", 38) in
+      sys_exit(2 + (o & 0))
+    ) : wgk_cp_check_slice_dir(slicep, dents, st, dry)
+  );
+
+/// Parse strict CLI flags for --control-plane-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_cp_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let leasep = b in
+  let slicep = b + 512 in
+  let dents = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_lease(leasep) in
+  let _d1 = wgk_write_default_slice_dir(slicep) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_lease_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(leasep, st, i + 1) in
+        (cp > 0 && wgk_ub(leasep, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 144, 1)
+      ) : (
+        (wgk_is_slice_dir_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(slicep, st, i + 1) in
+          (cp > 0 && wgk_ub(slicep, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 144, 1)
+        ) : wgk_s32(st, 144, 1)
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 144) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_cp_exec(leasep, slicep, dents, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest]\n", 211) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest]\n", 307) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -1706,4 +1973,6 @@ effect(fs_rw) fn main() -> int =
   (sc_match_arg1_is_selftest() == 1) ? (ac == 2 ? sc_selftest() : sc_emit_bad_args()) :
   (sc_match_arg1_is_sc() == 1) ? sc_cli(ac) :
   (ac >= 2 && wgk_is_salvage_gate(1) == 1) ? wgk_run_salvage_gate(ac) :
+  (ac == 2 && wgk_is_cp_selftest(1) == 1) ? wgk_run_cp_selftest() :
+  (ac >= 2 && wgk_is_cp_gate(1) == 1) ? wgk_run_cp_gate(ac) :
   wgk_emit_invalid();
