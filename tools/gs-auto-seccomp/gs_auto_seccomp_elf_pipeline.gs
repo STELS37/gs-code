@@ -134,11 +134,8 @@ fn bpf_insn_count(mask:int, arch:int) -> int =
 
 /// Stores insn.
 fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
-  let s = pb(b, off, code) + pb(b, off + 1, code >> 8) +
-          pb(b, off + 2, jt) + pb(b, off + 3, jf) +
-          pb(b, off + 4, k) + pb(b, off + 5, k >> 8) +
-          pb(b, off + 6, k >> 16) + pb(b, off + 7, k >> 24) in
-  s >= 0 ? off + 8 : off + 8;
+  let w = (code & 65535) | ((jt & 255) << 16) | ((jf & 255) << 24) | ((k & 4294967295) << 32) in
+  off + 8 + (buf_set_u64(b, off, w) & 0);
 
 /// Stores allow.
 fn put_allow(b:int, off:int, nr:int) -> int =

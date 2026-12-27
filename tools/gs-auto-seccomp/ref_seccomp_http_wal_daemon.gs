@@ -25,13 +25,8 @@ fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =
 effect(write)
 /// Write the JSON OK status response payload into buffer b.
 fn emit_json_ok(b:int) -> int =
-  let s = buf_set_byte(b, 0, 123) + buf_set_byte(b, 1, 34) + buf_set_byte(b, 2, 111) +
-          buf_set_byte(b, 3, 107) + buf_set_byte(b, 4, 34) + buf_set_byte(b, 5, 58) +
-          buf_set_byte(b, 6, 49) + buf_set_byte(b, 7, 44) + buf_set_byte(b, 8, 34) +
-          buf_set_byte(b, 9, 115) + buf_set_byte(b, 10, 101) + buf_set_byte(b, 11, 113) +
-          buf_set_byte(b, 12, 34) + buf_set_byte(b, 13, 58) + buf_set_byte(b, 14, 50) +
-          buf_set_byte(b, 15, 125) + buf_set_byte(b, 16, 10) in
-  s >= 0 ? (fx_write(1, b, 17) == 17 ? 0 : 1) : 1;
+  let s = (buf_set_u64(b, 0, 3184390331033395835) + buf_set_u64(b, 8, 9021336923182297890) + buf_set_byte(b, 16, 10)) & 0 in
+  fx_write(1, b + s, 17) == 17 ? 0 : 1;
 
 effect(mmap, write)
 /// Entry point for the reference seccomp HTTP WAL daemon check.

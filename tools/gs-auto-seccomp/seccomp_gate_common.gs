@@ -24,5 +24,4 @@ effect(fs_ro, mmap) fn rd_s(off:int, i:int, b:int) -> int =
   );
 /// Return 1 if buffer begins with a valid cBPF gate header.
 effect(mmap) fn hdr_ok(b:int) -> int =
-  (ub(b, 0) == 83 && ub(b, 1) == 67 && ub(b, 2) == 65 && ub(b, 3) == 78 &&
-   ub(b, 4) == 95 && ub(b, 5) == 79 && ub(b, 6) == 75 && ub(b, 7) == 10) ? 1 : 0;
+  buf_u64(b, 0) == 741773834385965907 ? 1 : 0;
