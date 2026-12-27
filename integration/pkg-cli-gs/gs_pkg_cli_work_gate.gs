@@ -36,6 +36,7 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 //   c + 640 .. 895 : W[0..63]
 
 effect(mmap)
+/// Initializes p0.
 fn init_p0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 0, 8386109769549901417) in
   let w1 = bslice_put_u64_le_ret(w0, 8, 3271701783884230505) in
@@ -60,6 +61,7 @@ fn init_p0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p1.
 fn init_p1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 160, 6864968314219615047) in
   let w1 = bslice_put_u64_le_ret(w0, 168, 5928228362266693443) in
@@ -83,6 +85,7 @@ fn init_p1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18;
 
 effect(mmap)
+/// Initializes p2.
 fn init_p2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 320, 8227906586399765295) in
   let w1 = bslice_put_u64_le_ret(w0, 328, 126956639712869) in
@@ -107,6 +110,7 @@ fn init_p2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p3.
 fn init_p3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 480, 6877954509372224559) in
   let w1 = bslice_put_u64_le_ret(w0, 488, 8391162081212594032) in
@@ -131,6 +135,7 @@ fn init_p3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p4.
 fn init_p4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 640, 7957705966470063463) in
   let w1 = bslice_put_u64_le_ret(w0, 656, 6877954509372224559) in
@@ -154,6 +159,7 @@ fn init_p4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18;
 
 effect(mmap)
+/// Initializes p5.
 fn init_p5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 800, 7009963262660011378) in
   let w1 = bslice_put_u64_le_ret(w0, 808, 3617008573317539955) in
@@ -178,6 +184,7 @@ fn init_p5(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p6.
 fn init_p6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 960, 3544668469065756977) in
   let w1 = bslice_put_u64_le_ret(w0, 968, 538970304817) in
@@ -202,6 +209,7 @@ fn init_p6(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p7.
 fn init_p7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1120, 7089336938131497530) in
   let w1 = bslice_put_u64_le_ret(w0, 1128, 7089336938131513954) in
@@ -226,6 +234,7 @@ fn init_p7(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p8.
 fn init_p8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1280, 7089336938131513954) in
   let w1 = bslice_put_u64_le_ret(w0, 1288, 7089336938131513954) in
@@ -250,6 +259,7 @@ fn init_p8(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p9.
 fn init_p9(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1440, 3617008641903833650) in
   let w1 = bslice_put_u64_le_ret(w0, 1448, 3205756108743520818) in
@@ -274,6 +284,7 @@ fn init_p9(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p10.
 fn init_p10(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1600, 8245918730096356386) in
   let w1 = bslice_put_u64_le_ret(w0, 1608, 2466321577946466404) in
@@ -298,6 +309,7 @@ fn init_p10(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p11.
 fn init_p11(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1760, 2478496513184985890) in
   let w1 = bslice_put_u64_le_ret(w0, 1768, 2965732644100645434) in
@@ -322,6 +334,7 @@ fn init_p11(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p12.
 fn init_p12(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 1920, 7089336938131513954) in
   let w1 = bslice_put_u64_le_ret(w0, 1928, 7089336938131513954) in
@@ -346,6 +359,7 @@ fn init_p12(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p13.
 fn init_p13(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2080, 3617008641903833650) in
   let w1 = bslice_put_u64_le_ret(w0, 2088, 3617008641903833650) in
@@ -370,6 +384,7 @@ fn init_p13(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p14.
 fn init_p14(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2240, 2466321577946466404) in
   let w1 = bslice_put_u64_le_ret(w0, 2248, 7161677110969590627) in
@@ -394,6 +409,7 @@ fn init_p14(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p15.
 fn init_p15(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2400, 9670454452380745) in
   let w1 = bslice_put_u64_le_ret(w0, 2408, 7599372962108300578) in
@@ -418,6 +434,7 @@ fn init_p15(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p16.
 fn init_p16(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2560, 7161677110969590627) in
   let w1 = bslice_put_u64_le_ret(w0, 2568, 7161677110969590627) in
@@ -442,6 +459,7 @@ fn init_p16(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p17.
 fn init_p17(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2720, 7016996765293437281) in
   let w1 = bslice_put_u64_le_ret(w0, 2728, 7016996765293437281) in
@@ -466,6 +484,7 @@ fn init_p17(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p18.
 fn init_p18(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 2880, 7598819836007117602) in
   let w1 = bslice_put_u64_le_ret(w0, 2888, 2466321577946466403) in
@@ -490,6 +509,7 @@ fn init_p18(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p19.
 fn init_p19(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3040, 8315173668810533922) in
   let w1 = bslice_put_u64_le_ret(w0, 3048, 3617008573317542761) in
@@ -514,6 +534,7 @@ fn init_p19(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p20.
 fn init_p20(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3200, 7307502048463957085) in
   let w1 = bslice_put_u64_le_ret(w0, 3208, 7306283603558943095) in
@@ -538,6 +559,7 @@ fn init_p20(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p21.
 fn init_p21(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3360, 7089336938131513954) in
   let w1 = bslice_put_u64_le_ret(w0, 3368, 7089336938131513954) in
@@ -562,6 +584,7 @@ fn init_p21(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p22.
 fn init_p22(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3520, 3617008641903833650) in
   let w1 = bslice_put_u64_le_ret(w0, 3528, 3617008641903833650) in
@@ -586,6 +609,7 @@ fn init_p22(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p23.
 fn init_p23(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3680, 3544668469065756977) in
   let w1 = bslice_put_u64_le_ret(w0, 3688, 3544668469065756977) in
@@ -610,6 +634,7 @@ fn init_p23(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p24.
 fn init_p24(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 3840, 7161677110969590627) in
   let w1 = bslice_put_u64_le_ret(w0, 3848, 7161677110969590627) in
@@ -634,6 +659,7 @@ fn init_p24(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p25.
 fn init_p25(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 4000, 7016996765293437281) in
   let w1 = bslice_put_u64_le_ret(w0, 4008, 7016996765293437281) in
@@ -658,6 +684,7 @@ fn init_p25(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p26.
 fn init_p26(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 4160, 7020378939309433393) in
   let w1 = bslice_put_u64_le_ret(w0, 4168, 7526466365799625838) in
@@ -682,6 +709,7 @@ fn init_p26(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes p27.
 fn init_p27(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 4320, 6866102959148059472) in
   let w1 = bslice_put_u64_le_ret(w0, 4328, 6071212247283289943) in
@@ -690,6 +718,7 @@ fn init_p27(b:int) -> int =
   w0 + w1 + w2 + w3;
 
 effect(mmap)
+/// Initializes p28.
 fn init_p28(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 4400, 6877954509372224559) in
   let w1 = bslice_put_u64_le_ret(w0, 4408, 3344323372357482352) in
@@ -702,6 +731,7 @@ fn init_p28(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
 
 effect(mmap)
+/// Initializes p29.
 fn init_p29(b:int) -> int =
   let q0 = bslice_put_u64_le_ret(b, 4464, 8028075772644649325) in
   let q1 = bslice_put_u64_le_ret(q0, 4472, 8747795266263199086) in
@@ -735,6 +765,7 @@ fn init_p29(b:int) -> int =
   q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28;
 
 effect(mmap)
+/// Initializes pool.
 fn init_pool(b:int) -> int =
   let p0 = init_p0(b) in
   let p1 = init_p1(b) in
@@ -771,12 +802,14 @@ fn init_pool(b:int) -> int =
 
 // --- Helpers ---
 effect(mmap)
+/// Implements step cp.
 fn step_cp(b:int, i:int) -> int =
   let v = buf_byte(b, bslice_get_u64_le(b, 85280) + i) in
   let _w = buf_set_byte(b, bslice_get_u64_le(b, 85288) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
+/// Implements cp bytes.
 fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b : (
     let z0 = bslice_put_u64_le_ret(b, 85280, src) in
@@ -785,10 +818,12 @@ fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
   );
 
 effect(mmap)
+/// Implements step eq.
 fn step_eq(b:int, i:int) -> int =
   buf_byte(b, bslice_get_u64_le(b, 85280) + i) == buf_byte(b, bslice_get_u64_le(b, 85288) + i) ? b : bslice_put_u64_le_ret(b, 85296, 0);
 
 effect(mmap)
+/// Implements bytes eq.
 fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 85280, a) in
   let z1 = bslice_put_u64_le_ret(z0, 85288, c) in
@@ -797,6 +832,7 @@ fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   bslice_get_u64_le(z3, 85296);
 
 effect(mmap)
+/// Implements step contains.
 fn step_contains(b:int, i:int) -> int =
   bslice_get_u64_le(b, 85392) != 0 ? b : (
     let hay = bslice_get_u64_le(b, 85360) in
@@ -809,6 +845,7 @@ fn step_contains(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Implements w32 pkg cli wo 8 buf contains.
 fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 85360, hay) in
   let z1 = bslice_put_u64_le_ret(z0, 85368, hl) in
@@ -819,6 +856,7 @@ fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int 
   bslice_get_u64_le(z5, 85392);
 
 effect(mmap)
+/// Implements buf contains big.
 fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 85360, hay) in
   let z1 = bslice_put_u64_le_ret(z0, 85368, hl) in
@@ -829,6 +867,7 @@ fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   bslice_get_u64_le(z5, 85392);
 
 effect(openat, write, close)
+/// Writes file.
 fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
   let fd = fx_open_w(b + path_off) in
   fd < 0 ? 0 : (
@@ -838,6 +877,7 @@ fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
   );
 
 effect(openat, read, close)
+/// Reads out.
 fn read_out(b:int) -> int =
   let fd = fx_open_r(b + 480) in
   fd < 0 ? (0 - 1) : (
@@ -847,6 +887,7 @@ fn read_out(b:int) -> int =
   );
 
 effect(mmap)
+/// Implements sha256 domain.
 fn sha256_domain(b:int, tag:int, rev:int, req_off:int, req_len:int, dst_off:int) -> int =
   let c = b + 83200 in
   let h0 = bslice_put_u64_le_ret(b, 84224, tag) in
@@ -858,6 +899,7 @@ fn sha256_domain(b:int, tag:int, rev:int, req_off:int, req_len:int, dst_off:int)
   cp_bytes(h1 + (_f & 0), dst_off, 83440, 64);
 
 effect(mmap)
+/// Implements sha256 raw.
 fn sha256_raw(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let c = b + 83200 in
   let _i = s256_init(c) in
@@ -866,6 +908,7 @@ fn sha256_raw(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   cp_bytes(b + (_f & 0), dst_off, 83440, 64);
 
 effect(mmap, openat, close, proc, exit_group)
+/// Runs mv.
 fn run_mv(b:int, full:int) -> int =
   let a0 = bslice_put_u64_le_ret(b, 81920, b + 4400) in
   let a1 = bslice_put_u64_le_ret(a0, 81928, b + 4464) in
@@ -893,6 +936,7 @@ fn run_mv(b:int, full:int) -> int =
   );
 
 effect(mmap, openat, write, close)
+/// Writes gsobj01.
 fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 65536, 3544414555399148359) in
   let z1 = bslice_put_u64_le_ret(z0, 65544, rev) in
@@ -906,6 +950,7 @@ fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> in
   write_file(z8, path_off, 65536, 56 + meta_len);
 
 effect(mmap, openat, close, proc, exit_group)
+/// Implements w32 pkg cli wo 8 run child.
 fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int) -> int =
   let a0 = bslice_put_u64_le_ret(b, 81920, b + 4400) in
   let a1 = bslice_put_u64_le_ret(a0, 81928, b + 40) in
@@ -933,6 +978,7 @@ fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int
   );
 
 effect(write, exit_group)
+/// Reports failure for step.
 fn fail_step(b:int, step:int) -> int =
   let w1 = fx_write(2, b + 4320, 28) in
   let d = buf_set_byte(b + (w1 & 0), 85320, 48 + (step / 10)) in
@@ -942,9 +988,11 @@ fn fail_step(b:int, step:int) -> int =
   fx_exit(w2 >= 0 ? 1 : 1);
 
 // Pure owner_lock TTL & depends_on 3-node DAG cycle checks
+/// Implements lock ok.
 fn lock_ok(owner_eq:int, now_s:int, exp_s:int) -> int =
   (owner_eq == 1 && now_s < exp_s) ? 1 : 0;
 
+/// Validates dag and ttl.
 fn check_dag_and_ttl(dummy:int) -> int =
   let l1 = lock_ok(1, 150, 200) == 1 ? 1 : 0 in
   let l2 = lock_ok(1, 150, 100) == 0 ? 1 : 0 in
@@ -956,6 +1004,7 @@ fn check_dag_and_ttl(dummy:int) -> int =
   (l1 + l2 + l3 + d_ok) == 4 ? 1 : 0;
 
 effect(mmap)
+/// Initializes cn 0.
 fn init_cn_0(b:int) -> int =
   let k0 = bslice_put_u64_le_ret(b, 700000, 7310601558543463778) in
   let k1 = bslice_put_u64_le_ret(k0, 700008, 2983184430646714920) in
@@ -981,6 +1030,7 @@ fn init_cn_0(b:int) -> int =
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20;
 
 effect(mmap)
+/// Initializes cn 1.
 fn init_cn_1(b:int) -> int =
   let k0 = bslice_put_u64_le_ret(b, 700168, 4548688538668638318) in
   let k1 = bslice_put_u64_le_ret(k0, 700176, 975188000) in
@@ -1017,6 +1067,7 @@ fn init_cn_1(b:int) -> int =
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20 + k21 + k22 + k23 + k24 + k25 + k26 + k27 + k28 + k29 + k30 + k31;
 
 effect(mmap)
+/// Initializes cn 2.
 fn init_cn_2(b:int) -> int =
   let k0 = bslice_put_u64_le_ret(b, 700424, 7310575179022492022) in
   let k1 = bslice_put_u64_le_ret(k0, 700432, 7092992866052696671) in
@@ -1060,6 +1111,7 @@ fn init_cn_2(b:int) -> int =
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20 + k21 + k22 + k23 + k24 + k25 + k26 + k27 + k28 + k29 + k30 + k31 + k32 + k33 + k34 + k35 + k36 + k37 + k38;
 
 effect(mmap)
+/// Initializes cn 3.
 fn init_cn_3(b:int) -> int =
   let k0 = bslice_put_u64_le_ret(b, 700736, 8241436020876470568) in
   let k1 = bslice_put_u64_le_ret(k0, 700744, 7073026838426120549) in
@@ -1111,6 +1163,7 @@ fn init_cn_3(b:int) -> int =
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20 + k21 + k22 + k23 + k24 + k25 + k26 + k27 + k28 + k29 + k30 + k31 + k32 + k33 + k34 + k35 + k36 + k37 + k38 + k39 + k40 + k41 + k42 + k43 + k44 + k45 + k46;
 
 effect(mmap)
+/// Initializes cn extra.
 fn init_cn_extra(b:int) -> int =
   let k0 = bslice_put_u64_le_ret(b, 705000, 8386109769549901417) in
   let k1 = bslice_put_u64_le_ret(k0, 705008, 3271701783884230505) in
@@ -1146,6 +1199,7 @@ fn init_cn_extra(b:int) -> int =
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20 + k21 + k22 + k23 + k24 + k25 + k26 + k27 + k28 + k29 + k30;
 
 effect(mmap, read)
+/// Implements step read src.
 fn step_read_src(b:int, i:int) -> int =
   let fd = bslice_get_u64_le(b, 85304) in
   let pos = bslice_get_u64_le(b, 85312) in
@@ -1155,6 +1209,7 @@ fn step_read_src(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Initializes cn split.
 fn init_cn_split(b:int) -> int =
   let xw0 = bslice_put_u64_le_ret(b, 706000, 8386109769549901417) in
   let xw8 = bslice_put_u64_le_ret(xw0, 706008, 3271701783884230505) in
@@ -1200,6 +1255,7 @@ fn init_cn_split(b:int) -> int =
   sp_707320_4;
 
 effect(mmap, openat, read, close)
+/// Scans src mask.
 fn scan_src_mask(b:int, path_off:int) -> int =
   let fd = fx_open_nf(b + path_off) in
   fd < 0 ? 0 : (
@@ -1215,6 +1271,7 @@ fn scan_src_mask(b:int, path_off:int) -> int =
 
 effect(mmap, openat, read, close)
 effect(mmap)
+/// Initializes cn v3 dedup.
 fn init_cn_v3_dedup(b:int) -> int =
   let n9_0 = bslice_put_u64_le_ret(b, 702000, 2323049405783437921) in
   let n9_1 = bslice_put_u64_le_ret(b, 702008, 3473250751856189492) in
@@ -1236,6 +1293,7 @@ fn init_cn_v3_dedup(b:int) -> int =
   let n11_8 = bslice_put_u64_le_ret(b, 702144, 63909804449850) in
   n9_0 + n9_1 + n9_2 + n9_3 + n9_4 + n9_5 + n9_6 + n9_7 + n9_8 + n11_0 + n11_1 + n11_2 + n11_3 + n11_4 + n11_5 + n11_6 + n11_7 + n11_8;
 
+/// Validates source contracts.
 fn check_source_contracts(b:int) -> int =
   let c0 = init_cn_0(b) in
   let c1 = init_cn_1(b + (c0 & 0)) in
@@ -1250,6 +1308,7 @@ fn check_source_contracts(b:int) -> int =
 
 
 effect(mmap, openat, close, proc, exit_group)
+/// Runs argv3.
 fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
   let a0 = bslice_put_u64_le_ret(b, 81920, b + 4400) in
   let a1 = bslice_put_u64_le_ret(a0, 81928, b + a1_off) in
@@ -1276,6 +1335,7 @@ fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
   );
 
 effect(mmap, openat, close, proc, exit_group)
+/// Runs mv gs.
 fn run_mv_gs(b:int) -> int =
   let a0 = bslice_put_u64_le_ret(b, 81920, b + 4400) in
   let a1 = bslice_put_u64_le_ret(a0, 81928, b + 4464) in
@@ -1302,6 +1362,7 @@ fn run_mv_gs(b:int) -> int =
     )
   );
 effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
+/// Runs all.
 fn run_all(b:int) -> int =
   // Setup /tmp/gs_pwg_test/store/commits
   let m0 = fx_mkdir(b + 224) in
@@ -1473,6 +1534,7 @@ fn run_all(b:int) -> int =
   );
 
 effect(mmap)
+/// Initializes parity10.
 fn init_parity10(b:int) -> int =
   let ptst = bslice_put_u64_le_ret(b, 705616, 1953719668) in
   let pev1 = bslice_put_u64_le_ret(ptst, 705624, 126948300911731) in
@@ -1507,6 +1569,7 @@ fn init_parity10(b:int) -> int =
   p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25;
 
 effect(mmap)
+/// Initializes banner21.
 fn init_banner21(b:int) -> int =
   let b0 = bslice_put_u64_le_ret(b, 4264, 6866102959148059472) in
   let b1 = bslice_put_u64_le_ret(b0, 4272, 6071212247283289943) in
@@ -1518,6 +1581,7 @@ fn init_banner21(b:int) -> int =
   b0 + b1 + b2 + b3 + b4 + b5 + b6;
 
 effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write, fsync, rename, unlinkat, close, exit_group)
+/// CLI entry point.
 fn main() -> int =
   let b = fx_mmap() in
   b <= 0 ? fx_exit(127) : (
