@@ -797,7 +797,7 @@ effect(openat, read, write, close, exit_group)
 /// Parses input source file path argument idx into the extractor state table.
 fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 131072, 0) in
+  let fd = sys_openat(0 - 100, fp, 655360, 0) in
   fd < 0 ? die_code(10) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? buf_u64(b, 48) : 0 in
@@ -816,7 +816,7 @@ effect(openat, read, write, close, exit_group)
 /// Emits source content loaded from input file argument idx.
 fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 131072, 0) in
+  let fd = sys_openat(0 - 100, fp, 655360, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? buf_u64(b, 48) : 0 in
@@ -875,7 +875,7 @@ effect(openat, read, write, close, exit_group)
 /// Loads input source file idx into the slicer memory arena.
 fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 131072, 0) in
+  let fd = sys_openat(0 - 100, fp, 655360, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? buf_u64(b, 48) : 0 in

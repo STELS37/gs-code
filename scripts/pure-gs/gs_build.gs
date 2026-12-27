@@ -272,7 +272,7 @@ fn gb_process_dep(mem:int, mlen:int) -> int =
   let dup = dcnt > 0 ? iterate(gb_seen_any_step, dcnt, 0, mem + 33536 + ((_dc + _ds + _dr + _dn + _sc) & 0)) : 0 in
   dup != 0 ? 0 :
   dcnt >= 16 ? 1 :
-  let fd = sys_openat(0 - 100, dp, 131072, 0) in
+  let fd = sys_openat(0 - 100, dp, 655360, 0) in
   fd < 0 ? 1 :
   let dbuf = mem + 167936 in
   let dlen = sys_read(fd, dbuf, 131072) in
@@ -319,7 +319,7 @@ fn gb_parse_line_step(pos:int, _i:int, st:int) -> int =
 /// Gb exists nofollow (p) -> int.
 effect(openat, close) fn gb_exists_nofollow(p:int) -> int =
   p == 0 ? 0 :
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
 /// Gb w repo cc (d) -> int.
@@ -354,7 +354,7 @@ fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(524288) in
   mem <= 0 ? sys_exit(200) :
   let ebuf = mem + 36864 in
-  let fd_e = sys_openat(0 - 100, entry_p, 131072, 0) in
+  let fd_e = sys_openat(0 - 100, entry_p, 655360, 0) in
   fd_e < 0 ? sys_exit(200) :
   let elen = sys_read(fd_e, ebuf, 131072) in
   let _ce = sys_close(fd_e) in
@@ -388,7 +388,7 @@ fn main(argc_dummy:int) -> int =
   let kpath = mem + 4096 in
   let _kc = gb_copy(kpath, cdir_p, cdir_len) in
   let _ks = gb_write_last_key_suffix(_kc, cdir_len) in
-  let fd_k = sys_openat(0 - 100, kpath + ((_ek0 + _ek1 + _ek2 + _ek3 + _ks) & 0), 131072, 0) in
+  let fd_k = sys_openat(0 - 100, kpath + ((_ek0 + _ek1 + _ek2 + _ek3 + _ks) & 0), 655360, 0) in
   fd_k < 0 ? sys_exit(200) :
   let kbuf = mem + 5120 in
   let klen = sys_read(fd_k, kbuf, 4096) in
@@ -401,7 +401,7 @@ fn main(argc_dummy:int) -> int =
   let mpath = mem + 4608 in
   let _mc = gb_copy(mpath, cdir_p, cdir_len) in
   let _ms = gb_write_man_suffix(_mc, cdir_len) in
-  let fd_m = sys_openat(0 - 100, mpath + (_ms & 0), 131072, 0) in
+  let fd_m = sys_openat(0 - 100, mpath + (_ms & 0), 655360, 0) in
   fd_m < 0 ? sys_exit(200) :
   let _cm = sys_close(fd_m) in
   let lstr = mem + 33280 in

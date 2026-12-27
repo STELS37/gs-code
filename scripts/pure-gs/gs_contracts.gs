@@ -119,7 +119,7 @@ fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
 effect(openat, close)
 /// Returns 1 if the NUL-terminated path p exists and can be opened read-only.
 fn w22_gs_contracts_7aea38_file_exists(p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd >= 0 ? (1 + sys_close(fd) * 0) : 0;
 
 effect(read, mmap)
@@ -134,7 +134,7 @@ fn fsz_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, close, mmap)
 /// Returns byte size of file at path p by streaming reads through buffer b, or negative on error.
 fn file_size_path(p:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 : (
     let u0 = bslice_put_u32_le(b, 108, fd) in
     let u1 = bslice_put_u32_le(b, 116, 0) in

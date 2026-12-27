@@ -89,7 +89,7 @@ effect(fork, execve, wait4, openat, dup2, close, mmap, exit_group) fn run_bin(b:
 
 /// Checks whether captured command output contains needle slice.
 effect(openat, read, close, mmap) fn out_has(b:int, noff:int, nlen:int) -> int =
-  let fd = sys_openat(0 - 100, b + 4320, 131072, 0) in
+  let fd = sys_openat(0 - 100, b + 4320, 655360, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, b + 32768, 256) in
   let _c = sys_close(fd + (n & 0)) in

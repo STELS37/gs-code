@@ -86,7 +86,7 @@ effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
 
 /// Read file from the input buffer or path.
 effect(fs_ro, mmap) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
@@ -339,7 +339,7 @@ fn main(argc_dummy:int) -> int =
   let elf = pool + 22 in
   let uc = k_put_u64_le(ctx, 0, pool) + k_put_u64_le(ctx, 8, st) + k_put_u64_le(ctx, 16, pfd) + k_put_u64_le(ctx, 24, wstat) + k_put_u64_le(ctx, 32, argv) + k_put_u64_le(ctx, 40, envp) + k_put_u64_le(ctx, 48, out_b) + k_put_u64_le(ctx, 56, 65536) + k_put_u64_le(ctx, 80, pool + 0) + k_put_u64_le(ctx, 88, 0) + k_put_u64_le(ctx, 120, ts) in
   let ua = k_put_u64_le(argv, 0, elf) + k_put_u64_le(argv, 8, 0) + k_put_u64_le(envp, 0, 0) in
-  let fd = sys_openat(0 - 100, elf + (uc + ua) * 0, 131072, 0) in
+  let fd = sys_openat(0 - 100, elf + (uc + ua) * 0, 655360, 0) in
   fd < 0 ? bslice_fail_msg(pool + 1567, 1) :
   let elf_sz = read_all_fd(fd, elf_b, 800000, st) in
   let c0 = sys_close(fd + elf_sz * 0) in

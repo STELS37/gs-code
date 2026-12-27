@@ -648,7 +648,7 @@ fn copy_sym_step(acc:int, k:int, b:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Loads file_p, builds call/effect/law graphs, and emits impact report for sym_p.
 fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, file_p, 131072, 0) in
+  let fd = sys_openat(0 - 100, file_p, 655360, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? buf_u64(b, 48) : 0 in
