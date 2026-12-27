@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37974 (documented=37974, doc_cov=100.0%) | debt_tags=0 | callers=125413 | dangling_refs=0 | unused=0
-  roadmap: DONE=32 IN_PROGRESS=3 REVIEW=0 BLOCKED=0 OPEN=14 | schema=v10
+  roadmap: DONE=35 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=12 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -19,6 +19,5 @@ Active Roadmap (4-col; full: gs-atlas roadmap):
 GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check
 GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status
-GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check
 GS-AST-EDIT-P4	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
 Ext: gs-atlas sync
