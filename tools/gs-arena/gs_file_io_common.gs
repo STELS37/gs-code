@@ -18,7 +18,7 @@ effect(openat, write) fn w24_fio_write_file(path:int, buf:int, n:int) -> int =
   w + (c & 0);
 /// File exists (path) -> int.
 effect(openat) fn file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 /// Emit u64 (fd, v, sc) -> int.
 fn emit_u64(fd:int, v:int, sc:int) -> int =
@@ -43,7 +43,7 @@ fn w24_fio_wr_all(fd:int, buf:int, n:int) -> int =
 
 /// W24 fio read file (path, buf, cap) -> int.
 effect(openat) fn w24_fio_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = w34_fio_rd_all(fd, buf, cap) in
   let c = sys_close(fd + (n & 0)) in

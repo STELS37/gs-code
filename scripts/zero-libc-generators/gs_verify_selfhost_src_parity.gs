@@ -47,7 +47,7 @@ fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, 
 effect(openat, read, write, close, mmap, exit_group)
 /// Compute and emit hex SHA-256 digest for a CLI-provided file path.
 fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let sz = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd, b, 0, 0) in
   let w = sz >= 0 ? sys_write(1, b + 240, 64) : 0 in
   let nl = sz >= 0 ? sys_write_byte(1, 10) : 0 in
@@ -159,7 +159,7 @@ effect(openat, read, close, mmap, fs_rw)
 fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
   let _pn = name_id == 0 ? sp_put_n0(b, 12288) : name_id == 1 ? sp_put_n1(b, 12288) : name_id == 2 ? sp_put_n2(b, 12288) : name_id == 3 ? sp_put_n3(b, 12288) : sp_put_n4(b, 12288) in
   let _pz = buf_set_byte(b, 12288 + _pn, 0) in
-  let fa = _pz >= 0 ? sys_openat(da, b + 12288, 131072, 0) : (0 - 1) in
+  let fa = _pz >= 0 ? sys_openat(da, b + 12288, 655360, 0) : (0 - 1) in
   let sa = fa >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fa, b, 0, 0) : (0 - 1) in
   sa <= 0 ? s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) : (
     let sl = sp_check_symlink(b, root_p, name_id) in
@@ -168,7 +168,7 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
       let _t = s256_set_u32(b, 9028, s256_get_u32(b, 9028) + sa) in
       (_m + _t) >= 0 ? 1 : 0
     ) : sl == 0 ? s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) : (
-      let fb = sys_openat(db, b + 12288, 131072, 0) in
+      let fb = sys_openat(db, b + 12288, 655360, 0) in
       let sb = fb >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, 0) : (0 - 1) in
       let eq = (sb == sa && iterate(bslice_eq_dig32_step, 32, 1, b) == 1) ? 1 : 0 in
       eq == 1 ? (
@@ -182,7 +182,7 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
 effect(openat, read, close, mmap)
 /// Verify SHA-256 parity for the standalone sha256 source module.
 fn sp_check_sha_gs(b:int, da:int) -> int =
-  let f = sys_openat(da, "sha256.gs\0", 131072, 0) in
+  let f = sys_openat(da, "sha256.gs\0", 655360, 0) in
   let sz = f >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(f, b, 0, 0) : (0 - 1) in
   sz > 0 ? s256_set_u32(b, 9036, 1) : s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1);
 

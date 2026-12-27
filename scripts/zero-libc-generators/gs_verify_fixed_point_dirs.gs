@@ -47,7 +47,7 @@ fn cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print hex SHA-256 digest for CLI-supplied path.
 fn do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let sz = hash_fd_at(fd, b, 0, 0) in
   let w = sz >= 0 ? sys_write(1, b + 240, 64) : 0 in
   let nl = sz >= 0 ? sys_write_byte(1, 10) : 0 in
@@ -92,12 +92,12 @@ fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
   let _z0 = s256_set_u32(b, 9036, 0) in
   let _z1 = s256_set_u32(b, 9040, 0) in
   let _z2 = s256_set_u32(b, 9044, 0) in
-  let _0 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-builder-linux.elf\0", 131072, 0), sys_openat(db, "native-source-inventory-builder-linux.elf\0", 131072, 0), b, 1)) in
-  let _1 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-resolver-linux.elf\0", 131072, 0), sys_openat(db, "native-source-inventory-resolver-linux.elf\0", 131072, 0), b, 1)) in
-  let _2 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-projector-linux.elf\0", 131072, 0), sys_openat(db, "native-record-projector-linux.elf\0", 131072, 0), b, 1)) in
-  let _3 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-emitter-linux.elf\0", 131072, 0), sys_openat(db, "native-record-emitter-linux.elf\0", 131072, 0), b, 1)) in
-  let _4 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-elf-linker-linux.elf\0", 131072, 0), sys_openat(db, "native-record-elf-linker-linux.elf\0", 131072, 0), b, 1)) in
-  let sa = cmp_pair_fds(sys_openat(atlas_a, "native-record-instruction-atlas.s32\0", 131072, 0), sys_openat(db, "native-record-instruction-atlas.s32\0", 131072, 0), b, 0) in
+  let _0 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-builder-linux.elf\0", 655360, 0), sys_openat(db, "native-source-inventory-builder-linux.elf\0", 655360, 0), b, 1)) in
+  let _1 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-resolver-linux.elf\0", 655360, 0), sys_openat(db, "native-source-inventory-resolver-linux.elf\0", 655360, 0), b, 1)) in
+  let _2 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-projector-linux.elf\0", 655360, 0), sys_openat(db, "native-record-projector-linux.elf\0", 655360, 0), b, 1)) in
+  let _3 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-emitter-linux.elf\0", 655360, 0), sys_openat(db, "native-record-emitter-linux.elf\0", 655360, 0), b, 1)) in
+  let _4 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-elf-linker-linux.elf\0", 655360, 0), sys_openat(db, "native-record-elf-linker-linux.elf\0", 655360, 0), b, 1)) in
+  let sa = cmp_pair_fds(sys_openat(atlas_a, "native-record-instruction-atlas.s32\0", 655360, 0), sys_openat(db, "native-record-instruction-atlas.s32\0", 655360, 0), b, 0) in
   let _a = sa >= 0 ? s256_set_u32(b, 9044, 1) : 0 in
   emit_fp_buf(b + ((_z0 + _z1 + _z2 + _0 + _1 + _2 + _3 + _4 + _a) >= 0 ? 0 : 0));
 

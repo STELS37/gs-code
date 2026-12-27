@@ -14,7 +14,7 @@ fn fw_vpn_pool_clean_salt() -> int = 134821;
 /// Opens a directory read-only with O_DIRECTORY|O_NOFOLLOW.
 effect(openat)   fn vpc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
 /// Opens a file relative to dirfd read-only with O_NOFOLLOW.
-effect(openat)   fn vpc_openat_ro_nf(dfd:int, p:int) -> int = sys_openat(dfd, p, 131072, 0);
+effect(openat)   fn vpc_openat_ro_nf(dfd:int, p:int) -> int = sys_openat(dfd, p, 655360, 0);
 /// Reads directory entries using the getdents64 syscall.
 effect(read)     fn vpc_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
 /// Invokes fstat on an open file descriptor.

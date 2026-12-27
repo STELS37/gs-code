@@ -298,7 +298,7 @@ fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Load spec JSON, render docs, and verify or write artifacts.
 fn run_docs(root_fd:int, check_only:int, b:int) -> int =
-  let jfd = sys_openat(root_fd, "docs/vision.json\0", 131072, 0) in
+  let jfd = sys_openat(root_fd, "docs/vision.json\0", 655360, 0) in
   let jst = jfd >= 0 ? sys_fstat(jfd, b + 4096) : (0 - 1) in
   let jsz = jst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let jok = (jfd >= 0 && jst == 0 && jsz > 0 && jsz <= 131072) ? 1 : 0 in
@@ -311,12 +311,12 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let vlen = s256_get_u32(b, 4356) in
   // MD-zero: docs/vision.json is the single canonical source of truth (no on-disk markdown).
   let wrote = 0 in
-  let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 131072, 0), b, 0) in
-  let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 131072, 0), b, 0) in
-  let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 131072, 0), b, 0) in
-  let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 131072, 0), b, 0) in
-  let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 131072, 0), b, 0) in
-  let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 131072, 0), b, 1) in
+  let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 655360, 0), b, 0) in
+  let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 655360, 0), b, 0) in
+  let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 655360, 0), b, 0) in
+  let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 655360, 0), b, 0) in
+  let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 655360, 0), b, 0) in
+  let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 655360, 0), b, 1) in
   (a0 + a1 + a2 + a3 + a4 + a5) != 6 ? w22_gs_generate_docs_2e5fd7_fail_code(5, root_fd) :
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   cl != 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, 0 - 1) :
