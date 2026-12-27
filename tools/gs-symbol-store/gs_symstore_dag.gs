@@ -272,15 +272,6 @@ effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   b;
 
 // ---- Read-all syscall helper ----
-/// Symstore DAG internal helper: rd all step.
-/// File/buffer read helper: all.
-effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
-  cap <= 0 ? 0 :
-  (let z = buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, fd) + buf_set_u64(b, 56, dst) + buf_set_u64(b, 64, cap) in
-   let niter = (cap / 4096) + 64 in
-   let b1 = iterate(ssc_rd_all_step, niter, b) + (z & 0) in
-   buf_u64(b1, 32));
-
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
 effect(mmap)
 
@@ -644,7 +635,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
         (do_sync != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing
-// Flat openat -> read -> stash -> close (no fstat, no nested ternary close before read_all)
+// Flat openat -> read -> stash -> close (no fstat, no nested ternary close before ssc_read_all)
 /// Symstore DAG helper: read small file.
 effect(mmap, openat, read, close) fn ssd_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
@@ -1248,7 +1239,7 @@ effect(mmap, openat, fstat, read, close) fn read_file_into(b:int, path_off:int, 
   fd < 0 ? -1 :
   (let sz = ssd_fstat_size(b, fd) in
    (sz < 0 || sz > cap) ? (let c0 = sys_close(fd) in -1) :
-   (let nr = sz > 0 ? read_all(b, fd, dst_off, sz) : 0 in
+   (let nr = sz > 0 ? ssc_read_all(b, fd, dst_off, sz) : 0 in
     let c0 = sys_close(fd) in
     nr >= 0 ? nr : -1));
 

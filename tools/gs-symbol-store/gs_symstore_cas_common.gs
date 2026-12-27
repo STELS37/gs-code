@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "std/slice.gs";
 // tools/gs-symbol-store/gs_symstore_cas_common.gs
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
@@ -393,3 +394,11 @@ effect(mmap) fn ssc_slen_q_step(b:int, i:int) -> int =
    let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
    m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 112, i << 3)) & 0)) :
             (b + (buf_set_u64(b, 112, (i + 1) << 3) & 0)));
+
+/// Reads up to cap bytes from fd into dst using scratch buffer b.
+effect(mmap, read) fn ssc_read_all(b:int, fd:int, dst:int, cap:int) -> int =
+  cap <= 0 ? 0 :
+  (let z = buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, fd) + buf_set_u64(b, 56, dst) + buf_set_u64(b, 64, cap) in
+   let niter = (cap / 4096) + 64 in
+   let b1 = iterate(ssc_rd_all_step, niter, b) + (z & 0) in
+   buf_u64(b1, 32));
