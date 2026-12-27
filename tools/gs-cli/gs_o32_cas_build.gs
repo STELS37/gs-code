@@ -655,7 +655,8 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|--emit-lib <src.gs> <cache_dir> [o32_backend.elf] [dep_resolver.elf]|<src.gs> <cache_dir> <out.elf>]\n", 144) in sys_exit(w == 144 ? 0 : 1)) :
   is_st == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
   (argc >= 4 && dc_is_emit_lib_flag(a1) == 1) ? sys_exit(dc_run_emit_lib(base, argc, cli_argv_ptr(2), cli_argv_ptr(3))) :
-  argc != 4 ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :
+  let has_peer_argv = (argc >= 6 && argc <= 8 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
+  (argc != 4 && has_peer_argv == 0) ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :
   let t0 = w27_o32b_now_us(base + 64) in
   let src_path = cli_argv_ptr(1) in
   let cdir_path = cli_argv_ptr(2) in
