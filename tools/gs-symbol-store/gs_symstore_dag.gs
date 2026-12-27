@@ -412,16 +412,15 @@ fn tag_nibble_hex(n:int) -> int =
 
 /// Object tag/metadata helper: emit hex8.
 effect(mmap) fn tag_emit_hex8(b:int, v:int, dst:int) -> int =
-  let z =
-    buf_set_byte(b, dst,     tag_nibble_hex((v >> 28) & 15)) +
-    buf_set_byte(b, dst + 1, tag_nibble_hex((v >> 24) & 15)) +
-    buf_set_byte(b, dst + 2, tag_nibble_hex((v >> 20) & 15)) +
-    buf_set_byte(b, dst + 3, tag_nibble_hex((v >> 16) & 15)) +
-    buf_set_byte(b, dst + 4, tag_nibble_hex((v >> 12) & 15)) +
-    buf_set_byte(b, dst + 5, tag_nibble_hex((v >> 8) & 15)) +
-    buf_set_byte(b, dst + 6, tag_nibble_hex((v >> 4) & 15)) +
-    buf_set_byte(b, dst + 7, tag_nibble_hex(v & 15)) in
-  b + (z & 0);
+  let w = tag_nibble_hex((v >> 28) & 15) |
+          (tag_nibble_hex((v >> 24) & 15) << 8) |
+          (tag_nibble_hex((v >> 20) & 15) << 16) |
+          (tag_nibble_hex((v >> 16) & 15) << 24) |
+          (tag_nibble_hex((v >> 12) & 15) << 32) |
+          (tag_nibble_hex((v >> 8) & 15) << 40) |
+          (tag_nibble_hex((v >> 4) & 15) << 48) |
+          (tag_nibble_hex(v & 15) << 56) in
+  b + (buf_set_u64(b, dst, w) & 0);
 
 /// Symstore DAG internal helper: scache compute tag.
 effect(mmap) fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:int) -> int =
@@ -1882,43 +1881,32 @@ effect(mmap) fn init_serve_strs(b:int) -> int =
 //   18720="office\0"
 //   18732="dag\0"
 
-/// Symstore P33 store/txlog helper: put str.
-effect(mmap) fn p33_put_str(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  let z0 = buf_set_byte(b, off, c0) in
-  let z1 = buf_set_byte(b, off + 1, c1) + (z0 & 0) in
-  let z2 = buf_set_byte(b, off + 2, c2) + (z1 & 0) in
-  let z3 = buf_set_byte(b, off + 3, c3) + (z2 & 0) in
-  b + (z3 & 0);
-
 /// Symstore P33 store/txlog helper: put s tax.
 effect(mmap) fn p33_put_s_tax(b:int) -> int =
-  let b1 = p33_put_str(b, 18000, 116, 97, 120, 95) in
-  let b2 = p33_put_str(b1, 18004, 109, 111, 100, 101) in
-  (buf_set_byte(b2, 18008, 0) & 0) + (b2);
+  let z0 = buf_set_u64(b, 18000, 7306087011045630324) in
+  let z1 = buf_set_byte(b, 18008, 0) + (z0 & 0) in
+  b + (z1 & 0);
 
 /// Symstore P33 store/txlog helper: put s rate.
 effect(mmap) fn p33_put_s_rate(b:int) -> int =
-  let b1 = p33_put_str(b, 18012, 114, 97, 116, 101) in
-  let b2 = p33_put_str(b1, 18016, 95, 117, 110, 105) in
-  let z = buf_set_byte(b2, 18020, 116) in
-  let _b0 = buf_set_byte(b2, 18021, 0) in b2;
+  let z0 = buf_set_u64(b, 18012, 7597138674005074290) in
+  let z1 = buf_set_byte(b, 18020, 116) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18021, 0) + (z1 & 0) in
+  b + (z2 & 0);
 
 /// Symstore P33 store/txlog helper: put s tol.
 effect(mmap) fn p33_put_s_tol(b:int) -> int =
-  let b1 = p33_put_str(b, 18024, 48, 46, 48, 49) in
-  let b2 = (buf_set_byte(b1, 18028, 0) & 0) + (b1) in
-  let b3 = p33_put_str(b2, 18048, 116, 111, 108, 101) in
-  let b4 = p33_put_str(b3, 18052, 114, 97, 110, 99) in
-  let z = buf_set_byte(b4, 18056, 101) in
-  let _b0 = buf_set_byte(b4, 18057, 0) in b4;
+  let z0 = buf_set_u64(b, 18024, 825241136) in
+  let z1 = buf_set_u64(b, 18048, 7164771201148809076) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18056, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18057, 0) + (z2 & 0) in
+  b + (z3 & 0);
 
 /// Symstore P33 store/txlog helper: put s toa.
 effect(mmap) fn p33_put_s_toa(b:int) -> int =
-  let b1 = p33_put_str(b, 18032, 84, 69, 78, 68) in
-  let b2 = p33_put_str(b1, 18036, 69, 82, 95, 79) in
-  let b3 = p33_put_str(b2, 18040, 70, 70, 69, 82) in
-  let z = buf_set_byte(b3, 18044, 95) in
-  let _b0 = buf_set_byte(b3, 18045, 0) in b3;
+  let z0 = buf_set_u64(b, 18032, 5719380509236020564) in
+  let z1 = buf_set_u64(b, 18040, 409402164806) + (z0 & 0) in
+  b + (z1 & 0);
 
 /// Symstore P33 store/txlog helper: put s cmds.
 effect(mmap) fn p33_put_s_cmds(b:int) -> int =
@@ -4137,7 +4125,7 @@ effect(mmap) fn ssd_exec_sha256_at(b:int, src:int, slen:int, dst_hex:int) -> int
 
 /// Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
 effect(mmap) fn ssd_is_exec_sha_st(b:int) -> int =
-  ((buf_set_u64(b, 36513024, 8299398975776435501) & 0) & 0) + ((buf_set_u64(b, 36513032, 8387510539003978088) & 0) & 0) + (buf_set_byte(b, 36513040, 101) & 0) + (buf_set_byte(b, 36513041, 115) & 0) + (buf_set_byte(b, 36513042, 116) & 0) + (buf_set_byte(b, 36513043, 0) & 0) + seq_at(b, 12672, 36513024, 24);
+  ((buf_set_u64(b, 36513024, 8299398975776435501) & 0) & 0) + ((buf_set_u64(b, 36513032, 8387510539003978088) & 0) & 0) + (buf_set_u64(b, 36513040, 7631717) & 0) + seq_at(b, 12672, 36513024, 24);
 
 /// Verify doc-only edits keep exec_sha unchanged, code edits change it, and >4096 lines fail closed (3760=1).
 effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
