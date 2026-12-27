@@ -6,6 +6,7 @@ import "gsd_common.gs"
 //   - verifiable seccomp-BPF allowlist descriptor (magic, ver, class_id, eff_mask, bpf_len, mix64 digest)
 // Fail-closed CLI: default/--self -> 0, --escalate -> 3, --corrupt -> 4, unknown flag -> 2
 
+/// Returns the RPBE RPC descriptor magic constant.
 fn w23_gs_rpc_effect_binder_c4ceb5_desc_magic() -> int = 1380992066;
 
 // Minimal least-privilege effect bitmask per RPC method class:
@@ -15,9 +16,11 @@ fn w23_gs_rpc_effect_binder_c4ceb5_desc_magic() -> int = 1380992066;
 //   4 = snapshot export   -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   5 = compute offload   -> write|mmap|net|exit_group (43)
 
+/// Computes integrity digest over RPC descriptor header fields.
 fn w23_gs_rpc_effect_binder_c4ceb5_desc_digest(magic:int, ver:int, cid:int, mask:int, blen:int) -> int =
   mix64((((magic * 131 + ver) * 31 + cid) * 257 + mask) * 65537 + blen);
 
+/// Checks whether requested effect mask is permitted for class ID cid.
 fn bind_check(cid:int, requested_mask:int) -> int =
   let min_m = class_min_mask(cid) in
   let blen = class_bpf_len(cid) in
@@ -26,6 +29,7 @@ fn bind_check(cid:int, requested_mask:int) -> int =
   let bpf_ok = ((blen >= 1 ? 1 : 0) + (blen <= 4096 ? 1 : 0)) == 2 ? 1 : 0 in
   (cid_ok + exact_lp + bpf_ok) == 3 ? 1 : 0;
 
+/// Verifies RPC descriptor magic, version, binding, and digest integrity.
 fn verify_desc(magic:int, ver:int, cid:int, mask:int, blen:int, digest:int) -> int =
   let m_ok = magic == w23_gs_rpc_effect_binder_c4ceb5_desc_magic() ? 1 : 0 in
   let v_ok = ver == desc_ver() ? 1 : 0 in
@@ -34,12 +38,14 @@ fn verify_desc(magic:int, ver:int, cid:int, mask:int, blen:int, digest:int) -> i
   let d_ok = digest == w23_gs_rpc_effect_binder_c4ceb5_desc_digest(magic, ver, cid, mask, blen) ? 1 : 0 in
   (m_ok + v_ok + b_ok + l_ok + d_ok) == 5 ? 1 : 0;
 
+/// Checks round-trip effect binding consistency for class ID cid.
 fn verify_class_roundtrip(cid:int) -> int =
   let mask = class_min_mask(cid) in
   let blen = class_bpf_len(cid) in
   let dg = w23_gs_rpc_effect_binder_c4ceb5_desc_digest(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), cid, mask, blen) in
   verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), cid, mask, blen, dg);
 
+/// Writes structured RPC effect binder PASS or FAIL status output.
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "RPC_BINDER=PASS\n" or "RPC_BINDER=FAIL\n"
   let p0 = wr_c(b, 0, 82) in     // R
@@ -61,6 +67,7 @@ effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   let _w = sys_write(pass == 1 ? 1 : 2, b, p15) in
   0 + (_w & 0);
 
+/// Runs the full effect binder permission matrix across classes.
 effect(write, mmap, exit_group) fn run_matrix() -> int =
   let b = sys_mmap_rw(4096) in
   // 5 positive least-privilege round-trips
@@ -91,12 +98,14 @@ effect(write, mmap, exit_group) fn run_matrix() -> int =
   let _e = emit_status(b, ok) in
   (ok == 1 ? 0 : 1) + (_e & 0);
 
+/// Verifies rejection of unauthorized effect escalation requests.
 effect(write, mmap, exit_group) fn run_escalate() -> int =
   let b = sys_mmap_rw(4096) in
   let ok = bind_check(1, 39 | 16) in
   let _e = emit_status(b, 0) in
   (ok == 0 ? 3 : 1) + (_e & 0);
 
+/// Verifies rejection of corrupted RPC descriptor digests.
 effect(write, mmap, exit_group) fn run_corrupt() -> int =
   let b = sys_mmap_rw(4096) in
   let dg = w23_gs_rpc_effect_binder_c4ceb5_desc_digest(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), 2, 103, 24) in
@@ -104,6 +113,7 @@ effect(write, mmap, exit_group) fn run_corrupt() -> int =
   let _e = emit_status(b, 0) in
   (ok == 0 ? 4 : 1) + (_e & 0);
 
+/// CLI entry point dispatching RPC effect binder gate modes.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_matrix() :

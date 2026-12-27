@@ -343,7 +343,9 @@ fn a64_seccomp_insn_count(allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allo
   + ((allow_proc != 0) ? 8 : 0);
 
 // Low-level cBPF sock_filter (8-byte LE: u16 code, u8 jt, u8 jf, u32 k) buffer emitter.
+/// Writes byte v into AArch64 BPF buffer b at offset o.
 effect(mmap) fn a64_bpf_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Emits one 8-byte classic BPF instruction at index idx.
 effect(mmap) fn a64_bpf_ins(p:int, idx:int, op:int, jt:int, jf:int, k:int) -> int =
   let o = idx * 8 in
   let _0 = a64_bpf_sb(p, o,     op & 255) in
@@ -356,10 +358,12 @@ effect(mmap) fn a64_bpf_ins(p:int, idx:int, op:int, jt:int, jf:int, k:int) -> in
   let _7 = a64_bpf_sb(p, o + 7, (k >> 24) & 255) in
   idx + 1 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
+/// Emits a BPF rule allowing syscall number nr.
 effect(mmap) fn a64_bpf_allow(p:int, idx:int, nr:int) -> int =
   let i1 = a64_bpf_ins(p, idx, 21, 0, 1, nr) in
   a64_bpf_ins(p, i1, 6, 0, 0, a64_seccomp_ret_allow());
 
+/// Conditionally emits a BPF allow rule for syscall nr when en is set.
 effect(mmap) fn a64_bpf_allow_opt(p:int, idx:int, en:int, nr:int) -> int =
   (en != 0) ? a64_bpf_allow(p, idx, nr) : idx;
 
@@ -418,6 +422,7 @@ fn a64_cbnz_x(rt:int, signed_words:int) -> int
   requires rt >= 0 && rt <= 31
   = 3036676096 + (signed_words & 524287) * 32 + rt;  // 0xB5000000
 
+/// Writes a 32-bit little-endian integer v into buffer b at offset o.
 effect(mmap) fn a64_emit_u32_le(b:int, o:int, v:int) -> int =
   let _0 = a64_bpf_sb(b, o,     v & 255) in
   let _1 = a64_bpf_sb(b, o + 1, (v >> 8) & 255) in
@@ -425,11 +430,13 @@ effect(mmap) fn a64_emit_u32_le(b:int, o:int, v:int) -> int =
   let _3 = a64_bpf_sb(b, o + 3, (v >> 24) & 255) in
   o + 4 + ((_0 + _1 + _2 + _3) & 0);
 
+/// Writes a 64-bit little-endian integer v into buffer b at offset o.
 effect(mmap) fn a64_emit_u64_le(b:int, o:int, v:int) -> int =
   let o1 = a64_emit_u32_le(b, o, v & 4294967295) in
   a64_emit_u32_le(b, o1, (v >> 32) & 4294967295);
 
 // Emits Linux 64-bit LE struct sock_fprog (16 bytes: u16 len, 6B pad, u64 filter_ptr).
+/// Emits Linux sock_fprog structure pointing to BPF filter at filt_va.
 effect(mmap) fn a64_sock_fprog_emit(b:int, off:int, insn_count:int, filt_va:int) -> int =
   let _0 = a64_bpf_sb(b, off,     insn_count & 255) in
   let _1 = a64_bpf_sb(b, off + 1, (insn_count >> 8) & 255) in
