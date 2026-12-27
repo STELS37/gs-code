@@ -2639,7 +2639,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in let wboot = ga_emit_boot(uctx + (urs & 0), rdone, ropen, dang, rm_buf, rn) in
     let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in let ovf = ga_get64(uctx, 584) in
     let uov_msg = ovf != 0 ? (
-      sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n", 1)
+      sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n  WHAT: One or more gs-atlas sync arena buffers overflowed.\n  WHY:  fail-closed overflow guard prevents silently truncated atlas indexes.\n  FIX:  Check mask bits or expand the corresponding arena buffer in gs_atlas.gs.\n", 220)
     ) : 0 in
     let cguard = ga_check_callers_guard(wctx, fctx, sc) in
     let err = ws + wc + wu + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) + (ovf != 0 ? 1 : 0) + cguard in
@@ -3396,7 +3396,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
     let path = cli_argv_ptr(2) in
     let fd = sys_openat(0 - 100, path, 131072, 0) in
     fd < 0 ? (
-      let w = sys_write(2, "EXEC_HASH=FAIL reason=open_nofollow\n", 36) in
+      let w = sys_write(2, "EXEC_HASH=FAIL reason=open_nofollow\n  WHAT: Cannot open target path without following symlinks.\n  WHY:  exec-hash enforces O_RDONLY|O_NOFOLLOW to prevent symlink redirection.\n  FIX:  Pass a regular readable .gs file path instead of a symlink or missing file.\n", 259) in
       2 + (w & 0)
     ) : (
       let cap = 8388608 in
@@ -3405,7 +3405,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
       let n = ga_og_read_all(fd, fbuf, cap, st) in
       let _cl = sys_close(fd) in
       (n < 0 || n >= cap) ? (
-        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n", 35) in
+        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n  WHAT: Failed reading target file or file exceeds 8 MiB limit.\n  WHY:  exec-hash uses a bounded 8 MiB read buffer and fails closed on truncation.\n  FIX:  Verify file readability and keep target source file below 8 MiB.\n", 255) in
         2 + ((w + _cl) & 0)
       ) : (
         let z0 = ga_put64(st, 0, n) + ga_put64(st, 8, 6625525030059213605) + ga_put64(st, 16, 0) in
