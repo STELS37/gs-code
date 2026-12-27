@@ -1534,14 +1534,14 @@ fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = buf_set_u64(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
   (let u = buf_set_u64(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
 
-/// Check whether a CLI argument is the --selftest flag.
+/// Check whether a CLI argument is the --self-test or --selftest flag.
 effect(mmap) fn is_selftest_flag(p:int) -> int =
-  (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-  (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 101 &&
-  (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 102 &&
-  (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 116 &&
-  (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 &&
-  (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 0 ? 1 : 0;
+  (buf_u64(p, 0) == 8371459898096168237 &&
+   (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 &&
+   (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 0) ||
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_byte(p, 8) & 255) == 115 && (buf_byte(p, 9) & 255) == 116 &&
+   (buf_byte(p, 10) & 255) == 0) ? 1 : 0;
 
 /// Write the selftest OK status banner into the output buffer.
 effect(mmap) fn put_st_ok(b:int) -> int =
@@ -1559,7 +1559,8 @@ effect(write, exit_group, fs_ro, fs_rw, proc, mmap) fn run_arena_selftest(ctx:in
   let c2 = gar_is_uint_s(b, 0) == 1 ? 1 : 0 in
   let u3 = buf_set_byte(b, 2, 97) in
   let c3 = gar_is_uint_s(b + (u3 & 0), 0) == 0 ? 1 : 0 in
-  let c4 = gar_cstrlen(arg, 0) == 11 ? 1 : 0 in
+  let al = gar_cstrlen(arg, 0) in
+  let c4 = (al == 10 || al == 11) ? 1 : 0 in
   let c5 = gar_cstreq(arg, arg, 0) == 1 ? 1 : 0 in
   let u6 = buf_set_byte(b, 0, 52) + buf_set_byte(b, 1, 50) + buf_set_byte(b, 2, 0) in
   let c6 = gar_parse_i64(b + (u6 & 0)) == 42 ? 1 : 0 in
