@@ -1,3 +1,8 @@
+import "std/arena.gs"
+import "std/fs_io.gs"
+import "std/exec.gs"
+import "std/test.gs"
+import "std/hash_io.gs"
 // tools/gs-canon/verify_s4_rs_hop256.gs — Standalone pure-GS zero-libc verifier
 // for S4 rs_hop256 cutover readiness (replaces verify-s4-rs-hop256-full-cutover.py).
 // Build: cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs std/hash_io.gs tools/gs-canon/verify_s4_rs_hop256.gs

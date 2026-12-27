@@ -1,3 +1,4 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // scripts/pure-gs/gs_build.gs — Zero-libc pure-GS .o32 CAS build fast-path dispatcher.
 // Supports single-file AND multi-module local `import` projects with composite SHA-256 key
 // matching scripts/gs: sha256("<h_entry>  <entry>\n<h_d1>  <d1>\n...")|<d1> <d2>...|

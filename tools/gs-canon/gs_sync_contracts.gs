@@ -1,3 +1,4 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // tools/gs-canon/gs_sync_contracts.gs — Autonomous Zero-Drift Control Plane
 // Pure-GS zero-libc contract synchronizer (DET=2/2, zero recursion, --dep shared_sha256_pure.gs).
 // Scans apps/pure-gs/gs.projects.jsonl, verifies/recomputes source_bytes & source_sha256,
