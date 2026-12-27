@@ -47,8 +47,8 @@ fn gwd_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int =
 effect(mmap)
 /// [gssr worker dispatch] gwd encode req. Params: (req_ptr, kind, timeout_ms, mem_kb, payload_ptr, payload_len, ctx). Returns: int (negative/non-zero signals contract error).
 fn gwd_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(req_ptr, 0, gwd_magic_lo()) in
-  let _1 = k_put_u32_le(req_ptr, 4, gwd_magic_hi()) in
+  let _0 = buf_set_u64(req_ptr, 0, 3544385890838336327) in
+  let _1 = 0 in
   let _2 = k_put_u32_le(req_ptr, 8, 1) in
   let _3 = k_put_u32_le(req_ptr, 12, kind) in
   let _4 = k_put_u32_le(req_ptr, 16, timeout_ms) in
@@ -62,8 +62,8 @@ fn gwd_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr
 effect(mmap)
 /// [gssr worker dispatch] gwd write resp. Params: (resp_ptr, status, task_hash). Returns: int (negative/non-zero signals contract error).
 fn gwd_write_resp(resp_ptr:int, status:int, task_hash:int) -> int =
-  let _0 = k_put_u32_le(resp_ptr, 0, gwd_magic_lo()) in
-  let _1 = k_put_u32_le(resp_ptr, 4, gwd_magic_hi()) in
+  let _0 = buf_set_u64(resp_ptr, 0, 3544385890838336327) in
+  let _1 = 0 in
   let _2 = k_put_u32_le(resp_ptr, 8, status) in
   let _3 = k_put_u32_le(resp_ptr, 12, status == 0 ? task_hash : 0) in
   status + ((_0 + _1 + _2 + _3) & 0);
@@ -72,9 +72,7 @@ effect(mmap)
 /// [gssr worker dispatch] gwd dispatch. Params: (req_ptr, req_len, resp_ptr, max_timeout_ms, max_mem_kb, ctx). Returns: int (negative/non-zero signals contract error).
 fn gwd_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_timeout_ms:int, max_mem_kb:int, ctx:int) -> int =
   req_len < 32 ? gwd_write_resp(resp_ptr, 5, 0) :
-  let mlo = k_get_u32_le(req_ptr, 0) in
-  let mhi = k_get_u32_le(req_ptr, 4) in
-  (mlo != gwd_magic_lo() || mhi != gwd_magic_hi()) ? gwd_write_resp(resp_ptr, 1, 0) :
+  buf_u64(req_ptr, 0) != 3544385890838336327 ? gwd_write_resp(resp_ptr, 1, 0) :
   let ver = k_get_u32_le(req_ptr, 8) in
   ver != 1 ? gwd_write_resp(resp_ptr, 2, 0) :
   let kind = k_get_u32_le(req_ptr, 12) in
