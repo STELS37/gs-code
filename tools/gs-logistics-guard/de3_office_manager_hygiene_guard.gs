@@ -80,6 +80,11 @@ effect(mmap) fn mh_is_mrp(b:int) -> int =
 effect(mmap) fn mh_is_msi(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 100 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 114 && mh_ub(b, 13) == 45 && mh_ub(b, 14) == 105 && mh_ub(b, 15) == 100 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 110 && mh_ub(b, 18) == 116 && mh_ub(b, 19) == 105 && mh_ub(b, 20) == 116 && mh_ub(b, 21) == 121 && mh_ub(b, 22) == 45 && mh_ub(b, 23) == 112 && mh_ub(b, 24) == 114 && mh_ub(b, 25) == 101 && mh_ub(b, 26) == 102 && mh_ub(b, 27) == 108 && mh_ub(b, 28) == 105 && mh_ub(b, 29) == 103 && mh_ub(b, 30) == 104 && mh_ub(b, 31) == 116 && mh_ub(b, 32) == 0) ? 1 : 0;
 
+
+/// Match exact NUL-terminated CLI flag "--mail-key-escrow-preflight".
+effect(mmap) fn mh_is_oke(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 107 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 121 && mh_ub(b, 10) == 45 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 115 && mh_ub(b, 13) == 99 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 119 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 112 && mh_ub(b, 19) == 114 && mh_ub(b, 20) == 101 && mh_ub(b, 21) == 102 && mh_ub(b, 22) == 108 && mh_ub(b, 23) == 105 && mh_ub(b, 24) == 103 && mh_ub(b, 25) == 104 && mh_ub(b, 26) == 116 && mh_ub(b, 27) == 0) ? 1 : 0;
+
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 113 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 105 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 0) ? 1 : 0;
 
@@ -853,6 +858,37 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_msi(st:int, buf
     )
   );
 
+/// Verify immutable outreach-key-escrow.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+effect(mmap, openat, read, close) fn mh_check_oke_opt(buf:int) -> int =
+  let f1 = sys_openat(0 - 100, "/opt/globalsystem-mail-platform/outbound/current/outreach-key-escrow.py\0", 655360, 0) in
+  f1 < 0 ? 1 : (let n1 = sys_read(f1, buf, 64) in let _c1 = sys_close(f1) in (n1 > 0 ? 0 : 1) + (_c1 & 0));
+
+/// Read-only zero-libc preflight for globalsystem-outreach-key-escrow-verify.service (escrow proof JSON + script).
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_oke(st:int, buf:int) -> int =
+  let saw_root = mh_r64(st, 32) in
+  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 224) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let check_opt = mh_r64(st, 8) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let jfd = sys_openat(rfd, "oneclick-key-escrow-proof.json\0", 655360, 0) in
+    let c0 = jfd < 0 ? 1 : (let n = sys_read(jfd, buf, 64) in let _cj = sys_close(jfd) in (mh_is_json_obj(buf, n) == 1 ? 0 : 1) + (_cj & 0)) in
+    let _cr = sys_close(rfd) in
+    let c1 = (c0 == 0 && (saw_root == 0 || check_opt == 1)) ? mh_check_oke_opt(buf) : c0 in
+    let c2 = (c1 == 0 && saw_lock == 1) ? mh_check_lock_abs(lptr) : c1 in
+    c2 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
+
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 0) in
   let lptr = mh_r64(st, 64) in
@@ -937,6 +973,8 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
       let _m = mh_w64(st, 200, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_msi(arg) == 1 ? (
       let _m = mh_w64(st, 216, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_oke(arg) == 1 ? (
+      let _m = mh_w64(st, 232, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
@@ -1005,8 +1043,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _26 = mh_w64(st, 208, mrproot) in
   let _27 = mh_w64(st, 216, 0) in
   let _28 = mh_w64(st, 224, msiroot) in
+  let _29 = mh_w64(st, 232, 0) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_flrs+_fmm+_fmrp+_fmsi+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0), st) in
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_flrs+_fmm+_fmrp+_fmsi+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29) & 0), st) in
     let sm = mh_r64(st, 80) in
     let gc = mh_r64(st, 88) in
     let gd = mh_r64(st, 104) in
@@ -1019,7 +1058,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
     let mm = mh_r64(st, 184) in
     let mrp = mh_r64(st, 200) in
     let msi = mh_r64(st, 216) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp + msi) > 1)) ? mh_args_err() : (
+    let oke = mh_r64(st, 232) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp + msi + oke) > 1)) ? mh_args_err() : (
+      oke == 1 ? (mh_check_oke(st, buf) + (_p & 0)) : (
       msi == 1 ? (mh_check_msi(st, buf) + (_p & 0)) : (
       mrp == 1 ? (mh_check_mrp(st, buf) + (_p & 0)) : (
       mm == 1 ? (mh_check_mm(st, buf) + (_p & 0)) : (
@@ -1036,6 +1077,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
             )
           )
         )
+      )
       )
       )
       )
