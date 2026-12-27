@@ -10606,6 +10606,154 @@ effect(io, mmap) fn msm_dispatch(b:int, argc:int) -> int =
   );
 // ==== END --mail-storage-monitor-preflight ====
 
+// ==== BEGIN --mexc-browser-park-preflight (zero-libc, O_NOFOLLOW) ====
+/// Initializes CLI flag strings for --mexc-browser-park-preflight using mh_wr64 packing.
+effect(mmap) fn mbp_init_cli(b:int) -> int =
+  let c0 = mh_wr64(b,0,7074419958417796397) + mh_wr64(b,8,8083242686254378866) + mh_wr64(b,16,7378429390640345697) + mh_wr64(b,24,499967813996) in
+  let c1 = mh_wr64(b,64,7074419958417796397) + mh_wr64(b,72,8083242686254378866) + mh_wr64(b,80,7378429390640345697) + mh_wr64(b,88,7310236598143510892) + mh_wr64(b,96,128038972188268) in
+  let c2 = mh_wr64(b,128,8462876649416043821) + mh_wr64(b,136,110) in
+  let c3 = mh_wr64(b,192,3272818841408974125) + mh_wr64(b,200,1953460082) in
+  let ce = mh_wr64(b,2688,7167590326328250949) + mh_wr64(b,2696,8243121649779630637) + mh_wr64(b,2704,8246140857219117101) + mh_wr64(b,2712,4212106344857888357) + mh_wr64(b,2720,7235433442201987360) + mh_wr64(b,2728,11490773066016) in
+  c0 + c1 + c2 + c3 + ce;
+
+/// Writes the invalid-arguments diagnostic for --mexc-browser-park-preflight and returns exit code 64.
+effect(io, mmap) fn mbp_err64(b:int) -> int =
+  let w = mbgc_wstr(2, b, 2688) in
+  64 + (w & 0);
+
+/// Initializes output banners and 5 non-secret contract paths for mexc-browser-idle-park.service.
+effect(mmap) fn mbp_init_all(b:int) -> int =
+  let l0 = mh_wr64(b,1536,5715703854005765453) + mh_wr64(b,1544,5927106954928673623) + mh_wr64(b,1552,5281673726546435915) + mh_wr64(b,1560,17288098607286343) in
+  let l1 = mh_wr64(b,1600,1702195828) in
+  let l2 = mh_wr64(b,1616,435728179558) in
+  let l3 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
+  let l4 = mh_wr64(b,1664,13615) in
+  let l5 = mh_wr64(b,1680,6878246129094587168) + mh_wr64(b,1688,67565832665442) in
+  let l6 = mh_wr64(b,1712,8098707291527800864) + mh_wr64(b,1720,61) in
+  let l7 = mh_wr64(b,1744,10) in
+  let lp = mh_wr64(b,1800,5715703854005765453) + mh_wr64(b,1808,5927106954928673623) + mh_wr64(b,1816,5281673726546435915) + mh_wr64(b,1824,5065499905268926535) + mh_wr64(b,1832,7022364301668336980) + mh_wr64(b,1840,6004214541099169140) + mh_wr64(b,1848,3836349401578959904) + mh_wr64(b,1856,668975) in
+  let lf = mh_wr64(b,1920,5715703854005765453) + mh_wr64(b,1928,5927106954928673623) + mh_wr64(b,1936,5281673726546435915) + mh_wr64(b,1944,5065499905268926535) + mh_wr64(b,1952,7022364301668336980) + mh_wr64(b,1960,5496996590116894068) + mh_wr64(b,1968,3836067926602249248) + mh_wr64(b,1976,668975) in
+  let p0 = mh_wr64(b,2048,8030604434708001583) + mh_wr64(b,2056,7308549943212598634) + mh_wr64(b,2064,25464) in
+  let p1 = mh_wr64(b,2176,8030604434708001583) + mh_wr64(b,2184,7308549943212598634) + mh_wr64(b,2192,8317145136327779192) + mh_wr64(b,2200,0) in
+  let p2 = mh_wr64(b,2304,8030604434708001583) + mh_wr64(b,2312,7308549943212598634) + mh_wr64(b,2320,8317145136327779192) + mh_wr64(b,2328,8243121649779630639) + mh_wr64(b,2336,7021216708285458783) + mh_wr64(b,2344,521573133170) in
+  let p3 = mh_wr64(b,2432,8320808433912931631) + mh_wr64(b,2440,8320808433929250164) + mh_wr64(b,2448,7167590326581683572) + mh_wr64(b,2456,8243121649779630637) + mh_wr64(b,2464,7305798977971385134) + mh_wr64(b,2472,0) in
+  let p4 = mh_wr64(b,2560,8320808433912931631) + mh_wr64(b,2568,8320808433929250164) + mh_wr64(b,2576,7167590326581683572) + mh_wr64(b,2584,8243121649779630637) + mh_wr64(b,2592,7021161732704069933) + mh_wr64(b,2600,7599387201283976050) + mh_wr64(b,2608,25955) in
+  l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
+
+/// Checks whether argv[1] starts with --mexc-browser-park-preflight.
+effect(mmap) fn mbp_is_prefix(b:int) -> int =
+  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 109 && mh_gb(b, 515) == 101 && mh_gb(b, 516) == 120 && mh_gb(b, 517) == 99 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 98 && mh_gb(b, 520) == 114 && mh_gb(b, 521) == 111 && mh_gb(b, 522) == 119 && mh_gb(b, 523) == 115 && mh_gb(b, 524) == 101 && mh_gb(b, 525) == 114 && mh_gb(b, 526) == 45 && mh_gb(b, 527) == 112 && mh_gb(b, 528) == 97 && mh_gb(b, 529) == 114 && mh_gb(b, 530) == 107 && mh_gb(b, 531) == 45 && mh_gb(b, 532) == 112 && mh_gb(b, 533) == 114 && mh_gb(b, 534) == 101 && mh_gb(b, 535) == 102 && mh_gb(b, 536) == 108 && mh_gb(b, 537) == 105 && mh_gb(b, 538) == 103 && mh_gb(b, 539) == 104 && mh_gb(b, 540) == 116 ? 1 : 0;
+
+/// Single iterate step scanning browser_idle_park.py bytes for DEFAULT_CDP_URL.
+effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
+  let found = mh_rd64(b, 3040) in
+  let off = mh_rd64(b, 3032) in
+  let lim = mh_rd64(b, 3072) in
+  let r = (found != 0 || i >= lim) ? 0 : (
+    let p = off + i in
+    (mh_gb(b, p + 0) == 68 && mh_gb(b, p + 1) == 69 && mh_gb(b, p + 2) == 70 && mh_gb(b, p + 3) == 65 && mh_gb(b, p + 4) == 85 && mh_gb(b, p + 5) == 76 && mh_gb(b, p + 6) == 84 && mh_gb(b, p + 7) == 95 && mh_gb(b, p + 8) == 67 && mh_gb(b, p + 9) == 68 && mh_gb(b, p + 10) == 80 && mh_gb(b, p + 11) == 95 && mh_gb(b, p + 12) == 85 && mh_gb(b, p + 13) == 82 && mh_gb(b, p + 14) == 76) ?
+      mh_wr64(b, 3040, 1) : 0
+  ) in
+  b + (r & 0);
+
+/// Returns 1 when script buffer [off, off+len) contains DEFAULT_CDP_URL.
+effect(mmap) fn mbp_has_key(b:int, off:int, len:int) -> int =
+  let lim = len - 15 in
+  lim < 0 ? 0 : (
+    let q = mh_wr64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let r = iterate(mbp_scan_step, 32768, b) in
+    mh_rd64(b, 3040) + ((q + r) & 0)
+  );
+
+/// Runs read-only O_NOFOLLOW verification of the 5 mexc-browser-idle-park contract paths and script key.
+effect(io, mmap) fn mbp_run(b:int, root_off:int) -> int =
+  let init = mbp_init_all(b) in
+  let ok0 = vtp_check_one(b, root_off, 0) in
+  let ok1 = vtp_check_one(b, root_off, 1) in
+  let ok2 = vtp_check_one(b, root_off, 2) in
+  let ok3 = vtp_check_one(b, root_off, 3) in
+  let ok4 = vtp_check_one(b, root_off, 4) in
+  let paths_ok = ok0 + ok1 + ok2 + ok3 + ok4 in
+  let pbytes = vtp_read_policy(b, root_off) in
+  let has_k = pbytes > 0 ? mbp_has_key(b, 32768, pbytes) : 0 in
+  let all_ok = (paths_ok == 5 && pbytes > 0 && has_k == 1) ? 1 : 0 in
+  let w1 = mbgc_wstr(1, b, 1536) in
+  let w2 = mbgc_wstr(1, b, all_ok == 1 ? 1600 : 1616) in
+  let w3 = mbgc_wstr(1, b, 1632) in
+  let w4 = vtp_wint(b, paths_ok) in
+  let w5 = mbgc_wstr(1, b, 1664) in
+  let w6 = mbgc_wstr(1, b, 1680) in
+  let w7 = vtp_wint(b, pbytes) in
+  let w8 = mbgc_wstr(1, b, 1712) in
+  let w9 = vtp_wint(b, has_k) in
+  let w10 = mbgc_wstr(1, b, 1744) in
+  (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
+
+/// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mexc-browser-park-preflight.
+effect(io, mmap) fn mbp_selftest(b:int) -> int =
+  let init0 = mbp_init_all(b) in
+  let f1 = mh_wr64(b,3200,6869199260697904452) + mh_wr64(b,3208,2327325634068497475) + mh_wr64(b,3216,4210993694903509053) + mh_wr64(b,3224,3328210939226959663) + mh_wr64(b,3232,3617016334324411952) + mh_wr64(b,3240,664116) in
+  let f2 = mh_wr64(b,3264,5207098233618124622) + mh_wr64(b,3272,5928224058859932511) + mh_wr64(b,3280,2629) in
+  let f3 = mh_wr64(b,3328,132145145017391) in
+  let f4 = mh_wr64(b,3392,6876836306046776367) + mh_wr64(b,3400,8098155336506242419) + mh_wr64(b,3408,4123431823049582175) + mh_wr64(b,3416,57) in
+  let f5 = mh_wr64(b,3456,7074419958417796397) + mh_wr64(b,3464,8083242686254378866) + mh_wr64(b,3472,7378429390640345697) + mh_wr64(b,3480,8026027463918709100) + mh_wr64(b,3488,7566695) in
+  let f6 = mh_wr64(b,3520,8299984783412130863) + mh_wr64(b,3528,7307775882661164658) + mh_wr64(b,3536,7167590326582080611) + mh_wr64(b,3544,0) in
+  let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
+  let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
+  let cp1 = vtp_join_path(b, 3456, 3328, 512) in
+  let z1 = mh_sb(b, 512 + 29, 0) in
+  let t2a = mbp_is_prefix(b) in
+  let z2 = mh_sb(b, 512, 65) in
+  let t2b = mbp_is_prefix(b) in
+  let t2 = (t2a == 1 && t2b == 0) ? 1 : 0 in
+  let t3a = mbp_has_key(b, 3200, 43) in
+  let t3b = mbp_has_key(b, 3264, 18) in
+  let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
+  let jl = vtp_join_path(b, 3328, 2048, 4096) in
+  let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
+  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
+  let ok = t1 + t2 + t3 + t4 + t5 in
+  let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1920) in
+  (ok == 5 ? 0 : 1) + ((init + cp1 + z1 + z2 + jl + w) & 0);
+
+/// Strict NUL-terminated CLI dispatcher for --mexc-browser-park-preflight modes.
+effect(io, mmap) fn mbp_dispatch(b:int, argc:int) -> int =
+  mh_cstr_eq(b, 512, 64, 64) == 1 ? (
+    argc == 2 ? mbp_selftest(b) : mbp_err64(b)
+  ) : (
+    mh_cstr_eq(b, 512, 0, 64) != 1 ? mbp_err64(b) : (
+      let empty = mh_sb(b, 3700, 0) in
+      argc == 2 ? mbp_run(b, 3700) + (empty & 0) : (
+        argc == 3 ? (
+          let a2 = ict_copy_argv(b, 2, 768, 240) in
+          mh_cstr_eq(b, 768, 128, 64) == 1 ?
+            mbp_run(b, 3700) + ((empty + a2) & 0) :
+            mbp_err64(b) + ((empty + a2) & 0)
+        ) : (
+          argc == 4 ? (
+            let a2 = ict_copy_argv(b, 2, 768, 240) in
+            let a3 = ict_copy_argv(b, 3, 1024, 240) in
+            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+              mbp_run(b, 1024) + ((a2 + a3) & 0) :
+              mbp_err64(b) + ((a2 + a3) & 0)
+          ) : (
+            argc == 5 ? (
+              let a2 = ict_copy_argv(b, 2, 768, 240) in
+              let a3 = ict_copy_argv(b, 3, 1024, 240) in
+              let a4 = ict_copy_argv(b, 4, 3712, 240) in
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+                mbp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
+                mbp_err64(b) + ((a2 + a3 + a4) & 0)
+            ) : mbp_err64(b)
+          )
+        )
+      )
+    )
+  );
+// ==== END --mexc-browser-park-preflight ====
+
+
 
 
 fn main() -> int =
@@ -10646,6 +10794,12 @@ fn main() -> int =
   let a1_msm = argc >= 2 ? ict_copy_argv(mb0, 1, 512, 240) : 0 in
   let is_msm = (argc >= 2 && (mh_cstr_eq(mb0, 512, 0, 64) == 1 || mh_cstr_eq(mb0, 512, 64, 64) == 1 || msm_is_prefix(mb0) == 1)) ? 1 : 0 in
   is_msm == 1 ? msm_dispatch(mb0, argc) + (a1_msm & 0) : (
+  let xb = sys_mmap_rw(131072) in
+  let xq = mbp_init_cli(xb) in
+  let xb0 = xb + (xq & 0) in
+  let a1_mbp = argc >= 2 ? ict_copy_argv(xb0, 1, 512, 240) : 0 in
+  let is_mbp = (argc >= 2 && (mh_cstr_eq(xb0, 512, 0, 64) == 1 || mh_cstr_eq(xb0, 512, 64, 64) == 1 || mbp_is_prefix(xb0) == 1)) ? 1 : 0 in
+  is_mbp == 1 ? mbp_dispatch(xb0, argc) + (a1_mbp & 0) : (
   let hb = sys_mmap_rw(131072) in
   let hq = hcp_init_cli(hb) in
   let hb0 = hb + (hq & 0) in
@@ -10785,4 +10939,5 @@ fn main() -> int =
   )
    )
    )
+  )
   );
