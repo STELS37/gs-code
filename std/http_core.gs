@@ -925,3 +925,10 @@ fn std_http1_max_request_line() -> int = 4096;
 
 /// [http core] Restored public zero-arg const getter (Wave 3, from 2907418e).
 fn std_http1_max_headers() -> int = 128;
+
+/// Restored Wave 6 (dfaee1897): WebSocket text event tag.
+fn std_ws_event_text() -> int = 1;
+/// Restored Wave 6 (4e6e0510e): HTTP/1.1 minor version constant.
+fn std_http1_version_minor() -> int = 1;
+/// Restored Wave 6 (dfaee1897): Postgres wire malformed status code.
+fn std_pg_status_malformed() -> int = 2;

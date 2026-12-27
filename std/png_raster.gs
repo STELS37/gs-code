@@ -33,3 +33,6 @@ fn std_raster_buffer_bytes(width:int, height:int) -> int =
 
 /// [raster] Restored public zero-arg const getter (Wave 4, from dfaee189).
 fn std_raster_rgba_bytes() -> int = 4;
+
+/// Restored Wave 6 (29d335895): PNG signature length in bytes.
+fn std_png_sig_bytes() -> int = 8;

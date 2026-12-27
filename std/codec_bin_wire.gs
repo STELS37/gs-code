@@ -138,3 +138,10 @@ fn quic_short_validate(b0: int, dcid_len: int, avail: int) -> int =
   ((pn_len < 1 || pn_len > 4) ? -4 :
   (avail < 1 + dcid_len + pn_len ? -5 : 0))));
 // === end std/quic_varint_pkt.gs ===
+
+/// Restored Wave 6 (29d335895): LZ4 minimum match length.
+fn std_lz4_min_match() -> int = 4;
+/// Restored Wave 6 (dfaee1897): compression out-of-memory status code.
+fn std_compression_status_oom() -> int = 3;
+/// Restored Wave 6 (dfaee1897): compression ok status code.
+fn std_compression_status_ok() -> int = 1;

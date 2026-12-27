@@ -1407,3 +1407,8 @@ fn std_val_is_dec_digit(ch:int) -> int = (ch >= 48 && ch <= 57) ? 1 : 0;
 
 /// [json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
 fn std_jint_status_ok() -> int = 1;
+
+/// Restored Wave 6 (29d335895): JSON Pointer maximum token count.
+fn std_json_pointer_max_tokens() -> int = 64;
+/// Restored Wave 6 (dfaee1897): JSON integer overflow status code.
+fn std_jint_status_overflow() -> int = 2;

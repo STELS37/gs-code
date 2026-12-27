@@ -1397,3 +1397,14 @@ fn std_pbkdf2_sha256_hash_len() -> int = 32;
 fn std_sha256_block_bytes() -> int = 64;
 /// [pem] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
 fn std_pem_max_label_len() -> int = 64;
+
+/// Restored Wave 6 (984ee2e47): PBKDF2-HMAC-SHA256 block count.
+fn std_pbkdf2_blocks_needed(out_len:int) -> int = out_len > 0 ? ((out_len + 31) / 32) : 0;
+/// Restored Wave 6 (984ee2e47): HKDF-SHA256 expand block count.
+fn std_hkdf_blocks_needed(l:int) -> int = l > 0 ? ((l + 31) / 32) : 0;
+/// Restored Wave 6 (dfaee1897): minimum TOTP shared secret length in bytes.
+fn std_totp_min_secret_len() -> int = 10;
+/// Restored Wave 6 (dfaee1897): SHA-1 compression block size in bytes.
+fn std_sha1_block_bytes() -> int = 64;
+/// Restored Wave 6 (29d335895): HKDF-SHA256 digest length in bytes.
+fn std_hkdf_sha256_hash_len() -> int = 32;

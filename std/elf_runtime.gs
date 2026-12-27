@@ -50,3 +50,6 @@ fn std_elf64_total_size(code_bytes:int) -> int =
   120 + std_max(0, code_bytes);
 // === end std/elf.gs ===
 
+
+/// Restored Wave 6 (dfaee1897): ELF stream maximum connection count.
+fn std_elf_stream_max_conn() -> int = 256;

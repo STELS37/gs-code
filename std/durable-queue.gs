@@ -6,3 +6,6 @@ import "std/storage_pages.gs"
 /// [durable-queue] std dq table words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dq_table_words() -> int =
   128 * 12;
+
+/// Restored Wave 6 (dfaee1897): durable queue slot width in words.
+fn std_dq_slot_words() -> int = 12;

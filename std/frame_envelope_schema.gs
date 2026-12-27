@@ -43,3 +43,6 @@ fn fschema_auth_cap() -> int = 16;
 
 /// [frame envelope schema] Restored public zero-arg const getter (Wave 5, from 6b270d13).
 fn fschema_hdr_cap() -> int = 16;
+
+/// Restored Wave 6 (6b270d137): frame schema request capacity.
+fn fschema_req_cap() -> int = 64;

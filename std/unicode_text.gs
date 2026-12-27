@@ -233,3 +233,6 @@ fn qp_is_upper_hex(c: int) -> int =
 
 /// [nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
 fn std_nfc_status_ok() -> int = 1;
+
+/// Restored Wave 6 (29d335895): UTF-8 malformed status code.
+fn std_utf8_status_malformed() -> int = 2;

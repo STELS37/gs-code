@@ -163,3 +163,6 @@ fn rnfa_bounds_ok(pat_len: int, text_len: int) -> int =
 fn rnfa_meta_char(c: int) -> int =
   c == 46 || c == 42 || c == 43 || c == 63 ? 1 : 0; // . * + ?
 // === end std/regex_nfa.gs ===
+
+/// Restored Wave 6 (4e6e0510e): regex NFA maximum state count.
+fn std_regex_max_states() -> int = 256;

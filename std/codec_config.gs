@@ -413,3 +413,8 @@ fn std_xml_max_depth() -> int = 64;
 
 /// [codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
 fn std_xml_max_entity_refs() -> int = 32;
+
+/// Restored Wave 6 (4e6e0510e): semver ok status code.
+fn std_semver_err_ok() -> int = 0;
+/// Restored Wave 6 (4e6e0510e): semver format error code.
+fn std_semver_err_format() -> int = 1;
