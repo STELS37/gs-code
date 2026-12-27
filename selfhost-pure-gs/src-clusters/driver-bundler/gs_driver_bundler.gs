@@ -2,11 +2,14 @@ effect(mmap)
 /// Implements gdb18 bsb p8.
 fn gdb18_bsb_p8(p:int, o:int, v:int) -> int =
   (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
+/// Writes the '--dep' flag literal into the bundler string buffer.
 effect(mmap) fn lit_flag_dep(b:int) -> int = 6 + ((buf_set_byte(b,0,45)+buf_set_byte(b,1,45)+buf_set_byte(b,2,100)+buf_set_byte(b,3,101)+buf_set_byte(b,4,112)+buf_set_byte(b,5,0)) & 0);
 
 // ---- string literals ----
+/// Writes the 'bundle' subcommand literal into the bundler string buffer.
 effect(mmap) fn gdb18_lit_cmd_bundle(b:int) -> int = 9 + ((gdb18_bsb_p8(b,0,7308326720894020909)+buf_set_byte(b,8,0)) & 0);
 
+/// Writes the 'list-deps' subcommand literal into the bundler string buffer.
 effect(mmap) fn lit_cmd_list_deps(b:int) -> int = 12 + ((gdb18_bsb_p8(b,0,7218553816783531309)+buf_set_byte(b,8,101)+buf_set_byte(b,9,112)+buf_set_byte(b,10,115)+buf_set_byte(b,11,0)) & 0);
 
 effect(mmap)
@@ -14,50 +17,73 @@ effect(mmap)
 fn gdb18_lit_usage_ld(b:int) -> int =
   45 + ((gdb18_bsb_p8(b,0,7431003592361866069)+gdb18_bsb_p8(b,8,8243124888234385267)+gdb18_bsb_p8(b,16,2334672638660800607)+gdb18_bsb_p8(b,24,7218553816783531309)+gdb18_bsb_p8(b,32,7165916659179548773)+buf_set_byte(b,40,46)+buf_set_byte(b,41,103)+buf_set_byte(b,42,115)+buf_set_byte(b,43,62)+buf_set_byte(b,44,10)) & 0);
 
+/// Writes the default generated output filename literal.
 effect(mmap) fn lit_default_gen(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,8391173024907027827)+gdb18_bsb_p8(b,8,8315665150698156077)+buf_set_byte(b,16,47)+buf_set_byte(b,17,103)+buf_set_byte(b,18,101)+buf_set_byte(b,19,110)+buf_set_byte(b,20,0)) & 0);
 
+/// Writes the standard manifest path literal.
 effect(mmap) fn lit_std_man(b:int) -> int = 17 + ((gdb18_bsb_p8(b,0,7597116742995047539)+gdb18_bsb_p8(b,8,8535293461668259174)+buf_set_byte(b,16,0)) & 0);
 
+/// Writes the 'std/' import prefix literal.
 effect(mmap) fn lit_std_pfx(b:int) -> int = 5 + ((buf_set_byte(b,0,115)+buf_set_byte(b,1,116)+buf_set_byte(b,2,100)+buf_set_byte(b,3,47)+buf_set_byte(b,4,0)) & 0);
 
+/// Writes the 'selfhost/' path segment literal.
 effect(mmap) fn lit_selfhost_seg(b:int) -> int = 19 + ((gdb18_bsb_p8(b,0,8317981825891136303)+gdb18_bsb_p8(b,8,7434710102129519988)+buf_set_byte(b,16,115)+buf_set_byte(b,17,47)+buf_set_byte(b,18,0)) & 0);
 
+/// Writes the unknown-command error prefix literal.
 effect(mmap) fn lit_unk_pfx(b:int) -> int = 19 + ((gdb18_bsb_p8(b,0,7741253590774338117)+gdb18_bsb_p8(b,8,7020098208642068334)+buf_set_byte(b,16,103)+buf_set_byte(b,17,58)+buf_set_byte(b,18,32)) & 0);
 
+/// Writes the unknown-command error suffix literal.
 effect(mmap) fn lit_unk_sfx(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,3255293811642083360)+buf_set_byte(b,8,104)+buf_set_byte(b,9,101)+buf_set_byte(b,10,108)+buf_set_byte(b,11,112)+buf_set_byte(b,12,41)+buf_set_byte(b,13,10)) & 0);
 
+/// Writes the 'GS_ERR' diagnostic prefix literal.
 effect(mmap) fn lit_gs_err(b:int) -> int = 7 + ((buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,69)+buf_set_byte(b,4,82)+buf_set_byte(b,5,82)+buf_set_byte(b,6,124)) & 0);
 
+/// Writes the max-depth error code literal.
 effect(mmap) fn lit_e_depth(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,68)+buf_set_byte(b,10,69)+buf_set_byte(b,11,80)+buf_set_byte(b,12,84)+buf_set_byte(b,13,72)) & 0);
 
+/// Writes the max-depth remediation hint literal.
 effect(mmap) fn lit_h_depth(b:int) -> int = 27 + ((gdb18_bsb_p8(b,0,7592898974615627122)+gdb18_bsb_p8(b,8,7308884199009644653)+gdb18_bsb_p8(b,16,7306069393340462195)+buf_set_byte(b,24,112)+buf_set_byte(b,25,116)+buf_set_byte(b,26,104)) & 0);
 
+/// Writes the file-limit error code literal.
 effect(mmap) fn lit_e_limit(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,76)+buf_set_byte(b,10,73)+buf_set_byte(b,11,77)+buf_set_byte(b,12,73)+buf_set_byte(b,13,84)) & 0);
 
+/// Writes the file-limit remediation hint literal.
 effect(mmap) fn lit_h_limit(b:int) -> int = 25 + ((gdb18_bsb_p8(b,0,8750038248407920500)+gdb18_bsb_p8(b,8,7310593918082312543)+gdb18_bsb_p8(b,16,7308345369542090596)+buf_set_byte(b,24,115)) & 0);
 
+/// Writes the import-cycle error code literal.
 effect(mmap) fn lit_e_cycle(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,67)+buf_set_byte(b,10,89)+buf_set_byte(b,11,67)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
 
+/// Writes the import-cycle remediation hint literal.
 effect(mmap) fn lit_h_cycle(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,7594018311476965986)+gdb18_bsb_p8(b,8,7592913259526972274)+buf_set_byte(b,16,109)+buf_set_byte(b,17,112)+buf_set_byte(b,18,111)+buf_set_byte(b,19,114)+buf_set_byte(b,20,116)) & 0);
 
+/// Writes the missing-file error code literal.
 effect(mmap) fn lit_e_miss_file(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,5641131625435455301)+buf_set_byte(b,8,71)+buf_set_byte(b,9,95)+buf_set_byte(b,10,70)+buf_set_byte(b,11,73)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
 
+/// Writes the missing-file remediation hint literal.
 effect(mmap) fn lit_h_miss_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8030867475365455971)+gdb18_bsb_p8(b,8,7811887588559778421)+buf_set_byte(b,16,101)+buf_set_byte(b,17,95)+buf_set_byte(b,18,112)+buf_set_byte(b,19,97)+buf_set_byte(b,20,116)+buf_set_byte(b,21,104)) & 0);
 
+/// Writes the missing-import error code literal.
 effect(mmap) fn lit_e_miss_imp(b:int) -> int = 16 + ((gdb18_bsb_p8(b,0,6076006053588852549)+gdb18_bsb_p8(b,8,5138124847104740703)) & 0);
 
+/// Writes the missing-import remediation hint literal.
 effect(mmap) fn lit_h_miss_imp(b:int) -> int = 18 + ((gdb18_bsb_p8(b,0,7592920977532675446)+gdb18_bsb_p8(b,8,7021216772811354221)+buf_set_byte(b,16,116)+buf_set_byte(b,17,104)) & 0);
 
+/// Writes the unknown-error code literal.
 effect(mmap) fn lit_e_unknown(b:int) -> int = 16 + ((gdb18_bsb_p8(b,0,6076006053588852549)+gdb18_bsb_p8(b,8,5645067855621674335)) & 0);
 
+/// Writes the unknown-error remediation hint literal.
 effect(mmap) fn lit_h_unknown(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
 
+/// Writes the missing-dependencies remediation hint literal.
 effect(mmap) fn lit_h_mdeps(b:int) -> int = 26 + ((gdb18_bsb_p8(b,0,7020372308974200931)+gdb18_bsb_p8(b,8,7232627565551577454)+gdb18_bsb_p8(b,16,8461260272516165733)+buf_set_byte(b,24,109)+buf_set_byte(b,25,110)) & 0);
 
+/// Writes the manifest-file remediation hint literal.
 effect(mmap) fn lit_h_man_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
 
+/// Writes the I/O read error code literal.
 effect(mmap) fn lit_e_ioread(b:int) -> int = 9 + ((gdb18_bsb_p8(b,0,4703255955163930437)+buf_set_byte(b,8,68)) & 0);
 
+/// Writes the I/O read remediation hint literal.
 effect(mmap) fn lit_h_ioread(b:int) -> int = 30 + ((gdb18_bsb_p8(b,0,7594862736440649827)+gdb18_bsb_p8(b,8,7596853926446458220)+gdb18_bsb_p8(b,16,8025259979150291827)+buf_set_byte(b,24,114)+buf_set_byte(b,25,95)+buf_set_byte(b,26,115)+buf_set_byte(b,27,105)+buf_set_byte(b,28,122)+buf_set_byte(b,29,101)) & 0);
 
 // ---- arena layout (m = 16 MiB) ----
@@ -132,7 +158,9 @@ fn gdb18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buffer
 fn gdb18_fbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
+/// Reads a 32-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn gdb18_rd_u32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+/// Reads a 64-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn gdb18_rd_u64_le(b:int, o:int) -> int = gdb18_rd_u32_le(b, o) | (gdb18_rd_u32_le(b, o + 4) << 32);
 effect(mmap)
 /// Implements gdb18 wr u64 le.
@@ -148,6 +176,7 @@ fn gdb18_wr_u64_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // ---- cstr/buf helpers ----
+/// Compares two NUL-terminated strings in memory for exact equality.
 effect(mmap) fn gdb18_cstr_eq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 512);
 
 effect(mmap)
@@ -156,11 +185,15 @@ fn cstr_prefix_step(ok:int, i:int, s:int, p:int) -> int =
   ok != 1 ? ok :
   let cp = buf_byte(p, i) in
   cp == 0 ? 2 : (buf_byte(s, i) == cp ? 1 : 0);
+/// Checks whether a C string starts with the given prefix literal.
 effect(mmap) fn cstr_prefix(s:int, p:int) -> int = iterate(cstr_prefix_step, 512, 1, s, p) == 2 ? 1 : 0;
 
+/// Copies a bounded byte range between memory buffer offsets.
 effect(mmap) fn gdb18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
+/// Zeroes one byte/word step in the target memory range.
 effect(mmap) fn gdb18_mem_zero_step(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
+/// Zero-fills a bounded memory region in the bundler arena.
 effect(mmap) fn gdb18_mem_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(gdb18_mem_zero_step, n, 0, dst);
 
 effect(mmap)
@@ -177,6 +210,7 @@ effect(mmap)
 fn gdb18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
   let _c = gdb18_mem_copy(b + pos, src, n) in
   pos + n + (_c & 0);
+/// Appends a NUL-terminated string literal into the output string buffer.
 effect(mmap) fn gdb18_sbuf_cstr(b:int, pos:int, src:int) -> int = gdb18_sbuf_raw(b, pos, src, bslice_cstr_len(src, 4096));
 effect(mmap)
 /// Implements gdb18 sbuf byte.
@@ -205,9 +239,11 @@ fn gdb18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let _c = iterate(gdb18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
   pos + n + (_c & 0);
 
+/// Writes the full output buffer to a file descriptor, handling short writes.
 effect(write) fn gdb18_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sys_write(fd, buf, n);
 
 // ---- path normalization & dirname ----
+/// Scans one position backward/forward to locate the last '/' separator.
 effect(mmap) fn gdb18_find_last_slash_step(last:int, i:int, p:int) -> int = buf_byte(p, i) == 47 ? i : last;
 
 effect(mmap)
@@ -222,6 +258,7 @@ fn cstr_dirname(dst:int, src:int) -> int =
   let _z = buf_set_byte(dst, last, 0) in
   (_c + _z) & 0;
 
+/// Advances past consecutive '/' path separator bytes.
 effect(mmap) fn skip_slash_step(pos:int, _i:int, p:int) -> int = buf_byte(p, pos) == 47 ? pos + 1 : pos;
 effect(mmap)
 /// Scans seg end step.
@@ -355,7 +392,9 @@ fn file_exists_nofollow(path:int) -> int =
   fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
 
 // ---- std/manifest.tsv loader ----
+/// Scans one byte position for the next newline character.
 effect(mmap) fn gdb18_scan_nl_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 10 ? pos : pos + 1);
+/// Scans one byte position for the next tab delimiter.
 effect(mmap) fn scan_tab_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 9 ? pos : pos + 1);
 effect(mmap)
 /// Implements ltrim step.
@@ -449,6 +488,7 @@ fn load_std_manifest(m:int) -> int =
   let _p = iterate(parse_man_line_step, 2048, 0, m, mlen + (_z & 0)) in
   1 + ((_wl + _dr + _fb + _z + _p) & 0);
 
+/// Scans one entry step to locate a module under std/.
 effect(mmap) fn find_std_step(found:int, i:int, m:int, mod_id:int) -> int = found >= 0 ? found : (gdb18_cstr_eq(o_std(m) + i * 512, mod_id) == 1 ? i : -1);
 effect(mmap)
 /// Finds std entry.
@@ -510,6 +550,7 @@ fn parse_import_line(line:int, len:int, spec_out:int, tmp:int) -> int =
      col + ((_c + _z) & 0)) : 0;
 
 // ---- explicit-stack DFS resolver ----
+/// Returns the arena byte pointer offset for a cached chunk entry.
 effect(mmap) fn ch_ptr(m:int, depth_idx:int, cidx:int) -> int = gdb18_o_ch(m) + (depth_idx * 32 + cidx) * 768;
 
 effect(mmap)
@@ -736,6 +777,7 @@ fn db_lit_diag_json(b:int) -> int =
          buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
          buf_set_byte(b, 10, 110) + buf_set_byte(b, 11, 0)) & 0);
 
+/// Checks whether JSON diagnostic output mode is enabled.
 effect(mmap) fn db_is_diag_json(ptr:int, tmp:int) -> int = gdb18_cstr_eq(ptr, tmp + (db_lit_diag_json(tmp) & 0));
 
 /// Implements db sys rt sigprocmask nr.
