@@ -1,8 +1,7 @@
 import "std/slice.gs"
 import "std/arena.gs"
 import "gs_symstore_cas_common.gs"
-effect(mmap) fn w28_land_bsb_p8(p:int, o:int, v:int) -> int =
-  (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
+effect(mmap) fn w28_land_bsb_p8(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
 // Pure-GS zero-libc serialized landing gate
 // Supports two txlog formats under exclusive lockfile (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600):
@@ -13,31 +12,9 @@ effect(mmap) fn w28_land_bsb_p8(p:int, o:int, v:int) -> int =
 // Streaming chunked reader/writer (64 KiB buffers, up to 256 MiB per file) +
 // 65,536-slot open-addressing dual-64-bit hash table for O(1) dedup.
 
-fn glnd_sget_step(acc:int, i:int, st:int, idx:int) -> int =
-  acc | (buf_byte(st, idx * 8 + i) << (i << 3));
+fn w23_gs_land_d99c9f_sget(st:int, idx:int) -> int = buf_u64(st, idx << 3);
 
-fn w23_gs_land_d99c9f_sget(st:int, idx:int) -> int =
-  let o = idx << 3 in
-  buf_byte(st, o) |
-  (buf_byte(st, o + 1) << 8) |
-  (buf_byte(st, o + 2) << 16) |
-  (buf_byte(st, o + 3) << 24) |
-  (buf_byte(st, o + 4) << 32) |
-  (buf_byte(st, o + 5) << 40) |
-  (buf_byte(st, o + 6) << 48) |
-  (buf_byte(st, o + 7) << 56);
-
-effect(mmap) fn w28_land_sset(st:int, idx:int, v:int) -> int =
-  let o = idx << 3 in
-  let z = buf_set_byte(st, o, v & 255) +
-          buf_set_byte(st, o + 1, (v >> 8) & 255) +
-          buf_set_byte(st, o + 2, (v >> 16) & 255) +
-          buf_set_byte(st, o + 3, (v >> 24) & 255) +
-          buf_set_byte(st, o + 4, (v >> 32) & 255) +
-          buf_set_byte(st, o + 5, (v >> 40) & 255) +
-          buf_set_byte(st, o + 6, (v >> 48) & 255) +
-          buf_set_byte(st, o + 7, (v >> 56) & 255) in
-  st + (z & 0);
+effect(mmap) fn w28_land_sset(st:int, idx:int, v:int) -> int = let z = buf_set_u64(st, idx << 3, v) in st;
 
 // 64-bit little-endian read/write at arbitrary byte offset (for hash table)
 fn bget64(st:int, off:int) -> int =
@@ -529,46 +506,6 @@ fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
    buf_byte(st, base + ls + 8) == 117 &&
    buf_byte(st, base + ls + 9) == 101 &&
    buf_byte(st, base + le - 1) == 125) ? 1 : 0;
-
-effect(mmap) fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
-  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
-  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 8 > le ? w28_land_sset(st, 0, le + 1) :
-   ((buf_byte(st, base + p) == 44 &&
-     buf_byte(st, base + p + 1) == 34 &&
-     buf_byte(st, base + p + 2) == 115 &&
-     buf_byte(st, base + p + 3) == 104 &&
-     buf_byte(st, base + p + 4) == 97 &&
-     buf_byte(st, base + p + 5) == 34 &&
-     buf_byte(st, base + p + 6) == 58 &&
-     buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 0, p + 1) : st));
-
-effect(mmap) fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
-  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
-  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 8 > le ? w28_land_sset(st, 0, le + 1) :
-   ((buf_byte(st, base + p) == 44 &&
-     buf_byte(st, base + p + 1) == 34 &&
-     buf_byte(st, base + p + 2) == 115 &&
-     buf_byte(st, base + p + 3) == 121 &&
-     buf_byte(st, base + p + 4) == 109 &&
-     buf_byte(st, base + p + 5) == 34 &&
-     buf_byte(st, base + p + 6) == 58 &&
-     buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 0, p + 1) : st));
-
-effect(mmap) fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
-  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
-  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 9 > le ? w28_land_sset(st, 0, le + 1) :
-   ((buf_byte(st, base + p) == 44 &&
-     buf_byte(st, base + p + 1) == 34 &&
-     buf_byte(st, base + p + 2) == 98 &&
-     buf_byte(st, base + p + 3) == 97 &&
-     buf_byte(st, base + p + 4) == 115 &&
-     buf_byte(st, base + p + 5) == 101 &&
-     buf_byte(st, base + p + 6) == 34 &&
-     buf_byte(st, base + p + 7) == 58 &&
-     buf_byte(st, base + p + 8) == 34) ? w28_land_sset(st, 0, p + 1) : st));
 
 // Single-pass JSONL key scanner: finds ,"sym":", ,"base":", ,"sha":" into slots 35, 36, 37
 effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
