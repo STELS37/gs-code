@@ -53,14 +53,18 @@ import "gs_pqc_keccak_lib.gs"
 //   1408: mat_i      1412: mat_j      1416: vec_idx    1420: s_flag
 //   1424: xof_sq_pos 1428: bad_ek     1432: tmp_val    1436: cur_src_off
 
+/// Read unsigned byte at offset from buffer ((b:int, o:int) -> int, effect(mmap)).
 effect(mmap) fn km_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write low 8 bits of byte value into buffer at offset ((b:int, o:int, v:int) -> int, effect(mmap)).
 effect(mmap) fn km_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Read 16-bit integer from buffer at byte offset ((b:int, o:int) -> int, effect(mmap)).
 effect(mmap) fn km_get16(b:int, o:int) -> int =
   let r = o & 7 in
   r <= 6 ? ((buf_u64(b, o & -8) >> (r << 3)) & 65535) :
   ((km_u8(b, o)) | (km_u8(b, o + 1) << 8));
 
+/// Write 16-bit integer into buffer at byte offset ((b:int, o:int, v:int) -> int, effect(mmap)).
 effect(mmap) fn km_put16(b:int, o:int, v:int) -> int =
   let r = o & 7 in
   r <= 6 ? (
@@ -74,25 +78,30 @@ effect(mmap) fn km_put16(b:int, o:int, v:int) -> int =
     (_0 + _1) & 0
   );
 
+/// Read unaligned 32-bit little-endian word from buffer ((b:int, o:int) -> int, effect(mmap)).
 effect(mmap) fn km_get32(b:int, o:int) -> int =
   (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
+/// Write 64-bit integer into buffer at byte offset ((b:int, o:int, lo:int, hi:int) -> int, effect(mmap)).
 effect(mmap) fn km_put64(b:int, o:int, lo:int, hi:int) -> int =
   (pk_put32_u64(b, o, lo) + pk_put32_u64(b, o + 4, hi)) & 0;
 
 
+/// Iteration step helper `km_zero_step` (km zero step) for ML-KEM-1024 gate (acc:int, i:int, ptr:int) -> int (effect(mmap)); calls km_sb.
 effect(mmap) fn km_zero_step(acc:int, i:int, ptr:int) -> int =
   let _z = km_sb(ptr, i, 0) in
   acc + (_z & 0);
 
 
 // ---- Streaming FIPS 202 Sponge ----
+/// ML-KEM-1024 gate helper `mk_sp_reset` (mk sp reset) (b:int, rate:int) -> int (effect(mmap)); calls pk_zero_state_u64, pk_put32_u64.
 effect(mmap) fn mk_sp_reset(b:int, rate:int) -> int =
   let z0 = pk_zero_state_u64(b) in
   let _r = pk_put32_u64(b, 1360, rate) in
   let _p = pk_put32_u64(b, 1364, 0) in
   (z0 + _r + _p) & 0;
 
+/// ML-KEM-1024 gate helper `mk_sp_absorb_byte` (mk sp absorb byte) (b:int, v:int) -> int (effect(mmap)); calls km_get32, km_sb, km_u8, keccak_f1600.
 effect(mmap) fn mk_sp_absorb_byte(b:int, v:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
@@ -100,11 +109,13 @@ effect(mmap) fn mk_sp_absorb_byte(b:int, v:int) -> int =
   let np = pos + 1 in
   np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1364, 0)) : pk_put32_u64(b, 1364, np);
 
+/// Iteration step helper `mk_sp_absorb_step` (mk sp absorb step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, mk_sp_absorb_byte, km_u8.
 effect(mmap) fn mk_sp_absorb_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
   let _a = mk_sp_absorb_byte(b, km_u8(b, src + i)) in
   acc + (_a & 0);
 
+/// Iteration step helper `km_xor_blk72_step` (km xor blk72 step) for ML-KEM-1024 gate (acc:int, blk:int, b:int) -> int (effect(mmap)); calls km_get32, pk64_put_u64, keccak_f1600.
 effect(mmap) fn km_xor_blk72_step(acc:int, blk:int, b:int) -> int =
   let src = b + km_get32(b, 1368) + blk * 72 in
   let _0 = pk64_put_u64(b, 0,  buf_u64(b, 0)  ^ buf_u64(src, 0)) in
@@ -119,6 +130,7 @@ effect(mmap) fn km_xor_blk72_step(acc:int, blk:int, b:int) -> int =
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0)) in
   acc + (_f & 0);
 
+/// Iteration step helper `km_xor_blk136_step` (km xor blk136 step) for ML-KEM-1024 gate (acc:int, blk:int, b:int) -> int (effect(mmap)); calls km_get32, pk64_put_u64.
 effect(mmap) fn km_xor_blk136_step(acc:int, blk:int, b:int) -> int =
   let src = b + km_get32(b, 1368) + blk * 136 in
   let _0  = pk64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(src, 0)) in
@@ -141,12 +153,14 @@ effect(mmap) fn km_xor_blk136_step(acc:int, blk:int, b:int) -> int =
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0)) in
   acc + (_f & 0);
 
+/// Iteration step helper `mk_sp_abs_q_step` (mk sp abs q step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn mk_sp_abs_q_step(acc:int, i:int, b:int) -> int =
   let src = acc & 131071 in
   let pos = (acc >> 17) & 255 in
   let _x = pk64_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
   acc + _x;
 
+/// ML-KEM-1024 gate helper `sp_absorb_slice` (sp absorb slice) (b:int, src_off:int, len:int) -> int (effect(mmap)); calls km_get32, pk_put32_u64.
 effect(mmap) fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
@@ -170,6 +184,7 @@ effect(mmap) fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
     ) : iterate(mk_sp_absorb_step, len, _s & 0, b)
   );
 
+/// ML-KEM-1024 gate helper `mk_sp_finalize` (mk sp finalize) (b:int, suffix:int) -> int (effect(mmap)); calls km_get32, km_sb, km_u8, keccak_f1600.
 effect(mmap) fn mk_sp_finalize(b:int, suffix:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
@@ -179,6 +194,7 @@ effect(mmap) fn mk_sp_finalize(b:int, suffix:int) -> int =
   let _r = pk_put32_u64(b, 1364, 0) in
   (_p0 + _p1 + _f + _r) & 0;
 
+/// ML-KEM-1024 gate helper `sp_squeeze_byte` (sp squeeze byte) (b:int) -> int (effect(mmap)); calls km_get32, km_u8, keccak_f1600, pk_put32_u64.
 effect(mmap) fn sp_squeeze_byte(b:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
@@ -187,17 +203,20 @@ effect(mmap) fn sp_squeeze_byte(b:int) -> int =
   let _u = np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1364, 0)) : pk_put32_u64(b, 1364, np) in
   (v + (_u & 0)) & 255;
 
+/// Iteration step helper `mk_sp_squeeze_step` (mk sp squeeze step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_sb, sp_squeeze_byte.
 effect(mmap) fn mk_sp_squeeze_step(acc:int, i:int, b:int) -> int =
   let dst = km_get32(b, 1372) in
   let _s = km_sb(b, dst + i, sp_squeeze_byte(b)) in
   acc + (_s & 0);
 
+/// Iteration step helper `mk_sp_sq_q_step` (mk sp sq q step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn mk_sp_sq_q_step(acc:int, i:int, b:int) -> int =
   let dst = acc & 131071 in
   let pos = (acc >> 17) & 255 in
   let _x = pk64_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
   acc + _x;
 
+/// Iteration step helper `mk_sp_sq_blk_step` (mk sp sq blk step) for ML-KEM-1024 gate (acc:int, blk:int, b:int) -> int (effect(mmap)); calls keccak_f1600.
 effect(mmap) fn mk_sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
   let dst = acc & 131071 in
   let words = (acc >> 17) & 31 in
@@ -206,6 +225,7 @@ effect(mmap) fn mk_sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
   let _f = keccak_f1600(b) in
   acc + ((_r + _f) & 0);
 
+/// ML-KEM-1024 gate helper `sp_squeeze_slice` (sp squeeze slice) (b:int, dst_off:int, len:int) -> int (effect(mmap)); calls km_get32, pk_put32_u64.
 effect(mmap) fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
@@ -262,34 +282,41 @@ effect(mmap) fn shake256_two_32(b:int, a_off:int, a_len:int, b_off:int, b_len:in
   sp_squeeze_slice(b, dst_off, 32);
 
 // ---- Helper byte copy / eq / mod q=3329 ----
+/// Iteration step helper `km_copy_step` (km copy step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_sb, km_u8.
 effect(mmap) fn km_copy_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
   let dst = km_get32(b, 1372) in
   let _s = km_sb(b, dst + i, km_u8(b, src + i)) in
   acc + (_s & 0);
 
+/// ML-KEM-1024 gate helper `km_copy` (km copy) (b:int, src_off:int, dst_off:int, len:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn km_copy(b:int, src_off:int, dst_off:int, len:int) -> int =
   let _s = pk_put32_u64(b, 1368, src_off) in
   let _d = pk_put32_u64(b, 1372, dst_off) in
   iterate(km_copy_step, len, (_s + _d) & 0, b);
 
+/// Iteration step helper `km_eq_step` (km eq step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_u8.
 effect(mmap) fn km_eq_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
   let dst = km_get32(b, 1372) in
   acc | (km_u8(b, src + i) ^ km_u8(b, dst + i));
 
+/// ML-KEM-1024 gate helper `km_eq` (km eq) (b:int, a_off:int, b_off:int, len:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn km_eq(b:int, a_off:int, b_off:int, len:int) -> int =
   let _s = pk_put32_u64(b, 1368, a_off) in
   let _d = pk_put32_u64(b, 1372, b_off) in
   iterate(km_eq_step, len, 0, b) == 0 ? 1 : 0;
 
+/// ML-KEM-1024 gate helper `mk_mod_q` (mk mod q) (x:int) -> int (pure).
 fn mk_mod_q(x:int) -> int =
   let r = x - (x / 3329) * 3329 in
   r < 0 ? r + 3329 : r;
 
+/// ML-KEM-1024 gate helper `bitrev7` (bitrev7) (x:int) -> int (pure).
 fn bitrev7(x:int) -> int =
   ((x & 1) << 6) | ((x & 2) << 4) | ((x & 4) << 2) | (x & 8) | ((x & 16) >> 2) | ((x & 32) >> 4) | ((x & 64) >> 6);
 
+/// Iteration step helper `mk_pow_mod_step` (mk pow mod step) for ML-KEM-1024 gate (acc:int, bit:int, exp:int) -> int (pure); calls mk_mod_q.
 fn mk_pow_mod_step(acc:int, bit:int, exp:int) -> int =
   let base = (acc >> 16) & 65535 in
   let res = acc & 65535 in
@@ -297,9 +324,11 @@ fn mk_pow_mod_step(acc:int, bit:int, exp:int) -> int =
   let nbase = mk_mod_q(base * base) in
   (nbase << 16) | nres;
 
+/// ML-KEM-1024 gate helper `mk_pow_mod_q` (mk pow mod q) (base:int, exp:int) -> int (pure); calls mk_mod_q.
 fn mk_pow_mod_q(base:int, exp:int) -> int =
   iterate(mk_pow_mod_step, 10, (mk_mod_q(base) << 16) | 1, exp) & 65535;
 
+/// Iteration step helper `km_init_zetas_step` (km init zetas step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls bitrev7, mk_pow_mod_q, pk_put32_u64.
 effect(mmap) fn km_init_zetas_step(acc:int, i:int, b:int) -> int =
   let br = bitrev7(i) in
   let z = mk_pow_mod_q(17, br) in
@@ -308,21 +337,27 @@ effect(mmap) fn km_init_zetas_step(acc:int, i:int, b:int) -> int =
   let _1 = pk_put32_u64(b, 2112 + i * 4, g) in
   acc + ((_0 + _1) & 0);
 
+/// ML-KEM-1024 gate helper `km_init_zetas` (km init zetas) (b:int) -> int (effect(mmap)).
 effect(mmap) fn km_init_zetas(b:int) -> int =
   iterate(km_init_zetas_step, 128, 0, b);
 
+/// ML-KEM-1024 gate helper `poly_get` (poly get) (b:int, poff:int, idx:int) -> int (effect(mmap)); calls km_get16.
 effect(mmap) fn poly_get(b:int, poff:int, idx:int) -> int = km_get16(b, poff + idx * 2);
 
+/// ML-KEM-1024 gate helper `poly_set` (poly set) (b:int, poff:int, idx:int, val:int) -> int (effect(mmap)); calls km_put16, mk_mod_q.
 effect(mmap) fn poly_set(b:int, poff:int, idx:int, val:int) -> int = km_put16(b, poff + idx * 2, mk_mod_q(val));
 
 // ---- Fast Barrett / branch-free reduction mod q = 3329 ----
+/// ML-KEM-1024 gate helper `barrett_km` (barrett km) (x:int) -> int (pure).
 fn barrett_km(x:int) -> int =
   let r = x - ((x * 20159) >> 26) * 3329 in
   r < 0 ? r + 3329 : r;
 
+/// ML-KEM-1024 gate helper `sub_q_km` (sub q km) (x:int) -> int (pure).
 fn sub_q_km(x:int) -> int = x >= 3329 ? x - 3329 : x;
 
 // ---- NTT (FIPS 203 Algorithm 9, packed meta + 2x u64 butterflies) ----
+/// Iteration step helper `mk_ntt_bfly2_step` (mk ntt bfly2 step) for ML-KEM-1024 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls barrett_km, sub_q_km.
 effect(mmap) fn mk_ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 131071 in
   let start = (acc >> 17) & 255 in
@@ -344,6 +379,7 @@ effect(mmap) fn mk_ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, (vw & -4294967296) | d0 | (d1 << 16)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `ntt_bfly4_step` (ntt bfly4 step) for ML-KEM-1024 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls barrett_km, sub_q_km.
 effect(mmap) fn ntt_bfly4_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 131071 in
   let start = (acc >> 17) & 255 in
@@ -373,6 +409,7 @@ effect(mmap) fn ntt_bfly4_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, d0 | (d1 << 16) | (d2 << 32) | (d3 << 48)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `ntt_start_step` (ntt start step) for ML-KEM-1024 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls km_get32.
 effect(mmap) fn ntt_start_step(acc:int, grp:int, b:int) -> int =
   let poff = acc & 131071 in
   let len = (acc >> 17) & 255 in
@@ -382,6 +419,7 @@ effect(mmap) fn ntt_start_step(acc:int, grp:int, b:int) -> int =
   let _r = len >= 4 ? iterate(ntt_bfly4_step, len >> 2, meta, b) : iterate(mk_ntt_bfly2_step, len >> 1, meta, b) in
   acc + (_r & 0);
 
+/// ML-KEM-1024 gate helper `mk_poly_ntt` (mk poly ntt) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_ntt(b:int, poff:int) -> int =
   let _0 = iterate(ntt_start_step, 1,  poff | (128 << 17) | (1  << 25), b) in
   let _1 = iterate(ntt_start_step, 2,  poff | (64  << 17) | (2  << 25), b) in
@@ -393,6 +431,7 @@ effect(mmap) fn mk_poly_ntt(b:int, poff:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0;
 
 // ---- NTT^{-1} (FIPS 203 Algorithm 10, packed meta + 2x u64 butterflies) ----
+/// Iteration step helper `mk_inv_bfly2_step` (mk inv bfly2 step) for ML-KEM-1024 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls sub_q_km, barrett_km.
 effect(mmap) fn mk_inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 131071 in
   let start = (acc >> 17) & 255 in
@@ -414,6 +453,7 @@ effect(mmap) fn mk_inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, (vw & -4294967296) | d0 | (d1 << 16)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `inv_bfly4_step` (inv bfly4 step) for ML-KEM-1024 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls sub_q_km.
 effect(mmap) fn inv_bfly4_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 131071 in
   let start = (acc >> 17) & 255 in
@@ -443,6 +483,7 @@ effect(mmap) fn inv_bfly4_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, d0 | (d1 << 16) | (d2 << 32) | (d3 << 48)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `inv_start_step` (inv start step) for ML-KEM-1024 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls km_get32.
 effect(mmap) fn inv_start_step(acc:int, grp:int, b:int) -> int =
   let poff = acc & 131071 in
   let len = (acc >> 17) & 255 in
@@ -452,6 +493,7 @@ effect(mmap) fn inv_start_step(acc:int, grp:int, b:int) -> int =
   let _r = len >= 4 ? iterate(inv_bfly4_step, len >> 2, meta, b) : iterate(mk_inv_bfly2_step, len >> 1, meta, b) in
   acc + (_r & 0);
 
+/// Iteration step helper `mk_inv_scale_step` (mk inv scale step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls barrett_km.
 effect(mmap) fn mk_inv_scale_step(acc:int, i:int, b:int) -> int =
   let o = acc + i * 8 in
   let w = buf_u64(b, o) in
@@ -462,6 +504,7 @@ effect(mmap) fn mk_inv_scale_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, o, c0 | (c1 << 16) | (c2 << 32) | (c3 << 48)) & 0 in
   acc + _0;
 
+/// ML-KEM-1024 gate helper `mk_poly_inv_ntt` (mk poly inv ntt) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_inv_ntt(b:int, poff:int) -> int =
   let _0 = iterate(inv_start_step, 64, poff | (2   << 17) | (127 << 25), b) in
   let _1 = iterate(inv_start_step, 32, poff | (4   << 17) | (63  << 25), b) in
@@ -473,13 +516,16 @@ effect(mmap) fn mk_poly_inv_ntt(b:int, poff:int) -> int =
   iterate(mk_inv_scale_step, 64, poff, b) & 0;
 
 // ---- MultiplyNTTs accumulate: dst_poly += a_poly * b_poly (in NTT domain) ----
+/// Iteration step helper `mk_poly_zero_step` (mk poly zero step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_zero_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, acc + i * 8, 0) & 0 in
   acc + _0;
 
+/// ML-KEM-1024 gate helper `mk_poly_zero` (mk poly zero) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_zero(b:int, poff:int) -> int =
   iterate(mk_poly_zero_step, 64, poff, b) & 0;
 
+/// Iteration step helper `mk_poly_mul_acc_step` (mk poly mul acc step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32.
 effect(mmap) fn mk_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
   let a_off = acc & 131071 in
   let b_off = (acc >> 17) & 131071 in
@@ -509,9 +555,11 @@ effect(mmap) fn mk_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
   acc + _0;
 
+/// ML-KEM-1024 gate helper `mk_poly_mul_acc` (mk poly mul acc) (b:int, a_off:int, b_off:int, d_off:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_mul_acc(b:int, a_off:int, b_off:int, d_off:int) -> int =
   iterate(mk_poly_mul_acc_step, 64, a_off | (b_off << 17) | (d_off << 34), b);
 
+/// Iteration step helper `mk_poly_add_step` (mk poly add step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls sub_q_km.
 effect(mmap) fn mk_poly_add_step(acc:int, i:int, b:int) -> int =
   let a_off = acc & 131071 in
   let d_off = (acc >> 17) & 131071 in
@@ -525,9 +573,11 @@ effect(mmap) fn mk_poly_add_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
   acc + _0;
 
+/// ML-KEM-1024 gate helper `mk_poly_add_to` (mk poly add to) (b:int, d_off:int, a_off:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_add_to(b:int, d_off:int, a_off:int) -> int =
   iterate(mk_poly_add_step, 64, a_off | (d_off << 17), b);
 
+/// Iteration step helper `mk_poly_sub_step` (mk poly sub step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls sub_q_km.
 effect(mmap) fn mk_poly_sub_step(acc:int, i:int, b:int) -> int =
   let a_off = acc & 131071 in
   let d_off = (acc >> 17) & 131071 in
@@ -541,10 +591,12 @@ effect(mmap) fn mk_poly_sub_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
   acc + _0;
 
+/// ML-KEM-1024 gate helper `mk_poly_sub_from` (mk poly sub from) (b:int, d_off:int, a_off:int) -> int (effect(mmap)).
 effect(mmap) fn mk_poly_sub_from(b:int, d_off:int, a_off:int) -> int =
   iterate(mk_poly_sub_step, 64, a_off | (d_off << 17), b);
 
 // ---- SampleNTT (FIPS 203 Algorithm 7) ----
+/// Iteration step helper `sample_ntt_blk_step` (sample ntt blk step) for ML-KEM-1024 gate (acc:int, tr:int, b:int) -> int (effect(mmap)); calls km_u8, km_put16.
 effect(mmap) fn sample_ntt_blk_step(acc:int, tr:int, b:int) -> int =
   let cnt = (acc >> 17) & 511 in
   cnt >= 256 ? acc : (
@@ -561,6 +613,7 @@ effect(mmap) fn sample_ntt_blk_step(acc:int, tr:int, b:int) -> int =
     poff | ((cnt2 + c2) << 17)
   );
 
+/// ML-KEM-1024 gate helper `sample_ntt_outer` (sample ntt outer) (acc:int, blk:int, b:int) -> int (effect(mmap)); calls sp_squeeze_slice.
 effect(mmap) fn sample_ntt_outer(acc:int, blk:int, b:int) -> int =
   let cnt = (acc >> 17) & 511 in
   cnt >= 256 ? acc : (
@@ -568,6 +621,7 @@ effect(mmap) fn sample_ntt_outer(acc:int, blk:int, b:int) -> int =
     iterate(sample_ntt_blk_step, 56, acc + (_sq & 0), b)
   );
 
+/// ML-KEM-1024 gate helper `sample_ntt` (sample ntt) (b:int, rho_off:int, j_byte:int, i_byte:int, poff:int) -> int (effect(mmap)); calls mk_sp_reset, sp_absorb_slice, mk_sp_absorb_byte, mk_sp_finalize.
 effect(mmap) fn sample_ntt(b:int, rho_off:int, j_byte:int, i_byte:int, poff:int) -> int =
   let _0 = mk_sp_reset(b, 168) in
   let _1 = sp_absorb_slice(b, rho_off, 32) in
@@ -577,6 +631,7 @@ effect(mmap) fn sample_ntt(b:int, rho_off:int, j_byte:int, i_byte:int, poff:int)
   iterate(sample_ntt_outer, 6, poff | ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
 // ---- SamplePolyCBD_2 (FIPS 203 Algorithm 8, eta=2) ----
+/// Iteration step helper `cbd2_step` (cbd2 step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_u8, km_put16.
 effect(mmap) fn cbd2_step(acc:int, i:int, b:int) -> int =
   let bv = km_u8(b, 28672 + i) in
   let t0 = bv & 15 in
@@ -590,6 +645,7 @@ effect(mmap) fn cbd2_step(acc:int, i:int, b:int) -> int =
   let _w1 = km_put16(b, o + 2, v1) in
   acc + ((_w0 + _w1) & 0);
 
+/// ML-KEM-1024 gate helper `sample_cbd2` (sample cbd2) (b:int, sigma_off:int, n_byte:int, poff:int) -> int (effect(mmap)); calls mk_sp_reset, sp_absorb_slice, mk_sp_absorb_byte, mk_sp_finalize.
 effect(mmap) fn sample_cbd2(b:int, sigma_off:int, n_byte:int, poff:int) -> int =
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, sigma_off, 32) in
@@ -599,6 +655,7 @@ effect(mmap) fn sample_cbd2(b:int, sigma_off:int, n_byte:int, poff:int) -> int =
   iterate(cbd2_step, 128, poff + ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
 // ---- ByteEncode / ByteDecode for d in {1, 5, 11, 12} ----
+/// Iteration step helper `enc12_step` (enc12 step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, poly_get, km_sb.
 effect(mmap) fn enc12_step(acc:int, i:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let dst = km_get32(b, 1372) + i * 3 in
@@ -609,11 +666,13 @@ effect(mmap) fn enc12_step(acc:int, i:int, b:int) -> int =
   let _2 = km_sb(b, dst + 2, (t1 >> 4) & 255) in
   acc + ((_0 + _1 + _2) & 0);
 
+/// ML-KEM-1024 gate helper `poly_encode12` (poly encode12) (b:int, poff:int, dst_off:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_encode12(b:int, poff:int, dst_off:int) -> int =
   let _0 = pk_put32_u64(b, 1392, poff) in
   let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc12_step, 128, (_0 + _1) & 0, b);
 
+/// Iteration step helper `dec12_step` (dec12 step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_u8, pk_put32_u64, poly_set.
 effect(mmap) fn dec12_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) + i * 3 in
   let poff = km_get32(b, 1392) in
@@ -627,14 +686,17 @@ effect(mmap) fn dec12_step(acc:int, i:int, b:int) -> int =
   let _1 = poly_set(b, poff, i * 2 + 1, t1) in
   acc + ((_bad + _0 + _1) & 0);
 
+/// ML-KEM-1024 gate helper `poly_decode12_check` (poly decode12 check) (b:int, src_off:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_decode12_check(b:int, src_off:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1368, src_off) in
   let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec12_step, 128, (_0 + _1) & 0, b);
 
+/// ML-KEM-1024 gate helper `compress_d` (compress d) (x:int, d:int) -> int (pure); calls mk_mod_q.
 fn compress_d(x:int, d:int) -> int =
   (((mk_mod_q(x) << d) + 1664) / 3329) & ((1 << d) - 1);
 
+/// ML-KEM-1024 gate helper `decompress_d` (decompress d) (y:int, d:int) -> int (pure).
 fn decompress_d(y:int, d:int) -> int =
   (y * 3329 + (1 << (d - 1))) >> d;
 
@@ -664,11 +726,13 @@ effect(mmap) fn enc11_step(acc:int, i:int, b:int) -> int =
   let _10 = km_sb(b, dst + 10, c7 >> 3) in
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
+/// ML-KEM-1024 gate helper `poly_compress11` (poly compress11) (b:int, poff:int, dst_off:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_compress11(b:int, poff:int, dst_off:int) -> int =
   let _0 = pk_put32_u64(b, 1392, poff) in
   let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc11_step, 32, (_0 + _1) & 0, b);
 
+/// Iteration step helper `dec11_step` (dec11 step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_u8.
 effect(mmap) fn dec11_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) + i * 11 in
   let poff = km_get32(b, 1392) in
@@ -697,6 +761,7 @@ effect(mmap) fn dec11_step(acc:int, i:int, b:int) -> int =
   let _7 = poly_set(b, poff, idx + 7, decompress_d(c7, 11)) in
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
+/// ML-KEM-1024 gate helper `poly_decompress11` (poly decompress11) (b:int, src_off:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_decompress11(b:int, src_off:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1368, src_off) in
   let _1 = pk_put32_u64(b, 1392, poff) in
@@ -722,11 +787,13 @@ effect(mmap) fn enc5_step(acc:int, i:int, b:int) -> int =
   let _4 = km_sb(b, dst + 4, (c6 >> 2) | (c7 << 3)) in
   acc + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+/// ML-KEM-1024 gate helper `poly_compress5` (poly compress5) (b:int, poff:int, dst_off:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_compress5(b:int, poff:int, dst_off:int) -> int =
   let _0 = pk_put32_u64(b, 1392, poff) in
   let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc5_step, 32, (_0 + _1) & 0, b);
 
+/// Iteration step helper `dec5_step` (dec5 step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, km_u8, poly_set, decompress_d.
 effect(mmap) fn dec5_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) + i * 5 in
   let poff = km_get32(b, 1392) in
@@ -752,6 +819,7 @@ effect(mmap) fn dec5_step(acc:int, i:int, b:int) -> int =
   let _7 = poly_set(b, poff, idx + 7, decompress_d(c7, 5)) in
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
+/// ML-KEM-1024 gate helper `poly_decompress5` (poly decompress5) (b:int, src_off:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_decompress5(b:int, src_off:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1368, src_off) in
   let _1 = pk_put32_u64(b, 1392, poff) in
@@ -765,11 +833,13 @@ effect(mmap) fn msg_to_poly_step(acc:int, i:int, b:int) -> int =
   let _0 = poly_set(b, poff, i, bit == 1 ? 1665 : 0) in
   acc + (_0 & 0);
 
+/// ML-KEM-1024 gate helper `msg_to_poly` (msg to poly) (b:int, src_off:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn msg_to_poly(b:int, src_off:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1368, src_off) in
   let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(msg_to_poly_step, 256, (_0 + _1) & 0, b);
 
+/// Iteration step helper `poly_to_msg_step` (poly to msg step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_get32, compress_d, poly_get, km_sb.
 effect(mmap) fn poly_to_msg_step(acc:int, i:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let dst = km_get32(b, 1372) in
@@ -786,18 +856,21 @@ effect(mmap) fn poly_to_msg_step(acc:int, i:int, b:int) -> int =
   let _0 = km_sb(b, dst + i, byte_val) in
   acc + (_0 & 0);
 
+/// ML-KEM-1024 gate helper `poly_to_msg` (poly to msg) (b:int, poff:int, dst_off:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn poly_to_msg(b:int, poff:int, dst_off:int) -> int =
   let _0 = pk_put32_u64(b, 1392, poff) in
   let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(poly_to_msg_step, 32, (_0 + _1) & 0, b);
 
 // ---- ML-KEM-1024 KeyGen_internal (FIPS 203 Alg 13 + Alg 16) ----
+/// Iteration step helper `kg_sample_j_step` (kg sample j step) for ML-KEM-1024 gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls km_get32, sample_ntt, mk_poly_mul_acc.
 effect(mmap) fn kg_sample_j_step(acc:int, j:int, b:int) -> int =
   let i = km_get32(b, 1408) in
   let _a = sample_ntt(b, 936, j, i, 24576) in
   let _m = mk_poly_mul_acc(b, 24576, 18432 + j * 512, 16384 + i * 512) in
   acc + ((_a + _m) & 0);
 
+/// Iteration step helper `mk_kg_row_step` (mk kg row step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, mk_poly_zero, mk_poly_add_to, poly_encode12.
 effect(mmap) fn mk_kg_row_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1408, i) in
   let t_off = 16384 + i * 512 in
@@ -808,6 +881,7 @@ effect(mmap) fn mk_kg_row_step(acc:int, i:int, b:int) -> int =
   let _enc_s = poly_encode12(b, 18432 + i * 512, 6144 + i * 384) in
   acc + ((_s + _e + _enc_t + _enc_s) & 0);
 
+/// ML-KEM-1024 gate helper `mlkem1024_keygen` (mlkem1024 keygen) (b:int) -> int (effect(mmap)); calls mk_sp_reset, sp_absorb_slice, mk_sp_absorb_byte, mk_sp_finalize.
 effect(mmap) fn mlkem1024_keygen(b:int) -> int =
   let _g0 = mk_sp_reset(b, 72) in
   let _g1 = sp_absorb_slice(b, 840, 32) in
@@ -846,6 +920,7 @@ effect(mmap) fn enc_u_j_step(acc:int, j:int, b:int) -> int =
   let _m = mk_poly_mul_acc(b, 24576, 18432 + j * 512, 22528 + i * 512) in
   acc + ((_a + _m) & 0);
 
+/// Iteration step helper `enc_u_row_step` (enc u row step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, mk_poly_zero, mk_poly_inv_ntt, mk_poly_add_to.
 effect(mmap) fn enc_u_row_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1408, i) in
   let u_off = 22528 + i * 512 in
@@ -857,6 +932,7 @@ effect(mmap) fn enc_u_row_step(acc:int, i:int, b:int) -> int =
   let _pk = poly_compress11(b, u_off, ct_dst + i * 352) in
   acc + ((_s + _inv + _add + _pk) & 0);
 
+/// ML-KEM-1024 gate helper `kpke_encrypt` (kpke encrypt) (b:int, ek_off:int, msg_off:int, r_off:int, ct_dst:int) -> int (effect(mmap)); calls pk_put32_u64, poly_decode12_check, km_get32, km_copy.
 effect(mmap) fn kpke_encrypt(b:int, ek_off:int, msg_off:int, r_off:int, ct_dst:int) -> int =
   let _be = pk_put32_u64(b, 1428, 0) in
   let _cd = pk_put32_u64(b, 1436, ct_dst) in
@@ -894,6 +970,7 @@ effect(mmap) fn kpke_encrypt(b:int, ek_off:int, msg_off:int, r_off:int, ct_dst:i
   );
 
 // ---- ML-KEM-1024 Encaps_internal(ek_off=4096, m_off=904, ct_dst=10240, ss_dst=1160) ----
+/// ML-KEM-1024 gate helper `mlkem1024_encaps` (mlkem1024 encaps) (b:int, ek_off:int, m_off:int, ct_dst:int, ss_dst:int) -> int (effect(mmap)); calls sha3_256_slice, sha3_512_two, kpke_encrypt, km_copy.
 effect(mmap) fn mlkem1024_encaps(b:int, ek_off:int, m_off:int, ct_dst:int, ss_dst:int) -> int =
   let _h = sha3_256_slice(b, ek_off, 1568, 1000) in
   let _g = sha3_512_two(b, m_off, 32, 1000, 32, 1032) in
@@ -901,6 +978,7 @@ effect(mmap) fn mlkem1024_encaps(b:int, ek_off:int, m_off:int, ct_dst:int, ss_ds
   rc != 0 ? rc : (let _c = km_copy(b, 1032, ss_dst, 32) in (_h + _g + _c) & 0);
 
 // ---- ML-KEM-1024 Decaps_internal(dk_off=6144, ct_off, ct_len, ss_dst) ----
+/// ML-KEM-1024 gate helper `mlkem1024_decaps` (mlkem1024 decaps) (b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int (effect(mmap)); calls poly_decode12_check, poly_decompress11, mk_poly_ntt, poly_decompress5.
 effect(mmap) fn mlkem1024_decaps(b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int =
   ct_len != 1568 ? 42 : (
     // K-PKE.Decrypt: s_hat in 18432..20479, u in 22528..24575, v in 25600
@@ -960,12 +1038,14 @@ effect(mmap) fn mlkem1024_decaps_ok(b:int, dk_off:int, ct_off:int, ct_len:int, s
   );
 
 // ---- Deterministic test inputs & expected FIPS 203 Level 5 vectors ----
+/// Iteration step helper `km_init_inputs_step` (km init inputs step) for ML-KEM-1024 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls km_sb.
 effect(mmap) fn km_init_inputs_step(acc:int, i:int, b:int) -> int =
   let _0 = km_sb(b, 840 + i, (i * 17 + 17) & 255) in
   let _1 = km_sb(b, 872 + i, (i * 31 + 85) & 255) in
   let _2 = km_sb(b, 904 + i, (i * 23 + 153) & 255) in
   acc + ((_0 + _1 + _2) & 0);
 
+/// ML-KEM-1024 gate helper `km_e8` (km e8) (b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int (effect(mmap)); calls km_sb.
 effect(mmap) fn km_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
   let _0 = km_sb(b, o, v0) in let _1 = km_sb(b, o + 1, v1) in
   let _2 = km_sb(b, o + 2, v2) in let _3 = km_sb(b, o + 3, v3) in
@@ -986,6 +1066,7 @@ effect(mmap) fn km_init_expected(b:int) -> int =
   let _u2 = km_e8(b, r,    157, 99, 16, 240, 158, 101, 177, 5) in
   0;
 
+/// ML-KEM-1024 gate helper `km_emit_pass` (km emit pass) (b:int) -> int (effect(mmap, write)); calls km_e8, sys_write.
 effect(mmap, write) fn km_emit_pass(b:int) -> int =
   let o = km_e8(b, 30720, 77, 76, 75, 69, 77, 49, 48, 50) in // MLKEM102
   let o = km_e8(b, o,     52, 95, 70, 73, 80, 83, 50, 48) in // 4_FIPS20
@@ -995,6 +1076,7 @@ effect(mmap, write) fn km_emit_pass(b:int) -> int =
   let o = km_e8(b, o,     69, 71, 61, 50, 47, 50, 10, 0) in  // EG=2/2\n
   sys_write(1, b + 30720, 47);
 
+/// ML-KEM-1024 gate helper `km_run_all` (km run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, km_init_zetas, km_init_expected, mlkem1024_keygen.
 effect(mmap, write) fn km_run_all(b:int) -> int =
   let _rc = pk_init_rc(b) in
   let _zt = km_init_zetas(b) in
@@ -1041,9 +1123,11 @@ effect(mmap, write) fn km_run_all(b:int) -> int =
   );
 
 // ---- Clean sys_exit-free library API (for direct import by on-wire consumers) ----
+/// ML-KEM-1024 gate helper `mk_api_init` (mk api init) (b:int) -> int (effect(mmap)); calls pk_init_rc, km_init_zetas.
 effect(mmap) fn mk_api_init(b:int) -> int =
   (pk_init_rc(b) + km_init_zetas(b)) & 0;
 
+/// ML-KEM-1024 gate helper `mlkem1024_keygen_into` (mlkem1024 keygen into) (b:int, d_off:int, z_off:int, ek_dst:int, dk_dst:int) -> int (effect(mmap)); calls km_copy, mlkem1024_keygen.
 effect(mmap) fn mlkem1024_keygen_into(b:int, d_off:int, z_off:int, ek_dst:int, dk_dst:int) -> int =
   let _cd = d_off == 840 ? 0 : km_copy(b, d_off, 840, 32) in
   let _cz = z_off == 872 ? 0 : km_copy(b, z_off, 872, 32) in
@@ -1052,12 +1136,15 @@ effect(mmap) fn mlkem1024_keygen_into(b:int, d_off:int, z_off:int, ek_dst:int, d
   let _ck = dk_dst == 6144 ? 0 : km_copy(b, 6144, dk_dst, 3168) in
   (_cd + _cz + _kg + _ce + _ck) & 0;
 
+/// ML-KEM-1024 gate helper `mk_api_encaps` (mk api encaps) (b:int, ek_off:int, m_off:int, ct_dst:int, ss_dst:int) -> int (effect(mmap)); calls mlkem1024_encaps.
 effect(mmap) fn mk_api_encaps(b:int, ek_off:int, m_off:int, ct_dst:int, ss_dst:int) -> int =
   mlkem1024_encaps(b, ek_off, m_off, ct_dst, ss_dst);
 
+/// ML-KEM-1024 gate helper `mk_api_decaps` (mk api decaps) (b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int (effect(mmap)); calls mlkem1024_decaps_ok.
 effect(mmap) fn mk_api_decaps(b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int =
   mlkem1024_decaps_ok(b, dk_off, ct_off, ct_len, ss_dst);
 
+/// ML-KEM-1024 gate CLI entry point dispatching flags and returning 0 on pass (effect(mmap, write, exit_group)); calls sys_mmap_rw, sys_exit, km_run_all.
 effect(mmap, write, exit_group) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(131072) in
   b <= 0 ? sys_exit(90) : sys_exit(km_run_all(b));

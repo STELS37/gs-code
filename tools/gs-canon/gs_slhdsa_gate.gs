@@ -4,16 +4,21 @@ import "gs_pqc_keccak_lib.gs"
 // Parameters (FIPS 205 Table 2): n=16, h=66, d=22, h'=3, a=6, k=33, lg_w=4, w=16, len=35, m=34.
 // Sizes: PK=32 B, SK=64 B, SIG=17088 B.
 
+/// Read unsigned byte at offset from buffer ((b:int, off:int) -> int, effect(mmap)).
 effect(mmap) fn sl_u8(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
+/// Write low 8 bits of byte value into buffer at offset ((b:int, off:int, v:int) -> int, effect(mmap)).
 effect(mmap) fn sl_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255) & 0;
 
+/// Read unaligned 32-bit little-endian word from buffer ((b:int, off:int) -> int, effect(mmap)).
 effect(mmap) fn sl_get32_le(b:int, off:int) -> int =
   (buf_u64(b, off & -8) >> ((off & 7) << 3)) & 4294967295;
 
+/// Byte-swap a 32-bit integer between big-endian and little-endian ((v:int) -> int).
 fn sl_bswap32(v:int) -> int =
   (((v & 255) << 24) | ((v & 65280) << 8) | ((v >> 8) & 65280) | ((v >> 24) & 255));
 
+/// Write 32-bit integer into buffer at byte offset ((b:int, off:int, v:int) -> int, effect(mmap)).
 effect(mmap) fn sl_put32_be(b:int, off:int, v:int) -> int =
   let be = sl_bswap32(v) & 4294967295 in
   (off & 7) == 0 ?
@@ -26,61 +31,75 @@ effect(mmap) fn sl_put32_be(b:int, off:int, v:int) -> int =
    let _3 = sl_sb(b, off + 3, v) in
    (_0 + _1 + _2 + _3) & 0);
 
+/// Read 32-bit integer from buffer at byte offset ((b:int, off:int) -> int, effect(mmap)).
 effect(mmap) fn sl_get32_be(b:int, off:int) -> int =
   (off & 7) == 0 ? sl_bswap32(buf_u64(b, off) & 4294967295) :
   (off & 7) == 4 ? sl_bswap32((buf_u64(b, off - 4) >> 32) & 4294967295) :
   ((sl_u8(b, off) << 24) | (sl_u8(b, off + 1) << 16) | (sl_u8(b, off + 2) << 8) | sl_u8(b, off + 3));
 
+/// Iteration step helper `sl_copy_q_step` (sl copy q step) for SLH-DSA gate (acc:int, i:int, b:int, dst:int, src:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sl_copy_q_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
   acc + pk64_put_u64(b, dst + i * 8, buf_u64(b, src + i * 8));
 
+/// Iteration step helper `sl_copy_step` (sl copy step) for SLH-DSA gate (acc:int, i:int, b:int, dst:int, src:int) -> int (effect(mmap)); calls sl_sb, sl_u8.
 effect(mmap) fn sl_copy_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
   acc + sl_sb(b, dst + i, sl_u8(b, src + i));
 
+/// SLH-DSA gate helper `sl_copy` (sl copy) (b:int, dst:int, src:int, len:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sl_copy(b:int, dst:int, src:int, len:int) -> int =
   len == 16 ? ((pk64_put_u64(b, dst, buf_u64(b, src)) + pk64_put_u64(b, dst + 8, buf_u64(b, src + 8))) & 0) :
   len == 32 ? ((pk64_put_u64(b, dst, buf_u64(b, src)) + pk64_put_u64(b, dst + 8, buf_u64(b, src + 8)) + pk64_put_u64(b, dst + 16, buf_u64(b, src + 16)) + pk64_put_u64(b, dst + 24, buf_u64(b, src + 24))) & 0) :
   (len > 0 && (len & 7) == 0) ? iterate(sl_copy_q_step, len >> 3, 0, b, dst, src) :
   len > 0 ? iterate(sl_copy_step, len, 0, b, dst, src) : 0;
 
+/// Iteration step helper `sl_zero_q_step` (sl zero q step) for SLH-DSA gate (acc:int, i:int, b:int, dst:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sl_zero_q_step(acc:int, i:int, b:int, dst:int) -> int =
   acc + pk64_put_u64(b, dst + i * 8, 0);
 
+/// Iteration step helper `sl_zero_step` (sl zero step) for SLH-DSA gate (acc:int, i:int, b:int, dst:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn sl_zero_step(acc:int, i:int, b:int, dst:int) -> int =
   acc + sl_sb(b, dst + i, 0);
 
+/// SLH-DSA gate helper `sl_zero` (sl zero) (b:int, dst:int, len:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sl_zero(b:int, dst:int, len:int) -> int =
   len == 32 ? ((pk64_put_u64(b, dst, 0) + pk64_put_u64(b, dst + 8, 0) + pk64_put_u64(b, dst + 16, 0) + pk64_put_u64(b, dst + 24, 0)) & 0) :
   (len > 0 && (len & 7) == 0) ? iterate(sl_zero_q_step, len >> 3, 0, b, dst) :
   len > 0 ? iterate(sl_zero_step, len, 0, b, dst) : 0;
 
+/// Iteration step helper `sl_ct_eq_step` (sl ct eq step) for SLH-DSA gate (acc:int, i:int, b:int, a_off:int, b_off:int) -> int (effect(mmap)); calls sl_u8.
 effect(mmap) fn sl_ct_eq_step(acc:int, i:int, b:int, a_off:int, b_off:int) -> int =
   acc | (sl_u8(b, a_off + i) ^ sl_u8(b, b_off + i));
 
+/// SLH-DSA gate helper `sl_ct_eq` (sl ct eq) (b:int, a_off:int, b_off:int, len:int) -> int (effect(mmap)).
 effect(mmap) fn sl_ct_eq(b:int, a_off:int, b_off:int, len:int) -> int =
   iterate(sl_ct_eq_step, len, 0, b, a_off, b_off) == 0 ? 1 : 0;
 
 // ---- Native 64-bit Keccak-f[1600] (FIPS 202, rate=136 for SHAKE256) ----
+/// SLH-DSA gate helper `sl_rotl64` (sl rotl64) (x:int, n:int) -> int (pure).
 fn sl_rotl64(x:int, n:int) -> int =
   n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 
 
 // ---- Streaming SHAKE256 (rate=136, suffix=0x1F) ----
+/// SLH-DSA gate helper `sp_reset` (sp reset) (b:int) -> int (effect(mmap)); calls pk_zero_state_u64, pk_put32_u64.
 effect(mmap) fn sp_reset(b:int) -> int =
   let _z = pk_zero_state_u64(b) in
   let _p = pk_put32_u64(b, 4204, 0) in
   (_z + _p) & 0;
 
+/// SLH-DSA gate helper `sp_abs_byte` (sp abs byte) (b:int, v:int) -> int (effect(mmap)); calls sl_get32_le, sl_sb, sl_u8, keccak_f1600.
 effect(mmap) fn sp_abs_byte(b:int, v:int) -> int =
   let pos = sl_get32_le(b, 4204) in
   let _x = sl_sb(b, pos, sl_u8(b, pos) ^ (v & 255)) in
   let np = pos + 1 in
   np == 136 ? (let _f = keccak_f1600(b + _x) in pk_put32_u64(b, 4204, 0) + (_f & 0)) : (pk_put32_u64(b, 4204, np) + _x);
 
+/// Iteration step helper `sp_abs_step` (sp abs step) for SLH-DSA gate (acc:int, i:int, b:int, src:int) -> int (effect(mmap)); calls sp_abs_byte, sl_u8.
 effect(mmap) fn sp_abs_step(acc:int, i:int, b:int, src:int) -> int =
   acc + sp_abs_byte(b, sl_u8(b, src + i));
 
+/// Iteration step helper `sp_xor_blk136_step` (sp xor blk136 step) for SLH-DSA gate (acc:int, blk:int, b:int, src:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sp_xor_blk136_step(acc:int, blk:int, b:int, src:int) -> int =
   let p = b + src + blk * 136 in
   let _0  = pk64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(p, 0)) in
@@ -103,10 +122,12 @@ effect(mmap) fn sp_xor_blk136_step(acc:int, blk:int, b:int, src:int) -> int =
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0)) in
   acc + (_f & 0);
 
+/// Iteration step helper `sp_xor_q_step` (sp xor q step) for SLH-DSA gate (acc:int, i:int, b:int, src:int) -> int (effect(mmap)); calls pk64_put_u64.
 effect(mmap) fn sp_xor_q_step(acc:int, i:int, b:int, src:int) -> int =
   let off = i * 8 in
   acc + pk64_put_u64(b, off, buf_u64(b, off) ^ buf_u64(b, src + off));
 
+/// SLH-DSA gate helper `sp_abs` (sp abs) (b:int, src:int, len:int) -> int (effect(mmap)); calls sl_get32_le, pk_put32_u64.
 effect(mmap) fn sp_abs(b:int, src:int, len:int) -> int =
   let pos = sl_get32_le(b, 4204) in
   (pos == 0 && len >= 136) ? (
@@ -121,6 +142,7 @@ effect(mmap) fn sp_abs(b:int, src:int, len:int) -> int =
     rtail > 0 ? iterate(sp_abs_step, rtail, _p & 0, b, s2 + r8 * 8) : (_p & 0)
   ) : (len > 0 ? iterate(sp_abs_step, len, 0, b, src) : 0);
 
+/// SLH-DSA gate helper `sp_fin_sq` (sp fin sq) (b:int, dst:int, out_len:int) -> int (effect(mmap)); calls sl_get32_le, sl_sb, sl_u8, keccak_f1600.
 effect(mmap) fn sp_fin_sq(b:int, dst:int, out_len:int) -> int =
   let pos = sl_get32_le(b, 4204) in
   let _p0 = sl_sb(b, pos, sl_u8(b, pos) ^ 31) in
@@ -133,32 +155,43 @@ effect(mmap) fn sp_fin_sq(b:int, dst:int, out_len:int) -> int =
   _c & 0;
 
 // ---- FIPS 205 ADRS (32 B, big-endian) ----
+/// SLH-DSA gate helper `adrs_zero` (adrs zero) (b:int, a:int) -> int (effect(mmap)); calls sl_zero.
 effect(mmap) fn adrs_zero(b:int, a:int) -> int = sl_zero(b, a, 32);
 
+/// SLH-DSA gate helper `adrs_set_layer` (adrs set layer) (b:int, a:int, l:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_layer(b:int, a:int, l:int) -> int = sl_put32_be(b, a, l);
 
+/// SLH-DSA gate helper `adrs_set_tree` (adrs set tree) (b:int, a:int, t:int) -> int (effect(mmap)); calls sl_bswap32.
 effect(mmap) fn adrs_set_tree(b:int, a:int, t:int) -> int =
   let _z = buf_set_u64(b, a, buf_u64(b, a) & 4294967295) in
   let _hl = buf_set_u64(b, a + 8, (sl_bswap32(t >> 32) & 4294967295) | ((sl_bswap32(t) & 4294967295) << 32)) in
   (_z + _hl) & 0;
 
+/// SLH-DSA gate helper `adrs_set_type` (adrs set type) (b:int, a:int, ty:int) -> int (effect(mmap)); calls sl_bswap32.
 effect(mmap) fn adrs_set_type(b:int, a:int, ty:int) -> int =
   let _t = buf_set_u64(b, a + 16, sl_bswap32(ty) & 4294967295) in
   let _z = buf_set_u64(b, a + 24, 0) in
   (_t + _z) & 0;
 
+/// SLH-DSA gate helper `adrs_set_kp` (adrs set kp) (b:int, a:int, kp:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_kp(b:int, a:int, kp:int) -> int = sl_put32_be(b, a + 20, kp);
 
+/// SLH-DSA gate helper `adrs_get_kp` (adrs get kp) (b:int, a:int) -> int (effect(mmap)); calls sl_get32_be.
 effect(mmap) fn adrs_get_kp(b:int, a:int) -> int = sl_get32_be(b, a + 20);
 
+/// SLH-DSA gate helper `adrs_set_chain` (adrs set chain) (b:int, a:int, c:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_chain(b:int, a:int, c:int) -> int = sl_put32_be(b, a + 24, c);
 
+/// SLH-DSA gate helper `adrs_set_th` (adrs set th) (b:int, a:int, th:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_th(b:int, a:int, th:int) -> int = sl_put32_be(b, a + 24, th);
 
+/// SLH-DSA gate helper `adrs_set_hash` (adrs set hash) (b:int, a:int, h:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_hash(b:int, a:int, h:int) -> int = sl_put32_be(b, a + 28, h);
 
+/// SLH-DSA gate helper `adrs_set_ti` (adrs set ti) (b:int, a:int, ti:int) -> int (effect(mmap)); calls sl_put32_be.
 effect(mmap) fn adrs_set_ti(b:int, a:int, ti:int) -> int = sl_put32_be(b, a + 28, ti);
 
+/// SLH-DSA gate helper `adrs_get_ti` (adrs get ti) (b:int, a:int) -> int (effect(mmap)); calls sl_get32_be.
 effect(mmap) fn adrs_get_ti(b:int, a:int) -> int = sl_get32_be(b, a + 28);
 
 // ---- FIPS 205 SHAKE256 instantiations (n=16, m=34) ----
@@ -193,6 +226,7 @@ effect(mmap) fn s256_fast_64(b:int, pk_seed:int, adrs:int, ml:int, dst:int) -> i
   let bf  = b + (_f & 0) in
   (buf_set_u64(bf, dst, buf_u64(bf, 0)) + buf_set_u64(bf, dst + 8, buf_u64(bf, 8))) & 0;
 
+/// SLH-DSA gate helper `s256_fast_80` (s256 fast 80) (b:int, pk_seed:int, adrs:int, ml:int, dst:int) -> int (effect(mmap)).
 effect(mmap) fn s256_fast_80(b:int, pk_seed:int, adrs:int, ml:int, dst:int) -> int =
   let _0  = buf_set_u64(b, 0,   buf_u64(b, pk_seed)) in
   let _1  = buf_set_u64(b, 8,   buf_u64(b, pk_seed + 8)) in
@@ -223,6 +257,7 @@ effect(mmap) fn s256_fast_80(b:int, pk_seed:int, adrs:int, ml:int, dst:int) -> i
   let bf  = b + (_f & 0) in
   (buf_set_u64(bf, dst, buf_u64(bf, 0)) + buf_set_u64(bf, dst + 8, buf_u64(bf, 8))) & 0;
 
+/// SLH-DSA gate helper `s256_fast_long` (s256 fast long) (b:int, pk_seed:int, adrs:int, ml:int, mlen:int, dst:int) -> int (effect(mmap)).
 effect(mmap) fn s256_fast_long(b:int, pk_seed:int, adrs:int, ml:int, mlen:int, dst:int) -> int =
   let _0  = buf_set_u64(b, 0,   buf_u64(b, pk_seed)) in
   let _1  = buf_set_u64(b, 8,   buf_u64(b, pk_seed + 8)) in
@@ -255,6 +290,7 @@ effect(mmap) fn s256_fast_long(b:int, pk_seed:int, adrs:int, ml:int, mlen:int, d
   let _a  = sp_abs(bf + _p, ml + 88, mlen - 88) in
   sp_fin_sq(bf + _a, dst, 16);
 
+/// SLH-DSA gate helper `s256_seed_adrs_ml` (s256 seed adrs ml) (b:int, pk_seed:int, adrs:int, ml:int, mlen:int, dst:int) -> int (effect(mmap)); calls s256_fast_64, s256_fast_80, s256_fast_long, sp_reset.
 effect(mmap) fn s256_seed_adrs_ml(b:int, pk_seed:int, adrs:int, ml:int, mlen:int, dst:int) -> int =
   mlen == 16 ? s256_fast_64(b, pk_seed, adrs, ml, dst) :
   mlen == 32 ? s256_fast_80(b, pk_seed, adrs, ml, dst) :
@@ -265,6 +301,7 @@ effect(mmap) fn s256_seed_adrs_ml(b:int, pk_seed:int, adrs:int, ml:int, mlen:int
    let _2 = sp_abs(b + _1, ml, mlen) in
    sp_fin_sq(b + _2, dst, 16));
 
+/// SLH-DSA gate helper `s256_h_msg` (s256 h msg) (b:int, r_off:int, pk_seed:int, pk_root:int, msg:int, mlen:int, dst:int) -> int (effect(mmap)); calls sp_reset, sp_abs, sp_fin_sq.
 effect(mmap) fn s256_h_msg(b:int, r_off:int, pk_seed:int, pk_root:int, msg:int, mlen:int, dst:int) -> int =
   let _r = sp_reset(b) in
   let _0 = sp_abs(b + _r, r_off, 16) in
@@ -273,6 +310,7 @@ effect(mmap) fn s256_h_msg(b:int, r_off:int, pk_seed:int, pk_root:int, msg:int, 
   let _3 = sp_abs(b + _2, msg, mlen) in
   sp_fin_sq(b + _3, dst, 34);
 
+/// SLH-DSA gate helper `s256_prf_msg` (s256 prf msg) (b:int, sk_prf:int, opt_rand:int, msg:int, mlen:int, dst:int) -> int (effect(mmap)); calls sp_reset, sp_abs, sp_fin_sq.
 effect(mmap) fn s256_prf_msg(b:int, sk_prf:int, opt_rand:int, msg:int, mlen:int, dst:int) -> int =
   let _r = sp_reset(b) in
   let _0 = sp_abs(b + _r, sk_prf, 16) in
@@ -281,6 +319,7 @@ effect(mmap) fn s256_prf_msg(b:int, sk_prf:int, opt_rand:int, msg:int, mlen:int,
   sp_fin_sq(b + _2, dst, 16);
 
 // ---- WOTS+ (w=16, lg_w=4, len1=32, len2=3, len=35) ----
+/// Iteration step helper `wots_msg_step` (wots msg step) for SLH-DSA gate (acc:int, i:int, b:int, msg_off:int, out_off:int) -> int (effect(mmap)); calls sl_u8, sl_sb.
 effect(mmap) fn wots_msg_step(acc:int, i:int, b:int, msg_off:int, out_off:int) -> int =
   let byte_v = sl_u8(b, msg_off + i) in
   let n0 = (byte_v >> 4) & 15 in
@@ -289,6 +328,7 @@ effect(mmap) fn wots_msg_step(acc:int, i:int, b:int, msg_off:int, out_off:int) -
   let _1 = sl_sb(b, out_off + i * 2 + 1, n1) in
   acc + (15 - n0) + (15 - n1);
 
+/// SLH-DSA gate helper `wots_encode_msg` (wots encode msg) (b:int, msg_off:int, out_off:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn wots_encode_msg(b:int, msg_off:int, out_off:int) -> int =
   let csum = iterate(wots_msg_step, 16, 0, b, msg_off, out_off) in
   let _0 = sl_sb(b, out_off + 32, (csum >> 8) & 15) in
@@ -296,6 +336,7 @@ effect(mmap) fn wots_encode_msg(b:int, msg_off:int, out_off:int) -> int =
   let _2 = sl_sb(b, out_off + 34, csum & 15) in
   (_0 + _1 + _2) & 0;
 
+/// Iteration step helper `chain_fast_step` (chain fast step) for SLH-DSA gate (acc:int, k:int, b:int, pk_seed:int, adrs:int, start:int) -> int (effect(mmap)); calls sl_bswap32.
 effect(mmap) fn chain_fast_step(acc:int, k:int, b:int, pk_seed:int, adrs:int, start:int) -> int =
   let bf = b + (acc & 0) in
   let m0 = k == 0 ? buf_u64(bf, 48) : buf_u64(bf, 0) in
@@ -328,6 +369,7 @@ effect(mmap) fn chain_fast_step(acc:int, k:int, b:int, pk_seed:int, adrs:int, st
   let _24 = buf_set_u64(bf, 192, 0) in
   keccak_f1600(bf + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24) & 0)) & 0;
 
+/// SLH-DSA gate helper `wots_chain` (wots chain) (b:int, buf:int, start:int, steps:int, pk_seed:int, adrs:int) -> int (effect(mmap)); calls sl_bswap32.
 effect(mmap) fn wots_chain(b:int, buf:int, start:int, steps:int, pk_seed:int, adrs:int) -> int =
   steps <= 0 ? 0 :
   (let _m0 = buf_set_u64(b, 48, buf_u64(b, buf)) in
@@ -339,6 +381,7 @@ effect(mmap) fn wots_chain(b:int, buf:int, start:int, steps:int, pk_seed:int, ad
    let _ah = buf_set_u64(bf, adrs + 24, (buf_u64(bf, adrs + 24) & 4294967295) | (sl_bswap32(start + steps - 1) << 32)) in
    (_w0 + _w1 + _ah) & 0);
 
+/// Iteration step helper `wots_pkgen_step` (wots pkgen step) for SLH-DSA gate (acc:int, i:int, b:int, sk_seed:int, pk_seed:int, adrs:int, sk_adrs:int) -> int (effect(mmap)); calls adrs_set_chain, s256_seed_adrs_ml, wots_chain.
 effect(mmap) fn wots_pkgen_step(acc:int, i:int, b:int, sk_seed:int, pk_seed:int, adrs:int, sk_adrs:int) -> int =
   let _c0 = adrs_set_chain(b, sk_adrs, i) in
   let _p  = s256_seed_adrs_ml(b + _c0, pk_seed, sk_adrs, sk_seed, 16, 1408 + i * 16) in
@@ -346,6 +389,7 @@ effect(mmap) fn wots_pkgen_step(acc:int, i:int, b:int, sk_seed:int, pk_seed:int,
   let _ch = wots_chain(b + _c1, 1408 + i * 16, 0, 15, pk_seed, adrs) in
   acc + (_ch & 0);
 
+/// SLH-DSA gate helper `wots_pkgen` (wots pkgen) (b:int, sk_seed:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls adrs_get_kp, sl_copy, adrs_set_type, adrs_set_kp.
 effect(mmap) fn wots_pkgen(b:int, sk_seed:int, pk_seed:int, adrs:int, dst:int) -> int =
   let kp = adrs_get_kp(b, adrs) in
   let _0 = sl_copy(b, 1216, adrs, 32) in
@@ -357,6 +401,7 @@ effect(mmap) fn wots_pkgen(b:int, sk_seed:int, pk_seed:int, adrs:int, dst:int) -
   let _6 = adrs_set_kp(b + _5, 1216, kp) in
   s256_seed_adrs_ml(b + _6, pk_seed, 1216, 1408, 560, dst);
 
+/// Iteration step helper `wots_sign_step` (wots sign step) for SLH-DSA gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls sl_get32_le, sl_u8, adrs_set_chain, s256_seed_adrs_ml.
 effect(mmap) fn wots_sign_step(acc:int, i:int, b:int) -> int =
   let sk_seed = sl_get32_le(b, 4240) in
   let pk_seed = sl_get32_le(b, 4244) in
@@ -369,6 +414,7 @@ effect(mmap) fn wots_sign_step(acc:int, i:int, b:int) -> int =
   let _ch = wots_chain(b + _c1, sig_off + i * 16, 0, steps, pk_seed, adrs) in
   acc + (_ch & 0);
 
+/// SLH-DSA gate helper `wots_sign` (wots sign) (b:int, m_off:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int (effect(mmap)); calls wots_encode_msg, adrs_get_kp, sl_copy, adrs_set_type.
 effect(mmap) fn wots_sign(b:int, m_off:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int =
   let _em = wots_encode_msg(b, m_off, 1296) in
   let kp = adrs_get_kp(b, adrs) in
@@ -381,6 +427,7 @@ effect(mmap) fn wots_sign(b:int, m_off:int, sk_seed:int, pk_seed:int, adrs:int, 
   let _p3 = pk_put32_u64(b + _p2, 4252, sig_off) in
   iterate(wots_sign_step, 35, _p3 & 0, b);
 
+/// Iteration step helper `wots_pkfs_step` (wots pkfs step) for SLH-DSA gate (acc:int, i:int, b:int, sig_off:int, pk_seed:int, adrs:int) -> int (effect(mmap)); calls sl_u8, sl_copy, adrs_set_chain, wots_chain.
 effect(mmap) fn wots_pkfs_step(acc:int, i:int, b:int, sig_off:int, pk_seed:int, adrs:int) -> int =
   let st = sl_u8(b, 1296 + i) in
   let _cp = sl_copy(b, 1408 + i * 16, sig_off + i * 16, 16) in
@@ -388,6 +435,7 @@ effect(mmap) fn wots_pkfs_step(acc:int, i:int, b:int, sig_off:int, pk_seed:int, 
   let _ch = wots_chain(b + _c1, 1408 + i * 16, st, 15 - st, pk_seed, adrs) in
   acc + (_ch & 0);
 
+/// SLH-DSA gate helper `wots_pk_from_sig` (wots pk from sig) (b:int, sig_off:int, m_off:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls wots_encode_msg, adrs_get_kp, sl_copy, adrs_set_type.
 effect(mmap) fn wots_pk_from_sig(b:int, sig_off:int, m_off:int, pk_seed:int, adrs:int, dst:int) -> int =
   let _em = wots_encode_msg(b, m_off, 1296) in
   let kp = adrs_get_kp(b, adrs) in
@@ -398,6 +446,7 @@ effect(mmap) fn wots_pk_from_sig(b:int, sig_off:int, m_off:int, pk_seed:int, adr
   s256_seed_adrs_ml(b + _6, pk_seed, 1216, 1408, 560, dst);
 
 // ---- XMSS (h'=3, 8 leaves, iterative bottom-up at 28000) ----
+/// Iteration step helper `xmss_leaf_step` (xmss leaf step) for SLH-DSA gate (acc:int, t:int, b:int) -> int (effect(mmap)); calls sl_get32_le, adrs_set_type, adrs_set_kp, wots_pkgen.
 effect(mmap) fn xmss_leaf_step(acc:int, t:int, b:int) -> int =
   let sk_seed = sl_get32_le(b, 4352) in
   let pk_seed = sl_get32_le(b, 4356) in
@@ -407,6 +456,7 @@ effect(mmap) fn xmss_leaf_step(acc:int, t:int, b:int) -> int =
   let _1 = adrs_set_kp(b + _0, adrs, base_i + t) in
   acc + wots_pkgen(b + _1, sk_seed, pk_seed, adrs, 28000 + t * 16);
 
+/// Iteration step helper `xmss_merge_step` (xmss merge step) for SLH-DSA gate (acc:int, t:int, b:int) -> int (effect(mmap)); calls sl_get32_le, adrs_set_type, adrs_set_th, adrs_set_ti.
 effect(mmap) fn xmss_merge_step(acc:int, t:int, b:int) -> int =
   let pk_seed = sl_get32_le(b, 4356) in
   let adrs    = sl_get32_le(b, 4360) in
@@ -417,6 +467,7 @@ effect(mmap) fn xmss_merge_step(acc:int, t:int, b:int) -> int =
   let _2 = adrs_set_ti(b + _1, adrs, base_p + t) in
   acc + s256_seed_adrs_ml(b + _2, pk_seed, adrs, 28000 + t * 32, 32, 28000 + t * 16);
 
+/// Iteration step helper `xmss_lvl_step` (xmss lvl step) for SLH-DSA gate (acc:int, l:int, b:int) -> int (effect(mmap)); calls sl_get32_le, pk_put32_u64.
 effect(mmap) fn xmss_lvl_step(acc:int, l:int, b:int) -> int =
   let z       = sl_get32_le(b, 4376) in
   let idx     = sl_get32_le(b, 4380) in
@@ -427,6 +478,7 @@ effect(mmap) fn xmss_lvl_step(acc:int, l:int, b:int) -> int =
   let _p1 = pk_put32_u64(b + _p0, 4372, base_p) in
   acc + iterate(xmss_merge_step, cnt, _p1 & 0, b);
 
+/// SLH-DSA gate helper `xmss_node` (xmss node) (b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64, sl_copy.
 effect(mmap) fn xmss_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int =
   let _p0 = pk_put32_u64(b, 4352, sk_seed) in
   let _p1 = pk_put32_u64(b + _p0, 4356, pk_seed) in
@@ -439,6 +491,7 @@ effect(mmap) fn xmss_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:
   let _lv = z > 0 ? iterate(xmss_lvl_step, z, _lf & 0, b) : (_lf & 0) in
   sl_copy(b + _lv, dst, 28000, 16);
 
+/// Iteration step helper `xmss_auth_step` (xmss auth step) for SLH-DSA gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls sl_get32_le, xmss_node.
 effect(mmap) fn xmss_auth_step(acc:int, j:int, b:int) -> int =
   let sk_seed = sl_get32_le(b, 4260) in
   let idx     = sl_get32_le(b, 4264) in
@@ -449,6 +502,7 @@ effect(mmap) fn xmss_auth_step(acc:int, j:int, b:int) -> int =
   let _n = xmss_node(b, sk_seed, k, j, pk_seed, adrs, sig_off + 560 + j * 16) in
   acc + (_n & 0);
 
+/// SLH-DSA gate helper `xmss_sign` (xmss sign) (b:int, m_off:int, sk_seed:int, idx:int, pk_seed:int, adrs:int, sig_off:int) -> int (effect(mmap)); calls pk_put32_u64, adrs_set_type, adrs_set_kp, wots_sign.
 effect(mmap) fn xmss_sign(b:int, m_off:int, sk_seed:int, idx:int, pk_seed:int, adrs:int, sig_off:int) -> int =
   let _p0 = pk_put32_u64(b, 4260, sk_seed) in
   let _p1 = pk_put32_u64(b + _p0, 4264, idx) in
@@ -460,6 +514,7 @@ effect(mmap) fn xmss_sign(b:int, m_off:int, sk_seed:int, idx:int, pk_seed:int, a
   let _1 = adrs_set_kp(b + _0, adrs, idx) in
   wots_sign(b + _1, m_off, sk_seed, pk_seed, adrs, sig_off);
 
+/// Iteration step helper `xmss_up_step` (xmss up step) for SLH-DSA gate (acc:int, k:int, b:int) -> int (effect(mmap)); calls sl_get32_le, adrs_set_th, adrs_get_ti, adrs_set_ti.
 effect(mmap) fn xmss_up_step(acc:int, k:int, b:int) -> int =
   let idx     = sl_get32_le(b, 4280) in
   let sig_off = sl_get32_le(b, 4284) in
@@ -481,6 +536,7 @@ effect(mmap) fn xmss_up_step(acc:int, k:int, b:int) -> int =
     acc + s256_seed_adrs_ml(b + _c1, pk_seed, adrs, 2600, 32, node)
   );
 
+/// SLH-DSA gate helper `xmss_pk_from_sig` (xmss pk from sig) (b:int, idx:int, sig_off:int, m_off:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls adrs_set_type, adrs_set_kp, wots_pk_from_sig, adrs_set_ti.
 effect(mmap) fn xmss_pk_from_sig(b:int, idx:int, sig_off:int, m_off:int, pk_seed:int, adrs:int, dst:int) -> int =
   let _0 = adrs_set_type(b, adrs, 0) in
   let _1 = adrs_set_kp(b + _0, adrs, idx) in
@@ -505,6 +561,7 @@ effect(mmap) fn base2b6_step(acc:int, i:int, b:int, md_off:int, out_off:int) -> 
   let val = (((b0 << 8) | b1) >> (10 - shift)) & 63 in
   acc + sl_sb(b, out_off + i, val);
 
+/// SLH-DSA gate helper `fors_skgen` (fors skgen) (b:int, sk_seed:int, pk_seed:int, adrs:int, idx:int, dst:int) -> int (effect(mmap)); calls adrs_get_kp, sl_copy, adrs_set_type, adrs_set_kp.
 effect(mmap) fn fors_skgen(b:int, sk_seed:int, pk_seed:int, adrs:int, idx:int, dst:int) -> int =
   let kp = adrs_get_kp(b, adrs) in
   let _0 = sl_copy(b, 1216, adrs, 32) in
@@ -513,6 +570,7 @@ effect(mmap) fn fors_skgen(b:int, sk_seed:int, pk_seed:int, adrs:int, idx:int, d
   let _3 = adrs_set_ti(b + _2, 1216, idx) in
   s256_seed_adrs_ml(b + _3, pk_seed, 1216, sk_seed, 16, dst);
 
+/// Iteration step helper `fors_leaf_step` (fors leaf step) for SLH-DSA gate (acc:int, t:int, b:int) -> int (effect(mmap)); calls sl_get32_le, fors_skgen, adrs_set_th, adrs_set_ti.
 effect(mmap) fn fors_leaf_step(acc:int, t:int, b:int) -> int =
   let sk_seed = sl_get32_le(b, 4392) in
   let pk_seed = sl_get32_le(b, 4396) in
@@ -524,6 +582,7 @@ effect(mmap) fn fors_leaf_step(acc:int, t:int, b:int) -> int =
   let _1 = adrs_set_ti(b + _0, adrs, ii) in
   acc + s256_seed_adrs_ml(b + _1, pk_seed, adrs, 2600, 16, 28512 + t * 16);
 
+/// Iteration step helper `fors_merge_step` (fors merge step) for SLH-DSA gate (acc:int, t:int, b:int) -> int (effect(mmap)); calls sl_get32_le, adrs_set_th, adrs_set_ti, s256_seed_adrs_ml.
 effect(mmap) fn fors_merge_step(acc:int, t:int, b:int) -> int =
   let pk_seed = sl_get32_le(b, 4396) in
   let adrs    = sl_get32_le(b, 4400) in
@@ -533,6 +592,7 @@ effect(mmap) fn fors_merge_step(acc:int, t:int, b:int) -> int =
   let _1 = adrs_set_ti(b + _0, adrs, base_p + t) in
   acc + s256_seed_adrs_ml(b + _1, pk_seed, adrs, 28512 + t * 32, 32, 28512 + t * 16);
 
+/// Iteration step helper `fors_lvl_step` (fors lvl step) for SLH-DSA gate (acc:int, l:int, b:int) -> int (effect(mmap)); calls sl_get32_le, pk_put32_u64.
 effect(mmap) fn fors_lvl_step(acc:int, l:int, b:int) -> int =
   let z      = sl_get32_le(b, 4416) in
   let idx    = sl_get32_le(b, 4420) in
@@ -543,6 +603,7 @@ effect(mmap) fn fors_lvl_step(acc:int, l:int, b:int) -> int =
   let _p1 = pk_put32_u64(b + _p0, 4412, base_p) in
   acc + iterate(fors_merge_step, cnt, _p1 & 0, b);
 
+/// SLH-DSA gate helper `fors_node` (fors node) (b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64, sl_copy.
 effect(mmap) fn fors_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int =
   let _p0 = pk_put32_u64(b, 4392, sk_seed) in
   let _p1 = pk_put32_u64(b + _p0, 4396, pk_seed) in
@@ -555,6 +616,7 @@ effect(mmap) fn fors_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:
   let _lv = z > 0 ? iterate(fors_lvl_step, z, _lf & 0, b) : (_lf & 0) in
   sl_copy(b + _lv, dst, 28512, 16);
 
+/// Iteration step helper `fors_sign_auth_step` (fors sign auth step) for SLH-DSA gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls sl_get32_le, fors_node.
 effect(mmap) fn fors_sign_auth_step(acc:int, j:int, b:int) -> int =
   let sk_seed = sl_get32_le(b, 4300) in
   let pk_seed = sl_get32_le(b, 4304) in
@@ -566,6 +628,7 @@ effect(mmap) fn fors_sign_auth_step(acc:int, j:int, b:int) -> int =
   let _n = fors_node(b, sk_seed, ti * (1 << (6 - j)) + s, j, pk_seed, adrs, out_off + j * 16) in
   acc + (_n & 0);
 
+/// Iteration step helper `fors_sign_tree_step` (fors sign tree step) for SLH-DSA gate (acc:int, i:int, b:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int (effect(mmap)); calls sl_u8, fors_skgen, pk_put32_u64.
 effect(mmap) fn fors_sign_tree_step(acc:int, i:int, b:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int =
   let idx_i = sl_u8(b, 1344 + i) in
   let tree_sig = sig_off + i * 112 in
@@ -579,10 +642,12 @@ effect(mmap) fn fors_sign_tree_step(acc:int, i:int, b:int, sk_seed:int, pk_seed:
   let _au = iterate(fors_sign_auth_step, 6, _p5 & 0, b) in
   acc + (_au & 0);
 
+/// SLH-DSA gate helper `fors_sign` (fors sign) (b:int, md_off:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int (effect(mmap)).
 effect(mmap) fn fors_sign(b:int, md_off:int, sk_seed:int, pk_seed:int, adrs:int, sig_off:int) -> int =
   let _bi = iterate(base2b6_step, 33, 0, b, md_off, 1344) in
   iterate(fors_sign_tree_step, 33, _bi & 0, b, sk_seed, pk_seed, adrs, sig_off);
 
+/// Iteration step helper `fors_up_step` (fors up step) for SLH-DSA gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls sl_get32_le, adrs_set_th, adrs_get_ti, adrs_set_ti.
 effect(mmap) fn fors_up_step(acc:int, j:int, b:int) -> int =
   let idx_i    = sl_get32_le(b, 4324) in
   let auth_off = sl_get32_le(b, 4328) in
@@ -604,6 +669,7 @@ effect(mmap) fn fors_up_step(acc:int, j:int, b:int) -> int =
     acc + s256_seed_adrs_ml(b + _c1, pk_seed, adrs, 2600, 32, node)
   );
 
+/// Iteration step helper `fors_pkfs_tree_step` (fors pkfs tree step) for SLH-DSA gate (acc:int, i:int, b:int, sig_off:int, pk_seed:int, adrs:int) -> int (effect(mmap)); calls sl_u8, adrs_set_th, adrs_set_ti, s256_seed_adrs_ml.
 effect(mmap) fn fors_pkfs_tree_step(acc:int, i:int, b:int, sig_off:int, pk_seed:int, adrs:int) -> int =
   let idx_i = sl_u8(b, 1344 + i) in
   let tree_sig = sig_off + i * 112 in
@@ -619,6 +685,7 @@ effect(mmap) fn fors_pkfs_tree_step(acc:int, i:int, b:int, sig_off:int, pk_seed:
   let _u = iterate(fors_up_step, 6, _p4 & 0, b) in
   acc + (_u & 0);
 
+/// SLH-DSA gate helper `fors_pk_from_sig` (fors pk from sig) (b:int, sig_off:int, md_off:int, pk_seed:int, adrs:int, dst:int) -> int (effect(mmap)); calls adrs_get_kp, sl_copy, adrs_set_type, adrs_set_kp.
 effect(mmap) fn fors_pk_from_sig(b:int, sig_off:int, md_off:int, pk_seed:int, adrs:int, dst:int) -> int =
   let _bi = iterate(base2b6_step, 33, 0, b, md_off, 1344) in
   let _tr = iterate(fors_pkfs_tree_step, 33, _bi & 0, b, sig_off, pk_seed, adrs) in
@@ -629,11 +696,13 @@ effect(mmap) fn fors_pk_from_sig(b:int, sig_off:int, md_off:int, pk_seed:int, ad
   s256_seed_adrs_ml(b + _2, pk_seed, 1216, 2048, 528, dst);
 
 // ---- Split digest (m=34: 25B md, 8B idx_tree masked to 63 bits, 1B idx_leaf masked to 3 bits) ----
+/// SLH-DSA gate helper `get_u64_be` (get u64 be) (b:int, off:int) -> int (effect(mmap)); calls sl_u8.
 effect(mmap) fn get_u64_be(b:int, off:int) -> int =
   (sl_u8(b, off) << 56) | (sl_u8(b, off + 1) << 48) | (sl_u8(b, off + 2) << 40) | (sl_u8(b, off + 3) << 32) |
   (sl_u8(b, off + 4) << 24) | (sl_u8(b, off + 5) << 16) | (sl_u8(b, off + 6) << 8) | sl_u8(b, off + 7);
 
 // ---- Hypertree sign/verify (d=22 layers, each XMSS 608 B) ----
+/// Iteration step helper `ht_sign_step` (ht sign step) for SLH-DSA gate (acc:int, j:int, b:int, sk_seed:int, pk_seed:int, root:int, sig_base:int) -> int (effect(mmap)); calls adrs_zero, adrs_set_layer, adrs_set_tree, xmss_sign.
 effect(mmap) fn ht_sign_step(acc:int, j:int, b:int, sk_seed:int, pk_seed:int, root:int, sig_base:int) -> int =
   let idx_tree = buf_u64(b, 4216) in
   let idx_leaf = buf_u64(b, 4224) in
@@ -647,6 +716,7 @@ effect(mmap) fn ht_sign_step(acc:int, j:int, b:int, sk_seed:int, pk_seed:int, ro
   let _nt = pk64_put_u64(b + _nl, 4216, (idx_tree >> 3) & 2305843009213693951) in
   acc + (_nt & 0);
 
+/// Iteration step helper `ht_verify_step` (ht verify step) for SLH-DSA gate (acc:int, j:int, b:int, pk_seed:int, root:int, sig_base:int) -> int (effect(mmap)); calls adrs_zero, adrs_set_layer, adrs_set_tree, xmss_pk_from_sig.
 effect(mmap) fn ht_verify_step(acc:int, j:int, b:int, pk_seed:int, root:int, sig_base:int) -> int =
   let idx_tree = buf_u64(b, 4216) in
   let idx_leaf = buf_u64(b, 4224) in
@@ -660,6 +730,7 @@ effect(mmap) fn ht_verify_step(acc:int, j:int, b:int, pk_seed:int, root:int, sig
   acc + (_nt & 0);
 
 // ---- Top-level KeyGen / Sign / Verify ----
+/// SLH-DSA gate helper `slh_keygen` (slh keygen) (b:int) -> int (effect(mmap)); calls adrs_zero, adrs_set_layer, xmss_node, sl_copy.
 effect(mmap) fn slh_keygen(b:int) -> int =
   let _a0 = adrs_zero(b, 1184) in
   let _a1 = adrs_set_layer(b + _a0, 1184, 21) in
@@ -668,6 +739,7 @@ effect(mmap) fn slh_keygen(b:int) -> int =
   let _c1 = sl_copy(b + _c0, 32784, 1072, 16) in
   (_c1) & 0;
 
+/// SLH-DSA gate helper `slh_sign` (slh sign) (b:int, msg:int, mlen:int, addrnd:int, sig_off:int) -> int (effect(mmap)); calls s256_prf_msg, s256_h_msg, get_u64_be, sl_u8.
 effect(mmap) fn slh_sign(b:int, msg:int, mlen:int, addrnd:int, sig_off:int) -> int =
   let _rf = s256_prf_msg(b, 1040, addrnd, msg, mlen, sig_off) in
   let _dg = s256_h_msg(b + _rf, sig_off, 1056, 1072, msg, mlen, 1152) in
@@ -683,6 +755,7 @@ effect(mmap) fn slh_sign(b:int, msg:int, mlen:int, addrnd:int, sig_off:int) -> i
   let _fp = fors_pk_from_sig(b + _fs, sig_off + 16, 1152, 1056, 1184, 1264) in
   iterate(ht_sign_step, 22, _fp & 0, b, 1024, 1056, 1264, sig_off + 3712);
 
+/// SLH-DSA gate helper `slh_verify` (slh verify) (b:int, msg:int, mlen:int, sig_off:int, sig_len:int, pk_off:int) -> int (effect(mmap)); calls s256_h_msg, get_u64_be, sl_u8, pk64_put_u64.
 effect(mmap) fn slh_verify(b:int, msg:int, mlen:int, sig_off:int, sig_len:int, pk_off:int) -> int =
   sig_len != 17088 ? 0 : (
     let _dg = s256_h_msg(b, sig_off, pk_off, pk_off + 16, msg, mlen, 1152) in
@@ -700,9 +773,11 @@ effect(mmap) fn slh_verify(b:int, msg:int, mlen:int, sig_off:int, sig_len:int, p
   );
 
 // ---- Init deterministic test inputs matching independent Python FIPS 205 ref ----
+/// Iteration step helper `init_seq_step` (init seq step) for SLH-DSA gate (acc:int, i:int, b:int, dst:int, base:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn init_seq_step(acc:int, i:int, b:int, dst:int, base:int) -> int =
   acc + sl_sb(b, dst + i, base + i);
 
+/// SLH-DSA gate helper `init_msg` (init msg) (b:int, off:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn init_msg(b:int, off:int) -> int =
   let _0 = sl_sb(b, off + 0, 71) in   let _1 = sl_sb(b, off + 1, 83) in   let _2 = sl_sb(b, off + 2, 45) in
   let _3 = sl_sb(b, off + 3, 70) in   let _4 = sl_sb(b, off + 4, 73) in   let _5 = sl_sb(b, off + 5, 80) in
@@ -723,12 +798,14 @@ effect(mmap) fn check_pk_root(b:int, off:int) -> int =
    sl_u8(b,off+8)==47  && sl_u8(b,off+9)==229 && sl_u8(b,off+10)==64 && sl_u8(b,off+11)==111 &&
    sl_u8(b,off+12)==125 && sl_u8(b,off+13)==58 && sl_u8(b,off+14)==98 && sl_u8(b,off+15)==69) ? 1 : 0;
 
+/// SLH-DSA gate helper `check_r` (check r) (b:int, off:int) -> int (effect(mmap)); calls sl_u8.
 effect(mmap) fn check_r(b:int, off:int) -> int =
   (sl_u8(b,off+0)==103 && sl_u8(b,off+1)==187 && sl_u8(b,off+2)==186 && sl_u8(b,off+3)==138 &&
    sl_u8(b,off+4)==52  && sl_u8(b,off+5)==63  && sl_u8(b,off+6)==19  && sl_u8(b,off+7)==30 &&
    sl_u8(b,off+8)==92  && sl_u8(b,off+9)==126 && sl_u8(b,off+10)==8  && sl_u8(b,off+11)==65 &&
    sl_u8(b,off+12)==178 && sl_u8(b,off+13)==42 && sl_u8(b,off+14)==185 && sl_u8(b,off+15)==3) ? 1 : 0;
 
+/// SLH-DSA gate helper `sl_e4` (sl e4) (b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn sl_e4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let _0 = sl_sb(b, o, c0) in
   let _1 = sl_sb(b, o + 1, c1) in
@@ -736,6 +813,7 @@ effect(mmap) fn sl_e4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let _3 = sl_sb(b, o + 3, c3) in
   o + 4 + ((_0 + _1 + _2 + _3) & 0);
 
+/// SLH-DSA gate helper `sl_emit_pass` (sl emit pass) (b:int) -> int (effect(mmap, write)); calls sl_e4, sl_sb, sys_write.
 effect(mmap, write) fn sl_emit_pass(b:int) -> int =
   let o = sl_e4(b, 30720, 83, 76, 72, 68) in  // SLHD
   let o = sl_e4(b, o,     83, 65, 95, 70) in  // SA_F
@@ -750,6 +828,7 @@ effect(mmap, write) fn sl_emit_pass(b:int) -> int =
   let _1 = sl_sb(b, o + 1, 10) in
   sys_write(1, b + 30720 + ((_0 + _1) & 0), 38);
 
+/// SLH-DSA gate helper `sl_run_all` (sl run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, init_msg, slh_keygen, check_pk_root.
 effect(mmap, write) fn sl_run_all(b:int) -> int =
   let _rc = pk_init_rc(b) in
   let _s0 = iterate(init_seq_step, 16, _rc, b, 1024, 1) in
@@ -786,9 +865,11 @@ effect(mmap, write) fn sl_run_all(b:int) -> int =
   );
 
 // ---- Clean sys_exit-free library API (for direct import by on-wire consumers) ----
+/// SLH-DSA gate helper `sl_api_init` (sl api init) (b:int) -> int (effect(mmap)); calls pk_init_rc.
 effect(mmap) fn sl_api_init(b:int) -> int =
   pk_init_rc(b) & 0;
 
+/// SLH-DSA gate CLI entry point dispatching flags and returning 0 on pass (effect(mmap, write, exit_group)); calls sys_mmap_rw, sys_exit, sl_run_all.
 effect(mmap, write, exit_group) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(65536) in
   b <= 0 ? sys_exit(90) : sys_exit(sl_run_all(b));

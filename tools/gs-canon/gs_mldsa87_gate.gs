@@ -64,11 +64,16 @@ import "gs_pqc_keccak_lib.gs"
 //   1888: msg_ptr     1892: msg_len     1896: sig_ptr     1900: sig_len
 //   1904: tmp_i
 
+/// Read unsigned byte at offset from buffer ((b:int, o:int) -> int, effect(mmap)).
 effect(mmap) fn md_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write low 8 bits of byte value into buffer at offset ((b:int, o:int, v:int) -> int, effect(mmap)).
 effect(mmap) fn md_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// ML-DSA-87 gate helper `md_u64` (md u64) (b:int, o:int) -> int (effect(mmap)).
 effect(mmap) fn md_u64(b:int, o:int) -> int = buf_u64(b, o);
+/// ML-DSA-87 gate helper `md_put_u64` (md put u64) (b:int, o:int, v:int) -> int (effect(mmap)).
 effect(mmap) fn md_put_u64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
+/// Read unaligned 32-bit little-endian word from buffer ((b:int, o:int) -> int, effect(mmap)).
 effect(mmap) fn md_get32(b:int, o:int) -> int =
   (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
@@ -76,15 +81,18 @@ effect(mmap) fn md_get32(b:int, o:int) -> int =
 
 
 // ---- Streaming Sponge (SHAKE128 rate=168, SHAKE256 rate=136, suffix=31) ----
+/// Iteration step helper `md_zero_q_step` (md zero q step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_put_u64.
 effect(mmap) fn md_zero_q_step(acc:int, i:int, b:int) -> int =
   let _z = md_put_u64(b, i * 8, 0) in acc + _z;
 
+/// ML-DSA-87 gate helper `md_sp_reset` (md sp reset) (b:int, rate:int) -> int (effect(mmap)); calls pk_zero_state_u64, pk_put32_u64.
 effect(mmap) fn md_sp_reset(b:int, rate:int) -> int =
   let z0 = pk_zero_state_u64(b) in
   let _r = pk_put32_u64(b, 1792, rate) in
   let _p = pk_put32_u64(b, 1796, 0) in
   (z0 + _r + _p) & 0;
 
+/// ML-DSA-87 gate helper `md_sp_abs_byte` (md sp abs byte) (b:int, v:int) -> int (effect(mmap)); calls md_get32, md_sb, md_u8, keccak_f1600.
 effect(mmap) fn md_sp_abs_byte(b:int, v:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
@@ -92,17 +100,20 @@ effect(mmap) fn md_sp_abs_byte(b:int, v:int) -> int =
   let np = pos + 1 in
   np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1796, 0)) : pk_put32_u64(b, 1796, np);
 
+/// Iteration step helper `md_sp_abs_step` (md sp abs step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_sp_abs_byte, md_u8.
 effect(mmap) fn md_sp_abs_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let _a = md_sp_abs_byte(b, md_u8(b, src + i)) in
   acc + (_a & 0);
 
+/// Iteration step helper `md_sp_abs_q_step` (md sp abs q step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_put_u64.
 effect(mmap) fn md_sp_abs_q_step(acc:int, i:int, b:int) -> int =
   let src = acc & 262143 in
   let pos = (acc >> 18) & 255 in
   let _x = md_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
   acc + _x;
 
+/// Iteration step helper `md87_sp_abs_blk_step` (md87 sp abs blk step) for ML-DSA-87 gate (acc:int, blk:int, b:int) -> int (effect(mmap)); calls keccak_f1600.
 effect(mmap) fn md87_sp_abs_blk_step(acc:int, blk:int, b:int) -> int =
   let src = acc & 262143 in
   let words = (acc >> 18) & 31 in
@@ -111,6 +122,7 @@ effect(mmap) fn md87_sp_abs_blk_step(acc:int, blk:int, b:int) -> int =
   let _f = keccak_f1600(b) in
   acc + ((_r + _f) & 0);
 
+/// ML-DSA-87 gate helper `sp_abs_slice` (sp abs slice) (b:int, src_off:int, len:int) -> int (effect(mmap)); calls md_get32, pk_put32_u64.
 effect(mmap) fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
@@ -133,6 +145,7 @@ effect(mmap) fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
       iterate(md_sp_abs_step, len, _s & 0, b)
   );
 
+/// ML-DSA-87 gate helper `sp_fin` (sp fin) (b:int, suffix:int) -> int (effect(mmap)); calls md_get32, md_sb, md_u8, keccak_f1600.
 effect(mmap) fn sp_fin(b:int, suffix:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
@@ -142,6 +155,7 @@ effect(mmap) fn sp_fin(b:int, suffix:int) -> int =
   let _r = pk_put32_u64(b, 1796, 0) in
   (_p0 + _p1 + _f + _r) & 0;
 
+/// ML-DSA-87 gate helper `sp_sq_byte` (sp sq byte) (b:int) -> int (effect(mmap)); calls md_get32, md_u8, keccak_f1600, pk_put32_u64.
 effect(mmap) fn sp_sq_byte(b:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
@@ -150,17 +164,20 @@ effect(mmap) fn sp_sq_byte(b:int) -> int =
   let _u = np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1796, 0)) : pk_put32_u64(b, 1796, np) in
   (v + (_u & 0)) & 255;
 
+/// Iteration step helper `sp_sq_step` (sp sq step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_sb, sp_sq_byte.
 effect(mmap) fn sp_sq_step(acc:int, i:int, b:int) -> int =
   let dst = md_get32(b, 1804) in
   let _s = md_sb(b, dst + i, sp_sq_byte(b)) in
   acc + (_s & 0);
 
+/// Iteration step helper `md_sp_sq_q_step` (md sp sq q step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_put_u64.
 effect(mmap) fn md_sp_sq_q_step(acc:int, i:int, b:int) -> int =
   let dst = acc & 262143 in
   let pos = (acc >> 18) & 255 in
   let _x = md_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
   acc + _x;
 
+/// Iteration step helper `md_sp_sq_blk_step` (md sp sq blk step) for ML-DSA-87 gate (acc:int, blk:int, b:int) -> int (effect(mmap)); calls keccak_f1600.
 effect(mmap) fn md_sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
   let dst = acc & 262143 in
   let words = (acc >> 18) & 31 in
@@ -169,6 +186,7 @@ effect(mmap) fn md_sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
   let _f = keccak_f1600(b) in
   acc + ((_r + _f) & 0);
 
+/// ML-DSA-87 gate helper `sp_sq_slice` (sp sq slice) (b:int, dst_off:int, len:int) -> int (effect(mmap)); calls md_get32, pk_put32_u64.
 effect(mmap) fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
@@ -192,33 +210,39 @@ effect(mmap) fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
   );
 
 // ---- Byte/u64 helpers ----
+/// Iteration step helper `md_copy_q_step` (md copy q step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_put_u64.
 effect(mmap) fn md_copy_q_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let dst = md_get32(b, 1804) in
   acc + md_put_u64(b, dst + i * 8, buf_u64(b, src + i * 8));
 
+/// Iteration step helper `md_copy_step` (md copy step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_sb, md_u8.
 effect(mmap) fn md_copy_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let dst = md_get32(b, 1804) in
   let _s = md_sb(b, dst + i, md_u8(b, src + i)) in
   acc + (_s & 0);
 
+/// ML-DSA-87 gate helper `md87_md_copy` (md87 md copy) (b:int, src:int, dst:int, len:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn md87_md_copy(b:int, src:int, dst:int, len:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in
   let _1 = pk_put32_u64(b, 1804, dst) in
   (len & 7) == 0 ? iterate(md_copy_q_step, len >> 3, (_0 + _1) & 0, b) :
   iterate(md_copy_step, len, (_0 + _1) & 0, b);
 
+/// Iteration step helper `md_eq_q_step` (md eq q step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32.
 effect(mmap) fn md_eq_q_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let dst = md_get32(b, 1804) in
   acc | (buf_u64(b, src + i * 8) ^ buf_u64(b, dst + i * 8));
 
+/// Iteration step helper `md87_md_eq_step` (md87 md eq step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8.
 effect(mmap) fn md87_md_eq_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let dst = md_get32(b, 1804) in
   acc | (md_u8(b, src + i) ^ md_u8(b, dst + i));
 
+/// ML-DSA-87 gate helper `md_eq` (md eq) (b:int, a_off:int, b_off:int, len:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn md_eq(b:int, a_off:int, b_off:int, len:int) -> int =
   let _0 = pk_put32_u64(b, 1800, a_off) in
   let _1 = pk_put32_u64(b, 1804, b_off) in
@@ -226,24 +250,29 @@ effect(mmap) fn md_eq(b:int, a_off:int, b_off:int, len:int) -> int =
    iterate(md87_md_eq_step, len, (_0 + _1) & 0, b)) == 0 ? 1 : 0;
 
 // ---- Field math mod q = 8380417 ----
+/// ML-DSA-87 gate helper `md_mod_q` (md mod q) (x:int) -> int (pure).
 fn md_mod_q(x:int) -> int =
   let r = x - (x / 8380417) * 8380417 in
   r < 0 ? r + 8380417 : r;
 
+/// ML-DSA-87 gate helper `mod_pm` (mod pm) (r:int, alpha:int) -> int (pure).
 fn mod_pm(r:int, alpha:int) -> int =
   let m = r - (r / alpha) * alpha in
   let m2 = m < 0 ? m + alpha : m in
   m2 > (alpha >> 1) ? m2 - alpha : m2;
 
+/// ML-DSA-87 gate helper `inf_norm_c` (inf norm c) (x:int) -> int (pure); calls md_mod_q.
 fn inf_norm_c(x:int) -> int =
   let v = md_mod_q(x) in
   let neg = 8380417 - v in
   v < neg ? v : neg;
 
+/// ML-DSA-87 gate helper `bitrev8` (bitrev8) (x:int) -> int (pure).
 fn bitrev8(x:int) -> int =
   ((x & 1) << 7) | ((x & 2) << 5) | ((x & 4) << 3) | ((x & 8) << 1) |
   ((x & 16) >> 1) | ((x & 32) >> 3) | ((x & 64) >> 5) | ((x & 128) >> 7);
 
+/// Iteration step helper `md_pow_mod_step` (md pow mod step) for ML-DSA-87 gate (acc:int, bit:int, exp:int) -> int (pure); calls md_mod_q.
 fn md_pow_mod_step(acc:int, bit:int, exp:int) -> int =
   let base = (acc >> 32) & 16777215 in
   let res = acc & 16777215 in
@@ -251,20 +280,26 @@ fn md_pow_mod_step(acc:int, bit:int, exp:int) -> int =
   let nbase = md_mod_q(base * base) in
   (nbase << 32) | nres;
 
+/// ML-DSA-87 gate helper `md_pow_mod_q` (md pow mod q) (base:int, exp:int) -> int (pure); calls md_mod_q.
 fn md_pow_mod_q(base:int, exp:int) -> int =
   iterate(md_pow_mod_step, 10, (md_mod_q(base) << 32) | 1, exp) & 16777215;
 
+/// Iteration step helper `md_init_zetas_step` (md init zetas step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_pow_mod_q, bitrev8.
 effect(mmap) fn md_init_zetas_step(acc:int, i:int, b:int) -> int =
   let _0 = pk_put32_u64(b, 2048 + i * 4, md_pow_mod_q(1753, bitrev8(i))) in
   acc + (_0 & 0);
 
+/// ML-DSA-87 gate helper `md87_md_init_zetas` (md87 md init zetas) (b:int) -> int (effect(mmap)).
 effect(mmap) fn md87_md_init_zetas(b:int) -> int =
   iterate(md_init_zetas_step, 256, 0, b);
 
+/// ML-DSA-87 gate helper `pg` (pg) (b:int, poff:int, i:int) -> int (effect(mmap)); calls md_get32.
 effect(mmap) fn pg(b:int, poff:int, i:int) -> int = md_get32(b, poff + i * 4);
+/// ML-DSA-87 gate helper `ps` (ps) (b:int, poff:int, i:int, v:int) -> int (effect(mmap)); calls pk_put32_u64, md_mod_q.
 effect(mmap) fn ps(b:int, poff:int, i:int, v:int) -> int = pk_put32_u64(b, poff + i * 4, md_mod_q(v));
 
 // ---- Fast 3-fold Solinas / branch-free reduction mod q = 8380417 = 2^23 - 2^13 + 1 ----
+/// ML-DSA-87 gate helper `md87_sol_q` (md87 sol q) (x:int) -> int (pure).
 fn md87_sol_q(x:int) -> int =
   let t1 = x >> 23 in
   let x1 = (x & 8388607) + (t1 << 13) - t1 in
@@ -274,9 +309,11 @@ fn md87_sol_q(x:int) -> int =
   let x3 = (x2 & 8388607) + (t3 << 13) - t3 in
   x3 >= 8380417 ? x3 - 8380417 : x3;
 
+/// ML-DSA-87 gate helper `sub_q` (sub q) (x:int) -> int (pure).
 fn sub_q(x:int) -> int = x >= 8380417 ? x - 8380417 : x;
 
 // ---- NTT / NTT^{-1} (FIPS 204, packed meta + 2x u64 butterflies + Solinas) ----
+/// Iteration step helper `md_ntt_bfly2_step` (md ntt bfly2 step) for ML-DSA-87 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls md87_sol_q, sub_q.
 effect(mmap) fn md_ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 262143 in
   let start = (acc >> 18) & 255 in
@@ -298,6 +335,7 @@ effect(mmap) fn md_ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, d0 | (d1 << 32)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `ntt_bfly1_step` (ntt bfly1 step) for ML-DSA-87 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls md_get32, md87_sol_q, sub_q.
 effect(mmap) fn ntt_bfly1_step(acc:int, grp:int, b:int) -> int =
   let zeta = md_get32(b, 2560 + grp * 4) in
   let o = acc + grp * 8 in
@@ -309,6 +347,7 @@ effect(mmap) fn ntt_bfly1_step(acc:int, grp:int, b:int) -> int =
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
   acc + _1;
 
+/// Iteration step helper `md87_ntt_grp_step` (md87 ntt grp step) for ML-DSA-87 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls md_get32.
 effect(mmap) fn md87_ntt_grp_step(acc:int, grp:int, b:int) -> int =
   let poff = acc & 262143 in
   let len = (acc >> 18) & 255 in
@@ -318,6 +357,7 @@ effect(mmap) fn md87_ntt_grp_step(acc:int, grp:int, b:int) -> int =
   let _r = iterate(md_ntt_bfly2_step, len >> 1, meta, b) in
   acc + (_r & 0);
 
+/// ML-DSA-87 gate helper `md_poly_ntt` (md poly ntt) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_ntt(b:int, poff:int) -> int =
   let _0 = iterate(md87_ntt_grp_step, 1,  poff | (128 << 18) | (1  << 26), b) in
   let _1 = iterate(md87_ntt_grp_step, 2,  poff | (64  << 18) | (2  << 26), b) in
@@ -329,6 +369,7 @@ effect(mmap) fn md_poly_ntt(b:int, poff:int) -> int =
   let _7 = iterate(ntt_bfly1_step, 128, poff, b) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
+/// Iteration step helper `md_inv_bfly2_step` (md inv bfly2 step) for ML-DSA-87 gate (acc:int, p_off:int, b:int) -> int (effect(mmap)); calls sub_q, md87_sol_q.
 effect(mmap) fn md_inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let poff = acc & 262143 in
   let start = (acc >> 18) & 255 in
@@ -350,6 +391,7 @@ effect(mmap) fn md_inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let _1 = buf_set_u64(b, o1, d0 | (d1 << 32)) & 0 in
   acc + ((_0 + _1) & 0);
 
+/// Iteration step helper `inv_bfly1_step` (inv bfly1 step) for ML-DSA-87 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls md_get32, sub_q, md87_sol_q.
 effect(mmap) fn inv_bfly1_step(acc:int, grp:int, b:int) -> int =
   let zeta = 8380417 - md_get32(b, 3068 - grp * 4) in
   let o = acc + grp * 8 in
@@ -361,6 +403,7 @@ effect(mmap) fn inv_bfly1_step(acc:int, grp:int, b:int) -> int =
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
   acc + _1;
 
+/// Iteration step helper `inv_grp_step` (inv grp step) for ML-DSA-87 gate (acc:int, grp:int, b:int) -> int (effect(mmap)); calls md_get32.
 effect(mmap) fn inv_grp_step(acc:int, grp:int, b:int) -> int =
   let poff = acc & 262143 in
   let len = (acc >> 18) & 255 in
@@ -370,6 +413,7 @@ effect(mmap) fn inv_grp_step(acc:int, grp:int, b:int) -> int =
   let _r = iterate(md_inv_bfly2_step, len >> 1, meta, b) in
   acc + (_r & 0);
 
+/// Iteration step helper `md_inv_scale_step` (md inv scale step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md87_sol_q.
 effect(mmap) fn md_inv_scale_step(acc:int, i:int, b:int) -> int =
   let o = acc + i * 8 in
   let w = buf_u64(b, o) in
@@ -378,6 +422,7 @@ effect(mmap) fn md_inv_scale_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, o, c0 | (c1 << 32)) & 0 in
   acc + _0;
 
+/// ML-DSA-87 gate helper `md_poly_inv_ntt` (md poly inv ntt) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_inv_ntt(b:int, poff:int) -> int =
   let _0 = iterate(inv_bfly1_step, 128, poff, b) in
   let _1 = iterate(inv_grp_step, 64, poff | (2   << 18) | (127 << 26), b) in
@@ -389,14 +434,18 @@ effect(mmap) fn md_poly_inv_ntt(b:int, poff:int) -> int =
   let _7 = iterate(inv_grp_step, 1,  poff | (128 << 18) | (1   << 26), b) in
   iterate(md_inv_scale_step, 128, poff, b) & 0;
 
+/// Iteration step helper `md_poly_zero_step` (md poly zero step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_zero_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, acc + i * 8, 0) & 0 in acc + _0;
 
+/// ML-DSA-87 gate helper `md_poly_zero` (md poly zero) (b:int, poff:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_zero(b:int, poff:int) -> int =
   iterate(md_poly_zero_step, 128, poff, b) & 0;
 
+/// ML-DSA-87 gate helper `poly_copy` (poly copy) (b:int, src:int, dst:int) -> int (effect(mmap)); calls md87_md_copy.
 effect(mmap) fn poly_copy(b:int, src:int, dst:int) -> int = md87_md_copy(b, src, dst, 1024);
 
+/// Iteration step helper `md_poly_mul_acc_step` (md poly mul acc step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls sub_q, md87_sol_q.
 effect(mmap) fn md_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
   let a = acc & 262143 in let c = (acc >> 18) & 262143 in let d = (acc >> 36) & 262143 in
   let o = i * 8 in
@@ -408,9 +457,11 @@ effect(mmap) fn md_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
+/// ML-DSA-87 gate helper `md_poly_mul_acc` (md poly mul acc) (b:int, a:int, c:int, d:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_mul_acc(b:int, a:int, c:int, d:int) -> int =
   iterate(md_poly_mul_acc_step, 128, a | (c << 18) | (d << 36), b);
 
+/// Iteration step helper `poly_mul_step` (poly mul step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md87_sol_q.
 effect(mmap) fn poly_mul_step(acc:int, i:int, b:int) -> int =
   let a = acc & 262143 in let c = (acc >> 18) & 262143 in let d = (acc >> 36) & 262143 in
   let o = i * 8 in
@@ -421,9 +472,11 @@ effect(mmap) fn poly_mul_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
+/// ML-DSA-87 gate helper `poly_mul_ntt` (poly mul ntt) (b:int, a:int, c:int, d:int) -> int (effect(mmap)).
 effect(mmap) fn poly_mul_ntt(b:int, a:int, c:int, d:int) -> int =
   iterate(poly_mul_step, 128, a | (c << 18) | (d << 36), b);
 
+/// Iteration step helper `md_poly_add_step` (md poly add step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls sub_q.
 effect(mmap) fn md_poly_add_step(acc:int, i:int, b:int) -> int =
   let a = acc & 262143 in let d = (acc >> 18) & 262143 in
   let o = i * 8 in
@@ -434,9 +487,11 @@ effect(mmap) fn md_poly_add_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
+/// ML-DSA-87 gate helper `md_poly_add_to` (md poly add to) (b:int, d:int, a:int) -> int (effect(mmap)).
 effect(mmap) fn md_poly_add_to(b:int, d:int, a:int) -> int =
   iterate(md_poly_add_step, 128, a | (d << 18), b);
 
+/// Iteration step helper `md_poly_sub_step` (md poly sub step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32.
 effect(mmap) fn md_poly_sub_step(acc:int, i:int, b:int) -> int =
   let a = md_get32(b, 1800) in let d = md_get32(b, 1824) in
   let o = i * 8 in
@@ -451,41 +506,51 @@ effect(mmap) fn md_poly_sub_step(acc:int, i:int, b:int) -> int =
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
+/// ML-DSA-87 gate helper `md_poly_sub_from` (md poly sub from) (b:int, d:int, a:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn md_poly_sub_from(b:int, d:int, a:int) -> int =
   let _0 = pk_put32_u64(b, 1800, a) in let _1 = pk_put32_u64(b, 1824, d) in
   iterate(md_poly_sub_step, 128, (_0+_1) & 0, b);
 
+/// Iteration step helper `poly_inf_step` (poly inf step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, inf_norm_c, pg.
 effect(mmap) fn poly_inf_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let v = inf_norm_c(pg(b, poff, i)) in
   v > acc ? v : acc;
 
+/// ML-DSA-87 gate helper `md87_poly_inf_norm` (md87 poly inf norm) (b:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn md87_poly_inf_norm(b:int, poff:int) -> int =
   let _p = pk_put32_u64(b, 1824, poff) in iterate(poly_inf_step, 256, 0, b);
 
 // ---- Decompose / Power2Round / HighBits / LowBits / Hints (gamma2=261888) ----
+/// ML-DSA-87 gate helper `p2r_r0` (p2r r0) (r:int) -> int (pure); calls mod_pm, md_mod_q.
 fn p2r_r0(r:int) -> int = mod_pm(md_mod_q(r), 8192);
+/// ML-DSA-87 gate helper `p2r_r1` (p2r r1) (r:int) -> int (pure); calls md_mod_q, p2r_r0.
 fn p2r_r1(r:int) -> int = (md_mod_q(r) - p2r_r0(r)) >> 13;
 
+/// ML-DSA-87 gate helper `dec_r1` (dec r1) (r:int) -> int (pure); calls md_mod_q, mod_pm.
 fn dec_r1(r:int) -> int =
   let rm = md_mod_q(r) in
   let r0 = mod_pm(rm, 523776) in
   (rm - r0) == 8380416 ? 0 : (rm - r0) / 523776;
 
+/// ML-DSA-87 gate helper `dec_r0` (dec r0) (r:int) -> int (pure); calls md_mod_q, mod_pm.
 fn dec_r0(r:int) -> int =
   let rm = md_mod_q(r) in
   let r0 = mod_pm(rm, 523776) in
   (rm - r0) == 8380416 ? r0 - 1 : r0;
 
+/// ML-DSA-87 gate helper `make_hint` (make hint) (z:int, r:int) -> int (pure); calls dec_r1.
 fn make_hint(z:int, r:int) -> int =
   dec_r1(r) != dec_r1(r + z) ? 1 : 0;
 
+/// ML-DSA-87 gate helper `use_hint` (use hint) (h:int, r:int) -> int (pure); calls dec_r1, dec_r0.
 fn use_hint(h:int, r:int) -> int =
   let r1 = dec_r1(r) in
   let r0 = dec_r0(r) in
   h == 0 ? r1 : (r0 > 0 ? ((r1 + 1) & 15) : ((r1 - 1) & 15));
 
 // ---- RejNTTPoly (SHAKE128(rho || s || r)) ----
+/// Iteration step helper `md87_rej_ntt_step` (md87 rej ntt step) for ML-DSA-87 gate (acc:int, tr:int, b:int) -> int (effect(mmap)); calls md_u8, pk_put32_u64.
 effect(mmap) fn md87_rej_ntt_step(acc:int, tr:int, b:int) -> int =
   let poff = acc & 262143 in
   let cnt = (acc >> 18) & 511 in
@@ -498,6 +563,7 @@ effect(mmap) fn md87_rej_ntt_step(acc:int, tr:int, b:int) -> int =
     ) : acc
   );
 
+/// ML-DSA-87 gate helper `md87_rej_ntt_poly` (md87 rej ntt poly) (b:int, rho_off:int, s_byte:int, r_byte:int, poff:int) -> int (effect(mmap)); calls md_sp_reset, sp_abs_slice, md_sp_abs_byte, sp_fin.
 effect(mmap) fn md87_rej_ntt_poly(b:int, rho_off:int, s_byte:int, r_byte:int, poff:int) -> int =
   let _0 = md_sp_reset(b, 168) in
   let _1 = sp_abs_slice(b, rho_off, 32) in
@@ -508,6 +574,7 @@ effect(mmap) fn md87_rej_ntt_poly(b:int, rho_off:int, s_byte:int, r_byte:int, po
   iterate(md87_rej_ntt_step, 333, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
 
 // ---- RejBoundedPoly (eta=2, SHAKE256(rho_p || nonce_le16)) ----
+/// ML-DSA-87 gate helper `rej_bnd_push_acc` (rej bnd push acc) (b:int, acc:int, z:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn rej_bnd_push_acc(b:int, acc:int, z:int) -> int =
   let cnt = (acc >> 18) & 511 in
   (cnt < 256 && z < 15) ? (
@@ -518,11 +585,13 @@ effect(mmap) fn rej_bnd_push_acc(b:int, acc:int, z:int) -> int =
     poff | ((cnt + 1) << 18) | (_w & 0)
   ) : acc;
 
+/// Iteration step helper `rej_bnd_step` (rej bnd step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_u8, rej_bnd_push_acc.
 effect(mmap) fn rej_bnd_step(acc:int, i:int, b:int) -> int =
   let bv = md_u8(b, 28672 + i) in
   let a1 = rej_bnd_push_acc(b, acc, bv & 15) in
   rej_bnd_push_acc(b, a1, bv >> 4);
 
+/// ML-DSA-87 gate helper `md87_rej_bounded_poly` (md87 rej bounded poly) (b:int, rhop_off:int, nonce:int, poff:int) -> int (effect(mmap)); calls md_sp_reset, sp_abs_slice, md_sp_abs_byte, sp_fin.
 effect(mmap) fn md87_rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) -> int =
   let _0 = md_sp_reset(b, 136) in
   let _1 = sp_abs_slice(b, rhop_off, 64) in
@@ -552,10 +621,12 @@ effect(mmap) fn pack_s_step(acc:int, i:int, b:int) -> int =
   let _2 = md_sb(b, dst + 2, w >> 16) in
   acc + ((_0 + _1 + _2) & 0);
 
+/// ML-DSA-87 gate helper `bit_pack_s` (bit pack s) (b:int, poff:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_pack_s(b:int, poff:int, dst:int) -> int =
   let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_s_step, 32, (_0+_1) & 0, b);
 
+/// Iteration step helper `unpack_s_step` (unpack s step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, ps.
 effect(mmap) fn unpack_s_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) + i * 3 in
   let poff = md_get32(b, 1824) in
@@ -571,6 +642,7 @@ effect(mmap) fn unpack_s_step(acc:int, i:int, b:int) -> int =
   let _7 = ps(b, poff, idx + 7, 2 - ((w >> 21) & 7) + 8380417) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
+/// ML-DSA-87 gate helper `bit_unpack_s` (bit unpack s) (b:int, src:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_unpack_s(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_s_step, 32, (_0+_1) & 0, b);
@@ -591,10 +663,12 @@ effect(mmap) fn pack_t1_step(acc:int, i:int, b:int) -> int =
   let _4 = md_sb(b, dst + 4, c3 >> 2) in
   acc + ((_0+_1+_2+_3+_4) & 0);
 
+/// ML-DSA-87 gate helper `bit_pack_t1` (bit pack t1) (b:int, poff:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_pack_t1(b:int, poff:int, dst:int) -> int =
   let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_t1_step, 64, (_0+_1) & 0, b);
 
+/// Iteration step helper `unpack_t1_step` (unpack t1 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, ps.
 effect(mmap) fn unpack_t1_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) + i * 5 in
   let poff = md_get32(b, 1824) in
@@ -607,6 +681,7 @@ effect(mmap) fn unpack_t1_step(acc:int, i:int, b:int) -> int =
   let _3 = ps(b, poff, idx + 3, ((s3 >> 6) | (s4 << 2)) & 1023) in
   acc + ((_0+_1+_2+_3) & 0);
 
+/// ML-DSA-87 gate helper `bit_unpack_t1` (bit unpack t1) (b:int, src:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_unpack_t1(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t1_step, 64, (_0+_1) & 0, b);
@@ -614,6 +689,7 @@ effect(mmap) fn bit_unpack_t1(b:int, src:int, poff:int) -> int =
 // t0: 13 bits, offset=4096 (8 coeffs -> 13 bytes, 32 groups = 416 B)
 fn t0_val(x:int) -> int = 4096 - (x <= 4096 ? x : x - 8380417);
 
+/// Iteration step helper `pack_t0_step` (pack t0 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, t0_val, pg, md_sb.
 effect(mmap) fn pack_t0_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let dst = md_get32(b, 1804) + i * 13 in
@@ -641,10 +717,12 @@ effect(mmap) fn pack_t0_step(acc:int, i:int, b:int) -> int =
   let _12 = md_sb(b, dst + 12, c7 >> 5) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12) & 0);
 
+/// ML-DSA-87 gate helper `bit_pack_t0` (bit pack t0) (b:int, poff:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_pack_t0(b:int, poff:int, dst:int) -> int =
   let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_t0_step, 32, (_0+_1) & 0, b);
 
+/// Iteration step helper `unpack_t0_step` (unpack t0 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, ps.
 effect(mmap) fn unpack_t0_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) + i * 13 in
   let poff = md_get32(b, 1824) in
@@ -672,6 +750,7 @@ effect(mmap) fn unpack_t0_step(acc:int, i:int, b:int) -> int =
   let _7 = ps(b, poff, idx + 7, 4096 - c7 + 8380417) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
+/// ML-DSA-87 gate helper `bit_unpack_t0` (bit unpack t0) (b:int, src:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_unpack_t0(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t0_step, 32, (_0+_1) & 0, b);
@@ -679,6 +758,7 @@ effect(mmap) fn bit_unpack_t0(b:int, src:int, poff:int) -> int =
 // z: 20 bits, offset=524288 (2 coeffs -> 5 bytes, 128 groups = 640 B)
 fn z_val(x:int) -> int = 524288 - (x <= 524288 ? x : x - 8380417);
 
+/// Iteration step helper `pack_z_step` (pack z step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, z_val, pg, md_sb.
 effect(mmap) fn pack_z_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let dst = md_get32(b, 1804) + i * 5 in
@@ -692,10 +772,12 @@ effect(mmap) fn pack_z_step(acc:int, i:int, b:int) -> int =
   let _4 = md_sb(b, dst + 4, c1 >> 12) in
   acc + ((_0+_1+_2+_3+_4) & 0);
 
+/// ML-DSA-87 gate helper `bit_pack_z` (bit pack z) (b:int, poff:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_pack_z(b:int, poff:int, dst:int) -> int =
   let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_z_step, 128, (_0+_1) & 0, b);
 
+/// Iteration step helper `unpack_z_step` (unpack z step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, ps.
 effect(mmap) fn unpack_z_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) + i * 5 in
   let poff = md_get32(b, 1824) in
@@ -708,6 +790,7 @@ effect(mmap) fn unpack_z_step(acc:int, i:int, b:int) -> int =
   let _1 = ps(b, poff, idx + 1, 524288 - c1 + 8380417) in
   acc + ((_0+_1) & 0);
 
+/// ML-DSA-87 gate helper `bit_unpack_z` (bit unpack z) (b:int, src:int, poff:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn bit_unpack_z(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_z_step, 128, (_0+_1) & 0, b);
@@ -720,11 +803,13 @@ effect(mmap) fn pack_w1_hb_step(acc:int, i:int, b:int) -> int =
   let c1 = dec_r1(pg(b, poff, i * 2 + 1)) & 15 in
   let _0 = md_sb(b, dst, c0 | (c1 << 4)) in acc + (_0 & 0);
 
+/// ML-DSA-87 gate helper `pack_w1_hb` (pack w1 hb) (b:int, poff:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn pack_w1_hb(b:int, poff:int, dst:int) -> int =
   let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_w1_hb_step, 128, (_0+_1) & 0, b);
 
 // ---- SampleInBall (tau=60, c_tilde=64 B) ----
+/// Iteration step helper `sib_find_j_step` (sib find j step) for ML-DSA-87 gate (acc:int, step:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, pk_put32_u64.
 effect(mmap) fn sib_find_j_step(acc:int, step:int, b:int) -> int =
   acc != 999 ? acc : (
     let pos = md_get32(b, 1860) in
@@ -734,6 +819,7 @@ effect(mmap) fn sib_find_j_step(acc:int, step:int, b:int) -> int =
     j <= lim ? j : 999
   );
 
+/// Iteration step helper `sib_step` (sib step) for ML-DSA-87 gate (acc:int, step:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_get32, ps, pg.
 effect(mmap) fn sib_step(acc:int, step:int, b:int) -> int =
   let i = 196 + step in
   let _l = pk_put32_u64(b, 1904, i) in
@@ -743,6 +829,7 @@ effect(mmap) fn sib_step(acc:int, step:int, b:int) -> int =
   let _cj = ps(b, 114688, j, sign_bit == 0 ? 1 : 8380416) in
   acc + ((_l + _ci + _cj) & 0);
 
+/// ML-DSA-87 gate helper `md87_sample_in_ball` (md87 sample in ball) (b:int, ctilde_off:int) -> int (effect(mmap)); calls md_sp_reset, sp_abs_slice, sp_fin, sp_sq_slice.
 effect(mmap) fn md87_sample_in_ball(b:int, ctilde_off:int) -> int =
   let _0 = md_sp_reset(b, 136) in
   let _1 = sp_abs_slice(b, ctilde_off, 64) in
@@ -755,6 +842,7 @@ effect(mmap) fn md87_sample_in_ball(b:int, ctilde_off:int) -> int =
   iterate(sib_step, 60, (_0+_1+_2+_3+_4+_5+_6+_z) & 0, b);
 
 // ---- HintBitPack / HintBitUnpack (omega=75, k=8 -> 83 B) ----
+/// Iteration step helper `hpack_j_step` (hpack j step) for ML-DSA-87 gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, md_sb, pk_put32_u64.
 effect(mmap) fn hpack_j_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let hv = md_u8(b, 119808 + i * 256 + j) in
@@ -766,6 +854,7 @@ effect(mmap) fn hpack_j_step(acc:int, j:int, b:int) -> int =
     acc + ((_w + _c) & 0)
   ) : acc;
 
+/// Iteration step helper `hpack_i_step` (hpack i step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_get32, md_sb.
 effect(mmap) fn hpack_i_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1836, i) in
   let _s = iterate(hpack_j_step, 256, acc + (_i & 0), b) in
@@ -773,6 +862,7 @@ effect(mmap) fn hpack_i_step(acc:int, i:int, b:int) -> int =
   let _w = md_sb(b, dst + 75 + i, md_get32(b, 1872)) in
   _s + (_w & 0);
 
+/// ML-DSA-87 gate helper `hint_bit_pack` (hint bit pack) (b:int, dst:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn hint_bit_pack(b:int, dst:int) -> int =
   let _d = pk_put32_u64(b, 1804, dst) in
   let _idx = pk_put32_u64(b, 1872, 0) in
@@ -780,12 +870,15 @@ effect(mmap) fn hint_bit_pack(b:int, dst:int) -> int =
   let _clr = iterate(hclr_step, 83, (_d+_idx+_z) & 0, b) in
   iterate(hpack_i_step, 8, _clr & 0, b);
 
+/// Iteration step helper `hclr_step` (hclr step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_sb, md_get32.
 effect(mmap) fn hclr_step(acc:int, i:int, b:int) -> int =
   let _w = md_sb(b, md_get32(b, 1804) + i, 0) in acc + (_w & 0);
 
+/// Iteration step helper `hunp_zero_step` (hunp zero step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_sb.
 effect(mmap) fn hunp_zero_step(acc:int, i:int, b:int) -> int =
   let _w = md_sb(b, 122880 + i, 0) in acc + (_w & 0);
 
+/// Iteration step helper `hunp_i_step` (hunp i step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, pk_put32_u64.
 effect(mmap) fn hunp_i_step(acc:int, i:int, b:int) -> int =
   md_get32(b, 1856) != 0 ? acc : (
     let src = md_get32(b, 1800) in
@@ -801,6 +894,7 @@ effect(mmap) fn hunp_i_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Iteration step helper `hunp_idx_step` (hunp idx step) for ML-DSA-87 gate (acc:int, step:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, pk_put32_u64, md_sb.
 effect(mmap) fn hunp_idx_step(acc:int, step:int, b:int) -> int =
   md_get32(b, 1856) != 0 ? acc : (
     let first = md_get32(b, 1880) in
@@ -817,6 +911,7 @@ effect(mmap) fn hunp_idx_step(acc:int, step:int, b:int) -> int =
     )
   );
 
+/// Iteration step helper `hunp_tail_step` (hunp tail step) for ML-DSA-87 gate (acc:int, step:int, b:int) -> int (effect(mmap)); calls md_get32, md_u8, pk_put32_u64.
 effect(mmap) fn hunp_tail_step(acc:int, step:int, b:int) -> int =
   let idx = md_get32(b, 1872) + step in
   idx >= 75 ? acc : (md_u8(b, md_get32(b, 1800) + idx) != 0 ? pk_put32_u64(b, 1856, 1) : acc);
@@ -832,22 +927,26 @@ effect(mmap) fn hint_bit_unpack(b:int, src:int) -> int =
   md_get32(b, 1856);
 
 // ---- ML-DSA-87 KeyGen_internal(xi_off, pk_dst, sk_dst) ----
+/// Iteration step helper `md87_kg_s1_step` (md87 kg s1 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md87_rej_bounded_poly, poly_copy, md_poly_ntt.
 effect(mmap) fn md87_kg_s1_step(acc:int, r:int, b:int) -> int =
   let _0 = md87_rej_bounded_poly(b, 1152, r, 32768 + r * 1024) in
   let _1 = poly_copy(b, 32768 + r * 1024, 131072 + r * 1024) in
   let _2 = md_poly_ntt(b, 131072 + r * 1024) in
   acc + ((_0+_1+_2) & 0);
 
+/// Iteration step helper `md87_kg_s2_step` (md87 kg s2 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md87_rej_bounded_poly.
 effect(mmap) fn md87_kg_s2_step(acc:int, r:int, b:int) -> int =
   let _0 = md87_rej_bounded_poly(b, 1152, 7 + r, 40960 + r * 1024) in
   acc + (_0 & 0);
 
+/// Iteration step helper `kg_aj_step` (kg aj step) for ML-DSA-87 gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls md_get32, md87_rej_ntt_poly, md_poly_mul_acc.
 effect(mmap) fn kg_aj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 131072 + j * 1024, 117760) in
   acc + ((_a+_m) & 0);
 
+/// Iteration step helper `md87_kg_p2r_step` (md87 kg p2r step) for ML-DSA-87 gate (acc:int, c:int, b:int) -> int (effect(mmap)); calls md_get32, pg, ps, p2r_r1.
 effect(mmap) fn md87_kg_p2r_step(acc:int, c:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let v = pg(b, 117760, c) in
@@ -855,6 +954,7 @@ effect(mmap) fn md87_kg_p2r_step(acc:int, c:int, b:int) -> int =
   let _0 = ps(b, 49152 + i * 1024, c, p2r_r0(v) + 8380417) in
   acc + ((_1+_0) & 0);
 
+/// Iteration step helper `md_kg_row_step` (md kg row step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_poly_zero, md_poly_inv_ntt, md_poly_add_to.
 effect(mmap) fn md_kg_row_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1836, i) in
   let _z = md_poly_zero(b, 117760) in
@@ -865,15 +965,19 @@ effect(mmap) fn md_kg_row_step(acc:int, i:int, b:int) -> int =
   let _pt1 = bit_pack_t1(b, 57344 + i * 1024, md_get32(b, 1884) + 32 + i * 320) in
   acc + ((_pr+_pt1) & 0);
 
+/// Iteration step helper `kg_pack_s1_step` (kg pack s1 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls bit_pack_s, md_get32.
 effect(mmap) fn kg_pack_s1_step(acc:int, r:int, b:int) -> int =
   acc + (bit_pack_s(b, 32768 + r * 1024, md_get32(b, 1908) + 128 + r * 96) & 0);
 
+/// Iteration step helper `kg_pack_s2_step` (kg pack s2 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls bit_pack_s, md_get32.
 effect(mmap) fn kg_pack_s2_step(acc:int, r:int, b:int) -> int =
   acc + (bit_pack_s(b, 40960 + r * 1024, md_get32(b, 1908) + 800 + r * 96) & 0);
 
+/// Iteration step helper `kg_pack_t0_step` (kg pack t0 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls bit_pack_t0, md_get32.
 effect(mmap) fn kg_pack_t0_step(acc:int, r:int, b:int) -> int =
   acc + (bit_pack_t0(b, 49152 + r * 1024, md_get32(b, 1908) + 1568 + r * 416) & 0);
 
+/// ML-DSA-87 gate helper `mldsa87_keygen` (mldsa87 keygen) (b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int (effect(mmap)); calls pk_put32_u64, md_sp_reset, sp_abs_slice, md_sp_abs_byte.
 effect(mmap) fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int =
   let _pkp = pk_put32_u64(b, 1884, pk_dst) in
   let _0 = md_sp_reset(b, 136) in
@@ -907,24 +1011,28 @@ effect(mmap) fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int
   (_pkp+_0+_1+_2+_3+_4+_5+_cr+_crp+_ck+_s1+_s2+_rows+_pkr+_t0+_t1+_t2+_t3+_sk0+_sk1+_sk2+_skp+_ps1+_skp2+_ps2+_skp3+_pt0) & 0;
 
 // ---- ML-DSA-87 Sign_internal(sk_off, msg_off, msg_len, sig_dst) ----
+/// Iteration step helper `md87_sg_unp_s1_step` (md87 sg unp s1 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md_get32, bit_unpack_s, md_poly_ntt.
 effect(mmap) fn md87_sg_unp_s1_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 131072 + r * 1024 in
   let _0 = bit_unpack_s(b, sk + 128 + r * 96, p) in
   let _1 = md_poly_ntt(b, p) in acc + ((_0+_1) & 0);
 
+/// Iteration step helper `md87_sg_unp_s2_step` (md87 sg unp s2 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md_get32, bit_unpack_s, md_poly_ntt.
 effect(mmap) fn md87_sg_unp_s2_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 139264 + r * 1024 in
   let _0 = bit_unpack_s(b, sk + 800 + r * 96, p) in
   let _1 = md_poly_ntt(b, p) in acc + ((_0+_1) & 0);
 
+/// Iteration step helper `md87_sg_unp_t0_step` (md87 sg unp t0 step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md_get32, bit_unpack_t0, md_poly_ntt.
 effect(mmap) fn md87_sg_unp_t0_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 147456 + r * 1024 in
   let _0 = bit_unpack_t0(b, sk + 1568 + r * 416, p) in
   let _1 = md_poly_ntt(b, p) in acc + ((_0+_1) & 0);
 
+/// Iteration step helper `sg_exp_y_step` (sg exp y step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md_get32, md_sp_reset, sp_abs_slice, md_sp_abs_byte.
 effect(mmap) fn sg_exp_y_step(acc:int, r:int, b:int) -> int =
   let mu_r = md_get32(b, 1844) + r in
   let _0 = md_sp_reset(b, 136) in
@@ -938,12 +1046,14 @@ effect(mmap) fn sg_exp_y_step(acc:int, r:int, b:int) -> int =
   let _8 = md_poly_ntt(b, 73728 + r * 1024) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0);
 
+/// Iteration step helper `sg_wj_step` (sg wj step) for ML-DSA-87 gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls md_get32, md87_rej_ntt_poly, md_poly_mul_acc.
 effect(mmap) fn sg_wj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 73728 + j * 1024, 81920 + i * 1024) in
   acc + ((_a+_m) & 0);
 
+/// Iteration step helper `md87_sg_w_row_step` (md87 sg w row step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_poly_zero, md_poly_inv_ntt, pack_w1_hb.
 effect(mmap) fn md87_sg_w_row_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1836, i) in
   let w_off = 81920 + i * 1024 in
@@ -953,6 +1063,7 @@ effect(mmap) fn md87_sg_w_row_step(acc:int, i:int, b:int) -> int =
   let _pw = pack_w1_hb(b, w_off, 26624 + i * 128) in
   acc + ((_s+_inv+_pw) & 0);
 
+/// Iteration step helper `md87_sg_z_step` (md87 sg z step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls poly_mul_ntt, md_poly_inv_ntt, md_poly_add_to, md87_poly_inf_norm.
 effect(mmap) fn md87_sg_z_step(acc:int, r:int, b:int) -> int =
   let z_off = 90112 + r * 1024 in
   let _m = poly_mul_ntt(b, 115712, 131072 + r * 1024, z_off) in
@@ -962,6 +1073,7 @@ effect(mmap) fn md87_sg_z_step(acc:int, r:int, b:int) -> int =
   let _bf = nrm >= 524168 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_add+_bf) & 0);
 
+/// Iteration step helper `sg_r0_step` (sg r0 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls poly_mul_ntt, md_poly_inv_ntt, poly_copy, md_poly_sub_from.
 effect(mmap) fn sg_r0_step(acc:int, i:int, b:int) -> int =
   let r0_off = 98304 + i * 1024 in
   let _m = poly_mul_ntt(b, 115712, 139264 + i * 1024, r0_off) in
@@ -973,11 +1085,13 @@ effect(mmap) fn sg_r0_step(acc:int, i:int, b:int) -> int =
   let _bf = _chk != 0 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_cp+_sub+_st+_bf) & 0);
 
+/// Iteration step helper `sg_r0_chk_step` (sg r0 chk step) for ML-DSA-87 gate (acc:int, c:int, b:int) -> int (effect(mmap)); calls dec_r0, pg.
 effect(mmap) fn sg_r0_chk_step(acc:int, c:int, b:int) -> int =
   let lb = dec_r0(pg(b, 118784, c)) in
   let ab = lb < 0 ? -lb : lb in
   ab >= 261768 ? 1 : acc;
 
+/// Iteration step helper `md87_sg_ct0_step` (md87 sg ct0 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls poly_mul_ntt, md_poly_inv_ntt, md87_poly_inf_norm, pk_put32_u64.
 effect(mmap) fn md87_sg_ct0_step(acc:int, i:int, b:int) -> int =
   let ct0_off = 106496 + i * 1024 in
   let _m = poly_mul_ntt(b, 115712, 147456 + i * 1024, ct0_off) in
@@ -985,6 +1099,7 @@ effect(mmap) fn md87_sg_ct0_step(acc:int, i:int, b:int) -> int =
   let _bf = md87_poly_inf_norm(b, ct0_off) >= 261888 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_bf) & 0);
 
+/// Iteration step helper `sg_hint_c_step` (sg hint c step) for ML-DSA-87 gate (acc:int, c:int, b:int) -> int (effect(mmap)); calls md_get32, pg, make_hint, md_sb.
 effect(mmap) fn sg_hint_c_step(acc:int, c:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let ct0 = pg(b, 106496 + i * 1024, c) in
@@ -993,13 +1108,16 @@ effect(mmap) fn sg_hint_c_step(acc:int, c:int, b:int) -> int =
   let _w = md_sb(b, 119808 + i * 256 + c, hb) in
   acc + hb + (_w & 0);
 
+/// Iteration step helper `sg_hint_i_step` (sg hint i step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64.
 effect(mmap) fn sg_hint_i_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1836, i) in
   iterate(sg_hint_c_step, 256, acc + (_i & 0), b);
 
+/// Iteration step helper `sg_pack_z_step` (sg pack z step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls bit_pack_z, md_get32.
 effect(mmap) fn sg_pack_z_step(acc:int, r:int, b:int) -> int =
   acc + (bit_pack_z(b, 90112 + r * 1024, md_get32(b, 1896) + 64 + r * 640) & 0);
 
+/// Iteration step helper `sg_loop_step` (sg loop step) for ML-DSA-87 gate (acc:int, iter:int, b:int) -> int (effect(mmap)); calls md_get32, pk_put32_u64, SHAKE256, md_sp_reset.
 effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
   md_get32(b, 1848) != 0 ? acc : (
     let _y = iterate(sg_exp_y_step, 7, 0, b) in
@@ -1035,6 +1153,7 @@ effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
     )
   );
 
+/// ML-DSA-87 gate helper `mldsa87_sign` (mldsa87 sign) (b:int, sk_off:int, msg_off:int, msg_len:int, sig_dst:int) -> int (effect(mmap)); calls pk_put32_u64, md87_md_copy, SHAKE256, md_sp_reset.
 effect(mmap) fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_dst:int) -> int =
   let _sp = pk_put32_u64(b, 1896, sig_dst) in
   let _cr = md87_md_copy(b, sk_off, 1120, 32) in
@@ -1063,10 +1182,12 @@ effect(mmap) fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_ds
   md_get32(b, 1848) == 1 ? 0 : 91;
 
 // ---- ML-DSA-87 Verify_internal(pk_off, msg_off, msg_len, sig_off, sig_len) -> 1 valid / 0 fail ----
+/// Iteration step helper `md87_vf_unp_t1_step` (md87 vf unp t1 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, bit_unpack_t1.
 effect(mmap) fn md87_vf_unp_t1_step(acc:int, i:int, b:int) -> int =
   let pk = md_get32(b, 1884) in
   acc + (bit_unpack_t1(b, pk + 32 + i * 320, 57344 + i * 1024) & 0);
 
+/// Iteration step helper `md87_vf_unp_z_step` (md87 vf unp z step) for ML-DSA-87 gate (acc:int, r:int, b:int) -> int (effect(mmap)); calls md_get32, bit_unpack_z, md87_poly_inf_norm, pk_put32_u64.
 effect(mmap) fn md87_vf_unp_z_step(acc:int, r:int, b:int) -> int =
   let sig = md_get32(b, 1896) in
   let p = 90112 + r * 1024 in
@@ -1075,17 +1196,20 @@ effect(mmap) fn md87_vf_unp_z_step(acc:int, r:int, b:int) -> int =
   let _nt = md_poly_ntt(b, p) in
   acc + ((_0+_bf+_nt) & 0);
 
+/// Iteration step helper `vf_aj_step` (vf aj step) for ML-DSA-87 gate (acc:int, j:int, b:int) -> int (effect(mmap)); calls md_get32, md87_rej_ntt_poly, md_poly_mul_acc.
 effect(mmap) fn vf_aj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 90112 + j * 1024, 117760) in
   acc + ((_a+_m) & 0);
 
+/// Iteration step helper `vf_t1sh_step` (vf t1sh step) for ML-DSA-87 gate (acc:int, c:int, b:int) -> int (effect(mmap)); calls md_get32, ps, pg.
 effect(mmap) fn vf_t1sh_step(acc:int, c:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let _0 = ps(b, 118784, c, pg(b, 57344 + i * 1024, c) << 13) in
   acc + (_0 & 0);
 
+/// Iteration step helper `vf_uh_step` (vf uh step) for ML-DSA-87 gate (acc:int, c:int, b:int) -> int (effect(mmap)); calls md_get32, use_hint, md_u8, pg.
 effect(mmap) fn vf_uh_step(acc:int, c:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let c0 = use_hint(md_u8(b, 122880 + i * 256 + (c * 2)), pg(b, 117760, c * 2)) & 15 in
@@ -1093,6 +1217,7 @@ effect(mmap) fn vf_uh_step(acc:int, c:int, b:int) -> int =
   let _0 = md_sb(b, 26624 + i * 128 + c, c0 | (c1 << 4)) in
   acc + (_0 & 0);
 
+/// Iteration step helper `md87_vf_row_step` (md87 vf row step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls pk_put32_u64, md_poly_zero, md_poly_ntt, poly_mul_ntt.
 effect(mmap) fn md87_vf_row_step(acc:int, i:int, b:int) -> int =
   let _i = pk_put32_u64(b, 1836, i) in
   let _z = md_poly_zero(b, 117760) in
@@ -1105,6 +1230,7 @@ effect(mmap) fn md87_vf_row_step(acc:int, i:int, b:int) -> int =
   let _uh = iterate(vf_uh_step, 128, 0, b) in
   acc + ((_s+_sh+_nt+_ct+_sub+_inv+_uh) & 0);
 
+/// ML-DSA-87 gate helper `mldsa87_verify` (mldsa87 verify) (b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_len:int) -> int (effect(mmap)); calls pk_put32_u64, hint_bit_unpack, md_get32, md87_md_copy.
 effect(mmap) fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_len:int) -> int =
   sig_len != 4627 ? 0 : (
     let _pkp = pk_put32_u64(b, 1884, pk_off) in
@@ -1143,6 +1269,7 @@ effect(mmap) fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_
   );
 
 // ---- Test vectors & entry point ----
+/// ML-DSA-87 gate helper `md87_md_e8` (md87 md e8) (b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int (effect(mmap)); calls md_sb.
 effect(mmap) fn md87_md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
   let _0 = md_sb(b, o, v0) in let _1 = md_sb(b, o + 1, v1) in
   let _2 = md_sb(b, o + 2, v2) in let _3 = md_sb(b, o + 3, v3) in
@@ -1150,9 +1277,11 @@ effect(mmap) fn md87_md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int,
   let _6 = md_sb(b, o + 6, v6) in let _7 = md_sb(b, o + 7, v7) in
   o + 8 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
+/// Iteration step helper `md_init_xi_step` (md init xi step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_sb.
 effect(mmap) fn md_init_xi_step(acc:int, i:int, b:int) -> int =
   let _0 = md_sb(b, 1024 + i, (i * 19 + 33) & 255) in acc + (_0 & 0);
 
+/// ML-DSA-87 gate helper `md_init_msgs` (md init msgs) (b:int) -> int (effect(mmap)); calls md87_md_e8, md87_md_copy, md_sb.
 effect(mmap) fn md_init_msgs(b:int) -> int =
   // "GS-CODE-PQC-ONLY-MLDSA87-LEVEL5" (31 bytes)
   let o = md87_md_e8(b, 1056, 71, 83, 45, 67, 79, 68, 69, 45) in
@@ -1172,6 +1301,7 @@ effect(mmap) fn md_init_msgs(b:int) -> int =
   let _e = md87_md_e8(b, e,   181, 88, 97, 10, 70, 20, 124, 79) in
   (o+_c+_b+_e) & 0;
 
+/// ML-DSA-87 gate helper `md_emit_pass` (md emit pass) (b:int) -> int (effect(mmap, write)); calls md87_md_e8, sys_write.
 effect(mmap, write) fn md_emit_pass(b:int) -> int =
   let o = md87_md_e8(b, 30720, 77, 76, 68, 83, 65, 56, 55, 95) in // MLDSA87_
   let o = md87_md_e8(b, o,     70, 73, 80, 83, 50, 48, 52, 61) in // FIPS204=
@@ -1180,6 +1310,7 @@ effect(mmap, write) fn md_emit_pass(b:int) -> int =
   let o = md87_md_e8(b, o,     69, 71, 61, 52, 47, 52, 10, 0) in  // EG=4/4\n
   sys_write(1, b + 30720, 39);
 
+/// ML-DSA-87 gate helper `md_run_all` (md run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, md87_md_init_zetas, md_init_msgs, mldsa87_keygen.
 effect(mmap, write) fn md_run_all(b:int) -> int =
   let _rc = pk_init_rc(b) in
   let _zt = md87_md_init_zetas(b) in
@@ -1217,9 +1348,11 @@ effect(mmap, write) fn md_run_all(b:int) -> int =
   );
 
 // ---- Clean sys_exit-free library API (for direct import by on-wire consumers) ----
+/// ML-DSA-87 gate helper `md_api_init` (md api init) (b:int) -> int (effect(mmap)); calls pk_init_rc, md87_md_init_zetas.
 effect(mmap) fn md_api_init(b:int) -> int =
   (pk_init_rc(b) + md87_md_init_zetas(b)) & 0;
 
+/// ML-DSA-87 gate CLI entry point dispatching flags and returning 0 on pass (effect(mmap, write, exit_group)); calls sys_mmap_rw, sys_exit, md_run_all.
 effect(mmap, write, exit_group) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(262144) in
   b <= 0 ? sys_exit(90) : sys_exit(md_run_all(b));

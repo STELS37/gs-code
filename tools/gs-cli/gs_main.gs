@@ -2790,6 +2790,7 @@ effect(mmap, fs_ro, read, write, close) fn gm_warn_pure_main(entry:int) -> int =
     )
   );
 
+/// gs main helper `gm_do_build` (gm do build) (mem:int, argc:int) -> int (effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)); calls gm_has_root, gm_root_ptr, gm_e_usage_build, sys_exit.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_build(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
