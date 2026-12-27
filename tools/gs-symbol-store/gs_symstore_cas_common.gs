@@ -310,8 +310,8 @@ effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
 
 /// Returns 1 if NUL-terminated string at s_off ends with suf_off inside buffer b.
 fn ss_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
-  let ls = slen_at(b, s_off, 512) in
-  let lf = slen_at(b, suf_off, 64) in
+  let ls = ssc_slen_at(b, s_off, 512) in
+  let lf = ssc_slen_at(b, suf_off, 64) in
   lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
 
 /// [symstore] Shared NUL-terminated string equality step (ctx@72=stop, 88=a, 96=b, 104=res).
@@ -409,3 +409,42 @@ effect(mmap) fn ssc_buf_i64_emit(b:int, i:int) -> int =
   let dst = buf_u64(b, 496) in
   i < cnt ?
     (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;
+/// [symstore] Shared byte-by-byte cstr length step (ctx@72=stop, 88=ptr, 112=off).
+effect(mmap) fn ssc_slen_step(b:int, i:int) -> int =
+  let z = buf_u64(b, 72) != 0 ? 0 :
+    (buf_byte(b, buf_u64(b, 88) + i) == 0 ? buf_set_u64(b, 72, 1) : buf_set_u64(b, 112, i + 1)) in
+  b + (z & 0);
+
+/// [symstore] Shared SWAR-accelerated bounded cstr length at off with cap.
+effect(mmap) fn ssc_slen_at(b:int, off:int, cap:int) -> int =
+  let nq = cap >> 3 in
+  nq > 0 ?
+    (let z0 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
+     let b1 = iterate(ssc_slen_q_step, nq, b) + (z0 & 0) in
+     let base = buf_u64(b1, 112) in
+     let rem = cap - base in
+     rem <= 0 ? base :
+     (let t = rem < 8 ? rem : 8 in
+      let z1 = buf_set_u64(b1, 72, 0) + buf_set_u64(b1, 88, off + base) + buf_set_u64(b1, 112, 0) in
+      let b2 = iterate(ssc_slen_step, t, b1) + (z1 & 0) in
+      base + buf_u64(b2, 112))) :
+    (let z1 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
+     let b1 = (cap > 0 ? iterate(ssc_slen_step, cap, b) : b) + (z1 & 0) in
+     buf_u64(b1, 112));
+
+/// [symstore] Shared bounded cstr copy step (ctx@72=stop, 80=len, 88=src, 96=dst).
+effect(mmap) fn ssc_scopy_step(b:int, i:int) -> int =
+  let src = buf_u64(b, 88) in
+  let dst = buf_u64(b, 96) in
+  let z = buf_u64(b, 72) != 0 ? 0 :
+    (let c = buf_byte(b, src + i) in
+     c == 0 ? (buf_set_u64(b, 72, 1) + buf_set_byte(b, dst + i, 0)) :
+              (buf_set_byte(b, dst + i, c) + buf_set_u64(b, 80, i + 1))) in
+  b + (z & 0);
+
+/// [symstore] Shared bounded NUL-terminated cstr copy from src to dst.
+effect(mmap) fn ssc_scopy_at(b:int, dst:int, src:int, cap:int) -> int =
+  let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, src) + buf_set_u64(b, 96, dst) in
+  let b1 = iterate(ssc_scopy_step, cap - 1, b) + (z & 0) in
+  let len = buf_u64(b1, 80) in
+  (buf_set_byte(b1, dst + len, 0) & 0) + (b1);

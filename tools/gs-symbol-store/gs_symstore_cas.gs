@@ -34,47 +34,6 @@ fn ssc_wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 // String & memory helpers (scalar slots: 72=stop, 80=len, 88=src, 96=dst, 104=cmp, 112=slen)
-/// Scan one byte toward the NUL terminator for string length.
-effect(mmap) fn slen_step(b:int, i:int) -> int =
-  let z = buf_u64(b, 72) != 0 ? 0 :
-    (buf_byte(b, buf_u64(b, 88) + i) == 0 ? buf_set_u64(b, 72, 1) : buf_set_u64(b, 112, i + 1)) in
-  b + (z & 0);
-
-/// Scan one 8-byte word for a NUL byte during string length calculation.
-/// Compute the bounded length of a NUL-terminated string at an offset.
-effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
-  let nq = cap >> 3 in
-  nq > 0 ?
-    (let z0 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
-     let b1 = iterate(ssc_slen_q_step, nq, b) + (z0 & 0) in
-     let base = buf_u64(b1, 112) in
-     let rem = cap - base in
-     rem <= 0 ? base :
-     (let t = rem < 8 ? rem : 8 in
-      let z1 = buf_set_u64(b1, 72, 0) + buf_set_u64(b1, 88, off + base) + buf_set_u64(b1, 112, 0) in
-      let b2 = iterate(slen_step, t, b1) + (z1 & 0) in
-      base + buf_u64(b2, 112))) :
-    (let z1 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
-     let b1 = (cap > 0 ? iterate(slen_step, cap, b) : b) + (z1 & 0) in
-     buf_u64(b1, 112));
-
-/// Copy one byte from the source string to the destination buffer.
-effect(mmap) fn scopy_step(b:int, i:int) -> int =
-  let src = buf_u64(b, 88) in
-  let dst = buf_u64(b, 96) in
-  let z = buf_u64(b, 72) != 0 ? 0 :
-    (let c = buf_byte(b, src + i) in
-     c == 0 ? (buf_set_u64(b, 72, 1) + buf_set_byte(b, dst + i, 0)) :
-              (buf_set_byte(b, dst + i, c) + buf_set_u64(b, 80, i + 1))) in
-  b + (z & 0);
-
-/// Copy a bounded NUL-terminated string within the buffer.
-effect(mmap) fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
-  let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, src) + buf_set_u64(b, 96, dst) in
-  let b1 = iterate(scopy_step, cap - 1, b) + (z & 0) in
-  let len = buf_u64(b1, 80) in
-  (buf_set_byte(b1, dst + len, 0) & 0) + (b1);
-
 /// Compare one byte pair while checking string equality.
 /// Check bounded equality of two NUL-terminated strings in the buffer.
 effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
@@ -228,7 +187,7 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
 /// Write the entire byte slice to a file descriptor.
 /// Append a NUL-terminated string from the buffer to output.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
-  let len = slen_at(b, src, 2048) in
+  let len = ssc_slen_at(b, src, 2048) in
   out_bytes(b, src, len);
 /// Emit a structured fail-closed error message to stderr.
 /// Flush buffered output bytes to the target file descriptor.
@@ -657,7 +616,7 @@ effect(mmap) fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:int, json_mode:int, quiet:int) -> int =
   ensure_store_dirs(b, store) != 0 ?
     (let e = quiet == 0 ? ssc_emit_err(b, 16428, store, 16441) : b in (e >= 0 ? 1 : 1)) :
-  (let symlen = slen_at(b, sym, 256) in
+  (let symlen = ssc_slen_at(b, sym, 256) in
    let b1 = sha256_hex_at(b, sym, symlen, 12800) in
    let b2 = sha256_hex_at(b1, body_off, body_len, 12928) in
    let b3 = ssca_compute_sig_sha(b2, body_off, body_len, 13056) in
@@ -837,7 +796,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_outer_entry(b:
   (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
-   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && ssc_slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
@@ -977,7 +936,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_outer_loop(b:
 /// Count and optionally emit files matching a suffix under a store root.
 effect(mmap, openat, fstat, getdents64, read, write, close) fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode:int) -> int =
   let z0 = buf_set_u64(b, 2312, 0) + buf_set_u64(b, 2320, suf_off) + buf_set_u64(b, 2328, emit_refs) + buf_set_u64(b, 2336, json_mode) in
-  let b0 = (z0 & 0) + (scopy_at(b, 10624, root_sub, 512)) in
+  let b0 = (z0 & 0) + (ssc_scopy_at(b, 10624, root_sub, 512)) in
   let rfd = sys_openat(-100, b0 + 10624, 720896, 0) in
   rfd < 0 ? 0 :
   (let b1 = emit_refs != 0 ?
@@ -1174,7 +1133,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let z0 = buf_set_u64(b3, 2448, 0) + buf_set_u64(b3, 2456, 0) + buf_set_u64(b3, 2464, 0) + buf_set_u64(b3, 2472, 0) in
    let nflags = cli_argc() - 5 in
    let b4 = (z0 & 0) + ((nflags > 0) ? (iterate(put_flag_step, nflags, b3)) : (b3)) in
-   let psl = slen_at(b4, 8704, 256) in
+   let psl = ssc_slen_at(b4, 8704, 256) in
    buf_u64(b4, 2464) != 0 ? buf_u64(b4, 2464) :
    ((psl == 0 || psl >= 256) ? (let e = emit_sym_len_err(b4) in (e >= 0 ? 2 : 2)) :
    (seq_at(b4, 4096, 17012, 8) != 0 ?
@@ -1214,7 +1173,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn cmd_get(b:int) ->
    let z0 = buf_set_u64(b2, 2448, 0) + buf_set_u64(b2, 2456, 0) in
    let nflags = cli_argc() - 4 in
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(get_flag_step, nflags, b2)) : (b2)) in
-   let symlen = slen_at(b3, 8704, 256) in
+   let symlen = ssc_slen_at(b3, 8704, 256) in
    (symlen == 0 || symlen >= 256) ? (let e = emit_sym_len_err(b3) in (e >= 0 ? 2 : 2)) :
    (let b4 = sha256_hex_at(b3, 8704, symlen, 12800) in
    let b5 = ssca_make_shard2(b4, 13696, 12800) in
@@ -1256,7 +1215,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn obj_inner_entry(b
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let bf = buf_u64(b, 0) + 65 > 131070 ? out_flush(b, 1) : b in
       let b1 = out_bytes(bf, name_off, 64) in
       out_byte(b1, 10)) : b);
@@ -1277,7 +1236,7 @@ effect(mmap, openat, fstat, getdents64, read, close, write) fn obj_outer_entry(b
   (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
   let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
-   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && ssc_slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
@@ -1361,7 +1320,7 @@ effect(mmap) fn snap_arg_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 12672) in
    seq_at(b1, 12672, 16887, 16) != 0 ? ((buf_set_u64(b1, 2448, 1) & 0) + b1) :
    (buf_u64(b1, 2480) == 0 ?
-     (let b2 = scopy_at(b1, 14224, 12672, 128) in
+     (let b2 = ssc_scopy_at(b1, 14224, 12672, 128) in
       ((buf_set_u64(b2, 2480, 1) & 0) + b2)) : b1));
 
 /// Process one directory entry while listing snapshots.
@@ -1374,7 +1333,7 @@ effect(mmap, openat, fstat, getdents64, read, close, write) fn snap_list_entry(b
    let name_off = 32768 + pos + 19 in
    let z0 = buf_set_u64(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16865) != 0 &&
-    slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let b1 = buf_u64(b, 2448) != 0 ?
         (let x0 = buf_u64(b, 2496) == 0 ? out_byte(b, 44) : b in
          let z1 = buf_set_u64(x0, 2496, 0) in
@@ -1398,7 +1357,7 @@ effect(mmap) fn snap_emit_step(b:int, i:int) -> int =
   err != 0 ? b :
   (let ent = 11534336 + i * 400 in
    let p = buf_u64(b, 2504) in
-   let nlen = slen_at(b, ent + 144, 256) in
+   let nlen = ssc_slen_at(b, ent + 144, 256) in
    let need = nlen + 1 + 64 + 1 + 64 + 1 in
    p + need > 1048575 ? ((buf_set_u64(b, 2384, -1) & 0) + b) :
    (let p0 = buf_app_bytes(b, 1310720, p, ent + 144, nlen, 1048575) in
@@ -1427,7 +1386,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Verify integrity of a snapshot and its referenced objects.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_verify(b:int) -> int =
   let has_v = buf_u64(b, 2480) in
-  (has_v == 0 || ssca_is_hex64_at(b, 14224, slen_at(b, 14224, 128)) == 0) ?
+  (has_v == 0 || ssca_is_hex64_at(b, 14224, ssc_slen_at(b, 14224, 128)) == 0) ?
     (let e = ssc_emit_err(b, 17373, has_v != 0 ? 14224 : 17387, 17388) in (e >= 0 ? 2 : 2)) :
   (let b1 = make_sha_file(b, 12672, 14224, 16865) in
    let b2 = build_path4(b1, 10112, 8192, 16418, 12672, 0) in
@@ -1501,7 +1460,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
                   seq_at(b1, 12672, 17857, 16) != 0 ||
                   seq_at(b1, 12672, 17862, 16) != 0) ? 1 : 0 in
    let mode_off = is_mode != 0 ? 12672 : 17850 in
-   let b2 = scopy_at(b1, 8704, mode_off, 32) in
+   let b2 = ssc_scopy_at(b1, 8704, mode_off, 32) in
    let idx = is_mode != 0 ? 3 : 2 in
    idx >= cli_argc() ?
      (let e = ssc_emit_err(b2, 17869, 17880, 17889) in (e >= 0 ? 2 : 2)) :
@@ -1545,7 +1504,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let z1 = buf_set_u64(b, 2544, buf_u64(b, 2544) + 1) in
       let b1 = (z1 & 0) + (bslice_move_n(b, 14096, b, name_off, 64)) in
       let z2 = buf_set_byte(b1, 14096 + 64, 0) in
@@ -1578,7 +1537,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
-   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && ssc_slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
@@ -1835,7 +1794,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_inner_ent
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 0, 0, 0, 0) : b);
 
 /// Iterate entries inside one object shard during export scan.
@@ -1855,7 +1814,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_outer_ent
   (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
-   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && ssc_slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
@@ -1882,7 +1841,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_inner_ent
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16551) != 0 &&
-    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 1, 0, 0, 0) : b);
 
 /// Iterate entries inside one ref shard during export scan.
@@ -1902,7 +1861,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_outer_ent
   (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = buf_set_u64(b, 2224, pos1 + reclen) in
-   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && ssc_slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
@@ -1929,7 +1888,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_snap_entry(b:
    let name_off = 32768 + pos + 19 in
    let z0 = buf_set_u64(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16865) != 0 &&
-    slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
+    ssc_slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 2, 0, 0, 0) : b);
 
 /// Iterate snapshot directory entries during export.
@@ -2124,7 +2083,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let c2 = sys_close(rfd2) in bx) : br1 in
       let bs1 = build_path4(br2, 11648, 8192, 16418, 0, 0) in
       let bs_loose = buf_u64(bs1, 2592) != 0 ?
-        (ssca_is_hex64_at(bs1, 9472, slen_at(bs1, 9472, 128)) == 0 ?
+        (ssca_is_hex64_at(bs1, 9472, ssc_slen_at(bs1, 9472, 128)) == 0 ?
            (let e = ssc_emit_err(bs1, 17373, 9472, 17388) in
             ((buf_set_u64(e, 2640, 2) & 0) + e)) :
          (let bx = make_sha_file(bs1, 12672, 9472, 16865) in
