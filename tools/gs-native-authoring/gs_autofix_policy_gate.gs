@@ -17,6 +17,7 @@ effect(mmap)
 effect(mmap) fn wb8(b:int, off:int, w:int) -> int =
   let r = buf_set_u64(b, off, w) in b + (r & 0);
 
+/// Perform wb u64 (effect: mmap).
 effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b0 = w28_afpg_wb(b, off, w & 255) in
   let b1 = n > 1 ? w28_afpg_wb(b0, off + 1, (w >> 8) & 255) : b0 in

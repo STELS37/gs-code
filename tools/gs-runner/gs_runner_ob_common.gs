@@ -382,6 +382,7 @@ fn is_bundle_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
    ub(p, 4) == 110 && ub(p, 5) == 100 && ub(p, 6) == 108 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
 
+/// Iterative step helper for cat copy fd.
 effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let in_fd = w24_rob_sget(st, 42) in
@@ -393,6 +394,7 @@ effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) ->
   let nw = sys_write(out_fd, buf, nr) in
   nw == nr ? (acc + nr) : (0 - 2);
 
+/// Iterative step helper for cat arg.
 effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let path = bslice_get_u64_le(st, 16384 + (i + 2) * 8) in
@@ -403,6 +405,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int,
   let cl = sys_close(ifd) in
   (cr == (0 - 2) ? 1 : 0) + (cl & 0);
 
+/// Perform run cat argv (effect: openat, read, write, close, fs_ro, fs_rw).
 effect(openat, read, write, close, fs_ro, fs_rw) fn run_cat_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let outp = bslice_get_u64_le(st, 16384 + 8) in
@@ -413,6 +416,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn run_cat_argv(st:int, argc:in
   let cl = sys_close(ofd) in
   (rc != 0 ? 1 : 0) + (cl & 0);
 
+/// Iterative step helper for tsv line.
 effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
   let n = w24_rob_sget(st, 14) in
   pos >= n ? pos :

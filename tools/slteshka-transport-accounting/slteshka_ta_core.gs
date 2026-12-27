@@ -155,6 +155,7 @@ fn ta_selftest() -> int =
   t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 +
   t31 + t32;
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(fs_rw) fn main() -> int =
   let rc = ta_selftest() in
   rc != 0 ? (

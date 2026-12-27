@@ -147,6 +147,7 @@ fn w23_gs_evolution_engine_35a86d_fmt_u64(b:int, dst:int, v:int) -> int =
 
 /// [gs_evolution] Parse non-negative ASCII decimal u64 via canonical std/arena.gs k_parse_i64 (fail-closed on <=0 or '-').
 effect(mmap)
+/// Compute w23 gs evolution engine 35a86d parse u64 from the given arguments.
 fn w23_gs_evolution_engine_35a86d_parse_u64(b:int, off:int, n:int) -> int =
   (n <= 0 || buf_byte(b, off) == 45) ? 0 : k_parse_i64(b, off, n, b);
 

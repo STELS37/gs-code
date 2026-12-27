@@ -29,12 +29,14 @@ fn is_s256_name(buf:int, s:int, e:int) -> int =
    buf_byte(buf, e - 1) == 83) ? 1 : 0;
 
 // contains ".bak" (46,98,97,107)
+/// Iterative step helper for bak.
 effect(mmap) fn bak_step(st:int, k:int, buf:int) -> int =
   let s = k_get_u64_le(st, 56) in
   (buf_byte(buf, s + k) == 46 && buf_byte(buf, s + k + 1) == 98 &&
    buf_byte(buf, s + k + 2) == 97 && buf_byte(buf, s + k + 3) == 107) ?
   (let u = k_put_u64_le(st, 64, 1) in st + u * 0) : st;
 
+/// Predicate checking whether bak holds.
 effect(mmap) fn has_bak(st:int, buf:int, s:int, e:int) -> int =
   e - s < 4 ? 0 :
   let u0 = k_put_u64_le(st, 56, s) in
@@ -44,6 +46,7 @@ effect(mmap) fn has_bak(st:int, buf:int, s:int, e:int) -> int =
 
 
 
+/// Predicate checking whether fenced holds.
 effect(mmap) fn is_fenced(st:int, buf:int, s:int, e:int) -> int =
   let len = e - s in
   is_eq_off(st, buf, s, len, 256, 23) == 1 ? 1 :
@@ -51,6 +54,7 @@ effect(mmap) fn is_fenced(st:int, buf:int, s:int, e:int) -> int =
   is_eq_off(st, buf, s, len, 384, 17) == 1 ? 1 : 0;
 
 // FNV-1a-62 hash into 8192-slot open-addressing table at ht (8192 * 8 = 65536 bytes)
+/// Iterative step helper for hash.
 effect(mmap) fn hash_step(st:int, k:int, buf:int) -> int =
   let s = k_get_u64_le(st, 56) in
   let h = k_get_u64_le(st, 104) in
@@ -58,6 +62,7 @@ effect(mmap) fn hash_step(st:int, k:int, buf:int) -> int =
   let u = k_put_u64_le(st, 104, nh) in
   st + u * 0;
 
+/// Iterative step helper for ht probe.
 effect(mmap) fn ht_probe_step(st:int, k:int, ht:int) -> int =
   k_get_u64_le(st, 112) != 0 ? st :
   let h = k_get_u64_le(st, 104) in
@@ -74,6 +79,7 @@ effect(mmap) fn ht_probe_step(st:int, k:int, ht:int) -> int =
 
 // st offsets: 0=paths 8=fenced 16=violations 24=lstart 32=fd 40=read_done
 // 48=lit_off 56=cmp_s 64=cmp_ok 72=rpos 80=elfs 88=s256_ok 96=ht_ptr 104=hash 112=probe_res 120=dups
+/// Perform check line (effect: write, mmap).
 effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
   e <= s ? st :
   let u_tot = k_put_u64_le(st, 0, k_get_u64_le(st, 0) + 1) in

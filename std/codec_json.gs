@@ -1190,8 +1190,11 @@ fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
   ln + (_z & 0);
 
 // --- Streaming JsonWriter over StrBuf ---
+/// Perform jw obj open (effect: mmap).
 effect(mmap) fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
+/// Perform jw obj close (effect: mmap).
 effect(mmap) fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
+/// Perform jw comma (effect: mmap).
 effect(mmap) fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
 
 effect(mmap)

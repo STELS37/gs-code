@@ -816,6 +816,7 @@ effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
 
 /// Executes rounds of mesh HTTP probe cases against port and prints summary metrics.
 effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group)
+/// Compute mp exec probe from the given arguments.
 fn mp_exec_probe(mem:int, port:int, jwt:int, jlen:int, rounds:int) -> int =
   let nr = rounds < 1 ? 1 : (rounds > 32 ? 32 : rounds) in
   let total = nr * 34 in
@@ -846,6 +847,7 @@ fn mp_exec_probe(mem:int, port:int, jwt:int, jlen:int, rounds:int) -> int =
 
 /// Allocates arena memory, ignores SIGPIPE, and dispatches probe or selftest CLI modes.
 effect(net_tcp, openat, read, write, close, clock_gettime, mmap, exit_group, proc)
+/// Entry point dispatching CLI flags and executing the module workflow.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let act = mem + 17152 in

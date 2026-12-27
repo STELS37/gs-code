@@ -6,6 +6,7 @@ fn mrast_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
+/// Perform mrast step parse nn (effect: mmap).
 effect(mmap) fn mrast_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -62,6 +63,7 @@ fn geom_coord_ok(enc:int) -> int =
 fn pixel_budget_ok(samples:int, cmds:int, phase_end:int) -> int =
   (samples >= 0 && samples <= 4096 && cmds >= 0 && cmds <= 256 && phase_end >= 6912 && phase_end <= 12224) ? 1 : 0;
 
+/// Iterative step helper for gcd.
 effect(mmap) fn gcd_step(b:int, i:int) -> int =
   let bv = bslice_get_u64_le(b, 8) in
   bv == 0 ? b : (
@@ -77,6 +79,7 @@ fn gcd_val(b:int, a:int, c:int) -> int =
   let z1 = z != 999999999 ? iterate(gcd_step, 64, b) : 0 in
   z1 != 999999999 ? bslice_get_u64_le(b, 0) : 0;
 
+/// Perform rast selftest (effect: fs_rw, mmap).
 effect(fs_rw, mmap) fn rast_selftest(b:int) -> int =
   (geom_coord_ok(0) == 1 ? 1 : 0) +
   (geom_coord_ok(8388608) == 1 ? 1 : 0) +

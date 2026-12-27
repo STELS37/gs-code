@@ -16,13 +16,18 @@
 
 /// Writes a 32-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn md_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Perform md sb (effect: mmap).
 effect(mmap) fn md_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Perform md p16 le (effect: mmap).
 effect(mmap) fn md_p16_le(b:int, o:int, v:int) -> int = md_sb(b, o, v) + md_sb(b, o + 1, v >> 8);
+/// Perform md p16 be (effect: mmap).
 effect(mmap) fn md_p16_be(b:int, o:int, v:int) -> int = md_sb(b, o, v >> 8) + md_sb(b, o + 1, v);
+/// Perform md p32 le (effect: mmap).
 effect(mmap) fn md_p32_le(b:int, o:int, v:int) -> int =
   md_sb(b, o, v) + md_sb(b, o + 1, v >> 8) + md_sb(b, o + 2, v >> 16) + md_sb(b, o + 3, v >> 24);
 /// Reads a 64-bit little-endian integer from buffer `b` at offset `o`.
 effect(mmap) fn md_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+/// Perform md g64 le (effect: mmap).
 effect(mmap) fn md_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns the base salt ID for the mail shadow daemon.
@@ -441,6 +446,7 @@ effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
 
 /// Sets socket timeouts, reads headers, decides response, writes reply, and closes `cfd`.
 effect(net_tcp, read, write, close, mmap)
+/// Compute md handle conn from the given arguments.
 fn md_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 38912 in
@@ -456,6 +462,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
 
 /// Iteration step accepting one client socket and dispatching `md_handle_conn`.
 effect(net_tcp, read, write, close, mmap)
+/// Iterative step helper for md accept.
 fn md_accept_step(acc:int, i:int, sctx:int) -> int =
   md_g64_le(sctx, 16) != 0 ? acc : (
     let lfd = md_g64_le(sctx, 0) in
@@ -473,6 +480,7 @@ fn md_accept_step(acc:int, i:int, sctx:int) -> int =
 
 /// Binds, listens, and serves up to `max_req` HTTP connections on `port`.
 effect(net_tcp, read, write, close, mmap, proc)
+/// Compute md serve from the given arguments.
 fn md_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -536,6 +544,7 @@ effect(mmap) fn md_is_selftest(p:int) -> int =
 
 /// Allocates daemon memory, handles `--selftest`, or starts the HTTP server on `<port> <max_req>`.
 effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
+/// Entry point dispatching CLI flags and executing the module workflow.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in

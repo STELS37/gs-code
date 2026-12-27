@@ -144,6 +144,7 @@ fn w28_shag_dirent_step(acc:int, i:int, st:int) -> int =
          (_fc + _me) & 0) : 0) in
   acc + ((_np + _h) & 0);
 
+/// Iterative step helper for getdents.
 effect(getdents64, mmap) fn getdents_step(acc:int, i:int, st:int) -> int =
   w28_shag_sget(st, 4) != 0 ? acc :
   let fd = w28_shag_sget(st, 3) in
@@ -154,6 +155,7 @@ effect(getdents64, mmap) fn getdents_step(acc:int, i:int, st:int) -> int =
   let _lp = iterate(w28_shag_dirent_step, 4096, 0, st + ((_s0 + _s1) & 0)) in
   acc + (_lp & 0);
 
+/// Iterative step helper for w28 shag walk.
 effect(openat, getdents64, close, mmap) fn w28_shag_walk_step(acc:int, i:int, st:int) -> int =
   let top = w28_shag_sget(st, 0) in
   top <= 0 ? acc :
@@ -189,6 +191,7 @@ fn init_literals(st:int) -> int =
   let v1 = w28_shag_wb(s, 5, 54) + w28_shag_wb(s, 6, 83) + w28_shag_wb(s, 7, 85) + w28_shag_wb(s, 8, 77) + w28_shag_wb(s, 9, 83) + w28_shag_wb(s, 10, 0) in
   (u0 + u1 + u2 + u3 + u4 + u5 + v0 + v1) & 0;
 
+/// Iterative step helper for put uint rev.
 effect(write, mmap) fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w28_shag_sget(st, 22) in
@@ -197,11 +200,13 @@ effect(write, mmap) fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
   let nxt = acc / 10 in
   nxt == 0 ? ((0 - 1) + (_c & 0)) : (nxt + (_c & 0));
 
+/// Iterative step helper for put uint emit.
 effect(write, mmap) fn put_uint_emit_step(acc:int, i:int, st:int) -> int =
   let cnt = w28_shag_sget(st, 22) in
   let _w = w28_shag_wb(st + 7232, i, w28_shag_ub(st + 7200, cnt - 1 - i)) in
   acc + (_w & 0);
 
+/// Perform emit count line (effect: write, mmap).
 effect(write, mmap) fn emit_count_line(st:int, fc:int) -> int =
   let _c0 = w28_shag_sset(st, 22, 0) in
   let _r = iterate(put_uint_rev_step, 20, fc, st + (_c0 & 0)) in
@@ -212,6 +217,7 @@ effect(write, mmap) fn emit_count_line(st:int, fc:int) -> int =
   let _w2 = sys_write(1, st + 7232, cnt + 1 + ((_e + _nl + _w1) & 0)) in
   _w2 & 0;
 
+/// Perform set root arg (effect: openat, getdents64, close, write, mmap, exit_group).
 effect(openat, getdents64, close, write, mmap, exit_group) fn set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
   let al = bslice_cstr_len(ap, 512) in
@@ -225,6 +231,7 @@ fn s256g_set_root_dot(st:int) -> int =
   let _d1 = w28_shag_wb(st + 1024, 1, 0) in
   w28_shag_sset(st, 11, 1 + ((_d0 + _d1) & 0));
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(openat, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(2097152) in
   let _lit = init_literals(st) in

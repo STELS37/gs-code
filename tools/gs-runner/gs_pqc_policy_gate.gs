@@ -139,6 +139,7 @@ fn scan_buf_next(pos:int, i:int, st:int) -> int =
      pos + 1 + (_ls & 0)) :
     (pos + 1);
 
+/// Perform scan file path (effect: openat, read, close, mmap).
 effect(openat, read, close, mmap) fn scan_file_path(st:int, path:int, skip_comments:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -190,6 +191,7 @@ fn gpqc_stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let _c = w28_pqcpg_copy_b(dst, rel_ptr, rel_len) in let _z = w28_pqcpg_wb(dst, rel_len, 0) in
   w28_pqcpg_sset(st, 0, top + 1 + ((_c+_z)&0));
 
+/// Iterative step helper for w28 pqcpg dirent.
 effect(openat, read, close, mmap) fn w28_pqcpg_dirent_step(acc:int, i:int, st:int) -> int =
   let pos = w28_pqcpg_sget(st, 5) in
   let dlen = w28_pqcpg_sget(st, 6) in
@@ -212,6 +214,7 @@ effect(openat, read, close, mmap) fn w28_pqcpg_dirent_step(acc:int, i:int, st:in
        h > 0 ? w28_pqcpg_sset(st, 1, w28_pqcpg_sget(st, 1) + h) : 0) : 0) in
   acc + ((_np + _h) & 0);
 
+/// Iterative step helper for gpqc getdents.
 effect(openat, read, getdents64, close, mmap) fn gpqc_getdents_step(acc:int, i:int, st:int) -> int =
   w28_pqcpg_sget(st, 4) != 0 ? acc :
   let fd = w28_pqcpg_sget(st, 3) in
@@ -222,6 +225,7 @@ effect(openat, read, getdents64, close, mmap) fn gpqc_getdents_step(acc:int, i:i
   let _lp = iterate(w28_pqcpg_dirent_step, 4096, 0, st + ((_s0+_s1)&0)) in
   acc + (_lp & 0);
 
+/// Iterative step helper for w28 pqcpg walk.
 effect(openat, read, getdents64, close, mmap) fn w28_pqcpg_walk_step(acc:int, i:int, st:int) -> int =
   let top = w28_pqcpg_sget(st, 0) in
   top <= 0 ? acc :
@@ -241,6 +245,7 @@ effect(openat, read, getdents64, close, mmap) fn w28_pqcpg_walk_step(acc:int, i:
   let _cl = sys_close(fd + (_gd & 0)) in
   acc + (_cl & 0);
 
+/// Perform w28 pqcpg path exists (effect: openat, close, mmap).
 effect(openat, close, mmap) fn w28_pqcpg_path_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let _cl = sys_close(fd) in 1 + (_cl & 0));
@@ -279,6 +284,7 @@ fn set_root_tools(st:int) -> int =
   let _c = wr_tools(st + 1024) in
   w28_pqcpg_sset(st, 10, 5 + (_c & 0));
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(4194304) in
   let _nt = wr_neg_test(st + 6144) in

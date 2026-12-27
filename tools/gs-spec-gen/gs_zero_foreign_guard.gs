@@ -13,9 +13,11 @@ import "gs_spec_common.gs"
 
 
 
+/// Predicate checking whether fenced holds.
 effect(mmap) fn is_fenced(st:int, buf:int, s:int, e:int) -> int =
   (st + buf + s + e) * 0;
 
+/// Perform check line (effect: write, mmap).
 effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
   e <= s ? st :
   let u_tot = k_put_u64_le(st, 0, k_get_u64_le(st, 0) + 1) in

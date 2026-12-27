@@ -873,11 +873,13 @@ effect(mmap) fn gdcc_nl0_in8(buf:int, pos:int, sz:int) -> int =
   pos + 5 >= sz ? sz : (buf_byte(buf, pos + 5) == 10 || buf_byte(buf, pos + 5) == 0) ? pos + 5 :
   pos + 6 >= sz ? sz : (buf_byte(buf, pos + 6) == 10 || buf_byte(buf, pos + 6) == 0) ? pos + 6 :
   pos + 7 >= sz ? sz : (buf_byte(buf, pos + 7) == 10 || buf_byte(buf, pos + 7) == 0) ? pos + 7 : sz;
+/// Iterative step helper for gdcc nl0 swar.
 effect(mmap) fn gdcc_nl0_swar_step(st:int, _i:int, buf:int, sz:int) -> int =
   st < 0 || st >= sz ? st :
   st + 8 <= sz ?
     (gdcc_w_has_nl0(buf_u64(buf, st)) == 1 ? (0 - 1 - gdcc_nl0_in8(buf, st, sz)) : st + 8) :
     (0 - 1 - gdcc_nl0_in8(buf, st, sz));
+/// Perform gdcc nl0 c64 (effect: mmap).
 effect(mmap) fn gdcc_nl0_c64(st:int, _i:int, buf:int, sz:int) -> int =
   st < 0 || st >= sz ? st : iterate(gdcc_nl0_swar_step, 8, st, buf, sz);
 /// Non-recursive hierarchical 8/64/512/4096 SWAR scanner for newline or NUL.
@@ -2942,6 +2944,7 @@ effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
   let r2 = iterate(dg_mod_p2_step, nmod > 64 ? 64 : nmod, 0, m, ctx) in
   r2 == -2 ? 1 : 0;
 
+/// Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
 effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
@@ -3414,6 +3417,7 @@ fn cmd_selftest(m:int) -> int =
     (let _w = gdcc18_write_all(1, msg, lit_st_pass(msg)) in 0 + (_w & 0)) :
     (let _w = gdcc18_write_all(2, msg, lit_st_fail(msg)) in 1 + (_w & 0));
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group) fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(16777216) in
   m <= 0 ? sys_exit(1) :

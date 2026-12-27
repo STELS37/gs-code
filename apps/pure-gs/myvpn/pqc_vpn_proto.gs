@@ -135,7 +135,9 @@ fn pv_copy_step(dst:int, i:int, src:int) -> int =
   let z = buf_set_byte(dst, i, buf_byte(src, i) & 255) in dst + (z & 0);
 
 // === FIPS 202 Keccak-f[1600] & multi-block SHAKE256 (matching gs_pqc_fips202.gs) ===
+/// Perform pk u8 (effect: mmap).
 effect(mmap) fn pk_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Perform pk sb (effect: mmap).
 effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
