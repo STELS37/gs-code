@@ -144,7 +144,7 @@ slhdsa-fips205-gate	default	0	.gs-cache/cas/slhdsa_fips205_gate.elf
 src-clusters-gate	default	0	.gs-cache/cas/gs_doctor.elf	.
 stage3-multiarch-e2e	default	0	.gs-cache/cas/stage3_multiarch_e2e.elf
 std-contract-gate	default	0	@GS_SEED@	--doctor	--json
-std-docs-100pct-coverage	default	0	/usr/local/bin/gs-atlas	check
+std-docs-100pct-coverage	default	0	.gs-cache/cas/gs_atlas.elf	check
 stdlib-barrier-epoch-core	default	0	.gs-cache/cas/stdlib_barrier_epoch_core.elf
 surface-to-tir-v3-3way-parity	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--selftest
 syscall-umask-tempfile-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
