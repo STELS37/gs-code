@@ -217,8 +217,113 @@ let p = buf_u64(cfg, 0) in
 let start = buf_u64(cfg, 8) in
 buf_byte(p, start + i) == 46 ? (start + i) : (0 - 1)
 );
-/// Verifies an HS256-signed JWT token against `key` using HMAC-SHA256.
-effect(mmap) fn gh_verify_jwt_hs256(tok:int, tlen:int, key:int, klen:int, mem:int) -> int =
+/// Returns 1 if ASCII byte `c` is JSON whitespace (` `, `\t`, `\n`, `\r`).
+fn gh_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+/// Returns current Unix epoch seconds from `CLOCK_REALTIME`, or -1 on error.
+effect(clock_gettime, mmap) fn gh_now_epoch(ts:int) -> int =
+let _z = buf_set_u64(ts, 0, 0) + buf_set_u64(ts, 8, 0) in
+let r = sys_clock_gettime(0, ts + (_z & 0)) in
+r == 0 ? buf_u64(ts, 0) : (0 - 1);
+/// Decodes an unpadded Base64url string `src[0..slen]` into `dst[0..max_out]`; returns decoded len or -1.
+effect(mmap) fn gh_b64u_dec_var(src:int, slen:int, dst:int, max_out:int, cfg:int) -> int =
+(slen <= 0 || (slen & 3) == 1) ? (0 - 1) : (
+let nfull = slen / 4 in
+let rem = slen - nfull * 4 in
+let out_len = nfull * 3 + (rem == 2 ? 1 : rem == 3 ? 2 : 0) in
+out_len > max_out ? (0 - 1) : (
+let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, dst) in
+let r = nfull > 0 ? iterate(gh_b64u_dec32_s, nfull, 0 + (_u & 0), cfg) : (0 + (_u & 0)) in
+r < 0 ? (0 - 1) : (
+rem == 0 ? out_len : (
+rem == 2 ? (
+let v0 = gh_b64u_val(gh_ub(src, nfull * 4)) in
+let v1 = gh_b64u_val(gh_ub(src, nfull * 4 + 1)) in
+(v0 < 0 || v1 < 0) ? (0 - 1) : (
+let _s = gh_sb(dst, nfull * 3, (v0 << 2) | (v1 >> 4)) in
+out_len + (_s & 0)
+)
+) : (
+let v0 = gh_b64u_val(gh_ub(src, nfull * 4)) in
+let v1 = gh_b64u_val(gh_ub(src, nfull * 4 + 1)) in
+let v2 = gh_b64u_val(gh_ub(src, nfull * 4 + 2)) in
+(v0 < 0 || v1 < 0 || v2 < 0) ? (0 - 1) : (
+let w = (v0 << 12) | (v1 << 6) | v2 in
+let _s = gh_sb(dst, nfull * 3, w >> 10) + gh_sb(dst, nfull * 3 + 1, w >> 2) in
+out_len + (_s & 0)
+)
+)
+)
+)
+)
+);
+/// Iteration step advancing index past JSON whitespace inside `buf`.
+effect(mmap) fn gh_json_skip_ws_s(pos:int, i:int, jcfg:int) -> int =
+let js = buf_u64(jcfg, 0) in
+let jlen = buf_u64(jcfg, 8) in
+pos >= jlen ? pos : (gh_is_ws(gh_ub(js, pos)) == 1 ? (pos + 1 + (i & 0)) : pos);
+/// Iteration step parsing a non-negative JSON integer value starting at `pos`.
+effect(mmap) fn gh_json_num_s(acc:int, i:int, jcfg:int) -> int =
+let stop = acc & 1 in
+stop != 0 ? acc : (
+let js = buf_u64(jcfg, 0) in
+let jlen = buf_u64(jcfg, 8) in
+let pos = (acc >> 1) & 65535 in
+let val = acc >> 17 in
+pos >= jlen ? (acc | 1) : (
+let c = gh_ub(js, pos) in
+gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 17) | ((pos + 1) << 1) | 0) : (acc | 1)
+)
+);
+/// Iteration step scanning top-level JSON object for 3-char numeric claim `(c0,c1,c2)`.
+effect(mmap) fn gh_json_claim_s(acc:int, i:int, jctx:int) -> int =
+let st = buf_u64(jctx, 64) in
+let skip_to = buf_u64(jctx, 80) in
+(st == (0 - 2) || i < skip_to) ? acc : (
+let js = buf_u64(jctx, 0) in
+let jlen = buf_u64(jctx, 8) in
+let depth = buf_u64(jctx, 40) in
+let in_str = buf_u64(jctx, 48) in
+let esc = buf_u64(jctx, 56) in
+let ch = gh_ub(js, i) in
+in_str == 1 ? (
+  esc == 1 ? (buf_set_u64(jctx, 56, 0) & 0) :
+  ch == 92 ? (buf_set_u64(jctx, 56, 1) & 0) :
+  ch == 34 ? (buf_set_u64(jctx, 48, 0) & 0) : acc
+) : (
+  ch == 123 ? (buf_set_u64(jctx, 40, depth + 1) & 0) :
+  ch == 125 ? (buf_set_u64(jctx, 40, depth - 1) & 0) :
+  ch == 34 ? (
+    let c0 = buf_u64(jctx, 16) in
+    let c1 = buf_u64(jctx, 24) in
+    let c2 = buf_u64(jctx, 32) in
+    (depth == 1 && i + 5 < jlen && gh_ub(js, i + 1) == c0 && gh_ub(js, i + 2) == c1 && gh_ub(js, i + 3) == c2 && gh_ub(js, i + 4) == 34) ? (
+      let p0 = iterate(gh_json_skip_ws_s, 16, i + 5, jctx) in
+      (p0 >= jlen || gh_ub(js, p0) != 58) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
+        let p1 = iterate(gh_json_skip_ws_s, 16, p0 + 1, jctx) in
+        (p1 >= jlen || gh_is_digit(gh_ub(js, p1)) == 0) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
+          let nres = iterate(gh_json_num_s, 20, (p1 << 1), jctx) in
+          let p2 = (nres >> 1) & 65535 in
+          let nval = nres >> 17 in
+          let end_ch = p2 < jlen ? gh_ub(js, p2) : 0 in
+          let end_ok = (end_ch == 44 || end_ch == 125 || gh_is_ws(end_ch) == 1) ? 1 : 0 in
+          (end_ok == 0 || st == 0) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
+            (buf_set_u64(jctx, 64, 0) + buf_set_u64(jctx, 72, nval) + buf_set_u64(jctx, 80, p2)) & 0
+          )
+        )
+      )
+    ) : (buf_set_u64(jctx, 48, 1) & 0)
+  ) : acc
+)
+);
+/// Finds top-level 3-char numeric claim `(c0,c1,c2)`: returns `>=0`, `-1` (absent), or `-2` (invalid/dup).
+effect(mmap) fn gh_json_find_claim3(js:int, jlen:int, c0:int, c1:int, c2:int, jctx:int) -> int =
+let _i = buf_set_u64(jctx, 0, js) + buf_set_u64(jctx, 8, jlen) + buf_set_u64(jctx, 16, c0) + buf_set_u64(jctx, 24, c1) + buf_set_u64(jctx, 32, c2) + buf_set_u64(jctx, 40, 0) + buf_set_u64(jctx, 48, 0) + buf_set_u64(jctx, 56, 0) + buf_set_u64(jctx, 64, (0 - 1)) + buf_set_u64(jctx, 72, 0) + buf_set_u64(jctx, 80, 0) in
+let _r = iterate(gh_json_claim_s, jlen, 0 + (_i & 0), jctx) in
+let st = buf_u64(jctx + (_r & 0), 64) in
+st == 0 ? buf_u64(jctx, 72) : st;
+/// Verifies HS256 JWT signature AND fail-closed `exp` (and optional `nbf`) claim against `now_sec`.
+effect(mmap) fn gh_verify_jwt_hs256_at(tok:int, tlen:int, key:int, klen:int, now_sec:int, mem:int) -> int =
+now_sec <= 0 ? 0 : (
 let cfg = mem + 39680 in
 let _u1 = buf_set_u64(cfg, 0, tok) + buf_set_u64(cfg, 8, 0) in
 let d1 = (klen > 0 && tlen > 10) ? iterate(gh_find_dot_s, tlen, (0 - 1) + (_u1 & 0), cfg) : (0 - 1) in
@@ -234,10 +339,29 @@ let calc_sig = mem + 35840 in
 let dl = gh_b64u_dec32(tok + sig_off, sig_len, dec_sig, cfg) in
 dl != 32 ? 0 : (
 let _h = gh_hmac_sha256(key, klen, tok, d2, calc_sig, mem) in
-gh_ct_eq32(dec_sig, calc_sig, cfg) + (_h & 0)
+let sig_ok = gh_ct_eq32(dec_sig, calc_sig, cfg) + (_h & 0) in
+sig_ok != 1 ? 0 : (
+let pay_buf = mem + 46080 in
+let jctx = mem + 47168 in
+let pay_slen = d2 - d1 - 1 in
+let jlen = gh_b64u_dec_var(tok + d1 + 1, pay_slen, pay_buf, 768, cfg) in
+jlen <= 2 ? 0 : (
+let exp_v = gh_json_find_claim3(pay_buf, jlen, 101, 120, 112, jctx) in
+(exp_v < 0 || now_sec >= exp_v) ? 0 : (
+let nbf_v = gh_json_find_claim3(pay_buf, jlen, 110, 98, 102, jctx) in
+nbf_v == (0 - 2) ? 0 : (
+(nbf_v >= 0 && now_sec < nbf_v) ? 0 : 1
+)
+)
+)
+)
+)
 )
 )
 );
+/// Verifies an HS256-signed JWT token against `key` using HMAC-SHA256 and live `CLOCK_REALTIME` `exp`/`nbf`.
+effect(clock_gettime, mmap) fn gh_verify_jwt_hs256(tok:int, tlen:int, key:int, klen:int, mem:int) -> int =
+gh_verify_jwt_hs256_at(tok, tlen, key, klen, gh_now_epoch(mem + 47104), mem);
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn gh_parse_int_s(acc:int, i:int, buf:int) -> int =
 let val = acc >> 1 in
@@ -545,6 +669,81 @@ effect(mmap) fn gh_hdr_rid(p:int) -> int =
 /// Matches `authorization: bearer ` (22 B, case-insensitive).
 effect(mmap) fn gh_hdr_auth_bearer(p:int) -> int =
 (gh_lower(buf_byte(p, 0)) == 97 && gh_lower(buf_byte(p, 1)) == 117 && gh_lower(buf_byte(p, 2)) == 116 && gh_lower(buf_byte(p, 3)) == 104 && gh_lower(buf_byte(p, 4)) == 111 && gh_lower(buf_byte(p, 5)) == 114 && gh_lower(buf_byte(p, 6)) == 105 && gh_lower(buf_byte(p, 7)) == 122 && gh_lower(buf_byte(p, 8)) == 97 && gh_lower(buf_byte(p, 9)) == 116 && gh_lower(buf_byte(p, 10)) == 105 && gh_lower(buf_byte(p, 11)) == 111 && gh_lower(buf_byte(p, 12)) == 110 && buf_byte(p, 13) == 58 && buf_byte(p, 14) == 32 && gh_lower(buf_byte(p, 15)) == 98 && gh_lower(buf_byte(p, 16)) == 101 && gh_lower(buf_byte(p, 17)) == 97 && gh_lower(buf_byte(p, 18)) == 114 && gh_lower(buf_byte(p, 19)) == 101 && gh_lower(buf_byte(p, 20)) == 114 && buf_byte(p, 21) == 32) ? 1 : 0;
+/// Matches `idempotency-key:` (16 B, case-insensitive).
+effect(mmap) fn gh_hdr_idem_key(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 105 && gh_lower(gh_ub(p, 1)) == 100 && gh_lower(gh_ub(p, 2)) == 101 && gh_lower(gh_ub(p, 3)) == 109 && gh_lower(gh_ub(p, 4)) == 112 && gh_lower(gh_ub(p, 5)) == 111 && gh_lower(gh_ub(p, 6)) == 116 && gh_lower(gh_ub(p, 7)) == 101 && gh_lower(gh_ub(p, 8)) == 110 && gh_lower(gh_ub(p, 9)) == 99 && gh_lower(gh_ub(p, 10)) == 121 && gh_ub(p, 11) == 45 && gh_lower(gh_ub(p, 12)) == 107 && gh_lower(gh_ub(p, 13)) == 101 && gh_lower(gh_ub(p, 14)) == 121 && gh_ub(p, 15) == 58) ? 1 : 0;
+/// Matches `x-idempotency-key:` (18 B, case-insensitive).
+effect(mmap) fn gh_hdr_x_idem_key(p:int) -> int =
+(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_hdr_idem_key(p + 2) == 1) ? 1 : 0;
+/// Converts a 4-bit nibble `0..15` to lowercase ASCII hex.
+fn gh_hex_nibble(n:int) -> int = (n & 15) < 10 ? (48 + (n & 15)) : (87 + (n & 15));
+/// Formats the first 8 bytes of `src` as 16 lowercase hex chars into `dst`.
+effect(mmap) fn gh_fmt_hex16_s(acc:int, i:int, cfg:int) -> int =
+let src = buf_u64(cfg, 0) in
+let dst = buf_u64(cfg, 8) in
+let b = gh_ub(src, i) in
+acc + ((gh_sb(dst, i * 2, gh_hex_nibble(b >> 4)) + gh_sb(dst, i * 2 + 1, gh_hex_nibble(b))) & 0);
+/// Formats 8 raw bytes at `src` into 16 lowercase hex characters at `dst`.
+effect(mmap) fn gh_fmt_hex16(src:int, dst:int, cfg:int) -> int =
+let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, dst) in
+16 + (iterate(gh_fmt_hex16_s, 8, 0 + (_u & 0), cfg) & 0);
+/// Computes SHA-256 hashes for idempotency key, path, and receipt identity into `mem`.
+effect(mmap) fn gh_idem_compute(kbuf:int, klen:int, meth:int, path:int, plen:int, mem:int) -> int =
+let ctx = mem + 38912 in
+let pad = mem + 39424 in
+let cfg = mem + 39680 in
+let imsg = mem + 47552 in
+let khash = mem + 47808 in
+let rhash = mem + 47872 in
+let cklen = klen <= 128 ? klen : 128 in
+let cplen = plen <= 127 ? plen : 127 in
+let _h1 = gh_sha256(kbuf, cklen, khash, ctx, pad, cfg) in
+let _h2 = gh_sha256(path, cplen, rhash, ctx, pad, cfg) in
+let phash = buf_u64(rhash, 0) in
+let _c0 = gh_copy(imsg, kbuf, cklen, cfg) in
+let _cm = gh_sb(imsg, cklen, meth) in
+let _c1 = cplen > 0 ? gh_copy(imsg + cklen + 1, path, cplen, cfg) : 0 in
+let _h3 = gh_sha256(imsg, cklen + 1 + cplen, rhash, ctx, pad, cfg) in
+phash + ((_h1 + _h2 + _c0 + _cm + _c1 + _h3) & 0);
+/// Iteration step scanning the 64-slot idempotency receipt table for `khash`.
+effect(mmap) fn gh_idem_lookup_s(acc:int, i:int, icfg:int) -> int =
+acc != 0 ? acc : (
+let mem = buf_u64(icfg, 0) in
+let khash = buf_u64(icfg, 8) in
+let meth = buf_u64(icfg, 16) in
+let phash = buf_u64(icfg, 24) in
+let now_sec = buf_u64(icfg, 32) in
+let slot = mem + 48128 + i * 96 in
+let code = buf_u64(slot, 80) in
+code == 0 ? 0 : (
+let ts_sec = buf_u64(slot, 88) in
+(now_sec < ts_sec || now_sec - ts_sec > 300) ? 0 : (
+let km = gh_ct_eq32(slot, khash, mem + 39680) in
+km == 0 ? 0 : (
+(buf_u64(slot, 64) == meth && buf_u64(slot, 72) == phash) ? (
+let _cp = gh_copy(mem + 47872, slot + 32, 32, mem + 39680) in
+code + (_cp & 0)
+) : 409
+)
+)
+)
+);
+/// Looks up an idempotency receipt: returns `0` (miss), cached HTTP code (`200`), or `409` (conflict).
+effect(mmap) fn gh_idem_lookup(khash:int, meth:int, phash:int, now_sec:int, mem:int) -> int =
+let icfg = mem + 47168 in
+let _u = buf_set_u64(icfg, 0, mem) + buf_set_u64(icfg, 8, khash) + buf_set_u64(icfg, 16, meth) + buf_set_u64(icfg, 24, phash) + buf_set_u64(icfg, 32, now_sec) in
+iterate(gh_idem_lookup_s, 64, 0 + (_u & 0), icfg);
+/// Records a completed idempotency receipt into the 64-slot bounded ring table in `mem`.
+effect(mmap) fn gh_idem_store(meth:int, phash:int, code:int, now_sec:int, mem:int) -> int =
+let ist = mem + 47424 in
+let cur = buf_u64(ist, 16) & 63 in
+let slot = mem + 48128 + cur * 96 in
+let cfg = mem + 39680 in
+let _c0 = gh_copy(slot, mem + 47808, 32, cfg) in
+let _c1 = gh_copy(slot + 32, mem + 47872, 32, cfg) in
+let _m = buf_set_u64(slot, 64, meth) + buf_set_u64(slot, 72, phash) + buf_set_u64(slot, 80, code) + buf_set_u64(slot, 88, now_sec) in
+let _nx = buf_set_u64(ist, 16, (cur + 1) & 63) in
+(_c0 + _c1 + _m + _nx) & 0;
 /// Parses a single HTTP header line and updates request state in `mem`.
 effect(mmap) fn gh_scan_hdr_line(line:int, llen:int, mem:int) -> int =
 let cfg = mem + 39680 in
@@ -583,6 +782,18 @@ let vlen = llen - 41 - s0 in
 let s0 = buf_byte(line + 10, 0) == 32 ? 1 : 0 in
 let vlen = llen - 10 - s0 in
 (vlen > 0 && vlen <= 127) ? (gh_copy(mem + 42512, line + 10 + s0, vlen, cfg) + buf_set_u64(mem + 42752, 32, 1) + buf_set_u64(mem + 42752, 40, vlen)) : 0
+) :
+(llen >= 16 && gh_hdr_idem_key(line) == 1) ? (
+let s0 = gh_ub(line + 16, 0) == 32 ? 1 : 0 in
+let vlen = llen - 16 - s0 in
+let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 16 + s0) : 1 in
+bad == 0 ? (gh_copy(mem + 47296, line + 16 + s0, vlen, cfg) + buf_set_u64(mem + 47424, 0, 1) + buf_set_u64(mem + 47424, 8, vlen)) : 0
+) :
+(llen >= 18 && gh_hdr_x_idem_key(line) == 1) ? (
+let s0 = gh_ub(line + 18, 0) == 32 ? 1 : 0 in
+let vlen = llen - 18 - s0 in
+let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 18 + s0) : 1 in
+bad == 0 ? (gh_copy(mem + 47296, line + 18 + s0, vlen, cfg) + buf_set_u64(mem + 47424, 0, 1) + buf_set_u64(mem + 47424, 8, vlen)) : 0
 ) : 0;
 /// Iteration step scanning all HTTP request headers until the blank line.
 effect(mmap) fn gh_hdr_loop_s(pos:int, i:int, cfg_h:int) -> int =
@@ -626,6 +837,22 @@ effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int,
     code == 504 ? sys_write(cfd, "{\"error\":\"gateway_timeout\",\"failClosed\":true}\n", 46) :
     sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) in
   (_w0 + _w1 + _w2 + _w3) & 0;
+/// Writes an idempotent replay (200) or conflict (409) HTTP/1.1 response with receipt header.
+effect(write, mmap) fn gh_send_idem_resp(cfd:int, code:int, rid_buf:int, rid_len:int, rid_ok:int, hex_buf:int) -> int =
+  let _w0 = code == 409 ?
+    sys_write(cfd, "HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: 42\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Idempotency-Receipt: ", 149) :
+    sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 61\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Idempotent-Replay: true\r\nX-Idempotency-Receipt: ", 170) in
+  let _wh = sys_write(cfd, hex_buf, 16) in
+  let _wr = sys_write(cfd, "\r\nX-Request-Id: ", 16) in
+  let _w1 = rid_ok == 1 ? sys_write(cfd, rid_buf, rid_len) : sys_write(cfd, "gw-132461-gen", 13) in
+  let _w2 = sys_write(cfd, "\r\n\r\n", 4) in
+  let _w3 = code == 409 ?
+    sys_write(cfd, "{\"error\":\"idempotency_conflict\",\"rc\":409}\n", 42) : (
+      sys_write(cfd, "{\"idempotentReplay\":true,\"receipt\":\"", 36) +
+      sys_write(cfd, hex_buf, 16) +
+      sys_write(cfd, "\",\"s\":1}\n", 9)
+    ) in
+  (_w0 + _wh + _wr + _w1 + _w2 + _w3) & 0;
 
 /// Configures send/receive socket timeouts on file descriptor `fd`.
 effect(net_tcp, mmap) fn gh_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
@@ -770,7 +997,7 @@ effect(mmap) fn gh_is_put(req:int, sp1:int) -> int =
 effect(mmap) fn gh_is_patch(req:int, sp1:int) -> int =
 (sp1 == 5 && buf_byte(req, 0) == 80 && buf_byte(req, 1) == 65 && buf_byte(req, 2) == 84 && buf_byte(req, 3) == 67 && buf_byte(req, 4) == 72) ? 1 : 0;
 /// Reads, validates, authenticates, routes, and proxies one HTTP client connection.
-effect(net_tcp, read, write, close, mmap)
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Handles one accepted gateway HTTP client connection end to end.
 fn gh_handle_conn(cfd:int, mem:int) -> int =
 let req = mem in
@@ -781,7 +1008,7 @@ let tv = mem + 41152 in
 let _cto = gh_set_sock_timeo(cfd, tv, 1, 0) in
 let rlen = sys_read(cfd, req + (_cto & 0), 16384) in
 rlen <= 4 ? sys_close(cfd) : (
-let _uz = gh_zero(st + 64, 64) + gh_zero(mem + 42752, 48) in
+let _uz = gh_zero(st + 64, 64) + gh_zero(mem + 42752, 48) + buf_set_u64(mem + 47424, 0, 0) + buf_set_u64(mem + 47424, 8, 0) in
 let sp1 = gh_find_ch(req, rlen, 32, cfg) in
 let sp2 = sp1 >= 0 ? gh_find_ch(req + sp1 + 1, rlen - sp1 - 1, 32, cfg) : (0 - 1) in
 let nl0 = gh_find_ch(req, rlen, 10, cfg) in
@@ -810,7 +1037,21 @@ rid == 0 ? 404 :
 jwt_ok == 0 ? 401 :
 200 in
 let rflags = is_rw | (gh_is_head(req, sp1) << 1) | ((gh_is_opt(req, sp1) == 1 && code == 403) ? 4 : 0) in
+let has_idem = (code == 200 && rid != 99 && up_port > 0 && meth >= 2 && meth <= 4 && buf_u64(mem + 47424, 0) == 1) ? 1 : 0 in
 let _sw =
+has_idem == 1 ? (
+  let now_s = gh_now_epoch(mem + 47104) in
+  let phash = gh_idem_compute(mem + 47296, buf_u64(mem + 47424, 8), meth, path, path_l, mem) in
+  let hit = gh_idem_lookup(mem + 47808, meth, phash, now_s, mem) in
+  hit != 0 ? (
+    let _fh = gh_fmt_hex16(mem + 47872, mem + 47488, cfg) in
+    gh_send_idem_resp(cfd, hit, mem + 32768, rid_len, rid_ok, mem + 47488 + (_fh & 0))
+  ) : (
+    let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
+    prc == 0 ? gh_idem_store(meth, phash, 200, now_s, mem) :
+    gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, rflags)
+  )
+) :
 (code == 200 && rid != 99 && up_port > 0) ? (
 let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
 prc != 0 ? gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, rflags) : 0
@@ -822,7 +1063,7 @@ effect(mmap, proc) fn gh_ignore_sigpipe(act:int) -> int =
 let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
 sys_rt_sigaction(13, act + a, 0, 8);
 /// Iteration step accepting one client socket and dispatching `gh_handle_conn`.
-effect(net_tcp, read, write, close, mmap)
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Accepts and dispatches one incoming client connection in server loop.
 fn gh_accept_step(acc:int, i:int, sctx:int) -> int =
 buf_u64(sctx, 16) != 0 ? acc : (
@@ -843,7 +1084,7 @@ acc + 1 + ((_h + i) & 0)
 )
 );
 /// Binds, listens, and serves up to `max_req` HTTP connections on `port`.
-effect(net_tcp, read, write, close, mmap, proc)
+effect(net_tcp, read, write, close, mmap, proc, clock_gettime)
 /// Binds gateway HTTP server socket on port and serves up to max_req requests.
 fn gh_serve(mem:int, port:int, max_req:int) -> int =
 let sa = mem + 40960 in
@@ -1004,8 +1245,29 @@ let _sp_ri = buf_set_byte(src + 128, 0, 88) + buf_set_byte(src + 128, 1, 45) + b
 let t25 = (gh_hdr_auth_bearer(src + (_sp_a & 0)) == 0 && gh_hdr_auth_bearer(src + 32 + (_sp_ok & 0)) == 1 && gh_hdr_cl(src + 64 + (_sp_cl & 0)) == 0 && gh_hdr_te(src + 96 + (_sp_te & 0)) == 0 && gh_hdr_rid(src + 128 + (_sp_ri & 0)) == 0) ? 1 : 0 in
 let _tk = buf_set_byte(src + 160, 0, 97) + buf_set_byte(src + 160, 1, 97) + buf_set_byte(src + 160, 2, 97) + buf_set_byte(src + 160, 3, 46) + buf_set_byte(src + 160, 4, 98) + buf_set_byte(src + 160, 5, 98) + buf_set_byte(src + 160, 6, 98) + buf_set_byte(src + 160, 7, 46) + buf_set_byte(src + 160, 8, 99) + buf_set_byte(src + 160, 9, 99) + buf_set_byte(src + 160, 10, 99) in
 let t26 = gh_verify_jwt_hs256(src + 160 + (_tk & 0), 11, src, 0, mem) == 0 ? 1 : 0 in
-let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + t25 + t26 + ((_h + _mu + _mz + _mt) & 0) in
-ok == 26 ? 0 : (10 + ok);
+let _jk = gh_sb(mem + 41472, 0, 116) + gh_sb(mem + 41472, 1, 101) + gh_sb(mem + 41472, 2, 115) + gh_sb(mem + 41472, 3, 116) + gh_sb(mem + 41472, 4, 45) + gh_sb(mem + 41472, 5, 115) + gh_sb(mem + 41472, 6, 101) + gh_sb(mem + 41472, 7, 99) + gh_sb(mem + 41472, 8, 114) + gh_sb(mem + 41472, 9, 101) + gh_sb(mem + 41472, 10, 116) + gh_sb(mem + 41472, 11, 45) + gh_sb(mem + 41472, 12, 49) + gh_sb(mem + 41472, 13, 51) + gh_sb(mem + 41472, 14, 57) + gh_sb(mem + 41472, 15, 51) + gh_sb(mem + 41472, 16, 56) + gh_sb(mem + 41472, 17, 48) in
+let _j1 = gh_sb(mem + 33792, 0, 101) + gh_sb(mem + 33792, 1, 121) + gh_sb(mem + 33792, 2, 74) + gh_sb(mem + 33792, 3, 104) + gh_sb(mem + 33792, 4, 98) + gh_sb(mem + 33792, 5, 71) + gh_sb(mem + 33792, 6, 99) + gh_sb(mem + 33792, 7, 105) + gh_sb(mem + 33792, 8, 79) + gh_sb(mem + 33792, 9, 105) + gh_sb(mem + 33792, 10, 74) + gh_sb(mem + 33792, 11, 73) + gh_sb(mem + 33792, 12, 85) + gh_sb(mem + 33792, 13, 122) + gh_sb(mem + 33792, 14, 73) + gh_sb(mem + 33792, 15, 49) + gh_sb(mem + 33792, 16, 78) + gh_sb(mem + 33792, 17, 105) + gh_sb(mem + 33792, 18, 73) + gh_sb(mem + 33792, 19, 115) + gh_sb(mem + 33792, 20, 73) + gh_sb(mem + 33792, 21, 110) + gh_sb(mem + 33792, 22, 82) + gh_sb(mem + 33792, 23, 53) + gh_sb(mem + 33792, 24, 99) + gh_sb(mem + 33792, 25, 67) + gh_sb(mem + 33792, 26, 73) + gh_sb(mem + 33792, 27, 54) + gh_sb(mem + 33792, 28, 73) + gh_sb(mem + 33792, 29, 107) + gh_sb(mem + 33792, 30, 112) + gh_sb(mem + 33792, 31, 88) + gh_sb(mem + 33792, 32, 86) + gh_sb(mem + 33792, 33, 67) + gh_sb(mem + 33792, 34, 74) + gh_sb(mem + 33792, 35, 57) + gh_sb(mem + 33792, 36, 46) + gh_sb(mem + 33792, 37, 101) + gh_sb(mem + 33792, 38, 121) + gh_sb(mem + 33792, 39, 74) + gh_sb(mem + 33792, 40, 122) + gh_sb(mem + 33792, 41, 100) + gh_sb(mem + 33792, 42, 87) + gh_sb(mem + 33792, 43, 73) + gh_sb(mem + 33792, 44, 105) + gh_sb(mem + 33792, 45, 79) + gh_sb(mem + 33792, 46, 105) + gh_sb(mem + 33792, 47, 74) + gh_sb(mem + 33792, 48, 49) + gh_sb(mem + 33792, 49, 77) + gh_sb(mem + 33792, 50, 83) + gh_sb(mem + 33792, 51, 73) + gh_sb(mem + 33792, 52, 115) + gh_sb(mem + 33792, 53, 73) + gh_sb(mem + 33792, 54, 109) + gh_sb(mem + 33792, 55, 53) + gh_sb(mem + 33792, 56, 105) + gh_sb(mem + 33792, 57, 90) + gh_sb(mem + 33792, 58, 105) + gh_sb(mem + 33792, 59, 73) + gh_sb(mem + 33792, 60, 54) + gh_sb(mem + 33792, 61, 77) + gh_sb(mem + 33792, 62, 84) + gh_sb(mem + 33792, 63, 65) + gh_sb(mem + 33792, 64, 119) + gh_sb(mem + 33792, 65, 77) + gh_sb(mem + 33792, 66, 67) + gh_sb(mem + 33792, 67, 119) + gh_sb(mem + 33792, 68, 105) + gh_sb(mem + 33792, 69, 90) + gh_sb(mem + 33792, 70, 88) + gh_sb(mem + 33792, 71, 104) + gh_sb(mem + 33792, 72, 119) + gh_sb(mem + 33792, 73, 73) + gh_sb(mem + 33792, 74, 106) + gh_sb(mem + 33792, 75, 111) + gh_sb(mem + 33792, 76, 121) + gh_sb(mem + 33792, 77, 77) + gh_sb(mem + 33792, 78, 68) + gh_sb(mem + 33792, 79, 65) + gh_sb(mem + 33792, 80, 119) + gh_sb(mem + 33792, 81, 102) + gh_sb(mem + 33792, 82, 81) + gh_sb(mem + 33792, 83, 46) + gh_sb(mem + 33792, 84, 45) + gh_sb(mem + 33792, 85, 97) + gh_sb(mem + 33792, 86, 98) + gh_sb(mem + 33792, 87, 50) + gh_sb(mem + 33792, 88, 88) + gh_sb(mem + 33792, 89, 45) + gh_sb(mem + 33792, 90, 81) + gh_sb(mem + 33792, 91, 56) + gh_sb(mem + 33792, 92, 65) + gh_sb(mem + 33792, 93, 112) + gh_sb(mem + 33792, 94, 51) + gh_sb(mem + 33792, 95, 70) + gh_sb(mem + 33792, 96, 116) + gh_sb(mem + 33792, 97, 103) + gh_sb(mem + 33792, 98, 56) + gh_sb(mem + 33792, 99, 86) + gh_sb(mem + 33792, 100, 81) + gh_sb(mem + 33792, 101, 68) + gh_sb(mem + 33792, 102, 67) + gh_sb(mem + 33792, 103, 76) + gh_sb(mem + 33792, 104, 81) + gh_sb(mem + 33792, 105, 112) + gh_sb(mem + 33792, 106, 52) + gh_sb(mem + 33792, 107, 87) + gh_sb(mem + 33792, 108, 56) + gh_sb(mem + 33792, 109, 104) + gh_sb(mem + 33792, 110, 71) + gh_sb(mem + 33792, 111, 89) + gh_sb(mem + 33792, 112, 100) + gh_sb(mem + 33792, 113, 109) + gh_sb(mem + 33792, 114, 65) + gh_sb(mem + 33792, 115, 69) + gh_sb(mem + 33792, 116, 55) + gh_sb(mem + 33792, 117, 112) + gh_sb(mem + 33792, 118, 83) + gh_sb(mem + 33792, 119, 71) + gh_sb(mem + 33792, 120, 102) + gh_sb(mem + 33792, 121, 111) + gh_sb(mem + 33792, 122, 55) + gh_sb(mem + 33792, 123, 75) + gh_sb(mem + 33792, 124, 51) + gh_sb(mem + 33792, 125, 108) + gh_sb(mem + 33792, 126, 77) in
+let t27 = gh_verify_jwt_hs256_at(mem + 33792 + ((_jk + _j1) & 0), 127, mem + 41472, 18, 1500, mem) == 1 ? 1 : 0 in
+let t28 = (gh_verify_jwt_hs256_at(mem + 33792, 127, mem + 41472, 18, 2000, mem) == 0 && gh_verify_jwt_hs256_at(mem + 33792, 127, mem + 41472, 18, 999, mem) == 0 && gh_verify_jwt_hs256_at(mem + 33792, 127, mem + 41472, 18, 2500, mem) == 0) ? 1 : 0 in
+let _j2 = gh_sb(mem + 33792, 0, 101) + gh_sb(mem + 33792, 1, 121) + gh_sb(mem + 33792, 2, 74) + gh_sb(mem + 33792, 3, 104) + gh_sb(mem + 33792, 4, 98) + gh_sb(mem + 33792, 5, 71) + gh_sb(mem + 33792, 6, 99) + gh_sb(mem + 33792, 7, 105) + gh_sb(mem + 33792, 8, 79) + gh_sb(mem + 33792, 9, 105) + gh_sb(mem + 33792, 10, 74) + gh_sb(mem + 33792, 11, 73) + gh_sb(mem + 33792, 12, 85) + gh_sb(mem + 33792, 13, 122) + gh_sb(mem + 33792, 14, 73) + gh_sb(mem + 33792, 15, 49) + gh_sb(mem + 33792, 16, 78) + gh_sb(mem + 33792, 17, 105) + gh_sb(mem + 33792, 18, 73) + gh_sb(mem + 33792, 19, 115) + gh_sb(mem + 33792, 20, 73) + gh_sb(mem + 33792, 21, 110) + gh_sb(mem + 33792, 22, 82) + gh_sb(mem + 33792, 23, 53) + gh_sb(mem + 33792, 24, 99) + gh_sb(mem + 33792, 25, 67) + gh_sb(mem + 33792, 26, 73) + gh_sb(mem + 33792, 27, 54) + gh_sb(mem + 33792, 28, 73) + gh_sb(mem + 33792, 29, 107) + gh_sb(mem + 33792, 30, 112) + gh_sb(mem + 33792, 31, 88) + gh_sb(mem + 33792, 32, 86) + gh_sb(mem + 33792, 33, 67) + gh_sb(mem + 33792, 34, 74) + gh_sb(mem + 33792, 35, 57) + gh_sb(mem + 33792, 36, 46) + gh_sb(mem + 33792, 37, 101) + gh_sb(mem + 33792, 38, 121) + gh_sb(mem + 33792, 39, 74) + gh_sb(mem + 33792, 40, 122) + gh_sb(mem + 33792, 41, 100) + gh_sb(mem + 33792, 42, 87) + gh_sb(mem + 33792, 43, 73) + gh_sb(mem + 33792, 44, 105) + gh_sb(mem + 33792, 45, 79) + gh_sb(mem + 33792, 46, 105) + gh_sb(mem + 33792, 47, 74) + gh_sb(mem + 33792, 48, 49) + gh_sb(mem + 33792, 49, 77) + gh_sb(mem + 33792, 50, 83) + gh_sb(mem + 33792, 51, 74) + gh_sb(mem + 33792, 52, 57) + gh_sb(mem + 33792, 53, 46) + gh_sb(mem + 33792, 54, 116) + gh_sb(mem + 33792, 55, 54) + gh_sb(mem + 33792, 56, 56) + gh_sb(mem + 33792, 57, 87) + gh_sb(mem + 33792, 58, 70) + gh_sb(mem + 33792, 59, 122) + gh_sb(mem + 33792, 60, 117) + gh_sb(mem + 33792, 61, 75) + gh_sb(mem + 33792, 62, 81) + gh_sb(mem + 33792, 63, 71) + gh_sb(mem + 33792, 64, 121) + gh_sb(mem + 33792, 65, 89) + gh_sb(mem + 33792, 66, 110) + gh_sb(mem + 33792, 67, 73) + gh_sb(mem + 33792, 68, 68) + gh_sb(mem + 33792, 69, 71) + gh_sb(mem + 33792, 70, 72) + gh_sb(mem + 33792, 71, 89) + gh_sb(mem + 33792, 72, 97) + gh_sb(mem + 33792, 73, 109) + gh_sb(mem + 33792, 74, 85) + gh_sb(mem + 33792, 75, 87) + gh_sb(mem + 33792, 76, 82) + gh_sb(mem + 33792, 77, 116) + gh_sb(mem + 33792, 78, 109) + gh_sb(mem + 33792, 79, 104) + gh_sb(mem + 33792, 80, 116) + gh_sb(mem + 33792, 81, 95) + gh_sb(mem + 33792, 82, 107) + gh_sb(mem + 33792, 83, 56) + gh_sb(mem + 33792, 84, 76) + gh_sb(mem + 33792, 85, 107) + gh_sb(mem + 33792, 86, 82) + gh_sb(mem + 33792, 87, 100) + gh_sb(mem + 33792, 88, 110) + gh_sb(mem + 33792, 89, 48) + gh_sb(mem + 33792, 90, 121) + gh_sb(mem + 33792, 91, 68) + gh_sb(mem + 33792, 92, 106) + gh_sb(mem + 33792, 93, 77) + gh_sb(mem + 33792, 94, 115) + gh_sb(mem + 33792, 95, 107) + gh_sb(mem + 33792, 96, 65) in
+let t29a = gh_verify_jwt_hs256_at(mem + 33792 + (_j2 & 0), 97, mem + 41472, 18, 1500, mem) == 0 ? 1 : 0 in
+let _j3 = gh_sb(mem + 33792, 0, 101) + gh_sb(mem + 33792, 1, 121) + gh_sb(mem + 33792, 2, 74) + gh_sb(mem + 33792, 3, 104) + gh_sb(mem + 33792, 4, 98) + gh_sb(mem + 33792, 5, 71) + gh_sb(mem + 33792, 6, 99) + gh_sb(mem + 33792, 7, 105) + gh_sb(mem + 33792, 8, 79) + gh_sb(mem + 33792, 9, 105) + gh_sb(mem + 33792, 10, 74) + gh_sb(mem + 33792, 11, 73) + gh_sb(mem + 33792, 12, 85) + gh_sb(mem + 33792, 13, 122) + gh_sb(mem + 33792, 14, 73) + gh_sb(mem + 33792, 15, 49) + gh_sb(mem + 33792, 16, 78) + gh_sb(mem + 33792, 17, 105) + gh_sb(mem + 33792, 18, 73) + gh_sb(mem + 33792, 19, 115) + gh_sb(mem + 33792, 20, 73) + gh_sb(mem + 33792, 21, 110) + gh_sb(mem + 33792, 22, 82) + gh_sb(mem + 33792, 23, 53) + gh_sb(mem + 33792, 24, 99) + gh_sb(mem + 33792, 25, 67) + gh_sb(mem + 33792, 26, 73) + gh_sb(mem + 33792, 27, 54) + gh_sb(mem + 33792, 28, 73) + gh_sb(mem + 33792, 29, 107) + gh_sb(mem + 33792, 30, 112) + gh_sb(mem + 33792, 31, 88) + gh_sb(mem + 33792, 32, 86) + gh_sb(mem + 33792, 33, 67) + gh_sb(mem + 33792, 34, 74) + gh_sb(mem + 33792, 35, 57) + gh_sb(mem + 33792, 36, 46) + gh_sb(mem + 33792, 37, 101) + gh_sb(mem + 33792, 38, 121) + gh_sb(mem + 33792, 39, 74) + gh_sb(mem + 33792, 40, 122) + gh_sb(mem + 33792, 41, 100) + gh_sb(mem + 33792, 42, 87) + gh_sb(mem + 33792, 43, 73) + gh_sb(mem + 33792, 44, 105) + gh_sb(mem + 33792, 45, 79) + gh_sb(mem + 33792, 46, 105) + gh_sb(mem + 33792, 47, 74) + gh_sb(mem + 33792, 48, 49) + gh_sb(mem + 33792, 49, 77) + gh_sb(mem + 33792, 50, 83) + gh_sb(mem + 33792, 51, 73) + gh_sb(mem + 33792, 52, 115) + gh_sb(mem + 33792, 53, 73) + gh_sb(mem + 33792, 54, 109) + gh_sb(mem + 33792, 55, 86) + gh_sb(mem + 33792, 56, 52) + gh_sb(mem + 33792, 57, 99) + gh_sb(mem + 33792, 58, 67) + gh_sb(mem + 33792, 59, 73) + gh_sb(mem + 33792, 60, 54) + gh_sb(mem + 33792, 61, 73) + gh_sb(mem + 33792, 62, 106) + gh_sb(mem + 33792, 63, 73) + gh_sb(mem + 33792, 64, 119) + gh_sb(mem + 33792, 65, 77) + gh_sb(mem + 33792, 66, 68) + gh_sb(mem + 33792, 67, 65) + gh_sb(mem + 33792, 68, 105) + gh_sb(mem + 33792, 69, 102) + gh_sb(mem + 33792, 70, 81) + gh_sb(mem + 33792, 71, 46) + gh_sb(mem + 33792, 72, 52) + gh_sb(mem + 33792, 73, 101) + gh_sb(mem + 33792, 74, 88) + gh_sb(mem + 33792, 75, 82) + gh_sb(mem + 33792, 76, 45) + gh_sb(mem + 33792, 77, 101) + gh_sb(mem + 33792, 78, 73) + gh_sb(mem + 33792, 79, 56) + gh_sb(mem + 33792, 80, 51) + gh_sb(mem + 33792, 81, 51) + gh_sb(mem + 33792, 82, 70) + gh_sb(mem + 33792, 83, 80) + gh_sb(mem + 33792, 84, 98) + gh_sb(mem + 33792, 85, 110) + gh_sb(mem + 33792, 86, 109) + gh_sb(mem + 33792, 87, 72) + gh_sb(mem + 33792, 88, 119) + gh_sb(mem + 33792, 89, 117) + gh_sb(mem + 33792, 90, 83) + gh_sb(mem + 33792, 91, 102) + gh_sb(mem + 33792, 92, 67) + gh_sb(mem + 33792, 93, 49) + gh_sb(mem + 33792, 94, 49) + gh_sb(mem + 33792, 95, 65) + gh_sb(mem + 33792, 96, 67) + gh_sb(mem + 33792, 97, 85) + gh_sb(mem + 33792, 98, 78) + gh_sb(mem + 33792, 99, 76) + gh_sb(mem + 33792, 100, 85) + gh_sb(mem + 33792, 101, 89) + gh_sb(mem + 33792, 102, 106) + gh_sb(mem + 33792, 103, 45) + gh_sb(mem + 33792, 104, 112) + gh_sb(mem + 33792, 105, 51) + gh_sb(mem + 33792, 106, 82) + gh_sb(mem + 33792, 107, 88) + gh_sb(mem + 33792, 108, 122) + gh_sb(mem + 33792, 109, 45) + gh_sb(mem + 33792, 110, 118) + gh_sb(mem + 33792, 111, 100) + gh_sb(mem + 33792, 112, 70) + gh_sb(mem + 33792, 113, 78) + gh_sb(mem + 33792, 114, 99) in
+let t29b = gh_verify_jwt_hs256_at(mem + 33792 + (_j3 & 0), 115, mem + 41472, 18, 1500, mem) == 0 ? 1 : 0 in
+let _j4 = gh_sb(mem + 33792, 0, 101) + gh_sb(mem + 33792, 1, 121) + gh_sb(mem + 33792, 2, 74) + gh_sb(mem + 33792, 3, 104) + gh_sb(mem + 33792, 4, 98) + gh_sb(mem + 33792, 5, 71) + gh_sb(mem + 33792, 6, 99) + gh_sb(mem + 33792, 7, 105) + gh_sb(mem + 33792, 8, 79) + gh_sb(mem + 33792, 9, 105) + gh_sb(mem + 33792, 10, 74) + gh_sb(mem + 33792, 11, 73) + gh_sb(mem + 33792, 12, 85) + gh_sb(mem + 33792, 13, 122) + gh_sb(mem + 33792, 14, 73) + gh_sb(mem + 33792, 15, 49) + gh_sb(mem + 33792, 16, 78) + gh_sb(mem + 33792, 17, 105) + gh_sb(mem + 33792, 18, 73) + gh_sb(mem + 33792, 19, 115) + gh_sb(mem + 33792, 20, 73) + gh_sb(mem + 33792, 21, 110) + gh_sb(mem + 33792, 22, 82) + gh_sb(mem + 33792, 23, 53) + gh_sb(mem + 33792, 24, 99) + gh_sb(mem + 33792, 25, 67) + gh_sb(mem + 33792, 26, 73) + gh_sb(mem + 33792, 27, 54) + gh_sb(mem + 33792, 28, 73) + gh_sb(mem + 33792, 29, 107) + gh_sb(mem + 33792, 30, 112) + gh_sb(mem + 33792, 31, 88) + gh_sb(mem + 33792, 32, 86) + gh_sb(mem + 33792, 33, 67) + gh_sb(mem + 33792, 34, 74) + gh_sb(mem + 33792, 35, 57) + gh_sb(mem + 33792, 36, 46) + gh_sb(mem + 33792, 37, 101) + gh_sb(mem + 33792, 38, 121) + gh_sb(mem + 33792, 39, 74) + gh_sb(mem + 33792, 40, 108) + gh_sb(mem + 33792, 41, 101) + gh_sb(mem + 33792, 42, 72) + gh_sb(mem + 33792, 43, 65) + gh_sb(mem + 33792, 44, 105) + gh_sb(mem + 33792, 45, 79) + gh_sb(mem + 33792, 46, 106) + gh_sb(mem + 33792, 47, 107) + gh_sb(mem + 33792, 48, 53) + gh_sb(mem + 33792, 49, 79) + gh_sb(mem + 33792, 50, 84) + gh_sb(mem + 33792, 51, 107) + gh_sb(mem + 33792, 52, 115) + gh_sb(mem + 33792, 53, 73) + gh_sb(mem + 33792, 54, 109) + gh_sb(mem + 33792, 55, 86) + gh_sb(mem + 33792, 56, 52) + gh_sb(mem + 33792, 57, 99) + gh_sb(mem + 33792, 58, 67) + gh_sb(mem + 33792, 59, 73) + gh_sb(mem + 33792, 60, 54) + gh_sb(mem + 33792, 61, 77) + gh_sb(mem + 33792, 62, 84) + gh_sb(mem + 33792, 63, 85) + gh_sb(mem + 33792, 64, 119) + gh_sb(mem + 33792, 65, 77) + gh_sb(mem + 33792, 66, 72) + gh_sb(mem + 33792, 67, 48) + gh_sb(mem + 33792, 68, 46) + gh_sb(mem + 33792, 69, 78) + gh_sb(mem + 33792, 70, 116) + gh_sb(mem + 33792, 71, 56) + gh_sb(mem + 33792, 72, 51) + gh_sb(mem + 33792, 73, 77) + gh_sb(mem + 33792, 74, 103) + gh_sb(mem + 33792, 75, 51) + gh_sb(mem + 33792, 76, 81) + gh_sb(mem + 33792, 77, 120) + gh_sb(mem + 33792, 78, 57) + gh_sb(mem + 33792, 79, 80) + gh_sb(mem + 33792, 80, 102) + gh_sb(mem + 33792, 81, 120) + gh_sb(mem + 33792, 82, 53) + gh_sb(mem + 33792, 83, 67) + gh_sb(mem + 33792, 84, 105) + gh_sb(mem + 33792, 85, 120) + gh_sb(mem + 33792, 86, 119) + gh_sb(mem + 33792, 87, 98) + gh_sb(mem + 33792, 88, 74) + gh_sb(mem + 33792, 89, 48) + gh_sb(mem + 33792, 90, 97) + gh_sb(mem + 33792, 91, 56) + gh_sb(mem + 33792, 92, 83) + gh_sb(mem + 33792, 93, 121) + gh_sb(mem + 33792, 94, 105) + gh_sb(mem + 33792, 95, 109) + gh_sb(mem + 33792, 96, 102) + gh_sb(mem + 33792, 97, 119) + gh_sb(mem + 33792, 98, 88) + gh_sb(mem + 33792, 99, 97) + gh_sb(mem + 33792, 100, 121) + gh_sb(mem + 33792, 101, 50) + gh_sb(mem + 33792, 102, 56) + gh_sb(mem + 33792, 103, 56) + gh_sb(mem + 33792, 104, 56) + gh_sb(mem + 33792, 105, 83) + gh_sb(mem + 33792, 106, 110) + gh_sb(mem + 33792, 107, 119) + gh_sb(mem + 33792, 108, 103) + gh_sb(mem + 33792, 109, 113) + gh_sb(mem + 33792, 110, 103) + gh_sb(mem + 33792, 111, 85) in
+let t29c = gh_verify_jwt_hs256_at(mem + 33792 + (_j4 & 0), 112, mem + 41472, 18, 1500, mem) == 0 ? 1 : 0 in
+let t29 = (t29a == 1 && t29b == 1 && t29c == 1) ? 1 : 0 in
+let _iz = gh_zero(mem + 48128, 6144) + buf_set_u64(mem + 47424, 16, 0) in
+let _ik = gh_sb(mem + 47296, 0, 105) + gh_sb(mem + 47296, 1, 107) + gh_sb(mem + 47296, 2, 45) + gh_sb(mem + 47296, 3, 49) + gh_sb(mem + 47296, 4, 51) + gh_sb(mem + 47296, 5, 57) + gh_sb(mem + 47296, 6, 51) + gh_sb(mem + 47296, 7, 56) + gh_sb(mem + 47296, 8, 48) in
+let _ip = gh_sb(mem + 32000, 0, 47) + gh_sb(mem + 32000, 1, 97) + gh_sb(mem + 32000, 2, 112) + gh_sb(mem + 32000, 3, 105) + gh_sb(mem + 32000, 4, 47) + gh_sb(mem + 32000, 5, 118) + gh_sb(mem + 32000, 6, 49) + gh_sb(mem + 32000, 7, 47) + gh_sb(mem + 32000, 8, 97) + gh_sb(mem + 32000, 9, 105) + gh_sb(mem + 32000, 10, 47) + gh_sb(mem + 32000, 11, 114) + gh_sb(mem + 32000, 12, 117) + gh_sb(mem + 32000, 13, 110) in
+let ph30 = gh_idem_compute(mem + 47296 + ((_iz + _ik) & 0), 9, 2, mem + 32000 + (_ip & 0), 14, mem) in
+let miss30 = gh_idem_lookup(mem + 47808, 2, ph30, 1500, mem) in
+let _st30 = gh_idem_store(2, ph30, 200, 1500, mem) in
+let hit30 = gh_idem_lookup(mem + 47808, 2, ph30, 1505 + (_st30 & 0), mem) in
+let cfl30 = gh_idem_lookup(mem + 47808, 3, ph30, 1505, mem) in
+let ttl30 = gh_idem_lookup(mem + 47808, 2, ph30, 1900, mem) in
+let t30 = (miss30 == 0 && hit30 == 200 && cfl30 == 409 && ttl30 == 0) ? 1 : 0 in
+let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + ((_h + _mu + _mz + _mt) & 0) in
+ok == 30 ? 0 : (10 + ok);
 /// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
 acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
@@ -1015,7 +1277,7 @@ let r = iterate(gh_cstr_len_s, 128, (0 - 1), p) in
 r < 0 ? 0 : r;
 
 /// Initializes gateway memory, runs self-test or CLI flags, and starts the HTTP server.
-effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc, clock_gettime)
 /// CLI entry point starting the slteshka gateway HTTP server.
 fn main() -> int =
 let mem = sys_mmap_rw(131072) in
@@ -1025,7 +1287,7 @@ let sec = mem + 41472 in
 let argc = cli_argc() in
 (argc >= 2 && (buf_byte(cli_argv_ptr(1), 0) == 45 && buf_byte(cli_argv_ptr(1), 1) == 45 && buf_byte(cli_argv_ptr(1), 2) == 115 && buf_byte(cli_argv_ptr(1), 3) == 101 && buf_byte(cli_argv_ptr(1), 4) == 108 && buf_byte(cli_argv_ptr(1), 5) == 102 && buf_byte(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
 let rc = gh_selftest(mem) in
-let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=26\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
+let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=30\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
 sys_exit(rc + (_w & 0))
 ) : (
 let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
