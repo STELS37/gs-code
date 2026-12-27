@@ -392,13 +392,13 @@ fn run_selftest(st:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 /// gs_target_router: is check file (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;.
-fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;
-/// gs_target_router: is check cap (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;.
-fn is_check_cap(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
-/// gs_target_router: is check projects (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;.
-fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;
-/// gs_target_router: is check (p) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;.
-fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;
+fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 45 && ub(p, 6) == 102 && ub(p, 7) == 105 && ub(p, 8) == 108 && ub(p, 9) == 101 && ub(p, 10) == 0 ? 1 : 0;
+/// gs_target_router: is check cap (p) -> int = exact match check-cap.
+fn is_check_cap(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 45 && ub(p, 6) == 99 && ub(p, 7) == 97 && ub(p, 8) == 112 && ub(p, 9) == 0 ? 1 : 0;
+/// gs_target_router: is check projects (p) -> int = exact match check-projects.
+fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 45 && ub(p, 6) == 112 && ub(p, 7) == 114 && ub(p, 8) == 111 && ub(p, 9) == 106 && ub(p, 10) == 101 && ub(p, 11) == 99 && ub(p, 12) == 116 && ub(p, 13) == 115 && ub(p, 14) == 0 ? 1 : 0;
+/// gs_target_router: is check (p) -> int = exact match check.
+fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 0 ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
 /// gs_target_router: main (argc_dummy) -> int =.
