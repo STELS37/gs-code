@@ -258,8 +258,9 @@ effect(mmap, write) fn gp_compact_bit_step(acc:int, bit:int, cctx:int) -> int =
     let noff = off + wlen in
     noff >= 59000 ? (
       let wr = sys_write(tfd, out, noff) in
+      let we = wr == noff ? 0 : gp_put_u64_le(cctx, 64, 1) in
       let z = gp_put_u64_le(cctx, 32, 0) in
-      (acc + 1) + ((wr + z) & 0)
+      (acc + 1) + ((wr + we + z) & 0)
     ) : (
       (acc + 1) + (gp_put_u64_le(cctx, 32, noff) & 0)
     )
@@ -288,17 +289,26 @@ effect(mmap, fs_rw, read, write, close, rename) fn gp_compact_wal(sctx:int, out:
     let c = (gp_put_u64_le(cctx,0,tfd) + gp_put_u64_le(cctx,8,out) +
              gp_put_u64_le(cctx,16,tmp) + gp_put_u64_le(cctx,24,dctx) +
              gp_put_u64_le(cctx,32,0) + gp_put_u64_le(cctx,40,0) +
-             gp_put_u64_le(cctx,48,0) + gp_put_u64_le(cctx,56,bmap)) & 0 in
+             gp_put_u64_le(cctx,48,0) + gp_put_u64_le(cctx,56,bmap) +
+             gp_put_u64_le(cctx,64,0)) & 0 in
     let cnt = iterate(gp_compact_byte_step, 32768, 0, cctx + c) in
+    let werr = gp_get_u64_le(cctx, 64) in
     let rem = gp_get_u64_le(cctx, 32) in
-    let fw = rem > 0 ? sys_write(tfd, out, rem) : 0 in
-    let fs = sys_fsync(tfd) in
-    let cl = sys_close(tfd) in
-    let rn = sys_rename(wal_tmp, wal_path) in
-    let c_old = sys_close(old_wfd) in
-    let nwfd = sys_openat(0 - 100, wal_path, 656449, 384) in
-    let upd = gp_put_u64_le(sctx, 16, nwfd) + gp_put_u64_le(sctx, 112, gp_get_u64_le(sctx, 112) + 1) in
-    cnt + ((fw + fs + cl + rn + c_old + upd) & 0)
+    let fw = (werr == 0 && rem > 0) ? sys_write(tfd, out, rem) : 0 in
+    let bad_w = (werr != 0 || (rem > 0 && fw != rem)) ? 1 : 0 in
+    bad_w != 0 ? (
+      let cl = sys_close(tfd) in
+      let ut = sys_unlinkat(0 - 100, wal_tmp, 0) in
+      (0 - 1) + ((cl + ut) & 0)
+    ) : (
+      let fs = sys_fsync(tfd) in
+      let cl = sys_close(tfd) in
+      let rn = sys_rename(wal_tmp, wal_path) in
+      let c_old = sys_close(old_wfd) in
+      let nwfd = sys_openat(0 - 100, wal_path, 656449, 384) in
+      let upd = gp_put_u64_le(sctx, 16, nwfd) + gp_put_u64_le(sctx, 112, gp_get_u64_le(sctx, 112) + 1) in
+      cnt + ((fw + fs + cl + rn + c_old + upd) & 0)
+    )
   );
 
 /// Processes one byte of a WAL replay chunk to extract committed TX sequences.
@@ -420,21 +430,29 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
               ) : (
                 let is_dup = gp_seen_get(bmap, pseq) == 1 ? 1 : 0 in
                 let wr_wal = is_dup == 1 ? 0 : (
-                  let mk = gp_seen_set(bmap, pseq) in
-                  let ucnt = gp_get_u64_le(sctx, 88) + 1 in
-                  let us = gp_put_u64_le(sctx, 88, ucnt) in
                   let ww = sys_write(wfd, req_buf, rn) in
-                  let fs = sys_fsync(wfd) in
-                  let ac = (ucnt >= gp_get_u64_le(sctx, 120) && gp_get_u64_le(sctx, 112) == 0) ?
-                           gp_compact_wal(sctx, gp_get_u64_le(sctx, 128), gp_get_u64_le(sctx, 136)) : 0 in
-                  (mk + us + ww + fs + ac) & 0
+                  ww != rn ? (0 - 1) : (
+                    let mk = gp_seen_set(bmap, pseq) in
+                    let ucnt = gp_get_u64_le(sctx, 88) + 1 in
+                    let us = gp_put_u64_le(sctx, 88, ucnt) in
+                    let fs = sys_fsync(wfd) in
+                    let ac = (ucnt >= gp_get_u64_le(sctx, 120) && gp_get_u64_le(sctx, 112) == 0) ?
+                             gp_compact_wal(sctx, gp_get_u64_le(sctx, 128), gp_get_u64_le(sctx, 136)) : 0 in
+                    (mk + us + ww + fs + ac) & 0
+                  )
                 ) in
-                let seq = gp_get_u64_le(sctx, 64) + 1 in
-                let sqw = gp_put_u64_le(sctx, 64, seq) in
-                let rlen = gp_fmt_reply(rep_buf, is_dup, pseq, num_tmp, aux_ctx) in
-                let wr = gp_write_all(aux_ctx, cfd, rep_buf, rlen) in
-                let cc = sys_close(cfd) in
-                (wr_wal + sqw + wr + cc) & 0
+                wr_wal < 0 ? (
+                  let cc = sys_close(cfd) in
+                  let sf = gp_put_u64_le(sctx, 72, 1) in
+                  1 + ((cc + sf) & 0)
+                ) : (
+                  let seq = gp_get_u64_le(sctx, 64) + 1 in
+                  let sqw = gp_put_u64_le(sctx, 64, seq) in
+                  let rlen = gp_fmt_reply(rep_buf, is_dup, pseq, num_tmp, aux_ctx) in
+                  let wr = gp_write_all(aux_ctx, cfd, rep_buf, rlen) in
+                  let cc = sys_close(cfd) in
+                  (wr_wal + sqw + wr + cc) & 0
+                )
               )
             )
           )
@@ -538,6 +556,34 @@ effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(b
   let _w = ok == 1 ? sys_write(1, "GSD_MAIN_FENCE_SELFTEST:PASS\n", 29) : sys_write(2, "GSD_MAIN_FENCE_SELFTEST:FAIL\n", 29) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
+/// Checks exact NUL-terminated "--wal-selftest" flag on argv[1] when argc==2.
+effect(mmap) fn gp_is_wal_selftest(p:int) -> int =
+  (cli_argc() == 2 && p != 0 &&
+   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 97 &&
+   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 101 &&
+   buf_byte(p, 8) == 108 && buf_byte(p, 9) == 102 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 &&
+   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 116 && buf_byte(p, 14) == 0) ? 1 : 0;
+
+/// Tests truncated-WAL replay truncation (total_b > last_nl) on TX:<seq>:<payload> lines.
+effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_wal_selftest(pbuf:int, buf:int, bmap:int, rctx:int, aux_ctx:int) -> int =
+  let _pp = (buf_set_u64(pbuf, 0, 8315666018247472175) + buf_set_u64(pbuf, 8, 8601715212186115940) + buf_set_u64(pbuf, 16, 7886979925119298657) + buf_set_byte(pbuf, 24, 112) + buf_set_byte(pbuf, 25, 0)) & 0 in
+  let fd0 = sys_openat(0 - 100, pbuf + _pp, 131649, 384) in
+  fd0 < 0 ? (let _w = sys_write(2, "GSD_MAIN_WAL_SELFTEST:FAIL\n", 27) in 1 + (_w & 0)) : (
+    let ww = sys_write(fd0, "TX:1:a\nTX:2:b\nTX:3:", 19) in
+    let _c0 = sys_close(fd0) in
+    let _fl = (buf_set_u64(rctx, 128, 1) + buf_set_u64(rctx, 136, 1000) + buf_set_u64(rctx, 144, 1) + buf_set_u64(rctx, 152, 2000)) & 0 in
+    let seen = gp_replay_wal(pbuf, buf, bmap, rctx + _fl, aux_ctx) in
+    let last_nl = gp_get_u64_le(rctx, 64) in
+    let total_b = gp_get_u64_le(rctx, 72) in
+    let fd1 = sys_openat(0 - 100, pbuf, 655360, 0) in
+    let rlen = fd1 < 0 ? (0 - 1) : sys_read(fd1, buf, 64) in
+    let _c1 = fd1 < 0 ? 0 : sys_close(fd1) in
+    let _ul = sys_unlinkat(0 - 100, pbuf, 0) in
+    let ok = (ww == 19 && seen == 2 && last_nl == 14 && total_b == 19 && rlen == 14) ? 1 : 0 in
+    let _w = ok == 1 ? sys_write(1, "GSD_MAIN_WAL_SELFTEST:PASS\n", 27) : sys_write(2, "GSD_MAIN_WAL_SELFTEST:FAIL\n", 27) in
+    ok == 1 ? (0 + ((_c0 + _c1 + _ul + _w) & 0)) : (1 + ((_c0 + _c1 + _ul + _w) & 0))
+  );
+
 /// Entry point for gsd_main parsing CLI flags, replaying WAL, opening socket, and running epoll loop.
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename, time, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(131072) in
@@ -562,6 +608,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename,
     let replay_buf = mem + 57344 in
 
     gp_is_fence_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(gp_fence_selftest(replay_buf, bmap, rctx, aux_ctx)) :
+    gp_is_wal_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(gp_wal_selftest(wal_path, replay_buf, bmap, rctx, aux_ctx)) :
     let wc = gp_write_cmdline_path(path_cmd) in
     let cfd = sys_openat(0 - 100, path_cmd, 655360, 0) in
     cfd < 0 ? sys_exit(11 + (wc & 0)) : (

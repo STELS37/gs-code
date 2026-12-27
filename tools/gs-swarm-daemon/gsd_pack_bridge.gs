@@ -931,7 +931,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
         ofd < 0 ? 1 : (
           let wr = sys_write(ofd, b + 23301100, 48) in
           let _oc = sys_close(ofd) in
-          wr != 48 ? 1 : (
+          pb_write_exact_ok(wr, 48) == 0 ? 1 : (
             let _em = pb_pqc_emit_json(b + (_oc & 0), 0, plen, 1) in
             0 + (_em & 0))))));
 
@@ -1402,7 +1402,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int
         ofd < 0 ? 1 : (
           let wr = sys_write(ofd, b + 23350000, 5277) in
           let _oc = sys_close(ofd) in
-          wr != 5277 ? 1 : (
+          pb_write_exact_ok(wr, 5277) == 0 ? 1 : (
             let _em = pb_md_emit_json(b + (_oc & 0), 0, plen, 1) in
             0 + (_em & 0))))));
 
@@ -1480,6 +1480,36 @@ effect(mmap, write, proc, exit_group) fn pb_cmd_fence_selftest(b:int) -> int =
   let _w = ok == 1 ? sys_write(1, "PB_FENCE_SELFTEST:PASS\n", 23) : sys_write(2, "PB_FENCE_SELFTEST:FAIL\n", 23) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
+/// Materializes NUL-terminated "--write-selftest" at arena offset off.
+effect(mmap) fn pb_wstr_write_selftest(b:int, off:int) -> int =
+  let p = pb_app_c(b, off, 0, 45) in
+  let p = pb_app_c(b, off, p, 45) in
+  let p = pb_app_c(b, off, p, 119) in
+  let p = pb_app_c(b, off, p, 114) in
+  let p = pb_app_c(b, off, p, 105) in
+  let p = pb_app_c(b, off, p, 116) in
+  let p = pb_app_c(b, off, p, 101) in
+  let p = pb_app_c(b, off, p, 45) in
+  let p = pb_app_c(b, off, p, 115) in
+  let p = pb_app_c(b, off, p, 101) in
+  let p = pb_app_c(b, off, p, 108) in
+  let p = pb_app_c(b, off, p, 102) in
+  let p = pb_app_c(b, off, p, 116) in
+  let p = pb_app_c(b, off, p, 101) in
+  let p = pb_app_c(b, off, p, 115) in
+  let p = pb_app_c(b, off, p, 116) in
+  pb_app_c(b, off, p, 0);
+
+/// Returns 1 when a write syscall transferred the exact expected byte count.
+effect() fn pb_write_exact_ok(wr:int, want:int) -> int = wr == want ? 1 : 0;
+
+/// Runs read-only exact-write (48 B / 5277 B) negative checks.
+effect(mmap, write) fn pb_cmd_write_selftest(b:int) -> int =
+  let ok = (pb_write_exact_ok(48, 48) == 1 && pb_write_exact_ok(47, 48) == 0 && pb_write_exact_ok(0 - 1, 48) == 0 &&
+            pb_write_exact_ok(5277, 5277) == 1 && pb_write_exact_ok(5276, 5277) == 0 && pb_write_exact_ok(0 - 1, 5277) == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "PB_WRITE_SELFTEST:PASS\n", 23) : sys_write(2, "PB_WRITE_SELFTEST:FAIL\n", 23) in
+  ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
+
 /// Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(33554432) in
@@ -1503,9 +1533,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let _s7 = pb_md_wstr_sign(b0, 23340600) in
     let _s8 = pb_md_wstr_verify(b0, 23340700) in
     let _s9 = pb_wstr_fence_selftest(b0, 23340800) in
-    let b1 = b0 + ((_s5 + _s6 + _s7 + _s8 + _s9) & 0) in
+    let _s10 = pb_wstr_write_selftest(b0, 23340900) in
+    let b1 = b0 + ((_s5 + _s6 + _s7 + _s8 + _s9 + _s10) & 0) in
     pb_streq(b1, 24576, 23340000) != 0 ? pb_cmd_sign_pack(b1) : (
     pb_streq(b1, 24576, 23340100) != 0 ? pb_cmd_verify_pack_pqc(b1) : (
     pb_streq(b1, 24576, 23340600) != 0 ? pb_cmd_sign_pack_mldsa(b1) : (
     pb_streq(b1, 24576, 23340700) != 0 ? pb_cmd_verify_pack_mldsa(b1) : (
-    (argc == 2 && pb_streq(b1, 24576, 23340800) != 0) ? pb_cmd_fence_selftest(b1) : 2))))))))));
+    (argc == 2 && pb_streq(b1, 24576, 23340800) != 0) ? pb_cmd_fence_selftest(b1) : (
+    (argc == 2 && pb_streq(b1, 24576, 23340900) != 0) ? pb_cmd_write_selftest(b1) : 2)))))))))));
