@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // DE3-MCP-AND-FS-INDEX-NATIVE-FASTPATH (salts=134861..134880)
 // Pure-GS zero-libc replacement for mcp-webagents-background-gc.service bash launcher.
 // Eliminates bash + readlink + basename + systemctl show (D-Bus) + dirname per 15s tick.
@@ -30,76 +31,21 @@ effect(mmap) fn bg_put_u64(p:int, off:int, v:int) -> int =
 effect(mmap, write) fn bg_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? bg_write(fd, p, n) : 0 in (_w & 0);
 
-effect(mmap) fn bg_strlen_step(ctx:int, i:int) -> int =
-  let done = buf_u64(ctx, 8) in
-  done != 0 ? ctx :
-  (let p = buf_u64(ctx, 0) in
-   let c = bg_cb(p, i) in
-   c == 0 ?
-     (let _0 = bg_put_u64(ctx, 8, 1) in
-      let _1 = bg_put_u64(ctx, 16, i) in
-      ctx + ((_0 + _1) & 0)) :
-     ctx);
+effect(mmap)
+/// Bounded C-string length capped at 1024 via std/slice.gs.
+fn bg_strlen(p:int, ctx:int) -> int = bslice_cstr_len(p, 1024);
 
-effect(mmap) fn bg_strlen(p:int, ctx:int) -> int =
-  let _0 = bg_put_u64(ctx, 0, p) in
-  let _1 = bg_put_u64(ctx, 8, 0) in
-  let _2 = bg_put_u64(ctx, 16, 1024) in
-  let c1 = iterate(bg_strlen_step, 1024, ctx + ((_0 + _1 + _2) & 0)) in
-  buf_u64(c1, 16);
+effect(mmap)
+/// Bounded C-string equality capped at 512 via std/slice.gs.
+fn bg_streq(a:int, b:int, ctx:int) -> int = (a == 0 || b == 0) ? 0 : bslice_cstr_eq(a, b, 512);
 
-effect(mmap) fn bg_streq_step(ctx:int, i:int) -> int =
-  let eq = buf_u64(ctx, 16) in
-  eq != 1 ? ctx :
-  (let a = buf_u64(ctx, 0) in
-   let b = buf_u64(ctx, 8) in
-   let ca = bg_cb(a, i) in
-   let cb = bg_cb(b, i) in
-   ca != cb ? (let _z = bg_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bg_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
-   ctx);
+effect(mmap)
+/// Prefix comparison of n bytes via std/slice.gs.
+fn bg_prefix_eq(a:int, b:int, n:int, ctx:int) -> int = n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
-effect(mmap) fn bg_streq(a:int, b:int, ctx:int) -> int =
-  (a == 0 || b == 0) ? 0 :
-  (let _0 = bg_put_u64(ctx, 0, a) in
-   let _1 = bg_put_u64(ctx, 8, b) in
-   let _2 = bg_put_u64(ctx, 16, 1) in
-   let c1 = iterate(bg_streq_step, 512, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = buf_u64(c1, 16) in
-   (r == 2 || r == 1) ? 1 : 0);
-
-effect(mmap) fn bg_prefix_eq_step(ctx:int, i:int) -> int =
-  let eq = buf_u64(ctx, 24) in
-  eq != 1 ? ctx :
-  (let a = buf_u64(ctx, 0) in
-   let b = buf_u64(ctx, 8) in
-   let n = buf_u64(ctx, 16) in
-   i >= n ? (let _z = bg_put_u64(ctx, 24, 2) in ctx + (_z & 0)) :
-   (bg_cb(a, i) != bg_cb(b, i) ? (let _z = bg_put_u64(ctx, 24, 0) in ctx + (_z & 0)) : ctx));
-
-effect(mmap) fn bg_prefix_eq(a:int, b:int, n:int, ctx:int) -> int =
-  let _0 = bg_put_u64(ctx, 0, a) in
-  let _1 = bg_put_u64(ctx, 8, b) in
-  let _2 = bg_put_u64(ctx, 16, n) in
-  let _3 = bg_put_u64(ctx, 24, 1) in
-  let c1 = iterate(bg_prefix_eq_step, 512, ctx + ((_0 + _1 + _2 + _3) & 0)) in
-  let r = buf_u64(c1, 24) in
-  (r == 2 || r == 1) ? 1 : 0;
-
-effect(mmap) fn bg_copy_step(ctx:int, i:int) -> int =
-  let n = buf_u64(ctx, 16) in
-  i >= n ? ctx :
-  (let dst = buf_u64(ctx, 0) in
-   let src = buf_u64(ctx, 8) in
-   let _w = bg_put(dst, i, bg_cb(src, i)) in
-   ctx + (_w & 0));
-
-effect(mmap) fn bg_copy_n(dst:int, src:int, n:int, ctx:int) -> int =
-  let _0 = bg_put_u64(ctx, 0, dst) in
-  let _1 = bg_put_u64(ctx, 8, src) in
-  let _2 = bg_put_u64(ctx, 16, n) in
-  let _c = iterate(bg_copy_step, 512, ctx + ((_0 + _1 + _2) & 0)) in
-  n;
+effect(mmap)
+/// Copy n bytes from src to dst via std/slice.gs.
+fn bg_copy_n(dst:int, src:int, n:int, ctx:int) -> int = n <= 0 ? n : (let u = bslice_copy_n(dst, 0, src, 0, n) in n + (u & 0));
 
 effect(mmap) fn bg_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;

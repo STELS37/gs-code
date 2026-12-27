@@ -17,33 +17,17 @@ import "std/slice.gs"
 //   +24576 prev_dir, +28672 cur_commit, +32768 det2_path, +36864 state_buf
 //   +65536 mbuf, +131072 rbuf
 
-effect(mmap) fn bot_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc != 4096 ? acc : (buf_byte(p, i) == 0 ? i : 4096);
+effect(mmap)
+/// Bounded C-string length capped at 4096 via std/slice.gs.
+fn bot_cstr_len(p:int) -> int = bslice_cstr_len(p, 4096);
 
-effect(mmap) fn bot_cstr_len(p:int) -> int =
-  iterate(bot_cstr_len_step, 4096, 4096, p);
+effect(mmap)
+/// Copy len bytes from src to dst via std/slice.gs.
+fn bot_copy(b:int, dst:int, src:int, len:int) -> int = len <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, len) & 0);
 
-effect(mmap) fn bot_copy_step(acc:int, i:int, b:int) -> int =
-  let dst = rd_u64_le(b, 0) in
-  let src = rd_u64_le(b, 8) in
-  let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
-  acc + (_w & 0);
-
-effect(mmap) fn bot_copy(b:int, dst:int, src:int, len:int) -> int =
-  len <= 0 ? 0 :
-  let _u = wr_u64_le(b, 0, dst) + wr_u64_le(b, 8, src) in
-  iterate(bot_copy_step, len + (_u & 0), 0, b);
-
-effect(mmap) fn bot_eq_step(acc:int, i:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let p1 = rd_u64_le(b, 0) in
-  let p2 = rd_u64_le(b, 8) in
-  buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0;
-
-effect(mmap) fn bot_eq(b:int, p1:int, p2:int, len:int) -> int =
-  len <= 0 ? 1 :
-  let _u = wr_u64_le(b, 0, p1) + wr_u64_le(b, 8, p2) in
-  iterate(bot_eq_step, len + (_u & 0), 1, b);
+effect(mmap)
+/// Compare len bytes at p1 and p2 via std/slice.gs.
+fn bot_eq(b:int, p1:int, p2:int, len:int) -> int = len <= 0 ? 1 : (bslice_cmp_n(p1, 0, p2, 0, len) == 0 ? 1 : 0);
 
 effect(fs_rw, mmap) fn bot_emit_dyn(fd:int, s:int) -> int =
   sys_write(fd, s, bot_cstr_len(s));
