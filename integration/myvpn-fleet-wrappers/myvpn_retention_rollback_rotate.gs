@@ -812,7 +812,8 @@ effect(mmap) fn mr_dent_step(ctx:int, i:int) -> int =
     is_canary == 1 ? (let _a = mr_set_add_pre(rr_r64(ctx, 24), name, 0, nlen, rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) :
       ((nlen > 20 && mr_eq_pre(rr_r64(ctx, 56), name, nlen - 5, ejson, 0, 5) == 1 &&
         mr_matches_abi_prefix(rr_r64(ctx, 32), name, nlen, rr_r64(ctx, 56)) == 1) ?
-          (let _b = mr_set_add_pre(rr_r64(ctx, 24), name, 0, nlen, rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) : ctx)));
+          // Python protect_release_dependencies() adds abi_manifest's target .apk refs, not the .json filename itself.
+          ctx : ctx)));
 /// Execute one iteration step for mr scan batch.
 effect(read, mmap) fn mr_scan_batch_step(ctx:int, i:int) -> int =
   rr_r64(ctx, 104) != 0 ? ctx :
