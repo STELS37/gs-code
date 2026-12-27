@@ -25,19 +25,19 @@ effect(mmap) fn mr_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mr_is_selftest(b:int) -> int =
-  (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 115 && mr_ub(b, 3) == 101 && mr_ub(b, 4) == 108 && mr_ub(b, 5) == 102 && mr_ub(b, 6) == 116 && mr_ub(b, 7) == 101 && mr_ub(b, 8) == 115 && mr_ub(b, 9) == 116 && mr_ub(b, 10) == 0) ? 1 : 0;
+  (mr_r64(b, 0) == 7310580710873705773 && mr_r64(b, 3) == 32777976880196709) ? 1 : 0;
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mr_is_dry_run(b:int) -> int =
-  (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 100 && mr_ub(b, 3) == 114 && mr_ub(b, 4) == 121 && mr_ub(b, 5) == 45 && mr_ub(b, 6) == 114 && mr_ub(b, 7) == 117 && mr_ub(b, 8) == 110 && mr_ub(b, 9) == 0) ? 1 : 0;
+  (mr_r64(b, 0) == 8462876649416043821 && mr_r64(b, 2) == 31091380687827556) ? 1 : 0;
 /// Checks whether a CLI argument matches --instance.
 effect(mmap) fn mr_is_instance(b:int) -> int =
-  (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 105 && mr_ub(b, 3) == 110 && mr_ub(b, 4) == 115 && mr_ub(b, 5) == 116 && mr_ub(b, 6) == 97 && mr_ub(b, 7) == 110 && mr_ub(b, 8) == 99 && mr_ub(b, 9) == 101 && mr_ub(b, 10) == 0) ? 1 : 0;
+  (mr_r64(b, 0) == 7953766456035454253 && mr_r64(b, 3) == 28538298380350318) ? 1 : 0;
 /// Checks whether a CLI argument specifies a required option.
 effect(mmap) fn mr_is_req_opt(b:int) -> int =
-  (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 114 && mr_ub(b, 3) == 101 && mr_ub(b, 4) == 113 && mr_ub(b, 5) == 117 && mr_ub(b, 6) == 105 && mr_ub(b, 7) == 114 && mr_ub(b, 8) == 101 && mr_ub(b, 9) == 45 && mr_ub(b, 10) == 111 && mr_ub(b, 11) == 112 && mr_ub(b, 12) == 116 && mr_ub(b, 13) == 0) ? 1 : 0;
+  (mr_r64(b, 0) == 8244249722772139309 && mr_r64(b, 6) == 32774720103740009) ? 1 : 0;
 /// Checks whether a CLI argument specifies a skippable option.
 effect(mmap) fn mr_is_skip_opt(b:int) -> int =
-  (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 115 && mr_ub(b, 3) == 107 && mr_ub(b, 4) == 105 && mr_ub(b, 5) == 112 && mr_ub(b, 6) == 45 && mr_ub(b, 7) == 111 && mr_ub(b, 8) == 112 && mr_ub(b, 9) == 116 && mr_ub(b, 10) == 0) ? 1 : 0;
+  (mr_r64(b, 0) == 8011182910238567725 && mr_r64(b, 3) == 32774720104458603) ? 1 : 0;
 
 /// Populates the buffer with the default recovery root path.
 effect(mmap) fn mr_fill_def_root(b:int) -> int =
@@ -104,7 +104,7 @@ effect(mmap) fn mr_fill_py_path(b:int) -> int =
 
 /// Matches the 'attempts' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_attempts_at(b:int, pos:int) -> int =
-  (mr_ub(b, pos + 0) == 34 && mr_ub(b, pos + 1) == 97 && mr_ub(b, pos + 2) == 116 && mr_ub(b, pos + 3) == 116 && mr_ub(b, pos + 4) == 101 && mr_ub(b, pos + 5) == 109 && mr_ub(b, pos + 6) == 112 && mr_ub(b, pos + 7) == 116 && mr_ub(b, pos + 8) == 115 && mr_ub(b, pos + 9) == 34) ? 1 : 0;
+  (mr_r64(b, pos + 0) == 8390326388304142626 && mr_r64(b, pos + 2) == 2482455845831799924) ? 1 : 0;
 
 /// Advances the scan looking for the 'attempts' JSON key.
 effect(mmap) fn mr_has_attempts_step(acc:int, k:int, b:int) -> int =
@@ -115,7 +115,7 @@ effect(mmap) fn mr_has_attempts(b:int, n:int) -> int =
   n < 10 ? 0 : iterate(mr_has_attempts_step, n - 9, 0, b);
 /// Matches the 'version' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_version_at(b:int, pos:int) -> int =
-  (mr_ub(b, pos + 0) == 34 && mr_ub(b, pos + 1) == 118 && mr_ub(b, pos + 2) == 101 && mr_ub(b, pos + 3) == 114 && mr_ub(b, pos + 4) == 115 && mr_ub(b, pos + 5) == 105 && mr_ub(b, pos + 6) == 111 && mr_ub(b, pos + 7) == 110 && mr_ub(b, pos + 8) == 34) ? 1 : 0;
+  (mr_r64(b, pos + 0) == 7957695011148363298 && mr_r64(b, pos + 1) == 2481042943426848118) ? 1 : 0;
 
 /// Advances the scan looking for the 'version' JSON key.
 effect(mmap) fn mr_has_version_step(acc:int, k:int, b:int) -> int =

@@ -33,35 +33,35 @@ effect(mmap) fn mh_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mh_is_selftest(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 108 && mh_ub(b, 5) == 102 && mh_ub(b, 6) == 116 && mh_ub(b, 7) == 101 && mh_ub(b, 8) == 115 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7310580710873705773 && mh_r64(b, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mh_is_dry_run(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 100 && mh_ub(b, 3) == 114 && mh_ub(b, 4) == 121 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 114 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 110 && mh_ub(b, 9) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8462876649416043821 && mh_r64(b, 2) == 31091380687827556) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --skill-maint.
 effect(mmap) fn mh_is_skill_maint(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 108 && mh_ub(b, 7) == 45 && mh_ub(b, 8) == 109 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 105 && mh_ub(b, 11) == 110 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 110 && mh_ub(b, 15) == 97 && mh_ub(b, 16) == 110 && mh_ub(b, 17) == 99 && mh_ub(b, 18) == 101 && mh_ub(b, 19) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 3273110229221584173 && mh_r64(b, 8) == 7020660419860193645 && mh_r64(b, 12) == 28538298379953524) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-promo.
 effect(mmap) fn mh_is_gc_promo(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 99 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 116 && mh_ub(b, 8) == 97 && mh_ub(b, 9) == 108 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 103 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8386093027732958509 && mh_r64(b, 8) == 8030604425866210401 && mh_r64(b, 11) == 31364047843634535) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-desktop.
 effect(mmap) fn mh_is_gc_desktop(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 107 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8315162433113500973 && mh_r64(b, 8) == 8030604426017207403 && mh_r64(b, 11) == 31364047843634544) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-root-hygiene.
 effect(mmap) fn mh_is_gc_root_hyg(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 111 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 104 && mh_ub(b, 11) == 121 && mh_ub(b, 12) == 103 && mh_ub(b, 13) == 105 && mh_ub(b, 14) == 101 && mh_ub(b, 15) == 110 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8029762199891684653 && mh_r64(b, 8) == 7954880209959267700 && mh_r64(b, 10) == 28550354486917480) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-recover.
 effect(mmap) fn mh_is_gc_rec(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 99 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 99 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 108 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7162256321669442861 && mh_r64(b, 7) == 28548172543324003) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-recover-full.
 effect(mmap) fn mh_is_gc_rec_full(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 99 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 99 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 108 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 45 && mh_ub(b, 15) == 102 && mh_ub(b, 16) == 117 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 108 && mh_ub(b, 19) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7162256321669442861 && mh_r64(b, 8) == 7362652482119626351 && mh_r64(b, 12) == 30518548965975404) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --root.
 effect(mmap) fn mh_is_root(b:int) -> int =
@@ -73,67 +73,67 @@ effect(mmap) fn mh_is_lock(b:int) -> int =
 
 /// Checks whether a CLI argument matches --gc-rd.
 effect(mmap) fn mh_is_gc_rd(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 111 && mh_ub(b, 10) == 114 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 100 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 105 && mh_ub(b, 16) == 108 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8315177826276289837 && mh_r64(b, 8) == 7598245667465752436 && mh_r64(b, 11) == 30518497631284581) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --mcp-ab.
 effect(mmap) fn mh_is_mcp_ab(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 112 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 104 && mh_ub(b, 10) == 45 && mh_ub(b, 11) == 98 && mh_ub(b, 12) == 97 && mh_ub(b, 13) == 99 && mh_ub(b, 14) == 107 && mh_ub(b, 15) == 117 && mh_ub(b, 16) == 112 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 103 && mh_ub(b, 19) == 117 && mh_ub(b, 20) == 97 && mh_ub(b, 21) == 114 && mh_ub(b, 22) == 100 && mh_ub(b, 23) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8458091535906188589 && mh_r64(b, 8) == 8460965594855729268 && mh_r64(b, 16) == 28273260578155888) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--logistics-runtime-sweeper".
 effect(mmap) fn mh_is_lrs(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 108 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 103 && mh_ub(b, 5) == 105 && mh_ub(b, 6) == 115 && mh_ub(b, 7) == 116 && mh_ub(b, 8) == 105 && mh_ub(b, 9) == 99 && mh_ub(b, 10) == 115 && mh_ub(b, 11) == 45 && mh_ub(b, 12) == 114 && mh_ub(b, 13) == 117 && mh_ub(b, 14) == 110 && mh_ub(b, 15) == 116 && mh_ub(b, 16) == 105 && mh_ub(b, 17) == 109 && mh_ub(b, 18) == 101 && mh_ub(b, 19) == 45 && mh_ub(b, 20) == 115 && mh_ub(b, 21) == 119 && mh_ub(b, 22) == 101 && mh_ub(b, 23) == 101 && mh_ub(b, 24) == 112 && mh_ub(b, 25) == 101 && mh_ub(b, 26) == 114 && mh_ub(b, 27) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8391166423693274413 && mh_r64(b, 8) == 8389772289087071081 && mh_r64(b, 16) == 7306377307045064041 && mh_r64(b, 20) == 32199680756905843) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--mcp-maint-preflight".
 effect(mmap) fn mh_is_mm(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 112 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 109 && mh_ub(b, 7) == 97 && mh_ub(b, 8) == 105 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 116 && mh_ub(b, 11) == 45 && mh_ub(b, 12) == 112 && mh_ub(b, 13) == 114 && mh_ub(b, 14) == 101 && mh_ub(b, 15) == 102 && mh_ub(b, 16) == 108 && mh_ub(b, 17) == 105 && mh_ub(b, 18) == 103 && mh_ub(b, 19) == 104 && mh_ub(b, 20) == 116 && mh_ub(b, 21) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7020317354868157741 && mh_r64(b, 8) == 7378429390640934505 && mh_r64(b, 14) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--mail-readiness-preflight".
 effect(mmap) fn mh_is_mrp(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 100 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 110 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 115 && mh_ub(b, 15) == 115 && mh_ub(b, 16) == 45 && mh_ub(b, 17) == 112 && mh_ub(b, 18) == 114 && mh_ub(b, 19) == 101 && mh_ub(b, 20) == 102 && mh_ub(b, 21) == 108 && mh_ub(b, 22) == 105 && mh_ub(b, 23) == 103 && mh_ub(b, 24) == 104 && mh_ub(b, 25) == 116 && mh_ub(b, 26) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8227351294137675053 && mh_r64(b, 8) == 8319104461572432229 && mh_r64(b, 16) == 7451606245505658925 && mh_r64(b, 19) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--mail-sender-identity-preflight".
 effect(mmap) fn mh_is_msi(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 100 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 114 && mh_ub(b, 13) == 45 && mh_ub(b, 14) == 105 && mh_ub(b, 15) == 100 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 110 && mh_ub(b, 18) == 116 && mh_ub(b, 19) == 105 && mh_ub(b, 20) == 116 && mh_ub(b, 21) == 121 && mh_ub(b, 22) == 45 && mh_ub(b, 23) == 112 && mh_ub(b, 24) == 114 && mh_ub(b, 25) == 101 && mh_ub(b, 26) == 102 && mh_ub(b, 27) == 108 && mh_ub(b, 28) == 105 && mh_ub(b, 29) == 103 && mh_ub(b, 30) == 104 && mh_ub(b, 31) == 116 && mh_ub(b, 32) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8299408888175602989 && mh_r64(b, 8) == 7235364245698014821 && mh_r64(b, 16) == 8083250447092313701 && mh_r64(b, 24) == 8388068008465425778 && mh_r64(b, 25) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--mail-key-escrow-preflight".
 effect(mmap) fn mh_is_oke(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 107 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 121 && mh_ub(b, 10) == 45 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 115 && mh_ub(b, 13) == 99 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 119 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 112 && mh_ub(b, 19) == 114 && mh_ub(b, 20) == 101 && mh_ub(b, 21) == 102 && mh_ub(b, 22) == 108 && mh_ub(b, 23) == 105 && mh_ub(b, 24) == 103 && mh_ub(b, 25) == 104 && mh_ub(b, 26) == 116 && mh_ub(b, 27) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7722948135872179501 && mh_r64(b, 8) == 8030590432824883557 && mh_r64(b, 16) == 7596559257364868471 && mh_r64(b, 20) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--tender-session-alert-preflight".
 effect(mmap) fn mh_is_tsa(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 116 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 110 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 115 && mh_ub(b, 10) == 101 && mh_ub(b, 11) == 115 && mh_ub(b, 12) == 115 && mh_ub(b, 13) == 105 && mh_ub(b, 14) == 111 && mh_ub(b, 15) == 110 && mh_ub(b, 16) == 45 && mh_ub(b, 17) == 97 && mh_ub(b, 18) == 108 && mh_ub(b, 19) == 101 && mh_ub(b, 20) == 114 && mh_ub(b, 21) == 116 && mh_ub(b, 22) == 45 && mh_ub(b, 23) == 112 && mh_ub(b, 24) == 114 && mh_ub(b, 25) == 101 && mh_ub(b, 26) == 102 && mh_ub(b, 27) == 108 && mh_ub(b, 28) == 105 && mh_ub(b, 29) == 103 && mh_ub(b, 30) == 104 && mh_ub(b, 31) == 116 && mh_ub(b, 32) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 7957695011165139757 && mh_r64(b, 16) == 8083244940876603693 && mh_r64(b, 24) == 8388068008465425778 && mh_r64(b, 25) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--tender-deadline-preflight".
 effect(mmap) fn mh_is_tdd(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 116 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 110 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 100 && mh_ub(b, 10) == 101 && mh_ub(b, 11) == 97 && mh_ub(b, 12) == 100 && mh_ub(b, 13) == 108 && mh_ub(b, 14) == 105 && mh_ub(b, 15) == 110 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 112 && mh_ub(b, 19) == 114 && mh_ub(b, 20) == 101 && mh_ub(b, 21) == 102 && mh_ub(b, 22) == 108 && mh_ub(b, 23) == 105 && mh_ub(b, 24) == 103 && mh_ub(b, 25) == 104 && mh_ub(b, 26) == 116 && mh_ub(b, 27) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 7956009395113255981 && mh_r64(b, 16) == 7596559257364868453 && mh_r64(b, 20) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--veduga-rnd-preflight".
 effect(mmap) fn mh_is_vrnd(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 118 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 100 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 103 && mh_ub(b, 7) == 97 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 114 && mh_ub(b, 10) == 110 && mh_ub(b, 11) == 100 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 101 && mh_ub(b, 16) == 102 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 105 && mh_ub(b, 19) == 103 && mh_ub(b, 20) == 104 && mh_ub(b, 21) == 116 && mh_ub(b, 22) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 7018707618339630381 && mh_r64(b, 8) == 7310028485436535341 && mh_r64(b, 15) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--tender-visual-audit".
 effect(mmap) fn mh_is_tva(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 116 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 110 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 118 && mh_ub(b, 10) == 105 && mh_ub(b, 11) == 115 && mh_ub(b, 12) == 117 && mh_ub(b, 13) == 97 && mh_ub(b, 14) == 108 && mh_ub(b, 15) == 45 && mh_ub(b, 16) == 97 && mh_ub(b, 17) == 117 && mh_ub(b, 18) == 100 && mh_ub(b, 19) == 105 && mh_ub(b, 20) == 116 && mh_ub(b, 21) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 3273098186266867245 && mh_r64(b, 14) == 32766977485385068) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--tender-b2b-auth-audit".
 effect(mmap) fn mh_is_tba(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 116 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 110 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 98 && mh_ub(b, 10) == 50 && mh_ub(b, 11) == 98 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 97 && mh_ub(b, 14) == 117 && mh_ub(b, 15) == 116 && mh_ub(b, 16) == 104 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 97 && mh_ub(b, 19) == 117 && mh_ub(b, 20) == 100 && mh_ub(b, 21) == 105 && mh_ub(b, 22) == 116 && mh_ub(b, 23) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 8391720328223679021 && mh_r64(b, 16) == 32766977485385064) ? 1 : 0;
 
 /// Checks whether a CLI argument specifies a required option flag.
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 113 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 105 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8244249722772139309 && mh_r64(b, 6) == 32774720103740009) ? 1 : 0;
 
 /// Checks whether a CLI argument specifies a skippable option flag.
 effect(mmap) fn mh_is_skip_opt(b:int) -> int =
-  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 112 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 112 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 0) ? 1 : 0;
+  (mh_r64(b, 0) == 8011182910238567725 && mh_r64(b, 3) == 32774720104458603) ? 1 : 0;
 
 /// Checks whether the buffer begins with the SQLite 3 magic header.
 effect(mmap) fn mh_is_sqlite_hdr(b:int, n:int) -> int =
-  n < 16 ? 0 : ((mh_ub(b, 0) == 83 && mh_ub(b, 1) == 81 && mh_ub(b, 2) == 76 && mh_ub(b, 3) == 105 && mh_ub(b, 4) == 116 && mh_ub(b, 5) == 101 && mh_ub(b, 6) == 32 && mh_ub(b, 7) == 102 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 114 && mh_ub(b, 10) == 109 && mh_ub(b, 11) == 97 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 32 && mh_ub(b, 14) == 51 && mh_ub(b, 15) == 0) ? 1 : 0);
+  n < 16 ? 0 : ((mh_r64(b, 0) == 7358993341780611411 && mh_r64(b, 8) == 14390908035101295) ? 1 : 0);
 
 /// Populates the buffer with the default office manager root path.
 effect(mmap) fn mh_fill_def_root(b:int) -> int =

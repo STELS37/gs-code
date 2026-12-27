@@ -20,16 +20,16 @@ effect(mmap) fn pn_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn pn_is_selftest(b:int) -> int =
-  (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 115 && pn_ub(b, 3) == 101 && pn_ub(b, 4) == 108 && pn_ub(b, 5) == 102 && pn_ub(b, 6) == 116 && pn_ub(b, 7) == 101 && pn_ub(b, 8) == 115 && pn_ub(b, 9) == 116 && pn_ub(b, 10) == 0) ? 1 : 0;
+  (pn_r64(b, 0) == 7310580710873705773 && pn_r64(b, 3) == 32777976880196709) ? 1 : 0;
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn pn_is_dry_run(b:int) -> int =
-  (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 100 && pn_ub(b, 3) == 114 && pn_ub(b, 4) == 121 && pn_ub(b, 5) == 45 && pn_ub(b, 6) == 114 && pn_ub(b, 7) == 117 && pn_ub(b, 8) == 110 && pn_ub(b, 9) == 0) ? 1 : 0;
+  (pn_r64(b, 0) == 8462876649416043821 && pn_r64(b, 2) == 31091380687827556) ? 1 : 0;
 /// Checks whether a CLI argument matches --apply.
 effect(mmap) fn pn_is_apply(b:int) -> int =
-  (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 97 && pn_ub(b, 3) == 112 && pn_ub(b, 4) == 112 && pn_ub(b, 5) == 108 && pn_ub(b, 6) == 121 && pn_ub(b, 7) == 0) ? 1 : 0;
+  (pn_r64(b, 0) == 34177702359543085) ? 1 : 0;
 /// Checks whether a CLI argument matches --state.
 effect(mmap) fn pn_is_state_flag(b:int) -> int =
-  (pn_ub(b, 0) == 45 && pn_ub(b, 1) == 45 && pn_ub(b, 2) == 115 && pn_ub(b, 3) == 116 && pn_ub(b, 4) == 97 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 101 && pn_ub(b, 7) == 0) ? 1 : 0;
+  (pn_r64(b, 0) == 28556934562131245) ? 1 : 0;
 
 /// Populates the buffer with the default scan root path.
 effect(mmap) fn pn_fill_default_root(b:int) -> int =
@@ -711,29 +711,29 @@ effect(mmap) fn pn_is_dot_or_dotdot(b:int, o:int) -> int =
 
 /// Checks whether a directory name matches a canonical namespace.
 effect(mmap) fn pn_is_canonical(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 79 && pn_ub(b, o + 1) == 102 && pn_ub(b, o + 2) == 102 && pn_ub(b, o + 3) == 105 && pn_ub(b, o + 4) == 99 && pn_ub(b, o + 5) == 101 && pn_ub(b, o + 6) == 32 && pn_ub(b, o + 7) == 77 && pn_ub(b, o + 8) == 97 && pn_ub(b, o + 9) == 110 && pn_ub(b, o + 10) == 97 && pn_ub(b, o + 11) == 103 && pn_ub(b, o + 12) == 101 && pn_ub(b, o + 13) == 114 && pn_ub(b, o + 14) == 115 && pn_ub(b, o + 15) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 5557553417819678287 && pn_r64(b, o + 8) == 32495402173427297) ? 1 : 0;
 
 /// Matches the first workspace container directory name.
 effect(mmap) fn pn_wc_0(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 97 && pn_ub(b, o + 2) == 103 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 110 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 45 && pn_ub(b, o + 7) == 99 && pn_ub(b, o + 8) == 108 && pn_ub(b, o + 9) == 111 && pn_ub(b, o + 10) == 110 && pn_ub(b, o + 11) == 101 && pn_ub(b, o + 12) == 115 && pn_ub(b, o + 13) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7146496201203343662 && pn_r64(b, o + 6) == 32481147311907629) ? 1 : 0;
 /// Matches the second workspace container directory name.
 effect(mmap) fn pn_wc_1(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 97 && pn_ub(b, o + 2) == 103 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 110 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 45 && pn_ub(b, o + 7) == 119 && pn_ub(b, o + 8) == 111 && pn_ub(b, o + 9) == 114 && pn_ub(b, o + 10) == 107 && pn_ub(b, o + 11) == 115 && pn_ub(b, o + 12) == 112 && pn_ub(b, o + 13) == 97 && pn_ub(b, o + 14) == 99 && pn_ub(b, o + 15) == 101 && pn_ub(b, o + 16) == 115 && pn_ub(b, o + 17) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 8587648081961902382 && pn_r64(b, o + 8) == 7305790156125729391 && pn_r64(b, o + 10) == 32481099832652651) ? 1 : 0;
 /// Matches the third workspace container directory name.
 effect(mmap) fn pn_wc_2(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 105 && pn_ub(b, o + 2) == 115 && pn_ub(b, o + 3) == 111 && pn_ub(b, o + 4) == 108 && pn_ub(b, o + 5) == 97 && pn_ub(b, o + 6) == 116 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 100 && pn_ub(b, o + 9) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7310575213483354414 && pn_r64(b, o + 2) == 28259048196173683) ? 1 : 0;
 /// Matches the fourth workspace container directory name.
 effect(mmap) fn pn_wc_3(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 119 && pn_ub(b, o + 2) == 111 && pn_ub(b, o + 3) == 114 && pn_ub(b, o + 4) == 107 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 114 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7310033150005966638 && pn_r64(b, o + 3) == 32481108708060018) ? 1 : 0;
 /// Matches the fifth workspace container directory name.
 effect(mmap) fn pn_wc_4(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 95 && pn_ub(b, o + 1) == 119 && pn_ub(b, o + 2) == 111 && pn_ub(b, o + 3) == 114 && pn_ub(b, o + 4) == 107 && pn_ub(b, o + 5) == 116 && pn_ub(b, o + 6) == 114 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7310033150005966687 && pn_r64(b, o + 3) == 32481108708060018) ? 1 : 0;
 /// Matches the sixth workspace container directory name.
 effect(mmap) fn pn_wc_5(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 119 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 107 && pn_ub(b, o + 4) == 116 && pn_ub(b, o + 5) == 114 && pn_ub(b, o + 6) == 101 && pn_ub(b, o + 7) == 101 && pn_ub(b, o + 8) == 115 && pn_ub(b, o + 9) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7306371814822932343 && pn_r64(b, o + 2) == 32481108708060018) ? 1 : 0;
 /// Matches the seventh workspace container directory name.
 effect(mmap) fn pn_wc_6(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 119 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 107 && pn_ub(b, o + 4) == 115 && pn_ub(b, o + 5) == 112 && pn_ub(b, o + 6) == 97 && pn_ub(b, o + 7) == 99 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 115 && pn_ub(b, o + 10) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7161128523522010999 && pn_r64(b, o + 3) == 32481099832652651) ? 1 : 0;
 
 /// Returns 1 if the name is a recognized workspace container directory.
 effect(mmap) fn pn_is_ws_container(b:int, o:int) -> int =
@@ -750,10 +750,10 @@ effect(mmap) fn pn_pr_0(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 105 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 0) ? 1 : 0;
 /// Matches the second pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_1(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 110 && pn_ub(b, o + 1) == 111 && pn_ub(b, o + 2) == 100 && pn_ub(b, o + 3) == 101 && pn_ub(b, o + 4) == 95 && pn_ub(b, o + 5) == 109 && pn_ub(b, o + 6) == 111 && pn_ub(b, o + 7) == 100 && pn_ub(b, o + 8) == 117 && pn_ub(b, o + 9) == 108 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 115 && pn_ub(b, o + 12) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7237123382698078062 && pn_r64(b, o + 5) == 32481138822115181) ? 1 : 0;
 /// Matches the third pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_2(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 114 && pn_ub(b, o + 3) == 97 && pn_ub(b, o + 4) == 100 && pn_ub(b, o + 5) == 108 && pn_ub(b, o + 6) == 101 && pn_ub(b, o + 7) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 28548151035193134) ? 1 : 0;
 /// Matches the fourth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_3(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 118 && pn_ub(b, o + 2) == 101 && pn_ub(b, o + 3) == 110 && pn_ub(b, o + 4) == 118 && pn_ub(b, o + 5) == 0) ? 1 : 0;
@@ -762,16 +762,16 @@ effect(mmap) fn pn_pr_4(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 118 && pn_ub(b, o + 1) == 101 && pn_ub(b, o + 2) == 110 && pn_ub(b, o + 3) == 118 && pn_ub(b, o + 4) == 0) ? 1 : 0;
 /// Matches the sixth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_5(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 95 && pn_ub(b, o + 1) == 95 && pn_ub(b, o + 2) == 112 && pn_ub(b, o + 3) == 121 && pn_ub(b, o + 4) == 99 && pn_ub(b, o + 5) == 97 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 104 && pn_ub(b, o + 8) == 101 && pn_ub(b, o + 9) == 95 && pn_ub(b, o + 10) == 95 && pn_ub(b, o + 11) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7521962882505924447 && pn_r64(b, o + 4) == 26845011935191395) ? 1 : 0;
 /// Matches the seventh pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_6(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 112 && pn_ub(b, o + 2) == 121 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 101 && pn_ub(b, o + 5) == 115 && pn_ub(b, o + 6) == 116 && pn_ub(b, o + 7) == 95 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 97 && pn_ub(b, o + 10) == 99 && pn_ub(b, o + 11) == 104 && pn_ub(b, o + 12) == 101 && pn_ub(b, o + 13) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 6878249410484596782 && pn_r64(b, o + 6) == 28543748692729716) ? 1 : 0;
 /// Matches the eighth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_7(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 109 && pn_ub(b, o + 2) == 121 && pn_ub(b, o + 3) == 112 && pn_ub(b, o + 4) == 121 && pn_ub(b, o + 5) == 95 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 97 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 104 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7017557619556052270 && pn_r64(b, o + 4) == 28543748692729721) ? 1 : 0;
 /// Matches the ninth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_8(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 114 && pn_ub(b, o + 2) == 117 && pn_ub(b, o + 3) == 102 && pn_ub(b, o + 4) == 102 && pn_ub(b, o + 5) == 95 && pn_ub(b, o + 6) == 99 && pn_ub(b, o + 7) == 97 && pn_ub(b, o + 8) == 99 && pn_ub(b, o + 9) == 104 && pn_ub(b, o + 10) == 101 && pn_ub(b, o + 11) == 0) ? 1 : 0;
+  (pn_r64(b, o + 0) == 7017557537783640622 && pn_r64(b, o + 4) == 28543748692729702) ? 1 : 0;
 
 /// Returns 1 if the directory name should be pruned from traversal.
 effect(mmap) fn pn_is_pruned(b:int, o:int) -> int =
