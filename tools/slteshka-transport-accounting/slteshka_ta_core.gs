@@ -17,14 +17,20 @@
 //
 // Method bitmask: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
 
+/// Returns the total number of transport accounting API routes (12).
 fn ta_route_count() -> int = 12;
+/// Returns the domain salt base constant for transport accounting hashes.
 fn ta_salt_base() -> int = 133721;
 
+/// Returns the default pagination page size (50).
 fn ta_default_page_size() -> int = 50;
+/// Returns the maximum allowed pagination page size (500).
 fn ta_max_page_size() -> int = 500;
+/// Returns the maximum allowed HTTP request body size (1 MiB).
 fn ta_max_body_bytes() -> int = 1048576;
 
 // --- Route method bitmask ---
+/// Returns the allowed HTTP method bitmask for route_id.
 fn ta_route_methods(route_id:int) -> int =
   (route_id == 1 || route_id == 2 || route_id == 3 || route_id == 9 || route_id == 11 || route_id == 12) ? 1 :
   (route_id == 4 || route_id == 5 || route_id == 8 || route_id == 10) ? 2 :
@@ -32,12 +38,14 @@ fn ta_route_methods(route_id:int) -> int =
   (route_id == 7) ? 8 : 0;
 
 // --- Route visibility: 1=public gateway-routed, 2=admin-only, 0=internal-only ---
+/// Returns visibility level (0 internal, non-zero public/user) for route_id.
 fn ta_route_visibility(route_id:int) -> int =
   (route_id == 8 || route_id == 12) ? 0 :
   (route_id == 11) ? 2 :
   (route_id >= 1 && route_id <= 10) ? 1 : 0;
 
 // --- RFC 9112 framing check ---
+/// Validates HTTP Content-Length vs Transfer-Encoding framing invariants.
 fn ta_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
@@ -45,12 +53,14 @@ fn ta_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:i
   (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- Dispatch route ID + method -> HTTP status (404 unknown, 405 wrong method, 200 ok) ---
+/// Checks whether method_bit is allowed on route_id and returns HTTP status.
 fn ta_route_dispatch(route_id:int, method_bit:int) -> int =
   let allowed = ta_route_methods(route_id) in
   allowed == 0 ? 404 :
   ((allowed & method_bit) == 0 ? 405 : 200);
 
 // --- Access guard (missing userId -> 401; internal route called externally -> 403; admin required -> 403) ---
+/// Enforces route access control from user, internal, and admin flags.
 fn ta_check_access(route_id:int, has_user_id:int, is_internal:int, is_admin:int) -> int =
   let vis = ta_route_visibility(route_id) in
   (vis == 0 && is_internal == 0) ? 403 :
@@ -58,12 +68,14 @@ fn ta_check_access(route_id:int, has_user_id:int, is_internal:int, is_admin:int)
   (is_internal == 0 && has_user_id == 0) ? 401 : 200;
 
 // --- Bounded pagination validation (WorkTableController /transportAccounting/page) ---
+/// Validates pagination page index and size bounds, returning HTTP status.
 fn ta_validate_page(page:int, size:int) -> int =
   (page < 0) ? 400 :
   (size < 1 || size > ta_max_page_size()) ? 400 : 200;
 
 // --- Row write / OCC guard (TransportAccountingWriteService) ---
 // Error codes: 200=OK, 4001=ROW_ID_REQUIRED, 4002=DUPLICATE_ROW_ID, 404=missing, 4003=ROW_VERSION_REQUIRED, 4091=ROW_LOCKED, 4092=STALE_ROW_VERSION
+/// Validates preconditions for writing a transport accounting row.
 fn ta_check_row_write(
   has_row_id:int,
   is_dup_row_id:int,
@@ -82,6 +94,7 @@ fn ta_check_row_write(
 
 // --- Protected field mutation invariants (TransportAccountingWriteService lines 866..873) ---
 // field_kind: 1=amount, 2=rate, 3=doc_delivery_date, 4=other
+/// Validates whether mutation of field_kind is permitted.
 fn ta_check_field_mutation(
   field_kind:int,
   invoice_issued:int,
@@ -95,6 +108,7 @@ fn ta_check_field_mutation(
   (field_kind == 3 && docs_locked != 0) ? 409 : 200;
 
 // --- Exception -> HTTP status mapping (TransportAccountingWriteService) ---
+/// Maps internal write error codes to HTTP status codes.
 fn ta_map_write_error(err_kind:int) -> int =
   (err_kind == 0) ? 200 :
   (err_kind == 1) ? 400 :
@@ -107,6 +121,7 @@ fn ta_map_write_error(err_kind:int) -> int =
   (err_kind == 8) ? 502 : 500;
 
 // --- Positive & negative self-test matrix (32 checks) ---
+/// Runs built-in transport accounting policy checks and returns failure count.
 fn ta_selftest() -> int =
   let t1  = ta_route_dispatch(1, 1) == 200 ? 0 : 1 in
   let t2  = ta_route_dispatch(2, 1) == 200 ? 0 : 2 in

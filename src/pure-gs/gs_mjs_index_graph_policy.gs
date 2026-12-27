@@ -1,5 +1,6 @@
 // Pure-GS zero-libc policy core for src/{graph,native-path,native-ordered-page,native-index-search,native-module-index}.mjs
 effect(write)
+/// Writes n bytes from buf to file descriptor fd via sys_write.
 fn midx_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
@@ -18,11 +19,13 @@ effect(mmap) fn midx_step_parse_nn(b:int, i:int) -> int =
     )
   );
 
+/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
 fn midx_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(midx_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
+/// Compares one byte of the staged CLI argument against literal soff.
 fn midx_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -32,6 +35,7 @@ fn midx_step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
+/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
 fn midx_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
@@ -41,10 +45,12 @@ fn midx_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
+/// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn midx_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = midx_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
+/// Populates static policy output string literals in arena buffer b.
 fn midx_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 73) + buf_set_byte(b, 4101, 78) + buf_set_byte(b, 4102, 68) + buf_set_byte(b, 4103, 69) + buf_set_byte(b, 4104, 88) + buf_set_byte(b, 4105, 95) + buf_set_byte(b, 4106, 71) + buf_set_byte(b, 4107, 82) + buf_set_byte(b, 4108, 65) + buf_set_byte(b, 4109, 80) + buf_set_byte(b, 4110, 72) + buf_set_byte(b, 4111, 95) + buf_set_byte(b, 4112, 80) + buf_set_byte(b, 4113, 79) + buf_set_byte(b, 4114, 76) + buf_set_byte(b, 4115, 73) + buf_set_byte(b, 4116, 67) + buf_set_byte(b, 4117, 89) + buf_set_byte(b, 4118, 95) + buf_set_byte(b, 4119, 83) + buf_set_byte(b, 4120, 69) + buf_set_byte(b, 4121, 76) + buf_set_byte(b, 4122, 70) + buf_set_byte(b, 4123, 84) + buf_set_byte(b, 4124, 69) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 84) + buf_set_byte(b, 4127, 61) + buf_set_byte(b, 4128, 80) + buf_set_byte(b, 4129, 65) + buf_set_byte(b, 4130, 83) + buf_set_byte(b, 4131, 83) + buf_set_byte(b, 4132, 32) + buf_set_byte(b, 4133, 112) + buf_set_byte(b, 4134, 97) + buf_set_byte(b, 4135, 115) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 61) + buf_set_byte(b, 4138, 49) + buf_set_byte(b, 4139, 52) + buf_set_byte(b, 4140, 32) + buf_set_byte(b, 4141, 102) + buf_set_byte(b, 4142, 97) + buf_set_byte(b, 4143, 105) + buf_set_byte(b, 4144, 108) + buf_set_byte(b, 4145, 61) + buf_set_byte(b, 4146, 48) + buf_set_byte(b, 4147, 10) in
   let _s_ok = buf_set_byte(b, 4160, 77) + buf_set_byte(b, 4161, 74) + buf_set_byte(b, 4162, 83) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 73) + buf_set_byte(b, 4165, 78) + buf_set_byte(b, 4166, 68) + buf_set_byte(b, 4167, 69) + buf_set_byte(b, 4168, 88) + buf_set_byte(b, 4169, 95) + buf_set_byte(b, 4170, 71) + buf_set_byte(b, 4171, 82) + buf_set_byte(b, 4172, 65) + buf_set_byte(b, 4173, 80) + buf_set_byte(b, 4174, 72) + buf_set_byte(b, 4175, 95) + buf_set_byte(b, 4176, 80) + buf_set_byte(b, 4177, 79) + buf_set_byte(b, 4178, 76) + buf_set_byte(b, 4179, 73) + buf_set_byte(b, 4180, 67) + buf_set_byte(b, 4181, 89) + buf_set_byte(b, 4182, 61) + buf_set_byte(b, 4183, 80) + buf_set_byte(b, 4184, 65) + buf_set_byte(b, 4185, 83) + buf_set_byte(b, 4186, 83) + buf_set_byte(b, 4187, 10) in
@@ -57,20 +63,25 @@ fn midx_init_strings(b:int) -> int =
   let _s_fmod = buf_set_byte(b, 4416, 45) + buf_set_byte(b, 4417, 45) + buf_set_byte(b, 4418, 109) + buf_set_byte(b, 4419, 111) + buf_set_byte(b, 4420, 100) + buf_set_byte(b, 4421, 45) + buf_set_byte(b, 4422, 105) + buf_set_byte(b, 4423, 110) + buf_set_byte(b, 4424, 100) + buf_set_byte(b, 4425, 101) + buf_set_byte(b, 4426, 120) + buf_set_byte(b, 4427, 0) in
   (_s_st + _s_ok + _s_fail + _s_arg + _s_fst + _s_fpath + _s_fpage + _s_fwin + _s_fmod) != 999999999 ? b : b;
 
+/// Returns expected coordinate arity for path command kind 0..3.
 fn path_arity(kind:int) -> int =
   kind == 0 ? 2 : (kind == 1 ? 2 : (kind == 2 ? 6 : (kind == 3 ? 0 : (0 - 1))));
 
+/// Validates start, stride, count, and length bounds for an ordered index page.
 fn ordered_page_ok(start:int, stride:int, n:int, len:int) -> int =
   (start >= 0 && start <= 1 && (stride == 1 || stride == 2) && n >= 0 && n <= 128 && len >= 0 && len <= 128 &&
     (n == 0 || start + stride * (n - 1) < len)) ? 1 : 0;
 
+/// Validates count, entry byte size, and row bounds for an index window.
 fn index_window_ok(count:int, entry_bytes:int, rows:int) -> int =
   (count >= 0 && count <= 256 && entry_bytes >= 36 && entry_bytes <= 164 &&
     (entry_bytes % 4) == 0 && rows >= 0 && rows <= 2048 && rows * entry_bytes <= 65536) ? 1 : 0;
 
+/// Validates modular index bounds (n, count, total).
 fn mod_index_ok(n:int, count:int, total:int) -> int =
   (n >= 0 && count >= 0 && count <= 2 * n && total >= 0 && total <= count) ? 1 : 0;
 
+/// Runs built-in index graph policy assertions and returns pass count.
 fn idx_selftest() -> int =
   (path_arity(0) == 2 ? 1 : 0) +
   (path_arity(2) == 6 ? 1 : 0) +
@@ -88,6 +99,7 @@ fn idx_selftest() -> int =
   (mod_index_ok(10, 21, 5) == 0 ? 1 : 0);
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the path arity policy check.
 fn run_path(b:int) -> int =
   let k = midx_parse_nn(b, 2) in
   let e = midx_parse_nn(b, 3) in
@@ -98,6 +110,7 @@ fn run_path(b:int) -> int =
       : midx_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the ordered page policy check.
 fn run_page(b:int) -> int =
   let s = midx_parse_nn(b, 2) in
   let st = midx_parse_nn(b, 3) in
@@ -110,6 +123,7 @@ fn run_page(b:int) -> int =
       : midx_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the index window policy check.
 fn run_win(b:int) -> int =
   let c = midx_parse_nn(b, 2) in
   let eb = midx_parse_nn(b, 3) in
@@ -121,6 +135,7 @@ fn run_win(b:int) -> int =
       : midx_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the modular index policy check.
 fn run_mod(b:int) -> int =
   let n = midx_parse_nn(b, 2) in
   let c = midx_parse_nn(b, 3) in
@@ -132,6 +147,7 @@ fn run_mod(b:int) -> int =
       : midx_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
+/// Dispatches index graph policy CLI subcommands from argv.
 fn midx_dispatch(b:int, ac:int) -> int =
   ac < 2 ? midx_emit_str(b, 4256, 15, 2) : (
     midx_eq_arg(b, 1, 4288) == 1
@@ -148,6 +164,7 @@ fn midx_dispatch(b:int, ac:int) -> int =
   );
 
 effect(mmap, write)
+/// Allocates the arena, initializes string literals, and dispatches the CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = midx_init_strings(b) in
