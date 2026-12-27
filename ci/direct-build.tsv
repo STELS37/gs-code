@@ -350,3 +350,8 @@
 .gs-cache/cas/gs_symstore_cas.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_cas.gs	.gs-cache/cas/gs_symstore_cas.elf
 .gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--ordinal	-1	--regions	0	--scalars	6	--bool-mask	0	--scalar-result
 .gs-cache/cas/.repo_files_v27.txt	default	0	@capture	.gs-cache/cas/.repo_files_v27.txt	/usr/bin/git	ls-files
+.gs-cache/cas/gs_law_effect_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_law_effect_sandbox_gate.gs	.gs-cache/cas/gs_law_effect_sandbox_gate.elf	--cli	--scalar-result
+.gs-cache/cas/gs_rpc_effect_binder.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_effect_binder.gs	.gs-cache/cas/gs_rpc_effect_binder.elf	--cli	--scalar-result
+.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_unified_rpc_sandbox_gate.gs	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	--cli	--scalar-result
+.gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
