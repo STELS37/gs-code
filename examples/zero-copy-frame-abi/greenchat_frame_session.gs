@@ -5,6 +5,7 @@
 //   Request : <II> header (slot_count=36, flags=0) + 144-byte payload (36 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with greenchat_frame_decide_scalar)
 
+/// Validates GreenChat frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
 effect(mmap)
 fn gcsess_validate(buf:int) -> int =
   let magic = sloop_rd_i32(buf, 0) in
@@ -16,12 +17,14 @@ fn gcsess_validate(buf:int) -> int =
   (plen < 32 || plen > 60 ? 3 :
   (op != 1 ? 4 : 0)));
 
+/// Reads a little-endian 64-bit signed integer assembled from two consecutive 32-bit slots.
 effect(mmap)
 fn gcsess_u64(buf:int, slot:int) -> int =
   let lo_u = sloop_rd_u32(buf, slot * 4) & 4294967295 in
   let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
   hi * 4294967296 + lo_u;
 
+/// Validates the request frame and dispatches to the GreenChat kernel decision handler.
 effect(mmap)
 fn gcsess_decide(buf:int) -> int =
   let status = gcsess_validate(buf) in
@@ -45,6 +48,7 @@ fn gcsess_decide(buf:int) -> int =
     gcsess_u64(buf, 34)
   );
 
+/// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.
 effect(read, write, mmap)
 fn gcsess_inner_step(m:int, _it_i:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
@@ -60,11 +64,13 @@ fn gcsess_inner_step(m:int, _it_i:int) -> int =
     wr != 0 ? sloop_wr64(m, 640, 4) :
     sloop_wr64(m, 648, sloop_rd64(m, 648) + 1)))));
 
+/// Runs up to 1000 inner request steps while the session stop flag at offset 640 remains zero.
 effect(read, write, mmap)
 fn gcsess_outer_step(m:int, _it_o:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
   iterate(gcsess_inner_step, 1000, m);
 
+/// Allocates a 4096-byte work buffer, runs the persistent GreenChat session loop, and exits with the mapped status code.
 effect(read, write, mmap, exit_group)
 fn main() -> int =
   let m = sys_mmap_rw(4096) in

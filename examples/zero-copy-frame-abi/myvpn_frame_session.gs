@@ -5,6 +5,7 @@
 //   Request : <II> header (slot_count=18, flags=0) + 72-byte payload (18 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with myvpn_frame_decide_scalar)
 
+/// Validates MyVPN frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
 effect(mmap)
 fn mvsess_validate(buf:int) -> int =
   let magic = sloop_rd_i32(buf, 0) in
@@ -16,6 +17,7 @@ fn mvsess_validate(buf:int) -> int =
   (plen < 14 || plen > 60 ? 3 :
   (op != 1 ? 4 : 0)));
 
+/// Validates the request frame and dispatches to the MyVPN kernel decision handler.
 effect(mmap)
 fn mvsess_decide(buf:int) -> int =
   let status = mvsess_validate(buf) in
@@ -38,6 +40,7 @@ fn mvsess_decide(buf:int) -> int =
   let mode = mvpn_v326_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) in
   pick * 10 + mode;
 
+/// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.
 effect(read, write, mmap)
 fn mvsess_inner_step(m:int, _it_i:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
@@ -53,11 +56,13 @@ fn mvsess_inner_step(m:int, _it_i:int) -> int =
     wr != 0 ? sloop_wr64(m, 640, 4) :
     sloop_wr64(m, 648, sloop_rd64(m, 648) + 1)))));
 
+/// Runs up to 1000 inner request steps while the session stop flag at offset 640 remains zero.
 effect(read, write, mmap)
 fn mvsess_outer_step(m:int, _it_o:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
   iterate(mvsess_inner_step, 1000, m);
 
+/// Allocates a 4096-byte work buffer, runs the persistent MyVPN session loop, and exits with the mapped status code.
 effect(read, write, mmap, exit_group)
 fn main() -> int =
   let m = sys_mmap_rw(4096) in

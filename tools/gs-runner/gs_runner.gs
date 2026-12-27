@@ -68,6 +68,7 @@ fn w34_rob_is_all_prof(p:int, n:int) -> int =
 effect(fork, execve, wait4, exit_group, mmap)
 
 effect(mkdirat)
+/// Writes the NUL-terminated path literal "ci/direct-build.tsv" into buffer d.
 effect(fs_rw)
 
 fn put_lit_prebuild_tsv(d:int) -> int =
@@ -119,6 +120,7 @@ fn put_lit_pf_s2(d:int) -> int =
 
 /// Run prebuild if present (st) -> int.
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
+/// Runs the CAS prebuild step for ci/direct-build.tsv when the expected output marker is absent.
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_prebuild_if_present(st:int) -> int =
   let p_out = put_lit_pf_out2(st + 32832) in
@@ -147,6 +149,7 @@ fn is_default_exec_tsv(p:int) -> int =
 
 /// Run tsv cli (st, path, prof_ptr) -> int.
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
+/// Validates the optional profile argument, ensures CAS directories, and executes tasks from a TSV manifest.
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in

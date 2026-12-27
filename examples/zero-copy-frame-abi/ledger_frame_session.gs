@@ -29,6 +29,7 @@ import "apps/pure-gs/ledger/main.gs"
 //   3 = invalid Frame ABI v1 header (slot_count != 34 or flags != 0)
 //   4 = write error
 
+/// Validates Ledger frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
 effect(mmap)
 fn ldsess_validate(buf:int) -> int =
   let magic = sloop_rd_i32(buf, 0) in
@@ -40,12 +41,14 @@ fn ldsess_validate(buf:int) -> int =
   (plen < 30 || plen > 60 ? 3 :
   (op != 1 ? 4 : 0)));
 
+/// Reads a little-endian 64-bit signed integer assembled from two consecutive 32-bit slots.
 effect(mmap)
 fn ldsess_u64(buf:int, slot:int) -> int =
   let lo_u = sloop_rd_u32(buf, slot * 4) & 4294967295 in
   let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
   hi * 4294967296 + lo_u;
 
+/// Validates the request frame and dispatches to the Ledger kernel decision handler.
 effect(mmap, fs_rw)
 fn ldsess_decide(buf:int) -> int =
   let status = ldsess_validate(buf) in
@@ -68,6 +71,7 @@ fn ldsess_decide(buf:int) -> int =
     ldsess_u64(buf, 32)
   );
 
+/// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.
 effect(read, write, mmap)
 fn ldsess_inner_step(m:int, _it_i:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
@@ -84,11 +88,13 @@ fn ldsess_inner_step(m:int, _it_i:int) -> int =
     sloop_wr64(m, 648, sloop_rd64(m, 648) + 1)))));
 
 // Outer loop gives 1000 * 1000 = 1,000,000 frames max per process with zero stack growth.
+/// Runs up to 1000 inner request steps while the session stop flag at offset 640 remains zero.
 effect(read, write, mmap)
 fn ldsess_outer_step(m:int, _it_o:int) -> int =
   (sloop_rd64(m, 640) != 0) ? m :
   iterate(ldsess_inner_step, 1000, m);
 
+/// Allocates a 4096-byte work buffer, runs the persistent Ledger session loop, and exits with the mapped status code.
 effect(read, write, mmap, exit_group)
 fn main() -> int =
   let m = sys_mmap_rw(4096) in
