@@ -3992,9 +3992,9 @@ effect(mmap) fn wbp_is_protected_short(s:int, slen:int) -> int =
   (slen == 4 && buf_byte(s, 0) == 112 && buf_byte(s, 1) == 114 && buf_byte(s, 2) == 111 && buf_byte(s, 3) == 100) ? 1 :
   (slen == 6 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 97 && buf_byte(s, 3) == 98 && buf_byte(s, 4) == 108 && buf_byte(s, 5) == 101) ? 1 :
   (slen == 7 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 97 && buf_byte(s, 3) == 103 && buf_byte(s, 4) == 105 && buf_byte(s, 5) == 110 && buf_byte(s, 6) == 103) ? 1 :
-  (slen >= 8 && buf_byte(s, 0) == 114 && buf_byte(s, 1) == 101 && buf_byte(s, 2) == 108 && buf_byte(s, 3) == 101 && buf_byte(s, 4) == 97 && buf_byte(s, 5) == 115 && buf_byte(s, 6) == 101 && buf_byte(s, 7) == 47) ? 1 :
+  (slen >= 8 && buf_u64(s, 0) == 3415262754581013874) ? 1 :
   (slen >= 7 && buf_byte(s, 0) == 104 && buf_byte(s, 1) == 111 && buf_byte(s, 2) == 116 && buf_byte(s, 3) == 102 && buf_byte(s, 4) == 105 && buf_byte(s, 5) == 120 && buf_byte(s, 6) == 47) ? 1 :
-  (slen >= 8 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 117 && buf_byte(s, 2) == 112 && buf_byte(s, 3) == 112 && buf_byte(s, 4) == 111 && buf_byte(s, 5) == 114 && buf_byte(s, 6) == 116 && buf_byte(s, 7) == 47) ? 1 :
+  (slen >= 8 && buf_u64(s, 0) == 3419483840034403699) ? 1 :
   (slen >= 4 && buf_byte(s, 0) == 108 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 115 && buf_byte(s, 3) == 47) ? 1 : 0;
 
 /// Checks metadata JSON buffer contains branch_ref, head, and git_common_dir keys.

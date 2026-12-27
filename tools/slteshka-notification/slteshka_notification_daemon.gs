@@ -94,7 +94,7 @@ effect(mmap) fn nd_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
 /// Checks whether the request path matches /status.
 effect(mmap) fn nd_path_is_status(b:int, o:int, n:int) -> int =
   (n == 24 &&
-   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7598820990313394273 && buf_u64(b, o + 9) == 7957695015157983590 && nd_ub(b, o + 17) == 47 && nd_ub(b, o + 18) == 115 && nd_ub(b, o + 19) == 116 && nd_ub(b, o + 20) == 97 && nd_ub(b, o + 21) == 116 && nd_ub(b, o + 22) == 117 && nd_ub(b, o + 23) == 115) ? 1 : 0;
+   buf_u64(b, o) == 8390045780726014255 && buf_u64(b, o + 8) == 8028075772393121385 && buf_u64(b, o + 16) == 8319683848551214958) ? 1 : 0;
 
 // /api/v1/notification/status (len=27)
 /// Checks whether the request path matches /v1/status.
@@ -112,7 +112,7 @@ effect(mmap) fn nd_path_is_staff_send(b:int, o:int, n:int) -> int =
 /// Checks whether the request path matches the outbound notification endpoint.
 effect(mmap) fn nd_path_is_outbound(b:int, o:int, n:int) -> int =
   (n == 32 &&
-   nd_ub(b, o) == 47 && buf_u64(b, o + 1) == 7809644666444607081 && buf_u64(b, o + 9) == 7163369285420543535 && buf_u64(b, o + 17) == 7867633992192324705 && nd_ub(b, o + 25) == 101 && nd_ub(b, o + 26) == 115 && nd_ub(b, o + 27) == 115 && nd_ub(b, o + 28) == 97 && nd_ub(b, o + 29) == 103 && nd_ub(b, o + 30) == 101 && nd_ub(b, o + 31) == 115) ? 1 : 0;
+   buf_u64(b, o) == 7020674649187838255 && buf_u64(b, o + 8) == 7594873770413535084 && buf_u64(b, o + 16) == 3419197966893998435 && buf_u64(b, o + 24) == 8315165955255919981) ? 1 : 0;
 
 // /actuator/health (len=16)
 /// Checks whether the request path matches /actuator/health.

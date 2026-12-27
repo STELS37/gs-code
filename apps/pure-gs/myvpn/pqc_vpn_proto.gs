@@ -1594,7 +1594,7 @@ fn main() -> int =
   cli_argc() < 2 ? pv_run_selftest(m) :
   let a1 = cli_argv_ptr(1) in
   let ch = buf_byte(a1, 0) & 255 in
-  let c1 = buf_byte(a1, 1) & 255 in
+  let c1 = ch != 0 ? (buf_byte(a1, 1) & 255) : 0 in
   (cli_argc() == 2 && pv_is_selftest(a1) == 1) ? pv_run_selftest(m) :
   (ch == 107 && c1 == 0 && cli_argc() >= 4) ?
     pv_run_gsck(m, buf_byte(cli_argv_ptr(2), 0) & 255, cli_argv_ptr(3)) :

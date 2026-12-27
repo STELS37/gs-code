@@ -622,7 +622,7 @@ effect(mmap) fn ws_st_401(p:int) -> int =
 
 /// Perform wa ok1 c0 (effect: mmap).
 effect(mmap) fn wa_ok1_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 119) in let _1 = wkr_sb(p, o + 1, 97) in let _2 = wkr_sb(p, o + 2, 114) in let _3 = wkr_sb(p, o + 3, 112) in let _4 = wkr_sb(p, o + 4, 95) in let _5 = wkr_sb(p, o + 5, 112) in let _6 = wkr_sb(p, o + 6, 114) in let _7 = wkr_sb(p, o + 7, 111) in let _8 = wkr_sb(p, o + 8, 118) in let _9 = wkr_sb(p, o + 9, 105) in let _10 = wkr_sb(p, o + 10, 100) in let _11 = wkr_sb(p, o + 11, 101) in let _12 = wkr_sb(p, o + 12, 114) in let _13 = wkr_sb(p, o + 13, 95) in let _14 = wkr_sb(p, o + 14, 101) in let _15 = wkr_sb(p, o + 15, 103) in let _16 = wkr_sb(p, o + 16, 114) in let _17 = wkr_sb(p, o + 17, 101) in let _18 = wkr_sb(p, o + 18, 115) in let _19 = wkr_sb(p, o + 19, 115) in let _20 = wkr_sb(p, o + 20, 61) in let _21 = wkr_sb(p, o + 21, 111) in let _22 = wkr_sb(p, o + 22, 107) in let _23 = wkr_sb(p, o + 23, 32) in let _24 = wkr_sb(p, o + 24, 112) in let _25 = wkr_sb(p, o + 25, 114) in let _26 = wkr_sb(p, o + 26, 111) in let _27 = wkr_sb(p, o + 27, 120) in o + 28;
+  let _0 = (buf_set_u64(p, o, 8030604640765763959) & 0) in let _1 = (buf_set_u64(p, o + 8, 7450466103486343542) & 0) in let _2 = (buf_set_u64(p, o + 16, 2336083141442364786) & 0) in let _3 = (buf_set_u64(p, o + 20, 8678280832872050493) & 0) in o + 28;
 /// Perform wa ok1 c1 (effect: mmap).
 effect(mmap) fn wa_ok1_c1(p:int, o:int) -> int =
   let _0 = wkr_sb(p, o + 0, 121) in let _1 = wkr_sb(p, o + 1, 61) in o + 2;
@@ -632,93 +632,93 @@ effect(mmap) fn wa_ok1(p:int, o:int) -> int =
 
 /// Perform wa ok2 c0 (effect: mmap).
 effect(mmap) fn wa_ok2_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 32) in let _1 = wkr_sb(p, o + 1, 99) in let _2 = wkr_sb(p, o + 2, 97) in let _3 = wkr_sb(p, o + 3, 114) in let _4 = wkr_sb(p, o + 4, 114) in let _5 = wkr_sb(p, o + 5, 105) in let _6 = wkr_sb(p, o + 6, 101) in let _7 = wkr_sb(p, o + 7, 114) in let _8 = wkr_sb(p, o + 8, 61) in let _9 = wkr_sb(p, o + 9, 119) in let _10 = wkr_sb(p, o + 10, 97) in let _11 = wkr_sb(p, o + 11, 114) in let _12 = wkr_sb(p, o + 12, 112) in let _13 = wkr_sb(p, o + 13, 32) in let _14 = wkr_sb(p, o + 14, 99) in let _15 = wkr_sb(p, o + 15, 99) in let _16 = wkr_sb(p, o + 16, 61) in o + 17;
+  let _0 = (buf_set_u64(p, o, 8243110633237734176) & 0) in let _1 = (buf_set_u64(p, o + 8, 7161603499776636733) & 0) in let _2 = (buf_set_u64(p, o + 9, 4423488249984606583) & 0) in o + 17;
 /// Perform wa ok2 (effect: mmap).
 effect(mmap) fn wa_ok2(p:int, o:int) -> int =
   let o1 = wa_ok2_c0(p, o) in o1;
 
 /// Perform wa ok3 c0 (effect: mmap).
 effect(mmap) fn wa_ok3_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 32) in let _1 = wkr_sb(p, o + 1, 101) in let _2 = wkr_sb(p, o + 2, 103) in let _3 = wkr_sb(p, o + 3, 114) in let _4 = wkr_sb(p, o + 4, 101) in let _5 = wkr_sb(p, o + 5, 115) in let _6 = wkr_sb(p, o + 6, 115) in let _7 = wkr_sb(p, o + 7, 95) in let _8 = wkr_sb(p, o + 8, 105) in let _9 = wkr_sb(p, o + 9, 112) in let _10 = wkr_sb(p, o + 10, 61) in o + 11;
+  let _0 = (buf_set_u64(p, o, 6877967935473149216) & 0) in let _1 = (buf_set_u64(p, o + 3, 4427154292384949618) & 0) in o + 11;
 /// Perform wa ok3 (effect: mmap).
 effect(mmap) fn wa_ok3(p:int, o:int) -> int =
   let o1 = wa_ok3_c0(p, o) in o1;
 
 /// Perform wa ok4 c0 (effect: mmap).
 effect(mmap) fn wa_ok4_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 32) in let _1 = wkr_sb(p, o + 1, 111) in let _2 = wkr_sb(p, o + 2, 112) in let _3 = wkr_sb(p, o + 3, 101) in let _4 = wkr_sb(p, o + 4, 110) in let _5 = wkr_sb(p, o + 5, 97) in let _6 = wkr_sb(p, o + 6, 105) in let _7 = wkr_sb(p, o + 7, 95) in let _8 = wkr_sb(p, o + 8, 104) in let _9 = wkr_sb(p, o + 9, 116) in let _10 = wkr_sb(p, o + 10, 116) in let _11 = wkr_sb(p, o + 11, 112) in let _12 = wkr_sb(p, o + 12, 61) in let _13 = wkr_sb(p, o + 13, 52) in let _14 = wkr_sb(p, o + 14, 48) in let _15 = wkr_sb(p, o + 15, 49) in let _16 = wkr_sb(p, o + 16, 10) in o + 17;
+  let _0 = (buf_set_u64(p, o, 6875133432933936928) & 0) in let _1 = (buf_set_u64(p, o + 8, 3544390345224909928) & 0) in let _2 = (buf_set_u64(p, o + 9, 734421215165314164) & 0) in o + 17;
 /// Perform wa ok4 (effect: mmap).
 effect(mmap) fn wa_ok4(p:int, o:int) -> int =
   let o1 = wa_ok4_c0(p, o) in o1;
 
 /// Perform wa j1 c0 (effect: mmap).
 effect(mmap) fn wa_j1_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 123) in let _1 = wkr_sb(p, o + 1, 34) in let _2 = wkr_sb(p, o + 2, 99) in let _3 = wkr_sb(p, o + 3, 97) in let _4 = wkr_sb(p, o + 4, 114) in let _5 = wkr_sb(p, o + 5, 114) in let _6 = wkr_sb(p, o + 6, 105) in let _7 = wkr_sb(p, o + 7, 101) in let _8 = wkr_sb(p, o + 8, 114) in let _9 = wkr_sb(p, o + 9, 34) in let _10 = wkr_sb(p, o + 10, 58) in let _11 = wkr_sb(p, o + 11, 34) in let _12 = wkr_sb(p, o + 12, 119) in let _13 = wkr_sb(p, o + 13, 97) in let _14 = wkr_sb(p, o + 14, 114) in let _15 = wkr_sb(p, o + 15, 112) in let _16 = wkr_sb(p, o + 16, 34) in let _17 = wkr_sb(p, o + 17, 44) in let _18 = wkr_sb(p, o + 18, 34) in let _19 = wkr_sb(p, o + 19, 99) in let _20 = wkr_sb(p, o + 20, 97) in let _21 = wkr_sb(p, o + 21, 116) in let _22 = wkr_sb(p, o + 22, 97) in let _23 = wkr_sb(p, o + 23, 108) in let _24 = wkr_sb(p, o + 24, 111) in let _25 = wkr_sb(p, o + 25, 103) in let _26 = wkr_sb(p, o + 26, 95) in let _27 = wkr_sb(p, o + 27, 103) in o + 28;
+  let _0 = (buf_set_u64(p, o, 7307497705971065467) & 0) in let _1 = (buf_set_u64(p, o + 8, 8102645843896181362) & 0) in let _2 = (buf_set_u64(p, o + 16, 7809651190460984354) & 0) in let _3 = (buf_set_u64(p, o + 20, 7448786036951446625) & 0) in o + 28;
 /// Perform wa j1 c1 (effect: mmap).
 effect(mmap) fn wa_j1_c1(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 101) in let _1 = wkr_sb(p, o + 1, 110) in let _2 = wkr_sb(p, o + 2, 101) in let _3 = wkr_sb(p, o + 3, 114) in let _4 = wkr_sb(p, o + 4, 97) in let _5 = wkr_sb(p, o + 5, 116) in let _6 = wkr_sb(p, o + 6, 105) in let _7 = wkr_sb(p, o + 7, 111) in let _8 = wkr_sb(p, o + 8, 110) in let _9 = wkr_sb(p, o + 9, 34) in let _10 = wkr_sb(p, o + 10, 58) in let _11 = wkr_sb(p, o + 11, 34) in o + 12;
+  let _0 = (buf_set_u64(p, o, 8028075772644519525) & 0) in let _1 = (buf_set_u64(p, o + 4, 2466321603649696865) & 0) in o + 12;
 /// Perform wa j1 (effect: mmap).
 effect(mmap) fn wa_j1(p:int, o:int) -> int =
   let o1 = wa_j1_c0(p, o) in let o2 = wa_j1_c1(p, o1) in o2;
 
 /// Perform wa j2 c0 (effect: mmap).
 effect(mmap) fn wa_j2_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 99) in let _4 = wkr_sb(p, o + 4, 108) in let _5 = wkr_sb(p, o + 5, 111) in let _6 = wkr_sb(p, o + 6, 117) in let _7 = wkr_sb(p, o + 7, 100) in let _8 = wkr_sb(p, o + 8, 102) in let _9 = wkr_sb(p, o + 9, 108) in let _10 = wkr_sb(p, o + 10, 97) in let _11 = wkr_sb(p, o + 11, 114) in let _12 = wkr_sb(p, o + 12, 101) in let _13 = wkr_sb(p, o + 13, 95) in let _14 = wkr_sb(p, o + 14, 99) in let _15 = wkr_sb(p, o + 15, 111) in let _16 = wkr_sb(p, o + 16, 108) in let _17 = wkr_sb(p, o + 17, 111) in let _18 = wkr_sb(p, o + 18, 34) in let _19 = wkr_sb(p, o + 19, 58) in let _20 = wkr_sb(p, o + 20, 34) in o + 21;
+  let _0 = (buf_set_u64(p, o, 7238814487378275362) & 0) in let _1 = (buf_set_u64(p, o + 8, 8026363850219678822) & 0) in let _2 = (buf_set_u64(p, o + 13, 2466321607894721375) & 0) in o + 21;
 /// Perform wa j2 (effect: mmap).
 effect(mmap) fn wa_j2(p:int, o:int) -> int =
   let o1 = wa_j2_c0(p, o) in o1;
 
 /// Perform wa j3 c0 (effect: mmap).
 effect(mmap) fn wa_j3_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 99) in let _4 = wkr_sb(p, o + 4, 108) in let _5 = wkr_sb(p, o + 5, 111) in let _6 = wkr_sb(p, o + 6, 117) in let _7 = wkr_sb(p, o + 7, 100) in let _8 = wkr_sb(p, o + 8, 102) in let _9 = wkr_sb(p, o + 9, 108) in let _10 = wkr_sb(p, o + 10, 97) in let _11 = wkr_sb(p, o + 11, 114) in let _12 = wkr_sb(p, o + 12, 101) in let _13 = wkr_sb(p, o + 13, 95) in let _14 = wkr_sb(p, o + 14, 116) in let _15 = wkr_sb(p, o + 15, 114) in let _16 = wkr_sb(p, o + 16, 97) in let _17 = wkr_sb(p, o + 17, 99) in let _18 = wkr_sb(p, o + 18, 101) in let _19 = wkr_sb(p, o + 19, 95) in let _20 = wkr_sb(p, o + 20, 119) in let _21 = wkr_sb(p, o + 21, 97) in let _22 = wkr_sb(p, o + 22, 114) in let _23 = wkr_sb(p, o + 23, 112) in let _24 = wkr_sb(p, o + 24, 34) in let _25 = wkr_sb(p, o + 25, 58) in let _26 = wkr_sb(p, o + 26, 34) in o + 27;
+  let _0 = (buf_set_u64(p, o, 7238814487378275362) & 0) in let _1 = (buf_set_u64(p, o + 8, 8247321706937543782) & 0) in let _2 = (buf_set_u64(p, o + 16, 8102645844922426209) & 0) in let _3 = (buf_set_u64(p, o + 19, 2466321612289439583) & 0) in o + 27;
 /// Perform wa j3 (effect: mmap).
 effect(mmap) fn wa_j3(p:int, o:int) -> int =
   let o1 = wa_j3_c0(p, o) in o1;
 
 /// Perform wa j4 c0 (effect: mmap).
 effect(mmap) fn wa_j4_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 101) in let _4 = wkr_sb(p, o + 4, 103) in let _5 = wkr_sb(p, o + 5, 114) in let _6 = wkr_sb(p, o + 6, 101) in let _7 = wkr_sb(p, o + 7, 115) in let _8 = wkr_sb(p, o + 8, 115) in let _9 = wkr_sb(p, o + 9, 95) in let _10 = wkr_sb(p, o + 10, 105) in let _11 = wkr_sb(p, o + 11, 112) in let _12 = wkr_sb(p, o + 12, 34) in let _13 = wkr_sb(p, o + 13, 58) in let _14 = wkr_sb(p, o + 14, 34) in o + 15;
+  let _0 = (buf_set_u64(p, o, 8315178075413425186) & 0) in let _1 = (buf_set_u64(p, o + 7, 2466321612138312563) & 0) in o + 15;
 /// Perform wa j4 (effect: mmap).
 effect(mmap) fn wa_j4(p:int, o:int) -> int =
   let o1 = wa_j4_c0(p, o) in o1;
 
 /// Perform wa j5 c0 (effect: mmap).
 effect(mmap) fn wa_j5_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 101) in let _4 = wkr_sb(p, o + 4, 120) in let _5 = wkr_sb(p, o + 5, 105) in let _6 = wkr_sb(p, o + 6, 116) in let _7 = wkr_sb(p, o + 7, 95) in let _8 = wkr_sb(p, o + 8, 105) in let _9 = wkr_sb(p, o + 9, 100) in let _10 = wkr_sb(p, o + 10, 34) in let _11 = wkr_sb(p, o + 11, 58) in let _12 = wkr_sb(p, o + 12, 34) in o + 13;
+  let _0 = (buf_set_u64(p, o, 6878238496715320354) & 0) in let _1 = (buf_set_u64(p, o + 5, 2466321560598705257) & 0) in o + 13;
 /// Perform wa j5 (effect: mmap).
 effect(mmap) fn wa_j5(p:int, o:int) -> int =
   let o1 = wa_j5_c0(p, o) in o1;
 
 /// Perform wa j6 c0 (effect: mmap).
 effect(mmap) fn wa_j6_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 104) in let _4 = wkr_sb(p, o + 4, 101) in let _5 = wkr_sb(p, o + 5, 97) in let _6 = wkr_sb(p, o + 6, 108) in let _7 = wkr_sb(p, o + 7, 116) in let _8 = wkr_sb(p, o + 8, 104) in let _9 = wkr_sb(p, o + 9, 121) in let _10 = wkr_sb(p, o + 10, 34) in let _11 = wkr_sb(p, o + 11, 58) in let _12 = wkr_sb(p, o + 12, 116) in let _13 = wkr_sb(p, o + 13, 114) in let _14 = wkr_sb(p, o + 14, 117) in let _15 = wkr_sb(p, o + 15, 101) in let _16 = wkr_sb(p, o + 16, 44) in let _17 = wkr_sb(p, o + 17, 34) in let _18 = wkr_sb(p, o + 18, 108) in let _19 = wkr_sb(p, o + 19, 105) in let _20 = wkr_sb(p, o + 20, 115) in let _21 = wkr_sb(p, o + 21, 116) in let _22 = wkr_sb(p, o + 22, 101) in let _23 = wkr_sb(p, o + 23, 110) in let _24 = wkr_sb(p, o + 24, 34) in let _25 = wkr_sb(p, o + 25, 58) in let _26 = wkr_sb(p, o + 26, 34) in o + 27;
+  let _0 = (buf_set_u64(p, o, 8389187294051052578) & 0) in let _1 = (buf_set_u64(p, o + 8, 7310875413622978920) & 0) in let _2 = (buf_set_u64(p, o + 16, 7954892355858604588) & 0) in let _3 = (buf_set_u64(p, o + 19, 2466321603482645353) & 0) in o + 27;
 /// Perform wa j6 (effect: mmap).
 effect(mmap) fn wa_j6(p:int, o:int) -> int =
   let o1 = wa_j6_c0(p, o) in o1;
 
 /// Perform wa j7 c0 (effect: mmap).
 effect(mmap) fn wa_j7_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 109) in let _4 = wkr_sb(p, o + 4, 111) in let _5 = wkr_sb(p, o + 5, 100) in let _6 = wkr_sb(p, o + 6, 101) in let _7 = wkr_sb(p, o + 7, 34) in let _8 = wkr_sb(p, o + 8, 58) in let _9 = wkr_sb(p, o + 9, 34) in let _10 = wkr_sb(p, o + 10, 109) in let _11 = wkr_sb(p, o + 11, 121) in let _12 = wkr_sb(p, o + 12, 118) in let _13 = wkr_sb(p, o + 13, 112) in let _14 = wkr_sb(p, o + 14, 110) in let _15 = wkr_sb(p, o + 15, 95) in let _16 = wkr_sb(p, o + 16, 119) in let _17 = wkr_sb(p, o + 17, 97) in let _18 = wkr_sb(p, o + 18, 114) in let _19 = wkr_sb(p, o + 19, 112) in let _20 = wkr_sb(p, o + 20, 95) in let _21 = wkr_sb(p, o + 21, 112) in let _22 = wkr_sb(p, o + 22, 114) in let _23 = wkr_sb(p, o + 23, 111) in let _24 = wkr_sb(p, o + 24, 118) in let _25 = wkr_sb(p, o + 25, 105) in let _26 = wkr_sb(p, o + 26, 100) in let _27 = wkr_sb(p, o + 27, 101) in o + 28;
+  let _0 = (buf_set_u64(p, o, 2478497599672429602) & 0) in let _1 = (buf_set_u64(p, o + 8, 6876557335186973242) & 0) in let _2 = (buf_set_u64(p, o + 16, 8030604640765763959) & 0) in let _3 = (buf_set_u64(p, o + 20, 7306080452898615391) & 0) in o + 28;
 /// Perform wa j7 c1 (effect: mmap).
 effect(mmap) fn wa_j7_c1(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 114) in let _1 = wkr_sb(p, o + 1, 95) in let _2 = wkr_sb(p, o + 2, 104) in let _3 = wkr_sb(p, o + 3, 116) in let _4 = wkr_sb(p, o + 4, 116) in let _5 = wkr_sb(p, o + 5, 112) in let _6 = wkr_sb(p, o + 6, 95) in let _7 = wkr_sb(p, o + 7, 112) in let _8 = wkr_sb(p, o + 8, 114) in let _9 = wkr_sb(p, o + 9, 111) in let _10 = wkr_sb(p, o + 10, 120) in let _11 = wkr_sb(p, o + 11, 121) in let _12 = wkr_sb(p, o + 12, 34) in let _13 = wkr_sb(p, o + 13, 44) in let _14 = wkr_sb(p, o + 14, 34) in let _15 = wkr_sb(p, o + 15, 111) in let _16 = wkr_sb(p, o + 16, 98) in let _17 = wkr_sb(p, o + 17, 115) in let _18 = wkr_sb(p, o + 18, 101) in let _19 = wkr_sb(p, o + 19, 114) in let _20 = wkr_sb(p, o + 20, 118) in let _21 = wkr_sb(p, o + 21, 101) in let _22 = wkr_sb(p, o + 22, 100) in let _23 = wkr_sb(p, o + 23, 95) in let _24 = wkr_sb(p, o + 24, 97) in let _25 = wkr_sb(p, o + 25, 116) in let _26 = wkr_sb(p, o + 26, 34) in let _27 = wkr_sb(p, o + 27, 58) in o + 28;
+  let _0 = (buf_set_u64(p, o, 8097314300506955634) & 0) in let _1 = (buf_set_u64(p, o + 8, 8008011613996609394) & 0) in let _2 = (buf_set_u64(p, o + 16, 6873730490674017122) & 0) in let _3 = (buf_set_u64(p, o + 20, 4189038564969047414) & 0) in o + 28;
 /// Perform wa j7 (effect: mmap).
 effect(mmap) fn wa_j7(p:int, o:int) -> int =
   let o1 = wa_j7_c0(p, o) in let o2 = wa_j7_c1(p, o1) in o2;
 
 /// Perform wa j8 c0 (effect: mmap).
 effect(mmap) fn wa_j8_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 44) in let _1 = wkr_sb(p, o + 1, 34) in let _2 = wkr_sb(p, o + 2, 111) in let _3 = wkr_sb(p, o + 3, 112) in let _4 = wkr_sb(p, o + 4, 101) in let _5 = wkr_sb(p, o + 5, 110) in let _6 = wkr_sb(p, o + 6, 97) in let _7 = wkr_sb(p, o + 7, 105) in let _8 = wkr_sb(p, o + 8, 95) in let _9 = wkr_sb(p, o + 9, 104) in let _10 = wkr_sb(p, o + 10, 116) in let _11 = wkr_sb(p, o + 11, 116) in let _12 = wkr_sb(p, o + 12, 112) in let _13 = wkr_sb(p, o + 13, 95) in let _14 = wkr_sb(p, o + 14, 115) in let _15 = wkr_sb(p, o + 15, 116) in let _16 = wkr_sb(p, o + 16, 97) in let _17 = wkr_sb(p, o + 17, 116) in let _18 = wkr_sb(p, o + 18, 117) in let _19 = wkr_sb(p, o + 19, 115) in let _20 = wkr_sb(p, o + 20, 34) in let _21 = wkr_sb(p, o + 21, 58) in let _22 = wkr_sb(p, o + 22, 52) in let _23 = wkr_sb(p, o + 23, 48) in let _24 = wkr_sb(p, o + 24, 49) in let _25 = wkr_sb(p, o + 25, 44) in let _26 = wkr_sb(p, o + 26, 34) in let _27 = wkr_sb(p, o + 27, 112) in o + 28;
+  let _0 = (buf_set_u64(p, o, 7593471828680450604) & 0) in let _1 = (buf_set_u64(p, o + 8, 8391155467316127839) & 0) in let _2 = (buf_set_u64(p, o + 16, 3473465132249871457) & 0) in let _3 = (buf_set_u64(p, o + 20, 8080069271229839906) & 0) in o + 28;
 /// Perform wa j8 c1 (effect: mmap).
 effect(mmap) fn wa_j8_c1(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 114) in let _1 = wkr_sb(p, o + 1, 111) in let _2 = wkr_sb(p, o + 2, 118) in let _3 = wkr_sb(p, o + 3, 105) in let _4 = wkr_sb(p, o + 4, 100) in let _5 = wkr_sb(p, o + 5, 101) in let _6 = wkr_sb(p, o + 6, 114) in let _7 = wkr_sb(p, o + 7, 95) in let _8 = wkr_sb(p, o + 8, 99) in let _9 = wkr_sb(p, o + 9, 99) in let _10 = wkr_sb(p, o + 10, 34) in let _11 = wkr_sb(p, o + 11, 58) in let _12 = wkr_sb(p, o + 12, 34) in o + 13;
+  let _0 = (buf_set_u64(p, o, 6877671062888673138) & 0) in let _1 = (buf_set_u64(p, o + 5, 2466321556203074149) & 0) in o + 13;
 /// Perform wa j8 (effect: mmap).
 effect(mmap) fn wa_j8(p:int, o:int) -> int =
   let o1 = wa_j8_c0(p, o) in let o2 = wa_j8_c1(p, o1) in o2;
 
 /// Perform wa j9 c0 (effect: mmap).
 effect(mmap) fn wa_j9_c0(p:int, o:int) -> int =
-  let _0 = wkr_sb(p, o + 0, 34) in let _1 = wkr_sb(p, o + 1, 44) in let _2 = wkr_sb(p, o + 2, 34) in let _3 = wkr_sb(p, o + 3, 115) in let _4 = wkr_sb(p, o + 4, 99) in let _5 = wkr_sb(p, o + 5, 104) in let _6 = wkr_sb(p, o + 6, 101) in let _7 = wkr_sb(p, o + 7, 109) in let _8 = wkr_sb(p, o + 8, 97) in let _9 = wkr_sb(p, o + 9, 95) in let _10 = wkr_sb(p, o + 10, 118) in let _11 = wkr_sb(p, o + 11, 101) in let _12 = wkr_sb(p, o + 12, 114) in let _13 = wkr_sb(p, o + 13, 115) in let _14 = wkr_sb(p, o + 14, 105) in let _15 = wkr_sb(p, o + 15, 111) in let _16 = wkr_sb(p, o + 16, 110) in let _17 = wkr_sb(p, o + 17, 34) in let _18 = wkr_sb(p, o + 18, 58) in let _19 = wkr_sb(p, o + 19, 50) in let _20 = wkr_sb(p, o + 20, 125) in let _21 = wkr_sb(p, o + 21, 10) in o + 22;
+  let _0 = (buf_set_u64(p, o, 7882821499124591650) & 0) in let _1 = (buf_set_u64(p, o + 8, 8028074745930342241) & 0) in let _2 = (buf_set_u64(p, o + 14, 755815537735266153) & 0) in o + 22;
 /// Perform wa j9 (effect: mmap).
 effect(mmap) fn wa_j9(p:int, o:int) -> int =
   let o1 = wa_j9_c0(p, o) in o1;

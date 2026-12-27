@@ -79,9 +79,7 @@ effect(mmap) fn lsp_brace_step(d:int, i:int, b:int) -> int =
 /// Detects a literal "sys_open(" substring at offset i in buffer b.
 effect(mmap) fn lsp_open_step(found:int, i:int, b:int) -> int =
   found != 0 ? 1 : (
-    lsp_ub(b, i) == 115 && lsp_ub(b, i + 1) == 121 && lsp_ub(b, i + 2) == 115 &&
-    lsp_ub(b, i + 3) == 95 && lsp_ub(b, i + 4) == 111 && lsp_ub(b, i + 5) == 112 &&
-    lsp_ub(b, i + 6) == 101 && lsp_ub(b, i + 7) == 110 && lsp_ub(b, i + 8) == 40 ? 1 : 0
+    buf_u64(b, i) == 7954887940464933235 && buf_u64(b, i + 1) == 2913377542534558585 ? 1 : 0
   );
 
 /// Returns diagnostic bitmask for unbalanced braces (bit 0) and forbidden sys_open( (bit 1).
@@ -1498,11 +1496,7 @@ effect(mmap, net_tcp, read, write, close) fn lsp_ipc_xchg(mem:int, cmd:int, clen
 effect(mmap) fn lsp_hv_brief_miss_step(found:int, i:int, cfg:int) -> int =
   found != 0 ? 1 : (
     let raw = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
-    (i + 8 <= lim &&
-     lsp_ub(raw, i) == 77 && lsp_ub(raw, i + 1) == 65 &&
-     lsp_ub(raw, i + 2) == 84 && lsp_ub(raw, i + 3) == 67 &&
-     lsp_ub(raw, i + 4) == 72 && lsp_ub(raw, i + 5) == 61 &&
-     lsp_ub(raw, i + 6) == 48 && lsp_ub(raw, i + 7) == 10) ? 1 : 0
+    (i + 8 <= lim && buf_u64(raw, i) == 734154119837925709) ? 1 : 0
   );
 
 /// Check whether an ATLAS_BRIEF response reports a miss ("MATCH=0\n").

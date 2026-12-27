@@ -289,9 +289,8 @@ effect(mmap) fn o_bytes(b:int, src:int, n:int) -> int =
   let avail = 1048576 - pos in
   let cn = n > avail ? (avail > 0 ? avail : 0) : n in
   cn <= 0 ? b :
-  (let z = (buf_set_u64(b, 88, src) & 0) in
-   let b1 = iterate(o_bytes_step, cn, b) in
-   (let _w = (buf_set_u64(b1, 0, pos + cn) & 0) in b1));
+  (let _c = buf_copy(b + 1048576 + pos, b + src, cn) in
+   (let _w = (buf_set_u64(b, 0, pos + cn) & 0) in b));
 
 /// Append a NUL-terminated string from arena memory to stdout.
 effect(mmap) fn o_str(b:int, off:int) -> int =
@@ -467,7 +466,8 @@ effect(mmap) fn ssc18_sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> in
   let nblk = slen / 64 in
   let rem = slen - nblk * 64 in
   let b1 = iterate(core_sha_full_blk_step, nblk, b) in
-  let b2 = iterate(ssc18_sha_tail_copy, rem, b1) in
+  let _cp = rem > 0 ? buf_copy(b1 + 1024, b1 + src + nblk * 64, rem) : 0 in
+  let b2 = b1 in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) + (buf_set_u64(b2, 168, rem + 1) & 0) in
   let b3 = iterate(ssc18_sha_zero_tail, 64, b2) in
   let b4 = (rem + 1) > 56 ?

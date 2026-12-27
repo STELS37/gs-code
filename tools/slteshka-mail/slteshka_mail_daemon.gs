@@ -142,7 +142,7 @@ effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
 // --- Prefix match helpers ---
 /// Returns 1 if path matches the health endpoint (`/actuator/health`).
 effect(mmap) fn md_eq_health(b:int, o:int, n:int) -> int =
-  (n == 16 && buf_u64(b, o) == 8031151192600174895 && md_ub(b, o + 8) == 114 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 104 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 97 && md_ub(b, o + 13) == 108 && md_ub(b, o + 14) == 116 && md_ub(b, o + 15) == 104) ? 1 : 0;
+  (n == 16 && buf_u64(b, o) == 8031151192600174895 && buf_u64(b, o + 8) == 7526760042811895666) ? 1 : 0;
 
 // Normalize /api/v1/mail or /api/mail -> return offset after prefix, or -1
 /// Returns prefix length to strip if path starts with `/api/mail`.
@@ -168,11 +168,11 @@ effect(mmap) fn md_match_deliv(b:int, o:int, n:int) -> int =
 
 /// Returns 1 if path starts with `/context`.
 effect(mmap) fn md_match_ctx(b:int, o:int, n:int) -> int =
-  (n >= 8 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 99 && md_ub(b, o + 2) == 111 && md_ub(b, o + 3) == 110 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 101 && md_ub(b, o + 6) == 120 && md_ub(b, o + 7) == 116) ? 1 : 0;
+  (n >= 8 && buf_u64(b, o) == 8392569456348324655) ? 1 : 0;
 
 /// Returns 1 if path starts with `/context/admin`.
 effect(mmap) fn md_match_ctx_admin(b:int, o:int, n:int) -> int =
-  (n >= 14 && buf_u64(b, o) == 8392569456348324655 && md_ub(b, o + 8) == 47 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 100 && md_ub(b, o + 11) == 109 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 110) ? 1 : 0;
+  (n >= 14 && buf_u64(b, o) == 8392569456348324655 && buf_u64(b, o + 6) == 7956010494621348984) ? 1 : 0;
 
 /// Returns 1 if path matches a public authenticated GET mailbox endpoint.
 effect(mmap) fn md_match_public_get(b:int, o:int, n:int) -> int =

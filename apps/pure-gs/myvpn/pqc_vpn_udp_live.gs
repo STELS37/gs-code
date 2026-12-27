@@ -3164,25 +3164,29 @@ fn main(unused:int) -> int =
       let argc = cli_argc() in
       let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in
       let c0 = argc >= 2 ? (buf_byte(a1, 0) & 255) : 0 in
-      let c2 = argc >= 2 ? (buf_byte(a1, 2) & 255) : 0 in
+      let c1 = c0 != 0 ? (buf_byte(a1, 1) & 255) : 0 in
+      let c2 = c1 != 0 ? (buf_byte(a1, 2) & 255) : 0 in
+      let c3 = c2 != 0 ? (buf_byte(a1, 3) & 255) : 0 in
+      let c4 = c3 != 0 ? (buf_byte(a1, 4) & 255) : 0 in
+      let c5 = c4 != 0 ? (buf_byte(a1, 5) & 255) : 0 in
       let mode_ch = (c0 == 45) ? c2 : c0 in
       // Cross-host modes: --init-ckp/i, --listen/l, --peer/p, --replay/x, --faults/f
       (mode_ch == 105 && argc >= 3) ? uv_run_xh_init(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2)) :
       (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 112 && !(c0 == 45 && (buf_byte(a1, 3) & 255) == 113)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      ((mode_ch == 112 && !(c0 == 45 && c3 == 113)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 2, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1, 0) :
-      ((mode_ch == 102 && !(c0 == 45 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
-      ((mode_ch == 76 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 80 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 66 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 102 && !(c0 == 45 && c3 == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
+      ((mode_ch == 76 || (mode_ch == 104 && c5 == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      ((mode_ch == 80 || (mode_ch == 104 && c5 == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      ((mode_ch == 66 || (mode_ch == 104 && c5 == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
       (uv_is_flag_adpi_e2e(a1) == 1) ? uv_run_pqc_adpi_e2e(mem + ((_dk + _wi) & 0)) :
       (uv_is_flag_wan_e2e(a1) == 1) ? uv_run_pqc_wan_e2e(mem + ((_dk + _wi) & 0)) :
       (uv_is_flag_hs_e2e(a1) == 1) ? uv_run_pqc_hs_e2e(mem + ((_dk + _wi) & 0)) :
       (uv_is_flag_fd_bridge(a1) == 1 && argc >= 7) ? uv_run_pqc_fd_bridge(mem + ((_dk + _wi) & 0), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 120), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
-      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113) ? sys_exit(199) :
-      (c0 == 45 && mode_ch == 118 && (buf_byte(a1, 3) & 255) == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
+      (c0 == 45 && mode_ch == 112 && c3 == 113) ? sys_exit(199) :
+      (c0 == 45 && mode_ch == 118 && c3 == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
-      ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
+      ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && c3 == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
       (mode_ch == 114 && argc >= 3) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
       let is_g = (mode_ch == 103 && argc >= 3) ? 1 : 0 in

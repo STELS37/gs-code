@@ -60,12 +60,7 @@ effect(mmap) fn ga_validate_gsbf(buf:int, total:int) -> int =
 
 /// Writes the shared '_OK\n' status suffix bytes into buffer b at offset o.
 effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
-  let vm = ga_sb(b, o+0, 71) + ga_sb(b, o+1, 83) + ga_sb(b, o+2, 66) + ga_sb(b, o+3, 70) +
-           ga_sb(b, o+4, 95) + ga_sb(b, o+5, 83) + ga_sb(b, o+6, 65) + ga_sb(b, o+7, 78) +
-           ga_sb(b, o+8, 68) + ga_sb(b, o+9, 66) + ga_sb(b, o+10, 79) + ga_sb(b, o+11, 88) +
-           ga_sb(b, o+12, 95) + ga_sb(b, o+13, 65) + ga_sb(b, o+14, 76) + ga_sb(b, o+15, 76) +
-           ga_sb(b, o+16, 79) + ga_sb(b, o+17, 87) + ga_sb(b, o+18, 95) + ga_sb(b, o+19, 79) +
-           ga_sb(b, o+20, 75) + ga_sb(b, o+21, 10) in o + 22 + (vm & 0);
+  let vm = buf_set_u64(b, o, 5638879877110321991) + buf_set_u64(b, o + 8, 5497841122871820868) + buf_set_u64(b, o + 14, 741773834537880652) in o + 22 + (vm & 0);
 
 /// Writes the 'ADAPTER_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
@@ -100,11 +95,7 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
   let o1 = ga_b_imm(out, 120, 184, 157) in
   let o2 = ga_b_imm(out, o1, 191, 38) in
   let o3 = ga_b_imm(out, o2, 190, 1) in
-  let vx1 = ga_sb(out, o3, 49) + ga_sb(out, o3+1, 210) + ga_sb(out, o3+2, 69) + ga_sb(out, o3+3, 49) +
-            ga_sb(out, o3+4, 210) + ga_sb(out, o3+5, 69) + ga_sb(out, o3+6, 49) + ga_sb(out, o3+7, 192) +
-            ga_sb(out, o3+8, 15) + ga_sb(out, o3+9, 5) +
-            ga_sb(out, o3+10, 72) + ga_sb(out, o3+11, 133) + ga_sb(out, o3+12, 192) +
-            ga_sb(out, o3+13, 117) in
+  let vx1 = ga_sb(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
   let j1_pos = o3 + 14 in
   let o4 = ga_b_imm(out, o3 + 15, 184, 317) in
   let o5 = ga_b_imm(out, o4, 191, 1) in
@@ -125,11 +116,7 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
     let vw2 = ga_sb(out, a5, 15) + ga_sb(out, a5+1, 5) in a5 + 2 + ((vw1 + vw2) & 0)
   ) : (
     let a1 = ga_b_imm(out, w0, 184, target_nr) in
-    let vw1 = ga_sb(out, a1, 49) + ga_sb(out, a1+1, 255) + ga_sb(out, a1+2, 49) + ga_sb(out, a1+3, 246) +
-              ga_sb(out, a1+4, 49) + ga_sb(out, a1+5, 210) + ga_sb(out, a1+6, 69) + ga_sb(out, a1+7, 49) +
-              ga_sb(out, a1+8, 210) + ga_sb(out, a1+9, 69) + ga_sb(out, a1+10, 49) + ga_sb(out, a1+11, 192) +
-              ga_sb(out, a1+12, 69) + ga_sb(out, a1+13, 49) + ga_sb(out, a1+14, 201) +
-              ga_sb(out, a1+15, 15) + ga_sb(out, a1+16, 5) in
+    let vw1 = buf_set_u64(out, a1, 3550474993277206321) + buf_set_u64(out, a1 + 8, 1137494556534719954) + ga_sb(out, a1 + 16, 5) in
     let a2 = ga_b_imm(out, a1 + 17, 191, 99) in
     let a3 = ga_b_imm(out, a2, 184, 231) in
     let vw2 = ga_sb(out, a3, 15) + ga_sb(out, a3+1, 5) in a3 + 2 + ((vw1 + vw2) & 0)
@@ -293,11 +280,7 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let o1 = ga_b_imm(out, 120, 184, 157) in
   let o2 = ga_b_imm(out, o1, 191, 38) in
   let o3 = ga_b_imm(out, o2, 190, 1) in
-  let vx1 = ga_sb(out, o3, 49) + ga_sb(out, o3+1, 210) + ga_sb(out, o3+2, 69) + ga_sb(out, o3+3, 49) +
-            ga_sb(out, o3+4, 210) + ga_sb(out, o3+5, 69) + ga_sb(out, o3+6, 49) + ga_sb(out, o3+7, 192) +
-            ga_sb(out, o3+8, 15) + ga_sb(out, o3+9, 5) +
-            ga_sb(out, o3+10, 72) + ga_sb(out, o3+11, 133) + ga_sb(out, o3+12, 192) +
-            ga_sb(out, o3+13, 117) in
+  let vx1 = ga_sb(out, o3, 49) + buf_set_u64(out, o3 + 1, 1134961282046313938) + buf_set_u64(out, o3 + 6, 8484928242335072305) in
   let j1_pos = o3 + 14 in
   let o4 = ga_b_imm(out, o3 + 15, 184, 317) in
   let o5 = ga_b_imm(out, o4, 191, 1) in
@@ -310,14 +293,8 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let e1 = ga_b_imm(out, o6 + 7, 184, 59) in
   let e2 = ga_b_imm(out, e1, 191, 4194576) in
   let j3_pos = e2 + 9 in
-  let vx4 = ga_sb(out, e2, 72) + ga_sb(out, e2+1, 129) + ga_sb(out, e2+2, 60) + ga_sb(out, e2+3, 36) +
-            ga_sb(out, e2+4, 0) + ga_sb(out, e2+5, 1) + ga_sb(out, e2+6, 0) + ga_sb(out, e2+7, 0) +
-            ga_sb(out, e2+8, 119) +
-            ga_sb(out, e2+10, 72) + ga_sb(out, e2+11, 141) + ga_sb(out, e2+12, 116) +
-            ga_sb(out, e2+13, 36) + ga_sb(out, e2+14, 8) +
-            ga_sb(out, e2+15, 72) + ga_sb(out, e2+16, 137) + ga_sb(out, e2+17, 62) +
-            ga_sb(out, e2+18, 49) + ga_sb(out, e2+19, 210) +
-            ga_sb(out, e2+20, 15) + ga_sb(out, e2+21, 5) in
+  let vx4 = buf_set_u64(out, e2, 1100119572808) + ga_sb(out, e2 + 8, 119) +
+            buf_set_u64(out, e2 + 10, 4506212101969448264) + buf_set_u64(out, e2 + 14, 364741203784714248) in
   let e3 = ga_b_imm(out, e2 + 22, 191, 54) in
   let e4 = ga_b_imm(out, e3, 184, 231) in
   let vx5 = ga_sb(out, e4, 15) + ga_sb(out, e4+1, 5) in

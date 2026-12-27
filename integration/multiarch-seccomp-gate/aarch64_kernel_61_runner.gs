@@ -677,11 +677,7 @@ fn r61_emit_init_cpio(b:int, st:int) -> int =
             r61_sb(b, h0 + 3, 116) + r61_sb(b, h0 + 4, 0) + r61_sb(b, h0 + 5, 0) in
   let elf_sz = r61_emit_init_elf(b + 116, st) in
   let h1 = r61_put_cpio_hdr(b, 16500, 0, 0, 0, 11) in
-  let _n1 = r61_sb(b, h1, 84) + r61_sb(b, h1 + 1, 82) + r61_sb(b, h1 + 2, 65) +
-            r61_sb(b, h1 + 3, 73) + r61_sb(b, h1 + 4, 76) + r61_sb(b, h1 + 5, 69) +
-            r61_sb(b, h1 + 6, 82) + r61_sb(b, h1 + 7, 33) + r61_sb(b, h1 + 8, 33) +
-            r61_sb(b, h1 + 9, 33) + r61_sb(b, h1 + 10, 0) + r61_sb(b, h1 + 11, 0) +
-            r61_sb(b, h1 + 12, 0) + r61_sb(b, h1 + 13, 0) in
+  let _n1 = buf_set_u64(b, h1, 2401057745290744404) + buf_set_u64(b, h1 + 6, 555819346) in
   let _p = iterate(r61_zero_all, 272, 0, b + 16624) in
   (elf_sz == 16384 && ((_n0 + _n1 + _p) & 0) == 0) ? 16896 : (0 - elf_sz);
 

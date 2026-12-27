@@ -210,9 +210,7 @@ fn build_reg_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
   // "/registry.tsv" (13)
-  let s0 = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 114) + buf_set_byte(b, p+2, 101) + buf_set_byte(b, p+3, 103) +
-           buf_set_byte(b, p+4, 105) + buf_set_byte(b, p+5, 115) + buf_set_byte(b, p+6, 116) + buf_set_byte(b, p+7, 114) +
-           buf_set_byte(b, p+8, 121) + buf_set_byte(b, p+9, 46) + buf_set_byte(b, p+10, 116) + buf_set_byte(b, p+11, 115) + buf_set_byte(b, p+12, 118) in
+  let s0 = buf_set_u64(b, p, 8247343714165682735) + buf_set_u64(b, p + 5, 8535293461752083571) in
   add_tmp == 0 ? (
     let z = buf_set_byte(b, p + 13, 0) in (n0 + 13) + (s0 + z) * 0
   ) : (
@@ -244,10 +242,7 @@ fn build_tmp_elf_path(b:int, dst:int, store_len:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
   // "/.evo_tmp.elf" (13)
-  let s0 = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 46) + buf_set_byte(b, p+2, 101) + buf_set_byte(b, p+3, 118) +
-           buf_set_byte(b, p+4, 111) + buf_set_byte(b, p+5, 95) + buf_set_byte(b, p+6, 116) + buf_set_byte(b, p+7, 109) +
-           buf_set_byte(b, p+8, 112) + buf_set_byte(b, p+9, 46) + buf_set_byte(b, p+10, 101) + buf_set_byte(b, p+11, 108) +
-           buf_set_byte(b, p+12, 102) + buf_set_byte(b, p+13, 0) in
+  let s0 = buf_set_u64(b, p, 7887033779764932143) + buf_set_u64(b, p + 6, 28829629451103604) in
   (n0 + 13) + s0 * 0;
 
 // --- Init constant strings in 2048..2559 ---
@@ -255,15 +250,15 @@ fn build_tmp_elf_path(b:int, dst:int, store_len:int) -> int =
 /// Initializes static string constants and layout offsets in scratch buffer `b`.
 fn init_consts(b:int) -> int =
   // 2048: "--target\0"
-  let c0 = buf_set_byte(b,2048,45)+buf_set_byte(b,2049,45)+buf_set_byte(b,2050,116)+buf_set_byte(b,2051,97)+buf_set_byte(b,2052,114)+buf_set_byte(b,2053,103)+buf_set_byte(b,2054,101)+buf_set_byte(b,2055,116)+buf_set_byte(b,2056,0) in
+  let c0 = buf_set_u64(b,2048,8387223622006353197)+buf_set_byte(b,2056,0) in
   // 2064: "x86_64\0"
   let c1 = buf_set_byte(b,2064,120)+buf_set_byte(b,2065,56)+buf_set_byte(b,2066,54)+buf_set_byte(b,2067,95)+buf_set_byte(b,2068,54)+buf_set_byte(b,2069,52)+buf_set_byte(b,2070,0) in
   // 2080: "ACTIVE" (6)
   let c2 = buf_set_byte(b,2080,65)+buf_set_byte(b,2081,67)+buf_set_byte(b,2082,84)+buf_set_byte(b,2083,73)+buf_set_byte(b,2084,86)+buf_set_byte(b,2085,69)+buf_set_byte(b,2086,0) in
   // 2096: "SUPERSEDED" (10)
-  let c3 = buf_set_byte(b,2096,83)+buf_set_byte(b,2097,85)+buf_set_byte(b,2098,80)+buf_set_byte(b,2099,69)+buf_set_byte(b,2100,82)+buf_set_byte(b,2101,83)+buf_set_byte(b,2102,69)+buf_set_byte(b,2103,68)+buf_set_byte(b,2104,69)+buf_set_byte(b,2105,68)+buf_set_byte(b,2106,0) in
+  let c3 = buf_set_u64(b,2096,4919429780787451219)+buf_set_u64(b,2099,19216457939505733) in
   // 2112: "// @evo:use " (12)
-  let c4 = buf_set_byte(b,2112,47)+buf_set_byte(b,2113,47)+buf_set_byte(b,2114,32)+buf_set_byte(b,2115,64)+buf_set_byte(b,2116,101)+buf_set_byte(b,2117,118)+buf_set_byte(b,2118,111)+buf_set_byte(b,2119,58)+buf_set_byte(b,2120,117)+buf_set_byte(b,2121,115)+buf_set_byte(b,2122,101)+buf_set_byte(b,2123,32) in
+  let c4 = buf_set_u64(b,2112,4210714353854328623)+buf_set_u64(b,2116,2334398929190221413) in
   // 2128: "all" (3)
   let c5 = buf_set_byte(b,2128,97)+buf_set_byte(b,2129,108)+buf_set_byte(b,2130,108)+buf_set_byte(b,2131,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 1;

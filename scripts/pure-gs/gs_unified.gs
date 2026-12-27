@@ -142,51 +142,51 @@ effect(mmap) fn gu_eq_sha_empty(p:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'help'.
 effect(mmap) fn gu_is_help(p:int) -> int =
-  ((buf_u64(p, 0) & 1099511627775) == 1886152040) ||
-  ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) ||
-  (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
+  (gu_cstr_len(p) == 4 && buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 112) ||
+  (gu_cstr_len(p) == 6 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 112) ||
+  (gu_cstr_len(p) == 2 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 104) ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'selftest'.
 effect(mmap) fn gu_is_selftest(p:int) -> int =
-  buf_u64(p, 0) == 8371459898096168237 && (buf_u64(p, 8) & 4294967295) == 7631717 ? 1 : 0;
+  gu_cstr_len(p) == 11 && buf_u64(p, 0) == 8371459898096168237 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'sha256'.
 effect(mmap) fn gu_is_sha256(p:int) -> int =
-  (buf_u64(p, 0) & 72057594037927935) == 59602106411123 ? 1 : 0;
+  gu_cstr_len(p) == 6 && buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 50 && buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'verify'.
 effect(mmap) fn gu_is_verify(p:int) -> int =
-  buf_u64(p, 0) == 7867077604848854390 && buf_u64(p, 8) == 32777976645512801 ? 1 : 0;
+  gu_cstr_len(p) == 15 && buf_u64(p, 0) == 7867077604848854390 && buf_byte(p, 8) == 97 && buf_byte(p, 9) == 110 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 102 && buf_byte(p, 12) == 101 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 116 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'doctor'.
 effect(mmap) fn gu_is_doctor(p:int) -> int =
-  (buf_u64(p, 0) & 72057594037927935) == 125823019609956 ? 1 : 0;
+  gu_cstr_len(p) == 6 && buf_byte(p, 0) == 100 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 114 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'route'.
 effect(mmap) fn gu_is_route(p:int) -> int =
-  buf_u64(p, 0) == 28557020377525549 ? 1 : 0;
+  gu_cstr_len(p) == 7 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'build'.
 effect(mmap) fn gu_is_build(p:int) -> int =
-  (buf_u64(p, 0) & 281474976710655) == 431315580258 ? 1 : 0;
+  gu_cstr_len(p) == 5 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 108 && buf_byte(p, 4) == 100 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'run'.
 effect(mmap) fn gu_is_run(p:int) -> int =
-  (buf_u64(p, 0) & 4294967295) == 7239026 ? 1 : 0;
+  gu_cstr_len(p) == 3 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 110 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'test'.
 effect(mmap) fn gu_is_test(p:int) -> int =
-  (buf_u64(p, 0) & 1099511627775) == 1953719668 ? 1 : 0;
+  gu_cstr_len(p) == 4 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 116 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'check'.
 effect(mmap) fn gu_is_check(p:int) -> int =
-  (buf_u64(p, 0) & 281474976710655) == 461229090915 ? 1 : 0;
+  gu_cstr_len(p) == 5 && buf_byte(p, 0) == 99 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 99 && buf_byte(p, 4) == 107 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'land'.
 effect(mmap) fn gu_is_land(p:int) -> int =
-  (buf_u64(p, 0) & 1099511627775) == 1684955500 ? 1 : 0;
+  gu_cstr_len(p) == 4 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 100 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'query'.
 effect(mmap) fn gu_is_query(p:int) -> int =
-  (buf_u64(p, 0) & 281474976710655) == 521610294641 ? 1 : 0;
+  gu_cstr_len(p) == 5 && buf_byte(p, 0) == 113 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 121 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'mcp'.
 effect(mmap) fn gu_is_mcp(p:int) -> int =
-  (buf_u64(p, 0) & 4294967295) == 7365485 ? 1 : 0;
+  gu_cstr_len(p) == 3 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 112 ? 1 : 0;
 
 
 /// Internal gs_unified helper for sha256 file.
@@ -1188,7 +1188,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'catalog-verify'.
 effect(mmap) fn gu_is_catalog_verify(p:int) -> int =
-  buf_u64(p, 0) == 3271706165590122851 && (buf_u64(p, 8) & 72057594037927935) == 133480762729846 ? 1 : 0;
+  gu_cstr_len(p) == 14 && buf_u64(p, 0) == 3271706165590122851 && buf_byte(p, 8) == 118 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 105 && buf_byte(p, 12) == 102 && buf_byte(p, 13) == 121 ? 1 : 0;
 
 /// Match the JSON key '"schema"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_schema(w:int, end:int) -> int =
@@ -1361,7 +1361,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'sha256-verify'.
 effect(mmap) fn gu_is_sha256_verify(p:int) -> int =
-  buf_u64(p, 0) == 8515522072533887091 && (buf_u64(p, 8) & 281474976710655) == 521409229413 ? 1 : 0;
+  gu_cstr_len(p) == 13 && buf_u64(p, 0) == 8515522072533887091 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 114 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 102 && buf_byte(p, 12) == 121 ? 1 : 0;
 
 /// Execute the 'sha256-verify' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
@@ -1384,7 +1384,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'manifest-check'.
 effect(mmap) fn gu_is_manifest_check(p:int) -> int =
-  buf_u64(p, 0) == 8391162021251277165 && (buf_u64(p, 8) & 72057594037927935) == 118074647274285 ? 1 : 0;
+  gu_cstr_len(p) == 14 && buf_u64(p, 0) == 8391162021251277165 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 && buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 ? 1 : 0;
 
 /// Write the default manifest path into buffer p at offset o.
 effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
@@ -1532,7 +1532,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'hash-file'.
 effect(mmap) fn gu_is_hash_file(p:int) -> int =
-  buf_u64(p, 0) == 7811887373862789480 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0 ? 1 : 0;
+  gu_cstr_len(p) == 9 && buf_u64(p, 0) == 7811887373862789480 && buf_byte(p, 8) == 101 ? 1 : 0;
 
 /// Execute the 'hash-file' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =

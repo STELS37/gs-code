@@ -5012,8 +5012,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     ) : (
     let is_ac = argc >= 2 ? fg_eq_auto_cleanup(cli_argv_ptr(1)) : 0 in
     is_ac == 1 ? (
-      let rc = fg_do_auto_cleanup(mem) in let w = rc == 0 ? sys_write(1, "GS_AUTO_CLEANUP=OK\n", 19) : 0 in
-      sys_exit(rc == 0 && w == 19 ? 0 : (rc != 0 ? rc : 1))
+      argc == 3 && fg_eq_dry_run(cli_argv_ptr(2)) == 1 ? (
+        let w = sys_write(1, "GS_AUTO_CLEANUP=DRY_RUN\n", 24) in
+        sys_exit(w == 24 ? 0 : 1)
+      ) : argc > 2 ? (
+        let w = sys_write(2, "GS_AUTO_CLEANUP=BAD_ARG\n", 24) in
+        sys_exit(w == 24 ? 64 : 64)
+      ) : (
+        let rc = fg_do_auto_cleanup(mem) in let w = rc == 0 ? sys_write(1, "GS_AUTO_CLEANUP=OK\n", 19) : 0 in
+        sys_exit(rc == 0 && w == 19 ? 0 : (rc != 0 ? rc : 1))
+      )
     ) : (
     let is_amc = argc >= 3 ? fg_eq_am_chk(cli_argv_ptr(1)) : 0 in
     is_amc == 1 ? sys_exit(fg_am_check_path(cli_argv_ptr(2), mem)) : (

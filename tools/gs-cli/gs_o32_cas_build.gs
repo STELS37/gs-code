@@ -225,9 +225,7 @@ effect(mmap, write) fn print_result(base:int, hit:int, elapsed_us:int, nbytes:in
   let p1 = hit == 1 ?
     (let u = w27_o32b_sb(m, 20, 72) + w27_o32b_sb(m, 21, 73) + w27_o32b_sb(m, 22, 84) in 23 + (u & 0)) :
     (let u = w27_o32b_sb(m, 20, 77) + w27_o32b_sb(m, 21, 73) + w27_o32b_sb(m, 22, 83) + w27_o32b_sb(m, 23, 83) in 24 + (u & 0)) in
-  let p2 = w27_o32b_sb(m, p1, 32) + w27_o32b_sb(m, p1 + 1, 101) + w27_o32b_sb(m, p1 + 2, 108) + w27_o32b_sb(m, p1 + 3, 97) +
-           w27_o32b_sb(m, p1 + 4, 112) + w27_o32b_sb(m, p1 + 5, 115) + w27_o32b_sb(m, p1 + 6, 101) + w27_o32b_sb(m, p1 + 7, 100) +
-           w27_o32b_sb(m, p1 + 8, 95) + w27_o32b_sb(m, p1 + 9, 117) + w27_o32b_sb(m, p1 + 10, 115) + w27_o32b_sb(m, p1 + 11, 61) in
+  let p2 = buf_set_u64(m, p1, 7234315302948594976) + buf_set_u64(m, p1 + 4, 4428011911202042736) in
   let p3 = p1 + 12 + fmt_dec(base, m + p1 + 12, elapsed_us) in
   let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 98) + w27_o32b_sb(m, p3 + 2, 121) + w27_o32b_sb(m, p3 + 3, 116) +
            w27_o32b_sb(m, p3 + 4, 101) + w27_o32b_sb(m, p3 + 5, 115) + w27_o32b_sb(m, p3 + 6, 61) in
@@ -331,10 +329,7 @@ effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, ke
   let p6 = w27_o32b_sb(m, p5, 32) + w27_o32b_sb(m, p5 + 1, 107) + w27_o32b_sb(m, p5 + 2, 101) + w27_o32b_sb(m, p5 + 3, 121) +
            w27_o32b_sb(m, p5 + 4, 61) in
   let p7 = p5 + 5 + w27_o32b_copy_bytes(base, m + p5 + 5, key_ptr, 32) in
-  let p8 = w27_o32b_sb(m, p7, 32) + w27_o32b_sb(m, p7 + 1, 112) + w27_o32b_sb(m, p7 + 2, 113) + w27_o32b_sb(m, p7 + 3, 99) +
-           w27_o32b_sb(m, p7 + 4, 61) + w27_o32b_sb(m, p7 + 5, 83) + w27_o32b_sb(m, p7 + 6, 72) + w27_o32b_sb(m, p7 + 7, 65) +
-           w27_o32b_sb(m, p7 + 8, 75) + w27_o32b_sb(m, p7 + 9, 69) + w27_o32b_sb(m, p7 + 10, 50) + w27_o32b_sb(m, p7 + 11, 53) +
-           w27_o32b_sb(m, p7 + 12, 54) + w27_o32b_sb(m, p7 + 13, 10) in
+  let p8 = buf_set_u64(m, p7, 4704101333914972192) + buf_set_u64(m, p7 + 6, 735834079148851528) in
   let total = p7 + 14 in
   let w = sys_write(1, m + ((p0 + p1 + p2 + p4 + p6 + p8) & 0), total) in
   w == total ? 0 : 1;
@@ -540,14 +535,9 @@ effect(mmap, write) fn dc_print_summary(base:int, db:int, rc:int, ndeps:int, ela
   let p2 = w27_o32b_sb(m, p1, 32) + w27_o32b_sb(m, p1 + 1, 100) + w27_o32b_sb(m, p1 + 2, 101) +
            w27_o32b_sb(m, p1 + 3, 112) + w27_o32b_sb(m, p1 + 4, 115) + w27_o32b_sb(m, p1 + 5, 61) in
   let p3 = p1 + 6 + fmt_dec(base, m + p1 + 6, ndeps) in
-  let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 101) + w27_o32b_sb(m, p3 + 2, 108) +
-           w27_o32b_sb(m, p3 + 3, 97) + w27_o32b_sb(m, p3 + 4, 112) + w27_o32b_sb(m, p3 + 5, 115) +
-           w27_o32b_sb(m, p3 + 6, 101) + w27_o32b_sb(m, p3 + 7, 100) + w27_o32b_sb(m, p3 + 8, 95) +
-           w27_o32b_sb(m, p3 + 9, 117) + w27_o32b_sb(m, p3 + 10, 115) + w27_o32b_sb(m, p3 + 11, 61) in
+  let p4 = buf_set_u64(m, p3, 7234315302948594976) + buf_set_u64(m, p3 + 4, 4428011911202042736) in
   let p5 = p3 + 12 + fmt_dec(base, m + p3 + 12, elapsed_us) in
-  let p6 = w27_o32b_sb(m, p5, 32) + w27_o32b_sb(m, p5 + 1, 116) + w27_o32b_sb(m, p5 + 2, 97) +
-           w27_o32b_sb(m, p5 + 3, 114) + w27_o32b_sb(m, p5 + 4, 103) + w27_o32b_sb(m, p5 + 5, 101) +
-           w27_o32b_sb(m, p5 + 6, 116) + w27_o32b_sb(m, p5 + 7, 61) in
+  let p6 = buf_set_u64(m, p5, 4428275828587066400) in
   let sl = w27_o32b_cstr_len(src_ptr) in
   let p7 = p5 + 8 + w27_o32b_copy_bytes(base, m + p5 + 8, src_ptr, sl) in
   let p8 = w27_o32b_sb(m, p7, 10) in

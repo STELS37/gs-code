@@ -148,7 +148,7 @@ effect(mmap, fs_ro, openat, read, close) fn swl_scan_file(st:int, buf:int, path:
 
 /// Checks whether argument pointer p matches --help.
 effect(mmap) fn swl_eq_lit_help(p:int) -> int =
-  ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) ? 1 : 0;
+  (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 45 && swl_ub(p, 2) == 104 && swl_ub(p, 3) == 101 && swl_ub(p, 4) == 108 && swl_ub(p, 5) == 112 && swl_ub(p, 6) == 0) ? 1 : 0;
 
 /// Checks whether argument pointer p matches -h.
 effect(mmap) fn swl_eq_lit_h(p:int) -> int =
@@ -156,7 +156,7 @@ effect(mmap) fn swl_eq_lit_h(p:int) -> int =
 
 /// Checks whether argument pointer p matches --selftest.
 effect(mmap) fn swl_eq_lit_st(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
+  (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 45 && swl_ub(p, 2) == 115 && swl_ub(p, 3) == 101 && swl_ub(p, 4) == 108 && swl_ub(p, 5) == 102 && swl_ub(p, 6) == 116 && swl_ub(p, 7) == 101 && swl_ub(p, 8) == 115 && swl_ub(p, 9) == 116 && swl_ub(p, 10) == 0) ? 1 : 0;
 
 /// Runs built-in positive and negative tests for sys_write length checking.
 effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =

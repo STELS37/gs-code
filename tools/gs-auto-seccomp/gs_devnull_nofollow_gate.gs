@@ -14,9 +14,7 @@ import "seccomp_gate_common.gs";
 effect(mmap) fn has_tok_at(b:int, p:int, nl:int) -> int =
   (p + 6 <= nl && ub(b, p) == 48 && ub(b, p + 1) == 120 && ub(b, p + 2) == 50 &&
    ub(b, p + 3) == 48 && ub(b, p + 4) == 48 && ub(b, p + 5) == 48) ? 1 :
-  (p + 10 <= nl && ub(b, p) == 79 && ub(b, p + 1) == 95 && ub(b, p + 2) == 78 &&
-   ub(b, p + 3) == 79 && ub(b, p + 4) == 70 && ub(b, p + 5) == 79 &&
-   ub(b, p + 6) == 76 && ub(b, p + 7) == 76 && ub(b, p + 8) == 79 && ub(b, p + 9) == 87) ? 1 :
+  (p + 10 <= nl && buf_u64(b, p) == 5497856408509374287 && buf_u64(b, p + 2) == 6291331095091105614) ? 1 :
   (p + 5 <= nl && ub(b, p) == 49 && ub(b, p + 1) == 51 && ub(b, p + 2) == 49 &&
    ub(b, p + 3) == 48 && ub(b, p + 4) == 55) ? 1 :
   (p + 6 <= nl && ub(b, p) == 49 && ub(b, p + 1) == 51 && ub(b, p + 2) == 49 &&
