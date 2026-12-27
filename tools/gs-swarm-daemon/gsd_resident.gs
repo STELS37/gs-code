@@ -3379,10 +3379,11 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
           let rem = slen - flen in
           let c1 = rem > 0 ? gsd_slot_copy(mem + (c0 & 0), sbuf, sbuf + flen, rem) : 0 in
           let ul = buf_set_u64(mem + 73636992 + (c1 & 0), s * 8, rem) in
+          let is_q = gsd_is_query_cmd(mem + 2048 + (ul & 0), flen_c) in
           let w = gsd_dispatch_frame(mem + (ul & 0), fd, flen_c) in
           let rq = buf_u64(mem + 73620544, s * 8) + 1 in
           let ur = buf_set_u64(mem + 73620544, s * 8, rq) in
-          (w <= 0 || rq >= 256) ? ((0 - 1) + ((ur + i) & 0)) : (0 + ((ur + i) & 0))
+          (w <= 0 || rq >= 256 || (is_q == 1 && rem == 0)) ? ((0 - 1) + ((ur + i) & 0)) : (0 + ((ur + i) & 0))
         )
       )
     )
