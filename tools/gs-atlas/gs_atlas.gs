@@ -1401,7 +1401,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_walk_step(ctx:int, i:int, dbuf:int) -> int 
   head >= tail ? ctx : (
     let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
     let dir_p = mem + 4096 + (head * 256) in let dlen = ga_strlen(dir_p, 250, sc) in
-    let fd = sys_openat(0 - 100, dir_p, 65536, 0) in
+    let fd = sys_openat(0 - 100, dir_p, 196608, 0) in
     let u0 = fd < 0 ? 0 : (
       let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in let r = iterate(ga_ref_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
       let cl = sys_close(fd) in
@@ -2307,7 +2307,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_walk_step(ctx:int, i:int, dbuf:int) -> int =
   head >= tail ? ctx : (
     let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
     let dir_p = mem + 4096 + (head * 256) in let dlen = ga_strlen(dir_p, 250, sc) in
-    let fd = sys_openat(0 - 100, dir_p, 65536, 0) in
+    let fd = sys_openat(0 - 100, dir_p, 196608, 0) in
     let u0 = fd < 0 ? 0 : (
       let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in let r = iterate(ga_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
       let cl = sys_close(fd) in
@@ -3076,7 +3076,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbu
     let pid = sys_fork() in
     pid < 0 ? 1 :
     pid == 0 ? (
-      let nfd = sys_openat(0 - 100, tmp + 1152, 2, 0) in
+      let nfd = sys_openat(0 - 100, tmp + 1152, 131074, 0) in
       let d1 = nfd >= 0 ? sys_dup2(nfd, 1) : 0 in
       let d2 = nfd >= 0 ? sys_dup2(nfd, 2) : 0 in
       let cl = nfd >= 0 ? sys_close(nfd) : 0 in
