@@ -864,21 +864,6 @@ fn cw_fnv_buf_40(buf:int, off:int, len:int, ctx:int) -> int =
   let _2 = k_put_u32_le(ctx, 12, off) in
   iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
-/// One non-blocking loop step reading up to total-off bytes from ctx[0] into ctx[8]+off until EOF or complete.
-fn cw_read_exact_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  let eof = k_get_u32_le(ctx, 20) in
-  (eof != 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_read(fd, buf + off, total - off) in
-  n <= 0 ?
-    let _e = k_put_u32_le(ctx, 20, 1) in
-    acc + (_e & 0) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
 /// Populates WAL verification context vctx from expected state fields and decoded frame header outp.
 fn cw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int, outp:int) -> int =
   let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
@@ -940,18 +925,6 @@ fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pre
   let _4 = k_put_u32_le(cbuf, 16, lid) in
   let _5 = k_put_u32_le(cbuf, 20, prev_r) in
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
-
-/// [cpk1 wire] Read exactly len bytes from fd using a context struct and cw_read_exact_step.
-effect(mmap, read)
-/// Compute ctx read exact from the given arguments.
-fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cw_read_exact_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 /// [compute pool cpk1 wire] Copy len bytes from src to dst via ctx (+0=dst, +8=src, +16=len).
 effect(mmap)
