@@ -661,7 +661,7 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
 effect(mmap)
 /// gs_chunk_cache_common: verify o32 chunk (b, sym_id) -> int.
 fn verify_o32_chunk(b:int, sym_id:int) -> int =
-  let mg = gb(b, 2432) == 71 && gb(b, 2433) == 79 && gb(b, 2434) == 51 && gb(b, 2435) == 50 in
+  let mg = (buf_u64(b, 2432) & 4294967295) == 842223431 in
   let ver = bslice_get_u32_le(b, 2436) == 1 in
   let sid = bslice_get_u32_le(b, 2440) == sym_id in
   let clen = bslice_get_u32_le(b, 2444) == 16 in

@@ -597,7 +597,7 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
   let t5 = path_safe(b, 2) == 0 ? 1 : 0 in
   let _in = s256_init(b) in
   let _fn = s256_final_hex(b) in
-  let t6 = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 && buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
+  let t6 = ((buf_u64(b, 240) & 4294967295) == 811742053) ? 1 : 0 in
   let _td = bslice_pack8(b, 73800, 7598244868600898171, 8) + bslice_pack8(b, 73808, 2466321603649696880, 8) + bslice_pack8(b, 73816, 8389765627403575928, 8) + bslice_pack8(b, 73824, 2484054302553045093, 8) + bslice_pack8(b, 73832, 125, 1) in
   let t7 = (line_has_desc(b, 73800, 73833) == 1 && line_has_ctx(b, 73800, 73833) == 1 && line_has_desc(b, 73728, 73776) == 0 && line_has_ctx(b, 73728, 73776) == 0) ? 1 : 0 in
   let t8 = (passport_passes(105, 0, 0, 105, 105, 0) == 1 && passport_passes(105, 0, 0, 105, 105, 1) == 0 && passport_passes(105, 0, 0, 104, 105, 0) == 0 && passport_passes(105, 0, 0, 105, 104, 0) == 0 && passport_passes(105, 0, 1, 105, 105, 0) == 0 && passport_passes(105, 1, 0, 105, 105, 0) == 0 && passport_passes(0, 0, 0, 0, 0, 0) == 0) ? 1 : 0 in
