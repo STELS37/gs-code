@@ -666,119 +666,119 @@ effect(mmap, openat, read, write, close, time) fn fr_selftest(b:int) -> int =
 
 /// Return pool offset for static literal def root.
 effect(mmap) fn p_def_root(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7091318039309809199) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 3274791438451569455) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8027155494296712551) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 32478926881056114) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7091318039309809199) in let z1 = buf_set_u64(b, o + 8, 3274791438451569455) in let z2 = buf_set_u64(b, o + 16, 8027155494296712551) in let z3 = buf_set_u64(b, o + 24, 32478926881056114) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal proc boot.
 effect(mmap) fn p_proc_boot(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8751390605029044271) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7810770566350843763) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 3417510169383367215) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 28263356367335266) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8751390605029044271) in let z1 = buf_set_u64(b, o + 8, 7810770566350843763) in let z2 = buf_set_u64(b, o + 16, 3417510169383367215) in let z3 = buf_set_u64(b, o + 24, 28263356367335266) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal proc up.
 effect(mmap) fn p_proc_up(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8103435208641114159) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 105) in let z10 = fr_sb(b, o + 10, 109) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8103435208641114159) in let z1 = buf_set_u64(b, o + 8, 1701669236) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal proc load.
 effect(mmap) fn p_proc_load(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8028844339812790319) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 100) in let z10 = fr_sb(b, o + 10, 97) in let z11 = fr_sb(b, o + 11, 118) in let z12 = fr_sb(b, o + 12, 103) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8028844339812790319) in let z1 = buf_set_u64(b, o + 8, 444367725665) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal proc mem.
 effect(mmap) fn p_proc_mem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7308549874410221615) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 109) in let z9 = fr_sb(b, o + 9, 105) in let z10 = fr_sb(b, o + 10, 110) in let z11 = fr_sb(b, o + 11, 102) in let z12 = fr_sb(b, o + 12, 111) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7308549874410221615) in let z1 = buf_set_u64(b, o + 8, 478459881837) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal proc stat.
 effect(mmap) fn p_proc_stat(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391102634839404591) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391102634839404591) in let z1 = fr_sb(b, o + 8, 97) in let z2 = fr_sb(b, o + 9, 116) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal proc pcpu.
 effect(mmap) fn p_proc_pcpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7147042675931444069) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 112) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7147042675931444069) in let z2 = fr_sb(b, o + 16, 112) in let z3 = fr_sb(b, o + 17, 117) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal proc pmem.
 effect(mmap) fn p_proc_pmem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7867618616310723429) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 101) in let z17 = fr_sb(b, o + 17, 109) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 114) in let z20 = fr_sb(b, o + 20, 121) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7867618616310723429) in let z2 = buf_set_u64(b, o + 16, 521610947941) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal proc pio.
 effect(mmap) fn p_proc_pio(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7579388240159011685) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 111) in let z17 = fr_sb(b, o + 17, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in let z1 = buf_set_u64(b, o + 8, 7579388240159011685) in let z2 = fr_sb(b, o + 16, 111) in let z3 = fr_sb(b, o + 17, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a selftest.
 effect(mmap) fn p_a_selftest(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7310580710873705773) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 115) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7310580710873705773) in let z1 = fr_sb(b, o + 8, 115) in let z2 = fr_sb(b, o + 9, 116) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a status.
 effect(mmap) fn p_a_status(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 116) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 117) in let z5 = fr_sb(b, o + 5, 115) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  buf_set_u64(b, o + 0, 126948300911731) & 0;
 
 /// Return pool offset for static literal a snap.
 effect(mmap) fn p_a_snap(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8390039475830484595) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8390039475830484595) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal a init.
 effect(mmap) fn p_a_init(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7596553777019711081) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 122) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7596553777019711081) in let z1 = fr_sb(b, o + 8, 122) in let z2 = fr_sb(b, o + 9, 101) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal a boot.
 effect(mmap) fn p_a_boot(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8099005044448259938) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 114) in let z10 = fr_sb(b, o + 10, 116) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8099005044448259938) in let z1 = buf_set_u64(b, o + 8, 7631471) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal a shut.
 effect(mmap) fn p_a_shut(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7959953343641905267) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 32199659499908397) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7959953343641905267) in let z1 = buf_set_u64(b, o + 8, 32199659499908397) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal f node.
 effect(mmap) fn p_f_node(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 110) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 100) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  buf_set_u64(b, o + 0, 111482040626477) & 0;
 
 /// Return pool offset for static literal f root.
 effect(mmap) fn p_f_root(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  buf_set_u64(b, o + 0, 128021959945517) & 0;
 
 /// Return pool offset for static literal s boot state.
 effect(mmap) fn p_s_boot_state(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391100508830392879) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7957705966469084257) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391100508830392879) in let z1 = buf_set_u64(b, o + 8, 7957705966469084257) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s latest.
 effect(mmap) fn p_s_latest(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 3347427302624554031) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 106) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 110) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 3347427302624554031) in let z1 = buf_set_u64(b, o + 8, 1852797802) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s history.
 effect(mmap) fn p_s_history(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8751179571877472303) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8751179571877472303) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s pending.
 effect(mmap) fn p_s_pending(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7453010313414537263) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7453010313414537263) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s shut file.
 effect(mmap) fn p_s_shut_file(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8245859420913888303) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7526409401799959908) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7651174276198069365) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = fr_sb(b, o + 24, 115) in let z25 = fr_sb(b, o + 25, 111) in let z26 = fr_sb(b, o + 26, 110) in let z27 = fr_sb(b, o + 27, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8245859420913888303) in let z1 = buf_set_u64(b, o + 8, 7526409401799959908) in let z2 = buf_set_u64(b, o + 16, 7651174276198069365) in let z3 = buf_set_u64(b, o + 24, 7237491) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s tmp sfx.
 effect(mmap) fn p_s_tmp_sfx(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 31645543154542382) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 31645543154542382) & 0;
 
 /// Return pool offset for static literal s unk.
 effect(mmap) fn p_s_unk(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 31093567915781749) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 31093567915781749) & 0;
 
 /// Return pool offset for static literal s json ext.
 effect(mmap) fn p_s_json_ext(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 46) in let z1 = fr_sb(b, o + 1, 106) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 110) in let z5 = fr_sb(b, o + 5, 0) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+  buf_set_u64(b, o + 0, 474316237358) & 0;
 
 /// Return pool offset for static literal s mt.
 effect(mmap) fn p_s_mt(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7809651250343798093) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7809651250343798093) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s ma.
 effect(mmap) fn p_s_ma(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7811882189182559565) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 98) in let z10 = fr_sb(b, o + 10, 108) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7811882189182559565) in let z1 = buf_set_u64(b, o + 8, 250809705057) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s st.
 effect(mmap) fn p_s_st(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7022360127430817619) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7022360127430817619) in let z1 = fr_sb(b, o + 8, 108) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s sf.
 effect(mmap) fn p_s_sf(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7306371617337210707) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7306371617337210707) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s n de.
 effect(mmap) fn p_s_n_de(b:int, o:int) -> int =
@@ -786,179 +786,179 @@ effect(mmap) fn p_s_n_de(b:int, o:int) -> int =
 
 /// Return pool offset for static literal s n ru1.
 effect(mmap) fn p_s_n_ru1(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 114) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 49) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
+  buf_set_u64(b, o + 0, 3241330) & 0;
 
 /// Return pool offset for static literal s st ok.
 effect(mmap) fn p_s_st_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4848498069476626246) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 4995695180055273299) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 5773676497747137619) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = fr_sb(b, o + 24, 65) in let z25 = fr_sb(b, o + 25, 83) in let z26 = fr_sb(b, o + 26, 83) in let z27 = fr_sb(b, o + 27, 10) in let z28 = fr_sb(b, o + 28, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4848498069476626246) in let z1 = buf_set_u64(b, o + 8, 4995695180055273299) in let z2 = buf_set_u64(b, o + 16, 5773676497747137619) in let z3 = buf_set_u64(b, o + 24, 173232961) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s err arg.
 effect(mmap) fn p_s_err_arg(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7018360988809241211) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8246765065116939116) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7454127132883710575) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 3180230109864027487) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 7306916068917079330) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = buf_set_u64(b, o + 40, 7306916068946229794) in let z41 = 0 in let z42 = 0 in let z43 = 0 in let z44 = 0 in let z45 = 0 in let z46 = 0 in let z47 = 0 in let z48 = buf_set_u64(b, o + 48, 8028075780946534458) in let z49 = 0 in let z50 = 0 in let z51 = 0 in let z52 = 0 in let z53 = 0 in let z54 = 0 in let z55 = 0 in let z56 = buf_set_u64(b, o + 56, 7237124266517347950) in let z57 = 0 in let z58 = 0 in let z59 = 0 in let z60 = 0 in let z61 = 0 in let z62 = 0 in let z63 = 0 in let z64 = buf_set_u64(b, o + 64, 4496110232752889957) in let z65 = 0 in let z66 = 0 in let z67 = 0 in let z68 = 0 in let z69 = 0 in let z70 = 0 in let z71 = 0 in let z72 = buf_set_u64(b, o + 72, 8390047166989425440) in let z73 = 0 in let z74 = 0 in let z75 = 0 in let z76 = 0 in let z77 = 0 in let z78 = 0 in let z79 = 0 in let z80 = buf_set_u64(b, o + 80, 6718922543143599136) in let z81 = 0 in let z82 = 0 in let z83 = 0 in let z84 = 0 in let z85 = 0 in let z86 = 0 in let z87 = 0 in let z88 = fr_sb(b, o + 88, 34) in let z89 = fr_sb(b, o + 89, 125) in let z90 = fr_sb(b, o + 90, 10) in let z91 = fr_sb(b, o + 91, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59 + z60 + z61 + z62 + z63 + z64 + z65 + z66 + z67 + z68 + z69 + z70 + z71 + z72 + z73 + z74 + z75 + z76 + z77 + z78 + z79 + z80 + z81 + z82 + z83 + z84 + z85 + z86 + z87 + z88 + z89 + z90 + z91) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7018360988809241211) in let z1 = buf_set_u64(b, o + 8, 8246765065116939116) in let z2 = buf_set_u64(b, o + 16, 7454127132883710575) in let z3 = buf_set_u64(b, o + 24, 3180230109864027487) in let z4 = buf_set_u64(b, o + 32, 7306916068917079330) in let z5 = buf_set_u64(b, o + 40, 7306916068946229794) in let z6 = buf_set_u64(b, o + 48, 8028075780946534458) in let z7 = buf_set_u64(b, o + 56, 7237124266517347950) in let z8 = buf_set_u64(b, o + 64, 4496110232752889957) in let z9 = buf_set_u64(b, o + 72, 8390047166989425440) in let z10 = buf_set_u64(b, o + 80, 6718922543143599136) in let z11 = buf_set_u64(b, o + 88, 687394) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
 /// Return pool offset for static literal s err io.
 effect(mmap) fn p_s_err_io(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7018360988809241211) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8246765065116939116) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 6876830751743177327) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 2462380971156206181) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 2478500838183757165) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = buf_set_u64(b, o + 40, 7234307576302019130) in let z41 = 0 in let z42 = 0 in let z43 = 0 in let z44 = 0 in let z45 = 0 in let z46 = 0 in let z47 = 0 in let z48 = buf_set_u64(b, o + 48, 8388361636925109280) in let z49 = 0 in let z50 = 0 in let z51 = 0 in let z52 = 0 in let z53 = 0 in let z54 = 0 in let z55 = 0 in let z56 = buf_set_u64(b, o + 56, 8317697103969525861) in let z57 = 0 in let z58 = 0 in let z59 = 0 in let z60 = 0 in let z61 = 0 in let z62 = 0 in let z63 = 0 in let z64 = buf_set_u64(b, o + 64, 7310575247904760681) in let z65 = 0 in let z66 = 0 in let z67 = 0 in let z68 = 0 in let z69 = 0 in let z70 = 0 in let z71 = 0 in let z72 = fr_sb(b, o + 72, 34) in let z73 = fr_sb(b, o + 73, 125) in let z74 = fr_sb(b, o + 74, 10) in let z75 = fr_sb(b, o + 75, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59 + z60 + z61 + z62 + z63 + z64 + z65 + z66 + z67 + z68 + z69 + z70 + z71 + z72 + z73 + z74 + z75) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7018360988809241211) in let z1 = buf_set_u64(b, o + 8, 8246765065116939116) in let z2 = buf_set_u64(b, o + 16, 6876830751743177327) in let z3 = buf_set_u64(b, o + 24, 2462380971156206181) in let z4 = buf_set_u64(b, o + 32, 2478500838183757165) in let z5 = buf_set_u64(b, o + 40, 7234307576302019130) in let z6 = buf_set_u64(b, o + 48, 8388361636925109280) in let z7 = buf_set_u64(b, o + 56, 8317697103969525861) in let z8 = buf_set_u64(b, o + 64, 7310575247904760681) in let z9 = buf_set_u64(b, o + 72, 687394) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
 /// Return pool offset for static literal s null.
 effect(mmap) fn p_s_null(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 110) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  buf_set_u64(b, o + 0, 1819047278) & 0;
 
 /// Return pool offset for static literal s ok pfx.
 effect(mmap) fn p_s_ok_pfx(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7306087014312207733) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 34) in let z17 = fr_sb(b, o + 17, 58) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7306087014312207733) in let z2 = buf_set_u64(b, o + 16, 2243106) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s bid mid.
 effect(mmap) fn p_s_bid_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 6878245055080049698) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 105) in let z9 = fr_sb(b, o + 9, 100) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 6878245055080049698) in let z1 = buf_set_u64(b, o + 8, 147004220521) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s state mid.
 effect(mmap) fn p_s_state_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7310575247904877602) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7310575247904877602) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s lat mid.
 effect(mmap) fn p_s_lat_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391162081246454316) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391162081246454316) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 58) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s pend mid.
 effect(mmap) fn p_s_pend_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7956000642037719596) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 103) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 91) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7956000642037719596) in let z1 = buf_set_u64(b, o + 8, 1530536551) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s end arr.
 effect(mmap) fn p_s_end_arr(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 10) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
+  buf_set_u64(b, o + 0, 687453) & 0;
 
 /// Return pool offset for static literal s shut ok.
 effect(mmap) fn p_s_shut_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7594024877421258101) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8008027006974257523) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 8313496943831901298) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 6876565001351755112) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = buf_set_u64(b, o + 40, 3180214673634124141) in let z41 = 0 in let z42 = 0 in let z43 = 0 in let z44 = 0 in let z45 = 0 in let z46 = 0 in let z47 = 0 in let z48 = buf_set_u64(b, o + 48, 2466321564810833442) in let z49 = 0 in let z50 = 0 in let z51 = 0 in let z52 = 0 in let z53 = 0 in let z54 = 0 in let z55 = 0 in let z56 = fr_sb(b, o + 56, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8008027006974257523) in let z3 = buf_set_u64(b, o + 24, 8313496943831901298) in let z4 = buf_set_u64(b, o + 32, 6876565001351755112) in let z5 = buf_set_u64(b, o + 40, 3180214673634124141) in let z6 = buf_set_u64(b, o + 48, 2466321564810833442) in let z7 = fr_sb(b, o + 56, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
 /// Return pool offset for static literal s ts mid.
 effect(mmap) fn p_s_ts_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8315172586696879138) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7166481959821861236) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 34) in let z17 = fr_sb(b, o + 17, 58) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8315172586696879138) in let z1 = buf_set_u64(b, o + 8, 7166481959821861236) in let z2 = buf_set_u64(b, o + 16, 2243106) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s end str.
 effect(mmap) fn p_s_end_str(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 10) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
+  buf_set_u64(b, o + 0, 687394) & 0;
 
 /// Return pool offset for static literal s snap ok.
 effect(mmap) fn p_s_snap_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7594024877421258101) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8296257383125969267) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 6878245025305616750) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 2462380910859149683) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = buf_set_u64(b, o + 40, 9634068612542318) in let z41 = 0 in let z42 = 0 in let z43 = 0 in let z44 = 0 in let z45 = 0 in let z46 = 0 in let z47 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8296257383125969267) in let z3 = buf_set_u64(b, o + 24, 6878245025305616750) in let z4 = buf_set_u64(b, o + 32, 2462380910859149683) in let z5 = buf_set_u64(b, o + 40, 9634068612542318) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Return pool offset for static literal s init ok.
 effect(mmap) fn p_s_init_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7594024877421258101) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7575681442746689907) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 8820700510818691438) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 101) in let z33 = fr_sb(b, o + 33, 100) in let z34 = fr_sb(b, o + 34, 34) in let z35 = fr_sb(b, o + 35, 125) in let z36 = fr_sb(b, o + 36, 10) in let z37 = fr_sb(b, o + 37, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 7575681442746689907) in let z3 = buf_set_u64(b, o + 24, 8820700510818691438) in let z4 = buf_set_u64(b, o + 32, 45049078885) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s same ok.
 effect(mmap) fn p_s_same_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7594024877421258101) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8296257383125969267) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 8390047099112484193) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 34) in let z33 = fr_sb(b, o + 33, 125) in let z34 = fr_sb(b, o + 34, 10) in let z35 = fr_sb(b, o + 35, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8296257383125969267) in let z3 = buf_set_u64(b, o + 24, 8390047099112484193) in let z4 = buf_set_u64(b, o + 32, 687394) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s rep ok.
 effect(mmap) fn p_s_rep_ok(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7594024877421258101) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8224199789088041331) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 8242536696758890597) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 2462380910859018597) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = buf_set_u64(b, o + 40, 8319678385385468528) in let z41 = 0 in let z42 = 0 in let z43 = 0 in let z44 = 0 in let z45 = 0 in let z46 = 0 in let z47 = 0 in let z48 = buf_set_u64(b, o + 48, 7235419230037828191) in let z49 = 0 in let z50 = 0 in let z51 = 0 in let z52 = 0 in let z53 = 0 in let z54 = 0 in let z55 = 0 in let z56 = fr_sb(b, o + 56, 34) in let z57 = fr_sb(b, o + 57, 58) in let z58 = fr_sb(b, o + 58, 34) in let z59 = fr_sb(b, o + 59, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8247280737127965307) in let z1 = buf_set_u64(b, o + 8, 7594024877421258101) in let z2 = buf_set_u64(b, o + 16, 8224199789088041331) in let z3 = buf_set_u64(b, o + 24, 8242536696758890597) in let z4 = buf_set_u64(b, o + 32, 2462380910859018597) in let z5 = buf_set_u64(b, o + 40, 8319678385385468528) in let z6 = buf_set_u64(b, o + 48, 7235419230037828191) in let z7 = buf_set_u64(b, o + 56, 2243106) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
 /// Return pool offset for static literal s cur mid.
 effect(mmap) fn p_s_cur_mid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7310030993675660322) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 6878245055084065902) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 105) in let z17 = fr_sb(b, o + 17, 100) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7310030993675660322) in let z1 = buf_set_u64(b, o + 8, 6878245055084065902) in let z2 = buf_set_u64(b, o + 16, 147004220521) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s lbid key.
 effect(mmap) fn p_s_lbid_key(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8026082439684254754) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 2466321560598705263) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8026082439684254754) in let z1 = buf_set_u64(b, o + 8, 2466321560598705263) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s shut body1.
 effect(mmap) fn p_s_shut_body1(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7592915518728839803) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 100) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7592915518728839803) in let z1 = buf_set_u64(b, o + 8, 574235236) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s shut body2.
 effect(mmap) fn p_s_shut_body2(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2478227094008638498) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7814419785532252730) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8026668483493453689) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 7237124219256073847) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 101) in let z33 = fr_sb(b, o + 33, 34) in let z34 = fr_sb(b, o + 34, 58) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2478227094008638498) in let z1 = buf_set_u64(b, o + 8, 7814419785532252730) in let z2 = buf_set_u64(b, o + 16, 8026668483493453689) in let z3 = buf_set_u64(b, o + 24, 7237124219256073847) in let z4 = buf_set_u64(b, o + 32, 574235237) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s shut body3.
 effect(mmap) fn p_s_shut_body3(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7882821499124591650) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8028074745930342241) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7598736044480668270) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 6877116896327722349) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 117) in let z33 = fr_sb(b, o + 33, 116) in let z34 = fr_sb(b, o + 34, 99) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 58) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7882821499124591650) in let z1 = buf_set_u64(b, o + 8, 8028074745930342241) in let z2 = buf_set_u64(b, o + 16, 7598736044480668270) in let z3 = buf_set_u64(b, o + 24, 6877116896327722349) in let z4 = buf_set_u64(b, o + 32, 37633080390773) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s bs body1.
 effect(mmap) fn p_s_bs_body1(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7019269490406400635) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8386088865944463724) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 9634068580037983) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7019269490406400635) in let z1 = buf_set_u64(b, o + 8, 8386088865944463724) in let z2 = buf_set_u64(b, o + 16, 9634068580037983) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s bs body2.
 effect(mmap) fn p_s_bs_body2(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 6878249393164790818) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 2478221553656885090) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 58) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
+  let z0 = buf_set_u64(b, o + 0, 6878249393164790818) in let z1 = buf_set_u64(b, o + 8, 2478221553656885090) in let z2 = fr_sb(b, o + 16, 58) in let z3 = fr_sb(b, o + 17, 34) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal s bs body3.
 effect(mmap) fn p_s_bs_body3(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2478497599689206818) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2478497599689206818) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 34) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal s bs body4.
 effect(mmap) fn p_s_bs_body4(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7882821499124591650) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8028074745930342241) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 110) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 49) in let z20 = fr_sb(b, o + 20, 125) in let z21 = fr_sb(b, o + 21, 10) in let z22 = fr_sb(b, o + 22, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7882821499124591650) in let z1 = buf_set_u64(b, o + 8, 8028074745930342241) in let z2 = buf_set_u64(b, o + 16, 11532813083246) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s rb pfx.
 effect(mmap) fn p_s_rb_pfx(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 3275365353188061743) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 3275365353188061743) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal s rep1.
 effect(mmap) fn p_s_rep1(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7954890152741118587) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7592915518728855412) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 100) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7954890152741118587) in let z1 = buf_set_u64(b, o + 8, 7592915518728855412) in let z2 = buf_set_u64(b, o + 16, 574235236) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s rep2.
 effect(mmap) fn p_s_rep2(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7162258761223121954) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8457606586786145652) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 116) in let z17 = fr_sb(b, o + 17, 99) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7162258761223121954) in let z1 = buf_set_u64(b, o + 8, 8457606586786145652) in let z2 = buf_set_u64(b, o + 16, 147004220276) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal s rep4.
 effect(mmap) fn p_s_rep4(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7599372963416255522) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8390047099113403759) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 95) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 100) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 58) in let z21 = fr_sb(b, o + 21, 34) in let z22 = fr_sb(b, o + 22, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7599372963416255522) in let z1 = buf_set_u64(b, o + 8, 8390047099113403759) in let z2 = buf_set_u64(b, o + 16, 37633080453471) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal env path.
 effect(mmap) fn p_env_path(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8319607826889851216) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 3403153867334168434) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 4210418572061733749) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 7074937785511211823) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 105) in let z33 = fr_sb(b, o + 33, 110) in let z34 = fr_sb(b, o + 34, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8319607826889851216) in let z1 = buf_set_u64(b, o + 8, 3403153867334168434) in let z2 = buf_set_u64(b, o + 16, 4210418572061733749) in let z3 = buf_set_u64(b, o + 24, 7074937785511211823) in let z4 = fr_sb(b, o + 32, 105) in let z5 = fr_sb(b, o + 33, 110) in let z6 = fr_sb(b, o + 34, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Return pool offset for static literal env lang.
 effect(mmap) fn p_env_lang(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 76) in let z1 = fr_sb(b, o + 1, 65) in let z2 = fr_sb(b, o + 2, 78) in let z3 = fr_sb(b, o + 3, 71) in let z4 = fr_sb(b, o + 4, 61) in let z5 = fr_sb(b, o + 5, 67) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  buf_set_u64(b, o + 0, 73930468376908) & 0;
 
 /// Return pool offset for static literal cmd systemctl.
 effect(mmap) fn p_cmd_systemctl(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7164494133044278063) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 116) in let z17 = fr_sb(b, o + 17, 108) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = buf_set_u64(b, o + 8, 7164494133044278063) in let z2 = fr_sb(b, o + 16, 116) in let z3 = fr_sb(b, o + 17, 108) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal arg failed.
 effect(mmap) fn p_arg_failed(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7234307576302021933) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7234307576302021933) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal arg nolegend.
 effect(mmap) fn p_arg_nolegend(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7450480100953173293) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 110) in let z10 = fr_sb(b, o + 10, 100) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7450480100953173293) in let z1 = buf_set_u64(b, o + 8, 6581861) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal arg plain.
 effect(mmap) fn p_arg_plain(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 31078114590207277) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 31078114590207277) & 0;
 
 /// Return pool offset for static literal arg nopager.
 effect(mmap) fn p_arg_nopager(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7449358599092841773) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 114) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7449358599092841773) in let z1 = fr_sb(b, o + 8, 101) in let z2 = fr_sb(b, o + 9, 114) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal cmd ps.
 effect(mmap) fn p_cmd_ps(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 32492971339899439) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 32492971339899439) & 0;
 
 /// Return pool offset for static literal arg eo.
 effect(mmap) fn p_arg_eo(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
+  buf_set_u64(b, o + 0, 7300397) & 0;
 
 /// Return pool offset for static literal arg ps fmt.
 effect(mmap) fn p_arg_ps_fmt(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7597695906684889456) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8299075736366234980) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 8098439890254193012) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 4426305529482853749) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = buf_set_u64(b, o + 32, 8026307603345928748) in let z33 = 0 in let z34 = 0 in let z35 = 0 in let z36 = 0 in let z37 = 0 in let z38 = 0 in let z39 = 0 in let z40 = fr_sb(b, o + 40, 109) in let z41 = fr_sb(b, o + 41, 109) in let z42 = fr_sb(b, o + 42, 61) in let z43 = fr_sb(b, o + 43, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7597695906684889456) in let z1 = buf_set_u64(b, o + 8, 8299075736366234980) in let z2 = buf_set_u64(b, o + 16, 8098439890254193012) in let z3 = buf_set_u64(b, o + 24, 4426305529482853749) in let z4 = buf_set_u64(b, o + 32, 8026307603345928748) in let z5 = buf_set_u64(b, o + 40, 4025709) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Return pool offset for static literal arg sort cpu.
 effect(mmap) fn p_arg_sort_cpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 3259889740131020077) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 112) in let z9 = fr_sb(b, o + 9, 99) in let z10 = fr_sb(b, o + 10, 112) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 3259889740131020077) in let z1 = buf_set_u64(b, o + 8, 1970299760) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal arg sort mem.
 effect(mmap) fn p_arg_sort_mem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 3259889740131020077) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 114) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(b, o + 0, 3259889740131020077) in let z1 = buf_set_u64(b, o + 8, 7566194) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal cmd jctl.
 effect(mmap) fn p_cmd_jctl(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7809644666712713775) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 99) in let z17 = fr_sb(b, o + 17, 116) in let z18 = fr_sb(b, o + 18, 108) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in let z1 = buf_set_u64(b, o + 8, 7809644666712713775) in let z2 = buf_set_u64(b, o + 16, 7107683) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal arg p.
 effect(mmap) fn p_arg_p(b:int, o:int) -> int =
@@ -966,15 +966,15 @@ effect(mmap) fn p_arg_p(b:int, o:int) -> int =
 
 /// Return pool offset for static literal arg 03.
 effect(mmap) fn p_arg_03(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 48) in let z1 = fr_sb(b, o + 1, 46) in let z2 = fr_sb(b, o + 2, 46) in let z3 = fr_sb(b, o + 3, 51) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  buf_set_u64(b, o + 0, 858664496) & 0;
 
 /// Return pool offset for static literal arg since.
 effect(mmap) fn p_arg_since(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 28538298514484525) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 28538298514484525) & 0;
 
 /// Return pool offset for static literal arg m3m.
 effect(mmap) fn p_arg_m3m(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8391734879756235565) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8391734879756235565) in let z1 = fr_sb(b, o + 8, 101) in let z2 = fr_sb(b, o + 9, 115) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal arg n.
 effect(mmap) fn p_arg_n(b:int, o:int) -> int =
@@ -986,11 +986,11 @@ effect(mmap) fn p_arg_50(b:int, o:int) -> int =
 
 /// Return pool offset for static literal cmd df.
 effect(mmap) fn p_cmd_df(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 28820602503127599) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 28820602503127599) & 0;
 
 /// Return pool offset for static literal arg b1.
 effect(mmap) fn p_arg_b1(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 66) in let z2 = fr_sb(b, o + 2, 49) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
+  buf_set_u64(b, o + 0, 3228205) & 0;
 
 /// Return pool offset for static literal arg slash.
 effect(mmap) fn p_arg_slash(b:int, o:int) -> int =
@@ -998,83 +998,83 @@ effect(mmap) fn p_arg_slash(b:int, o:int) -> int =
 
 /// Return pool offset for static literal sn cpuc.
 effect(mmap) fn p_sn_cpuc(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7160571058102348834) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 117) in let z10 = fr_sb(b, o + 10, 110) in let z11 = fr_sb(b, o + 11, 116) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 58) in let z14 = fr_sb(b, o + 14, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7160571058102348834) in let z1 = buf_set_u64(b, o + 8, 63919656695151) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn err.
 effect(mmap) fn p_sn_err(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8318833999042912812) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 91) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8318833999042912812) in let z1 = buf_set_u64(b, o + 8, 5978658) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn fu.
 effect(mmap) fn p_sn_fu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7308332162361732189) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 2482455815784849252) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 58) in let z17 = fr_sb(b, o + 17, 91) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7308332162361732189) in let z1 = buf_set_u64(b, o + 8, 2482455815784849252) in let z2 = fr_sb(b, o + 16, 58) in let z3 = fr_sb(b, o + 17, 91) in let z4 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal sn kc.
 effect(mmap) fn p_sn_kc(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7308905025183558749) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7163384678548987756) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 2462445742663560289) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 25678142268075884) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7308905025183558749) in let z1 = buf_set_u64(b, o + 8, 7163384678548987756) in let z2 = buf_set_u64(b, o + 16, 2462445742663560289) in let z3 = buf_set_u64(b, o + 24, 25678142268075884) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal sn ma.
 effect(mmap) fn p_sn_ma(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8245929725128748125) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7882791533273555577) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7809911822066218561) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = fr_sb(b, o + 24, 101) in let z25 = fr_sb(b, o + 25, 34) in let z26 = fr_sb(b, o + 26, 58) in let z27 = fr_sb(b, o + 27, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8245929725128748125) in let z1 = buf_set_u64(b, o + 8, 7882791533273555577) in let z2 = buf_set_u64(b, o + 16, 7809911822066218561) in let z3 = buf_set_u64(b, o + 24, 3809893) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal sn mt.
 effect(mmap) fn p_sn_mt(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8390017459642245676) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 108) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8390017459642245676) in let z1 = buf_set_u64(b, o + 8, 975334497) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn sf.
 effect(mmap) fn p_sn_sf(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8234392532609606188) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8234392532609606188) in let z1 = buf_set_u64(b, o + 8, 975332709) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn st.
 effect(mmap) fn p_sn_st(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8022160400169771564) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 97) in let z10 = fr_sb(b, o + 10, 108) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8022160400169771564) in let z1 = buf_set_u64(b, o + 8, 249685631348) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn node.
 effect(mmap) fn p_sn_node(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2478497599689206909) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2478497599689206909) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 34) in let z3 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3) & 0;
 
 /// Return pool offset for static literal sn pcpu.
 effect(mmap) fn p_sn_pcpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8319104478865402914) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7143407448578421365) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 112) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 123) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8319104478865402914) in let z1 = buf_set_u64(b, o + 8, 7143407448578421365) in let z2 = buf_set_u64(b, o + 16, 529256314224) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn pio.
 effect(mmap) fn p_sn_pio(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8879447477214915709) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8879447477214915709) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn pmem.
 effect(mmap) fn p_sn_pmem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8245929725128748157) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 121) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 123) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8245929725128748157) in let z1 = buf_set_u64(b, o + 8, 2067407481) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn rfs.
 effect(mmap) fn p_sn_rfs(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8390047166804819325) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7359580230693119583) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 114) in let z17 = fr_sb(b, o + 17, 101) in let z18 = fr_sb(b, o + 18, 101) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 58) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8390047166804819325) in let z1 = buf_set_u64(b, o + 8, 7359580230693119583) in let z2 = buf_set_u64(b, o + 16, 249685173618) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn rtot.
 effect(mmap) fn p_sn_rtot(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 2480464647488283180) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
+  let z0 = buf_set_u64(b, o + 0, 2480464647488283180) in let z1 = fr_sb(b, o + 8, 58) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn rused.
 effect(mmap) fn p_sn_rused(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189020990299513388) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189020990299513388) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn rpct.
 effect(mmap) fn p_sn_rpct(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 8097301041926971948) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 99) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(b, o + 0, 8097301041926971948) in let z1 = buf_set_u64(b, o + 8, 975336547) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn sv.
 effect(mmap) fn p_sn_sv(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7882821499124591741) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 8028074745930342241) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = buf_set_u64(b, o + 16, 7598736044480668270) in let z17 = 0 in let z18 = 0 in let z19 = 0 in let z20 = 0 in let z21 = 0 in let z22 = 0 in let z23 = 0 in let z24 = buf_set_u64(b, o + 24, 6877116896327722349) in let z25 = 0 in let z26 = 0 in let z27 = 0 in let z28 = 0 in let z29 = 0 in let z30 = 0 in let z31 = 0 in let z32 = fr_sb(b, o + 32, 117) in let z33 = fr_sb(b, o + 33, 116) in let z34 = fr_sb(b, o + 34, 99) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 58) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7882821499124591741) in let z1 = buf_set_u64(b, o + 8, 8028074745930342241) in let z2 = buf_set_u64(b, o + 16, 7598736044480668270) in let z3 = buf_set_u64(b, o + 24, 6877116896327722349) in let z4 = buf_set_u64(b, o + 32, 37633080390773) in (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Return pool offset for static literal sn tcpu.
 effect(mmap) fn p_sn_tcpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7160565556534455330) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 112) in let z9 = fr_sb(b, o + 9, 117) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 91) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7160565556534455330) in let z1 = buf_set_u64(b, o + 8, 391817360752) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal sn tmem.
 effect(mmap) fn p_sn_tmem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7881141496913734749) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 6573604511106952549) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7881141496913734749) in let z1 = buf_set_u64(b, o + 8, 6573604511106952549) in let z2 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn up.
 effect(mmap) fn p_sn_up(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7883960649039096925) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = buf_set_u64(b, o + 8, 7236844123925471077) in let z9 = 0 in let z10 = 0 in let z11 = 0 in let z12 = 0 in let z13 = 0 in let z14 = 0 in let z15 = 0 in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7883960649039096925) in let z1 = buf_set_u64(b, o + 8, 7236844123925471077) in let z2 = buf_set_u64(b, o + 16, 3809907) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal sn end.
 effect(mmap) fn p_sn_end(b:int, o:int) -> int =
@@ -1082,35 +1082,35 @@ effect(mmap) fn p_sn_end(b:int, o:int) -> int =
 
 /// Return pool offset for static literal pr comm.
 effect(mmap) fn p_pr_comm(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189030920195613307) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189030920195613307) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal pr cpu.
 effect(mmap) fn p_pr_cpu(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189039728967953442) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189039728967953442) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr mem.
 effect(mmap) fn p_pr_mem(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 16363401897648684) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 16363401897648684) & 0;
 
 /// Return pool offset for static literal pr nice.
 effect(mmap) fn p_pr_nice(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189022081052975660) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189022081052975660) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr pid.
 effect(mmap) fn p_pr_pid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 16363363310248492) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  buf_set_u64(b, o + 0, 16363363310248492) & 0;
 
 /// Return pool offset for static literal pr ppid.
 effect(mmap) fn p_pr_ppid(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189021007428723244) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189021007428723244) in let z1 = fr_sb(b, o + 8, 0) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr rss.
 effect(mmap) fn p_pr_rss(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 7596270145953210924) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 98) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(b, o + 0, 7596270145953210924) in let z1 = buf_set_u64(b, o + 8, 3809890) in (z0 + z1) & 0;
 
 /// Return pool offset for static literal pr stat.
 effect(mmap) fn p_pr_stat(b:int, o:int) -> int =
-  let z0 = buf_set_u64(b, o + 0, 4189038565322334764) in let z1 = 0 in let z2 = 0 in let z3 = 0 in let z4 = 0 in let z5 = 0 in let z6 = 0 in let z7 = 0 in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
+  let z0 = buf_set_u64(b, o + 0, 4189038565322334764) in let z1 = fr_sb(b, o + 8, 34) in let z2 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2) & 0;
 
 /// Return pool offset for static literal pr end.
 effect(mmap) fn p_pr_end(b:int, o:int) -> int =
@@ -1118,15 +1118,15 @@ effect(mmap) fn p_pr_end(b:int, o:int) -> int =
 
 /// Return pool offset for static literal ps total.
 effect(mmap) fn p_ps_total(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 116) in let z1 = fr_sb(b, o + 1, 111) in let z2 = fr_sb(b, o + 2, 116) in let z3 = fr_sb(b, o + 3, 97) in let z4 = fr_sb(b, o + 4, 108) in let z5 = fr_sb(b, o + 5, 0) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+  buf_set_u64(b, o + 0, 465491488628) & 0;
 
 /// Return pool offset for static literal ps some.
 effect(mmap) fn p_ps_some(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 111) in let z2 = fr_sb(b, o + 2, 109) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  buf_set_u64(b, o + 0, 1701670771) & 0;
 
 /// Return pool offset for static literal ps full.
 effect(mmap) fn p_ps_full(b:int, o:int) -> int =
-  let z0 = fr_sb(b, o + 0, 102) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
+  buf_set_u64(b, o + 0, 1819047270) & 0;
 
 /// Initialize the static string literal pool in working memory.
 effect(mmap) fn fr_init_pool(b:int) -> int =
