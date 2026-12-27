@@ -364,3 +364,11 @@
 .gs-cache/cas/riscv64-branch-loop-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf
 .gs-cache/cas/riscv64-rec-abi-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf
 .gs-cache/cas/riscv64-stack-mem-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf
+.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/bootstrap_abi_6arg_guard.gs	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs
+.gs-cache/cas/bootstrap_abi_6arg_guard.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
+.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_bootstrap_sec_gate.gs	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs
+.gs-cache/cas/p1_bootstrap_sec_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	.gs-cache/cas/p1_bootstrap_sec_gate.elf
+.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs
+.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf
+.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
+.gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf
