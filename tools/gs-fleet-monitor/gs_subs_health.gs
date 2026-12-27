@@ -6245,6 +6245,172 @@ fn sh_wgc_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 58) in uw & 0) :
             (let uw = sys_write(2, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=FAIL\n", 48) in 2 + (uw & 0));
 
+
+effect(mmap)
+/// Matches exact --critical-github-preflight flag.
+fn sh_cgb_is_flag(p:int, n:int) -> int =
+  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 103 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 104 && sh_cb(p, 15) == 117 && sh_cb(p, 16) == 98 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
+
+effect(mmap)
+/// Matches exact --critical-github-preflight-selftest flag.
+fn sh_cgb_is_selftest_flag(p:int, n:int) -> int =
+  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 103 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 104 && sh_cb(p, 15) == 117 && sh_cb(p, 16) == 98 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+
+effect(mmap)
+/// Writes default de2-github-critical-backup.py path.
+fn sh_cgb_lit_def_scr(d:int) -> int =
+  let _u0 = sh_wb(d, 0, 47) in
+  let _u1 = sh_wb(d, 1, 111) in
+  let _u2 = sh_wb(d, 2, 112) in
+  let _u3 = sh_wb(d, 3, 116) in
+  let _u4 = sh_wb(d, 4, 47) in
+  let _u5 = sh_wb(d, 5, 115) in
+  let _u6 = sh_wb(d, 6, 101) in
+  let _u7 = sh_wb(d, 7, 114) in
+  let _u8 = sh_wb(d, 8, 118) in
+  let _u9 = sh_wb(d, 9, 101) in
+  let _u10 = sh_wb(d, 10, 114) in
+  let _u11 = sh_wb(d, 11, 45) in
+  let _u12 = sh_wb(d, 12, 115) in
+  let _u13 = sh_wb(d, 13, 116) in
+  let _u14 = sh_wb(d, 14, 111) in
+  let _u15 = sh_wb(d, 15, 114) in
+  let _u16 = sh_wb(d, 16, 97) in
+  let _u17 = sh_wb(d, 17, 103) in
+  let _u18 = sh_wb(d, 18, 101) in
+  let _u19 = sh_wb(d, 19, 45) in
+  let _u20 = sh_wb(d, 20, 103) in
+  let _u21 = sh_wb(d, 21, 99) in
+  let _u22 = sh_wb(d, 22, 47) in
+  let _u23 = sh_wb(d, 23, 98) in
+  let _u24 = sh_wb(d, 24, 105) in
+  let _u25 = sh_wb(d, 25, 110) in
+  let _u26 = sh_wb(d, 26, 47) in
+  let _u27 = sh_wb(d, 27, 100) in
+  let _u28 = sh_wb(d, 28, 101) in
+  let _u29 = sh_wb(d, 29, 50) in
+  let _u30 = sh_wb(d, 30, 45) in
+  let _u31 = sh_wb(d, 31, 103) in
+  let _u32 = sh_wb(d, 32, 105) in
+  let _u33 = sh_wb(d, 33, 116) in
+  let _u34 = sh_wb(d, 34, 104) in
+  let _u35 = sh_wb(d, 35, 117) in
+  let _u36 = sh_wb(d, 36, 98) in
+  let _u37 = sh_wb(d, 37, 45) in
+  let _u38 = sh_wb(d, 38, 99) in
+  let _u39 = sh_wb(d, 39, 114) in
+  let _u40 = sh_wb(d, 40, 105) in
+  let _u41 = sh_wb(d, 41, 116) in
+  let _u42 = sh_wb(d, 42, 105) in
+  let _u43 = sh_wb(d, 43, 99) in
+  let _u44 = sh_wb(d, 44, 97) in
+  let _u45 = sh_wb(d, 45, 108) in
+  let _u46 = sh_wb(d, 46, 45) in
+  let _u47 = sh_wb(d, 47, 98) in
+  let _u48 = sh_wb(d, 48, 97) in
+  let _u49 = sh_wb(d, 49, 99) in
+  let _u50 = sh_wb(d, 50, 107) in
+  let _u51 = sh_wb(d, 51, 117) in
+  let _u52 = sh_wb(d, 52, 112) in
+  let _u53 = sh_wb(d, 53, 46) in
+  let _u54 = sh_wb(d, 54, 112) in
+  let _u55 = sh_wb(d, 55, 121) in
+  let _u56 = sh_wb(d, 56, 0) in
+  56 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50 + _u51 + _u52 + _u53 + _u54 + _u55 + _u56) & 0);
+
+effect(mmap)
+/// Writes default critical-github.log path.
+fn sh_cgb_lit_def_log(d:int) -> int =
+  let _u0 = sh_wb(d, 0, 47) in
+  let _u1 = sh_wb(d, 1, 118) in
+  let _u2 = sh_wb(d, 2, 97) in
+  let _u3 = sh_wb(d, 3, 114) in
+  let _u4 = sh_wb(d, 4, 47) in
+  let _u5 = sh_wb(d, 5, 108) in
+  let _u6 = sh_wb(d, 6, 111) in
+  let _u7 = sh_wb(d, 7, 103) in
+  let _u8 = sh_wb(d, 8, 47) in
+  let _u9 = sh_wb(d, 9, 111) in
+  let _u10 = sh_wb(d, 10, 112) in
+  let _u11 = sh_wb(d, 11, 115) in
+  let _u12 = sh_wb(d, 12, 47) in
+  let _u13 = sh_wb(d, 13, 115) in
+  let _u14 = sh_wb(d, 14, 101) in
+  let _u15 = sh_wb(d, 15, 114) in
+  let _u16 = sh_wb(d, 16, 118) in
+  let _u17 = sh_wb(d, 17, 101) in
+  let _u18 = sh_wb(d, 18, 114) in
+  let _u19 = sh_wb(d, 19, 45) in
+  let _u20 = sh_wb(d, 20, 115) in
+  let _u21 = sh_wb(d, 21, 116) in
+  let _u22 = sh_wb(d, 22, 111) in
+  let _u23 = sh_wb(d, 23, 114) in
+  let _u24 = sh_wb(d, 24, 97) in
+  let _u25 = sh_wb(d, 25, 103) in
+  let _u26 = sh_wb(d, 26, 101) in
+  let _u27 = sh_wb(d, 27, 45) in
+  let _u28 = sh_wb(d, 28, 103) in
+  let _u29 = sh_wb(d, 29, 99) in
+  let _u30 = sh_wb(d, 30, 47) in
+  let _u31 = sh_wb(d, 31, 99) in
+  let _u32 = sh_wb(d, 32, 114) in
+  let _u33 = sh_wb(d, 33, 105) in
+  let _u34 = sh_wb(d, 34, 116) in
+  let _u35 = sh_wb(d, 35, 105) in
+  let _u36 = sh_wb(d, 36, 99) in
+  let _u37 = sh_wb(d, 37, 97) in
+  let _u38 = sh_wb(d, 38, 108) in
+  let _u39 = sh_wb(d, 39, 45) in
+  let _u40 = sh_wb(d, 40, 103) in
+  let _u41 = sh_wb(d, 41, 105) in
+  let _u42 = sh_wb(d, 42, 116) in
+  let _u43 = sh_wb(d, 43, 104) in
+  let _u44 = sh_wb(d, 44, 117) in
+  let _u45 = sh_wb(d, 45, 98) in
+  let _u46 = sh_wb(d, 46, 46) in
+  let _u47 = sh_wb(d, 47, 108) in
+  let _u48 = sh_wb(d, 48, 111) in
+  let _u49 = sh_wb(d, 49, 103) in
+  let _u50 = sh_wb(d, 50, 0) in
+  50 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50) & 0);
+
+effect(openat, read, write, close, mmap)
+/// Parses --critical-github-preflight reusing sh_dgc_cli_step and sh_dgc_run (fail-closed rc=64).
+fn sh_cgb_cli(mem:int, argc:int) -> int =
+  let _u1 = sh_cgb_lit_def_scr(mem + 960000) in
+  let _u2 = sh_dgc_lit_def_pol(mem + 961024) in
+  let _u3 = sh_cgb_lit_def_log(mem + 962048) in
+  let _u4 = sh_dgc_lit_def_lck(mem + 968192) in
+  let acc = iterate(sh_dgc_cli_step, 16, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_dgc_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --critical-github-preflight reusing sh_dgc_fmt_line.
+fn sh_cgb_selftest(mem:int) -> int =
+  let b = mem + 967168 in
+  let _u1 = sh_cgb_lit_def_scr(b) in
+  let c1 = sh_oph_path_safe(b, 56) == 1 ? 1 : 0 in
+  let _u2 = sh_cgb_lit_def_log(b) in
+  let c2 = sh_oph_path_safe(b, 50) == 1 ? 1 : 0 in
+  let _w0 = sh_wb(b, 0, 47) in let _w1 = sh_wb(b, 1, 116) in let _w2 = sh_wb(b, 2, 109) in let _w3 = sh_wb(b, 3, 112) in
+  let _w4 = sh_wb(b, 4, 47) in let _w5 = sh_wb(b, 5, 46) in let _w6 = sh_wb(b, 6, 46) in let _w7 = sh_wb(b, 7, 47) in let _w8 = sh_wb(b, 8, 97) in
+  let c3 = sh_oph_path_safe(b, 9) == 0 ? 1 : 0 in
+  let d0 = mem + 964352 in
+  let p0 = mem + 964384 in
+  let l0 = mem + 964416 in
+  let _s1 = sh_set(d0, 0, 1) in let _s2 = sh_set(d0, 8, 113186) in
+  let _s3 = sh_set(p0, 0, 1) in let _s4 = sh_set(p0, 8, 22657) in
+  let _s5 = sh_set(l0, 0, 1) in let _s6 = sh_set(l0, 8, 230702) in
+  let _s7 = sh_set(l0, 16, 1) in let _s8 = sh_set(l0, 24, 8898) in
+  let out = mem + 965120 in
+  let fnl = sh_dgc_fmt_line(out, b, d0, p0, l0) in
+  let c4 = (fnl > 80 && sh_cb(out, 0) == 71 && sh_cb(out, fnl - 1) == 10) ? 1 : 0 in
+  let c5 = sh_cgb_is_flag(b, 3) == 0 ? 1 : 0 in
+  let c6 = sh_cgb_is_selftest_flag(b, 3) == 0 ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_CRITICAL_GITHUB_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 53) in uw & 0) :
+            (let uw = sys_write(2, "GS_CRITICAL_GITHUB_PREFLIGHT_SELFTEST=FAIL\n", 43) in 2 + (uw & 0));
+
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
@@ -6306,6 +6472,7 @@ fn main() -> int =
     sh_dgc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_dgc_selftest(mem) : sh_rc_bad_args()) :
     sh_sgc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_sgc_selftest(mem) : sh_rc_bad_args()) :
     sh_wgc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_wgc_selftest(mem) : sh_rc_bad_args()) :
+    sh_cgb_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_cgb_selftest(mem) : sh_rc_bad_args()) :
     sh_pr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_pr_selftest(mem) : sh_rc_bad_args()) :
     sh_sr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_sr_selftest(mem) : sh_rc_bad_args()) :
     sh_te_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_te_selftest(mem) : sh_rc_bad_args()) :
@@ -6319,6 +6486,7 @@ fn main() -> int =
     sh_dgc_is_flag(mem, alen) == 1 ? sh_dgc_cli(mem, argc) :
     sh_sgc_is_flag(mem, alen) == 1 ? sh_sgc_cli(mem, argc) :
     sh_wgc_is_flag(mem, alen) == 1 ? sh_wgc_cli(mem, argc) :
+    sh_cgb_is_flag(mem, alen) == 1 ? sh_cgb_cli(mem, argc) :
     sh_pr_is_flag(mem, alen) == 1 ? sh_pr_cli(mem, argc) :
     sh_sr_is_flag(mem, alen) == 1 ? sh_sr_cli(mem, argc) :
     sh_te_is_flag(mem, alen) == 1 ? sh_te_cli(mem, argc) :
