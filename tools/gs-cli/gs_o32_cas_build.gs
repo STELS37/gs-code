@@ -229,8 +229,21 @@ effect(mmap) fn put_seed_flags(base:int) -> int =
   let u5 = buf_set_u64(f5, 0, 8241987958600838445) + buf_set_u64(f5, 2, 32495385077441395) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
-/// Spawn seed compile and return status code.
-effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
+/// Return 1 if argument string equals `--stdin-filter`.
+effect(mmap) fn is_stdin_filter_flag(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
+   buf_byte(p, 3) == 116 && buf_byte(p, 4) == 100 && buf_byte(p, 5) == 105 &&
+   buf_byte(p, 6) == 110 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 102 &&
+   buf_byte(p, 9) == 105 && buf_byte(p, 10) == 108 && buf_byte(p, 11) == 116 &&
+   buf_byte(p, 12) == 101 && buf_byte(p, 13) == 114 && buf_byte(p, 14) == 0) ? 1 : 0;
+
+/// Return 1 if argument string equals `--cli`.
+effect(mmap) fn is_cli_mode_flag(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 108 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 0) ? 1 : 0;
+
+/// Spawn seed compile and return status code (stdin_filter=1 omits --cli --regions 0 --scalars 0).
+effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int, stdin_filter:int) -> int =
   let sp = base + 1024 in
   let u0 = put_seed_path(sp) in
   let u1 = put_seed_flags(base) in
@@ -240,14 +253,16 @@ effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:i
   let a1 = buf_set_u64(av, 8, base + 1280) in
   let a2 = buf_set_u64(av, 16, src_path) in
   let a3 = buf_set_u64(av, 24, cache_path) in
-  let a4 = buf_set_u64(av, 32, base + 1312) in
-  let a5 = buf_set_u64(av, 40, base + 1344) in
-  let a6 = buf_set_u64(av, 48, base + 1376) in
-  let a7 = buf_set_u64(av, 56, base + 1408) in
-  let a8 = buf_set_u64(av, 64, base + 1376) in
-  let a9 = buf_set_u64(av, 72, 0) in
+  let a_tail = stdin_filter == 1 ? buf_set_u64(av, 32, 0) : (
+    buf_set_u64(av, 32, base + 1312) +
+    buf_set_u64(av, 40, base + 1344) +
+    buf_set_u64(av, 48, base + 1376) +
+    buf_set_u64(av, 56, base + 1408) +
+    buf_set_u64(av, 64, base + 1376) +
+    buf_set_u64(av, 72, 0)
+  ) in
   let e0 = buf_set_u64(ev, 0, 0) in
-  let z = (u0 + u1 + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + e0) & 0 in
+  let z = (u0 + u1 + a0 + a1 + a2 + a3 + a_tail + e0) & 0 in
   let pid = sys_fork() + z in
   pid < 0 ? (0 - 10) :
   pid == 0 ? (
@@ -624,7 +639,7 @@ effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> 
 /// Compute 128-bit CAS key for default mode, incorporating 2-hop resolved dep files when resolver is available.
 effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Compute the content-addressed CAS key incorporating source bytes and resolved deps.
-fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int) -> int =
+fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int, ha0:int, hb0:int) -> int =
   let db = base + 1638400 in
   let dr_def = db + 256 in
   let dr_sys = db + 320 in
@@ -638,9 +653,12 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
   let hop1_n = buf_u64(db, 0) in
   let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
   let n_deps = buf_u64(db, 0) + ((h1 + h1_fb + _h2) & 0) in
-  n_deps <= 0 ? compute_cas_key(base, src_buf, slen, key_ptr) : (
-    let ha0 = hash_a_fast(src_buf, slen, 2166136261 ^ slen) in
-    let hb0 = hash_b_fast(src_buf, slen, 1315423911 ^ (slen * 2654435761)) in
+  n_deps <= 0 ? (
+    let w0 = write_hex16(base, key_ptr, ha0) in
+    let w1 = write_hex16(base, key_ptr + 16, hb0) in
+    let w2 = w27_o32b_sb(key_ptr, 32, 0) in
+    32 + ((w0 + w1 + w2) & 0)
+  ) : (
     let uh = w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) in
     let _hd = iterate(dc_hash_dep_step, n_deps, 0, db + (uh & 0)) in
     let ha = buf_u64(db, 192) + (_hd & 0) in
@@ -801,11 +819,14 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let is_h = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 104 && buf_byte(a1, 2) == 0) ? 1 : 0 in
   let is_help = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 104 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 112 && buf_byte(a1, 6) == 0) ? 1 : 0 in
   let is_st = (argc == 2 && buf_u64(a1, 0) == 7310580710873705773 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ? 1 : 0 in
-  (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|--emit-lib <src.gs> <cache_dir> [o32_backend.elf] [dep_resolver.elf]|<src.gs> <cache_dir> <out.elf>]\n", 144) in sys_exit(w == 144 ? 0 : 1)) :
+  (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|--emit-lib <src.gs> <cache_dir> [o32_backend.elf] [dep_resolver.elf]|<src.gs> <cache_dir> <out.elf> [--cli|--stdin-filter]]\n", 165) in sys_exit(w == 165 ? 0 : 1)) :
   is_st == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
   (argc >= 4 && dc_is_emit_lib_flag(a1) == 1) ? sys_exit(dc_run_emit_lib(base, argc, cli_argv_ptr(2), cli_argv_ptr(3))) :
+  let has_sf_flag = (argc == 5 && is_stdin_filter_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
+  let has_cli_flag = (argc == 5 && is_cli_mode_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
+  let has_mode_flag = (has_sf_flag == 1 || has_cli_flag == 1) ? 1 : 0 in
   let has_peer_argv = (argc >= 6 && argc <= 8 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
-  (argc != 4 && has_peer_argv == 0) ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :
+  (argc != 4 && has_mode_flag == 0 && has_peer_argv == 0) ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :
   let t0 = w27_o32b_now_us(base + 64) in
   let src_path = cli_argv_ptr(1) in
   let cdir_path = cli_argv_ptr(2) in
@@ -816,11 +837,13 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let key_ptr = base + 512 in
   let src_key_ptr = base + 2433280 in
   let cdir_len = w27_o32b_cstr_len(cdir_path) in
-  let ha0 = hash_a_fast(src_buf, slen, 2166136261 ^ slen) in
-  let hb0 = hash_b_fast(src_buf, slen, 1315423911 ^ (slen * 2654435761)) in
+  let salt_a = has_sf_flag == 1 ? 1936617843 : 0 in
+  let salt_b = has_sf_flag == 1 ? 1718379884 : 0 in
+  let ha0 = hash_a_fast(src_buf, slen, (2166136261 ^ slen) ^ salt_a) in
+  let hb0 = hash_b_fast(src_buf, slen, (1315423911 ^ (slen * 2654435761)) ^ salt_b) in
   let sk0 = write_hex16(base, src_key_ptr, ha0) + write_hex16(base, src_key_ptr + 16, hb0) + w27_o32b_sb(src_key_ptr, 32, 0) in
   let fast_ok = sc_try_fast_key(base, cdir_path, cdir_len, src_key_ptr + (sk0 & 0), ha0, hb0, slen, key_ptr) in
-  let uk = fast_ok == 1 ? 32 : dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr) in
+  let uk = fast_ok == 1 ? 32 : dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr, ha0, hb0) in
   let n_deps_sc = fast_ok == 1 ? 0 : buf_u64(base + 1638400, 0) in
   let cpath = base + 256 in
   let c0 = w27_o32b_copy_bytes(base, cpath, cdir_path, cdir_len) in
@@ -855,7 +878,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
       let t1 = w27_o32b_now_us(base + 80) in
       sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr))
     ) : (
-      let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath) in
+      let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath, has_sf_flag) in
       rc != 0 ? sys_exit(4) :
       let miss_sz = gocbw16_read_file_all(base, cpath, elf_buf, 1048576) in
       w27_o32b_is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
