@@ -5,11 +5,11 @@
 // Return codes: 0=PASS, 951=kv_fnv, 952=gsf1_io, 953=game_1200/gsc1, 954=target_abi, 955=frame_abi.
 
 /// Masks integer x to an unsigned 32-bit value.
-fn u32(x: int) -> int = x & 4294967295;
+fn vmtg_u32(x: int) -> int = x & 4294967295;
 
 /// Folds one byte b into the 32-bit FNV-1a hash h.
 fn w22_verify_multi_target_golden_a24c84_fnv1a_byte(h: int, b: int) -> int =
-  u32((u32(h) ^ (b & 255)) * 16777619);
+  vmtg_u32((vmtg_u32(h) ^ (b & 255)) * 16777619);
 
 /// Folds a 32-bit integer v into the 32-bit FNV-1a hash h.
 fn w22_verify_multi_target_golden_a24c84_fnv1a_u32(h: int, v: int) -> int =
@@ -17,7 +17,7 @@ fn w22_verify_multi_target_golden_a24c84_fnv1a_u32(h: int, v: int) -> int =
 
 /// Applies one key-value transition step to the golden KV hash state.
 fn kv_step(st: int, k: int, v: int) -> int =
-  u32(w22_verify_multi_target_golden_a24c84_fnv1a_u32(w22_verify_multi_target_golden_a24c84_fnv1a_u32(st, k), v) + ((k ^ v) & 65535));
+  vmtg_u32(w22_verify_multi_target_golden_a24c84_fnv1a_u32(w22_verify_multi_target_golden_a24c84_fnv1a_u32(st, k), v) + ((k ^ v) & 65535));
 
 /// Verifies the golden KV state transition sequence against its expected digest.
 fn check_kv() -> int =

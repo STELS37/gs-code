@@ -61,9 +61,9 @@ fn check_gsf1(base:int, plen:int, exp_h:int) -> int =
   peek64(base + 1024, 8) != exp_h ? 4 : 0;
 
 /// Truncates integer value to unsigned 32-bit range via bitmask.
-fn u32(x:int) -> int = x & 4294967295;
+fn tipg_u32(x:int) -> int = x & 4294967295;
 /// Updates 32-bit FNV-1a hash state with one byte.
-fn w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(h:int, b:int) -> int = u32((u32(h) ^ (b & 255)) * 16777619);
+fn w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(h:int, b:int) -> int = tipg_u32((tipg_u32(h) ^ (b & 255)) * 16777619);
 /// Updates 32-bit FNV-1a hash state with a 32-bit word.
 fn w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(h:int, v:int) -> int = w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(h, v & 255), (v >> 8) & 255), (v >> 16) & 255), (v >> 24) & 255);
 /// Advances bounded coordinate mod 1000 by signed delta.

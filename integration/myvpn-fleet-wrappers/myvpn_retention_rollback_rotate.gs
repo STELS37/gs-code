@@ -254,8 +254,6 @@ fn ms_st_fail_len() -> int = 39;
 
 /// Low-level syscall helper for ms dev state.
 effect(mmap) fn ms_dev_state(p:int) -> int = (rr_s64(p, 0, 8536974618956948783) + rr_s64(p, 8, 8030591510794694256) + rr_s64(p, 16, 8389754650527491177) + rr_s64(p, 24, 7651164367474684767) + rr_sb(p,32,115) + rr_sb(p,33,111) + rr_sb(p,34,110) + rr_sb(p,35,0)) & 0;
-/// Low-level syscall helper for ms dev state len.
-fn ms_dev_state_len() -> int = 35;
 
 /// Helper function ms_rel_ret handling ms rel ret.
 effect(mmap) fn ms_rel_ret(p:int) -> int = (rr_s64(p, 0, 7310293708390625839) + rr_s64(p, 8, 7598819853304427053) + rr_s64(p, 16, 31084788931522159)) & 0;

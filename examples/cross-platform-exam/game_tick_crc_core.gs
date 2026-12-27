@@ -8,11 +8,11 @@
 // using a bounded 32-bit FNV-1a mixer + position/score/collision projection.
 
 /// Mask integer x to its unsigned 32-bit representation.
-fn u32(x: int) -> int = x & 4294967295;
+fn gtcc_u32(x: int) -> int = x & 4294967295;
 
 /// Fold a single byte b into FNV-1a 32-bit hash state h.
 fn w23_game_tick_crc_core_868f6f_fnv1a_byte(h: int, b: int) -> int =
-  u32((u32(h) ^ (b & 255)) * 16777619);
+  gtcc_u32((gtcc_u32(h) ^ (b & 255)) * 16777619);
 
 /// Fold a 32-bit integer v byte-by-byte into FNV-1a hash state h.
 fn w23_game_tick_crc_core_868f6f_fnv1a_u32(h: int, v: int) -> int =

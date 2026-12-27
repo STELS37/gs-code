@@ -5,50 +5,50 @@
 // Composes std/chacha20_poly1305, std/seccomp_bpf_insn, std/x509_tbs without modifying std/.
 
 /// Truncates integer value to unsigned 32-bit range via bitmask.
-fn u32(x:int) -> int = x & 4294967295;
+fn vcq_u32(x:int) -> int = x & 4294967295;
 /// Performs 32-bit left bitwise rotation of x by n bits.
-fn rotl32(x:int, n:int) -> int = u32((u32(x) << n) | (u32(x) >> (32 - n)));
+fn rotl32(x:int, n:int) -> int = vcq_u32((vcq_u32(x) << n) | (vcq_u32(x) >> (32 - n)));
 
 // RFC 8439 Section 2.1 ChaCha20 quarter-round (returns mixed state word `d` for vector check).
 /// Computes updated word a of a ChaCha20 quarter-round step.
 fn chacha_qr_a(a:int, b:int, c:int, d:int) -> int =
-  let a1 = u32(a + b) in
+  let a1 = vcq_u32(a + b) in
   let d1 = rotl32(d ^ a1, 16) in
-  let c1 = u32(c + d1) in
+  let c1 = vcq_u32(c + d1) in
   let b1 = rotl32(b ^ c1, 12) in
-  let a2 = u32(a1 + b1) in
+  let a2 = vcq_u32(a1 + b1) in
   let d2 = rotl32(d1 ^ a2, 8) in
-  let c2 = u32(c1 + d2) in
+  let c2 = vcq_u32(c1 + d2) in
   a2;
 
 /// Computes updated word b of a ChaCha20 quarter-round step.
 fn chacha_qr_b(a:int, b:int, c:int, d:int) -> int =
-  let a1 = u32(a + b) in
+  let a1 = vcq_u32(a + b) in
   let d1 = rotl32(d ^ a1, 16) in
-  let c1 = u32(c + d1) in
+  let c1 = vcq_u32(c + d1) in
   let b1 = rotl32(b ^ c1, 12) in
-  let a2 = u32(a1 + b1) in
+  let a2 = vcq_u32(a1 + b1) in
   let d2 = rotl32(d1 ^ a2, 8) in
-  let c2 = u32(c1 + d2) in
+  let c2 = vcq_u32(c1 + d2) in
   rotl32(b1 ^ c2, 7);
 
 /// Computes updated word c of a ChaCha20 quarter-round step.
 fn chacha_qr_c(a:int, b:int, c:int, d:int) -> int =
-  let a1 = u32(a + b) in
+  let a1 = vcq_u32(a + b) in
   let d1 = rotl32(d ^ a1, 16) in
-  let c1 = u32(c + d1) in
+  let c1 = vcq_u32(c + d1) in
   let b1 = rotl32(b ^ c1, 12) in
-  let a2 = u32(a1 + b1) in
+  let a2 = vcq_u32(a1 + b1) in
   let d2 = rotl32(d1 ^ a2, 8) in
-  u32(c1 + d2);
+  vcq_u32(c1 + d2);
 
 /// Computes updated word d of a ChaCha20 quarter-round step.
 fn chacha_qr_d(a:int, b:int, c:int, d:int) -> int =
-  let a1 = u32(a + b) in
+  let a1 = vcq_u32(a + b) in
   let d1 = rotl32(d ^ a1, 16) in
-  let c1 = u32(c + d1) in
+  let c1 = vcq_u32(c + d1) in
   let b1 = rotl32(b ^ c1, 12) in
-  let a2 = u32(a1 + b1) in
+  let a2 = vcq_u32(a1 + b1) in
   rotl32(d1 ^ a2, 8);
 
 // RFC 8439 Section 2.8 pad16 & MAC input framing length
@@ -64,7 +64,7 @@ fn aead_mac_len(aad_len:int, ct_len:int) -> int =
 // Constant-time tag compare (returns 0 on exact match, 1 on any bit mismatch/tamper)
 /// Computes constant-time difference indicator between two authentication tags.
 fn aead_tag_diff(t1:int, t2:int) -> int =
-  (u32(t1 ^ t2) == 0) ? 0 : 1;
+  (vcq_u32(t1 ^ t2) == 0) ? 0 : 1;
 
 // Blocker #2: RFC 8439 Section 2.1.1 test vector
 // Input:  a=0x11111111, b=0x01020304, c=0x9b8d6f43, d=0x01234567
