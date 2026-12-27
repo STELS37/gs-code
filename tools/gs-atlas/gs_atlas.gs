@@ -2990,7 +2990,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
 effect(mmap) fn ga_has_flag_step(found:int, i:int, c2:int) -> int =
   found != 0 ? 1 : (
     let p = cli_argv_ptr(i + 2) in
-    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && ((c2 == 102 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 114 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) || (c2 == 110 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 45 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 111 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0))) ? 1 : 0
+    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && ((c2 == 102 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 114 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) || (c2 == 110 && buf_u64(p, 2) == 7020949527056969582 && buf_u64(p, 4) == 28254628858917421))) ? 1 : 0
   );
 
 /// Check whether --full flag was passed anywhere in argv[2..ac-1].
@@ -5151,7 +5151,7 @@ effect(mmap) fn ga_lc_tok_bit(p:int, n:int) -> int =
   (n == 3 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116) ? 64 :
   (n == 3 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 116) ? 128 :
   (n == 3 && buf_byte(p, 0) == 111 && buf_byte(p, 1) == 98 && buf_byte(p, 2) == 115) ? 256 :
-  (n == 9 && buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 116) ? 512 :
+  (n == 9 && buf_u64(p, 0) == 7018123846601500008 && buf_u64(p, 1) == 8386095454675427685) ? 512 :
   (n == 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 120 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 48) ? 1024 : 0;
 
 /// Iteration step splitting comma-separated evidence tokens into a bitmask.

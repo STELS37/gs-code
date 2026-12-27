@@ -86,23 +86,23 @@ effect(mmap) fn is_help(p:int) -> int =
 
 /// gs_evolve_cli: is selftest [effect(mmap)] (p) -> int =.
 effect(mmap) fn is_selftest(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// gs_evolve_cli: is rollback [effect(mmap)] (p) -> int =.
 effect(mmap) fn is_rollback(p:int) -> int =
-  (ub(p, 0) == 114 && ub(p, 1) == 111 && ub(p, 2) == 108 && ub(p, 3) == 108 && ub(p, 4) == 98 && ub(p, 5) == 97 && ub(p, 6) == 99 && ub(p, 7) == 107 && ub(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7738135660106379122 && buf_u64(p, 1) == 30227092422290543) ? 1 : 0;
 
 /// gs_evolve_cli: is verify chain [effect(mmap)] (p) -> int =.
 effect(mmap) fn is_verify_chain(p:int) -> int =
-  (ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 && ub(p, 3) == 105 && ub(p, 4) == 102 && ub(p, 5) == 121 && ub(p, 6) == 45 && ub(p, 7) == 99 && ub(p, 8) == 104 && ub(p, 9) == 97 && ub(p, 10) == 105 && ub(p, 11) == 110 && ub(p, 12) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7146501664469575030 && buf_u64(p, 5) == 31078114522246521) ? 1 : 0;
 
 /// gs_evolve_cli: is inspect passport [effect(mmap)] (p) -> int =.
 effect(mmap) fn is_inspect_passport(p:int) -> int =
-  (ub(p, 0) == 105 && ub(p, 1) == 110 && ub(p, 2) == 115 && ub(p, 3) == 112 && ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 116 && ub(p, 7) == 45 && ub(p, 8) == 112 && ub(p, 9) == 97 && ub(p, 10) == 115 && ub(p, 11) == 115 && ub(p, 12) == 112 && ub(p, 13) == 111 && ub(p, 14) == 114 && ub(p, 15) == 116 && ub(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275352116334653033 && buf_u64(p, 8) == 8390891584508617072 && buf_u64(p, 9) == 32776920251986785) ? 1 : 0;
 
 /// gs_evolve_cli: is evolve cli flag [effect(mmap)] (p) -> int =.
 effect(mmap) fn is_evolve_cli_flag(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 101 && ub(p, 3) == 118 && ub(p, 4) == 111 && ub(p, 5) == 108 && ub(p, 6) == 118 && ub(p, 7) == 101 && ub(p, 8) == 45 && ub(p, 9) == 99 && ub(p, 10) == 108 && ub(p, 11) == 105 && ub(p, 12) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7311150271066090797 && buf_u64(p, 5) == 29674045773805164) ? 1 : 0;
 
 /// gs_evolve_cli: exec seed sub [effect(execve, mmap)] (st, mode, target_p) -> int =.
 effect(execve, mmap) fn exec_seed_sub(st:int, mode:int, target_p:int) -> int =

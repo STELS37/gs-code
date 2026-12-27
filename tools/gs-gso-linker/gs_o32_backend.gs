@@ -2500,11 +2500,11 @@ effect(mmap)
 fn imp_is_top_dir(b:int, off:int, plen:int) -> int =
   let rem = plen - off in
   (rem >= 4 && buf_byte(b, 5632 + off) == 115 && buf_byte(b, 5632 + off + 1) == 116 && buf_byte(b, 5632 + off + 2) == 100 && buf_byte(b, 5632 + off + 3) == 47) ? 1 :
-  (rem >= 9 && buf_byte(b, 5632 + off) == 101 && buf_byte(b, 5632 + off + 1) == 120 && buf_byte(b, 5632 + off + 2) == 97 && buf_byte(b, 5632 + off + 3) == 109 && buf_byte(b, 5632 + off + 4) == 112 && buf_byte(b, 5632 + off + 5) == 108 && buf_byte(b, 5632 + off + 6) == 101 && buf_byte(b, 5632 + off + 7) == 115 && buf_byte(b, 5632 + off + 8) == 47) ? 1 :
+  (rem >= 9 && buf_u64(b, 5632 + off) == 8315171517136730213 && buf_u64(b, 5632 + off + 1) == 3419188058521428344) ? 1 :
   (rem >= 6 && buf_byte(b, 5632 + off) == 116 && buf_byte(b, 5632 + off + 1) == 111 && buf_byte(b, 5632 + off + 2) == 111 && buf_byte(b, 5632 + off + 3) == 108 && buf_byte(b, 5632 + off + 4) == 115 && buf_byte(b, 5632 + off + 5) == 47) ? 1 :
   (rem >= 6 && buf_byte(b, 5632 + off) == 116 && buf_byte(b, 5632 + off + 1) == 101 && buf_byte(b, 5632 + off + 2) == 115 && buf_byte(b, 5632 + off + 3) == 116 && buf_byte(b, 5632 + off + 4) == 115 && buf_byte(b, 5632 + off + 5) == 47) ? 1 :
   (rem >= 5 && buf_byte(b, 5632 + off) == 97 && buf_byte(b, 5632 + off + 1) == 112 && buf_byte(b, 5632 + off + 2) == 112 && buf_byte(b, 5632 + off + 3) == 115 && buf_byte(b, 5632 + off + 4) == 47) ? 1 :
-  (rem >= 12 && buf_byte(b, 5632 + off) == 105 && buf_byte(b, 5632 + off + 1) == 110 && buf_byte(b, 5632 + off + 2) == 116 && buf_byte(b, 5632 + off + 3) == 101 && buf_byte(b, 5632 + off + 4) == 103 && buf_byte(b, 5632 + off + 5) == 114 && buf_byte(b, 5632 + off + 6) == 97 && buf_byte(b, 5632 + off + 7) == 116 && buf_byte(b, 5632 + off + 8) == 105 && buf_byte(b, 5632 + off + 9) == 111 && buf_byte(b, 5632 + off + 10) == 110 && buf_byte(b, 5632 + off + 11) == 47) ? 1 : 0;
+  (rem >= 12 && buf_u64(b, 5632 + off) == 8386109769549901417 && buf_u64(b, 5632 + off + 4) == 3417791665935577703) ? 1 : 0;
 
 effect(mmap)
 /// Walks upward one path component looking for the repository root.

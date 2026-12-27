@@ -359,7 +359,7 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   ) : s2 in
   let fl3 = sget(s3, 12) in
   // `"next_step":"`
-  let is_ns = (match4(buf, pos, end, 34, 110, 101, 120) == 1 && pos + 13 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 95 && ub(buf, pos + 6) == 115 && ub(buf, pos + 7) == 116 && ub(buf, pos + 8) == 101 && ub(buf, pos + 9) == 112 && ub(buf, pos + 10) == 34 && ub(buf, pos + 11) == 58 && ub(buf, pos + 12) == 34) ? 1 : 0 in
+  let is_ns = (match4(buf, pos, end, 34, 110, 101, 120) == 1 && pos + 13 <= end && buf_u64(buf, pos + 4) == 4189034184455708532 && buf_u64(buf, pos + 5) == 2466321612072579935) ? 1 : 0 in
   let s4 = is_ns == 1 ? (
     let vp = pos + 13 in
     let vl = extract_str_len(s3, vp) in
@@ -1008,13 +1008,13 @@ fn is_next(p:int) -> int = (ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 12
 /// gs_continuation: is claim (p) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 ? 1 : 0;.
 fn is_claim(p:int) -> int = (ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 && ub(p, 3) == 105 && ub(p, 4) == 109 && ub(p, 5) == 0) ? 1 : 0;
 /// gs_continuation: is release (p) -> int = ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 ? 1 : 0;.
-fn is_release(p:int) -> int = (ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 && ub(p, 3) == 101 && ub(p, 4) == 97 && ub(p, 5) == 115 && ub(p, 6) == 101 && ub(p, 7) == 0) ? 1 : 0;
+fn is_release(p:int) -> int = (buf_u64(p, 0) == 28555834798400882) ? 1 : 0;
 /// gs_continuation: is add idea (p) -> int = ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 ? 1 : 0;.
-fn is_add_idea(p:int) -> int = (ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 && ub(p, 3) == 45 && ub(p, 4) == 105 && ub(p, 5) == 100 && ub(p, 6) == 101 && ub(p, 7) == 97 && ub(p, 8) == 0) ? 1 : 0;
+fn is_add_idea(p:int) -> int = (buf_u64(p, 0) == 7018125997222683745 && buf_u64(p, 1) == 27414554676651108) ? 1 : 0;
 /// gs_continuation: is gc locks (p) -> int = ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 ? 1 : 0;.
-fn is_gc_locks(p:int) -> int = (ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 && ub(p, 3) == 108 && ub(p, 4) == 111 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 115 && ub(p, 8) == 0) ? 1 : 0;
+fn is_gc_locks(p:int) -> int = (buf_u64(p, 0) == 8316850467077186407 && buf_u64(p, 1) == 32487697137020259) ? 1 : 0;
 /// gs_continuation: is projects (p) -> int = ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 111 ? 1 : 0;.
-fn is_projects(p:int) -> int = (ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 111 && ub(p, 3) == 106 && ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 0) ? 1 : 0;
+fn is_projects(p:int) -> int = (buf_u64(p, 0) == 8319383698888684144 && buf_u64(p, 1) == 32497592573783922) ? 1 : 0;
 /// gs_continuation: is done (p) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;.
 fn is_done(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;
 

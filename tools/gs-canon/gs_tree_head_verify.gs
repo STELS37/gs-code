@@ -239,7 +239,7 @@ fn main() -> int =
   ws < 0 ? 1 :
   argc < 2 ? run_selftest(ws) :
   (let a1 = cli_argv_ptr(1) in
-   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 108 && ub(a1, 5) == 102 && ub(a1, 6) == 116 && ub(a1, 7) == 101 && ub(a1, 8) == 115 && ub(a1, 9) == 116 && ub(a1, 10) == 0) ? run_selftest(ws) :
+   (buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ? run_selftest(ws) :
    (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 97 && ub(a1, 5) == 108 && ub(a1, 6) == 0 && argc >= 3) ? run_seal(ws, cli_argv_ptr(2)) :
-   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 118 && ub(a1, 3) == 101 && ub(a1, 4) == 114 && ub(a1, 5) == 105 && ub(a1, 6) == 102 && ub(a1, 7) == 121 && ub(a1, 8) == 0 && argc >= 4) ? run_verify(ws, cli_argv_ptr(2), cli_argv_ptr(3)) :
+   (buf_u64(a1, 0) == 8747795266263199021 && buf_u64(a1, 1) == 34171075258840621 && argc >= 4) ? run_verify(ws, cli_argv_ptr(2), cli_argv_ptr(3)) :
    1);
