@@ -67,9 +67,6 @@ fn ad_encode_frame(b:int, op:int, plen:int) -> int =
   8 + plen + ((_m + _o + _l) & 0);
 
 /// Writes a complete buffer to a socket descriptor.
-effect(write) fn ad_write_all(fd:int, b:int, total:int) -> int =
-  let w = sys_write(fd, b, total) in
-  w == total ? total : (0 - 1);
 
 // Read a single framed GMV2 packet; fail-closed on short header, bad magic, oversized or truncated payload
 /// Reads a framed MCP v2 adapter message from a socket descriptor.
@@ -119,9 +116,9 @@ effect(read, write, time) fn ad_rpc_step(i:int, acc:int, ctx:int) -> int =
   let _p = ad_put64(tx, 8, i + 1000) in
   let flen = ad_encode_frame(tx + (_p & 0), op, 8) in
   let t0 = ad_now_us(ts) in
-  let w1 = ad_write_all(cfd, tx, flen) in
+  let w1 = bslice_write_all_exact(cfd, tx, flen) in
   let r1 = w1 == flen ? ad_read_frame(sfd, rx, 256) : (0 - 1) in
-  let w2 = r1 == flen ? ad_write_all(sfd, rx, flen) : (0 - 1) in
+  let w2 = r1 == flen ? bslice_write_all_exact(sfd, rx, flen) : (0 - 1) in
   let r2 = w2 == flen ? ad_read_frame(cfd, tx, 256) : (0 - 1) in
   let t1 = ad_now_us(ts + (r2 & 0)) in
   let dt = t1 >= t0 ? (t1 - t0) : 0 in
@@ -215,7 +212,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let mx = mx0 >= p99 ? mx0 : p99 in
   // Check 2: Disconnect / reconnect recovery (close srv, write fails fail-closed, close cli, reopen & verify same FD slot)
   let _cs1 = srv >= 0 ? sys_close(srv + (okc & 0)) : 0 in
-  let dead_w = cli >= 0 ? ad_write_all(cli + (_cs1 & 0), tx, 16) : (0 - 1) in
+  let dead_w = cli >= 0 ? bslice_write_all_exact(cli + (_cs1 & 0), tx, 16) : (0 - 1) in
   let _cc1 = cli >= 0 ? sys_close(cli + (dead_w & 0)) : 0 in
   let srv2 = bs == 0 ? sys_socket(1 + (_cc1 & 0), 2, 0) : (0 - 1) in
   let bs2 = srv2 >= 0 ? sys_bind(srv2, sa_s, alen) : (0 - 1) in
@@ -223,7 +220,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let bc2 = cli2 >= 0 ? sys_bind(cli2, sa_c, alen) : (0 - 1) in
   let cc2 = bc2 == 0 ? sys_connect(cli2, sa_s, alen) : (0 - 1) in
   let fl2 = ad_encode_frame(tx, 5, 8) in
-  let w2 = cc2 == 0 ? ad_write_all(cli2, tx, fl2) : (0 - 1) in
+  let w2 = cc2 == 0 ? bslice_write_all_exact(cli2, tx, fl2) : (0 - 1) in
   let r2 = w2 == fl2 ? ad_read_frame(srv2, rx, 256) : (0 - 1) in
   let rec_ok = (dead_w < 0 && srv2 == srv && cli2 == cli && r2 == fl2 && ad_get16(rx, 4) == 5) ? 1 : 0 in
   // Check 3: 4 fail-closed negative tests
@@ -240,7 +237,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let _tm = ad_put32(negb, 0, 844516679) in
   let _to = ad_put16(negb, 4, 2) in
   let _tl = ad_put16(negb, 6, 16) in
-  let _wt = cc2 == 0 ? ad_write_all(cli2, negb + ((_tm + _to + _tl) & 0), 13) : (0 - 1) in
+  let _wt = cc2 == 0 ? bslice_write_all_exact(cli2, negb + ((_tm + _to + _tl) & 0), 13) : (0 - 1) in
   let n4 = (cc2 == 0 && _wt == 13 && ad_read_frame(srv2, rx, 256) == (0 - 1)) ? 1 : 0 in
   let neg_ok = n1 + n2 + n3 + n4 in
   // Check 4: Zero FD leak check (close both fds, probe fd must equal starting srv fd)

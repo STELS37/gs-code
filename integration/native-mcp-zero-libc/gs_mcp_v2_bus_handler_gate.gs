@@ -85,9 +85,6 @@ fn bh_dispatch_op(op:int, arg:int) -> int =
   (op == 4 ? (arg + 1009) : (arg * 7 + 13))));
 
 /// Writes a complete buffer to a socket descriptor.
-effect(write) fn bh_write_all(fd:int, b:int, total:int) -> int =
-  let w = sys_write(fd, b, total) in
-  w == total ? total : (0 - 1);
 
 /// Reads a framed MCP v2 bus message from a socket descriptor.
 effect(read) fn bh_read_frame(fd:int, b:int, max_pay:int) -> int =
@@ -135,7 +132,7 @@ effect(write) fn bh_send_one(cfd:int, tx:int, cid:int) -> int =
   let op = (cid % 5) + 1 in
   let _p = bh_put64(tx, 16, cid + 500) in
   let flen = bh_encode_frame(tx + (_p & 0), op, 8, cid, 0, 8) in
-  let w = bh_write_all(cfd, tx, flen) in
+  let w = bslice_write_all_exact(cfd, tx, flen) in
   w == flen ? 1 : 0;
 
 // Stateful resident command handler step: updates monotonic seq, per-op counter, and
@@ -157,7 +154,7 @@ effect(read, write) fn bh_srv_one(sfd:int, rx:int, hstate:int) -> int =
    let _p0 = bh_put64(rx + ((_ss + _so + _sd) & 0), 16, res) in
    let _p1 = bh_put64(rx + (_p0 & 0), 24, seq) in
    let flen = bh_encode_frame(rx + (_p1 & 0), op, 16, cid, 1, 8) in
-   let w = bh_write_all(sfd, rx, flen) in
+   let w = bslice_write_all_exact(sfd, rx, flen) in
    w == flen ? 1 : 0);
 
 // Client recv & verify 32B response: matching (op, corr_id), exact result, exact handler seq
@@ -316,14 +313,14 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let mx = mx0 >= p99 ? mx0 : p99 in
   // Peer kill & clean reconnect: kill cliA, verify resident handler stays alive & seq=1025
   let _ka = cliA >= 0 ? sys_close(cliA + (okc & 0)) : 0 in
-  let dead_w = cliA >= 0 ? bh_write_all(cliA + (_ka & 0), tx, 24) : (0 - 1) in
+  let dead_w = cliA >= 0 ? bslice_write_all_exact(cliA + (_ka & 0), tx, 24) : (0 - 1) in
   let cliA2 = cb == 0 ? sys_socket(1 + (dead_w & 0), 2, 0) : (0 - 1) in
   let ba2 = cliA2 >= 0 ? sys_bind(cliA2, sa_a, alen) : (0 - 1) in
   let csa2 = ba2 == 0 ? sys_connect(srv, sa_a, alen) : (0 - 1) in
   let ca2 = csa2 == 0 ? sys_connect(cliA2, sa_s, alen) : (0 - 1) in
   let _rp = bh_put64(tx, 16, 9501) in
   let flr = bh_encode_frame(tx + (_rp & 0), 5, 8, 9001, 0, 8) in
-  let wr = ca2 == 0 ? bh_write_all(cliA2, tx, flr) : (0 - 1) in
+  let wr = ca2 == 0 ? bslice_write_all_exact(cliA2, tx, flr) : (0 - 1) in
   let dr = wr == flr ? bh_srv_one(srv, rx, hstate) : 0 in
   let rr = dr == 1 ? bh_read_frame(cliA2, tx, 256) : (0 - 1) in
   let seq_after = bh_get64(hstate + (dr & 0), 0) in
@@ -345,7 +342,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let _ww = bh_put16(negb, 14, 32) in
   let n5 = bh_validate_hdr(negb + ((_wl + _ww) & 0), 16, 256) == (0 - 1) ? 1 : 0 in
   let fl6 = bh_encode_frame(negb, 3, 8, 43, 1, 1) in
-  let w6 = ca2 == 0 ? bh_write_all(cliA2, negb, fl6) : (0 - 1) in
+  let w6 = ca2 == 0 ? bslice_write_all_exact(cliA2, negb, fl6) : (0 - 1) in
   let r6 = w6 == fl6 ? bh_read_frame(srv, rx, 256) : (0 - 1) in
   let n6 = (r6 == fl6 && bh_check_resp(rx, r6, 3, 42) == (0 - 1)) ? 1 : 0 in
   let n7 = bh_check_resp(rx, 24, 3, 43) == (0 - 1) ? 1 : 0 in

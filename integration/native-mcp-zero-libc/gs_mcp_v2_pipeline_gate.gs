@@ -82,9 +82,6 @@ fn pp_dispatch_op(op:int, arg:int) -> int =
   (op == 4 ? (arg + 1009) : (arg * 7 + 13))));
 
 /// Writes a complete buffer to a socket descriptor.
-effect(write) fn pp_write_all(fd:int, b:int, total:int) -> int =
-  let w = sys_write(fd, b, total) in
-  w == total ? total : (0 - 1);
 
 /// Reads a framed MCP v2 pipeline message from a socket descriptor.
 effect(read) fn pp_read_frame(fd:int, b:int, max_pay:int) -> int =
@@ -132,7 +129,7 @@ effect(write) fn pp_send_one(cfd:int, tx:int, cid:int, fl:int) -> int =
   let op = (cid % 5) + 1 in
   let _p = pp_put64(tx, 16, cid + 500) in
   let flen = pp_encode_frame(tx + (_p & 0), op, 8, cid, fl, 8) in
-  let w = pp_write_all(cfd, tx, flen) in
+  let w = bslice_write_all_exact(cfd, tx, flen) in
   w == flen ? 1 : 0;
 
 /// Accepts and serves one MCP v2 pipeline request frame.
@@ -145,7 +142,7 @@ effect(read, write) fn pp_srv_one(sfd:int, rx:int) -> int =
    let res = pp_dispatch_op(op, arg) in
    let _p = pp_put64(rx, 16, res) in
    let flen = pp_encode_frame(rx + (_p & 0), op, 8, cid, 1, 8) in
-   let w = pp_write_all(sfd, rx, flen) in
+   let w = bslice_write_all_exact(sfd, rx, flen) in
    w == flen ? 1 : 0);
 
 /// Receives and validates one MCP v2 pipeline response frame.
@@ -283,7 +280,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let mx = mx0 >= p99 ? mx0 : p99 in
   // Check 2: Peer-drop reconnect recovery (close srv, write fails fail-closed, reopen & verify exact FD reuse)
   let _cs1 = srv >= 0 ? sys_close(srv + (okc & 0)) : 0 in
-  let dead_w = cli >= 0 ? pp_write_all(cli + (_cs1 & 0), tx, 24) : (0 - 1) in
+  let dead_w = cli >= 0 ? bslice_write_all_exact(cli + (_cs1 & 0), tx, 24) : (0 - 1) in
   let _cc1 = cli >= 0 ? sys_close(cli + (dead_w & 0)) : 0 in
   let srv2 = bs == 0 ? sys_socket(1 + (_cc1 & 0), 2, 0) : (0 - 1) in
   let bs2 = srv2 >= 0 ? sys_bind(srv2, sa_s, alen) : (0 - 1) in
@@ -291,7 +288,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let bc2 = cli2 >= 0 ? sys_bind(cli2, sa_c, alen) : (0 - 1) in
   let cc2 = bc2 == 0 ? sys_connect(cli2, sa_s, alen) : (0 - 1) in
   let fl2 = pp_encode_frame(tx, 5, 8, 9001, 0, 1) in
-  let w2 = cc2 == 0 ? pp_write_all(cli2, tx, fl2) : (0 - 1) in
+  let w2 = cc2 == 0 ? bslice_write_all_exact(cli2, tx, fl2) : (0 - 1) in
   let r2 = w2 == fl2 ? pp_read_frame(srv2, rx, 256) : (0 - 1) in
   let rec_ok = (dead_w < 0 && srv2 == srv && cli2 == cli && r2 == fl2 && pp_get32(rx, 8) == 9001) ? 1 : 0 in
   // Check 3: 6 fail-closed negative tests
@@ -317,7 +314,7 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let n5 = pp_validate_hdr(negb + ((_wl + _ww) & 0), 16, 256) == (0 - 1) ? 1 : 0 in
   // n6: mismatched/out-of-order corr_id over real socket (sent 43, expect 42)
   let fl6 = pp_encode_frame(negb, 3, 8, 43, 1, 1) in
-  let w6 = cc2 == 0 ? pp_write_all(cli2, negb, fl6) : (0 - 1) in
+  let w6 = cc2 == 0 ? bslice_write_all_exact(cli2, negb, fl6) : (0 - 1) in
   let r6 = w6 == fl6 ? pp_read_frame(srv2, rx, 256) : (0 - 1) in
   let n6 = (r6 == fl6 && pp_check_resp(rx, r6, 3, 42) == (0 - 1)) ? 1 : 0 in
   let neg_ok = n1 + n2 + n3 + n4 + n5 + n6 in

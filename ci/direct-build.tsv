@@ -46,7 +46,7 @@
 .gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_land.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mldsa87_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_mldsa87_gate.gs	.gs-cache/cas/gs_mldsa87_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mlkem1024_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_mlkem1024_gate.gs	.gs-cache/cas/gs_mlkem1024_gate.elf	--cli	--regions	0	--scalars	0
@@ -377,8 +377,8 @@
 .gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
 .gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf
 .gs-cache/cas/gs_effect_seccomp_daemon.elf	default	0	@GS_SEED@	--det-compile	integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs	.gs-cache/cas/gs_effect_seccomp_daemon.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gsd_sock_ci_gate.elf	default	0	@GS_SEED@	--det-compile	std/gsd_sock.gs	.gs-cache/cas/gsd_sock_ci_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_sandbox_ipc_stress.gs	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_tunnel_resilience_audit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cli	--regions	0	--scalars	0
