@@ -3269,11 +3269,225 @@ effect(fs_rw) fn wgk_run_cf_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_cf_exec(hostp, epp, rbuf, st, dry + _dep);
 
+// =========================================================================
+// Mode: --mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]
+// Read-only zero-libc preflight for slteshka-mail-gateway-standby.timer (2,880x/day):
+//   1. Opens state-dir (default /var/lib/slteshka-mail-availability) with
+//      O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC (720896).
+//   2. Optionally opens status (default /var/lib/slteshka-mail-availability/status.json)
+//      with O_RDONLY|O_NOFOLLOW|O_CLOEXEC (655360): absent (-ENOENT) is allowed;
+//      symlink (-ELOOP) fails closed (rc=2); present invalid JSON fails closed (rc=3).
+//
+// Return codes:
+//   0  state_dir_and_status_ready | state_dir_ready_status_absent
+//   2  state_dir_open_failed | status_open_failed
+//   3  status_invalid
+//   64 bad_args (strict NUL-terminated CLI parser)
+// =========================================================================
+
+/// Match literal "--mail-standby-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_ms_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 109 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 105 &&
+   (cli_argv_byte(idx, 5) & 255) == 108 &&
+   (cli_argv_byte(idx, 6) & 255) == 45 &&
+   (cli_argv_byte(idx, 7) & 255) == 115 &&
+   (cli_argv_byte(idx, 8) & 255) == 116 &&
+   (cli_argv_byte(idx, 9) & 255) == 97 &&
+   (cli_argv_byte(idx, 10) & 255) == 110 &&
+   (cli_argv_byte(idx, 11) & 255) == 100 &&
+   (cli_argv_byte(idx, 12) & 255) == 98 &&
+   (cli_argv_byte(idx, 13) & 255) == 121 &&
+   (cli_argv_byte(idx, 14) & 255) == 45 &&
+   (cli_argv_byte(idx, 15) & 255) == 103 &&
+   (cli_argv_byte(idx, 16) & 255) == 97 &&
+   (cli_argv_byte(idx, 17) & 255) == 116 &&
+   (cli_argv_byte(idx, 18) & 255) == 101 &&
+   (cli_argv_byte(idx, 19) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--mail-standby-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_ms_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 109 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 105 &&
+   (cli_argv_byte(idx, 5) & 255) == 108 &&
+   (cli_argv_byte(idx, 6) & 255) == 45 &&
+   (cli_argv_byte(idx, 7) & 255) == 115 &&
+   (cli_argv_byte(idx, 8) & 255) == 116 &&
+   (cli_argv_byte(idx, 9) & 255) == 97 &&
+   (cli_argv_byte(idx, 10) & 255) == 110 &&
+   (cli_argv_byte(idx, 11) & 255) == 100 &&
+   (cli_argv_byte(idx, 12) & 255) == 98 &&
+   (cli_argv_byte(idx, 13) & 255) == 121 &&
+   (cli_argv_byte(idx, 14) & 255) == 45 &&
+   (cli_argv_byte(idx, 15) & 255) == 103 &&
+   (cli_argv_byte(idx, 16) & 255) == 97 &&
+   (cli_argv_byte(idx, 17) & 255) == 116 &&
+   (cli_argv_byte(idx, 18) & 255) == 101 &&
+   (cli_argv_byte(idx, 19) & 255) == 45 &&
+   (cli_argv_byte(idx, 20) & 255) == 115 &&
+   (cli_argv_byte(idx, 21) & 255) == 101 &&
+   (cli_argv_byte(idx, 22) & 255) == 108 &&
+   (cli_argv_byte(idx, 23) & 255) == 102 &&
+   (cli_argv_byte(idx, 24) & 255) == 116 &&
+   (cli_argv_byte(idx, 25) & 255) == 101 &&
+   (cli_argv_byte(idx, 26) & 255) == 115 &&
+   (cli_argv_byte(idx, 27) & 255) == 116 &&
+   (cli_argv_byte(idx, 28) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--state-dir" at argv[idx] (strict NUL-terminated).
+fn wgk_is_state_dir_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 116 &&
+   (cli_argv_byte(idx, 4) & 255) == 97 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 101 &&
+   (cli_argv_byte(idx, 7) & 255) == 45 &&
+   (cli_argv_byte(idx, 8) & 255) == 100 &&
+   (cli_argv_byte(idx, 9) & 255) == 105 &&
+   (cli_argv_byte(idx, 10) & 255) == 114 &&
+   (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--status" at argv[idx] (strict NUL-terminated).
+fn wgk_is_status_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 116 &&
+   (cli_argv_byte(idx, 4) & 255) == 97 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 117 &&
+   (cli_argv_byte(idx, 7) & 255) == 115 &&
+   (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Write default state-dir "/var/lib/slteshka-mail-availability " (35 bytes).
+effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
+  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 108) + wgk_sb(dst, 11, 116) in
+  let _3 = wgk_sb(dst, 12, 101) + wgk_sb(dst, 13, 115) + wgk_sb(dst, 14, 104) + wgk_sb(dst, 15, 107) in
+  let _4 = wgk_sb(dst, 16, 97) + wgk_sb(dst, 17, 45) + wgk_sb(dst, 18, 109) + wgk_sb(dst, 19, 97) in
+  let _5 = wgk_sb(dst, 20, 105) + wgk_sb(dst, 21, 108) + wgk_sb(dst, 22, 45) + wgk_sb(dst, 23, 97) in
+  let _6 = wgk_sb(dst, 24, 118) + wgk_sb(dst, 25, 97) + wgk_sb(dst, 26, 105) + wgk_sb(dst, 27, 108) in
+  let _7 = wgk_sb(dst, 28, 97) + wgk_sb(dst, 29, 98) + wgk_sb(dst, 30, 105) + wgk_sb(dst, 31, 108) in
+  let _8 = wgk_sb(dst, 32, 105) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 121) + wgk_sb(dst, 35, 0) in
+  35 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Write default status "/var/lib/slteshka-mail-availability/status.json " (47 bytes).
+effect(mmap) fn wgk_write_default_ms_status(dst: int) -> int =
+  let _0 = wgk_write_default_ms_dir(dst) in
+  let _1 = wgk_sb(dst, 35, 47) + wgk_sb(dst, 36, 115) + wgk_sb(dst, 37, 116) + wgk_sb(dst, 38, 97) in
+  let _2 = wgk_sb(dst, 39, 116) + wgk_sb(dst, 40, 117) + wgk_sb(dst, 41, 115) + wgk_sb(dst, 42, 46) in
+  let _3 = wgk_sb(dst, 43, 106) + wgk_sb(dst, 44, 115) + wgk_sb(dst, 45, 111) + wgk_sb(dst, 46, 110) in
+  let _4 = wgk_sb(dst, 47, 0) in
+  47 + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// Run 6 deterministic self-tests for --mail-standby-gate.
+effect(fs_rw) fn wgk_run_ms_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let st = b + 2048 in
+  let dlen = wgk_write_default_ms_dir(b) in
+  let slen = wgk_write_default_ms_status(b + 512) in
+  let t1 = (dlen == 35 && wgk_ub(b, 0) == 47 && wgk_ub(b, 34) == 121 && wgk_ub(b, 35) == 0) ? 1 : 0 in
+  let t2 = (slen == 47 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 46) == 110 && wgk_ub(b + 512, 47) == 0) ? 1 : 0 in
+  let t3 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
+  let t4 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let _j0 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 34) + wgk_sb(b + 1024, 2, 125) in
+  let t5 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 1) ? 1 : 0 in
+  let _j1 = wgk_sb(b + 1024, 0, 91) + wgk_sb(b + 1024, 1, 49) + wgk_sb(b + 1024, 2, 93) in
+  let t6 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_j0 + _j1) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_MAIL_STANDBY_GATE_SELFTEST=PASS 6/6\n", 39) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_MAIL_STANDBY_GATE_SELFTEST=FAIL\n", 35) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --mail-standby-gate check on NUL-terminated dirp and statp.
+effect(fs_rw) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
+  let dfd = sys_openat(0 - 100, dirp, 720896, 0) in
+  (dfd < 0) ? (
+    let o = sys_write(2, "status=error reason=state_dir_open_failed\n", 42) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let _cd = sys_close(dfd) in
+    // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
+    let sfd = sys_openat(0 - 100, statp, 655360, 0) in
+    let scls = wgk_pg_classify_state_fd(sfd) in
+    (scls == 2) ? (
+      let o = sys_write(2, "status=error reason=status_open_failed\n", 39) in
+      sys_exit(2 + ((o + _cd) & 0))
+    ) : (
+      (scls == 0) ? (
+        let o = sys_write(1, "status=ok executed=false reason=state_dir_ready_status_absent\n", 62) in
+        sys_exit(0 + ((o + _cd) & 0))
+      ) : (
+        let ns = sys_read(sfd, rbuf, 4096) in
+        let _cs = sys_close(sfd + (ns & 0)) in
+        let oks = (ns > 0) ? wgk_cw_is_json_obj(rbuf, st, ns) : 0 in
+        (oks == 0) ? (
+          let o = sys_write(2, "status=error reason=status_invalid\n", 35) in
+          sys_exit(3 + ((o + _cd + _cs) & 0))
+        ) : (
+          let o = (dry == 1) ?
+            sys_write(1, "status=ok executed=false reason=state_dir_and_status_ready\n", 59) :
+            sys_write(1, "status=ok executed=false reason=state_dir_and_status_ready\n", 59) in
+          sys_exit(0 + ((o + _cd + _cs) & 0))
+        )
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --mail-standby-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ms_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let dirp = b in
+  let statp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_ms_dir(dirp) in
+  let _d1 = wgk_write_default_ms_status(statp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_state_dir_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(dirp, st, i + 1) in
+        (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 144, 1)
+      ) : (
+        (wgk_is_status_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(statp, st, i + 1) in
+          (cp > 0 && wgk_ub(statp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 144, 1)
+        ) : wgk_s32(st, 144, 1)
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 144) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_ms_exec(dirp, statp, rbuf, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest]\n", 745) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest]\n", 843) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -3292,4 +3506,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_fa_gate(1) == 1) ? wgk_run_fa_gate(ac) :
   (ac == 2 && wgk_is_cf_selftest(1) == 1) ? wgk_run_cf_selftest() :
   (ac >= 2 && wgk_is_cf_gate(1) == 1) ? wgk_run_cf_gate(ac) :
+  (ac == 2 && wgk_is_ms_selftest(1) == 1) ? wgk_run_ms_selftest() :
+  (ac >= 2 && wgk_is_ms_gate(1) == 1) ? wgk_run_ms_gate(ac) :
   wgk_emit_invalid();
