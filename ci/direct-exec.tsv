@@ -24,7 +24,7 @@ driver-p3	default	0	@GS_SEED@	--verify-stack	--json
 effect-seccomp-daemon-gate	net-test	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
 effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
 fenced-wrapper-eof-fix-spec	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
-frame-abi-eof-strict-contract	default	0	.gs-cache/cas/frame_abi_eof_strict_contract.elf
+frame-abi-eof-strict-contract	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/frame_abi_eof_strict_contract.elf
 gs-activate-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
 gs-arena-runner-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-arena-runner
 gs-autofix-policy-gate	default	0	.gs-cache/cas/gs_autofix_policy_gate.elf
@@ -145,7 +145,7 @@ src-clusters-gate	default	0	.gs-cache/cas/gs_doctor.elf	.
 stage3-multiarch-e2e	default	0	.gs-cache/cas/stage3_multiarch_e2e.elf
 std-contract-gate	default	0	@GS_SEED@	--doctor	--json
 std-docs-100pct-coverage	default	0	.gs-cache/cas/gs_atlas.elf	check
-stdlib-barrier-epoch-core	default	0	.gs-cache/cas/stdlib_barrier_epoch_core.elf
+stdlib-barrier-epoch-core	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/stdlib_barrier_epoch_core.elf
 surface-to-tir-v3-3way-parity	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--selftest
 syscall-umask-tempfile-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 test-arena-evolution	default	0	.gs-cache/cas/gs_arena.elf	--self-test
