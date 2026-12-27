@@ -10,13 +10,7 @@ integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs	1798326000	0	1	ent
 scripts/pure-gs/gs_verify_std_imports.gs	1798326000	0	1	entry_main
 src/selfhost/authoring-kernel.gs	1798358086	0	0	zero_ref
 src/selfhost/linear-formula.gs	1798358086	0	0	zero_ref
-src/selfhost/module-cohort-policy.gs	1798358086	0	0	zero_ref
 src/selfhost/source-context.gs	1798358086	0	0	zero_ref
-src/selfhost/unicode-nfc-decompose-len.gs	1798358086	0	0	zero_ref
-src/selfhost/unicode-nfc-decompose-w0.gs	1798358086	0	0	zero_ref
-src/selfhost/unicode-nfc-decompose-w1.gs	1798358086	0	0	zero_ref
-src/selfhost/unicode-nfc-decompose-w2.gs	1798358086	0	0	zero_ref
-src/selfhost/unicode-nfc-decompose-w3.gs	1798358086	0	0	zero_ref
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
 tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	1798315113	0	1	entry_main
