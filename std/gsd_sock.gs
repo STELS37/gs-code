@@ -177,22 +177,20 @@ effect(mmap, write) fn gb_emit_str_lit(buf:int, n:int) -> int =
 effect(mmap, write) fn gb_emit_stats(mem:int, p50:int, p99:int, mx:int) -> int =
   let p = mem + 3072 in
   // "GSD1_BURST_N=100 P50_US=" (24)
-  let a0 = gb_wb(p, 0, 71) in let a1 = gb_wb(a0, 1, 83) in let a2 = gb_wb(a1, 2, 68) in let a3 = gb_wb(a2, 3, 49) in
-  let a4 = gb_wb(a3, 4, 95) in let a5 = gb_wb(a4, 5, 66) in let a6 = gb_wb(a5, 6, 85) in let a7 = gb_wb(a6, 7, 82) in
-  let a8 = gb_wb(a7, 8, 83) in let a9 = gb_wb(a8, 9, 84) in let a10 = gb_wb(a9, 10, 95) in let a11 = gb_wb(a10, 11, 78) in
-  let a12 = gb_wb(a11, 12, 61) in let a13 = gb_wb(a12, 13, 49) in let a14 = gb_wb(a13, 14, 48) in let a15 = gb_wb(a14, 15, 48) in
-  let a16 = gb_wb(a15, 16, 32) in let a17 = gb_wb(a16, 17, 80) in let a18 = gb_wb(a17, 18, 53) in let a19 = gb_wb(a18, 19, 48) in
-  let a20 = gb_wb(a19, 20, 95) in let a21 = gb_wb(a20, 21, 85) in let a22 = gb_wb(a21, 22, 83) in let a23 = gb_wb(a22, 23, 61) in
+  let _a0 = buf_set_u64(p, 0, 5932721060746384199) in
+  let _a1 = buf_set_u64(p, 8, 3472329452080288851) in
+  let _a2 = buf_set_u64(p, 16, 4418969526699642912) in
+  let a23 = p + ((_a0 + _a1 + _a2) & 0) in
   let w0 = gb_emit_str_lit(a23, 24) in
   let w1 = gb_emit_u64(mem, p50) in
   // " P99_US=" (8)
-  let b0 = gb_wb(p, 0, 32) in let b1 = gb_wb(b0, 1, 80) in let b2 = gb_wb(b1, 2, 57) in let b3 = gb_wb(b2, 3, 57) in
-  let b4 = gb_wb(b3, 4, 95) in let b5 = gb_wb(b4, 5, 85) in let b6 = gb_wb(b5, 6, 83) in let b7 = gb_wb(b6, 7, 61) in
+  let _b0 = buf_set_u64(p, 0, 4418969526850900000) in
+  let b7 = p + (_b0 & 0) in
   let w2 = gb_emit_str_lit(b7, 8) in
   let w3 = gb_emit_u64(mem, p99) in
   // " MAX_US=" (8)
-  let c0 = gb_wb(p, 0, 32) in let c1 = gb_wb(c0, 1, 77) in let c2 = gb_wb(c1, 2, 65) in let c3 = gb_wb(c2, 3, 88) in
-  let c4 = gb_wb(c3, 4, 95) in let c5 = gb_wb(c4, 5, 85) in let c6 = gb_wb(c5, 6, 83) in let c7 = gb_wb(c6, 7, 61) in
+  let _c0 = buf_set_u64(p, 0, 4418969527371517216) in
+  let c7 = p + (_c0 & 0) in
   let w4 = gb_emit_str_lit(c7, 8) in
   let w5 = gb_emit_u64(mem, mx) in
   let nl = gb_wb(p, 0, 10) in
@@ -344,19 +342,9 @@ effect(mem) fn gsd_batch_impact_aggregate(codes_buf:int, count:int) -> int =
 
 /// Perform fill test path (effect: mem).
 effect(mem) fn gsd_fill_test_path(p:int) -> int =
-  let p0 = gsd_wb(p, 0, 47) in
-  let p1 = gsd_wb(p0, 1, 116) in
-  let p2 = gsd_wb(p1, 2, 109) in
-  let p3 = gsd_wb(p2, 3, 112) in
-  let p4 = gsd_wb(p3, 4, 47) in
-  let p5 = gsd_wb(p4, 5, 103) in
-  let p6 = gsd_wb(p5, 6, 115) in
-  let p7 = gsd_wb(p6, 7, 100) in
-  let p8 = gsd_wb(p7, 8, 46) in
-  let p9 = gsd_wb(p8, 9, 115) in
-  let p10 = gsd_wb(p9, 10, 111) in
-  let p11 = gsd_wb(p10, 11, 99) in
-  gsd_wb(p11, 12, 107);
+  let _p0 = buf_set_u64(p, 0, 7238242479561864239) in
+  let _p1 = buf_set_u64(p, 5, 7738151125242901351) in
+  p + ((_p0 + _p1) & 0);
 
 /// Perform sock client main (effect: mem).
 effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
@@ -428,28 +416,10 @@ effect(mmap) fn gl_init_sa(sa:int) -> int =
 // Encode 8-byte GSD1 frame + 13-byte "/tmp/gsd.sock" payload (21 bytes total)
 /// Perform gl build req (effect: mmap).
 effect(mmap) fn gl_build_req(buf:int) -> int =
-  let b0 = gl_wb(buf, 0, 71) in
-  let b1 = gl_wb(b0, 1, 83) in
-  let b2 = gl_wb(b1, 2, 68) in
-  let b3 = gl_wb(b2, 3, 49) in
-  let b4 = gl_wb(b3, 4, 1) in
-  let b5 = gl_wb(b4, 5, 0) in
-  let b6 = gl_wb(b5, 6, 0) in
-  let b7 = gl_wb(b6, 7, 13) in
-  let b8 = gl_wb(b7, 8, 47) in
-  let b9 = gl_wb(b8, 9, 116) in
-  let b10 = gl_wb(b9, 10, 109) in
-  let b11 = gl_wb(b10, 11, 112) in
-  let b12 = gl_wb(b11, 12, 47) in
-  let b13 = gl_wb(b12, 13, 103) in
-  let b14 = gl_wb(b13, 14, 115) in
-  let b15 = gl_wb(b14, 15, 100) in
-  let b16 = gl_wb(b15, 16, 46) in
-  let b17 = gl_wb(b16, 17, 115) in
-  let b18 = gl_wb(b17, 18, 111) in
-  let b19 = gl_wb(b18, 19, 99) in
-  let b20 = gl_wb(b19, 20, 107) in
-  (b20 >= 0) ? 21 : 21;
+  let _b0 = buf_set_u64(buf, 0, 936748727614591815) in
+  let _b1 = buf_set_u64(buf, 8, 7238242479561864239) in
+  let _b2 = buf_set_u64(buf, 13, 7738151125242901351) in
+  21 + ((_b0 + _b1 + _b2) & 0);
 
 /// Perform gl validate frame (effect: mmap).
 effect(mmap) fn gl_validate_frame(buf:int, n:int) -> int =
@@ -474,18 +444,9 @@ effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
   let pfx = mem + 3072 in
   let dbuf = mem + 3200 in
   let st = mem + 3328 in
-  let a = gl_wb(pfx, 0, 71) in
-  let b = gl_wb(a, 1, 83) in
-  let c = gl_wb(b, 2, 68) in
-  let d = gl_wb(c, 3, 49) in
-  let e = gl_wb(d, 4, 95) in
-  let f = gl_wb(e, 5, 82) in
-  let g = gl_wb(f, 6, 84) in
-  let h = gl_wb(g, 7, 84) in
-  let i = gl_wb(h, 8, 95) in
-  let j = gl_wb(i, 9, 85) in
-  let k = gl_wb(j, 10, 83) in
-  let l = gl_wb(k, 11, 61) in
+  let _a = buf_set_u64(pfx, 0, 6076572366031573831) in
+  let _b = buf_set_u64(pfx, 4, 4418969527305654879) in
+  let l = pfx + ((_a + _b) & 0) in
   let w1 = sys_write(1, l, 12) in
   let s0 = gl_put_u64_le(st, 0, rtt_us) in
   let s1 = gl_put_u64_le(s0, 8, 0) in
