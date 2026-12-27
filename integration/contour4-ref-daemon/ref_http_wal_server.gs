@@ -73,21 +73,15 @@ fn srv_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
 effect(mmap)
 /// Matches the Content-Length header prefix at offset.
 fn srv_has_cl_at(b:int, o:int) -> int =
-  (buf_byte(b, o) == 67 && buf_byte(b, o + 1) == 111 && buf_byte(b, o + 2) == 110 &&
-   buf_byte(b, o + 3) == 116 && buf_byte(b, o + 4) == 101 && buf_byte(b, o + 5) == 110 &&
-   buf_byte(b, o + 6) == 116 && buf_byte(b, o + 7) == 45 && buf_byte(b, o + 8) == 76 &&
+  (buf_byte(b, o) == 67 && buf_u64(b, o + 1) == 5489171538331856495 &&
    buf_byte(b, o + 9) == 101 && buf_byte(b, o + 10) == 110 && buf_byte(b, o + 11) == 103 &&
    buf_byte(b, o + 12) == 116 && buf_byte(b, o + 13) == 104 && buf_byte(b, o + 14) == 58) ? 1 : 0;
 
 effect(mmap)
 /// Matches the Transfer-Encoding header prefix at offset.
 fn srv_has_te_at(b:int, o:int) -> int =
-  (buf_byte(b, o) == 84 && buf_byte(b, o + 1) == 114 && buf_byte(b, o + 2) == 97 &&
-   buf_byte(b, o + 3) == 110 && buf_byte(b, o + 4) == 115 && buf_byte(b, o + 5) == 102 &&
-   buf_byte(b, o + 6) == 101 && buf_byte(b, o + 7) == 114 && buf_byte(b, o + 8) == 45 &&
-   buf_byte(b, o + 9) == 69 && buf_byte(b, o + 10) == 110 && buf_byte(b, o + 11) == 99 &&
-   buf_byte(b, o + 12) == 111 && buf_byte(b, o + 13) == 100 && buf_byte(b, o + 14) == 105 &&
-   buf_byte(b, o + 15) == 110 && buf_byte(b, o + 16) == 103 && buf_byte(b, o + 17) == 58) ? 1 : 0;
+  (buf_byte(b, o) == 84 && buf_u64(b, o + 1) == 3274791369749455218 &&
+   buf_u64(b, o + 9) == 7453010313431182917 && buf_byte(b, o + 17) == 58) ? 1 : 0;
 
 effect(mmap)
 /// Advances the Content-Length header scan by one offset.

@@ -48,9 +48,7 @@ fn ends4(p:int, c0:int, c1:int, c2:int, c3:int) -> int =
 /// Iteration step scanning filename for mcpbackup marker.
 fn w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc == 1 ? 1 :
-  (buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 109 && buf_byte(p, i + 2) == 99 &&
-   buf_byte(p, i + 3) == 112 && buf_byte(p, i + 4) == 98 && buf_byte(p, i + 5) == 97 &&
-   buf_byte(p, i + 6) == 99 && buf_byte(p, i + 7) == 107 && buf_byte(p, i + 8) == 117 &&
+  (buf_byte(p, i) == 46 && buf_u64(p, i + 1) == 8460965594860118893 &&
    buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
 effect(mmap)

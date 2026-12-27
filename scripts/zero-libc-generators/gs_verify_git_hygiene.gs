@@ -43,14 +43,7 @@ fn is_forbidden_ext(p:int) -> int =
 /// Check whether buffer substring at offset matches the mcpbackup marker.
 fn is_mcpbackup_at(p:int, i:int) -> int =
   buf_byte(p, i) == 46 &&
-  buf_byte(p, i + 1) == 109 &&
-  buf_byte(p, i + 2) == 99 &&
-  buf_byte(p, i + 3) == 112 &&
-  buf_byte(p, i + 4) == 98 &&
-  buf_byte(p, i + 5) == 97 &&
-  buf_byte(p, i + 6) == 99 &&
-  buf_byte(p, i + 7) == 107 &&
-  buf_byte(p, i + 8) == 117 &&
+  buf_u64(p, i + 1) == 8460965594860118893 &&
   buf_byte(p, i + 9) == 112 ? 1 : 0;
 
 /// Iteration step scanning filename bytes for the mcpbackup substring.
@@ -70,7 +63,7 @@ fn is_cache_residue(p:int) -> int =
   c0 != 46 ? 0 :
   (c1 == 118 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 121 && buf_byte(p, 7) == 46) ? 1 :
   (c1 == 114 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 46) ? 1 :
-  (c1 == 115 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 108 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 46) ? 1 : 0;
+  (c1 == 115 && buf_u64(p, 2) == 3347427302624881765) ? 1 : 0;
 
 effect(mmap)
 /// Push directory path onto the DFS traversal stack buffer.

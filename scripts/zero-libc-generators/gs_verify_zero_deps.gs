@@ -86,9 +86,7 @@ effect(mmap)
 fn is_skip_entry(name:int) -> int =
   let c0 = buf_byte(name, 0) in
   c0 == 46 ? 1 :
-  (c0 == 110 && buf_byte(name, 1) == 111 && buf_byte(name, 2) == 100 && buf_byte(name, 3) == 101 &&
-   buf_byte(name, 4) == 95 && buf_byte(name, 5) == 109 && buf_byte(name, 6) == 111 &&
-   buf_byte(name, 7) == 100 && buf_byte(name, 8) == 117 && buf_byte(name, 9) == 108 &&
+  (c0 == 110 && buf_u64(name, 1) == 8459008515651232879 && buf_byte(name, 9) == 108 &&
    buf_byte(name, 10) == 101 && buf_byte(name, 11) == 115 && buf_byte(name, 12) == 0) ? 1 : 0;
 
 effect(mmap)
@@ -124,12 +122,8 @@ effect(mmap)
 /// Return 1 if dynamic import specifier is explicitly allowlisted.
 fn is_allowed_opt_dyn(b:int, s0:int, slen:int) -> int =
   let p = 1048576 + s0 in
-  (slen == 9 && buf_byte(b, p) == 122 && buf_byte(b, p + 1) == 51 && buf_byte(b, p + 2) == 45 &&
-   buf_byte(b, p + 3) == 115 && buf_byte(b, p + 4) == 111 && buf_byte(b, p + 5) == 108 &&
-   buf_byte(b, p + 6) == 118 && buf_byte(b, p + 7) == 101 && buf_byte(b, p + 8) == 114) ? 1 :
-  (slen == 10 && buf_byte(b, p) == 116 && buf_byte(b, p + 1) == 121 && buf_byte(b, p + 2) == 112 &&
-   buf_byte(b, p + 3) == 101 && buf_byte(b, p + 4) == 115 && buf_byte(b, p + 5) == 99 &&
-   buf_byte(b, p + 6) == 114 && buf_byte(b, p + 7) == 105 && buf_byte(b, p + 8) == 112 &&
+  (slen == 9 && buf_byte(b, p) == 122 && buf_u64(b, p + 1) == 8243124901069925683) ? 1 :
+  (slen == 10 && buf_byte(b, p) == 116 && buf_u64(b, p + 1) == 8100131176265904249 &&
    buf_byte(b, p + 9) == 116) ? 1 :
   (slen == 6 && buf_byte(b, p) == 118 && buf_byte(b, p + 1) == 115 && buf_byte(b, p + 2) == 99 &&
    buf_byte(b, p + 3) == 111 && buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101) ? 1 : 0;
@@ -348,23 +342,11 @@ effect(mmap)
 fn match_pkg_key(b:int, p:int, fl:int) -> int =
   buf_byte(b, 1048576 + p) != 34 ? 0 :
   let b0 = 1048576 + p in
-  (p + 14 < fl && buf_byte(b, b0 + 1) == 100 && buf_byte(b, b0 + 2) == 101 && buf_byte(b, b0 + 3) == 112 &&
-   buf_byte(b, b0 + 4) == 101 && buf_byte(b, b0 + 5) == 110 && buf_byte(b, b0 + 6) == 100 &&
-   buf_byte(b, b0 + 7) == 101 && buf_byte(b, b0 + 8) == 110 && buf_byte(b, b0 + 9) == 99 &&
+  (p + 14 < fl && buf_u64(b, b0 + 1) == 7954874742130894180 && buf_byte(b, b0 + 9) == 99 &&
    buf_byte(b, b0 + 10) == 105 && buf_byte(b, b0 + 11) == 101 && buf_byte(b, b0 + 12) == 115 &&
    buf_byte(b, b0 + 13) == 34) ? 14 :
-  (p + 17 < fl && buf_byte(b, b0 + 1) == 100 && buf_byte(b, b0 + 2) == 101 && buf_byte(b, b0 + 3) == 118 &&
-   buf_byte(b, b0 + 4) == 68 && buf_byte(b, b0 + 5) == 101 && buf_byte(b, b0 + 6) == 112 &&
-   buf_byte(b, b0 + 7) == 101 && buf_byte(b, b0 + 8) == 110 && buf_byte(b, b0 + 9) == 100 &&
-   buf_byte(b, b0 + 10) == 101 && buf_byte(b, b0 + 11) == 110 && buf_byte(b, b0 + 12) == 99 &&
-   buf_byte(b, b0 + 13) == 105 && buf_byte(b, b0 + 14) == 101 && buf_byte(b, b0 + 15) == 115 &&
-   buf_byte(b, b0 + 16) == 34) ? 17 :
-  (p + 22 < fl && buf_byte(b, b0 + 1) == 111 && buf_byte(b, b0 + 2) == 112 && buf_byte(b, b0 + 3) == 116 &&
-   buf_byte(b, b0 + 4) == 105 && buf_byte(b, b0 + 5) == 111 && buf_byte(b, b0 + 6) == 110 &&
-   buf_byte(b, b0 + 7) == 97 && buf_byte(b, b0 + 8) == 108 && buf_byte(b, b0 + 9) == 68 &&
-   buf_byte(b, b0 + 10) == 101 && buf_byte(b, b0 + 11) == 112 && buf_byte(b, b0 + 12) == 101 &&
-   buf_byte(b, b0 + 13) == 110 && buf_byte(b, b0 + 14) == 100 && buf_byte(b, b0 + 15) == 101 &&
-   buf_byte(b, b0 + 16) == 110 && buf_byte(b, b0 + 17) == 99 && buf_byte(b, b0 + 18) == 105 &&
+  (p + 17 < fl && buf_u64(b, b0 + 1) == 7954887897062466916 && buf_u64(b, b0 + 9) == 2482439322925426020) ? 17 :
+  (p + 22 < fl && buf_u64(b, b0 + 1) == 7809644653626814575 && buf_u64(b, b0 + 9) == 7954874742130894148 && buf_byte(b, b0 + 17) == 99 && buf_byte(b, b0 + 18) == 105 &&
    buf_byte(b, b0 + 19) == 101 && buf_byte(b, b0 + 20) == 115 && buf_byte(b, b0 + 21) == 34) ? 22 : 0;
 
 effect(mmap)

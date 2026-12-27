@@ -81,9 +81,7 @@ effect(mmap) fn gp_eq_wal(b:int, off:int, len:int) -> int =
 
 /// Checks whether a CLI token matches the --max-clients flag.
 effect(mmap) fn gp_eq_maxc(b:int, off:int, len:int) -> int =
-  (len == 13 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 && buf_byte(b,off+2)==109 &&
-   buf_byte(b,off+3)==97 && buf_byte(b,off+4)==120 && buf_byte(b,off+5)==45 &&
-   buf_byte(b,off+6)==99 && buf_byte(b,off+7)==108 && buf_byte(b,off+8)==105 &&
+  (len == 13 && buf_byte(b,off)==45 && buf_u64(b, off + 1) == 7596555718411513133 &&
    buf_byte(b,off+9)==101 && buf_byte(b,off+10)==110 && buf_byte(b,off+11)==116 && buf_byte(b,off+12)==115) ? 1 : 0;
 
 /// Accumulates one decimal digit during unsigned integer parsing.
@@ -497,9 +495,7 @@ effect(mmap) fn gp_write_environ_path(b:int) -> int =
 /// Checks whether LISTEN_FDS=1 appears at offset i in /proc/self/environ.
 effect(mmap) fn gp_match_listen_fds1(b:int, off:int, n:int) -> int =
   (off + 12 >= n) ? 0 :
-  (buf_byte(b,off)==76 && buf_byte(b,off+1)==73 && buf_byte(b,off+2)==83 &&
-   buf_byte(b,off+3)==84 && buf_byte(b,off+4)==69 && buf_byte(b,off+5)==78 &&
-   buf_byte(b,off+6)==95 && buf_byte(b,off+7)==70 && buf_byte(b,off+8)==68 &&
+  (buf_byte(b,off)==76 && buf_u64(b, off + 1) == 4919724432724087625 &&
    buf_byte(b,off+9)==83 && buf_byte(b,off+10)==61 && buf_byte(b,off+11)==49 &&
    buf_byte(b,off+12)==0) ? 1 : 0;
 
@@ -559,8 +555,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(b
 /// Checks exact NUL-terminated "--wal-selftest" flag on argv[1] when argc==2.
 effect(mmap) fn gp_is_wal_selftest(p:int) -> int =
   (cli_argc() == 2 && p != 0 &&
-   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 97 &&
-   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 101 &&
+   buf_u64(p, 0) == 7310236563667365165 &&
    buf_byte(p, 8) == 108 && buf_byte(p, 9) == 102 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 &&
    buf_byte(p, 12) == 115 && buf_byte(p, 13) == 116 && buf_byte(p, 14) == 0) ? 1 : 0;
 

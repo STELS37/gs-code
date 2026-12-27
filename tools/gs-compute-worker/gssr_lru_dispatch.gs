@@ -105,14 +105,7 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact ASCII prefix "GSSR_MAX_FRAME=" at buf[i..n).
 fn gssr_is_max_frame_key(buf:int, i:int, n:int) -> int =
   (i + 15 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 71 &&
-    (buf_byte(buf, i + 1) & 255) == 83 &&
-    (buf_byte(buf, i + 2) & 255) == 83 &&
-    (buf_byte(buf, i + 3) & 255) == 82 &&
-    (buf_byte(buf, i + 4) & 255) == 95 &&
-    (buf_byte(buf, i + 5) & 255) == 77 &&
-    (buf_byte(buf, i + 6) & 255) == 65 &&
-    (buf_byte(buf, i + 7) & 255) == 88 &&
+  ((buf_u64(buf, i) == 6359449220622275399 &&
     (buf_byte(buf, i + 8) & 255) == 95 &&
     (buf_byte(buf, i + 9) & 255) == 70 &&
     (buf_byte(buf, i + 10) & 255) == 82 &&
@@ -125,22 +118,8 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact ASCII prefix "GSSR_CAS_MAX_ENTRIES=" at buf[i..n).
 fn gssr_is_cas_max_key(buf:int, i:int, n:int) -> int =
   (i + 21 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 71 &&
-    (buf_byte(buf, i + 1) & 255) == 83 &&
-    (buf_byte(buf, i + 2) & 255) == 83 &&
-    (buf_byte(buf, i + 3) & 255) == 82 &&
-    (buf_byte(buf, i + 4) & 255) == 95 &&
-    (buf_byte(buf, i + 5) & 255) == 67 &&
-    (buf_byte(buf, i + 6) & 255) == 65 &&
-    (buf_byte(buf, i + 7) & 255) == 83 &&
-    (buf_byte(buf, i + 8) & 255) == 95 &&
-    (buf_byte(buf, i + 9) & 255) == 77 &&
-    (buf_byte(buf, i + 10) & 255) == 65 &&
-    (buf_byte(buf, i + 11) & 255) == 88 &&
-    (buf_byte(buf, i + 12) & 255) == 95 &&
-    (buf_byte(buf, i + 13) & 255) == 69 &&
-    (buf_byte(buf, i + 14) & 255) == 78 &&
-    (buf_byte(buf, i + 15) & 255) == 84 &&
+  ((buf_u64(buf, i) == 5999150255316357959 &&
+    buf_u64(buf, i + 8) == 6074869223174262111 &&
     (buf_byte(buf, i + 16) & 255) == 82 &&
     (buf_byte(buf, i + 17) & 255) == 73 &&
     (buf_byte(buf, i + 18) & 255) == 69 &&
@@ -219,28 +198,14 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated "--listen" at buf[i..n).
 fn gssr_is_listen_flag(buf:int, i:int, n:int) -> int =
   (i + 9 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 108 &&
-    (buf_byte(buf, i + 3) & 255) == 105 &&
-    (buf_byte(buf, i + 4) & 255) == 115 &&
-    (buf_byte(buf, i + 5) & 255) == 116 &&
-    (buf_byte(buf, i + 6) & 255) == 101 &&
-    (buf_byte(buf, i + 7) & 255) == 110 &&
+  ((buf_u64(buf, i) == 7954892355858607405 &&
     (buf_byte(buf, i + 8) & 255) == 0) ? 1 : 0);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated "--selftest" at buf[i..n).
 fn gssr_is_selftest_flag(buf:int, i:int, n:int) -> int =
   (i + 11 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 115 &&
-    (buf_byte(buf, i + 3) & 255) == 101 &&
-    (buf_byte(buf, i + 4) & 255) == 108 &&
-    (buf_byte(buf, i + 5) & 255) == 102 &&
-    (buf_byte(buf, i + 6) & 255) == 116 &&
-    (buf_byte(buf, i + 7) & 255) == 101 &&
+  ((buf_u64(buf, i) == 7310580710873705773 &&
     (buf_byte(buf, i + 8) & 255) == 115 &&
     (buf_byte(buf, i + 9) & 255) == 116 &&
     (buf_byte(buf, i + 10) & 255) == 0) ? 1 : 0);
@@ -264,14 +229,7 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated "--listen-tcp" at buf[i..n).
 fn gssr_is_listen_tcp_flag(buf:int, i:int, n:int) -> int =
   (i + 13 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 108 &&
-    (buf_byte(buf, i + 3) & 255) == 105 &&
-    (buf_byte(buf, i + 4) & 255) == 115 &&
-    (buf_byte(buf, i + 5) & 255) == 116 &&
-    (buf_byte(buf, i + 6) & 255) == 101 &&
-    (buf_byte(buf, i + 7) & 255) == 110 &&
+  ((buf_u64(buf, i) == 7954892355858607405 &&
     (buf_byte(buf, i + 8) & 255) == 45 &&
     (buf_byte(buf, i + 9) & 255) == 116 &&
     (buf_byte(buf, i + 10) & 255) == 99 &&
@@ -631,14 +589,7 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated --selftest flag in probe buffer.
 fn p_is_selftest(buf:int, i:int, n:int) -> int =
   (i + 11 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 115 &&
-    (buf_byte(buf, i + 3) & 255) == 101 &&
-    (buf_byte(buf, i + 4) & 255) == 108 &&
-    (buf_byte(buf, i + 5) & 255) == 102 &&
-    (buf_byte(buf, i + 6) & 255) == 116 &&
-    (buf_byte(buf, i + 7) & 255) == 101 &&
+  ((buf_u64(buf, i) == 7310580710873705773 &&
     (buf_byte(buf, i + 8) & 255) == 115 &&
     (buf_byte(buf, i + 9) & 255) == 116 &&
     (buf_byte(buf, i + 10) & 255) == 0) ? 1 : 0);
@@ -647,14 +598,7 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated --target flag in probe buffer.
 fn p_is_target(buf:int, i:int, n:int) -> int =
   (i + 9 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 116 &&
-    (buf_byte(buf, i + 3) & 255) == 97 &&
-    (buf_byte(buf, i + 4) & 255) == 114 &&
-    (buf_byte(buf, i + 5) & 255) == 103 &&
-    (buf_byte(buf, i + 6) & 255) == 101 &&
-    (buf_byte(buf, i + 7) & 255) == 116 &&
+  ((buf_u64(buf, i) == 8387223622006353197 &&
     (buf_byte(buf, i + 8) & 255) == 0) ? 1 : 0);
 
 effect(mmap)
@@ -1000,14 +944,7 @@ effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated "--probe-tcp" at buf[i..n).
 fn gssr_is_probe_tcp_flag(buf:int, i:int, n:int) -> int =
   (i + 12 > n) ? 0 :
-  (((buf_byte(buf, i + 0) & 255) == 45 &&
-    (buf_byte(buf, i + 1) & 255) == 45 &&
-    (buf_byte(buf, i + 2) & 255) == 112 &&
-    (buf_byte(buf, i + 3) & 255) == 114 &&
-    (buf_byte(buf, i + 4) & 255) == 111 &&
-    (buf_byte(buf, i + 5) & 255) == 98 &&
-    (buf_byte(buf, i + 6) & 255) == 101 &&
-    (buf_byte(buf, i + 7) & 255) == 45 &&
+  ((buf_u64(buf, i) == 3271128935155379501 &&
     (buf_byte(buf, i + 8) & 255) == 116 &&
     (buf_byte(buf, i + 9) & 255) == 99 &&
     (buf_byte(buf, i + 10) & 255) == 112 &&

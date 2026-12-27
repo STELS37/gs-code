@@ -71,9 +71,7 @@ fn w21_bdd613_is_skip_dir(name:int) -> int =
   let c2 = buf_byte(name, 2) in
   (c0 == 46 && (c1 == 0 || (c1 == 46 && c2 == 0))) ? 1 :
   (c0 == 46 && c1 == 103 && c2 == 105 && buf_byte(name, 3) == 116 && buf_byte(name, 4) == 0) ? 1 :
-  (c0 == 110 && c1 == 111 && c2 == 100 && buf_byte(name, 3) == 101 && buf_byte(name, 4) == 95 &&
-   buf_byte(name, 5) == 109 && buf_byte(name, 6) == 111 && buf_byte(name, 7) == 100 &&
-   buf_byte(name, 8) == 117 && buf_byte(name, 9) == 108 && buf_byte(name, 10) == 101 &&
+  (c0 == 110 && c1 == 111 && c2 == 100 && buf_u64(name, 3) == 7308345369542090597 &&
    buf_byte(name, 11) == 115 && buf_byte(name, 12) == 0) ? 1 : 0;
 
 effect(mmap)
