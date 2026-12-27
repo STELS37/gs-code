@@ -416,6 +416,14 @@ effect(mmap) fn dr_dtab_has(scfg:int, sptr:int, slen:int) -> int =
     (r > 0 ? 1 : 0) + (u & 0)
   );
 
+/// Check whether identifier is a compiler memory builtin shadowed by legacy atlas entries.
+effect(mmap) fn dr_is_builtin_id(p:int, n:int) -> int =
+  n == 7 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 52 ? 1 :
+  n == 8 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 98 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 ? 1 :
+  n == 11 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 115 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 95 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 54 && buf_byte(p, 10) == 52 ? 1 :
+  n == 12 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 115 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 95 && buf_byte(p, 8) == 98 && buf_byte(p, 9) == 121 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 :
+  0;
+
 /// Check whether byte c is ASCII whitespace.
 fn dr_is_ws(c:int) -> int = c == 32 || c == 9 || c == 10 || c == 13 ? 1 : 0;
 
@@ -444,7 +452,7 @@ effect(mmap) fn dr_mark_imp_mod_step(acc:int, i:int, cfg:int) -> int =
     ) : 0
   );
 
-/// Execute one iteration step to collect local fn definitions and imported paths.
+/// Execute one iteration step to collect local fn/let definitions and imported paths.
 effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
   let len = buf_u64(dcfg, 8) in
   let pos = buf_u64(dcfg, 16) in
@@ -486,12 +494,14 @@ effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
       ) : c == 34 ? (
         let u = buf_set_u64(dcfg, 16, pos + 1) + buf_set_u64(dcfg, 48, 2) in
         acc + (u & 0)
-      ) : c == 102 && c1 == 110 && pos + 2 < len && dr_is_ws(buf_byte(buf, pos + 2)) == 1 && (pos == 0 || dr_is_id(buf_byte(buf, pos - 1)) == 0) ? (
+      ) : (c == 102 && c1 == 110 && pos + 2 < len && dr_is_ws(buf_byte(buf, pos + 2)) == 1 && (pos == 0 || dr_is_id(buf_byte(buf, pos - 1)) == 0)) ||
+          (c == 108 && c1 == 101 && pos + 3 < len && buf_byte(buf, pos + 2) == 116 && dr_is_ws(buf_byte(buf, pos + 3)) == 1 && (pos == 0 || dr_is_id(buf_byte(buf, pos - 1)) == 0)) ? (
+        let kw = c == 102 ? 2 : 3 in
         let wc = dcfg + 256 in
-        let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, pos + 2) + buf_set_u64(wc, 16, len) in
-        let remw = len - (pos + 2) in
+        let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, pos + kw) + buf_set_u64(wc, 16, len) in
+        let remw = len - (pos + kw) in
         let ws = iterate(dr_skip_ws_step, remw > 64 ? 64 : remw, -1, wc) in
-        let np = ws >= 0 ? pos + 2 + ws : len in
+        let np = ws >= 0 ? pos + kw + ws : len in
         let ui = np < len && dr_is_id_start(buf_byte(buf, np)) == 1 ? (
           let u2 = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, np) + buf_set_u64(wc, 16, len) in
           let rem = len - np in
@@ -501,7 +511,7 @@ effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
           let ins = idlen >= 3 ? dr_dtab_insert(dcfg, buf + np, idlen) : 0 in
           let up = buf_set_u64(dcfg, 16, np + idlen) in
           u2 + ins + up
-        ) : buf_set_u64(dcfg, 16, pos + 2) in
+        ) : buf_set_u64(dcfg, 16, pos + kw) in
         acc + ((uw + ui) & 0)
       ) : buf_u64(dcfg, 56) != 0 && c == 105 && pos + 7 < len &&
           buf_byte(buf, pos + 1) == 109 && buf_byte(buf, pos + 2) == 112 &&
@@ -538,6 +548,48 @@ effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
 effect(mmap) fn dr_copy_cpath_step(acc:int, i:int, cfg:int) -> int =
   let u = buf_set_byte(buf_u64(cfg, 0), i, buf_byte(buf_u64(cfg, 8), i)) in
   acc + (u & 0);
+
+/// Execute one iteration step to scan a 2nd-level imported file for fn/let defs and mark it already imported.
+effect(mmap) fn dr_scan_imp2_step(acc:int, i:int, cfg:int) -> int =
+  let mc = buf_u64(cfg, 0) in
+  let lst = buf_u64(cfg, 8) in
+  let sbuf = buf_u64(cfg, 16) in
+  let mtab = buf_u64(cfg, 24) in
+  let mstr = buf_u64(cfg, 32) in
+  let dtab = buf_u64(cfg, 40) in
+  let pbuf = buf_u64(cfg, 48) in
+  let rcfg = cfg + 64 in
+  let sub = cfg + 128 in
+  let le = lst + i * 16 in
+  let ps = buf_u64(le, 0) in
+  let pl = buf_u64(le, 8) in
+  let ccfg = cfg + 640 in
+  let uc = buf_set_u64(ccfg, 0, pbuf) + buf_set_u64(ccfg, 8, sbuf + ps) in
+  let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(pbuf, pl, 0) in
+  let mcfg = cfg + 672 in
+  let um0 = buf_set_u64(mcfg, 0, mtab) + buf_set_u64(mcfg, 8, mstr) +
+            buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
+  let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
+  let rn = dr_read_all(pbuf, 1048576, rcfg) in
+  let ilst2 = buf_u64(cfg, 56) in
+  let us = rn > 0 ? (
+    let ibuf = buf_u64(rcfg, 8) in
+    let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
+             buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
+             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, ilst2) + buf_set_u64(sub, 64, 0) in
+    let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
+    let ic2 = ilst2 != 0 ? buf_u64(sub, 64) : 0 in
+    let u2 = ic2 > 0 ? (
+      let subcfg = cfg + 1024 in
+      let usc = buf_set_u64(subcfg, 0, mc) + buf_set_u64(subcfg, 8, ilst2) +
+                buf_set_u64(subcfg, 16, ibuf) + buf_set_u64(subcfg, 24, mtab) +
+                buf_set_u64(subcfg, 32, mstr) + buf_set_u64(subcfg, 40, dtab) +
+                buf_set_u64(subcfg, 48, pbuf + 256) + buf_set_u64(subcfg, 56, 0) in
+      usc + iterate(dr_scan_imp2_step, ic2, 0, subcfg)
+    ) : 0 in
+    u0 + u1 + u2
+  ) : 0 in
+  acc + ((uc + cp + um0 + mk + us) & 0);
 
 /// Execute one iteration step to scan each imported file for local fn defs and mark it already imported.
 effect(mmap) fn dr_scan_imp_step(acc:int, i:int, cfg:int) -> int =
@@ -618,7 +670,7 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
         let cap = rem > 128 ? 128 : rem in
         let il = iterate(dr_ident_len_step, cap, -1, ic) in
         let idlen = il >= 0 ? il : cap in
-        let hit = idlen >= 3 && dr_dtab_has(scfg, buf + pos, idlen) == 0 ? dr_ht_lookup(scfg, buf + pos, idlen) : 0 in
+        let hit = idlen >= 3 && dr_is_builtin_id(buf + pos, idlen) == 0 && dr_dtab_has(scfg, buf + pos, idlen) == 0 ? dr_ht_lookup(scfg, buf + pos, idlen) : 0 in
         let um = hit > 0 ? (
           let midx = hit - 1 in
           let mtab = buf_u64(scfg, 40) in
@@ -1164,7 +1216,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let uic = buf_set_u64(icfg2, 0, mc_hit) + buf_set_u64(icfg2, 8, ilst) +
                   buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
                   buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
-                  buf_set_u64(icfg2, 48, ipbuf) in
+                  buf_set_u64(icfg2, 48, ipbuf) + buf_set_u64(icfg2, 56, mem + 1576960) in
         let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
@@ -1195,7 +1247,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let uic = buf_set_u64(icfg2, 0, m) + buf_set_u64(icfg2, 8, ilst) +
                   buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
                   buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
-                  buf_set_u64(icfg2, 48, ipbuf) in
+                  buf_set_u64(icfg2, 48, ipbuf) + buf_set_u64(icfg2, 56, mem + 1576960) in
         let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
