@@ -49,20 +49,11 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn occ_rd_u64(p:int, o:int) -> int =
-  (buf_byte(p, o) | (buf_byte(p, o + 1) << 8) | (buf_byte(p, o + 2) << 16) | (buf_byte(p, o + 3) << 24)) |
-  ((buf_byte(p, o + 4) | (buf_byte(p, o + 5) << 8) | (buf_byte(p, o + 6) << 16) | (buf_byte(p, o + 7) << 24)) << 32);
+  buf_u64(p, o);
 
 /// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn occ_wr_u64(p:int, o:int, v:int) -> int =
-  let w0 = buf_set_byte(p, o, v & 255) in
-  let w1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(p, o + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(p, o + 3, (v >> 24) & 255) in
-  let w4 = buf_set_byte(p, o + 4, (v >> 32) & 255) in
-  let w5 = buf_set_byte(p, o + 5, (v >> 40) & 255) in
-  let w6 = buf_set_byte(p, o + 6, (v >> 48) & 255) in
-  let w7 = buf_set_byte(p, o + 7, (v >> 56) & 255) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+  buf_set_u64(p, o, v) & 0;
 
 /// Computes the shard index for a symbol hash or key.
 fn occ_shard_id(sym_id:int, shard_mask:int) -> int =
