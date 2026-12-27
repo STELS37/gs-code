@@ -14,7 +14,7 @@ import "gs_runner_ob_common.gs";
 import "std/slice.gs"
 
 /// Store 64-bit value v at state slot index slot as little-endian u64.
-fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = (buf_set_u64(st, slot * 8, v) != 999999999 ? st : st);
 
 // Slots:
 // 0: out_pos, 1: total, 2: passed, 3: failed, 4: det_mismatch

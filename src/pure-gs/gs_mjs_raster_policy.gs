@@ -32,19 +32,19 @@ fn pixel_budget_ok(samples:int, cmds:int, phase_end:int) -> int =
 
 /// Iterative step helper for gcd.
 effect(mmap) fn gcd_step(b:int, i:int) -> int =
-  let bv = bslice_get_u64_le(b, 8) in
+  let bv = buf_u64(b, 8) in
   bv == 0 ? b : (
-    let av = bslice_get_u64_le(b, 0) in
+    let av = buf_u64(b, 0) in
     let r = av % bv in
-    let z = bslice_put_u64_le_ret(b, 0, bv) + bslice_put_u64_le_ret(b, 8, r) in
+    let z = buf_set_u64(b, 0, bv) + buf_set_u64(b, 8, r) in
     z != 999999999 ? b : b
   );
 
 /// Computes the greatest common divisor of a and c using arena buffer b.
 fn gcd_val(b:int, a:int, c:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, a) + bslice_put_u64_le_ret(b, 8, c) in
+  let z = buf_set_u64(b, 0, a) + buf_set_u64(b, 8, c) in
   let z1 = z != 999999999 ? iterate(gcd_step, 64, b) : 0 in
-  z1 != 999999999 ? bslice_get_u64_le(b, 0) : 0;
+  z1 != 999999999 ? buf_u64(b, 0) : 0;
 
 /// Perform rast selftest (effect: fs_rw, mmap).
 effect(fs_rw, mmap) fn rast_selftest(b:int) -> int =

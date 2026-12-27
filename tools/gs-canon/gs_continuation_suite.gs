@@ -6,7 +6,7 @@ import "gs_ob_common.gs"
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})
 
 /// gs_continuation_suite: sget (st, slot) -> int = bslice_get_u64_le(st, slot * 8);.
-fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// gs_continuation_suite: sset (st, slot, val) -> int =.
 fn sset(st:int, slot:int, val:int) -> int =
   let u = (st + (buf_set_u64(st, slot * 8, val) & 0)) in st + (u & 0);

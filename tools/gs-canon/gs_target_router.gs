@@ -23,7 +23,7 @@ import "std/slice.gs"
 //   check-projects <gs.projects.jsonl>
 
 /// gs_target_router: sset (st, idx, v) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));.
-fn sset(st:int, idx:int, v:int) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));
+fn sset(st:int, idx:int, v:int) -> int = (st + (buf_set_u64(st, idx * 8, v) & 0));
 
 
 /// gs_target_router: parse uint (p) -> int =.

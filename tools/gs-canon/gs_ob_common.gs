@@ -40,10 +40,10 @@ fn ob_put_int(st:int, v:int) -> int =
   s1 + (r1 & 0);
 
 /// [gs_ob_common] sget (st, idx) -> int.
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+fn sget(st:int, idx:int) -> int = buf_u64(st, idx * 8);
 
 /// [gs_ob_common] sset (st, idx, v) -> int.
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
+fn sset(st:int, idx:int, v:int) -> int = (buf_set_u64(st, idx * 8, v) != 999999999 ? st : st);
 
 /// [gs_ob_common] s inc (st, idx) -> int.
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);

@@ -5,28 +5,25 @@ fn w22_src_pure_gs_policy_master_gate_26a29f_fx_write(fd:int, buf:int, n:int) ->
 
 /// Implements w21 26a29f parse nn.
 fn w21_26a29f_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
+  let z = buf_set_u64(b, 0, 0) + buf_set_u64(b, 8, 0) + buf_set_u64(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
+  (z1 != 999999999 && buf_u64(b, 8) == 1) ? buf_u64(b, 0) : (0 - 1);
 
 /// Implements w21 26a29f step cmp str.
 fn w21_26a29f_step_cmp_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
+  let done = buf_u64(b, 8) in
   done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
+    let c1 = cli_argv_byte(buf_u64(b, 32), i) in
+    let c2 = buf_byte(b, buf_u64(b, 40) + i) in
+    c1 != c2 ? (let _u = buf_set_u64(b, 16, 1) + buf_set_u64(b, 8, 1) in _u != 999999999 ? b : b)
+             : (c1 == 0 ? (let _d = buf_set_u64(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
 /// Implements w21 26a29f eq arg.
 fn w21_26a29f_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
+  let z3 = b + (buf_set_u64(b, 8, 0) + buf_set_u64(b, 16, 0) + buf_set_u64(b, 32, arg_idx) + buf_set_u64(b, 40, soff)) * 0 in
   let z4 = iterate(w21_26a29f_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
+  (z4 != 999999999 && buf_u64(b, 16) == 0 && buf_u64(b, 8) == 1) ? 1 : 0;
 
 effect(write)
 /// Implements w21 26a29f emit str.
