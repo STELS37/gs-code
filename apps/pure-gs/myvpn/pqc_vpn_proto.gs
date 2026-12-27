@@ -10,40 +10,67 @@ import "../../../tools/gs-canon/gs_gsck_lib.gs"
 //   suite=2: ML-KEM-1024 + ML-DSA-87 + SHAKE256 + ChaCha20-Poly1305 (256-bit)
 // Strict zero-libc, deterministic W^X ELF64, fail-closed on tamper/replay/epoch.
 
+/// Implements pv magic (no args) -> int.
 fn pv_magic() -> int = 1448104775; // "GSPV" LE32
+/// Implements pv version (no args) -> int.
 fn pv_version() -> int = 1;
+/// Implements pv suite 768 (no args) -> int.
 fn pv_suite_768() -> int = 1;
+/// Implements pv suite 1024 (no args) -> int.
 fn pv_suite_1024() -> int = 2;
+/// Implements pv hdr len (no args) -> int.
 fn pv_hdr_len() -> int = 24;
+/// Implements pv tag len (no args) -> int.
 fn pv_tag_len() -> int = 16;
+/// Implements pv max payload (no args) -> int.
 fn pv_max_payload() -> int = 4096;
 
+/// Initializes pv msg hello init (no args) -> int.
 fn pv_msg_hello_init() -> int = 1;
+/// Implements pv msg hello resp (no args) -> int.
 fn pv_msg_hello_resp() -> int = 2;
+/// Implements pv msg key rotate (no args) -> int.
 fn pv_msg_key_rotate() -> int = 3;
+/// Implements pv msg data (no args) -> int.
 fn pv_msg_data() -> int = 4;
 
+/// Implements pv err frame (no args) -> int.
 fn pv_err_frame() -> int = -10;
+/// Implements pv err suite (no args) -> int.
 fn pv_err_suite() -> int = -11;
+/// Implements pv err ct (no args) -> int.
 fn pv_err_ct() -> int = -12;
+/// Implements pv err sig (no args) -> int.
 fn pv_err_sig() -> int = -13;
+/// Implements pv err epoch (no args) -> int.
 fn pv_err_epoch() -> int = -14;
+/// Implements pv err replay (no args) -> int.
 fn pv_err_replay() -> int = -15;
+/// Implements pv err tag (no args) -> int.
 fn pv_err_tag() -> int = -16;
+/// Implements pv err len (no args) -> int.
 fn pv_err_len() -> int = -17;
 
+/// Implements pv u32 (1 arg) -> int.
 fn pv_u32(x:int) -> int = x & 4294967295;
+/// Implements pv rotl32 (2 args) -> int.
 fn pv_rotl32(x:int, n:int) -> int = pv_u32((x << n) | (pv_u32(x) >> (32 - n)));
 
 // PQC-Only parameter sizes (NIST FIPS 203 ML-KEM / FIPS 204 ML-DSA)
+/// Implements pv kem pk len (1 arg) -> int.
 fn pv_kem_pk_len(suite:int) -> int = suite == 1 ? 1184 : suite == 2 ? 1568 : 0;
+/// Implements pv kem ct len (1 arg) -> int.
 fn pv_kem_ct_len(suite:int) -> int = suite == 1 ? 1088 : suite == 2 ? 1568 : 0;
+/// Implements pv dsa pk len (1 arg) -> int.
 fn pv_dsa_pk_len(suite:int) -> int = suite == 1 ? 1952 : suite == 2 ? 2592 : 0;
+/// Implements pv dsa sig len (1 arg) -> int.
 fn pv_dsa_sig_len(suite:int) -> int = suite == 1 ? 3309 : suite == 2 ? 4627 : 0;
 
+/// Implements pv suite ok (1 arg) -> int.
 fn pv_suite_ok(suite:int) -> int =
   (suite == 1 || suite == 2) ? 1 : 0;
 
+/// Implements pv params ok (5 args) -> int.
 fn pv_params_ok(suite:int, kem_pk:int, kem_ct:int, dsa_pk:int, dsa_sig:int) -> int =
   pv_suite_ok(suite) == 0 ? pv_err_suite() :
   kem_pk != pv_kem_pk_len(suite) ? pv_err_ct() :
@@ -52,6 +79,7 @@ fn pv_params_ok(suite:int, kem_pk:int, kem_ct:int, dsa_pk:int, dsa_sig:int) -> i
   dsa_sig != pv_dsa_sig_len(suite) ? pv_err_sig() : 1;
 
 effect(mmap)
+/// Implements pv p32le (3 args) -> int.
 fn pv_p32le(b:int, o:int, v:int) -> int =
   let z0 = buf_set_byte(b, o, v & 255) in
   let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
@@ -60,6 +88,7 @@ fn pv_p32le(b:int, o:int, v:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap)
+/// Implements pv g32le (2 args) -> int.
 fn pv_g32le(b:int, o:int) -> int =
   (buf_byte(b, o) & 255) |
   ((buf_byte(b, o + 1) & 255) << 8) |
@@ -67,33 +96,41 @@ fn pv_g32le(b:int, o:int) -> int =
   ((buf_byte(b, o + 3) & 255) << 24);
 
 effect(mmap)
+/// Implements pv p64le (3 args) -> int.
 fn pv_p64le(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
+/// Implements pv g64le (2 args) -> int.
 fn pv_g64le(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap)
+/// Executes pv ct eq16 step (4 args) -> int.
 fn pv_ct_eq16_step(acc:int, i:int, a:int, b:int) -> int =
   acc | ((buf_byte(a, i) & 255) ^ (buf_byte(b, i) & 255));
 
 effect(mmap)
+/// Implements pv ct eq16 (2 args) -> int.
 fn pv_ct_eq16(a:int, b:int) -> int =
   iterate(pv_ct_eq16_step, 16, 0, a, b) == 0 ? 1 : 0;
 
 effect(mmap)
+/// Executes pv ct eq32 step (4 args) -> int.
 fn pv_ct_eq32_step(acc:int, i:int, a:int, b:int) -> int =
   acc | ((buf_byte(a, i) & 255) ^ (buf_byte(b, i) & 255));
 
 effect(mmap)
+/// Implements pv ct eq32 (2 args) -> int.
 fn pv_ct_eq32(a:int, b:int) -> int =
   iterate(pv_ct_eq32_step, 32, 0, a, b) == 0 ? 1 : 0;
 
 effect(mmap)
+/// Executes pv zero step (2 args) -> int.
 fn pv_zero_step(ptr:int, i:int) -> int =
   let z = buf_set_byte(ptr, i, 0) in ptr + (z & 0);
 
 effect(mmap)
+/// Executes pv copy step (3 args) -> int.
 fn pv_copy_step(dst:int, i:int, src:int) -> int =
   let z = buf_set_byte(dst, i, buf_byte(src, i) & 255) in dst + (z & 0);
 
@@ -102,10 +139,12 @@ effect(mmap) fn pk_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// Implements pk get32 (2 args) -> int.
 fn pk_get32(b:int, o:int) -> int =
   pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
 effect(mmap)
+/// Implements pk put32 (3 args) -> int.
 fn pk_put32(b:int, o:int, v:int) -> int =
   let _0 = pk_sb(b, o, v & 255) in
   let _1 = pk_sb(b, o + 1, (v >> 8) & 255) in
@@ -114,12 +153,15 @@ fn pk_put32(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
+/// Implements pk put64 (4 args) -> int.
 fn pk_put64(b:int, o:int, lo:int, hi:int) -> int =
   (pk_put32(b, o, lo) + pk_put32(b, o + 4, hi)) & 0;
 
+/// Implements pk shr32 (2 args) -> int.
 fn pk_shr32(x:int, n:int) -> int =
   n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n);
 
+/// Implements pk rotl lo (3 args) -> int.
 fn pk_rotl_lo(lo:int, hi:int, n:int) -> int =
   let s = n & 63 in
   s == 0 ? (lo & 4294967295) :
@@ -128,8 +170,10 @@ fn pk_rotl_lo(lo:int, hi:int, n:int) -> int =
   let k = s - 32 in
   (((hi << k) | pk_shr32(lo, 32 - k)) & 4294967295);
 
+/// Implements pk rotl hi (3 args) -> int.
 fn pk_rotl_hi(lo:int, hi:int, n:int) -> int = pk_rotl_lo(hi, lo, n);
 
+/// Implements pk rho (2 args) -> int.
 fn pk_rho(x:int, y:int) -> int =
   y == 0 ? (x == 0 ? 0 : x == 1 ? 1 : x == 2 ? 62 : x == 3 ? 28 : 27) :
   y == 1 ? (x == 0 ? 36 : x == 1 ? 44 : x == 2 ? 6 : x == 3 ? 55 : 20) :
@@ -137,18 +181,22 @@ fn pk_rho(x:int, y:int) -> int =
   y == 3 ? (x == 0 ? 41 : x == 1 ? 45 : x == 2 ? 15 : x == 3 ? 21 : 8) :
            (x == 0 ? 18 : x == 1 ? 2 : x == 2 ? 61 : x == 3 ? 56 : 14);
 
+/// Implements pk pi lane (2 args) -> int.
 fn pk_pi_lane(x:int, y:int) -> int =
   let nx = y in
   let ny = (2 * x + 3 * y) % 5 in
   ny * 5 + nx;
 
+/// Implements pk64 rotl64 (2 args) -> int.
 fn pk64_rotl64(x:int, n:int) -> int =
   n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap)
+/// Writes/updates pk64 put u64 (3 args) -> int.
 fn pk64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
 effect(mmap)
+/// Initializes pk init rc (1 arg) -> int.
 fn pk_init_rc(b:int) -> int =
   let _0 = pk64_put_u64(b, 440, 1) in
   let _1 = pk64_put_u64(b, 448, 32898) in
@@ -177,11 +225,13 @@ fn pk_init_rc(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
 
 effect(mmap)
+/// Executes pk zero step (3 args) -> int.
 fn pk_zero_step(acc:int, i:int, ptr:int) -> int =
   let _z = pk_sb(ptr, i, 0) in
   acc + (_z & 0);
 
 effect(mmap)
+/// Executes pk round step (3 args) -> int.
 fn pk_round_step(acc:int, r:int, kb:int) -> int =
   // Theta: C[x] = A[x,0] ^ A[x,1] ^ A[x,2] ^ A[x,3] ^ A[x,4]
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
@@ -256,6 +306,7 @@ fn pk_round_step(acc:int, r:int, kb:int) -> int =
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
+/// Implements pk round 4x (3 args) -> int.
 fn pk_round_4x(acc:int, r4:int, b:int) -> int =
   let r = r4 * 4 in
   let a0 = pk_round_step(acc, r, b) in
@@ -264,14 +315,17 @@ fn pk_round_4x(acc:int, r4:int, b:int) -> int =
   pk_round_step(a2, r + 3, b);
 
 effect(mmap)
+/// Implements pv keccak f1600 (1 arg) -> int.
 fn pv_keccak_f1600(b:int) -> int = iterate(pk_round_4x, 6, 0, b);
 
 effect(mmap)
+/// Executes pv s256 xor step (4 args) -> int.
 fn pv_s256_xor_step(acc:int, i:int, kscr:int, src:int) -> int =
   let _s = pk_sb(kscr, i, pk_u8(kscr, i) ^ pk_u8(src, i)) in
   acc + (_s & 0);
 
 effect(mmap)
+/// Implements pv s256 xor blk136 (2 args) -> int.
 fn pv_s256_xor_blk136(kscr:int, src:int) -> int =
   let _0  = pk64_put_u64(kscr, 0,   buf_u64(kscr, 0)   ^ buf_u64(src, 0)) in
   let _1  = pk64_put_u64(kscr, 8,   buf_u64(kscr, 8)   ^ buf_u64(src, 8)) in
@@ -293,21 +347,25 @@ fn pv_s256_xor_blk136(kscr:int, src:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0;
 
 effect(mmap)
+/// Implements pv s256 abs blk (4 args) -> int.
 fn pv_s256_abs_blk(acc:int, blk:int, kscr:int, src:int) -> int =
   let x = pv_s256_xor_blk136(kscr, src + blk * 136) in
   pv_keccak_f1600(kscr) + ((acc + x) & 0);
 
 effect(mmap)
+/// Executes pv s256 out step (4 args) -> int.
 fn pv_s256_out_step(acc:int, i:int, kscr:int, out:int) -> int =
   let _s = pk_sb(out, i, pk_u8(kscr, i)) in
   acc + (_s & 0);
 
 effect(mmap)
+/// Executes pv zero u64 step (3 args) -> int.
 fn pv_zero_u64_step(acc:int, w:int, b:int) -> int =
   acc + (buf_set_u64(b, w * 8, 0) & 0);
 
 // Full multi-block FIPS 202 SHAKE256 (rate=136, suffix=0x1F, out_len<=136).
 effect(mmap)
+/// Implements pv shake256 (5 args) -> int.
 fn pv_shake256(in_buf:int, in_len:int, out_buf:int, out_len:int, kscr:int) -> int =
   let _rc = pk_init_rc(kscr) in
   let _z0 = iterate(pv_zero_u64_step, 25, 0, kscr) in
@@ -325,6 +383,7 @@ fn pv_shake256(in_buf:int, in_len:int, out_buf:int, out_len:int, kscr:int) -> in
 
 // === RFC 8439 ChaCha20 (20 rounds, u64-slot fast path) ===
 effect(mmap)
+/// Implements pv cc qr64 (5 args) -> int.
 fn pv_cc_qr64(st:int, ai:int, bi:int, ci:int, di:int) -> int =
   let a = pv_u32(buf_u64(st, ai) + buf_u64(st, bi)) in
   let d = pv_rotl32(buf_u64(st, di) ^ a, 16) in
@@ -338,6 +397,7 @@ fn pv_cc_qr64(st:int, ai:int, bi:int, ci:int, di:int) -> int =
    buf_set_u64(st, ci, c2) + buf_set_u64(st, di, d2)) & 0;
 
 effect(mmap)
+/// Implements pv cc dround (2 args) -> int.
 fn pv_cc_dround(st:int, i:int) -> int =
   let z0 = pv_cc_qr64(st, 0, 32, 64, 96) in
   let z1 = pv_cc_qr64(st, 8, 40, 72, 104) in
@@ -350,12 +410,14 @@ fn pv_cc_dround(st:int, i:int) -> int =
   st + ((z0+z1+z2+z3+z4+z5+z6+z7+i) & 0);
 
 effect(mmap)
+/// Implements pv cc dround2x (2 args) -> int.
 fn pv_cc_dround2x(st:int, i:int) -> int =
   let s1 = pv_cc_dround(st, i * 2) in
   pv_cc_dround(s1, i * 2 + 1);
 
 // RFC 8439 ChaCha20 block (96-bit nonce = 0 || epoch_le32 || seq_le32)
 effect(mmap)
+/// Implements pv chacha20 block (6 args) -> int.
 fn pv_chacha20_block(key:int, ctr:int, epoch:int, seq:int, scr:int, out:int) -> int =
   let ist = scr in
   let wst = scr + 128 in
@@ -391,11 +453,13 @@ fn pv_chacha20_block(key:int, ctr:int, epoch:int, seq:int, scr:int, out:int) -> 
   (z0 + z1 + z2 + c0 + c1 + c2 + _r + o0 + o1) & 0;
 
 effect(mmap)
+/// Executes pv xor step (4 args) -> int.
 fn pv_xor_step(out:int, i:int, src:int, ks:int) -> int =
   let v = (buf_byte(src, i) & 255) ^ (buf_byte(ks, i) & 255) in
   let z = buf_set_byte(out, i, v) in out + (z & 0);
 
 effect(mmap)
+/// Implements pv xor blk (8 args) -> int.
 fn pv_xor_blk(out:int, blk:int, key:int, epoch:int, seq:int, src:int, plen:int, scr:int) -> int =
   let off = blk * 64 in
   let rem = plen - off in
@@ -417,6 +481,7 @@ fn pv_xor_blk(out:int, blk:int, key:int, epoch:int, seq:int, src:int, plen:int, 
   out + ((_b + _x) & 0);
 
 effect(mmap)
+/// Implements pv chacha20 xor (7 args) -> int.
 fn pv_chacha20_xor(key:int, epoch:int, seq:int, src:int, dst:int, plen:int, scr:int) -> int =
   let nblk = (plen + 63) >> 6 in
   nblk <= 0 ? 0 : (iterate(pv_xor_blk, nblk, dst, key, epoch, seq, src, plen, scr) & 0);
@@ -426,6 +491,7 @@ fn pv_chacha20_xor(key:int, epoch:int, seq:int, src:int, dst:int, plen:int, scr:
 //   0..4: h0..h4, 5..9: r0..r4, 10..13: s1..s4 (r1..r4 * 5), 14..17: pad0..pad3
 //   byte offset 256..272: 17-byte padded block buffer
 effect(mmap)
+/// Implements pv p1305 mul reduce (6 args) -> int.
 fn pv_p1305_mul_reduce(pscr:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int =
   let r0 = buf_u64(pscr, 40) in
   let r1 = buf_u64(pscr, 48) in
@@ -465,6 +531,7 @@ fn pv_p1305_mul_reduce(pscr:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int 
   z;
 
 effect(mmap)
+/// Implements pv p1305 blk (5 args) -> int.
 fn pv_p1305_blk(acc:int, b:int, pscr:int, msg:int, msg_len:int) -> int =
   let base = b * 16 in
   let rem = msg_len - base in
@@ -493,6 +560,7 @@ fn pv_p1305_blk(acc:int, b:int, pscr:int, msg:int, msg_len:int) -> int =
   acc + ((_prep + pv_p1305_mul_reduce(pscr, h0, h1, h2, h3, h4)) & 0);
 
 effect(mmap)
+/// Initializes pv p1305 init (2 args) -> int.
 fn pv_p1305_init(key32:int, pscr:int) -> int =
   let k0 = pv_g32le(key32, 0) & 268435455 in
   let k1 = pv_g32le(key32, 4) & 268435452 in
@@ -513,6 +581,7 @@ fn pv_p1305_init(key32:int, pscr:int) -> int =
   (buf_set_u64(pscr, 96, r3 * 5) & 0) + (buf_set_u64(pscr, 104, r4 * 5) & 0);
 
 effect(mmap)
+/// Implements pv p1305 finalize (3 args) -> int.
 fn pv_p1305_finalize(key32:int, tag_out:int, pscr:int) -> int =
   let h0 = buf_u64(pscr, 0) in
   let h1 = buf_u64(pscr, 8) in
@@ -572,6 +641,7 @@ fn pv_p1305_finalize(key32:int, tag_out:int, pscr:int) -> int =
    pv_p32le(tag_out, 8, t2) + pv_p32le(tag_out, 12, t3)) & 0;
 
 effect(mmap)
+/// Computes pv poly1305 mac (5 args) -> int.
 fn pv_poly1305_mac(key32:int, msg:int, msg_len:int, tag_out:int, pscr:int) -> int =
   let z0 = pv_p1305_init(key32, pscr) in
   let nblk = (msg_len + 15) / 16 in
@@ -581,6 +651,7 @@ fn pv_poly1305_mac(key32:int, msg:int, msg_len:int, tag_out:int, pscr:int) -> in
 
 // RFC 8439 §2.8 AEAD tag: Poly1305(otk, AAD || pad16 || CT || pad16 || le64(aad_len) || le64(ct_len))
 effect(mmap)
+/// Implements pv compute tag (7 args) -> int.
 fn pv_compute_tag(key:int, epoch:int, seq:int, buf:int, total_len:int, tag_out:int, scr:int) -> int =
   let aad_len = 24 in
   let ct_len = total_len - aad_len in
@@ -603,6 +674,7 @@ fn pv_compute_tag(key:int, epoch:int, seq:int, buf:int, total_len:int, tag_out:i
 // Real FIPS 202 SHAKE256 KDF (domain-separated 32-byte key derivation)
 // Input: "GSPV-KDF" (8 B) || suite_le64 || epoch_le64 || domain_byte || ss32 (32 B) = 57 B
 effect(mmap)
+/// Implements pv kdf derive (6 args) -> int.
 fn pv_kdf_derive(ss32:int, suite:int, epoch:int, domain:int, out32:int, scr:int) -> int =
   let p = scr + 4352 in
   let _d = (buf_set_byte(p, 0, 71) & 0) + (buf_set_byte(p, 1, 83) & 0) +
@@ -618,6 +690,7 @@ fn pv_kdf_derive(ss32:int, suite:int, epoch:int, domain:int, out32:int, scr:int)
 
 // Real FIPS 202 SHAKE256 handshake transcript binding for ML-KEM ciphertext + ML-DSA signature
 effect(mmap)
+/// Implements pv bind handshake (9 args) -> int.
 fn pv_bind_handshake(suite:int, epoch:int, ss32:int, ct_buf:int, ct_len:int, sig_buf:int, sig_len:int, out16:int, scr:int) -> int =
   let p = scr + 4352 in
   let _d = (buf_set_byte(p, 0, 71) & 0) + (buf_set_byte(p, 1, 83) & 0) +
@@ -643,6 +716,7 @@ fn pv_bind_handshake(suite:int, epoch:int, ss32:int, ct_buf:int, ct_len:int, sig
 //   [32..64) tx_key (32 B)
 //   [64..96) rx_key (32 B)
 effect(mmap)
+/// Initializes pv session init (6 args) -> int.
 fn pv_session_init(st:int, suite:int, epoch:int, ss32:int, is_server:int, scr:int) -> int =
   let _s = pv_suite_ok(suite) in
   _s == 0 ? pv_err_suite() :
@@ -657,6 +731,7 @@ fn pv_session_init(st:int, suite:int, epoch:int, ss32:int, is_server:int, scr:in
   1 + ((_t + _r + z) & 0);
 
 effect(mmap)
+/// Implements pv session rotate (5 args) -> int.
 fn pv_session_rotate(st:int, new_epoch:int, new_ss32:int, is_server:int, scr:int) -> int =
   let cur_epoch = buf_u64(st, 8) in
   let suite = buf_u64(st, 0) in
@@ -664,6 +739,7 @@ fn pv_session_rotate(st:int, new_epoch:int, new_ss32:int, is_server:int, scr:int
   pv_session_init(st, suite, new_epoch, new_ss32, is_server, scr);
 
 effect(mmap)
+/// Verifies pv replay check update (2 args) -> int.
 fn pv_replay_check_update(st:int, seq:int) -> int =
   seq <= 0 ? pv_err_replay() :
   let max_s = buf_u64(st, 16) in
@@ -681,6 +757,7 @@ fn pv_replay_check_update(st:int, seq:int) -> int =
      1 + z);
 
 effect(mmap)
+/// Implements pv seal frame (7 args) -> int.
 fn pv_seal_frame(st:int, seq:int, msg_type:int, pt:int, plen:int, frame_out:int, scr:int) -> int =
   let suite = buf_u64(st, 0) in
   let epoch = buf_u64(st, 8) in
@@ -698,6 +775,7 @@ fn pv_seal_frame(st:int, seq:int, msg_type:int, pt:int, plen:int, frame_out:int,
   40 + plen + ((z0 + _x + _m) & 0);
 
 effect(mmap)
+/// Implements pv open frame (5 args) -> int.
 fn pv_open_frame(st:int, frame:int, flen:int, pt_out:int, scr:int) -> int =
   flen < 40 ? pv_err_frame() :
   let plen = flen - 40 in
@@ -719,14 +797,17 @@ fn pv_open_frame(st:int, frame:int, flen:int, pt_out:int, scr:int) -> int =
   plen + ((_m + _x) & 0);
 
 effect(mmap)
+/// Executes pv fill step (3 args) -> int.
 fn pv_fill_step(b:int, i:int, seed:int) -> int =
   let z = buf_set_byte(b, i, (i * 37 + seed) & 255) in b + (z & 0);
 
 effect(mmap)
+/// Executes pv eq step (4 args) -> int.
 fn pv_eq_step(acc:int, i:int, a:int, b:int) -> int =
   acc == 0 ? 0 : ((buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0);
 
 effect(mmap)
+/// Implements pv p8 (10 args) -> int.
 fn pv_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   let z = (buf_set_byte(b, o, c0) & 0) + (buf_set_byte(b, o + 1, c1) & 0) +
           (buf_set_byte(b, o + 2, c2) & 0) + (buf_set_byte(b, o + 3, c3) & 0) +
@@ -735,6 +816,7 @@ fn pv_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c
   o + 8 + z;
 
 effect(mmap)
+/// Executes pv run tvs (2 args) -> int.
 fn pv_run_tvs(tv:int, scr:int) -> int =
   // T19: NIST FIPS 202 SHAKE256("", 32) exact byte parity
   let tv_in = tv in
@@ -785,6 +867,7 @@ fn pv_run_tvs(tv:int, scr:int) -> int =
   t19 + t20 + t21 + t22 + _ign;
 
 // ---- Verified ML-KEM-768 (gs_multiarch_mlkem768_emit.gs) & ML-DSA-65 (gs_pqc_mldsa.gs) vectors ----
+/// Reads/parses pv load kem ss (1 arg) -> int.
 fn pv_load_kem_ss(b:int) -> int =
   // ss = 7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2
   (pv_p8(b, 0, 118, 37, 162, 46, 201, 252, 127, 209) +
@@ -792,6 +875,7 @@ fn pv_load_kem_ss(b:int) -> int =
    pv_p8(b, 16, 181, 211, 189, 247, 64, 124, 45, 70) +
    pv_p8(b, 24, 156, 83, 233, 255, 127, 181, 154, 242)) & 0;
 
+/// Reads/parses pv load kem ss rej (1 arg) -> int.
 fn pv_load_kem_ss_rej(b:int) -> int =
   // ss_rej = 6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08
   (pv_p8(b, 0, 106, 72, 88, 161, 88, 229, 11, 86) +
@@ -799,6 +883,7 @@ fn pv_load_kem_ss_rej(b:int) -> int =
    pv_p8(b, 16, 125, 178, 22, 96, 41, 45, 202, 255) +
    pv_p8(b, 24, 0, 42, 14, 184, 149, 115, 234, 8)) & 0;
 
+/// Reads/parses pv load dsa65 pk h (1 arg) -> int.
 fn pv_load_dsa65_pk_h(b:int) -> int =
   // SHA3-256(pk) = b0681bf95c4068feb39a3099dbcc299108cc779dbeed196debdea877074a37aa
   (pv_p8(b, 0, 176, 104, 27, 249, 92, 64, 104, 254) +
@@ -806,6 +891,7 @@ fn pv_load_dsa65_pk_h(b:int) -> int =
    pv_p8(b, 16, 8, 204, 119, 157, 190, 237, 25, 109) +
    pv_p8(b, 24, 235, 222, 168, 119, 7, 74, 55, 170)) & 0;
 
+/// Reads/parses pv load dsa65 sig h (1 arg) -> int.
 fn pv_load_dsa65_sig_h(b:int) -> int =
   // SHA3-256(sig) = e146b387e4e6049a4c0af17280e3fa6363407937615af3e3cbb654f88eefa72f
   (pv_p8(b, 0, 225, 70, 179, 135, 228, 230, 4, 154) +
@@ -814,6 +900,7 @@ fn pv_load_dsa65_sig_h(b:int) -> int =
    pv_p8(b, 24, 203, 182, 84, 248, 142, 239, 167, 47)) & 0;
 
 // ---- Real UDP (AF_INET=2, SOCK_DGRAM=2) + fork helpers ----
+/// Implements pv mk sa4 (6 args) -> int.
 fn pv_mk_sa4(sa:int, a0:int, a1:int, a2:int, a3:int, port:int) -> int =
   let _0 = buf_set_byte(sa, 0, 2) in
   let _1 = buf_set_byte(sa, 1, 0) in
@@ -839,6 +926,7 @@ fn pv_udp_open(la0:int, la1:int, la2:int, la3:int, lport:int,
   cr < 0 ? (let _c = sys_close(fd) in (cr + (_c & 0))) : fd;
 
 effect(mmap, net_tcp, net_udp, fs_ro)
+/// Implements pv udp recv (5 args) -> int.
 fn pv_udp_recv(fd:int, buf:int, maxlen:int, pfd:int, tmo_ms:int) -> int =
   let _0 = pv_p32le(pfd, 0, fd) in
   let _1 = pv_p32le(pfd, 4, 1) in // POLLIN=1
@@ -848,6 +936,7 @@ fn pv_udp_recv(fd:int, buf:int, maxlen:int, pfd:int, tmo_ms:int) -> int =
 // UDP packet layout for HELLO_INIT (72 B): "GSPV" | ver=1 | type=1 | suite=1 | 0 | kem_ss(32) | dsa_pk_h(32)
 // UDP packet layout for HELLO_RESP (24 B): "GSPV" | ver=1 | type=2 | suite=1 | 0 | bind16(16)
 effect(mmap, net_tcp, net_udp, fs_ro, write)
+/// Implements pv udp server (2 args) -> int.
 fn pv_udp_server(fd:int, m:int) -> int =
   let srv = m + 128 in
   let ss1 = m + 256 in
@@ -903,6 +992,7 @@ fn pv_udp_server(fd:int, m:int) -> int =
   ok + _ign;
 
 effect(mmap, net_tcp, net_udp, fs_ro, write)
+/// Implements pv udp client (2 args) -> int.
 fn pv_udp_client(fd:int, m:int) -> int =
   let cli = m in
   let ss1 = m + 256 in
@@ -957,6 +1047,7 @@ fn pv_udp_client(fd:int, m:int) -> int =
   ok + _ign;
 
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
+/// Executes pv run udp loopback (1 arg) -> int.
 fn pv_run_udp_loopback(m:int) -> int =
   let sa = m + 16832 in
   let sfd = pv_udp_open(127, 0, 0, 1, 39744, 127, 0, 0, 1, 39745, sa) in
@@ -981,25 +1072,30 @@ fn pv_run_udp_loopback(m:int) -> int =
     ok + ((_cs + _cc + _wp) & 0)
   );
 
+/// Executes pv dec step (3 args) -> int.
 fn pv_dec_step(acc:int, i:int, ptr:int) -> int =
   acc < 0 ? acc :
   let c = buf_byte(ptr, i) & 255 in
   (c >= 48 && c <= 57) ? acc * 10 + (c - 48) : (0 - acc - 1);
 
+/// Reads/parses pv parse dec (1 arg) -> int.
 fn pv_parse_dec(ptr:int) -> int =
   let r = iterate(pv_dec_step, 10, 0, ptr) in
   r < 0 ? (0 - r - 1) : r;
 
+/// Executes pv dlen step (3 args) -> int.
 fn pv_dlen_step(acc:int, i:int, vv:int) -> int =
   let d = i == 0 ? 1 : i == 1 ? 10 : i == 2 ? 100 : i == 3 ? 1000 : i == 4 ? 10000 :
           i == 5 ? 100000 : i == 6 ? 1000000 : i == 7 ? 10000000 : i == 8 ? 100000000 :
           i == 9 ? 1000000000 : 10000000000 in
   vv >= d ? i + 1 : acc;
 
+/// Executes pv dfill step (5 args) -> int.
 fn pv_dfill_step(v:int, i:int, b:int, o:int, dlen:int) -> int =
   let _w = buf_set_byte(b, o + dlen - 1 - i, 48 + (v % 10)) in
   (v / 10) + (_w & 0);
 
+/// Writes/updates pv put dec (3 args) -> int.
 fn pv_put_dec(b:int, o:int, v:int) -> int =
   let vv = v < 0 ? 0 : v in
   let dlen = iterate(pv_dlen_step, 11, 1, vv) in
@@ -1007,10 +1103,12 @@ fn pv_put_dec(b:int, o:int, v:int) -> int =
   o + dlen + (_f & 0);
 
 effect(mmap, clock_gettime)
+/// Implements pv now ns (1 arg) -> int.
 fn pv_now_ns(ts:int) -> int =
   let _r = sys_clock_gettime(1, ts) in
   buf_u64(ts, 0) * 1000000000 + buf_u64(ts, 8) + (_r & 0);
 
+/// Executes pv ins step (5 args) -> int.
 fn pv_ins_step(acc:int, j_inv:int, arr:int, key:int, end_j:int) -> int =
   acc != 0 ? acc :
   let j = end_j - j_inv in
@@ -1021,6 +1119,7 @@ fn pv_ins_step(acc:int, j_inv:int, arr:int, key:int, end_j:int) -> int =
     0 + ((_s1 + _s2) & 0)
   ) : 1;
 
+/// Implements pv sort outer (3 args) -> int.
 fn pv_sort_outer(acc:int, idx:int, arr:int) -> int =
   let i = idx + 1 in
   let key = buf_u64(arr, i * 8) in
@@ -1028,6 +1127,7 @@ fn pv_sort_outer(acc:int, idx:int, arr:int) -> int =
   acc + (_in & 0);
 
 effect(mmap, net_tcp, net_udp, fs_ro, clock_gettime)
+/// Executes pv bench step (3 args) -> int.
 fn pv_bench_step(ok:int, i:int, m:int) -> int =
   let cli = m in
   let srv = m + 128 in
@@ -1055,6 +1155,7 @@ fn pv_bench_step(ok:int, i:int, m:int) -> int =
   (ok & p_ok) + (_sr & 0);
 
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime)
+/// Executes pv run bench (2 args) -> int.
 fn pv_run_bench(m:int, n_raw:int) -> int =
   let n = n_raw < 10 ? 10 : n_raw > 2000 ? 2000 : n_raw in
   let cli = m in
@@ -1172,6 +1273,7 @@ fn pv_pack_ep(ep:int, lip:int, rip:int, port:int) -> int =
 
 /// Parameterized cross-host PQC-Only UDP exchange using packed endpoint `ep[0..9]`.
 effect(mmap, net_udp, write, proc)
+/// Executes pv run xhost ep (3 args) -> int.
 fn pv_run_xhost_ep(m:int, ch:int, ep:int) -> int =
   let sa = m + 16832 in
   let port = (buf_byte(ep, 8) & 255) | ((buf_byte(ep, 9) & 255) << 8) in
@@ -1204,12 +1306,14 @@ fn pv_run_xhost_ep(m:int, ch:int, ep:int) -> int =
 
 /// Default `10.67.0.x:39744` cross-host wrapper preserving legacy `s/c` CLI compatibility.
 effect(mmap, net_udp, write, proc)
+/// Executes pv run xhost (4 args) -> int.
 fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
   let ep = m + 16960 in
   let _pk = pv_pack_ep(ep, lip, rip, 39744) in
   pv_run_xhost_ep(m, ch, ep) + (_pk & 0);
 
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
+/// Executes pv run selftest (1 arg) -> int.
 fn pv_run_selftest(m:int) -> int =
   let cli = m in
   let srv = m + 128 in
@@ -1346,6 +1450,7 @@ fn pv_run_selftest(m:int) -> int =
 // Reject codes: 51=bad path, 52=load/mode/symlink/magic/mac fail, 53=open tmp, 54=write/fsync/close, 55=rename, 56=dir fsync.
 
 effect(mmap)
+/// Computes pv gsck mac (5 args) -> int.
 fn pv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
   let _k0 = (buf_set_u64(mac_in, 0, buf_u64(key32, 0)) & 0) +
             (buf_set_u64(mac_in, 8, buf_u64(key32, 8)) & 0) +
@@ -1360,12 +1465,14 @@ fn pv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
   pv_shake256(mac_in, 68, out32, 32, kscr + ((_k0 + _d0 + _m0) & 0));
 
 effect(mmap)
+/// Implements pv gsck save mem (4 args) -> int.
 fn pv_gsck_save_mem(st:int, key32:int, ck64:int, work:int) -> int =
   let _h = gsck_write_hdr(ck64, buf_u64(st, 8), buf_u64(st, 16), buf_u64(st, 24)) in
   let _m = pv_gsck_mac(key32, ck64 + _h, ck64 + 32, work + 64, work + 2048) in
   (_h + _m) & 0;
 
 effect(mmap)
+/// Reads/parses pv gsck load mem (5 args) -> int.
 fn pv_gsck_load_mem(ck64:int, ck_len:int, key32:int, st_out:int, work:int) -> int =
   (gsck_hdr_valid(ck64, ck_len) != 1) ? 52 :
   let out32 = work + 192 in
@@ -1376,17 +1483,20 @@ fn pv_gsck_load_mem(ck64:int, ck_len:int, key32:int, st_out:int, work:int) -> in
    (buf_set_u64(st_out, 24, buf_u64(ck64, 16)) & 0));
 
 effect(mmap, openat, write, fsync, close, rename)
+/// Implements pv gsck save disk (4 args) -> int.
 fn pv_gsck_save_disk(st:int, key32:int, path:int, work:int) -> int =
   let _cs = pv_gsck_save_mem(st, key32, work, work) in
   gsck_disk_commit(work + (_cs & 0), path, work + 512, work + 1024);
 
 effect(mmap, openat, read, close, fstat)
+/// Reads/parses pv gsck load disk (4 args) -> int.
 fn pv_gsck_load_disk(path:int, key32:int, st_out:int, work:int) -> int =
   let rc = gsck_disk_read_verified(path, work, work + 1536) in
   (rc != 0) ? rc :
   pv_gsck_load_mem(work, 64, key32, st_out, work);
 
 effect(mmap, openat, read, write, fsync, close, rename, fstat)
+/// Executes pv run gsck (3 args) -> int.
 fn pv_run_gsck(m:int, sub:int, path:int) -> int =
   let work = m + 98304 in
   let st = work + 256 in
@@ -1463,6 +1573,7 @@ fn pv_is_selftest(p:int) -> int =
 
 /// Fail-closed CLI diagnostic on stderr (fd=2), returning EX_USAGE (64).
 effect(write)
+/// Implements pv fail cli (1 arg) -> int.
 fn pv_fail_cli(m:int) -> int =
   let msg = m + 16512 in
   let o = pv_p8(msg, 0, 87,72,65,84,58,32,117,110) in
@@ -1488,6 +1599,7 @@ fn pv_fail_cli(m:int) -> int =
   64 + ((_nl + _w) & 0);
 
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime, openat, read, fsync, close, rename, fstat)
+/// Executes main (no args) -> int.
 fn main() -> int =
   let m = sys_mmap_rw(131072) in
   m < 0 ? 2 :
