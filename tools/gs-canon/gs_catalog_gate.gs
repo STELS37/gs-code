@@ -26,7 +26,7 @@ effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   rem <= 0 ? acc :
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
-  n <= 0 ? acc : (acc + n);
+  n <= 0 ? acc : (n > chunk ? acc : (acc + n));
 
 /// gs_catalog_gate: read file [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn read_file(st:int, path:int) -> int =
@@ -896,8 +896,9 @@ effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 524288 - acc in
-  let n = sys_read(sget(st, 2), st + 1048576 + acc, rem > 65536 ? 65536 : rem) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  let chunk = rem > 65536 ? 65536 : rem in
+  let n = sys_read(sget(st, 2), st + 1048576 + acc, chunk) in
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 /// gs_catalog_gate: p13 read2 [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn p13_read2(st:int, path:int) -> int =

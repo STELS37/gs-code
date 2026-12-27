@@ -39,7 +39,7 @@ effect(mmap, fs_ro) fn ga_read_step(got:int, i:int, buf:int) -> int =
   let rem = 8192 - got in
   (rem <= 0) ? got : (
     let n = sys_read(0, buf + got, rem) in
-    (n <= 0) ? got : (got + n + (i & 0))
+    (n <= 0) ? got : ((n > rem) ? got : (got + n + (i & 0)))
   );
 
 /// Reads up to cap bytes from stdin into buf, accumulating total bytes read.

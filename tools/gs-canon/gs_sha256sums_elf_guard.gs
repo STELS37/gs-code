@@ -122,8 +122,9 @@ effect(openat, read, close, mem) fn gsegw16_read_file_step(st:int, i:int) -> int
   let rem = 131000 - pos in
   (sget(st, 0) != 0 || rem <= 0) ? st :
   (let fd = sget(st, 4) in
-   let n = sys_read(fd, st + 8192 + pos, rem > 4096 ? 4096 : rem) in
-   n <= 0 ? sset(st, 0, 1) : sset(st, 5, pos + n));
+   let chunk = rem > 4096 ? 4096 : rem in
+   let n = sys_read(fd, st + 8192 + pos, chunk) in
+   n <= 0 ? sset(st, 0, 1) : (n > chunk ? sset(st, 0, 1) : sset(st, 5, pos + n)));
 
 /// [gs_sha256sums_elf_guard] file exists (st, path_off) -> int [effect: openat, read, close].
 effect(openat, read, close) fn file_exists(st:int, path_off:int) -> int =

@@ -82,7 +82,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let rem = cap - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + sget(st, 22) + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 effect(openat, read, close, mem)
 /// gs_schema_gate: read file (st, path, dst_off, cap) -> int =.

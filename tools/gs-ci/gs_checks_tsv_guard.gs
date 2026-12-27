@@ -163,7 +163,7 @@ effect(read, mmap) fn cg_read_loop(off:int, _i:int, st:int) -> int =
       let chunk = rem > 65536 ? 65536 : rem in
       let r = sys_read(fd, buf + off, chunk) in
       r == (0 - 4) ? off : (
-        r <= 0 ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (off + r)
+        r <= 0 ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (r > chunk ? (let _d = buf_set_u64(st, 80, 1) in off + (_d & 0)) : (off + r))
       )
     )
   );

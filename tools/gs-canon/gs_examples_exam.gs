@@ -384,7 +384,7 @@ effect(read, mmap) fn rd_step(cur:int, i:int, ctx:int) -> int =
   let max_n = rd_u64_le(ctx, 16) in
   cur >= max_n ? cur :
   let got = sys_read(fd, dst + cur, max_n - cur) in
-  got <= 0 ? cur : (cur + got);
+  got <= 0 ? cur : (got > max_n - cur ? cur : (cur + got));
 
 /// gs_examples_exam: read file [effect(openat, read, close, mmap)] (path, dst, max_n, ctx) -> int =.
 effect(openat, read, close, mmap) fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =

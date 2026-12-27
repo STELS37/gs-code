@@ -26,7 +26,7 @@ fn read_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
   done >= total ? done :
   (
     let n = sys_read(fd, ptr + done, total - done) in
-    n <= 0 ? done : (done + n)
+    n <= 0 ? done : (n > total - done ? done : (done + n))
   );
 
 effect(mmap)
