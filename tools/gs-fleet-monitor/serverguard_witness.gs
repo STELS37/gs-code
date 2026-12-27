@@ -67,25 +67,15 @@ effect(mmap)
 fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
   max_len <= 0 ? 1 : bslice_cstr_eq(b + off_a, b + off_b, max_len);
 
-effect(mmap) fn sw_starts_with_step(b:int, i:int) -> int =
-  let eq = sw_rd64(b, 28672) in
-  eq == 0 ? b : (
-    let a = sw_rd64(b, 28680) in let c = sw_rd64(b, 28688) in
-    sw_gb(b, a + i) != sw_gb(b, c + i) ? (let z = sw_wr64(b, 28672, 0) in b + (z & 0)) : b);
+effect(mmap)
+/// [serverguard_witness] Prefix check via std/slice.gs:bslice_cmp_n.
+fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
+  hlen < plen ? 0 : (plen <= 0 ? 1 : (bslice_cmp_n(b, hay, b, pfx, plen) == 0 ? 1 : 0));
 
-effect(mmap) fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
-  hlen < plen ? 0 : (
-    let z0 = sw_wr64(b, 28672, 1) in let z1 = sw_wr64(b, 28680, hay) in let z2 = sw_wr64(b, 28688, pfx) in let b1 = iterate(sw_starts_with_step, plen, b + ((z0 + z1 + z2) & 0)) in
-    sw_rd64(b1, 28672));
-
-effect(mmap) fn sw_copy_step(b:int, i:int) -> int =
-  let dst = sw_rd64(b, 28680) in let src = sw_rd64(b, 28688) in let z = sw_sb(b, dst + i, sw_gb(b, src + i)) in
-  b + (z & 0);
-
-effect(mmap) fn sw_copy(b:int, dst:int, src:int, len:int) -> int =
-  len <= 0 ? 0 : (
-    let z0 = sw_wr64(b, 28680, dst) in let z1 = sw_wr64(b, 28688, src) in let b1 = iterate(sw_copy_step, len, b + ((z0 + z1) & 0)) in
-    b1 & 0);
+effect(mmap)
+/// [serverguard_witness] Copy len bytes via std/slice.gs:bslice_copy_n.
+fn sw_copy(b:int, dst:int, src:int, len:int) -> int =
+  len <= 0 ? 0 : (bslice_copy_n(b, dst, b, src, len) & 0);
 
 effect(mmap) fn sw_zero_step(b:int, i:int) -> int =
   let dst = sw_rd64(b, 28680) in let z = sw_sb(b, dst + i, 0) in

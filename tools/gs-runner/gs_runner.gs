@@ -192,29 +192,13 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 
 
-/// [gs-runner] Step callback for bounded C-string length scan.
-fn cstr_len_step(acc:int, idx:int, p:int) -> int =
-  acc >= 0 ? acc : (ub(p, idx) == 0 ? idx : (0 - 1));
+/// [gs-runner] Bounded C-string length up to max_len via std/slice.gs.
+fn cstr_len_bounded(p:int, max_len:int) -> int = max_len <= 0 ? 0 : bslice_cstr_len(p, max_len);
 
-/// [gs-runner] Bounded C-string length up to max_len without reading past NUL.
-fn cstr_len_bounded(p:int, max_len:int) -> int =
-  let r = iterate(cstr_len_step, max_len, 0 - 1, p) in
-  r < 0 ? max_len : r;
-
-/// [gs-runner] Inner byte-compare step for expect_substr at ctx+32 offset.
-fn expect_match_inner(ok:int, j:int, ctx:int) -> int =
-  ok == 0 ? 0 :
-  let hay = bslice_get_u64_le(ctx, 0) in
-  let ned = bslice_get_u64_le(ctx, 16) in
-  let pos = bslice_get_u64_le(ctx, 32) in
-  ub(hay, pos + j) == ub(ned, j) ? 1 : 0;
-
-/// [gs-runner] Outer position step for expect_substr substring search.
+/// [gs-runner] Outer position step for expect_substr substring search via std/slice.gs.
 fn expect_substr_step(found:int, pos:int, ctx:int) -> int =
   found != 0 ? 1 :
-  let u0 = bslice_put_u64_le_ret(ctx, 32, pos) in
-  let nlen = bslice_get_u64_le(u0, 24) in
-  iterate(expect_match_inner, nlen, 1, u0);
+  (bslice_cmp_n(bslice_get_u64_le(ctx, 0), pos, bslice_get_u64_le(ctx, 16), 0, bslice_get_u64_le(ctx, 24)) == 0 ? 1 : 0);
 
 /// [gs-runner] Fail-closed exact substring search (0 if nlen<=0 or nlen>hlen).
 fn expect_substr(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int =
@@ -316,18 +300,9 @@ fn sg_is_dot_or_dotdot(p:int, nlen:int) -> int =
   (nlen == 1 && ub(p, 0) == 46) ? 1 :
   (nlen == 2 && ub(p, 0) == 46 && ub(p, 1) == 46) ? 1 : 0;
 
-/// [gs-runner] Copies n bytes from src to dst inside bounded arena buffers.
-fn sg_copy_bytes_step(acc:int, idx:int, ctx:int) -> int =
-  let dst = bslice_get_u64_le(ctx, 0) in
-  let src = bslice_get_u64_le(ctx, 8) in
-  let u = wr_b(dst, idx, ub(src, idx)) in
-  acc + (u & 0);
-
-/// [gs-runner] Copies n bytes from src to dst using arena scratch ctx at ar+128.
+/// [gs-runner] Copies n bytes from src to dst via std/slice.gs:bslice_copy_n.
 fn sg_copy_bytes(ar:int, dst:int, src:int, n:int) -> int =
-  let u0 = bslice_put_u64_le_ret(ar + 128, 0, dst) in
-  let u1 = bslice_put_u64_le_ret(u0, 8, src) in
-  iterate(sg_copy_bytes_step, n, 0, u1);
+  n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
 effect(fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Returns 1 if run_direct_argv scratch [off, off+584) is disjoint from base_argv [256, 784).
