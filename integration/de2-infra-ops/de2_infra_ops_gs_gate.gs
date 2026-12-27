@@ -10,20 +10,30 @@
 // Policy return codes:
 //   0 = OK, 1 = FAIL_INVALID, 2 = FAIL_SYMLINK (ELOOP=-40) / usage / unknown target.
 
+/// Return module-unique salt constant for de2_infra_ops_gs_gate.
 fn w33_de2_infra__3_gs_salt() -> int = 132391;
 
+/// Low-level syscall helper for dg open ro nf.
 effect(openat) fn dg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Low-level syscall helper for dg lstat.
 effect(fs_ro)  fn dg_lstat(p:int, sb:int) -> int = sys_lstat(p, sb);
+/// Low-level syscall helper for dg read.
 effect(read)   fn dg_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Low-level syscall helper for dg write.
 effect(write)  fn dg_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Low-level syscall helper for dg close.
 effect(close)  fn dg_close(fd:int) -> int = sys_close(fd);
+/// Low-level syscall helper for dg mmap rw.
 effect(mmap)   fn dg_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Helper function dg_cb handling dg cb.
 effect(mmap) fn dg_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
+/// Write or encode dg put.
 effect(mmap) fn dg_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
+/// Write or encode dg put u64.
 effect(mmap) fn dg_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -35,15 +45,18 @@ effect(mmap) fn dg_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Read or load dg get u32 le.
 effect(mmap) fn dg_get_u32_le(p:int, off:int) -> int =
   dg_cb(p, off + 0) |
   (dg_cb(p, off + 1) << 8) |
   (dg_cb(p, off + 2) << 16) |
   (dg_cb(p, off + 3) << 24);
 
+/// Read or load dg get i64 le.
 effect(mmap) fn dg_get_i64_le(p:int, off:int) -> int =
   buf_u64(p, off);
 
+/// Compare or query is valid exec magic.
 fn is_valid_exec_magic(magic_u32:int, n:int) -> int =
   n >= 4 ? (magic_u32 == 1179403647 ? 1 : ((magic_u32 % 65536) == 8483 ? 1 : 0)) :
   n >= 2 ? ((magic_u32 % 65536) == 8483 ? 1 : 0) :
@@ -51,20 +64,25 @@ fn is_valid_exec_magic(magic_u32:int, n:int) -> int =
 
 // S_IFMT = 0170000 (61440), S_IFREG = 0100000 (32768) -> (mode / 4096) == 8
 // S_IFLNK = 0120000 (40960) -> (mode / 4096) == 10
+/// Compare or query is reg file.
 fn is_reg_file(mode:int) -> int = ((mode / 4096) == 8) ? 1 : 0;
+/// Compare or query is symlink mode.
 fn is_symlink_mode(mode:int) -> int = ((mode / 4096) == 10) ? 1 : 0;
 
+/// Compare or query has exec bit.
 fn has_exec_bit(mode:int) -> int =
   (((mode / 64) % 2) == 1) ? 1 :
   (((mode / 8) % 2) == 1) ? 1 :
   ((mode % 2) == 1) ? 1 :
   0;
 
+/// Low-level syscall helper for check open rc.
 fn check_open_rc(fd:int) -> int =
   fd == (0 - 40) ? 2 :
   fd < 0 ? 1 :
   0;
 
+/// Run policy or target check for eval exec check.
 fn eval_exec_check(open_rc:int, mode:int, sz:int, magic_u32:int, n:int, salt:int) -> int =
   salt != 132391 ? 3 :
   open_rc == 2 ? 2 :
@@ -76,6 +94,7 @@ fn eval_exec_check(open_rc:int, mode:int, sz:int, magic_u32:int, n:int, salt:int
   is_valid_exec_magic(magic_u32, n) == 0 ? 1 :
   0;
 
+/// Run policy or target check for verify pair.
 fn verify_pair(rc_sbin:int, rc_lock:int) -> int =
   rc_sbin == 2 ? 2 :
   rc_lock == 2 ? 2 :
@@ -84,6 +103,7 @@ fn verify_pair(rc_sbin:int, rc_lock:int) -> int =
   0;
 
 // 'background-task-limiter' (23 bytes)
+/// Helper function dg_tname_0 handling dg tname 0.
 effect(mmap) fn dg_tname_0(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8462108013361324386) in
   let _1 = dg_put_u64(p, 8, 3272836416612951150) in
@@ -98,6 +118,7 @@ effect(mmap) fn dg_tname_0(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // '/usr/local/sbin/background-task-limiter' (39 bytes)
+/// Helper function dg_tpath_0 handling dg tpath 0.
 effect(mmap) fn dg_tpath_0(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -114,6 +135,7 @@ effect(mmap) fn dg_tpath_0(p:int) -> int =
   39 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _z) & 0);
 
 // 'de2-docker-safe-gc' (18 bytes)
+/// Helper function dg_tname_1 handling dg tname 1.
 effect(mmap) fn dg_tname_1(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7738151060798334308) in
   let _1 = dg_put_u64(p, 8, 3271133273084752485) in
@@ -123,6 +145,7 @@ effect(mmap) fn dg_tname_1(p:int) -> int =
   18 + ((_0 + _1 + _2 + _3 + _z) & 0);
 
 // '/usr/local/sbin/de2-docker-safe-gc.sh' (37 bytes)
+/// Helper function dg_tpath_1 handling dg tpath 1.
 effect(mmap) fn dg_tpath_1(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -137,6 +160,7 @@ effect(mmap) fn dg_tpath_1(p:int) -> int =
   37 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // 'de2-recovery-snapshot' (21 bytes)
+/// Helper function dg_tname_2 handling dg tname 2.
 effect(mmap) fn dg_tname_2(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8026370501963310436) in
   let _1 = dg_put_u64(p, 8, 7020675508265444726) in
@@ -149,6 +173,7 @@ effect(mmap) fn dg_tname_2(p:int) -> int =
   21 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // '/usr/local/sbin/de2-recovery-snapshot' (37 bytes)
+/// Helper function dg_tpath_2 handling dg tpath 2.
 effect(mmap) fn dg_tpath_2(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -163,6 +188,7 @@ effect(mmap) fn dg_tpath_2(p:int) -> int =
   37 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // 'de2-vartmp-retention-gc' (23 bytes)
+/// Helper function dg_tname_3 handling dg tname 3.
 effect(mmap) fn dg_tname_3(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8390876215936968036) in
   let _1 = dg_put_u64(p, 8, 7954892295875948653) in
@@ -177,6 +203,7 @@ effect(mmap) fn dg_tname_3(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // '/usr/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs' (50 bytes)
+/// Helper function dg_tpath_3 handling dg tpath 3.
 effect(mmap) fn dg_tpath_3(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 8675448462125263969) in
@@ -190,6 +217,7 @@ effect(mmap) fn dg_tpath_3(p:int) -> int =
   50 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _z) & 0);
 
 // 'globalsystem-storage-hygiene' (28 bytes)
+/// Helper function dg_tname_4 handling dg tname 4.
 effect(mmap) fn dg_tname_4(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8751457666430102631) in
   let _1 = dg_put_u64(p, 8, 8031170674454525043) in
@@ -202,6 +230,7 @@ effect(mmap) fn dg_tname_4(p:int) -> int =
   28 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // '/usr/local/sbin/globalsystem-storage-hygiene' (44 bytes)
+/// Helper function dg_tpath_4 handling dg tpath 4.
 effect(mmap) fn dg_tpath_4(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -216,6 +245,7 @@ effect(mmap) fn dg_tpath_4(p:int) -> int =
   44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // 'globalsystem-tls-health' (23 bytes)
+/// Helper function dg_tname_5 handling dg tname 5.
 effect(mmap) fn dg_tname_5(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8751457666430102631) in
   let _1 = dg_put_u64(p, 8, 8317150350304179315) in
@@ -230,6 +260,7 @@ effect(mmap) fn dg_tname_5(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _z) & 0);
 
 // '/usr/local/sbin/globalsystem-tls-health' (39 bytes)
+/// Helper function dg_tpath_5 handling dg tpath 5.
 effect(mmap) fn dg_tpath_5(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -246,6 +277,7 @@ effect(mmap) fn dg_tpath_5(p:int) -> int =
   39 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _z) & 0);
 
 // 'gs-chat-proxy-healthcheck' (25 bytes)
+/// Helper function dg_tname_6 handling dg tname 6.
 effect(mmap) fn dg_tname_6(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 3275349929973609319) in
   let _1 = dg_put_u64(p, 8, 7307140395143492208) in
@@ -255,6 +287,7 @@ effect(mmap) fn dg_tname_6(p:int) -> int =
   25 + ((_0 + _1 + _2 + _3 + _z) & 0);
 
 // '/usr/local/sbin/gs-chat-proxy-healthcheck' (41 bytes)
+/// Helper function dg_tpath_6 handling dg tpath 6.
 effect(mmap) fn dg_tpath_6(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -266,6 +299,7 @@ effect(mmap) fn dg_tpath_6(p:int) -> int =
   41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // 'ipv6-searchpool' (15 bytes)
+/// Helper function dg_tname_7 handling dg tname 7.
 effect(mmap) fn dg_tname_7(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7018142232351240297) in
   let _1 = dg_put(p, 8, 114) in
@@ -279,6 +313,7 @@ effect(mmap) fn dg_tname_7(p:int) -> int =
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _z) & 0);
 
 // '/usr/local/sbin/ipv6-searchpool-ensure.sh' (41 bytes)
+/// Helper function dg_tpath_7 handling dg tpath 7.
 effect(mmap) fn dg_tpath_7(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 3417785038780984417) in
@@ -290,6 +325,7 @@ effect(mmap) fn dg_tpath_7(p:int) -> int =
   41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // '/usr/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf' (56 bytes)
+/// Helper function dg_tpath_lock handling dg tpath lock.
 effect(mmap) fn dg_tpath_lock(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7165064483209180463) in
   let _1 = dg_put_u64(p, 8, 8675448462125263969) in
@@ -302,6 +338,7 @@ effect(mmap) fn dg_tpath_lock(p:int) -> int =
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // '--all' (5 bytes)
+/// Helper function dg_s_all handling dg s all.
 effect(mmap) fn dg_s_all(p:int) -> int =
   let _0 = dg_put(p, 0, 45) in
   let _1 = dg_put(p, 1, 45) in
@@ -312,6 +349,7 @@ effect(mmap) fn dg_s_all(p:int) -> int =
   5 + ((_0 + _1 + _2 + _3 + _4 + _z) & 0);
 
 // '--selftest' (10 bytes)
+/// Run policy or target check for dg s selftest.
 effect(mmap) fn dg_s_selftest(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7310580710873705773) in
   let _1 = dg_put(p, 8, 115) in
@@ -320,6 +358,7 @@ effect(mmap) fn dg_s_selftest(p:int) -> int =
   10 + ((_0 + _1 + _2 + _z) & 0);
 
 // '--check' (7 bytes)
+/// Run policy or target check for dg s check.
 effect(mmap) fn dg_s_check(p:int) -> int =
   let _0 = dg_put(p, 0, 45) in
   let _1 = dg_put(p, 1, 45) in
@@ -332,6 +371,7 @@ effect(mmap) fn dg_s_check(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // '--exec' (6 bytes)
+/// Helper function dg_s_exec handling dg s exec.
 effect(mmap) fn dg_s_exec(p:int) -> int =
   let _0 = dg_put(p, 0, 45) in
   let _1 = dg_put(p, 1, 45) in
@@ -343,6 +383,7 @@ effect(mmap) fn dg_s_exec(p:int) -> int =
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // 'target=' (7 bytes)
+/// Read or load dg s target.
 effect(mmap) fn dg_s_target(p:int) -> int =
   let _0 = dg_put(p, 0, 116) in
   let _1 = dg_put(p, 1, 97) in
@@ -355,6 +396,7 @@ effect(mmap) fn dg_s_target(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // ' status=OK rc=0\n' (16 bytes)
+/// Helper function dg_s_ok handling dg s ok.
 effect(mmap) fn dg_s_ok(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 4428012001347007264) in
   let _1 = dg_put_u64(p, 8, 734154236587166543) in
@@ -362,6 +404,7 @@ effect(mmap) fn dg_s_ok(p:int) -> int =
   16 + ((_0 + _1 + _z) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
+/// Helper function dg_s_finv handling dg s finv.
 effect(mmap) fn dg_s_finv(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 4428012001347007264) in
   let _1 = dg_put_u64(p, 8, 6218988809095823686) in
@@ -372,6 +415,7 @@ effect(mmap) fn dg_s_finv(p:int) -> int =
   26 + ((_0 + _1 + _2 + _3 + _4 + _z) & 0);
 
 // ' status=FAIL_SYMLINK rc=2\n' (26 bytes)
+/// Helper function dg_s_fsym handling dg s fsym.
 effect(mmap) fn dg_s_fsym(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 4428012001347007264) in
   let _1 = dg_put_u64(p, 8, 5573577682614567238) in
@@ -382,6 +426,7 @@ effect(mmap) fn dg_s_fsym(p:int) -> int =
   26 + ((_0 + _1 + _2 + _3 + _4 + _z) & 0);
 
 // 'selftest=PASS targets=8\n' (24 bytes)
+/// Helper function dg_s_st_pass handling dg s st pass.
 effect(mmap) fn dg_s_st_pass(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8391162081330357619) in
   let _1 = dg_put_u64(p, 8, 7022273261228609597) in
@@ -390,6 +435,7 @@ effect(mmap) fn dg_s_st_pass(p:int) -> int =
   24 + ((_0 + _1 + _2 + _z) & 0);
 
 // 'selftest=FAIL\n' (14 bytes)
+/// Helper function dg_s_st_fail handling dg s st fail.
 effect(mmap) fn dg_s_st_fail(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 8391162081330357619) in
   let _1 = dg_put(p, 8, 61) in
@@ -402,6 +448,7 @@ effect(mmap) fn dg_s_st_fail(p:int) -> int =
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // 'suite=de2-infra-ops-gs-b2 ok=' (29 bytes)
+/// Helper function dg_s_suite handling dg s suite.
 effect(mmap) fn dg_s_suite(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7306032001455846771) in
   let _1 = dg_put_u64(p, 8, 3270020588712308018) in
@@ -415,6 +462,7 @@ effect(mmap) fn dg_s_suite(p:int) -> int =
   29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _z) & 0);
 
 // ' fail=' (6 bytes)
+/// Helper function dg_s_fail handling dg s fail.
 effect(mmap) fn dg_s_fail(p:int) -> int =
   let _0 = dg_put(p, 0, 32) in
   let _1 = dg_put(p, 1, 102) in
@@ -426,6 +474,7 @@ effect(mmap) fn dg_s_fail(p:int) -> int =
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // ' total=8 rc=' (12 bytes)
+/// Helper function dg_s_total handling dg s total.
 effect(mmap) fn dg_s_total(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 4052514405524403232) in
   let _1 = dg_put(p, 8, 32) in
@@ -436,12 +485,14 @@ effect(mmap) fn dg_s_total(p:int) -> int =
   12 + ((_0 + _1 + _2 + _3 + _4 + _z) & 0);
 
 // '\n' (1 bytes)
+/// Helper function dg_s_nl handling dg s nl.
 effect(mmap) fn dg_s_nl(p:int) -> int =
   let _0 = dg_put(p, 0, 10) in
   let _z = dg_put(p, 1, 0) in
   1 + ((_0 + _z) & 0);
 
 // 'unknown_target=' (15 bytes)
+/// Helper function dg_s_unk handling dg s unk.
 effect(mmap) fn dg_s_unk(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 6876565001518935669) in
   let _1 = dg_put(p, 8, 116) in
@@ -455,12 +506,14 @@ effect(mmap) fn dg_s_unk(p:int) -> int =
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _z) & 0);
 
 // 'exec=OK\n' (8 bytes)
+/// Helper function dg_s_eok handling dg s eok.
 effect(mmap) fn dg_s_eok(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 741773688711772261) in
   let _z = dg_put(p, 8, 0) in
   8 + ((_0 + _z) & 0);
 
 // 'exec=FAIL_SYMLINK\n' (18 bytes)
+/// Helper function dg_s_esym handling dg s esym.
 effect(mmap) fn dg_s_esym(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 5278577467729475685) in
   let _1 = dg_put_u64(p, 8, 5641123903353085772) in
@@ -470,6 +523,7 @@ effect(mmap) fn dg_s_esym(p:int) -> int =
   18 + ((_0 + _1 + _2 + _3 + _z) & 0);
 
 // 'exec=FAIL_INVALID\n' (18 bytes)
+/// Helper function dg_s_einv handling dg s einv.
 effect(mmap) fn dg_s_einv(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 5278577467729475685) in
   let _1 = dg_put_u64(p, 8, 5281668301935173452) in
@@ -479,6 +533,7 @@ effect(mmap) fn dg_s_einv(p:int) -> int =
   18 + ((_0 + _1 + _2 + _3 + _z) & 0);
 
 // 'usage: de2_infra_ops_gs_gate [--all|--selftest|--check <name>|--exec <path>]\n' (77 bytes)
+/// Helper function dg_s_usage handling dg s usage.
 effect(mmap) fn dg_s_usage(p:int) -> int =
   let _0 = dg_put_u64(p, 0, 7214830810248082293) in
   let _1 = dg_put_u64(p, 8, 7021787393424306789) in
@@ -497,6 +552,7 @@ effect(mmap) fn dg_s_usage(p:int) -> int =
   let _z = dg_put(p, 77, 0) in
   77 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _z) & 0);
 
+/// Execute one iteration step for dg streq.
 effect(mmap) fn dg_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -508,6 +564,7 @@ effect(mmap) fn dg_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = dg_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Compare or query dg streq.
 effect(mmap) fn dg_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = dg_mmap_rw(64) in
@@ -518,12 +575,14 @@ effect(mmap) fn dg_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Execute one iteration step for dg strlen.
 effect(mmap) fn dg_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
    dg_cb(a, i) == 0 ? (let _0 = dg_put_u64(ctx, 8, i) in let _1 = dg_put_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
+/// Helper function dg_strlen handling dg strlen.
 effect(mmap) fn dg_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = dg_mmap_rw(64) in
@@ -533,20 +592,24 @@ effect(mmap) fn dg_strlen(a:int) -> int =
    let c1 = iterate(dg_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
+/// Format and emit dg emit cstr to stdout.
 effect(mmap, write) fn dg_emit_cstr(fd:int, p:int) -> int =
   let n = dg_strlen(p) in
   let _w = n > 0 ? dg_write(fd, p, n) : 0 in
   (_w & 0);
 
+/// Format and emit dg emit digit to stdout.
 effect(mmap, write) fn dg_emit_digit(fd:int, tmp:int, d:int) -> int =
   let _p = dg_put(tmp, 0, 48 + (d % 10)) in
   let _w = dg_write(fd, tmp, 1) in
   ((_p + _w) & 0);
 
+/// Format and emit dg emit b to stdout.
 effect(mmap, write) fn dg_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? dg_write(fd, p, n) : 0 in
   (_w & 0);
 
+/// Run policy or target check for dg check exec file.
 effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int, hdr:int) -> int =
   let lr = dg_lstat(path, sb) in
   lr < 0 ? 1 :
@@ -563,6 +626,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
       let m = n > 0 ? dg_get_u32_le(hdr, 0) : 0 in
       eval_exec_check(0, mode_l, sz, m, n, 132391) + ((_z0 + _c) & 0)))));
 
+/// Read or load dg load tname.
 effect(mmap) fn dg_load_tname(idx:int, p:int) -> int =
   idx == 0 ? dg_tname_0(p) :
   idx == 1 ? dg_tname_1(p) :
@@ -573,6 +637,7 @@ effect(mmap) fn dg_load_tname(idx:int, p:int) -> int =
   idx == 6 ? dg_tname_6(p) :
   dg_tname_7(p);
 
+/// Read or load dg load tpath.
 effect(mmap) fn dg_load_tpath(idx:int, p:int) -> int =
   idx == 0 ? dg_tpath_0(p) :
   idx == 1 ? dg_tpath_1(p) :
@@ -583,6 +648,7 @@ effect(mmap) fn dg_load_tpath(idx:int, p:int) -> int =
   idx == 6 ? dg_tpath_6(p) :
   dg_tpath_7(p);
 
+/// Read or load dg run target.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_run_target(idx:int, mem:int) -> int =
   let nb = mem + 0 in
   let pb = mem + 256 in
@@ -601,6 +667,7 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_run_target(idx:int, mem:in
   let _w3 = dg_emit_b(fd, ob, l3) in
   rc + ((_pl + _w1 + _w2 + _w3) & 0);
 
+/// Helper function dg_run_all handling dg run all.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_run_all(mem:int) -> int =
   let r0 = dg_run_target(0, mem) in
   let r1 = dg_run_target(1, mem) in
@@ -630,10 +697,12 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_run_all(mem:int) -> int =
   let _w7 = dg_emit_b(1, ob, l7) in
   mrc + ((_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0);
 
+/// Compare or query dg match t.
 effect(mmap) fn dg_match_t(arg:int, nb:int, idx:int) -> int =
   let _n = dg_load_tname(idx, nb) in
   dg_streq(arg, nb + (_n & 0));
 
+/// Read or load dg find target.
 effect(mmap) fn dg_find_target(arg:int, nb:int, idx:int) -> int =
   dg_match_t(arg, nb, 0) == 1 ? 0 :
   dg_match_t(arg, nb, 1) == 1 ? 1 :
@@ -645,6 +714,7 @@ effect(mmap) fn dg_find_target(arg:int, nb:int, idx:int) -> int =
   dg_match_t(arg, nb, 7) == 1 ? 7 :
   (0 - 1);
 
+/// Run policy or target check for run policy selftest.
 fn run_policy_selftest() -> int =
   eval_exec_check(0, 33261, 156248, 1179403647, 4, 132391) != 0 ? 1 :
   eval_exec_check(0, 33261, 17560, 1179403647, 4, 132391) != 0 ? 1 :
@@ -669,6 +739,7 @@ fn run_policy_selftest() -> int =
   check_open_rc(3) != 0 ? 1 :
   0;
 
+/// Run policy or target check for dg run selftest.
 effect(mmap, write) fn dg_run_selftest(mem:int) -> int =
   let ob = mem + 1024 in
   let rc = run_policy_selftest() in
@@ -676,12 +747,14 @@ effect(mmap, write) fn dg_run_selftest(mem:int) -> int =
   let _w = dg_emit_b(rc == 0 ? 1 : 2, ob, l) in
   rc + (_w & 0);
 
+/// Format and emit dg emit usage to stdout.
 effect(mmap, write) fn dg_emit_usage(mem:int) -> int =
   let ob = mem + 1024 in
   let l = dg_s_usage(ob) in
   let _w = dg_emit_b(2, ob, l) in
   2 + (_w & 0);
 
+/// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   let mem = dg_mmap_rw(8192) in
   let ob = mem + 1024 in
@@ -714,4 +787,5 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
          rc + (_w & 0)) :
       dg_emit_usage(mem)))));
 
+/// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
 fn main() -> int = dg_main();
