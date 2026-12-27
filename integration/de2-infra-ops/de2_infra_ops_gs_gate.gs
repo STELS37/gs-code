@@ -602,6 +602,16 @@ fn run_policy_selftest() -> int =
   eval_omniroute_hc_simple(503, 0) != 1 ? 1 :
   eval_omniroute_hc_simple(0, 124) != 2 ? 1 :
   eval_omniroute_hc_simple(0 - 1, 0) != (0 - 1) ? 1 :
+  eval_server_health(10, 10, 20, 0, 50, 0, 0) != 0 ? 1 :
+  eval_server_health(85, 85, 90, 50, 200, 1, 2) != 127 ? 1 :
+  eval_server_health(0 - 1, 0, 0, 0, 0, 0, 0) != (0 - 1) ? 1 :
+  eval_mirror_verify(0, 0, 0, 0) != 0 ? 1 :
+  eval_mirror_verify(0, 1, 0, 0) != 1 ? 1 :
+  eval_mirror_verify(0 - 1, 0, 0, 0) != (0 - 1) ? 1 :
+  eval_backlog_status(5, 0, 0) != 0 ? 1 :
+  eval_backlog_status(0, 0, 0) != 1 ? 1 :
+  eval_backlog_status(5, 0, 1) != 1 ? 1 :
+  eval_backlog_status(0 - 1, 0, 0) != (0 - 1) ? 1 :
   0;
 
 /// Run policy or target check for dg run selftest.
@@ -737,6 +747,171 @@ effect(mmap, write) fn dg_do_hc_simple(argc:int, ob:int, st:int) -> int =
   let l = rc == 0 ? dg_s_hcs_ok(ob) : (rc == 1 ? dg_s_hcs_rs(ob) : dg_s_hcs_kr(ob)) in
   let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
 
+
+
+// === P3 batch 2: server-health, mirror-verify, backlog-status policies ===
+/// Match --server-health-eval.
+effect(mmap) fn dg_eq_sh_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8243124926671957293 && buf_u64(p, 8) == 3271993138123991085 && dg_cb(p, 16) == 101 && dg_cb(p, 17) == 118 && dg_cb(p, 18) == 97 && dg_cb(p, 19) == 108 && dg_cb(p, 20) == 0 ? 1 : 0);
+/// Match --mirror-verify-eval.
+effect(mmap) fn dg_eq_mv_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8245935278459268397 && buf_u64(p, 8) == 3276762806965597741 && dg_cb(p, 16) == 101 && dg_cb(p, 17) == 118 && dg_cb(p, 18) == 97 && dg_cb(p, 19) == 108 && dg_cb(p, 20) == 0 ? 1 : 0);
+/// Match --backlog-status-eval.
+effect(mmap) fn dg_eq_bs_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8028910310274510125 && buf_u64(p, 8) == 8319683848551214439 && dg_cb(p, 16) == 45 && dg_cb(p, 17) == 101 && dg_cb(p, 18) == 118 && dg_cb(p, 19) == 97 && dg_cb(p, 20) == 108 && dg_cb(p, 21) == 0 ? 1 : 0);
+/// Emit server-health breach mask prefix.
+effect(mmap) fn dg_s_sh_hdr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7520855682836489587) in
+  let _1 = buf_set_u64(p, 8, 8242255170275926373) in
+  let _2 = buf_set_u64(p, 16, 8314046643643310437) in
+  let _3 = buf_set_u64(p, 18, 4425757921105635427) in
+  26 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit server-health error.
+effect(mmap) fn dg_s_sh_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2321359748503724901) in
+  let _5 = buf_set_u64(p, 40, 7018690068163227502) in
+  let _6 = buf_set_u64(p, 48, 8389758743699941748) in
+  let _7 = buf_set_u64(p, 56, 5279919104095250277) in
+  let _8 = buf_set_u64(p, 64, 8243121330839370328) in
+  let _9 = buf_set_u64(p, 72, 7809634726950626678) in
+  let _10 = buf_set_u64(p, 80, 2336349467829954676) in
+  let _11 = buf_set_u64(p, 88, 4332531472749126716) in
+  let _12 = buf_set_u64(p, 96, 4332531446728060521) in
+  let _13 = buf_set_u64(p, 104, 8607289422019126637) in
+  let _14 = buf_set_u64(p, 112, 7020949349588693089) in
+  let _15 = buf_set_u64(p, 120, 7811882120374140516) in
+  let _16 = buf_set_u64(p, 128, 7525080928482124901) in
+  let _17 = buf_set_u64(p, 136, 738160878472159589) in
+  144 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
+/// Emit mirror OK.
+effect(mmap) fn dg_s_mv_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5709845725562693997) in
+  let _1 = buf_set_u64(p, 2, 741773688964084338) in
+  10 + ((_0 + _1) & 0);
+/// Emit mirror DRIFT.
+effect(mmap) fn dg_s_mv_dr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4917212191145486701) in
+  let _1 = buf_set_u64(p, 5, 744297119149735282) in
+  13 + ((_0 + _1) & 0);
+/// Emit mirror-verify error.
+effect(mmap) fn dg_s_mv_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2320515323573592933) in
+  let _5 = buf_set_u64(p, 40, 7018690068163227502) in
+  let _6 = buf_set_u64(p, 48, 8389758743699941748) in
+  let _7 = buf_set_u64(p, 56, 5279919104095250277) in
+  let _8 = buf_set_u64(p, 64, 8244240633676446296) in
+  let _9 = buf_set_u64(p, 72, 7598247079570468722) in
+  let _10 = buf_set_u64(p, 80, 2336349467829959014) in
+  let _11 = buf_set_u64(p, 88, 7526486254955098684) in
+  let _12 = buf_set_u64(p, 96, 7232553907077783614) in
+  let _13 = buf_set_u64(p, 104, 8462892758966101609) in
+  let _14 = buf_set_u64(p, 112, 4332531459864878898) in
+  let _15 = buf_set_u64(p, 120, 7378700919307924850) in
+  let _16 = buf_set_u64(p, 122, 738139978976223026) in
+  130 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
+/// Emit backlog VALID.
+effect(mmap) fn dg_s_bs_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 6214214686792045651) in
+  let _1 = buf_set_u64(p, 5, 739796830658116947) in
+  13 + ((_0 + _1) & 0);
+/// Emit backlog INVALID.
+effect(mmap) fn dg_s_bs_bad(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5277465964298982483) in
+  let _1 = buf_set_u64(p, 7, 739796830658121289) in
+  15 + ((_0 + _1) & 0);
+/// Emit backlog-status error.
+effect(mmap) fn dg_s_bs_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2320233848596882277) in
+  let _5 = buf_set_u64(p, 40, 7018690068163227502) in
+  let _6 = buf_set_u64(p, 48, 8389758743699941748) in
+  let _7 = buf_set_u64(p, 56, 5279919104095250277) in
+  let _8 = buf_set_u64(p, 64, 7161112828665936472) in
+  let _9 = buf_set_u64(p, 72, 7022364357823523947) in
+  let _10 = buf_set_u64(p, 80, 7809653405763466612) in
+  let _11 = buf_set_u64(p, 88, 4498077280550272032) in
+  let _12 = buf_set_u64(p, 96, 8318833999042919456) in
+  let _13 = buf_set_u64(p, 104, 6875698586319593534) in
+  let _14 = buf_set_u64(p, 112, 8386662845389893475) in
+  let _15 = buf_set_u64(p, 115, 738154332656594022) in
+  123 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+/// Write unsigned decimal value to dst+o using scratch buffer sc; return new offset.
+effect(mmap) fn dg_wr_dec_r(dst:int, o:int, v:int, sc:int) -> int =
+  v == 0 ? (let _w = buf_set_byte(dst, o, 48) in (o + 1) + (_w & 0)) : (
+    let k = dg_wr_dec_loop(sc, 0, v) in
+    dg_wr_dec_rev(dst, o, sc, k, 0)
+  );
+/// Accumulate decimal digits in reverse order into sc.
+effect(mmap) fn dg_wr_dec_loop(sc:int, k:int, v:int) -> int =
+  v == 0 ? k : (let _w = buf_set_byte(sc, k, 48 + (v % 10)) in dg_wr_dec_loop(sc, k + 1, v / 10) + (_w & 0));
+/// Copy reversed decimal digits from sc to dst+o.
+effect(mmap) fn dg_wr_dec_rev(dst:int, o:int, sc:int, k:int, i:int) -> int =
+  i >= k ? o : (let _w = buf_set_byte(dst, o, dg_cb(sc, k - 1 - i)) in dg_wr_dec_rev(dst, o + 1, sc, k, i + 1) + (_w & 0));
+/// Pure 7-bit breach mask for server-health.sh thresholds (always exits 0 on valid metrics).
+fn eval_server_health(disk:int, inode:int, mem:int, swap:int, load:int, failed:int, unhl:int) -> int =
+  (disk < 0 || inode < 0 || mem < 0 || swap < 0 || load < 0 || failed < 0 || unhl < 0) ? (0 - 1) : (
+    (disk >= 85 ? 1 : 0) + (inode >= 85 ? 2 : 0) + (mem >= 90 ? 4 : 0) +
+    (swap >= 50 ? 8 : 0) + (load >= 200 ? 16 : 0) + (failed > 0 ? 32 : 0) + (unhl > 0 ? 64 : 0)
+  );
+/// Pure decision for myvpn-mirror-verify.sh: 0=OK, 1=DRIFT, -1=invalid.
+fn eval_mirror_verify(r1s:int, r1d:int, r2s:int, r2d:int) -> int =
+  (r1s < 0 || r1d < 0 || r2s < 0 || r2d < 0) ? (0 - 1) : (
+    (r1s == 0 && r1d == 0 && r2s == 0 && r2d == 0) ? 0 : 1
+  );
+/// Pure decision for agent-backlog-status.sh: 0=VALID, 1=INVALID, -1=invalid.
+fn eval_backlog_status(total:int, errors:int, locks:int) -> int =
+  (total < 0 || errors < 0 || locks < 0) ? (0 - 1) : (
+    (total > 0 && errors == 0 && locks == 0) ? 0 : 1
+  );
+/// Handle --server-health-eval (always exits 0 on valid inputs to avoid alert feedback loops).
+effect(mmap, write) fn dg_do_sh_eval(argc:int, ob:int, st:int, sc:int) -> int =
+  argc != 9 ? (let l = dg_s_sh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+  let k4 = dg_parse_u64(cli_argv_ptr(6), st) in let a4 = buf_u64(st, 0) in
+  let k5 = dg_parse_u64(cli_argv_ptr(7), st) in let a5 = buf_u64(st, 0) in
+  let k6 = dg_parse_u64(cli_argv_ptr(8), st) in let a6 = buf_u64(st, 0) in
+  let m = (k0 + k1 + k2 + k3 + k4 + k5 + k6) == 7 ? eval_server_health(a0, a1, a2, a3, a4, a5, a6) : (0 - 1) in
+  m < 0 ? (let l = dg_s_sh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let o0 = dg_s_sh_hdr(ob) in
+  let o1 = dg_wr_dec_r(ob, o0, m, sc) in
+  let _nl = buf_set_byte(ob, o1, 10) in
+  let _w = dg_emit_b(1, ob, o1 + 1) in 0 + ((_nl + _w) & 0)));
+/// Handle --mirror-verify-eval <ru1_ssh> <ru1_diff> <ru2_ssh> <ru2_diff>.
+effect(mmap, write) fn dg_do_mv_eval(argc:int, ob:int, st:int) -> int =
+  argc != 6 ? (let l = dg_s_mv_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+  let rc = (k0 + k1 + k2 + k3) == 4 ? eval_mirror_verify(a0, a1, a2, a3) : (0 - 1) in
+  rc < 0 ? (let l = dg_s_mv_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = rc == 0 ? dg_s_mv_ok(ob) : dg_s_mv_dr(ob) in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
+/// Handle --backlog-status-eval <total> <errors> <lock_conflicts>.
+effect(mmap, write) fn dg_do_bs_eval(argc:int, ob:int, st:int) -> int =
+  argc != 5 ? (let l = dg_s_bs_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let rc = (k0 + k1 + k2) == 3 ? eval_backlog_status(a0, a1, a2) : (0 - 1) in
+  rc < 0 ? (let l = dg_s_bs_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = rc == 0 ? dg_s_bs_ok(ob) : dg_s_bs_bad(ob) in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
+
 /// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   let mem = dg_mmap_rw(8192) in
@@ -770,6 +945,9 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
          rc + (_w & 0)) :
       (dg_eq_p1_dispatch(a1) == 1 && argc == 3) ? dg_do_p1_dispatch(cli_argv_ptr(2), ob) :
       (dg_eq_hc_simple(a1) == 1) ? dg_do_hc_simple(argc, ob, mem + 1792) :
+      (dg_eq_sh_eval(a1) == 1) ? dg_do_sh_eval(argc, ob, mem + 1792, mem + 2048) :
+      (dg_eq_mv_eval(a1) == 1) ? dg_do_mv_eval(argc, ob, mem + 1792) :
+      (dg_eq_bs_eval(a1) == 1) ? dg_do_bs_eval(argc, ob, mem + 1792) :
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
