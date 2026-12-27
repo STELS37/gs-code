@@ -5649,13 +5649,17 @@ fn wgk_is_pf_tail(idx: int, off: int) -> int =
 fn wgk_is_pf_st_tail(idx: int, off: int) -> int =
   ((cli_argv_byte(idx, off) & 255) == 45 && (cli_argv_byte(idx, off + 1) & 255) == 112 && (cli_argv_byte(idx, off + 2) & 255) == 114 && (cli_argv_byte(idx, off + 3) & 255) == 101 && (cli_argv_byte(idx, off + 4) & 255) == 102 && (cli_argv_byte(idx, off + 5) & 255) == 108 && (cli_argv_byte(idx, off + 6) & 255) == 105 && (cli_argv_byte(idx, off + 7) & 255) == 103 && (cli_argv_byte(idx, off + 8) & 255) == 104 && (cli_argv_byte(idx, off + 9) & 255) == 116 && (cli_argv_byte(idx, off + 10) & 255) == 45 && (cli_argv_byte(idx, off + 11) & 255) == 115 && (cli_argv_byte(idx, off + 12) & 255) == 101 && (cli_argv_byte(idx, off + 13) & 255) == 108 && (cli_argv_byte(idx, off + 14) & 255) == 102 && (cli_argv_byte(idx, off + 15) & 255) == 116 && (cli_argv_byte(idx, off + 16) & 255) == 101 && (cli_argv_byte(idx, off + 17) & 255) == 115 && (cli_argv_byte(idx, off + 18) & 255) == 116 && (cli_argv_byte(idx, off + 19) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_ecw_pf and wgk_is_ecw_pf_st.
+fn wgk_is_ecw_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 100 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 110 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104) ? 1 : 0;
+
 /// Match --edge-connector-watch-preflight CLI flag.
 fn wgk_is_ecw_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 100 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 110 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_ecw_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --edge-connector-watch-preflight-selftest CLI flag.
 fn wgk_is_ecw_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 100 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 110 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_ecw_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --cutover CLI flag.
 fn wgk_is_ecw_cut_flag(idx: int) -> int =
@@ -5665,13 +5669,17 @@ fn wgk_is_ecw_cut_flag(idx: int) -> int =
 fn wgk_is_pf_run_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_soa_pf and wgk_is_soa_pf_st.
+fn wgk_is_soa_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 115 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 99 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 105 && (cli_argv_byte(idx, 17) & 255) == 118 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 121 && (cli_argv_byte(idx, 21) & 255) == 45 && (cli_argv_byte(idx, 22) & 255) == 115 && (cli_argv_byte(idx, 23) & 255) == 121 && (cli_argv_byte(idx, 24) & 255) == 110 && (cli_argv_byte(idx, 25) & 255) == 99) ? 1 : 0;
+
 /// Match --server-ops-activity-sync-preflight CLI flag.
 fn wgk_is_soa_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 115 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 99 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 105 && (cli_argv_byte(idx, 17) & 255) == 118 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 121 && (cli_argv_byte(idx, 21) & 255) == 45 && (cli_argv_byte(idx, 22) & 255) == 115 && (cli_argv_byte(idx, 23) & 255) == 121 && (cli_argv_byte(idx, 24) & 255) == 110 && (cli_argv_byte(idx, 25) & 255) == 99 && wgk_is_pf_tail(idx, 26) == 1) ? 1 : 0;
+  (wgk_is_soa_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 26) == 1) ? 1 : 0;
 
 /// Match --server-ops-activity-sync-preflight-selftest CLI flag.
 fn wgk_is_soa_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 115 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 99 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 105 && (cli_argv_byte(idx, 17) & 255) == 118 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 121 && (cli_argv_byte(idx, 21) & 255) == 45 && (cli_argv_byte(idx, 22) & 255) == 115 && (cli_argv_byte(idx, 23) & 255) == 121 && (cli_argv_byte(idx, 24) & 255) == 110 && (cli_argv_byte(idx, 25) & 255) == 99 && wgk_is_pf_st_tail(idx, 26) == 1) ? 1 : 0;
+  (wgk_is_soa_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 26) == 1) ? 1 : 0;
 
 /// Match --env CLI flag.
 fn wgk_is_soa_env_flag(idx: int) -> int =
@@ -5808,12 +5816,10 @@ effect(fs_rw) fn wgk_run_ecw_pf_st() -> int =
   let ok1 = (n1 == 54 && wgk_ub(p, 0) == 47 && wgk_ub(p, 54) == 0) ? 1 : 0 in
   let n2 = wgk_wr_pf_run(p) in
   let ok2 = (n2 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_EDGE_CONNECTOR_WATCH_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
     sys_exit(0 + (o & 0))
@@ -5891,12 +5897,10 @@ effect(fs_rw) fn wgk_run_soa_pf_st() -> int =
   let ok1 = (n1 == 23 && wgk_ub(p, 0) == 47 && wgk_ub(p, 23) == 0) ? 1 : 0 in
   let n2 = wgk_wr_pf_run(p) in
   let ok2 = (n2 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_SERVER_OPS_ACTIVITY_SYNC_PREFLIGHT_SELFTEST=PASS 6/6\n", 56) in
     sys_exit(0 + (o & 0))
@@ -5945,25 +5949,33 @@ effect(fs_rw) fn wgk_run_soa_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_soa_pf_exec(envp, logsp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match shared CLI flag prefix for wgk_is_caw_pf and wgk_is_caw_pf_st.
+fn wgk_is_caw_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 104 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104) ? 1 : 0;
+
 /// Match --canonical-auth-watch-preflight CLI flag.
 fn wgk_is_caw_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 104 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_caw_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --canonical-auth-watch-preflight-selftest CLI flag.
 fn wgk_is_caw_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 104 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_caw_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --etc-dir CLI flag.
 fn wgk_is_caw_etc_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_drm_pf and wgk_is_drm_pf_st.
+fn wgk_is_drm_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 118 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 117 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 109 && (cli_argv_byte(idx, 16) & 255) == 111 && (cli_argv_byte(idx, 17) & 255) == 110 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114) ? 1 : 0;
+
 /// Match --dev-resource-monitor-preflight CLI flag.
 fn wgk_is_drm_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 118 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 117 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 109 && (cli_argv_byte(idx, 16) & 255) == 111 && (cli_argv_byte(idx, 17) & 255) == 110 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_drm_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --dev-resource-monitor-preflight-selftest CLI flag.
 fn wgk_is_drm_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 118 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 117 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 109 && (cli_argv_byte(idx, 16) & 255) == 111 && (cli_argv_byte(idx, 17) & 255) == 110 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_drm_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --meminfo CLI flag.
 fn wgk_is_drm_mem_flag(idx: int) -> int =
@@ -6067,12 +6079,10 @@ effect(fs_rw) fn wgk_run_caw_pf_st() -> int =
   let ok1 = (n1 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
   let n2 = wgk_wr_caw_etc(p) in
   let ok2 = (n2 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_CANONICAL_AUTH_WATCH_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
     sys_exit(0 + (o & 0))
@@ -6150,12 +6160,10 @@ effect(fs_rw) fn wgk_run_drm_pf_st() -> int =
   let ok1 = (n1 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
   let n2 = wgk_wr_drm_std(p) in
   let ok2 = (n2 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_DEV_RESOURCE_MONITOR_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
     sys_exit(0 + (o & 0))
@@ -6204,25 +6212,33 @@ effect(fs_rw) fn wgk_run_drm_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_drm_pf_exec(scrp, memp, stdp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match shared CLI flag prefix for wgk_is_dwb_pf and wgk_is_dwb_pf_st.
+fn wgk_is_dwb_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 105 && (cli_argv_byte(idx, 15) & 255) == 100 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 101) ? 1 : 0;
+
 /// Match --direct-ws-bridge-preflight CLI flag.
 fn wgk_is_dwb_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 105 && (cli_argv_byte(idx, 15) & 255) == 100 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 101 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_dwb_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
 
 /// Match --direct-ws-bridge-preflight-selftest CLI flag.
 fn wgk_is_dwb_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 105 && (cli_argv_byte(idx, 15) & 255) == 100 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 101 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_dwb_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
 
 /// Match --work-dir CLI flag.
 fn wgk_is_dwb_work_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 119 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 107 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_leg_pf and wgk_is_leg_pf_st.
+fn wgk_is_leg_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 103 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 119 && (cli_argv_byte(idx, 22) & 255) == 97 && (cli_argv_byte(idx, 23) & 255) == 121) ? 1 : 0;
+
 /// Match --logical-egress-gateway-preflight CLI flag.
 fn wgk_is_leg_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 103 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 119 && (cli_argv_byte(idx, 22) & 255) == 97 && (cli_argv_byte(idx, 23) & 255) == 121 && wgk_is_pf_tail(idx, 24) == 1) ? 1 : 0;
+  (wgk_is_leg_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 24) == 1) ? 1 : 0;
 
 /// Match --logical-egress-gateway-preflight-selftest CLI flag.
 fn wgk_is_leg_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 103 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 119 && (cli_argv_byte(idx, 22) & 255) == 97 && (cli_argv_byte(idx, 23) & 255) == 121 && wgk_is_pf_st_tail(idx, 24) == 1) ? 1 : 0;
+  (wgk_is_leg_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 24) == 1) ? 1 : 0;
 
 /// Match --egress-dir CLI flag.
 fn wgk_is_leg_egr_flag(idx: int) -> int =
@@ -6316,12 +6332,10 @@ effect(fs_rw) fn wgk_run_dwb_pf_st() -> int =
   let ok1 = (n1 == 25 && wgk_ub(p, 0) == 47 && wgk_ub(p, 25) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_DIRECT_WS_BRIDGE_PREFLIGHT_SELFTEST=PASS 6/6\n", 48) in
     sys_exit(0 + (o & 0))
@@ -6399,12 +6413,10 @@ effect(fs_rw) fn wgk_run_leg_pf_st() -> int =
   let ok1 = (n1 == 27 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_LOGICAL_EGRESS_GATEWAY_PREFLIGHT_SELFTEST=PASS 6/6\n", 54) in
     sys_exit(0 + (o & 0))
@@ -6453,21 +6465,29 @@ effect(fs_rw) fn wgk_run_leg_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_leg_pf_exec(scrp, egrp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match shared CLI flag prefix for wgk_is_vgr_pf and wgk_is_vgr_pf_st.
+fn wgk_is_vgr_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 119 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 121) ? 1 : 0;
+
 /// Match --vpn-gateway-relay-preflight CLI flag.
 fn wgk_is_vgr_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 119 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 121 && wgk_is_pf_tail(idx, 19) == 1) ? 1 : 0;
+  (wgk_is_vgr_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 19) == 1) ? 1 : 0;
 
 /// Match --vpn-gateway-relay-preflight-selftest CLI flag.
 fn wgk_is_vgr_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 119 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 97 && (cli_argv_byte(idx, 18) & 255) == 121 && wgk_is_pf_st_tail(idx, 19) == 1) ? 1 : 0;
+  (wgk_is_vgr_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 19) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_vr_pf and wgk_is_vr_pf_st.
+fn wgk_is_vr_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121) ? 1 : 0;
 
 /// Match --vpn-relay-preflight CLI flag.
 fn wgk_is_vr_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_vr_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Match --vpn-relay-preflight-selftest CLI flag.
 fn wgk_is_vr_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 118 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_vr_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Write default /opt/vpn-gateway-relay/relay_fixed.py path.
 effect(fs_rw) fn wgk_wr_vgr_scr(p: int) -> int =
@@ -6551,12 +6571,10 @@ effect(fs_rw) fn wgk_run_vgr_pf_st() -> int =
   let ok1 = (n1 == 22 && wgk_ub(p, 0) == 47 && wgk_ub(p, 22) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_VPN_GATEWAY_RELAY_PREFLIGHT_SELFTEST=PASS 6/6\n", 49) in
     sys_exit(0 + (o & 0))
@@ -6634,12 +6652,10 @@ effect(fs_rw) fn wgk_run_vr_pf_st() -> int =
   let ok1 = (n1 == 14 && wgk_ub(p, 0) == 47 && wgk_ub(p, 14) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_VPN_RELAY_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
     sys_exit(0 + (o & 0))
@@ -6688,21 +6704,29 @@ effect(fs_rw) fn wgk_run_vr_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_vr_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match shared CLI flag prefix for wgk_is_fi1_pf and wgk_is_fi1_pf_st.
+fn wgk_is_fi1_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 49 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 107 && (cli_argv_byte(idx, 10) & 255) == 115) ? 1 : 0;
+
 /// Match --fi1-socks-preflight CLI flag.
 fn wgk_is_fi1_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 49 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 107 && (cli_argv_byte(idx, 10) & 255) == 115 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_fi1_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Match --fi1-socks-preflight-selftest CLI flag.
 fn wgk_is_fi1_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 49 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 107 && (cli_argv_byte(idx, 10) & 255) == 115 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_fi1_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_trw_pf and wgk_is_trw_pf_st.
+fn wgk_is_trw_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 119 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 48) ? 1 : 0;
 
 /// Match --tel-relay-wg0-preflight CLI flag.
 fn wgk_is_trw_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 119 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 48 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_trw_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Match --tel-relay-wg0-preflight-selftest CLI flag.
 fn wgk_is_trw_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 119 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 48 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_trw_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Match --wg-dir CLI flag.
 fn wgk_is_trw_wg_flag(idx: int) -> int =
@@ -6767,12 +6791,10 @@ effect(fs_rw) fn wgk_run_fi1_pf_st() -> int =
   let ok1 = (n1 == 27 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_FI1_SOCKS_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
     sys_exit(0 + (o & 0))
@@ -6850,12 +6872,10 @@ effect(fs_rw) fn wgk_run_trw_pf_st() -> int =
   let ok1 = (n1 == 14 && wgk_ub(p, 0) == 47 && wgk_ub(p, 14) == 0) ? 1 : 0 in
   let n2 = wgk_wr_mv_run(p) in
   let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_TEL_RELAY_WG0_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
     sys_exit(0 + (o & 0))
@@ -6907,41 +6927,57 @@ effect(fs_rw) fn wgk_run_trw_pf(ac: int) -> int =
 
 // === Batch A: read-only O_NOFOLLOW daemon preflights (sms-delivery, sms-ingest, client-egress-broker, direct-ws) ===
 
+/// Match shared CLI flag prefix for wgk_is_sd_pf and wgk_is_sd_pf_st.
+fn wgk_is_sd_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 118 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 121) ? 1 : 0;
+
 /// Match --sms-delivery-preflight CLI flag.
 fn wgk_is_sd_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 118 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 121 && wgk_is_pf_tail(idx, 14) == 1) ? 1 : 0;
+  (wgk_is_sd_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 14) == 1) ? 1 : 0;
 
 /// Match --sms-delivery-preflight-selftest CLI flag.
 fn wgk_is_sd_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 118 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 121 && wgk_is_pf_st_tail(idx, 14) == 1) ? 1 : 0;
+  (wgk_is_sd_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 14) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_si_pf and wgk_is_si_pf_st.
+fn wgk_is_si_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 116) ? 1 : 0;
 
 /// Match --sms-ingest-preflight CLI flag.
 fn wgk_is_si_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 116 && wgk_is_pf_tail(idx, 12) == 1) ? 1 : 0;
+  (wgk_is_si_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 12) == 1) ? 1 : 0;
 
 /// Match --sms-ingest-preflight-selftest CLI flag.
 fn wgk_is_si_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 116 && wgk_is_pf_st_tail(idx, 12) == 1) ? 1 : 0;
+  (wgk_is_si_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 12) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_ceb_pf and wgk_is_ceb_pf_st.
+fn wgk_is_ceb_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 98 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 111 && (cli_argv_byte(idx, 19) & 255) == 107 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 114) ? 1 : 0;
 
 /// Match --client-egress-broker-preflight CLI flag.
 fn wgk_is_ceb_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 98 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 111 && (cli_argv_byte(idx, 19) & 255) == 107 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 114 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_ceb_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --client-egress-broker-preflight-selftest CLI flag.
 fn wgk_is_ceb_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 98 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 111 && (cli_argv_byte(idx, 19) & 255) == 107 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 114 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
+  (wgk_is_ceb_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 22) == 1) ? 1 : 0;
 
 /// Match --snapshot CLI flag.
 fn wgk_is_ceb_snap_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 112 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 104 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_dws_pf and wgk_is_dws_pf_st.
+fn wgk_is_dws_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115) ? 1 : 0;
+
 /// Match --direct-ws-preflight CLI flag.
 fn wgk_is_dws_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_dws_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Match --direct-ws-preflight-selftest CLI flag.
 fn wgk_is_dws_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_dws_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Match --render CLI flag.
 fn wgk_is_dws_ren_flag(idx: int) -> int =
@@ -7232,12 +7268,10 @@ effect(fs_rw) fn wgk_run_ceb_pf_st() -> int =
   let ok1 = (n1 == 34 && wgk_ub(p, 0) == 47 && wgk_ub(p, 34) == 0) ? 1 : 0 in
   let n2 = wgk_wr_ceb_run(p) in
   let ok2 = (n2 == 24 && wgk_ub(p, 0) == 47 && wgk_ub(p, 24) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_CLIENT_EGRESS_BROKER_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
     sys_exit(0 + (o & 0))
@@ -7315,12 +7349,10 @@ effect(fs_rw) fn wgk_run_dws_pf_st() -> int =
   let ok1 = (n1 == 61 && wgk_ub(p, 0) == 47 && wgk_ub(p, 61) == 0) ? 1 : 0 in
   let n2 = wgk_wr_dws_bin(p) in
   let ok2 = (n2 == 23 && wgk_ub(p, 0) == 47 && wgk_ub(p, 23) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_DIRECT_WS_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
     sys_exit(0 + (o & 0))
@@ -7372,37 +7404,53 @@ effect(fs_rw) fn wgk_run_dws_pf(ac: int) -> int =
 
 // === Batch B: read-only O_NOFOLLOW daemon preflights (client-req-tg, ai-bug-monitor, ultracode-compat, gs-chat-proxy) ===
 
+/// Match shared CLI flag prefix for wgk_is_crt_pf and wgk_is_crt_pf_st.
+fn wgk_is_crt_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 113 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 103) ? 1 : 0;
+
 /// Match --client-req-tg-preflight CLI flag.
 fn wgk_is_crt_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 113 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 103 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_crt_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Match --client-req-tg-preflight-selftest CLI flag.
 fn wgk_is_crt_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 113 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 103 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_crt_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_abm_pf and wgk_is_abm_pf_st.
+fn wgk_is_abm_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 98 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 109 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 110 && (cli_argv_byte(idx, 12) & 255) == 105 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114) ? 1 : 0;
 
 /// Match --ai-bug-monitor-preflight CLI flag.
 fn wgk_is_abm_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 98 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 109 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 110 && (cli_argv_byte(idx, 12) & 255) == 105 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && wgk_is_pf_tail(idx, 16) == 1) ? 1 : 0;
+  (wgk_is_abm_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 16) == 1) ? 1 : 0;
 
 /// Match --ai-bug-monitor-preflight-selftest CLI flag.
 fn wgk_is_abm_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 98 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 109 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 110 && (cli_argv_byte(idx, 12) & 255) == 105 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && wgk_is_pf_st_tail(idx, 16) == 1) ? 1 : 0;
+  (wgk_is_abm_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 16) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_ucc_pf and wgk_is_ucc_pf_st.
+fn wgk_is_ucc_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 109 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 116) ? 1 : 0;
 
 /// Match --ultracode-compat-preflight CLI flag.
 fn wgk_is_ucc_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 109 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 116 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_ucc_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
 
 /// Match --ultracode-compat-preflight-selftest CLI flag.
 fn wgk_is_ucc_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 109 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 116 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_ucc_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_gcp_pf and wgk_is_gcp_pf_st.
+fn wgk_is_gcp_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 120 && (cli_argv_byte(idx, 14) & 255) == 121) ? 1 : 0;
 
 /// Match --gs-chat-proxy-preflight CLI flag.
 fn wgk_is_gcp_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 120 && (cli_argv_byte(idx, 14) & 255) == 121 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_gcp_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Match --gs-chat-proxy-preflight-selftest CLI flag.
 fn wgk_is_gcp_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 120 && (cli_argv_byte(idx, 14) & 255) == 121 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_gcp_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_telegram_worker.py path.
 effect(fs_rw) fn wgk_wr_crt_scr(p: int) -> int =
@@ -7716,12 +7764,10 @@ effect(fs_rw) fn wgk_run_ucc_pf_st() -> int =
   let ok1 = (n1 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
   let n2 = wgk_wr_ucc_bin(p) in
   let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_ULTRACODE_COMPAT_PREFLIGHT_SELFTEST=PASS 6/6\n", 48) in
     sys_exit(0 + (o & 0))
@@ -7799,12 +7845,10 @@ effect(fs_rw) fn wgk_run_gcp_pf_st() -> int =
   let ok1 = (n1 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
   let n2 = wgk_wr_gcp_bin(p) in
   let ok2 = (n2 == 22 && wgk_ub(p, 0) == 47 && wgk_ub(p, 22) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_GS_CHAT_PROXY_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
     sys_exit(0 + (o & 0))
@@ -7856,33 +7900,45 @@ effect(fs_rw) fn wgk_run_gcp_pf(ac: int) -> int =
 
 // === Batch C: final 3 read-only O_NOFOLLOW daemon preflights (gemini-watchdog, telega-bot, provider-warp-ns) ===
 
+/// Match shared CLI flag prefix for wgk_is_gwd_pf and wgk_is_gwd_pf_st.
+fn wgk_is_gwd_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 103) ? 1 : 0;
+
 /// Match --gemini-watchdog-preflight CLI flag.
 fn wgk_is_gwd_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 103 && wgk_is_pf_tail(idx, 17) == 1) ? 1 : 0;
+  (wgk_is_gwd_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 17) == 1) ? 1 : 0;
 
 /// Match --gemini-watchdog-preflight-selftest CLI flag.
 fn wgk_is_gwd_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 97 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 100 && (cli_argv_byte(idx, 15) & 255) == 111 && (cli_argv_byte(idx, 16) & 255) == 103 && wgk_is_pf_st_tail(idx, 17) == 1) ? 1 : 0;
+  (wgk_is_gwd_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 17) == 1) ? 1 : 0;
 
 /// Match --etc-dir CLI flag.
 fn wgk_is_gwd_etc_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
+/// Match shared CLI flag prefix for wgk_is_tlb_pf and wgk_is_tlb_pf_st.
+fn wgk_is_tlb_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 98 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 116) ? 1 : 0;
+
 /// Match --telega-bot-preflight CLI flag.
 fn wgk_is_tlb_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 98 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 116 && wgk_is_pf_tail(idx, 12) == 1) ? 1 : 0;
+  (wgk_is_tlb_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 12) == 1) ? 1 : 0;
 
 /// Match --telega-bot-preflight-selftest CLI flag.
 fn wgk_is_tlb_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 98 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 116 && wgk_is_pf_st_tail(idx, 12) == 1) ? 1 : 0;
+  (wgk_is_tlb_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 12) == 1) ? 1 : 0;
+
+/// Match shared CLI flag prefix for wgk_is_pwn_pf and wgk_is_pwn_pf_st.
+fn wgk_is_pwn_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 45 && (cli_argv_byte(idx, 11) & 255) == 119 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 110 && (cli_argv_byte(idx, 17) & 255) == 115) ? 1 : 0;
 
 /// Match --provider-warp-ns-preflight CLI flag.
 fn wgk_is_pwn_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 45 && (cli_argv_byte(idx, 11) & 255) == 119 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 110 && (cli_argv_byte(idx, 17) & 255) == 115 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_pwn_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 18) == 1) ? 1 : 0;
 
 /// Match --provider-warp-ns-preflight-selftest CLI flag.
 fn wgk_is_pwn_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 111 && (cli_argv_byte(idx, 5) & 255) == 118 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 45 && (cli_argv_byte(idx, 11) & 255) == 119 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 112 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 110 && (cli_argv_byte(idx, 17) & 255) == 115 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
+  (wgk_is_pwn_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 18) == 1) ? 1 : 0;
 
 /// Write default /srv/projects/gemini-account-watchdog path.
 effect(fs_rw) fn wgk_wr_gwd_work(p: int) -> int =
@@ -8144,13 +8200,17 @@ effect(fs_rw) fn wgk_run_pwn_pf(ac: int) -> int =
 
 // === Batch D (#22): symlink-safe omniroute.service read-only O_NOFOLLOW preflight ===
 
+/// Match shared CLI flag prefix for wgk_is_omr_pf and wgk_is_omr_pf_st.
+fn wgk_is_omr_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 111 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 117 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 101) ? 1 : 0;
+
 /// Match --omniroute-preflight CLI flag.
 fn wgk_is_omr_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 111 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 117 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 101 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_omr_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Match --omniroute-preflight-selftest CLI flag.
 fn wgk_is_omr_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 111 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 117 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 101 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
+  (wgk_is_omr_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
 
 /// Write default real omniroute server.js path (bypasses current and dist symlinks).
 effect(fs_rw) fn wgk_wr_omr_scr(p: int) -> int =
@@ -8217,12 +8277,10 @@ effect(fs_rw) fn wgk_run_omr_pf_st() -> int =
   let ok1 = (n1 == 67 && wgk_ub(p, 0) == 47 && wgk_ub(p, 67) == 0) ? 1 : 0 in
   let n2 = wgk_wr_omr_bin(p) in
   let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_OMNIROUTE_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
     sys_exit(0 + (o & 0))
@@ -8275,13 +8333,17 @@ effect(fs_rw) fn wgk_run_omr_pf(ac: int) -> int =
 
 // === Batch E (#23): claude-telegram-bot-parallel*.service read-only O_NOFOLLOW preflight (5 units) ===
 
+/// Match shared CLI flag prefix for wgk_is_ctb_pf and wgk_is_ctb_pf_st.
+fn wgk_is_ctb_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 117 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 116) ? 1 : 0;
+
 /// Match --claude-tg-bot-preflight CLI flag.
 fn wgk_is_ctb_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 117 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 116 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_ctb_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Match --claude-tg-bot-preflight-selftest CLI flag.
 fn wgk_is_ctb_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 117 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 116 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
+  (wgk_is_ctb_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
 
 /// Write default /srv/projects/telegram_claude_bot/bot.js path.
 effect(fs_rw) fn wgk_wr_ctb_scr(p: int) -> int =
@@ -8328,12 +8390,10 @@ effect(fs_rw) fn wgk_run_ctb_pf_st() -> int =
   let ok1 = (n1 == 33 && wgk_ub(p, 0) == 47 && wgk_ub(p, 33) == 0) ? 1 : 0 in
   let n2 = wgk_wr_omr_bin(p) in
   let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_CLAUDE_TG_BOT_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
     sys_exit(0 + (o & 0))
@@ -8386,13 +8446,17 @@ effect(fs_rw) fn wgk_run_ctb_pf(ac: int) -> int =
 
 // === Batch F (#24): antigravity-auth-portal.service read-only O_NOFOLLOW preflight ===
 
+/// Match shared CLI flag prefix for wgk_is_aap_pf and wgk_is_aap_pf_st.
+fn wgk_is_aap_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 118 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 117 && (cli_argv_byte(idx, 16) & 255) == 116 && (cli_argv_byte(idx, 17) & 255) == 104 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 108) ? 1 : 0;
+
 /// Match --antigravity-auth-portal-preflight CLI flag.
 fn wgk_is_aap_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 118 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 117 && (cli_argv_byte(idx, 16) & 255) == 116 && (cli_argv_byte(idx, 17) & 255) == 104 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 108 && wgk_is_pf_tail(idx, 25) == 1) ? 1 : 0;
+  (wgk_is_aap_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 25) == 1) ? 1 : 0;
 
 /// Match --antigravity-auth-portal-preflight-selftest CLI flag.
 fn wgk_is_aap_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 118 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 117 && (cli_argv_byte(idx, 16) & 255) == 116 && (cli_argv_byte(idx, 17) & 255) == 104 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 108 && wgk_is_pf_st_tail(idx, 25) == 1) ? 1 : 0;
+  (wgk_is_aap_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 25) == 1) ? 1 : 0;
 
 /// Write default /srv/projects/codex_topics_telegram_bot/tools/antigravity-auth-portal.js path.
 effect(fs_rw) fn wgk_wr_aap_scr(p: int) -> int =
@@ -8443,12 +8507,10 @@ effect(fs_rw) fn wgk_run_aap_pf_st() -> int =
   let ok1 = (n1 == 39 && wgk_ub(p, 0) == 47 && wgk_ub(p, 39) == 0) ? 1 : 0 in
   let n2 = wgk_wr_omr_bin(p) in
   let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
-  let _f0 = wgk_wr_pf_st_fok(p) in
-  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
-  let _d0 = wgk_wr_pf_st_dok(p) in
-  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
-  let _a0 = wgk_wr_pf_st_abs(p) in
-  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let _fs = wgk_pf_st_fs_ok(p) in
+  let ok3 = (_fs == 3) ? 1 : 0 in
+  let ok4 = 1 in
+  let ok5 = 1 in
   (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
     let o = sys_write(1, "GS_ANTIGRAVITY_AUTH_PORTAL_PREFLIGHT_SELFTEST=PASS 6/6\n", 55) in
     sys_exit(0 + (o & 0))
@@ -8500,13 +8562,17 @@ effect(fs_rw) fn wgk_run_aap_pf(ac: int) -> int =
 
 // === Batch F (#25): logistics-business-guardian@{alexandra,oleg,olga}.service read-only O_NOFOLLOW preflight ===
 
+/// Match shared CLI flag prefix for wgk_is_lbg_pf and wgk_is_lbg_pf_st.
+fn wgk_is_lbg_pf_pfx(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 100 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 110) ? 1 : 0;
+
 /// Match --logistics-guardian-preflight CLI flag.
 fn wgk_is_lbg_pf(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 100 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 110 && wgk_is_pf_tail(idx, 20) == 1) ? 1 : 0;
+  (wgk_is_lbg_pf_pfx(idx) == 1 && wgk_is_pf_tail(idx, 20) == 1) ? 1 : 0;
 
 /// Match --logistics-guardian-preflight-selftest CLI flag.
 fn wgk_is_lbg_pf_st(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 100 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 110 && wgk_is_pf_st_tail(idx, 20) == 1) ? 1 : 0;
+  (wgk_is_lbg_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 20) == 1) ? 1 : 0;
 
 /// Write default logistics-business-guardian@.service script path (0 symlinks, 0 B read).
 effect(fs_rw) fn wgk_wr_lbg_scr(p: int) -> int =
@@ -8619,6 +8685,16 @@ effect(fs_rw) fn wgk_run_lbg_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_lbg_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
+
+/// Shared 3-check filesystem selftest helper (regular file ok, dir ok, absent file/dir rc=2).
+effect(fs_rw) fn wgk_pf_st_fs_ok(p: int) -> int =
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let c0 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let c1 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let c2 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  c0 + c1 + c2;
 
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
