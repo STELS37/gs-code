@@ -3370,6 +3370,33 @@ effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
     )
   );
 
+/// Scans one byte offset in /proc/self/cmdline for an unrecognized -* or --* flag token.
+effect(mmap) fn gsd_unk_flag_scan_step(found:int, i:int, mem:int) -> int =
+  found == 1 ? 1 : (
+    let buf = mem + 2048 in let n = gsd_get_u64(mem, 1912) in
+    (i > 0 && i + 1 < n && (buf_byte(buf, i - 1) & 255) == 0 &&
+     (buf_byte(buf, i) & 255) == 45 && (buf_byte(buf, i + 1) & 255) != 0) ? (
+      (gsd_is_selftest_at(buf, i) == 1 || gsd_is_audit_wal_at(buf, i) == 1) ? 0 : 1
+    ) : 0
+  );
+
+/// Reads /proc/self/cmdline and returns 1 if any unrecognized -* or --* flag is present.
+effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_unknown_flag(mem:int) -> int =
+  let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
+  fd < 0 ? 0 : (
+    let buf = mem + 2048 in let nr = sys_read(fd, buf, 1023) in let cl = sys_close(fd) in
+    nr <= 0 ? (cl & 0) : (
+      let u1 = buf_set_byte(buf, nr, 0) in let u2 = gsd_put_u64(mem, 1912, nr + 1 + (u1 & 0)) in
+      let r = iterate(gsd_unk_flag_scan_step, nr, 0 + (u2 & 0), mem) in
+      r + (cl & 0)
+    )
+  );
+
+/// Writes CLI usage to stderr and exits with code 2 without touching the live socket.
+effect(write, exit_group) fn gsd_usage_exit() -> int =
+  let w = sys_write(2, "usage: gsd_resident.elf [--selftest | --audit-wal]\n", 51) in
+  sys_exit(2 + (w & 0));
+
 /// Reads /proc/self/cmdline and checks whether --selftest mode was requested.
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
   let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
@@ -4222,7 +4249,8 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(75563008) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
-  let _st = gsd_cmdline_has_selftest(mem + (u_rc & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
+  let _uf = gsd_cmdline_has_unknown_flag(mem + (u_rc & 0)) == 1 ? gsd_usage_exit() : 0 in
+  let _st = gsd_cmdline_has_selftest(mem + (_uf & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
   let u_ct = gsd_write_ckp_tmp_path(mem + 35718592) in let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
   let u_wc = gsd_put_u64(mem + (u_wk & 0), 1848, 0) + gsd_put_u64(mem, 1856, 0) + gsd_put_u64(mem, 1864, 0) in
   let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_ck = gsd_load_ckp(mem + (u_wc & 0)) in

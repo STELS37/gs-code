@@ -2937,8 +2937,15 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                      gm_w2o(av, 48, mem + 3560, 56, mem + 3540) +
                      gm_w2o(av, 64, mem + 3560, 72, 0) in
             let ex = sys_execve(mem + 4096 + (_a & 0), av, mem + 2048) in
+            // System fallback: invoke /usr/local/bin/gs-seed outside repo root (matching gs compile)
+            let sb = mem + 6656 in
+            let _sb = buf_set_u64(sb, 0, 7165064483209180463) +
+                      buf_set_u64(sb, 8, 7435282908709874785) +
+                      buf_set_u64(sb, 16, 110386656521587) in
+            let _ab2 = buf_set_u64(av, 0, sb + ((ex + _sb) & 0)) in
+            let ex2 = sys_execve(sb + (_ab2 & 0), av, mem + 2048) in
             let _w = sys_write(2, "GS_BUILD=FAIL exec seed (run from repo root)\n", 45) in
-            sys_exit(1 + ((ex + _w) & 0))
+            sys_exit(1 + ((ex2 + _w) & 0))
           )
           )
         )
