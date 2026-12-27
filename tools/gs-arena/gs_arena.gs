@@ -1308,12 +1308,19 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ct
   let n = buf_u64(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : buf_u64(out_b, 0);
 
-/// Write /usr/local/bin/gs fallback CLI path.
-effect(mmap) fn gar_s_sys_gs(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7165064483209180463) in
-  let _1 = buf_set_u64(p, 8, 7435282908709874785) in
-  let _2 = buf_set_u64(p, 10, 32483075735249455) in
-  17 + ((_0 + _1 + _2) & 0);
+/// Write /bootstrap/gs-seed.x86_64.elf fallback compiler path (30 bytes incl NUL).
+effect(mmap) fn gar_s_seed_rel(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8247343761545191983) in
+  let _1 = buf_set_u64(p, 8, 7310236593828098145) in
+  let _2 = buf_set_u64(p, 16, 3917909816997995621) in
+  let _3 = buf_set_u64(p, 22, 28829629447157343) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
+
+/// Write --det-compile CLI flag (14 bytes incl NUL).
+effect(mmap) fn gar_s_det_flag(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8026308938844876077) in
+  let _1 = buf_set_u64(p, 6, 28548172761362275) in
+  13 + ((_0 + _1) & 0);
 
 /// Arena runner helper: gs build (direct execve when using native gs binary).
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
@@ -1321,10 +1328,13 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ct
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
   let gsp = buf_u64(ctx, 320) in
-  let d = (bslice_ub(gsp, 0) == 47 && bslice_ub(gsp, 1) == 117) ? 1 : 0 in
+  let gl = gar_cstrlen(gsp, 0) in
+  let d = (gl > 4 && bslice_ub(gsp, gl - 1) == 102) ? 1 : 0 in
+  let df = buf_u64(ctx, 128) + 320 in
+  let dfr = d == 1 ? gar_s_det_flag(df) : 0 in
   let u = d == 1 ? (
-    buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
-    buf_set_u64(argv, 8, s + O_c_build()) +
+    buf_set_u64(argv, 0, gsp) +
+    buf_set_u64(argv, 8, df + (dfr & 0)) +
     buf_set_u64(argv, 16, src) +
     buf_set_u64(argv, 24, out_elf) +
     buf_set_u64(argv, 32, s + O_c_regions()) +
@@ -1354,7 +1364,8 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
   let gsp = buf_u64(ctx, 320) in
-  let d = (bslice_ub(gsp, 0) == 47 && bslice_ub(gsp, 1) == 117) ? 1 : 0 in
+  let gl = gar_cstrlen(gsp, 0) in
+  let d = (gl > 4 && bslice_ub(gsp, gl - 1) == 102) ? 1 : 0 in
   let u = d == 1 ? (
     is_json == 1 ? (
       buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
@@ -1784,7 +1795,9 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   let p3 = build_path2(bs, root, s + O_sums_rel(), s + gar_O_nl() + 1) in
   let p4 = build_path2(gs_p, root, s + O_gs_rel(), s + gar_O_nl() + 1) in
   let has_sh_gs = gar_file_exists(gs_p + (p4 & 0)) in
-  let gs_dir = has_sh_gs == 1 ? 0 : (gar_s_sys_gs(gs_p) & 0) + 1 in
+  let tmp_rel = buf_u64(ctx, 128) + 256 in
+  let rl = has_sh_gs == 1 ? 0 : gar_s_seed_rel(tmp_rel) in
+  let gs_dir = has_sh_gs == 1 ? 0 : (build_path2(gs_p, root, tmp_rel + (rl & 0), s + gar_O_nl() + 1) & 0) + 1 in
   let p5 = build_path2(sh_p, root, s + gar_O_sha_rel(), s + gar_O_nl() + 1) in
   let p6 = build_path2(ed, root, s + O_evo_dir_rel(), s + gar_O_nl() + 1) in
   let p7 = build_path2(et, ed, s + gar_O_slash(), s + O_evo_tsv_name()) in
