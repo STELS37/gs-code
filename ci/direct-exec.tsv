@@ -346,3 +346,4 @@ gs-atlas-orphan-guard-noarg	default	2	.gs-cache/cas/gs_atlas.elf	--check-orphan
 gs-subs-health-recovery-retention-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_RECOVERY_RETENTION_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_subs_health.elf	--recovery-retention-selftest
 gs-subs-health-recovery-canary-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_RECOVERY_CANARY_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_subs_health.elf	--recovery-canary-selftest
 syswrite-len-gate	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_syswrite_len_gate.elf	-	tools	scripts/pure-gs	selfhost-pure-gs	integration	examples	tests
+ROADMAP_CONVERGENCE_GUARD	default	0	.gs-cache/cas/gs_atlas.elf	--roadmap-convergence-guard

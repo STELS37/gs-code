@@ -197,7 +197,8 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 115 && c1 == 121) ? 6 :
     (c0 == 117 && c1 == 110) ? 7 :
     (c0 == 45 && c1 == 45 && ga_ub(p, 2) == 103 && ga_ub(p, 3) == 99) ? 8 :
-    ga_og_is_check_orphan(p) == 1 ? 9 : 10
+    ga_og_is_check_orphan(p) == 1 ? 9 :
+    ga_rm_is_flag(p) == 1 ? 10 : 11
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -2932,6 +2933,396 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
     )
   );
 
+
+/// Check exact NUL-terminated "--roadmap-convergence-guard" CLI flag.
+effect(mmap) fn ga_rm_is_flag(p:int) -> int =
+  (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 97 && ga_ub(p, 5) == 100 && ga_ub(p, 6) == 109 && ga_ub(p, 7) == 97 && ga_ub(p, 8) == 112 && ga_ub(p, 9) == 45 && ga_ub(p, 10) == 99 && ga_ub(p, 11) == 111 && ga_ub(p, 12) == 110 && ga_ub(p, 13) == 118 && ga_ub(p, 14) == 101 && ga_ub(p, 15) == 114 && ga_ub(p, 16) == 103 && ga_ub(p, 17) == 101 && ga_ub(p, 18) == 110 && ga_ub(p, 19) == 99 && ga_ub(p, 20) == 101 && ga_ub(p, 21) == 45 && ga_ub(p, 22) == 103 && ga_ub(p, 23) == 117 && ga_ub(p, 24) == 97 && ga_ub(p, 25) == 114 && ga_ub(p, 26) == 100 && ga_ub(p, 27) == 0) ? 1 : 0;
+
+/// Compare two byte slices in mmap buffers for exact equality.
+effect(mmap) fn ga_rm_eq_step(st:int, i:int, dummy:int) -> int =
+  ga_get64(st, 32) == 0 ? st : (
+    let a = ga_get64(st, 0) in let b = ga_get64(st, 8) in
+    let u = ga_ub(a, i) == ga_ub(b, i) ? 0 : ga_put64(st, 32, 0) in
+    st + (u & 0)
+  );
+
+/// Return 1 if slice (a, alen) equals slice (b, blen).
+effect(mmap) fn ga_rm_slice_eq(a:int, alen:int, b:int, blen:int, sc:int) -> int =
+  alen != blen ? 0 :
+  alen == 0 ? 1 : (
+    let u0 = ga_put64(sc, 0, a) + ga_put64(sc, 8, b) + ga_put64(sc, 32, 1) in
+    let sr = iterate(ga_rm_eq_step, alen, sc + (u0 & 0), 0) in
+    ga_get64(sr, 32)
+  );
+
+/// Initialize NUL-terminated constant strings used by roadmap convergence guard.
+effect(mmap) fn ga_rm_init_strs(tmp:int) -> int =
+  let u0 = ga_sb(tmp, 0, 101) + ga_sb(tmp, 1, 118) + ga_sb(tmp, 2, 111) + ga_sb(tmp, 3, 108) + ga_sb(tmp, 4, 117) + ga_sb(tmp, 5, 116) + ga_sb(tmp, 6, 105) + ga_sb(tmp, 7, 111) + ga_sb(tmp, 8, 110) + ga_sb(tmp, 9, 47) + ga_sb(tmp, 10, 97) + ga_sb(tmp, 11, 116) + ga_sb(tmp, 12, 108) + ga_sb(tmp, 13, 97) + ga_sb(tmp, 14, 115) + ga_sb(tmp, 15, 45) + ga_sb(tmp, 16, 114) + ga_sb(tmp, 17, 111) + ga_sb(tmp, 18, 97) + ga_sb(tmp, 19, 100) + ga_sb(tmp, 20, 109) + ga_sb(tmp, 21, 97) + ga_sb(tmp, 22, 112) + ga_sb(tmp, 23, 46) + ga_sb(tmp, 24, 116) + ga_sb(tmp, 25, 115) + ga_sb(tmp, 26, 118) + ga_sb(tmp, 27, 0) in
+  let u1 = ga_sb(tmp, 64, 101) + ga_sb(tmp, 65, 118) + ga_sb(tmp, 66, 111) + ga_sb(tmp, 67, 108) + ga_sb(tmp, 68, 117) + ga_sb(tmp, 69, 116) + ga_sb(tmp, 70, 105) + ga_sb(tmp, 71, 111) + ga_sb(tmp, 72, 110) + ga_sb(tmp, 73, 47) + ga_sb(tmp, 74, 97) + ga_sb(tmp, 75, 116) + ga_sb(tmp, 76, 108) + ga_sb(tmp, 77, 97) + ga_sb(tmp, 78, 115) + ga_sb(tmp, 79, 45) + ga_sb(tmp, 80, 98) + ga_sb(tmp, 81, 111) + ga_sb(tmp, 82, 111) + ga_sb(tmp, 83, 116) + ga_sb(tmp, 84, 46) + ga_sb(tmp, 85, 116) + ga_sb(tmp, 86, 120) + ga_sb(tmp, 87, 116) + ga_sb(tmp, 88, 0) in
+  let u2 = ga_sb(tmp, 128, 47) + ga_sb(tmp, 129, 117) + ga_sb(tmp, 130, 115) + ga_sb(tmp, 131, 114) + ga_sb(tmp, 132, 47) + ga_sb(tmp, 133, 98) + ga_sb(tmp, 134, 105) + ga_sb(tmp, 135, 110) + ga_sb(tmp, 136, 47) + ga_sb(tmp, 137, 103) + ga_sb(tmp, 138, 105) + ga_sb(tmp, 139, 116) + ga_sb(tmp, 140, 0) in
+  let u3 = ga_sb(tmp, 160, 99) + ga_sb(tmp, 161, 97) + ga_sb(tmp, 162, 116) + ga_sb(tmp, 163, 45) + ga_sb(tmp, 164, 102) + ga_sb(tmp, 165, 105) + ga_sb(tmp, 166, 108) + ga_sb(tmp, 167, 101) + ga_sb(tmp, 168, 0) in
+  let u4 = ga_sb(tmp, 176, 45) + ga_sb(tmp, 177, 101) + ga_sb(tmp, 178, 0) in
+  let u5 = ga_sb(tmp, 192, 46) + ga_sb(tmp, 193, 103) + ga_sb(tmp, 194, 105) + ga_sb(tmp, 195, 116) + ga_sb(tmp, 196, 47) + ga_sb(tmp, 197, 115) + ga_sb(tmp, 198, 104) + ga_sb(tmp, 199, 97) + ga_sb(tmp, 200, 108) + ga_sb(tmp, 201, 108) + ga_sb(tmp, 202, 111) + ga_sb(tmp, 203, 119) + ga_sb(tmp, 204, 0) in
+  let u6 = ga_sb(tmp, 224, 94) + ga_sb(tmp, 225, 123) + ga_sb(tmp, 226, 99) + ga_sb(tmp, 227, 111) + ga_sb(tmp, 228, 109) + ga_sb(tmp, 229, 109) + ga_sb(tmp, 230, 105) + ga_sb(tmp, 231, 116) + ga_sb(tmp, 232, 125) + ga_sb(tmp, 233, 0) in
+  let u7 = ga_sb(tmp, 1152, 47) + ga_sb(tmp, 1153, 100) + ga_sb(tmp, 1154, 101) + ga_sb(tmp, 1155, 118) + ga_sb(tmp, 1156, 47) + ga_sb(tmp, 1157, 110) + ga_sb(tmp, 1158, 117) + ga_sb(tmp, 1159, 108) + ga_sb(tmp, 1160, 108) + ga_sb(tmp, 1161, 0) in
+  (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0;
+
+/// Format unsigned decimal integer into dst buffer, returning bytes written.
+effect(mmap) fn ga_rm_fmt_u_step(st:int, i:int, dst:int) -> int =
+  let rem = ga_get64(st, 0) in let n = ga_get64(st, 8) in
+  rem == 0 ? st : (
+    let q = rem / 10 in let d = rem - q * 10 in
+    let u0 = ga_sb(dst, n, 48 + d) + ga_put64(st, 0, q) + ga_put64(st, 8, n + 1) in
+    st + (u0 & 0)
+  );
+
+/// Reverse formatted decimal digits into out buffer, returning bytes written.
+effect(mmap) fn ga_rm_rev_step(out:int, i:int, st:int) -> int =
+  let src = ga_get64(st, 16) in let n = ga_get64(st, 8) in
+  let u = ga_sb(out, i, ga_ub(src, n - 1 - i)) in
+  out + (u & 0);
+
+/// Append unsigned decimal integer v into (buf, len_ptr) with cap check.
+effect(mmap) fn ga_rm_app_u(buf:int, lptr:int, cap:int, v:int, tmp:int) -> int =
+  let cur = ga_get64(lptr, 0) in
+  v == 0 ? ga_append_b(buf, lptr, cap, 48) : (
+    let rev = tmp + 2048 in let fs = tmp + 2112 in
+    let u0 = ga_put64(fs, 0, v) + ga_put64(fs, 8, 0) + ga_put64(fs, 16, rev) in
+    let sr = iterate(ga_rm_fmt_u_step, 20, fs + (u0 & 0), rev) in
+    let n = ga_get64(sr, 8) in
+    cur + n >= cap ? 0 : (
+      let r1 = iterate(ga_rm_rev_step, n, buf + cur, sr) in
+      let u1 = ga_put64(lptr, 0, cur + n) in
+      (r1 + u1) & 0
+    )
+  );
+
+/// Check if line [s, e) is blank (spaces/tabs/CR only).
+effect(mmap) fn ga_rm_blank_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 8) == 0 ? st : (
+    let c = ga_ub(buf, ga_get64(st, 0) + i) in
+    (c == 32 || c == 9 || c == 13) ? st : (let u = ga_put64(st, 8, 0) in st + (u & 0))
+  );
+
+/// Find newline position starting at pos in (buf, len).
+effect(mmap) fn ga_rm_eol_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 16) == 1 ? st : (
+    let p = ga_get64(st, 0) + i in let n = ga_get64(st, 8) in
+    p >= n ? (let u = ga_put64(st, 24, n) + ga_put64(st, 16, 1) in st + (u & 0)) :
+    ga_ub(buf, p) == 10 ? (let u = ga_put64(st, 24, p) + ga_put64(st, 16, 1) in st + (u & 0)) :
+    st
+  );
+
+/// Split line [s, e) by tab (ASCII 9) into up to 12 columns (cs=starts, cl=lens).
+effect(mmap) fn ga_rm_split_step(st:int, i:int, buf:int) -> int =
+  let s = ga_get64(st, 0) in let e = ga_get64(st, 8) in
+  let p = s + i in
+  p >= e ? st : (
+    let c = ga_ub(buf, p) in let nf = ga_get64(st, 16) in
+    let cs = ga_get64(st, 24) in let cl = ga_get64(st, 32) in
+    let cstart = ga_get64(st, 40) in
+    c == 9 ? (
+      let u0 = nf < 12 ? (ga_put64(cs, nf * 8, cstart) + ga_put64(cl, nf * 8, p - cstart)) : 0 in
+      let u1 = ga_put64(st, 16, nf + 1) + ga_put64(st, 40, p + 1) in
+      st + ((u0 + u1) & 0)
+    ) : st
+  );
+
+/// Print standard 3-part ROADMAP_CONVERGENCE_GUARD_FAIL trailer.
+effect(write) fn ga_rm_fail_tail() -> int =
+  let w0 = sys_write(2, "\n  WHY:  evolution/atlas-roadmap.tsv must follow the 10-col schema with unique IDs, valid statuses, and real DONE evidence (Invariant #2/#3/#9).\n  FIX:  Update evolution/atlas-roadmap.tsv and evolution/atlas-boot.txt to match, then git add and re-commit.\n", 255) in
+  1 + (w0 & 0);
+
+/// Print error when header fails 10-col schema check.
+effect(write) fn ga_rm_err_hdr() -> int =
+  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid 10-column header in evolution/atlas-roadmap.tsv", 94) in
+  ga_rm_fail_tail() + (w0 & 0);
+
+/// Check if roadmap id already exists in seen table (up to seen_cnt).
+effect(mmap) fn ga_rm_seen_step(st:int, i:int, rbuf:int) -> int =
+  ga_get64(st, 32) == 1 ? st : (
+    let seen = ga_get64(st, 0) in
+    let ioff = ga_get64(seen, i * 16) in let ilen = ga_get64(seen, i * 16 + 8) in
+    let qoff = ga_get64(st, 8) in let qlen = ga_get64(st, 16) in
+    let sc = ga_get64(st, 24) in
+    ga_rm_slice_eq(rbuf + ioff, ilen, rbuf + qoff, qlen, sc) == 1 ?
+      (let u = ga_put64(st, 32, 1) in st + (u & 0)) : st
+  );
+
+/// Return 1 if verify_ref is empty or one of the forbidden generic values.
+effect(mmap) fn ga_rm_bad_vref(buf:int, off:int, ln:int) -> int =
+  ln == 0 ? 1 :
+  ((ln) == 1 && ga_ub(buf, (off) + 0) == 45) ? 1 :
+  ((ln) == 4 && ga_ub(buf, (off) + 0) == 110 && ga_ub(buf, (off) + 1) == 111 && ga_ub(buf, (off) + 2) == 110 && ga_ub(buf, (off) + 3) == 101) ? 1 :
+  ((ln) == 14 && ga_ub(buf, (off) + 0) == 103 && ga_ub(buf, (off) + 1) == 115 && ga_ub(buf, (off) + 2) == 45 && ga_ub(buf, (off) + 3) == 97 && ga_ub(buf, (off) + 4) == 116 && ga_ub(buf, (off) + 5) == 108 && ga_ub(buf, (off) + 6) == 97 && ga_ub(buf, (off) + 7) == 115 && ga_ub(buf, (off) + 8) == 32 && ga_ub(buf, (off) + 9) == 99 && ga_ub(buf, (off) + 10) == 104 && ga_ub(buf, (off) + 11) == 101 && ga_ub(buf, (off) + 12) == 99 && ga_ub(buf, (off) + 13) == 107) ? 1 :
+  ((ln) == 14 && ga_ub(buf, (off) + 0) == 103 && ga_ub(buf, (off) + 1) == 115 && ga_ub(buf, (off) + 2) == 100 && ga_ub(buf, (off) + 3) == 45 && ga_ub(buf, (off) + 4) == 99 && ga_ub(buf, (off) + 5) == 116 && ga_ub(buf, (off) + 6) == 108 && ga_ub(buf, (off) + 7) == 32 && ga_ub(buf, (off) + 8) == 115 && ga_ub(buf, (off) + 9) == 116 && ga_ub(buf, (off) + 10) == 97 && ga_ub(buf, (off) + 11) == 116 && ga_ub(buf, (off) + 12) == 117 && ga_ub(buf, (off) + 13) == 115) ? 1 :
+  ((ln) == 19 && ga_ub(buf, (off) + 0) == 103 && ga_ub(buf, (off) + 1) == 115 && ga_ub(buf, (off) + 2) == 45 && ga_ub(buf, (off) + 3) == 114 && ga_ub(buf, (off) + 4) == 117 && ga_ub(buf, (off) + 5) == 110 && ga_ub(buf, (off) + 6) == 110 && ga_ub(buf, (off) + 7) == 101 && ga_ub(buf, (off) + 8) == 114 && ga_ub(buf, (off) + 9) == 32 && ga_ub(buf, (off) + 10) == 45 && ga_ub(buf, (off) + 11) == 45 && ga_ub(buf, (off) + 12) == 114 && ga_ub(buf, (off) + 13) == 117 && ga_ub(buf, (off) + 14) == 110 && ga_ub(buf, (off) + 15) == 45 && ga_ub(buf, (off) + 16) == 116 && ga_ub(buf, (off) + 17) == 115 && ga_ub(buf, (off) + 18) == 118) ? 1 :
+  ((ln) == 13 && ga_ub(buf, (off) + 0) == 103 && ga_ub(buf, (off) + 1) == 115 && ga_ub(buf, (off) + 2) == 45 && ga_ub(buf, (off) + 3) == 112 && ga_ub(buf, (off) + 4) == 114 && ga_ub(buf, (off) + 5) == 101 && ga_ub(buf, (off) + 6) == 45 && ga_ub(buf, (off) + 7) == 99 && ga_ub(buf, (off) + 8) == 111 && ga_ub(buf, (off) + 9) == 109 && ga_ub(buf, (off) + 10) == 109 && ga_ub(buf, (off) + 11) == 105 && ga_ub(buf, (off) + 12) == 116) ? 1 :
+  0;
+
+/// Return 1 if slice starts with "FUTURE:".
+effect(mmap) fn ga_rm_is_future(buf:int, off:int, ln:int) -> int =
+  (ln >= 7 && ga_ub(buf, off) == 70 && ga_ub(buf, off + 1) == 85 &&
+   ga_ub(buf, off + 2) == 84 && ga_ub(buf, off + 3) == 85 &&
+   ga_ub(buf, off + 4) == 82 && ga_ub(buf, off + 5) == 69 &&
+   ga_ub(buf, off + 6) == 58) ? 1 : 0;
+
+/// Verify git commit reachability via /usr/bin/git cat-file -e <sha>^{commit}.
+effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbuf:int, soff:int, slen:int, idoff:int, idlen:int, tmp:int) -> int =
+  (slen <= 0 || slen > 80) ? 1 : (
+    let sbuf = tmp + 768 in
+    let u0 = ga_memcpy(sbuf, rbuf + soff, slen) in
+    let u1 = ga_memcpy(sbuf + slen, tmp + 224, 10) in
+    let pid = sys_fork() in
+    pid < 0 ? 1 :
+    pid == 0 ? (
+      let nfd = sys_openat(0 - 100, tmp + 1152, 2, 0) in
+      let d1 = nfd >= 0 ? sys_dup2(nfd, 1) : 0 in
+      let d2 = nfd >= 0 ? sys_dup2(nfd, 2) : 0 in
+      let cl = nfd >= 0 ? sys_close(nfd) : 0 in
+      let av = tmp + 1024 in let ep = tmp + 1088 in
+      let ua = ga_put64(av, 0, tmp + 128) + ga_put64(av, 8, tmp + 160) +
+               ga_put64(av, 16, tmp + 176) + ga_put64(av, 24, sbuf) +
+               ga_put64(av, 32, 0) + ga_put64(ep, 0, 0) in
+      let ex = sys_execve(tmp + 128, av, ep + ((u0 + u1 + d1 + d2 + cl + ua) & 0)) in
+      sys_exit(127 + (ex & 0))
+    ) : (
+      let stp = tmp + 1120 in
+      let w = sys_wait4(pid, stp, 0, 0) in
+      let wst = ga_ub(stp, 0) | (ga_ub(stp, 1) << 8) | (ga_ub(stp, 2) << 16) | (ga_ub(stp, 3) << 24) in
+      let exc = (wst & 127) == 0 ? ((wst >> 8) & 255) : 127 in
+      (w >= 0 && exc == 0) ? 0 : (
+        let sfd = sys_openat(0 - 100, tmp + 192, 131072, 0) in
+        let is_sh = sfd >= 0 ? (let c0 = sys_close(sfd) in 1 + (c0 & 0)) : 0 in
+        let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+        let w1 = sys_write(2, rbuf + idoff, idlen) in
+        let w2 = is_sh == 1 ?
+          (sys_write(2, " evidence_sha=", 14) + sys_write(2, rbuf + soff, slen) + sys_write(2, " is unreachable in this shallow clone\n  WHY:  Fail-closed guard cannot verify commit reachability without enough history (Invariant #3/#6).\n  FIX:  Run git fetch --deepen=200 origin main (or --unshallow); only replace it if missing on full history.\n", 249)) :
+          (sys_write(2, " has invalid/unreachable evidence_sha=", 38) + sys_write(2, rbuf + soff, slen) + sys_write(2, "\n  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6).\n  FIX:  Replace it with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit}).\n", 234)) in
+        1 + ((w0 + w1 + w2) & 0)
+      )
+    )
+  );
+
+/// Check target_path existence using O_NOFOLLOW (tolerating -ELOOP symlink existence).
+effect(mmap, fs_ro, write, close) fn ga_rm_check_target(rbuf:int, toff:int, tlen:int, idoff:int, idlen:int, tmp:int) -> int =
+  tlen >= 510 ? (
+    let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+    let w1 = sys_write(2, rbuf + idoff, idlen) in
+    let w2 = sys_write(2, " target_path exceeds 510 bytes\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Shorten target_path or prefix planned paths with FUTURE:.\n", 194) in
+    1 + ((w0 + w1 + w2) & 0)
+  ) : (
+    let tp = tmp + 256 in
+    let u0 = ga_memcpy(tp, rbuf + toff, tlen) + ga_sb(tp, tlen, 0) in
+    let fd = sys_openat(0 - 100, tp + (u0 & 0), 131072, 0) in
+    (fd >= 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) :
+    (fd == (0 - 40)) ? 0 : (
+      let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+      let w1 = sys_write(2, rbuf + idoff, idlen) in
+      let w2 = sys_write(2, " references missing target_path=", 32) in
+      let w3 = sys_write(2, tp, tlen) in
+      let w4 = sys_write(2, "\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Point target_path to an existing repo path or prefix planned paths with FUTURE:.\n", 187) in
+      1 + ((w0 + w1 + w2 + w3 + w4) & 0)
+    )
+  );
+
+/// Process one line of evolution/atlas-roadmap.tsv.
+effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_line_step(st:int, i:int, rbuf:int) -> int =
+  (ga_get64(st, 80) == 1 || ga_get64(st, 136) == 1) ? st : (
+    let pos = ga_get64(st, 0) in let rlen = ga_get64(st, 8) in
+    pos >= rlen ? (let u = ga_put64(st, 136, 1) in st + (u & 0)) : (
+      let tmp = ga_get64(st, 120) in
+      let nr = ga_get64(st, 24) + 1 in
+      let es = tmp + 2240 in
+      let ue = ga_put64(es, 0, pos) + ga_put64(es, 8, rlen) + ga_put64(es, 16, 0) + ga_put64(es, 24, rlen) in
+      let er = iterate(ga_rm_eol_step, rlen - pos + 1, es + (ue & 0), rbuf) in
+      let eol = ga_get64(er, 24) in
+      let raw_len = eol - pos in
+      let lend = (raw_len > 0 && ga_ub(rbuf, eol - 1) == 13) ? (eol - 1) : eol in
+      let llen = lend - pos in
+      let adv = ga_put64(st, 0, eol < rlen ? (eol + 1) : rlen) + ga_put64(st, 24, nr) in
+      let cs = tmp + 1600 in let cl = tmp + 1728 in
+      let sp = tmp + 2176 in
+      let us = ga_put64(sp, 0, pos) + ga_put64(sp, 8, lend) + ga_put64(sp, 16, 0) +
+               ga_put64(sp, 24, cs) + ga_put64(sp, 32, cl) + ga_put64(sp, 40, pos) in
+      let sr = llen > 0 ? iterate(ga_rm_split_step, llen, sp + (us & 0), rbuf) : sp in
+      let nf0 = ga_get64(sr, 16) in
+      let cstart = ga_get64(sr, 40) in
+      let uf = nf0 < 12 ? (ga_put64(cs, nf0 * 8, cstart) + ga_put64(cl, nf0 * 8, lend - cstart)) : 0 in
+      let nf = nf0 + 1 in
+      let hdr = ga_get64(st, 128) in
+      hdr == 0 ? (
+        let uh = ga_put64(st, 128, 1) in
+        let ok = (nf == 10 &&
+          ((ga_get64(cl, 0)) == 4 && ga_ub(rbuf, (ga_get64(cs, 0)) + 0) == 35 && ga_ub(rbuf, (ga_get64(cs, 0)) + 1) == 32 && ga_ub(rbuf, (ga_get64(cs, 0)) + 2) == 105 && ga_ub(rbuf, (ga_get64(cs, 0)) + 3) == 100) &&
+          ((ga_get64(cl, 48)) == 12 && ga_ub(rbuf, (ga_get64(cs, 48)) + 0) == 101 && ga_ub(rbuf, (ga_get64(cs, 48)) + 1) == 118 && ga_ub(rbuf, (ga_get64(cs, 48)) + 2) == 105 && ga_ub(rbuf, (ga_get64(cs, 48)) + 3) == 100 && ga_ub(rbuf, (ga_get64(cs, 48)) + 4) == 101 && ga_ub(rbuf, (ga_get64(cs, 48)) + 5) == 110 && ga_ub(rbuf, (ga_get64(cs, 48)) + 6) == 99 && ga_ub(rbuf, (ga_get64(cs, 48)) + 7) == 101 && ga_ub(rbuf, (ga_get64(cs, 48)) + 8) == 95 && ga_ub(rbuf, (ga_get64(cs, 48)) + 9) == 115 && ga_ub(rbuf, (ga_get64(cs, 48)) + 10) == 104 && ga_ub(rbuf, (ga_get64(cs, 48)) + 11) == 97) &&
+          ((ga_get64(cl, 56)) == 10 && ga_ub(rbuf, (ga_get64(cs, 56)) + 0) == 118 && ga_ub(rbuf, (ga_get64(cs, 56)) + 1) == 101 && ga_ub(rbuf, (ga_get64(cs, 56)) + 2) == 114 && ga_ub(rbuf, (ga_get64(cs, 56)) + 3) == 105 && ga_ub(rbuf, (ga_get64(cs, 56)) + 4) == 102 && ga_ub(rbuf, (ga_get64(cs, 56)) + 5) == 121 && ga_ub(rbuf, (ga_get64(cs, 56)) + 6) == 95 && ga_ub(rbuf, (ga_get64(cs, 56)) + 7) == 114 && ga_ub(rbuf, (ga_get64(cs, 56)) + 8) == 101 && ga_ub(rbuf, (ga_get64(cs, 56)) + 9) == 102) &&
+          ((ga_get64(cl, 72)) == 10 && ga_ub(rbuf, (ga_get64(cs, 72)) + 0) == 111 && ga_ub(rbuf, (ga_get64(cs, 72)) + 1) == 119 && ga_ub(rbuf, (ga_get64(cs, 72)) + 2) == 110 && ga_ub(rbuf, (ga_get64(cs, 72)) + 3) == 101 && ga_ub(rbuf, (ga_get64(cs, 72)) + 4) == 114 && ga_ub(rbuf, (ga_get64(cs, 72)) + 5) == 95 && ga_ub(rbuf, (ga_get64(cs, 72)) + 6) == 108 && ga_ub(rbuf, (ga_get64(cs, 72)) + 7) == 111 && ga_ub(rbuf, (ga_get64(cs, 72)) + 8) == 99 && ga_ub(rbuf, (ga_get64(cs, 72)) + 9) == 107)) ? 1 : 0 in
+        ok == 1 ? (st + ((adv + uf + uh) & 0)) : (
+          let er0 = ga_rm_err_hdr() in
+          let uerr = ga_put64(st, 80, 1) in
+          st + ((adv + uf + uh + er0 + uerr) & 0)
+        )
+      ) : (
+        let bs = tmp + 2304 in
+        let ub = ga_put64(bs, 0, pos) + ga_put64(bs, 8, 1) in
+        let br = llen > 0 ? iterate(ga_rm_blank_step, llen, bs + (ub & 0), rbuf) : bs in
+        ga_get64(br, 8) == 1 ? (st + ((adv + uf) & 0)) : (
+          let ur = ga_put64(st, 72, ga_get64(st, 72) + 1) in
+          nf != 10 ? (
+            let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Row ", 43) in
+            let l0 = tmp + 2368 in let ul = ga_put64(l0, 0, 0) in
+            let fa = ga_rm_app_u(tmp + 2400, l0, 32, nr, tmp) in
+            let w1 = sys_write(2, tmp + 2400, ga_get64(l0, 0)) in
+            let w2 = sys_write(2, " has ", 5) in
+            let ul2 = ga_put64(l0, 0, 0) in
+            let fa2 = ga_rm_app_u(tmp + 2400, l0, 32, nf, tmp) in
+            let w3 = sys_write(2, tmp + 2400, ga_get64(l0, 0)) in
+            let w4 = sys_write(2, " columns (expected 10)", 22) in
+            let ft = ga_rm_fail_tail() in
+            let uerr = ga_put64(st, 80, 1) in
+            st + ((adv + uf + ur + w0 + ul + fa + w1 + w2 + ul2 + fa2 + w3 + w4 + ft + uerr) & 0)
+          ) : (
+            let idoff = ga_get64(cs, 0) in let idlen = ga_get64(cl, 0) in
+            let stoff = ga_get64(cs, 8) in let stlen = ga_get64(cl, 8) in
+            let tpoff = ga_get64(cs, 16) in let tplen = ga_get64(cl, 16) in
+            let shoff = ga_get64(cs, 48) in let shlen = ga_get64(cl, 48) in
+            let vroff = ga_get64(cs, 56) in let vrlen = ga_get64(cl, 56) in
+            let seen = ga_get64(st, 112) in let scnt = ga_get64(st, 88) in
+            let ss = tmp + 2464 in
+            let uss = ga_put64(ss, 0, seen) + ga_put64(ss, 8, idoff) + ga_put64(ss, 16, idlen) +
+                      ga_put64(ss, 24, tmp + 1920) + ga_put64(ss, 32, 0) in
+            let ssr = scnt > 0 ? iterate(ga_rm_seen_step, scnt, ss + (uss & 0), rbuf) : ss in
+            ga_get64(ssr, 32) == 1 ? (
+              let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Duplicate roadmap id: ", 61) in
+              let w1 = sys_write(2, rbuf + idoff, idlen) in
+              let ft = ga_rm_fail_tail() in
+              let uerr = ga_put64(st, 80, 1) in
+              st + ((adv + uf + ur + w0 + w1 + ft + uerr) & 0)
+            ) : (
+              let useen = scnt < 2048 ? (ga_put64(seen, scnt * 16, idoff) + ga_put64(seen, scnt * 16 + 8, idlen) + ga_put64(st, 88, scnt + 1)) : 0 in
+              let is_done = ((stlen) == 4 && ga_ub(rbuf, (stoff) + 0) == 68 && ga_ub(rbuf, (stoff) + 1) == 79 && ga_ub(rbuf, (stoff) + 2) == 78 && ga_ub(rbuf, (stoff) + 3) == 69) ? 1 : 0 in
+              let is_inp  = ((stlen) == 11 && ga_ub(rbuf, (stoff) + 0) == 73 && ga_ub(rbuf, (stoff) + 1) == 78 && ga_ub(rbuf, (stoff) + 2) == 95 && ga_ub(rbuf, (stoff) + 3) == 80 && ga_ub(rbuf, (stoff) + 4) == 82 && ga_ub(rbuf, (stoff) + 5) == 79 && ga_ub(rbuf, (stoff) + 6) == 71 && ga_ub(rbuf, (stoff) + 7) == 82 && ga_ub(rbuf, (stoff) + 8) == 69 && ga_ub(rbuf, (stoff) + 9) == 83 && ga_ub(rbuf, (stoff) + 10) == 83) ? 1 : 0 in
+              let is_rev  = ((stlen) == 6 && ga_ub(rbuf, (stoff) + 0) == 82 && ga_ub(rbuf, (stoff) + 1) == 69 && ga_ub(rbuf, (stoff) + 2) == 86 && ga_ub(rbuf, (stoff) + 3) == 73 && ga_ub(rbuf, (stoff) + 4) == 69 && ga_ub(rbuf, (stoff) + 5) == 87) ? 1 : 0 in
+              let is_blk  = ((stlen) == 7 && ga_ub(rbuf, (stoff) + 0) == 66 && ga_ub(rbuf, (stoff) + 1) == 76 && ga_ub(rbuf, (stoff) + 2) == 79 && ga_ub(rbuf, (stoff) + 3) == 67 && ga_ub(rbuf, (stoff) + 4) == 75 && ga_ub(rbuf, (stoff) + 5) == 69 && ga_ub(rbuf, (stoff) + 6) == 68) ? 1 : 0 in
+              let is_opn  = ((stlen) == 4 && ga_ub(rbuf, (stoff) + 0) == 79 && ga_ub(rbuf, (stoff) + 1) == 80 && ga_ub(rbuf, (stoff) + 2) == 69 && ga_ub(rbuf, (stoff) + 3) == 78) ? 1 : 0 in
+              (is_done + is_inp + is_rev + is_blk + is_opn) == 0 ? (
+                let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid status ", 54) in
+                let w1 = sys_write(2, rbuf + stoff, stlen) in
+                let w2 = sys_write(2, " on row ", 8) in
+                let w3 = sys_write(2, rbuf + idoff, idlen) in
+                let w4 = sys_write(2, " (allowed: DONE|IN_PROGRESS|REVIEW|BLOCKED|OPEN)", 48) in
+                let ft = ga_rm_fail_tail() in
+                let uerr = ga_put64(st, 80, 1) in
+                st + ((adv + uf + ur + useen + w0 + w1 + w2 + w3 + w4 + ft + uerr) & 0)
+              ) : (
+                let uc = (is_done == 1 ? ga_put64(st, 32, ga_get64(st, 32) + 1) : 0) +
+                         (is_inp  == 1 ? ga_put64(st, 40, ga_get64(st, 40) + 1) : 0) +
+                         (is_rev  == 1 ? ga_put64(st, 48, ga_get64(st, 48) + 1) : 0) +
+                         (is_blk  == 1 ? ga_put64(st, 56, ga_get64(st, 56) + 1) : 0) +
+                         (is_opn  == 1 ? ga_put64(st, 64, ga_get64(st, 64) + 1) : 0) in
+                let no_sha = (shlen == 0 || (shlen == 1 && ga_ub(rbuf, shoff) == 45)) ? 1 : 0 in
+                let bad_done_sha = (is_done == 1 && no_sha == 1) ? 1 : 0 in
+                let bad_done_vr = (is_done == 1 && bad_done_sha == 0 && ga_rm_bad_vref(rbuf, vroff, vrlen) == 1) ? 1 : 0 in
+                bad_done_sha == 1 ? (
+                  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage ", 50) in
+                  let w1 = sys_write(2, rbuf + idoff, idlen) in
+                  let w2 = sys_write(2, " missing required evidence_sha", 30) in
+                  let ft = ga_rm_fail_tail() in
+                  let uerr = ga_put64(st, 80, 1) in
+                  st + ((adv + uf + ur + useen + uc + w0 + w1 + w2 + ft + uerr) & 0)
+                ) :
+                bad_done_vr == 1 ? (
+                  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage ", 50) in
+                  let w1 = sys_write(2, rbuf + idoff, idlen) in
+                  let w2 = sys_write(2, " uses generic/empty verify_ref=", 31) in
+                  let w3 = sys_write(2, rbuf + vroff, vrlen) in
+                  let ft = ga_rm_fail_tail() in
+                  let uerr = ga_put64(st, 80, 1) in
+                  st + ((adv + uf + ur + useen + uc + w0 + w1 + w2 + w3 + ft + uerr) & 0)
+                ) : (
+                  let tp_err = (tplen > 0 && ga_rm_is_future(rbuf, tpoff, tplen) == 0) ?
+                    ga_rm_check_target(rbuf, tpoff, tplen, idoff, idlen, tmp) : 0 in
+                  tp_err != 0 ? (let uerr = ga_put64(st, 80, 1) in st + ((adv + uf + ur + useen + uc + uerr) & 0)) : (
+                    let sh_err = no_sha == 0 ? ga_rm_check_sha(rbuf, shoff, shlen, idoff, idlen, tmp) : 0 in
+                    sh_err != 0 ? (let uerr = ga_put64(st, 80, 1) in st + ((adv + uf + ur + useen + uc + uerr) & 0)) :
+                    st + ((adv + uf + ur + useen + uc) & 0)
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Build expected "roadmap: DONE=<d> IN_PROGRESS=<i> REVIEW=<r> BLOCKED=<b> OPEN=<o>" line in dst.
+effect(mmap) fn ga_rm_build_counts(dst:int, lptr:int, cap:int, st:int, tmp:int) -> int =
+  let u0 = ga_put64(lptr, 0, 0) in
+  let u1 = ga_append_b(dst, lptr, cap, 114) + ga_append_b(dst, lptr, cap, 111) + ga_append_b(dst, lptr, cap, 97) + ga_append_b(dst, lptr, cap, 100) + ga_append_b(dst, lptr, cap, 109) + ga_append_b(dst, lptr, cap, 97) + ga_append_b(dst, lptr, cap, 112) + ga_append_b(dst, lptr, cap, 58) + ga_append_b(dst, lptr, cap, 32) + ga_append_b(dst, lptr, cap, 68) + ga_append_b(dst, lptr, cap, 79) + ga_append_b(dst, lptr, cap, 78) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 61) in
+  let u2 = ga_rm_app_u(dst, lptr, cap, ga_get64(st, 32), tmp) in
+  let u3 = ga_append_b(dst, lptr, cap, 32) + ga_append_b(dst, lptr, cap, 73) + ga_append_b(dst, lptr, cap, 78) + ga_append_b(dst, lptr, cap, 95) + ga_append_b(dst, lptr, cap, 80) + ga_append_b(dst, lptr, cap, 82) + ga_append_b(dst, lptr, cap, 79) + ga_append_b(dst, lptr, cap, 71) + ga_append_b(dst, lptr, cap, 82) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 83) + ga_append_b(dst, lptr, cap, 83) + ga_append_b(dst, lptr, cap, 61) in
+  let u4 = ga_rm_app_u(dst, lptr, cap, ga_get64(st, 40), tmp) in
+  let u5 = ga_append_b(dst, lptr, cap, 32) + ga_append_b(dst, lptr, cap, 82) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 86) + ga_append_b(dst, lptr, cap, 73) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 87) + ga_append_b(dst, lptr, cap, 61) in
+  let u6 = ga_rm_app_u(dst, lptr, cap, ga_get64(st, 48), tmp) in
+  let u7 = ga_append_b(dst, lptr, cap, 32) + ga_append_b(dst, lptr, cap, 66) + ga_append_b(dst, lptr, cap, 76) + ga_append_b(dst, lptr, cap, 79) + ga_append_b(dst, lptr, cap, 67) + ga_append_b(dst, lptr, cap, 75) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 68) + ga_append_b(dst, lptr, cap, 61) in
+  let u8 = ga_rm_app_u(dst, lptr, cap, ga_get64(st, 56), tmp) in
+  let u9 = ga_append_b(dst, lptr, cap, 32) + ga_append_b(dst, lptr, cap, 79) + ga_append_b(dst, lptr, cap, 80) + ga_append_b(dst, lptr, cap, 69) + ga_append_b(dst, lptr, cap, 78) + ga_append_b(dst, lptr, cap, 61) in
+  let u10 = ga_rm_app_u(dst, lptr, cap, ga_get64(st, 64), tmp) in
+  (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
+
+/// Fail-closed pure-GS ROADMAP_CONVERGENCE_GUARD verifying schema, IDs, targets, SHAs, and boot parity.
+effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_convergence_guard(ac:int, mem:int) -> int =
+  ac != 2 ? (
+    let w = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: unexpected extra argument(s)\n  WHY:  --roadmap-convergence-guard accepts no additional flags.\n  FIX:  run gs-atlas --roadmap-convergence-guard from repository root.\n", 204) in
+    64 + (w & 0)
+  ) : (
+    let tmp = mem + 307200 in
+    let uinit = ga_rm_init_strs(tmp) in
+    let rfd = sys_openat(0 - 100, tmp + uinit, 131072, 0) in
+    rfd < 0 ? 0 : (
+      let bfd = sys_openat(0 - 100, tmp + 64, 131072, 0) in
+      bfd < 0 ? (let cl = sys_close(rfd) in 0 + (cl & 0)) : (
+        let rbuf = mem + 1048576 in let bbuf = mem + 5242880 in
+        let st = mem + 262144 in let seen = mem + 266240 in
+        let rlen = ga_og_read_all(rfd, rbuf, 4194304, tmp + 2560) in
+        let blen = ga_og_read_all(bfd, bbuf, 1048576, tmp + 2560) in
+        let ust = ga_put64(st, 0, 0) + ga_put64(st, 8, rlen) + ga_put64(st, 16, blen) +
+                  ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) +
+                  ga_put64(st, 48, 0) + ga_put64(st, 56, 0) + ga_put64(st, 64, 0) +
+                  ga_put64(st, 72, 0) + ga_put64(st, 80, 0) + ga_put64(st, 88, 0) +
+                  ga_put64(st, 96, rbuf) + ga_put64(st, 104, bbuf) + ga_put64(st, 112, seen) +
+                  ga_put64(st, 120, tmp) + ga_put64(st, 128, 0) + ga_put64(st, 136, 0) in
+        let sr = iterate(ga_rm_line_step, 4096, st + (ust & 0), rbuf) in
+        ga_get64(sr, 80) == 1 ? 1 : (
+          ga_get64(sr, 128) == 0 ? ga_rm_err_hdr() : (
+            let cbuf = tmp + 1280 in let clp = tmp + 2624 in
+            let ub = ga_rm_build_counts(cbuf, clp, 240, sr, tmp) in
+            let clen = ga_get64(clp, 0) in
+            let found = blen > 0 ? (ga_og_find(bbuf, blen, cbuf, clen, tmp + 2688) >= 0 ? 1 : 0) : 0 in
+            found == 0 ? (
+              let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Boot counter drift in evolution/atlas-boot.txt (expected ", 96) in
+              let w1 = sys_write(2, cbuf, clen) in
+              let w2 = sys_write(2, ")\n  WHY:  Honest separate counters must match evolution/atlas-roadmap.tsv exactly (Invariant #2/#6).\n  FIX:  Update the snapshot line in evolution/atlas-boot.txt to match.\n", 172) in
+              1 + ((ub + w0 + w1 + w2) & 0)
+            ) : (
+              let obuf = tmp + 2752 in let olp = tmp + 2624 in
+              let uo0 = ga_put64(olp, 0, 0) in
+              let uo1 = ga_append_b(obuf, olp, 256, 82) + ga_append_b(obuf, olp, 256, 79) + ga_append_b(obuf, olp, 256, 65) + ga_append_b(obuf, olp, 256, 68) + ga_append_b(obuf, olp, 256, 77) + ga_append_b(obuf, olp, 256, 65) + ga_append_b(obuf, olp, 256, 80) + ga_append_b(obuf, olp, 256, 95) + ga_append_b(obuf, olp, 256, 67) + ga_append_b(obuf, olp, 256, 79) + ga_append_b(obuf, olp, 256, 78) + ga_append_b(obuf, olp, 256, 86) + ga_append_b(obuf, olp, 256, 69) + ga_append_b(obuf, olp, 256, 82) + ga_append_b(obuf, olp, 256, 71) + ga_append_b(obuf, olp, 256, 69) + ga_append_b(obuf, olp, 256, 78) + ga_append_b(obuf, olp, 256, 67) + ga_append_b(obuf, olp, 256, 69) + ga_append_b(obuf, olp, 256, 95) + ga_append_b(obuf, olp, 256, 71) + ga_append_b(obuf, olp, 256, 85) + ga_append_b(obuf, olp, 256, 65) + ga_append_b(obuf, olp, 256, 82) + ga_append_b(obuf, olp, 256, 68) + ga_append_b(obuf, olp, 256, 61) + ga_append_b(obuf, olp, 256, 80) + ga_append_b(obuf, olp, 256, 65) + ga_append_b(obuf, olp, 256, 83) + ga_append_b(obuf, olp, 256, 83) + ga_append_b(obuf, olp, 256, 32) + ga_append_b(obuf, olp, 256, 114) + ga_append_b(obuf, olp, 256, 111) + ga_append_b(obuf, olp, 256, 119) + ga_append_b(obuf, olp, 256, 115) + ga_append_b(obuf, olp, 256, 61) in
+              let uo2 = ga_rm_app_u(obuf, olp, 256, ga_get64(sr, 72), tmp) in
+              let uo3 = ga_append_b(obuf, olp, 256, 32) in
+              let uo4 = ga_append(obuf, olp, 256, cbuf, clen) in
+              let uo5 = ga_append_b(obuf, olp, 256, 10) in
+              let w0 = sys_write(1, obuf, ga_get64(olp, 0)) in
+              0 + ((ub + uo0 + uo1 + uo2 + uo3 + uo4 + uo5 + w0) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(134217728) in let buf = mem + 4096 in
@@ -2948,5 +3339,6 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     cmd == 7 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 6), 131072, 0), buf, 524000) :
     cmd == 8 ? (let ua = ga_parse_gc_args(ac, mem) in ga_do_sync_mode(mem + (ua & 0), 1)) :
     cmd == 9 ? ga_check_orphan_guard(ac, mem) :
-    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]|--check-orphan <path.gs>}\n", 146) in 2 + (w & 0)) in
+    cmd == 10 ? ga_roadmap_convergence_guard(ac, mem) :
+    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]|--check-orphan <path.gs>|--roadmap-convergence-guard}\n", 174) in 2 + (w & 0)) in
   sys_exit(rc);
