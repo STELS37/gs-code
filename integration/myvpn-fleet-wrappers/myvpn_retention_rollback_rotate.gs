@@ -31,8 +31,6 @@ effect(mmap) fn rr_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn rr_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Writes a little-endian 64-bit constant (0 <= v < 2^63) into buffer p at offset i.
 effect(mmap) fn rr_s64(p:int, i:int, v:int) -> int = let _w = buf_set_u64(p, i, v) in (_w & 0);
-/// Helper function rr_r64 handling r64.
-effect(mmap) fn rr_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Helper function rr_u32 handling u32.
 effect(mmap) fn rr_u32(p:int, o:int) -> int =
   rr_ub(p, o) | (rr_ub(p, o + 1) << 8) | (rr_ub(p, o + 2) << 16) | (rr_ub(p, o + 3) << 24);
@@ -103,8 +101,8 @@ effect(write,mmap) fn say_fail(fd:int) -> int = let b = rr_mmap(64) in let _ = s
 
 /// Execute one iteration step for eq.
 effect(mmap) fn rr_eq_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 16) != 0 ? ctx :
-  (rr_ub(rr_r64(ctx, 0), i) != rr_ub(rr_r64(ctx, 8), i) ?
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (rr_ub(buf_u64(ctx, 0), i) != rr_ub(buf_u64(ctx, 8), i) ?
      (let _ = rr_w64(ctx, 16, 1) in ctx) : ctx);
 
 /// Compare or query streq.
@@ -112,23 +110,23 @@ effect(mmap) fn rr_streq(a:int, b:int, n:int) -> int =
   let c = rr_mmap(32) in
   let _ = (rr_w64(c, 0, a) + rr_w64(c, 8, b) + rr_w64(c, 16, 0)) & 0 in
   let c1 = iterate(rr_eq_step, n, c) in
-  (rr_r64(c1, 16) == 0 && rr_ub(a, n) == 0) ? 1 : 0;
+  (buf_u64(c1, 16) == 0 && rr_ub(a, n) == 0) ? 1 : 0;
 
 /// Execute one iteration step for len.
 effect(mmap) fn rr_len_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 8) >= 0 ? ctx :
-  (rr_ub(rr_r64(ctx, 0), i) == 0 ? (let _ = rr_w64(ctx, 8, i) in ctx) : ctx);
+  buf_u64(ctx, 8) >= 0 ? ctx :
+  (rr_ub(buf_u64(ctx, 0), i) == 0 ? (let _ = rr_w64(ctx, 8, i) in ctx) : ctx);
 
 /// Helper function rr_strlen handling strlen.
 effect(mmap) fn rr_strlen(s:int, maxn:int) -> int =
   let c = rr_mmap(16) in
   let _ = (rr_w64(c, 0, s) + rr_w64(c, 8, 0 - 1)) & 0 in
   let c1 = iterate(rr_len_step, maxn, c) in
-  rr_r64(c1, 8);
+  buf_u64(c1, 8);
 
 /// Execute one iteration step for cp.
 effect(mmap) fn rr_cp_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(rr_r64(ctx, 0), rr_r64(ctx, 16) + i, rr_ub(rr_r64(ctx, 8), i)) in ctx;
+  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 16) + i, rr_ub(buf_u64(ctx, 8), i)) in ctx;
 
 /// Helper function rr_copy handling copy.
 effect(mmap) fn rr_copy(dst:int, off:int, src:int, n:int) -> int =
@@ -152,7 +150,7 @@ effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:
    let r = rr_fstat(fd, st) in
    r != 0 ? (let _ = rr_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in
-    let sz = rr_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _ = rr_close(fd) in 0 - 1) :
     (let n = rr_read(fd, buf, sz) in let _ = rr_close(fd) in n == sz ? n : (0 - 1))));
 
@@ -211,7 +209,7 @@ effect(fstat) fn mr_lstat(p:int, st:int) -> int = sys_lstat(p, st);
 effect(read) fn mr_getdents64(fd:int, b:int, n:int) -> int = sys_getdents64(fd, b, n);
 /// Helper function mr_now_sec handling mr now sec.
 effect(clock_gettime, mmap) fn mr_now_sec() -> int =
-  let ts = rr_mmap(32) in let r = sys_clock_gettime(0, ts) in r == 0 ? rr_r64(ts, 0) : 0;
+  let ts = rr_mmap(32) in let r = sys_clock_gettime(0, ts) in r == 0 ? buf_u64(ts, 0) : 0;
 /// Helper function ms_flag_ret handling ms flag ret.
 effect(mmap) fn ms_flag_ret(p:int) -> int = (rr_s64(p, 0, 3273677633290579245) + rr_s64(p, 8, 8386654023577793121) + rr_s64(p, 16, 7598819853304427053) + rr_sb(p,24,111) + rr_sb(p,25,110) + rr_sb(p,26,0)) & 0;
 /// Helper function ms_flag_ret_len handling ms flag ret len.
@@ -480,49 +478,49 @@ fn mr_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 fn mr_low(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Execute one iteration step for mr eq.
 effect(mmap) fn mr_eq_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 32) != 0 ? ctx :
-  (rr_ub(rr_r64(ctx, 0), rr_r64(ctx, 8) + i) != rr_ub(rr_r64(ctx, 16), rr_r64(ctx, 24) + i) ? (let _ = rr_w64(ctx, 32, 1) in ctx) : ctx);
+  buf_u64(ctx, 32) != 0 ? ctx :
+  (rr_ub(buf_u64(ctx, 0), buf_u64(ctx, 8) + i) != rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i) ? (let _ = rr_w64(ctx, 32, 1) in ctx) : ctx);
 /// Compare or query mr eq pre.
 effect(mmap) fn mr_eq_pre(ctx:int, a:int, aoff:int, b:int, boff:int, n:int) -> int =
   let _ = (rr_w64(ctx, 0, a) + rr_w64(ctx, 8, aoff) + rr_w64(ctx, 16, b) + rr_w64(ctx, 24, boff) + rr_w64(ctx, 32, 0)) & 0 in
-  let c1 = iterate(mr_eq_step, n, ctx) in rr_r64(c1, 32) == 0 ? 1 : 0;
+  let c1 = iterate(mr_eq_step, n, ctx) in buf_u64(c1, 32) == 0 ? 1 : 0;
 /// Compare or query mr eq.
 effect(mmap) fn mr_eq(a:int, aoff:int, b:int, boff:int, n:int) -> int =
   let ctx = rr_mmap(48) in mr_eq_pre(ctx, a, aoff, b, boff, n);
 /// Execute one iteration step for mr find.
 effect(mmap) fn mr_find_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 32) >= 0 ? ctx :
-  (let pos = rr_r64(ctx, 40) + i in let hay = rr_r64(ctx, 0) in
-   rr_ub(hay, pos) != rr_r64(ctx, 56) ? ctx :
-   (mr_eq_pre(rr_r64(ctx, 48), hay, pos, rr_r64(ctx, 16), 0, rr_r64(ctx, 24)) == 1 ? (let _ = rr_w64(ctx, 32, pos) in ctx) : ctx));
+  buf_u64(ctx, 32) >= 0 ? ctx :
+  (let pos = buf_u64(ctx, 40) + i in let hay = buf_u64(ctx, 0) in
+   rr_ub(hay, pos) != buf_u64(ctx, 56) ? ctx :
+   (mr_eq_pre(buf_u64(ctx, 48), hay, pos, buf_u64(ctx, 16), 0, buf_u64(ctx, 24)) == 1 ? (let _ = rr_w64(ctx, 32, pos) in ctx) : ctx));
 /// Compare or query mr find pre.
 effect(mmap) fn mr_find_pre(hay:int, hlen:int, start:int, needle:int, nlen:int, fctx:int, eqc:int) -> int =
   (nlen <= 0 || start < 0 || start + nlen > hlen) ? (0 - 1) :
   (let limit = hlen - nlen - start + 1 in
    let _ = (rr_w64(fctx, 0, hay) + rr_w64(fctx, 8, hlen) + rr_w64(fctx, 16, needle) + rr_w64(fctx, 24, nlen) + rr_w64(fctx, 32, 0 - 1) + rr_w64(fctx, 40, start) + rr_w64(fctx, 48, eqc) + rr_w64(fctx, 56, rr_ub(needle, 0))) & 0 in
-   let c1 = iterate(mr_find_step, limit, fctx) in rr_r64(c1, 32));
+   let c1 = iterate(mr_find_step, limit, fctx) in buf_u64(c1, 32));
 /// Compare or query mr find.
 effect(mmap) fn mr_find(hay:int, hlen:int, start:int, needle:int, nlen:int) -> int =
   let fctx = rr_mmap(64) in let eqc = rr_mmap(48) in mr_find_pre(hay, hlen, start, needle, nlen, fctx, eqc);
 /// Execute one iteration step for mr dec rev.
 effect(mmap) fn mr_dec_rev_step(ctx:int, i:int) -> int =
-  let v = rr_r64(ctx, 16) in (v == 0 && i > 0) ? ctx :
-  (let d = v - (v / 10) * 10 in let ln = rr_r64(ctx, 32) in
-   let _ = rr_sb(rr_r64(ctx, 24), ln, 48 + d) in let _1 = rr_w64(ctx, 32, ln + 1) in let _2 = rr_w64(ctx, 16, v / 10) in ctx);
+  let v = buf_u64(ctx, 16) in (v == 0 && i > 0) ? ctx :
+  (let d = v - (v / 10) * 10 in let ln = buf_u64(ctx, 32) in
+   let _ = rr_sb(buf_u64(ctx, 24), ln, 48 + d) in let _1 = rr_w64(ctx, 32, ln + 1) in let _2 = rr_w64(ctx, 16, v / 10) in ctx);
 /// Execute one iteration step for mr dec fwd.
 effect(mmap) fn mr_dec_fwd_step(ctx:int, i:int) -> int =
-  let ln = rr_r64(ctx, 32) in i >= ln ? ctx :
-  (let _ = rr_sb(rr_r64(ctx, 0), rr_r64(ctx, 8) + i, rr_ub(rr_r64(ctx, 24), ln - 1 - i)) in ctx);
+  let ln = buf_u64(ctx, 32) in i >= ln ? ctx :
+  (let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 24), ln - 1 - i)) in ctx);
 /// Write or encode mr put dec.
 effect(mmap) fn mr_put_dec(buf:int, off:int, val:int) -> int =
   let v = val < 0 ? 0 : val in let tmp = rr_mmap(32) in let c = rr_mmap(48) in
   let _ = (rr_w64(c, 0, buf) + rr_w64(c, 8, off) + rr_w64(c, 16, v) + rr_w64(c, 24, tmp) + rr_w64(c, 32, 0)) & 0 in
-  let c1 = iterate(mr_dec_rev_step, 20, c) in let c2 = iterate(mr_dec_fwd_step, rr_r64(c1, 32), c1) in off + rr_r64(c2, 32);
+  let c1 = iterate(mr_dec_rev_step, 20, c) in let c2 = iterate(mr_dec_fwd_step, buf_u64(c1, 32), c1) in off + buf_u64(c2, 32);
 /// Write or encode mr put bytes.
 effect(mmap) fn mr_put_bytes(buf:int, off:int, src:int, n:int) -> int = let _ = rr_copy(buf, off, src, n) in off + n;
 /// Execute one iteration step for mr cp low.
 effect(mmap) fn mr_cp_low_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(rr_r64(ctx, 0), rr_r64(ctx, 8) + i, mr_low(rr_ub(rr_r64(ctx, 16), rr_r64(ctx, 24) + i))) in ctx;
+  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, mr_low(rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i))) in ctx;
 /// Helper function mr_copy_low handling mr copy low.
 effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int) -> int =
   let _ = (rr_w64(lc, 0, dst) + rr_w64(lc, 8, doff) + rr_w64(lc, 16, src) + rr_w64(lc, 24, soff)) & 0 in
@@ -532,7 +530,7 @@ effect(openat, fstat, read, close, mmap) fn mr_read_file(path:int, buf:int, maxn
   let fd = rr_openat(0 - 100, path, 131072, 0) in fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in let r = rr_fstat(fd, st) in
    r != 0 ? (let _ = rr_close(fd) in 0 - 1) :
-   (let mode = rr_u32(st, 24) in let sz = rr_r64(st, 48) in
+   (let mode = rr_u32(st, 24) in let sz = buf_u64(st, 48) in
     (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _ = rr_close(fd) in 0 - 1) :
     (sz == 0 ? (let _ = rr_close(fd) in 0) : (let n = rr_read(fd, buf, sz) in let _ = rr_close(fd) in n == sz ? n : (0 - 1)))));
 /// Write or encode mr set new.
@@ -541,21 +539,21 @@ effect(mmap) fn mr_set_new(cap:int) -> int =
   let _ = (rr_w64(hdr, 0, data) + rr_w64(hdr, 8, 0) + rr_w64(hdr, 16, cap) + rr_w64(hdr, 24, eqc)) & 0 in hdr;
 /// Execute one iteration step for mr set has.
 effect(mmap) fn mr_set_has_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 32) != 0 ? ctx :
-  (let hdr = rr_r64(ctx, 0) in let data = rr_r64(hdr, 0) in let eqc = rr_r64(hdr, 24) in
-   let eoff = i * 160 in let nlen = rr_r64(ctx, 24) in
+  buf_u64(ctx, 32) != 0 ? ctx :
+  (let hdr = buf_u64(ctx, 0) in let data = buf_u64(hdr, 0) in let eqc = buf_u64(hdr, 24) in
+   let eoff = i * 160 in let nlen = buf_u64(ctx, 24) in
    rr_ub(data, eoff + nlen) != 0 ? ctx :
-   (rr_ub(data, eoff) != rr_ub(rr_r64(ctx, 8), rr_r64(ctx, 16)) ? ctx :
-    (mr_eq_pre(eqc, data, eoff, rr_r64(ctx, 8), rr_r64(ctx, 16), nlen) == 1 ? (let _ = rr_w64(ctx, 32, 1) in ctx) : ctx)));
+   (rr_ub(data, eoff) != rr_ub(buf_u64(ctx, 8), buf_u64(ctx, 16)) ? ctx :
+    (mr_eq_pre(eqc, data, eoff, buf_u64(ctx, 8), buf_u64(ctx, 16), nlen) == 1 ? (let _ = rr_w64(ctx, 32, 1) in ctx) : ctx)));
 /// Write or encode mr set has pre.
 effect(mmap) fn mr_set_has_pre(hdr:int, name:int, noff:int, nlen:int, sctx:int) -> int =
   (nlen <= 0 || nlen >= 159) ? 0 :
-  (let cnt = rr_r64(hdr, 8) in cnt <= 0 ? 0 :
+  (let cnt = buf_u64(hdr, 8) in cnt <= 0 ? 0 :
    (let _ = (rr_w64(sctx, 0, hdr) + rr_w64(sctx, 8, name) + rr_w64(sctx, 16, noff) + rr_w64(sctx, 24, nlen) + rr_w64(sctx, 32, 0)) & 0 in
-    let c1 = iterate(mr_set_has_step, cnt, sctx) in rr_r64(c1, 32)));
+    let c1 = iterate(mr_set_has_step, cnt, sctx) in buf_u64(c1, 32)));
 /// Execute one iteration step for mr cp off.
 effect(mmap) fn mr_cp_off_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(rr_r64(ctx, 0), rr_r64(ctx, 8) + i, rr_ub(rr_r64(ctx, 16), rr_r64(ctx, 24) + i)) in ctx;
+  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i)) in ctx;
 /// Helper function mr_copy_off_pre handling mr copy off pre.
 effect(mmap) fn mr_copy_off_pre(dst:int, doff:int, src:int, soff:int, n:int, cctx:int) -> int =
   let _ = (rr_w64(cctx, 0, dst) + rr_w64(cctx, 8, doff) + rr_w64(cctx, 16, src) + rr_w64(cctx, 24, soff)) & 0 in
@@ -564,8 +562,8 @@ effect(mmap) fn mr_copy_off_pre(dst:int, doff:int, src:int, soff:int, n:int, cct
 effect(mmap) fn mr_set_add_pre(hdr:int, name:int, noff:int, nlen:int, sctx:int, cctx:int) -> int =
   (nlen <= 0 || nlen >= 159) ? 0 :
   (mr_set_has_pre(hdr, name, noff, nlen, sctx) == 1 ? 0 :
-   (let cnt = rr_r64(hdr, 8) in let cap = rr_r64(hdr, 16) in cnt >= cap ? 0 :
-    (let data = rr_r64(hdr, 0) in let eoff = cnt * 160 in
+   (let cnt = buf_u64(hdr, 8) in let cap = buf_u64(hdr, 16) in cnt >= cap ? 0 :
+    (let data = buf_u64(hdr, 0) in let eoff = cnt * 160 in
      let _ = mr_copy_off_pre(data, eoff, name, noff, nlen, cctx) in
      let _1 = rr_sb(data, eoff + nlen, 0) in let _2 = rr_w64(hdr, 8, cnt + 1) in 1)));
 /// Write or encode mr set add.
@@ -576,45 +574,45 @@ effect(mmap) fn mr_set_has(hdr:int, name:int, nlen:int) -> int =
   let sctx = rr_mmap(48) in mr_set_has_pre(hdr, name, 0, nlen, sctx);
 /// Execute one iteration step for mr last slash.
 effect(mmap) fn mr_last_slash_step(ctx:int, i:int) -> int =
-  let pos = rr_r64(ctx, 8) + i in rr_ub(rr_r64(ctx, 0), pos) == 47 ? (let _ = rr_w64(ctx, 16, pos) in ctx) : ctx;
+  let pos = buf_u64(ctx, 8) + i in rr_ub(buf_u64(ctx, 0), pos) == 47 ? (let _ = rr_w64(ctx, 16, pos) in ctx) : ctx;
 /// Helper function mr_add_basename_pre handling mr add basename pre.
 effect(mmap) fn mr_add_basename_pre(hdr:int, buf:int, start:int, endp:int, bctx:int, sctx:int, cctx:int) -> int =
   endp <= start ? 0 :
   (let _ = (rr_w64(bctx, 0, buf) + rr_w64(bctx, 8, start) + rr_w64(bctx, 16, 0 - 1)) & 0 in
-   let c1 = iterate(mr_last_slash_step, endp - start, bctx) in let ls = rr_r64(c1, 16) in
+   let c1 = iterate(mr_last_slash_step, endp - start, bctx) in let ls = buf_u64(c1, 16) in
    let bs = ls >= 0 ? (ls + 1) : start in let blen = endp - bs in
    blen > 0 && blen < 159 ? mr_set_add_pre(hdr, buf, bs, blen, sctx, cctx) : 0);
 /// Execute one iteration step for mr skip ws.
 effect(mmap) fn mr_skip_ws_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 16) != 0 ? ctx :
-  (let p = rr_r64(ctx, 8) in mr_is_ws(rr_ub(rr_r64(ctx, 0), p)) == 1 ? (let _ = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 16, 1) in ctx));
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (let p = buf_u64(ctx, 8) in mr_is_ws(rr_ub(buf_u64(ctx, 0), p)) == 1 ? (let _ = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 16, 1) in ctx));
 /// Helper function mr_skip_ws_pre handling mr skip ws pre.
 effect(mmap) fn mr_skip_ws_pre(buf:int, pos:int, sz:int, wctx:int) -> int =
   pos >= sz ? sz :
   (let _ = (rr_w64(wctx, 0, buf) + rr_w64(wctx, 8, pos) + rr_w64(wctx, 16, 0)) & 0 in
-   let maxn = (sz - pos) < 64 ? (sz - pos) : 64 in let c1 = iterate(mr_skip_ws_step, maxn, wctx) in rr_r64(c1, 8));
+   let maxn = (sz - pos) < 64 ? (sz - pos) : 64 in let c1 = iterate(mr_skip_ws_step, maxn, wctx) in buf_u64(c1, 8));
 /// Execute one iteration step for mr parse int.
 effect(mmap) fn mr_parse_int_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 24) != 0 ? ctx :
-  (let p = rr_r64(ctx, 8) in let ch = rr_ub(rr_r64(ctx, 0), p) in
-   mr_is_dig(ch) == 1 ? (let _ = rr_w64(ctx, 16, rr_r64(ctx, 16) * 10 + (ch - 48)) in let _1 = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 24, 1) in ctx));
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let p = buf_u64(ctx, 8) in let ch = rr_ub(buf_u64(ctx, 0), p) in
+   mr_is_dig(ch) == 1 ? (let _ = rr_w64(ctx, 16, buf_u64(ctx, 16) * 10 + (ch - 48)) in let _1 = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 24, 1) in ctx));
 /// Read or parse mr parse int pre.
 effect(mmap) fn mr_parse_int_pre(buf:int, pos:int, sz:int, wctx:int) -> int =
   let p = mr_skip_ws_pre(buf, pos, sz, wctx) in p >= sz ? (0 - 1) :
   (mr_is_dig(rr_ub(buf, p)) == 0 ? (0 - 1) :
    (let maxn = (sz - p) < 20 ? (sz - p) : 20 in
     let _ = (rr_w64(wctx, 0, buf) + rr_w64(wctx, 8, p) + rr_w64(wctx, 16, 0) + rr_w64(wctx, 24, 0)) & 0 in
-    let c1 = iterate(mr_parse_int_step, maxn, wctx) in rr_r64(c1, 16)));
+    let c1 = iterate(mr_parse_int_step, maxn, wctx) in buf_u64(c1, 16)));
 /// Execute one iteration step for mr find quote.
 effect(mmap) fn mr_find_quote_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 16) >= 0 ? ctx :
-  (let p = rr_r64(ctx, 8) + i in rr_ub(rr_r64(ctx, 0), p) == 34 ? (let _ = rr_w64(ctx, 16, p) in ctx) : ctx);
+  buf_u64(ctx, 16) >= 0 ? ctx :
+  (let p = buf_u64(ctx, 8) + i in rr_ub(buf_u64(ctx, 0), p) == 34 ? (let _ = rr_w64(ctx, 16, p) in ctx) : ctx);
 /// Compare or query mr find quote pre.
 effect(mmap) fn mr_find_quote_pre(buf:int, pos:int, sz:int, maxn:int, qctx:int) -> int =
   pos >= sz ? (0 - 1) :
   (let lim = (sz - pos) < maxn ? (sz - pos) : maxn in
    let _ = (rr_w64(qctx, 0, buf) + rr_w64(qctx, 8, pos) + rr_w64(qctx, 16, 0 - 1)) & 0 in
-   let c1 = iterate(mr_find_quote_step, lim, qctx) in rr_r64(c1, 16));
+   let c1 = iterate(mr_find_quote_step, lim, qctx) in buf_u64(c1, 16));
 /// Read or parse mr parse json str after key.
 effect(mmap) fn mr_parse_json_str_after_key(buf:int, sz:int, after_key:int, wctx:int, out:int) -> int =
   let p0 = mr_skip_ws_pre(buf, after_key, sz, wctx) in (p0 >= sz || rr_ub(buf, p0) != 58) ? 0 :
@@ -623,18 +621,18 @@ effect(mmap) fn mr_parse_json_str_after_key(buf:int, sz:int, after_key:int, wctx
     (let _ = (rr_w64(out, 0, p1 + 1) + rr_w64(out, 8, qend)) & 0 in 1)));
 /// Execute one iteration step for mr hex64.
 effect(mmap) fn mr_hex64_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 16) != 0 ? ctx :
-  (mr_is_hex(rr_ub(rr_r64(ctx, 0), rr_r64(ctx, 8) + i)) == 0 ? (let _ = rr_w64(ctx, 16, 1) in ctx) : ctx);
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (mr_is_hex(rr_ub(buf_u64(ctx, 0), buf_u64(ctx, 8) + i)) == 0 ? (let _ = rr_w64(ctx, 16, 1) in ctx) : ctx);
 /// Compare or query mr is hex64 pre.
 effect(mmap) fn mr_is_hex64_pre(buf:int, pos:int, sz:int, hctx:int) -> int =
   (pos < 0 || pos + 64 > sz) ? 0 :
   (let _ = (rr_w64(hctx, 0, buf) + rr_w64(hctx, 8, pos) + rr_w64(hctx, 16, 0)) & 0 in
-   let c1 = iterate(mr_hex64_step, 64, hctx) in rr_r64(c1, 16) == 0 ? 1 : 0);
+   let c1 = iterate(mr_hex64_step, 64, hctx) in buf_u64(c1, 16) == 0 ? 1 : 0);
 /// Compare or query mr is hex n pre.
 effect(mmap) fn mr_is_hex_n_pre(buf:int, pos:int, n:int, sz:int, hctx:int) -> int =
   (pos < 0 || pos + n > sz) ? 0 :
   (let _ = (rr_w64(hctx, 0, buf) + rr_w64(hctx, 8, pos) + rr_w64(hctx, 16, 0)) & 0 in
-   let c1 = iterate(mr_hex64_step, n, hctx) in rr_r64(c1, 16) == 0 ? 1 : 0);
+   let c1 = iterate(mr_hex64_step, n, hctx) in buf_u64(c1, 16) == 0 ? 1 : 0);
 /// Read or parse mr load fixed aliases.
 effect(mmap) fn mr_load_fixed_aliases(pset:int) -> int =
   let b = rr_mmap(64) in
@@ -659,36 +657,36 @@ effect(fstat, mmap) fn mr_verify_ret_file(root:int, rlen:int, name:int, nlen:int
   let _ = rr_copy(p, 0, root, rlen) in let _1 = rr_sb(p, rlen, 47) in
   let _2 = rr_copy(p, rlen + 1, name, nlen) in let _3 = rr_sb(p, rlen + 1 + nlen, 0) in
   let st = rr_mmap(256) in let r = mr_lstat(p, st) in r != 0 ? 0 :
-  (let mode = rr_u32(st, 24) in let uid = rr_u32(st, 28) in let sz = rr_r64(st, 48) in
+  (let mode = rr_u32(st, 24) in let uid = rr_u32(st, 28) in let sz = buf_u64(st, 48) in
    ((mode & 61440) == 32768 && uid == 0 && (mode & 18) == 0 && sz == exp_sz) ? 1 : 0);
 /// Execute one iteration step for mr ret file.
 effect(fstat, mmap) fn mr_ret_file_step(ctx:int, i:int) -> int =
-  let buf = rr_r64(ctx, 0) in let sz = rr_r64(ctx, 8) in let pos = rr_r64(ctx, 16) in pos >= sz ? ctx :
-  (let kn = rr_r64(ctx, 72) in let ks = rr_r64(ctx, 80) in let kr = rr_r64(ctx, 88) in
-   let fctx = rr_r64(ctx, 96) in let eqc = rr_r64(ctx, 104) in let wctx = rr_r64(ctx, 112) in let out = rr_r64(ctx, 120) in
+  let buf = buf_u64(ctx, 0) in let sz = buf_u64(ctx, 8) in let pos = buf_u64(ctx, 16) in pos >= sz ? ctx :
+  (let kn = buf_u64(ctx, 72) in let ks = buf_u64(ctx, 80) in let kr = buf_u64(ctx, 88) in
+   let fctx = buf_u64(ctx, 96) in let eqc = buf_u64(ctx, 104) in let wctx = buf_u64(ctx, 112) in let out = buf_u64(ctx, 120) in
    let pn = mr_find_pre(buf, sz, pos, kn, ms_k_name_len(), fctx, eqc) in
    pn < 0 ? (let _ = rr_w64(ctx, 16, sz) in ctx) :
    (let pr = mr_find_pre(buf, sz, pos, kr, ms_k_retain_len(), fctx, eqc) in
-    let active0 = rr_r64(ctx, 64) in
+    let active0 = buf_u64(ctx, 64) in
     let active = (pr >= 0 && pr < pn) ?
       (let p0 = mr_skip_ws_pre(buf, pr + ms_k_retain_len(), sz, wctx) in
-       (p0 < sz && rr_ub(buf, p0) == 58) ? (let ru = mr_parse_int_pre(buf, p0 + 1, sz, wctx) in ru > rr_r64(ctx, 24) ? 1 : 0) : 0) : active0 in
+       (p0 < sz && rr_ub(buf, p0) == 58) ? (let ru = mr_parse_int_pre(buf, p0 + 1, sz, wctx) in ru > buf_u64(ctx, 24) ? 1 : 0) : 0) : active0 in
     let _a = rr_w64(ctx, 64, active) in
     let ok = mr_parse_json_str_after_key(buf, sz, pn + ms_k_name_len(), wctx, out) in
     let _p = rr_w64(ctx, 16, pn + ms_k_name_len() + 2) in
     ok == 0 ? ctx :
-    (let ns = rr_r64(out, 0) in let ne = rr_r64(out, 8) in let nlen = ne - ns in
+    (let ns = buf_u64(out, 0) in let ne = buf_u64(out, 8) in let nlen = ne - ns in
      (nlen <= 0 || nlen >= 159) ? ctx :
-     (let _rn = mr_set_add_pre(rr_r64(ctx, 40), buf, ns, nlen, rr_r64(ctx, 128), rr_r64(ctx, 136)) in
+     (let _rn = mr_set_add_pre(buf_u64(ctx, 40), buf, ns, nlen, buf_u64(ctx, 128), buf_u64(ctx, 136)) in
       active == 0 ? ctx :
       (let ps = mr_find_pre(buf, sz, ne, ks, ms_k_size_len(), fctx, eqc) in ps < 0 ? ctx :
        (let ps0 = mr_skip_ws_pre(buf, ps + ms_k_size_len(), sz, wctx) in
         ((ps0 >= sz || rr_ub(buf, ps0) != 58) ? ctx :
          (let esz = mr_parse_int_pre(buf, ps0 + 1, sz, wctx) in esz <= 0 ? ctx :
-          (let nb = rr_r64(ctx, 144) in let _cp = mr_copy_off_pre(nb, 0, buf, ns, nlen, rr_r64(ctx, 136)) in
+          (let nb = buf_u64(ctx, 144) in let _cp = mr_copy_off_pre(nb, 0, buf, ns, nlen, buf_u64(ctx, 136)) in
            let _nul = rr_sb(nb, nlen, 0) in
-           mr_verify_ret_file(rr_r64(ctx, 48), rr_r64(ctx, 56), nb, nlen, esz) == 1 ?
-             (let _ap = mr_set_add_pre(rr_r64(ctx, 32), nb, 0, nlen, rr_r64(ctx, 128), rr_r64(ctx, 136)) in ctx) : ctx)))))))));
+           mr_verify_ret_file(buf_u64(ctx, 48), buf_u64(ctx, 56), nb, nlen, esz) == 1 ?
+             (let _ap = mr_set_add_pre(buf_u64(ctx, 32), nb, 0, nlen, buf_u64(ctx, 128), buf_u64(ctx, 136)) in ctx) : ctx)))))))));
 /// Helper function ms_k_gen_at handling ms k gen at.
 effect(mmap) fn ms_k_gen_at(p:int) -> int = (rr_s64(p, 0, 8386109761109976866) + rr_sb(p,8,101) + rr_sb(p,9,100) + rr_sb(p,10,95) + rr_sb(p,11,97) + rr_sb(p,12,116) + rr_sb(p,13,34) + rr_sb(p,14,0)) & 0;
 /// Helper function ms_k_gen_at_len handling ms k gen at len.
@@ -726,22 +724,22 @@ effect(openat, fstat, read, close, mmap) fn mr_load_retention_json(root:int, rle
    let kg = rr_mmap(32) in let _kg = ms_k_gen_at(kg) in
    let ke = rr_mmap(32) in let _ke = ms_k_exp_at(ke) in
    let ky = rr_mmap(32) in let _ky = ms_k_sync_at(ky) in
-   let gen = mr_read_json_epoch(buf, sz, kg, ms_k_gen_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
-   let exp = mr_read_json_epoch(buf, sz, ke, ms_k_exp_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
-   let sync = mr_read_json_epoch(buf, sz, ky, ms_k_sync_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
+   let gen = mr_read_json_epoch(buf, sz, kg, ms_k_gen_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
+   let exp = mr_read_json_epoch(buf, sz, ke, ms_k_exp_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
+   let sync = mr_read_json_epoch(buf, sz, ky, ms_k_sync_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
    mr_check_retention_time(gen, exp, sync, now) == 0 ? 0 :
    (let _run = iterate(mr_ret_file_step, 512, ctx) in 1));
 /// Read or parse mr load one manifest.
 effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:int, mname:int, mlen:int, pset:int, abiset:int, w:int) -> int =
-  let buf = rr_r64(w, 0) in let fctx = rr_r64(w, 8) in let eqc = rr_r64(w, 16) in
-  let wctx = rr_r64(w, 24) in let out = rr_r64(w, 32) in let bctx = rr_r64(w, 40) in
-  let sctx = rr_r64(w, 48) in let cctx = rr_r64(w, 56) in let lc = rr_r64(w, 64) in
+  let buf = buf_u64(w, 0) in let fctx = buf_u64(w, 8) in let eqc = buf_u64(w, 16) in
+  let wctx = buf_u64(w, 24) in let out = buf_u64(w, 32) in let bctx = buf_u64(w, 40) in
+  let sctx = buf_u64(w, 48) in let cctx = buf_u64(w, 56) in let lc = buf_u64(w, 64) in
   let p = rr_mmap(512) in let _0 = rr_copy(p, 0, root, rlen) in let _1 = rr_sb(p, rlen, 47) in
   let _2 = rr_copy(p, rlen + 1, mname, mlen) in let _3 = rr_sb(p, rlen + 1 + mlen, 0) in
   let sz = mr_read_file(p, buf, 131072) in sz <= 0 ? 0 :
   (let ku = rr_mmap(16) in let _ku = ms_k_url(ku) in
    let pu = mr_find_pre(buf, sz, 0, ku, ms_k_url_len(), fctx, eqc) in
-   let _u = pu < 0 ? 0 : (mr_parse_json_str_after_key(buf, sz, pu + ms_k_url_len(), wctx, out) == 1 ? mr_add_basename_pre(pset, buf, rr_r64(out, 0), rr_r64(out, 8), bctx, sctx, cctx) : 0) in
+   let _u = pu < 0 ? 0 : (mr_parse_json_str_after_key(buf, sz, pu + ms_k_url_len(), wctx, out) == 1 ? mr_add_basename_pre(pset, buf, buf_u64(out, 0), buf_u64(out, 8), bctx, sctx, cctx) : 0) in
    let kb = rr_mmap(16) in let _kb = ms_k_build(kb) in let ks = rr_mmap(16) in let _ks = ms_k_sha256(ks) in
    let pb = mr_find_pre(buf, sz, 0, kb, ms_k_build_len(), fctx, eqc) in
    let ps = mr_find_pre(buf, sz, 0, ks, ms_k_sha256_len(), fctx, eqc) in
@@ -749,21 +747,21 @@ effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:
    (let pb0 = mr_skip_ws_pre(buf, pb + ms_k_build_len(), sz, wctx) in
     let bval = (pb0 < sz && rr_ub(buf, pb0) == 58) ? mr_parse_int_pre(buf, pb0 + 1, sz, wctx) : (0 - 1) in
     let sok = mr_parse_json_str_after_key(buf, sz, ps + ms_k_sha256_len(), wctx, out) in
-    (bval < 0 || sok == 0 || (rr_r64(out, 8) - rr_r64(out, 0)) != 64) ? 1 :
+    (bval < 0 || sok == 0 || (buf_u64(out, 8) - buf_u64(out, 0)) != 64) ? 1 :
     (let pfx = rr_mmap(160) in let ab = rr_mmap(32) in let _ab = ms_abi_pfx(ab) in
      let o0 = mr_put_bytes(pfx, 0, ab, ms_abi_pfx_len()) in let o1 = mr_put_dec(pfx, o0, bval) in
-     let _d1 = rr_sb(pfx, o1, 45) in let o2 = mr_copy_low(pfx, o1 + 1, buf, rr_r64(out, 0), 64, lc) in
+     let _d1 = rr_sb(pfx, o1, 45) in let o2 = mr_copy_low(pfx, o1 + 1, buf, buf_u64(out, 0), 64, lc) in
      let _d2 = rr_sb(pfx, o2, 45) in let _nul = rr_sb(pfx, o2 + 1, 0) in
      let _add = mr_set_add_pre(abiset, pfx, 0, o2 + 1, sctx, cctx) in 1)));
 /// Execute one iteration step for mr html attr.
 effect(mmap) fn mr_html_attr_step(ctx:int, i:int) -> int =
-  let buf = rr_r64(ctx, 0) in let sz = rr_r64(ctx, 8) in let pos = rr_r64(ctx, 16) in pos >= sz ? ctx :
-  (let p = mr_find_pre(buf, sz, pos, rr_r64(ctx, 24), rr_r64(ctx, 32), rr_r64(ctx, 48), rr_r64(ctx, 56)) in
+  let buf = buf_u64(ctx, 0) in let sz = buf_u64(ctx, 8) in let pos = buf_u64(ctx, 16) in pos >= sz ? ctx :
+  (let p = mr_find_pre(buf, sz, pos, buf_u64(ctx, 24), buf_u64(ctx, 32), buf_u64(ctx, 48), buf_u64(ctx, 56)) in
    p < 0 ? (let _ = rr_w64(ctx, 16, sz) in ctx) :
-   (let qpos = p + rr_r64(ctx, 32) in let _adv = rr_w64(ctx, 16, qpos + 1) in qpos >= sz ? ctx :
+   (let qpos = p + buf_u64(ctx, 32) in let _adv = rr_w64(ctx, 16, qpos + 1) in qpos >= sz ? ctx :
     (let q = rr_ub(buf, qpos) in (q != 34 && q != 39) ? ctx :
-     (let vstart = qpos + 1 in let vend = mr_find_quote_pre(buf, vstart, sz, 512, rr_r64(ctx, 88)) in
-      (q == 34 && vend > vstart) ? (let _ab = mr_add_basename_pre(rr_r64(ctx, 40), buf, vstart, vend, rr_r64(ctx, 64), rr_r64(ctx, 72), rr_r64(ctx, 80)) in let _a2 = rr_w64(ctx, 16, vend + 1) in ctx) : ctx))));
+     (let vstart = qpos + 1 in let vend = mr_find_quote_pre(buf, vstart, sz, 512, buf_u64(ctx, 88)) in
+      (q == 34 && vend > vstart) ? (let _ab = mr_add_basename_pre(buf_u64(ctx, 40), buf, vstart, vend, buf_u64(ctx, 64), buf_u64(ctx, 72), buf_u64(ctx, 80)) in let _a2 = rr_w64(ctx, 16, vend + 1) in ctx) : ctx))));
 /// Read or parse mr load index html.
 effect(openat, fstat, read, close, mmap) fn mr_load_index_html(root:int, rlen:int, pset:int) -> int =
   let suf = rr_mmap(32) in let _s = ms_idx_html(suf) in let path = rr_join(root, rlen, suf, ms_idx_html_len()) in
@@ -778,27 +776,27 @@ effect(openat, fstat, read, close, mmap) fn mr_load_index_html(root:int, rlen:in
    let _r3 = iterate(mr_html_attr_step, 64, ctx) in 1);
 /// Execute one iteration step for mr dev scan.
 effect(mmap) fn mr_dev_scan_step(ctx:int, i:int) -> int =
-  let buf = rr_r64(ctx, 0) in let c0 = rr_ub(buf, i) in (c0 != 34 && c0 != 47) ? ctx :
-  (let sz = rr_r64(ctx, 8) in
+  let buf = buf_u64(ctx, 0) in let c0 = rr_ub(buf, i) in (c0 != 34 && c0 != 47) ? ctx :
+  (let sz = buf_u64(ctx, 8) in
    c0 == 34 ?
      ((i + 17 >= sz || rr_ub(buf, i + 1) != 97) ? ctx :
-      (mr_eq_pre(rr_r64(ctx, 40), buf, i, rr_r64(ctx, 24), 0, ms_k_art_sha_len()) == 0 ? ctx :
-       (let out = rr_r64(ctx, 56) in let ok = mr_parse_json_str_after_key(buf, sz, i + ms_k_art_sha_len(), rr_r64(ctx, 48), out) in
+      (mr_eq_pre(buf_u64(ctx, 40), buf, i, buf_u64(ctx, 24), 0, ms_k_art_sha_len()) == 0 ? ctx :
+       (let out = buf_u64(ctx, 56) in let ok = mr_parse_json_str_after_key(buf, sz, i + ms_k_art_sha_len(), buf_u64(ctx, 48), out) in
         ok == 0 ? ctx :
-        (let s = rr_r64(out, 0) in let e = rr_r64(out, 8) in
-         (e - s != 64 || mr_is_hex64_pre(buf, s, sz, rr_r64(ctx, 64)) == 0) ? ctx :
-         (let tn = rr_r64(ctx, 96) in
-          let _lo = mr_copy_low(tn, 0, buf, s, 64, rr_r64(ctx, 72)) in
-          let _a = mr_copy_off_pre(tn, 64, rr_r64(ctx, 104), 0, 4, rr_r64(ctx, 88)) in
+        (let s = buf_u64(out, 0) in let e = buf_u64(out, 8) in
+         (e - s != 64 || mr_is_hex64_pre(buf, s, sz, buf_u64(ctx, 64)) == 0) ? ctx :
+         (let tn = buf_u64(ctx, 96) in
+          let _lo = mr_copy_low(tn, 0, buf, s, 64, buf_u64(ctx, 72)) in
+          let _a = mr_copy_off_pre(tn, 64, buf_u64(ctx, 104), 0, 4, buf_u64(ctx, 88)) in
           let _na = rr_sb(tn, 68, 0) in
-          let _add1 = mr_set_add_pre(rr_r64(ctx, 16), tn, 0, 68, rr_r64(ctx, 80), rr_r64(ctx, 88)) in
-          let _d = mr_copy_off_pre(tn, 64, rr_r64(ctx, 112), 0, 4, rr_r64(ctx, 88)) in
-          let _add2 = mr_set_add_pre(rr_r64(ctx, 16), tn, 0, 68, rr_r64(ctx, 80), rr_r64(ctx, 88)) in ctx))))) :
+          let _add1 = mr_set_add_pre(buf_u64(ctx, 16), tn, 0, 68, buf_u64(ctx, 80), buf_u64(ctx, 88)) in
+          let _d = mr_copy_off_pre(tn, 64, buf_u64(ctx, 112), 0, 4, buf_u64(ctx, 88)) in
+          let _add2 = mr_set_add_pre(buf_u64(ctx, 16), tn, 0, 68, buf_u64(ctx, 80), buf_u64(ctx, 88)) in ctx))))) :
      ((i + 16 >= sz || rr_ub(buf, i + 1) != 100) ? ctx :
-      (mr_eq_pre(rr_r64(ctx, 40), buf, i, rr_r64(ctx, 32), 0, ms_dev_art_len()) == 0 ? ctx :
-       (let qend = mr_find_quote_pre(buf, i + ms_dev_art_len(), sz, 256, rr_r64(ctx, 48)) in
+      (mr_eq_pre(buf_u64(ctx, 40), buf, i, buf_u64(ctx, 32), 0, ms_dev_art_len()) == 0 ? ctx :
+       (let qend = mr_find_quote_pre(buf, i + ms_dev_art_len(), sz, 256, buf_u64(ctx, 48)) in
         qend <= i + ms_dev_art_len() ? ctx :
-        (let _ab = mr_add_basename_pre(rr_r64(ctx, 16), buf, i + ms_dev_art_len(), qend, rr_r64(ctx, 120), rr_r64(ctx, 80), rr_r64(ctx, 88)) in ctx)))));
+        (let _ab = mr_add_basename_pre(buf_u64(ctx, 16), buf, i + ms_dev_art_len(), qend, buf_u64(ctx, 120), buf_u64(ctx, 80), buf_u64(ctx, 88)) in ctx)))));
 /// Low-level syscall helper for mr load dev state refs.
 effect(openat, fstat, read, close, mmap) fn mr_load_dev_state_refs(path:int, pset:int) -> int =
   let buf = rr_mmap(16777216) in let sz = mr_read_file(path, buf, 16777216) in sz <= 0 ? 0 :
@@ -813,45 +811,45 @@ effect(openat, fstat, read, close, mmap) fn mr_load_dev_state_refs(path:int, pse
    let _run = iterate(mr_dev_scan_step, sz, ctx) in 1);
 /// Execute one iteration step for mr abi match.
 effect(mmap) fn mr_abi_match_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 24) != 0 ? ctx :
-  (let hdr = rr_r64(ctx, 0) in let data = rr_r64(hdr, 0) in let eoff = i * 160 in
-   let plen = rr_strlen(data + eoff, 159) in let nlen = rr_r64(ctx, 16) in
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let hdr = buf_u64(ctx, 0) in let data = buf_u64(hdr, 0) in let eoff = i * 160 in
+   let plen = rr_strlen(data + eoff, 159) in let nlen = buf_u64(ctx, 16) in
    (plen <= 0 || nlen < plen) ? ctx :
-   (mr_eq_pre(rr_r64(ctx, 32), rr_r64(ctx, 8), 0, data, eoff, plen) == 1 ? (let _ = rr_w64(ctx, 24, 1) in ctx) : ctx));
+   (mr_eq_pre(buf_u64(ctx, 32), buf_u64(ctx, 8), 0, data, eoff, plen) == 1 ? (let _ = rr_w64(ctx, 24, 1) in ctx) : ctx));
 /// Compare or query mr matches abi prefix.
 effect(mmap) fn mr_matches_abi_prefix(abiset:int, name:int, nlen:int, eqc:int) -> int =
-  let cnt = rr_r64(abiset, 8) in cnt <= 0 ? 0 :
+  let cnt = buf_u64(abiset, 8) in cnt <= 0 ? 0 :
   (let ctx = rr_mmap(48) in
    let _ = (rr_w64(ctx, 0, abiset) + rr_w64(ctx, 8, name) + rr_w64(ctx, 16, nlen) + rr_w64(ctx, 24, 0) + rr_w64(ctx, 32, eqc)) & 0 in
-   let c1 = iterate(mr_abi_match_step, cnt, ctx) in rr_r64(c1, 24));
+   let c1 = iterate(mr_abi_match_step, cnt, ctx) in buf_u64(c1, 24));
 /// Execute one iteration step for mr dent.
 effect(openat, fstat, read, close, mmap) fn mr_dent_step(ctx:int, i:int) -> int =
-  let off = rr_r64(ctx, 16) in let nread = rr_r64(ctx, 8) in off >= nread ? ctx :
-  (let dbuf = rr_r64(ctx, 0) in let reclen = rr_ub(dbuf, off + 16) | (rr_ub(dbuf, off + 17) << 8) in
+  let off = buf_u64(ctx, 16) in let nread = buf_u64(ctx, 8) in off >= nread ? ctx :
+  (let dbuf = buf_u64(ctx, 0) in let reclen = rr_ub(dbuf, off + 16) | (rr_ub(dbuf, off + 17) << 8) in
    let _adv = rr_w64(ctx, 16, reclen > 0 ? (off + reclen) : nread) in
    let name = dbuf + off + 19 in let nlen = rr_strlen(name, 200) in (nlen <= 0 || nlen >= 159) ? ctx :
-   (let cpfx = rr_r64(ctx, 40) in let ejson = rr_r64(ctx, 48) in
-    let is_canary = (nlen == 54 && mr_eq_pre(rr_r64(ctx, 56), name, 0, cpfx, 0, 29) == 1 &&
-      mr_is_hex_n_pre(name, 29, 20, nlen, rr_r64(ctx, 64)) == 1 && mr_eq_pre(rr_r64(ctx, 56), name, 49, ejson, 0, 5) == 1) ? 1 : 0 in
+   (let cpfx = buf_u64(ctx, 40) in let ejson = buf_u64(ctx, 48) in
+    let is_canary = (nlen == 54 && mr_eq_pre(buf_u64(ctx, 56), name, 0, cpfx, 0, 29) == 1 &&
+      mr_is_hex_n_pre(name, 29, 20, nlen, buf_u64(ctx, 64)) == 1 && mr_eq_pre(buf_u64(ctx, 56), name, 49, ejson, 0, 5) == 1) ? 1 : 0 in
     is_canary == 1 ? ctx :
-      ((nlen > 20 && mr_eq_pre(rr_r64(ctx, 56), name, nlen - 5, ejson, 0, 5) == 1 &&
-        mr_matches_abi_prefix(rr_r64(ctx, 32), name, nlen, rr_r64(ctx, 56)) == 1) ?
-          (let root = rr_r64(ctx, 88) in let rlen = rr_r64(ctx, 96) in
-           let pbuf = rr_r64(ctx, 120) in let jbuf = rr_r64(ctx, 128) in
-           let ku = rr_r64(ctx, 136) in let _ku = ms_k_url(ku) in
+      ((nlen > 20 && mr_eq_pre(buf_u64(ctx, 56), name, nlen - 5, ejson, 0, 5) == 1 &&
+        mr_matches_abi_prefix(buf_u64(ctx, 32), name, nlen, buf_u64(ctx, 56)) == 1) ?
+          (let root = buf_u64(ctx, 88) in let rlen = buf_u64(ctx, 96) in
+           let pbuf = buf_u64(ctx, 120) in let jbuf = buf_u64(ctx, 128) in
+           let ku = buf_u64(ctx, 136) in let _ku = ms_k_url(ku) in
            let _p0 = rr_copy(pbuf, 0, root, rlen) in let _p1 = rr_sb(pbuf, rlen, 47) in
            let _p2 = rr_copy(pbuf, rlen + 1, name, nlen) in let _p3 = rr_sb(pbuf, rlen + 1 + nlen, 0) in
            let jsz = mr_read_file(pbuf, jbuf, 16384) in
            jsz <= 0 ? ctx :
-             (let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), rr_r64(ctx, 144), rr_r64(ctx, 56)) in
+             (let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), buf_u64(ctx, 144), buf_u64(ctx, 56)) in
               pu < 0 ? ctx :
-                (let out = rr_r64(ctx, 152) in
-                 mr_parse_json_str_after_key(jbuf, jsz, pu + ms_k_url_len(), rr_r64(ctx, 160), out) == 1 ?
-                   (let _ab = mr_add_basename_pre(rr_r64(ctx, 24), jbuf, rr_r64(out, 0), rr_r64(out, 8), rr_r64(ctx, 168), rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) : ctx))) : ctx)));
+                (let out = buf_u64(ctx, 152) in
+                 mr_parse_json_str_after_key(jbuf, jsz, pu + ms_k_url_len(), buf_u64(ctx, 160), out) == 1 ?
+                   (let _ab = mr_add_basename_pre(buf_u64(ctx, 24), jbuf, buf_u64(out, 0), buf_u64(out, 8), buf_u64(ctx, 168), buf_u64(ctx, 72), buf_u64(ctx, 80)) in ctx) : ctx))) : ctx)));
 /// Execute one iteration step for mr scan batch.
 effect(openat, fstat, read, close, mmap) fn mr_scan_batch_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 104) != 0 ? ctx :
-  (let fd = rr_r64(ctx, 112) in let dbuf = rr_r64(ctx, 0) in let n = mr_getdents64(fd, dbuf, 65536) in
+  buf_u64(ctx, 104) != 0 ? ctx :
+  (let fd = buf_u64(ctx, 112) in let dbuf = buf_u64(ctx, 0) in let n = mr_getdents64(fd, dbuf, 65536) in
    n <= 0 ? (let _d = rr_w64(ctx, 104, 1) in ctx) :
    (let _r = rr_w64(ctx, 8, n) in let _o = rr_w64(ctx, 16, 0) in iterate(mr_dent_step, 4096, ctx)));
 /// Helper function mr_scan_root_sidecars handling mr scan root sidecars.
@@ -902,7 +900,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_run_dry(roo
    let _sc = mr_scan_root_sidecars(root, rlen, pset, abiset) in
    let _ix = mr_load_index_html(root, rlen, pset) in
    let ds = rr_mmap(64) in let _ds = ms_dev_state(ds) in let _dv = mr_load_dev_state_refs(ds, pset) in
-   let pcnt = rr_r64(pset, 8) in let rcnt = rr_r64(rset, 8) in
+   let pcnt = buf_u64(pset, 8) in let rcnt = buf_u64(rset, 8) in
    let _em = mr_emit_json(1, root, rlen, pcnt, rcnt, rcnt) in 0);
 /// Run verification check for mr selftest.
 effect(write, mmap) fn mr_selftest() -> int =
@@ -915,10 +913,10 @@ effect(write, mmap) fn mr_selftest() -> int =
   let t5 = mr_find(b, ms_fa0_len(), 0, b, 3) == 0 ? 1 : 0 in
   let ps = mr_set_new(32) in
   let _a1 = mr_set_add(ps, b, ms_fa0_len()) in let _a2 = mr_set_add(ps, b, ms_fa0_len()) in
-  let t6 = rr_r64(ps, 8) == 1 ? 1 : 0 in
+  let t6 = buf_u64(ps, 8) == 1 ? 1 : 0 in
   let t7 = mr_set_has(ps, b, ms_fa0_len()) == 1 ? 1 : 0 in
   let _d1 = mr_load_fixed_aliases(ps) in
-  let t8 = rr_r64(ps, 8) == 11 ? 1 : 0 in
+  let t8 = buf_u64(ps, 8) == 11 ? 1 : 0 in
   let dec = rr_mmap(32) in let dl = mr_put_dec(dec, 0, 12345) in
   let t9 = dl == 5 && rr_ub(dec, 0) == 49 && rr_ub(dec, 4) == 53 ? 1 : 0 in
   let wctx = rr_mmap(48) in
@@ -926,7 +924,7 @@ effect(write, mmap) fn mr_selftest() -> int =
   let h64 = rr_mmap(80) in let _h = rr_copy(h64, 0, b, 0) in
   let t11 = mr_is_hex64_pre(h64, 0, 64, wctx) == 0 ? 1 : 0 in
   let _m1 = mr_add_manifest_names(ps) in
-  let t12 = rr_r64(ps, 8) == 11 ? 1 : 0 in
+  let t12 = buf_u64(ps, 8) == 11 ? 1 : 0 in
   let tnow = 1798330000 in
   let t13 = (mr_check_retention_time(tnow - 60, tnow + 3600, tnow - 120, tnow) == 1 &&
              mr_check_retention_time(tnow - 3600, tnow - 1, tnow - 3700, tnow) == 0 &&
@@ -942,14 +940,14 @@ effect(write, mmap) fn mr_bad_args() -> int =
   let m = rr_mmap(64) in let _ = ms_usage(m) in let _w = rr_write(2, m, ms_usage_len()) in 64;
 /// Execute one iteration step for mr parse arg.
 effect(mmap) fn mr_parse_arg_step(ctx:int, i:int) -> int =
-  rr_r64(ctx, 24) != 0 ? ctx :
-  (rr_r64(ctx, 32) != 0 ? (let _s = rr_w64(ctx, 32, 0) in ctx) :
-   (let idx = i + 2 in let ac = rr_r64(ctx, 40) in idx >= ac ? ctx :
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (buf_u64(ctx, 32) != 0 ? (let _s = rr_w64(ctx, 32, 0) in ctx) :
+   (let idx = i + 2 in let ac = buf_u64(ctx, 40) in idx >= ac ? ctx :
     (let arg = cli_argv_ptr(idx) in
-     rr_streq(arg, rr_r64(ctx, 48), ms_flag_dry_len()) == 1 ?
-       (rr_r64(ctx, 0) != 0 ? (let _e = rr_w64(ctx, 24, 1) in ctx) : (let _d = rr_w64(ctx, 0, 1) in ctx)) :
-     (rr_streq(arg, rr_r64(ctx, 56), ms_flag_root_len()) == 1 ?
-       ((rr_r64(ctx, 8) != 0 || idx + 1 >= ac) ?
+     rr_streq(arg, buf_u64(ctx, 48), ms_flag_dry_len()) == 1 ?
+       (buf_u64(ctx, 0) != 0 ? (let _e = rr_w64(ctx, 24, 1) in ctx) : (let _d = rr_w64(ctx, 0, 1) in ctx)) :
+     (rr_streq(arg, buf_u64(ctx, 56), ms_flag_root_len()) == 1 ?
+       ((buf_u64(ctx, 8) != 0 || idx + 1 >= ac) ?
           (let _e = rr_w64(ctx, 24, 1) in ctx) :
           (let _r = rr_w64(ctx, 8, 1) in let _p = rr_w64(ctx, 16, cli_argv_ptr(idx + 1)) in let _sk = rr_w64(ctx, 32, 1) in ctx)) :
       (let _e = rr_w64(ctx, 24, 1) in ctx)))));
@@ -963,7 +961,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_cli_retenti
   let _ = (rr_w64(ctx, 0, 0) + rr_w64(ctx, 8, 0) + rr_w64(ctx, 16, defr) + rr_w64(ctx, 24, 0) +
            rr_w64(ctx, 32, 0) + rr_w64(ctx, 40, ac) + rr_w64(ctx, 48, fdry) + rr_w64(ctx, 56, froot) + rr_w64(ctx, 64, fapp)) & 0 in
   let c1 = iterate(mr_parse_arg_step, ac - 2, ctx) in
-  (rr_r64(c1, 24) != 0 || rr_r64(c1, 0) != 1) ? mr_bad_args() : mr_run_dry(rr_r64(c1, 16));
+  (buf_u64(c1, 24) != 0 || buf_u64(c1, 0) != 1) ? mr_bad_args() : mr_run_dry(buf_u64(c1, 16));
 /// Entry point for myvpn_retention_rollback_rotate CLI.
 effect(openat, fstat, read, write, fsync, rename, close, clock_gettime, mmap) fn main() -> int =
   let ac = cli_argc() in

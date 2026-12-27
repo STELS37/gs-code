@@ -37,8 +37,6 @@ effect(proc)   fn wkr_exit(rc:int) -> int = sys_exit(rc);
 effect(mmap) fn wkr_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Write low 8 bits of value v to buffer at the given offset.
 effect(mmap) fn wkr_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Read little-endian 64-bit integer from buffer at the given offset.
-effect(mmap) fn wkr_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Perform u32 (effect: mmap).
 effect(mmap) fn wkr_u32(p:int, o:int) -> int =
   wkr_ub(p, o) | (wkr_ub(p, o + 1) << 8) | (wkr_ub(p, o + 2) << 16) | (wkr_ub(p, o + 3) << 24);
@@ -129,10 +127,10 @@ fn wkr_pipefail_rc(rc1:int, rc2:int) -> int =
 
 /// Iterative step helper for streq.
 effect(mmap) fn wkr_streq_step(ctx:int, i:int) -> int =
-  wkr_r64(ctx, 16) != 0 ? ctx :
-  (wkr_ub(wkr_r64(ctx, 0), i) != wkr_ub(wkr_r64(ctx, 8), i) ?
+  buf_u64(ctx, 16) != 0 ? ctx :
+  (wkr_ub(buf_u64(ctx, 0), i) != wkr_ub(buf_u64(ctx, 8), i) ?
      (let _1 = wkr_w64(ctx, 16, 1) in ctx + (_1 & 0)) :
-     (wkr_ub(wkr_r64(ctx, 0), i) == 0 ?
+     (wkr_ub(buf_u64(ctx, 0), i) == 0 ?
         (let _2 = wkr_w64(ctx, 16, 2) in ctx + (_2 & 0)) : ctx));
 
 /// Return 1 if both null-terminated C strings match, else 0.
@@ -142,7 +140,7 @@ effect(mmap) fn wkr_streq(a:int, b:int, maxn:int) -> int =
   let _1 = wkr_w64(ctx, 8, b) in
   let _2 = buf_set_u64(ctx, 16, 0) in
   let c1 = iterate(wkr_streq_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
-  wkr_r64(c1, 16) == 2 ? 1 : 0;
+  buf_u64(c1, 16) == 2 ? 1 : 0;
 
 // Verify regular executable file without following symlinks
 /// Check exec and return pass/fail status.
@@ -726,19 +724,19 @@ effect(mmap) fn wa_j9(p:int, o:int) -> int =
 
 /// Iterative step helper for strlen.
 effect(mmap) fn wpe_strlen_step(c:int, i:int) -> int =
-  wkr_r64(c, 8) != 0 ? c :
-  (wkr_ub(wkr_r64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 8, 1) in let _2 = wkr_w64(c, 16, i) in c + ((_ + _2) & 0)) : c);
+  buf_u64(c, 8) != 0 ? c :
+  (wkr_ub(buf_u64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 8, 1) in let _2 = wkr_w64(c, 16, i) in c + ((_ + _2) & 0)) : c);
 
 /// Perform strlen (effect: mmap).
 effect(mmap) fn wpe_strlen(p:int, maxn:int) -> int =
   let c = wkr_mmap_rw(24) in
   let _0 = wkr_w64(c, 0, p) in let _1 = buf_set_u64(c, 8, 0) in let _2 = wkr_w64(c, 16, maxn) in
   let c1 = iterate(wpe_strlen_step, maxn, c + ((_0 + _1 + _2) & 0)) in
-  wkr_r64(c1, 16);
+  buf_u64(c1, 16);
 
 /// Iterative step helper for copy.
 effect(mmap) fn wpe_copy_step(c:int, i:int) -> int =
-  let dst = wkr_r64(c, 0) in let src = wkr_r64(c, 8) in let n = wkr_r64(c, 16) in
+  let dst = buf_u64(c, 0) in let src = buf_u64(c, 8) in let n = buf_u64(c, 16) in
   i < n ? (let _ = wkr_sb(dst, i, wkr_ub(src, i)) in c + (_ & 0)) : c;
 
 /// Perform copy (effect: mmap).
@@ -759,14 +757,14 @@ effect(mmap) fn wpe_app_byte(dst:int, off:int, b:int) -> int =
 
 /// Iterative step helper for app uint.
 effect(mmap) fn wpe_app_uint_step(c:int, i:int) -> int =
-  let v = wkr_r64(c, 8) in let len = wkr_r64(c, 16) in
+  let v = buf_u64(c, 8) in let len = buf_u64(c, 16) in
   (v == 0 && len > 0) ? c :
-  (let _ = wkr_sb(wkr_r64(c, 0), len, 48 + (v % 10)) in
+  (let _ = wkr_sb(buf_u64(c, 0), len, 48 + (v % 10)) in
    let _1 = wkr_w64(c, 8, v / 10) in let _2 = wkr_w64(c, 16, len + 1) in c + ((_ + _1 + _2) & 0));
 
 /// Iterative step helper for rev.
 effect(mmap) fn wpe_rev_step(c:int, i:int) -> int =
-  let dst = wkr_r64(c, 0) in let tmp = wkr_r64(c, 8) in let len = wkr_r64(c, 16) in
+  let dst = buf_u64(c, 0) in let tmp = buf_u64(c, 8) in let len = buf_u64(c, 16) in
   i < len ? (let _ = wkr_sb(dst, i, wkr_ub(tmp, len - 1 - i)) in c + (_ & 0)) : c;
 
 /// Perform app uint (effect: mmap).
@@ -775,7 +773,7 @@ effect(mmap) fn wpe_app_uint(dst:int, off:int, val:int) -> int =
   let c = wkr_mmap_rw(24) in
   let _0 = wkr_w64(c, 0, tmp) in let _1 = wkr_w64(c, 8, val) in let _2 = buf_set_u64(c, 16, 0) in
   let c1 = iterate(wpe_app_uint_step, 20, c + ((_0 + _1 + _2) & 0)) in
-  let len = wkr_r64(c1, 16) in
+  let len = buf_u64(c1, 16) in
   let c2 = wkr_mmap_rw(24) in
   let _a = wkr_w64(c2, 0, dst + off) in let _b = wkr_w64(c2, 8, tmp) in let _d = wkr_w64(c2, 16, len) in
   let _r = iterate(wpe_rev_step, len, c2 + ((_a + _b + _d) & 0)) in
@@ -798,8 +796,8 @@ effect(mmap) fn wpe_app_usec6(dst:int, off:int, nsec:int) -> int =
 
 /// Iterative step helper for eq n.
 effect(mmap) fn wpe_eq_n_step(c:int, i:int) -> int =
-  wkr_r64(c, 16) != 0 ? c :
-  (wkr_ub(wkr_r64(c, 0), i) != wkr_ub(wkr_r64(c, 8), i) ?
+  buf_u64(c, 16) != 0 ? c :
+  (wkr_ub(buf_u64(c, 0), i) != wkr_ub(buf_u64(c, 8), i) ?
      (let _ = wkr_w64(c, 16, 1) in c + (_ & 0)) : c);
 
 /// Return 1 if buffer range matches n, else 0.
@@ -808,12 +806,12 @@ effect(mmap) fn wpe_eq_n(a:int, b:int, n:int) -> int =
   (let c = wkr_mmap_rw(24) in
    let _0 = wkr_w64(c, 0, a) in let _1 = wkr_w64(c, 8, b) in let _2 = buf_set_u64(c, 16, 0) in
    let c1 = iterate(wpe_eq_n_step, n, c + ((_0 + _1 + _2) & 0)) in
-   wkr_r64(c1, 16) == 0 ? 1 : 0);
+   buf_u64(c1, 16) == 0 ? 1 : 0);
 
 /// Iterative step helper for find.
 effect(mmap) fn wpe_find_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) >= 0 ? c :
-  (let h = wkr_r64(c, 0) in let n = wkr_r64(c, 8) in let hl = wkr_r64(c, 16) in let nl = wkr_r64(c, 24) in
+  buf_u64(c, 32) >= 0 ? c :
+  (let h = buf_u64(c, 0) in let n = buf_u64(c, 8) in let hl = buf_u64(c, 16) in let nl = buf_u64(c, 24) in
    i + nl <= hl ? (wpe_eq_n(h + i, n, nl) == 1 ? (let _ = wkr_w64(c, 32, i) in c + (_ & 0)) : c) : c);
 
 /// Perform find (effect: mmap).
@@ -823,14 +821,14 @@ effect(mmap) fn wpe_find(hay:int, hl:int, needle:int, nl:int) -> int =
    let _0 = wkr_w64(c, 0, hay) in let _1 = wkr_w64(c, 8, needle) in
    let _2 = wkr_w64(c, 16, hl) in let _3 = wkr_w64(c, 24, nl) in let _4 = wkr_w64(c, 32, 0 - 1) in
    let c1 = iterate(wpe_find_step, hl - nl + 1, c + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-   wkr_r64(c1, 32));
+   buf_u64(c1, 32));
 
 /// Iterative step helper for env.
 effect(mmap) fn wpe_env_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) != 0 ? c :
-  (let ep = wkr_r64(c, 0) in let p = wkr_r64(ep, i * 8) in
+  buf_u64(c, 24) != 0 ? c :
+  (let ep = buf_u64(c, 0) in let p = buf_u64(ep, i * 8) in
    p == 0 ? (let _ = wkr_w64(c, 24, 1) in c + (_ & 0)) :
-   (let pref = wkr_r64(c, 8) in let pl = wkr_r64(c, 16) in
+   (let pref = buf_u64(c, 8) in let pl = buf_u64(c, 16) in
     wpe_eq_n(p, pref, pl) == 1 ?
       (let _ = wkr_w64(c, 24, 2) in let _2 = wkr_w64(c, 32, p + pl) in c + ((_ + _2) & 0)) : c));
 
@@ -843,16 +841,16 @@ effect(mmap) fn wpe_getenv(pref:int, defv:int) -> int =
    let _0 = wkr_w64(c, 0, ep) in let _1 = wkr_w64(c, 8, pref) in
    let _2 = wkr_w64(c, 16, pl) in let _3 = buf_set_u64(c, 24, 0) in let _4 = buf_set_u64(c, 32, 0) in
    let c1 = iterate(wpe_env_step, 512, c + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-   wkr_r64(c1, 24) == 2 ?
-     (let v = wkr_r64(c1, 32) in wkr_ub(v, 0) == 0 ? defv : v) : defv);
+   buf_u64(c1, 24) == 2 ?
+     (let v = buf_u64(c1, 32) in wkr_ub(v, 0) == 0 ? defv : v) : defv);
 
 /// Iterative step helper for parse uint.
 effect(mmap) fn wpe_parse_uint_step(c:int, i:int) -> int =
-  wkr_r64(c, 16) != 0 ? c :
-  (let b = wkr_ub(wkr_r64(c, 0), i) in
+  buf_u64(c, 16) != 0 ? c :
+  (let b = wkr_ub(buf_u64(c, 0), i) in
    (b >= 48 && b <= 57) ?
-     (let _ = wkr_w64(c, 8, wkr_r64(c, 8) * 10 + (b - 48)) in
-      let _2 = wkr_w64(c, 24, wkr_r64(c, 24) + 1) in c + ((_ + _2) & 0)) :
+     (let _ = wkr_w64(c, 8, buf_u64(c, 8) * 10 + (b - 48)) in
+      let _2 = wkr_w64(c, 24, buf_u64(c, 24) + 1) in c + ((_ + _2) & 0)) :
      (let _ = wkr_w64(c, 16, 1) in c + (_ & 0)));
 
 /// Parse uint from the input buffer or path.
@@ -861,12 +859,12 @@ effect(mmap) fn wpe_parse_uint(p:int, maxn:int) -> int =
   let _0 = wkr_w64(c, 0, p) in let _1 = buf_set_u64(c, 8, 0) in
   let _2 = buf_set_u64(c, 16, 0) in let _3 = buf_set_u64(c, 24, 0) in
   let c1 = iterate(wpe_parse_uint_step, maxn, c + ((_0 + _1 + _2 + _3) & 0)) in
-  wkr_r64(c1, 24) == 0 ? (0 - 1) : wkr_r64(c1, 8);
+  buf_u64(c1, 24) == 0 ? (0 - 1) : buf_u64(c1, 8);
 
 /// Iterative step helper for skip ws.
 effect(mmap) fn wpe_skip_ws_step(c:int, i:int) -> int =
-  wkr_r64(c, 16) != 0 ? c :
-  (let p = wkr_r64(c, 0) in let pos = wkr_r64(c, 8) in let lim = wkr_r64(c, 24) in
+  buf_u64(c, 16) != 0 ? c :
+  (let p = buf_u64(c, 0) in let pos = buf_u64(c, 8) in let lim = buf_u64(c, 24) in
    pos >= lim ? (let _ = wkr_w64(c, 16, 1) in c + (_ & 0)) :
    (let b = wkr_ub(p, pos) in
     (b == 32 || b == 9 || b == 10 || b == 13 || b == 58) ?
@@ -879,13 +877,13 @@ effect(mmap) fn wpe_skip_ws(p:int, pos:int, lim:int) -> int =
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, pos) in
   let _2 = buf_set_u64(c, 16, 0) in let _3 = wkr_w64(c, 24, lim) in
   let c1 = iterate(wpe_skip_ws_step, 128, c + ((_0 + _1 + _2 + _3) & 0)) in
-  wkr_r64(c1, 8);
+  buf_u64(c1, 8);
 
 /// Iterative step helper for read qstr.
 effect(mmap) fn wpe_read_qstr_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) != 0 ? c :
-  (let src = wkr_r64(c, 0) in let lim = wkr_r64(c, 16) in let dst = wkr_r64(c, 8) in
-   let m = wkr_r64(c, 24) in let pos = wkr_r64(c, 40) in
+  buf_u64(c, 32) != 0 ? c :
+  (let src = buf_u64(c, 0) in let lim = buf_u64(c, 16) in let dst = buf_u64(c, 8) in
+   let m = buf_u64(c, 24) in let pos = buf_u64(c, 40) in
    (pos >= lim || i >= m - 1) ? (let _ = wkr_w64(c, 32, 1) in c + (_ & 0)) :
    (let b = wkr_ub(src, pos) in
     b == 34 ? (let _ = wkr_w64(c, 32, 1) in c + (_ & 0)) :
@@ -905,9 +903,9 @@ effect(mmap) fn wpe_json_str(buf:int, blen:int, key:int, dst:int, maxn:int) -> i
     let _2 = wkr_w64(c, 16, blen) in let _3 = wkr_w64(c, 24, maxn) in
     let _4 = buf_set_u64(c, 32, 0) in let _5 = wkr_w64(c, 40, p1 + 1) in let _6 = buf_set_u64(c, 48, 0) in
     let c1 = iterate(wpe_read_qstr_step, maxn, c + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
-    let len = wkr_r64(c1, 48) in
+    let len = buf_u64(c1, 48) in
     let _z = wkr_sb(dst, len, 0) in
-    wkr_r64(c1, 32) == 2 ? (0 - 1) : (len + (_z & 0))));
+    buf_u64(c1, 32) == 2 ? (0 - 1) : (len + (_z & 0))));
 
 /// Perform json int (effect: mmap).
 effect(mmap) fn wpe_json_int(buf:int, blen:int, key:int) -> int =
@@ -919,9 +917,9 @@ effect(mmap) fn wpe_json_int(buf:int, blen:int, key:int) -> int =
 
 /// Iterative step helper for line val.
 effect(mmap) fn wpe_line_val_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) != 0 ? c :
-  (let src = wkr_r64(c, 0) in let lim = wkr_r64(c, 16) in let dst = wkr_r64(c, 8) in
-   let m = wkr_r64(c, 24) in let pos = wkr_r64(c, 40) in
+  buf_u64(c, 32) != 0 ? c :
+  (let src = buf_u64(c, 0) in let lim = buf_u64(c, 16) in let dst = buf_u64(c, 8) in
+   let m = buf_u64(c, 24) in let pos = buf_u64(c, 40) in
    (pos >= lim || i >= m - 1) ? (let _ = wkr_w64(c, 32, 1) in c + (_ & 0)) :
    (let b = wkr_ub(src, pos) in
     (b == 10 || b == 13 || b == 0) ? (let _ = wkr_w64(c, 32, 1) in c + (_ & 0)) :
@@ -930,8 +928,8 @@ effect(mmap) fn wpe_line_val_step(c:int, i:int) -> int =
 
 /// Iterative step helper for find line.
 effect(mmap) fn wpe_find_line_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) >= 0 ? c :
-  (let h = wkr_r64(c, 0) in let n = wkr_r64(c, 8) in let hl = wkr_r64(c, 16) in let nl = wkr_r64(c, 24) in
+  buf_u64(c, 32) >= 0 ? c :
+  (let h = buf_u64(c, 0) in let n = buf_u64(c, 8) in let hl = buf_u64(c, 16) in let nl = buf_u64(c, 24) in
    let at_bol = (i == 0 || wkr_ub(h, i - 1) == 10) ? 1 : 0 in
    (at_bol == 1 && i + nl <= hl && wpe_eq_n(h + i, n, nl) == 1) ?
      (let _ = wkr_w64(c, 32, i + nl) in c + (_ & 0)) : c);
@@ -943,21 +941,21 @@ effect(mmap) fn wpe_kv_line(buf:int, blen:int, pref:int, dst:int, maxn:int) -> i
   let _0 = wkr_w64(c0, 0, buf) in let _1 = wkr_w64(c0, 8, pref) in
   let _2 = wkr_w64(c0, 16, blen) in let _3 = wkr_w64(c0, 24, pl) in let _4 = wkr_w64(c0, 32, 0 - 1) in
   let c1 = iterate(wpe_find_line_step, blen, c0 + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-  let vpos = wkr_r64(c1, 32) in
+  let vpos = buf_u64(c1, 32) in
   vpos < 0 ? (0 - 1) :
   (let c = wkr_mmap_rw(56) in
    let _a = wkr_w64(c, 0, buf) in let _b = wkr_w64(c, 8, dst) in
    let _d = wkr_w64(c, 16, blen) in let _e = wkr_w64(c, 24, maxn) in
    let _f = buf_set_u64(c, 32, 0) in let _g = wkr_w64(c, 40, vpos) in let _h = buf_set_u64(c, 48, 0) in
    let c2 = iterate(wpe_line_val_step, maxn, c + ((_a + _b + _d + _e + _f + _g + _h) & 0)) in
-   let len = wkr_r64(c2, 48) in
+   let len = buf_u64(c2, 48) in
    let _z = wkr_sb(dst, len, 0) in len + (_z & 0));
 
 /// Iterative step helper for parse ipv4.
 effect(mmap) fn wpe_parse_ipv4_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) != 0 ? c :
-  (let p = wkr_r64(c, 0) in let pos = wkr_r64(c, 8) in let oct = wkr_r64(c, 16) in
-   let cur = wkr_r64(c, 24) in let dig = wkr_r64(c, 40) in let b = wkr_ub(p, pos) in
+  buf_u64(c, 32) != 0 ? c :
+  (let p = buf_u64(c, 0) in let pos = buf_u64(c, 8) in let oct = buf_u64(c, 16) in
+   let cur = buf_u64(c, 24) in let dig = buf_u64(c, 40) in let b = wkr_ub(p, pos) in
    (b >= 48 && b <= 57) ?
      (let nv = cur * 10 + (b - 48) in
       nv > 255 ? (let _ = wkr_w64(c, 32, 2) in c + (_ & 0)) :
@@ -965,11 +963,11 @@ effect(mmap) fn wpe_parse_ipv4_step(c:int, i:int) -> int =
        let _3 = wkr_w64(c, 40, dig + 1) in c + ((_1 + _2 + _3) & 0))) :
    (b == 46 ?
      ((dig == 0 || oct >= 3) ? (let _ = wkr_w64(c, 32, 2) in c + (_ & 0)) :
-      (let _s = wkr_sb(wkr_r64(c, 48), oct, cur) in
+      (let _s = wkr_sb(buf_u64(c, 48), oct, cur) in
        let _1 = wkr_w64(c, 8, pos + 1) in let _2 = wkr_w64(c, 16, oct + 1) in
        let _3 = wkr_w64(c, 24, 0) in let _4 = wkr_w64(c, 40, 0) in c + ((_s + _1 + _2 + _3 + _4) & 0))) :
     ((b == 0 && dig > 0 && oct == 3) ?
-      (let _s = wkr_sb(wkr_r64(c, 48), 3, cur) in let _f = wkr_w64(c, 32, 1) in c + ((_s + _f) & 0)) :
+      (let _s = wkr_sb(buf_u64(c, 48), 3, cur) in let _f = wkr_w64(c, 32, 1) in c + ((_s + _f) & 0)) :
       (let _f = wkr_w64(c, 32, 2) in c + (_f & 0)))));
 
 /// Parse ipv4 from the input buffer or path.
@@ -979,7 +977,7 @@ effect(mmap) fn wpe_parse_ipv4(p:int, out4:int) -> int =
   let _2 = buf_set_u64(c, 16, 0) in let _3 = buf_set_u64(c, 24, 0) in
   let _4 = buf_set_u64(c, 32, 0) in let _5 = buf_set_u64(c, 40, 0) in let _6 = wkr_w64(c, 48, out4) in
   let c1 = iterate(wpe_parse_ipv4_step, 32, c + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
-  wkr_r64(c1, 32) == 1 ? 1 : 0;
+  buf_u64(c1, 32) == 1 ? 1 : 0;
 
 /// Read file from the input buffer or path.
 effect(openat, read, close, mmap) fn wpe_read_file(path:int, buf:int, cap:int) -> int =
@@ -1004,7 +1002,7 @@ effect(openat, read, close, mmap) fn wpe_is_root() -> int =
 
 /// Iterative step helper for dirname.
 effect(mmap) fn wpe_dirname_step(ctx:int, i:int) -> int =
-  wkr_ub(wkr_r64(ctx, 0), i) == 47 ? (let _ = wkr_w64(ctx, 8, i) in ctx + (_ & 0)) : ctx;
+  wkr_ub(buf_u64(ctx, 0), i) == 47 ? (let _ = wkr_w64(ctx, 8, i) in ctx + (_ & 0)) : ctx;
 
 /// Perform dirname (effect: mmap).
 effect(mmap) fn wpe_dirname(path:int, dst:int) -> int =
@@ -1013,7 +1011,7 @@ effect(mmap) fn wpe_dirname(path:int, dst:int) -> int =
   let _0 = wkr_w64(c, 0, path) in let _1 = wkr_w64(c, 8, 0 - 1) in
   let _c = wpe_copy(dst, path, n) in
   let r = iterate(wpe_dirname_step, n, c + ((_0 + _1 + _c) & 0)) in
-  let sl = wkr_r64(r, 8) in
+  let sl = buf_u64(r, 8) in
   sl <= 0 ? (let _a = buf_set_u64(dst, 0, 47) in 1) :
   (let _z = wkr_sb(dst, sl, 0) in sl + (_z & 0));
 
@@ -1154,7 +1152,7 @@ effect(openat, read, write, close, mmap, fs_rw, rename, unlinkat, clock_gettime,
 /// Write state into the target buffer or fd.
 fn wpe_write_state(st_p:int, host:int, port:int, cc:int, ex:int, gn:int, ip:int, wp:int, co:int) -> int =
   let ts = wkr_mmap_rw(16) in let _ct = wpe_clock_rt(ts) in
-  let sec = wkr_r64(ts, 0) in let nsec = wkr_r64(ts, 8) in
+  let sec = buf_u64(ts, 0) in let nsec = buf_u64(ts, 8) in
   let pid = wpe_getpid() in
   let tp = wkr_mmap_rw(640) in
   let t1 = wpe_app_cstr(tp, 0, st_p, 512) in
@@ -1507,9 +1505,9 @@ fn mvr_is_hex(b:int) -> int =
 // ctx layout (64 B): [0]=p, [8]=max_len, [16]=out_len, [24]=done
 /// Iterative step helper for strlen.
 effect(mmap) fn mvr_strlen_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) != 0 ? c :
-  (i >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) :
-   (wkr_ub(wkr_r64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) : c));
+  buf_u64(c, 24) != 0 ? c :
+  (i >= buf_u64(c, 8) ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) :
+   (wkr_ub(buf_u64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) : c));
 
 /// Perform strlen (effect: mmap).
 effect(mmap) fn mvr_strlen(p:int, maxn:int) -> int =
@@ -1517,17 +1515,17 @@ effect(mmap) fn mvr_strlen(p:int, maxn:int) -> int =
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, maxn) in
   let _2 = wkr_w64(c, 16, maxn) in let _3 = buf_set_u64(c, 24, 0) in
   let _r = iterate(mvr_strlen_step, maxn, c) in
-  wkr_r64(c, 16);
+  buf_u64(c, 16);
 
 // ctx layout (48 B): [0]=a, [8]=b, [16]=len, [24]=ok, [32]=off_a, [40]=ci
 /// Iterative step helper for eq.
 effect(mmap) fn mvr_eq_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) == 0 ? c :
-  (i >= wkr_r64(c, 16) ? c :
-   (let ba = wkr_ub(wkr_r64(c, 0), wkr_r64(c, 32) + i) in
-    let bb = wkr_ub(wkr_r64(c, 8), i) in
-    let ca = wkr_r64(c, 40) != 0 ? mvr_lower(ba) : ba in
-    let cb = wkr_r64(c, 40) != 0 ? mvr_lower(bb) : bb in
+  buf_u64(c, 24) == 0 ? c :
+  (i >= buf_u64(c, 16) ? c :
+   (let ba = wkr_ub(buf_u64(c, 0), buf_u64(c, 32) + i) in
+    let bb = wkr_ub(buf_u64(c, 8), i) in
+    let ca = buf_u64(c, 40) != 0 ? mvr_lower(ba) : ba in
+    let cb = buf_u64(c, 40) != 0 ? mvr_lower(bb) : bb in
     ca == cb ? c : (let _ = wkr_w64(c, 24, 0) in c)));
 
 /// Return 1 if buffer range matches slice, else 0.
@@ -1537,7 +1535,7 @@ effect(mmap) fn mvr_eq_slice(a:int, off_a:int, b:int, n:int, ci:int) -> int =
   let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
   let _4 = wkr_w64(c, 32, off_a) in let _5 = wkr_w64(c, 40, ci) in
   let _r = iterate(mvr_eq_step, n, c) in
-  wkr_r64(c, 24);
+  buf_u64(c, 24);
 
 /// Return 1 if buffer range matches ci, else 0.
 effect(mmap) fn mvr_eq_ci(a:int, alen:int, b:int, blen:int) -> int =
@@ -1562,9 +1560,9 @@ effect(mmap) fn mvr_ends_cs(a:int, alen:int, s:int, slen:int) -> int =
 // ctx layout (48 B): [0]=hay, [8]=hlen, [16]=ndl, [24]=nlen, [32]=found, [40]=ci
 /// Iterative step helper for find.
 effect(mmap) fn mvr_find_step(c:int, i:int) -> int =
-  wkr_r64(c, 32) != 0 ? c :
-  (i + wkr_r64(c, 24) > wkr_r64(c, 8) ? c :
-   (mvr_eq_slice(wkr_r64(c, 0), i, wkr_r64(c, 16), wkr_r64(c, 24), wkr_r64(c, 40)) == 1 ?
+  buf_u64(c, 32) != 0 ? c :
+  (i + buf_u64(c, 24) > buf_u64(c, 8) ? c :
+   (mvr_eq_slice(buf_u64(c, 0), i, buf_u64(c, 16), buf_u64(c, 24), buf_u64(c, 40)) == 1 ?
      (let _ = wkr_w64(c, 32, 1) in c) : c));
 
 /// Perform contains ci (effect: mmap).
@@ -1575,13 +1573,13 @@ effect(mmap) fn mvr_contains_ci(hay:int, hlen:int, ndl:int, nlen:int) -> int =
     let _2 = wkr_w64(c, 16, ndl) in let _3 = wkr_w64(c, 24, nlen) in
     let _4 = buf_set_u64(c, 32, 0) in let _5 = buf_set_u64(c, 40, 1) in
     let _r = iterate(mvr_find_step, (hlen - nlen) + 1, c) in
-    wkr_r64(c, 32)));
+    buf_u64(c, 32)));
 
 // ctx layout (32 B): [0]=p, [8]=off, [16]=n, [24]=ok
 /// Iterative step helper for all hex.
 effect(mmap) fn mvr_all_hex_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) == 0 ? c :
-  (mvr_is_hex(wkr_ub(wkr_r64(c, 0), wkr_r64(c, 8) + i)) == 1 ? c :
+  buf_u64(c, 24) == 0 ? c :
+  (mvr_is_hex(wkr_ub(buf_u64(c, 0), buf_u64(c, 8) + i)) == 1 ? c :
    (let _ = wkr_w64(c, 24, 0) in c));
 
 /// Perform all hex (effect: mmap).
@@ -1590,12 +1588,12 @@ effect(mmap) fn mvr_all_hex(p:int, off:int, n:int) -> int =
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
   let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
   let _r = iterate(mvr_all_hex_step, n, c) in
-  wkr_r64(c, 24);
+  buf_u64(c, 24);
 
 /// Iterative step helper for all dig.
 effect(mmap) fn mvr_all_dig_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) == 0 ? c :
-  (mvr_is_digit(wkr_ub(wkr_r64(c, 0), wkr_r64(c, 8) + i)) == 1 ? c :
+  buf_u64(c, 24) == 0 ? c :
+  (mvr_is_digit(wkr_ub(buf_u64(c, 0), buf_u64(c, 8) + i)) == 1 ? c :
    (let _ = wkr_w64(c, 24, 0) in c));
 
 /// Perform all dig (effect: mmap).
@@ -1605,15 +1603,15 @@ effect(mmap) fn mvr_all_dig(p:int, off:int, n:int) -> int =
    let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
    let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
    let _r = iterate(mvr_all_dig_step, n, c) in
-   wkr_r64(c, 24));
+   buf_u64(c, 24));
 
 // ctx layout (32 B): [0]=p, [8]=end, [16]=pos, [24]=done
 /// Iterative step helper for skip dig.
 effect(mmap) fn mvr_skip_dig_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) != 0 ? c :
-  (let pos = wkr_r64(c, 16) in
-   pos >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 24, 1) in c) :
-   (mvr_is_digit(wkr_ub(wkr_r64(c, 0), pos)) == 1 ? (let _ = wkr_w64(c, 16, pos + 1) in c) :
+  buf_u64(c, 24) != 0 ? c :
+  (let pos = buf_u64(c, 16) in
+   pos >= buf_u64(c, 8) ? (let _ = wkr_w64(c, 24, 1) in c) :
+   (mvr_is_digit(wkr_ub(buf_u64(c, 0), pos)) == 1 ? (let _ = wkr_w64(c, 16, pos + 1) in c) :
     (let _ = wkr_w64(c, 24, 1) in c)));
 
 /// Advance index past dig.
@@ -1622,13 +1620,13 @@ effect(mmap) fn mvr_skip_dig(p:int, start:int, end:int) -> int =
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, end) in
   let _2 = wkr_w64(c, 16, start) in let _3 = buf_set_u64(c, 24, 0) in
   let _r = iterate(mvr_skip_dig_step, (end - start) + 1, c) in
-  wkr_r64(c, 16);
+  buf_u64(c, 16);
 
 /// Iterative step helper for has dot.
 effect(mmap) fn mvr_has_dot_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) != 0 ? c :
-  (let pos = wkr_r64(c, 8) + i in
-   wkr_ub(wkr_r64(c, 0), pos) == 46 ? (let _ = wkr_w64(c, 24, 1) in c) : c);
+  buf_u64(c, 24) != 0 ? c :
+  (let pos = buf_u64(c, 8) + i in
+   wkr_ub(buf_u64(c, 0), pos) == 46 ? (let _ = wkr_w64(c, 24, 1) in c) : c);
 
 /// Predicate checking whether dot holds.
 effect(mmap) fn mvr_has_dot(p:int, start:int, end:int) -> int =
@@ -1637,7 +1635,7 @@ effect(mmap) fn mvr_has_dot(p:int, start:int, end:int) -> int =
    let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, start) in
    let _2 = wkr_w64(c, 16, end - start) in let _3 = buf_set_u64(c, 24, 0) in
    let _r = iterate(mvr_has_dot_step, end - start, c) in
-   wkr_r64(c, 24));
+   buf_u64(c, 24));
 
 /// Predicate checking whether fixed alias holds.
 effect(mmap) fn mvr_is_fixed_alias(name:int, nlen:int) -> int =
@@ -1718,12 +1716,12 @@ effect(mmap) fn mvr_classify(name:int, nlen:int, in_dev:int, fsize:int) -> int =
 // [0..80]=counts[0..10] (11 * 8 = 88 B), [88]=recognized_count, [96]=total_recognized_bytes, [104]=other_files_count
 /// Perform add result (effect: mmap).
 effect(mmap) fn mvr_add_result(ct:int, fam:int, fsize:int) -> int =
-  let cur = wkr_r64(ct, fam * 8) in
+  let cur = buf_u64(ct, fam * 8) in
   let _0 = wkr_w64(ct, fam * 8, cur + 1) in
   fam > 0 ?
-    (let _1 = wkr_w64(ct, 88, wkr_r64(ct, 88) + 1) in
-     let _2 = wkr_w64(ct, 96, wkr_r64(ct, 96) + fsize) in 0) :
-    (let _3 = wkr_w64(ct, 104, wkr_r64(ct, 104) + 1) in 0);
+    (let _1 = wkr_w64(ct, 88, buf_u64(ct, 88) + 1) in
+     let _2 = wkr_w64(ct, 96, buf_u64(ct, 96) + fsize) in 0) :
+    (let _3 = wkr_w64(ct, 104, buf_u64(ct, 104) + 1) in 0);
 
 // Copy directory + '/' + name into dst (max 512)
 /// Perform join path (effect: mmap).
@@ -1747,7 +1745,7 @@ effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p
     sr < 0 ? 0 :
     (let mode = wkr_u32(st_buf, 24) in
      (mode & 61440) != 32768 ? 0 :
-     (let fsize = wkr_r64(st_buf, 48) in
+     (let fsize = buf_u64(st_buf, 48) in
       let fam = mvr_classify(name_p, nlen, in_dev, fsize) in
       mvr_add_result(ct, fam, fsize)))));
 
@@ -1755,11 +1753,11 @@ effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p
 // [0]=buf, [8]=nread, [16]=off, [24]=done, [32]=dir_p, [40]=dlen, [48]=in_dev, [56]=ct, [64]=path_buf, [72]=st_buf
 /// Iterative step helper for walk.
 effect(openat, fstat, close, mmap) fn mvr_walk_step(wc:int, i:int) -> int =
-  wkr_r64(wc, 24) != 0 ? wc :
-  (let off = wkr_r64(wc, 16) in
-   let nread = wkr_r64(wc, 8) in
+  buf_u64(wc, 24) != 0 ? wc :
+  (let off = buf_u64(wc, 16) in
+   let nread = buf_u64(wc, 8) in
    off + 20 > nread ? (let _ = wkr_w64(wc, 24, 1) in wc) :
-   (let buf = wkr_r64(wc, 0) in
+   (let buf = buf_u64(wc, 0) in
     let reclen = wkr_ub(buf, off + 16) | (wkr_ub(buf, off + 17) << 8) in
     (reclen < 20 || off + reclen > nread) ? (let _ = wkr_w64(wc, 24, 1) in wc) :
     (let dtype = wkr_ub(buf, off + 18) in
@@ -1768,15 +1766,15 @@ effect(openat, fstat, close, mmap) fn mvr_walk_step(wc:int, i:int) -> int =
      let _nx = wkr_w64(wc, 16, off + reclen) in
      let is_dot = (nlen == 1 && wkr_ub(name_p, 0) == 46) || (nlen == 2 && wkr_ub(name_p, 0) == 46 && wkr_ub(name_p, 1) == 46) in
      (is_dot || dtype == 4 || dtype == 10) ? wc :
-     (let _se = mvr_stat_entry(wkr_r64(wc, 32), wkr_r64(wc, 40), name_p, nlen, wkr_r64(wc, 48), wkr_r64(wc, 56), wkr_r64(wc, 64), wkr_r64(wc, 72)) in wc))));
+     (let _se = mvr_stat_entry(buf_u64(wc, 32), buf_u64(wc, 40), name_p, nlen, buf_u64(wc, 48), buf_u64(wc, 56), buf_u64(wc, 64), buf_u64(wc, 72)) in wc))));
 
 // Scan ctx (64 B): [0]=dfd, [8]=buf, [16]=done, [24]=dir_p, [32]=dlen, [40]=in_dev, [48]=ct, [56]=wc
 /// Iterative step helper for scan.
 effect(openat, fstat, close, mmap) fn mvr_scan_step(sc:int, i:int) -> int =
-  wkr_r64(sc, 16) != 0 ? sc :
-  (let nr = sys_getdents64(wkr_r64(sc, 0), wkr_r64(sc, 8), 32768) in
+  buf_u64(sc, 16) != 0 ? sc :
+  (let nr = sys_getdents64(buf_u64(sc, 0), buf_u64(sc, 8), 32768) in
    nr <= 0 ? (let _ = wkr_w64(sc, 16, 1) in sc) :
-   (let wc = wkr_r64(sc, 56) in
+   (let wc = buf_u64(sc, 56) in
     let _0 = wkr_w64(wc, 8, nr) in
     let _1 = buf_set_u64(wc, 16, 0) in
     let _2 = buf_set_u64(wc, 24, 0) in
@@ -1808,31 +1806,31 @@ effect(write, mmap) fn mvr_emit_json(root_p:int, rlen:int, ct:int) -> int =
   let _l0 = mvr_s_j0(t) in let p1 = wpe_app_cstr(out, p0, t, _l0) in
   let p2 = wpe_app_cstr(out, p1, root_p, rlen) in
   let _l1 = mvr_s_j1(t) in let p3 = wpe_app_cstr(out, p2, t, _l1) in
-  let p4 = wpe_app_uint(out, p3, wkr_r64(ct, 88)) in
+  let p4 = wpe_app_uint(out, p3, buf_u64(ct, 88)) in
   let _l2 = mvr_s_j2(t) in let p5 = wpe_app_cstr(out, p4, t, _l2) in
-  let p6 = wpe_app_uint(out, p5, wkr_r64(ct, 8)) in
+  let p6 = wpe_app_uint(out, p5, buf_u64(ct, 8)) in
   let _l3 = mvr_s_j3(t) in let p7 = wpe_app_cstr(out, p6, t, _l3) in
-  let p8 = wpe_app_uint(out, p7, wkr_r64(ct, 16)) in
+  let p8 = wpe_app_uint(out, p7, buf_u64(ct, 16)) in
   let _l4 = mvr_s_j4(t) in let p9 = wpe_app_cstr(out, p8, t, _l4) in
-  let p10 = wpe_app_uint(out, p9, wkr_r64(ct, 24)) in
+  let p10 = wpe_app_uint(out, p9, buf_u64(ct, 24)) in
   let _l5 = mvr_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
-  let p12 = wpe_app_uint(out, p11, wkr_r64(ct, 32)) in
+  let p12 = wpe_app_uint(out, p11, buf_u64(ct, 32)) in
   let _l6 = mvr_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
-  let p14 = wpe_app_uint(out, p13, wkr_r64(ct, 40)) in
+  let p14 = wpe_app_uint(out, p13, buf_u64(ct, 40)) in
   let _l7 = mvr_s_j7(t) in let p15 = wpe_app_cstr(out, p14, t, _l7) in
-  let p16 = wpe_app_uint(out, p15, wkr_r64(ct, 48)) in
+  let p16 = wpe_app_uint(out, p15, buf_u64(ct, 48)) in
   let _l8 = mvr_s_j8(t) in let p17 = wpe_app_cstr(out, p16, t, _l8) in
-  let p18 = wpe_app_uint(out, p17, wkr_r64(ct, 56)) in
+  let p18 = wpe_app_uint(out, p17, buf_u64(ct, 56)) in
   let _l9 = mvr_s_j9(t) in let p19 = wpe_app_cstr(out, p18, t, _l9) in
-  let p20 = wpe_app_uint(out, p19, wkr_r64(ct, 64)) in
+  let p20 = wpe_app_uint(out, p19, buf_u64(ct, 64)) in
   let _l10 = mvr_s_j10(t) in let p21 = wpe_app_cstr(out, p20, t, _l10) in
-  let p22 = wpe_app_uint(out, p21, wkr_r64(ct, 72)) in
+  let p22 = wpe_app_uint(out, p21, buf_u64(ct, 72)) in
   let _l11 = mvr_s_j11(t) in let p23 = wpe_app_cstr(out, p22, t, _l11) in
-  let p24 = wpe_app_uint(out, p23, wkr_r64(ct, 80)) in
+  let p24 = wpe_app_uint(out, p23, buf_u64(ct, 80)) in
   let _l12 = mvr_s_j12(t) in let p25 = wpe_app_cstr(out, p24, t, _l12) in
-  let p26 = wpe_app_uint(out, p25, wkr_r64(ct, 96)) in
+  let p26 = wpe_app_uint(out, p25, buf_u64(ct, 96)) in
   let _l13 = mvr_s_j13(t) in let p27 = wpe_app_cstr(out, p26, t, _l13) in
-  let p28 = wpe_app_uint(out, p27, wkr_r64(ct, 104)) in
+  let p28 = wpe_app_uint(out, p27, buf_u64(ct, 104)) in
   let _l14 = mvr_s_j14(t) in let p29 = wpe_app_cstr(out, p28, t, _l14) in
   let _w = wkr_write(1, out, p29) in 0;
 
@@ -2026,7 +2024,7 @@ effect(openat, fstat, close, mmap) fn fap_stat_reg_nf(p:int) -> int =
    let _c = wkr_close(fd) in
    sr < 0 ? 0 :
    (let mode = wkr_u32(st, 24) in
-    let sz = wkr_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     ((mode & 61440) == 32768 && sz > 0) ? sz : 0));
 
 // Validates JWKS JSON file (non-secret public keys), returns size if valid else 0.
@@ -2038,7 +2036,7 @@ effect(openat, fstat, read, close, mmap) fn fap_check_jwks(p:int) -> int =
    let sr = wkr_fstat(fd, st) in
    sr < 0 ? (let _c = wkr_close(fd) in 0) :
    (let mode = wkr_u32(st, 24) in
-    let sz = wkr_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     ((mode & 61440) != 32768 || sz <= 0 || sz > 65536) ? (let _c = wkr_close(fd) in 0) :
     (let buf = wkr_mmap_rw(65536) in
      let nr = wkr_read(fd, buf, sz) in
@@ -2219,13 +2217,13 @@ effect(mmap) fn fsp_s_j7(p:int) -> int =
 // ctx layout (32 B): [0]=buf, [8]=blen, [16]=key_p, [24]=found
 /// Iterative step helper for fsp find commit.
 effect(mmap) fn fsp_find_commit_step(c:int, i:int) -> int =
-  wkr_r64(c, 24) != 0 ? c :
-  (let blen = wkr_r64(c, 8) in
+  buf_u64(c, 24) != 0 ? c :
+  (let blen = buf_u64(c, 8) in
    let klen = 29 in
    i + klen + 40 > blen ? c :
-   (let at_line_start = (i == 0 || wkr_ub(wkr_r64(c, 0), i - 1) == 10) ? 1 : 0 in
-    (at_line_start == 1 && mvr_eq_slice(wkr_r64(c, 0), i, wkr_r64(c, 16), klen, 0) == 1 && mvr_all_hex(wkr_r64(c, 0), i + klen, 40) == 1) ?
-      (let next_b = i + klen + 40 < blen ? wkr_ub(wkr_r64(c, 0), i + klen + 40) : 10 in
+   (let at_line_start = (i == 0 || wkr_ub(buf_u64(c, 0), i - 1) == 10) ? 1 : 0 in
+    (at_line_start == 1 && mvr_eq_slice(buf_u64(c, 0), i, buf_u64(c, 16), klen, 0) == 1 && mvr_all_hex(buf_u64(c, 0), i + klen, 40) == 1) ?
+      (let next_b = i + klen + 40 < blen ? wkr_ub(buf_u64(c, 0), i + klen + 40) : 10 in
        (next_b == 10 || next_b == 13 || next_b == 0) ? (let _ = wkr_w64(c, 24, 1) in c) : c) : c));
 
 /// Perform fsp valid release env buf (effect: mmap).
@@ -2236,7 +2234,7 @@ effect(mmap) fn fsp_valid_release_env_buf(buf:int, blen:int) -> int =
    let _0 = wkr_w64(c, 0, buf) in let _1 = wkr_w64(c, 8, blen) in
    let _2 = wkr_w64(c, 16, kp) in let _3 = buf_set_u64(c, 24, 0) in
    let _r = iterate(fsp_find_commit_step, blen - 68, c) in
-   wkr_r64(c, 24));
+   buf_u64(c, 24));
 
 /// Perform fsp check release env (effect: openat, fstat, read, close, mmap).
 effect(openat, fstat, read, close, mmap) fn fsp_check_release_env(p:int) -> int =
@@ -2246,7 +2244,7 @@ effect(openat, fstat, read, close, mmap) fn fsp_check_release_env(p:int) -> int 
    let sr = wkr_fstat(fd, st) in
    sr < 0 ? (let _c = wkr_close(fd) in 0) :
    (let mode = wkr_u32(st, 24) in
-    let sz = wkr_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     ((mode & 61440) != 32768 || sz <= 0 || sz > 4096) ? (let _c = wkr_close(fd) in 0) :
     (let buf = wkr_mmap_rw(4096) in
      let nr = wkr_read(fd, buf, sz) in

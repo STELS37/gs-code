@@ -47,8 +47,6 @@ fn w28_sttb_g32(p:int, o:int) -> int =
   w28_sttb_ub(p, o) | (w28_sttb_ub(p, o + 1) << 8) | (w28_sttb_ub(p, o + 2) << 16) | (w28_sttb_ub(p, o + 3) << 24);
 
 effect(mmap)
-/// Surface-to-TIR bridge helper: g64.
-fn w28_sttb_g64(p:int, o:int) -> int = buf_u64(p, o);
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: p32.
@@ -60,7 +58,7 @@ effect(mmap)
 fn w28_sttb_p64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
 /// Surface-to-TIR bridge helper: st g.
-effect(mmap) fn w28_sttb_st_g(m:int, o:int) -> int = w28_sttb_g64(m + w28_sttb_o_st(), o);
+effect(mmap) fn w28_sttb_st_g(m:int, o:int) -> int = buf_u64(m + w28_sttb_o_st(), o);
 /// Surface-to-TIR bridge helper: st s.
 effect(mmap) fn w28_sttb_st_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + w28_sttb_o_st(), o, v);
 
@@ -72,7 +70,7 @@ fn fail_err(m:int, code:int) -> int =
 effect(mmap)
 /// Zero one byte/word step inside a bridge memory region.
 fn zero_mem_s(st:int, i:int, args:int) -> int =
-  w28_sttb_sb(w28_sttb_g64(args, 0), i, 0) + st;
+  w28_sttb_sb(buf_u64(args, 0), i, 0) + st;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: zero mem.
@@ -127,8 +125,8 @@ fn out_b6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: fmt u64 step.
 fn fmt_u64_step(st:int, _i:int, m:int) -> int =
-  let v = w28_sttb_g64(m + w28_sttb_o_st(), 200) in
-  let cnt = w28_sttb_g64(m + w28_sttb_o_st(), 208) in
+  let v = buf_u64(m + w28_sttb_o_st(), 200) in
+  let cnt = buf_u64(m + w28_sttb_o_st(), 208) in
   (v == 0 && cnt > 0) ? st : (
     let d = v % 10 in
     let _0 = w28_sttb_sb(m + w28_sttb_o_st() + 512, cnt, 48 + d) in
@@ -139,8 +137,8 @@ fn fmt_u64_step(st:int, _i:int, m:int) -> int =
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: fmt u64 rev s.
 fn fmt_u64_rev_s(st:int, i:int, m:int) -> int =
-  let cnt = w28_sttb_g64(m + w28_sttb_o_st(), 208) in
-  let base = w28_sttb_g64(m + w28_sttb_o_st(), 216) in
+  let cnt = buf_u64(m + w28_sttb_o_st(), 208) in
+  let base = buf_u64(m + w28_sttb_o_st(), 216) in
   (i >= cnt) ? st : (
     w28_sttb_sb(m + o_pool(), base + i, w28_sttb_ub(m + w28_sttb_o_st() + 512, cnt - 1 - i)) + st
   );
@@ -155,7 +153,7 @@ fn pool_fmt_i64(m:int, val:int) -> int =
   let dbase = pcur + is_neg in
   let _1 = w28_sttb_p64(m + w28_sttb_o_st(), 200, uv) + w28_sttb_p64(m + w28_sttb_o_st(), 208, 0) + w28_sttb_p64(m + w28_sttb_o_st(), 216, dbase) in
   let _2 = iterate(fmt_u64_step, 24, (_0 + _1) & 0, m) in
-  let cnt = w28_sttb_g64(m + w28_sttb_o_st(), 208) in
+  let cnt = buf_u64(m + w28_sttb_o_st(), 208) in
   let _3 = iterate(fmt_u64_rev_s, cnt, _2 & 0, m) in
   let total = is_neg + cnt in
   let _4 = w28_sttb_st_s(m, 136, pcur + total) + w28_sttb_st_s(m, 144, pcur) + w28_sttb_st_s(m, 152, total) in
@@ -219,7 +217,7 @@ effect(mmap)
 /// Predicate helper checking f32 field s.
 fn is_f32_field_s(res:int, i:int, m:int) -> int =
   (res != 0 || i >= w28_sttb_st_g(m, 248)) ? res : (
-    (w28_sttb_g64(m + o_f32f(), i * 8) == w28_sttb_st_g(m, 80)) ? 1 : res
+    (buf_u64(m + o_f32f(), i * 8) == w28_sttb_st_g(m, 80)) ? 1 : res
   );
 
 effect(mmap)
@@ -236,7 +234,7 @@ fn fnv_byte(h:int, b:int) -> int = (h ^ (b & 255)) * 1099511628211;
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: hash slice s.
 fn hash_slice_s(h:int, i:int, args:int) -> int =
-  fnv_byte(h, w28_sttb_ub(w28_sttb_g64(args, 0), i));
+  fnv_byte(h, w28_sttb_ub(buf_u64(args, 0), i));
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: hash slice.
@@ -325,7 +323,7 @@ effect(mmap)
 fn find_enum_qual_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 32)) ? res : (
     let e = m + o_enums() + i * 32 in
-    (w28_sttb_g64(e, 0) == w28_sttb_st_g(m, 80)) ? i : res
+    (buf_u64(e, 0) == w28_sttb_st_g(m, 80)) ? i : res
   );
 
 effect(mmap)
@@ -333,7 +331,7 @@ effect(mmap)
 fn find_enum_short_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 32)) ? res : (
     let e = m + o_enums() + i * 32 in
-    (w28_sttb_g64(e, 8) == w28_sttb_st_g(m, 80)) ? i : res
+    (buf_u64(e, 8) == w28_sttb_st_g(m, 80)) ? i : res
   );
 
 effect(mmap)
@@ -363,7 +361,7 @@ effect(mmap)
 fn find_slice_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 40)) ? res : (
     let e = m + o_slices() + i * 64 in
-    (w28_sttb_g64(e, 0) == w28_sttb_st_g(m, 80)) ? i : res
+    (buf_u64(e, 0) == w28_sttb_st_g(m, 80)) ? i : res
   );
 
 effect(mmap)
@@ -593,7 +591,7 @@ fn emit_bin_tmp_raw(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) 
 effect(mmap)
 /// TIR emitter helper: bin tmp.
 fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
-  (w28_sttb_g64(m + o_opt_no(), 0) != 0) ? emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen) : (
+  (buf_u64(m + o_opt_no(), 0) != 0) ? emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen) : (
     let lk = try_parse_pool_i64(m, loff, llen) in
     let lv = w28_sttb_st_g(m, 264) in
     let rk = try_parse_pool_i64(m, roff, rlen) in
@@ -647,14 +645,14 @@ fn parse_atom_only(m:int) -> int =
         let fqh = w28_sttb_hash_slice(m, m + w28_sttb_o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
-          let ev = w28_sttb_g64(m + o_enums() + ei * 32, 16) in
+          let ev = buf_u64(m + o_enums() + ei * 32, 16) in
           (_0 + _l2 + _cp1 + _cpd + _cp2 + pool_fmt_i64(m, ev) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, ev)) & 0
         )
       ) : (
         let sh = w28_sttb_hash_slice(m, p1, l1) in
         let ei = find_enum_short(m, sh) in
         (ei >= 0) ? (
-          let ev = w28_sttb_g64(m + o_enums() + ei * 32, 16) in
+          let ev = buf_u64(m + o_enums() + ei * 32, 16) in
           (pool_fmt_i64(m, ev) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, ev)) & 0
         ) : (
           (pool_copy(m, p1, l1) + w28_sttb_st_s(m, 160, 0)) & 0
@@ -829,7 +827,7 @@ fn parse_primary(m:int) -> int =
         let fqh = w28_sttb_hash_slice(m, m + w28_sttb_o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
-          let ev = w28_sttb_g64(m + o_enums() + ei * 32, 16) in
+          let ev = buf_u64(m + o_enums() + ei * 32, 16) in
           let _1 = pool_fmt_i64(m, ev) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, ev) in
           (_0 + _l2 + _cp1 + _cpd + _cp2 + _1) & 0
         )
@@ -839,7 +837,7 @@ fn parse_primary(m:int) -> int =
         let sh = w28_sttb_hash_slice(m, p1, l1) in
         let si = find_slice(m, sh) in
         (si < 0) ? (let _e = fail_err(m, 32) in 1) : (
-          let slen = w28_sttb_g64(m + o_slices() + si * 64, 8) in
+          let slen = buf_u64(m + o_slices() + si * 64, 8) in
           let _0 = w28_sttb_expect_c(m, 91) in
           let _1 = parse_simple_arg(m) in
           let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
@@ -862,7 +860,7 @@ fn parse_primary(m:int) -> int =
         let sh = w28_sttb_hash_slice(m, p1, l1) in
         let ei = find_enum_short(m, sh) in
         (ei >= 0) ? (
-          let ev = w28_sttb_g64(m + o_enums() + ei * 32, 16) in
+          let ev = buf_u64(m + o_enums() + ei * 32, 16) in
           let _0 = pool_fmt_i64(m, ev) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, ev) in
           _0 & 0
         ) : (
@@ -1193,7 +1191,7 @@ fn stmt_index_set(m:int, p1:int, l1:int) -> int =
   let sh = w28_sttb_hash_slice(m, p1, l1) in
   let si = find_slice(m, sh) in
   (si < 0) ? (let _e = fail_err(m, 32) in 1) : (
-    let slen = w28_sttb_g64(m + o_slices() + si * 64, 8) in
+    let slen = buf_u64(m + o_slices() + si * 64, 8) in
     let _0 = w28_sttb_expect_c(m, 91) in
     let _1 = parse_expr_cmp(m) in
     let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
@@ -1445,7 +1443,7 @@ fn o_call_al() -> int = 3112000;
 fn o_f32f() -> int = 2904096;  // 64 * 8B: hashes of Struct.field with type f32
 
 /// Pass-2 lowering helper: g.
-effect(mmap) fn p2_g(m:int, o:int) -> int = w28_sttb_g64(m + o_p2st(), o);
+effect(mmap) fn p2_g(m:int, o:int) -> int = buf_u64(m + o_p2st(), o);
 /// Pass-2 lowering helper: s.
 effect(mmap) fn p2_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_p2st(), o, v);
 /// Pass-2 lowering helper: err.
@@ -1533,7 +1531,7 @@ effect(mmap) fn is_kw_main_fn(p:int, l:int) -> int =
 effect(mmap)
 /// Search helper: last slash s.
 fn find_last_slash_s(res:int, i:int, args:int) -> int =
-  (w28_sttb_ub(w28_sttb_g64(args, 0), i) == 47) ? i : res;
+  (w28_sttb_ub(buf_u64(args, 0), i) == 47) ? i : res;
 
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: compute dir.
@@ -1552,7 +1550,7 @@ effect(mmap)
 /// Search helper: mod s.
 fn find_mod_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= p2_g(m, 8)) ? res : (
-    (w28_sttb_g64(m + o_mods() + i * 64, 0) == p2_g(m, 144)) ? i : res
+    (buf_u64(m + o_mods() + i * 64, 0) == p2_g(m, 144)) ? i : res
   );
 
 effect(mmap)
@@ -1664,7 +1662,7 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: istk push.
 fn istk_push(m:int, mi:int) -> int =
   let md = m + o_mods() + mi * 64 in
-  let st = w28_sttb_g64(md, 24) in
+  let st = buf_u64(md, 24) in
   (st == 1) ? p2_err(m, 34) :
   (st == 2) ? 0 : (
     let sp = p2_g(m, 32) in
@@ -1681,8 +1679,8 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: join rel path.
 fn join_rel_path(m:int, mi:int, rel_p:int, rel_l:int) -> int =
   let md = m + o_mods() + mi * 64 in
-  let doff = w28_sttb_g64(md, 48) in
-  let dlen = w28_sttb_g64(md, 56) in
+  let doff = buf_u64(md, 48) in
+  let dlen = buf_u64(md, 56) in
   let dst = m + o_p2str() in
   (rel_l > 0 && w28_sttb_ub(rel_p, 0) == 47) ? (
     let _0 = bslice_copy_n(dst, 0, rel_p, 0, rel_l) + w28_sttb_sb(dst, rel_l, 0) in
@@ -1705,11 +1703,11 @@ fn resolve_imports_step(done:int, _i:int, m:int) -> int =
   let sp = p2_g(m, 32) in
   (done != 0 || p2_g(m, 0) != 0 || sp <= 0) ? 1 : (
     let fr = m + o_istk() + (sp - 1) * 64 in
-    let mi = w28_sttb_g64(fr, 0) in
-    let pos = w28_sttb_g64(fr, 8) in
+    let mi = buf_u64(fr, 0) in
+    let pos = buf_u64(fr, 8) in
     let md = m + o_mods() + mi * 64 in
-    let soff = w28_sttb_g64(md, 32) in
-    let slen = w28_sttb_g64(md, 40) in
+    let soff = buf_u64(md, 32) in
+    let slen = buf_u64(md, 40) in
     let _0 = p2_s(m, 136, m + o_mpool() + soff) + p2_s(m, 88, pos) + p2_s(m, 96, slen) in
     let _w = p2_skip_ws(m) in
     let p_after_ws = p2_g(m, 88) in
@@ -1770,7 +1768,7 @@ effect(mmap)
 /// Search helper: fn s.
 fn find_fn_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= p2_g(m, 40)) ? res : (
-    (w28_sttb_g64(m + o_fns() + i * 576, 0) == p2_g(m, 144)) ? i : res
+    (buf_u64(m + o_fns() + i * 576, 0) == p2_g(m, 144)) ? i : res
   );
 
 effect(mmap)
@@ -1794,7 +1792,7 @@ effect(mmap)
 fn find_vty_s(res:int, i:int, m:int) -> int =
   (res > 0 || i >= p2_g(m, 48)) ? res : (
     let e = m + o_vty() + i * 32 in
-    (w28_sttb_g64(e, 0) == p2_g(m, 152) && w28_sttb_g64(e, 8) == p2_g(m, 144)) ? w28_sttb_g64(e, 16) : res
+    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? buf_u64(e, 16) : res
   );
 
 effect(mmap)
@@ -1819,7 +1817,7 @@ effect(mmap)
 fn is_loc_s(res:int, i:int, m:int) -> int =
   (res != 0 || i >= p2_g(m, 56)) ? res : (
     let e = m + o_loc() + i * 32 in
-    (w28_sttb_g64(e, 0) == p2_g(m, 152) && w28_sttb_g64(e, 8) == p2_g(m, 144)) ? 1 : res
+    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? 1 : res
   );
 
 effect(mmap)
@@ -2110,22 +2108,22 @@ effect(mmap)
 fn emit_param_bind_s(done:int, i:int, m:int) -> int =
   let fi = p2_g(m, 184) in
   let fe = m + o_fns() + fi * 576 in
-  (done != 0 || p2_g(m, 0) != 0 || i >= w28_sttb_g64(fe, 8)) ? 1 : (
-    let ao = w28_sttb_g64(m + o_call_ao(), i * 8) in
-    let al = w28_sttb_g64(m + o_call_al(), i * 8) in
+  (done != 0 || p2_g(m, 0) != 0 || i >= buf_u64(fe, 8)) ? 1 : (
+    let ao = buf_u64(m + o_call_ao(), i * 8) in
+    let al = buf_u64(m + o_call_al(), i * 8) in
     let b = p2_g(m, 136) in
     let caller_cid = p2_g(m, 200) in
     let new_cid = p2_g(m, 72) - 1 in
     let aty = infer_arg_type(m, caller_cid, b + ao, al) in
-    let pty = w28_sttb_g64(fe, 168 + i * 8) in
+    let pty = buf_u64(fe, 168 + i * 8) in
     (aty != pty) ? (let _e = p2_err(m, 36) in 1) : (
-      let poff = w28_sttb_g64(fe, 296 + i * 8) in
-      let plen = w28_sttb_g64(fe, 424 + i * 8) in
-      let ph = w28_sttb_g64(fe, 40 + i * 8) in
+      let poff = buf_u64(fe, 296 + i * 8) in
+      let plen = buf_u64(fe, 424 + i * 8) in
+      let ph = buf_u64(fe, 40 + i * 8) in
       let _reg = add_loc(m, new_cid, ph) + add_vty(m, new_cid, ph, pty) in
       let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, new_cid) +
                src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
-      let pslen = w28_sttb_g64(m + o_fslen() + fi * 128, i * 8) in
+      let pslen = buf_u64(m + o_fslen() + fi * 128, i * 8) in
       let _1 = (pty == 2 && pslen > 0) ? (
                  src_b4(m, 115, 108, 105, 99) + src_b3(m, 101, 60, 105) +
                  src_b4(m, 54, 52, 44, 32) + src_i64(m, pslen) + src_b(m, 62)
@@ -2143,14 +2141,14 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
   let sp = p2_g(m, 80) in
   (sp >= 15) ? p2_err(m, 37) : (
     let fe = m + o_fns() + fi * 576 in
-    let expected = w28_sttb_g64(fe, 8) in
+    let expected = buf_u64(fe, 8) in
     let got = p2_g(m, 240) in
     (got != expected) ? p2_err(m, 35) : (
       let new_cid = p2_g(m, 72) in
       let _nc = p2_s(m, 72, new_cid + 1) in
       let _chk = iterate(emit_param_bind_s, expected, ((fi & 0) + (caller_cid & 0) + _nc) & 0, m) in
       (p2_g(m, 0) != 0) ? 1 : (
-        let rty = w28_sttb_g64(fe, 16) in
+        let rty = buf_u64(fe, 16) in
         let _r0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, new_cid) +
                   src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
         let _d0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
@@ -2169,7 +2167,7 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
                   w28_sttb_p64(cf, 16, p2_g(m, 96)) + w28_sttb_p64(cf, 24, p2_g(m, 448)) +
                   w28_sttb_p64(cf, 32, p2_g(m, 248)) in
         let _ac = p2_s(m, 80, sp + 1) + p2_s(m, 200, new_cid) +
-                  p2_s(m, 88, w28_sttb_g64(fe, 24)) + p2_s(m, 96, w28_sttb_g64(fe, 24) + w28_sttb_g64(fe, 32)) +
+                  p2_s(m, 88, buf_u64(fe, 24)) + p2_s(m, 96, buf_u64(fe, 24) + buf_u64(fe, 32)) +
                   p2_s(m, 448, 0) + p2_s(m, 248, 0) +
                   w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
                   w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) in
@@ -2190,7 +2188,7 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: flush callee return.
 fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let len = p2_g(m, 448) in
-  let rty = w28_sttb_g64(m + o_cstk() + sp * 64, 48) in
+  let rty = buf_u64(m + o_cstk() + sp * 64, 48) in
   let rp = p2_g(m, 88) in
   let _0 = src_b3(m, 105, 102, 32) + src_b2(m, 40, 95) + src_b(m, 100) + src_i64(m, cid) +
            src_b4(m, 32, 61, 61, 32) + src_b4(m, 48, 41, 32, 123) + src_b(m, 32) in
@@ -2265,9 +2263,9 @@ fn pop_call_frame(m:int, sp:int) -> int =
   let _fl = flush_lbuf(m, sp) in
   let psp = sp - 1 in
   let cf = m + o_cstk() + psp * 64 in
-  let _rs = p2_s(m, 80, psp) + p2_s(m, 200, w28_sttb_g64(cf, 0)) +
-            p2_s(m, 88, w28_sttb_g64(cf, 8)) + p2_s(m, 96, w28_sttb_g64(cf, 16)) +
-            p2_s(m, 448, w28_sttb_g64(cf, 24)) + p2_s(m, 248, w28_sttb_g64(cf, 32)) in
+  let _rs = p2_s(m, 80, psp) + p2_s(m, 200, buf_u64(cf, 0)) +
+            p2_s(m, 88, buf_u64(cf, 8)) + p2_s(m, 96, buf_u64(cf, 16)) +
+            p2_s(m, 448, buf_u64(cf, 24)) + p2_s(m, 248, buf_u64(cf, 32)) in
   (_fl + _rs) & 0;
 
 effect(mmap)
@@ -2294,7 +2292,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
       (w28_sttb_is_id0(c) != 0) ? expand_id_tok(m, sp, cid) :
       (c == 59) ? (
         let _0 = p2_s(m, 88, p + 1) in
-        let is_ret = w28_sttb_g64(m + o_cstk() + sp * 64, 40) in
+        let is_ret = buf_u64(m + o_cstk() + sp * 64, 40) in
         (is_ret != 0 && cid > 0) ? (
           let _1 = w28_sttb_p64(m + o_cstk() + sp * 64, 40, 0) in
           let _2 = flush_callee_return(m, sp, cid) in
@@ -2353,7 +2351,7 @@ fn o_opt_st()  -> int = 3506176;  // state header
 fn o_opt_cp()  -> int = 3506688;  // 256 * 32B: [dst_off, dst_len, src_off, src_len]
 
 /// TIR optimizer pass helper: g.
-effect(mmap) fn op_g(m:int, o:int) -> int = w28_sttb_g64(m + o_opt_st(), o);
+effect(mmap) fn op_g(m:int, o:int) -> int = buf_u64(m + o_opt_st(), o);
 /// TIR optimizer pass helper: s.
 effect(mmap) fn op_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_opt_st(), o, v);
 
@@ -2416,7 +2414,7 @@ fn op_unreach_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
     let lp = m + o_opt_buf() + lo in
     let dead_d = op_g(m, 16) in
     let depth = op_g(m, 32) in
@@ -2559,8 +2557,8 @@ fn op_any_use_s(j:int, _i:int, m:int) -> int =
     let skip_i = op_g(m, 40) in
     (j == skip_i) ? (j + 1) : (
       let le = m + o_opt_ln() + j * 32 in
-      (w28_sttb_g64(le, 16) != 0) ? (j + 1) : (
-        (op_line_uses_id(m, w28_sttb_g64(le, 0), w28_sttb_g64(le, 8)) != 0) ? (0 - 1) : (j + 1)
+      (buf_u64(le, 16) != 0) ? (j + 1) : (
+        (op_line_uses_id(m, buf_u64(le, 0), buf_u64(le, 8)) != 0) ? (0 - 1) : (j + 1)
       )
     )
   );
@@ -2572,8 +2570,8 @@ fn op_dce_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (idx + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0) ? (idx + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       let lp = m + o_opt_buf() + lo in
       (op_line_has_effect(m, lp, ll) != 0) ? (idx + 1) : (
         (op_parse_let(m, lo, ll) == 0) ? (idx + 1) : (
@@ -2599,9 +2597,9 @@ fn op_cp_find_s(k:int, _i:int, m:int) -> int =
   let cnt = op_g(m, 64) in
   (k < 0 || k >= cnt) ? (0 - 1) : (
     let ce = m + o_opt_cp() + k * 32 in
-    let dl = w28_sttb_g64(ce, 8) in
+    let dl = buf_u64(ce, 8) in
     let il = op_g(m, 176) in
-    (dl == il && op_match_bytes(m, m + o_opt_buf() + w28_sttb_g64(ce, 0), m + o_opt_buf() + op_g(m, 168), dl) != 0) ?
+    (dl == il && op_match_bytes(m, m + o_opt_buf() + buf_u64(ce, 0), m + o_opt_buf() + op_g(m, 168), dl) != 0) ?
       k : (k + 1)
   );
 
@@ -2676,8 +2674,8 @@ fn op_rassign_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (idx + 1) : (
-      (op_is_assign_self(m, w28_sttb_g64(le, 0), w28_sttb_g64(le, 8)) != 0) ? (
+    (buf_u64(le, 16) != 0) ? (idx + 1) : (
+      (op_is_assign_self(m, buf_u64(le, 0), buf_u64(le, 8)) != 0) ? (
         let _0 = w28_sttb_p64(le, 16, 1) + op_s(m, 8, 1) in
         (idx + 1) + (_0 & 0)
       ) : (idx + 1)
@@ -2707,8 +2705,8 @@ fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
     let skip_i = op_g(m, 40) in
     (j == skip_i) ? (j + 1) : (
       let le = m + o_opt_ln() + j * 32 in
-      (w28_sttb_g64(le, 16) != 0) ? (j + 1) : (
-        let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+      (buf_u64(le, 16) != 0) ? (j + 1) : (
+        let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
         let bp = m + o_opt_buf() in
         let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
         let is_mut = op_line_mutates_id(m, lo, ll) in
@@ -2729,8 +2727,8 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (idx + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0) ? (idx + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       (op_parse_let(m, lo, ll) == 0) ? (idx + 1) : (
         let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
         let rhs_o = op_g(m, 128) in let rhs_l = op_g(m, 136) in
@@ -2775,7 +2773,7 @@ fn op_emit_line_cp_s(pos:int, _i:int, m:int) -> int =
               iterate(op_cp_find_s, op_g(m, 64), _1 & 0, m) : (0 - 1) in
       let _2 = (k >= 0 && k < op_g(m, 64)) ? (
                  let ce = m + o_opt_cp() + k * 32 in
-                 out_slice(m, bp + w28_sttb_g64(ce, 16), w28_sttb_g64(ce, 24)) + op_s(m, 8, 1)
+                 out_slice(m, bp + buf_u64(ce, 16), buf_u64(ce, 24)) + op_s(m, 8, 1)
                ) : out_slice(m, bp + pos, il) in
       ie + (_2 & 0)
     )
@@ -2787,9 +2785,9 @@ fn op_rebuild_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0 || w28_sttb_g64(le, 24) != 0) ? (idx + 1) : (
+    (buf_u64(le, 16) != 0 || buf_u64(le, 24) != 0) ? (idx + 1) : (
       let _sh = op_s(m, 352, idx + 1) in
-      let _h = (op_is_for_open(m, w28_sttb_g64(le, 0), w28_sttb_g64(le, 8)) != 0) ?
+      let _h = (op_is_for_open(m, buf_u64(le, 0), buf_u64(le, 8)) != 0) ?
                iterate(op_emit_hoisted_s, n - (idx + 1), idx + 1 + (_sh & 0), m) : 0 in
       let _e = op_emit_one_idx(m, idx + (_h & 0)) in
       (idx + 1) + ((_h + _e) & 0)
@@ -2879,8 +2877,8 @@ fn op_find_close_s(idx:int, _i:int, m:int) -> int =
   let d = op_g(m, 232) in
   (idx < 0 || idx >= n || d <= 0) ? idx : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (idx + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0) ? (idx + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       let bp = m + o_opt_buf() in
       let is_c = (ll >= 1 && w28_sttb_ub(bp, lo) == 125) ? 1 : 0 in
       let is_o = (ll >= 1 && w28_sttb_ub(bp, lo + ll - 1) == 123 && is_c == 0) ? 1 : 0 in
@@ -2906,8 +2904,8 @@ fn op_any_use_excl3_s(j:int, _i:int, m:int) -> int =
   (j < 0 || j >= n) ? j : (
     (j == op_g(m, 240) || j == op_g(m, 248) || j == op_g(m, 256)) ? (j + 1) : (
       let le = m + o_opt_ln() + j * 32 in
-      (w28_sttb_g64(le, 16) != 0) ? (j + 1) : (
-        (op_line_uses_id(m, w28_sttb_g64(le, 0), w28_sttb_g64(le, 8)) != 0) ? (0 - 1) : (j + 1)
+      (buf_u64(le, 16) != 0) ? (j + 1) : (
+        (op_line_uses_id(m, buf_u64(le, 0), buf_u64(le, 8)) != 0) ? (0 - 1) : (j + 1)
       )
     )
   );
@@ -2921,17 +2919,17 @@ fn op_unwrap_guard_s(idx:int, _i:int, m:int) -> int =
     let l0 = m + o_opt_ln() + idx * 32 in
     let l1 = m + o_opt_ln() + (idx + 1) * 32 in
     let l2 = m + o_opt_ln() + (idx + 2) * 32 in
-    (w28_sttb_g64(l0, 16) != 0 || w28_sttb_g64(l1, 16) != 0 || w28_sttb_g64(l2, 16) != 0) ? (idx + 1) : (
-      (op_is_d_init(m, w28_sttb_g64(l0, 0), w28_sttb_g64(l0, 8)) == 0) ? (idx + 1) : (
+    (buf_u64(l0, 16) != 0 || buf_u64(l1, 16) != 0 || buf_u64(l2, 16) != 0) ? (idx + 1) : (
+      (op_is_d_init(m, buf_u64(l0, 0), buf_u64(l0, 8)) == 0) ? (idx + 1) : (
         let d_off = op_g(m, 200) in let d_len = op_g(m, 208) in
-        (op_is_d_cmp(m, w28_sttb_g64(l1, 0), w28_sttb_g64(l1, 8), d_off, d_len) == 0) ? (idx + 1) : (
+        (op_is_d_cmp(m, buf_u64(l1, 0), buf_u64(l1, 8), d_off, d_len) == 0) ? (idx + 1) : (
           let t_off = op_g(m, 216) in let t_len = op_g(m, 224) in
-          (op_is_if_open(m, w28_sttb_g64(l2, 0), w28_sttb_g64(l2, 8), t_off, t_len) == 0) ? (idx + 1) : (
+          (op_is_if_open(m, buf_u64(l2, 0), buf_u64(l2, 8), t_off, t_len) == 0) ? (idx + 1) : (
             let ci = op_find_close_brace(m, idx + 3) in
             (ci <= idx + 3) ? (idx + 1) : (
               let l_prev = m + o_opt_ln() + (ci - 1) * 32 in
               let l_cls = m + o_opt_ln() + ci * 32 in
-              (w28_sttb_g64(l_prev, 16) != 0 || op_is_d_set1(m, w28_sttb_g64(l_prev, 0), w28_sttb_g64(l_prev, 8), d_off, d_len) == 0) ? (idx + 1) : (
+              (buf_u64(l_prev, 16) != 0 || op_is_d_set1(m, buf_u64(l_prev, 0), buf_u64(l_prev, 8), d_off, d_len) == 0) ? (idx + 1) : (
                 // Ensure _dN has NO other uses anywhere
                 let _s = op_s(m, 112, d_off) + op_s(m, 120, d_len) +
                          op_s(m, 240, idx) + op_s(m, 248, idx + 1) + op_s(m, 256, ci - 1) in
@@ -2990,8 +2988,8 @@ fn op_licm_chk_mut_s(j:int, _i:int, m:int) -> int =
   let end_i = op_g(m, 304) in
   (j < 0 || j >= end_i) ? j : (
     let le = m + o_opt_ln() + j * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (j + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0) ? (j + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       (op_line_assigns_id(m, lo, ll, op_g(m, 320), op_g(m, 328)) != 0) ? (0 - 1) : (j + 1)
     )
   );
@@ -3002,8 +3000,8 @@ fn op_licm_chk_def_s(j:int, _i:int, m:int) -> int =
   let cur_i = op_g(m, 312) in
   (j < 0 || j >= cur_i) ? j : (
     let le = m + o_opt_ln() + j * 32 in
-    (w28_sttb_g64(le, 16) != 0 || w28_sttb_g64(le, 24) == op_g(m, 296)) ? (j + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0 || buf_u64(le, 24) == op_g(m, 296)) ? (j + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       let bp = m + o_opt_buf() in
       (ll >= 12 && w28_sttb_ub(bp, lo) == 108 && w28_sttb_ub(bp, lo+1) == 101 && w28_sttb_ub(bp, lo+2) == 116 && w28_sttb_ub(bp, lo+3) == 32) ? (
         let _0 = op_s(m, 104, lo + ll) in
@@ -3046,8 +3044,8 @@ fn op_licm_body_s(j:int, _i:int, m:int) -> int =
   let end_i = op_g(m, 304) in
   (j >= end_i) ? end_i : (
     let le = m + o_opt_ln() + j * 32 in
-    (w28_sttb_g64(le, 16) != 0 || w28_sttb_g64(le, 24) != 0) ? (j + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0 || buf_u64(le, 24) != 0) ? (j + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       let bp = m + o_opt_buf() in
       let is_c = (ll >= 1 && w28_sttb_ub(bp, lo) == 125) ? 1 : 0 in
       let is_o = (ll >= 1 && w28_sttb_ub(bp, lo + ll - 1) == 123 && is_c == 0) ? 1 : 0 in
@@ -3079,7 +3077,7 @@ fn op_licm_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0 || op_is_for_open(m, w28_sttb_g64(le, 0), w28_sttb_g64(le, 8)) == 0) ? (idx + 1) : (
+    (buf_u64(le, 16) != 0 || op_is_for_open(m, buf_u64(le, 0), buf_u64(le, 8)) == 0) ? (idx + 1) : (
       let ci = op_find_close_brace(m, idx + 1) in
       (ci <= idx + 1) ? (idx + 1) : (
         let _0 = op_s(m, 296, idx + 1) + op_s(m, 304, ci) + op_s(m, 336, 1) in
@@ -3356,7 +3354,7 @@ effect(mmap)
 /// Emit one indexed TIR instruction into the output buffer.
 fn op_emit_one_idx(m:int, idx:int) -> int =
   let le = m + o_opt_ln() + idx * 32 in
-  let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+  let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
   let bp = m + o_opt_buf() in
   (op_rload_check_emit(m, lo, ll) != 0) ? 0 :
   let cf = op_cfold_match(m, lo, ll) in
@@ -3392,7 +3390,7 @@ fn op_emit_hoisted_s(j:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (j >= n) ? n : (
     let le = m + o_opt_ln() + j * 32 in
-    let _0 = (w28_sttb_g64(le, 16) == 0 && w28_sttb_g64(le, 24) == op_g(m, 352)) ? op_emit_one_idx(m, j) : 0 in
+    let _0 = (buf_u64(le, 16) == 0 && buf_u64(le, 24) == op_g(m, 352)) ? op_emit_one_idx(m, j) : 0 in
     (j + 1) + (_0 & 0)
   );
 
@@ -3443,8 +3441,8 @@ fn op_bfold_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
-    (w28_sttb_g64(le, 16) != 0) ? (idx + 1) : (
-      let lo = w28_sttb_g64(le, 0) in let ll = w28_sttb_g64(le, 8) in
+    (buf_u64(le, 16) != 0) ? (idx + 1) : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
       (op_is_const_if(m, lo, ll) == 0) ? (idx + 1) : (
         let cv = op_g(m, 480) in
         let c1 = op_find_close_brace(m, idx + 1) in
@@ -3452,7 +3450,7 @@ fn op_bfold_s(idx:int, _i:int, m:int) -> int =
           let ce1 = m + o_opt_ln() + c1 * 32 in
           let has_else = (c1 + 1 < n) ? (
             let e_ln = m + o_opt_ln() + (c1 + 1) * 32 in
-            (w28_sttb_g64(e_ln, 16) == 0) ? op_is_else_open(m, w28_sttb_g64(e_ln, 0), w28_sttb_g64(e_ln, 8)) : 0
+            (buf_u64(e_ln, 16) == 0) ? op_is_else_open(m, buf_u64(e_ln, 0), buf_u64(e_ln, 8)) : 0
           ) : 0 in
           (has_else != 0) ? (
             let c2 = op_find_close_brace(m, c1 + 2) in
@@ -3513,7 +3511,7 @@ fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
 effect(mmap)
 /// Apply post-optimization cleanup and dead-code removal on TIR output.
 fn opt_tir_post(m:int) -> int =
-  (w28_sttb_g64(m + o_opt_no(), 0) != 0) ? 0 : (
+  (buf_u64(m + o_opt_no(), 0) != 0) ? 0 : (
     let _0 = iterate(opt_tir_round_s, 12, 1, m) in
     0 + (_0 & 0)
   );
@@ -3604,11 +3602,11 @@ fn w28_sttb_str_pack(slot:int, ptr:int, len:int, cap:int) -> int =
 
 /// Return the base pointer of a packed str slice slot.
 fn w28_sttb_str_ptr(slot:int) -> int =
-  (slot <= 0) ? 0 : w28_sttb_g64(slot, 0);
+  (slot <= 0) ? 0 : buf_u64(slot, 0);
 
 /// Return the byte length of a packed str slice slot.
 fn w28_sttb_str_len(slot:int) -> int =
-  (slot <= 0) ? (0 - 1) : w28_sttb_g64(slot, 8);
+  (slot <= 0) ? (0 - 1) : buf_u64(slot, 8);
 
 /// Bounds-checked byte load from a packed str slice; returns -1 on empty or out-of-bounds index.
 fn w28_sttb_str_byte(slot:int, idx:int) -> int =

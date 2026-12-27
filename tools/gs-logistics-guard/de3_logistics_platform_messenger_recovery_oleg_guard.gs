@@ -20,8 +20,6 @@ effect(mmap) fn mr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn mr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Reads a 64-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn mr_r64(b:int, o:int) -> int = buf_u64(b, o);
-/// Writes a 64-bit unsigned integer v to raw memory at offset o.
-effect(mmap) fn mr_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mr_is_selftest(b:int) -> int =
@@ -243,43 +241,43 @@ effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
   (idx >= argc || mr_r64(st, 56) != 0) ? acc : (
     let arg = cli_argv_ptr(idx) in
     mr_is_dry_run(arg) == 1 ? (
-      let _i = mr_w64(st, 16, idx + 1) in
+      let _i = buf_set_u64(st, 16, idx + 1) in
       acc + (_i & 0)
     ) :
     mr_is_req_opt(arg) == 1 ? (
-      let _s = mr_w64(st, 40, 1) in
-      let _o = mr_w64(st, 8, 1) in
-      let _i = mr_w64(st, 16, idx + 1) in
+      let _s = buf_set_u64(st, 40, 1) in
+      let _o = buf_set_u64(st, 8, 1) in
+      let _i = buf_set_u64(st, 16, idx + 1) in
       acc + ((_s + _o + _i) & 0)
     ) :
     mr_is_skip_opt(arg) == 1 ? (
-      let _s = mr_w64(st, 48, 1) in
-      let _o = mr_w64(st, 8, 0) in
-      let _i = mr_w64(st, 16, idx + 1) in
+      let _s = buf_set_u64(st, 48, 1) in
+      let _o = buf_set_u64(st, 8, 0) in
+      let _i = buf_set_u64(st, 16, idx + 1) in
       acc + ((_s + _o + _i) & 0)
     ) :
     mr_is_instance(arg) == 1 ? (
-      idx + 1 >= argc ? (let _e = mr_w64(st, 56, 1) in acc + (_e & 0)) : (
+      idx + 1 >= argc ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
         let val = cli_argv_ptr(idx + 1) in
-        (mr_ub(val, 0) == 0 || mr_r64(st, 32) == 1) ? (let _e = mr_w64(st, 56, 1) in acc + (_e & 0)) : (
-          let _r = mr_w64(st, 0, val) in
-          let _sr = mr_w64(st, 32, 1) in
-          let _o = mr_w64(st, 8, 0) in
-          let _i = mr_w64(st, 16, idx + 2) in
+        (mr_ub(val, 0) == 0 || mr_r64(st, 32) == 1) ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
+          let _r = buf_set_u64(st, 0, val) in
+          let _sr = buf_set_u64(st, 32, 1) in
+          let _o = buf_set_u64(st, 8, 0) in
+          let _i = buf_set_u64(st, 16, idx + 2) in
           acc + ((_r + _sr + _o + _i) & 0)
         )
       )
     ) :
     mr_ub(arg, 0) == 45 ? (
-      let _e = mr_w64(st, 56, 1) in acc + (_e & 0)
+      let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)
     ) : (
       mr_r64(st, 32) == 1 ? (
-        let _e = mr_w64(st, 56, 1) in acc + (_e & 0)
+        let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)
       ) : (
-        let _r = mr_w64(st, 0, arg) in
-        let _sr = mr_w64(st, 32, 1) in
-        let _o = mr_w64(st, 8, 0) in
-        let _i = mr_w64(st, 16, idx + 1) in
+        let _r = buf_set_u64(st, 0, arg) in
+        let _sr = buf_set_u64(st, 32, 1) in
+        let _o = buf_set_u64(st, 8, 0) in
+        let _i = buf_set_u64(st, 16, idx + 1) in
         acc + ((_r + _sr + _o + _i) & 0)
       )
     )
@@ -293,15 +291,15 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let defroot = mem + 2048 in
   let buf = mem + 4096 in
   let _fr = mr_fill_def_root(defroot) in
-  let _0 = mr_w64(st, 0, defroot) in
-  let _1 = mr_w64(st, 8, 1) in
-  let _2 = mr_w64(st, 16, 1) in
+  let _0 = buf_set_u64(st, 0, defroot) in
+  let _1 = buf_set_u64(st, 8, 1) in
+  let _2 = buf_set_u64(st, 16, 1) in
   let argc = cli_argc() in
-  let _3 = mr_w64(st, 24, argc) in
-  let _4 = mr_w64(st, 32, 0) in
-  let _5 = mr_w64(st, 40, 0) in
-  let _6 = mr_w64(st, 48, 0) in
-  let _7 = mr_w64(st, 56, 0) in
+  let _3 = buf_set_u64(st, 24, argc) in
+  let _4 = buf_set_u64(st, 32, 0) in
+  let _5 = buf_set_u64(st, 40, 0) in
+  let _6 = buf_set_u64(st, 48, 0) in
+  let _7 = buf_set_u64(st, 56, 0) in
   (argc == 2 && mr_is_selftest(cli_argv_ptr(1)) == 1) ? mr_selftest(buf) : (
     let _p = iterate(mr_parse_step, 16, 0 + ((_fr+_0+_1+_2+_3+_4+_5+_6+_7) & 0), st) in
     (mr_r64(st, 56) != 0 || (mr_r64(st, 40) == 1 && mr_r64(st, 48) == 1)) ? mr_args_err() :
