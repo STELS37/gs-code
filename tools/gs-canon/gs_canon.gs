@@ -642,7 +642,7 @@ fn init_build_strs(st:int) -> int =
 /// gs_canon: spawn argv rc [effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)] (st, bin) -> int =.
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn spawn_argv_rc(st:int, bin:int) -> int =
   // argv at st+768, envp at st+896 ([0]), pipefds at st+912, wstatus at st+920
-  let u0 = bslice_put_u64_le_ret(st, 896, 0) in
+  let u0 = (let _bsu36 = buf_set_u64(st, 896, 0) in st) in
   let pr = sys_pipe2(st + 912 + (u0 & 0), 0) in
   pr < 0 ? (0 - 1) :
   let rfd = bslice_get_u32_le(st, 912) in
@@ -675,15 +675,15 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn spawn_argv_
 effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   let s0 = init_build_strs(st) in
   let p = s0 + 2097152 in
-  let u0 = bslice_put_u64_le_ret(s0, 768, seed) in
-  let u1 = bslice_put_u64_le_ret(u0, 776, p + 0) in     // --det-compile
-  let u2 = bslice_put_u64_le_ret(u1, 784, src) in
-  let u3 = bslice_put_u64_le_ret(u2, 792, out_elf) in
-  let u4 = bslice_put_u64_le_ret(u3, 800, p + 16) in    // --cli
-  let u5 = bslice_put_u64_le_ret(u4, 808, p + 24) in    // --regions
-  let u6 = bslice_put_u64_le_ret(u5, 816, p + 36) in    // 0
-  let u7 = bslice_put_u64_le_ret(u6, 824, p + 40) in    // --scalars
-  let u8 = bslice_put_u64_le_ret(u7, 832, p + 36) in    // 0
+  let u0 = (let _bsu37 = buf_set_u64(s0, 768, seed) in s0) in
+  let u1 = (let _bsu38 = buf_set_u64(u0, 776, p + 0) in u0) in     // --det-compile
+  let u2 = (let _bsu39 = buf_set_u64(u1, 784, src) in u1) in
+  let u3 = (let _bsu40 = buf_set_u64(u2, 792, out_elf) in u2) in
+  let u4 = (let _bsu41 = buf_set_u64(u3, 800, p + 16) in u3) in    // --cli
+  let u5 = (let _bsu42 = buf_set_u64(u4, 808, p + 24) in u4) in    // --regions
+  let u6 = (let _bsu43 = buf_set_u64(u5, 816, p + 36) in u5) in    // 0
+  let u7 = (let _bsu44 = buf_set_u64(u6, 824, p + 40) in u6) in    // --scalars
+  let u8 = (let _bsu45 = buf_set_u64(u7, 832, p + 36) in u7) in    // 0
   let _u1 = buf_set_u64(u8, 840, 0) in
   let rc = spawn_argv_rc(u8, seed) in
   rc != 0 ? (0 - 1) :
@@ -720,9 +720,9 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, ex
   let r1 = read_file_to(s0, p1, s0 + 4096) in
   let r2 = read_file_to(s0, p2, s0 + 2101248) in
   let det_ok = (r1 == n1 && r2 == n1 && buf_eq(s0, s0 + 4096, s0 + 2101248, n1) == 1) ? 1 : 0 in
-  let u3 = bslice_put_u64_le_ret(s0, 768, p1) in
-  let u4 = bslice_put_u64_le_ret(u3, 776, s0 + 2097152 + 52) in // --selftest
-  let u5 = bslice_put_u64_le_ret(u4, 784, 0) in
+  let u3 = (let _bsu46 = buf_set_u64(s0, 768, p1) in s0) in
+  let u4 = (let _bsu47 = buf_set_u64(u3, 776, s0 + 2097152 + 52) in u3) in // --selftest
+  let u5 = (let _bsu48 = buf_set_u64(u4, 784, 0) in u4) in
   let st_rc = det_ok == 1 ? spawn_argv_rc(u5, p1) : (0 - 1) in
   let ul1 = sys_unlink(p1 + (st_rc & 0)) in
   let ul2 = sys_unlink(p2 + (ul1 & 0)) in
@@ -805,7 +805,7 @@ effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
   let u6 = wr_b(e + (u5 & 0), 2, 76) in
   let u7 = wr_b(e + (u6 & 0), 3, 70) in
   let u8 = wr_b(e + (u7 & 0), 4, 2) in
-  let u9 = bslice_put_u64_le_ret(e + (u8 & 0), 32, 64) in
+  let u9 = (let _bsu49 = e + (u8 & 0) in let _bsu50 = buf_set_u64(_bsu49, 32, 64) in _bsu49) in
   let u10 = wr_b(e + (u9 & 0), 54, 56) in
   let u11 = wr_b(e + (u10 & 0), 55, 0) in
   let u12 = wr_b(e + (u11 & 0), 56, 1) in
