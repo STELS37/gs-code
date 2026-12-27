@@ -7,12 +7,16 @@ import "std/slice.gs"
 //   gs_fmt check <file.gs|->
 // Exit codes: 0 = OK, 11..16 = lint/balance/effect error, 201 = IO/usage error
 
+/// Reads an unsigned byte at offset off from buffer p masked to 0..255.
 fn w27_fmt_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
+/// Writes the low 8 bits of v at offset off in buffer p and returns p.
 fn w27_fmt_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// Loads the 64-bit formatter state slot at index slot from st.
 fn w22_gs_fmt_16aa5b_sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+/// Stores value v into the 64-bit formatter state slot at index slot in st.
 fn w22_gs_fmt_16aa5b_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots (0..29):
@@ -23,24 +27,30 @@ fn w22_gs_fmt_16aa5b_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u6
 // 23: fd, 24: read_done, 25: out_pos, 26: rev_cnt
 // 32: st_pass, 33: st_fail
 
+/// Zeroes a single formatter state slot at index i during state reset.
 fn reset_step(acc:int, i:int, st:int) -> int =
   let u = w22_gs_fmt_16aa5b_sset(st, i, 0) in acc + (u & 0);
 
+/// Resets all formatter state slots to defaults with line counter initialized to 1.
 fn reset_state(st:int) -> int =
   let u0 = iterate(reset_step, 30, 0, st) in
   let u1 = w22_gs_fmt_16aa5b_sset(st + (u0 & 0), 2, 1) in
   w22_gs_fmt_16aa5b_sset(u1, 17, 1469598103934665603);
 
+/// Folds one byte b into the 62-bit FNV-1a running hash h.
 fn w22_gs_fmt_16aa5b_fnv_step(h:int, b:int) -> int =
   let x = h ^ (b & 255) in
   (x * 1099511628211) & 4611686018427387903;
 
+/// Returns 1 if byte c can start a GS identifier (ASCII letter or underscore).
 fn w22_gs_fmt_16aa5b_is_ident_start(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
+/// Returns 1 if byte c can continue a GS identifier (alphanumeric or underscore).
 fn gfw16_is_ident_char(c:int) -> int =
   (w22_gs_fmt_16aa5b_is_ident_start(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
+/// Finalizes the current identifier token hash and updates formatter stats.
 fn flush_ident(st:int) -> int =
   let ilen = w22_gs_fmt_16aa5b_sget(st, 20) in
   ilen == 0 ? st :
@@ -53,15 +63,18 @@ fn flush_ident(st:int) -> int =
   let u4 = w22_gs_fmt_16aa5b_sset(u3, 21, 0) in
   w22_gs_fmt_16aa5b_sset(u4, 22, 0);
 
+/// Appends byte c to the current identifier prefix buffer and running hash.
 fn push_ident_char(st:int, c:int) -> int =
   let ilen = w22_gs_fmt_16aa5b_sget(st, 20) in
   let u0 = ilen < 4 ? w22_gs_fmt_16aa5b_sset(st, 21, (w22_gs_fmt_16aa5b_sget(st, 21) * 256) + c) :
            (ilen < 6 ? w22_gs_fmt_16aa5b_sset(st, 22, (w22_gs_fmt_16aa5b_sget(st, 22) * 256) + c) : st) in
   w22_gs_fmt_16aa5b_sset(u0, 20, ilen + 1);
 
+/// Records the first non-zero formatter error code in state slot 1.
 fn w27_fmt_set_err(st:int, code:int) -> int =
   w22_gs_fmt_16aa5b_sget(st, 1) == 0 ? w22_gs_fmt_16aa5b_sset(st, 1, code) : st;
 
+/// Processes one source byte through the lexer/brace/lint state machine.
 fn lint_byte(st:int, c:int) -> int =
   let in_cmt = w22_gs_fmt_16aa5b_sget(st, 9) in
   let in_str = w22_gs_fmt_16aa5b_sget(st, 7) in
@@ -115,10 +128,12 @@ fn lint_byte(st:int, c:int) -> int =
   c == 125 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 6) - 1 in let s8 = d < 0 ? w27_fmt_set_err(s7, 14) : s7 in w22_gs_fmt_16aa5b_sset(s8, 6, d)) :
   s7;
 
+/// Feeds source byte at index idx into lint_byte during iterate.
 fn lint_step(acc:int, idx:int, st:int) -> int =
   let c = w27_fmt_ub(st + 4096, idx) in
   let u = lint_byte(st, c) in acc + (u & 0);
 
+/// Resets state and lints the first n bytes of the source buffer at st+4096.
 fn run_lint(st:int, n:int) -> int =
   let s0 = reset_state(st) in
   let s1 = w22_gs_fmt_16aa5b_sset(s0, 0, n) in
@@ -133,14 +148,17 @@ fn run_lint(st:int, n:int) -> int =
   w22_gs_fmt_16aa5b_sget(s8, 1);
 
 // Output helpers
+/// Appends a single byte c to the output buffer at st+1024.
 fn w22_gs_fmt_16aa5b_ob_put(st:int, c:int) -> int =
   let p = w22_gs_fmt_16aa5b_sget(st, 25) in
   let u = w27_fmt_wr_b(st + 1024, p, c) in
   w22_gs_fmt_16aa5b_sset(st + (u & 0), 25, p + 1);
 
+/// Appends four consecutive bytes a, b, c, d to the output buffer.
 fn w22_gs_fmt_16aa5b_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
   w22_gs_fmt_16aa5b_ob_put(w22_gs_fmt_16aa5b_ob_put(w22_gs_fmt_16aa5b_ob_put(w22_gs_fmt_16aa5b_ob_put(st, a), b), c), d);
 
+/// Extracts the next base-10 digit in reverse order into the scratch buffer.
 fn w22_gs_fmt_16aa5b_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
@@ -149,11 +167,13 @@ fn w22_gs_fmt_16aa5b_rev_digit_step(acc:int, i:int, st:int) -> int =
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
+/// Emits one reversed decimal digit into the output buffer during iterate.
 fn w22_gs_fmt_16aa5b_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
   let ch = w27_fmt_ub(st + 1536, cnt - 1 - i) in
   let u = w22_gs_fmt_16aa5b_ob_put(st, ch) in acc + (u & 0);
 
+/// Formats signed integer v in decimal ASCII into the output buffer.
 fn w22_gs_fmt_16aa5b_ob_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? w22_gs_fmt_16aa5b_ob_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
@@ -163,22 +183,26 @@ fn w22_gs_fmt_16aa5b_ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(w22_gs_fmt_16aa5b_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
+/// Emits one uppercase/lowercase hexadecimal nibble of acc into the output buffer.
 fn hex_nib_step(acc:int, i:int, st:int) -> int =
   let sh = (15 - i) * 4 in
   let nib = (acc >> sh) & 15 in
   let ch = nib < 10 ? (48 + nib) : (87 + nib) in
   let u = w22_gs_fmt_16aa5b_ob_put(st, ch) in acc + (u & 0);
 
+/// Appends 64-bit value v as 16 hexadecimal digits to the output buffer.
 fn ob_put_hex16(st:int, v:int) -> int =
   let r = iterate(hex_nib_step, 16, v, st) in st + (r & 0);
 
 effect(write, mmap)
+/// Writes the pending output buffer contents to stdout and resets length.
 fn w22_gs_fmt_16aa5b_ob_flush(st:int) -> int =
   let n = w22_gs_fmt_16aa5b_sget(st, 25) in
   let w = sys_write(1, st + 1024, n) in
   w22_gs_fmt_16aa5b_sset(st + (w & 0), 25, 0);
 
 effect(write, mmap)
+/// Formats and flushes the formatter summary report with exit code rc.
 fn w22_gs_fmt_16aa5b_emit_report(st:int, rc:int) -> int =
   let s0 = w22_gs_fmt_16aa5b_sset(st, 25, 0) in
   let s1 = w22_gs_fmt_16aa5b_ob_put4(s0, 71, 83, 95, 70) in
@@ -195,16 +219,19 @@ fn w22_gs_fmt_16aa5b_emit_report(st:int, rc:int) -> int =
   let fl = w22_gs_fmt_16aa5b_ob_flush(s11) in rc + (fl & 0);
 
 // Selftest helpers
+/// Writes four consecutive bytes a, b, c, d to buf starting at offset off.
 fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p0 = w27_fmt_wr_b(buf, off, a) in
   let p1 = w27_fmt_wr_b(p0, off + 1, b) in
   let p2 = w27_fmt_wr_b(p1, off + 2, c) in
   let p3 = w27_fmt_wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
+/// Increments the selftest pass counter slot when cond equals 1.
 fn w22_gs_fmt_16aa5b_st_check(st:int, cond:int) -> int =
   cond == 1 ? w22_gs_fmt_16aa5b_sset(st, 32, w22_gs_fmt_16aa5b_sget(st, 32) + 1) : w22_gs_fmt_16aa5b_sset(st, 33, w22_gs_fmt_16aa5b_sget(st, 33) + 1);
 
 effect(write, mmap)
+/// Runs the built-in formatter/linter selftest suite and reports pass count.
 fn w27_fmt_run_selftest(st:int) -> int =
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 32, 0), 33, 0) in
   let b = s0 + 4096 in
@@ -264,6 +291,7 @@ fn w27_fmt_run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 effect(read, mmap)
+/// Reads one chunk from stdin into the source buffer until EOF or capacity.
 fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   w22_gs_fmt_16aa5b_sget(st, 24) != 0 ? acc :
   acc >= 1044480 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) :
@@ -273,11 +301,13 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(fd, st + 4096 + acc, chunk) in
   n <= 0 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : acc + n;
 
+/// Returns 1 if the NUL-terminated argument at p equals '--selftest'.
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
   
   (w27_fmt_ub(p, 0) == 45 && w27_fmt_ub(p, 1) == 45 && w27_fmt_ub(p, 2) == 115 && w27_fmt_ub(p, 3) == 101 && w27_fmt_ub(p, 4) == 108 && w27_fmt_ub(p, 5) == 102 && w27_fmt_ub(p, 6) == 116 && w27_fmt_ub(p, 7) == 101 && w27_fmt_ub(p, 8) == 115 && w27_fmt_ub(p, 9) == 116 && w27_fmt_ub(p, 10) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
+/// Entry point for gs_fmt: handles --selftest or lints/reports on stdin or file.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

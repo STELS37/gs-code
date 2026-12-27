@@ -7,12 +7,16 @@
 
 import "std/slice.gs"
 
+/// Reads an unsigned byte at offset i from buffer p masked to 0..255.
 fn w28_pqcpg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_pqcpg_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
+/// Loads the 64-bit state slot at index slot from state buffer st.
 fn w28_pqcpg_sget(st:int, slot:int) -> int =
   let o = slot * 8 in
   w28_pqcpg_ub(st, o) | (w28_pqcpg_ub(st, o+1) << 8) | (w28_pqcpg_ub(st, o+2) << 16) | (w28_pqcpg_ub(st, o+3) << 24) |
   (w28_pqcpg_ub(st, o+4) << 32) | (w28_pqcpg_ub(st, o+5) << 40) | (w28_pqcpg_ub(st, o+6) << 48) | (w28_pqcpg_ub(st, o+7) << 56);
+/// Stores value v into the 64-bit state slot at index slot in buffer st.
 fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int =
   let o = slot * 8 in
   let u0 = w28_pqcpg_wb(st, o, v) + w28_pqcpg_wb(st, o+1, v >> 8) + w28_pqcpg_wb(st, o+2, v >> 16) + w28_pqcpg_wb(st, o+3, v >> 24) in
@@ -32,21 +36,30 @@ fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int =
 //   131072..1179647 : dir stack (2048 * 512 B)
 //   1179648..    : file read buffer (2 MiB max)
 
+/// Converts an ASCII uppercase letter to lowercase, leaving other bytes unchanged.
 fn lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Returns 1 if byte c is an ASCII alphanumeric character or underscore.
 fn is_word(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 
+/// Copies a single byte from src at index i to dst at index i for iterate.
 fn copy_b_s(dst:int, i:int, src:int) -> int =
   let u = w28_pqcpg_wb(dst, i, w28_pqcpg_ub(src, i)) in dst + (u & 0);
+/// Copies n bytes from buffer src into buffer dst.
 fn w28_pqcpg_copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy_b_s, n, dst, src) & 0);
 
 // Token matchers (case-insensitive, word-bounded)
+/// Matches 3 bytes at p[i..i+2] case-insensitively against a, b, c.
 fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (lower(w28_pqcpg_ub(p, i)) == a && lower(w28_pqcpg_ub(p, i+1)) == b && lower(w28_pqcpg_ub(p, i+2)) == c) ? 1 : 0;
+/// Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
 fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && lower(w28_pqcpg_ub(p, i+3)) == d) ? 1 : 0;
+/// Matches 5 bytes at p[i..i+4] case-insensitively against a..e.
 fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && lower(w28_pqcpg_ub(p, i+4)) == e) ? 1 : 0;
+/// Matches 6 bytes at p[i..i+5] case-insensitively against a..f.
 fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && lower(w28_pqcpg_ub(p, i+5)) == f) ? 1 : 0;
 
 // Check if (ML|SLH|FN)[-_ ]?DSA precedes position i (where "dsa" ends)
+/// Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
 fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
   // At i: check if starts with ml/slh/fn followed by optional -/_/space then dsa
   (i + 5 <= n && w28_pqcpg_m3(p, i, 109, 108, 100) == 1 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
@@ -61,6 +74,7 @@ fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
   0;
 
 // Length of classic asym token starting at p+i (0 if none), assuming left boundary already checked.
+/// Returns the matched length of a disallowed classic crypto identifier at p[i..n], or 0.
 fn match_classic_len(p:int, i:int, n:int) -> int =
   let c = lower(w28_pqcpg_ub(p, i)) in
   c == 114 ? (i + 3 <= n && w28_pqcpg_m3(p, i, 114, 115, 97) == 1 ? 3 : 0) :
@@ -83,6 +97,7 @@ fn match_classic_len(p:int, i:int, n:int) -> int =
   ) : 0;
 
 // Scan a single line [ls, le) in buf for classic asym tokens (returns hit count for line)
+/// Advances the per-line PQC policy scanner by one byte position.
 fn w28_pqcpg_line_scan_step(pos:int, i:int, ctx:int) -> int =
   let le = w28_pqcpg_sget(ctx, 1) in
   pos >= le ? pos :
@@ -96,12 +111,14 @@ fn w28_pqcpg_line_scan_step(pos:int, i:int, ctx:int) -> int =
     (let _h = w28_pqcpg_sset(ctx, 3, w28_pqcpg_sget(ctx, 3) + 1) in (pos + ml + (_h & 0))) :
     (pos + 1);
 
+/// Skips leading whitespace to check whether a line begins with a comment marker.
 fn line_is_comment_step(pos:int, i:int, ctx:int) -> int =
   let le = w28_pqcpg_sget(ctx, 1) in
   pos >= le ? pos :
   let c = w28_pqcpg_ub(w28_pqcpg_sget(ctx, 0), pos) in
   (c == 32 || c == 9) ? (pos + 1) : pos;
 
+/// Scans line range [ls, le) in buf for classic crypto policy violations.
 fn w28_pqcpg_scan_line(st:int, buf:int, ls:int, le:int, skip_comments:int) -> int =
   let ctx = st + 512 in
   let _0 = w28_pqcpg_sset(ctx, 0, buf) in
@@ -115,6 +132,7 @@ fn w28_pqcpg_scan_line(st:int, buf:int, ls:int, le:int, skip_comments:int) -> in
      w28_pqcpg_sget(ctx + (_r & 0), 3));
 
 // Better line scanner: find newline safely without overrunning flen
+/// Advances through lines of the loaded file buffer and runs policy scanning.
 fn scan_buf_next(pos:int, i:int, st:int) -> int =
   let flen = w28_pqcpg_sget(st, 8) in
   pos >= flen ? pos :
@@ -144,10 +162,14 @@ effect(openat, read, close, mmap) fn scan_file_path(st:int, path:int, skip_comme
   let tail_h = ls < n ? w28_pqcpg_scan_line(st, buf, ls, n, skip_comments) : 0 in
   w28_pqcpg_sget(st, 12) + tail_h;
 
+/// Returns 1 if the n-byte name at p equals '.'.
 fn w28_pqcpg_is_dot(p:int, n:int) -> int = n == 1 && w28_pqcpg_ub(p, 0) == 46 ? 1 : 0;
+/// Returns 1 if the n-byte name at p equals '..'.
 fn w28_pqcpg_is_dotdot(p:int, n:int) -> int = n == 2 && w28_pqcpg_ub(p, 0) == 46 && w28_pqcpg_ub(p, 1) == 46 ? 1 : 0;
+/// Returns 1 if the n-byte filename at p ends with the '.gs' suffix.
 fn ends_gs(p:int, n:int) -> int = (n >= 3 && w28_pqcpg_ub(p, n-3) == 46 && w28_pqcpg_ub(p, n-2) == 103 && w28_pqcpg_ub(p, n-1) == 115) ? 1 : 0;
 
+/// Appends entry name nptr[0..nlen) to the current relative directory prefix.
 fn gpqc_build_rel(st:int, nptr:int, nlen:int) -> int =
   let rlen = w28_pqcpg_sget(st, 7) in
   let dst = st + 3072 in
@@ -157,6 +179,7 @@ fn gpqc_build_rel(st:int, nptr:int, nlen:int) -> int =
      let _c2 = w28_pqcpg_copy_b(dst + rlen + 1, nptr, nlen) in let _z = w28_pqcpg_wb(dst, rlen + 1 + nlen, 0) in
      rlen + 1 + nlen + ((_c1+_s+_c2+_z)&0));
 
+/// Constructs an absolute path by joining the root prefix with rel_ptr[0..rel_len).
 fn build_abs(st:int, rel_ptr:int, rel_len:int) -> int =
   let root_len = w28_pqcpg_sget(st, 10) in
   let dst = st + 4096 in
@@ -166,6 +189,7 @@ fn build_abs(st:int, rel_ptr:int, rel_len:int) -> int =
     (let _s = w28_pqcpg_wb(dst, root_len, 47) in let _c2 = w28_pqcpg_copy_b(dst + root_len + 1, rel_ptr, rel_len) in
      let _z = w28_pqcpg_wb(dst, root_len + 1 + rel_len, 0) in root_len + 1 + rel_len + ((_c1+_s+_c2+_z)&0));
 
+/// Pushes a relative path entry onto the directory traversal stack in st.
 fn gpqc_stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let top = w28_pqcpg_sget(st, 0) in
   (top >= 2048 || rel_len >= 510) ? 0 :
@@ -228,6 +252,7 @@ effect(openat, close, mmap) fn w28_pqcpg_path_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let _cl = sys_close(fd) in 1 + (_cl & 0));
 
+/// Loads and stores the root scan path from CLI argv[1] into state.
 fn gpqc_set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
   let al = bslice_cstr_len(ap, 512) in
@@ -235,25 +260,30 @@ fn gpqc_set_root_arg(st:int) -> int =
   let _z = w28_pqcpg_wb(st + 1024, al, 0) in
   w28_pqcpg_sset(st, 10, al + ((_c + _z) & 0));
 
+/// Writes the literal ASCII string 'tools' into buffer p.
 fn wr_tools(p:int) -> int = (w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 0)) & 0;
 
+/// Writes the built-in negative test payload containing a legacy crypto token.
 fn wr_neg_test(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 108) + w28_pqcpg_wb(p, 1, 101) + w28_pqcpg_wb(p, 2, 103) + w28_pqcpg_wb(p, 3, 97) + w28_pqcpg_wb(p, 4, 99) + w28_pqcpg_wb(p, 5, 121) in
   let u6 = w28_pqcpg_wb(p, 6, 32) + w28_pqcpg_wb(p, 7, 88) + w28_pqcpg_wb(p, 8, 50) + w28_pqcpg_wb(p, 9, 53) + w28_pqcpg_wb(p, 10, 53) + w28_pqcpg_wb(p, 11, 49) in
   let u12 = w28_pqcpg_wb(p, 12, 57) + w28_pqcpg_wb(p, 13, 32) + w28_pqcpg_wb(p, 14, 116) + w28_pqcpg_wb(p, 15, 101) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 116) in
   (u0 + u6 + u12 + w28_pqcpg_wb(p, 18, 0)) & 0;
 
+/// Writes the standard crypto path literal into buffer p.
 fn wr_std_crypto(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 115) + w28_pqcpg_wb(p, 1, 116) + w28_pqcpg_wb(p, 2, 100) + w28_pqcpg_wb(p, 3, 47) + w28_pqcpg_wb(p, 4, 99) + w28_pqcpg_wb(p, 5, 114) in
   let u6 = w28_pqcpg_wb(p, 6, 121) + w28_pqcpg_wb(p, 7, 112) + w28_pqcpg_wb(p, 8, 116) + w28_pqcpg_wb(p, 9, 111) + w28_pqcpg_wb(p, 10, 95) + w28_pqcpg_wb(p, 11, 97) in
   let u12 = w28_pqcpg_wb(p, 12, 101) + w28_pqcpg_wb(p, 13, 97) + w28_pqcpg_wb(p, 14, 100) + w28_pqcpg_wb(p, 15, 95) + w28_pqcpg_wb(p, 16, 104) + w28_pqcpg_wb(p, 17, 97) in
   (u0 + u6 + u12 + w28_pqcpg_wb(p, 18, 115) + w28_pqcpg_wb(p, 19, 104) + w28_pqcpg_wb(p, 20, 46) + w28_pqcpg_wb(p, 21, 103) + w28_pqcpg_wb(p, 22, 115) + w28_pqcpg_wb(p, 23, 0)) & 0;
 
+/// Writes the standard manifest path literal into buffer p.
 fn wr_std_manifest(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 115) + w28_pqcpg_wb(p, 1, 116) + w28_pqcpg_wb(p, 2, 100) + w28_pqcpg_wb(p, 3, 47) + w28_pqcpg_wb(p, 4, 109) + w28_pqcpg_wb(p, 5, 97) in
   let u6 = w28_pqcpg_wb(p, 6, 110) + w28_pqcpg_wb(p, 7, 105) + w28_pqcpg_wb(p, 8, 102) + w28_pqcpg_wb(p, 9, 101) + w28_pqcpg_wb(p, 10, 115) + w28_pqcpg_wb(p, 11, 116) in
   (u0 + u6 + w28_pqcpg_wb(p, 12, 46) + w28_pqcpg_wb(p, 13, 116) + w28_pqcpg_wb(p, 14, 115) + w28_pqcpg_wb(p, 15, 118) + w28_pqcpg_wb(p, 16, 0)) & 0;
 
+/// Writes the first embedded PQC policy test sample path into buffer p.
 fn wr_em1(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
   let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
@@ -264,6 +294,7 @@ fn wr_em1(p:int) -> int =
   let u36 = w28_pqcpg_wb(p, 36, 95) + w28_pqcpg_wb(p, 37, 101) + w28_pqcpg_wb(p, 38, 109) + w28_pqcpg_wb(p, 39, 105) + w28_pqcpg_wb(p, 40, 116) + w28_pqcpg_wb(p, 41, 46) in
   (u0 + u6 + u12 + u18 + u24 + u30 + u36 + w28_pqcpg_wb(p, 42, 103) + w28_pqcpg_wb(p, 43, 115) + w28_pqcpg_wb(p, 44, 0)) & 0;
 
+/// Writes the second embedded PQC policy test sample path into buffer p.
 fn wr_em2(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
   let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
@@ -274,6 +305,7 @@ fn wr_em2(p:int) -> int =
   let u36 = w28_pqcpg_wb(p, 36, 101) + w28_pqcpg_wb(p, 37, 109) + w28_pqcpg_wb(p, 38, 105) + w28_pqcpg_wb(p, 39, 116) + w28_pqcpg_wb(p, 40, 46) + w28_pqcpg_wb(p, 41, 103) in
   (u0 + u6 + u12 + u18 + u24 + u30 + u36 + w28_pqcpg_wb(p, 42, 115) + w28_pqcpg_wb(p, 43, 0)) & 0;
 
+/// Writes the third embedded PQC policy test sample path into buffer p.
 fn wr_em3(p:int) -> int =
   let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
   let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
@@ -285,6 +317,7 @@ fn wr_em3(p:int) -> int =
   let u42 = w28_pqcpg_wb(p, 42, 51) + w28_pqcpg_wb(p, 43, 48) + w28_pqcpg_wb(p, 44, 53) + w28_pqcpg_wb(p, 45, 95) + w28_pqcpg_wb(p, 46, 101) + w28_pqcpg_wb(p, 47, 109) in
   (u0 + u6 + u12 + u18 + u24 + u30 + u36 + u42 + w28_pqcpg_wb(p, 48, 105) + w28_pqcpg_wb(p, 49, 116) + w28_pqcpg_wb(p, 50, 46) + w28_pqcpg_wb(p, 51, 103) + w28_pqcpg_wb(p, 52, 115) + w28_pqcpg_wb(p, 53, 0)) & 0;
 
+/// Initializes the default root scan path to 'tools' in state buffer st.
 fn set_root_tools(st:int) -> int =
   let _c = wr_tools(st + 1024) in
   w28_pqcpg_sset(st, 10, 5 + (_c & 0));

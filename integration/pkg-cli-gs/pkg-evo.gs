@@ -34,6 +34,7 @@ effect(mmap)
 // cmd_test
 // cmd_selftest
 effect(mmap)
+/// Initializes the ext2 string literal pool constants in arena buffer b.
 fn init_ext2_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 172288, 8246765065116939116) in
   let w1 = bslice_put_u64_le_ret(b, 172296, 5931055038786073199) in
@@ -72,6 +73,7 @@ fn init_ext2_pool_1(b:int) -> int =
 effect(mmap)
 // --- Core runtime link helpers (zero-libc pure-GS) ---
 effect(mmap, proc, openat, fstat, read, write, close)
+/// Executes a pure-GS ELF binary with forwarded CLI arguments and error reporting.
 fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, err_len:int) -> int =
   let cp0 = copy_cstr(b, 180224, elf_off, 1024) in
   cp0 < 0 ? (put_e(b, err_off, err_len) != 999999999 ? 127 : 127) : (
@@ -109,6 +111,7 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
 
 // --- Stateful work / evolution / migration helpers (pure-GS zero-libc) ---
 effect(mmap)
+/// Populates stateful evolution string pool segment 4 in arena buffer b.
 fn init_stateful_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200768, 732998455638177848) in
   let w1 = bslice_put_u64_le_ret(b, 200776, 8316308364994945056) in
@@ -137,12 +140,14 @@ fn init_stateful_pool_4(b:int) -> int =
   let w23 = bslice_put_u64_le_ret(b, 200952, 7306080452725466213) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Populates stateful evolution string pool segment 17 in arena buffer b.
 fn init_stateful_pool_17(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 203264, 2952335894860867) in
   (w0) != 999999999 ? b : b;
 
 effect(mmap)
 effect(mmap)
+/// Processes one directory entry record while counting entries in an evolution dir.
 fn step_ev_dir_inner(b:int, step:int) -> int =
   let pos = bslice_get_u64_le(b, 198056) in
   let nread = bslice_get_u64_le(b, 198064) in
@@ -160,6 +165,7 @@ fn step_ev_dir_inner(b:int, step:int) -> int =
   );
 
 effect(mmap, openat, close)
+/// Opens dir_off and returns the number of entries found, or negative on error.
 fn count_dir_entries(b:int, dir_off:int) -> int =
   let dfd = fx_open_dir(b + dir_off) in
   dfd < 0 ? (0 - 1) : (
@@ -175,14 +181,17 @@ fn count_dir_entries(b:int, dir_off:int) -> int =
   );
 
 effect(mmap)
+/// Returns 1 if the active evolution subcommand is a read-only query operation.
 fn is_ev_query_op(b:int) -> int =
   (st_eq(b, 151552, 201896) == 1 || st_eq(b, 151552, 201904) == 1 || st_eq(b, 151552, 201920) == 1 || st_eq(b, 151552, 201928) == 1 || st_eq(b, 151552, 201936) == 1) ? 1 : 0;
 
 effect(mmap)
+/// Returns 1 if the active evolution subcommand is a recognized operation name.
 fn is_ev_known_op(b:int) -> int =
   (st_eq(b, 151552, 201896) == 1 || st_eq(b, 151552, 201904) == 1 || st_eq(b, 151552, 201920) == 1 || st_eq(b, 151552, 201928) == 1 || st_eq(b, 151552, 201936) == 1 || st_eq(b, 151552, 201944) == 1 || st_eq(b, 151552, 201960) == 1 || st_eq(b, 151552, 201968) == 1 || st_eq(b, 151552, 201976) == 1 || st_eq(b, 151552, 201992) == 1 || st_eq(b, 151552, 202000) == 1 || st_eq(b, 151552, 202008) == 1 || st_eq(b, 151552, 202016) == 1 || st_eq(b, 151552, 202024) == 1 || st_eq(b, 151552, 202032) == 1 || st_eq(b, 151552, 202040) == 1 || st_eq(b, 151552, 202048) == 1 || st_eq(b, 151552, 202056) == 1 || st_eq(b, 151552, 202064) == 1 || st_eq(b, 151552, 202072) == 1 || st_eq(b, 151552, 202088) == 1 || st_eq(b, 151552, 202112) == 1 || st_eq(b, 151552, 202128) == 1 || st_eq(b, 151552, 202136) == 1 || st_eq(b, 151552, 202152) == 1 || st_eq(b, 151552, 202160) == 1) ? 1 : 0;
 
 effect(mmap)
+/// Returns 1 if the active evolution subcommand requires a single target argument.
 fn is_ev_req1_op(b:int) -> int =
   (st_eq(b, 151552, 201944) == 1 || st_eq(b, 151552, 201960) == 1 || st_eq(b, 151552, 201968) == 1 || st_eq(b, 151552, 201976) == 1 || st_eq(b, 151552, 201992) == 1 || st_eq(b, 151552, 202000) == 1 || st_eq(b, 151552, 202008) == 1 || st_eq(b, 151552, 202016) == 1 || st_eq(b, 151552, 202024) == 1 || st_eq(b, 151552, 202032) == 1 || st_eq(b, 151552, 202040) == 1 || st_eq(b, 151552, 202048) == 1 || st_eq(b, 151552, 202056) == 1 || st_eq(b, 151552, 202064) == 1 || st_eq(b, 151552, 202072) == 1 || st_eq(b, 151552, 202088) == 1 || st_eq(b, 151552, 202112) == 1 || st_eq(b, 151552, 202128) == 1 || st_eq(b, 151552, 202136) == 1) ? 1 : 0;
 
@@ -194,6 +203,7 @@ effect(mkdirat) fn fx_evj_mkdirat(p:int, m:int) -> int = sys_mkdirat(0 - 100, p,
 effect(fsync) fn fx_evj_fsync(fd:int) -> int = sys_fsync(fd);
 effect(rename) fn fx_evj_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
 effect(mmap)
+/// Populates evolution journal string pool segment 12 in arena buffer b.
 fn init_evj_pool_12(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329984, 8603398620390236271) in
   let w1 = bslice_put_u64_le_ret(b, 329992, 7598539525067465760) in
@@ -221,6 +231,7 @@ fn init_evj_pool_12(b:int) -> int =
   let w23 = bslice_put_u64_le_ret(b, 330168, 2466321577946466404) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Appends unsigned 64-bit integer v in decimal ASCII to the journal write buffer.
 fn evj_wr_u64(b:int, v:int) -> int =
   v == 0 ? evj_wr_byte(b, 48) : (
     let z0 = bslice_put_u64_le_ret(b, 157760, v) in
@@ -232,6 +243,7 @@ fn evj_wr_u64(b:int, v:int) -> int =
   );
 
 effect(mmap)
+/// Appends one hexadecimal nibble of the staged 64-bit value during iterate.
 fn step_evj_wr_hex64(b:int, i:int) -> int =
   let nib = (bslice_get_u64_le(b, 342144) >> (60 - i * 4)) & 15 in
   let ch = nib < 10 ? (48 + nib) : (87 + nib) in
@@ -240,12 +252,14 @@ fn step_evj_wr_hex64(b:int, i:int) -> int =
   z0 != 999999999 ? bslice_put_u64_le_ret(b, 342024, pos + 1) : b;
 
 effect(mmap)
+/// Appends 64-bit value v as 16 lowercase hexadecimal characters to the journal buffer.
 fn evj_wr_hex64(b:int, v:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 342144, v) in
   let z1 = iterate(step_evj_wr_hex64, 16, z0) in
   bslice_get_u64_le(z1, 342024);
 
 effect(mmap)
+/// Builds the path to the evolution store checkpoints directory in dst.
 fn evj_build_checkpoints_dir(b:int, store_off:int, dst:int) -> int =
   let _0 = evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
@@ -254,6 +268,7 @@ fn evj_build_checkpoints_dir(b:int, store_off:int, dst:int) -> int =
   _3;
 
 effect(mmap)
+/// Builds the temporary commit staging path inside store_off into dst.
 fn evj_build_tmp_commit(b:int, store_off:int, dst:int) -> int =
   let _0 = evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
@@ -262,11 +277,13 @@ fn evj_build_tmp_commit(b:int, store_off:int, dst:int) -> int =
   _3;
 
 effect(openat, close)
+/// Returns 1 if path_off is a directory opened without following symlinks.
 fn evj_is_dir_nofollow(b:int, path_off:int) -> int =
   let fd = fx_open_dir(b + path_off) in
   fd < 0 ? 0 : (let _c = fx_close(fd) in _c != 999999999 ? 1 : 1);
 
 effect(mmap, openat, write, fsync, rename, unlinkat, close)
+/// Writes one chunk of buffered commit data to the open file descriptor.
 fn step_evj_write_loop(b:int, k:int) -> int =
   (bslice_get_u64_le(b, 342128) != 0 || bslice_get_u64_le(b, 342120) >= bslice_get_u64_le(b, 342112)) ? b : (
     let done = bslice_get_u64_le(b, 342120) in
@@ -277,6 +294,7 @@ fn step_evj_write_loop(b:int, k:int) -> int =
   );
 
 effect(mmap, openat, write, fsync, rename, unlinkat, close)
+/// Atomically writes data_off[0..dlen) via tmp_off (O_NOFOLLOW) and renames to dst_off.
 fn evj_write_file_atomic(b:int, tmp_off:int, dst_off:int, data_off:int, dlen:int) -> int =
   // O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW = 1+64+512+131072 = 131649, mode 0600 = 384
   let fd = fx_evj_open_rw(b + tmp_off, 131649, 384) in
@@ -302,6 +320,7 @@ fn evj_write_file_atomic(b:int, tmp_off:int, dst_off:int, data_off:int, dlen:int
   );
 
 effect(mmap, openat, fstat, read, close)
+/// Reads commit revision rev from store_off into dst_off up to cap bytes.
 fn evj_read_commit(b:int, store_off:int, rev:int, dst_off:int, cap:int) -> int =
   let p_len = evj_build_commit_path(b, store_off, rev, 337920) in
   let sz = read_file_nofollow(b, 337920 + (p_len & 0), dst_off, cap) in
@@ -314,6 +333,7 @@ fn evj_read_commit(b:int, store_off:int, rev:int, dst_off:int, cap:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, close)
+/// Scans one revision index to update the highest valid commit revision in state.
 fn step_evj_scan(b:int, i:int) -> int =
   bslice_get_u64_le(b, 342080) != 0 ? b : (
     let rev = i + 1 in
@@ -335,6 +355,7 @@ fn step_evj_scan(b:int, i:int) -> int =
 //   0 = empty uninitialized directory
 //  >=1 = valid journal with count = return value (max_rev = ret - 1)
 effect(mmap, openat, fstat, read, close)
+/// Scans the evolution commit store directory and returns the latest revision count.
 fn evj_scan_store(b:int, store_off:int) -> int =
   let cnt = count_dir_entries(b, store_off) in
   cnt < 0 ? (0 - 1) : (
@@ -357,6 +378,7 @@ fn evj_scan_store(b:int, store_off:int) -> int =
   );
 
 effect(mmap)
+/// Returns 1 if the active evolution subcommand mutates the journal store.
 fn is_ev_mut_op(b:int) -> int =
   (st_eq(b, 151552, 330512) == 1 ||
    st_eq(b, 151552, 330528) == 1 ||
@@ -367,6 +389,7 @@ fn is_ev_mut_op(b:int) -> int =
    st_eq(b, 151552, 330576) == 1) ? 1 : 0;
 
 effect(mmap, openat, fstat, read, write, close)
+/// Checks one commit revision while searching for a matching evolution item.
 fn step_evj_find_item(b:int, i:int) -> int =
   let rev = i + 1 in
   let max_rev = bslice_get_u64_le(b, 342048) in
@@ -388,6 +411,7 @@ fn step_evj_find_item(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, write, close)
+/// Executes the evolution journal query subcommand over scanned commits.
 fn evj_cmd_query(b:int, argc:int, scan_rc:int) -> int =
   let q_ok = argc == 5 ? (
     let l4 = load_argv(b, 4, 152576, 1024) in
@@ -450,6 +474,7 @@ fn evj_cmd_query(b:int, argc:int, scan_rc:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, close)
+/// Reads one commit revision while locating an exact item match for get.
 fn step_evj_get_match(b:int, i:int) -> int =
   bslice_get_u64_le(b, 342152) != 0 ? b : (
     let rev = i + 1 in
@@ -463,6 +488,7 @@ fn step_evj_get_match(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, write, close)
+/// Executes the evolution journal get subcommand for the requested item key.
 fn evj_cmd_get(b:int, argc:int, scan_rc:int) -> int =
   argc != 5 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (
     let l4 = load_argv(b, 4, 152576, 1024) in
@@ -488,6 +514,7 @@ fn evj_cmd_get(b:int, argc:int, scan_rc:int) -> int =
   );
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Ensures the evolution commits directory exists and is initialized.
 fn evj_ensure_initialized(b:int, store_off:int) -> int =
   let l1 = evj_build_commits_dir(b, store_off, 335872) in
   let m1 = fx_evj_mkdirat(b + 335872 + (l1 & 0), 448) in
@@ -498,6 +525,7 @@ fn evj_ensure_initialized(b:int, store_off:int) -> int =
   evj_write_file_atomic(b, 339968 + (lc & 0), 337920, 327824, 295);
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Executes a mutating evolution journal subcommand and commits the updated state.
 fn evj_cmd_mutate(b:int, argc:int, scan_rc:int) -> int =
   argc != 5 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (
     let l4 = load_argv(b, 4, 152576, 1024) in
@@ -551,6 +579,7 @@ fn evj_cmd_mutate(b:int, argc:int, scan_rc:int) -> int =
   );
 
 effect(mmap, write)
+/// Executes the evolution journal retention check or apply pass.
 fn evj_cmd_retain(b:int, argc:int, scan_rc:int) -> int =
   let apply = argc == 5 ? (
     let l4 = load_argv(b, 4, 152576, 1024) in
@@ -568,6 +597,7 @@ fn evj_cmd_retain(b:int, argc:int, scan_rc:int) -> int =
   );
 
 effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Dispatches evolution store subcommands after loading store arguments.
 fn cmd_evolution_store(b:int, argc:int) -> int =
   let l3 = load_argv(b, 3, 151552, 1024) in
   l3 < 0 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (
@@ -605,6 +635,7 @@ fn cmd_evolution_store(b:int, argc:int) -> int =
   );
 
 effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Top-level dispatcher for the evolution CLI subcommands.
 fn cmd_evolution(b:int, argc:int) -> int =
   argc < 3 ? (put_s(b, 172376, 761) != 999999999 ? 0 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -626,6 +657,7 @@ fn cmd_evolution(b:int, argc:int) -> int =
 
 
 effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write, fsync, rename, unlinkat, close, exit_group)
+/// Allocates the arena, initializes string pools, and runs the pkg-evo CLI.
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (
