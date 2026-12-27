@@ -6,6 +6,7 @@ fn mpview_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
+/// Perform mpview step parse nn (effect: mmap).
 effect(mmap) fn mpview_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (

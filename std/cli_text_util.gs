@@ -6,6 +6,7 @@
 // arg_str("--manifest", default), arg_i64("--runs", 10).
 // Pure-GS zero-libc; iterate(fn, n, acc, ctx).
 
+/// Perform arg argc live (effect: mmap).
 effect(mmap) fn arg_argc_live() -> int = cli_argc();
 
 effect(mmap)

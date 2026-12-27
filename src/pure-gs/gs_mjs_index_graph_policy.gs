@@ -6,6 +6,7 @@ fn midx_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
+/// Perform midx step parse nn (effect: mmap).
 effect(mmap) fn midx_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
