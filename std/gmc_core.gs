@@ -96,17 +96,12 @@ gmc_eq3(p, 115, 121, 109) == 1 ? 6 :                                            
 gmc_eq3(p, 99, 97, 115) == 1 ? 7 :                                                       // "cas"
 gmc_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 8 :                                       // "doctor"
 gmc_eq3(p, 109, 99, 112) == 1 ? 9 :                                                      // "mcp"
-(bslice_ub(p, 0) == 98 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 111 && bslice_ub(p, 3) == 116 &&
-bslice_ub(p, 4) == 115 && bslice_ub(p, 5) == 116 && bslice_ub(p, 6) == 114 && bslice_ub(p, 7) == 97 &&
-bslice_ub(p, 8) == 112 && bslice_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
+(buf_u64(p, 0) == 7021802808247545698 && bslice_ub(p, 8) == 112 && bslice_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
 (bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 0) ? 90 :                  // "-h"
 gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                                       // "--help"
-(bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 118 && bslice_ub(p, 3) == 101 &&
-bslice_ub(p, 4) == 114 && bslice_ub(p, 5) == 115 && bslice_ub(p, 6) == 105 && bslice_ub(p, 7) == 111 &&
-bslice_ub(p, 8) == 110 && bslice_ub(p, 9) == 0) ? 91 :                                        // "--version"
+(buf_u64(p, 0) == 8028074745930329389 && bslice_ub(p, 8) == 110 && bslice_ub(p, 9) == 0) ? 91 :                                        // "--version"
 gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                                // "spec"
-(bslice_ub(p, 0) == 99 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 110 && bslice_ub(p, 3) == 116 &&
-bslice_ub(p, 4) == 101 && bslice_ub(p, 5) == 120 && bslice_ub(p, 6) == 116 && bslice_ub(p, 7) == 0) ? 12 : // "context"
+(buf_u64(p, 0) == 32783474438860643) ? 12 : // "context"
 gmc_eq4(p, 104, 111, 108, 101) == 1 ? 13 :                                               // "hole"
 (bslice_ub(p, 0) == 110 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 109 && bslice_ub(p, 4) == 97 && bslice_ub(p, 5) == 108 && bslice_ub(p, 6) == 105 && bslice_ub(p, 7) == 122 && bslice_ub(p, 8) == 101 && bslice_ub(p, 9) == 0) ? 14 :
 (bslice_ub(p, 0) == 118 && bslice_ub(p, 1) == 101 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 105 && bslice_ub(p, 4) == 102 && bslice_ub(p, 5) == 121 && bslice_ub(p, 6) == 45 && bslice_ub(p, 7) == 108 && bslice_ub(p, 8) == 97 && bslice_ub(p, 9) == 119 && bslice_ub(p, 10) == 115 && bslice_ub(p, 11) == 0) ? 15 :

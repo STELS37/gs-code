@@ -209,10 +209,7 @@ let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
 gmc_set(s1, 28, (fd >= 0 && wr == 41) ? 0 : 1);
 /// Multicall binary dispatcher: gmc is gsd port flag. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_gsd_port_flag(p:int) -> int =
-(bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 103 &&
- bslice_ub(p, 3) == 115 && bslice_ub(p, 4) == 100 && bslice_ub(p, 5) == 45 &&
- bslice_ub(p, 6) == 112 && bslice_ub(p, 7) == 111 && bslice_ub(p, 8) == 114 &&
- bslice_ub(p, 9) == 116 && bslice_ub(p, 10) == 0) ? 1 : 0;
+(buf_u64(p, 0) == 8029968045057715501 && bslice_ub(p, 8) == 114 && bslice_ub(p, 9) == 116 && bslice_ub(p, 10) == 0) ? 1 : 0;
 /// Multicall binary dispatcher: gmc parse port step. params: (acc:int, i:int, p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_parse_port_step(acc:int, i:int, p:int) -> int =
 let stop = acc >> 32 in
@@ -307,11 +304,7 @@ gmc_wr64(p18, 400, 6712421);
 // pure-GS zero-libc native-linux route for gs_multicall
 /// Multicall binary dispatcher: gmc is native linux. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_native_linux(p:int) -> int =
-(bslice_ub(p, 0) == 110 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 116 &&
- bslice_ub(p, 3) == 105 && bslice_ub(p, 4) == 118 && bslice_ub(p, 5) == 101 &&
- bslice_ub(p, 6) == 45 && bslice_ub(p, 7) == 108 && bslice_ub(p, 8) == 105 &&
- bslice_ub(p, 9) == 110 && bslice_ub(p, 10) == 117 && bslice_ub(p, 11) == 120 &&
- bslice_ub(p, 12) == 0) ? 1 : 0;
+(buf_u64(p, 0) == 7794998089297977710 && bslice_ub(p, 8) == 105 && bslice_ub(p, 9) == 110 && bslice_ub(p, 10) == 117 && bslice_ub(p, 11) == 120 && bslice_ub(p, 12) == 0) ? 1 : 0;
 
 /// Multicall binary dispatcher: gmc emit nl usage. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_nl_usage(st:int) -> int =
@@ -620,9 +613,7 @@ gmc_fx_exit(rc < 0 ? 127 : 0);
 // pure-GS zero-libc cas-run route for gs_multicall: cas-run <src> <cas> [expected_rc]
 /// Multicall binary dispatcher: gmc is cas run. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_cas_run(p:int) -> int =
-(bslice_ub(p, 0) == 99 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 115 &&
- bslice_ub(p, 3) == 45 && bslice_ub(p, 4) == 114 && bslice_ub(p, 5) == 117 &&
- bslice_ub(p, 6) == 110 && bslice_ub(p, 7) == 0) ? 1 : 0;
+(buf_u64(p, 0) == 31091380687429987) ? 1 : 0;
 
 /// Multicall binary dispatcher: gmc cr parse u. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_parse_u(p:int) -> int =
