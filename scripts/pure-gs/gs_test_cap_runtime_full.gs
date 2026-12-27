@@ -24,13 +24,6 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
-/// Searches haystack for needle bytes and returns the first match index or -1.
-effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(k_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Reads up to cap bytes from descriptor fd into dst and returns the total read length.
 effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
@@ -78,7 +71,7 @@ effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
 
 /// Checks whether captured stdout in ctx contains the specified token substring.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
 
 /// Executes the embedded /bin/bash script command in context ctx.
 effect(fs_ro, proc, mmap) fn run_sh(ctx:int, cmd:int) -> int =

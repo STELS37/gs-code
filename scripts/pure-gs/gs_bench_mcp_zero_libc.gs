@@ -28,13 +28,6 @@ effect(mmap) fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(eq_step, n + u * 0, 1, tmp);
 
-/// Find sub from the input buffer or path.
-effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(k_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Loop step helper accumulating count sub state.
 effect(mmap) fn count_sub_step(acc:int, i:int, st:int) -> int =
@@ -46,7 +39,7 @@ effect(mmap) fn count_sub_step(acc:int, i:int, st:int) -> int =
   let nlen = k_get_u64_le(st, 24) in
   let cur = k_get_u64_le(st, 56) in
   cur + nlen > hlen ? (let u = k_put_u64_le(st, 48, 1) in acc + u * 0) :
-  let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
+  let p = bslice_find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
   p < 0 ? (let u = k_put_u64_le(st, 48, 1) in acc + u * 0) :
   let u = k_put_u64_le(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
@@ -162,7 +155,7 @@ effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
 
 /// Predicate checking whether tok holds.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
 /// Stores byte value v at offset off inside static benchmark pool buffer p.
 fn w21_0ad3d6_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.

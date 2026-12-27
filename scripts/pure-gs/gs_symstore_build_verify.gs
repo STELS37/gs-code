@@ -263,13 +263,6 @@ effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-/// Search haystack hay[0..hlen] for needle ndl[0..nlen] and return match offset or -1.
-effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = w29_symstore_b_k_put_u64_le(st, 0, hay) + w29_symstore_b_k_put_u64_le(st, 8, hlen) + w29_symstore_b_k_put_u64_le(st, 16, ndl) + w29_symstore_b_k_put_u64_le(st, 24, nlen) + w29_symstore_b_k_put_u64_le(st, 32, 0) + w29_symstore_b_k_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Read one chunk from file descriptor into destination buffer step-by-step.
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
@@ -331,7 +324,7 @@ effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
 
 /// Return 1 if captured output in ctx contains token tok of length tlen.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(w29_symstore_b_k_get_u64_le(ctx, 48), w29_symstore_b_k_get_u64_le(ctx, 96), tok, tlen, w29_symstore_b_k_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(w29_symstore_b_k_get_u64_le(ctx, 48), w29_symstore_b_k_get_u64_le(ctx, 96), tok, tlen, w29_symstore_b_k_get_u64_le(ctx, 8) + 64);
 
 /// Execute verification command cmd under the runner context ctx.
 effect(fs_ro, proc, mmap) fn run_sh(ctx:int, cmd:int) -> int =
