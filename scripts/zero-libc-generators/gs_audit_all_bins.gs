@@ -184,22 +184,19 @@ fn run_dfs_and_emit(b:int) -> int =
 effect(mmap)
 /// Write the scripts/zero-libc-generators relative path into buffer.
 fn wr_s_src_gen(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 114) in let _2 = buf_set_byte(p, 2, 99) in let _3 = buf_set_byte(p, 3, 47) in
-  let _4 = buf_set_byte(p, 4, 103) in let _5 = buf_set_byte(p, 5, 101) in let _6 = buf_set_byte(p, 6, 110) in let _7 = buf_set_byte(p, 7, 101) in
+  let _0 = buf_set_u64(p, 0, 7308890739119977075) in
   let _8 = buf_set_byte(p, 8, 114) in let _9 = buf_set_byte(p, 9, 97) in let _a = buf_set_byte(p, 10, 116) in let _b = buf_set_byte(p, 11, 101) in
   let _c = buf_set_byte(p, 12, 100) in let _d = buf_set_byte(p, 13, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) >= 0 ? 0 : 1;
+  (_0 + _8 + _9 + _a + _b + _c + _d) >= 0 ? 0 : 1;
 
 effect(mmap)
 /// Write the selfhost-pure-gs/bin relative path into buffer.
 fn wr_s_spg_bin(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 108) in let _3 = buf_set_byte(p, 3, 102) in
-  let _4 = buf_set_byte(p, 4, 104) in let _5 = buf_set_byte(p, 5, 111) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 116) in
-  let _8 = buf_set_byte(p, 8, 45) in let _9 = buf_set_byte(p, 9, 112) in let _a = buf_set_byte(p, 10, 117) in let _b = buf_set_byte(p, 11, 114) in
-  let _c = buf_set_byte(p, 12, 101) in let _d = buf_set_byte(p, 13, 45) in let _e = buf_set_byte(p, 14, 103) in let _f = buf_set_byte(p, 15, 115) in
+  let _0 = buf_set_u64(p, 0, 8391173024907027827) in
+  let _8 = buf_set_u64(p, 8, 8315665150698156077) in
   let _g = buf_set_byte(p, 16, 47) in let _h = buf_set_byte(p, 17, 98) in let _i = buf_set_byte(p, 18, 105) in let _j = buf_set_byte(p, 19, 110) in
   let _k = buf_set_byte(p, 20, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k) >= 0 ? 0 : 1;
+  (_0 + _8 + _g + _h + _i + _j + _k) >= 0 ? 0 : 1;
 
 effect(mmap)
 

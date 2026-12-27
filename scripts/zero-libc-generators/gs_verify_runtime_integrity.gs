@@ -165,8 +165,8 @@ fn check_all_rt_mods(b:int) -> int =
   let _pre = write_mod_name_0(p) in
   let _a0 = buf_set_byte(p, 6, 97) in let _a1 = buf_set_byte(p, 7, 114) in let _a2 = buf_set_byte(p, 8, 101) in let _a3 = buf_set_byte(p, 9, 110) in let _a4 = buf_set_byte(p, 10, 97) in let _a5 = write_dot_s(p, 11) in
   let _r0 = check_rt_mod(b, p + (_pre + _a0 + _a1 + _a2 + _a3 + _a4 + _a5 & 0)) in
-  let _b0 = buf_set_byte(p, 6, 99) in let _b1 = buf_set_byte(p, 7, 114) in let _b2 = buf_set_byte(p, 8, 121) in let _b3 = buf_set_byte(p, 9, 112) in let _b4 = buf_set_byte(p, 10, 116) in let _b5 = buf_set_byte(p, 11, 111) in let _b6 = write_dot_s(p, 12) in
-  let _r1 = check_rt_mod(b, p + (_r0 + _b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 & 0)) in
+  let _b0 = buf_set_u64(p, 6, 8299693709184299619) in let _b6 = buf_set_byte(p, 14, 0) in
+  let _r1 = check_rt_mod(b, p + (_r0 + _b0 + _b6 & 0)) in
   let _c0 = buf_set_byte(p, 6, 102) in let _c1 = buf_set_byte(p, 7, 115) in let _c2 = write_dot_s(p, 8) in
   let _r2 = check_rt_mod(b, p + (_r1 + _c0 + _c1 + _c2 & 0)) in
   let _d0 = buf_set_byte(p, 6, 104) in let _d1 = buf_set_byte(p, 7, 116) in let _d2 = buf_set_byte(p, 8, 116) in let _d3 = buf_set_byte(p, 9, 112) in let _d4 = write_dot_s(p, 10) in
