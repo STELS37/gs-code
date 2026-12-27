@@ -584,10 +584,10 @@ fn w22_gs_autofix_283134_init_strs(s:int) -> int =
 
 /// Execute one iteration step for gs autofix 283134 parse.
 fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
-  let err = bslice_get_u64_le(ctx, 272) in
+  let err = buf_u64(ctx, 272) in
   (err != 0 || i >= argc) ? i :
-  let s = bslice_get_u64_le(ctx, 0) in
-  let skip = bslice_get_u64_le(ctx, 280) in
+  let s = buf_u64(ctx, 0) in
+  let skip = buf_u64(ctx, 280) in
   skip != 0 ? (let u = bslice_put_u64_le_ret(ctx, 280, 0) in i + 1 + (u & 0)) :
   let a = cli_argv_ptr(i) in
   w22_gs_autofix_283134_cstreq(a, s + O_f_json()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 200, 1) in i + 1 + (u & 0)) :
@@ -639,10 +639,10 @@ fn make_tmp(dst:int, s:int, pid:int, sc:int, suffix:int) -> int =
 // Helper to build argv for auth_core: --autofix [--deterministic] [--max-passes N] [--json] <in_file>
 /// Helper function build_auth_av handling build auth av.
 fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let acore = bslice_get_u64_le(ctx, 64) in
-  let det = bslice_get_u64_le(ctx, 224) in
-  let mp = bslice_get_u64_le(ctx, 256) in
+  let s = buf_u64(ctx, 0) in
+  let acore = buf_u64(ctx, 64) in
+  let det = buf_u64(ctx, 224) in
+  let mp = buf_u64(ctx, 256) in
   let u0 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + O_f_afix()) in
   let idx1 = 2 + (u0 & 0) in
   let idx2 = det == 1 ? (let u = bslice_put_u64_le_ret(av, idx1 * 8, s + O_f_det()) in idx1 + 1 + (u & 0)) : idx1 in
@@ -661,12 +661,12 @@ fn pack_k_step(i:int, k:int, dst:int, src:int, len:int) -> int =
 
 /// Helper function run_cleanup handling run cleanup.
 fn run_cleanup(ctx:int) -> int =
-  let u1 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 96), 0) in
-  let u2 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 104), 0) in
-  let u3 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 112), 0) in
-  let u4 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 120), 0) in
-  let u5 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 128), 0) in
-  let u6 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 136), 0) in
+  let u1 = sys_unlinkat(0 - 100, buf_u64(ctx, 96), 0) in
+  let u2 = sys_unlinkat(0 - 100, buf_u64(ctx, 104), 0) in
+  let u3 = sys_unlinkat(0 - 100, buf_u64(ctx, 112), 0) in
+  let u4 = sys_unlinkat(0 - 100, buf_u64(ctx, 120), 0) in
+  let u5 = sys_unlinkat(0 - 100, buf_u64(ctx, 128), 0) in
+  let u6 = sys_unlinkat(0 - 100, buf_u64(ctx, 136), 0) in
   (u1 + u2 + u3 + u4 + u5 + u6) & 0;
 
 /// Format and emit emit file to stdout.
@@ -676,16 +676,16 @@ fn emit_file(path:int, buf:int, cap:int) -> int =
 
 /// Helper function afx_run_build handling afx run build.
 fn afx_run_build(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
+  let s = buf_u64(ctx, 0) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
   let sh = s + O_sh() in
-  let comp = bslice_get_u64_le(ctx, 88) in
+  let comp = buf_u64(ctx, 88) in
   let u1 =
     bslice_put_u64_le_ret(av, 0, comp) +
-    bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 48)) +
-    bslice_put_u64_le_ret(av, 16, bslice_get_u64_le(ctx, 56)) +
+    bslice_put_u64_le_ret(av, 8, buf_u64(ctx, 48)) +
+    bslice_put_u64_le_ret(av, 16, buf_u64(ctx, 56)) +
     bslice_put_u64_le_ret(av, 24, s + w22_gs_autofix_283134_O_f_reg()) +
     bslice_put_u64_le_ret(av, 32, s + O_one()) +
     bslice_put_u64_le_ret(av, 40, s + w22_gs_autofix_283134_O_f_scl()) +
@@ -693,17 +693,17 @@ fn afx_run_build(ctx:int) -> int =
     bslice_put_u64_le_ret(av, 56, 0) in
   let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, buf_u64(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
 
 /// Run verification check for autofix run selftest.
 fn w34_autofix_run_selftest(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let acore = bslice_get_u64_le(ctx, 64) in
-  let wcore = bslice_get_u64_le(ctx, 72) in
+  let s = buf_u64(ctx, 0) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let acore = buf_u64(ctx, 64) in
+  let wcore = buf_u64(ctx, 72) in
   file_exists(acore) == 0 ? (
     let e = emit_c(2, s + O_m_miss()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
@@ -718,27 +718,27 @@ fn w34_autofix_run_selftest(ctx:int) -> int =
 
 /// Helper function run_classify handling run classify.
 fn run_classify(ctx:int, in_len:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let sc = bslice_get_u64_le(ctx, 8) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let kelf = bslice_get_u64_le(ctx, 56) in
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 8) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let kelf = buf_u64(ctx, 56) in
   file_exists(kelf) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, kelf) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   let k_len = in_len > 65536 ? 65536 : (in_len < 0 ? 0 : in_len) in
-  let buf_in = bslice_get_u64_le(ctx, 144) in
-  let buf_k = bslice_get_u64_le(ctx, 160) in
-  let p_kin = bslice_get_u64_le(ctx, 104) in
-  let p_kout = bslice_get_u64_le(ctx, 112) in
+  let buf_in = buf_u64(ctx, 144) in
+  let buf_k = buf_u64(ctx, 160) in
+  let p_kin = buf_u64(ctx, 104) in
+  let p_kout = buf_u64(ctx, 112) in
   let h = bslice_put_u64_le_ret(buf_k, 0, k_len) in
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
   let wk = w24_fio_write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
   let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
   let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + w22_gs_autofix_283134_O_devnull()) in
   let nb = rc == 0 ? w24_fio_read_file(p_kout, sc + 128, 16) : 0 in
-  let sig = nb >= 8 ? bslice_get_u64_le(sc + 128, 0) : 0 in
+  let sig = nb >= 8 ? buf_u64(sc + 128, 0) : 0 in
   let e1 = emit_c(1, s + O_m_ksig()) in
   let e2 = w22_gs_autofix_283134_emit_i64(1, sig, sc + (e1 & 0)) in
   let e3 = emit_c(1, s + w22_gs_autofix_283134_O_nl() + (e2 & 0)) in
@@ -746,19 +746,19 @@ fn run_classify(ctx:int, in_len:int) -> int =
 
 /// Apply autofix transformation for run repair.
 fn run_repair(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let acore = bslice_get_u64_le(ctx, 64) in
-  let wcore = bslice_get_u64_le(ctx, 72) in
-  let p_in = bslice_get_u64_le(ctx, 96) in
-  let p_norm = bslice_get_u64_le(ctx, 120) in
-  let p_wp = bslice_get_u64_le(ctx, 128) in
-  let json_m = bslice_get_u64_le(ctx, 200) in
-  let check_m = bslice_get_u64_le(ctx, 208) in
-  let buf_in = bslice_get_u64_le(ctx, 144) in
-  let buf_cmp = bslice_get_u64_le(ctx, 152) in
+  let s = buf_u64(ctx, 0) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let acore = buf_u64(ctx, 64) in
+  let wcore = buf_u64(ctx, 72) in
+  let p_in = buf_u64(ctx, 96) in
+  let p_norm = buf_u64(ctx, 120) in
+  let p_wp = buf_u64(ctx, 128) in
+  let json_m = buf_u64(ctx, 200) in
+  let check_m = buf_u64(ctx, 208) in
+  let buf_in = buf_u64(ctx, 144) in
+  let buf_cmp = buf_u64(ctx, 152) in
   file_exists(wcore) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, wcore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
@@ -785,16 +785,16 @@ fn run_repair(ctx:int) -> int =
 
 /// Apply autofix transformation for afx run autofix.
 fn afx_run_autofix(ctx:int) -> int =
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let acore = bslice_get_u64_le(ctx, 64) in
-  let p_in = bslice_get_u64_le(ctx, 96) in
-  let p_out = bslice_get_u64_le(ctx, 136) in
-  let json_m = bslice_get_u64_le(ctx, 200) in
-  let check_m = bslice_get_u64_le(ctx, 208) in
-  let buf_in = bslice_get_u64_le(ctx, 144) in
-  let buf_cmp = bslice_get_u64_le(ctx, 152) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let acore = buf_u64(ctx, 64) in
+  let p_in = buf_u64(ctx, 96) in
+  let p_out = buf_u64(ctx, 136) in
+  let json_m = buf_u64(ctx, 200) in
+  let check_m = buf_u64(ctx, 208) in
+  let buf_in = buf_u64(ctx, 144) in
+  let buf_cmp = buf_u64(ctx, 152) in
   check_m == 1 ? (
     json_m == 1 ? (
       let b1 = build_auth_av(av, ctx, 1, p_in) in
@@ -817,14 +817,14 @@ fn afx_run_autofix(ctx:int) -> int =
 
 /// Helper function run_main_work handling run main work.
 fn run_main_work(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let acore = bslice_get_u64_le(ctx, 64) in
-  let cls_m = bslice_get_u64_le(ctx, 248) in
-  let rep_m = bslice_get_u64_le(ctx, 216) in
-  let tgt_raw = bslice_get_u64_le(ctx, 264) in
+  let s = buf_u64(ctx, 0) in
+  let acore = buf_u64(ctx, 64) in
+  let cls_m = buf_u64(ctx, 248) in
+  let rep_m = buf_u64(ctx, 216) in
+  let tgt_raw = buf_u64(ctx, 264) in
   let tgt = tgt_raw == 0 ? (s + O_dash()) : tgt_raw in
-  let p_in = bslice_get_u64_le(ctx, 96) in
-  let buf_in = bslice_get_u64_le(ctx, 144) in
+  let p_in = buf_u64(ctx, 96) in
+  let buf_in = buf_u64(ctx, 144) in
   file_exists(acore) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
@@ -860,25 +860,25 @@ fn w22_gs_autofix_283134_setup_ctx(arena:int) -> int =
 
 /// Write or encode gs autofix 283134 setup paths.
 fn w22_gs_autofix_283134_setup_paths(ctx:int, arena:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let sc = bslice_get_u64_le(ctx, 8) in
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 8) in
   let d1 = w22_gs_autofix_283134_dirname_of(arena + 4448, cli_argv_ptr(0)) in
   let d2 = w22_gs_autofix_283134_dirname_of(arena + 5472, d1) in
   let d3 = w22_gs_autofix_283134_dirname_of(arena + 6496, d2) in
   let jp =
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 48), d3, s + O_p_ksrc()) +
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 56), d3, s + O_p_kelf()) +
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 64), d3, s + O_p_acore()) +
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 72), d3, s + O_p_wcore()) +
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 80), d3, s + O_p_bsh()) +
-    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 88), d3, s + w22_gs_autofix_283134_O_p_comp()) in
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 48), d3, s + O_p_ksrc()) +
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 56), d3, s + O_p_kelf()) +
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 64), d3, s + O_p_acore()) +
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 72), d3, s + O_p_wcore()) +
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 80), d3, s + O_p_bsh()) +
+    w22_gs_autofix_283134_join_path(buf_u64(ctx, 88), d3, s + w22_gs_autofix_283134_O_p_comp()) in
   let pid = sys_getpid() + (jp & 0) in
-  make_tmp(bslice_get_u64_le(ctx, 96), s, pid, sc, s + O_tmp_in()) +
-  make_tmp(bslice_get_u64_le(ctx, 104), s, pid, sc, s + O_tmp_kin()) +
-  make_tmp(bslice_get_u64_le(ctx, 112), s, pid, sc, s + O_tmp_kout()) +
-  make_tmp(bslice_get_u64_le(ctx, 120), s, pid, sc, s + O_tmp_norm()) +
-  make_tmp(bslice_get_u64_le(ctx, 128), s, pid, sc, s + O_tmp_wp()) +
-  make_tmp(bslice_get_u64_le(ctx, 136), s, pid, sc, s + O_tmp_out());
+  make_tmp(buf_u64(ctx, 96), s, pid, sc, s + O_tmp_in()) +
+  make_tmp(buf_u64(ctx, 104), s, pid, sc, s + O_tmp_kin()) +
+  make_tmp(buf_u64(ctx, 112), s, pid, sc, s + O_tmp_kout()) +
+  make_tmp(buf_u64(ctx, 120), s, pid, sc, s + O_tmp_norm()) +
+  make_tmp(buf_u64(ctx, 128), s, pid, sc, s + O_tmp_wp()) +
+  make_tmp(buf_u64(ctx, 136), s, pid, sc, s + O_tmp_out());
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 /// Entry point for gs_autofix CLI.
@@ -888,13 +888,13 @@ fn main(argc_in:int) -> int =
   let tp = w22_gs_autofix_283134_setup_paths(ctx, arena) in
   let argc = cli_argc() + ((tp + argc_in) & 0) in
   let _p = iterate(w22_gs_autofix_283134_parse_step, 128, 1, ctx, argc) in
-  let err = bslice_get_u64_le(ctx, 272 + (_p & 0)) in
+  let err = buf_u64(ctx, 272 + (_p & 0)) in
   err == 1 ? 0 :
   err != 0 ? err :
-  let build_m = bslice_get_u64_le(ctx, 232) in
-  let self_m = bslice_get_u64_le(ctx, 240) in
-  let cls_m = bslice_get_u64_le(ctx, 248) in
-  let tgt_raw = bslice_get_u64_le(ctx, 264) in
+  let build_m = buf_u64(ctx, 232) in
+  let self_m = buf_u64(ctx, 240) in
+  let cls_m = buf_u64(ctx, 248) in
+  let tgt_raw = buf_u64(ctx, 264) in
   let brc = build_m == 1 ? afx_run_build(ctx) : 0 in
   brc != 0 ? brc :
   (build_m == 1 && tgt_raw == 0 && self_m == 0 && cls_m == 0) ? 0 :

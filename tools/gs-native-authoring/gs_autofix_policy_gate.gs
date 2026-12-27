@@ -226,22 +226,22 @@ effect(mmap) fn w28_afpg_init_pool(b:int) -> int =
 
 /// Compares one byte position of a buffer slice against a target sequence.
 effect(mmap) fn w28_afpg_seq_step(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 4136) != 0 ? b :
-  (let ca = rb(b, bslice_get_u64_le(b, 4144) + i) in
-   let cb = rb(b, bslice_get_u64_le(b, 4152) + i) in
+  buf_u64(b, 4136) != 0 ? b :
+  (let ca = rb(b, buf_u64(b, 4144) + i) in
+   let cb = rb(b, buf_u64(b, 4152) + i) in
    ca != cb ? bslice_put_u64_le_ret(b, 4136, 1) : (ca == 0 ? bslice_put_u64_le_ret(b, 4136, 2) : b));
 
 /// Checks whether a target byte sequence matches at the specified offset.
 effect(mmap) fn w28_afpg_seq_at(b:int, a:int, c:int, cap:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, a) + bslice_put_u64_le_ret(b, 4152, c) in
   let b1 = iterate(w28_afpg_seq_step, cap, b) in
-  bslice_get_u64_le(b1, 4136) == 2 ? 1 : 0;
+  buf_u64(b1, 4136) == 2 ? 1 : 0;
 
 /// Copies one byte of a CLI argument string into the scratch buffer.
 effect(mmap) fn w28_afpg_copy_arg_step(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 4136) != 0 ? b :
-  (let c = cli_argv_byte(bslice_get_u64_le(b, 4144), i) in
-   let dst = bslice_get_u64_le(b, 4152) in
+  buf_u64(b, 4136) != 0 ? b :
+  (let c = cli_argv_byte(buf_u64(b, 4144), i) in
+   let dst = buf_u64(b, 4152) in
    c <= 0 ? (let b1 = w28_afpg_wb(b, dst + i, 0) in bslice_put_u64_le_ret(b1, 4136, 1)) :
    w28_afpg_wb(b, dst + i, c));
 
@@ -265,20 +265,20 @@ effect(mmap) fn w28_afpg_buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int)
 
 /// Reverses decimal digits in scratch memory into forward order.
 effect(mmap) fn w28_afpg_rev_step(b:int, i:int) -> int =
-  let n = bslice_get_u64_le(b, 4128) in
+  let n = buf_u64(b, 4128) in
   i >= (n / 2) ? b :
-  (let base = bslice_get_u64_le(b, 4120) in
+  (let base = buf_u64(b, 4120) in
    let a = rb(b, base + i) in
    let c = rb(b, base + n - 1 - i) in
    w28_afpg_wb(w28_afpg_wb(b, base + i, c), base + n - 1 - i, a));
 
 /// Extracts one decimal digit while formatting an unsigned integer.
 effect(mmap) fn dig_step(b:int, _i:int) -> int =
-  let v = bslice_get_u64_le(b, 4144) in
-  let n = bslice_get_u64_le(b, 4128) in
+  let v = buf_u64(b, 4144) in
+  let n = buf_u64(b, 4128) in
   (v == 0 && n > 0) ? b :
   (let d = v % 10 in
-   let b1 = w28_afpg_wb(b, bslice_get_u64_le(b, 4120) + n, 48 + d) in
+   let b1 = w28_afpg_wb(b, buf_u64(b, 4120) + n, 48 + d) in
    bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4128, n + 1), 4144, v / 10));
 
 /// Formats and appends a u64 value as decimal ASCII to the output buffer.
@@ -287,7 +287,7 @@ effect(mmap) fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> i
   (val == 0 ? w28_afpg_buf_app_u8(b, dst, pos, 48, cap) :
    (let z0 = bslice_put_u64_le_ret(b, 4120, dst + pos) + bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4144, val) in
     let b1 = iterate(dig_step, 20, b) in
-    let n = bslice_get_u64_le(b1, 4128) in
+    let n = buf_u64(b1, 4128) in
     let b2 = iterate(w28_afpg_rev_step, 10, b1) in
     pos + n));
 
@@ -303,18 +303,18 @@ effect(mmap, write) fn w28_afpg_write_cstr(b:int, fd:int, off:int) -> int =
 // Parse positive decimal integer in [1..1000], returns -1 on invalid
 /// Accumulates one decimal digit while parsing a positive integer.
 effect(mmap) fn w28_afpg_parse_u64_step(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 4136) != 0 ? b :
-  (let c = rb(b, bslice_get_u64_le(b, 4144) + i) in
+  buf_u64(b, 4136) != 0 ? b :
+  (let c = rb(b, buf_u64(b, 4144) + i) in
    c == 0 ? (i == 0 ? bslice_put_u64_le_ret(b, 4136, -1) : bslice_put_u64_le_ret(b, 4136, 1)) :
    ((c < 48 || c > 57) ? bslice_put_u64_le_ret(b, 4136, -1) :
-    (let acc = bslice_get_u64_le(b, 4128) * 10 + (c - 48) in
+    (let acc = buf_u64(b, 4128) * 10 + (c - 48) in
      acc > 1000000 ? bslice_put_u64_le_ret(b, 4136, -1) : bslice_put_u64_le_ret(b, 4128, acc))));
 
 /// Parses a positive decimal integer from the buffer slice.
 effect(mmap) fn parse_pos_int(b:int, off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, off) in
   let b1 = iterate(w28_afpg_parse_u64_step, 16, b) in
-  bslice_get_u64_le(b1, 4136) == 1 ? bslice_get_u64_le(b1, 4128) : -1;
+  buf_u64(b1, 4136) == 1 ? buf_u64(b1, 4128) : -1;
 
 // Exact parity with tools/gs-native-authoring/authoring_kernel.gs
 /// Classifies an input buffer against autofix policy rules.
@@ -400,12 +400,12 @@ effect(mmap) fn w28_afpg_run_selftest(b:int) -> int =
 //   4160 = next_arg_index
 /// Parses one CLI flag or argument token into policy gate state.
 effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
-  let err = bslice_get_u64_le(b, 4112) in
-  let idx = bslice_get_u64_le(b, 4160) in
+  let err = buf_u64(b, 4112) in
+  let idx = buf_u64(b, 4160) in
   let argc = cli_argc() in
   (err != 0 || idx >= argc) ? b :
   (let b1 = w28_afpg_copy_argv(b, idx, 8192) in
-   let flags = bslice_get_u64_le(b1, 4096) in
+   let flags = buf_u64(b1, 4096) in
    w28_afpg_seq_at(b1, 8192, 296, 16) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4096, flags | 1), 4160, idx + 1) :
    w28_afpg_seq_at(b1, 8192, 304, 16) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4096, flags | 2), 4160, idx + 1) :
    w28_afpg_seq_at(b1, 8192, 312, 16) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4096, flags | 4), 4160, idx + 1) :
@@ -427,9 +427,9 @@ effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
 
 /// Dispatches the parsed policy gate mode and writes structured output.
 effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
-  let err = bslice_get_u64_le(b, 4112) in
-  let flags = bslice_get_u64_le(b, 4096) in
-  let mp = bslice_get_u64_le(b, 4104) in
+  let err = buf_u64(b, 4112) in
+  let flags = buf_u64(b, 4096) in
+  let mp = buf_u64(b, 4104) in
   err == 1 ? (let w = write_str(b, 1, 0, 159) in 0) :
   err == 2 ? (let w = write_str(b, 2, 160, 31) in 2) :
   err == 3 ? (let w = write_str(b, 2, 192, 31) in 2) :
