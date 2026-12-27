@@ -157,7 +157,7 @@ let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, name_ptr) in
 let s2 = gmc_set(s1, 27, 146036) in
 let c = iterate(gmc_copy_cstr_step, 128, 0, s2) in
-let fd = gmc_fx_openat(0 - 100, s2 + 146000 + (c & 0), 0, 0) in
+let fd = gmc_fx_openat(0 - 100, s2 + 146000 + (c & 0), 131072, 0) in
 let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
 let ok = fd >= 0 ? 1 : 0 in
 let e1 = gmc_o4(s2 + (cl & 0), 123, 34, 111, 107) in
@@ -202,7 +202,7 @@ let t34 = gmc_wr_b(t33, 146534, 120) in let t35 = gmc_wr_b(t34, 146535, 32) in
 let t36 = gmc_wr_b(t35, 146536, 38) in let t37 = gmc_wr_b(t36, 146537, 32) in
 let t38 = gmc_wr_b(t37, 146538, 48) in let t39 = gmc_wr_b(t38, 146539, 59) in
 let t40 = gmc_wr_b(t39, 146540, 10) in
-let fd = gmc_fx_openat(0 - 100, name_ptr, 577, 420) in
+let fd = gmc_fx_openat(0 - 100, name_ptr, 131649, 420) in
 let wr = fd >= 0 ? gmc_fx_write(fd, t40 + 146500, 41) : 0 in
 let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
 let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
@@ -561,7 +561,7 @@ let buf = sys_mmap_rw(524288) in
 let b1 = gmc_nl_put_comp(buf) in
 let b2 = gmc_nl_put_link(b1) in
 let ctx = b2 + 512 in
-let sfd = gmc_fx_openat(0 - 100, src_path, 0, 0) in
+let sfd = gmc_fx_openat(0 - 100, src_path, 131072, 0) in
 sfd < 0 ? (let e = gmc_emit_nl_err(st, 10) in gmc_finish(e, 2, 2)) :
 let slen = gmc_nl_read_all(sfd, b2 + 65536, 131072, ctx) in
 let sc = gmc_fx_close(sfd) in
@@ -587,7 +587,7 @@ let l5 = gmc_wr64(l4, 262128, 0) in
 let l6 = gmc_wr64(l5, 262136, 0) in
 let elf_len = gmc_nl_run_pipe(l6 + 256, l6 + 262088, 56 + (cw * 4), l6 + 393216, 65536, st, ctx) in
 (elf_len < 64 || gmc_ub(l6, 393216) != 127 || gmc_ub(l6, 393217) != 69 || gmc_ub(l6, 393218) != 76 || gmc_ub(l6, 393219) != 70) ? (let e = gmc_emit_nl_err(st, 14) in gmc_finish(e, 2, 2)) :
-let ofd = gmc_fx_openat(0 - 100, out_path, 577, 493) in
+let ofd = gmc_fx_openat(0 - 100, out_path, 131649, 493) in
 ofd < 0 ? (let e = gmc_emit_nl_err(st, 15) in gmc_finish(e, 2, 2)) :
 let ow = gmc_nl_write_all(ofd, l6 + 393216, elf_len, ctx) in
 let oc = gmc_fx_close(ofd) in
@@ -819,8 +819,8 @@ eq == 1 ? 1 : 0;
 effect(openat, read, close)
 /// [gs multicall] Compare two files byte-for-byte up to 4 MiB for --cmp determinism check. Params: (st, p1, p2). Returns: int (1 identical, 0 differ/open error).
 fn gmc_cr_files_eq(st:int, p1:int, p2:int) -> int =
-let f1 = gmc_fx_openat(0 - 100, p1, 0, 0) in
-let f2 = gmc_fx_openat(0 - 100, p2, 0, 0) in
+let f1 = gmc_fx_openat(0 - 100, p1, 131072, 0) in
+let f2 = gmc_fx_openat(0 - 100, p2, 131072, 0) in
 (f1 < 0 || f2 < 0) ?
 (let c1 = f1 >= 0 ? gmc_fx_close(f1) : 0 in let c2 = f2 >= 0 ? gmc_fx_close(f2) : 0 in 0 + ((c1 + c2) & 0)) :
 let s1 = gmc_set(st, 62, f1) in
