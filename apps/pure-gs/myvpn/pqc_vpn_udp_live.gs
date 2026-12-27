@@ -8,26 +8,34 @@ import "../../../tools/gs-canon/gs_gsck_lib.gs"
 // Real AF_INET SOCK_DGRAM (127.0.0.1:44701 <-> 127.0.0.1:44702) peer-to-peer tunnel via sys_fork,
 // 1,000 encrypted+authenticated UDP packets, anti-replay, 1-bit tamper rejection, epoch key rotation.
 
+/// Helper function w28_pvpn_ub handling pvpn ub.
 effect(mmap) fn w28_pvpn_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Helper function w28_pvpn_sb handling pvpn sb.
 effect(mmap) fn w28_pvpn_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
+/// Helper function w28_pvpn_rd32 handling pvpn rd32.
 effect(mmap) fn w28_pvpn_rd32(b:int, o:int) -> int =
   w28_pvpn_ub(b, o) | (w28_pvpn_ub(b, o + 1) << 8) | (w28_pvpn_ub(b, o + 2) << 16) | (w28_pvpn_ub(b, o + 3) << 24);
 
+/// Helper function w28_pvpn_wr32 handling pvpn wr32.
 effect(mmap) fn w28_pvpn_wr32(b:int, o:int, v:int) -> int =
   (w28_pvpn_sb(b, o, v & 255) + w28_pvpn_sb(b, o + 1, (v >> 8) & 255) +
    w28_pvpn_sb(b, o + 2, (v >> 16) & 255) + w28_pvpn_sb(b, o + 3, (v >> 24) & 255)) & 0;
 
+/// Helper function w28_pvpn_rd64 handling pvpn rd64.
 effect(mmap) fn w28_pvpn_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Helper function w28_pvpn_wr64 handling pvpn wr64.
 effect(mmap) fn w28_pvpn_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // Strict PQC-Only FIPS 203 / FIPS 204 parameter guard (rejects classical/hybrid/unknown suites)
+/// Helper function pqc_suite_valid handling suite valid.
 effect(mmap) fn pqc_suite_valid(suite:int, kem_pk:int, kem_ct:int, dsa_pk:int, dsa_sig:int) -> int =
   suite == 1 ? ((kem_pk == 1184 && kem_ct == 1088 && dsa_pk == 1952 && dsa_sig == 3309) ? 1 : 0) :
   suite == 2 ? ((kem_pk == 1568 && kem_ct == 1568 && dsa_pk == 2592 && dsa_sig == 4627) ? 1 : 0) : 0;
 
 // ARX keystream & keyed 64-bit MAC (deterministic, zero-libc)
+/// Cryptographic helper for pvpn mix64.
 effect(mmap) fn w28_pvpn_mix64(x:int) -> int =
   let a = x ^ ((x >> 30) & 17179869183) in
   let b = a * 2654435761 in
@@ -47,6 +55,7 @@ effect(mmap) fn w28_pvpn_mix64(x:int) -> int =
 // Single-permutation FIPS 202 Keccak-f[1600] keyed duplex + Wegman-Carter one-time MAC AEAD
 // State kscr = mem + 4096 (rate=136 B, capacity=64 B = 512-bit security margin, ZERO classical schemes).
 // One keccak_f1600(kscr) yields 64 B keystream (state[0..7]) + fresh per-nonce one-time MAC keys (state[8..11]).
+/// Helper function uv_k1p_init handling k1p init.
 effect(mmap) fn uv_k1p_init(kscr:int, key:int, ep:int, nc:int) -> int =
   let z0 = pk_zero_state_u64(kscr) in
   let u0 = buf_set_u64(kscr, 0, key) & 0 in
@@ -57,6 +66,7 @@ effect(mmap) fn uv_k1p_init(kscr:int, key:int, ep:int, nc:int) -> int =
   let u5 = buf_set_u64(kscr, 128, (1 << 63)) & 0 in
   keccak_f1600(kscr + ((z0 + u0 + u1 + u2 + u3 + u4 + u5) & 0));
 
+/// Cryptographic helper for k1p tag.
 effect(mmap) fn uv_k1p_tag(kscr:int, buf:int) -> int =
   let r = buf_u64(kscr, 64) | 1 in
   let k = buf_u64(kscr, 80) in
@@ -74,11 +84,13 @@ effect(mmap) fn uv_k1p_tag(kscr:int, buf:int) -> int =
   h10 ^ buf_u64(kscr, 88);
 
 // Constant-time 64-bit tag equality (no early branch / zero timing leak)
+/// Compare or query ct eq64.
 effect(mmap) fn uv_ct_eq64(a:int, b:int) -> int =
   let d = a ^ b in
   d == 0 ? 1 : 0;
 
 // Domain-separated direction keys: dir=1 (c2s), dir=2 (s2c); strict PQC-Only SHAKE256 KDF
+/// Helper function uv_dir_key handling dir key.
 effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
   (dir != 1 && dir != 2) ? base_key :
   let di = mem + 8384 in
@@ -88,9 +100,11 @@ effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
   w28_pvpn_rd64(dout + (_s & 0), 0) & 9223372036854775807;
 
 // XOR 64-byte payload directly against kscr[0..63] keystream
+/// Execute one iteration step for xor ks64.
 effect(mmap) fn uv_xor_ks64_step(acc:int, i:int, buf:int, ks64:int) -> int =
   acc + (w28_pvpn_wr64(buf, 24 + i * 8, w28_pvpn_rd64(buf, 24 + i * 8) ^ buf_u64(ks64, i * 8)) & 0);
 
+/// Cryptographic helper for xor64 unroll.
 effect(mmap) fn uv_xor64_unroll(buf:int, kscr:int) -> int =
   let x0 = buf_set_u64(buf, 24, buf_u64(buf, 24) ^ buf_u64(kscr, 0)) & 0 in
   let x1 = buf_set_u64(buf, 32, buf_u64(buf, 32) ^ buf_u64(kscr, 8)) & 0 in
@@ -102,6 +116,7 @@ effect(mmap) fn uv_xor64_unroll(buf:int, kscr:int) -> int =
   let x7 = buf_set_u64(buf, 80, buf_u64(buf, 80) ^ buf_u64(kscr, 56)) & 0 in
   (x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7) & 0;
 
+/// Helper function seal_frame handling seal frame.
 effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
   let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
             buf_set_u64(buf, 8, suite | (ep << 32)) +
@@ -112,6 +127,7 @@ effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:in
   let tag = uv_k1p_tag(kscr, buf + u2) in
   buf_set_u64(buf, 88, tag) & 0;
 
+/// Low-level syscall helper for open frame.
 effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -> int =
   (buf_u64(buf, 0) & 4294967295) != 1448104775 ? (0 - 10) :
   let se = buf_u64(buf, 8) in
@@ -131,6 +147,7 @@ effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -
   );
 
 // Build sockaddr_in for 127.0.0.1:<port>
+/// Helper function mk_sockaddr_lo handling mk sockaddr lo.
 effect(mmap) fn mk_sockaddr_lo(sa:int, port:int) -> int =
   let u = w28_pvpn_sb(sa, 0, 2) + w28_pvpn_sb(sa, 1, 0) +
           w28_pvpn_sb(sa, 2, (port >> 8) & 255) + w28_pvpn_sb(sa, 3, port & 255) +
@@ -139,15 +156,18 @@ effect(mmap) fn mk_sockaddr_lo(sa:int, port:int) -> int =
   u & 0;
 
 effect(mmap, time, clock_gettime)
+/// Helper function w28_pvpn_now_us handling pvpn now us.
 fn w28_pvpn_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   w28_pvpn_rd64(ts, 0) * 1000000 + (w28_pvpn_rd64(ts, 8) / 1000) + (r & 0);
 
 // Peer B (child): receive 1000 encrypted DATA frames on UDP, decrypt+verify+echo back
 // Hardened GSCK 64 B persistent anti-replay checkpoint via shared tools/gs-canon/gs_gsck_lib.gs
+/// Execute one iteration step for copy to kscr.
 effect(mmap) fn uv_copy_to_kscr_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
+/// Cryptographic helper for shake256 32.
 effect(mmap) fn uv_shake256_32(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
   let _rc = pk_init_rc(kscr) in
   let _cp = iterate(uv_copy_to_kscr_step, in_len, _rc, kscr + 1096, in_buf) in
@@ -158,6 +178,7 @@ effect(mmap) fn uv_shake256_32(in_buf:int, in_len:int, out_buf:int, kscr:int) ->
   let _o3 = buf_set_u64(out_buf, 24, buf_u64(kscr, 864)) & 0 in
   (_o0 + _o1 + _o2 + _o3) & 0;
 
+/// Helper function uv_derive_key32 handling derive key32.
 effect(mmap) fn uv_derive_key32(key1:int, key32:int) -> int =
   let w0 = w28_pvpn_mix64(key1 ^ 1196639051) in
   let w1 = w28_pvpn_mix64(w0 ^ 1448104775) in
@@ -165,6 +186,7 @@ effect(mmap) fn uv_derive_key32(key1:int, key32:int) -> int =
   let w3 = w28_pvpn_mix64(w2 ^ 777666555) in
   (w28_pvpn_wr64(key32, 0, w0) + w28_pvpn_wr64(key32, 8, w1) + w28_pvpn_wr64(key32, 16, w2) + w28_pvpn_wr64(key32, 24, w3)) & 0;
 
+/// Cryptographic helper for gsck mac.
 effect(mmap) fn uv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
   let _k = (buf_set_u64(mac_in, 0, buf_u64(key32, 0)) & 0) +
            (buf_set_u64(mac_in, 8, buf_u64(key32, 8)) & 0) +
@@ -178,6 +200,7 @@ effect(mmap) fn uv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int
   uv_shake256_32(mac_in, 68, out32, kscr + ((_k + _d + _m) & 0));
 
 effect(mmap, openat, write, fsync, close, rename)
+/// Helper function uv_gsck_save_disk handling gsck save disk.
 fn uv_gsck_save_disk(mem:int, ep:int, seq_hi:int, win64:int, path:int) -> int =
   let ck64 = mem + 6144 in
   let _h = gsck_write_hdr(ck64, ep, seq_hi, win64) in
@@ -185,6 +208,7 @@ fn uv_gsck_save_disk(mem:int, ep:int, seq_hi:int, win64:int, path:int) -> int =
   gsck_disk_commit(ck64 + (_m & 0), path, mem + 6400, mem + 6912);
 
 effect(mmap, openat, read, close, fstat)
+/// Read or decode gsck load disk.
 fn uv_gsck_load_disk(mem:int, path:int) -> int =
   let ck64 = mem + 6144 in
   let calc32 = mem + 6336 in
@@ -194,18 +218,21 @@ fn uv_gsck_load_disk(mem:int, path:int) -> int =
   (gsck_ct_eq32(calc32 + (_m & 0), ck64 + 32) != 1) ? 52 :
   (w28_pvpn_wr64(mem, 96, w28_pvpn_rd32(ck64, 4)) + w28_pvpn_wr64(mem, 104, w28_pvpn_rd64(ck64, 8)) + w28_pvpn_wr64(mem, 88, w28_pvpn_rd64(ck64, 16))) & 0;
 
+/// Helper function uv_win64_advance handling win64 advance.
 effect(mmap) fn uv_win64_advance(win:int, delta:int) -> int =
   (delta <= 0) ? win :
   (delta >= 64) ? 1 :
   (((win << delta) | 1));
 
 effect(mmap, openat, write, fsync, close, rename)
+/// Helper function uv_ckpt_if_due handling ckpt if due.
 fn uv_ckpt_if_due(mem:int, nc:int, win:int) -> int =
   let p = w28_pvpn_rd64(mem, 80) in
   (p == 0) ? 0 :
   (nc == 1000 || (nc - (nc / 250) * 250) == 0) ? uv_gsck_save_disk(mem, 1, nc, win, p) : 0;
 
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Execute one iteration step for server pkt.
 fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
   last_nc < 0 ? last_nc : (
     let fd = w28_pvpn_rd64(mem, 64) in
@@ -233,6 +260,7 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
 
 // Peer A (parent): 60-in-flight burst (max shift 59 < 63 sign bit) pipeline over real UDP loopback with 64-bit sliding anti-replay window
 effect(mmap, net_udp, write)
+/// Execute one iteration step for client tx burst.
 fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fd = w28_pvpn_rd64(mem, 64) in
@@ -248,6 +276,7 @@ fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   );
 
 effect(mmap, net_udp, read)
+/// Execute one iteration step for client rx burst.
 fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fd = w28_pvpn_rd64(mem, 64) in
@@ -272,6 +301,7 @@ fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   );
 
 effect(mmap, net_udp, read, write)
+/// Execute one iteration step for client pkt.
 fn client_pkt_step(ok_cnt:int, b:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let base = b * 60 in
@@ -285,6 +315,7 @@ fn client_pkt_step(ok_cnt:int, b:int, mem:int) -> int =
     )
   );
 
+/// Execute one iteration step for pvpn dec.
 effect(mmap) fn w28_pvpn_dec_step(st:int, i:int, mem:int) -> int =
   let v = st >> 8 in
   let c = st & 255 in
@@ -294,11 +325,13 @@ effect(mmap) fn w28_pvpn_dec_step(st:int, i:int, mem:int) -> int =
     ((v / 10) << 8) | (c + 1) + (u & 0)
   );
 
+/// Execute one iteration step for pvpn rev.
 effect(mmap) fn w28_pvpn_rev_step(acc:int, i:int, mem:int) -> int =
   let dst = w28_pvpn_rd64(mem, 1344) in
   let cnt = w28_pvpn_rd64(mem, 1352) in
   acc + w28_pvpn_sb(dst, i, w28_pvpn_ub(mem + 1408, cnt - 1 - i));
 
+/// Helper function w28_pvpn_append_dec handling pvpn append dec.
 effect(mmap) fn w28_pvpn_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
   let st = iterate(w28_pvpn_dec_step, 18, v << 8, mem) in
@@ -308,6 +341,7 @@ effect(mmap) fn w28_pvpn_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   pos + cnt + (r & 0);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
+/// Helper function uv_run_restart handling run restart.
 fn uv_run_restart(mem:int, key1:int, path:int) -> int =
   let lrc = uv_gsck_load_disk(mem, path) in
   lrc != 0 ? sys_exit(lrc) :
@@ -390,6 +424,7 @@ fn uv_run_restart(mem:int, key1:int, path:int) -> int =
   );
 
 // Pure-GS IPv4:port parser -> sockaddr_in (returns 0 on valid, 61 on invalid)
+/// Execute one iteration step for parse uint.
 effect(mmap) fn uv_parse_uint_step(st:int, i:int, s:int) -> int =
   let done = (st >> 40) & 1 in
   let pos = (st >> 32) & 255 in
@@ -400,6 +435,7 @@ effect(mmap) fn uv_parse_uint_step(st:int, i:int, s:int) -> int =
   let nv = val * 10 + (ch - 48) in
   (((pos + 1) << 32) | nv);
 
+/// Read or decode parse ipv4 port.
 effect(mmap) fn uv_parse_ipv4_port(sa:int, s:int) -> int =
   let st0 = iterate(uv_parse_uint_step, 4, 0, s) in
   let p0 = (st0 >> 32) & 255 in let o0 = st0 & 4294967295 in
@@ -423,6 +459,7 @@ effect(mmap) fn uv_parse_ipv4_port(sa:int, s:int) -> int =
 
 // Parse simple decimal CLI argument (e.g. packet count)
 // Strict \0-terminated CLI helpers for --ep <ipv4> <port_a> <port_b> (fail-closed rc=64)
+/// Compare or query is flag ep.
 effect(mmap) fn uv_is_flag_ep(s:int) -> int =
   s == 0 ? 0 :
   ((buf_byte(s, 0) & 255) == 45 &&
@@ -431,6 +468,7 @@ effect(mmap) fn uv_is_flag_ep(s:int) -> int =
    (buf_byte(s, 3) & 255) == 112 &&
    (buf_byte(s, 4) & 255) == 0) ? 1 : 0;
 
+/// Read or decode parse port strict.
 effect(mmap) fn uv_parse_port_strict(s:int) -> int =
   s == 0 ? 0 :
   let st = iterate(uv_parse_uint_step, 6, 0, s) in
@@ -438,6 +476,7 @@ effect(mmap) fn uv_parse_port_strict(s:int) -> int =
   let port = st & 4294967295 in
   (pos == 0 || pos > 5 || (buf_byte(s, pos) & 255) != 0 || port <= 0 || port > 65535) ? 0 : port;
 
+/// Read or decode parse ipv4 ep.
 effect(mmap) fn uv_parse_ipv4_ep(sa:int, s:int, port:int) -> int =
   (s == 0 || port <= 0 || port > 65535) ? 64 :
   let st0 = iterate(uv_parse_uint_step, 4, 0, s) in
@@ -458,6 +497,7 @@ effect(mmap) fn uv_parse_ipv4_ep(sa:int, s:int, port:int) -> int =
    w28_pvpn_wr64(sa, 8, 0)) & 0;
 
 effect(mmap, write, exit_group)
+/// Helper function uv_fail_cli handling fail cli.
 fn uv_fail_cli(mem:int) -> int =
   let o = mem + 2048 in
   // "WHAT: bad CLI\nWHY: invalid flag/ip/port\nFIX: --ep <ip4> <pa> <pb>\n" (66 B)
@@ -482,6 +522,7 @@ fn uv_fail_cli(mem:int) -> int =
   let _w = sys_write(2, o, 66 + (h & 0)) in
   sys_exit(64 + (_w & 0));
 
+/// Write or encode setup ep pair.
 effect(mmap) fn uv_setup_ep_pair(sa_a:int, sa_b:int, ip_s:int, pa_s:int, pb_s:int) -> int =
   let pa = uv_parse_port_strict(pa_s) in
   let pb = uv_parse_port_strict(pb_s) in
@@ -490,6 +531,7 @@ effect(mmap) fn uv_setup_ep_pair(sa_a:int, sa_b:int, ip_s:int, pa_s:int, pb_s:in
   let rb = uv_parse_ipv4_ep(sa_b, ip_s, pb) in
   (ra != 0 || rb != 0) ? 64 : 0;
 
+/// Read or decode parse dec arg.
 effect(mmap) fn uv_parse_dec_arg(s:int, defv:int) -> int =
   let st = iterate(uv_parse_uint_step, 10, 0, s) in
   let p = (st >> 32) & 255 in
@@ -497,6 +539,7 @@ effect(mmap) fn uv_parse_dec_arg(s:int, defv:int) -> int =
   (p == 0 || (buf_byte(s, p) & 255) != 0) ? defv : v;
 
 // Strict PQC-Only suite=2 (ML-KEM-1024 + ML-DSA-87) SHAKE256 session key derivation
+/// Helper function uv_pqc_derive_session_key handling pqc derive session key.
 effect(mmap) fn uv_pqc_derive_session_key(mem:int, key_in:int, key32_out:int) -> int =
   let ti = mem + 6240 in
   let _h = (w28_pvpn_sb(ti, 0, 71) + w28_pvpn_sb(ti, 1, 83) + w28_pvpn_sb(ti, 2, 80) + w28_pvpn_sb(ti, 3, 86) +
@@ -506,10 +549,12 @@ effect(mmap) fn uv_pqc_derive_session_key(mem:int, key_in:int, key32_out:int) ->
   uv_shake256_32(ti, 36, key32_out, mem + 4096 + _h);
 
 // Per-epoch PQC key separation (ep=2 preserves backward compatibility with base_key)
+/// Helper function uv_epoch_key handling epoch key.
 effect(mmap) fn uv_epoch_key(base_key:int, ep:int) -> int =
   ep == 2 ? base_key : w28_pvpn_mix64(base_key ^ ((ep * 11400714819323198485) & 9223372036854775807) ^ 1448104775);
 
 // Open 96-byte GSPV frame with 64-bit sliding anti-replay window and strict epoch check
+/// Low-level syscall helper for open frame win.
 effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int, win:int) -> int =
   w28_pvpn_rd32(buf, 0) != 1448104775 ? (0 - 10) :
   let suite = w28_pvpn_rd32(buf, 8) in
@@ -532,6 +577,7 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
 
 // Checkpoint policy: always commit on rekey, small runs (<=32), every 16 frames, and final frame
 effect(mmap, openat, write, fsync, close, rename)
+/// Helper function uv_xh_maybe_save handling xh maybe save.
 fn uv_xh_maybe_save(mem:int, ep:int, hi:int, win:int, i:int, force:int) -> int =
   let cnt = w28_pvpn_rd64(mem, 224) in
   let due = (force != 0 || cnt <= 32 || (i + 1) == cnt || ((i + 1) - ((i + 1) / 16) * 16) == 0) ? 1 : 0 in
@@ -540,6 +586,7 @@ fn uv_xh_maybe_save(mem:int, ep:int, hi:int, win:int, i:int, force:int) -> int =
   uv_gsck_save_disk(mem, ep, hi, win, w28_pvpn_rd64(mem, 80) + (_c & 0));
 
 effect(mmap, net_udp, read, write)
+/// Helper function uv_xh_nack_reply handling xh nack reply.
 fn uv_xh_nack_reply(mem:int, rx:int, ep:int, seq_hi:int, base_key:int, reason:int) -> int =
   let fd = w28_pvpn_rd64(mem, 64) in
   let ekey = uv_epoch_key(base_key, ep) in
@@ -549,6 +596,7 @@ fn uv_xh_nack_reply(mem:int, rx:int, ep:int, seq_hi:int, base_key:int, reason:in
 
 // Cross-host direct pure-GS UDP listener (connected UDP, hardened GSCK, live rekey, 64-bit OOO window)
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Execute one iteration step for xh listen.
 fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
   // st packs: [0..23] ok_cnt, [24..47] rej_cnt, [48] err_flag
   ((st >> 48) & 1) != 0 ? st :
@@ -620,6 +668,7 @@ fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
 
 // Cross-host direct pure-GS UDP peer (sends suite=2 DATA + periodic KEY_ROTATE frames, commits GSCK)
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Execute one iteration step for xh peer.
 fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt :
   let fd = w28_pvpn_rd64(mem, 64) in
@@ -669,6 +718,7 @@ fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
 // 1) nc=hi+2 ahead, 2) nc=hi+1 OOO accept, 3) nc=hi+1 dup NACK, 4) nc=hi+3 tamper NACK,
 // 5) ep-1 downgrade NACK, 6) KEY_ROTATE ep->ep+1 accept, 7) old_ep downgrade NACK, 8) new_ep DATA accept
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Helper function uv_xh_send_expect_nack handling xh send expect nack.
 fn uv_xh_send_expect_nack(mem:int, mtype:int, ep:int, nc:int, key:int, flip_bit:int) -> int =
   let fd = w28_pvpn_rd64(mem, 64) in
   let tx = mem + 512 in
@@ -681,6 +731,7 @@ fn uv_xh_send_expect_nack(mem:int, mtype:int, ep:int, nc:int, key:int, flip_bit:
   (wn == 96 && rn == 96 && w28_pvpn_rd32(rx, 4) == 5) ? 1 : 0;
 
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Helper function uv_xh_run_faults handling xh run faults.
 fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   let ep = w28_pvpn_rd64(mem, 96) in
   let hi = w28_pvpn_rd64(mem, 104) in
@@ -733,6 +784,7 @@ fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
 
 // Non-blocking poll() wrapper for connected UDP sockets (returns bytes read or -1 on timeout/error)
 effect(mmap, net_udp, read)
+/// Low-level syscall helper for udp recv poll.
 fn uv_udp_recv_poll(mem:int, fd:int, buf:int, maxlen:int, tmo_ms:int) -> int =
   let pfd = mem + 384 in
   let _0 = w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_wr32(pfd, 4, 1) in
@@ -741,6 +793,7 @@ fn uv_udp_recv_poll(mem:int, fd:int, buf:int, maxlen:int, tmo_ms:int) -> int =
 
 // Bounded retransmit-on-timeout loop for connected UDP request/reply
 effect(mmap, net_udp, read, write)
+/// Execute one iteration step for retry.
 fn uv_retry_step(st:int, i:int, mem:int) -> int =
   st >= 0 ? st :
   let fd = w28_pvpn_rd64(mem, 64) in
@@ -751,12 +804,14 @@ fn uv_retry_step(st:int, i:int, mem:int) -> int =
   rn == 96 ? i + 1 : (0 - 31);
 
 effect(mmap, net_udp, read, write)
+/// Helper function uv_udp_txrx_retry handling udp txrx retry.
 fn uv_udp_txrx_retry(mem:int, tmo_ms:int, retries:int) -> int =
   let _t = w28_pvpn_wr64(mem, 392, tmo_ms) & 0 in
   iterate(uv_retry_step, retries, (0 - 1) + _t, mem);
 
 // Fresh ephemeral 64-bit nonce from CLOCK_MONOTONIC + CLOCK_REALTIME + salt (no static key reuse)
 effect(mmap, time, clock_gettime)
+/// Helper function uv_hs_fresh_nonce handling hs fresh nonce.
 fn uv_hs_fresh_nonce(mem:int, salt:int) -> int =
   let t0 = w28_pvpn_now_us(mem + 256) in
   let r1 = sys_clock_gettime(0, mem + 272) in
@@ -764,6 +819,7 @@ fn uv_hs_fresh_nonce(mem:int, salt:int) -> int =
   w28_pvpn_mix64(t0 ^ w28_pvpn_mix64(t1 ^ salt));
 
 // 256-bit SHAKE256 transcript MAC over strict PQC-Only suite=2 parameters + ephemeral nonces + epoch
+/// Cryptographic helper for hs mac.
 effect(mmap) fn uv_hs_mac(mem:int, na:int, nb:int, tag:int, out32:int) -> int =
   let ti = mem + 6240 in
   let ep = w28_pvpn_rd64(mem, 96) in
@@ -777,17 +833,20 @@ effect(mmap) fn uv_hs_mac(mem:int, na:int, nb:int, tag:int, out32:int) -> int =
   uv_shake256_32(ti, 68, out32, mem + 4096 + _h);
 
 // Derive fresh ephemeral 64-bit session key from SHAKE256(HELLO transcript)
+/// Helper function uv_hs_derive_sess handling hs derive sess.
 effect(mmap) fn uv_hs_derive_sess(mem:int, na:int, nb:int) -> int =
   let out32 = mem + 6336 in
   let _m = uv_hs_mac(mem, na, nb, 9911, out32) in
   (w28_pvpn_rd64(out32 + (_m & 0), 0) ^ w28_pvpn_rd64(out32, 8)) & 9223372036854775807;
 
 // Copy 32-byte MAC into/out of 96-byte GSPV HELLO frame payload (+32..63)
+/// Helper function uv_cp32 handling cp32.
 effect(mmap) fn uv_cp32(dst:int, src:int) -> int =
   (w28_pvpn_wr64(dst, 0, w28_pvpn_rd64(src, 0)) + w28_pvpn_wr64(dst, 8, w28_pvpn_rd64(src, 8)) +
    w28_pvpn_wr64(dst, 16, w28_pvpn_rd64(src, 16)) + w28_pvpn_wr64(dst, 24, w28_pvpn_rd64(src, 24))) & 0;
 
 // Build HELLO frame (96 B): magic "GSPV" | mtype (1/2/6) | suite=2 | ep | nc | na | mac32(32..63) | nb(64..71) | 0
+/// Write or encode hs pack.
 effect(mmap) fn uv_hs_pack(buf:int, mtype:int, ep:int, nc:int, na:int, nb:int, mac32:int) -> int =
   let _h = (w28_pvpn_wr32(buf, 0, 1448104775) + w28_pvpn_wr32(buf, 4, mtype) + w28_pvpn_wr32(buf, 8, 2) +
             w28_pvpn_wr32(buf, 12, ep) + w28_pvpn_wr64(buf, 16, nc) + w28_pvpn_wr64(buf, 24, na) +
@@ -796,6 +855,7 @@ effect(mmap) fn uv_hs_pack(buf:int, mtype:int, ep:int, nc:int, na:int, nb:int, m
 
 // 3-way ephemeral PQC-Only handshake (initiator=peer) with sys_poll retransmit & constant-time verify
 effect(mmap, net_udp, read, write, time, clock_gettime)
+/// Helper function uv_hs_do_peer handling hs do peer.
 fn uv_hs_do_peer(mem:int, fd:int) -> int =
   let ep = w28_pvpn_rd64(mem, 96) in
   let hi = w28_pvpn_rd64(mem, 104) in
@@ -821,6 +881,7 @@ fn uv_hs_do_peer(mem:int, fd:int) -> int =
 
 // 3-way ephemeral PQC-Only handshake (responder=listen) with sys_poll timeout & constant-time verify
 effect(mmap, net_udp, read, write, time, clock_gettime)
+/// Helper function uv_hs_do_listen handling hs do listen.
 fn uv_hs_do_listen(mem:int, fd:int) -> int =
   let ep = w28_pvpn_rd64(mem, 96) in
   let rx = mem + 512 in
@@ -850,6 +911,7 @@ fn uv_hs_do_listen(mem:int, fd:int) -> int =
 
 // Negative test: send HELLO_INIT with 1-bit corrupted SHAKE256 sig, expect fail-closed NACK
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, time, clock_gettime, exit_group)
+/// Helper function uv_run_hs_badsig handling run hs badsig.
 fn uv_run_hs_badsig(mem:int, key1:int, loc_s:int, rem_s:int, path:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let lrc = uv_gsck_load_disk(mem + (_dk & 0), path) in
@@ -882,9 +944,11 @@ fn uv_run_hs_badsig(mem:int, key1:int, loc_s:int, rem_s:int, path:int) -> int =
   ) : sys_exit(75 + (_c & 0));
 
 // RFC 1071 16-bit one's complement checksum over 20-byte IPv4 header
+/// Execute one iteration step for csum.
 effect(mmap) fn uv_csum_step(acc:int, i:int, buf:int) -> int =
   acc + ((w28_pvpn_ub(buf, i * 2) << 8) | w28_pvpn_ub(buf, i * 2 + 1));
 
+/// Helper function uv_rfc1071 handling rfc1071.
 effect(mmap) fn uv_rfc1071(buf:int, words:int) -> int =
   let s0 = iterate(uv_csum_step, words, 0, buf) in
   let s1 = (s0 & 65535) + (s0 >> 16) in
@@ -894,6 +958,7 @@ effect(mmap) fn uv_rfc1071(buf:int, words:int) -> int =
 // Minimal pure-GS L3 TUN-framing E2E loopback test (IFF_TUN|IFF_NO_PI=0x1001, zero live /dev/net/tun mutation)
 effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
 // Safe TCP MSS option clamp (kind=2, len=4) to max_mss for outer UDP+GSPV MTU headroom
+/// Helper function uv_clamp_tcp_mss handling clamp tcp mss.
 effect(mmap) fn uv_clamp_tcp_mss(opt:int, max_mss:int) -> int =
   ((w28_pvpn_ub(opt, 0) != 2) || (w28_pvpn_ub(opt, 1) != 4)) ? 0 :
   let cur = (w28_pvpn_ub(opt, 2) << 8) | w28_pvpn_ub(opt, 3) in
@@ -901,6 +966,7 @@ effect(mmap) fn uv_clamp_tcp_mss(opt:int, max_mss:int) -> int =
   let _w = (w28_pvpn_sb(opt, 2, (nv >> 8) & 255) + w28_pvpn_sb(opt, 3, nv & 255)) & 0 in
   nv + _w;
 
+/// Helper function uv_run_tun_e2e handling run tun e2e.
 fn uv_run_tun_e2e(mem:int, key1:int) -> int =
   let k_c2s = uv_dir_key(mem, key1, 1) in
   let k_s2c = uv_dir_key(mem, key1, 2) in
@@ -996,6 +1062,7 @@ fn uv_run_tun_e2e(mem:int, key1:int) -> int =
 // Wire frame: header(32) + ciphertext(plen) + tag(8) = 40 + plen bytes (max 1440 B).
 // Memory: mem+10240=txb_v2(1536 B), mem+12288=rxb_v2(1536 B),
 //         mem+14336=v2_ctx(64 B: [0]=r,[8]=k,[16]=h0,[24]=kpad,[32]=buf,[40]=plen,[48]=off)
+/// Cryptographic helper for v2 save mac keys.
 effect(mmap) fn uv_v2_save_mac_keys(mem:int, kscr:int) -> int =
   let ctx = mem + 14336 in
   (buf_set_u64(ctx, 0, buf_u64(kscr, 64) | 1) +
@@ -1003,6 +1070,7 @@ effect(mmap) fn uv_v2_save_mac_keys(mem:int, kscr:int) -> int =
    buf_set_u64(ctx, 16, buf_u64(kscr, 72)) +
    buf_set_u64(ctx, 24, buf_u64(kscr, 88))) & 0;
 
+/// Cryptographic helper for v2 xor tail byte.
 effect(mmap) fn uv_v2_xor_tail_byte(acc:int, j:int, mem:int) -> int =
   let ctx = mem + 14336 in
   let buf = buf_u64(ctx, 32) in
@@ -1011,6 +1079,7 @@ effect(mmap) fn uv_v2_xor_tail_byte(acc:int, j:int, mem:int) -> int =
   let b = (buf_byte(buf, 32 + off + j) ^ buf_byte(kscr, j)) & 255 in
   acc + (buf_set_byte(buf, 32 + off + j, b) & 0);
 
+/// Execute one iteration step for v2 xor w64.
 effect(mmap) fn uv_v2_xor_w64_step(acc:int, j:int, mem:int) -> int =
   let ctx = mem + 14336 in
   let buf = buf_u64(ctx, 32) in
@@ -1020,6 +1089,7 @@ effect(mmap) fn uv_v2_xor_w64_step(acc:int, j:int, mem:int) -> int =
   let v = buf_u64(buf, 32 + off + o) ^ buf_u64(kscr, o) in
   acc + (buf_set_u64(buf, 32 + off + o, v) & 0);
 
+/// Execute one iteration step for v2 xor blk.
 effect(mmap) fn uv_v2_xor_blk_step(acc:int, blk:int, mem:int) -> int =
   let ctx = mem + 14336 in
   let plen = buf_u64(ctx, 40) in
@@ -1038,6 +1108,7 @@ effect(mmap) fn uv_v2_xor_blk_step(acc:int, blk:int, mem:int) -> int =
     acc + (_xb & 0)
   );
 
+/// Execute one iteration step for v2 mac w64.
 effect(mmap) fn uv_v2_mac_w64_step(h:int, j:int, mem:int) -> int =
   let ctx = mem + 14336 in
   let r = buf_u64(ctx, 0) in
@@ -1045,6 +1116,7 @@ effect(mmap) fn uv_v2_mac_w64_step(h:int, j:int, mem:int) -> int =
   let buf = buf_u64(ctx, 32) in
   ((h ^ buf_u64(buf, j * 8)) * r) + k;
 
+/// Execute one iteration step for v2 mac byte.
 effect(mmap) fn uv_v2_mac_byte_step(h:int, j:int, mem:int) -> int =
   let ctx = mem + 14336 in
   let r = buf_u64(ctx, 0) in
@@ -1053,6 +1125,7 @@ effect(mmap) fn uv_v2_mac_byte_step(h:int, j:int, mem:int) -> int =
   let off = buf_u64(ctx, 48) in
   ((h ^ (buf_byte(buf, off + j) & 255)) * r) + k;
 
+/// Cryptographic helper for v2 tag.
 effect(mmap) fn uv_v2_tag(mem:int, buf:int, tlen:int) -> int =
   let ctx = mem + 14336 in
   let _sb = buf_set_u64(ctx, 32, buf) & 0 in
@@ -1067,6 +1140,7 @@ effect(mmap) fn uv_v2_tag(mem:int, buf:int, tlen:int) -> int =
   let h3 = ((h2 ^ tlen) * r) + k in
   h3 ^ buf_u64(ctx, 24);
 
+/// Helper function seal_frame_v2 handling seal frame v2.
 effect(mmap) fn seal_frame_v2(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, plen:int, key:int) -> int =
   (plen < 1 || plen > 1400) ? (0 - 12) :
   let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
@@ -1085,6 +1159,7 @@ effect(mmap) fn seal_frame_v2(mem:int, buf:int, mtype:int, suite:int, ep:int, nc
   let _wt = buf_set_u64(buf, tlen, tag) & 0 in
   tlen + 8 + _wt;
 
+/// Low-level syscall helper for open frame v2 win.
 effect(mmap) fn open_frame_v2_win(mem:int, buf:int, nbytes:int, key:int, exp_ep:int, seq_hi:int, win:int) -> int =
   nbytes < 41 ? (0 - 12) :
   let h0 = buf_u64(buf, 0) in
@@ -1112,13 +1187,16 @@ effect(mmap) fn open_frame_v2_win(mem:int, buf:int, nbytes:int, key:int, exp_ep:
     nc + (_xk & 0)
   );
 
+/// Helper function uv_v2_fill_pat handling v2 fill pat.
 effect(mmap) fn uv_v2_fill_pat(acc:int, i:int, buf:int) -> int =
   acc + (buf_set_byte(buf, 32 + i, (i * 37 + 13) & 255) & 0);
 
+/// Helper function uv_v2_chk_pat handling v2 chk pat.
 effect(mmap) fn uv_v2_chk_pat(bad:int, i:int, buf:int) -> int =
   let exp = (i * 37 + 13) & 255 in
   (buf_byte(buf, 32 + i) & 255) != exp ? (bad + 1) : bad;
 
+/// Helper function uv_v2_case handling v2 case.
 effect(mmap) fn uv_v2_case(mem:int, key:int, plen:int, nc:int) -> int =
   let b = mem + 10240 in
   let _p = iterate(uv_v2_fill_pat, plen, 0, b) in
@@ -1130,6 +1208,7 @@ effect(mmap) fn uv_v2_case(mem:int, key:int, plen:int, nc:int) -> int =
   bad != 0 ? (0 - 103) : 0;
 
 effect(mmap, write, exit_group)
+/// Helper function uv_run_v2_e2e handling run v2 e2e.
 fn uv_run_v2_e2e(mem:int, key1:int) -> int =
   let k2 = uv_epoch_key(key1, 2) in
   let k3 = uv_epoch_key(key1, 3) in
@@ -1177,6 +1256,7 @@ fn uv_run_v2_e2e(mem:int, key1:int) -> int =
 // mem+8608: pollfd[2] (16 B), mem+8640: tx_buf (96 B), mem+8768: rx_buf (96 B)
 // mem+8896: state [0]=tun_fd, [8]=udp_fd, [16]=tx_key, [24]=rx_key, [32]=tx_nc, [40]=rx_hi, [48]=rx_win, [56]=tx_cnt, [64]=rx_cnt, [72]=drop_cnt
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Execute one iteration step for br.
 fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let st = mem + 8896 in
   let tun_fd = w28_pvpn_rd64(st, 0) in
@@ -1226,6 +1306,7 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   done_flag + ((_tx + _rx) & 0);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+/// Helper function uv_run_fd_bridge handling run fd bridge.
 fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, iters:int, dir:int) -> int =
   let sa_l = mem + 128 in
   let sa_r = mem + 160 in
@@ -1265,11 +1346,13 @@ fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, iters:int
   let w = sys_write(1, o, p3 + 6 + u3) in
   sys_exit(w == p3 + 6 ? 0 : 94);
 
+/// Format and emit emit kv to stdout.
 effect(mmap) fn uv_emit_kv(mem:int, o:int, p:int, lbl:int, v:int) -> int =
   let u = w28_pvpn_wr32(o, p, lbl) & 0 in
   w28_pvpn_append_dec(mem, o, p + 4 + u, v);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+/// Helper function uv_run_xh_init handling run xh init.
 fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let rc = uv_gsck_save_disk(mem + (_dk & 0), 2, 0, 0, path) in
@@ -1283,6 +1366,7 @@ fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   sys_exit(w == 27 ? 0 : 62);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+/// Helper function uv_run_xh handling run xh.
 fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:int, rk_every:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let lrc = uv_gsck_load_disk(mem + (_dk & 0), path) in
@@ -1390,40 +1474,48 @@ fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:in
 // ctx slots at tr_buf+6400:
 //   [0]=src, [8]=dst, [16]=fd, [24]=kind, [32]=total_len, [40]=hs_id, [48]=seed, [56]=rx_seen, [64]=in_len
 
+/// Helper function phs_cp_s handling phs cp s.
 effect(mmap) fn phs_cp_s(acc:int, i:int, tb:int) -> int =
   let dst = buf_u64(tb + 6400, 8) in
   let src = buf_u64(tb + 6400, 0) in
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
+/// Helper function phs_copy handling phs copy.
 effect(mmap) fn phs_copy(tb:int, dst:int, src:int, n:int) -> int =
   let _s = (buf_set_u64(tb + 6400, 0, src) + buf_set_u64(tb + 6400, 8, dst)) & 0 in
   iterate(phs_cp_s, n, _s, tb) & 0;
 
+/// Compare or query phs eq s.
 effect(mmap) fn phs_eq_s(bad:int, i:int, tb:int) -> int =
   let a = buf_u64(tb + 6400, 0) in
   let b = buf_u64(tb + 6400, 8) in
   (buf_byte(a, i) & 255) != (buf_byte(b, i) & 255) ? (bad + 1) : bad;
 
+/// Compare or query phs eq.
 effect(mmap) fn phs_eq(tb:int, a:int, b:int, n:int) -> int =
   let _s = (buf_set_u64(tb + 6400, 0, a) + buf_set_u64(tb + 6400, 8, b)) & 0 in
   iterate(phs_eq_s, n, _s, tb) == 0 ? 1 : 0;
 
+/// Helper function phs_seed_s handling phs seed s.
 effect(mmap) fn phs_seed_s(acc:int, i:int, tb:int) -> int =
   let dst = buf_u64(tb + 6400, 8) in
   let sd = buf_u64(tb + 6400, 48) in
   let v = w28_pvpn_mix64(sd ^ (i * 11400714819323198485)) & 255 in
   acc + (buf_set_byte(dst, i, v) & 0);
 
+/// Helper function phs_fill_seed handling phs fill seed.
 effect(mmap) fn phs_fill_seed(tb:int, dst:int, n:int, seed:int) -> int =
   let _s = (buf_set_u64(tb + 6400, 8, dst) + buf_set_u64(tb + 6400, 48, seed)) & 0 in
   iterate(phs_seed_s, n, _s, tb) & 0;
 
+/// Helper function phs_xr_s handling phs xr s.
 effect(mmap) fn phs_xr_s(acc:int, i:int, tb:int) -> int =
   let src = buf_u64(tb + 6400, 0) in
   let kscr = tb + 8448 in
   let b = (buf_byte(kscr, i) ^ buf_byte(src, i)) & 255 in
   acc + (buf_set_byte(kscr, i, b) & 0);
 
+/// Helper function phs_hb_s handling phs hb s.
 effect(mmap) fn phs_hb_s(pos:int, blk:int, tb:int) -> int =
   let in_buf = buf_u64(tb + 6400, 8) in
   let kscr = tb + 8448 in
@@ -1432,6 +1524,7 @@ effect(mmap) fn phs_hb_s(pos:int, blk:int, tb:int) -> int =
   let _f = keccak_f1600(kscr + _x) & 0 in
   pos + 136 + _f;
 
+/// Cryptographic helper for phs shake256 32.
 effect(mmap) fn phs_shake256_32(tb:int, in_buf:int, in_len:int, out32:int) -> int =
   let kscr = tb + 8448 in
   let _z = pk_zero_state_u64(kscr) in
@@ -1450,6 +1543,7 @@ effect(mmap) fn phs_shake256_32(tb:int, in_buf:int, in_len:int, out32:int) -> in
    buf_set_u64(out32, 24, buf_u64(kscr, 24))) & 0;
 
 // Bind transcript = "GSPV-PQCHS-V2\0\0\0"(16) || hs_id(8) || ek(1568) || ct(1568) || pk(2592) = 5752 B
+/// Low-level syscall helper for phs bind tr.
 effect(mmap) fn phs_bind_tr(tb:int, hs_id:int, ek:int, ct:int, pk:int) -> int =
   let _h = (buf_set_u64(tb, 0, 5642830157726577479) +
             buf_set_u64(tb, 8, 2196844365222481232) +
@@ -1460,6 +1554,7 @@ effect(mmap) fn phs_bind_tr(tb:int, hs_id:int, ek:int, ct:int, pk:int) -> int =
   phs_shake256_32(tb, tb + _c3, 5752, tb + 6144);
 
 // Derive directional 64-bit session key from ML-KEM-1024 ss(32) || transcript tr(32)
+/// Helper function phs_derive_dir_key handling phs derive dir key.
 effect(mmap) fn phs_derive_dir_key(tb:int, ss:int, dir:int) -> int =
   let ki = tb + 6208 in
   let ko = tb + 6304 in
@@ -1480,13 +1575,16 @@ effect(mmap, net_udp, write)
 //   hdr[13..15]= (ilen:12b | is_hs:1b | ver:3b(2) | tag8:8b) ^ mask24(ep_key, oseq)
 // Valid buckets: 128 / 256 / 512 / 1200 / 1372 / 1440 B (max wire 1464 B <= 1500 MTU)
 // Fail-closed: any invalid hdr/bucket/len/ver/tag/replay/mac returns -1 -> silent drop (0 B sent).
+/// Helper function adpi_key handling adpi key.
 fn adpi_key() -> int = w28_pvpn_mix64(4702975553775939873);
 
 // Explicit constant-time 64-bit equality (zero-branch sign-bit fold)
+/// Compare or query adpi ct eq64.
 fn adpi_ct_eq64(a:int, b:int) -> int =
   let d = a ^ b in
   1 - (((d | (0 - d)) >> 63) & 1);
 
+/// Helper function adpi_bucket_len handling adpi bucket len.
 fn adpi_bucket_len(ilen:int) -> int =
   ilen <= 0 ? (0 - 1) :
   ilen <= 128 ? 128 :
@@ -1497,10 +1595,12 @@ fn adpi_bucket_len(ilen:int) -> int =
   ilen <= 1440 ? 1440 :
   (0 - 1);
 
+/// Helper function adpi_valid_bucket handling adpi valid bucket.
 fn adpi_valid_bucket(plen:int) -> int =
   (plen == 128 || plen == 256 || plen == 512 || plen == 1200 || plen == 1372 || plen == 1440) ? 1 : 0;
 
 // Zero 200-byte Keccak state at ks (25 u64 words)
+/// Helper function adpi_kzero handling adpi kzero.
 fn adpi_kzero(ks:int) -> int =
   (buf_set_u64(ks, 0, 0) + buf_set_u64(ks, 8, 0) + buf_set_u64(ks, 16, 0) + buf_set_u64(ks, 24, 0) +
    buf_set_u64(ks, 32, 0) + buf_set_u64(ks, 40, 0) + buf_set_u64(ks, 48, 0) + buf_set_u64(ks, 56, 0) +
@@ -1511,6 +1611,7 @@ fn adpi_kzero(ks:int) -> int =
    buf_set_u64(ks, 192, 0)) & 0;
 
 // FIPS 202 Keccak-f1600 per-epoch outer framing KDF (scr needs 264 B: ctx[0..47], kstate[64..263])
+/// Cryptographic helper for adpi kdf ep.
 effect(mmap) fn adpi_kdf_ep(scr:int, base_k:int, ep:int) -> int =
   let ks = scr + 64 in
   let _z = adpi_kzero(ks) in
@@ -1523,6 +1624,7 @@ effect(mmap) fn adpi_kdf_ep(scr:int, base_k:int, ep:int) -> int =
   buf_u64(ks + (_f & 0), 0);
 
 // Initialize Keccak-f1600 duplex stream state (rate=128 B = 16 u64 words)
+/// Helper function adpi_kinit_stream handling adpi kinit stream.
 effect(mmap) fn adpi_kinit_stream(ks:int, ep_key:int, oseq:int, plen:int) -> int =
   let _z = adpi_kzero(ks) in
   let _a = (buf_set_u64(ks, 0, ep_key) +
@@ -1533,6 +1635,7 @@ effect(mmap) fn adpi_kinit_stream(ks:int, ep_key:int, oseq:int, plen:int) -> int
   keccak_f1600(ks + _z + _a);
 
 // Pack body in 128-byte Keccak-duplex blocks (16 u64 words per keccak_f1600)
+/// Write or encode adpi pack w64 s.
 fn adpi_pack_w64_s(ctx:int, j:int, obuf:int) -> int =
   let src = buf_u64(ctx, 0) in
   let ilen = buf_u64(ctx, 8) in
@@ -1553,6 +1656,7 @@ fn adpi_pack_w64_s(ctx:int, j:int, obuf:int) -> int =
   let _s = buf_set_u64(obuf, 16 + off, w ^ kword) & 0 in
   ctx + _s;
 
+/// Write or encode adpi pack blk s.
 effect(mmap) fn adpi_pack_blk_s(ctx:int, blk:int, obuf:int) -> int =
   let plen = buf_u64(ctx, 16) in
   let off = blk * 128 in
@@ -1566,10 +1670,12 @@ effect(mmap) fn adpi_pack_blk_s(ctx:int, blk:int, obuf:int) -> int =
   iterate(adpi_pack_w64_s, nw, ctx + _f + _o, obuf);
 
 // FIPS 202 Keccak-f1600 duplex MAC64 over [hdr:16 B][body:plen B]
+/// Cryptographic helper for adpi mac abs s.
 fn adpi_mac_abs_s(ks:int, j:int, buf:int) -> int =
   let _x = buf_set_u64(ks, j * 8, buf_u64(ks, j * 8) ^ buf_u64(buf, j * 8)) & 0 in
   ks + _x;
 
+/// Cryptographic helper for adpi mac blk s.
 effect(mmap) fn adpi_mac_blk_s(ctx:int, blk:int, buf:int) -> int =
   let tot = buf_u64(ctx, 0) in
   let ks = buf_u64(ctx, 8) in
@@ -1582,6 +1688,7 @@ effect(mmap) fn adpi_mac_blk_s(ctx:int, blk:int, buf:int) -> int =
   let _f = keccak_f1600(ks + (_a & 0)) & 0 in
   ctx + _f;
 
+/// Cryptographic helper for adpi mac64 k.
 effect(mmap) fn adpi_mac64_k(scr:int, buf:int, plen:int, ep_key:int) -> int =
   let ks = scr + 64 in
   let tot = 16 + plen in
@@ -1597,6 +1704,7 @@ effect(mmap) fn adpi_mac64_k(scr:int, buf:int, plen:int, ep_key:int) -> int =
   let _f = keccak_f1600(ks + (_b & 0) + _p) in
   buf_u64(ks + (_f & 0), 0);
 
+/// Write or encode adpi pack ep.
 effect(mmap) fn adpi_pack_ep(obuf:int, scratch:int, src:int, ilen:int, is_hs:int, oseq:int, ep_key:int) -> int =
   let plen = adpi_bucket_len(ilen) in
   plen < 0 ? (0 - 1) :
@@ -1633,6 +1741,7 @@ effect(mmap) fn adpi_pack_ep(obuf:int, scratch:int, src:int, ilen:int, is_hs:int
   let _wm = buf_set_u64(obuf, 16 + plen, mac) & 0 in
   24 + plen + _wm;
 
+/// Read or decode adpi unpack w64 s.
 fn adpi_unpack_w64_s(ctx:int, j:int, ibuf:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let ilen = buf_u64(ctx, 8) in
@@ -1652,6 +1761,7 @@ fn adpi_unpack_w64_s(ctx:int, j:int, ibuf:int) -> int =
              (rem > 6 ? w28_pvpn_sb(dst, off + 6, (w >> 48) & 255) : 0)) & 0) in
   ctx + _s;
 
+/// Read or decode adpi unpack blk s.
 effect(mmap) fn adpi_unpack_blk_s(ctx:int, blk:int, ibuf:int) -> int =
   let ilen = buf_u64(ctx, 8) in
   let off = blk * 128 in
@@ -1665,6 +1775,7 @@ effect(mmap) fn adpi_unpack_blk_s(ctx:int, blk:int, ibuf:int) -> int =
   iterate(adpi_unpack_w64_s, nw, ctx + _f + _o, ibuf);
 
 // Outer anti-replay window check (64-packet sliding bitmap at win_ptr[0]=hi, win_ptr[8]=win)
+/// Helper function adpi_win_ok handling adpi win ok.
 fn adpi_win_ok(win_ptr:int, oseq:int) -> int =
   win_ptr == 0 ? 1 :
   oseq <= 0 ? 0 :
@@ -1674,6 +1785,7 @@ fn adpi_win_ok(win_ptr:int, oseq:int) -> int =
   let diff = hi - oseq in
   diff >= 64 ? 0 : (((win >> diff) & 1) == 1 ? 0 : 1);
 
+/// Helper function adpi_win_mark handling adpi win mark.
 fn adpi_win_mark(win_ptr:int, oseq:int) -> int =
   win_ptr == 0 ? 0 :
   let hi = buf_u64(win_ptr, 0) in
@@ -1682,6 +1794,7 @@ fn adpi_win_mark(win_ptr:int, oseq:int) -> int =
   let nwin = oseq > hi ? (let sh = oseq - hi in (sh >= 64 ? 1 : ((win << sh) | 1))) : (win | (1 << (hi - oseq))) in
   (buf_set_u64(win_ptr, 0, nhi) + buf_set_u64(win_ptr, 8, nwin)) & 0;
 
+/// Read or decode adpi unpack ep.
 effect(mmap) fn adpi_unpack_ep(dst:int, scratch:int, ibuf:int, wire_len:int, ep_key:int, win_ptr:int) -> int =
   (wire_len < 152 || wire_len > 1464) ? (0 - 1) :
   let plen = wire_len - 24 in
@@ -1727,19 +1840,23 @@ effect(mmap) fn adpi_unpack_ep(dst:int, scratch:int, ibuf:int, wire_len:int, ep_
   ilen + (_ub & 0);
 
 // Backward-compatible ep=0 wrappers for handshake framing
+/// Write or encode adpi pack.
 effect(mmap) fn adpi_pack(obuf:int, scratch:int, src:int, ilen:int, is_hs:int, oseq:int) -> int =
   let ek = adpi_kdf_ep(scratch, adpi_key(), 0) in
   adpi_pack_ep(obuf, scratch, src, ilen, is_hs, oseq, ek);
 
+/// Read or decode adpi unpack.
 effect(mmap) fn adpi_unpack(dst:int, scratch:int, ibuf:int, wire_len:int) -> int =
   let ek = adpi_kdf_ep(scratch, adpi_key(), 0) in
   adpi_unpack_ep(dst, scratch, ibuf, wire_len, ek, 0);
 
 // RFC 9000 QUIC v1 Initial + TLS-1.3 ClientHello/SNI builder & verifier (1200 B min packet)
 // Layout: [0xC3][ver:4=0x00000001][dcid_len=8][dcid:8][scid_len=0][tok_len=0][len:2][pn:4][CRYPTO+TLS1.3 CH][zero pad->1200]
+/// Helper function adpi_qzero_s handling adpi qzero s.
 fn adpi_qzero_s(acc:int, idx:int, obuf:int) -> int =
   acc + (buf_set_u64(obuf, idx * 8, 0) & 0);
 
+/// Helper function adpi_build_quic_initial_ch handling adpi build quic initial ch.
 fn adpi_build_quic_initial_ch(obuf:int, dcid64:int) -> int =
   let _z = iterate(adpi_qzero_s, 150, 0, obuf) in
   let _h = (w28_pvpn_sb(obuf, 0, 195) +
@@ -1776,6 +1893,7 @@ fn adpi_build_quic_initial_ch(obuf:int, dcid64:int) -> int =
             w28_pvpn_sb(obuf, 89, 2) + w28_pvpn_sb(obuf, 90, 3) + w28_pvpn_sb(obuf, 91, 4)) & 0 in
   1200 + _z + _h;
 
+/// Run verification check for adpi verify quic initial ch.
 fn adpi_verify_quic_initial_ch(ibuf:int, ilen:int) -> int =
   ilen < 1200 ? 0 :
   ((w28_pvpn_ub(ibuf, 0) & 240) == 192 &&
@@ -1787,6 +1905,7 @@ fn adpi_verify_quic_initial_ch(ibuf:int, ilen:int) -> int =
 
 // Handshake framed send/recv helpers (uses tb + 9216 obuf, tb + 11264 scratch)
 effect(mmap, net_udp, write)
+/// Helper function adpi_send_hs handling adpi send hs.
 fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
   let ep = buf_u64(tb + 6400, 208) in
   let stp = buf_u64(tb + 6400, 216) in
@@ -1808,6 +1927,7 @@ fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
   wn == olen ? ilen : (0 - 1);
 
 effect(mmap, net_udp, read)
+/// Helper function adpi_recv_hs handling adpi recv hs.
 fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
   let obuf = tb + 9216 in
   let scr = tb + 11264 in
@@ -1817,6 +1937,7 @@ fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
   adpi_unpack(dst, scr, obuf, nr);
 
 // Exact null-terminated CLI flag comparison (fail-closed against trailing garbage)
+/// Compare or query is flag adpi e2e.
 fn uv_is_flag_adpi_e2e(a:int) -> int =
   a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
@@ -1824,6 +1945,7 @@ fn uv_is_flag_adpi_e2e(a:int) -> int =
    buf_byte(a, 8) == 112 && buf_byte(a, 9) == 105 && buf_byte(a, 10) == 45 && buf_byte(a, 11) == 101 &&
    buf_byte(a, 12) == 50 && buf_byte(a, 13) == 101 && buf_byte(a, 14) == 0) ? 1 : 0;
 
+/// Compare or query is flag wan e2e.
 fn uv_is_flag_wan_e2e(a:int) -> int =
   a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
@@ -1831,6 +1953,7 @@ fn uv_is_flag_wan_e2e(a:int) -> int =
    buf_byte(a, 8) == 110 && buf_byte(a, 9) == 45 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 50 &&
    buf_byte(a, 12) == 101 && buf_byte(a, 13) == 0) ? 1 : 0;
 
+/// Compare or query is flag hs e2e.
 fn uv_is_flag_hs_e2e(a:int) -> int =
   a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
@@ -1838,6 +1961,7 @@ fn uv_is_flag_hs_e2e(a:int) -> int =
    buf_byte(a, 8) == 45 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 50 && buf_byte(a, 11) == 101 &&
    buf_byte(a, 12) == 0) ? 1 : 0;
 
+/// Compare or query is flag fd bridge.
 fn uv_is_flag_fd_bridge(a:int) -> int =
   a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
@@ -1846,9 +1970,11 @@ fn uv_is_flag_fd_bridge(a:int) -> int =
    buf_byte(a, 12) == 100 && buf_byte(a, 13) == 103 && buf_byte(a, 14) == 101 && buf_byte(a, 15) == 0) ? 1 : 0;
 
 // Active-probing / fuzzing negative regression guard (--pqc-adpi-e2e)
+/// Helper function adpi_magic_scan_s handling adpi magic scan s.
 fn adpi_magic_scan_s(found:int, idx:int, obuf:int) -> int =
   found != 0 ? 1 : ((w28_pvpn_rd32(obuf, idx) & 4294967295) == 1448104775 ? 1 : 0);
 
+/// Helper function adpi_probe_srv_s handling adpi probe srv s.
 fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -> int =
   let fd = w28_pvpn_rd64(mem, 8000) in
   let obuf = mem + 10240 in
@@ -1862,10 +1988,12 @@ fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -> int =
   let rc = adpi_unpack(dst, scr, obuf, nr) in
   rc <= 0 ? (acc + 1) : (let _w = sys_write(fd, obuf, nr) in acc + 100000 + (_w & 0));
 
+/// Helper function adpi_probe_fill_s handling adpi probe fill s.
 fn adpi_probe_fill_s(acc:int, idx:int, buf:int) -> int =
   let _w = buf_set_u64(buf, idx * 8, w28_pvpn_mix64(acc ^ idx ^ 987654321)) & 0 in
   acc + 1 + _w;
 
+/// Helper function adpi_probe_cli_s handling adpi probe cli s.
 fn adpi_probe_cli_s(replies:int, idx:int, mem:int) -> int =
   let fd = w28_pvpn_rd64(mem, 8008) in
   let buf = mem + 10240 in
@@ -1888,6 +2016,7 @@ fn adpi_probe_cli_s(replies:int, idx:int, mem:int) -> int =
   pr <= 0 ? (replies + (_w & 0)) : (let rn = sys_read(fd, mem + 12288, 1500) in replies + (rn > 0 ? rn : 1));
 
 effect(mmap, net_udp, socket, bind, connect, read, write, close, fork, wait4, exit_group)
+/// Helper function uv_run_pqc_adpi_e2e handling run pqc adpi e2e.
 fn uv_run_pqc_adpi_e2e(mem:int) -> int =
   // 1. Bucket boundaries
   (adpi_bucket_len(0) != (0 - 1) || adpi_bucket_len(1) != 128 || adpi_bucket_len(128) != 128 ||
@@ -2000,6 +2129,7 @@ fn uv_run_pqc_adpi_e2e(mem:int) -> int =
     sys_exit(wn == 108 ? 0 : 191)
   );
 
+/// Helper function phs_sf_s handling phs sf s.
 fn phs_sf_s(err:int, idx:int, tb:int) -> int =
   err != 0 ? err : (
     let ctx = tb + 6400 in
@@ -2022,6 +2152,7 @@ fn phs_sf_s(err:int, idx:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, write)
+/// Helper function phs_send_blob handling phs send blob.
 fn phs_send_blob(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
@@ -2032,6 +2163,7 @@ fn phs_send_blob(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int) -> int 
 
 // Fragment receiver with strict header, kind, length, hs_id, bounds & duplicate-frag anti-replay checks
 effect(mmap, net_udp, read)
+/// Helper function phs_rf_s handling phs rf s.
 fn phs_rf_s(got:int, idx:int, tb:int) -> int =
   got < 0 ? got : (
     let ctx = tb + 6400 in
@@ -2067,6 +2199,7 @@ fn phs_rf_s(got:int, idx:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, read)
+/// Helper function phs_recv_blob handling phs recv blob.
 fn phs_recv_blob(tb:int, fd:int, kind:int, dst:int, tlen:int, hs_id:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
@@ -2078,6 +2211,7 @@ fn phs_recv_blob(tb:int, fd:int, kind:int, dst:int, tlen:int, hs_id:int) -> int 
 
 // === WAN Resilience: Bitmap NACK (mtype=22), DONE ACK (mtype=23), REKEY_REQ (mtype=21) ===
 effect(mmap, net_udp, write)
+/// Helper function phs_send_ctrl handling phs send ctrl.
 fn phs_send_ctrl(tb:int, fd:int, mtype:int, kind:int, tlen:int, mask_or_ep:int, hs_id:int) -> int =
   let fb = tb + 7168 in
   let _wh = (buf_set_u64(fb, 0, 1448104775 | ((mtype & 255) << 32)) +
@@ -2086,6 +2220,7 @@ fn phs_send_ctrl(tb:int, fd:int, mtype:int, kind:int, tlen:int, mask_or_ep:int, 
   adpi_send_hs(fd, tb, fb + _wh, 24) == 24 ? 0 : (0 - 220);
 
 effect(mmap, net_udp, write)
+/// Helper function phs_sf_mask_s handling phs sf mask s.
 fn phs_sf_mask_s(err:int, idx:int, tb:int) -> int =
   err != 0 ? err : (
     let ctx = tb + 6400 in
@@ -2094,6 +2229,7 @@ fn phs_sf_mask_s(err:int, idx:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, write)
+/// Helper function phs_send_blob_mask handling phs send blob mask.
 fn phs_send_blob_mask(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int, send_mask:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
@@ -2104,6 +2240,7 @@ fn phs_send_blob_mask(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int, se
 
 // Handle incoming mtype=22 NACK by retransmitting ONLY missing fragments of client ek or server pk/ct/sig
 effect(mmap, net_udp, write)
+/// Helper function phs_serve_nack_pkt handling phs serve nack pkt.
 fn phs_serve_nack_pkt(tb:int, fd:int, bk:int, bd:int, fb:int, hs_id:int) -> int =
   let h1 = buf_u64(fb, 8) in
   let kind = h1 & 4294967295 in
@@ -2124,6 +2261,7 @@ fn phs_serve_nack_pkt(tb:int, fd:int, bk:int, bd:int, fb:int, hs_id:int) -> int 
 // Step loop for bitmap-tracked NACK-resilient fragment receiver
 // ctx+128: done(1)/err(<0), ctx+136: bk (for serving peer NACKs), ctx+144: bd
 effect(mmap, net_udp, read, write)
+/// Helper function phs_rfn_s handling phs rfn s.
 fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
   st != 0 ? st : (
     let ctx = tb + 6400 in
@@ -2187,6 +2325,7 @@ fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, read, write)
+/// Helper function phs_recv_blob_nack handling phs recv blob nack.
 fn phs_recv_blob_nack(tb:int, fd:int, bk:int, bd:int, kind:int, dst:int, tlen:int, hs_id:int, max_polls:int) -> int =
   let ctx = tb + 6400 in
   let nfrag = (tlen + 1023) / 1024 in
@@ -2200,6 +2339,7 @@ fn phs_recv_blob_nack(tb:int, fd:int, bk:int, bd:int, kind:int, dst:int, tlen:in
   rc == 1 ? 0 : (rc < 0 ? rc : (0 - 208));
 
 effect(mmap, net_udp, read, write)
+/// Helper function phs_wd_s handling phs wd s.
 fn phs_wd_s(st:int, idx:int, tb:int) -> int =
   st != 0 ? st : (
     let ctx = tb + 6400 in
@@ -2230,6 +2370,7 @@ fn phs_wd_s(st:int, idx:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, read, write)
+/// Helper function phs_wait_done_or_nack handling phs wait done or nack.
 fn phs_wait_done_or_nack(tb:int, fd:int, bk:int, bd:int, hs_id:int, max_polls:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 40, hs_id) +
@@ -2239,6 +2380,7 @@ fn phs_wait_done_or_nack(tb:int, fd:int, bk:int, bd:int, hs_id:int, max_polls:in
 
 // Loss-tolerant Client (dir=1) with bitmap NACK/retransmit & PHS_DONE ACK
 effect(mmap, net_udp, read, write)
+/// Helper function phs_client_hs_loss handling phs client hs loss.
 fn phs_client_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_ek_mask:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2268,6 +2410,7 @@ fn phs_client_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_ek_mask:in
 
 // Loss-tolerant Server (dir=2) with bitmap NACK/retransmit & PHS_DONE wait
 effect(mmap, net_udp, read, write)
+/// Helper function phs_server_hs_loss handling phs server hs loss.
 fn phs_server_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_sig_mask:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2299,6 +2442,7 @@ fn phs_server_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_sig_mask:i
 // Client (dir=1): ML-KEM-1024 KeyGen -> send ek(2 frags) -> recv pk(3 frags) -> recv ct(2 frags) -> recv sig(5 frags)
 //                 -> bind tr -> ML-DSA-87 Verify(tr) -> ML-KEM-1024 Decaps -> derive (k_c2s, k_s2c)
 effect(mmap, net_udp, read, write)
+/// Helper function phs_client_hs handling phs client hs.
 fn phs_client_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2326,6 +2470,7 @@ fn phs_client_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
 // Server (dir=2): recv ek(2 frags) -> ML-DSA-87 KeyGen -> ML-KEM-1024 Encaps -> bind tr -> Sign(tr)
 //                 -> send pk(3) + ct(2) + sig(5) -> derive (k_c2s, k_s2c)
 effect(mmap, net_udp, read, write)
+/// Helper function phs_server_hs handling phs server hs.
 fn phs_server_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2351,6 +2496,7 @@ fn phs_server_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
 
 // Self-contained E2E: real forked UDP loopback 12-frag ML-KEM-1024 + ML-DSA-87 handshake + 5 negative checks + GSPV v2 1400 B round-trip
 effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
+/// Helper function uv_run_pqc_hs_e2e handling run pqc hs e2e.
 fn uv_run_pqc_hs_e2e(mem:int) -> int =
   let tb = sys_mmap_rw(16384) in
   let bk = sys_mmap_rw(131072) in
@@ -2441,6 +2587,7 @@ fn uv_run_pqc_hs_e2e(mem:int) -> int =
 // WAN Resilience E2E: artificial frag loss + bitmap NACK/retransmit + mid-stream stateful PQC re-key (ep 2->3->4)
 // without resetting sliding anti-replay window + grace packet + replay/bad-epoch rejections
 effect(mmap, net_udp, read)
+/// Helper function uv_rv2_s handling rv2 s.
 fn uv_rv2_s(got:int, i:int, tb:int) -> int =
   got == 1440 ? got : (
     let fd = buf_u64(tb + 6400, 176) in
@@ -2450,11 +2597,13 @@ fn uv_rv2_s(got:int, i:int, tb:int) -> int =
   );
 
 effect(mmap, net_udp, read)
+/// Low-level syscall helper for read v2 pkt.
 fn uv_read_v2_pkt(tb:int, fd:int, rxb:int) -> int =
   let _s = (buf_set_u64(tb + 6400, 176, fd) + buf_set_u64(tb + 6400, 184, rxb)) & 0 in
   iterate(uv_rv2_s, 12, _s, tb);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
+/// Helper function uv_run_pqc_wan_e2e handling run pqc wan e2e.
 fn uv_run_pqc_wan_e2e(mem:int) -> int =
   let tb = sys_mmap_rw(16384) in
   let bk = sys_mmap_rw(131072) in
@@ -2610,6 +2759,7 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
 //              [240]=pend_ep [248]=pend_tx_k [256]=pend_rx_k
 //              [264]=wk_req_wr [272]=wk_res_rd [280]=wk_inflight [288]=wk_hs_id [296]=wk_buf
 effect(mmap, read)
+/// Execute one iteration step for read all.
 fn uv_read_all_step(acc:int, unused:int, ctx:int) -> int =
   let fd = w28_pvpn_rd64(ctx, 0) in
   let buf = w28_pvpn_rd64(ctx, 8) in
@@ -2620,12 +2770,14 @@ fn uv_read_all_step(acc:int, unused:int, ctx:int) -> int =
   n <= 0 ? (got | 65536) : (got + n);
 
 effect(mmap, read)
+/// Low-level syscall helper for read all.
 fn uv_read_all(ctx:int, fd:int, buf:int, tot:int) -> int =
   let _s = (w28_pvpn_wr64(ctx, 0, fd) + w28_pvpn_wr64(ctx, 8, buf) + w28_pvpn_wr64(ctx, 16, tot)) & 0 in
   let r = iterate(uv_read_all_step, 64, _s, ctx) in
   ((r >> 16) != 0) ? (0 - 1) : (r & 65535);
 
 effect(mmap, write)
+/// Execute one iteration step for write all.
 fn uv_write_all_step(acc:int, unused:int, ctx:int) -> int =
   let fd = w28_pvpn_rd64(ctx, 0) in
   let buf = w28_pvpn_rd64(ctx, 8) in
@@ -2636,12 +2788,14 @@ fn uv_write_all_step(acc:int, unused:int, ctx:int) -> int =
   n <= 0 ? (sent | 65536) : (sent + n);
 
 effect(mmap, write)
+/// Low-level syscall helper for write all.
 fn uv_write_all(ctx:int, fd:int, buf:int, tot:int) -> int =
   let _s = (w28_pvpn_wr64(ctx, 0, fd) + w28_pvpn_wr64(ctx, 8, buf) + w28_pvpn_wr64(ctx, 16, tot)) & 0 in
   let r = iterate(uv_write_all_step, 64, _s, ctx) in
   ((r >> 16) != 0) ? (0 - 1) : (r & 65535);
 
 effect(mmap)
+/// Helper function uv_rk_srv_promote handling rk srv promote.
 fn uv_rk_srv_promote(st:int) -> int =
   let pep = w28_pvpn_rd64(st, 240) in
   pep == 0 ? 0 :
@@ -2651,6 +2805,7 @@ fn uv_rk_srv_promote(st:int) -> int =
    buf_set_u64(w28_pvpn_rd64(st, 136) + 6400, 208, pep)) & 0;
 
 effect(mmap)
+/// Helper function uv_rk_client_pregen handling rk client pregen.
 fn uv_rk_client_pregen(st:int, nhs:int) -> int =
   let tb = w28_pvpn_rd64(st, 136) in
   let bk = w28_pvpn_rd64(st, 144) in
@@ -2664,6 +2819,7 @@ fn uv_rk_client_pregen(st:int, nhs:int) -> int =
   (w28_pvpn_wr64(st, 216, 1) + w28_pvpn_wr64(st, 224, nhs) + _kg) & 0;
 
 effect(mmap)
+/// Helper function uv_rk_server_pregen handling rk server pregen.
 fn uv_rk_server_pregen(st:int, nhs:int) -> int =
   let tb = w28_pvpn_rd64(st, 136) in
   let bk = w28_pvpn_rd64(st, 144) in
@@ -2677,6 +2833,7 @@ fn uv_rk_server_pregen(st:int, nhs:int) -> int =
 // Dedicated async PQC crypto worker (runs in forked child over 2 anonymous pipes).
 // Keeps all ML-KEM-1024 / ML-DSA-87 compute strictly off the L3 TUN data-plane thread.
 effect(mmap, read, write)
+/// Execute one iteration step for wk.
 fn uv_wk_step(done_flag:int, unused:int, st:int) -> int =
   done_flag != 0 ? done_flag :
   let req_rd = w28_pvpn_rd64(st, 264) in
@@ -2747,6 +2904,7 @@ fn uv_wk_step(done_flag:int, unused:int, st:int) -> int =
   ) : 1;
 
 effect(mmap, write)
+/// Helper function uv_wk_send_pregen handling wk send pregen.
 fn uv_wk_send_pregen(st:int) -> int =
   (w28_pvpn_rd64(st, 160) != 0 || w28_pvpn_rd64(st, 216) != 0 || w28_pvpn_rd64(st, 280) != 0) ? 0 :
   let cur_ep = w28_pvpn_rd64(st, 88) in
@@ -2762,6 +2920,7 @@ fn uv_wk_send_pregen(st:int) -> int =
   (w28_pvpn_wr64(st, 216, 2) + w28_pvpn_wr64(st, 224, nhs) + w28_pvpn_wr64(st, 280, cmd) + w28_pvpn_wr64(st, 288, nhs)) & 0;
 
 effect(mmap, net_udp, write)
+/// Helper function uv_wk_try_dispatch handling wk try dispatch.
 fn uv_wk_try_dispatch(st:int) -> int =
   w28_pvpn_rd64(st, 280) != 0 ? 0 :
   let rk = w28_pvpn_rd64(st, 160) in
@@ -2789,6 +2948,7 @@ fn uv_wk_try_dispatch(st:int) -> int =
   ) : 0;
 
 effect(mmap, net_udp, read, write)
+/// Helper function uv_wk_handle_res handling wk handle res.
 fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
   let res_rd = w28_pvpn_rd64(st, 272) in
   let wbuf = w28_pvpn_rd64(st, 296) in
@@ -2844,6 +3004,7 @@ fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
   ) : _clr;
 
 effect(mmap, net_udp, write)
+/// Helper function uv_rk_client_start handling rk client start.
 fn uv_rk_client_start(st:int, udp_fd:int) -> int =
   let tb = w28_pvpn_rd64(st, 136) in
   let bk = w28_pvpn_rd64(st, 144) in
@@ -2858,6 +3019,7 @@ fn uv_rk_client_start(st:int, udp_fd:int) -> int =
    w28_pvpn_wr64(st, 192, 0) + w28_pvpn_wr64(st, 200, 0) + w28_pvpn_wr64(st, 208, 0) + w28_pvpn_wr64(st, 120, 0) + _se) & 0;
 
 effect(mmap)
+/// Write or encode rk store frag.
 fn uv_rk_store_frag(st:int, rxb:int, n:int) -> int =
   n < 25 ? 0 :
   let rk = w28_pvpn_rd64(st, 160) in
@@ -2885,6 +3047,7 @@ fn uv_rk_store_frag(st:int, rxb:int, n:int) -> int =
   w28_pvpn_wr64(st, slot, seen | (1 << fidx)) + (_cp & 0);
 
 effect(mmap, net_udp, write)
+/// Low-level syscall helper for rk poll timeout.
 fn uv_rk_poll_timeout(st:int, udp_fd:int) -> int =
   let rk = w28_pvpn_rd64(st, 160) in
   (rk == 0 || rk >= 3) ? uv_wk_try_dispatch(st) :
@@ -2906,6 +3069,7 @@ fn uv_rk_poll_timeout(st:int, udp_fd:int) -> int =
   );
 
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+/// Execute one iteration step for pqc br.
 fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   let st = mem + 8896 in
   let tun_fd = w28_pvpn_rd64(st, 0) in
@@ -3025,6 +3189,7 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   done_flag + (_ds & 0);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, exit_group)
+/// Helper function uv_run_pqc_fd_bridge handling run pqc fd bridge.
 fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:int) -> int =
   let sa_l = mem + 128 in
   let sa_r = mem + 160 in
@@ -3118,6 +3283,7 @@ fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:
   );
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
+/// Entry point for pqc_vpn_udp_live CLI.
 fn main(unused:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? sys_exit(1) : (
