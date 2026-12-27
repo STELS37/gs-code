@@ -1916,9 +1916,9 @@ fn bslice_cstr_len_idx_step(acc:int, i:int, p:int) -> int =
 /// [slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
 fn bslice_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p0 = buf_set_byte(buf, off, a) in
-  let p1 = buf_set_byte(p0, off + 1, b) in
-  let p2 = buf_set_byte(p1, off + 2, c) in
-  let p3 = buf_set_byte(p2, off + 3, d) in off + 4 + (p3 & 0);
+  let p1 = buf_set_byte(buf + (p0 & 0), off + 1, b) in
+  let p2 = buf_set_byte(buf + (p1 & 0), off + 2, c) in
+  let p3 = buf_set_byte(buf + (p2 & 0), off + 3, d) in off + 4 + (p3 & 0);
 
 /// Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
 fn bslice_is_ident_start(c:int) -> int =
