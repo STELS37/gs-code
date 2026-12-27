@@ -4444,7 +4444,7 @@ effect(mmap) fn ga_imp_impact_p2_node_step(st:int, i:int, _u:int) -> int =
   );
 
 /// Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
-effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn ga_do_impact(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat) fn ga_do_impact(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas impact <symbol>\n", 32) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
@@ -4455,7 +4455,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn ga_do
         let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or /var/lib/gsd/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 201) in
         1 + (w & 0)
       ) : (
-        let cbuf = mem + 8392704 in let cn = sys_read(fd, cbuf, 16777000) in let ccl = sys_close(fd) in
+        let cbuf = mem + 8392704 in let cn = sys_read(fd, cbuf, 16777000) in let fst_ok = sys_fstat(fd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(fd) in
         let edges = mem + 31461376 in let htc = mem + 39849984 in
         let d1q = mem + 40898560 in
         let d1_tbl = mem + 41029632 in let node_tbl = mem + 41160704 in let file_tbl = mem + 41291776 in
@@ -4464,7 +4464,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn ga_do
         let d2_buf = mem + 335872 in let d2_lp = mem + 339968 in
         let hbuf = mem + 50176 in let hlp = mem + 51200 in
         let tmp = mem + 49216 in let sc = mem + 49600 in let eqsc = mem + 49920 in
-        let pr = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc) in
+        let pr = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc, fst_ok) in
         let h0 = ga_hash_slice(q, qlen) & 65535 in
         let e0 = buf_u64(htc, h0 * 8) in
         let us = ga_put64(d1_lp, 0, 0) + ga_put64(d2_lp, 0, 0) +
@@ -4974,21 +4974,24 @@ effect(mmap, fs_rw) fn ga_cal_idx_write_all(fd:int, buf:int, need:int, rwst:int)
     (buf_u64(r, 32) == 0 && buf_u64(r, 16) == need) ? 1 : 0
   );
 
-/// Try loading pre-indexed callers graph (htc, htf, edges) from .idx cache when header and dual content hash match.
-/// Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/corrupt.
-effect(mmap, fs_ro, read, close) fn ga_cal_idx_try_load(idx_p:int, cn:int, h1:int, h2:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
+/// Try loading pre-indexed callers graph (htc, htf, edges) from v2 .idx cache when header and fstat metadata (inode, size, mtime_sec, mtime_nsec) match.
+/// Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/mismatch/corrupt.
+effect(mmap, fs_ro, read, close) fn ga_cal_idx_try_load(idx_p:int, cn:int, f_ino:int, f_sz:int, f_ms:int, f_mns:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
   let fd = sys_openat(0 - 100, idx_p, 131072, 0) in
   fd < 0 ? (0 - 1) : (
-    let ok_h = ga_cal_idx_read_all(fd, hdr, 64, rwst) in
+    let ok_h = ga_cal_idx_read_all(fd, hdr, 96, rwst) in
     let valid = (ok_h == 1 &&
                  buf_u64(hdr, 0) == 3555666987411788615 &&
-                 buf_u64(hdr, 8) == 1 &&
+                 buf_u64(hdr, 8) == 2 &&
                  buf_u64(hdr, 16) == cn &&
                  buf_u64(hdr, 24) >= 0 &&
                  buf_u64(hdr, 24) <= 199999 &&
-                 buf_u64(hdr, 32) == h1 &&
-                 buf_u64(hdr, 40) == h2 &&
-                 buf_u64(hdr, 48) == 1) ? 1 : 0 in
+                 buf_u64(hdr, 48) == 1 &&
+                 buf_u64(hdr, 56) == f_ino &&
+                 buf_u64(hdr, 64) == f_sz &&
+                 buf_u64(hdr, 72) == f_ms &&
+                 buf_u64(hdr, 80) == f_mns &&
+                 buf_u64(hdr, 88) == 0) ? 1 : 0 in
     let ec = valid == 1 ? buf_u64(hdr, 24) : 0 in
     let ok_c = valid == 1 ? ga_cal_idx_read_all(fd, htc, 524288, rwst) : 0 in
     let ok_f = ok_c == 1 ? ga_cal_idx_read_all(fd, htf, 524288, rwst) : 0 in
@@ -4998,17 +5001,19 @@ effect(mmap, fs_ro, read, close) fn ga_cal_idx_try_load(idx_p:int, cn:int, h1:in
     ok_eof == 1 ? (ec + (cl & 0)) : ((0 - 2) + (cl & 0))
   );
 
-/// Atomically persist pre-indexed callers graph (64B header + htc + htf + edges) into idx_p.
+/// Atomically persist pre-indexed callers graph (96B v2 header with dual content hashes + fstat tuple, htc, htf, edges) into idx_p.
 /// Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
-effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cal_idx_save(idx_p:int, tmp_p:int, use_gsd:int, cn:int, ec:int, h1:int, h2:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cal_idx_save(idx_p:int, tmp_p:int, use_gsd:int, cn:int, ec:int, h1:int, h2:int, f_ino:int, f_sz:int, f_ms:int, f_mns:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
   let umk = use_gsd == 0 ? (buf_set_byte(idx_p, 9, 0) + sys_mkdirat(0 - 100, idx_p, 493) + buf_set_byte(idx_p, 9, 47)) : 0 in
   let fd = sys_openat(0 - 100, tmp_p + (umk & 0), 131649, 420) in
   fd < 0 ? 0 : (
-    let uh = ga_put64(hdr, 0, 3555666987411788615) + ga_put64(hdr, 8, 1) +
+    let uh = ga_put64(hdr, 0, 3555666987411788615) + ga_put64(hdr, 8, 2) +
              ga_put64(hdr, 16, cn) + ga_put64(hdr, 24, ec) +
              ga_put64(hdr, 32, h1) + ga_put64(hdr, 40, h2) +
-             ga_put64(hdr, 48, 1) + ga_put64(hdr, 56, 0) in
-    let w0 = ga_cal_idx_write_all(fd, hdr + (uh & 0), 64, rwst) in
+             ga_put64(hdr, 48, 1) + ga_put64(hdr, 56, f_ino) +
+             ga_put64(hdr, 64, f_sz) + ga_put64(hdr, 72, f_ms) +
+             ga_put64(hdr, 80, f_mns) + ga_put64(hdr, 88, 0) in
+    let w0 = ga_cal_idx_write_all(fd, hdr + (uh & 0), 96, rwst) in
     let w1 = w0 == 1 ? ga_cal_idx_write_all(fd, htc, 524288, rwst) : 0 in
     let w2 = w1 == 1 ? ga_cal_idx_write_all(fd, htf, 524288, rwst) : 0 in
     let w3 = w2 == 1 ? ga_cal_idx_write_all(fd, edges, ec * 40, rwst) : 0 in
@@ -5016,20 +5021,27 @@ effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cal_idx_save(id
     _cm & 0
   );
 
-/// Load dual callers graph (htc, htf, edges) from pre-indexed cache when valid, else parse TSV and atomically rebuild cache.
-effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_cal_idx_load_or_build(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int) -> int =
+/// Load dual callers graph (htc, htf, edges) from v2 pre-indexed cache when fstat metadata (inode, size, mtime_sec, mtime_nsec) matches;
+/// otherwise fail closed, compute full content hash, parse TSV, and atomically rebuild v2 cache.
+effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_cal_idx_load_or_build(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int, fst_ok:int) -> int =
   let edges = mem + 31461376 in
   let htc = mem + 39849984 in
   let htf = mem + 40374272 in
   let base = mem + 26214400 in
   let hdr = base in
-  let idx_p = ga_cal_idx_path(base + 64, use_gsd) in
-  let tmp_p = ga_cal_idx_tmp_path(base + 128, use_gsd) in
-  let hst = ga_cal_idx_hash(cbuf, cn, base + 192) in
-  let h1 = buf_u64(hst, 0) in let h2 = buf_u64(hst, 8) in
-  let rwst = base + 256 in
-  let hit_ec = ga_cal_idx_try_load(idx_p, cn, h1, h2, edges, htc, htf, hdr, rwst) in
+  let idx_p = ga_cal_idx_path(base + 128, use_gsd) in
+  let tmp_p = ga_cal_idx_tmp_path(base + 192, use_gsd) in
+  let rwst = base + 320 in
+  let sb = base + 384 in
+  let f_ino = fst_ok == 1 ? buf_u64(sb, 8) : 0 in
+  let f_sz = fst_ok == 1 ? buf_u64(sb, 48) : 0 in
+  let f_ms = fst_ok == 1 ? buf_u64(sb, 88) : 0 in
+  let f_mns = fst_ok == 1 ? buf_u64(sb, 96) : 0 in
+  let stat_ok = (fst_ok == 1 && f_sz == cn && f_ino != 0) ? 1 : 0 in
+  let hit_ec = stat_ok == 1 ? ga_cal_idx_try_load(idx_p, cn, f_ino, f_sz, f_ms, f_mns, edges, htc, htf, hdr, rwst) : (0 - 2) in
   hit_ec >= 0 ? hit_ec : (
+    let hst = ga_cal_idx_hash(cbuf, cn, base + 256) in
+    let h1 = buf_u64(hst, 0) in let h2 = buf_u64(hst, 8) in
     let uz = hit_ec == (0 - 2) ? (ga_imp_zero_u64(htc, 65536) + ga_imp_zero_u64(htf, 65536)) : 0 in
     let pctx = mem + 2048 in
     let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, edges) +
@@ -5037,7 +5049,11 @@ effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_cal_idx_l
              ga_put64(pctx, 48, sc) + ga_put64(pctx, 56, 0) in
     let pr = iterate(ga_imp_parse_cal_step, 200000, pctx + ((uz + up) & 0), 0) in
     let ec = buf_u64(pr, 24) in
-    let _sv = ga_cal_idx_save(idx_p, tmp_p, use_gsd, cn, ec, h1, h2, edges, htc, htf, hdr, rwst) in
+    let sv_ino = stat_ok == 1 ? f_ino : 0 in
+    let sv_sz = stat_ok == 1 ? f_sz : 0 in
+    let sv_ms = stat_ok == 1 ? f_ms : 0 in
+    let sv_mns = stat_ok == 1 ? f_mns : 0 in
+    let _sv = ga_cal_idx_save(idx_p, tmp_p, use_gsd, cn, ec, h1, h2, sv_ino, sv_sz, sv_ms, sv_mns, edges, htc, htf, hdr, rwst) in
     ec + (_sv & 0)
   );
 
@@ -5494,7 +5510,7 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try(mem:int, sym:in
   h0 == 1 ? 1 : ga_q_ipc_try_sock(mem, sym, slen, 1);
 
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-effect(mmap, fs_ro, fs_rw, net_tcp, read, write, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
@@ -5537,11 +5553,11 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, fsync, close, rename, unlinkat)
             let use_gsd = cfd0 < 0 ? 1 : 0 in
             let cfd = cfd0 >= 0 ? cfd0 : sys_openat(0 - 100, ga_imp_gsd_callers_path(mem + 2560), 131072, 0) in
             let wg = cfd < 0 ? sys_write(1, "callers_source: unavailable\n", 28) : (
-              let cbuf = mem + 8392704 in let cn = sys_read(cfd, cbuf, 16777000) in let ccl = sys_close(cfd) in
+              let cbuf = mem + 8392704 in let cn = sys_read(cfd, cbuf, 16777000) in let fst_ok = sys_fstat(cfd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(cfd) in
               let ws = use_gsd == 0 ?
                 sys_write(1, "callers_source: evolution/atlas-callers.tsv\n", 44) :
                 sys_write(1, "callers_source: /var/lib/gsd/atlas-callers.tsv\n", 47) in
-              let ec = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc) in
+              let ec = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc, fst_ok) in
               let we = sys_write(1, "graph_edges: ", 13) + ga_write_u64(1, ec, sc) + sys_write(1, "\n", 1) in
               let ndep = ga_imp_bfs(mem, 1, sym, slen, 4, 64) in
               let wd = ga_imp_emit_bfs(mem, ndep, 0, sc) in
@@ -6567,7 +6583,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_accept_status(a
   );
 
 /// CLI entry point for gs-atlas.
-effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
   let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
   let arena_sz = (cmd <= 3 || cmd == 7 || cmd >= 20) ? 1048576 :
