@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs
 // Pure-GS zero-libc gs mcp v2 multi-method RPC codec & request-pipelining dispatcher.
 // Layered over verified abstract-namespace AF_UNIX SOCK_DGRAM persistent adapter.
@@ -7,8 +8,6 @@
 //         peer-drop reconnect recovery (FD reuse), 6 fail-closed negative tests (incl. window
 //         backpressure & out-of-order corr_id over live socket), zero FD leaks.
 
-/// Loads an unsigned byte from a buffer at the given offset.
-fn pp_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte into a buffer at the given offset.
 fn pp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
@@ -20,7 +19,7 @@ fn pp_put16(b:int, o:int, v:int) -> int =
 
 /// Reads a 16-bit integer in little-endian order.
 fn pp_get16(b:int, o:int) -> int =
-  pp_gb(b, o) | (pp_gb(b, o + 1) << 8);
+  bslice_ub(b, o) | (bslice_ub(b, o + 1) << 8);
 
 /// Writes a 32-bit integer in little-endian order.
 fn pp_put32(b:int, o:int, v:int) -> int =

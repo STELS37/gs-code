@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-typed-ir/gs_typed_ir_compiler.gs
 // Phase 1: Unified Pure-GS Zero-Libc Typed SSA IR Multi-Arch Compiler (GS-TIR v1)
 // Pipeline: .gs (struct/i64/f32/ptr/v128) -> Lexer/Parser -> Typed SSA IR ->
@@ -338,12 +339,10 @@ fn kw_v128_add_f32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv
 // === Character classification ===
 /// Check whether a byte is ASCII whitespace.
 fn w28_tirc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
-/// Check whether a byte is an ASCII decimal digit.
-fn is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Check whether a byte can start an identifier.
 fn w28_tirc_is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 /// Check whether a byte is valid inside an identifier.
-fn w28_tirc_is_id(c:int) -> int = (w28_tirc_is_id0(c) != 0 || is_dig(c) != 0) ? 1 : 0;
+fn w28_tirc_is_id(c:int) -> int = (w28_tirc_is_id0(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 // === Lexer helpers ===
 /// Skip characters until the next newline byte.
@@ -395,7 +394,7 @@ effect(mmap) fn w28_tirc_read_id(m:int) -> int =
 /// Accumulate one decimal digit into an integer literal.
 effect(mmap) fn w28_tirc_read_int_s(st:int, _i:int, m:int) -> int =
   let pos = w28_tirc_st_g(m, 56) in let n = w28_tirc_st_g(m, 0) in
-  (pos >= n || is_dig(w28_tirc_ub(m, pos)) == 0) ? st : (
+  (pos >= n || bslice_is_digit(w28_tirc_ub(m, pos)) == 0) ? st : (
     let d = w28_tirc_ub(m, pos) - 48 in let _0 = w28_tirc_st_s(m, 56, pos + 1) in
     let _1 = w28_tirc_st_s(m, 120, w28_tirc_st_g(m, 120) * 10 + d) in
     st + 1 + ((_0 + _1) & 0)
@@ -511,7 +510,7 @@ effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
 /// Parse an atomic expression operand into a temp slot.
 effect(mmap) fn parse_atom(m:int) -> int =
   let c = w28_tirc_peek_c(m) in
-  (is_dig(c) != 0 || c == 45) ? (
+  (bslice_is_digit(c) != 0 || c == 45) ? (
     let ok = w28_tirc_read_int(m) in
     (ok == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
       let s = alloc_slot(m) in let _0 = emit_ir(m, op_const_i64(), ty_i64(), s, 0, 0, 0, w28_tirc_st_g(m, 120)) in

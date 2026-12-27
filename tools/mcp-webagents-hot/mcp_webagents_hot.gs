@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/mcp-webagents-hot/mcp_webagents_hot.gs
 // Stage 3 / Priority #1-2: Zero-libc pure-GS hot-path HTTP/1.1 + JSON-RPC 2.0 front server
 // for mcp-webagents (GET /health, /control-health, /ready, POST /mcp).
@@ -242,11 +243,9 @@ effect(mmap) fn mh_find(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) 
    let _it = iterate(mh_find_step, limit, 0, ctx + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)) in let res = mh_get64(ctx, 64 + (_it & 0)) in
    res > 0 ? (res - 1) : (0 - 1));
 
-/// Helper function mh_lower handling lower.
-fn mh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
 /// Compare or query ieq b.
-effect(mmap) fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int = off + i >= blen ? 0 : (mh_lower(mh_gb(b, off + i)) == mh_lower(mh_gb(p, i)) ? 1 : 0);
+effect(mmap) fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int = off + i >= blen ? 0 : (bslice_to_lower(mh_gb(b, off + i)) == bslice_to_lower(mh_gb(p, i)) ? 1 : 0);
 
 /// Compare or query ieq te.
 effect(mmap) fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
@@ -292,7 +291,7 @@ effect(mmap) fn mh_ifind_step(acc:int, i:int, ctx:int) -> int =
   prev != 0 ? (acc & 0) :
   (let b = mh_get64(ctx, 16) in
    let blen = mh_get64(ctx, 24) in let pat = mh_get64(ctx, 32) in let plen = mh_get64(ctx, 40) in let pos = mh_get64(ctx, 48) + i in
-   let m = mh_lower(buf_byte(b, pos) & 255) != mh_lower(buf_byte(pat, 0) & 255) ? 0 :
+   let m = bslice_to_lower(buf_byte(b, pos) & 255) != bslice_to_lower(buf_byte(pat, 0) & 255) ? 0 :
            (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : (plen == 17 ? mh_ieq_cc(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat))) in
    let _w = m == 1 ? mh_put64(ctx, 56, pos + 1) : 0 in
    (acc + _w) & 0);

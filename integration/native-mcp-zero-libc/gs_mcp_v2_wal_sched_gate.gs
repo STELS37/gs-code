@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
 // PRE-PROD 8-DOMAIN ACCEPTANCE GATE — Pure-GS zero-libc gs mcp v2:
 //   1) Durable GWAL WAL + safe post-checkpoint compaction
@@ -5,14 +6,12 @@
 //   3) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
 //   4) Epoch-bound replica auth, multi-epoch key rotation & lagging catch-up soak
 
-/// Implements g1.
-fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
 /// Implements s1.
 fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
 /// Implements p16.
 fn p16(b:int,o:int,v:int)->int=(s1(b,o,v)+s1(b,o+1,v>>8))&0;
 /// Implements g16.
-fn g16(b:int,o:int)->int=g1(b,o)|(g1(b,o+1)<<8);
+fn g16(b:int,o:int)->int=bslice_ub(b,o)|(bslice_ub(b,o+1)<<8);
 /// Implements w23 gs mcp v2 wal sched gate 0bbe99 p32.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
 /// Implements w23 gs mcp v2 wal sched gate 0bbe99 g32.
@@ -189,12 +188,10 @@ fn sdec(sb:int,rs:int)->int=
   (let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,0,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,8))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,16))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,16,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,24))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,32))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,32,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,40))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,40,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,48))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,56)) in
    w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
 
-/// Implements sp hx.
-fn sp_hx(n:int)->int=n<10?48+n:87+n;
 /// Builds runtime Unix socket path string in buffer b.
 effect(proc, fs_rw) fn spath(b:int)->int=
   let pd=sys_getpid()&65535 in
-  (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,sp_hx((pd>>12)&15))+s1(b,10,sp_hx((pd>>8)&15))+s1(b,11,sp_hx((pd>>4)&15))+s1(b,12,sp_hx(pd&15))+s1(b,13,46)+s1(b,14,115)+s1(b,15,110)+s1(b,16,112)+s1(b,17,0))&0;
+  (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,bslice_hex_dig_lc((pd>>12)&15))+s1(b,10,bslice_hex_dig_lc((pd>>8)&15))+s1(b,11,bslice_hex_dig_lc((pd>>4)&15))+s1(b,12,bslice_hex_dig_lc(pd&15))+s1(b,13,46)+s1(b,14,115)+s1(b,15,110)+s1(b,16,112)+s1(b,17,0))&0;
 
 /// Snapshots runtime WAL scheduler state and counters for verification.
 effect(openat, read, write, close, proc) fn snap_rt(m:int,hs:int,rs:int)->int=

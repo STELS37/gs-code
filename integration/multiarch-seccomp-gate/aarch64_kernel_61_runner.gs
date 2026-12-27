@@ -9,8 +9,6 @@ import "std/slice.gs"
 
 /// Implements r61 sb.
 fn r61_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
-/// Implements r61 gb.
-fn r61_gb(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
 /// Implements r61 p16.
 fn r61_p16(b:int, off:int, v:int) -> int =
@@ -88,7 +86,7 @@ fn r61_zero_step(acc:int, i:int, st:int) -> int =
 
 /// Implements r61 strip cr step.
 fn r61_strip_cr_step(acc:int, i:int, st:int) -> int =
-  let c = r61_gb(r61_get64(st, 0), i) in
+  let c = bslice_ub(r61_get64(st, 0), i) in
   c == 13 ? acc :
   let _w = r61_sb(r61_get64(st, 1), acc, c) in
   acc + 1 + (_w & 0);
@@ -105,7 +103,7 @@ fn r61_scan_step(acc:int, i:int, st:int) -> int =
 
 /// Implements r61 count step.
 fn r61_count_step(acc:int, i:int, st:int) -> int =
-  acc + (r61_gb(r61_get64(st, 2), i) == 1 ? 1 : 0);
+  acc + (bslice_ub(r61_get64(st, 2), i) == 1 ? 1 : 0);
 
 /// Implements r61 verify buf.
 fn r61_verify_buf(st:int, rlen:int) -> int =

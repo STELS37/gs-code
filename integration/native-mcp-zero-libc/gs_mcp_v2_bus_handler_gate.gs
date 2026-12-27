@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs
 // Pure-GS zero-libc unified bus handler binding gs mcp v2 pipelining dispatcher &
 // multi-method codec directly to a stateful resident command handler over a single
@@ -10,8 +11,6 @@
 //         1..1024, p50/p95/p99/max us <5ms), peer-kill reconnect preserving live handler
 //         state (seq=1025 & exact FD reuse), 7 fail-closed negative tests, zero FD leaks.
 
-/// Loads an unsigned byte from a buffer at the given offset.
-fn bh_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte into a buffer at the given offset.
 fn bh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
@@ -23,7 +22,7 @@ fn bh_put16(b:int, o:int, v:int) -> int =
 
 /// Reads a 16-bit integer in little-endian order.
 fn bh_get16(b:int, o:int) -> int =
-  bh_gb(b, o) | (bh_gb(b, o + 1) << 8);
+  bslice_ub(b, o) | (bslice_ub(b, o + 1) << 8);
 
 /// Writes a 32-bit integer in little-endian order.
 fn bh_put32(b:int, o:int, v:int) -> int =

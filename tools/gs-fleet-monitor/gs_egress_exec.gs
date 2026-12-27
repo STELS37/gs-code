@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-fleet-monitor/gs_egress_exec.gs
 // Canonical pure-GS zero-libc egress profile validator & runner contract.
 // Salt: 131721 (GS-EGRESS-EXEC-RUNTIME-PROFILE-CLI-V1; prior 131221)
@@ -365,9 +366,6 @@ effect(mmap)
 /// Writes byte v into buffer b at offset i and returns 0 for data-dependency chaining.
 fn wc_wb(b: int, i: int, v: int) -> int = let r = buf_set_byte(b, i, v & 255) in r & 0;
 
-effect(mmap)
-/// Reads unsigned byte at offset i from buffer b.
-fn wc_rb(b: int, i: int) -> int = buf_byte(b, i) & 255;
 
 effect(mmap)
 /// Copies NUL-terminated argv[idx] into dst (max 511 bytes) and returns length.
@@ -431,16 +429,16 @@ effect(mmap)
 fn wc_path_dotdot_step(acc: int, i: int, p: int, n: int) -> int =
   acc != 0 ? 1 : (
     i >= n ? 0 : (
-      (wc_rb(p, i) == 46 && wc_rb(p, i + 1) == 46 &&
-       (i == 0 || wc_rb(p, i - 1) == 47) &&
-       (i + 2 >= n || wc_rb(p, i + 2) == 47)) ? 1 : 0
+      (bslice_ub(p, i) == 46 && bslice_ub(p, i + 1) == 46 &&
+       (i == 0 || bslice_ub(p, i - 1) == 47) &&
+       (i + 2 >= n || bslice_ub(p, i + 2) == 47)) ? 1 : 0
     )
   );
 
 effect(mmap)
 /// Returns 1 iff p[0..n] is a non-empty absolute path without `..` segments.
 fn wc_path_safe_abs(p: int, n: int) -> int =
-  (n <= 1 || n >= 511 || wc_rb(p, 0) != 47) ? 0 :
+  (n <= 1 || n >= 511 || bslice_ub(p, 0) != 47) ? 0 :
   (iterate(wc_path_dotdot_step, n, 0, p, n) == 0 ? 1 : 0);
 
 effect(mmap)
@@ -448,7 +446,7 @@ effect(mmap)
 fn wc_parse_u64_step(acc: int, i: int, p: int, n: int) -> int =
   acc < 0 ? acc : (
     i >= n ? acc : (
-      let c = wc_rb(p, i) in
+      let c = bslice_ub(p, i) in
       (c < 48 || c > 57) ? (0 - 1) : (
         acc > 1717986918 ? (0 - 1) : (acc * 10 + (c - 48))
       )

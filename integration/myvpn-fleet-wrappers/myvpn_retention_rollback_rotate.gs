@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // MYVPN-FLEET-WRAPPERS-B3-ZERO-LIBC-CUTOVER (salts=135821..135840)
 // Pure-GS zero-libc atomic rollback rotator for de2:myvpn-publish-release-retention.py.
 // Rotates release-retention.json.rollback-{2->3, 1->2} and copies release-retention.json
@@ -470,12 +471,8 @@ fn ms_j_tail_len() -> int = 45;
 
 /// Compare or query mr is hex.
 fn mr_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
-/// Compare or query mr is dig.
-fn mr_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Compare or query mr is ws.
 fn mr_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
-/// Helper function mr_low handling mr low.
-fn mr_low(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Execute one iteration step for mr eq.
 effect(mmap) fn mr_eq_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 32) != 0 ? ctx :
@@ -520,7 +517,7 @@ effect(mmap) fn mr_put_dec(buf:int, off:int, val:int) -> int =
 effect(mmap) fn mr_put_bytes(buf:int, off:int, src:int, n:int) -> int = let _ = rr_copy(buf, off, src, n) in off + n;
 /// Execute one iteration step for mr cp low.
 effect(mmap) fn mr_cp_low_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, mr_low(rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i))) in ctx;
+  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, bslice_to_lower(rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i))) in ctx;
 /// Helper function mr_copy_low handling mr copy low.
 effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int) -> int =
   let _ = (rr_w64(lc, 0, dst) + rr_w64(lc, 8, doff) + rr_w64(lc, 16, src) + rr_w64(lc, 24, soff)) & 0 in
@@ -595,11 +592,11 @@ effect(mmap) fn mr_skip_ws_pre(buf:int, pos:int, sz:int, wctx:int) -> int =
 effect(mmap) fn mr_parse_int_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 24) != 0 ? ctx :
   (let p = buf_u64(ctx, 8) in let ch = rr_ub(buf_u64(ctx, 0), p) in
-   mr_is_dig(ch) == 1 ? (let _ = rr_w64(ctx, 16, buf_u64(ctx, 16) * 10 + (ch - 48)) in let _1 = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 24, 1) in ctx));
+   bslice_is_digit(ch) == 1 ? (let _ = rr_w64(ctx, 16, buf_u64(ctx, 16) * 10 + (ch - 48)) in let _1 = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 24, 1) in ctx));
 /// Read or parse mr parse int pre.
 effect(mmap) fn mr_parse_int_pre(buf:int, pos:int, sz:int, wctx:int) -> int =
   let p = mr_skip_ws_pre(buf, pos, sz, wctx) in p >= sz ? (0 - 1) :
-  (mr_is_dig(rr_ub(buf, p)) == 0 ? (0 - 1) :
+  (bslice_is_digit(rr_ub(buf, p)) == 0 ? (0 - 1) :
    (let maxn = (sz - p) < 20 ? (sz - p) : 20 in
     let _ = (rr_w64(wctx, 0, buf) + rr_w64(wctx, 8, p) + rr_w64(wctx, 16, 0) + rr_w64(wctx, 24, 0)) & 0 in
     let c1 = iterate(mr_parse_int_step, maxn, wctx) in buf_u64(c1, 16)));
@@ -906,8 +903,8 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_run_dry(roo
 effect(write, mmap) fn mr_selftest() -> int =
   let b = rr_mmap(64) in
   let t1 = mr_is_hex(48) == 1 && mr_is_hex(102) == 1 && mr_is_hex(103) == 0 ? 1 : 0 in
-  let t2 = mr_is_dig(57) == 1 && mr_is_dig(65) == 0 ? 1 : 0 in
-  let t3 = mr_low(65) == 97 && mr_low(97) == 97 ? 1 : 0 in
+  let t2 = bslice_is_digit(57) == 1 && bslice_is_digit(65) == 0 ? 1 : 0 in
+  let t3 = bslice_to_lower(65) == 97 && bslice_to_lower(97) == 97 ? 1 : 0 in
   let _fa0 = ms_fa0(b) in
   let t4 = mr_eq(b, 0, b, 0, ms_fa0_len()) == 1 ? 1 : 0 in
   let t5 = mr_find(b, ms_fa0_len(), 0, b, 3) == 0 ? 1 : 0 in

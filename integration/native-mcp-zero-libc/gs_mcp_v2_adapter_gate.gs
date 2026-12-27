@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs
 // Pure-GS zero-libc gs mcp v2 persistent AF_UNIX socket client adapter & loopback gate.
 // Single-process abstract-namespace AF_UNIX SOCK_DGRAM (zero disk files, zero forks, zero dynamic alloc).
@@ -5,8 +6,6 @@
 // Checks: 200 keep-alive RTTs (p50/p95/p99/max us, <5ms p99), disconnect/reconnect recovery,
 //         4 fail-closed negative tests (short hdr, bad magic, oversized len, truncated pay), zero FD leaks.
 
-/// Loads an unsigned byte from a buffer at the given offset.
-fn ad_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte into a buffer at the given offset.
 fn ad_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
@@ -18,7 +17,7 @@ fn ad_put16(b:int, o:int, v:int) -> int =
 
 /// Reads a 16-bit integer in little-endian order.
 fn ad_get16(b:int, o:int) -> int =
-  ad_gb(b, o) | (ad_gb(b, o + 1) << 8);
+  bslice_ub(b, o) | (bslice_ub(b, o + 1) << 8);
 
 /// Writes a 32-bit integer in little-endian order.
 fn ad_put32(b:int, o:int, v:int) -> int =
