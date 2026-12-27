@@ -30,12 +30,34 @@ fn copy_mem_step(acc:int, i:int, st:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + w * 0 + 1;
 
+/// Copy mem u64 step (acc, i, st) -> int.
+fn copy_mem_u64_step(acc:int, i:int, st:int) -> int =
+  let dst = buf_u64(st, 240) in
+  let src = buf_u64(st, 248) in
+  let o = i * 8 in
+  let w = buf_set_u64(dst, o, buf_u64(src, o)) in
+  acc + w * 0 + 1;
+
 /// W22 gs law check c430fb copy mem (st, dst, src, n) -> int.
 fn w22_gs_law_check_c430fb_copy_mem(st:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
-  let u0 = bslice_put_u64_le(st, 240, dst) in
-  let u1 = bslice_put_u64_le(st, 248, src) in
-  iterate(copy_mem_step, n + (u0 + u1) * 0, 0, st);
+  dst == src ? n :
+  (dst + n <= src || src + n <= dst) ? (
+    let q = n / 8 in
+    let r = n - q * 8 in
+    let u0 = bslice_put_u64_le(st, 240, dst) in
+    let u1 = bslice_put_u64_le(st, 248, src) in
+    let c0 = q > 0 ? iterate(copy_mem_u64_step, q + (u0 + u1) * 0, 0, st) : (u0 + u1) * 0 in
+    r > 0 ? (
+      let v0 = bslice_put_u64_le(st, 240, dst + q * 8) in
+      let v1 = bslice_put_u64_le(st, 248, src + q * 8) in
+      c0 * 8 + iterate(copy_mem_step, r + (v0 + v1 + c0) * 0, 0, st)
+    ) : (c0 * 8)
+  ) : (
+    let u0 = bslice_put_u64_le(st, 240, dst) in
+    let u1 = bslice_put_u64_le(st, 248, src) in
+    iterate(copy_mem_step, n + (u0 + u1) * 0, 0, st)
+  );
 
 /// Intern str (st, src, n) -> int.
 fn intern_str(st:int, src:int, n:int) -> int =
@@ -64,10 +86,26 @@ fn cmp_bytes(st:int, a:int, alen:int, b:int, blen:int) -> int =
   alen < blen ? (0 - 1) :
   alen > blen ? 1 : 0;
 
+/// Compare equality for 8-byte chunks step (acc, i, st) -> int.
+fn eq_bytes_u64_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let a = buf_u64(st, 240) in
+  let b = buf_u64(st, 248) in
+  let o = i * 8 in
+  buf_u64(a, o) == buf_u64(b, o) ? 1 : 0;
+
 /// Compare equality for bytes (st, a, alen, b, blen) -> int.
 fn eq_bytes(st:int, a:int, alen:int, b:int, blen:int) -> int =
   alen != blen ? 0 :
-  cmp_bytes(st, a, alen, b, blen) == 0 ? 1 : 0;
+  alen <= 0 ? 1 :
+  let q = alen / 8 in
+  let r = alen - q * 8 in
+  let u0 = bslice_put_u64_le(st, 240, a) in
+  let u1 = bslice_put_u64_le(st, 248, b) in
+  let ok = q > 0 ? iterate(eq_bytes_u64_step, q + (u0 + u1) * 0, 1, st) : (1 + (u0 + u1) * 0) in
+  ok == 0 ? 0 :
+  r == 0 ? 1 :
+  cmp_bytes(st, a + q * 8, r, b + q * 8, r) == 0 ? 1 : 0;
 
 /// Vput byte (st, c) -> int.
 fn vput_byte(st:int, c:int) -> int =
@@ -85,8 +123,10 @@ fn vput_mem_step(acc:int, i:int, st:int) -> int =
 /// Vput mem (st, src, n) -> int.
 fn vput_mem(st:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
-  let u = bslice_put_u64_le(st, 240, src) in
-  iterate(vput_mem_step, n + u * 0, 0, st);
+  let vp = buf_u64(st, 104) in
+  let c = w22_gs_law_check_c430fb_copy_mem(st, st + vp, src, n) in
+  let u = bslice_put_u64_le(st, 104, vp + n) in
+  c + u * 0;
 
 /// Vput i64 step (acc, i, st) -> int.
 fn vput_i64_step(acc:int, i:int, st:int) -> int =
