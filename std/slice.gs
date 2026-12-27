@@ -899,7 +899,7 @@ fn bslice_elf64_zero_dep_do_check(path:int, b:int) -> int =
 
 /// [slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
 fn bslice_eq_flag_check_elf(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3272818841408974125 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0) ? 1 : 0;
 
 /// [slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
 fn bslice_is_hex_lower(c:int) -> int =
