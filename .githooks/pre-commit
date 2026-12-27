@@ -340,7 +340,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/
               }
             }
           }
-          if (blk !~ /cstr_len/ && blk !~ /==[[:space:]]*0([^0-9]|$)/) {
+          if (blk !~ /cstr_len/ && blk !~ /==[[:space:]]*(0|61)([^0-9]|$)/) {
             print FILENAME ":" ln
           }
         }

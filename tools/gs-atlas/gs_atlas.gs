@@ -176,6 +176,43 @@ effect(mmap) fn ga_path_kind(p:int, k:int) -> int =
 effect(mmap, fs_ro, fs_rw) fn ga_fd_exists(fd:int) -> int =
   fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0));
 
+/// Build NUL-terminated "<src>.tmp" inside dst (max 58 bytes before suffix) and return dst.
+effect(mmap) fn ga_tmp_path(dst:int, src:int, sc:int) -> int =
+  let n = ga_strlen(src, 58, sc) in
+  let u0 = ga_memcpy(dst, src, n) in
+  let u1 = buf_set_byte(dst, n, 46) + buf_set_byte(dst, n + 1, 116) + buf_set_byte(dst, n + 2, 109) + buf_set_byte(dst, n + 3, 112) + buf_set_byte(dst, n + 4, 0) in
+  dst + ((u0 + u1) & 0);
+
+/// Build NUL-terminated staging path "evolution/atlas-<kind>.tmp" at mem+47710000+(k*64).
+effect(mmap) fn ga_path_tmp_kind(mem:int, k:int) -> int =
+  let sc = mem + 1052672 + 16384 in
+  let src = ga_path_kind(mem + 2048, k) in
+  ga_tmp_path(mem + 47710000 + (k * 64), src, sc);
+
+/// Flush and close a staged temp fd; returns 0 on success, 1 on error.
+effect(fs_rw, fsync, close) fn ga_stage_finish(fd:int) -> int =
+  fd < 0 ? 1 : (
+    let fs = sys_fsync(fd) in
+    let cl = sys_close(fd) in
+    (fs < 0 || cl < 0) ? 1 : 0
+  );
+
+/// Atomically rename tmp->dst when ok==1, otherwise unlink tmp. Returns 0 on success, 1 on rename failure.
+effect(mmap, fs_ro, fs_rw, rename, unlinkat) fn ga_commit_or_abort(ok:int, tmp:int, dst:int) -> int =
+  ok == 1 ? (
+    let rn = sys_rename(tmp, dst) in
+    rn == 0 ? 0 : (let _u = sys_unlinkat(0 - 100, tmp, 0) in 1 + (_u & 0))
+  ) : (
+    let _u = sys_unlinkat(0 - 100, tmp, 0) in (_u & 0)
+  );
+
+/// Write buffer via tmp+fsync+rename so readers never observe a half-written file. Returns 0 on success, 1 on error.
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_atomic_commit_fd(fd:int, tmp:int, dst:int, wr_ok:int) -> int =
+  let fin = ga_stage_finish(fd) in
+  let ok = (wr_ok == 1 && fin == 0) ? 1 : 0 in
+  let rc = ga_commit_or_abort(ok, tmp, dst) in
+  ok == 1 ? rc : 1;
+
 /// Subcommand dispatch: 0=boot, 1=roadmap, 2=debt, 3=summary, 4=find, 5=check, 6=sync, 7=unused, 8=--gc-unused, 9=--check-orphan, 10=unknown.
 effect(mmap) fn ga_cmd_id(ac:int) -> int =
   ac < 2 ? 0 : (
@@ -235,7 +272,44 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
            ga_put64(st, 96, blcnt + add_bl) + ga_put64(st, 104, n_v10) in
   st + ((u_cap + u_nul + u_cl + u_err + u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0);
 
-/// Verify all atlas files exist and every roadmap target path resolves on disk.
+/// Verify .gs-cache/gs-atlas-sync.fp matches the live .gs tree fingerprint.
+/// When require_fp==0 and .fp is absent (fresh clone), returns 0; otherwise fails closed on mismatch or missing outputs.
+effect(mmap, fs_ro, fs_rw) fn ga_check_freshness(mem:int, require_fp:int) -> int =
+  let ffd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 131072, 0) in
+  ffd < 0 ? (
+    require_fp == 1 ? (
+      let w = sys_write(2, "E_ATLAS_STALE\n  WHAT: Missing .gs-cache/gs-atlas-sync.fp freshness fingerprint.\n  WHY:  Strict freshness check (--fresh) requires a synced snapshot fingerprint.\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n", 228) in
+      1 + (w & 0)
+    ) : 0
+  ) : (
+    let rbuf = mem + 4770512 in
+    let fn_n = sys_read(ffd, rbuf, 128) in let fcl = sys_close(ffd) in
+    let ctx = mem + 1024 in let dbuf = mem + 1052672 + 32768 in
+    let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
+    let i1 = ga_put64(ctx, 32, 0) + ga_put64(ctx, 40, 0) + ga_put64(ctx, 144, mem) + ga_put64(ctx, 488, 0) in
+    let iq = buf_set_byte(mem + 4096, 0, 46) + buf_set_byte(mem + 4096, 1, 0) in
+    let wctx0 = iterate(ga_walk_step, 4096, ctx + ((i0 + i1 + iq + fcl) & 0), dbuf) in
+    let pcnt = buf_u64(wctx0, 488) in
+    let ord = mem + 47630000 in
+    let wctx1 = pcnt > 1 ? ga_msort_all(wctx0, ord, mem + 47664000, pcnt) : wctx0 in
+    let fp_ok = ga_fp_compute(mem, ord, pcnt + (wctx1 & 0)) in
+    let st = mem + 47700000 in
+    let out_ok = ga_fp_outputs_ok(mem) in
+    let ok = (fn_n == 112 && out_ok == 1 && fp_ok == 1 &&
+              buf_u64(rbuf, 0) == 5139525221647025713 &&
+              buf_u64(rbuf, 8) == pcnt &&
+              buf_u64(rbuf, 16) == buf_u64(st, 384) &&
+              buf_u64(rbuf, 24) == buf_u64(st, 392)) ? 1 : 0 in
+    ok == 1 ? 0 : (
+      let w = sys_write(2, "E_ATLAS_STALE\n  WHAT: Live .gs tree fingerprint does not match .gs-cache/gs-atlas-sync.fp.\n  WHY:  Atlas must stay fresh across add/edit/rename/delete changes (no stale/ghost symbols).\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n", 252) in
+      1 + (w & 0)
+    )
+  );
+
+/// Return 1 if argv[2..ac-1] contains "--fresh".
+effect(mmap) fn ga_has_fresh_flag(ac:int) -> int = ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 114);
+
+/// Verify all atlas files exist, every roadmap target path resolves on disk, and live tree is fresh when fingerprinted.
 effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
   let p = mem + 2048 in let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 131072, 0)) in
   let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 131072, 0)) in
@@ -252,8 +326,11 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
       let sr = iterate(ga_check_step, n, st + ((u0 + u1 + u2) & 0), buf) in
       let dang = buf_u64(sr, 32) in
       dang > 0 ? 1 : (
-        let w = sys_write(1, "GS_ATLAS=PASS\n", 14) in
-        0 + ((cl + w) & 0)
+        let fr = ga_check_freshness(mem, ga_has_fresh_flag(cli_argc())) in
+        fr > 0 ? (1 + (cl & 0)) : (
+          let w = sys_write(1, "GS_ATLAS=PASS\n", 14) in
+          0 + ((cl + w) & 0)
+        )
       )
     )
   );
@@ -1907,7 +1984,7 @@ effect(mmap, fs_rw) fn ga_cc_apply_refs_step(ctx:int, i:int, src:int) -> int =
   ctx + ((ga_put64(fm, 8, buf_u64(src, off)) + ga_put64(fm, 0, buf_u64(src, off + 8))) & 0);
 
 /// Saves the incremental `.gs` atlas scan cache to disk.
-effect(mmap, fs_rw) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
   let mem = buf_u64(ctx, 144) in let gcs = mem + 133169152 in
   let fcnt = buf_u64(gcs, 8) in
   let ok = (fcnt > 0 && fcnt <= 2048 && call_len > 0 && call_len < 16000000 &&
@@ -1923,14 +2000,16 @@ effect(mmap, fs_rw) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
              ga_put64(hdr, 48, rbytes) + ga_put64(hdr, 56, 0) in
     let ur = iterate(ga_cc_save_refs_step, fcnt, ctx + (u0 & 0), mem + 133505024) in
     let cp = ga_cc_path(gcs + 384) in
+    let ctmp = ga_tmp_path(mem + 47710512, cp, mem + 1052672 + 16384) in
     let umk = buf_set_byte(cp, 9, 0) + sys_mkdirat(0 - 100, cp, 493) + buf_set_byte(cp, 9, 47) in
-    let fd = sys_openat(0 - 100, cp + ((ur + umk) & 0), 131649, 420) in
+    let fd = sys_openat(0 - 100, ctmp + ((ur + umk) & 0), 131649, 420) in
     fd < 0 ? 0 : (
       let w0 = sys_write(fd, hdr, 64) in
       let w1 = sys_write(fd, mem + 133505024, rbytes) in
       let w2 = sys_write(fd, mem + 83886080, call_len) in
-      let cl = sys_close(fd) in
-      (w0 + w1 + w2 + cl) & 0
+      let wok = (w0 == 64 && w1 == rbytes && w2 == call_len) ? 1 : 0 in
+      let _cm = ga_atomic_commit_fd(fd, ctmp, cp, wok) in
+      _cm & 0
     )
   );
 
@@ -1962,7 +2041,7 @@ effect(mmap, fs_ro) fn ga_gc_init(ctx:int) -> int =
   );
 
 /// Save .gs-cache/gs-atlas-gs.cache if dirty and no overflow occurred.
-effect(mmap, fs_rw) fn ga_gc_save(ctx:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_gc_save(ctx:int) -> int =
   let mem = buf_u64(ctx, 144) in let gcs = mem + 133169152 in
   let gc_new = mem + 117440512 in
   let need = (buf_u64(gcs, 16) == 1 && buf_u64(gcs, 40) == 0 && buf_u64(ctx, 584) == 0) ? 1 : 0 in
@@ -1971,11 +2050,13 @@ effect(mmap, fs_rw) fn ga_gc_save(ctx:int) -> int =
     tot <= 32 || tot > 15728640 ? 0 : (
       let u0 = ga_put64(gc_new, 24, tot) in
       let gp = ga_gc_path(gcs + 256) in
+      let gtmp = ga_tmp_path(mem + 47710576, gp, mem + 1052672 + 16384) in
       let umk = buf_set_byte(gp, 9, 0) + sys_mkdirat(0 - 100, gp, 493) + buf_set_byte(gp, 9, 47) in
-      let fd = sys_openat(0 - 100, gp + (umk & 0), 131649, 420) in
+      let fd = sys_openat(0 - 100, gtmp + (umk & 0), 131649, 420) in
       fd < 0 ? (u0 & 0) : (
-        let w = sys_write(fd, gc_new, tot) in let cl = sys_close(fd) in
-        (u0 + w + cl) & 0
+        let w = sys_write(fd, gc_new, tot) in
+        let _cm = ga_atomic_commit_fd(fd, gtmp, gp, w == tot ? 1 : 0) in
+        (u0 + _cm) & 0
       )
     )
   );
@@ -2345,8 +2426,8 @@ effect(mmap, fs_ro, fs_rw) fn ga_walk_step(ctx:int, i:int, dbuf:int) -> int =
   );
 
 /// Write evolution/atlas-summary.tsv directly from live counters.
-effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, dang:int, sc:int) -> int =
-  let mem = buf_u64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 3), 131649, 420) in
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, dang:int, sc:int) -> int =
+  let mem = buf_u64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 3), 131649, 420) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, "# key\tvalue\n", 12) +
              sys_write(fd, "gs_files\t", 9) + ga_write_u64(fd, buf_u64(wctx, 16), sc) + sys_write(fd, "\n", 1) +
@@ -2361,13 +2442,13 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, da
              sys_write(fd, "dangling_roadmap_refs\t", 22) + ga_write_u64(fd, dang, sc) + sys_write(fd, "\n", 1) +
              sys_write(fd, "callers\t", 8) + ga_write_u64(fd, buf_u64(wctx, 432), sc) + sys_write(fd, "\n", 1) +
              sys_write(fd, "unused_files\t", 13) + ga_write_u64(fd, buf_u64(wctx, 280), sc) + sys_write(fd, "\n", 1) in
-    let cl = sys_close(fd) in
-    (w0 + cl) & 0
+    let fin = ga_stage_finish(fd) in
+    fin + (w0 & 0)
   );
 
 /// Write evolution/atlas-debt.tsv directly from live counters + active debt tags.
-effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:int) -> int =
-  let mem = buf_u64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 131649, 420) in
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:int) -> int =
+  let mem = buf_u64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 2), 131649, 420) in
   fd < 0 ? 1 : (
     let for_f = buf_u64(wctx, 40) in let parts_d = buf_u64(wctx, 32) in
     let std_f = buf_u64(wctx, 24) in let dt_len = buf_u64(wctx, 88) in
@@ -2381,15 +2462,15 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:in
              sys_write(fd, "dangling_roadmap_refs\t", 22) + (dang > 0 ? sys_write(fd, "P0\t", 3) : sys_write(fd, "OK\t", 3)) +
              ga_write_u64(fd, dang, sc) + sys_write(fd, "\troadmap target paths missing on disk\n", 38) +
              (dt_len > 0 ? sys_write(fd, dt_buf, dt_len) : 0) in
-    let cl = sys_close(fd) in
-    (w0 + cl) & 0
+    let fin = ga_stage_finish(fd) in
+    fin + (w0 & 0)
   );
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
-effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
   let mem = buf_u64(wctx, 144) in let sc = mem + 1052672 + 16384 in
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 0), 131649, 420) in
+  let fd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 0), 131649, 420) in
   fd < 0 ? 1 : (
     let rip = buf_u64(wctx, 688) in let rrev = buf_u64(wctx, 696) in
     let rblk = buf_u64(wctx, 704) in let rv10 = buf_u64(wctx, 712) in
@@ -2424,15 +2505,15 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
     let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)\n  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): architecture, correctness, clear contracts, automatic semantic/structural convergence, and permanent guards ALWAYS take precedence over chasing milliseconds or bytes.\n  Invariant #9 (Revolutionary Engineer Mindset): rethink fragile architecture, eliminate whole classes of bugs and confusion at the root, and make every GS project effortless even for a weak agent with zero context.\n\nDumb-Agent-Proof Context Contract:\n  1. One start card command: gs-atlas boot (plus gs-atlas find <query> for symbols/docs)\n  2. 3-part errors everywhere: WHAT (exact failure), WHY (violated invariant), FIX (exact command/edit)\n  3. Short copy-ready templates over long prose\n  4. Enforce bans in code/hooks (.githooks/pre-commit), never prose alone\n  5. One green acceptance light: DET=2/2, zero_libc=1, INTERP=0, NEEDED=0, branchless FF (no --no-verify)\n  6. Auto-fresh atlas: gs-atlas sync/check runs on commit (0 drift)\n\nCopy-Ready Skeletons:\n  fn:  /// <one-line purpose>. -> fn name(arg: i64) -> i64 { return arg; }\n  cli: buf_byte(p,0)==45 && buf_byte(p,1)==45 && ... && buf_byte(p,N)==0\n  err: WHAT: <failure> | WHY: <invariant> | FIX: <exact command/edit>\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 1554) +
              (rn > 0 ? sys_write(fd, rm_buf, rn > 65536 ? 65536 : rn) : 0) +
              sys_write(fd, "\nExternal projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.\n", 103) in
-    let cl = sys_close(fd) in
-    (w0 + w1 + w2 + cl) & 0
+    let fin = ga_stage_finish(fd) in
+    fin + ((w0 + w1 + w2) & 0)
   );
 
 /// Check whether argv[2..ac-1] contains a "--<c2>..." flag.
 effect(mmap) fn ga_has_flag_step(found:int, i:int, c2:int) -> int =
   found != 0 ? 1 : (
     let p = cli_argv_ptr(i + 2) in
-    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c2 && ((c2 == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 110 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 45 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 111 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0))) ? 1 : 0
+    (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && ((c2 == 102 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 0) || (c2 == 114 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) || (c2 == 110 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 45 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 111 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0))) ? 1 : 0
   );
 
 /// Check whether --full flag was passed anywhere in argv[2..ac-1].
@@ -2452,10 +2533,11 @@ fn ga_fp_mix2(acc:int, v:int) -> int = ((acc ^ v) * 2685821657736338717) & 46116
 effect(mmap, fs_ro) fn ga_fp_stat_mix(st:int, path_ptr:int, plen:int) -> int =
   let rc = sys_stat(path_ptr, st) in
   rc != 0 ? (let u = ga_put64(st, 400, 1) in (u & 0)) : (
-    let sz = buf_u64(st, 48) in let mt_s = buf_u64(st, 88) in
-    let mt_ns = buf_u64(st, 96) in let ph = ga_hash_slice(path_ptr, plen) in
-    let h1 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(buf_u64(st, 384), ph), sz), mt_s), mt_ns) in
-    let h2 = ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(buf_u64(st, 392), plen), mt_ns), sz), mt_s ^ ph) in
+    let ino = buf_u64(st, 8) in let sz = buf_u64(st, 48) in
+    let mt_s = buf_u64(st, 88) in let mt_ns = buf_u64(st, 96) in
+    let ph = ga_hash_slice(path_ptr, plen) in
+    let h1 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(buf_u64(st, 384), ph), ino), sz), mt_s), mt_ns) in
+    let h2 = ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(buf_u64(st, 392), plen), ino), mt_ns), sz), mt_s ^ ph) in
     (ga_put64(st, 384, h1) + ga_put64(st, 392, h2)) & 0
   );
 
@@ -2544,7 +2626,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_try_hit(mem:int, pcnt:int) -> int =
   );
 
 /// Save snapshot fingerprint and 10 u64 counters into .gs-cache/gs-atlas-sync.fp (112B).
-effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, uctx:int, dang:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, uctx:int, dang:int) -> int =
   let st = mem + 47700000 in let rbuf = mem + 4770512 in
   let u0 = ga_put64(rbuf, 0, 5139525221647025713) + ga_put64(rbuf, 8, pcnt) +
            ga_put64(rbuf, 16, buf_u64(st, 384)) + ga_put64(rbuf, 24, buf_u64(st, 392)) in
@@ -2554,16 +2636,19 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, 
   let u2 = ga_put64(rbuf, 72, buf_u64(wctx, 56)) + ga_put64(rbuf, 80, buf_u64(wctx, 64)) +
            ga_put64(rbuf, 88, buf_u64(fctx, 432)) + ga_put64(rbuf, 96, buf_u64(uctx, 280)) +
            ga_put64(rbuf, 104, dang) in
-  let fp_p = ga_fp_cache_path(mem + 4770256) in let umk = buf_set_byte(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + buf_set_byte(fp_p, 9, 47) in
-  let fd = sys_openat(0 - 100, fp_p + (umk & 0), 131649, 420) in
+  let fp_p = ga_fp_cache_path(mem + 4770256) in
+  let fp_tmp = ga_tmp_path(mem + 47710448, fp_p, mem + 1052672 + 16384) in
+  let umk = buf_set_byte(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + buf_set_byte(fp_p, 9, 47) in
+  let fd = sys_openat(0 - 100, fp_tmp + (umk & 0), 131649, 420) in
   fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
-    let w = sys_write(fd, rbuf, 112) in let cl = sys_close(fd) in
-    (u0 + u1 + u2 + w + cl) & 0
+    let w = sys_write(fd, rbuf, 112) in
+    let _cm = ga_atomic_commit_fd(fd, fp_tmp, fp_p, w == 112 ? 1 : 0) in
+    (u0 + u1 + u2 + _cm) & 0
   );
 
 /// Execute full live self-syncing scan and regenerate all Living Atlas artifacts.
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
-effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
   let ctx = mem in let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in let sym_buf = mem + 4591616 in
@@ -2601,11 +2686,11 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let rip = buf_u64(rres, 80) in let rrev = buf_u64(rres, 88) in
     let rblk = buf_u64(rres, 96) in let rv10 = buf_u64(rres, 104) in
     let urs = ga_put64(wctx, 688, rip) + ga_put64(wctx, 696, rrev) + ga_put64(wctx, 704, rblk) + ga_put64(wctx, 712, rv10) in
-    let sfd = sys_openat(0 - 100, ga_path_kind(p, 4), 131649, 420) in
+    let sfd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 4), 131649, 420) in
     let ws = sfd < 0 ? 1 : (
       let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in let sl = buf_u64(wctx, 80) in
-      let wb = sl > 0 ? sys_write(sfd, sym_buf, sl) : 0 in let scl = sys_close(sfd) in
-      (wh + wb + scl) & 0
+      let wb = sl > 0 ? sys_write(sfd, sym_buf, sl) : 0 in let sfin = ga_stage_finish(sfd) in
+      (wh != 41 || (sl > 0 && wb != sl) || sfin != 0) ? 1 : 0
     ) in
     let gcs_p2 = mem + 133169152 in
     let cc_hit = (((buf_u64(gcs_p2, 320) == 1 && buf_u64(gcs_p2, 16) == 0) || buf_u64(gcs_p2, 360) == 1) && buf_u64(gcs_p2, 40) == 0 && buf_u64(wctx, 584) == 0) ? 1 : 0 in
@@ -2621,11 +2706,11 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
       let us = ga_cc_save(fc, buf_u64(fc, 448), buf_u64(fc, 432)) in
       fc + (us & 0)
     ) in
-    let cfd = sys_openat(0 - 100, ga_path_kind(p, 5), 131649, 420) in
+    let cfd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 5), 131649, 420) in
     let wc = cfd < 0 ? 1 : (
       let whc = sys_write(cfd, "# callee\tcaller_loc\tcaller_fn\n", 30) in let cl = buf_u64(fctx, 448) in
-      let wbc = cl > 0 ? sys_write(cfd, mem + 83886080, cl) : 0 in let ccl = sys_close(cfd) in
-      (whc + wbc + ccl) & 0
+      let wbc = cl > 0 ? sys_write(cfd, mem + 83886080, cl) : 0 in let cfin = ga_stage_finish(cfd) in
+      (whc != 30 || (cl > 0 && wbc != cl) || cfin != 0) ? 1 : 0
     ) in
     let usref = ga_scan_all_ref_files(fctx, rm_buf, rn) in let pufd = sys_openat(0 - 100, ga_path_kind(p, 6), 131072, 0) in
     let pulen = pufd >= 0 ? sys_read(pufd, mem + 43735552, 524000) : 0 in let pucl = pufd >= 0 ? sys_close(pufd) : 0 in
@@ -2639,7 +2724,15 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
       sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n  WHAT: One or more gs-atlas sync arena buffers overflowed.\n  WHY:  fail-closed overflow guard prevents silently truncated atlas indexes.\n  FIX:  Check mask bits or expand the corresponding arena buffer in gs_atlas.gs.\n", 220)
     ) : 0 in
     let cguard = ga_check_callers_guard(wctx, fctx, sc) in
-    let err = ws + wc + wu + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) + (ovf != 0 ? 1 : 0) + cguard in
+    let stage_err = ws + wc + wu + wsum + wdebt + wboot + (ovf != 0 ? 1 : 0) + cguard in
+    let sw_ok = stage_err == 0 ? 1 : 0 in
+    let r4 = ga_commit_or_abort(sw_ok, mem + 47710000 + (4 * 64), ga_path_kind(p, 4)) in
+    let r5 = ga_commit_or_abort(sw_ok, mem + 47710000 + (5 * 64), ga_path_kind(p, 5)) in
+    let r6 = ga_commit_or_abort(sw_ok, mem + 47710000 + (6 * 64), ga_path_kind(p, 6)) in
+    let r3 = ga_commit_or_abort(sw_ok, mem + 47710000 + (3 * 64), ga_path_kind(p, 3)) in
+    let r2 = ga_commit_or_abort(sw_ok, mem + 47710000 + (2 * 64), ga_path_kind(p, 2)) in
+    let r0 = ga_commit_or_abort(sw_ok, mem + 47710000 + (0 * 64), ga_path_kind(p, 0)) in
+    let err = stage_err + r4 + r5 + r6 + r3 + r2 + r0 + (dang > 0 ? 1 : 0) in
     let ufp = (is_gc == 0 && err == 0 && fp_ok == 1) ? ga_fp_save(mem, pcnt, wctx, fctx, uctx, dang) : 0 in
     let nr = no_reload == 1 ? 0 : ga_notify_gsd_reload(mem) in
     (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + uov_msg + ufp + nr) & 0)
@@ -2655,13 +2748,14 @@ effect(mmap, fs_rw) fn ga_check_callers_guard(wctx:int, fctx:int, sc:int) -> int
     1 + (m & 0)
   ) : 0;
 
-/// Write evolution/atlas-unused.tsv from gc_out_buf.
-effect(mmap, fs_ro, fs_rw) fn ga_write_unused_tsv(mem:int, p:int, uctx:int) -> int =
-  let ufd = sys_openat(0 - 100, ga_path_kind(p, 6), 131649, 420) in
+/// Stage evolution/atlas-unused.tsv.tmp from gc_out_buf.
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_unused_tsv(mem:int, p:int, uctx:int) -> int =
+  let ufd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 6), 131649, 420) in
   ufd < 0 ? 1 : (
     let whu = sys_write(ufd, "# path\tfirst_seen_unused_ts\trefs\tprotected\treason\n", 50) in let ul = buf_u64(uctx, 304) in
-    let wbu = ul > 0 ? sys_write(ufd, mem + 44259840, ul) : 0 in let ucl = sys_close(ufd) in
-    (whu + wbu + ucl) & 0
+    let wbu = ul > 0 ? sys_write(ufd, mem + 44259840, ul) : 0 in
+    let fin = ga_stage_finish(ufd) in
+    (whu != 50 || (ul > 0 && wbu != ul) || fin != 0) ? 1 : 0
   );
 
 /// Print final summary line for sync or --gc-unused.
@@ -3428,7 +3522,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
   );
 
 /// CLI entry point for gs-atlas.
-effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn main() -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(134217728) in let buf = mem + 4096 in
   let p = mem + 2048 in let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
