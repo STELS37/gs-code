@@ -816,7 +816,7 @@ fn run_pack_bridge_e2e_cli(st:int, argc:int) -> int =
   e11 + (_rm1 & 0);
 
 /// Run selftest (st) -> int.
-fn run_selftest(st:int) -> int =
+fn gr_run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
   let u0 = wr_b(wr_b(wr_b(b, 0, 65), 1, 66), 2, 67) in
@@ -1391,7 +1391,7 @@ fn main(argc_dummy:int) -> int =
     sys_exit(201)
   ) :
   w24_rob_is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
-    let rc = run_selftest(st) in
+    let rc = gr_run_selftest(st) in
     sys_exit(rc)
   ) :
   is_direct_exec_arg(cli_argv_ptr(1)) == 1 ? (
