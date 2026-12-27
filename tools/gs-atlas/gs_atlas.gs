@@ -243,7 +243,16 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
      buf_byte(p, 8) == 103 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 0) ? 15 :
     (c0 == 113 && c1 == 117 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 121 && buf_byte(p, 5) == 0) ? 16 :
     ((c0 == 110 && c1 == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ||
-     (c0 == 101 && c1 == 110 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0)) ? 17 : 18
+     (c0 == 101 && c1 == 110 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0)) ? 17 :
+    (c0 == 108 && c1 == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
+     buf_byte(p, 4) == 99 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 108 &&
+     buf_byte(p, 8) == 101 && buf_byte(p, 9) == 45 && buf_byte(p, 10) == 99 && buf_byte(p, 11) == 104 &&
+     buf_byte(p, 12) == 101 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 107 && buf_byte(p, 15) == 0) ? 18 :
+    (c0 == 108 && c1 == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
+     buf_byte(p, 4) == 99 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 108 &&
+     buf_byte(p, 8) == 101 && buf_byte(p, 9) == 45 && buf_byte(p, 10) == 115 && buf_byte(p, 11) == 101 &&
+     buf_byte(p, 12) == 108 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 116 && buf_byte(p, 15) == 101 &&
+     buf_byte(p, 16) == 115 && buf_byte(p, 17) == 116 && buf_byte(p, 18) == 0) ? 19 : 20
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -4277,7 +4286,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_edit_target(ac:int, mem:int) ->
   );
 
 
-// ============================================================================
+// =====================================================================
 // ATLAS-GRAPH-DEPENDENCY-AND-IMPACT-QUERY (gs-atlas impact|query <sym>)
 // ============================================================================
 
@@ -4720,6 +4729,293 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
       )
     )
   );
+
+// --- 9-state task lifecycle & receipt binding (Atlas Addendum §3, salt 140060) ---
+/// Scans one byte for NUL terminator when measuring CLI string length.
+effect(mmap) fn ga_lc_nul_step(pos:int, i:int, p:int) -> int =
+  pos >= 0 ? pos : (buf_byte(p, i) == 0 ? i : pos);
+
+/// Returns NUL-terminated string length capped at max_n.
+effect(mmap) fn ga_lc_len(p:int, max_n:int) -> int =
+  let r = iterate(ga_lc_nul_step, max_n, 0 - 1, p) in r < 0 ? max_n : r;
+
+/// Maps canonical Atlas 9-state name to integer ID 0..8, or -1 if unknown.
+effect(mmap) fn ga_lc_state_id(p:int, n:int) -> int =
+  (n == 7 && buf_byte(p, 0) == 99 && buf_byte(p, 1) == 108 && buf_byte(p, 2) == 97 &&
+   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 100) ? 0 :
+  (n == 8 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 118 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 1 :
+  (n == 9 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 120 && buf_byte(p, 2) == 101 &&
+   buf_byte(p, 3) == 99 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 105 &&
+   buf_byte(p, 7) == 110 && buf_byte(p, 8) == 103) ? 2 :
+  (n == 9 && buf_byte(p, 0) == 115 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 98 &&
+   buf_byte(p, 3) == 109 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 116 &&
+   buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100) ? 3 :
+  (n == 8 && buf_byte(p, 0) == 118 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 114 &&
+   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 4 :
+  (n == 8 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 5 :
+  (n == 12 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 &&
+   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 97 &&
+   buf_byte(p, 7) == 108 && buf_byte(p, 8) == 105 && buf_byte(p, 9) == 122 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 100) ? 6 :
+  (n == 9 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 116 &&
+   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 118 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 116 &&
+   buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100) ? 7 :
+  (n == 8 && buf_byte(p, 0) == 99 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 110 &&
+   buf_byte(p, 3) == 115 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 100) ? 8 :
+  (0 - 1);
+
+/// Returns required evidence bitmask for entering state id 0..8.
+fn ga_lc_req_mask(st:int) -> int =
+  st == 0 ? 1 :
+  st == 1 ? 3 :
+  st == 2 ? 7 :
+  st == 3 ? 15 :
+  st == 4 ? 31 :
+  st == 5 ? 63 :
+  st == 6 ? 127 :
+  st == 7 ? 255 :
+  st == 8 ? 511 : 0;
+
+/// Maps one evidence token slice to its bit flag; heartbeat/exit0 use non-promoting bits 512/1024.
+effect(mmap) fn ga_lc_tok_bit(p:int, n:int) -> int =
+  (n == 5 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 115 && buf_byte(p, 4) == 101) ? 1 :
+  (n == 3 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 107) ? 2 :
+  (n == 4 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 120 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 99) ? 4 :
+  (n == 6 && buf_byte(p, 0) == 115 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 109 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 116) ? 8 :
+  (n == 5 && buf_byte(p, 0) == 112 && buf_byte(p, 1) == 114 && buf_byte(p, 2) == 111 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 102) ? 16 :
+  (n == 6 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116) ? 32 :
+  (n == 3 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116) ? 64 :
+  (n == 3 && buf_byte(p, 0) == 97 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 116) ? 128 :
+  (n == 3 && buf_byte(p, 0) == 111 && buf_byte(p, 1) == 98 && buf_byte(p, 2) == 115) ? 256 :
+  (n == 9 && buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 116) ? 512 :
+  (n == 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 120 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 48) ? 1024 : 0;
+
+/// Iteration step splitting comma-separated evidence tokens into a bitmask.
+effect(mmap) fn ga_lc_ev_step(st:int, i:int, src:int) -> int =
+  let tot = buf_u64(st, 0) in
+  let start = buf_u64(st, 8) in
+  let mask = buf_u64(st, 16) in
+  let is_end = i == tot ? 1 : (buf_byte(src, i) == 44 ? 1 : 0) in
+  is_end == 0 ? st : (
+    let tlen = i - start in
+    let bit = tlen > 0 ? ga_lc_tok_bit(src + start, tlen) : 0 in
+    let u = ga_put64(st, 8, i + 1) + ga_put64(st, 16, mask | bit) in
+    st + (u & 0)
+  );
+
+/// Parses comma-separated evidence string into a bitmask.
+effect(mmap) fn ga_lc_parse_ev(p:int, n:int, st:int) -> int =
+  let u = ga_put64(st, 0, n) + ga_put64(st, 8, 0) + ga_put64(st, 16, 0) in
+  let r = iterate(ga_lc_ev_step, n + 1, st + (u & 0), p) in
+  buf_u64(r, 16);
+
+/// Returns 1 when a receipt binding field is present and not a placeholder.
+effect(mmap) fn ga_lc_present(p:int, n:int, min_len:int) -> int =
+  n < min_len ? 0 :
+  (n == 1 && buf_byte(p, 0) == 45) ? 0 :
+  (n == 4 && buf_byte(p, 0) == 110 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 101) ? 0 :
+  (n == 3 && buf_byte(p, 0) == 84 && buf_byte(p, 1) == 66 && buf_byte(p, 2) == 68) ? 0 : 1;
+
+/// Mixes one byte slice into rolling FNV-1a receipt binding digest.
+effect(mmap) fn ga_lc_mix_step(h:int, i:int, p:int) -> int =
+  (h ^ buf_byte(p, i)) * 1099511628211;
+
+/// Mixes delimiter byte 0x09 and slice bytes into digest h.
+effect(mmap) fn ga_lc_mix_field(h:int, p:int, n:int) -> int =
+  let h0 = (h ^ 9) * 1099511628211 in
+  n <= 0 ? h0 : iterate(ga_lc_mix_step, n, h0, p);
+
+/// Computes deterministic 64-bit receipt digest bound to state, source, compiler, proofs, artifact, obs, and idem key.
+effect(mmap) fn ga_lc_digest(ctx:int, to_s:int) -> int =
+  let h0 = ((1469598103934665603 ^ 140060) * 1099511628211) ^ to_s in
+  let h1 = ga_lc_mix_field(h0, buf_u64(ctx, 0), buf_u64(ctx, 8)) in
+  let h2 = ga_lc_mix_field(h1, buf_u64(ctx, 16), buf_u64(ctx, 24)) in
+  let h3 = ga_lc_mix_field(h2, buf_u64(ctx, 32), buf_u64(ctx, 40)) in
+  let h4 = ga_lc_mix_field(h3, buf_u64(ctx, 48), buf_u64(ctx, 56)) in
+  let h5 = ga_lc_mix_field(h4, buf_u64(ctx, 64), buf_u64(ctx, 72)) in
+  ga_lc_mix_field(h5, buf_u64(ctx, 80), buf_u64(ctx, 88));
+
+/// Evaluates one 9-state lifecycle transition and receipt binding.
+/// Returns: 0=OK, 100=IDEMPOTENT_NOOP, 1..12=reject code.
+effect(mmap) fn ga_lc_eval(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int =
+  (from_s < 0 || from_s > 8 || to_s < 0 || to_s > 8) ? 1 :
+  from_s == to_s ? (
+    let ik_p = buf_u64(ctx, 80) in let ik_n = buf_u64(ctx, 88) in
+    let pi_p = buf_u64(ctx, 96) in let pi_n = buf_u64(ctx, 104) in
+    let pd_p = buf_u64(ctx, 112) in let pd_n = buf_u64(ctx, 120) in
+    ga_lc_present(ik_p, ik_n, 1) == 0 ? 12 :
+    ga_lc_present(pi_p, pi_n, 1) == 0 ? 11 :
+    ga_z_eq(ik_p, ik_n, pi_p, pi_n, sc) == 0 ? 11 : (
+      let h = ga_lc_digest(ctx, to_s) in
+      let lp = sc + 64 in let u0 = ga_put64(lp, 0, 0) in
+      let u1 = ga_eh_app_hex16(sc + 128, lp, 32, h) in
+      (pd_n == 16 && ga_z_eq(pd_p, pd_n, sc + 128, 16, sc + 192) == 1) ? (100 + ((u0 + u1) & 0)) : (11 + ((u0 + u1) & 0))
+    )
+  ) :
+  to_s > from_s + 1 ? 2 :
+  to_s < from_s ? 3 : (
+    let req = ga_lc_req_mask(to_s) in
+    let ev_ok = (ev & req) == req ? 1 : 0 in
+    ev_ok == 0 ? (
+      (to_s >= 3 && (ev & 1536) != 0 && (ev & (1 << to_s)) == 0) ? 4 : 5
+    ) :
+    (to_s >= 3 && ga_lc_present(buf_u64(ctx, 0), buf_u64(ctx, 8), 7) == 0) ? 6 :
+    (to_s >= 3 && ga_lc_present(buf_u64(ctx, 16), buf_u64(ctx, 24), 1) == 0) ? 7 :
+    (to_s >= 3 && ga_lc_present(buf_u64(ctx, 48), buf_u64(ctx, 56), 8) == 0) ? 8 :
+    (to_s >= 4 && ga_lc_present(buf_u64(ctx, 32), buf_u64(ctx, 40), 1) == 0) ? 9 :
+    (to_s >= 8 && ga_lc_present(buf_u64(ctx, 64), buf_u64(ctx, 72), 1) == 0) ? 10 : (
+      let pd_p = buf_u64(ctx, 112) in let pd_n = buf_u64(ctx, 120) in
+      let pi_n = buf_u64(ctx, 104) in
+      (pi_n == 0 && ga_lc_present(pd_p, pd_n, 1) == 1) ? (
+        let h = ga_lc_digest(ctx, to_s) in
+        let lp = sc + 64 in let u0 = ga_put64(lp, 0, 0) in
+        let u1 = ga_eh_app_hex16(sc + 128, lp, 32, h) in
+        (pd_n == 16 && ga_z_eq(pd_p, pd_n, sc + 128, 16, sc + 192) == 1) ? (0 + ((u0 + u1) & 0)) : (13 + ((u0 + u1) & 0))
+      ) : 0
+    )
+  );
+
+/// Writes ASCII verdict for ga_lc_eval code to stdout buffer.
+effect(mmap, write) fn ga_lc_print_result(code:int, digest:int, mem:int) -> int =
+  let ob = mem + 16384 in let lp = mem + 20480 in let tmp = mem + 20544 in
+  let u0 = ga_put64(lp, 0, 0) +
+           ga_append_b(ob, lp, 512, 76) + ga_append_b(ob, lp, 512, 73) + ga_append_b(ob, lp, 512, 70) + ga_append_b(ob, lp, 512, 69) +
+           ga_append_b(ob, lp, 512, 67) + ga_append_b(ob, lp, 512, 89) + ga_append_b(ob, lp, 512, 67) + ga_append_b(ob, lp, 512, 76) +
+           ga_append_b(ob, lp, 512, 69) + ga_append_b(ob, lp, 512, 61) +
+           (code == 0 ? ga_append_b(ob, lp, 512, 79) + ga_append_b(ob, lp, 512, 75) :
+            code == 100 ? ga_append_b(ob, lp, 512, 73) + ga_append_b(ob, lp, 512, 68) + ga_append_b(ob, lp, 512, 69) + ga_append_b(ob, lp, 512, 77) + ga_append_b(ob, lp, 512, 80) + ga_append_b(ob, lp, 512, 79) + ga_append_b(ob, lp, 512, 84) + ga_append_b(ob, lp, 512, 69) + ga_append_b(ob, lp, 512, 78) + ga_append_b(ob, lp, 512, 84) + ga_append_b(ob, lp, 512, 95) + ga_append_b(ob, lp, 512, 78) + ga_append_b(ob, lp, 512, 79) + ga_append_b(ob, lp, 512, 79) + ga_append_b(ob, lp, 512, 80) :
+            ga_append_b(ob, lp, 512, 82) + ga_append_b(ob, lp, 512, 69) + ga_append_b(ob, lp, 512, 74) + ga_append_b(ob, lp, 512, 69) + ga_append_b(ob, lp, 512, 67) + ga_append_b(ob, lp, 512, 84)) +
+           ga_append_b(ob, lp, 512, 32) + ga_append_b(ob, lp, 512, 99) + ga_append_b(ob, lp, 512, 111) + ga_append_b(ob, lp, 512, 100) + ga_append_b(ob, lp, 512, 101) + ga_append_b(ob, lp, 512, 61) +
+           ga_rm_app_u(ob, lp, 512, code, tmp) +
+           ga_append_b(ob, lp, 512, 32) + ga_append_b(ob, lp, 512, 100) + ga_append_b(ob, lp, 512, 105) + ga_append_b(ob, lp, 512, 103) + ga_append_b(ob, lp, 512, 101) + ga_append_b(ob, lp, 512, 115) + ga_append_b(ob, lp, 512, 116) + ga_append_b(ob, lp, 512, 61) +
+           ga_eh_app_hex16(ob, lp, 512, digest) +
+           ga_append_b(ob, lp, 512, 32) + ga_append_b(ob, lp, 512, 97) + ga_append_b(ob, lp, 512, 112) + ga_append_b(ob, lp, 512, 112) + ga_append_b(ob, lp, 512, 108) + ga_append_b(ob, lp, 512, 105) + ga_append_b(ob, lp, 512, 101) + ga_append_b(ob, lp, 512, 100) + ga_append_b(ob, lp, 512, 61) +
+           ga_append_b(ob, lp, 512, code == 0 ? 49 : 48) +
+           ga_append_b(ob, lp, 512, 10) in
+  let w = sys_write(1, ob, buf_u64(lp, 0)) in
+  ((code == 0 || code == 100) ? 0 : 1) + ((u0 + w) & 0);
+
+/// CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_key> [prev_idem] [prev_digest]
+effect(mmap, write) fn ga_do_lifecycle_check(ac:int, mem:int) -> int =
+  ac < 11 ? (let w = sys_write(2, "usage: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_key> [prev_idem] [prev_digest]\n", 159) in 2 + (w & 0)) : (
+    let fp = cli_argv_ptr(2) in let fl = ga_lc_len(fp, 64) in
+    let tp = cli_argv_ptr(3) in let tl = ga_lc_len(tp, 64) in
+    let ep = cli_argv_ptr(4) in let el = ga_lc_len(ep, 256) in
+    let ctx = mem + 8192 in let sc = mem + 9216 in let evst = mem + 9984 in
+    let srp = cli_argv_ptr(5) in let cgp = cli_argv_ptr(6) in
+    let prp = cli_argv_ptr(7) in let arp = cli_argv_ptr(8) in
+    let obp = cli_argv_ptr(9) in let ikp = cli_argv_ptr(10) in
+    let pip = ac >= 12 ? cli_argv_ptr(11) : 0 in
+    let pdp = ac >= 13 ? cli_argv_ptr(12) : 0 in
+    let u = ga_put64(ctx, 0, srp) + ga_put64(ctx, 8, ga_lc_len(srp, 128)) +
+            ga_put64(ctx, 16, cgp) + ga_put64(ctx, 24, ga_lc_len(cgp, 128)) +
+            ga_put64(ctx, 32, prp) + ga_put64(ctx, 40, ga_lc_len(prp, 256)) +
+            ga_put64(ctx, 48, arp) + ga_put64(ctx, 56, ga_lc_len(arp, 128)) +
+            ga_put64(ctx, 64, obp) + ga_put64(ctx, 72, ga_lc_len(obp, 256)) +
+            ga_put64(ctx, 80, ikp) + ga_put64(ctx, 88, ga_lc_len(ikp, 128)) +
+            ga_put64(ctx, 96, pip) + ga_put64(ctx, 104, ac >= 12 ? ga_lc_len(pip, 128) : 0) +
+            ga_put64(ctx, 112, pdp) + ga_put64(ctx, 120, ac >= 13 ? ga_lc_len(pdp, 64) : 0) in
+    let from_s = ga_lc_state_id(fp, fl) in
+    let to_s = ga_lc_state_id(tp, tl) in
+    let ev = ga_lc_parse_ev(ep, el, evst) in
+    let code = ga_lc_eval(from_s, to_s, ev, ctx + (u & 0), sc) in
+    let dig = (from_s >= 0 && to_s >= 0) ? ga_lc_digest(ctx, to_s) : 0 in
+    ga_lc_print_result(code, dig, mem)
+  );
+
+/// Writes N-byte ASCII fixture string directly into buf at offset off using fixed seed pattern.
+effect(mmap) fn ga_lc_fill_fx(ctx:int, fx:int) -> int =
+  let u0 = ga_sb(fx, 0, 51) + ga_sb(fx, 1, 53) + ga_sb(fx, 2, 49) + ga_sb(fx, 3, 57) + ga_sb(fx, 4, 49) + ga_sb(fx, 5, 102) + ga_sb(fx, 6, 48) + ga_sb(fx, 7, 99) + // "35191f0c"
+           ga_sb(fx, 16, 103) + ga_sb(fx, 17, 101) + ga_sb(fx, 18, 110) + ga_sb(fx, 19, 52) + // "gen4"
+           ga_sb(fx, 32, 100) + ga_sb(fx, 33, 101) + ga_sb(fx, 34, 116) + ga_sb(fx, 35, 50) + // "det2"
+           ga_sb(fx, 48, 97) + ga_sb(fx, 49, 98) + ga_sb(fx, 50, 99) + ga_sb(fx, 51, 100) + ga_sb(fx, 52, 49) + ga_sb(fx, 53, 50) + ga_sb(fx, 54, 51) + ga_sb(fx, 55, 52) + // "abcd1234"
+           ga_sb(fx, 64, 111) + ga_sb(fx, 65, 98) + ga_sb(fx, 66, 115) + ga_sb(fx, 67, 49) + // "obs1"
+           ga_sb(fx, 80, 105) + ga_sb(fx, 81, 100) + ga_sb(fx, 82, 101) + ga_sb(fx, 83, 109) + ga_sb(fx, 84, 49) + // "idem1"
+           ga_sb(fx, 96, 105) + ga_sb(fx, 97, 100) + ga_sb(fx, 98, 101) + ga_sb(fx, 99, 109) + ga_sb(fx, 100, 50) + // "idem2"
+           ga_sb(fx, 112, 45) in // "-"
+  let u1 = ga_put64(ctx, 0, fx) + ga_put64(ctx, 8, 8) +
+           ga_put64(ctx, 16, fx + 16) + ga_put64(ctx, 24, 4) +
+           ga_put64(ctx, 32, fx + 32) + ga_put64(ctx, 40, 4) +
+           ga_put64(ctx, 48, fx + 48) + ga_put64(ctx, 56, 8) +
+           ga_put64(ctx, 64, fx + 64) + ga_put64(ctx, 72, 4) +
+           ga_put64(ctx, 80, fx + 80) + ga_put64(ctx, 88, 5) +
+           ga_put64(ctx, 96, 0) + ga_put64(ctx, 104, 0) +
+           ga_put64(ctx, 112, 0) + ga_put64(ctx, 120, 0) in
+  (u0 + u1) & 0;
+
+/// Built-in positive, idempotency, and negative transition matrix self-test for gs-atlas lifecycle.
+effect(mmap, write) fn ga_do_lifecycle_selftest(mem:int) -> int =
+  let ctx = mem + 8192 in let fx = mem + 8704 in let sc = mem + 9216 in
+  let uf = ga_lc_fill_fx(ctx, fx) in
+  let pos =
+    (ga_lc_eval(0, 1, 3, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(1, 2, 7, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(2, 3, 15, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(3, 4, 31, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(4, 5, 63, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(5, 6, 127, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(6, 7, 255, ctx, sc) == 0 ? 1 : 0) +
+    (ga_lc_eval(7, 8, 511, ctx, sc) == 0 ? 1 : 0) + (uf & 0) in
+  // Compute real hex16 digests for states 4, 7, 8 for idempotency checks
+  let d4 = ga_lc_digest(ctx, 4) in let lp = sc + 512 in
+  let ud4 = ga_put64(lp, 0, 0) + ga_eh_app_hex16(fx + 128, lp, 32, d4) in
+  let d7 = ga_lc_digest(ctx, 7) in
+  let ud7 = ga_put64(lp, 0, 0) + ga_eh_app_hex16(fx + 160, lp, 32, d7) in
+  let d8 = ga_lc_digest(ctx, 8) in
+  let ud8 = ga_put64(lp, 0, 0) + ga_eh_app_hex16(fx + 192, lp, 32, d8) in
+  let uid = ga_put64(ctx, 96, fx + 80) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 120, 16) in
+  let id1 = ga_lc_eval(4, 4, 31, ctx + (ga_put64(ctx, 112, fx + 128) & 0), sc) in
+  let id2 = ga_lc_eval(7, 7, 255, ctx + (ga_put64(ctx, 112, fx + 160) & 0), sc) in
+  let id3 = ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 112, fx + 192) & 0), sc) in
+  let idem = (id1 == 100 ? 1 : 0) + (id2 == 100 ? 1 : 0) + (id3 == 100 ? 1 : 0) + ((ud4 + ud7 + ud8 + uid) & 0) in
+  // Negative tests: bad state, skips, regressions, heartbeat/exit0-only, missing bindings, idem conflict
+  let ur = ga_put64(ctx, 96, 0) + ga_put64(ctx, 104, 0) + ga_put64(ctx, 112, 0) + ga_put64(ctx, 120, 0) in
+  let n_bad_state = (ga_lc_eval(0 - 1, 0, 1, ctx, sc) == 1 ? 1 : 0) + (ga_lc_eval(0, 9, 511, ctx, sc) == 1 ? 1 : 0) in
+  let n_skip =
+    (ga_lc_eval(0, 2, 7, ctx, sc) == 2 ? 1 : 0) +
+    (ga_lc_eval(2, 5, 63, ctx, sc) == 2 ? 1 : 0) +
+    (ga_lc_eval(2, 8, 511, ctx, sc) == 2 ? 1 : 0) +
+    (ga_lc_eval(3, 6, 127, ctx, sc) == 2 ? 1 : 0) +
+    (ga_lc_eval(4, 8, 511, ctx, sc) == 2 ? 1 : 0) +
+    (ga_lc_eval(6, 8, 511, ctx, sc) == 2 ? 1 : 0) in
+  let n_reg =
+    (ga_lc_eval(8, 7, 255, ctx, sc) == 3 ? 1 : 0) +
+    (ga_lc_eval(5, 2, 7, ctx, sc) == 3 ? 1 : 0) +
+    (ga_lc_eval(3, 0, 1, ctx, sc) == 3 ? 1 : 0) in
+  let n_hb =
+    (ga_lc_eval(2, 3, 512, ctx, sc) == 4 ? 1 : 0) +
+    (ga_lc_eval(3, 4, 1024, ctx, sc) == 4 ? 1 : 0) +
+    (ga_lc_eval(4, 5, 1536, ctx, sc) == 4 ? 1 : 0) +
+    (ga_lc_eval(7, 8, 512 | 255, ctx, sc) == 4 ? 1 : 0) in
+  let n_bind =
+    (ga_lc_eval(2, 3, 15, ctx + (ga_put64(ctx, 0, fx + 112) + ga_put64(ctx, 8, 1) & 0), sc) == 6 ? 1 : 0) +
+    (ga_lc_eval(2, 3, 15, ctx + (ga_put64(ctx, 0, fx) + ga_put64(ctx, 8, 8) + ga_put64(ctx, 16, fx + 112) + ga_put64(ctx, 24, 1) & 0), sc) == 7 ? 1 : 0) +
+    (ga_lc_eval(2, 3, 15, ctx + (ga_put64(ctx, 16, fx + 16) + ga_put64(ctx, 24, 4) + ga_put64(ctx, 48, fx + 112) + ga_put64(ctx, 56, 1) & 0), sc) == 8 ? 1 : 0) +
+    (ga_lc_eval(3, 4, 31, ctx + (ga_put64(ctx, 48, fx + 48) + ga_put64(ctx, 56, 8) + ga_put64(ctx, 32, fx + 112) + ga_put64(ctx, 40, 1) & 0), sc) == 9 ? 1 : 0) +
+    (ga_lc_eval(7, 8, 511, ctx + (ga_put64(ctx, 32, fx + 32) + ga_put64(ctx, 40, 4) + ga_put64(ctx, 64, fx + 112) + ga_put64(ctx, 72, 1) & 0), sc) == 10 ? 1 : 0) in
+  let n_idem_bad =
+    (ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 64, fx + 64) + ga_put64(ctx, 72, 4) + ga_put64(ctx, 96, fx + 80) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 128) + ga_put64(ctx, 120, 16) & 0), sc) == 11 ? 1 : 0) +
+    (ga_lc_eval(8, 8, 511, ctx + (ga_put64(ctx, 96, fx + 96) + ga_put64(ctx, 104, 5) + ga_put64(ctx, 112, fx + 192) + ga_put64(ctx, 120, 16) & 0), sc) == 11 ? 1 : 0) in
+  let neg = n_bad_state + n_skip + n_reg + n_hb + n_bind + n_idem_bad + (ur & 0) in
+  let ok = (pos == 8 && idem == 3 && neg == 22) ? 1 : 0 in
+  let ob = mem + 16384 in let lp2 = mem + 20480 in let tmp = mem + 20544 in
+  let w0 = sys_write(1, "ATLAS_LIFECYCLE_SELFTEST=", 25) in
+  let w1 = ok == 1 ? sys_write(1, "PASS", 4) : sys_write(1, "FAIL", 4) in
+  let uout = ga_put64(lp2, 0, 0) +
+             ga_append_b(ob, lp2, 512, 32) + ga_append_b(ob, lp2, 512, 112) + ga_append_b(ob, lp2, 512, 111) + ga_append_b(ob, lp2, 512, 115) + ga_append_b(ob, lp2, 512, 61) +
+             ga_rm_app_u(ob, lp2, 512, pos, tmp) +
+             ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 56) + ga_append_b(ob, lp2, 512, 32) +
+             ga_append_b(ob, lp2, 512, 105) + ga_append_b(ob, lp2, 512, 100) + ga_append_b(ob, lp2, 512, 101) + ga_append_b(ob, lp2, 512, 109) + ga_append_b(ob, lp2, 512, 61) +
+             ga_rm_app_u(ob, lp2, 512, idem, tmp) +
+             ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 51) + ga_append_b(ob, lp2, 512, 32) +
+             ga_append_b(ob, lp2, 512, 110) + ga_append_b(ob, lp2, 512, 101) + ga_append_b(ob, lp2, 512, 103) + ga_append_b(ob, lp2, 512, 61) +
+             ga_rm_app_u(ob, lp2, 512, neg, tmp) +
+             ga_append_b(ob, lp2, 512, 47) + ga_append_b(ob, lp2, 512, 50) + ga_append_b(ob, lp2, 512, 50) + ga_append_b(ob, lp2, 512, 32) +
+             ga_append_b(ob, lp2, 512, 115) + ga_append_b(ob, lp2, 512, 97) + ga_append_b(ob, lp2, 512, 108) + ga_append_b(ob, lp2, 512, 116) + ga_append_b(ob, lp2, 512, 61) +
+             ga_append_b(ob, lp2, 512, 49) + ga_append_b(ob, lp2, 512, 52) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 54) + ga_append_b(ob, lp2, 512, 48) + ga_append_b(ob, lp2, 512, 10) in
+  let w = sys_write(1, ob, buf_u64(lp2, 0)) + ((w0 + w1) & 0) in
+  (ok == 1 ? 0 : 1) + ((uout + w) & 0);
 
 
 // --- Project-entry task dispatch (`gs-atlas next <project> [identity]`) ---
@@ -5189,5 +5485,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     cmd == 15 ? ga_do_edit_target(ac, mem) :
     cmd == 16 ? ga_do_query(ac, mem) :
     cmd == 17 ? ga_do_next(ac, mem) :
-    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|callers <fn>|impact <fn>|contract <fn>|edit-target <path>|query <fn>|next <project> [id]|check|--gc-unused|--check-orphan <path.gs>|--roadmap-convergence-guard|exec-hash <path.gs>}\n", 246) in 2 + (w & 0)) in
+    cmd == 18 ? ga_do_lifecycle_check(ac, mem) :
+    cmd == 19 ? ga_do_lifecycle_selftest(mem) :
+    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|callers <fn>|impact <fn>|contract <fn>|edit-target <path>|query <fn>|next <project> [id]|lifecycle-check ...|lifecycle-selftest|check|--gc-unused|--check-orphan <path.gs>|--roadmap-convergence-guard|exec-hash <path.gs>}\n", 284) in 2 + (w & 0)) in
   sys_exit(rc);

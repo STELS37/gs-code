@@ -247,6 +247,287 @@ fn oracle_verify_all() -> int =
    oracle_inv_neg_ok() == 4 &&
    oracle_reuse_neg_ok() == 5) ? 1 : 0;
 
+
+// === P2 Direction B: Real-source effect/Atlas extraction (salt block 140340..140359) ===
+/// gs_impact: extract salt base () -> int.
+fn extract_salt_base() -> int = 140340;
+/// gs_impact: extract salt count () -> int.
+fn extract_salt_count() -> int = 20;
+
+/// gs_impact: is check source (p) -> int.
+fn is_check_source(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 &&
+  ub(p, 3) == 104 && ub(p, 4) == 101 && ub(p, 5) == 99 &&
+  ub(p, 6) == 107 && ub(p, 7) == 45 && ub(p, 8) == 115 ? 1 : 0;
+
+/// gs_impact: eff tok read (buf, p, l) -> int.
+fn eff_tok_read(buf:int, p:int, l:int) -> int =
+  (l == 4 && ub(buf, p) == 114 && ub(buf, p+1) == 101 && ub(buf, p+2) == 97 && ub(buf, p+3) == 100) ? 1 :
+  (l == 4 && ub(buf, p) == 115 && ub(buf, p+1) == 116 && ub(buf, p+2) == 97 && ub(buf, p+3) == 116) ? 1 :
+  (l == 5 && ub(buf, p) == 102 && ub(buf, p+1) == 115 && ub(buf, p+2) == 95 && ub(buf, p+3) == 114 && ub(buf, p+4) == 111) ? 1 :
+  (l == 5 && ub(buf, p) == 102 && ub(buf, p+1) == 115 && ub(buf, p+2) == 116 && ub(buf, p+3) == 97 && ub(buf, p+4) == 116) ? 1 :
+  (l == 5 && ub(buf, p) == 108 && ub(buf, p+1) == 115 && ub(buf, p+2) == 116 && ub(buf, p+3) == 97 && ub(buf, p+4) == 116) ? 1 :
+  (l == 5 && ub(buf, p) == 112 && ub(buf, p+1) == 114 && ub(buf, p+2) == 101 && ub(buf, p+3) == 97 && ub(buf, p+4) == 100) ? 1 :
+  (l == 6 && ub(buf, p) == 111 && ub(buf, p+1) == 112 && ub(buf, p+2) == 101 && ub(buf, p+3) == 110 && ub(buf, p+4) == 97 && ub(buf, p+5) == 116) ? 1 :
+  (l >= 8 && ub(buf, p) == 103 && ub(buf, p+1) == 101 && ub(buf, p+2) == 116 && ub(buf, p+3) == 100 && ub(buf, p+4) == 101) ? 1 : 0;
+
+/// gs_impact: eff tok write (buf, p, l) -> int.
+fn eff_tok_write(buf:int, p:int, l:int) -> int =
+  (l == 5 && ub(buf, p) == 119 && ub(buf, p+1) == 114 && ub(buf, p+2) == 105 && ub(buf, p+3) == 116 && ub(buf, p+4) == 101) ? 2 :
+  (l == 5 && ub(buf, p) == 102 && ub(buf, p+1) == 115 && ub(buf, p+2) == 95 && ub(buf, p+3) == 114 && ub(buf, p+4) == 119) ? 2 :
+  (l == 5 && ub(buf, p) == 102 && ub(buf, p+1) == 115 && ub(buf, p+2) == 121 && ub(buf, p+3) == 110 && ub(buf, p+4) == 99) ? 2 :
+  (l == 6 && ub(buf, p) == 114 && ub(buf, p+1) == 101 && ub(buf, p+2) == 110 && ub(buf, p+3) == 97 && ub(buf, p+4) == 109 && ub(buf, p+5) == 101) ? 2 :
+  (l == 6 && ub(buf, p) == 112 && ub(buf, p+1) == 119 && ub(buf, p+2) == 114 && ub(buf, p+3) == 105 && ub(buf, p+4) == 116 && ub(buf, p+5) == 101) ? 2 :
+  (l == 6 && ub(buf, p) == 102 && ub(buf, p+1) == 99 && ub(buf, p+2) == 104 && ub(buf, p+3) == 109 && ub(buf, p+4) == 111 && ub(buf, p+5) == 100) ? 2 :
+  (l == 7 && ub(buf, p) == 109 && ub(buf, p+1) == 107 && ub(buf, p+2) == 100 && ub(buf, p+3) == 105 && ub(buf, p+4) == 114 && ub(buf, p+5) == 97 && ub(buf, p+6) == 116) ? 2 :
+  (l == 8 && ub(buf, p) == 117 && ub(buf, p+1) == 110 && ub(buf, p+2) == 108 && ub(buf, p+3) == 105 && ub(buf, p+4) == 110 && ub(buf, p+5) == 107 && ub(buf, p+6) == 97 && ub(buf, p+7) == 116) ? 2 : 0;
+
+/// gs_impact: eff tok net (buf, p, l) -> int.
+fn eff_tok_net(buf:int, p:int, l:int) -> int =
+  (l == 3 && ub(buf, p) == 110 && ub(buf, p+1) == 101 && ub(buf, p+2) == 116) ? 4 :
+  (l >= 4 && ub(buf, p) == 110 && ub(buf, p+1) == 101 && ub(buf, p+2) == 116 && ub(buf, p+3) == 95) ? 4 :
+  (l == 4 && ub(buf, p) == 98 && ub(buf, p+1) == 105 && ub(buf, p+2) == 110 && ub(buf, p+3) == 100) ? 4 :
+  (l == 6 && ub(buf, p) == 115 && ub(buf, p+1) == 111 && ub(buf, p+2) == 99 && ub(buf, p+3) == 107 && ub(buf, p+4) == 101 && ub(buf, p+5) == 116) ? 4 :
+  (l == 6 && ub(buf, p) == 108 && ub(buf, p+1) == 105 && ub(buf, p+2) == 115 && ub(buf, p+3) == 116 && ub(buf, p+4) == 101 && ub(buf, p+5) == 110) ? 4 :
+  (l == 6 && ub(buf, p) == 97 && ub(buf, p+1) == 99 && ub(buf, p+2) == 99 && ub(buf, p+3) == 101 && ub(buf, p+4) == 112 && ub(buf, p+5) == 116) ? 4 :
+  (l == 6 && ub(buf, p) == 115 && ub(buf, p+1) == 101 && ub(buf, p+2) == 110 && ub(buf, p+3) == 100 && ub(buf, p+4) == 116 && ub(buf, p+5) == 111) ? 4 :
+  (l == 7 && ub(buf, p) == 99 && ub(buf, p+1) == 111 && ub(buf, p+2) == 110 && ub(buf, p+3) == 110 && ub(buf, p+4) == 101 && ub(buf, p+5) == 99 && ub(buf, p+6) == 116) ? 4 :
+  (l == 8 && ub(buf, p) == 114 && ub(buf, p+1) == 101 && ub(buf, p+2) == 99 && ub(buf, p+3) == 118 && ub(buf, p+4) == 102 && ub(buf, p+5) == 114 && ub(buf, p+6) == 111 && ub(buf, p+7) == 109) ? 4 : 0;
+
+/// gs_impact: eff tok exec (buf, p, l) -> int.
+fn eff_tok_exec(buf:int, p:int, l:int) -> int =
+  (l == 4 && ub(buf, p) == 112 && ub(buf, p+1) == 114 && ub(buf, p+2) == 111 && ub(buf, p+3) == 99) ? 8 :
+  (l == 4 && ub(buf, p) == 102 && ub(buf, p+1) == 111 && ub(buf, p+2) == 114 && ub(buf, p+3) == 107) ? 8 :
+  (l == 4 && ub(buf, p) == 107 && ub(buf, p+1) == 105 && ub(buf, p+2) == 108 && ub(buf, p+3) == 108) ? 8 :
+  (l == 4 && ub(buf, p) == 101 && ub(buf, p+1) == 120 && ub(buf, p+2) == 101 && ub(buf, p+3) == 99) ? 8 :
+  (l == 5 && ub(buf, p) == 99 && ub(buf, p+1) == 108 && ub(buf, p+2) == 111 && ub(buf, p+3) == 110 && ub(buf, p+4) == 101) ? 8 :
+  (l == 5 && ub(buf, p) == 119 && ub(buf, p+1) == 97 && ub(buf, p+2) == 105 && ub(buf, p+3) == 116 && ub(buf, p+4) == 52) ? 8 :
+  (l == 6 && ub(buf, p) == 101 && ub(buf, p+1) == 120 && ub(buf, p+2) == 101 && ub(buf, p+3) == 99 && ub(buf, p+4) == 118 && ub(buf, p+5) == 101) ? 8 : 0;
+
+/// gs_impact: eff tok mmap (buf, p, l) -> int.
+fn eff_tok_mmap(buf:int, p:int, l:int) -> int =
+  (l == 3 && ub(buf, p) == 109 && ub(buf, p+1) == 101 && ub(buf, p+2) == 109) ? 16 :
+  (l >= 4 && ub(buf, p) == 109 && ub(buf, p+1) == 109 && ub(buf, p+2) == 97 && ub(buf, p+3) == 112) ? 16 :
+  (l == 6 && ub(buf, p) == 109 && ub(buf, p+1) == 117 && ub(buf, p+2) == 110 && ub(buf, p+3) == 109 && ub(buf, p+4) == 97 && ub(buf, p+5) == 112) ? 16 :
+  (l == 8 && ub(buf, p) == 109 && ub(buf, p+1) == 112 && ub(buf, p+2) == 114 && ub(buf, p+3) == 111 && ub(buf, p+4) == 116 && ub(buf, p+5) == 101 && ub(buf, p+6) == 99 && ub(buf, p+7) == 116) ? 16 : 0;
+
+/// gs_impact: eff tok bit (buf, p, l) -> int.
+fn eff_tok_bit(buf:int, p:int, l:int) -> int =
+  eff_tok_read(buf, p, l) | eff_tok_write(buf, p, l) | eff_tok_net(buf, p, l) | eff_tok_exec(buf, p, l) | eff_tok_mmap(buf, p, l);
+
+/// gs_impact: tok end step (acc, i, st) -> int.
+fn tok_end_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let buf = sget(st, 45) in
+  let pos = sget(st, 46) + i in
+  let n = sget(st, 47) in
+  (pos >= n || is_ident(ub(buf, pos)) == 0) ? (0 - i - 1) : (i + 1);
+
+/// gs_impact: ident len at (st, buf, pos, n) -> int.
+fn ident_len_at(st:int, buf:int, pos:int, n:int) -> int =
+  let s0 = sset(sset(sset(st, 45, buf), 46, pos), 47, n) in
+  let r = iterate(tok_end_step, 40, 0, s0) in
+  r < 0 ? (0 - r - 1) : r;
+
+/// gs_impact: is effect kw (buf, i, n) -> int.
+fn is_effect_kw(buf:int, i:int, n:int) -> int =
+  (i + 7 <= n &&
+   ub(buf, i) == 101 && ub(buf, i+1) == 102 && ub(buf, i+2) == 102 &&
+   ub(buf, i+3) == 101 && ub(buf, i+4) == 99 && ub(buf, i+5) == 116 &&
+   ub(buf, i+6) == 40) ? 1 : 0;
+
+/// gs_impact: scan eff list step (acc, i, st) -> int.
+// acc: 0=ready, 1=in_ident, <0=done
+fn scan_eff_list_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let buf = sget(st, 45) in
+  let pos = sget(st, 46) + i in
+  let n = sget(st, 47) in
+  pos >= n ? (0 - 1) :
+  let c = ub(buf, pos) in
+  (c == 41 || c == 10) ? (0 - 1) :
+  is_ident(c) == 0 ? 0 :
+  acc == 1 ? 1 :
+  let l = ident_len_at(st, buf, pos, n) in
+  let b = eff_tok_bit(buf, pos, l) in
+  let slot = sget(st, 48) in
+  let u = b != 0 ? sset(st, slot, sget(st, slot) | b) : st in
+  1 + (u & 0);
+
+/// gs_impact: scan eff mask range (st, buf, start, n, slot, max_len) -> int.
+fn scan_eff_mask_range(st:int, buf:int, start:int, n:int, slot:int, max_len:int) -> int =
+  let s0 = sset(sset(sset(sset(st, 45, buf), 46, start), 47, n), 48, slot) in
+  let r = iterate(scan_eff_list_step, max_len, 0, s0) in
+  s0 + (r & 0);
+
+/// gs_impact: scan src comment skip (acc, i, st) -> int.
+fn scan_src_ws_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let buf = st + 65536 in
+  let pos = sget(st, 33) + i in
+  let n = sget(st, 12) in
+  pos >= n ? (0 - 1) :
+  let c = ub(buf, pos) in
+  (c == 32 || c == 9) ? (i + 1) : (0 - i - 1);
+
+/// gs_impact: scan src line is comment (st, line_start, n) -> int.
+fn scan_src_line_is_comment(st:int, line_start:int, n:int) -> int =
+  let s0 = sset(st, 33, line_start) in
+  let r = iterate(scan_src_ws_step, 32, 0, s0) in
+  let off = r < 0 ? (0 - r - 1) : r in
+  let p = line_start + off in
+  (p + 2 <= n && ub(st + 65536, p) == 47 && ub(st + 65536, p + 1) == 47) ? 1 : 0;
+
+/// gs_impact: scan src step (acc, i, st) -> int.
+fn scan_src_step(acc:int, i:int, st:int) -> int =
+  let buf = st + 65536 in
+  let n = sget(st, 12) in
+  let s_line = (i == 0 || ub(buf, i - 1) == 10) ? sset(st, 34, scan_src_line_is_comment(st, i, n)) : st in
+  sget(s_line, 34) == 1 ? acc :
+  // Check declared effect(...)
+  let prev_ok = (i == 0 || is_ident(ub(buf, i - 1)) == 0) ? 1 : 0 in
+  let u1 = (prev_ok == 1 && is_effect_kw(buf, i, n) == 1) ? (
+    let s1 = sset(s_line, 32, 1) in
+    scan_eff_mask_range(s1, buf, i + 7, n, 30, 160)
+  ) : s_line in
+  // Check used sys_* call site
+  let u2 = (prev_ok == 1 && i + 5 <= n &&
+            ub(buf, i) == 115 && ub(buf, i+1) == 121 && ub(buf, i+2) == 115 && ub(buf, i+3) == 95) ? (
+    let l = ident_len_at(u1, buf, i + 4, n) in
+    let b = eff_tok_bit(buf, i + 4, l) in
+    b != 0 ? sset(u1, 31, sget(u1, 31) | b) : u1
+  ) : u1 in
+  acc + (u2 & 0);
+
+/// gs_impact: atlas read step (acc, i, st) -> int.
+fn atlas_read_step(acc:int, i:int, st:int) -> int =
+  sget(st, 3) != 0 ? acc :
+  acc >= 8388608 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  let rem = 8388608 - acc in
+  let chunk = rem > 65536 ? 65536 : rem in
+  let n = sys_read(sget(st, 2), sget(st, 38) + acc, chunk) in
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+
+effect(openat, read, close, mmap)
+/// gs_impact: read atlas file (st, path) -> int.
+fn read_atlas_file(st:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let s0 = sset(sset(st, 2, fd), 3, 0) in
+  let n = iterate(atlas_read_step, 130, 0, s0) in
+  let cl = sys_close(fd + (n & 0)) in
+  n + (cl & 0);
+
+/// gs_impact: path eq step (acc, i, st) -> int.
+fn path_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  (ub(sget(st, 38), sget(st, 42) + i) == ub(sget(st, 40), i)) ? 1 : 0;
+
+/// gs_impact: atlas find col4 step (acc, i, st) -> int.
+// acc = tab count seen; stops when tab count reaches 3 by returning 0 - i - 1
+fn atlas_find_col4_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let abuf = sget(st, 38) in
+  let pos = sget(st, 42) + i in
+  let n = sget(st, 39) in
+  pos >= n ? (0 - 999999) :
+  let c = ub(abuf, pos) in
+  c == 10 ? (0 - 999999) :
+  c == 9 ? (acc == 2 ? (0 - i - 2) : acc + 1) : acc;
+
+/// gs_impact: atlas scan step (acc, i, st) -> int.
+fn atlas_scan_step(acc:int, i:int, st:int) -> int =
+  let abuf = sget(st, 38) in
+  let n = sget(st, 39) in
+  (i != 0 && ub(abuf, i - 1) != 10) ? acc :
+  ub(abuf, i) == 35 ? acc :
+  let pl = sget(st, 41) in
+  i + pl >= n ? acc :
+  ub(abuf, i + pl) != 58 ? acc :
+  let s0 = sset(st, 42, i) in
+  let eq = iterate(path_eq_step, pl, 1, s0) in
+  eq == 0 ? acc :
+  let t = iterate(atlas_find_col4_step, 320, 0, s0) in
+  t > 0 - 2 ? acc :
+  t <= 0 - 999999 ? acc :
+  let off = (0 - t) - 2 in
+  let s1 = sset(s0, 37, 1) in
+  // Scan column 4 effect list until tab (9) or newline (10)
+  let s2 = scan_eff_mask_range(s1, abuf, i + off + 1, n, 35, 160) in
+  acc + (s2 & 0);
+
+/// gs_impact: source verdict (hd, dm, um, ha, af, am) -> int.
+fn source_verdict(hd:int, dm:int, um:int, ha:int, af:int, am:int) -> int =
+  (hd == 1 && ((um & dm) != um)) ? verdict_refuted() :
+  (ha == 1 && af == 1 && ((um & am) != um)) ? verdict_refuted() :
+  hd == 0 ? verdict_unknown() :
+  (ha == 1 && af == 0) ? verdict_unknown() :
+  (dm == um && (ha == 0 || am == dm)) ? verdict_proven() :
+  verdict_bounded_pass();
+
+effect(openat, read, close, write, mmap)
+/// gs_impact: run check source (st, src_path, has_atlas, atlas_path) -> int.
+fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int =
+  let p = (ub(src_path, 0) == 46 && ub(src_path, 1) == 47) ? (src_path + 2) : src_path in
+  let pl = cstrlen(p) in
+  let s0 = sset(sset(sset(sset(sset(st, 30, 0), 31, 0), 32, 0), 34, 0), 35, 0) in
+  let s0 = sset(sset(sset(sset(s0, 36, has_atlas), 37, 0), 40, p), 41, pl) in
+  let n = read_file(s0, src_path) in
+  n <= 0 ? (
+    let o = ob_put8(sset(s0, 0, 0), 86, 69, 82, 68, 73, 67, 84, 61) in
+    let o = ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 32) in
+    let o = ob_put8(o, 114, 101, 97, 115, 111, 110, 61, 117) in
+    let o = ob_put8(o, 110, 114, 101, 97, 100, 97, 98, 108) in
+    let o = ob_put(ob_put(o, 101), 10) in
+    let fl = ob_flush(o) in
+    verdict_unknown() + (fl & 0)
+  ) :
+  let s1 = sset(s0, 12, n) in
+  let r_src = iterate(scan_src_step, n, 0, s1) in
+  let s2 = s1 + (r_src & 0) in
+  let s3 = has_atlas == 1 ? (
+    let abuf = sys_mmap_rw(8388608) in
+    abuf < 0 ? s2 :
+    let s2b = sset(s2, 38, abuf) in
+    let an = read_atlas_file(s2b, atlas_path) in
+    an <= 0 ? s2b :
+    let s2c = sset(s2b, 39, an) in
+    let ra = iterate(atlas_scan_step, an, 0, s2c) in
+    s2c + (ra & 0)
+  ) : s2 in
+  let hd = sget(s3, 32) in
+  let dm = sget(s3, 30) in
+  let um = sget(s3, 31) in
+  let af = sget(s3, 37) in
+  let am = sget(s3, 35) in
+  let v = source_verdict(hd, dm, um, has_atlas, af, am) in
+  let o = ob_put8(sset(s3, 0, 0), 86, 69, 82, 68, 73, 67, 84, 61) in
+  let o = v == verdict_proven() ? sset(ob_put8(o, 80, 82, 79, 86, 69, 78, 32, 0), 0, 15) :
+          v == verdict_bounded_pass() ? sset(ob_put8(ob_put8(o, 66, 79, 85, 78, 68, 69, 68, 95), 80, 65, 83, 83, 32, 0, 0, 0), 0, 21) :
+          v == verdict_unknown() ? ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 32) :
+          ob_put8(o, 82, 69, 70, 85, 84, 69, 68, 32) in
+  let o = ob_put4(o, 100, 101, 99, 108) in
+  let o = ob_put_int(ob_put(o, 61), dm) in
+  let o = ob_put(o, 32) in
+  let o = ob_put4(o, 117, 115, 101, 100) in
+  let o = ob_put_int(ob_put(o, 61), um) in
+  let o = ob_put8(o, 32, 97, 116, 108, 97, 115, 61, 0) in
+  let o = ob_put_int(sset(o, 0, sget(o, 0) - 1), am) in
+  let o = ob_put4(o, 32, 104, 100, 61) in
+  let o = ob_put_int(o, hd) in
+  let o = ob_put4(o, 32, 104, 97, 61) in
+  let o = ob_put_int(o, has_atlas) in
+  let o = ob_put4(o, 32, 97, 102, 61) in
+  let o = ob_put_int(o, af) in
+  let o = ob_put8(o, 32, 115, 97, 108, 116, 61, 49, 52) in
+  let o = ob_put8(o, 48, 51, 52, 48, 46, 46, 49, 52) in
+  let o = ob_put8(o, 48, 51, 53, 57, 32, 102, 105, 108) in
+  let o = ob_put(ob_put(o, 101), 61) in
+  let o = ob_put_cstr(o, src_path) in
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in
+  v + (fl & 0);
+
 /// gs_impact: is verify oracle (p) -> int.
 fn is_verify_oracle(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 8) == 45 && ub(p, 9) == 111 ? 1 : 0;
@@ -457,6 +738,7 @@ fn main(argc_dummy:int) -> int =
   is_dry_run(a1) == 1 ? sys_exit(run_dry_run(st)) :
   is_verify_oracle(a1) == 1 ? sys_exit(run_verify_oracle(st)) :
   is_verify_neg(a1) == 1 ? (argc < 3 ? sys_exit(201) : sys_exit(run_verify_neg(st, cli_argv_ptr(2)))) :
+  is_check_source(a1) == 1 ? (argc < 3 ? sys_exit(201) : (argc >= 4 ? sys_exit(run_check_source(st, cli_argv_ptr(2), 1, cli_argv_ptr(3))) : sys_exit(run_check_source(st, cli_argv_ptr(2), 0, 0)))) :
   (is_scan(a1) == 1 || is_plan(a1) == 1) ? (
     argc < 4 ? sys_exit(201) :
     let sym = cli_argv_ptr(2) in
