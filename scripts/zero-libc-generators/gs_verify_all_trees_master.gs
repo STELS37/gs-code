@@ -31,7 +31,7 @@ fn w22_gs_verify_all_trees_master_91294f_hash_fd_stream(fd:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_all_trees_master_91294f_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let ok = fd >= 0 ? w22_gs_verify_all_trees_master_91294f_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
   let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
@@ -105,7 +105,7 @@ fn w22_gs_verify_all_trees_master_91294f_verify_one_entry(b:int, lstart:int, lle
   let _u2 = s256_set_u32(b, 9024, rlen) in
   let bad_rel = (buf_byte(b, 8448) == 47 || iterate(w22_gs_verify_all_trees_master_91294f_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
   bad_rel == 1 ? 0 :
-  let fd = sys_openat(dir_fd, b + 8448, 0, 0) in
+  let fd = sys_openat(dir_fd, b + 8448, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
@@ -165,7 +165,7 @@ fn w22_gs_verify_all_trees_master_91294f_emit_result(b:int, cd:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_verify_dir(dir_fd:int, b:int) -> int =
-  let mfd = dir_fd >= 0 ? sys_openat(dir_fd, "SHA256SUMS\0", 0, 0) : (0 - 1) in
+  let mfd = dir_fd >= 0 ? sys_openat(dir_fd, "SHA256SUMS\0", 131072, 0) : (0 - 1) in
   let fst = mfd >= 0 ? sys_fstat(mfd, b + 4096) : (0 - 1) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let ok = (mfd >= 0 && fst == 0 && sz > 0 && sz <= 65536) ? 1 : 0 in
@@ -201,17 +201,17 @@ fn close_and_verify(rfd:int, dfd:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_all_trees_master_91294f_run_root(rfd:int, b:int) -> int =
-  close_and_verify(rfd, rfd >= 0 ? sys_openat(rfd, "integration/all-trees-master-gate\0", 65536, 0) : (0 - 1), b);
+  close_and_verify(rfd, rfd >= 0 ? sys_openat(rfd, "integration/all-trees-master-gate\0", 196608, 0) : (0 - 1), b);
 
 effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
-  ac == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, ".\0", 65536, 0), b) :
+  ac == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, ".\0", 196608, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_s(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_do_sha256_cli(cli_argv_ptr(2), b) :
-  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
-  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
-  ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(4), 65536, 0), b) :
-  ac == 5 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 && bslice_eq_flag_root(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
+  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
+  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
+  ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(4), 196608, 0), b) :
+  ac == 5 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 && bslice_eq_flag_root(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
   bslice_exit_bad_args_json(ac);

@@ -56,7 +56,7 @@ fn cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let sz = hash_fd_at(fd, b, 0, 0) in
   let w = sz >= 0 ? sys_write(1, b + 240, 64) : 0 in
   let nl = sz >= 0 ? sys_write_byte(1, 10) : 0 in
@@ -97,19 +97,19 @@ fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
   let _z0 = s256_set_u32(b, 9036, 0) in
   let _z1 = s256_set_u32(b, 9040, 0) in
   let _z2 = s256_set_u32(b, 9044, 0) in
-  let _0 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-builder-linux.elf\0", 0, 0), sys_openat(db, "native-source-inventory-builder-linux.elf\0", 0, 0), b, 1)) in
-  let _1 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-resolver-linux.elf\0", 0, 0), sys_openat(db, "native-source-inventory-resolver-linux.elf\0", 0, 0), b, 1)) in
-  let _2 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-projector-linux.elf\0", 0, 0), sys_openat(db, "native-record-projector-linux.elf\0", 0, 0), b, 1)) in
-  let _3 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-emitter-linux.elf\0", 0, 0), sys_openat(db, "native-record-emitter-linux.elf\0", 0, 0), b, 1)) in
-  let _4 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-elf-linker-linux.elf\0", 0, 0), sys_openat(db, "native-record-elf-linker-linux.elf\0", 0, 0), b, 1)) in
-  let sa = cmp_pair_fds(sys_openat(atlas_a, "native-record-instruction-atlas.s32\0", 0, 0), sys_openat(db, "native-record-instruction-atlas.s32\0", 0, 0), b, 0) in
+  let _0 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-builder-linux.elf\0", 131072, 0), sys_openat(db, "native-source-inventory-builder-linux.elf\0", 131072, 0), b, 1)) in
+  let _1 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-source-inventory-resolver-linux.elf\0", 131072, 0), sys_openat(db, "native-source-inventory-resolver-linux.elf\0", 131072, 0), b, 1)) in
+  let _2 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-projector-linux.elf\0", 131072, 0), sys_openat(db, "native-record-projector-linux.elf\0", 131072, 0), b, 1)) in
+  let _3 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-emitter-linux.elf\0", 131072, 0), sys_openat(db, "native-record-emitter-linux.elf\0", 131072, 0), b, 1)) in
+  let _4 = step_elf(da, db, b, cmp_pair_fds(sys_openat(da, "native-record-elf-linker-linux.elf\0", 131072, 0), sys_openat(db, "native-record-elf-linker-linux.elf\0", 131072, 0), b, 1)) in
+  let sa = cmp_pair_fds(sys_openat(atlas_a, "native-record-instruction-atlas.s32\0", 131072, 0), sys_openat(db, "native-record-instruction-atlas.s32\0", 131072, 0), b, 0) in
   let _a = sa >= 0 ? s256_set_u32(b, 9044, 1) : 0 in
   emit_fp_buf(b + ((_z0 + _z1 + _z2 + _0 + _1 + _2 + _3 + _4 + _a) >= 0 ? 0 : 0));
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_root(rfd:int, b:int) -> int =
-  let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 65536, 0) : (0 - 1) in
-  let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 65536, 0) : (0 - 1) in
+  let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 196608, 0) : (0 - 1) in
+  let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 196608, 0) : (0 - 1) in
   let _c = rfd >= 0 ? sys_close(rfd) : 0 in
   (gen_fd < 0 || seed_fd < 0 || _c != 0) ? sys_exit(emit_fp(0, 0, 0, 6)) :
   run_pair(gen_fd, gen_fd, seed_fd, b);
@@ -131,9 +131,9 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
-  ac == 1 ? run_root(sys_openat(0 - 100, ".\0", 65536, 0), b) :
+  ac == 1 ? run_root(sys_openat(0 - 100, ".\0", 196608, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && is_flag_s(cli_argv_ptr(1)) == 1 ? do_sha256_cli(cli_argv_ptr(2), b) :
-  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? run_root(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), b) :
-  ac == 5 && is_flag_da(cli_argv_ptr(1)) == 1 && is_flag_db(cli_argv_ptr(3)) == 1 ? run_ab(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), sys_openat(0 - 100, cli_argv_ptr(4), 65536, 0), b) :
+  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? run_root(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
+  ac == 5 && is_flag_da(cli_argv_ptr(1)) == 1 && is_flag_db(cli_argv_ptr(3)) == 1 ? run_ab(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), sys_openat(0 - 100, cli_argv_ptr(4), 196608, 0), b) :
   bslice_exit_bad_args_json(ac);

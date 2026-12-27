@@ -31,7 +31,7 @@ fn w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let ok = fd >= 0 ? w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
   let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
@@ -78,7 +78,7 @@ fn w22_gs_verify_provenance_d2f87d_verify_one_entry(b:int, lstart:int, llen:int,
   let _u2 = s256_set_u32(b, 9024, rlen) in
   let bad_rel = (buf_byte(b, 8448) == 47 || iterate(w22_gs_verify_provenance_d2f87d_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
   bad_rel == 1 ? 0 :
-  let fd = sys_openat(root_fd, b + 8448, 0, 0) in
+  let fd = sys_openat(root_fd, b + 8448, 131072, 0) in
   let hok = fd >= 0 ? w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd, b) : 0 in
   hok == 0 ? 0 :
   iterate(w22_gs_verify_provenance_d2f87d_eq_hex64_step, 64, 1, b);
@@ -146,20 +146,20 @@ fn is_flag_m(p:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
-  ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 65536, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 0, 0), b) :
+  ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 196608, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 131072, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_s(cli_argv_ptr(1)) == 1 ? w22_gs_verify_provenance_d2f87d_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? (
-    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
-    let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 0, 0) : (0 - 1) in
+    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
+    let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 131072, 0) : (0 - 1) in
     run_verify_sums(rfd, mfd, b)
   ) :
   ac == 3 && is_flag_m(cli_argv_ptr(1)) == 1 ? (
-    run_verify_sums(0 - 100, sys_openat(0 - 100, cli_argv_ptr(2), 0, 0), b)
+    run_verify_sums(0 - 100, sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0), b)
   ) :
   ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && is_flag_m(cli_argv_ptr(3)) == 1 ? (
-    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
-    let mfd = sys_openat(0 - 100, cli_argv_ptr(4), 0, 0) in
+    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
+    let mfd = sys_openat(0 - 100, cli_argv_ptr(4), 131072, 0) in
     run_verify_sums(rfd, mfd, b)
   ) :
   bslice_exit_bad_args_json(0);

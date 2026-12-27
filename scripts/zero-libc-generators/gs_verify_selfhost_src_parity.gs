@@ -56,7 +56,7 @@ fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, 
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let sz = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd, b, 0, 0) in
   let w = sz >= 0 ? sys_write(1, b + 240, 64) : 0 in
   let nl = sz >= 0 ? sys_write_byte(1, 10) : 0 in
@@ -234,9 +234,9 @@ fn sp_run_root(root_p:int, b:int) -> int =
   let _z1 = s256_set_u32(b, 9028, 0) in
   let _z2 = s256_set_u32(b, 9032, 0) in
   let _z3 = s256_set_u32(b, 9036, 0) in
-  let rfd = sys_openat(0 - 100, root_p, 65536, 0) in
-  let da = rfd >= 0 ? sys_openat(rfd, "src/selfhost\0", 65536, 0) : (0 - 1) in
-  let db = rfd >= 0 ? sys_openat(rfd, "selfhost-pure-gs/src\0", 65536, 0) : (0 - 1) in
+  let rfd = sys_openat(0 - 100, root_p, 196608, 0) in
+  let da = rfd >= 0 ? sys_openat(rfd, "src/selfhost\0", 196608, 0) : (0 - 1) in
+  let db = rfd >= 0 ? sys_openat(rfd, "selfhost-pure-gs/src\0", 196608, 0) : (0 - 1) in
   let _c0 = rfd >= 0 ? sys_close(rfd) : 0 in
   let _0 = (da >= 0 && db >= 0) ? sp_check_one(b, root_p, da, db, 0) : s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) in
   let _1 = (da >= 0 && db >= 0) ? sp_check_one(b, root_p, da, db, 1) : s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) in

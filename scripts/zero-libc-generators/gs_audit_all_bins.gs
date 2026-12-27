@@ -55,7 +55,7 @@ fn w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? w22_gs_audit_all_bins_135d20_rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? w22_gs_audit_all_bins_135d20_rd_u64_le(b, 4096 + 48) : 0 in
@@ -135,7 +135,7 @@ effect(openat, getdents64, read, close, mmap)
 fn w22_gs_audit_all_bins_135d20_scan_one_popped(b:int) -> int =
   let _p = w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
-  let dfd = sys_openat(0 - 100, b + 26624, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b + 26624, 196608, 0) in
   dfd < 0 ? w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
   let _fd = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8512, dfd) in
   let _dr = iterate(w22_gs_audit_all_bins_135d20_drain_chunk_step, 512, 0, b) in

@@ -162,7 +162,7 @@ effect(openat, getdents64, read, close, mmap)
 fn scan_one_pure(b:int) -> int =
   let _p = w22_gs_verify_git_hygiene_814b4a_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
-  let dfd = sys_openat(0 - 100, b + 26624, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b + 26624, 196608, 0) in
   dfd < 0 ? 0 :
   let _fd = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8512, dfd) in
   let _dr = iterate(drain_pure_chunk, 512, 0, b) in
@@ -172,7 +172,7 @@ fn scan_one_pure(b:int) -> int =
 
 effect(openat, getdents64, read, close, mmap)
 fn scan_cache_dir(b:int, path:int) -> int =
-  let dfd = sys_openat(0 - 100, path, 65536, 0) in
+  let dfd = sys_openat(0 - 100, path, 196608, 0) in
   dfd < 0 ? 0 :
   let _fd = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8512, dfd) in
   let _dr = iterate(drain_cache_chunk, 512, 0, b) in
@@ -186,7 +186,7 @@ fn w22_gs_verify_git_hygiene_814b4a_dfs_step(acc:int, i:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_git_hygiene_814b4a_do_check_elf_cli(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 4096 + 48) : 0 in

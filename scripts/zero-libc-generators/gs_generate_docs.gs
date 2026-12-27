@@ -275,7 +275,7 @@ fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_docs(root_fd:int, check_only:int, b:int) -> int =
-  let jfd = sys_openat(root_fd, "docs/vision.json\0", 0, 0) in
+  let jfd = sys_openat(root_fd, "docs/vision.json\0", 131072, 0) in
   let jst = jfd >= 0 ? sys_fstat(jfd, b + 4096) : (0 - 1) in
   let jsz = jst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let jok = (jfd >= 0 && jst == 0 && jsz > 0 && jsz <= 131072) ? 1 : 0 in
@@ -288,12 +288,12 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let vlen = s256_get_u32(b, 4356) in
   // MD-zero: docs/vision.json is the single canonical source of truth (no on-disk markdown).
   let wrote = 0 in
-  let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 0, 0), b, 0) in
-  let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 0, 0), b, 0) in
-  let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 0, 0), b, 0) in
-  let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 0, 0), b, 0) in
-  let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 0, 0), b, 0) in
-  let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 0, 0), b, 1) in
+  let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 131072, 0), b, 0) in
+  let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 131072, 0), b, 0) in
+  let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 131072, 0), b, 0) in
+  let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 131072, 0), b, 0) in
+  let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 131072, 0), b, 0) in
+  let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 131072, 0), b, 1) in
   (a0 + a1 + a2 + a3 + a4 + a5) != 6 ? w22_gs_generate_docs_2e5fd7_fail_code(5, root_fd) :
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   cl != 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, 0 - 1) :
@@ -350,9 +350,9 @@ fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
     sys_exit(w >= 0 ? 0 : 1)
   ) :
   ac == 2 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, b) :
-  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), 0, b) :
-  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), 1, b) :
-  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 65536, 0), 1, b) :
+  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, b) :
+  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 1, b) :
   let w = sys_write(2, "ERR: unknown argument\n", 22) in
   sys_exit(w >= 0 ? 2 : 2);
 
