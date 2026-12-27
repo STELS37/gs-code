@@ -200,14 +200,11 @@ effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int = dr_mod_tier(abu
 
 /// Compare or query is slice mod.
 effect(mmap) fn dr_is_slice_mod(abuf:int, mo:int, ml:int) -> int =
-  ml == 12 && buf_byte(abuf, mo + 4) == 115 && buf_byte(abuf, mo + 5) == 108 &&
-  buf_byte(abuf, mo + 6) == 105 && buf_byte(abuf, mo + 7) == 99 && buf_byte(abuf, mo + 8) == 101 ? 1 : 0;
+  ml == 12 && (buf_u64(abuf, mo + 4) & 1099511627775) == 435459550323 ? 1 : 0;
 
 /// Compare or query is sha mod.
 effect(mmap) fn dr_is_sha_mod(abuf:int, mo:int, ml:int) -> int =
-  ml == 13 && buf_byte(abuf, mo + 4) == 115 && buf_byte(abuf, mo + 5) == 104 &&
-  buf_byte(abuf, mo + 6) == 97 && buf_byte(abuf, mo + 7) == 50 &&
-  buf_byte(abuf, mo + 8) == 53 && buf_byte(abuf, mo + 9) == 54 ? 1 : 0;
+  ml == 13 && (buf_u64(abuf, mo + 4) & 281474976710655) == 59602106411123 ? 1 : 0;
 
 /// Execute one iteration step for find char.
 effect(mmap) fn dr_find_char_step(acc:int, i:int, cfg:int) -> int =

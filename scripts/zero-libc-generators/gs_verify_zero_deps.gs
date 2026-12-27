@@ -344,12 +344,9 @@ effect(mmap)
 fn match_pkg_key(b:int, p:int, fl:int) -> int =
   buf_byte(b, 1048576 + p) != 34 ? 0 :
   let b0 = 1048576 + p in
-  (p + 14 < fl && buf_u64(b, b0 + 1) == 7954874742130894180 && buf_byte(b, b0 + 9) == 99 &&
-   buf_byte(b, b0 + 10) == 105 && buf_byte(b, b0 + 11) == 101 && buf_byte(b, b0 + 12) == 115 &&
-   buf_byte(b, b0 + 13) == 34) ? 14 :
+  (p + 14 < fl && buf_u64(b, b0 + 1) == 7954874742130894180 && buf_u64(b, b0 + 6) == 2482439322925426020) ? 14 :
   (p + 17 < fl && buf_u64(b, b0 + 1) == 7954887897062466916 && buf_u64(b, b0 + 9) == 2482439322925426020) ? 17 :
-  (p + 22 < fl && buf_u64(b, b0 + 1) == 7809644653626814575 && buf_u64(b, b0 + 9) == 7954874742130894148 && buf_byte(b, b0 + 17) == 99 && buf_byte(b, b0 + 18) == 105 &&
-   buf_byte(b, b0 + 19) == 101 && buf_byte(b, b0 + 20) == 115 && buf_byte(b, b0 + 21) == 34) ? 22 : 0;
+  (p + 22 < fl && buf_u64(b, b0 + 1) == 7809644653626814575 && buf_u64(b, b0 + 9) == 7954874742130894148 && buf_u64(b, b0 + 14) == 2482439322925426020) ? 22 : 0;
 
 effect(mmap)
 /// Iteration step scanning package.json bytes for dependency keys.

@@ -159,8 +159,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
     let b3 = _ms != 999999999 ? b2 : b2 in
     let isz = force_verify != 0 ? -1 : read_nofollow(b3, 7424, 262144, 32768) in
     (isz >= 96 &&
-     gb(b3, 262144) == 71 && gb(b3, 262144 + 1) == 73 &&
-     gb(b3, 262144 + 2) == 51 && gb(b3, 262144 + 3) == 50 &&
+     (buf_u64(b3, 262144) & 4294967295) == 842221895 &&
      bslice_get_u32_le(b3, 262144 + 4) == 1 &&
      bslice_get_u32_le(b3, 262144 + 12) == mlen &&
      buf_u64(b3, 262144 + 16) == mfv) ? (
@@ -494,8 +493,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
     let b3 = _ms != 999999999 ? b2s : b2s in
     let isz = (force_verify != 0 || buf_u64(b3, 120) != 0) ? -1 : read_nofollow(b3, 495616, 2752512, 520000) in
     (isz >= 96 &&
-     gb(b3, 2752512) == 71 && gb(b3, 2752512 + 1) == 82 &&
-     gb(b3, 2752512 + 2) == 51 && gb(b3, 2752512 + 3) == 50 &&
+     (buf_u64(b3, 2752512) & 4294967295) == 842224199 &&
      bslice_get_u32_le(b3, 2752512 + 4) == 3 &&
      bslice_get_u32_le(b3, 2752512 + 12) == mlen &&
      buf_u64(b3, 2752512 + 16) == mfv) ? (
@@ -671,8 +669,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
         ) : (
           let rc = cmd_link(b2s, 0) in
           let ok = (rc == 0 &&
-                    gb(b2s, 2752512) == 71 && gb(b2s, 2752512 + 1) == 82 &&
-                    gb(b2s, 2752512 + 2) == 51 && gb(b2s, 2752512 + 3) == 50 &&
+                    (buf_u64(b2s, 2752512) & 4294967295) == 842224199 &&
                     bslice_get_u32_le(b2s, 2752512 + 4) == 3) ? 1 : 0 in
           let _sv = ok == 1 ? (
             buf_set_u64(b2s, 3400000, buf_u64(b2s, 2752512 + 16)) +
@@ -721,10 +718,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       buf_set_u64(b, 3400048, 1) != 999999999 ? b : b
     ) : (
       let magic_ok = (nr == 16 &&
-                      gb(b, 3400064 + 0) == 71 &&
-                      gb(b, 3400064 + 1) == 51 &&
-                      gb(b, 3400064 + 2) == 73 &&
-                      gb(b, 3400064 + 3) == 82 &&
+                      (buf_u64(b, 3400064) & 4294967295) == 1380528967 &&
                       bslice_get_u32_le(b, 3400064 + 4) == 1) ? 1 : 0 in
       let op = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 8) : 0 in
       let seq = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 12) : 0 in
@@ -798,8 +792,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 let _qc = buf_set_u64(b2s, 3400192, 0) in
                 let dt = w24_chc_now_us(b2s) - t0 in
                 let ok = (rc == 0 &&
-                          gb(b2s, 2752512) == 71 && gb(b2s, 2752512 + 1) == 82 &&
-                          gb(b2s, 2752512 + 2) == 51 && gb(b2s, 2752512 + 3) == 50 &&
+                          (buf_u64(b2s, 2752512) & 4294967295) == 842224199 &&
                           bslice_get_u32_le(b2s, 2752512 + 4) == 3) ? 1 : 0 in
                 let _sv = ok == 1 ? (
                   buf_set_u64(b2s, 3400000, buf_u64(b2s, 2752512 + 16)) +
@@ -1055,14 +1048,10 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       sys_exit(_w != 999999999 ? 2 : 2)
     ) : (
       let b1 = copy_argv_z(b0, 1, 2560, 32) in
-      let is_b = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
-                  gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 0) ? 1 : 0 in
-      let is_v = (gb(b1, 2560) == 118 && gb(b1, 2561) == 101 && gb(b1, 2562) == 114 &&
-                  gb(b1, 2563) == 105 && gb(b1, 2564) == 102 && gb(b1, 2565) == 121 && gb(b1, 2566) == 0) ? 1 : 0 in
-      let is_l = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
-                  gb(b1, 2563) == 107 && gb(b1, 2564) == 0) ? 1 : 0 in
-      let is_lv = (buf_u64(b1, 2560) == 8243124630419564908 && gb(b1, 2568) == 105 &&
-                   gb(b1, 2569) == 102 && gb(b1, 2570) == 121 && gb(b1, 2571) == 0) ? 1 : 0 in
+      let is_b = ((buf_u64(b1, 2560) & 281474976710655) == 431315580258) ? 1 : 0 in
+      let is_v = ((buf_u64(b1, 2560) & 72057594037927935) == 133480762729846) ? 1 : 0 in
+      let is_l = ((buf_u64(b1, 2560) & 1099511627775) == 1802398060) ? 1 : 0 in
+      let is_lv = (buf_u64(b1, 2560) == 8243124630419564908 && (buf_u64(b1, 2568) & 4294967295) == 7956073) ? 1 : 0 in
       let is_ls = (buf_u64(b1, 2560) == 8243121331884681580 && gb(b1, 2568) == 118 &&
                    gb(b1, 2569) == 101 && gb(b1, 2570) == 0) ? 1 : 0 in
       let is_li = (buf_u64(b1, 2560) == 7165342650943301996 && gb(b1, 2568) == 0) ? 1 : 0 in
