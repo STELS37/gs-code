@@ -612,6 +612,21 @@ fn run_policy_selftest() -> int =
   eval_backlog_status(0, 0, 0) != 1 ? 1 :
   eval_backlog_status(5, 0, 1) != 1 ? 1 :
   eval_backlog_status(0 - 1, 0, 0) != (0 - 1) ? 1 :
+  eval_backlog_guard(100, 100, 0, 0) != 0 ? 1 :
+  eval_backlog_guard(100, 100, 0, 1) != 1 ? 1 :
+  eval_backlog_guard(100, 100, 1, 0) != 2 ? 1 :
+  eval_backlog_guard(0, 100, 0, 0) != 3 ? 1 :
+  eval_backlog_guard(0, 0, 0, 0) != 4 ? 1 :
+  eval_backlog_guard(100, 100, 0, 2) != (0 - 1) ? 1 :
+  eval_worktree_hygiene(0, 0, 0, 1) != 0 ? 1 :
+  eval_worktree_hygiene(1, 0, 0, 1) != 1 ? 1 :
+  eval_worktree_hygiene(0, 1, 0, 0) != 1 ? 1 :
+  eval_worktree_hygiene(0, 0, 0, 2) != (0 - 1) ? 1 :
+  eval_boot_notify(1, 1) != 0 ? 1 :
+  eval_boot_notify(2, 0) != 1 ? 1 :
+  eval_boot_notify(0, 0) != 2 ? 1 :
+  eval_boot_notify(0, 1) != 3 ? 1 :
+  eval_boot_notify(3, 0) != (0 - 1) ? 1 :
   0;
 
 /// Run policy or target check for dg run selftest.
@@ -913,6 +928,195 @@ effect(mmap, write) fn dg_do_bs_eval(argc:int, ob:int, st:int) -> int =
   let l = rc == 0 ? dg_s_bs_ok(ob) : dg_s_bs_bad(ob) in
   let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
 
+
+
+// === P3 batch 3: backlog-guard, worktree-hygiene, boot-notify policies ===
+/// Match --backlog-guard-eval.
+effect(mmap) fn dg_eq_bg_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8028910310274510125 && buf_u64(p, 8) == 3270864992284912999 && dg_cb(p, 16) == 101 && dg_cb(p, 17) == 118 && dg_cb(p, 18) == 97 && dg_cb(p, 19) == 108 && dg_cb(p, 20) == 0 ? 1 : 0);
+/// Match --worktree-hygiene-eval.
+effect(mmap) fn dg_eq_wh_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8247334956862745901 && buf_u64(p, 8) == 7307485641521849701 && buf_u64(p, 16) == 30506458616259950 ? 1 : 0);
+/// Match --boot-notify-eval.
+effect(mmap) fn dg_eq_bn_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 7939129740082949421 && buf_u64(p, 8) == 8531275068555752559 && dg_cb(p, 16) == 97 && dg_cb(p, 17) == 108 && dg_cb(p, 18) == 0 ? 1 : 0);
+/// Emit backlog-guard ok_noop.
+effect(mmap) fn dg_s_bg_noop(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8015684336579011425) in
+  let _1 = buf_set_u64(p, 7, 752223662154673007) in
+  15 + ((_0 + _1) & 0);
+/// Emit backlog-guard update_golden_sync.
+effect(mmap) fn dg_s_bg_upd(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8448029900806579041) in
+  let _1 = buf_set_u64(p, 8, 8027489750160073840) in
+  let _2 = buf_set_u64(p, 16, 7960520670065288300) in
+  let _3 = buf_set_u64(p, 18, 748563430979366501) in
+  26 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit backlog-guard invalid_keep_live.
+effect(mmap) fn dg_s_bg_inv(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7583338772351443809) in
+  let _1 = buf_set_u64(p, 8, 7737013088798471790) in
+  let _2 = buf_set_u64(p, 16, 7311146959261164901) in
+  let _3 = buf_set_u64(p, 17, 749135108188893285) in
+  25 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit backlog-guard restore_from_golden.
+effect(mmap) fn dg_s_bg_res(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8231857118692795233) in
+  let _1 = buf_set_u64(p, 8, 7376726256826741605) in
+  let _2 = buf_set_u64(p, 16, 7236281191050866546) in
+  let _3 = buf_set_u64(p, 19, 751649669807826783) in
+  27 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit backlog-guard alert_golden_missing.
+effect(mmap) fn dg_s_bg_mis(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7006878020048020321) in
+  let _1 = buf_set_u64(p, 8, 7813577538184308076) in
+  let _2 = buf_set_u64(p, 16, 8319108855156860260) in
+  let _3 = buf_set_u64(p, 20, 749689262168041837) in
+  28 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit backlog-guard error.
+effect(mmap) fn dg_s_bg_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2320515323573592933) in
+  let _5 = buf_set_u64(p, 40, 7018690068163227502) in
+  let _6 = buf_set_u64(p, 48, 8389758743699941748) in
+  let _7 = buf_set_u64(p, 56, 5279919104095250277) in
+  let _8 = buf_set_u64(p, 64, 7161112828665936472) in
+  let _9 = buf_set_u64(p, 72, 7022632638660701291) in
+  let _10 = buf_set_u64(p, 80, 2336349467829953650) in
+  let _11 = buf_set_u64(p, 88, 8823500984331889724) in
+  let _12 = buf_set_u64(p, 96, 7306083721230950462) in
+  let _13 = buf_set_u64(p, 104, 8519720047792578414) in
+  let _14 = buf_set_u64(p, 112, 4332531438371957857) in
+  let _15 = buf_set_u64(p, 120, 7953753192924276851) in
+  let _16 = buf_set_u64(p, 125, 738137775625101672) in
+  133 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
+/// Emit worktree-hygiene OK.
+effect(mmap) fn dg_s_wh_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5709811528526550099) in
+  let _1 = buf_set_u64(p, 2, 741773688442278977) in
+  10 + ((_0 + _1) & 0);
+/// Emit worktree-hygiene ALERT.
+effect(mmap) fn dg_s_wh_al(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4701005211995558995) in
+  let _1 = buf_set_u64(p, 5, 744310296008539475) in
+  13 + ((_0 + _1) & 0);
+/// Emit worktree-hygiene error.
+effect(mmap) fn dg_s_wh_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2320515323573592933) in
+  let _5 = buf_set_u64(p, 40, 8388366762213928553) in
+  let _6 = buf_set_u64(p, 48, 8386662871394885736) in
+  let _7 = buf_set_u64(p, 56, 3543260312216955168) in
+  let _8 = buf_set_u64(p, 64, 3251663081822358141) in
+  let _9 = buf_set_u64(p, 72, 7310033150005966637) in
+  let _10 = buf_set_u64(p, 80, 7954880209959267685) in
+  let _11 = buf_set_u64(p, 88, 4332582007384386917) in
+  let _12 = buf_set_u64(p, 96, 8028075772544510326) in
+  let _13 = buf_set_u64(p, 104, 7737573645177746286) in
+  let _14 = buf_set_u64(p, 112, 7448795924097933374) in
+  let _15 = buf_set_u64(p, 120, 8247343519698416745) in
+  let _16 = buf_set_u64(p, 125, 738155359255032947) in
+  133 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
+/// Emit boot-notify hypervisor.
+effect(mmap) fn dg_s_bn_hyp(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7511281178480043378) in
+  let _1 = buf_set_u64(p, 8, 8030878517978034297) in
+  let _2 = buf_set_u64(p, 10, 752786629205586533) in
+  18 + ((_0 + _1 + _2) & 0);
+/// Emit boot-notify systemd.
+effect(mmap) fn dg_s_bn_sys(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8303914712897250674) in
+  let _1 = buf_set_u64(p, 7, 748843720563194227) in
+  15 + ((_0 + _1) & 0);
+/// Emit boot-notify journal_missing.
+effect(mmap) fn dg_s_bn_mis(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7655396366555899250) in
+  let _1 = buf_set_u64(p, 8, 7881137038642279791) in
+  let _2 = buf_set_u64(p, 15, 749689262168041837) in
+  23 + ((_0 + _1 + _2) & 0);
+/// Emit boot-notify crash_unclean.
+effect(mmap) fn dg_s_bn_cr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7150993208290403698) in
+  let _1 = buf_set_u64(p, 8, 7164793109827772786) in
+  let _2 = buf_set_u64(p, 13, 751645276055498357) in
+  21 + ((_0 + _1 + _2) & 0);
+/// Emit boot-notify error.
+effect(mmap) fn dg_s_bn_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 7309940760746681189) in
+  let _5 = buf_set_u64(p, 40, 2336920844664533857) in
+  let _6 = buf_set_u64(p, 48, 2341082546687455355) in
+  let _7 = buf_set_u64(p, 56, 6877948155772825185) in
+  let _8 = buf_set_u64(p, 64, 7236833111913624176) in
+  let _9 = buf_set_u64(p, 72, 3543260312216955168) in
+  let _10 = buf_set_u64(p, 80, 3251663081822358141) in
+  let _11 = buf_set_u64(p, 88, 8029405163757199917) in
+  let _12 = buf_set_u64(p, 96, 7022911914915555700) in
+  let _13 = buf_set_u64(p, 104, 8030869648867860588) in
+  let _14 = buf_set_u64(p, 112, 2323405939809673070) in
+  let _15 = buf_set_u64(p, 120, 7310028700435703868) in
+  let _16 = buf_set_u64(p, 127, 738137814245275237) in
+  135 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
+/// Pure decision for agent-backlog-guard.sh: 0=ok_noop, 1=update_golden_sync, 2=invalid_keep_live, 3=restore_from_golden, 4=alert_golden_missing, -1=invalid.
+fn eval_backlog_guard(live_sz:int, gold_sz:int, val_rc:int, chg:int) -> int =
+  (live_sz < 0 || gold_sz < 0 || val_rc < 0 || chg < 0 || chg > 1) ? (0 - 1) : (
+    live_sz == 0 ? (gold_sz > 0 ? 3 : 4) : (
+      val_rc != 0 ? 2 : ((chg == 1 || gold_sz == 0) ? 1 : 0)
+    )
+  );
+/// Pure decision for gs-worktree-hygiene-gate.sh: 0=OK, 1=ALERT, -1=invalid.
+fn eval_worktree_hygiene(viol:int, bak:int, tgit:int, strict:int) -> int =
+  (viol < 0 || bak < 0 || tgit < 0 || strict < 0 || strict > 1) ? (0 - 1) : (
+    (viol > 0 || bak > 0 || tgit > 0) ? 1 : 0
+  );
+/// Pure decision for myvpn-exit-boot-notify.sh: 0=hypervisor, 1=systemd, 2=journal_missing, 3=crash_unclean, -1=invalid.
+fn eval_boot_notify(reason:int, has_prev:int) -> int =
+  (reason < 0 || reason > 2 || has_prev < 0 || has_prev > 1) ? (0 - 1) : (
+    reason == 1 ? 0 : (reason == 2 ? 1 : (has_prev == 0 ? 2 : 3))
+  );
+/// Handle --backlog-guard-eval <live_sz> <golden_sz> <val_rc> <sha_changed>.
+effect(mmap, write) fn dg_do_bg_eval(argc:int, ob:int, st:int) -> int =
+  argc != 6 ? (let l = dg_s_bg_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+  let d = (k0 + k1 + k2 + k3) == 4 ? eval_backlog_guard(a0, a1, a2, a3) : (0 - 1) in
+  d < 0 ? (let l = dg_s_bg_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = d == 0 ? dg_s_bg_noop(ob) : (d == 1 ? dg_s_bg_upd(ob) : (d == 2 ? dg_s_bg_inv(ob) : (d == 3 ? dg_s_bg_res(ob) : dg_s_bg_mis(ob)))) in
+  let rc = d <= 1 ? 0 : (d == 2 ? 1 : (d == 3 ? 2 : 3)) in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
+/// Handle --worktree-hygiene-eval <violations> <bak> <tmp_git> <strict>.
+effect(mmap, write) fn dg_do_wh_eval(argc:int, ob:int, st:int) -> int =
+  argc != 6 ? (let l = dg_s_wh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+  let d = (k0 + k1 + k2 + k3) == 4 ? eval_worktree_hygiene(a0, a1, a2, a3) : (0 - 1) in
+  d < 0 ? (let l = dg_s_wh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = d == 0 ? dg_s_wh_ok(ob) : dg_s_wh_al(ob) in
+  let rc = (a3 == 1 && d == 1) ? 1 : 0 in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
+/// Handle --boot-notify-eval <reason_code> <has_prev_end> (always exits 0 on valid input).
+effect(mmap, write) fn dg_do_bn_eval(argc:int, ob:int, st:int) -> int =
+  argc != 4 ? (let l = dg_s_bn_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let d = (k0 + k1) == 2 ? eval_boot_notify(a0, a1) : (0 - 1) in
+  d < 0 ? (let l = dg_s_bn_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = d == 0 ? dg_s_bn_hyp(ob) : (d == 1 ? dg_s_bn_sys(ob) : (d == 2 ? dg_s_bn_mis(ob) : dg_s_bn_cr(ob))) in
+  let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)));
+
 /// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   let mem = dg_mmap_rw(8192) in
@@ -949,6 +1153,9 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       (dg_eq_sh_eval(a1) == 1) ? dg_do_sh_eval(argc, ob, mem + 1792) :
       (dg_eq_mv_eval(a1) == 1) ? dg_do_mv_eval(argc, ob, mem + 1792) :
       (dg_eq_bs_eval(a1) == 1) ? dg_do_bs_eval(argc, ob, mem + 1792) :
+      (dg_eq_bg_eval(a1) == 1) ? dg_do_bg_eval(argc, ob, mem + 1792) :
+      (dg_eq_wh_eval(a1) == 1) ? dg_do_wh_eval(argc, ob, mem + 1792) :
+      (dg_eq_bn_eval(a1) == 1) ? dg_do_bn_eval(argc, ob, mem + 1792) :
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
