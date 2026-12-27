@@ -1423,7 +1423,7 @@ effect(mmap) fn pna_run(st:int, argc:int) -> int =
     let dirp = base + 272 in
     let dl = buf_u64(slots, 0) in
     let polp = base + 6160 in
-    let pfd = sys_openat(0 - 100, polp, 131072, 0) in
+    let pfd = sys_openat(0 - 100, polp, 655360, 0) in
     let plen = pfd < 0 ? 0 : (
       let nr = sys_read(pfd, base + 6672, 65535) in
       let _cl = sys_close(pfd) in
@@ -1653,7 +1653,7 @@ effect(openat, read, close, mmap) fn cva_read_rel(base:int, fname_ptr:int, flen:
     let _c0 = sogc_copy_cstr(fp, dirp, dl, sc) in
     let _sl = buf_set_byte(fp, dl, 47) in
     let _c1 = sogc_copy_cstr(fp + dl + 1, fname_ptr, flen, sc) in
-    let fd = sys_openat(0 - 100, fp, 131072, 0) in
+    let fd = sys_openat(0 - 100, fp, 655360, 0) in
     fd < 0 ? ((0 - 1) + ((_c0 + _sl + _c1) & 0)) : (
       let rsc = base + 1856 in
       let _0 = buf_set_u64(rsc, 0, fd) + buf_set_u64(rsc, 8, dst) + buf_set_u64(rsc, 16, max_len) + buf_set_u64(rsc, 24, 0) in
@@ -3081,7 +3081,7 @@ effect(mmap) fn dcp_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 /// Read a regular non-symlink file into buf up to max_bytes using O_RDONLY|O_NOFOLLOW.
 effect(openat, read, close) fn dcp_read_file_nofollow(path:int, buf:int, max_bytes:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, buf, max_bytes) in
   let _cl = sys_close(fd) in
@@ -3630,7 +3630,7 @@ effect(openat, read, close, getdents64, write, mmap) fn wpa_run(st:int, argc:int
   let _is = (_dl + _dc + _i0 + _i1 + _pa) & 0 in
   buf_u64(base, 16) != 0 ? (64 + _is) :
   buf_u64(base, 24) == 1 ? (wpa_selftest(base) + _is) :
-  let lfd = sys_openat(0 - 100, base + 1024, 131072, 0) in
+  let lfd = sys_openat(0 - 100, base + 1024, 655360, 0) in
   lfd < 0 ? (64 + _is) :
   let lbytes = sys_read(lfd, base + 40960, 65536) in
   let _lcl = sys_close(lfd) in
@@ -4467,7 +4467,7 @@ effect(openat, read, getdents64, lstat, close, write, mmap) fn roa_run(st:int, a
   buf_u64(base, 24) == 1 ? (roa_selftest(base) + _is) :
   let c_cnt = msa_count_dir(base, 1024, buf_u64(base, 88), 16384) in
   c_cnt < 0 ? (64 + _is) :
-  let sfd = sys_openat(0 - 100, base + 2048, 131072, 0) in
+  let sfd = sys_openat(0 - 100, base + 2048, 655360, 0) in
   sfd < 0 ? (64 + _is) :
   let sbytes = sys_read(sfd, base + 40960, 16384) in
   let _scl = sys_close(sfd) in
@@ -4604,13 +4604,13 @@ effect(openat, read, close, write, mmap) fn ict_run(st:int, argc:int) -> int =
   let _is = (_dv + _ds + _i0 + _i1 + _pa) & 0 in
   buf_u64(base, 16) != 0 ? (64 + _is) :
   buf_u64(base, 24) == 1 ? (ict_selftest(base) + _is) :
-  let vfd = sys_openat(0 - 100, base + 1024, 131072, 0) in
+  let vfd = sys_openat(0 - 100, base + 1024, 655360, 0) in
   vfd < 0 ? (64 + _is) :
   let vbytes = sys_read(vfd, base + 4096, 200) in
   let _vcl = sys_close(vfd) in
   let vval = vbytes > 0 ? ict_parse_trimmed_uint(base + 4096, vbytes) : (0 - 1) in
   (vval < 10 || vval > 1000) ? (64 + _is + (_vcl & 0)) :
-  let sfd = sys_openat(0 - 100, base + 2048, 131072, 0) in
+  let sfd = sys_openat(0 - 100, base + 2048, 655360, 0) in
   sfd < 0 ? (64 + _is + (_vcl & 0)) :
   let sbytes = sys_read(sfd, base + 8192, 16384) in
   let _scl = sys_close(sfd) in
@@ -4738,7 +4738,7 @@ effect(mmap) fn gwc_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 /// Read file contents into destination buffer for git-worktree check.
 effect(openat, read, close, mmap) fn gwc_read_file(path:int, dst:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, 16384) in
   let _cl = sys_close(fd) in
@@ -5105,7 +5105,7 @@ effect(mmap) fn hca_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 /// Read policy file into buffer for hygiene cache audit.
 effect(openat, read, close, mmap) fn hca_read_policy(path:int, dst:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, 32768) in
   let _cl = sys_close(fd) in
@@ -5113,7 +5113,7 @@ effect(openat, read, close, mmap) fn hca_read_policy(path:int, dst:int) -> int =
 
 /// Check existence and accessibility of hygiene cache lock file.
 effect(openat, close, mmap) fn hca_check_lock(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let _cl = sys_close(fd) in
   1 + (_cl & 0);
@@ -5237,7 +5237,7 @@ effect(mmap) fn tra_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 /// Read up to 64 KiB from file path into destination buffer.
 effect(openat, read, close, mmap) fn tra_read_64k(path:int, dst:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, 65536) in
   let _cl = sys_close(fd) in

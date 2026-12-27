@@ -47,7 +47,7 @@ effect(mmap) fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
 
 /// Reads up to max bytes from path using O_RDONLY|O_NOFOLLOW.
 effect(mmap, openat, read, close) fn read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let n = sys_read(fd, b + dst_off, maxn) in
     let _c = sys_close(fd) in
@@ -2089,7 +2089,7 @@ effect(mmap, openat, read, write, close) fn bg_postorder_node(b:int, d:int, buf_
   let b6 = bg_cache_store_digest(b5, ph, 880000) in
   let b7 = bg_mix_to_parent(b6, d - 1, 880000) in
   let b8 = bg_build_cache_path(b7) in
-  let fd = sys_openat(-100, b8 + 882700, 131072, 0) in
+  let fd = sys_openat(-100, b8 + 882700, 655360, 0) in
   let hit = fd >= 0 ? 1 : 0 in
   let b9 = fd >= 0 ? sq(b8, sys_close(fd)) : bg_write_cache_file(b8, buf_off, total) in
   let nodes = buf_u64(b9, 882016) + 1 in

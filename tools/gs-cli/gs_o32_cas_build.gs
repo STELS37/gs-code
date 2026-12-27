@@ -149,7 +149,7 @@ effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -
 
 /// Perform gocbw16 read file all (effect: mmap, fs_ro, read).
 effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let u0 = buf_set_u64(base, 32, 0) in
   let u1 = buf_set_u64(base, 40, fd) in
@@ -492,7 +492,7 @@ effect(mmap) fn dc_put_sys_dr(p:int) -> int =
 
 /// Return 1 if path exists (O_RDONLY|O_NOFOLLOW), else 0.
 effect(mmap, fs_ro, close) fn dc_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
 /// Write literal "emit-lib" c-string into p.

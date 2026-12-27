@@ -2333,7 +2333,7 @@ fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
   (exist >= 0) ? exist : (
     let n = p2_g(m, 8) in
     (n >= 64) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
-      let fd = sys_openat(0 - 100, path_p, 131072, 0) in
+      let fd = sys_openat(0 - 100, path_p, 655360, 0) in
       (fd < 0) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
         let rlen = sys_read(fd, m + o_tmp_rd(), 262140) in
         let _c = sys_close(fd) in

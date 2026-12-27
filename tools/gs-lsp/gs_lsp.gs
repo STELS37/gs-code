@@ -503,7 +503,7 @@ effect(mmap, openat, read, close) fn lsp_bfs_mod_step(acc:int, i:int, cfg:int) -
   (qh >= qt || i >= 8) ? acc : (
     let qent = mem + 66560 + qh * 192 in let plen = buf_u64(qent, 0) in
     let _ah = buf_set_u64(mem, 66544, qh + 1) in let pz = mem + 53248 in
-    let _cp = lsp_copy_bytes(pz, qent + 8, plen, cfg) + buf_set_byte(pz, plen, 0) in let fd = sys_openat(-100, pz, 131072, 0) in
+    let _cp = lsp_copy_bytes(pz, qent + 8, plen, cfg) + buf_set_byte(pz, plen, 0) in let fd = sys_openat(-100, pz, 655360, 0) in
     fd < 0 ? (acc + ((_ah + _cp) & 0)) : (
       let n = sys_read(fd, mem + 32768, 16384) in let _cl = sys_close(fd) in
       let ml = n > 0 ? n : 0 in let ns = lsp_index_mod_into_trans(mem + 32768, ml, qent + 8, plen, cfg, mem) in
@@ -1074,11 +1074,11 @@ effect(mmap) fn lsp_resolve_at(buf:int, n:int, cfg:int, mem:int) -> int =
 /// Open live atlas TSV index file (kind=0 symbols, else callers) with fallback path.
 effect(mmap, openat) fn lsp_atlas_open(mem:int, kind:int) -> int =
   let p = mem + 127000 in let r16 = kind == 0 ? 3347138173714921843 : 3347144728002716003 in
-  let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 131072, 0) + (_w0 & 0) in
+  let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 655360, 0) + (_w0 & 0) in
   fd0 >= 0 ? fd0 : (
     let a16 = kind == 0 ? 8026097854318474081 : 7308335460847022945 in let a24 = kind == 0 ? 130238242517868 : 130238242517874 in
     let _w1 = lsp_p4(p, 0, 7091318039309809199, 7814978109571295023, a16, a24) in
-    sys_openat(-100, p, 131072, 0) + (_w1 & 0)
+    sys_openat(-100, p, 655360, 0) + (_w1 & 0)
   );
 
 /// Compares one byte of an atlas TSV symbol field against the query string.
@@ -1246,7 +1246,7 @@ effect(mmap, read) fn lsp_atlas_read_step(done:int, i:int, cfg:int) -> int =
 /// Returns 1 if the local atlas TSV cache for kind is populated, else 0.
 effect(mmap, openat, close) fn lsp_atlas_has_local(mem:int, kind:int) -> int =
   let p = mem + 127000 in let r16 = kind == 0 ? 3347138173714921843 : 3347144728002716003 in
-  let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 131072, 0) + (_w0 & 0) in
+  let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 655360, 0) + (_w0 & 0) in
   fd0 >= 0 ? (let _c = sys_close(fd0) in 1 + (_c & 0)) : 0;
 
 // Connect to /run/gsd/gsd-ipc.sock (AF_UNIX=1, SOCK_STREAM=1, zero-libc).
@@ -3906,7 +3906,7 @@ effect(mmap) fn lsp_check_trunc_cl(cl:int, avail:int) -> int = (cl <= 0 || cl > 
 
 /// Opens an imported module file read-only with O_NOFOLLOW.
 effect(mmap, openat, close) fn lsp_open_imp_safe(path:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? -28 : (sys_close(fd) * 0);
 
 /// Entry point dispatching --diag, --self, --self-e2e, or stdio LSP server mode.

@@ -155,7 +155,7 @@ effect(io) fn gm_err_canon_missing() -> int = sys_write(2, "ERR: gs_canon.elf mi
 /// Unlink temporary artifact paths stored at scratch offsets 6144 and 6208.
 effect(fs) fn gm_rm_6144_6208(mem:int) -> int = gm_unlink(mem + 6144) + gm_unlink(mem + 6208);
 /// Open path read-only with O_NOFOLLOW|O_CLOEXEC.
-effect(fs) fn gm_open_ro(path_ptr:int) -> int = sys_openat(0 - 100, path_ptr, 131072, 0);
+effect(fs) fn gm_open_ro(path_ptr:int) -> int = sys_openat(0 - 100, path_ptr, 655360, 0);
 /// Join root and relative suffix into scratch buffer at offset 1024.
 effect(mmap) fn gm_join_1024(mem:int, root_ptr:int, tag:int) -> int = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (tag & 0));
 /// Write constant path/token literal stored at scratch offset 8026.
@@ -553,7 +553,7 @@ effect(fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2
   let s_msec = st_ok == 1 ? buf_u64(d_stat, 88) : 0 in
   let s_mnsec = st_ok == 1 ? buf_u64(d_stat, 96) : 0 in
   // Check warm cache hit
-  let cfd = st_ok == 1 ? sys_openat(0 - 100, d_cfile, 131072, 0) : (0 - 1) in
+  let cfd = st_ok == 1 ? sys_openat(0 - 100, d_cfile, 655360, 0) : (0 - 1) in
   let crd = cfd >= 0 ? (let rn = sys_read(cfd, d_cbuf, 560) in let _cc = sys_close(cfd) in rn + (_cc & 0)) : 0 in
   let c_len = crd > 48 ? buf_u64(d_cbuf, 40) : 0 in
   let hit = (
@@ -867,7 +867,7 @@ effect(mmap, fs_rw, read, write, close, mkdirat, fork, dup2, execve, wait4, exit
   pid < 0 ? 1 :
   pid == 0 ? (
     let _in = in_path != 0 ? (
-      let ifd = sys_openat(0 - 100, in_path, 131072, 0) in
+      let ifd = sys_openat(0 - 100, in_path, 655360, 0) in
       ifd < 0 ? sys_exit(1) : (let _d = sys_dup2(ifd, 0) in let _c = sys_close(ifd + (_d & 0)) in _c & 0)
     ) : 0 in
     let _out = out_path != 0 ? (
@@ -1297,7 +1297,7 @@ effect(mmap) fn gm_ev_bld_ok(ctx:int, buf:int, n:int) -> int =
 
 /// Read file contents into evolve scratch buffer with O_NOFOLLOW.
 effect(mmap, fs_rw, read, close) fn gm_ev_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (let n = sys_read(fd, buf, cap) in let c = sys_close(fd) in n + (c & 0));
 
 /// Write buffer bytes to file path for evolve workflow.
@@ -1331,7 +1331,7 @@ effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_step(acc:int, _i:int, ctx:
 
 /// Copy file contents from source path to destination path for evolve.
 effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_file(ctx:int, src:int, dst:int, buf:int) -> int =
-  let ifd = sys_openat(0 - 100, src, 131072, 0) in
+  let ifd = sys_openat(0 - 100, src, 655360, 0) in
   ifd < 0 ? 1 : (
     let ofd = sys_openat(0 - 100, dst, 131649, 493) in
     ofd < 0 ? (1 + (sys_close(ifd) & 0)) : (
@@ -2281,7 +2281,7 @@ effect(mmap) fn gm_cg_strip_dot(p:int) -> int =
 // Read whole file up to maxn bytes (returns bytes read, or -1 on open error)
 /// Read large CI graph TSV file into mmap buffer.
 effect(mmap, fs_rw, read, close) fn gm_cg_read_big(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, maxn) in
     let _c = sys_close(fd) in
@@ -2797,7 +2797,7 @@ fn gm_scan_pure_main_step(acc:int, i:int, ctx:int) -> int =
 
 /// Emit a 1-line stderr warning only when `entry` defines standalone `fn main` without `effect(...)`.
 effect(mmap, fs_ro, read, write, close) fn gm_warn_pure_main(entry:int) -> int =
-  let fd = sys_openat(0 - 100, entry, 131072, 0) in
+  let fd = sys_openat(0 - 100, entry, 655360, 0) in
   fd < 0 ? 0 : (
     let buf = sys_mmap_rw(65552) in
     buf < 0 ? (let _c = sys_close(fd) in (_c & 0)) : (
@@ -5599,7 +5599,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
     sys_exit(2 + (_w & 0))
   ) : (
     let list_ptr = cli_argv_ptr(2) in
-    let fd = sys_openat(0 - 100, list_ptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, list_ptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=open_failed\n", 46) in
       sys_exit(1 + (_w & 0))
@@ -6355,7 +6355,7 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
     sys_exit(2 + (_w & 0))
   ) : (
     let p = cli_argv_ptr(base) in
-    let fd = sys_openat(0 - 100, p, 131072, 0) in
+    let fd = sys_openat(0 - 100, p, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "PROJ_CHECK=FAIL reason=open_nofollow\n", 37) in
       sys_exit(2 + (_w & 0))

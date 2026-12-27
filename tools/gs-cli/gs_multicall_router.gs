@@ -1755,7 +1755,7 @@ effect(mmap) fn mc_cstrlen(src:int) -> int = bslice_cstr_len(src, 128);
 
 /// Reads and parses a wg-guard JSON config file via O_RDONLY|O_NOFOLLOW and prints DRY_RUN summary.
 effect(mmap, openat, read, write, close, fs_ro, exit_group) fn mc_run_wgguard_cfg(mem:int, cfg_path:int) -> int =
-  let fd = sys_openat(0 - 100, cfg_path, 131072, 0) in
+  let fd = sys_openat(0 - 100, cfg_path, 655360, 0) in
   fd < 0 ? (
     let mb = mem + 256 in
     let ml = mc_s3_err_cfg(mb) in
@@ -2365,7 +2365,7 @@ effect(mmap) fn mc_io_err_tlsdir(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for vpn-domain-tls tls=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_vdt_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2471,7 +2471,7 @@ effect(mmap) fn mc_io_err_certdir(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for public-origin-cert-sync certs=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_pocs_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2576,7 +2576,7 @@ effect(mmap) fn mc_io_err_syncdir(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for fleet-direct-sync syncdir=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_fds_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2677,7 +2677,7 @@ effect(mmap) fn mc_io_err_bkdir(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for auth-ha-backup backups=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ahb_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2773,7 +2773,7 @@ effect(mmap) fn mc_io_err_tmpdir(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for safe-cleanup tmp=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_sc_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2873,7 +2873,7 @@ effect(mmap) fn mc_io_err_cgroup(dst:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for container-scan cgroup=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_cs_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2903,7 +2903,7 @@ effect(mmap) fn mc_cs_io_guard(mem:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for ru-resource-policy-guard meminfo=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_rrpg_probe(mem:int, path_ptr:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let fd = sys_openat(-100, path_ptr, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
@@ -2933,7 +2933,7 @@ effect(mmap) fn mc_rrpg_io_guard(mem:int) -> int =
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for ingress-handshake-capture tcpdump=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ihc_probe(mem:int, bin_path:int) -> int =
-  let fd = sys_openat(-100, bin_path, 131072, 0) in
+  let fd = sys_openat(-100, bin_path, 655360, 0) in
   let exists = fd >= 0 ? 1 : 0 in
   let uc = fd >= 0 ? sys_close(fd) : 0 in
   let mb = mem + 256 in
