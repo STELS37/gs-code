@@ -217,7 +217,7 @@ fn write_x64_stub(b:int) -> int =
   let s = buf_set_byte(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
           buf_set_byte(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
           buf_set_byte(b, 138, 190) + bslice_put_u32_le_ret(b, 139, 1) +
-          buf_set_byte(b, 143, 49) + buf_set_byte(b, 144, 210) + buf_set_byte(b, 145, 69) + buf_set_byte(b, 146, 49) + buf_set_byte(b, 147, 210) + buf_set_byte(b, 148, 69) + buf_set_byte(b, 149, 49) + buf_set_byte(b, 150, 192) + buf_set_byte(b, 151, 15) + buf_set_byte(b, 152, 5) + buf_set_byte(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
+          buf_set_u64(b, 143, 13848927098213093937) + buf_set_byte(b, 151, 15) + buf_set_byte(b, 152, 5) + buf_set_byte(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
           buf_set_byte(b, 158, 191) + bslice_put_u32_le_ret(b, 159, 22) +
           buf_set_byte(b, 163, 190) + bslice_put_u32_le_ret(b, 164, 2) +
           buf_set_byte(b, 168, 72) + buf_set_byte(b, 169, 141) + buf_set_byte(b, 170, 21) + bslice_put_u32_le_ret(b, 171, 81) +
