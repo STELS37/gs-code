@@ -402,3 +402,10 @@ effect(mmap, read) fn ssc_read_all(b:int, fd:int, dst:int, cap:int) -> int =
    let niter = (cap / 4096) + 64 in
    let b1 = iterate(ssc_rd_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 32));
+
+/// [symstore] Shared ssc_buf_i64_emit.
+effect(mmap) fn ssc_buf_i64_emit(b:int, i:int) -> int =
+  let cnt = buf_u64(b, 488) in
+  let dst = buf_u64(b, 496) in
+  i < cnt ?
+    (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;

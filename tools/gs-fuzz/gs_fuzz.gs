@@ -35,50 +35,43 @@ fn magic_byte(idx:int) -> int =
   m == 8 ? 91 : m == 9 ? 92 : m == 10 ? 93 : m == 11 ? 123 :
   m == 12 ? 124 : m == 13 ? 125 : m == 14 ? 127 : 255;
 
-/// Writes a 32-bit integer in little-endian order.
-fn put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
-  let p0 = wr_b(buf, off, a) in
-  let p1 = wr_b(p0, off + 1, b) in
-  let p2 = wr_b(p1, off + 2, c) in
-  let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
-
 /// Loads the initial fuzzing seed input into the working buffer.
 fn load_seed(st:int, idx:int) -> int =
   let b = st + 4096 in
   let k = idx % 5 in
   k == 0 ? (
-    let o0 = put4(b, 0, 123, 34, 97, 34) in
-    let o1 = put4(b, o0, 58, 91, 49, 44) in
-    let o2 = put4(b, o1, 116, 114, 117, 101) in
-    let o3 = put4(b, o2, 93, 44, 34, 98) in
-    let o4 = put4(b, o3, 34, 58, 34, 111) in
-    let o5 = put4(b, o4, 107, 34, 125, 10) in
+    let o0 = bslice_put4(b, 0, 123, 34, 97, 34) in
+    let o1 = bslice_put4(b, o0, 58, 91, 49, 44) in
+    let o2 = bslice_put4(b, o1, 116, 114, 117, 101) in
+    let o3 = bslice_put4(b, o2, 93, 44, 34, 98) in
+    let o4 = bslice_put4(b, o3, 34, 58, 34, 111) in
+    let o5 = bslice_put4(b, o4, 107, 34, 125, 10) in
     w34_rob_sset(st, 6, o5)
   ) :
   k == 1 ? (
-    let o0 = put4(b, 0, 97, 58, 32, 49) in
-    let o1 = put4(b, o0, 10, 98, 58, 10) in
-    let o2 = put4(b, o1, 32, 32, 99, 58) in
-    let o3 = put4(b, o2, 32, 111, 107, 10) in
+    let o0 = bslice_put4(b, 0, 97, 58, 32, 49) in
+    let o1 = bslice_put4(b, o0, 10, 98, 58, 10) in
+    let o2 = bslice_put4(b, o1, 32, 32, 99, 58) in
+    let o3 = bslice_put4(b, o2, 32, 111, 107, 10) in
     w34_rob_sset(st, 6, o3)
   ) :
   k == 2 ? (
-    let o0 = put4(b, 0, 91, 115, 93, 10) in
-    let o1 = put4(b, o0, 107, 32, 61, 32) in
-    let o2 = put4(b, o1, 34, 118, 34, 10) in
+    let o0 = bslice_put4(b, 0, 91, 115, 93, 10) in
+    let o1 = bslice_put4(b, o0, 107, 32, 61, 32) in
+    let o2 = bslice_put4(b, o1, 34, 118, 34, 10) in
     w34_rob_sset(st, 6, o2)
   ) :
   k == 3 ? (
-    let o0 = put4(b, 0, 91, 115, 101, 99) in
-    let o1 = put4(b, o0, 93, 10, 104, 61) in
-    let o2 = put4(b, o1, 49, 46, 50, 10) in
+    let o0 = bslice_put4(b, 0, 91, 115, 101, 99) in
+    let o1 = bslice_put4(b, o0, 93, 10, 104, 61) in
+    let o2 = bslice_put4(b, o1, 49, 46, 50, 10) in
     w34_rob_sset(st, 6, o2)
   ) :
   (
-    let o0 = put4(b, 0, 70, 79, 79, 61) in
-    let o1 = put4(b, o0, 34, 98, 97, 114) in
-    let o2 = put4(b, o1, 34, 10, 66, 61) in
-    let o3 = put4(b, o2, 49, 10, 35, 10) in
+    let o0 = bslice_put4(b, 0, 70, 79, 79, 61) in
+    let o1 = bslice_put4(b, o0, 34, 98, 97, 114) in
+    let o2 = bslice_put4(b, o1, 34, 10, 66, 61) in
+    let o3 = bslice_put4(b, o2, 49, 10, 35, 10) in
     w34_rob_sset(st, 6, o3)
   );
 

@@ -1922,3 +1922,10 @@ effect(mmap) fn bslice_hex_ch(n:int) -> int = let d = n & 15 in d < 10 ? (48 + d
 /// [slice] Scans NUL-terminated C string p advancing length accumulator.
 fn bslice_cstr_len_idx_step(acc:int, i:int, p:int) -> int =
   acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
+
+/// [slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
+fn bslice_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
+  let p0 = buf_set_byte(buf, off, a) in
+  let p1 = buf_set_byte(p0, off + 1, b) in
+  let p2 = buf_set_byte(p1, off + 2, c) in
+  let p3 = buf_set_byte(p2, off + 3, d) in off + 4 + (p3 & 0);

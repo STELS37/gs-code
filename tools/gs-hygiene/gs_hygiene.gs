@@ -123,13 +123,6 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 // Output helpers
 
 // Selftest
-/// [hygiene] ghyg buf put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int.
-fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
-  let p0 = wr_b(buf, off, a) in
-  let p1 = wr_b(p0, off + 1, b) in
-  let p2 = wr_b(p1, off + 2, c) in
-  let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
-
 effect(write)
 /// Write cond byte at st slot 18/19 check helper and return cond.
 fn ghyg_st_check(st:int, cond:int) -> int =
@@ -709,24 +702,24 @@ effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:in
 effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
-  let o = ghyg_buf_put4(b, 0, 98, 111, 111, 116) in
-  let o = ghyg_buf_put4(b, o, 115, 116, 114, 97) in
-  let o = ghyg_buf_put4(b, o, 112, 47, 97, 46) in
-  let o = ghyg_buf_put4(b, o, 101, 108, 102, 10) in
-  let o = ghyg_buf_put4(b, o, 120, 46, 101, 108) in
-  let o = ghyg_buf_put4(b, o, 102, 10, 97, 46) in
-  let o = ghyg_buf_put4(b, o, 103, 115, 10, 98) in
-  let o = ghyg_buf_put4(b, o, 46, 112, 121, 10) in
-  let o = ghyg_buf_put4(b, o, 99, 46, 99, 10) in
-  let o = ghyg_buf_put4(b, o, 100, 46, 109, 106) in
-  let o = ghyg_buf_put4(b, o, 115, 10, 101, 46) in
-  let o = ghyg_buf_put4(b, o, 115, 104, 10, 102) in
-  let o = ghyg_buf_put4(b, o, 46, 109, 100, 10) in
-  let o = ghyg_buf_put4(b, o, 103, 46, 98, 97) in
-  let o = ghyg_buf_put4(b, o, 107, 10, 104, 46) in
-  let o = ghyg_buf_put4(b, o, 109, 99, 112, 98) in
-  let o = ghyg_buf_put4(b, o, 97, 99, 107, 117) in
-  let o = ghyg_buf_put4(b, o, 112, 46, 49, 10) in
+  let o = bslice_put4(b, 0, 98, 111, 111, 116) in
+  let o = bslice_put4(b, o, 115, 116, 114, 97) in
+  let o = bslice_put4(b, o, 112, 47, 97, 46) in
+  let o = bslice_put4(b, o, 101, 108, 102, 10) in
+  let o = bslice_put4(b, o, 120, 46, 101, 108) in
+  let o = bslice_put4(b, o, 102, 10, 97, 46) in
+  let o = bslice_put4(b, o, 103, 115, 10, 98) in
+  let o = bslice_put4(b, o, 46, 112, 121, 10) in
+  let o = bslice_put4(b, o, 99, 46, 99, 10) in
+  let o = bslice_put4(b, o, 100, 46, 109, 106) in
+  let o = bslice_put4(b, o, 115, 10, 101, 46) in
+  let o = bslice_put4(b, o, 115, 104, 10, 102) in
+  let o = bslice_put4(b, o, 46, 109, 100, 10) in
+  let o = bslice_put4(b, o, 103, 46, 98, 97) in
+  let o = bslice_put4(b, o, 107, 10, 104, 46) in
+  let o = bslice_put4(b, o, 109, 99, 112, 98) in
+  let o = bslice_put4(b, o, 97, 99, 107, 117) in
+  let o = bslice_put4(b, o, 112, 46, 49, 10) in
   let s1 = audit_tree_buf(s0, o) in
   let s2 = ghyg_st_check(s1, w24_rob_sget(s1, 4) == 10 ? 1 : 0) in
   let s3 = ghyg_st_check(s2, w24_rob_sget(s2, 6) == 1 ? 1 : 0) in
@@ -738,105 +731,105 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let s9 = ghyg_st_check(s8, w24_rob_sget(s8, 12) == 1 ? 1 : 0) in
   let s10 = ghyg_st_check(s9, w24_rob_sget(s9, 13) == 1 ? 1 : 0) in
   let s11 = ghyg_st_check(s10, w24_rob_sget(s10, 14) == 2 ? 1 : 0) in
-  let p1 = ghyg_buf_put4(b, 0, 88, 50, 53, 53) in
-  let p2 = ghyg_buf_put4(b, p1, 49, 57, 10, 32) in
+  let p1 = bslice_put4(b, 0, 88, 50, 53, 53) in
+  let p2 = bslice_put4(b, p1, 49, 57, 10, 32) in
   let s12 = ghyg_st_check(s11, ghyg_pqc_scan_buf(s11, p2, 1) == 1 ? 1 : 0) in
-  let q1 = ghyg_buf_put4(b, 0, 47, 47, 32, 88) in
-  let q2 = ghyg_buf_put4(b, q1, 50, 53, 53, 49) in
-  let q3 = ghyg_buf_put4(b, q2, 57, 10, 77, 76) in
-  let q4 = ghyg_buf_put4(b, q3, 45, 68, 83, 65) in
+  let q1 = bslice_put4(b, 0, 47, 47, 32, 88) in
+  let q2 = bslice_put4(b, q1, 50, 53, 53, 49) in
+  let q3 = bslice_put4(b, q2, 57, 10, 77, 76) in
+  let q4 = bslice_put4(b, q3, 45, 68, 83, 65) in
   let s13 = ghyg_st_check(s12, ghyg_pqc_scan_buf(s12, q4, 1) == 0 ? 1 : 0) in
-  let r1 = ghyg_buf_put4(b, 0, 115, 121, 115, 95) in
-  let r2 = ghyg_buf_put4(b, r1, 111, 112, 101, 110) in
-  let r3 = ghyg_buf_put4(b, r2, 97, 116, 40, 48) in
-  let r4 = ghyg_buf_put4(b, r3, 44, 112, 44, 48) in
-  let r5 = ghyg_buf_put4(b, r4, 41, 10, 32, 32) in
+  let r1 = bslice_put4(b, 0, 115, 121, 115, 95) in
+  let r2 = bslice_put4(b, r1, 111, 112, 101, 110) in
+  let r3 = bslice_put4(b, r2, 97, 116, 40, 48) in
+  let r4 = bslice_put4(b, r3, 44, 112, 44, 48) in
+  let r5 = bslice_put4(b, r4, 41, 10, 32, 32) in
   let s14 = ghyg_st_check(s13, ghyg_oa_scan_buf(s13, r5) == 1 ? 1 : 0) in
-  let t1 = ghyg_buf_put4(b, 0, 115, 121, 115, 95) in
-  let t2 = ghyg_buf_put4(b, t1, 111, 112, 101, 110) in
-  let t3 = ghyg_buf_put4(b, t2, 97, 116, 40, 48) in
-  let t4 = ghyg_buf_put4(b, t3, 44, 47, 112, 114) in
-  let t5 = ghyg_buf_put4(b, t4, 111, 99, 47, 120) in
-  let t6 = ghyg_buf_put4(b, t5, 44, 48, 41, 10) in
+  let t1 = bslice_put4(b, 0, 115, 121, 115, 95) in
+  let t2 = bslice_put4(b, t1, 111, 112, 101, 110) in
+  let t3 = bslice_put4(b, t2, 97, 116, 40, 48) in
+  let t4 = bslice_put4(b, t3, 44, 47, 112, 114) in
+  let t5 = bslice_put4(b, t4, 111, 99, 47, 120) in
+  let t6 = bslice_put4(b, t5, 44, 48, 41, 10) in
   let s15 = ghyg_st_check(s14, ghyg_oa_scan_buf(s14, t6) == 0 ? 1 : 0) in
-  let u1 = ghyg_buf_put4(b, 0, 115, 121, 115, 95) in
-  let u2 = ghyg_buf_put4(b, u1, 97, 99, 99, 101) in
-  let u3 = ghyg_buf_put4(b, u2, 112, 116, 40, 41) in
+  let u1 = bslice_put4(b, 0, 115, 121, 115, 95) in
+  let u2 = bslice_put4(b, u1, 97, 99, 99, 101) in
+  let u3 = bslice_put4(b, u2, 112, 116, 40, 41) in
   let s16 = ghyg_st_check(s15, ghyg_nt_scan_buf(s15, u3, 0) == 1 ? 1 : 0) in
-  let v1 = ghyg_buf_put4(b, u3, 32, 83, 79, 95) in
-  let v2 = ghyg_buf_put4(b, v1, 82, 67, 86, 84) in
-  let v3 = ghyg_buf_put4(b, v2, 73, 77, 69, 79) in
-  let v4 = ghyg_buf_put4(b, v3, 32, 83, 79, 95) in
-  let v5 = ghyg_buf_put4(b, v4, 83, 78, 68, 84) in
-  let v6 = ghyg_buf_put4(b, v5, 73, 77, 69, 79) in
-  let v7 = ghyg_buf_put4(b, v6, 32, 105, 103, 110) in
-  let v8 = ghyg_buf_put4(b, v7, 111, 114, 101, 95) in
-  let v9 = ghyg_buf_put4(b, v8, 115, 105, 103, 112) in
-  let v10 = ghyg_buf_put4(b, v9, 105, 112, 101, 10) in
+  let v1 = bslice_put4(b, u3, 32, 83, 79, 95) in
+  let v2 = bslice_put4(b, v1, 82, 67, 86, 84) in
+  let v3 = bslice_put4(b, v2, 73, 77, 69, 79) in
+  let v4 = bslice_put4(b, v3, 32, 83, 79, 95) in
+  let v5 = bslice_put4(b, v4, 83, 78, 68, 84) in
+  let v6 = bslice_put4(b, v5, 73, 77, 69, 79) in
+  let v7 = bslice_put4(b, v6, 32, 105, 103, 110) in
+  let v8 = bslice_put4(b, v7, 111, 114, 101, 95) in
+  let v9 = bslice_put4(b, v8, 115, 105, 103, 112) in
+  let v10 = bslice_put4(b, v9, 105, 112, 101, 10) in
   let s17 = ghyg_st_check(s16, ghyg_nt_scan_buf(s16, v10, 0) == 0 ? 1 : 0) in
-  let sw1 = ghyg_buf_put4(b, 0, 115, 121, 115, 95) in
-  let sw2 = ghyg_buf_put4(b, sw1, 119, 114, 105, 116) in
-  let sw3 = ghyg_buf_put4(b, sw2, 101, 40, 99, 102) in
-  let sw4 = ghyg_buf_put4(b, sw3, 100, 44, 32, 120) in
+  let sw1 = bslice_put4(b, 0, 115, 121, 115, 95) in
+  let sw2 = bslice_put4(b, sw1, 119, 114, 105, 116) in
+  let sw3 = bslice_put4(b, sw2, 101, 40, 99, 102) in
+  let sw4 = bslice_put4(b, sw3, 100, 44, 32, 120) in
   let s18 = ghyg_st_check(s17, ghyg_sw_scan_buf(s17, sw4, 0, 0) == 1 ? 1 : 0) in
-  let sw5 = ghyg_buf_put4(b, sw4, 32, 119, 114, 105) in
-  let sw6 = ghyg_buf_put4(b, sw5, 116, 101, 95, 97) in
-  let sw7 = ghyg_buf_put4(b, sw6, 108, 108, 95, 115) in
-  let sw8 = ghyg_buf_put4(b, sw7, 116, 101, 112, 40) in
+  let sw5 = bslice_put4(b, sw4, 32, 119, 114, 105) in
+  let sw6 = bslice_put4(b, sw5, 116, 101, 95, 97) in
+  let sw7 = bslice_put4(b, sw6, 108, 108, 95, 115) in
+  let sw8 = bslice_put4(b, sw7, 116, 101, 112, 40) in
   let s19 = ghyg_st_check(s18, ghyg_sw_scan_buf(s18, sw8, 0, 1) == 0 ? 1 : 0) in
-  let gwo_0 = ghyg_buf_put4(b, 0, 103, 104, 95, 119) in
-  let gwo_1 = ghyg_buf_put4(b, gwo_0, 114, 105, 116, 101) in
-  let gwo_2 = ghyg_buf_put4(b, gwo_1, 95, 97, 108, 108) in
-  let gwo_3 = ghyg_buf_put4(b, gwo_2, 32, 48, 32, 45) in
-  let gwo_4 = ghyg_buf_put4(b, gwo_3, 32, 52, 32, 48) in
-  let gwo_5 = ghyg_buf_put4(b, gwo_4, 32, 45, 32, 49) in
-  let gwo_6 = ghyg_buf_put4(b, gwo_5, 49, 32, 71, 87) in
-  let gwo_7 = ghyg_buf_put4(b, gwo_6, 95, 72, 84, 84) in
-  let gwo_8 = ghyg_buf_put4(b, gwo_7, 80, 95, 68, 82) in
-  let gwo_9 = ghyg_buf_put4(b, gwo_8, 65, 73, 78, 95) in
-  let gwo_10 = ghyg_buf_put4(b, gwo_9, 79, 75, 32, 103) in
-  let gwo_11 = ghyg_buf_put4(b, gwo_10, 104, 95, 105, 103) in
-  let gwo_12 = ghyg_buf_put4(b, gwo_11, 110, 111, 114, 101) in
-  let gwo_13 = ghyg_buf_put4(b, gwo_12, 95, 115, 105, 103) in
-  let gwo_14 = ghyg_buf_put4(b, gwo_13, 112, 105, 112, 101) in
-  let gwo_15 = ghyg_buf_put4(b, gwo_14, 32, 32, 32, 32) in
+  let gwo_0 = bslice_put4(b, 0, 103, 104, 95, 119) in
+  let gwo_1 = bslice_put4(b, gwo_0, 114, 105, 116, 101) in
+  let gwo_2 = bslice_put4(b, gwo_1, 95, 97, 108, 108) in
+  let gwo_3 = bslice_put4(b, gwo_2, 32, 48, 32, 45) in
+  let gwo_4 = bslice_put4(b, gwo_3, 32, 52, 32, 48) in
+  let gwo_5 = bslice_put4(b, gwo_4, 32, 45, 32, 49) in
+  let gwo_6 = bslice_put4(b, gwo_5, 49, 32, 71, 87) in
+  let gwo_7 = bslice_put4(b, gwo_6, 95, 72, 84, 84) in
+  let gwo_8 = bslice_put4(b, gwo_7, 80, 95, 68, 82) in
+  let gwo_9 = bslice_put4(b, gwo_8, 65, 73, 78, 95) in
+  let gwo_10 = bslice_put4(b, gwo_9, 79, 75, 32, 103) in
+  let gwo_11 = bslice_put4(b, gwo_10, 104, 95, 105, 103) in
+  let gwo_12 = bslice_put4(b, gwo_11, 110, 111, 114, 101) in
+  let gwo_13 = bslice_put4(b, gwo_12, 95, 115, 105, 103) in
+  let gwo_14 = bslice_put4(b, gwo_13, 112, 105, 112, 101) in
+  let gwo_15 = bslice_put4(b, gwo_14, 32, 32, 32, 32) in
   let s20 = ghyg_st_check(s19, ghyg_sl_gw_scan_buf(s19, gwo_15) == 0 ? 1 : 0) in
-  let gwb_0 = ghyg_buf_put4(b, gwo_15, 111, 112, 101, 110) in
-  let gwb_1 = ghyg_buf_put4(b, gwb_0, 97, 116, 40, 32) in
+  let gwb_0 = bslice_put4(b, gwo_15, 111, 112, 101, 110) in
+  let gwb_1 = bslice_put4(b, gwb_0, 97, 116, 40, 32) in
   let s21 = ghyg_st_check(s20, ghyg_sl_gw_scan_buf(s20, gwb_1) == 1 ? 1 : 0) in
-  let mpo_0 = ghyg_buf_put4(b, 0, 109, 112, 95, 119) in
-  let mpo_1 = ghyg_buf_put4(b, mpo_0, 114, 105, 116, 101) in
-  let mpo_2 = ghyg_buf_put4(b, mpo_1, 95, 97, 108, 108) in
-  let mpo_3 = ghyg_buf_put4(b, mpo_2, 32, 109, 112, 95) in
-  let mpo_4 = ghyg_buf_put4(b, mpo_3, 105, 103, 110, 111) in
-  let mpo_5 = ghyg_buf_put4(b, mpo_4, 114, 101, 95, 115) in
-  let mpo_6 = ghyg_buf_put4(b, mpo_5, 105, 103, 112, 105) in
-  let mpo_7 = ghyg_buf_put4(b, mpo_6, 112, 101, 32, 32) in
+  let mpo_0 = bslice_put4(b, 0, 109, 112, 95, 119) in
+  let mpo_1 = bslice_put4(b, mpo_0, 114, 105, 116, 101) in
+  let mpo_2 = bslice_put4(b, mpo_1, 95, 97, 108, 108) in
+  let mpo_3 = bslice_put4(b, mpo_2, 32, 109, 112, 95) in
+  let mpo_4 = bslice_put4(b, mpo_3, 105, 103, 110, 111) in
+  let mpo_5 = bslice_put4(b, mpo_4, 114, 101, 95, 115) in
+  let mpo_6 = bslice_put4(b, mpo_5, 105, 103, 112, 105) in
+  let mpo_7 = bslice_put4(b, mpo_6, 112, 101, 32, 32) in
   let s22 = ghyg_st_check(s21, ghyg_sl_mp_scan_buf(s21, mpo_7) == 0 ? 1 : 0) in
-  let mpb_0 = ghyg_buf_put4(b, 0, 109, 112, 95, 119) in
-  let mpb_1 = ghyg_buf_put4(b, mpb_0, 114, 105, 116, 101) in
-  let mpb_2 = ghyg_buf_put4(b, mpb_1, 95, 97, 108, 108) in
-  let mpb_3 = ghyg_buf_put4(b, mpb_2, 32, 32, 32, 32) in
+  let mpb_0 = bslice_put4(b, 0, 109, 112, 95, 119) in
+  let mpb_1 = bslice_put4(b, mpb_0, 114, 105, 116, 101) in
+  let mpb_2 = bslice_put4(b, mpb_1, 95, 97, 108, 108) in
+  let mpb_3 = bslice_put4(b, mpb_2, 32, 32, 32, 32) in
   let s23 = ghyg_st_check(s22, ghyg_sl_mp_scan_buf(s22, mpb_3) == 1 ? 1 : 0) in
-  let ex_h = ghyg_buf_put4(b, 0, 65, 66, 67, 68) in
-  let ex_h2 = ghyg_buf_put4(b, ex_h, 69, 70, 71, 72) in
-  let ex_n1 = ghyg_buf_put4(b, 16, 67, 68, 69, 0) in
-  let ex_n2 = ghyg_buf_put4(b, 24, 90, 90, 90, 0) in
+  let ex_h = bslice_put4(b, 0, 65, 66, 67, 68) in
+  let ex_h2 = bslice_put4(b, ex_h, 69, 70, 71, 72) in
+  let ex_n1 = bslice_put4(b, 16, 67, 68, 69, 0) in
+  let ex_n2 = bslice_put4(b, 24, 90, 90, 90, 0) in
   let s24 = ghyg_st_check(s23, ghyg_expect_buf(s23, ex_h2 + (ex_n1 & 0), b + 16, 3) == 1 ? 1 : 0) in
   let s25 = ghyg_st_check(s24, ghyg_expect_buf(s24, ex_h2 + (ex_n2 & 0), b + 24, 3) == 0 ? 1 : 0) in
-  let fm1_0 = ghyg_buf_put4(b, 0, 49, 48, 48, 54) in
-  let fm1_1 = ghyg_buf_put4(b, fm1_0, 52, 52, 32, 97) in
-  let fm1_2 = ghyg_buf_put4(b, fm1_1, 9, 102, 111, 111) in
-  let fm1_3 = ghyg_buf_put4(b, fm1_2, 46, 103, 115, 10) in
-  let fm1_4 = ghyg_buf_put4(b, fm1_3, 49, 50, 48, 48) in
-  let fm1_5 = ghyg_buf_put4(b, fm1_4, 48, 48, 32, 98) in
-  let fm1_6 = ghyg_buf_put4(b, fm1_5, 9, 98, 97, 114) in
-  let fm1_7 = ghyg_buf_put4(b, fm1_6, 46, 103, 115, 10) in
+  let fm1_0 = bslice_put4(b, 0, 49, 48, 48, 54) in
+  let fm1_1 = bslice_put4(b, fm1_0, 52, 52, 32, 97) in
+  let fm1_2 = bslice_put4(b, fm1_1, 9, 102, 111, 111) in
+  let fm1_3 = bslice_put4(b, fm1_2, 46, 103, 115, 10) in
+  let fm1_4 = bslice_put4(b, fm1_3, 49, 50, 48, 48) in
+  let fm1_5 = bslice_put4(b, fm1_4, 48, 48, 32, 98) in
+  let fm1_6 = bslice_put4(b, fm1_5, 9, 98, 97, 114) in
+  let fm1_7 = bslice_put4(b, fm1_6, 46, 103, 115, 10) in
   let s26 = ghyg_st_check(s25, ghyg_filter_mode100644_buf(s25, fm1_7, 0) == 1 ? 1 : 0) in
-  let fm2_0 = ghyg_buf_put4(b, 0, 49, 50, 48, 48) in
-  let fm2_1 = ghyg_buf_put4(b, fm2_0, 48, 48, 32, 98) in
-  let fm2_2 = ghyg_buf_put4(b, fm2_1, 9, 98, 97, 114) in
-  let fm2_3 = ghyg_buf_put4(b, fm2_2, 46, 103, 115, 10) in
+  let fm2_0 = bslice_put4(b, 0, 49, 50, 48, 48) in
+  let fm2_1 = bslice_put4(b, fm2_0, 48, 48, 32, 98) in
+  let fm2_2 = bslice_put4(b, fm2_1, 9, 98, 97, 114) in
+  let fm2_3 = bslice_put4(b, fm2_2, 46, 103, 115, 10) in
   let s27 = ghyg_st_check(s26, ghyg_filter_mode100644_buf(s26, fm2_3, 0) == 0 ? 1 : 0) in
   let pass = w24_rob_sget(s27, 18) in
   let fail = w24_rob_sget(s27, 19) in

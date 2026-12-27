@@ -212,13 +212,6 @@ effect(mmap) fn out_i64(b:int, val:int) -> int =
   iterate(ssca_out_u64_emit, cnt, b1);
 
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
-/// Emit formatted decimal digits into a target buffer offset.
-effect(mmap) fn buf_i64_emit(b:int, i:int) -> int =
-  let cnt = buf_u64(b, 488) in
-  let dst = buf_u64(b, 496) in
-  i < cnt ?
-    (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;
-
 /// Format and append a 64-bit integer to a buffer position.
 effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
@@ -226,7 +219,7 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let z = buf_set_u64(b, 480, av) + buf_set_u64(b, 488, 0) + buf_set_u64(b, 496, dst + p0) in
   let b1 = iterate(ssca_out_u64_rev, 22, b) + (z & 0) in
   let cnt = buf_u64(b1, 488) in
-  let b2 = iterate(buf_i64_emit, cnt, b1) in
+  let b2 = iterate(ssc_buf_i64_emit, cnt, b1) in
   let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
   (z1 & 0) + ((p0 + cnt));
 
