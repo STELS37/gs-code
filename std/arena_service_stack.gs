@@ -502,7 +502,6 @@ fn ass_wal_verify_cold_and_mid(mem:int, w1:int, wal_sz:int) -> int =
 
 /// [arena service stack] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
-/// Pure-GS helper `main`.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
