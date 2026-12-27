@@ -67,3 +67,10 @@ fn std_uuid_variant_rfc4122(b8:int) -> int = std_cc_is_cont_byte(b8);
 fn std_uuid_str_len() -> int = 36;
 /// [codec varint] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
 fn std_varint_max_bytes_u64() -> int = 10;
+
+/// Restored Wave 8 PQC-safe std helper `std_varint_err_ok`.
+fn std_varint_err_ok() -> int = 0;
+/// Restored Wave 8 PQC-safe std helper `std_varint_err_overflow`.
+fn std_varint_err_overflow() -> int = 2;
+/// Restored Wave 8 PQC-safe std helper `std_varint_err_truncated`.
+fn std_varint_err_truncated() -> int = 1;

@@ -288,3 +288,8 @@ fn std_tar_is_safe_typeflag(t:int) -> int = (t == 0 || t == 48 || t == 53) ? 1 :
 
 /// [fs path archive] Restored public zero-arg const getter (Wave 2, from 29d33589).
 fn std_tar_block_size() -> int = 512;
+
+/// Restored Wave 8 PQC-safe std helper `std_glob_err_unclosed_class`.
+fn std_glob_err_unclosed_class() -> int = 1;
+/// Restored Wave 8 PQC-safe std helper `std_tar_err_ok`.
+fn std_tar_err_ok() -> int = 0;

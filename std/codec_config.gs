@@ -423,3 +423,6 @@ fn std_semver_err_format() -> int = 1;
 fn std_semver_err_leading_zero() -> int = 2;
 /// Restored Wave 7 (29d335895): diff maximum line count.
 fn std_diff_max_lines() -> int = 256;
+
+/// Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
+fn std_toml_err_ok() -> int = 0;

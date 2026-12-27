@@ -207,3 +207,6 @@ fn std_cli_max_argc() -> int = 128;
 fn std_cli_ok() -> int = 0;
 /// Restored Wave 7 (4e6e0510e): CLI unknown error code.
 fn std_cli_err_unknown() -> int = 1;
+
+/// Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+fn std_cli_max_arg_len() -> int = 4096;

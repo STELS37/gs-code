@@ -85,3 +85,8 @@ fn std_proc_ef_proc_allows(mask:int, nr:int, pipe2_flags:int) -> int =
   ((mask & 256) == 0) ? 0 :
   ((nr == 58 || nr == 59 || nr == 61) ? 1 :
   (nr == 293 ? std_proc_pipe2_flags_valid(pipe2_flags) : 0));
+
+/// Restored Wave 8 PQC-safe std helper `std_sys_fstat`.
+fn std_sys_fstat() -> int = 5;
+/// Restored Wave 8 PQC-safe std helper `std_sys_lstat`.
+fn std_sys_lstat() -> int = 6;

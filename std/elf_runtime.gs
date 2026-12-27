@@ -53,3 +53,10 @@ fn std_elf64_total_size(code_bytes:int) -> int =
 
 /// Restored Wave 6 (dfaee1897): ELF stream maximum connection count.
 fn std_elf_stream_max_conn() -> int = 256;
+
+/// Restored Wave 8 PQC-safe std helper `std_elf64_ehdr_bytes`.
+fn std_elf64_ehdr_bytes() -> int = 64;
+/// Restored Wave 8 PQC-safe std helper `std_elf64_header_total_bytes`.
+fn std_elf64_header_total_bytes() -> int = 120;
+/// Restored Wave 8 PQC-safe std helper `std_elf_stream_chunk_bytes`.
+fn std_elf_stream_chunk_bytes() -> int = 4096;

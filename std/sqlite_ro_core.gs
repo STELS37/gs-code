@@ -230,3 +230,6 @@ fn sqls_validate_entry(ncols: int, type_code: int, name_len: int, rootpage: int,
 
 /// Restore public zero-arg constant getter removed during Phase 0.4g dedup (for tasks-v2-corpus.gsbundle).
 fn sqhdr_size_bytes() -> int = 100;
+
+/// Restored Wave 8 PQC-safe std helper `std_sqlite_hdr_bytes`.
+fn std_sqlite_hdr_bytes() -> int = 100;

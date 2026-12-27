@@ -1417,3 +1417,11 @@ fn std_jint_status_overflow() -> int = 2;
 fn std_jquery_status_found() -> int = 1;
 /// Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
 fn std_jquery_max_depth() -> int = 32;
+
+/// Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
+fn std_jint_max_digits() -> int = 19;
+/// Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
+fn std_jquery_status_missing() -> int = 0;
+/// Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
+fn std_val_is_hex_lower(ch:int) -> int =
+  (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) ? 1 : 0;

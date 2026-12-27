@@ -33,3 +33,6 @@ fn std_csv_err_overflow() -> int = 3;
 
 /// Restored Wave 7 (4e6e0510e): CSV unclosed quote error code.
 fn std_csv_err_unclosed_quote() -> int = 1;
+
+/// Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
+fn std_csv_err_ok() -> int = 0;

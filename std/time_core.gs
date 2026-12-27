@@ -53,3 +53,8 @@ fn std_tz_meta_words() -> int = 64;
 
 /// Restored Wave 7 (dfaee1897): timezone error status code.
 fn std_tz_status_err() -> int = 4;
+
+/// Restored Wave 8 PQC-safe std helper `std_dt_seconds_per_min`.
+fn std_dt_seconds_per_min() -> int = 60;
+/// Restored Wave 8 PQC-safe std helper `std_tz_status_ok`.
+fn std_tz_status_ok() -> int = 1;

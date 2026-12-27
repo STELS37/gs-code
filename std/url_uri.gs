@@ -273,3 +273,8 @@ fn urlq_len_ok(n: int) -> int =
 fn std_url_max_port() -> int = 65535;
 /// [url uri] Restored public zero-arg const getter (Wave 2, from 29d33589).
 fn std_uri_max_len() -> int = 2048;
+
+/// Restored Wave 8 PQC-safe std helper `std_uri_err_ok`.
+fn std_uri_err_ok() -> int = 0;
+/// Restored Wave 8 PQC-safe std helper `std_url_max_len`.
+fn std_url_max_len() -> int = 2048;

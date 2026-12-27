@@ -937,3 +937,9 @@ fn std_pg_status_malformed() -> int = 2;
 fn std_http_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Restored Wave 7 (dfaee1897): HTTP server listen backlog.
 fn std_http_srv_backlog() -> int = 128;
+
+/// Restored Wave 8 PQC-safe std helper `std_http_ows`.
+fn std_http_ows(c:int) -> int =
+  (c == 32 || c == 9) ? 1 : 0;
+/// Restored Wave 8 PQC-safe std helper `std_ws_event_binary`.
+fn std_ws_event_binary() -> int = 2;

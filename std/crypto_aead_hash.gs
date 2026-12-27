@@ -1417,3 +1417,16 @@ fn std_hmac_sha1_digest_size() -> int = 20;
 fn std_hmac_sha1_block_size() -> int = 64;
 /// Restored Wave 7 (dfaee1897): minimum TOTP digit count.
 fn std_totp_min_digits() -> int = 6;
+
+/// Restored Wave 8 PQC-safe std helper `std_hmac_sha1_ipad_byte`.
+fn std_hmac_sha1_ipad_byte() -> int = 54;
+/// Restored Wave 8 PQC-safe std helper `std_hmac_sha1_opad_byte`.
+fn std_hmac_sha1_opad_byte() -> int = 92;
+/// Restored Wave 8 PQC-safe std helper `std_pem_max_body_bytes`.
+fn std_pem_max_body_bytes() -> int = 65536;
+/// Restored Wave 8 PQC-safe std helper `std_scram_phase_authenticated`.
+fn std_scram_phase_authenticated() -> int = 3;
+/// Restored Wave 8 PQC-safe std helper `std_scram_phase_first`.
+fn std_scram_phase_first() -> int = 1;
+/// Restored Wave 8 PQC-safe std helper `std_totp_max_digits`.
+fn std_totp_max_digits() -> int = 8;

@@ -219,3 +219,8 @@ fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) ->
   ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
   ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
 // === end std/tls_record_hdr.gs ===
+
+/// Restored Wave 8 PQC-safe std helper `std_tls13_max_plaintext`.
+fn std_tls13_max_plaintext() -> int = 16384;
+/// Restored Wave 8 PQC-safe std helper `std_tls13_record_hdr_bytes`.
+fn std_tls13_record_hdr_bytes() -> int = 5;

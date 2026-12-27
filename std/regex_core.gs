@@ -166,3 +166,6 @@ fn rnfa_meta_char(c: int) -> int =
 
 /// Restored Wave 6 (4e6e0510e): regex NFA maximum state count.
 fn std_regex_max_states() -> int = 256;
+
+/// Restored Wave 8 PQC-safe std helper `std_regex_pike_max_slots`.
+fn std_regex_pike_max_slots() -> int = 16;
