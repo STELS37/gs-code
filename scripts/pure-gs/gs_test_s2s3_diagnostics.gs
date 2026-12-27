@@ -28,7 +28,7 @@ effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
 
 /// Open file path and read up to cap bytes into buffer.
 effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = read_all_fd(fd, dst, cap, st) in
   let cl = sys_close(fd + n * 0) in

@@ -233,7 +233,7 @@ fn main(argc_dummy:int) -> int =
   let s2_prev = mem + 131456 in
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 16384) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) + buf_set_u64(ctx, 152, envp0) in
   let uenv = buf_set_u64(envp, 0, pool + 16) + buf_set_u64(envp, 8, 0) + buf_set_u64(envp0, 0, 0) in
-  let fd_cas = sys_openat(0 - 100, pool + 82 + (uc + uenv) * 0, 131072, 0) in
+  let fd_cas = sys_openat(0 - 100, pool + 82 + (uc + uenv) * 0, 655360, 0) in
   fd_cas < 0 ? bslice_fail_msg(pool + 1408, 1) :
   let cl_cas = sys_close(fd_cas) in
   let rm0 = rm_tmp(ctx + cl_cas * 0) in
@@ -279,7 +279,7 @@ fn main(argc_dummy:int) -> int =
   let uc2 = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 503) + buf_set_u64(argv, 16, pool + 301) + buf_set_u64(argv, 24, pool + 407) + buf_set_u64(argv, 32, 0) in
   let rc = bslice_run_ctx_full(ctx + (wc + uc2) * 0) in
   let ok_corr = rc == 3 && bslice_ctx_has_tok(ctx, pool + 1071, 24) >= 0 ? 1 : 0 in
-  let fd_refs = sys_openat(0 - 100, pool + 334, 131072, 0) in
+  let fd_refs = sys_openat(0 - 100, pool + 334, 655360, 0) in
   let cl_refs = fd_refs >= 0 ? sys_close(fd_refs) : 0 in
   let rm1 = rm_tmp(ctx + cl_refs * 0) in
   let all_ok = ok_sy1 + ok_sv1 + ok_g1 + ok_sy2 + ok_sv2 + ok_g2 + ok_g3 + ok_par + ok_exp + ok_dry + ok_reimp + ok_corr + (fd_refs < 0 ? 1 : 0) + rm1 * 0 in

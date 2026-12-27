@@ -194,7 +194,7 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int = s256_file(b,
 
 /// Internal gs_unified helper for exists ro.
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 
@@ -515,7 +515,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
   ) : (
     let path_ptr = cli_argv_ptr(2) in
     let mbuf = b + 65536 in
-    let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=open_failed\n", 45) in
       sys_exit(1 + (_w & 0))
@@ -631,7 +631,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
     sys_exit(2 + (_w & 0))
   ) : (
     let list_ptr = cli_argv_ptr(2) in
-    let fd = sys_openat(0 - 100, list_ptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, list_ptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=open_failed\n", 46) in
       sys_exit(1 + (_w & 0))
@@ -896,7 +896,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_ci_stats(b:int, ac:int) -> int =
     sys_exit(2 + ((_w + _dp) & 0))
   ) : (
     let cat_ptr = ac < 3 ? pbuf : (gu_eq_opt_stats(cli_argv_ptr(2)) == 1 ? (ac >= 4 ? cli_argv_ptr(3) : pbuf) : cli_argv_ptr(2)) in
-    let fd = sys_openat(0 - 100, cat_ptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, cat_ptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_CI_STATS=FAIL reason=open_failed\n", 36) in
       sys_exit(1 + ((_w + _dp) & 0))
@@ -1136,7 +1136,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
       let _j1 = gu_put_default_passports(jp, rlen_clean + ((j0 + _rn) & 0)) in
       jp + (_j1 & 0)
     ) in
-    let fd = sys_openat(0 - 100, jptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, jptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL reason=jsonl_unreadable\n", 49) in
       sys_exit(1 + (_w & 0))
@@ -1292,7 +1292,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
     let pbuf = b + 12288 in
     let _dp = gu_put_default_cat(pbuf, 0) in
     let cat_ptr = ac == 3 ? cli_argv_ptr(2) : pbuf in
-    let fd = sys_openat(0 - 100, cat_ptr, 131072, 0) in
+    let fd = sys_openat(0 - 100, cat_ptr, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=open_failed\n", 43) in
       sys_exit(1 + ((_w + _dp) & 0))
@@ -1459,7 +1459,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
     let pbuf = b + 12288 in
     let _dp = gu_put_default_man(pbuf, 0) in
     let path_p = ac == 3 ? cli_argv_ptr(2) : pbuf in
-    let fd = sys_openat(0 - 100, path_p, 131072, 0) in
+    let fd = sys_openat(0 - 100, path_p, 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=open_failed\n", 44) in
       sys_exit(1 + ((_w + _dp) & 0))
@@ -1653,7 +1653,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
     let _rn = buf_set_byte(root, rlen_clean, 0) in
     let j0 = gu_copy(b, jp, root, rlen_clean) in
     let _j1 = gu_put_default_passports(jp, rlen_clean + ((j0 + _rn) & 0)) in
-    let fd = sys_openat(0 - 100, jp + (_j1 & 0), 131072, 0) in
+    let fd = sys_openat(0 - 100, jp + (_j1 & 0), 655360, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=jsonl_unreadable\n", 54) in
       sys_exit(1 + (_w & 0))
@@ -1766,12 +1766,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=unknown_option\n", 43) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fda = sys_openat(0 - 100, pa, 131072, 0) in
+      let fda = sys_openat(0 - 100, pa, 655360, 0) in
       fda < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=open_a_failed\n", 42) in
         sys_exit(1 + (_w & 0))
       ) : (
-        let fdb = sys_openat(0 - 100, pb, 131072, 0) in
+        let fdb = sys_openat(0 - 100, pb, 655360, 0) in
         fdb < 0 ? (
           let _cl = sys_close(fda) in
           let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=open_b_failed\n", 42) in
@@ -1883,7 +1883,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=unknown_option\n", 44) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=open_failed\n", 41) in
         sys_exit(1 + (_w & 0))
@@ -1977,7 +1977,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
       sys_exit(2 + (_w & 0))
     ) : (
       let limit = gu_parse_u64(np) in
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_HEAD=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
@@ -2036,7 +2036,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=unknown_option\n", 42) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=open_failed\n", 39) in
         sys_exit(1 + (_w & 0))
@@ -2095,7 +2095,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=unknown_option\n", 44) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=open_failed\n", 41) in
         sys_exit(1 + (_w & 0))
@@ -2160,12 +2160,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_byte_eq(b:int, ac:int) -> int =
   ) : (
     let p1 = cli_argv_ptr(2) in
     let p2 = cli_argv_ptr(3) in
-    let fd1 = sys_openat(0 - 100, p1, 131072, 0) in
+    let fd1 = sys_openat(0 - 100, p1, 655360, 0) in
     fd1 < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=open_failed\n", 39) in
       sys_exit(1 + (_w & 0))
     ) : (
-      let fd2 = sys_openat(0 - 100, p2, 131072, 0) in
+      let fd2 = sys_openat(0 - 100, p2, 655360, 0) in
       fd2 < 0 ? (
         let _c1 = sys_close(fd1) in
         let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=open_failed\n", 39) in
@@ -2228,7 +2228,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_line_count(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_LCNT=FAIL reason=unknown_option\n", 43) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_LCNT=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
@@ -2312,7 +2312,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=bad_count\n", 38) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
@@ -2412,7 +2412,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_word_count(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=unknown_option\n", 43) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
@@ -2541,7 +2541,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_encode(b:int, ac:int) -> int =
       let _w = sys_write(2, "GS_UNIFIED_B64=FAIL reason=unknown_option\n", 42) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_B64=FAIL reason=open_failed\n", 39) in
         sys_exit(1 + (_w & 0))
@@ -2695,7 +2695,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
     buf_byte(fp, 0) == 45 ? (
       let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=unknown_option\n", 43) in sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=open_failed\n", 40) in sys_exit(1 + (_w & 0))
       ) : (
@@ -2758,7 +2758,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_hex_encode(b:int, ac:int) -> int =
     buf_byte(fp, 0) == 45 ? (
       let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=unknown_option\n", 43) in sys_exit(2 + (_w & 0))
     ) : (
-      let fd = sys_openat(0 - 100, fp, 131072, 0) in
+      let fd = sys_openat(0 - 100, fp, 655360, 0) in
       fd < 0 ? (
         let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=open_failed\n", 40) in sys_exit(1 + (_w & 0))
       ) : (

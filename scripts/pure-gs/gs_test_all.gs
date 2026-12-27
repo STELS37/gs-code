@@ -204,7 +204,7 @@ effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landl
 
 /// Returns 1 if `path` can be opened read-only without following symlinks.
 effect(openat, read, close) fn file_exists(path:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? 0 :
   let _cl = sys_close(fd) in
   1 + _cl * 0;
