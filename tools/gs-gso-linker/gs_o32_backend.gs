@@ -1599,8 +1599,8 @@ fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int 
   target_sid == -16 ? emit_b4(emit_b6(emit_b6(b, 95, 72, 49, 192, 128, 60), 7, 0, 116, 5, 72, 255), 192, 235, 245, 80) : (
   target_sid == -17 ? emit_u8(emit_b4(emit_b6(emit_b6(b, 94, 95, 137, 242, 190, 65), 2, 0, 0, 184, 2, 0), 0, 0, 15, 5), 80) : (
   target_sid == -18 ? emit_b4(emit_b5(emit_b6(emit_b6(b, 91, 88, 129, 227, 255, 0), 0, 0, 72, 49, 216, 185), 147, 1, 0, 1, 72), 15, 175, 193, 80) : (
-  target_sid == -19 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 80) : (
-  target_sid == -20 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 82) : (
+  target_sid == -19 ? emit_b3(emit_b4(emit_b2(emit_b5(emit_b2(b, 91, 88), 72, 133, 219, 117, 2), 15, 11), 72, 49, 210, 72), 247, 243, 80) : (
+  target_sid == -20 ? emit_b3(emit_b4(emit_b2(emit_b5(emit_b2(b, 91, 88), 72, 133, 219, 117, 2), 15, 11), 72, 49, 210, 72), 247, 243, 82) : (
   target_sid == -21 ? emit_b6(b, 89, 88, 72, 211, 232, 80) : (
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
