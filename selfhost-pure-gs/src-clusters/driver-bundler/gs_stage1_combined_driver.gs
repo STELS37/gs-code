@@ -569,7 +569,7 @@ effect(mmap, openat, read, close, fstat) fn s1cd18_read_loop_step(st:int, _i:int
   let rem = target - st in
   let chunk = rem > 65536 ? 65536 : rem in
   let got = sys_read(fd, buf + st, chunk) in
-  got < 0 ? got : (got == 0 ? st : st + got);
+  got < 0 ? got : (got == 0 ? st : (got > chunk ? (0 - 1) : st + got));
 
 /// Read an entire file into a buffer without following symlinks.
 effect(mmap, openat, read, close, fstat) fn s1cd_read_file_raw(m:int, path:int, buf:int, cap:int) -> int =

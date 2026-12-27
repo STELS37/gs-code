@@ -538,8 +538,10 @@ fn read_file_loop_s(acc:int, i:int, ctx:int) -> int =
   let max_sz = rd_u64_le(ctx, 24) in
   let rem = max_sz - got in
   rem <= 0 ? 1 :
-  let n = sys_read(fd, dst + got, rem < 65536 ? rem : 65536) in
+  let chunk = rem < 65536 ? rem : 65536 in
+  let n = sys_read(fd, dst + got, chunk) in
   n <= 0 ? 1 :
+  n > chunk ? 1 :
   let _w = wr_u64_le(ctx, 16, got + n) in
   0 + (_w & 0);
 

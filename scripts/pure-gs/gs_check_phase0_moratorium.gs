@@ -272,7 +272,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_read_all_step(acc:int, k:int, b:int) ->
   total >= 61440 ? (1048576 + total) :
   let fd = bslice_get_u32_le(b, 72) in
   let r = sys_read(fd, b + 4096 + total, 61440 - total) in
-  r <= 0 ? (1048576 + total) : (total + r);
+  r <= 0 ? (1048576 + total) : (r > 61440 - total ? (1048576 + total) : (total + r));
 
 effect(read, write, mem)
 /// Reads changed paths from file descriptor fd and verifies moratorium rules.

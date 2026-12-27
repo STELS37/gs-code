@@ -233,7 +233,7 @@ fn w21_bdd613_read_all_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8520) in
   let want = sz - pos in
   let got = sys_read(fd, b + 1048576 + pos, want) in
-  got <= 0 ? (0 - 1) : wr_u64_le(b, 8480, pos + got);
+  got <= 0 ? (0 - 1) : (got > want ? (0 - 1) : wr_u64_le(b, 8480, pos + got));
 
 effect(openat, read, close, mmap)
 /// Open, read, and scan one source file for external dependencies.

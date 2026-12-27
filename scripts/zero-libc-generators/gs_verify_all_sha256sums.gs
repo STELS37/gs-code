@@ -156,6 +156,7 @@ fn read_sum_step(acc:int, i:int, b:int) -> int =
   (fd < 0 || got >= 1048575) ? acc :
   let n = sys_read(fd, b + 1048576 + got, 1048575 - got) in
   n <= 0 ? wr_u64_le(b, 8520, 0 - 1) + sys_close(fd) :
+  n > 1048575 - got ? wr_u64_le(b, 8520, 0 - 1) + sys_close(fd) :
   wr_u64_le(b, 8504, got + n);
 
 /// Iteration step locating the next newline byte in manifest buffer.

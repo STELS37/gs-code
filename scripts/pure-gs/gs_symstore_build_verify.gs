@@ -265,6 +265,7 @@ effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
   let chunk = rem > 8192 ? 8192 : rem in
   let n = sys_read(fd, dst + acc, chunk) in
   n <= 0 ? (let u = w29_symstore_b_k_put_u64_le(st, 0, 1) in acc + u * 0) :
+  n > chunk ? (let u = w29_symstore_b_k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
 /// Read all available bytes from fd into dst up to cap bytes using state buffer st.

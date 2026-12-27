@@ -226,6 +226,7 @@ fn read_sums_step(acc:int, i:int, b:int) -> int =
   (fd < 0 || got >= 131071) ? acc :
   let n = sys_read(fd, b + 32768 + got, 131071 - got) in
   n <= 0 ? wr_u64_le(b, 8528, 0 - 1) + sys_close(fd) :
+  n > 131071 - got ? wr_u64_le(b, 8528, 0 - 1) + sys_close(fd) :
   wr_u64_le(b, 8488, got + n);
 
 effect(mmap)

@@ -293,7 +293,7 @@ fn w21_0ab9d6_read_all_step(acc:int, i:int, b:int) -> int =
   pos >= sz ? 1 :
   let fd = rd_u64_le(b, 8536) in
   let got = sys_read(fd, b + 1048576 + pos, sz - pos) in
-  got <= 0 ? (0 - 1) : wr_u64_le(b, 8504, pos + got);
+  got <= 0 ? (0 - 1) : (got > sz - pos ? (0 - 1) : wr_u64_le(b, 8504, pos + got));
 
 effect(openat, read, close, mmap)
 /// Open, read, and scan one JS file for forbidden external imports.

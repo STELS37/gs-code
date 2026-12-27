@@ -80,7 +80,7 @@ fn sm_read_step(acc:int, i:int, fd:int, buf:int, cap:int) -> int =
       let rem = cap - got in
       let want = rem > 65536 ? 65536 : rem in
       let n = sys_read(fd, buf + got, want) in
-      n < 0 ? (0 - 1) : n == 0 ? (got << 1) | 1 : ((got + n) << 1)
+      n < 0 ? (0 - 1) : n == 0 ? (got << 1) | 1 : (n > want ? (0 - 1) : ((got + n) << 1))
     )
   );
 
