@@ -324,3 +324,7 @@ pqc-vpn-udp-live-gate-port70k	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep
 pqc-vpn-udp-live-gate-badip	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	999.0.0.1	44711	44712
 pqc-vpn-udp-live-gate-sameport	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	127.0.0.1	44711	44711
 pqc-vpn-udp-live-gate-badflag	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--epx
+mesh-heartbeat-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MESH_HEARTBEAT_SELFTEST=10/10 PASS	.gs-cache/cas/mesh_heartbeat.elf	--selftest
+mesh-heartbeat-mail-blob-gc-badflag	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gcx
+mesh-heartbeat-mail-blob-gc-baddry	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gc	--dry-runx
+mesh-heartbeat-mail-blob-gc-extra	default	64	.gs-cache/cas/mesh_heartbeat.elf	--mail-blob-gc	extra
