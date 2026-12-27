@@ -282,7 +282,7 @@ fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:i
 effect(mmap, openat, read, close)
 /// Load persisted quorum metadata and shard array from `path` into `meta` and `shards`.
 fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let r = sys_read(fd, buf, 544) in
     let c = sys_close(fd) in

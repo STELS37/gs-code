@@ -8,7 +8,7 @@ import "std/slice.gs"
 fn w33_myvpn_rsyslog_files_salt() -> int = 134581;
 
 /// Opens a file path read-only with O_NOFOLLOW to prevent symlink traversal.
-effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Invokes fstat on an open file descriptor to inspect file type and mode.
 effect(fstat)  fn rw_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Writes bytes from a buffer to an open file descriptor.

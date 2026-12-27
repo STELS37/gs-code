@@ -288,7 +288,7 @@ effect(mmap, openat, read, close)
 fn me_wal_replay(mem:int, path:int) -> int =
   let dst = mem + 16384 in
   let _ = iterate(me_zero_u64_step, 192, 0, dst) in
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 6528 in
     let _ = buf_set_u64(ctx, 0, fd) in
@@ -775,7 +775,7 @@ fn me_ckp_decode(mem:int, buf:int, dst:int) -> int =
 effect(mmap, openat, read, close)
 /// Implements me wal replay into.
 fn me_wal_replay_into(mem:int, path:int, dst:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 6528 in
     let _ = buf_set_u64(ctx, 0, fd) in
@@ -811,7 +811,7 @@ fn me_checkpoint_and_truncate(mem:int, wp:int, cp:int) -> int =
   let tbuf = mem + 20480 in
   let cbuf = mem + 21504 in
   let _ = iterate(me_zero_u64_step, 192, 0, dst) in
-  let fd = sys_openat(0 - 100, wp, 131072, 0) in
+  let fd = sys_openat(0 - 100, wp, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 6528 in
     let _ = buf_set_u64(ctx, 0, fd) in
@@ -839,7 +839,7 @@ effect(mmap, openat, read, close)
 /// Implements me ckp load disk.
 fn me_ckp_load_disk(mem:int, cp:int, dst:int) -> int =
   let cbuf = mem + 21504 in
-  let fd = sys_openat(0 - 100, cp, 131072, 0) in
+  let fd = sys_openat(0 - 100, cp, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let rn = sys_read(fd, cbuf, 1552) in
     let _ = sys_close(fd) in
