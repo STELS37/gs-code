@@ -76,186 +76,186 @@ effect(mmap) fn mb_env_scan_step(acc:int, i:int, cfg:int) -> int =
 
 /// Writes the browser profile directory argument literal.
 effect(mmap) fn mb_w_prof(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,115) + mb_sb(d,2,114) + mb_sb(d,3,118) + mb_sb(d,4,47) + mb_sb(d,5,100) + mb_sb(d,6,97) + mb_sb(d,7,116) in
-  let c1=mb_sb(d,8,97) + mb_sb(d,9,47) + mb_sb(d,10,109) + mb_sb(d,11,101) + mb_sb(d,12,120) + mb_sb(d,13,99) + mb_sb(d,14,47) + mb_sb(d,15,99) in
-  let c2=mb_sb(d,16,104) + mb_sb(d,17,114) + mb_sb(d,18,111) + mb_sb(d,19,109) + mb_sb(d,20,101) + mb_sb(d,21,45) + mb_sb(d,22,112) + mb_sb(d,23,114) in
+  let c0=buf_set_u64(d, 0, 8386094136154026799) in
+  let c1=buf_set_u64(d, 8, 7147040502409146209) in
+  let c2=buf_set_u64(d, 16, 8246140831366345320) in
   let c3=mb_sb(d,24,111) + mb_sb(d,25,102) + mb_sb(d,26,105) + mb_sb(d,27,108) + mb_sb(d,28,101) + mb_sb(d,29,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes the /proc/net/tcp path literal into the buffer.
 effect(mmap) fn mb_w_tcp4(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,110) + mb_sb(d,7,101) in
+  let c0=buf_set_u64(d, 0, 7308831349386932271) in
   let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,0) in
   (c0 + c1) & 0;
 
 /// Writes the /proc/net/tcp6 path literal into the buffer.
 effect(mmap) fn mb_w_tcp6(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,110) + mb_sb(d,7,101) in
+  let c0=buf_set_u64(d, 0, 7308831349386932271) in
   let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,54) + mb_sb(d,14,0) in
   (c0 + c1) & 0;
 
 /// Writes the executable entrypoint path literal into the buffer.
 effect(mmap) fn mb_w_ep(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,115) + mb_sb(d,7,101) in
-  let c1=mb_sb(d,8,108) + mb_sb(d,9,102) + mb_sb(d,10,47) + mb_sb(d,11,101) + mb_sb(d,12,110) + mb_sb(d,13,118) + mb_sb(d,14,105) + mb_sb(d,15,114) in
+  let c0=buf_set_u64(d, 0, 7310238724270485551) in
+  let c1=buf_set_u64(d, 8, 8244250809394488940) in
   let c2=mb_sb(d,16,111) + mb_sb(d,17,110) + mb_sb(d,18,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes browser candidate binary path segment 0.
 effect(mmap) fn mb_w_b0(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,115) + mb_sb(d,2,114) + mb_sb(d,3,118) + mb_sb(d,4,47) + mb_sb(d,5,112) + mb_sb(d,6,114) + mb_sb(d,7,111) in
-  let c1=mb_sb(d,8,106) + mb_sb(d,9,101) + mb_sb(d,10,99) + mb_sb(d,11,116) + mb_sb(d,12,115) + mb_sb(d,13,47) + mb_sb(d,14,109) + mb_sb(d,15,101) in
-  let c2=mb_sb(d,16,120) + mb_sb(d,17,99) + mb_sb(d,18,47) + mb_sb(d,19,46) + mb_sb(d,20,112) + mb_sb(d,21,119) + mb_sb(d,22,45) + mb_sb(d,23,98) in
-  let c3=mb_sb(d,24,114) + mb_sb(d,25,111) + mb_sb(d,26,119) + mb_sb(d,27,115) + mb_sb(d,28,101) + mb_sb(d,29,114) + mb_sb(d,30,115) + mb_sb(d,31,47) in
-  let c4=mb_sb(d,32,99) + mb_sb(d,33,104) + mb_sb(d,34,114) + mb_sb(d,35,111) + mb_sb(d,36,109) + mb_sb(d,37,105) + mb_sb(d,38,117) + mb_sb(d,39,109) in
-  let c5=mb_sb(d,40,45) + mb_sb(d,41,49) + mb_sb(d,42,50) + mb_sb(d,43,53) + mb_sb(d,44,53) + mb_sb(d,45,47) + mb_sb(d,46,99) + mb_sb(d,47,104) in
-  let c6=mb_sb(d,48,114) + mb_sb(d,49,111) + mb_sb(d,50,109) + mb_sb(d,51,101) + mb_sb(d,52,45) + mb_sb(d,53,108) + mb_sb(d,54,105) + mb_sb(d,55,110) in
-  let c7=mb_sb(d,56,117) + mb_sb(d,57,120) + mb_sb(d,58,54) + mb_sb(d,59,52) + mb_sb(d,60,47) + mb_sb(d,61,99) + mb_sb(d,62,104) + mb_sb(d,63,114) in
+  let c0=buf_set_u64(d, 0, 8030604434708001583) in
+  let c1=buf_set_u64(d, 8, 7308549943212598634) in
+  let c2=buf_set_u64(d, 16, 7074441913363817336) in
+  let c3=buf_set_u64(d, 24, 3419202322158808946) in
+  let c4=buf_set_u64(d, 32, 7887326241151412323) in
+  let c5=buf_set_u64(d, 40, 7521907708211114285) in
+  let c6=buf_set_u64(d, 48, 7956009158957690738) in
+  let c7=buf_set_u64(d, 56, 8243948172292290677) in
   let c8=mb_sb(d,64,111) + mb_sb(d,65,109) + mb_sb(d,66,101) + mb_sb(d,67,0) in
   (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0;
 
 /// Writes browser candidate binary path segment 1.
 effect(mmap) fn mb_w_b1(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,117) + mb_sb(d,2,115) + mb_sb(d,3,114) + mb_sb(d,4,47) + mb_sb(d,5,98) + mb_sb(d,6,105) + mb_sb(d,7,110) in
-  let c1=mb_sb(d,8,47) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,114) + mb_sb(d,12,111) + mb_sb(d,13,109) + mb_sb(d,14,105) + mb_sb(d,15,117) in
+  let c0=buf_set_u64(d, 0, 7955998172649846063) in
+  let c1=buf_set_u64(d, 8, 8460413700420428591) in
   let c2=mb_sb(d,16,109) + mb_sb(d,17,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes browser candidate binary path segment 2.
 effect(mmap) fn mb_w_b2(d:int)->int =
-  let c0=mb_sb(d,0,47) + mb_sb(d,1,117) + mb_sb(d,2,115) + mb_sb(d,3,114) + mb_sb(d,4,47) + mb_sb(d,5,98) + mb_sb(d,6,105) + mb_sb(d,7,110) in
-  let c1=mb_sb(d,8,47) + mb_sb(d,9,103) + mb_sb(d,10,111) + mb_sb(d,11,111) + mb_sb(d,12,103) + mb_sb(d,13,108) + mb_sb(d,14,101) + mb_sb(d,15,45) in
+  let c0=buf_set_u64(d, 0, 7955998172649846063) in
+  let c1=buf_set_u64(d, 8, 3271139895861536559) in
   let c2=mb_sb(d,16,99) + mb_sb(d,17,104) + mb_sb(d,18,114) + mb_sb(d,19,111) + mb_sb(d,20,109) + mb_sb(d,21,101) + mb_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 1.
 effect(mmap) fn mb_w_a1(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,117) + mb_sb(d,3,115) + mb_sb(d,4,101) + mb_sb(d,5,114) + mb_sb(d,6,45) + mb_sb(d,7,100) in
-  let c1=mb_sb(d,8,97) + mb_sb(d,9,116) + mb_sb(d,10,97) + mb_sb(d,11,45) + mb_sb(d,12,100) + mb_sb(d,13,105) + mb_sb(d,14,114) + mb_sb(d,15,61) in
-  let c2=mb_sb(d,16,47) + mb_sb(d,17,115) + mb_sb(d,18,114) + mb_sb(d,19,118) + mb_sb(d,20,47) + mb_sb(d,21,100) + mb_sb(d,22,97) + mb_sb(d,23,116) in
-  let c3=mb_sb(d,24,97) + mb_sb(d,25,47) + mb_sb(d,26,109) + mb_sb(d,27,101) + mb_sb(d,28,120) + mb_sb(d,29,99) + mb_sb(d,30,47) + mb_sb(d,31,99) in
-  let c4=mb_sb(d,32,104) + mb_sb(d,33,114) + mb_sb(d,34,111) + mb_sb(d,35,109) + mb_sb(d,36,101) + mb_sb(d,37,45) + mb_sb(d,38,112) + mb_sb(d,39,114) in
+  let c0=buf_set_u64(d, 0, 7218551557799095597) in
+  let c1=buf_set_u64(d, 8, 4427717262637626465) in
+  let c2=buf_set_u64(d, 16, 8386094136154026799) in
+  let c3=buf_set_u64(d, 24, 7147040502409146209) in
+  let c4=buf_set_u64(d, 32, 8246140831366345320) in
   let c5=mb_sb(d,40,111) + mb_sb(d,41,102) + mb_sb(d,42,105) + mb_sb(d,43,108) + mb_sb(d,44,101) + mb_sb(d,45,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
 /// Writes Chromium launch argument literal 2.
 effect(mmap) fn mb_w_a2(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,109) + mb_sb(d,5,111) + mb_sb(d,6,116) + mb_sb(d,7,101) in
-  let c1=mb_sb(d,8,45) + mb_sb(d,9,100) + mb_sb(d,10,101) + mb_sb(d,11,98) + mb_sb(d,12,117) + mb_sb(d,13,103) + mb_sb(d,14,103) + mb_sb(d,15,105) in
-  let c2=mb_sb(d,16,110) + mb_sb(d,17,103) + mb_sb(d,18,45) + mb_sb(d,19,97) + mb_sb(d,20,100) + mb_sb(d,21,100) + mb_sb(d,22,114) + mb_sb(d,23,101) in
-  let c3=mb_sb(d,24,115) + mb_sb(d,25,115) + mb_sb(d,26,61) + mb_sb(d,27,49) + mb_sb(d,28,50) + mb_sb(d,29,55) + mb_sb(d,30,46) + mb_sb(d,31,48) in
+  let c0=buf_set_u64(d, 0, 7310590610773257517) in
+  let c1=buf_set_u64(d, 8, 7595153050443277357) in
+  let c2=buf_set_u64(d, 16, 7310015527465609070) in
+  let c3=buf_set_u64(d, 24, 3471773051463234419) in
   let c4=mb_sb(d,32,46) + mb_sb(d,33,48) + mb_sb(d,34,46) + mb_sb(d,35,49) + mb_sb(d,36,0) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
 /// Writes Chromium launch argument literal 3.
 effect(mmap) fn mb_w_a3(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,109) + mb_sb(d,5,111) + mb_sb(d,6,116) + mb_sb(d,7,101) in
-  let c1=mb_sb(d,8,45) + mb_sb(d,9,100) + mb_sb(d,10,101) + mb_sb(d,11,98) + mb_sb(d,12,117) + mb_sb(d,13,103) + mb_sb(d,14,103) + mb_sb(d,15,105) in
-  let c2=mb_sb(d,16,110) + mb_sb(d,17,103) + mb_sb(d,18,45) + mb_sb(d,19,112) + mb_sb(d,20,111) + mb_sb(d,21,114) + mb_sb(d,22,116) + mb_sb(d,23,61) in
+  let c0=buf_set_u64(d, 0, 7310590610773257517) in
+  let c1=buf_set_u64(d, 8, 7595153050443277357) in
+  let c2=buf_set_u64(d, 16, 4428290156561000302) in
   let c3=mb_sb(d,24,49) + mb_sb(d,25,57) + mb_sb(d,26,50) + mb_sb(d,27,50) + mb_sb(d,28,52) + mb_sb(d,29,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 4.
 effect(mmap) fn mb_w_a4(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,115) + mb_sb(d,6,97) + mb_sb(d,7,110) in
+  let c0=buf_set_u64(d, 0, 7953765055893220653) in
   let c1=mb_sb(d,8,100) + mb_sb(d,9,98) + mb_sb(d,10,111) + mb_sb(d,11,120) + mb_sb(d,12,0) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 5.
 effect(mmap) fn mb_w_a5(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,97) + mb_sb(d,6,98) + mb_sb(d,7,108) in
-  let c1=mb_sb(d,8,101) + mb_sb(d,9,45) + mb_sb(d,10,100) + mb_sb(d,11,101) + mb_sb(d,12,118) + mb_sb(d,13,45) + mb_sb(d,14,115) + mb_sb(d,15,104) in
-  let c2=mb_sb(d,16,109) + mb_sb(d,17,45) + mb_sb(d,18,117) + mb_sb(d,19,115) + mb_sb(d,20,97) + mb_sb(d,21,103) + mb_sb(d,22,101) + mb_sb(d,23,0) in
+  let c0=buf_set_u64(d, 0, 7809911852131167533) in
+  let c1=buf_set_u64(d, 8, 7526409388796685669) in
+  let c2=buf_set_u64(d, 16, 28542640894324077) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 6.
 effect(mmap) fn mb_w_a6(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,102) + mb_sb(d,6,105) + mb_sb(d,7,114) in
+  let c0=buf_set_u64(d, 0, 8244232938207456557) in
   let c1=mb_sb(d,8,115) + mb_sb(d,9,116) + mb_sb(d,10,45) + mb_sb(d,11,114) + mb_sb(d,12,117) + mb_sb(d,13,110) + mb_sb(d,14,0) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 7.
 effect(mmap) fn mb_w_a7(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,100) + mb_sb(d,6,101) + mb_sb(d,7,102) in
-  let c1=mb_sb(d,8,97) + mb_sb(d,9,117) + mb_sb(d,10,108) + mb_sb(d,11,116) + mb_sb(d,12,45) + mb_sb(d,13,98) + mb_sb(d,14,114) + mb_sb(d,15,111) in
-  let c2=mb_sb(d,16,119) + mb_sb(d,17,115) + mb_sb(d,18,101) + mb_sb(d,19,114) + mb_sb(d,20,45) + mb_sb(d,21,99) + mb_sb(d,22,104) + mb_sb(d,23,101) in
+  let c0=buf_set_u64(d, 0, 7378413710822223149) in
+  let c1=buf_set_u64(d, 8, 8030589032921331041) in
+  let c2=buf_set_u64(d, 16, 7307199442252559223) in
   let c3=mb_sb(d,24,99) + mb_sb(d,25,107) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 8.
 effect(mmap) fn mb_w_a8(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,112) + mb_sb(d,3,97) + mb_sb(d,4,115) + mb_sb(d,5,115) + mb_sb(d,6,119) + mb_sb(d,7,111) in
-  let c1=mb_sb(d,8,114) + mb_sb(d,9,100) + mb_sb(d,10,45) + mb_sb(d,11,115) + mb_sb(d,12,116) + mb_sb(d,13,111) + mb_sb(d,14,114) + mb_sb(d,15,101) in
+  let c0=buf_set_u64(d, 0, 8032015399831743789) in
+  let c1=buf_set_u64(d, 8, 7310027691114980466) in
   let c2=mb_sb(d,16,61) + mb_sb(d,17,98) + mb_sb(d,18,97) + mb_sb(d,19,115) + mb_sb(d,20,105) + mb_sb(d,21,99) + mb_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 9.
 effect(mmap) fn mb_w_a9(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,117) + mb_sb(d,3,115) + mb_sb(d,4,101) + mb_sb(d,5,45) + mb_sb(d,6,109) + mb_sb(d,7,111) in
-  let c1=mb_sb(d,8,99) + mb_sb(d,9,107) + mb_sb(d,10,45) + mb_sb(d,11,107) + mb_sb(d,12,101) + mb_sb(d,13,121) + mb_sb(d,14,99) + mb_sb(d,15,104) in
+  let c0=buf_set_u64(d, 0, 8029123624423468333) in
+  let c1=buf_set_u64(d, 8, 7521989279135656803) in
   let c2=mb_sb(d,16,97) + mb_sb(d,17,105) + mb_sb(d,18,110) + mb_sb(d,19,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 10.
 effect(mmap) fn mb_w_a10(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,107) + mb_sb(d,6,45) + mb_sb(d,7,99) in
-  let c1=mb_sb(d,8,97) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,101) + mb_sb(d,12,45) + mb_sb(d,13,100) + mb_sb(d,14,105) + mb_sb(d,15,114) in
-  let c2=mb_sb(d,16,61) + mb_sb(d,17,47) + mb_sb(d,18,114) + mb_sb(d,19,117) + mb_sb(d,20,110) + mb_sb(d,21,47) + mb_sb(d,22,109) + mb_sb(d,23,101) in
-  let c3=mb_sb(d,24,120) + mb_sb(d,25,99) + mb_sb(d,26,45) + mb_sb(d,27,99) + mb_sb(d,28,104) + mb_sb(d,29,114) + mb_sb(d,30,111) + mb_sb(d,31,109) in
-  let c4=mb_sb(d,32,105) + mb_sb(d,33,117) + mb_sb(d,34,109) + mb_sb(d,35,45) + mb_sb(d,36,99) + mb_sb(d,37,97) + mb_sb(d,38,99) + mb_sb(d,39,104) in
+  let c0=buf_set_u64(d, 0, 7146486327140429101) in
+  let c1=buf_set_u64(d, 8, 8244230739016049505) in
+  let c2=buf_set_u64(d, 16, 7308549921755508541) in
+  let c3=buf_set_u64(d, 24, 7885647265215112056) in
+  let c4=buf_set_u64(d, 32, 7521962881230665065) in
   let c5=mb_sb(d,40,101) + mb_sb(d,41,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
 /// Writes Chromium launch argument literal 11.
 effect(mmap) fn mb_w_a11(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,107) + mb_sb(d,6,45) + mb_sb(d,7,99) in
-  let c1=mb_sb(d,8,97) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,101) + mb_sb(d,12,45) + mb_sb(d,13,115) + mb_sb(d,14,105) + mb_sb(d,15,122) in
-  let c2=mb_sb(d,16,101) + mb_sb(d,17,61) + mb_sb(d,18,54) + mb_sb(d,19,55) + mb_sb(d,20,49) + mb_sb(d,21,48) + mb_sb(d,22,56) + mb_sb(d,23,56) in
+  let c0=buf_set_u64(d, 0, 7146486327140429101) in
+  let c1=buf_set_u64(d, 8, 8820707983993889633) in
+  let c2=buf_set_u64(d, 16, 4051040852757593445) in
   let c3=mb_sb(d,24,54) + mb_sb(d,25,52) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 12.
 effect(mmap) fn mb_w_a12(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,109) + mb_sb(d,3,101) + mb_sb(d,4,100) + mb_sb(d,5,105) + mb_sb(d,6,97) + mb_sb(d,7,45) in
-  let c1=mb_sb(d,8,99) + mb_sb(d,9,97) + mb_sb(d,10,99) + mb_sb(d,11,104) + mb_sb(d,12,101) + mb_sb(d,13,45) + mb_sb(d,14,115) + mb_sb(d,15,105) in
-  let c2=mb_sb(d,16,122) + mb_sb(d,17,101) + mb_sb(d,18,61) + mb_sb(d,19,49) + mb_sb(d,20,54) + mb_sb(d,21,55) + mb_sb(d,22,55) + mb_sb(d,23,55) in
+  let c0=buf_set_u64(d, 0, 3270010684366990637) in
+  let c1=buf_set_u64(d, 8, 7598466909870448995) in
+  let c2=buf_set_u64(d, 16, 3978709501698991482) in
   let c3=mb_sb(d,24,50) + mb_sb(d,25,49) + mb_sb(d,26,54) + mb_sb(d,27,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 13.
 effect(mmap) fn mb_w_a13(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,106) + mb_sb(d,3,115) + mb_sb(d,4,45) + mb_sb(d,5,102) + mb_sb(d,6,108) + mb_sb(d,7,97) in
-  let c1=mb_sb(d,8,103) + mb_sb(d,9,115) + mb_sb(d,10,61) + mb_sb(d,11,45) + mb_sb(d,12,45) + mb_sb(d,13,109) + mb_sb(d,14,97) + mb_sb(d,15,120) in
-  let c2=mb_sb(d,16,45) + mb_sb(d,17,111) + mb_sb(d,18,108) + mb_sb(d,19,100) + mb_sb(d,20,45) + mb_sb(d,21,115) + mb_sb(d,22,112) + mb_sb(d,23,97) in
-  let c3=mb_sb(d,24,99) + mb_sb(d,25,101) + mb_sb(d,26,45) + mb_sb(d,27,115) + mb_sb(d,28,105) + mb_sb(d,29,122) + mb_sb(d,30,101) + mb_sb(d,31,61) in
+  let c0=buf_set_u64(d, 0, 7020098264559660333) in
+  let c1=buf_set_u64(d, 8, 8674334398092243815) in
+  let c2=buf_set_u64(d, 16, 7021238457866153773) in
+  let c3=buf_set_u64(d, 24, 4424076802283890019) in
   let c4=mb_sb(d,32,51) + mb_sb(d,33,56) + mb_sb(d,34,52) + mb_sb(d,35,0) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
 /// Writes Chromium launch argument literal 14.
 effect(mmap) fn mb_w_a14(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,110) + mb_sb(d,5,100) + mb_sb(d,6,101) + mb_sb(d,7,114) in
-  let c1=mb_sb(d,8,101) + mb_sb(d,9,114) + mb_sb(d,10,45) + mb_sb(d,11,112) + mb_sb(d,12,114) + mb_sb(d,13,111) + mb_sb(d,14,99) + mb_sb(d,15,101) in
-  let c2=mb_sb(d,16,115) + mb_sb(d,17,115) + mb_sb(d,18,45) + mb_sb(d,19,108) + mb_sb(d,20,105) + mb_sb(d,21,109) + mb_sb(d,22,105) + mb_sb(d,23,116) in
+  let c0=buf_set_u64(d, 0, 8243105118282722605) in
+  let c1=buf_set_u64(d, 8, 7305805557824057957) in
+  let c2=buf_set_u64(d, 16, 8388356080508171123) in
   let c3=mb_sb(d,24,61) + mb_sb(d,25,52) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 15.
 effect(mmap) fn mb_w_a15(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,119) + mb_sb(d,3,105) + mb_sb(d,4,110) + mb_sb(d,5,100) + mb_sb(d,6,111) + mb_sb(d,7,119) in
-  let c1=mb_sb(d,8,45) + mb_sb(d,9,115) + mb_sb(d,10,105) + mb_sb(d,11,122) + mb_sb(d,12,101) + mb_sb(d,13,61) + mb_sb(d,14,49) + mb_sb(d,15,52) in
-  let c2=mb_sb(d,16,52) + mb_sb(d,17,48) + mb_sb(d,18,44) + mb_sb(d,19,49) + mb_sb(d,20,48) + mb_sb(d,21,48) + mb_sb(d,22,48) + mb_sb(d,23,0) in
+  let c0=buf_set_u64(d, 0, 8606207838306905389) in
+  let c1=buf_set_u64(d, 8, 3760854669885797165) in
+  let c2=buf_set_u64(d, 16, 13563782423654452) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 16.
 effect(mmap) fn mb_w_a16(d:int)->int =
-  let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,108) + mb_sb(d,3,97) + mb_sb(d,4,110) + mb_sb(d,5,103) + mb_sb(d,6,61) + mb_sb(d,7,101) in
+  let c0=buf_set_u64(d, 0, 7295100695188614445) in
   let c1=mb_sb(d,8,110) + mb_sb(d,9,45) + mb_sb(d,10,85) + mb_sb(d,11,83) + mb_sb(d,12,0) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 17.
 effect(mmap) fn mb_w_a17(d:int)->int =
-  let c0=mb_sb(d,0,104) + mb_sb(d,1,116) + mb_sb(d,2,116) + mb_sb(d,3,112) + mb_sb(d,4,115) + mb_sb(d,5,58) + mb_sb(d,6,47) + mb_sb(d,7,47) in
-  let c1=mb_sb(d,8,119) + mb_sb(d,9,119) + mb_sb(d,10,119) + mb_sb(d,11,46) + mb_sb(d,12,109) + mb_sb(d,13,101) + mb_sb(d,14,120) + mb_sb(d,15,99) in
+  let c0=buf_set_u64(d, 0, 3400000511170344040) in
+  let c1=buf_set_u64(d, 8, 7167590326565566327) in
   let c2=mb_sb(d,16,46) + mb_sb(d,17,99) + mb_sb(d,18,111) + mb_sb(d,19,109) + mb_sb(d,20,47) + mb_sb(d,21,0) in
   (c0 + c1 + c2) & 0;
 
