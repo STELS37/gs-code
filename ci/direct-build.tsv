@@ -151,6 +151,8 @@
 .gs-cache/cas/vpn_chacha_quic_x509.elf	default	0	@GS_SEED@	--det-compile	integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs	.gs-cache/cas/vpn_chacha_quic_x509.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/.src_verify_multiarch_router_gates.gs	default	0	@cat	.gs-cache/cas/.src_verify_multiarch_router_gates.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_multiarch_router_gates.gs
 .gs-cache/cas/verify_multiarch_router_gates.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_verify_multiarch_router_gates.gs	.gs-cache/cas/verify_multiarch_router_gates.elf	--cli	--scalar-result
+.gs-cache/cas/.src_gs_game_session.gs	default	0	@cat	.gs-cache/cas/.src_gs_game_session.gs	std/session_loop.gs	examples/universal-game-exam/game_session.gs
+.gs-cache/cas/gs_game_session.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_gs_game_session.gs	.gs-cache/cas/gs_game_session.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/.src_verify_game_exam_and_session1200.gs	default	0	@cat	.gs-cache/cas/.src_verify_game_exam_and_session1200.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_game_exam_and_session1200.gs
 .gs-cache/cas/verify_game_exam_and_session1200.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_verify_game_exam_and_session1200.gs	.gs-cache/cas/verify_game_exam_and_session1200.elf	--cli	--scalar-result
 .gs-cache/cas/.src_verify_target_emit_selftest.gs	default	0	@cat	.gs-cache/cas/.src_verify_target_emit_selftest.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_target_emit_selftest.gs
