@@ -74,12 +74,82 @@ effect(io) fn gm_e_qnl() -> int = sys_write(2, "'\n", 2);
 /// Write trailing line for 3-part WHAT/WHY/FIX diagnostic to stderr.
 effect(io) fn gm_e_3part_tail() -> int =
   sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 94);
-/// Emit fail-closed unknown-option 3-part error to stderr.
-effect(io) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
-  let _w = sys_write(2, "WHAT: unknown ", 14) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
-           sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
-           sys_write(2, "FIX: gs ", 8) + sys_write(2, cmd, cl) + sys_write(2, " --help | gs brief <symbol_or_file>\n", 36) in
+/// Return 1 when NUL-terminated C-string at p equals "--diag=json" or "--diag-json".
+effect(mmap) fn gm_is_diag_json_flag(p:int) -> int =
+  let w0 = buf_u64(p, 0) in
+  let w1 = buf_u64(p, 8) & 4294967295 in
+  ((w0 == 7655388609677372717 && w1 == 7237491) || (w0 == 7650885010050002221 && w1 == 7237491)) ? 1 : 0;
+/// Step helper scanning argv for --diag=json or --diag-json.
+effect(mmap) fn gm_has_diag_json_step(found:int, i:int, argc:int) -> int =
+  (found == 1 || (i + 1) >= argc) ? found : gm_is_diag_json_flag(cli_argv_ptr(i + 1));
+/// Return 1 when any argv entry matches --diag=json or --diag-json (schema v1).
+effect(mmap) fn gm_has_diag_json(argc:int) -> int =
+  let n = argc > 1 ? ((argc - 1) > 63 ? 63 : (argc - 1)) : 0 in
+  n > 0 ? iterate(gm_has_diag_json_step, n, 0, argc) : 0;
+/// Append one byte from src[i] into dst buffer with JSON string escaping (packed state: pos).
+effect(mmap) fn gm_json_esc_step(pos:int, i:int, src:int, dst:int) -> int =
+  pos >= 1000 ? pos : (
+    let b = buf_byte(src, i) in
+    (b == 34 || b == 92) ? (
+      let _w = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, b) in
+      pos + 2 + (_w & 0)
+    ) : b == 10 ? (
+      let _w = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, 110) in
+      pos + 2 + (_w & 0)
+    ) : b == 13 ? (
+      let _w = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, 114) in
+      pos + 2 + (_w & 0)
+    ) : b == 9 ? (
+      let _w = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, 116) in
+      pos + 2 + (_w & 0)
+    ) : b < 32 ? (
+      let _w = buf_set_byte(dst, pos, 46) in
+      pos + 1 + (_w & 0)
+    ) : (
+      let _w = buf_set_byte(dst, pos, b) in
+      pos + 1 + (_w & 0)
+    )
+  );
+/// Write bytes [src, src+n) to stderr (fd 2) JSON-string escaped in one write.
+effect(mmap, io) fn gm_write_json_esc(src:int, n:int) -> int =
+  n <= 0 ? 0 : (
+    let clamped = n > 480 ? 480 : n in
+    let dst = sys_mmap_rw(4096) in
+    let out_len = iterate(gm_json_esc_step, clamped, 0, src, dst) in
+    sys_write(2, dst, out_len)
+  );
+/// Emit structured JSON diagnostic (schema v1) for unknown CLI option on stderr.
+effect(mmap, io) fn gm_emit_diag_json_opt(cmd:int, cl:int, a:int, al:int) -> int =
+  let _w = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_OPTION\",\"exit_code\":2,\"command\":\"", 82) +
+           gm_write_json_esc(cmd, cl) +
+           sys_write(2, "\",\"arg\":\"", 9) +
+           gm_write_json_esc(a, al) +
+           sys_write(2, "\",\"what\":\"unknown ", 18) +
+           gm_write_json_esc(cmd, cl) +
+           sys_write(2, " option '", 9) +
+           gm_write_json_esc(a, al) +
+           sys_write(2, "'\",\"why\":\"fail-closed CLI flag check (Invariant #4, rc=2)\",\"fix\":\"gs ", 69) +
+           gm_write_json_esc(cmd, cl) +
+           sys_write(2, " --help | gs brief <symbol_or_file>\"}\n", 38) in
   2 + (_w & 0);
+/// Emit structured JSON diagnostic (schema v1) for unknown CLI command/subcommand on stderr.
+/// kind: 0 = "unknown command", 1 = "unknown subcommand", 2 = "unknown unified command".
+effect(mmap, io) fn gm_emit_diag_json_cmd(kind:int, arg:int, al:int) -> int =
+  let _w1 = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_COMMAND\",\"exit_code\":2,\"what\":\"", 80) +
+            (kind == 1 ? sys_write(2, "unknown subcommand", 18) :
+             kind == 2 ? sys_write(2, "unknown unified command", 23) :
+             sys_write(2, "unknown command", 15)) in
+  let _w2 = (al > 0 && arg != 0) ? (sys_write(2, "\",\"arg\":\"", 9) + gm_write_json_esc(arg, al)) : 0 in
+  let _w3 = sys_write(2, "\",\"why\":\"fail-closed CLI routing (Invariant #4, rc=2)\",\"fix\":\"gs help | gs brief <symbol_or_file>\"}\n", 100) in
+  2 + ((_w1 + _w2 + _w3) & 0);
+/// Emit fail-closed unknown-option 3-part error (or JSON schema v1 with --diag=json / --diag-json) to stderr.
+effect(mmap, io) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
+  gm_has_diag_json(cli_argc()) == 1 ? gm_emit_diag_json_opt(cmd, cl, a, al) : (
+    let _w = sys_write(2, "WHAT: unknown ", 14) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
+             sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
+             sys_write(2, "FIX: gs ", 8) + sys_write(2, cmd, cl) + sys_write(2, " --help | gs brief <symbol_or_file>\n", 36) in
+    2 + (_w & 0)
+  );
 /// Emit fail-closed missing-canonical-tool error to stderr.
 effect(io) fn gm_err_canon_missing() -> int = sys_write(2, "ERR: gs_canon.elf missing\n", 26);
 /// Unlink temporary artifact paths stored at scratch offsets 6144 and 6208.
@@ -3173,15 +3243,19 @@ fn gm_print_help() -> int =
   sys_exit(w >= 0 ? 0 : 1);
 
 /// Emit fail-closed error for unknown unified command.
-effect(write, exit_group) fn gu_fail_unknown() -> int =
-  let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
-  sys_exit(2 + (_w & 0));
+effect(mmap, write, exit_group) fn gu_fail_unknown() -> int =
+  gm_has_diag_json(cli_argc()) == 1 ? sys_exit(gm_emit_diag_json_cmd(2, 0, 0)) : (
+    let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
+    sys_exit(2 + (_w & 0))
+  );
 
 /// Emit unknown subcommand diagnostic to stderr.
-effect(write, exit_group) fn gm_print_unknown() -> int =
-  let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
-  let w = sys_write(2, msg, 117) in
-  sys_exit(2 + (w & 0));
+effect(mmap, write, exit_group) fn gm_print_unknown() -> int =
+  gm_has_diag_json(cli_argc()) == 1 ? sys_exit(gm_emit_diag_json_cmd(1, 0, 0)) : (
+    let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
+    let w = sys_write(2, msg, 117) in
+    sys_exit(2 + (w & 0))
+  );
 
 /// Top-level dispatcher mapping CLI arguments to gs subcommands.
 effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_entry_main(mem:int, argc:int) -> int =
@@ -4721,7 +4795,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_doctor_cmd(cmd) == 1 ? (
       (argc > abase && buf_byte(cli_argv_ptr(abase), 0) == 45 && ga_is_doctor_ok(cli_argv_ptr(abase)) == 0) ? (
         let a = cli_argv_ptr(abase) in
-        let _w = sys_write(2, "WHAT: unknown doctor option '", 29) + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
+        let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_opt(cmd, gm_cstr_len(cmd), a, gm_cstr_len(a)) : (sys_write(2, "WHAT: unknown doctor option '", 29) + gm_e_cstr_qnl(a) + gm_e_3part_tail()) in
         sys_exit(2 + (_w & 0))
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
@@ -4765,7 +4839,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, abase, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, abase) :
     (
-      let _w = sys_write(2, "Unknown command: ", 17) + gm_e_cstr(cmd) + gm_e_nl() in
+      let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_cmd(0, cmd, gm_cstr_len(cmd)) : (sys_write(2, "Unknown command: ", 17) + gm_e_cstr(cmd) + gm_e_nl()) in
       sys_exit(2 + (_w & 0))
     )
   );
@@ -5977,10 +6051,12 @@ fn main(_argc0:int) -> int =
   let mem = sys_mmap_rw(65536) in
   let def_root = (let _u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_u & 0)) in
   argc < 2 ? ga_do_dispatch(mem, argc, 1, def_root) : (
-    let cmd = cli_argv_ptr(1) in
-    let has_root = (argc >= 4 && gm_ev_is_root(cli_argv_ptr(2)) == 1) ? 1 : 0 in
-    let base = has_root == 1 ? 4 : 2 in
-    let root_ptr = has_root == 1 ? cli_argv_ptr(3) : def_root in
+    let diag_lead = (argc >= 3 && gm_is_diag_json_flag(cli_argv_ptr(1)) == 1) ? 1 : 0 in
+    let cmd_idx = diag_lead == 1 ? 2 : 1 in
+    let cmd = cli_argv_ptr(cmd_idx) in
+    let has_root = (argc >= cmd_idx + 3 && gm_ev_is_root(cli_argv_ptr(cmd_idx + 1)) == 1) ? 1 : 0 in
+    let base = has_root == 1 ? (cmd_idx + 3) : (cmd_idx + 1) in
+    let root_ptr = has_root == 1 ? cli_argv_ptr(cmd_idx + 2) : def_root in
     (buf_u64(cmd, 0) == 3272818841408974125 && buf_u64(cmd, 8) == 7598807758509404784 && buf_u64(cmd, 16) == 8387510539003981423 && (buf_u64(cmd, 24) & 4294967295) == 7631717) ? cp_do_check_file(mem, argc, base, 1) :
     (buf_u64(cmd, 0) == 3272818841408974125 && buf_u64(cmd, 8) == 7598807758509404784 && (buf_u64(cmd, 16) & 16777215) == 28271) ? cp_do_check_file(mem, argc, base, 0) :
     ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
@@ -5997,5 +6073,5 @@ fn main(_argc0:int) -> int =
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, base, root_ptr) :
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, base, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, base) :
-    ga_do_dispatch(mem, argc, 1, def_root)
+    ga_do_dispatch(mem, argc, cmd_idx, def_root)
   );
