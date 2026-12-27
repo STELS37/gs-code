@@ -1406,20 +1406,21 @@ effect(mmap) fn dg_s_p3_pass(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 6072625008190894928) in
   let _1 = buf_set_u64(p, 8, 6004214541097128773) in
   let _2 = buf_set_u64(p, 16, 3548120099203277600) in
-  let _3 = buf_set_u64(p, 18, 734140879277553007) in
+  let _3 = buf_set_u64(p, 18, 734985304207684975) in
   26 + ((_0 + _1 + _2 + _3) & 0);
 /// Emit P3 selftest FAIL.
 effect(mmap) fn dg_s_p3_fail(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 6072625008190894928) in
   let _1 = buf_set_u64(p, 8, 5496996590114853701) in
-  let _2 = buf_set_u64(p, 9, 742048583309415507) in
-  17 + ((_0 + _1 + _2) & 0);
+  let _2 = buf_set_u64(p, 16, 3548120099203277600) in
+  let _3 = buf_set_u64(p, 18, 734985304207684975) in
+  26 + ((_0 + _1 + _2 + _3) & 0);
 /// Emit P3 JSON PASS.
 effect(mmap) fn dg_s_p3_jok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8245932996925858427) in
-  let _1 = buf_set_u64(p, 8, 3184099062305809780) in
+  let _1 = buf_set_u64(p, 8, 3184943487235941748) in
   let _2 = buf_set_u64(p, 16, 7022360264581541922) in
-  let _3 = buf_set_u64(p, 24, 8800645207331316332) in
+  let _3 = buf_set_u64(p, 24, 8800645220216218220) in
   let _4 = buf_set_u64(p, 32, 7161402271651033701) in
   let _5 = buf_set_u64(p, 40, 7810775719351499298) in
   let _6 = buf_set_u64(p, 48, 2466321629486347366) in
@@ -1428,22 +1429,184 @@ effect(mmap) fn dg_s_p3_jok(p:int) -> int =
 /// Emit P3 JSON FAIL.
 effect(mmap) fn dg_s_p3_jbad(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8245932996925858427) in
-  let _1 = buf_set_u64(p, 8, 3184099062305809780) in
+  let _1 = buf_set_u64(p, 8, 3184943487235941748) in
   let _2 = buf_set_u64(p, 16, 7022360264581541922) in
-  let _3 = buf_set_u64(p, 24, 8800645207331316332) in
+  let _3 = buf_set_u64(p, 24, 8800645220216218220) in
   let _4 = buf_set_u64(p, 32, 7161402271651033701) in
   let _5 = buf_set_u64(p, 40, 7810775719351499298) in
   let _6 = buf_set_u64(p, 48, 2466321629486347366) in
   let _7 = buf_set_u64(p, 55, 755798023509984802) in
   63 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
-/// Handle --p3-selftest running the unified 10/10 P3 policy verification suite.
+
+/// Match --docker-gc-eval.
+effect(mmap) fn dg_eq_dgc_eval(p:int) -> int = (buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7809653405762414381 && buf_byte(p, 16) == 0) ? 1 : 0;
+/// Match --inotify-guard-eval.
+effect(mmap) fn dg_eq_ing_eval(p:int) -> int = (buf_u64(p, 0) == 7379557486365846829 && buf_u64(p, 8) == 3270864992284913017 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 118 && buf_byte(p, 18) == 97 && buf_byte(p, 19) == 108 && buf_byte(p, 20) == 0) ? 1 : 0;
+/// Match --duckdns-cert-eval.
+effect(mmap) fn dg_eq_ddc_eval(p:int) -> int = (buf_u64(p, 0) == 7954600916758572333 && buf_u64(p, 8) == 7290611406458793331 && buf_byte(p, 16) == 118 && buf_byte(p, 17) == 97 && buf_byte(p, 18) == 108 && buf_byte(p, 19) == 0) ? 1 : 0;
+/// Emit docker-gc KEEP.
+effect(mmap) fn dg_s_dgc_keep(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7434724339777498980) in
+  let _1 = buf_set_u64(p, 7, 743170102433506151) in
+  15 + ((_0 + _1) & 0);
+/// Emit docker-gc REMOVE.
+effect(mmap) fn dg_s_dgc_rem(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7434724339777498980) in
+  let _1 = buf_set_u64(p, 8, 4996268029908237667) in
+  let _2 = buf_set_u64(p, 9, 740092612371108413) in
+  17 + ((_0 + _1 + _2) & 0);
+/// Emit docker-gc error.
+effect(mmap) fn dg_s_dgc_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7434724339777498980) in
+  let _1 = buf_set_u64(p, 6, 743747345805698861) in
+  14 + ((_0 + _1) & 0);
+/// Emit inotify OK prefix.
+effect(mmap) fn dg_s_ing_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4429684311606652521) in
+  let _1 = buf_set_u64(p, 7, 4428273666841333565) in
+  15 + ((_0 + _1) & 0);
+/// Emit inotify WARN prefix.
+effect(mmap) fn dg_s_ing_warn(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4429684311606652521) in
+  let _1 = buf_set_u64(p, 8, 8386670215149273431) in
+  let _2 = buf_set_u64(p, 9, 4428273666841530945) in
+  17 + ((_0 + _1 + _2) & 0);
+/// Emit inotify error.
+effect(mmap) fn dg_s_ing_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4429684311606652521) in
+  let _1 = buf_set_u64(p, 4, 743747345807140457) in
+  12 + ((_0 + _1) & 0);
+/// Emit duckdns-cert OK.
+effect(mmap) fn dg_s_ddc_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 741773688997832035) in
+  16 + ((_0 + _1) & 0);
+/// Emit duckdns-cert NGINX_READ_FAIL.
+effect(mmap) fn dg_s_ddc_ng(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 5280275113968821603) in
+  let _2 = buf_set_u64(p, 16, 6864683498010007630) in
+  let _3 = buf_set_u64(p, 21, 742048583311639617) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit duckdns-cert NO_PUBLIC_NAMES.
+effect(mmap) fn dg_s_ddc_pub(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 6867793982616921443) in
+  let _2 = buf_set_u64(p, 16, 5647306439836980560) in
+  let _3 = buf_set_u64(p, 21, 744014561556717379) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit duckdns-cert CERT_FETCH_FAIL.
+effect(mmap) fn dg_s_ddc_cf(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 5928218415728846179) in
+  let _2 = buf_set_u64(p, 16, 6865811661144874836) in
+  let _3 = buf_set_u64(p, 21, 742048583311640643) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit duckdns-cert EXPIRING_SOON.
+effect(mmap) fn dg_s_ddc_exp(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 5789453451233748323) in
+  let _2 = buf_set_u64(p, 16, 5716017111924036169) in
+  let _3 = buf_set_u64(p, 19, 742618190682474318) in
+  27 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit duckdns-cert error.
+effect(mmap) fn dg_s_ddc_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3275082731605947748) in
+  let _1 = buf_set_u64(p, 8, 5931879789449340259) in
+  let _2 = buf_set_u64(p, 9, 743747345806815845) in
+  17 + ((_0 + _1 + _2) & 0);
+
+/// Pure decision for de2-docker-safe-gc.sh: 0=KEEP, 1=REMOVE, -1=invalid.
+fn eval_docker_gc(now_s:int, fin_s:int, max_h:int) -> int =
+  (max_h <= 0 || now_s < fin_s) ? (0 - 1) :
+  (((now_s - fin_s) / 3600) >= max_h ? 1 : 0);
+
+/// Pure decision for inotify-watch-guard.sh: 0=OK, 1=WARN, -1=invalid.
+fn eval_inotify_guard(used:int, ceil:int, warn_pct:int) -> int =
+  (warn_pct <= 0 || warn_pct > 100) ? (0 - 1) :
+  ((ceil > 0 ? ((used * 100) / ceil) : 0) >= warn_pct ? 1 : 0);
+
+/// Pure decision for duckdns-cert-check.sh: 0=OK, 1=NGINX_READ_FAIL, 2=NO_PUBLIC_NAMES, 3=CERT_FETCH_FAIL, 4=EXPIRING_SOON, -1=invalid.
+fn eval_duckdns_cert(ng_ok:int, pub_ok:int, cert_ok:int, left:int, warn_d:int) -> int =
+  (ng_ok < 0 || ng_ok > 1 || pub_ok < 0 || pub_ok > 1 || cert_ok < 0 || cert_ok > 1 || warn_d <= 0 || warn_d > 365) ? (0 - 1) :
+  (ng_ok == 0 ? 1 :
+  (pub_ok == 0 ? 2 :
+  (cert_ok == 0 ? 3 :
+  (left < warn_d ? 4 : 0))));
+
+/// Handle --docker-gc-eval <now_sec> <finished_sec> <max_age_hours>.
+effect(mmap, write) fn dg_do_dgc_eval(argc:int, ob:int, st:int) -> int =
+  argc != 5 ? (let l = dg_s_dgc_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+  (let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+   let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+   let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+   let r = (k0 + k1 + k2) == 3 ? eval_docker_gc(a0, a1, a2) : (0 - 1) in
+   r < 0 ? (let l = dg_s_dgc_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+   (let l = r == 0 ? dg_s_dgc_keep(ob) : dg_s_dgc_rem(ob) in
+    let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)));
+
+/// Handle --inotify-guard-eval <used> <ceiling> <warn_pct>.
+effect(mmap, write) fn dg_do_ing_eval(argc:int, ob:int, st:int) -> int =
+  argc != 5 ? (let l = dg_s_ing_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+  (let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+   let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+   let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+   let r = (k0 + k1 + k2) == 3 ? eval_inotify_guard(a0, a1, a2) : (0 - 1) in
+   r < 0 ? (let l = dg_s_ing_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+   (let pct = a1 > 0 ? ((a0 * 100) / a1) : 0 in
+    let pct_c = pct > 127 ? 127 : pct in
+    let l0 = r == 0 ? dg_s_ing_ok(ob) : dg_s_ing_warn(ob) in
+    let l1 = dg_wr_dec_127(ob, l0, pct_c) in
+    let _nl = buf_set_byte(ob, l1, 10) in
+    let _w = dg_emit_b(r == 0 ? 1 : 2, ob, l1 + 1) in
+    r + ((_w + _nl) & 0)));
+
+/// Handle --duckdns-cert-eval <nginx_ok> <public_names_ok> <cert_fetch_ok> <days_left> <warn_days>.
+effect(mmap, write) fn dg_do_ddc_eval(argc:int, ob:int, st:int) -> int =
+  argc != 7 ? (let l = dg_s_ddc_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+  (let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+   let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+   let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+   let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+   let k4 = dg_parse_u64(cli_argv_ptr(6), st) in let a4 = buf_u64(st, 0) in
+   let r = (k0 + k1 + k2 + k3 + k4) == 5 ? eval_duckdns_cert(a0, a1, a2, a3, a4) : (0 - 1) in
+   r < 0 ? (let l = dg_s_ddc_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) :
+   (let l = r == 0 ? dg_s_ddc_ok(ob) :
+            (r == 1 ? dg_s_ddc_ng(ob) :
+            (r == 2 ? dg_s_ddc_pub(ob) :
+            (r == 3 ? dg_s_ddc_cf(ob) : dg_s_ddc_exp(ob)))) in
+    let _w = dg_emit_b(r == 0 ? 1 : 2, ob, l) in
+    (r == 0 ? 0 : 1) + (_w & 0)));
+
+/// Verify the 3 extended P3 kernels (docker-gc, inotify-guard, duckdns-cert); returns 0 on PASS.
+fn eval_p3_ext_selftest() -> int =
+  let d1 = eval_docker_gc(1000000, 1000000 - (167 * 3600), 168) == 0 ? 1 : 0 in
+  let d2 = eval_docker_gc(1000000, 1000000 - (168 * 3600), 168) == 1 ? 1 : 0 in
+  let d3 = eval_docker_gc(100, 200, 168) == (0 - 1) ? 1 : 0 in
+  let d4 = eval_docker_gc(1000, 500, 0) == (0 - 1) ? 1 : 0 in
+  let i1 = eval_inotify_guard(499, 1000, 50) == 0 ? 1 : 0 in
+  let i2 = eval_inotify_guard(500, 1000, 50) == 1 ? 1 : 0 in
+  let i3 = eval_inotify_guard(10, 0, 50) == 0 ? 1 : 0 in
+  let i4 = eval_inotify_guard(10, 100, 0) == (0 - 1) ? 1 : 0 in
+  let c1 = eval_duckdns_cert(1, 1, 1, 21, 21) == 0 ? 1 : 0 in
+  let c2 = eval_duckdns_cert(1, 1, 1, 20, 21) == 4 ? 1 : 0 in
+  let c3 = eval_duckdns_cert(0, 1, 1, 60, 21) == 1 ? 1 : 0 in
+  let c4 = eval_duckdns_cert(1, 0, 1, 60, 21) == 2 ? 1 : 0 in
+  let c5 = eval_duckdns_cert(1, 1, 0, 60, 21) == 3 ? 1 : 0 in
+  let c6 = eval_duckdns_cert(2, 1, 1, 60, 21) == (0 - 1) ? 1 : 0 in
+  (d1 + d2 + d3 + d4 + i1 + i2 + i3 + i4 + c1 + c2 + c3 + c4 + c5 + c6) == 14 ? 0 : 1;
+/// Handle --p3-selftest running the unified 13/13 P3 policy verification suite.
 effect(mmap, write) fn dg_do_p3_selftest(ob:int) -> int =
-  let rc = run_policy_selftest() in
+  let rc1 = run_policy_selftest() in
+  let rc2 = eval_p3_ext_selftest() in
+  let rc = (rc1 == 0 && rc2 == 0) ? 0 : 1 in
   let l = rc == 0 ? dg_s_p3_pass(ob) : dg_s_p3_fail(ob) in
   let _w = dg_emit_b(rc == 0 ? 1 : 2, ob, l) in rc + (_w & 0);
 /// Handle --p3-status-json emitting compact machine-readable P3 readiness JSON.
 effect(mmap, write) fn dg_do_p3_json(ob:int) -> int =
-  let rc = run_policy_selftest() in
+  let rc1 = run_policy_selftest() in
+  let rc2 = eval_p3_ext_selftest() in
+  let rc = (rc1 == 0 && rc2 == 0) ? 0 : 1 in
   let l = rc == 0 ? dg_s_p3_jok(ob) : dg_s_p3_jbad(ob) in
   let _w = dg_emit_b(1, ob, l) in rc + (_w & 0);
 
@@ -1491,6 +1654,9 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       (dg_eq_ci6_plan(a1) == 1) ? dg_do_ci6_plan(argc, ob, mem + 1792) :
       (dg_eq_gi6_plan(a1) == 1) ? dg_do_gi6_plan(argc, ob, mem + 1792) :
       (dg_eq_tm_eval(a1) == 1) ? dg_do_tm_eval(argc, ob, mem + 1792) :
+      (dg_eq_dgc_eval(a1) == 1) ? dg_do_dgc_eval(argc, ob, mem + 1792) :
+      (dg_eq_ing_eval(a1) == 1) ? dg_do_ing_eval(argc, ob, mem + 1792) :
+      (dg_eq_ddc_eval(a1) == 1) ? dg_do_ddc_eval(argc, ob, mem + 1792) :
       (argc == 2 && dg_eq_p3_st(a1) == 1) ? dg_do_p3_selftest(ob) :
       (argc == 2 && dg_eq_p3_json(a1) == 1) ? dg_do_p3_json(ob) :
       dg_emit_usage(mem)))));
