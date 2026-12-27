@@ -1102,15 +1102,9 @@ fn bslice_eq_step(acc:int, i:int, st:int) -> int =
 
 /// Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
 fn bslice_wr_s_zlg(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 99) in let _2 = buf_set_byte(p, 2, 114) in let _3 = buf_set_byte(p, 3, 105) in
-  let _4 = buf_set_byte(p, 4, 112) in let _5 = buf_set_byte(p, 5, 116) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 47) in
-  let _8 = buf_set_byte(p, 8, 122) in let _9 = buf_set_byte(p, 9, 101) in let _a = buf_set_byte(p, 10, 114) in let _b = buf_set_byte(p, 11, 111) in
-  let _c = buf_set_byte(p, 12, 45) in let _d = buf_set_byte(p, 13, 108) in let _e = buf_set_byte(p, 14, 105) in let _f = buf_set_byte(p, 15, 98) in
-  let _g = buf_set_byte(p, 16, 99) in let _h = buf_set_byte(p, 17, 45) in let _i = buf_set_byte(p, 18, 103) in let _j = buf_set_byte(p, 19, 101) in
-  let _k = buf_set_byte(p, 20, 110) in let _l = buf_set_byte(p, 21, 101) in let _m = buf_set_byte(p, 22, 114) in let _n = buf_set_byte(p, 23, 97) in
-  let _o = buf_set_byte(p, 24, 116) in let _p = buf_set_byte(p, 25, 111) in let _q = buf_set_byte(p, 26, 114) in let _r = buf_set_byte(p, 27, 115) in
-  let _s = buf_set_byte(p, 28, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n + _o + _p + _q + _r + _s) >= 0 ? 0 : 1;
+  let _0 = buf_set_u64(p, 0, 3419204568258601843) in let _1 = buf_set_u64(p, 8, 7091318030670652794) in
+  let _2 = buf_set_u64(p, 16, 7021786293846093155) in let _3 = buf_set_u64(p, 21, 32495445341205093) in
+  (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
 
 /// Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
 effect(openat, fstat, read, close, write, exit_group, mmap) fn bslice_elf64_do_check_elf(b:int, path:int) -> int =
