@@ -1048,9 +1048,7 @@ effect(mmap) fn mbgc_wdec_rev(b:int, i:int) -> int =
 
 /// Checks if a1 begins with "--mail-blob-gc" prefix (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn mbgc_is_mail_prefix(b:int, o:int) -> int =
-  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 109 &&
-  buf_byte(b, o + 3) == 97 && buf_byte(b, o + 4) == 105 && buf_byte(b, o + 5) == 108 &&
-  buf_byte(b, o + 6) == 45 && buf_byte(b, o + 7) == 98 && buf_byte(b, o + 8) == 108 &&
+  buf_u64(b, o) == 7074429789530828077 && buf_byte(b, o + 8) == 108 &&
   buf_byte(b, o + 9) == 111 && buf_byte(b, o + 10) == 98 && buf_byte(b, o + 11) == 45 &&
   buf_byte(b, o + 12) == 103 && buf_byte(b, o + 13) == 99 ? 1 : 0;
 
@@ -1394,9 +1392,7 @@ effect(mmap) fn cfvp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--cfvpn-publish-preflight" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn cfvp_is_prefix(b:int, o:int) -> int =
-  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 99 &&
-  buf_byte(b, o + 3) == 102 && buf_byte(b, o + 4) == 118 && buf_byte(b, o + 5) == 112 &&
-  buf_byte(b, o + 6) == 110 && buf_byte(b, o + 7) == 45 && buf_byte(b, o + 8) == 112 &&
+  buf_u64(b, o) == 3273677632971156781 && buf_byte(b, o + 8) == 112 &&
   buf_byte(b, o + 9) == 117 && buf_byte(b, o + 10) == 98 && buf_byte(b, o + 11) == 108 &&
   buf_byte(b, o + 12) == 105 && buf_byte(b, o + 13) == 115 && buf_byte(b, o + 14) == 104 ? 1 : 0;
 
@@ -1552,7 +1548,7 @@ effect(mmap) fn mgsp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--mail-git-sync" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
-  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 109 && buf_byte(b, o + 3) == 97 && buf_byte(b, o + 4) == 105 && buf_byte(b, o + 5) == 108 && buf_byte(b, o + 6) == 45 && buf_byte(b, o + 7) == 103 && buf_byte(b, o + 8) == 105 && buf_byte(b, o + 9) == 116 && buf_byte(b, o + 10) == 45 && buf_byte(b, o + 11) == 115 && buf_byte(b, o + 12) == 121 && buf_byte(b, o + 13) == 110 && buf_byte(b, o + 14) == 99 ? 1 : 0;
+  buf_u64(b, o) == 7434717759720467757 && buf_byte(b, o + 8) == 105 && buf_byte(b, o + 9) == 116 && buf_byte(b, o + 10) == 45 && buf_byte(b, o + 11) == 115 && buf_byte(b, o + 12) == 121 && buf_byte(b, o + 13) == 110 && buf_byte(b, o + 14) == 99 ? 1 : 0;
 
 /// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
 effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
@@ -1745,7 +1741,7 @@ effect(mmap) fn sgcp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--storage-gc-" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn sgcp_is_prefix(b:int, o:int) -> int =
-  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 115 && buf_byte(b, o + 3) == 116 && buf_byte(b, o + 4) == 111 && buf_byte(b, o + 5) == 114 && buf_byte(b, o + 6) == 97 && buf_byte(b, o + 7) == 103 && buf_byte(b, o + 8) == 101 && buf_byte(b, o + 9) == 45 && buf_byte(b, o + 10) == 103 && buf_byte(b, o + 11) == 99 && buf_byte(b, o + 12) == 45 ? 1 : 0;
+  buf_u64(b, o) == 7449361081668152621 && buf_byte(b, o + 8) == 101 && buf_byte(b, o + 9) == 45 && buf_byte(b, o + 10) == 103 && buf_byte(b, o + 11) == 99 && buf_byte(b, o + 12) == 45 ? 1 : 0;
 
 /// Runs read-only existence check across 12 paths for io-cache-tuner & myvpn-pending-staging.
 effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
@@ -2245,8 +2241,7 @@ effect(mmap) fn ict_init_pool(ib:int) -> int =
 
 /// mesh_heartbeat: ict is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn ict_is_prefix(ib:int, o:int) -> int =
-  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 105 && buf_byte(ib, o + 3) == 111 &&
-  buf_byte(ib, o + 4) == 45 && buf_byte(ib, o + 5) == 99 && buf_byte(ib, o + 6) == 97 && buf_byte(ib, o + 7) == 99 &&
+  buf_u64(ib, o) == 7161113929289641261 &&
   buf_byte(ib, o + 8) == 104 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 45 ? 1 : 0;
 
 /// mesh_heartbeat: ict copy argv step [effect(mmap)] (ib, i) -> int.
@@ -3224,10 +3219,8 @@ effect(mmap) fn mps_init_pool(ib:int) -> int =
 
 /// mesh_heartbeat: mps is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn mps_is_prefix(ib:int, o:int) -> int =
-  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 109 && buf_byte(ib, o + 3) == 121 &&
-  buf_byte(ib, o + 4) == 118 && buf_byte(ib, o + 5) == 112 && buf_byte(ib, o + 6) == 110 && buf_byte(ib, o + 7) == 45 &&
-  buf_byte(ib, o + 8) == 112 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 110 && buf_byte(ib, o + 11) == 100 &&
-  buf_byte(ib, o + 12) == 105 && buf_byte(ib, o + 13) == 110 && buf_byte(ib, o + 14) == 103 && buf_byte(ib, o + 15) == 45 ? 1 : 0;
+  buf_u64(ib, o) == 3273677633290579245 &&
+  buf_u64(ib, o + 8) == 3271705053243532656 ? 1 : 0;
 
 /// mesh_heartbeat: mps is dot [effect(mmap)] (ib, name_off) -> int.
 effect(mmap) fn mps_is_dot(ib:int, name_off:int) -> int =
@@ -3828,10 +3821,8 @@ effect(mmap) fn dpp_init_cli(ib:int) -> int =
 
 /// mesh_heartbeat: dpp is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn dpp_is_prefix(ib:int, o:int) -> int =
-  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 100 && buf_byte(ib, o + 3) == 105 &&
-  buf_byte(ib, o + 4) == 115 && buf_byte(ib, o + 5) == 107 && buf_byte(ib, o + 6) == 45 && buf_byte(ib, o + 7) == 112 &&
-  buf_byte(ib, o + 8) == 114 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 115 && buf_byte(ib, o + 11) == 115 &&
-  buf_byte(ib, o + 12) == 117 && buf_byte(ib, o + 13) == 114 && buf_byte(ib, o + 14) == 101 && buf_byte(ib, o + 15) == 45 ? 1 : 0;
+  buf_u64(ib, o) == 8083235049633492269 &&
+  buf_u64(ib, o + 8) == 3271146553128215922 ? 1 : 0;
 
 /// mesh_heartbeat: dpp err64 [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn dpp_err64(ib:int) -> int =
@@ -7129,9 +7120,7 @@ effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   let found = buf_u64(b, 3040) in
   let r = found != 0 || i + 10 > n ? 0 : (
     let o = 32768 + i in
-    (buf_byte(b, o) == 116 && buf_byte(b, o + 1) == 109 && buf_byte(b, o + 2) == 112 &&
-     buf_byte(b, o + 3) == 95 && buf_byte(b, o + 4) == 103 && buf_byte(b, o + 5) == 105 &&
-     buf_byte(b, o + 6) == 116 && buf_byte(b, o + 7) == 95 && buf_byte(b, o + 8) == 103 &&
+    (buf_byte(b, o) == 116 && buf_u64(b, o + 1) == 7448800304748785773 &&
      buf_byte(b, o + 9) == 99) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
@@ -7290,7 +7279,7 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_byte(b, p + 0) == 104 && buf_byte(b, p + 1) == 111 && buf_byte(b, p + 2) == 115 && buf_byte(b, p + 3) == 116 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 99 && buf_byte(b, p + 6) == 97 && buf_byte(b, p + 7) == 99 && buf_byte(b, p + 8) == 104 && buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 95 && buf_byte(b, p + 11) == 99 && buf_byte(b, p + 12) == 111 && buf_byte(b, p + 13) == 111 && buf_byte(b, p + 14) == 108 && buf_byte(b, p + 15) == 100 && buf_byte(b, p + 16) == 111 && buf_byte(b, p + 17) == 119 && buf_byte(b, p + 18) == 110 && buf_byte(b, p + 19) == 95 && buf_byte(b, p + 20) == 115 && buf_byte(b, p + 21) == 101 && buf_byte(b, p + 22) == 99 && buf_byte(b, p + 23) == 111 && buf_byte(b, p + 24) == 110 && buf_byte(b, p + 25) == 100 && buf_byte(b, p + 26) == 115) ?
+    (buf_u64(b, p) == 7161114144122564456 && buf_u64(b, p + 8) == 7236281225476793704 && buf_u64(b, p + 16) == 8026370507101075311 && buf_byte(b, p + 24) == 110 && buf_byte(b, p + 25) == 100 && buf_byte(b, p + 26) == 115) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7436,7 +7425,7 @@ effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_byte(b, p + 0) == 109 && buf_byte(b, p + 1) == 97 && buf_byte(b, p + 2) == 105 && buf_byte(b, p + 3) == 108 && buf_byte(b, p + 4) == 98 && buf_byte(b, p + 5) == 111 && buf_byte(b, p + 6) == 120 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 101 && buf_byte(b, p + 9) == 120 && buf_byte(b, p + 10) == 116 && buf_byte(b, p + 11) == 101 && buf_byte(b, p + 12) == 114 && buf_byte(b, p + 13) == 110 && buf_byte(b, p + 14) == 97 && buf_byte(b, p + 15) == 108 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 114 && buf_byte(b, p + 18) == 101 && buf_byte(b, p + 19) == 99 && buf_byte(b, p + 20) == 111 && buf_byte(b, p + 21) == 118 && buf_byte(b, p + 22) == 101 && buf_byte(b, p + 23) == 114 && buf_byte(b, p + 24) == 121 && buf_byte(b, p + 25) == 95 && buf_byte(b, p + 26) == 114 && buf_byte(b, p + 27) == 101 && buf_byte(b, p + 28) == 113 && buf_byte(b, p + 29) == 117 && buf_byte(b, p + 30) == 105 && buf_byte(b, p + 31) == 114 && buf_byte(b, p + 32) == 101 && buf_byte(b, p + 33) == 100) ?
+    (buf_u64(b, p) == 6879370899324756333 && buf_u64(b, p + 8) == 7809644666444609637 && buf_u64(b, p + 16) == 8243124913752601183 && buf_u64(b, p + 24) == 8244249722772152185 && buf_byte(b, p + 32) == 101 && buf_byte(b, p + 33) == 100) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7582,7 +7571,7 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_byte(b, p + 0) == 68 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 70 && buf_byte(b, p + 3) == 65 && buf_byte(b, p + 4) == 85 && buf_byte(b, p + 5) == 76 && buf_byte(b, p + 6) == 84 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 67 && buf_byte(b, p + 9) == 68 && buf_byte(b, p + 10) == 80 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 85 && buf_byte(b, p + 13) == 82 && buf_byte(b, p + 14) == 76) ?
+    (buf_u64(b, p) == 6869199260697904452 && buf_byte(b, p + 8) == 67 && buf_byte(b, p + 9) == 68 && buf_byte(b, p + 10) == 80 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 85 && buf_byte(b, p + 13) == 82 && buf_byte(b, p + 14) == 76) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7728,7 +7717,7 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_byte(b, p + 0) == 77 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 88 && buf_byte(b, p + 3) == 67 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 71 && buf_byte(b, p + 6) == 76 && buf_byte(b, p + 7) == 79 && buf_byte(b, p + 8) == 66 && buf_byte(b, p + 9) == 65 && buf_byte(b, p + 10) == 76 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 76 && buf_byte(b, p + 13) == 79 && buf_byte(b, p + 14) == 67 && buf_byte(b, p + 15) == 75 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 72 && buf_byte(b, p + 18) == 69 && buf_byte(b, p + 19) == 76 && buf_byte(b, p + 20) == 68) ?
+    (buf_u64(b, p) == 5714020501703640397 && buf_u64(b, p + 8) == 5423265565719150914 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 72 && buf_byte(b, p + 18) == 69 && buf_byte(b, p + 19) == 76 && buf_byte(b, p + 20) == 68) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);

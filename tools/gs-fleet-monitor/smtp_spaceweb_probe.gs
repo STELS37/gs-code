@@ -518,11 +518,7 @@ effect(mmap)
 /// Check whether slice at offset matches default IPv4 pattern.
 fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
   off + 9 > end ? 0 : (
-    buf_byte(buf, off) == 48 && buf_byte(buf, off + 1) == 46 &&
-    buf_byte(buf, off + 2) == 48 && buf_byte(buf, off + 3) == 46 &&
-    buf_byte(buf, off + 4) == 48 && buf_byte(buf, off + 5) == 46 &&
-    buf_byte(buf, off + 6) == 48 && buf_byte(buf, off + 7) == 47 &&
-    buf_byte(buf, off + 8) == 48 ? (
+    buf_byte(buf, off) == 48 && buf_u64(buf, off + 1) == 3472046812660903982 ? (
       let after_ok = (off + 9 == end) || (buf_byte(buf, off + 9) == 44) || (buf_byte(buf, off + 9) == 9) || (buf_byte(buf, off + 9) == 10) in
       after_ok ? 1 : 0
     ) : 0
@@ -1067,10 +1063,7 @@ effect(mmap)
 /// Check whether slice at offset matches healthy JSON marker.
 fn mw_healthy_at(buf:int, off:int, n:int) -> int =
   off + 14 > n ? 0 : (
-    let ok = (buf_byte(buf, off + 0) == 34 && buf_byte(buf, off + 1) == 104 &&
-              buf_byte(buf, off + 2) == 101 && buf_byte(buf, off + 3) == 97 &&
-              buf_byte(buf, off + 4) == 108 && buf_byte(buf, off + 5) == 116 &&
-              buf_byte(buf, off + 6) == 104 && buf_byte(buf, off + 7) == 121 &&
+    let ok = (buf_u64(buf, off) == 8748370285006514210 &&
               buf_byte(buf, off + 8) == 34 && buf_byte(buf, off + 9) == 58 &&
               buf_byte(buf, off + 10) == 116 && buf_byte(buf, off + 11) == 114 &&
               buf_byte(buf, off + 12) == 117 && buf_byte(buf, off + 13) == 101) ? 1 : 0 in

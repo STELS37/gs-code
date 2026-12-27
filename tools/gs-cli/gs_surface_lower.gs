@@ -2233,9 +2233,7 @@ effect(mmap, openat, read, write, close, exit) fn main() -> int =
     sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower lower <in.gss> <out.gs> | selftest\n", 59)))
   ) : (
     let b1 = copy_argv_z(b0, 1, 2560, 32) in
-    let is_st = (gb(b1, 2560) == 115 && gb(b1, 2561) == 101 && gb(b1, 2562) == 108 &&
-                 gb(b1, 2563) == 102 && gb(b1, 2564) == 116 && gb(b1, 2565) == 101 &&
-                 gb(b1, 2566) == 115 && gb(b1, 2567) == 116 && gb(b1, 2568) == 0) ? 1 : 0 in
+    let is_st = (buf_u64(b1, 2560) == 8391162081330357619 && gb(b1, 2568) == 0) ? 1 : 0 in
     is_st == 1 ? (
       let al_ok = (align_up(1, 4) == 4 && align_up(12, 8) == 16 && align_up(8, 4) == 8 && align_up(3, 1) == 3) ? 1 : 0 in
       let bm_ok = (bit_mask(0) == 1 && bit_mask(6) == 64 && bit_mask(63) == 0) ? 1 : 0 in
@@ -2250,9 +2248,7 @@ effect(mmap, openat, read, write, close, exit) fn main() -> int =
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
       )
     ) : (
-      let is_bg = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
-                   gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 45 &&
-                   gb(b1, 2566) == 103 && gb(b1, 2567) == 114 && gb(b1, 2568) == 97 &&
+      let is_bg = (buf_u64(b1, 2560) == 8243607552263812450 && gb(b1, 2568) == 97 &&
                    gb(b1, 2569) == 112 && gb(b1, 2570) == 104 && gb(b1, 2571) == 0) ? 1 : 0 in
       is_bg == 1 ? (
         argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower build-graph <in.gss> <cache_dir> [--pqc] [--json]\n", 74))) : (
@@ -2267,9 +2263,7 @@ effect(mmap, openat, read, write, close, exit) fn main() -> int =
           sys_exit(cmd_build_graph(b5, (f4_j == 1 || f5_j == 1) ? 1 : 0))
         )
       ) : (
-      let is_dh = (gb(b1, 2560) == 100 && gb(b1, 2561) == 101 && gb(b1, 2562) == 112 &&
-                   gb(b1, 2563) == 45 && gb(b1, 2564) == 104 && gb(b1, 2565) == 97 &&
-                   gb(b1, 2566) == 115 && gb(b1, 2567) == 104 && gb(b1, 2568) == 0) ? 1 : 0 in
+      let is_dh = (buf_u64(b1, 2560) == 7526466502333064548 && gb(b1, 2568) == 0) ? 1 : 0 in
       is_dh == 1 ? (
         argc < 3 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower dep-hash <in.gss> [--pqc] [--json]\n", 59))) : (
           let b2 = copy_argv_z(b1, 2, 4096, 480) in

@@ -3031,9 +3031,7 @@ fn main() -> int =
     let b1 = w22_gs_o32_backend_3631be_copy_argv_z(b0, 1, 2560, 32) in
     let is_emit = (buf_byte(b1, 2560) == 101 && buf_byte(b1, 2561) == 109 &&
                    buf_byte(b1, 2562) == 105 && buf_byte(b1, 2563) == 116 && buf_byte(b1, 2564) == 0) ? 1 : 0 in
-    let is_lib = (buf_byte(b1, 2560) == 101 && buf_byte(b1, 2561) == 109 &&
-                  buf_byte(b1, 2562) == 105 && buf_byte(b1, 2563) == 116 && buf_byte(b1, 2564) == 45 &&
-                  buf_byte(b1, 2565) == 108 && buf_byte(b1, 2566) == 105 && buf_byte(b1, 2567) == 98 &&
+    let is_lib = (buf_u64(b1, 2560) == 7091318030753951077 &&
                   buf_byte(b1, 2568) == 0) ? 1 : 0 in
     (is_emit == 1 || is_lib == 1) ? (
       let b2 = w22_gs_o32_backend_3631be_copy_argv_z(b1, 2, 4096, 480) in

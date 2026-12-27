@@ -28,9 +28,7 @@ fn reset_counts(st:int) -> int =
 /// [hygiene] has prefix bootstrap(p:int, off:int, len:int) -> int.
 fn has_prefix_bootstrap(p:int, off:int, len:int) -> int =
   (len >= 10 &&
-   ub(p, off + 0) == 98  && ub(p, off + 1) == 111 && ub(p, off + 2) == 111 &&
-   ub(p, off + 3) == 116 && ub(p, off + 4) == 115 && ub(p, off + 5) == 116 &&
-   ub(p, off + 6) == 114 && ub(p, off + 7) == 97  && ub(p, off + 8) == 112 &&
+   buf_u64(p, off) == 7021802808247545698  && ub(p, off + 8) == 112 &&
    ub(p, off + 9) == 47) ? 1 : 0;
 
 /// [hygiene] end2(p:int, e:int, a:int, b:int) -> int.
@@ -48,9 +46,7 @@ fn is_junk_at(p:int, i:int, end_p:int) -> int =
   let rem = end_p - i in
   (rem >= 4 && ub(p, i) == 46 && ub(p, i + 1) == 98 && ub(p, i + 2) == 97 && ub(p, i + 3) == 107) ? 1 : // .bak
   (rem >= 5 && ub(p, i) == 46 && ub(p, i + 1) == 111 && ub(p, i + 2) == 114 && ub(p, i + 3) == 105 && ub(p, i + 4) == 103) ? 1 : // .orig
-  (rem >= 10 && ub(p, i) == 46 && ub(p, i + 1) == 109 && ub(p, i + 2) == 99 && ub(p, i + 3) == 112 &&
-   ub(p, i + 4) == 98 && ub(p, i + 5) == 97 && ub(p, i + 6) == 99 && ub(p, i + 7) == 107 &&
-   ub(p, i + 8) == 117 && ub(p, i + 9) == 112) ? 1 : 0; // .mcpbackup
+  (rem >= 10 && ub(p, i) == 46 && buf_u64(p, i + 1) == 8460965594860118893 && ub(p, i + 9) == 112) ? 1 : 0; // .mcpbackup
 
 /// [hygiene] junk scan step(acc:int, i:int, st:int) -> int.
 fn junk_scan_step(acc:int, i:int, st:int) -> int =
@@ -255,9 +251,7 @@ fn ghyg_pqc_scan_buf(st:int, n:int, is_gs:int) -> int =
 /// Match literal "sys_openat(" prefix at offset.
 fn ghyg_eq_sys_openat(buf:int, i:int, n:int) -> int =
   (i + 11 <= n &&
-   ub(buf, i) == 115 && ub(buf, i + 1) == 121 && ub(buf, i + 2) == 115 && ub(buf, i + 3) == 95 &&
-   ub(buf, i + 4) == 111 && ub(buf, i + 5) == 112 && ub(buf, i + 6) == 101 && ub(buf, i + 7) == 110 &&
-   ub(buf, i + 8) == 97 && ub(buf, i + 9) == 116 && ub(buf, i + 10) == 40) ? 1 : 0;
+   ub(buf, i) == 115 && buf_u64(buf, i + 1) == 7020660402696450937 && ub(buf, i + 9) == 116 && ub(buf, i + 10) == 40) ? 1 : 0;
 
 /// Return 1 if sys_openat path targets /proc/, /dev/, or /sys/.
 fn ghyg_has_safe_dev(buf:int, i:int, n:int) -> int =
@@ -338,34 +332,24 @@ fn ghyg_is_slteshka_gw(raw_p:int) -> int =
 /// Match literal "sys_accept(" or "sys_accept4(" at offset.
 fn ghyg_eq_accept(buf:int, i:int, n:int) -> int =
   (i + 11 <= n &&
-   ub(buf,i)==115 && ub(buf,i+1)==121 && ub(buf,i+2)==115 && ub(buf,i+3)==95 &&
-   ub(buf,i+4)==97 && ub(buf,i+5)==99 && ub(buf,i+6)==99 && ub(buf,i+7)==101 &&
-   ub(buf,i+8)==112 && ub(buf,i+9)==116 && ub(buf,i+10)==40) ? 1 :
+   ub(buf,i)==115 && buf_u64(buf, i + 1) == 8098988783382262649 && ub(buf,i+9)==116 && ub(buf,i+10)==40) ? 1 :
   (i + 12 <= n &&
-   ub(buf,i)==115 && ub(buf,i+1)==121 && ub(buf,i+2)==115 && ub(buf,i+3)==95 &&
-   ub(buf,i+4)==97 && ub(buf,i+5)==99 && ub(buf,i+6)==99 && ub(buf,i+7)==101 &&
-   ub(buf,i+8)==112 && ub(buf,i+9)==116 && ub(buf,i+10)==52 && ub(buf,i+11)==40) ? 1 : 0;
+   ub(buf,i)==115 && buf_u64(buf, i + 1) == 8098988783382262649 && ub(buf,i+9)==116 && ub(buf,i+10)==52 && ub(buf,i+11)==40) ? 1 : 0;
 
 /// Match literal "SO_RCVTIMEO" at offset.
 fn ghyg_eq_so_rcv(buf:int, i:int, n:int) -> int =
   (i + 11 <= n &&
-   ub(buf,i)==83 && ub(buf,i+1)==79 && ub(buf,i+2)==95 && ub(buf,i+3)==82 &&
-   ub(buf,i+4)==67 && ub(buf,i+5)==86 && ub(buf,i+6)==84 && ub(buf,i+7)==73 &&
-   ub(buf,i+8)==77 && ub(buf,i+9)==69 && ub(buf,i+10)==79) ? 1 : 0;
+   ub(buf,i)==83 && buf_u64(buf, i + 1) == 5569075143693721423 && ub(buf,i+9)==69 && ub(buf,i+10)==79) ? 1 : 0;
 
 /// Match literal "SO_SNDTIMEO" at offset.
 fn ghyg_eq_so_snd(buf:int, i:int, n:int) -> int =
   (i + 11 <= n &&
-   ub(buf,i)==83 && ub(buf,i+1)==79 && ub(buf,i+2)==95 && ub(buf,i+3)==83 &&
-   ub(buf,i+4)==78 && ub(buf,i+5)==68 && ub(buf,i+6)==84 && ub(buf,i+7)==73 &&
-   ub(buf,i+8)==77 && ub(buf,i+9)==69 && ub(buf,i+10)==79) ? 1 : 0;
+   ub(buf,i)==83 && buf_u64(buf, i + 1) == 5569075066568925007 && ub(buf,i+9)==69 && ub(buf,i+10)==79) ? 1 : 0;
 
 /// Match literal "ignore_sigpipe" at offset.
 fn ghyg_eq_ign_sp(buf:int, i:int, n:int) -> int =
   (i + 14 <= n &&
-   ub(buf,i)==105 && ub(buf,i+1)==103 && ub(buf,i+2)==110 && ub(buf,i+3)==111 &&
-   ub(buf,i+4)==114 && ub(buf,i+5)==101 && ub(buf,i+6)==95 && ub(buf,i+7)==115 &&
-   ub(buf,i+8)==105 && ub(buf,i+9)==103 && ub(buf,i+10)==112 && ub(buf,i+11)==105 &&
+   ub(buf,i)==105 && buf_u64(buf, i + 1) == 7598521885620399719 && ub(buf,i+9)==103 && ub(buf,i+10)==112 && ub(buf,i+11)==105 &&
    ub(buf,i+12)==112 && ub(buf,i+13)==101) ? 1 : 0;
 
 /// Skip ASCII whitespace bytes from cursor.
@@ -378,11 +362,7 @@ fn ghyg_skip_ws_step(acc:int, idx:int, st:int) -> int =
 /// Match literal "sys_rt_sigaction(13" with optional ws.
 fn ghyg_eq_sigact13(buf:int, i:int, n:int, st:int) -> int =
   (i + 17 <= n &&
-   ub(buf,i)==115 && ub(buf,i+1)==121 && ub(buf,i+2)==115 && ub(buf,i+3)==95 &&
-   ub(buf,i+4)==114 && ub(buf,i+5)==116 && ub(buf,i+6)==95 && ub(buf,i+7)==115 &&
-   ub(buf,i+8)==105 && ub(buf,i+9)==103 && ub(buf,i+10)==97 && ub(buf,i+11)==99 &&
-   ub(buf,i+12)==116 && ub(buf,i+13)==105 && ub(buf,i+14)==111 && ub(buf,i+15)==110 &&
-   ub(buf,i+16)==40) ? (
+   ub(buf,i)==115 && buf_u64(buf, i + 1) == 7598521950043861881 && buf_u64(buf, i + 9) == 2913388507670208871) ? (
      let p0 = iterate(ghyg_skip_ws_step, 16, i + 17, st) in
      (p0 + 2 <= n && ub(buf, p0) == 49 && ub(buf, p0 + 1) == 51 && ghyg_wb_after(buf, p0 + 2, n) == 1) ? 1 : 0
    ) : 0;
@@ -390,9 +370,7 @@ fn ghyg_eq_sigact13(buf:int, i:int, n:int, st:int) -> int =
 /// Match literal "setsockopt(" at offset.
 fn ghyg_eq_setsockopt(buf:int, i:int, n:int) -> int =
   (i + 11 <= n &&
-   ub(buf,i)==115 && ub(buf,i+1)==101 && ub(buf,i+2)==116 && ub(buf,i+3)==115 &&
-   ub(buf,i+4)==111 && ub(buf,i+5)==99 && ub(buf,i+6)==107 && ub(buf,i+7)==111 &&
-   ub(buf,i+8)==112 && ub(buf,i+9)==116 && ub(buf,i+10)==40) ? 1 : 0;
+   ub(buf,i)==115 && buf_u64(buf, i + 1) == 8101812329478583397 && ub(buf,i+9)==116 && ub(buf,i+10)==40) ? 1 : 0;
 
 /// Inspect setsockopt arguments for SO_RCVTIMEO/SO_SNDTIMEO.
 fn ghyg_sso_step(acc:int, idx:int, st:int) -> int =
@@ -504,11 +482,11 @@ fn ghyg_sw_is_req_write_all(raw_p:int) -> int =
 
 /// Match literal "sys_write(" prefix at buffer offset.
 fn ghyg_sw_eq_sys_write(b:int, i:int, n:int) -> int =
-  i + 10 > n ? 0 : (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40) ? 1 : 0;
+  i + 10 > n ? 0 : (buf_u64(b, i) == 8388361637982337395 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40) ? 1 : 0;
 
 /// Match literal "write_all_step(" at buffer offset.
 fn ghyg_sw_eq_write_all_step(b:int, i:int, n:int) -> int =
-  i + 15 > n ? 0 : (ub(b, i + 0) == 119 && ub(b, i + 1) == 114 && ub(b, i + 2) == 105 && ub(b, i + 3) == 116 && ub(b, i + 4) == 101 && ub(b, i + 5) == 95 && ub(b, i + 6) == 97 && ub(b, i + 7) == 108 && ub(b, i + 8) == 108 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 116 && ub(b, i + 12) == 101 && ub(b, i + 13) == 112 && ub(b, i + 14) == 40) ? 1 : 0;
+  i + 15 > n ? 0 : (buf_u64(b, i) == 7809628118186553975 && ub(b, i + 8) == 108 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 116 && ub(b, i + 12) == 101 && ub(b, i + 13) == 112 && ub(b, i + 14) == 40) ? 1 : 0;
 
 /// Return 1 if offset starts a raw socket fd arg right after "sys_write(".
 fn ghyg_sw_is_sock_fd(b:int, j:int, n:int) -> int =
@@ -534,17 +512,17 @@ fn ghyg_sw_mh_bad_step(acc:int, k:int, st:int) -> int =
 /// Check single-line forbidden patterns for syswrite-socket-write-all-gate.
 fn ghyg_sw_bad_at(st:int, b:int, i:int, n:int, kind:int) -> int =
   (kind == 1 && i + 18 <= n && (
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 98 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 114 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113) ||
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 117 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 98 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 117 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 114 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113))) ? 1 :
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 7070700224697804901 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 8223621729304651877 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113) ||
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 7070700224698984549 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 8223621729305831525 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113))) ? 1 :
   (kind == 2 && i + 24 <= n && (
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 102 && ub(b, i + 11) == 100 && ub(b, i + 12) == 44 && ub(b, i + 13) == 32 && ub(b, i + 14) == 98 && ub(b, i + 15) == 32 && ub(b, i + 16) == 43 && ub(b, i + 17) == 32 && ub(b, i + 18) == 50 && ub(b, i + 19) == 54 && ub(b, i + 20) == 49 && ub(b, i + 21) == 49 && ub(b, i + 22) == 50) ||
-    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 105 && ub(b, i + 11) == 110 && ub(b, i + 12) == 95 && ub(b, i + 13) == 119 && ub(b, i + 14) == 44 && ub(b, i + 15) == 32 && ub(b, i + 16) == 98 && ub(b, i + 17) == 32 && ub(b, i + 18) == 43 && ub(b, i + 19) == 32 && ub(b, i + 20) == 50 && ub(b, i + 21) == 54 && ub(b, i + 22) == 49 && ub(b, i + 23) == 49 && ub(b, i + 24) == 50))) ? 1 :
-  (kind == 3 && i + 19 <= n && (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 102 && ub(b, i + 11) == 100 && ub(b, i + 12) == 44 && ub(b, i + 13) == 32 && ub(b, i + 14) == 114 && ub(b, i + 15) == 101 && ub(b, i + 16) == 113 && ub(b, i + 17) == 95 && ub(b, i + 18) == 102)) ? 1 :
-  (kind == 4 && i + 16 <= n && (ub(b, i + 0) == 102 && ub(b, i + 1) == 110 && ub(b, i + 2) == 32 && ub(b, i + 3) == 109 && ub(b, i + 4) == 104 && ub(b, i + 5) == 95 && ub(b, i + 6) == 119 && ub(b, i + 7) == 114 && ub(b, i + 8) == 105 && ub(b, i + 9) == 116 && ub(b, i + 10) == 101 && ub(b, i + 11) == 95 && ub(b, i + 12) == 97 && ub(b, i + 13) == 108 && ub(b, i + 14) == 108 && ub(b, i + 15) == 40) &&
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 2333462931966404709 && ub(b, i + 16) == 43 && ub(b, i + 17) == 32 && ub(b, i + 18) == 50 && ub(b, i + 19) == 54 && ub(b, i + 20) == 49 && ub(b, i + 21) == 49 && ub(b, i + 22) == 50) ||
+    (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 2318359159946946661 && buf_u64(b, i + 16) == 3544673970633252962 && ub(b, i + 24) == 50))) ? 1 :
+  (kind == 3 && i + 19 <= n && (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 7309940520210802789 && ub(b, i + 16) == 113 && ub(b, i + 17) == 95 && ub(b, i + 18) == 102)) ? 1 :
+  (kind == 4 && i + 16 <= n && (buf_u64(b, i) == 8248166144664432230 && buf_u64(b, i + 8) == 2912822224469980265) &&
     (let s0 = w34_rob_sset(st, 15, i) in iterate(ghyg_sw_mh_bad_step, 256, 0, s0) == 1)) ? 1 :
-  (kind == 5 && i + 16 <= n && (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 92 && ub(b, i + 16) == 34)) ? 1 : 0;
+  (kind == 5 && i + 16 <= n && (buf_u64(b, i) == 8388361637982337395 && buf_u64(b, i + 8) == 6638354660470237285 && ub(b, i + 16) == 34)) ? 1 : 0;
 
 /// Iterate step scanning buffer for raw socket sys_write and write_all_step(.
 fn ghyg_sw_step(acc:int, i:int, st:int) -> int =
@@ -582,7 +560,7 @@ fn ghyg_sl_eq_openat(b:int, i:int, n:int) -> int =
   (i + 7 <= n && ub(b, i + 0) == 111 && ub(b, i + 1) == 112 && ub(b, i + 2) == 101 && ub(b, i + 3) == 110 && ub(b, i + 4) == 97 && ub(b, i + 5) == 116 && ub(b, i + 6) == 40) ? 1 : 0;
 /// Match literal gh_write_all at offset i.
 fn ghyg_sl_eq_gh_wa(b:int, i:int, n:int) -> int =
-  (i + 12 <= n && ub(b, i + 0) == 103 && ub(b, i + 1) == 104 && ub(b, i + 2) == 95 && ub(b, i + 3) == 119 && ub(b, i + 4) == 114 && ub(b, i + 5) == 105 && ub(b, i + 6) == 116 && ub(b, i + 7) == 101 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
+  (i + 12 <= n && buf_u64(b, i) == 7310584035479087207 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
 /// Match literal 0 - 4 (EINTR) at offset i.
 fn ghyg_sl_eq_eintr(b:int, i:int, n:int) -> int =
   (i + 5 <= n && ub(b, i + 0) == 48 && ub(b, i + 1) == 32 && ub(b, i + 2) == 45 && ub(b, i + 3) == 32 && ub(b, i + 4) == 52) ? 1 : 0;
@@ -591,16 +569,16 @@ fn ghyg_sl_eq_eagain(b:int, i:int, n:int) -> int =
   (i + 6 <= n && ub(b, i + 0) == 48 && ub(b, i + 1) == 32 && ub(b, i + 2) == 45 && ub(b, i + 3) == 32 && ub(b, i + 4) == 49 && ub(b, i + 5) == 49) ? 1 : 0;
 /// Match literal GW_HTTP_DRAIN_OK at offset i.
 fn ghyg_sl_eq_drain(b:int, i:int, n:int) -> int =
-  (i + 16 <= n && ub(b, i + 0) == 71 && ub(b, i + 1) == 87 && ub(b, i + 2) == 95 && ub(b, i + 3) == 72 && ub(b, i + 4) == 84 && ub(b, i + 5) == 84 && ub(b, i + 6) == 80 && ub(b, i + 7) == 95 && ub(b, i + 8) == 68 && ub(b, i + 9) == 82 && ub(b, i + 10) == 65 && ub(b, i + 11) == 73 && ub(b, i + 12) == 78 && ub(b, i + 13) == 95 && ub(b, i + 14) == 79 && ub(b, i + 15) == 75) ? 1 : 0;
+  (i + 16 <= n && buf_u64(b, i) == 6868082152708200263 && buf_u64(b, i + 8) == 5426660865845842500) ? 1 : 0;
 /// Match literal gh_ignore_sigpipe at offset i.
 fn ghyg_sl_eq_gh_sig(b:int, i:int, n:int) -> int =
-  (i + 17 <= n && ub(b, i + 0) == 103 && ub(b, i + 1) == 104 && ub(b, i + 2) == 95 && ub(b, i + 3) == 105 && ub(b, i + 4) == 103 && ub(b, i + 5) == 110 && ub(b, i + 6) == 111 && ub(b, i + 7) == 114 && ub(b, i + 8) == 101 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 105 && ub(b, i + 12) == 103 && ub(b, i + 13) == 112 && ub(b, i + 14) == 105 && ub(b, i + 15) == 112 && ub(b, i + 16) == 101) ? 1 : 0;
+  (i + 17 <= n && buf_u64(b, i) == 8245930833167214695 && buf_u64(b, i + 8) == 8100128994255658853 && ub(b, i + 16) == 101) ? 1 : 0;
 /// Match literal mp_write_all at offset i.
 fn ghyg_sl_eq_mp_wa(b:int, i:int, n:int) -> int =
-  (i + 12 <= n && ub(b, i + 0) == 109 && ub(b, i + 1) == 112 && ub(b, i + 2) == 95 && ub(b, i + 3) == 119 && ub(b, i + 4) == 114 && ub(b, i + 5) == 105 && ub(b, i + 6) == 116 && ub(b, i + 7) == 101 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
+  (i + 12 <= n && buf_u64(b, i) == 7310584035479089261 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
 /// Match literal mp_ignore_sigpipe at offset i.
 fn ghyg_sl_eq_mp_sig(b:int, i:int, n:int) -> int =
-  (i + 17 <= n && ub(b, i + 0) == 109 && ub(b, i + 1) == 112 && ub(b, i + 2) == 95 && ub(b, i + 3) == 105 && ub(b, i + 4) == 103 && ub(b, i + 5) == 110 && ub(b, i + 6) == 111 && ub(b, i + 7) == 114 && ub(b, i + 8) == 101 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 105 && ub(b, i + 12) == 103 && ub(b, i + 13) == 112 && ub(b, i + 14) == 105 && ub(b, i + 15) == 112 && ub(b, i + 16) == 101) ? 1 : 0;
+  (i + 17 <= n && buf_u64(b, i) == 8245930833167216749 && buf_u64(b, i + 8) == 8100128994255658853 && ub(b, i + 16) == 101) ? 1 : 0;
 
 /// Accumulate slteshka gateway policy token bitmask at offset i.
 fn ghyg_sl_gw_step(acc:int, i:int, st:int) -> int =
@@ -1206,15 +1184,8 @@ fn pna_is_hardcoded_allowed(p:int, nlen:int) -> int =
 /// Returns 1 if buf[pos..] starts with "  allowed_top_level_files:".
 fn pna_line_is_allowed_sec(buf:int, pos:int, blen:int) -> int =
   (pos + 26 <= blen &&
-   ub(buf, pos) == 32 && ub(buf, pos + 1) == 32 && ub(buf, pos + 2) == 97 &&
-   ub(buf, pos + 3) == 108 && ub(buf, pos + 4) == 108 && ub(buf, pos + 5) == 111 &&
-   ub(buf, pos + 6) == 119 && ub(buf, pos + 7) == 101 && ub(buf, pos + 8) == 100 &&
-   ub(buf, pos + 9) == 95 && ub(buf, pos + 10) == 116 && ub(buf, pos + 11) == 111 &&
-   ub(buf, pos + 12) == 112 && ub(buf, pos + 13) == 95 && ub(buf, pos + 14) == 108 &&
-   ub(buf, pos + 15) == 101 && ub(buf, pos + 16) == 118 && ub(buf, pos + 17) == 101 &&
-   ub(buf, pos + 18) == 108 && ub(buf, pos + 19) == 95 && ub(buf, pos + 20) == 102 &&
-   ub(buf, pos + 21) == 105 && ub(buf, pos + 22) == 108 && ub(buf, pos + 23) == 101 &&
-   ub(buf, pos + 24) == 115 && ub(buf, pos + 25) == 58) ? 1 : 0;
+   ub(buf, pos) == 32 && buf_u64(buf, pos + 1) == 7234319696884687136 &&
+   buf_u64(buf, pos + 9) == 8531344226287318111 && buf_u64(buf, pos + 17) == 8315171486954384485 && ub(buf, pos + 25) == 58) ? 1 : 0;
 
 /// Returns 1 if byte is ASCII lowercase letter or underscore.
 fn pna_is_key_char(c:int) -> int =
@@ -2893,9 +2864,7 @@ effect(mmap) fn dcp_find_schema_step(acc:int, i:int, base:int) -> int =
   let blen = dcp_sget(base, 168) in
   let buf = base + dcp_sget(base, 344) in
   i + 9 > blen ? (0 - 1) :
-  (ub(buf, i) == 34 && ub(buf, i + 1) == 115 && ub(buf, i + 2) == 99 &&
-   ub(buf, i + 3) == 104 && ub(buf, i + 4) == 101 && ub(buf, i + 5) == 109 &&
-   ub(buf, i + 6) == 97 && ub(buf, i + 7) == 34 && ub(buf, i + 8) == 58) ? (
+  (ub(buf, i) == 34 && buf_u64(buf, i + 1) == 4189017725888652147) ? (
     let scr = base + 589824 + 512 in
     let sp = dcp_ltrim(buf + i + 9, blen - (i + 9), scr) in
     let v = dcp_parse_uint(buf + i + 9 + sp, blen - (i + 9 + sp), scr) in
@@ -2908,9 +2877,7 @@ effect(mmap) fn dcp_find_tcnt_step(acc:int, i:int, base:int) -> int =
   let blen = dcp_sget(base, 168) in
   let buf = base + dcp_sget(base, 344) in
   i + 15 > blen ? (0 - 1) :
-  (ub(buf, i) == 34 && ub(buf, i + 1) == 116 && ub(buf, i + 2) == 97 &&
-   ub(buf, i + 3) == 114 && ub(buf, i + 4) == 103 && ub(buf, i + 5) == 101 &&
-   ub(buf, i + 6) == 116 && ub(buf, i + 7) == 95 && ub(buf, i + 8) == 99 &&
+  (ub(buf, i) == 34 && buf_u64(buf, i + 1) == 7160569911418446196 &&
    ub(buf, i + 9) == 111 && ub(buf, i + 10) == 117 && ub(buf, i + 11) == 110 &&
    ub(buf, i + 12) == 116 && ub(buf, i + 13) == 34 && ub(buf, i + 14) == 58) ? (
     let scr = base + 589824 + 512 in
@@ -2925,9 +2892,7 @@ effect(mmap) fn dcp_find_records_step(acc:int, i:int, base:int) -> int =
   let blen = dcp_sget(base, 168) in
   let buf = base + dcp_sget(base, 344) in
   i + 11 > blen ? (0 - 1) :
-  (ub(buf, i) == 34 && ub(buf, i + 1) == 114 && ub(buf, i + 2) == 101 &&
-   ub(buf, i + 3) == 99 && ub(buf, i + 4) == 111 && ub(buf, i + 5) == 114 &&
-   ub(buf, i + 6) == 100 && ub(buf, i + 7) == 115 && ub(buf, i + 8) == 34 &&
+  (ub(buf, i) == 34 && buf_u64(buf, i + 1) == 2482438262269109618 &&
    ub(buf, i + 9) == 58) ? (i + 10) : (0 - 1);
 
 /// Step helper counting direct child objects inside the "records" JSON object (depth 1 -> 2).

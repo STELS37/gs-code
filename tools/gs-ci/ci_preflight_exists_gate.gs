@@ -1013,10 +1013,7 @@ effect(mmap)
 /// Checks predicate is size lt flag (1 arg) -> int.
 fn is_size_lt_flag(b:int) -> int =
   let b1 = cfg_read_arg(b, 1) in
-  r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 &&
-  r_u8(b1, 66) == 115 && r_u8(b1, 67) == 105 &&
-  r_u8(b1, 68) == 122 && r_u8(b1, 69) == 101 &&
-  r_u8(b1, 70) == 45 && r_u8(b1, 71) == 108 &&
+  buf_u64(b1, 64) == 7794998106477767981 &&
   r_u8(b1, 72) == 116 && r_u8(b1, 73) == 0 ? 1 : 0;
 
 effect(mmap)
@@ -1075,7 +1072,7 @@ effect(mmap)
 /// Checks predicate is pf batch flag (1 arg) -> int.
 fn is_pf_batch_flag(b:int) -> int =
   let b1 = cfg_read_arg(b, 1) in
-  r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 && r_u8(b1, 66) == 112 && r_u8(b1, 67) == 114 && r_u8(b1, 68) == 101 && r_u8(b1, 69) == 102 && r_u8(b1, 70) == 108 && r_u8(b1, 71) == 105 && r_u8(b1, 72) == 103 && r_u8(b1, 73) == 104 && r_u8(b1, 74) == 116 && r_u8(b1, 75) == 45 && r_u8(b1, 76) == 98 && r_u8(b1, 77) == 97 && r_u8(b1, 78) == 116 && r_u8(b1, 79) == 99 && r_u8(b1, 80) == 104 && r_u8(b1, 81) == 0 ? 1 : 0;
+  buf_u64(b1, 64) == 7596559257364868397 && buf_u64(b1, 72) == 7166459981350594663 && r_u8(b1, 80) == 104 && r_u8(b1, 81) == 0 ? 1 : 0;
 
 effect(openat,read,close,mmap)
 /// Implements pf chk 0 (1 arg) -> int.

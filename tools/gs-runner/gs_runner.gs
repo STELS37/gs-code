@@ -143,10 +143,8 @@ fn run_prebuild_if_present(st:int) -> int =
 
 /// [gs-runner] Returns 1 iff path is exact \0-terminated ci/direct-exec.tsv.
 fn is_default_exec_tsv(p:int) -> int =
-  (ub(p, 0) == 99 && ub(p, 1) == 105 && ub(p, 2) == 47 && ub(p, 3) == 100 &&
-   ub(p, 4) == 105 && ub(p, 5) == 114 && ub(p, 6) == 101 && ub(p, 7) == 99 &&
-   ub(p, 8) == 116 && ub(p, 9) == 45 && ub(p, 10) == 101 && ub(p, 11) == 120 &&
-   ub(p, 12) == 101 && ub(p, 13) == 99 && ub(p, 14) == 46 && ub(p, 15) == 116 &&
+  (buf_u64(p, 0) == 7162256579380603235 &&
+   buf_u64(p, 8) == 8371738044791074164 &&
    ub(p, 16) == 115 && ub(p, 17) == 118 && ub(p, 18) == 0) ? 1 : 0;
 
 /// Run tsv cli (st, path, prof_ptr) -> int.
@@ -227,8 +225,7 @@ fn expect_substr(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int =
 
 /// [gs-runner] Matches exact NUL-terminated --expect-exec CLI flag.
 fn is_expect_exec_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 101 && ub(p, 3) == 120 &&
-   ub(p, 4) == 112 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 &&
+  (buf_u64(p, 0) == 8386658464824634669 &&
    ub(p, 8) == 45 && ub(p, 9) == 101 && ub(p, 10) == 120 && ub(p, 11) == 101 &&
    ub(p, 12) == 99 && ub(p, 13) == 0) ? 1 : 0;
 
@@ -297,8 +294,7 @@ effect(fs_ro, fs_rw, proc, mmap)
 
 /// [gs-runner] Matches exact NUL-terminated --scan-gs CLI flag.
 fn is_scan_gs_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 99 &&
-   ub(p, 4) == 97 && ub(p, 5) == 110 && ub(p, 6) == 45 && ub(p, 7) == 103 &&
+  (buf_u64(p, 0) == 7434719924417932589 &&
    ub(p, 8) == 115 && ub(p, 9) == 0) ? 1 : 0;
 
 /// [gs-runner] Matches exact NUL-terminated single dash "-" token.
@@ -578,10 +574,8 @@ fn pb_lit_m_l2(d:int) -> int =
 
 /// [gs-runner] Matches exact NUL-terminated --pack-bridge-e2e CLI flag.
 fn is_pack_bridge_e2e_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 97 &&
-   ub(p, 4) == 99 && ub(p, 5) == 107 && ub(p, 6) == 45 && ub(p, 7) == 98 &&
-   ub(p, 8) == 114 && ub(p, 9) == 105 && ub(p, 10) == 100 && ub(p, 11) == 103 &&
-   ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 101 && ub(p, 15) == 50 &&
+  (buf_u64(p, 0) == 7074428664249593133 &&
+   buf_u64(p, 8) == 3631358588093753714 &&
    ub(p, 16) == 101 && ub(p, 17) == 0) ? 1 : 0;
 
 /// [gs-runner] Joins base directory and relative suffix into dst (max 255 bytes), returning length or -1.
