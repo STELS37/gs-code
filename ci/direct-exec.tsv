@@ -114,7 +114,7 @@ p1-parallel-cache-lock-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_p
 p5-suite-gate	default	0	.gs-cache/cas/p5_suite_gate.elf
 p5_law_effect_sandbox_gate	default	0	.gs-cache/cas/gs_law_effect_sandbox_gate.elf
 p5_rpc_effect_binder	default	0	.gs-cache/cas/gs_rpc_effect_binder.elf
-p5_rpc_sandbox_ipc_stress	net-test	0	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf
+p5_rpc_sandbox_ipc_stress	default	0	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf
 p5_unified_rpc_sandbox_gate	default	0	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf
 parser-stream-fuzz-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 path-toctou-overflow-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
@@ -171,7 +171,7 @@ test-gs-control-plane-impact	default	0	.gs-cache/cas/gs_impact_engine.elf	--help
 test-gs-evolve-all7	default	0	@GS_SEED@	--doctor
 test-gs-evolve-e2e	default	3	.gs-cache/cas/gs_evolve_contract.elf
 test-gs-mcp-gsd-epoll-e2e	default	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
-test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
+test-gs-mcp-gsd-wg-quorum	default	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
 test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
 test-gs-mcp-multiagent-stress-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	stress
 test-gs-mcp-handshake-mono-e2e	default	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	mcp-handshake
@@ -213,7 +213,7 @@ test-std-services	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-service
 test-std-src-tier2-wave2	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-src-wave2
 test-std-src-tier2-wave3	default	0	.gs-cache/cas/test_std_src_tier2_wave3.elf	lint	std/arena.gs
 test-swarm-occ-lease-e2e	default	0	.gs-cache/cas/gs_swarm_occ_lease.elf	--self-test
-test-swarm1000-chaos-pure-gs	net-test	0	.gs-cache/cas/swarm1000_chaos.elf
+test-swarm1000-chaos-pure-gs	default	0	.gs-cache/cas/swarm1000_chaos.elf
 test-symstore-linker-empty-env-argv-sweep	default	0	.gs-cache/cas/test_symstore_linker_empty_env_argv_sweep.elf	--help
 test-symstore-repo-health	default	0	.gs-cache/cas/gs_symstore_link.elf	--selftest
 test-symstore-snapshot-ci	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-snapshot-ci
