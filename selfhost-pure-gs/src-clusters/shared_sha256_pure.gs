@@ -253,3 +253,21 @@ effect(mmap) fn s256_final_hex(c:int) -> int =
   let _cm = s256_compress(c3 + ((_t0 + _t1) & 0)) in
   let _hx = iterate(s256_hex_step, 32, 0, c3 + (_cm & 0)) in
   (_hx + _cm) & 0;
+
+/// Streams one 64 KiB file chunk into SHA-256 context during iterate().
+effect(fs_ro, mmap) fn s256_file_step(acc:int, i:int, b:int) -> int =
+  let st = b + 2048 in
+  let done = buf_u64(st, 0) in
+  done != 0 ? acc :
+  let fd = buf_u64(st, 8) in
+  let sctx = b + 1024 in
+  let rbuf = b + 131072 in
+  let n = sys_read(fd, rbuf, 65536) in
+  n <= 0 ? (
+    let _u = buf_set_u64(st, 0, n == 0 ? 1 : 2) in
+    acc + (_u & 0)
+  ) : (
+    let _f = s256_update(sctx, rbuf, n) in
+    let _t = buf_set_u64(st, 16, buf_u64(st, 16) + n) in
+    acc + ((_f + _t) & 0)
+  );

@@ -581,3 +581,20 @@ effect(fs_ro, mmap) fn k_read_all_8k_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(fd, dst + acc, chunk) in
   n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
+
+/// Scans one byte of /proc/self/environ buffer for matching KEY= entry.
+effect(mmap) fn k_scan_env_entry_step(acc:int, k:int, b:int) -> int =
+  let st = acc / 1048576 in
+  let pos = acc % 1048576 in
+  (st == 1 || st == 3) ? acc :
+  let elen = k_get_u32_le(b, 12) in
+  let klen = k_get_u32_le(b, 16) in
+  pos >= elen ? (3145728 + pos) :
+  st == 2 ? (
+    buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
+  ) : (
+    let ok_fit = (pos + klen <= elen) ? 1 : 0 in
+    let matched = (ok_fit == 1 && buf_eq_slice(b, 16384 + pos, 82100, klen) == 1) ? 1 : 0 in
+    matched == 1 ? (1048576 + pos + klen) :
+    buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
+  );

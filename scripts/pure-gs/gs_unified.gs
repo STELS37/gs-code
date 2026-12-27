@@ -197,23 +197,6 @@ effect(mmap) fn gu_is_query(p:int) -> int =
 effect(mmap) fn gu_is_mcp(p:int) -> int =
   (buf_u64(p, 0) & 4294967295) == 7365485 ? 1 : 0;
 
-/// Internal gs_unified helper for sha256 file step.
-effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
-  let st = b + 2048 in
-  let done = rd_u64_le(st, 0) in
-  done != 0 ? acc :
-  let fd = rd_u64_le(st, 8) in
-  let sctx = b + 1024 in
-  let rbuf = b + 131072 in
-  let n = sys_read(fd, rbuf, 65536) in
-  n <= 0 ? (
-    let _u = wr_u64_le(st, 0, n == 0 ? 1 : 2) in
-    acc + (_u & 0)
-  ) : (
-    let _f = s256_update(sctx, rbuf, n) in
-    let _t = wr_u64_le(st, 16, rd_u64_le(st, 16) + n) in
-    acc + ((_f + _t) & 0)
-  );
 
 /// Internal gs_unified helper for sha256 file.
 effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
@@ -223,7 +206,7 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let st = b + 2048 in
   let _si = s256_init(sctx) in
   let _u0 = wr_u64_le(st, 0, 0) + wr_u64_le(st, 8, fd) + wr_u64_le(st, 16, 0) in
-  let _lp = iterate(gu_sha256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
+  let _lp = iterate(s256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
   let _cl = sys_close(fd + (_lp & 0)) in
   let done = rd_u64_le(st, 0) in
   done != 1 ? (0 - 1) :

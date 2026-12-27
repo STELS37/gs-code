@@ -205,23 +205,6 @@ effect(mmap) fn find_env_step(acc:int, k:int, b:int) -> int =
     skipping == 1 ? (buf_byte(b, 16384 + pos) == 0 ? next_pos : (4194304 + next_pos)) : (4194304 + next_pos)
   );
 
-/// Iteration step scanning one NUL-terminated env entry line.
-effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
-  // state: 0=at_start, 1=found, 2=skipping_entry, 3=done
-  let st = acc / 1048576 in
-  let pos = acc % 1048576 in
-  (st == 1 || st == 3) ? acc :
-  let elen = k_get_u32_le(b, 12) in
-  let klen = k_get_u32_le(b, 16) in
-  pos >= elen ? (3145728 + pos) :
-  st == 2 ? (
-    buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
-  ) : (
-    let ok_fit = (pos + klen <= elen) ? 1 : 0 in
-    let matched = (ok_fit == 1 && buf_eq_slice(b, 16384 + pos, 82100, klen) == 1) ? 1 : 0 in
-    matched == 1 ? (1048576 + pos + klen) :
-    buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
-  );
 
 /// Read /proc/self/environ and copy value for key into buffer.
 effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
@@ -232,7 +215,7 @@ effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int
     n <= 0 ? (0 + cl * 0) : (
       let u0 = k_put_u32_le(b, 12, n) in
       let u1 = k_put_u32_le(b, 16, klen) in
-      let r = iterate(scan_env_entry_step, n + 1 + (u0 + u1 + cl) * 0, 0, b) in
+      let r = iterate(k_scan_env_entry_step, n + 1 + (u0 + u1 + cl) * 0, 0, b) in
       let st = r / 1048576 in
       let vpos = r % 1048576 in
       st != 1 ? 0 : (

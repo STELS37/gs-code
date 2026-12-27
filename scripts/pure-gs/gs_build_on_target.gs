@@ -340,23 +340,6 @@ effect(mmap) fn bot_eq_sha_empty(p:int) -> int =
   bot_lower(buf_byte(p, 62)) == 53 &&
   bot_lower(buf_byte(p, 63)) == 53) ? 1 : 0;
 
-/// Reads and feeds one file chunk into the streaming SHA-256 context.
-effect(fs_ro, mmap) fn bot_sha256_file_step(acc:int, i:int, b:int) -> int =
-  let st = b + 2048 in
-  let done = rd_u64_le(st, 0) in
-  done != 0 ? acc :
-  let fd = rd_u64_le(st, 8) in
-  let sctx = b + 1024 in
-  let rbuf = b + 131072 in
-  let n = sys_read(fd, rbuf, 65536) in
-  n <= 0 ? (
-    let _u = wr_u64_le(st, 0, n == 0 ? 1 : 2) in
-    acc + (_u & 0)
-  ) : (
-    let _f = s256_update(sctx, rbuf, n) in
-    let _t = wr_u64_le(st, 16, rd_u64_le(st, 16) + n) in
-    acc + ((_f + _t) & 0)
-  );
 
 /// Computes the lowercase hex SHA-256 digest of a file on disk.
 effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
@@ -366,7 +349,7 @@ effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
   let st = b + 2048 in
   let _si = s256_init(sctx) in
   let _u0 = wr_u64_le(st, 0, 0) + wr_u64_le(st, 8, fd) + wr_u64_le(st, 16, 0) in
-  let _lp = iterate(bot_sha256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
+  let _lp = iterate(s256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
   let _cl = sys_close(fd + (_lp & 0)) in
   let done = rd_u64_le(st, 0) in
   done != 1 ? (0 - 1) :

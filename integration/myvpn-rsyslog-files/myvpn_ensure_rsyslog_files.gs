@@ -33,20 +33,6 @@ effect(mmap) fn rw_u32(p:int, off:int) -> int =
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
-/// Writes the '--selftest' flag literal into the scratch buffer.
-effect(mmap) fn s_selftest(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in
-  let _1 = 0 in
-  let _2 = 0 in
-  let _3 = 0 in
-  let _4 = 0 in
-  let _5 = 0 in
-  let _6 = 0 in
-  let _7 = 0 in
-  let _8 = rw_put(p, 8, 115) in
-  let _9 = rw_put(p, 9, 116) in
-  let _10 = rw_put(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 /// Writes the '--check' flag literal into the scratch buffer.
 effect(mmap) fn s_check(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 30227109702217005) & 0) in
@@ -467,7 +453,7 @@ effect(openat, fstat, close, mmap, write) fn rw_main() -> int =
   let st = mem + 512 in
   let argc = cli_argc() in
   argc == 1 ? rw_run_all(mem) :
-  (let _lst = s_selftest(lit) in
+  (let _lst = bslice_put_selftest(lit) in
    (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
      (let _ln = s_neg_path(lit) in
       let neg = rw_check_reg(lit, st) in
