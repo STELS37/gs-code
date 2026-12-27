@@ -196,7 +196,7 @@ fn me_read_exact_step(done:int, k:int, ctx:int) -> int =
   let need = buf_u64(ctx, 16) in
   done >= need || done < 0 ? done : (
     let rn = sys_read(fd, dst + done, need - done) in
-    rn <= 0 ? (0 - 1) : (done + rn)
+    rn <= 0 ? (0 - 1) : (rn > need - done ? (0 - 1) : (done + rn))
   );
 
 effect(mmap, read)

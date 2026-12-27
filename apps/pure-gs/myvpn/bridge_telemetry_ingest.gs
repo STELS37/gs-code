@@ -408,6 +408,7 @@ effect(read, mmap) fn bt_read_step(acc:int, i:int, mem:int) -> int =
   off >= 65536 ? (acc + (bt_p64(st, 112, 1) & 0)) :
   let r = sys_read(0, mem + off, 65536 - off) in
   r <= 0 ? (acc + (bt_p64(st, 112, 1) & 0)) :
+  r > 65536 - off ? (acc + (bt_p64(st, 112, 1) & 0)) :
   acc + (bt_p64(st, 0, off + r) & 0);
 
 effect(mmap, read, openat, write, close, exit_group)

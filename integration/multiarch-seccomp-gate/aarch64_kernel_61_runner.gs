@@ -141,7 +141,8 @@ fn r61_read_step(acc:int, i:int, st:int) -> int =
   r61_get64(st, 5) != 0 ? acc :
   acc >= 65535 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) :
   let n = sys_read(0, r61_get64(st, 0) + acc, 65535 - acc) in
-  n <= 0 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
+  n <= 0 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) :
+  n > 65535 - acc ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
 
 /// Implements r61 write ok.
 fn r61_write_ok(b:int) -> int =

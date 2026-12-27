@@ -101,7 +101,8 @@ effect(fs_ro, mmap) fn kh_read_step(acc:int, i:int, st:int) -> int =
   kh_g64(st, 8) != 0 ? acc :
   acc >= 8191 ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) :
   let n = sys_read(0, kh_g64(st, 0) + acc, 8191 - acc) in
-  n <= 0 ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
+  n <= 0 ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) :
+  n > 8191 - acc ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
 
 /// Accumulates instruction counts across one GSBF profile.
 effect(mmap) fn kh_sum_insns_s(acc:int, p:int, src:int) -> int =

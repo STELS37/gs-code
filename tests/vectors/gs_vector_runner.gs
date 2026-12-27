@@ -225,7 +225,7 @@ effect(read) fn read_all_v(acc:int, i:int, st:int) -> int =
   let rem = 65536 - acc in
   rem <= 0 ? acc :
   let n = sys_read(fd, st + 4096 + acc, rem) in
-  n <= 0 ? acc : acc + n;
+  n <= 0 ? acc : (n > rem ? acc : acc + n);
 
 /// Emits the final pass/fail vector verification summary line.
 fn emit_summary(st:int) -> int =

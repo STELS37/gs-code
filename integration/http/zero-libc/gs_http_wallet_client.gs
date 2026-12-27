@@ -1079,7 +1079,9 @@ fn step_read_resp(b:int, k:int) -> int =
       let fd = buf_u64(b, 141120) in
       let n = sys_read(fd, b + off, rem) in
       n <= 0 ? (b + buf_set_u64(b, 141336, 1) * 0) : (
-        b + buf_set_u64(b, 141112, off + n) * 0
+        n > rem ? (b + buf_set_u64(b, 141336, 1) * 0) : (
+          b + buf_set_u64(b, 141112, off + n) * 0
+        )
       )
     )
   );

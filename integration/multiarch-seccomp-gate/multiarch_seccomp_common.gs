@@ -54,6 +54,8 @@ effect(fs_ro, mmap) fn ma_read_step(st:int, _i:int, ctx:int) -> int =
     let r = sys_read(0, base + off, rem) in
     (r <= 0) ? (
       let _e = ma_p32(st, 4, 1) in st + (_e & 0)
+    ) : (r > rem) ? (
+      let _e = ma_p32(st, 4, 1) in st + (_e & 0)
     ) : (
       let _0 = ma_p32(st, 0, rem - r) in
       let _1 = ma_p32(st, 8, off + r) in
