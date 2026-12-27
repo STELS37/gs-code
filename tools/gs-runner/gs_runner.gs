@@ -879,6 +879,202 @@ fn run_selftest(st:int) -> int =
 
 
 effect(openat, getdents64, read, write, close, mkdirat, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+
+/// [gs-runner] Matches exact NUL-terminated --region-result-effect-selftest CLI flag.
+fn is_rre_selftest_arg(p:int) -> int =
+  p == 0 ? 0 : (
+    bslice_get_u64_le(p, 0) == 7957694959391485229 &&
+    bslice_get_u64_le(p, 8) == 3275362080708194861 &&
+    bslice_get_u64_le(p, 16) == 8299417658565486181 &&
+    bslice_get_u64_le(p, 24) == 32777976880196709 ? 1 : 0
+  );
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_p_src(d:int) -> int =
+  wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 8658292807865232998), 8, 4480272566722652474), 16, 8655985693407734048), 24, 7955057041140099872), 32, 4211473056224341280), 40, 4480272566706269801), 48, 7954799997066570016), 56, 7955925896722019699), 64, 8225946101281158004), 72, 4412728789905535845), 80, 7954883474034552425), 88, 7955925663631372840), 96, 8225952698468365172), 104, 3545512820897488940), 112, 2969902081343829298), 120, 59), 121, 10);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_m_src(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7865664719454365285), 8, 2336917544972083565), 16, 7955954504475570022), 24, 7955925668143835508), 32, 2317982133521293428), 40, 7020303052670909233), 48, 8389758855582084713), 56, 7955925668143835507), 64, 8247625210579153780), 72, 6877969073483838309), 80, 8463219665738294636), 88, 8389758867577861228), 96, 2986493957513174899), 104, 6877969073483824416), 112, 3467820581891892595), 120, 3545795468534554668), 128, 48), 129, 53), 130, 54), 131, 55), 132, 41), 133, 59), 134, 10);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_env(d:int) -> int =
+  wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 5647287778205979463), 8, 4415014463401582415), 16, 49), 17, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_dc(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(d, 0, 8026308938844876077), 8, 109), 9, 112), 10, 105), 11, 108), 12, 101), 13, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_reg(d:int) -> int =
+  wr_b(wr_b(bslice_put_u64_le_ret(d, 0, 7957694959391485229), 8, 115), 9, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_one(d:int) -> int =
+  wr_b(wr_b(d, 0, 49), 1, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_sc(d:int) -> int =
+  wr_b(wr_b(bslice_put_u64_le_ret(d, 0, 8241987958600838445), 8, 115), 9, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_zero(d:int) -> int =
+  wr_b(wr_b(d, 0, 48), 1, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_geo(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 45), 1, 45), 2, 103), 3, 101), 4, 111), 5, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_gval(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 3184093522096697393), 8, 3184093521962347568), 16, 48), 17, 44), 18, 48), 19, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_rr(d:int) -> int =
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7957694959391485229), 8, 32770349001437741);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_sp(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 112), 2, 46), 3, 103), 4, 115), 5, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_sm(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 109), 2, 46), 3, 103), 4, 115), 5, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_ep(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 112), 2, 46), 3, 101), 4, 108), 5, 102), 6, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_em(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 109), 2, 46), 3, 101), 4, 108), 5, 102), 6, 0);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_in(d:int) -> int =
+  bslice_put_u64_le_ret(d, 0, 31078117844871471);
+
+/// [gs-runner] Writes literal for --region-result-effect-selftest.
+fn rre_lit_out(d:int) -> int =
+  wr_b(bslice_put_u64_le_ret(d, 0, 7955998168388562735), 8, 0);
+
+
+/// [gs-runner] Writes len zero bytes into dst in 8-byte chunks.
+fn rre_zero_u64_step(dst:int, i:int, _u:int) -> int =
+  bslice_put_u64_le_ret(dst, i * 8, 0);
+
+/// [gs-runner] Compares two byte buffers of length len; returns 1 if identical.
+fn rre_eq_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (ub(bslice_get_u64_le(cfg, 0), i) == ub(bslice_get_u64_le(cfg, 8), i) ? 1 : 0);
+
+effect(openat, read, close)
+/// [gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
+fn rre_read_all(path:int, buf:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) : (
+    let n = sys_read(fd, buf, cap) in
+    let c = sys_close(fd + (n & 0)) in
+    n + (c & 0)
+  );
+
+effect(pipe2, fork, dup2, close, execve, wait4, exit_group)
+/// [gs-runner] Runs child with argv and envp, optional stdin/stdout file redirects; returns exit code.
+fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) -> int =
+  let pid = sys_fork() in
+  pid < 0 ? 254 : (
+    pid == 0 ? (
+      let ri = in_path != 0 ? (
+        let ifd = sys_openat(0 - 100, in_path, 131072, 0) in
+        ifd < 0 ? sys_exit(125) : (
+          let di = sys_dup2(ifd, 0) in
+          sys_close(ifd + (di & 0))
+        )
+      ) : 0 in
+      let ro = out_path != 0 ? (
+        let ofd = sys_openat(0 - 100, out_path, 655937, 420) in
+        ofd < 0 ? sys_exit(124) : (
+          let do1 = sys_dup2(ofd, 1) in
+          sys_close(ofd + (do1 & 0))
+        )
+      ) : 0 in
+      let ex = sys_execve(bin + ((ri + ro) & 0), argv, envp) in
+      sys_exit(127 + (ex & 0))
+    ) : (
+      let zw = bslice_put_u64_le_ret(st, 528, 0) in
+      let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
+      wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528))
+    )
+  );
+
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+/// [gs-runner] Runs zero-shell region-result-effect-regression test with guaranteed cleanup.
+fn run_rre_selftest_cli(st:int, argc:int) -> int =
+  argc != 4 ? 201 :
+  let seed = cli_argv_ptr(2) in
+  let tdir = cli_argv_ptr(3) in
+  let ls = cstr_len_bounded(seed, 200) in
+  let lt = cstr_len_bounded(tdir, 200) in
+  (ls <= 0 || ls >= 200 || lt <= 1 || lt >= 200 ||
+   has_shell_meta(seed, ls) != 0 || has_shell_meta(tdir, lt) != 0) ? 201 :
+  let ar = sys_mmap_rw(1048576) in
+  ar < 0 ? 202 :
+  let _rm0 = pb_rm_tree(ar, tdir) in
+  let mk = sys_mkdirat(0 - 100, tdir + (_rm0 & 0), 493) in
+  mk < 0 ? 203 :
+  let lb = ar + 12288 in
+  let b_ps = rre_lit_p_src(lb) in
+  let b_ms = rre_lit_m_src(lb + 256) in
+  let b_env = rre_lit_env(lb + 512) in
+  let b_dc = rre_lit_dc(lb + 576) in
+  let b_reg = rre_lit_reg(lb + 608) in
+  let b_one = rre_lit_one(lb + 640) in
+  let b_sc = rre_lit_sc(lb + 672) in
+  let b_zero = rre_lit_zero(lb + 704) in
+  let b_geo = rre_lit_geo(lb + 736) in
+  let b_gval = rre_lit_gval(lb + 768) in
+  let b_rr = rre_lit_rr(lb + 800) in
+  let p_gs = lb + 1024 in let _j1 = pb_join_path(ar, p_gs, tdir, lt, rre_lit_sp(lb + 832), 5) in
+  let m_gs = lb + 1280 in let _j2 = pb_join_path(ar, m_gs, tdir, lt, rre_lit_sm(lb + 848), 5) in
+  let p_el = lb + 1536 in let _j3 = pb_join_path(ar, p_el, tdir, lt, rre_lit_ep(lb + 864), 6) in
+  let m_el = lb + 1792 in let _j4 = pb_join_path(ar, m_el, tdir, lt, rre_lit_em(lb + 880), 6) in
+  let p_in = lb + 2048 in let _j5 = pb_join_path(ar, p_in, tdir, lt, rre_lit_in(lb + 896), 7) in
+  let p_ou = lb + 2304 in let _j6 = pb_join_path(ar, p_ou, tdir, lt, rre_lit_out(lb + 912), 8) in
+  let w1 = pb_write_file(p_gs, b_ps, 122) in
+  let w2 = pb_write_file(m_gs, b_ms, 135) in
+  let env_c = lb + 2560 in
+  let _ec = pb_set_arg(pb_set_arg(env_c, 0, b_env), 1, 0) in
+  let env_z = lb + 2624 in
+  let _ez = pb_set_arg(env_z, 0, 0) in
+  let av = lb + 2688 in
+  let _a1 = pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, seed), 1, b_dc), 2, p_gs), 3, p_el), 4, b_reg), 5, b_one), 6, b_sc), 7, b_zero), 8, b_geo), 9, b_gval), 10, b_rr) in
+  let _a1z = pb_set_arg(av, 11, 0) in
+  let rc1 = (w1 == 0 && w2 == 0) ? rre_run_io(st, seed, av + ((_ec + _a1 + _a1z) & 0), env_c, 0, 0) : 210 in
+  let _a2 = pb_set_arg(pb_set_arg(av, 2, m_gs), 3, m_el) in
+  let rc2 = rc1 == 0 ? rre_run_io(st, seed, av + (_a2 & 0), env_c, 0, 0) : 211 in
+  let ep_buf = ar + 262144 in
+  let em_buf = ar + 524288 in
+  let lp = rc2 == 0 ? rre_read_all(p_el, ep_buf, 262144) : (0 - 1) in
+  let lm = rc2 == 0 ? rre_read_all(m_el, em_buf, 262144) : (0 - 1) in
+  let cfg = lb + 2816 in
+  let _cf = bslice_put_u64_le_ret(bslice_put_u64_le_ret(cfg, 0, ep_buf), 8, em_buf) in
+  let eq = (lp > 0 && lp < 262144 && lp == lm) ? iterate(rre_eq_step, lp, 1, cfg + (_cf & 0)) : 0 in
+  let in_buf = ar + 786432 in
+  let _iz = iterate(rre_zero_u64_step, 5122, in_buf, 0) in
+  let _ih = bslice_put_u64_le_ret(bslice_put_u64_le_ret(in_buf + (_iz & 0), 0, 10240), 8, 10240) in
+  let w3 = eq == 1 ? pb_write_file(p_in, in_buf + (_ih & 0), 40976) : (0 - 1) in
+  let av_m = lb + 2880 in
+  let _am = pb_set_arg(pb_set_arg(av_m, 0, m_el), 1, 0) in
+  let rc3 = w3 == 0 ? rre_run_io(st, m_el, av_m + ((_ez + _am) & 0), env_z, p_in, p_ou) : 212 in
+  let out_buf = ar + 851968 in
+  let lo = rc3 == 0 ? rre_read_all(p_ou, out_buf, 65536) : (0 - 1) in
+  let ok = (lo == 40960 && bslice_get_u32_le(out_buf, 0) == 1412510567) ? 1 : 0 in
+  let _rm1 = pb_rm_tree(ar, tdir) in
+  let _deps = (_j1 + _j2 + _j3 + _j4 + _j5 + _j6 + _rm1) & 0 in
+  ok == 1 ? (
+    0 + (sys_write(1, "REGION_RESULT_EFFECT_REGRESSION=PASS\n", 37) & 0) + _deps
+  ) : (
+    1 + (sys_write(2, "REGION_RESULT_EFFECT_REGRESSION=FAIL\n", 37) & 0) + _deps
+  );
+
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -911,6 +1107,10 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_scan_gs_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_scan_gs_cli(argc) in
+    sys_exit(rc)
+  ) :
+  is_rre_selftest_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_rre_selftest_cli(st, argc) in
     sys_exit(rc)
   ) :
   is_pack_bridge_e2e_arg(cli_argv_ptr(1)) == 1 ? (
