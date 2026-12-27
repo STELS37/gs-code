@@ -35,40 +35,70 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // m + 69632  : 8-byte response buffer (64 B)
 // m + 131072 : worker binary read buffer (786432 B)
 
+/// Return arena pointer to session_loop scratch context (offset +256).
 fn sup_o_ctx(m:int) -> int = m + 256;
+/// Return arena pointer to worker stdin pipe fd pair (offset +384).
 fn sup_o_inpipe(m:int) -> int = m + 384;
+/// Return arena pointer to worker stdout pipe fd pair (offset +392).
 fn sup_o_outpipe(m:int) -> int = m + 392;
+/// Return arena pointer to execve argv vector (offset +416).
 fn sup_o_argv(m:int) -> int = m + 416;
+/// Return arena pointer to empty execve envp vector (offset +432).
 fn sup_o_envp(m:int) -> int = m + 432;
+/// Return arena pointer to clock_gettime timespec buffer (offset +448).
 fn sup_o_ts_now(m:int) -> int = m + 448;
+/// Return arena pointer to pollfd descriptor struct (offset +464).
 fn sup_o_pollfd(m:int) -> int = m + 464;
+/// Return arena pointer to wait4 status word (offset +480).
 fn sup_o_wstat(m:int) -> int = m + 480;
+/// Return arena pointer to fstat metadata buffer (offset +512).
 fn sup_o_stat(m:int) -> int = m + 512;
+/// Return arena pointer to streaming SHA-256 context (offset +1024).
 fn sup_o_s256(m:int) -> int = m + 1024;
+/// Return arena pointer to 64 KiB request frame buffer (offset +4096).
 fn sup_o_frame(m:int) -> int = m + 4096;
+/// Return arena pointer to 8-byte response buffer (offset +69632).
 fn sup_o_resp(m:int) -> int = m + 69632;
+/// Return arena pointer to worker binary read buffer (offset +131072).
 fn sup_o_fbuf(m:int) -> int = m + 131072;
+/// Return capacity in bytes of the worker binary read buffer (786432 B).
 fn sup_fbuf_cap() -> int = 786432;
 
 // Syscall wrappers
+/// Allocate writable anonymous memory mapping of size bytes via mmap syscall.
 effect(mmap) fn sfx_mmap(n:int) -> int = sys_mmap_rw(n);
+/// Open path relative to dirfd via openat syscall.
 effect(openat) fn sfx_openat(dir:int, p:int, fl:int, mode:int) -> int = sys_openat(dir, p, fl, mode);
+/// Query file metadata for open descriptor via fstat syscall.
 effect(fstat) fn sfx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Read up to n bytes from descriptor into buffer via read syscall.
 effect(read) fn sfx_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
+/// Write up to n bytes from buffer to descriptor via write syscall.
 effect(write) fn sfx_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
+/// Close file descriptor via close syscall.
 effect(close) fn sfx_close(fd:int) -> int = sys_close(fd);
+/// Create unidirectional pipe pair with flags via pipe2 syscall.
 effect(pipe2) fn sfx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+/// Duplicate descriptor onto target fd via dup2 syscall.
 effect(dup2) fn sfx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Fork child worker process via fork syscall.
 effect(fork) fn sfx_fork() -> int = sys_fork();
+/// Replace process image with verified worker ELF via execve syscall.
 effect(execve) fn sfx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Reap or poll child worker exit status via wait4 syscall.
 effect(wait4) fn sfx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
+/// Send signal to worker process via kill syscall.
 effect(kill) fn sfx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+/// Read clock timestamp into timespec buffer via clock_gettime syscall.
 effect(clock_gettime) fn sfx_clock(clk:int, ts:int) -> int = sys_clock_gettime(clk, ts);
+/// Wait for descriptor readiness with millisecond timeout via poll syscall.
 effect(poll) fn sfx_poll(fds:int, nfds:int, tmo_ms:int) -> int = sys_poll(fds, nfds, tmo_ms);
+/// Terminate supervisor process with exit code via exit_group syscall.
 effect(exit_group) fn sfx_exit(c:int) -> int = sys_exit(c);
 
 // ---- Decimal & hex CLI parsing ----
 effect(mmap)
+/// Advance decimal unsigned integer parser state by one byte.
 fn sup_parse_uint_step(st:int, i:int) -> int =
   let done = sloop_rd64(st, 16) in
   done != 0 ? st :
@@ -81,6 +111,7 @@ fn sup_parse_uint_step(st:int, i:int) -> int =
   sloop_wr64(st, 8, acc * 10 + (b - 48));
 
 effect(mmap)
+/// Parse NUL-terminated unsigned decimal CLI argument or return -1.
 fn sup_parse_uint(scratch:int, p:int) -> int =
   let b0 = buf_byte(p, 0) & 255 in
   b0 == 0 ? (0 - 1) :
@@ -92,27 +123,32 @@ fn sup_parse_uint(scratch:int, p:int) -> int =
   (sloop_rd64(sf, 24) != 0 || sloop_rd64(sf, 16) == 0) ? (0 - 1) : sloop_rd64(sf, 8);
 
 effect(mmap)
+/// Accumulate lowercase hex validation result for one SHA-256 digest byte.
 fn sup_hex64_valid_step(acc:int, i:int, p:int) -> int =
   let b = buf_byte(p, i) & 255 in
   let ok = ((b >= 48 && b <= 57) || (b >= 97 && b <= 102)) ? 1 : 0 in
   acc + (ok == 1 ? 0 : 1);
 
 effect(mmap)
+/// Return 1 if string is a valid 64-character lowercase hexadecimal digest.
 fn sup_hex64_valid(p:int) -> int =
   let bad = iterate(sup_hex64_valid_step, 64, 0, p) in
   (bad == 0 && (buf_byte(p, 64) & 255) == 0) ? 1 : 0;
 
 effect(mmap)
+/// Accumulate constant-time XOR difference for one digest byte.
 fn sup_eq64_step(diff:int, i:int, a:int, b:int) -> int =
   diff | ((buf_byte(a, i) & 255) ^ (buf_byte(b, i) & 255));
 
 // Constant-time 64-byte equality check
 effect(mmap)
+/// Compare two 64-byte SHA-256 hex strings in constant time.
 fn sup_eq64(a:int, b:int) -> int =
   iterate(sup_eq64_step, 64, 0, a, b) == 0 ? 1 : 0;
 
 // ---- Monotonic clock helper (returns ns) ----
 effect(mmap, clock_gettime)
+/// Return current monotonic clock timestamp in nanoseconds.
 fn sup_now_ns(m:int) -> int =
   let ts = sup_o_ts_now(m) in
   let _r = sfx_clock(1, ts) in
@@ -120,6 +156,7 @@ fn sup_now_ns(m:int) -> int =
 
 // ---- Fail-closed binary SHA-256 verification ----
 effect(read)
+/// Read one chunk of the worker binary into the arena buffer.
 fn sup_fbuf_read_step(st:int, _i:int, fd:int, buf:int, sz:int) -> int =
   st < 0 ? st :
   st >= sz ? st :
@@ -131,10 +168,12 @@ fn sup_fbuf_read_step(st:int, _i:int, fd:int, buf:int, sz:int) -> int =
 
 // Fast 64-byte block SHA-256 feeder (v7): directly reuses shared s256_compress_ptr.
 effect(mmap)
+/// Update streaming SHA-256 context with one 64-byte worker block.
 fn sup_s256_blk_step(buf:int, blk_i:int, c:int) -> int =
   let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 effect(mmap, openat, fstat, read, close)
+/// Open, stat, read, and verify worker ELF SHA-256 digest before execve.
 fn sup_verify_sha256(m:int) -> int =
   let path = sloop_rd64(m, 80) in
   let exp_hex = sloop_rd64(m, 88) in
@@ -163,6 +202,7 @@ fn sup_verify_sha256(m:int) -> int =
 
 // ---- Worker lifecycle ----
 effect(mmap, close, kill, wait4)
+/// Close worker pipes, optionally send SIGKILL, and reap child via wait4.
 fn sup_stop_worker(m:int, do_kill:int) -> int =
   sloop_rd64(m, 24) == 0 ? m :
   let pid = sloop_rd64(m, 0) in
@@ -173,6 +213,7 @@ fn sup_stop_worker(m:int, do_kill:int) -> int =
   sloop_wr64(sloop_wr64(m, 24, 0), 0, 0) + ((_c1 + _c2 + _k + _w) & 0);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group)
+/// Create stdin/stdout pipes, fork child, and execve verified worker ELF.
 fn sup_spawn_worker(m:int) -> int =
   let cached = sloop_rd64(m, 144) in
   let ok = cached == 1 ? 1 : sup_verify_sha256(m) in
@@ -213,6 +254,7 @@ fn sup_spawn_worker(m:int) -> int =
 // ---- Event-driven read of 8-byte response with sys_poll + CLOCK_MONOTONIC deadline ----
 // read_err codes: 0 = ok (got == 8), 1 = worker EOF/crash, 2 = timeout
 effect(mmap, read, clock_gettime, poll)
+/// Read worker response bytes under poll-based deadline watchdog.
 fn sup_wd_read_step(m:int, _i:int) -> int =
   let got = sloop_rd64(m, 104) in
   let err = sloop_rd64(m, 112) in
@@ -240,6 +282,7 @@ fn sup_wd_read_step(m:int, _i:int) -> int =
 // Send one frame to active worker and read 8-byte response with watchdog.
 // Returns: 0 = ok, 1 = worker died (retryable), 2 = timeout (fatal rc=5)
 effect(mmap, read, write, clock_gettime, poll)
+/// Send one request frame to worker and read its 8-byte response under watchdog.
 fn sup_exchange_once(m:int) -> int =
   let fd_w = sloop_rd64(m, 8) in
   let wrc = sloop_write_exact(sup_o_ctx(m), fd_w, sup_o_frame(m), sloop_rd64(m, 40)) in
@@ -259,6 +302,7 @@ fn sup_exchange_once(m:int) -> int =
 
 // Ensure worker alive (reap dead child via WNOHANG if needed)
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4)
+/// Spawn worker process if not currently running.
 fn sup_ensure_worker(m:int) -> int =
   sloop_rd64(m, 24) == 0 ? sup_spawn_worker(m) :
   let wr = sfx_wait4(sloop_rd64(m, 0), sup_o_wstat(m), 1, 0) in // WNOHANG=1
@@ -270,6 +314,7 @@ fn sup_ensure_worker(m:int) -> int =
 
 // Dispatch with automatic restart on worker crash (persistent mode)
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Dispatch request frame with restart retry budget on worker failure.
 fn sup_dispatch_retry_step(m:int, _i:int) -> int =
   (sloop_rd64(m, 96) != 0 || sloop_rd64(m, 136) == 1) ? m :
   let m1 = sup_ensure_worker(m) in
@@ -285,6 +330,7 @@ fn sup_dispatch_retry_step(m:int, _i:int) -> int =
 
 // One frame iteration of the supervisor loop
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Process one stdin Frame-ABI v1 request, dispatch to worker, and write reply.
 fn sup_loop_step(m:int, _i:int) -> int =
   sloop_rd64(m, 96) != 0 ? m :
   let rr = sloop_read_exact(sup_o_ctx(m), 0, sup_o_frame(m), sloop_rd64(m, 40)) in
@@ -310,18 +356,22 @@ fn sup_loop_step(m:int, _i:int) -> int =
 
 // Hierarchical bounded loop (16^4 = 65,536 max frames, ~50 wasted checks on EOF instead of 65,436)
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Run up to 16 sequential supervisor frame dispatch steps.
 fn sup_run_16(m:int, _i:int) -> int =
   sloop_rd64(m, 96) != 0 ? m : iterate(sup_loop_step, 16, m);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Run up to 256 sequential supervisor frame dispatch steps.
 fn sup_run_256(m:int, _i:int) -> int =
   sloop_rd64(m, 96) != 0 ? m : iterate(sup_run_16, 16, m);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Run up to 4096 sequential supervisor frame dispatch steps.
 fn sup_run_4096(m:int, _i:int) -> int =
   sloop_rd64(m, 96) != 0 ? m : iterate(sup_run_256, 16, m);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+/// Parse CLI arguments, verify worker digest, and run Frame-ABI v1 supervisor loop.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 7 ? sfx_exit(11) :
