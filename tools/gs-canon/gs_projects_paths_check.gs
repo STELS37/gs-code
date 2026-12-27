@@ -114,18 +114,18 @@ effect(mmap, openat, close) fn scan_key_step(b:int, i:int) -> int =
 effect(openat, read, close, mmap, exit) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc != 2 ? (let _e = sys_exit(2) in 2) :
-  let b = sys_mmap_rw(524288) in
+  let b = sys_mmap_rw(2097152) in
   b < 0 ? (let _e = sys_exit(3) in 3) :
   let fd = sys_openat(0 - 100, cli_argv_ptr(1), 655360, 0) in
   fd < 0 ? (let _e = sys_exit(4) in 4) :
-  let n = sys_read(fd, b + 4096, 262140) in
+  let n = sys_read(fd, b + 4096, 1048572) in
   let _cl = sys_close(fd) in
-  (n <= 0 || n >= 262140) ? (let _e = sys_exit(5) in 5) :
+  (n <= 0 || n >= 1048572) ? (let _e = sys_exit(5) in 5) :
   let _z0 = buf_set_u64(b, 0, 0) in
   let _z1 = buf_set_u64(b, 56, 4096 + n) in
   let _z2 = buf_set_u64(b, 72, 4096) in
   let _z3 = buf_set_u64(b, 80, 0) in
-  let b_end = iterate(scan_key_step, 8192, b) in
+  let b_end = iterate(scan_key_step, 16384, b) in
   let err = st_u64(b_end, 0) in
   let checked = st_u64(b_end, 80) in
   err != 0 ? (let _e = sys_exit(err) in err) :
