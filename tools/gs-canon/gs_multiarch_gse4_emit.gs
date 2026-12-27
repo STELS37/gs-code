@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-canon/gs_multiarch_gse4_emit.gs — Pure-GS zero-libc GSE4 framing + FNV-1a-32 multi-arch emitter.
 // Emits bit-exact x86_64 ELF64 (285 B), aarch64 ELF64 (336 B), and wasm32-mvp (271 B) artifacts:
 //   /tmp/gs_emit_gse4_x64_m{0,1,2,3}.elf
@@ -80,7 +81,6 @@ effect(mmap) fn gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> i
    gse4_u8(buf, 4) == 2 && gse4_get16le(buf, 18) == exp_machine &&
    gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
-/// [gs_multiarch_gse4_emit] gse4 write file (path, buf, n) -> int [effect: mmap, openat, write, fsync, close].
 
 /// [gs_multiarch_gse4_emit] gse4 print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn gse4_print_ok(out:int) -> int =

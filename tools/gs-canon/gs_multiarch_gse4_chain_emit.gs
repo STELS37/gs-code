@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "gc_emit_common.gs"
 // tools/gs-canon/gs_multiarch_gse4_chain_emit.gs — Pure-GS zero-libc multi-frame GSE4 chained stream emitter.
 // Verifies 4-frame chained GSE4 stream (56 B, seq=0..3, prev_tag FNV-1a-32 chaining -> 0xbc5b226d / LE 6d225bbc).

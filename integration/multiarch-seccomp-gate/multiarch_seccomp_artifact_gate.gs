@@ -11,8 +11,8 @@
 
 import "multiarch_seccomp_common.gs";
 
-/// Return the auto-BPF byte length (456 bytes, 57 instructions).
-fn ma_bpf_bytes() -> int = 456;           // mask=127 auto-BPF: 57 insns * 8 B
+/// Return the auto-BPF byte length (488 bytes, 61 instructions).
+fn ma_bpf_bytes() -> int = 488;           // mask=127 auto-BPF: 61 insns * 8 B
 
 effect(mmap)
 /// Emit a minimal ELF64 wrapper embedding a bpf_len-byte filter for arch.
