@@ -1169,10 +1169,15 @@ examples/universal-game-exam/game_session.gs:187	g_valid_v1	(magic:int, v1ver:in
 examples/universal-game-exam/game_session.gs:197	g_do_migrate_v1_to_v2	(buf:int) -> int	-	Migrates a validated v1 game save record to v2 format.
 examples/universal-game-exam/game_session.gs:217	g_do_validate	(buf:int) -> int	-	Validates a serialized game session record against schema rules.
 examples/universal-game-exam/game_session.gs:240	g_do_selftest	(buf:int) -> int	-	Runs built-in simulation, migration, and validation self-tests.
-examples/universal-game-exam/game_session.gs:257	game_dispatch	(buf:int) -> int	-	Dispatches a game session command opcode to its handler.
-examples/universal-game-exam/game_session.gs:273	session_inner_step	(m:int, _it_i:int) -> int	-	Executes one inner command-processing step in a session loop.
-examples/universal-game-exam/game_session.gs:289	session_outer_step	(m:int, _it_o:int) -> int	-	Runs the outer loop over batches of game session commands.
-examples/universal-game-exam/game_session.gs:295	main	() -> int	-	Entry point for the universal game session exam module.
+examples/universal-game-exam/game_session.gs:257	g_lt_set_err	(buf:int, code:int) -> int	-	Records a logical-time error code and clears partial/render outputs.
+examples/universal-game-exam/game_session.gs:267	g_lt_tick_once	(buf:int, mx:int, my:int, act:int) -> int	-	Advances logical simulation state by exactly one fixed 16ms tick.
+examples/universal-game-exam/game_session.gs:301	g_lt_run_n	(buf:int, n:int, mx:int, my:int, act:int) -> int	-	Runs bounded fixed-step logical ticks (0..10) without mutating render/audio state.
+examples/universal-game-exam/game_session.gs:325	g_do_logical_time_step	(buf:int) -> int	-	Mode 4: separates fixed 16ms logical time from render/input/view lifecycle.
+examples/universal-game-exam/game_session.gs:401	game_dispatch	(buf:int) -> int	-	Dispatches a game session command opcode to its handler.
+examples/universal-game-exam/game_session.gs:418	session_inner_step	(m:int, _it_i:int) -> int	-	Executes one inner command-processing step in a session loop.
+examples/universal-game-exam/game_session.gs:434	session_outer_step	(m:int, _it_o:int) -> int	-	Runs the outer loop over batches of game session commands.
+examples/universal-game-exam/game_session.gs:440	main	() -> int	-	Entry point for the universal game session exam module.
+examples/universal-game-exam/logical_time_replay.gs:15	main	() -> int {	-	Runs the 6-event logical-time replay trace and returns the final state hash.
 examples/zero-copy-frame-abi/greenchat_frame_session.gs:10	gcsess_decide	(buf:int) -> int	-	Validates the request frame and dispatches to the GreenChat kernel decision handler.
 examples/zero-copy-frame-abi/greenchat_frame_session.gs:34	gcsess_inner_step	(m:int, _it_i:int) -> int	-	Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.
 examples/zero-copy-frame-abi/greenchat_frame_session.gs:50	gcsess_outer_step	(m:int, _it_o:int) -> int	-	Runs up to 1000 inner request steps while the session stop flag at offset 640 remains zero.

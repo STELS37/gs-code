@@ -253,6 +253,150 @@ fn g_do_selftest(buf:int) -> int =
   w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
 
 effect(mmap)
+/// Records a logical-time error code and clears partial/render outputs.
+fn g_lt_set_err(buf:int, code:int) -> int =
+  let b0 = w33_game_sessi_2_gs_set(buf, 1, code) in
+  let b1 = w33_game_sessi_2_gs_set(b0, 24, 0) in
+  let b2 = w33_game_sessi_2_gs_set(b1, 40, 0) in
+  let b3 = w33_game_sessi_2_gs_set(b2, 52, 0) in
+  let b4 = w33_game_sessi_2_gs_set(b3, 54, 0) in
+  w33_game_sessi_2_gs_set(b4, 56, 0);
+
+effect(mmap)
+/// Advances logical simulation state by exactly one fixed 16ms tick.
+fn g_lt_tick_once(buf:int, mx:int, my:int, act:int) -> int =
+  let ver = w33_game_sessi_2_gs_get(buf, 2) in
+  let tick = w33_game_sessi_2_gs_get(buf, 3) in
+  let aw = w33_game_sessi_2_gs_get(buf, 4) in
+  let ah = w33_game_sessi_2_gs_get(buf, 5) in
+  let px = w33_game_sessi_2_gs_get(buf, 6) in
+  let py = w33_game_sessi_2_gs_get(buf, 7) in
+  let hp = w33_game_sessi_2_gs_get(buf, 8) in
+  let tx = w33_game_sessi_2_gs_get(buf, 9) in
+  let ty = w33_game_sessi_2_gs_get(buf, 10) in
+  let score = w33_game_sessi_2_gs_get(buf, 11) in
+  let combo = w33_game_sessi_2_gs_get(buf, 12) in
+  let seed = w33_game_sessi_2_gs_get(buf, 13) in
+  let cols = w33_game_sessi_2_gs_get(buf, 14) in
+  let speed = act == 1 ? 2 : 1 in
+  let eff_step = 8 * speed in
+  let npx = g_clamp(px + mx * eff_step, 0, aw) in
+  let npy = g_clamp(py + my * eff_step, 0, ah) in
+  let dx = g_abs(npx - tx) in
+  let dy = g_abs(npy - ty) in
+  let collected = (dx <= 16 && dy <= 16) ? 1 : 0 in
+  let nseed = g_next_seed(seed) in
+  let ntx = collected == 1 ? ((nseed % aw) >= 0 ? (nseed % aw) : 0) : tx in
+  let nty = collected == 1 ? (((nseed / 7) % ah) >= 0 ? ((nseed / 7) % ah) : 0) : ty in
+  let ncombo = collected == 1 ? combo + 1 : combo in
+  let nscore = collected == 1 ? score + 10 * ncombo : score in
+  let ncols = collected == 1 ? cols + 1 : cols in
+  let ntick = tick + 1 in
+  let nhash = g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed, ncols) in
+  let bw = g_write_state(buf, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed, ncols, nhash) in
+  w33_game_sessi_2_gs_set(bw, 48, collected);
+
+effect(mmap)
+/// Runs bounded fixed-step logical ticks (0..10) without mutating render/audio state.
+fn g_lt_run_n(buf:int, n:int, mx:int, my:int, act:int) -> int =
+  n <= 0 ? w33_game_sessi_2_gs_set(buf, 48, 0) :
+  let b1 = g_lt_tick_once(buf, mx, my, act) in
+  n == 1 ? b1 :
+  let b2 = g_lt_tick_once(b1, mx, my, act) in
+  n == 2 ? b2 :
+  let b3 = g_lt_tick_once(b2, mx, my, act) in
+  n == 3 ? b3 :
+  let b4 = g_lt_tick_once(b3, mx, my, act) in
+  n == 4 ? b4 :
+  let b5 = g_lt_tick_once(b4, mx, my, act) in
+  n == 5 ? b5 :
+  let b6 = g_lt_tick_once(b5, mx, my, act) in
+  n == 6 ? b6 :
+  let b7 = g_lt_tick_once(b6, mx, my, act) in
+  n == 7 ? b7 :
+  let b8 = g_lt_tick_once(b7, mx, my, act) in
+  n == 8 ? b8 :
+  let b9 = g_lt_tick_once(b8, mx, my, act) in
+  n == 9 ? b9 :
+  g_lt_tick_once(b9, mx, my, act);
+
+effect(mmap)
+/// Mode 4: separates fixed 16ms logical time from render/input/view lifecycle.
+fn g_do_logical_time_step(buf:int) -> int =
+  let elapsed = w33_game_sessi_2_gs_get(buf, 16) in
+  let mx = w33_game_sessi_2_gs_get(buf, 17) in
+  let my = w33_game_sessi_2_gs_get(buf, 18) in
+  let act = w33_game_sessi_2_gs_get(buf, 19) in
+  let ui_flags = w33_game_sessi_2_gs_get(buf, 20) in
+  let accum_in = w33_game_sessi_2_gs_get(buf, 21) in
+  let max_steps = w33_game_sessi_2_gs_get(buf, 22) in
+  let input_ts = w33_game_sessi_2_gs_get(buf, 23) in
+  (elapsed < 0 || elapsed > 60000 || accum_in < 0 || accum_in > 160 || max_steps < 1 || max_steps > 10 || input_ts < 0) ?
+    g_lt_set_err(buf, 2) :
+  ((g_valid_axis(mx) == 0 || g_valid_axis(my) == 0 || (act != 0 && act != 1) || ui_flags < 0 || ui_flags > 7) ?
+    g_lt_set_err(buf, 3) :
+  (let ver = w33_game_sessi_2_gs_get(buf, 2) in
+   let tick = w33_game_sessi_2_gs_get(buf, 3) in
+   let aw = w33_game_sessi_2_gs_get(buf, 4) in
+   let ah = w33_game_sessi_2_gs_get(buf, 5) in
+   let px = w33_game_sessi_2_gs_get(buf, 6) in
+   let py = w33_game_sessi_2_gs_get(buf, 7) in
+   let hp = w33_game_sessi_2_gs_get(buf, 8) in
+   let tx = w33_game_sessi_2_gs_get(buf, 9) in
+   let ty = w33_game_sessi_2_gs_get(buf, 10) in
+   let score = w33_game_sessi_2_gs_get(buf, 11) in
+   let combo = w33_game_sessi_2_gs_get(buf, 12) in
+   let seed = w33_game_sessi_2_gs_get(buf, 13) in
+   let cols = w33_game_sessi_2_gs_get(buf, 14) in
+   g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) == 0 ?
+     g_lt_set_err(buf, 4) :
+   (((ui_flags & 6) != 0) ?
+     (let b0 = w33_game_sessi_2_gs_set(buf, 1, 0) in
+      let b1 = w33_game_sessi_2_gs_set(b0, 24, 0) in
+      let b2 = w33_game_sessi_2_gs_set(b1, 40, 0) in
+      let b3 = w33_game_sessi_2_gs_set(b2, 50, w33_game_sessi_2_gs_get(b2, 15)) in
+      let b4 = w33_game_sessi_2_gs_set(b3, 52, 0) in
+      let b5 = w33_game_sessi_2_gs_set(b4, 53, accum_in) in
+      let b6 = w33_game_sessi_2_gs_set(b5, 54, 0) in
+      let b7 = w33_game_sessi_2_gs_set(b6, 55, ui_flags) in
+      w33_game_sessi_2_gs_set(b7, 56, 0)) :
+   (let total_ms = accum_in + elapsed in
+    let due_steps = total_ms / 16 in
+    (total_ms > 160 || due_steps > max_steps) ?
+      (let be = g_lt_set_err(buf, 6) in
+       let be1 = w33_game_sessi_2_gs_set(be, 53, accum_in) in
+       w33_game_sessi_2_gs_set(be1, 55, ui_flags)) :
+    (let accum_out = total_ms % 16 in
+     let br = g_lt_run_n(buf, due_steps, mx, my, act) in
+     let render_ok = (ui_flags & 1) == 0 ? 1 : 0 in
+     let b_ok = w33_game_sessi_2_gs_set(br, 1, 0) in
+     let b_pres = render_ok == 1 ?
+       g_write_audio(
+         g_write_gfx(
+           b_ok,
+           w33_game_sessi_2_gs_get(b_ok, 4),
+           w33_game_sessi_2_gs_get(b_ok, 5),
+           w33_game_sessi_2_gs_get(b_ok, 6),
+           w33_game_sessi_2_gs_get(b_ok, 7),
+           w33_game_sessi_2_gs_get(b_ok, 8),
+           w33_game_sessi_2_gs_get(b_ok, 9),
+           w33_game_sessi_2_gs_get(b_ok, 10),
+           w33_game_sessi_2_gs_get(b_ok, 48)
+         ),
+         w33_game_sessi_2_gs_get(b_ok, 48),
+         w33_game_sessi_2_gs_get(b_ok, 12)
+       ) :
+       w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(b_ok, 24, 0), 40, 0) in
+     let b_o1 = w33_game_sessi_2_gs_set(b_pres, 49, 16) in
+     let b_o2 = w33_game_sessi_2_gs_set(b_o1, 50, w33_game_sessi_2_gs_get(b_o1, 15)) in
+     let b_o3 = w33_game_sessi_2_gs_set(b_o2, 51, elapsed) in
+     let b_o4 = w33_game_sessi_2_gs_set(b_o3, 52, due_steps) in
+     let b_o5 = w33_game_sessi_2_gs_set(b_o4, 53, accum_out) in
+     let b_o6 = w33_game_sessi_2_gs_set(b_o5, 54, render_ok) in
+     let b_o7 = w33_game_sessi_2_gs_set(b_o6, 55, ui_flags) in
+     w33_game_sessi_2_gs_set(b_o7, 56, 1))))));
+
+effect(mmap)
 /// Dispatches a game session command opcode to its handler.
 fn game_dispatch(buf:int) -> int =
   let mode = w33_game_sessi_2_gs_get(buf, 0) in
@@ -260,7 +404,8 @@ fn game_dispatch(buf:int) -> int =
   (mode == 1 ? g_do_migrate_v1_to_v2(buf) :
   (mode == 2 ? g_do_validate(buf) :
   (mode == 3 ? g_do_selftest(buf) :
-  g_set_err(buf, 1))));
+  (mode == 4 ? g_do_logical_time_step(buf) :
+  g_set_err(buf, 1)))));
 
 // Persistent session frame step:
 //   m+0   .. m+127 : sloop scratch ctx
