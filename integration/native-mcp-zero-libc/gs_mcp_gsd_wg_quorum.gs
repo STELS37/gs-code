@@ -268,11 +268,11 @@ fn wq_copy_buf(dst:int, src:int, n:int, st:int) -> int =
 effect(mmap, openat, read, write, fsync, close)
 /// Persist quorum metadata `(term, kep, cnt)` and shard array to `path`.
 fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:int) -> int =
-  let a1 = buf_set_byte(buf, 0, 87) in
-  let a2 = buf_set_byte(buf, 1, 81) in
-  let a3 = buf_set_byte(buf, 2, 83) in
-  let a4 = buf_set_byte(buf, 3, 49) in
-  let a5 = wq_put_u32_le(buf, 4, 1) in
+  let a1 = buf_set_u64(buf, 0, 5122511191) in
+  let a2 = 0 in
+  let a3 = 0 in
+  let a4 = 0 in
+  let a5 = 0 in
   let a6 = wq_put_u64_le(buf, 8, term) in
   let a7 = wq_put_u64_le(buf, 16, kep) in
   let a8 = wq_put_u64_le(buf, 24, cnt) in

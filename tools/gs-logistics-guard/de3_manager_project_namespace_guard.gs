@@ -30,12 +30,12 @@ effect(mmap) fn pn_is_state_flag(b:int) -> int =
 /// Populates the buffer with the default scan root path.
 effect(mmap) fn pn_fill_default_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 8030604434708001583) in
-  let _b8 = buf_set_byte(b, 8, 106) in
-  let _b9 = buf_set_byte(b, 9, 101) in
-  let _b10 = buf_set_byte(b, 10, 99) in
-  let _b11 = buf_set_byte(b, 11, 116) in
-  let _b12 = buf_set_byte(b, 12, 115) in
-  let _z = buf_set_byte(b, 13, 0) in
+  let _b8 = buf_set_u64(b, 6, 32497592573783922) in
+  let _b9 = 0 in
+  let _b10 = 0 in
+  let _b11 = 0 in
+  let _b12 = 0 in
+  let _z = 0 in
   13 + ((_b0 + _b8 + _b9 + _b10 + _b11 + _b12 + _z) & 0);
 /// Populates the buffer with the default state file path.
 effect(mmap) fn pn_fill_default_state(b:int) -> int =
@@ -48,12 +48,12 @@ effect(mmap) fn pn_fill_default_state(b:int) -> int =
   let _b48 = buf_set_u64(b, 48, 6878231818130125424) in
   let _b56 = buf_set_u64(b, 56, 7161128523421016430) in
   let _b64 = buf_set_u64(b, 64, 8391162081246469989) in
-  let _b72 = buf_set_byte(b, 72, 46) in
-  let _b73 = buf_set_byte(b, 73, 106) in
-  let _b74 = buf_set_byte(b, 74, 115) in
-  let _b75 = buf_set_byte(b, 75, 111) in
-  let _b76 = buf_set_byte(b, 76, 110) in
-  let _z = buf_set_byte(b, 77, 0) in
+  let _b72 = buf_set_u64(b, 70, 31084788931523699) in
+  let _b73 = 0 in
+  let _b74 = 0 in
+  let _b75 = 0 in
+  let _b76 = 0 in
+  let _z = 0 in
   77 + ((_b0 + _b8 + _b16 + _b24 + _b32 + _b40 + _b48 + _b56 + _b64 + _b72 + _b73 + _b74 + _b75 + _b76 + _z) & 0);
 
 /// Appends the .gs-tmp temporary suffix to the path buffer.
@@ -718,13 +718,13 @@ effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
 /// Runs the built-in namespace classification and normalization self-tests.
 effect(mmap, write, exit_group) fn pn_selftest(st:int, dbuf:int, nbuf:int) -> int =
   let _0 = buf_set_u64(dbuf, 0, 7011365144113209683) in
-  let _8 = buf_set_byte(dbuf, 8, 110) in
-  let _9 = buf_set_byte(dbuf, 9, 97) in
-  let _a = buf_set_byte(dbuf, 10, 103) in
-  let _b = buf_set_byte(dbuf, 11, 101) in
-  let _c = buf_set_byte(dbuf, 12, 114) in
-  let _d = buf_set_byte(dbuf, 13, 115) in
-  let _e = buf_set_byte(dbuf, 14, 0) in
+  let _8 = buf_set_u64(dbuf, 7, 32495402173427297) in
+  let _9 = 0 in
+  let _a = 0 in
+  let _b = 0 in
+  let _c = 0 in
+  let _d = 0 in
+  let _e = 0 in
   let l1 = pn_normalize(st, dbuf, 0 + ((_0 + _8 + _9 + _a + _b + _c + _d + _e) & 0), nbuf) in
   let t1 = pn_is_forbidden(nbuf, l1) in
   let _g0 = buf_set_u64(dbuf, 0, 28539402215846759) in

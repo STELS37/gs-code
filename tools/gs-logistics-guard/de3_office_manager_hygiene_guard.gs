@@ -146,12 +146,12 @@ effect(mmap) fn mh_fill_def_lock(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7305798909051219819) in
   let _b16 = buf_set_u64(b, 16, 8243108361132928301) in
   let _b24 = buf_set_u64(b, 24, 7308890748650874925) in
-  let _b32 = buf_set_byte(b, 32, 46) in
-  let _b33 = buf_set_byte(b, 33, 108) in
-  let _b34 = buf_set_byte(b, 34, 111) in
-  let _b35 = buf_set_byte(b, 35, 99) in
-  let _b36 = buf_set_byte(b, 36, 107) in
-  let _b37 = buf_set_byte(b, 37, 0) in
+  let _b32 = buf_set_u64(b, 30, 30227152715539822) in
+  let _b33 = 0 in
+  let _b34 = 0 in
+  let _b35 = 0 in
+  let _b36 = 0 in
+  let _b37 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35+_b36+_b37) & 0;
 
 /// Populates the buffer with the default GC hygiene root path.
@@ -167,20 +167,20 @@ effect(mmap) fn mh_fill_gc_rec_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 3418922014267695407) in
   let _b8 = buf_set_u64(b, 8, 8319383698888684144) in
   let _b16 = buf_set_u64(b, 16, 7160563314315126575) in
-  let _b24 = buf_set_byte(b, 24, 104) in
-  let _b25 = buf_set_byte(b, 25, 97) in
-  let _b26 = buf_set_byte(b, 26, 116) in
-  let _b27 = buf_set_byte(b, 27, 0) in
+  let _b24 = buf_set_u64(b, 20, 32758198270127717) in
+  let _b25 = 0 in
+  let _b26 = 0 in
+  let _b27 = 0 in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27) & 0;
 
 /// Populates the buffer with the default MCP A/B root path.
 effect(mmap) fn mh_fill_ab_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7161112838417774127) in
-  let _b8 = buf_set_byte(b, 8, 107) in
-  let _b9 = buf_set_byte(b, 9, 117) in
-  let _b10 = buf_set_byte(b, 10, 112) in
-  let _b11 = buf_set_byte(b, 11, 115) in
-  let _b12 = buf_set_byte(b, 12, 0) in
+  let _b8 = buf_set_u64(b, 5, 32493271936885090) in
+  let _b9 = 0 in
+  let _b10 = 0 in
+  let _b11 = 0 in
+  let _b12 = 0 in
   (_b0+_b8+_b9+_b10+_b11+_b12) & 0;
 
 /// Populate default runtime directory "/run/office-logistics-runtime" with NUL terminator.
@@ -188,12 +188,12 @@ effect(mmap) fn mh_fill_lrs_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7378707289000473135) in
   let _b8 = buf_set_u64(b, 8, 7595161806992401257) in
   let _b16 = buf_set_u64(b, 16, 8462876623394927731) in
-  let _b24 = buf_set_byte(b, 24, 110) in
-  let _b25 = buf_set_byte(b, 25, 116) in
-  let _b26 = buf_set_byte(b, 26, 105) in
-  let _b27 = buf_set_byte(b, 27, 109) in
-  let _b28 = buf_set_byte(b, 28, 101) in
-  let _b29 = buf_set_byte(b, 29, 0) in
+  let _b24 = buf_set_u64(b, 22, 28549272340166002) in
+  let _b25 = 0 in
+  let _b26 = 0 in
+  let _b27 = 0 in
+  let _b28 = 0 in
+  let _b29 = 0 in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29) & 0;
 
 /// Populate default runtime directory "/var/lib/mcp-webagents/runtime" with NUL terminator.
@@ -201,13 +201,13 @@ effect(mmap) fn mh_fill_mm_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 7090204225407511855) in
   let _b16 = buf_set_u64(b, 16, 8227921988134725473) in
-  let _b24 = buf_set_byte(b, 24, 117) in
-  let _b25 = buf_set_byte(b, 25, 110) in
-  let _b26 = buf_set_byte(b, 26, 116) in
-  let _b27 = buf_set_byte(b, 27, 105) in
-  let _b28 = buf_set_byte(b, 28, 109) in
-  let _b29 = buf_set_byte(b, 29, 101) in
-  let _b30 = buf_set_byte(b, 30, 0) in
+  let _b24 = buf_set_u64(b, 23, 28549272340166002) in
+  let _b25 = 0 in
+  let _b26 = 0 in
+  let _b27 = 0 in
+  let _b28 = 0 in
+  let _b29 = 0 in
+  let _b30 = 0 in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29+_b30) & 0;
 
 /// Populate default B2B auth profile directory "/var/lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
@@ -229,9 +229,9 @@ effect(mmap) fn mh_fill_vrnd_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7310575256332300335) in
   let _b16 = buf_set_u64(b, 16, 3271130008695238447) in
   let _b24 = buf_set_u64(b, 24, 8227339191254803830) in
-  let _b32 = buf_set_byte(b, 32, 110) in
-  let _b33 = buf_set_byte(b, 33, 100) in
-  let _b34 = buf_set_byte(b, 34, 0) in
+  let _b32 = buf_set_u64(b, 27, 28268934337750901) in
+  let _b33 = 0 in
+  let _b34 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34) & 0;
 
 /// Populate default state directory "/srv/projects/Office Managers/_state" with NUL terminator.
@@ -240,11 +240,11 @@ effect(mmap) fn mh_fill_tdd_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 7372163287949206890) in
   let _b16 = buf_set_u64(b, 16, 7953723218448312678) in
   let _b24 = buf_set_u64(b, 24, 8313415610036217697) in
-  let _b32 = buf_set_byte(b, 32, 116) in
-  let _b33 = buf_set_byte(b, 33, 97) in
-  let _b34 = buf_set_byte(b, 34, 116) in
-  let _b35 = buf_set_byte(b, 35, 101) in
-  let _b36 = buf_set_byte(b, 36, 0) in
+  let _b32 = buf_set_u64(b, 29, 28556934562144047) in
+  let _b33 = 0 in
+  let _b34 = 0 in
+  let _b35 = 0 in
+  let _b36 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35+_b36) & 0;
 
 /// Populate default state directory "/var/lib/office-tender-browser/chrome-data" with NUL terminator.
@@ -254,9 +254,9 @@ effect(mmap) fn mh_fill_tsa_root(b:int) -> int =
   let _b16 = buf_set_u64(b, 16, 7074436369471137140) in
   let _b24 = buf_set_u64(b, 24, 7147056913714737010) in
   let _b32 = buf_set_u64(b, 32, 7017784033001042536) in
-  let _b40 = buf_set_byte(b, 40, 116) in
-  let _b41 = buf_set_byte(b, 41, 97) in
-  let _b42 = buf_set_byte(b, 42, 0) in
+  let _b40 = buf_set_u64(b, 35, 27431034382280045) in
+  let _b41 = 0 in
+  let _b42 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42) & 0;
 
 /// Populate default state directory "/var/lib/globalsystem-mail-platform/outbound" with NUL terminator.
@@ -266,11 +266,11 @@ effect(mmap) fn mh_fill_msi_root(b:int) -> int =
   let _b16 = buf_set_u64(b, 16, 7020317342017287033) in
   let _b24 = buf_set_u64(b, 24, 7382632807533472873) in
   let _b32 = buf_set_u64(b, 32, 7094424433412895343) in
-  let _b40 = buf_set_byte(b, 40, 111) in
-  let _b41 = buf_set_byte(b, 41, 117) in
-  let _b42 = buf_set_byte(b, 42, 110) in
-  let _b43 = buf_set_byte(b, 43, 100) in
-  let _b44 = buf_set_byte(b, 44, 0) in
+  let _b40 = buf_set_u64(b, 37, 28268948330017909) in
+  let _b41 = 0 in
+  let _b42 = 0 in
+  let _b43 = 0 in
+  let _b44 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42+_b43+_b44) & 0;
 
 /// Populate default state directory "/var/lib/globalsystem-mail-platform" with NUL terminator.
@@ -279,10 +279,10 @@ effect(mmap) fn mh_fill_mrp_root(b:int) -> int =
   let _b8 = buf_set_u64(b, 8, 8317129687250528047) in
   let _b16 = buf_set_u64(b, 16, 7020317342017287033) in
   let _b24 = buf_set_u64(b, 24, 7382632807533472873) in
-  let _b32 = buf_set_byte(b, 32, 111) in
-  let _b33 = buf_set_byte(b, 33, 114) in
-  let _b34 = buf_set_byte(b, 34, 109) in
-  let _b35 = buf_set_byte(b, 35, 0) in
+  let _b32 = buf_set_u64(b, 28, 30806595247300972) in
+  let _b33 = 0 in
+  let _b34 = 0 in
+  let _b35 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35) & 0;
 
 /// Skips one ASCII whitespace byte while advancing buffer offset.

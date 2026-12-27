@@ -58,9 +58,9 @@ effect(mmap) fn s_selftest(b:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = buf_set_byte(b, 8, 115) in
-  let _9 = buf_set_byte(b, 9, 116) in
-  let _10 = buf_set_byte(b, 10, 0) in
+  let _8 = buf_set_u64(b, 3, 32777976880196709) in
+  let _9 = 0 in
+  let _10 = 0 in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
 /// Writes the default VPN pool directory path into the buffer.
