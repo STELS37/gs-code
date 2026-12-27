@@ -295,6 +295,8 @@ fn a64_sys_lseek() -> int ensures result == 62 = 62;
 fn a64_sys_fsync() -> int ensures result == 82 = 82;
 /// Returns the AArch64 Linux syscall number for statfs (43).
 fn a64_sys_statfs() -> int ensures result == 43 = 43;
+/// Returns the AArch64 Linux syscall number for readlinkat (78).
+fn a64_sys_readlinkat() -> int ensures result == 78 = 78;
 /// Implements a64 sys ftruncate (no args) -> int.
 fn a64_sys_ftruncate() -> int ensures result == 46 = 46;
 /// Implements a64 sys renameat2 (no args) -> int.
@@ -337,7 +339,7 @@ fn a64_seccomp_insn_count(allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allo
   let e_fs = (allow_fs_ro != 0 || allow_fs_rw != 0) ? 1 : 0 in
   13
   + ((allow_time != 0) ? 6 : 0)
-  + ((e_fs != 0) ? 10 : 0)
+  + ((e_fs != 0) ? 12 : 0)
   + ((allow_fs_rw != 0) ? 6 : 0)
   + ((allow_net_tcp != 0) ? 14 : 0)
   + ((allow_mem != 0) ? 6 : 0)
@@ -391,7 +393,8 @@ fn a64_seccomp_filter_caps(p:int, allow_time:int, allow_fs_ro:int, allow_fs_rw:i
   let f2 = a64_bpf_allow_opt(p, f1, e_fs, a64_sys_fstat()) in
   let f3 = a64_bpf_allow_opt(p, f2, e_fs, a64_sys_lseek()) in
   let f4 = a64_bpf_allow_opt(p, f3, e_fs, a64_sys_statfs()) in
-  let w0 = a64_bpf_allow_opt(p, f4, allow_fs_rw, a64_sys_fsync()) in
+  let f5 = a64_bpf_allow_opt(p, f4, e_fs, a64_sys_readlinkat()) in
+  let w0 = a64_bpf_allow_opt(p, f5, allow_fs_rw, a64_sys_fsync()) in
   let w1 = a64_bpf_allow_opt(p, w0, allow_fs_rw, a64_sys_ftruncate()) in
   let w2 = a64_bpf_allow_opt(p, w1, allow_fs_rw, a64_sys_renameat2()) in
   let n0 = a64_bpf_allow_opt(p, w2, allow_net_tcp, a64_sys_socket()) in

@@ -69,6 +69,8 @@ fn nr_fstat(arch:int) -> int = arch == 0 ? 5 : 80;
 fn nr_fsync(arch:int) -> int = arch == 0 ? 74 : 82;
 /// Returns the Linux syscall number for statfs on x86_64 (137) or AArch64 (43).
 fn nr_statfs(arch:int) -> int = arch == 0 ? 137 : 43;
+/// Returns the Linux syscall number for readlinkat on x86_64 (267) or AArch64 (78).
+fn nr_readlinkat(arch:int) -> int = arch == 0 ? 267 : 78;
 /// Implements nr unlinkat.
 fn nr_unlinkat(arch:int) -> int = arch == 0 ? 263 : 35;
 /// Implements nr unlink.
@@ -114,7 +116,7 @@ fn count_allowed(mask:int) -> int =
   ((mask & 2) != 0 ? 1 : 0) +
   ((mask & 4) != 0 ? 2 : 0) +
   ((mask & 8) != 0 ? 3 : 0) +
-  ((mask & 16) != 0 ? 4 : 0) +
+  ((mask & 16) != 0 ? 5 : 0) +
   ((mask & 32) != 0 ? 5 : 0) +
   ((mask & 64) != 0 ? 5 : 0) +
   ((mask & 128) != 0 ? 1 : 0) +
@@ -181,7 +183,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o7 = (mask & 8) != 0 ? put_allow(b, put_allow_wx(b, put_allow_wx(b, o6, nr_mmap(arch)), nr_mprotect(arch)), nr_munmap(arch)) : o6 in
   let o8m = (mask & 1024) == 0 ? (arch == 0 ? 4261443 : 4212291) : 4195907 in
   let o8a = (mask & 16) != 0 && (mask & 32) == 0 ? put_allow_arg_eq(b, o7, nr_openat(arch), 32, o8m, 0) : ((mask & 16) != 0 ? put_allow(b, o7, nr_openat(arch)) : o7) in
-  let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, put_allow(b, o8a, nr_close(arch)), nr_fstat(arch)), nr_statfs(arch)) : o7 in
+  let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, o8a, nr_close(arch)), nr_fstat(arch)), nr_statfs(arch)), nr_readlinkat(arch)) : o7 in
   let o9 = (mask & 32) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow(b, o8, nr_fsync(arch)), nr_unlinkat(arch)), nr_unlink(arch)), nr_renameat(arch)), nr_rename(arch)) : o8 in
   let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow_socktype(b, o9, nr_socket(arch), 1), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
   let o10u = (mask & 512) != 0 ? put_allow(b, put_allow(b, put_allow_socktype(b, o10, nr_socket(arch), 2), nr_bind(arch)), nr_setsockopt(arch)) : o10 in
