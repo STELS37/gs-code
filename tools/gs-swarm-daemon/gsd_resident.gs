@@ -1501,6 +1501,10 @@ effect(mmap) fn gsd_parse_u64(mem:int, start:int, lim:int) -> int =
   let u0 = gsd_put_u64(mem, 672, start) in let u1 = gsd_put_u64(mem, 680, lim) in let u2 = gsd_put_u64(mem, 688, 0) in let u3 = gsd_put_u64(mem, 696, start) in
   iterate(gsd_parse_u64_step, 20, 0, mem + ((u0 + u1 + u2 + u3) & 0));
 
+/// Returns 1 iff the preceding gsd_parse_u64 consumed the entire non-empty [start, lim) slice (<=18 ASCII digits, no overflow).
+effect(mmap) fn gsd_u64_field_ok(mem:int, start:int, lim:int) -> int =
+  (lim > start && (lim - start) <= 18 && gsd_get_u64(mem, 696) == lim) ? 1 : 0;
+
 /// Writes write apl path bytes into the target buffer.
 effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
   // "/var/lib/gsd/gsd.apl\0" (21 bytes)
@@ -4209,8 +4213,9 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_claim_ipc(m
   let ts = he + 1 in
   let te = ts < lim ? gsd_lt_find_sp(mem, rx, ts, lim) : ts in
   let ttl_raw = te > ts ? gsd_parse_u64(mem, ts, te) : 300 in
+  let ttl_ok = te > ts ? ((gsd_u64_field_ok(mem, ts, te) == 1 && ttl_raw >= 1) ? 1 : 0) : 1 in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
-  (hlen <= 0 || hlen > 31) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+  (hlen <= 0 || hlen > 31 || ttl_ok == 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
     let ep = gsd_lt_claim_auto(mem, rx + 12, hlen, ttl_s, now_s) in
     ep > 0 ? (
       let sv = gsd_lt_save_leases(mem) in
@@ -4232,8 +4237,9 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_resume_ipc(
   let tts = te + 1 in
   let tte = tts < lim ? gsd_lt_find_sp(mem, rx, tts, lim) : tts in
   let ttl_raw = tte > tts ? gsd_parse_u64(mem, tts, tte) : 300 in
+  let ttl_ok = tte > tts ? ((gsd_u64_field_ok(mem, tts, tte) == 1 && ttl_raw >= 1) ? 1 : 0) : 1 in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
-  (hlen <= 0 || tlen <= 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+  (hlen <= 0 || tlen <= 0 || ttl_ok == 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
     let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, ttl_s, now_s) in
     ep > 0 ? (
       let sv = gsd_lt_save_leases(mem) in
@@ -4255,13 +4261,17 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_atlas_confirm_ipc(mem:int, n:int
   let se = gsd_lt_find_sp(mem, rx, ss, lim) in
   (tlen <= 0 || ee <= es || se <= ss) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
     let req_ep = gsd_parse_u64(mem, es, ee) in
-    let new_st = gsd_parse_u64(mem, ss, se) in
+    let ep_ok = gsd_u64_field_ok(mem, es, ee) in
+    let new_st = gsd_parse_u64(mem + (ep_ok & 0), ss, se) in
+    let st_ok = gsd_u64_field_ok(mem, ss, se) in
+    (ep_ok == 0 || st_ok == 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
     let r = gsd_lt_confirm(mem, rx + 14, tlen, req_ep, new_st) in
     r < 0 ? gsd_lt_fmt_err(tx, r) : (
       r >= 1000 ? gsd_lt_fmt_ok(mem, tx, req_ep, r - 1000, 1) : (
         let sv = gsd_lt_save_leases(mem) in
         gsd_lt_fmt_ok(mem + (sv & 0), tx, req_ep, r, 0)
       )
+    )
     )
   );
 
@@ -4830,10 +4840,27 @@ effect(mmap) fn gsd_st_accept_tx(mem:int) -> int =
               gsd_put_u64(mem + 75563072, 88, 0) + iterate(gsd_st_lt_clear_step, 64, 0, mem) in
   ok + (u_end & 0);
 
+/// Selftest verifying strict numeric argument parsing rejects non-digits, partial digits, negatives, empty, and >18-digit overflow.
+effect(mmap) fn gsd_st_num_args(mem:int) -> int =
+  let rx = mem + 2048 in
+  let w0 = buf_set_byte(rx, 0, 57) + buf_set_byte(rx, 1, 48) in // "90"
+  let v0 = gsd_parse_u64(mem + (w0 & 0), 0, 2) in let ok0 = gsd_u64_field_ok(mem, 0, 2) in
+  let w1 = buf_set_byte(rx, 0, 48) in // "0"
+  let v1 = gsd_parse_u64(mem + (w1 & 0), 0, 1) in let ok1 = gsd_u64_field_ok(mem, 0, 1) in
+  let w2 = buf_set_byte(rx, 0, 97) + buf_set_byte(rx, 1, 98) + buf_set_byte(rx, 2, 99) in // "abc"
+  let v2 = gsd_parse_u64(mem + (w2 & 0), 0, 3) in let ok2 = gsd_u64_field_ok(mem, 0, 3) in
+  let w3 = buf_set_byte(rx, 0, 49) + buf_set_byte(rx, 1, 50) + buf_set_byte(rx, 2, 97) in // "12a"
+  let v3 = gsd_parse_u64(mem + (w3 & 0), 0, 3) in let ok3 = gsd_u64_field_ok(mem, 0, 3) in
+  let w4 = buf_set_byte(rx, 0, 45) + buf_set_byte(rx, 1, 53) in // "-5"
+  let v4 = gsd_parse_u64(mem + (w4 & 0), 0, 2) in let ok4 = gsd_u64_field_ok(mem, 0, 2) in
+  let ok5 = gsd_u64_field_ok(mem, 0, 0) in // empty
+  let ok6 = gsd_u64_field_ok(mem, 0, 19) in // >18 digits
+  ((v0 == 90 && ok0 == 1 && v1 == 0 && ok1 == 1 && ok2 == 0 && ok3 == 0 && ok4 == 0 && ok5 == 0 && ok6 == 0) ? 1 : 0) + ((v2 + v3 + v4) & 0);
+
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in let c15 = gsd_st_num_args(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1 && c15 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
