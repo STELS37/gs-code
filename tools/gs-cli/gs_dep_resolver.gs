@@ -452,6 +452,54 @@ effect(mmap) fn dr_mark_imp_mod_step(acc:int, i:int, cfg:int) -> int =
     ) : 0
   );
 
+/// Execute one iteration step to record fn parameter names into dtab.
+effect(mmap) fn dr_scan_fn_params_step(acc:int, _i:int, pcfg:int) -> int =
+  let pos = buf_u64(pcfg, 16) in
+  let lim = buf_u64(pcfg, 24) in
+  pos >= lim ? acc : (
+    let buf = buf_u64(pcfg, 0) in
+    let dcfg = buf_u64(pcfg, 8) in
+    let wc = dcfg + 256 in
+    let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, pos) + buf_set_u64(wc, 16, lim) in
+    let remw = lim - pos in
+    let ws = iterate(dr_skip_ws_step, remw > 64 ? 64 : remw, -1, wc) in
+    let np = ws >= 0 ? pos + ws : lim in
+    np >= lim ? acc + ((uw + buf_set_u64(pcfg, 16, lim)) & 0) : (
+      let ui = dr_is_id_start(buf_byte(buf, np)) == 1 ? (
+        let u2 = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, np) + buf_set_u64(wc, 16, lim) in
+        let rem = lim - np in
+        let cap = rem > 128 ? 128 : rem in
+        let il = iterate(dr_ident_len_step, cap, -1, wc) in
+        let idlen = il >= 0 ? il : cap in
+        let ins = idlen >= 3 ? dr_dtab_insert(dcfg, buf + np, idlen) : 0 in
+        u2 + ins
+      ) : 0 in
+      let comma = dr_find_char(buf, np, lim, 44, dcfg + 256) in
+      let up = buf_set_u64(pcfg, 16, comma < lim ? comma + 1 : lim) in
+      acc + ((uw + ui + up) & 0)
+    )
+  );
+
+/// Scan a fn(...) parameter list starting at cur and insert parameter names into dtab.
+effect(mmap) fn dr_scan_fn_params(dcfg:int, buf:int, len:int, cur:int) -> int =
+  let wc = dcfg + 256 in
+  let remw = len - cur in
+  remw <= 0 ? cur : (
+    let uw = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, cur) + buf_set_u64(wc, 16, len) in
+    let ws = iterate(dr_skip_ws_step, remw > 64 ? 64 : remw, -1, wc) in
+    let op = ws >= 0 ? cur + ws : len in
+    op < len && buf_byte(buf, op) == 40 ? (
+      let cp = dr_find_char(buf, op + 1, len, 41, dcfg + 256) in
+      cp < len && cp > op + 1 ? (
+        let pcfg = dcfg + 384 in
+        let up = buf_set_u64(pcfg, 0, buf) + buf_set_u64(pcfg, 8, dcfg) +
+                 buf_set_u64(pcfg, 16, op + 1) + buf_set_u64(pcfg, 24, cp) in
+        let pr = iterate(dr_scan_fn_params_step, 32, 0, pcfg) in
+        (cp + 1) + ((uw + up + pr) & 0)
+      ) : (cp < len ? cp + 1 : cur) + (uw & 0)
+    ) : cur + (uw & 0)
+  );
+
 /// Execute one iteration step to collect local fn/let definitions and imported paths.
 effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
   let len = buf_u64(dcfg, 8) in
@@ -509,7 +557,8 @@ effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
           let il = iterate(dr_ident_len_step, cap, -1, wc) in
           let idlen = il >= 0 ? il : cap in
           let ins = idlen >= 3 ? dr_dtab_insert(dcfg, buf + np, idlen) : 0 in
-          let up = buf_set_u64(dcfg, 16, np + idlen) in
+          let nxtp = kw == 2 ? dr_scan_fn_params(dcfg, buf, len, np + idlen) : np + idlen in
+          let up = buf_set_u64(dcfg, 16, nxtp) in
           u2 + ins + up
         ) : buf_set_u64(dcfg, 16, pos + kw) in
         acc + ((uw + ui) & 0)
