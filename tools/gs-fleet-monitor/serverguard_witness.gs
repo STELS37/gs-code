@@ -90,7 +90,7 @@ effect(mmap) fn sw_zero_step(b:int, i:int) -> int =
 /// Zeroes len bytes starting at offset dst in arena buffer b.
 effect(mmap) fn sw_zero(b:int, dst:int, len:int) -> int =
   len <= 0 ? 0 : (
-    let z0 = sw_wr64(b, 28680, dst) in let b1 = iterate(sw_zero_step, len, b + (z0 & 0)) in
+    let z0 = buf_set_u64(b, 28680, dst) in let b1 = iterate(sw_zero_step, len, b + (z0 & 0)) in
     b1 & 0);
 
 /// Writes one byte c at dst+pos in buffer b and returns pos+1.
@@ -129,7 +129,7 @@ effect(mmap) fn sw_app_u4(b:int, dst:int, pos:int, v:int) -> int =
 effect(mmap) fn sw_app_uint_step(b:int, i:int) -> int =
   let v = buf_u64(b, 28696) in let n = buf_u64(b, 28704) in
   v == 0 ? b : (
-    let q = v / 10 in let r = v - q * 10 in let z0 = sw_sb(b, 26400 + n, 48 + r) in let z1 = sw_wr64(b, 28696, q) in let z2 = sw_wr64(b, 28704, n + 1) in
+    let q = v / 10 in let r = v - q * 10 in let z0 = sw_sb(b, 26400 + n, 48 + r) in let z1 = buf_set_u64(b, 28696, q) in let z2 = buf_set_u64(b, 28704, n + 1) in
     b + ((z0 + z1 + z2) & 0));
 
 /// Fold step that emits extracted decimal digits in forward order.
@@ -140,8 +140,8 @@ effect(mmap) fn sw_app_uint_rev_step(b:int, i:int) -> int =
 /// Appends unsigned decimal integer v to dst+pos and returns the new position.
 effect(mmap) fn sw_app_uint(b:int, dst:int, pos:int, v:int) -> int =
   v <= 0 ? sw_put_str_byte(b, dst, pos, 48) : (
-    let z0 = sw_wr64(b, 28696, v) in let z1 = sw_wr64(b, 28704, 0) in let b1 = iterate(sw_app_uint_step, 20, b + ((z0 + z1) & 0)) in let n = buf_u64(b1, 28704) in let z2 = sw_wr64(b1, 28680, dst) in
-    let z3 = sw_wr64(b1, 28688, pos) in let b2 = iterate(sw_app_uint_rev_step, n, b1 + ((z2 + z3) & 0)) in
+    let z0 = buf_set_u64(b, 28696, v) in let z1 = buf_set_u64(b, 28704, 0) in let b1 = iterate(sw_app_uint_step, 20, b + ((z0 + z1) & 0)) in let n = buf_u64(b1, 28704) in let z2 = buf_set_u64(b1, 28680, dst) in
+    let z3 = buf_set_u64(b1, 28688, pos) in let b2 = iterate(sw_app_uint_rev_step, n, b1 + ((z2 + z3) & 0)) in
     pos + n + (b2 & 0));
 
 /// Appends JSON boolean true or false for flag v to dst+pos.
@@ -233,7 +233,7 @@ effect(mmap) fn sw_put_cstr(b:int, o:int, s:int, len:int) -> int = sw_put_cstr_i
 
 /// Helper that writes bytes of string literal s into buffer b at offset o.
 effect(mmap) fn sw_put_cstr_impl(b:int, o:int, s:int, len:int) -> int =
-  let z = sw_wr64(b, 28680, o) in let z2 = sw_wr64(b, 28688, s) in let z3 = sw_wr64(b, 28696, len) in
+  let z = buf_set_u64(b, 28680, o) in let z2 = buf_set_u64(b, 28688, s) in let z3 = buf_set_u64(b, 28696, len) in
   (z + z2 + z3) & 0;
 
 // Helper to write literal strings into arena cleanly via sys_write? No, byte-by-byte helpers for paths/IPs:
@@ -326,25 +326,25 @@ effect(mmap) fn sw_ipv4_parse_step(b:int, i:int) -> int =
     let off = buf_u64(b, 28728) in let c = buf_byte(b, off + i) in let oct = buf_u64(b, 28736) in let val = buf_u64(b, 28744) in let digs = buf_u64(b, 28752) in
     c == 46 ? (
       (digs == 0 || oct >= 3 || val > 255) ?
-        (let z = sw_wr64(b, 28720, 0) in b + (z & 0)) :
-        (let z0 = sw_wr64(b, 28736, oct + 1) in
-         let z1 = sw_wr64(b, 28744, 0) in let z2 = sw_wr64(b, 28752, 0) in
+        (let z = buf_set_u64(b, 28720, 0) in b + (z & 0)) :
+        (let z0 = buf_set_u64(b, 28736, oct + 1) in
+         let z1 = buf_set_u64(b, 28744, 0) in let z2 = buf_set_u64(b, 28752, 0) in
          b + ((z0 + z1 + z2) & 0))
     ) : (
       bslice_is_digit(c) == 0 ?
-        (let z = sw_wr64(b, 28720, 0) in b + (z & 0)) : (
+        (let z = buf_set_u64(b, 28720, 0) in b + (z & 0)) : (
         let nv = val * 10 + (c - 48) in
         (digs >= 3 || nv > 255 || (digs == 1 && val == 0)) ?
-          (let z = sw_wr64(b, 28720, 0) in b + (z & 0)) :
-          (let z0 = sw_wr64(b, 28744, nv) in
-           let z1 = sw_wr64(b, 28752, digs + 1) in
+          (let z = buf_set_u64(b, 28720, 0) in b + (z & 0)) :
+          (let z0 = buf_set_u64(b, 28744, nv) in
+           let z1 = buf_set_u64(b, 28752, digs + 1) in
            b + ((z0 + z1) & 0)))));
 
 /// Returns nonzero when the NUL-terminated string at off is a valid dotted-quad IPv4 address.
 effect(mmap) fn sw_ipv4_valid(b:int, off:int) -> int =
   let n = sw_cstr_len(b, off, 32) in
   (n < 7 || n > 15) ? 0 : (
-    let z0 = sw_wr64(b, 28720, 1) in let z1 = sw_wr64(b, 28728, off) in let z2 = sw_wr64(b, 28736, 0) in let z3 = sw_wr64(b, 28744, 0) in let z4 = sw_wr64(b, 28752, 0) in
+    let z0 = buf_set_u64(b, 28720, 1) in let z1 = buf_set_u64(b, 28728, off) in let z2 = buf_set_u64(b, 28736, 0) in let z3 = buf_set_u64(b, 28744, 0) in let z4 = buf_set_u64(b, 28752, 0) in
     let b1 = iterate(sw_ipv4_parse_step, n, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     (buf_u64(b1, 28720) != 0 && buf_u64(b1, 28736) == 3 &&
      buf_u64(b1, 28752) > 0 && buf_u64(b1, 28744) <= 255) ? 1 : 0);
@@ -354,15 +354,15 @@ effect(mmap) fn sw_ipv4_valid(b:int, off:int) -> int =
 effect(mmap) fn sw_ipv4_to_bytes_step(b:int, i:int) -> int =
   let off = buf_u64(b, 28728) in let dst = buf_u64(b, 28736) in let oct = buf_u64(b, 28744) in let val = buf_u64(b, 28752) in let c = buf_byte(b, off + i) in
   c == 46 ? (
-    let z0 = sw_sb(b, dst + oct, val) in let z1 = sw_wr64(b, 28744, oct + 1) in let z2 = sw_wr64(b, 28752, 0) in
+    let z0 = sw_sb(b, dst + oct, val) in let z1 = buf_set_u64(b, 28744, oct + 1) in let z2 = buf_set_u64(b, 28752, 0) in
     b + ((z0 + z1 + z2) & 0)
   ) : (
-    let z0 = sw_wr64(b, 28752, val * 10 + (c - 48)) in
+    let z0 = buf_set_u64(b, 28752, val * 10 + (c - 48)) in
     b + (z0 & 0));
 
 /// Converts a valid dotted-quad IPv4 string at off into four raw bytes at dst.
 effect(mmap) fn sw_ipv4_to_bytes(b:int, off:int, dst:int) -> int =
-  let n = sw_cstr_len(b, off, 32) in let z0 = sw_wr64(b, 28728, off) in let z1 = sw_wr64(b, 28736, dst) in let z2 = sw_wr64(b, 28744, 0) in let z3 = sw_wr64(b, 28752, 0) in
+  let n = sw_cstr_len(b, off, 32) in let z0 = buf_set_u64(b, 28728, off) in let z1 = buf_set_u64(b, 28736, dst) in let z2 = buf_set_u64(b, 28744, 0) in let z3 = buf_set_u64(b, 28752, 0) in
   let b1 = iterate(sw_ipv4_to_bytes_step, n, b + ((z0 + z1 + z2 + z3) & 0)) in
   sw_sb(b1, dst + 3, buf_u64(b1, 28752)) & 0;
 
@@ -386,20 +386,20 @@ effect(mmap) fn sw_env_find_step(b:int, i:int) -> int =
   let found = buf_u64(b, 28720) in
   found != 0 ? b : (
     let env_len = buf_u64(b, 28728) in let pos = buf_u64(b, 28736) in
-    pos >= env_len ? (let z = sw_wr64(b, 28720, 2) in b + (z & 0)) : (
+    pos >= env_len ? (let z = buf_set_u64(b, 28720, 2) in b + (z & 0)) : (
       let key_off = buf_u64(b, 28744) in let key_len = buf_u64(b, 28752) in let dst_off = buf_u64(b, 28760) in let max_val = buf_u64(b, 28768) in let elen = sw_cstr_len(b, pos, env_len - pos + 1) in
       let m = sw_starts_with(b, pos, elen, key_off, key_len) in
       m != 0 ? (
-        let vlen = elen - key_len in let cplen = vlen < max_val - 1 ? vlen : (max_val - 1) in let z0 = sw_copy(b, dst_off, pos + key_len, cplen) in let z1 = buf_set_byte(b, dst_off + cplen, 0) in let z2 = sw_wr64(b, 28720, 1) in
+        let vlen = elen - key_len in let cplen = vlen < max_val - 1 ? vlen : (max_val - 1) in let z0 = sw_copy(b, dst_off, pos + key_len, cplen) in let z1 = buf_set_byte(b, dst_off + cplen, 0) in let z2 = buf_set_u64(b, 28720, 1) in
         b + ((z0 + z1 + z2) & 0)
       ) : (
-        let z = sw_wr64(b, 28736, pos + elen + 1) in
+        let z = buf_set_u64(b, 28736, pos + elen + 1) in
         b + (z & 0))));
 
 /// Copies the value of environment variable key_off into dst_off up to max_val bytes.
 effect(mmap) fn sw_env_get(b:int, env_len:int, key_off:int, key_len:int, dst_off:int, max_val:int) -> int =
-  let z0 = buf_set_byte(b, dst_off, 0) in let z1 = sw_wr64(b, 28720, 0) in let z2 = sw_wr64(b, 28728, env_len) in let z3 = sw_wr64(b, 28736, 0) in let z4 = sw_wr64(b, 28744, key_off) in let z5 = sw_wr64(b, 28752, key_len) in
-  let z6 = sw_wr64(b, 28760, dst_off) in let z7 = sw_wr64(b, 28768, max_val) in let b1 = iterate(sw_env_find_step, 512, b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0)) in
+  let z0 = buf_set_byte(b, dst_off, 0) in let z1 = buf_set_u64(b, 28720, 0) in let z2 = buf_set_u64(b, 28728, env_len) in let z3 = buf_set_u64(b, 28736, 0) in let z4 = buf_set_u64(b, 28744, key_off) in let z5 = buf_set_u64(b, 28752, key_len) in
+  let z6 = buf_set_u64(b, 28760, dst_off) in let z7 = buf_set_u64(b, 28768, max_val) in let b1 = iterate(sw_env_find_step, 512, b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0)) in
   buf_u64(b1, 28720) == 1 ? 1 : 0;
 
 // Whitespace splitter helper: copy token N (0-based) from src_off into dst_off, return token count
@@ -411,24 +411,24 @@ effect(mmap) fn sw_split_step(b:int, i:int) -> int =
   let src = buf_u64(b, 28728) in let c = buf_byte(b, src + i) in let in_tok = buf_u64(b, 28736) in let cnt = buf_u64(b, 28744) in let target_tok = buf_u64(b, 28752) in let dst = buf_u64(b, 28760) in
   let dlen = buf_u64(b, 28768) in let max_d = buf_u64(b, 28776) in
   sw_is_ws(c) != 0 ? (
-    in_tok != 0 ? (let z = sw_wr64(b, 28736, 0) in b + (z & 0)) : b
+    in_tok != 0 ? (let z = buf_set_u64(b, 28736, 0) in b + (z & 0)) : b
   ) : (
     in_tok == 0 ? (
-      let ncnt = cnt + 1 in let z0 = sw_wr64(b, 28736, 1) in let z1 = sw_wr64(b, 28744, ncnt) in
+      let ncnt = cnt + 1 in let z0 = buf_set_u64(b, 28736, 1) in let z1 = buf_set_u64(b, 28744, ncnt) in
       (cnt == target_tok && dlen < max_d - 1) ? (
-        let z2 = sw_sb(b, dst + dlen, c) in let z3 = sw_wr64(b, 28768, dlen + 1) in
+        let z2 = sw_sb(b, dst + dlen, c) in let z3 = buf_set_u64(b, 28768, dlen + 1) in
         b + ((z0 + z1 + z2 + z3) & 0)
       ) : b + ((z0 + z1) & 0)
     ) : (
       (cnt - 1 == target_tok && dlen < max_d - 1) ? (
-        let z2 = sw_sb(b, dst + dlen, c) in let z3 = sw_wr64(b, 28768, dlen + 1) in
+        let z2 = sw_sb(b, dst + dlen, c) in let z3 = buf_set_u64(b, 28768, dlen + 1) in
         b + ((z2 + z3) & 0)
       ) : b));
 
 /// Extracts the whitespace-delimited token at index target_tok and returns the token count.
 effect(mmap) fn sw_split_token(b:int, src:int, max_src:int, target_tok:int, dst:int, max_d:int) -> int =
-  let n = sw_cstr_len(b, src, max_src) in let z0 = buf_set_byte(b, dst, 0) in let z1 = sw_wr64(b, 28728, src) in let z2 = sw_wr64(b, 28736, 0) in let z3 = sw_wr64(b, 28744, 0) in let z4 = sw_wr64(b, 28752, target_tok) in
-  let z5 = sw_wr64(b, 28760, dst) in let z6 = sw_wr64(b, 28768, 0) in let z7 = sw_wr64(b, 28776, max_d) in let b1 = iterate(sw_split_step, n, b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0)) in
+  let n = sw_cstr_len(b, src, max_src) in let z0 = buf_set_byte(b, dst, 0) in let z1 = buf_set_u64(b, 28728, src) in let z2 = buf_set_u64(b, 28736, 0) in let z3 = buf_set_u64(b, 28744, 0) in let z4 = buf_set_u64(b, 28752, target_tok) in
+  let z5 = buf_set_u64(b, 28760, dst) in let z6 = buf_set_u64(b, 28768, 0) in let z7 = buf_set_u64(b, 28776, max_d) in let b1 = iterate(sw_split_step, n, b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0)) in
   let dlen = buf_u64(b1, 28768) in let z8 = buf_set_byte(b1, dst + dlen, 0) in
   buf_u64(b1, 28744) + (z8 & 0);
 
@@ -441,12 +441,12 @@ effect(mmap) fn sw_copy_until_quote_step(b:int, i:int) -> int =
   done != 0 ? b : (
     let src = buf_u64(b, 28792) in let dst = buf_u64(b, 28800) in let c = buf_byte(b, src + i) in
     c == 34 || c == 0 ?
-      (let z0 = buf_set_byte(b, dst + i, 0) in let z1 = sw_wr64(b, 28784, 1) in b + ((z0 + z1) & 0)) :
+      (let z0 = buf_set_byte(b, dst + i, 0) in let z1 = buf_set_u64(b, 28784, 1) in b + ((z0 + z1) & 0)) :
       (let z0 = sw_sb(b, dst + i, c) in b + (z0 & 0)));
 
 /// Copies a JSON string value from start_off into dst_off up to max_len bytes.
 effect(mmap) fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int) -> int =
-  let z0 = buf_set_byte(b, dst_off, 0) in let z1 = sw_wr64(b, 28784, 0) in let z2 = sw_wr64(b, 28792, start_off) in let z3 = sw_wr64(b, 28800, dst_off) in
+  let z0 = buf_set_byte(b, dst_off, 0) in let z1 = buf_set_u64(b, 28784, 0) in let z2 = buf_set_u64(b, 28792, start_off) in let z3 = buf_set_u64(b, 28800, dst_off) in
   let b1 = iterate(sw_copy_until_quote_step, max_len - 1, b + ((z0 + z1 + z2 + z3) & 0)) in
   buf_u64(b1, 28784) == 1 ? sw_cstr_len(b1, dst_off, max_len) : (0 - 1);
 
@@ -464,7 +464,7 @@ effect(mmap) fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:i
 // Returns 0=ok/absent, -1=invalid
 /// Loads source_ipv4 and last_seen_utc fields for node idx from heartbeat JSON.
 effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
-  let slot = 26688 + idx * 128 in let z0 = sw_wr64(b, slot, 0) in let noff = sw_node_name_off(idx) in let nlen = sw_cstr_len(b, noff, 16) in
+  let slot = 26688 + idx * 128 in let z0 = buf_set_u64(b, slot, 0) in let noff = sw_node_name_off(idx) in let nlen = sw_cstr_len(b, noff, 16) in
   // Build "\"<node>\":{\"..." marker at 26432
   let m0 = sw_put_str_byte(b, 26432, 0, 34) in let m1 = sw_app_mem(b, 26432, m0, noff, nlen) in let m2 = sw_put_str_byte(b, 26432, m1, 34) in let m3 = sw_put_str_byte(b, 26432, m2, 58) in
   let p = bslice_find_sub(17408, slen, 26432, m3, b + 28784) in
@@ -476,7 +476,7 @@ effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
       (ip_len <= 0 || ts_len <= 0) ? (0 - 1) : (
         let ip_ok = sw_ip_matches_node(b, slot + 16, idx) in let ep = sw_parse_utc(b, slot + 64) in
         (ip_ok == 0 || ep < 0) ? (0 - 1) : (
-          let z1 = sw_wr64(b, slot, 1) in let z2 = sw_wr64(b, slot + 8, ep) in
+          let z1 = buf_set_u64(b, slot, 1) in let z2 = buf_set_u64(b, slot + 8, ep) in
           0 + ((z1 + z2) & 0)))));
 
 // Load state file /var/lib/serverguard-witness/heartbeats.json (returns 0=ok, -1=invalid)
@@ -532,7 +532,7 @@ effect(mmap) fn sw_set_sockaddr_ipv4(b:int, ip_off:int, port:int) -> int =
 
 /// Applies a 2-second send/receive timeout socket option to descriptor fd.
 effect(mmap, net_tcp) fn sw_set_timeout_2s(b:int, fd:int) -> int =
-  let z0 = sw_wr64(b, 26384, 2) in let z1 = sw_wr64(b, 26392, 0) in
+  let z0 = buf_set_u64(b, 26384, 2) in let z1 = buf_set_u64(b, 26392, 0) in
   let r1 = sys_setsockopt(fd, 1, 20, b + 26384, 16) in // SO_RCVTIMEO
   let r2 = sys_setsockopt(fd, 1, 21, b + 26384, 16) in // SO_SNDTIMEO
   (z0 + z1 + r1 + r2) & 0;
@@ -561,15 +561,15 @@ effect(mmap, write) fn sw_write_all_step(acc:int, i:int, wctx:int) -> int =
     let fd = buf_u64(wctx, 0) in
     let buf = buf_u64(wctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let _o = sw_wr64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = sw_wr64(wctx, 32, 1) in acc + (_e & 0))
+    nw > 0 ? (let _o = buf_set_u64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = buf_set_u64(wctx, 32, 1) in acc + (_e & 0))
   );
 
 /// Writes total bytes from buf to descriptor fd handling partial writes.
 effect(mmap, write) fn sw_write_all(b:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let wctx = b + 65024 in
-    let _i = sw_wr64(wctx, 0, fd) + sw_wr64(wctx, 8, buf) + sw_wr64(wctx, 16, total) + sw_wr64(wctx, 24, 0) + sw_wr64(wctx, 32, 0) in
+    let _i = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
     let _n = iterate(sw_write_all_step, 32, 0 + (_i & 0), wctx) in
     let err = buf_u64(wctx, 32) in
     let off = buf_u64(wctx, 24) in
@@ -598,13 +598,13 @@ effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int
     let c0 = sw_app_mem(b, 30800, 0, ip_off, ip_len) in let c1 = sw_put_str_byte(b, 30800, c0, 58) in let c2 = sw_put_str_byte(b, 30800, c1, 52) in let c3 = sw_put_str_byte(b, 30800, c2, 52) in
     let c4 = sw_put_str_byte(b, 30800, c3, 51) in let zc = buf_set_byte(b, 30800 + c4, 0) in
     // argv at 30900
-    let a0 = sw_wr64(b, 30900, b + 29504) in // "/usr/bin/openssl"
-    let a1 = sw_wr64(b, 30908, b + 29904) in // "s_client"
-    let a2 = sw_wr64(b, 30916, b + 29920) in // "-quiet"
-    let a3 = sw_wr64(b, 30924, b + 29936) in // "-servername"
-    let a4 = sw_wr64(b, 30932, b + ip_off) in
-    let a5 = sw_wr64(b, 30940, b + 29952) in // "-connect"
-    let a6 = sw_wr64(b, 30948, b + 30800) in let a7 = sw_wr64(b, 30956, 0) in let e0 = sw_wr64(b, 30968, 0) in let rlen = sw_build_http_head(b, ip_off) in
+    let a0 = buf_set_u64(b, 30900, b + 29504) in // "/usr/bin/openssl"
+    let a1 = buf_set_u64(b, 30908, b + 29904) in // "s_client"
+    let a2 = buf_set_u64(b, 30916, b + 29920) in // "-quiet"
+    let a3 = buf_set_u64(b, 30924, b + 29936) in // "-servername"
+    let a4 = buf_set_u64(b, 30932, b + ip_off) in
+    let a5 = buf_set_u64(b, 30940, b + 29952) in // "-connect"
+    let a6 = buf_set_u64(b, 30948, b + 30800) in let a7 = buf_set_u64(b, 30956, 0) in let e0 = buf_set_u64(b, 30968, 0) in let rlen = sw_build_http_head(b, ip_off) in
     let pid = sys_fork() + ((zc + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + e0) & 0) in
     pid < 0 ? 0 : (
       pid == 0 ? (
@@ -846,7 +846,7 @@ effect(mmap, openat, read, write, close, time, proc) fn sw_do_heartbeat(b:int, i
         let w = sys_write(1, "{\"schema_version\":1,\"error\":\"witness_state_invalid\"}\n", 53) in
         sys_exit(70 + ((cl + w) & 0))
       ) : (
-        let now = sw_now_sec(b) in let slot = 26688 + idx * 128 in let z0 = sw_wr64(b, slot, 1) in let z1 = sw_wr64(b, slot + 8, now) in let ilen = sw_cstr_len(b, 17152, 48) in let z2 = sw_copy(b, slot + 16, 17152, ilen) in
+        let now = sw_now_sec(b) in let slot = 26688 + idx * 128 in let z0 = buf_set_u64(b, slot, 1) in let z1 = buf_set_u64(b, slot + 8, now) in let ilen = sw_cstr_len(b, 17152, 48) in let z2 = sw_copy(b, slot + 16, 17152, ilen) in
         let z3 = buf_set_byte(b, slot + 16 + ilen, 0) in let tlen = sw_format_utc(b, slot + 64, 0, now) in let z4 = buf_set_byte(b, slot + 64 + tlen, 0) in let sr = sw_save_state(b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
         let ul = sys_flock(lfd, 8) in let cl = sys_close(lfd + (ul & 0)) in
         sr < 0 ? (
@@ -913,7 +913,7 @@ effect(mmap) fn sw_copy_argv1_step(b:int, i:int) -> int =
   done != 0 ? b : (
     let c = cli_argv_byte(1, i) & 255 in
     c == 0 ?
-      (let z0 = buf_set_byte(b, 26432 + i, 0) in let z1 = sw_wr64(b, 28720, 1) in b + ((z0 + z1) & 0)) :
+      (let z0 = buf_set_byte(b, 26432 + i, 0) in let z1 = buf_set_u64(b, 28720, 1) in b + ((z0 + z1) & 0)) :
       (let z0 = sw_sb(b, 26432 + i, c) in b + (z0 & 0)));
 
 /// Runs internal IPv4, timestamp, and hard-down self-checks and returns 0 on success.
@@ -963,7 +963,7 @@ effect(mmap, openat, read, write, close, time, proc, net_tcp) fn main() -> int =
   b <= 0 ? sys_exit(70) : (
     let ic = sw_init_consts(b) in let il = sw_init_lits(b + (ic & 0)) in let argc = cli_argc() in
     argc == 2 ? (
-      let z0 = sw_wr64(b, 28720, 0) in let b1 = iterate(sw_copy_argv1_step, 31, b + ((il + z0) & 0)) in
+      let z0 = buf_set_u64(b, 28720, 0) in let b1 = iterate(sw_copy_argv1_step, 31, b + ((il + z0) & 0)) in
       sw_streq(b1, 26432, 29696, 32) != 0 ? sw_selftest(b1) : sw_run_env(b1)
     ) : sw_run_env(b + (il & 0)));
 

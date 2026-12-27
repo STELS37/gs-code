@@ -43,7 +43,7 @@ effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
   let done = buf_u64(b, 13432) in
   done != 0 ? b : (
     let c = cli_argv_byte(aidx, cur) & 255 in
-    c == 0 ? (let z1 = buf_set_byte(b, dst + cur, 0) in let z2 = mh_wr64(b, 13432, 1) in b + ((z1 + z2) & 0)) :
+    c == 0 ? (let z1 = buf_set_byte(b, dst + cur, 0) in let z2 = buf_set_u64(b, 13432, 1) in b + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(b, dst + cur, c) in let z2 = buf_set_u64(b, 13352, cur + 1) in b + ((z1 + z2) & 0)));
 
 /// mesh_heartbeat: mh copy argv [effect(mmap)] (b, aidx, dst, max_len) -> int.
@@ -86,7 +86,7 @@ effect(mmap) fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   z3 & 0;
 
 /// mesh_heartbeat: mh out reset [effect(mmap)] (b) -> int.
-effect(mmap) fn mh_out_reset(b:int) -> int = mh_wr64(b, 13376, 0);
+effect(mmap) fn mh_out_reset(b:int) -> int = buf_set_u64(b, 13376, 0);
 
 /// mesh_heartbeat: mh out cstr [effect(mmap)] (b, src, max_len) -> int.
 effect(mmap) fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
@@ -134,8 +134,8 @@ effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
     let is_d = (c >= 48 && c <= 57) ? 1 : 0 in
     let is_h = ((c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0 in
     let is_s = (c == 46 || c == 58) ? 1 : 0 in
-    let z0 = (is_d + is_h + is_s == 0) ? mh_wr64(b, 13432, 0) : 0 in
-    let zs = is_s == 1 ? mh_wr64(b, 13424, buf_u64(b, 13424) + 1) : 0 in
+    let z0 = (is_d + is_h + is_s == 0) ? buf_set_u64(b, 13432, 0) : 0 in
+    let zs = is_s == 1 ? buf_set_u64(b, 13424, buf_u64(b, 13424) + 1) : 0 in
     let z1 = buf_set_u64(b, 13352, idx + 1) in
     b + ((z0 + zs + z1) & 0));
 
@@ -1015,8 +1015,8 @@ effect(mmap, write) fn mbgc_wstr(fd:int, b:int, o:int) -> int =
 /// Writes non-negative integer v as decimal ASCII to fd.
 effect(mmap, write) fn mbgc_wdec(fd:int, b:int, v:int) -> int =
   v == 0 ? (let z = buf_set_byte(b, 28672, 48) in sys_write(fd, b + 28672, 1) + (z & 0)) : (
-    let z0 = mh_wr64(b, 28680, v) in
-    let z1 = mh_wr64(b, 28688, 0) in
+    let z0 = buf_set_u64(b, 28680, v) in
+    let z1 = buf_set_u64(b, 28688, 0) in
     let r = iterate(mbgc_wdec_step, 20, b + (z0 + z1)) in
     let len = buf_u64(r, 28688) in
     let z2 = buf_set_u64(b, 28696, len) in
@@ -1186,7 +1186,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) 
         let w6 = mbgc_wdec(lfd, b, tot) in
         let znl = buf_set_byte(b, 28768, 10) in
         let w7 = sys_write(lfd, b + 28768, 1) in
-        let zs = del == 0 ? mh_wr64(b, 18984, 1) : 0 in
+        let zs = del == 0 ? buf_set_u64(b, 18984, 1) : 0 in
         b + ((zt + w1 + w2 + w3 + w4 + w5 + w6 + znl + w7 + zs) & 0)
       )
     )
@@ -2257,7 +2257,7 @@ effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
   let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
     let c = cli_argv_byte(aidx, cur) & 255 in
-    c == 0 ? (let z1 = buf_set_byte(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
+    c == 0 ? (let z1 = buf_set_byte(ib, dst + cur, 0) in let z2 = buf_set_u64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
 /// mesh_heartbeat: ict copy argv [effect(mmap)] (ib, aidx, dst, max_len) -> int.
@@ -2279,7 +2279,7 @@ effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
   let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
     let c = buf_byte(ib, src + cur) in
-    c == 0 ? (let z1 = buf_set_byte(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
+    c == 0 ? (let z1 = buf_set_byte(ib, dst + cur, 0) in let z2 = buf_set_u64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
 /// mesh_heartbeat: ict copy cstr [effect(mmap)] (ib, src, dst, max_len) -> int.
@@ -2338,7 +2338,7 @@ effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
   done != 0 ? ib : (
     let pos = buf_u64(ib, 3208) in
     let lim = buf_u64(ib, 3216) in
-    pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
+    pos >= lim ? (let z = buf_set_u64(ib, 3368, 1) in ib + (z & 0)) : (
       let c = buf_byte(ib, pos) in
       c >= 48 && c <= 57 ? (
         let v = buf_u64(ib, 3232) in
@@ -2393,8 +2393,8 @@ effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
   done != 0 ? ib : (
     let pos = buf_u64(ib, 3208) in
     let lim = buf_u64(ib, 3216) in
-    pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
-      buf_byte(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
+    pos >= lim ? (let z = buf_set_u64(ib, 3368, 1) in ib + (z & 0)) : (
+      buf_byte(ib, pos) == 10 ? (let z = buf_set_u64(ib, 3368, 1) in ib + (z & 0)) :
                              (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0))));
 
 /// mesh_heartbeat: ict find nl [effect(mmap)] (ib, pos, lim) -> int.
@@ -2413,8 +2413,8 @@ effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:in
       ict_match_at(ib, kstart, key_off, klen) == 0 ? 0 : (
         let vpos = ict_skip_ws(ib, kstart + klen + 1, lend) in
         is_bool == 1 ? (
-          ict_match_at(ib, vpos, 1344, 5) == 1 ? (let z = mh_wr64(ib, slot, 0) in 1 + (z & 0)) :
-          ict_match_at(ib, vpos, 1280, 4) == 1 ? (let z = mh_wr64(ib, slot, 1) in 1 + (z & 0)) : 0
+          ict_match_at(ib, vpos, 1344, 5) == 1 ? (let z = buf_set_u64(ib, slot, 0) in 1 + (z & 0)) :
+          ict_match_at(ib, vpos, 1280, 4) == 1 ? (let z = buf_set_u64(ib, slot, 1) in 1 + (z & 0)) : 0
         ) : (
           let v = is_centi == 1 ? ict_parse_centi(ib, vpos, lend) : ict_parse_uint(ib, vpos, lend) in
           v >= 0 ? (let z = buf_set_u64(ib, slot, v) in 1 + (z & 0)) : 0
@@ -2436,7 +2436,7 @@ effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
       let z_next = buf_set_u64(ib, 3392, next_pos) in
       sec == 0 ? (
         nl - pos >= 15 && ict_match_at(ib, pos, 896, 15) == 1 ?
-          (let z = mh_wr64(ib, 3296, 1) in ib + ((z + z_next) & 0)) :
+          (let z = buf_set_u64(ib, 3296, 1) in ib + ((z + z_next) & 0)) :
           ib + (z_next & 0)
       ) : (
         c0 == 10 || c0 == 13 || c0 == 35 ? ib + (z_next & 0) : (
@@ -2484,13 +2484,13 @@ effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
     nl - pos >= 9 && ict_match_at(ib, pos, 1728, 9) == 1 ? (
       let vp = ict_skip_ws(ib, pos + 9, nl) in
       let v = ict_parse_uint(ib, vp, nl) in
-      let z = v > 0 ? mh_wr64(ib, 3280, v) : 0 in
+      let z = v > 0 ? buf_set_u64(ib, 3280, v) : 0 in
       ib + ((z + z_next) & 0)
     ) : (
       nl - pos >= 13 && ict_match_at(ib, pos, 1792, 13) == 1 ? (
         let vp = ict_skip_ws(ib, pos + 13, nl) in
         let v = ict_parse_uint(ib, vp, nl) in
-        let z = v >= 0 ? mh_wr64(ib, 3288, v) : 0 in
+        let z = v >= 0 ? buf_set_u64(ib, 3288, v) : 0 in
         ib + ((z + z_next) & 0)
       ) : ib + (z_next & 0)
     )
@@ -2516,7 +2516,7 @@ effect(mmap) fn ict_psi_find_avg_step(ib:int, i:int) -> int =
     pos + 6 > lim ? ib : (
       ict_match_at(ib, pos, 1984, 6) == 1 ? (
         let v = ict_parse_centi(ib, pos + 6, lim) in
-        let z1 = v >= 0 ? mh_wr64(ib, 3232, v) : 0 in
+        let z1 = v >= 0 ? buf_set_u64(ib, 3232, v) : 0 in
         let z2 = buf_set_u64(ib, 3224, 1) in
         ib + ((z1 + z2) & 0)
       ) : (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
@@ -2569,8 +2569,8 @@ effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
           let p2 = ict_skip_ws(ib, p1 + 1, lim) in
           let v = ict_parse_uint(ib, p2, lim) in
           v >= 0 ? (let z1 = buf_set_u64(ib, 3232, v) in let z2 = buf_set_u64(ib, 3224, 1) in ib + ((z1 + z2) & 0)) :
-                   (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
-        ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+                   (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
+        ) : (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
       ) : (let z = buf_set_u64(ib, 3248, pos + 1) in ib + (z & 0))
     )
   );
@@ -2644,13 +2644,13 @@ effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_ful
 effect(mmap) fn ict_out_cstr(ib:int, src:int) -> int =
   let p = buf_u64(ib, 3240) in
   let n = ict_copy_cstr(ib, src, 102400 + p, 256) in
-  mh_wr64(ib, 3240, p + n);
+  buf_set_u64(ib, 3240, p + n);
 
 /// mesh_heartbeat: ict out ch [effect(mmap)] (ib, ch) -> int.
 effect(mmap) fn ict_out_ch(ib:int, ch:int) -> int =
   let p = buf_u64(ib, 3240) in
   let z = mh_sb(ib, 102400 + p, ch) in
-  mh_wr64(ib, 3240, p + 1 + (z & 0));
+  buf_set_u64(ib, 3240, p + 1 + (z & 0));
 
 /// mesh_heartbeat: ict out uint step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_out_uint_step(ib:int, i:int) -> int =
@@ -2764,29 +2764,29 @@ effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
     let argc = cli_argc() in
     aidx >= argc ? ib : (
       let alen = ict_copy_argv(ib, aidx, 2816, 240) in
-      alen <= 0 || alen >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+      alen <= 0 || alen >= 239 ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) : (
         mh_cstr_eq(ib, 2816, 128, 64) == 1 ? (
-          buf_u64(ib, 3072) == 1 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
-          (let z1 = mh_wr64(ib, 3072, 1) in let z2 = mh_wr64(ib, 3336, aidx + 1) in ib + ((z1 + z2) & 0))
+          buf_u64(ib, 3072) == 1 ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) :
+          (let z1 = buf_set_u64(ib, 3072, 1) in let z2 = buf_set_u64(ib, 3336, aidx + 1) in ib + ((z1 + z2) & 0))
         ) : (
           mh_cstr_eq(ib, 2816, 192, 64) == 1 ? (
-            buf_u64(ib, 3080) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+            buf_u64(ib, 3080) == 1 || aidx + 1 >= argc ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) : (
               let vl = ict_copy_argv(ib, aidx + 1, 2048, 240) in
-              vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
-              (let z1 = mh_wr64(ib, 3080, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+              vl <= 0 || vl >= 239 ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) :
+              (let z1 = buf_set_u64(ib, 3080, 1) in let z2 = buf_set_u64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
             )
           ) : (
             mh_cstr_eq(ib, 2816, 256, 64) == 1 ? (
-              buf_u64(ib, 3088) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+              buf_u64(ib, 3088) == 1 || aidx + 1 >= argc ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) : (
                 let vl = ict_copy_argv(ib, aidx + 1, 2304, 240) in
-                vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
-                (let z1 = mh_wr64(ib, 3088, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+                vl <= 0 || vl >= 239 ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) :
+                (let z1 = buf_set_u64(ib, 3088, 1) in let z2 = buf_set_u64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
               )
             ) : (
               mh_cstr_eq(ib, 2816, 320, 64) == 1 ? (
-                buf_u64(ib, 3096) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+                buf_u64(ib, 3096) == 1 || aidx + 1 >= argc ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) : (
                   let vl = ict_copy_argv(ib, aidx + 1, 2560, 240) in
-                  vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+                  vl <= 0 || vl >= 239 ? (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0)) :
                   (let z1 = buf_set_u64(ib, 3096, 1) in let z2 = buf_set_u64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
                 )
               ) : (let z = buf_set_u64(ib, 3344, 1) in ib + (z & 0))
@@ -3322,7 +3322,7 @@ effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
           let z1 = buf_set_u64(vb, 10600, p2) in
           let z2 = buf_set_u64(vb, 10592, 1) in
           vb + ((z1 + z2) & 0)
-        ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+        ) : (let z = buf_set_u64(vb, 10560, p + 1) in vb + (z & 0))
       ) : (let z = buf_set_u64(vb, 10560, p + 1) in vb + (z & 0))
     )
   );
@@ -3344,7 +3344,7 @@ effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
     let lim = buf_u64(vb, 10568) in
     let dst = buf_u64(vb, 10616) in
     let n = buf_u64(vb, 10608) in
-    p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+    p >= lim ? (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0)) : (
       let c = buf_byte(vb, p) in
       c == 34 ? (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0)) : (
         let z1 = mh_sb(vb, dst + n, c) in
@@ -3375,7 +3375,7 @@ effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
   buf_u64(vb, 10624) != 0 ? vb : (
     let p = buf_u64(vb, 10600) in
     let lim = buf_u64(vb, 10568) in
-    p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+    p >= lim ? (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0)) : (
       let c = buf_byte(vb, p) in
       c >= 48 && c <= 57 ? (
         let z1 = buf_set_u64(vb, 10648, buf_u64(vb, 10648) * 10 + (c - 48)) in
@@ -3421,7 +3421,7 @@ effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
     let dst = buf_u64(vb, 10616) in
     let n = buf_u64(vb, 10608) in
     let c = buf_byte(vb, src + n) in
-    c == 0 ? (let z1 = buf_set_byte(vb, dst + n, 0) in let z2 = mh_wr64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
+    c == 0 ? (let z1 = buf_set_byte(vb, dst + n, 0) in let z2 = buf_set_u64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(vb, dst + n, c) in let z2 = buf_set_u64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
 
 /// mesh_heartbeat: vb copy from ib [effect(mmap)] (vb, ib, ib_off, vb_dst, max_len) -> int.
@@ -3472,14 +3472,14 @@ effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
     let lim = buf_u64(vb, 10512) in
     p >= lim ? vb : (
       let p1 = vb_skip_ws(vb, p, lim) in
-      p1 >= lim || buf_byte(vb, p1) == 93 ? (let z = mh_wr64(vb, 10504, lim) in vb + (z & 0)) : (
-        buf_byte(vb, p1) == 44 ? (let z = mh_wr64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
-          buf_byte(vb, p1) != 123 ? (let z = mh_wr64(vb, 10536, 0) in vb + (z & 0)) : (
+      p1 >= lim || buf_byte(vb, p1) == 93 ? (let z = buf_set_u64(vb, 10504, lim) in vb + (z & 0)) : (
+        buf_byte(vb, p1) == 44 ? (let z = buf_set_u64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
+          buf_byte(vb, p1) != 123 ? (let z = buf_set_u64(vb, 10536, 0) in vb + (z & 0)) : (
             let z0 = buf_set_u64(vb, 10560, p1 + 1) in
             let z1 = buf_set_u64(vb, 10568, lim) in
             let z2 = buf_set_u64(vb, 10592, 0) in
             let z3 = iterate(vb_find_close_step, 1024, vb + ((z0 + z1 + z2) & 0)) in
-            buf_u64(z3, 10592) == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
+            buf_u64(z3, 10592) == 0 ? (let z = buf_set_u64(z3, 10536, 0) in z3 + (z & 0)) : (
               let obj_e = buf_u64(z3, 10528) in
               let ok = vb_verify_entry(z3, p1 + 1, obj_e) in
               ok == 0 ? (let z = buf_set_u64(z3, 10536, 0) in z3 + (z & 0)) : (
@@ -3563,8 +3563,8 @@ effect(lstat, mmap, openat, read, write, close) fn mps_check_capsule_status(ib:i
   let l3 = ict_copy_cstr(ib, 108480, 110144 + l0 + l1 + l2, 16) in
   let slen = ict_read_file(ib, 110144, 110656, 256) in
   let cls = mps_classify_status(ib, 110656, slen) in
-  let z_up = cls == 1 ? mh_wr64(ib, 111240, buf_u64(ib, 111240) + 1) : 0 in
-  let z_lv = cls == 2 ? mh_wr64(ib, 111248, buf_u64(ib, 111248) + 1) : 0 in
+  let z_up = cls == 1 ? buf_set_u64(ib, 111240, buf_u64(ib, 111240) + 1) : 0 in
+  let z_lv = cls == 2 ? buf_set_u64(ib, 111248, buf_u64(ib, 111248) + 1) : 0 in
   let z_ab = (buf_u64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
   (l3 + z_up + z_lv + z_ab) & 0;
 
@@ -3586,7 +3586,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:i
           ib + ((z + z_next) & 0)
         ) : (
           mode == 2 ? (
-            let z = (dtype == 4 || dtype == 0) ? mh_wr64(ib, 111264, buf_u64(ib, 111264) + 1) : 0 in
+            let z = (dtype == 4 || dtype == 0) ? buf_set_u64(ib, 111264, buf_u64(ib, 111264) + 1) : 0 in
             ib + ((z + z_next) & 0)
           ) : (
             dtype == 4 || dtype == 0 ? (
@@ -3642,20 +3642,20 @@ effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
     let argc = cli_argc() in
     aidx >= argc ? ib : (
       let alen = ict_copy_argv(ib, aidx, 2816, 240) in
-      alen <= 0 || alen >= 239 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) : (
+      alen <= 0 || alen >= 239 ? (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0)) : (
         mh_cstr_eq(ib, 2816, 108160, 64) == 1 ? (
-          buf_u64(ib, 111168) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
-          (let z1 = mh_wr64(ib, 111168, 1) in let z2 = mh_wr64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
+          buf_u64(ib, 111168) == 1 ? (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0)) :
+          (let z1 = buf_set_u64(ib, 111168, 1) in let z2 = buf_set_u64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
         ) : (
           mh_cstr_eq(ib, 2816, 108224, 64) == 1 ? (
-            buf_u64(ib, 111176) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) : (
+            buf_u64(ib, 111176) == 1 || aidx + 1 >= argc ? (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0)) : (
               let vl = ict_copy_argv(ib, aidx + 1, 109632, 200) in
-              vl <= 0 || vl >= 199 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
-              (let z1 = mh_wr64(ib, 111176, 1) in let z2 = mh_wr64(ib, 111192, aidx + 2) in ib + ((z1 + z2) & 0))
+              vl <= 0 || vl >= 199 ? (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0)) :
+              (let z1 = buf_set_u64(ib, 111176, 1) in let z2 = buf_set_u64(ib, 111192, aidx + 2) in ib + ((z1 + z2) & 0))
             )
           ) : (
             mh_cstr_eq(ib, 2816, 128000, 64) == 1 ? (
-              buf_u64(ib, 111280) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
+              buf_u64(ib, 111280) == 1 ? (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0)) :
               (let z1 = buf_set_u64(ib, 111280, 1) in let z2 = buf_set_u64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
             ) : (let z = buf_set_u64(ib, 111184, 1) in ib + (z & 0))
           )
@@ -4237,7 +4237,7 @@ effect(mmap) fn dpp_out_ch(db:int, ch:int) -> int =
   let n = buf_u64(db, 4096) in
   n >= 1530 ? 0 : (
     let w = mh_sb(db, 2560 + n, ch) in
-    mh_wr64(db, 4096, n + 1) + (w & 0)
+    buf_set_u64(db, 4096, n + 1) + (w & 0)
   );
 
 /// mesh_heartbeat: dpp out cstr step [effect(mmap)] (db, i) -> int.
@@ -4332,7 +4332,7 @@ effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
   done != 0 ? db : (
     let pos = buf_u64(db, 4104) in
     let lim = buf_u64(db, 4112) in
-    pos >= lim ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
+    pos >= lim ? (let z = buf_set_u64(db, 4184, 1) in db + (z & 0)) : (
       let c = buf_byte(db, pos) in
       (c >= 48 && c <= 57) ? (
         let z0 = buf_set_u64(db, 4144, buf_u64(db, 4144) * 10 + (c - 48)) in
@@ -4376,7 +4376,7 @@ effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
       let pos = buf_u64(db, 4104) in
       let lim = buf_u64(db, 4112) in
       let key = buf_u64(db, 4120) in
-      pos + i >= lim ? (let z = mh_wr64(db, 4136, 0) in db + (z & 0)) : (
+      pos + i >= lim ? (let z = buf_set_u64(db, 4136, 0) in db + (z & 0)) : (
         buf_byte(db, pos + i) == buf_byte(db, key + i) ? db : (let z = buf_set_u64(db, 4136, 0) in db + (z & 0))
       )
     )
@@ -4834,9 +4834,9 @@ effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
   let st = buf_u64(ub, 3584) in
   st != 0 ? ub : (
     let c = buf_byte(ub, 384 + i) in
-    c == 0 ? ub + (mh_wr64(ub, 3584, 1) & 0) : (
+    c == 0 ? ub + (buf_set_u64(ub, 3584, 1) & 0) : (
       let a = buf_byte(ub, 512 + i) in
-      a != c ? ub + (mh_wr64(ub, 3584, -1) & 0) : ub
+      a != c ? ub + (buf_set_u64(ub, 3584, -1) & 0) : ub
     )
   );
 
@@ -4854,14 +4854,14 @@ effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
   let done = buf_u64(ub, 3608) in
   (found != 0 || done != 0) ? ub : (
     let c0 = buf_byte(ub, base + i) in
-    c0 == 0 ? ub + (mh_wr64(ub, 3608, 1) & 0) : (
+    c0 == 0 ? ub + (buf_set_u64(ub, 3608, 1) & 0) : (
       c0 == 46 ? (
         let c1 = buf_byte(ub, base + i + 1) in
         c1 == 46 ? (
           let prev_ok = i == 0 ? 1 : (buf_byte(ub, base + i - 1) == 47 ? 1 : 0) in
           let c2 = buf_byte(ub, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
-          (prev_ok == 1 && next_ok == 1) ? ub + (mh_wr64(ub, 3600, 1) & 0) : ub
+          (prev_ok == 1 && next_ok == 1) ? ub + (buf_set_u64(ub, 3600, 1) & 0) : ub
         ) : ub
       ) : ub
     )
@@ -4881,9 +4881,9 @@ effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
     let c = buf_byte(ud, 4864 + i) in
-    c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+    c == 0 ? ud + (buf_set_u64(ud, 4160, 1) & 0) : (
       let pos = buf_u64(ud, 4152) in
-      pos >= 230 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+      pos >= 230 ? ud + (buf_set_u64(ud, 4160, 1) & 0) : (
         let s = mh_sb(ud, 4608 + pos, c) in
         let p = buf_set_u64(ud, 4152, pos + 1) in
         ud + ((s + p) & 0)
@@ -4897,9 +4897,9 @@ effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
   done != 0 ? ud : (
     let rel_off = buf_u64(ud, 4168) in
     let c = buf_byte(ud, rel_off + i) in
-    c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+    c == 0 ? ud + (buf_set_u64(ud, 4160, 1) & 0) : (
       let pos = buf_u64(ud, 4152) in
-      pos >= 254 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+      pos >= 254 ? ud + (buf_set_u64(ud, 4160, 1) & 0) : (
         let s = mh_sb(ud, 4608 + pos, c) in
         let p = buf_set_u64(ud, 4152, pos + 1) in
         ud + ((s + p) & 0)
@@ -4948,11 +4948,11 @@ effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
   done != 0 ? ud : (
     let fd = buf_u64(ud, 4176) in
     let tot = buf_u64(ud, 4104) in
-    tot >= 2097152 ? ud + (mh_wr64(ud, 4184, 1) & 0) : (
+    tot >= 2097152 ? ud + (buf_set_u64(ud, 4184, 1) & 0) : (
       let rem = 2097152 - tot in
       let chunk = rem > 65536 ? 65536 : rem in
       let n = sys_read(fd, ud + 7680 + tot, chunk) in
-      n > 0 ? ud + (mh_wr64(ud, 4104, tot + n) & 0) : ud + (mh_wr64(ud, 4184, 1) & 0)
+      n > 0 ? ud + (buf_set_u64(ud, 4104, tot + n) & 0) : ud + (buf_set_u64(ud, 4184, 1) & 0)
     )
   );
 
@@ -4981,7 +4981,7 @@ effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
       let koff = buf_u64(ud, 4120) in
       let c1 = buf_byte(ud, jb + idx + i) in
       let c2 = buf_byte(ud, koff + i) in
-      c1 != c2 ? ud + (mh_wr64(ud, 4248, 0) & 0) : ud
+      c1 != c2 ? ud + (buf_set_u64(ud, 4248, 0) & 0) : ud
     )
   );
 
@@ -4991,12 +4991,12 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
   mode == 3 ? ud : (
     let idx = buf_u64(ud, 4192) in
     let jlen = buf_u64(ud, 4104) in
-    idx >= jlen ? ud + (mh_wr64(ud, 4240, 3) & 0) : (
+    idx >= jlen ? ud + (buf_set_u64(ud, 4240, 3) & 0) : (
       let jb = buf_u64(ud, 4112) in
       let c = buf_byte(ud, jb + idx) in
       mode == 2 ? (
         (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
-          ud + (mh_wr64(ud, 4192, idx + 1) & 0) :
+          ud + (buf_set_u64(ud, 4192, idx + 1) & 0) :
           (c >= 48 && c <= 57 ? (
             let s1 = buf_set_u64(ud, 4232, c - 48) in
             let s2 = buf_set_u64(ud, 4224, 1) in
@@ -5004,7 +5004,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
             let s4 = buf_set_u64(ud, 4192, idx + 1) in
             ud + ((s1 + s2 + s3 + s4) & 0)
           ) : (
-            ud + (mh_wr64(ud, 4240, 0) & 0)
+            ud + (buf_set_u64(ud, 4240, 0) & 0)
           ))
       ) : (
         mode == 1 ? (
@@ -5014,7 +5014,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
             let s2 = buf_set_u64(ud, 4192, idx + 1) in
             ud + ((s1 + s2) & 0)
           ) : (
-            ud + (mh_wr64(ud, 4240, 3) & 0)
+            ud + (buf_set_u64(ud, 4240, 3) & 0)
           )
         ) : (
           let in_str = buf_u64(ud, 4208) in
@@ -5035,7 +5035,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
                   let s2 = buf_set_u64(ud, 4192, idx + 1) in
                   ud + ((s1 + s2) & 0)
                 ) : (
-                  ud + (mh_wr64(ud, 4192, idx + 1) & 0)
+                  ud + (buf_set_u64(ud, 4192, idx + 1) & 0)
                 )
               )
             )
@@ -5080,7 +5080,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
                     ud + ((s1 + s2) & 0)
                   )
                 ) : (
-                  ud + (mh_wr64(ud, 4192, idx + 1) & 0)
+                  ud + (buf_set_u64(ud, 4192, idx + 1) & 0)
                 )
               )
             )
@@ -5129,7 +5129,7 @@ effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
   done != 0 ? ud : (
     let soff = buf_u64(ud, 4280) in
     let c = buf_byte(ud, soff + i) in
-    c == 0 ? ud + (mh_wr64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
+    c == 0 ? ud + (buf_set_u64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
   );
 
 /// mesh_heartbeat: ugp out cstr [effect(mmap)] (ud, soff) -> int.
@@ -5598,9 +5598,9 @@ effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
   let st = buf_u64(gb, 3584) in
   st != 0 ? gb : (
     let c = buf_byte(gb, 384 + i) in
-    c == 0 ? gb + (mh_wr64(gb, 3584, 1) & 0) : (
+    c == 0 ? gb + (buf_set_u64(gb, 3584, 1) & 0) : (
       let a = buf_byte(gb, 512 + i) in
-      a != c ? gb + (mh_wr64(gb, 3584, -1) & 0) : gb
+      a != c ? gb + (buf_set_u64(gb, 3584, -1) & 0) : gb
     )
   );
 
@@ -5618,14 +5618,14 @@ effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
   let done = buf_u64(gb, 3608) in
   (found != 0 || done != 0) ? gb : (
     let c0 = buf_byte(gb, base + i) in
-    c0 == 0 ? gb + (mh_wr64(gb, 3608, 1) & 0) : (
+    c0 == 0 ? gb + (buf_set_u64(gb, 3608, 1) & 0) : (
       c0 == 46 ? (
         let c1 = buf_byte(gb, base + i + 1) in
         c1 == 46 ? (
           let prev_ok = i == 0 ? 1 : (buf_byte(gb, base + i - 1) == 47 ? 1 : 0) in
           let c2 = buf_byte(gb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
-          (prev_ok == 1 && next_ok == 1) ? gb + (mh_wr64(gb, 3600, 1) & 0) : gb
+          (prev_ok == 1 && next_ok == 1) ? gb + (buf_set_u64(gb, 3600, 1) & 0) : gb
         ) : gb
       ) : gb
     )
@@ -6045,9 +6045,9 @@ effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
   let st = buf_u64(eb, 3584) in
   st != 0 ? eb : (
     let c = buf_byte(eb, 384 + i) in
-    c == 0 ? eb + (mh_wr64(eb, 3584, 1) & 0) : (
+    c == 0 ? eb + (buf_set_u64(eb, 3584, 1) & 0) : (
       let a = buf_byte(eb, 512 + i) in
-      a != c ? eb + (mh_wr64(eb, 3584, -1) & 0) : eb
+      a != c ? eb + (buf_set_u64(eb, 3584, -1) & 0) : eb
     )
   );
 
@@ -6065,14 +6065,14 @@ effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
   let done = buf_u64(eb, 3608) in
   (found != 0 || done != 0) ? eb : (
     let c0 = buf_byte(eb, base + i) in
-    c0 == 0 ? eb + (mh_wr64(eb, 3608, 1) & 0) : (
+    c0 == 0 ? eb + (buf_set_u64(eb, 3608, 1) & 0) : (
       c0 == 46 ? (
         let c1 = buf_byte(eb, base + i + 1) in
         c1 == 46 ? (
           let prev_ok = i == 0 ? 1 : (buf_byte(eb, base + i - 1) == 47 ? 1 : 0) in
           let c2 = buf_byte(eb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
-          (prev_ok == 1 && next_ok == 1) ? eb + (mh_wr64(eb, 3600, 1) & 0) : eb
+          (prev_ok == 1 && next_ok == 1) ? eb + (buf_set_u64(eb, 3600, 1) & 0) : eb
         ) : eb
       ) : eb
     )
@@ -6095,13 +6095,13 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
   done != 0 ? ed : (
     let idx = buf_u64(ed, 4368) in
     let alen = buf_u64(ed, 4360) in
-    idx >= alen ? ed + (mh_wr64(ed, 4424, 1) & 0) : (
+    idx >= alen ? ed + (buf_set_u64(ed, 4424, 1) & 0) : (
       let ab = buf_u64(ed, 4352) in
       let c = buf_byte(ed, ab + idx) in
       let started = buf_u64(ed, 4416) in
       started == 0 ? (
         (c == 32 || c == 9 || c == 10 || c == 13) ?
-          ed + (mh_wr64(ed, 4368, idx + 1) & 0) : (
+          ed + (buf_set_u64(ed, 4368, idx + 1) & 0) : (
             c == 91 ? (
               let s1 = buf_set_u64(ed, 4416, 1) in
               let s2 = buf_set_u64(ed, 4376, 1) in
@@ -6117,43 +6117,43 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
         let in_str = buf_u64(ed, 4384) in
         in_str == 1 ? (
           let esc = buf_u64(ed, 4392) in
-          esc == 1 ? ed + ((mh_wr64(ed, 4392, 0) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
-            c == 92 ? ed + ((mh_wr64(ed, 4392, 1) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
-              c == 34 ? ed + ((mh_wr64(ed, 4384, 0) + mh_wr64(ed, 4368, idx + 1)) & 0) :
-                ed + (mh_wr64(ed, 4368, idx + 1) & 0)
+          esc == 1 ? ed + ((buf_set_u64(ed, 4392, 0) + buf_set_u64(ed, 4368, idx + 1)) & 0) : (
+            c == 92 ? ed + ((buf_set_u64(ed, 4392, 1) + buf_set_u64(ed, 4368, idx + 1)) & 0) : (
+              c == 34 ? ed + ((buf_set_u64(ed, 4384, 0) + buf_set_u64(ed, 4368, idx + 1)) & 0) :
+                ed + (buf_set_u64(ed, 4368, idx + 1) & 0)
             )
           )
         ) : (
           let depth = buf_u64(ed, 4376) in
           c == 34 ? (
-            let s0 = depth == 1 ? mh_wr64(ed, 4408, 1) : 0 in
-            ed + ((s0 + mh_wr64(ed, 4384, 1) + mh_wr64(ed, 4368, idx + 1)) & 0)
+            let s0 = depth == 1 ? buf_set_u64(ed, 4408, 1) : 0 in
+            ed + ((s0 + buf_set_u64(ed, 4384, 1) + buf_set_u64(ed, 4368, idx + 1)) & 0)
           ) : (
             (c == 91 || c == 123) ? (
-              let s0 = depth == 1 ? mh_wr64(ed, 4408, 1) : 0 in
-              ed + ((s0 + mh_wr64(ed, 4376, depth + 1) + mh_wr64(ed, 4368, idx + 1)) & 0)
+              let s0 = depth == 1 ? buf_set_u64(ed, 4408, 1) : 0 in
+              ed + ((s0 + buf_set_u64(ed, 4376, depth + 1) + buf_set_u64(ed, 4368, idx + 1)) & 0)
             ) : (
-              c == 125 ? ed + ((mh_wr64(ed, 4376, depth > 0 ? depth - 1 : 0) + mh_wr64(ed, 4368, idx + 1)) & 0) : (
+              c == 125 ? ed + ((buf_set_u64(ed, 4376, depth > 0 ? depth - 1 : 0) + buf_set_u64(ed, 4368, idx + 1)) & 0) : (
                 c == 93 ? (
                   depth == 1 ? (
                     let cnt = buf_u64(ed, 4400) in
                     let ht = buf_u64(ed, 4408) in
-                    let sc = ht == 1 ? mh_wr64(ed, 4400, cnt + 1) : 0 in
-                    ed + ((sc + mh_wr64(ed, 4424, 1)) & 0)
-                  ) : ed + ((mh_wr64(ed, 4376, depth > 0 ? depth - 1 : 0) + mh_wr64(ed, 4368, idx + 1)) & 0)
+                    let sc = ht == 1 ? buf_set_u64(ed, 4400, cnt + 1) : 0 in
+                    ed + ((sc + buf_set_u64(ed, 4424, 1)) & 0)
+                  ) : ed + ((buf_set_u64(ed, 4376, depth > 0 ? depth - 1 : 0) + buf_set_u64(ed, 4368, idx + 1)) & 0)
                 ) : (
                   c == 44 ? (
                     depth == 1 ? (
                       let cnt = buf_u64(ed, 4400) in
-                      let s1 = mh_wr64(ed, 4400, cnt + 1) in
-                      let s2 = mh_wr64(ed, 4408, 0) in
-                      ed + ((s1 + s2 + mh_wr64(ed, 4368, idx + 1)) & 0)
-                    ) : ed + (mh_wr64(ed, 4368, idx + 1) & 0)
+                      let s1 = buf_set_u64(ed, 4400, cnt + 1) in
+                      let s2 = buf_set_u64(ed, 4408, 0) in
+                      ed + ((s1 + s2 + buf_set_u64(ed, 4368, idx + 1)) & 0)
+                    ) : ed + (buf_set_u64(ed, 4368, idx + 1) & 0)
                   ) : (
                     (c == 32 || c == 9 || c == 10 || c == 13) ?
-                      ed + (mh_wr64(ed, 4368, idx + 1) & 0) : (
-                        let s0 = depth == 1 ? mh_wr64(ed, 4408, 1) : 0 in
-                        ed + ((s0 + mh_wr64(ed, 4368, idx + 1)) & 0)
+                      ed + (buf_set_u64(ed, 4368, idx + 1) & 0) : (
+                        let s0 = depth == 1 ? buf_set_u64(ed, 4408, 1) : 0 in
+                        ed + ((s0 + buf_set_u64(ed, 4368, idx + 1)) & 0)
                       )
                   )
                 )
@@ -6191,7 +6191,7 @@ effect(mmap) fn dep_sub_cmp_step(ed:int, j:int) -> int =
       let pos = buf_u64(ed, 4488) in
       let b = buf_u64(ed, 4440) in
       let noff = buf_u64(ed, 4456) in
-      buf_byte(ed, b + pos + j) != buf_byte(ed, noff + j) ? ed + (mh_wr64(ed, 4480, 0) & 0) : ed
+      buf_byte(ed, b + pos + j) != buf_byte(ed, noff + j) ? ed + (buf_set_u64(ed, 4480, 0) & 0) : ed
     )
   );
 
@@ -6205,7 +6205,7 @@ effect(mmap) fn dep_sub_scan_step(ed:int, i:int) -> int =
       let s0 = buf_set_u64(ed, 4480, 1) in
       let s1 = buf_set_u64(ed, 4488, i) in
       let m = iterate(dep_sub_cmp_step, 64, ed + ((s0 + s1) & 0)) in
-      buf_u64(ed, 4480) == 1 ? ed + ((m + mh_wr64(ed, 4472, 1)) & 0) : ed + (m & 0)
+      buf_u64(ed, 4480) == 1 ? ed + ((m + buf_set_u64(ed, 4472, 1)) & 0) : ed + (m & 0)
     )
   );
 
@@ -6581,9 +6581,9 @@ effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
   let st = buf_u64(tb, 3584) in
   st != 0 ? tb : (
     let c = buf_byte(tb, 384 + i) in
-    c == 0 ? tb + (mh_wr64(tb, 3584, 1) & 0) : (
+    c == 0 ? tb + (buf_set_u64(tb, 3584, 1) & 0) : (
       let a = buf_byte(tb, 512 + i) in
-      a != c ? tb + (mh_wr64(tb, 3584, -1) & 0) : tb
+      a != c ? tb + (buf_set_u64(tb, 3584, -1) & 0) : tb
     )
   );
 
@@ -6601,14 +6601,14 @@ effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
   let done = buf_u64(tb, 3608) in
   (found != 0 || done != 0) ? tb : (
     let c0 = buf_byte(tb, base + i) in
-    c0 == 0 ? tb + (mh_wr64(tb, 3608, 1) & 0) : (
+    c0 == 0 ? tb + (buf_set_u64(tb, 3608, 1) & 0) : (
       c0 == 46 ? (
         let c1 = buf_byte(tb, base + i + 1) in
         c1 == 46 ? (
           let prev_ok = i == 0 ? 1 : (buf_byte(tb, base + i - 1) == 47 ? 1 : 0) in
           let c2 = buf_byte(tb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
-          (prev_ok == 1 && next_ok == 1) ? tb + (mh_wr64(tb, 3600, 1) & 0) : tb
+          (prev_ok == 1 && next_ok == 1) ? tb + (buf_set_u64(tb, 3600, 1) & 0) : tb
         ) : tb
       ) : tb
     )
@@ -6724,22 +6724,22 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group)
 // ==== BEGIN --var-tmp-preflight (zero-libc, O_NOFOLLOW) ====
 /// mesh_heartbeat: vtp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli1(b:int) -> int =
-  mh_wr64(b,0,7886978816717237549) + mh_wr64(b,8,7596559257364868464) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
+  buf_set_u64(b,0,7886978816717237549) + buf_set_u64(b,8,7596559257364868464) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
 /// mesh_heartbeat: vtp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli2(b:int) -> int =
-  mh_wr64(b,64,7886978816717237549) + mh_wr64(b,72,7596559257364868464) + mh_wr64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
+  buf_set_u64(b,64,7886978816717237549) + buf_set_u64(b,72,7596559257364868464) + buf_set_u64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
 /// mesh_heartbeat: vtp s cli3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli3(b:int) -> int =
-  mh_wr64(b,128,8462876649416043821) + buf_set_byte(b, 136, 110) + buf_set_byte(b, 137, 0);
+  buf_set_u64(b,128,8462876649416043821) + buf_set_byte(b, 136, 110) + buf_set_byte(b, 137, 0);
 /// mesh_heartbeat: vtp s cli4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli4(b:int) -> int =
-  mh_wr64(b,192,3272818841408974125) + buf_set_byte(b, 200, 114) + buf_set_byte(b, 201, 111) + buf_set_byte(b, 202, 111) + buf_set_byte(b, 203, 116) + buf_set_byte(b, 204, 0);
+  buf_set_u64(b,192,3272818841408974125) + buf_set_byte(b, 200, 114) + buf_set_byte(b, 201, 111) + buf_set_byte(b, 202, 111) + buf_set_byte(b, 203, 116) + buf_set_byte(b, 204, 0);
 /// mesh_heartbeat: vtp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_err(b:int) -> int =
-  mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,8515512087574309985) + mh_wr64(b,1296,8083240521602789985) + mh_wr64(b,1304,8388068008465425778) + mh_wr64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
+  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8515512087574309985) + buf_set_u64(b,1296,8083240521602789985) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
 /// mesh_heartbeat: vtp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl1(b:int) -> int =
-  mh_wr64(b,1536,6868074456511824214) + mh_wr64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
+  buf_set_u64(b,1536,6868074456511824214) + buf_set_u64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
 /// mesh_heartbeat: vtp s true [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_true(b:int) -> int =
   buf_set_byte(b, 1600, 116) + buf_set_byte(b, 1601, 114) + buf_set_byte(b, 1602, 117) + buf_set_byte(b, 1603, 101) + buf_set_byte(b, 1604, 0);
@@ -6748,67 +6748,67 @@ effect(mmap) fn vtp_s_false(b:int) -> int =
   buf_set_byte(b, 1616, 102) + buf_set_byte(b, 1617, 97) + buf_set_byte(b, 1618, 108) + buf_set_byte(b, 1619, 115) + buf_set_byte(b, 1620, 101) + buf_set_byte(b, 1621, 0);
 /// mesh_heartbeat: vtp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl2(b:int) -> int =
-  mh_wr64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
+  buf_set_u64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
 /// mesh_heartbeat: vtp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl3(b:int) -> int =
   buf_set_byte(b, 1664, 47) + buf_set_byte(b, 1665, 56) + buf_set_byte(b, 1666, 0);
 /// mesh_heartbeat: vtp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl4(b:int) -> int =
-  mh_wr64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
+  buf_set_u64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
 /// mesh_heartbeat: vtp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl5(b:int) -> int =
-  mh_wr64(b,1712,8241998945394452512) + buf_set_byte(b, 1720, 95) + buf_set_byte(b, 1721, 116) + buf_set_byte(b, 1722, 109) + buf_set_byte(b, 1723, 112) + buf_set_byte(b, 1724, 61) + buf_set_byte(b, 1725, 0);
+  buf_set_u64(b,1712,8241998945394452512) + buf_set_byte(b, 1720, 95) + buf_set_byte(b, 1721, 116) + buf_set_byte(b, 1722, 109) + buf_set_byte(b, 1723, 112) + buf_set_byte(b, 1724, 61) + buf_set_byte(b, 1725, 0);
 /// mesh_heartbeat: vtp s nl [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_nl(b:int) -> int =
   buf_set_byte(b, 1744, 10) + buf_set_byte(b, 1745, 0);
 /// mesh_heartbeat: vtp s st ok [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_st_ok(b:int) -> int =
-  mh_wr64(b,1800,6868074456511824214) + mh_wr64(b,1808,5208212086022558288) + mh_wr64(b,1816,4995695180055273300) + mh_wr64(b,1824,2329296972264854611) + mh_wr64(b,1832,2873226640059247);
+  buf_set_u64(b,1800,6868074456511824214) + buf_set_u64(b,1808,5208212086022558288) + buf_set_u64(b,1816,4995695180055273300) + buf_set_u64(b,1824,2329296972264854611) + buf_set_u64(b,1832,2873226640059247);
 /// mesh_heartbeat: vtp s st fail [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_st_fail(b:int) -> int =
-  mh_wr64(b,1856,6868074456511824214) + mh_wr64(b,1864,5208212086022558288) + mh_wr64(b,1872,4995695180055273300) + mh_wr64(b,1880,742048583309415507) + buf_set_byte(b, 1888, 0);
+  buf_set_u64(b,1856,6868074456511824214) + buf_set_u64(b,1864,5208212086022558288) + buf_set_u64(b,1872,4995695180055273300) + buf_set_u64(b,1880,742048583309415507) + buf_set_byte(b, 1888, 0);
 /// mesh_heartbeat: vtp s p0 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p0(b:int) -> int =
-  mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,8371473045271834217) + mh_wr64(b,2080,8750545080448544877) + buf_set_byte(b, 2088, 0);
+  buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,8371473045271834217) + buf_set_u64(b,2080,8750545080448544877) + buf_set_byte(b, 2088, 0);
 /// mesh_heartbeat: vtp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p1(b:int) -> int =
-  mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,8316866959936286313) + mh_wr64(b,2208,6873451115718074736) + mh_wr64(b,2216,7235440043180321893) + buf_set_byte(b, 2224, 103) + buf_set_byte(b, 2225, 101) + buf_set_byte(b, 2226, 46) + buf_set_byte(b, 2227, 112) + buf_set_byte(b, 2228, 121) + buf_set_byte(b, 2229, 0);
+  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,8316866959936286313) + buf_set_u64(b,2208,6873451115718074736) + buf_set_u64(b,2216,7235440043180321893) + buf_set_byte(b, 2224, 103) + buf_set_byte(b, 2225, 101) + buf_set_byte(b, 2226, 46) + buf_set_byte(b, 2227, 112) + buf_set_byte(b, 2228, 121) + buf_set_byte(b, 2229, 0);
 /// mesh_heartbeat: vtp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p2(b:int) -> int =
-  mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,8083789150947731297) + mh_wr64(b,2328,7023696192754773103) + buf_set_byte(b, 2336, 109) + buf_set_byte(b, 2337, 108) + buf_set_byte(b, 2338, 0);
+  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,8083789150947731297) + buf_set_u64(b,2328,7023696192754773103) + buf_set_byte(b, 2336, 109) + buf_set_byte(b, 2337, 108) + buf_set_byte(b, 2338, 0);
 /// mesh_heartbeat: vtp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p3(b:int) -> int =
-  mh_wr64(b,2432,8101259051840665135) + buf_set_byte(b, 2440, 0);
+  buf_set_u64(b,2432,8101259051840665135) + buf_set_byte(b, 2440, 0);
 /// mesh_heartbeat: vtp s p4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p4(b:int) -> int =
-  mh_wr64(b,2560,7165064483208001071) + mh_wr64(b,2568,8243124926671957867) + mh_wr64(b,2576,7306916064555987757) + mh_wr64(b,2584,3274787039247296301) + mh_wr64(b,2592,7738151095178915188) + buf_set_byte(b, 2600, 0);
+  buf_set_u64(b,2560,7165064483208001071) + buf_set_u64(b,2568,8243124926671957867) + buf_set_u64(b,2576,7306916064555987757) + buf_set_u64(b,2584,3274787039247296301) + buf_set_u64(b,2592,7738151095178915188) + buf_set_byte(b, 2600, 0);
 /// mesh_heartbeat: vtp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p5(b:int) -> int =
-  mh_wr64(b,2688,7453294859359712815) + mh_wr64(b,2696,8243121340608966447) + mh_wr64(b,2704,8245937480771200374) + mh_wr64(b,2712,7002925240378812257) + mh_wr64(b,2720,8030879308285830261) + buf_set_byte(b, 2728, 110) + buf_set_byte(b, 2729, 108) + buf_set_byte(b, 2730, 0);
+  buf_set_u64(b,2688,7453294859359712815) + buf_set_u64(b,2696,8243121340608966447) + buf_set_u64(b,2704,8245937480771200374) + buf_set_u64(b,2712,7002925240378812257) + buf_set_u64(b,2720,8030879308285830261) + buf_set_byte(b, 2728, 110) + buf_set_byte(b, 2729, 108) + buf_set_byte(b, 2730, 0);
 /// mesh_heartbeat: vtp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p6(b:int) -> int =
-  mh_wr64(b,2816,7453294859359712815) + mh_wr64(b,2824,8243121340608966447) + mh_wr64(b,2832,8245937480771200374) + mh_wr64(b,2840,8516134715175298913) + mh_wr64(b,2848,7434722175261438561) + buf_set_byte(b, 2856, 99) + buf_set_byte(b, 2857, 46) + buf_set_byte(b, 2858, 108) + buf_set_byte(b, 2859, 111) + buf_set_byte(b, 2860, 103) + buf_set_byte(b, 2861, 0);
+  buf_set_u64(b,2816,7453294859359712815) + buf_set_u64(b,2824,8243121340608966447) + buf_set_u64(b,2832,8245937480771200374) + buf_set_u64(b,2840,8516134715175298913) + buf_set_u64(b,2848,7434722175261438561) + buf_set_byte(b, 2856, 99) + buf_set_byte(b, 2857, 46) + buf_set_byte(b, 2858, 108) + buf_set_byte(b, 2859, 111) + buf_set_byte(b, 2860, 103) + buf_set_byte(b, 2861, 0);
 /// mesh_heartbeat: vtp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p7(b:int) -> int =
-  mh_wr64(b,2944,7091318039309809199) + mh_wr64(b,2952,3274791438451569455) + mh_wr64(b,2960,3271134372583928947) + mh_wr64(b,2968,8534149106248934247) + mh_wr64(b,2976,8318255590345896549) + mh_wr64(b,2984,8241998739236285557) + buf_set_byte(b, 2992, 45) + buf_set_byte(b, 2993, 116) + buf_set_byte(b, 2994, 109) + buf_set_byte(b, 2995, 112) + buf_set_byte(b, 2996, 0);
+  buf_set_u64(b,2944,7091318039309809199) + buf_set_u64(b,2952,3274791438451569455) + buf_set_u64(b,2960,3271134372583928947) + buf_set_u64(b,2968,8534149106248934247) + buf_set_u64(b,2976,8318255590345896549) + buf_set_u64(b,2984,8241998739236285557) + buf_set_byte(b, 2992, 45) + buf_set_byte(b, 2993, 116) + buf_set_byte(b, 2994, 109) + buf_set_byte(b, 2995, 112) + buf_set_byte(b, 2996, 0);
 /// mesh_heartbeat: vtp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx1(b:int) -> int =
-  mh_wr64(b,3200,8241998737840087072) + buf_set_byte(b, 3208, 47) + buf_set_byte(b, 3209, 116) + buf_set_byte(b, 3210, 109) + buf_set_byte(b, 3211, 112) + buf_set_byte(b, 3212, 10) + buf_set_byte(b, 3213, 0);
+  buf_set_u64(b,3200,8241998737840087072) + buf_set_byte(b, 3208, 47) + buf_set_byte(b, 3209, 116) + buf_set_byte(b, 3210, 109) + buf_set_byte(b, 3211, 112) + buf_set_byte(b, 3212, 10) + buf_set_byte(b, 3213, 0);
 /// mesh_heartbeat: vtp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx2(b:int) -> int =
-  mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
+  buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
 /// mesh_heartbeat: vtp s fx3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx3(b:int) -> int =
-  mh_wr64(b,3328,33889351140996143);
+  buf_set_u64(b,3328,33889351140996143);
 /// mesh_heartbeat: vtp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx4(b:int) -> int =
-  mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228843968047) + mh_wr64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
+  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843968047) + buf_set_u64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
 /// mesh_heartbeat: vtp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx5(b:int) -> int =
-  mh_wr64(b,3456,7886978816717237549) + mh_wr64(b,3464,7596559257364868464) + mh_wr64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
+  buf_set_u64(b,3456,7886978816717237549) + buf_set_u64(b,3464,7596559257364868464) + buf_set_u64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
 /// mesh_heartbeat: vtp s fx6 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx6(b:int) -> int =
-  mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7886978816717238126) + mh_wr64(b,3560,34181816720502128);
+  buf_set_u64(b,3520,3420596270923609135) + buf_set_u64(b,3528,8534995789212315759) + buf_set_u64(b,3536,7021797314963272293) + buf_set_u64(b,3544,7593684025679373671) + buf_set_u64(b,3552,7886978816717238126) + buf_set_u64(b,3560,34181816720502128);
 
 /// mesh_heartbeat: vtp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_init_cli(b:int) -> int =
@@ -6844,7 +6844,7 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
   let done = buf_u64(b, 3024) in
   let r = done != 0 ? 0 : (
     let c = buf_byte(b, src + i) in
-    c == 0 || pos >= 240 ? mh_wr64(b, 3024, 1) : (
+    c == 0 || pos >= 240 ? buf_set_u64(b, 3024, 1) : (
       let s1 = mh_sb(b, dst + pos, c) in
       let s2 = buf_set_u64(b, 3016, pos + 1) in
       (s1 + s2) & 0
@@ -6855,9 +6855,9 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
 /// mesh_heartbeat: vtp join path [effect(mmap)] (b, root_off, rel_off, dst_off) -> int.
 effect(mmap) fn vtp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> int =
   let r0 = buf_byte(b, root_off) in
-  let p0 = buf_set_u64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
+  let p0 = buf_set_u64(b, 3000, root_off) + buf_set_u64(b, 3008, dst_off) + buf_set_u64(b, 3016, 0) + buf_set_u64(b, 3024, r0 == 0 ? 1 : 0) in
   let c1 = r0 == 0 ? 0 : iterate(vtp_cp_step, 120, b) in
-  let p1 = buf_set_u64(b, 3000, rel_off) + mh_wr64(b, 3024, 0) in
+  let p1 = buf_set_u64(b, 3000, rel_off) + buf_set_u64(b, 3024, 0) in
   let c2 = iterate(vtp_cp_step, 120, b) in
   let end_pos = buf_u64(b, 3016) in
   let z = buf_set_byte(b, dst_off + end_pos, 0) in
@@ -6877,15 +6877,15 @@ effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
     let c5 = buf_byte(b, o + 5) in
     let c6 = buf_byte(b, o + 6) in
     (c0 == 118 && c1 == 97 && c2 == 114 && (c3 == 95 || c3 == 45 || c3 == 47) && c4 == 116 && c5 == 109 && c6 == 112) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
 /// mesh_heartbeat: vtp has var tmp [effect(mmap)] (b, off, len) -> int.
 effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
-  let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
+  let q = buf_set_u64(b, 3032, len) + buf_set_u64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
-    mh_wr64(b, 3000, off) + mh_wr64(b, 3008, 32768) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, 0) +
+    buf_set_u64(b, 3000, off) + buf_set_u64(b, 3008, 32768) + buf_set_u64(b, 3016, 0) + buf_set_u64(b, 3024, 0) +
     iterate(vtp_cp_step, 120, b)
   ) in
   let r = iterate(vtp_scan_step, 65536, b) in
@@ -6936,8 +6936,8 @@ effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
 
 /// mesh_heartbeat: vtp wint [effect(io, mmap)] (b, val) -> int.
 effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
-  let q = val <= 0 ? (buf_set_byte(b, 3600, 48) + buf_set_byte(b, 3601, 0) + mh_wr64(b, 3048, 1)) : (
-    let s1 = buf_set_u64(b, 3056, val) + mh_wr64(b, 3048, 0) in
+  let q = val <= 0 ? (buf_set_byte(b, 3600, 48) + buf_set_byte(b, 3601, 0) + buf_set_u64(b, 3048, 1)) : (
+    let s1 = buf_set_u64(b, 3056, val) + buf_set_u64(b, 3048, 0) in
     let r = iterate(vtp_dig_step, 20, b) in
     let n = buf_u64(b, 3048) in
     let z = buf_set_byte(b, 3600 + n, 0) in
@@ -6945,7 +6945,7 @@ effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
   ) in
   let n2 = buf_u64(b, 3048) in
   let rev = n2 <= 1 ? 0 : (
-    mh_wr64(b, 3064, n2) + iterate(vtp_rev_step, 20, b)
+    buf_set_u64(b, 3064, n2) + iterate(vtp_rev_step, 20, b)
   ) in
   let w = sys_write(1, b + 3600, n2) in
   (q + rev + w) & 0;
@@ -7038,76 +7038,76 @@ effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --tmp-git-preflight (zero-libc, O_NOFOLLOW) ====
 /// mesh_heartbeat: tgp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli1(b:int) -> int =
-  mh_wr64(b,0,7595089257479548205) + mh_wr64(b,8,7596559257364868468) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
+  buf_set_u64(b,0,7595089257479548205) + buf_set_u64(b,8,7596559257364868468) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
 /// mesh_heartbeat: tgp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli2(b:int) -> int =
-  mh_wr64(b,64,7595089257479548205) + mh_wr64(b,72,7596559257364868468) + mh_wr64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
+  buf_set_u64(b,64,7595089257479548205) + buf_set_u64(b,72,7596559257364868468) + buf_set_u64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
 /// mesh_heartbeat: tgp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_err(b:int) -> int =
-  mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,8371396899498454113) + mh_wr64(b,1296,8083244902251327597) + mh_wr64(b,1304,8388068008465425778) + mh_wr64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
+  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8371396899498454113) + buf_set_u64(b,1296,8083244902251327597) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
 /// mesh_heartbeat: tgp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl1(b:int) -> int =
-  mh_wr64(b,1536,6869195902537452884) + mh_wr64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
+  buf_set_u64(b,1536,6869195902537452884) + buf_set_u64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
 /// mesh_heartbeat: tgp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl2(b:int) -> int =
-  mh_wr64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
+  buf_set_u64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
 /// mesh_heartbeat: tgp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl3(b:int) -> int =
   buf_set_byte(b, 1664, 47) + buf_set_byte(b, 1665, 56) + buf_set_byte(b, 1666, 0);
 /// mesh_heartbeat: tgp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl4(b:int) -> int =
-  mh_wr64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
+  buf_set_u64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
 /// mesh_heartbeat: tgp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl5(b:int) -> int =
-  mh_wr64(b,1712,8101259258015868960) + mh_wr64(b,1720,4423492918680577887) + buf_set_byte(b, 1728, 0);
+  buf_set_u64(b,1712,8101259258015868960) + buf_set_u64(b,1720,4423492918680577887) + buf_set_byte(b, 1728, 0);
 /// mesh_heartbeat: tgp s st ok [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_st_ok(b:int) -> int =
-  mh_wr64(b,1800,6869195902537452884) + mh_wr64(b,1808,5208212086022558288) + mh_wr64(b,1816,4995695180055273300) + mh_wr64(b,1824,2329296972264854611) + mh_wr64(b,1832,2873226640059247);
+  buf_set_u64(b,1800,6869195902537452884) + buf_set_u64(b,1808,5208212086022558288) + buf_set_u64(b,1816,4995695180055273300) + buf_set_u64(b,1824,2329296972264854611) + buf_set_u64(b,1832,2873226640059247);
 /// mesh_heartbeat: tgp s st fail [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_st_fail(b:int) -> int =
-  mh_wr64(b,1856,6869195902537452884) + mh_wr64(b,1864,5208212086022558288) + mh_wr64(b,1872,4995695180055273300) + mh_wr64(b,1880,742048583309415507) + buf_set_byte(b, 1888, 0);
+  buf_set_u64(b,1856,6869195902537452884) + buf_set_u64(b,1864,5208212086022558288) + buf_set_u64(b,1872,4995695180055273300) + buf_set_u64(b,1880,742048583309415507) + buf_set_byte(b, 1888, 0);
 /// mesh_heartbeat: tgp s p0 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p0(b:int) -> int =
-  mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,7434722175261568617) + mh_wr64(b,2080,8750545080448545897) + buf_set_byte(b, 2088, 0);
+  buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,7434722175261568617) + buf_set_u64(b,2080,8750545080448545897) + buf_set_byte(b, 2088, 0);
 /// mesh_heartbeat: tgp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p1(b:int) -> int =
-  mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,7434722175261568617) + buf_set_byte(b, 2208, 99) + buf_set_byte(b, 2209, 46) + buf_set_byte(b, 2210, 112) + buf_set_byte(b, 2211, 121) + buf_set_byte(b, 2212, 0);
+  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,7434722175261568617) + buf_set_byte(b, 2208, 99) + buf_set_byte(b, 2209, 46) + buf_set_byte(b, 2210, 112) + buf_set_byte(b, 2211, 121) + buf_set_byte(b, 2212, 0);
 /// mesh_heartbeat: tgp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p2(b:int) -> int =
-  mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,7074982834416740193) + mh_wr64(b,2328,3272836450704387689) + mh_wr64(b,2336,8028074750291829857) + buf_set_byte(b, 2344, 110) + buf_set_byte(b, 2345, 46) + buf_set_byte(b, 2346, 112) + buf_set_byte(b, 2347, 121) + buf_set_byte(b, 2348, 0);
+  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,7074982834416740193) + buf_set_u64(b,2328,3272836450704387689) + buf_set_u64(b,2336,8028074750291829857) + buf_set_byte(b, 2344, 110) + buf_set_byte(b, 2345, 46) + buf_set_byte(b, 2346, 112) + buf_set_byte(b, 2347, 121) + buf_set_byte(b, 2348, 0);
 /// mesh_heartbeat: tgp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p3(b:int) -> int =
-  mh_wr64(b,2432,8243121340625743663) + mh_wr64(b,2440,8245937480771200374) + mh_wr64(b,2448,8083789150947731297) + mh_wr64(b,2456,7023696192754773103) + buf_set_byte(b, 2464, 109) + buf_set_byte(b, 2465, 108) + buf_set_byte(b, 2466, 0);
+  buf_set_u64(b,2432,8243121340625743663) + buf_set_u64(b,2440,8245937480771200374) + buf_set_u64(b,2448,8083789150947731297) + buf_set_u64(b,2456,7023696192754773103) + buf_set_byte(b, 2464, 109) + buf_set_byte(b, 2465, 108) + buf_set_byte(b, 2466, 0);
 /// mesh_heartbeat: tgp s p4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p4(b:int) -> int =
   buf_set_byte(b, 2560, 47) + buf_set_byte(b, 2561, 116) + buf_set_byte(b, 2562, 109) + buf_set_byte(b, 2563, 112) + buf_set_byte(b, 2564, 0);
 /// mesh_heartbeat: tgp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p5(b:int) -> int =
-  mh_wr64(b,2688,8030604434708001583) + buf_set_byte(b, 2696, 106) + buf_set_byte(b, 2697, 101) + buf_set_byte(b, 2698, 99) + buf_set_byte(b, 2699, 116) + buf_set_byte(b, 2700, 115) + buf_set_byte(b, 2701, 0);
+  buf_set_u64(b,2688,8030604434708001583) + buf_set_byte(b, 2696, 106) + buf_set_byte(b, 2697, 101) + buf_set_byte(b, 2698, 99) + buf_set_byte(b, 2699, 116) + buf_set_byte(b, 2700, 115) + buf_set_byte(b, 2701, 0);
 /// mesh_heartbeat: tgp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p6(b:int) -> int =
-  mh_wr64(b,2816,7165064483208001071) + mh_wr64(b,2824,8243124926671957867) + mh_wr64(b,2832,7306916064555987757) + mh_wr64(b,2840,3274237274843473709) + mh_wr64(b,2848,7738151095179176295) + buf_set_byte(b, 2856, 0);
+  buf_set_u64(b,2816,7165064483208001071) + buf_set_u64(b,2824,8243124926671957867) + buf_set_u64(b,2832,7306916064555987757) + buf_set_u64(b,2840,3274237274843473709) + buf_set_u64(b,2848,7738151095179176295) + buf_set_byte(b, 2856, 0);
 /// mesh_heartbeat: tgp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p7(b:int) -> int =
-  mh_wr64(b,2944,7453294859359712815) + mh_wr64(b,2952,8243121340608966447) + mh_wr64(b,2960,8245937480771200374) + mh_wr64(b,2968,8372019527099443041) + mh_wr64(b,2976,7434726555909976173) + buf_set_byte(b, 2984, 99) + buf_set_byte(b, 2985, 46) + buf_set_byte(b, 2986, 108) + buf_set_byte(b, 2987, 111) + buf_set_byte(b, 2988, 103) + buf_set_byte(b, 2989, 0);
+  buf_set_u64(b,2944,7453294859359712815) + buf_set_u64(b,2952,8243121340608966447) + buf_set_u64(b,2960,8245937480771200374) + buf_set_u64(b,2968,8372019527099443041) + buf_set_u64(b,2976,7434726555909976173) + buf_set_byte(b, 2984, 99) + buf_set_byte(b, 2985, 46) + buf_set_byte(b, 2986, 108) + buf_set_byte(b, 2987, 111) + buf_set_byte(b, 2988, 103) + buf_set_byte(b, 2989, 0);
 /// mesh_heartbeat: tgp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx1(b:int) -> int =
-  mh_wr64(b,3200,6878238423605341556) + buf_set_byte(b, 3208, 103) + buf_set_byte(b, 3209, 99) + buf_set_byte(b, 3210, 58) + buf_set_byte(b, 3211, 10) + buf_set_byte(b, 3212, 0);
+  buf_set_u64(b,3200,6878238423605341556) + buf_set_byte(b, 3208, 103) + buf_set_byte(b, 3209, 99) + buf_set_byte(b, 3210, 58) + buf_set_byte(b, 3211, 10) + buf_set_byte(b, 3212, 0);
 /// mesh_heartbeat: tgp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx2(b:int) -> int =
-  mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
+  buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
 /// mesh_heartbeat: tgp s fx3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx3(b:int) -> int =
-  mh_wr64(b,3328,33889351140996143);
+  buf_set_u64(b,3328,33889351140996143);
 /// mesh_heartbeat: tgp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx4(b:int) -> int =
-  mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228843115567) + mh_wr64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
+  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843115567) + buf_set_u64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
 /// mesh_heartbeat: tgp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx5(b:int) -> int =
-  mh_wr64(b,3456,7595089257479548205) + mh_wr64(b,3464,7596559257364868468) + mh_wr64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
+  buf_set_u64(b,3456,7595089257479548205) + buf_set_u64(b,3464,7596559257364868468) + buf_set_u64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
 /// mesh_heartbeat: tgp s fx6 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx6(b:int) -> int =
-  mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7595089257479548782) + mh_wr64(b,3560,34181816720502132);
+  buf_set_u64(b,3520,3420596270923609135) + buf_set_u64(b,3528,8534995789212315759) + buf_set_u64(b,3536,7021797314963272293) + buf_set_u64(b,3544,7593684025679373671) + buf_set_u64(b,3552,7595089257479548782) + buf_set_u64(b,3560,34181816720502132);
 
 /// mesh_heartbeat: tgp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_init_cli(b:int) -> int =
@@ -7147,15 +7147,15 @@ effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
      buf_byte(b, o + 3) == 95 && buf_byte(b, o + 4) == 103 && buf_byte(b, o + 5) == 105 &&
      buf_byte(b, o + 6) == 116 && buf_byte(b, o + 7) == 95 && buf_byte(b, o + 8) == 103 &&
      buf_byte(b, o + 9) == 99) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
 /// mesh_heartbeat: tgp has key [effect(mmap)] (b, off, len) -> int.
 effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
-  let q = buf_set_u64(b, 3032, len) + mh_wr64(b, 3040, 0) in
+  let q = buf_set_u64(b, 3032, len) + buf_set_u64(b, 3040, 0) in
   let st = off == 32768 ? 0 : (
-    mh_wr64(b, 3000, off) + mh_wr64(b, 3008, 32768) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, 0) +
+    buf_set_u64(b, 3000, off) + buf_set_u64(b, 3008, 32768) + buf_set_u64(b, 3016, 0) + buf_set_u64(b, 3024, 0) +
     iterate(vtp_cp_step, 120, b)
   ) in
   let r = iterate(tgp_scan_step, 65536, b) in
@@ -7263,11 +7263,11 @@ effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --host-cache-preflight ====
 /// mesh_heartbeat: hcp init cli [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_init_cli(b:int) -> int =
-  let c0 = mh_wr64(b,0,7146496222846004525) + mh_wr64(b,8,7310028485452915553) + mh_wr64(b,16,127991760383078) in
-  let c1 = mh_wr64(b,64,7146496222846004525) + mh_wr64(b,72,7310028485452915553) + mh_wr64(b,80,8299417680074075238) + mh_wr64(b,88,32777976880196709) in
+  let c0 = buf_set_u64(b,0,7146496222846004525) + buf_set_u64(b,8,7310028485452915553) + buf_set_u64(b,16,127991760383078) in
+  let c1 = buf_set_u64(b,64,7146496222846004525) + buf_set_u64(b,72,7310028485452915553) + buf_set_u64(b,80,8299417680074075238) + buf_set_u64(b,88,32777976880196709) in
   let c2 = vtp_s_cli3(b) in
   let c3 = vtp_s_cli4(b) in
-  let c4 = mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,7506705771043318881) + mh_wr64(b,1296,7521962881231123311) + mh_wr64(b,1304,7596559257364868453) + mh_wr64(b,1312,8459856186520660071) + mh_wr64(b,1320,11490990908781) in
+  let c4 = buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,7506705771043318881) + buf_set_u64(b,1296,7521962881231123311) + buf_set_u64(b,1304,7596559257364868453) + buf_set_u64(b,1312,8459856186520660071) + buf_set_u64(b,1320,11490990908781) in
   c0 + c1 + c2 + c3 + c4;
 
 /// mesh_heartbeat: hcp err64 [effect(io, mmap)] (b) -> int.
@@ -7277,21 +7277,21 @@ effect(io, mmap) fn hcp_err64(b:int) -> int =
 /// mesh_heartbeat: hcp init all [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_init_all(b:int) -> int =
   let l0 = vtp_s_true(b) + vtp_s_false(b) + vtp_s_nl(b) in
-  let l1 = mh_wr64(b,1536,4846228750743064392) + mh_wr64(b,1544,5496156615090324808) + mh_wr64(b,1552,4425753243465303881) + mh_wr64(b,1560,0) in
-  let l2 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
-  let l3 = mh_wr64(b,1664,14383) in
-  let l4 = mh_wr64(b,1680,6879639210227101728) + mh_wr64(b,1688,67565832665442) in
-  let l5 = mh_wr64(b,1712,8317981795943540768) + mh_wr64(b,1720,4424056985006333812) + mh_wr64(b,1728,0) in
-  let l6 = mh_wr64(b,1800,4846228750743064392) + mh_wr64(b,1808,5496156615090324808) + mh_wr64(b,1816,5495890589176579913) + mh_wr64(b,1824,8391086077267760198) + mh_wr64(b,1832,5999164403494515809) + mh_wr64(b,1840,4428010897607499859) + mh_wr64(b,1848,171257653) in
-  let l7 = mh_wr64(b,1856,4846228750743064392) + mh_wr64(b,1864,5496156615090324808) + mh_wr64(b,1872,5495890589176579913) + mh_wr64(b,1880,8391086077267760198) + mh_wr64(b,1888,5278577467998958689) + mh_wr64(b,1896,2636) in
-  let p0 = mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,3275369751331696233) + mh_wr64(b,2080,7162743645922353507) + mh_wr64(b,2088,7958574) in
-  let p1 = mh_wr64(b,2176,8243121340625743663) + mh_wr64(b,2184,8245937480771200374) + mh_wr64(b,2192,7074982834416740193) + mh_wr64(b,2200,8752290014008667753) + mh_wr64(b,2208,8462876589035580461) + mh_wr64(b,2216,2037395054) in
-  let p2 = mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,8083789150947731297) + mh_wr64(b,2328,7023696192754773103) + mh_wr64(b,2336,27757) in
-  let p3 = mh_wr64(b,2432,7453294859359712815) + mh_wr64(b,2440,8243121340608966447) + mh_wr64(b,2448,8245937480771200374) + mh_wr64(b,2456,7002925240378812257) + mh_wr64(b,2464,8030879308285830261) + mh_wr64(b,2472,27758) in
-  let p4 = mh_wr64(b,2560,7453294859359712815) + mh_wr64(b,2568,8243121340608966447) + mh_wr64(b,2576,8245937480771200374) + mh_wr64(b,2584,7507328398644307809) + mh_wr64(b,2592,7521962881231123311) + mh_wr64(b,2600,7453294854813461861) + mh_wr64(b,2608,0) in
-  let p5 = mh_wr64(b,2688,7165064483208001071) + mh_wr64(b,2696,8243124926671957867) + mh_wr64(b,2704,7306916064555987757) + mh_wr64(b,2712,8391173023950137133) + mh_wr64(b,2720,7795279504043238189) + mh_wr64(b,2728,7037807) in
-  let p6 = mh_wr64(b,2816,7146701835815842351) + mh_wr64(b,2824,1701340001) in
-  let p7 = mh_wr64(b,2944,8101259051840665135) + mh_wr64(b,2952,0) in
+  let l1 = buf_set_u64(b,1536,4846228750743064392) + buf_set_u64(b,1544,5496156615090324808) + buf_set_u64(b,1552,4425753243465303881) + buf_set_u64(b,1560,0) in
+  let l2 = buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b,1640,15723) in
+  let l3 = buf_set_u64(b,1664,14383) in
+  let l4 = buf_set_u64(b,1680,6879639210227101728) + buf_set_u64(b,1688,67565832665442) in
+  let l5 = buf_set_u64(b,1712,8317981795943540768) + buf_set_u64(b,1720,4424056985006333812) + buf_set_u64(b,1728,0) in
+  let l6 = buf_set_u64(b,1800,4846228750743064392) + buf_set_u64(b,1808,5496156615090324808) + buf_set_u64(b,1816,5495890589176579913) + buf_set_u64(b,1824,8391086077267760198) + buf_set_u64(b,1832,5999164403494515809) + buf_set_u64(b,1840,4428010897607499859) + buf_set_u64(b,1848,171257653) in
+  let l7 = buf_set_u64(b,1856,4846228750743064392) + buf_set_u64(b,1864,5496156615090324808) + buf_set_u64(b,1872,5495890589176579913) + buf_set_u64(b,1880,8391086077267760198) + buf_set_u64(b,1888,5278577467998958689) + buf_set_u64(b,1896,2636) in
+  let p0 = buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,3275369751331696233) + buf_set_u64(b,2080,7162743645922353507) + buf_set_u64(b,2088,7958574) in
+  let p1 = buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,8752290014008667753) + buf_set_u64(b,2208,8462876589035580461) + buf_set_u64(b,2216,2037395054) in
+  let p2 = buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,8083789150947731297) + buf_set_u64(b,2328,7023696192754773103) + buf_set_u64(b,2336,27757) in
+  let p3 = buf_set_u64(b,2432,7453294859359712815) + buf_set_u64(b,2440,8243121340608966447) + buf_set_u64(b,2448,8245937480771200374) + buf_set_u64(b,2456,7002925240378812257) + buf_set_u64(b,2464,8030879308285830261) + buf_set_u64(b,2472,27758) in
+  let p4 = buf_set_u64(b,2560,7453294859359712815) + buf_set_u64(b,2568,8243121340608966447) + buf_set_u64(b,2576,8245937480771200374) + buf_set_u64(b,2584,7507328398644307809) + buf_set_u64(b,2592,7521962881231123311) + buf_set_u64(b,2600,7453294854813461861) + buf_set_u64(b,2608,0) in
+  let p5 = buf_set_u64(b,2688,7165064483208001071) + buf_set_u64(b,2696,8243124926671957867) + buf_set_u64(b,2704,7306916064555987757) + buf_set_u64(b,2712,8391173023950137133) + buf_set_u64(b,2720,7795279504043238189) + buf_set_u64(b,2728,7037807) in
+  let p6 = buf_set_u64(b,2816,7146701835815842351) + buf_set_u64(b,2824,1701340001) in
+  let p7 = buf_set_u64(b,2944,8101259051840665135) + buf_set_u64(b,2952,0) in
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
 /// mesh_heartbeat: hcp is prefix [effect(mmap)] (b) -> int.
@@ -7306,7 +7306,7 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (buf_byte(b, p + 0) == 104 && buf_byte(b, p + 1) == 111 && buf_byte(b, p + 2) == 115 && buf_byte(b, p + 3) == 116 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 99 && buf_byte(b, p + 6) == 97 && buf_byte(b, p + 7) == 99 && buf_byte(b, p + 8) == 104 && buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 95 && buf_byte(b, p + 11) == 99 && buf_byte(b, p + 12) == 111 && buf_byte(b, p + 13) == 111 && buf_byte(b, p + 14) == 108 && buf_byte(b, p + 15) == 100 && buf_byte(b, p + 16) == 111 && buf_byte(b, p + 17) == 119 && buf_byte(b, p + 18) == 110 && buf_byte(b, p + 19) == 95 && buf_byte(b, p + 20) == 115 && buf_byte(b, p + 21) == 101 && buf_byte(b, p + 22) == 99 && buf_byte(b, p + 23) == 111 && buf_byte(b, p + 24) == 110 && buf_byte(b, p + 25) == 100 && buf_byte(b, p + 26) == 115) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
@@ -7314,7 +7314,7 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
 effect(mmap) fn hcp_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 27 in
   lim < 0 ? 0 : (
-    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + buf_set_u64(b, 3040, 0) + buf_set_u64(b, 3072, lim + 1) in
     let r = iterate(hcp_scan_step, 32768, b) in
     buf_u64(b, 3040) + ((q + r) & 0)
   );
@@ -7349,12 +7349,12 @@ effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
 /// mesh_heartbeat: hcp selftest [effect(io, mmap)] (b) -> int.
 effect(io, mmap) fn hcp_selftest(b:int) -> int =
   let init0 = hcp_init_all(b) in
-  let f1 = mh_wr64(b,3200,7161114144122564456) + mh_wr64(b,3208,7236281225476793704) + mh_wr64(b,3216,8026370507101075311) + mh_wr64(b,3224,3472338123285029998) + mh_wr64(b,3232,10) in
-  let f2 = mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + mh_wr64(b,3280,0) in
-  let f3 = mh_wr64(b,3328,33889351140996143) in
-  let f4 = mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228842850351) + mh_wr64(b,3408,3978993137953433971) + mh_wr64(b,3416,54091677185334) in
-  let f5 = mh_wr64(b,3456,7146496222846004525) + mh_wr64(b,3464,7310028485452915553) + mh_wr64(b,3472,7290611363543084134) + mh_wr64(b,3480,1634890872) in
-  let f6 = mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,7146496222846005102) + mh_wr64(b,3560,3342628793111569249) + mh_wr64(b,3568,31088) in
+  let f1 = buf_set_u64(b,3200,7161114144122564456) + buf_set_u64(b,3208,7236281225476793704) + buf_set_u64(b,3216,8026370507101075311) + buf_set_u64(b,3224,3472338123285029998) + buf_set_u64(b,3232,10) in
+  let f2 = buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_u64(b,3280,0) in
+  let f3 = buf_set_u64(b,3328,33889351140996143) in
+  let f4 = buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228842850351) + buf_set_u64(b,3408,3978993137953433971) + buf_set_u64(b,3416,54091677185334) in
+  let f5 = buf_set_u64(b,3456,7146496222846004525) + buf_set_u64(b,3464,7310028485452915553) + buf_set_u64(b,3472,7290611363543084134) + buf_set_u64(b,3480,1634890872) in
+  let f6 = buf_set_u64(b,3520,3420596270923609135) + buf_set_u64(b,3528,8534995789212315759) + buf_set_u64(b,3536,7021797314963272293) + buf_set_u64(b,3544,7593684025679373671) + buf_set_u64(b,3552,7146496222846005102) + buf_set_u64(b,3560,3342628793111569249) + buf_set_u64(b,3568,31088) in
   let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
@@ -7413,11 +7413,11 @@ effect(io, mmap) fn hcp_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --mail-storage-monitor-preflight ====
 /// Initializes CLI flags and error text for --mail-storage-monitor-preflight using mh_wr64 packing.
 effect(mmap) fn msm_init_cli(b:int) -> int =
-  let c0 = mh_wr64(b,0,8299408888175602989) + mh_wr64(b,8,7867055618777050996) + mh_wr64(b,16,8083242729219911279) + mh_wr64(b,24,8388068008465425778) + mh_wr64(b,32,0) in
-  let c1 = mh_wr64(b,64,8299408888175602989) + mh_wr64(b,72,7867055618777050996) + mh_wr64(b,80,8083242729219911279) + mh_wr64(b,88,8388068008465425778) + mh_wr64(b,96,8315180270263563053) + mh_wr64(b,104,116) in
+  let c0 = buf_set_u64(b,0,8299408888175602989) + buf_set_u64(b,8,7867055618777050996) + buf_set_u64(b,16,8083242729219911279) + buf_set_u64(b,24,8388068008465425778) + buf_set_u64(b,32,0) in
+  let c1 = buf_set_u64(b,64,8299408888175602989) + buf_set_u64(b,72,7867055618777050996) + buf_set_u64(b,80,8083242729219911279) + buf_set_u64(b,88,8388068008465425778) + buf_set_u64(b,96,8315180270263563053) + buf_set_u64(b,104,116) in
   let c2 = vtp_s_cli3(b) in
   let c3 = vtp_s_cli4(b) in
-  let c4 = mh_wr64(b,1280,8533873931052012101) + mh_wr64(b,1288,7866993741232958561) + mh_wr64(b,1296,8245937480770808161) + mh_wr64(b,1304,7597132136124344161) + mh_wr64(b,1312,7378429390640803700) + mh_wr64(b,1320,8241904477404621164) + mh_wr64(b,1328,753073580197901671) + mh_wr64(b,1336,0) in
+  let c4 = buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,7866993741232958561) + buf_set_u64(b,1296,8245937480770808161) + buf_set_u64(b,1304,7597132136124344161) + buf_set_u64(b,1312,7378429390640803700) + buf_set_u64(b,1320,8241904477404621164) + buf_set_u64(b,1328,753073580197901671) + buf_set_u64(b,1336,0) in
   c0 + c1 + c2 + c3 + c4;
 
 /// Writes the fixed invalid-arguments diagnostic to stderr and returns exit code 64.
@@ -7427,18 +7427,18 @@ effect(io, mmap) fn msm_err64(b:int) -> int =
 /// Populates output labels and the 5 non-secret contract paths (slot 2 = policy.yaml).
 effect(mmap) fn msm_init_all(b:int) -> int =
   let l0 = vtp_s_true(b) + vtp_s_false(b) + vtp_s_nl(b) in
-  let l1 = mh_wr64(b,1536,5716285495806869837) + mh_wr64(b,1544,5642813929698050386) + mh_wr64(b,1552,4995143307040347209) + mh_wr64(b,1560,8007492806875106374) + mh_wr64(b,1568,15723) in
-  let l2 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
-  let l3 = mh_wr64(b,1664,13615) in
-  let l4 = mh_wr64(b,1680,6879639210227101728) + mh_wr64(b,1688,67565832665442) in
-  let l5 = mh_wr64(b,1712,7593470703448451104) + mh_wr64(b,1720,264013570668) in
-  let l6 = mh_wr64(b,1800,5716285495806869837) + mh_wr64(b,1808,5642813929698050386) + mh_wr64(b,1816,4995143307040347209) + mh_wr64(b,1824,6007613097345895494) + mh_wr64(b,1832,2329578464489131077) + mh_wr64(b,1840,5781904444914496627) + mh_wr64(b,1848,8391162080154309441) + mh_wr64(b,1856,11223541562739) in
-  let l7 = mh_wr64(b,1920,5716285495806869837) + mh_wr64(b,1928,5642813929698050386) + mh_wr64(b,1936,4995143307040347209) + mh_wr64(b,1944,6007613097345895494) + mh_wr64(b,1952,2329578464489131077) + mh_wr64(b,1960,5061328504535217267) + mh_wr64(b,1968,172771649) in
-  let p0 = mh_wr64(b,2048,8243121340625743663) + mh_wr64(b,2056,8245937480771200374) + mh_wr64(b,2064,7074982834416740193) + mh_wr64(b,2072,3273106896356077161) + mh_wr64(b,2080,3271134372583928947) + mh_wr64(b,2088,3346860018865434477) + mh_wr64(b,2096,31088) in
-  let p1 = mh_wr64(b,2176,7091318039309809199) + mh_wr64(b,2184,3274791438451569455) + mh_wr64(b,2192,3271134372583928947) + mh_wr64(b,2200,3273106896356074343) + mh_wr64(b,2208,3271134372583928947) + mh_wr64(b,2216,3346860018865434477) + mh_wr64(b,2224,1852797802) in
-  let p2 = mh_wr64(b,2304,8243121340625743663) + mh_wr64(b,2312,8245937480771200374) + mh_wr64(b,2320,8083789150947731297) + mh_wr64(b,2328,7023696192754773103) + mh_wr64(b,2336,27757) in
-  let p3 = mh_wr64(b,2432,7091318039309809199) + mh_wr64(b,2440,3274791438451569455) + mh_wr64(b,2448,3271134372583928947) + mh_wr64(b,2456,8315180248701297511) + mh_wr64(b,2464,8246140861363088687) + mh_wr64(b,2472,8227357874077660783) + mh_wr64(b,2480,7957695015376221285) + mh_wr64(b,2488,7651186288986780205) + mh_wr64(b,2496,7237491) in
-  let p4 = mh_wr64(b,2560,7091318039309809199) + mh_wr64(b,2568,3274791438451569455) + mh_wr64(b,2576,3271134372583928947) + mh_wr64(b,2584,7598814411292107623) + mh_wr64(b,2592,7526756769107566947) + mh_wr64(b,2600,25205) in
+  let l1 = buf_set_u64(b,1536,5716285495806869837) + buf_set_u64(b,1544,5642813929698050386) + buf_set_u64(b,1552,4995143307040347209) + buf_set_u64(b,1560,8007492806875106374) + buf_set_u64(b,1568,15723) in
+  let l2 = buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b,1640,15723) in
+  let l3 = buf_set_u64(b,1664,13615) in
+  let l4 = buf_set_u64(b,1680,6879639210227101728) + buf_set_u64(b,1688,67565832665442) in
+  let l5 = buf_set_u64(b,1712,7593470703448451104) + buf_set_u64(b,1720,264013570668) in
+  let l6 = buf_set_u64(b,1800,5716285495806869837) + buf_set_u64(b,1808,5642813929698050386) + buf_set_u64(b,1816,4995143307040347209) + buf_set_u64(b,1824,6007613097345895494) + buf_set_u64(b,1832,2329578464489131077) + buf_set_u64(b,1840,5781904444914496627) + buf_set_u64(b,1848,8391162080154309441) + buf_set_u64(b,1856,11223541562739) in
+  let l7 = buf_set_u64(b,1920,5716285495806869837) + buf_set_u64(b,1928,5642813929698050386) + buf_set_u64(b,1936,4995143307040347209) + buf_set_u64(b,1944,6007613097345895494) + buf_set_u64(b,1952,2329578464489131077) + buf_set_u64(b,1960,5061328504535217267) + buf_set_u64(b,1968,172771649) in
+  let p0 = buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,3273106896356077161) + buf_set_u64(b,2080,3271134372583928947) + buf_set_u64(b,2088,3346860018865434477) + buf_set_u64(b,2096,31088) in
+  let p1 = buf_set_u64(b,2176,7091318039309809199) + buf_set_u64(b,2184,3274791438451569455) + buf_set_u64(b,2192,3271134372583928947) + buf_set_u64(b,2200,3273106896356074343) + buf_set_u64(b,2208,3271134372583928947) + buf_set_u64(b,2216,3346860018865434477) + buf_set_u64(b,2224,1852797802) in
+  let p2 = buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,8083789150947731297) + buf_set_u64(b,2328,7023696192754773103) + buf_set_u64(b,2336,27757) in
+  let p3 = buf_set_u64(b,2432,7091318039309809199) + buf_set_u64(b,2440,3274791438451569455) + buf_set_u64(b,2448,3271134372583928947) + buf_set_u64(b,2456,8315180248701297511) + buf_set_u64(b,2464,8246140861363088687) + buf_set_u64(b,2472,8227357874077660783) + buf_set_u64(b,2480,7957695015376221285) + buf_set_u64(b,2488,7651186288986780205) + buf_set_u64(b,2496,7237491) in
+  let p4 = buf_set_u64(b,2560,7091318039309809199) + buf_set_u64(b,2568,3274791438451569455) + buf_set_u64(b,2576,3271134372583928947) + buf_set_u64(b,2584,7598814411292107623) + buf_set_u64(b,2592,7526756769107566947) + buf_set_u64(b,2600,25205) in
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mail-storage-monitor-preflight.
@@ -7453,7 +7453,7 @@ effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (buf_byte(b, p + 0) == 109 && buf_byte(b, p + 1) == 97 && buf_byte(b, p + 2) == 105 && buf_byte(b, p + 3) == 108 && buf_byte(b, p + 4) == 98 && buf_byte(b, p + 5) == 111 && buf_byte(b, p + 6) == 120 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 101 && buf_byte(b, p + 9) == 120 && buf_byte(b, p + 10) == 116 && buf_byte(b, p + 11) == 101 && buf_byte(b, p + 12) == 114 && buf_byte(b, p + 13) == 110 && buf_byte(b, p + 14) == 97 && buf_byte(b, p + 15) == 108 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 114 && buf_byte(b, p + 18) == 101 && buf_byte(b, p + 19) == 99 && buf_byte(b, p + 20) == 111 && buf_byte(b, p + 21) == 118 && buf_byte(b, p + 22) == 101 && buf_byte(b, p + 23) == 114 && buf_byte(b, p + 24) == 121 && buf_byte(b, p + 25) == 95 && buf_byte(b, p + 26) == 114 && buf_byte(b, p + 27) == 101 && buf_byte(b, p + 28) == 113 && buf_byte(b, p + 29) == 117 && buf_byte(b, p + 30) == 105 && buf_byte(b, p + 31) == 114 && buf_byte(b, p + 32) == 101 && buf_byte(b, p + 33) == 100) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
@@ -7461,7 +7461,7 @@ effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
 effect(mmap) fn msm_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 34 in
   lim < 0 ? 0 : (
-    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + buf_set_u64(b, 3040, 0) + buf_set_u64(b, 3072, lim + 1) in
     let r = iterate(msm_scan_step, 32768, b) in
     buf_u64(b, 3040) + ((q + r) & 0)
   );
@@ -7493,12 +7493,12 @@ effect(io, mmap) fn msm_run(b:int, root_off:int) -> int =
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mail-storage-monitor-preflight.
 effect(io, mmap) fn msm_selftest(b:int) -> int =
   let init0 = msm_init_all(b) in
-  let f1 = mh_wr64(b,3200,6879370899324756333) + mh_wr64(b,3208,7809644666444609637) + mh_wr64(b,3216,8243124913752601183) + mh_wr64(b,3224,8244249722772152185) + mh_wr64(b,3232,7310875413188338789) + mh_wr64(b,3240,10) in
-  let f2 = mh_wr64(b,3264,7310575213315518069) + mh_wr64(b,3272,749134047462046308) + mh_wr64(b,3280,0) in
-  let f3 = mh_wr64(b,3328,33889351140996143) in
-  let f4 = mh_wr64(b,3392,7521984940216380975) + mh_wr64(b,3400,8316298228793568559) + mh_wr64(b,3408,3978993137953433971) + mh_wr64(b,3416,54091677185334) in
-  let f5 = mh_wr64(b,3456,8299408888175602989) + mh_wr64(b,3464,7867055618777050996) + mh_wr64(b,3472,8083242729219911279) + mh_wr64(b,3480,8388068008465425778) + mh_wr64(b,3488,107144208213293) in
-  let f6 = mh_wr64(b,3520,3420596270923609135) + mh_wr64(b,3528,8534995789212315759) + mh_wr64(b,3536,7021797314963272293) + mh_wr64(b,3544,7593684025679373671) + mh_wr64(b,3552,8299408888175603566) + mh_wr64(b,3560,7867055618777050996) + mh_wr64(b,3568,8083524204196621935) + mh_wr64(b,3576,121) in
+  let f1 = buf_set_u64(b,3200,6879370899324756333) + buf_set_u64(b,3208,7809644666444609637) + buf_set_u64(b,3216,8243124913752601183) + buf_set_u64(b,3224,8244249722772152185) + buf_set_u64(b,3232,7310875413188338789) + buf_set_u64(b,3240,10) in
+  let f2 = buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_u64(b,3280,0) in
+  let f3 = buf_set_u64(b,3328,33889351140996143) in
+  let f4 = buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228793568559) + buf_set_u64(b,3408,3978993137953433971) + buf_set_u64(b,3416,54091677185334) in
+  let f5 = buf_set_u64(b,3456,8299408888175602989) + buf_set_u64(b,3464,7867055618777050996) + buf_set_u64(b,3472,8083242729219911279) + buf_set_u64(b,3480,8388068008465425778) + buf_set_u64(b,3488,107144208213293) in
+  let f6 = buf_set_u64(b,3520,3420596270923609135) + buf_set_u64(b,3528,8534995789212315759) + buf_set_u64(b,3536,7021797314963272293) + buf_set_u64(b,3544,7593684025679373671) + buf_set_u64(b,3552,8299408888175603566) + buf_set_u64(b,3560,7867055618777050996) + buf_set_u64(b,3568,8083524204196621935) + buf_set_u64(b,3576,121) in
   let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
@@ -7557,11 +7557,11 @@ effect(io, mmap) fn msm_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --mexc-browser-park-preflight (zero-libc, O_NOFOLLOW) ====
 /// Initializes CLI flag strings for --mexc-browser-park-preflight using mh_wr64 packing.
 effect(mmap) fn mbp_init_cli(b:int) -> int =
-  let c0 = mh_wr64(b,0,7074419958417796397) + mh_wr64(b,8,8083242686254378866) + mh_wr64(b,16,7378429390640345697) + mh_wr64(b,24,499967813996) in
-  let c1 = mh_wr64(b,64,7074419958417796397) + mh_wr64(b,72,8083242686254378866) + mh_wr64(b,80,7378429390640345697) + mh_wr64(b,88,7310236598143510892) + mh_wr64(b,96,128038972188268) in
-  let c2 = mh_wr64(b,128,8462876649416043821) + mh_wr64(b,136,110) in
-  let c3 = mh_wr64(b,192,3272818841408974125) + mh_wr64(b,200,1953460082) in
-  let ce = mh_wr64(b,2688,7167590326328250949) + mh_wr64(b,2696,8243121649779630637) + mh_wr64(b,2704,8246140857219117101) + mh_wr64(b,2712,4212106344857888357) + mh_wr64(b,2720,7235433442201987360) + mh_wr64(b,2728,11490773066016) in
+  let c0 = buf_set_u64(b,0,7074419958417796397) + buf_set_u64(b,8,8083242686254378866) + buf_set_u64(b,16,7378429390640345697) + buf_set_u64(b,24,499967813996) in
+  let c1 = buf_set_u64(b,64,7074419958417796397) + buf_set_u64(b,72,8083242686254378866) + buf_set_u64(b,80,7378429390640345697) + buf_set_u64(b,88,7310236598143510892) + buf_set_u64(b,96,128038972188268) in
+  let c2 = buf_set_u64(b,128,8462876649416043821) + buf_set_u64(b,136,110) in
+  let c3 = buf_set_u64(b,192,3272818841408974125) + buf_set_u64(b,200,1953460082) in
+  let ce = buf_set_u64(b,2688,7167590326328250949) + buf_set_u64(b,2696,8243121649779630637) + buf_set_u64(b,2704,8246140857219117101) + buf_set_u64(b,2712,4212106344857888357) + buf_set_u64(b,2720,7235433442201987360) + buf_set_u64(b,2728,11490773066016) in
   c0 + c1 + c2 + c3 + ce;
 
 /// Writes the invalid-arguments diagnostic for --mexc-browser-park-preflight and returns exit code 64.
@@ -7571,21 +7571,21 @@ effect(io, mmap) fn mbp_err64(b:int) -> int =
 
 /// Initializes output banners and 5 non-secret contract paths for mexc-browser-idle-park.service.
 effect(mmap) fn mbp_init_all(b:int) -> int =
-  let l0 = mh_wr64(b,1536,5715703854005765453) + mh_wr64(b,1544,5927106954928673623) + mh_wr64(b,1552,5281673726546435915) + mh_wr64(b,1560,17288098607286343) in
-  let l1 = mh_wr64(b,1600,1702195828) in
-  let l2 = mh_wr64(b,1616,435728179558) in
-  let l3 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
-  let l4 = mh_wr64(b,1664,13615) in
-  let l5 = mh_wr64(b,1680,6878246129094587168) + mh_wr64(b,1688,67565832665442) in
-  let l6 = mh_wr64(b,1712,8098707291527800864) + mh_wr64(b,1720,61) in
-  let l7 = mh_wr64(b,1744,10) in
-  let lp = mh_wr64(b,1800,5715703854005765453) + mh_wr64(b,1808,5927106954928673623) + mh_wr64(b,1816,5281673726546435915) + mh_wr64(b,1824,5065499905268926535) + mh_wr64(b,1832,7022364301668336980) + mh_wr64(b,1840,6004214541099169140) + mh_wr64(b,1848,3836349401578959904) + mh_wr64(b,1856,668975) in
-  let lf = mh_wr64(b,1920,5715703854005765453) + mh_wr64(b,1928,5927106954928673623) + mh_wr64(b,1936,5281673726546435915) + mh_wr64(b,1944,5065499905268926535) + mh_wr64(b,1952,7022364301668336980) + mh_wr64(b,1960,5496996590116894068) + mh_wr64(b,1968,3836067926602249248) + mh_wr64(b,1976,668975) in
-  let p0 = mh_wr64(b,2048,8030604434708001583) + mh_wr64(b,2056,7308549943212598634) + mh_wr64(b,2064,25464) in
-  let p1 = mh_wr64(b,2176,8030604434708001583) + mh_wr64(b,2184,7308549943212598634) + mh_wr64(b,2192,8317145136327779192) + mh_wr64(b,2200,0) in
-  let p2 = mh_wr64(b,2304,8030604434708001583) + mh_wr64(b,2312,7308549943212598634) + mh_wr64(b,2320,8317145136327779192) + mh_wr64(b,2328,8243121649779630639) + mh_wr64(b,2336,7021216708285458783) + mh_wr64(b,2344,521573133170) in
-  let p3 = mh_wr64(b,2432,8320808433912931631) + mh_wr64(b,2440,8320808433929250164) + mh_wr64(b,2448,7167590326581683572) + mh_wr64(b,2456,8243121649779630637) + mh_wr64(b,2464,7305798977971385134) + mh_wr64(b,2472,0) in
-  let p4 = mh_wr64(b,2560,8320808433912931631) + mh_wr64(b,2568,8320808433929250164) + mh_wr64(b,2576,7167590326581683572) + mh_wr64(b,2584,8243121649779630637) + mh_wr64(b,2592,7021161732704069933) + mh_wr64(b,2600,7599387201283976050) + mh_wr64(b,2608,25955) in
+  let l0 = buf_set_u64(b,1536,5715703854005765453) + buf_set_u64(b,1544,5927106954928673623) + buf_set_u64(b,1552,5281673726546435915) + buf_set_u64(b,1560,17288098607286343) in
+  let l1 = buf_set_u64(b,1600,1702195828) in
+  let l2 = buf_set_u64(b,1616,435728179558) in
+  let l3 = buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b,1640,15723) in
+  let l4 = buf_set_u64(b,1664,13615) in
+  let l5 = buf_set_u64(b,1680,6878246129094587168) + buf_set_u64(b,1688,67565832665442) in
+  let l6 = buf_set_u64(b,1712,8098707291527800864) + buf_set_u64(b,1720,61) in
+  let l7 = buf_set_u64(b,1744,10) in
+  let lp = buf_set_u64(b,1800,5715703854005765453) + buf_set_u64(b,1808,5927106954928673623) + buf_set_u64(b,1816,5281673726546435915) + buf_set_u64(b,1824,5065499905268926535) + buf_set_u64(b,1832,7022364301668336980) + buf_set_u64(b,1840,6004214541099169140) + buf_set_u64(b,1848,3836349401578959904) + buf_set_u64(b,1856,668975) in
+  let lf = buf_set_u64(b,1920,5715703854005765453) + buf_set_u64(b,1928,5927106954928673623) + buf_set_u64(b,1936,5281673726546435915) + buf_set_u64(b,1944,5065499905268926535) + buf_set_u64(b,1952,7022364301668336980) + buf_set_u64(b,1960,5496996590116894068) + buf_set_u64(b,1968,3836067926602249248) + buf_set_u64(b,1976,668975) in
+  let p0 = buf_set_u64(b,2048,8030604434708001583) + buf_set_u64(b,2056,7308549943212598634) + buf_set_u64(b,2064,25464) in
+  let p1 = buf_set_u64(b,2176,8030604434708001583) + buf_set_u64(b,2184,7308549943212598634) + buf_set_u64(b,2192,8317145136327779192) + buf_set_u64(b,2200,0) in
+  let p2 = buf_set_u64(b,2304,8030604434708001583) + buf_set_u64(b,2312,7308549943212598634) + buf_set_u64(b,2320,8317145136327779192) + buf_set_u64(b,2328,8243121649779630639) + buf_set_u64(b,2336,7021216708285458783) + buf_set_u64(b,2344,521573133170) in
+  let p3 = buf_set_u64(b,2432,8320808433912931631) + buf_set_u64(b,2440,8320808433929250164) + buf_set_u64(b,2448,7167590326581683572) + buf_set_u64(b,2456,8243121649779630637) + buf_set_u64(b,2464,7305798977971385134) + buf_set_u64(b,2472,0) in
+  let p4 = buf_set_u64(b,2560,8320808433912931631) + buf_set_u64(b,2568,8320808433929250164) + buf_set_u64(b,2576,7167590326581683572) + buf_set_u64(b,2584,8243121649779630637) + buf_set_u64(b,2592,7021161732704069933) + buf_set_u64(b,2600,7599387201283976050) + buf_set_u64(b,2608,25955) in
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-browser-park-preflight.
@@ -7600,7 +7600,7 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (buf_byte(b, p + 0) == 68 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 70 && buf_byte(b, p + 3) == 65 && buf_byte(b, p + 4) == 85 && buf_byte(b, p + 5) == 76 && buf_byte(b, p + 6) == 84 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 67 && buf_byte(b, p + 9) == 68 && buf_byte(b, p + 10) == 80 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 85 && buf_byte(b, p + 13) == 82 && buf_byte(b, p + 14) == 76) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
@@ -7608,7 +7608,7 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
 effect(mmap) fn mbp_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 15 in
   lim < 0 ? 0 : (
-    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + buf_set_u64(b, 3040, 0) + buf_set_u64(b, 3072, lim + 1) in
     let r = iterate(mbp_scan_step, 32768, b) in
     buf_u64(b, 3040) + ((q + r) & 0)
   );
@@ -7640,12 +7640,12 @@ effect(io, mmap) fn mbp_run(b:int, root_off:int) -> int =
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mexc-browser-park-preflight.
 effect(io, mmap) fn mbp_selftest(b:int) -> int =
   let init0 = mbp_init_all(b) in
-  let f1 = mh_wr64(b,3200,6869199260697904452) + mh_wr64(b,3208,2327325634068497475) + mh_wr64(b,3216,4210993694903509053) + mh_wr64(b,3224,3328210939226959663) + mh_wr64(b,3232,3617016334324411952) + mh_wr64(b,3240,664116) in
-  let f2 = mh_wr64(b,3264,5207098233618124622) + mh_wr64(b,3272,5928224058859932511) + mh_wr64(b,3280,2629) in
-  let f3 = mh_wr64(b,3328,132145145017391) in
-  let f4 = mh_wr64(b,3392,6876836306046776367) + mh_wr64(b,3400,8098155336506242419) + mh_wr64(b,3408,4123431823049582175) + mh_wr64(b,3416,57) in
-  let f5 = mh_wr64(b,3456,7074419958417796397) + mh_wr64(b,3464,8083242686254378866) + mh_wr64(b,3472,7378429390640345697) + mh_wr64(b,3480,8026027463918709100) + mh_wr64(b,3488,7566695) in
-  let f6 = mh_wr64(b,3520,8299984783412130863) + mh_wr64(b,3528,7307775882661164658) + mh_wr64(b,3536,7167590326582080611) + mh_wr64(b,3544,0) in
+  let f1 = buf_set_u64(b,3200,6869199260697904452) + buf_set_u64(b,3208,2327325634068497475) + buf_set_u64(b,3216,4210993694903509053) + buf_set_u64(b,3224,3328210939226959663) + buf_set_u64(b,3232,3617016334324411952) + buf_set_u64(b,3240,664116) in
+  let f2 = buf_set_u64(b,3264,5207098233618124622) + buf_set_u64(b,3272,5928224058859932511) + buf_set_u64(b,3280,2629) in
+  let f3 = buf_set_u64(b,3328,132145145017391) in
+  let f4 = buf_set_u64(b,3392,6876836306046776367) + buf_set_u64(b,3400,8098155336506242419) + buf_set_u64(b,3408,4123431823049582175) + buf_set_u64(b,3416,57) in
+  let f5 = buf_set_u64(b,3456,7074419958417796397) + buf_set_u64(b,3464,8083242686254378866) + buf_set_u64(b,3472,7378429390640345697) + buf_set_u64(b,3480,8026027463918709100) + buf_set_u64(b,3488,7566695) in
+  let f6 = buf_set_u64(b,3520,8299984783412130863) + buf_set_u64(b,3528,7307775882661164658) + buf_set_u64(b,3536,7167590326582080611) + buf_set_u64(b,3544,0) in
   let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
@@ -7704,11 +7704,11 @@ effect(io, mmap) fn mbp_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --mexc-bot-preflight (zero-libc, O_NOFOLLOW) ====
 /// Initializes CLI flag strings for --mexc-bot-preflight using mh_wr64 packing.
 effect(mmap) fn mxb_init_cli(b:int) -> int =
-  let c0 = mh_wr64(b,0,7074419958417796397) + mh_wr64(b,8,7811042145903408239) + mh_wr64(b,16,1952999273) in
-  let c1 = mh_wr64(b,64,7074419958417796397) + mh_wr64(b,72,7811042145903408239) + mh_wr64(b,80,7810775767807715177) + mh_wr64(b,88,500152235110) in
-  let c2 = mh_wr64(b,128,8462876649416043821) + mh_wr64(b,136,110) in
-  let c3 = mh_wr64(b,192,3272818841408974125) + mh_wr64(b,200,1953460082) in
-  let ce = mh_wr64(b,2688,7167590326328250949) + mh_wr64(b,2696,7310028485705032237) + mh_wr64(b,2704,2322296549623295078) + mh_wr64(b,2712,2334106421097295465) + mh_wr64(b,2720,44885832289) in
+  let c0 = buf_set_u64(b,0,7074419958417796397) + buf_set_u64(b,8,7811042145903408239) + buf_set_u64(b,16,1952999273) in
+  let c1 = buf_set_u64(b,64,7074419958417796397) + buf_set_u64(b,72,7811042145903408239) + buf_set_u64(b,80,7810775767807715177) + buf_set_u64(b,88,500152235110) in
+  let c2 = buf_set_u64(b,128,8462876649416043821) + buf_set_u64(b,136,110) in
+  let c3 = buf_set_u64(b,192,3272818841408974125) + buf_set_u64(b,200,1953460082) in
+  let ce = buf_set_u64(b,2688,7167590326328250949) + buf_set_u64(b,2696,7310028485705032237) + buf_set_u64(b,2704,2322296549623295078) + buf_set_u64(b,2712,2334106421097295465) + buf_set_u64(b,2720,44885832289) in
   c0 + c1 + c2 + c3 + ce;
 
 /// Writes the invalid-arguments diagnostic for --mexc-bot-preflight and returns exit code 64.
@@ -7718,21 +7718,21 @@ effect(io, mmap) fn mxb_err64(b:int) -> int =
 
 /// Initializes output banners and 5 non-secret contract paths for mexc-bot.service.
 effect(mmap) fn mxb_init_all(b:int) -> int =
-  let l0 = mh_wr64(b,1536,6075147399265273165) + mh_wr64(b,1544,5136720714687205471) + mh_wr64(b,1552,67531635184712) in
-  let l1 = mh_wr64(b,1600,1702195828) in
-  let l2 = mh_wr64(b,1616,435728179558) in
-  let l3 = mh_wr64(b,1632,8025259953463848992) + mh_wr64(b,1640,15723) in
-  let l4 = mh_wr64(b,1664,13615) in
-  let l5 = mh_wr64(b,1680,6878246129094587168) + mh_wr64(b,1688,67565832665442) in
-  let l6 = mh_wr64(b,1712,7165064689383204896) + mh_wr64(b,1720,15723) in
-  let l7 = mh_wr64(b,1744,10) in
-  let lp = mh_wr64(b,1800,6075147399265273165) + mh_wr64(b,1808,5136720714687205471) + mh_wr64(b,1816,6072625008190903368) + mh_wr64(b,1824,8386112018953032517) + mh_wr64(b,1832,2329296972264862581) + mh_wr64(b,1840,3401692659632530804) + mh_wr64(b,1848,2613) in
-  let lf = mh_wr64(b,1920,6075147399265273165) + mh_wr64(b,1928,5136720714687205471) + mh_wr64(b,1936,6072625008190903368) + mh_wr64(b,1944,8386112018953032517) + mh_wr64(b,1952,2327315652143838069) + mh_wr64(b,1960,3401691560120903028) + mh_wr64(b,1968,2613) in
-  let p0 = mh_wr64(b,2048,8030604434708001583) + mh_wr64(b,2056,7308549943212598634) + mh_wr64(b,2064,25464) in
-  let p1 = mh_wr64(b,2176,8030604434708001583) + mh_wr64(b,2184,7308549943212598634) + mh_wr64(b,2192,8317145136327779192) + mh_wr64(b,2200,0) in
-  let p2 = mh_wr64(b,2304,8030604434708001583) + mh_wr64(b,2312,7308549943212598634) + mh_wr64(b,2320,7088505789210387320) + mh_wr64(b,2328,448609023087) in
-  let p3 = mh_wr64(b,2432,8320808433912931631) + mh_wr64(b,2440,8320808433929250164) + mh_wr64(b,2448,7167590326581683572) + mh_wr64(b,2456,8243121336330707501) + mh_wr64(b,2464,1701013878) in
-  let p4 = mh_wr64(b,2560,8320808433912931631) + mh_wr64(b,2568,8320808433929250164) + mh_wr64(b,2576,7167590326581683572) + mh_wr64(b,2584,8243121336330707501) + mh_wr64(b,2592,3616219176234084726) + mh_wr64(b,2600,7598748453700840752) + mh_wr64(b,2608,8459780403248457069) + mh_wr64(b,2616,7380959311077601889) + mh_wr64(b,2624,0) in
+  let l0 = buf_set_u64(b,1536,6075147399265273165) + buf_set_u64(b,1544,5136720714687205471) + buf_set_u64(b,1552,67531635184712) in
+  let l1 = buf_set_u64(b,1600,1702195828) in
+  let l2 = buf_set_u64(b,1616,435728179558) in
+  let l3 = buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b,1640,15723) in
+  let l4 = buf_set_u64(b,1664,13615) in
+  let l5 = buf_set_u64(b,1680,6878246129094587168) + buf_set_u64(b,1688,67565832665442) in
+  let l6 = buf_set_u64(b,1712,7165064689383204896) + buf_set_u64(b,1720,15723) in
+  let l7 = buf_set_u64(b,1744,10) in
+  let lp = buf_set_u64(b,1800,6075147399265273165) + buf_set_u64(b,1808,5136720714687205471) + buf_set_u64(b,1816,6072625008190903368) + buf_set_u64(b,1824,8386112018953032517) + buf_set_u64(b,1832,2329296972264862581) + buf_set_u64(b,1840,3401692659632530804) + buf_set_u64(b,1848,2613) in
+  let lf = buf_set_u64(b,1920,6075147399265273165) + buf_set_u64(b,1928,5136720714687205471) + buf_set_u64(b,1936,6072625008190903368) + buf_set_u64(b,1944,8386112018953032517) + buf_set_u64(b,1952,2327315652143838069) + buf_set_u64(b,1960,3401691560120903028) + buf_set_u64(b,1968,2613) in
+  let p0 = buf_set_u64(b,2048,8030604434708001583) + buf_set_u64(b,2056,7308549943212598634) + buf_set_u64(b,2064,25464) in
+  let p1 = buf_set_u64(b,2176,8030604434708001583) + buf_set_u64(b,2184,7308549943212598634) + buf_set_u64(b,2192,8317145136327779192) + buf_set_u64(b,2200,0) in
+  let p2 = buf_set_u64(b,2304,8030604434708001583) + buf_set_u64(b,2312,7308549943212598634) + buf_set_u64(b,2320,7088505789210387320) + buf_set_u64(b,2328,448609023087) in
+  let p3 = buf_set_u64(b,2432,8320808433912931631) + buf_set_u64(b,2440,8320808433929250164) + buf_set_u64(b,2448,7167590326581683572) + buf_set_u64(b,2456,8243121336330707501) + buf_set_u64(b,2464,1701013878) in
+  let p4 = buf_set_u64(b,2560,8320808433912931631) + buf_set_u64(b,2568,8320808433929250164) + buf_set_u64(b,2576,7167590326581683572) + buf_set_u64(b,2584,8243121336330707501) + buf_set_u64(b,2592,3616219176234084726) + buf_set_u64(b,2600,7598748453700840752) + buf_set_u64(b,2608,8459780403248457069) + buf_set_u64(b,2616,7380959311077601889) + buf_set_u64(b,2624,0) in
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-bot-preflight.
@@ -7747,7 +7747,7 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
     (buf_byte(b, p + 0) == 77 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 88 && buf_byte(b, p + 3) == 67 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 71 && buf_byte(b, p + 6) == 76 && buf_byte(b, p + 7) == 79 && buf_byte(b, p + 8) == 66 && buf_byte(b, p + 9) == 65 && buf_byte(b, p + 10) == 76 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 76 && buf_byte(b, p + 13) == 79 && buf_byte(b, p + 14) == 67 && buf_byte(b, p + 15) == 75 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 72 && buf_byte(b, p + 18) == 69 && buf_byte(b, p + 19) == 76 && buf_byte(b, p + 20) == 68) ?
-      mh_wr64(b, 3040, 1) : 0
+      buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
 
@@ -7755,7 +7755,7 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
 effect(mmap) fn mxb_has_key(b:int, off:int, len:int) -> int =
   let lim = len - 21 in
   lim < 0 ? 0 : (
-    let q = buf_set_u64(b, 3032, off) + mh_wr64(b, 3040, 0) + mh_wr64(b, 3072, lim + 1) in
+    let q = buf_set_u64(b, 3032, off) + buf_set_u64(b, 3040, 0) + buf_set_u64(b, 3072, lim + 1) in
     let r = iterate(mxb_scan_step, 32768, b) in
     buf_u64(b, 3040) + ((q + r) & 0)
   );
@@ -7787,12 +7787,12 @@ effect(io, mmap) fn mxb_run(b:int, root_off:int) -> int =
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mexc-bot-preflight.
 effect(io, mmap) fn mxb_selftest(b:int) -> int =
   let init0 = mxb_init_all(b) in
-  let f1 = mh_wr64(b,3200,5557569975019927653) + mh_wr64(b,3208,4778121599088023621) + mh_wr64(b,3216,6866656064719244353) + mh_wr64(b,3224,2868888975721800) in
-  let f2 = mh_wr64(b,3264,6866656064719245134) + mh_wr64(b,3272,4992344976714846036) + mh_wr64(b,3280,673106) in
-  let f3 = mh_wr64(b,3328,132145145017391) in
-  let f4 = mh_wr64(b,3392,6876836306046776367) + mh_wr64(b,3400,7095541469462885747) + mh_wr64(b,3408,4123431823049582175) + mh_wr64(b,3416,57) in
-  let f5 = mh_wr64(b,3456,7074419958417796397) + mh_wr64(b,3464,7811042145903408239) + mh_wr64(b,3472,7453283855687509865) + mh_wr64(b,3480,29557) in
-  let f6 = mh_wr64(b,3520,8299984783412130863) + mh_wr64(b,3528,7307775882661164658) + mh_wr64(b,3536,7167590326582080611) + mh_wr64(b,3544,0) in
+  let f1 = buf_set_u64(b,3200,5557569975019927653) + buf_set_u64(b,3208,4778121599088023621) + buf_set_u64(b,3216,6866656064719244353) + buf_set_u64(b,3224,2868888975721800) in
+  let f2 = buf_set_u64(b,3264,6866656064719245134) + buf_set_u64(b,3272,4992344976714846036) + buf_set_u64(b,3280,673106) in
+  let f3 = buf_set_u64(b,3328,132145145017391) in
+  let f4 = buf_set_u64(b,3392,6876836306046776367) + buf_set_u64(b,3400,7095541469462885747) + buf_set_u64(b,3408,4123431823049582175) + buf_set_u64(b,3416,57) in
+  let f5 = buf_set_u64(b,3456,7074419958417796397) + buf_set_u64(b,3464,7811042145903408239) + buf_set_u64(b,3472,7453283855687509865) + buf_set_u64(b,3480,29557) in
+  let f6 = buf_set_u64(b,3520,8299984783412130863) + buf_set_u64(b,3528,7307775882661164658) + buf_set_u64(b,3536,7167590326582080611) + buf_set_u64(b,3544,0) in
   let init = init0 + f1 + f2 + f3 + f4 + f5 + f6 in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
