@@ -111,11 +111,11 @@ fn init_patterns(b:int) -> int =
   // 640: "bootstrap/gs-seed.x86_64.elf" (28)
   let s4 = buf_set_u64(b, 640, 7021802808247545698) + buf_set_u64(b, 648, 7306372609525362544) + buf_set_u64(b, 656, 3762299225194901092) + buf_set_u64(b, 660, 7380385138472279862) in
   // 672: "std/" (4)
-  let s5 = buf_set_byte(b, 672, 115) + buf_set_byte(b, 673, 116) + buf_set_byte(b, 674, 100) + buf_set_byte(b, 675, 47) in
+  let s5 = buf_set_u64(b, 672, 795112563) in
   // 680: "_gate.gs" (8)
   let s6 = buf_set_u64(b, 680, 8315666250242025311) in
   // 696: "-parts/" (7)
-  let s7 = buf_set_byte(b, 696, 45) + buf_set_byte(b, 697, 112) + buf_set_byte(b, 698, 97) + buf_set_byte(b, 699, 114) + buf_set_byte(b, 700, 116) + buf_set_byte(b, 701, 115) + buf_set_byte(b, 702, 47) in
+  let s7 = buf_set_u64(b, 696, 13356267877789741) in
   // 712: ".mcpbackup" (10)
   let s8 = buf_set_u64(b, 712, 7738135660172897582) + buf_set_u64(b, 714, 8103501179102851171) in
   (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) & 1;
