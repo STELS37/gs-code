@@ -448,9 +448,7 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `scalars`.
 fn key_is_scalars(b:int) -> int =
   (rd_u64_le(b, 8584) == 7 &&
-   buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 99 && buf_byte(b, 11282) == 97 &&
-   buf_byte(b, 11283) == 108 && buf_byte(b, 11284) == 97 && buf_byte(b, 11285) == 114 &&
-   buf_byte(b, 11286) == 115) ? 1 : 0;
+   (buf_u64(b, 11280) & 72057594037927935) == 32495385077441395) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `source_bytes`.

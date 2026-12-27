@@ -257,8 +257,7 @@ effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
     let want_mach = (arch == 0) ? 62 : 183 in
     let et = ga_u16(hdr, 16) in
     (n >= 20 && ((vc & 0) == 0) &&
-     buf_byte(hdr, 0) == 127 && buf_byte(hdr, 1) == 69 && buf_byte(hdr, 2) == 76 && buf_byte(hdr, 3) == 70 &&
-     buf_byte(hdr, 4) == 2 && buf_byte(hdr, 5) == 1 &&
+     (buf_u64(hdr, 0) & 281474976710655) == 1109280966015 &&
      (et == 2 || et == 3) && ga_u16(hdr, 18) == want_mach) ? 1 : 0
   );
 
@@ -471,8 +470,7 @@ effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> in
     let et = ga_u16(ehdr, 16) in
     let elf_ok = (eof == 1 && err == 0 && tot >= 20 && tot <= 67108864 &&
                   ((vz + vi + vs + vd + vc) & 0) == 0 &&
-                  buf_byte(ehdr, 0) == 127 && buf_byte(ehdr, 1) == 69 && buf_byte(ehdr, 2) == 76 && buf_byte(ehdr, 3) == 70 &&
-                  buf_byte(ehdr, 4) == 2 && buf_byte(ehdr, 5) == 1 &&
+                  (buf_u64(ehdr, 0) & 281474976710655) == 1109280966015 &&
                   (et == 2 || et == 3) && ga_u16(ehdr, 18) == want_mach) ? 1 : 0 in
     (elf_ok == 0) ? 0 : (
       let rem = buf_u64(ctx, 144) in

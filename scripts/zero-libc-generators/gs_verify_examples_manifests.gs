@@ -56,9 +56,7 @@ fn w22_gs_verify_examples_manifests_69f776_do_check_elf(b:int, path:int) -> int 
      let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
      let _cl = sys_close(fd + (got & 0)) in
      let h0 = (got >= 64 && _cl == 0 &&
-               buf_byte(b, 4352) == 127 && buf_byte(b, 4353) == 69 &&
-               buf_byte(b, 4354) == 76 && buf_byte(b, 4355) == 70 &&
-               buf_byte(b, 4356) == 2 && buf_byte(b, 4357) == 1 &&
+               (buf_u64(b, 4352) & 281474976710655) == 1109280966015 &&
                rd_u16_le(b, 4352 + 18) == 62) ? 1 : 0 in
      h0 == 0 ? 0 :
      let phoff = rd_u64_le(b, 4352 + 32) in
@@ -419,8 +417,7 @@ effect(mmap)
 fn valid_doc_dir_name(b:int) -> int =
   let n = bslice_cstr_len(b + 11792, 65536) in
   n == 0 ? 0 :
-  (n == 5 && buf_byte(b, 11792) == 105 && buf_byte(b, 11793) == 110 &&
-   buf_byte(b, 11794) == 100 && buf_byte(b, 11795) == 101 && buf_byte(b, 11796) == 120) ? 0 :
+  (n == 5 && (buf_u64(b, 11792) & 1099511627775) == 517097156201) ? 0 :
   (n == 9 && buf_u64(b, 11792) == 8243105097092919920 &&
    buf_byte(b, 11800) == 115) ? 0 :
   iterate(doc_name_chars_step, n, 1, b);
