@@ -60,15 +60,12 @@ fn gv_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
 /// Encodes a GST1 telemetry frame header and payload.
 effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:int, p50:int, p95:int, p99:int) -> int =
   let off = (slot & 7) * 48 in
-  let m0 = buf_set_byte(b, off, 71) in
-  let m1 = buf_set_byte(b, off + 1, 83) in
-  let m2 = buf_set_byte(b, off + 2, 84) in
-  let m3 = buf_set_byte(b, off + 3, 49) in
-  let w0 = gv_wr_u16_be(b, off + 4, 1) + gv_wr_u16_be(b, off + 6, flags) in
+  let m0 = buf_set_u64(b, off, 1100339237703) & 0 in
+  let w0 = gv_wr_u16_be(b, off + 6, flags) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, 28) + gsd_c_put_u32_be(b, off + 16, rej) in
   let w2 = gv_wr_u16_be(b, off + 20, qd) + gv_wr_u16_be(b, off + 22, 30) in
   let w3 = gv_wr_u64_be(b, off + 24, p50) + gv_wr_u64_be(b, off + 32, p95) + gv_wr_u64_be(b, off + 40, p99) in
-  off + (m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
+  off + m0 + (w0 + w1 + w2 + w3) * 0;
 
 // SLA thresholds: p95 <= 25000 ns, p99 <= 50000 ns, qd < 48, rej <= 5, fd_hygiene == 1
 /// Evaluates current SLA metrics against latency and error thresholds.
@@ -96,15 +93,12 @@ effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:
   let seq = gsd_c_get_u32_be(b, 1048) + 1 in
   let zseq = gsd_c_put_u32_be(b, 1048, seq) in
   let off = 512 + ((seq - 1) & 7) * 32 in
-  let m0 = buf_set_byte(b, off, 71) in
-  let m1 = buf_set_byte(b, off + 1, 83) in
-  let m2 = buf_set_byte(b, off + 2, 82) in
-  let m3 = buf_set_byte(b, off + 3, 49) in
-  let w0 = gv_wr_u16_be(b, off + 4, 1) + gv_wr_u16_be(b, off + 6, ev_type) in
+  let m0 = buf_set_u64(b, off, 1100339106631) & 0 in
+  let w0 = gv_wr_u16_be(b, off + 6, ev_type) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, tlm_seq) + gsd_c_put_u32_be(b, off + 16, mask) in
   let w2 = gv_wr_u16_be(b, off + 20, prev_m) + gv_wr_u16_be(b, off + 22, new_m) in
   let w3 = gsd_c_put_u32_be(b, off + 24, fs) + gsd_c_put_u32_be(b, off + 28, hs) in
-  off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
+  off + m0 + (zseq + w0 + w1 + w2 + w3) * 0;
 
 /// Validates the magic marker of the SLA event ring buffer.
 effect(mmap) fn gv_verify_ring_magic(b:int, slot:int) -> int =

@@ -19,11 +19,7 @@ effect(mmap) fn gr_rd_u16_be(b:int, off:int) -> int = ((buf_byte(b, off) & 255) 
 
 /// Writes a 32-bit integer v in little-endian byte order to buffer b at offset off.
 effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  z3 != 999999999 ? 0 : 0;
+  buf_set_u64(b, off, v & 4294967295) & 0;
 
 
 /// Writes a 64-bit integer v in little-endian byte order to buffer b at offset off.
@@ -216,14 +212,9 @@ effect(mmap) fn gr_magic_ok(b:int, off:int) -> int =
 
 /// Encodes an RPC frame header (magic, op, lane, plen) into buffer b at offset off.
 effect(mmap) fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
-  let z0 = buf_set_byte(b, off, 71) in
-  let z1 = buf_set_byte(b, off + 1, 83) in
-  let z2 = buf_set_byte(b, off + 2, 68) in
-  let z3 = buf_set_byte(b, off + 3, 49) in
-  let z4 = buf_set_byte(b, off + 4, op & 255) in
-  let z5 = buf_set_byte(b, off + 5, lane & 255) in
+  let z0 = buf_set_u64(b, off, 826561351 | ((op & 255) << 32) | ((lane & 255) << 40)) & 0 in
   let z6 = gr_wr_u16_be(b, off + 6, plen) in
-  8 + plen + (z0 + z1 + z2 + z3 + z4 + z5 + z6) * 0;
+  8 + plen + z0 + z6 * 0;
 
 /// Dispatches a decoded RPC request from rx_off and writes its response to tx_off.
 effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
@@ -472,20 +463,16 @@ effect(mmap) fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -
   let vok = buf_u64(b, 2752) in
   let fdh = (qd == 0 && eofs == vok) ? 1 : 0 in
   let flags = (fdh & 1) | ((mode == 1 ? 1 : 0) << 1) in
-  let m0 = buf_set_byte(b, off, 71) in
-  let m1 = buf_set_byte(b, off + 1, 83) in
-  let m2 = buf_set_byte(b, off + 2, 84) in
-  let m3 = buf_set_byte(b, off + 3, 49) in
-  let w0 = gr_wr_u16_be(b, off + 4, 1) + gr_wr_u16_be(b, off + 6, flags) in
+  let m0 = buf_set_u64(b, off, 1100339237703) & 0 in
+  let w0 = gr_wr_u16_be(b, off + 6, flags) in
   let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, ok_rpc) + gsd_c_put_u32_be(b, off + 16, bad_rpc) in
   let w2 = gr_wr_u16_be(b, off + 20, qd) + gr_wr_u16_be(b, off + 22, pk) in
   let w3 = gr_wr_u64_be(b, off + 24, p50) + gr_wr_u64_be(b, off + 32, p95) + gr_wr_u64_be(b, off + 40, p99) in
-  off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
+  off + m0 + (zseq + w0 + w1 + w2 + w3) * 0;
 
 /// Validates the encoded telemetry frame magic and integrity in buffer b at off.
 effect(mmap) fn gr_tlm_verify_frame(b:int, off:int) -> int =
-  let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
-             (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
+  let mok = ((buf_u64(b, off) & 4294967295) == 827609927) ? 1 : 0 in
   let ver = gr_rd_u16_be(b, off + 4) in
   let flags = gr_rd_u16_be(b, off + 6) in
   let seq = gsd_c_get_u32_be(b, off + 8) in
