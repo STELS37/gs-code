@@ -47,21 +47,21 @@ effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn ar_w_dotpath(d:int) -> int = (ar_sb(d,0,46) + ar_sb(d,1,112) + ar_sb(d,2,97) + ar_sb(d,3,116) + ar_sb(d,4,104) + ar_sb(d,5,0)) & 0;
 
 effect(mmap) fn ar_w_ep(d:int) -> int =
-  let c0 = ar_sb(d,0,47) + ar_sb(d,1,112) + ar_sb(d,2,114) + ar_sb(d,3,111) + ar_sb(d,4,99) + ar_sb(d,5,47) + ar_sb(d,6,115) + ar_sb(d,7,101) in
-  let c1 = ar_sb(d,8,108) + ar_sb(d,9,102) + ar_sb(d,10,47) + ar_sb(d,11,101) + ar_sb(d,12,110) + ar_sb(d,13,118) + ar_sb(d,14,105) + ar_sb(d,15,114) in
+  let c0 = buf_set_u64(d, 0, 7310238724270485551) in
+  let c1 = buf_set_u64(d, 8, 8244250809394488940) in
   let c2 = ar_sb(d,16,111) + ar_sb(d,17,110) + ar_sb(d,18,0) in
   (c0 + c1 + c2) & 0;
 
 effect(mmap) fn ar_w_node(d:int) -> int =
-  let c0 = ar_sb(d,0,46) + ar_sb(d,1,47) + ar_sb(d,2,101) + ar_sb(d,3,120) + ar_sb(d,4,116) + ar_sb(d,5,101) + ar_sb(d,6,114) + ar_sb(d,7,110) in
-  let c1 = ar_sb(d,8,97) + ar_sb(d,9,108) + ar_sb(d,10,115) + ar_sb(d,11,47) + ar_sb(d,12,110) + ar_sb(d,13,111) + ar_sb(d,14,100) + ar_sb(d,15,101) in
-  let c2 = ar_sb(d,16,50) + ar_sb(d,17,52) + ar_sb(d,18,47) + ar_sb(d,19,98) + ar_sb(d,20,105) + ar_sb(d,21,110) + ar_sb(d,22,47) + ar_sb(d,23,110) in
+  let c0 = buf_set_u64(d, 0, 7958535042427596590) in
+  let c1 = buf_set_u64(d, 8, 7306087014534966369) in
+  let c2 = buf_set_u64(d, 16, 7939686066975355954) in
   let c3 = ar_sb(d,24,111) + ar_sb(d,25,100) + ar_sb(d,26,101) + ar_sb(d,27,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 effect(mmap) fn ar_w_script(d:int) -> int =
-  let c0 = ar_sb(d,0,46) + ar_sb(d,1,47) + ar_sb(d,2,98) + ar_sb(d,3,105) + ar_sb(d,4,110) + ar_sb(d,5,47) + ar_sb(d,6,82) + ar_sb(d,7,117) in
-  let c1 = ar_sb(d,8,110) + ar_sb(d,9,110) + ar_sb(d,10,101) + ar_sb(d,11,114) + ar_sb(d,12,83) + ar_sb(d,13,101) + ar_sb(d,14,114) + ar_sb(d,15,118) in
+  let c0 = buf_set_u64(d, 0, 8453871601788792622) in
+  let c1 = buf_set_u64(d, 8, 8534995652896452206) in
   let c2 = ar_sb(d,16,105) + ar_sb(d,17,99) + ar_sb(d,18,101) + ar_sb(d,19,46) + ar_sb(d,20,106) + ar_sb(d,21,115) + ar_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
