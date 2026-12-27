@@ -735,42 +735,42 @@ fn tf_done(s:ints,own:bool,is5:bool,f:int) -> ints
 /// Computes updated state for typed-record projection mark arg.
 fn tp_mark_arg(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let x=tf_n(g,id,6+j) in
-  ints_get(s, 5, 0)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,tp_b1(s)+(x-lo),1);
+= let x=ints_get(g,9+26*(id-1)+(6+j),0) in
+  ints_get(s, 5, 0)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,(ints_len(s)==4194304?1080000:914048)+(x-lo),1);
 /// Updates state for typed-record projection mark set.
 fn tp_mark_set(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= ints_set(s,tp_b1(s)+(tf_n(g,id,6+j)-lo),1);
+= ints_set(s,(ints_len(s)==4194304?1080000:914048)+(ints_get(g,9+26*(id-1)+(6+j),0)-lo),1);
 
 
 /// Computes updated state for typed-record projection mark d.
 fn tp_mark_d(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= ints_get(s, 5, 0)!=1 || (ints_get(s, tp_b1(s)+(id-lo), 0)!=1 && k!=67 && k!=150 && k!=151 && (k!=3 || ints_get(s, 911999, 0)!=0)) ? s :
-  tf_n(g,id,1)==3 ? ints_set(s,5,0) :
-  k==3 ? (let __lv1076_0=tf_find_fn(s,g,tf_n(g,id,4)) in
-  __lv1076_0<1 || __lv1076_0>=ints_get(s, 3, 0) || tf_f(g,__lv1076_0,3)==3 || tf_f(g,__lv1076_0,3)!=tf_n(g,id,1) || arity!=tf_f(g,__lv1076_0,2) || arity<1 || arity>20 || tf_np(g,__lv1076_0)<1 || tf_np(g,__lv1076_0)>24 ?
-    ints_set(s,5,0) : ints_set(iterate(tp_mark_arg,arity,s,g,id,lo),tp_b1(s)+(id-lo),1)) :
-  k==4 ? (let __lv1076_4=tf_find_fn(s,g,tf_n(g,id,4)) in
-  __lv1076_4<1 || __lv1076_4>=ints_get(s, 3, 0) || tf_f(g,__lv1076_4,3)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,0)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,1)!=1 || tf_n(g,tf_n(g,id,6),1)!=1 || tf_n(g,tf_n(g,id,7),1)!=tf_n(g,id,1) || arity<2 || arity>8 || tf_f(g,__lv1076_4,2)!=arity || tf_np(g,__lv1076_4)<1 || tf_np(g,__lv1076_4)>24 ?
+= ints_get(s, 5, 0)!=1 || (ints_get(s, (ints_len(s)==4194304?1080000:914048)+(id-lo), 0)!=1 && k!=67 && k!=150 && k!=151 && (k!=3 || ints_get(s, 911999, 0)!=0)) ? s :
+  ints_get(g,9+26*(id-1)+(1),0)==3 ? ints_set(s,5,0) :
+  k==3 ? (let __lv1076_0=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)) in
+  __lv1076_0<1 || __lv1076_0>=ints_get(s, 3, 0) || tf_f(g,__lv1076_0,3)==3 || tf_f(g,__lv1076_0,3)!=ints_get(g,9+26*(id-1)+(1),0) || arity!=tf_f(g,__lv1076_0,2) || arity<1 || arity>20 || tf_np(g,__lv1076_0)<1 || tf_np(g,__lv1076_0)>24 ?
+    ints_set(s,5,0) : ints_set(iterate(tp_mark_arg,arity,s,g,id,lo),(ints_len(s)==4194304?1080000:914048)+(id-lo),1)) :
+  k==4 ? (let __lv1076_4=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)) in
+  __lv1076_4<1 || __lv1076_4>=ints_get(s, 3, 0) || tf_f(g,__lv1076_4,3)!=ints_get(g,9+26*(id-1)+(1),0) || tf_qt(g,__lv1076_4,0)!=ints_get(g,9+26*(id-1)+(1),0) || tf_qt(g,__lv1076_4,1)!=1 || tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1)!=1 || tf_n(g,ints_get(g,9+26*(id-1)+(7),0),1)!=ints_get(g,9+26*(id-1)+(1),0) || arity<2 || arity>8 || tf_f(g,__lv1076_4,2)!=arity || tf_np(g,__lv1076_4)<1 || tf_np(g,__lv1076_4)>24 ?
     ints_set(s,5,0) : iterate(tp_mark_arg,arity,s,g,id,lo)) :
-  (let a__97053=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8) in
+  (let a__97053=ints_get(g,9+26*(id-1)+(6),0),b=ints_get(g,9+26*(id-1)+(7),0),c=ints_get(g,9+26*(id-1)+(8),0) in
   !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=38 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=160 || k==173 || k==174 || k==175) ||
-  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((k==59||k==70||k==74||k==87||k==92||k==104||k==113||k==120||k==121||k==129||k==142||k==143||k==144||k==146||k==147||k==148||k==175) && (tf_n(g,id,9)<lo || tf_n(g,id,9)>=id)) || ((k==70||k==87||k==104||k==142||k==144) && (tf_n(g,id,10)<lo || tf_n(g,id,10)>=id)) ?
+  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((k==59||k==70||k==74||k==87||k==92||k==104||k==113||k==120||k==121||k==129||k==142||k==143||k==144||k==146||k==147||k==148||k==175) && (ints_get(g,9+26*(id-1)+(9),0)<lo || ints_get(g,9+26*(id-1)+(9),0)>=id)) || ((k==70||k==87||k==104||k==142||k==144) && (ints_get(g,9+26*(id-1)+(10),0)<lo || ints_get(g,9+26*(id-1)+(10),0)>=id)) ?
     ints_set(s,5,0) :
-  ((k==67||k==150||k==151) ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),tp_b1(s)+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104||k==142||k==144?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129||k==143||k==146||k==147||k==148||k==175?4:(arity<3?arity:3)),s,g,id,lo)));
+  ((k==67||k==150||k==151) ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),(ints_len(s)==4194304?1080000:914048)+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104||k==142||k==144?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129||k==143||k==146||k==147||k==148||k==175?4:(arity<3?arity:3)),s,g,id,lo)));
 
 /// Computes updated state for typed-record projection mark.
 fn tp_mark(s:ints,i:int,g:ints,n:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let id=n-i in
-  tp_mark_d(s,g,id,ints_get(s, 6, 0),tf_n(g,id,5),tf_n(g,id,0));
+  tp_mark_d(s,g,id,ints_get(s, 6, 0),ints_get(g,9+26*(id-1)+(5),0),ints_get(g,9+26*(id-1)+(0),0));
 /// Computes updated state for typed-record projection assign.
 fn tp_assign(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
-= ints_get(s, tp_b1(s)+i, 0)!=1 ? s :
-  let c=ints_get(s, 7, 0),lo=ints_get(s, 6, 0),nd=lo+i,step=tf_n(g,nd,0)==4?18:(tf_n(g,nd,1)==5?2:1) in
-  ints_set(ints_set(s, tp_b0(s)+i, c), 7, c+step);
+= ints_get(s, (ints_len(s)==4194304?1080000:914048)+i, 0)!=1 ? s :
+  let c=ints_get(s, 7, 0),lo=ints_get(s, 6, 0),nd=lo+i,step=ints_get(g,9+26*(nd-1)+(0),0)==4?18:(ints_get(g,9+26*(nd-1)+(1),0)==5?2:1) in
+  ints_set(ints_set(s, (ints_len(s)==4194304?1070000:912000)+i, c), 7, c+step);
 /// Computes updated state for typed-record projection cond arm.
 fn tp_cond_arm(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)==ints_len(s) = ty5 ? tf_ld2(s,v) : tf_t1(s,32,v);
 /// Computes updated state for typed-record projection boolean arm.
@@ -779,24 +779,24 @@ fn tp_bool_arm(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)==i
 /// Computes updated state for typed-record projection push arg.
 fn tp_push_arg(s:ints,j:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let lo=ints_get(s, 6, 0),x=tf_n(g,id,6+j) in
-  let slot=np+ints_get(s, tp_b0(s)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+= let lo=ints_get(s, 6, 0),x=ints_get(g,9+26*(id-1)+(6+j),0) in
+  let slot=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
 
 
 /// Computes updated state for typed-record projection iter push capacity.
 fn tp_iter_push_cap(s:ints,i:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let lo=ints_get(s, 6, 0),x=tf_n(g,id,8+i) in
-  let slot=np+ints_get(s, tp_b0(s)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+= let lo=ints_get(s, 6, 0),x=ints_get(g,9+26*(id-1)+(8+i),0) in
+  let slot=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
 /// Computes updated state for typed-record projection opcode continue.
 fn tp_op_go(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= k==5 ? (let __ia1078_4=tf_n(g,id,1)==5 in let __lv1078_0=ints_get(s, 4, 0)+1,__lv1078_1=__lv1078_0+1 in
+= k==5 ? (let __ia1078_4=ints_get(g,9+26*(id-1)+(1),0)==5 in let __lv1078_0=ints_get(s, 4, 0)+1,__lv1078_1=__lv1078_0+1 in
   tf_label_now(tp_cond_arm(tf_label_now(tf_tok(tp_cond_arm(tf_tok(tf_t1(ints_set(s,4,__lv1078_1),32,a),4,0,0,__lv1078_0),b,__ia1078_4),5,0,0,__lv1078_1),__lv1078_0),c,__ia1078_4),__lv1078_1)) :
   k>=19&&k<=20 ? (let l__97040=ints_get(s, 4, 0)+1,z=l__97040+1 in
   tf_label_now(tp_bool_arm(tf_label_now(tf_tok(tp_bool_arm(tf_tok(tf_t1(ints_set(s,4,z),32,a),4,0,0,l__97040),b,k==19,1),5,0,0,z),l__97040),b,k!=19,0),z)) :
   k==21 ? tf_t0(tf_t1(s,32,a),69) :
-  k==28 || (k>=13&&k<=14 && tf_n(g,tf_n(g,id,6),1)==5) ? (let __i165_0=tf_tk4(s,32,a,32,a+1,32,b,32,b+1) in k==28 ? tf_t0(__i165_0,28) : tf_t1(__i165_0,29,k==14?1:0)) :
+  k==28 || (k>=13&&k<=14 && tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1)==5) ? (let __i165_0=tf_tk4(s,32,a,32,a+1,32,b,32,b+1) in k==28 ? tf_t0(__i165_0,28) : tf_t1(__i165_0,29,k==14?1:0)) :
   k==29 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),24) :
   (k==44 ? tf_t0(tf_ld2(s,a),25) :
   k==36 ? tf_t1(s,32,a) :
@@ -807,7 +807,7 @@ ensures ints_len(result)==ints_len(s)
   k==56 ? tf_t0(tf_t1(s,32,a),311) :
   k==57 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),312) :
   k==58 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),313) :
-  k==59 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),314) :
+  k==59 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),314) :
   k==60 ? tf_t0(tf_t1(s,32,a),315) :
   k==61 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),316) :
   k==62 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),317) :
@@ -818,11 +818,11 @@ ensures ints_len(result)==ints_len(s)
   k==67 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),323) :
   k==68 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),324) :
   k==69 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),325) :
-  k==70 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),326) :
+  k==70 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),326) :
  k==71 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),327) :
  k==72 ? tf_t0(s,328) :
  k==73 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),329) :
- k==74 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),330) :
+ k==74 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),330) :
  k==75 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),331) :
  k==76 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),332) :
  k==77 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),333) :
@@ -835,24 +835,24 @@ k==83 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),339) :
 k==84 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),340) :
 k==85 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),341) :
 k==86 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),342) :
-k==87 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),343) :
+k==87 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),343) :
 k==88 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),344) :
 k==89 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),345) :
 k==90 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),346) :
 k==91 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),347) :
-k==92 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),348) :
+k==92 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),348) :
 k==93 ? tf_t0(s,349) :
 k==94 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),350) :
 k==95 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),351) :
 k==96 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),352) :
 k==97 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),353) :
-k==98 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),354) :
+k==98 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),354) :
 k==99 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),355) :
 k==100 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),356) :
 k==101 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),357) :
 k==102 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),358) :
 k==103 ? tf_t0(s,359) :
-k==104 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),360) :
+k==104 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),360) :
 k==105 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),361) :
 k==106 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),362) :
 k==107 ? tf_t0(s,363) :
@@ -861,15 +861,15 @@ k==109 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),365) :
 k==110 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),366) :
 k==111 ? tf_t0(s,367) :
 k==112 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),368) :
-k==113 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),369) :
+k==113 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),369) :
 k==114 ? tf_t0(tf_t1(s,32,a),370) :
 k==115 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),371) :
 k==116 ? tf_t0(tf_t1(s,32,a),372) :
 k==117 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),373) :
 k==118 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),374) :
 k==119 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),375) :
-k==120 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),376) :
-k==121 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),377) :
+k==120 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),376) :
+k==121 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),377) :
 k==122 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),378) :
 k==123 ? tf_t0(tf_t1(s,32,a),379) :
 k==124 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),380) :
@@ -877,7 +877,7 @@ k==125 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),381) :
 k==126 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),382) :
 k==127 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),383) :
 k==128 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),384) :
-k==129 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),385) :
+k==129 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),385) :
 k==130 ? tf_t0(tf_t1(s,32,a),386) :
 k==131 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),387) :
 k==132 ? tf_t0(tf_t1(s,32,a),388) :
@@ -890,13 +890,13 @@ k==138 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),394) :
 k==139 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),395) :
 k==140 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),396) :
 k==141 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),397) :
-k==142 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),398) :
-k==143 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),399) :
-k==144 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),400) :
+k==142 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),398) :
+k==143 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),399) :
+k==144 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),400) :
 k==145 ? tf_t0(tf_t1(s,32,a),401) :
-k==146 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),402) :
-k==147 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),403) :
-k==148 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),404) :
+k==146 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),402) :
+k==147 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),403) :
+k==148 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),404) :
 k==149 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),405) :
 k==150 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),406) :
 k==151 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),407) :
@@ -908,104 +908,104 @@ k==156 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),412) :
 k==157 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),413) :
 k==173 ? tf_t0(tf_t1(s,32,a),414) :
 k==174 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),415) :
-k==175 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_b0(s)+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),416) :
+k==175 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),416) :
   k==159 ? (let lb=ints_get(s,980991,0),rs=ints_get(s,980992,0) in lb<=0 ? ints_set(s,0,0) : tf_tok(tf_t1(tf_t1(s,32,a),33,rs),12,0,0,lb)) :
   k==160 ? (let lc=ints_get(s,980990,0) in lc<=0 ? ints_set(s,0,0) : tf_tok(s,12,0,0,lc)) :
-  k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
-  k==38 ? (tf_n(g,id,1)==5 ? tf_ld2(s,b) : tf_t1(s,32,b)) :
+  k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?ints_get(g,9+26*(id-1)+(3),0):c) :
+  k==38 ? (ints_get(g,9+26*(id-1)+(1),0)==5 ? tf_ld2(s,b) : tf_t1(s,32,b)) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
-  k==3 ? (let __lv1079_0=tf_find_fn(s,g,tf_n(g,id,4)),__lv1079_1=tf_n(g,id,5),
+  k==3 ? (let __lv1079_0=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)),__lv1079_1=ints_get(g,9+26*(id-1)+(5),0),
       __lv1079_2=iterate(tp_push_arg,__lv1079_1,s,g,id,np) in
   (let __lv1079_3=tf_tok(__lv1079_2,303,tf_np(g,__lv1079_0),320+ints_get(s, 3, 0),__lv1079_0) in tf_f(g,__lv1079_0,3)==5 ? tf_t0(__lv1079_3,22) : __lv1079_3)) :
-  k==4 ? (let fnm=ints_get(s, 3, 0),f4=tf_find_fn(s,g,tf_n(g,id,4)),cnt4=tf_n(g,id,5)-2,f5=tf_f(g,f4,3)==5,
-      kb=np+ints_get(s, tp_b0(s)+(id-ints_get(s, 6, 0)), 0)+2,q4=kb+1,acc4=kb+14,l4=ints_get(s, 4, 0)+1,z4=l4+1,tr4=320+fnm in
+  k==4 ? (let fnm=ints_get(s, 3, 0),f4=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)),cnt4=ints_get(g,9+26*(id-1)+(5),0)-2,f5=tf_f(g,f4,3)==5,
+      kb=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(id-ints_get(s, 6, 0)), 0)+2,q4=kb+1,acc4=kb+14,l4=ints_get(s, 4, 0)+1,z4=l4+1,tr4=320+fnm in
   tf_iter_tail2(tf_label_now(tf_t1(tf_t0(tf_count_gate(tf_t1(tf_t1(tf_iter_save(tp_cond_arm(iterate(tf_spill_capture,cnt4,iterate(tp_iter_push_cap,cnt4,ints_set(s,4,z4),g,id,np),g,id,cnt4,kb),b,f5),false,f5,acc4),32,a),33,kb),kb,tr4),66),33,q4),l4),g,f4,id,fnm,cnt4,tf_np(g,f4),false,f5,kb,q4,acc4,l4,z4,tr4)) :
   let op__98043=(k>=9 && k<=11 ? k+115 :
-   k>=13 && k<=14 ? k+((tf_n(g,tf_n(g,id,6),1))==2?57:68) : k==15 ? 83 :
+   k>=13 && k<=14 ? k+((tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1))==2?57:68) : k==15 ? 83 :
    k==16 ? 87 : k==17 ? 85 : k==18 ? 89 : k>=22 && k<=24 ? (k==22 ? 130 : k+110) : k>=32 && k<=34 ? k+95 : k>=48 && k<=52 ? k+87 : 0) in op__98043==0 ? ints_set(s, 0, 0) :
   tf_t0(tf_t1(tf_t1(s,32,a),32,b),op__98043));
 
 /// Computes updated state for typed-record projection opcode.
 fn tp_op(s:ints,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let lo=ints_get(s, 6, 0),k=tf_n(g,id,0) in
+= let lo=ints_get(s, 6, 0),k=ints_get(g,9+26*(id-1)+(0),0) in
   k==2 ? tf_lit(s,g,id) : k==1 ? tf_var(s,g,id) :
-  tp_op_go(s,g,id,np,k,np+ints_get(s, tp_b0(s)+(tf_n(g,id,6)-lo), 0),np+ints_get(s, tp_b0(s)+(tf_n(g,id,7)-lo), 0),np+ints_get(s, tp_b0(s)+(tf_n(g,id,8)-lo), 0));
+  tp_op_go(s,g,id,np,k,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(6),0)-lo), 0),np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(7),0)-lo), 0),np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(8),0)-lo), 0));
 
 /// Computes updated state for typed-record projection row st.
 fn tp_row_st(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)==ints_len(v) = ty==5 ? tf_st2(v,slot) : tf_t1(v,33,slot);
 /// Computes updated state for typed-record projection row.
 fn tp_row(s:ints,i:int,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= ints_get(s, 0, 0)!=1 || ints_get(s, tp_b1(s)+i, 0)!=1 ? s :
-  let id=lo+i,slot=np+ints_get(s, tp_b0(s)+i, 0) in
-  tp_row_st(tp_op(s,g,id,np),tf_n(g,id,1),slot);
+= ints_get(s, 0, 0)!=1 || ints_get(s, (ints_len(s)==4194304?1080000:914048)+i, 0)!=1 ? s :
+  let id=lo+i,slot=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+i, 0) in
+  tp_row_st(tp_op(s,g,id,np),ints_get(g,9+26*(id-1)+(1),0),slot);
 /// Computes typed-record projection is br.
 fn tp_is_br(k:int) -> int = (k==5 || k==19 || k==20 || k==158) ? 1 : 0;
 /// Computes typed-record projection has br set.
-fn tp_has_br_s(a:int,i:int,g:ints,lo:int,s:ints) -> int = a==1 ? 1 : (ints_get(s, tp_b1(s)+i, 0)==1 && tp_is_br(tf_n(g,lo+i,0))==1 ? 1 : 0);
+fn tp_has_br_s(a:int,i:int,g:ints,lo:int,s:ints) -> int = a==1 ? 1 : (ints_get(s, (ints_len(s)==4194304?1080000:914048)+i, 0)==1 && tp_is_br(ints_get(g,9+26*(lo+i-1)+(0),0))==1 ? 1 : 0);
 /// Computes typed-record projection any br set.
-fn tp_any_br_s(a:int,i:int,g:ints,lo:int) -> int = a==1 ? 1 : tp_is_br(tf_n(g,lo+i,0));
+fn tp_any_br_s(a:int,i:int,g:ints,lo:int) -> int = a==1 ? 1 : tp_is_br(ints_get(g,9+26*(lo+i-1)+(0),0));
 /// Computes updated state for typed-record projection le copy.
 fn tp_le_copy(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = src==dst || src<lo || dst<lo ? s :
-  let ss=np+ints_get(s, tp_b0(s)+(src-lo), 0),sd=np+ints_get(s, tp_b0(s)+(dst-lo), 0) in
-  tf_n(g,dst,1)==5 ? tf_st2(tf_ld2(s,ss),sd) : tf_t1(tf_t1(s,32,ss),33,sd);
+  let ss=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(src-lo), 0),sd=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(dst-lo), 0) in
+  ints_get(g,9+26*(dst-1)+(1),0)==5 ? tf_st2(tf_ld2(s,ss),sd) : tf_t1(tf_t1(s,32,ss),33,sd);
 /// Computes updated state for typed-record projection ld root.
 fn tp_ld_root(s:ints,g:ints,root:int,slot:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= tf_n(g,root,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+= ints_get(g,9+26*(root-1)+(1),0)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
 /// Computes typed-record projection sh lca step.
 fn tp_sh_lca_step(a:int,i:int,s:ints) -> int =
-  let pk=tp_pk(s),b1=(a/pk)-1,b2=(a%pk)-1 in
+  let pk=(ints_len(s)==4194304?32768:4096),b1=(a/pk)-1,b2=(a%pk)-1 in
   b1==b2 || b1==-1 || b2==-1 ? a :
-  b1<b2 ? (ints_get(s, tp_b2(s)+((b1/2)-1), 0)+1)*pk+(b2+1) :
-  (b1+1)*pk+(ints_get(s, tp_b2(s)+((b2/2)-1), 0)+1);
+  b1<b2 ? (ints_get(s, (ints_len(s)==4194304?1090000:916096)+((b1/2)-1), 0)+1)*pk+(b2+1) :
+  (b1+1)*pk+(ints_get(s, (ints_len(s)==4194304?1090000:916096)+((b2/2)-1), 0)+1);
 /// Returns whether typed-record projection sh lca done.
 fn tp_sh_lca_done(s:ints,res:int) -> bool =
-  let pk=tp_pk(s),r1=(res/pk)-1,r2=(res%pk)-1 in r1==r2 || r1==-1 || r2==-1;
+  let pk=(ints_len(s)==4194304?32768:4096),r1=(res/pk)-1,r2=(res%pk)-1 in r1==r2 || r1==-1 || r2==-1;
 /// Runs iteration for typed-record projection sh lca more.
 fn tp_sh_lca_more(s:ints,res:int) -> int =
   tp_sh_lca_done(s,res) ? res : iterate(tp_sh_lca_step,224,res,s);
 /// Runs iteration for typed-record projection sh lca.
 fn tp_sh_lca(s:ints,b1:int,b2:int) -> int =
   b1==0 ? b2 : b2==0 ? b1 : b1==b2 ? b1 : b1==-1 || b2==-1 ? -1 :
-  let pk=tp_pk(s),res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,32,(b1+1)*pk+(b2+1),s)) in
+  let pk=(ints_len(s)==4194304?32768:4096),res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,32,(b1+1)*pk+(b2+1),s)) in
   let r1=(res/pk)-1,r2=(res%pk)-1 in
   r1==r2 ? r1 : -1;
 /// Computes updated state for typed-record projection sh merge.
 fn tp_sh_merge(s:ints,x:int,lo:int,id:int,blk:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= x<lo || x>=id || ints_get(s, tp_b1(s)+(x-lo), 0)!=1 ? s :
-  let xi=x-lo,old=ints_get(s, tp_b2(s)+xi, 0) in
-  old==blk ? s : ints_set(s,tp_b2(s)+xi,tp_sh_lca(s,old,blk));
+= x<lo || x>=id || ints_get(s, (ints_len(s)==4194304?1080000:914048)+(x-lo), 0)!=1 ? s :
+  let xi=x-lo,old=ints_get(s, (ints_len(s)==4194304?1090000:916096)+xi, 0) in
+  old==blk ? s : ints_set(s,(ints_len(s)==4194304?1090000:916096)+xi,tp_sh_lca(s,old,blk));
 /// Computes updated state for typed-record projection sh merge j.
 fn tp_sh_merge_j(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= tp_sh_merge(s,tf_n(g,id,6+j),lo,id,blk);
+= tp_sh_merge(s,ints_get(g,9+26*(id-1)+(6+j),0),lo,id,blk);
 /// Computes updated state for typed-record projection sh dom one.
 fn tp_sh_dom_one(s:ints,i:int,g:ints,lo:int,root:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let idx=(root-lo)-i,id=lo+idx,d=ints_get(s, tp_b2(s)+idx, 0) in
-  ints_get(s, tp_b1(s)+idx, 0)!=1 || (d==0 && tf_n(g,id,0)!=67 && tf_n(g,id,0)!=148 && tf_n(g,id,0)!=150 && tf_n(g,id,0)!=151 && (tf_n(g,id,0)!=3 || ints_get(s, 911999, 0)!=0)) ? s :
-  let k=tf_n(g,id,0),ar=tf_n(g,id,5),base=2*(idx+1),dd=(d==0 ? -1 : d) in
-  tp_is_br(k)==1 ? (k==158 ? tp_sh_merge(s,tf_n(g,id,6),lo,id,base) : tp_sh_merge(tp_sh_merge(k==5 ? tp_sh_merge(s,tf_n(g,id,8),lo,id,base+1) : s,tf_n(g,id,7),lo,id,k==20?base+1:base),tf_n(g,id,6),lo,id,dd)) :
-  iterate(tp_sh_merge_j,k==3||k==4||k==59||k==70||k==74||k==87||k==92||k==104||k==142||k==143||k==144||k==146||k==147||k==148||k==175?ar:(ar<3?ar:3),(k==67||k==148||k==150||k==151||(k==3&&ints_get(s,911999,0)==0))&&d==0?ints_set(s,tp_b2(s)+idx,-1):s,g,id,lo,dd);
+= let idx=(root-lo)-i,id=lo+idx,d=ints_get(s, (ints_len(s)==4194304?1090000:916096)+idx, 0) in
+  ints_get(s, (ints_len(s)==4194304?1080000:914048)+idx, 0)!=1 || (d==0 && ints_get(g,9+26*(id-1)+(0),0)!=67 && ints_get(g,9+26*(id-1)+(0),0)!=148 && ints_get(g,9+26*(id-1)+(0),0)!=150 && ints_get(g,9+26*(id-1)+(0),0)!=151 && (ints_get(g,9+26*(id-1)+(0),0)!=3 || ints_get(s, 911999, 0)!=0)) ? s :
+  let k=ints_get(g,9+26*(id-1)+(0),0),ar=ints_get(g,9+26*(id-1)+(5),0),base=2*(idx+1),dd=(d==0 ? -1 : d) in
+  tp_is_br(k)==1 ? (k==158 ? tp_sh_merge(s,ints_get(g,9+26*(id-1)+(6),0),lo,id,base) : tp_sh_merge(tp_sh_merge(k==5 ? tp_sh_merge(s,ints_get(g,9+26*(id-1)+(8),0),lo,id,base+1) : s,ints_get(g,9+26*(id-1)+(7),0),lo,id,k==20?base+1:base),ints_get(g,9+26*(id-1)+(6),0),lo,id,dd)) :
+  iterate(tp_sh_merge_j,k==3||k==4||k==59||k==70||k==74||k==87||k==92||k==104||k==142||k==143||k==144||k==146||k==147||k==148||k==175?ar:(ar<3?ar:3),(k==67||k==148||k==150||k==151||(k==3&&ints_get(s,911999,0)==0))&&d==0?ints_set(s,(ints_len(s)==4194304?1090000:916096)+idx,-1):s,g,id,lo,dd);
 /// Computes updated state for typed-record projection sh link one.
 fn tp_sh_link_one(s:ints,i:int,span:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let idx=(span-1)-i,d=ints_get(s, tp_b2(s)+idx, 0) in
-  ints_get(s, tp_b1(s)+idx, 0)!=1 || d==0 ? s :
-  d==-1 ? ints_set(ints_set(s, tp_b3(s)+idx, ints_get(s, 10, 0)), 10, idx) :
-  let slot=tp_b4(s)+(d-2) in
-  ints_set(ints_set(s, tp_b3(s)+idx, ints_get(s, slot, 0)), slot, idx);
+= let idx=(span-1)-i,d=ints_get(s, (ints_len(s)==4194304?1090000:916096)+idx, 0) in
+  ints_get(s, (ints_len(s)==4194304?1080000:914048)+idx, 0)!=1 || d==0 ? s :
+  d==-1 ? ints_set(ints_set(s, (ints_len(s)==4194304?1100000:918144)+idx, ints_get(s, 10, 0)), 10, idx) :
+  let slot=(ints_len(s)==4194304?1110000:920192)+(d-2) in
+  ints_set(ints_set(s, (ints_len(s)==4194304?1100000:918144)+idx, ints_get(s, slot, 0)), slot, idx);
 /// Computes updated state for typed-record projection sh push.
 fn tp_sh_push(s:ints,kind:int,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let sp=ints_get(s, 9, 0) in
   ints_get(s, 0, 0)!=1 || sp<0 || sp>=(ints_len(s)==4194304?4096:740) ? ints_set(s, 0, 0) :
-  ints_set(ints_set(s, tp_stk(s)+sp, 8*arg+kind), 9, sp+1);
+  ints_set(ints_set(s, (ints_len(s)==4194304?1160000:10256)+sp, 8*arg+kind), 9, sp+1);
 /// Computes updated state for typed-record projection sh push opt.
 fn tp_sh_push_opt(s:ints,idx:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -1013,11 +1013,11 @@ ensures ints_len(result)==ints_len(s)
 /// Computes updated state for typed-record projection sh br push.
 fn tp_sh_br_push(s:ints,idx:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= tp_sh_push_opt(tp_sh_push(tp_sh_push(tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s,ints_get(s, tp_b3(s)+idx, 0)),3,idx),ints_get(s, tp_b4(s)+2*idx+1, 0)),2,idx),1,idx),ints_get(s, tp_b4(s)+2*idx, 0));
+= tp_sh_push_opt(tp_sh_push(tp_sh_push(tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s,ints_get(s, (ints_len(s)==4194304?1100000:918144)+idx, 0)),3,idx),ints_get(s, (ints_len(s)==4194304?1110000:920192)+2*idx+1, 0)),2,idx),1,idx),ints_get(s, (ints_len(s)==4194304?1110000:920192)+2*idx, 0));
 /// Computes updated state for typed-record projection sh arm end.
 fn tp_sh_arm_end(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let id=lo+idx,k=tf_n(g,id,0),l=ints_get(s, tp_b2(s)+idx, 0),z=l+1,sid=np+ints_get(s, tp_b0(s)+idx, 0) in
+= let id=lo+idx,k=tf_n(g,id,0),l=ints_get(s, (ints_len(s)==4194304?1090000:916096)+idx, 0),z=l+1,sid=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+idx, 0) in
   arm==0 ?
     tf_tok(k==20 ? tf_t1(tf_t1(s,65,1),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,7),id),5,0,0,z) :
     tf_label_now(k==19 ? tf_t1(tf_t0(s,65),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,k==5?8:7),id),z);
@@ -1028,11 +1028,11 @@ ensures ints_len(result)==ints_len(s)
 /// Computes updated state for typed-record projection loop enter2.
 fn tp_loop_enter2(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let sb=tp_b5(s)+3*arg in
+= let sb=(ints_len(s)==4194304?1130000:980000)+3*arg in
   let s1=ints_set(ints_set(ints_set(s,sb,pc),sb+1,pb),sb+2,pr) in
-  let s2=ints_set(ints_set(tp_loop_set(s1,lc,lb,rs),4,lb),tp_b2(s1)+arg,lc) in
+  let s2=ints_set(ints_set(tp_loop_set(s1,lc,lb,rs),4,lb),(ints_len(s1)==4194304?1090000:916096)+arg,lc) in
   let s4=tf_label_now(tf_t1(tf_t1(s2,66,0),33,rs),lc) in
-  tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s4,ints_get(s4,tp_b3(s4)+arg,0)),4,arg),ints_get(s4,tp_b4(s4)+2*arg,0));
+  tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s4,ints_get(s4,(ints_len(s4)==4194304?1100000:918144)+arg,0)),4,arg),ints_get(s4,(ints_len(s4)==4194304?1110000:920192)+2*arg,0));
 /// Computes updated state for typed-record projection loop enter.
 fn tp_loop_enter(s:ints,arg:int,rs:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -1045,18 +1045,18 @@ ensures ints_len(result)==ints_len(s)
 /// Computes updated state for typed-record projection loop exit.
 fn tp_loop_exit(s:ints,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let lc=ints_get(s,tp_b2(s)+arg,0),sb=tp_b5(s)+3*arg in
+= let lc=ints_get(s,(ints_len(s)==4194304?1090000:916096)+arg,0),sb=(ints_len(s)==4194304?1130000:980000)+3*arg in
   tp_loop_exit2(s,lc,lc+1,ints_get(s,sb,0),ints_get(s,sb+1,0),ints_get(s,sb+2,0));
 /// Computes updated state for typed-record projection sh exec.
 fn tp_sh_exec(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= kind==0 ? (let __lv1083_0=lo+arg,__lv1083_1=tf_n(g,__lv1083_0,0),__lv1083_2=np+ints_get(s, tp_b0(s)+arg, 0) in
+= kind==0 ? (let __lv1083_0=lo+arg,__lv1083_1=ints_get(g,9+26*(__lv1083_0-1)+(0),0),__lv1083_2=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+arg, 0) in
   tp_is_br(__lv1083_1)==1 ? (__lv1083_1==158 ? tp_loop_enter(s,arg,__lv1083_2) :
-    (let __lv1083_3=lo+arg,__lv1083_4=tf_n(g,__lv1083_3,6),__lv1083_5=np+ints_get(s, tp_b0(s)+(__lv1083_4-lo), 0),__lv1083_6=ints_get(s, 4, 0)+1,__lv1083_7=__lv1083_6+1 in
-    tp_sh_br_push(tf_tok(tf_t1(ints_set(ints_set(s, 4, __lv1083_7), tp_b2(s)+arg, __lv1083_6),32,__lv1083_5),4,0,0,__lv1083_6),arg))) :
-  tp_sh_push_opt(tp_row_st(tp_op(s,g,__lv1083_0,np),tf_n(g,__lv1083_0,1),__lv1083_2),ints_get(s, tp_b3(s)+arg, 0))) :
+    (let __lv1083_3=lo+arg,__lv1083_4=ints_get(g,9+26*(__lv1083_3-1)+(6),0),__lv1083_5=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(__lv1083_4-lo), 0),__lv1083_6=ints_get(s, 4, 0)+1,__lv1083_7=__lv1083_6+1 in
+    tp_sh_br_push(tf_tok(tf_t1(ints_set(ints_set(s, 4, __lv1083_7), (ints_len(s)==4194304?1090000:916096)+arg, __lv1083_6),32,__lv1083_5),4,0,0,__lv1083_6),arg))) :
+  tp_sh_push_opt(tp_row_st(tp_op(s,g,__lv1083_0,np),ints_get(g,9+26*(__lv1083_0-1)+(1),0),__lv1083_2),ints_get(s, (ints_len(s)==4194304?1100000:918144)+arg, 0))) :
   kind==1 ? tp_sh_arm_end(s,g,lo,np,arg,0) :
-  kind==2 ? tf_label_now(s,ints_get(s, tp_b2(s)+arg, 0)) :
+  kind==2 ? tf_label_now(s,ints_get(s, (ints_len(s)==4194304?1090000:916096)+arg, 0)) :
   kind==3 ? tp_sh_arm_end(s,g,lo,np,arg,1) :
   kind==4 ? tp_loop_exit(s,arg) :
   ints_set(s, 0, 0);
@@ -1065,12 +1065,12 @@ fn tp_sh_step(s:ints,i:int,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let sp=ints_get(s, 9, 0) in
   ints_get(s, 0, 0)!=1 || sp<=0 ? s :
-  let fr=ints_get(s, tp_stk(s)+(sp-1), 0) in
+  let fr=ints_get(s, (ints_len(s)==4194304?1160000:10256)+(sp-1), 0) in
   tp_sh_exec(ints_set(s,9,sp-1),g,lo,np,fr%8,fr/8);
 /// Updates state for typed-record projection shbr end.
 fn tp_shbr_end(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
-= ints_get(s1, 9, 0)!=0 ? ints_set(s1, 0, 0) : tp_ld_root(s1,g,root,np+ints_get(s1, tp_b0(s1)+(root-lo), 0));
+= ints_get(s1, 9, 0)!=0 ? ints_set(s1, 0, 0) : tp_ld_root(s1,g,root,np+ints_get(s1, (ints_len(s1)==4194304?1070000:912000)+(root-lo), 0));
 /// Computes updated state for typed-record projection shbr more.
 fn tp_shbr_more(s:ints,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -1082,13 +1082,13 @@ ensures ints_len(result)==ints_len(s1)
 /// Updates state for typed-record projection shbr root.
 fn tp_shbr_root(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= tp_shbr_run(iterate(tp_sh_link_one,span,ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,2*span,iterate(tp_sh_dom_one,span,ints_set(iterate(tp_fill,span,s,tp_b2(s),0),tp_b2(s)+(root-lo),-1),g,lo,root),tp_b4(s),-1),10,-1),980990,0),980991,0),980992,0),span),g,root,lo,np);
+= tp_shbr_run(iterate(tp_sh_link_one,span,ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,2*span,iterate(tp_sh_dom_one,span,ints_set(iterate(tp_fill,span,s,(ints_len(s)==4194304?1090000:916096),0),(ints_len(s)==4194304?1090000:916096)+(root-lo),-1),g,lo,root),(ints_len(s)==4194304?1110000:920192),-1),10,-1),980990,0),980991,0),980992,0),span),g,root,lo,np);
 /// Computes updated state for typed-record projection root.
 fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),span=root-lo+1 in
   iterate(tp_has_br_s,span,0,g,lo,s)==1 ? tp_shbr_root(s,g,root,lo,span,np) :
-  tp_ld_root(iterate(tp_row,span,s,g,lo,np),g,root,np+ints_get(s, tp_b0(s)+(root-lo), 0));
+  tp_ld_root(iterate(tp_row,span,s,g,lo,np),g,root,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(root-lo), 0));
 /// Computes updated state for typed-record projection assign conditional.
 fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -1104,17 +1104,17 @@ ensures ints_len(result)==ints_len(s)
 /// Updates state for typed-record frontend body.
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=ints_get(s, 5, 0)==1,cnt=ints_get(s, 7, 0) in
- ((forced && !ok) || (!own && ok && np+cnt>tp_wc(s)) ? ints_set(s, 0, 0) :
- tf_done((forced || (!own && ok && np+cnt<=tp_wc(s))) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
+ ((forced && !ok) || (!own && ok && np+cnt>(ints_len(s)==4194304?8192:2048)) ? ints_set(s, 0, 0) :
+ tf_done((forced || (!own && ok && np+cnt<=(ints_len(s)==4194304?8192:2048))) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
 /// Computes updated state for typed-record frontend prep.
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :
-  let wc=tp_wc(s),lo0=root>wc ? root-(wc-1) : 1,
+  let wc=(ints_len(s)==4194304?8192:2048),lo0=root>wc ? root-(wc-1) : 1,
       pr=f>1 ? tf_f(g,f-1,1) : 0,
       lo=(pr>=lo0 && pr<root) ? pr+1 : lo0,
       span=root-lo+1 in
-  tf_body(tp_assign_if(iterate(tp_mark,span,ints_set(ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,span,s,tp_b1(s),0), 5, 1), 6, lo), 7, 0), 911999, iterate(tp_any_br_s,span,0,g,lo)), tp_b1(s)+(root-lo), 1),g,root),span,g),g,f,root,np,pub,own,forced);
+  tf_body(tp_assign_if(iterate(tp_mark,span,ints_set(ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,span,s,(ints_len(s)==4194304?1080000:914048),0), 5, 1), 6, lo), 7, 0), 911999, iterate(tp_any_br_s,span,0,g,lo)), (ints_len(s)==4194304?1080000:914048)+(root-lo), 1),g,root),span,g),g,f,root,np,pub,own,forced);
 /// Computes updated state for typed-record frontend function continue.
 fn tf_function_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
