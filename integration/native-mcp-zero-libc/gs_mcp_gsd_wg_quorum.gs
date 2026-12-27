@@ -673,13 +673,20 @@ effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, proc, exit_gr
 /// Run the end-to-end loopback quorum self-test suite using scratch buffer `mem`.
 fn wq_selftest(mem:int) -> int =
   let sa = mem + 64 in
-  let a1 = wq_fill_sa_loopback(sa, 39422) in
+  let pid = sys_getpid() in
+  let pv = (pid >= 0 ? pid : 0) % 100000 in
+  let a1 = wq_fill_sa_loopback(sa, 30000 + (pv % 20000)) in
   let p = mem + 128 in
   let b0 = buf_set_u64(p, 0, 6877954509372224559) in
   let b8 = buf_set_byte(p, 8, 119) in let b9 = buf_set_byte(p, 9, 113) in
-  let b10 = buf_set_byte(p, 10, 46) in let b11 = buf_set_byte(p, 11, 98) in
-  let b12 = buf_set_byte(p, 12, 105) in let b13 = buf_set_byte(p, 13, 110) in
-  let b14 = buf_set_byte(p, 14, 0) in
+  let b10 = buf_set_byte(p, 10, 48 + ((pv / 10000) % 10)) in
+  let b11 = buf_set_byte(p, 11, 48 + ((pv / 1000) % 10)) in
+  let b12 = buf_set_byte(p, 12, 48 + ((pv / 100) % 10)) in
+  let b13 = buf_set_byte(p, 13, 48 + ((pv / 10) % 10)) in
+  let b14 = buf_set_byte(p, 14, 48 + (pv % 10)) in
+  let b15 = buf_set_byte(p, 15, 46) in let b16 = buf_set_byte(p, 16, 98) in
+  let b17 = buf_set_byte(p, 17, 105) in let b18 = buf_set_byte(p, 18, 110) in
+  let b19 = buf_set_byte(p, 19, 0) in
   let u0 = sys_unlinkat(0 - 100, p, 0) in
   let one = mem + 4352 in
   let o0 = wq_put_u32_le(one, 0, 1) in
