@@ -33,15 +33,6 @@ fn bot_eq(b:int, p1:int, p2:int, len:int) -> int = len <= 0 ? 1 : (bslice_cmp_n(
 effect(fs_rw, mmap) fn bot_emit_dyn(fd:int, s:int) -> int =
   sys_write(fd, s, bot_cstr_len(s));
 
-/// Performs one step converting a u64 value into decimal digits in scratch memory.
-effect(fs_rw, mmap) fn bot_emit_u64_step(acc:int, i:int, b:int) -> int =
-  let v = rd_u64_le(b, 16) in
-  let pos = rd_u64_le(b, 24) in
-  v == 0 && pos > 0 ? acc :
-  let d = v % 10 in
-  let _w = buf_set_byte(b, 64 + pos, 48 + d) in
-  let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
-  acc + ((_w + _u) & 0);
 
 /// Reverses emitted decimal digits into forward order in the output buffer.
 effect(fs_rw, mmap) fn bot_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
@@ -53,7 +44,7 @@ effect(fs_rw, mmap) fn bot_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
 effect(fs_rw, mmap) fn bot_emit_u64(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
-  let _r = iterate(bot_emit_u64_step, 20 + (_u & 0), 0, b) in
+  let _r = iterate(bslice_emit_u64_rev_step, 20 + (_u & 0), 0, b) in
   let n = rd_u64_le(b, 24) in
   let _v = iterate(bot_emit_u64_rev_step, n + (_r & 0), 0, b) in
   sys_write(fd, b + 96, n + (_v & 0));
@@ -356,15 +347,6 @@ effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
   let _hx = s256_final_hex(sctx + (_cl & 0)) in
   rd_u64_le(st, 16) + (_hx & 0);
 
-/// Reads a small file into memory in a single bounded read operation.
-effect(fs_ro, mmap) fn bot_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = sys_read(fd, dst, cap) in
-  let _cl = sys_close(fd) in
-  n < 0 ? (0 - 1) :
-  let _z = buf_set_byte(dst, n, 0) in
-  n + ((_cl + _z) & 0);
 
 /// Returns non-zero if a byte is a valid hexadecimal ASCII digit.
 effect(mmap) fn bot_is_hex(ch:int) -> int =
@@ -434,7 +416,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_line_step(acc:int, i:int, b:int) -> int
 effect(fs_ro, fs_rw, mmap) fn bot_verify_manifest(b:int, dir_ptr:int, manifest_ptr:int) -> int =
   let mbuf = b + 65536 in
   let vctx = b + 3072 in
-  let mlen = bot_read_file_small(manifest_ptr, mbuf, 65500) in
+  let mlen = bslice_read_file_small(manifest_ptr, mbuf, 65500) in
   mlen < 0 ? (
     let _e = sys_write(2, "BOT_VERIFY=FAIL reason=manifest_unreadable\n", 43) in
     (0 - 1) + (_e & 0)
@@ -662,7 +644,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
     let rt_ptr = cli_argv_ptr(2) in
     let of0 = bot_append_cstr(b, pfinal, 0, rt_ptr) in
     let _of1 = bot_put_state(pfinal, of0) in
-    let mlen = bot_read_file_small(pfinal + (_of1 & 0), mbuf, 4096) in
+    let mlen = bslice_read_file_small(pfinal + (_of1 & 0), mbuf, 4096) in
     mlen <= 0 ? (
       let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=state_missing\n", 39) in
       sys_exit(1 + (_w & 0))

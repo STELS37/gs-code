@@ -1437,3 +1437,119 @@ effect(mmap) fn bslice_rw_contains_step(ctx:int, pos:int) -> int =
     let c1 = iterate(bslice_rw_match_step, plen, ctx + ((_0 + _1) & 0)) in
     buf_u64(c1, 24) == 1 ?
       (let _f = bslice_put_u64_le(c1, 40, 1) in c1 + (_f & 0)) : c1));
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
+effect(mmap) fn bslice_rw_bad_if_step(ctx:int, i:int) -> int =
+  let done = buf_u64(ctx, 8) in
+  done != 0 ? ctx :
+  (let s = buf_u64(ctx, 0) in
+   let c = (buf_byte(s, i) & 255) in
+   c == 0 ?
+     (let _d = bslice_put_u64_le(ctx, 8, i == 0 ? 2 : 1) in ctx + (_d & 0)) :
+   ((c == 47 || c == 46 || i >= 62) ?
+     (let _d = bslice_put_u64_le(ctx, 8, 2) in ctx + (_d & 0)) :
+    ctx));
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
+effect(mmap) fn bslice_rw_bad_if(s:int) -> int =
+  s == 0 ? 1 :
+  (let ctx = sys_mmap_rw(32) in
+   let _0 = bslice_put_u64_le(ctx, 0, s) in
+   let _1 = bslice_put_u64_le(ctx, 8, 0) in
+   let c1 = iterate(bslice_rw_bad_if_step, 64, ctx + ((_0 + _1) & 0)) in
+   buf_u64(c1, 8) == 1 ? 0 : 1);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
+effect(mmap) fn bslice_rw_copy_at(dst:int, di:int, src:int) -> int =
+  let ctx = sys_mmap_rw(64) in
+  let _0 = bslice_put_u64_le(ctx, 0, dst) in
+  let _1 = bslice_put_u64_le(ctx, 8, di) in
+  let _2 = bslice_put_u64_le(ctx, 16, src) in
+  let _3 = bslice_put_u64_le(ctx, 24, 0) in
+  let _4 = bslice_put_u64_le(ctx, 32, di) in
+  let c1 = iterate(bslice_rw_copy_step, 63, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
+  buf_u64(c1, 32);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
+effect(mmap) fn bslice_rw_contains(buf:int, blen:int, pat:int, plen:int) -> int =
+  (plen <= 0 || blen < plen) ? 0 :
+  (let ctx = sys_mmap_rw(64) in
+   let _0 = bslice_put_u64_le(ctx, 0, buf) in
+   let _1 = bslice_put_u64_le(ctx, 16, pat) in
+   let _2 = bslice_put_u64_le(ctx, 32, plen) in
+   let _3 = bslice_put_u64_le(ctx, 40, 0) in
+   let _4 = bslice_put_u64_le(ctx, 48, blen) in
+   let c1 = iterate(bslice_rw_contains_step, blen - plen + 1, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
+   buf_u64(c1, 40));
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
+effect(mmap) fn bslice_rw_s_iface(p:int) -> int =
+  let _0 = (buf_set_byte(p, 0, (45) & 255) & 0) in
+  let _1 = (buf_set_byte(p, 1, (45) & 255) & 0) in
+  let _2 = (buf_set_byte(p, 2, (105) & 255) & 0) in
+  let _3 = (buf_set_byte(p, 3, (102) & 255) & 0) in
+  let _4 = (buf_set_byte(p, 4, (97) & 255) & 0) in
+  let _5 = (buf_set_byte(p, 5, (99) & 255) & 0) in
+  let _6 = (buf_set_byte(p, 6, (101) & 255) & 0) in
+  let _7 = (buf_set_byte(p, 7, (0) & 255) & 0) in
+  7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
+effect(mmap) fn bslice_rw_s_if4(p:int) -> int =
+  let _0 = (buf_set_byte(p, 0, (119) & 255) & 0) in
+  let _1 = (buf_set_byte(p, 1, (103) & 255) & 0) in
+  let _2 = (buf_set_byte(p, 2, (45) & 255) & 0) in
+  let _3 = (buf_set_byte(p, 3, (102) & 255) & 0) in
+  let _4 = (buf_set_byte(p, 4, (105) & 255) & 0) in
+  let _5 = (buf_set_byte(p, 5, (49) & 255) & 0) in
+  let _6 = (buf_set_byte(p, 6, (0) & 255) & 0) in
+  6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
+effect(mmap) fn bslice_rw_s_out_ifail(p:int) -> int =
+  let _0 = bslice_put_u64_le(p, 0, 7376726192166431008) in
+  let _1 = (buf_set_byte(p, 8, (97) & 255) & 0) in
+  let _2 = (buf_set_byte(p, 9, (105) & 255) & 0) in
+  let _3 = (buf_set_byte(p, 10, (108) & 255) & 0) in
+  let _4 = (buf_set_byte(p, 11, (61) & 255) & 0) in
+  let _5 = (buf_set_byte(p, 12, (0) & 255) & 0) in
+  12 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
+effect(mmap) fn bslice_rw_s_out_mfail(p:int) -> int =
+  let _0 = bslice_put_u64_le(p, 0, 7018401971520761120) in
+  let _1 = (buf_set_byte(p, 8, (105) & 255) & 0) in
+  let _2 = (buf_set_byte(p, 9, (108) & 255) & 0) in
+  let _3 = (buf_set_byte(p, 10, (61) & 255) & 0) in
+  let _4 = (buf_set_byte(p, 11, (0) & 255) & 0) in
+  11 + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
+effect(mmap) fn bslice_rw_s_out_mrc(p:int) -> int =
+  let _0 = (buf_set_byte(p, 0, (32) & 255) & 0) in
+  let _1 = (buf_set_byte(p, 1, (109) & 255) & 0) in
+  let _2 = (buf_set_byte(p, 2, (114) & 255) & 0) in
+  let _3 = (buf_set_byte(p, 3, (99) & 255) & 0) in
+  let _4 = (buf_set_byte(p, 4, (61) & 255) & 0) in
+  let _5 = (buf_set_byte(p, 5, (0) & 255) & 0) in
+  5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
+
+/// Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
+effect(fs_rw, mmap) fn bslice_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
+  let v = rd_u64_le(b, 16) in
+  let pos = rd_u64_le(b, 24) in
+  v == 0 && pos > 0 ? acc :
+  let d = v % 10 in
+  let _w = buf_set_byte(b, 64 + pos, 48 + d) in
+  let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
+  acc + ((_w + _u) & 0);
+
+/// Shared helper lifted from bot_read_file_small/gu_read_file_small.
+effect(fs_ro, mmap) fn bslice_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = sys_read(fd, dst, cap) in
+  let _cl = sys_close(fd) in
+  n < 0 ? (0 - 1) :
+  let _z = buf_set_byte(dst, n, 0) in
+  n + ((_cl + _z) & 0);
