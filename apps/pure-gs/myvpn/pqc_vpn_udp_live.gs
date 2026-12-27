@@ -937,7 +937,7 @@ effect(mmap) fn uv_clamp_tcp_mss(opt:int, max_mss:int) -> int =
   nv + _w;
 
 /// Helper function uv_run_tun_e2e handling run tun e2e.
-fn uv_run_tun_e2e(mem:int, key1:int) -> int =
+effect(mmap, net_udp, socket, bind, connect, write, close, proc, fork, wait4, exit_group) fn uv_run_tun_e2e(mem:int, key1:int) -> int =
   let k_c2s = uv_dir_key(mem, key1, 1) in
   let k_s2c = uv_dir_key(mem, key1, 2) in
   let _dk = (k_c2s == k_s2c) ? sys_exit(80) : 0 in
@@ -1894,7 +1894,7 @@ fn adpi_magic_scan_s(found:int, idx:int, obuf:int) -> int =
   found != 0 ? 1 : ((w28_pvpn_rd32(obuf, idx) & 4294967295) == 1448104775 ? 1 : 0);
 
 /// Helper function adpi_probe_srv_s handling adpi probe srv s.
-fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -> int =
+effect(mmap, poll, read, write) fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -> int =
   let fd = buf_u64(mem, 8000) in
   let obuf = mem + 10240 in
   let dst = mem + 12288 in
@@ -1913,7 +1913,7 @@ fn adpi_probe_fill_s(acc:int, idx:int, buf:int) -> int =
   acc + 1 + _w;
 
 /// Helper function adpi_probe_cli_s handling adpi probe cli s.
-fn adpi_probe_cli_s(replies:int, idx:int, mem:int) -> int =
+effect(mmap, poll, read, write) fn adpi_probe_cli_s(replies:int, idx:int, mem:int) -> int =
   let fd = buf_u64(mem, 8008) in
   let buf = mem + 10240 in
   let _f = iterate(adpi_probe_fill_s, 188, idx * 131 + 17, buf) in

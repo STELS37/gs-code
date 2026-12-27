@@ -964,7 +964,7 @@ fn bslice_rev_digits_step(acc:int, i:int, st:int) -> int =
   acc + w * 0 + 1;
 
 /// Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
-fn bslice_fail_msg(msg:int, rc:int) -> int =
+effect(write, exit_group, mmap) fn bslice_fail_msg(msg:int, rc:int) -> int =
   let w = bslice_emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
@@ -979,7 +979,7 @@ effect(pure) fn bslice_is_hws(c:int) -> int =
 fn bslice_is_alpha_us(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
-fn bslice_run_ctx_simple(ctx:int) -> int =
+effect(pipe2, fork, close, dup2, execve, read, wait4, exit_group, mmap) fn bslice_run_ctx_simple(ctx:int) -> int =
   let st = bslice_get_u64_le(ctx, 8) in
   let pfd = bslice_get_u64_le(ctx, 16) in
   let wstat = bslice_get_u64_le(ctx, 24) in
@@ -1070,7 +1070,7 @@ fn bslice_run_sh_simple(ctx:int, cmd:int) -> int =
   bslice_run_ctx_simple(ctx + ua * 0);
 
 /// Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
-fn bslice_read_file(path:int, dst:int, cap:int, st:int) -> int =
+effect(openat, read, close, mmap) fn bslice_read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = bslice_read_all_fd(fd, dst, cap, st) in
@@ -1078,7 +1078,7 @@ fn bslice_read_file(path:int, dst:int, cap:int, st:int) -> int =
   n + c * 0;
 
 /// Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
-fn bslice_file_exists(path:int) -> int =
+effect(openat, close) fn bslice_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let c = sys_close(fd) in
@@ -1119,7 +1119,7 @@ fn bslice_wr_s_zlg(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n + _o + _p + _q + _r + _s) >= 0 ? 0 : 1;
 
 /// Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
-fn bslice_elf64_do_check_elf(b:int, path:int) -> int =
+effect(openat, fstat, read, close, write, exit_group, mmap) fn bslice_elf64_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
@@ -1166,7 +1166,7 @@ fn bslice_is_dot_or_dotdot(p:int) -> int =
   (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
 /// Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
-fn bslice_check_sig_pipe(mem:int) -> int =
+effect(proc, mmap) fn bslice_check_sig_pipe(mem:int) -> int =
   let w1 = buf_set_byte(mem, 0, 1) in
   let r1 = sys_rt_sigaction(13, w1 >= 0 ? mem : mem, 0, 8) in
   r1 != 0 ? 11 :
@@ -1257,7 +1257,7 @@ fn bslice_hex_nib(c:int) -> int =
   (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
 
 /// Reads up to cap - off bytes from fd into buf+off, returning updated offset.
-fn bslice_rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
+effect(read) fn bslice_rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
   off >= cap ? off :
   let r = sys_read(fd, buf + off, cap - off) in
   r <= 0 ? off : off + r;

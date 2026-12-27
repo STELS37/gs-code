@@ -63,7 +63,7 @@ fn sha256_file(ctx:int, path:int, chunk:int, cap:int, scr:int) -> int =
   ctx + 240 + (_f & 0);
 
 /// Stream-hash regular file descriptor `fd` (<= 972800 bytes) into SHA-256 hex digest using scratch buffer `b`.
-fn hi_hash_fd_stream(fd:int, b:int) -> int =
+effect(fstat, read, close, mmap) fn hi_hash_fd_stream(fd:int, b:int) -> int =
   let _in = s256_init(b) in
   let fst = sys_fstat(fd, b + 4096) in
   let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
@@ -86,7 +86,7 @@ fn hi_has_dotdot_step(acc:int, i:int, b:int) -> int =
   (acc == 1 || (prev == 47 && c0 == 46 && c1 == 46 && next == 47)) ? 1 : 0;
 
 /// Iterate step reading up to 64 KiB chunk from fd at b+8448 (remaining at b+8456) and feeding SHA-256.
-fn hi_stream_hash_step(acc:int, i:int, b:int) -> int =
+effect(read, mmap) fn hi_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = bslice_get_u64_le(b, 8456) in
   rem <= 0 ? 1 :
   let fd = bslice_get_u64_le(b, 8448) in
@@ -98,7 +98,7 @@ fn hi_stream_hash_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 /// Stream-hash regular file at `path` in 64 KiB chunks, write 64-byte hex digest + newline to stdout, and exit 0/1.
-fn hi_do_sha256_file(b:int, path:int) -> int =
+effect(openat, fstat, read, close, write, exit_group, mmap) fn hi_do_sha256_file(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -120,7 +120,7 @@ fn hi_do_sha256_file(b:int, path:int) -> int =
   sys_exit(_w == 65 ? 0 : 1);
 
 /// Open file at `path` (O_CLOEXEC|O_NOFOLLOW), stream-hash via `hi_hash_fd_stream`, print hex + newline, exit 0/1.
-fn hi_do_sha256_cli(path:int, b:int) -> int =
+effect(openat, fstat, read, close, write, exit_group, mmap) fn hi_do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let ok = fd >= 0 ? hi_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in

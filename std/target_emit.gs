@@ -719,7 +719,7 @@ fn temit_check_f64_3way(buf:int) -> int =
   (lc != 9 || ld != 1 || lt != 1 || temit_u8(buf, 64) != 68 || temit_get32le(buf, 69) != 1073217536 || temit_u8(buf, 73) != 160 || temit_u8(buf, 74) != 170) ? 64 : 0;
 
 /// [target emit] main. Params: (argc). Returns: int (negative/non-zero signals contract error).
-fn main(argc:int) -> int =
+effect(mmap, openat, write, fsync, close, exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(11) :
