@@ -48,8 +48,7 @@ fn w28_sttb_g32(p:int, o:int) -> int =
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: g64.
-fn w28_sttb_g64(p:int, o:int) -> int =
-  (w28_sttb_g32(p, o) & 4294967295) | ((w28_sttb_g32(p, o + 4) & 4294967295) << 32);
+fn w28_sttb_g64(p:int, o:int) -> int = buf_u64(p, o);
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: p32.
@@ -58,8 +57,7 @@ fn w28_sttb_p32(p:int, o:int, v:int) -> int =
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: p64.
-fn w28_sttb_p64(p:int, o:int, v:int) -> int =
-  (w28_sttb_p32(p, o, v) + w28_sttb_p32(p, o + 4, v >> 32)) & 0;
+fn w28_sttb_p64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
 /// Surface-to-TIR bridge helper: st g.
 effect(mmap) fn w28_sttb_st_g(m:int, o:int) -> int = w28_sttb_g64(m + w28_sttb_o_st(), o);
@@ -276,13 +274,13 @@ effect(mmap) fn is_kw_f32_mul(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0
 /// Predicate helper checking kw f32 div.
 effect(mmap) fn is_kw_f32_div(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 100 && w28_sttb_ub(p, 5) == 105 && w28_sttb_ub(p, 6) == 118) ? 1 : 0;
 /// Predicate helper checking kw f32 bits.
-effect(mmap) fn is_kw_f32_bits(p:int, l:int) -> int = (l == 8 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 98 && w28_sttb_ub(p, 5) == 105 && w28_sttb_ub(p, 6) == 116 && w28_sttb_ub(p, 7) == 115) ? 1 : 0;
+effect(mmap) fn is_kw_f32_bits(p:int, l:int) -> int = (l == 8 && buf_u64(p, 0) == 8319390282884985702) ? 1 : 0;
 /// Predicate helper checking kw f32 from i64.
-effect(mmap) fn is_kw_f32_from_i64(p:int, l:int) -> int = (l == 12 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 102 && w28_sttb_ub(p, 5) == 114 && w28_sttb_ub(p, 6) == 111 && w28_sttb_ub(p, 7) == 109 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 105 && w28_sttb_ub(p, 10) == 54 && w28_sttb_ub(p, 11) == 52) ? 1 : 0;
+effect(mmap) fn is_kw_f32_from_i64(p:int, l:int) -> int = (l == 12 && buf_u64(p, 0) == 7885647256558383974 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 105 && w28_sttb_ub(p, 10) == 54 && w28_sttb_ub(p, 11) == 52) ? 1 : 0;
 /// Predicate helper checking kw f32 to i64.
-effect(mmap) fn is_kw_f32_to_i64(p:int, l:int) -> int = (l == 10 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 116 && w28_sttb_ub(p, 5) == 111 && w28_sttb_ub(p, 6) == 95 && w28_sttb_ub(p, 7) == 105 && w28_sttb_ub(p, 8) == 54 && w28_sttb_ub(p, 9) == 52) ? 1 : 0;
+effect(mmap) fn is_kw_f32_to_i64(p:int, l:int) -> int = (l == 10 && buf_u64(p, 0) == 7592910042373960550 && w28_sttb_ub(p, 8) == 54 && w28_sttb_ub(p, 9) == 52) ? 1 : 0;
 /// Predicate helper checking kw f32 from bits.
-effect(mmap) fn is_kw_f32_from_bits(p:int, l:int) -> int = (l == 13 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 102 && w28_sttb_ub(p, 5) == 114 && w28_sttb_ub(p, 6) == 111 && w28_sttb_ub(p, 7) == 109 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 98 && w28_sttb_ub(p, 10) == 105 && w28_sttb_ub(p, 11) == 116 && w28_sttb_ub(p, 12) == 115) ? 1 : 0;
+effect(mmap) fn is_kw_f32_from_bits(p:int, l:int) -> int = (l == 13 && buf_u64(p, 0) == 7885647256558383974 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 98 && w28_sttb_ub(p, 10) == 105 && w28_sttb_ub(p, 11) == 116 && w28_sttb_ub(p, 12) == 115) ? 1 : 0;
 /// Predicate helper checking kw ptr.
 effect(mmap) fn is_kw_ptr(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 112 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114) ? 1 : 0;
 /// Predicate helper checking kw enum.
@@ -303,13 +301,13 @@ effect(mmap) fn is_kw_return(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0)
 effect(mmap) fn is_kw_assign(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 115 && w28_sttb_ub(p, 2) == 115 && w28_sttb_ub(p, 3) == 105 && w28_sttb_ub(p, 4) == 103 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw slice get.
 effect(mmap) fn is_kw_slice_get(p:int, l:int) -> int =
-  (l == 9 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 108 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 95 && w28_sttb_ub(p, 6) == 103 && w28_sttb_ub(p, 7) == 101 && w28_sttb_ub(p, 8) == 116) ? 1 : 0;
+  (l == 9 && buf_u64(p, 0) == 7306913809496108147 && w28_sttb_ub(p, 8) == 116) ? 1 : 0;
 /// Predicate helper checking kw slice set.
 effect(mmap) fn is_kw_slice_set(p:int, l:int) -> int =
-  (l == 9 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 108 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 95 && w28_sttb_ub(p, 6) == 115 && w28_sttb_ub(p, 7) == 101 && w28_sttb_ub(p, 8) == 116) ? 1 : 0;
+  (l == 9 && buf_u64(p, 0) == 7310291509216636019 && w28_sttb_ub(p, 8) == 116) ? 1 : 0;
 /// Predicate helper checking kw while bounded.
 effect(mmap) fn is_kw_while_bounded(p:int, l:int) -> int =
-  (l == 13 && w28_sttb_ub(p, 0) == 119 && w28_sttb_ub(p, 1) == 104 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 108 && w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 95 && w28_sttb_ub(p, 6) == 98 && w28_sttb_ub(p, 7) == 111 && w28_sttb_ub(p, 8) == 117 && w28_sttb_ub(p, 9) == 110 && w28_sttb_ub(p, 10) == 100 && w28_sttb_ub(p, 11) == 101 && w28_sttb_ub(p, 12) == 100) ? 1 : 0;
+  (l == 13 && buf_u64(p, 0) == 8026082375142828151 && w28_sttb_ub(p, 8) == 117 && w28_sttb_ub(p, 9) == 110 && w28_sttb_ub(p, 10) == 100 && w28_sttb_ub(p, 11) == 101 && w28_sttb_ub(p, 12) == 100) ? 1 : 0;
 
 // === Symbol tables: enums & slices ===
 effect(mmap)
@@ -2810,8 +2808,7 @@ fn op_is_d_init(m:int, lo:int, ll:int) -> int =
     let de = iterate(op_skip_dig_s, 12, lo + 6 + (_0 & 0), m) in
     (de <= lo + 6 || de + 10 != lo + ll) ? 0 : (
       // ": i64 = 0;"
-      (w28_sttb_ub(bp, de) == 58 && w28_sttb_ub(bp, de+1) == 32 && w28_sttb_ub(bp, de+2) == 105 && w28_sttb_ub(bp, de+3) == 54 &&
-       w28_sttb_ub(bp, de+4) == 52 && w28_sttb_ub(bp, de+5) == 32 && w28_sttb_ub(bp, de+6) == 61 && w28_sttb_ub(bp, de+7) == 32 &&
+      (buf_u64(bp, de) == 2323048391416291386 &&
        w28_sttb_ub(bp, de+8) == 48 && w28_sttb_ub(bp, de+9) == 59) ? (
         let _1 = op_s(m, 200, lo + 4) + op_s(m, 208, de - (lo + 4)) in
         1 + (_1 & 0)
@@ -2830,8 +2827,7 @@ fn op_is_d_cmp(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
     let te = iterate(op_skip_dig_s, 12, lo + 6 + (_0 & 0), m) in
     (te <= lo + 6 || te + 8 + d_len + 6 != lo + ll) ? 0 : (
       // ": i64 = "
-      (w28_sttb_ub(bp, te) == 58 && w28_sttb_ub(bp, te+1) == 32 && w28_sttb_ub(bp, te+2) == 105 && w28_sttb_ub(bp, te+3) == 54 &&
-       w28_sttb_ub(bp, te+4) == 52 && w28_sttb_ub(bp, te+5) == 32 && w28_sttb_ub(bp, te+6) == 61 && w28_sttb_ub(bp, te+7) == 32 &&
+      (buf_u64(bp, te) == 2323048391416291386 &&
        op_match_bytes(m, bp + te + 8, bp + d_off, d_len) != 0 &&
        w28_sttb_ub(bp, te + 8 + d_len) == 32 && w28_sttb_ub(bp, te + 9 + d_len) == 61 && w28_sttb_ub(bp, te + 10 + d_len) == 61 &&
        w28_sttb_ub(bp, te + 11 + d_len) == 32 && w28_sttb_ub(bp, te + 12 + d_len) == 48 && w28_sttb_ub(bp, te + 13 + d_len) == 59) ? (
@@ -3566,10 +3562,7 @@ effect(write, mmap)
 fn w28_sttb_emit_ok(m:int) -> int =
   let p = m + w28_sttb_o_st() + 8192 in
   // "GS_SURFACE_TO_TIR_OK\n" (21 bytes)
-  let _0 = w28_sttb_sb(p, 0, 71) + w28_sttb_sb(p, 1, 83) + w28_sttb_sb(p, 2, 95) + w28_sttb_sb(p, 3, 83) +
-           w28_sttb_sb(p, 4, 85) + w28_sttb_sb(p, 5, 82) + w28_sttb_sb(p, 6, 70) + w28_sttb_sb(p, 7, 65) +
-           w28_sttb_sb(p, 8, 67) + w28_sttb_sb(p, 9, 69) + w28_sttb_sb(p, 10, 95) + w28_sttb_sb(p, 11, 84) +
-           w28_sttb_sb(p, 12, 79) + w28_sttb_sb(p, 13, 95) + w28_sttb_sb(p, 14, 84) + w28_sttb_sb(p, 15, 73) +
+  let _0 = w28_sttb_p64(p, 0, 4703537387259515719) + w28_sttb_p64(p, 8, 5283953057135019331) +
            w28_sttb_sb(p, 16, 82) + w28_sttb_sb(p, 17, 95) + w28_sttb_sb(p, 18, 79) + w28_sttb_sb(p, 19, 75) + w28_sttb_sb(p, 20, 10) in
   let _w = sys_write(1, p + (_0 & 0), 21) in
   (_w == 21) ? 0 : 10;
@@ -3578,11 +3571,11 @@ effect(mmap)
 /// Populate the embedded surface GS fixture buffer for bridge self-testing.
 fn fill_selftest(m:int) -> int =
   // "fn main()->int{let x:int=2+3*4;return x;}" (41 bytes)
-  let _0 = w28_sttb_sb(m, 0, 102) + w28_sttb_sb(m, 1, 110) + w28_sttb_sb(m, 2, 32) + w28_sttb_sb(m, 3, 109) + w28_sttb_sb(m, 4, 97) + w28_sttb_sb(m, 5, 105) + w28_sttb_sb(m, 6, 110) + w28_sttb_sb(m, 7, 40) in
-  let _1 = w28_sttb_sb(m, 8, 41) + w28_sttb_sb(m, 9, 45) + w28_sttb_sb(m, 10, 62) + w28_sttb_sb(m, 11, 105) + w28_sttb_sb(m, 12, 110) + w28_sttb_sb(m, 13, 116) + w28_sttb_sb(m, 14, 123) + w28_sttb_sb(m, 15, 108) in
-  let _2 = w28_sttb_sb(m, 16, 101) + w28_sttb_sb(m, 17, 116) + w28_sttb_sb(m, 18, 32) + w28_sttb_sb(m, 19, 120) + w28_sttb_sb(m, 20, 58) + w28_sttb_sb(m, 21, 105) + w28_sttb_sb(m, 22, 110) + w28_sttb_sb(m, 23, 116) in
-  let _3 = w28_sttb_sb(m, 24, 61) + w28_sttb_sb(m, 25, 50) + w28_sttb_sb(m, 26, 43) + w28_sttb_sb(m, 27, 51) + w28_sttb_sb(m, 28, 42) + w28_sttb_sb(m, 29, 52) + w28_sttb_sb(m, 30, 59) + w28_sttb_sb(m, 31, 114) in
-  let _4 = w28_sttb_sb(m, 32, 101) + w28_sttb_sb(m, 33, 116) + w28_sttb_sb(m, 34, 117) + w28_sttb_sb(m, 35, 114) + w28_sttb_sb(m, 36, 110) + w28_sttb_sb(m, 37, 32) + w28_sttb_sb(m, 38, 120) + w28_sttb_sb(m, 39, 59) + w28_sttb_sb(m, 40, 125) in
+  let _0 = w28_sttb_p64(m, 0, 2913381876118875750) in
+  let _1 = w28_sttb_p64(m, 8, 7816969595792534825) in
+  let _2 = w28_sttb_p64(m, 16, 8389758855682225253) in
+  let _3 = w28_sttb_p64(m, 24, 8231230099801453117) in
+  let _4 = w28_sttb_p64(m, 32, 4285210704181818469) + w28_sttb_sb(m, 40, 125) in
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(openat, read, write, close, mmap, exit_group)
