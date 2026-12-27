@@ -66,7 +66,7 @@ fn bt_is_word(c:int) -> int = (bt_is_alnum(c) == 1 || c == 95) ? 1 : 0;
 effect(mmap) fn bt_copy_step(acc:int, i:int, cfg:int) -> int =
   let src = bt_g64(cfg, 0) in
   let dst = bt_g64(cfg, 8) in
-  let u = bt_sb(dst, i, bt_ub(src, i)) in
+  let u = bt_sb(dst, i, buf_byte(src, i)) in
   acc + (u & 0);
 
 /// Copies n bytes from source memory into destination memory.
@@ -93,7 +93,7 @@ effect(mmap) fn bt_rev_step(acc:int, i:int, cfg:int) -> int =
   let tmp = bt_g64(cfg, 0) in
   let dst = bt_g64(cfg, 8) in
   let n = bt_g64(cfg, 16) in
-  let u = bt_sb(dst, i, bt_ub(tmp, n - 1 - i)) in
+  let u = bt_sb(dst, i, buf_byte(tmp, n - 1 - i)) in
   acc + (u & 0);
 
 /// Formats an unsigned 64-bit integer as decimal ASCII.
@@ -111,7 +111,7 @@ effect(mmap) fn bt_put_dec(dst:int, off:int, val:int, cfg:int) -> int =
 /// Accumulates one ASCII decimal digit into a u64 value.
 effect(mmap) fn bt_parse_dec_step(acc:int, i:int, cfg:int) -> int =
   let src = bt_g64(cfg, 0) in
-  let c = bt_ub(src, i) in
+  let c = buf_byte(src, i) in
   bt_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
 /// Parses an unsigned 64-bit decimal integer from memory.
@@ -124,17 +124,17 @@ effect(mmap) fn bt_parse_dec(src:int, n:int, cfg:int) -> int =
 effect(mmap) fn bt_path_safe_step(acc:int, i:int, cfg:int) -> int =
   let p = bt_g64(cfg, 0) in
   let n = bt_g64(cfg, 8) in
-  let c = bt_ub(p, i) in
+  let c = buf_byte(p, i) in
   let bad_nul = c == 0 ? 1 : 0 in
-  let prev = i == 0 ? 47 : bt_ub(p, i - 1) in
-  let next = (i + 2 < n) ? bt_ub(p, i + 2) : 0 in
-  let bad_dd = (prev == 47 && c == 46 && i + 1 < n && bt_ub(p, i + 1) == 46 &&
+  let prev = i == 0 ? 47 : buf_byte(p, i - 1) in
+  let next = (i + 2 < n) ? buf_byte(p, i + 2) : 0 in
+  let bad_dd = (prev == 47 && c == 46 && i + 1 < n && buf_byte(p, i + 1) == 46 &&
                 (i + 2 == n || next == 47)) ? 1 : 0 in
   (bad_nul == 1 || bad_dd == 1) ? 0 : acc;
 
 /// Returns 1 if an identifier string is safe for file paths.
 effect(mmap) fn bt_path_safe(p:int, n:int, cfg:int) -> int =
-  (n < 2 || n > 255 || bt_ub(p, 0) != 47) ? 0 :
+  (n < 2 || n > 255 || buf_byte(p, 0) != 47) ? 0 :
   let u = bt_p64(cfg, 0, p) + bt_p64(cfg, 8, n) in
   iterate(bt_path_safe_step, n, 1, cfg + (u & 0));
 
@@ -150,19 +150,19 @@ effect(mmap) fn bt_san_step(acc:int, i:int, cfg:int) -> int =
   let mode = bt_g64(cfg, 40) in
   done != 0 ? acc :
   out_len >= 80 ? (acc + (bt_p64(cfg, 0, 1) & 0)) :
-  let c = bt_ub(src, i) in
+  let c = buf_byte(src, i) in
   let ok = mode == 0 ? bt_is_dev_char(c) : bt_is_att_char(c) in
   ok == 1 ?
     let u = bt_sb(dst, out_len, c) + bt_p64(cfg, 24, out_len + 1) + bt_p64(cfg, 32, 0) in
     acc + (u & 0) :
   in_bad == 1 ? acc :
-    let u = bt_sb(dst, out_len, 95) + bt_p64(cfg, 24, out_len + 1) + bt_p64(cfg, 32, 1) in
+    let u = buf_set_byte(dst, out_len, 95) + bt_p64(cfg, 24, out_len + 1) + bt_p64(cfg, 32, 1) in
     acc + (u & 0);
 
 /// Writes the fallback 'unknown' identifier literal.
 effect(mmap) fn bt_write_unknown(dst:int, mode:int) -> int =
-  let u0 = bt_sb(dst, 0, 117) + bt_sb(dst, 1, 110) + bt_sb(dst, 2, 107) + bt_sb(dst, 3, 110) +
-           bt_sb(dst, 4, 111) + bt_sb(dst, 5, 119) + bt_sb(dst, 6, 110) in
+  let u0 = buf_set_byte(dst, 0, 117) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 107) + buf_set_byte(dst, 3, 110) +
+           buf_set_byte(dst, 4, 111) + buf_set_byte(dst, 5, 119) + buf_set_byte(dst, 6, 110) in
   mode == 0 ? (7 + (u0 & 0)) :
   let u1 = buf_set_u64(dst, 7, 8390326388304142637) in
   15 + ((u0 + u1) & 0);
@@ -174,65 +174,65 @@ effect(mmap) fn bt_sanitize_id(dst:int, src:int, slen:int, mode:int, cfg:int) ->
            bt_p64(cfg, 24, 0) + bt_p64(cfg, 32, 0) + bt_p64(cfg, 40, mode) in
   let _it = iterate(bt_san_step, slen, 0, cfg + (u0 & 0)) in
   let n = bt_g64(cfg, 24 + (_it & 0)) in
-  let is_dot = (n == 1 && bt_ub(dst, 0) == 46) ? 1 : 0 in
-  let is_dd = (n == 2 && bt_ub(dst, 0) == 46 && bt_ub(dst, 1) == 46) ? 1 : 0 in
+  let is_dot = (n == 1 && buf_byte(dst, 0) == 46) ? 1 : 0 in
+  let is_dd = (n == 2 && buf_byte(dst, 0) == 46 && buf_byte(dst, 1) == 46) ? 1 : 0 in
   (n == 0 || is_dot == 1 || is_dd == 1) ? bt_write_unknown(dst, mode) : n;
 
 // --- Noise filter parity (myvpn_gateway_bridge.py:3877-3900) ---
 // Pattern 1: \bINFO silent update check: build \d+ is current$
 /// Matches noise filter pattern 1 at buffer offset.
 effect(mmap) fn bt_match_pat1_at(b:int, len:int, pos:int) -> int =
-  let wb = pos == 0 ? 1 : (bt_is_word(bt_ub(b, pos - 1)) == 0 ? 1 : 0) in
+  let wb = pos == 0 ? 1 : (bt_is_word(buf_byte(b, pos - 1)) == 0 ? 1 : 0) in
   // Prefix "INFO silent update check: build " (32 bytes)
   (wb == 0 || pos + 32 + 1 + 11 > len) ? 0 :
-  (bt_ub(b, pos + 0) == 73 && bt_ub(b, pos + 1) == 78 && bt_ub(b, pos + 2) == 70 && bt_ub(b, pos + 3) == 79 &&
-   bt_ub(b, pos + 4) == 32 && bt_ub(b, pos + 5) == 115 && bt_ub(b, pos + 6) == 105 && bt_ub(b, pos + 7) == 108 &&
-   bt_ub(b, pos + 8) == 101 && bt_ub(b, pos + 9) == 110 && bt_ub(b, pos + 10) == 116 && bt_ub(b, pos + 11) == 32 &&
-   bt_ub(b, pos + 12) == 117 && bt_ub(b, pos + 13) == 112 && bt_ub(b, pos + 14) == 100 && bt_ub(b, pos + 15) == 97 &&
-   bt_ub(b, pos + 16) == 116 && bt_ub(b, pos + 17) == 101 && bt_ub(b, pos + 18) == 32 && bt_ub(b, pos + 19) == 99 &&
-   bt_ub(b, pos + 20) == 104 && bt_ub(b, pos + 21) == 101 && bt_ub(b, pos + 22) == 99 && bt_ub(b, pos + 23) == 107 &&
-   bt_ub(b, pos + 24) == 58 && bt_ub(b, pos + 25) == 32 && bt_ub(b, pos + 26) == 98 && bt_ub(b, pos + 27) == 117 &&
-   bt_ub(b, pos + 28) == 105 && bt_ub(b, pos + 29) == 108 && bt_ub(b, pos + 30) == 100 && bt_ub(b, pos + 31) == 32) ?
+  (buf_byte(b, pos + 0) == 73 && buf_byte(b, pos + 1) == 78 && buf_byte(b, pos + 2) == 70 && buf_byte(b, pos + 3) == 79 &&
+   buf_byte(b, pos + 4) == 32 && buf_byte(b, pos + 5) == 115 && buf_byte(b, pos + 6) == 105 && buf_byte(b, pos + 7) == 108 &&
+   buf_byte(b, pos + 8) == 101 && buf_byte(b, pos + 9) == 110 && buf_byte(b, pos + 10) == 116 && buf_byte(b, pos + 11) == 32 &&
+   buf_byte(b, pos + 12) == 117 && buf_byte(b, pos + 13) == 112 && buf_byte(b, pos + 14) == 100 && buf_byte(b, pos + 15) == 97 &&
+   buf_byte(b, pos + 16) == 116 && buf_byte(b, pos + 17) == 101 && buf_byte(b, pos + 18) == 32 && buf_byte(b, pos + 19) == 99 &&
+   buf_byte(b, pos + 20) == 104 && buf_byte(b, pos + 21) == 101 && buf_byte(b, pos + 22) == 99 && buf_byte(b, pos + 23) == 107 &&
+   buf_byte(b, pos + 24) == 58 && buf_byte(b, pos + 25) == 32 && buf_byte(b, pos + 26) == 98 && buf_byte(b, pos + 27) == 117 &&
+   buf_byte(b, pos + 28) == 105 && buf_byte(b, pos + 29) == 108 && buf_byte(b, pos + 30) == 100 && buf_byte(b, pos + 31) == 32) ?
     // Suffix " is current" (11 bytes) at end of trimmed line
     let suf = len - 11 in
-    let suf_ok = (bt_ub(b, suf + 0) == 32 && bt_ub(b, suf + 1) == 105 && bt_ub(b, suf + 2) == 115 &&
-                  bt_ub(b, suf + 3) == 32 && bt_ub(b, suf + 4) == 99 && bt_ub(b, suf + 5) == 117 &&
-                  bt_ub(b, suf + 6) == 114 && bt_ub(b, suf + 7) == 114 && bt_ub(b, suf + 8) == 101 &&
-                  bt_ub(b, suf + 9) == 110 && bt_ub(b, suf + 10) == 116) ? 1 : 0 in
+    let suf_ok = (buf_byte(b, suf + 0) == 32 && buf_byte(b, suf + 1) == 105 && buf_byte(b, suf + 2) == 115 &&
+                  buf_byte(b, suf + 3) == 32 && buf_byte(b, suf + 4) == 99 && buf_byte(b, suf + 5) == 117 &&
+                  buf_byte(b, suf + 6) == 114 && buf_byte(b, suf + 7) == 114 && buf_byte(b, suf + 8) == 101 &&
+                  buf_byte(b, suf + 9) == 110 && buf_byte(b, suf + 10) == 116) ? 1 : 0 in
     let dstart = pos + 32 in
-    (suf_ok == 1 && suf > dstart && bt_is_digit(bt_ub(b, dstart)) == 1 && bt_is_digit(bt_ub(b, suf - 1)) == 1) ? 1 : 0
+    (suf_ok == 1 && suf > dstart && bt_is_digit(buf_byte(b, dstart)) == 1 && bt_is_digit(buf_byte(b, suf - 1)) == 1) ? 1 : 0
   : 0;
 
 // Pattern 2: \bINFO Diagnostics uploaded: kind=[A-Za-z0-9._:-]+ lines=\d+ to_seq=\d+ url=https://vpn.globalsystem.cc/client_logs/upload$
 /// Matches noise filter pattern 2 at buffer offset.
 effect(mmap) fn bt_match_pat2_at(b:int, len:int, pos:int) -> int =
-  let wb = pos == 0 ? 1 : (bt_is_word(bt_ub(b, pos - 1)) == 0 ? 1 : 0) in
+  let wb = pos == 0 ? 1 : (bt_is_word(buf_byte(b, pos - 1)) == 0 ? 1 : 0) in
   // Prefix "INFO Diagnostics uploaded: kind=" (32 bytes)
   // Suffix " url=https://vpn.globalsystem.cc/client_logs/upload" (51 bytes)
   (wb == 0 || pos + 32 + 1 + 51 > len) ? 0 :
-  (bt_ub(b, pos + 0) == 73 && bt_ub(b, pos + 1) == 78 && bt_ub(b, pos + 2) == 70 && bt_ub(b, pos + 3) == 79 &&
-   bt_ub(b, pos + 4) == 32 && bt_ub(b, pos + 5) == 68 && bt_ub(b, pos + 6) == 105 && bt_ub(b, pos + 7) == 97 &&
-   bt_ub(b, pos + 8) == 103 && bt_ub(b, pos + 9) == 110 && bt_ub(b, pos + 10) == 111 && bt_ub(b, pos + 11) == 115 &&
-   bt_ub(b, pos + 12) == 116 && bt_ub(b, pos + 13) == 105 && bt_ub(b, pos + 14) == 99 && bt_ub(b, pos + 15) == 115 &&
-   bt_ub(b, pos + 16) == 32 && bt_ub(b, pos + 17) == 117 && bt_ub(b, pos + 18) == 112 && bt_ub(b, pos + 19) == 108 &&
-   bt_ub(b, pos + 20) == 111 && bt_ub(b, pos + 21) == 97 && bt_ub(b, pos + 22) == 100 && bt_ub(b, pos + 23) == 101 &&
-   bt_ub(b, pos + 24) == 100 && bt_ub(b, pos + 25) == 58 && bt_ub(b, pos + 26) == 32 && bt_ub(b, pos + 27) == 107 &&
-   bt_ub(b, pos + 28) == 105 && bt_ub(b, pos + 29) == 110 && bt_ub(b, pos + 30) == 100 && bt_ub(b, pos + 31) == 61) ?
+  (buf_byte(b, pos + 0) == 73 && buf_byte(b, pos + 1) == 78 && buf_byte(b, pos + 2) == 70 && buf_byte(b, pos + 3) == 79 &&
+   buf_byte(b, pos + 4) == 32 && buf_byte(b, pos + 5) == 68 && buf_byte(b, pos + 6) == 105 && buf_byte(b, pos + 7) == 97 &&
+   buf_byte(b, pos + 8) == 103 && buf_byte(b, pos + 9) == 110 && buf_byte(b, pos + 10) == 111 && buf_byte(b, pos + 11) == 115 &&
+   buf_byte(b, pos + 12) == 116 && buf_byte(b, pos + 13) == 105 && buf_byte(b, pos + 14) == 99 && buf_byte(b, pos + 15) == 115 &&
+   buf_byte(b, pos + 16) == 32 && buf_byte(b, pos + 17) == 117 && buf_byte(b, pos + 18) == 112 && buf_byte(b, pos + 19) == 108 &&
+   buf_byte(b, pos + 20) == 111 && buf_byte(b, pos + 21) == 97 && buf_byte(b, pos + 22) == 100 && buf_byte(b, pos + 23) == 101 &&
+   buf_byte(b, pos + 24) == 100 && buf_byte(b, pos + 25) == 58 && buf_byte(b, pos + 26) == 32 && buf_byte(b, pos + 27) == 107 &&
+   buf_byte(b, pos + 28) == 105 && buf_byte(b, pos + 29) == 110 && buf_byte(b, pos + 30) == 100 && buf_byte(b, pos + 31) == 61) ?
     let suf = len - 51 in
     // Check suffix ends with "url=https://vpn.globalsystem.cc/client_logs/upload"
-    (bt_ub(b, suf + 0) == 32 && bt_ub(b, suf + 1) == 117 && bt_ub(b, suf + 2) == 114 && bt_ub(b, suf + 3) == 108 &&
-     bt_ub(b, suf + 4) == 61 && bt_ub(b, suf + 5) == 104 && bt_ub(b, suf + 6) == 116 && bt_ub(b, suf + 7) == 116 &&
-     bt_ub(b, suf + 8) == 112 && bt_ub(b, suf + 9) == 115 && bt_ub(b, suf + 10) == 58 && bt_ub(b, suf + 11) == 47 &&
-     bt_ub(b, suf + 12) == 47 && bt_ub(b, suf + 13) == 118 && bt_ub(b, suf + 14) == 112 && bt_ub(b, suf + 15) == 110 &&
-     bt_ub(b, suf + 16) == 46 && bt_ub(b, suf + 17) == 103 && bt_ub(b, suf + 18) == 108 && bt_ub(b, suf + 19) == 111 &&
-     bt_ub(b, suf + 20) == 98 && bt_ub(b, suf + 21) == 97 && bt_ub(b, suf + 22) == 108 && bt_ub(b, suf + 23) == 115 &&
-     bt_ub(b, suf + 24) == 121 && bt_ub(b, suf + 25) == 115 && bt_ub(b, suf + 26) == 116 && bt_ub(b, suf + 27) == 101 &&
-     bt_ub(b, suf + 28) == 109 && bt_ub(b, suf + 29) == 46 && bt_ub(b, suf + 30) == 99 && bt_ub(b, suf + 31) == 99 &&
-     bt_ub(b, suf + 32) == 47 && bt_ub(b, suf + 33) == 99 && bt_ub(b, suf + 34) == 108 && bt_ub(b, suf + 35) == 105 &&
-     bt_ub(b, suf + 36) == 101 && bt_ub(b, suf + 37) == 110 && bt_ub(b, suf + 38) == 116 && bt_ub(b, suf + 39) == 95 &&
-     bt_ub(b, suf + 40) == 108 && bt_ub(b, suf + 41) == 111 && bt_ub(b, suf + 42) == 103 && bt_ub(b, suf + 43) == 115 &&
-     bt_ub(b, suf + 44) == 47 && bt_ub(b, suf + 45) == 117 && bt_ub(b, suf + 46) == 112 && bt_ub(b, suf + 47) == 108 &&
-     bt_ub(b, suf + 48) == 111 && bt_ub(b, suf + 49) == 97 && bt_ub(b, suf + 50) == 100) ? 1 : 0
+    (buf_byte(b, suf + 0) == 32 && buf_byte(b, suf + 1) == 117 && buf_byte(b, suf + 2) == 114 && buf_byte(b, suf + 3) == 108 &&
+     buf_byte(b, suf + 4) == 61 && buf_byte(b, suf + 5) == 104 && buf_byte(b, suf + 6) == 116 && buf_byte(b, suf + 7) == 116 &&
+     buf_byte(b, suf + 8) == 112 && buf_byte(b, suf + 9) == 115 && buf_byte(b, suf + 10) == 58 && buf_byte(b, suf + 11) == 47 &&
+     buf_byte(b, suf + 12) == 47 && buf_byte(b, suf + 13) == 118 && buf_byte(b, suf + 14) == 112 && buf_byte(b, suf + 15) == 110 &&
+     buf_byte(b, suf + 16) == 46 && buf_byte(b, suf + 17) == 103 && buf_byte(b, suf + 18) == 108 && buf_byte(b, suf + 19) == 111 &&
+     buf_byte(b, suf + 20) == 98 && buf_byte(b, suf + 21) == 97 && buf_byte(b, suf + 22) == 108 && buf_byte(b, suf + 23) == 115 &&
+     buf_byte(b, suf + 24) == 121 && buf_byte(b, suf + 25) == 115 && buf_byte(b, suf + 26) == 116 && buf_byte(b, suf + 27) == 101 &&
+     buf_byte(b, suf + 28) == 109 && buf_byte(b, suf + 29) == 46 && buf_byte(b, suf + 30) == 99 && buf_byte(b, suf + 31) == 99 &&
+     buf_byte(b, suf + 32) == 47 && buf_byte(b, suf + 33) == 99 && buf_byte(b, suf + 34) == 108 && buf_byte(b, suf + 35) == 105 &&
+     buf_byte(b, suf + 36) == 101 && buf_byte(b, suf + 37) == 110 && buf_byte(b, suf + 38) == 116 && buf_byte(b, suf + 39) == 95 &&
+     buf_byte(b, suf + 40) == 108 && buf_byte(b, suf + 41) == 111 && buf_byte(b, suf + 42) == 103 && buf_byte(b, suf + 43) == 115 &&
+     buf_byte(b, suf + 44) == 47 && buf_byte(b, suf + 45) == 117 && buf_byte(b, suf + 46) == 112 && buf_byte(b, suf + 47) == 108 &&
+     buf_byte(b, suf + 48) == 111 && buf_byte(b, suf + 49) == 97 && buf_byte(b, suf + 50) == 100) ? 1 : 0
   : 0;
 
 /// Advances the noise filter scan by one offset.
@@ -247,8 +247,8 @@ effect(mmap) fn bt_is_noise(b:int, start:int, raw_len:int, cfg:int) -> int =
   // Verify trimmed slice
   let l0 = start in
   let e0 = start + raw_len in
-  let e1 = (e0 > l0 && bt_is_ws(bt_ub(b, e0 - 1)) == 1) ? (e0 - 1) : e0 in
-  let e2 = (e1 > l0 && bt_is_ws(bt_ub(b, e1 - 1)) == 1) ? (e1 - 1) : e1 in
+  let e1 = (e0 > l0 && bt_is_ws(buf_byte(b, e0 - 1)) == 1) ? (e0 - 1) : e0 in
+  let e2 = (e1 > l0 && bt_is_ws(buf_byte(b, e1 - 1)) == 1) ? (e1 - 1) : e1 in
   let tlen = e2 - l0 in
   tlen < 44 ? 0 :
   let u = bt_p64(cfg, 0, b + l0) + bt_p64(cfg, 8, tlen) in
@@ -262,8 +262,8 @@ effect(mmap) fn bt_put_lit_eq_dev(ob:int, off:int) -> int =
 
 /// Appends a formatted key=value pair to the output buffer.
 effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen:int, cfg:int) -> int =
-  let u = bt_sb(ob, off, 32) + bt_sb(ob, off + 1, c0) + bt_sb(ob, off + 2, c1) +
-          bt_sb(ob, off + 3, c2) + bt_sb(ob, off + 4, 61) in
+  let u = buf_set_byte(ob, off, 32) + bt_sb(ob, off + 1, c0) + bt_sb(ob, off + 2, c1) +
+          bt_sb(ob, off + 3, c2) + buf_set_byte(ob, off + 4, 61) in
   let p = off + 5 + (u & 0) in
   5 + (u & 0) + bt_copy(ob + p, val, vlen, cfg);
 
@@ -274,8 +274,8 @@ effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:
   let u0 = buf_set_u64(sb, 0, 6079654194364109378) + buf_set_u64(sb, 8, 7021991751827016773) + buf_set_u64(sb, 11, 4428283499411163983) in
   let p1 = bt_put_dec(sb, 19 + (u0 & 0), bt_salt(), cfg) in
   // " kept="
-  let u1 = bt_sb(sb, p1, 32) + bt_sb(sb, p1 + 1, 107) + bt_sb(sb, p1 + 2, 101) +
-           bt_sb(sb, p1 + 3, 112) + bt_sb(sb, p1 + 4, 116) + bt_sb(sb, p1 + 5, 61) in
+  let u1 = buf_set_byte(sb, p1, 32) + buf_set_byte(sb, p1 + 1, 107) + buf_set_byte(sb, p1 + 2, 101) +
+           buf_set_byte(sb, p1 + 3, 112) + buf_set_byte(sb, p1 + 4, 116) + buf_set_byte(sb, p1 + 5, 61) in
   let p2 = bt_put_dec(sb, p1 + 6 + (u1 & 0), kept, cfg) in
   // " dropped_noise="
   let u2 = buf_set_u64(sb, p2, 7234312004648985632) + buf_set_u64(sb, p2 + 7, 4424069105639645028) in
@@ -287,32 +287,32 @@ effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:
   let u4 = buf_set_u64(sb, p4, 7594299808063124256) + buf_set_u64(sb, p4 + 3, 4425757955314380905) in
   let p5 = bt_put_dec(sb, p4 + 11 + (u4 & 0), skip, cfg) in
   // " dev="
-  let u5 = bt_sb(sb, p5, 32) + bt_sb(sb, p5 + 1, 100) + bt_sb(sb, p5 + 2, 101) +
-           bt_sb(sb, p5 + 3, 118) + bt_sb(sb, p5 + 4, 61) in
+  let u5 = buf_set_byte(sb, p5, 32) + buf_set_byte(sb, p5 + 1, 100) + buf_set_byte(sb, p5 + 2, 101) +
+           buf_set_byte(sb, p5 + 3, 118) + buf_set_byte(sb, p5 + 4, 61) in
   let p6 = p5 + 5 + bt_copy(sb + p5 + 5, dev, dlen, cfg) + (u5 & 0) in
   // " att="
-  let u6 = bt_sb(sb, p6, 32) + bt_sb(sb, p6 + 1, 97) + bt_sb(sb, p6 + 2, 116) +
-           bt_sb(sb, p6 + 3, 116) + bt_sb(sb, p6 + 4, 61) in
+  let u6 = buf_set_byte(sb, p6, 32) + buf_set_byte(sb, p6 + 1, 97) + buf_set_byte(sb, p6 + 2, 116) +
+           buf_set_byte(sb, p6 + 3, 116) + buf_set_byte(sb, p6 + 4, 61) in
   let p7 = p6 + 5 + bt_copy(sb + p6 + 5, att, alen, cfg) + (u6 & 0) in
   // " bytes="
-  let u7 = bt_sb(sb, p7, 32) + bt_sb(sb, p7 + 1, 98) + bt_sb(sb, p7 + 2, 121) +
-           bt_sb(sb, p7 + 3, 116) + bt_sb(sb, p7 + 4, 101) + bt_sb(sb, p7 + 5, 115) + bt_sb(sb, p7 + 6, 61) in
+  let u7 = buf_set_byte(sb, p7, 32) + buf_set_byte(sb, p7 + 1, 98) + buf_set_byte(sb, p7 + 2, 121) +
+           buf_set_byte(sb, p7 + 3, 116) + buf_set_byte(sb, p7 + 4, 101) + buf_set_byte(sb, p7 + 5, 115) + buf_set_byte(sb, p7 + 6, 61) in
   let p8 = bt_put_dec(sb, p7 + 7 + (u7 & 0), nbytes, cfg) in
-  let u8 = bt_sb(sb, p8, 10) in
+  let u8 = buf_set_byte(sb, p8, 10) in
   p8 + 1 + (u8 & 0);
 
 // --- Header & entry line parser ---
 // Check prefix of line b[start..start+l) against 3-byte tag
 /// Compares three consecutive bytes against a 3-byte literal.
 effect(mmap) fn bt_eq3(b:int, start:int, l:int, c0:int, c1:int, c2:int) -> int =
-  (l >= 4 && bt_ub(b, start) == c0 && bt_ub(b, start + 1) == c1 && bt_ub(b, start + 2) == c2) ? 1 : 0;
+  (l >= 4 && buf_byte(b, start) == c0 && buf_byte(b, start + 1) == c1 && buf_byte(b, start + 2) == c2) ? 1 : 0;
 
 // Find index of '=' inside line, or -1
 /// Scans one byte looking for '=' in a key=value line.
 effect(mmap) fn bt_find_eq_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc :
   let b = bt_g64(cfg, 0) in
-  bt_ub(b, i) == 61 ? i : acc;
+  buf_byte(b, i) == 61 ? i : acc;
 
 /// Locates the first '=' delimiter in a line slice.
 effect(mmap) fn bt_find_eq(b:int, start:int, l:int, cfg:int) -> int =
@@ -344,7 +344,7 @@ effect(mmap) fn bt_handle_header_line(mem:int, lstart:int, llen:int, st:int, cfg
   let plat_buf = mem + 115328 in
   let kind_buf = mem + 115456 in
   // Check separator "---"
-  (llen == 3 && bt_ub(mem, lstart) == 45 && bt_ub(mem, lstart + 1) == 45 && bt_ub(mem, lstart + 2) == 45) ?
+  (llen == 3 && buf_byte(mem, lstart) == 45 && buf_byte(mem, lstart + 1) == 45 && buf_byte(mem, lstart + 2) == 45) ?
     bt_p64(st, 16, 1) :
   let eq = bt_find_eq(mem, lstart, llen, cfg) in
   eq <= 0 ? 0 :
@@ -352,29 +352,29 @@ effect(mmap) fn bt_handle_header_line(mem:int, lstart:int, llen:int, st:int, cfg
   let vlen = llen - eq - 1 in
   let cv = vlen > 120 ? 120 : vlen in
   // PATH=...
-  (eq == 4 && bt_ub(mem, lstart) == 80 && bt_ub(mem, lstart + 1) == 65 && bt_ub(mem, lstart + 2) == 84 && bt_ub(mem, lstart + 3) == 72) ?
+  (eq == 4 && buf_byte(mem, lstart) == 80 && buf_byte(mem, lstart + 1) == 65 && buf_byte(mem, lstart + 2) == 84 && buf_byte(mem, lstart + 3) == 72) ?
     let pv = vlen > 255 ? 255 : vlen in
-    let u = bt_copy(path_buf, mem + vstart, pv, cfg) + bt_sb(path_buf, pv, 0) + bt_p64(st, 24, pv) in
+    let u = bt_copy(path_buf, mem + vstart, pv, cfg) + buf_set_byte(path_buf, pv, 0) + bt_p64(st, 24, pv) in
     u & 0 :
   // DEVICE=...
-  (eq == 6 && bt_ub(mem, lstart) == 68 && bt_ub(mem, lstart + 1) == 69 && bt_ub(mem, lstart + 2) == 86) ?
+  (eq == 6 && buf_byte(mem, lstart) == 68 && buf_byte(mem, lstart + 1) == 69 && buf_byte(mem, lstart + 2) == 86) ?
     let dn = bt_sanitize_id(dev_buf, mem + vstart, vlen, 0, cfg) in
     bt_p64(st, 32, dn) & 0 :
   // ATTEMPT=...
-  (eq == 7 && bt_ub(mem, lstart) == 65 && bt_ub(mem, lstart + 1) == 84 && bt_ub(mem, lstart + 2) == 84) ?
+  (eq == 7 && buf_byte(mem, lstart) == 65 && buf_byte(mem, lstart + 1) == 84 && buf_byte(mem, lstart + 2) == 84) ?
     let an = bt_sanitize_id(att_buf, mem + vstart, vlen, 1, cfg) in
     bt_p64(st, 40, an) & 0 :
   // CID=...
-  (eq == 3 && bt_ub(mem, lstart) == 67 && bt_ub(mem, lstart + 1) == 73 && bt_ub(mem, lstart + 2) == 68) ?
+  (eq == 3 && buf_byte(mem, lstart) == 67 && buf_byte(mem, lstart + 1) == 73 && buf_byte(mem, lstart + 2) == 68) ?
     let u = bt_copy(cid_buf, mem + vstart, cv, cfg) + bt_p64(st, 48, cv) in u & 0 :
   // PLATFORM=...
-  (eq == 8 && bt_ub(mem, lstart) == 80 && bt_ub(mem, lstart + 1) == 76 && bt_ub(mem, lstart + 2) == 65) ?
+  (eq == 8 && buf_byte(mem, lstart) == 80 && buf_byte(mem, lstart + 1) == 76 && buf_byte(mem, lstart + 2) == 65) ?
     let u = bt_copy(plat_buf, mem + vstart, cv, cfg) + bt_p64(st, 56, cv) in u & 0 :
   // KIND=...
-  (eq == 4 && bt_ub(mem, lstart) == 75 && bt_ub(mem, lstart + 1) == 73 && bt_ub(mem, lstart + 2) == 78) ?
+  (eq == 4 && buf_byte(mem, lstart) == 75 && buf_byte(mem, lstart + 1) == 73 && buf_byte(mem, lstart + 2) == 78) ?
     let u = bt_copy(kind_buf, mem + vstart, cv, cfg) + bt_p64(st, 64, cv) in u & 0 :
   // EVENTS=...
-  (eq == 6 && bt_ub(mem, lstart) == 69 && bt_ub(mem, lstart + 1) == 86 && bt_ub(mem, lstart + 2) == 69) ?
+  (eq == 6 && buf_byte(mem, lstart) == 69 && buf_byte(mem, lstart + 1) == 86 && buf_byte(mem, lstart + 2) == 69) ?
     let ev = bt_parse_dec(mem + vstart, vlen, cfg) in
     bt_p64(st, 72, ev) & 0 :
   0;
@@ -390,7 +390,7 @@ effect(mmap) fn bt_ensure_hdr(mem:int, st:int, cfg:int) -> int =
   let p3 = p2 + bt_put_kv(ob, p2, 99, 105, 100, mem + 115200, bt_g64(st, 48), cfg) in
   let p4 = p3 + bt_put_kv(ob, p3, 112, 108, 116, mem + 115328, bt_g64(st, 56), cfg) in
   let p5 = p4 + bt_put_kv(ob, p4, 107, 110, 100, mem + 115456, bt_g64(st, 64), cfg) in
-  let u = bt_sb(ob, p5, 10) + bt_p64(st, 96, p5 + 1) + bt_p64(st, 104, 1) in
+  let u = buf_set_byte(ob, p5, 10) + bt_p64(st, 96, p5 + 1) + bt_p64(st, 104, 1) in
   p5 + 1 + (u & 0);
 
 /// Parses and aggregates one telemetry body record line.
@@ -402,14 +402,14 @@ effect(mmap) fn bt_handle_body_line(mem:int, lstart:int, llen:int, st:int, cfg:i
   let off = bt_ensure_hdr(mem, st, cfg) in
   (off + llen + 2 > 49152) ? 0 :
   let u = bt_copy(ob + off, mem + lstart, llen, cfg) +
-          bt_sb(ob, off + llen, 10) +
+          buf_set_byte(ob, off + llen, 10) +
           bt_p64(st, 96, off + llen + 1) +
           bt_p64(st, 80, bt_g64(st, 80) + 1) in
   u & 0;
 
 /// Routes a single line to header or body handling.
 effect(mmap) fn bt_process_line(mem:int, lstart:int, raw_len:int, st:int, cfg:int) -> int =
-  let llen = (raw_len > 0 && bt_ub(mem, lstart + raw_len - 1) == 13) ? (raw_len - 1) : raw_len in
+  let llen = (raw_len > 0 && buf_byte(mem, lstart + raw_len - 1) == 13) ? (raw_len - 1) : raw_len in
   bt_g64(st, 16) == 0 ?
     bt_handle_header_line(mem, lstart, llen, st, cfg) :
     bt_handle_body_line(mem, lstart, llen, st, cfg);
@@ -420,7 +420,7 @@ effect(mmap) fn bt_scan_step(acc:int, i:int, mem:int) -> int =
   let cfg = mem + 116352 in
   let in_len = bt_g64(st, 0) in
   i >= in_len ? acc :
-  let c = bt_ub(mem, i) in
+  let c = buf_byte(mem, i) in
   c != 10 ? acc :
   let ls = bt_g64(st, 8) in
   let _h = bt_process_line(mem, ls, i - ls, st, cfg) in

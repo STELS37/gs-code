@@ -33,11 +33,11 @@ fn cr_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 // Method: 1=GET, 2=POST, 3=PATCH, 4=PUT, 0=other
 /// Checks whether the HTTP request line starts with the expected method.
 effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
-  (rlen >= 4 && cr_ub(b, 0 + 0) == 71 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 1 :
-  (rlen >= 5 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 79 && cr_ub(b, 0 + 2) == 83 && cr_ub(b, 0 + 3) == 84 && cr_ub(b, 0 + 4) == 32) ? 2 :
-  (rlen >= 6 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 65 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 67 && cr_ub(b, 0 + 4) == 72 && cr_ub(b, 0 + 5) == 32) ? 3 :
-  (rlen >= 4 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 85 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 4 :
-  (rlen >= 5 && cr_ub(b, 0 + 0) == 72 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 65 && cr_ub(b, 0 + 3) == 68 && cr_ub(b, 0 + 4) == 32) ? 32 : 0;
+  (rlen >= 4 && buf_byte(b, 0 + 0) == 71 && buf_byte(b, 0 + 1) == 69 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 32) ? 1 :
+  (rlen >= 5 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 79 && buf_byte(b, 0 + 2) == 83 && buf_byte(b, 0 + 3) == 84 && buf_byte(b, 0 + 4) == 32) ? 2 :
+  (rlen >= 6 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 65 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 67 && buf_byte(b, 0 + 4) == 72 && buf_byte(b, 0 + 5) == 32) ? 3 :
+  (rlen >= 4 && buf_byte(b, 0 + 0) == 80 && buf_byte(b, 0 + 1) == 85 && buf_byte(b, 0 + 2) == 84 && buf_byte(b, 0 + 3) == 32) ? 4 :
+  (rlen >= 5 && buf_byte(b, 0 + 0) == 72 && buf_byte(b, 0 + 1) == 69 && buf_byte(b, 0 + 2) == 65 && buf_byte(b, 0 + 3) == 68 && buf_byte(b, 0 + 4) == 32) ? 32 : 0;
 
 /// Scans one step for the first occurrence of byte ch in a buffer slice.
 effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
@@ -47,7 +47,7 @@ effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
     let e = cr_g64_le(ctx, 16) in
     let t = cr_g64_le(ctx, 24) in
     let pos = s + i in
-    pos >= e ? (0 - 1) : (cr_ub(b, pos) == t ? pos : (0 - 1))
+    pos >= e ? (0 - 1) : (buf_byte(b, pos) == t ? pos : (0 - 1))
   );
 
 /// Returns the index of byte ch within [off, off+len), or -1 if absent.
@@ -62,7 +62,7 @@ effect(mmap) fn cr_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
     let b = cr_g64_le(ctx, 0) in
     let rlen = cr_g64_le(ctx, 8) in
     (i + 3 >= rlen) ? (0 - 1) :
-    (cr_ub(b, i) == 13 && cr_ub(b, i + 1) == 10 && cr_ub(b, i + 2) == 13 && cr_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
+    (buf_byte(b, i) == 13 && buf_byte(b, i + 1) == 10 && buf_byte(b, i + 2) == 13 && buf_byte(b, i + 3) == 10) ? (i + 4) : (0 - 1)
   );
 
 /// Finds the byte offset terminating the HTTP request header block.
@@ -72,24 +72,24 @@ effect(mmap) fn cr_find_hdr_end(b:int, rlen:int, ctx:int) -> int =
 
 /// Matches client-request subroutes under the items endpoint.
 effect(mmap) fn cr_route_items_sub(b:int, sl:int, sn:int) -> int =
-  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 111 && cr_ub(b, sl + 2) == 102 && cr_ub(b, sl + 3) == 102 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 115) ? 8 :
-  (sn == 13 && buf_u64(b, sl) == 7022926448984158767 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 9 :
-  (sn == 17 && buf_u64(b, sl) == 7310302538894569519 && buf_u64(b, sl + 8) == 8028074707240969261 && cr_ub(b, sl + 16) == 110) ? 10 :
-  (sn == 14 && buf_u64(b, sl) == 7310302538894569519 && cr_ub(b, sl + 8) == 45 && cr_ub(b, sl + 9) == 99 && cr_ub(b, sl + 10) == 104 && cr_ub(b, sl + 11) == 101 && cr_ub(b, sl + 12) == 99 && cr_ub(b, sl + 13) == 107) ? 11 :
+  (sn == 7 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 111 && buf_byte(b, sl + 2) == 102 && buf_byte(b, sl + 3) == 102 && buf_byte(b, sl + 4) == 101 && buf_byte(b, sl + 5) == 114 && buf_byte(b, sl + 6) == 115) ? 8 :
+  (sn == 13 && buf_u64(b, sl) == 7022926448984158767 && buf_byte(b, sl + 8) == 116 && buf_byte(b, sl + 9) == 105 && buf_byte(b, sl + 10) == 111 && buf_byte(b, sl + 11) == 110 && buf_byte(b, sl + 12) == 115) ? 9 :
+  (sn == 17 && buf_u64(b, sl) == 7310302538894569519 && buf_u64(b, sl + 8) == 8028074707240969261 && buf_byte(b, sl + 16) == 110) ? 10 :
+  (sn == 14 && buf_u64(b, sl) == 7310302538894569519 && buf_byte(b, sl + 8) == 45 && buf_byte(b, sl + 9) == 99 && buf_byte(b, sl + 10) == 104 && buf_byte(b, sl + 11) == 101 && buf_byte(b, sl + 12) == 99 && buf_byte(b, sl + 13) == 107) ? 11 :
   (sn == 8 && buf_u64(b, sl) == 8751179571877472303) ? 12 :
-  (sn == 11 && buf_u64(b, sl) == 8319122006681936943 && cr_ub(b, sl + 8) == 105 && cr_ub(b, sl + 9) == 111 && cr_ub(b, sl + 10) == 110) ? 13 :
+  (sn == 11 && buf_u64(b, sl) == 8319122006681936943 && buf_byte(b, sl + 8) == 105 && buf_byte(b, sl + 9) == 111 && buf_byte(b, sl + 10) == 110) ? 13 :
   (sn == 16 && buf_u64(b, sl) == 7598827541045470511 && buf_u64(b, sl + 8) == 8316862535935290991) ? 14 : 0;
 
 /// Matches client-request subroutes under the offers endpoint.
 effect(mmap) fn cr_route_offers_sub(b:int, sl:int, sn:int) -> int =
-  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 118 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 114 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 102 && cr_ub(b, sl + 6) == 121) ? 15 :
-  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 106 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 99 && cr_ub(b, sl + 6) == 116) ? 16 :
-  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 101 && cr_ub(b, sl + 2) == 120 && cr_ub(b, sl + 3) == 112 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 101) ? 17 :
-  (sn == 13 && buf_u64(b, sl) == 7022926448984158767 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 18 : 0;
+  (sn == 7 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 118 && buf_byte(b, sl + 2) == 101 && buf_byte(b, sl + 3) == 114 && buf_byte(b, sl + 4) == 105 && buf_byte(b, sl + 5) == 102 && buf_byte(b, sl + 6) == 121) ? 15 :
+  (sn == 7 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 114 && buf_byte(b, sl + 2) == 101 && buf_byte(b, sl + 3) == 106 && buf_byte(b, sl + 4) == 101 && buf_byte(b, sl + 5) == 99 && buf_byte(b, sl + 6) == 116) ? 16 :
+  (sn == 7 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 101 && buf_byte(b, sl + 2) == 120 && buf_byte(b, sl + 3) == 112 && buf_byte(b, sl + 4) == 105 && buf_byte(b, sl + 5) == 114 && buf_byte(b, sl + 6) == 101) ? 17 :
+  (sn == 13 && buf_u64(b, sl) == 7022926448984158767 && buf_byte(b, sl + 8) == 116 && buf_byte(b, sl + 9) == 105 && buf_byte(b, sl + 10) == 111 && buf_byte(b, sl + 11) == 110 && buf_byte(b, sl + 12) == 115) ? 18 : 0;
 
 /// Matches client-request subroutes under the result/resolution endpoint.
 effect(mmap) fn cr_route_res_sub(b:int, sl:int, sn:int) -> int =
-  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 115 && cr_ub(b, sl + 2) == 116 && cr_ub(b, sl + 3) == 97 && cr_ub(b, sl + 4) == 116 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 115) ? 19 :
+  (sn == 7 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 115 && buf_byte(b, sl + 2) == 116 && buf_byte(b, sl + 3) == 97 && buf_byte(b, sl + 4) == 116 && buf_byte(b, sl + 5) == 117 && buf_byte(b, sl + 6) == 115) ? 19 :
   (sn == 8 && buf_u64(b, sl) == 7310293708390625839) ? 20 : 0;
 
 /// Maps a parsed HTTP request path to its internal route identifier.
@@ -97,34 +97,34 @@ effect(mmap) fn cr_route_id(b:int, o:int, raw_n:int, ctx:int) -> int =
   let q = cr_find_byte(b, o, o + raw_n, 63, ctx) in
   let n = q >= 0 ? (q - o) : raw_n in
   (n == 16 && buf_u64(b, o) == 8031151192600174895 && buf_u64(b, o + 8) == 7526760042811895666) ? 1 :
-  (n < 21 || !(buf_u64(b, o) == 7596555726750769455 && buf_u64(b, o + 8) == 8462656715869154917 && cr_ub(b, o + 16) == 101 && cr_ub(b, o + 17) == 115 && cr_ub(b, o + 18) == 116 && cr_ub(b, o + 19) == 115 && cr_ub(b, o + 20) == 47)) ? 0 : (
+  (n < 21 || !(buf_u64(b, o) == 7596555726750769455 && buf_u64(b, o + 8) == 8462656715869154917 && buf_byte(b, o + 16) == 101 && buf_byte(b, o + 17) == 115 && buf_byte(b, o + 18) == 116 && buf_byte(b, o + 19) == 115 && buf_byte(b, o + 20) == 47)) ? 0 : (
     let r = o + 21 in
     let rn = n - 21 in
-    (rn >= 18 && buf_u64(b, r) == 7809644666444607081 && buf_u64(b, r + 8) == 7021788454331970607 && cr_ub(b, r + 16) == 109 && cr_ub(b, r + 17) == 47) ? 21 :
+    (rn >= 18 && buf_u64(b, r) == 7809644666444607081 && buf_u64(b, r + 8) == 7021788454331970607 && buf_byte(b, r + 16) == 109 && buf_byte(b, r + 17) == 47) ? 21 :
     (rn == 8 && buf_u64(b, r) == 8319383698888684144) ? 2 :
-    (rn == 5 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 116 && cr_ub(b, r + 2) == 101 && cr_ub(b, r + 3) == 109 && cr_ub(b, r + 4) == 115) ? 5 :
-    (rn == 21 && buf_u64(b, r) == 8458938172911744105 && buf_u64(b, r + 8) == 3271148665983036528 && cr_ub(b, r + 16) == 99 && cr_ub(b, r + 17) == 104 && cr_ub(b, r + 18) == 101 && cr_ub(b, r + 19) == 99 && cr_ub(b, r + 20) == 107) ? 6 :
-    (rn >= 9 && buf_u64(b, r) == 8319383698888684144 && cr_ub(b, r + 8) == 47) ? (
+    (rn == 5 && buf_byte(b, r + 0) == 105 && buf_byte(b, r + 1) == 116 && buf_byte(b, r + 2) == 101 && buf_byte(b, r + 3) == 109 && buf_byte(b, r + 4) == 115) ? 5 :
+    (rn == 21 && buf_u64(b, r) == 8458938172911744105 && buf_u64(b, r + 8) == 3271148665983036528 && buf_byte(b, r + 16) == 99 && buf_byte(b, r + 17) == 104 && buf_byte(b, r + 18) == 101 && buf_byte(b, r + 19) == 99 && buf_byte(b, r + 20) == 107) ? 6 :
+    (rn >= 9 && buf_u64(b, r) == 8319383698888684144 && buf_byte(b, r + 8) == 47) ? (
       let id0 = r + 9 in
       let end = r + rn in
       let sl = cr_find_byte(b, id0, end, 47, ctx) in
       sl < 0 ? (end > id0 ? 3 : 0) :
-      (sl == id0 ? 0 : (((end - sl) == 6 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 105 && cr_ub(b, sl + 2) == 116 && cr_ub(b, sl + 3) == 101 && cr_ub(b, sl + 4) == 109 && cr_ub(b, sl + 5) == 115) ? 4 : 0))
+      (sl == id0 ? 0 : (((end - sl) == 6 && buf_byte(b, sl + 0) == 47 && buf_byte(b, sl + 1) == 105 && buf_byte(b, sl + 2) == 116 && buf_byte(b, sl + 3) == 101 && buf_byte(b, sl + 4) == 109 && buf_byte(b, sl + 5) == 115) ? 4 : 0))
     ) :
-    (rn >= 6 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 116 && cr_ub(b, r + 2) == 101 && cr_ub(b, r + 3) == 109 && cr_ub(b, r + 4) == 115 && cr_ub(b, r + 5) == 47) ? (
+    (rn >= 6 && buf_byte(b, r + 0) == 105 && buf_byte(b, r + 1) == 116 && buf_byte(b, r + 2) == 101 && buf_byte(b, r + 3) == 109 && buf_byte(b, r + 4) == 115 && buf_byte(b, r + 5) == 47) ? (
       let id0 = r + 6 in
       let end = r + rn in
       let sl = cr_find_byte(b, id0, end, 47, ctx) in
       sl < 0 ? (end > id0 ? 7 : 0) :
       (sl == id0 ? 0 : cr_route_items_sub(b, sl, end - sl))
     ) :
-    (rn >= 7 && cr_ub(b, r + 0) == 111 && cr_ub(b, r + 1) == 102 && cr_ub(b, r + 2) == 102 && cr_ub(b, r + 3) == 101 && cr_ub(b, r + 4) == 114 && cr_ub(b, r + 5) == 115 && cr_ub(b, r + 6) == 47) ? (
+    (rn >= 7 && buf_byte(b, r + 0) == 111 && buf_byte(b, r + 1) == 102 && buf_byte(b, r + 2) == 102 && buf_byte(b, r + 3) == 101 && buf_byte(b, r + 4) == 114 && buf_byte(b, r + 5) == 115 && buf_byte(b, r + 6) == 47) ? (
       let id0 = r + 7 in
       let end = r + rn in
       let sl = cr_find_byte(b, id0, end, 47, ctx) in
       (sl < 0 || sl == id0) ? 0 : cr_route_offers_sub(b, sl, end - sl)
     ) :
-    (rn >= 13 && buf_u64(b, r) == 8386114214840984946 && cr_ub(b, r + 8) == 105 && cr_ub(b, r + 9) == 111 && cr_ub(b, r + 10) == 110 && cr_ub(b, r + 11) == 115 && cr_ub(b, r + 12) == 47) ? (
+    (rn >= 13 && buf_u64(b, r) == 8386114214840984946 && buf_byte(b, r + 8) == 105 && buf_byte(b, r + 9) == 111 && buf_byte(b, r + 10) == 110 && buf_byte(b, r + 11) == 115 && buf_byte(b, r + 12) == 47) ? (
       let id0 = r + 13 in
       let end = r + rn in
       let sl = cr_find_byte(b, id0, end, 47, ctx) in
@@ -159,21 +159,21 @@ fn cr_route_status(rid:int, m:int) -> int =
 
 /// Checks whether a header line name matches Content-Length case-insensitively.
 effect(mmap) fn cr_hdr_is_cl(b:int, o:int) -> int =
-  (cr_lower(cr_ub(b, o)) == 99 && cr_lower(cr_ub(b, o + 1)) == 111 && cr_lower(cr_ub(b, o + 2)) == 110 &&
-   cr_lower(cr_ub(b, o + 3)) == 116 && cr_lower(cr_ub(b, o + 4)) == 101 && cr_lower(cr_ub(b, o + 5)) == 110 &&
-   cr_lower(cr_ub(b, o + 6)) == 116 && cr_ub(b, o + 7) == 45 &&
-   cr_lower(cr_ub(b, o + 8)) == 108 && cr_lower(cr_ub(b, o + 9)) == 101 && cr_lower(cr_ub(b, o + 10)) == 110 &&
-   cr_lower(cr_ub(b, o + 11)) == 103 && cr_lower(cr_ub(b, o + 12)) == 116 && cr_lower(cr_ub(b, o + 13)) == 104 &&
-   cr_ub(b, o + 14) == 58) ? 1 : 0;
+  (cr_lower(buf_byte(b, o)) == 99 && cr_lower(buf_byte(b, o + 1)) == 111 && cr_lower(buf_byte(b, o + 2)) == 110 &&
+   cr_lower(buf_byte(b, o + 3)) == 116 && cr_lower(buf_byte(b, o + 4)) == 101 && cr_lower(buf_byte(b, o + 5)) == 110 &&
+   cr_lower(buf_byte(b, o + 6)) == 116 && buf_byte(b, o + 7) == 45 &&
+   cr_lower(buf_byte(b, o + 8)) == 108 && cr_lower(buf_byte(b, o + 9)) == 101 && cr_lower(buf_byte(b, o + 10)) == 110 &&
+   cr_lower(buf_byte(b, o + 11)) == 103 && cr_lower(buf_byte(b, o + 12)) == 116 && cr_lower(buf_byte(b, o + 13)) == 104 &&
+   buf_byte(b, o + 14) == 58) ? 1 : 0;
 
 /// Checks whether a header line name matches Transfer-Encoding case-insensitively.
 effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
-  (cr_lower(cr_ub(b, o)) == 116 && cr_lower(cr_ub(b, o + 1)) == 114 && cr_lower(cr_ub(b, o + 2)) == 97 &&
-   cr_lower(cr_ub(b, o + 3)) == 110 && cr_lower(cr_ub(b, o + 4)) == 115 && cr_lower(cr_ub(b, o + 5)) == 102 &&
-   cr_lower(cr_ub(b, o + 6)) == 101 && cr_lower(cr_ub(b, o + 7)) == 114 && cr_ub(b, o + 8) == 45 &&
-   cr_lower(cr_ub(b, o + 9)) == 101 && cr_lower(cr_ub(b, o + 10)) == 110 && cr_lower(cr_ub(b, o + 11)) == 99 &&
-   cr_lower(cr_ub(b, o + 12)) == 111 && cr_lower(cr_ub(b, o + 13)) == 100 && cr_lower(cr_ub(b, o + 14)) == 105 &&
-   cr_lower(cr_ub(b, o + 15)) == 110 && cr_lower(cr_ub(b, o + 16)) == 103 && cr_ub(b, o + 17) == 58) ? 1 : 0;
+  (cr_lower(buf_byte(b, o)) == 116 && cr_lower(buf_byte(b, o + 1)) == 114 && cr_lower(buf_byte(b, o + 2)) == 97 &&
+   cr_lower(buf_byte(b, o + 3)) == 110 && cr_lower(buf_byte(b, o + 4)) == 115 && cr_lower(buf_byte(b, o + 5)) == 102 &&
+   cr_lower(buf_byte(b, o + 6)) == 101 && cr_lower(buf_byte(b, o + 7)) == 114 && buf_byte(b, o + 8) == 45 &&
+   cr_lower(buf_byte(b, o + 9)) == 101 && cr_lower(buf_byte(b, o + 10)) == 110 && cr_lower(buf_byte(b, o + 11)) == 99 &&
+   cr_lower(buf_byte(b, o + 12)) == 111 && cr_lower(buf_byte(b, o + 13)) == 100 && cr_lower(buf_byte(b, o + 14)) == 105 &&
+   cr_lower(buf_byte(b, o + 15)) == 110 && cr_lower(buf_byte(b, o + 16)) == 103 && buf_byte(b, o + 17) == 58) ? 1 : 0;
 
 /// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
@@ -181,7 +181,7 @@ effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let pos = cr_g64_le(ctx, 8) + i in
   let end = cr_g64_le(ctx, 16) in
   (pos >= end || acc == (0 - 2)) ? acc : (
-    let c = cr_ub(b, pos) in
+    let c = buf_byte(b, pos) in
     (c == 32 || c == 9) ? acc :
     c == 13 ? acc :
     bslice_is_digit(c) == 1 ? (
@@ -396,7 +396,7 @@ fn cr_serve(mem:int, port:int, max_req:int) -> int =
   let _sig = cr_ignore_sigpipe(mem + 40832) in
   let _f = cr_p16_le(sa, 0, 2) in
   let _p = cr_p16_be(sa, 2, port) in
-  let _i = cr_sb(sa, 4, 127) + cr_sb(sa, 5, 0) + cr_sb(sa, 6, 0) + cr_sb(sa, 7, 1) in
+  let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
   let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
   let _o = cr_p32_le(opt, 0, 1) in
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
@@ -423,38 +423,38 @@ effect(mmap) fn cr_selftest(mem:int) -> int =
   let t6 = (cr_max_body() == 65536 && cr_o_nofollow() == 131072) ? 0 : 6 in
   let _s7 = buf_set_u64(tbuf, 0, 8031151192600174895) + buf_set_u64(tbuf, 8, 7526760042811895666) in
   let t7 = cr_route_status(cr_route_id(tbuf + (_s7 & 0), 0, 16, ctx), 1) == 200 ? 0 : 7 in
-  let _s8 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + cr_sb(tbuf, 24, 106) + cr_sb(tbuf, 25, 101) + cr_sb(tbuf, 26, 99) + cr_sb(tbuf, 27, 116) + cr_sb(tbuf, 28, 115) in
+  let _s8 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + buf_set_byte(tbuf, 24, 106) + buf_set_byte(tbuf, 25, 101) + buf_set_byte(tbuf, 26, 99) + buf_set_byte(tbuf, 27, 116) + buf_set_byte(tbuf, 28, 115) in
   let t8 = cr_route_status(cr_route_id(tbuf + (_s8 & 0), 0, 29, ctx), 2) == 201 ? 0 : 8 in
-  let _s9 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + buf_set_u64(tbuf, 24, 7088999461378286954) + cr_sb(tbuf, 32, 99) in
+  let _s9 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + buf_set_u64(tbuf, 24, 7088999461378286954) + buf_set_byte(tbuf, 32, 99) in
   let t9 = cr_route_status(cr_route_id(tbuf + (_s9 & 0), 0, 33, ctx), 3) == 200 ? 0 : 9 in
-  let _s10 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7310583747650548581) + buf_set_u64(tbuf, 24, 4424076802285073261) + cr_sb(tbuf, 32, 50) + cr_sb(tbuf, 33, 48) in
+  let _s10 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7310583747650548581) + buf_set_u64(tbuf, 24, 4424076802285073261) + buf_set_byte(tbuf, 32, 50) + buf_set_byte(tbuf, 33, 48) in
   let t10 = cr_route_status(cr_route_id(tbuf + (_s10 & 0), 0, 34, ctx), 1) == 401 ? 0 : 10 in
-  let _s11 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7310583747650548581) + buf_set_u64(tbuf, 24, 8011731536303846253) + cr_sb(tbuf, 32, 102) + cr_sb(tbuf, 33, 102) + cr_sb(tbuf, 34, 101) + cr_sb(tbuf, 35, 114) + cr_sb(tbuf, 36, 115) in
+  let _s11 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7310583747650548581) + buf_set_u64(tbuf, 24, 8011731536303846253) + buf_set_byte(tbuf, 32, 102) + buf_set_byte(tbuf, 33, 102) + buf_set_byte(tbuf, 34, 101) + buf_set_byte(tbuf, 35, 114) + buf_set_byte(tbuf, 36, 115) in
   let t11 = cr_route_status(cr_route_id(tbuf + (_s11 & 0), 0, 37, ctx), 2) == 201 ? 0 : 11 in
-  let _s12 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7378707289084293989) + buf_set_u64(tbuf, 24, 3414681112024412773) + cr_sb(tbuf, 32, 118) + cr_sb(tbuf, 33, 101) + cr_sb(tbuf, 34, 114) + cr_sb(tbuf, 35, 105) + cr_sb(tbuf, 36, 102) + cr_sb(tbuf, 37, 121) in
+  let _s12 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 7378707289084293989) + buf_set_u64(tbuf, 24, 3414681112024412773) + buf_set_byte(tbuf, 32, 118) + buf_set_byte(tbuf, 33, 101) + buf_set_byte(tbuf, 34, 114) + buf_set_byte(tbuf, 35, 105) + buf_set_byte(tbuf, 36, 102) + buf_set_byte(tbuf, 37, 121) in
   let t12 = cr_route_status(cr_route_id(tbuf + (_s12 & 0), 0, 38, ctx), 2) == 200 ? 0 : 12 in
-  let _s13 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8315177835135529829) + buf_set_u64(tbuf, 24, 7957695015159231077) + buf_set_u64(tbuf, 32, 7309957249074540403) + cr_sb(tbuf, 40, 108) + cr_sb(tbuf, 41, 101) + cr_sb(tbuf, 42, 97) + cr_sb(tbuf, 43, 115) + cr_sb(tbuf, 44, 101) in
+  let _s13 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8315177835135529829) + buf_set_u64(tbuf, 24, 7957695015159231077) + buf_set_u64(tbuf, 32, 7309957249074540403) + buf_set_byte(tbuf, 40, 108) + buf_set_byte(tbuf, 41, 101) + buf_set_byte(tbuf, 42, 97) + buf_set_byte(tbuf, 43, 115) + buf_set_byte(tbuf, 44, 101) in
   let t13 = cr_route_status(cr_route_id(tbuf + (_s13 & 0), 0, 45, ctx), 2) == 200 ? 0 : 13 in
-  let _s14 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8389758808359203685) + buf_set_u64(tbuf, 24, 7310520237666759269) + buf_set_u64(tbuf, 32, 7291166587034756460) + buf_set_u64(tbuf, 40, 7810138351711708534) + cr_sb(tbuf, 48, 97) + cr_sb(tbuf, 49, 105) + cr_sb(tbuf, 50, 109) in
+  let _s14 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8389758808359203685) + buf_set_u64(tbuf, 24, 7310520237666759269) + buf_set_u64(tbuf, 32, 7291166587034756460) + buf_set_u64(tbuf, 40, 7810138351711708534) + buf_set_byte(tbuf, 48, 97) + buf_set_byte(tbuf, 49, 105) + buf_set_byte(tbuf, 50, 109) in
   let t14 = cr_route_status(cr_route_id(tbuf + (_s14 & 0), 0, 51, ctx), 2) == 403 ? 0 : 14 in
-  let _s15 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + cr_sb(tbuf, 24, 106) + cr_sb(tbuf, 25, 101) + cr_sb(tbuf, 26, 99) + cr_sb(tbuf, 27, 116) + cr_sb(tbuf, 28, 115) in
+  let _s15 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8030604434657801061) + buf_set_byte(tbuf, 24, 106) + buf_set_byte(tbuf, 25, 101) + buf_set_byte(tbuf, 26, 99) + buf_set_byte(tbuf, 27, 116) + buf_set_byte(tbuf, 28, 115) in
   let t15 = cr_route_status(cr_route_id(tbuf + (_s15 & 0), 0, 29, ctx), 1) == 405 ? 0 : 15 in
-  let _s16 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8101815404742341477) + cr_sb(tbuf, 24, 101) in
+  let _s16 = buf_set_u64(tbuf, 0, 7596555726750769455) + buf_set_u64(tbuf, 8, 8462656715869154917) + buf_set_u64(tbuf, 16, 8101815404742341477) + buf_set_byte(tbuf, 24, 101) in
   let t16 = cr_route_status(cr_route_id(tbuf + (_s16 & 0), 0, 25, ctx), 1) == 404 ? 0 : 16 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16;
 
 /// Advances one byte step while measuring a NUL-terminated C string length.
 effect(mmap) fn cr_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (cr_ub(p, i) == 0 ? i : (0 - 1));
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn cr_parse_arg_s(acc:int, i:int, p:int) -> int =
-  let c = cr_ub(p, i) in bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  let c = buf_byte(p, i) in bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 /// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn cr_parse_arg(p:int) -> int =
   let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
 /// Checks whether argv contains the --selftest flag.
 effect(mmap) fn cr_is_selftest(p:int) -> int =
-  ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && cr_ub(p, 10) == 0) ? 1 : 0;
+  ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
 /// Entry point dispatching --selftest or starting the client-request HTTP daemon.
