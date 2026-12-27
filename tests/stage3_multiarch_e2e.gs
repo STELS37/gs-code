@@ -17,10 +17,6 @@ effect(mmap) fn b_r32le(p:int, off:int) -> int =
 /// Writes a 64-bit integer to buffer in little-endian order.
 effect(mmap) fn b_u64le(p:int, off:int, v:int) -> int =
   let _0 = b_u32le(p, off, v) in b_u32le(p, off + 4, v >> 32);
-/// Reads a 64-bit unsigned integer in little-endian order.
-effect(mmap) fn b_r64le(p:int, off:int) -> int =
-  buf_u64(p, off);
-
 /// Checks whether a WebAssembly linear memory access is in bounds.
 fn wasm_linmem_ok(addr:int, width:int, cap:int) -> int =
   ((addr >= 0) && (width > 0) && (addr <= cap) && (width <= (cap - addr))) ? 1 : 0;
@@ -28,8 +24,8 @@ fn wasm_linmem_ok(addr:int, width:int, cap:int) -> int =
 effect(mmap)
 /// Parses one WebAssembly section header during module scan.
 fn wasm_sec_step(mod:int, mlen:int, st:int) -> int =
-  (b_r64le(st, 16) != 0) ? 0 :
-  let pos = b_r64le(st, 0) in
+  (buf_u64(st, 16) != 0) ? 0 :
+  let pos = buf_u64(st, 0) in
   (pos >= mlen) ? b_u64le(st, 16, 2) :
   let sid = b_r8(mod, pos) in
   let ssz = b_r8(mod, pos + 1) in
@@ -57,7 +53,7 @@ fn wasm_find_code_body(mod:int, mlen:int, st:int) -> int =
   let _s2 = wasm_sec_step(mod, mlen, st) in let _s3 = wasm_sec_step(mod, mlen, st) in
   let _s4 = wasm_sec_step(mod, mlen, st) in let _s5 = wasm_sec_step(mod, mlen, st) in
   let _s6 = wasm_sec_step(mod, mlen, st) in let _s7 = wasm_sec_step(mod, mlen, st) in
-  (b_r64le(st, 16) != 1) ? -1 : b_r64le(st, 8);
+  (buf_u64(st, 16) != 1) ? -1 : buf_u64(st, 8);
 
 effect(mmap)
 /// Loads the 58-byte Wasm32 micro-fixture module into memory.
@@ -175,31 +171,31 @@ fn w32_skip_to(code:int, clen:int, pos:int, stop_else:int) -> int =
 effect(mmap)
 /// Executes a binary integer comparison opcode in the Wasm VM.
 fn vm_cmp_bin(st:int, pc:int, sp:int, kind:int) -> int =
-  let a = b_r64le(st, 64 + (sp - 2) * 8) in
-  let b = b_r64le(st, 64 + (sp - 1) * 8) in
+  let a = buf_u64(st, 64 + (sp - 2) * 8) in
+  let b = buf_u64(st, 64 + (sp - 1) * 8) in
   let r = (kind == 0) ? ((a == b) ? 1 : 0) : ((kind == 1) ? ((a < b) ? 1 : 0) : ((a >= b) ? 1 : 0)) in
   let _p = b_u64le(st, 64 + (sp - 2) * 8, r) in
   let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1);
 effect(mmap)
 /// Executes structured control-flow 'if' opcode handling.
 fn vm_if_op(code:int, code_len:int, st:int, pc:int, sp:int) -> int =
-  let cond = b_r64le(st, 64 + (sp - 1) * 8) in
+  let cond = buf_u64(st, 64 + (sp - 1) * 8) in
   let _s = b_u64le(st, 8, sp - 1) in
   b_u64le(st, 0, (cond != 0) ? (pc + 2) : w32_skip_to(code, code_len, pc + 2, 1));
 effect(mmap)
 /// Dispatches a Wasm call_indirect instruction via function table.
 fn vm_call_indirect(st:int, pc:int, sp:int, tbl:int) -> int =
-  let eidx = b_r64le(st, 64 + (sp - 1) * 8) in
+  let eidx = buf_u64(st, 64 + (sp - 1) * 8) in
   (eidx < 0 || eidx >= 4) ? b_u64le(st, 16, 5) :
-  let csp = b_r64le(st, 192) in
+  let csp = buf_u64(st, 192) in
   (csp >= 8) ? b_u64le(st, 16, 3) :
-  let arg = b_r64le(st, 64 + (sp - 2) * 8) in
+  let arg = buf_u64(st, 64 + (sp - 2) * 8) in
   let _sp = b_u64le(st, 8, sp - 2) in
   let _rpc = b_u64le(st, 200 + csp * 8, pc + 3) in
-  let _sl0 = b_u64le(st, 264 + csp * 8, b_r64le(st, 40)) in
+  let _sl0 = b_u64le(st, 264 + csp * 8, buf_u64(st, 40)) in
   let _nc = b_u64le(st, 192, csp + 1) in
   let _nl0 = b_u64le(st, 40, arg) in
-  b_u64le(st, 0, b_r64le(tbl, eidx * 8));
+  b_u64le(st, 0, buf_u64(tbl, eidx * 8));
 effect(mmap)
 /// Runs the call_indirect dispatch verification test.
 fn run_call_indirect_test(ar:int, st:int, lm:int, tbl:int) -> int =
@@ -223,13 +219,13 @@ fn run_call_indirect_test(ar:int, st:int, lm:int, tbl:int) -> int =
   let _s0 = b_u64le(st, 0, 12) in let _s1 = b_u64le(st, 8, 0) in
   let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
   let _r = vm_run64(ar, 25, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 192) != 0 || b_r64le(st, 64) != 22) ? 38 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 192) != 0 || buf_u64(st, 64) != 22) ? 38 :
   // OOB table index trap (elem_idx=4 -> done=5)
   let _o0 = b_u8(ar, 15, 4) in
   let _s4 = b_u64le(st, 0, 12) in let _s5 = b_u64le(st, 8, 0) in
   let _s6 = b_u64le(st, 16, 0) in let _s7 = b_u64le(st, 192, 0) in
   let _r2 = vm_run16(ar, 25, st, lm, 256) in
-  (b_r64le(st, 16) != 5) ? 39 : 0;
+  (buf_u64(st, 16) != 5) ? 39 : 0;
 
 effect(mmap)
 /// Executes extended/secondary Wasm VM opcodes.
@@ -245,117 +241,117 @@ fn vm_step_ext(code:int, code_len:int, st:int, op:int, pc:int, sp:int) -> int =
 effect(mmap)
 /// Executes a single instruction step in the Wasm VM interpreter.
 fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
-  (b_r64le(st, 16) != 0) ? 0 :
-  let pc = b_r64le(st, 0) in
+  (buf_u64(st, 16) != 0) ? 0 :
+  let pc = buf_u64(st, 0) in
   (pc >= code_len) ? b_u64le(st, 16, 1) :
   let op = b_r8(code, pc) in
-  let sp = b_r64le(st, 8) in
+  let sp = buf_u64(st, 8) in
   (op == 65) ?
     let _p = b_u64le(st, 64 + sp * 8, b_r8(code, pc + 1)) in
     let _s = b_u64le(st, 8, sp + 1) in b_u64le(st, 0, pc + 2) :
   (op == 32) ?
     let idx = b_r8(code, pc + 1) in
-    let _p = b_u64le(st, 64 + sp * 8, b_r64le(st, 40 + idx * 8)) in
+    let _p = b_u64le(st, 64 + sp * 8, buf_u64(st, 40 + idx * 8)) in
     let _s = b_u64le(st, 8, sp + 1) in b_u64le(st, 0, pc + 2) :
   (op == 33) ?
     let idx = b_r8(code, pc + 1) in
-    let _l = b_u64le(st, 40 + idx * 8, b_r64le(st, 64 + (sp - 1) * 8)) in
+    let _l = b_u64le(st, 40 + idx * 8, buf_u64(st, 64 + (sp - 1) * 8)) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 2) :
   (op == 106) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a + b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 107) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a - b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 108) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a * b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 109) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     (b == 0) ? b_u64le(st, 16, 4) :
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a / b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 111) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     (b == 0) ? b_u64le(st, 16, 4) :
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a % b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 113) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a & b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 114) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a | b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 115) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a ^ b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 116) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) & 31 in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) & 31 in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a << b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 118) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) & 4294967295 in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) & 31 in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) & 4294967295 in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) & 31 in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a >> b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 74) ?
-    let a = b_r64le(st, 64 + (sp - 2) * 8) in
-    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let a = buf_u64(st, 64 + (sp - 2) * 8) in
+    let b = buf_u64(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, (a > b) ? 1 : 0) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 40) ?
-    let addr = b_r64le(st, 64 + (sp - 1) * 8) + b_r8(code, pc + 2) in
+    let addr = buf_u64(st, 64 + (sp - 1) * 8) + b_r8(code, pc + 2) in
     (wasm_linmem_ok(addr, 4, lmcap) == 0) ? b_u64le(st, 16, 3) :
     let _p = b_u64le(st, 64 + (sp - 1) * 8, b_r32le(linmem, addr)) in
     b_u64le(st, 0, pc + 3) :
   (op == 54) ?
-    let val = b_r64le(st, 64 + (sp - 1) * 8) in
-    let addr = b_r64le(st, 64 + (sp - 2) * 8) + b_r8(code, pc + 2) in
+    let val = buf_u64(st, 64 + (sp - 1) * 8) in
+    let addr = buf_u64(st, 64 + (sp - 2) * 8) + b_r8(code, pc + 2) in
     (wasm_linmem_ok(addr, 4, lmcap) == 0) ? b_u64le(st, 16, 3) :
     let _w = b_u32le(linmem, addr, val) in
     let _s = b_u64le(st, 8, sp - 2) in b_u64le(st, 0, pc + 3) :
   (op == 16) ? // call target_off (single-byte offset into multi-func code image, 1 arg -> l0)
-    let csp = b_r64le(st, 192) in
+    let csp = buf_u64(st, 192) in
     (csp >= 8) ? b_u64le(st, 16, 3) :
-    let arg = b_r64le(st, 64 + (sp - 1) * 8) in
+    let arg = buf_u64(st, 64 + (sp - 1) * 8) in
     let _sp = b_u64le(st, 8, sp - 1) in
     let _rpc = b_u64le(st, 200 + csp * 8, pc + 2) in
-    let _sl0 = b_u64le(st, 264 + csp * 8, b_r64le(st, 40)) in
+    let _sl0 = b_u64le(st, 264 + csp * 8, buf_u64(st, 40)) in
     let _nc = b_u64le(st, 192, csp + 1) in
     let _nl0 = b_u64le(st, 40, arg) in
     b_u64le(st, 0, b_r8(code, pc + 1)) :
   (op == 2) ? let _b = b_u64le(st, 32, 37) in b_u64le(st, 0, pc + 2) :
   (op == 3) ? let _l = b_u64le(st, 24, pc + 2) in b_u64le(st, 0, pc + 2) :
   (op == 13) ?
-    let cond = b_r64le(st, 64 + (sp - 1) * 8) in
+    let cond = buf_u64(st, 64 + (sp - 1) * 8) in
     let _s = b_u64le(st, 8, sp - 1) in
     let d = b_r8(code, pc + 1) in
-    b_u64le(st, 0, (cond != 0) ? ((d == 1) ? b_r64le(st, 32) : b_r64le(st, 24)) : (pc + 2)) :
+    b_u64le(st, 0, (cond != 0) ? ((d == 1) ? buf_u64(st, 32) : buf_u64(st, 24)) : (pc + 2)) :
   (op == 12) ?
     let d = b_r8(code, pc + 1) in
-    b_u64le(st, 0, (d == 0) ? b_r64le(st, 24) : b_r64le(st, 32)) :
+    b_u64le(st, 0, (d == 0) ? buf_u64(st, 24) : buf_u64(st, 32)) :
   (op == 11) ? // end: if inside call frame (csp>0) return to caller, else advance/halt
-    let csp = b_r64le(st, 192) in
+    let csp = buf_u64(st, 192) in
     (csp > 0) ?
       let nc = csp - 1 in
       let _c = b_u64le(st, 192, nc) in
-      let _rl = b_u64le(st, 40, b_r64le(st, 264 + nc * 8)) in
-      b_u64le(st, 0, b_r64le(st, 200 + nc * 8)) :
+      let _rl = b_u64le(st, 40, buf_u64(st, 264 + nc * 8)) in
+      b_u64le(st, 0, buf_u64(st, 200 + nc * 8)) :
     ((pc + 1 >= code_len) ? b_u64le(st, 16, 1) : b_u64le(st, 0, pc + 1)) :
   vm_step_ext(code, code_len, st, op, pc, sp);
 
@@ -389,7 +385,7 @@ fn wasm_exec_sum(code:int, clen:int, st:int, lm:int, lmc:int, n:int) -> int =
   let _r0 = vm_run1024(code, clen, st, lm, lmc) in
   let _r1 = vm_run1024(code, clen, st, lm, lmc) in
   let _r2 = vm_run1024(code, clen, st, lm, lmc) in
-  (b_r64le(st, 16) != 1) ? -1 : b_r64le(st, 64);
+  (buf_u64(st, 16) != 1) ? -1 : buf_u64(st, 64);
 
 effect(mmap,write)
 /// Emulates the WASI fd_write syscall for VM test output.
@@ -416,26 +412,26 @@ fn run_if_cmp_tests(ar:int, st:int, lm:int) -> int =
   let _is2 = b_u64le(st, 16, 0) in let _is3 = b_u64le(st, 192, 0) in
   let _il0 = b_u64le(st, 40, 5) in
   let _ir0 = vm_run16(ar, 14, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 11) ? 34 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 11) ? 34 :
   let _is4 = b_u64le(st, 0, 0) in let _is5 = b_u64le(st, 8, 0) in
   let _is6 = b_u64le(st, 16, 0) in let _is7 = b_u64le(st, 192, 0) in
   let _il1 = b_u64le(st, 40, 15) in
   let _ir1 = vm_run16(ar, 14, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 22) ? 35 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 22) ? 35 :
   let _eq0 = b_u8(ar, 0, 65) in let _eq1 = b_u8(ar, 1, 7) in
   let _eq2 = b_u8(ar, 2, 65) in let _eq3 = b_u8(ar, 3, 7) in
   let _eq4 = b_u8(ar, 4, 70) in let _eq5 = b_u8(ar, 5, 11) in
   let _es0 = b_u64le(st, 0, 0) in let _es1 = b_u64le(st, 8, 0) in
   let _es2 = b_u64le(st, 16, 0) in let _es3 = b_u64le(st, 192, 0) in
   let _er0 = vm_run16(ar, 6, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 1) ? 36 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 1) ? 36 :
   let _ge0 = b_u8(ar, 0, 65) in let _ge1 = b_u8(ar, 1, 10) in
   let _ge2 = b_u8(ar, 2, 65) in let _ge3 = b_u8(ar, 3, 10) in
   let _ge4 = b_u8(ar, 4, 78) in let _ge5 = b_u8(ar, 5, 11) in
   let _gs0 = b_u64le(st, 0, 0) in let _gs1 = b_u64le(st, 8, 0) in
   let _gs2 = b_u64le(st, 16, 0) in let _gs3 = b_u64le(st, 192, 0) in
   let _gr0 = vm_run16(ar, 6, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 1) ? 37 : 0;
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 1) ? 37 : 0;
 
 effect(mmap)
 /// Runs Wasm call recursion depth limit tests.
@@ -459,7 +455,7 @@ fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
   let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
   let _l0 = b_u64le(st, 40, 48) in let _l1 = b_u64le(st, 48, 18) in
   let _r0 = vm_run256(ar, 25, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 6) ? 40 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 6) ? 40 :
   // fib(10) = 55 via loop/br_if/end + stack-carried add
   let _f0 = b_u8(ar, 0, 3) in let _f1 = b_u8(ar, 1, 64) in
   let _f2 = b_u8(ar, 2, 32) in let _f3 = b_u8(ar, 3, 1) in
@@ -481,7 +477,7 @@ fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
   let _s6 = b_u64le(st, 16, 0) in let _s7 = b_u64le(st, 192, 0) in
   let _fl0 = b_u64le(st, 40, 10) in let _fl1 = b_u64le(st, 48, 0) in let _fl2 = b_u64le(st, 56, 1) in
   let _r1 = vm_run256(ar, 28, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 55) ? 41 :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 55) ? 41 :
   // Recursive frame-overflow trap: local.get 0; call 0; end (csp>=8 -> done=3)
   let _o0 = b_u8(ar, 0, 32) in let _o1 = b_u8(ar, 1, 0) in
   let _o2 = b_u8(ar, 2, 16) in let _o3 = b_u8(ar, 3, 0) in
@@ -490,7 +486,7 @@ fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
   let _sa = b_u64le(st, 16, 0) in let _sb = b_u64le(st, 192, 0) in
   let _ol0 = b_u64le(st, 40, 1) in
   let _r2 = vm_run64(ar, 5, st, lm, 256) in
-  (b_r64le(st, 16) != 3 || b_r64le(st, 192) != 8) ? 42 : 0;
+  (buf_u64(st, 16) != 3 || buf_u64(st, 192) != 8) ? 42 : 0;
 
 effect(mmap,write,exit_group)
 /// Entry point for stage3_multiarch_e2e test harness.
@@ -520,7 +516,7 @@ fn main(argc:int) -> int =
   let _s0 = b_u64le(st, 0, mf_entry) in let _s1 = b_u64le(st, 8, 0) in
   let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
   let _mr = vm_run64(mf + mf_boff, mfl - mf_boff, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 192) != 0 || b_r64le(st, 64) != 43) ? sys_exit(23) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 192) != 0 || buf_u64(st, 64) != 43) ? sys_exit(23) :
   // 2b. Verify i32.sub (107) and i32.mul (108): (10 - 3) * 6 = 42
   let ar = mem + 3072 in
   let _a0 = b_u8(ar, 0, 65) in let _a1 = b_u8(ar, 1, 10) in
@@ -531,7 +527,7 @@ fn main(argc:int) -> int =
   let _as0 = b_u64le(st, 0, 0) in let _as1 = b_u64le(st, 8, 0) in
   let _as2 = b_u64le(st, 16, 0) in let _as3 = b_u64le(st, 192, 0) in
   let _ar = vm_run16(ar, 9, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 42) ? sys_exit(26) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 42) ? sys_exit(26) :
   // 2c. ALU/bitwise matrix: ((42/5)<<2)|3=35, ((42%5)^6)&7=4, 64>>2=16, div/rem 0 -> done=4
   let _b0 = b_u8(ar, 0, 65) in let _b1 = b_u8(ar, 1, 42) in
   let _b2 = b_u8(ar, 2, 65) in let _b3 = b_u8(ar, 3, 5) in
@@ -543,7 +539,7 @@ fn main(argc:int) -> int =
   let _bs0 = b_u64le(st, 0, 0) in let _bs1 = b_u64le(st, 8, 0) in
   let _bs2 = b_u64le(st, 16, 0) in let _bs3 = b_u64le(st, 192, 0) in
   let _br = vm_run16(ar, 12, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 35) ? sys_exit(27) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 35) ? sys_exit(27) :
   let _c0 = b_u8(ar, 0, 65) in let _c1 = b_u8(ar, 1, 42) in
   let _c2 = b_u8(ar, 2, 65) in let _c3 = b_u8(ar, 3, 5) in
   let _c4 = b_u8(ar, 4, 111) in
@@ -554,26 +550,26 @@ fn main(argc:int) -> int =
   let _cs0 = b_u64le(st, 0, 0) in let _cs1 = b_u64le(st, 8, 0) in
   let _cs2 = b_u64le(st, 16, 0) in let _cs3 = b_u64le(st, 192, 0) in
   let _cr = vm_run16(ar, 12, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 4) ? sys_exit(28) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 4) ? sys_exit(28) :
   let _d0 = b_u8(ar, 0, 65) in let _d1 = b_u8(ar, 1, 64) in
   let _d2 = b_u8(ar, 2, 65) in let _d3 = b_u8(ar, 3, 2) in
   let _d4 = b_u8(ar, 4, 118) in let _d5 = b_u8(ar, 5, 11) in
   let _ds0 = b_u64le(st, 0, 0) in let _ds1 = b_u64le(st, 8, 0) in
   let _ds2 = b_u64le(st, 16, 0) in let _ds3 = b_u64le(st, 192, 0) in
   let _dr = vm_run16(ar, 6, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 16) ? sys_exit(29) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 16) ? sys_exit(29) :
   let _z0 = b_u8(ar, 0, 65) in let _z1 = b_u8(ar, 1, 42) in
   let _z2 = b_u8(ar, 2, 65) in let _z3 = b_u8(ar, 3, 0) in
   let _z4 = b_u8(ar, 4, 109) in
   let _zs0 = b_u64le(st, 0, 0) in let _zs1 = b_u64le(st, 8, 0) in
   let _zs2 = b_u64le(st, 16, 0) in let _zs3 = b_u64le(st, 192, 0) in
   let _zr = vm_run4(ar, 5, st, lm, 256) in
-  (b_r64le(st, 16) != 4) ? sys_exit(30) :
+  (buf_u64(st, 16) != 4) ? sys_exit(30) :
   let _z5 = b_u8(ar, 4, 111) in
   let _zs4 = b_u64le(st, 0, 0) in let _zs5 = b_u64le(st, 8, 0) in
   let _zs6 = b_u64le(st, 16, 0) in let _zs7 = b_u64le(st, 192, 0) in
   let _zr2 = vm_run4(ar, 5, st, lm, 256) in
-  (b_r64le(st, 16) != 4) ? sys_exit(31) :
+  (buf_u64(st, 16) != 4) ? sys_exit(31) :
   // 2d. Control-flow loop/br_if/end: iterative factorial(5) = 120 (zero Node)
   let _fc0 = b_u8(ar, 0, 3) in let _fc1 = b_u8(ar, 1, 64) in
   let _fc2 = b_u8(ar, 2, 32) in let _fc3 = b_u8(ar, 3, 1) in
@@ -593,7 +589,7 @@ fn main(argc:int) -> int =
   let _fs2 = b_u64le(st, 16, 0) in let _fs3 = b_u64le(st, 192, 0) in
   let _fl0 = b_u64le(st, 40, 5) in let _fl1 = b_u64le(st, 48, 1) in
   let _fr = vm_run256(ar, 24, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 120) ? sys_exit(32) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 120) ? sys_exit(32) :
   // 2e. Linear memory i32.store / i32.load roundtrip: lm[16]=99 -> 99
   let _ms0 = b_u8(ar, 0, 65) in let _ms1 = b_u8(ar, 1, 16) in
   let _ms2 = b_u8(ar, 2, 65) in let _ms3 = b_u8(ar, 3, 99) in
@@ -604,7 +600,7 @@ fn main(argc:int) -> int =
   let _mss0 = b_u64le(st, 0, 0) in let _mss1 = b_u64le(st, 8, 0) in
   let _mss2 = b_u64le(st, 16, 0) in let _mss3 = b_u64le(st, 192, 0) in
   let _msr = vm_run16(ar, 13, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 99 || b_r32le(lm, 16) != 99) ? sys_exit(33) :
+  (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 99 || b_r32le(lm, 16) != 99) ? sys_exit(33) :
   let _irc = run_if_cmp_tests(ar, st, lm) in
   (_irc != 0) ? sys_exit(_irc) :
   let _cit = run_call_indirect_test(ar, st, lm, ar + 9216) in
@@ -617,7 +613,7 @@ fn main(argc:int) -> int =
   let _o0 = b_u64le(st, 0, 0) in let _o1 = b_u64le(st, 8, 0) in
   let _o2 = b_u64le(st, 16, 0) in let _o3 = b_u64le(st, 192, 0) in
   let _or = vm_run4(mf, 5, st, lm, 256) in
-  (b_r64le(st, 16) != 3) ? sys_exit(24) :
+  (buf_u64(st, 16) != 3) ? sys_exit(24) :
   // 4. WASI fd_write(1, iov, nwritten) -> "GS-WASM\n" (8 B)
   let _t0 = b_u8(lm, 64, 71) in let _t1 = b_u8(lm, 65, 83) in
   let _t2 = b_u8(lm, 66, 45) in let _t3 = b_u8(lm, 67, 87) in

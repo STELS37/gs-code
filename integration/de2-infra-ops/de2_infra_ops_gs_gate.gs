@@ -29,20 +29,12 @@ effect(mmap)   fn dg_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Helper function dg_cb handling dg cb.
 effect(mmap) fn dg_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-/// Write or encode dg put.
-effect(mmap) fn dg_put(p:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-
 /// Read or load dg get u32 le.
 effect(mmap) fn dg_get_u32_le(p:int, off:int) -> int =
   dg_cb(p, off + 0) |
   (dg_cb(p, off + 1) << 8) |
   (dg_cb(p, off + 2) << 16) |
   (dg_cb(p, off + 3) << 24);
-
-/// Read or load dg get i64 le.
-effect(mmap) fn dg_get_i64_le(p:int, off:int) -> int =
-  buf_u64(p, off);
 
 /// Compare or query is valid exec magic.
 fn is_valid_exec_magic(magic_u32:int, n:int) -> int =
@@ -244,18 +236,18 @@ effect(mmap) fn dg_tpath_lock(p:int) -> int =
   let _4 = buf_set_u64(p, 32, 8752290014008669031) in
   let _5 = buf_set_u64(p, 40, 8462931564616969311) in
   let _6 = buf_set_u64(p, 48, 7380385139532455790) in
-  let _z = dg_put(p, 56, 0) in
+  let _z = bslice_put_b_z(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
 // '--all' (5 bytes)
 /// Helper function dg_s_all handling dg s all.
 effect(mmap) fn dg_s_all(p:int) -> int =
-  let _0 = dg_put(p, 0, 45) in
-  let _1 = dg_put(p, 1, 45) in
-  let _2 = dg_put(p, 2, 97) in
-  let _3 = dg_put(p, 3, 108) in
-  let _4 = dg_put(p, 4, 108) in
-  let _z = dg_put(p, 5, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 97) in
+  let _3 = bslice_put_b_z(p, 3, 108) in
+  let _4 = bslice_put_b_z(p, 4, 108) in
+  let _z = bslice_put_b_z(p, 5, 0) in
   5 + ((_0 + _1 + _2 + _3 + _4 + _z) & 0);
 
 // '--selftest' (10 bytes)
@@ -270,13 +262,13 @@ effect(mmap) fn dg_s_check(p:int) -> int =
 // '--exec' (6 bytes)
 /// Helper function dg_s_exec handling dg s exec.
 effect(mmap) fn dg_s_exec(p:int) -> int =
-  let _0 = dg_put(p, 0, 45) in
-  let _1 = dg_put(p, 1, 45) in
-  let _2 = dg_put(p, 2, 101) in
-  let _3 = dg_put(p, 3, 120) in
-  let _4 = dg_put(p, 4, 101) in
-  let _5 = dg_put(p, 5, 99) in
-  let _z = dg_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 101) in
+  let _3 = bslice_put_b_z(p, 3, 120) in
+  let _4 = bslice_put_b_z(p, 4, 101) in
+  let _5 = bslice_put_b_z(p, 5, 99) in
+  let _z = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // 'target=' (7 bytes)
@@ -290,7 +282,7 @@ effect(mmap) fn dg_s_target(p:int) -> int =
 effect(mmap) fn dg_s_ok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 4428012001347007264) in
   let _1 = buf_set_u64(p, 8, 734154236587166543) in
-  let _z = dg_put(p, 16, 0) in
+  let _z = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _z) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
@@ -301,7 +293,7 @@ effect(mmap) fn dg_s_st_pass(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8391162081330357619) in
   let _1 = buf_set_u64(p, 8, 7022273261228609597) in
   let _2 = buf_set_u64(p, 16, 736406105158412146) in
-  let _z = dg_put(p, 24, 0) in
+  let _z = bslice_put_b_z(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _z) & 0);
 
 // 'selftest=FAIL\n' (14 bytes)
@@ -323,13 +315,13 @@ effect(mmap) fn dg_s_suite(p:int) -> int =
 // ' fail=' (6 bytes)
 /// Helper function dg_s_fail handling dg s fail.
 effect(mmap) fn dg_s_fail(p:int) -> int =
-  let _0 = dg_put(p, 0, 32) in
-  let _1 = dg_put(p, 1, 102) in
-  let _2 = dg_put(p, 2, 97) in
-  let _3 = dg_put(p, 3, 105) in
-  let _4 = dg_put(p, 4, 108) in
-  let _5 = dg_put(p, 5, 61) in
-  let _z = dg_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 32) in
+  let _1 = bslice_put_b_z(p, 1, 102) in
+  let _2 = bslice_put_b_z(p, 2, 97) in
+  let _3 = bslice_put_b_z(p, 3, 105) in
+  let _4 = bslice_put_b_z(p, 4, 108) in
+  let _5 = bslice_put_b_z(p, 5, 61) in
+  let _z = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
 
 // ' total=8 rc=' (12 bytes)
@@ -342,8 +334,8 @@ effect(mmap) fn dg_s_total(p:int) -> int =
 // '\n' (1 bytes)
 /// Helper function dg_s_nl handling dg s nl.
 effect(mmap) fn dg_s_nl(p:int) -> int =
-  let _0 = dg_put(p, 0, 10) in
-  let _z = dg_put(p, 1, 0) in
+  let _0 = bslice_put_b_z(p, 0, 10) in
+  let _z = bslice_put_b_z(p, 1, 0) in
   1 + ((_0 + _z) & 0);
 
 // 'unknown_target=' (15 bytes)
@@ -357,7 +349,7 @@ effect(mmap) fn dg_s_unk(p:int) -> int =
 /// Helper function dg_s_eok handling dg s eok.
 effect(mmap) fn dg_s_eok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 741773688711772261) in
-  let _z = dg_put(p, 8, 0) in
+  let _z = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _z) & 0);
 
 // 'exec=FAIL_SYMLINK\n' (18 bytes)
@@ -439,7 +431,7 @@ effect(mmap, write) fn dg_emit_cstr(fd:int, p:int) -> int =
 
 /// Format and emit dg emit digit to stdout.
 effect(mmap, write) fn dg_emit_digit(fd:int, tmp:int, d:int) -> int =
-  let _p = dg_put(tmp, 0, 48 + (d % 10)) in
+  let _p = bslice_put_b_z(tmp, 0, 48 + (d % 10)) in
   let _w = dg_write(fd, tmp, 1) in
   ((_p + _w) & 0);
 
@@ -458,7 +450,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
     (let fd = bslice_open_ro_nf(path) in
      let orc = bslice_check_open_rc(fd) in
      orc != 0 ? orc :
-     (let sz = dg_get_i64_le(sb, 48) in
+     (let sz = buf_u64(sb, 48) in
       let _z0 = buf_set_u64(hdr, 0, 0) in
       let n = dg_read(fd, hdr, 4) in
       let _c = dg_close(fd) in

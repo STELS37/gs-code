@@ -20,10 +20,6 @@ effect(mmap)   fn ip_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Reads an unsigned byte (0..255) from buffer p at index i.
 effect(mmap) fn ip_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-/// Writes a single masked byte b into buffer p at index i, returning 0.
-effect(mmap) fn ip_put(p:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-
 // Signed 64-bit representation of FNV-1a constants:
 // 14695981039346656037u == -3750763034362895579i
 // 1099511628211u        == 1099511628211i
@@ -70,16 +66,16 @@ effect(mmap) fn ip_s_services(p:int) -> int =
 /// Writes the 'routes' key literal into buffer p.
 effect(mmap) fn ip_s_routes_key(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 2482439370472124962) in
-  let _1 = ip_put(p, 8, 0) in
+  let _1 = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // 'abc' (3 bytes)
 /// Writes the 'abc' selftest vector literal into buffer p.
 effect(mmap) fn ip_s_abc(p:int) -> int =
-  let _0 = ip_put(p, 0, 97) in
-  let _1 = ip_put(p, 1, 98) in
-  let _2 = ip_put(p, 2, 99) in
-  let _3 = ip_put(p, 3, 0) in
+  let _0 = bslice_put_b_z(p, 0, 97) in
+  let _1 = bslice_put_b_z(p, 1, 98) in
+  let _2 = bslice_put_b_z(p, 2, 99) in
+  let _3 = bslice_put_b_z(p, 3, 0) in
   3 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'services:\n  - name: p1\n' (23 bytes)
@@ -200,22 +196,22 @@ effect(mmap) fn ip_s_end1(p:int) -> int =
 /// Writes the missing-file error output literal into buffer p.
 effect(mmap) fn ip_s_missing(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 749689262168041837) in
-  let _1 = ip_put(p, 8, 0) in
+  let _1 = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // '0\n' (2 bytes)
 /// Writes the '0\n' output literal into buffer p.
 effect(mmap) fn ip_s_zero_nl(p:int) -> int =
-  let _0 = ip_put(p, 0, 48) in
-  let _1 = ip_put(p, 1, 10) in
-  let _2 = ip_put(p, 2, 0) in
+  let _0 = bslice_put_b_z(p, 0, 48) in
+  let _1 = bslice_put_b_z(p, 1, 10) in
+  let _2 = bslice_put_b_z(p, 2, 0) in
   2 + ((_0 + _1 + _2) & 0);
 
 // '\n' (1 bytes)
 /// Writes a single newline literal into buffer p.
 effect(mmap) fn ip_s_nl(p:int) -> int =
-  let _0 = ip_put(p, 0, 10) in
-  let _1 = ip_put(p, 1, 0) in
+  let _0 = bslice_put_b_z(p, 0, 10) in
+  let _1 = bslice_put_b_z(p, 1, 0) in
   1 + ((_0 + _1) & 0);
 
 // 'IPPOOL_GS_GUARD usage: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>\n' (86 bytes)
@@ -274,7 +270,7 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
   let _0 = buf_set_u64(ctx, 16, next_div) in
   (started == 1 || d > 0 || div == 1) ?
     (let _1 = buf_set_u64(ctx, 8, 1) in
-     let _2 = ip_put(tmp, 0, 48 + d) in
+     let _2 = bslice_put_b_z(tmp, 0, 48 + d) in
      let _w = ip_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
@@ -299,7 +295,7 @@ effect(mmap, write) fn ip_emit_hex64_step(ctx:int, i:int) -> int =
   let out = buf_u64(ctx, 8) in
   let shift = (15 - i) * 4 in
   let nib = (v >> shift) & 15 in
-  let _p = ip_put(out, i, ip_hex_digit(nib)) in
+  let _p = bslice_put_b_z(out, i, ip_hex_digit(nib)) in
   ctx + (_p & 0);
 
 /// Formats 64-bit integer v as 16 lowercase hex digits and writes it to fd.
@@ -357,7 +353,7 @@ effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int
    let _c = iterate(ip_read_step, 256, ctx + ((_0 + _1 + _2 + _3) & 0)) in
    let _cl = ip_close(fd) in
    let tot = buf_u64(ctx, 0) in
-   let _z = ip_put(buf, tot, 0) in
+   let _z = bslice_put_b_z(buf, tot, 0) in
    ((_c + _cl + _z) & 0));
 
 // Count top-level objects in JSON "routes":[{...},...]

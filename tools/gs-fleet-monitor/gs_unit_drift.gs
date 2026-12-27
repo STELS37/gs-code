@@ -38,22 +38,14 @@ effect(mmap)   fn ud_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Writes a byte to a buffer with bounds safety.
 effect(mmap) fn ud_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-/// Stores a byte value at buffer offset.
-effect(mmap) fn ud_put(p:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-
 // Store 8-bit ASCII byte helper
-/// Reads a 64-bit unsigned integer from the buffer in little-endian.
-effect(mmap) fn ud_get_u64(p:int, off:int) -> int =
-  buf_u64(p, off);
-
 /// Appends a single raw byte to the output buffer.
 effect(mmap, write) fn ud_emit_b(p:int, n:int) -> int =
   let _w = ud_write(1, p, n) in (_w & 0);
 
 /// Appends a single ASCII character to the output buffer.
 effect(mmap, write) fn ud_emit_c(tmp:int, c:int) -> int =
-  let _p = ud_put(tmp, 0, c) in ud_emit_b(tmp, 1);
+  let _p = bslice_put_b_z(tmp, 0, c) in ud_emit_b(tmp, 1);
 
 /// Appends a single decimal digit character to the output buffer.
 effect(mmap, write) fn ud_emit_digit(tmp:int, d:int) -> int =
@@ -64,10 +56,10 @@ effect(mmap, write) fn ud_emit_digit(tmp:int, d:int) -> int =
 /// Compares one byte position between memory slice and literal.
 effect(mmap) fn ud_match_str_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
-  (let p1 = ud_get_u64(ctx, 0) in
-   let o1 = ud_get_u64(ctx, 8) in
-   let p2 = ud_get_u64(ctx, 16) in
-   let o2 = ud_get_u64(ctx, 24) in
+  (let p1 = buf_u64(ctx, 0) in
+   let o1 = buf_u64(ctx, 8) in
+   let p2 = buf_u64(ctx, 16) in
+   let o2 = buf_u64(ctx, 24) in
    buf_byte(p1, o1 + i) == buf_byte(p2, o2 + i) ? 1 : 0);
 
 /// Returns 1 if two memory slices of length n are equal.
@@ -126,8 +118,8 @@ effect(mmap) fn ud_key_id(p:int, o:int, n:int) -> int =
 /// Scans one byte while locating an argv token boundary.
 effect(mmap) fn ud_find_argv_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
-  (let p = ud_get_u64(ctx, 0) in
-   let base = ud_get_u64(ctx, 8) in
+  (let p = buf_u64(ctx, 0) in
+   let base = buf_u64(ctx, 8) in
    let o = base + i in
    (buf_byte(p, o) == 97 && buf_byte(p, o + 1) == 114 && buf_byte(p, o + 2) == 103 &&
     buf_byte(p, o + 3) == 118 && buf_byte(p, o + 4) == 91 && buf_byte(p, o + 5) == 93 &&
@@ -136,23 +128,23 @@ effect(mmap) fn ud_find_argv_step(found:int, i:int, ctx:int) -> int =
 /// Scans one byte looking for a semicolon delimiter.
 effect(mmap) fn ud_find_semi_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
-  (let p = ud_get_u64(ctx, 0) in
-   let base = ud_get_u64(ctx, 8) in
+  (let p = buf_u64(ctx, 0) in
+   let base = buf_u64(ctx, 8) in
    let o = base + i in
    buf_byte(p, o) == 59 ? o : (0 - 1));
 
 // Trim leading ws: returns new offset
 /// Advances start index past leading whitespace.
 effect(mmap) fn ud_ltrim_step(pos:int, i:int, ctx:int) -> int =
-  let p = ud_get_u64(ctx, 0) in
-  let lim = ud_get_u64(ctx, 8) in
+  let p = buf_u64(ctx, 0) in
+  let lim = buf_u64(ctx, 8) in
   pos < lim && bslice_is_hws(buf_byte(p, pos)) == 1 ? (pos + 1) : pos;
 
 // Trim trailing ws: returns new end
 /// Retreats end index past trailing whitespace.
 effect(mmap) fn ud_rtrim_step(ep:int, i:int, ctx:int) -> int =
-  let p = ud_get_u64(ctx, 0) in
-  let lo = ud_get_u64(ctx, 8) in
+  let p = buf_u64(ctx, 0) in
+  let lo = buf_u64(ctx, 8) in
   ep > lo && bslice_is_hws(buf_byte(p, ep - 1)) == 1 ? (ep - 1) : ep;
 
 // Normalize value slice [s..e) into table slot: writes (off, len) into slot table (16B per key).
@@ -186,8 +178,8 @@ effect(mmap) fn ud_store_val(buf:int, s0:int, e0:int, tbl:int, kid:int, ctx:int)
 /// Scans one byte looking for '=' in a key=value line.
 effect(mmap) fn ud_find_eq_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
-  (let p = ud_get_u64(ctx, 0) in
-   let base = ud_get_u64(ctx, 8) in
+  (let p = buf_u64(ctx, 0) in
+   let base = buf_u64(ctx, 8) in
    buf_byte(p, base + i) == 61 ? (base + i) : (0 - 1));
 
 /// Parses one systemd unit key=value line into the table.
@@ -209,17 +201,17 @@ effect(mmap) fn ud_parse_line(buf:int, ls:int, le:int, tbl:int, ctx:int) -> int 
 /// Scans one byte looking for the next newline delimiter.
 effect(mmap) fn ud_find_nl_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
-  (let p = ud_get_u64(ctx, 0) in
-   let base = ud_get_u64(ctx, 8) in
+  (let p = buf_u64(ctx, 0) in
+   let base = buf_u64(ctx, 8) in
    buf_byte(p, base + i) == 10 ? (base + i) : (0 - 1));
 
 /// Parses one line slice from the unit file buffer.
 effect(mmap) fn ud_parse_step(acc:int, i:int, ctx:int) -> int =
-  let buf = ud_get_u64(ctx, 0) in
-  let total = ud_get_u64(ctx, 8) in
-  let pos = ud_get_u64(ctx, 16) in
-  let tbl = ud_get_u64(ctx, 24) in
-  let sctx = ud_get_u64(ctx, 32) in
+  let buf = buf_u64(ctx, 0) in
+  let total = buf_u64(ctx, 8) in
+  let pos = buf_u64(ctx, 16) in
+  let tbl = buf_u64(ctx, 24) in
+  let sctx = buf_u64(ctx, 32) in
   pos >= total ? acc :
   (let rem = total - pos in
    let _a = buf_set_u64(sctx, 0, buf) in
@@ -250,10 +242,10 @@ effect(mmap) fn ud_parse_buf(buf:int, total:int, tbl:int, ctx:int, sctx:int) -> 
 // Compare two parsed key values (with boolean synonym normalization)
 /// Returns 1 if two parsed property table values match.
 effect(mmap) fn ud_vals_eq(b1:int, t1:int, b2:int, t2:int, k:int, ctx:int) -> int =
-  let o1 = ud_get_u64(t1 + (k * 16), 0) in
-  let n1 = ud_get_u64(t1 + (k * 16), 8) in
-  let o2 = ud_get_u64(t2 + (k * 16), 0) in
-  let n2 = ud_get_u64(t2 + (k * 16), 8) in
+  let o1 = buf_u64(t1 + (k * 16), 0) in
+  let n1 = buf_u64(t1 + (k * 16), 8) in
+  let o2 = buf_u64(t2 + (k * 16), 0) in
+  let n2 = buf_u64(t2 + (k * 16), 8) in
   (ud_is_true_tok(b1, o1, n1) == 1 && ud_is_true_tok(b2, o2, n2) == 1) ? 1 :
   ((ud_is_false_tok(b1, o1, n1) == 1 && ud_is_false_tok(b2, o2, n2) == 1) ? 1 :
   (n1 != n2 ? 0 : ud_mem_eq(b1, o1, b2, o2, n1, ctx)));
@@ -261,18 +253,18 @@ effect(mmap) fn ud_vals_eq(b1:int, t1:int, b2:int, t2:int, k:int, ctx:int) -> in
 // Emit "DRIFT key=<id>\n"
 /// Writes a numeric drift field identifier to output.
 effect(mmap, write) fn ud_emit_drift_id(tmp:int, k:int) -> int =
-  let _0 = ud_put(tmp, 0, 68) in
-  let _1 = ud_put(tmp, 1, 82) in
-  let _2 = ud_put(tmp, 2, 73) in
-  let _3 = ud_put(tmp, 3, 70) in
-  let _4 = ud_put(tmp, 4, 84) in
-  let _5 = ud_put(tmp, 5, 32) in
-  let _6 = ud_put(tmp, 6, 107) in
-  let _7 = ud_put(tmp, 7, 101) in
-  let _8 = ud_put(tmp, 8, 121) in
-  let _9 = ud_put(tmp, 9, 61) in
-  let _a = ud_put(tmp, 10, 48 + k) in
-  let _b = ud_put(tmp, 11, 10) in
+  let _0 = bslice_put_b_z(tmp, 0, 68) in
+  let _1 = bslice_put_b_z(tmp, 1, 82) in
+  let _2 = bslice_put_b_z(tmp, 2, 73) in
+  let _3 = bslice_put_b_z(tmp, 3, 70) in
+  let _4 = bslice_put_b_z(tmp, 4, 84) in
+  let _5 = bslice_put_b_z(tmp, 5, 32) in
+  let _6 = bslice_put_b_z(tmp, 6, 107) in
+  let _7 = bslice_put_b_z(tmp, 7, 101) in
+  let _8 = bslice_put_b_z(tmp, 8, 121) in
+  let _9 = bslice_put_b_z(tmp, 9, 61) in
+  let _a = bslice_put_b_z(tmp, 10, 48 + k) in
+  let _b = bslice_put_b_z(tmp, 11, 10) in
   ud_emit_b(tmp, 12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0));
 
 // Emit "GS_UNIT_DRIFT=OK checked=8 drift=0\n"
@@ -282,9 +274,9 @@ effect(mmap, write) fn ud_emit_ok(tmp:int) -> int =
   let _1 = buf_set_u64(tmp, 8, 5426623508170494532) in
   let _2 = buf_set_u64(tmp, 16, 7234306451087844128) in
   let _3 = buf_set_u64(tmp, 24, 8387507296051148861) in
-  let _4 = ud_put(tmp, 32, 61) in
-  let _5 = ud_put(tmp, 33, 48) in
-  let _6 = ud_put(tmp, 34, 10) in
+  let _4 = bslice_put_b_z(tmp, 32, 61) in
+  let _5 = bslice_put_b_z(tmp, 33, 48) in
+  let _6 = bslice_put_b_z(tmp, 34, 10) in
   ud_emit_b(tmp, 35 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0));
 
 // Emit "GS_UNIT_DRIFT=FAIL checked=8 drift=<d>\n"
@@ -294,11 +286,11 @@ effect(mmap, write) fn ud_emit_fail(tmp:int, d:int) -> int =
   let _1 = buf_set_u64(tmp, 8, 4703514293000819268) in
   let _2 = buf_set_u64(tmp, 16, 7738140083766709321) in
   let _3 = buf_set_u64(tmp, 24, 7598245610872726629) in
-  let _4 = ud_put(tmp, 32, 102) in
-  let _5 = ud_put(tmp, 33, 116) in
-  let _6 = ud_put(tmp, 34, 61) in
-  let _7 = ud_put(tmp, 35, 48 + (d & 15)) in
-  let _8 = ud_put(tmp, 36, 10) in
+  let _4 = bslice_put_b_z(tmp, 32, 102) in
+  let _5 = bslice_put_b_z(tmp, 33, 116) in
+  let _6 = bslice_put_b_z(tmp, 34, 61) in
+  let _7 = bslice_put_b_z(tmp, 35, 48 + (d & 15)) in
+  let _8 = bslice_put_b_z(tmp, 36, 10) in
   ud_emit_b(tmp, 37 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0));
 
 // Emit "GS_UNIT_DRIFT=ERR_OPEN\n"
@@ -306,13 +298,13 @@ effect(mmap, write) fn ud_emit_fail(tmp:int, d:int) -> int =
 effect(mmap, write) fn ud_emit_err_open(tmp:int) -> int =
   let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
   let _1 = buf_set_u64(tmp, 8, 5928211916668883524) in
-  let _2 = ud_put(tmp, 16, 82) in
-  let _3 = ud_put(tmp, 17, 95) in
-  let _4 = ud_put(tmp, 18, 79) in
-  let _5 = ud_put(tmp, 19, 80) in
-  let _6 = ud_put(tmp, 20, 69) in
-  let _7 = ud_put(tmp, 21, 78) in
-  let _8 = ud_put(tmp, 22, 10) in
+  let _2 = bslice_put_b_z(tmp, 16, 82) in
+  let _3 = bslice_put_b_z(tmp, 17, 95) in
+  let _4 = bslice_put_b_z(tmp, 18, 79) in
+  let _5 = bslice_put_b_z(tmp, 19, 80) in
+  let _6 = bslice_put_b_z(tmp, 20, 69) in
+  let _7 = bslice_put_b_z(tmp, 21, 78) in
+  let _8 = bslice_put_b_z(tmp, 22, 10) in
   ud_emit_b(tmp, 23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0));
 
 // Emit "GS_UNIT_DRIFT_SELFTEST=PASS cases=6/6\n"
@@ -322,12 +314,12 @@ effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
   let _1 = buf_set_u64(tmp, 8, 4995441227245113924) in
   let _2 = buf_set_u64(tmp, 16, 5781870213235754572) in
   let _3 = buf_set_u64(tmp, 24, 7310293698524435265) in
-  let _4 = ud_put(tmp, 32, 115) in
-  let _5 = ud_put(tmp, 33, 61) in
-  let _6 = ud_put(tmp, 34, 54) in
-  let _7 = ud_put(tmp, 35, 47) in
-  let _8 = ud_put(tmp, 36, 54) in
-  let _9 = ud_put(tmp, 37, 10) in
+  let _4 = bslice_put_b_z(tmp, 32, 115) in
+  let _5 = bslice_put_b_z(tmp, 33, 61) in
+  let _6 = bslice_put_b_z(tmp, 34, 54) in
+  let _7 = bslice_put_b_z(tmp, 35, 47) in
+  let _8 = bslice_put_b_z(tmp, 36, 54) in
+  let _9 = bslice_put_b_z(tmp, 37, 10) in
   ud_emit_b(tmp, 38 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0));
 
 /// Checks whether a CLI argument matches --policy.
@@ -344,10 +336,10 @@ effect(mmap, write) fn ud_emit_u64_dec(tmp:int, v:int) -> int =
   v >= 10 ?
     (let q = v / 10 in
      let r = v - (q * 10) in
-     let _0 = ud_put(tmp, 0, 48 + (q % 10)) in
-     let _1 = ud_put(tmp, 1, 48 + r) in
+     let _0 = bslice_put_b_z(tmp, 0, 48 + (q % 10)) in
+     let _1 = bslice_put_b_z(tmp, 1, 48 + r) in
      ud_emit_b(tmp, 2 + ((_0 + _1) & 0))) :
-    (let _0 = ud_put(tmp, 0, 48 + v) in
+    (let _0 = bslice_put_b_z(tmp, 0, 48 + v) in
      ud_emit_b(tmp, 1 + (_0 & 0)));
 
 /// Writes the policy validation PASS summary line.
@@ -355,11 +347,11 @@ effect(mmap, write) fn ud_emit_policy_ok(tmp:int, rows:int) -> int =
   let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
   let _1 = buf_set_u64(tmp, 8, 5715172742694261316) in
   let _2 = buf_set_u64(tmp, 16, 2327040757376174412) in
-  let _3 = ud_put(tmp, 24, 114) in
-  let _4 = ud_put(tmp, 25, 111) in
-  let _5 = ud_put(tmp, 26, 119) in
-  let _6 = ud_put(tmp, 27, 115) in
-  let _7 = ud_put(tmp, 28, 61) in
+  let _3 = bslice_put_b_z(tmp, 24, 114) in
+  let _4 = bslice_put_b_z(tmp, 25, 111) in
+  let _5 = bslice_put_b_z(tmp, 26, 119) in
+  let _6 = bslice_put_b_z(tmp, 27, 115) in
+  let _7 = bslice_put_b_z(tmp, 28, 61) in
   let _w = ud_emit_b(tmp, 29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)) in
   let _n = ud_emit_u64_dec(tmp, rows) in
   let _e = ud_emit_c(tmp, 10) in
@@ -368,17 +360,17 @@ effect(mmap, write) fn ud_emit_policy_ok(tmp:int, rows:int) -> int =
 // Validate a 7-column TSV policy buffer; returns row count (>=0) or -1 if malformed.
 /// Counts tab characters in one step across a policy line.
 effect(mmap) fn ud_cnt_tabs_step(acc:int, i:int, ctx:int) -> int =
-  let p = ud_get_u64(ctx, 0) in
-  let o = ud_get_u64(ctx, 8) in
+  let p = buf_u64(ctx, 0) in
+  let o = buf_u64(ctx, 8) in
   buf_byte(p, o + i) == 9 ? (acc + 1) : acc;
 
 /// Validates one TSV line in the unit drift policy file.
 effect(mmap) fn ud_policy_line_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
-  (let p = ud_get_u64(ctx, 0) in
-   let tot = ud_get_u64(ctx, 8) in
-   let pos = ud_get_u64(ctx, 16) in
-   let sctx = ud_get_u64(ctx, 24) in
+  (let p = buf_u64(ctx, 0) in
+   let tot = buf_u64(ctx, 8) in
+   let pos = buf_u64(ctx, 16) in
+   let sctx = buf_u64(ctx, 24) in
    pos >= tot ? acc :
    (let _a = buf_set_u64(sctx, 0, p) in
     let _b = buf_set_u64(sctx, 8, pos) in
@@ -413,13 +405,13 @@ effect(mmap, openat, read, write, close) fn ud_run_policy(path:int, mem:int) -> 
 // Count drifts across 8 keys
 /// Compares one property ID between baseline and live unit tables.
 effect(mmap, write) fn ud_cmp_step(acc:int, k:int, c:int) -> int =
-  let b1 = ud_get_u64(c, 0) in
-  let t1 = ud_get_u64(c, 8) in
-  let b2 = ud_get_u64(c, 16) in
-  let t2 = ud_get_u64(c, 24) in
-  let sctx = ud_get_u64(c, 32) in
-  let tmp = ud_get_u64(c, 40) in
-  let silent = ud_get_u64(c, 48) in
+  let b1 = buf_u64(c, 0) in
+  let t1 = buf_u64(c, 8) in
+  let b2 = buf_u64(c, 16) in
+  let t2 = buf_u64(c, 24) in
+  let sctx = buf_u64(c, 32) in
+  let tmp = buf_u64(c, 40) in
+  let silent = buf_u64(c, 48) in
   let eq = ud_vals_eq(b1, t1, b2, t2, k, sctx) in
   eq == 1 ? acc :
   (let _w = silent == 0 ? ud_emit_drift_id(tmp, k) : 0 in
@@ -478,37 +470,37 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
   let d1 = ud_compare(b1, n1, b1, n1, mem, 1) in
   // Case 2: MemoryMax drift (byte 48 '5'->'9')
   let n2 = ud_wr_st_base(b2) in
-  let _m2 = ud_put(b2, 48, 57) in
+  let _m2 = bslice_put_b_z(b2, 48, 57) in
   let d2 = ud_compare(b1, n1, b2, n2, mem, 1) in
   // Case 3: ProtectSystem drift (byte 14 's'->'n')
   let n3 = ud_wr_st_base(b2) in
-  let _m3 = ud_put(b2, 14, 110) in
+  let _m3 = bslice_put_b_z(b2, 14, 110) in
   let d3 = ud_compare(b1, n1, b2, n3, mem, 1) in
   // Case 4: LimitNOFILE drift (byte 65 '6'->'9')
   let n4 = ud_wr_st_base(b2) in
-  let _m4 = ud_put(b2, 65, 57) in
+  let _m4 = bslice_put_b_z(b2, 65, 57) in
   let d4 = ud_compare(b1, n1, b2, n4, mem, 1) in
   // Case 5: multi-drift (MemoryMax + LimitNOFILE -> 2)
   let n5 = ud_wr_st_base(b2) in
-  let _m5a = ud_put(b2, 48, 57) in
-  let _m5b = ud_put(b2, 65, 57) in
+  let _m5a = bslice_put_b_z(b2, 48, 57) in
+  let _m5b = bslice_put_b_z(b2, 65, 57) in
   let d5 = ud_compare(b1, n1, b2, n5, mem, 1) in
   // Case 6: batch TSV policy validation (1 valid row -> 1, malformed row -> -1)
   let pb = mem + 196608 in
-  let _p0 = ud_put(pb, 0, 97) in
-  let _p1 = ud_put(pb, 1, 9) in
-  let _p2 = ud_put(pb, 2, 45) in
-  let _p3 = ud_put(pb, 3, 9) in
-  let _p4 = ud_put(pb, 4, 115) in
-  let _p5 = ud_put(pb, 5, 9) in
-  let _p6 = ud_put(pb, 6, 121) in
-  let _p7 = ud_put(pb, 7, 9) in
-  let _p8 = ud_put(pb, 8, 53) in
-  let _p9 = ud_put(pb, 9, 9) in
-  let _pa = ud_put(pb, 10, 54) in
-  let _pb = ud_put(pb, 11, 9) in
-  let _pc = ud_put(pb, 12, 110) in
-  let _pd = ud_put(pb, 13, 10) in
+  let _p0 = bslice_put_b_z(pb, 0, 97) in
+  let _p1 = bslice_put_b_z(pb, 1, 9) in
+  let _p2 = bslice_put_b_z(pb, 2, 45) in
+  let _p3 = bslice_put_b_z(pb, 3, 9) in
+  let _p4 = bslice_put_b_z(pb, 4, 115) in
+  let _p5 = bslice_put_b_z(pb, 5, 9) in
+  let _p6 = bslice_put_b_z(pb, 6, 121) in
+  let _p7 = bslice_put_b_z(pb, 7, 9) in
+  let _p8 = bslice_put_b_z(pb, 8, 53) in
+  let _p9 = bslice_put_b_z(pb, 9, 9) in
+  let _pa = bslice_put_b_z(pb, 10, 54) in
+  let _pb = bslice_put_b_z(pb, 11, 9) in
+  let _pc = bslice_put_b_z(pb, 12, 110) in
+  let _pd = bslice_put_b_z(pb, 13, 10) in
   let r6a = ud_validate_policy_buf(pb, 14, mem + 132096, mem + 132608) in
   let r6b = ud_validate_policy_buf(pb, 5, mem + 132096, mem + 132608) in
   let ok = (d1 == 0 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 2 && r6a == 1 && r6b < 0) ? 1 : 0 in
@@ -548,8 +540,8 @@ effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
 /// Writes "/proc/meminfo\0" into dst.
 effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
   let _ = (buf_set_u64(dst,0,7308549874410221615)&0) +
-          ud_put(dst,8,109) + ud_put(dst,9,105) + ud_put(dst,10,110) + ud_put(dst,11,102) +
-          ud_put(dst,12,111) + ud_put(dst,13,0) in
+          bslice_put_b_z(dst,8,109) + bslice_put_b_z(dst,9,105) + bslice_put_b_z(dst,10,110) + bslice_put_b_z(dst,11,102) +
+          bslice_put_b_z(dst,12,111) + bslice_put_b_z(dst,13,0) in
   (_ & 0);
 
 /// Checks if line at buf[o..n) starts with "SwapTotal:".
@@ -576,15 +568,15 @@ effect(mmap) fn sm_at_mem_avail(buf:int, o:int, n:int) -> int =
 
 /// Skips spaces/tabs starting at offset o up to n.
 effect(mmap) fn sm_skip_ws_step(pos:int, i:int, ctx:int) -> int =
-  let buf = ud_get_u64(ctx, 0) in
-  let n = ud_get_u64(ctx, 8) in
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
   (pos < n && (buf_byte(buf, pos) == 32 || buf_byte(buf, pos) == 9)) ? (pos + 1) : pos;
 
 /// Parses a non-negative decimal integer starting at buf[pos..n).
 effect(mmap) fn sm_parse_u64_step(acc:int, i:int, ctx:int) -> int =
-  let buf = ud_get_u64(ctx, 0) in
-  let n = ud_get_u64(ctx, 8) in
-  let st = ud_get_u64(ctx, 16) in
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  let st = buf_u64(ctx, 16) in
   let p = st + i in
   (acc < 0 || p >= n) ? acc :
   (let c = buf_byte(buf, p) in
@@ -601,8 +593,8 @@ effect(mmap) fn sm_parse_u64_at(buf:int, start:int, n:int, ctx:int) -> int =
 
 /// Advances line offset to the next line in buf[pos..n) and records SwapTotal/SwapFree/MemAvailable in ctx[32..56].
 effect(mmap) fn sm_scan_line_step(pos:int, i:int, ctx:int) -> int =
-  let buf = ud_get_u64(ctx, 0) in
-  let n = ud_get_u64(ctx, 8) in
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
   pos >= n ? n :
   (let _st = sm_at_swap_total(buf, pos, n) == 1 ?
      buf_set_u64(ctx, 32, sm_parse_u64_at(buf, pos + 10, n, ctx + 64)) : 0 in
@@ -615,23 +607,23 @@ effect(mmap) fn sm_scan_line_step(pos:int, i:int, ctx:int) -> int =
 
 /// Scans one byte looking for a newline in /proc/meminfo buffer.
 effect(mmap) fn sm_find_nl_step(pos:int, i:int, ctx:int) -> int =
-  let buf = ud_get_u64(ctx, 0) in
-  let n = ud_get_u64(ctx, 8) in
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
   (pos < n && buf_byte(buf, pos) != 10) ? (pos + 1) : pos;
 
 /// Formats and writes a non-negative integer in decimal to stdout using scratch buffer tmp.
 effect(mmap, write) fn sm_emit_u64_step(acc:int, i:int, ctx:int) -> int =
-  let tmp = ud_get_u64(ctx, 0) in
+  let tmp = buf_u64(ctx, 0) in
   acc == 0 ? 0 :
-  (let pos = ud_get_u64(ctx, 8) in
-   let _p = ud_put(tmp, pos, 48 + (acc % 10)) in
+  (let pos = buf_u64(ctx, 8) in
+   let _p = bslice_put_b_z(tmp, pos, 48 + (acc % 10)) in
    let _u = buf_set_u64(ctx, 8, pos + 1) in
    (acc / 10) + ((_p + _u) & 0));
 
 /// Reverses decimal digits into the output buffer during formatting.
 effect(mmap, write) fn sm_emit_rev_step(acc:int, i:int, ctx:int) -> int =
-  let tmp = ud_get_u64(ctx, 0) in
-  let len = ud_get_u64(ctx, 8) in
+  let tmp = buf_u64(ctx, 0) in
+  let len = buf_u64(ctx, 8) in
   let _w = ud_emit_c(tmp + 64, buf_byte(tmp, len - 1 - i)) in
   (_w & 0);
 
@@ -641,12 +633,12 @@ effect(mmap, write) fn sm_emit_u64(v:int, tmp:int, ctx:int) -> int =
   (let _0 = buf_set_u64(ctx, 0, tmp) in
    let _1 = buf_set_u64(ctx, 8, 0) in
    let _2 = iterate(sm_emit_u64_step, 24, v, ctx + ((_0 + _1) & 0)) in
-   let len = ud_get_u64(ctx, 8) in
+   let len = buf_u64(ctx, 8) in
    iterate(sm_emit_rev_step, len, 0, ctx + (_2 & 0)));
 
 /// Writes a fixed ASCII string helper: "SWAP_MONITOR action="
 effect(mmap, write) fn sm_emit_swap_hdr(tmp:int) -> int =
-  let _ = ud_put(tmp,0,115)+ud_put(tmp,1,119)+ud_put(tmp,2,97)+ud_put(tmp,3,112)+ud_put(tmp,4,61) in
+  let _ = bslice_put_b_z(tmp,0,115)+bslice_put_b_z(tmp,1,119)+bslice_put_b_z(tmp,2,97)+bslice_put_b_z(tmp,3,112)+bslice_put_b_z(tmp,4,61) in
   ud_emit_b(tmp, 5);
 
 /// Emits the RAM used percentage label and value.
@@ -658,19 +650,19 @@ effect(mmap, write) fn sm_emit_pct_used(tmp:int) -> int =
 effect(mmap, write) fn sm_emit_mib_ram(tmp:int) -> int =
   let _ = (buf_set_u64(tmp,0,5917778466084310304)&0)+
           (buf_set_u64(tmp,8,7811882189714378049)&0)+
-          ud_put(tmp,16,97)+ud_put(tmp,17,98)+ud_put(tmp,18,108)+ud_put(tmp,19,101)+ud_put(tmp,20,61) in
+          bslice_put_b_z(tmp,16,97)+bslice_put_b_z(tmp,17,98)+bslice_put_b_z(tmp,18,108)+bslice_put_b_z(tmp,19,101)+bslice_put_b_z(tmp,20,61) in
   ud_emit_b(tmp, 21);
 
 /// Emits the MiB unit suffix followed by newline.
 effect(mmap, write) fn sm_emit_mib_nl(tmp:int) -> int =
-  let _ = ud_put(tmp,0,32)+ud_put(tmp,1,77)+ud_put(tmp,2,105)+ud_put(tmp,3,66)+ud_put(tmp,4,10) in
+  let _ = bslice_put_b_z(tmp,0,32)+bslice_put_b_z(tmp,1,77)+bslice_put_b_z(tmp,2,105)+bslice_put_b_z(tmp,3,66)+bslice_put_b_z(tmp,4,10) in
   ud_emit_b(tmp, 5);
 
 /// Emits the action= JSON/log prefix for swap/memory checks.
 effect(mmap, write) fn sm_emit_action_prefix(tmp:int) -> int =
   let _ = (buf_set_u64(tmp,0,5642813929882212179)&0)+
           (buf_set_u64(tmp,8,8386653722541773897)&0)+
-          ud_put(tmp,16,105)+ud_put(tmp,17,111)+ud_put(tmp,18,110)+ud_put(tmp,19,61) in
+          bslice_put_b_z(tmp,16,105)+bslice_put_b_z(tmp,17,111)+bslice_put_b_z(tmp,18,110)+bslice_put_b_z(tmp,19,61) in
   ud_emit_b(tmp, 20);
 
 /// Emits the no_swap action status.
@@ -680,21 +672,21 @@ effect(mmap, write) fn sm_emit_act_no_swap(tmp:int) -> int =
 
 /// Emits the ok action status.
 effect(mmap, write) fn sm_emit_act_ok(tmp:int) -> int =
-  let _ = ud_put(tmp,0,79)+ud_put(tmp,1,75)+ud_put(tmp,2,10) in
+  let _ = bslice_put_b_z(tmp,0,79)+bslice_put_b_z(tmp,1,75)+bslice_put_b_z(tmp,2,10) in
   ud_emit_b(tmp, 3);
 
 /// Emits the warn action status.
 effect(mmap, write) fn sm_emit_act_warn(tmp:int) -> int =
   let _ = (buf_set_u64(tmp,0,6867794128006168919)&0)+
-          ud_put(tmp,8,82)+ud_put(tmp,9,65)+ud_put(tmp,10,77)+ud_put(tmp,11,10) in
+          bslice_put_b_z(tmp,8,82)+bslice_put_b_z(tmp,9,65)+bslice_put_b_z(tmp,10,77)+bslice_put_b_z(tmp,11,10) in
   ud_emit_b(tmp, 12);
 
 /// Emits the reset_dry_run action status.
 effect(mmap, write) fn sm_emit_act_reset_dr(tmp:int, dry_run:int) -> int =
   let _ = (buf_set_u64(tmp,0,5495903735820535122)&0)+
           (buf_set_u64(tmp,8,7214842796879464265)&0)+
-          ud_put(tmp,16,114)+ud_put(tmp,17,121)+ud_put(tmp,18,95)+ud_put(tmp,19,114)+ud_put(tmp,20,117)+ud_put(tmp,21,110)+ud_put(tmp,22,61)+
-          ud_put(tmp,23,dry_run == 1 ? 49 : 48)+ud_put(tmp,24,10) in
+          bslice_put_b_z(tmp,16,114)+bslice_put_b_z(tmp,17,121)+bslice_put_b_z(tmp,18,95)+bslice_put_b_z(tmp,19,114)+bslice_put_b_z(tmp,20,117)+bslice_put_b_z(tmp,21,110)+bslice_put_b_z(tmp,22,61)+
+          bslice_put_b_z(tmp,23,dry_run == 1 ? 49 : 48)+bslice_put_b_z(tmp,24,10) in
   ud_emit_b(tmp, 25);
 
 /// Emits a CLI argument error message for memory-check mode.
@@ -702,14 +694,14 @@ effect(mmap, write) fn sm_emit_err_arg(tmp:int) -> int =
   let _ = (buf_set_u64(tmp,0,8097884941336072773)&0)+
           (buf_set_u64(tmp,8,8245937438911851821)&0)+
           (buf_set_u64(tmp,16,8241904408567357498)&0)+
-          ud_put(tmp,24,103)+ud_put(tmp,25,10) in
+          bslice_put_b_z(tmp,24,103)+bslice_put_b_z(tmp,25,10) in
   ud_write(2, tmp, 26);
 
 /// Emits an I/O error message for memory-check mode.
 effect(mmap, write) fn sm_emit_err_io(tmp:int) -> int =
   let _ = (buf_set_u64(tmp,0,8097884941336072773)&0)+
           (buf_set_u64(tmp,8,8245937438911851821)&0)+
-          ud_put(tmp,16,58)+ud_put(tmp,17,32)+ud_put(tmp,18,105)+ud_put(tmp,19,111)+ud_put(tmp,20,10) in
+          bslice_put_b_z(tmp,16,58)+bslice_put_b_z(tmp,17,32)+bslice_put_b_z(tmp,18,105)+bslice_put_b_z(tmp,19,111)+bslice_put_b_z(tmp,20,10) in
   ud_write(2, tmp, 21);
 
 /// Evaluates server-swap-monitor.sh policy over meminfo_path without mutating live swap.
@@ -729,9 +721,9 @@ effect(openat, read, write, close, mmap) fn sm_eval_meminfo(meminfo_path:int, dr
     let _3 = buf_set_u64(ctx, 40, 0) in
     let _4 = buf_set_u64(ctx, 48, 0) in
     let _s = iterate(sm_scan_line_step, 512, 0, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-    let swap_total = ud_get_u64(ctx, 32) in
-    let swap_free = ud_get_u64(ctx, 40) in
-    let mem_avail = ud_get_u64(ctx, 48) in
+    let swap_total = buf_u64(ctx, 32) in
+    let swap_free = buf_u64(ctx, 40) in
+    let mem_avail = buf_u64(ctx, 48) in
     swap_total == 0 ?
       (let _w1 = sm_emit_action_prefix(tmp) in
        let _w2 = sm_emit_act_no_swap(tmp) in

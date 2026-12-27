@@ -25,20 +25,12 @@ effect(mmap)   fn ls_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Read a single byte from buffer memory at the given offset.
 effect(mmap) fn ls_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-/// Write a single byte into buffer memory and return the next offset.
-effect(mmap) fn ls_put(p:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-
 /// Read an unsigned 32-bit little-endian integer from memory.
 effect(mmap) fn ls_get_u32_le(p:int, off:int) -> int =
   ls_cb(p, off + 0) |
   (ls_cb(p, off + 1) << 8) |
   (ls_cb(p, off + 2) << 16) |
   (ls_cb(p, off + 3) << 24);
-
-/// Read a signed 64-bit little-endian integer from memory.
-effect(mmap) fn ls_get_i64_le(p:int, off:int) -> int =
-  buf_u64(p, off);
 
 /// Check whether an st_mode value denotes a regular file.
 fn is_reg_file(mode:int) -> int = ((mode / 4096) == 8) ? 1 : 0;
@@ -87,7 +79,7 @@ fn combine_rc(a:int, b:int) -> int =
 effect(mmap) fn ls_tname_0(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7813586406100332662) in
   let _1 = buf_set_u64(p, 8, 8243108361132928301) in
-  let _2 = ls_put(p, 16, 0) in
+  let _2 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
@@ -100,7 +92,7 @@ effect(mmap) fn ls_tp1_0(p:int) -> int =
   let _4 = buf_set_u64(p, 32, 7957990487735348590) in
   let _5 = buf_set_u64(p, 40, 7020317337889763373) in
   let _6 = buf_set_u64(p, 48, 8315665206313705838) in
-  let _7 = ls_put(p, 56, 0) in
+  let _7 = bslice_put_b_z(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'vpn-warp-rules-watchdog' (23 bytes)
@@ -173,7 +165,7 @@ effect(mmap) fn ls_tp2_3(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 7165897045451828321) in
   let _3 = buf_set_u64(p, 24, 7235444497380814184) in
   let _4 = buf_set_u64(p, 32, 7305524082847347301) in
-  let _5 = ls_put(p, 40, 0) in
+  let _5 = bslice_put_b_z(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'webchat-provider' (16 bytes)
@@ -181,7 +173,7 @@ effect(mmap) fn ls_tp2_3(p:int) -> int =
 effect(mmap) fn ls_tname_4(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 3275349929977079159) in
   let _1 = buf_set_u64(p, 8, 8243105097092919920) in
-  let _2 = ls_put(p, 16, 0) in
+  let _2 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/router/webchat_router.py' (55 bytes)
@@ -231,7 +223,7 @@ effect(mmap) fn ls_tp1_5(p:int) -> int =
 effect(mmap) fn ls_tname_6(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 3275349929977079159) in
   let _1 = buf_set_u64(p, 8, 7597679440602429297) in
-  let _2 = ls_put(p, 16, 0) in
+  let _2 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/qwen2api/qwen2api-linux-x64' (58 bytes)
@@ -263,7 +255,7 @@ effect(mmap) fn ls_tp1_7(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 7161112838418031726) in
   let _3 = buf_set_u64(p, 24, 8102082585815836011) in
   let _4 = buf_set_u64(p, 32, 8750545127730146607) in
-  let _5 = ls_put(p, 40, 0) in
+  let _5 = bslice_put_b_z(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '/srv/projects/tender/backend' (28 bytes)
@@ -286,7 +278,7 @@ effect(mmap) fn ls_s_target(p:int) -> int =
 effect(mmap) fn ls_s_ok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 4428012001347007264) in
   let _1 = buf_set_u64(p, 8, 734154236587166543) in
-  let _2 = ls_put(p, 16, 0) in
+  let _2 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
@@ -303,13 +295,13 @@ effect(mmap) fn ls_s_suite(p:int) -> int =
 // ' fail=' (6 bytes)
 /// Write the "fail=" summary key into the output buffer.
 effect(mmap) fn ls_s_fail(p:int) -> int =
-  let _0 = ls_put(p, 0, 32) in
-  let _1 = ls_put(p, 1, 102) in
-  let _2 = ls_put(p, 2, 97) in
-  let _3 = ls_put(p, 3, 105) in
-  let _4 = ls_put(p, 4, 108) in
-  let _5 = ls_put(p, 5, 61) in
-  let _6 = ls_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 32) in
+  let _1 = bslice_put_b_z(p, 1, 102) in
+  let _2 = bslice_put_b_z(p, 2, 97) in
+  let _3 = bslice_put_b_z(p, 3, 105) in
+  let _4 = bslice_put_b_z(p, 4, 108) in
+  let _5 = bslice_put_b_z(p, 5, 61) in
+  let _6 = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // ' total=8 rc=' (12 bytes)
@@ -322,19 +314,19 @@ effect(mmap) fn ls_s_total(p:int) -> int =
 // '\n' (1 bytes)
 /// Write a newline byte into the output buffer.
 effect(mmap) fn ls_s_nl(p:int) -> int =
-  let _0 = ls_put(p, 0, 10) in
-  let _1 = ls_put(p, 1, 0) in
+  let _0 = bslice_put_b_z(p, 0, 10) in
+  let _1 = bslice_put_b_z(p, 1, 0) in
   1 + ((_0 + _1) & 0);
 
 // '--all' (5 bytes)
 /// Write the CLI mode literal "all" into the scratch buffer.
 effect(mmap) fn ls_s_all(p:int) -> int =
-  let _0 = ls_put(p, 0, 45) in
-  let _1 = ls_put(p, 1, 45) in
-  let _2 = ls_put(p, 2, 97) in
-  let _3 = ls_put(p, 3, 108) in
-  let _4 = ls_put(p, 4, 108) in
-  let _5 = ls_put(p, 5, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 97) in
+  let _3 = bslice_put_b_z(p, 3, 108) in
+  let _4 = bslice_put_b_z(p, 4, 108) in
+  let _5 = bslice_put_b_z(p, 5, 0) in
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '--selftest' (10 bytes)
@@ -349,24 +341,24 @@ effect(mmap) fn ls_s_check(p:int) -> int =
 // '--file' (6 bytes)
 /// Write the check kind literal "file" into the scratch buffer.
 effect(mmap) fn ls_s_file(p:int) -> int =
-  let _0 = ls_put(p, 0, 45) in
-  let _1 = ls_put(p, 1, 45) in
-  let _2 = ls_put(p, 2, 102) in
-  let _3 = ls_put(p, 3, 105) in
-  let _4 = ls_put(p, 4, 108) in
-  let _5 = ls_put(p, 5, 101) in
-  let _6 = ls_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 102) in
+  let _3 = bslice_put_b_z(p, 3, 105) in
+  let _4 = bslice_put_b_z(p, 4, 108) in
+  let _5 = bslice_put_b_z(p, 5, 101) in
+  let _6 = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // '--elf' (5 bytes)
 /// Write the check kind literal "elf" into the scratch buffer.
 effect(mmap) fn ls_s_elf(p:int) -> int =
-  let _0 = ls_put(p, 0, 45) in
-  let _1 = ls_put(p, 1, 45) in
-  let _2 = ls_put(p, 2, 101) in
-  let _3 = ls_put(p, 3, 108) in
-  let _4 = ls_put(p, 4, 102) in
-  let _5 = ls_put(p, 5, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 101) in
+  let _3 = bslice_put_b_z(p, 3, 108) in
+  let _4 = bslice_put_b_z(p, 4, 102) in
+  let _5 = bslice_put_b_z(p, 5, 0) in
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'selftest=PASS targets=8\n' (24 bytes)
@@ -375,7 +367,7 @@ effect(mmap) fn ls_s_st_pass(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8391162081330357619) in
   let _1 = buf_set_u64(p, 8, 7022273261228609597) in
   let _2 = buf_set_u64(p, 16, 736406105158412146) in
-  let _3 = ls_put(p, 24, 0) in
+  let _3 = bslice_put_b_z(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'selftest=FAIL targets=8\n' (24 bytes)
@@ -384,7 +376,7 @@ effect(mmap) fn ls_s_st_fail(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8391162081330357619) in
   let _1 = buf_set_u64(p, 8, 7022273230996063805) in
   let _2 = buf_set_u64(p, 16, 736406105158412146) in
-  let _3 = ls_put(p, 24, 0) in
+  let _3 = bslice_put_b_z(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'unknown_target=' (15 bytes)
@@ -398,7 +390,7 @@ effect(mmap) fn ls_s_unk(p:int) -> int =
 /// Write the file-check OK status string into the output buffer.
 effect(mmap) fn ls_s_fok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 741773688745781606) in
-  let _1 = ls_put(p, 8, 0) in
+  let _1 = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // 'file=FAIL_INVALID\n' (18 bytes)
@@ -505,7 +497,7 @@ effect(mmap, write) fn ls_emit_cstr(fd:int, p:int) -> int =
 
 /// Write a single ASCII decimal digit to stdout.
 effect(mmap, write) fn ls_emit_digit(fd:int, tmp:int, d:int) -> int =
-  let _p = ls_put(tmp, 0, 48 + (d % 10)) in
+  let _p = bslice_put_b_z(tmp, 0, 48 + (d % 10)) in
   let _w = ls_write(fd, tmp, 1) in
   ((_p + _w) & 0);
 
@@ -520,13 +512,13 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
   lr < 0 ? 1 :
   (let mode_l = ls_get_u32_le(sb, 24) in
    kind == 2 ? eval_dir_check(mode_l, 133381) :
-   kind == 0 ? (let sz = ls_get_i64_le(sb, 48) in eval_reg_check(mode_l, sz, 133381)) :
+   kind == 0 ? (let sz = buf_u64(sb, 48) in eval_reg_check(mode_l, sz, 133381)) :
    (is_symlink_mode(mode_l) == 1 ? 2 :
     (is_reg_file(mode_l) == 0 ? 1 :
      (let fd = bslice_open_ro_nf(path) in
       let orc = bslice_check_open_rc(fd) in
       orc != 0 ? orc :
-      (let sz = ls_get_i64_le(sb, 48) in
+      (let sz = buf_u64(sb, 48) in
        let _z0 = buf_set_u64(hdr, 0, 0) in
        let n = ls_read(fd, hdr, 4) in
        let _c = ls_close(fd) in
