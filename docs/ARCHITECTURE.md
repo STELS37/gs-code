@@ -102,4 +102,4 @@ Verification requirements before landing on `origin/main`:
 
 ## Entry-Point Effect Contract
 
-Standalone executables built with `gs build` / `gs-seed --det-compile` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). An effectless (pure) `fn main` is compiled as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read.
+Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).
