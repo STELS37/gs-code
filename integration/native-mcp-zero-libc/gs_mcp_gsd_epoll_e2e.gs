@@ -67,17 +67,11 @@ fn me_get_u32_le(b:int, off:int) -> int =
 
 effect(mmap)
 /// Implements me put u64 le.
-fn me_put_u64_le(b:int, off:int, v:int) -> int =
-  let l0 = me_put_u32_le(b, off, v) in
-  let l1 = me_put_u32_le(b, off + 4, v >> 32) in
-  (l0 + l1) & 0;
+fn me_put_u64_le(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
 effect(mmap)
 /// Implements me get u64 le.
-fn me_get_u64_le(b:int, off:int) -> int =
-  let lo = me_get_u32_le(b, off) in
-  let hi = me_get_u32_le(b, off + 4) in
-  lo | (hi << 32);
+fn me_get_u64_le(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Implements me fib shard.
 fn me_fib_shard(sym:int) -> int =

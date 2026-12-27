@@ -19,16 +19,7 @@ fn sc_get64(b:int, o:int) -> int =
 
 effect(mmap)
 /// Writes a 64-bit integer in little-endian order.
-fn sc_put64(b:int, o:int, v:int) -> int =
-  let _0 = sc_sb(b, o, v & 255) in
-  let _1 = sc_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = sc_sb(b, o + 2, (v >> 16) & 255) in
-  let _3 = sc_sb(b, o + 3, (v >> 24) & 255) in
-  let _4 = sc_sb(b, o + 4, (v >> 32) & 255) in
-  let _5 = sc_sb(b, o + 5, (v >> 40) & 255) in
-  let _6 = sc_sb(b, o + 6, (v >> 48) & 255) in
-  let _7 = sc_sb(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+fn sc_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // Write NUL-terminated path into sockaddr_un (sun_family=1 at offset 0, path at offset 2).
 // Enforces std/bindgen.gs sun_path <= 107 contract.
@@ -123,11 +114,9 @@ fn sc_write_op(tx:int, o:int, op:int) -> int =
     let _0 = sc_sb(tx, o, 101) in let _1 = sc_sb(tx, o + 1, 118) in let _2 = sc_sb(tx, o + 2, 97) in
     let _3 = sc_sb(tx, o + 3, 108) in o + 4 + ((_0 + _1 + _2 + _3) & 0)
   ) : (op == 3 ? (
-    let _0 = sc_sb(tx, o, 118) in let _1 = sc_sb(tx, o + 1, 101) in let _2 = sc_sb(tx, o + 2, 114) in
-    let _3 = sc_sb(tx, o + 3, 105) in let _4 = sc_sb(tx, o + 4, 102) in let _5 = sc_sb(tx, o + 5, 121) in
-    let _6 = sc_sb(tx, o + 6, 95) in let _7 = sc_sb(tx, o + 7, 108) in let _8 = sc_sb(tx, o + 8, 97) in
-    let _9 = sc_sb(tx, o + 9, 119) in let _10 = sc_sb(tx, o + 10, 115) in
-    o + 11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0)
+    let _0 = buf_set_u64(tx, o, 7809093759646459254) in
+    let _8 = sc_sb(tx, o + 8, 97) in let _9 = sc_sb(tx, o + 9, 119) in let _10 = sc_sb(tx, o + 10, 115) in
+    o + 11 + ((_0 + _8 + _9 + _10) & 0)
   ) : (
     let _0 = sc_sb(tx, o, 108) in let _1 = sc_sb(tx, o + 1, 97) in
     let _2 = sc_sb(tx, o + 2, 110) in let _3 = sc_sb(tx, o + 3, 100) in

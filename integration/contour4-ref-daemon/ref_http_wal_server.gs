@@ -112,45 +112,27 @@ fn srv_is_smuggle(buf:int, n:int) -> int =
 effect(mmap)
 /// Writes a valid HTTP GET request fixture into the buffer.
 fn srv_mk_get(b:int) -> int =
-  let _0 = srv_sb(b, 0, 71) in let _1 = srv_sb(b + (_0 & 0), 1, 69) in
-  let _2 = srv_sb(b + (_1 & 0), 2, 84) in let _3 = srv_sb(b + (_2 & 0), 3, 32) in
-  let _4 = srv_sb(b + (_3 & 0), 4, 47) in let _5 = srv_sb(b + (_4 & 0), 5, 104) in
-  let _6 = srv_sb(b + (_5 & 0), 6, 101) in let _7 = srv_sb(b + (_6 & 0), 7, 97) in
-  let _8 = srv_sb(b + (_7 & 0), 8, 108) in let _9 = srv_sb(b + (_8 & 0), 9, 116) in
-  let _a = srv_sb(b + (_9 & 0), 10, 104) in let _b = srv_sb(b + (_a & 0), 11, 13) in
-  let _c = srv_sb(b + (_b & 0), 12, 10) in let _d = srv_sb(b + (_c & 0), 13, 13) in
-  let _e = srv_sb(b + (_d & 0), 14, 10) in
+  let _7 = buf_set_u64(b, 0, 7018130145941931335) in
+  let _8 = srv_sb(b, 8, 108) in
+  let _9 = srv_sb(b, 9, 116) in
+  let _a = srv_sb(b, 10, 104) in
+  let _b = srv_sb(b, 11, 13) in
+  let _c = srv_sb(b, 12, 10) in
+  let _d = srv_sb(b, 13, 13) in
+  let _e = srv_sb(b, 14, 10) in
   15 + (_e & 0);
 
 // "Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n" (49 bytes)
 effect(mmap)
 /// Writes an HTTP request smuggling fixture into the buffer.
 fn srv_mk_smuggle(b:int) -> int =
-  let _0 = srv_sb(b, 0, 67) in let _1 = srv_sb(b + (_0 & 0), 1, 111) in
-  let _2 = srv_sb(b + (_1 & 0), 2, 110) in let _3 = srv_sb(b + (_2 & 0), 3, 116) in
-  let _4 = srv_sb(b + (_3 & 0), 4, 101) in let _5 = srv_sb(b + (_4 & 0), 5, 110) in
-  let _6 = srv_sb(b + (_5 & 0), 6, 116) in let _7 = srv_sb(b + (_6 & 0), 7, 45) in
-  let _8 = srv_sb(b + (_7 & 0), 8, 76) in let _9 = srv_sb(b + (_8 & 0), 9, 101) in
-  let _a = srv_sb(b + (_9 & 0), 10, 110) in let _b = srv_sb(b + (_a & 0), 11, 103) in
-  let _c = srv_sb(b + (_b & 0), 12, 116) in let _d = srv_sb(b + (_c & 0), 13, 104) in
-  let _e = srv_sb(b + (_d & 0), 14, 58) in let _f = srv_sb(b + (_e & 0), 15, 32) in
-  let _g = srv_sb(b + (_f & 0), 16, 53) in let _h = srv_sb(b + (_g & 0), 17, 13) in
-  let _i = srv_sb(b + (_h & 0), 18, 10) in let _j = srv_sb(b + (_i & 0), 19, 84) in
-  let _k = srv_sb(b + (_j & 0), 20, 114) in let _l = srv_sb(b + (_k & 0), 21, 97) in
-  let _m = srv_sb(b + (_l & 0), 22, 110) in let _n = srv_sb(b + (_m & 0), 23, 115) in
-  let _p = srv_sb(b + (_n & 0), 24, 102) in let _q = srv_sb(b + (_p & 0), 25, 101) in
-  let _r = srv_sb(b + (_q & 0), 26, 114) in let _s = srv_sb(b + (_r & 0), 27, 45) in
-  let _t = srv_sb(b + (_s & 0), 28, 69) in let _u = srv_sb(b + (_t & 0), 29, 110) in
-  let _v = srv_sb(b + (_u & 0), 30, 99) in let _w = srv_sb(b + (_v & 0), 31, 111) in
-  let _x = srv_sb(b + (_w & 0), 32, 100) in let _y = srv_sb(b + (_x & 0), 33, 105) in
-  let _z = srv_sb(b + (_y & 0), 34, 110) in let _A = srv_sb(b + (_z & 0), 35, 103) in
-  let _B = srv_sb(b + (_A & 0), 36, 58) in let _C = srv_sb(b + (_B & 0), 37, 32) in
-  let _D = srv_sb(b + (_C & 0), 38, 99) in let _E = srv_sb(b + (_D & 0), 39, 104) in
-  let _F = srv_sb(b + (_E & 0), 40, 117) in let _G = srv_sb(b + (_F & 0), 41, 110) in
-  let _H = srv_sb(b + (_G & 0), 42, 107) in let _I = srv_sb(b + (_H & 0), 43, 101) in
-  let _J = srv_sb(b + (_I & 0), 44, 100) in let _K = srv_sb(b + (_J & 0), 45, 13) in
-  let _L = srv_sb(b + (_K & 0), 46, 10) in let _M = srv_sb(b + (_L & 0), 47, 13) in
-  let _N = srv_sb(b + (_M & 0), 48, 10) in
+  let _7 = buf_set_u64(b, 0, 3275364211029339971) in
+  let _f = buf_set_u64(b, 8, 2322283407023695180) in
+  let _n = buf_set_u64(b, 16, 8317692705463995701) in
+  let _w = buf_set_u64(b, 24, 8026380204298626406) in
+  let _E = buf_set_u64(b, 32, 7521891237854341476) in
+  let _M = buf_set_u64(b, 40, 939578197109599861) in
+  let _N = srv_sb(b, 48, 10) in
   49 + (_N & 0);
 
 // "HTTP/1.1 200 OK\r\n{\"ok\":true}\n" (29 bytes)
