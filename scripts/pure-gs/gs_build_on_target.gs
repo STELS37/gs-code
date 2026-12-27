@@ -29,9 +29,11 @@ effect(mmap)
 /// Compare len bytes at p1 and p2 via std/slice.gs.
 fn bot_eq(b:int, p1:int, p2:int, len:int) -> int = len <= 0 ? 1 : (bslice_cmp_n(p1, 0, p2, 0, len) == 0 ? 1 : 0);
 
+/// Emits a length-prefixed dynamic byte slice to stdout or the target descriptor.
 effect(fs_rw, mmap) fn bot_emit_dyn(fd:int, s:int) -> int =
   sys_write(fd, s, bot_cstr_len(s));
 
+/// Performs one step converting a u64 value into decimal digits in scratch memory.
 effect(fs_rw, mmap) fn bot_emit_u64_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64_le(b, 16) in
   let pos = rd_u64_le(b, 24) in
@@ -41,11 +43,13 @@ effect(fs_rw, mmap) fn bot_emit_u64_step(acc:int, i:int, b:int) -> int =
   let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
   acc + ((_w + _u) & 0);
 
+/// Reverses emitted decimal digits into forward order in the output buffer.
 effect(fs_rw, mmap) fn bot_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 24) in
   let _w = buf_set_byte(b, 96 + i, buf_byte(b, 64 + pos - 1 - i)) in
   acc + (_w & 0);
 
+/// Formats and writes an unsigned 64-bit integer as decimal ASCII.
 effect(fs_rw, mmap) fn bot_emit_u64(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
@@ -54,20 +58,24 @@ effect(fs_rw, mmap) fn bot_emit_u64(fd:int, b:int, v:int) -> int =
   let _v = iterate(bot_emit_u64_rev_step, n + (_r & 0), 0, b) in
   sys_write(fd, b + 96, n + (_v & 0));
 
+/// Appends a NUL-terminated C string into the destination buffer at the current offset.
 effect(mmap) fn bot_append_cstr(b:int, dst:int, off:int, s:int) -> int =
   let n = bot_cstr_len(s) in
   let _c = bot_copy(b, dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + ((_c + _z) & 0);
 
+/// Converts an uppercase ASCII letter byte to lowercase.
 effect(mmap) fn bot_lower(ch:int) -> int =
   (ch >= 65 && ch <= 70) ? (ch + 32) : ch;
 
+/// Writes a literal '/' path separator byte into the destination buffer.
 effect(mmap) fn bot_put_slash(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _pz = buf_set_byte(dst, off + 1, 0) in
   off + 1 + ((_p0 + _pz) & 0);
 
+/// Writes the literal '/bin' directory suffix into the destination buffer.
 effect(mmap) fn bot_put_bin(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _p1 = buf_set_byte(dst, off + 1, 98) in
@@ -76,6 +84,7 @@ effect(mmap) fn bot_put_bin(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 4, 0) in
   off + 4 + ((_p0 + _p1 + _p2 + _p3 + _pz) & 0);
 
+/// Writes the literal 'SHA256SUMS' filename into the destination buffer.
 effect(mmap) fn bot_put_sums(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _p1 = buf_set_byte(dst, off + 1, 83) in
@@ -91,6 +100,7 @@ effect(mmap) fn bot_put_sums(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 11, 0) in
   off + 11 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _pz) & 0);
 
+/// Writes the temporary state file path suffix into the destination buffer.
 effect(mmap) fn bot_put_state_tmp(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _p1 = buf_set_byte(dst, off + 1, 83) in
@@ -109,6 +119,7 @@ effect(mmap) fn bot_put_state_tmp(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 14, 0) in
   off + 14 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _pz) & 0);
 
+/// Writes the active state file path suffix into the destination buffer.
 effect(mmap) fn bot_put_state(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _p1 = buf_set_byte(dst, off + 1, 83) in
@@ -123,6 +134,7 @@ effect(mmap) fn bot_put_state(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 10, 0) in
   off + 10 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _pz) & 0);
 
+/// Writes the second deterministic build output suffix path into the destination buffer.
 effect(mmap) fn bot_put_det2(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 46) in
   let _p1 = buf_set_byte(dst, off + 1, 100) in
@@ -132,6 +144,7 @@ effect(mmap) fn bot_put_det2(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 5, 0) in
   off + 5 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _pz) & 0);
 
+/// Writes the '--det-compile' flag literal into the argv buffer.
 effect(mmap) fn bot_put_det_flag(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 45) in
   let _p1 = buf_set_byte(dst, off + 1, 45) in
@@ -149,6 +162,7 @@ effect(mmap) fn bot_put_det_flag(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 13, 0) in
   off + 13 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _pz) & 0);
 
+/// Writes the literal 'none' placeholder string into the destination buffer.
 effect(mmap) fn bot_put_none(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 78) in
   let _p1 = buf_set_byte(dst, off + 1, 79) in
@@ -157,6 +171,7 @@ effect(mmap) fn bot_put_none(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 4, 0) in
   off + 4 + ((_p0 + _p1 + _p2 + _p3 + _pz) & 0);
 
+/// Writes the literal 'rollback' marker string into the destination buffer.
 effect(mmap) fn bot_put_rollback(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 82) in
   let _p1 = buf_set_byte(dst, off + 1, 79) in
@@ -169,12 +184,14 @@ effect(mmap) fn bot_put_rollback(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 8, 0) in
   off + 8 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _pz) & 0);
 
+/// Writes the literal 'abc' self-test fixture string into the buffer.
 effect(mmap) fn bot_put_abc(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 97) in
   let _p1 = buf_set_byte(dst, off + 1, 98) in
   let _p2 = buf_set_byte(dst, off + 2, 99) in
   off + 3 + ((_p0 + _p1 + _p2) & 0);
 
+/// Writes the 'current=' state key prefix into the state output buffer.
 effect(mmap) fn bot_put_kv_cur(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 99) in
   let _p1 = buf_set_byte(dst, off + 1, 117) in
@@ -193,6 +210,7 @@ effect(mmap) fn bot_put_kv_cur(dst:int, off:int) -> int =
   let _p14 = buf_set_byte(dst, off + 14, 61) in
   off + 15 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14) & 0);
 
+/// Writes the 'previous=' state key prefix into the state output buffer.
 effect(mmap) fn bot_put_kv_prev(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 10) in
   let _p1 = buf_set_byte(dst, off + 1, 112) in
@@ -210,6 +228,7 @@ effect(mmap) fn bot_put_kv_prev(dst:int, off:int) -> int =
   let _p13 = buf_set_byte(dst, off + 13, 61) in
   off + 14 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13) & 0);
 
+/// Writes the policy metadata key-value entry into the state output buffer.
 effect(mmap) fn bot_put_kv_pol(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 10) in
   let _p1 = buf_set_byte(dst, off + 1, 102) in
@@ -259,16 +278,19 @@ effect(mmap) fn bot_put_kv_pol(dst:int, off:int) -> int =
   let _p45 = buf_set_byte(dst, off + 45, 61) in
   off + 46 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15 + _p16 + _p17 + _p18 + _p19 + _p20 + _p21 + _p22 + _p23 + _p24 + _p25 + _p26 + _p27 + _p28 + _p29 + _p30 + _p31 + _p32 + _p33 + _p34 + _p35 + _p36 + _p37 + _p38 + _p39 + _p40 + _p41 + _p42 + _p43 + _p44 + _p45) & 0);
 
+/// Writes the 'rollback=1' key-value field into the state output buffer.
 effect(mmap) fn bot_put_kv_r1(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 49) in
   let _p1 = buf_set_byte(dst, off + 1, 10) in
   off + 2 + ((_p0 + _p1) & 0);
 
+/// Writes the 'rollback=0' key-value field into the state output buffer.
 effect(mmap) fn bot_put_kv_r0(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 48) in
   let _p1 = buf_set_byte(dst, off + 1, 10) in
   off + 2 + ((_p0 + _p1) & 0);
 
+/// Writes the 'previous' lookup key name into the scratch buffer.
 effect(mmap) fn bot_put_key_prev(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 112) in
   let _p1 = buf_set_byte(dst, off + 1, 114) in
@@ -286,6 +308,7 @@ effect(mmap) fn bot_put_key_prev(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 13, 0) in
   off + 13 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _pz) & 0);
 
+/// Writes the 'current' lookup key name into the scratch buffer.
 effect(mmap) fn bot_put_key_cur(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 99) in
   let _p1 = buf_set_byte(dst, off + 1, 117) in
@@ -305,21 +328,27 @@ effect(mmap) fn bot_put_key_cur(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 15, 0) in
   off + 15 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _pz) & 0);
 
+/// Checks whether argv[1] equals '--self-test'.
 effect(mmap) fn bot_is_selftest(p:int) -> int =
   (bot_cstr_len(p) == 11 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116) ? 1 : 0;
 
+/// Checks whether argv[1] equals '--verify-manifest'.
 effect(mmap) fn bot_is_verify(p:int) -> int =
   (bot_cstr_len(p) == 17 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 109 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 110 && buf_byte(p, 12) == 105 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 101 && buf_byte(p, 15) == 115 && buf_byte(p, 16) == 116) ? 1 : 0;
 
+/// Checks whether argv[1] equals '--build'.
 effect(mmap) fn bot_is_build(p:int) -> int =
   (bot_cstr_len(p) == 7 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 100) ? 1 : 0;
 
+/// Checks whether argv[1] equals '--atomic-swap'.
 effect(mmap) fn bot_is_swap(p:int) -> int =
   (bot_cstr_len(p) == 13 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 99 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 119 && buf_byte(p, 11) == 97 && buf_byte(p, 12) == 112) ? 1 : 0;
 
+/// Checks whether argv[1] equals '--rollback'.
 effect(mmap) fn bot_is_rollback(p:int) -> int =
   (bot_cstr_len(p) == 10 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 && buf_byte(p, 9) == 107) ? 1 : 0;
 
+/// Checks whether a 64-byte hex digest equals the known SHA-256 of 'abc'.
 effect(mmap) fn bot_eq_sha_abc(p:int) -> int =
   (bot_lower(buf_byte(p, 0)) == 98 &&
   bot_lower(buf_byte(p, 1)) == 97 &&
@@ -386,6 +415,7 @@ effect(mmap) fn bot_eq_sha_abc(p:int) -> int =
   bot_lower(buf_byte(p, 62)) == 97 &&
   bot_lower(buf_byte(p, 63)) == 100) ? 1 : 0;
 
+/// Checks whether a 64-byte hex digest equals the known SHA-256 of empty input.
 effect(mmap) fn bot_eq_sha_empty(p:int) -> int =
   (bot_lower(buf_byte(p, 0)) == 101 &&
   bot_lower(buf_byte(p, 1)) == 51 &&
@@ -452,6 +482,7 @@ effect(mmap) fn bot_eq_sha_empty(p:int) -> int =
   bot_lower(buf_byte(p, 62)) == 53 &&
   bot_lower(buf_byte(p, 63)) == 53) ? 1 : 0;
 
+/// Reads and feeds one file chunk into the streaming SHA-256 context.
 effect(fs_ro, mmap) fn bot_sha256_file_step(acc:int, i:int, b:int) -> int =
   let st = b + 2048 in
   let done = rd_u64_le(st, 0) in
@@ -469,6 +500,7 @@ effect(fs_ro, mmap) fn bot_sha256_file_step(acc:int, i:int, b:int) -> int =
     acc + ((_f + _t) & 0)
   );
 
+/// Computes the lowercase hex SHA-256 digest of a file on disk.
 effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -483,6 +515,7 @@ effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
   let _hx = s256_final_hex(sctx + (_cl & 0)) in
   rd_u64_le(st, 16) + (_hx & 0);
 
+/// Reads a small file into memory in a single bounded read operation.
 effect(fs_ro, mmap) fn bot_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -492,18 +525,22 @@ effect(fs_ro, mmap) fn bot_read_file_small(path_ptr:int, dst:int, cap:int) -> in
   let _z = buf_set_byte(dst, n, 0) in
   n + ((_cl + _z) & 0);
 
+/// Returns non-zero if a byte is a valid hexadecimal ASCII digit.
 effect(mmap) fn bot_is_hex(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? 1 : ((ch >= 97 && ch <= 102) ? 1 : ((ch >= 65 && ch <= 70) ? 1 : 0));
 
+/// Validates one character position in a 64-character hex digest string.
 effect(mmap) fn bot_check_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : bot_is_hex(buf_byte(p, i));
 
+/// Compares one lowercase hex character between expected and computed digests.
 effect(mmap) fn bot_hex_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let p1 = rd_u64_le(b, 0) in
   let p2 = rd_u64_le(b, 8) in
   bot_lower(buf_byte(p1, i)) == bot_lower(buf_byte(p2, i)) ? 1 : 0;
 
+/// Parses and verifies one line entry of a SHA256SUMS manifest file.
 effect(fs_ro, fs_rw, mmap) fn bot_verify_line_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -552,6 +589,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_line_step(acc:int, i:int, b:int) -> int
     )
   );
 
+/// Verifies all files listed in a SHA256SUMS manifest inside the target directory.
 effect(fs_ro, fs_rw, mmap) fn bot_verify_manifest(b:int, dir_ptr:int, manifest_ptr:int) -> int =
   let mbuf = b + 65536 in
   let vctx = b + 3072 in
@@ -565,6 +603,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_manifest(b:int, dir_ptr:int, manifest_p
     cnt <= 0 ? (0 - 1) : cnt
   );
 
+/// Forks, executes a child command with execve, and waits for its exit status.
 effect(fs_ro, fs_rw, time, proc, mmap) fn bot_exec_wait(b:int) -> int =
   let argv = b + 4096 in
   let envp = b + 4608 in
@@ -581,6 +620,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_exec_wait(b:int) -> int =
     (raw & 127) != 0 ? (128 + (raw & 127)) : ((raw >> 8) & 255)
   );
 
+/// Atomically writes the runtime state file via temp file, fsync, and rename.
 effect(fs_rw, mmap) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, prev_ptr:int, rolled_back:int) -> int =
   let ptmp = b + 12288 in
   let pfinal = b + 16384 in
@@ -603,6 +643,7 @@ effect(fs_rw, mmap) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, prev_p
   (w != o5 || fs < 0 || cl < 0) ? (0 - 1) :
   sys_renameat2(0 - 100, ptmp, 0 - 100, pfinal + (_of1 & 0), 0);
 
+/// Scans one byte offset while extracting a key=value entry from the state buffer.
 effect(mmap) fn bot_extract_kv_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let mbuf = rd_u64_le(b, 32) in
@@ -624,12 +665,14 @@ effect(mmap) fn bot_extract_kv_step(acc:int, i:int, b:int) -> int =
     vlen + ((_c + _z + _np) & 0)
   ) : (acc + (_np & 0));
 
+/// Extracts the value associated with a key from the loaded runtime state buffer.
 effect(mmap) fn bot_extract_kv(b:int, mlen:int, key:int, out:int) -> int =
   let mbuf = b + 65536 in
   let klen = bot_cstr_len(key) in
   let _u = wr_u64_le(b, 32, mbuf) + wr_u64_le(b, 40, mlen) + wr_u64_le(b, 48, key) + wr_u64_le(b, 56, klen) + wr_u64_le(b, 64, out) + wr_u64_le(b, 72, 0) in
   iterate(bot_extract_kv_step, 32 + (_u & 0), 0 - 1, b);
 
+/// Runs built-in SHA-256 and helper self-tests for gs_build_on_target.
 effect(fs_rw, mmap) fn bot_selftest(b:int) -> int =
   let sctx = b + 1024 in
   let lit = b + 5120 in
@@ -649,11 +692,13 @@ effect(fs_rw, mmap) fn bot_selftest(b:int) -> int =
     sys_exit(1 + (_w & 0))
   );
 
+/// Copies one forwarded extra flag pointer into the child build argv array.
 effect(mmap) fn bot_pack_build_argv_step(acc:int, i:int, b:int) -> int =
   let argv = b + 4096 in
   let _w = wr_u64_le(argv, (4 + i) * 8, cli_argv_ptr(5 + i)) in
   acc + (_w & 0);
 
+/// Runs two deterministic seed compilations and fails unless output SHA-256 matches.
 effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int =
   argc < 5 ? (
     let _w = sys_write(2, "BOT_BUILD=FAIL reason=missing_args\n", 35) in
@@ -708,6 +753,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int 
     )
   );
 
+/// Atomically swaps the active runtime directory pointer to a verified staged directory.
 effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
   argc < 5 ? (
     let _w = sys_write(2, "BOT_SWAP=FAIL reason=missing_args\n", 34) in
@@ -760,6 +806,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
     )
   );
 
+/// Reverts the active runtime directory pointer to the recorded previous directory.
 effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
   argc < 3 ? (
     let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=missing_args\n", 38) in
@@ -808,6 +855,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
     )
   );
 
+/// Entry point dispatching --self-test, --verify-manifest, --build, --atomic-swap, and --rollback.
 effect(fs_ro, fs_rw, time, proc, mmap) fn main(x:int) -> int =
   let ac = cli_argc() in
   let b = sys_mmap_rw(262144) in
