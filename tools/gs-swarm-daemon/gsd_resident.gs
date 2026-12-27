@@ -3998,6 +3998,7 @@ effect(mmap) fn gsd_lt_fmt_lease_ok(mem:int, tx:int, ep:int, st:int, ttl_s:int, 
   ) : p in
   gsd_emit_b(tx, p, 10);
 
+/// Return 1 when the command buffer matches the CLAIM prefix.
 effect(mmap) fn gsd_is_claim_cmd(rx:int, n:int) -> int =
   (n >= 13 && buf_u64(rx, 0) == 5495340781504582721 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
