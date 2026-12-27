@@ -341,3 +341,5 @@ de3-mcp-fleet-sync-guard-selftest	default	0	.gs-cache/cas/de3_mcp_fleet_sync_gua
 de3-logistics-business-command-dispatch-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
 de3-office-tender-b2b-auth-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
 de3-tender-session-alert-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
+syswrite-len-gate-selftest	default	0	.gs-cache/cas/gs_syswrite_len_gate.elf	--selftest
+gs-atlas-orphan-guard-noarg	default	2	.gs-cache/cas/gs_atlas.elf	--check-orphan
