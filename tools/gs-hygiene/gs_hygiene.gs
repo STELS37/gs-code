@@ -6313,6 +6313,117 @@ effect(openat, read, close, write, mmap) fn mrp_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(ob) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+// ============================================================================
+// --lmkd-watchdog-audit: read-only pure-GS zero-libc preflight for
+// globalsystem-android-hub-lmkd-watchdog.service (lmkd_watchdog.py).
+// Validates script readability and non-empty content via O_NOFOLLOW.
+// ============================================================================
+
+fn lwa_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 109 && ub(p, 4) == 107 && ub(p, 5) == 100 && ub(p, 6) == 45 && ub(p, 7) == 119 && ub(p, 8) == 97 && ub(p, 9) == 116 && ub(p, 10) == 99 && ub(p, 11) == 104 && ub(p, 12) == 100 && ub(p, 13) == 111 && ub(p, 14) == 103 && ub(p, 15) == 45 && ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 && ub(p, 20) == 116 && ub(p, 21) == 0) ? 1 : 0;
+
+fn lwa_is_script_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 99 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 112 && ub(p, 7) == 116 && ub(p, 8) == 0) ? 1 : 0;
+
+effect(mmap) fn lwa_put_default_script(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 111) in
+  let _2 = buf_set_byte(dst, 8, 106) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) in
+  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 47) + buf_set_byte(dst, 14, 103) + buf_set_byte(dst, 15, 108) in
+  let _4 = buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 98) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 108) in
+  let _5 = buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 121) + buf_set_byte(dst, 22, 115) + buf_set_byte(dst, 23, 116) in
+  let _6 = buf_set_byte(dst, 24, 101) + buf_set_byte(dst, 25, 109) + buf_set_byte(dst, 26, 45) + buf_set_byte(dst, 27, 97) in
+  let _7 = buf_set_byte(dst, 28, 110) + buf_set_byte(dst, 29, 100) + buf_set_byte(dst, 30, 114) + buf_set_byte(dst, 31, 111) in
+  let _8 = buf_set_byte(dst, 32, 105) + buf_set_byte(dst, 33, 100) + buf_set_byte(dst, 34, 45) + buf_set_byte(dst, 35, 104) in
+  let _9 = buf_set_byte(dst, 36, 117) + buf_set_byte(dst, 37, 98) + buf_set_byte(dst, 38, 47) + buf_set_byte(dst, 39, 98) in
+  let _a = buf_set_byte(dst, 40, 105) + buf_set_byte(dst, 41, 110) + buf_set_byte(dst, 42, 47) + buf_set_byte(dst, 43, 108) in
+  let _b = buf_set_byte(dst, 44, 109) + buf_set_byte(dst, 45, 107) + buf_set_byte(dst, 46, 100) + buf_set_byte(dst, 47, 95) in
+  let _c = buf_set_byte(dst, 48, 119) + buf_set_byte(dst, 49, 97) + buf_set_byte(dst, 50, 116) + buf_set_byte(dst, 51, 99) in
+  let _d = buf_set_byte(dst, 52, 104) + buf_set_byte(dst, 53, 100) + buf_set_byte(dst, 54, 111) + buf_set_byte(dst, 55, 103) in
+  let _e = buf_set_byte(dst, 56, 46) + buf_set_byte(dst, 57, 112) + buf_set_byte(dst, 58, 121) + buf_set_byte(dst, 59, 0) in
+  59 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+
+// Own 128 KiB mmap layout:
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
+//   script_path = base + 1024  (1024 B)
+//   sc          = base + 2048  (256 B)
+//   fbuf        = base + 4096  (65536 B)
+effect(mmap) fn lwa_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  lwa_is_script_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 2048) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(write, mmap) fn lwa_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 108) + buf_set_byte(b1, 3, 109) +
+           buf_set_byte(b1, 4, 107) + buf_set_byte(b1, 5, 100) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 119) +
+           buf_set_byte(b1, 8, 97) + buf_set_byte(b1, 9, 116) + buf_set_byte(b1, 10, 99) + buf_set_byte(b1, 11, 104) +
+           buf_set_byte(b1, 12, 100) + buf_set_byte(b1, 13, 111) + buf_set_byte(b1, 14, 103) + buf_set_byte(b1, 15, 45) +
+           buf_set_byte(b1, 16, 97) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 100) + buf_set_byte(b1, 19, 105) +
+           buf_set_byte(b1, 20, 116) + buf_set_byte(b1, 21, 0) in
+  let t1 = lwa_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 99) +
+           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 105) + buf_set_byte(b1, 6, 112) + buf_set_byte(b1, 7, 116) +
+           buf_set_byte(b1, 8, 0) in
+  let t2 = lwa_is_script_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) + buf_set_byte(b1, 3, 114) +
+           buf_set_byte(b1, 4, 121) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 117) +
+           buf_set_byte(b1, 8, 110) + buf_set_byte(b1, 9, 0) in
+  let t3 = sogc_is_dry_run(b1) in
+  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 111) +
+           buf_set_byte(b1, 4, 103) + buf_set_byte(b1, 5, 117) + buf_set_byte(b1, 6, 115) + buf_set_byte(b1, 7, 0) in
+  let t4 = lwa_is_mode_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "LMKD_WD_AUDIT_SELFTEST=PASS 4/4\n", 32) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "LMKD_WD_AUDIT_SELFTEST=FAIL\n", 28) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn lwa_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = lwa_put_default_script(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(lwa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (lwa_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = sbytes > 0 ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 76, 77, 75, 68) in
+  let o1 = w24_rob_ob_put4(o0, 95, 87, 68, 95) in
+  let o2 = w24_rob_ob_put4(o1, 65, 85, 68, 73) in
+  let o3 = w24_rob_ob_put4(o2, 84, 32, 115, 99) in
+  let o4 = w24_rob_ob_put4(o3, 114, 105, 112, 116) in
+  let o5 = w24_rob_ob_put4(o4, 95, 111, 107, 61) in
+  let o6 = w24_rob_ob_put(o5, 48 + sok) in
+  let o7 = w24_rob_ob_put4(o6, 32, 98, 121, 116) in
+  let o8 = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o7, 101), 115), 61) in
+  let o9 = w24_rob_ob_put(w24_rob_ob_put_int(o8, sbytes), 10) in
+  let fl = w24_rob_ob_flush(o9) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -6385,6 +6496,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   mrp_is_mode_arg(a1) == 1 ? (
     let rc = mrp_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  lwa_is_mode_arg(a1) == 1 ? (
+    let rc = lwa_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
