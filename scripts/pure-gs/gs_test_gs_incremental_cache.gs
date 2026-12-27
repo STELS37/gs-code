@@ -6,20 +6,13 @@ fn gsic_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
-fn gsic_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn gsic_rd_u64(b:int, off:int) -> int =
   gsic_rd_u32(b, off) + (gsic_rd_u32(b, off + 4) << 32);
 
 /// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
 fn gsic_wr_u64(b:int, off:int, v:int) -> int =
-  gsic_wr_u32(b, off, v & 4294967295) + gsic_wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
 

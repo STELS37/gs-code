@@ -6,20 +6,13 @@ fn cior_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Cior wr u32 (b, off, v) -> int.
-fn cior_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Cior rd u64 (b, off) -> int.
 fn cior_rd_u64(b:int, off:int) -> int =
   cior_rd_u32(b, off) + (cior_rd_u32(b, off + 4) << 32);
 
 /// Cior wr u64 (b, off, v) -> int.
 fn cior_wr_u64(b:int, off:int, v:int) -> int =
-  cior_wr_u32(b, off, v & 4294967295) + cior_wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
 

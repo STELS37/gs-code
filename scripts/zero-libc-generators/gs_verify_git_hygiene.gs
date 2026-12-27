@@ -11,17 +11,9 @@ fn w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b:int, o:int) -> int =
   w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o) + w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o + 4) * 4294967296;
 
 effect(mmap)
-fn w22_gs_verify_git_hygiene_814b4a_wr_u32_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
-
-effect(mmap)
 fn w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = w22_gs_verify_git_hygiene_814b4a_wr_u32_le(b, o, v & 4294967295) in
-  let _1 = w22_gs_verify_git_hygiene_814b4a_wr_u32_le(b, o + 4, (v >> 32) & 4294967295) in
+  let _0 = bslice_put_u32_le(b, o, v & 4294967295) in
+  let _1 = bslice_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).

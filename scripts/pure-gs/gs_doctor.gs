@@ -4,13 +4,6 @@ import "std/slice.gs"
 // Usage: gs_doctor.elf [--self-test | <repo-root>]
 
 /// Write u32 LE.
-fn w22_gs_doctor_24cd7f_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Read u16 LE.
 fn w22_gs_doctor_24cd7f_rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
@@ -25,7 +18,7 @@ fn w22_gs_doctor_24cd7f_rd_u64(b:int, off:int) -> int =
 
 /// Write u64 LE.
 fn w22_gs_doctor_24cd7f_wr_u64(b:int, off:int, v:int) -> int =
-  w22_gs_doctor_24cd7f_wr_u32(b, off, v & 4294967295) + w22_gs_doctor_24cd7f_wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 /// Copy byte from ptr.
 fn w22_gs_doctor_24cd7f_copy_ptr_step(acc:int, i:int, b:int) -> int =
@@ -36,7 +29,7 @@ effect(mmap)
 fn w22_gs_doctor_24cd7f_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = bslice_cstr_len(src_ptr, 4096) in
   let cn = n > max_len ? max_len : n in
-  let u0 = w22_gs_doctor_24cd7f_wr_u32(b, 0, dst_off) in
+  let u0 = bslice_put_u32_le(b, 0, dst_off) in
   let u1 = w22_gs_doctor_24cd7f_wr_u64(b, 24, src_ptr) in
   let r = iterate(w22_gs_doctor_24cd7f_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
@@ -50,8 +43,8 @@ fn cmp_buf_step(acc:int, i:int, b:int) -> int =
 /// Compare buffer slices.
 fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
-  let u0 = w22_gs_doctor_24cd7f_wr_u32(b, 0, o1) in
-  let u1 = w22_gs_doctor_24cd7f_wr_u32(b, 4, o2) in
+  let u0 = bslice_put_u32_le(b, 0, o1) in
+  let u1 = bslice_put_u32_le(b, 4, o2) in
   iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
 /// Validate hex64 byte step.
@@ -62,7 +55,7 @@ fn w22_gs_doctor_24cd7f_is_hex64_step(acc:int, i:int, b:int) -> int =
 
 /// Validate 64-char hex digest.
 fn w22_gs_doctor_24cd7f_is_hex64(b:int, off:int) -> int =
-  let u0 = w22_gs_doctor_24cd7f_wr_u32(b, 0, off) in
+  let u0 = bslice_put_u32_le(b, 0, off) in
   iterate(w22_gs_doctor_24cd7f_is_hex64_step, 64 + u0 * 0, 1, b);
 
 /// Check .elf suffix.
@@ -112,7 +105,7 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
               mode == 1 ? w22_gs_doctor_24cd7f_ends_with_elf(b, noff, nlen) :
               mode == 2 ? is_cores_bundle(b, noff, nlen) :
               mode == 3 ? is_elim_w_gs(b, noff, nlen) : 0 in
-    let cu = hit == 1 ? w22_gs_doctor_24cd7f_wr_u32(b, 80, w22_gs_doctor_24cd7f_rd_u32(b, 80) + 1) : 0 in
+    let cu = hit == 1 ? bslice_put_u32_le(b, 80, w22_gs_doctor_24cd7f_rd_u32(b, 80) + 1) : 0 in
     let su = (hit == 1 && mode == 1) ? w22_gs_doctor_24cd7f_wr_u64(b, 96, w22_gs_doctor_24cd7f_rd_u64(b, 96) + file_size_at(w22_gs_doctor_24cd7f_rd_u32(b, 88), b + noff, b + 4096)) : 0 in
     pos + reclen + (cu + su) * 0
   );
@@ -122,12 +115,12 @@ effect(openat, read, close, mem)
 fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) -> int =
   let dfd = sys_openat(0 - 100, dir_ptr, 65536, 0) in
   dfd < 0 ? 0 : (
-    let u0 = w22_gs_doctor_24cd7f_wr_u32(b, 80, init_cnt) in
-    let u1 = w22_gs_doctor_24cd7f_wr_u32(b, 84, mode) in
-    let u2 = w22_gs_doctor_24cd7f_wr_u32(b, 88, dfd) in
+    let u0 = bslice_put_u32_le(b, 80, init_cnt) in
+    let u1 = bslice_put_u32_le(b, 84, mode) in
+    let u2 = bslice_put_u32_le(b, 88, dfd) in
     let u3 = w22_gs_doctor_24cd7f_wr_u64(b, 96, init_bytes) in
     let dlen = sys_getdents64(dfd, b + 16384, 49152) in
-    let u4 = w22_gs_doctor_24cd7f_wr_u32(b, 12, dlen > 0 ? dlen : 0) in
+    let u4 = bslice_put_u32_le(b, 12, dlen > 0 ? dlen : 0) in
     let r = dlen > 0 ? iterate(scan_dir_step, 1024 + (u0 + u1 + u2 + u3 + u4) * 0, 0, b) : 0 in
     let cl = sys_close(dfd) in
     1 + (r + cl) * 0
@@ -135,11 +128,11 @@ fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) ->
 
 /// Write sha256sum path.
 fn put_sha256sum_path(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1920169263) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 1852400175) in
-  let w2 = w22_gs_doctor_24cd7f_wr_u32(b, o + 8, 1634235183) in
-  let w3 = w22_gs_doctor_24cd7f_wr_u32(b, o + 12, 1932932402) in
-  let w4 = w22_gs_doctor_24cd7f_wr_u32(b, o + 16, 28021) in
+  let w0 = bslice_put_u32_le(b, o, 1920169263) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1852400175) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1634235183) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1932932402) in
+  let w4 = bslice_put_u32_le(b, o + 16, 28021) in
   18 + (w0 + w1 + w2 + w3 + w4) * 0;
 
 effect(proc, read, write, close, exit_group, mem)
@@ -177,64 +170,64 @@ fn run_sha256sum(b:int, file_ptr:int, dst_off:int) -> int =
 // Compact 4-byte packed path suffix writers
 /// Write bootstrap segment.
 fn put_bootstrap(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1869570607) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 1920234356) in
-  let w2 = w22_gs_doctor_24cd7f_wr_u32(b, o + 8, 28769) in
+  let w0 = bslice_put_u32_le(b, o, 1869570607) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1920234356) in
+  let w2 = bslice_put_u32_le(b, o + 8, 28769) in
   10 + (w0 + w1 + w2) * 0;
 
 /// Write stages segment.
 fn put_stages(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1635021615) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 7562599) in
+  let w0 = bslice_put_u32_le(b, o, 1635021615) in
+  let w1 = bslice_put_u32_le(b, o + 4, 7562599) in
   7 + (w0 + w1) * 0;
 
 /// Write gs-seed filename.
 fn put_seed(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 762537775) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 1684366707) in
-  let w2 = w22_gs_doctor_24cd7f_wr_u32(b, o + 8, 909670446) in
-  let w3 = w22_gs_doctor_24cd7f_wr_u32(b, o + 12, 775173727) in
-  let w4 = w22_gs_doctor_24cd7f_wr_u32(b, o + 16, 6712421) in
+  let w0 = bslice_put_u32_le(b, o, 762537775) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1684366707) in
+  let w2 = bslice_put_u32_le(b, o + 8, 909670446) in
+  let w3 = bslice_put_u32_le(b, o + 12, 775173727) in
+  let w4 = bslice_put_u32_le(b, o + 16, 6712421) in
   19 + (w0 + w1 + w2 + w3 + w4) * 0;
 
 /// Write .sha256 suffix.
 fn put_sha256_ext(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1634235182) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 3552562) in
+  let w0 = bslice_put_u32_le(b, o, 1634235182) in
+  let w1 = bslice_put_u32_le(b, o + 4, 3552562) in
   7 + (w0 + w1) * 0;
 
 /// Write CAS path segment.
 fn put_cas(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1936141871) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 1667326765) in
-  let w2 = w22_gs_doctor_24cd7f_wr_u32(b, o + 8, 1664050536) in
-  let w3 = w22_gs_doctor_24cd7f_wr_u32(b, o + 12, 29537) in
+  let w0 = bslice_put_u32_le(b, o, 1936141871) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1667326765) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1664050536) in
+  let w3 = bslice_put_u32_le(b, o + 12, 29537) in
   14 + (w0 + w1 + w2 + w3) * 0;
 
 /// Write selfhost segment.
 fn put_selfhost(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1818587951) in
-  let w1 = w22_gs_doctor_24cd7f_wr_u32(b, o + 4, 1936681062) in
-  let w2 = w22_gs_doctor_24cd7f_wr_u32(b, o + 8, 1970285940) in
-  let w3 = w22_gs_doctor_24cd7f_wr_u32(b, o + 12, 1731028338) in
-  let w4 = w22_gs_doctor_24cd7f_wr_u32(b, o + 16, 115) in
+  let w0 = bslice_put_u32_le(b, o, 1818587951) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1936681062) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1970285940) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1731028338) in
+  let w4 = bslice_put_u32_le(b, o + 16, 115) in
   17 + (w0 + w1 + w2 + w3 + w4) * 0;
 
 /// Write src segment.
 fn put_src(b:int, o:int) -> int =
-  let w0 = w22_gs_doctor_24cd7f_wr_u32(b, o, 1668444975) in
+  let w0 = bslice_put_u32_le(b, o, 1668444975) in
   let w1 = buf_set_byte(b, o + 4, 0) in
   4 + (w0 + w1) * 0;
 
 effect(write, mem)
 /// Run doctor self-test.
 fn w22_gs_doctor_24cd7f_do_selftest(b:int) -> int =
-  let u0 = w22_gs_doctor_24cd7f_wr_u32(b, 6000, 1818570337) in
+  let u0 = bslice_put_u32_le(b, 6000, 1818570337) in
   let u1 = buf_set_byte(b, 6004, 102) in
-  let u2 = w22_gs_doctor_24cd7f_wr_u32(b, 6020, 1701998435) in
-  let u3 = w22_gs_doctor_24cd7f_wr_u32(b, 6024, 1969368435) in
-  let u4 = w22_gs_doctor_24cd7f_wr_u32(b, 6028, 1701602414) in
-  let u5 = w22_gs_doctor_24cd7f_wr_u32(b, 6032, 45) in
+  let u2 = bslice_put_u32_le(b, 6020, 1701998435) in
+  let u3 = bslice_put_u32_le(b, 6024, 1969368435) in
+  let u4 = bslice_put_u32_le(b, 6028, 1701602414) in
+  let u5 = bslice_put_u32_le(b, 6032, 45) in
   let ok = (w22_gs_doctor_24cd7f_ends_with_elf(b, 6000, 5) == 1 && w22_gs_doctor_24cd7f_ends_with_gs(b, 6000, 5) == 0 && is_cores_bundle(b, 6020, 14) == 1) ? 1 : 0 in
   let w = ok == 1 ? sys_write(1, "GS_DOCTOR_SELFTEST=PASS\n", 24) : sys_write(1, "GS_DOCTOR_SELFTEST=FAIL\n", 24) in
   ok + (u0 + u1 + u2 + u3 + u4 + u5 + w) * 0;

@@ -22,14 +22,6 @@ import "std/hash_io.gs"
 //   b + 163840 .. 229375 : streaming read chunk buf (65536 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-effect(mmap)
-fn w22_gs_verify_runtime_integrity_a0ab8f_wr_u32_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
-
 fn w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in

@@ -4,20 +4,13 @@ import "std/slice.gs"
 // Usage: gs_self_test.elf [--self-test | <repo-root>]
 
 /// Write u32 LE.
-fn w22_gs_self_test_cdc19a_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Read u32 LE.
 fn w22_gs_self_test_cdc19a_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Write u64 LE.
 fn w22_gs_self_test_cdc19a_wr_u64(b:int, off:int, v:int) -> int =
-  w22_gs_self_test_cdc19a_wr_u32(b, off, v & 4294967295) + w22_gs_self_test_cdc19a_wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 /// Read u64 LE.
 fn w22_gs_self_test_cdc19a_rd_u64(b:int, off:int) -> int =
@@ -34,7 +27,7 @@ effect(mmap)
 fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
-  let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 0, dst_off) in
+  let u0 = bslice_put_u32_le(b, 0, dst_off) in
   let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 24, src_ptr) in
   let r = iterate(w22_gs_self_test_cdc19a_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
@@ -48,8 +41,8 @@ fn w22_gs_self_test_cdc19a_eq_step(acc:int, i:int, b:int) -> int =
 /// Compare buffer slices.
 fn w22_gs_self_test_cdc19a_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
-  let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 0, o1) in
-  let u1 = w22_gs_self_test_cdc19a_wr_u32(b, 4, o2) in
+  let u0 = bslice_put_u32_le(b, 0, o1) in
+  let u1 = bslice_put_u32_le(b, 4, o2) in
   iterate(w22_gs_self_test_cdc19a_eq_step, len + (u0 + u1) * 0, 1, b);
 
 /// Check ASCII hex byte.
@@ -63,7 +56,7 @@ fn w22_gs_self_test_cdc19a_hex64_step(acc:int, i:int, b:int) -> int =
 
 /// Validate 64-char hex digest.
 fn w22_gs_self_test_cdc19a_is_hex64(b:int, off:int) -> int =
-  let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 0, off) in
+  let u0 = bslice_put_u32_le(b, 0, off) in
   iterate(w22_gs_self_test_cdc19a_hex64_step, 64 + u0 * 0, 1, b);
 
 effect(mmap)
@@ -122,7 +115,7 @@ effect(write, mmap)
 /// Write buffer to pipe.
 fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   in_len <= 0 ? 0 : (
-    let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 32, in_len) in
+    let u0 = bslice_put_u32_le(b, 32, in_len) in
     let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 40, in_ptr) in
     (iterate(write_all_step, 512 + (u0 + u1) * 0, 0, b)) % 1048576
   );
@@ -158,10 +151,10 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
       let wr = sys_wait4(pid, b + 96, 0, 0) in
       let nout = rn > 0 ? rn : 0 in
       let z = buf_set_byte(b, 4096 + nout, 0) in
-      let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 100, nout) in
+      let u0 = bslice_put_u32_le(b, 100, nout) in
       let raw = w22_gs_self_test_cdc19a_rd_u32(b, 96) in
       let rc = (raw & 127) == 0 ? ((raw >> 8) & 255) : 128 in
-      let u1 = w22_gs_self_test_cdc19a_wr_u32(b, 96, rc) in
+      let u1 = bslice_put_u32_le(b, 96, rc) in
       (wr > 0 ? 1 : 0) + (c0 + c1 + c3 + z + u0 + u1) * 0
     ) : (
       let c0 = sys_close(in_r) in
@@ -207,33 +200,33 @@ fn w22_gs_self_test_cdc19a_check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && w22_gs_self_test_cdc19a_rd_u32(b, 100) >= 8 && w22_gs_self_test_cdc19a_rd_u64(b, 4096) == exp) ? 1 : 0;
 /// Write seed ELF path.
 fn p_seed(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1953460066) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1634890867) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1936142192) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1701147437) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 947400292) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 875978550) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
+  let w0 = bslice_put_u32_le(b, o + 0, 1953460066) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1634890867) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1936142192) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1701147437) in
+  let w4 = bslice_put_u32_le(b, o + 16, 947400292) in
+  let w5 = bslice_put_u32_le(b, o + 20, 875978550) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1718379822) in
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 /// Write seed sha256 path.
 fn p_seed_sum(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1953460066) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1634890867) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1936142192) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1701147437) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 947400292) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 875978550) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
-  let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1634235182) in
-  let w8 = w22_gs_self_test_cdc19a_wr_u32(b, o + 32, 3552562) in
+  let w0 = bslice_put_u32_le(b, o + 0, 1953460066) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1634890867) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1936142192) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1701147437) in
+  let w4 = bslice_put_u32_le(b, o + 16, 947400292) in
+  let w5 = bslice_put_u32_le(b, o + 20, 875978550) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1718379822) in
+  let w7 = bslice_put_u32_le(b, o + 28, 1634235182) in
+  let w8 = bslice_put_u32_le(b, o + 32, 3552562) in
   35 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
 /// Write sha256sum path.
 fn p_sha256bin(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1920169263) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1852400175) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1634235183) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1932932402) in
+  let w0 = bslice_put_u32_le(b, o + 0, 1920169263) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1852400175) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1634235183) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1932932402) in
   let w4 = buf_set_byte(b, o + 16, 117) in
   let w5 = buf_set_byte(b, o + 17, 109) in
   let w6 = buf_set_byte(b, o + 18, 0) in
@@ -241,103 +234,103 @@ fn p_sha256bin(b:int, o:int) -> int =
 
 /// Write --selftest flag.
 fn w22_gs_self_test_cdc19a_a_st_flag(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1702047021) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1949132396) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 7631717) in
+  let w0 = bslice_put_u32_le(b, o + 0, 1702047021) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1949132396) in
+  let w2 = bslice_put_u32_le(b, o + 8, 7631717) in
   11 + (w0 + w1 + w2) * 0;
 /// Write gate path.
 fn p_gate(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1937339231) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1601004916) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1702125927) in
-  let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1718379822) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1937339231) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1601004916) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1702125927) in
+  let w7 = bslice_put_u32_le(b, o + 28, 1718379822) in
   let w8 = buf_set_byte(b, o + 32, 0) in
   32 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
 /// Write guard path.
 fn p_guard(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1718379871) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1734292534) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1685217653) in
-  let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1718379822) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1718379871) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1734292534) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1685217653) in
+  let w7 = bslice_put_u32_le(b, o + 28, 1718379822) in
   let w8 = buf_set_byte(b, o + 32, 0) in
   32 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
 /// Write policy path.
 fn p_policy(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1886413151) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1819242591) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 779707241) in
-  let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 6712421) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1886413151) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1819242591) in
+  let w6 = bslice_put_u32_le(b, o + 24, 779707241) in
+  let w7 = bslice_put_u32_le(b, o + 28, 6712421) in
   31 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 /// Write ABI verifier path.
 fn p_abi(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1768055135) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1635084127) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1697539186) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1768055135) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1635084127) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1697539186) in
   let w7 = buf_set_byte(b, o + 28, 108) in
   let w8 = buf_set_byte(b, o + 29, 102) in
   let w9 = buf_set_byte(b, o + 30, 0) in
   30 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) * 0;
 /// Write CAS cache path.
 fn p_cas(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1935762271) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1635084127) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1697539186) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1935762271) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1635084127) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1697539186) in
   let w7 = buf_set_byte(b, o + 28, 108) in
   let w8 = buf_set_byte(b, o + 29, 102) in
   let w9 = buf_set_byte(b, o + 30, 0) in
   30 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) * 0;
 /// Write bundle pack path.
 fn p_pack(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1667330143) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1701601131) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1667330143) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1701601131) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1718379822) in
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 /// Write env prefix path.
 fn p_env(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1986946399) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1702389087) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1818570339) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1986946399) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1702389087) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1818570339) in
   let w7 = buf_set_byte(b, o + 28, 102) in
   let w8 = buf_set_byte(b, o + 29, 0) in
   29 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
 /// Write outdir path.
 fn p_od(b:int, o:int) -> int =
-  let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
-  let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
-  let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 1633890149) in
-  let w3 = w22_gs_self_test_cdc19a_wr_u32(b, o + 12, 1936142195) in
-  let w4 = w22_gs_self_test_cdc19a_wr_u32(b, o + 16, 1600417631) in
-  let w5 = w22_gs_self_test_cdc19a_wr_u32(b, o + 20, 1684104562) in
-  let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
+  let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
+  let w1 = bslice_put_u32_le(b, o + 4, 1751343459) in
+  let w2 = bslice_put_u32_le(b, o + 8, 1633890149) in
+  let w3 = bslice_put_u32_le(b, o + 12, 1936142195) in
+  let w4 = bslice_put_u32_le(b, o + 16, 1600417631) in
+  let w5 = bslice_put_u32_le(b, o + 20, 1684104562) in
+  let w6 = bslice_put_u32_le(b, o + 24, 1718379822) in
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 

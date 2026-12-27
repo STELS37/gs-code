@@ -5,17 +5,10 @@ fn w22_gs_law_check_c430fb_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// W22 gs law check c430fb wr u32 (b, off, v) -> int.
-fn w22_gs_law_check_c430fb_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// W22 gs law check c430fb wr u64 (b, off, v) -> int.
 fn w22_gs_law_check_c430fb_wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = w22_gs_law_check_c430fb_wr_u32(b, off, v & 4294967295) in
-  let w1 = w22_gs_law_check_c430fb_wr_u32(b, off + 4, (v >> 32) & 4294967295) in
+  let w0 = bslice_put_u32_le(b, off, v & 4294967295) in
+  let w1 = bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
 /// W22 gs law check c430fb rd u64 (b, off) -> int.

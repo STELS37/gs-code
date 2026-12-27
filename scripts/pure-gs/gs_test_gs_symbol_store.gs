@@ -6,20 +6,13 @@ fn ssst_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Ssst wr u32 (b, off, v) -> int.
-fn ssst_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Ssst rd u64 (b, off) -> int.
 fn ssst_rd_u64(b:int, off:int) -> int =
   ssst_rd_u32(b, off) + (ssst_rd_u32(b, off + 4) << 32);
 
 /// Ssst wr u64 (b, off, v) -> int.
 fn ssst_wr_u64(b:int, off:int, v:int) -> int =
-  ssst_wr_u32(b, off, v & 4294967295) + ssst_wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
 
