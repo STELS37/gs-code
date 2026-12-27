@@ -26,42 +26,38 @@
 effect(mmap) fn mh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte value v to raw memory at address a.
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit unsigned integer from raw memory at address a.
-effect(mmap) fn mh_r64(b:int, o:int) -> int = buf_u64(b, o);
-/// Writes a 64-bit unsigned integer v to raw memory at address a.
-effect(mmap) fn mh_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mh_is_selftest(b:int) -> int =
-  (mh_r64(b, 0) == 7310580710873705773 && mh_r64(b, 3) == 32777976880196709) ? 1 : 0;
+  (buf_u64(b, 0) == 7310580710873705773 && buf_u64(b, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mh_is_dry_run(b:int) -> int =
-  (mh_r64(b, 0) == 8462876649416043821 && mh_r64(b, 2) == 31091380687827556) ? 1 : 0;
+  (buf_u64(b, 0) == 8462876649416043821 && buf_u64(b, 2) == 31091380687827556) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --skill-maint.
 effect(mmap) fn mh_is_skill_maint(b:int) -> int =
-  (mh_r64(b, 0) == 3273110229221584173 && mh_r64(b, 8) == 7020660419860193645 && mh_r64(b, 12) == 28538298379953524) ? 1 : 0;
+  (buf_u64(b, 0) == 3273110229221584173 && buf_u64(b, 8) == 7020660419860193645 && buf_u64(b, 12) == 28538298379953524) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-promo.
 effect(mmap) fn mh_is_gc_promo(b:int) -> int =
-  (mh_r64(b, 0) == 8386093027732958509 && mh_r64(b, 8) == 8030604425866210401 && mh_r64(b, 11) == 31364047843634535) ? 1 : 0;
+  (buf_u64(b, 0) == 8386093027732958509 && buf_u64(b, 8) == 8030604425866210401 && buf_u64(b, 11) == 31364047843634535) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-desktop.
 effect(mmap) fn mh_is_gc_desktop(b:int) -> int =
-  (mh_r64(b, 0) == 8315162433113500973 && mh_r64(b, 8) == 8030604426017207403 && mh_r64(b, 11) == 31364047843634544) ? 1 : 0;
+  (buf_u64(b, 0) == 8315162433113500973 && buf_u64(b, 8) == 8030604426017207403 && buf_u64(b, 11) == 31364047843634544) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-root-hygiene.
 effect(mmap) fn mh_is_gc_root_hyg(b:int) -> int =
-  (mh_r64(b, 0) == 8029762199891684653 && mh_r64(b, 8) == 7954880209959267700 && mh_r64(b, 10) == 28550354486917480) ? 1 : 0;
+  (buf_u64(b, 0) == 8029762199891684653 && buf_u64(b, 8) == 7954880209959267700 && buf_u64(b, 10) == 28550354486917480) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-recover.
 effect(mmap) fn mh_is_gc_rec(b:int) -> int =
-  (mh_r64(b, 0) == 7162256321669442861 && mh_r64(b, 7) == 28548172543324003) ? 1 : 0;
+  (buf_u64(b, 0) == 7162256321669442861 && buf_u64(b, 7) == 28548172543324003) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --gc-recover-full.
 effect(mmap) fn mh_is_gc_rec_full(b:int) -> int =
-  (mh_r64(b, 0) == 7162256321669442861 && mh_r64(b, 8) == 7362652482119626351 && mh_r64(b, 12) == 30518548965975404) ? 1 : 0;
+  (buf_u64(b, 0) == 7162256321669442861 && buf_u64(b, 8) == 7362652482119626351 && buf_u64(b, 12) == 30518548965975404) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --root.
 effect(mmap) fn mh_is_root(b:int) -> int =
@@ -73,67 +69,67 @@ effect(mmap) fn mh_is_lock(b:int) -> int =
 
 /// Checks whether a CLI argument matches --gc-rd.
 effect(mmap) fn mh_is_gc_rd(b:int) -> int =
-  (mh_r64(b, 0) == 8315177826276289837 && mh_r64(b, 8) == 7598245667465752436 && mh_r64(b, 11) == 30518497631284581) ? 1 : 0;
+  (buf_u64(b, 0) == 8315177826276289837 && buf_u64(b, 8) == 7598245667465752436 && buf_u64(b, 11) == 30518497631284581) ? 1 : 0;
 
 /// Checks whether a CLI argument matches --mcp-ab.
 effect(mmap) fn mh_is_mcp_ab(b:int) -> int =
-  (mh_r64(b, 0) == 8458091535906188589 && mh_r64(b, 8) == 8460965594855729268 && mh_r64(b, 16) == 28273260578155888) ? 1 : 0;
+  (buf_u64(b, 0) == 8458091535906188589 && buf_u64(b, 8) == 8460965594855729268 && buf_u64(b, 16) == 28273260578155888) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--logistics-runtime-sweeper".
 effect(mmap) fn mh_is_lrs(b:int) -> int =
-  (mh_r64(b, 0) == 8391166423693274413 && mh_r64(b, 8) == 8389772289087071081 && mh_r64(b, 16) == 7306377307045064041 && mh_r64(b, 20) == 32199680756905843) ? 1 : 0;
+  (buf_u64(b, 0) == 8391166423693274413 && buf_u64(b, 8) == 8389772289087071081 && buf_u64(b, 16) == 7306377307045064041 && buf_u64(b, 20) == 32199680756905843) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--mcp-maint-preflight".
 effect(mmap) fn mh_is_mm(b:int) -> int =
-  (mh_r64(b, 0) == 7020317354868157741 && mh_r64(b, 8) == 7378429390640934505 && mh_r64(b, 14) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 7020317354868157741 && buf_u64(b, 8) == 7378429390640934505 && buf_u64(b, 14) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--mail-readiness-preflight".
 effect(mmap) fn mh_is_mrp(b:int) -> int =
-  (mh_r64(b, 0) == 8227351294137675053 && mh_r64(b, 8) == 8319104461572432229 && mh_r64(b, 16) == 7451606245505658925 && mh_r64(b, 19) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 8227351294137675053 && buf_u64(b, 8) == 8319104461572432229 && buf_u64(b, 16) == 7451606245505658925 && buf_u64(b, 19) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--mail-sender-identity-preflight".
 effect(mmap) fn mh_is_msi(b:int) -> int =
-  (mh_r64(b, 0) == 8299408888175602989 && mh_r64(b, 8) == 7235364245698014821 && mh_r64(b, 16) == 8083250447092313701 && mh_r64(b, 24) == 8388068008465425778 && mh_r64(b, 25) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 8299408888175602989 && buf_u64(b, 8) == 7235364245698014821 && buf_u64(b, 16) == 8083250447092313701 && buf_u64(b, 24) == 8388068008465425778 && buf_u64(b, 25) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--mail-key-escrow-preflight".
 effect(mmap) fn mh_is_oke(b:int) -> int =
-  (mh_r64(b, 0) == 7722948135872179501 && mh_r64(b, 8) == 8030590432824883557 && mh_r64(b, 16) == 7596559257364868471 && mh_r64(b, 20) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 7722948135872179501 && buf_u64(b, 8) == 8030590432824883557 && buf_u64(b, 16) == 7596559257364868471 && buf_u64(b, 20) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--tender-session-alert-preflight".
 effect(mmap) fn mh_is_tsa(b:int) -> int =
-  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 7957695011165139757 && mh_r64(b, 16) == 8083244940876603693 && mh_r64(b, 24) == 8388068008465425778 && mh_r64(b, 25) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 8243105118282853677 && buf_u64(b, 8) == 7957695011165139757 && buf_u64(b, 16) == 8083244940876603693 && buf_u64(b, 24) == 8388068008465425778 && buf_u64(b, 25) == 32765890658068069) ? 1 : 0;
 
 
 /// Match exact NUL-terminated CLI flag "--tender-deadline-preflight".
 effect(mmap) fn mh_is_tdd(b:int) -> int =
-  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 7956009395113255981 && mh_r64(b, 16) == 7596559257364868453 && mh_r64(b, 20) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 8243105118282853677 && buf_u64(b, 8) == 7956009395113255981 && buf_u64(b, 16) == 7596559257364868453 && buf_u64(b, 20) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--veduga-rnd-preflight".
 effect(mmap) fn mh_is_vrnd(b:int) -> int =
-  (mh_r64(b, 0) == 7018707618339630381 && mh_r64(b, 8) == 7310028485436535341 && mh_r64(b, 15) == 32765890658068069) ? 1 : 0;
+  (buf_u64(b, 0) == 7018707618339630381 && buf_u64(b, 8) == 7310028485436535341 && buf_u64(b, 15) == 32765890658068069) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--tender-visual-audit".
 effect(mmap) fn mh_is_tva(b:int) -> int =
-  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 3273098186266867245 && mh_r64(b, 14) == 32766977485385068) ? 1 : 0;
+  (buf_u64(b, 0) == 8243105118282853677 && buf_u64(b, 8) == 3273098186266867245 && buf_u64(b, 14) == 32766977485385068) ? 1 : 0;
 
 /// Match exact NUL-terminated CLI flag "--tender-b2b-auth-audit".
 effect(mmap) fn mh_is_tba(b:int) -> int =
-  (mh_r64(b, 0) == 8243105118282853677 && mh_r64(b, 8) == 8391720328223679021 && mh_r64(b, 16) == 32766977485385064) ? 1 : 0;
+  (buf_u64(b, 0) == 8243105118282853677 && buf_u64(b, 8) == 8391720328223679021 && buf_u64(b, 16) == 32766977485385064) ? 1 : 0;
 
 /// Checks whether a CLI argument specifies a required option flag.
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
-  (mh_r64(b, 0) == 8244249722772139309 && mh_r64(b, 6) == 32774720103740009) ? 1 : 0;
+  (buf_u64(b, 0) == 8244249722772139309 && buf_u64(b, 6) == 32774720103740009) ? 1 : 0;
 
 /// Checks whether a CLI argument specifies a skippable option flag.
 effect(mmap) fn mh_is_skip_opt(b:int) -> int =
-  (mh_r64(b, 0) == 8011182910238567725 && mh_r64(b, 3) == 32774720104458603) ? 1 : 0;
+  (buf_u64(b, 0) == 8011182910238567725 && buf_u64(b, 3) == 32774720104458603) ? 1 : 0;
 
 /// Checks whether the buffer begins with the SQLite 3 magic header.
 effect(mmap) fn mh_is_sqlite_hdr(b:int, n:int) -> int =
-  n < 16 ? 0 : ((mh_r64(b, 0) == 7358993341780611411 && mh_r64(b, 8) == 14390908035101295) ? 1 : 0);
+  n < 16 ? 0 : ((buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0);
 
 /// Populates the buffer with the default office manager root path.
 effect(mmap) fn mh_fill_def_root(b:int) -> int =
@@ -459,10 +455,10 @@ effect(openat, close) fn mh_check_gc_scratch_dir() -> int =
 
 /// Runs the GC recovery-directory preflight check.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 136) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -494,11 +490,11 @@ effect(openat, read, close) fn mh_check_lrs_py(buf:int) -> int =
 
 /// Read-only zero-libc preflight for office-logistics-runtime-sweeper.service (runtime.sqlite3 header + runtime.py).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_lrs(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 176) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 176) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -529,11 +525,11 @@ effect(openat, read, close) fn mh_check_mm_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for mcp-webagents-maintenance.service (runtime dir + release markers, zero secrets).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_mm(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 192) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 192) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -562,11 +558,11 @@ effect(mmap, openat, read, close) fn mh_check_mrp_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for globalsystem-mail-platform-readiness.service (readiness.json + release markers).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_mrp(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 208) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 208) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -588,11 +584,11 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_mrp(st:int, buf
 
 /// Runs the MCP A/B hygiene preflight audit.
 effect(mmap, openat, close, write, exit_group) fn mh_check_mcp_ab(st:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 160) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 160) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -612,9 +608,9 @@ effect(mmap, openat, close, write, exit_group) fn mh_check_mcp_ab(st:int) -> int
 
 /// Runs the GC recovery hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rec(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
+  let rptr = buf_u64(st, 32) == 1 ? buf_u64(st, 0) : buf_u64(st, 136) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -645,10 +641,10 @@ effect(openat, read, close) fn mh_check_opt_gc_root_mjs(buf:int) -> int =
 
 /// Runs the GC root hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_root_hyg(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let rptr = buf_u64(st, 32) == 1 ? buf_u64(st, 0) : buf_u64(st, 96) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -669,9 +665,9 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_root_hyg(st:
 
 /// Runs the GC desktop hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
+  let rptr = buf_u64(st, 32) == 1 ? buf_u64(st, 0) : buf_u64(st, 96) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -697,9 +693,9 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:i
 
 /// Runs the GC promo hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
+  let rptr = buf_u64(st, 32) == 1 ? buf_u64(st, 0) : buf_u64(st, 96) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -721,10 +717,10 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int
 
 /// Runs the skills directory hygiene verification.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 0) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let rptr = buf_u64(st, 0) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -759,11 +755,11 @@ effect(mmap, openat, read, close) fn mh_check_msi_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for globalsystem-outbound-sender-identity.service (sender-identity.json + script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_msi(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 224) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 224) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -790,11 +786,11 @@ effect(mmap, openat, read, close) fn mh_check_oke_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for globalsystem-outreach-key-escrow-verify.service (escrow proof JSON + script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_oke(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 224) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 224) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -825,11 +821,11 @@ effect(mmap, openat, read, close) fn mh_check_tsa_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for tender-session-alert.service (chrome-data dir + _state dir + consumer script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_tsa(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 248) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 248) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -854,11 +850,11 @@ effect(mmap, openat, read, close) fn mh_check_tdd_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for tender-submission-deadline.service (_state dir + watchdog script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_tdd(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 264) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 264) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -883,11 +879,11 @@ effect(mmap, openat, read, close) fn mh_check_vrnd_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for office-veduga-rnd.service (private state dir + research.py).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_vrnd(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 280) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 280) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -912,11 +908,11 @@ effect(mmap, openat, read, close) fn mh_check_tva_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for office-tender-visual@ru_system_logistics.service (profile dir + DevToolsActivePort + release script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_tva(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 392) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 392) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -943,11 +939,11 @@ effect(mmap, openat, read, close) fn mh_check_tba_opt(buf:int) -> int =
 
 /// Read-only zero-libc preflight for office-tender-b2b-auth@ru_system_logistics.service (profile dir + release script).
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_tba(st:int, buf:int) -> int =
-  let saw_root = mh_r64(st, 32) in
-  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 488) in
-  let lptr = mh_r64(st, 64) in
-  let saw_lock = mh_r64(st, 72) in
-  let check_opt = mh_r64(st, 8) in
+  let saw_root = buf_u64(st, 32) in
+  let rptr = saw_root == 1 ? buf_u64(st, 0) : buf_u64(st, 488) in
+  let lptr = buf_u64(st, 64) in
+  let saw_lock = buf_u64(st, 72) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -967,9 +963,9 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_tba(st:int, buf
 
 /// Runs the top-level office manager root hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, buf:int) -> int =
-  let rptr = mh_r64(st, 0) in
-  let lptr = mh_r64(st, 64) in
-  let check_opt = mh_r64(st, 8) in
+  let rptr = buf_u64(st, 0) in
+  let lptr = buf_u64(st, 64) in
+  let check_opt = buf_u64(st, 8) in
   let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
@@ -1021,62 +1017,62 @@ effect(mmap, write, exit_group) fn mh_selftest(buf:int) -> int =
 
 /// Parses one command-line argument into runtime guard options.
 effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
-  let idx = mh_r64(st, 16) in
-  let argc = mh_r64(st, 24) in
-  let err = mh_r64(st, 56) in
+  let idx = buf_u64(st, 16) in
+  let argc = buf_u64(st, 24) in
+  let err = buf_u64(st, 56) in
   (err != 0 || idx >= argc) ? acc : (
     let arg = cli_argv_ptr(idx) in
     mh_is_dry_run(arg) == 1 ? (
-      let _i = mh_w64(st, 16, idx + 1) in acc + (_i & 0)
+      let _i = buf_set_u64(st, 16, idx + 1) in acc + (_i & 0)
     ) : mh_is_skill_maint(arg) == 1 ? (
-      let _m = mh_w64(st, 80, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 80, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_promo(arg) == 1 ? (
-      let _m = mh_w64(st, 88, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 88, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_desktop(arg) == 1 ? (
-      let _m = mh_w64(st, 104, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 104, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_root_hyg(arg) == 1 ? (
-      let _m = mh_w64(st, 112, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 112, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_rec(arg) == 1 ? (
-      let _m = mh_w64(st, 120, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 120, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_rec_full(arg) == 1 ? (
-      let _m = mh_w64(st, 128, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 128, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_rd(arg) == 1 ? (
-      let _m = mh_w64(st, 144, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 144, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_mcp_ab(arg) == 1 ? (
-      let _m = mh_w64(st, 152, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 152, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_lrs(arg) == 1 ? (
-      let _m = mh_w64(st, 168, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 168, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_mm(arg) == 1 ? (
-      let _m = mh_w64(st, 184, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 184, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_mrp(arg) == 1 ? (
-      let _m = mh_w64(st, 200, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 200, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_msi(arg) == 1 ? (
-      let _m = mh_w64(st, 216, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 216, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_oke(arg) == 1 ? (
-      let _m = mh_w64(st, 232, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 232, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_tsa(arg) == 1 ? (
-      let _m = mh_w64(st, 240, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 240, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_tdd(arg) == 1 ? (
-      let _m = mh_w64(st, 256, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 256, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_vrnd(arg) == 1 ? (
-      let _m = mh_w64(st, 272, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 272, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_tva(arg) == 1 ? (
-      let _m = mh_w64(st, 384, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 384, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_tba(arg) == 1 ? (
-      let _m = mh_w64(st, 480, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+      let _m = buf_set_u64(st, 480, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
-      let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
+      let _s = buf_set_u64(st, 40, 1) in let _c = buf_set_u64(st, 8, 1) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
-      let _s = mh_w64(st, 48, 1) in let _c = mh_w64(st, 8, 0) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
+      let _s = buf_set_u64(st, 48, 1) in let _c = buf_set_u64(st, 8, 0) in let _i = buf_set_u64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_root(arg) == 1 ? (
-      (idx + 1 >= argc || mh_r64(st, 32) == 1) ? (let _e = mh_w64(st, 56, 1) in acc + (_e & 0)) : (
-        let _r = mh_w64(st, 0, cli_argv_ptr(idx + 1)) in let _sr = mh_w64(st, 32, 1) in let _i = mh_w64(st, 16, idx + 2) in acc + ((_r + _sr + _i) & 0)
+      (idx + 1 >= argc || buf_u64(st, 32) == 1) ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
+        let _r = buf_set_u64(st, 0, cli_argv_ptr(idx + 1)) in let _sr = buf_set_u64(st, 32, 1) in let _i = buf_set_u64(st, 16, idx + 2) in acc + ((_r + _sr + _i) & 0)
       )
     ) : mh_is_lock(arg) == 1 ? (
-      (idx + 1 >= argc || mh_r64(st, 72) == 1) ? (let _e = mh_w64(st, 56, 1) in acc + (_e & 0)) : (
-        let _l = mh_w64(st, 64, cli_argv_ptr(idx + 1)) in let _sl = mh_w64(st, 72, 1) in let _i = mh_w64(st, 16, idx + 2) in acc + ((_l + _sl + _i) & 0)
+      (idx + 1 >= argc || buf_u64(st, 72) == 1) ? (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0)) : (
+        let _l = buf_set_u64(st, 64, cli_argv_ptr(idx + 1)) in let _sl = buf_set_u64(st, 72, 1) in let _i = buf_set_u64(st, 16, idx + 2) in acc + ((_l + _sl + _i) & 0)
       )
-    ) : (let _e = mh_w64(st, 56, 1) in acc + (_e & 0))
+    ) : (let _e = buf_set_u64(st, 56, 1) in acc + (_e & 0))
   );
 
 /// Entry point for de3_office_manager_hygiene_guard CLI.
@@ -1113,68 +1109,68 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _fvrnd = mh_fill_vrnd_root(vrndroot) in
   let _ftva = mh_fill_tba_root(tvaroot) in
   let _ftba = mh_fill_tba_root(tbaroot) in
-  let _0 = mh_w64(st, 0, defroot) in
-  let _1 = mh_w64(st, 8, 1) in
-  let _2 = mh_w64(st, 16, 1) in
+  let _0 = buf_set_u64(st, 0, defroot) in
+  let _1 = buf_set_u64(st, 8, 1) in
+  let _2 = buf_set_u64(st, 16, 1) in
   let argc = cli_argc() in
-  let _3 = mh_w64(st, 24, argc) in
-  let _4 = mh_w64(st, 32, 0) in
-  let _5 = mh_w64(st, 40, 0) in
-  let _6 = mh_w64(st, 48, 0) in
-  let _7 = mh_w64(st, 56, 0) in
-  let _8 = mh_w64(st, 64, deflock) in
-  let _9 = mh_w64(st, 72, 0) in
-  let _10 = mh_w64(st, 80, 0) in
-  let _11 = mh_w64(st, 88, 0) in
-  let _12 = mh_w64(st, 96, gcroot) in
-  let _13 = mh_w64(st, 104, 0) in
-  let _14 = mh_w64(st, 112, 0) in
-  let _15 = mh_w64(st, 120, 0) in
-  let _16 = mh_w64(st, 128, 0) in
-  let _17 = mh_w64(st, 136, recroot) in
-  let _18 = mh_w64(st, 144, 0) in
-  let _19 = mh_w64(st, 152, 0) in
-  let _20 = mh_w64(st, 160, abroot) in
-  let _21 = mh_w64(st, 168, 0) in
-  let _22 = mh_w64(st, 176, lrsroot) in
-  let _23 = mh_w64(st, 184, 0) in
-  let _24 = mh_w64(st, 192, mmroot) in
-  let _25 = mh_w64(st, 200, 0) in
-  let _26 = mh_w64(st, 208, mrproot) in
-  let _27 = mh_w64(st, 216, 0) in
-  let _28 = mh_w64(st, 224, msiroot) in
-  let _29 = mh_w64(st, 232, 0) in
-  let _30 = mh_w64(st, 240, 0) in
-  let _31 = mh_w64(st, 248, tsaroot) in
-  let _32 = mh_w64(st, 256, 0) in
-  let _33 = mh_w64(st, 264, tddroot) in
-  let _34 = mh_w64(st, 272, 0) in
-  let _35 = mh_w64(st, 280, vrndroot) in
-  let _36 = mh_w64(st, 384, 0) in
-  let _37 = mh_w64(st, 392, tvaroot) in
-  let _38 = mh_w64(st, 480, 0) in
-  let _39 = mh_w64(st, 488, tbaroot) in
+  let _3 = buf_set_u64(st, 24, argc) in
+  let _4 = buf_set_u64(st, 32, 0) in
+  let _5 = buf_set_u64(st, 40, 0) in
+  let _6 = buf_set_u64(st, 48, 0) in
+  let _7 = buf_set_u64(st, 56, 0) in
+  let _8 = buf_set_u64(st, 64, deflock) in
+  let _9 = buf_set_u64(st, 72, 0) in
+  let _10 = buf_set_u64(st, 80, 0) in
+  let _11 = buf_set_u64(st, 88, 0) in
+  let _12 = buf_set_u64(st, 96, gcroot) in
+  let _13 = buf_set_u64(st, 104, 0) in
+  let _14 = buf_set_u64(st, 112, 0) in
+  let _15 = buf_set_u64(st, 120, 0) in
+  let _16 = buf_set_u64(st, 128, 0) in
+  let _17 = buf_set_u64(st, 136, recroot) in
+  let _18 = buf_set_u64(st, 144, 0) in
+  let _19 = buf_set_u64(st, 152, 0) in
+  let _20 = buf_set_u64(st, 160, abroot) in
+  let _21 = buf_set_u64(st, 168, 0) in
+  let _22 = buf_set_u64(st, 176, lrsroot) in
+  let _23 = buf_set_u64(st, 184, 0) in
+  let _24 = buf_set_u64(st, 192, mmroot) in
+  let _25 = buf_set_u64(st, 200, 0) in
+  let _26 = buf_set_u64(st, 208, mrproot) in
+  let _27 = buf_set_u64(st, 216, 0) in
+  let _28 = buf_set_u64(st, 224, msiroot) in
+  let _29 = buf_set_u64(st, 232, 0) in
+  let _30 = buf_set_u64(st, 240, 0) in
+  let _31 = buf_set_u64(st, 248, tsaroot) in
+  let _32 = buf_set_u64(st, 256, 0) in
+  let _33 = buf_set_u64(st, 264, tddroot) in
+  let _34 = buf_set_u64(st, 272, 0) in
+  let _35 = buf_set_u64(st, 280, vrndroot) in
+  let _36 = buf_set_u64(st, 384, 0) in
+  let _37 = buf_set_u64(st, 392, tvaroot) in
+  let _38 = buf_set_u64(st, 480, 0) in
+  let _39 = buf_set_u64(st, 488, tbaroot) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
     let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_flrs+_fmm+_fmrp+_fmsi+_ftsa+_ftdd+_fvrnd+_ftva+_ftba+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39) & 0), st) in
-    let sm = mh_r64(st, 80) in
-    let gc = mh_r64(st, 88) in
-    let gd = mh_r64(st, 104) in
-    let gr = mh_r64(st, 112) in
-    let r1 = mh_r64(st, 120) in
-    let r2 = mh_r64(st, 128) in
-    let rd = mh_r64(st, 144) in
-    let ab = mh_r64(st, 152) in
-    let lrs = mh_r64(st, 168) in
-    let mm = mh_r64(st, 184) in
-    let mrp = mh_r64(st, 200) in
-    let msi = mh_r64(st, 216) in
-    let oke = mh_r64(st, 232) in
-    let tsa = mh_r64(st, 240) in
-    let tdd = mh_r64(st, 256) in
-    let vrnd = mh_r64(st, 272) in
-    let tva = mh_r64(st, 384) in
-    let tba = mh_r64(st, 480) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp + msi + oke + tsa + tdd + vrnd + tva + tba) > 1)) ? mh_args_err() : (
+    let sm = buf_u64(st, 80) in
+    let gc = buf_u64(st, 88) in
+    let gd = buf_u64(st, 104) in
+    let gr = buf_u64(st, 112) in
+    let r1 = buf_u64(st, 120) in
+    let r2 = buf_u64(st, 128) in
+    let rd = buf_u64(st, 144) in
+    let ab = buf_u64(st, 152) in
+    let lrs = buf_u64(st, 168) in
+    let mm = buf_u64(st, 184) in
+    let mrp = buf_u64(st, 200) in
+    let msi = buf_u64(st, 216) in
+    let oke = buf_u64(st, 232) in
+    let tsa = buf_u64(st, 240) in
+    let tdd = buf_u64(st, 256) in
+    let vrnd = buf_u64(st, 272) in
+    let tva = buf_u64(st, 384) in
+    let tba = buf_u64(st, 480) in
+    (buf_u64(st, 56) != 0 || (buf_u64(st, 40) == 1 && buf_u64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp + msi + oke + tsa + tdd + vrnd + tva + tba) > 1)) ? mh_args_err() : (
       tba == 1 ? (mh_check_tba(st, buf) + (_p & 0)) : (
       tva == 1 ? (mh_check_tva(st, buf) + (_p & 0)) : (
       vrnd == 1 ? (mh_check_vrnd(st, buf) + (_p & 0)) : (

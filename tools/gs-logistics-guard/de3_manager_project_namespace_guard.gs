@@ -13,23 +13,19 @@
 effect(mmap) fn pn_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte value v to raw memory at address a.
 effect(mmap) fn pn_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit unsigned integer from raw memory at address a.
-effect(mmap) fn pn_r64(b:int, o:int) -> int = buf_u64(b, o);
-/// Writes a 64-bit unsigned integer v to raw memory at address a.
-effect(mmap) fn pn_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn pn_is_selftest(b:int) -> int =
-  (pn_r64(b, 0) == 7310580710873705773 && pn_r64(b, 3) == 32777976880196709) ? 1 : 0;
+  (buf_u64(b, 0) == 7310580710873705773 && buf_u64(b, 3) == 32777976880196709) ? 1 : 0;
 /// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn pn_is_dry_run(b:int) -> int =
-  (pn_r64(b, 0) == 8462876649416043821 && pn_r64(b, 2) == 31091380687827556) ? 1 : 0;
+  (buf_u64(b, 0) == 8462876649416043821 && buf_u64(b, 2) == 31091380687827556) ? 1 : 0;
 /// Checks whether a CLI argument matches --apply.
 effect(mmap) fn pn_is_apply(b:int) -> int =
-  (pn_r64(b, 0) == 34177702359543085) ? 1 : 0;
+  (buf_u64(b, 0) == 34177702359543085) ? 1 : 0;
 /// Checks whether a CLI argument matches --state.
 effect(mmap) fn pn_is_state_flag(b:int) -> int =
-  (pn_r64(b, 0) == 28556934562131245) ? 1 : 0;
+  (buf_u64(b, 0) == 28556934562131245) ? 1 : 0;
 
 /// Populates the buffer with the default scan root path.
 effect(mmap) fn pn_fill_default_root(b:int) -> int =
@@ -179,29 +175,29 @@ effect(mmap) fn pn_is_dot_or_dotdot(b:int, o:int) -> int =
 
 /// Checks whether a directory name matches a canonical namespace.
 effect(mmap) fn pn_is_canonical(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 5557553417819678287 && pn_r64(b, o + 8) == 32495402173427297) ? 1 : 0;
+  (buf_u64(b, o + 0) == 5557553417819678287 && buf_u64(b, o + 8) == 32495402173427297) ? 1 : 0;
 
 /// Matches the first workspace container directory name.
 effect(mmap) fn pn_wc_0(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7146496201203343662 && pn_r64(b, o + 6) == 32481147311907629) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7146496201203343662 && buf_u64(b, o + 6) == 32481147311907629) ? 1 : 0;
 /// Matches the second workspace container directory name.
 effect(mmap) fn pn_wc_1(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 8587648081961902382 && pn_r64(b, o + 8) == 7305790156125729391 && pn_r64(b, o + 10) == 32481099832652651) ? 1 : 0;
+  (buf_u64(b, o + 0) == 8587648081961902382 && buf_u64(b, o + 8) == 7305790156125729391 && buf_u64(b, o + 10) == 32481099832652651) ? 1 : 0;
 /// Matches the third workspace container directory name.
 effect(mmap) fn pn_wc_2(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7310575213483354414 && pn_r64(b, o + 2) == 28259048196173683) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7310575213483354414 && buf_u64(b, o + 2) == 28259048196173683) ? 1 : 0;
 /// Matches the fourth workspace container directory name.
 effect(mmap) fn pn_wc_3(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7310033150005966638 && pn_r64(b, o + 3) == 32481108708060018) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7310033150005966638 && buf_u64(b, o + 3) == 32481108708060018) ? 1 : 0;
 /// Matches the fifth workspace container directory name.
 effect(mmap) fn pn_wc_4(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7310033150005966687 && pn_r64(b, o + 3) == 32481108708060018) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7310033150005966687 && buf_u64(b, o + 3) == 32481108708060018) ? 1 : 0;
 /// Matches the sixth workspace container directory name.
 effect(mmap) fn pn_wc_5(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7306371814822932343 && pn_r64(b, o + 2) == 32481108708060018) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7306371814822932343 && buf_u64(b, o + 2) == 32481108708060018) ? 1 : 0;
 /// Matches the seventh workspace container directory name.
 effect(mmap) fn pn_wc_6(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7161128523522010999 && pn_r64(b, o + 3) == 32481099832652651) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7161128523522010999 && buf_u64(b, o + 3) == 32481099832652651) ? 1 : 0;
 
 /// Returns 1 if the name is a recognized workspace container directory.
 effect(mmap) fn pn_is_ws_container(b:int, o:int) -> int =
@@ -218,10 +214,10 @@ effect(mmap) fn pn_pr_0(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 105 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 0) ? 1 : 0;
 /// Matches the second pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_1(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7237123382698078062 && pn_r64(b, o + 5) == 32481138822115181) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7237123382698078062 && buf_u64(b, o + 5) == 32481138822115181) ? 1 : 0;
 /// Matches the third pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_2(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 28548151035193134) ? 1 : 0;
+  (buf_u64(b, o + 0) == 28548151035193134) ? 1 : 0;
 /// Matches the fourth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_3(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 118 && pn_ub(b, o + 2) == 101 && pn_ub(b, o + 3) == 110 && pn_ub(b, o + 4) == 118 && pn_ub(b, o + 5) == 0) ? 1 : 0;
@@ -230,16 +226,16 @@ effect(mmap) fn pn_pr_4(b:int, o:int) -> int =
   (pn_ub(b, o + 0) == 118 && pn_ub(b, o + 1) == 101 && pn_ub(b, o + 2) == 110 && pn_ub(b, o + 3) == 118 && pn_ub(b, o + 4) == 0) ? 1 : 0;
 /// Matches the sixth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_5(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7521962882505924447 && pn_r64(b, o + 4) == 26845011935191395) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7521962882505924447 && buf_u64(b, o + 4) == 26845011935191395) ? 1 : 0;
 /// Matches the seventh pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_6(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 6878249410484596782 && pn_r64(b, o + 6) == 28543748692729716) ? 1 : 0;
+  (buf_u64(b, o + 0) == 6878249410484596782 && buf_u64(b, o + 6) == 28543748692729716) ? 1 : 0;
 /// Matches the eighth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_7(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7017557619556052270 && pn_r64(b, o + 4) == 28543748692729721) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7017557619556052270 && buf_u64(b, o + 4) == 28543748692729721) ? 1 : 0;
 /// Matches the ninth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_8(b:int, o:int) -> int =
-  (pn_r64(b, o + 0) == 7017557537783640622 && pn_r64(b, o + 4) == 28543748692729702) ? 1 : 0;
+  (buf_u64(b, o + 0) == 7017557537783640622 && buf_u64(b, o + 4) == 28543748692729702) ? 1 : 0;
 
 /// Returns 1 if the directory name should be pruned from traversal.
 effect(mmap) fn pn_is_pruned(b:int, o:int) -> int =
@@ -260,23 +256,23 @@ fn pn_to_alnum_lower(c:int) -> int =
 
 /// Processes one byte in the identifier normalization loop.
 effect(mmap) fn pn_norm_step(acc:int, _k:int, st:int) -> int =
-  pn_r64(st, 48) != 0 ? acc : (
-    let idx = pn_r64(st, 24) in
-    let olen = pn_r64(st, 32) in
-    let c = pn_ub(pn_r64(st, 0), pn_r64(st, 8) + idx) in
-    (c == 0 || olen >= 250) ? (let _d = pn_w64(st, 48, 1) in acc + (_d & 0)) : (
+  buf_u64(st, 48) != 0 ? acc : (
+    let idx = buf_u64(st, 24) in
+    let olen = buf_u64(st, 32) in
+    let c = pn_ub(buf_u64(st, 0), buf_u64(st, 8) + idx) in
+    (c == 0 || olen >= 250) ? (let _d = buf_set_u64(st, 48, 1) in acc + (_d & 0)) : (
       let al = pn_to_alnum_lower(c) in
-      let _ni = pn_w64(st, 24, idx + 1) in
+      let _ni = buf_set_u64(st, 24, idx + 1) in
       al != 0 ? (
-        let _w = pn_sb(pn_r64(st, 16), olen, al) in
-        let _l = pn_w64(st, 32, olen + 1) in
-        let _f = pn_w64(st, 40, 0) in
+        let _w = pn_sb(buf_u64(st, 16), olen, al) in
+        let _l = buf_set_u64(st, 32, olen + 1) in
+        let _f = buf_set_u64(st, 40, 0) in
         acc + ((_ni + _w + _l + _f) & 0)
       ) : (
-        (olen == 0 || pn_r64(st, 40) == 1) ? (acc + (_ni & 0)) : (
-          let _w = pn_sb(pn_r64(st, 16), olen, 45) in
-          let _l = pn_w64(st, 32, olen + 1) in
-          let _f = pn_w64(st, 40, 1) in
+        (olen == 0 || buf_u64(st, 40) == 1) ? (acc + (_ni & 0)) : (
+          let _w = pn_sb(buf_u64(st, 16), olen, 45) in
+          let _l = buf_set_u64(st, 32, olen + 1) in
+          let _f = buf_set_u64(st, 40, 1) in
           acc + ((_ni + _w + _l + _f) & 0)
         )
       )
@@ -285,15 +281,15 @@ effect(mmap) fn pn_norm_step(acc:int, _k:int, st:int) -> int =
 
 /// Normalizes a directory name into lowercase alphanumeric tokens.
 effect(mmap) fn pn_normalize(st:int, src:int, soff:int, nbuf:int) -> int =
-  let _0 = pn_w64(st, 0, src) in
-  let _1 = pn_w64(st, 8, soff) in
-  let _2 = pn_w64(st, 16, nbuf) in
-  let _3 = pn_w64(st, 24, 0) in
-  let _4 = pn_w64(st, 32, 0) in
-  let _5 = pn_w64(st, 40, 0) in
-  let _6 = pn_w64(st, 48, 0) in
+  let _0 = buf_set_u64(st, 0, src) in
+  let _1 = buf_set_u64(st, 8, soff) in
+  let _2 = buf_set_u64(st, 16, nbuf) in
+  let _3 = buf_set_u64(st, 24, 0) in
+  let _4 = buf_set_u64(st, 32, 0) in
+  let _5 = buf_set_u64(st, 40, 0) in
+  let _6 = buf_set_u64(st, 48, 0) in
   let _r = iterate(pn_norm_step, 255, 0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0), st) in
-  let raw_len = pn_r64(st, 32) in
+  let raw_len = buf_u64(st, 32) in
   let nlen = (raw_len > 0 && pn_ub(nbuf, raw_len - 1) == 45) ? (raw_len - 1) : raw_len in
   let _z = pn_sb(nbuf, nlen, 0) in
   nlen + ((_r + _z) & 0);
@@ -380,47 +376,47 @@ effect(mmap) fn pn_is_forbidden(b:int, n:int) -> int =
 
 /// Copies one byte of a C string during bounded copy.
 effect(mmap) fn pn_copy_step(acc:int, _k:int, st:int) -> int =
-  pn_r64(st, 288) != 0 ? acc : (
-    let pos = pn_r64(st, 280) in
-    let lim = pn_r64(st, 272) in
-    let c = pn_ub(pn_r64(st, 256), pos) in
+  buf_u64(st, 288) != 0 ? acc : (
+    let pos = buf_u64(st, 280) in
+    let lim = buf_u64(st, 272) in
+    let c = pn_ub(buf_u64(st, 256), pos) in
     (c == 0 || pos >= lim) ? (
-      let _z = pn_sb(pn_r64(st, 264), pos, 0) in
-      let _d = pn_w64(st, 288, 1) in
+      let _z = pn_sb(buf_u64(st, 264), pos, 0) in
+      let _d = buf_set_u64(st, 288, 1) in
       acc + ((_z + _d) & 0)
     ) : (
-      let _w = pn_sb(pn_r64(st, 264), pos, c) in
-      let _p = pn_w64(st, 280, pos + 1) in
+      let _w = pn_sb(buf_u64(st, 264), pos, c) in
+      let _p = buf_set_u64(st, 280, pos + 1) in
       acc + ((_w + _p) & 0)
     )
   );
 
 /// Copies a NUL-terminated C string into a destination buffer.
 effect(mmap) fn pn_copy_cstr(st:int, src:int, dst:int, max_len:int) -> int =
-  let _0 = pn_w64(st, 256, src) in
-  let _1 = pn_w64(st, 264, dst) in
-  let _2 = pn_w64(st, 272, max_len) in
-  let _3 = pn_w64(st, 280, 0) in
-  let _4 = pn_w64(st, 288, 0) in
+  let _0 = buf_set_u64(st, 256, src) in
+  let _1 = buf_set_u64(st, 264, dst) in
+  let _2 = buf_set_u64(st, 272, max_len) in
+  let _3 = buf_set_u64(st, 280, 0) in
+  let _4 = buf_set_u64(st, 288, 0) in
   let _r = iterate(pn_copy_step, max_len + 1, 0 + ((_0 + _1 + _2 + _3 + _4) & 0), st) in
-  pn_r64(st, 280) + (_r & 0);
+  buf_u64(st, 280) + (_r & 0);
 
 /// Appends one byte of a C string during bounded append.
 effect(mmap) fn pn_app_step(acc:int, _k:int, st:int) -> int =
-  pn_r64(st, 288) != 0 ? acc : (
-    let pos = pn_r64(st, 280) in
-    let dst_off = pn_r64(st, 264) + pos in
-    let c = pn_ub(pn_r64(st, 256), pos) in
+  buf_u64(st, 288) != 0 ? acc : (
+    let pos = buf_u64(st, 280) in
+    let dst_off = buf_u64(st, 264) + pos in
+    let c = pn_ub(buf_u64(st, 256), pos) in
     c == 0 ? (
-      let _d = pn_w64(st, 288, 1) in
+      let _d = buf_set_u64(st, 288, 1) in
       acc + (_d & 0)
     ) : (
-      dst_off >= pn_r64(st, 272) ? (
-        let _d = pn_w64(st, 288, 2) in
+      dst_off >= buf_u64(st, 272) ? (
+        let _d = buf_set_u64(st, 288, 2) in
         acc + (_d & 0)
       ) : (
-        let _w = pn_sb(pn_r64(st, 312), dst_off, c) in
-        let _p = pn_w64(st, 280, pos + 1) in
+        let _w = pn_sb(buf_u64(st, 312), dst_off, c) in
+        let _p = buf_set_u64(st, 280, pos + 1) in
         acc + ((_w + _p) & 0)
       )
     )
@@ -428,15 +424,15 @@ effect(mmap) fn pn_app_step(acc:int, _k:int, st:int) -> int =
 
 /// Appends a NUL-terminated C string to a destination buffer.
 effect(mmap) fn pn_app_cstr(st:int, dst:int, off:int, cap:int, src:int) -> int =
-  let _0 = pn_w64(st, 312, dst) in
-  let _1 = pn_w64(st, 256, src) in
-  let _2 = pn_w64(st, 264, off) in
-  let _3 = pn_w64(st, 272, cap) in
-  let _4 = pn_w64(st, 280, 0) in
-  let _5 = pn_w64(st, 288, 0) in
+  let _0 = buf_set_u64(st, 312, dst) in
+  let _1 = buf_set_u64(st, 256, src) in
+  let _2 = buf_set_u64(st, 264, off) in
+  let _3 = buf_set_u64(st, 272, cap) in
+  let _4 = buf_set_u64(st, 280, 0) in
+  let _5 = buf_set_u64(st, 288, 0) in
   let _r = iterate(pn_app_step, 512, 0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0), st) in
-  let fl = pn_r64(st, 288) in
-  let noff = off + pn_r64(st, 280) in
+  let fl = buf_u64(st, 288) in
+  let noff = off + buf_u64(st, 280) in
   fl == 2 ? (0 - 1) : (
     let _z = pn_sb(dst, noff, 0) in
     noff + ((_r + _z) & 0)
@@ -444,24 +440,24 @@ effect(mmap) fn pn_app_cstr(st:int, dst:int, off:int, cap:int, src:int) -> int =
 
 /// Formats an unsigned 64-bit integer into reversed decimal digits.
 effect(mmap) fn pn_fmt_u64_rev(acc:int, _k:int, st:int) -> int =
-  let v = pn_r64(st, 304) in
+  let v = buf_u64(st, 304) in
   v == 0 ? acc : (
-    let pos = pn_r64(st, 296) in
+    let pos = buf_u64(st, 296) in
     let d = v % 10 in
-    let _w = pn_sb(pn_r64(st, 312), pos, 48 + d) in
-    let _p = pn_w64(st, 296, pos + 1) in
-    let _v = pn_w64(st, 304, v / 10) in
+    let _w = pn_sb(buf_u64(st, 312), pos, 48 + d) in
+    let _p = buf_set_u64(st, 296, pos + 1) in
+    let _v = buf_set_u64(st, 304, v / 10) in
     acc + ((_w + _p + _v) & 0)
   );
 
 /// Reverses formatted decimal digits into the destination buffer.
 effect(mmap) fn pn_fmt_copy_rev(acc:int, _k:int, st:int) -> int =
-  let i = pn_r64(st, 280) in
-  let len = pn_r64(st, 272) in
+  let i = buf_u64(st, 280) in
+  let len = buf_u64(st, 272) in
   i >= len ? acc : (
     let b = pn_ub(st + 512, len - 1 - i) in
-    let _w = pn_sb(pn_r64(st, 256), pn_r64(st, 264) + i, b) in
-    let _p = pn_w64(st, 280, i + 1) in
+    let _w = pn_sb(buf_u64(st, 256), buf_u64(st, 264) + i, b) in
+    let _p = buf_set_u64(st, 280, i + 1) in
     acc + ((_w + _p) & 0)
   );
 
@@ -472,15 +468,15 @@ effect(mmap) fn pn_fmt_u64(st:int, dst:int, off:int, v:int) -> int =
     off + 1 + (_w & 0)
   ) : (
     let tmp = st + 512 in
-    let _0 = pn_w64(st, 296, 0) in
-    let _1 = pn_w64(st, 304, v) in
-    let _2 = pn_w64(st, 312, tmp) in
+    let _0 = buf_set_u64(st, 296, 0) in
+    let _1 = buf_set_u64(st, 304, v) in
+    let _2 = buf_set_u64(st, 312, tmp) in
     let _r = iterate(pn_fmt_u64_rev, 20, 0 + ((_0 + _1 + _2) & 0), st) in
-    let len = pn_r64(st, 296) in
-    let _3 = pn_w64(st, 280, 0) in
-    let _4 = pn_w64(st, 272, len) in
-    let _5 = pn_w64(st, 264, off) in
-    let _6 = pn_w64(st, 256, dst) in
+    let len = buf_u64(st, 296) in
+    let _3 = buf_set_u64(st, 280, 0) in
+    let _4 = buf_set_u64(st, 272, len) in
+    let _5 = buf_set_u64(st, 264, off) in
+    let _6 = buf_set_u64(st, 256, dst) in
     let _cp = iterate(pn_fmt_copy_rev, 20, 0 + ((_3 + _4 + _5 + _6 + _r) & 0), st) in
     off + len + (_cp & 0)
   );
@@ -497,12 +493,12 @@ effect(mmap) fn pn_join_path(st:int, pbuf:int, plen:int, dbuf:int, noff:int, cbu
 
 /// Pushes a directory path onto the iterative DFS stack.
 effect(mmap) fn pn_stk_push(st:int, depth:int, path_ptr:int) -> int =
-  let top = pn_r64(st, 200) in
+  let top = buf_u64(st, 200) in
   top >= 3800 ? (0 - 1) : (
     let slot = st + 65536 + (top * 512) in
-    let _d = pn_w64(slot, 0, depth) in
+    let _d = buf_set_u64(slot, 0, depth) in
     let _c = pn_copy_cstr(st, path_ptr, slot + 8, 500) in
-    let _t = pn_w64(st, 200, top + 1) in
+    let _t = buf_set_u64(st, 200, top + 1) in
     0 + ((_d + _c + _t) & 0)
   );
 
@@ -511,22 +507,22 @@ effect(mmap) fn pn_emit_status(st:int, obuf:int, kind:int) -> int =
   let o1 = kind == 0 ? pn_app_ok_pre(obuf, 0) :
            kind == 1 ? pn_app_dr_pre(obuf, 0) :
                        pn_app_io_pre(obuf, 0) in
-  let o2 = pn_fmt_u64(st, obuf, o1, pn_r64(st, 184)) in
+  let o2 = pn_fmt_u64(st, obuf, o1, buf_u64(st, 184)) in
   let o3 = pn_app_j_mid(obuf, o2) in
-  let o4 = pn_fmt_u64(st, obuf, o3, pn_r64(st, 192)) in
+  let o4 = pn_fmt_u64(st, obuf, o3, buf_u64(st, 192)) in
   pn_app_out_end(obuf, o4);
 
 /// Builds the JSON payload written during --apply state persistence.
 effect(mmap) fn pn_emit_apply_json(st:int, obuf:int) -> int =
   let o1 = pn_app_j_pre(obuf, 0) in
-  let o2 = pn_fmt_u64(st, obuf, o1, pn_r64(st, 184)) in
+  let o2 = pn_fmt_u64(st, obuf, o1, buf_u64(st, 184)) in
   let o3 = pn_app_j_mid(obuf, o2) in
-  let o4 = pn_fmt_u64(st, obuf, o3, pn_r64(st, 192)) in
+  let o4 = pn_fmt_u64(st, obuf, o3, buf_u64(st, 192)) in
   pn_app_j_end(obuf, o4);
 
 /// Atomically writes the guard state file via a temporary file and rename.
 effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, olen:int, tbuf:int) -> int =
-  let sp = pn_r64(st, 168) in
+  let sp = buf_u64(st, 168) in
   let sl = pn_copy_cstr(st, sp, tbuf, 3900) in
   let tl = pn_app_gstmp(tbuf, sl) in
   let _z = pn_sb(tbuf, tl, 0) in
@@ -568,53 +564,53 @@ effect(openat, mmap) fn pn_has_git_marker(st:int, cbuf:int, clen:int) -> int =
   let sbuf = st + 55296 in
   let sr = sys_lstat(tbuf, sbuf) in
   sr < 0 ? (0 + ((_c + gl) & 0)) : (
-    let mode = pn_r64(sbuf, 24) & 61440 in
+    let mode = buf_u64(sbuf, 24) & 61440 in
     ((mode == 16384 || mode == 32768) ? 1 : 0) + ((_c + gl) & 0)
   );
 
 /// Processes a single linux_dirent64 record during directory scan.
 effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
-  (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
-    let pos = pn_r64(st, 112) in
-    let nbytes = pn_r64(st, 104) in
+  (acc != 0 || buf_u64(st, 240) != 0) ? acc : (
+    let pos = buf_u64(st, 112) in
+    let nbytes = buf_u64(st, 104) in
     pos >= nbytes ? 0 : (
-      let dbuf = pn_r64(st, 96) in
+      let dbuf = buf_u64(st, 96) in
       let reclen = pn_ub(dbuf, pos + 16) + (pn_ub(dbuf, pos + 17) * 256) in
-      reclen < 20 ? (let _e = pn_w64(st, 240, 2) in 2 + (_e & 0)) : (
+      reclen < 20 ? (let _e = buf_set_u64(st, 240, 2) in 2 + (_e & 0)) : (
         let dtype = pn_ub(dbuf, pos + 18) in
         let noff = pos + 19 in
-        let _p = pn_w64(st, 112, pos + reclen) in
+        let _p = buf_set_u64(st, 112, pos + reclen) in
         pn_is_dot_or_dotdot(dbuf, noff) == 1 ? (0 + (_p & 0)) : (
-          let _ec = pn_w64(st, 192, pn_r64(st, 192) + 1) in
-          let is_root = pn_r64(st, 224) in
+          let _ec = buf_set_u64(st, 192, buf_u64(st, 192) + 1) in
+          let is_root = buf_u64(st, 224) in
           (is_root == 1 && pn_is_canonical(dbuf, noff) == 1) ? (0 + ((_p + _ec) & 0)) : (
-            let nbuf = pn_r64(st, 120) in
+            let nbuf = buf_u64(st, 120) in
             let nlen = pn_normalize(st, dbuf, noff, nbuf) in
             pn_is_forbidden(nbuf, nlen) == 1 ? (
-              let _e = pn_w64(st, 240, 1) in
+              let _e = buf_set_u64(st, 240, 1) in
               1 + ((_p + _ec + _e) & 0)
             ) : (
               dtype == 10 ? (0 + ((_p + _ec) & 0)) : (
                 let should_desc = is_root == 1 ? pn_is_ws_container(dbuf, noff) : (pn_is_pruned(dbuf, noff) == 1 ? 0 : 1) in
                 should_desc == 0 ? (0 + ((_p + _ec) & 0)) : (
                   let pbuf = st + 36864 in
-                  let plen = pn_r64(st, 232) in
+                  let plen = buf_u64(st, 232) in
                   let cbuf = st + 40960 in
                   let clen = pn_join_path(st, pbuf, plen, dbuf, noff, cbuf) in
-                  clen < 0 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
+                  clen < 0 ? (let _e = buf_set_u64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
                     let is_dir = (dtype == 4) ? 1 : (
                       dtype != 0 ? 0 : (
                         let sbuf = st + 55296 in
                         let sr = sys_lstat(cbuf, sbuf) in
-                        sr < 0 ? 0 : (((pn_r64(sbuf, 24) & 61440) == 16384) ? 1 : 0)
+                        sr < 0 ? 0 : (((buf_u64(sbuf, 24) & 61440) == 16384) ? 1 : 0)
                       )
                     ) in
                     is_dir == 0 ? (0 + ((_p + _ec) & 0)) : (
                       (is_root == 0 && pn_has_git_marker(st, cbuf, clen) == 1) ? (0 + ((_p + _ec) & 0)) : (
-                        let ndepth = pn_r64(st, 208) + 1 in
-                        ndepth > 12 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
+                        let ndepth = buf_u64(st, 208) + 1 in
+                        ndepth > 12 ? (let _e = buf_set_u64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
                           let pr = pn_stk_push(st, ndepth, cbuf) in
-                          pr < 0 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (0 + ((_p + _ec + pr) & 0))
+                          pr < 0 ? (let _e = buf_set_u64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (0 + ((_p + _ec + pr) & 0))
                         )
                       )
                     )
@@ -630,47 +626,47 @@ effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
 
 /// Iterates over all directory entries returned by getdents64.
 effect(openat, mmap) fn pn_scan_dents_buf(st:int, dbuf:int, nbytes:int, nbuf:int) -> int =
-  let _0 = pn_w64(st, 96, dbuf) in
-  let _1 = pn_w64(st, 104, nbytes) in
-  let _2 = pn_w64(st, 112, 0) in
-  let _3 = pn_w64(st, 120, nbuf) in
+  let _0 = buf_set_u64(st, 96, dbuf) in
+  let _1 = buf_set_u64(st, 104, nbytes) in
+  let _2 = buf_set_u64(st, 112, 0) in
+  let _3 = buf_set_u64(st, 120, nbuf) in
   iterate(pn_dent_step, 2048, 0 + ((_0 + _1 + _2 + _3) & 0), st);
 
 /// Reads and scans one batch of directory entries for an open fd.
 effect(openat, read, mmap) fn pn_dir_loop_step(acc:int, _k:int, st:int) -> int =
-  (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
-    let fd = pn_r64(st, 216) in
+  (acc != 0 || buf_u64(st, 240) != 0) ? acc : (
+    let fd = buf_u64(st, 216) in
     let dbuf = st + 4096 in
     let nb = sys_getdents64(fd, dbuf, 32768) in
     nb == 0 ? 3 : (
-      nb < 0 ? (let _e = pn_w64(st, 240, 2) in 2 + (_e & 0)) : pn_scan_dents_buf(st, dbuf, nb, st + 2048)
+      nb < 0 ? (let _e = buf_set_u64(st, 240, 2) in 2 + (_e & 0)) : pn_scan_dents_buf(st, dbuf, nb, st + 2048)
     )
   );
 
 /// Pops and processes one directory from the iterative DFS stack.
 effect(openat, read, close, mmap) fn pn_dfs_step(acc:int, _k:int, st:int) -> int =
-  (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
-    let top = pn_r64(st, 200) in
+  (acc != 0 || buf_u64(st, 240) != 0) ? acc : (
+    let top = buf_u64(st, 200) in
     top <= 0 ? 3 : (
-      let sdirs = pn_r64(st, 184) in
-      sdirs >= 20000 ? (let _e = pn_w64(st, 240, 2) in 2 + (_e & 0)) : (
+      let sdirs = buf_u64(st, 184) in
+      sdirs >= 20000 ? (let _e = buf_set_u64(st, 240, 2) in 2 + (_e & 0)) : (
         let ntop = top - 1 in
-        let _t = pn_w64(st, 200, ntop) in
+        let _t = buf_set_u64(st, 200, ntop) in
         let slot = st + 65536 + (ntop * 512) in
-        let depth = pn_r64(slot, 0) in
+        let depth = buf_u64(slot, 0) in
         let plen = pn_copy_cstr(st, slot + 8, st + 36864, 500) in
-        let _d = pn_w64(st, 208, depth) in
-        let _r = pn_w64(st, 224, depth == 0 ? 1 : 0) in
-        let _l = pn_w64(st, 232, plen) in
+        let _d = buf_set_u64(st, 208, depth) in
+        let _r = buf_set_u64(st, 224, depth == 0 ? 1 : 0) in
+        let _l = buf_set_u64(st, 232, plen) in
         let fd = sys_openat(0 - 100, st + 36864, 720896, 0) in
         fd < 0 ? (
           (depth > 0 && (fd == (0 - 40) || fd == (0 - 20))) ? (0 + ((_t + _d + _r + _l) & 0)) : (
-            let _e = pn_w64(st, 240, 2) in
+            let _e = buf_set_u64(st, 240, 2) in
             2 + ((_t + _d + _r + _l + _e) & 0)
           )
         ) : (
-          let _f = pn_w64(st, 216, fd) in
-          let _sc = pn_w64(st, 184, sdirs + 1) in
+          let _f = buf_set_u64(st, 216, fd) in
+          let _sc = buf_set_u64(st, 184, sdirs + 1) in
           let dr = iterate(pn_dir_loop_step, 512, 0 + ((_t + _d + _r + _l + _f + _sc) & 0), st) in
           let _cl = sys_close(fd) in
           (dr == 1 || dr == 2) ? (dr + (_cl & 0)) : (0 + (_cl & 0))
@@ -681,14 +677,14 @@ effect(openat, read, close, mmap) fn pn_dfs_step(acc:int, _k:int, st:int) -> int
 
 /// Executes the full namespace guard scan and emits status/state output.
 effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
-  let root_ptr = pn_r64(st, 160) in
-  let _0 = pn_w64(st, 184, 0) in
-  let _1 = pn_w64(st, 192, 0) in
-  let _2 = pn_w64(st, 200, 0) in
-  let _3 = pn_w64(st, 240, 0) in
+  let root_ptr = buf_u64(st, 160) in
+  let _0 = buf_set_u64(st, 184, 0) in
+  let _1 = buf_set_u64(st, 192, 0) in
+  let _2 = buf_set_u64(st, 200, 0) in
+  let _3 = buf_set_u64(st, 240, 0) in
   let _p = pn_stk_push(st, 0, root_ptr) in
   let _df = iterate(pn_dfs_step, 20005, 0 + ((_0 + _1 + _2 + _3 + _p) & 0), st) in
-  let err = pn_r64(st, 240) in
+  let err = buf_u64(st, 240) in
   let obuf = st + 45056 in
   let tbuf = st + 49152 in
   err == 1 ? (
@@ -701,7 +697,7 @@ effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
     let w = sys_write(1, obuf, olen) in
     sys_exit(2 + ((w + _df) & 0))
   ) : (
-    pn_r64(st, 176) == 1 ? (
+    buf_u64(st, 176) == 1 ? (
       let jlen = pn_emit_apply_json(st, obuf) in
       let ar = pn_write_state_atomic(st, obuf, jlen, tbuf) in
       ar < 0 ? (
@@ -749,40 +745,40 @@ effect(mmap, write, exit_group) fn pn_args_err() -> int =
 
 /// Parses a single command-line argument into runtime guard options.
 effect(mmap) fn pn_parse_step(acc:int, _k:int, st:int) -> int =
-  let idx = pn_r64(st, 344) in
-  let argc = pn_r64(st, 392) in
-  (idx >= argc || pn_r64(st, 384) != 0) ? acc : (
+  let idx = buf_u64(st, 344) in
+  let argc = buf_u64(st, 392) in
+  (idx >= argc || buf_u64(st, 384) != 0) ? acc : (
     let arg = cli_argv_ptr(idx) in
     pn_is_dry_run(arg) == 1 ? (
-      let _s = pn_w64(st, 352, 1) in
-      let _i = pn_w64(st, 344, idx + 1) in
+      let _s = buf_set_u64(st, 352, 1) in
+      let _i = buf_set_u64(st, 344, idx + 1) in
       acc + ((_s + _i) & 0)
     ) :
     pn_is_apply(arg) == 1 ? (
-      let _s = pn_w64(st, 360, 1) in
-      let _i = pn_w64(st, 344, idx + 1) in
+      let _s = buf_set_u64(st, 360, 1) in
+      let _i = buf_set_u64(st, 344, idx + 1) in
       acc + ((_s + _i) & 0)
     ) :
     pn_is_state_flag(arg) == 1 ? (
-      idx + 1 >= argc ? (let _e = pn_w64(st, 384, 1) in acc + (_e & 0)) : (
+      idx + 1 >= argc ? (let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)) : (
         let val = cli_argv_ptr(idx + 1) in
-        pn_ub(val, 0) == 0 ? (let _e = pn_w64(st, 384, 1) in acc + (_e & 0)) : (
-          let _sp = pn_w64(st, 168, val) in
-          let _ss = pn_w64(st, 368, 1) in
-          let _i = pn_w64(st, 344, idx + 2) in
+        pn_ub(val, 0) == 0 ? (let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)) : (
+          let _sp = buf_set_u64(st, 168, val) in
+          let _ss = buf_set_u64(st, 368, 1) in
+          let _i = buf_set_u64(st, 344, idx + 2) in
           acc + ((_sp + _ss + _i) & 0)
         )
       )
     ) :
     pn_ub(arg, 0) == 45 ? (
-      let _e = pn_w64(st, 384, 1) in acc + (_e & 0)
+      let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)
     ) : (
-      pn_r64(st, 376) == 1 ? (
-        let _e = pn_w64(st, 384, 1) in acc + (_e & 0)
+      buf_u64(st, 376) == 1 ? (
+        let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)
       ) : (
-        let _rp = pn_w64(st, 160, arg) in
-        let _sr = pn_w64(st, 376, 1) in
-        let _i = pn_w64(st, 344, idx + 1) in
+        let _rp = buf_set_u64(st, 160, arg) in
+        let _sr = buf_set_u64(st, 376, 1) in
+        let _i = buf_set_u64(st, 344, idx + 1) in
         acc + ((_rp + _sr + _i) & 0)
       )
     )
@@ -797,20 +793,20 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let defst = mem + 54272 in
   let _fr = pn_fill_default_root(defroot) in
   let _fs = pn_fill_default_state(defst) in
-  let _rp0 = pn_w64(st, 160, defroot) in
-  let _sp0 = pn_w64(st, 168, defst) in
+  let _rp0 = buf_set_u64(st, 160, defroot) in
+  let _sp0 = buf_set_u64(st, 168, defst) in
   let argc = cli_argc() in
   (argc == 2 && pn_is_selftest(cli_argv_ptr(1)) == 1) ? pn_selftest(st, mem + 4096, mem + 2048) : (
-    let _0 = pn_w64(st, 344, 1) in
-    let _1 = pn_w64(st, 352, 0) in
-    let _2 = pn_w64(st, 360, 0) in
-    let _3 = pn_w64(st, 368, 0) in
-    let _4 = pn_w64(st, 376, 0) in
-    let _5 = pn_w64(st, 384, 0) in
-    let _6 = pn_w64(st, 392, argc) in
+    let _0 = buf_set_u64(st, 344, 1) in
+    let _1 = buf_set_u64(st, 352, 0) in
+    let _2 = buf_set_u64(st, 360, 0) in
+    let _3 = buf_set_u64(st, 368, 0) in
+    let _4 = buf_set_u64(st, 376, 0) in
+    let _5 = buf_set_u64(st, 384, 0) in
+    let _6 = buf_set_u64(st, 392, argc) in
     let _p = iterate(pn_parse_step, 16, 0 + ((_fr + _fs + _rp0 + _sp0 + _0 + _1 + _2 + _3 + _4 + _5 + _6) & 0), st) in
-    (pn_r64(st, 384) != 0 || (pn_r64(st, 352) == 1 && pn_r64(st, 360) == 1)) ? pn_args_err() : (
-      let _m = pn_w64(st, 176, pn_r64(st, 360)) in
+    (buf_u64(st, 384) != 0 || (buf_u64(st, 352) == 1 && buf_u64(st, 360) == 1)) ? pn_args_err() : (
+      let _m = buf_set_u64(st, 176, buf_u64(st, 360)) in
       pn_run(st) + ((_p + _m) & 0)
     )
   );

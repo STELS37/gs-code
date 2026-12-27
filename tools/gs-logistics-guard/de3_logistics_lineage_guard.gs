@@ -11,39 +11,35 @@
 effect(mmap) fn lg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte value v to raw memory at address a.
 effect(mmap) fn lg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 64-bit unsigned integer from raw memory at address a.
-effect(mmap) fn lg_r64(b:int, o:int) -> int = buf_u64(b, o);
-/// Writes a 64-bit unsigned integer v to raw memory at address a.
-effect(mmap) fn lg_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// Returns 1 if byte b is a lowercase ASCII hexadecimal digit.
 fn lg_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 /// Compares one byte position between two buffers at index i.
 effect(mmap) fn lg_eq_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 : (lg_ub(lg_r64(st, 0), lg_r64(st, 8) + i) == lg_ub(lg_r64(st, 16), lg_r64(st, 24) + i) ? 1 : 0);
+  acc == 0 ? 0 : (lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i) == lg_ub(buf_u64(st, 16), buf_u64(st, 24) + i) ? 1 : 0);
 /// Returns 1 if memory slice matches a target literal at offset.
 effect(mmap) fn lg_eq_at(st:int, b1:int, o1:int, b2:int, o2:int, n:int) -> int =
-  let _0 = lg_w64(st, 0, b1) in let _1 = lg_w64(st, 8, o1) in
-  let _2 = lg_w64(st, 16, b2) in let _3 = lg_w64(st, 24, o2) in
+  let _0 = buf_set_u64(st, 0, b1) in let _1 = buf_set_u64(st, 8, o1) in
+  let _2 = buf_set_u64(st, 16, b2) in let _3 = buf_set_u64(st, 24, o2) in
   iterate(lg_eq_step, n, 1 + ((_0 + _1 + _2 + _3) & 0), st);
 
 /// Checks one byte position in a 40-character hex digest.
 effect(mmap) fn lg_hex_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 : lg_is_hex(lg_ub(lg_r64(st, 0), lg_r64(st, 8) + i));
+  acc == 0 ? 0 : lg_is_hex(lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i));
 /// Validates that a slice holds a 40-character lowercase hex SHA-1.
 effect(mmap) fn lg_check_hex40(st:int, buf:int, off:int) -> int =
-  let _0 = lg_w64(st, 0, buf) in let _1 = lg_w64(st, 8, off) in
+  let _0 = buf_set_u64(st, 0, buf) in let _1 = buf_set_u64(st, 8, off) in
   iterate(lg_hex_step, 40, 1 + ((_0 + _1) & 0), st);
 
 /// Copies one byte from source buffer to destination buffer.
 effect(mmap) fn lg_copy_step(i:int, _k:int, st:int) -> int =
-  let _w = lg_sb(lg_r64(st, 16), lg_r64(st, 24) + i, lg_ub(lg_r64(st, 0), lg_r64(st, 8) + i)) in
+  let _w = lg_sb(buf_u64(st, 16), buf_u64(st, 24) + i, lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i)) in
   (i + 1) + (_w & 0);
 /// Copies n bytes from source memory into destination memory.
 effect(mmap) fn lg_copy(st:int, dst:int, doff:int, src:int, soff:int, n:int) -> int =
-  let _0 = lg_w64(st, 0, src) in let _1 = lg_w64(st, 8, soff) in
-  let _2 = lg_w64(st, 16, dst) in let _3 = lg_w64(st, 24, doff) in
+  let _0 = buf_set_u64(st, 0, src) in let _1 = buf_set_u64(st, 8, soff) in
+  let _2 = buf_set_u64(st, 16, dst) in let _3 = buf_set_u64(st, 24, doff) in
   iterate(lg_copy_step, n, 0 + ((_0 + _1 + _2 + _3) & 0), st);
 
 /// Checks whether a CLI argument matches --selftest.
@@ -52,8 +48,8 @@ effect(mmap) fn lg_is_selftest(p:int) -> int =
 
 /// Reads file content in a loop until EOF or buffer capacity.
 effect(read, mmap) fn lg_read_loop(done:int, _k:int, st:int) -> int =
-  done >= lg_r64(st, 88) ? done : (
-    let fd = lg_r64(st, 64) in let buf = lg_r64(st, 72) in let cap = lg_r64(st, 80) in
+  done >= buf_u64(st, 88) ? done : (
+    let fd = buf_u64(st, 64) in let buf = buf_u64(st, 72) in let cap = buf_u64(st, 80) in
     let rem = cap - done in rem <= 0 ? done : (
       let chunk = rem > 4096 ? 4096 : rem in
       let nr = sys_read(fd, buf + done, chunk) in
@@ -63,8 +59,8 @@ effect(read, mmap) fn lg_read_loop(done:int, _k:int, st:int) -> int =
 /// Reads an entire open file descriptor into a caller-provided buffer.
 effect(mmap, fs_ro, openat, read, close) fn lg_read_fd(st:int, fd:int, dst:int, cap:int) -> int =
   fd < 0 ? (0 - 1) : (
-    let _0 = lg_w64(st, 64, fd) in let _1 = lg_w64(st, 72, dst) in
-    let _2 = lg_w64(st, 80, cap) in let _3 = lg_w64(st, 88, cap) in
+    let _0 = buf_set_u64(st, 64, fd) in let _1 = buf_set_u64(st, 72, dst) in
+    let _2 = buf_set_u64(st, 80, cap) in let _3 = buf_set_u64(st, 88, cap) in
     let n = iterate(lg_read_loop, 16, 0 + ((_0 + _1 + _2 + _3) & 0), st) in
     let _cl = sys_close(fd) in n + (_cl & 0)
   );
@@ -73,98 +69,98 @@ effect(mmap, fs_ro, openat, read, close) fn lg_read_fd(st:int, fd:int, dst:int, 
 effect(mmap) fn lg_m_lac(b:int, o:int) -> int = (buf_u64(b, o) == 7161109836252408866 && buf_u64(b, o + 8) == 7160552319450375523 && buf_u64(b, o + 16) == 2322206441243241839 && lg_ub(b, o + 24) == 34) ? 1 : 0;
 /// Advances the search offset looking for the lineage_active key.
 effect(mmap) fn lg_fs_lac(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 25 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_lac(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 25 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_lac(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the lineage_active key value in the JSON buffer.
 effect(mmap) fn lg_find_lac(st:int, hay:int, hlen:int) -> int =
-  hlen < 25 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_lac, hlen - 24, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 25 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_lac, hlen - 24, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the lineage_guard key literal at buffer offset.
 effect(mmap) fn lg_m_lgr(b:int, o:int) -> int = (buf_u64(b, o) == 8027489814567808034 && buf_u64(b, o + 8) == 7018134777293137007 && buf_u64(b, o + 16) == 8011659783925032307 && buf_u64(b, o + 24) == 8316291915170411632 && buf_u64(b, o + 32) == 7953758458889857396 && buf_u64(b, o + 40) == 8101821993204410209 && buf_u64(b, o + 48) == 7309957343648640111 && lg_ub(b, o + 56) == 108 && lg_ub(b, o + 57) == 101 && lg_ub(b, o + 58) == 97 && lg_ub(b, o + 59) == 115 && lg_ub(b, o + 60) == 101 && lg_ub(b, o + 61) == 115 && lg_ub(b, o + 62) == 47) ? 1 : 0;
 /// Advances the search offset looking for the lineage_guard key.
 effect(mmap) fn lg_fs_lgr(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 63 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_lgr(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 63 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_lgr(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the lineage_guard key value in the JSON buffer.
 effect(mmap) fn lg_find_lgr(st:int, hay:int, hlen:int) -> int =
-  hlen < 63 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_lgr, hlen - 62, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 63 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_lgr, hlen - 62, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the version key literal at buffer offset.
 effect(mmap) fn lg_m_ver(b:int, o:int) -> int = (buf_u64(b, o) == 7957695011148363298 && lg_ub(b, o + 8) == 34 && lg_ub(b, o + 9) == 58 && lg_ub(b, o + 10) == 32 && lg_ub(b, o + 11) == 49) ? 1 : 0;
 /// Advances the search offset looking for the version key.
 effect(mmap) fn lg_fs_ver(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 12 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_ver(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 12 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_ver(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the version key value in the JSON buffer.
 effect(mmap) fn lg_find_ver(st:int, hay:int, hlen:int) -> int =
-  hlen < 12 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_ver, hlen - 11, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 12 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_ver, hlen - 11, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the scope key literal at buffer offset.
 effect(mmap) fn lg_m_sc(b:int, o:int) -> int = (buf_u64(b, o) == 6874009749498589986 && buf_u64(b, o + 8) == 4189038599564259171 && lg_ub(b, o + 16) == 32 && lg_ub(b, o + 17) == 34) ? 1 : 0;
 /// Advances the search offset looking for the scope key.
 effect(mmap) fn lg_fs_sc(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 18 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_sc(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 18 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_sc(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the scope key value in the JSON buffer.
 effect(mmap) fn lg_find_sc(st:int, hay:int, hlen:int) -> int =
-  hlen < 18 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_sc, hlen - 17, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 18 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_sc, hlen - 17, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the trace key literal at buffer offset.
 effect(mmap) fn lg_m_trc(b:int, o:int) -> int = (buf_u64(b, o) == 7453295134204982306 && buf_u64(b, o + 8) == 8314037903335513977 && buf_u64(b, o + 16) == 8388356097741905765 && lg_ub(b, o + 24) == 34 && lg_ub(b, o + 25) == 58 && lg_ub(b, o + 26) == 32 && lg_ub(b, o + 27) == 34) ? 1 : 0;
 /// Advances the search offset looking for the trace key.
 effect(mmap) fn lg_fs_trc(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 28 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_trc(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 28 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_trc(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the trace key value in the JSON buffer.
 effect(mmap) fn lg_find_trc(st:int, hay:int, hlen:int) -> int =
-  hlen < 28 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_trc, hlen - 27, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 28 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_trc, hlen - 27, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the active key literal at buffer offset.
 effect(mmap) fn lg_m_act(b:int, o:int) -> int = (buf_u64(b, o) == 8386114176436887842 && buf_u64(b, o + 8) == 8386112020011708265 && buf_u64(b, o + 16) == 5283373420358804069 && buf_u64(b, o + 24) == 5638862285244088653 && lg_ub(b, o + 32) == 79 && lg_ub(b, o + 33) == 78 && lg_ub(b, o + 34) == 73 && lg_ub(b, o + 35) == 67 && lg_ub(b, o + 36) == 65 && lg_ub(b, o + 37) == 76 && lg_ub(b, o + 38) == 34) ? 1 : 0;
 /// Advances the search offset looking for the active key.
 effect(mmap) fn lg_fs_act(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 39 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_act(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 39 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_act(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the active key value in the JSON buffer.
 effect(mmap) fn lg_find_act(st:int, hay:int, hlen:int) -> int =
-  hlen < 39 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_act, hlen - 38, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 39 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_act, hlen - 38, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the migration key literal at buffer offset.
 effect(mmap) fn lg_m_mig(b:int, o:int) -> int = (buf_u64(b, o) == 7598805615269997858 && buf_u64(b, o + 8) == 7310575247908892271 && buf_u64(b, o + 16) == 6003100679527217698 && lg_ub(b, o + 24) == 69 && lg_ub(b, o + 25) == 68 && lg_ub(b, o + 26) == 34) ? 1 : 0;
 /// Advances the search offset looking for the migration key.
 effect(mmap) fn lg_fs_mig(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 27 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_mig(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 27 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_mig(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the migration key value in the JSON buffer.
 effect(mmap) fn lg_find_mig(st:int, hay:int, hlen:int) -> int =
-  hlen < 27 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_mig, hlen - 26, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 27 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_mig, hlen - 26, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the state key literal at buffer offset.
 effect(mmap) fn lg_m_st(b:int, o:int) -> int = (buf_u64(b, o) == 4189022153933615906 && buf_u64(b, o + 8) == 5282246610473132576 && buf_u64(b, o + 16) == 2464389581060718915) ? 1 : 0;
 /// Advances the search offset looking for the state key.
 effect(mmap) fn lg_fs_st(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 24 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_st(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 24 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_st(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the state key value in the JSON buffer.
 effect(mmap) fn lg_find_st(st:int, hay:int, hlen:int) -> int =
-  hlen < 24 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_st, hlen - 23, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 24 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_st, hlen - 23, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the owner key literal at buffer offset.
 effect(mmap) fn lg_m_own(b:int, o:int) -> int = (buf_u64(b, o) == 7016452524437106466 && buf_u64(b, o + 8) == 8751735916104021109 && buf_u64(b, o + 16) == 6859902816348027426 && lg_ub(b, o + 24) == 79 && lg_ub(b, o + 25) == 78 && lg_ub(b, o + 26) == 76 && lg_ub(b, o + 27) == 89 && lg_ub(b, o + 28) == 34) ? 1 : 0;
 /// Advances the search offset looking for the owner key.
 effect(mmap) fn lg_fs_own(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 29 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_own(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 29 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_own(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the owner key value in the JSON buffer.
 effect(mmap) fn lg_find_own(st:int, hay:int, hlen:int) -> int =
-  hlen < 29 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_own, hlen - 28, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 29 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_own, hlen - 28, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the authority key literal at buffer offset.
 effect(mmap) fn lg_m_auth(b:int, o:int) -> int = (buf_u64(b, o) == 7598258015748579618 && buf_u64(b, o + 8) == 4705736182458382708 && buf_u64(b, o + 16) == 5498419465669724500 && lg_ub(b, o + 24) == 89 && lg_ub(b, o + 25) == 34) ? 1 : 0;
 /// Advances the search offset looking for the authority key.
 effect(mmap) fn lg_fs_auth(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 26 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_auth(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 26 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_auth(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the authority key value in the JSON buffer.
 effect(mmap) fn lg_find_auth(st:int, hay:int, hlen:int) -> int =
-  hlen < 26 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_auth, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 26 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_auth, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the boot_tag key literal at buffer offset.
 effect(mmap) fn lg_m_bt(b:int, o:int) -> int = (buf_u64(b, o) == 8243121649779630626 && buf_u64(b, o + 8) == 8030045053520082015 && buf_u64(b, o + 16) == 7809635517437473906 && lg_ub(b, o + 24) == 115 && lg_ub(b, o + 25) == 101) ? 1 : 0;
 /// Advances the search offset looking for the boot_tag key.
 effect(mmap) fn lg_fs_bt(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 26 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_bt(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 26 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_bt(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the boot_tag key value in the JSON buffer.
 effect(mmap) fn lg_find_bt(st:int, hay:int, hlen:int) -> int =
-  hlen < 26 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_bt, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 26 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_bt, hlen - 25, (0 - 1) + ((_0 + _1) & 0), st));
 /// Matches the fallback key literal at buffer offset.
 effect(mmap) fn lg_m_fb(b:int, o:int) -> int = (buf_u64(b, o) == 7161113100310111778 && buf_u64(b, o + 8) == 8030589247586328427 && buf_u64(b, o + 16) == 7358945710745940855 && lg_ub(b, o + 24) == 97 && lg_ub(b, o + 25) == 108 && lg_ub(b, o + 26) == 115 && lg_ub(b, o + 27) == 101) ? 1 : 0;
 /// Advances the search offset looking for the fallback key.
 effect(mmap) fn lg_fs_fb(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc : ((i + 28 > lg_r64(st, 40)) ? (0 - 1) : (lg_m_fb(lg_r64(st, 32), i) == 1 ? i : (0 - 1)));
+  acc >= 0 ? acc : ((i + 28 > buf_u64(st, 40)) ? (0 - 1) : (lg_m_fb(buf_u64(st, 32), i) == 1 ? i : (0 - 1)));
 /// Locates the fallback key value in the JSON buffer.
 effect(mmap) fn lg_find_fb(st:int, hay:int, hlen:int) -> int =
-  hlen < 28 ? (0 - 1) : (let _0 = lg_w64(st, 32, hay) in let _1 = lg_w64(st, 40, hlen) in iterate(lg_fs_fb, hlen - 27, (0 - 1) + ((_0 + _1) & 0), st));
+  hlen < 28 ? (0 - 1) : (let _0 = buf_set_u64(st, 32, hay) in let _1 = buf_set_u64(st, 40, hlen) in iterate(lg_fs_fb, hlen - 27, (0 - 1) + ((_0 + _1) & 0), st));
 
 /// Appends stage 1 of the lineage guard report output buffer.
 effect(mmap) fn lg_wb_s1(dst:int) -> int =
@@ -253,9 +249,9 @@ effect(mmap) fn lg_wb_s3(dst:int) -> int =
 
 /// Validates logistics lineage metadata fields and emits status.
 effect(mmap) fn lg_validate(st:int, lb:int, cb:int, kb:int, out_commit:int) -> int =
-  let ln = lg_r64(st, 128) in
-  let cn = lg_r64(st, 136) in
-  let kn = lg_r64(st, 144) in
+  let ln = buf_u64(st, 128) in
+  let cn = buf_u64(st, 136) in
+  let kn = buf_u64(st, 144) in
   let p_lac = lg_find_lac(st, lb, ln) in
   let c_off = p_lac + 25 in
   let ok_lac = (p_lac >= 0 && c_off + 40 <= ln && lg_check_hex40(st, lb, c_off) == 1) ? 1 : 0 in
@@ -283,9 +279,9 @@ effect(mmap, write, exit_group) fn lg_selftest(st:int, b1:int, b2:int, b3:int, o
   let l1 = lg_wb_s1(b1) in
   let l2 = lg_wb_s2(b2) in
   let l3 = lg_wb_s3(b3) in
-  let _l1 = lg_w64(st, 128, l1) in
-  let _l2 = lg_w64(st, 136, l2) in
-  let _l3 = lg_w64(st, 144, l3) in
+  let _l1 = buf_set_u64(st, 128, l1) in
+  let _l2 = buf_set_u64(st, 136, l2) in
+  let _l3 = buf_set_u64(st, 144, l3) in
   let r_ok = lg_validate(st, b1, b2, b3, out_commit) in
   let _m1 = lg_sb(b2, 142, 48) in
   let r_bad_sha = lg_validate(st, b1, b2, b3, out_commit) in
@@ -303,9 +299,9 @@ effect(mmap, write, exit_group) fn lg_selftest(st:int, b1:int, b2:int, b3:int, o
 
 /// Loads and validates lineage manifest files from CLI paths.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn lg_run_files(st:int, b1:int, b2:int, b3:int, out_commit:int) -> int =
-  let n1 = lg_r64(st, 128) in
-  let n2 = lg_r64(st, 136) in
-  let n3 = lg_r64(st, 144) in
+  let n1 = buf_u64(st, 128) in
+  let n2 = buf_u64(st, 136) in
+  let n3 = buf_u64(st, 144) in
   (n1 <= 0 || n2 <= 0 || n3 <= 0) ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_lineage_guard\",\"salt\":134841,\"state\":\"IO_ERR\"}\n", 82) in
     sys_exit(2 + (w & 0))
@@ -340,9 +336,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
     let n2 = lg_read_fd(st, fd2, b2, 16384) in
     let fd3 = sys_openat(0 - 100, "/var/lib/logistics-manager-topology/native-messenger-only.lock", 131072, 0) in
     let n3 = lg_read_fd(st, fd3, b3, 16384) in
-    let _1 = lg_w64(st, 128, n1) in
-    let _2 = lg_w64(st, 136, n2) in
-    let _3 = lg_w64(st, 144, n3) in
+    let _1 = buf_set_u64(st, 128, n1) in
+    let _2 = buf_set_u64(st, 136, n2) in
+    let _3 = buf_set_u64(st, 144, n3) in
     lg_run_files(st, b1, b2, b3, out_commit) + ((_1 + _2 + _3) & 0)
   ) :
   argc == 4 ? (
@@ -352,9 +348,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
     let n2 = lg_read_fd(st, fd2, b2, 16384) in
     let fd3 = sys_openat(0 - 100, cli_argv_ptr(3), 131072, 0) in
     let n3 = lg_read_fd(st, fd3, b3, 16384) in
-    let _1 = lg_w64(st, 128, n1) in
-    let _2 = lg_w64(st, 136, n2) in
-    let _3 = lg_w64(st, 144, n3) in
+    let _1 = buf_set_u64(st, 128, n1) in
+    let _2 = buf_set_u64(st, 136, n2) in
+    let _3 = buf_set_u64(st, 144, n3) in
     lg_run_files(st, b1, b2, b3, out_commit) + ((_1 + _2 + _3) & 0)
   ) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_lineage_guard\",\"salt\":134841,\"state\":\"ARGS_ERR\"}\n", 84) in
