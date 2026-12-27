@@ -883,14 +883,18 @@ effect(mmap) fn gsd_atlas_compact(mem:int) -> int =
 
 
 // --- O(1) Direct-Caller Hash Index over evolution/atlas-callers.tsv (callee\tcaller_loc\tcaller_fn) ---
-/// Performs one fold/loop step for cht insert in the resident daemon.
-effect(mmap) fn gsd_cht_insert_step(done:int, k:int, mem:int) -> int =
-  done == 1 ? 1 : (
-    let cht = mem + 71303168 in let b0 = buf_u64(mem, 776) in let packed = buf_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let cur = buf_u64(cht, slot) in
-    cur == 0 ? (
-      let u0 = buf_set_u64(cht, slot, packed) in let u1 = buf_set_u64(mem, 608, buf_u64(mem, 608) + 1) in
-      1 + ((u0 + u1) & 0)
-    ) : 0
+/// O(1) separate-chaining CHT insert inside existing 2 MiB cht buffer (fail-closed at 163840 edges).
+effect(mmap) fn gsd_cht_insert(mem:int, b0:int, packed:int) -> int =
+  let cnt = gsd_get_u64(mem, 608) in
+  cnt >= 163840 ? 0 : (
+    let cht = mem + 71303168 in let hoff = (b0 & 32767) * 4 in
+    let prev = gsd_c_get_u32_le(cht, hoff) & 4294967295 in
+    let idx = cnt + 1 in
+    let u0 = gsd_put_u64(cht, 131072 + (cnt * 8), packed) in
+    let u1 = gsd_c_put_u32_le(cht, 1441792 + (cnt * 4), prev) in
+    let u2 = gsd_c_put_u32_le(cht, hoff, idx) in
+    let u3 = gsd_put_u64(mem, 608, idx) in
+    1 + ((u0 + u1 + u2 + u3) & 0)
   );
 
 /// Performs one fold/loop step for open-addressing hash table insert in the resident daemon.
@@ -907,8 +911,8 @@ effect(mmap) fn gsd_cindex_byte_step(st:int, i:int, mem:int) -> int =
   c == 10 ? (
     let llen = (i - ls) + 1 in let h = buf_u64(mem, 792) in let ho = buf_u64(mem, 800) in let is_rec = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(cb, ls) & 255) != 35) ? 1 : 0 in
     let ok = is_rec == 1 ? (
-      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in let u0 = buf_set_u64(mem, 776, h & 262143) in let u1 = buf_set_u64(mem, 784, packed) in
-      iterate(gsd_cht_insert_step, 512, 0, mem + ((u0 + u1) & 0))
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      gsd_cht_insert(mem, h & 32767, packed)
     ) : 0 in
     let oko = (is_rec == 1 && col == 2) ? (
       let packed_o = (ls & 16777215) | ((llen & 1023) << 24) | ((ho & 65535) << 34) in let uo0 = buf_set_u64(mem, 776, ho & 262143) in let uo1 = buf_set_u64(mem, 784, packed_o) in
@@ -964,7 +968,7 @@ effect(mmap) fn gsd_cindex_tail_step(st:int, j:int, mem:int) -> int = gsd_cindex
 
 /// Resident daemon helper implementing build cht.
 effect(mmap) fn gsd_build_cht(mem:int) -> int =
-  let clen = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 608, 0) in let u1 = iterate(gsd_ht_clear_step, 65536, 0, mem + 71303168 + (u0 & 0)) in
+  let clen = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 608, 0) in let u1 = iterate(gsd_ht_clear_step, 4096, 0, mem + 71303168 + (u0 & 0)) in
   let u1o = iterate(gsd_ht_clear_step, 65536, 0, mem + 73400320 + (u1 & 0)) in let u2 = buf_set_u64(mem, 792, 1469598103934665603) in let u3 = buf_set_u64(mem, 800, 1469598103934665603) in
   clen <= 0 ? ((u1o + u2 + u3) & 0) : (
     let words = clen >> 3 in let base = words * 8 in let tail = clen - base in let s1 = words > 0 ? iterate(gsd_cindex_word_step, words, 0, mem + ((u1o + u2 + u3) & 0)) : 0 in
@@ -1354,7 +1358,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
     let valid = okh == 1 ? (
       let mag = gsd_get_u64(hdr, 0) in let ver = gsd_get_u64(hdr, 8) in let fp = gsd_get_u64(hdr, 16) in let b0 = gsd_get_u64(hdr, 24) in let b1 = gsd_get_u64(hdr, 32) in let b2 = gsd_get_u64(hdr, 40) in
       let b3 = gsd_get_u64(hdr, 48) in let b4 = gsd_get_u64(hdr, 56) in let pay = gsd_get_u64(hdr, 88) in let chk = gsd_get_u64(hdr, 96) in let expect_pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 131072 + 2097152 + 2097152 in
-      (mag == 13883861155009351 && ver == 5 && fp == a5fp &&
+      (mag == 13883861155009351 && ver == 6 && fp == a5fp &&
        b0 >= 0 && b0 <= 65535 &&
        b1 >= 0 && b1 <= 65535 &&
        b2 >= 0 && b2 <= 65535 &&
@@ -1383,7 +1387,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
 effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, a5fp:int) -> int =
   let pb = mem + 35718720 in let pt = mem + 35718784 in let ub = gsd_write_atlas_bin_path(pb) in let ut = gsd_write_atlas_bin_tmp_path(pt) in let b0 = gsd_get_u64(mem, 560) in let b1 = gsd_get_u64(mem, 568) in
   let b2 = gsd_get_u64(mem, 576) in let b3 = gsd_get_u64(mem, 584) in let b4 = gsd_get_u64(mem, 600) in let ht = gsd_get_u64(mem, 552) in let cht = gsd_get_u64(mem, 608) in let dead = gsd_get_u64(mem, 592) in
-  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 131072 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 5) + gsd_put_u64(hdr, 16, a5fp) in
+  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 131072 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 6) + gsd_put_u64(hdr, 16, a5fp) in
   let h1 = gsd_put_u64(hdr, 24, b0) + gsd_put_u64(hdr, 32, b1) + gsd_put_u64(hdr, 40, b2) in let h2 = gsd_put_u64(hdr, 48, b3) + gsd_put_u64(hdr, 56, b4) + gsd_put_u64(hdr, 64, ht) in
   let h3 = gsd_put_u64(hdr, 72, cht) + gsd_put_u64(hdr, 80, dead) + gsd_put_u64(hdr, 88, pay) + gsd_put_u64(hdr, 104, gsd_get_u64(mem, 1992)) + gsd_put_u64(hdr, 112, gsd_get_u64(mem, 2000)) + gsd_put_u64(hdr, 120, 0) in
   let chk = gsd_atlas_hdr_chk(hdr + ((h0 + h1 + h2 + h3) & 0)) in
@@ -1837,26 +1841,38 @@ effect(mmap) fn gsd_q_copy_caller_step(op:int, j:int, mem:int) -> int =
   let cb = mem + 37748736 in let tx = mem + 4096 in let start = gsd_get_u64(mem, 760) in
   op >= 1590 ? op : gsd_emit_b(tx, op, buf_byte(cb, start + j) & 255);
 
-/// Performs one fold/loop step for query cht probe in the resident daemon.
+/// Performs one fold/loop step walking the separate-chaining CHT bucket in the resident daemon.
 effect(mmap) fn gsd_q_cht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
-    let cht = mem + 71303168 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let v = gsd_get_u64(cht, slot) in
-    v == 0 ? 1 : (
+    let idx = gsd_get_u64(mem, 776) in
+    (idx == 0 || idx > 163840) ? 1 : (
+      let cht = mem + 71303168 in let ei = idx - 1 in
+      let v = gsd_get_u64(cht, 131072 + (ei * 8)) in
+      let nxt = gsd_c_get_u32_le(cht, 1441792 + (ei * 4)) & 4294967295 in
+      let un = gsd_put_u64(mem, 776, nxt) in
+      let qtag = gsd_get_u64(mem, 784) in
       let tag = (v >> 34) & 65535 in
-      tag != qtag ? 0 : (
+      tag != qtag ? (un & 0) : (
         let ls = v & 16777215 in let llen = (v >> 24) & 1023 in let qlen = gsd_get_u64(mem, 712) in let cb = mem + 37748736 in
-        (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? 0 : (
+        (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? (un & 0) : (
           let u0 = gsd_put_u64(mem, 768, ls) in let ok = iterate(gsd_q_match_cb_step, qlen, 1 + (u0 & 0), mem) in
-          ok == 0 ? 0 : (
+          ok == 0 ? (un & 0) : (
             let tot = gsd_get_u64(mem, 808) + 1 in let ut = gsd_put_u64(mem, 808, tot) in let op = gsd_get_u64(mem, 744) in let clen = llen - (qlen + 1) in
-            (op + clen > 1590) ? (ut & 0) : (
+            (op + clen > 1590) ? ((un + ut) & 0) : (
               let us = gsd_put_u64(mem, 760, ls + qlen + 1) in let op2 = iterate(gsd_q_copy_caller_step, clen, op + (us & 0), mem) in let u2 = gsd_put_u64(mem, 744, op2) in let u3 = gsd_put_u64(mem, 816, gsd_get_u64(mem, 816) + 1) in
-              (ut + u2 + u3) & 0
+              (un + ut + u2 + u3) & 0
             )
           )
         )
       )
     )
+  );
+
+/// Outer 512-node chunk walker for separate-chaining CHT (up to 32*512=16384 nodes/bucket).
+effect(mmap) fn gsd_q_cht_chunk_step(done:int, c:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let idx = gsd_get_u64(mem, 776) in
+    (idx == 0 || idx > 163840) ? 1 : (iterate(gsd_q_cht_probe_step, 512, 0, mem) & 0)
   );
 
 
@@ -2081,8 +2097,8 @@ effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     // Reserve header "CALLERS=X total=Y\n" after defs
     let ch_off = op_def in let p_hdr = gsd_emit_pack8(tx, ch_off, 4418966116966875459, 8) in
     // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
-    let c_body_start = p_hdr + 28 in let uc = gsd_put_u64(mem, 744, c_body_start) in let uc2 = gsd_put_u64(mem, 776, qh & 262143) in
-    let pc = gsd_get_u64(mem, 600) > 0 ? iterate(gsd_q_cht_probe_step, 512, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsd_get_u64(mem, 744) + (pc & 0) in let c_tot = gsd_get_u64(mem, 808) in
+    let c_body_start = p_hdr + 28 in let uc = gsd_put_u64(mem, 744, c_body_start) in let ch_head = gsd_c_get_u32_le(mem + 71303168, (qh & 32767) * 4) & 4294967295 in let uc2 = gsd_put_u64(mem, 776, ch_head) in
+    let pc = (gsd_get_u64(mem, 600) > 0 && ch_head != 0) ? iterate(gsd_q_cht_chunk_step, 32, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsd_get_u64(mem, 744) + (pc & 0) in let c_tot = gsd_get_u64(mem, 808) in
     let c_shown = gsd_get_u64(mem, 816) in
     (ndef == 0 && c_tot == 0) ? 0 : (
       let p1 = gsd_emit_u64_dec(mem, tx, p_hdr, c_shown) in let p1 = gsd_emit_pack8(tx, p1, 17289139400438816, 7) in let p1 = gsd_emit_u64_dec(mem, tx, p1, c_tot) in let p1 = gsd_emit_b(tx, p1, 10) in

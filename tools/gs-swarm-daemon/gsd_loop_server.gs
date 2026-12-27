@@ -1727,14 +1727,18 @@ effect(mmap) fn gsa_format_atlas_stats(mem:int, out:int) -> int =
   gsa_emit_b(out, p, 10);
 
 
-/// Swarm-loop IPC/auth helper: cht insert step.
-effect(mmap) fn gsa_cht_insert_step(done:int, k:int, mem:int) -> int =
-  done == 1 ? 1 : (
-    let cht = mem + 30408704 in let b0 = gsa_get_u64(mem, 776) in let packed = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let cur = gsa_get_u64(cht, slot) in
-    cur == 0 ? (
-      let u0 = gsa_put_u64(cht, slot, packed) in let u1 = gsa_put_u64(mem, 608, gsa_get_u64(mem, 608) + 1) in
-      1 + ((u0 + u1) & 0)
-    ) : 0
+/// Swarm-loop IPC/auth helper: O(1) separate-chaining CHT insert (fail-closed at 163840 edges).
+effect(mmap) fn gsa_cht_insert(mem:int, b0:int, packed:int) -> int =
+  let cnt = gsa_get_u64(mem, 608) in
+  cnt >= 163840 ? 0 : (
+    let cht = mem + 30408704 in let hoff = (b0 & 32767) * 4 in
+    let prev = gsd_c_get_u32_le(cht, hoff) & 4294967295 in
+    let idx = cnt + 1 in
+    let u0 = gsa_put_u64(cht, 131072 + (cnt * 8), packed) in
+    let u1 = gsd_c_put_u32_le(cht, 1441792 + (cnt * 4), prev) in
+    let u2 = gsd_c_put_u32_le(cht, hoff, idx) in
+    let u3 = gsa_put_u64(mem, 608, idx) in
+    1 + ((u0 + u1 + u2 + u3) & 0)
   );
 
 /// Swarm-loop IPC/auth helper: cindex byte step.
@@ -1744,8 +1748,8 @@ effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
   c == 10 ? (
     let llen = (i - ls) + 1 in let h = gsa_get_u64(mem, 792) in
     let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(cb, ls) & 255) != 35) ? (
-      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in let u0 = gsa_put_u64(mem, 776, h & 262143) in let u1 = gsa_put_u64(mem, 784, packed) in
-      iterate(gsa_cht_insert_step, 512, 0, mem + ((u0 + u1) & 0))
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      gsa_cht_insert(mem, h & 32767, packed)
     ) : 0 in
     let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
     ((i + 1) & 16777215) | ((ok + u2) & 0)
@@ -1761,7 +1765,7 @@ effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
 
 /// Swarm-loop IPC/auth helper: build cht.
 effect(mmap) fn gsa_build_cht(mem:int) -> int =
-  let clen = gsa_get_u64(mem, 600) in let u0 = gsa_put_u64(mem, 608, 0) in let u1 = iterate(gsa_ht_clear_step, 262144, 0, mem + 30408704 + (u0 & 0)) in let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+  let clen = gsa_get_u64(mem, 600) in let u0 = gsa_put_u64(mem, 608, 0) in let u1 = iterate(gsa_ht_clear_step, 16384, 0, mem + 30408704 + (u0 & 0)) in let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
   clen <= 0 ? ((u1 + u2) & 0) : (
     let r = iterate(gsa_cindex_byte_step, clen, 0, mem + ((u1 + u2) & 0)) in
     r & 0
@@ -1919,26 +1923,38 @@ effect(mmap) fn gsa_q_copy_caller_step(op:int, j:int, mem:int) -> int =
   let cb = mem + 33554432 in let tx = mem + 4096 in let start = gsa_get_u64(mem, 760) in
   op >= 1590 ? op : gsa_emit_b(tx, op, buf_byte(cb, start + j) & 255);
 
-/// Swarm-loop IPC/auth helper: q cht probe step.
+/// Swarm-loop IPC/auth helper: q cht probe step (separate-chaining walker).
 effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
-    let cht = mem + 30408704 in let b0 = gsa_get_u64(mem, 776) in let qtag = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let v = gsa_get_u64(cht, slot) in
-    v == 0 ? 1 : (
+    let idx = gsa_get_u64(mem, 776) in
+    (idx == 0 || idx > 163840) ? 1 : (
+      let cht = mem + 30408704 in let ei = idx - 1 in
+      let v = gsa_get_u64(cht, 131072 + (ei * 8)) in
+      let nxt = gsd_c_get_u32_le(cht, 1441792 + (ei * 4)) & 4294967295 in
+      let un = gsa_put_u64(mem, 776, nxt) in
+      let qtag = gsa_get_u64(mem, 784) in
       let tag = (v >> 34) & 65535 in
-      tag != qtag ? 0 : (
+      tag != qtag ? (un & 0) : (
         let ls = v & 16777215 in let llen = (v >> 24) & 1023 in let qlen = gsa_get_u64(mem, 712) in let cb = mem + 33554432 in
-        (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? 0 : (
+        (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? (un & 0) : (
           let u0 = gsa_put_u64(mem, 768, ls) in let ok = iterate(gsa_q_match_cb_step, qlen, 1 + (u0 & 0), mem) in
-          ok == 0 ? 0 : (
+          ok == 0 ? (un & 0) : (
             let tot = gsa_get_u64(mem, 808) + 1 in let ut = gsa_put_u64(mem, 808, tot) in let op = gsa_get_u64(mem, 744) in let clen = llen - (qlen + 1) in
-            (op + clen > 1590) ? (ut & 0) : (
+            (op + clen > 1590) ? ((un + ut) & 0) : (
               let us = gsa_put_u64(mem, 760, ls + qlen + 1) in let op2 = iterate(gsa_q_copy_caller_step, clen, op + (us & 0), mem) in let u2 = gsa_put_u64(mem, 744, op2) in let u3 = gsa_put_u64(mem, 816, gsa_get_u64(mem, 816) + 1) in
-              (ut + u2 + u3) & 0
+              (un + ut + u2 + u3) & 0
             )
           )
         )
       )
     )
+  );
+
+/// Swarm-loop IPC/auth helper: q cht chunk step (32*512=16384 max nodes per bucket).
+effect(mmap) fn gsa_q_cht_chunk_step(done:int, c:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let idx = gsa_get_u64(mem, 776) in
+    (idx == 0 || idx > 163840) ? 1 : (iterate(gsa_q_cht_probe_step, 512, 0, mem) & 0)
   );
 
 /// Swarm-loop IPC/auth helper: format not found.
@@ -1963,8 +1979,8 @@ effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     // Reserve header "CALLERS=X total=Y\n" after defs
     let ch_off = op_def in let p_hdr = gsa_emit_pack8(tx, ch_off, 4418966116966875459, 8) in
     // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
-    let c_body_start = p_hdr + 28 in let uc = gsa_put_u64(mem, 744, c_body_start) in let uc2 = gsa_put_u64(mem, 776, qh & 262143) in
-    let pc = gsa_get_u64(mem, 600) > 0 ? iterate(gsa_q_cht_probe_step, 512, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsa_get_u64(mem, 744) + (pc & 0) in
+    let c_body_start = p_hdr + 28 in let uc = gsa_put_u64(mem, 744, c_body_start) in let ch_head = gsd_c_get_u32_le(mem + 30408704, (qh & 32767) * 4) & 4294967295 in let uc2 = gsa_put_u64(mem, 776, ch_head) in
+    let pc = (gsa_get_u64(mem, 600) > 0 && ch_head != 0) ? iterate(gsa_q_cht_chunk_step, 32, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsa_get_u64(mem, 744) + (pc & 0) in
     let c_tot = gsa_get_u64(mem, 808) in let c_shown = gsa_get_u64(mem, 816) in
     (ndef == 0 && c_tot == 0) ? 0 : (
       let p1 = gsa_emit_u64_dec(mem, tx, p_hdr, c_shown) in let p1 = gsa_emit_pack8(tx, p1, 17289139400438816, 7) in let p1 = gsa_emit_u64_dec(mem, tx, p1, c_tot) in let p1 = gsa_emit_b(tx, p1, 10) in
