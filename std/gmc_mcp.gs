@@ -84,17 +84,29 @@ let p21 = gmc_wr_b(p20, off + 21, 100) in
 gmc_wr_b(p21, off + 22, 0);
 /// GMC MCP protocol framing/dispatch: gmc emit esc byte. params: (st:int, b:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read) fn gmc_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Perform fx write (effect: write).
 effect(write) fn gmc_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Perform fx openat (effect: openat).
 effect(openat) fn gmc_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
+/// Perform fx unlinkat (effect: unlinkat).
 effect(unlinkat) fn gmc_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
+/// Perform fx close (effect: close).
 effect(close) fn gmc_fx_close(fd:int) -> int = sys_close(fd);
+/// Perform fx dup2 (effect: dup2).
 effect(dup2) fn gmc_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Perform fx fork (effect: fork).
 effect(fork) fn gmc_fx_fork() -> int = sys_fork();
+/// Perform fx execve (effect: execve).
 effect(execve) fn gmc_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Perform fx exit (effect: exit_group).
 effect(exit_group) fn gmc_fx_exit(c:int) -> int = sys_exit(c);
+/// Perform fx wait4 (effect: wait4).
 effect(wait4) fn gmc_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
+/// Perform fx pipe2 (effect: pipe2).
 effect(pipe2) fn gmc_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+/// Perform fx kill (effect: kill).
 effect(kill) fn gmc_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+/// Perform fx nanosleep (effect: nanosleep, time).
 effect(nanosleep, time) fn gmc_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
 /// [gmc mcp] gmc emit esc byte. Params: (st, b). Returns: int (negative/non-zero signals contract error).
 fn gmc_emit_esc_byte(st:int, b:int) -> int =

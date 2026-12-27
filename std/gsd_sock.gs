@@ -8,23 +8,30 @@ import "std/binary.gs"
 // microseconds via CLOCK_MONOTONIC (target p99 < 5000 us) + fail-closed negative checks.
 // Pure-GS, zero-libc, DET=2/2 (Master Plan v2.0 Contour 3 / Phase 3).
 
+/// Perform gb ub (effect: mmap).
 effect(mmap) fn gb_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Perform gb wb (effect: mmap).
 effect(mmap) fn gb_wb(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// Perform gb rd32 (effect: mmap).
 effect(mmap) fn gb_rd32(p:int, off:int) -> int =
   std_bin_get_u32_le(p, off);
 
+/// Perform gb rd64 (effect: mmap).
 effect(mmap) fn gb_rd64(p:int, off:int) -> int =
   std_bin_get_u64_le(p, off);
 
+/// Perform gb wr64 (effect: mmap).
 effect(mmap) fn gb_wr64(p:int, off:int, v:int) -> int =
   p + (std_bin_put_u64_le(p, off, v) & 0);
 
+/// Iterative step helper for gb zero.
 effect(mmap) fn gb_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gb_wb(p, i, 0);
 
 // 127.0.0.1:19481 (0x4c19 = 76, 25)
+/// Perform gb init sa (effect: mmap, proc).
 effect(mmap, proc) fn gb_init_sa(sa:int) -> int =
   let port = 19481 + (sys_getpid() & 1023) in
   let z0 = iterate(gb_zero_step, 16, sa, 16) in
@@ -34,6 +41,7 @@ effect(mmap, proc) fn gb_init_sa(sa:int) -> int =
   let a0 = gb_wb(p1, 4, 127) in
   gb_wb(a0, 7, 1);
 
+/// Perform gb frame hdr (effect: mmap).
 effect(mmap) fn gb_frame_hdr(buf:int, op:int, plen:int) -> int =
   let b0 = gb_wb(buf, 0, 71) in
   let b1 = gb_wb(b0, 1, 83) in
@@ -44,12 +52,14 @@ effect(mmap) fn gb_frame_hdr(buf:int, op:int, plen:int) -> int =
   let b6 = gb_wb(b5, 6, (plen >> 8) & 255) in
   gb_wb(b6, 7, plen & 255);
 
+/// Perform gb validate frame (effect: mmap).
 effect(mmap) fn gb_validate_frame(buf:int, n:int) -> int =
   n < 8 ? (0 - 1) :
   (gb_ub(buf, 0) != 71 || gb_ub(buf, 1) != 83 || gb_ub(buf, 2) != 68 || gb_ub(buf, 3) != 49) ? (0 - 1) :
   let plen = std_bin_get_u16_be(buf, 6) in
   (8 + plen > n) ? (0 - 1) : gb_ub(buf, 4);
 
+/// Loop step helper accumulating gb agg state.
 effect(mmap) fn gb_agg_step(acc:int, i:int, codes_buf:int) -> int =
   let c = gb_ub(codes_buf, i) in
   let passed = (acc >> 16) & 65535 in
@@ -59,6 +69,7 @@ effect(mmap) fn gb_agg_step(acc:int, i:int, codes_buf:int) -> int =
            (((failed + 1) << 32) | (passed << 16) | (total + 1));
 
 // GSD1 wire dispatcher matching tools/gs-swarm-daemon/gsd_rpc_batch.gs op 1/2/4
+/// Perform gb dispatch (effect: mmap).
 effect(mmap) fn gb_dispatch(in_buf:int, n:int, out_buf:int) -> int =
   let op = gb_validate_frame(in_buf, n) in
   op < 0 ? op :
@@ -123,6 +134,7 @@ fn gb_one_req(mem:int, i:int, fds:int) -> int =
   let we = gb_wr64(mem, 1408, errs + ((bad_io == 1 || rop != exp_op || bad_pay == 1) ? 1 : 0)) in
   (wl + we) >= 0 ? mem : mem;
 
+/// Perform gb bubble inner (effect: mmap).
 effect(mmap) fn gb_bubble_inner(lats:int, j:int, limit:int) -> int =
   j >= limit ? lats :
   let a = gb_rd64(lats, j * 8) in
@@ -131,9 +143,11 @@ effect(mmap) fn gb_bubble_inner(lats:int, j:int, limit:int) -> int =
   let w0 = gb_wr64(lats, j * 8, b) in
   gb_wr64(w0, (j + 1) * 8, a);
 
+/// Perform gb sort outer (effect: mmap).
 effect(mmap) fn gb_sort_outer(lats:int, i:int, n:int) -> int =
   iterate(gb_bubble_inner, n - 1, lats, n - 1);
 
+/// Iterative step helper for gb digits.
 effect(mmap) fn gb_digits_step(st:int, i:int, buf:int) -> int =
   let v = gb_rd64(st, 0) in
   let pos = gb_rd64(st, 8) in
@@ -144,6 +158,7 @@ effect(mmap) fn gb_digits_step(st:int, i:int, buf:int) -> int =
   let p0 = gb_wr64(q, 8, pos + 1) in
   (wb + p0) >= 0 ? st : st;
 
+/// Perform gb emit u64 (effect: mmap, write).
 effect(mmap, write) fn gb_emit_u64(mem:int, v:int) -> int =
   let dbuf = mem + 3200 in
   let st = mem + 3328 in
@@ -154,9 +169,11 @@ effect(mmap, write) fn gb_emit_u64(mem:int, v:int) -> int =
   let w = sys_write(1, dbuf + (20 - dlen), dlen) in
   w & 0;
 
+/// Perform gb emit str lit (effect: mmap, write).
 effect(mmap, write) fn gb_emit_str_lit(buf:int, n:int) -> int =
   sys_write(1, buf, n) & 0;
 
+/// Perform gb emit stats (effect: mmap, write).
 effect(mmap, write) fn gb_emit_stats(mem:int, p50:int, p99:int, mx:int) -> int =
   let p = mem + 3072 in
   // "GSD1_BURST_N=100 P50_US=" (24)
@@ -182,6 +199,7 @@ effect(mmap, write) fn gb_emit_stats(mem:int, p50:int, p99:int, mx:int) -> int =
   let w6 = gb_emit_str_lit(nl, 1) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
 
+/// Perform sock burst main (effect: mmap, net_tcp, read, write, close, clock_gettime, proc).
 effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn gsd_sock_burst_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gb_init_sa(mem + (argc_dummy & 0)) in
@@ -231,13 +249,17 @@ effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn gsd_sock_burst
 // std/gsd_sock_client.gs — Pure-GS zero-libc persistent gsd socket client helpers &
 // batch gs_sym_impact verification aggregator (DET=2/2, zero_libc=1, Master Plan v2.0 Contour 3).
 
+/// Read unsigned byte from buffer at the given offset.
 effect(mem) fn gsd_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Perform wb (effect: mem).
 effect(mem) fn gsd_wb(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// Iterative step helper for zero.
 effect(mem) fn gsd_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gsd_wb(p, i, 0);
 
+/// Iterative step helper for copy.
 effect(mem) fn gsd_copy_step(dst:int, i:int, src:int) -> int =
   gsd_wb(dst, i, gsd_ub(src, i));
 
@@ -259,6 +281,7 @@ fn gsd_op_eval() -> int = 3;
 /// [gsd sock] gsd op batch impact. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_op_batch_impact() -> int = 4;
 
+/// Perform build sockaddr un (effect: mem).
 effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int =
   (path_len < 1 || path_len > gsd_max_sun_path()) ? (0 - 1) :
   let z = iterate(gsd_zero_step, 110, buf, 110) in
@@ -269,6 +292,7 @@ effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int
   let nul = gsd_wb(c, path_len, 0) in
   (nul >= 0) ? 110 : 110;
 
+/// Perform build sockaddr in lo (effect: mem).
 effect(mem) fn gsd_build_sockaddr_in_lo(buf:int, port:int) -> int =
   (port < 1 || port > 65535) ? (0 - 1) :
   let z = iterate(gsd_zero_step, 16, buf, 16) in
@@ -282,6 +306,7 @@ effect(mem) fn gsd_build_sockaddr_in_lo(buf:int, port:int) -> int =
   let p7 = gsd_wb(p6, 7, 1) in
   (p7 >= 0) ? 16 : 16;
 
+/// Perform encode rpc frame (effect: mem).
 effect(mem) fn gsd_encode_rpc_frame(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 4) ? (0 - 1) :
   (payload_len < 0 || payload_len > gsd_max_rpc_payload()) ? (0 - 2) :
@@ -303,6 +328,7 @@ fn gsd_classify_dial_err(ret:int) -> int =
   (ret == (0 - 1) || ret == (0 - 13)) ? 2 :
   (ret == (0 - 22) || ret == (0 - 36)) ? 3 : (0 - 1);
 
+/// Loop step helper accumulating agg state.
 effect(mem) fn gsd_agg_step(acc:int, i:int, codes_buf:int) -> int =
   let c = gsd_ub(codes_buf, i) in
   let passed = (acc >> 16) & 65535 in
@@ -311,10 +337,12 @@ effect(mem) fn gsd_agg_step(acc:int, i:int, codes_buf:int) -> int =
   c == 0 ? ((failed << 32) | ((passed + 1) << 16) | (total + 1)) :
            (((failed + 1) << 32) | (passed << 16) | (total + 1));
 
+/// Perform batch impact aggregate (effect: mem).
 effect(mem) fn gsd_batch_impact_aggregate(codes_buf:int, count:int) -> int =
   (count < 0 || count > 256) ? (0 - 1) :
   iterate(gsd_agg_step, count, 0, codes_buf);
 
+/// Perform fill test path (effect: mem).
 effect(mem) fn gsd_fill_test_path(p:int) -> int =
   let p0 = gsd_wb(p, 0, 47) in
   let p1 = gsd_wb(p0, 1, 116) in
@@ -330,6 +358,7 @@ effect(mem) fn gsd_fill_test_path(p:int) -> int =
   let p11 = gsd_wb(p10, 11, 99) in
   gsd_wb(p11, 12, 107);
 
+/// Perform sock client main (effect: mem).
 effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sun_buf = mem + (argc_dummy & 0) in
@@ -369,20 +398,26 @@ effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
 // (accept -> read -> dispatch/ack -> write -> client verify -> close) with microsecond RTT
 // measurement (<5ms budget) & fail-closed frame/disconnect negative checks (DET=2/2, zero_libc=1).
 
+/// Perform gl ub (effect: mmap).
 effect(mmap) fn gl_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Perform gl wb (effect: mmap).
 effect(mmap) fn gl_wb(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// Perform gl rd32 le (effect: mmap).
 effect(mmap) fn gl_rd32_le(p:int, off:int) -> int =
   std_bin_get_u32_le(p, off);
 
+/// Perform gl rd64 le (effect: mmap).
 effect(mmap) fn gl_rd64_le(p:int, off:int) -> int =
   std_bin_get_u64_le(p, off);
 
+/// Perform gl put u64 le (effect: mmap).
 effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
   let z0 = std_bin_put_u64_le(buf, off, v) in buf + (z0 & 0);
 
 // 127.0.0.1:0 (ephemeral port via getsockname)
+/// Perform gl init sa (effect: mmap).
 effect(mmap) fn gl_init_sa(sa:int) -> int =
   let _z = std_bin_zero_u64(sa, 16) in
   let z0 = sa + (_z & 0) in
@@ -391,6 +426,7 @@ effect(mmap) fn gl_init_sa(sa:int) -> int =
   gl_wb(a0, 7, 1);
 
 // Encode 8-byte GSD1 frame + 13-byte "/tmp/gsd.sock" payload (21 bytes total)
+/// Perform gl build req (effect: mmap).
 effect(mmap) fn gl_build_req(buf:int) -> int =
   let b0 = gl_wb(buf, 0, 71) in
   let b1 = gl_wb(b0, 1, 83) in
@@ -415,12 +451,14 @@ effect(mmap) fn gl_build_req(buf:int) -> int =
   let b20 = gl_wb(b19, 20, 107) in
   (b20 >= 0) ? 21 : 21;
 
+/// Perform gl validate frame (effect: mmap).
 effect(mmap) fn gl_validate_frame(buf:int, n:int) -> int =
   n < 8 ? (0 - 1) :
   (gl_ub(buf, 0) != 71 || gl_ub(buf, 1) != 83 || gl_ub(buf, 2) != 68 || gl_ub(buf, 3) != 49) ? (0 - 1) :
   let plen = std_bin_get_u16_be(buf, 6) in
   (8 + plen > n) ? (0 - 1) : plen;
 
+/// Iterative step helper for gl emit digits.
 effect(mmap) fn gl_emit_digits_step(st:int, i:int, buf:int) -> int =
   let v = gl_rd64_le(st, 0) in
   let pos = gl_rd64_le(st, 8) in
@@ -431,6 +469,7 @@ effect(mmap) fn gl_emit_digits_step(st:int, i:int, buf:int) -> int =
   let p0 = gl_put_u64_le(q, 8, pos + 1) in
   (wb + p0) >= 0 ? st : st;
 
+/// Perform gl emit rtt line (effect: mmap, write).
 effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
   let pfx = mem + 3072 in
   let dbuf = mem + 3200 in

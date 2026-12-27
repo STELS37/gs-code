@@ -33,21 +33,36 @@ fn w23_parity_3775_runner_pure_e3a824_wr32le(b:int, off:int, v:int) -> int =
 fn w23_parity_3775_runner_pure_e3a824_wr64le(b:int, off:int, v:int) -> int =
   let b1 = w23_parity_3775_runner_pure_e3a824_wr32le(b, off, v & 4294967295) in w23_parity_3775_runner_pure_e3a824_wr32le(b1, off + 4, (v >> 32) & 4294967295);
 
+/// Perform w27 p3775 fx mmap (effect: mmap).
 effect(mmap) fn w27_p3775_fx_mmap(n:int) -> int = sys_mmap_rw(n);
+/// Perform w27 p3775 fx read (effect: read).
 effect(read) fn w27_p3775_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Perform w27 p3775 fx write (effect: write).
 effect(write) fn w27_p3775_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Perform w27 p3775 fx close (effect: close).
 effect(close) fn w27_p3775_fx_close(fd:int) -> int = sys_close(fd);
+/// Perform w27 p3775 fx dup2 (effect: dup2).
 effect(dup2) fn w27_p3775_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Perform w27 p3775 fx fork (effect: fork).
 effect(fork) fn w27_p3775_fx_fork() -> int = sys_fork();
+/// Perform w27 p3775 fx execve (effect: execve).
 effect(execve) fn w27_p3775_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Perform w27 p3775 fx exit (effect: exit_group).
 effect(exit_group) fn w27_p3775_fx_exit(c:int) -> int = sys_exit(c);
+/// Perform w27 p3775 fx wait4 (effect: wait4).
 effect(wait4) fn w27_p3775_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
+/// Perform fx openat (effect: openat).
 effect(openat) fn fx_openat(dfd:int, p:int, fl:int, mode:int) -> int = sys_openat(dfd, p, fl, mode);
+/// Perform fx unlinkat (effect: unlinkat).
 effect(unlinkat) fn fx_unlinkat(dfd:int, p:int, fl:int) -> int = sys_unlinkat(dfd, p, fl);
+/// Perform w27 p3775 fx pipe2 (effect: pipe2).
 effect(pipe2) fn w27_p3775_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+/// Perform fx getpid (effect: getpid).
 effect(getpid) fn fx_getpid() -> int = sys_getpid();
+/// Perform fx clock gettime (effect: clock_gettime).
 effect(clock_gettime) fn fx_clock_gettime(cid:int, tp:int) -> int = sys_clock_gettime(cid, tp);
 
+/// Perform s dot (effect: mmap).
 effect(mmap) fn s_dot(d:int) -> int =
   let w0 = w27_p3775_wr_b(d, 0, 46) in
   w27_p3775_wr_b(d, 1, 0) + ((w0) & 0);

@@ -851,6 +851,7 @@ fn cw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
 
 /// FNV-1a one-byte step over ctx={ptr:u64, off:u32} for iterate().
 effect(mmap)
+/// Loop step helper accumulating fnv ctx state.
 fn cw_fnv_ctx_step(acc:int, i:int, ctx:int) -> int =
   let p = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 8) in
@@ -892,6 +893,7 @@ fn cw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int
 
 /// [cpk1 wire] Check whether a lease ID is already present in the idempotency table.
 effect(mmap)
+/// Loop step helper accumulating idem seen state.
 fn cw_idem_seen_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let tbl = k_get_u64_le(ctx, 0) in
@@ -900,11 +902,13 @@ fn cw_idem_seen_step(acc:int, i:int, ctx:int) -> int =
 
 /// [cpk1 wire] Record a lease ID in the idempotency table slot.
 effect(mmap)
+/// Compute idem mark from the given arguments.
 fn cw_idem_mark(tbl:int, slot:int, lid:int) -> int =
   k_put_u32_le(tbl, slot * 4, lid);
 
 /// [cpk1 wire] Append a 48-byte signed WAL frame with Merkle root and FNV-1a CRC.
 effect(mmap)
+/// Compute wal append out from the given arguments.
 fn cw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, lid:int, outp:int, fctx:int) -> int =
   let wid = k_get_u32_le(outp, 4) in
   let gen = k_get_u32_le(outp, 8) in
@@ -927,6 +931,7 @@ fn cw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:
 
 /// [cpk1 wire] Pack a 24-byte compute-pool RPC request header.
 effect(mmap)
+/// Compute pack req from the given arguments.
 fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, prev_r:int) -> int =
   let _0 = k_put_u32_le(cbuf, 0, cmd) in
   let _1 = k_put_u32_le(cbuf, 4, task_h) in
@@ -938,6 +943,7 @@ fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pre
 
 /// [cpk1 wire] Write an entire buffer to fd using a context struct and k_ctx_write_step.
 effect(mmap, write)
+/// Compute ctx write all from the given arguments.
 fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
@@ -949,6 +955,7 @@ fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
 
 /// [cpk1 wire] Read exactly len bytes from fd using a context struct and cw_read_exact_step.
 effect(mmap, read)
+/// Compute ctx read exact from the given arguments.
 fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
@@ -960,6 +967,7 @@ fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
 
 /// [compute pool cpk1 wire] Copy len bytes from src to dst via ctx (+0=dst, +8=src, +16=len).
 effect(mmap)
+/// Loop step helper accumulating copy state.
 fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
   let len = k_get_u32_le(ctx, 16) in
   i >= len ? acc :
@@ -970,6 +978,7 @@ fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
 
 /// [compute pool cpk1 wire] Compute FNV-1a u32 hash over [ptr+off, ptr+off+len) using ctx.
 effect(mmap)
+/// Compute digest state for fnv range.
 fn cw_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
@@ -978,6 +987,7 @@ fn cw_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
 
 /// [compute pool cpk1 wire] Return non-zero if lid is present in 8-slot idempotency table.
 effect(mmap)
+/// Compute idem seen from the given arguments.
 fn cw_idem_seen(tbl:int, lid:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, tbl) in
   let _1 = k_put_u32_le(ctx, 8, lid) in

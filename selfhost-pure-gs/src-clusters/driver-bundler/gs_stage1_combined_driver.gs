@@ -399,6 +399,7 @@ effect(mmap) fn s1cd18_o_ch(m:int) -> int = m + 524288;        // 40 * 32 * 768 
 effect(mmap) fn s1cd18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buffer
 /// Internal helper for fbuf cap.
 fn s1cd18_fbuf_cap() -> int = 4194304;
+/// Perform s1cd o bbuf (effect: mmap).
 effect(mmap) fn s1cd_o_bbuf(m:int) -> int = m + 8388608;
 /// Return the Stage 1 combined driver byte buffer capacity (4 MiB).
 fn s1cd_bbuf_cap() -> int = 4194304;
@@ -428,6 +429,7 @@ effect(mmap) fn s1cd18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = 
 /// Memory buffer helper: copy.
 effect(mmap) fn s1cd_mc_u64_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+/// Perform s1cd18 mem copy (effect: mmap).
 effect(mmap) fn s1cd18_mem_copy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
   let q = n >> 3 in
@@ -628,6 +630,7 @@ fn s1cd_w_has_nl(w:int) -> int =
   let x = w ^ 723401728380766730 in
   let hm = 72340172838076673 << 7 in
   (((x - 72340172838076673) & (x ^ -1)) & hm) != 0 ? 1 : 0;
+/// Perform s1cd nl in8 (effect: mmap).
 effect(mmap) fn s1cd_nl_in8(buf:int, pos:int, n:int) -> int =
   pos >= n ? n : buf_byte(buf, pos) == 10 ? pos :
   pos + 1 >= n ? n : buf_byte(buf, pos + 1) == 10 ? pos + 1 :
@@ -637,13 +640,16 @@ effect(mmap) fn s1cd_nl_in8(buf:int, pos:int, n:int) -> int =
   pos + 5 >= n ? n : buf_byte(buf, pos + 5) == 10 ? pos + 5 :
   pos + 6 >= n ? n : buf_byte(buf, pos + 6) == 10 ? pos + 6 :
   pos + 7 >= n ? n : buf_byte(buf, pos + 7) == 10 ? pos + 7 : n;
+/// Iterative step helper for s1cd nl swar.
 effect(mmap) fn s1cd_nl_swar_step(st:int, _i:int, buf:int, n:int) -> int =
   st < 0 || st >= n ? st :
   st + 8 <= n ?
     (s1cd_w_has_nl(buf_u64(buf, st)) == 1 ? (0 - 1 - s1cd_nl_in8(buf, st, n)) : st + 8) :
     (0 - 1 - s1cd_nl_in8(buf, st, n));
+/// Perform s1cd nl c64 (effect: mmap).
 effect(mmap) fn s1cd_nl_c64(st:int, _i:int, buf:int, n:int) -> int =
   st < 0 || st >= n ? st : iterate(s1cd_nl_swar_step, 8, st, buf, n);
+/// Perform s1cd find nl (effect: mmap).
 effect(mmap) fn s1cd_find_nl(buf:int, pos:int, n:int) -> int =
   let r0 = s1cd_nl_c64(pos, 0, buf, n) in
   r0 < 0 ? (0 - 1 - r0) :
@@ -952,6 +958,7 @@ effect(mmap) fn s1cd_hb_swar_step(acc:int, i:int, p:int, n:int, pat:int, target:
      let hm = 72340172838076673 << 7 in
      (((x - 72340172838076673) & (x ^ -1)) & hm) != 0 ? 1 : 0) :
     iterate(b_has_byte_step, n - off, 0, p + off, n - off, target);
+/// Perform b has byte (effect: mmap).
 effect(mmap) fn b_has_byte(p:int, n:int, target:int) -> int =
   n <= 0 ? 0 :
   let t = target & 255 in
@@ -996,6 +1003,7 @@ effect(mmap, write) fn s1cd_bbuf_flush(m:int, out_fd:int) -> int =
   let w = s1cd18_write_all(out_fd, s1cd_o_bbuf(m), p) in
   let _z = s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, 0) in
   w < p ? -1 : 0;
+/// Perform s1cd bbuf put (effect: mmap, write).
 effect(mmap, write) fn s1cd_bbuf_put(m:int, out_fd:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
   let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
@@ -1012,6 +1020,7 @@ effect(mmap, write) fn s1cd_bbuf_put(m:int, out_fd:int, src:int, n:int) -> int =
      (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, n) & 0) + (_c & 0)) :
     (let _c = s1cd18_mem_copy(s1cd_o_bbuf(m) + p, src, n) in
      (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, p + n) & 0) + (_c & 0)));
+/// Perform s1cd bbuf put1 (effect: mmap, write).
 effect(mmap, write) fn s1cd_bbuf_put1(m:int, out_fd:int, b:int) -> int =
   let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
   let fl = p + 1 > s1cd_bbuf_cap() ? s1cd_bbuf_flush(m, out_fd) : 0 in
@@ -1019,6 +1028,7 @@ effect(mmap, write) fn s1cd_bbuf_put1(m:int, out_fd:int, b:int) -> int =
   let np = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
   let _s = buf_set_byte(s1cd_o_bbuf(m) + np, 0, b) in
   (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, np + 1) & 0) + (_s & 0);
+/// Perform s1cd bbuf put cmt (effect: mmap, write).
 effect(mmap, write) fn s1cd_bbuf_put_cmt(m:int, out_fd:int) -> int =
   let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
   let fl = p + 3 > s1cd_bbuf_cap() ? s1cd_bbuf_flush(m, out_fd) : 0 in
@@ -1027,6 +1037,7 @@ effect(mmap, write) fn s1cd_bbuf_put_cmt(m:int, out_fd:int) -> int =
   let d = s1cd_o_bbuf(m) + np in
   let _s = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 47) + buf_set_byte(d, 2, 32) in
   (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, np + 3) & 0) + (_s & 0);
+/// Iterative step helper for s1cd emit bundle line.
 effect(mmap, write) fn s1cd_emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   pos >= flen ? flen :
   let fb = s1cd18_o_fbuf(m) in
