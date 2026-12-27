@@ -356,6 +356,9 @@ effect(mmap, net_tcp, read, write, close) fn ge_srv_accept_on(mem:int, ep:int, l
     (io + sl + pe + ea) & 0
   );
 
+/// Exact-length write guard helper.
+effect() fn ge_write_exact_ok(w:int, want:int) -> int = (want >= 0 && w == want) ? 1 : 0;
+
 /// Loop server engine helper: srv handle fd.
 effect(mmap, net_tcp, read, write, close) fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let sreq = mem + 16384 in let sresp = mem + 20480 in let ev = mem + 4224 in let hn = sys_read(fd, sreq, 8) in
@@ -365,7 +368,10 @@ effect(mmap, net_tcp, read, write, close) fn ge_srv_handle_fd(mem:int, ep:int, f
   ) : (
     let plen = (hn == 8 && ge_magic_ok(sreq) == 1) ? ge_get_u16_be(sreq, 6) : 0 in let pok = (hn == 8 && plen > 0 && plen <= 4088) ? sys_read(fd, sreq + 8, plen) : 0 in let rlen = ge_dispatch(mem, sreq, sresp) in
     let wn = sys_write(fd, sresp, rlen) in
-    ((pok + wn) & 0)
+    ge_write_exact_ok(wn, rlen) == 1 ? (pok & 0) : (
+      let ed = sys_epoll_ctl(ep, 2, fd, ev) in let cl = sys_close(fd) in let ic = ge_st_inc(mem, 1600) in
+      ((pok + ed + cl + ic) & 0)
+    )
   );
 
 /// Loop server engine helper: partition ev step.
@@ -2028,26 +2034,26 @@ effect(mmap) fn gsa_copy_req_step(acc:int, i:int, ctx:int) -> int =
 /// Swarm-loop IPC/auth helper: handle unix.
 effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req:int, n:int) -> int =
   let am = gsa_get_amem(mem) in
-  am == 0 ? (let _w = sys_write(afd, "ERR atlas_init\n", 15) in _w & 0) : (
+  am == 0 ? (let _w = sys_write(afd, "ERR atlas_init\n", 15) in ge_write_exact_ok(_w, 15)) : (
     let rx = am + 2048 in let tx = am + 4096 in let _c0 = ge_put_u64_le(mem, 121608, rx) in let _c1 = ge_put_u64_le(mem, 121616, req) in
     let _cp = iterate(gsa_copy_req_step, n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in let b6 = buf_byte(rx, 6) & 255 in let b7 = buf_byte(rx, 7) & 255 in
     (b6 == 82 && b7 == 69) ? (
       let ok = gsa_reload_atlas_atomic(am + (_cp & 0)) in let l = ok == 1 ? gsa_format_atlas_stats(am, tx) : gsa_format_reload_err(tx) in
-      let w = sys_write(afd, tx, l) in w & 0
+      let w = sys_write(afd, tx, l) in ge_write_exact_ok(w, l)
     ) :
     (b6 == 83 && n >= 11) ? (
       let l = gsa_format_atlas_stats(am + (_cp & 0), tx) in
-      let w = sys_write(afd, tx, l) in w & 0
+      let w = sys_write(afd, tx, l) in ge_write_exact_ok(w, l)
     ) :
     (b6 == 81 && b7 == 85 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
       let _ready0 = (gsa_get_u64(am + (_cp & 0), 584) > 0 && gsa_get_u64(am + (_cp & 0), 600) > 0) ? 1 : gsa_reload_atlas_atomic(am + (_cp & 0)) in
       let _ready = (gsa_get_u64(am + (_ready0 & 0), 584) > 0 && gsa_get_u64(am, 600) > 0) ? 1 : 0 in
-      _ready == 0 ? (let w = sys_write(afd, "ERR atlas_not_loaded\n", 21) in w & 0) : (
+      _ready == 0 ? (let w = sys_write(afd, "ERR atlas_not_loaded\n", 21) in ge_write_exact_ok(w, 21)) : (
         let raw_ql = n - 12 in let maxq = raw_ql > 128 ? 128 : raw_ql in let qlen = iterate(gsa_trim_qlen12_step, maxq, 0, am + (_ready & 0)) in let l = qlen > 0 ? gsa_atlas_query(am, 12, qlen) : gsa_format_err(tx) in
-        let w = l > 0 ? sys_write(afd, tx, l) : sys_write(afd, "ERR not_found\n", 14) in w & 0
+        let wlen = l > 0 ? l : 14 in let w = l > 0 ? sys_write(afd, tx, l) : sys_write(afd, "ERR not_found\n", 14) in ge_write_exact_ok(w, wlen)
       )
     ) :
-    (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in w & 0)
+    (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in ge_write_exact_ok(w, l))
   );
 
 /// Loop server engine helper: validate partial unix header prefix (mesh GKHH..JKHH or CAS GSCASQ1/L1/L2).
@@ -2397,7 +2403,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_un
    ((u_n <= 0) ? (let _ca = sys_close(afd) in 1 + (_ca & 0)) :
     (let b0 = buf_byte(req_u, 0) & 255 in
      (b0 < 71 || b0 > 74) ?
-       (let _ew = sys_write(afd, "ERR bad_cmd\n", 12) in let _ca = sys_close(afd) in 1 + ((_ew + _ca) & 0)) :
+       (let _ew = sys_write(afd, "ERR bad_cmd\n", 12) in let _ok = ge_write_exact_ok(_ew, 12) in let _ca = sys_close(afd) in _ok + (_ca & 0)) :
        0))))));
 
 /// Synchronizes dynamic fence/lease guard slots (mem+1728..1752) monotonically from leader epoch/term state.

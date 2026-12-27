@@ -290,14 +290,17 @@ effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
   fd < 0 ? 0 :
   let w0 = sys_write(fd, hdr, 24) in
   let nbytes = rc * 24 in
-  let w1 = sys_write(fd, mem + 40960, nbytes) in
-  let fs = sys_fsync(fd + ((w0 + w1) & 0)) in
+  let w1 = w0 == 24 ? sys_write(fd, mem + 40960, nbytes) : (0 - 1) in
+  let wok = (w0 == 24 && w1 == nbytes) ? 1 : 0 in
+  let fs = wok == 1 ? sys_fsync(fd) : 0 in
   let cl = sys_close(fd + (fs & 0)) in
-  let sp0 = gsd_c_put_u64_le(mem, 49456, prev_h) in
-  let se = gsd_c_put_u64_le(mem, 49416, ep) in
-  let sh = gsd_c_put_u64_le(mem, 49448, chain_th) in
-  let sp = gsd_c_put_u64_le(mem, 49424, 0) in
-  (w0 == 24 && w1 == nbytes ? 1 : 0) + ((wp + h0 + h1 + h2 + cl + sp0 + se + sh + sp) & 0);
+  wok == 1 ? (
+    let sp0 = gsd_c_put_u64_le(mem, 49456, prev_h) in
+    let se = gsd_c_put_u64_le(mem, 49416, ep) in
+    let sh = gsd_c_put_u64_le(mem, 49448, chain_th) in
+    let sp = gsd_c_put_u64_le(mem, 49424, 0) in
+    1 + ((wp + h0 + h1 + h2 + cl + sp0 + se + sh + sp) & 0)
+  ) : ((wp + h0 + h1 + h2 + cl) & 0);
 
 // 64 disjoint-shard commits via GSD1 op=5
 /// Executes one item inside a 64-entry RPC batch test.
