@@ -134,7 +134,7 @@ fn bslice_fill(dst:int, off:int, n:int, val:int) -> int =
   let b8 = val & 255 in
   let nw = n >> 3 in
   let rem = n & 7 in
-  let _w = (nw > 0 && nw <= total - off) ? iterate(bslice_fill_u64_s, nw, dp, b8 * 72340172838076673) : 0 in
+  let _w = nw > 0 ? iterate(bslice_fill_u64_s, nw, dp, b8 * 72340172838076673) : 0 in
   let base = nw << 3 in
   let _t = rem > 0 ? iterate(bslice_fill_s, rem, dp + base, b8) : 0 in
   (_w + _t) & 0;
@@ -163,7 +163,7 @@ fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   let sp = src + soff in
   let nw = n >> 3 in
   let rem = n & 7 in
-  let _w = (nw > 0 && nw <= total - off) ? iterate(bslice_copy_u64_s, nw, dp, sp) : 0 in
+  let _w = nw > 0 ? iterate(bslice_copy_u64_s, nw, dp, sp) : 0 in
   let base = nw << 3 in
   let _t = rem > 0 ? iterate(bslice_copy_s, rem, dp + base, sp + base) : 0 in
   (_w + _t) & 0;
@@ -307,7 +307,7 @@ fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   let nd = needle & 255 in
   let nw = n >> 3 in
   let rem = n & 7 in
-  let wr = (nw > 0 && nw <= total - off) ? iterate(bslice_find_u8_chunk64, (nw + 63) >> 6, 0, nw, ptr, nd * 72340172838076673) : 0 in
+  let wr = nw > 0 ? iterate(bslice_find_u8_chunk64, (nw + 63) >> 6, 0, nw, ptr, nd * 72340172838076673) : 0 in
   ((wr >> 32) & 1) != 0 ? (
     let wo = wr & 4294967295 in
     let br = iterate(bslice_find_u8_s, 8, 0, ptr, (wo & 4294967295) | (nd << 32)) in
