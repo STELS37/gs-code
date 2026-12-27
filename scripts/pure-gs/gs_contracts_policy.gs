@@ -25,8 +25,8 @@ fn w22_gs_contracts_policy_f8ff03_is_lhex(c:int) -> int =
 /// Perform step chk sha (effect: mmap, fs_rw).
 effect(mmap, fs_rw) fn step_chk_sha(b:int, i:int) -> int =
   let c = cli_argv_byte(2, i) in
-  i < 64 ? (w22_gs_contracts_policy_f8ff03_is_lhex(c) == 1 ? b : (let _u = bslice_put_u64_le_ret(b, 16, 1) in _u != 999999999 ? b : b))
-         : (c == 0 ? b : (let _u = bslice_put_u64_le_ret(b, 16, 1) in _u != 999999999 ? b : b));
+  i < 64 ? (w22_gs_contracts_policy_f8ff03_is_lhex(c) == 1 ? b : (let _u = buf_set_u64(b, 16, 1) in _u != 999999999 ? b : b))
+         : (c == 0 ? b : (let _u = buf_set_u64(b, 16, 1) in _u != 999999999 ? b : b));
 
 /// Validate contract path step.
 fn step_chk_path(b:int, i:int) -> int =
@@ -34,8 +34,8 @@ fn step_chk_path(b:int, i:int) -> int =
   done != 0 ? b : (
     let c = cli_argv_byte(3, i) in
     c == 0 ? (
-      let _u = (i == 0 ? bslice_put_u64_le_ret(b, 16, 1) : b) in
-      let _d = _u != 999999999 ? bslice_put_u64_le_ret(b, 8, 1) : 0 in
+      let _u = (i == 0 ? buf_set_u64(b, 16, 1) : b) in
+      let _d = _u != 999999999 ? buf_set_u64(b, 8, 1) : 0 in
       _d != 999999999 ? b : b
     ) : (
       let prev = i == 0 ? 47 : cli_argv_byte(3, i - 1) in
@@ -43,7 +43,7 @@ fn step_chk_path(b:int, i:int) -> int =
       let next2 = cli_argv_byte(3, i + 2) in
       let lead_slash = (i == 0 && c == 47) ? 1 : 0 in
       let dotdot = (c == 46 && next == 46 && prev == 47 && (next2 == 0 || next2 == 47)) ? 1 : 0 in
-      (lead_slash == 1 || dotdot == 1) ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b) : b
+      (lead_slash == 1 || dotdot == 1) ? (let _u = buf_set_u64(b, 16, 1) + buf_set_u64(b, 8, 1) in _u != 999999999 ? b : b) : b
     )
   );
 
@@ -54,12 +54,12 @@ fn counts_ok(checked:int, sha_fail:int, run_fail:int) -> int =
 effect(write, mmap)
 /// Validate single contract line.
 fn cmd_verify_line(b:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 16, 0) in
+  let z0 = buf_set_u64(b, 16, 0) in
   let z1 = z0 != 999999999 ? iterate(step_chk_sha, 65, b) : 0 in
   (z1 != 999999999 && buf_u64(b, 16) != 0) ? (
     let _w = fx_write(2, b + 4208, 19) in _w >= 0 ? 2 : 2
   ) : (
-    let z2 = bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 8, 0) in
+    let z2 = buf_set_u64(b, 16, 0) + buf_set_u64(b, 8, 0) in
     let z3 = z2 != 999999999 ? iterate(step_chk_path, 256, b) : 0 in
     (z3 != 999999999 && buf_u64(b, 16) != 0) ? (
       let _w = fx_write(2, b + 4240, 16) in _w >= 0 ? 2 : 2

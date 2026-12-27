@@ -122,14 +122,14 @@ fn step_eq_argv(b:int, i:int) -> int =
   done != 0 ? b : (
     let c1 = cli_argv_byte(buf_u64(b, 104), i) in
     let c2 = buf_byte(b, buf_u64(b, 112) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 128, 0) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
-      c1 == 0 ? (let _u = bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : b
+    c1 != c2 ? (let _u = buf_set_u64(b, 128, 0) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : (
+      c1 == 0 ? (let _u = buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : b
     )
   );
 
 /// Returns 1 if CLI argument arg_idx equals the NUL-terminated string at soff.
 fn match_flag_buf(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 104, arg_idx) + bslice_put_u64_le_ret(b, 112, soff) + bslice_put_u64_le_ret(b, 128, 1) + bslice_put_u64_le_ret(b, 96, 0) in
+  let z0 = buf_set_u64(b, 104, arg_idx) + buf_set_u64(b, 112, soff) + buf_set_u64(b, 128, 1) + buf_set_u64(b, 96, 0) in
   let z1 = z0 != 999999999 ? iterate(step_eq_argv, 32, b) : 0 in
   z1 != 999999999 ? buf_u64(b, 128) : 0;
 
@@ -164,26 +164,26 @@ fn step_parse_geo(b:int, i:int) -> int =
     let digs = buf_u64(b, 80) in
     let val = buf_u64(b, 64) in
     c == 0 ? (
-      (digs == 0 && part > 0) ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
-        (digs == 0 && part == 0) ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
-          let _u = bslice_put_u64_le_ret(b, part * 8, val) + bslice_put_u64_le_ret(b, 96, 1) in
+      (digs == 0 && part > 0) ? (let _u = buf_set_u64(b, 88, 1) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : (
+        (digs == 0 && part == 0) ? (let _u = buf_set_u64(b, 88, 1) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : (
+          let _u = buf_set_u64(b, part * 8, val) + buf_set_u64(b, 96, 1) in
           _u != 999999999 ? b : b
         )
       )
     ) : (
       c == 44 ? (
-        (digs == 0 || part >= 7) ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
-          let _u = bslice_put_u64_le_ret(b, part * 8, val) + bslice_put_u64_le_ret(b, 72, part + 1) + bslice_put_u64_le_ret(b, 64, 0) + bslice_put_u64_le_ret(b, 80, 0) in
+        (digs == 0 || part >= 7) ? (let _u = buf_set_u64(b, 88, 1) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : (
+          let _u = buf_set_u64(b, part * 8, val) + buf_set_u64(b, 72, part + 1) + buf_set_u64(b, 64, 0) + buf_set_u64(b, 80, 0) in
           _u != 999999999 ? b : b
         )
       ) : (
         (c >= 48 && c <= 57) ? (
           let d = c - 48 in
-          val > (999999999999 - d) / 10 ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
-            let _u = bslice_put_u64_le_ret(b, 64, val * 10 + d) + bslice_put_u64_le_ret(b, 80, digs + 1) in
+          val > (999999999999 - d) / 10 ? (let _u = buf_set_u64(b, 88, 1) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b) : (
+            let _u = buf_set_u64(b, 64, val * 10 + d) + buf_set_u64(b, 80, digs + 1) in
             _u != 999999999 ? b : b
           )
-        ) : (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b)
+        ) : (let _u = buf_set_u64(b, 88, 1) + buf_set_u64(b, 96, 1) in _u != 999999999 ? b : b)
       )
     )
   );
@@ -195,7 +195,7 @@ fn step_u64_fmt(b:int, i:int) -> int =
     let cnt = buf_u64(b, 120) in
     let q = v / 10 in
     let d = v - q * 10 in
-    let _s = buf_set_byte(b, 2048 + cnt, 48 + d) + bslice_put_u64_le_ret(b, 120, cnt + 1) + bslice_put_u64_le_ret(b, 64, q) in
+    let _s = buf_set_byte(b, 2048 + cnt, 48 + d) + buf_set_u64(b, 120, cnt + 1) + buf_set_u64(b, 64, q) in
     _s != 999999999 ? b : b
   );
 
@@ -211,7 +211,7 @@ effect(write)
 /// Formats unsigned integer v as decimal ASCII into buffer b and returns length.
 fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
   v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? fx_write(1, b + 2080, 1) : 0) : (
-    let z = bslice_put_u64_le_ret(b, 64, v) + bslice_put_u64_le_ret(b, 120, 0) in
+    let z = buf_set_u64(b, 64, v) + buf_set_u64(b, 120, 0) in
     let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
     let cnt = z1 != 999999999 ? buf_u64(b, 120) : 0 in
     let z2 = z1 != 999999999 ? iterate(step_u64_rev, cnt, b) : 0 in
@@ -221,9 +221,9 @@ fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
 effect(write)
 /// Validates and emits parsed --geo geometry parameters from CLI arguments.
 fn cmd_parse_geo(b:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 0, 32) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 24, 0)
-         + bslice_put_u64_le_ret(b, 32, 0) + bslice_put_u64_le_ret(b, 40, 0) + bslice_put_u64_le_ret(b, 48, 0) + bslice_put_u64_le_ret(b, 56, 0)
-         + bslice_put_u64_le_ret(b, 64, 0) + bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 0) + bslice_put_u64_le_ret(b, 88, 0) + bslice_put_u64_le_ret(b, 96, 0) in
+  let z0 = buf_set_u64(b, 0, 32) + buf_set_u64(b, 8, 0) + buf_set_u64(b, 16, 0) + buf_set_u64(b, 24, 0)
+         + buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, 0) + buf_set_u64(b, 56, 0)
+         + buf_set_u64(b, 64, 0) + buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, 0) + buf_set_u64(b, 96, 0) in
   let z1 = z0 != 999999999 ? iterate(step_parse_geo, 128, b) : 0 in
   let err = z1 != 999999999 ? buf_u64(b, 88) : 1 in
   err != 0 ? (let _w = fx_write(2, b + 4224, 16) in _w >= 0 ? 2 : 2) : (
