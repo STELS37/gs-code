@@ -6424,6 +6424,81 @@ effect(openat, read, close, write, mmap) fn lwa_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(o9) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+
+// --mx2-csr-sync-audit: read-only pure-GS zero-libc preflight for
+// globalsystem-mail-de3-mx2-csr-sync.service (de2-mx2-csr-renew.py).
+// Flags: --mx2-csr-sync-audit [--dry-run] [--selftest] [--script <path>]
+// Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+fn mxr_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 120 && ub(p, 4) == 50 && ub(p, 5) == 45 && ub(p, 6) == 99 && ub(p, 7) == 115 && ub(p, 8) == 114 && ub(p, 9) == 45 && ub(p, 10) == 115 && ub(p, 11) == 121 && ub(p, 12) == 110 && ub(p, 13) == 99 && ub(p, 14) == 45 && ub(p, 15) == 97 && ub(p, 16) == 117 && ub(p, 17) == 100 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 0) ? 1 : 0;
+
+effect(mmap) fn mxr_put_default_script(dst:int) -> int =
+  let _u0 = buf_set_u64(dst, 0, 8028905689209401135) in
+  let _u1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let _u2 = buf_set_u64(dst, 16, 8083236106061819245) in
+  let _u3 = buf_set_u64(dst, 24, 3417513515029913964) in
+  let _u4 = buf_set_u64(dst, 32, 3418921936924866669) in
+  let _u5 = buf_set_u64(dst, 40, 3419479399071905123) in
+  let _u6 = buf_set_u64(dst, 48, 3256797890847335780) in
+  let _u7 = buf_set_u64(dst, 56, 7308890786332046179) in
+  let _u8 = buf_set_u64(dst, 64, 2037395063) in
+  68 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8) & 0);
+
+effect(write, mmap) fn mxr_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 120) +
+           buf_set_byte(b1, 4, 50) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 99) + buf_set_byte(b1, 7, 115) +
+           buf_set_byte(b1, 8, 114) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 115) + buf_set_byte(b1, 11, 121) +
+           buf_set_byte(b1, 12, 110) + buf_set_byte(b1, 13, 99) + buf_set_byte(b1, 14, 45) + buf_set_byte(b1, 15, 97) +
+           buf_set_byte(b1, 16, 117) + buf_set_byte(b1, 17, 100) + buf_set_byte(b1, 18, 105) + buf_set_byte(b1, 19, 116) +
+           buf_set_byte(b1, 20, 0) in
+  let t1 = mxr_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 99) +
+           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 105) + buf_set_byte(b1, 6, 112) + buf_set_byte(b1, 7, 116) +
+           buf_set_byte(b1, 8, 0) in
+  let t2 = lwa_is_script_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) + buf_set_byte(b1, 3, 114) +
+           buf_set_byte(b1, 4, 121) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 117) +
+           buf_set_byte(b1, 8, 110) + buf_set_byte(b1, 9, 0) in
+  let t3 = sogc_is_dry_run(b1) in
+  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 111) +
+           buf_set_byte(b1, 4, 103) + buf_set_byte(b1, 5, 117) + buf_set_byte(b1, 6, 115) + buf_set_byte(b1, 7, 0) in
+  let t4 = mxr_is_mode_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "MX2_CSR_AUDIT_SELFTEST=PASS 4/4\n", 32) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "MX2_CSR_AUDIT_SELFTEST=FAIL\n", 28) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn mxr_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = mxr_put_default_script(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(lwa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (mxr_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = sbytes > 0 ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 77, 88, 50, 95) in
+  let o1 = w24_rob_ob_put4(o0, 67, 83, 82, 95) in
+  let o2 = w24_rob_ob_put4(o1, 65, 85, 68, 73) in
+  let o3 = w24_rob_ob_put4(o2, 84, 32, 115, 99) in
+  let o4 = w24_rob_ob_put4(o3, 114, 105, 112, 116) in
+  let o5 = w24_rob_ob_put4(o4, 95, 111, 107, 61) in
+  let o6 = w24_rob_ob_put(o5, 48 + sok) in
+  let o7 = w24_rob_ob_put4(o6, 32, 98, 121, 116) in
+  let o8 = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o7, 101), 115), 61) in
+  let o9 = w24_rob_ob_put(w24_rob_ob_put_int(o8, sbytes), 10) in
+  let fl = w24_rob_ob_flush(o9) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -6500,6 +6575,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   lwa_is_mode_arg(a1) == 1 ? (
     let rc = lwa_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  mxr_is_mode_arg(a1) == 1 ? (
+    let rc = mxr_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
