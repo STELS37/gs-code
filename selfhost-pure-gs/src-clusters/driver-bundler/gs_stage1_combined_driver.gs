@@ -718,7 +718,7 @@ effect(mmap, openat, read, close, fstat) fn s1cd_load_std_manifest(m:int) -> int
 
 /// Search helper: std step.
 effect(mmap) fn s1cd_find_std_step(found:int, i:int, m:int, mod_id:int) -> int =
-  found >= 0 ? found : (s1cd18_cstr_eq(s1cd_o_std(m) + i * 512, mod_id) == 1 ? i : -1);
+  found >= 0 ? found : (s1cd18_cstr_eq(s1cd_o_std(m) + i * 512, mod_id) == 1 || s1cd18_cstr_eq(s1cd_o_std(m) + i * 512 + 64, mod_id) == 1 ? i : -1);
 /// Search helper: std entry.
 effect(mmap) fn s1cd_find_std_entry(m:int, mod_id:int) -> int =
   let cnt = s1cd18_rd_u64_le(s1cd_o_hdr(m), 0) in
