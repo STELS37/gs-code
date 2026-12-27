@@ -24,17 +24,11 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 
-
-
 /// W23 gs test modular inc s2s4 2e5f98 find sub (hay, hlen, ndl, nlen, st) -> int.
 
 /// Mis read all fd (fd, dst, cap, st) -> int.
 
 /// Mis fail msg (msg, rc) -> int.
-
-/// Mis has tok (ctx, tok, tlen) -> int.
-fn mis_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 /// Mis init w 0 (p) -> int.
 fn mis_init_w_0(p:int) -> int = (buf_set_u64(p, 0, 8314034342958031407) & 0) + (buf_set_u64(p, 8, 6071221735266254952) & 0) + (buf_set_u64(p, 16, 7795575320214453576) & 0) + (buf_set_u64(p, 24, 7593758569219056495) & 0) + (buf_set_u64(p, 32, 7795575320214452846) & 0) + (buf_set_u64(p, 40, 7955998172547998575) & 0) + (buf_set_u64(p, 48, 7094066006648500026) & 0) + (buf_set_u64(p, 56, 3418922014268354153) & 0);
@@ -388,7 +382,7 @@ fn main(argc_dummy:int) -> int =
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) in
   let ue = buf_set_u64(envp, 0, pool + 13) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
-  let ok = mis_has_tok(ctx, pool + 9890, 24) in
+  let ok = bslice_ctx_has_tok(ctx, pool + 9890, 24) in
   let nout = buf_u64(ctx, 96) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 9915 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in

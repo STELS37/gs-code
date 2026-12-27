@@ -1,11 +1,5 @@
 import "std/slice.gs"
 
-
-
-
-
-
-
 /// W22 gs test cap io runtime 061ca0 find sub (hay, hlen, ndl, nlen, st) -> int.
 
 effect(fs_rw, mmap)
@@ -16,10 +10,6 @@ effect(proc, fs_ro, mmap)
 /// Cior run ctx (ctx) -> int.
 effect(fs_rw, mmap)
 /// Cior fail msg (msg, rc) -> int.
-
-/// Cior has tok (ctx, tok, tlen) -> int.
-fn cior_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 /// Cior set b (p, off, v) -> int.
@@ -217,7 +207,7 @@ fn main(argc_dummy:int) -> int =
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) in
   let ue = buf_set_u64(envp, 0, pool + 13) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
-  let ok = cior_has_tok(ctx, pool + 2429, 11) in
+  let ok = bslice_ctx_has_tok(ctx, pool + 2429, 11) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 2541 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 2441 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);

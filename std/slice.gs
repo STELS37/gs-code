@@ -930,6 +930,10 @@ fn bslice_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
+/// [slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
+fn bslice_ctx_has_tok(ctx:int, tok:int, tlen:int) -> int =
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
+
 /// Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
 fn bslice_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in

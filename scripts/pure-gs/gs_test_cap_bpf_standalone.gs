@@ -23,10 +23,6 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 
-
-
-
-
 /// W21 a49a0a mem eq (a, b, n, tmp) -> int.
 fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = bslice_put_u64_le(tmp, 0, a) + bslice_put_u64_le(tmp, 8, b) in
@@ -38,14 +34,10 @@ fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 
 /// W21 a49a0a rev digits step (acc, i, st) -> int.
 
-
 /// W21 a49a0a read all fd (fd, dst, cap, st) -> int.
 
 /// W21 a49a0a fail msg (msg, rc) -> int.
 
-/// W21 a49a0a has tok (ctx, tok, tlen) -> int.
-fn w21_a49a0a_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 /// W21 a49a0a set b (p, off, v) -> int.
 fn w21_a49a0a_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// W21 a49a0a init c 0 (p) -> int.

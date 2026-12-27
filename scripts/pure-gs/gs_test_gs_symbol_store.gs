@@ -1,12 +1,5 @@
 import "std/slice.gs"
 
-
-
-
-
-
-
-
 /// Ssst mem eq (a, b, n, tmp) -> int.
 fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = buf_set_u64(tmp, 0, a) + buf_set_u64(tmp, 8, b) in
@@ -18,15 +11,10 @@ fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 
 /// Ssst rev digits step (acc, i, st) -> int.
 
-
-
 /// Ssst read all fd (fd, dst, cap, st) -> int.
 
 /// Ssst fail msg (msg, rc) -> int.
 
-/// Ssst has tok (ctx, tok, tlen) -> int.
-fn ssst_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 /// Ssst set b (p, off, v) -> int.
 fn ssst_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Ssst init c 0 (p) -> int.
@@ -298,7 +286,7 @@ fn main(argc_dummy:int) -> int =
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) in
   let ue = buf_set_u64(envp, 0, pool + 11) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh(ctx + (uc + ue) * 0, pool + 77) in
-  let ok = ssst_has_tok(ctx, pool + 3554, 11) in
+  let ok = bslice_ctx_has_tok(ctx, pool + 3554, 11) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 3714 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 3566 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);

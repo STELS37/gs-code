@@ -1,11 +1,5 @@
 import "std/slice.gs"
 
-
-
-
-
-
-
 /// Returns offset of first occurrence of needle in haystack, or -1 if absent.
 
 effect(fs_rw, mmap)
@@ -16,10 +10,6 @@ effect(proc, fs_ro, mmap)
 /// Executes the configured shell command via vfork/execve and captures output and status.
 effect(fs_rw, mmap)
 /// Prints failure message msg and returns non-zero exit code rc.
-
-/// Returns 1 if captured output in ctx contains token tok of length tlen.
-fn w21_4ae60d_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 /// Stores byte value v at offset off inside static test pool buffer p.
@@ -175,7 +165,7 @@ fn main(argc_dummy:int) -> int =
   let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) in
   let ue = buf_set_u64(envp, 0, pool + 13) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
-  let ok = w21_4ae60d_has_tok(ctx, pool + 1857, 12) in
+  let ok = bslice_ctx_has_tok(ctx, pool + 1857, 12) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 1870 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);
