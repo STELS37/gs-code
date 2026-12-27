@@ -798,6 +798,11 @@ effect(mmap, clock_gettime) fn gsd_now_ns(mem:int, off:int) -> int =
   let tp = mem + off in let _r = sys_clock_gettime(1, tp) in
   (gsd_get_u64(tp, 0) * 1000000000) + gsd_get_u64(tp, 8) + (_r & 0);
 
+/// Return CLOCK_REALTIME timestamp in nanoseconds (reboot-safe lease clock).
+effect(mmap, clock_gettime) fn gsd_wall_ns(mem:int, off:int) -> int =
+  let tp = mem + off in let _r = sys_clock_gettime(0, tp) in
+  (gsd_get_u64(tp, 0) * 1000000000) + gsd_get_u64(tp, 8) + (_r & 0);
+
 /// Resident daemon helper implementing histogram rec.
 effect(mmap, clock_gettime) fn gsd_hist_rec(mem:int, base:int, t0:int) -> int =
   let t1 = gsd_now_ns(mem, 34603088) in let dur_us = t1 > t0 ? ((t1 - t0) / 1000) : 0 in let bkt = dur_us < 100 ? 0 : (dur_us < 500 ? 8 : (dur_us < 2000 ? 16 : 24)) in
@@ -3701,7 +3706,7 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
 
 // --- Minimal Fenced Lease Triad (Atlas as Universal Swarm Controller) ---
 // Arena: mem[2016]=count, mem[2024]=global_epoch, mem[75497472..75513855]=64x256B slots.
-// Slot layout: [0]=epoch [8]=state(0..8) [16]=expires_s [24]=last_accepted [32]=tlen [40]=plen [48]=hlen [64..127]=task [128..223]=path [224..255]=holder.
+// Slot layout: [0]=epoch [8]=state(0..8) [16]=expires_ns [24]=last_accepted [32]=tlen [40]=plen [48]=hlen [64..127]=task [128..223]=path [224..255]=holder.
 // Lifecycle states: 0=claimed 1=received 2=running 3=submitted 4=verified 5=accepted 6=materialized 7=activated 8=actually_used.
 // TTL clamped to [1, 3600]s matching tools/gs-symbol-store/gs_symstore_occ.gs (no permanent owners).
 
@@ -3857,7 +3862,7 @@ effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tle
             let ue = gsd_put_u64(mem, 2024, ep) in
             let uz = gsd_lt_zero_slot(mem + (ue & 0), slot) in
             let base = mem + 75497472 + slot * 256 + (uz & 0) in
-            let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 24, 0) in
+            let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + (ttl_s * 1000000000)) + gsd_put_u64(base, 24, 0) in
             let u1 = gsd_put_u64(base, 32, tlen) + gsd_put_u64(base, 40, plen) + gsd_put_u64(base, 48, hlen) in
             let c0 = gsd_lt_copy(mem, base + 64, tptr, tlen) in
             let c1 = gsd_lt_copy(mem, base + 128, pptr, plen) in
@@ -3882,7 +3887,7 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
         let ep = gsd_get_u64(mem, 2024) + 1 in
         let ue = gsd_put_u64(mem, 2024, ep) in
         let last_acc = gsd_get_u64(base, 24) in
-        let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, last_acc) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 48, hlen) in
+        let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, last_acc) + gsd_put_u64(base, 16, now_s + (ttl_s * 1000000000)) + gsd_put_u64(base, 48, hlen) in
         let c0 = gsd_lt_copy(mem + (ue & 0), base + 224, hptr, hlen) in
         ep + ((u0 + c0) & 0)
       )
@@ -4152,9 +4157,9 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_lt_save_leases(mem:int) -> int =
   gsd_get_u64(mem, 1832) == 0 ? 0 : (
     let gls = mem + 75513856 in
     let u0 = gsd_c_put_u32_le(gls, 0, 827542599) in
-    let u1 = gsd_c_put_u32_le(gls, 4, 1) in
+    let u1 = gsd_c_put_u32_le(gls, 4, 2) in
     let u2 = gsd_put_u64(gls, 8, gsd_get_u64(mem, 2024)) in
-    let u3 = gsd_put_u64(gls, 16, 0) in
+    let u3 = gsd_put_u64(gls, 16, 1) in
     let u4 = iterate(gsd_ckp_copy_to, 2048, gls + 24 + ((u0 + u1 + u2 + u3) & 0), mem + 75497472) in
     let mac = gsd_gls_mac_k(mem + (u4 & 0), mem + 35717120, gls) in
     let u5 = gsd_put_u64(gls, 16408, mac) in
@@ -4188,7 +4193,7 @@ effect(mmap, fs_ro, read, close) fn gsd_lt_load_leases(mem:int) -> int =
         let m_cur = gsd_gls_mac_k(mem, mem + 35717120, gls) in
         let m_prev = gsd_get_u64(mem, 1840) == 1 ? gsd_gls_mac_k(mem, mem + 35717920, gls) : 0 in
         let mac_ok = (mac == m_cur || (gsd_get_u64(mem, 1840) == 1 && mac == m_prev)) ? 1 : 0 in
-        (magic == 827542599 && ver == 1 && mac_ok == 1) ? (
+        (magic == 827542599 && ver == 2 && gsd_get_u64(gls, 16) == 1 && mac_ok == 1) ? (
           let u_ep = gsd_put_u64(mem, 2024, gsd_get_u64(gls, 8)) in
           let u_tb = iterate(gsd_ckp_copy_to, 2048, mem + 75497472 + (u_ep & 0), gls + 24) in
           1 + ((u_tb + cl) & 0)
@@ -4201,7 +4206,7 @@ effect(mmap, fs_ro, read, close) fn gsd_lt_load_leases(mem:int) -> int =
 effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_claim_ipc(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
   let lim = gsd_lt_trim_len(rx, n) in
-  let now_s = gsd_now_ns(mem, 34603072) / 1000000000 in
+  let now_s = gsd_wall_ns(mem, 34603072) in
   let he = gsd_lt_find_sp(mem, rx, 12, lim) in
   let hlen = he - 12 in
   let ts = he + 1 in
@@ -4221,7 +4226,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_claim_ipc(m
 effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_resume_ipc(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
   let lim = gsd_lt_trim_len(rx, n) in
-  let now_s = gsd_now_ns(mem, 34603072) / 1000000000 in
+  let now_s = gsd_wall_ns(mem, 34603072) in
   let he = gsd_lt_find_sp(mem, rx, 13, lim) in
   let hlen = he - 13 in
   let ts = he + 1 in
@@ -4270,13 +4275,13 @@ effect(mmap) fn gsd_st_lt_clear_step(acc:int, i:int, mem:int) -> int =
 /// Seed one lease-table slot as a completed tombstone (ep=i+1, st=8, exp=9999).
 effect(mmap) fn gsd_st_lt_fill_tomb_step(acc:int, i:int, mem:int) -> int =
   let base = mem + 75497472 + i * 256 in
-  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 8) + gsd_put_u64(base, 16, 9999) in
+  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 8) + gsd_put_u64(base, 16, 9999000000000) in
   acc + (u & 0);
 
 /// Seed one lease-table slot as an active unexpired lease (ep=i+1, st=5, exp=9999).
 effect(mmap) fn gsd_st_lt_fill_active_step(acc:int, i:int, mem:int) -> int =
   let base = mem + 75497472 + i * 256 in
-  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 5) + gsd_put_u64(base, 16, 9999) in
+  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 5) + gsd_put_u64(base, 16, 9999000000000) in
   acc + (u & 0);
 
 /// End-to-end selftest for fenced lease triad (claim -> accept -> expire -> resume -> reject stale -> parallel disjoint -> idempotent retry + TTL clamp).
@@ -4300,11 +4305,11 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let ut1 = buf_set_byte(t1, 0, 84) + buf_set_byte(t1, 1, 49) in
   let ut2 = buf_set_byte(t2, 0, 84) + buf_set_byte(t2, 1, 50) in
   let u_all = (ur + ua + ub + ut1 + ut2) & 0 in
-  let ep1 = gsd_lt_claim_auto(mem + u_all, ha, 2, 10, 100) in
+  let ep1 = gsd_lt_claim_auto(mem + u_all, ha, 2, 10, 100000000000) in
   let cf_a1 = gsd_lt_confirm(mem, t1, 2, ep1, 5) in
-  let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105) in
-  let res_early = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 105) in
-  let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115) in
+  let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105000000000) in
+  let res_early = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 109999999999) in
+  let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115000000000) in
   let res_exp = gsd_get_u64(mem + 75497472, 16) in
   let cf_stale = gsd_lt_confirm(mem, t1, 2, ep1, 6) in
   let cf_dup = gsd_lt_confirm(mem, t1, 2, ep_res, 4) in
@@ -4314,16 +4319,16 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cm_ok = gsd_is_confirm_cmd(cb + (uc & 0), 15) in
   let ub = buf_set_byte(cb, 8, 70) in
   let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
-  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 9999) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
+  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 9999000000000) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715000000000 && gsd_wall_ns(mem, 34603072) > 1700000000000000000 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
   let zf = iterate(gsd_st_lt_fill_tomb_step, 64, 0, mem) in
   let b63 = mem + 75497472 + 63 * 256 in
   let u_live = gsd_put_u64(b63, 8, 5) + (zf & 0) in
-  let gc0 = gsd_lt_find_free(mem + (u_live & 0), 100) in
+  let gc0 = gsd_lt_find_free(mem + (u_live & 0), 100000000000) in
   let u_r65 = gsd_put_u64(mem + 75497472, 0, 65) + gsd_put_u64(mem + 75497472, 8, 8) in
-  let gc1 = gsd_lt_find_free(mem + (u_r65 & 0), 100) in
+  let gc1 = gsd_lt_find_free(mem + (u_r65 & 0), 100000000000) in
   let live_ok = (gsd_get_u64(b63, 0) == 64 && gsd_get_u64(b63, 8) == 5) ? 1 : 0 in
   let za = iterate(gsd_st_lt_fill_active_step, 64, 0, mem) in
-  let gc_full = gsd_lt_find_free(mem + (za & 0), 100) in
+  let gc_full = gsd_lt_find_free(mem + (za & 0), 100000000000) in
   let gc_ok = (gc0 == 0 && gc1 == 1 && live_ok == 1 && gc_full == (0 - 1)) ? 1 : 0 in
   let ll_cmd = mem + 75496920 in
   let u_llc = gsd_put_u64(ll_cmd, 0, 4993470898029483073) + gsd_put_u64(ll_cmd, 8, 6076280914617652033) in
