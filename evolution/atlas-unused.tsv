@@ -16,15 +16,12 @@ tools/gs-canon/gs_multiarch_buf_parity.gs	1798359901	0	1	entry_main
 tools/gs-canon/gs_multiarch_ir_bridge.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_ir_mfunc.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_sym_ir.gs	1798315113	0	1	entry_main
-tools/gs-canon/gs_multiarch_user_chain.gs	1798315113	0	1	entry_main
-tools/gs-canon/gs_multiarch_user_fn_lower.gs	1798315113	0	1	entry_main
 tools/gs-canon/verify_sha256_wx_integration.gs	1798315113	0	1	entry_main
 tools/gs-canon/verify_x86_crypto_parity.gs	1798315113	0	1	entry_main
 tools/gs-cli/gs_multicall_router.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs	1798315113	0	1	entry_main
-tools/gs-hook/gs_pre_commit_fast.gs	1798315113	0	1	entry_main
 tools/gs-runner/gs_runner_net.gs	1798317125	0	1	entry_main
 tools/gs-swarm-daemon/gsd_cas_bridge.gs	1798315351	0	1	entry_main
 tools/gs-swarm-daemon/gsd_core.gs	1798315113	0	1	entry_main

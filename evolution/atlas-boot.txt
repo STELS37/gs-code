@@ -1,7 +1,7 @@
 === GS LIVING ATLAS (COMPACT BOOT CAPSULE, <2K TOK) ===
 Commands (Zero-MD): boot | sync | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | roadmap | debt | check | unused | --gc-unused | exec-hash <pathLive Codebase Snapshot:
   gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37707 (documented=37707, doc_cov=100.0%) | debt_tags=0 | callers=124383 | dangling_refs=0 | unused=0
+  symbols=37683 (documented=37683, doc_cov=100.0%) | debt_tags=0 | callers=123983 | dangling_refs=0 | unused=0
   roadmap: DONE=32 IN_PROGRESS=3 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10
 
 Invariants:
@@ -23,7 +23,6 @@ Copy-Ready Skeletons:
 
 Active Roadmap (non-DONE; full table: gs-atlas roadmap):
 GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check	Pure-GS PQC-Only VPN: FIPS 202 SHAKE256 + ChaCha20-Poly1305 + ML-KEM-768/1024 + ML-DSA-65/87 (NO X25519)	PQC-Only, de3<->client live	c2cf925	multiarch-mlkem768-parity,multiarch-mldsa65-parity	-	-
-GS-REV-P4	OPEN	std/net_tls.gs	gs-atlas check	Phase 4 (Reality Exam): Office Managers/GreenChat + Pure-GS VPN PQC-Only + 60 FPS game	PQC-Only, 60FPS_16.7ms	-	gsd-e2e-pipeline-gate	GS-REV-P2,GS-REV-P3	-
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de2/de3/ru1/ru2	CPU de3 <60%	-	test-gssr-worker-dispatch-pure-gs	GS-REV-P3	-
 GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status	Migrate remaining legacy /usr/local/sbin/*.sh & systemd helpers across 4/4 fleet to zero-libc ELFs	sbin_sh=0, NRestarts=0_4of4	aa98259	gs-fleet-watchdog-core	-	-
 GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check	Unified Code + Context + Roadmap + Swarm convergence: 10-col roadmap, honest status counters, 3-part WHAT/WHY/FIX guards	ROADMAP_CONVERGENCE=OK, doc_cov>=90%	dbf7a5d	ROADMAP_CONVERGENCE_GUARD	GS-ATLAS-CANON	neighbor:gs-atlas
