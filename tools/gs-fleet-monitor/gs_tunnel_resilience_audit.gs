@@ -3816,18 +3816,38 @@ effect(mmap) fn bko_parse_profile(p:int) -> int =
       tr_ub(p,8)==0) ? 2 : 0)
   );
 
-/// Write NUL-terminated profile prefix into buf; returns prefix length (10 or 9).
+/// Return 1 if NUL-terminated string p ends with suffix of length n.
+effect(mmap) fn bko_has_sfx(p:int, sfx:int, n:int, sc:int) -> int =
+  let plen = bko_strlen(p, 256) in
+  plen < n ? 0 : (
+    let _c = buf_set_u64(sc, 0, p + (plen - n)) + buf_set_u64(sc, 8, sfx) in
+    iterate(bko_pfx_step, n, 0, sc) == 0 ? (1 + (_c & 0)) : 0
+  );
+
+/// Write NUL-terminated profile prefix into buf; returns prefix length (8 for storage_, 9 for keycloak-).
 effect(mmap) fn bko_write_pfx(buf:int, prof:int) -> int =
   prof == 1 ? (
-    let _u = tr_sb(buf,0,111)+tr_sb(buf,1,109)+tr_sb(buf,2,110)+tr_sb(buf,3,105)+
-             tr_sb(buf,4,114)+tr_sb(buf,5,111)+tr_sb(buf,6,117)+tr_sb(buf,7,116)+
-             tr_sb(buf,8,101)+tr_sb(buf,9,45)+tr_sb(buf,10,0) in
-    10 + (_u & 0)
+    let _u = tr_sb(buf,0,115)+tr_sb(buf,1,116)+tr_sb(buf,2,111)+tr_sb(buf,3,114)+
+             tr_sb(buf,4,97)+tr_sb(buf,5,103)+tr_sb(buf,6,101)+tr_sb(buf,7,95)+
+             tr_sb(buf,8,0) in
+    8 + (_u & 0)
   ) : (
     let _u = tr_sb(buf,0,107)+tr_sb(buf,1,101)+tr_sb(buf,2,121)+tr_sb(buf,3,99)+
              tr_sb(buf,4,108)+tr_sb(buf,5,111)+tr_sb(buf,6,97)+tr_sb(buf,7,107)+
              tr_sb(buf,8,45)+tr_sb(buf,9,0) in
     9 + (_u & 0)
+  );
+
+/// Write NUL-terminated profile suffix into buf; returns suffix length (7 for .sqlite, 5 for .dump).
+effect(mmap) fn bko_write_sfx(buf:int, prof:int) -> int =
+  prof == 1 ? (
+    let _u = tr_sb(buf,0,46)+tr_sb(buf,1,115)+tr_sb(buf,2,113)+tr_sb(buf,3,108)+
+             tr_sb(buf,4,105)+tr_sb(buf,5,116)+tr_sb(buf,6,101)+tr_sb(buf,7,0) in
+    7 + (_u & 0)
+  ) : (
+    let _u = tr_sb(buf,0,46)+tr_sb(buf,1,100)+tr_sb(buf,2,117)+tr_sb(buf,3,109)+
+             tr_sb(buf,4,112)+tr_sb(buf,5,0) in
+    5 + (_u & 0)
   );
 
 /// Return 1 if path is a symlink using sys_readlinkat(AT_FDCWD, path, buf, 255).
@@ -3944,7 +3964,9 @@ effect(mmap, fs_rw) fn bko_scan_step(pos:int, _i:int, cfg:int) -> int =
       let pfx_len = buf_u64(cfg, 24) in
       let sc = buf_u64(cfg, 32) in
       let st = buf_u64(cfg, 40) in
-      let matched = bko_has_pfx(name, pfx, pfx_len, sc) in
+      let sfx = buf_u64(cfg, 56) in
+      let sfx_len = buf_u64(cfg, 64) in
+      let matched = (bko_has_pfx(name, pfx, pfx_len, sc) == 1 && bko_has_sfx(name, sfx, sfx_len, sc) == 1) ? 1 : 0 in
       let _cnt = matched == 0 ? 0 : (
         let cur = buf_u64(st, 104) in
         let _w0 = buf_set_u64(st, 104, cur + 1) in
@@ -4249,11 +4271,14 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
             ) : (
               let _lc = dry == 1 ? 0 : (sys_fchmod(lfd, 384) + sys_fsync(lfd)) in
               let pfx_len = bko_write_pfx(pfx, prof) in
+              let sfx = pfx + 512 in
+              let sfx_len = bko_write_sfx(sfx, prof) in
               let dn = sys_getdents64(dfd, dbuf, 65536) in
               let cfg = sc + 256 in
               let _c0 = buf_set_u64(cfg, 0, dn > 0 ? dn : 0) + buf_set_u64(cfg, 8, dbuf) +
                         buf_set_u64(cfg, 16, pfx) + buf_set_u64(cfg, 24, pfx_len) +
-                        buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, jp) in
+                        buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, jp) +
+                        buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) in
               let _sc = dn <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
               let _ds = (dry == 0 && buf_u64(st, 112) > 0) ? sys_fsync(dfd) : 0 in
               let existing = buf_u64(st, 104) in
@@ -4363,28 +4388,33 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
     (r_fl == 0 && r_ch == 0 && r_fs == 0 && r_un == 0 && r_cl == 0 && r_ul == 0) ? 1 : 0
   ) in
   let pfx_len = bko_write_pfx(pfx, 1) in
+  let sfx = pfx + 512 in
+  let sfx_len = bko_write_sfx(sfx, 1) in
   let _si = buf_set_u64(st, 8, s_tmp) + buf_set_u64(st, 32, 2) + buf_set_u64(st, 48, 1) +
             buf_set_u64(st, 104, 0) + buf_set_u64(st, 112, 0) in
   let f1 = mem + 768 in
   let f2 = mem + 832 in
   let f3 = mem + 896 in
-  let _ff_s = (tr_sb(f1,0,47) + tr_sb(f1,1,116) + tr_sb(f1,2,109) + tr_sb(f1,3,112) + tr_sb(f1,4,47) + tr_sb(f1,5,111) + tr_sb(f1,6,109) + tr_sb(f1,7,110) + tr_sb(f1,8,105) + tr_sb(f1,9,114) + tr_sb(f1,10,111) + tr_sb(f1,11,117) + tr_sb(f1,12,116) + tr_sb(f1,13,101) + tr_sb(f1,14,45) + tr_sb(f1,15,115) + tr_sb(f1,16,116) + tr_sb(f1,17,45) + tr_sb(f1,18,49) + tr_sb(f1,19,46) + tr_sb(f1,20,98) + tr_sb(f1,21,97) + tr_sb(f1,22,107) + tr_sb(f1,23,0)) + (tr_sb(f2,0,47) + tr_sb(f2,1,116) + tr_sb(f2,2,109) + tr_sb(f2,3,112) + tr_sb(f2,4,47) + tr_sb(f2,5,111) + tr_sb(f2,6,109) + tr_sb(f2,7,110) + tr_sb(f2,8,105) + tr_sb(f2,9,114) + tr_sb(f2,10,111) + tr_sb(f2,11,117) + tr_sb(f2,12,116) + tr_sb(f2,13,101) + tr_sb(f2,14,45) + tr_sb(f2,15,115) + tr_sb(f2,16,116) + tr_sb(f2,17,45) + tr_sb(f2,18,50) + tr_sb(f2,19,46) + tr_sb(f2,20,98) + tr_sb(f2,21,97) + tr_sb(f2,22,107) + tr_sb(f2,23,0)) + (tr_sb(f3,0,47) + tr_sb(f3,1,116) + tr_sb(f3,2,109) + tr_sb(f3,3,112) + tr_sb(f3,4,47) + tr_sb(f3,5,111) + tr_sb(f3,6,109) + tr_sb(f3,7,110) + tr_sb(f3,8,105) + tr_sb(f3,9,114) + tr_sb(f3,10,111) + tr_sb(f3,11,117) + tr_sb(f3,12,116) + tr_sb(f3,13,101) + tr_sb(f3,14,45) + tr_sb(f3,15,115) + tr_sb(f3,16,116) + tr_sb(f3,17,45) + tr_sb(f3,18,51) + tr_sb(f3,19,46) + tr_sb(f3,20,98) + tr_sb(f3,21,97) + tr_sb(f3,22,107) + tr_sb(f3,23,0)) in
+  let f4 = mem + 13312 in
+  let _ff_s = (tr_sb(f1,0,47)+tr_sb(f1,1,116)+tr_sb(f1,2,109)+tr_sb(f1,3,112)+tr_sb(f1,4,47)+tr_sb(f1,5,115)+tr_sb(f1,6,116)+tr_sb(f1,7,111)+tr_sb(f1,8,114)+tr_sb(f1,9,97)+tr_sb(f1,10,103)+tr_sb(f1,11,101)+tr_sb(f1,12,95)+tr_sb(f1,13,115)+tr_sb(f1,14,116)+tr_sb(f1,15,95)+tr_sb(f1,16,49)+tr_sb(f1,17,46)+tr_sb(f1,18,115)+tr_sb(f1,19,113)+tr_sb(f1,20,108)+tr_sb(f1,21,105)+tr_sb(f1,22,116)+tr_sb(f1,23,101)+tr_sb(f1,24,0)) + (tr_sb(f2,0,47)+tr_sb(f2,1,116)+tr_sb(f2,2,109)+tr_sb(f2,3,112)+tr_sb(f2,4,47)+tr_sb(f2,5,115)+tr_sb(f2,6,116)+tr_sb(f2,7,111)+tr_sb(f2,8,114)+tr_sb(f2,9,97)+tr_sb(f2,10,103)+tr_sb(f2,11,101)+tr_sb(f2,12,95)+tr_sb(f2,13,115)+tr_sb(f2,14,116)+tr_sb(f2,15,95)+tr_sb(f2,16,50)+tr_sb(f2,17,46)+tr_sb(f2,18,115)+tr_sb(f2,19,113)+tr_sb(f2,20,108)+tr_sb(f2,21,105)+tr_sb(f2,22,116)+tr_sb(f2,23,101)+tr_sb(f2,24,0)) + (tr_sb(f3,0,47)+tr_sb(f3,1,116)+tr_sb(f3,2,109)+tr_sb(f3,3,112)+tr_sb(f3,4,47)+tr_sb(f3,5,115)+tr_sb(f3,6,116)+tr_sb(f3,7,111)+tr_sb(f3,8,114)+tr_sb(f3,9,97)+tr_sb(f3,10,103)+tr_sb(f3,11,101)+tr_sb(f3,12,95)+tr_sb(f3,13,115)+tr_sb(f3,14,116)+tr_sb(f3,15,95)+tr_sb(f3,16,51)+tr_sb(f3,17,46)+tr_sb(f3,18,115)+tr_sb(f3,19,113)+tr_sb(f3,20,108)+tr_sb(f3,21,105)+tr_sb(f3,22,116)+tr_sb(f3,23,101)+tr_sb(f3,24,0)) + (tr_sb(f4,0,47)+tr_sb(f4,1,116)+tr_sb(f4,2,109)+tr_sb(f4,3,112)+tr_sb(f4,4,47)+tr_sb(f4,5,115)+tr_sb(f4,6,116)+tr_sb(f4,7,111)+tr_sb(f4,8,114)+tr_sb(f4,9,97)+tr_sb(f4,10,103)+tr_sb(f4,11,101)+tr_sb(f4,12,95)+tr_sb(f4,13,115)+tr_sb(f4,14,116)+tr_sb(f4,15,95)+tr_sb(f4,16,52)+tr_sb(f4,17,46)+tr_sb(f4,18,115)+tr_sb(f4,19,113)+tr_sb(f4,20,108)+tr_sb(f4,21,105)+tr_sb(f4,22,116)+tr_sb(f4,23,101)+tr_sb(f4,24,45)+tr_sb(f4,25,119)+tr_sb(f4,26,97)+tr_sb(f4,27,108)+tr_sb(f4,28,0)) in
   let fd1 = sys_openat(0 - 100, f1, 655426, 384) in
   let fd2 = sys_openat(0 - 100, f2, 655426, 384) in
   let fd3 = sys_openat(0 - 100, f3, 655426, 384) in
-  let _cf = (fd1 >= 0 ? sys_close(fd1) : 0) + (fd2 >= 0 ? sys_close(fd2) : 0) + (fd3 >= 0 ? sys_close(fd3) : 0) in
+  let fd4 = sys_openat(0 - 100, f4, 655426, 384) in
+  let _cf = (fd1 >= 0 ? sys_close(fd1) : 0) + (fd2 >= 0 ? sys_close(fd2) : 0) + (fd3 >= 0 ? sys_close(fd3) : 0) + (fd4 >= 0 ? sys_close(fd4) : 0) in
   let dfd = sys_openat(0 - 100, s_tmp, 720896, 0) in
   let dn = dfd >= 0 ? sys_getdents64(dfd, dbuf, 65536) : 0 in
   let cfg = sc + 256 in
   let _c0 = buf_set_u64(cfg, 0, dn > 0 ? dn : 0) + buf_set_u64(cfg, 8, dbuf) +
             buf_set_u64(cfg, 16, pfx) + buf_set_u64(cfg, 24, pfx_len) +
-            buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, mem + 8192) in
+            buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, mem + 8192) +
+            buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) in
   let _sc = dn <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   let ex = buf_u64(st, 104) in
   let rot = buf_u64(st, 112) in
-  let _cl1 = sys_unlinkat(0 - 100, f1, 0) + sys_unlinkat(0 - 100, f2, 0) + sys_unlinkat(0 - 100, f3, 0) in
-  let t5 = (fd1 >= 0 && fd2 >= 0 && fd3 >= 0 && ex >= 3 && rot == 0) ? 1 : 0 in
+  let _cl1 = sys_unlinkat(0 - 100, f1, 0) + sys_unlinkat(0 - 100, f2, 0) + sys_unlinkat(0 - 100, f3, 0) + sys_unlinkat(0 - 100, f4, 0) in
+  let t5 = (fd1 >= 0 && fd2 >= 0 && fd3 >= 0 && fd4 >= 0 && ex == 3 && rot == 0) ? 1 : 0 in
   let oid1 = mem + 960 in
   let oid2 = mem + 992 in
   let r_raw = mem + 10240 in
