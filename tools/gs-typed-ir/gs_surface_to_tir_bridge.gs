@@ -35,6 +35,12 @@ fn o_slices() -> int = 794624;
 fn w28_sttb_o_st() -> int = 802816;
 /// Return arena offset pointer for pool.
 fn o_pool() -> int = 819200;
+/// Return arena offset for parenthesized-expression value stack (64 * 32B: [off,len,is_num,num_val]).
+fn o_pexpr_val() -> int = 3520000;
+/// Return arena offset for parenthesized-expression operator stack (64 * 8B: 0='(', 1..14=binop).
+fn o_pexpr_op() -> int = 3524096;
+/// Return arena offset for parenthesized-expression state ([0]=vsp,[8]=osp,[16]=pdepth,[24]=expect_op,[32]=min_prec).
+fn o_pexpr_st() -> int = 3525120;
 
 /// Surface-to-TIR bridge helper: ub.
 effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -769,16 +775,10 @@ fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
   );
 
 effect(mmap)
-/// Surface parser helper: primary.
-fn parse_primary(m:int) -> int =
+/// Surface parser helper: primary atom without outer parentheses.
+fn parse_primary_atom(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
-    (c == 40) ? (
-      let _0 = w28_sttb_expect_c(m, 40) in
-      let _1 = parse_simple_arg(m) in
-      let _2 = w28_sttb_expect_c(m, 41) in
-      (_0 + _1 + _2) & 0
-    ) :
     (w28_sttb_is_digit(c) != 0 || (c == 45 && w28_sttb_is_digit(peek_c_at(m, 1)) != 0)) ? (
       let ok = w28_sttb_read_int(m) in
       (ok == 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -869,6 +869,177 @@ fn parse_primary(m:int) -> int =
         )
       )
     ) : (let _e = fail_err(m, 32) in 1)
+  );
+
+/// Operator precedence for parenthesized subexpression shunting-yard parser.
+fn pexpr_op_prec(okind:int) -> int =
+  (okind == 3 || okind == 13 || okind == 14) ? 6 :
+  (okind == 1 || okind == 2) ? 5 :
+  (okind == 7 || okind == 8) ? 4 :
+  (okind == 4) ? 3 :
+  (okind == 6) ? 2 :
+  (okind == 5) ? 1 : 0;
+
+effect(mmap)
+/// Push one operand descriptor onto the parenthesized-expression value stack.
+fn pexpr_push_val(m:int, off:int, len:int, inum:int, ival:int) -> int =
+  let vsp = w28_sttb_g64(m + o_pexpr_st(), 0) in
+  (vsp >= 64) ? (let _e = fail_err(m, 32) in 1) : (
+    let base = m + o_pexpr_val() + vsp * 32 in
+    let _0 = w28_sttb_p64(base, 0, off) + w28_sttb_p64(base, 8, len) +
+             w28_sttb_p64(base, 16, inum) + w28_sttb_p64(base, 24, ival) +
+             w28_sttb_p64(m + o_pexpr_st(), 0, vsp + 1) in
+    _0 & 0
+  );
+
+effect(mmap)
+/// Pop top binary operator and two operands, emit TIR temp (or fold), push result.
+fn pexpr_reduce_top(m:int) -> int =
+  let vsp = w28_sttb_g64(m + o_pexpr_st(), 0) in
+  let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+  (osp <= 0 || vsp < 2) ? (let _e = fail_err(m, 32) in 1) : (
+    let okind = w28_sttb_g64(m + o_pexpr_op(), (osp - 1) * 8) in
+    (okind <= 0) ? (let _e = fail_err(m, 32) in 1) : (
+      let rb = m + o_pexpr_val() + (vsp - 1) * 32 in
+      let lb = m + o_pexpr_val() + (vsp - 2) * 32 in
+      let roff = w28_sttb_g64(rb, 0) in let rlen = w28_sttb_g64(rb, 8) in
+      let loff = w28_sttb_g64(lb, 0) in let llen = w28_sttb_g64(lb, 8) in
+      let _0 = w28_sttb_p64(m + o_pexpr_st(), 0, vsp - 2) + w28_sttb_p64(m + o_pexpr_st(), 8, osp - 1) in
+      let _1 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
+      (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+        let _2 = pexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
+                                w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) in
+        (_0 + _1 + _2) & 0
+      )
+    )
+  );
+
+effect(mmap)
+/// Reduce operators until matching '(' sentinel (0).
+fn pexpr_reduce_lp_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+    (osp <= 0) ? (let _e = fail_err(m, 32) in 1) : (
+      let top_op = w28_sttb_g64(m + o_pexpr_op(), (osp - 1) * 8) in
+      (top_op == 0) ? 1 : (pexpr_reduce_top(m) & 0)
+    )
+  );
+
+effect(mmap)
+/// Reduce operators with precedence >= min_prec stored at o_pexpr_st()+32.
+fn pexpr_reduce_prec_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+    (osp <= 0) ? 1 : (
+      let top_op = w28_sttb_g64(m + o_pexpr_op(), (osp - 1) * 8) in
+      let min_p = w28_sttb_g64(m + o_pexpr_st(), 32) in
+      (top_op == 0 || pexpr_op_prec(top_op) < min_p) ? 1 : (pexpr_reduce_top(m) & 0)
+    )
+  );
+
+effect(mmap)
+/// Single iterative step for parenthesized subexpression shunting-yard parsing.
+fn pexpr_step(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let expect_op = w28_sttb_g64(m + o_pexpr_st(), 24) in
+    let c0 = w28_sttb_peek_c(m) in
+    (expect_op != 0) ? (
+      (c0 == 40) ? (
+        let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+        let pd = w28_sttb_g64(m + o_pexpr_st(), 16) in
+        (osp >= 64 || pd >= 32) ? (let _e = fail_err(m, 32) in 1) : (
+          let _0 = w28_sttb_expect_c(m, 40) +
+                   w28_sttb_p64(m + o_pexpr_op(), osp * 8, 0) +
+                   w28_sttb_p64(m + o_pexpr_st(), 8, osp + 1) +
+                   w28_sttb_p64(m + o_pexpr_st(), 16, pd + 1) in
+          _0 & 0
+        )
+      ) : (
+        let _0 = parse_primary_atom(m) in
+        (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+          let _1 = pexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
+                                  w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) +
+                   w28_sttb_p64(m + o_pexpr_st(), 24, 0) in
+          (_0 + _1) & 0
+        )
+      )
+    ) : (
+      (c0 == 41) ? (
+        let _0 = w28_sttb_expect_c(m, 41) in
+        let _1 = iterate(pexpr_reduce_lp_s, 64, _0 & 0, m) in
+        (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+          let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+          let pd = w28_sttb_g64(m + o_pexpr_st(), 16) in
+          (osp <= 0 || pd <= 0) ? (let _e = fail_err(m, 32) in 1) : (
+            let _2 = w28_sttb_p64(m + o_pexpr_st(), 8, osp - 1) +
+                     w28_sttb_p64(m + o_pexpr_st(), 16, pd - 1) in
+            (pd - 1 == 0) ? (1 + ((_1 + _2) & 0)) : ((_1 + _2) & 0)
+          )
+        )
+      ) : (
+        let c1 = peek_c_at(m, 1) in
+        let okind =
+          (c0 == 42) ? 3 :
+          (c0 == 47 && c1 != 47) ? 13 :
+          (c0 == 37) ? 14 :
+          (c0 == 43) ? 1 :
+          (c0 == 45) ? 2 :
+          (c0 == 60 && c1 == 60) ? 7 :
+          (c0 == 62 && c1 == 62) ? 8 :
+          (c0 == 38) ? 4 :
+          (c0 == 94) ? 6 :
+          (c0 == 124) ? 5 :
+          (c0 == 61 && c1 == 61) ? 9 :
+          (c0 == 33 && c1 == 61) ? 10 :
+          (c0 == 60 && c1 != 60) ? 11 :
+          (c0 == 62 && c1 != 62) ? 12 : 0 in
+        let adv = (okind == 7 || okind == 8 || okind == 9 || okind == 10) ? 2 : 1 in
+        (okind == 0) ? (let _e = fail_err(m, 32) in 1) : (
+          let _0 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + adv) +
+                   w28_sttb_p64(m + o_pexpr_st(), 32, pexpr_op_prec(okind)) in
+          let _1 = iterate(pexpr_reduce_prec_s, 64, _0 & 0, m) in
+          (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+            let osp = w28_sttb_g64(m + o_pexpr_st(), 8) in
+            (osp >= 64) ? (let _e = fail_err(m, 32) in 1) : (
+              let _2 = w28_sttb_p64(m + o_pexpr_op(), osp * 8, okind) +
+                       w28_sttb_p64(m + o_pexpr_st(), 8, osp + 1) +
+                       w28_sttb_p64(m + o_pexpr_st(), 24, 1) in
+              (_1 + _2) & 0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+/// Parse an arbitrarily nested parenthesized expression with full operator precedence.
+fn parse_paren_expr(m:int) -> int =
+  let _0 = w28_sttb_expect_c(m, 40) +
+           w28_sttb_p64(m + o_pexpr_op(), 0, 0) +
+           w28_sttb_p64(m + o_pexpr_st(), 0, 0) +
+           w28_sttb_p64(m + o_pexpr_st(), 8, 1) +
+           w28_sttb_p64(m + o_pexpr_st(), 16, 1) +
+           w28_sttb_p64(m + o_pexpr_st(), 24, 1) in
+  let _1 = iterate(pexpr_step, 256, _0 & 0, m) in
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let pd = w28_sttb_g64(m + o_pexpr_st(), 16) in
+    let vsp = w28_sttb_g64(m + o_pexpr_st(), 0) in
+    (pd != 0 || vsp != 1) ? (let _e = fail_err(m, 32) in 1) : (
+      let vb = m + o_pexpr_val() in
+      let _2 = w28_sttb_st_s(m, 144, w28_sttb_g64(vb, 0)) +
+               w28_sttb_st_s(m, 152, w28_sttb_g64(vb, 8)) +
+               w28_sttb_st_s(m, 160, w28_sttb_g64(vb, 16)) +
+               w28_sttb_st_s(m, 168, w28_sttb_g64(vb, 24)) in
+      (_1 + _2) & 0
+    )
+  );
+
+effect(mmap)
+/// Surface parser helper: primary (dispatches parenthesized subexpressions iteratively).
+fn parse_primary(m:int) -> int =
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    (w28_sttb_peek_c(m) == 40) ? parse_paren_expr(m) : parse_primary_atom(m)
   );
 
 // Precedence level: * (3), / (13), % (14)
@@ -3615,16 +3786,48 @@ fn w28_sttb_str_byte(slot:int, idx:int) -> int =
   (ptr <= 0 || len <= 0 || idx < 0 || idx >= len) ? (0 - 1) : (buf_byte(ptr, idx) & 255);
 
 effect(mmap)
-/// Permanent regression guard for str slice pack, bounds-checked byte load, and empty/overflow fail-closed rejection.
+/// Step helper for bounded bytewise equality across two packed str slice slots.
+fn w28_sttb_str_eq_s(eq:int, i:int, ctx:int) -> int =
+  (eq == 0) ? 0 : (
+    let ap = w28_sttb_g64(ctx, 0) in
+    let bp = w28_sttb_g64(ctx, 8) in
+    (w28_sttb_ub(ap, i) == w28_sttb_ub(bp, i)) ? 1 : 0
+  );
+
+effect(mmap)
+/// Bounded bytewise equality between two packed str slice slots; returns -1 on invalid slot, 1 if equal, 0 otherwise.
+fn w28_sttb_str_eq(m:int, a_slot:int, b_slot:int) -> int =
+  let ap = w28_sttb_str_ptr(a_slot) in
+  let al = w28_sttb_str_len(a_slot) in
+  let bp = w28_sttb_str_ptr(b_slot) in
+  let bl = w28_sttb_str_len(b_slot) in
+  (ap <= 0 || bp <= 0 || al < 0 || bl < 0) ? (0 - 1) :
+  (al != bl) ? 0 :
+  (al == 0) ? 1 : (
+    let ctx = m + w28_sttb_o_st() + 8320 in
+    let _0 = w28_sttb_p64(ctx, 0, ap) + w28_sttb_p64(ctx, 8, bp) in
+    iterate(w28_sttb_str_eq_s, al, 1 + (_0 & 0), ctx)
+  );
+
+effect(mmap)
+/// Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
 fn w28_sttb_str_selftest(m:int) -> int =
   let slot = m + w28_sttb_o_st() + 8256 in
+  let slot2 = m + w28_sttb_o_st() + 8272 in
   let data = m + w28_sttb_o_st() + 8288 in
-  let _w = w28_sttb_sb(data, 0, 71) + w28_sttb_sb(data, 1, 83) + w28_sttb_sb(data, 2, 0) in
+  let data2 = m + w28_sttb_o_st() + 8296 in
+  let _w = w28_sttb_sb(data, 0, 71) + w28_sttb_sb(data, 1, 83) + w28_sttb_sb(data, 2, 0) +
+           w28_sttb_sb(data2, 0, 71) + w28_sttb_sb(data2, 1, 83) + w28_sttb_sb(data2, 2, 88) in
   (w28_sttb_str_pack(slot, data, 2, 3) != 0) ? 61 :
+  (w28_sttb_str_pack(slot2, data2, 2, 3) != 0) ? 67 :
+  (w28_sttb_str_eq(m, slot, slot2) != 1) ? 68 :
+  (w28_sttb_str_pack(slot2, data2, 3, 3) != 0 || w28_sttb_str_eq(m, slot, slot2) != 0) ? 69 :
+  (w28_sttb_str_eq(m, 0, slot2) != (0 - 1)) ? 70 :
   (w28_sttb_str_ptr(slot) != data || w28_sttb_str_len(slot) != 2) ? 62 :
   (w28_sttb_str_byte(slot, 0) != 71 || w28_sttb_str_byte(slot, 1) != 83) ? 63 :
   (w28_sttb_str_byte(slot, 2) != (0 - 1) || w28_sttb_str_byte(slot, 0 - 1) != (0 - 1)) ? 64 :
   (w28_sttb_str_pack(slot, data, 0, 3) != 0 || w28_sttb_str_byte(slot, 0) != (0 - 1)) ? 65 :
+  (w28_sttb_str_pack(slot2, data2, 0, 3) != 0 || w28_sttb_str_eq(m, slot, slot2) != 1) ? 71 :
   (w28_sttb_str_pack(slot, data, 4, 3) != (0 - 1) || w28_sttb_str_pack(slot, data, 0 - 1, 3) != (0 - 1) || w28_sttb_str_pack(slot, 0, 1, 3) != (0 - 1)) ? 66 :
   0 + (_w & 0);
 
