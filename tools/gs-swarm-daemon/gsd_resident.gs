@@ -1,4 +1,5 @@
 import "gsd_cli_common.gs"
+import "std/gcra_admission.gs"
 // tools/gs-swarm-daemon/gsd_resident.gs
 // Live Resident Zero-Libc Pure-GS Swarm & O(1) Hash-Indexed RAM Atlas Daemon (gsd-ipc.service)
 // Socket: /run/gsd/gsd-ipc.sock (AF_UNIX, SOCK_STREAM; conflict-free from gsd.service --xnode)
@@ -817,6 +818,111 @@ effect(mmap) fn gsd_emit_hist4(mem:int, out:int, p:int, base:int) -> int =
   let p = gsd_emit_u64_dec(mem, out, p, buf_u64(mem, base)) in let p = gsd_emit_b(out, p, 44) in let p = gsd_emit_u64_dec(mem, out, p, buf_u64(mem, base + 8)) in let p = gsd_emit_b(out, p, 44) in
   let p = gsd_emit_u64_dec(mem, out, p, buf_u64(mem, base + 16)) in let p = gsd_emit_b(out, p, 44) in
   gsd_emit_u64_dec(mem, out, p, buf_u64(mem, base + 24));
+
+// --- Isolated GCRA Admission Control slice [75628544..75632639] (+4 KiB page) ---
+// Unified lane semantics matching std/gcra_admission.gs:
+//   lane == 0: P0 / contract-bump bypass (never starved by bulk backpressure)
+//   lane == 1: bulk / mutating evolution lane (strict GCRA TAT pacing + burst)
+// Offsets from g = mem + 75628544:
+//   +0  tat_ns             +8  emission_ns (1ms)     +16 burst_ns (64ms)
+//   +24 last_now_ns        +32 admit_p0_cnt          +40 admit_bulk_cnt
+//   +48 shed_429_cnt       +56 clock_err_cnt         +64 last_retry_after_ns
+//   +72 invalid_cnt        +80 timespec scratch (16B)
+/// Initialize the isolated GCRA admission state slice with default pacing parameters.
+effect(mmap) fn gsd_gcra_init(mem:int) -> int =
+  let g = mem + 75628544 in
+  gsd_put_u64(g, 0, 0) + gsd_put_u64(g, 8, 1000000) + gsd_put_u64(g, 16, 64000000) +
+  gsd_put_u64(g, 24, 0) + gsd_put_u64(g, 32, 0) + gsd_put_u64(g, 40, 0) +
+  gsd_put_u64(g, 48, 0) + gsd_put_u64(g, 56, 0) + gsd_put_u64(g, 64, 0) +
+  gsd_put_u64(g, 72, 0);
+
+/// Evaluate GCRA admission at explicit monotonic timestamp now_ns (0=ADMIT, 1=429, 2=CLOCK_ERR, 3=INVALID).
+effect(mmap) fn gsd_gcra_check_admit(mem:int, lane:int, now_ns:int) -> int =
+  let g = mem + 75628544 in
+  let tat = gsd_get_u64(g, 0) in
+  let em = gsd_get_u64(g, 8) in
+  let br = gsd_get_u64(g, 16) in
+  let last_now = gsd_get_u64(g, 24) in
+  (now_ns < 0 || now_ns < last_now) ? (
+    let u = gsd_inc_u64(g, 56) in
+    gcra_clock_err_code() + (u & 0)
+  ) : (
+    let code = gcra_admit_lane(lane, tat, now_ns, em, br) in
+    code == 0 ? (
+      let uw = gsd_put_u64(g, 24, now_ns) in
+      lane == 0 ? (
+        let u = gsd_inc_u64(g, 32) in
+        0 + ((uw + u) & 0)
+      ) : (
+        let ntat = gcra_next_tat(tat, now_ns, em) in
+        let ut = gsd_put_u64(g, 0, ntat) in
+        let ur = gsd_put_u64(g, 64, 0) in
+        let uc = gsd_inc_u64(g, 40) in
+        0 + ((uw + ut + ur + uc) & 0)
+      )
+    ) :
+    code == 1 ? (
+      let ra = gcra_retry_after(tat, now_ns, em, br) in
+      let uw = gsd_put_u64(g, 24, now_ns) in
+      let ur = gsd_put_u64(g, 64, ra) in
+      let uc = gsd_inc_u64(g, 48) in
+      1 + ((uw + ur + uc) & 0)
+    ) :
+    code == 2 ? (
+      let u = gsd_inc_u64(g, 56) in
+      2 + (u & 0)
+    ) : (
+      let u = gsd_inc_u64(g, 72) in
+      3 + (u & 0)
+    )
+  );
+
+/// Evaluate GCRA admission using live CLOCK_MONOTONIC via gsd_now_ns.
+effect(mmap, clock_gettime) fn gsd_gcra_admit(mem:int, lane:int) -> int =
+  let now_ns = gsd_now_ns(mem, 75628624) in
+  gsd_gcra_check_admit(mem, lane, now_ns);
+
+/// Format fail-closed GCRA rejection reply without closing the persistent client socket.
+effect(mmap) fn gsd_format_gcra_err(mem:int, out:int, code:int) -> int =
+  code == 1 ? (
+    let ra = gsd_get_u64(mem + 75628544, 64) in
+    let p = gsd_emit_pack8(out, 0, 2321942282348155461, 8) in // "ERR 429 "
+    let p = gsd_emit_pack8(out, p, 7377282639825495410, 8) in // "retry_af"
+    let p = gsd_emit_pack8(out, p, 17296891464279412, 7) in   // "ter_ns="
+    let p = gsd_emit_u64_dec(mem, out, p, ra) in
+    gsd_emit_b(out, p, 10)
+  ) :
+  code == 2 ? (
+    let p = gsd_emit_pack8(out, 0, 2320251237759603269, 8) in // "ERR 503 "
+    let p = gsd_emit_pack8(out, p, 7310010060010122339, 8) in // "clock_re"
+    let p = gsd_emit_pack8(out, p, 7957695011165139559, 8) in // "gression"
+    gsd_emit_b(out, p, 10)
+  ) : (
+    let p = gsd_emit_pack8(out, 0, 2319406808534504005, 8) in // "ERR 400 "
+    let p = gsd_emit_pack8(out, p, 6873734845486755433, 8) in // "invalid_"
+    gsd_emit_pack8(out, p, 44584559463, 5)                    // "gcra\n"
+  );
+
+/// Built-in selftest verifying GCRA pacing, P0 bypass under saturation, clock regression, and invalid lane.
+effect(mmap) fn gsd_st_gcra(mem:int) -> int =
+  let g = mem + 75628544 in
+  let ui = gsd_gcra_init(mem) in
+  let up = gsd_put_u64(g + (ui & 0), 8, 100) + gsd_put_u64(g, 16, 100) in
+  let b0 = gsd_gcra_check_admit(mem + (up & 0), 1, 1000) in
+  let b1 = gsd_gcra_check_admit(mem, 1, 1000) in
+  let b2 = gsd_gcra_check_admit(mem, 1, 1000) in
+  let ra = gsd_get_u64(g, 64) in
+  let p0 = gsd_gcra_check_admit(mem, 0, 1000) in
+  let rec = gsd_gcra_check_admit(mem, 1, 1000 + ra) in
+  let creg = gsd_gcra_check_admit(mem, 1, 900) in
+  let inv = gsd_gcra_check_admit(mem, 2, 1200) in
+  let c_p0 = gsd_get_u64(g, 32) in
+  let c_shed = gsd_get_u64(g, 48) in
+  let c_cerr = gsd_get_u64(g, 56) in
+  let c_inv = gsd_get_u64(g, 72) in
+  let ur = gsd_gcra_init(mem) in
+  (b0 == 0 && b1 == 0 && b2 == 1 && ra > 0 && p0 == 0 && rec == 0 && creg == 2 && inv == 3 &&
+   c_p0 == 1 && c_shed == 1 && c_cerr == 1 && c_inv == 1) ? (1 + (ur & 0)) : (0 + (ur & 0));
 
 /// Performs one fold/loop step for histogram reset in the resident daemon.
 effect(mmap) fn gsd_hist_reset_step(acc:int, i:int, base:int) -> int = acc + (buf_set_u64(base, i * 8, 0) & 0);
@@ -3091,7 +3197,11 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
       gsd_is_renew_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_renew_ipc(mem, n)) :
       gsd_is_confirm_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_confirm_ipc(mem, n)) :
       gsd_is_lease_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_lease_list_ipc(mem)) :
-      gsd_is_accept_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_ipc(mem, n)) :
+      gsd_is_accept_cmd(rx, n) == 1 ? (
+        let _gc = gsd_gcra_admit(mem, 1) in
+        _gc != 0 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_format_gcra_err(mem, tx, _gc)) :
+        gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_ipc(mem, n))
+      ) :
       gsd_is_accept_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_list_ipc(mem)) :
       gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
         let rl = buf_u64(mem, 568) in
@@ -3124,6 +3234,8 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
       gsd_is_reload_cmd(rx, n) == 1 ? (
+        let _gc = gsd_gcra_admit(mem, 1) in
+        _gc != 0 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_format_gcra_err(mem, tx, _gc)) : (
         let _tr0 = gsd_now_ns(mem, 34603072) in let a5fp = gsd_atlas5_fp(mem) in let apfp = gsd_apl_fp(mem) in let rok = buf_u64(mem, 984) in let l5 = buf_u64(mem, 1728) in let la = buf_u64(mem, 1752) in
         let skip = (rok == 1 && a5fp == l5 && apfp == la) ? 1 : 0 in let try_delta = (skip == 0 && rok == 1 && a5fp == l5) ? 1 : 0 in
         let dok = try_delta == 1 ? gsd_apl_delta_replay(mem) : 0 in let full = (skip == 0 && dok == 0) ? 1 : 0 in
@@ -3132,7 +3244,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
         let sf2 = (full == 1 && ok == 1) ? buf_set_u64(mem, 984, 1 + (sf1 & 0)) : 0 in let sf3 = ((full == 1 || dok == 1) && ok == 1) ? gsd_meta_publish(mem + (sf2 & 0), a5fp, apfp) : 0 in
         let _st = ok == 1 ? gsd_inc_u64(mem + (sf3 & 0), 1944) : gsd_inc_u64(mem + (sf3 & 0), 1952) in let _hr = gsd_hist_rec(mem + (_st & 0), 34603168, _tr0) in
         let l = ok == 1 ? gsd_format_status(mem + ((up + _hr) & 0), tx) : gsd_format_reload_err(tx) in
-        gsd_write_all(mem + 75497000, cfd, tx, l)
+        gsd_write_all(mem + 75497000, cfd, tx, l))
       ) :
       gsd_is_stats_reset_cmd(rx, n) == 1 ? (
         let l = gsd_format_atlas_stats(mem, tx) in let _zr = gsd_hist_reset_all(mem + (l & 0)) in
@@ -3143,16 +3255,20 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
       gsd_is_compact_cmd(rx, n) == 1 ? (
+        let _gc = gsd_gcra_admit(mem, 1) in
+        _gc != 0 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_format_gcra_err(mem, tx, _gc)) : (
         let u = gsd_atlas_compact(mem) in let mp = gsd_meta_publish(mem + (u & 0), buf_u64(mem, 1728), buf_u64(mem, 1752)) in let l = gsd_format_atlas_stats(mem + (mp & 0), tx) in
-        gsd_write_all(mem + 75497000, cfd, tx, l)
+        gsd_write_all(mem + 75497000, cfd, tx, l))
       ) :
       gsd_is_patch_cmd(rx, n) == 1 ? (
+        let _gc = gsd_gcra_admit(mem, 1) in
+        _gc != 0 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_format_gcra_err(mem, tx, _gc)) : (
         let _tp0 = gsd_now_ns(mem, 34603072) in let ok = gsd_atlas_patch(mem, n) in let ap = ok == 1 ? gsd_apl_append(mem, n) : 0 in let h_p1 = (ok == 1 && ap == n) ? gsd_apl_hbuf(buf_u64(mem, 1744), mem + 1552, 16) : 0 in
         let h_p2 = (ok == 1 && ap == n) ? gsd_apl_hbuf(h_p1, mem + 2048, n) : 0 in let u_po = (ok == 1 && ap == n) ? buf_set_u64(mem, 1736, buf_u64(mem, 1736) + 16 + n) : 0 in
         let u_ph = (ok == 1 && ap == n) ? buf_set_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in let rfp = ok == 1 ? buf_set_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
         let mp = ok == 1 ? gsd_meta_publish(mem + (rfp & 0), buf_u64(mem, 1728), buf_u64(mem, 1752)) : 0 in let _hp = gsd_hist_rec(mem + (mp & 0), 34603232, _tp0) in
         let l = ok == 1 ? gsd_format_status(mem + (_hp & 0), tx) : gsd_format_err(tx) in
-        gsd_write_all(mem + 75497000, cfd, tx, l)
+        gsd_write_all(mem + 75497000, cfd, tx, l))
       ) :
       gsd_is_query_cmd(rx, n) == 1 ? (
         let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_brief_arglen_step, maxq, 0, mem) in
@@ -3188,18 +3304,22 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
         (n >= 6 && b0 == 83 && b1 == 84 && (buf_byte(rx, 2) & 255) == 65 && (buf_byte(rx, 3) & 255) == 84) ?
           gsd_format_status(mem, tx) :
         (n >= 5 && b0 == 70 && b1 == 76 && (buf_byte(rx, 2) & 255) == 85 && (buf_byte(rx, 3) & 255) == 83 && (buf_byte(rx, 4) & 255) == 72) ? (
+          let _gc = gsd_gcra_admit(mem, 1) in
+          _gc != 0 ? gsd_format_gcra_err(mem, tx, _gc) : (
           let _tf0 = gsd_now_ns(mem, 34603072) in let nep = buf_u64(mem, 512) + 1 in let u0 = buf_set_u64(mem, 512, nep) in let w = gsd_wal_append(mem, nep, 255, buf_u64(mem, 528)) in
           let _hf = gsd_hist_rec(mem + ((u0 + w) & 0), 34603296, _tf0) in
-          gsd_format_status(mem + (_hf & 0), tx)
+          gsd_format_status(mem + (_hf & 0), tx))
         ) :
         (n >= 5 && b0 == 84 && b1 == 88 && (buf_byte(rx, 2) & 255) == 32) ? (
+          let _gc = gsd_gcra_admit(mem, 1) in
+          _gc != 0 ? gsd_format_gcra_err(mem, tx, _gc) : (
           let _tt0 = gsd_now_ns(mem, 34603072) in let sh = gsd_parse_u64(mem, 3, n) in let next_p = buf_u64(mem, 696) in
           (next_p <= 3 || sh < 0 || sh > 63) ? gsd_format_err(tx) : (
             let val = (next_p + 1 < n) ? gsd_parse_u64(mem, next_p + 1, n) : 1 in
             let ep = buf_u64(mem, 512) in let a = gsd_apply_rec(mem, ep, sh, val) in let h = gsd_recompute_head(mem + (a & 0)) in let w = gsd_wal_append(mem, ep, sh, val) in
             let _ht = gsd_hist_rec(mem + ((h + w) & 0), 34603264, _tt0) in
             gsd_format_status(mem + (_ht & 0), tx)
-          )
+          ))
         ) :
           gsd_format_err(tx)
       in
@@ -5184,8 +5304,8 @@ effect(mmap) fn gsd_st_num_args(mem:int) -> int =
 
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in let c15 = gsd_st_num_args(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1 && c15 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in let c15 = gsd_st_num_args(mem) in let c16 = gsd_st_gcra(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1 && c15 == 1 && c16 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_w8(out, 0, 6076276550511904083) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_w8(out, p, 4409432419818632039) in // "gsatls1="
@@ -5205,7 +5325,7 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
 
 /// Entry point for gsd_resident daemon handling selftest, WAL audit, socket activation, and epoll event loop.
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(75628544) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = buf_set_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = buf_set_u64(mem, 520, 0) in
+  let mem = sys_mmap_rw(75632640) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_gc = gsd_gcra_init(mem) in let u_ep = buf_set_u64(mem, 512, 1 + ((u_sig + u_gc) & 0)) in let u_tx = buf_set_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
   let _uf = gsd_cmdline_has_unknown_flag(mem + (u_rc & 0)) == 1 ? gsd_usage_exit() : 0 in
   let _st = gsd_cmdline_has_selftest(mem + (_uf & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
