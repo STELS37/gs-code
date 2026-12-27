@@ -1,6 +1,9 @@
 import "std/slice.gs"
 // std/gmc_core.gs — Multicall core: arena, cmd parser, JSON-RPC 2.0 emitters & scanners.
 import "std/binary.gs"
+/// [gmc core] gmc wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
+fn gmc_wr_b(p:int, off:int, v:int) -> int =
+let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
 /// [gmc core] gmc rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd32(p:int, off:int) -> int =
 std_bin_pack_u32_le(bslice_ub(p, off), bslice_ub(p, off + 1), bslice_ub(p, off + 2), bslice_ub(p, off + 3));
