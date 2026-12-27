@@ -448,3 +448,115 @@ effect(mmap) fn ssc_scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   let b1 = iterate(ssc_scopy_step, cap - 1, b) + (z & 0) in
   let len = buf_u64(b1, 80) in
   (buf_set_byte(b1, dst + len, 0) & 0) + (b1);
+
+/// [symstore] Shared ssc_trim_r_step.
+effect(mmap) fn ssc_trim_r_step(b:int, i:int) -> int =
+  let stop = buf_u64(b, 2064) in
+  let ls = buf_u64(b, 2152) in
+  let le = buf_u64(b, 2160) in
+  let base = buf_u64(b, 2128) in
+  let z = (stop != 0 || le <= ls) ? buf_set_u64(b, 2064, 1) :
+    (let c = buf_byte(b, base + le - 1) in
+     (c == 32 || c == 9 || c == 13) ? buf_set_u64(b, 2160, le - 1) : buf_set_u64(b, 2064, 1)) in
+  b + (z & 0);
+
+/// [symstore] Shared ssc_trim_l_step.
+effect(mmap) fn ssc_trim_l_step(b:int, i:int) -> int =
+  let stop = buf_u64(b, 2064) in
+  let ls = buf_u64(b, 2152) in
+  let le = buf_u64(b, 2160) in
+  let base = buf_u64(b, 2128) in
+  let z = (stop != 0 || ls >= le) ? buf_set_u64(b, 2064, 1) :
+    (let c = buf_byte(b, base + ls) in
+     (c == 32 || c == 9) ? buf_set_u64(b, 2152, ls + 1) : buf_set_u64(b, 2064, 1)) in
+  b + (z & 0);
+
+/// [symstore] Shared ssc_nanosleep_us.
+effect(mmap, clock_gettime, nanosleep) fn ssc_nanosleep_us(b:int, usec:int) -> int =
+  let sec = usec / 1000000 in
+  let nsec = (usec - sec * 1000000) * 1000 in
+  let z0 = buf_set_u64(b, 13968, sec) + buf_set_u64(b, 13976, nsec) in
+  let rc = sys_nanosleep(b + 13968, 0) in
+  (rc >= 0 || rc < 0) ? b : b;
+
+/// [symstore] Shared ssc_now_ms.
+effect(mmap, clock_gettime, nanosleep) fn ssc_now_ms(b:int) -> int =
+  let z0 = buf_set_u64(b, 13968, 0) + buf_set_u64(b, 13976, 0) in
+  let rc = sys_clock_gettime(1, b + 13968) in
+  rc < 0 ? 0 : (buf_u64(b, 13968) * 1000 + buf_u64(b, 13976) / 1000000);
+
+/// [symstore] Shared ssc_fstat_size.
+effect(mmap, fstat, getdents64) fn ssc_fstat_size(b:int, fd:int) -> int =
+  let rc = sys_fstat(fd, b + 13712) in
+  rc < 0 ? -1 : buf_u64(b, 13712 + 48);
+
+/// [symstore] Shared ssc_zero_q_step.
+effect(mmap) fn ssc_zero_q_step(b:int, i:int) -> int =
+  (buf_set_u64(b, buf_u64(b, 96) + (i << 3), 0) & 0) + b;
+
+/// [symstore] Shared ssc_is_hex64_step.
+effect(mmap) fn ssc_is_hex64_step(b:int, i:int) -> int =
+  let z = buf_u64(b, 104) == 0 ? 0 :
+    (is_hex_ch(buf_byte(b, buf_u64(b, 88) + i)) == 0 ? buf_set_u64(b, 104, 0) : 0) in
+  b + (z & 0);
+
+/// [symstore] Shared ssc_memeq_step.
+effect(mmap) fn ssc_memeq_step(b:int, i:int) -> int =
+  let z = buf_u64(b, 104) == 0 ? 0 :
+    (buf_byte(b, buf_u64(b, 88) + i) != buf_byte(b, buf_u64(b, 96) + i) ? buf_set_u64(b, 104, 0) : 0) in
+  b + (z & 0);
+
+/// [symstore] Shared ssc_memeq_q_step.
+effect(mmap) fn ssc_memeq_q_step(b:int, q:int) -> int =
+  buf_u64(b, 104) == 0 ? b :
+  (buf_u64(b, buf_u64(b, 88) + (q << 3)) != buf_u64(b, buf_u64(b, 96) + (q << 3)) ?
+    ((buf_set_u64(b, 104, 0) & 0) + b) : b);
+
+/// [symstore] Shared ssc_out_reset.
+effect(mmap) fn ssc_out_reset(b:int) -> int =
+  (buf_set_u64(b, 0, 0) & 0) + (b);
+
+/// [symstore] Shared ssc_out_flush.
+effect(mmap, write) fn ssc_out_flush(b:int, fd:int) -> int =
+  let p = buf_u64(b, 0) in
+  let rc = p > 0 ? ssc_write_all(b, fd, 65536, p) : 0 in
+  let z = buf_set_u64(b, 0, 0) in
+  b;
+
+/// [symstore] Shared ssc_out_bytes.
+effect(mmap) fn ssc_out_bytes(b:int, src:int, len:int) -> int =
+  let p = buf_u64(b, 0) in
+  let n = p + len > 131070 ? (131070 - p) : len in
+  n <= 0 ? b :
+  (let b1 = bslice_move_n(b, 65536 + p, b, src, n) in
+   ((buf_set_u64(b1, 0, p + n) & 0) + b1));
+
+/// [symstore] Shared ssc_out_byte.
+effect(mmap) fn ssc_out_byte(b:int, ch:int) -> int =
+  let p = buf_u64(b, 0) in
+  p < 131070 ?
+    (let z = buf_set_byte(b, 65536 + p, ch & 255) + buf_set_u64(b, 0, p + 1) in b + (z & 0)) : b;
+
+/// [symstore] Shared ssc_out_cstr.
+effect(mmap, write) fn ssc_out_cstr(b:int, src:int) -> int =
+  let len = ssc_slen_at(b, src, 2048) in
+  ssc_out_bytes(b, src, len);
+
+/// [symstore] Shared ssc_out_u64_emit.
+effect(mmap) fn ssc_out_u64_emit(b:int, i:int) -> int =
+  let cnt = buf_u64(b, 488) in
+  i < cnt ? ssc_out_byte(b, buf_byte(b, 15888 + cnt - 1 - i)) : b;
+
+/// [symstore] Shared ssc_out_u64_rev.
+effect(mmap) fn ssc_out_u64_rev(b:int, i:int) -> int =
+  let v = buf_u64(b, 480) in
+  let z = (v == 0 && i > 0) ? 0 :
+    (let d = v - (v / 10) * 10 in
+     let nv = v / 10 in
+     buf_set_byte(b, 15888 + i, 48 + d) + buf_set_u64(b, 480, nv) + buf_set_u64(b, 488, i + 1)) in
+  b + (z & 0);
+
+/// [symstore] Shared ssc_sha_full_blk_step.
+fn ssc_sha_full_blk_step(b:int, i:int) -> int =
+  sha_compress(b, buf_u64(b, 176) + (i << 6));
+
