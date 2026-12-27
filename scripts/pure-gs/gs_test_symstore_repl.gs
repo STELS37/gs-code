@@ -36,20 +36,8 @@ fn w21_d61411_count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   iterate(w21_d61411_count_sub_step, 32 + u0 * 0, 0, st);
 
 /// Extracts one decimal digit while formatting an unsigned 64-bit integer.
-fn w21_d61411_fmt_digits_step(acc:int, i:int, st:int) -> int =
-  let v = bslice_get_u64_le(st, 16) in
-  v == 0 ? acc :
-  let d = v % 10 in
-  let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = bslice_put_u64_le(st, 16, v / 10) in
-  (acc + 1) + (w + u) * 0;
 
 /// Reverses one formatted digit byte into canonical left-to-right order.
-fn w21_d61411_rev_digits_step(acc:int, i:int, st:int) -> int =
-  let cnt = bslice_get_u64_le(st, 24) in
-  let c = buf_byte(st, 32 + (cnt - 1 - i)) in
-  let w = buf_set_byte(st, 64 + i, c) in
-  acc + w * 0 + 1;
 
 effect(mmap, fs_rw)
 /// Formats and writes unsigned integer sz to file descriptor fd.
@@ -60,9 +48,9 @@ fn w23_gs_test_symstore_repl_d61411_emit_u64(fd:int, st:int, sz:int) -> int =
     0 + r * 0
   ) :
   let u0 = bslice_put_u64_le(st, 16, sz) in
-  let cnt = iterate(w21_d61411_fmt_digits_step, 24 + u0 * 0, 0, st) in
+  let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
   let u1 = bslice_put_u64_le(st, 24, cnt) in
-  let u2 = iterate(w21_d61411_rev_digits_step, cnt + u1 * 0, 0, st) in
+  let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
@@ -132,9 +120,6 @@ fn w21_d61411_run_ctx(ctx:int) -> int =
   );
 
 /// Writes failure message msg and returns non-zero exit code rc.
-fn w21_d61411_fail_msg(msg:int, rc:int) -> int =
-  let w = w21_d61411_emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
 
 /// Returns 1 if captured output in ctx contains token tok of length tlen.
 fn w21_d61411_has_tok(ctx:int, tok:int, tlen:int) -> int =
@@ -377,6 +362,6 @@ fn main(argc_dummy:int) -> int =
   let cl_refs = fd_refs >= 0 ? sys_close(fd_refs) : 0 in
   let rm1 = rm_tmp(ctx + cl_refs * 0) in
   let all_ok = ok_sy1 + ok_sv1 + ok_g1 + ok_sy2 + ok_sv2 + ok_g2 + ok_g3 + ok_par + ok_exp + ok_dry + ok_reimp + ok_corr + (fd_refs < 0 ? 1 : 0) + rm1 * 0 in
-  all_ok != 13 ? w21_d61411_fail_msg(pool + 1230, 1) :
+  all_ok != 13 ? bslice_fail_msg(pool + 1230, 1) :
   let ok = w21_d61411_emit_cstr(1, pool + 1096) in
   sys_exit(0 + ok * 0);

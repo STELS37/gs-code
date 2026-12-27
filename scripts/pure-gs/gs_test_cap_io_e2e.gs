@@ -49,9 +49,6 @@ fn w21_4ae60d_run_ctx(ctx:int) -> int =
 
 effect(fs_rw, mmap)
 /// Prints failure message msg and returns non-zero exit code rc.
-fn w21_4ae60d_fail_msg(msg:int, rc:int) -> int =
-  let w = bslice_emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
 
 /// Returns 1 if captured output in ctx contains token tok of length tlen.
 fn w21_4ae60d_has_tok(ctx:int, tok:int, tlen:int) -> int =
@@ -218,6 +215,6 @@ fn main(argc_dummy:int) -> int =
   let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
   let rc = w21_4ae60d_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = w21_4ae60d_has_tok(ctx, pool + 1857, 12) in
-  rc != 0 || ok < 0 ? w21_4ae60d_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :
+  rc != 0 || ok < 0 ? bslice_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 1870 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);

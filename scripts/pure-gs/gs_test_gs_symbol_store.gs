@@ -34,20 +34,8 @@ fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 /// W22 gs test gs symbol store 0ca9ec find sub (hay, hlen, ndl, nlen, st) -> int.
 
 /// Ssst fmt digits step (acc, i, st) -> int.
-fn ssst_fmt_digits_step(acc:int, i:int, st:int) -> int =
-  let v = bslice_get_u64_le(st, 16) in
-  v == 0 ? acc :
-  let d = v % 10 in
-  let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = bslice_put_u64_le(st, 16, v / 10) in
-  (acc + 1) + (w + u) * 0;
 
 /// Ssst rev digits step (acc, i, st) -> int.
-fn ssst_rev_digits_step(acc:int, i:int, st:int) -> int =
-  let cnt = bslice_get_u64_le(st, 24) in
-  let c = buf_byte(st, 32 + (cnt - 1 - i)) in
-  let w = buf_set_byte(st, 64 + i, c) in
-  acc + w * 0 + 1;
 
 effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
@@ -56,9 +44,9 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
     0 + r * 0
   ) :
   let u0 = bslice_put_u64_le(st, 16, sz) in
-  let cnt = iterate(ssst_fmt_digits_step, 24 + u0 * 0, 0, st) in
+  let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
   let u1 = bslice_put_u64_le(st, 24, cnt) in
-  let u2 = iterate(ssst_rev_digits_step, cnt + u1 * 0, 0, st) in
+  let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
@@ -121,9 +109,6 @@ effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   );
 
 /// Ssst fail msg (msg, rc) -> int.
-fn ssst_fail_msg(msg:int, rc:int) -> int =
-  let w = bslice_emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
 
 /// Ssst has tok (ctx, tok, tlen) -> int.
 fn ssst_has_tok(ctx:int, tok:int, tlen:int) -> int =
@@ -415,6 +400,6 @@ fn main(argc_dummy:int) -> int =
   let ue = bslice_put_u64_le(envp, 0, pool + 11) + bslice_put_u64_le(envp, 8, 0) in
   let rc = ssst_run_sh(ctx + (uc + ue) * 0, pool + 77) in
   let ok = ssst_has_tok(ctx, pool + 3554, 11) in
-  rc != 0 || ok < 0 ? ssst_fail_msg(pool + 3714 + (rc + ok) * 0, 1) :
+  rc != 0 || ok < 0 ? bslice_fail_msg(pool + 3714 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 3566 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);

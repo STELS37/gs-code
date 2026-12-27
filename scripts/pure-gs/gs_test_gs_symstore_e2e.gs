@@ -82,9 +82,6 @@ effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   );
 
 /// Sse2e fail msg (msg, rc) -> int.
-fn sse2e_fail_msg(msg:int, rc:int) -> int =
-  let w = emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
 
 /// Sse2e has tok (ctx, tok, tlen) -> int.
 fn sse2e_has_tok(ctx:int, tok:int, tlen:int) -> int =
@@ -362,6 +359,6 @@ fn main(argc_dummy:int) -> int =
   let rc = sse2e_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = sse2e_has_tok(ctx, pool + 7205, 20) in
   let nout = bslice_get_u64_le(ctx, 96) in
-  rc != 0 || ok < 0 ? sse2e_fail_msg(pool + 7226 + (rc + ok + nout) * 0, 1) :
+  rc != 0 || ok < 0 ? bslice_fail_msg(pool + 7226 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

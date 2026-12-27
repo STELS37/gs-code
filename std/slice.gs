@@ -934,3 +934,24 @@ fn bslice_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
 fn bslice_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
   iterate(bslice_read_all_step, 256 + u * 0, 0, st);
+
+/// Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
+fn bslice_fmt_digits_step(acc:int, i:int, st:int) -> int =
+  let v = bslice_get_u64_le(st, 16) in
+  v == 0 ? acc :
+  let d = v % 10 in
+  let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
+  let u = bslice_put_u64_le(st, 16, v / 10) in
+  (acc + 1) + (w + u) * 0;
+
+/// Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
+fn bslice_rev_digits_step(acc:int, i:int, st:int) -> int =
+  let cnt = bslice_get_u64_le(st, 24) in
+  let c = buf_byte(st, 32 + (cnt - 1 - i)) in
+  let w = buf_set_byte(st, 64 + i, c) in
+  acc + w * 0 + 1;
+
+/// Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
+fn bslice_fail_msg(msg:int, rc:int) -> int =
+  let w = bslice_emit_cstr(2, msg) in
+  sys_exit(rc + w * 0);

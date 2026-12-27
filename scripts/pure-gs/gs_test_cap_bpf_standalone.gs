@@ -54,20 +54,8 @@ fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 /// W23 gs test cap bpf standalone a49a0a find sub (hay, hlen, ndl, nlen, st) -> int.
 
 /// W21 a49a0a fmt digits step (acc, i, st) -> int.
-fn w21_a49a0a_fmt_digits_step(acc:int, i:int, st:int) -> int =
-  let v = bslice_get_u64_le(st, 16) in
-  v == 0 ? acc :
-  let d = v % 10 in
-  let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = bslice_put_u64_le(st, 16, v / 10) in
-  (acc + 1) + (w + u) * 0;
 
 /// W21 a49a0a rev digits step (acc, i, st) -> int.
-fn w21_a49a0a_rev_digits_step(acc:int, i:int, st:int) -> int =
-  let cnt = bslice_get_u64_le(st, 24) in
-  let c = buf_byte(st, 32 + (cnt - 1 - i)) in
-  let w = buf_set_byte(st, 64 + i, c) in
-  acc + w * 0 + 1;
 
 effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
@@ -76,9 +64,9 @@ effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
     0 + r * 0
   ) :
   let u0 = bslice_put_u64_le(st, 16, sz) in
-  let cnt = iterate(w21_a49a0a_fmt_digits_step, 24 + u0 * 0, 0, st) in
+  let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
   let u1 = bslice_put_u64_le(st, 24, cnt) in
-  let u2 = iterate(w21_a49a0a_rev_digits_step, cnt + u1 * 0, 0, st) in
+  let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
@@ -144,9 +132,6 @@ effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   );
 
 /// W21 a49a0a fail msg (msg, rc) -> int.
-fn w21_a49a0a_fail_msg(msg:int, rc:int) -> int =
-  let w = emit_cstr(2, msg) in
-  sys_exit(rc + w * 0);
 
 /// W21 a49a0a has tok (ctx, tok, tlen) -> int.
 fn w21_a49a0a_has_tok(ctx:int, tok:int, tlen:int) -> int =
