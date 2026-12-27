@@ -111,21 +111,15 @@ fn dp_put_mem(b:int, base:int, dp:int, src:int, len:int) -> int =
 // Tiny byte emitters for fixed snippets (avoids string literals outside sys_write)
 /// Emits the lowered integer-array getter prefix to output stream dp.
 fn dp_ints_get(b:int, base:int, dp:int) -> int =
-  let w0 = buf_set_byte(b, base+dp, 105) in let w1 = buf_set_byte(b, base+dp+1, 110) in
-  let w2 = buf_set_byte(b, base+dp+2, 116) in let w3 = buf_set_byte(b, base+dp+3, 115) in
-  let w4 = buf_set_byte(b, base+dp+4, 95) in let w5 = buf_set_byte(b, base+dp+5, 103) in
-  let w6 = buf_set_byte(b, base+dp+6, 101) in let w7 = buf_set_byte(b, base+dp+7, 116) in
+  let w0 = buf_set_u64(b, base+dp, 8387223540703981161) & 0 in
   let w8 = buf_set_byte(b, base+dp+8, 40) in
-  dp + 9 + (w0+w1+w2+w3+w4+w5+w6+w7+w8)*0;
+  dp + 9 + w0 + w8*0;
 
 /// Emits the lowered integer-array setter prefix to output stream dp.
 fn dp_ints_set(b:int, base:int, dp:int) -> int =
-  let w0 = buf_set_byte(b, base+dp, 105) in let w1 = buf_set_byte(b, base+dp+1, 110) in
-  let w2 = buf_set_byte(b, base+dp+2, 116) in let w3 = buf_set_byte(b, base+dp+3, 115) in
-  let w4 = buf_set_byte(b, base+dp+4, 95) in let w5 = buf_set_byte(b, base+dp+5, 115) in
-  let w6 = buf_set_byte(b, base+dp+6, 101) in let w7 = buf_set_byte(b, base+dp+7, 116) in
+  let w0 = buf_set_u64(b, base+dp, 8387236734843514473) & 0 in
   let w8 = buf_set_byte(b, base+dp+8, 40) in
-  dp + 9 + (w0+w1+w2+w3+w4+w5+w6+w7+w8)*0;
+  dp + 9 + w0 + w8*0;
 
 /// Emits a comma-space separator to output stream dp.
 fn dp_cs(b:int, base:int, dp:int) -> int =
@@ -134,9 +128,8 @@ fn dp_cs(b:int, base:int, dp:int) -> int =
 
 /// Emits a constant-zero parameter token to output stream dp.
 fn dp_c0p(b:int, base:int, dp:int) -> int =
-  let w0 = buf_set_byte(b, base+dp, 44) in let w1 = buf_set_byte(b, base+dp+1, 32) in
-  let w2 = buf_set_byte(b, base+dp+2, 48) in let w3 = buf_set_byte(b, base+dp+3, 41) in
-  dp + 4 + (w0+w1+w2+w3)*0;
+  let w0 = buf_set_u64(b, base+dp, 691019820) & 0 in
+  dp + 4 + w0;
 
 /// Emits a comma-space and left-parenthesis token to output stream dp.
 fn dp_cs_lp(b:int, base:int, dp:int) -> int =
