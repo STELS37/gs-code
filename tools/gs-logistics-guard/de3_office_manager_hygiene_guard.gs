@@ -22,44 +22,60 @@
 //   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback), 2=IO_ERR, 64=ARGS_ERR.
 
+/// Reads an unsigned byte from raw memory at address a.
 effect(mmap) fn mh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at address a.
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit unsigned integer from raw memory at address a.
 effect(mmap) fn mh_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit unsigned integer v to raw memory at address a.
 effect(mmap) fn mh_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mh_is_selftest(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 108 && mh_ub(b, 5) == 102 && mh_ub(b, 6) == 116 && mh_ub(b, 7) == 101 && mh_ub(b, 8) == 115 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mh_is_dry_run(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 100 && mh_ub(b, 3) == 114 && mh_ub(b, 4) == 121 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 114 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 110 && mh_ub(b, 9) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --skill-maint.
 effect(mmap) fn mh_is_skill_maint(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 108 && mh_ub(b, 7) == 45 && mh_ub(b, 8) == 109 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 105 && mh_ub(b, 11) == 110 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 110 && mh_ub(b, 15) == 97 && mh_ub(b, 16) == 110 && mh_ub(b, 17) == 99 && mh_ub(b, 18) == 101 && mh_ub(b, 19) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-promo.
 effect(mmap) fn mh_is_gc_promo(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 99 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 116 && mh_ub(b, 8) == 97 && mh_ub(b, 9) == 108 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 103 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-desktop.
 effect(mmap) fn mh_is_gc_desktop(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 107 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-root-hygiene.
 effect(mmap) fn mh_is_gc_root_hyg(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 111 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 104 && mh_ub(b, 11) == 121 && mh_ub(b, 12) == 103 && mh_ub(b, 13) == 105 && mh_ub(b, 14) == 101 && mh_ub(b, 15) == 110 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-recover.
 effect(mmap) fn mh_is_gc_rec(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 99 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 99 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 108 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-recover-full.
 effect(mmap) fn mh_is_gc_rec_full(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 99 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 99 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 108 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 45 && mh_ub(b, 15) == 102 && mh_ub(b, 16) == 117 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 108 && mh_ub(b, 19) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --root.
 effect(mmap) fn mh_is_root(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 111 && mh_ub(b, 5) == 116 && mh_ub(b, 6) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --lock.
 effect(mmap) fn mh_is_lock(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 108 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 99 && mh_ub(b, 5) == 107 && mh_ub(b, 6) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --gc-rd.
 effect(mmap) fn mh_is_gc_rd(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 111 && mh_ub(b, 10) == 114 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 100 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 105 && mh_ub(b, 16) == 108 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument matches --mcp-ab.
 effect(mmap) fn mh_is_mcp_ab(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 112 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 104 && mh_ub(b, 10) == 45 && mh_ub(b, 11) == 98 && mh_ub(b, 12) == 97 && mh_ub(b, 13) == 99 && mh_ub(b, 14) == 107 && mh_ub(b, 15) == 117 && mh_ub(b, 16) == 112 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 103 && mh_ub(b, 19) == 117 && mh_ub(b, 20) == 97 && mh_ub(b, 21) == 114 && mh_ub(b, 22) == 100 && mh_ub(b, 23) == 0) ? 1 : 0;
 
@@ -107,15 +123,19 @@ effect(mmap) fn mh_is_tva(b:int) -> int =
 effect(mmap) fn mh_is_tba(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 116 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 110 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 45 && mh_ub(b, 9) == 98 && mh_ub(b, 10) == 50 && mh_ub(b, 11) == 98 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 97 && mh_ub(b, 14) == 117 && mh_ub(b, 15) == 116 && mh_ub(b, 16) == 104 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 97 && mh_ub(b, 19) == 117 && mh_ub(b, 20) == 100 && mh_ub(b, 21) == 105 && mh_ub(b, 22) == 116 && mh_ub(b, 23) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument specifies a required option flag.
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 113 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 105 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 0) ? 1 : 0;
 
+/// Checks whether a CLI argument specifies a skippable option flag.
 effect(mmap) fn mh_is_skip_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 112 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 112 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 0) ? 1 : 0;
 
+/// Checks whether the buffer begins with the SQLite 3 magic header.
 effect(mmap) fn mh_is_sqlite_hdr(b:int, n:int) -> int =
   n < 16 ? 0 : ((mh_ub(b, 0) == 83 && mh_ub(b, 1) == 81 && mh_ub(b, 2) == 76 && mh_ub(b, 3) == 105 && mh_ub(b, 4) == 116 && mh_ub(b, 5) == 101 && mh_ub(b, 6) == 32 && mh_ub(b, 7) == 102 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 114 && mh_ub(b, 10) == 109 && mh_ub(b, 11) == 97 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 32 && mh_ub(b, 14) == 51 && mh_ub(b, 15) == 0) ? 1 : 0);
 
+/// Populates the buffer with the default office manager root path.
 effect(mmap) fn mh_fill_def_root(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
   let _b1 = mh_sb(b, 1, 97) in
@@ -152,6 +172,7 @@ effect(mmap) fn mh_fill_def_root(b:int) -> int =
   let _b32 = mh_sb(b, 32, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30+_b31+_b32) & 0;
 
+/// Populates the buffer with the default hygiene lock file path.
 effect(mmap) fn mh_fill_def_lock(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
   let _b1 = mh_sb(b, 1, 114) in
@@ -193,6 +214,7 @@ effect(mmap) fn mh_fill_def_lock(b:int) -> int =
   let _b37 = mh_sb(b, 37, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30+_b31+_b32+_b33+_b34+_b35+_b36+_b37) & 0;
 
+/// Populates the buffer with the default GC hygiene root path.
 effect(mmap) fn mh_fill_gc_root(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
   let _b1 = mh_sb(b, 1, 115) in
@@ -221,6 +243,7 @@ effect(mmap) fn mh_fill_gc_root(b:int) -> int =
   let _b24 = mh_sb(b, 24, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24) & 0;
 
+/// Populates the buffer with the default GC recovery root path.
 effect(mmap) fn mh_fill_gc_rec_root(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
   let _b1 = mh_sb(b, 1, 97) in
@@ -252,6 +275,7 @@ effect(mmap) fn mh_fill_gc_rec_root(b:int) -> int =
   let _b27 = mh_sb(b, 27, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27) & 0;
 
+/// Populates the buffer with the default MCP A/B root path.
 effect(mmap) fn mh_fill_ab_root(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
   let _b1 = mh_sb(b, 1, 118) in
@@ -705,32 +729,39 @@ effect(mmap) fn mh_fill_mrp_root(b:int) -> int =
   let _b35 = mh_sb(b, 35, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30+_b31+_b32+_b33+_b34+_b35) & 0;
 
+/// Skips one ASCII whitespace byte while advancing buffer offset.
 effect(mmap) fn mh_skip_step(acc:int, _k:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = mh_ub(b, acc) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? (acc + 1) : (0 - 1 - acc)
   );
 
+/// Returns the offset of the first non-whitespace byte in the buffer.
 effect(mmap) fn mh_first_nonws(b:int, n:int) -> int =
   let limit = n > 64 ? 64 : n in
   let r = iterate(mh_skip_step, limit, 0, b) in
   let i = r < 0 ? (0 - 1 - r) : r in
   i < n ? i : (0 - 1);
 
+/// Returns 1 if the buffer slice contains any non-whitespace byte.
 effect(mmap) fn mh_has_nonws(b:int, n:int) -> int =
   mh_first_nonws(b, n) >= 0 ? 1 : 0;
 
+/// Returns 1 if the trimmed buffer slice starts with '{'.
 effect(mmap) fn mh_is_json_obj(b:int, n:int) -> int =
   let i = mh_first_nonws(b, n) in
   i < 0 ? 0 : (mh_ub(b, i) == 123 ? 1 : 0);
 
+/// Returns 1 if the lock acquisition return code indicates success.
 effect(mmap) fn mh_lock_rc_ok(fd:int) -> int =
   fd >= 0 ? 1 : (fd == (0 - 2) ? 1 : 0);
 
+/// Writes a CLI argument error message and returns exit code 64.
 effect(write, exit_group) fn mh_args_err() -> int =
   let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"ARGS_ERR\"}\n", 89) in
   sys_exit(64 + (w & 0));
 
+/// Verifies standard file descriptors are accessible as expected.
 effect(openat, read, close, mmap) fn mh_check_std_fd(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "MANAGER_OPERATING_STANDARD.md\0", 655360, 0) in
   fd < 0 ? 1 : (
@@ -739,6 +770,7 @@ effect(openat, read, close, mmap) fn mh_check_std_fd(rfd:int, buf:int) -> int =
     (n <= 0 ? 1 : (mh_has_nonws(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
+/// Verifies the common hygiene descriptor check passes.
 effect(openat, read, close, mmap) fn mh_check_comm_fd(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "COMMUNICATION_STANDARD.md\0", 655360, 0) in
   fd < 0 ? 1 : (
@@ -747,6 +779,7 @@ effect(openat, read, close, mmap) fn mh_check_comm_fd(rfd:int, buf:int) -> int =
     (n <= 0 ? 1 : (mh_has_nonws(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
+/// Validates the latest.json metadata file under O_NOFOLLOW.
 effect(openat, read, close, mmap) fn mh_check_latest_json(rfd:int, buf:int) -> int =
   let sfd = sys_openat(rfd, "_state/hygiene\0", 720896, 0) in
   sfd < 0 ? 1 : (
@@ -759,90 +792,112 @@ effect(openat, read, close, mmap) fn mh_check_latest_json(rfd:int, buf:int) -> i
     )
   );
 
+/// Checks existence and safety of the absolute lock file path.
 effect(openat, close) fn mh_check_lock_abs(lptr:int) -> int =
   let fd = sys_openat(0 - 100, lptr, 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
 
+/// Checks the skill maintenance lock file path.
 effect(openat, close) fn mh_check_skill_lock(sfd:int) -> int =
   let fd = sys_openat(sfd, "skill_tree.lock\0", 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
 
+/// Checks the GC hygiene lock file path.
 effect(openat, close) fn mh_check_gc_lock(rfd:int) -> int =
   let fd = sys_openat(rfd, "var/.publish-client-release.lock\0", 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
 
+/// Checks the GC agent lock file path.
 effect(openat, read, close) fn mh_check_gc_agent_lock(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/agent-lock.sh\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC keeper state/artifact path.
 effect(openat, read, close) fn mh_check_gc_keeper(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/promotion-keeper.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC sync marker file path.
 effect(openat, read, close) fn mh_check_gc_sync(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/sync-published-client-catalog.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the optional Python helper script path under /opt.
 effect(openat, read, close) fn mh_check_opt_py(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/manager_hygiene.py\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the optional skill maintenance Python helper path.
 effect(openat, read, close) fn mh_check_opt_skill_py(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/office-managers-skills/current/Office Managers/shared/skill_runtime.py\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Validates the release JSON metadata file path.
 effect(openat, read, close, mmap) fn mh_check_release_json(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "release_latest.json\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 4096) in let _c = sys_close(fd) in (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0));
 
+/// Validates the review JSON metadata file path.
 effect(openat, read, close, mmap) fn mh_check_review_json(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "review_latest.json\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 4096) in let _c = sys_close(fd) in (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0));
 
+/// Verifies the SQLite runtime database header and readability.
 effect(openat, read, close, mmap) fn mh_check_sqlite_rt(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "skill_runtime.sqlite3\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (mh_is_sqlite_hdr(buf, n) == 1 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC harvest directory under O_NOFOLLOW|O_DIRECTORY.
 effect(openat, read, close) fn mh_check_gc_d_harvest(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/desktop-harvest-runner.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC Windows recovery directory.
 effect(openat, read, close) fn mh_check_gc_d_rec_win(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/reconcile-windows-harvest-evidence.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC Linux recovery directory.
 effect(openat, read, close) fn mh_check_gc_d_rec_lin(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/reconcile-linux-harvest-evidence.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC keeper directory.
 effect(openat, read, close) fn mh_check_gc_d_keeper(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/desktop-promotion-keeper.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC downloads directory.
 effect(openat, read, close) fn mh_check_gc_d_downloads(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "clients/web/dist/downloads.json\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC payment admin directory.
 effect(openat, read, close) fn mh_check_gc_pay_admin(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/pay-admin.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC /var state directory.
 effect(openat, close) fn mh_check_gc_var_dir(rfd:int) -> int =
   let fd = sys_openat(rfd, "var\0", 720896, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
+/// Checks the GC ops lock file path.
 effect(openat, close) fn mh_check_gc_ops_lock() -> int =
   let fd = sys_openat(0 - 100, "/run/lock/green-chat-ops.lock\0", 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
 
+/// Checks the GC restore shell script path.
 effect(openat, read, close) fn mh_check_gc_restore_sh(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/restore-drill.sh\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Checks the GC scratch directory.
 effect(openat, close) fn mh_check_gc_scratch_dir() -> int =
   let fd = sys_openat(0 - 100, "/var/tmp/greenchat-ops-work\0", 720896, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
+/// Runs the GC recovery-directory preflight check.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, buf:int) -> int =
   let saw_root = mh_r64(st, 32) in
   let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
@@ -867,6 +922,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, b
     )
   );
 
+/// Verifies the MCP A/B guard binary presence and permissions.
 effect(openat, close) fn mh_check_mcp_ab_bin() -> int =
   let fd = sys_openat(0 - 100, "/usr/local/sbin/mcp-auth-ha-backup\0", 655360, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
@@ -970,6 +1026,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_mrp(st:int, buf
     )
   );
 
+/// Runs the MCP A/B hygiene preflight audit.
 effect(mmap, openat, close, write, exit_group) fn mh_check_mcp_ab(st:int) -> int =
   let saw_root = mh_r64(st, 32) in
   let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 160) in
@@ -993,6 +1050,7 @@ effect(mmap, openat, close, write, exit_group) fn mh_check_mcp_ab(st:int) -> int
     )
   );
 
+/// Runs the GC recovery hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rec(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
   let lptr = mh_r64(st, 64) in
@@ -1015,14 +1073,17 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rec(st:int, 
     )
   );
 
+/// Checks for forbidden or stale .git markers in GC root.
 effect(openat, close) fn mh_check_gc_dot_git(rfd:int) -> int =
   let fd = sys_openat(rfd, ".git\0", 720896, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
+/// Checks the optional GC root Node.js helper script.
 effect(openat, read, close) fn mh_check_opt_gc_root_mjs(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/green-chat/libexec/green-chat-project-root-hygiene.mjs\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+/// Runs the GC root hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_root_hyg(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
   let lptr = mh_r64(st, 64) in
@@ -1046,6 +1107,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_root_hyg(st:
     )
   );
 
+/// Runs the GC desktop hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
   let lptr = mh_r64(st, 64) in
@@ -1073,6 +1135,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:i
     )
   );
 
+/// Runs the GC promo hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
   let lptr = mh_r64(st, 64) in
@@ -1096,6 +1159,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int
     )
   );
 
+/// Runs the skills directory hygiene verification.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 0) in
   let lptr = mh_r64(st, 64) in
@@ -1341,6 +1405,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_tba(st:int, buf
     )
   );
 
+/// Runs the top-level office manager root hygiene audit.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 0) in
   let lptr = mh_r64(st, 64) in
@@ -1365,6 +1430,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, bu
     )
   );
 
+/// Runs the built-in office manager hygiene guard self-tests.
 effect(mmap, write, exit_group) fn mh_selftest(buf:int) -> int =
   let _0 = mh_sb(buf, 0, 32) in
   let _1 = mh_sb(buf, 1, 9) in
@@ -1393,6 +1459,7 @@ effect(mmap, write, exit_group) fn mh_selftest(buf:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
+/// Parses one command-line argument into runtime guard options.
 effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
   let idx = mh_r64(st, 16) in
   let argc = mh_r64(st, 24) in
@@ -1452,6 +1519,7 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
     ) : (let _e = mh_w64(st, 56, 1) in acc + (_e & 0))
   );
 
+/// Entry point for de3_office_manager_hygiene_guard CLI.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(32768) in
   mem <= 0 ? sys_exit(2) :
