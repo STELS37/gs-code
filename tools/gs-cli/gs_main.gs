@@ -3279,8 +3279,8 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
 
 /// Print top-level gs CLI usage summary to stdout.
 fn gm_print_help() -> int =
-  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\n" in
-  let w = sys_write(1, msg, 238) in
+  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\nNote: standalone executables require effect(...) on fn main (pure fn main compiles as an 8-byte stdin filter and exits 2 on EOF).\n" in
+  let w = sys_write(1, msg, 368) in
   sys_exit(w >= 0 ? 0 : 1);
 
 /// Emit fail-closed error for unknown unified command.

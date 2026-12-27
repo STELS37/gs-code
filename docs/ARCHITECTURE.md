@@ -99,3 +99,7 @@ Verification requirements before landing on `origin/main`:
 2. Zero-libc (`zero_libc: 1`, no `PT_INTERP` / `PT_DYNAMIC`)
 3. Clean execution under `env -i PATH=""`
 4. No new `*_gate.gs` / `*_policy.gs` / `*_soak.gs` / `*_verify.gs` / `*_harness.gs` in `std/`
+
+## Entry-Point Effect Contract
+
+Standalone executables built with `gs build` / `gs-seed --det-compile` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). An effectless (pure) `fn main` is compiled as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read.
