@@ -110,3 +110,13 @@ effect(mmap) fn gsdc_cstr_step(st:int, i:int, p:int) -> int =
 /// Returns length of NUL-terminated C string p up to lim bytes.
 effect(mmap) fn gsdc_cstr_len(p:int, lim:int) -> int =
   iterate(gsdc_cstr_step, lim, 0 - 1, p);
+
+/// Writes a 64-bit counter at slot offset f in the gsd arena.
+effect(mmap) fn gsdc_ctr_set(b:int, f:int, val:int) -> int = wr_u64(b, 45056 + f, val);
+
+/// Appends a (lo, hi) worklist entry to the gsd validation queue.
+effect(mmap) fn gsdc_wl_push(b:int, lo:int, hi:int) -> int =
+  let top = ctr_get(b, 0) in
+  let b1 = wr_u64(b, 40960 + top * 16, lo) in
+  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
+  gsdc_ctr_set(b2, 0, top + 1);

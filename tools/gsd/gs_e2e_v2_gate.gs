@@ -40,15 +40,7 @@ effect(mmap) fn wr_path(b:int, off:int) -> int =
 
 /// Writes a transaction record field at the given slot.
 effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 32768 + i * 64 + f, v);
-/// Writes a gate counter value at the given index.
-effect(mmap) fn ctr_set(b:int, f:int, v:int) -> int = wr_u64(b, 45056 + f, v);
 
-/// Appends a worklist entry to the validation queue.
-effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
-  let top = ctr_get(b, 0) in
-  let b1 = wr_u64(b, 40960 + top * 16, lo) in
-  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
-  ctr_set(b2, 0, top + 1);
 
 // gs mcp v2 binary frame codec (magic=1196641586 "GSM2", ver=2, 48-byte request)
 // +0 magic(u32), +4 ver(u32), +8 tier(u64), +16 key(u64), +24 expected_ver(u64), +32 val(u64), +40 tag(u64)
@@ -109,7 +101,7 @@ effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
   let ntop = top - 1 in
   let lo = rd_u64(b, 40960 + ntop * 16) in
   let hi = rd_u64(b, 40960 + ntop * 16 + 8) in
-  let b1 = ctr_set(b, 0, ntop) in
+  let b1 = gsdc_ctr_set(b, 0, ntop) in
   let b2 = ctr_inc(b1, 8, 1) in
   let bad = rd_u64(b2, 46080 + (hi + 1) * 8) - rd_u64(b2, 46080 + lo * 8) in
   bad == 0 ? acc :
@@ -118,8 +110,8 @@ effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
      let b4 = ctr_inc(b3, 24, 1) in
      acc + 1 + (b4 & 0)) :
   (let mid = (lo + hi) / 2 in
-   let b3 = wl_push(b2, mid + 1, hi) in
-   let b4 = wl_push(b3, lo, mid) in
+   let b3 = gsdc_wl_push(b2, mid + 1, hi) in
+   let b4 = gsdc_wl_push(b3, lo, mid) in
    acc + (b4 & 0));
 
 /// Submits batch transactions through the MCP frame dispatcher.
@@ -138,7 +130,7 @@ effect(mmap) fn commit_via_mcp_step(acc:int, i:int, b:int) -> int =
   let b1 = wr_u64(b0, 16384 + tpos * 16, key) in
   let b2 = wr_u64(b1, 16384 + tpos * 16 + 8, val) in
   let b3 = wr_u64(b2, 49152 + tpos * 8, mix64(key ^ val ^ tier)) in
-  let b4 = ctr_set(b3, 40, tpos + 1) in
+  let b4 = gsdc_ctr_set(b3, 40, tpos + 1) in
   let b5 = tx_set(b4, i, 56, 1) in
   let b6 = ctr_inc(b5, 16, 1) in
   acc + 1 + (b6 & 0);
@@ -204,7 +196,7 @@ effect(write, mmap) fn emit_verdict(b:int, pass:int) -> int =
 effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_gate(b:int) -> int =
   let _i = iterate(init_batch_step, 100, 0, b) in
   let _p = iterate(build_pref_step, 100, 0, b + (_i & 0)) in
-  let b0 = wl_push(b + (_p & 0), 0, 99) in
+  let b0 = gsdc_wl_push(b + (_p & 0), 0, 99) in
   let _bi = iterate(bisect_step, 64, 0, b0) in
   let _cm = iterate(commit_via_mcp_step, 100, 0, b0 + (_bi & 0)) in
   let _mc = iterate(mark_contract_step, 100, 0, b0 + (_cm & 0)) in
@@ -256,8 +248,8 @@ effect(mmap) fn init_batch_ex_step(acc:int, i:int, b:int, bat:int) -> int =
 effect(mmap) fn run_one_batch(b:int, bat:int) -> int =
   let _i = iterate(init_batch_ex_step, 100, 0, b, bat) in
   let _p = iterate(build_pref_step, 100, 0, b + (_i & 0)) in
-  let b0 = ctr_set(b + (_p & 0), 0, 0) in
-  let b1 = wl_push(b0, 0, 99) in
+  let b0 = gsdc_ctr_set(b + (_p & 0), 0, 0) in
+  let b1 = gsdc_wl_push(b0, 0, 99) in
   let _bi = iterate(bisect_step, 64, 0, b1) in
   let _cm = iterate(commit_via_mcp_step, 100, 0, b1 + (_bi & 0)) in
   let _mc = iterate(mark_contract_step, 100, 0, b1 + (_cm & 0)) in

@@ -128,9 +128,6 @@ import "gs_symstore_cas_common.gs"
 // 2032: repl_has_fn
 // 2040: patch_rn
 
-/// Check whether a byte is valid inside a symbol identifier.
-fn ssc18_is_ident(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 /// Check whether a byte can start a symbol identifier.
 fn ssc18_is_ident_start(c:int) -> int =
@@ -213,7 +210,7 @@ effect(mmap) fn ssc18_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
 effect(mmap) fn valid_sym_step(b:int, i:int) -> int =
   let z = buf_u64(b, 72) != 0 ? 0 :
     (let c = buf_byte(b, buf_u64(b, 88) + i) in
-     c == 0 ? (buf_set_u64(b, 72, 1) & 0) : (ssc18_is_ident(c) == 0 ? ((buf_set_u64(b, 104, 0) & 0) + (buf_set_u64(b, 72, 1) & 0)) : 0)) in
+     c == 0 ? (buf_set_u64(b, 72, 1) & 0) : (ssc_is_ident(c) == 0 ? ((buf_set_u64(b, 104, 0) & 0) + (buf_set_u64(b, 72, 1) & 0)) : 0)) in
   b;
 
 /// Verify that an arena string is a valid symbol name.
@@ -670,7 +667,7 @@ effect(mmap) fn fn_ident_step(b:int, _k:int) -> int =
   let p = buf_u64(b, 224) in
   let le = buf_u64(b, 200) in
   let base = buf_u64(b, 480) in
-  let z = (p < le && ssc18_is_ident(buf_byte(b, base + p)) != 0) ? (buf_set_u64(b, 224, p + 1) & 0) : 0 in
+  let z = (p < le && ssc_is_ident(buf_byte(b, base + p)) != 0) ? (buf_set_u64(b, 224, p + 1) & 0) : 0 in
   b;
 
 /// Skip whitespace between the fn keyword and its identifier.

@@ -611,3 +611,7 @@ effect(mmap) fn ssc_out_i64(b:int, val:int) -> int =
   let cnt = buf_u64(b1, 488) in
   iterate(ssc_out_u64_emit, cnt, b1);
 
+
+/// Return 1 if byte is an ASCII identifier character ([A-Za-z0-9_]).
+fn ssc_is_ident(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;

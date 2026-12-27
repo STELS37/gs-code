@@ -29,16 +29,7 @@ effect(mmap) fn tx_set(b:int, i:int, f:int, val:int) -> int =
   wr_u64(b, 32768 + i * 64 + f, val);
 
 
-/// Stores a counter value by slot index.
-effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
-  wr_u64(b, 45056 + f, val);
 
-/// Pushes a work item onto the core revalidation worklist.
-effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
-  let top = ctr_get(b, 0) in
-  let b1 = wr_u64(b, 40960 + top * 16, lo) in
-  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
-  ctr_set(b2, 0, top + 1);
 
 
 /// Commits a transaction mutation against the core shard state.
@@ -172,7 +163,7 @@ effect(write, mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
   let ntop = top - 1 in
   let lo = rd_u64(b, 40960 + ntop * 16) in
   let hi = rd_u64(b, 40960 + ntop * 16 + 8) in
-  let b1 = ctr_set(b, 0, ntop) in
+  let b1 = gsdc_ctr_set(b, 0, ntop) in
   let b2 = ctr_inc(b1, 8, 1) in
   let cnt_bad = rd_u64(b2, 46080 + (hi + 1) * 8) - rd_u64(b2, 46080 + lo * 8) in
   cnt_bad == 0 ? acc :
@@ -182,8 +173,8 @@ effect(write, mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
      let _e = emit_ce_json(b4, lo) in
      acc + 1 + (_e & 0)) :
   (let mid = (lo + hi) / 2 in
-   let b3 = wl_push(b2, mid + 1, hi) in
-   let b4 = wl_push(b3, lo, mid) in
+   let b3 = gsdc_wl_push(b2, mid + 1, hi) in
+   let b4 = gsdc_wl_push(b3, lo, mid) in
    acc + (b4 & 0));
 
 // Flat commit pass: commits all non-quarantined tx + preserves proof-carry witnesses
@@ -203,11 +194,11 @@ effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   let tpos = ctr_get(b, 80) in
   let b1 = wr_u64(b + (sp & 0), 16384 + tpos * 16, key) in
   let b2 = wr_u64(b1, 16384 + tpos * 16 + 8, val) in
-  let b3 = ctr_set(b2, 80, tpos + 1) in
+  let b3 = gsdc_ctr_set(b2, 80, tpos + 1) in
   let ppos = ctr_get(b3, 32) in
   let b4 = wr_u64(b3, 49152 + ppos * 16, key) in
   let b5 = wr_u64(b4, 49152 + ppos * 16 + 8, wit) in
-  let b6 = ctr_set(b5, 32, ppos + 1) in
+  let b6 = gsdc_ctr_set(b5, 32, ppos + 1) in
   let b7 = tx_set(b6, i, 56, 1) in
   let b8 = ctr_inc(b7, 16, 1) in
   let b9 = tier == 1 ? ctr_inc(b8, 56, 1) : ctr_inc(b8, 48, 1) in
@@ -283,9 +274,9 @@ effect(write, mmap) fn emit_stats(b:int) -> int =
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn run_selftest(b:int) -> int =
   let _i = iterate(init_mixed_step, 100, 0, b) in
   let n_comp = iterate(part_comp_step, 100, 0, b + (_i & 0)) in
-  let b1 = ctr_set(b, 72, n_comp) in
+  let b1 = gsdc_ctr_set(b, 72, n_comp) in
   let _pf = iterate(build_pref_step, 100, 0, b1) in
-  let b2 = wl_push(b1 + (_pf & 0), 0, 99) in
+  let b2 = gsdc_wl_push(b1 + (_pf & 0), 0, 99) in
   let _bi = iterate(bisect_step, 64, 0, b2) in
   let _cm = iterate(commit_clean_step, 100, 0, b2 + (_bi & 0)) in
   let _mc = iterate(mark_contract_step, 100, 0, b2 + (_cm & 0)) in

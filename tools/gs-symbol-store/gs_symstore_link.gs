@@ -30,11 +30,6 @@ fn ssl_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(ssl_scmp_step, cap, b + (z & 0)) in
   buf_u64(b1, 1968);
 
-/// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
-effect(mmap)
-/// Return 1 if n bytes at buffer offsets a and bb are equal.
-fn ssl_memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  n <= 0 ? 1 : (bslice_cmp_n(b, a, b, bb, n) == 0 ? 1 : 0);
 
 effect(mmap)
 effect(mmap)
@@ -531,7 +526,7 @@ effect(mmap, write)
 /// Run built-in SHA-256 and linking helper self-test checks.
 fn w23_gs_symstore_link_72bfd3_cmd_selftest(b:int) -> int =
   let b1 = ssl_sha256_hex_at(b, 16704, 3, 13184) in
-  let h_ok = ssl_memeq_at(b1, 13184, 16712, 64) in
+  let h_ok = ssc_memeq_at(b1, 13184, 16712, 64) in
   let c_ok = ssl_scmp_at(b1, 16784, 16792, 16) < 0 ? 1 : 0 in
   let e_ok = ssl_ends_with_gs(b1, 16784) == 1 ? 1 : 0 in
   (h_ok == 1 && c_ok == 1 && e_ok == 1) ?

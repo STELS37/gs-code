@@ -42,11 +42,6 @@ import "gs_symstore_cas_common.gs"
 // ---- Low-level memory helpers ----
 // ---- String / byte helpers ----
 
-/// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
-effect(mmap)
-/// Compare two memory slices of length n for byte equality.
-fn sso_memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  n <= 0 ? 1 : (bslice_cmp_n(b, a, b, bb, n) == 0 ? 1 : 0);
 
 /// Compare one byte step in lexicographic string compare.
 fn sso_scmp_step(b:int, i:int) -> int =
@@ -269,13 +264,10 @@ fn sso_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
 // Checks: non-empty, no NUL, balanced () {} [], closed strings, fn->arrow parity, effect(...) charset
 // Scalar slots: 2056=paren, 2064=brace, 2072=brack, 2080=in_str, 2088=in_cmt, 2096=esc,
 //               2104=err, 2112=src_off, 2128=fn_cnt, 2136=arrow_cnt, 2144=in_eff, 2152=src_len
-/// Return 1 if byte is valid identifier character.
-fn ssoc_is_id_ch(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 /// Return 1 if byte is valid effect annotation character.
 fn ssoc_is_eff_ch(c:int) -> int =
-  (ssoc_is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+  (ssc_is_ident(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 /// Scan one position verifying GS source contract rules.
 fn ssoc_ver_step(b:int, i:int) -> int =
@@ -288,7 +280,7 @@ fn ssoc_ver_step(b:int, i:int) -> int =
   let esc = buf_u64(b, 2096) in
   let in_eff = buf_u64(b, 2144) in
   let z_tok = (err != 0 || in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
-    (let prev_ok = (i == 0 || ssoc_is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
+    (let prev_ok = (i == 0 || ssc_is_ident(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
      let z_fn = (prev_ok == 1 && i + 2 < slen && (buf_u64(b, off + i) & 65535) == 28262 &&
                  (buf_byte(b, off + i + 2) == 32 || buf_byte(b, off + i + 2) == 9)) ?
                 buf_set_u64(b, 2128, buf_u64(b, 2128) + 1) : 0 in
@@ -1280,7 +1272,7 @@ effect(mmap)
 fn gc_find_step(b:int, i:int) -> int =
   let found = buf_u64(b, 2380) in
   let z = found != 0 ? 0 :
-    (sso_memeq_at(b, 5242880 + (i << 9) + 384, buf_u64(b, 2388), 64) != 0 ? buf_set_u64(b, 2380, 1) : 0) in
+    (ssc_memeq_at(b, 5242880 + (i << 9) + 384, buf_u64(b, 2388), 64) != 0 ? buf_set_u64(b, 2380, 1) : 0) in
   b + (z & 0);
 
 effect(mmap,fs_rw)
@@ -1409,7 +1401,7 @@ fn sso_lease_boundary_selftest() -> int =
 /// Execute built-in OCC symbol store self-test suite.
 fn w23_gs_symstore_occ_1b6c06_cmd_selftest(b:int) -> int =
   let b1 = sso_sha256_hex_at(b, 17140, 3, 13056) in
-  let h_ok = sso_memeq_at(b1, 13056, 17148, 64) in
+  let h_ok = ssc_memeq_at(b1, 13056, 17148, 64) in
   let p_ok = ssoc_verify_gs_source(b1, 17220, slen_at(b1, 17220, 64)) == 0 ? 1 : 0 in
   let p_bad = ssoc_verify_gs_source(b1, 17256, slen_at(b1, 17256, 64)) != 0 ? 1 : 0 in
   let l_ok = sso_lease_boundary_selftest() in
