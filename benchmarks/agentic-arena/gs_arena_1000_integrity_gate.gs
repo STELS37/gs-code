@@ -7,6 +7,7 @@
 //   105: std_lib_total <= 0 || std_covered < std_lib_total (uncovered std/ library module)
 //   106: receipt_files < 16 (missing arena*_receipts.tsv batch file)
 //   107: receipt_rows < 200 (missing receipt rows across arena*_receipts.tsv)
+/// Verify 1000-row arena benchmark integrity, uniqueness, headers, and receipts.
 fn solve(total_rows:int, uniq_ids:int, bad_cols:int, header_ok:int, std_covered:int, std_lib_total:int, receipt_files:int, receipt_rows:int) -> int =
   header_ok != 1 ? 101 :
   total_rows < 1000 ? 102 :

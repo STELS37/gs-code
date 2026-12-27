@@ -1,6 +1,8 @@
 // tools/gs-auto-seccomp/seccomp_arg_common.gs — Shared CLI arg/write helpers.
 
+/// Write n bytes from buf to file descriptor fd via sys_write.
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Parse CLI argument at index idx as a signed integer.
 fn parse_arg(idx:int) -> int =
   idx >= cli_argc() ? (0 - 1) : (
     let c0 = cli_argv_byte(idx, 0) in

@@ -140,6 +140,7 @@ effect(mmap, read) fn gs_read_exact_step(got:int, i:int, ctx:int) -> int =
   );
 
 effect(mmap, net_tcp, fs_rw, read, write, close, exit_group)
+/// Entry point querying gsd socket status.
 fn main() -> int =
   let mem = sys_mmap_rw(4096) in
   let ctx = mem in

@@ -15,6 +15,7 @@
 //     - latency bonus                      -> +100 if autofix_ms <= direct_ms, +50 if autofix_ms <= direct_ms * 2
 //     - compactness bonus                  -> +50 if elf_bytes <= 8192
 
+/// Compute arena benchmark score from correctness, latencies, and ELF byte size.
 fn arena_score(expected_val:int, got_val:int, direct_ms:int, autofix_ms:int, elf_bytes:int) -> int =
   expected_val != got_val ? 0 :
   let lat_bonus = autofix_ms <= direct_ms ? 100 : (autofix_ms <= (direct_ms * 2) ? 50 : 0) in

@@ -4,6 +4,7 @@ import "gsd_cli_common.gs"
 // Contract: gsd_cutover_canary_cli <sock_act_ok> <health_ok> <rollback_us> <fd_delta> <det_ok>
 // Returns:  0=PASS, bitmask(1..16) on failure, 255=bad argc, 254=invalid arg.
 
+/// Evaluate gsd cutover canary health and gating metrics.
 fn gsd_cutover_canary_eval(
     sock_act_ok:int, health_ok:int, rollback_us:int, fd_delta:int, det_ok:int
 ) -> int =
@@ -20,6 +21,7 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
+/// Entry point for the gsd cutover canary CLI.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() + (argc_dummy & 0) in
   argc != 6 ? 255 :

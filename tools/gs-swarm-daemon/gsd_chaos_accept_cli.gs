@@ -111,6 +111,7 @@ effect(mmap, write) fn cac_eval_args(argc:int) -> int =
 
 /// CLI entry point for gsd_chaos_accept_cli.
 effect(mmap, write)
+/// Entry point for the gsd chaos acceptance CLI.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() + (argc_dummy & 0) in
   argc == 2

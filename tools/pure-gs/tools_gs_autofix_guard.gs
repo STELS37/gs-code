@@ -3,9 +3,11 @@
 // buf[1]=auth_core_exec (1), buf[2]=wp_core_exec (1), buf[3]=det_mode (0|1),
 // buf[4]=max_passes (1..16), buf[5]=unknown_arg (0=ok, 1=err), buf[6]=selftest_ok (1)
 // Out: (0, max_passes) PASS | (1, fail_code) | (2, -1)
+/// Write status code rc and value v1 into the autofix guard result buffer.
 fn afx_res(buf: ints, rc: int, v1: int) -> ints =
   ints_set(ints_set(buf, 0, rc), 1, v1);
 
+/// Evaluate autofix guard policy booleans into a pass/fail verdict.
 fn afx_eval(ac: int, wc: int, dm: int, mp: int, ua: int, st: int) -> int =
   ua != 0 ? 301 :
   (ac != 1 ? 302 :
@@ -14,6 +16,7 @@ fn afx_eval(ac: int, wc: int, dm: int, mp: int, ua: int, st: int) -> int =
   ((mp < 1 || mp > 16) ? 305 :
   (st != 1 ? 306 : 0)))));
 
+/// Execute the pure-GS autofix guard over buffer buf.
 fn tools_gs_autofix_guard(buf: ints) -> ints =
   let mode = ints_get(buf, 0, -1) in
   mode == 0 ?

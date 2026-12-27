@@ -13,6 +13,7 @@
 //   bit 4 (16): last byte is newline (10) or semicolon (59)
 //   bit 5 (32): second byte is ASCII letter ('A'..'Z' or 'a'..'z')
 
+/// Classify native authoring input vector xs into its handling category.
 fn classify_authoring_input(xs:ints) -> int =
   let n = ints_len(xs) in
   let b0 = n == 0 ? 0 : ints_get(xs, 0, 0) in

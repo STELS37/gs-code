@@ -914,6 +914,7 @@ fn pv_mk_sa4(sa:int, a0:int, a1:int, a2:int, a3:int, port:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_z) & 0;
 
 effect(mmap, net_tcp, net_udp)
+/// Open and bind a UDP socket for PQC VPN transport using local address octets and port.
 fn pv_udp_open(la0:int, la1:int, la2:int, la3:int, lport:int,
                pa0:int, pa1:int, pa2:int, pa3:int, pport:int, sa:int) -> int =
   let fd = sys_socket(2, 2, 0) in

@@ -400,6 +400,7 @@ effect(mmap) fn s1cd18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buf
 /// Internal helper for fbuf cap.
 fn s1cd18_fbuf_cap() -> int = 4194304;
 effect(mmap) fn s1cd_o_bbuf(m:int) -> int = m + 8388608;
+/// Return the Stage 1 combined driver byte buffer capacity (4 MiB).
 fn s1cd_bbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
@@ -622,6 +623,7 @@ effect(openat, close) fn s1cd_file_exists_nofollow(path:int) -> int =
 // ---- std/manifest.tsv loader ----
 /// Scanner loop step: nl step.
 effect(mmap) fn s1cd18_scan_nl_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 10 ? pos : pos + 1);
+/// Check whether 64-bit word w contains an ASCII newline byte.
 fn s1cd_w_has_nl(w:int) -> int =
   let x = w ^ 723401728380766730 in
   let hm = 72340172838076673 << 7 in

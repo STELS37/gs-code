@@ -18,6 +18,7 @@
 //   206 = PARITY_CHECKSUM_DRIFT
 //   207 = STD_BUDGET_EXCEEDED
 //   208 = TRACKED_FILES_BUDGET_EXCEEDED
+/// Evaluate blind arena launch readiness from corpus, panel, arm, and checksum metrics.
 fn w32_blind_aren_2_solve(api_key_present:int, baseline_tasks:int, v2_corpus:int, panel_size:int, arms_count:int, checksum:int, std_count:int, tracked_count:int) -> int =
   api_key_present != 1 ? 201 :
   baseline_tasks < 30 ? 202 :

@@ -1,5 +1,6 @@
 // Paired S3 local-slot-pool regression test (10 let bindings x 24 buf_set_byte ops)
 effect(mmap)
+/// Initialize the positive slot-limit test layout inside buffer b.
 fn init_test(b:int) -> int =
   let z0 = buf_set_byte(b, 0, 0) + buf_set_byte(b, 1, 1) + buf_set_byte(b, 2, 2) + buf_set_byte(b, 3, 3) + buf_set_byte(b, 4, 4) + buf_set_byte(b, 5, 5) + buf_set_byte(b, 6, 6) + buf_set_byte(b, 7, 7) + buf_set_byte(b, 8, 8) + buf_set_byte(b, 9, 9) + buf_set_byte(b, 10, 10) + buf_set_byte(b, 11, 11) + buf_set_byte(b, 12, 12) + buf_set_byte(b, 13, 13) + buf_set_byte(b, 14, 14) + buf_set_byte(b, 15, 15) + buf_set_byte(b, 16, 16) + buf_set_byte(b, 17, 17) + buf_set_byte(b, 18, 18) + buf_set_byte(b, 19, 19) + buf_set_byte(b, 20, 20) + buf_set_byte(b, 21, 21) + buf_set_byte(b, 22, 22) + buf_set_byte(b, 23, 23) in
   let z1 = buf_set_byte(b, 24, 24) + buf_set_byte(b, 25, 25) + buf_set_byte(b, 26, 26) + buf_set_byte(b, 27, 27) + buf_set_byte(b, 28, 28) + buf_set_byte(b, 29, 29) + buf_set_byte(b, 30, 30) + buf_set_byte(b, 31, 31) + buf_set_byte(b, 32, 32) + buf_set_byte(b, 33, 33) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 35) + buf_set_byte(b, 36, 36) + buf_set_byte(b, 37, 37) + buf_set_byte(b, 38, 38) + buf_set_byte(b, 39, 39) + buf_set_byte(b, 40, 40) + buf_set_byte(b, 41, 41) + buf_set_byte(b, 42, 42) + buf_set_byte(b, 43, 43) + buf_set_byte(b, 44, 44) + buf_set_byte(b, 45, 45) + buf_set_byte(b, 46, 46) + buf_set_byte(b, 47, 47) in
@@ -13,4 +14,5 @@ fn init_test(b:int) -> int =
   let z9 = buf_set_byte(b, 216, 89) + buf_set_byte(b, 217, 90) + buf_set_byte(b, 218, 91) + buf_set_byte(b, 219, 92) + buf_set_byte(b, 220, 93) + buf_set_byte(b, 221, 94) + buf_set_byte(b, 222, 95) + buf_set_byte(b, 223, 96) + buf_set_byte(b, 224, 97) + buf_set_byte(b, 225, 98) + buf_set_byte(b, 226, 99) + buf_set_byte(b, 227, 100) + buf_set_byte(b, 228, 101) + buf_set_byte(b, 229, 102) + buf_set_byte(b, 230, 103) + buf_set_byte(b, 231, 104) + buf_set_byte(b, 232, 105) + buf_set_byte(b, 233, 106) + buf_set_byte(b, 234, 107) + buf_set_byte(b, 235, 108) + buf_set_byte(b, 236, 109) + buf_set_byte(b, 237, 110) + buf_set_byte(b, 238, 111) + buf_set_byte(b, 239, 112) in
   b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0);
 effect(mmap)
+/// Run the positive slot-limit gate verification test.
 fn main(a:int) -> int = let b = sys_mmap_rw(4096) in let r = init_test(b) in r == b ? 0 : 99;
