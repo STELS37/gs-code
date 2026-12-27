@@ -209,7 +209,7 @@
 .gs-cache/cas/gs_native_authoring_core_pure.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core_pure.gs	.gs-cache/cas/gs_native_authoring_core_pure.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/gs_native_wp_repair_core_pure.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core_pure.gs	.gs-cache/cas/gs_native_wp_repair_core_pure.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/parity_3775_runner_pure.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs	.gs-cache/cas/parity_3775_runner_pure.elf	--dep	std/slice.gs	--cli
-.gs-cache/cas/gs_driver_bundler.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs	.gs-cache/cas/gs_driver_bundler.elf	--dep	std/slice.gs	--cli
+.gs-cache/cas/gs_driver_bundler.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs	.gs-cache/cas/gs_driver_bundler.elf	--dep	std/slice.gs	--dep	selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs	--cli
 .gs-cache/cas/gs_bindings_gse4_policy.elf	default	0	@GS_SEED@	--det-compile	src/pure-gs/gs_bindings_gse4_policy.gs	.gs-cache/cas/gs_bindings_gse4_policy.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/gs_desktop_layout_policy.elf	default	0	@GS_SEED@	--det-compile	src/pure-gs/gs_desktop_layout_policy.gs	.gs-cache/cas/gs_desktop_layout_policy.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/gs_generated_ir_policy.elf	default	0	@GS_SEED@	--det-compile	src/pure-gs/gs_generated_ir_policy.gs	.gs-cache/cas/gs_generated_ir_policy.elf	--dep	std/slice.gs	--cli
