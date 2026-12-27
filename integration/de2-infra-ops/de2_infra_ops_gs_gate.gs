@@ -627,6 +627,18 @@ fn run_policy_selftest() -> int =
   eval_boot_notify(0, 0) != 2 ? 1 :
   eval_boot_notify(0, 1) != 3 ? 1 :
   eval_boot_notify(3, 0) != (0 - 1) ? 1 :
+  eval_claude_ipv6_port(1, 0) != 10811 ? 1 :
+  eval_claude_ipv6_port(1, 10815) != 10816 ? 1 :
+  eval_claude_ipv6_port(0, 10815) != 0 ? 1 :
+  eval_claude_ipv6_port(1, 65535) != (0 - 1) ? 1 :
+  eval_gemini_ipv6_port(1, 0, 0, 0) != 21001 ? 1 :
+  eval_gemini_ipv6_port(1, 21004, 5, 4) != 21005 ? 1 :
+  eval_gemini_ipv6_port(1, 21004, 5, 5) != 1 ? 1 :
+  eval_gemini_ipv6_port(0, 21004, 0, 0) != 0 ? 1 :
+  eval_gemini_ipv6_port(2, 0, 0, 0) != (0 - 1) ? 1 :
+  eval_tcpmss_rules(1, 1, 0) != 0 ? 1 :
+  eval_tcpmss_rules(0, 0, 1) != 7 ? 1 :
+  eval_tcpmss_rules(2, 0, 0) != (0 - 1) ? 1 :
   0;
 
 /// Run policy or target check for dg run selftest.
@@ -1117,6 +1129,198 @@ effect(mmap, write) fn dg_do_bn_eval(argc:int, ob:int, st:int) -> int =
   let l = d == 0 ? dg_s_bn_hyp(ob) : (d == 1 ? dg_s_bn_sys(ob) : (d == 2 ? dg_s_bn_mis(ob) : dg_s_bn_cr(ob))) in
   let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)));
 
+
+
+// === P3 batch 4 (final 3): claude-ipv6, gemini-ipv6, tcpmss-clamp ===
+/// Match --claude-ipv6-plan.
+effect(mmap) fn dg_eq_ci6_plan(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 7306093556792503597 && buf_u64(p, 8) == 7813795065426372909 && dg_cb(p, 16) == 97 && dg_cb(p, 17) == 110 && dg_cb(p, 18) == 0 ? 1 : 0);
+/// Match --gemini-ipv6-plan.
+effect(mmap) fn dg_eq_gi6_plan(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 7597125539994217773 && buf_u64(p, 8) == 7813795065426372909 && dg_cb(p, 16) == 97 && dg_cb(p, 17) == 110 && dg_cb(p, 18) == 0 ? 1 : 0);
+/// Match --tcpmss-rule-eval.
+effect(mmap) fn dg_eq_tm_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8319113266155760941 && buf_u64(p, 8) == 8531274982757855789 && dg_cb(p, 16) == 97 && dg_cb(p, 17) == 108 && dg_cb(p, 18) == 0 ? 1 : 0);
+/// Emit Claude IPv6 header.
+effect(mmap) fn dg_s_ci6_hdr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5287020647346687043) in
+  let _1 = buf_set_u64(p, 8, 8392569429266159184) in
+  let _2 = buf_set_u64(p, 14, 4428290156564280440) in
+  22 + ((_0 + _1 + _2) & 0);
+/// Emit no-prefix error.
+effect(mmap) fn dg_s_ci6_np(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8029390620541929559) in
+  let _1 = buf_set_u64(p, 8, 2336349382102509344) in
+  let _2 = buf_set_u64(p, 16, 3762246354113810505) in
+  let _3 = buf_set_u64(p, 24, 754468826094137376) in
+  let _4 = buf_set_u64(p, 32, 8314040874729818199) in
+  let _5 = buf_set_u64(p, 40, 4429406122028462175) in
+  let _6 = buf_set_u64(p, 48, 7286888347946322480) in
+  let _7 = buf_set_u64(p, 56, 8387145501131502446) in
+  let _8 = buf_set_u64(p, 64, 7431066247357280360) in
+  let _9 = buf_set_u64(p, 72, 3904375051815907180) in
+  let _10 = buf_set_u64(p, 79, 735905676317963318) in
+  87 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Emit Claude IPv6 err.
+effect(mmap) fn dg_s_ci6_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 7018895634827862885) in
+  let _5 = buf_set_u64(p, 40, 8676578743003668339) in
+  let _6 = buf_set_u64(p, 48, 3543260312216955168) in
+  let _7 = buf_set_u64(p, 56, 7022836284651544701) in
+  let _8 = buf_set_u64(p, 64, 6879355552131213676) in
+  let _9 = buf_set_u64(p, 72, 6361692959354810224) in
+  let _10 = buf_set_u64(p, 80, 8458160748393996346) in
+  let _11 = buf_set_u64(p, 88, 3257921605622130020) in
+  let _12 = buf_set_u64(p, 96, 7018926129245416560) in
+  let _13 = buf_set_u64(p, 104, 8676578743003668339) in
+  let _14 = buf_set_u64(p, 112, 8097323014875258942) in
+  let _15 = buf_set_u64(p, 117, 738155423780069240) in
+  125 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+/// Emit Gemini IPv6 header.
+effect(mmap) fn dg_s_gi6_hdr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5287025088142329159) in
+  let _1 = buf_set_u64(p, 8, 8392569429266159184) in
+  let _2 = buf_set_u64(p, 14, 4428290156564280440) in
+  22 + ((_0 + _1 + _2) & 0);
+/// Emit Gemini IPv6 limit reached.
+effect(mmap) fn dg_s_gi6_lim(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 5287025088142329159) in
+  let _1 = buf_set_u64(p, 8, 7598807740084278864) in
+  let _2 = buf_set_u64(p, 16, 8388356080509218415) in
+  let _3 = buf_set_u64(p, 24, 7234303152485659231) in
+  let _4 = buf_set_u64(p, 25, 748834937068676466) in
+  33 + ((_0 + _1 + _2 + _3 + _4) & 0);
+/// Emit Gemini IPv6 err.
+effect(mmap) fn dg_s_gi6_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 7022836284501812069) in
+  let _5 = buf_set_u64(p, 40, 6877948155772823916) in
+  let _6 = buf_set_u64(p, 48, 2318360302273786480) in
+  let _7 = buf_set_u64(p, 56, 8390891584173400429) in
+  let _8 = buf_set_u64(p, 64, 3203301153608310828) in
+  let _9 = buf_set_u64(p, 72, 7308892947875062048) in
+  let _10 = buf_set_u64(p, 80, 3251663081822358116) in
+  let _11 = buf_set_u64(p, 88, 3272268003347359533) in
+  let _12 = buf_set_u64(p, 96, 7020109258653331561) in
+  let _13 = buf_set_u64(p, 104, 8097317517233234030) in
+  let _14 = buf_set_u64(p, 112, 4332531528415733106) in
+  let _15 = buf_set_u64(p, 120, 8390891584173400429) in
+  let _16 = buf_set_u64(p, 128, 8388356080509132862) in
+  let _17 = buf_set_u64(p, 136, 7451613997850959934) in
+  let _18 = buf_set_u64(p, 141, 738137775742085491) in
+  149 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18) & 0);
+/// Emit idx separator.
+effect(mmap) fn dg_s_idx_sep(p:int) -> int =
+  let _0 = buf_set_byte(p, 0, 32) in
+  let _1 = buf_set_byte(p, 1, 105) in
+  let _2 = buf_set_byte(p, 2, 100) in
+  let _3 = buf_set_byte(p, 3, 120) in
+  let _4 = buf_set_byte(p, 4, 61) in
+  5 + ((_0 + _1 + _2 + _3 + _4) & 0);
+/// Emit tcpmss mask header.
+effect(mmap) fn dg_s_tm_hdr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7016453684061037428) in
+  let _1 = buf_set_u64(p, 8, 7020372322060694627) in
+  let _2 = buf_set_u64(p, 11, 4425757921105636975) in
+  19 + ((_0 + _1 + _2) & 0);
+/// Emit tcpmss error.
+effect(mmap) fn dg_s_tm_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2320233848596882277) in
+  let _5 = buf_set_u64(p, 40, 7359015323291248994) in
+  let _6 = buf_set_u64(p, 48, 2336920844747891052) in
+  let _7 = buf_set_u64(p, 56, 5279919145950654587) in
+  let _8 = buf_set_u64(p, 64, 8098444292321720920) in
+  let _9 = buf_set_u64(p, 72, 7308345428564734829) in
+  let _10 = buf_set_u64(p, 80, 7366798740334994733) in
+  let _11 = buf_set_u64(p, 88, 7741510963402073207) in
+  let _12 = buf_set_u64(p, 96, 8529646683242111038) in
+  let _13 = buf_set_u64(p, 104, 7943259295237234486) in
+  let _14 = buf_set_u64(p, 112, 7310028700436558949) in
+  let _15 = buf_set_u64(p, 118, 738155406432626034) in
+  126 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+/// Write non-negative decimal integer up to 5 digits (0..65535) at dst+o; return new offset.
+effect(mmap) fn dg_wr_u16_dec(dst:int, o:int, v:int) -> int =
+  v >= 10000 ? (let _w = buf_set_byte(dst, o, 48 + (v / 10000)) + buf_set_byte(dst, o + 1, 48 + ((v / 1000) % 10)) + buf_set_byte(dst, o + 2, 48 + ((v / 100) % 10)) + buf_set_byte(dst, o + 3, 48 + ((v / 10) % 10)) + buf_set_byte(dst, o + 4, 48 + (v % 10)) in (o + 5) + (_w & 0)) : (
+  v >= 1000 ? (let _w = buf_set_byte(dst, o, 48 + (v / 1000)) + buf_set_byte(dst, o + 1, 48 + ((v / 100) % 10)) + buf_set_byte(dst, o + 2, 48 + ((v / 10) % 10)) + buf_set_byte(dst, o + 3, 48 + (v % 10)) in (o + 4) + (_w & 0)) : (
+  dg_wr_dec_127(dst, o, v)));
+/// Pure port planner for claude-ipv6-autoassign.sh; returns next_port (10811..65535), 0=no_prefix, -1=invalid.
+fn eval_claude_ipv6_port(has_pfx:int, max_port:int) -> int =
+  (has_pfx < 0 || has_pfx > 1 || max_port < 0) ? (0 - 1) : (
+    has_pfx == 0 ? 0 : (
+      let np = max_port < 10810 ? 10811 : (max_port + 1) in
+      np > 65535 ? (0 - 1) : np
+    )
+  );
+/// Pure port planner for gemini-ipv6-autoassign.sh; returns next_port (21001..65535), 0=no_prefix, 1=limit_reached, -1=invalid.
+fn eval_gemini_ipv6_port(has_pfx:int, max_port:int, lim:int, asgn:int) -> int =
+  (has_pfx < 0 || has_pfx > 1 || max_port < 0 || lim < 0 || asgn < 0) ? (0 - 1) : (
+    has_pfx == 0 ? 0 : (
+      (lim > 0 && asgn >= lim) ? 1 : (
+        let np = max_port < 21000 ? 21001 : (max_port + 1) in
+        np > 65535 ? (0 - 1) : np
+      )
+    )
+  );
+/// Pure 3-bit action mask for myvpn-tcpmss-clamp.sh: 1=add_v4_fwd, 2=add_v6_fwd, 4=apply_netns_ipp_us, -1=invalid.
+fn eval_tcpmss_rules(v4_ok:int, v6_ok:int, ns_ok:int) -> int =
+  (v4_ok < 0 || v4_ok > 1 || v6_ok < 0 || v6_ok > 1 || ns_ok < 0 || ns_ok > 1) ? (0 - 1) : (
+    (v4_ok == 0 ? 1 : 0) + (v6_ok == 0 ? 2 : 0) + (ns_ok == 1 ? 4 : 0)
+  );
+/// Handle --claude-ipv6-plan <has_prefix> <max_port>.
+effect(mmap, write) fn dg_do_ci6_plan(argc:int, ob:int, st:int) -> int =
+  argc != 4 ? (let l = dg_s_ci6_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let np = (k0 + k1) == 2 ? eval_claude_ipv6_port(a0, a1) : (0 - 1) in
+  np < 0 ? (let l = dg_s_ci6_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  np == 0 ? (let l = dg_s_ci6_np(ob) in let _w = dg_emit_b(2, ob, l) in 1 + (_w & 0)) : (
+  let o0 = dg_s_ci6_hdr(ob) in
+  let o1 = dg_wr_u16_dec(ob, o0, np) in
+  let o2 = dg_s_idx_sep(ob + o1) in
+  let o3 = dg_wr_u16_dec(ob, o1 + o2, np - 10810) in
+  let _nl = buf_set_byte(ob, o3, 10) in
+  let _w = dg_emit_b(1, ob, o3 + 1) in 0 + ((_nl + _w) & 0))));
+/// Handle --gemini-ipv6-plan <has_prefix> <max_port> <limit> <assigned>.
+effect(mmap, write) fn dg_do_gi6_plan(argc:int, ob:int, st:int) -> int =
+  argc != 6 ? (let l = dg_s_gi6_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let k3 = dg_parse_u64(cli_argv_ptr(5), st) in let a3 = buf_u64(st, 0) in
+  let np = (k0 + k1 + k2 + k3) == 4 ? eval_gemini_ipv6_port(a0, a1, a2, a3) : (0 - 1) in
+  np < 0 ? (let l = dg_s_gi6_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  np == 0 ? (let l = dg_s_ci6_np(ob) in let _w = dg_emit_b(2, ob, l) in 1 + (_w & 0)) : (
+  np == 1 ? (let l = dg_s_gi6_lim(ob) in let _w = dg_emit_b(1, ob, l) in 2 + (_w & 0)) : (
+  let o0 = dg_s_gi6_hdr(ob) in
+  let o1 = dg_wr_u16_dec(ob, o0, np) in
+  let o2 = dg_s_idx_sep(ob + o1) in
+  let o3 = dg_wr_u16_dec(ob, o1 + o2, np - 21000) in
+  let _nl = buf_set_byte(ob, o3, 10) in
+  let _w = dg_emit_b(1, ob, o3 + 1) in 0 + ((_nl + _w) & 0)))));
+/// Handle --tcpmss-rule-eval <fwd_v4_ok> <fwd_v6_ok> <netns_present>.
+effect(mmap, write) fn dg_do_tm_eval(argc:int, ob:int, st:int) -> int =
+  argc != 5 ? (let l = dg_s_tm_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
+  let k2 = dg_parse_u64(cli_argv_ptr(4), st) in let a2 = buf_u64(st, 0) in
+  let m = (k0 + k1 + k2) == 3 ? eval_tcpmss_rules(a0, a1, a2) : (0 - 1) in
+  m < 0 ? (let l = dg_s_tm_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let o0 = dg_s_tm_hdr(ob) in
+  let o1 = dg_wr_dec_127(ob, o0, m) in
+  let _nl = buf_set_byte(ob, o1, 10) in
+  let _w = dg_emit_b(1, ob, o1 + 1) in 0 + ((_nl + _w) & 0)));
+
 /// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   let mem = dg_mmap_rw(8192) in
@@ -1156,6 +1360,9 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       (dg_eq_bg_eval(a1) == 1) ? dg_do_bg_eval(argc, ob, mem + 1792) :
       (dg_eq_wh_eval(a1) == 1) ? dg_do_wh_eval(argc, ob, mem + 1792) :
       (dg_eq_bn_eval(a1) == 1) ? dg_do_bn_eval(argc, ob, mem + 1792) :
+      (dg_eq_ci6_plan(a1) == 1) ? dg_do_ci6_plan(argc, ob, mem + 1792) :
+      (dg_eq_gi6_plan(a1) == 1) ? dg_do_gi6_plan(argc, ob, mem + 1792) :
+      (dg_eq_tm_eval(a1) == 1) ? dg_do_tm_eval(argc, ob, mem + 1792) :
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
