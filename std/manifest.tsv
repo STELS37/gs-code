@@ -13,7 +13,7 @@ std/quic_varint_pkt	std/codec_bin_wire.gs	net	1	-	RFC 9000 QUIC varint prefix le
 std/toml_key_scan	std/codec_config.gs	data	1	-	TOML v1.0 bare-key character class, length & dotted nesting depth validator	tier2
 std/zigzag	std/codec_varint.gs	encoding	1	std/math	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint	tier0
 std/compression	std/fs_path_archive.gs	encoding	1	std/wire	Compression workspace contract facade (backing: src/stdlib/compression.gs)	tier2
-std/compute_pool_cpk1_wire	std/compute_pool_cpk1_wire.gs	compiler	1	-	Cross-host zero-libc pure-GS CPK1 (checkpoint + WAL tail) wire replication:	tier2
+std/compute_pool_cpk1_wire	std/compute_pool_cpk1_wire.gs	compiler	1	-	Cross-host zero-libc pure-GS CPK1 (checkpoint + WAL tail) wire replication protocol (modes 1-4, cold restart, CRC/MAC/stale/rev reject)	tier2
 std/sha1	std/crypto_aead_hash.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
 std/x509_tbs	std/crypto_asn1_x509.gs	crypto	1	std/hdr_status	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
 std/crc8	std/crypto_checksum.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)	tier2
@@ -125,7 +125,7 @@ std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG sy
 std/tar	std/fs_path_archive.gs	storage	1	-	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)	tier2
 std/target_abi	std/target_abi.gs	compiler	1	-	Pure-GS multi-arch target descriptor & fail-closed validation contract	tier0
 std/target_cap_router	std/target_cap_router.gs	compiler	1	-	Pure-GS zero-libc Unified Multi-Target Capability Router (ARCH-2)	tier2
-std/target_emit	std/target_emit.gs	compiler	1	-	Loop + call-frame lowering atop std/slice.gs & std/target_{abi,header,layout}.gs:	tier2
+std/target_emit	std/target_emit.gs	compiler	1	-	Multi-arch loop + call-frame lowering atop std/slice.gs & std/target_{abi,header,layout}.gs (x86_64, aarch64, wasm32)	tier2
 std/target_header	std/target_header.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary header emitter & validator contract	tier1
 std/target_layout	std/target_layout.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary layout emitter & validator contract	tier2
 std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1
@@ -133,7 +133,7 @@ std/timezone	std/time_core.gs	time	1	-	Timezone TZif contract facade (backing: s
 std/totp	std/crypto_aead_hash.gs	crypto	1	-	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
 std/quoted_printable	std/unicode_text.gs	encoding	1	-	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)	tier2
 std/url_query	std/url_uri.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
-std/validate	std/codec_json.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal, positive int, and enum validation primitives (C header: selfhost-pure-gs/runtime/gs_validate.h)	tier0
+std/validate	std/codec_json.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal, positive int, and enum validation primitives	tier0
 std/wal	std/http_wal_mmap.gs	storage	1	-	Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)	tier2
 std/wal_frame	std/kv_wal_core.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
 std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
