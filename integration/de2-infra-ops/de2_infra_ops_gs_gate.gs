@@ -238,13 +238,13 @@ effect(mmap) fn dg_tpath_7(p:int) -> int =
 // '/usr/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf' (56 bytes)
 /// Helper function dg_tpath_lock handling dg tpath lock.
 effect(mmap) fn dg_tpath_lock(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
-  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
-  let _2 = bslice_put_u64_le(p, 16, 8011114723215893349) in
-  let _3 = bslice_put_u64_le(p, 24, 3273669850704999280) in
-  let _4 = bslice_put_u64_le(p, 32, 8752290014008669031) in
-  let _5 = bslice_put_u64_le(p, 40, 8462931564616969311) in
-  let _6 = bslice_put_u64_le(p, 48, 7380385139532455790) in
+  let _0 = buf_set_u64(p, 0, 7165064483209180463) in
+  let _1 = buf_set_u64(p, 8, 8675448462125263969) in
+  let _2 = buf_set_u64(p, 16, 8011114723215893349) in
+  let _3 = buf_set_u64(p, 24, 3273669850704999280) in
+  let _4 = buf_set_u64(p, 32, 8752290014008669031) in
+  let _5 = buf_set_u64(p, 40, 8462931564616969311) in
+  let _6 = buf_set_u64(p, 48, 7380385139532455790) in
   let _z = dg_put(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
@@ -293,8 +293,8 @@ effect(mmap) fn dg_s_target(p:int) -> int =
 // ' status=OK rc=0\n' (16 bytes)
 /// Helper function dg_s_ok handling dg s ok.
 effect(mmap) fn dg_s_ok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
-  let _1 = bslice_put_u64_le(p, 8, 734154236587166543) in
+  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
+  let _1 = buf_set_u64(p, 8, 734154236587166543) in
   let _z = dg_put(p, 16, 0) in
   16 + ((_0 + _1 + _z) & 0);
 
@@ -319,9 +319,9 @@ effect(mmap) fn dg_s_fsym(p:int) -> int =
 // 'selftest=PASS targets=8\n' (24 bytes)
 /// Helper function dg_s_st_pass handling dg s st pass.
 effect(mmap) fn dg_s_st_pass(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
-  let _1 = bslice_put_u64_le(p, 8, 7022273261228609597) in
-  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
+  let _0 = buf_set_u64(p, 0, 8391162081330357619) in
+  let _1 = buf_set_u64(p, 8, 7022273261228609597) in
+  let _2 = buf_set_u64(p, 16, 736406105158412146) in
   let _z = dg_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _z) & 0);
 
@@ -377,7 +377,7 @@ effect(mmap) fn dg_s_unk(p:int) -> int =
 // 'exec=OK\n' (8 bytes)
 /// Helper function dg_s_eok handling dg s eok.
 effect(mmap) fn dg_s_eok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 741773688711772261) in
+  let _0 = buf_set_u64(p, 0, 741773688711772261) in
   let _z = dg_put(p, 8, 0) in
   8 + ((_0 + _z) & 0);
 
@@ -420,17 +420,17 @@ effect(mmap) fn dg_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = dg_cb(a, i) in
    let cb = dg_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = buf_set_u64(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = buf_set_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Compare or query dg streq.
 effect(mmap) fn dg_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = dg_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
+   let _0 = buf_set_u64(ctx, 0, a) in
+   let _1 = buf_set_u64(ctx, 8, b) in
+   let _2 = buf_set_u64(ctx, 16, 1) in
    let c1 = iterate(dg_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -440,15 +440,15 @@ effect(mmap) fn dg_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
-   dg_cb(a, i) == 0 ? (let _0 = bslice_put_u64_le(ctx, 8, i) in let _1 = bslice_put_u64_le(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
+   dg_cb(a, i) == 0 ? (let _0 = buf_set_u64(ctx, 8, i) in let _1 = buf_set_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
 /// Helper function dg_strlen handling dg strlen.
 effect(mmap) fn dg_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = dg_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, 256) in
-   let _2 = bslice_put_u64_le(ctx, 16, 0) in
+   let _0 = buf_set_u64(ctx, 0, a) in
+   let _1 = buf_set_u64(ctx, 8, 256) in
+   let _2 = buf_set_u64(ctx, 16, 0) in
    let c1 = iterate(dg_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
@@ -480,7 +480,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
      let orc = bslice_check_open_rc(fd) in
      orc != 0 ? orc :
      (let sz = dg_get_i64_le(sb, 48) in
-      let _z0 = bslice_put_u64_le(hdr, 0, 0) in
+      let _z0 = buf_set_u64(hdr, 0, 0) in
       let n = dg_read(fd, hdr, 4) in
       let _c = dg_close(fd) in
       let m = n > 0 ? dg_get_u32_le(hdr, 0) : 0 in
@@ -1393,6 +1393,60 @@ effect(mmap, write) fn dg_do_tm_eval(argc:int, ob:int, st:int) -> int =
   let _nl = buf_set_byte(ob, o1, 10) in
   let _w = dg_emit_b(1, ob, o1 + 1) in 0 + ((_nl + _w) & 0)));
 
+
+// === Unified P3 10/10 selftest & JSON status ===
+/// Match --p3-selftest.
+effect(mmap) fn dg_eq_p3_st(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 7810775766717705517 && dg_cb(p, 8) == 102 && dg_cb(p, 9) == 116 && dg_cb(p, 10) == 101 && dg_cb(p, 11) == 115 && dg_cb(p, 12) == 116 && dg_cb(p, 13) == 0 ? 1 : 0);
+/// Match --p3-status-json.
+effect(mmap) fn dg_eq_p3_json(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 7022364356951158061 && buf_u64(p, 8) == 7957705966453224820 && dg_cb(p, 16) == 0 ? 1 : 0);
+/// Emit P3 selftest PASS.
+effect(mmap) fn dg_s_p3_pass(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 6072625008190894928) in
+  let _1 = buf_set_u64(p, 8, 6004214541097128773) in
+  let _2 = buf_set_u64(p, 16, 3548120099203277600) in
+  let _3 = buf_set_u64(p, 18, 734140879277553007) in
+  26 + ((_0 + _1 + _2 + _3) & 0);
+/// Emit P3 selftest FAIL.
+effect(mmap) fn dg_s_p3_fail(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 6072625008190894928) in
+  let _1 = buf_set_u64(p, 8, 5496996590114853701) in
+  let _2 = buf_set_u64(p, 9, 742048583309415507) in
+  17 + ((_0 + _1 + _2) & 0);
+/// Emit P3 JSON PASS.
+effect(mmap) fn dg_s_p3_jok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8245932996925858427) in
+  let _1 = buf_set_u64(p, 8, 3184099062305809780) in
+  let _2 = buf_set_u64(p, 16, 7022360264581541922) in
+  let _3 = buf_set_u64(p, 24, 8800645207331316332) in
+  let _4 = buf_set_u64(p, 32, 7161402271651033701) in
+  let _5 = buf_set_u64(p, 40, 7810775719351499298) in
+  let _6 = buf_set_u64(p, 48, 2466321629486347366) in
+  let _7 = buf_set_u64(p, 55, 755798053742530594) in
+  63 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+/// Emit P3 JSON FAIL.
+effect(mmap) fn dg_s_p3_jbad(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8245932996925858427) in
+  let _1 = buf_set_u64(p, 8, 3184099062305809780) in
+  let _2 = buf_set_u64(p, 16, 7022360264581541922) in
+  let _3 = buf_set_u64(p, 24, 8800645207331316332) in
+  let _4 = buf_set_u64(p, 32, 7161402271651033701) in
+  let _5 = buf_set_u64(p, 40, 7810775719351499298) in
+  let _6 = buf_set_u64(p, 48, 2466321629486347366) in
+  let _7 = buf_set_u64(p, 55, 755798023509984802) in
+  63 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+/// Handle --p3-selftest running the unified 10/10 P3 policy verification suite.
+effect(mmap, write) fn dg_do_p3_selftest(ob:int) -> int =
+  let rc = run_policy_selftest() in
+  let l = rc == 0 ? dg_s_p3_pass(ob) : dg_s_p3_fail(ob) in
+  let _w = dg_emit_b(rc == 0 ? 1 : 2, ob, l) in rc + (_w & 0);
+/// Handle --p3-status-json emitting compact machine-readable P3 readiness JSON.
+effect(mmap, write) fn dg_do_p3_json(ob:int) -> int =
+  let rc = run_policy_selftest() in
+  let l = rc == 0 ? dg_s_p3_jok(ob) : dg_s_p3_jbad(ob) in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0);
+
 /// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   let mem = dg_mmap_rw(8192) in
@@ -1437,6 +1491,8 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       (dg_eq_ci6_plan(a1) == 1) ? dg_do_ci6_plan(argc, ob, mem + 1792) :
       (dg_eq_gi6_plan(a1) == 1) ? dg_do_gi6_plan(argc, ob, mem + 1792) :
       (dg_eq_tm_eval(a1) == 1) ? dg_do_tm_eval(argc, ob, mem + 1792) :
+      (argc == 2 && dg_eq_p3_st(a1) == 1) ? dg_do_p3_selftest(ob) :
+      (argc == 2 && dg_eq_p3_json(a1) == 1) ? dg_do_p3_json(ob) :
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
