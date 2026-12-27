@@ -894,7 +894,7 @@ ufd < 0 ? 502 : (
 let _to = bslice_set_sock_timeo(ufd, tv, 1, 0) in
 let _f = gh_p16_le(sa_up, 0, 2) in
 let _p = gh_p16_be(sa_up, 2, up_port) in
-let _i = buf_set_byte(sa_up, 4, 127) + buf_set_byte(sa_up, 5, 0) + buf_set_byte(sa_up, 6, 0) + buf_set_byte(sa_up, 7, 1) in
+let _i = buf_set_u64(sa_up, 4, 16777343) in
 let cr = sys_connect(ufd, sa_up + ((_to + _f + _p + _i) & 0), 16) in
 cr < 0 ? (
 let _cl = sys_close(ufd) in
@@ -1302,7 +1302,7 @@ let _st_det = buf_set_u64(sm, 0, 2) in
         let sa_up = mem + 41088 in
         let _f = gh_p16_le(sa_up, 0, 2) in
         let _p = gh_p16_be(sa_up, 2, up_port) in
-        let _i = buf_set_byte(sa_up, 4, 127) + buf_set_byte(sa_up, 5, 0) + buf_set_byte(sa_up, 6, 0) + buf_set_byte(sa_up, 7, 1) in
+        let _i = buf_set_u64(sa_up, 4, 16777343) in
         let cr = sys_connect(ufd, sa_up + ((_f + _p + _i) & 0), 16) in
         (cr == 0 || cr == (0 - 115)) ? (
           let _su = buf_set_u64(sm, 16, ufd) + buf_set_u64(sm, 32, wlen) + buf_set_u64(sm, 40, 0) + buf_set_u64(sm, 56, 0) in
@@ -1482,7 +1482,7 @@ let opt = mem + 41024 in
 let _sig = bslice_ignore_sigpipe(mem + 40832) in
 let _f = gh_p16_le(sa, 0, 2) in
 let _p = gh_p16_be(sa, 2, port) in
-let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
+let _i = buf_set_u64(sa, 4, 16777343) in
 let lfd = sys_socket(2, 2049, 0 + ((_sig + _f + _p + _i) & 0)) in
 let _o = gh_p32_le(opt, 0, 1) in
 let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in

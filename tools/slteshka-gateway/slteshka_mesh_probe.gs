@@ -133,7 +133,7 @@ effect(net_tcp, read, write, close, mmap) fn mp_sock_connect(port:int, addr:int,
   fd < 0 ? (0 - 1) : (
     let _to = mp_set_timeouts(fd, tv, 2, 0) in
     let _a = buf_set_byte(addr, 0, 2) + buf_set_byte(addr, 1, 0) + buf_set_byte(addr, 2, (port >> 8) & 255) + buf_set_byte(addr, 3, port & 255) +
-      buf_set_byte(addr, 4, 127) + buf_set_byte(addr, 5, 0) + buf_set_byte(addr, 6, 0) + buf_set_byte(addr, 7, 1) +
+      buf_set_u64(addr, 4, 16777343) +
       buf_set_u64(addr, 8, 0) in
     let cr = sys_connect(fd, addr + ((_to + _a) & 0), 16) in
     cr < 0 ? (

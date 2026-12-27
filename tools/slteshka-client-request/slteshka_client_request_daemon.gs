@@ -365,7 +365,7 @@ fn cr_serve(mem:int, port:int, max_req:int) -> int =
   let _sig = bslice_ignore_sigpipe(mem + 40832) in
   let _f = cr_p16_le(sa, 0, 2) in
   let _p = cr_p16_be(sa, 2, port) in
-  let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
+  let _i = buf_set_u64(sa, 4, 16777343) in
   let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
   let _o = cr_p32_le(opt, 0, 1) in
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
