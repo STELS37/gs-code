@@ -86,13 +86,13 @@ effect(mmap) fn parse_num_step(b:int, _i:int) -> int =
   stop != 0 ? b : (
     let pos = buf_u64(b, 64) in
     let mlen = buf_u64(b, 48) in
-    pos >= mlen ? (bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b) : (
+    pos >= mlen ? (buf_set_u64(b, 88, 1) != 999999999 ? b : b) : (
       let ch = gb(b, 8192 + pos) in
       (ch >= 48 && ch <= 57) ? (
         let v = buf_u64(b, 72) * 10 + (ch - 48) in
         let _u = buf_set_u64(b, 72, v) + buf_set_u64(b, 64, pos + 1) + buf_set_u64(b, 80, buf_u64(b, 80) + 1) in
         _u != 999999999 ? b : b
-      ) : (bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b)
+      ) : (buf_set_u64(b, 88, 1) != 999999999 ? b : b)
     )
   );
 
@@ -101,7 +101,7 @@ effect(mmap) fn skip_ws_step(b:int, _i:int) -> int =
   let mlen = buf_u64(b, 48) in
   pos >= mlen ? b : (
     let ch = gb(b, 8192 + pos) in
-    (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (bslice_put_u64_le_ret(b, 64, pos + 1) != 999999999 ? b : b) : b
+    (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (buf_set_u64(b, 64, pos + 1) != 999999999 ? b : b) : b
   );
 
 // Write one 128-byte index entry at 262144 + 96 + tot * 128
@@ -199,7 +199,7 @@ effect(mmap) fn copy_tok_step(b:int, i:int) -> int =
   (done != 0 || pos >= mlen) ? b : (
     let ch = gb(b, 8192 + pos) in
     (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (
-      bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b
+      buf_set_u64(b, 88, 1) != 999999999 ? b : b
     ) : (
       let _w = sb(b, 294912 + i, ch) + buf_set_u64(b, 64, pos + 1) + buf_set_u64(b, 80, i + 1) in
       _w != 999999999 ? b : b
@@ -217,7 +217,7 @@ effect(mmap) fn copy_tok_step(b:int, i:int) -> int =
 
 effect(mmap, openat, fstat, read, write, close) fn link_one_sym(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   (sym_id < 0 || sym_id >= 1040 || code_len <= 0 || code_len > 4096 || n_relocs < 0 || n_relocs > 16) ? (
-    bslice_put_u64_le_ret(b, 120, 44) != 999999999 ? b : b
+    buf_set_u64(b, 120, 44) != 999999999 ? b : b
   ) : (
     // Compute content-addressed AST key = sha256(sym_id:u32 || code_len:u32 || n_relocs:u32 || code || relocs)
     let _k = bslice_put_u32_le_ret(b, 7168, sym_id) + bslice_put_u32_le_ret(b, 7172, code_len) + bslice_put_u32_le_ret(b, 7176, n_relocs) in
@@ -235,7 +235,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_one_sym(b:int, sym_id:in
     let rt = buf_u64(b6, 168) in
     rsz >= 0 ? (
       verify_o32v2_chunk(b6, rsz, sym_id, code_len, n_relocs) == 0 ? (
-        bslice_put_u64_le_ret(b6, 120, 42) != 999999999 ? b6 : b6
+        buf_set_u64(b6, 120, 42) != 999999999 ? b6 : b6
       ) : (
         let b7 = memcpy_buf(b6, 2228224 + cur, 315392 + 48, code_len) in
         let _s = buf_set_u64(b7, 2097152 + sym_id * 8, cur) + buf_set_u64(b7, 2109440 + sym_id * 8, 1) + buf_set_u64(b7, 216, code_len) in
@@ -248,7 +248,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_one_sym(b:int, sym_id:in
     ) : (
       let b7 = seal_o32v2_chunk(b6, sym_id, code_len, n_relocs) in
       let wrc = write_nofollow(b7, 6144, 299008, chunk_sz, 420) in
-      wrc < 0 ? (bslice_put_u64_le_ret(b7, 120, 43) != 999999999 ? b7 : b7) : (
+      wrc < 0 ? (buf_set_u64(b7, 120, 43) != 999999999 ? b7 : b7) : (
         let b8 = memcpy_buf(b7, 2228224 + cur, 299008 + 48, code_len) in
         let _s = buf_set_u64(b8, 2097152 + sym_id * 8, cur) + buf_set_u64(b8, 2109440 + sym_id * 8, 1) + buf_set_u64(b8, 216, code_len) in
         let b9 = _s != 999999999 ? iterate(record_reloc_step, n_relocs, b8) : b8 in
@@ -270,15 +270,15 @@ effect(mmap, openat, fstat, read, write, close) fn link_line_step(b:int, _i:int)
       let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
       let _svs = buf_set_u64(b2, 224, buf_u64(b2, 72)) in
       let d1 = buf_u64(b2, 80) in
-      d1 == 0 ? (bslice_put_u64_le_ret(b2, 120, 44) != 999999999 ? b2 : b2) : (
+      d1 == 0 ? (buf_set_u64(b2, 120, 44) != 999999999 ? b2 : b2) : (
         let b3 = _svs != 999999999 ? iterate(skip_ws_step, 16, b2) : b2 in
         let b4 = read_sec_path(b3) in
         let plen = buf_u64(b4, 184) in
-        plen <= 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+        plen <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
           let hfd = sys_openat(0 - 100, b4 + 294912, 131072, 0) in
           let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 4096) : -1 in
           let _hcl = hfd >= 0 ? sys_close(hfd) : 0 in
-          (_hcl != 999999999 && code_len <= 0) ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          (_hcl != 999999999 && code_len <= 0) ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let _svc = buf_set_u64(b4, 240, code_len) in
             let b5 = _svc != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
             let _p2 = buf_set_u64(b5, 72, 0) + buf_set_u64(b5, 80, 0) + buf_set_u64(b5, 88, 0) in
@@ -286,7 +286,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_line_step(b:int, _i:int)
             let _svn = buf_set_u64(b6, 232, buf_u64(b6, 72)) in
             let n_relocs = buf_u64(b6, 72) in
             let d2 = buf_u64(b6, 80) in
-            d2 == 0 ? (bslice_put_u64_le_ret(b6, 120, 44) != 999999999 ? b6 : b6) : (
+            d2 == 0 ? (buf_set_u64(b6, 120, 44) != 999999999 ? b6 : b6) : (
               let _rp = _svn + buf_set_u64(b6, 192, n_relocs) + buf_set_u64(b6, 200, 0) + buf_set_u64(b6, 208, 299008 + 48 + code_len) in
               let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 16, b6) : b6 in
               buf_u64(b7, 120) != 0 ? b7 : link_one_sym(b7, buf_u64(b7, 224), buf_u64(b7, 240), buf_u64(b7, 232))
@@ -370,7 +370,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
         let b6 = _ih != 999999999 ? memcpy_buf(b5, 2752512 + 32, 1056, 64) : b5 in
         let b7 = memcpy_buf(b6, 2752512 + 96 + tot * 88, 2228224, total_sz) in
         let _iw = write_nofollow(b7, 495616, 2752512, 96 + tot * 88 + total_sz, 420) in
-        let b8 = (_iw != 999999999 && buf_u64(b7, 104) > 0 && tot <= 1040) ? auto_gc_if_needed(b7, tot) : (bslice_put_u64_le_ret(b7, 520016, 0) != 999999999 ? b7 : b7) in
+        let b8 = (_iw != 999999999 && buf_u64(b7, 104) > 0 && tot <= 1040) ? auto_gc_if_needed(b7, tot) : (buf_set_u64(b7, 520016, 0) != 999999999 ? b7 : b7) in
         let gc_rm = buf_u64(b8, 520016) in
         let _ps = print_link_summary(b8, buf_u64(b8, 96), buf_u64(b8, 104), tot, reloc_cnt, 0, 1056, t0) in
         (_ps + gc_rm) != 999999999 ? 0 : 0
@@ -386,7 +386,7 @@ effect(mmap) fn skip_to_nl_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 64) in
   let mlen = buf_u64(b, 48) in
   pos >= mlen ? b : (
-    gb(b, 8192 + pos) == 10 ? (bslice_put_u64_le_ret(b, 64, pos + 1) != 999999999 ? b : b) : (
+    gb(b, 8192 + pos) == 10 ? (buf_set_u64(b, 64, pos + 1) != 999999999 ? b : b) : (
       let _u = buf_set_u64(b, 64, pos + 1) in
       _u != 999999999 ? b : b
     )
@@ -397,9 +397,9 @@ effect(mmap) fn skip_to_nl_step2(b:int, _i:int) -> int =
   buf_u64(b, 88) != 0 ? b : (
     let pos = buf_u64(b, 64) in
     let mlen = buf_u64(b, 48) in
-    pos >= mlen ? (bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b) : (
+    pos >= mlen ? (buf_set_u64(b, 88, 1) != 999999999 ? b : b) : (
       let ch = gb(b, 8192 + pos) in
-      let _u = bslice_put_u64_le_ret(b, 64, pos + 1) + (ch == 10 ? bslice_put_u64_le_ret(b, 88, 1) : 0) in
+      let _u = buf_set_u64(b, 64, pos + 1) + (ch == 10 ? buf_set_u64(b, 88, 1) : 0) in
       _u != 999999999 ? b : b
     )
   );
@@ -415,13 +415,13 @@ effect(mmap, openat, fstat, read, close) fn hash_sec_line_step(b:int, _i:int) ->
       let b2 = _p1 != 999999999 ? iterate(parse_num_step, 8, b1) : b1 in
       let _svs = buf_set_u64(b2, 224, buf_u64(b2, 72)) in
       let d1 = buf_u64(b2, 80) in
-      d1 == 0 ? (bslice_put_u64_le_ret(b2, 120, 44) != 999999999 ? b2 : b2) : (
+      d1 == 0 ? (buf_set_u64(b2, 120, 44) != 999999999 ? b2 : b2) : (
         let b3 = _svs != 999999999 ? iterate(skip_ws_step, 4, b2) : b2 in
         let b4 = read_sec_path_fast(b3) in
         let plen = buf_u64(b4, 184) in
-        plen <= 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+        plen <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
           let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
-          code_len <= 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          code_len <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let sfv = fnv64_fast_buf(b4, 299008 + 48, code_len) in
             let acc0 = buf_u64(b4, 256) in
             let acc1 = (acc0 ^ buf_u64(b4, 224)) * 1099511628211 in
@@ -497,7 +497,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
           wrc < 0 ? (
             let _w = buf_u64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
-          ) : print_link_summary(bslice_put_u64_le_ret(b4, 520016, 0) != 999999999 ? b4 : b4, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b4, 160))
+          ) : print_link_summary(buf_set_u64(b4, 520016, 0) != 999999999 ? b4 : b4, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b4, 160))
         ) : cmd_link_full(b4, mlen, obj_len, mfv, buf_u64(b4, 160))
       ) : cmd_link_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
     ) : cmd_link_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
@@ -516,13 +516,13 @@ effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> 
       let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
       let _svs = buf_set_u64(b2, 224, buf_u64(b2, 72)) in
       let d1 = buf_u64(b2, 80) in
-      d1 == 0 ? (bslice_put_u64_le_ret(b2, 120, 44) != 999999999 ? b2 : b2) : (
+      d1 == 0 ? (buf_set_u64(b2, 120, 44) != 999999999 ? b2 : b2) : (
         let b3 = _svs != 999999999 ? iterate(skip_ws_step, 16, b2) : b2 in
         let b4 = read_sec_path(b3) in
         let plen = buf_u64(b4, 184) in
-        plen <= 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+        plen <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
           let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
-          code_len <= 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          code_len <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let _svc = buf_set_u64(b4, 240, code_len) in
             let b5 = _svc != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
             let _p2 = buf_set_u64(b5, 72, 0) + buf_set_u64(b5, 80, 0) + buf_set_u64(b5, 88, 0) in
@@ -530,7 +530,7 @@ effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> 
             let _svn = buf_set_u64(b6, 232, buf_u64(b6, 72)) in
             let n_relocs = buf_u64(b6, 72) in
             let d2 = buf_u64(b6, 80) in
-            d2 == 0 ? (bslice_put_u64_le_ret(b6, 120, 44) != 999999999 ? b6 : b6) : (
+            d2 == 0 ? (buf_set_u64(b6, 120, 44) != 999999999 ? b6 : b6) : (
               let _rp = _svn + buf_set_u64(b6, 192, n_relocs) + buf_set_u64(b6, 200, 0) + buf_set_u64(b6, 208, 299008 + 48 + code_len) in
               let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 16, b6) : b6 in
               buf_u64(b7, 120) != 0 ? b7 : (
@@ -542,9 +542,9 @@ effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> 
                 let b9 = memcpy_buf(b8, 500000 + 12, 299008 + 48, cl + nr * 8) in
                 let b10 = sha256_raw_hex(b9, 500000, 12 + cl + nr * 8) in
                 let cnt = buf_u64(b10, 520000) in
-                cnt >= 1040 ? (bslice_put_u64_le_ret(b10, 120, 44) != 999999999 ? b10 : b10) : (
+                cnt >= 1040 ? (buf_set_u64(b10, 120, 44) != 999999999 ? b10 : b10) : (
                   let b11 = memcpy_buf(b10, 3276800 + cnt * 64, 1056, 64) in
-                  bslice_put_u64_le_ret(b11, 520000, cnt + 1) != 999999999 ? b11 : b11
+                  buf_set_u64(b11, 520000, cnt + 1) != 999999999 ? b11 : b11
                 )
               )
             )
@@ -612,7 +612,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   buf_u64(b, 3400048) != 0 ? b : (
     let nr = sys_read(0, b + 3400064, 64) in
     (nr <= 0 || gb(b, 3400064) == 81 || gb(b, 3400064) == 113) ? (
-      bslice_put_u64_le_ret(b, 3400048, 1) != 999999999 ? b : b
+      buf_set_u64(b, 3400048, 1) != 999999999 ? b : b
     ) : (
       let t0 = w24_chc_now_us(b) in
       let _st0 = buf_set_u64(b, 160, t0) + buf_set_u64(b, 136, 0) in
@@ -648,8 +648,8 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let _rc = buf_set_u64(b2s, 3400056, 3) in
             (_w + _rc) != 999999999 ? b2s : b2s
           ) : (
-            let _ps = print_link_summary(bslice_put_u64_le_ret(b2s, 520016, 0) != 999999999 ? b2s : b2s, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b2s, 160)) in
-            (_ps + bslice_put_u64_le_ret(b2s, 3400056, 0)) != 999999999 ? b2s : b2s
+            let _ps = print_link_summary(buf_set_u64(b2s, 520016, 0) != 999999999 ? b2s : b2s, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b2s, 160)) in
+            (_ps + buf_set_u64(b2s, 3400056, 0)) != 999999999 ? b2s : b2s
           )
         ) : (
           let rc = cmd_link(b2s, 0) in
@@ -699,7 +699,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
     let rfd = buf_u64(b, 3400200) in
     let nr = sys_read(rfd, b + 3400064, 16) in
     nr == 0 ? (
-      bslice_put_u64_le_ret(b, 3400048, 1) != 999999999 ? b : b
+      buf_set_u64(b, 3400048, 1) != 999999999 ? b : b
     ) : (
       let magic_ok = (nr == 16 &&
                       gb(b, 3400064 + 0) == 71 &&
@@ -732,7 +732,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             (_rq + _a + _rc) != 999999999 ? b : b
           ) : (
             let t0 = w24_chc_now_us(b) in
-            let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, op == 2 ? 1 : 0) in
+            let _st0 = buf_set_u64(b, 160, t0) + buf_set_u64(b, 136, op == 2 ? 1 : 0) in
             let b0 = _st0 != 999999999 ? b : b in
             let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
             let obj_len = cdir_len + 4 in
@@ -794,7 +794,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                   buf_set_u64(b2s, 3400040, 0) + buf_set_u64(b2s, 3400056, rc)
                 ) in
                 let fl = rc == 42 ? 2 : 0 in
-                let _rj = rc == 42 ? bslice_put_u64_le_ret(b2s, 3400272, buf_u64(b2s, 3400272) + 1) : 0 in
+                let _rj = rc == 42 ? buf_set_u64(b2s, 3400272, buf_u64(b2s, 3400272) + 1) : 0 in
                 let _a = (_qc + _sv + _rj) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, buf_u64(b2s, 3400016), buf_u64(b2s, 3400032), dt) : -1 in
                 _a != 999999999 ? b2s : b2s
               )
@@ -839,7 +839,7 @@ effect(mmap, net_unix, socket, connect) fn dg_connect_retry_step(b:int, _i:int) 
     let clen = buf_u64(b, 3400248) in
     let caddr = b + 3401120 in
     let cr = sys_connect(fd, caddr, 3 + clen) in
-    cr == 0 ? (bslice_put_u64_le_ret(b, 3400240, 1) != 999999999 ? b : b) : b
+    cr == 0 ? (buf_set_u64(b, 3400240, 1) != 999999999 ? b : b) : b
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind) fn cmd_link_dgram(b:int) -> int =
@@ -896,7 +896,7 @@ effect(mmap) fn st_chk_magic(b:int, idx:int) -> int =
 effect(mmap) fn st_chk_warm_step(b:int, i:int) -> int =
   let o = 3405000 + (12 + i) * 32 in
   let ok = (st_chk_magic(b, 12 + i) == 1 && bslice_get_u32_le(b, o + 4) == 0 && bslice_get_u32_le(b, o + 8) == (20 + i) && bslice_get_u32_le(b, o + 12) == 1) ? 1 : 0 in
-  let _a = ok == 1 ? bslice_put_u64_le_ret(b, 3408000, buf_u64(b, 3408000) + 1) : 0 in
+  let _a = ok == 1 ? buf_set_u64(b, 3408000, buf_u64(b, 3408000) + 1) : 0 in
   _a != 999999999 ? b : b;
 
 effect(mmap) fn st_build_tmp_name(b:int, dst:int, cdir_len:int, tag:int) -> int =
