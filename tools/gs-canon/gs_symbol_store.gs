@@ -332,7 +332,7 @@ fn is_flag_prc_rec(a:int) -> int =
 fn is_flag_prc1_rep(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 112 && ub(a, 12) == 114 && ub(a, 13) == 99 && ub(a, 14) == 49 && ub(a, 15) == 45 && ub(a, 16) == 114 && ub(a, 17) == 101 && ub(a, 18) == 112 && ub(a, 19) == 108 && ub(a, 20) == 97 && ub(a, 21) == 121 && ub(a, 22) == 0) ? 1 : 0;
 
-// ---- Final 9 pure-GS CI checks (full replacement for scripts/gs-symbol-store.py) ----
+// ---- Final 9 pure-GS CI checks ----
 /// gs_symbol_store: fuzz dispatch step (acc, i) -> int =.
 fn fuzz_dispatch_step(acc:int, i:int) -> int =
   let op = (i * 7 + 3) % 8 + 1 in
