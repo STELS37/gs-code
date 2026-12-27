@@ -32,8 +32,7 @@ fn srv_put32le(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 /// Reads a 32-bit unsigned integer in little-endian order.
-fn srv_get32le(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+fn srv_get32le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 effect(mmap)
 /// Mixes one byte into the FNV-1a checksum accumulator.

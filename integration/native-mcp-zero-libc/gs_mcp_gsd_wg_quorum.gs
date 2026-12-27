@@ -27,11 +27,7 @@ fn wq_put_u32_le(buf:int, off:int, v:int) -> int =
 
 effect(mmap)
 /// Decode a 32-bit little-endian integer from `buf` at offset `off`.
-fn wq_get_u32_le(buf:int, off:int) -> int =
-  buf_byte(buf, off)
-  | (buf_byte(buf, off + 1) << 8)
-  | (buf_byte(buf, off + 2) << 16)
-  | (buf_byte(buf, off + 3) << 24);
+fn wq_get_u32_le(buf:int, off:int) -> int = buf_u64(buf, off) & 4294967295;
 
 effect(mmap)
 /// Encode a 64-bit little-endian integer `v` into `buf` at offset `off`.

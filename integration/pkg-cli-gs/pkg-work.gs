@@ -52,11 +52,6 @@ effect(mmap)
 fn w30_pkg_work_4_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 effect(mmap)
-/// Helper function for rd u32 le.
-fn w30_pkg_work_4_rd_u32_le(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
-
-effect(mmap)
 /// Helper function for rd u64 le.
 
 effect(mmap)

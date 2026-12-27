@@ -48,7 +48,7 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
         let z4 = zero_mem(b, 197000, 144) in
         let fs = fx_fstat(fd, z4 + 197000) in
         fs < 0 ? ((fx_close(fd) + put_e(b, err_off, err_len)) != 999999999 ? 127 : 127) : (
-          let sm = buf_byte(z4, 197024) | (buf_byte(z4, 197025) << 8) | (buf_byte(z4, 197026) << 16) | (buf_byte(z4, 197027) << 24) in
+          let sm = buf_u64(z4, 197024) & 4294967295 in
           (sm & 61440) != 32768 ? ((fx_close(fd) + put_e(b, err_off, err_len)) != 999999999 ? 127 : 127) : (
             let z5 = zero_mem(z4, 197152, 4) in
             let r = fx_read(fd, z5 + 197152, 4) in
