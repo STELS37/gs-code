@@ -271,11 +271,6 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
-/// Write a NUL-terminated C string s to file descriptor fd.
-effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 4096) in
-  sys_write(fd, s, n);
-
 /// Read one chunk from file descriptor into destination buffer step-by-step.
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = w29_symstore_b_k_get_u64_le(st, 0) in
@@ -331,7 +326,7 @@ effect(proc, fs_ro, mmap) fn run_ctx(ctx:int) -> int =
 
 /// Emit error message msg to stderr and return failure exit code rc.
 effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
-  let w = emit_cstr(2, msg) in
+  let w = bslice_emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
 /// Return 1 if captured output in ctx contains token tok of length tlen.

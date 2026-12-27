@@ -28,11 +28,6 @@ import "std/slice.gs"
 
 /// W23 gs test modular inc s2s4 2e5f98 find sub (hay, hlen, ndl, nlen, st) -> int.
 
-/// Thin write syscall wrapper for emit cstr (fd, s).
-effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 4096) in
-  sys_write(fd, s, n);
-
 /// Mis read all fd (fd, dst, cap, st) -> int.
 
 /// Mis fail msg (msg, rc) -> int.

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // RU1-RU2-RETIRE-DISGUISED-LEGACY-BINS-V3 (salts=134781..134800)
 // Pure-GS zero-libc replacement for legacy GCC C ELF /usr/local/sbin/myvpn-quic-kernel-check
 // on myvpn-ru1-control and myvpn-ru2-control.
@@ -21,18 +22,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Writes a 64-bit little-endian integer into buffer b at offset off.
-effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 /// Writes a single byte directly to stdout.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
@@ -45,17 +34,17 @@ effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = rw_cb(a, i) in
    let cb = rw_cb(b, i) in
-   ca != cb ? (let _z = rw_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = rw_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Returns non-zero if two byte slices match in length and contents.
 effect(mmap) fn rw_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rw_mmap_rw(64) in
-   let _0 = rw_put_u64(ctx, 0, a) in
-   let _1 = rw_put_u64(ctx, 8, b) in
-   let _2 = rw_put_u64(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(rw_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -69,9 +58,9 @@ effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
   let tmp = buf_u64(ctx, 32) in
   let d = (v / div) % 10 in
   let next_div = div > 1 ? (div / 10) : 1 in
-  let _0 = rw_put_u64(ctx, 16, next_div) in
+  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
   (started == 1 || d > 0 || div == 1) ?
-    (let _1 = rw_put_u64(ctx, 8, 1) in
+    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
      let _2 = rw_put(tmp, 0, 48 + d) in
      let _w = rw_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
@@ -79,11 +68,11 @@ effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
 
 /// Formats and writes an unsigned 64-bit integer as decimal ASCII.
 effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
-  let _0 = rw_put_u64(ctx, 0, v) in
-  let _1 = rw_put_u64(ctx, 8, 0) in
-  let _2 = rw_put_u64(ctx, 16, 1000000000000000000) in
-  let _3 = rw_put_u64(ctx, 24, fd) in
-  let _4 = rw_put_u64(ctx, 32, tmp) in
+  let _0 = bslice_put_u64_le(ctx, 0, v) in
+  let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  let _2 = bslice_put_u64_le(ctx, 16, 1000000000000000000) in
+  let _3 = bslice_put_u64_le(ctx, 24, fd) in
+  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
   let _c = iterate(rw_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
@@ -96,17 +85,17 @@ effect(mmap) fn rw_parse_u64_step(ctx:int, i:int) -> int =
    let acc = buf_u64(ctx, 8) in
    let c = rw_cb(s, i) in
    (c == 0 || c == 10 || c == 13 || c == 32) ?
-     (let _d = rw_put_u64(ctx, 16, i == 0 ? 2 : 1) in ctx + (_d & 0)) :
+     (let _d = bslice_put_u64_le(ctx, 16, i == 0 ? 2 : 1) in ctx + (_d & 0)) :
    ((c >= 48 && c <= 57 && i < 18) ?
-     (let _a = rw_put_u64(ctx, 8, acc * 10 + (c - 48)) in ctx + (_a & 0)) :
-    (let _d = rw_put_u64(ctx, 16, 2) in ctx + (_d & 0))));
+     (let _a = bslice_put_u64_le(ctx, 8, acc * 10 + (c - 48)) in ctx + (_a & 0)) :
+    (let _d = bslice_put_u64_le(ctx, 16, 2) in ctx + (_d & 0))));
 
 /// Parses a positive decimal integer from a buffer slice.
 effect(mmap) fn rw_parse_pos(s:int, ctx:int) -> int =
   s == 0 ? (0 - 1) :
-  (let _0 = rw_put_u64(ctx, 0, s) in
-   let _1 = rw_put_u64(ctx, 8, 0) in
-   let _2 = rw_put_u64(ctx, 16, 0) in
+  (let _0 = bslice_put_u64_le(ctx, 0, s) in
+   let _1 = bslice_put_u64_le(ctx, 8, 0) in
+   let _2 = bslice_put_u64_le(ctx, 16, 0) in
    let c1 = iterate(rw_parse_u64_step, 20, ctx + ((_0 + _1 + _2) & 0)) in
    let st = buf_u64(c1, 16) in
    let v = buf_u64(c1, 8) in

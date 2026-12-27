@@ -107,11 +107,6 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
-/// Thin write syscall wrapper for emit cstr (fd, s).
-effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 4096) in
-  sys_write(fd, s, n);
-
 /// Loop step helper accumulating read all state.
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = k_get_u64_le(st, 0) in
@@ -197,7 +192,7 @@ effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
 
 /// Perform fail msg (effect: fs_rw).
 effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
-  let w = emit_cstr(2, msg) in
+  let w = bslice_emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
 /// Predicate checking whether tok holds.
@@ -363,21 +358,21 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_series(ctx:int, lbl:int, in_b:int, in_l:
   let mn = k_get_u64_le(ctx, 136) in
   let mx = k_get_u64_le(ctx, 144) in
   let avg = sum / runs in
-  let w0 = emit_cstr(1, pool + 1440) in
-  let w1 = emit_cstr(1, lbl + w0 * 0) in
-  let w2 = emit_cstr(1, pool + 1447 + w1 * 0) in
+  let w0 = bslice_emit_cstr(1, pool + 1440) in
+  let w1 = bslice_emit_cstr(1, lbl + w0 * 0) in
+  let w2 = bslice_emit_cstr(1, pool + 1447 + w1 * 0) in
   let w3 = emit_u64(1, st + w2 * 0, rc0) in
-  let w4 = emit_cstr(1, pool + 1452 + w3 * 0) in
+  let w4 = bslice_emit_cstr(1, pool + 1452 + w3 * 0) in
   let w5 = emit_u64(1, st + w4 * 0, cold_ms) in
-  let w6 = emit_cstr(1, pool + 1462 + w5 * 0) in
+  let w6 = bslice_emit_cstr(1, pool + 1462 + w5 * 0) in
   let w7 = emit_u64(1, st + w6 * 0, avg) in
-  let w8 = emit_cstr(1, pool + 1476 + w7 * 0) in
+  let w8 = bslice_emit_cstr(1, pool + 1476 + w7 * 0) in
   let w9 = emit_u64(1, st + w8 * 0, mn) in
-  let w10 = emit_cstr(1, pool + 1490 + w9 * 0) in
+  let w10 = bslice_emit_cstr(1, pool + 1490 + w9 * 0) in
   let w11 = emit_u64(1, st + w10 * 0, mx) in
-  let w12 = emit_cstr(1, pool + 1504 + w11 * 0) in
+  let w12 = bslice_emit_cstr(1, pool + 1504 + w11 * 0) in
   let w13 = emit_u64(1, st + w12 * 0, runs) in
-  let w14 = emit_cstr(1, pool + 1511 + w13 * 0) in
+  let w14 = bslice_emit_cstr(1, pool + 1511 + w13 * 0) in
   0 + w14 * 0;
 
 effect(openat, read, write, close, mmap, proc, exit_group)
@@ -402,9 +397,9 @@ fn main(argc_dummy:int) -> int =
   fd < 0 ? fail_msg(pool + 1567, 1) :
   let elf_sz = read_all_fd(fd, elf_b, 800000, st) in
   let c0 = sys_close(fd + elf_sz * 0) in
-  let s0 = emit_cstr(1, pool + 1400 + c0 * 0) in
+  let s0 = bslice_emit_cstr(1, pool + 1400 + c0 * 0) in
   let s1 = emit_u64(1, st + s0 * 0, elf_sz) in
-  let s2 = emit_cstr(1, pool + 1416 + s1 * 0) in
+  let s2 = bslice_emit_cstr(1, pool + 1416 + s1 * 0) in
   let r0 = run_series(ctx + s2 * 0, pool + 1265, pool + 108, 106, 5) in
   let r1 = run_series(ctx + r0 * 0, pool + 1277, pool + 215, 101, 5) in
   let r2 = run_series(ctx + r1 * 0, pool + 1297, pool + 317, 102, 5) in
@@ -413,9 +408,9 @@ fn main(argc_dummy:int) -> int =
   let r5 = run_series(ctx + r4 * 0, pool + 1359, pool + 704, 152, 1) in
   let r6 = run_series(ctx + r5 * 0, pool + 1380, pool + 857, 407, 5) in
   let neg_cnt = count_sub(out_b + r6 * 0, k_get_u64_le(ctx, 96), pool + 94, 13, st + 64) in
-  let n0 = emit_cstr(1, pool + 1513) in
+  let n0 = bslice_emit_cstr(1, pool + 1513) in
   let n1 = emit_u64(1, st + n0 * 0, neg_cnt) in
-  let n2 = emit_cstr(1, pool + 1537 + n1 * 0) in
+  let n2 = bslice_emit_cstr(1, pool + 1537 + n1 * 0) in
   neg_cnt != 3 ? fail_msg(pool + 1620 + n2 * 0, 1) :
-  let ok = emit_cstr(1, pool + 1541) in
+  let ok = bslice_emit_cstr(1, pool + 1541) in
   sys_exit(0 + ok * 0);

@@ -34,18 +34,6 @@ effect(mmap) fn dg_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn dg_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
-/// Write or encode dg put u64.
-effect(mmap) fn dg_put_u64(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 /// Read or load dg get u32 le.
 effect(mmap) fn dg_get_u32_le(p:int, off:int) -> int =
   dg_cb(p, off + 0) |
@@ -100,8 +88,8 @@ fn verify_pair(rc_sbin:int, rc_lock:int) -> int =
 // 'background-task-limiter' (23 bytes)
 /// Helper function dg_tname_0 handling dg tname 0.
 effect(mmap) fn dg_tname_0(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8462108013361324386) in
-  let _1 = dg_put_u64(p, 8, 3272836416612951150) in
+  let _0 = bslice_put_u64_le(p, 0, 8462108013361324386) in
+  let _1 = bslice_put_u64_le(p, 8, 3272836416612951150) in
   let _2 = dg_put(p, 16, 108) in
   let _3 = dg_put(p, 17, 105) in
   let _4 = dg_put(p, 18, 109) in
@@ -115,10 +103,10 @@ effect(mmap) fn dg_tname_0(p:int) -> int =
 // '/usr/local/sbin/background-task-limiter' (39 bytes)
 /// Helper function dg_tpath_0 handling dg tpath 0.
 effect(mmap) fn dg_tpath_0(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 8462108013361324386) in
-  let _3 = dg_put_u64(p, 24, 3272836416612951150) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 8462108013361324386) in
+  let _3 = bslice_put_u64_le(p, 24, 3272836416612951150) in
   let _4 = dg_put(p, 32, 108) in
   let _5 = dg_put(p, 33, 105) in
   let _6 = dg_put(p, 34, 109) in
@@ -132,8 +120,8 @@ effect(mmap) fn dg_tpath_0(p:int) -> int =
 // 'de2-docker-safe-gc' (18 bytes)
 /// Helper function dg_tname_1 handling dg tname 1.
 effect(mmap) fn dg_tname_1(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7738151060798334308) in
-  let _1 = dg_put_u64(p, 8, 3271133273084752485) in
+  let _0 = bslice_put_u64_le(p, 0, 7738151060798334308) in
+  let _1 = bslice_put_u64_le(p, 8, 3271133273084752485) in
   let _2 = dg_put(p, 16, 103) in
   let _3 = dg_put(p, 17, 99) in
   let _z = dg_put(p, 18, 0) in
@@ -142,10 +130,10 @@ effect(mmap) fn dg_tname_1(p:int) -> int =
 // '/usr/local/sbin/de2-docker-safe-gc.sh' (37 bytes)
 /// Helper function dg_tpath_1 handling dg tpath 1.
 effect(mmap) fn dg_tpath_1(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 7738151060798334308) in
-  let _3 = dg_put_u64(p, 24, 3271133273084752485) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 7738151060798334308) in
+  let _3 = bslice_put_u64_le(p, 24, 3271133273084752485) in
   let _4 = dg_put(p, 32, 103) in
   let _5 = dg_put(p, 33, 99) in
   let _6 = dg_put(p, 34, 46) in
@@ -157,8 +145,8 @@ effect(mmap) fn dg_tpath_1(p:int) -> int =
 // 'de2-recovery-snapshot' (21 bytes)
 /// Helper function dg_tname_2 handling dg tname 2.
 effect(mmap) fn dg_tname_2(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8026370501963310436) in
-  let _1 = dg_put_u64(p, 8, 7020675508265444726) in
+  let _0 = bslice_put_u64_le(p, 0, 8026370501963310436) in
+  let _1 = bslice_put_u64_le(p, 8, 7020675508265444726) in
   let _2 = dg_put(p, 16, 112) in
   let _3 = dg_put(p, 17, 115) in
   let _4 = dg_put(p, 18, 104) in
@@ -170,10 +158,10 @@ effect(mmap) fn dg_tname_2(p:int) -> int =
 // '/usr/local/sbin/de2-recovery-snapshot' (37 bytes)
 /// Helper function dg_tpath_2 handling dg tpath 2.
 effect(mmap) fn dg_tpath_2(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 8026370501963310436) in
-  let _3 = dg_put_u64(p, 24, 7020675508265444726) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 8026370501963310436) in
+  let _3 = bslice_put_u64_le(p, 24, 7020675508265444726) in
   let _4 = dg_put(p, 32, 112) in
   let _5 = dg_put(p, 33, 115) in
   let _6 = dg_put(p, 34, 104) in
@@ -185,8 +173,8 @@ effect(mmap) fn dg_tpath_2(p:int) -> int =
 // 'de2-vartmp-retention-gc' (23 bytes)
 /// Helper function dg_tname_3 handling dg tname 3.
 effect(mmap) fn dg_tname_3(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8390876215936968036) in
-  let _1 = dg_put_u64(p, 8, 7954892295875948653) in
+  let _0 = bslice_put_u64_le(p, 0, 8390876215936968036) in
+  let _1 = bslice_put_u64_le(p, 8, 7954892295875948653) in
   let _2 = dg_put(p, 16, 116) in
   let _3 = dg_put(p, 17, 105) in
   let _4 = dg_put(p, 18, 111) in
@@ -200,12 +188,12 @@ effect(mmap) fn dg_tname_3(p:int) -> int =
 // '/usr/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs' (50 bytes)
 /// Helper function dg_tpath_3 handling dg tpath 3.
 effect(mmap) fn dg_tpath_3(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 8675448462125263969) in
-  let _2 = dg_put_u64(p, 16, 8011114723215893349) in
-  let _3 = dg_put_u64(p, 24, 3273669850704999280) in
-  let _4 = dg_put_u64(p, 32, 8011114723215897447) in
-  let _5 = dg_put_u64(p, 40, 3273669850704999280) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
+  let _2 = bslice_put_u64_le(p, 16, 8011114723215893349) in
+  let _3 = bslice_put_u64_le(p, 24, 3273669850704999280) in
+  let _4 = bslice_put_u64_le(p, 32, 8011114723215897447) in
+  let _5 = bslice_put_u64_le(p, 40, 3273669850704999280) in
   let _6 = dg_put(p, 48, 103) in
   let _7 = dg_put(p, 49, 115) in
   let _z = dg_put(p, 50, 0) in
@@ -214,9 +202,9 @@ effect(mmap) fn dg_tpath_3(p:int) -> int =
 // 'globalsystem-storage-hygiene' (28 bytes)
 /// Helper function dg_tname_4 handling dg tname 4.
 effect(mmap) fn dg_tname_4(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8751457666430102631) in
-  let _1 = dg_put_u64(p, 8, 8031170674454525043) in
-  let _2 = dg_put_u64(p, 16, 7456105202272657778) in
+  let _0 = bslice_put_u64_le(p, 0, 8751457666430102631) in
+  let _1 = bslice_put_u64_le(p, 8, 8031170674454525043) in
+  let _2 = bslice_put_u64_le(p, 16, 7456105202272657778) in
   let _3 = dg_put(p, 24, 105) in
   let _4 = dg_put(p, 25, 101) in
   let _5 = dg_put(p, 26, 110) in
@@ -227,11 +215,11 @@ effect(mmap) fn dg_tname_4(p:int) -> int =
 // '/usr/local/sbin/globalsystem-storage-hygiene' (44 bytes)
 /// Helper function dg_tpath_4 handling dg tpath 4.
 effect(mmap) fn dg_tpath_4(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 8751457666430102631) in
-  let _3 = dg_put_u64(p, 24, 8031170674454525043) in
-  let _4 = dg_put_u64(p, 32, 7456105202272657778) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 8751457666430102631) in
+  let _3 = bslice_put_u64_le(p, 24, 8031170674454525043) in
+  let _4 = bslice_put_u64_le(p, 32, 7456105202272657778) in
   let _5 = dg_put(p, 40, 105) in
   let _6 = dg_put(p, 41, 101) in
   let _7 = dg_put(p, 42, 110) in
@@ -242,8 +230,8 @@ effect(mmap) fn dg_tpath_4(p:int) -> int =
 // 'globalsystem-tls-health' (23 bytes)
 /// Helper function dg_tname_5 handling dg tname 5.
 effect(mmap) fn dg_tname_5(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8751457666430102631) in
-  let _1 = dg_put_u64(p, 8, 8317150350304179315) in
+  let _0 = bslice_put_u64_le(p, 0, 8751457666430102631) in
+  let _1 = bslice_put_u64_le(p, 8, 8317150350304179315) in
   let _2 = dg_put(p, 16, 45) in
   let _3 = dg_put(p, 17, 104) in
   let _4 = dg_put(p, 18, 101) in
@@ -257,10 +245,10 @@ effect(mmap) fn dg_tname_5(p:int) -> int =
 // '/usr/local/sbin/globalsystem-tls-health' (39 bytes)
 /// Helper function dg_tpath_5 handling dg tpath 5.
 effect(mmap) fn dg_tpath_5(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 8751457666430102631) in
-  let _3 = dg_put_u64(p, 24, 8317150350304179315) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 8751457666430102631) in
+  let _3 = bslice_put_u64_le(p, 24, 8317150350304179315) in
   let _4 = dg_put(p, 32, 45) in
   let _5 = dg_put(p, 33, 104) in
   let _6 = dg_put(p, 34, 101) in
@@ -274,9 +262,9 @@ effect(mmap) fn dg_tpath_5(p:int) -> int =
 // 'gs-chat-proxy-healthcheck' (25 bytes)
 /// Helper function dg_tname_6 handling dg tname 6.
 effect(mmap) fn dg_tname_6(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 3275349929973609319) in
-  let _1 = dg_put_u64(p, 8, 7307140395143492208) in
-  let _2 = dg_put_u64(p, 16, 7162245558566153313) in
+  let _0 = bslice_put_u64_le(p, 0, 3275349929973609319) in
+  let _1 = bslice_put_u64_le(p, 8, 7307140395143492208) in
+  let _2 = bslice_put_u64_le(p, 16, 7162245558566153313) in
   let _3 = dg_put(p, 24, 107) in
   let _z = dg_put(p, 25, 0) in
   25 + ((_0 + _1 + _2 + _3 + _z) & 0);
@@ -284,11 +272,11 @@ effect(mmap) fn dg_tname_6(p:int) -> int =
 // '/usr/local/sbin/gs-chat-proxy-healthcheck' (41 bytes)
 /// Helper function dg_tpath_6 handling dg tpath 6.
 effect(mmap) fn dg_tpath_6(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 3275349929973609319) in
-  let _3 = dg_put_u64(p, 24, 7307140395143492208) in
-  let _4 = dg_put_u64(p, 32, 7162245558566153313) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 3275349929973609319) in
+  let _3 = bslice_put_u64_le(p, 24, 7307140395143492208) in
+  let _4 = bslice_put_u64_le(p, 32, 7162245558566153313) in
   let _5 = dg_put(p, 40, 107) in
   let _z = dg_put(p, 41, 0) in
   41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
@@ -296,7 +284,7 @@ effect(mmap) fn dg_tpath_6(p:int) -> int =
 // 'ipv6-searchpool' (15 bytes)
 /// Helper function dg_tname_7 handling dg tname 7.
 effect(mmap) fn dg_tname_7(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7018142232351240297) in
+  let _0 = bslice_put_u64_le(p, 0, 7018142232351240297) in
   let _1 = dg_put(p, 8, 114) in
   let _2 = dg_put(p, 9, 99) in
   let _3 = dg_put(p, 10, 104) in
@@ -310,11 +298,11 @@ effect(mmap) fn dg_tname_7(p:int) -> int =
 // '/usr/local/sbin/ipv6-searchpool-ensure.sh' (41 bytes)
 /// Helper function dg_tpath_7 handling dg tpath 7.
 effect(mmap) fn dg_tpath_7(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 3417785038780984417) in
-  let _2 = dg_put_u64(p, 16, 7018142232351240297) in
-  let _3 = dg_put_u64(p, 24, 3273113553609450354) in
-  let _4 = dg_put_u64(p, 32, 8299682705561579109) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 3417785038780984417) in
+  let _2 = bslice_put_u64_le(p, 16, 7018142232351240297) in
+  let _3 = bslice_put_u64_le(p, 24, 3273113553609450354) in
+  let _4 = bslice_put_u64_le(p, 32, 8299682705561579109) in
   let _5 = dg_put(p, 40, 104) in
   let _z = dg_put(p, 41, 0) in
   41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _z) & 0);
@@ -322,13 +310,13 @@ effect(mmap) fn dg_tpath_7(p:int) -> int =
 // '/usr/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf' (56 bytes)
 /// Helper function dg_tpath_lock handling dg tpath lock.
 effect(mmap) fn dg_tpath_lock(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7165064483209180463) in
-  let _1 = dg_put_u64(p, 8, 8675448462125263969) in
-  let _2 = dg_put_u64(p, 16, 8011114723215893349) in
-  let _3 = dg_put_u64(p, 24, 3273669850704999280) in
-  let _4 = dg_put_u64(p, 32, 8752290014008669031) in
-  let _5 = dg_put_u64(p, 40, 8462931564616969311) in
-  let _6 = dg_put_u64(p, 48, 7380385139532455790) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
+  let _2 = bslice_put_u64_le(p, 16, 8011114723215893349) in
+  let _3 = bslice_put_u64_le(p, 24, 3273669850704999280) in
+  let _4 = bslice_put_u64_le(p, 32, 8752290014008669031) in
+  let _5 = bslice_put_u64_le(p, 40, 8462931564616969311) in
+  let _6 = bslice_put_u64_le(p, 48, 7380385139532455790) in
   let _z = dg_put(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _z) & 0);
 
@@ -346,7 +334,7 @@ effect(mmap) fn dg_s_all(p:int) -> int =
 // '--selftest' (10 bytes)
 /// Run policy or target check for dg s selftest.
 effect(mmap) fn dg_s_selftest(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7310580710873705773) in
+  let _0 = bslice_put_u64_le(p, 0, 7310580710873705773) in
   let _1 = dg_put(p, 8, 115) in
   let _2 = dg_put(p, 9, 116) in
   let _z = dg_put(p, 10, 0) in
@@ -393,17 +381,17 @@ effect(mmap) fn dg_s_target(p:int) -> int =
 // ' status=OK rc=0\n' (16 bytes)
 /// Helper function dg_s_ok handling dg s ok.
 effect(mmap) fn dg_s_ok(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 4428012001347007264) in
-  let _1 = dg_put_u64(p, 8, 734154236587166543) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 734154236587166543) in
   let _z = dg_put(p, 16, 0) in
   16 + ((_0 + _1 + _z) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
 /// Helper function dg_s_finv handling dg s finv.
 effect(mmap) fn dg_s_finv(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 4428012001347007264) in
-  let _1 = dg_put_u64(p, 8, 6218988809095823686) in
-  let _2 = dg_put_u64(p, 16, 4423504741918133313) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 6218988809095823686) in
+  let _2 = bslice_put_u64_le(p, 16, 4423504741918133313) in
   let _3 = dg_put(p, 24, 49) in
   let _4 = dg_put(p, 25, 10) in
   let _z = dg_put(p, 26, 0) in
@@ -412,9 +400,9 @@ effect(mmap) fn dg_s_finv(p:int) -> int =
 // ' status=FAIL_SYMLINK rc=2\n' (26 bytes)
 /// Helper function dg_s_fsym handling dg s fsym.
 effect(mmap) fn dg_s_fsym(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 4428012001347007264) in
-  let _1 = dg_put_u64(p, 8, 5573577682614567238) in
-  let _2 = dg_put_u64(p, 16, 4423504742035900748) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 5573577682614567238) in
+  let _2 = bslice_put_u64_le(p, 16, 4423504742035900748) in
   let _3 = dg_put(p, 24, 50) in
   let _4 = dg_put(p, 25, 10) in
   let _z = dg_put(p, 26, 0) in
@@ -423,16 +411,16 @@ effect(mmap) fn dg_s_fsym(p:int) -> int =
 // 'selftest=PASS targets=8\n' (24 bytes)
 /// Helper function dg_s_st_pass handling dg s st pass.
 effect(mmap) fn dg_s_st_pass(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8391162081330357619) in
-  let _1 = dg_put_u64(p, 8, 7022273261228609597) in
-  let _2 = dg_put_u64(p, 16, 736406105158412146) in
+  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
+  let _1 = bslice_put_u64_le(p, 8, 7022273261228609597) in
+  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
   let _z = dg_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _z) & 0);
 
 // 'selftest=FAIL\n' (14 bytes)
 /// Helper function dg_s_st_fail handling dg s st fail.
 effect(mmap) fn dg_s_st_fail(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 8391162081330357619) in
+  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
   let _1 = dg_put(p, 8, 61) in
   let _2 = dg_put(p, 9, 70) in
   let _3 = dg_put(p, 10, 65) in
@@ -445,9 +433,9 @@ effect(mmap) fn dg_s_st_fail(p:int) -> int =
 // 'suite=de2-infra-ops-gs-b2 ok=' (29 bytes)
 /// Helper function dg_s_suite handling dg s suite.
 effect(mmap) fn dg_s_suite(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7306032001455846771) in
-  let _1 = dg_put_u64(p, 8, 3270020588712308018) in
-  let _2 = dg_put_u64(p, 16, 7074437476650283119) in
+  let _0 = bslice_put_u64_le(p, 0, 7306032001455846771) in
+  let _1 = bslice_put_u64_le(p, 8, 3270020588712308018) in
+  let _2 = bslice_put_u64_le(p, 16, 7074437476650283119) in
   let _3 = dg_put(p, 24, 50) in
   let _4 = dg_put(p, 25, 32) in
   let _5 = dg_put(p, 26, 111) in
@@ -471,7 +459,7 @@ effect(mmap) fn dg_s_fail(p:int) -> int =
 // ' total=8 rc=' (12 bytes)
 /// Helper function dg_s_total handling dg s total.
 effect(mmap) fn dg_s_total(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 4052514405524403232) in
+  let _0 = bslice_put_u64_le(p, 0, 4052514405524403232) in
   let _1 = dg_put(p, 8, 32) in
   let _2 = dg_put(p, 9, 114) in
   let _3 = dg_put(p, 10, 99) in
@@ -489,7 +477,7 @@ effect(mmap) fn dg_s_nl(p:int) -> int =
 // 'unknown_target=' (15 bytes)
 /// Helper function dg_s_unk handling dg s unk.
 effect(mmap) fn dg_s_unk(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 6876565001518935669) in
+  let _0 = bslice_put_u64_le(p, 0, 6876565001518935669) in
   let _1 = dg_put(p, 8, 116) in
   let _2 = dg_put(p, 9, 97) in
   let _3 = dg_put(p, 10, 114) in
@@ -503,15 +491,15 @@ effect(mmap) fn dg_s_unk(p:int) -> int =
 // 'exec=OK\n' (8 bytes)
 /// Helper function dg_s_eok handling dg s eok.
 effect(mmap) fn dg_s_eok(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 741773688711772261) in
+  let _0 = bslice_put_u64_le(p, 0, 741773688711772261) in
   let _z = dg_put(p, 8, 0) in
   8 + ((_0 + _z) & 0);
 
 // 'exec=FAIL_SYMLINK\n' (18 bytes)
 /// Helper function dg_s_esym handling dg s esym.
 effect(mmap) fn dg_s_esym(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 5278577467729475685) in
-  let _1 = dg_put_u64(p, 8, 5641123903353085772) in
+  let _0 = bslice_put_u64_le(p, 0, 5278577467729475685) in
+  let _1 = bslice_put_u64_le(p, 8, 5641123903353085772) in
   let _2 = dg_put(p, 16, 75) in
   let _3 = dg_put(p, 17, 10) in
   let _z = dg_put(p, 18, 0) in
@@ -520,8 +508,8 @@ effect(mmap) fn dg_s_esym(p:int) -> int =
 // 'exec=FAIL_INVALID\n' (18 bytes)
 /// Helper function dg_s_einv handling dg s einv.
 effect(mmap) fn dg_s_einv(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 5278577467729475685) in
-  let _1 = dg_put_u64(p, 8, 5281668301935173452) in
+  let _0 = bslice_put_u64_le(p, 0, 5278577467729475685) in
+  let _1 = bslice_put_u64_le(p, 8, 5281668301935173452) in
   let _2 = dg_put(p, 16, 68) in
   let _3 = dg_put(p, 17, 10) in
   let _z = dg_put(p, 18, 0) in
@@ -530,15 +518,15 @@ effect(mmap) fn dg_s_einv(p:int) -> int =
 // 'usage: de2_infra_ops_gs_gate [--all|--selftest|--check <name>|--exec <path>]\n' (77 bytes)
 /// Helper function dg_s_usage handling dg s usage.
 effect(mmap) fn dg_s_usage(p:int) -> int =
-  let _0 = dg_put_u64(p, 0, 7214830810248082293) in
-  let _1 = dg_put_u64(p, 8, 7021787393424306789) in
-  let _2 = dg_put_u64(p, 16, 6877954715581181791) in
-  let _3 = dg_put_u64(p, 24, 3255358300357943655) in
-  let _4 = dg_put_u64(p, 32, 7310236293536705633) in
-  let _5 = dg_put_u64(p, 40, 3277622667791066732) in
-  let _6 = dg_put_u64(p, 48, 4332580916177691437) in
-  let _7 = dg_put_u64(p, 56, 3255394713090220398) in
-  let _8 = dg_put_u64(p, 64, 7021177928874817637) in
+  let _0 = bslice_put_u64_le(p, 0, 7214830810248082293) in
+  let _1 = bslice_put_u64_le(p, 8, 7021787393424306789) in
+  let _2 = bslice_put_u64_le(p, 16, 6877954715581181791) in
+  let _3 = bslice_put_u64_le(p, 24, 3255358300357943655) in
+  let _4 = bslice_put_u64_le(p, 32, 7310236293536705633) in
+  let _5 = bslice_put_u64_le(p, 40, 3277622667791066732) in
+  let _6 = bslice_put_u64_le(p, 48, 4332580916177691437) in
+  let _7 = bslice_put_u64_le(p, 56, 3255394713090220398) in
+  let _8 = bslice_put_u64_le(p, 64, 7021177928874817637) in
   let _9 = dg_put(p, 72, 116) in
   let _10 = dg_put(p, 73, 104) in
   let _11 = dg_put(p, 74, 62) in
@@ -555,17 +543,17 @@ effect(mmap) fn dg_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = dg_cb(a, i) in
    let cb = dg_cb(b, i) in
-   ca != cb ? (let _z = dg_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = dg_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Compare or query dg streq.
 effect(mmap) fn dg_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = dg_mmap_rw(64) in
-   let _0 = dg_put_u64(ctx, 0, a) in
-   let _1 = dg_put_u64(ctx, 8, b) in
-   let _2 = dg_put_u64(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(dg_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -575,15 +563,15 @@ effect(mmap) fn dg_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
-   dg_cb(a, i) == 0 ? (let _0 = dg_put_u64(ctx, 8, i) in let _1 = dg_put_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
+   dg_cb(a, i) == 0 ? (let _0 = bslice_put_u64_le(ctx, 8, i) in let _1 = bslice_put_u64_le(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
 /// Helper function dg_strlen handling dg strlen.
 effect(mmap) fn dg_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = dg_mmap_rw(64) in
-   let _0 = dg_put_u64(ctx, 0, a) in
-   let _1 = dg_put_u64(ctx, 8, 256) in
-   let _2 = dg_put_u64(ctx, 16, 0) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, 256) in
+   let _2 = bslice_put_u64_le(ctx, 16, 0) in
    let c1 = iterate(dg_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
@@ -615,7 +603,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
      let orc = bslice_check_open_rc(fd) in
      orc != 0 ? orc :
      (let sz = dg_get_i64_le(sb, 48) in
-      let _z0 = dg_put_u64(hdr, 0, 0) in
+      let _z0 = bslice_put_u64_le(hdr, 0, 0) in
       let n = dg_read(fd, hdr, 4) in
       let _c = dg_close(fd) in
       let m = n > 0 ? dg_get_u32_le(hdr, 0) : 0 in

@@ -54,12 +54,6 @@ fn w23_gs_test_symstore_repl_d61411_emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
-effect(mmap, fs_rw)
-/// Writes NUL-terminated string s to file descriptor fd.
-fn w21_d61411_emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 4096) in
-  sys_write(fd, s, n);
-
 /// Drains file descriptor fd into dst up to cap bytes and returns total read.
 
 effect(proc, fs_ro, fs_rw, mmap)
@@ -308,5 +302,5 @@ fn main(argc_dummy:int) -> int =
   let rm1 = rm_tmp(ctx + cl_refs * 0) in
   let all_ok = ok_sy1 + ok_sv1 + ok_g1 + ok_sy2 + ok_sv2 + ok_g2 + ok_g3 + ok_par + ok_exp + ok_dry + ok_reimp + ok_corr + (fd_refs < 0 ? 1 : 0) + rm1 * 0 in
   all_ok != 13 ? bslice_fail_msg(pool + 1230, 1) :
-  let ok = w21_d61411_emit_cstr(1, pool + 1096) in
+  let ok = bslice_emit_cstr(1, pool + 1096) in
   sys_exit(0 + ok * 0);

@@ -30,18 +30,6 @@ effect(mmap) fn ls_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn ls_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
-/// Write an unsigned 64-bit integer into memory in little-endian order.
-effect(mmap) fn ls_put_u64(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 /// Read an unsigned 32-bit little-endian integer from memory.
 effect(mmap) fn ls_get_u32_le(p:int, off:int) -> int =
   ls_cb(p, off + 0) |
@@ -98,29 +86,29 @@ fn combine_rc(a:int, b:int) -> int =
 // 'vpn-pool-manager' (16 bytes)
 /// Write the name string for DE2 live-service target 0.
 effect(mmap) fn ls_tname_0(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7813586406100332662) in
-  let _1 = ls_put_u64(p, 8, 8243108361132928301) in
+  let _0 = bslice_put_u64_le(p, 0, 7813586406100332662) in
+  let _1 = bslice_put_u64_le(p, 8, 8243108361132928301) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
 /// Write path 1 for DE2 live-service target 0.
 effect(mmap) fn ls_tp1_0(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7165064483209180463) in
-  let _1 = ls_put_u64(p, 8, 8675448462125263969) in
-  let _2 = ls_put_u64(p, 16, 7939057129177965413) in
-  let _3 = ls_put_u64(p, 24, 8103798089319801967) in
-  let _4 = ls_put_u64(p, 32, 7957990487735348590) in
-  let _5 = ls_put_u64(p, 40, 7020317337889763373) in
-  let _6 = ls_put_u64(p, 48, 8315665206313705838) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
+  let _2 = bslice_put_u64_le(p, 16, 7939057129177965413) in
+  let _3 = bslice_put_u64_le(p, 24, 8103798089319801967) in
+  let _4 = bslice_put_u64_le(p, 32, 7957990487735348590) in
+  let _5 = bslice_put_u64_le(p, 40, 7020317337889763373) in
+  let _6 = bslice_put_u64_le(p, 48, 8315665206313705838) in
   let _7 = ls_put(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'vpn-warp-rules-watchdog' (23 bytes)
 /// Write the name string for DE2 live-service target 1.
 effect(mmap) fn ls_tname_1(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8102645844084158582) in
-  let _1 = ls_put_u64(p, 8, 8587646943913931309) in
+  let _0 = bslice_put_u64_le(p, 0, 8102645844084158582) in
+  let _1 = bslice_put_u64_le(p, 8, 8587646943913931309) in
   let _2 = ls_put(p, 16, 97) in
   let _3 = ls_put(p, 17, 116) in
   let _4 = ls_put(p, 18, 99) in
@@ -134,14 +122,14 @@ effect(mmap) fn ls_tname_1(p:int) -> int =
 // '/usr/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf' (69 bytes)
 /// Write path 1 for DE2 live-service target 1.
 effect(mmap) fn ls_tp1_1(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7165064483209180463) in
-  let _1 = ls_put_u64(p, 8, 8675448462125263969) in
-  let _2 = ls_put_u64(p, 16, 7866999535140037477) in
-  let _3 = ls_put_u64(p, 24, 8386115018150671993) in
-  let _4 = ls_put_u64(p, 32, 7434725447946233955) in
-  let _5 = ls_put_u64(p, 40, 7023187071845412723) in
-  let _6 = ls_put_u64(p, 48, 8315171538695319666) in
-  let _7 = ls_put_u64(p, 56, 8026655212244662111) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
+  let _2 = bslice_put_u64_le(p, 16, 7866999535140037477) in
+  let _3 = bslice_put_u64_le(p, 24, 8386115018150671993) in
+  let _4 = bslice_put_u64_le(p, 32, 7434725447946233955) in
+  let _5 = bslice_put_u64_le(p, 40, 7023187071845412723) in
+  let _6 = bslice_put_u64_le(p, 48, 8315171538695319666) in
+  let _7 = bslice_put_u64_le(p, 56, 8026655212244662111) in
   let _8 = ls_put(p, 64, 103) in
   let _9 = ls_put(p, 65, 46) in
   let _10 = ls_put(p, 66, 101) in
@@ -153,8 +141,8 @@ effect(mmap) fn ls_tp1_1(p:int) -> int =
 // 'xray-socks-pool-prepare' (23 bytes)
 /// Write the name string for DE2 live-service target 2.
 effect(mmap) fn ls_tname_2(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7165072171316900472) in
-  let _1 = ls_put_u64(p, 8, 3273113553605587819) in
+  let _0 = bslice_put_u64_le(p, 0, 7165072171316900472) in
+  let _1 = bslice_put_u64_le(p, 8, 3273113553605587819) in
   let _2 = ls_put(p, 16, 112) in
   let _3 = ls_put(p, 17, 114) in
   let _4 = ls_put(p, 18, 101) in
@@ -168,10 +156,10 @@ effect(mmap) fn ls_tname_2(p:int) -> int =
 // '/usr/local/libexec/xray-socks-pool.py' (37 bytes)
 /// Write path 1 for DE2 live-service target 2.
 effect(mmap) fn ls_tp1_2(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7165064483209180463) in
-  let _1 = ls_put_u64(p, 8, 8675448462125263969) in
-  let _2 = ls_put_u64(p, 16, 3276757348159284069) in
-  let _3 = ls_put_u64(p, 24, 8029968109347762035) in
+  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
+  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
+  let _2 = bslice_put_u64_le(p, 16, 3276757348159284069) in
+  let _3 = bslice_put_u64_le(p, 24, 8029968109347762035) in
   let _4 = ls_put(p, 32, 111) in
   let _5 = ls_put(p, 33, 108) in
   let _6 = ls_put(p, 34, 46) in
@@ -183,9 +171,9 @@ effect(mmap) fn ls_tp1_2(p:int) -> int =
 // 'universal-search-provider-probe' (31 bytes)
 /// Write the name string for DE2 live-service target 3.
 effect(mmap) fn ls_tname_3(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7022082024104619637) in
-  let _1 = ls_put_u64(p, 8, 7521981565278301548) in
-  let _2 = ls_put_u64(p, 16, 7306080452898615341) in
+  let _0 = bslice_put_u64_le(p, 0, 7022082024104619637) in
+  let _1 = bslice_put_u64_le(p, 8, 7521981565278301548) in
+  let _2 = bslice_put_u64_le(p, 16, 7306080452898615341) in
   let _3 = ls_put(p, 24, 114) in
   let _4 = ls_put(p, 25, 45) in
   let _5 = ls_put(p, 26, 112) in
@@ -199,13 +187,13 @@ effect(mmap) fn ls_tname_3(p:int) -> int =
 // '/srv/projects/universal_search_engine/scripts/probe_sources.py' (62 bytes)
 /// Write path 1 for DE2 live-service target 3.
 effect(mmap) fn ls_tp1_3(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7959320089367635306) in
-  let _2 = ls_put_u64(p, 16, 6875977879556290153) in
-  let _3 = ls_put_u64(p, 24, 7304671896948270451) in
-  let _4 = ls_put_u64(p, 32, 7166123544767194990) in
-  let _5 = ls_put_u64(p, 40, 8246143090636646770) in
-  let _6 = ls_put_u64(p, 48, 8247620833911333487) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7959320089367635306) in
+  let _2 = bslice_put_u64_le(p, 16, 6875977879556290153) in
+  let _3 = bslice_put_u64_le(p, 24, 7304671896948270451) in
+  let _4 = bslice_put_u64_le(p, 32, 7166123544767194990) in
+  let _5 = bslice_put_u64_le(p, 40, 8246143090636646770) in
+  let _6 = bslice_put_u64_le(p, 48, 8247620833911333487) in
   let _7 = ls_put(p, 56, 99) in
   let _8 = ls_put(p, 57, 101) in
   let _9 = ls_put(p, 58, 115) in
@@ -218,31 +206,31 @@ effect(mmap) fn ls_tp1_3(p:int) -> int =
 // '/var/lib/universal-search-provider-probe' (40 bytes)
 /// Write path 2 for DE2 live-service target 3.
 effect(mmap) fn ls_tp2_3(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7091318039309809199) in
-  let _1 = ls_put_u64(p, 8, 8318823020956120367) in
-  let _2 = ls_put_u64(p, 16, 7165897045451828321) in
-  let _3 = ls_put_u64(p, 24, 7235444497380814184) in
-  let _4 = ls_put_u64(p, 32, 7305524082847347301) in
+  let _0 = bslice_put_u64_le(p, 0, 7091318039309809199) in
+  let _1 = bslice_put_u64_le(p, 8, 8318823020956120367) in
+  let _2 = bslice_put_u64_le(p, 16, 7165897045451828321) in
+  let _3 = bslice_put_u64_le(p, 24, 7235444497380814184) in
+  let _4 = bslice_put_u64_le(p, 32, 7305524082847347301) in
   let _5 = ls_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'webchat-provider' (16 bytes)
 /// Write the name string for DE2 live-service target 4.
 effect(mmap) fn ls_tname_4(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 3275349929977079159) in
-  let _1 = ls_put_u64(p, 8, 8243105097092919920) in
+  let _0 = bslice_put_u64_le(p, 0, 3275349929977079159) in
+  let _1 = bslice_put_u64_le(p, 8, 8243105097092919920) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/router/webchat_router.py' (55 bytes)
 /// Write path 1 for DE2 live-service target 4.
 effect(mmap) fn ls_tp1_4(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7311364692979705194) in
-  let _2 = ls_put_u64(p, 16, 8246140895589065570) in
-  let _3 = ls_put_u64(p, 24, 8227920824031082095) in
-  let _4 = ls_put_u64(p, 32, 7311364688434197871) in
-  let _5 = ls_put_u64(p, 40, 8030586039010091874) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7311364692979705194) in
+  let _2 = bslice_put_u64_le(p, 16, 8246140895589065570) in
+  let _3 = bslice_put_u64_le(p, 24, 8227920824031082095) in
+  let _4 = bslice_put_u64_le(p, 32, 7311364688434197871) in
+  let _5 = bslice_put_u64_le(p, 40, 8030586039010091874) in
   let _6 = ls_put(p, 48, 117) in
   let _7 = ls_put(p, 49, 116) in
   let _8 = ls_put(p, 50, 101) in
@@ -256,11 +244,11 @@ effect(mmap) fn ls_tp1_4(p:int) -> int =
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
 /// Write path 2 for DE2 live-service target 4.
 effect(mmap) fn ls_tp2_4(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7090204233780454703) in
-  let _1 = ls_put_u64(p, 8, 8030604426083395683) in
-  let _2 = ls_put_u64(p, 16, 7311364688433146230) in
-  let _3 = ls_put_u64(p, 24, 8246140895589065570) in
-  let _4 = ls_put_u64(p, 32, 7290890626561308271) in
+  let _0 = bslice_put_u64_le(p, 0, 7090204233780454703) in
+  let _1 = bslice_put_u64_le(p, 8, 8030604426083395683) in
+  let _2 = bslice_put_u64_le(p, 16, 7311364688433146230) in
+  let _3 = bslice_put_u64_le(p, 24, 8246140895589065570) in
+  let _4 = bslice_put_u64_le(p, 32, 7290890626561308271) in
   let _5 = ls_put(p, 40, 110) in
   let _6 = ls_put(p, 41, 118) in
   let _7 = ls_put(p, 42, 0) in
@@ -269,7 +257,7 @@ effect(mmap) fn ls_tp2_4(p:int) -> int =
 // 'webchat-ds2api' (14 bytes)
 /// Write the name string for DE2 live-service target 5.
 effect(mmap) fn ls_tname_5(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 3275349929977079159) in
+  let _0 = bslice_put_u64_le(p, 0, 3275349929977079159) in
   let _1 = ls_put(p, 8, 100) in
   let _2 = ls_put(p, 9, 115) in
   let _3 = ls_put(p, 10, 50) in
@@ -282,11 +270,11 @@ effect(mmap) fn ls_tname_5(p:int) -> int =
 // '/srv/projects/webchat-provider/ds2api/ds2api' (44 bytes)
 /// Write path 1 for DE2 live-service target 5.
 effect(mmap) fn ls_tp1_5(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7311364692979705194) in
-  let _2 = ls_put_u64(p, 16, 8246140895589065570) in
-  let _3 = ls_put_u64(p, 24, 7219114507500090991) in
-  let _4 = ls_put_u64(p, 32, 8314822941936267891) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7311364692979705194) in
+  let _2 = bslice_put_u64_le(p, 16, 8246140895589065570) in
+  let _3 = bslice_put_u64_le(p, 24, 7219114507500090991) in
+  let _4 = bslice_put_u64_le(p, 32, 8314822941936267891) in
   let _5 = ls_put(p, 40, 50) in
   let _6 = ls_put(p, 41, 97) in
   let _7 = ls_put(p, 42, 112) in
@@ -297,11 +285,11 @@ effect(mmap) fn ls_tp1_5(p:int) -> int =
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
 /// Write path 2 for DE2 live-service target 5.
 effect(mmap) fn ls_tp2_5(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7090204233780454703) in
-  let _1 = ls_put_u64(p, 8, 8030604426083395683) in
-  let _2 = ls_put_u64(p, 16, 7311364688433146230) in
-  let _3 = ls_put_u64(p, 24, 8246140895589065570) in
-  let _4 = ls_put_u64(p, 32, 7290890626561308271) in
+  let _0 = bslice_put_u64_le(p, 0, 7090204233780454703) in
+  let _1 = bslice_put_u64_le(p, 8, 8030604426083395683) in
+  let _2 = bslice_put_u64_le(p, 16, 7311364688433146230) in
+  let _3 = bslice_put_u64_le(p, 24, 8246140895589065570) in
+  let _4 = bslice_put_u64_le(p, 32, 7290890626561308271) in
   let _5 = ls_put(p, 40, 110) in
   let _6 = ls_put(p, 41, 118) in
   let _7 = ls_put(p, 42, 0) in
@@ -310,21 +298,21 @@ effect(mmap) fn ls_tp2_5(p:int) -> int =
 // 'webchat-qwen2api' (16 bytes)
 /// Write the name string for DE2 live-service target 6.
 effect(mmap) fn ls_tname_6(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 3275349929977079159) in
-  let _1 = ls_put_u64(p, 8, 7597679440602429297) in
+  let _0 = bslice_put_u64_le(p, 0, 3275349929977079159) in
+  let _1 = bslice_put_u64_le(p, 8, 7597679440602429297) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/qwen2api/qwen2api-linux-x64' (58 bytes)
 /// Write path 1 for DE2 live-service target 6.
 effect(mmap) fn ls_tp1_6(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7311364692979705194) in
-  let _2 = ls_put_u64(p, 16, 8246140895589065570) in
-  let _3 = ls_put_u64(p, 24, 8155863229993154159) in
-  let _4 = ls_put_u64(p, 32, 3416385355097466231) in
-  let _5 = ls_put_u64(p, 40, 7597679440602429297) in
-  let _6 = ls_put_u64(p, 48, 8659710104262241325) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7311364692979705194) in
+  let _2 = bslice_put_u64_le(p, 16, 8246140895589065570) in
+  let _3 = bslice_put_u64_le(p, 24, 8155863229993154159) in
+  let _4 = bslice_put_u64_le(p, 32, 3416385355097466231) in
+  let _5 = bslice_put_u64_le(p, 40, 7597679440602429297) in
+  let _6 = bslice_put_u64_le(p, 48, 8659710104262241325) in
   let _7 = ls_put(p, 56, 54) in
   let _8 = ls_put(p, 57, 52) in
   let _9 = ls_put(p, 58, 0) in
@@ -333,11 +321,11 @@ effect(mmap) fn ls_tp1_6(p:int) -> int =
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
 /// Write path 2 for DE2 live-service target 6.
 effect(mmap) fn ls_tp2_6(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7090204233780454703) in
-  let _1 = ls_put_u64(p, 8, 8030604426083395683) in
-  let _2 = ls_put_u64(p, 16, 7311364688433146230) in
-  let _3 = ls_put_u64(p, 24, 8246140895589065570) in
-  let _4 = ls_put_u64(p, 32, 7290890626561308271) in
+  let _0 = bslice_put_u64_le(p, 0, 7090204233780454703) in
+  let _1 = bslice_put_u64_le(p, 8, 8030604426083395683) in
+  let _2 = bslice_put_u64_le(p, 16, 7311364688433146230) in
+  let _3 = bslice_put_u64_le(p, 24, 8246140895589065570) in
+  let _4 = bslice_put_u64_le(p, 32, 7290890626561308271) in
   let _5 = ls_put(p, 40, 110) in
   let _6 = ls_put(p, 41, 118) in
   let _7 = ls_put(p, 42, 0) in
@@ -346,7 +334,7 @@ effect(mmap) fn ls_tp2_6(p:int) -> int =
 // 'tender-backend' (14 bytes)
 /// Write the name string for DE2 live-service target 7.
 effect(mmap) fn ls_tname_7(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7074436369471137140) in
+  let _0 = bslice_put_u64_le(p, 0, 7074436369471137140) in
   let _1 = ls_put(p, 8, 97) in
   let _2 = ls_put(p, 9, 99) in
   let _3 = ls_put(p, 10, 107) in
@@ -359,20 +347,20 @@ effect(mmap) fn ls_tname_7(p:int) -> int =
 // '/srv/projects/tender/backend/app/main.py' (40 bytes)
 /// Write path 1 for DE2 live-service target 7.
 effect(mmap) fn ls_tp1_7(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7310520268049573226) in
-  let _2 = ls_put_u64(p, 16, 7161112838418031726) in
-  let _3 = ls_put_u64(p, 24, 8102082585815836011) in
-  let _4 = ls_put_u64(p, 32, 8750545127730146607) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7310520268049573226) in
+  let _2 = bslice_put_u64_le(p, 16, 7161112838418031726) in
+  let _3 = bslice_put_u64_le(p, 24, 8102082585815836011) in
+  let _4 = bslice_put_u64_le(p, 32, 8750545127730146607) in
   let _5 = ls_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '/srv/projects/tender/backend' (28 bytes)
 /// Write path 2 for DE2 live-service target 7.
 effect(mmap) fn ls_tp2_7(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8030604434708001583) in
-  let _1 = ls_put_u64(p, 8, 7310520268049573226) in
-  let _2 = ls_put_u64(p, 16, 7161112838418031726) in
+  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
+  let _1 = bslice_put_u64_le(p, 8, 7310520268049573226) in
+  let _2 = bslice_put_u64_le(p, 16, 7161112838418031726) in
   let _3 = ls_put(p, 24, 107) in
   let _4 = ls_put(p, 25, 101) in
   let _5 = ls_put(p, 26, 110) in
@@ -396,17 +384,17 @@ effect(mmap) fn ls_s_target(p:int) -> int =
 // ' status=OK rc=0\n' (16 bytes)
 /// Write the literal "OK" status token into the output buffer.
 effect(mmap) fn ls_s_ok(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 4428012001347007264) in
-  let _1 = ls_put_u64(p, 8, 734154236587166543) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 734154236587166543) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
 /// Write the invalid-file status label into the output buffer.
 effect(mmap) fn ls_s_finv(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 4428012001347007264) in
-  let _1 = ls_put_u64(p, 8, 6218988809095823686) in
-  let _2 = ls_put_u64(p, 16, 4423504741918133313) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 6218988809095823686) in
+  let _2 = bslice_put_u64_le(p, 16, 4423504741918133313) in
   let _3 = ls_put(p, 24, 49) in
   let _4 = ls_put(p, 25, 10) in
   let _5 = ls_put(p, 26, 0) in
@@ -415,9 +403,9 @@ effect(mmap) fn ls_s_finv(p:int) -> int =
 // ' status=FAIL_SYMLINK rc=2\n' (26 bytes)
 /// Write the symlink-rejected file status label into the output buffer.
 effect(mmap) fn ls_s_fsym(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 4428012001347007264) in
-  let _1 = ls_put_u64(p, 8, 5573577682614567238) in
-  let _2 = ls_put_u64(p, 16, 4423504742035900748) in
+  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
+  let _1 = bslice_put_u64_le(p, 8, 5573577682614567238) in
+  let _2 = bslice_put_u64_le(p, 16, 4423504742035900748) in
   let _3 = ls_put(p, 24, 50) in
   let _4 = ls_put(p, 25, 10) in
   let _5 = ls_put(p, 26, 0) in
@@ -426,9 +414,9 @@ effect(mmap) fn ls_s_fsym(p:int) -> int =
 // 'suite=de2-live-services-gs ok=' (30 bytes)
 /// Write the "suite=" summary key into the output buffer.
 effect(mmap) fn ls_s_suite(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7306032001455846771) in
-  let _1 = ls_put_u64(p, 8, 8299401247562935602) in
-  let _2 = ls_put_u64(p, 16, 3275072831674020453) in
+  let _0 = bslice_put_u64_le(p, 0, 7306032001455846771) in
+  let _1 = bslice_put_u64_le(p, 8, 8299401247562935602) in
+  let _2 = bslice_put_u64_le(p, 16, 3275072831674020453) in
   let _3 = ls_put(p, 24, 103) in
   let _4 = ls_put(p, 25, 115) in
   let _5 = ls_put(p, 26, 32) in
@@ -453,7 +441,7 @@ effect(mmap) fn ls_s_fail(p:int) -> int =
 // ' total=8 rc=' (12 bytes)
 /// Write the "total=" summary key into the output buffer.
 effect(mmap) fn ls_s_total(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 4052514405524403232) in
+  let _0 = bslice_put_u64_le(p, 0, 4052514405524403232) in
   let _1 = ls_put(p, 8, 32) in
   let _2 = ls_put(p, 9, 114) in
   let _3 = ls_put(p, 10, 99) in
@@ -482,7 +470,7 @@ effect(mmap) fn ls_s_all(p:int) -> int =
 // '--selftest' (10 bytes)
 /// Write the CLI mode literal "selftest" into the scratch buffer.
 effect(mmap) fn ls_s_selftest(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7310580710873705773) in
+  let _0 = bslice_put_u64_le(p, 0, 7310580710873705773) in
   let _1 = ls_put(p, 8, 115) in
   let _2 = ls_put(p, 9, 116) in
   let _3 = ls_put(p, 10, 0) in
@@ -527,25 +515,25 @@ effect(mmap) fn ls_s_elf(p:int) -> int =
 // 'selftest=PASS targets=8\n' (24 bytes)
 /// Write the selftest pass banner string into the output buffer.
 effect(mmap) fn ls_s_st_pass(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8391162081330357619) in
-  let _1 = ls_put_u64(p, 8, 7022273261228609597) in
-  let _2 = ls_put_u64(p, 16, 736406105158412146) in
+  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
+  let _1 = bslice_put_u64_le(p, 8, 7022273261228609597) in
+  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
   let _3 = ls_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'selftest=FAIL targets=8\n' (24 bytes)
 /// Write the selftest fail banner string into the output buffer.
 effect(mmap) fn ls_s_st_fail(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 8391162081330357619) in
-  let _1 = ls_put_u64(p, 8, 7022273230996063805) in
-  let _2 = ls_put_u64(p, 16, 736406105158412146) in
+  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
+  let _1 = bslice_put_u64_le(p, 8, 7022273230996063805) in
+  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
   let _3 = ls_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'unknown_target=' (15 bytes)
 /// Write the unknown-target error prefix into the output buffer.
 effect(mmap) fn ls_s_unk(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 6876565001518935669) in
+  let _0 = bslice_put_u64_le(p, 0, 6876565001518935669) in
   let _1 = ls_put(p, 8, 116) in
   let _2 = ls_put(p, 9, 97) in
   let _3 = ls_put(p, 10, 114) in
@@ -559,15 +547,15 @@ effect(mmap) fn ls_s_unk(p:int) -> int =
 // 'file=OK\n' (8 bytes)
 /// Write the file-check OK status string into the output buffer.
 effect(mmap) fn ls_s_fok(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 741773688745781606) in
+  let _0 = bslice_put_u64_le(p, 0, 741773688745781606) in
   let _1 = ls_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // 'file=FAIL_INVALID\n' (18 bytes)
 /// Write the file-check invalid message into the output buffer.
 effect(mmap) fn ls_s_finv_m(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 5278577467763485030) in
-  let _1 = ls_put_u64(p, 8, 5281668301935173452) in
+  let _0 = bslice_put_u64_le(p, 0, 5278577467763485030) in
+  let _1 = bslice_put_u64_le(p, 8, 5281668301935173452) in
   let _2 = ls_put(p, 16, 68) in
   let _3 = ls_put(p, 17, 10) in
   let _4 = ls_put(p, 18, 0) in
@@ -576,8 +564,8 @@ effect(mmap) fn ls_s_finv_m(p:int) -> int =
 // 'file=FAIL_SYMLINK\n' (18 bytes)
 /// Write the file-check symlink message into the output buffer.
 effect(mmap) fn ls_s_fsym_m(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 5278577467763485030) in
-  let _1 = ls_put_u64(p, 8, 5641123903353085772) in
+  let _0 = bslice_put_u64_le(p, 0, 5278577467763485030) in
+  let _1 = bslice_put_u64_le(p, 8, 5641123903353085772) in
   let _2 = ls_put(p, 16, 75) in
   let _3 = ls_put(p, 17, 10) in
   let _4 = ls_put(p, 18, 0) in
@@ -599,8 +587,8 @@ effect(mmap) fn ls_s_eok(p:int) -> int =
 // 'elf=FAIL_INVALID\n' (17 bytes)
 /// Write the ELF-check invalid message into the output buffer.
 effect(mmap) fn ls_s_einv_m(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 5496996590116039781) in
-  let _1 = ls_put_u64(p, 8, 4920547911383533919) in
+  let _0 = bslice_put_u64_le(p, 0, 5496996590116039781) in
+  let _1 = bslice_put_u64_le(p, 8, 4920547911383533919) in
   let _2 = ls_put(p, 16, 10) in
   let _3 = ls_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3) & 0);
@@ -608,8 +596,8 @@ effect(mmap) fn ls_s_einv_m(p:int) -> int =
 // 'elf=FAIL_SYMLINK\n' (17 bytes)
 /// Write the ELF-check symlink message into the output buffer.
 effect(mmap) fn ls_s_esym_m(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 5496996590116039781) in
-  let _1 = ls_put_u64(p, 8, 5426355193092068191) in
+  let _0 = bslice_put_u64_le(p, 0, 5496996590116039781) in
+  let _1 = bslice_put_u64_le(p, 8, 5426355193092068191) in
   let _2 = ls_put(p, 16, 10) in
   let _3 = ls_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3) & 0);
@@ -617,17 +605,17 @@ effect(mmap) fn ls_s_esym_m(p:int) -> int =
 // 'usage: de2_live_services_gs_gate [--all|--selftest|--check <name>|--file <path>|--elf <path>]\n' (94 bytes)
 /// Write CLI usage instructions into the output buffer.
 effect(mmap) fn ls_s_usage(p:int) -> int =
-  let _0 = ls_put_u64(p, 0, 7214830810248082293) in
-  let _1 = ls_put_u64(p, 8, 6874030601412751973) in
-  let _2 = ls_put_u64(p, 16, 8315161591619413363) in
-  let _3 = ls_put_u64(p, 24, 7310575191740082015) in
-  let _4 = ls_put_u64(p, 32, 8965660122813389600) in
-  let _5 = ls_put_u64(p, 40, 7310580710873705773) in
-  let _6 = ls_put_u64(p, 48, 7307199441096438899) in
-  let _7 = ls_put_u64(p, 56, 7308604896375237475) in
-  let _8 = ls_put_u64(p, 64, 7308332182881008702) in
-  let _9 = ls_put_u64(p, 72, 8952707958319365152) in
-  let _10 = ls_put_u64(p, 80, 8087374655127891245) in
+  let _0 = bslice_put_u64_le(p, 0, 7214830810248082293) in
+  let _1 = bslice_put_u64_le(p, 8, 6874030601412751973) in
+  let _2 = bslice_put_u64_le(p, 16, 8315161591619413363) in
+  let _3 = bslice_put_u64_le(p, 24, 7310575191740082015) in
+  let _4 = bslice_put_u64_le(p, 32, 8965660122813389600) in
+  let _5 = bslice_put_u64_le(p, 40, 7310580710873705773) in
+  let _6 = bslice_put_u64_le(p, 48, 7307199441096438899) in
+  let _7 = bslice_put_u64_le(p, 56, 7308604896375237475) in
+  let _8 = bslice_put_u64_le(p, 64, 7308332182881008702) in
+  let _9 = bslice_put_u64_le(p, 72, 8952707958319365152) in
+  let _10 = bslice_put_u64_le(p, 80, 8087374655127891245) in
   let _11 = ls_put(p, 88, 97) in
   let _12 = ls_put(p, 89, 116) in
   let _13 = ls_put(p, 90, 104) in
@@ -646,17 +634,17 @@ effect(mmap) fn ls_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = ls_cb(a, i) in
    let cb = ls_cb(b, i) in
-   ca != cb ? (let _z = ls_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = ls_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Compare two NUL-terminated strings in the arena buffer for equality.
 effect(mmap) fn ls_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ls_mmap_rw(64) in
-   let _0 = ls_put_u64(ctx, 0, a) in
-   let _1 = ls_put_u64(ctx, 8, b) in
-   let _2 = ls_put_u64(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(ls_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -666,15 +654,15 @@ effect(mmap) fn ls_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
-   ls_cb(a, i) == 0 ? (let _0 = ls_put_u64(ctx, 8, i) in let _1 = ls_put_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
+   ls_cb(a, i) == 0 ? (let _0 = bslice_put_u64_le(ctx, 8, i) in let _1 = bslice_put_u64_le(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
 /// Compute the byte length of a NUL-terminated string in the arena buffer.
 effect(mmap) fn ls_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = ls_mmap_rw(64) in
-   let _0 = ls_put_u64(ctx, 0, a) in
-   let _1 = ls_put_u64(ctx, 8, 256) in
-   let _2 = ls_put_u64(ctx, 16, 0) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, 256) in
+   let _2 = bslice_put_u64_le(ctx, 16, 0) in
    let c1 = iterate(ls_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
@@ -708,7 +696,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
       let orc = bslice_check_open_rc(fd) in
       orc != 0 ? orc :
       (let sz = ls_get_i64_le(sb, 48) in
-       let _z0 = ls_put_u64(hdr, 0, 0) in
+       let _z0 = bslice_put_u64_le(hdr, 0, 0) in
        let n = ls_read(fd, hdr, 4) in
        let _c = ls_close(fd) in
        let m = n > 0 ? ls_get_u32_le(hdr, 0) : 0 in

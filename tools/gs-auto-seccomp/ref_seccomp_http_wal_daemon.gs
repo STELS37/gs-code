@@ -22,12 +22,6 @@ fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :
   (len < 0 || len > max_len) ? 413 : 200;
 
-/// Compute the next chained WAL hash from prev, seq, and tag.
-fn wal_chain_hash(prev:int, seq:int, tag:int) -> int =
-  let h1 = ((prev * 1103515) + 12345) & 2147483647 in
-  let h2 = (h1 ^ ((seq * 265443) & 2147483647)) & 2147483647 in
-  (h2 + ((tag * 40503) & 2147483647)) & 2147483647;
-
 effect(write)
 /// Write the JSON OK status response payload into buffer b.
 fn emit_json_ok(b:int) -> int =
@@ -53,8 +47,8 @@ fn main(argc_dummy:int) -> int =
     let a5 = ac > 6 ? parse_arg(6) : 0 in
     mode < 0 ? 2 :
     mode == 0 ? emit_i64(b, http_check_request(a1, a2, a3, a4)) :
-    mode == 1 ? emit_i64(b, wal_chain_hash(a1, a2, a3)) :
+    mode == 1 ? emit_i64(b, bslice_wal_chain_hash(a1, a2, a3)) :
     mode == 2 ? emit_json_ok(b) :
-    mode == 3 ? emit_i64(b, a4 == a2 + 1 && wal_chain_hash(wal_chain_hash(a1, a2, a3), a4, a5) > 0 ? 1 : 0) :
+    mode == 3 ? emit_i64(b, a4 == a2 + 1 && bslice_wal_chain_hash(bslice_wal_chain_hash(a1, a2, a3), a4, a5) > 0 ? 1 : 0) :
     mode == 4 ? emit_i64(b, 367) : 2
   );

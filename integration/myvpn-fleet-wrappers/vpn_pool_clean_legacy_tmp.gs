@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // MYVPN-FLEET-BRIDGE-AND-WRAPPER-ZERO-LIBC-CUTOVER (salts=134821..134840)
 // Pure-GS zero-libc replacement for de2:/usr/local/libexec/vpn-pool-clean-legacy-tmp.py
 // Called as ExecStartPre of vpn-pool-manager.service.
@@ -40,18 +41,6 @@ effect(mmap) fn vpc_u32(p:int, o:int) -> int =
 effect(mmap) fn vpc_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Writes a 64-bit unsigned integer v to raw memory at offset o.
 effect(mmap) fn vpc_w64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v);
-
-/// Stores a 64-bit unsigned integer into buffer bytes.
-effect(mmap) fn vpc_put_u64_b(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // String builders (no rodata literals needed)
 /// Writes the legacy tmp suffix/pattern literal into the buffer.
@@ -159,17 +148,17 @@ effect(mmap) fn vpc_strlen_step(ctx:int, i:int) -> int =
   done != 0 ? ctx :
   (let p = vpc_r64(ctx, 0) in
    vpc_ub(p, i) == 0 ?
-     (let _1 = vpc_put_u64_b(ctx, 8, 1) in
-      let _2 = vpc_put_u64_b(ctx, 16, i) in
+     (let _1 = bslice_put_u64_le(ctx, 8, 1) in
+      let _2 = bslice_put_u64_le(ctx, 16, i) in
       ctx + ((_1 + _2) & 0)) :
      ctx);
 
 /// Computes the length of a NUL-terminated C string.
 effect(mmap) fn vpc_strlen(p:int, maxn:int) -> int =
   let ctx = vpc_mmap_rw(64) in
-  let _0 = vpc_put_u64_b(ctx, 0, p) in
-  let _1 = vpc_put_u64_b(ctx, 8, 0) in
-  let _2 = vpc_put_u64_b(ctx, 16, maxn) in
+  let _0 = bslice_put_u64_le(ctx, 0, p) in
+  let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  let _2 = bslice_put_u64_le(ctx, 16, maxn) in
   let c1 = iterate(vpc_strlen_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
   vpc_r64(c1, 16);
 
@@ -181,17 +170,17 @@ effect(mmap) fn vpc_streq_step(ctx:int, i:int) -> int =
    let b = vpc_r64(ctx, 8) in
    let ca = vpc_ub(a, i) in
    let cb = vpc_ub(b, i) in
-   ca != cb ? (let _z = vpc_put_u64_b(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = vpc_put_u64_b(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Returns 1 if two NUL-terminated C strings match.
 effect(mmap) fn vpc_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = vpc_mmap_rw(64) in
-   let _0 = vpc_put_u64_b(ctx, 0, a) in
-   let _1 = vpc_put_u64_b(ctx, 8, b) in
-   let _2 = vpc_put_u64_b(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(vpc_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = vpc_r64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -206,7 +195,7 @@ effect(mmap) fn vpc_digits_step(ctx:int, i:int) -> int =
   ok == 0 ? ctx :
   (let p = vpc_r64(ctx, 0) in
    vpc_is_digit(vpc_ub(p, 8 + i)) == 1 ? ctx :
-   (let _z = vpc_put_u64_b(ctx, 8, 0) in ctx + (_z & 0)));
+   (let _z = bslice_put_u64_le(ctx, 8, 0) in ctx + (_z & 0)));
 
 /// Returns 1 if a directory entry matches the legacy tmp pattern.
 effect(mmap) fn vpc_match_name(p:int) -> int =
@@ -217,8 +206,8 @@ effect(mmap) fn vpc_match_name(p:int) -> int =
   (vpc_ub(p, n - 5) != 46 || vpc_ub(p, n - 4) != 106 || vpc_ub(p, n - 3) != 115 ||
    vpc_ub(p, n - 2) != 111 || vpc_ub(p, n - 1) != 110) ? 0 :
   (let ctx = vpc_mmap_rw(32) in
-   let _0 = vpc_put_u64_b(ctx, 0, p) in
-   let _1 = vpc_put_u64_b(ctx, 8, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, p) in
+   let _1 = bslice_put_u64_le(ctx, 8, 1) in
    let c1 = iterate(vpc_digits_step, n - 13, ctx + ((_0 + _1) & 0)) in
    vpc_r64(c1, 8));
 
@@ -231,9 +220,9 @@ effect(mmap, write) fn vpc_emit_u64_step(ctx:int, i:int) -> int =
   let tmp = vpc_r64(ctx, 32) in
   let d = (v / div) % 10 in
   let ndiv = div > 1 ? (div / 10) : 1 in
-  let _0 = vpc_put_u64_b(ctx, 16, ndiv) in
+  let _0 = bslice_put_u64_le(ctx, 16, ndiv) in
   (started == 1 || d > 0 || div == 1) ?
-    (let _1 = vpc_put_u64_b(ctx, 8, 1) in
+    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
      let _2 = vpc_sb(tmp, 0, 48 + d) in
      let _w = vpc_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
@@ -243,11 +232,11 @@ effect(mmap, write) fn vpc_emit_u64_step(ctx:int, i:int) -> int =
 effect(mmap, write) fn vpc_emit_u64(fd:int, v:int) -> int =
   let ctx = vpc_mmap_rw(64) in
   let tmp = vpc_mmap_rw(16) in
-  let _0 = vpc_put_u64_b(ctx, 0, v) in
-  let _1 = vpc_put_u64_b(ctx, 8, 0) in
-  let _2 = vpc_put_u64_b(ctx, 16, 1000000000000000000) in
-  let _3 = vpc_put_u64_b(ctx, 24, fd) in
-  let _4 = vpc_put_u64_b(ctx, 32, tmp) in
+  let _0 = bslice_put_u64_le(ctx, 0, v) in
+  let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  let _2 = bslice_put_u64_le(ctx, 16, 1000000000000000000) in
+  let _3 = bslice_put_u64_le(ctx, 24, fd) in
+  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
   let _c = iterate(vpc_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
@@ -276,13 +265,13 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_walk_buf_step(ctx:int,
    let buf = vpc_r64(ctx, 8) in
    let st = vpc_r64(ctx, 40) in
    let reclen = vpc_u16(buf, pos + 16) in
-   reclen < 20 ? (let _z = vpc_put_u64_b(ctx, 24, nread) in ctx + (_z & 0)) :
+   reclen < 20 ? (let _z = bslice_put_u64_le(ctx, 24, nread) in ctx + (_z & 0)) :
    (let dtype = vpc_ub(buf, pos + 18) in
     let name_p = buf + pos + 19 in
     let hit = vpc_process_entry(dfd, name_p, dtype, st) in
     let rem = vpc_r64(ctx, 32) in
-    let _1 = vpc_put_u64_b(ctx, 32, rem + hit) in
-    let _2 = vpc_put_u64_b(ctx, 24, pos + reclen) in
+    let _1 = bslice_put_u64_le(ctx, 32, rem + hit) in
+    let _2 = bslice_put_u64_le(ctx, 24, pos + reclen) in
     ctx + ((_1 + _2) & 0)));
 
 /// Reads and walks one batch of directory entries.
@@ -292,9 +281,9 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_scan_loop_step(ctx:int
   (let dfd = vpc_r64(ctx, 0) in
    let buf = vpc_r64(ctx, 8) in
    let n = vpc_getdents64(dfd, buf, 32768) in
-   n <= 0 ? (let _z = vpc_put_u64_b(ctx, 48, 1) in ctx + (_z & 0)) :
-   (let _1 = vpc_put_u64_b(ctx, 16, n) in
-    let _2 = vpc_put_u64_b(ctx, 24, 0) in
+   n <= 0 ? (let _z = bslice_put_u64_le(ctx, 48, 1) in ctx + (_z & 0)) :
+   (let _1 = bslice_put_u64_le(ctx, 16, n) in
+    let _2 = bslice_put_u64_le(ctx, 24, 0) in
     iterate(vpc_walk_buf_step, 4096, ctx + ((_1 + _2) & 0))));
 
 /// Prints the count of removed legacy temporary files.
@@ -314,11 +303,11 @@ effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_clean_dir(dir_p
   (let buf = vpc_mmap_rw(32768) in
    let st = vpc_mmap_rw(256) in
    let ctx = vpc_mmap_rw(64) in
-   let _0 = vpc_put_u64_b(ctx, 0, dfd) in
-   let _1 = vpc_put_u64_b(ctx, 8, buf) in
-   let _2 = vpc_put_u64_b(ctx, 32, 0) in
-   let _3 = vpc_put_u64_b(ctx, 40, st) in
-   let _4 = vpc_put_u64_b(ctx, 48, 0) in
+   let _0 = bslice_put_u64_le(ctx, 0, dfd) in
+   let _1 = bslice_put_u64_le(ctx, 8, buf) in
+   let _2 = bslice_put_u64_le(ctx, 32, 0) in
+   let _3 = bslice_put_u64_le(ctx, 40, st) in
+   let _4 = bslice_put_u64_le(ctx, 48, 0) in
    let c1 = iterate(vpc_scan_loop_step, 1024, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
    let rem = vpc_r64(c1, 32) in
    let _cl = vpc_close(dfd) in

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // DE2-NEXT-LEGACY-C-OR-SH-GATE-RETIRE-V2 (salts=133761..133780)
 // Canonical pure-GS zero-libc CLI replacement for legacy ippool_gs_guard.c.
 // Supports: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>.
@@ -24,18 +25,6 @@ effect(mmap) fn ip_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn ip_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
-/// Writes a 64-bit integer v in little-endian order into buffer p at offset off.
-effect(mmap) fn ip_put_u64(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 // Signed 64-bit representation of FNV-1a constants:
 // 14695981039346656037u == -3750763034362895579i
 // 1099511628211u        == 1099511628211i
@@ -50,7 +39,7 @@ fn fnv_abc_expected() -> int = 0 - 1792535898324117685;
 // '--selftest' (10 bytes)
 /// Writes the '--selftest' flag literal into buffer p.
 effect(mmap) fn ip_s_selftest(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 7310580710873705773) in
+  let _0 = bslice_put_u64_le(p, 0, 7310580710873705773) in
   let _1 = ip_put(p, 8, 115) in
   let _2 = ip_put(p, 9, 116) in
   let _3 = ip_put(p, 10, 0) in
@@ -59,7 +48,7 @@ effect(mmap) fn ip_s_selftest(p:int) -> int =
 // 'check-gost' (10 bytes)
 /// Writes the '--check-gost' flag literal into buffer p.
 effect(mmap) fn ip_s_check_gost(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8027434800063539299) in
+  let _0 = bslice_put_u64_le(p, 0, 8027434800063539299) in
   let _1 = ip_put(p, 8, 115) in
   let _2 = ip_put(p, 9, 116) in
   let _3 = ip_put(p, 10, 0) in
@@ -68,7 +57,7 @@ effect(mmap) fn ip_s_check_gost(p:int) -> int =
 // 'hash-gost' (9 bytes)
 /// Writes the '--hash-gost' flag literal into buffer p.
 effect(mmap) fn ip_s_hash_gost(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8317980481500176744) in
+  let _0 = bslice_put_u64_le(p, 0, 8317980481500176744) in
   let _1 = ip_put(p, 8, 116) in
   let _2 = ip_put(p, 9, 0) in
   9 + ((_0 + _1 + _2) & 0);
@@ -76,7 +65,7 @@ effect(mmap) fn ip_s_hash_gost(p:int) -> int =
 // 'count-routes' (12 bytes)
 /// Writes the '--count-routes' flag literal into buffer p.
 effect(mmap) fn ip_s_count_rt(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8030531063647661923) in
+  let _0 = bslice_put_u64_le(p, 0, 8030531063647661923) in
   let _1 = ip_put(p, 8, 117) in
   let _2 = ip_put(p, 9, 116) in
   let _3 = ip_put(p, 10, 101) in
@@ -87,7 +76,7 @@ effect(mmap) fn ip_s_count_rt(p:int) -> int =
 // 'services:' (9 bytes)
 /// Writes the 'services' key literal into buffer p.
 effect(mmap) fn ip_s_services(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8315161591619413363) in
+  let _0 = bslice_put_u64_le(p, 0, 8315161591619413363) in
   let _1 = ip_put(p, 8, 58) in
   let _2 = ip_put(p, 9, 0) in
   9 + ((_0 + _1 + _2) & 0);
@@ -95,7 +84,7 @@ effect(mmap) fn ip_s_services(p:int) -> int =
 // '"routes"' (8 bytes)
 /// Writes the 'routes' key literal into buffer p.
 effect(mmap) fn ip_s_routes_key(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 2482439370472124962) in
+  let _0 = bslice_put_u64_le(p, 0, 2482439370472124962) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
@@ -111,8 +100,8 @@ effect(mmap) fn ip_s_abc(p:int) -> int =
 // 'services:\n  - name: p1\n' (23 bytes)
 /// Writes the YAML sample literal used by selftest into buffer p.
 effect(mmap) fn ip_s_sample_y(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8315161591619413363) in
-  let _1 = ip_put_u64(p, 8, 7020584247301769786) in
+  let _0 = bslice_put_u64_le(p, 0, 8315161591619413363) in
+  let _1 = bslice_put_u64_le(p, 8, 7020584247301769786) in
   let _2 = ip_put(p, 16, 109) in
   let _3 = ip_put(p, 17, 101) in
   let _4 = ip_put(p, 18, 58) in
@@ -126,9 +115,9 @@ effect(mmap) fn ip_s_sample_y(p:int) -> int =
 // '{"routes":[{"k":1},{"k":2}]}' (28 bytes)
 /// Writes the JSON sample literal used by selftest into buffer p.
 effect(mmap) fn ip_s_sample_j(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 8315180334739235451) in
-  let _1 = ip_put_u64(p, 8, 4189028399250618914) in
-  let _2 = ip_put_u64(p, 16, 4189028399247555889) in
+  let _0 = bslice_put_u64_le(p, 0, 8315180334739235451) in
+  let _1 = bslice_put_u64_le(p, 8, 4189028399250618914) in
+  let _2 = bslice_put_u64_le(p, 16, 4189028399247555889) in
   let _3 = ip_put(p, 24, 50) in
   let _4 = ip_put(p, 25, 125) in
   let _5 = ip_put(p, 26, 93) in
@@ -139,14 +128,14 @@ effect(mmap) fn ip_s_sample_j(p:int) -> int =
 // 'IPPOOL_GS_GUARD selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (65 bytes)
 /// Writes the selftest PASS output literal into buffer p.
 effect(mmap) fn ip_s_st_pass(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 8391162081330357619) in
-  let _3 = ip_put_u64(p, 24, 6876750698269200445) in
-  let _4 = ip_put_u64(p, 32, 8606216625909559150) in
-  let _5 = ip_put_u64(p, 40, 3472328296227942461) in
-  let _6 = ip_put_u64(p, 48, 8101242619363747104) in
-  let _7 = ip_put_u64(p, 56, 3476043830508157300) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 8391162081330357619) in
+  let _3 = bslice_put_u64_le(p, 24, 6876750698269200445) in
+  let _4 = bslice_put_u64_le(p, 32, 8606216625909559150) in
+  let _5 = bslice_put_u64_le(p, 40, 3472328296227942461) in
+  let _6 = bslice_put_u64_le(p, 48, 8101242619363747104) in
+  let _7 = bslice_put_u64_le(p, 56, 3476043830508157300) in
   let _8 = ip_put(p, 64, 10) in
   let _9 = ip_put(p, 65, 0) in
   65 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
@@ -154,10 +143,10 @@ effect(mmap) fn ip_s_st_pass(p:int) -> int =
 // 'IPPOOL_GS_GUARD selftest=FAIL mrc=1\n' (36 bytes)
 /// Writes the selftest FAIL output literal into buffer p.
 effect(mmap) fn ip_s_st_fail(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 8391162081330357619) in
-  let _3 = ip_put_u64(p, 24, 8245282004803864125) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 8391162081330357619) in
+  let _3 = bslice_put_u64_le(p, 24, 8245282004803864125) in
   let _4 = ip_put(p, 32, 99) in
   let _5 = ip_put(p, 33, 61) in
   let _6 = ip_put(p, 34, 49) in
@@ -168,12 +157,12 @@ effect(mmap) fn ip_s_st_fail(p:int) -> int =
 // 'IPPOOL_GS_GUARD cmd=check-gost err=symlink mrc=2\n' (49 bytes)
 /// Writes the check-gost symlink-error output literal into buffer p.
 effect(mmap) fn ip_s_cg_sym(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 7162245557843684707) in
-  let _3 = ip_put_u64(p, 24, 7286952236224556395) in
-  let _4 = ip_put_u64(p, 32, 7596567039859061362) in
-  let _5 = ip_put_u64(p, 40, 3620159018584009582) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 7162245557843684707) in
+  let _3 = bslice_put_u64_le(p, 24, 7286952236224556395) in
+  let _4 = bslice_put_u64_le(p, 32, 7596567039859061362) in
+  let _5 = bslice_put_u64_le(p, 40, 3620159018584009582) in
   let _6 = ip_put(p, 48, 10) in
   let _7 = ip_put(p, 49, 0) in
   49 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
@@ -181,13 +170,13 @@ effect(mmap) fn ip_s_cg_sym(p:int) -> int =
 // 'IPPOOL_GS_GUARD cmd=check-gost err=empty_or_missing mrc=1\n' (58 bytes)
 /// Writes the check-gost empty-file output literal into buffer p.
 effect(mmap) fn ip_s_cg_empty(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 7162245557843684707) in
-  let _3 = ip_put_u64(p, 24, 7286952236224556395) in
-  let _4 = ip_put_u64(p, 32, 8751743591039988338) in
-  let _5 = ip_put_u64(p, 40, 8319108855157124959) in
-  let _6 = ip_put_u64(p, 48, 4423505072028610153) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 7162245557843684707) in
+  let _3 = bslice_put_u64_le(p, 24, 7286952236224556395) in
+  let _4 = bslice_put_u64_le(p, 32, 8751743591039988338) in
+  let _5 = bslice_put_u64_le(p, 40, 8319108855157124959) in
+  let _6 = bslice_put_u64_le(p, 48, 4423505072028610153) in
   let _7 = ip_put(p, 56, 49) in
   let _8 = ip_put(p, 57, 10) in
   let _9 = ip_put(p, 58, 0) in
@@ -196,11 +185,11 @@ effect(mmap) fn ip_s_cg_empty(p:int) -> int =
 // 'IPPOOL_GS_GUARD cmd=check-gost ok=1 bytes=' (42 bytes)
 /// Writes the check-gost pass status prefix literal into buffer p.
 effect(mmap) fn ip_s_cg_ok1(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 7162245557843684707) in
-  let _3 = ip_put_u64(p, 24, 8007528176603835755) in
-  let _4 = ip_put_u64(p, 32, 7310601557483011435) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 7162245557843684707) in
+  let _3 = bslice_put_u64_le(p, 24, 8007528176603835755) in
+  let _4 = bslice_put_u64_le(p, 32, 7310601557483011435) in
   let _5 = ip_put(p, 40, 115) in
   let _6 = ip_put(p, 41, 61) in
   let _7 = ip_put(p, 42, 0) in
@@ -209,11 +198,11 @@ effect(mmap) fn ip_s_cg_ok1(p:int) -> int =
 // 'IPPOOL_GS_GUARD cmd=check-gost ok=0 bytes=' (42 bytes)
 /// Writes the check-gost fail status prefix literal into buffer p.
 effect(mmap) fn ip_s_cg_ok0(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 7162245557843684707) in
-  let _3 = ip_put_u64(p, 24, 8007528176603835755) in
-  let _4 = ip_put_u64(p, 32, 7310601557482945899) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 7162245557843684707) in
+  let _3 = bslice_put_u64_le(p, 24, 8007528176603835755) in
+  let _4 = bslice_put_u64_le(p, 32, 7310601557482945899) in
   let _5 = ip_put(p, 40, 115) in
   let _6 = ip_put(p, 41, 61) in
   let _7 = ip_put(p, 42, 0) in
@@ -235,10 +224,10 @@ effect(mmap) fn ip_s_fnv(p:int) -> int =
 // ' o_nofollow=0400000 env=empty mrc=0\n' (36 bytes)
 /// Writes the trailing status suffix literal for zero/false state into buffer p.
 effect(mmap) fn ip_s_end0(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 7813576507290251040) in
-  let _1 = ip_put_u64(p, 8, 3472332694496964460) in
-  let _2 = ip_put_u64(p, 16, 4428848664176242736) in
-  let _3 = ip_put_u64(p, 24, 8245282198801902949) in
+  let _0 = bslice_put_u64_le(p, 0, 7813576507290251040) in
+  let _1 = bslice_put_u64_le(p, 8, 3472332694496964460) in
+  let _2 = bslice_put_u64_le(p, 16, 4428848664176242736) in
+  let _3 = bslice_put_u64_le(p, 24, 8245282198801902949) in
   let _4 = ip_put(p, 32, 99) in
   let _5 = ip_put(p, 33, 61) in
   let _6 = ip_put(p, 34, 48) in
@@ -249,10 +238,10 @@ effect(mmap) fn ip_s_end0(p:int) -> int =
 // ' o_nofollow=0400000 env=empty mrc=1\n' (36 bytes)
 /// Writes the trailing status suffix literal for non-zero/true state into buffer p.
 effect(mmap) fn ip_s_end1(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 7813576507290251040) in
-  let _1 = ip_put_u64(p, 8, 3472332694496964460) in
-  let _2 = ip_put_u64(p, 16, 4428848664176242736) in
-  let _3 = ip_put_u64(p, 24, 8245282198801902949) in
+  let _0 = bslice_put_u64_le(p, 0, 7813576507290251040) in
+  let _1 = bslice_put_u64_le(p, 8, 3472332694496964460) in
+  let _2 = bslice_put_u64_le(p, 16, 4428848664176242736) in
+  let _3 = bslice_put_u64_le(p, 24, 8245282198801902949) in
   let _4 = ip_put(p, 32, 99) in
   let _5 = ip_put(p, 33, 61) in
   let _6 = ip_put(p, 34, 49) in
@@ -263,7 +252,7 @@ effect(mmap) fn ip_s_end1(p:int) -> int =
 // 'missing\n' (8 bytes)
 /// Writes the missing-file error output literal into buffer p.
 effect(mmap) fn ip_s_missing(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 749689262168041837) in
+  let _0 = bslice_put_u64_le(p, 0, 749689262168041837) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
@@ -285,16 +274,16 @@ effect(mmap) fn ip_s_nl(p:int) -> int =
 // 'IPPOOL_GS_GUARD usage: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>\n' (86 bytes)
 /// Writes the CLI usage message literal into buffer p.
 effect(mmap) fn ip_s_usage(p:int) -> int =
-  let _0 = ip_put_u64(p, 0, 5142913202997186633) in
-  let _1 = ip_put_u64(p, 8, 2325073748187111251) in
-  let _2 = ip_put_u64(p, 16, 3251663138162045813) in
-  let _3 = ip_put_u64(p, 24, 8315180270263563053) in
-  let _4 = ip_put_u64(p, 32, 7162245557358698612) in
-  let _5 = ip_put_u64(p, 40, 4332590880669511019) in
-  let _6 = ip_put_u64(p, 48, 8314040875833376368) in
-  let _7 = ip_put_u64(p, 56, 4332590880669511016) in
-  let _8 = ip_put_u64(p, 64, 8462091216025042544) in
-  let _9 = ip_put_u64(p, 72, 7310597216646558830) in
+  let _0 = bslice_put_u64_le(p, 0, 5142913202997186633) in
+  let _1 = bslice_put_u64_le(p, 8, 2325073748187111251) in
+  let _2 = bslice_put_u64_le(p, 16, 3251663138162045813) in
+  let _3 = bslice_put_u64_le(p, 24, 8315180270263563053) in
+  let _4 = bslice_put_u64_le(p, 32, 7162245557358698612) in
+  let _5 = bslice_put_u64_le(p, 40, 4332590880669511019) in
+  let _6 = bslice_put_u64_le(p, 48, 8314040875833376368) in
+  let _7 = bslice_put_u64_le(p, 56, 4332590880669511016) in
+  let _8 = bslice_put_u64_le(p, 64, 8462091216025042544) in
+  let _9 = bslice_put_u64_le(p, 72, 7310597216646558830) in
   let _10 = ip_put(p, 80, 115) in
   let _11 = ip_put(p, 81, 32) in
   let _12 = ip_put(p, 82, 60) in
@@ -313,17 +302,17 @@ effect(mmap) fn ip_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = ip_cb(a, i) in
    let cb = ip_cb(b, i) in
-   ca != cb ? (let _z = ip_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = ip_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Returns 1 if NUL-terminated strings a and b are equal, otherwise 0.
 effect(mmap) fn ip_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ip_mmap_rw(64) in
-   let _0 = ip_put_u64(ctx, 0, a) in
-   let _1 = ip_put_u64(ctx, 8, b) in
-   let _2 = ip_put_u64(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(ip_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -342,9 +331,9 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
   let tmp = buf_u64(ctx, 32) in
   let d = (v / div) % 10 in
   let next_div = div > 1 ? (div / 10) : 1 in
-  let _0 = ip_put_u64(ctx, 16, next_div) in
+  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
   (started == 1 || d > 0 || div == 1) ?
-    (let _1 = ip_put_u64(ctx, 8, 1) in
+    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
      let _2 = ip_put(tmp, 0, 48 + d) in
      let _w = ip_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
@@ -352,11 +341,11 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
 
 /// Formats unsigned integer v as ASCII decimal and writes it to fd.
 effect(mmap, write) fn ip_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
-  let _0 = ip_put_u64(ctx, 0, v) in
-  let _1 = ip_put_u64(ctx, 8, 0) in
-  let _2 = ip_put_u64(ctx, 16, 1000000000) in
-  let _3 = ip_put_u64(ctx, 24, fd) in
-  let _4 = ip_put_u64(ctx, 32, tmp) in
+  let _0 = bslice_put_u64_le(ctx, 0, v) in
+  let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  let _2 = bslice_put_u64_le(ctx, 16, 1000000000) in
+  let _3 = bslice_put_u64_le(ctx, 24, fd) in
+  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
   let _c = iterate(ip_emit_u64_step, 10, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
@@ -375,8 +364,8 @@ effect(mmap, write) fn ip_emit_hex64_step(ctx:int, i:int) -> int =
 
 /// Formats 64-bit integer v as 16 lowercase hex digits and writes it to fd.
 effect(mmap, write) fn ip_emit_hex64(fd:int, ctx:int, out:int, v:int) -> int =
-  let _0 = ip_put_u64(ctx, 0, v) in
-  let _1 = ip_put_u64(ctx, 8, out) in
+  let _0 = bslice_put_u64_le(ctx, 0, v) in
+  let _1 = bslice_put_u64_le(ctx, 8, out) in
   let _c = iterate(ip_emit_hex64_step, 16, ctx + ((_0 + _1) & 0)) in
   let _w = ip_write(fd, out, 16) in
   ((_c + _w) & 0);
@@ -390,14 +379,14 @@ effect(mmap) fn ip_fnv_step(ctx:int, i:int) -> int =
    let h = buf_u64(ctx, 16) in
    let b = ip_cb(buf, i) in
    let h2 = (h ^ b) * 1099511628211 in
-   let _p = ip_put_u64(ctx, 16, h2) in
+   let _p = bslice_put_u64_le(ctx, 16, h2) in
    ctx + (_p & 0));
 
 /// Computes the 64-bit FNV-1a hash of buf over len bytes.
 effect(mmap) fn ip_fnv1a(ctx:int, buf:int, len:int) -> int =
-  let _0 = ip_put_u64(ctx, 0, buf) in
-  let _1 = ip_put_u64(ctx, 8, len) in
-  let _2 = ip_put_u64(ctx, 16, 0 - 3750763034362895579) in
+  let _0 = bslice_put_u64_le(ctx, 0, buf) in
+  let _1 = bslice_put_u64_le(ctx, 8, len) in
+  let _2 = bslice_put_u64_le(ctx, 16, 0 - 3750763034362895579) in
   let c1 = iterate(ip_fnv_step, len, ctx + ((_0 + _1 + _2) & 0)) in
   buf_u64(c1, 16);
 
@@ -411,20 +400,20 @@ effect(openat, read, close, mmap) fn ip_read_step(ctx:int, i:int) -> int =
    let buf = buf_u64(ctx, 16) in
    let tot = buf_u64(ctx, 0) in
    let rem = 262143 - tot in
-   rem <= 0 ? (let _z = ip_put_u64(ctx, 24, 1) in ctx + (_z & 0)) :
+   rem <= 0 ? (let _z = bslice_put_u64_le(ctx, 24, 1) in ctx + (_z & 0)) :
    (let n = ip_read(fd, buf + tot, rem) in
-    n <= 0 ? (let _z = ip_put_u64(ctx, 24, 1) in ctx + (_z & 0)) :
-    (let _z = ip_put_u64(ctx, 0, tot + n) in ctx + (_z & 0))));
+    n <= 0 ? (let _z = bslice_put_u64_le(ctx, 24, 1) in ctx + (_z & 0)) :
+    (let _z = bslice_put_u64_le(ctx, 0, tot + n) in ctx + (_z & 0))));
 
 /// Opens path with O_NOFOLLOW and reads its contents into buf.
 effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int) -> int =
   let fd = ip_open_ro_nf(path) in
   fd == (0 - 40) ? 2 :
   fd < 0 ? 1 :
-  (let _0 = ip_put_u64(ctx, 0, 0) in
-   let _1 = ip_put_u64(ctx, 8, fd) in
-   let _2 = ip_put_u64(ctx, 16, buf) in
-   let _3 = ip_put_u64(ctx, 24, 0) in
+  (let _0 = bslice_put_u64_le(ctx, 0, 0) in
+   let _1 = bslice_put_u64_le(ctx, 8, fd) in
+   let _2 = bslice_put_u64_le(ctx, 16, buf) in
+   let _3 = bslice_put_u64_le(ctx, 24, 0) in
    let _c = iterate(ip_read_step, 256, ctx + ((_0 + _1 + _2 + _3) & 0)) in
    let _cl = ip_close(fd) in
    let tot = buf_u64(ctx, 0) in
@@ -439,14 +428,14 @@ effect(mmap) fn ip_match_at_step(ctx:int, j:int) -> int =
   (let hay = buf_u64(ctx, 0) in
    let pos = buf_u64(ctx, 8) in
    let ndl = buf_u64(ctx, 16) in
-   ip_cb(hay, pos + j) != ip_cb(ndl, j) ? (let _z = ip_put_u64(ctx, 24, 0) in ctx + (_z & 0)) : ctx);
+   ip_cb(hay, pos + j) != ip_cb(ndl, j) ? (let _z = bslice_put_u64_le(ctx, 24, 0) in ctx + (_z & 0)) : ctx);
 
 /// Returns 1 if needle ndl of length nlen matches haystack hay at pos.
 effect(mmap) fn ip_match_at(mctx:int, hay:int, pos:int, ndl:int, nlen:int) -> int =
-  let _0 = ip_put_u64(mctx, 0, hay) in
-  let _1 = ip_put_u64(mctx, 8, pos) in
-  let _2 = ip_put_u64(mctx, 16, ndl) in
-  let _3 = ip_put_u64(mctx, 24, 1) in
+  let _0 = bslice_put_u64_le(mctx, 0, hay) in
+  let _1 = bslice_put_u64_le(mctx, 8, pos) in
+  let _2 = bslice_put_u64_le(mctx, 16, ndl) in
+  let _3 = bslice_put_u64_le(mctx, 24, 1) in
   let _c = iterate(ip_match_at_step, nlen, mctx + ((_0 + _1 + _2 + _3) & 0)) in
   buf_u64(mctx, 24);
 
@@ -459,8 +448,8 @@ effect(mmap) fn ip_find_step(ctx:int, i:int) -> int =
    let nlen = buf_u64(ctx, 16) in
    let mctx = buf_u64(ctx, 24) in
    ip_match_at(mctx, hay, i, ndl, nlen) == 1 ?
-     (let _0 = ip_put_u64(ctx, 32, 1) in
-      let _1 = ip_put_u64(ctx, 40, i) in
+     (let _0 = bslice_put_u64_le(ctx, 32, 1) in
+      let _1 = bslice_put_u64_le(ctx, 40, i) in
       ctx + ((_0 + _1) & 0)) :
      ctx);
 
@@ -469,12 +458,12 @@ effect(mmap) fn ip_find_step(ctx:int, i:int) -> int =
 effect(mmap) fn ip_find_sub(ctx:int, mctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   nlen <= 0 ? 0 :
   nlen > hlen ? (0 - 1) :
-  (let _0 = ip_put_u64(ctx, 0, hay) in
-   let _1 = ip_put_u64(ctx, 8, ndl) in
-   let _2 = ip_put_u64(ctx, 16, nlen) in
-   let _3 = ip_put_u64(ctx, 24, mctx) in
-   let _4 = ip_put_u64(ctx, 32, 0) in
-   let _5 = ip_put_u64(ctx, 40, 0) in
+  (let _0 = bslice_put_u64_le(ctx, 0, hay) in
+   let _1 = bslice_put_u64_le(ctx, 8, ndl) in
+   let _2 = bslice_put_u64_le(ctx, 16, nlen) in
+   let _3 = bslice_put_u64_le(ctx, 24, mctx) in
+   let _4 = bslice_put_u64_le(ctx, 32, 0) in
+   let _5 = bslice_put_u64_le(ctx, 40, 0) in
    let lim = (hlen - nlen) + 1 in
    let _c = iterate(ip_find_step, lim, ctx + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)) in
    buf_u64(ctx, 32) == 1 ? buf_u64(ctx, 40) : (0 - 1));
@@ -488,25 +477,25 @@ effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
   (let buf = buf_u64(ctx, 0) in
    let c = ip_cb(buf, i) in
    st == 0 ?
-     (c == 91 ? (let _z = ip_put_u64(ctx, 16, 1) in ctx + (_z & 0)) : ctx) :
+     (c == 91 ? (let _z = bslice_put_u64_le(ctx, 16, 1) in ctx + (_z & 0)) : ctx) :
    (let in_str = buf_u64(ctx, 32) in
     let esc = buf_u64(ctx, 40) in
     in_str == 1 ?
-      (esc == 1 ? (let _z = ip_put_u64(ctx, 40, 0) in ctx + (_z & 0)) :
-       c == 92 ? (let _z = ip_put_u64(ctx, 40, 1) in ctx + (_z & 0)) :
-       c == 34 ? (let _z = ip_put_u64(ctx, 32, 0) in ctx + (_z & 0)) :
+      (esc == 1 ? (let _z = bslice_put_u64_le(ctx, 40, 0) in ctx + (_z & 0)) :
+       c == 92 ? (let _z = bslice_put_u64_le(ctx, 40, 1) in ctx + (_z & 0)) :
+       c == 34 ? (let _z = bslice_put_u64_le(ctx, 32, 0) in ctx + (_z & 0)) :
        ctx) :
-    (c == 34 ? (let _z = ip_put_u64(ctx, 32, 1) in ctx + (_z & 0)) :
+    (c == 34 ? (let _z = bslice_put_u64_le(ctx, 32, 1) in ctx + (_z & 0)) :
      (let depth = buf_u64(ctx, 24) in
       c == 123 ?
-        (let _0 = depth == 0 ? ip_put_u64(ctx, 48, buf_u64(ctx, 48) + 1) : 0 in
-         let _1 = ip_put_u64(ctx, 24, depth + 1) in
+        (let _0 = depth == 0 ? bslice_put_u64_le(ctx, 48, buf_u64(ctx, 48) + 1) : 0 in
+         let _1 = bslice_put_u64_le(ctx, 24, depth + 1) in
          ctx + ((_0 + _1) & 0)) :
       c == 125 ?
-        (let _0 = depth > 0 ? ip_put_u64(ctx, 24, depth - 1) : 0 in
+        (let _0 = depth > 0 ? bslice_put_u64_le(ctx, 24, depth - 1) : 0 in
          ctx + (_0 & 0)) :
       (c == 93 && depth == 0) ?
-        (let _0 = ip_put_u64(ctx, 16, 2) in ctx + (_0 & 0)) :
+        (let _0 = bslice_put_u64_le(ctx, 16, 2) in ctx + (_0 & 0)) :
       ctx))));
 
 // Returns count >= 0 on success, -1 on malformed/missing.
@@ -518,13 +507,13 @@ effect(mmap) fn ip_count_routes(ctx:int, fctx:int, mctx:int, buf:int, len:int, k
   (let start = pos + klen in
    let rem = len - start in
    rem <= 0 ? (0 - 1) :
-   (let _0 = ip_put_u64(ctx, 0, buf + start) in
-    let _1 = ip_put_u64(ctx, 8, rem) in
-    let _2 = ip_put_u64(ctx, 16, 0) in
-    let _3 = ip_put_u64(ctx, 24, 0) in
-    let _4 = ip_put_u64(ctx, 32, 0) in
-    let _5 = ip_put_u64(ctx, 40, 0) in
-    let _6 = ip_put_u64(ctx, 48, 0) in
+   (let _0 = bslice_put_u64_le(ctx, 0, buf + start) in
+    let _1 = bslice_put_u64_le(ctx, 8, rem) in
+    let _2 = bslice_put_u64_le(ctx, 16, 0) in
+    let _3 = bslice_put_u64_le(ctx, 24, 0) in
+    let _4 = bslice_put_u64_le(ctx, 32, 0) in
+    let _5 = bslice_put_u64_le(ctx, 40, 0) in
+    let _6 = bslice_put_u64_le(ctx, 48, 0) in
     let _c = iterate(ip_routes_step, rem, ctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
     buf_u64(ctx, 16) == 2 ? buf_u64(ctx, 48) : (0 - 1)));
 

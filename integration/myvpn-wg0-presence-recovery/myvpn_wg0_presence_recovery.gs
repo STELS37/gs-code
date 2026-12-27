@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // RU1-RU2-INGRESS-GS-PURE-ZERO-LIBC-AUDIT-V1 (salts=135061..135080)
 // Pure-GS zero-libc replacement for legacy GCC C ELF
 // /usr/local/libexec/ru-ingress-gs/myvpn_wg0_presence_recovery.elf
@@ -22,18 +23,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Stores a byte value at buffer offset.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Stores a 64-bit unsigned integer into the buffer.
-effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(p, off + 0, v & 255) in
-  let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(p, off + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(p, off + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(p, off + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 /// Appends a single raw byte to the output buffer.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
@@ -46,17 +35,17 @@ effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = rw_cb(a, i) in
    let cb = rw_cb(b, i) in
-   ca != cb ? (let _z = rw_put_u64(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = rw_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Returns 1 if two NUL-terminated C strings match.
 effect(mmap) fn rw_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rw_mmap_rw(64) in
-   let _0 = rw_put_u64(ctx, 0, a) in
-   let _1 = rw_put_u64(ctx, 8, b) in
-   let _2 = rw_put_u64(ctx, 16, 1) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
    let c1 = iterate(rw_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -69,7 +58,7 @@ effect(mmap) fn rw_match_at_step(ctx:int, j:int) -> int =
    let pos = buf_u64(ctx, 16) in
    let pat = buf_u64(ctx, 24) in
    rw_cb(hay, pos + j) != rw_cb(pat, j)
-     ? (let _z = rw_put_u64(ctx, 32, 0) in ctx + (_z & 0))
+     ? (let _z = bslice_put_u64_le(ctx, 32, 0) in ctx + (_z & 0))
      : ctx);
 
 /// Advances the substring scan by one offset.
@@ -79,24 +68,24 @@ effect(mmap) fn rw_contains_step(ctx:int, i:int) -> int =
   (let hlen = buf_u64(ctx, 8) in
    let plen = buf_u64(ctx, 40) in
    (i + plen > hlen) ? ctx :
-   (let _p = rw_put_u64(ctx, 16, i) in
-    let _o = rw_put_u64(ctx, 32, 1) in
+   (let _p = bslice_put_u64_le(ctx, 16, i) in
+    let _o = bslice_put_u64_le(ctx, 32, 1) in
     let c1 = iterate(rw_match_at_step, plen, ctx + ((_p + _o) & 0)) in
     buf_u64(c1, 32) == 1
-      ? (let _f = rw_put_u64(c1, 48, 1) in c1 + (_f & 0))
+      ? (let _f = bslice_put_u64_le(c1, 48, 1) in c1 + (_f & 0))
       : c1));
 
 /// Returns 1 if the buffer slice contains the target substring.
 effect(mmap) fn rw_contains(hay:int, hlen:int, pat:int, plen:int) -> int =
   (hlen <= 0 || plen <= 0 || plen > hlen) ? 0 :
   (let ctx = rw_mmap_rw(64) in
-   let _0 = rw_put_u64(ctx, 0, hay) in
-   let _1 = rw_put_u64(ctx, 8, hlen) in
-   let _2 = rw_put_u64(ctx, 16, 0) in
-   let _3 = rw_put_u64(ctx, 24, pat) in
-   let _4 = rw_put_u64(ctx, 32, 0) in
-   let _5 = rw_put_u64(ctx, 40, plen) in
-   let _6 = rw_put_u64(ctx, 48, 0) in
+   let _0 = bslice_put_u64_le(ctx, 0, hay) in
+   let _1 = bslice_put_u64_le(ctx, 8, hlen) in
+   let _2 = bslice_put_u64_le(ctx, 16, 0) in
+   let _3 = bslice_put_u64_le(ctx, 24, pat) in
+   let _4 = bslice_put_u64_le(ctx, 32, 0) in
+   let _5 = bslice_put_u64_le(ctx, 40, plen) in
+   let _6 = bslice_put_u64_le(ctx, 48, 0) in
    let c1 = iterate(rw_contains_step, (hlen - plen) + 1, ctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
    buf_u64(c1, 48));
 
@@ -107,7 +96,7 @@ effect(mmap) fn rw_parse_step(ctx:int, i:int) -> int =
   st == 4 ? ctx :
   (let buf = buf_u64(ctx, 0) in
    let n = buf_u64(ctx, 8) in
-   i >= n ? (let _z = rw_put_u64(ctx, 16, 4) in ctx + (_z & 0)) :
+   i >= n ? (let _z = bslice_put_u64_le(ctx, 16, 4) in ctx + (_z & 0)) :
    (let c = rw_cb(buf, i) in
     let ws = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0 in
     let dig = (c >= 48 && c <= 57) ? 1 : 0 in
@@ -118,30 +107,30 @@ effect(mmap) fn rw_parse_step(ctx:int, i:int) -> int =
     let nd = buf_u64(ctx, 32) in
     st == 0 ?
       (ws == 1 ? ctx :
-       c == 48 ? (let _a = rw_put_u64(ctx, 16, 1) in let _b = rw_put_u64(ctx, 32, 1) in ctx + ((_a + _b) & 0)) :
-       dig == 1 ? (let _a = rw_put_u64(ctx, 16, 3) in let _b = rw_put_u64(ctx, 24, c - 48) in let _c = rw_put_u64(ctx, 32, 1) in ctx + ((_a + _b + _c) & 0)) :
-       (let _z = rw_put_u64(ctx, 16, 4) in ctx + (_z & 0))) :
+       c == 48 ? (let _a = bslice_put_u64_le(ctx, 16, 1) in let _b = bslice_put_u64_le(ctx, 32, 1) in ctx + ((_a + _b) & 0)) :
+       dig == 1 ? (let _a = bslice_put_u64_le(ctx, 16, 3) in let _b = bslice_put_u64_le(ctx, 24, c - 48) in let _c = bslice_put_u64_le(ctx, 32, 1) in ctx + ((_a + _b + _c) & 0)) :
+       (let _z = bslice_put_u64_le(ctx, 16, 4) in ctx + (_z & 0))) :
     st == 1 ?
-      (hx == 1 ? (let _a = rw_put_u64(ctx, 16, 2) in let _b = rw_put_u64(ctx, 32, 0) in ctx + ((_a + _b) & 0)) :
-       dig == 1 ? (let _a = rw_put_u64(ctx, 16, 3) in let _b = rw_put_u64(ctx, 24, (val * 10) + (c - 48)) in let _c = rw_put_u64(ctx, 32, nd + 1) in ctx + ((_a + _b + _c) & 0)) :
-       (let _z = rw_put_u64(ctx, 16, 4) in ctx + (_z & 0))) :
+      (hx == 1 ? (let _a = bslice_put_u64_le(ctx, 16, 2) in let _b = bslice_put_u64_le(ctx, 32, 0) in ctx + ((_a + _b) & 0)) :
+       dig == 1 ? (let _a = bslice_put_u64_le(ctx, 16, 3) in let _b = bslice_put_u64_le(ctx, 24, (val * 10) + (c - 48)) in let _c = bslice_put_u64_le(ctx, 32, nd + 1) in ctx + ((_a + _b + _c) & 0)) :
+       (let _z = bslice_put_u64_le(ctx, 16, 4) in ctx + (_z & 0))) :
     st == 2 ?
-      (dig == 1 ? (let _b = rw_put_u64(ctx, 24, (val * 16) + (c - 48)) in let _c = rw_put_u64(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
-       hl == 1 ? (let _b = rw_put_u64(ctx, 24, (val * 16) + (c - 87)) in let _c = rw_put_u64(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
-       hu == 1 ? (let _b = rw_put_u64(ctx, 24, (val * 16) + (c - 55)) in let _c = rw_put_u64(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
-       (let _z = rw_put_u64(ctx, 16, 4) in ctx + (_z & 0))) :
-    (dig == 1 ? (let _b = rw_put_u64(ctx, 24, (val * 10) + (c - 48)) in let _c = rw_put_u64(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
-     (let _z = rw_put_u64(ctx, 16, 4) in ctx + (_z & 0)))));
+      (dig == 1 ? (let _b = bslice_put_u64_le(ctx, 24, (val * 16) + (c - 48)) in let _c = bslice_put_u64_le(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
+       hl == 1 ? (let _b = bslice_put_u64_le(ctx, 24, (val * 16) + (c - 87)) in let _c = bslice_put_u64_le(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
+       hu == 1 ? (let _b = bslice_put_u64_le(ctx, 24, (val * 16) + (c - 55)) in let _c = bslice_put_u64_le(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
+       (let _z = bslice_put_u64_le(ctx, 16, 4) in ctx + (_z & 0))) :
+    (dig == 1 ? (let _b = bslice_put_u64_le(ctx, 24, (val * 10) + (c - 48)) in let _c = bslice_put_u64_le(ctx, 32, nd + 1) in ctx + ((_b + _c) & 0)) :
+     (let _z = bslice_put_u64_le(ctx, 16, 4) in ctx + (_z & 0)))));
 
 /// Returns 1 if parsed sysfs flags indicate IFF_UP.
 effect(mmap) fn rw_parse_flags_up(buf:int, n:int) -> int =
   n <= 0 ? 0 :
   (let ctx = rw_mmap_rw(64) in
-   let _0 = rw_put_u64(ctx, 0, buf) in
-   let _1 = rw_put_u64(ctx, 8, n) in
-   let _2 = rw_put_u64(ctx, 16, 0) in
-   let _3 = rw_put_u64(ctx, 24, 0) in
-   let _4 = rw_put_u64(ctx, 32, 0) in
+   let _0 = bslice_put_u64_le(ctx, 0, buf) in
+   let _1 = bslice_put_u64_le(ctx, 8, n) in
+   let _2 = bslice_put_u64_le(ctx, 16, 0) in
+   let _3 = bslice_put_u64_le(ctx, 24, 0) in
+   let _4 = bslice_put_u64_le(ctx, 32, 0) in
    let c1 = iterate(rw_parse_step, n > 64 ? 64 : n, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
    (buf_u64(c1, 32) > 0 && (buf_u64(c1, 24) & 1) == 1) ? 1 : 0);
 

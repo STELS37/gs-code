@@ -35,12 +35,6 @@ fn http_check(cl:int, te:int, body_len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :
   (body_len < 0 || body_len > max_len) ? 413 : 200;
 
-/// Computes the next chained WAL integrity hash from prev, seq, and tag.
-fn wal_hash(prev:int, seq:int, tag:int) -> int =
-  let h1 = ((prev * 1103515) + 12345) & 2147483647 in
-  let h2 = (h1 ^ ((seq * 265443) & 2147483647)) & 2147483647 in
-  (h2 + ((tag * 40503) & 2147483647)) & 2147483647;
-
 /// Returns expected cBPF instruction count for syscall mask and arch.
 fn daemon_bpf_insns(mask:int, arch:int) -> int =
   arch == 2 ? 0 :
@@ -60,10 +54,10 @@ fn daemon_bpf_insns(mask:int, arch:int) -> int =
 fn gate_http_wal() -> int =
   let b0 = http_check(1, 0, 128, 4096) == 200 ? 1 : 0 in
   let b1 = (http_check(1, 1, 128, 4096) == 400 && http_check(1, 0, 9999, 4096) == 413) ? 2 : 0 in
-  let h1 = wal_hash(7, 1, 11) in
-  let h2 = wal_hash(h1, 2, 22) in
-  let b2 = (h1 > 0 && h2 > 0 && h2 == wal_hash(wal_hash(7, 1, 11), 2, 22)) ? 4 : 0 in
-  let b3 = (wal_hash(h1 + 1, 2, 22) != h2) ? 8 : 0 in
+  let h1 = bslice_wal_chain_hash(7, 1, 11) in
+  let h2 = bslice_wal_chain_hash(h1, 2, 22) in
+  let b2 = (h1 > 0 && h2 > 0 && h2 == bslice_wal_chain_hash(bslice_wal_chain_hash(7, 1, 11), 2, 22)) ? 4 : 0 in
+  let b3 = (bslice_wal_chain_hash(h1 + 1, 2, 22) != h2) ? 8 : 0 in
   b0 + b1 + b2 + b3;
 
 /// Evaluates selfhost auto-seccomp cutover readiness (with dry_run support).
