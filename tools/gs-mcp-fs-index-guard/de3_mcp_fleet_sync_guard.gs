@@ -17,25 +17,16 @@ effect(mmap) fn mfsg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255
 
 /// Perform mfsg is selftest (effect: mmap).
 effect(mmap) fn mfsg_is_selftest(p:int) -> int =
-  (mfsg_ub(p, 0) == 45 && mfsg_ub(p, 1) == 45 && mfsg_ub(p, 2) == 115 &&
-   mfsg_ub(p, 3) == 101 && mfsg_ub(p, 4) == 108 && mfsg_ub(p, 5) == 102 &&
-   mfsg_ub(p, 6) == 116 && mfsg_ub(p, 7) == 101 && mfsg_ub(p, 8) == 115 &&
-   mfsg_ub(p, 9) == 116 && mfsg_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 // Checks "MCP_WEBAGENTS_RELEASE_COMMIT=" prefix (29 bytes)
 /// Perform mfsg is release env (effect: mmap).
 effect(mmap) fn mfsg_is_release_env(b:int, n:int) -> int =
   (n >= 29 &&
-   mfsg_ub(b, 0) == 77 && mfsg_ub(b, 1) == 67 && mfsg_ub(b, 2) == 80 &&
-   mfsg_ub(b, 3) == 95 && mfsg_ub(b, 4) == 87 && mfsg_ub(b, 5) == 69 &&
-   mfsg_ub(b, 6) == 66 && mfsg_ub(b, 7) == 65 && mfsg_ub(b, 8) == 71 &&
-   mfsg_ub(b, 9) == 69 && mfsg_ub(b, 10) == 78 && mfsg_ub(b, 11) == 84 &&
-   mfsg_ub(b, 12) == 83 && mfsg_ub(b, 13) == 95 && mfsg_ub(b, 14) == 82 &&
-   mfsg_ub(b, 15) == 69 && mfsg_ub(b, 16) == 76 && mfsg_ub(b, 17) == 69 &&
-   mfsg_ub(b, 18) == 65 && mfsg_ub(b, 19) == 83 && mfsg_ub(b, 20) == 69 &&
-   mfsg_ub(b, 21) == 95 && mfsg_ub(b, 22) == 67 && mfsg_ub(b, 23) == 79 &&
-   mfsg_ub(b, 24) == 77 && mfsg_ub(b, 25) == 77 && mfsg_ub(b, 26) == 73 &&
-   mfsg_ub(b, 27) == 84 && mfsg_ub(b, 28) == 61) ? 1 : 0;
+   buf_u64(b, 0) == 4702397202491786061 &&
+   buf_u64(b, 8) == 4995159748208641351 &&
+   buf_u64(b, 16) == 5711513503790089548 &&
+   (buf_u64(b, 24) & 1099511627775) == 263407095117) ? 1 : 0;
 
 // Checks "#!/" shebang
 /// Perform mfsg is shebang (effect: mmap).
