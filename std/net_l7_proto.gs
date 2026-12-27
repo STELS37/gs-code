@@ -223,3 +223,6 @@ fn smb2_hdr_len() -> int = 64;
 
 /// Restored Wave 9 PQC-safe std helper `stun_hdr_len`.
 fn stun_hdr_len() -> int = 20;
+
+/// Restored Wave 10 helper `smtp_max_line` verbatim from 29d335895:std/smtp_line_parse.gs.
+fn smtp_max_line() -> int = 512;

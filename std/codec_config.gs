@@ -426,3 +426,12 @@ fn std_diff_max_lines() -> int = 256;
 
 /// Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
 fn std_toml_err_ok() -> int = 0;
+
+/// Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
+fn dotenv_max_line() -> int = 4096;
+
+/// Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
+fn ulid_rand_chars() -> int = 16;
+
+/// Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
+fn ulid_ts_chars() -> int = 10;

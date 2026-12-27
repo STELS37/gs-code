@@ -119,3 +119,17 @@ fn std_bloom_byte_size(bit_count:int) -> int =
 fn std_bloom_probe_index(h1:int, h2:int, i:int, bit_count:int) -> int =
   bit_count > 0 ? (((h1 + i * h2) % bit_count + bit_count) % bit_count) : -1;
 // === end std/bloom.gs ===
+
+/// Restored Wave 10 helper `fnv1a_len_ok` verbatim from 2907418e9:std/fnv1a.gs.
+fn fnv1a_len_ok(n: int) -> int =
+  (n >= 0 && n <= 16777216) ? 1 : 0;
+
+/// Restored Wave 10 helper `murmur3_len_ok` verbatim from 2907418e9:std/murmur3.gs.
+fn murmur3_len_ok(n: int) -> int =
+  (n >= 0 && n <= 16777216) ? 1 : 0;
+
+/// Restored Wave 10 helper `hamming74_max_nibble` verbatim from 93a6d8904:std/hamming74.gs.
+fn hamming74_max_nibble() -> int = 15;
+
+/// Restored Wave 10 helper `luhn_min_len` verbatim from 29d335895:std/luhn.gs.
+fn luhn_min_len() -> int = 2;

@@ -233,3 +233,33 @@ fn sqhdr_size_bytes() -> int = 100;
 
 /// Restored Wave 8 PQC-safe std helper `std_sqlite_hdr_bytes`.
 fn std_sqlite_hdr_bytes() -> int = 100;
+
+/// Restored Wave 10 helper `sqls_col_count` verbatim from 6b270d137:std/sqlite_ro_schema.gs.
+fn sqls_col_count() -> int = 5;
+
+/// Restored Wave 10 helper `sqls_type_trigger` verbatim from 6b270d137:std/sqlite_ro_schema.gs.
+fn sqls_type_trigger() -> int = 4;
+
+/// Restored Wave 10 helper `sqls_type_index` verbatim from 6b270d137:std/sqlite_ro_schema.gs.
+fn sqls_type_index() -> int = 2;
+
+/// Restored Wave 10 helper `sqls_type_table` verbatim from 6b270d137:std/sqlite_ro_schema.gs.
+fn sqls_type_table() -> int = 1;
+
+/// Restored Wave 10 helper `sqls_type_view` verbatim from 6b270d137:std/sqlite_ro_schema.gs.
+fn sqls_type_view() -> int = 3;
+
+/// Restored Wave 10 helper `sqbt_err_bounds` verbatim from 6b270d137:std/sqlite_ro_btree.gs.
+fn sqbt_err_bounds() -> int = -2;
+
+/// Restored Wave 10 helper `sqbt_ok` verbatim from 6b270d137:std/sqlite_ro_btree.gs.
+fn sqbt_ok() -> int = 0;
+
+/// Restored Wave 10 helper `sqhdr_err_format` verbatim from 6b270d137:std/sqlite_ro_header.gs.
+fn sqhdr_err_format() -> int = -3;
+
+/// Restored Wave 10 helper `sqhdr_err_magic` verbatim from 6b270d137:std/sqlite_ro_header.gs.
+fn sqhdr_err_magic() -> int = -1;
+
+/// Restored Wave 10 helper `sqhdr_ok` verbatim from 6b270d137:std/sqlite_ro_header.gs.
+fn sqhdr_ok() -> int = 0;

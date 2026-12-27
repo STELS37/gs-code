@@ -172,3 +172,9 @@ fn std_regex_pike_max_slots() -> int = 16;
 
 /// Restored Wave 9 PQC-safe std helper `rnfa_max_states`.
 fn rnfa_max_states() -> int = 64;
+
+/// Restored Wave 10 helper `rnfa_ok` verbatim from 4e6e0510e:std/regex_nfa.gs.
+fn rnfa_ok() -> int = 0;
+
+/// Restored Wave 10 helper `rnfa_max_text` verbatim from 4e6e0510e:std/regex_nfa.gs.
+fn rnfa_max_text() -> int = 4096;

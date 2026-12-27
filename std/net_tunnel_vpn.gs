@@ -80,3 +80,6 @@ fn nl_validate_hdr(nlmsg_len: int, nlmsg_flags: int, avail: int) -> int =
 
 /// Restored Wave 9 PQC-safe std helper `ospf_hdr_len`.
 fn ospf_hdr_len() -> int = 24;
+
+/// Restored Wave 10 helper `ikev2_hdr_len` verbatim from dfaee1897:std/ikev2_hdr.gs.
+fn ikev2_hdr_len() -> int = 28;

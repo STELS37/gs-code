@@ -179,12 +179,16 @@ fn busock_flags_safe(open_flags: int) -> int =
 // Deterministic 64 KiB page-bounded layout for (resp, hdr, req, auth) in little-endian i32 words.
 
 /// [bindgen] bwasm hdr offset. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return byte offset of WASM bindgen header region (256).
 fn bwasm_hdr_offset() -> int = 256;      // 16 * 4 = 64 B
 /// [bindgen] bwasm req offset. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return byte offset of WASM bindgen request region (320).
 fn bwasm_req_offset() -> int = 320;      // 64 * 4 = 256 B
 /// [bindgen] bwasm auth offset. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return byte offset of WASM bindgen auth region (576).
 fn bwasm_auth_offset() -> int = 576;     // 16 * 4 = 64 B
 /// [bindgen] bwasm total bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return total byte size of WASM bindgen shared frame (640).
 fn bwasm_total_bytes() -> int = 640;
 
 // Verify WASM linear memory size holds the full 4-region GSE4 layout without OOB trap
@@ -201,3 +205,51 @@ fn bwasm_offset_ok(off: int, region_words: int, mem_bytes: int) -> int =
 
 /// Restored Wave 9 PQC-safe std helper `bwasm_target_id`.
 fn bwasm_target_id() -> int = 4;
+
+/// Restored Wave 10 helper `bhttp_target_id` verbatim from 29d335895:std/bindgen_http_json.gs.
+fn bhttp_target_id() -> int = 1;
+
+/// Restored Wave 10 helper `bwasm_page_bytes` verbatim from 4e6e0510e:std/bindgen_wasm.gs.
+fn bwasm_page_bytes() -> int = 65536;
+
+/// Restored Wave 10 helper `bcffi_target_id` verbatim from 4e6e0510e:std/bindgen_c_ffi.gs.
+fn bcffi_target_id() -> int = 3;
+
+/// Restored Wave 10 helper `bcffi_word_align` verbatim from dfaee1897:std/bindgen_c_ffi.gs.
+fn bcffi_word_align() -> int = 4;
+
+/// Restored Wave 10 helper `bhttp_content_type_code` verbatim from 2907418e9:std/bindgen_http_json.gs.
+fn bhttp_content_type_code() -> int = 1; // 1 = application/json
+
+// Map GSE4 fail-closed status code (0..7) to canonical HTTP status code
+/// Map HTTP bindgen envelope status code to HTTP status code.
+fn bhttp_status_code(env_status: int) -> int =
+  env_status == 0 ? 200 :
+  (env_status == 1 ? 400 :
+  (env_status == 2 ? 400 :
+  (env_status == 3 ? 413 :
+  (env_status == 4 ? 400 :
+  (env_status == 5 ? 403 :
+  (env_status == 6 ? 408 :
+  (env_status == 7 ? 401 : 500)))))));
+
+/// Restored Wave 10 helper `bcffi_abi_sysv64` verbatim from 4e6e0510e:std/bindgen_c_ffi.gs.
+fn bcffi_abi_sysv64() -> int = 1;
+
+/// Restored Wave 10 helper `busock_frame_prefix_bytes` verbatim from 2907418e9:std/bindgen_unix_sock.gs.
+fn busock_frame_prefix_bytes() -> int = 4; // u32 LE payload length prefix
+// Validate sun_path length (1..107 bytes, excluding trailing NUL)
+/// Validate Unix domain socket sun_path length (1..107 bytes, excluding trailing NUL).
+fn busock_path_len_ok(path_len: int) -> int =
+  path_len >= 1 && path_len <= busock_max_path_len() ? 1 : 0;
+
+/// Restored Wave 10 helper `bwasm_resp_offset` verbatim from 2907418e9:std/bindgen_wasm.gs.
+fn bwasm_resp_offset() -> int = 0;       // 64 * 4 = 256 B
+/// Return byte offset of WASM bindgen header region (256).
+fn bwasm_hdr_offset() -> int = 256;      // 16 * 4 = 64 B
+/// Return byte offset of WASM bindgen request region (320).
+fn bwasm_req_offset() -> int = 320;      // 64 * 4 = 256 B
+/// Return byte offset of WASM bindgen auth region (576).
+fn bwasm_auth_offset() -> int = 576;     // 16 * 4 = 64 B
+/// Return total byte size of WASM bindgen shared frame (640).
+fn bwasm_total_bytes() -> int = 640;

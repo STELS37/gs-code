@@ -278,3 +278,14 @@ fn std_uri_max_len() -> int = 2048;
 fn std_uri_err_ok() -> int = 0;
 /// Restored Wave 8 PQC-safe std helper `std_url_max_len`.
 fn std_url_max_len() -> int = 2048;
+
+/// Restored Wave 10 helper `urlq_is_hex` verbatim from 77328e319:std/url_query.gs.
+fn urlq_is_hex(c: int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
+
+/// Restored Wave 10 helper `urlq_max_len` verbatim from 29d335895:std/url_query.gs.
+fn urlq_max_len() -> int = 8192;
+
+/// Restored Wave 10 helper `urlq_pairs_ok` verbatim from 2907418e9:std/url_query.gs.
+fn urlq_pairs_ok(n: int) -> int =
+  (n >= 0 && n <= 256) ? 1 : 0;

@@ -1430,3 +1430,18 @@ fn std_scram_phase_authenticated() -> int = 3;
 fn std_scram_phase_first() -> int = 1;
 /// Restored Wave 8 PQC-safe std helper `std_totp_max_digits`.
 fn std_totp_max_digits() -> int = 8;
+
+/// Restored Wave 10 helper `jwt_alg_eddsa` verbatim from 4e6e0510e:std/jwt_compact.gs.
+fn jwt_alg_eddsa() -> int = 2;
+
+/// Restored Wave 10 helper `jwt_alg_none` verbatim from 4e6e0510e:std/jwt_compact.gs.
+fn jwt_alg_none() -> int = 0;
+
+/// Restored Wave 10 helper `jwt_max_token_len` verbatim from 4e6e0510e:std/jwt_compact.gs.
+fn jwt_max_token_len() -> int = 8192;
+
+/// Restored Wave 10 helper `siphash_key_bytes` verbatim from 4e6e0510e:std/siphash24.gs.
+fn siphash_key_bytes() -> int = 16;
+
+/// Restored Wave 10 helper `siphash_out_bytes` verbatim from 4e6e0510e:std/siphash24.gs.
+fn siphash_out_bytes() -> int = 8;

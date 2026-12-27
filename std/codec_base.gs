@@ -559,3 +559,6 @@ fn std_hex_encode_nibble_up(v:int) -> int =
 
 /// Restored Wave 7 (dfaee1897): base64url maximum input bytes.
 fn std_b64_max_in_bytes() -> int = 1024;
+
+/// Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
+fn b85_max_in() -> int = 4096;

@@ -105,8 +105,10 @@ fn zip_lfh_validate(sig: int, ver: int, method: int, name_len: int, extra_len: i
 // Validates magic 0x1f 0x8b, compression method==8 (DEFLATE), reserved FLG bits 5..7 == 0, and avail >= 10 B.
 
 /// [fs path archive] gz id2. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return gzip magic header second byte (0x8b = 139).
 fn gz_id2() -> int = 139; // 0x8b
 /// [fs path archive] gz validate header. Params: (id1, id2, cm, flg, avail). Returns: int (negative/non-zero signals contract error).
+/// Validate gzip header magic bytes, compression method, flags, and length.
 fn gz_validate_header(id1: int, id2: int, cm: int, flg: int, avail: int) -> int =
   avail < gs_c_10() ? gs_hdr_err4() :
   (id1 != 31 || id2 != gz_id2() ? gs_hdr_err1() :
@@ -310,3 +312,14 @@ fn tar_block_size() -> int = 512;
 
 /// Restored Wave 9 PQC-safe std helper `zip_lfh_base_len`.
 fn zip_lfh_base_len() -> int = 30;
+
+/// Restored Wave 10 helper `gz_id1` verbatim from 2907418e9:std/gzip_header.gs.
+fn gz_id1() -> int = 31;  // 0x1f
+/// Return gzip magic header second byte (0x8b = 139).
+fn gz_id2() -> int = 139; // 0x8b
+/// Validate gzip header magic bytes, compression method, flags, and length.
+fn gz_validate_header(id1: int, id2: int, cm: int, flg: int, avail: int) -> int =
+  avail < gs_c_10() ? gs_hdr_err4() :
+  (id1 != gz_id1() || id2 != gz_id2() ? gs_hdr_err1() :
+  (cm != gs_c_8() ? gs_hdr_err2() :
+  ((flg & 224) != 0 ? gs_hdr_err3() : gs_hdr_ok())));

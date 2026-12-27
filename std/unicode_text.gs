@@ -239,3 +239,16 @@ fn std_utf8_status_malformed() -> int = 2;
 
 /// Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
 fn std_nfc_status_oom() -> int = 3;
+
+/// Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
+fn qp_len_ok(n: int) -> int =
+  (n >= 0 && n <= 65536) ? 1 : 0;
+
+/// Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
+fn utf16_max_cp() -> int = 1114111;
+
+/// Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
+fn utf16_ok_code() -> int = 0;
+
+/// Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+fn utf16_err_surr() -> int = -1;

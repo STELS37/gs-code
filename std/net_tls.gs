@@ -241,3 +241,9 @@ fn tls13ks_label_wire_bytes(label_len: int, ctx_len: int, out_len: int) -> int =
 
 /// Restored Wave 9 PQC-safe std helper `tls_rec_hdr_len`.
 fn tls_rec_hdr_len() -> int = 5;
+
+/// Restored Wave 10 helper `tls13ks_max_ctx` verbatim from 4e6e0510e:std/tls13_key_schedule.gs.
+fn tls13ks_max_ctx() -> int = 255;
+
+/// Restored Wave 10 helper `tls13ks_ok` verbatim from 4e6e0510e:std/tls13_key_schedule.gs.
+fn tls13ks_ok() -> int = 0;

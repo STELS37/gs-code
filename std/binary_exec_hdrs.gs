@@ -90,6 +90,7 @@ fn scsi_cdb_validate(opcode: int, avail: int) -> int =
 
 
 /// [binary exec hdrs] ed25519 validate layout. Params: (pk_len, sig_len, s_top_byte, s_is_zero). Returns: int (negative/non-zero signals contract error).
+/// Validate Ed25519 key/signature lengths and scalar top-byte bound.
 fn ed25519_validate_layout(pk_len: int, sig_len: int, s_top_byte: int, s_is_zero: bool) -> int =
   pk_len != gs_c_32() ? gs_hdr_err1() :
   (sig_len != gs_c_64() ? gs_hdr_err2() :
@@ -103,3 +104,13 @@ fn elf64_ehdr_validate(magic: int, cls: int, data: int, ehsize: int, avail: int)
   (cls != 2 ? gs_hdr_err3() :
   ((data != 1 && data != 2) ? gs_hdr_err4() :
   (ehsize != 64 ? gs_hdr_err5() : gs_hdr_ok()))));
+
+/// Restored Wave 10 helper `ed25519_max_top_byte` verbatim from 2907418e9:std/ed25519_sig_layout.gs.
+fn ed25519_max_top_byte() -> int = 16; // L < 2^252 + 27742317777372353535851937790883648493 => S[31] <= 0x10
+
+/// Validate Ed25519 key/signature lengths and scalar top-byte bound (restored tail).
+fn ed25519_validate_layout(pk_len: int, sig_len: int, s_top_byte: int, s_is_zero: bool) -> int =
+  pk_len != gs_c_32() ? gs_hdr_err1() :
+  (sig_len != gs_c_64() ? gs_hdr_err2() :
+  (s_is_zero ? gs_hdr_err4() :
+  (s_top_byte < 0 || s_top_byte > ed25519_max_top_byte() ? gs_hdr_err3() : gs_hdr_ok())));

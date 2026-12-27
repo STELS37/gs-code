@@ -87,3 +87,6 @@ fn slg_encode_pri(facility: int, severity: int) -> int =
   facility < 0 || facility > 23 || severity < 0 || severity > 7 ? gs_hdr_err1() :
   (facility << 3) | severity;
 // === end std/syslog_pri.gs ===
+
+/// Restored Wave 10 helper `ntp_min_len` verbatim from 29d335895:std/ntp_packet.gs.
+fn ntp_min_len() -> int = 48;

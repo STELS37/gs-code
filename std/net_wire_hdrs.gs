@@ -118,3 +118,6 @@ fn udp_validate_hdr(src_port: int, dst_port: int, udp_len: int, avail: int) -> i
 
 /// Restored Wave 9 PQC-safe std helper `sctp_hdr_len`.
 fn sctp_hdr_len() -> int = 12;
+
+/// Restored Wave 10 helper `sctp_common_len` verbatim from 29d335895:std/sctp_chunk_hdr.gs.
+fn sctp_common_len() -> int = 12;

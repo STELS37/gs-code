@@ -274,3 +274,6 @@ fn crc8_step(crc: int, byte_val: int) -> int =
 
 /// Restore public zero-arg constant getter removed during Phase 0.4i dedup (for tasks-v2-corpus.gsbundle).
 fn std_crc64_width_bits() -> int = 64;
+
+/// Restored Wave 10 helper `blake2s_block_bytes` verbatim from 29d335895:std/blake2s.gs.
+fn blake2s_block_bytes() -> int = 64;

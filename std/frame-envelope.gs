@@ -113,3 +113,12 @@ fn fenv_dispatch_envelope(resp: ints, hdr: ints, req: ints, auth: ints) -> ints 
 
 /// Restored Wave 9 PQC-safe std helper `fenv_version`.
 fn fenv_version() -> int = 1;
+
+/// Restored Wave 10 helper `fenv_err_bounds` verbatim from dfaee1897:std/frame-envelope.gs.
+fn fenv_err_bounds() -> int = 3;
+
+/// Restored Wave 10 helper `fenv_err_version` verbatim from dfaee1897:std/frame-envelope.gs.
+fn fenv_err_version() -> int = 2;
+
+/// Restored Wave 10 helper `fenv_ok` verbatim from dfaee1897:std/frame-envelope.gs.
+fn fenv_ok() -> int = 0;

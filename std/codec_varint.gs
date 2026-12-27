@@ -74,3 +74,12 @@ fn std_varint_err_ok() -> int = 0;
 fn std_varint_err_overflow() -> int = 2;
 /// Restored Wave 8 PQC-safe std helper `std_varint_err_truncated`.
 fn std_varint_err_truncated() -> int = 1;
+
+/// Restored Wave 10 helper `ber_max_len_bytes` verbatim from 4e6e0510e:std/tlv_ber.gs.
+fn ber_max_len_bytes() -> int = 4;
+
+/// Restored Wave 10 helper `ber_ok` verbatim from 4e6e0510e:std/tlv_ber.gs.
+fn ber_ok() -> int = 0;
+
+/// Restored Wave 10 PQC-safe std helper `zigzag_bijective_tag` (verbatim from dfaee1897 std/zigzag.gs).
+fn zigzag_bijective_tag() -> int = 1;

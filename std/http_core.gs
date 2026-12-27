@@ -946,3 +946,15 @@ fn std_ws_event_binary() -> int = 2;
 
 /// Restored Wave 9 PQC-safe std helper `wsf_ok`.
 fn wsf_ok() -> int = 0;
+
+/// Restored Wave 10 helper `wsf_err_ctrl` verbatim from 6b270d137:std/websocket_frame.gs.
+fn wsf_err_ctrl() -> int = -3;
+
+/// Restored Wave 10 helper `wsf_err_mask` verbatim from 6b270d137:std/websocket_frame.gs.
+fn wsf_err_mask() -> int = -4;
+
+/// Restored Wave 10 helper `wsf_err_opcode` verbatim from 6b270d137:std/websocket_frame.gs.
+fn wsf_err_opcode() -> int = -2;
+
+/// Restored Wave 10 helper `wsf_err_rsv` verbatim from 6b270d137:std/websocket_frame.gs.
+fn wsf_err_rsv() -> int = -1;
