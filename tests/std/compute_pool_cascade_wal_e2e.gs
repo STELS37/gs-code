@@ -202,17 +202,6 @@ fn ccw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pr
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
 effect(mmap)
-fn ccw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int, outp:int) -> int =
-  let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
-  let _1 = k_put_u32_le(vctx, 4, min_gen) in
-  let _2 = k_put_u32_le(vctx, 8, exp_p) in
-  let _3 = k_put_u32_le(vctx, 12, cur_r) in
-  let _4 = k_put_u32_le(vctx, 16, task_h) in
-  let _5 = k_put_u32_le(vctx, 20, k_get_u32_le(outp, 4)) in
-  let _6 = k_put_u32_le(vctx, 32, lid) in
-  let _7 = k_put_u32_le(vctx, 36, k_get_u32_le(outp, 12)) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn ccw_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 0) in
@@ -279,7 +268,7 @@ fn main(argc_dummy:int) -> int =
   let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
-  let _f1 = ccw_fill_vctx(vctx, 1, 0, 0, 4001, 201, outp) in
+  let _f1 = cw_fill_vctx(vctx, 1, 0, 0, 4001, 201, outp) in
   let _d1a = k_put_u32_le(vctx, 24, 9101) in
   let _d1b = k_put_u32_le(vctx, 28, 9101) in
   let v1 = ccw_verify_ctx(vctx, idem, ictx) in
@@ -297,7 +286,7 @@ fn main(argc_dummy:int) -> int =
   let w2 = k_get_u32_le(outp, 4) in
   let g2 = k_get_u32_le(outp, 8) in
   let r2 = k_get_u32_le(outp, 16) in
-  let _f2 = ccw_fill_vctx(vctx, 2, r1, r1, 4002, 202, outp) in
+  let _f2 = cw_fill_vctx(vctx, 2, r1, r1, 4002, 202, outp) in
   let _d2a = k_put_u32_le(vctx, 24, 9102) in
   let _d2b = k_put_u32_le(vctx, 28, 9102) in
   let v2 = ccw_verify_ctx(vctx, idem, ictx) in
@@ -319,7 +308,7 @@ fn main(argc_dummy:int) -> int =
   let rec_gen = k_get_u32_le(rctx, 40) in
   let min_gen = rec_gen + 1 in
 
-  let _fdup = ccw_fill_vctx(vctx, min_gen, r1, r1, 4002, 202, outp) in
+  let _fdup = cw_fill_vctx(vctx, min_gen, r1, r1, 4002, 202, outp) in
   let _ddup1 = k_put_u32_le(vctx, 24, 9102) in
   let _ddup2 = k_put_u32_le(vctx, 28, 9102) in
   let _fdup_g = k_put_u32_le(vctx, 0, min_gen) in
@@ -330,7 +319,7 @@ fn main(argc_dummy:int) -> int =
   let w3 = k_get_u32_le(outp, 4) in
   let g3 = k_get_u32_le(outp, 8) in
   let r3 = k_get_u32_le(outp, 16) in
-  let _f3 = ccw_fill_vctx(vctx, min_gen, rec_root, rec_root, 4003, 203, outp) in
+  let _f3 = cw_fill_vctx(vctx, min_gen, rec_root, rec_root, 4003, 203, outp) in
   let _d3a = k_put_u32_le(vctx, 24, 9103) in
   let _d3b = k_put_u32_le(vctx, 28, 9103) in
   let v3 = ccw_verify_ctx(vctx, idem, ictx) in
@@ -343,7 +332,7 @@ fn main(argc_dummy:int) -> int =
   let g4 = k_get_u32_le(outp, 8) in
   let m4 = k_get_u32_le(outp, 12) in
   let r4 = k_get_u32_le(outp, 16) in
-  let _f4 = ccw_fill_vctx(vctx, min_gen, r3, r3, 4004, 204, outp) in
+  let _f4 = cw_fill_vctx(vctx, min_gen, r3, r3, 4004, 204, outp) in
   let _d4a = k_put_u32_le(vctx, 24, 9104) in
   let _d4b = k_put_u32_le(vctx, 28, 9104) in
   let v4 = ccw_verify_ctx(vctx, idem, ictx) in

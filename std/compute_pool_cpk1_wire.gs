@@ -911,3 +911,30 @@ fn cw_fnv_buf_40(buf:int, off:int, len:int, ctx:int) -> int =
   let _1 = k_put_u32_le(ctx, 8, len) in
   let _2 = k_put_u32_le(ctx, 12, off) in
   iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
+
+/// One non-blocking loop step reading up to total-off bytes from ctx[0] into ctx[8]+off until EOF or complete.
+fn cw_read_exact_step(acc:int, i:int, ctx:int) -> int =
+  let total = k_get_u32_le(ctx, 16) in
+  let off = k_get_u32_le(ctx, 4) in
+  let eof = k_get_u32_le(ctx, 20) in
+  (eof != 0 || off >= total) ? acc :
+  let fd = k_get_u32_le(ctx, 0) in
+  let buf = k_get_u64_le(ctx, 8) in
+  let n = sys_read(fd, buf + off, total - off) in
+  n <= 0 ?
+    let _e = k_put_u32_le(ctx, 20, 1) in
+    acc + (_e & 0) :
+  let _no = k_put_u32_le(ctx, 4, off + n) in
+  (acc + n) + (_no & 0);
+
+/// Populates WAL verification context vctx from expected state fields and decoded frame header outp.
+fn cw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int, outp:int) -> int =
+  let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
+  let _1 = k_put_u32_le(vctx, 4, min_gen) in
+  let _2 = k_put_u32_le(vctx, 8, exp_p) in
+  let _3 = k_put_u32_le(vctx, 12, cur_r) in
+  let _4 = k_put_u32_le(vctx, 16, task_h) in
+  let _5 = k_put_u32_le(vctx, 20, k_get_u32_le(outp, 4)) in
+  let _6 = k_put_u32_le(vctx, 32, lid) in
+  let _7 = k_put_u32_le(vctx, 36, k_get_u32_le(outp, 12)) in
+  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;

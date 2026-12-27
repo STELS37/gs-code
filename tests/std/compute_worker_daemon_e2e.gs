@@ -24,20 +24,6 @@ fn cwd_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap, read)
-fn cwd_read_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  let eof = k_get_u32_le(ctx, 20) in
-  (eof != 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_read(fd, buf + off, total - off) in
-  n <= 0 ?
-    let _e = k_put_u32_le(ctx, 20, 1) in
-    acc + (_e & 0) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
 effect(mmap, read)
 fn cwd_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
@@ -45,7 +31,7 @@ fn cwd_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cwd_read_step, 16, 0, ctx) in
+  let n = iterate(cw_read_exact_step, 16, 0, ctx) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)

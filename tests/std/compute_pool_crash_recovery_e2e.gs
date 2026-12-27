@@ -186,17 +186,6 @@ fn cpr_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pr
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
 effect(mmap)
-fn cpr_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int, outp:int) -> int =
-  let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
-  let _1 = k_put_u32_le(vctx, 4, min_gen) in
-  let _2 = k_put_u32_le(vctx, 8, exp_p) in
-  let _3 = k_put_u32_le(vctx, 12, cur_r) in
-  let _4 = k_put_u32_le(vctx, 16, task_h) in
-  let _5 = k_put_u32_le(vctx, 20, k_get_u32_le(outp, 4)) in
-  let _6 = k_put_u32_le(vctx, 32, lid) in
-  let _7 = k_put_u32_le(vctx, 36, k_get_u32_le(outp, 12)) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
-
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn cpr_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_crash_wal.log", 0) in
@@ -257,7 +246,7 @@ fn main(argc_dummy:int) -> int =
   let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
-  let _f1 = cpr_fill_vctx(vctx, 1, 0, 0, 3001, 101, outp) in
+  let _f1 = cw_fill_vctx(vctx, 1, 0, 0, 3001, 101, outp) in
   let _d1a = k_put_u32_le(vctx, 24, 9001) in
   let _d1b = k_put_u32_le(vctx, 28, 9001) in
   let v1 = cpr_verify_ctx(vctx, idem, ictx) in
@@ -276,7 +265,7 @@ fn main(argc_dummy:int) -> int =
   let g2 = k_get_u32_le(outp, 8) in
   let m2 = k_get_u32_le(outp, 12) in
   let r2 = k_get_u32_le(outp, 16) in
-  let _f2 = cpr_fill_vctx(vctx, 2, r1, r1, 3002, 102, outp) in
+  let _f2 = cw_fill_vctx(vctx, 2, r1, r1, 3002, 102, outp) in
   let _d2a = k_put_u32_le(vctx, 24, 9002) in
   let _d2b = k_put_u32_le(vctx, 28, 9002) in
   let v2 = cpr_verify_ctx(vctx, idem, ictx) in
@@ -291,7 +280,7 @@ fn main(argc_dummy:int) -> int =
   let g3 = k_get_u32_le(outp, 8) in
   let m3 = k_get_u32_le(outp, 12) in
   let r3 = k_get_u32_le(outp, 16) in
-  let _f3 = cpr_fill_vctx(vctx, 2, r2, r2, 3003, 103, outp) in
+  let _f3 = cw_fill_vctx(vctx, 2, r2, r2, 3003, 103, outp) in
   let _d3a = k_put_u32_le(vctx, 24, 9003) in
   let _d3b = k_put_u32_le(vctx, 28, 9003) in
   let v3 = cpr_verify_ctx(vctx, idem, ictx) in
