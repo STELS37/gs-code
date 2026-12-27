@@ -2808,6 +2808,298 @@ effect(fs_rw, mmap, exit_group) fn dep_run_cli(argc: int) -> int =
     )
   );
 
+/// Checks whether argv[idx] equals '--workspace-stale-preflight'.
+effect(mmap) fn wsp_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 119 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 99 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 115 && (buf_byte(p, 13) & 255) == 116 && (buf_byte(p, 14) & 255) == 97 && (buf_byte(p, 15) & 255) == 108 && (buf_byte(p, 16) & 255) == 101 && (buf_byte(p, 17) & 255) == 45 && (buf_byte(p, 18) & 255) == 112 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 102 && (buf_byte(p, 22) & 255) == 108 && (buf_byte(p, 23) & 255) == 105 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--policy'.
+effect(mmap) fn wsp_is_policy_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 121 && (buf_byte(p, 8) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--state'.
+effect(mmap) fn wsp_is_state_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 116 && (buf_byte(p, 4) & 255) == 97 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--cursor'.
+effect(mmap) fn wsp_is_cursor_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 99 && (buf_byte(p, 3) & 255) == 117 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 115 && (buf_byte(p, 6) & 255) == 111 && (buf_byte(p, 7) & 255) == 114 && (buf_byte(p, 8) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--protected'.
+effect(mmap) fn wsp_is_prot_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 111 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 101 && (buf_byte(p, 7) & 255) == 99 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 101 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--retry'.
+effect(mmap) fn wsp_is_retry_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 114 && (buf_byte(p, 3) & 255) == 101 && (buf_byte(p, 4) & 255) == 116 && (buf_byte(p, 5) & 255) == 114 && (buf_byte(p, 6) & 255) == 121 && (buf_byte(p, 7) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--lock'.
+effect(mmap) fn wsp_is_lock_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 108 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 0
+  ) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--salvage-dir'.
+effect(mmap) fn wsp_is_salv_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : (
+    (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 118 && (buf_byte(p, 6) & 255) == 97 && (buf_byte(p, 7) & 255) == 103 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0
+  ) ? 1 : 0;
+
+/// Writes default policy.yaml path into dst.
+effect(mmap) fn wsp_def_policy(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
+  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
+  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
+  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
+  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) in
+  let zend = mcr_sb(dst, 34, 0) in
+  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+
+/// Writes default workspace-stale-gc.json path into dst.
+effect(mmap) fn wsp_def_state(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
+  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 103) in
+  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 46) + mcr_sb(dst, 46, 106) + mcr_sb(dst, 47, 115) in
+  let z12 = mcr_sb(dst, 48, 111) + mcr_sb(dst, 49, 110) in
+  let zend = mcr_sb(dst, 50, 0) in
+  50 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+
+/// Writes default workspace-stale-cursor.json path into dst.
+effect(mmap) fn wsp_def_cursor(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
+  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 99) in
+  let z11 = mcr_sb(dst, 44, 117) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 111) in
+  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 106) + mcr_sb(dst, 51, 115) in
+  let z13 = mcr_sb(dst, 52, 111) + mcr_sb(dst, 53, 110) in
+  let zend = mcr_sb(dst, 54, 0) in
+  54 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Writes default workspace-stale-protected.json path into dst.
+effect(mmap) fn wsp_def_prot(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
+  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 112) in
+  let z11 = mcr_sb(dst, 44, 114) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 116) + mcr_sb(dst, 47, 101) in
+  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 116) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 100) in
+  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 106) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 111) in
+  let z14 = mcr_sb(dst, 56, 110) in
+  let zend = mcr_sb(dst, 57, 0) in
+  57 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+
+/// Writes default workspace-stale-retry.json path into dst.
+effect(mmap) fn wsp_def_retry(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
+  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 114) in
+  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 114) + mcr_sb(dst, 47, 121) in
+  let z12 = mcr_sb(dst, 48, 46) + mcr_sb(dst, 49, 106) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 111) in
+  let z13 = mcr_sb(dst, 52, 110) in
+  let zend = mcr_sb(dst, 53, 0) in
+  53 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Writes default workspace-stale lock path into dst.
+effect(mmap) fn wsp_def_lock(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
+  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
+  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
+  let z7 = mcr_sb(dst, 28, 119) + mcr_sb(dst, 29, 111) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 107) in
+  let z8 = mcr_sb(dst, 32, 115) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 99) in
+  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 45) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 108) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 46) in
+  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 107) in
+  let zend = mcr_sb(dst, 48, 0) in
+  48 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zend) & 0);
+
+/// Writes default workspace-salvage directory path into dst.
+effect(mmap) fn wsp_def_salv(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 97) + mcr_sb(dst, 39, 108) in
+  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 101) in
+  let zend = mcr_sb(dst, 44, 0) in
+  44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+/// Checks regular non-symlink file via O_RDONLY|O_NOFOLLOW|O_CLOEXEC and returns size (>= min_sz) or -1.
+effect(fs_rw, mmap) fn wsp_stat_reg(path: int, sbuf: int, min_sz: int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  fd < 0 ? (0 - 1) : (
+    let fst = sys_fstat(fd, sbuf) in
+    let cl = sys_close(fd) in
+    fst != 0 ? ((0 - 1) + (cl & 0)) : (
+      let mode = buf_u64(sbuf, 24) & 61440 in
+      let fsz = buf_u64(sbuf, 48) in
+      (mode == 32768 && fsz >= min_sz) ? (fsz + (cl & 0)) : ((0 - 1) + (cl & 0))
+    )
+  );
+
+/// Pure decision helper: returns 1 iff all 7 workspace-stale preflight checks passed.
+fn wsp_all_ok(p: int, s: int, c: int, pr: int, r: int, lk: int, sv: int) -> int =
+  (p >= 1 && s >= 1 && c >= 1 && pr >= 1 && r >= 1 && lk == 1 && sv == 1) ? 1 : 0;
+
+/// Runs 6/6 pure-GS unit checks for wsp_all_ok.
+effect(fs_rw, exit_group) fn wsp_selftest() -> int =
+  let c1 = (wsp_all_ok(10, 10, 10, 10, 10, 1, 1) == 1) ? 1 : 0 in
+  let c2 = (wsp_all_ok(0, 10, 10, 10, 10, 1, 1) == 0) ? 1 : 0 in
+  let c3 = (wsp_all_ok(10, 0, 10, 10, 10, 1, 1) == 0) ? 1 : 0 in
+  let c4 = (wsp_all_ok(10, 10, 10, 10, 10, 0, 1) == 0) ? 1 : 0 in
+  let c5 = (wsp_all_ok(10, 10, 10, 10, 10, 1, 0) == 0) ? 1 : 0 in
+  let c6 = (wsp_all_ok(1, 1, 1, 1, 1, 1, 1) == 1) ? 1 : 0 in
+  let tot = c1 + c2 + c3 + c4 + c5 + c6 in
+  tot == 6 ? (
+    let w = sys_write(1, "WSP_SELFTEST=6/6\n", 17) in sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "WSP_SELFTEST=FAIL\n", 18) in sys_exit(1 + (w & 0))
+  );
+
+/// Parses --workspace-stale-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..80]=has_* [88..136]=idx_*.
+effect(fs_rw, mmap) fn wsp_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        wsp_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 96, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_cursor_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 104, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_prot_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 112, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_retry_flag(cur) == 1 ? ((buf_set_u64(st, 64, 1) + buf_set_u64(st, 120, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_lock_flag(cur) == 1 ? ((buf_set_u64(st, 72, 1) + buf_set_u64(st, 128, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_salv_flag(cur) == 1 ? ((buf_set_u64(st, 80, 1) + buf_set_u64(st, 136, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --workspace-stale-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn wsp_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) | buf_set_u64(st, 80, 0) in
+    let up = iterate(wsp_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? wsp_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let p2 = mem + 3072 in
+        let p3 = mem + 4096 in
+        let p4 = mem + 5120 in
+        let p5 = mem + 6144 in
+        let p6 = mem + 7168 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? wsp_def_policy(p0) : wc_argv_copy(buf_u64(st, 88), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? wsp_def_state(p1) : wc_argv_copy(buf_u64(st, 96), p1) in
+        let u2 = buf_u64(st, 48) == 0 ? wsp_def_cursor(p2) : wc_argv_copy(buf_u64(st, 104), p2) in
+        let u3 = buf_u64(st, 56) == 0 ? wsp_def_prot(p3) : wc_argv_copy(buf_u64(st, 112), p3) in
+        let u4 = buf_u64(st, 64) == 0 ? wsp_def_retry(p4) : wc_argv_copy(buf_u64(st, 120), p4) in
+        let u5 = buf_u64(st, 72) == 0 ? wsp_def_lock(p5) : wc_argv_copy(buf_u64(st, 128), p5) in
+        let u6 = buf_u64(st, 80) == 0 ? wsp_def_salv(p6) : wc_argv_copy(buf_u64(st, 136), p6) in
+        let dfd = sys_openat(0 - 100, p6 + (u6 & 0), 720896, 0) in
+        let sv_ok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
+        (buf_u64(st, 80) == 1 && sv_ok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_salvage_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+          let bp = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let bs = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
+          let bc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
+          let bpr = wsp_stat_reg(p3 + (u3 & 0), sbuf, 1) in
+          let br = wsp_stat_reg(p4 + (u4 & 0), sbuf, 1) in
+          let lk = wsp_stat_reg(p5 + (u5 & 0), sbuf, 0) >= 0 ? 1 : 0 in
+          let ok = wsp_all_ok(bp, bs, bc, bpr, br, lk, sv_ok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false policy_bytes=", 38) : sys_write(1, "status=fail executed=false policy_bytes=", 40) in
+          let w1 = dep_write_uint(bp >= 0 ? bp : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " state_bytes=", 13) + (w1 & 0) in
+          let w3 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, " cursor_bytes=", 14) + (w3 & 0) in
+          let w5 = dep_write_uint(bc >= 0 ? bc : 0, ftmp) + (w4 & 0) in
+          let w6 = sys_write(1, " protected_bytes=", 17) + (w5 & 0) in
+          let w7 = dep_write_uint(bpr >= 0 ? bpr : 0, ftmp) + (w6 & 0) in
+          let w8 = sys_write(1, " retry_bytes=", 13) + (w7 & 0) in
+          let w9 = dep_write_uint(br >= 0 ? br : 0, ftmp) + (w8 & 0) in
+          let w10 = sys_write(1, " lock_ok=", 9) + (w9 & 0) in
+          let w11 = dep_write_uint(lk, ftmp) + (w10 & 0) in
+          let w12 = sys_write(1, " salvage_dir_ok=", 16) + (w11 & 0) in
+          let w13 = dep_write_uint(sv_ok, ftmp) + (w12 & 0) in
+          let w14 = sys_write(1, "\n", 1) + (w13 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w14 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -2826,4 +3118,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (mtg_is_mode_flag(1) == 1) ? mtg_run_cli(argc) :
   (smg_is_mode_flag(1) == 1) ? smg_run_cli(argc) :
   (dep_is_mode_flag(1) == 1) ? dep_run_cli(argc) :
+  (wsp_is_mode_flag(1) == 1) ? wsp_run_cli(argc) :
   emit_invalid();
