@@ -4649,6 +4649,216 @@ effect(openat, read, getdents64, close, write, mmap) fn wbp_run(st:int, argc:int
   let fl = w24_rob_ob_flush(o17) in
   0 + (_is + ((_wf + _rd + cl + w0 + w1 + fl) & 0));
 
+
+// ============================================================
+// --myvpn-staging-audit: read-only pure-GS zero-libc audit for
+// server-storage-gc-myvpn-pending-staging.service
+// (myvpn-pending-staging-gc.py). Uses its own 64 KiB mmap page.
+// Counts regular files in staging-dir and dirs in batches-dir.
+// ============================================================
+
+/// Match exact "\0"-terminated "--myvpn-staging-audit".
+fn msa_is_mode_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 121 &&
+  ub(p, 4) == 118 && ub(p, 5) == 112 && ub(p, 6) == 110 && ub(p, 7) == 45 &&
+  ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 97 && ub(p, 11) == 103 &&
+  ub(p, 12) == 105 && ub(p, 13) == 110 && ub(p, 14) == 103 && ub(p, 15) == 45 &&
+  ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 &&
+  ub(p, 20) == 116 && ub(p, 21) == 0 ? 1 : 0;
+
+/// Match exact "\0"-terminated "--staging-dir".
+fn msa_is_staging_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116 &&
+  ub(p, 4) == 97 && ub(p, 5) == 103 && ub(p, 6) == 105 && ub(p, 7) == 110 &&
+  ub(p, 8) == 103 && ub(p, 9) == 45 && ub(p, 10) == 100 && ub(p, 11) == 105 &&
+  ub(p, 12) == 114 && ub(p, 13) == 0 ? 1 : 0;
+
+/// Match exact "\0"-terminated "--batches-dir".
+fn msa_is_batches_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 97 &&
+  ub(p, 4) == 116 && ub(p, 5) == 99 && ub(p, 6) == 104 && ub(p, 7) == 101 &&
+  ub(p, 8) == 115 && ub(p, 9) == 45 && ub(p, 10) == 100 && ub(p, 11) == 105 &&
+  ub(p, 12) == 114 && ub(p, 13) == 0 ? 1 : 0;
+
+/// Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
+effect(mmap) fn msa_put_default_staging(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 114) in
+  let _7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 118) in
+  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 114) + buf_set_byte(dst, 34, 121) + buf_set_byte(dst, 35, 47) in
+  let _9 = buf_set_byte(dst, 36, 115) + buf_set_byte(dst, 37, 116) + buf_set_byte(dst, 38, 97) + buf_set_byte(dst, 39, 103) in
+  let _a = buf_set_byte(dst, 40, 105) + buf_set_byte(dst, 41, 110) + buf_set_byte(dst, 42, 103) + buf_set_byte(dst, 43, 0) in
+  43 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+
+/// Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
+effect(mmap) fn msa_put_default_batches(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 111) in
+  let _1 = buf_set_byte(dst, 4, 116) + buf_set_byte(dst, 5, 47) + buf_set_byte(dst, 6, 46) + buf_set_byte(dst, 7, 115) in
+  let _2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 101) in
+  let _3 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 45) + buf_set_byte(dst, 14, 115) + buf_set_byte(dst, 15, 116) in
+  let _4 = buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 114) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 103) in
+  let _5 = buf_set_byte(dst, 20, 101) + buf_set_byte(dst, 21, 45) + buf_set_byte(dst, 22, 103) + buf_set_byte(dst, 23, 99) in
+  let _6 = buf_set_byte(dst, 24, 45) + buf_set_byte(dst, 25, 114) + buf_set_byte(dst, 26, 101) + buf_set_byte(dst, 27, 99) in
+  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 118) + buf_set_byte(dst, 30, 101) + buf_set_byte(dst, 31, 114) in
+  let _8 = buf_set_byte(dst, 32, 121) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 98) + buf_set_byte(dst, 35, 97) in
+  let _9 = buf_set_byte(dst, 36, 116) + buf_set_byte(dst, 37, 99) + buf_set_byte(dst, 38, 104) + buf_set_byte(dst, 39, 101) in
+  let _a = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 0) in
+  41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+
+// Own 64 KiB mmap layout (never overlaps st regions):
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run,
+//   40: count, 48: fd, 56: nread, 64: want_ifmt, 72: cur_dir_off, 80: cur_dir_len,
+//   88: st_len, 96: ba_len
+//   staging_path = base + 1024  (1024 B)
+//   batches_path = base + 2048  (1024 B)
+//   child_path   = base + 3072  (2048 B)
+//   lbuf         = base + 5120  (256 B)
+//   sc           = base + 5376  (256 B)
+//   dbuf         = base + 8192  (32768 B)
+effect(mmap) fn msa_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  msa_is_staging_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 5376) in
+    let _wl = buf_set_u64(base, 88, dlen) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _wl + _w) & 0)
+  ) :
+  msa_is_batches_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 2048, dp, dlen, base + 5376) in
+    let _wl = buf_set_u64(base, 96, dlen) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _wl + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(lstat, mmap) fn msa_check_unknown(base:int, np:int, nl:int, want_ifmt:int) -> int =
+  let dptr = base + buf_u64(base, 72) in
+  let dlen = buf_u64(base, 80) in
+  let _cd = sogc_copy_cstr(base + 3072, dptr, dlen, base + 5376) in
+  let need_slash = (dlen > 0 && ub(base + 3072, dlen - 1) != 47) ? 1 : 0 in
+  let _ws = need_slash == 1 ? buf_set_byte(base + 3072, dlen, 47) : 0 in
+  let pos = dlen + need_slash in
+  let _cn = sogc_copy_cstr(base + 3072 + pos, np, nl, base + 5376) in
+  let _ls = sys_lstat(base + 3072, base + 5120) in
+  let mode = ub(base + 5120, 24) + (ub(base + 5120, 25) * 256) in
+  (_ls == 0 && (mode & 61440) == want_ifmt) ? (1 + ((_cd + _ws + _cn) & 0)) : (0 + ((_cd + _ws + _cn) & 0));
+
+effect(lstat, mmap) fn msa_dirent_step(off:int, i:int, base:int) -> int =
+  let nread = buf_u64(base, 56) in
+  off >= nread ? nread :
+  let dbuf = base + 8192 in
+  let reclen = ub(dbuf, off + 16) + (ub(dbuf, off + 17) * 256) in
+  reclen <= 0 ? nread :
+  let dtype = ub(dbuf, off + 18) in
+  let np = dbuf + off + 19 in
+  let nl = bslice_cstr_len(np, 256) in
+  let want_ifmt = buf_u64(base, 64) in
+  let want_dt = want_ifmt == 32768 ? 8 : 4 in
+  let ok = (nl > 0 && gba_is_dot(np, nl) == 0) ?
+           (dtype == want_dt ? 1 : (dtype == 0 ? msa_check_unknown(base, np, nl, want_ifmt) : 0)) : 0 in
+  let _u = ok == 1 ? buf_set_u64(base, 40, buf_u64(base, 40) + 1) : 0 in
+  off + reclen + (_u & 0);
+
+effect(getdents64, lstat, mmap) fn msa_read_dir_step(done:int, i:int, base:int) -> int =
+  done != 0 ? done :
+  let fd = buf_u64(base, 48) in
+  let dbuf = base + 8192 in
+  let nread = sys_getdents64(fd, dbuf, 32768) in
+  nread <= 0 ? 1 :
+  let _w = buf_set_u64(base, 56, nread) in
+  let _l = iterate(msa_dirent_step, 1024, 0, base) in
+  0 + ((_w + _l) & 0);
+
+effect(openat, getdents64, lstat, close, mmap) fn msa_count_dir(base:int, dir_off:int, dir_len:int, want_ifmt:int) -> int =
+  let fd = sys_openat(0 - 100, base + dir_off, 589824, 0) in
+  fd < 0 ? (0 - 1) :
+  let _w0 = buf_set_u64(base, 40, 0) + buf_set_u64(base, 48, fd) + buf_set_u64(base, 56, 0) in
+  let _w1 = buf_set_u64(base, 64, want_ifmt) + buf_set_u64(base, 72, dir_off) + buf_set_u64(base, 80, dir_len) in
+  let _rd = iterate(msa_read_dir_step, 512, 0, base) in
+  let _cl = sys_close(fd) in
+  buf_u64(base, 40) + ((_w0 + _w1 + _rd + _cl) & 0);
+
+effect(write, mmap) fn msa_selftest(base:int) -> int =
+  let b1 = base + 5376 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 121) +
+           buf_set_byte(b1, 4, 118) + buf_set_byte(b1, 5, 112) + buf_set_byte(b1, 6, 110) + buf_set_byte(b1, 7, 45) +
+           buf_set_byte(b1, 8, 115) + buf_set_byte(b1, 9, 116) + buf_set_byte(b1, 10, 97) + buf_set_byte(b1, 11, 103) +
+           buf_set_byte(b1, 12, 105) + buf_set_byte(b1, 13, 110) + buf_set_byte(b1, 14, 103) + buf_set_byte(b1, 15, 45) +
+           buf_set_byte(b1, 16, 97) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 100) + buf_set_byte(b1, 19, 105) +
+           buf_set_byte(b1, 20, 116) + buf_set_byte(b1, 21, 0) in
+  let t1 = msa_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
+           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 103) + buf_set_byte(b1, 6, 105) + buf_set_byte(b1, 7, 110) +
+           buf_set_byte(b1, 8, 103) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 100) + buf_set_byte(b1, 11, 105) +
+           buf_set_byte(b1, 12, 114) + buf_set_byte(b1, 13, 0) in
+  let t2 = msa_is_staging_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 97) +
+           buf_set_byte(b1, 4, 116) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 104) + buf_set_byte(b1, 7, 101) +
+           buf_set_byte(b1, 8, 115) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 100) + buf_set_byte(b1, 11, 105) +
+           buf_set_byte(b1, 12, 114) + buf_set_byte(b1, 13, 0) in
+  let t3 = msa_is_batches_arg(b1) in
+  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 0) in
+  let t4 = msa_is_batches_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "MYVPN_STAGING_AUDIT_SELFTEST=PASS 4/4\n", 38) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "MYVPN_STAGING_AUDIT_SELFTEST=FAIL\n", 34) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, getdents64, lstat, close, write, mmap) fn msa_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(65536) in
+  base < 0 ? 64 :
+  let sl0 = msa_put_default_staging(base + 1024) in
+  let bl0 = msa_put_default_batches(base + 2048) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) + buf_set_u64(base, 88, sl0) + buf_set_u64(base, 96, bl0) in
+  let _pa = argc > 2 ? iterate(msa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (msa_selftest(base) + _is) :
+  let s_cnt = msa_count_dir(base, 1024, buf_u64(base, 88), 32768) in
+  s_cnt < 0 ? (64 + _is) :
+  let b_cnt = msa_count_dir(base, 2048, buf_u64(base, 96), 16384) in
+  b_cnt < 0 ? (64 + _is) :
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 77, 89, 86, 80) in
+  let o1 = w24_rob_ob_put4(o0, 78, 95, 83, 84) in
+  let o2 = w24_rob_ob_put4(o1, 65, 71, 73, 78) in
+  let o3 = w24_rob_ob_put4(o2, 71, 95, 65, 85) in
+  let o4 = w24_rob_ob_put4(o3, 68, 73, 84, 32) in
+  let o5 = w24_rob_ob_put4(o4, 115, 116, 97, 103) in
+  let o6 = w24_rob_ob_put4(o5, 105, 110, 103, 95) in
+  let o7 = w24_rob_ob_put4(o6, 102, 105, 108, 101) in
+  let o8 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o7, 115), 61), s_cnt) in
+  let o9 = w24_rob_ob_put4(o8, 32, 98, 97, 116) in
+  let oa = w24_rob_ob_put4(o9, 99, 104, 101, 115) in
+  let ob = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(oa, 61), b_cnt), 10) in
+  let fl = w24_rob_ob_flush(ob) in
+  0 + (_is + (fl & 0));
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -4693,6 +4903,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   wbp_is_mode_arg(a1) == 1 ? (
     let rc = wbp_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  msa_is_mode_arg(a1) == 1 ? (
+    let rc = msa_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
