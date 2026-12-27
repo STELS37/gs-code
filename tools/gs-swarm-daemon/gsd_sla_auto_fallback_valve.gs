@@ -73,8 +73,7 @@ effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:
 // SLA thresholds: p95 <= 25000 ns, p99 <= 50000 ns, qd < 48, rej <= 5, fd_hygiene == 1
 /// Evaluates current SLA metrics against latency and error thresholds.
 effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
-  let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
-             (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
+  let mok = ((buf_u64(b, off) & 4294967295) == 827609927) ? 1 : 0 in
   let ver = gv_rd_u16_be(b, off + 4) in
   let flags = gv_rd_u16_be(b, off + 6) in
   let rej = gsd_c_get_u32_be(b, off + 16) in
@@ -110,8 +109,7 @@ effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:
 /// Validates the magic marker of the SLA event ring buffer.
 effect(mmap) fn gv_verify_ring_magic(b:int, slot:int) -> int =
   let off = 512 + (slot & 7) * 32 in
-  let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
-             (buf_byte(b, off + 2) & 255) == 82 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
+  let mok = ((buf_u64(b, off) & 4294967295) == 827478855) ? 1 : 0 in
   let ver = gv_rd_u16_be(b, off + 4) in
   let et = gv_rd_u16_be(b, off + 6) in
   (mok == 1 && ver == 1 && (et == 1 || et == 2)) ? 1 : 0;
@@ -302,8 +300,7 @@ effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:
 /// Verifies binary ABI expectations for daemon hook integration.
 effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
   let t0 = gv_encode_gst1(b, 0, 999, 3, 0, 0, 3000, 3400, 6800) in
-  let gst_ok = ((buf_byte(b, t0) & 255) == 71 && (buf_byte(b, t0 + 1) & 255) == 83 &&
-                (buf_byte(b, t0 + 2) & 255) == 84 && (buf_byte(b, t0 + 3) & 255) == 49 &&
+  let gst_ok = (((buf_u64(b, t0) & 4294967295) == 827609927) &&
                 gv_rd_u16_be(b, t0 + 4) == 1) ? 1 : 0 in
   let e_ok = gv_daemon_hook_admit(b, 0, 0, 48, 60) in
   let e_eagain = gv_daemon_hook_admit(b, 48, 0, 48, 60) in
