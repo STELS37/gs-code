@@ -3423,7 +3423,7 @@ effect(mmap) fn ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
 /// Execve auxiliary tool vector with isolated environment.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_vec(mem:int, path:int, av:int) -> int =
   let _r = sys_execve(path, av, 0) in
-  let _w = sys_write(2, "ERR: execve failed: ", 20) + sys_write(2, path, gm_cstr_len(path)) + gm_e_nl() in
+  let _w = sys_write(2, "ERR: execve failed: ", 20) + sys_write(2, path, gm_cstr_len(path)) + sys_write(2, " (run from repo root)\n", 22) in
   sys_exit(127 + ((_r + _w) & 0));
 
 /// Execute pass-1 auxiliary CLI check command.
@@ -5276,7 +5276,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int
   let _o1 = gu_put_str_seed(ptmp, o0) in
   let seed_sz = gu_sha256_file(b, ptmp + (_o1 & 0)) in
   seed_sz < 0 ? (
-    let _w = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL reason=seed_missing\n", 43) in
+    let _w = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL reason=seed_missing (run from repo root)\n", 64) in
     sys_exit(1 + (_w & 0))
   ) : (
     let _cs = gu_copy(b, pfinal + 256, sctx + 240, 64) in
