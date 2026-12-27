@@ -588,19 +588,19 @@ fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   (err != 0 || i >= argc) ? i :
   let s = buf_u64(ctx, 0) in
   let skip = buf_u64(ctx, 280) in
-  skip != 0 ? (let u = bslice_put_u64_le_ret(ctx, 280, 0) in i + 1 + (u & 0)) :
+  skip != 0 ? (let u = buf_set_u64(ctx, 280, 0) in i + 1 + (u & 0)) :
   let a = cli_argv_ptr(i) in
-  w22_gs_autofix_283134_cstreq(a, s + O_f_json()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 200, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + O_f_check()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 208, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + O_f_repair()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 216, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + O_f_det()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 224, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + O_f_build()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 232, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_self()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 240, 1) in i + 1 + (u & 0)) :
-  w22_gs_autofix_283134_cstreq(a, s + O_f_cls()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 248, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_json()) == 1 ? (let u = buf_set_u64(ctx, 200, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_check()) == 1 ? (let u = buf_set_u64(ctx, 208, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_repair()) == 1 ? (let u = buf_set_u64(ctx, 216, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_det()) == 1 ? (let u = buf_set_u64(ctx, 224, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_build()) == 1 ? (let u = buf_set_u64(ctx, 232, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_self()) == 1 ? (let u = buf_set_u64(ctx, 240, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_cls()) == 1 ? (let u = buf_set_u64(ctx, 248, 1) in i + 1 + (u & 0)) :
   w22_gs_autofix_283134_cstreq(a, s + O_f_maxp()) == 1 ? (
     (i + 1 >= argc) ? (
       let e = emit_c(2, s + O_m_miss_mp()) in
-      let u = bslice_put_u64_le_ret(ctx, 272, 2) in
+      let u = buf_set_u64(ctx, 272, 2) in
       i + 1 + ((e + u) & 0)
     ) : (
       let _u1 = buf_set_u64(ctx, 256, cli_argv_ptr(i + 1)) in
@@ -610,18 +610,18 @@ fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   ) :
   (w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_h()) == 1 || w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_help()) == 1) ? (
     let e = emit_c(1, s + w22_gs_autofix_283134_O_usage()) in
-    let u = bslice_put_u64_le_ret(ctx, 272, 1) in
+    let u = buf_set_u64(ctx, 272, 1) in
     i + 1 + ((e + u) & 0)
   ) :
-  w22_gs_autofix_283134_cstreq(a, s + O_dash()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_dash()) == 1 ? (let u = buf_set_u64(ctx, 264, a) in i + 1 + (u & 0)) :
   c_b(a, 0) == 45 ? (
     let e1 = emit_c(2, s + O_m_unk()) in
     let e2 = emit_c(2, a) in
     let e3 = emit_c(2, s + w22_gs_autofix_283134_O_nl()) in
-    let u = bslice_put_u64_le_ret(ctx, 272, 2) in
+    let u = buf_set_u64(ctx, 272, 2) in
     i + 1 + ((e1 + e2 + e3 + u) & 0)
   ) :
-  (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0));
+  (let u = buf_set_u64(ctx, 264, a) in i + 1 + (u & 0));
 
 // Helper to append base + rel into dst
 /// Apply autofix transformation for gs autofix 283134 join path.
@@ -643,15 +643,15 @@ fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
   let acore = buf_u64(ctx, 64) in
   let det = buf_u64(ctx, 224) in
   let mp = buf_u64(ctx, 256) in
-  let u0 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + O_f_afix()) in
+  let u0 = buf_set_u64(av, 0, acore) + buf_set_u64(av, 8, s + O_f_afix()) in
   let idx1 = 2 + (u0 & 0) in
-  let idx2 = det == 1 ? (let u = bslice_put_u64_le_ret(av, idx1 * 8, s + O_f_det()) in idx1 + 1 + (u & 0)) : idx1 in
+  let idx2 = det == 1 ? (let u = buf_set_u64(av, idx1 * 8, s + O_f_det()) in idx1 + 1 + (u & 0)) : idx1 in
   let idx3 = mp != 0 ? (
-    let u = bslice_put_u64_le_ret(av, idx2 * 8, s + O_f_maxp()) + bslice_put_u64_le_ret(av, (idx2 + 1) * 8, mp) in
+    let u = buf_set_u64(av, idx2 * 8, s + O_f_maxp()) + buf_set_u64(av, (idx2 + 1) * 8, mp) in
     idx2 + 2 + (u & 0)
   ) : idx2 in
-  let idx4 = add_json == 1 ? (let u = bslice_put_u64_le_ret(av, idx3 * 8, s + O_f_json()) in idx3 + 1 + (u & 0)) : idx3 in
-  let uf = bslice_put_u64_le_ret(av, idx4 * 8, in_file) + bslice_put_u64_le_ret(av, (idx4 + 1) * 8, 0) in
+  let idx4 = add_json == 1 ? (let u = buf_set_u64(av, idx3 * 8, s + O_f_json()) in idx3 + 1 + (u & 0)) : idx3 in
+  let uf = buf_set_u64(av, idx4 * 8, in_file) + buf_set_u64(av, (idx4 + 1) * 8, 0) in
   idx4 + (uf & 0);
 
 // Pack bytes into u64 len + i32le per byte
@@ -683,17 +683,17 @@ fn afx_run_build(ctx:int) -> int =
   let sh = s + O_sh() in
   let comp = buf_u64(ctx, 88) in
   let u1 =
-    bslice_put_u64_le_ret(av, 0, comp) +
-    bslice_put_u64_le_ret(av, 8, buf_u64(ctx, 48)) +
-    bslice_put_u64_le_ret(av, 16, buf_u64(ctx, 56)) +
-    bslice_put_u64_le_ret(av, 24, s + w22_gs_autofix_283134_O_f_reg()) +
-    bslice_put_u64_le_ret(av, 32, s + O_one()) +
-    bslice_put_u64_le_ret(av, 40, s + w22_gs_autofix_283134_O_f_scl()) +
-    bslice_put_u64_le_ret(av, 48, s + O_zero()) +
-    bslice_put_u64_le_ret(av, 56, 0) in
+    buf_set_u64(av, 0, comp) +
+    buf_set_u64(av, 8, buf_u64(ctx, 48)) +
+    buf_set_u64(av, 16, buf_u64(ctx, 56)) +
+    buf_set_u64(av, 24, s + w22_gs_autofix_283134_O_f_reg()) +
+    buf_set_u64(av, 32, s + O_one()) +
+    buf_set_u64(av, 40, s + w22_gs_autofix_283134_O_f_scl()) +
+    buf_set_u64(av, 48, s + O_zero()) +
+    buf_set_u64(av, 56, 0) in
   let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, buf_u64(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u2 = buf_set_u64(av, 0, sh) + buf_set_u64(av, 8, buf_u64(ctx, 80)) + buf_set_u64(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
 
 /// Run verification check for autofix run selftest.
@@ -710,10 +710,10 @@ fn w34_autofix_run_selftest(ctx:int) -> int =
   file_exists(wcore) == 0 ? (
     let e = emit_c(2, s + O_m_miss()) + emit_c(2, wcore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
-  let u1 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + w22_gs_autofix_283134_O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u1 = buf_set_u64(av, 0, acore) + buf_set_u64(av, 8, s + w22_gs_autofix_283134_O_f_self()) + buf_set_u64(av, 16, 0) in
   let rc1 = spawn_io(acore + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = bslice_put_u64_le_ret(av, 0, wcore) + bslice_put_u64_le_ret(av, 8, s + w22_gs_autofix_283134_O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u2 = buf_set_u64(av, 0, wcore) + buf_set_u64(av, 8, s + w22_gs_autofix_283134_O_f_self()) + buf_set_u64(av, 16, 0) in
   spawn_io(wcore + (u2 & 0), av, ev, stp, 0, 0);
 
 /// Helper function run_classify handling run classify.
@@ -735,7 +735,7 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let _u1 = buf_set_u64(buf_k, 0, k_len) in
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
   let wk = w24_fio_write_file(p_kin + ((buf_k + pk) & 0), buf_k, 8 + k_len * 4) in
-  let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
+  let u = buf_set_u64(av, 0, kelf + (wk & 0)) + buf_set_u64(av, 8, 0) in
   let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + w22_gs_autofix_283134_O_devnull()) in
   let nb = rc == 0 ? w24_fio_read_file(p_kout, sc + 128, 16) : 0 in
   let sig = nb >= 8 ? buf_u64(sc + 128, 0) : 0 in
@@ -765,10 +765,10 @@ fn run_repair(ctx:int) -> int =
   let ba = build_auth_av(av, ctx, 0, p_in) in
   let auth_rc = spawn_io(acore + (ba & 0), av, ev, stp, 0, p_norm) in
   json_m == 1 ? (
-    let u = bslice_put_u64_le_ret(av, 0, wcore + (auth_rc & 0)) + bslice_put_u64_le_ret(av, 8, s + O_f_json()) + bslice_put_u64_le_ret(av, 16, p_norm) + bslice_put_u64_le_ret(av, 24, 0) in
+    let u = buf_set_u64(av, 0, wcore + (auth_rc & 0)) + buf_set_u64(av, 8, s + O_f_json()) + buf_set_u64(av, 16, p_norm) + buf_set_u64(av, 24, 0) in
     spawn_io(wcore + (u & 0), av, ev, stp, 0, 0)
   ) :
-  let u = bslice_put_u64_le_ret(av, 0, wcore + (auth_rc & 0)) + bslice_put_u64_le_ret(av, 8, s + O_f_emit()) + bslice_put_u64_le_ret(av, 16, p_norm) + bslice_put_u64_le_ret(av, 24, 0) in
+  let u = buf_set_u64(av, 0, wcore + (auth_rc & 0)) + buf_set_u64(av, 8, s + O_f_emit()) + buf_set_u64(av, 16, p_norm) + buf_set_u64(av, 24, 0) in
   let wp_rc = spawn_io(wcore + (u & 0), av, ev, stp, 0, p_wp) in
   wp_rc == 0 ? (
     let e = emit_file(p_wp, buf_in, 1048576) in
@@ -848,14 +848,14 @@ fn w22_gs_autofix_283134_setup_ctx(arena:int) -> int =
   let s = arena + 512 in
   let u0 = w22_gs_autofix_283134_init_strs(s) in
   let u1 =
-    bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, arena + 3072) + bslice_put_u64_le_ret(ctx, 16, arena + 4096) +
-    bslice_put_u64_le_ret(ctx, 24, arena + 4128) + bslice_put_u64_le_ret(ctx, 32, arena + 4384) + bslice_put_u64_le_ret(ctx, 40, arena + 6496) +
-    bslice_put_u64_le_ret(ctx, 48, arena + 7520) + bslice_put_u64_le_ret(ctx, 56, arena + 8544) + bslice_put_u64_le_ret(ctx, 64, arena + 9568) +
-    bslice_put_u64_le_ret(ctx, 72, arena + 10592) + bslice_put_u64_le_ret(ctx, 80, arena + 11616) + bslice_put_u64_le_ret(ctx, 88, arena + 12640) in
+    buf_set_u64(ctx, 0, s) + buf_set_u64(ctx, 8, arena + 3072) + buf_set_u64(ctx, 16, arena + 4096) +
+    buf_set_u64(ctx, 24, arena + 4128) + buf_set_u64(ctx, 32, arena + 4384) + buf_set_u64(ctx, 40, arena + 6496) +
+    buf_set_u64(ctx, 48, arena + 7520) + buf_set_u64(ctx, 56, arena + 8544) + buf_set_u64(ctx, 64, arena + 9568) +
+    buf_set_u64(ctx, 72, arena + 10592) + buf_set_u64(ctx, 80, arena + 11616) + buf_set_u64(ctx, 88, arena + 12640) in
   let u2 =
-    bslice_put_u64_le_ret(ctx, 96, arena + 13664) + bslice_put_u64_le_ret(ctx, 104, arena + 13920) + bslice_put_u64_le_ret(ctx, 112, arena + 14176) +
-    bslice_put_u64_le_ret(ctx, 120, arena + 14432) + bslice_put_u64_le_ret(ctx, 128, arena + 14688) + bslice_put_u64_le_ret(ctx, 136, arena + 14944) +
-    bslice_put_u64_le_ret(ctx, 144, arena + 16384) + bslice_put_u64_le_ret(ctx, 152, arena + 1064960) + bslice_put_u64_le_ret(ctx, 160, arena + 2113536) in
+    buf_set_u64(ctx, 96, arena + 13664) + buf_set_u64(ctx, 104, arena + 13920) + buf_set_u64(ctx, 112, arena + 14176) +
+    buf_set_u64(ctx, 120, arena + 14432) + buf_set_u64(ctx, 128, arena + 14688) + buf_set_u64(ctx, 136, arena + 14944) +
+    buf_set_u64(ctx, 144, arena + 16384) + buf_set_u64(ctx, 152, arena + 1064960) + buf_set_u64(ctx, 160, arena + 2113536) in
   ctx + ((u0 + u1 + u2) & 0);
 
 /// Write or encode gs autofix 283134 setup paths.
