@@ -14,27 +14,6 @@ fn w30_compute_po_6_u32(x:int) -> int = x & 4294967295;
 
 fn cpm_key() -> int = 2790339411; // Worker cluster HMAC-style keyed FNV seed
 
-effect(mmap, write)
-fn cpm_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-effect(mmap, read)
-fn cpm_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cw_read_exact_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 fn cpm_fnv_keyed(ptr:int, off:int, len:int, key:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
@@ -151,8 +130,8 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let _q2 = k_put_u32_le(req, 8, lease_exp) in
   let _q3 = k_put_u32_le(req, 12, now_ms) in
   let _q4 = k_put_u32_le(req, 16, prev_root) in
-  let wn = acc >= 0 ? cpm_write_all(cli, req, 20, ioctx) : 0 in
-  let rn = wn == 20 ? cpm_read_exact(acc, rcv, 20, ioctx) : 0 in
+  let wn = acc >= 0 ? cw_write_all(cli, req, 20, ioctx) : 0 in
+  let rn = wn == 20 ? cw_read_exact(acc, rcv, 20, ioctx) : 0 in
   let wid = cpm_pick_worker(loads) in
   let expired = k_get_u32_le(rcv, 12) > k_get_u32_le(rcv, 8) ? 1 : 0 in
   let status = rn != 20 ? 500 : expired == 1 ? 403 : 0 in
@@ -163,8 +142,8 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let _r1 = k_put_u32_le(rsp, 4, wid) in
   let _r2 = k_put_u32_le(rsp, 8, mac) in
   let _r3 = k_put_u32_le(rsp, 12, nroot) in
-  let rw = acc >= 0 ? cpm_write_all(acc, rsp, 16, ioctx) : 0 in
-  let rr = rw == 16 ? cpm_read_exact(cli, rsp_c, 16, ioctx) : 0 in
+  let rw = acc >= 0 ? cw_write_all(acc, rsp, 16, ioctx) : 0 in
+  let rr = rw == 16 ? cw_read_exact(cli, rsp_c, 16, ioctx) : 0 in
   let _c1 = acc >= 0 ? sys_close(acc) : 0 in
   let _c2 = cli >= 0 ? sys_close(cli) : 0 in
   let _o0 = k_put_u32_le(mem + 8800, 0, rr == 16 ? k_get_u32_le(rsp_c, 0) : 999) in
@@ -185,11 +164,11 @@ fn cpm_wal_cold_roundtrip(mem:int, wal:int, wal_r:int, sz:int) -> int =
   let ioctx = mem + 8400 in
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 131649, 420) in
-  let wn = fdw >= 0 ? cpm_write_all(fdw, wal, sz, ioctx) : 0 in
+  let wn = fdw >= 0 ? cw_write_all(fdw, wal, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
   let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 131072, 0) : (0 - 1) in
-  let rn = fdr >= 0 ? cpm_read_exact(fdr, wal_r, sz, ioctx) : 0 in
+  let rn = fdr >= 0 ? cw_read_exact(fdr, wal_r, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;

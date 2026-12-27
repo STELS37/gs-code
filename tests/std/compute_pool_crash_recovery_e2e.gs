@@ -7,6 +7,7 @@
 //   - Fail-closed reject for stale/late dead-generation writes (409), forged MAC (401), CAS tamper (422)
 //   - Cold-restart WAL receipt chain replay (3/3) + mid-journal corruption fail-closed
 import "std/arena.gs"
+import "std/compute_pool_cpk1_wire.gs"
 
 
 
@@ -25,21 +26,10 @@ fn cpr_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease
 
 
 effect(mmap)
-fn cpr_idem_seen_step(acc:int, i:int, ctx:int) -> int =
-  acc != 0 ? acc :
-  let tbl = k_get_u64_le(ctx, 0) in
-  let lid = k_get_u32_le(ctx, 8) in
-  k_get_u32_le(tbl, i * 4) == lid ? 1 : 0;
-
-effect(mmap)
 fn cpr_idem_seen(tbl:int, lid:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, tbl) in
   let _1 = k_put_u32_le(ctx, 8, lid) in
-  iterate(cpr_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);
-
-effect(mmap)
-fn cpr_idem_mark(tbl:int, slot:int, lid:int) -> int =
-  k_put_u32_le(tbl, slot * 4, lid);
+  iterate(cw_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);
 
 effect(mmap)
 fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
@@ -58,27 +48,6 @@ fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   exp_p != cur_r ? 409 :
   exp_d != got_d ? 422 :
   cpr_sign_receipt(gen, exp_p, task_h, wid, got_d, lid) != got_m ? 401 : 0;
-
-effect(mmap)
-fn cpr_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, lid:int, outp:int, fctx:int) -> int =
-  let wid = k_get_u32_le(outp, 4) in
-  let gen = k_get_u32_le(outp, 8) in
-  let mac = k_get_u32_le(outp, 12) in
-  let nroot = cw_merkle_next(prev_r, mac) in
-  let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
-  let _1 = k_put_u32_le(wal, off + 4, seq) in
-  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
-  let _3 = k_put_u32_le(wal, off + 12, task_h) in
-  let _4 = k_put_u32_le(wal, off + 16, wid) in
-  let _5 = k_put_u32_le(wal, off + 20, delta_h) in
-  let _6 = k_put_u32_le(wal, off + 24, gen) in
-  let _7 = k_put_u32_le(wal, off + 28, mac) in
-  let _8 = k_put_u32_le(wal, off + 32, nroot) in
-  let _9 = k_put_u32_le(wal, off + 36, lid) in
-  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
-  let _10 = k_put_u32_le(wal, off + 40, crc) in
-  let _11 = k_put_u32_le(wal, off + 44, 0) in
-  off + 48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 effect(mmap)
 fn cpr_wal_replay_step(count:int, i:int, rctx:int) -> int =
@@ -176,16 +145,6 @@ fn cpr_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int,
   ex + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
 
 effect(mmap)
-fn cpr_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, prev_r:int) -> int =
-  let _0 = k_put_u32_le(cbuf, 0, cmd) in
-  let _1 = k_put_u32_le(cbuf, 4, task_h) in
-  let _2 = k_put_u32_le(cbuf, 8, delta_h) in
-  let _3 = k_put_u32_le(cbuf, 12, gen) in
-  let _4 = k_put_u32_le(cbuf, 16, lid) in
-  let _5 = k_put_u32_le(cbuf, 20, prev_r) in
-  (_0 + _1 + _2 + _3 + _4 + _5) & 0;
-
-effect(mmap)
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn cpr_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_crash_wal.log", 0) in
@@ -242,7 +201,7 @@ fn main(argc_dummy:int) -> int =
   let _ch1 = pid1 == 0 ? cpr_child_run(srv1, srv0, 1, 2, wbuf, ioctx, wctx) : 0 in
   pid1 < 0 ? 13 :
 
-  let _p1 = cpr_pack_req(cbuf, 0, 3001, 9001, 1, 101, 0) in
+  let _p1 = cw_pack_req(cbuf, 0, 3001, 9001, 1, 101, 0) in
   let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
@@ -250,16 +209,16 @@ fn main(argc_dummy:int) -> int =
   let _d1a = k_put_u32_le(vctx, 24, 9001) in
   let _d1b = k_put_u32_le(vctx, 28, 9001) in
   let v1 = cpr_verify_ctx(vctx, idem, ictx) in
-  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cpr_wal_append_out(wal, 0, 1, 0, 3001, 9001, 101, outp, fctx) : 0 in
-  let _im1 = wo1 == 48 ? cpr_idem_mark(idem, 0, 101) : 0 in
+  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cw_wal_append_out(wal, 0, 1, 0, 3001, 9001, 101, outp, fctx) : 0 in
+  let _im1 = wo1 == 48 ? cw_idem_mark(idem, 0, 101) : 0 in
 
-  let _p2c = cpr_pack_req(cbuf, 2, 3002, 9002, 1, 102, r1) in
+  let _p2c = cw_pack_req(cbuf, 2, 3002, 9002, 1, 102, r1) in
   let s2c = wo1 == 48 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 0 in
   let _kk = sys_kill(pid0, 9) in
   let wp0 = sys_wait4(pid0, st_ptr, 0, 0) in
   let sig0 = k_get_u32_le(st_ptr, 0) & 127 in
 
-  let _p2r = cpr_pack_req(cbuf, 0, 3002, 9002, 2, 102, r1) in
+  let _p2r = cw_pack_req(cbuf, 0, 3002, 9002, 2, 102, r1) in
   let s2r = (s2c == 999 && wp0 == pid0 && sig0 == 9) ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w2 = k_get_u32_le(outp, 4) in
   let g2 = k_get_u32_le(outp, 8) in
@@ -269,12 +228,12 @@ fn main(argc_dummy:int) -> int =
   let _d2a = k_put_u32_le(vctx, 24, 9002) in
   let _d2b = k_put_u32_le(vctx, 28, 9002) in
   let v2 = cpr_verify_ctx(vctx, idem, ictx) in
-  let wo2 = (s2r == 0 && v2 == 0 && w2 == 1 && g2 == 2) ? cpr_wal_append_out(wal, wo1, 2, r1, 3002, 9002, 102, outp, fctx) : 0 in
-  let _im2 = wo2 == 96 ? cpr_idem_mark(idem, 1, 102) : 0 in
+  let wo2 = (s2r == 0 && v2 == 0 && w2 == 1 && g2 == 2) ? cw_wal_append_out(wal, wo1, 2, r1, 3002, 9002, 102, outp, fctx) : 0 in
+  let _im2 = wo2 == 96 ? cw_idem_mark(idem, 1, 102) : 0 in
 
   let neg_dup = cpr_verify_ctx(vctx, idem, ictx) == 409 ? 1 : 0 in
 
-  let _p3 = cpr_pack_req(cbuf, 0, 3003, 9003, 2, 103, r2) in
+  let _p3 = cw_pack_req(cbuf, 0, 3003, 9003, 2, 103, r2) in
   let s3 = wo2 == 96 ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w3 = k_get_u32_le(outp, 4) in
   let g3 = k_get_u32_le(outp, 8) in
@@ -284,8 +243,8 @@ fn main(argc_dummy:int) -> int =
   let _d3a = k_put_u32_le(vctx, 24, 9003) in
   let _d3b = k_put_u32_le(vctx, 28, 9003) in
   let v3 = cpr_verify_ctx(vctx, idem, ictx) in
-  let wo3 = (s3 == 0 && v3 == 0 && w3 == 1 && g3 == 2) ? cpr_wal_append_out(wal, wo2, 3, r2, 3003, 9003, 103, outp, fctx) : 0 in
-  let _im3 = wo3 == 144 ? cpr_idem_mark(idem, 2, 103) : 0 in
+  let wo3 = (s3 == 0 && v3 == 0 && w3 == 1 && g3 == 2) ? cw_wal_append_out(wal, wo2, 3, r2, 3003, 9003, 103, outp, fctx) : 0 in
+  let _im3 = wo3 == 144 ? cw_idem_mark(idem, 2, 103) : 0 in
 
   let wp1 = sys_wait4(pid1, st_ptr, 0, 0) in
   let st1 = k_get_u32_le(st_ptr, 0) in

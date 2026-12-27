@@ -13,27 +13,6 @@ fn w30_compute_wo_7_u32(x:int) -> int = x & 4294967295;
 fn cwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32
 fn cwd_magic_hi() -> int = 825241648;  // "0001" LE u32
 
-effect(mmap, write)
-fn cwd_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-effect(mmap, read)
-fn cwd_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cw_read_exact_step, 16, 0, ctx) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 fn cwd_fnv(ptr:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
@@ -140,8 +119,8 @@ fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) ->
   let rcv = mem + 8528 in
   let rsp = mem + 8608 in
   let rsp_c = mem + 8672 in
-  let wn = acc >= 0 ? cwd_write_all(cli, req_buf, 36, ioctx) : 0 in
-  let rn = wn == 36 ? cwd_read_exact(acc, rcv, 36, ioctx) : 0 in
+  let wn = acc >= 0 ? cw_write_all(cli, req_buf, 36, ioctx) : 0 in
+  let rn = wn == 36 ? cw_read_exact(acc, rcv, 36, ioctx) : 0 in
   let mlo = k_get_u32_le(rcv, 0) in
   let mhi = k_get_u32_le(rcv, 4) in
   let lane = k_get_u32_le(rcv, 8) in
@@ -166,8 +145,8 @@ fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) ->
   let _r1 = k_put_u32_le(rsp, 4, cwd_magic_hi()) in
   let _r2 = k_put_u32_le(rsp, 8, status) in
   let _r3 = k_put_u32_le(rsp, 12, val) in
-  let rw = acc >= 0 ? cwd_write_all(acc, rsp, 16, ioctx) : 0 in
-  let rr = rw == 16 ? cwd_read_exact(cli, rsp_c, 16, ioctx) : 0 in
+  let rw = acc >= 0 ? cw_write_all(acc, rsp, 16, ioctx) : 0 in
+  let rr = rw == 16 ? cw_read_exact(cli, rsp_c, 16, ioctx) : 0 in
   let _c1 = acc >= 0 ? sys_close(acc) : 0 in
   let _c2 = cli >= 0 ? sys_close(cli) : 0 in
   let _o0 = k_put_u32_le(mem + 8800, 0, rr == 16 ? k_get_u32_le(rsp_c, 8) : 999) in
@@ -180,11 +159,11 @@ fn cwd_wal_cold_restart(mem:int, wal_buf:int, wal_reopen:int, wal_sz:int) -> int
   let fctx = mem + 8464 in
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_daemon_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_daemon_wal.log", 131649, 420) in
-  let wn = fdw >= 0 ? cwd_write_all(fdw, wal_buf, wal_sz, ioctx) : 0 in
+  let wn = fdw >= 0 ? cw_write_all(fdw, wal_buf, wal_sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
   let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_daemon_wal.log", 131072, 0) : (0 - 1) in
-  let rn = fdr >= 0 ? cwd_read_exact(fdr, wal_reopen, wal_sz, ioctx) : 0 in
+  let rn = fdr >= 0 ? cw_read_exact(fdr, wal_reopen, wal_sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_daemon_wal.log", 0) in
   let eq = rn == wal_sz ? cwd_bytes_eq(wal_buf, wal_reopen, wal_sz, fctx) : 0 in

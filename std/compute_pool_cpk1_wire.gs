@@ -938,3 +938,71 @@ fn cw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int
   let _6 = k_put_u32_le(vctx, 32, lid) in
   let _7 = k_put_u32_le(vctx, 36, k_get_u32_le(outp, 12)) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+
+/// [cpk1 wire] Check whether a lease ID is already present in the idempotency table.
+effect(mmap)
+fn cw_idem_seen_step(acc:int, i:int, ctx:int) -> int =
+  acc != 0 ? acc :
+  let tbl = k_get_u64_le(ctx, 0) in
+  let lid = k_get_u32_le(ctx, 8) in
+  k_get_u32_le(tbl, i * 4) == lid ? 1 : 0;
+
+/// [cpk1 wire] Record a lease ID in the idempotency table slot.
+effect(mmap)
+fn cw_idem_mark(tbl:int, slot:int, lid:int) -> int =
+  k_put_u32_le(tbl, slot * 4, lid);
+
+/// [cpk1 wire] Append a 48-byte signed WAL frame with Merkle root and FNV-1a CRC.
+effect(mmap)
+fn cw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, lid:int, outp:int, fctx:int) -> int =
+  let wid = k_get_u32_le(outp, 4) in
+  let gen = k_get_u32_le(outp, 8) in
+  let mac = k_get_u32_le(outp, 12) in
+  let nroot = cw_merkle_next(prev_r, mac) in
+  let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
+  let _1 = k_put_u32_le(wal, off + 4, seq) in
+  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
+  let _3 = k_put_u32_le(wal, off + 12, task_h) in
+  let _4 = k_put_u32_le(wal, off + 16, wid) in
+  let _5 = k_put_u32_le(wal, off + 20, delta_h) in
+  let _6 = k_put_u32_le(wal, off + 24, gen) in
+  let _7 = k_put_u32_le(wal, off + 28, mac) in
+  let _8 = k_put_u32_le(wal, off + 32, nroot) in
+  let _9 = k_put_u32_le(wal, off + 36, lid) in
+  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
+  let _10 = k_put_u32_le(wal, off + 40, crc) in
+  let _11 = k_put_u32_le(wal, off + 44, 0) in
+  off + 48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
+
+/// [cpk1 wire] Pack a 24-byte compute-pool RPC request header.
+effect(mmap)
+fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, prev_r:int) -> int =
+  let _0 = k_put_u32_le(cbuf, 0, cmd) in
+  let _1 = k_put_u32_le(cbuf, 4, task_h) in
+  let _2 = k_put_u32_le(cbuf, 8, delta_h) in
+  let _3 = k_put_u32_le(cbuf, 12, gen) in
+  let _4 = k_put_u32_le(cbuf, 16, lid) in
+  let _5 = k_put_u32_le(cbuf, 20, prev_r) in
+  (_0 + _1 + _2 + _3 + _4 + _5) & 0;
+
+/// [cpk1 wire] Write an entire buffer to fd using a context struct and k_ctx_write_step.
+effect(mmap, write)
+fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u32_le(ctx, 4, 0) in
+  let _2 = k_put_u64_le(ctx, 8, buf) in
+  let _3 = k_put_u32_le(ctx, 16, len) in
+  let _4 = k_put_u32_le(ctx, 20, 0) in
+  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
+  n + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// [cpk1 wire] Read exactly len bytes from fd using a context struct and cw_read_exact_step.
+effect(mmap, read)
+fn cw_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u32_le(ctx, 4, 0) in
+  let _2 = k_put_u64_le(ctx, 8, buf) in
+  let _3 = k_put_u32_le(ctx, 16, len) in
+  let _4 = k_put_u32_le(ctx, 20, 0) in
+  let n = iterate(cw_read_exact_step, 16, 0, ctx) in
+  n + ((_0 + _1 + _2 + _3 + _4) & 0);
