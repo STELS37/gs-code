@@ -13,11 +13,13 @@ import "std/slice.gs"
 //       --landlock-min <N>    (fail-closed ABI >= N check)
 //       default               (preflight + catalog + core checks)
 
+/// Helper function `wr_u16` used by the pure-GS test-all runner.
 effect(mmap) fn wr_u16(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   w0 + w1;
 
+/// Writes a 32-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -26,6 +28,7 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   w0 + w1 + w2 + w3;
 
 
+/// Writes a 64-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w0 = wr_u32(b, off, v & 4294967295) in
   let w1 = wr_u32(b, off + 4, (v >> 32) & 4294967295) in
@@ -43,6 +46,7 @@ fn w23_gs_test_all_d785eb_parse_uint(p:int) -> int =
   let v = iterate(w23_gs_test_all_d785eb_parse_uint_step, n, 0, p) in
   v < 0 ? -1 : v;
 
+/// Iteration step for `fmt_u_dig_step`.
 effect(mmap) fn fmt_u_dig_step(acc:int, i:int, b:int) -> int =
   let v = acc / 65536 in
   let pos = acc % 65536 in
@@ -50,11 +54,13 @@ effect(mmap) fn fmt_u_dig_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, pos, 48 + (v % 10)) in
   ((v / 10) * 65536) + (pos - 1) + _w * 0;
 
+/// Iteration step copying formatted decimal digits into the output slice.
 effect(mmap) fn copy_dig_step(a:int, i:int, b2:int) -> int =
   let out = bslice_get_u32_le(b2, 8184) in
   let start = bslice_get_u32_le(b2, 8188) in
   buf_set_byte(b2, out + i, buf_byte(b2, start + i)) + a * 0;
 
+/// Formats unsigned integer `val` as ASCII decimal digits at `b[out..]`.
 effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
   val == 0 ? (let _z = buf_set_byte(b, out, 48) in 1 + _z * 0) :
   let r = iterate(fmt_u_dig_step, 12, val * 65536 + (out + 11), b) in
@@ -64,6 +70,7 @@ effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
   let _c = iterate(copy_dig_step, len, 0, b) in
   len + (_p + _c) * 0;
 
+/// Writes chunk 1 of test suite label/argument fixture #23 into scratch buffer `b`.
 effect(mmap) fn wr_h_0_0(b:int) -> int = wr_u32(b, 4096, 1498563675) + wr_u32(b, 4100, 1314214445) + wr_u32(b, 4104, 1919950941) + wr_u32(b, 4108, 1768711781) + wr_u32(b, 4112, 762603623) + wr_u32(b, 4116, 1684955500);
 effect(mmap) fn wr_h_0_1(b:int) -> int = wr_u32(b, 4120, 1801678700) + wr_u32(b, 4124, 1768055085) + wr_u32(b, 4128, 1663052576) + wr_u32(b, 4132, 1818326113) + wr_u32(b, 4136, 544434031) + wr_u32(b, 4140, 1970479147);
 effect(mmap) fn wr_h_0_2(b:int) -> int = wr_u32(b, 4144, 1936028777) + buf_set_byte(b, 4148, 10);
@@ -115,6 +122,7 @@ effect(mmap) fn wr_h_22_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b
 effect(mmap) fn wr_h_23_0(b:int) -> int = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1229014560) + wr_u32(b, 4108, 540097868) + wr_u32(b, 4112, 1852732786) + wr_u32(b, 4116, 1883075173);
 effect(mmap) fn wr_h_23_1(b:int) -> int = wr_u32(b, 4120, 761623157) + buf_set_byte(b, 4124, 103) + buf_set_byte(b, 4125, 115) + buf_set_byte(b, 4126, 10);
 
+/// Emits the minimal embedded x86_64 Landlock probe ELF binary into buffer `e`.
 effect(mmap) fn emit_probe_elf(e:int) -> int =
   let _0 = buf_set_byte(e, 0, 127) + buf_set_byte(e, 1, 69) + buf_set_byte(e, 2, 76) + buf_set_byte(e, 3, 70) in
   let _1 = buf_set_byte(e, 4, 2) + buf_set_byte(e, 5, 1) + buf_set_byte(e, 6, 1) in
@@ -127,6 +135,7 @@ effect(mmap) fn emit_probe_elf(e:int) -> int =
   let _c = wr_u32(e, 120, 113848) + wr_u32(e, 124, 838807808) + wr_u32(e, 128, 113398) + wr_u32(e, 132, 84869120) + wr_u32(e, 136, 4286957449) + wr_u32(e, 140, 4290708857) + wr_u32(e, 144, 3087007744) + wr_u32(e, 148, 231) + buf_set_byte(e, 152, 15) + buf_set_byte(e, 153, 5) in
   154 + (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _c) * 0;
 
+/// Writes and executes the minimal Landlock probe ELF to test sandbox availability.
 effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landlock_probe(b:int) -> int =
   let _em = emit_probe_elf(b) in
   let _p0 = wr_u32(b, 1024, 1886221359) + wr_u32(b, 1028, 1601398575) + wr_u32(b, 1032, 1818190196) + buf_set_byte(b, 1036, 108) + buf_set_byte(b, 1037, 95) in
@@ -152,12 +161,14 @@ effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landl
   let status = bslice_get_u32_le(b, 2080 + (_w + _u) * 0) in
   (status & 127) != 0 ? -1 : ((status >> 8) & 255);
 
+/// Returns 1 if `path` can be opened read-only without following symlinks.
 effect(openat, read, close) fn file_exists(path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? 0 :
   let _cl = sys_close(fd) in
   1 + _cl * 0;
 
+/// Forks and executes a child test binary, returning its wait exit status.
 effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1:int, has_arg1:int, arg2:int, has_arg2:int) -> int =
   let _a0 = wr_u64(b, 3072, bin) in
   let _a1 = wr_u64(b, 3080, has_arg1 == 1 ? arg1 : 0) in
@@ -177,6 +188,7 @@ effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1
 fn match_flag(p:int, c0:int, c1:int, c2:int, len:int) -> int =
   (bslice_cstr_len(p, 256) == len && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c0 && buf_byte(p, 3) == c1 && buf_byte(p, 4) == c2) ? 1 : 0;
 
+/// Parses CLI flags and orchestrates execution of all configured pure-GS test suites.
 effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run_main(b:int) -> int =
   let argc = cli_argc() in
   let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in
@@ -298,6 +310,7 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
     )
   );
 
+/// Allocates 16 KiB scratch buffer and invokes `run_main(b)`.
 effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn main() -> int =
   let b = sys_mmap_rw(16384) in
   run_main(b);
