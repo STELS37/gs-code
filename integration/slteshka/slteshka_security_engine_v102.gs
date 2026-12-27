@@ -1841,11 +1841,6 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d89_d90_jwt_wh(w:int) -> in
 /// Returns nonzero if v46 v14 policy flags violate fail-closed bounds.
 fn slt_v46_v14_bad(w:int) -> int = slt_v40_v10_bad(w);
 
-/// Masks lower 25 bits of policy word for v46 checks.
-fn slt_v46_lo25(w:int) -> int =
-  let u = slt_v43_u32(w) in
-  u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
-
 /// Evaluates D91/D92 security policy checks for ssh bastion.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d91_d92_ssh_bastion(w:int) -> int
   ensures result >= 0 && result <= 1040300
@@ -1946,11 +1941,6 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d95_d96_mesh(w:int) -> int
 /// Returns nonzero if v49 v16 policy flags violate fail-closed bounds.
 fn slt_v49_v16_bad(w:int) -> int = slt_v40_v10_bad(w);
 
-/// Masks lower 25 bits of policy word for v49 checks.
-fn slt_v49_lo25(w:int) -> int =
-  let u = slt_v43_u32(w) in
-  u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
-
 /// Evaluates D97/D98 security policy checks for kms.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d97_d98_kms(w:int) -> int
   ensures result >= 0 && result <= 1100300
@@ -2050,11 +2040,6 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d101_d102_waf(w:int) -> int
 
 /// Returns nonzero if v52 v18 policy flags violate fail-closed bounds.
 fn slt_v52_v18_bad(w:int) -> int = slt_v40_v10_bad(w);
-
-/// Masks lower 25 bits of policy word for v52 checks.
-fn slt_v52_lo25(w:int) -> int =
-  let u = slt_v43_u32(w) in
-  u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
 /// Evaluates D103/D104 security policy checks for tls.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d103_d104_tls(w:int) -> int

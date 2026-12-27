@@ -249,10 +249,6 @@ effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn gsd_sock_burst
 
 /// Read unsigned byte from buffer at the given offset.
 effect(mem) fn gsd_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-/// Iterative step helper for zero.
-effect(mem) fn gsd_zero_step(p:int, i:int, n:int) -> int =
-  i >= n ? p : gb_wb(p, i, 0);
-
 /// Iterative step helper for copy.
 effect(mem) fn gsd_copy_step(dst:int, i:int, src:int) -> int =
   gb_wb(dst, i, gsd_ub(src, i));
@@ -278,7 +274,7 @@ fn gsd_op_batch_impact() -> int = 4;
 /// Perform build sockaddr un (effect: mem).
 effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int =
   (path_len < 1 || path_len > gsd_max_sun_path()) ? (0 - 1) :
-  let z = iterate(gsd_zero_step, 110, buf, 110) in
+  let z = iterate(gb_zero_step, 110, buf, 110) in
   let h0 = gb_wb(z, 0, gsd_af_unix()) in
   let h1 = gb_wb(h0, 1, 0) in
   let dst = h1 + 2 in
@@ -289,7 +285,7 @@ effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int
 /// Perform build sockaddr in lo (effect: mem).
 effect(mem) fn gsd_build_sockaddr_in_lo(buf:int, port:int) -> int =
   (port < 1 || port > 65535) ? (0 - 1) :
-  let z = iterate(gsd_zero_step, 16, buf, 16) in
+  let z = iterate(gb_zero_step, 16, buf, 16) in
   let p0 = gb_wb(z, 0, gsd_af_inet()) in
   let p1 = gb_wb(p0, 1, 0) in
   let p2 = gb_wb(p1, 2, (port >> 8) & 255) in
