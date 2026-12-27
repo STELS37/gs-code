@@ -5936,6 +5936,265 @@ effect(fs_rw) fn wgk_run_soa_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_soa_pf_exec(envp, logsp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match --canonical-auth-watch-preflight CLI flag.
+fn wgk_is_caw_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 104 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 0) ? 1 : 0;
+
+/// Match --canonical-auth-watch-preflight-selftest CLI flag.
+fn wgk_is_caw_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 97 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 104 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 119 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 99 && (cli_argv_byte(idx, 21) & 255) == 104 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 45 && (cli_argv_byte(idx, 33) & 255) == 115 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 108 && (cli_argv_byte(idx, 36) & 255) == 102 && (cli_argv_byte(idx, 37) & 255) == 116 && (cli_argv_byte(idx, 38) & 255) == 101 && (cli_argv_byte(idx, 39) & 255) == 115 && (cli_argv_byte(idx, 40) & 255) == 116 && (cli_argv_byte(idx, 41) & 255) == 0) ? 1 : 0;
+
+/// Match --etc-dir CLI flag.
+fn wgk_is_caw_etc_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match --dev-resource-monitor-preflight CLI flag.
+fn wgk_is_drm_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 118 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 117 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 109 && (cli_argv_byte(idx, 16) & 255) == 111 && (cli_argv_byte(idx, 17) & 255) == 110 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 0) ? 1 : 0;
+
+/// Match --dev-resource-monitor-preflight-selftest CLI flag.
+fn wgk_is_drm_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 118 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 111 && (cli_argv_byte(idx, 10) & 255) == 117 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 109 && (cli_argv_byte(idx, 16) & 255) == 111 && (cli_argv_byte(idx, 17) & 255) == 110 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 45 && (cli_argv_byte(idx, 33) & 255) == 115 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 108 && (cli_argv_byte(idx, 36) & 255) == 102 && (cli_argv_byte(idx, 37) & 255) == 116 && (cli_argv_byte(idx, 38) & 255) == 101 && (cli_argv_byte(idx, 39) & 255) == 115 && (cli_argv_byte(idx, 40) & 255) == 116 && (cli_argv_byte(idx, 41) & 255) == 0) ? 1 : 0;
+
+/// Match --meminfo CLI flag.
+fn wgk_is_drm_mem_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 109 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 102 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match --state-dir CLI flag.
+fn wgk_is_drm_st_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 116 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 116 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 100 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 114 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Write default fleet-auth-failover-watch.py path.
+effect(fs_rw) fn wgk_wr_caw_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8098436605526699823) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 7310030993676530548) +
+  buf_set_u64(p, 24, 8100131176262366318) +
+  buf_set_u64(p, 32, 8387221397292675956) +
+  buf_set_u64(p, 40, 7018346995957195053) +
+  buf_set_u64(p, 48, 8587645844569681001) +
+  buf_set_u64(p, 56, 34181816804144225) in
+  63 + (_w & 0);
+
+/// Write default /etc/mcp-webagents path.
+effect(fs_rw) fn wgk_wr_caw_etc(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8098436605241746735) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 115) +
+  wgk_sb(p, 18, 0) in
+  18 + (_w & 0);
+
+/// Write default resource_monitor.py path.
+effect(fs_rw) fn wgk_wr_drm_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8389206853538574127) +
+  buf_set_u64(p, 8, 7306014391938872165) +
+  buf_set_u64(p, 16, 8247620834012835190) +
+  buf_set_u64(p, 24, 8388357205806376291) +
+  buf_set_u64(p, 32, 8462109104397054575) +
+  buf_set_u64(p, 40, 7597132136963203954) +
+  wgk_sb(p, 48, 116) +
+  wgk_sb(p, 49, 111) +
+  wgk_sb(p, 50, 114) +
+  wgk_sb(p, 51, 46) +
+  wgk_sb(p, 52, 112) +
+  wgk_sb(p, 53, 121) +
+  wgk_sb(p, 54, 0) in
+  54 + (_w & 0);
+
+/// Write default /proc/meminfo path.
+effect(fs_rw) fn wgk_wr_drm_mem(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7308549874410221615) +
+  wgk_sb(p, 8, 109) +
+  wgk_sb(p, 9, 105) +
+  wgk_sb(p, 10, 110) +
+  wgk_sb(p, 11, 102) +
+  wgk_sb(p, 12, 111) +
+  wgk_sb(p, 13, 0) in
+  13 + (_w & 0);
+
+/// Write default /var/lib/private/slteshka-dev-resource-monitor path.
+effect(fs_rw) fn wgk_wr_drm_std(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7310575256332300335) +
+  buf_set_u64(p, 16, 7739562839218352943) +
+  buf_set_u64(p, 24, 7309955131706191201) +
+  buf_set_u64(p, 32, 7867055601882591091) +
+  wgk_sb(p, 40, 111) +
+  wgk_sb(p, 41, 110) +
+  wgk_sb(p, 42, 105) +
+  wgk_sb(p, 43, 116) +
+  wgk_sb(p, 44, 111) +
+  wgk_sb(p, 45, 114) +
+  wgk_sb(p, 46, 0) in
+  46 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-canonical-auth-watch (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_caw_pf_exec(scrp: int, runp: int, etcp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(runp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(etcp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --canonical-auth-watch-preflight.
+effect(fs_rw) fn wgk_run_caw_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_caw_scr(p) in
+  let ok0 = (n0 == 63 && wgk_ub(p, 0) == 47 && wgk_ub(p, 63) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_pf_run(p) in
+  let ok1 = (n1 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_caw_etc(p) in
+  let ok2 = (n2 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_CANONICAL_AUTH_WATCH_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CANONICAL_AUTH_WATCH_PREFLIGHT_SELFTEST=FAIL\n", 48) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --canonical-auth-watch-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_caw_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let runp = b + 512 in
+  let etcp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_caw_scr(scrp) in
+  let _d1 = wgk_wr_pf_run(runp) in
+  let _d2 = wgk_wr_caw_etc(etcp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(runp, st, i + 1) in
+          (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_caw_etc_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(etcp, st, i + 1) in
+            (cp > 0 && wgk_ub(etcp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_caw_pf_exec(scrp, runp, etcp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for slteshka-dev-resource-monitor (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_drm_pf_exec(scrp: int, memp: int, stdp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_pf_check_ro_nofollow(memp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"meminfo_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(stdp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"state_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --dev-resource-monitor-preflight.
+effect(fs_rw) fn wgk_run_drm_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_drm_scr(p) in
+  let ok0 = (n0 == 54 && wgk_ub(p, 0) == 47 && wgk_ub(p, 54) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_drm_mem(p) in
+  let ok1 = (n1 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_drm_std(p) in
+  let ok2 = (n2 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_DEV_RESOURCE_MONITOR_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_DEV_RESOURCE_MONITOR_PREFLIGHT_SELFTEST=FAIL\n", 48) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --dev-resource-monitor-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_drm_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let memp = b + 512 in
+  let stdp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_drm_scr(scrp) in
+  let _d1 = wgk_wr_drm_mem(memp) in
+  let _d2 = wgk_wr_drm_std(stdp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_drm_mem_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(memp, st, i + 1) in
+          (cp > 0 && wgk_ub(memp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_drm_st_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(stdp, st, i + 1) in
+            (cp > 0 && wgk_ub(stdp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_drm_pf_exec(scrp, memp, stdp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -5998,4 +6257,8 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_ecw_pf(1) == 1) ? wgk_run_ecw_pf(ac) :
   (ac == 2 && wgk_is_soa_pf_st(1) == 1) ? wgk_run_soa_pf_st() :
   (ac >= 2 && wgk_is_soa_pf(1) == 1) ? wgk_run_soa_pf(ac) :
+  (ac == 2 && wgk_is_caw_pf_st(1) == 1) ? wgk_run_caw_pf_st() :
+  (ac >= 2 && wgk_is_caw_pf(1) == 1) ? wgk_run_caw_pf(ac) :
+  (ac == 2 && wgk_is_drm_pf_st(1) == 1) ? wgk_run_drm_pf_st() :
+  (ac >= 2 && wgk_is_drm_pf(1) == 1) ? wgk_run_drm_pf(ac) :
   wgk_emit_invalid();
