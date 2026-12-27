@@ -1,20 +1,15 @@
 // tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH6 (salt=136922)
-// Pure-GS zero-libc O_NOFOLLOW|O_CLOEXEC pre-check guard for office-manager-hygiene.timer (10min / 144/d).
+// Pure-GS zero-libc O_NOFOLLOW|O_CLOEXEC pre-check guard for:
+//   - office-manager-hygiene.timer (10min / 144/d, default mode)
+//   - office-manager-skill-maintenance.timer (6h / 4/d, --skill-maintenance)
 // Modes (strict \0-terminated CLI flags):
 //   --selftest
 //   --dry-run                    (default if no flags)
+//   --skill-maintenance          (switch to _state/skills + skill_runtime.py checks)
 //   --root <om_root>             (default: /a0/usr/projects/Office Managers)
-//   --lock <lock_path>           (default: /run/lock/office-manager-hygiene.lock)
-//   --require-opt / --skip-opt   (verify manager_hygiene.py under /opt/...)
-// Checks:
-//   - <om_root> opened strictly with O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC (720896)
-//   - MANAGER_OPERATING_STANDARD.md: O_NOFOLLOW|O_CLOEXEC (655360), non-empty, has non-whitespace
-//   - COMMUNICATION_STANDARD.md: O_NOFOLLOW|O_CLOEXEC (655360), non-empty, has non-whitespace
-//   - _state/hygiene dir: O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC (720896)
-//   - _state/hygiene/latest.json: O_NOFOLLOW|O_CLOEXEC, non-empty, first non-ws byte is '{'
-//   - <lock_path>: if present, must NOT be a symlink (O_NOFOLLOW); -ENOENT (-2) allowed
-//   - manager_hygiene.py (when check_opt=1): O_NOFOLLOW|O_CLOEXEC, non-empty
+//   --lock <lock_path>           (default: hygiene=/run/lock/office-manager-hygiene.lock, skills=_state/skills/skill_tree.lock)
+//   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR, 64=ARGS_ERR.
 
 effect(mmap) fn mh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -28,6 +23,9 @@ effect(mmap) fn mh_is_selftest(b:int) -> int =
 effect(mmap) fn mh_is_dry_run(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 100 && mh_ub(b, 3) == 114 && mh_ub(b, 4) == 121 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 114 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 110 && mh_ub(b, 9) == 0) ? 1 : 0;
 
+effect(mmap) fn mh_is_skill_maint(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 108 && mh_ub(b, 7) == 45 && mh_ub(b, 8) == 109 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 105 && mh_ub(b, 11) == 110 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 110 && mh_ub(b, 15) == 97 && mh_ub(b, 16) == 110 && mh_ub(b, 17) == 99 && mh_ub(b, 18) == 101 && mh_ub(b, 19) == 0) ? 1 : 0;
+
 effect(mmap) fn mh_is_root(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 111 && mh_ub(b, 5) == 116 && mh_ub(b, 6) == 0) ? 1 : 0;
 
@@ -39,6 +37,9 @@ effect(mmap) fn mh_is_req_opt(b:int) -> int =
 
 effect(mmap) fn mh_is_skip_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 112 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 112 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 0) ? 1 : 0;
+
+effect(mmap) fn mh_is_sqlite_hdr(b:int, n:int) -> int =
+  n < 16 ? 0 : ((mh_ub(b, 0) == 83 && mh_ub(b, 1) == 81 && mh_ub(b, 2) == 76 && mh_ub(b, 3) == 105 && mh_ub(b, 4) == 116 && mh_ub(b, 5) == 101 && mh_ub(b, 6) == 32 && mh_ub(b, 7) == 102 && mh_ub(b, 8) == 111 && mh_ub(b, 9) == 114 && mh_ub(b, 10) == 109 && mh_ub(b, 11) == 97 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 32 && mh_ub(b, 14) == 51 && mh_ub(b, 15) == 0) ? 1 : 0);
 
 effect(mmap) fn mh_fill_def_root(b:int) -> int =
   let _b0 = mh_sb(b, 0, 47) in
@@ -171,8 +172,17 @@ effect(openat, read, close, mmap) fn mh_check_latest_json(rfd:int, buf:int) -> i
     )
   );
 
-effect(openat, close) fn mh_check_lock(lptr:int) -> int =
+effect(openat, close) fn mh_check_lock_abs(lptr:int) -> int =
   let fd = sys_openat(0 - 100, lptr, 655360, 0) in
+  fd >= 0 ? (
+    let _c = sys_close(fd) in
+    0 + (_c & 0)
+  ) : (
+    fd == (0 - 2) ? 0 : 1
+  );
+
+effect(openat, close) fn mh_check_skill_lock(sfd:int) -> int =
+  let fd = sys_openat(sfd, "skill_tree.lock\0", 655360, 0) in
   fd >= 0 ? (
     let _c = sys_close(fd) in
     0 + (_c & 0)
@@ -188,6 +198,70 @@ effect(openat, read, close) fn mh_check_opt_py(buf:int) -> int =
     (n > 0 ? 0 : 1) + (_c & 0)
   );
 
+effect(openat, read, close) fn mh_check_opt_skill_py(buf:int) -> int =
+  let fd = sys_openat(0 - 100, "/opt/office-managers-skills/current/Office Managers/shared/skill_runtime.py\0", 655360, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 64) in
+    let _c = sys_close(fd) in
+    (n > 0 ? 0 : 1) + (_c & 0)
+  );
+
+effect(openat, read, close, mmap) fn mh_check_release_json(sfd:int, buf:int) -> int =
+  let fd = sys_openat(sfd, "release_latest.json\0", 655360, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 4096) in
+    let _c = sys_close(fd) in
+    (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+  );
+
+effect(openat, read, close, mmap) fn mh_check_review_json(sfd:int, buf:int) -> int =
+  let fd = sys_openat(sfd, "review_latest.json\0", 655360, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 4096) in
+    let _c = sys_close(fd) in
+    (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+  );
+
+effect(openat, read, close, mmap) fn mh_check_sqlite_rt(sfd:int, buf:int) -> int =
+  let fd = sys_openat(sfd, "skill_runtime.sqlite3\0", 655360, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 64) in
+    let _c = sys_close(fd) in
+    (mh_is_sqlite_hdr(buf, n) == 1 ? 0 : 1) + (_c & 0)
+  );
+
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, buf:int) -> int =
+  let rptr = mh_r64(st, 0) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let check_opt = mh_r64(st, 8) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let sfd = sys_openat(rfd, "_state/skills\0", 720896, 0) in
+    let _cr = sys_close(rfd) in
+    sfd < 0 ? (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    ) : (
+      let c0 = mh_check_release_json(sfd, buf) in
+      let c1 = c0 == 0 ? mh_check_review_json(sfd, buf) : c0 in
+      let c2 = c1 == 0 ? mh_check_sqlite_rt(sfd, buf) : c1 in
+      let c3 = c2 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : mh_check_skill_lock(sfd)) : c2 in
+      let _cs = sys_close(sfd) in
+      let c_all = (c3 == 0 && check_opt == 1) ? mh_check_opt_skill_py(buf) : c3 in
+      c_all == 0 ? (
+        let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+        sys_exit(0 + ((w + _cr + _cs) & 0))
+      ) : (
+        let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+        sys_exit(1 + ((w + _cr + _cs) & 0))
+      )
+    )
+  );
+
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 0) in
   let lptr = mh_r64(st, 64) in
@@ -201,7 +275,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, bu
     let c1 = c0 == 0 ? mh_check_comm_fd(rfd, buf) : c0 in
     let c2 = c1 == 0 ? mh_check_latest_json(rfd, buf) : c1 in
     let _cd = sys_close(rfd) in
-    let c3 = c2 == 0 ? mh_check_lock(lptr) : c2 in
+    let c3 = c2 == 0 ? mh_check_lock_abs(lptr) : c2 in
     let c_all = (c3 == 0 && check_opt == 1) ? mh_check_opt_py(buf) : c3 in
     c_all == 0 ? (
       let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
@@ -225,7 +299,14 @@ effect(mmap, write, exit_group) fn mh_selftest(buf:int) -> int =
   let bad_obj = mh_is_json_obj(buf, 1 + (_5 & 0)) in
   let lk_ok = mh_lock_rc_ok(3) + mh_lock_rc_ok(0 - 2) in
   let lk_bad = mh_lock_rc_ok(0 - 40) + mh_lock_rc_ok(0 - 13) in
-  (ok_ws == 1 && ok_obj == 1 && bad_ws == 0 && bad_obj == 0 && lk_ok == 2 && lk_bad == 0) ? (
+  let _s0 = mh_sb(buf, 0, 83) + mh_sb(buf, 1, 81) + mh_sb(buf, 2, 76) + mh_sb(buf, 3, 105) in
+  let _s1 = mh_sb(buf, 4, 116) + mh_sb(buf, 5, 101) + mh_sb(buf, 6, 32) + mh_sb(buf, 7, 102) in
+  let _s2 = mh_sb(buf, 8, 111) + mh_sb(buf, 9, 114) + mh_sb(buf, 10, 109) + mh_sb(buf, 11, 97) in
+  let _s3 = mh_sb(buf, 12, 116) + mh_sb(buf, 13, 32) + mh_sb(buf, 14, 51) + mh_sb(buf, 15, 0) in
+  let sq_ok = mh_is_sqlite_hdr(buf, 16 + ((_s0 + _s1 + _s2 + _s3) & 0)) in
+  let _s4 = mh_sb(buf, 14, 52) in
+  let sq_bad = mh_is_sqlite_hdr(buf, 16 + (_s4 & 0)) in
+  (ok_ws == 1 && ok_obj == 1 && bad_ws == 0 && bad_obj == 0 && lk_ok == 2 && lk_bad == 0 && sq_ok == 1 && sq_bad == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"selftest\":\"PASS\"}\n", 87) in
     sys_exit(0 + (w & 0))
   ) : (
@@ -242,6 +323,10 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
     mh_is_dry_run(arg) == 1 ? (
       let _i = mh_w64(st, 16, idx + 1) in
       acc + (_i & 0)
+    ) : mh_is_skill_maint(arg) == 1 ? (
+      let _m = mh_w64(st, 80, 1) in
+      let _i = mh_w64(st, 16, idx + 1) in
+      acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in
       let _c = mh_w64(st, 8, 1) in
@@ -295,8 +380,10 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _7 = mh_w64(st, 56, 0) in
   let _8 = mh_w64(st, 64, deflock) in
   let _9 = mh_w64(st, 72, 0) in
+  let _10 = mh_w64(st, 80, 0) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9) & 0), st) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1)) ? mh_args_err() :
-    mh_check_root(st, buf) + (_p & 0)
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10) & 0), st) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1)) ? mh_args_err() : (
+      mh_r64(st, 80) == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+    )
   );
