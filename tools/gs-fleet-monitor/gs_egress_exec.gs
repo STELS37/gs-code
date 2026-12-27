@@ -4999,6 +4999,120 @@ effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
   );
 
 
+
+
+// === --de3-config-sync-preflight (read-only zero-libc preflight for de3-config-sync.service) ===
+/// Checks whether argv[idx] equals '--de3-config-sync-preflight'.
+effect(mmap) fn dcs_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 101 && (buf_byte(p, 4) & 255) == 51 && (buf_byte(p, 5) & 255) == 45 && (buf_byte(p, 6) & 255) == 99 && (buf_byte(p, 7) & 255) == 111 && (buf_byte(p, 8) & 255) == 110 && (buf_byte(p, 9) & 255) == 102 && (buf_byte(p, 10) & 255) == 105 && (buf_byte(p, 11) & 255) == 103 && (buf_byte(p, 12) & 255) == 45 && (buf_byte(p, 13) & 255) == 115 && (buf_byte(p, 14) & 255) == 121 && (buf_byte(p, 15) & 255) == 110 && (buf_byte(p, 16) & 255) == 99 && (buf_byte(p, 17) & 255) == 45 && (buf_byte(p, 18) & 255) == 112 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 102 && (buf_byte(p, 22) & 255) == 108 && (buf_byte(p, 23) & 255) == 105 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0) ? 1 : 0;
+
+/// Writes default dcs_def_script path into dst buffer and returns byte length.
+effect(mmap) fn dcs_def_script(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 100) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 51) in
+  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 110) in
+  let z3 = mcr_sb(dst, 12, 102) + mcr_sb(dst, 13, 105) + mcr_sb(dst, 14, 103) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 110) + mcr_sb(dst, 19, 99) in
+  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 117) + mcr_sb(dst, 23, 114) in
+  let z6 = mcr_sb(dst, 24, 114) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 116) in
+  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 99) + mcr_sb(dst, 31, 114) in
+  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 115) in
+  let z9 = mcr_sb(dst, 36, 47) + mcr_sb(dst, 37, 100) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 51) in
+  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 111) + mcr_sb(dst, 43, 110) in
+  let z11 = mcr_sb(dst, 44, 102) + mcr_sb(dst, 45, 105) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 45) in
+  let z12 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 121) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 99) in
+  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 104) in
+  let zend = mcr_sb(dst, 55, 0) in
+  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Writes default dcs_def_dir path into dst buffer and returns byte length.
+effect(mmap) fn dcs_def_dir(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 100) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 51) in
+  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 110) in
+  let z3 = mcr_sb(dst, 12, 102) + mcr_sb(dst, 13, 105) + mcr_sb(dst, 14, 103) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 110) + mcr_sb(dst, 19, 99) in
+  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 117) + mcr_sb(dst, 23, 114) in
+  let z6 = mcr_sb(dst, 24, 114) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 116) in
+  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 99) + mcr_sb(dst, 31, 114) in
+  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 115) in
+  let zend = mcr_sb(dst, 36, 0) in
+  36 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+
+/// Pure decision helper for --de3-config-sync-preflight (returns 1 iff script and scripts dir are valid).
+fn dcs_all_ok(bscr: int, dok: int) -> int =
+  (bscr > 0 && dok == 1) ? 1 : 0;
+
+/// Runs 6 deterministic assertions covering --de3-config-sync-preflight decision rules.
+effect(fs_rw, exit_group) fn dcs_selftest() -> int =
+  let c0 = dcs_all_ok(10046, 1) == 1 ? 1 : 0 in
+  let c1 = dcs_all_ok(0, 1) == 0 ? 1 : 0 in
+  let c2 = dcs_all_ok(10046, 0) == 0 ? 1 : 0 in
+  let c3 = dcs_all_ok(0 - 1, 1) == 0 ? 1 : 0 in
+  let c4 = dcs_all_ok(0, 0) == 0 ? 1 : 0 in
+  let c5 = dcs_all_ok(1, 1) == 1 ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "DCS_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "DCS_SELFTEST=FAIL\n", 18) in
+    sys_exit(2 + (w & 0))
+  );
+
+/// Parses --de3-config-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
+effect(fs_rw, mmap) fn dcs_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --de3-config-sync-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
+    let up = iterate(dcs_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? dcs_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? dcs_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? dcs_def_dir(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let dfd = sys_openat(0 - 100, p1 + (u1 & 0), 720896, 0) in
+        let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
+        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+          let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let ok = dcs_all_ok(bs, dok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
+          let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " scripts_dir_ok=", 16) + (w1 & 0) in
+          let w3 = dep_write_uint(dok, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, "\n", 1) + (w3 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w4 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -5031,4 +5145,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (mlb_is_mode_flag(1) == 1) ? mlb_run_cli(argc) :
   (mbp_is_mode_flag(1) == 1) ? mbp_run_cli(argc) :
   (mgs_is_mode_flag(1) == 1) ? mgs_run_cli(argc) :
+  (dcs_is_mode_flag(1) == 1) ? dcs_run_cli(argc) :
   emit_invalid();
