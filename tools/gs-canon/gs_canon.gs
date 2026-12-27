@@ -829,19 +829,19 @@ effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
 
 // CLI dispatch helpers
 /// gs_canon: gcn is audit tmp (p) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;.
-fn gcn_is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;
+fn gcn_is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 109 && ub(p, 8) == 112 && ub(p, 9) == 0 ? 1 : 0;
 /// gs_canon: gcn is audit tree (p) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;.
-fn gcn_is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;
+fn gcn_is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 114 && ub(p, 8) == 101 && ub(p, 9) == 101 && ub(p, 10) == 0 ? 1 : 0;
 /// gs_canon: is lint (p) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;.
-fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;
+fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 && ub(p, 3) == 116 && ub(p, 4) == 0 ? 1 : 0;
 /// gs_canon: is doctor (p) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;.
-fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;
+fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 && ub(p, 3) == 116 && ub(p, 4) == 111 && ub(p, 5) == 114 && ub(p, 6) == 0 ? 1 : 0;
 /// gs_canon: is exec det (p) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;.
-fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;
+fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 45 && ub(p, 5) == 100 && ub(p, 6) == 101 && ub(p, 7) == 116 && ub(p, 8) == 0 ? 1 : 0;
 /// gs_canon: is new (p) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;.
-fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;
+fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 && ub(p, 3) == 0 ? 1 : 0;
 /// gs_canon: is build (p) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;.
-fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;
+fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 && ub(p, 3) == 108 && ub(p, 4) == 100 && ub(p, 5) == 0 ? 1 : 0;
 /// gs_canon: is verify lock (p) -> int =.
 fn is_verify_lock(p:int) -> int =
   (ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 &&
@@ -902,7 +902,7 @@ effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, 
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
 /// gs_canon: is verify (p) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;.
-fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;
+fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 && ub(p, 3) == 105 && ub(p, 4) == 102 && ub(p, 5) == 121 && ub(p, 6) == 0 ? 1 : 0;
 
 /// gs_canon: cmd new [effect(mkdir, openat, write, close, exit_group)] (st, argc) -> int =.
 effect(mkdir, openat, write, close, exit_group) fn cmd_new(st:int, argc:int) -> int =
