@@ -126,31 +126,6 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 
 // Output helpers
 
-/// [hygiene] w24 rob rev digit step(acc:int, i:int, st:int) -> int.
-fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
-  acc < 0 ? acc :
-  let cnt = w24_rob_sget(st, 1) in
-  let u0 = wr_b(st + 1536, cnt, 48 + (acc % 10)) in
-  let u1 = w34_rob_sset(st + (u0 & 0), 1, cnt + 1) in
-  let next = acc / 10 in
-  next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
-
-/// [hygiene] w24 rob emit rev step(acc:int, i:int, st:int) -> int.
-fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
-  let cnt = w24_rob_sget(st, 1) in
-  let ch = ub(st + 1536, cnt - 1 - i) in
-  let u = w24_rob_ob_put(st, ch) in acc + (u & 0);
-
-/// [hygiene] w24 rob ob put int(st:int, v:int) -> int.
-fn w24_rob_ob_put_int(st:int, v:int) -> int =
-  let s0 = v < 0 ? w24_rob_ob_put(st, 45) : st in
-  let av = v < 0 ? (0 - v) : v in
-  let s1 = w34_rob_sset(s0, 1, 0) in
-  let r0 = iterate(w24_rob_rev_digit_step, 22, av, s1) in
-  let cnt = w24_rob_sget(s1 + (r0 & 0), 1) in
-  let r1 = iterate(w24_rob_emit_rev_step, cnt, 0, s1) in
-  s1 + (r1 & 0);
-
 effect(write, mmap)
 
 // Selftest
@@ -160,9 +135,6 @@ fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p1 = wr_b(p0, off + 1, b) in
   let p2 = wr_b(p1, off + 2, c) in
   let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
-
-/// [hygiene] w24 rob st check(st:int, cond:int) -> int.
-fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 18, w24_rob_sget(st, 18) + 1) : w34_rob_sset(st, 19, w24_rob_sget(st, 19) + 1);
 
 effect(write)
 /// Write cond byte at st slot 18/19 check helper and return cond.
@@ -908,10 +880,6 @@ effect(read, mmap) fn read_stdin_step(acc:int, i:int, st:int) -> int =
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(0, st + 4096 + acc, chunk) in
   n <= 0 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) : acc + n;
-
-/// Exact NUL-terminated match for --selftest CLI flag.
-fn w24_rob_is_selftest_arg(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 
 /// Exact NUL-terminated match for audit-tmp subcommand.
 fn is_audit_tmp(p:int) -> int =

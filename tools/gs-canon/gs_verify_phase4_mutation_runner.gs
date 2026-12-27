@@ -6,9 +6,6 @@ import "gs_verify_io_common.gs"
 // Verifies std/proof_receipt.gs presence + PRC1 v1 contract baseline +
 // 100 deterministic mutation checks (strict >95% catch gate, 100/100 caught).
 
-effect(mmap)
-/// [gs_verify_phase4_mutation_runner] wr b (p, o, v) -> int.
-fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
 
 effect(openat, read, close, mmap)
 
@@ -21,53 +18,6 @@ fn wr_proof_receipt_path(p:int) -> int =
    wr_b(p, 12, 99) + wr_b(p, 13, 101) + wr_b(p, 14, 105) + wr_b(p, 15, 112) +
    wr_b(p, 16, 116) + wr_b(p, 17, 46) + wr_b(p, 18, 103) + wr_b(p, 19, 115) +
    wr_b(p, 20, 0)) & 0;
-
-// --- PRC1 v1 contract mirror (exact mirror of std/proof_receipt.gs) ---
-/// [gs_verify_phase4_mutation_runner] prc magic -> int.
-fn prc_magic() -> int = 1347568433;
-/// [gs_verify_phase4_mutation_runner] prc version -> int.
-fn prc_version() -> int = 1;
-/// [gs_verify_phase4_mutation_runner] prc min mutations -> int.
-fn prc_min_mutations() -> int = 100;
-/// [gs_verify_phase4_mutation_runner] prc min catch pct floor -> int.
-fn prc_min_catch_pct_floor() -> int = 95;
-
-/// [gs_verify_phase4_mutation_runner] prc law code valid (code) -> int.
-fn prc_law_code_valid(code:int) -> int =
-  (code >= 1 && code <= 999) ? 1 : 0;
-
-
-
-/// [gs_verify_phase4_mutation_runner] prc mix step (acc, val) -> int.
-fn prc_mix_step(acc:int, val:int) -> int =
-  ((acc ^ val) * 16777619) & 2147483647;
-
-/// [gs_verify_phase4_mutation_runner] prc compute tag (law_code, machine_code, used_mask, caught, ...) -> int.
-fn prc_compute_tag(law_code:int, machine_code:int, used_mask:int, caught:int, total:int) -> int =
-  let h0 = prc_mix_step(prc_magic(), law_code) in
-  let h1 = prc_mix_step(h0, machine_code) in
-  let h2 = prc_mix_step(h1, used_mask) in
-  let h3 = prc_mix_step(h2, caught) in
-  let h4 = prc_mix_step(h3, total) in
-  h4 == 0 ? 1 : h4;
-
-/// [gs_verify_phase4_mutation_runner] prc witness valid (expected_tag, actual_tag) -> int.
-fn prc_witness_valid(expected_tag:int, actual_tag:int) -> int =
-  (expected_tag != 0 && expected_tag == actual_tag) ? 1 : 0;
-
-/// [gs_verify_phase4_mutation_runner] prc verify header (magic, ver, law_code, machine_code, ...) -> int.
-fn prc_verify_header(magic:int, ver:int, law_code:int, machine_code:int, allowed_mask:int, used_mask:int) -> int =
-  magic != prc_magic() ? 1 :
-  ver != prc_version() ? 2 :
-  prc_law_code_valid(law_code) == 0 ? 3 :
-  prc_law_code_valid(machine_code) == 0 ? 4 :
-  prc_effect_mask_valid(allowed_mask, used_mask) == 0 ? 5 : 0;
-
-/// [gs_verify_phase4_mutation_runner] prc verify proof (caught, total, wit_ok, sig_ok) -> int.
-fn prc_verify_proof(caught:int, total:int, wit_ok:int, sig_ok:int) -> int =
-  prc_mutation_ok(caught, total) == 0 ? 6 :
-  wit_ok != 1 ? 7 :
-  sig_ok != 1 ? 8 : 0;
 
 /// [gs_verify_phase4_mutation_runner] baseline check -> int.
 fn baseline_check() -> int =
