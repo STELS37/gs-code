@@ -238,7 +238,8 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 101 && c1 == 100 && buf_u64(p, 2) == 7306934683318449257 && buf_u64(p, 4) == 32762592273462317) ? 15 :
     (c0 == 113 && c1 == 117 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 121 && buf_byte(p, 5) == 0) ? 16 :
     ((c0 == 110 && c1 == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ||
-     (c0 == 101 && c1 == 110 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0)) ? 17 :
+     (c0 == 101 && c1 == 110 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0) ||
+     (c0 == 99 && c1 == 111 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 0)) ? 17 :
     (c0 == 108 && c1 == 105 && buf_u64(p, 2) == 3271139878848652646 && buf_u64(p, 8) == 30227109702217061) ? 18 :
     (c0 == 108 && c1 == 105 && buf_u64(p, 2) == 3271139878848652646 && buf_u64(p, 10) == 8391162081330357619 && buf_u64(p, 11) == 32777976880196709) ? 19 :
     (c0 == 99 && c1 == 108 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 20 :
@@ -2937,7 +2938,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:i
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
 effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
-  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 463);
+  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next/connect <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 471);
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
@@ -5503,8 +5504,36 @@ effect(mmap) fn ga_nx_rm_p2_step(st:int, i:int, rbuf:int) -> int =
         let soff = buf_u64(cols, 16) in let slen = buf_u64(cols, 24) in
         let is_done = (slen == 4 && buf_byte(rbuf, soff) == 68 && buf_byte(rbuf, soff + 1) == 79 &&
                        buf_byte(rbuf, soff + 2) == 78 && buf_byte(rbuf, soff + 3) == 69) ? 1 : 0 in
+        let ev_off = buf_u64(cols, 96) in let ev_len = buf_u64(cols, 104) in
+        let vr_off = buf_u64(cols, 112) in let vr_len = buf_u64(cols, 120) in
+        let ev_ok = ga_nx_is_dash(rbuf + ev_off, ev_len) == 0 ? 1 : 0 in
+        let vr_ok = ga_nx_is_dash(rbuf + vr_off, vr_len) == 0 ? 1 : 0 in
+        let h_shown = buf_u64(st, 184) in
+        let uh = h_shown < 6 ? (
+          let hbuf = buf_u64(st, 136) in let hlp = buf_u64(st, 144) in
+          (h_shown > 0 ? ga_append_b(hbuf, hlp, 4096, 59) : 0) +
+          ga_append(hbuf, hlp, 4096, rbuf + soff, slen) +
+          ga_append_b(hbuf, hlp, 4096, 58) +
+          ga_append(hbuf, hlp, 4096, rbuf + buf_u64(cols, 0), buf_u64(cols, 8)) +
+          ga_append_b(hbuf, hlp, 4096, 64) +
+          ga_append(hbuf, hlp, 4096, rbuf + ev_off, ev_len) +
+          ga_put64(st, 184, h_shown + 1)
+        ) : 0 in
         is_done == 1 ? (
-          ga_put64(st, 72, buf_u64(st, 72) + 1) + (um & 0)
+          let ua = ev_ok == 1 ? ga_put64(st, 168, buf_u64(st, 168) + 1) : 0 in
+          let uv = vr_ok == 1 ? (
+            let v_shown = buf_u64(st, 192) in
+            let uv_app = v_shown < 6 ? (
+              let vbuf = buf_u64(st, 152) in let vlp = buf_u64(st, 160) in
+              (v_shown > 0 ? ga_append_b(vbuf, vlp, 2048, 59) : 0) +
+              ga_append(vbuf, vlp, 2048, rbuf + vr_off, vr_len) +
+              ga_append_b(vbuf, vlp, 2048, 64) +
+              ga_append(vbuf, vlp, 2048, rbuf + ev_off, ev_len) +
+              ga_put64(st, 192, v_shown + 1)
+            ) : 0 in
+            ga_put64(st, 176, buf_u64(st, 176) + 1) + uv_app
+          ) : 0 in
+          ga_put64(st, 72, buf_u64(st, 72) + 1) + ((um + uh + ua + uv) & 0)
         ) : (
           let is_open = (slen == 4 && buf_byte(rbuf, soff) == 79 && buf_byte(rbuf, soff + 1) == 80 &&
                          buf_byte(rbuf, soff + 2) == 69 && buf_byte(rbuf, soff + 3) == 78) ? 1 : 0 in
@@ -5517,8 +5546,8 @@ effect(mmap) fn ga_nx_rm_p2_step(st:int, i:int, rbuf:int) -> int =
           prio < best_p ? (
             let best_cols = buf_u64(st, 112) in
             let _cc = iterate(ga_nx_copy_cols_step, 20, best_cols, cols) in
-            ga_put64(st, 104, prio) + ga_put64(st, 120, d_ok) + ga_put64(st, 128, unlk) + um + un
-          ) : (um + un)
+            ga_put64(st, 104, prio) + ga_put64(st, 120, d_ok) + ga_put64(st, 128, unlk) + um + un + uh
+          ) : (um + un + uh)
         )
       )
     ) in
@@ -5658,6 +5687,89 @@ effect(mmap) fn ga_nx_con_step(st:int, i:int, cbuf:int) -> int =
     st + ((uh + u) & 0)
   );
 
+/// Populate constant string table in kt (336B) for exact-projection probes.
+/// Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs-code"(7), +160="/var/lib/gsd/atlas.bin\0"(22), +192="/usr/local/bin/gs-seed\0"(22), +224="/usr/local/bin/gs\0"(17), +256="/usr/local/libexec/gs/gs_atlas.elf\0"(34), +304="/commondir\0"(10), +320="/\0"(1).
+effect(mmap) fn ga_nx_init_proj_strs(kt:int) -> int =
+  let u0 = buf_set_byte(kt, 0, 46) + buf_set_byte(kt, 1, 103) + buf_set_byte(kt, 2, 105) + buf_set_byte(kt, 3, 116) + buf_set_byte(kt, 4, 47) + buf_set_byte(kt, 5, 72) + buf_set_byte(kt, 6, 69) + buf_set_byte(kt, 7, 65) + buf_set_byte(kt, 8, 68) + buf_set_byte(kt, 9, 0) in
+  let u1 = buf_set_byte(kt, 16, 46) + buf_set_byte(kt, 17, 103) + buf_set_byte(kt, 18, 105) + buf_set_byte(kt, 19, 116) + buf_set_byte(kt, 20, 47) + buf_set_byte(kt, 32, 97) + buf_set_byte(kt, 33, 116) + buf_set_byte(kt, 34, 108) + buf_set_byte(kt, 35, 97) + buf_set_byte(kt, 36, 115) + buf_set_byte(kt, 48, 103) + buf_set_byte(kt, 49, 115) + buf_set_byte(kt, 50, 45) + buf_set_byte(kt, 51, 97) + buf_set_byte(kt, 52, 116) + buf_set_byte(kt, 53, 108) + buf_set_byte(kt, 54, 97) + buf_set_byte(kt, 55, 115) in
+  let u2 = buf_set_byte(kt, 64, 115) + buf_set_byte(kt, 65, 101) + buf_set_byte(kt, 66, 101) + buf_set_byte(kt, 67, 100) + buf_set_byte(kt, 80, 115) + buf_set_byte(kt, 81, 101) + buf_set_byte(kt, 82, 108) + buf_set_byte(kt, 83, 102) + buf_set_byte(kt, 84, 104) + buf_set_byte(kt, 85, 111) + buf_set_byte(kt, 86, 115) + buf_set_byte(kt, 87, 116) + buf_set_byte(kt, 96, 103) + buf_set_byte(kt, 97, 115) + buf_set_byte(kt, 98, 45) + buf_set_byte(kt, 99, 99) + buf_set_byte(kt, 100, 108) + buf_set_byte(kt, 101, 105) + buf_set_byte(kt, 112, 103) + buf_set_byte(kt, 113, 115) + buf_set_byte(kt, 114, 45) + buf_set_byte(kt, 115, 99) + buf_set_byte(kt, 116, 111) + buf_set_byte(kt, 117, 100) + buf_set_byte(kt, 118, 101) in
+  let u3 = buf_set_byte(kt, 160, 47) + buf_set_byte(kt, 161, 118) + buf_set_byte(kt, 162, 97) + buf_set_byte(kt, 163, 114) + buf_set_byte(kt, 164, 47) + buf_set_byte(kt, 165, 108) + buf_set_byte(kt, 166, 105) + buf_set_byte(kt, 167, 98) + buf_set_byte(kt, 168, 47) + buf_set_byte(kt, 169, 103) + buf_set_byte(kt, 170, 115) + buf_set_byte(kt, 171, 100) + buf_set_byte(kt, 172, 47) + buf_set_byte(kt, 173, 97) + buf_set_byte(kt, 174, 116) + buf_set_byte(kt, 175, 108) + buf_set_byte(kt, 176, 97) + buf_set_byte(kt, 177, 115) + buf_set_byte(kt, 178, 46) + buf_set_byte(kt, 179, 98) + buf_set_byte(kt, 180, 105) + buf_set_byte(kt, 181, 110) + buf_set_byte(kt, 182, 0) in
+  let u4 = buf_set_byte(kt, 192, 47) + buf_set_byte(kt, 193, 117) + buf_set_byte(kt, 194, 115) + buf_set_byte(kt, 195, 114) + buf_set_byte(kt, 196, 47) + buf_set_byte(kt, 197, 108) + buf_set_byte(kt, 198, 111) + buf_set_byte(kt, 199, 99) + buf_set_byte(kt, 200, 97) + buf_set_byte(kt, 201, 108) + buf_set_byte(kt, 202, 47) + buf_set_byte(kt, 203, 98) + buf_set_byte(kt, 204, 105) + buf_set_byte(kt, 205, 110) + buf_set_byte(kt, 206, 47) + buf_set_byte(kt, 207, 103) + buf_set_byte(kt, 208, 115) + buf_set_byte(kt, 209, 45) + buf_set_byte(kt, 210, 115) + buf_set_byte(kt, 211, 101) + buf_set_byte(kt, 212, 101) + buf_set_byte(kt, 213, 100) + buf_set_byte(kt, 214, 0) in
+  let u5 = buf_set_byte(kt, 224, 47) + buf_set_byte(kt, 225, 117) + buf_set_byte(kt, 226, 115) + buf_set_byte(kt, 227, 114) + buf_set_byte(kt, 228, 47) + buf_set_byte(kt, 229, 108) + buf_set_byte(kt, 230, 111) + buf_set_byte(kt, 231, 99) + buf_set_byte(kt, 232, 97) + buf_set_byte(kt, 233, 108) + buf_set_byte(kt, 234, 47) + buf_set_byte(kt, 235, 98) + buf_set_byte(kt, 236, 105) + buf_set_byte(kt, 237, 110) + buf_set_byte(kt, 238, 47) + buf_set_byte(kt, 239, 103) + buf_set_byte(kt, 240, 115) + buf_set_byte(kt, 241, 0) in
+  let u6 = buf_set_byte(kt, 256, 47) + buf_set_byte(kt, 257, 117) + buf_set_byte(kt, 258, 115) + buf_set_byte(kt, 259, 114) + buf_set_byte(kt, 260, 47) + buf_set_byte(kt, 261, 108) + buf_set_byte(kt, 262, 111) + buf_set_byte(kt, 263, 99) + buf_set_byte(kt, 264, 97) + buf_set_byte(kt, 265, 108) + buf_set_byte(kt, 266, 47) + buf_set_byte(kt, 267, 108) + buf_set_byte(kt, 268, 105) + buf_set_byte(kt, 269, 98) + buf_set_byte(kt, 270, 101) + buf_set_byte(kt, 271, 120) + buf_set_byte(kt, 272, 101) + buf_set_byte(kt, 273, 99) + buf_set_byte(kt, 274, 47) + buf_set_byte(kt, 275, 103) + buf_set_byte(kt, 276, 115) + buf_set_byte(kt, 277, 47) + buf_set_byte(kt, 278, 103) + buf_set_byte(kt, 279, 115) + buf_set_byte(kt, 280, 95) + buf_set_byte(kt, 281, 97) + buf_set_byte(kt, 282, 116) + buf_set_byte(kt, 283, 108) + buf_set_byte(kt, 284, 97) + buf_set_byte(kt, 285, 115) + buf_set_byte(kt, 286, 46) + buf_set_byte(kt, 287, 101) + buf_set_byte(kt, 288, 108) + buf_set_byte(kt, 289, 102) + buf_set_byte(kt, 290, 0) in
+  let u7 = buf_set_byte(kt, 304, 47) + buf_set_byte(kt, 305, 99) + buf_set_byte(kt, 306, 111) + buf_set_byte(kt, 307, 109) + buf_set_byte(kt, 308, 109) + buf_set_byte(kt, 309, 111) + buf_set_byte(kt, 310, 110) + buf_set_byte(kt, 311, 100) + buf_set_byte(kt, 312, 105) + buf_set_byte(kt, 313, 114) + buf_set_byte(kt, 314, 0) + buf_set_byte(kt, 320, 47) + buf_set_byte(kt, 321, 0) in
+  kt + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0);
+
+/// One step trimming trailing CR/LF/space byte from gbuf[0..n).
+effect(mmap) fn ga_nx_trim_step(n:int, i:int, gbuf:int) -> int =
+  n <= 0 ? 0 : (
+    let c = buf_byte(gbuf, n - 1) & 255 in
+    (c == 10 || c == 13 || c == 32) ? (n - 1) : n
+  );
+
+/// Trim trailing CR/LF/space bytes from gbuf[0..n) without recursion.
+effect(mmap) fn ga_nx_trim_end(gbuf:int, n:int) -> int =
+  iterate(ga_nx_trim_step, 16, n, gbuf);
+
+/// Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
+effect(mmap, fs_ro, read, close) fn ga_nx_read_rev(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int =
+  let fd0 = sys_openat(0 - 100, kt, 524288, 0) in
+  let fd = fd0 >= 0 ? fd0 : (
+    let uz0 = buf_set_byte(gp, 0, 46) + buf_set_byte(gp, 1, 103) + buf_set_byte(gp, 2, 105) + buf_set_byte(gp, 3, 116) + buf_set_byte(gp, 4, 0) in
+    let gf = sys_openat(0 - 100, gp + (uz0 & 0), 524288, 0) in
+    gf < 0 ? (0 - 1) : (
+      let gn = ga_og_read_all(gf, gbuf, 256, sc) in
+      let gtl = ga_nx_trim_end(gbuf, gn) in
+      (gtl > 8 && buf_byte(gbuf, 0) == 103 && buf_byte(gbuf, 1) == 105 && buf_byte(gbuf, 2) == 116 &&
+       buf_byte(gbuf, 3) == 100 && buf_byte(gbuf, 4) == 105 && buf_byte(gbuf, 5) == 114 &&
+       buf_byte(gbuf, 6) == 58 && buf_byte(gbuf, 7) == 32) ? (
+        let uz1 = ga_put64(glp, 0, 0) in
+        let ga1 = ga_append(gp, glp, 232, gbuf + 8, gtl - 8) in
+        let ga2 = ga_append(gp, glp, 232, kt + 4, 5) in
+        let gl1 = buf_u64(glp, 0) in
+        let gz1 = buf_set_byte(gp, gl1, 0) in
+        sys_openat(0 - 100, gp + ((uz1 + ga1 + ga2 + gz1) & 0), 524288, 0)
+      ) : (0 - 1)
+    )
+  ) in
+  fd < 0 ? 0 : (
+    let n = ga_og_read_all(fd, gbuf, 256, sc) in
+    let tl = ga_nx_trim_end(gbuf, n) in
+    (tl > 5 && buf_byte(gbuf, 0) == 114 && buf_byte(gbuf, 1) == 101 &&
+     buf_byte(gbuf, 2) == 102 && buf_byte(gbuf, 3) == 58 && buf_byte(gbuf, 4) == 32) ? (
+      let uz = ga_put64(glp, 0, 0) in
+      let r1 = ga_append(gp, glp, 240, kt + 16, 5) in
+      let r2 = ga_append(gp, glp, 240, gbuf + 5, tl - 5) in
+      let rlen = buf_u64(glp, 0) in
+      let rz = buf_set_byte(gp, rlen, 0) in
+      let rfd = sys_openat(0 - 100, gp + ((uz + r1 + r2 + rz) & 0), 524288, 0) in
+      rfd < 0 ? 0 : (
+        let rn = ga_og_read_all(rfd, gbuf, 256, sc) in
+        ga_nx_trim_end(gbuf, rn)
+      )
+    ) : tl
+  );
+
+/// Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
+effect(mmap, fs_ro, close) fn ga_nx_probe_one(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  fd < 0 ? 0 : (
+    let _cl = sys_close(fd) in
+    let u = (cnt > 0 ? ga_append_b(abuf, alp, 1024, 44) : 0) + ga_append(abuf, alp, 1024, path, plen) in
+    1 + ((_cl + u) & 0)
+  );
+
+/// Check live active artifacts for matched project/target; returns count of verified live artifacts.
+effect(mmap, fs_ro, close) fn ga_nx_probe_artifacts(kt:int, q:int, qlen:int, tptr:int, tlen:int, abuf:int, alp:int, sc:int) -> int =
+  let m_atlas = (ga_og_find(q, qlen, kt + 32, 5, sc + 448) >= 0 || (tlen > 0 && ga_og_find(tptr, tlen, kt + 48, 8, sc + 448) >= 0)) ? 1 : 0 in
+  let m_seed = (ga_og_find(q, qlen, kt + 64, 4, sc + 448) >= 0 || (tlen > 0 && ga_og_find(tptr, tlen, kt + 80, 8, sc + 448) >= 0)) ? 1 : 0 in
+  let m_gs = (ga_og_find(q, qlen, kt + 96, 6, sc + 448) >= 0 || ga_og_find(q, qlen, kt + 112, 7, sc + 448) >= 0) ? 1 : 0 in
+  let c0 = m_atlas == 1 ? ga_nx_probe_one(kt + 256, 34, abuf, alp, 0) : 0 in
+  let c1 = c0 + (m_atlas == 1 ? ga_nx_probe_one(kt + 160, 22, abuf, alp, c0) : 0) in
+  let c2 = c1 + (m_seed == 1 ? ga_nx_probe_one(kt + 192, 22, abuf, alp, c1) : 0) in
+  let c3 = c2 + (m_gs == 1 ? ga_nx_probe_one(kt + 224, 17, abuf, alp, c2) : 0) in
+  c3;
+
 /// Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
 effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "WHAT: missing project name\nWHY: canonical project-entry dispatch requires a project name\nFIX: gs-atlas next <project> [identity]\n", 129) in 2 + (w & 0)) : (
@@ -5690,12 +5802,22 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let r1 = rlen > 0 ? iterate(ga_nx_rm_p1_step, 512, st1 + (u1 & 0), rbuf) : (st1 + (u1 & 0)) in
       let done_cnt = buf_u64(r1, 16) in
       let st2 = mem + 8448 in
+      let hbuf = mem + 37120 in let hlp = mem + 41216 in
+      let vbuf = mem + 41280 in let vlp = mem + 43328 in
+      let abuf = mem + 43392 in let alp = mem + 44416 in
+      let gbuf = mem + 44480 in let glp = mem + 44992 in
+      let gp1 = mem + 45056 in let gp2 = mem + 45312 in
+      let uhz = ga_put64(hlp, 0, 0) + ga_put64(vlp, 0, 0) + ga_put64(alp, 0, 0) + ga_put64(glp, 0, 0) in
       let u2 = ga_put64(st2, 0, 0) + ga_put64(st2, 8, rlen) + ga_put64(st2, 16, q) +
                ga_put64(st2, 24, qlen) + ga_put64(st2, 32, sc) + ga_put64(st2, 40, done_arr) +
                ga_put64(st2, 48, cols_tmp) + ga_put64(st2, 56, wild) + ga_put64(st2, 64, 0) +
                ga_put64(st2, 72, 0) + ga_put64(st2, 80, 0) + ga_put64(st2, 88, done_cnt) +
                ga_put64(st2, 96, 0) + ga_put64(st2, 104, 99) + ga_put64(st2, 112, best_cols) +
-               ga_put64(st2, 120, 0) + ga_put64(st2, 128, 0) in
+               ga_put64(st2, 120, 0) + ga_put64(st2, 128, 0) +
+               ga_put64(st2, 136, hbuf) + ga_put64(st2, 144, hlp) +
+               ga_put64(st2, 152, vbuf) + ga_put64(st2, 160, vlp) +
+               ga_put64(st2, 168, 0) + ga_put64(st2, 176, 0) +
+               ga_put64(st2, 184, 0) + ga_put64(st2, 192, 0) + (uhz & 0) in
       let r2 = rlen > 0 ? iterate(ga_nx_rm_p2_step, 512, st2 + (u2 & 0), rbuf) : (st2 + (u2 & 0)) in
       let m_tot = buf_u64(r2, 64) in
       let m_done = buf_u64(r2, 72) in
@@ -5704,6 +5826,8 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let best_p = buf_u64(r2, 104) in
       let b_dok = buf_u64(r2, 120) in
       let b_unlk = buf_u64(r2, 128) in
+      let n_accepted = buf_u64(r2, 168) in
+      let n_verified = buf_u64(r2, 176) in
       let has_task = best_p < 99 ? 1 : 0 in
       let t_off = has_task == 1 ? buf_u64(best_cols, 32) : 0 in
       let t_len = has_task == 1 ? buf_u64(best_cols, 40) : 0 in
@@ -5753,6 +5877,9 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
                  ga_put64(stc, 72, flp) + ga_put64(stc, 80, 0) in
         let rc = clen > 0 ? iterate(ga_nx_con_step, 500000, stc + ((uc + _z2) & 0), cbuf) : (stc + ((uc + _z2) & 0)) in
         let c_edges = buf_u64(rc, 48) in let c_files = buf_u64(rc, 56) in
+        let kt = ga_nx_init_proj_strs(gp2) in
+        let rev_len = ga_nx_read_rev(kt, gp1, gbuf, glp, sc) in
+        let act_cnt = ga_nx_probe_artifacts(kt, q, qlen, eff_tptr, eff_tlen, abuf, alp, sc) in
         let w0 = sys_write(1, "ATLAS_DISPATCH project=", 23) + sys_write(1, q, qlen) +
                  sys_write(1, " identity=", 10) + sys_write(1, idp, idlen) +
                  sys_write(1, " state=", 7) +
@@ -5760,7 +5887,25 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
                   best_p == 0 ? sys_write(1, "READY_OPEN\n", 11) :
                   best_p == 1 ? sys_write(1, "READY_CONTINUE\n", 15) :
                   best_p == 2 ? sys_write(1, "LEASED\n", 7) :
-                  sys_write(1, "BLOCKED\n", 8)) in
+                  sys_write(1, "BLOCKED\n", 8)) +
+                 sys_write(1, "CURRENT_REV=", 12) +
+                 (rev_len > 0 ? sys_write(1, gbuf, rev_len) : sys_write(1, "-", 1)) +
+                 sys_write(1, " release_proof=explicit_receipt_only hash_or_commit_is_release=false\n", 69) +
+                 sys_write(1, "STATES PENDING=", 15) + ga_nx_w_u(m_nondone, nbuf, nlp, tmp) +
+                 sys_write(1, " VERIFIED=", 10) + ga_nx_w_u(n_verified, nbuf, nlp, tmp) +
+                 sys_write(1, " ACCEPTED=", 10) + ga_nx_w_u(n_accepted, nbuf, nlp, tmp) +
+                 sys_write(1, " ACTIVE=", 8) + ga_nx_w_u(act_cnt, nbuf, nlp, tmp) + sys_write(1, "\n", 1) +
+                 sys_write(1, "SOURCES target=", 15) +
+                 (eff_tlen > 0 ? sys_write(1, eff_tptr, eff_tlen) : sys_write(1, "-", 1)) +
+                 sys_write(1, " source_sha=", 12) +
+                 (has_pass == 1 ? ga_nx_w_jstr(pbuf + pass_off, pass_len, ks + 64, 15, sc) : sys_write(1, "-", 1)) +
+                 sys_write(1, "\n", 1) +
+                 sys_write(1, "ACTIVE_ARTIFACTS=", 17) +
+                 (buf_u64(alp, 0) > 0 ? sys_write(1, abuf, buf_u64(alp, 0)) : sys_write(1, "none", 4)) + sys_write(1, "\n", 1) +
+                 sys_write(1, "DECISION_HISTORY=", 17) +
+                 (buf_u64(hlp, 0) > 0 ? sys_write(1, hbuf, buf_u64(hlp, 0)) : sys_write(1, "none", 4)) + sys_write(1, "\n", 1) +
+                 sys_write(1, "VERIFIED_PROPS=", 15) +
+                 (buf_u64(vlp, 0) > 0 ? sys_write(1, vbuf, buf_u64(vlp, 0)) : sys_write(1, "none", 4)) + sys_write(1, "\n", 1) in
         let w1 = has_task == 1 ? (
           sys_write(1, "TASK id=", 8) + sys_write(1, rbuf + buf_u64(best_cols, 0), buf_u64(best_cols, 8)) +
           sys_write(1, " status=", 8) + sys_write(1, rbuf + buf_u64(best_cols, 16), buf_u64(best_cols, 24)) +
