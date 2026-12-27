@@ -428,6 +428,7 @@ effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
 
 /// Spawn dep_resolver.elf <query_path>, capture stdout via pipe2, and append deps into dep_pool.
 effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Resolve a single dependency path via the dependency resolver binary.
 fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int) -> int =
   let fds = db + 64 in
   let pr = sys_pipe2(fds, 0) in
@@ -460,6 +461,7 @@ fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int)
 
 /// Step helper performing hop-2 transitive dep resolution for each hop-1 dep.
 effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Process one second-hop transitive dependency entry during CAS resolution.
 fn dc_hop2_step(acc:int, i:int, db:int) -> int =
   let base = w27_o32b_rd64(db, 48) in
   let dr_bin = w27_o32b_rd64(db, 112) in
@@ -506,6 +508,7 @@ effect(mmap, write) fn dc_print_summary(base:int, db:int, rc:int, ndeps:int, ela
 
 /// Spawn o32_backend.elf with prepared argv/envp at db+1024/db+2048 and return exit code.
 effect(mmap, proc, fork, execve, wait4, exit_group)
+/// Spawn the O32 backend compiler binary for the prepared dependency bundle.
 fn dc_spawn_o32(db:int, o32_bin:int) -> int =
   let av = db + 1024 in
   let ev = db + 2048 in
@@ -540,6 +543,7 @@ effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> 
 
 /// Compute 128-bit CAS key for default mode, incorporating 2-hop resolved dep files when resolver is available.
 effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Compute the content-addressed CAS key incorporating source bytes and resolved deps.
 fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int) -> int =
   let db = base + 1638400 in
   let dr_def = db + 256 in
@@ -566,6 +570,7 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
 
 /// Run --emit-lib fast-path standalone first; on rc=45 auto-resolve 2-hop std/ dep closure and retry.
 effect(mmap, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
+/// Execute emit-lib build mode for src_path with CAS cache directory cdir_path.
 fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
   let t0 = w27_o32b_now_us(base + 64) in
   let db = base + 1638400 in

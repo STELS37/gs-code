@@ -12,9 +12,11 @@ fn w30_compute_po_6_u32(x:int) -> int = x & 4294967295;
 // === End inlined leaf helpers ===
 
 
+/// Return the worker cluster keyed FNV seed constant.
 fn cpm_key() -> int = 2790339411; // Worker cluster HMAC-style keyed FNV seed
 
 effect(mmap)
+/// Compute keyed FNV-1a over ptr[off..off+len) using key.
 fn cpm_fnv_keyed(ptr:int, off:int, len:int, key:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
@@ -23,16 +25,20 @@ fn cpm_fnv_keyed(ptr:int, off:int, len:int, key:int, ctx:int) -> int =
 
 // Least-loaded worker picker across 4 slots at loads_ptr (u32[4])
 effect(mmap)
+/// Compare candidate worker i load against the best worker in acc.
 fn cpm_pick_worker_step(acc:int, i:int, loads_ptr:int) -> int =
   k_get_u32_le(loads_ptr, i * 4) < k_get_u32_le(loads_ptr, acc * 4) ? i : acc;
 
 effect(mmap)
+/// Select the least-loaded worker index from loads_ptr.
 fn cpm_pick_worker(loads_ptr:int) -> int =
   iterate(cpm_pick_worker_step, 4, 0, loads_ptr);
 
 // Mix receipt MAC over (prev_root, task_hash, worker_id, delta_hash, lease_exp) using cluster key
+/// Mix a 32-bit value v into rolling FNV hash state h.
 fn cpm_mix(h:int, v:int) -> int = ((h ^ (v & 4294967295)) * 16777619) & 4294967295;
 
+/// Compute a chained Merkle receipt MAC for task, worker, delta, and lease.
 fn cpm_sign_receipt(prev_root:int, task_hash:int, worker_id:int, delta_hash:int, lease_exp:int) -> int =
   let h0 = cpm_mix((2166136261 ^ cpm_key()) & 4294967295, prev_root) in
   let h1 = cpm_mix(h0, task_hash) in
@@ -43,6 +49,7 @@ fn cpm_sign_receipt(prev_root:int, task_hash:int, worker_id:int, delta_hash:int,
 
 // Receipt WAL record (48 B): 28 B std/kv_wal hdr + 20 B payload [prev_root, task_hash, worker_id, delta_hash, mac]
 effect(mmap)
+/// Append one signed Merkle WAL entry at offset off inside wal.
 fn cpm_wal_append(wal:int, off:int, seq:int, prev_root:int, task_hash:int, worker_id:int, delta_hash:int, mac:int, fctx:int) -> int =
   let r = wal + off in
   let _p0 = k_put_u32_le(r, 28, prev_root) in
@@ -61,6 +68,7 @@ fn cpm_wal_append(wal:int, off:int, seq:int, prev_root:int, task_hash:int, worke
   (off + 48) + ((_p0 + _p1 + _p2 + _p3 + _p4 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
 
 effect(mmap)
+/// Verify framing, sequence monotonicity, and hash of one WAL record at off.
 fn cpm_wal_verify_one(wal:int, off:int, file_sz:int, prev_seq:int, fctx:int) -> int =
   let avail = file_sz - off in
   avail < 48 ? 506 :
@@ -77,6 +85,7 @@ fn cpm_wal_verify_one(wal:int, off:int, file_sz:int, prev_seq:int, fctx:int) -> 
 
 // Replay ctx: +0=wal(u64), +8=sz(u32), +12=off(u32), +16=prev_seq(u32), +20=halted(u32), +24=last_rc(u32), +28=root(u32), +32=fctx(u64)
 effect(mmap)
+/// Replay one indexed Merkle WAL entry into recovery context rctx.
 fn cpm_wal_replay_step(acc:int, i:int, rctx:int) -> int =
   let halted = k_get_u32_le(rctx, 20) in
   let wal = k_get_u64_le(rctx, 0) in
@@ -99,6 +108,7 @@ fn cpm_wal_replay_step(acc:int, i:int, rctx:int) -> int =
   (do_halt == 0 ? acc + 1 : acc) + ((_no + _ps + _nr + _lh + _lr) & 0);
 
 effect(mmap)
+/// Replay all Merkle WAL records in wal into recovery context rctx.
 fn cpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
   let _1 = k_put_u32_le(rctx, 8, sz) in
@@ -115,6 +125,7 @@ fn cpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
 // req (20 B): +0=task_hash, +4=delta_hash, +8=lease_exp, +12=now_ms, +16=prev_root
 // rsp (16 B): +0=status(0/403), +4=worker_id, +8=mac, +12=new_root
 effect(mmap, net_tcp, write, read, close)
+/// Submit a compute task over loopback TCP and return the receipt verdict.
 fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:int, now_ms:int, prev_root:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
   let cli = sys_socket(2, 1, 0) in
@@ -153,6 +164,7 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   k_get_u32_le(mem + 8800, 0) + ((_q0 + _q1 + _q2 + _q3 + _q4 + _lw + _r0 + _r1 + _r2 + _r3 + _c1 + _c2 + _o0 + _o1 + _o2 + _o3) & 0);
 
 // Control plane verifies worker receipt & CAS delta hash
+/// Verify a returned Merkle receipt against expected prev root and task fields.
 fn cpm_verify_receipt(expected_prev:int, cur_root:int, task_hash:int, worker_id:int,
                       expected_delta:int, got_delta:int, lease_exp:int, got_mac:int) -> int =
   expected_prev != cur_root ? 409 :
@@ -160,6 +172,7 @@ fn cpm_verify_receipt(expected_prev:int, cur_root:int, task_hash:int, worker_id:
   cpm_sign_receipt(expected_prev, task_hash, worker_id, got_delta, lease_exp) != got_mac ? 401 : 0;
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// Persist and cold-reload the Merkle WAL buffer for roundtrip verification.
 fn cpm_wal_cold_roundtrip(mem:int, wal:int, wal_r:int, sz:int) -> int =
   let ioctx = mem + 8400 in
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0) in
@@ -174,6 +187,7 @@ fn cpm_wal_cold_roundtrip(mem:int, wal:int, wal_r:int, sz:int) -> int =
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
 effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
+/// Run the compute pool Merkle receipt end-to-end verification test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

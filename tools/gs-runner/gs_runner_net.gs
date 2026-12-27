@@ -13,6 +13,7 @@ import "gs_runner_ob_common.gs";
 
 import "std/slice.gs"
 
+/// Store 64-bit value v at state slot index slot as little-endian u64.
 fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Slots:
@@ -52,8 +53,10 @@ effect(write, mmap)
 // Strict 4+ column TSV contract: #id<TAB>profile<TAB>expected_rc<TAB>argv0[<TAB>argv1...]
 // Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell meta, or rc mismatch.
 
+/// Return 0 because the net/IPC runner never matches the all-profiles selector.
 fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
+/// Check whether profile name p[0..n) selects a network or IPC profile.
 fn is_net_or_ipc_prof(p:int, n:int) -> int =
   (n == 8 && ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 116 &&
    ub(p, 3) == 45 && ub(p, 4) == 116 && ub(p, 5) == 101 && ub(p, 6) == 115 && ub(p, 7) == 116) ? 1 :
@@ -76,6 +79,7 @@ effect(fs_rw)
 
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
+/// Run network/IPC runner checks defined in TSV path under profile prof_ptr.
 fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr == 0 || is_net_or_ipc_prof(prof_ptr, pl) != 1) ? 2 :
@@ -129,6 +133,7 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
+/// Execute the built-in self-test for the network/IPC runner module.
 fn w34_rnet_run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
@@ -179,6 +184,7 @@ fn w34_rnet_run_selftest(st:int) -> int =
 
 
 effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group, mkdirat, time, socket, bind, connect, fsync, net_tcp, net_udp)
+/// Entry point for the gs-runner network/IPC verification CLI.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

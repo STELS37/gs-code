@@ -13,19 +13,23 @@ effect(write)
 
 
 effect(write, mmap)
+/// Write signed 64-bit integer v in decimal into output buffer b.
 fn emit_i64(b:int, v:int) -> int =
   fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
 
+/// Validate Content-Length, Transfer-Encoding, and length limits for an HTTP request.
 fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :
   (len < 0 || len > max_len) ? 413 : 200;
 
+/// Compute the next chained WAL hash from prev, seq, and tag.
 fn wal_chain_hash(prev:int, seq:int, tag:int) -> int =
   let h1 = ((prev * 1103515) + 12345) & 2147483647 in
   let h2 = (h1 ^ ((seq * 265443) & 2147483647)) & 2147483647 in
   (h2 + ((tag * 40503) & 2147483647)) & 2147483647;
 
 effect(write)
+/// Write the JSON OK status response payload into buffer b.
 fn emit_json_ok(b:int) -> int =
   let s = buf_set_byte(b, 0, 123) + buf_set_byte(b, 1, 34) + buf_set_byte(b, 2, 111) +
           buf_set_byte(b, 3, 107) + buf_set_byte(b, 4, 34) + buf_set_byte(b, 5, 58) +
@@ -36,6 +40,7 @@ fn emit_json_ok(b:int) -> int =
   s >= 0 ? (fx_write(1, b, 17) == 17 ? 0 : 1) : 1;
 
 effect(mmap, write)
+/// Entry point for the reference seccomp HTTP WAL daemon check.
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (

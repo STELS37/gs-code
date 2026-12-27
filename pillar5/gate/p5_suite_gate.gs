@@ -17,6 +17,7 @@
 //   36 = ERR_ZERO_LIBC_VIOLATION
 //   37 = ERR_TAMPER_DETECTED
 
+/// Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass.
 fn check_gate(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
   tamper_detected != 0 ? 37 :
   (zero_libc_ok != 1 ? 36 :
@@ -26,6 +27,7 @@ fn check_gate(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok
   (replay_ok != 1 ? 33 :
   (enum_ok != 1 ? 34 : 0))))));
 
+/// Pack pillar-5 verification check booleans into a single bitmask.
 fn gate_mask(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
   (law_ok == 1 ? 1 : 0)
   | (fsm_ok == 1 ? 2 : 0)
@@ -35,12 +37,14 @@ fn gate_mask(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:
   | (zero_libc_ok == 1 ? 32 : 0)
   | (tamper_detected == 0 ? 64 : 0);
 
+/// Count how many of the four core pillar-5 suites passed.
 fn passed_suites(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int =
   (law_ok == 1 ? 1 : 0)
   + (fsm_ok == 1 ? 1 : 0)
   + (replay_ok == 1 ? 1 : 0)
   + (enum_ok == 1 ? 1 : 0);
 
+/// Run the built-in self-test for the pillar-5 suite gate.
 fn w23_p5_suite_gate_cfbe17_selftest() -> int =
   (check_gate(1, 1, 1, 1, 17, 1, 0) != 0 ? 10 :
   (check_gate(1, 1, 1, 1, 20, 1, 0) != 0 ? 10 :
@@ -56,6 +60,7 @@ fn w23_p5_suite_gate_cfbe17_selftest() -> int =
   (passed_suites(1, 1, 1, 1) != 4 ? 10 :
   (passed_suites(1, 0, 1, 0) != 2 ? 10 : 0)))))))))))));
 
+/// Entry point evaluating the pillar-5 suite gate in the requested mode.
 fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
   mode == 0 ? w23_p5_suite_gate_cfbe17_selftest() :
   (mode == 1 ? check_gate(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected) :

@@ -16,6 +16,7 @@ effect(mmap)
 
 
 effect(mmap)
+/// Append one WAL entry with epoch, generation, and lease metadata into wal.
 fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
@@ -35,6 +36,7 @@ fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epo
   nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 effect(mmap)
+/// Write a compaction checkpoint record with epoch, grace_ep, and min_gen.
 fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_ep:int, min_gen:int, fctx:int) -> int =
   let _0 = k_put_u32_le(buf, 0, 1129335601) in
   let _1 = k_put_u32_le(buf, 4, last_seq) in
@@ -50,6 +52,7 @@ fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_ep:int, min_
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 effect(mmap)
+/// Copy len bytes from src into dst using context ctx.
 fn wc_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, dst) in
   let _1 = k_put_u64_le(ctx, 8, src) in
@@ -57,6 +60,7 @@ fn wc_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   iterate(cw_copy_step, 128, 0, ctx) + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
+/// Replay one indexed post-checkpoint tail entry into rctx.
 fn wc_tail_step(count:int, i:int, rctx:int) -> int =
   let err = k_get_u32_le(rctx, 24) in
   let off = k_get_u32_le(rctx, 12) in
@@ -90,6 +94,7 @@ fn wc_tail_step(count:int, i:int, rctx:int) -> int =
   (count + 1) + ((_no + _nr) & 0);
 
 effect(mmap)
+/// Replay all uncompacted WAL entries from buf into recovery context rctx.
 fn wc_replay_raw(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, buf) in
   let _1 = k_put_u32_le(rctx, 8, sz) in
@@ -102,6 +107,7 @@ fn wc_replay_raw(buf:int, sz:int, rctx:int, fctx:int) -> int =
   iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 effect(mmap)
+/// Replay a checkpoint plus tail WAL entries from buf into rctx.
 fn wc_replay_compacted(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, buf) in
   let _1 = k_put_u32_le(rctx, 8, sz) in
@@ -125,12 +131,14 @@ fn wc_replay_compacted(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _7 = k_put_u32_le(rctx, 36, min_gen) in
   iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
+/// Validate incoming request epoch, generation, and receipt MAC against thresholds.
 fn wc_check_incoming(epoch:int, cur_ep:int, gen:int, min_gen:int, prev_r:int, task_h:int, wid:int, lid:int, mac:int) -> int =
   gen < min_gen ? 409 :
   epoch != cur_ep ? 401 :
   cw_sign(epoch, gen, prev_r, task_h, wid, lid) != mac ? 401 : 0;
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// Persist and cold-reload compacted WAL bytes for roundtrip verification.
 fn wc_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 131649, 420) in
@@ -144,6 +152,7 @@ fn wc_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
 effect(mmap, openat, write, read, fsync, close, unlinkat, exit_group)
+/// Run the compute pool WAL compaction end-to-end verification test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

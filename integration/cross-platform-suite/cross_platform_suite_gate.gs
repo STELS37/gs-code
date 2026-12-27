@@ -20,6 +20,7 @@
 
 import "cross_platform_common.gs";
 
+/// Verify linear memory I/O boundary checks across cross-platform targets.
 fn check_linear_mem_io() -> int =
   (gsf1_frame_ok(826692423, 0, 8) == 1 &&
    gsf1_frame_ok(826692423, 5, 13) == 1 &&
@@ -33,16 +34,19 @@ fn check_linear_mem_io() -> int =
 
 // Non-recursive hierarchical unroll: 5 * 5 * 4 * 2 * 3 = 600 ticks
 
+/// Advance deterministic cross-platform simulation step s at tick t.
 fn run600(s: int, t: int) -> int =
   run200(run200(run200(s, t), t + 200), t + 400);
 
 // --- 4. Matrix & passport honesty check ---
 // Target caps bitmask: compute=1, linear_memory=2, io_framed=4, audio=8
+/// Verify capability parity across x86_64, AArch64, WASM, and passport rows.
 fn caps_matrix_ok(x86: int, a64: int, wasm: int, passport_rows: int) -> int =
   ((x86 & 7) == 7 && (a64 & 7) == 7 && (wasm & 7) == 7 &&
    (x86 & 8) == 0 && (a64 & 8) == 0 && (wasm & 8) == 0 &&
    passport_rows >= 21) ? 1 : 0;
 
+/// Evaluate the suite verdict from the 600-tick state checksum s600.
 fn cross_platform_suite_gate_check(s600: int) -> int =
   (cross_exam_run(42, 1337, 9001) != 3538031075) ? 901 :
   ((check_linear_mem_io() != 1) ? 902 :
@@ -50,5 +54,6 @@ fn cross_platform_suite_gate_check(s600: int) -> int =
   ((run600(s600, 601) != 1093765269) ? 904 :
   ((caps_matrix_ok(7, 7, 7, 21) != 1) ? 905 : 0))));
 
+/// Execute the full cross-platform suite integration gate.
 fn cross_platform_suite_gate() -> int =
   cross_platform_suite_gate_check(run600(2166136261, 1));

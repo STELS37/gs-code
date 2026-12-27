@@ -16,6 +16,7 @@ effect(mmap)
 
 
 effect(mmap)
+/// Append one signed replication WAL entry at offset off inside wal.
 fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
@@ -35,6 +36,7 @@ fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epo
   nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 effect(mmap)
+/// Serialize a CPK1 checkpoint header into buf with epoch and min_gen.
 fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:int) -> int =
   let _0 = k_put_u32_le(buf, 0, 1129335601) in
   let _1 = k_put_u32_le(buf, 4, last_seq) in
@@ -50,6 +52,7 @@ fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 effect(mmap)
+/// Copy len bytes from src into dst using context ctx.
 fn cr_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, dst) in
   let _1 = k_put_u64_le(ctx, 8, src) in
@@ -57,6 +60,7 @@ fn cr_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   iterate(cw_copy_step, 160, 0, ctx) + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
+/// Replay one indexed WAL tail entry into the replication recovery context.
 fn cr_tail_step(count:int, i:int, rctx:int) -> int =
   let err = k_get_u32_le(rctx, 24) in
   let off = k_get_u32_le(rctx, 12) in
@@ -89,6 +93,7 @@ fn cr_tail_step(count:int, i:int, rctx:int) -> int =
   (count + 1) + ((_no + _nr) & 0);
 
 effect(mmap)
+/// Verify CPK1 checkpoint framing, hash chain, and tail entries in buf.
 fn cr_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, buf) in
   let _1 = k_put_u32_le(rctx, 8, sz) in
@@ -109,6 +114,7 @@ fn cr_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   iterate(cr_tail_step, 8, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// Persist and cold-reload CPK1 replication state for roundtrip verification.
 fn cr_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cpk1_repl_fol.log", 131649, 420) in
@@ -122,6 +128,7 @@ fn cr_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
 effect(mmap, net_tcp, write, read, close, exit_group)
+/// Run the leader child process serving CPK1 replication RPCs.
 fn cr_leader_child(srv:int, other_srv:int, cpk:int, ioctx:int, buf:int) -> int =
   let a1 = sys_accept(srv, 0, 0) in
   let r1 = a1 >= 0 ? k_ctx_read_exact(a1, buf, 4, ioctx) : 0 in
@@ -136,6 +143,7 @@ fn cr_leader_child(srv:int, other_srv:int, cpk:int, ioctx:int, buf:int) -> int =
   sys_exit(0) + ((_ca1 + _hang + _ca2 + _c0 + _c1) & 0);
 
 effect(mmap, net_tcp, openat, write, read, fsync, close)
+/// Execute one follower replication loop step against state context sctx.
 fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
   let srv = k_get_u32_le(sctx, 0) in
   let buf = k_get_u64_le(sctx, 8) in
@@ -193,6 +201,7 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
   (acc + 1) + (_ca & 0);
 
 effect(mmap, net_tcp, openat, write, read, fsync, close, exit_group)
+/// Run the follower child process pulling, verifying, and replaying CPK1 state.
 fn cr_follower_child(srv:int, other_srv:int, sctx:int, buf:int, ioctx:int, fctx:int, rctx:int, cpk_dst:int, cpk_r:int) -> int =
   let _0 = k_put_u32_le(sctx, 0, srv) in
   let _1 = k_put_u64_le(sctx, 8, buf) in
@@ -210,6 +219,7 @@ fn cr_follower_child(srv:int, other_srv:int, sctx:int, buf:int, ioctx:int, fctx:
   sys_exit(0) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _n + _c0 + _c1) & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Issue a CPK1 pull RPC to addr and store the response in dst.
 fn cr_rpc_pull(addr:int, dst:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
@@ -220,6 +230,7 @@ fn cr_rpc_pull(addr:int, dst:int, buf:int, ioctx:int) -> int =
   rn + ((_c + _cc) & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Issue a hang/close probe RPC to addr for timeout handling checks.
 fn cr_rpc_hang(addr:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
@@ -227,6 +238,7 @@ fn cr_rpc_hang(addr:int, buf:int, ioctx:int) -> int =
   (rc == 0 ? 1 : 0) + (_cc & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Send a replication payload RPC to addr and capture the reply in out.
 fn cr_rpc_repl(addr:int, payload:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
@@ -238,6 +250,7 @@ fn cr_rpc_repl(addr:int, payload:int, out:int, buf:int, ioctx:int) -> int =
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_c + _cc) & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Send a leader promotion RPC to addr and record the verdict in out.
 fn cr_rpc_promote(addr:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
@@ -248,6 +261,7 @@ fn cr_rpc_promote(addr:int, out:int, buf:int, ioctx:int) -> int =
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_c + _cc) & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Send a signed write RPC to addr with task, worker, epoch, gen, lease, and MAC.
 fn cr_rpc_write(addr:int, task_h:int, wid:int, ep:int, gen:int, lid:int, mac:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
@@ -264,6 +278,7 @@ fn cr_rpc_write(addr:int, task_h:int, wid:int, ep:int, gen:int, lid:int, mac:int
   (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _cc) & 0);
 
 effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+/// Run the compute pool CPK1 replication end-to-end verification test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

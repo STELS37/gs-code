@@ -7,11 +7,14 @@
 // Models: (state_hash, input_dir, dt_ms, tick) -> new_state_hash
 // using a bounded 32-bit FNV-1a mixer + position/score/collision projection.
 
+/// Mask integer x to its unsigned 32-bit representation.
 fn u32(x: int) -> int = x & 4294967295;
 
+/// Fold a single byte b into FNV-1a 32-bit hash state h.
 fn w23_game_tick_crc_core_868f6f_fnv1a_byte(h: int, b: int) -> int =
   u32((u32(h) ^ (b & 255)) * 16777619);
 
+/// Fold a 32-bit integer v byte-by-byte into FNV-1a hash state h.
 fn w23_game_tick_crc_core_868f6f_fnv1a_u32(h: int, v: int) -> int =
   w23_game_tick_crc_core_868f6f_fnv1a_byte(
     w23_game_tick_crc_core_868f6f_fnv1a_byte(
@@ -24,9 +27,11 @@ fn w23_game_tick_crc_core_868f6f_fnv1a_u32(h: int, v: int) -> int =
     (v >> 24) & 255
   );
 
+/// Advance coordinate pos by delta with wrap/bounds handling.
 fn w23_game_tick_crc_core_868f6f_step_coord(pos: int, delta: int) -> int =
   (pos + 1000 + (delta % 1000)) % 1000;
 
+/// Compute the next deterministic game state hash for input_dir and dt_ms.
 fn w23_game_tick_crc_core_868f6f_game_tick_step(state_hash: int, input_dir: int, dt_ms: int) -> int =
   w23_game_tick_crc_core_868f6f_fnv1a_u32(
     w23_game_tick_crc_core_868f6f_fnv1a_u32(

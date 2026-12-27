@@ -10,10 +10,13 @@ fn w30_compute_wo_7_u32(x:int) -> int = x & 4294967295;
 // === End inlined leaf helpers ===
 
 
+/// Return the lower 32-bit magic word for GSSR0001 wire frames.
 fn cwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32
+/// Return the upper 32-bit magic word for GSSR0001 wire frames.
 fn cwd_magic_hi() -> int = 825241648;  // "0001" LE u32
 
 effect(mmap)
+/// Compare byte index i across buffers a and b in context ctx.
 fn cwd_bytes_eq_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   let a = k_get_u64_le(ctx, 0) in
@@ -21,6 +24,7 @@ fn cwd_bytes_eq_step(acc:int, i:int, ctx:int) -> int =
   kb(a, i) == kb(b, i) ? 1 : 0;
 
 effect(mmap)
+/// Check whether len bytes at a and b are identical.
 fn cwd_bytes_eq(a:int, b:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, a) in
   let _1 = k_put_u64_le(ctx, 8, b) in
@@ -28,6 +32,7 @@ fn cwd_bytes_eq(a:int, b:int, len:int, ctx:int) -> int =
   ok + ((_0 + _1) & 0);
 
 effect(mmap)
+/// Encode a worker daemon request frame with lane, kind, deadline, and token bucket.
 fn cwd_encode_req(buf:int, lane:int, kind:int, dl:int, now:int, tat:int, burst:int, ctx:int) -> int =
   let _0 = k_put_u32_le(buf, 0, cwd_magic_lo()) in
   let _1 = k_put_u32_le(buf, 4, cwd_magic_hi()) in
@@ -42,6 +47,7 @@ fn cwd_encode_req(buf:int, lane:int, kind:int, dl:int, now:int, tat:int, burst:i
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 effect(mmap)
+/// Append one task WAL entry at wal_off into wal_buf.
 fn cwd_wal_append(wal_buf:int, wal_off:int, seq:int, task_hash:int, kind:int, ctx:int) -> int =
   let rec = wal_buf + wal_off in
   let _p0 = k_put_u32_le(rec, 28, task_hash) in
@@ -57,6 +63,7 @@ fn cwd_wal_append(wal_buf:int, wal_off:int, seq:int, task_hash:int, kind:int, ct
   (wal_off + 36) + ((_p0 + _p1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
 
 effect(mmap)
+/// Verify framing and sequence order of one WAL entry at off.
 fn cwd_wal_verify_one(wal_buf:int, off:int, file_sz:int, prev_seq:int, ctx:int) -> int =
   let avail = file_sz - off in
   avail < 36 ? 506 :
@@ -72,6 +79,7 @@ fn cwd_wal_verify_one(wal_buf:int, off:int, file_sz:int, prev_seq:int, ctx:int) 
   std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored_crc, actual_crc, prev_seq, seq);
 
 effect(mmap)
+/// Replay one indexed worker WAL entry into recovery context rctx.
 fn cwd_wal_replay_step(acc:int, i:int, rctx:int) -> int =
   let halted = k_get_u32_le(rctx, 20) in
   let wal_buf = k_get_u64_le(rctx, 0) in
@@ -90,6 +98,7 @@ fn cwd_wal_replay_step(acc:int, i:int, rctx:int) -> int =
   (do_halt == 0 ? acc + 1 : acc) + ((_no + _ps + _lh + _lr) & 0);
 
 effect(mmap)
+/// Replay all worker WAL records from wal_buf into recovery context rctx.
 fn cwd_wal_replay(wal_buf:int, file_sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal_buf) in
   let _1 = k_put_u32_le(rctx, 8, file_sz) in
@@ -102,6 +111,7 @@ fn cwd_wal_replay(wal_buf:int, file_sz:int, rctx:int, fctx:int) -> int =
   cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 effect(mmap, net_tcp, write, read, close)
+/// Perform a loopback TCP request/response roundtrip against the worker daemon.
 fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
   let cli = sys_socket(2, 1, 0) in
@@ -147,6 +157,7 @@ fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) ->
   new_wal + ((_r0 + _r1 + _r2 + _r3 + _c1 + _c2 + _o0 + _o1) & 0);
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// Persist and cold-reopen wal_buf to verify restart recovery integrity.
 fn cwd_wal_cold_restart(mem:int, wal_buf:int, wal_reopen:int, wal_sz:int) -> int =
   let ioctx = mem + 8400 in
   let fctx = mem + 8464 in
@@ -164,6 +175,7 @@ fn cwd_wal_cold_restart(mem:int, wal_buf:int, wal_reopen:int, wal_sz:int) -> int
     1 + ((_u0 + _u1) & 0) : 0;
 
 effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
+/// Run the compute worker daemon end-to-end verification test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

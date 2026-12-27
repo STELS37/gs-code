@@ -13,6 +13,7 @@ effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
   n >= 10 ? emit_b(out, emit_b(out, pos, 48 + ((n / 10) % 10)), 48 + (n % 10)) :
   emit_b(out, pos, 48 + (n <= 0 ? 0 : n));
 
+/// Parse CLI argument count ac into the spec generator operating mode.
 fn flag_mode(ac:int) -> int =
   ac < 2 ? 0 :
   let p = cli_argv_ptr(1) in
@@ -23,6 +24,7 @@ fn flag_mode(ac:int) -> int =
    buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
    buf_byte(p, 6) == 0) ? 2 : 0;
 
+/// Check whether buffer b at offset i matches the tier directive prefix.
 fn is_tier_at(b:int, i:int, d:int) -> int =
   (buf_byte(b, i) == 116 && buf_byte(b, i + 1) == 105 &&
    buf_byte(b, i + 2) == 101 && buf_byte(b, i + 3) == 114 &&
@@ -47,10 +49,12 @@ effect(mmap) fn scan_manifest(st:int, i:int, inbuf:int) -> int =
   st + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0;
 
 // Check pure-GS "fn EF_" declaration at start of line i (skipping "EF_MAX_*")
+/// Check whether buffer b at offset i matches the default effect directive.
 fn is_ef_def_at(b:int, i:int) -> int =
   (buf_byte(b, i) == 102 && buf_byte(b, i + 1) == 110 && buf_byte(b, i + 2) == 32 &&
    buf_byte(b, i + 3) == 69 && buf_byte(b, i + 4) == 70 && buf_byte(b, i + 5) == 95) ? 1 : 0;
 
+/// Check whether buffer b at offset i matches the maximum effect directive.
 fn is_ef_max_at(b:int, i:int) -> int =
   (buf_byte(b, i + 6) == 77 && buf_byte(b, i + 7) == 65 && buf_byte(b, i + 8) == 88) ? 1 : 0;
 
@@ -105,6 +109,7 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
 // State offsets in st:
 //   200=d_count 208=d_pos 216=dbuf_ptr 224=d_mode 232=d_hash_ptr
 //   240=d_start 248=d_hash 256=d_len 264=d_emitted 272=d_seen
+/// Check whether byte c is a valid effect identifier character.
 fn is_e_ch(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
@@ -273,6 +278,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   );
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point for generating GS compiler specification declarations.
 fn main(x:int) -> int =
   let mode = flag_mode(cli_argc()) in
   let st = sys_mmap_rw(4096) in
