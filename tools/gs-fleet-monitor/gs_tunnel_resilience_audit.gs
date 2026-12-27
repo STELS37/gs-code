@@ -1442,12 +1442,12 @@ effect(mmap, fs_ro, openat, read, write, close, proc, fork, dup2, execve, wait4)
   );
 
 effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
-  let st = ug + 330496 in
+  let st = ug + 68352 in
   let dn = buf_u64(st, 80) in
   let pos = buf_u64(st, 88) in
   let seen = buf_u64(st, 96) in
   (pos >= dn || seen >= 512) ? ug : (
-    let ent = ug + 294912 + pos in
+    let ent = ug + 32768 + pos in
     let reclen = tr_u16(ent, 16) in
     reclen <= 0 ? (ug + (buf_set_u64(st, 88, dn) & 0)) : (
       let np = buf_set_u64(st, 88, pos + reclen) in
@@ -1455,11 +1455,11 @@ effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
       let nl = cl_slen(nm) in
       ug_is_dot(nm, nl) == 1 ? (ug + (np & 0)) : (
         let _ns = buf_set_u64(st, 96, seen + 1) in
-        let base = ug + 328192 in
+        let base = ug + 66048 in
         let bl = cl_slen(base) in
-        let lp = ug + 328704 in
-        let _jn = ug_join(lp, base, bl, nm, nl, ug + 331072) in
-        let lbuf = ug + 329984 in
+        let lp = ug + 66560 in
+        let _jn = ug_join(lp, base, bl, nm, nl, ug + 68928) in
+        let lbuf = ug + 67840 in
         let rn = sys_readlink(lp + ((np + _ns + _jn) & 0), lbuf, 511) in
         let _fi = rn > 0 ? (ugb_is_monitored_ref(lbuf, rn) == 1 ? buf_set_u64(st, 64, buf_u64(st, 64) + 1) : 0) : 0 in
         ug + (_fi & 0)
@@ -1468,41 +1468,41 @@ effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
   );
 
 effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_ent_step(ug:int, _k:int, _u:int) -> int =
-  let st = ug + 330496 in
+  let st = ug + 68352 in
   let dn = buf_u64(st, 8) in
   let pos = buf_u64(st, 16) in
   pos >= dn ? ug : (
-    let ent = ug + 262144 + pos in
+    let ent = ug + 0 + pos in
     let reclen = tr_u16(ent, 16) in
     reclen <= 0 ? (ug + (buf_set_u64(st, 16, dn) & 0)) : (
       let np = buf_set_u64(st, 16, pos + reclen) in
       let nm = ent + 19 in
       let nl = cl_slen(nm) in
-      ugb_is_digits(nm, nl, ug + 330752) == 0 ? (ug + (np & 0)) : (
+      ugb_is_digits(nm, nl, ug + 68608) == 0 ? (ug + (np & 0)) : (
         let _pinc = buf_set_u64(st, 40, buf_u64(st, 40) + 1) in
-        let pdir = ug + 327680 in
-        let pl = ug_join(pdir, buf_u64(st, 24), buf_u64(st, 32), nm, nl, ug + 331072) in
-        let sub = ug + 328192 in
-        let sfx = ug + 331008 in
-        let _cs = ugb_w_cg_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
+        let pdir = ug + 65536 in
+        let pl = ug_join(pdir, buf_u64(st, 24), buf_u64(st, 32), nm, nl, ug + 68928) in
+        let sub = ug + 66048 in
+        let sfx = ug + 68864 in
+        let _cs = ugb_w_cg_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 68928) in
         let cfd = sys_openat(0 - 100, sub + ((np + _pinc + _cs) & 0), 131072, 0) in
         let is_m = cfd < 0 ? 0 : (
-          let cn = sys_read(cfd, ug + 328704, 1023) in
+          let cn = sys_read(cfd, ug + 66560, 1023) in
           let _cc = sys_close(cfd) in
           cn <= 0 ? (0 + (_cc & 0)) : (
-            let ulen = ugb_extract_cg_unit(ug + 328704, cn, ug + 329728, ug + 330752) in
-            ugb_is_maint_unit(ug + 329728, ulen) + (_cc & 0)
+            let ulen = ugb_extract_cg_unit(ug + 66560, cn, ug + 67584, ug + 68608) in
+            ugb_is_maint_unit(ug + 67584, ulen) + (_cc & 0)
           )
         ) in
         let _done = is_m == 1 ? buf_set_u64(st, 48, buf_u64(st, 48) + 1) : (
-          let _ws = ugb_w_cwd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
-          let lbuf = ug + 329984 in
+          let _ws = ugb_w_cwd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 68928) in
+          let lbuf = ug + 67840 in
           let cr = sys_readlink(sub + (_ws & 0), lbuf, 511) in
           let _cw = cr > 0 ? (ugb_is_monitored_ref(lbuf, cr) == 1 ? buf_set_u64(st, 56, buf_u64(st, 56) + 1) : 0) : 0 in
-          let _fs = ugb_w_fd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
+          let _fs = ugb_w_fd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 68928) in
           let fdfd = sys_openat(0 - 100, sub + ((_cw + _fs) & 0), 196608, 0) in
           fdfd < 0 ? 0 : (
-            let fdn = sys_getdents64(fdfd, ug + 294912, 32768) in
+            let fdn = sys_getdents64(fdfd, ug + 32768, 32768) in
             let _fcl = sys_close(fdfd) in
             fdn <= 0 ? (0 + (_fcl & 0)) : (
               let _fi = buf_set_u64(st, 80, fdn) + buf_set_u64(st, 88, 0) + buf_set_u64(st, 96, 0) in
@@ -1517,9 +1517,9 @@ effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_ent_s
   );
 
 effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_batch_step(ug:int, _k:int, _u:int) -> int =
-  let st = ug + 330496 in
+  let st = ug + 68352 in
   let fd = buf_u64(st, 0) in
-  let dn = sys_getdents64(fd, ug + 262144, 32768) in
+  let dn = sys_getdents64(fd, ug + 0, 32768) in
   dn <= 0 ? ug : (
     let _si = buf_set_u64(st, 8, dn) + buf_set_u64(st, 16, 0) in
     let _pe = iterate(ugb_proc_ent_step, 1024, ug + (_si & 0), 0) in
@@ -1528,7 +1528,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_batch
 
 /// Scan /proc/<pid>/{cgroup,cwd,fd} (cap 512 fds/pid, never reads cmdline).
 effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_scan_proc(ug:int, proc_root:int) -> int =
-  let st = ug + 330496 in
+  let st = ug + 68352 in
   let _z = buf_set_u64(st, 24, proc_root) + buf_set_u64(st, 32, cl_slen(proc_root)) +
            buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) in
   let fd = sys_openat(0 - 100, proc_root + (_z & 0), 196608, 0) in
@@ -1552,7 +1552,8 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, readlink, proc, fork
     let sc = ug + 4608 in
     let rel = ug + 5632 in
     let is_custom = buf_u64(ug, 24) in
-    let proc_root = ug + 331776 in
+    let pbb = sys_mmap_rw(131072) in
+    let proc_root = pbb + 69632 in
     let _rp = is_custom == 0 ? (
       ug_p_proj_def(ug + 1024) + ug_p_etc_def(ug + 1536) + ug_p_frz_def(ug + 2048) + ug_p_st_def(ug + 2560) + ugb_w_proc_def(proc_root)
     ) : (
@@ -1567,12 +1568,12 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, readlink, proc, fork
     ) in
     let rc_a = ug_exec_phase_a(ug + ((_pa + _rp) & 0), buf_u64(ug, 16), 0) in
     rc_a != 0 ? rc_a : (
-      let ws_elf = ug + 332288 in
-      let ws_arg = ug + 332800 in
+      let ws_elf = pbb + 70144 in
+      let ws_arg = pbb + 70656 in
       let _we = ugb_w_ws_elf(ws_elf) + ugb_w_ws_arg(ws_arg) in
-      let wsc = is_custom == 1 ? 0 : ugb_run_ws_candidates(ug, ws_elf + (_we & 0), ws_arg, ug + 333824, 16384, ug + 350208) in
-      let prc = ugb_scan_proc(ug, proc_root) in
-      let st = ug + 330496 in
+      let wsc = is_custom == 1 ? 0 : ugb_run_ws_candidates(pbb, ws_elf + (_we & 0), ws_arg, pbb + 71680, 16384, pbb + 88064) in
+      let prc = ugb_scan_proc(pbb, proc_root) in
+      let st = pbb + 68352 in
       let np = buf_u64(ug, 400) in
       let nw = buf_u64(ug, 408) in
       let ps = buf_u64(ug, 416) in
