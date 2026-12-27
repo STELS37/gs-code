@@ -36,7 +36,7 @@ gs-dx-layer3-smoke	default	0	.gs-cache/cas/gs_dx_smoke.elf	.gs-cache/cas/gs_cano
 gs-entrypoint-guard-selftest	default	0	.gs-cache/cas/gs_entrypoint_guard.elf	--selftest
 gs-fleet-cutover-preflight	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 gs-fleet-smtp-spaceweb-probe	default	2	.gs-cache/cas/smtp_spaceweb_probe.elf
-gs-fleet-watchdog-core	default	0	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
+gs-fleet-watchdog-core	default	2	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
 gs-mail-mx2-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 gs-mcp-v2-adapter-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf
 gs-mcp-v2-bus-handler-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf
@@ -169,7 +169,7 @@ test-greenchat-e2e	default	3	.gs-cache/cas/greenchat_e2e_contract.elf
 test-gs-cli-batch-adoption	default	0	.gs-cache/cas/test_gs_cli_batch_adoption.elf	doctor	.
 test-gs-control-plane-impact	default	0	.gs-cache/cas/gs_impact_engine.elf	--help
 test-gs-evolve-all7	default	0	@GS_SEED@	--doctor
-test-gs-evolve-e2e	default	0	.gs-cache/cas/gs_evolve_contract.elf
+test-gs-evolve-e2e	default	3	.gs-cache/cas/gs_evolve_contract.elf
 test-gs-mcp-gsd-epoll-e2e	net-test	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
 test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
 test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
