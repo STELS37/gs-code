@@ -3398,17 +3398,16 @@ effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
     )
   );
 
-/// Scans one byte offset in /proc/self/cmdline for an unrecognized -* or --* flag token.
+/// Scans one byte offset in /proc/self/cmdline for any unrecognized argv[1..] token (flags or positional).
 effect(mmap) fn gsd_unk_flag_scan_step(found:int, i:int, mem:int) -> int =
   found == 1 ? 1 : (
     let buf = mem + 2048 in let n = gsd_get_u64(mem, 1912) in
-    (i > 0 && i + 1 < n && (buf_byte(buf, i - 1) & 255) == 0 &&
-     (buf_byte(buf, i) & 255) == 45 && (buf_byte(buf, i + 1) & 255) != 0) ? (
+    (i > 0 && i + 1 < n && (buf_byte(buf, i - 1) & 255) == 0) ? (
       (gsd_is_selftest_at(buf, i) == 1 || gsd_is_audit_wal_at(buf, i) == 1) ? 0 : 1
     ) : 0
   );
 
-/// Reads /proc/self/cmdline and returns 1 if any unrecognized -* or --* flag is present.
+/// Reads /proc/self/cmdline and returns 1 if any unrecognized flag or positional argument is present.
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_unknown_flag(mem:int) -> int =
   let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? 0 : (
