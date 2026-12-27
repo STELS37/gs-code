@@ -2755,11 +2755,284 @@ effect(fs_rw) fn wgk_run_pg_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_pg_exec(invp, stp, rbuf, st, dry + _dep);
 
+// =========================================================================
+// Mode: --fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]
+// Read-only zero-libc preflight for myvpn-fabric-audit.timer (1,440x/day):
+//   1. Opens topology (default /etc/myvpn/topology.json) with O_NOFOLLOW
+//      and checks JSON object header.
+//   2. Opens catalog (default /etc/myvpn/egress/catalog-v2.json) with
+//      O_NOFOLLOW and checks JSON object header.
+//   3. Optionally opens output (default /run/myvpn/ecosystem-status.json)
+//      with O_NOFOLLOW: absent (-ENOENT) is allowed; symlink (-ELOOP) fails
+//      closed (rc=2); present invalid JSON fails closed (rc=3).
+//
+// Return codes:
+//   0  inputs_and_output_ready | inputs_ready_output_absent
+//   2  topology_open_failed | catalog_open_failed | output_open_failed
+//   3  topology_invalid | catalog_invalid | output_invalid
+//   64 bad_args (strict NUL-terminated CLI parser)
+// =========================================================================
+
+/// Match literal "--fabric-audit-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_fa_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 102 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 98 &&
+   (cli_argv_byte(idx, 5) & 255) == 114 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 99 &&
+   (cli_argv_byte(idx, 8) & 255) == 45 &&
+   (cli_argv_byte(idx, 9) & 255) == 97 &&
+   (cli_argv_byte(idx, 10) & 255) == 117 &&
+   (cli_argv_byte(idx, 11) & 255) == 100 &&
+   (cli_argv_byte(idx, 12) & 255) == 105 &&
+   (cli_argv_byte(idx, 13) & 255) == 116 &&
+   (cli_argv_byte(idx, 14) & 255) == 45 &&
+   (cli_argv_byte(idx, 15) & 255) == 103 &&
+   (cli_argv_byte(idx, 16) & 255) == 97 &&
+   (cli_argv_byte(idx, 17) & 255) == 116 &&
+   (cli_argv_byte(idx, 18) & 255) == 101 &&
+   (cli_argv_byte(idx, 19) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--fabric-audit-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_fa_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 102 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 98 &&
+   (cli_argv_byte(idx, 5) & 255) == 114 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 99 &&
+   (cli_argv_byte(idx, 8) & 255) == 45 &&
+   (cli_argv_byte(idx, 9) & 255) == 97 &&
+   (cli_argv_byte(idx, 10) & 255) == 117 &&
+   (cli_argv_byte(idx, 11) & 255) == 100 &&
+   (cli_argv_byte(idx, 12) & 255) == 105 &&
+   (cli_argv_byte(idx, 13) & 255) == 116 &&
+   (cli_argv_byte(idx, 14) & 255) == 45 &&
+   (cli_argv_byte(idx, 15) & 255) == 103 &&
+   (cli_argv_byte(idx, 16) & 255) == 97 &&
+   (cli_argv_byte(idx, 17) & 255) == 116 &&
+   (cli_argv_byte(idx, 18) & 255) == 101 &&
+   (cli_argv_byte(idx, 19) & 255) == 45 &&
+   (cli_argv_byte(idx, 20) & 255) == 115 &&
+   (cli_argv_byte(idx, 21) & 255) == 101 &&
+   (cli_argv_byte(idx, 22) & 255) == 108 &&
+   (cli_argv_byte(idx, 23) & 255) == 102 &&
+   (cli_argv_byte(idx, 24) & 255) == 116 &&
+   (cli_argv_byte(idx, 25) & 255) == 101 &&
+   (cli_argv_byte(idx, 26) & 255) == 115 &&
+   (cli_argv_byte(idx, 27) & 255) == 116 &&
+   (cli_argv_byte(idx, 28) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--topology" at argv[idx] (strict NUL-terminated).
+fn wgk_is_topology_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 116 &&
+   (cli_argv_byte(idx, 3) & 255) == 111 &&
+   (cli_argv_byte(idx, 4) & 255) == 112 &&
+   (cli_argv_byte(idx, 5) & 255) == 111 &&
+   (cli_argv_byte(idx, 6) & 255) == 108 &&
+   (cli_argv_byte(idx, 7) & 255) == 111 &&
+   (cli_argv_byte(idx, 8) & 255) == 103 &&
+   (cli_argv_byte(idx, 9) & 255) == 121 &&
+   (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--catalog" at argv[idx] (strict NUL-terminated).
+fn wgk_is_catalog_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 116 &&
+   (cli_argv_byte(idx, 5) & 255) == 97 &&
+   (cli_argv_byte(idx, 6) & 255) == 108 &&
+   (cli_argv_byte(idx, 7) & 255) == 111 &&
+   (cli_argv_byte(idx, 8) & 255) == 103 &&
+   (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--output" at argv[idx] (strict NUL-terminated).
+fn wgk_is_output_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 111 &&
+   (cli_argv_byte(idx, 3) & 255) == 117 &&
+   (cli_argv_byte(idx, 4) & 255) == 116 &&
+   (cli_argv_byte(idx, 5) & 255) == 112 &&
+   (cli_argv_byte(idx, 6) & 255) == 117 &&
+   (cli_argv_byte(idx, 7) & 255) == 116 &&
+   (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Write default topology "/etc/myvpn/topology.json " (24 bytes).
+effect(mmap) fn wgk_write_default_fa_topo(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
+  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 116) in
+  let _3 = wgk_sb(dst, 12, 111) + wgk_sb(dst, 13, 112) + wgk_sb(dst, 14, 111) + wgk_sb(dst, 15, 108) in
+  let _4 = wgk_sb(dst, 16, 111) + wgk_sb(dst, 17, 103) + wgk_sb(dst, 18, 121) + wgk_sb(dst, 19, 46) in
+  let _5 = wgk_sb(dst, 20, 106) + wgk_sb(dst, 21, 115) + wgk_sb(dst, 22, 111) + wgk_sb(dst, 23, 110) in
+  let _6 = wgk_sb(dst, 24, 0) in
+  24 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+/// Write default catalog "/etc/myvpn/egress/catalog-v2.json " (33 bytes).
+effect(mmap) fn wgk_write_default_fa_cat(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
+  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 101) in
+  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 114) + wgk_sb(dst, 14, 101) + wgk_sb(dst, 15, 115) in
+  let _4 = wgk_sb(dst, 16, 115) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 97) in
+  let _5 = wgk_sb(dst, 20, 116) + wgk_sb(dst, 21, 97) + wgk_sb(dst, 22, 108) + wgk_sb(dst, 23, 111) in
+  let _6 = wgk_sb(dst, 24, 103) + wgk_sb(dst, 25, 45) + wgk_sb(dst, 26, 118) + wgk_sb(dst, 27, 50) in
+  let _7 = wgk_sb(dst, 28, 46) + wgk_sb(dst, 29, 106) + wgk_sb(dst, 30, 115) + wgk_sb(dst, 31, 111) in
+  let _8 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 0) in
+  33 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Write default output "/run/myvpn/ecosystem-status.json " (32 bytes).
+effect(mmap) fn wgk_write_default_fa_out(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
+  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 101) in
+  let _3 = wgk_sb(dst, 12, 99) + wgk_sb(dst, 13, 111) + wgk_sb(dst, 14, 115) + wgk_sb(dst, 15, 121) in
+  let _4 = wgk_sb(dst, 16, 115) + wgk_sb(dst, 17, 116) + wgk_sb(dst, 18, 101) + wgk_sb(dst, 19, 109) in
+  let _5 = wgk_sb(dst, 20, 45) + wgk_sb(dst, 21, 115) + wgk_sb(dst, 22, 116) + wgk_sb(dst, 23, 97) in
+  let _6 = wgk_sb(dst, 24, 116) + wgk_sb(dst, 25, 117) + wgk_sb(dst, 26, 115) + wgk_sb(dst, 27, 46) in
+  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
+  let _8 = wgk_sb(dst, 32, 0) in
+  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Run 6 deterministic self-tests for --fabric-audit-gate.
+effect(fs_rw) fn wgk_run_fa_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let st = b + 2560 in
+  let tlen = wgk_write_default_fa_topo(b) in
+  let clen = wgk_write_default_fa_cat(b + 512) in
+  let olen = wgk_write_default_fa_out(b + 1024) in
+  let t1 = (tlen == 24 && wgk_ub(b, 0) == 47 && wgk_ub(b, 23) == 110 && wgk_ub(b, 24) == 0) ? 1 : 0 in
+  let t2 = (clen == 33 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 32) == 110 && wgk_ub(b + 512, 33) == 0) ? 1 : 0 in
+  let t3 = (olen == 32 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 31) == 110 && wgk_ub(b + 1024, 32) == 0) ? 1 : 0 in
+  let t4 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0 && wgk_pg_classify_state_fd(0 - 40) == 2) ? 1 : 0 in
+  let _j0 = wgk_sb(b + 1536, 0, 123) + wgk_sb(b + 1536, 1, 34) + wgk_sb(b + 1536, 2, 125) in
+  let t5 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 1) ? 1 : 0 in
+  let _j1 = wgk_sb(b + 1536, 0, 91) + wgk_sb(b + 1536, 1, 49) + wgk_sb(b + 1536, 2, 93) in
+  let t6 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_j0 + _j1) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_FABRIC_AUDIT_GATE_SELFTEST=PASS 6/6\n", 39) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_FABRIC_AUDIT_GATE_SELFTEST=FAIL\n", 35) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --fabric-audit-gate check on NUL-terminated topop, catp, outp.
+effect(fs_rw) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
+  let tfd = sys_openat(0 - 100, topop, 655360, 0) in
+  (tfd < 0) ? (
+    let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let nt = sys_read(tfd, rbuf, 4096) in
+    let _ct = sys_close(tfd + (nt & 0)) in
+    let okt = (nt > 0) ? wgk_cw_is_json_obj(rbuf, st, nt) : 0 in
+    (okt == 0) ? (
+      let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in
+      sys_exit(3 + ((o + _ct) & 0))
+    ) : (
+      let cfd = sys_openat(0 - 100, catp, 655360, 0) in
+      (cfd < 0) ? (
+        let o = sys_write(2, "status=error reason=catalog_open_failed\n", 40) in
+        sys_exit(2 + ((o + _ct) & 0))
+      ) : (
+        let nc = sys_read(cfd, rbuf, 4096) in
+        let _cc = sys_close(cfd + (nc & 0)) in
+        let okc = (nc > 0) ? wgk_cw_is_json_obj(rbuf, st, nc) : 0 in
+        (okc == 0) ? (
+          let o = sys_write(2, "status=error reason=catalog_invalid\n", 36) in
+          sys_exit(3 + ((o + _ct + _cc) & 0))
+        ) : (
+          let ofd = sys_openat(0 - 100, outp, 655360, 0) in
+          let ocls = wgk_pg_classify_state_fd(ofd) in
+          (ocls == 2) ? (
+            let o = sys_write(2, "status=error reason=output_open_failed\n", 39) in
+            sys_exit(2 + ((o + _ct + _cc) & 0))
+          ) : (
+            (ocls == 0) ? (
+              let o = sys_write(1, "status=ok executed=false reason=inputs_ready_output_absent\n", 59) in
+              sys_exit(0 + ((o + _ct + _cc) & 0))
+            ) : (
+              let no = sys_read(ofd, rbuf, 4096) in
+              let _co = sys_close(ofd + (no & 0)) in
+              let oko = (no > 0) ? wgk_cw_is_json_obj(rbuf, st, no) : 0 in
+              (oko == 0) ? (
+                let o = sys_write(2, "status=error reason=output_invalid\n", 35) in
+                sys_exit(3 + ((o + _ct + _cc + _co) & 0))
+              ) : (
+                let o = (dry == 1) ?
+                  sys_write(1, "status=ok executed=false reason=inputs_and_output_ready\n", 56) :
+                  sys_write(1, "status=ok executed=false reason=inputs_and_output_ready\n", 56) in
+                sys_exit(0 + ((o + _ct + _cc + _co) & 0))
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --fabric-audit-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_fa_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let topop = b in
+  let catp = b + 512 in
+  let outp = b + 1024 in
+  let rbuf = b + 1536 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_fa_topo(topop) in
+  let _d1 = wgk_write_default_fa_cat(catp) in
+  let _d2 = wgk_write_default_fa_out(outp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_topology_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(topop, st, i + 1) in
+        (cp > 0 && wgk_ub(topop, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 148, 1)
+      ) : (
+        (wgk_is_catalog_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(catp, st, i + 1) in
+          (cp > 0 && wgk_ub(catp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 148, 1)
+        ) : (
+          (wgk_is_output_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(outp, st, i + 1) in
+            (cp > 0 && wgk_ub(outp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 148, 1)
+          ) : wgk_s32(st, 148, 1)
+        )
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 148) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_fa_exec(topop, catp, outp, rbuf, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest]\n", 528) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest]\n", 643) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -2774,4 +3047,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_cw_gate(1) == 1) ? wgk_run_cw_gate(ac) :
   (ac == 2 && wgk_is_pg_selftest(1) == 1) ? wgk_run_pg_selftest() :
   (ac >= 2 && wgk_is_pg_gate(1) == 1) ? wgk_run_pg_gate(ac) :
+  (ac == 2 && wgk_is_fa_selftest(1) == 1) ? wgk_run_fa_selftest() :
+  (ac >= 2 && wgk_is_fa_gate(1) == 1) ? wgk_run_fa_gate(ac) :
   wgk_emit_invalid();
