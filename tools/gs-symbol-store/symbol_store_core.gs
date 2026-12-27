@@ -374,8 +374,9 @@ effect(mmap, write) fn e_str(b:int, off:int) -> int =
 /// Load one big-endian SHA-256 message schedule word.
 effect(mmap) fn sha_load_w(b:int, i:int) -> int =
   let off = bslice_get_u64_le(b, 400) + i * 4 in
-  let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  bslice_put_u64_le(b, 512 + i * 8, w & 4294967295);
+  let v = buf_u64(b, off) in
+  let w = ((v & 255) << 24) | ((v & 65280) << 8) | ((v >> 8) & 65280) | ((v >> 24) & 255) in
+  bslice_put_u64_le(b, 512 + i * 8, w);
 
 /// Extend one SHA-256 message schedule word from prior words.
 effect(mmap, fs_rw) fn sha_ext_w(b:int, j:int) -> int =
@@ -444,11 +445,16 @@ effect(mmap) fn ssc18_sha_tail_copy(b:int, i:int) -> int =
 effect(mmap) fn ssc18_sha_emit_hex(b:int, i:int) -> int =
   let w = bslice_get_u64_le(b, 256 + i * 8) in
   let p = 1664 + i * 8 in
-  let z =
-    buf_set_byte(b, p, hex_ch((w >> 28) & 15)) + buf_set_byte(b, p + 1, hex_ch((w >> 24) & 15)) +
-    buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
-    buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
-    buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
+  let v =
+    hex_ch((w >> 28) & 15) |
+    (hex_ch((w >> 24) & 15) << 8) |
+    (hex_ch((w >> 20) & 15) << 16) |
+    (hex_ch((w >> 16) & 15) << 24) |
+    (hex_ch((w >> 12) & 15) << 32) |
+    (hex_ch((w >> 8) & 15) << 40) |
+    (hex_ch((w >> 4) & 15) << 48) |
+    (hex_ch(w & 15) << 56) in
+  let z = buf_set_u64(b, p, v) in
   b;
 
 /// Compute the full 64-char SHA-256 hex digest of an arena slice.
@@ -468,11 +474,16 @@ effect(mmap) fn ssc18_sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> in
     (let bc = ssc18_sha_compress(b3, 1024) in
      (let _w = bslice_put_u64_le(bc, 168, 0) in iterate(ssc18_sha_zero_tail, 64, bc))) : b3 in
   let bits = slen * 8 in
-  let z2 =
-    buf_set_byte(b4, 1024 + 56, (bits >> 56) & 255) + buf_set_byte(b4, 1024 + 57, (bits >> 48) & 255) +
-    buf_set_byte(b4, 1024 + 58, (bits >> 40) & 255) + buf_set_byte(b4, 1024 + 59, (bits >> 32) & 255) +
-    buf_set_byte(b4, 1024 + 60, (bits >> 24) & 255) + buf_set_byte(b4, 1024 + 61, (bits >> 16) & 255) +
-    buf_set_byte(b4, 1024 + 62, (bits >> 8) & 255) + buf_set_byte(b4, 1024 + 63, bits & 255) in
+  let be =
+    ((bits >> 56) & 255) |
+    (((bits >> 48) & 255) << 8) |
+    (((bits >> 40) & 255) << 16) |
+    (((bits >> 32) & 255) << 24) |
+    (((bits >> 24) & 255) << 32) |
+    (((bits >> 16) & 255) << 40) |
+    (((bits >> 8) & 255) << 48) |
+    ((bits & 255) << 56) in
+  let z2 = buf_set_u64(b4, 1080, be) in
   let b5 = ssc18_sha_compress(b4, 1024) in
   let b6 = iterate(ssc18_sha_emit_hex, 8, b5) in
   let b7 = (b6 + (bslice_copy_n(b6, dst_hex, b6, 1664, 64) & 0)) in
