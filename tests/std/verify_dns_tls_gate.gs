@@ -7,6 +7,7 @@ import "std/crypto_asn1_x509.gs"
 
 effect(exit_group, mem)
 
+/// Run DNS header and scratch-size unit assertions (batch A).
 fn chk_dns_a() -> int =
   let c1 = (std_dns_header_words() == 48 ? 1 : 0) +
            (std_dns_scratch_words(100) == 248 ? 1 : 0) +
@@ -22,6 +23,7 @@ fn chk_dns_a() -> int =
            (std_dns_header_valid(33152, 257, 0, 0, 0, 64) != 0 ? 1 : 0) in
   c1 + c2 + c3;
 
+/// Run DNS question validation unit assertions (batch B).
 fn chk_dns_b() -> int =
   let c1 = (std_dns_question_valid(1, 1, 16, 20) == 0 ? 1 : 0) +
            (std_dns_question_valid(1, 1, 16, 19) != 0 ? 1 : 0) +
@@ -37,6 +39,7 @@ fn chk_dns_b() -> int =
            (std_dns_rdata_bounds_ok(16, 1, 60, 0, 64) != 0 ? 1 : 0) in
   c1 + c2 + c3;
 
+/// Run DNS name-skipping and compression-pointer assertions (batch C).
 fn chk_dns_c() -> int =
   let c1 = (std_dns_skip_name_step(0, 12, 64) == 13 ? 1 : 0) +
            (std_dns_skip_name_step(192, 20, 64) == 22 ? 1 : 0) +
@@ -69,6 +72,7 @@ effect(mem) fn chk_tls() -> int =
            (w31_verify_dns_0_std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run core X.509 calendar and leap-year validation assertions.
 fn chk_x509() -> int =
   let c1 = (x509_is_leap_year(2000) == 1 ? 1 : 0) +
            (x509_is_leap_year(1900) == 0 ? 1 : 0) +
@@ -84,6 +88,7 @@ fn chk_x509() -> int =
            (x509_tbs_check(1, 16, 1700000000, 1800000000, 294, 1, 48, 4, 298) != 0 ? 1 : 0) in
   c1 + c2 + c3;
 
+/// Run X.509 DER header length C-parity assertions.
 fn chk_x509_c_parity() -> int =
   let c1 = (x509_der_hdr_len(12, 14) == 2 ? 1 : 0) +
            (x509_der_hdr_len(130, 4) == 4 ? 1 : 0) +
@@ -103,6 +108,7 @@ fn chk_x509_c_parity() -> int =
            (x509_ymdhms_to_unix(2025, 2, 29, 0, 0, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS query packet length and RDATA validation assertions.
 fn chk_dns_query_rdata() -> int =
   let c1 = (std_dns_query_pkt_len(13) == 29 ? 1 : 0) +
            (std_dns_query_pkt_len(1) == 17 ? 1 : 0) +
@@ -122,6 +128,7 @@ fn chk_dns_query_rdata() -> int =
            (std_dns_ptr_decode_backward(64, 12, 40, 64) == (0 - 1) ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS wire response status classification assertions.
 fn chk_dns_wire_status() -> int =
   let c1 = (std_dns_resp_status_classify(64, 4660, 4660, 33152, 1) == 0 ? 1 : 0) +
            (std_dns_resp_status_classify(64, 4660, 4660, 33155, 0) == 3 ? 1 : 0) +
@@ -141,6 +148,7 @@ fn chk_dns_wire_status() -> int =
            (std_dns_aaaa_rdata_ok(28, 1, 300, 15, 26) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS TCP framing, EDNS, and CNAME validation assertions.
 fn chk_dns_tcp_edns_cname() -> int =
   let c1 = (std_dns_tcp_frame_ok(12, 14) == 1 ? 1 : 0) +
            (std_dns_tcp_frame_ok(512, 514) == 1 ? 1 : 0) +
@@ -160,6 +168,7 @@ fn chk_dns_tcp_edns_cname() -> int =
            (std_dns_tcp_fallback_needed(33280) == 1 && std_dns_tcp_fallback_needed(33152) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run advanced DNS TCP fallback, EDNS, and SAN assertions.
 fn chk_dns_adv_tcp_edns_san() -> int =
   let c1 = (std_dns_tcp_fallback_pair_ok(33280, 64, 66, 33152, 1) == 1 ? 1 : 0) +
            (std_dns_tcp_fallback_pair_ok(33152, 64, 66, 33152, 1) == 0 ? 1 : 0) +
@@ -179,6 +188,7 @@ fn chk_dns_adv_tcp_edns_san() -> int =
            (x509_san_host_match_ok(0, 1, 1, 2, 2) == 1 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 validity window, chain, SAN, and DNS TXID assertions.
 fn chk_x509_chain_san_dns_txid() -> int =
   let c1 = (x509_validity_window_ok(1700000000, 1800000000, 1700000000) == 1 ? 1 : 0) +
            (x509_validity_window_ok(1700000000, 1800000000, 1800000000) == 1 ? 1 : 0) +
@@ -198,6 +208,7 @@ fn chk_x509_chain_san_dns_txid() -> int =
            (std_dns_ptr_loop_guard(40, 65, 0, 32, 64) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 KeyUsage/EKU, NameConstraints, and DNS fuzz-boundary assertions.
 fn chk_x509_ku_nc_dns_fuzz() -> int =
   let c1 = (x509_ku_eku_ok(1, 1, 1, 0) == 1 ? 1 : 0) +
            (x509_ku_eku_ok(4, 2, 0, 1) == 1 ? 1 : 0) +
@@ -217,6 +228,7 @@ fn chk_x509_ku_nc_dns_fuzz() -> int =
            (std_dns_label_case_eq(65, 97) == 1 && std_dns_label_case_eq(65, 66) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 OCSP revocation status and DNSSEC validation assertions.
 fn chk_x509_rev_dnssec() -> int =
   let c1 = (x509_ocsp_status_ok(0, 1700000000, 1700086400, 1700043200, 1, 1) == 1 ? 1 : 0) +
            (x509_ocsp_status_ok(1, 1700000000, 1700086400, 1700043200, 1, 1) == 0 ? 1 : 0) +
@@ -236,6 +248,7 @@ fn chk_x509_rev_dnssec() -> int =
            (std_dns_rr_rdlen_no_overflow(30, 17, 56) == 0 && std_dns_rr_rdlen_no_overflow(30, 65536, 100000) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 critical extension/policy and DNS RR type assertions.
 fn chk_x509_pol_dns_rrtypes() -> int =
   let c1 = (x509_crit_ext_ok(1, 1) == 1 ? 1 : 0) +
            (x509_crit_ext_ok(1, 0) == 0 ? 1 : 0) +
@@ -255,6 +268,7 @@ fn chk_x509_pol_dns_rrtypes() -> int =
            (std_dns_tcp_frame_ok(512, 100) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 AIA/CDP URI and DNS MX/TXT/SOA/DS assertions.
 fn chk_x509_aia_dns_mx_txt_soa_ds() -> int =
   let c1 = (x509_aia_cdp_uri_ok(2, 32, 0) == 1 ? 1 : 0) +
            (x509_aia_cdp_uri_ok(1, 513, 0) == 0 ? 1 : 0) +
@@ -274,6 +288,7 @@ fn chk_x509_aia_dns_mx_txt_soa_ds() -> int =
            (std_dns_ds_digest_ok(3, 32) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 SCT quorum, BasicConstraints, and DNS TLSA/NSEC3 assertions.
 fn chk_x509_sct_bc_dns_tlsa_nsec3() -> int =
   let c1 = (x509_sct_quorum_ok(1700010000, 1700000000, 1700086400, 2, 2) == 1 ? 1 : 0) +
            (x509_sct_quorum_ok(1700010000, 1700000000, 1700086400, 1, 2) == 0 ? 1 : 0) +
@@ -293,6 +308,7 @@ fn chk_x509_sct_bc_dns_tlsa_nsec3() -> int =
            (std_dns_nsec3_iter_ok(50, 2, 0, 0, 20) == 0 && std_dns_nsec3_iter_ok(50, 1, 0, 0, 32) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 NameConstraints/EKU and DNS CAA/SVCB assertions.
 fn chk_x509_nc_eku_dns_caa_svcb() -> int =
   let c1 = (x509_nc_subtree_ok(1, 0, 1) == 1 ? 1 : 0) +
            (x509_nc_subtree_ok(0, 0, 1) == 0 ? 1 : 0) +
@@ -312,6 +328,7 @@ fn chk_x509_nc_eku_dns_caa_svcb() -> int =
            (std_dns_svcb_param_ok(64, 1, 1, 1025) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS UDP wrapper/RRSIG and X.509 CRL/KU assertions.
 fn chk_dns_udp_wrap_rrsig_x509_crl_ku() -> int =
   let c1 = (std_dns_udp_sock_req_ok(41, 2, 2, 0) == 1 ? 1 : 0) +
            (std_dns_udp_sock_req_ok(41, 10, 2, 17) == 1 ? 1 : 0) +
@@ -331,6 +348,7 @@ fn chk_dns_udp_wrap_rrsig_x509_crl_ku() -> int =
            (x509_ku_tls_leaf_ok(128, 1) == 1 && x509_ku_tls_leaf_ok(32, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS pointer backref/EDNS and X.509 wildcard/AIA assertions.
 fn chk_dns_ptr_edns_x509_wc_aia() -> int =
   let c1 = (std_dns_ptr_backref_ok(40, 12, 0, 8) == 1 ? 1 : 0) +
            (std_dns_ptr_backref_ok(40, 40, 0, 8) == 0 ? 1 : 0) +
@@ -350,6 +368,7 @@ fn chk_dns_ptr_edns_x509_wc_aia() -> int =
            (x509_aia_ocsp_uri_ok(1, 7, 0) == 0 && x509_aia_ocsp_uri_ok(2, 513, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS TSIG window/algorithm and X.509 pathLen/policy assertions.
 fn chk_dns_tsig_alg_x509_pathlen_pol() -> int =
   let c1 = (std_dns_tsig_time_ok(1700000000, 300, 1700000250, 32) == 1 ? 1 : 0) +
            (std_dns_tsig_time_ok(1700000000, 300, 1700000301, 32) == 0 ? 1 : 0) +
@@ -369,6 +388,7 @@ fn chk_dns_tsig_alg_x509_pathlen_pol() -> int =
            (x509_policy_crit_ok(0, 0, 0, 0) == 1 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS DoT/DoH padding/qtype and X.509 OCSP/SKI assertions.
 fn chk_dns_pad_qtype_x509_ocsp_ski() -> int =
   let c1 = (std_dns_dot_doh_pad_ok(1, 128, 128) == 1 ? 1 : 0) +
            (std_dns_dot_doh_pad_ok(2, 936, 468) == 1 ? 1 : 0) +
@@ -388,6 +408,7 @@ fn chk_dns_pad_qtype_x509_ocsp_ski() -> int =
            (x509_ski_aki_match_ok(1, 0, 0, 1) == 1 && x509_ski_aki_match_ok(1, 1, 0, 1) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS EDNS0 DO/version/ALPN and X.509 CRL/NameConstraints assertions.
 fn chk_dns_edns_alpn_x509_crl_ncd() -> int =
   let c1 = (std_dns_edns0_do_ver_ok(1232, 32768, 0) == 1 ? 1 : 0) +
            (std_dns_edns0_do_ver_ok(1232, 0, 0) == 1 ? 1 : 0) +
@@ -407,6 +428,7 @@ fn chk_dns_edns_alpn_x509_crl_ncd() -> int =
            (x509_nc_depth_ok(2, 0, 17, 3) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS CAA critical/issue, TLSA, and X.509 EKU/BC assertions.
 fn chk_dns_caa_tlsa_x509_eku_bc() -> int =
   let c1 = (std_dns_caa_crit_issue_ok(0, 1, 0, 1) == 1 ? 1 : 0) +
            (std_dns_caa_crit_issue_ok(128, 1, 0, 0) == 0 ? 1 : 0) +
@@ -426,6 +448,7 @@ fn chk_dns_caa_tlsa_x509_eku_bc() -> int =
            (x509_bc_ca_pathlen_ok(1, 1, 17) == 0 && x509_bc_ca_pathlen_ok(1, 1, -1) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS DS/DNSKEY pairing, SVCB, and X.509 NC/signature assertions.
 fn chk_dns_dsdk_svcb_x509_nc_sign() -> int =
   let c1 = (std_dns_ds_dnskey_pair_ok(13, 13, 2, 257) == 1 ? 1 : 0) +
            (std_dns_ds_dnskey_pair_ok(13, 14, 2, 257) == 0 ? 1 : 0) +
@@ -445,6 +468,7 @@ fn chk_dns_dsdk_svcb_x509_nc_sign() -> int =
            (x509_ku_bc_sign_ok(1, 4) == 0 && x509_ku_bc_sign_ok(1, 2) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run X.509 OCSP freshness/SCT and DNS NAPTR/EDNS assertions.
 fn chk_dns_ocsp_sct_naptr_edns() -> int =
   let c1 = (x509_ocsp_status_fresh_ok(0, 1000, 2000, 1500) == 1 ? 1 : 0) +
            (x509_ocsp_status_fresh_ok(1, 1000, 2000, 1500) == 0 ? 1 : 0) +
@@ -464,6 +488,7 @@ fn chk_dns_ocsp_sct_naptr_edns() -> int =
            (std_dns_edns0_udp_size_ok(41, 1232, 1, 0) == 0 && std_dns_edns0_udp_size_ok(41, 1232, 0, 1) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS RRSIG/NSEC3 and X.509 SKI/AKI/CDP assertions.
 fn chk_dns_rrsig_nsec3_x509_ski_cdp() -> int =
   let c1 = (x509_ski_aki_len_match_ok(20, 20, 1) == 1 ? 1 : 0) +
            (x509_ski_aki_len_match_ok(32, 32, 1) == 1 ? 1 : 0) +
@@ -483,6 +508,7 @@ fn chk_dns_rrsig_nsec3_x509_ski_cdp() -> int =
            (std_dns_nsec3_iter_cap9276_ok(1, 0, 256, 0) == 0 && std_dns_nsec3_iter_cap9276_ok(1, 0, 0, 2) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS pointer/OPT and X.509 SAN wildcard/policy assertions.
 fn chk_dns_ptr_opt_x509_san_pol() -> int =
   let c1 = (x509_san_dns_ip_wc_ok(1, 3, 0, 0) == 1 ? 1 : 0) +
            (x509_san_dns_ip_wc_ok(2, 3, 1, 0) == 1 && x509_san_dns_ip_wc_ok(2, 2, 1, 0) == 0 ? 1 : 0) +
@@ -502,6 +528,7 @@ fn chk_dns_ptr_opt_x509_san_pol() -> int =
            (std_dns_opt_root_owner_ok(41, 0, 0, 4096) == 1 && std_dns_opt_root_owner_ok(41, 0, 0, 4097) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS CNAME/SOA and X.509 v3 serial/validity assertions.
 fn chk_dns_cname_soa_x509_ver_val() -> int =
   let c1 = (x509_v3_serial_pos_ok(2, 16, 0) == 1 ? 1 : 0) +
            (x509_v3_serial_pos_ok(1, 16, 0) == 0 && x509_v3_serial_pos_ok(0, 16, 0) == 0 ? 1 : 0) +
@@ -521,6 +548,7 @@ fn chk_dns_cname_soa_x509_ver_val() -> int =
            (std_dns_soa_ncache_ttl_ok(-1, 300, 3600) == 0 && std_dns_soa_ncache_ttl_ok(300, 300, 86401) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS SRV/CAA and X.509 BasicConstraints/EKU assertions.
 fn chk_dns_srv_caa_x509_bc_eku() -> int =
   let c1 = (x509_bc_pathlen_depth_ok(0, 0, 0, 0) == 1 ? 1 : 0) +
            (x509_bc_pathlen_depth_ok(0, 1, 0, 0) == 0 && x509_bc_pathlen_depth_ok(0, 0, 0, 1) == 0 ? 1 : 0) +
@@ -540,6 +568,7 @@ fn chk_dns_srv_caa_x509_bc_eku() -> int =
            (std_dns_caa_flag_tag_ok(0, 16, 16, 0) == 0 && std_dns_caa_flag_tag_ok(0, 5, 256, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS TLSA/DNAME and X.509 NameConstraints/OCSP assertions.
 fn chk_dns_tlsa_dname_x509_nc_ocsp() -> int =
   let c1 = (x509_nc_subtree_bounds_ok(2, 1, 0, 0) == 1 ? 1 : 0) +
            (x509_nc_subtree_bounds_ok(32, 32, 0, 0) == 1 ? 1 : 0) +
@@ -559,6 +588,7 @@ fn chk_dns_tlsa_dname_x509_nc_ocsp() -> int =
            (std_dns_dname_synth_ok(256, 32, 0, 0) == 0 && std_dns_dname_synth_ok(24, 0, 0, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS CAA/NAPTR and X.509 policies/inhibit/AIA assertions.
 fn chk_dns_caa_naptr_x509_pol_aia() -> int =
   let c1 = (x509_cert_policies_inhibit_ok(2, 0, 10, 0) == 1 ? 1 : 0) +
            (x509_cert_policies_inhibit_ok(32, 16, 64, 1) == 1 ? 1 : 0) +
@@ -578,6 +608,7 @@ fn chk_dns_caa_naptr_x509_pol_aia() -> int =
            (std_dns_naptr_opf_bounds_ok(100, 10, 5, 1) == 0 && std_dns_naptr_opf_bounds_ok(100, 10, 1, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS SVCB/DS and X.509 CRLDP/EKU assertions.
 fn chk_dns_svcb_ds_x509_crldp_eku() -> int =
   let c1 = (x509_crldp_uri_reasons_ok(64, 0, 1, 0) == 1 ? 1 : 0) +
            (x509_crldp_uri_reasons_ok(1024, 255, 1, 0) == 1 ? 1 : 0) +
@@ -597,6 +628,7 @@ fn chk_dns_svcb_ds_x509_crldp_eku() -> int =
            (std_dns_ds_digest_len_ok(13, 1, 20, 12345) == 0 && std_dns_ds_digest_len_ok(13, 2, 32, 65536) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS DNSKEY/RRSIG and X.509 CA depth/KeyUsage assertions.
 fn chk_dns_dnskey_rrsig_x509_bc_ku() -> int =
   let c1 = (x509_bc_ca_depth_enforce_ok(0, 0, 0, 0) == 1 ? 1 : 0) +
            (x509_bc_ca_depth_enforce_ok(0, 1, 0, 0) == 0 && x509_bc_ca_depth_enforce_ok(0, 0, 0, 1) == 0 ? 1 : 0) +
@@ -616,6 +648,7 @@ fn chk_dns_dnskey_rrsig_x509_bc_ku() -> int =
            (std_dns_rrsig_4035_window_ok(100, 500, 300, 0) == 0 && std_dns_rrsig_4035_window_ok(100, 500, 300, 128) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS NSEC3/PTR and X.509 RFC 6125 SAN wildcard/SKI assertions.
 fn chk_dns_nsec3_ptr_x509_san_ski() -> int =
   let c1 = (x509_san_6125_wc_label_ok(0, 2, 0, 0) == 1 ? 1 : 0) +
            (x509_san_6125_wc_label_ok(1, 3, 1, 0) == 1 && x509_san_6125_wc_label_ok(1, 2, 1, 0) == 0 ? 1 : 0) +
@@ -635,6 +668,7 @@ fn chk_dns_nsec3_ptr_x509_san_ski() -> int =
            (std_dns_ptr_arpa_depth_ok(4, 6, 0) == 0 && std_dns_ptr_arpa_depth_ok(4, 6, 256) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS TXT/MX and X.509 lifetime/serial assertions.
 fn chk_dns_txt_mx_x509_val_ser() -> int =
   let c1 = (x509_validity_lifetime_ok(1000, 2000, 1500, 3600) == 1 ? 1 : 0) +
            (x509_validity_lifetime_ok(1000, 5000, 1500, 3600) == 0 ? 1 : 0) +
@@ -654,6 +688,7 @@ fn chk_dns_txt_mx_x509_val_ser() -> int =
            (std_dns_mx_rfc7505_ok(65536, 16, 0) == 0 && std_dns_mx_rfc7505_ok(10, 256, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS CAA/SRV and X.509 NC permitted/excluded depth assertions.
 fn chk_dns_caa_srv_x509_nc_eku() -> int =
   let c1 = (x509_nc_perm_excl_depth_ok(2, 0, 3, 8) == 1 ? 1 : 0) +
            (x509_nc_perm_excl_depth_ok(2, 4, 3, 8) == 1 && x509_nc_perm_excl_depth_ok(2, 3, 3, 8) == 0 ? 1 : 0) +
@@ -673,6 +708,7 @@ fn chk_dns_caa_srv_x509_nc_eku() -> int =
            (std_dns_srv_2782_pwp_ok(10, 5, 0, 20) == 0 && std_dns_srv_2782_pwp_ok(10, 5, 443, 256) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS DS/TLSA and X.509 RFC 5280 AIA/CRLDP assertions.
 fn chk_dns_ds_tlsa_x509_aia_crldp() -> int =
   let c1 = (x509_aia_method_uri_5280_ok(1, 32, 1, 0) == 1 ? 1 : 0) +
            (x509_aia_method_uri_5280_ok(2, 512, 1, 0) == 1 ? 1 : 0) +
@@ -692,6 +728,7 @@ fn chk_dns_ds_tlsa_x509_aia_crldp() -> int =
            (std_dns_tlsa_6698_usm_ok(3, 1, 3, 32) == 0 && std_dns_tlsa_6698_usm_ok(3, 1, 1, 31) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS SVCB/HTTPS and X.509 RFC 5280 policies/policyConstraints assertions.
 fn chk_dns_svcb_https_x509_pol_pc() -> int =
   let c1 = (x509_cert_policies_5280_oid_ok(1, 8, 0, 0) == 1 ? 1 : 0) +
            (x509_cert_policies_5280_oid_ok(16, 64, 1, 1) == 1 ? 1 : 0) +
@@ -711,6 +748,7 @@ fn chk_dns_svcb_https_x509_pol_pc() -> int =
            (std_dns_svcb_9460_keyorder_ok(-1, 1, 1025, 2) == 0 && std_dns_svcb_9460_keyorder_ok(-1, 1, 16, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+/// Run DNS NAPTR/SSHFP and X.509 RFC 5280 inhibitAnyPolicy/SDA assertions.
 fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
   let c1 = (x509_inhibit_any_policy_5280_ok(0, 1, 1) == 1 ? 1 : 0) +
            (x509_inhibit_any_policy_5280_ok(16, 1, 1) == 1 && x509_inhibit_any_policy_5280_ok(0, 0, 0) == 1 ? 1 : 0) +
@@ -732,25 +770,33 @@ fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
 
 
 // Inlined pure-leaf helpers from std/net_tls.gs (decoupled from transitive ints_* bloat)
+/// Return true if TLS record content type `ct` is valid (20..23).
 fn w31_verify_dns_0_tls13rf_valid_type(ct: int) -> bool =
   ct == 20 || ct == 21 || ct == 22 || ct == 23;
+/// Validate a TLS 1.3 record header content type, legacy version, and encrypted length.
 fn w31_verify_dns_0_tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
   !w31_verify_dns_0_tls13rf_valid_type(ct) ? gs_hdr_err1() :
   (legacy_ver != 771 ? gs_hdr_err2() :
   (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
   (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
+/// Return the maximum 48-bit TLS record sequence number (`2^48 - 1`).
 fn w31_verify_dns_0_std_tls_rec_max_seq() -> int = 281474976710655;
+/// Return 1 if TLS epoch index is in `0..3`, else 0.
 fn w31_verify_dns_0_std_tls_epoch_valid(epoch:int) -> int =
   (epoch >= 0 && epoch <= 3) ? 1 : 0;
+/// Return 1 if transitioning TLS epoch from `from_ep` to `to_ep` is valid.
 fn w31_verify_dns_0_std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
   (w31_verify_dns_0_std_tls_epoch_valid(from_ep) == 0 || w31_verify_dns_0_std_tls_epoch_valid(to_ep) == 0) ? 0 :
   from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
   from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
   from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
+/// Return 1 if TLS sequence number `seq` can increment without overflow.
 fn w31_verify_dns_0_std_tls_seq_can_advance(seq:int) -> int =
   (seq >= 0 && seq < w31_verify_dns_0_std_tls_rec_max_seq()) ? 1 : 0;
+/// Return `seq + 1` if advancing is valid, otherwise -1.
 fn w31_verify_dns_0_std_tls_seq_next(seq:int) -> int =
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 1 ? (seq + 1) : (0 - 1);
+/// Classify a TLS alert `(level, desc)` into close-notify, warning, fatal, or invalid.
 fn w31_verify_dns_0_std_tls_alert_class(level:int, desc:int) -> int =
   desc == 0 ? 0 :
   (level != 1 && level != 2) ? (0 - 1) :
@@ -760,17 +806,20 @@ fn w31_verify_dns_0_std_tls_alert_class(level:int, desc:int) -> int =
   (desc == 40 || desc == 70 || desc == 109 || desc == 120) ? 5 :
   (desc == 10 || desc == 47 || desc == 50) ? 6 :
   level == 1 ? 1 : (0 - 1);
+/// Validate TLS record header framing, epoch, and sequence bounds.
 fn w31_verify_dns_0_std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
   w31_verify_dns_0_std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
   let r1 = w31_verify_dns_0_tls13rf_validate_record(ctype, legacy_ver, rec_len) in
   r1 != gs_hdr_ok() ? r1 :
   w31_verify_dns_0_tls_record_validate(ctype, legacy_ver, rec_len, avail);
+/// Validate TLS record content type, legacy version, length, and available bytes.
 fn w31_verify_dns_0_tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
   (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
   ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
   ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
 
+/// Entrypoint summing all DNS, TLS, and X.509 gate checks and returning 0 when all pass.
 fn main_dns_tls_gate(x:int) -> int =
   let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_dns_srv_caa_x509_bc_eku() + chk_dns_tlsa_dname_x509_nc_ocsp() + chk_dns_caa_naptr_x509_pol_aia() + chk_dns_svcb_ds_x509_crldp_eku() + chk_dns_dnskey_rrsig_x509_bc_ku() + chk_dns_nsec3_ptr_x509_san_ski() + chk_dns_txt_mx_x509_val_ser() + chk_dns_caa_srv_x509_nc_eku() + chk_dns_ds_tlsa_x509_aia_crldp() + chk_dns_svcb_https_x509_pol_pc() + chk_dns_naptr_sshfp_x509_iap_sda() + chk_tls() + chk_x509() + chk_x509_c_parity() in
   let expected = 606 in
