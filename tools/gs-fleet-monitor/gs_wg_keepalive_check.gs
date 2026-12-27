@@ -630,97 +630,97 @@ fn sc_is_targeted_scope(p:int, n:int) -> int =
 effect(mmap)
 /// Writes default /var/lib/server-storage-gc path.
 fn sc_w_def_dir(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 47) | wgk_sb(b, off + 1, 118) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 114) | wgk_sb(b, off + 4, 47) | wgk_sb(b, off + 5, 108) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 98) in
-  let u1 = wgk_sb(b, off + 8, 47) | wgk_sb(b, off + 9, 115) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 114) | wgk_sb(b, off + 12, 118) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 45) in
-  let u2 = wgk_sb(b, off + 16, 115) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 111) | wgk_sb(b, off + 19, 114) | wgk_sb(b, off + 20, 97) | wgk_sb(b, off + 21, 103) | wgk_sb(b, off + 22, 101) | wgk_sb(b, off + 23, 45) in
+  let u0 = buf_set_u64(b, off + 0, 7091318039309809199) in
+  let u1 = buf_set_u64(b, off + 8, 3274791438451569455) in
+  let u2 = buf_set_u64(b, off + 16, 3271134372583928947) in
   let u3 = wgk_sb(b, off + 24, 103) | wgk_sb(b, off + 25, 99) in
   26 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes track filename.
 fn sc_w_f_track(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 101) | wgk_sb(b, off + 1, 120) | wgk_sb(b, off + 2, 104) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 105) in
-  let u1 = wgk_sb(b, off + 8, 118) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 45) | wgk_sb(b, off + 11, 99) | wgk_sb(b, off + 12, 111) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 103) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 99) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 45) | wgk_sb(b, off + 23, 116) in
-  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 99) | wgk_sb(b, off + 27, 107) | wgk_sb(b, off + 28, 46) | wgk_sb(b, off + 29, 106) | wgk_sb(b, off + 30, 115) | wgk_sb(b, off + 31, 111) in
+  let u0 = buf_set_u64(b, off + 0, 7598825419263473765) in
+  let u1 = buf_set_u64(b, off + 8, 7311152469766923638) in
+  let u2 = buf_set_u64(b, off + 16, 8371458760079927154) in
+  let u3 = buf_set_u64(b, off + 24, 8030879308134441330) in
   let u4 = wgk_sb(b, off + 32, 110) in
   33 + ((u0 | u1 | u2 | u3 | u4) & 0);
 
 effect(mmap)
 /// Writes github-salvage-offload.json filename.
 fn sc_w_f_gh(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 115) in
-  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 108) | wgk_sb(b, off + 10, 118) | wgk_sb(b, off + 11, 97) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 45) | wgk_sb(b, off + 15, 111) in
-  let u2 = wgk_sb(b, off + 16, 102) | wgk_sb(b, off + 17, 102) | wgk_sb(b, off + 18, 108) | wgk_sb(b, off + 19, 111) | wgk_sb(b, off + 20, 97) | wgk_sb(b, off + 21, 100) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u0 = buf_set_u64(b, off + 0, 8299397944716847463) in
+  let u1 = buf_set_u64(b, off + 8, 8011170806853168225) in
+  let u2 = buf_set_u64(b, off + 16, 7651163186593031782) in
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes trading-public-data-gc.json filename.
 fn sc_w_f_tr(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 116) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 45) in
-  let u1 = wgk_sb(b, off + 8, 112) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 105) | wgk_sb(b, off + 13, 99) | wgk_sb(b, off + 14, 45) | wgk_sb(b, off + 15, 100) in
-  let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 97) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 99) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u0 = buf_set_u64(b, off + 0, 3271705053242684020) in
+  let u1 = buf_set_u64(b, off + 8, 7218535082185880944) in
+  let u2 = buf_set_u64(b, off + 16, 7651162111743194209) in
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes myvpn-cache-direct.json filename.
 fn sc_w_f_md(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 99) | wgk_sb(b, off + 7, 97) in
-  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 104) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 45) | wgk_sb(b, off + 12, 100) | wgk_sb(b, off + 13, 105) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 101) in
+  let u0 = buf_set_u64(b, off + 0, 7017502596729829741) in
+  let u1 = buf_set_u64(b, off + 8, 7310021024155002979) in
   let u2 = wgk_sb(b, off + 16, 99) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
   23 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes myvpn-cache-recovery.json filename.
 fn sc_w_f_mr(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 99) | wgk_sb(b, off + 7, 97) in
-  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 104) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 45) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 111) in
-  let u2 = wgk_sb(b, off + 16, 118) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 114) | wgk_sb(b, off + 19, 121) | wgk_sb(b, off + 20, 46) | wgk_sb(b, off + 21, 106) | wgk_sb(b, off + 22, 115) | wgk_sb(b, off + 23, 111) in
+  let u0 = buf_set_u64(b, off + 0, 7017502596729829741) in
+  let u1 = buf_set_u64(b, off + 8, 8026370501966653539) in
+  let u2 = buf_set_u64(b, off + 16, 8030879308370306422) in
   let u3 = wgk_sb(b, off + 24, 110) in
   25 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes myvpn-source-vault-offload.json filename.
 fn sc_w_f_ms(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 111) in
-  let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 45) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 117) in
-  let u2 = wgk_sb(b, off + 16, 108) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 45) | wgk_sb(b, off + 19, 111) | wgk_sb(b, off + 20, 102) | wgk_sb(b, off + 21, 102) | wgk_sb(b, off + 22, 108) | wgk_sb(b, off + 23, 111) in
+  let u0 = buf_set_u64(b, off + 0, 8030812512888191341) in
+  let u1 = buf_set_u64(b, off + 8, 8458171512525124213) in
+  let u2 = buf_set_u64(b, off + 16, 8028904825832698988) in
   let u3 = wgk_sb(b, off + 24, 97) | wgk_sb(b, off + 25, 100) | wgk_sb(b, off + 26, 46) | wgk_sb(b, off + 27, 106) | wgk_sb(b, off + 28, 115) | wgk_sb(b, off + 29, 111) | wgk_sb(b, off + 30, 110) in
   31 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes myvpn-dataset-vault-offload.json filename.
 fn sc_w_f_mv(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 45) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 97) in
-  let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 45) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 97) in
-  let u2 = wgk_sb(b, off + 16, 117) | wgk_sb(b, off + 17, 108) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 111) | wgk_sb(b, off + 21, 102) | wgk_sb(b, off + 22, 102) | wgk_sb(b, off + 23, 108) in
-  let u3 = wgk_sb(b, off + 24, 111) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 100) | wgk_sb(b, off + 27, 46) | wgk_sb(b, off + 28, 106) | wgk_sb(b, off + 29, 115) | wgk_sb(b, off + 30, 111) | wgk_sb(b, off + 31, 110) in
+  let u0 = buf_set_u64(b, off + 0, 7017784071706540397) in
+  let u1 = buf_set_u64(b, off + 8, 7022850646872383860) in
+  let u2 = buf_set_u64(b, off + 16, 7811043231410711669) in
+  let u3 = buf_set_u64(b, off + 24, 7957705966469013871) in
   32 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes docker-gc-pending.json filename.
 fn sc_w_f_dk(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 101) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 103) in
-  let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 112) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 100) | wgk_sb(b, off + 14, 105) | wgk_sb(b, off + 15, 110) in
+  let u0 = buf_set_u64(b, off + 0, 7434724339777498980) in
+  let u1 = buf_set_u64(b, off + 8, 7956000642037722467) in
   let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 46) | wgk_sb(b, off + 18, 106) | wgk_sb(b, off + 19, 115) | wgk_sb(b, off + 20, 111) | wgk_sb(b, off + 21, 110) in
   22 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes workspace-stale-gc.json filename.
 fn sc_w_f_ws(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
-  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 108) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 45) in
+  let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
+  let u1 = buf_set_u64(b, off + 8, 3271139870175866213) in
   let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 99) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
   23 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes workspace-generated-gc.json filename.
 fn sc_w_f_wg(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
-  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 97) in
-  let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 100) | wgk_sb(b, off + 19, 45) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 99) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
+  let u1 = buf_set_u64(b, off + 8, 7021786293846093157) in
+  let u2 = buf_set_u64(b, off + 16, 7651162111743386996) in
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
@@ -728,28 +728,28 @@ fn sc_w_f_wg(b:int, off:int) -> int =
 effect(mmap)
 /// Writes key remaining_dirs.
 fn sc_w_k_rem_dirs(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 109) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
+  let u0 = buf_set_u64(b, off + 0, 7956011615611872626) in
   let u1 = wgk_sb(b, off + 8, 103) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 115) in
   14 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key candidate_count.
 fn sc_w_k_cand_cnt(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 99) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 110) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 100) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 116) in
+  let u0 = buf_set_u64(b, off + 0, 8386094384959873379) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 117) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 116) in
   15 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key backlog_count.
 fn sc_w_k_bl_cnt(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 98) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 111) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 95) in
+  let u0 = buf_set_u64(b, off + 0, 6874585867653177698) in
   let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 110) | wgk_sb(b, off + 12, 116) in
   13 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key direct_count.
 fn sc_w_k_dir_cnt(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 99) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 99) in
+  let u0 = buf_set_u64(b, off + 0, 7160569902794959204) in
   let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 110) | wgk_sb(b, off + 11, 116) in
   12 + ((u0 | u1) & 0);
 
@@ -762,59 +762,59 @@ fn sc_w_k_deleted(b:int, off:int) -> int =
 effect(mmap)
 /// Writes key recovery_count.
 fn sc_w_k_rec_cnt(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 118) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 114) | wgk_sb(b, off + 7, 121) in
+  let u0 = buf_set_u64(b, off + 0, 8751168585283626354) in
   let u1 = wgk_sb(b, off + 8, 95) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 111) | wgk_sb(b, off + 11, 117) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 116) in
   14 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key remaining_candidates.
 fn sc_w_k_rem_cand(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 114) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 109) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
-  let u1 = wgk_sb(b, off + 8, 103) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 97) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 100) | wgk_sb(b, off + 14, 105) | wgk_sb(b, off + 15, 100) in
+  let u0 = buf_set_u64(b, off + 0, 7956011615611872626) in
+  let u1 = buf_set_u64(b, off + 8, 7235424701590495079) in
   let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 115) in
   20 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes key deleted_bytes.
 fn sc_w_k_del_bytes(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 108) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 95) in
+  let u0 = buf_set_u64(b, off + 0, 6873730481866433892) in
   let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 121) | wgk_sb(b, off + 10, 116) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 115) in
   13 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key freed_bytes.
 fn sc_w_k_freed_bytes(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 102) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 101) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 100) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 98) | wgk_sb(b, off + 7, 121) in
+  let u0 = buf_set_u64(b, off + 0, 8746658311109440102) in
   let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 115) in
   11 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key generated_utc.
 fn sc_w_k_gen_utc(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 110) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 97) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
+  let u0 = buf_set_u64(b, off + 0, 7310575239085057383) in
   let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 99) in
   13 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key updated_utc.
 fn sc_w_k_upd_utc(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 117) | wgk_sb(b, off + 1, 112) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 95) in
+  let u0 = buf_set_u64(b, off + 0, 6873730481798803573) in
   let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 116) | wgk_sb(b, off + 10, 99) in
   11 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key inventory_fingerprint.
 fn sc_w_k_inv_fp(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
-  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 102) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 103) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 114) in
+  let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
+  let u1 = buf_set_u64(b, off + 8, 8243108416883941241) in
   let u2 = wgk_sb(b, off + 16, 112) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 105) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 116) in
   21 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes key inventory_complete.
 fn sc_w_k_inv_ok(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
-  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 109) | wgk_sb(b, off + 13, 112) | wgk_sb(b, off + 14, 108) | wgk_sb(b, off + 15, 101) in
+  let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
+  let u1 = buf_set_u64(b, off + 8, 7308339910638002041) in
   let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) in
   18 + ((u0 | u1 | u2) & 0);
 
@@ -827,22 +827,22 @@ fn sc_w_k_scope(b:int, off:int) -> int =
 effect(mmap)
 /// Writes key inventory_stat_errors.
 fn sc_w_k_stat_err(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 105) | wgk_sb(b, off + 1, 110) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 116) | wgk_sb(b, off + 6, 111) | wgk_sb(b, off + 7, 114) in
-  let u1 = wgk_sb(b, off + 8, 121) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 116) | wgk_sb(b, off + 14, 95) | wgk_sb(b, off + 15, 101) in
+  let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
+  let u1 = buf_set_u64(b, off + 8, 7304685082532601721) in
   let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 111) | wgk_sb(b, off + 19, 114) | wgk_sb(b, off + 20, 115) in
   21 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes key zero_streak.
 fn sc_w_k_zstreak(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 122) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 95) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 114) in
+  let u0 = buf_set_u64(b, off + 0, 8247343671351076218) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 107) in
   11 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes key last_marker.
 fn sc_w_k_last_m(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 108) | wgk_sb(b, off + 1, 97) | wgk_sb(b, off + 2, 115) | wgk_sb(b, off + 3, 116) | wgk_sb(b, off + 4, 95) | wgk_sb(b, off + 5, 109) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 114) in
+  let u0 = buf_set_u64(b, off + 0, 8241989049807757676) in
   let u1 = wgk_sb(b, off + 8, 107) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 114) in
   11 + ((u0 | u1) & 0);
 
@@ -850,68 +850,68 @@ fn sc_w_k_last_m(b:int, off:int) -> int =
 effect(mmap)
 /// Writes metric name github_local_salvage.
 fn sc_w_n_gh(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 108) in
-  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 97) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 95) | wgk_sb(b, off + 13, 115) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 108) in
+  let u0 = buf_set_u64(b, off + 0, 7809068535286884711) in
+  let u1 = buf_set_u64(b, off + 8, 7809650082514559855) in
   let u2 = wgk_sb(b, off + 16, 118) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 103) | wgk_sb(b, off + 19, 101) in
   20 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes metric name trading_public_data.
 fn sc_w_n_tr(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 116) | wgk_sb(b, off + 1, 114) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 100) | wgk_sb(b, off + 4, 105) | wgk_sb(b, off + 5, 110) | wgk_sb(b, off + 6, 103) | wgk_sb(b, off + 7, 95) in
-  let u1 = wgk_sb(b, off + 8, 112) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 108) | wgk_sb(b, off + 12, 105) | wgk_sb(b, off + 13, 99) | wgk_sb(b, off + 14, 95) | wgk_sb(b, off + 15, 100) in
+  let u0 = buf_set_u64(b, off + 0, 6874584755139080820) in
+  let u1 = buf_set_u64(b, off + 8, 7232608831021413744) in
   let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 97) in
   19 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes metric name myvpn_direct.
 fn sc_w_n_md(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 105) in
+  let u0 = buf_set_u64(b, off + 0, 7594299799591352685) in
   let u1 = wgk_sb(b, off + 8, 114) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 116) in
   12 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes metric name myvpn_recovery.
 fn sc_w_n_mr(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 114) | wgk_sb(b, off + 7, 101) in
+  let u0 = buf_set_u64(b, off + 0, 7310010073113590125) in
   let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 118) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 121) in
   14 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes metric name myvpn_source_vault.
 fn sc_w_n_ms(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 111) in
-  let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 95) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 97) | wgk_sb(b, off + 15, 117) in
+  let u0 = buf_set_u64(b, off + 0, 8030867488469580141) in
+  let u1 = buf_set_u64(b, off + 8, 8458171727273489013) in
   let u2 = wgk_sb(b, off + 16, 108) | wgk_sb(b, off + 17, 116) in
   18 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes metric name myvpn_dataset_vault.
 fn sc_w_n_mv(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 109) | wgk_sb(b, off + 1, 121) | wgk_sb(b, off + 2, 118) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 110) | wgk_sb(b, off + 5, 95) | wgk_sb(b, off + 6, 100) | wgk_sb(b, off + 7, 97) in
-  let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 95) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 97) in
+  let u0 = buf_set_u64(b, off + 0, 7017839047287929197) in
+  let u1 = buf_set_u64(b, off + 8, 7022905622453772660) in
   let u2 = wgk_sb(b, off + 16, 117) | wgk_sb(b, off + 17, 108) | wgk_sb(b, off + 18, 116) in
   19 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes metric name docker_pending.
 fn sc_w_n_dk(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 99) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 101) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 112) in
+  let u0 = buf_set_u64(b, off + 0, 8097316434954383204) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 110) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 103) in
   14 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes metric name workspace_stale.
 fn sc_w_n_ws(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
+  let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 108) | wgk_sb(b, off + 14, 101) in
   15 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Writes metric name workspace_generated.
 fn sc_w_n_wg(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 119) | wgk_sb(b, off + 1, 111) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 107) | wgk_sb(b, off + 4, 115) | wgk_sb(b, off + 5, 112) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 99) in
-  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 97) in
+  let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
+  let u1 = buf_set_u64(b, off + 8, 7021786293846105957) in
   let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 100) in
   19 + ((u0 | u1 | u2) & 0);
 
@@ -919,8 +919,8 @@ fn sc_w_n_wg(b:int, off:int) -> int =
 effect(mmap)
 fn sc_app_hdr(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 104) | wgk_sb(dst, pos + 3, 97) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 100) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 110) in
-  let u1 = wgk_sb(dst, pos + 8, 111) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 122) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 114) | wgk_sb(dst, pos + 13, 111) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u0 = buf_set_u64(dst, pos + 0, 7953185909382849147) in
+  let u1 = buf_set_u64(dst, pos + 8, 4189033140527459951) in
   let u2 = wgk_sb(dst, pos + 16, 123) in
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
@@ -928,8 +928,8 @@ fn sc_app_hdr(dst:int, pos:int) -> int =
 effect(mmap)
 fn sc_app_mid1(dst:int, pos:int) -> int =
   (pos + 18) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 104) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 100) | wgk_sb(dst, pos + 7, 95) in
-  let u1 = wgk_sb(dst, pos + 8, 117) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 107) | wgk_sb(dst, pos + 11, 110) | wgk_sb(dst, pos + 12, 111) | wgk_sb(dst, pos + 13, 119) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 34) in
+  let u0 = buf_set_u64(dst, pos + 0, 6873744693958683773) in
+  let u1 = buf_set_u64(dst, pos + 8, 2481051765205331573) in
   let u2 = wgk_sb(dst, pos + 16, 58) | wgk_sb(dst, pos + 17, 91) in
   pos + 18 + ((u0 | u1 | u2) & 0)
   );
@@ -937,12 +937,12 @@ fn sc_app_mid1(dst:int, pos:int) -> int =
 effect(mmap)
 fn sc_app_safe_t(dst:int, pos:int) -> int =
   (pos + 53) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 115) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 102) | wgk_sb(dst, pos + 6, 101) | wgk_sb(dst, pos + 7, 95) in
-  let u1 = wgk_sb(dst, pos + 8, 99) | wgk_sb(dst, pos + 9, 111) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 118) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 103) | wgk_sb(dst, pos + 15, 101) in
-  let u2 = wgk_sb(dst, pos + 16, 100) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) | wgk_sb(dst, pos + 19, 116) | wgk_sb(dst, pos + 20, 114) | wgk_sb(dst, pos + 21, 117) | wgk_sb(dst, pos + 22, 101) | wgk_sb(dst, pos + 23, 44) in
-  let u3 = wgk_sb(dst, pos + 24, 34) | wgk_sb(dst, pos + 25, 115) | wgk_sb(dst, pos + 26, 99) | wgk_sb(dst, pos + 27, 104) | wgk_sb(dst, pos + 28, 101) | wgk_sb(dst, pos + 29, 109) | wgk_sb(dst, pos + 30, 97) | wgk_sb(dst, pos + 31, 34) in
-  let u4 = wgk_sb(dst, pos + 32, 58) | wgk_sb(dst, pos + 33, 49) | wgk_sb(dst, pos + 34, 44) | wgk_sb(dst, pos + 35, 34) | wgk_sb(dst, pos + 36, 115) | wgk_sb(dst, pos + 37, 119) | wgk_sb(dst, pos + 38, 101) | wgk_sb(dst, pos + 39, 101) in
-  let u5 = wgk_sb(dst, pos + 40, 112) | wgk_sb(dst, pos + 41, 115) | wgk_sb(dst, pos + 42, 95) | wgk_sb(dst, pos + 43, 112) | wgk_sb(dst, pos + 44, 101) | wgk_sb(dst, pos + 45, 110) | wgk_sb(dst, pos + 46, 100) | wgk_sb(dst, pos + 47, 105) in
+  let u0 = buf_set_u64(dst, pos + 0, 6874012974980410461) in
+  let u1 = buf_set_u64(dst, pos + 8, 7306934700536131427) in
+  let u2 = buf_set_u64(dst, pos + 16, 3199092244753293924) in
+  let u3 = buf_set_u64(dst, pos + 24, 2477381552340955938) in
+  let u4 = buf_set_u64(dst, pos + 32, 7306377306856763706) in
+  let u5 = buf_set_u64(dst, pos + 40, 7594316253609554800) in
   let u6 = wgk_sb(dst, pos + 48, 110) | wgk_sb(dst, pos + 49, 103) | wgk_sb(dst, pos + 50, 34) | wgk_sb(dst, pos + 51, 58) | wgk_sb(dst, pos + 52, 123) in
   pos + 53 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
@@ -950,12 +950,12 @@ fn sc_app_safe_t(dst:int, pos:int) -> int =
 effect(mmap)
 fn sc_app_safe_f(dst:int, pos:int) -> int =
   (pos + 54) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 115) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 102) | wgk_sb(dst, pos + 6, 101) | wgk_sb(dst, pos + 7, 95) in
-  let u1 = wgk_sb(dst, pos + 8, 99) | wgk_sb(dst, pos + 9, 111) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 118) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 103) | wgk_sb(dst, pos + 15, 101) in
-  let u2 = wgk_sb(dst, pos + 16, 100) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) | wgk_sb(dst, pos + 19, 102) | wgk_sb(dst, pos + 20, 97) | wgk_sb(dst, pos + 21, 108) | wgk_sb(dst, pos + 22, 115) | wgk_sb(dst, pos + 23, 101) in
-  let u3 = wgk_sb(dst, pos + 24, 44) | wgk_sb(dst, pos + 25, 34) | wgk_sb(dst, pos + 26, 115) | wgk_sb(dst, pos + 27, 99) | wgk_sb(dst, pos + 28, 104) | wgk_sb(dst, pos + 29, 101) | wgk_sb(dst, pos + 30, 109) | wgk_sb(dst, pos + 31, 97) in
-  let u4 = wgk_sb(dst, pos + 32, 34) | wgk_sb(dst, pos + 33, 58) | wgk_sb(dst, pos + 34, 49) | wgk_sb(dst, pos + 35, 44) | wgk_sb(dst, pos + 36, 34) | wgk_sb(dst, pos + 37, 115) | wgk_sb(dst, pos + 38, 119) | wgk_sb(dst, pos + 39, 101) in
-  let u5 = wgk_sb(dst, pos + 40, 101) | wgk_sb(dst, pos + 41, 112) | wgk_sb(dst, pos + 42, 115) | wgk_sb(dst, pos + 43, 95) | wgk_sb(dst, pos + 44, 112) | wgk_sb(dst, pos + 45, 101) | wgk_sb(dst, pos + 46, 110) | wgk_sb(dst, pos + 47, 100) in
+  let u0 = buf_set_u64(dst, pos + 0, 6874012974980410461) in
+  let u1 = buf_set_u64(dst, pos + 8, 7306934700536131427) in
+  let u2 = buf_set_u64(dst, pos + 16, 7310305785735160420) in
+  let u3 = buf_set_u64(dst, pos + 24, 7020378893159965228) in
+  let u4 = buf_set_u64(dst, pos + 32, 7311439110666795554) in
+  let u5 = buf_set_u64(dst, pos + 40, 7236833184543109221) in
   let u6 = wgk_sb(dst, pos + 48, 105) | wgk_sb(dst, pos + 49, 110) | wgk_sb(dst, pos + 50, 103) | wgk_sb(dst, pos + 51, 34) | wgk_sb(dst, pos + 52, 58) | wgk_sb(dst, pos + 53, 123) in
   pos + 54 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
@@ -971,154 +971,154 @@ fn sc_app_end(dst:int, pos:int) -> int =
 effect(mmap)
 /// Selftest fixture 1.
 fn sc_st_j1(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 114) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 109) | wgk_sb(b, off + 5, 97) | wgk_sb(b, off + 6, 105) | wgk_sb(b, off + 7, 110) in
-  let u1 = wgk_sb(b, off + 8, 105) | wgk_sb(b, off + 9, 110) | wgk_sb(b, off + 10, 103) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 100) | wgk_sb(b, off + 13, 105) | wgk_sb(b, off + 14, 114) | wgk_sb(b, off + 15, 115) in
-  let u2 = wgk_sb(b, off + 16, 34) | wgk_sb(b, off + 17, 58) | wgk_sb(b, off + 18, 55) | wgk_sb(b, off + 19, 44) | wgk_sb(b, off + 20, 34) | wgk_sb(b, off + 21, 108) | wgk_sb(b, off + 22, 105) | wgk_sb(b, off + 23, 109) in
-  let u3 = wgk_sb(b, off + 24, 105) | wgk_sb(b, off + 25, 116) | wgk_sb(b, off + 26, 115) | wgk_sb(b, off + 27, 34) | wgk_sb(b, off + 28, 58) | wgk_sb(b, off + 29, 123) | wgk_sb(b, off + 30, 34) | wgk_sb(b, off + 31, 114) in
-  let u4 = wgk_sb(b, off + 32, 101) | wgk_sb(b, off + 33, 109) | wgk_sb(b, off + 34, 97) | wgk_sb(b, off + 35, 105) | wgk_sb(b, off + 36, 110) | wgk_sb(b, off + 37, 105) | wgk_sb(b, off + 38, 110) | wgk_sb(b, off + 39, 103) in
-  let u5 = wgk_sb(b, off + 40, 95) | wgk_sb(b, off + 41, 100) | wgk_sb(b, off + 42, 105) | wgk_sb(b, off + 43, 114) | wgk_sb(b, off + 44, 115) | wgk_sb(b, off + 45, 34) | wgk_sb(b, off + 46, 58) | wgk_sb(b, off + 47, 57) in
+  let u0 = buf_set_u64(b, off + 0, 7955997339208000123) in
+  let u1 = buf_set_u64(b, off + 8, 8318827341524987497) in
+  let u2 = buf_set_u64(b, off + 16, 7883951516715268642) in
+  let u3 = buf_set_u64(b, off + 24, 8224271359148258409) in
+  let u4 = buf_set_u64(b, off + 32, 7453010356280061285) in
+  let u5 = buf_set_u64(b, off + 40, 4123646288047203423) in
   let u6 = wgk_sb(b, off + 48, 57) | wgk_sb(b, off + 49, 125) | wgk_sb(b, off + 50, 125) in
   51 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0);
 
 effect(mmap)
 /// Selftest fixture 2b.
 fn sc_st_j2b(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 97) | wgk_sb(b, off + 3, 34) | wgk_sb(b, off + 4, 58) | wgk_sb(b, off + 5, 49) | wgk_sb(b, off + 6, 44) | wgk_sb(b, off + 7, 34) in
+  let u0 = buf_set_u64(b, off + 0, 2462397222019474043) in
   let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 34) | wgk_sb(b, off + 10, 58) | wgk_sb(b, off + 11, 50) | wgk_sb(b, off + 12, 125) in
   13 + ((u0 | u1) & 0);
 
 effect(mmap)
 /// Selftest fixture 3.
 fn sc_st_j3(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
-  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
-  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
-  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
-  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
-  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
-  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
-  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
-  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
-  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
-  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
-  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
-  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 103) | wgk_sb(b, off + 106, 108) | wgk_sb(b, off + 107, 111) | wgk_sb(b, off + 108, 98) | wgk_sb(b, off + 109, 97) | wgk_sb(b, off + 110, 108) | wgk_sb(b, off + 111, 34) in
-  let u14 = wgk_sb(b, off + 112, 44) | wgk_sb(b, off + 113, 34) | wgk_sb(b, off + 114, 105) | wgk_sb(b, off + 115, 110) | wgk_sb(b, off + 116, 118) | wgk_sb(b, off + 117, 101) | wgk_sb(b, off + 118, 110) | wgk_sb(b, off + 119, 116) in
-  let u15 = wgk_sb(b, off + 120, 111) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 121) | wgk_sb(b, off + 123, 95) | wgk_sb(b, off + 124, 115) | wgk_sb(b, off + 125, 116) | wgk_sb(b, off + 126, 97) | wgk_sb(b, off + 127, 116) in
-  let u16 = wgk_sb(b, off + 128, 95) | wgk_sb(b, off + 129, 101) | wgk_sb(b, off + 130, 114) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 111) | wgk_sb(b, off + 133, 114) | wgk_sb(b, off + 134, 115) | wgk_sb(b, off + 135, 34) in
+  let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
+  let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
+  let u2 = buf_set_u64(b, off + 16, 7308890738898251834) in
+  let u3 = buf_set_u64(b, off + 24, 8391718365478281586) in
+  let u4 = buf_set_u64(b, off + 32, 3180160860760449635) in
+  let u5 = buf_set_u64(b, off + 40, 8031165417566136610) in
+  let u6 = buf_set_u64(b, off + 48, 7813865678663809394) in
+  let u7 = buf_set_u64(b, off + 56, 8462954442816582757) in
+  let u8 = buf_set_u64(b, off + 64, 7954894533402176613) in
+  let u9 = buf_set_u64(b, off + 72, 7956002776972160884) in
+  let u10 = buf_set_u64(b, off + 80, 8389759096071546215) in
+  let u11 = buf_set_u64(b, off + 88, 3180213561064569378) in
+  let u12 = buf_set_u64(b, off + 96, 4189022136987513634) in
+  let u13 = buf_set_u64(b, off + 104, 2480464570178365218) in
+  let u14 = buf_set_u64(b, off + 112, 8389754715170742828) in
+  let u15 = buf_set_u64(b, off + 120, 8386112020012429935) in
+  let u16 = buf_set_u64(b, off + 128, 2482453642598311263) in
   let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 48) | wgk_sb(b, off + 138, 125) in
   139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
 effect(mmap)
 /// Selftest fixture 5.
 fn sc_st_j5(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
-  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
-  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
-  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
-  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
-  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
-  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 102) | wgk_sb(b, off + 62, 97) | wgk_sb(b, off + 63, 108) in
-  let u8 = wgk_sb(b, off + 64, 115) | wgk_sb(b, off + 65, 101) | wgk_sb(b, off + 66, 44) | wgk_sb(b, off + 67, 34) | wgk_sb(b, off + 68, 105) | wgk_sb(b, off + 69, 110) | wgk_sb(b, off + 70, 118) | wgk_sb(b, off + 71, 101) in
-  let u9 = wgk_sb(b, off + 72, 110) | wgk_sb(b, off + 73, 116) | wgk_sb(b, off + 74, 111) | wgk_sb(b, off + 75, 114) | wgk_sb(b, off + 76, 121) | wgk_sb(b, off + 77, 95) | wgk_sb(b, off + 78, 102) | wgk_sb(b, off + 79, 105) in
-  let u10 = wgk_sb(b, off + 80, 110) | wgk_sb(b, off + 81, 103) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 114) | wgk_sb(b, off + 84, 112) | wgk_sb(b, off + 85, 114) | wgk_sb(b, off + 86, 105) | wgk_sb(b, off + 87, 110) in
-  let u11 = wgk_sb(b, off + 88, 116) | wgk_sb(b, off + 89, 34) | wgk_sb(b, off + 90, 58) | wgk_sb(b, off + 91, 34) | wgk_sb(b, off + 92, 97) | wgk_sb(b, off + 93, 98) | wgk_sb(b, off + 94, 99) | wgk_sb(b, off + 95, 34) in
-  let u12 = wgk_sb(b, off + 96, 44) | wgk_sb(b, off + 97, 34) | wgk_sb(b, off + 98, 115) | wgk_sb(b, off + 99, 99) | wgk_sb(b, off + 100, 111) | wgk_sb(b, off + 101, 112) | wgk_sb(b, off + 102, 101) | wgk_sb(b, off + 103, 34) in
-  let u13 = wgk_sb(b, off + 104, 58) | wgk_sb(b, off + 105, 34) | wgk_sb(b, off + 106, 103) | wgk_sb(b, off + 107, 108) | wgk_sb(b, off + 108, 111) | wgk_sb(b, off + 109, 98) | wgk_sb(b, off + 110, 97) | wgk_sb(b, off + 111, 108) in
-  let u14 = wgk_sb(b, off + 112, 34) | wgk_sb(b, off + 113, 44) | wgk_sb(b, off + 114, 34) | wgk_sb(b, off + 115, 105) | wgk_sb(b, off + 116, 110) | wgk_sb(b, off + 117, 118) | wgk_sb(b, off + 118, 101) | wgk_sb(b, off + 119, 110) in
-  let u15 = wgk_sb(b, off + 120, 116) | wgk_sb(b, off + 121, 111) | wgk_sb(b, off + 122, 114) | wgk_sb(b, off + 123, 121) | wgk_sb(b, off + 124, 95) | wgk_sb(b, off + 125, 115) | wgk_sb(b, off + 126, 116) | wgk_sb(b, off + 127, 97) in
-  let u16 = wgk_sb(b, off + 128, 116) | wgk_sb(b, off + 129, 95) | wgk_sb(b, off + 130, 101) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 114) | wgk_sb(b, off + 133, 111) | wgk_sb(b, off + 134, 114) | wgk_sb(b, off + 135, 115) in
+  let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
+  let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
+  let u2 = buf_set_u64(b, off + 16, 7308890738898251834) in
+  let u3 = buf_set_u64(b, off + 24, 8391718365478281586) in
+  let u4 = buf_set_u64(b, off + 32, 3180160860760449635) in
+  let u5 = buf_set_u64(b, off + 40, 8031165417566136610) in
+  let u6 = buf_set_u64(b, off + 48, 7813865678663809394) in
+  let u7 = buf_set_u64(b, off + 56, 7809635628708361317) in
+  let u8 = buf_set_u64(b, off + 64, 7311152442906535283) in
+  let u9 = buf_set_u64(b, off + 72, 7594862796822508654) in
+  let u10 = buf_set_u64(b, off + 80, 7956016044007843694) in
+  let u11 = buf_set_u64(b, off + 88, 2477932389309489780) in
+  let u12 = buf_set_u64(b, off + 96, 2478510793649496620) in
+  let u13 = buf_set_u64(b, off + 104, 7809631459536740922) in
+  let u14 = buf_set_u64(b, off + 112, 7954894533402176546) in
+  let u15 = buf_set_u64(b, off + 120, 7022364572874076020) in
+  let u16 = buf_set_u64(b, off + 128, 8318833999042928500) in
   let u17 = wgk_sb(b, off + 136, 34) | wgk_sb(b, off + 137, 58) | wgk_sb(b, off + 138, 48) | wgk_sb(b, off + 139, 125) in
   140 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
 effect(mmap)
 /// Selftest fixture 6.
 fn sc_st_j6(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
-  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
-  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
-  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
-  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
-  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
-  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
-  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
-  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
-  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
-  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
-  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
-  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 116) | wgk_sb(b, off + 106, 97) | wgk_sb(b, off + 107, 114) | wgk_sb(b, off + 108, 103) | wgk_sb(b, off + 109, 101) | wgk_sb(b, off + 110, 116) | wgk_sb(b, off + 111, 101) in
-  let u14 = wgk_sb(b, off + 112, 100) | wgk_sb(b, off + 113, 45) | wgk_sb(b, off + 114, 111) | wgk_sb(b, off + 115, 114) | wgk_sb(b, off + 116, 45) | wgk_sb(b, off + 117, 100) | wgk_sb(b, off + 118, 114) | wgk_sb(b, off + 119, 121) in
-  let u15 = wgk_sb(b, off + 120, 45) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 117) | wgk_sb(b, off + 123, 110) | wgk_sb(b, off + 124, 34) | wgk_sb(b, off + 125, 44) | wgk_sb(b, off + 126, 34) | wgk_sb(b, off + 127, 105) in
-  let u16 = wgk_sb(b, off + 128, 110) | wgk_sb(b, off + 129, 118) | wgk_sb(b, off + 130, 101) | wgk_sb(b, off + 131, 110) | wgk_sb(b, off + 132, 116) | wgk_sb(b, off + 133, 111) | wgk_sb(b, off + 134, 114) | wgk_sb(b, off + 135, 121) in
-  let u17 = wgk_sb(b, off + 136, 95) | wgk_sb(b, off + 137, 115) | wgk_sb(b, off + 138, 116) | wgk_sb(b, off + 139, 97) | wgk_sb(b, off + 140, 116) | wgk_sb(b, off + 141, 95) | wgk_sb(b, off + 142, 101) | wgk_sb(b, off + 143, 114) in
-  let u18 = wgk_sb(b, off + 144, 114) | wgk_sb(b, off + 145, 111) | wgk_sb(b, off + 146, 114) | wgk_sb(b, off + 147, 115) | wgk_sb(b, off + 148, 34) | wgk_sb(b, off + 149, 58) | wgk_sb(b, off + 150, 48) | wgk_sb(b, off + 151, 125) in
+  let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
+  let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
+  let u2 = buf_set_u64(b, off + 16, 7308890738898251834) in
+  let u3 = buf_set_u64(b, off + 24, 8391718365478281586) in
+  let u4 = buf_set_u64(b, off + 32, 3180160860760449635) in
+  let u5 = buf_set_u64(b, off + 40, 8031165417566136610) in
+  let u6 = buf_set_u64(b, off + 48, 7813865678663809394) in
+  let u7 = buf_set_u64(b, off + 56, 8462954442816582757) in
+  let u8 = buf_set_u64(b, off + 64, 7954894533402176613) in
+  let u9 = buf_set_u64(b, off + 72, 7956002776972160884) in
+  let u10 = buf_set_u64(b, off + 80, 8389759096071546215) in
+  let u11 = buf_set_u64(b, off + 88, 3180213561064569378) in
+  let u12 = buf_set_u64(b, off + 96, 4189022136987513634) in
+  let u13 = buf_set_u64(b, off + 104, 7310579590104183842) in
+  let u14 = buf_set_u64(b, off + 112, 8751167172290489700) in
+  let u15 = buf_set_u64(b, off + 120, 7575666049584296493) in
+  let u16 = buf_set_u64(b, off + 128, 8751179571793327726) in
+  let u17 = buf_set_u64(b, off + 136, 8243099646427427679) in
+  let u18 = buf_set_u64(b, off + 144, 9020773973263282034) in
   152 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17 | u18) & 0);
 
 effect(mmap)
 /// Selftest fixture 7.
 fn sc_st_j7(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 100) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 108) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 101) in
-  let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 98) | wgk_sb(b, off + 11, 121) | wgk_sb(b, off + 12, 116) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 115) | wgk_sb(b, off + 15, 34) in
-  let u2 = wgk_sb(b, off + 16, 58) | wgk_sb(b, off + 17, 48) | wgk_sb(b, off + 18, 44) | wgk_sb(b, off + 19, 34) | wgk_sb(b, off + 20, 103) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 110) | wgk_sb(b, off + 23, 101) in
-  let u3 = wgk_sb(b, off + 24, 114) | wgk_sb(b, off + 25, 97) | wgk_sb(b, off + 26, 116) | wgk_sb(b, off + 27, 101) | wgk_sb(b, off + 28, 100) | wgk_sb(b, off + 29, 95) | wgk_sb(b, off + 30, 117) | wgk_sb(b, off + 31, 116) in
-  let u4 = wgk_sb(b, off + 32, 99) | wgk_sb(b, off + 33, 34) | wgk_sb(b, off + 34, 58) | wgk_sb(b, off + 35, 34) | wgk_sb(b, off + 36, 116) | wgk_sb(b, off + 37, 51) | wgk_sb(b, off + 38, 34) | wgk_sb(b, off + 39, 44) in
-  let u5 = wgk_sb(b, off + 40, 34) | wgk_sb(b, off + 41, 105) | wgk_sb(b, off + 42, 110) | wgk_sb(b, off + 43, 118) | wgk_sb(b, off + 44, 101) | wgk_sb(b, off + 45, 110) | wgk_sb(b, off + 46, 116) | wgk_sb(b, off + 47, 111) in
-  let u6 = wgk_sb(b, off + 48, 114) | wgk_sb(b, off + 49, 121) | wgk_sb(b, off + 50, 95) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 111) | wgk_sb(b, off + 53, 109) | wgk_sb(b, off + 54, 112) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 101) | wgk_sb(b, off + 57, 116) | wgk_sb(b, off + 58, 101) | wgk_sb(b, off + 59, 34) | wgk_sb(b, off + 60, 58) | wgk_sb(b, off + 61, 116) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 117) in
-  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 44) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 105) | wgk_sb(b, off + 68, 110) | wgk_sb(b, off + 69, 118) | wgk_sb(b, off + 70, 101) | wgk_sb(b, off + 71, 110) in
-  let u9 = wgk_sb(b, off + 72, 116) | wgk_sb(b, off + 73, 111) | wgk_sb(b, off + 74, 114) | wgk_sb(b, off + 75, 121) | wgk_sb(b, off + 76, 95) | wgk_sb(b, off + 77, 102) | wgk_sb(b, off + 78, 105) | wgk_sb(b, off + 79, 110) in
-  let u10 = wgk_sb(b, off + 80, 103) | wgk_sb(b, off + 81, 101) | wgk_sb(b, off + 82, 114) | wgk_sb(b, off + 83, 112) | wgk_sb(b, off + 84, 114) | wgk_sb(b, off + 85, 105) | wgk_sb(b, off + 86, 110) | wgk_sb(b, off + 87, 116) in
-  let u11 = wgk_sb(b, off + 88, 34) | wgk_sb(b, off + 89, 58) | wgk_sb(b, off + 90, 34) | wgk_sb(b, off + 91, 97) | wgk_sb(b, off + 92, 98) | wgk_sb(b, off + 93, 99) | wgk_sb(b, off + 94, 34) | wgk_sb(b, off + 95, 44) in
-  let u12 = wgk_sb(b, off + 96, 34) | wgk_sb(b, off + 97, 115) | wgk_sb(b, off + 98, 99) | wgk_sb(b, off + 99, 111) | wgk_sb(b, off + 100, 112) | wgk_sb(b, off + 101, 101) | wgk_sb(b, off + 102, 34) | wgk_sb(b, off + 103, 58) in
-  let u13 = wgk_sb(b, off + 104, 34) | wgk_sb(b, off + 105, 103) | wgk_sb(b, off + 106, 108) | wgk_sb(b, off + 107, 111) | wgk_sb(b, off + 108, 98) | wgk_sb(b, off + 109, 97) | wgk_sb(b, off + 110, 108) | wgk_sb(b, off + 111, 34) in
-  let u14 = wgk_sb(b, off + 112, 44) | wgk_sb(b, off + 113, 34) | wgk_sb(b, off + 114, 105) | wgk_sb(b, off + 115, 110) | wgk_sb(b, off + 116, 118) | wgk_sb(b, off + 117, 101) | wgk_sb(b, off + 118, 110) | wgk_sb(b, off + 119, 116) in
-  let u15 = wgk_sb(b, off + 120, 111) | wgk_sb(b, off + 121, 114) | wgk_sb(b, off + 122, 121) | wgk_sb(b, off + 123, 95) | wgk_sb(b, off + 124, 115) | wgk_sb(b, off + 125, 116) | wgk_sb(b, off + 126, 97) | wgk_sb(b, off + 127, 116) in
-  let u16 = wgk_sb(b, off + 128, 95) | wgk_sb(b, off + 129, 101) | wgk_sb(b, off + 130, 114) | wgk_sb(b, off + 131, 114) | wgk_sb(b, off + 132, 111) | wgk_sb(b, off + 133, 114) | wgk_sb(b, off + 134, 115) | wgk_sb(b, off + 135, 34) in
+  let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
+  let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
+  let u2 = buf_set_u64(b, off + 16, 7308890738898251834) in
+  let u3 = buf_set_u64(b, off + 24, 8391718365478281586) in
+  let u4 = buf_set_u64(b, off + 32, 3180160860760449635) in
+  let u5 = buf_set_u64(b, off + 40, 8031165417566136610) in
+  let u6 = buf_set_u64(b, off + 48, 7813865678663809394) in
+  let u7 = buf_set_u64(b, off + 56, 8462954442816582757) in
+  let u8 = buf_set_u64(b, off + 64, 7954894533402176613) in
+  let u9 = buf_set_u64(b, off + 72, 7956002776972160884) in
+  let u10 = buf_set_u64(b, off + 80, 8389759096071546215) in
+  let u11 = buf_set_u64(b, off + 88, 3180213561064569378) in
+  let u12 = buf_set_u64(b, off + 96, 4189022136987513634) in
+  let u13 = buf_set_u64(b, off + 104, 2480464570178365218) in
+  let u14 = buf_set_u64(b, off + 112, 8389754715170742828) in
+  let u15 = buf_set_u64(b, off + 120, 8386112020012429935) in
+  let u16 = buf_set_u64(b, off + 128, 2482453642598311263) in
   let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 49) | wgk_sb(b, off + 138, 125) in
   139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
 effect(mmap)
 /// Selftest track 3.
 fn sc_st_tr3(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 119) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 107) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 112) in
-  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 110) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 101) | wgk_sb(b, off + 20, 100) | wgk_sb(b, off + 21, 34) | wgk_sb(b, off + 22, 58) | wgk_sb(b, off + 23, 123) in
-  let u3 = wgk_sb(b, off + 24, 34) | wgk_sb(b, off + 25, 105) | wgk_sb(b, off + 26, 110) | wgk_sb(b, off + 27, 118) | wgk_sb(b, off + 28, 101) | wgk_sb(b, off + 29, 110) | wgk_sb(b, off + 30, 116) | wgk_sb(b, off + 31, 111) in
-  let u4 = wgk_sb(b, off + 32, 114) | wgk_sb(b, off + 33, 121) | wgk_sb(b, off + 34, 95) | wgk_sb(b, off + 35, 102) | wgk_sb(b, off + 36, 105) | wgk_sb(b, off + 37, 110) | wgk_sb(b, off + 38, 103) | wgk_sb(b, off + 39, 101) in
-  let u5 = wgk_sb(b, off + 40, 114) | wgk_sb(b, off + 41, 112) | wgk_sb(b, off + 42, 114) | wgk_sb(b, off + 43, 105) | wgk_sb(b, off + 44, 110) | wgk_sb(b, off + 45, 116) | wgk_sb(b, off + 46, 34) | wgk_sb(b, off + 47, 58) in
-  let u6 = wgk_sb(b, off + 48, 34) | wgk_sb(b, off + 49, 97) | wgk_sb(b, off + 50, 98) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 34) | wgk_sb(b, off + 53, 44) | wgk_sb(b, off + 54, 34) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 97) | wgk_sb(b, off + 57, 115) | wgk_sb(b, off + 58, 116) | wgk_sb(b, off + 59, 95) | wgk_sb(b, off + 60, 109) | wgk_sb(b, off + 61, 97) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 107) in
-  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 114) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 58) | wgk_sb(b, off + 68, 34) | wgk_sb(b, off + 69, 116) | wgk_sb(b, off + 70, 50) | wgk_sb(b, off + 71, 34) in
-  let u9 = wgk_sb(b, off + 72, 44) | wgk_sb(b, off + 73, 34) | wgk_sb(b, off + 74, 122) | wgk_sb(b, off + 75, 101) | wgk_sb(b, off + 76, 114) | wgk_sb(b, off + 77, 111) | wgk_sb(b, off + 78, 95) | wgk_sb(b, off + 79, 115) in
-  let u10 = wgk_sb(b, off + 80, 116) | wgk_sb(b, off + 81, 114) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 97) | wgk_sb(b, off + 84, 107) | wgk_sb(b, off + 85, 34) | wgk_sb(b, off + 86, 58) | wgk_sb(b, off + 87, 50) in
+  let u0 = buf_set_u64(b, off + 0, 8102938293810176635) in
+  let u1 = buf_set_u64(b, off + 8, 7308890739925410657) in
+  let u2 = buf_set_u64(b, off + 16, 8879447429908554098) in
+  let u3 = buf_set_u64(b, off + 24, 8031165417566136610) in
+  let u4 = buf_set_u64(b, off + 32, 7306930319400073586) in
+  let u5 = buf_set_u64(b, off + 40, 4189038620972314738) in
+  let u6 = buf_set_u64(b, off + 48, 7791838831512281378) in
+  let u7 = buf_set_u64(b, off + 56, 7742357831784100705) in
+  let u8 = buf_set_u64(b, off + 64, 2464159636478128741) in
+  let u9 = buf_set_u64(b, off + 72, 8313485974268682796) in
+  let u10 = buf_set_u64(b, off + 80, 3619243095136498292) in
   let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
   90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
 
 effect(mmap)
 /// Selftest track 4.
 fn sc_st_tr4(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 123) | wgk_sb(b, off + 1, 34) | wgk_sb(b, off + 2, 119) | wgk_sb(b, off + 3, 111) | wgk_sb(b, off + 4, 114) | wgk_sb(b, off + 5, 107) | wgk_sb(b, off + 6, 115) | wgk_sb(b, off + 7, 112) in
-  let u1 = wgk_sb(b, off + 8, 97) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 101) | wgk_sb(b, off + 11, 95) | wgk_sb(b, off + 12, 103) | wgk_sb(b, off + 13, 101) | wgk_sb(b, off + 14, 110) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 116) | wgk_sb(b, off + 19, 101) | wgk_sb(b, off + 20, 100) | wgk_sb(b, off + 21, 34) | wgk_sb(b, off + 22, 58) | wgk_sb(b, off + 23, 123) in
-  let u3 = wgk_sb(b, off + 24, 34) | wgk_sb(b, off + 25, 105) | wgk_sb(b, off + 26, 110) | wgk_sb(b, off + 27, 118) | wgk_sb(b, off + 28, 101) | wgk_sb(b, off + 29, 110) | wgk_sb(b, off + 30, 116) | wgk_sb(b, off + 31, 111) in
-  let u4 = wgk_sb(b, off + 32, 114) | wgk_sb(b, off + 33, 121) | wgk_sb(b, off + 34, 95) | wgk_sb(b, off + 35, 102) | wgk_sb(b, off + 36, 105) | wgk_sb(b, off + 37, 110) | wgk_sb(b, off + 38, 103) | wgk_sb(b, off + 39, 101) in
-  let u5 = wgk_sb(b, off + 40, 114) | wgk_sb(b, off + 41, 112) | wgk_sb(b, off + 42, 114) | wgk_sb(b, off + 43, 105) | wgk_sb(b, off + 44, 110) | wgk_sb(b, off + 45, 116) | wgk_sb(b, off + 46, 34) | wgk_sb(b, off + 47, 58) in
-  let u6 = wgk_sb(b, off + 48, 34) | wgk_sb(b, off + 49, 97) | wgk_sb(b, off + 50, 98) | wgk_sb(b, off + 51, 99) | wgk_sb(b, off + 52, 34) | wgk_sb(b, off + 53, 44) | wgk_sb(b, off + 54, 34) | wgk_sb(b, off + 55, 108) in
-  let u7 = wgk_sb(b, off + 56, 97) | wgk_sb(b, off + 57, 115) | wgk_sb(b, off + 58, 116) | wgk_sb(b, off + 59, 95) | wgk_sb(b, off + 60, 109) | wgk_sb(b, off + 61, 97) | wgk_sb(b, off + 62, 114) | wgk_sb(b, off + 63, 107) in
-  let u8 = wgk_sb(b, off + 64, 101) | wgk_sb(b, off + 65, 114) | wgk_sb(b, off + 66, 34) | wgk_sb(b, off + 67, 58) | wgk_sb(b, off + 68, 34) | wgk_sb(b, off + 69, 116) | wgk_sb(b, off + 70, 51) | wgk_sb(b, off + 71, 34) in
-  let u9 = wgk_sb(b, off + 72, 44) | wgk_sb(b, off + 73, 34) | wgk_sb(b, off + 74, 122) | wgk_sb(b, off + 75, 101) | wgk_sb(b, off + 76, 114) | wgk_sb(b, off + 77, 111) | wgk_sb(b, off + 78, 95) | wgk_sb(b, off + 79, 115) in
-  let u10 = wgk_sb(b, off + 80, 116) | wgk_sb(b, off + 81, 114) | wgk_sb(b, off + 82, 101) | wgk_sb(b, off + 83, 97) | wgk_sb(b, off + 84, 107) | wgk_sb(b, off + 85, 34) | wgk_sb(b, off + 86, 58) | wgk_sb(b, off + 87, 50) in
+  let u0 = buf_set_u64(b, off + 0, 8102938293810176635) in
+  let u1 = buf_set_u64(b, off + 8, 7308890739925410657) in
+  let u2 = buf_set_u64(b, off + 16, 8879447429908554098) in
+  let u3 = buf_set_u64(b, off + 24, 8031165417566136610) in
+  let u4 = buf_set_u64(b, off + 32, 7306930319400073586) in
+  let u5 = buf_set_u64(b, off + 40, 4189038620972314738) in
+  let u6 = buf_set_u64(b, off + 48, 7791838831512281378) in
+  let u7 = buf_set_u64(b, off + 56, 7742357831784100705) in
+  let u8 = buf_set_u64(b, off + 64, 2464441111454839397) in
+  let u9 = buf_set_u64(b, off + 72, 8313485974268682796) in
+  let u10 = buf_set_u64(b, off + 80, 3619243095136498292) in
   let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
   90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
 
 effect(mmap)
 /// Selftest bad flag.
 fn sc_st_badflag(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 45) | wgk_sb(b, off + 1, 45) | wgk_sb(b, off + 2, 115) | wgk_sb(b, off + 3, 116) | wgk_sb(b, off + 4, 111) | wgk_sb(b, off + 5, 114) | wgk_sb(b, off + 6, 97) | wgk_sb(b, off + 7, 103) in
-  let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 45) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 118) | wgk_sb(b, off + 14, 101) | wgk_sb(b, off + 15, 114) in
+  let u0 = buf_set_u64(b, off + 0, 7449361081668152621) in
+  let u1 = buf_set_u64(b, off + 8, 8243124909658811749) in
   let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 110) | wgk_sb(b, off + 19, 99) | wgk_sb(b, off + 20, 101) | wgk_sb(b, off + 21, 120) in
   22 + ((u0 | u1 | u2) & 0);
 
@@ -1498,39 +1498,39 @@ fn sc_is_out_dir_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Writes exhaustive-convergence.json filename.
 fn sc_w_f_out(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 101) | wgk_sb(b, off + 1, 120) | wgk_sb(b, off + 2, 104) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 105) in
-  let u1 = wgk_sb(b, off + 8, 118) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 45) | wgk_sb(b, off + 11, 99) | wgk_sb(b, off + 12, 111) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 103) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 99) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u0 = buf_set_u64(b, off + 0, 7598825419263473765) in
+  let u1 = buf_set_u64(b, off + 8, 7311152469766923638) in
+  let u2 = buf_set_u64(b, off + 16, 7651164294677358450) in
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Writes github-workspace-archive dirname.
 fn sc_w_f_proof_dir(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 119) in
-  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 107) | wgk_sb(b, off + 11, 115) | wgk_sb(b, off + 12, 112) | wgk_sb(b, off + 13, 97) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 45) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 114) | wgk_sb(b, off + 19, 99) | wgk_sb(b, off + 20, 104) | wgk_sb(b, off + 21, 105) | wgk_sb(b, off + 22, 118) | wgk_sb(b, off + 23, 101) in
+  let u0 = buf_set_u64(b, off + 0, 8587628320868559207) in
+  let u1 = buf_set_u64(b, off + 8, 7305790156125729391) in
+  let u2 = buf_set_u64(b, off + 16, 7311146942148534573) in
   24 + ((u0 | u1 | u2) & 0);
 
 effect(mmap)
 /// Writes metric name github_workspace_existing_proofs.
 fn sc_w_n_proofs(b:int, off:int) -> int =
-  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 119) in
-  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 107) | wgk_sb(b, off + 11, 115) | wgk_sb(b, off + 12, 112) | wgk_sb(b, off + 13, 97) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 101) in
-  let u2 = wgk_sb(b, off + 16, 95) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 120) | wgk_sb(b, off + 19, 105) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 116) | wgk_sb(b, off + 22, 105) | wgk_sb(b, off + 23, 110) in
-  let u3 = wgk_sb(b, off + 24, 103) | wgk_sb(b, off + 25, 95) | wgk_sb(b, off + 26, 112) | wgk_sb(b, off + 27, 114) | wgk_sb(b, off + 28, 111) | wgk_sb(b, off + 29, 111) | wgk_sb(b, off + 30, 102) | wgk_sb(b, off + 31, 115) in
+  let u0 = buf_set_u64(b, off + 0, 8601702069704092007) in
+  let u1 = buf_set_u64(b, off + 8, 7305790156125729391) in
+  let u2 = buf_set_u64(b, off + 16, 7956018255766250847) in
+  let u3 = buf_set_u64(b, off + 24, 8315456286438219623) in
   32 + ((u0 | u1 | u2 | u3) & 0);
 
 effect(mmap)
 /// Appends JSON fragment for sc_app_trk_hdr.
 fn sc_app_trk_hdr(dst:int, pos:int) -> int =
   (pos + 49) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 119) | wgk_sb(dst, pos + 3, 111) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 107) | wgk_sb(dst, pos + 6, 115) | wgk_sb(dst, pos + 7, 112) in
-  let u1 = wgk_sb(dst, pos + 8, 97) | wgk_sb(dst, pos + 9, 99) | wgk_sb(dst, pos + 10, 101) | wgk_sb(dst, pos + 11, 95) | wgk_sb(dst, pos + 12, 103) | wgk_sb(dst, pos + 13, 101) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 101) in
-  let u2 = wgk_sb(dst, pos + 16, 114) | wgk_sb(dst, pos + 17, 97) | wgk_sb(dst, pos + 18, 116) | wgk_sb(dst, pos + 19, 101) | wgk_sb(dst, pos + 20, 100) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 58) | wgk_sb(dst, pos + 23, 123) in
-  let u3 = wgk_sb(dst, pos + 24, 34) | wgk_sb(dst, pos + 25, 105) | wgk_sb(dst, pos + 26, 110) | wgk_sb(dst, pos + 27, 118) | wgk_sb(dst, pos + 28, 101) | wgk_sb(dst, pos + 29, 110) | wgk_sb(dst, pos + 30, 116) | wgk_sb(dst, pos + 31, 111) in
-  let u4 = wgk_sb(dst, pos + 32, 114) | wgk_sb(dst, pos + 33, 121) | wgk_sb(dst, pos + 34, 95) | wgk_sb(dst, pos + 35, 102) | wgk_sb(dst, pos + 36, 105) | wgk_sb(dst, pos + 37, 110) | wgk_sb(dst, pos + 38, 103) | wgk_sb(dst, pos + 39, 101) in
-  let u5 = wgk_sb(dst, pos + 40, 114) | wgk_sb(dst, pos + 41, 112) | wgk_sb(dst, pos + 42, 114) | wgk_sb(dst, pos + 43, 105) | wgk_sb(dst, pos + 44, 110) | wgk_sb(dst, pos + 45, 116) | wgk_sb(dst, pos + 46, 34) | wgk_sb(dst, pos + 47, 58) in
+  let u0 = buf_set_u64(dst, pos + 0, 8102938293810176635) in
+  let u1 = buf_set_u64(dst, pos + 8, 7308890739925410657) in
+  let u2 = buf_set_u64(dst, pos + 16, 8879447429908554098) in
+  let u3 = buf_set_u64(dst, pos + 24, 8031165417566136610) in
+  let u4 = buf_set_u64(dst, pos + 32, 7306930319400073586) in
+  let u5 = buf_set_u64(dst, pos + 40, 4189038620972314738) in
   let u6 = wgk_sb(dst, pos + 48, 34) in
   pos + 49 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
@@ -1539,8 +1539,8 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid1.
 fn sc_app_trk_mid1(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 34) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 108) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 115) | wgk_sb(dst, pos + 6, 116) | wgk_sb(dst, pos + 7, 95) in
-  let u1 = wgk_sb(dst, pos + 8, 109) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 114) | wgk_sb(dst, pos + 11, 107) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u0 = buf_set_u64(dst, pos + 0, 6878249393164790818) in
+  let u1 = buf_set_u64(dst, pos + 8, 4189036383327904109) in
   let u2 = wgk_sb(dst, pos + 16, 34) in
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
@@ -1549,7 +1549,7 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid2.
 fn sc_app_trk_mid2(dst:int, pos:int) -> int =
   (pos + 15) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 34) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 108) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 115) | wgk_sb(dst, pos + 6, 116) | wgk_sb(dst, pos + 7, 95) in
+  let u0 = buf_set_u64(dst, pos + 0, 6878249393164790818) in
   let u1 = wgk_sb(dst, pos + 8, 118) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 108) | wgk_sb(dst, pos + 11, 117) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 34) | wgk_sb(dst, pos + 14, 58) in
   pos + 15 + ((u0 | u1) & 0)
   );
@@ -1558,7 +1558,7 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid3.
 fn sc_app_trk_mid3(dst:int, pos:int) -> int =
   (pos + 15) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 122) | wgk_sb(dst, pos + 3, 101) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 111) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 115) in
+  let u0 = buf_set_u64(dst, pos + 0, 8313485974268682796) in
   let u1 = wgk_sb(dst, pos + 8, 116) | wgk_sb(dst, pos + 9, 114) | wgk_sb(dst, pos + 10, 101) | wgk_sb(dst, pos + 11, 97) | wgk_sb(dst, pos + 12, 107) | wgk_sb(dst, pos + 13, 34) | wgk_sb(dst, pos + 14, 58) in
   pos + 15 + ((u0 | u1) & 0)
   );
@@ -1567,11 +1567,11 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_trk_sep.
 fn sc_app_trk_sep(dst:int, pos:int) -> int =
   (pos + 46) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 119) | wgk_sb(dst, pos + 4, 111) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 107) | wgk_sb(dst, pos + 7, 115) in
-  let u1 = wgk_sb(dst, pos + 8, 112) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 99) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 95) | wgk_sb(dst, pos + 13, 115) | wgk_sb(dst, pos + 14, 116) | wgk_sb(dst, pos + 15, 97) in
-  let u2 = wgk_sb(dst, pos + 16, 108) | wgk_sb(dst, pos + 17, 101) | wgk_sb(dst, pos + 18, 34) | wgk_sb(dst, pos + 19, 58) | wgk_sb(dst, pos + 20, 123) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 105) | wgk_sb(dst, pos + 23, 110) in
-  let u3 = wgk_sb(dst, pos + 24, 118) | wgk_sb(dst, pos + 25, 101) | wgk_sb(dst, pos + 26, 110) | wgk_sb(dst, pos + 27, 116) | wgk_sb(dst, pos + 28, 111) | wgk_sb(dst, pos + 29, 114) | wgk_sb(dst, pos + 30, 121) | wgk_sb(dst, pos + 31, 95) in
-  let u4 = wgk_sb(dst, pos + 32, 102) | wgk_sb(dst, pos + 33, 105) | wgk_sb(dst, pos + 34, 110) | wgk_sb(dst, pos + 35, 103) | wgk_sb(dst, pos + 36, 101) | wgk_sb(dst, pos + 37, 114) | wgk_sb(dst, pos + 38, 112) | wgk_sb(dst, pos + 39, 114) in
+  let u0 = buf_set_u64(dst, pos + 0, 8316866959935417469) in
+  let u1 = buf_set_u64(dst, pos + 8, 7022364572537545072) in
+  let u2 = buf_set_u64(dst, pos + 16, 7955928129378346348) in
+  let u3 = buf_set_u64(dst, pos + 24, 6879655728805471606) in
+  let u4 = buf_set_u64(dst, pos + 32, 8246216697567930726) in
   let u5 = wgk_sb(dst, pos + 40, 105) | wgk_sb(dst, pos + 41, 110) | wgk_sb(dst, pos + 42, 116) | wgk_sb(dst, pos + 43, 34) | wgk_sb(dst, pos + 44, 58) | wgk_sb(dst, pos + 45, 34) in
   pos + 46 + ((u0 | u1 | u2 | u3 | u4 | u5) & 0)
   );
@@ -1588,8 +1588,8 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_out_hdr.
 fn sc_app_out_hdr(dst:int, pos:int) -> int =
   (pos + 19) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 103) | wgk_sb(dst, pos + 3, 101) | wgk_sb(dst, pos + 4, 110) | wgk_sb(dst, pos + 5, 101) | wgk_sb(dst, pos + 6, 114) | wgk_sb(dst, pos + 7, 97) in
-  let u1 = wgk_sb(dst, pos + 8, 116) | wgk_sb(dst, pos + 9, 101) | wgk_sb(dst, pos + 10, 100) | wgk_sb(dst, pos + 11, 95) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 112) | wgk_sb(dst, pos + 14, 111) | wgk_sb(dst, pos + 15, 99) in
+  let u0 = buf_set_u64(dst, pos + 0, 7021786293846090363) in
+  let u1 = buf_set_u64(dst, pos + 8, 7165069112864171380) in
   let u2 = wgk_sb(dst, pos + 16, 104) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) in
   pos + 19 + ((u0 | u1 | u2) & 0)
   );
@@ -1598,8 +1598,8 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_out_hnz.
 fn sc_app_out_hnz(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 104) | wgk_sb(dst, pos + 3, 97) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 100) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 110) in
-  let u1 = wgk_sb(dst, pos + 8, 111) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 122) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 114) | wgk_sb(dst, pos + 13, 111) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u0 = buf_set_u64(dst, pos + 0, 7953185909382849068) in
+  let u1 = buf_set_u64(dst, pos + 8, 4189033140527459951) in
   let u2 = wgk_sb(dst, pos + 16, 123) in
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
@@ -1608,8 +1608,8 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_out_huk.
 fn sc_app_out_huk(dst:int, pos:int) -> int =
   (pos + 18) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 104) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 100) | wgk_sb(dst, pos + 7, 95) in
-  let u1 = wgk_sb(dst, pos + 8, 117) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 107) | wgk_sb(dst, pos + 11, 110) | wgk_sb(dst, pos + 12, 111) | wgk_sb(dst, pos + 13, 119) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 34) in
+  let u0 = buf_set_u64(dst, pos + 0, 6873744693958683773) in
+  let u1 = buf_set_u64(dst, pos + 8, 2481051765205331573) in
   let u2 = wgk_sb(dst, pos + 16, 58) | wgk_sb(dst, pos + 17, 91) in
   pos + 18 + ((u0 | u1 | u2) & 0)
   );
@@ -1618,14 +1618,14 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_out_mode.
 fn sc_app_out_mode(dst:int, pos:int) -> int =
   (pos + 68) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 112) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 111) | wgk_sb(dst, pos + 6, 111) | wgk_sb(dst, pos + 7, 102) in
-  let u1 = wgk_sb(dst, pos + 8, 95) | wgk_sb(dst, pos + 9, 105) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 100) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 120) | wgk_sb(dst, pos + 14, 95) | wgk_sb(dst, pos + 15, 109) in
-  let u2 = wgk_sb(dst, pos + 16, 111) | wgk_sb(dst, pos + 17, 100) | wgk_sb(dst, pos + 18, 101) | wgk_sb(dst, pos + 19, 34) | wgk_sb(dst, pos + 20, 58) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 97) | wgk_sb(dst, pos + 23, 108) in
-  let u3 = wgk_sb(dst, pos + 24, 108) | wgk_sb(dst, pos + 25, 111) | wgk_sb(dst, pos + 26, 119) | wgk_sb(dst, pos + 27, 95) | wgk_sb(dst, pos + 28, 122) | wgk_sb(dst, pos + 29, 101) | wgk_sb(dst, pos + 30, 114) | wgk_sb(dst, pos + 31, 111) in
-  let u4 = wgk_sb(dst, pos + 32, 95) | wgk_sb(dst, pos + 33, 99) | wgk_sb(dst, pos + 34, 97) | wgk_sb(dst, pos + 35, 99) | wgk_sb(dst, pos + 36, 104) | wgk_sb(dst, pos + 37, 101) | wgk_sb(dst, pos + 38, 95) | wgk_sb(dst, pos + 39, 102) in
-  let u5 = wgk_sb(dst, pos + 40, 97) | wgk_sb(dst, pos + 41, 108) | wgk_sb(dst, pos + 42, 115) | wgk_sb(dst, pos + 43, 101) | wgk_sb(dst, pos + 44, 95) | wgk_sb(dst, pos + 45, 115) | wgk_sb(dst, pos + 46, 116) | wgk_sb(dst, pos + 47, 97) in
-  let u6 = wgk_sb(dst, pos + 48, 116) | wgk_sb(dst, pos + 49, 34) | wgk_sb(dst, pos + 50, 44) | wgk_sb(dst, pos + 51, 34) | wgk_sb(dst, pos + 52, 115) | wgk_sb(dst, pos + 53, 97) | wgk_sb(dst, pos + 54, 102) | wgk_sb(dst, pos + 55, 101) in
-  let u7 = wgk_sb(dst, pos + 56, 95) | wgk_sb(dst, pos + 57, 99) | wgk_sb(dst, pos + 58, 111) | wgk_sb(dst, pos + 59, 110) | wgk_sb(dst, pos + 60, 118) | wgk_sb(dst, pos + 61, 101) | wgk_sb(dst, pos + 62, 114) | wgk_sb(dst, pos + 63, 103) in
+  let u0 = buf_set_u64(dst, pos + 0, 7381240851581774941) in
+  let u1 = buf_set_u64(dst, pos + 8, 7881150249793644895) in
+  let u2 = buf_set_u64(dst, pos + 16, 7809560861917668463) in
+  let u3 = buf_set_u64(dst, pos + 24, 8030592661817093996) in
+  let u4 = buf_set_u64(dst, pos + 32, 7376726213674492767) in
+  let u5 = buf_set_u64(dst, pos + 40, 7022364572538596449) in
+  let u6 = buf_set_u64(dst, pos + 48, 7306634592577659508) in
+  let u7 = buf_set_u64(dst, pos + 56, 7454131892584932191) in
   let u8 = wgk_sb(dst, pos + 64, 101) | wgk_sb(dst, pos + 65, 100) | wgk_sb(dst, pos + 66, 34) | wgk_sb(dst, pos + 67, 58) in
   pos + 68 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8) & 0)
   );
@@ -1634,9 +1634,9 @@ effect(mmap)
 /// Appends JSON fragment for sc_app_out_swp.
 fn sc_app_out_swp(dst:int, pos:int) -> int =
   (pos + 30) >= 8192 ? pos : (
-  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 115) | wgk_sb(dst, pos + 3, 99) | wgk_sb(dst, pos + 4, 104) | wgk_sb(dst, pos + 5, 101) | wgk_sb(dst, pos + 6, 109) | wgk_sb(dst, pos + 7, 97) in
-  let u1 = wgk_sb(dst, pos + 8, 34) | wgk_sb(dst, pos + 9, 58) | wgk_sb(dst, pos + 10, 49) | wgk_sb(dst, pos + 11, 44) | wgk_sb(dst, pos + 12, 34) | wgk_sb(dst, pos + 13, 115) | wgk_sb(dst, pos + 14, 119) | wgk_sb(dst, pos + 15, 101) in
-  let u2 = wgk_sb(dst, pos + 16, 101) | wgk_sb(dst, pos + 17, 112) | wgk_sb(dst, pos + 18, 115) | wgk_sb(dst, pos + 19, 95) | wgk_sb(dst, pos + 20, 112) | wgk_sb(dst, pos + 21, 101) | wgk_sb(dst, pos + 22, 110) | wgk_sb(dst, pos + 23, 100) in
+  let u0 = buf_set_u64(dst, pos + 0, 7020378893159965228) in
+  let u1 = buf_set_u64(dst, pos + 8, 7311439110666795554) in
+  let u2 = buf_set_u64(dst, pos + 16, 7236833184543109221) in
   let u3 = wgk_sb(dst, pos + 24, 105) | wgk_sb(dst, pos + 25, 110) | wgk_sb(dst, pos + 26, 103) | wgk_sb(dst, pos + 27, 34) | wgk_sb(dst, pos + 28, 58) | wgk_sb(dst, pos + 29, 123) in
   pos + 30 + ((u0 | u1 | u2 | u3) & 0)
   );
