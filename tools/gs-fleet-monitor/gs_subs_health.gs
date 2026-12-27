@@ -5113,6 +5113,224 @@ fn sh_so_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_SALVAGE_OFFLOAD_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 53) in uw & 0) :
             (let uw = sys_write(2, "GS_SALVAGE_OFFLOAD_PREFLIGHT_SELFTEST=FAIL\n", 43) in 2 + (uw & 0));
 
+
+effect(mmap)
+fn sh_hc2_is_flag(p:int, n:int) -> int =
+  (n == 22 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 104 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 115 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 104 && sh_cb(p, 11) == 101 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_is_selftest_flag(p:int, n:int) -> int =
+  (n == 31 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 104 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 115 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 104 && sh_cb(p, 11) == 101 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116 && sh_cb(p, 22) == 45 && sh_cb(p, 23) == 115 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_is_scr_flag(p:int, n:int) -> int =
+  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_is_pol_flag(p:int, n:int) -> int =
+  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_is_log_flag(p:int, n:int) -> int =
+  (n == 5 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 103) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_is_lck_flag(p:int, n:int) -> int =
+  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114) ? 1 : 0;
+
+effect(mmap)
+fn sh_hc2_lit_def_scr(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 104) in let _w28 = sh_wb(d, 28, 111) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in let _w31 = sh_wb(d, 31, 45) in let _w32 = sh_wb(d, 32, 99) in let _w33 = sh_wb(d, 33, 97) in let _w34 = sh_wb(d, 34, 99) in let _w35 = sh_wb(d, 35, 104) in let _w36 = sh_wb(d, 36, 101) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 103) in let _w39 = sh_wb(d, 39, 99) in let _w40 = sh_wb(d, 40, 46) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 121) in let _w43 = sh_wb(d, 43, 0) in 43 + (_w43 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_def_pol(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 112) in let _w24 = sh_wb(d, 24, 111) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 105) in let _w27 = sh_wb(d, 27, 99) in let _w28 = sh_wb(d, 28, 121) in let _w29 = sh_wb(d, 29, 46) in let _w30 = sh_wb(d, 30, 121) in let _w31 = sh_wb(d, 31, 97) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 0) in 34 + (_w34 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_def_log(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 118) in let _w2 = sh_wb(d, 2, 97) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 108) in let _w6 = sh_wb(d, 6, 111) in let _w7 = sh_wb(d, 7, 103) in let _w8 = sh_wb(d, 8, 47) in let _w9 = sh_wb(d, 9, 111) in let _w10 = sh_wb(d, 10, 112) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 47) in let _w13 = sh_wb(d, 13, 115) in let _w14 = sh_wb(d, 14, 101) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 118) in let _w17 = sh_wb(d, 17, 101) in let _w18 = sh_wb(d, 18, 114) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 115) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 111) in let _w23 = sh_wb(d, 23, 114) in let _w24 = sh_wb(d, 24, 97) in let _w25 = sh_wb(d, 25, 103) in let _w26 = sh_wb(d, 26, 101) in let _w27 = sh_wb(d, 27, 45) in let _w28 = sh_wb(d, 28, 103) in let _w29 = sh_wb(d, 29, 99) in let _w30 = sh_wb(d, 30, 47) in let _w31 = sh_wb(d, 31, 104) in let _w32 = sh_wb(d, 32, 111) in let _w33 = sh_wb(d, 33, 115) in let _w34 = sh_wb(d, 34, 116) in let _w35 = sh_wb(d, 35, 45) in let _w36 = sh_wb(d, 36, 99) in let _w37 = sh_wb(d, 37, 97) in let _w38 = sh_wb(d, 38, 99) in let _w39 = sh_wb(d, 39, 104) in let _w40 = sh_wb(d, 40, 101) in let _w41 = sh_wb(d, 41, 45) in let _w42 = sh_wb(d, 42, 103) in let _w43 = sh_wb(d, 43, 99) in let _w44 = sh_wb(d, 44, 46) in let _w45 = sh_wb(d, 45, 108) in let _w46 = sh_wb(d, 46, 111) in let _w47 = sh_wb(d, 47, 103) in let _w48 = sh_wb(d, 48, 0) in 48 + (_w48 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_def_lck(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 104) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 97) in let _w30 = sh_wb(d, 30, 118) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 108) in let _w34 = sh_wb(d, 34, 111) in let _w35 = sh_wb(d, 35, 99) in let _w36 = sh_wb(d, 36, 107) in let _w37 = sh_wb(d, 37, 45) in let _w38 = sh_wb(d, 38, 114) in let _w39 = sh_wb(d, 39, 117) in let _w40 = sh_wb(d, 40, 110) in let _w41 = sh_wb(d, 41, 46) in let _w42 = sh_wb(d, 42, 112) in let _w43 = sh_wb(d, 43, 121) in let _w44 = sh_wb(d, 44, 0) in 44 + (_w44 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_p1(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 71) in let _w1 = sh_wb(d, 1, 83) in let _w2 = sh_wb(d, 2, 95) in let _w3 = sh_wb(d, 3, 72) in let _w4 = sh_wb(d, 4, 79) in let _w5 = sh_wb(d, 5, 83) in let _w6 = sh_wb(d, 6, 84) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 67) in let _w9 = sh_wb(d, 9, 65) in let _w10 = sh_wb(d, 10, 67) in let _w11 = sh_wb(d, 11, 72) in let _w12 = sh_wb(d, 12, 69) in let _w13 = sh_wb(d, 13, 95) in let _w14 = sh_wb(d, 14, 80) in let _w15 = sh_wb(d, 15, 82) in let _w16 = sh_wb(d, 16, 69) in let _w17 = sh_wb(d, 17, 70) in let _w18 = sh_wb(d, 18, 76) in let _w19 = sh_wb(d, 19, 73) in let _w20 = sh_wb(d, 20, 71) in let _w21 = sh_wb(d, 21, 72) in let _w22 = sh_wb(d, 22, 84) in let _w23 = sh_wb(d, 23, 32) in let _w24 = sh_wb(d, 24, 109) in let _w25 = sh_wb(d, 25, 111) in let _w26 = sh_wb(d, 26, 100) in let _w27 = sh_wb(d, 27, 101) in let _w28 = sh_wb(d, 28, 61) in let _w29 = sh_wb(d, 29, 100) in let _w30 = sh_wb(d, 30, 114) in let _w31 = sh_wb(d, 31, 121) in let _w32 = sh_wb(d, 32, 45) in let _w33 = sh_wb(d, 33, 114) in let _w34 = sh_wb(d, 34, 117) in let _w35 = sh_wb(d, 35, 110) in let _w36 = sh_wb(d, 36, 32) in let _w37 = sh_wb(d, 37, 115) in let _w38 = sh_wb(d, 38, 99) in let _w39 = sh_wb(d, 39, 114) in let _w40 = sh_wb(d, 40, 105) in let _w41 = sh_wb(d, 41, 112) in let _w42 = sh_wb(d, 42, 116) in let _w43 = sh_wb(d, 43, 95) in let _w44 = sh_wb(d, 44, 111) in let _w45 = sh_wb(d, 45, 107) in let _w46 = sh_wb(d, 46, 61) in 47 + (_w46 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_sb(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 115) in let _w2 = sh_wb(d, 2, 99) in let _w3 = sh_wb(d, 3, 114) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 112) in let _w6 = sh_wb(d, 6, 116) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_po(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_pb(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 112) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 108) in let _w4 = sh_wb(d, 4, 105) in let _w5 = sh_wb(d, 5, 99) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_lo(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 111) in let _w6 = sh_wb(d, 6, 107) in let _w7 = sh_wb(d, 7, 61) in 8 + (_w7 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_lb(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 98) in let _w6 = sh_wb(d, 6, 121) in let _w7 = sh_wb(d, 7, 116) in let _w8 = sh_wb(d, 8, 101) in let _w9 = sh_wb(d, 9, 115) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_ko(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 111) in let _w9 = sh_wb(d, 9, 107) in let _w10 = sh_wb(d, 10, 61) in 11 + (_w10 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_kb(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 99) in let _w4 = sh_wb(d, 4, 107) in let _w5 = sh_wb(d, 5, 101) in let _w6 = sh_wb(d, 6, 114) in let _w7 = sh_wb(d, 7, 95) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 121) in let _w10 = sh_wb(d, 10, 116) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 61) in 14 + (_w13 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_ok(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 107) in let _w3 = sh_wb(d, 3, 61) in 4 + (_w3 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_f1(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 104) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 115) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 97) in let _w9 = sh_wb(d, 9, 99) in let _w10 = sh_wb(d, 10, 104) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in 22 + (_w21 & 0);
+
+effect(mmap)
+fn sh_hc2_lit_f2(d:int) -> int =
+  let _w0 = sh_wb(d, 0, 45) in let _w1 = sh_wb(d, 1, 45) in let _w2 = sh_wb(d, 2, 104) in let _w3 = sh_wb(d, 3, 111) in let _w4 = sh_wb(d, 4, 115) in let _w5 = sh_wb(d, 5, 116) in let _w6 = sh_wb(d, 6, 45) in let _w7 = sh_wb(d, 7, 99) in let _w8 = sh_wb(d, 8, 97) in let _w9 = sh_wb(d, 9, 99) in let _w10 = sh_wb(d, 10, 104) in let _w11 = sh_wb(d, 11, 101) in let _w12 = sh_wb(d, 12, 45) in let _w13 = sh_wb(d, 13, 112) in let _w14 = sh_wb(d, 14, 114) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 102) in let _w17 = sh_wb(d, 17, 108) in let _w18 = sh_wb(d, 18, 105) in let _w19 = sh_wb(d, 19, 103) in let _w20 = sh_wb(d, 20, 104) in let _w21 = sh_wb(d, 21, 116) in let _w22 = sh_wb(d, 22, 45) in let _w23 = sh_wb(d, 23, 115) in let _w24 = sh_wb(d, 24, 101) in let _w25 = sh_wb(d, 25, 108) in let _w26 = sh_wb(d, 26, 102) in let _w27 = sh_wb(d, 27, 116) in let _w28 = sh_wb(d, 28, 101) in let _w29 = sh_wb(d, 29, 115) in let _w30 = sh_wb(d, 30, 116) in 31 + (_w30 & 0);
+
+effect(mmap)
+fn sh_hc2_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
+  let s_ok = sh_get(d_i, 0) in
+  let s_sz = sh_get(d_i, 8) in
+  let p_ok = sh_get(p_i, 0) in
+  let p_sz = sh_get(p_i, 8) in
+  let g_ok = sh_get(l_i, 0) in
+  let g_sz = sh_get(l_i, 8) in
+  let k_ok = sh_get(l_i, 16) in
+  let k_sz = sh_get(l_i, 24) in
+  let ok = (s_ok == 1 && p_ok == 1 && g_ok == 1 && k_ok == 1) ? 1 : 0 in
+  let o1 = sh_rr_append_bytes(out, 0, 1900, tmp, sh_hc2_lit_p1(tmp)) in
+  let o2 = sh_rr_append_ch(out, o1, 1900, 48 + s_ok) in
+  let o3 = sh_rr_append_bytes(out, o2, 1900, tmp, sh_hc2_lit_sb(tmp)) in
+  let o4 = sh_rpc_append_u64(out, o3, tmp, s_sz) in
+  let o5 = sh_rr_append_bytes(out, o4, 1900, tmp, sh_hc2_lit_po(tmp)) in
+  let o6 = sh_rr_append_ch(out, o5, 1900, 48 + p_ok) in
+  let o7 = sh_rr_append_bytes(out, o6, 1900, tmp, sh_hc2_lit_pb(tmp)) in
+  let o8 = sh_rpc_append_u64(out, o7, tmp, p_sz) in
+  let o9 = sh_rr_append_bytes(out, o8, 1900, tmp, sh_hc2_lit_lo(tmp)) in
+  let o10 = sh_rr_append_ch(out, o9, 1900, 48 + g_ok) in
+  let o11 = sh_rr_append_bytes(out, o10, 1900, tmp, sh_hc2_lit_lb(tmp)) in
+  let o12 = sh_rpc_append_u64(out, o11, tmp, g_sz) in
+  let o13 = sh_rr_append_bytes(out, o12, 1900, tmp, sh_hc2_lit_ko(tmp)) in
+  let o14 = sh_rr_append_ch(out, o13, 1900, 48 + k_ok) in
+  let o15 = sh_rr_append_bytes(out, o14, 1900, tmp, sh_hc2_lit_kb(tmp)) in
+  let o16 = sh_rpc_append_u64(out, o15, tmp, k_sz) in
+  let o17 = sh_rr_append_bytes(out, o16, 1900, tmp, sh_hc2_lit_ok(tmp)) in
+  let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
+  sh_rr_append_ch(out, o18, 1900, 10);
+
+effect(openat, read, write, close, mmap)
+/// Runs read-only host-cache preflight (O_NOFOLLOW regular-file probes on non-secret script, policy, log, and locker).
+fn sh_hc2_run(mem:int) -> int =
+  let scrp = mem + 960000 in
+  let polp = mem + 961024 in
+  let logp = mem + 962048 in
+  let lckp = mem + 968192 in
+  let d_i = mem + 964352 in
+  let p_i = mem + 964384 in
+  let l_i = mem + 964416 in
+  let out = mem + 965120 in
+  let tmp = mem + 967168 in
+  let _r1 = sh_pr_probe_file(mem, scrp, d_i) in
+  let _r2 = sh_pr_probe_file(mem, polp, p_i) in
+  let _r3 = sh_pr_probe_file(mem, logp, l_i) in
+  let _r4 = sh_pr_probe_file(mem, lckp, l_i + 16) in
+  let n = sh_hc2_fmt_line(out, tmp, d_i, p_i, l_i) in
+  let uw = sys_write(1, out, n) in
+  let ok = (sh_get(d_i, 0) == 1 && sh_get(p_i, 0) == 1 && sh_get(l_i, 0) == 1 && sh_get(l_i, 16) == 1) ? 1 : 0 in
+  let rc = ok == 1 ? 0 : 2 in
+  rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
+
+effect(mmap)
+fn sh_hc2_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  let seen = (acc >> 16) & 31 in
+  let idx = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 967168 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (
+      (seen & 1) != 0 ? ((1 << 32) | (seen << 16) | idx) : (((seen | 1) << 16) | (idx + 1))
+    ) : (
+      sh_hc2_is_scr_flag(tmp, al) == 1 ? (
+        (idx + 1 >= argc || (seen & 2) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
+          let pl = sh_argv_copy(idx + 1, mem + 960000) in
+          sh_oph_path_safe(mem + 960000, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 960000, pl, 0) in (((seen | 2) << 16) | (idx + 2)) + (_z & 0))
+        )
+      ) : (
+        sh_hc2_is_pol_flag(tmp, al) == 1 ? (
+          (idx + 1 >= argc || (seen & 4) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
+            let pl = sh_argv_copy(idx + 1, mem + 961024) in
+            sh_oph_path_safe(mem + 961024, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 961024, pl, 0) in (((seen | 4) << 16) | (idx + 2)) + (_z & 0))
+          )
+        ) : (
+          sh_hc2_is_log_flag(tmp, al) == 1 ? (
+            (idx + 1 >= argc || (seen & 8) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
+              let pl = sh_argv_copy(idx + 1, mem + 962048) in
+              sh_oph_path_safe(mem + 962048, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 962048, pl, 0) in (((seen | 8) << 16) | (idx + 2)) + (_z & 0))
+            )
+          ) : (
+            sh_hc2_is_lck_flag(tmp, al) == 1 ? (
+              (idx + 1 >= argc || (seen & 16) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
+                let pl = sh_argv_copy(idx + 1, mem + 968192) in
+                sh_oph_path_safe(mem + 968192, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 968192, pl, 0) in (((seen | 16) << 16) | (idx + 2)) + (_z & 0))
+              )
+            ) : ((1 << 32) | (seen << 16) | idx)
+          )
+        )
+      )
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --host-cache-preflight [--dry-run] [--script <p>] [--policy <p>] [--log <p>] [--locker <p>] (rc=64).
+fn sh_hc2_cli(mem:int, argc:int) -> int =
+  let _u1 = sh_hc2_lit_def_scr(mem + 960000) in
+  let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
+  let _u3 = sh_hc2_lit_def_log(mem + 962048) in
+  let _u4 = sh_hc2_lit_def_lck(mem + 968192) in
+  let acc = iterate(sh_hc2_cli_step, 16, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_hc2_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --host-cache-preflight flags, path safety, and formatter.
+fn sh_hc2_selftest(mem:int) -> int =
+  let b = mem + 967168 in
+  let _u1 = sh_hc2_lit_f1(b) in
+  let c1 = (sh_hc2_is_flag(b, 22) == 1 && sh_hc2_is_flag(b, 21) == 0 && sh_hc2_is_flag(b, 23) == 0) ? 1 : 0 in
+  let _u2 = sh_hc2_lit_f2(b) in
+  let c2 = (sh_hc2_is_selftest_flag(b, 31) == 1 && sh_hc2_is_selftest_flag(b, 30) == 0) ? 1 : 0 in
+  let _u3 = sh_hc2_lit_def_scr(b) in
+  let c3 = sh_oph_path_safe(b, 43) == 1 ? 1 : 0 in
+  let _u4 = sh_hc2_lit_def_log(b) in
+  let c4 = sh_oph_path_safe(b, 48) == 1 ? 1 : 0 in
+  let _w0 = sh_wb(b, 0, 47) in let _w1 = sh_wb(b, 1, 116) in let _w2 = sh_wb(b, 2, 109) in let _w3 = sh_wb(b, 3, 112) in
+  let _w4 = sh_wb(b, 4, 47) in let _w5 = sh_wb(b, 5, 46) in let _w6 = sh_wb(b, 6, 46) in let _w7 = sh_wb(b, 7, 47) in let _w8 = sh_wb(b, 8, 97) in
+  let c5 = sh_oph_path_safe(b, 9) == 0 ? 1 : 0 in
+  let d0 = mem + 964352 in
+  let p0 = mem + 964384 in
+  let l0 = mem + 964416 in
+  let _s1 = sh_set(d0, 0, 1) in let _s2 = sh_set(d0, 8, 49340) in
+  let _s3 = sh_set(p0, 0, 1) in let _s4 = sh_set(p0, 8, 22657) in
+  let _s5 = sh_set(l0, 0, 1) in let _s6 = sh_set(l0, 8, 529024) in
+  let _s7 = sh_set(l0, 16, 1) in let _s8 = sh_set(l0, 24, 8898) in
+  let out = mem + 965120 in
+  let fnl = sh_hc2_fmt_line(out, b, d0, p0, l0) in
+  let c6 = (fnl > 80 && sh_cb(out, 0) == 71 && sh_cb(out, 1) == 83 && sh_cb(out, 2) == 95 && sh_cb(out, 3) == 72 && sh_cb(out, fnl - 1) == 10 && sh_cb(out, fnl - 6) == 32) ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_HOST_CACHE_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 48) in uw & 0) :
+            (let uw = sys_write(2, "GS_HOST_CACHE_PREFLIGHT_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
+
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
@@ -5168,6 +5386,7 @@ fn main() -> int =
     sh_vh_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_vh_selftest(mem) : sh_rc_bad_args()) :
     sh_gwc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_gwc_selftest(mem) : sh_rc_bad_args()) :
     sh_so_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_so_selftest(mem) : sh_rc_bad_args()) :
+    sh_hc2_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_hc2_selftest(mem) : sh_rc_bad_args()) :
     sh_pr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_pr_selftest(mem) : sh_rc_bad_args()) :
     sh_sr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_sr_selftest(mem) : sh_rc_bad_args()) :
     sh_te_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_te_selftest(mem) : sh_rc_bad_args()) :
@@ -5175,6 +5394,7 @@ fn main() -> int =
     sh_vh_is_flag(mem, alen) == 1 ? sh_vh_cli(mem, argc) :
     sh_gwc_is_flag(mem, alen) == 1 ? sh_gwc_cli(mem, argc) :
     sh_so_is_flag(mem, alen) == 1 ? sh_so_cli(mem, argc) :
+    sh_hc2_is_flag(mem, alen) == 1 ? sh_hc2_cli(mem, argc) :
     sh_pr_is_flag(mem, alen) == 1 ? sh_pr_cli(mem, argc) :
     sh_sr_is_flag(mem, alen) == 1 ? sh_sr_cli(mem, argc) :
     sh_te_is_flag(mem, alen) == 1 ? sh_te_cli(mem, argc) :
