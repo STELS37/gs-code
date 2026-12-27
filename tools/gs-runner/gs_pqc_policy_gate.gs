@@ -12,16 +12,9 @@ fn w28_pqcpg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_pqcpg_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 /// Loads the 64-bit state slot at index slot from state buffer st.
-fn w28_pqcpg_sget(st:int, slot:int) -> int =
-  let o = slot * 8 in
-  w28_pqcpg_ub(st, o) | (w28_pqcpg_ub(st, o+1) << 8) | (w28_pqcpg_ub(st, o+2) << 16) | (w28_pqcpg_ub(st, o+3) << 24) |
-  (w28_pqcpg_ub(st, o+4) << 32) | (w28_pqcpg_ub(st, o+5) << 40) | (w28_pqcpg_ub(st, o+6) << 48) | (w28_pqcpg_ub(st, o+7) << 56);
+fn w28_pqcpg_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Stores value v into the 64-bit state slot at index slot in buffer st.
-fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int =
-  let o = slot * 8 in
-  let u0 = w28_pqcpg_wb(st, o, v) + w28_pqcpg_wb(st, o+1, v >> 8) + w28_pqcpg_wb(st, o+2, v >> 16) + w28_pqcpg_wb(st, o+3, v >> 24) in
-  let u1 = w28_pqcpg_wb(st, o+4, v >> 32) + w28_pqcpg_wb(st, o+5, v >> 40) + w28_pqcpg_wb(st, o+6, v >> 48) + w28_pqcpg_wb(st, o+7, v >> 56) in
-  st + ((u0 + u1) & 0);
+fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int = st + (buf_set_u64(st, slot * 8, v) & 0);
 
 // Arena layout (4 MiB):
 //   0..255       : scalar slots
@@ -261,61 +254,25 @@ fn gpqc_set_root_arg(st:int) -> int =
   w28_pqcpg_sset(st, 10, al + ((_c + _z) & 0));
 
 /// Writes the literal ASCII string 'tools' into buffer p.
-fn wr_tools(p:int) -> int = (w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 0)) & 0;
+fn wr_tools(p:int) -> int = (buf_set_u64(p, 0, 495740481396)) & 0;
 
 /// Writes the built-in negative test payload containing a legacy crypto token.
-fn wr_neg_test(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 108) + w28_pqcpg_wb(p, 1, 101) + w28_pqcpg_wb(p, 2, 103) + w28_pqcpg_wb(p, 3, 97) + w28_pqcpg_wb(p, 4, 99) + w28_pqcpg_wb(p, 5, 121) in
-  let u6 = w28_pqcpg_wb(p, 6, 32) + w28_pqcpg_wb(p, 7, 88) + w28_pqcpg_wb(p, 8, 50) + w28_pqcpg_wb(p, 9, 53) + w28_pqcpg_wb(p, 10, 53) + w28_pqcpg_wb(p, 11, 49) in
-  let u12 = w28_pqcpg_wb(p, 12, 57) + w28_pqcpg_wb(p, 13, 32) + w28_pqcpg_wb(p, 14, 116) + w28_pqcpg_wb(p, 15, 101) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 116) in
-  (u0 + u6 + u12 + w28_pqcpg_wb(p, 18, 0)) & 0;
+fn wr_neg_test(p:int) -> int = (buf_set_u64(p, 0, 6350208942335288684) + buf_set_u64(p, 8, 7310503525139952946) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 116) + w28_pqcpg_wb(p, 18, 0)) & 0;
 
 /// Writes the standard crypto path literal into buffer p.
-fn wr_std_crypto(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 115) + w28_pqcpg_wb(p, 1, 116) + w28_pqcpg_wb(p, 2, 100) + w28_pqcpg_wb(p, 3, 47) + w28_pqcpg_wb(p, 4, 99) + w28_pqcpg_wb(p, 5, 114) in
-  let u6 = w28_pqcpg_wb(p, 6, 121) + w28_pqcpg_wb(p, 7, 112) + w28_pqcpg_wb(p, 8, 116) + w28_pqcpg_wb(p, 9, 111) + w28_pqcpg_wb(p, 10, 95) + w28_pqcpg_wb(p, 11, 97) in
-  let u12 = w28_pqcpg_wb(p, 12, 101) + w28_pqcpg_wb(p, 13, 97) + w28_pqcpg_wb(p, 14, 100) + w28_pqcpg_wb(p, 15, 95) + w28_pqcpg_wb(p, 16, 104) + w28_pqcpg_wb(p, 17, 97) in
-  (u0 + u6 + u12 + w28_pqcpg_wb(p, 18, 115) + w28_pqcpg_wb(p, 19, 104) + w28_pqcpg_wb(p, 20, 46) + w28_pqcpg_wb(p, 21, 103) + w28_pqcpg_wb(p, 22, 115) + w28_pqcpg_wb(p, 23, 0)) & 0;
+fn wr_std_crypto(p:int) -> int = (buf_set_u64(p, 0, 8104634774752359539) + buf_set_u64(p, 8, 6873726019327455092) + buf_set_u64(p, 16, 32483071340274024)) & 0;
 
 /// Writes the standard manifest path literal into buffer p.
-fn wr_std_manifest(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 115) + w28_pqcpg_wb(p, 1, 116) + w28_pqcpg_wb(p, 2, 100) + w28_pqcpg_wb(p, 3, 47) + w28_pqcpg_wb(p, 4, 109) + w28_pqcpg_wb(p, 5, 97) in
-  let u6 = w28_pqcpg_wb(p, 6, 110) + w28_pqcpg_wb(p, 7, 105) + w28_pqcpg_wb(p, 8, 102) + w28_pqcpg_wb(p, 9, 101) + w28_pqcpg_wb(p, 10, 115) + w28_pqcpg_wb(p, 11, 116) in
-  (u0 + u6 + w28_pqcpg_wb(p, 12, 46) + w28_pqcpg_wb(p, 13, 116) + w28_pqcpg_wb(p, 14, 115) + w28_pqcpg_wb(p, 15, 118) + w28_pqcpg_wb(p, 16, 0)) & 0;
+fn wr_std_manifest(p:int) -> int = (buf_set_u64(p, 0, 7597116742995047539) + buf_set_u64(p, 8, 8535293461668259174) + w28_pqcpg_wb(p, 16, 0)) & 0;
 
 /// Writes the first embedded PQC policy test sample path into buffer p.
-fn wr_em1(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
-  let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
-  let u12 = w28_pqcpg_wb(p, 12, 111) + w28_pqcpg_wb(p, 13, 110) + w28_pqcpg_wb(p, 14, 47) + w28_pqcpg_wb(p, 15, 103) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 95) in
-  let u18 = w28_pqcpg_wb(p, 18, 109) + w28_pqcpg_wb(p, 19, 117) + w28_pqcpg_wb(p, 20, 108) + w28_pqcpg_wb(p, 21, 116) + w28_pqcpg_wb(p, 22, 105) + w28_pqcpg_wb(p, 23, 97) in
-  let u24 = w28_pqcpg_wb(p, 24, 114) + w28_pqcpg_wb(p, 25, 99) + w28_pqcpg_wb(p, 26, 104) + w28_pqcpg_wb(p, 27, 95) + w28_pqcpg_wb(p, 28, 109) + w28_pqcpg_wb(p, 29, 108) in
-  let u30 = w28_pqcpg_wb(p, 30, 107) + w28_pqcpg_wb(p, 31, 101) + w28_pqcpg_wb(p, 32, 109) + w28_pqcpg_wb(p, 33, 55) + w28_pqcpg_wb(p, 34, 54) + w28_pqcpg_wb(p, 35, 56) in
-  let u36 = w28_pqcpg_wb(p, 36, 95) + w28_pqcpg_wb(p, 37, 101) + w28_pqcpg_wb(p, 38, 109) + w28_pqcpg_wb(p, 39, 105) + w28_pqcpg_wb(p, 40, 116) + w28_pqcpg_wb(p, 41, 46) in
-  (u0 + u6 + u12 + u18 + u24 + u30 + u36 + w28_pqcpg_wb(p, 42, 103) + w28_pqcpg_wb(p, 43, 115) + w28_pqcpg_wb(p, 44, 0)) & 0;
+fn wr_em1(p:int) -> int = (buf_set_u64(p, 0, 8315667409749897076) + buf_set_u64(p, 8, 7435282934684279597) + buf_set_u64(p, 16, 7019269503409020787) + buf_set_u64(p, 24, 7308054037346673522) + buf_set_u64(p, 32, 7596839606083270509) + buf_set_u64(p, 40, 1936141940)) & 0;
 
 /// Writes the second embedded PQC policy test sample path into buffer p.
-fn wr_em2(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
-  let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
-  let u12 = w28_pqcpg_wb(p, 12, 111) + w28_pqcpg_wb(p, 13, 110) + w28_pqcpg_wb(p, 14, 47) + w28_pqcpg_wb(p, 15, 103) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 95) in
-  let u18 = w28_pqcpg_wb(p, 18, 109) + w28_pqcpg_wb(p, 19, 117) + w28_pqcpg_wb(p, 20, 108) + w28_pqcpg_wb(p, 21, 116) + w28_pqcpg_wb(p, 22, 105) + w28_pqcpg_wb(p, 23, 97) in
-  let u24 = w28_pqcpg_wb(p, 24, 114) + w28_pqcpg_wb(p, 25, 99) + w28_pqcpg_wb(p, 26, 104) + w28_pqcpg_wb(p, 27, 95) + w28_pqcpg_wb(p, 28, 109) + w28_pqcpg_wb(p, 29, 108) in
-  let u30 = w28_pqcpg_wb(p, 30, 100) + w28_pqcpg_wb(p, 31, 115) + w28_pqcpg_wb(p, 32, 97) + w28_pqcpg_wb(p, 33, 54) + w28_pqcpg_wb(p, 34, 53) + w28_pqcpg_wb(p, 35, 95) in
-  let u36 = w28_pqcpg_wb(p, 36, 101) + w28_pqcpg_wb(p, 37, 109) + w28_pqcpg_wb(p, 38, 105) + w28_pqcpg_wb(p, 39, 116) + w28_pqcpg_wb(p, 40, 46) + w28_pqcpg_wb(p, 41, 103) in
-  (u0 + u6 + u12 + u18 + u24 + u30 + u36 + w28_pqcpg_wb(p, 42, 115) + w28_pqcpg_wb(p, 43, 0)) & 0;
+fn wr_em2(p:int) -> int = (buf_set_u64(p, 0, 8315667409749897076) + buf_set_u64(p, 8, 7435282934684279597) + buf_set_u64(p, 16, 7019269503409020787) + buf_set_u64(p, 24, 8314890029040690034) + buf_set_u64(p, 32, 8388356063110706785) + buf_set_u64(p, 40, 7563054)) & 0;
 
 /// Writes the third embedded PQC policy test sample path into buffer p.
-fn wr_em3(p:int) -> int =
-  let u0 = w28_pqcpg_wb(p, 0, 116) + w28_pqcpg_wb(p, 1, 111) + w28_pqcpg_wb(p, 2, 111) + w28_pqcpg_wb(p, 3, 108) + w28_pqcpg_wb(p, 4, 115) + w28_pqcpg_wb(p, 5, 47) in
-  let u6 = w28_pqcpg_wb(p, 6, 103) + w28_pqcpg_wb(p, 7, 115) + w28_pqcpg_wb(p, 8, 45) + w28_pqcpg_wb(p, 9, 99) + w28_pqcpg_wb(p, 10, 97) + w28_pqcpg_wb(p, 11, 110) in
-  let u12 = w28_pqcpg_wb(p, 12, 111) + w28_pqcpg_wb(p, 13, 110) + w28_pqcpg_wb(p, 14, 47) + w28_pqcpg_wb(p, 15, 103) + w28_pqcpg_wb(p, 16, 115) + w28_pqcpg_wb(p, 17, 95) in
-  let u18 = w28_pqcpg_wb(p, 18, 109) + w28_pqcpg_wb(p, 19, 117) + w28_pqcpg_wb(p, 20, 108) + w28_pqcpg_wb(p, 21, 116) + w28_pqcpg_wb(p, 22, 105) + w28_pqcpg_wb(p, 23, 97) in
-  let u24 = w28_pqcpg_wb(p, 24, 114) + w28_pqcpg_wb(p, 25, 99) + w28_pqcpg_wb(p, 26, 104) + w28_pqcpg_wb(p, 27, 95) + w28_pqcpg_wb(p, 28, 99) + w28_pqcpg_wb(p, 29, 104) in
-  let u30 = w28_pqcpg_wb(p, 30, 97) + w28_pqcpg_wb(p, 31, 99) + w28_pqcpg_wb(p, 32, 104) + w28_pqcpg_wb(p, 33, 97) + w28_pqcpg_wb(p, 34, 50) + w28_pqcpg_wb(p, 35, 48) in
-  let u36 = w28_pqcpg_wb(p, 36, 95) + w28_pqcpg_wb(p, 37, 112) + w28_pqcpg_wb(p, 38, 111) + w28_pqcpg_wb(p, 39, 108) + w28_pqcpg_wb(p, 40, 121) + w28_pqcpg_wb(p, 41, 49) in
-  let u42 = w28_pqcpg_wb(p, 42, 51) + w28_pqcpg_wb(p, 43, 48) + w28_pqcpg_wb(p, 44, 53) + w28_pqcpg_wb(p, 45, 95) + w28_pqcpg_wb(p, 46, 101) + w28_pqcpg_wb(p, 47, 109) in
-  (u0 + u6 + u12 + u18 + u24 + u30 + u36 + u42 + w28_pqcpg_wb(p, 48, 105) + w28_pqcpg_wb(p, 49, 116) + w28_pqcpg_wb(p, 50, 46) + w28_pqcpg_wb(p, 51, 103) + w28_pqcpg_wb(p, 52, 115) + w28_pqcpg_wb(p, 53, 0)) & 0;
+fn wr_em3(p:int) -> int = (buf_set_u64(p, 0, 8315667409749897076) + buf_set_u64(p, 8, 7435282934684279597) + buf_set_u64(p, 16, 7019269503409020787) + buf_set_u64(p, 24, 7161119658507527026) + buf_set_u64(p, 32, 7813587432643912040) + buf_set_u64(p, 40, 7882811404828488057) + buf_set_u64(p, 48, 495652336745)) & 0;
 
 /// Initializes the default root scan path to 'tools' in state buffer st.
 fn set_root_tools(st:int) -> int =
