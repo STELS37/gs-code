@@ -1357,7 +1357,7 @@ effect(mmap) fn bslice_put_selftest(p:int) -> int =
 
 /// Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
 effect(mmap) fn bslice_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
 effect(openat) fn bslice_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);

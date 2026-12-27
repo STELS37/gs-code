@@ -2181,9 +2181,6 @@ effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int = compile_buf_op
 /// Compare a NUL-terminated C string against a literal byte sequence.
 effect(mmap) fn streq_c(p:int, q:int, n:int) -> int = (n <= 0) ? 1 : (w28_tirc_ub(p, n - 1) == w28_tirc_ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
 
-/// Check whether a CLI argument equals --selftest.
-effect(mmap) fn w28_tirc_is_flag_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Check whether a CLI argument equals --check.
 effect(mmap) fn w28_tirc_is_flag_check(p:int) -> int =
@@ -2262,7 +2259,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (m <= 0) ? sys_exit(10) :
   (argc < 2) ? sys_exit(2) :
   let a1 = cli_argv_ptr(1) in
-  (w28_tirc_is_flag_selftest(a1) != 0) ? (
+  (bslice_is_selftest(a1) != 0) ? (
     let slen = fill_selftest_src(m) in let rc1 = compile_buf(m, slen, 1) in
     let rc2 = (rc1 == 0) ? compile_buf(m, slen, 2) : rc1 in let rc3 = (rc2 == 0) ? compile_buf(m, slen, 3) : rc2 in
     let rc4 = (rc3 == 0) ? w28_tirc_enum_selftest(m) : rc3 in

@@ -147,9 +147,6 @@ effect(mmap) fn swl_eq_lit_help(p:int) -> int =
 effect(mmap) fn swl_eq_lit_h(p:int) -> int =
   (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 104 && swl_ub(p, 2) == 0) ? 1 : 0;
 
-/// Checks whether argument pointer p matches --selftest.
-effect(mmap) fn swl_eq_lit_st(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Runs built-in positive and negative tests for sys_write length checking.
 effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =
@@ -197,7 +194,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
       let w = sys_write(1, "Usage: gs_syswrite_len_gate [--selftest|--help|<file1.gs> ...]\n", 63) in
       sys_exit(w == 63 ? 0 : 1)
     ) :
-    (argc == 2 && swl_eq_lit_st(a1) == 1) ? swl_selftest(st) :
+    (argc == 2 && bslice_is_selftest(a1) == 1) ? swl_selftest(st) :
     (swl_ub(a1, 0) == 45) ? (
       let w = sys_write(2, "GS_SYSWRITE_LEN_GATE=ERR reason=invalid_args\n", 45) in
       sys_exit(2 + (w & 0))

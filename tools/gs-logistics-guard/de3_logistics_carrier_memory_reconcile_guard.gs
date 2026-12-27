@@ -14,9 +14,6 @@ effect(mmap) fn cmr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn cmr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-/// Checks whether argument pointer p matches the selftest flag.
-effect(mmap) fn cmr_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 
@@ -80,7 +77,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && cmr_is_selftest(cli_argv_ptr(1)) == 1) ? cmr_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? cmr_selftest(buf) :
   argc == 1 ? cmr_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared/state\0", 720896, 0), 1, buf) :
   argc == 2 ? cmr_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_carrier_memory_reconcile_guard\",\"salt\":137420,\"state\":\"ARGS_ERR\"}\n", 101) in
