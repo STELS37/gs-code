@@ -335,8 +335,10 @@ fi
 _gs_has_slice_import() {
   _q="$1"; _seen=" "
   while [ -n "$_q" ]; do
-    _cur=""
-    case "$_q" in *" "*) _q="" ;; *) _q="" ;; esac
+    case "$_q" in
+      *" "*) _cur=""; _q="" ;;
+      *) _cur="$_q"; _q="" ;;
+    esac
     case "$_seen" in *" $_cur "*) continue ;; esac
     _seen="$_seen$_cur "
     [ -f "$_cur" ] || continue

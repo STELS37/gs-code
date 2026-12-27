@@ -15,8 +15,8 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   b +   5888 ..   5951 : expected 64-hex digest (64 B)
 //   b +   5952 ..   6143 : state & scratch slots
 //   b +   8192 ..  73727 : getdents64 buffer (65536 B)
-//   b +  73728 .. 335871 : passport jsonl buffer (max 262144 B)
-//   b + 335872 ..2097151 : file read buffer (max 1761280 B)
+//   b +  73728 .. 1122303 : passport jsonl buffer (max 1048576 B)
+//   b + 1122304 ..2097151 : file read buffer (max 974848 B)
 
 /// gs_passport_integrity: st get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
 effect(mmap) fn st_get(b:int, off:int) -> int = s256_get_u32(b, off);
@@ -314,9 +314,9 @@ effect(openat, close, getdents64, mmap) fn sum_mp_dir(b:int, is_dir:int) -> int 
 effect(read, mmap) fn hash_chunk_step(tot:int, iter:int, b:int) -> int =
   st_get(b, 6108) == 1 ? tot :
   let fd = st_get(b, 6104) in
-  let nr = sys_read(fd, b + 335872, 65536) in
+  let nr = sys_read(fd, b + 1122304, 65536) in
   nr <= 0 ? (st_set(b, 6108, 1) & 0) + tot :
-  let _u = s256_update(b, b + 335872, nr) in
+  let _u = s256_update(b, b + 1122304, nr) in
   tot + nr + (_u & 0);
 
 /// gs_passport_integrity: hash single file [effect(openat, read, close, mmap)] (b, path) -> int =.
@@ -511,7 +511,7 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   ) :
   let fst = sys_fstat(fd, b + 4096) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let ok = (fst == 0 && sz > 0 && sz <= 262144) ? 1 : 0 in
+  let ok = (fst == 0 && sz > 0 && sz <= 1048576) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 73728, sz) : (0 - 1) in
   let _cl = sys_close(fd) in
   (ok == 0 || got != sz) ? (
