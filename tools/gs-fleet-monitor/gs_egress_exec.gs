@@ -3501,6 +3501,208 @@ effect(fs_rw, mmap, exit_group) fn pdr_run_cli(argc: int) -> int =
   );
 
 
+// === --gh-ws-archive-preflight (read-only zero-libc preflight for server-storage-gc-github-workspace-archive.service) ===
+/// Checks whether argv[idx] equals '--gh-ws-archive-preflight'.
+effect(mmap) fn gwa_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 103 && (buf_byte(p, 3) & 255) == 104 && (buf_byte(p, 4) & 255) == 45 && (buf_byte(p, 5) & 255) == 119 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 114 && (buf_byte(p, 10) & 255) == 99 && (buf_byte(p, 11) & 255) == 104 && (buf_byte(p, 12) & 255) == 105 && (buf_byte(p, 13) & 255) == 118 && (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 112 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 101 && (buf_byte(p, 19) & 255) == 102 && (buf_byte(p, 20) & 255) == 108 && (buf_byte(p, 21) & 255) == 105 && (buf_byte(p, 22) & 255) == 103 && (buf_byte(p, 23) & 255) == 104 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--archive-dir'.
+effect(mmap) fn gwa_is_dir_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 97 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 99 && (buf_byte(p, 5) & 255) == 104 && (buf_byte(p, 6) & 255) == 105 && (buf_byte(p, 7) & 255) == 118 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0) ? 1 : 0;
+
+/// Writes default github-workspace-archive-scan.py path into dst.
+effect(mmap) fn gwa_def_script(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
+  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
+  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
+  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
+  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 99) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 110) in
+  let z14 = mcr_sb(dst, 56, 46) + mcr_sb(dst, 57, 112) + mcr_sb(dst, 58, 121) in
+  let zend = mcr_sb(dst, 59, 0) in
+  59 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+
+/// Writes default github-workspace-archive-scan.json path into dst.
+effect(mmap) fn gwa_def_state(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
+  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
+  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 99) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 110) in
+  let z14 = mcr_sb(dst, 56, 46) + mcr_sb(dst, 57, 106) + mcr_sb(dst, 58, 115) + mcr_sb(dst, 59, 111) in
+  let z15 = mcr_sb(dst, 60, 110) in
+  let zend = mcr_sb(dst, 61, 0) in
+  61 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + zend) & 0);
+
+/// Writes default github-workspace-archive-cursor.json path into dst.
+effect(mmap) fn gwa_def_cursor(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
+  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
+  let z13 = mcr_sb(dst, 52, 99) + mcr_sb(dst, 53, 117) + mcr_sb(dst, 54, 114) + mcr_sb(dst, 55, 115) in
+  let z14 = mcr_sb(dst, 56, 111) + mcr_sb(dst, 57, 114) + mcr_sb(dst, 58, 46) + mcr_sb(dst, 59, 106) in
+  let z15 = mcr_sb(dst, 60, 115) + mcr_sb(dst, 61, 111) + mcr_sb(dst, 62, 110) in
+  let zend = mcr_sb(dst, 63, 0) in
+  63 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + zend) & 0);
+
+/// Writes default github-workspace-archive lock path into dst.
+effect(mmap) fn gwa_def_lock(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
+  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
+  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
+  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 104) in
+  let z8 = mcr_sb(dst, 32, 117) + mcr_sb(dst, 33, 98) + mcr_sb(dst, 34, 45) + mcr_sb(dst, 35, 119) in
+  let z9 = mcr_sb(dst, 36, 111) + mcr_sb(dst, 37, 114) + mcr_sb(dst, 38, 107) + mcr_sb(dst, 39, 115) in
+  let z10 = mcr_sb(dst, 40, 112) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 99) + mcr_sb(dst, 43, 101) in
+  let z11 = mcr_sb(dst, 44, 45) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 114) + mcr_sb(dst, 47, 99) in
+  let z12 = mcr_sb(dst, 48, 104) + mcr_sb(dst, 49, 105) + mcr_sb(dst, 50, 118) + mcr_sb(dst, 51, 101) in
+  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 99) in
+  let z14 = mcr_sb(dst, 56, 107) in
+  let zend = mcr_sb(dst, 57, 0) in
+  57 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+
+/// Writes default github-workspace-archive dir path into dst.
+effect(mmap) fn gwa_def_dir(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
+  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) in
+  let zend = mcr_sb(dst, 51, 0) in
+  51 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+
+/// Pure decision helper for --gh-ws-archive-preflight (returns 1 iff all 5 inputs are valid).
+fn gwa_all_ok(bscr: int, bst: int, bcur: int, lk: int, dok: int) -> int =
+  (bscr > 0 && bst > 0 && bcur > 0 && lk == 1 && dok == 1) ? 1 : 0;
+
+/// Runs 6 deterministic assertions covering --gh-ws-archive-preflight decision rules.
+effect(fs_rw, exit_group) fn gwa_selftest() -> int =
+  let c0 = gwa_all_ok(16321, 416, 140, 1, 1) == 1 ? 1 : 0 in
+  let c1 = gwa_all_ok(0, 416, 140, 1, 1) == 0 ? 1 : 0 in
+  let c2 = gwa_all_ok(16321, 0, 140, 1, 1) == 0 ? 1 : 0 in
+  let c3 = gwa_all_ok(16321, 416, 0, 1, 1) == 0 ? 1 : 0 in
+  let c4 = gwa_all_ok(16321, 416, 140, 0, 1) == 0 ? 1 : 0 in
+  let c5 = gwa_all_ok(16321, 416, 140, 1, 0) == 0 ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "GWA_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "GWA_SELFTEST=FAIL\n", 18) in
+    sys_exit(2 + (w & 0))
+  );
+
+/// Parses --gh-ws-archive-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..64]=has_* [72..104]=idx_*.
+effect(fs_rw, mmap) fn gwa_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_cursor_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_lock_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 96, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        gwa_is_dir_flag(cur) == 1 ? ((buf_set_u64(st, 64, 1) + buf_set_u64(st, 104, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --gh-ws-archive-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn gwa_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) in
+    let up = iterate(gwa_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? gwa_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let p2 = mem + 3072 in
+        let p3 = mem + 4096 in
+        let p4 = mem + 5120 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? gwa_def_script(p0) : wc_argv_copy(buf_u64(st, 72), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? gwa_def_state(p1) : wc_argv_copy(buf_u64(st, 80), p1) in
+        let u2 = buf_u64(st, 48) == 0 ? gwa_def_cursor(p2) : wc_argv_copy(buf_u64(st, 88), p2) in
+        let u3 = buf_u64(st, 56) == 0 ? gwa_def_lock(p3) : wc_argv_copy(buf_u64(st, 96), p3) in
+        let u4 = buf_u64(st, 64) == 0 ? gwa_def_dir(p4) : wc_argv_copy(buf_u64(st, 104), p4) in
+        let dfd = sys_openat(0 - 100, p4 + (u4 & 0), 720896, 0) in
+        let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
+        (buf_u64(st, 64) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+          let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let bst = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
+          let bc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
+          let lk = wsp_stat_reg(p3 + (u3 & 0), sbuf, 0) >= 0 ? 1 : 0 in
+          let ok = gwa_all_ok(bs, bst, bc, lk, dok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
+          let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " state_bytes=", 13) + (w1 & 0) in
+          let w3 = dep_write_uint(bst >= 0 ? bst : 0, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, " cursor_bytes=", 14) + (w3 & 0) in
+          let w5 = dep_write_uint(bc >= 0 ? bc : 0, ftmp) + (w4 & 0) in
+          let w6 = sys_write(1, " lock_ok=", 9) + (w5 & 0) in
+          let w7 = dep_write_uint(lk, ftmp) + (w6 & 0) in
+          let w8 = sys_write(1, " archive_dir_ok=", 16) + (w7 & 0) in
+          let w9 = dep_write_uint(dok, ftmp) + (w8 & 0) in
+          let w10 = sys_write(1, "\n", 1) + (w9 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w10 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -3522,4 +3724,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (wsp_is_mode_flag(1) == 1) ? wsp_run_cli(argc) :
   (inv_is_mode_flag(1) == 1) ? inv_run_cli(argc) :
   (pdr_is_mode_flag(1) == 1) ? pdr_run_cli(argc) :
+  (gwa_is_mode_flag(1) == 1) ? gwa_run_cli(argc) :
   emit_invalid();
