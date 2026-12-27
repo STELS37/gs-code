@@ -521,3 +521,14 @@ fn k_tcp_rpc_send_24_20(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int =
   let _o3 = k_put_u32_le(out_ptr, 12, rn == 20 ? k_get_u32_le(rsp, 12) : 0) in
   let _o4 = k_put_u32_le(out_ptr, 16, rn == 20 ? k_get_u32_le(rsp, 16) : 0) in
   k_get_u32_le(out_ptr, 0) + ((_cc + _o0 + _o1 + _o2 + _o3 + _o4) & 0);
+
+/// Copy one CLI argv pointer (index i+1) into argv[(i+4)*8] for iterate().
+effect(mmap)
+fn k_copy_arg_step(acc:int, i:int, st:int) -> int =
+  let argc = k_get_u64_le(st, 0) in
+  let argv = k_get_u64_le(st, 8) in
+  let ai = i + 1 in
+  ai >= argc ? acc :
+  let p = cli_argv_ptr(ai) in
+  let u = k_put_u64_le(argv, (i + 4) * 8, p) in
+  acc + 1 + u * 0;
