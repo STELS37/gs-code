@@ -3,53 +3,70 @@
 // Zero is normalized to sign zero. Every limb is a u16 lane, including
 // the temporary carry. The machine planner keeps operands disjoint from
 // the destination and chooses the extent from the mathematical expression.
+/// Read limb `i` from big-integer slot at offset `a` of length `n` in `s`, returning 0 out of bounds.
 fn bi_limb(s:ints,a:int,n:int,i:int)->int
   = i<0 || i>=n ? 0 : ints_get(s,a+1+i,0);
+/// Fold whether limb `i` at offset `a` in `s` is nonzero into accumulator `v`.
 fn bi_nonzero_step(v:bool,i:int,s:ints,a:int)->bool
   = v || ints_get(s,a+1+i,0)!=0;
+/// Return true if any of the `n` limbs at offset `a` in `s` is nonzero.
 fn bi_nonzero(s:ints,a:int,n:int)->bool
   = n>0 && (ints_get(s,a+n,0)!=0 || iterate(bi_nonzero_step,n-1,false,s,a));
+/// Return true if the big-integer at offset `a` has sign bit 1 and a nonzero magnitude.
 fn bi_negative(s:ints,a:int,n:int)->bool
   = ints_get(s,a,0)==1 && bi_nonzero(s,a,n);
+/// Return the normalized sign (-1, 0, or 1) of the big-integer at offset `a` in `s`.
 fn bi_sign(s:ints,a:int,n:int)->int
   = bi_negative(s,a,n) ? -1 : bi_nonzero(s,a,n) ? 1 : 0;
+/// Store the normalized sign word at `d` (0 when magnitude is zero) in `s`.
 fn bi_finish(s:ints,d:int,n:int,negative:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,d,negative && bi_nonzero(s,d,n) ? 1 : 0);
+/// Copy limb `i` from big-integer `(a, na)` to destination offset `d` in `s`.
 fn bi_copy_cell(s:ints,i:int,d:int,a:int,na:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,d+1+i,bi_limb(s,a,na,i));
+/// Copy magnitude of `(a, na)` into `(d, nd)` and finalize its sign word.
 fn bi_copy(s:ints,d:int,nd:int,a:int,na:int,negative:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_finish(iterate(bi_copy_cell,nd,s,d,a,na),d,nd,negative);
+/// Copy big-integer `(a, na)` into `(d, nd)` with negated sign.
 fn bi_neg(s:ints,d:int,nd:int,a:int,na:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_copy(s,d,nd,a,na,!bi_negative(s,a,na));
+/// Compare one big-endian limb pair of `(a, na)` and `(b, nb)`, preserving any prior non-zero result `c`.
 fn bi_compare_cell(c:int,i:int,s:ints,a:int,na:int,b:int,nb:int,n:int)->int
   = c!=0 ? c : let j=n-1-i,x=bi_limb(s,a,na,j),y=bi_limb(s,b,nb,j) in
     x<y ? -1 : x>y ? 1 : 0;
+/// Compare magnitudes of `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
 fn bi_magnitude_order(s:ints,a:int,na:int,b:int,nb:int)->int
   = let n=na>nb ? na : nb in iterate(bi_compare_cell,n,0,s,a,na,b,nb,n);
+/// Compare signed big-integers `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
 fn bi_order(s:ints,a:int,na:int,b:int,nb:int)->int
   = let x=bi_sign(s,a,na),y=bi_sign(s,b,nb) in
     x<y ? -1 : x>y ? 1 : x==0 ? 0 :
     x*bi_magnitude_order(s,a,na,b,nb);
+/// Add limb `i` of `(a, na)` and `(b, nb)` with carry propagation into destination `d`.
 fn bi_add_cell(s:ints,i:int,d:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let t=bi_limb(s,a,na,i)+bi_limb(s,b,nb,i)+ints_get(s,d,0),
       c=t>=65536 ? 1 : 0 in
     ints_set(ints_set(s,d+1+i,t-65536*c),d,c);
+/// Subtract limb `i` of `(b, nb)` from `(a, na)` with borrow propagation into destination `d`.
 fn bi_sub_cell(s:ints,i:int,d:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let t=bi_limb(s,a,na,i)-bi_limb(s,b,nb,i)-ints_get(s,d,0),
       c=t<0 ? 1 : 0 in
     ints_set(ints_set(s,d+1+i,t+65536*c),d,c);
+/// Add magnitudes of `(a, na)` and `(b, nb)` into `(d, nd)` and apply `negative` sign.
 fn bi_add_magnitude(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,negative:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_finish(iterate(bi_add_cell,nd,ints_set(s,d,0),d,a,na,b,nb),d,nd,negative);
+/// Subtract magnitude `(b, nb)` from `(a, na)` into `(d, nd)` and apply `negative` sign.
 fn bi_sub_magnitude(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,negative:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_finish(iterate(bi_sub_cell,nd,ints_set(s,d,0),d,a,na,b,nb),d,nd,negative);
+/// Compute signed addition or subtraction of `(a, na)` and `(b, nb)` into `(d, nd)`.
 fn bi_add(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,subtract:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = let x=bi_negative(s,a,na),y=bi_negative(s,b,nb)!=subtract in
@@ -59,53 +76,68 @@ fn bi_add(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,subtract:bool)->ints
 // Reuse the source-owned exact byte quotient used by the x86 emitter.
 // For an admitted 32-bit unsigned product-plus-carry, two byte
 // quotients give the high half without any host division.
+/// Return the high 16-bit quotient `floor(n / 65536)` for a 32-bit unsigned integer `n`.
 fn bi_high(n:int)->int
   ensures 0<=n && n<=4294967295 ? 0<=result && result<=65535 && 65536*result<=n && n<65536*(result+1) : true
   = let a=xc_digit(n,16777216),b=xc_digit(n-a*16777216,65536) in 256*a+b;
+/// Zero out limb `i` at destination offset `d` in `s`.
 fn bi_clear(s:ints,i:int,d:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,d+1+i,0);
+/// Multiply limb `i` of `a` by limb `j` of `b` and accumulate into `d + 1 + i + j` with carry.
 fn bi_mul_cell(s:ints,j:int,d:int,a:int,b:int,i:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let at=d+1+i+j,t=ints_get(s,at,0)+ints_get(s,a+1+i,0)*ints_get(s,b+1+j,0)+ints_get(s,d,0),
       c=bi_high(t) in
     ints_set(ints_set(s,at,t-65536*c),d,c);
+/// Propagate a multiplication carry word across limbs from `at` up to `end` in `s`.
 fn bi_mul_carry(s:ints,d:int,at:int,end:int)->ints
   ensures ints_len(result)==ints_len(s)
   = at<=end ? ints_set(s,at,ints_get(s,d,0)) : s;
+/// Multiply one limb row `i` of `a` against all `nb` limbs of `b` into `(d, nd)`.
 fn bi_mul_row(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = i>=nd ? s : let n=nb<nd-i ? nb : nd-i in
     bi_mul_carry(iterate(bi_mul_cell,n,ints_set(s,d,0),d,a,b,i),d,d+1+i+n,d+nd);
 // Significant extent is independent of the allocated limb capacity.
 // Empty magnitudes need no product rows; zero rows need no writes.
+/// Find the highest nonzero limb index scanning downward from `capacity`.
 fn bi_used_cell(n:int,i:int,s:ints,a:int,capacity:int)->int
   = n!=0 ? n : ints_get(s,a+capacity-i,0)!=0 ? capacity-i : 0;
+/// Return the count of active limbs (up to the highest nonzero limb) in `(a, n)`.
 fn bi_used(s:ints,a:int,n:int)->int
   = n<=0 ? 0 : ints_get(s,a+n,0)!=0 ? n : iterate(bi_used_cell,n-1,0,s,a,n-1);
+/// Increment `count` if limb `i` at offset `a` in `s` is nonzero.
 fn bi_count_cell(count:int,i:int,s:ints,a:int)->int
   = count+(ints_get(s,a+1+i,0)!=0 ? 1 : 0);
+/// Count nonzero limbs in `(a, n)` of `s`.
 fn bi_count(s:ints,a:int,n:int)->int
   = iterate(bi_count_cell,n,0,s,a);
+/// Choose the sparser operand as the outer loop factor for schoolbook multiplication.
 fn bi_outer_first(s:ints,a:int,na:int,b:int,nb:int)->bool
   = na<16 || nb<16 ? na<=nb :
     bi_count(s,a,na)*nb<=bi_count(s,b,nb)*na;
+/// Invoke `bi_mul_row` only when limb `i` of `a` is nonzero.
 fn bi_mul_nonzero_row(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,a+1+i,0)==0 ? s : bi_mul_row(s,i,d,nd,a,b,nb);
+/// Perform schoolbook multiplication of magnitudes `(a, na)` and `(b, nb)` into `(d, nd)`.
 fn bi_school(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let cleared=iterate(bi_clear,nd,s,d) in
     na==0 || nb==0 ? ints_set(cleared,d,0) :
     bi_outer_first(s,a,na,b,nb) ? ints_set(iterate(bi_mul_nonzero_row,na,cleared,d,nd,a,b,nb),d,0) :
     ints_set(iterate(bi_mul_nonzero_row,nb,cleared,d,nd,b,a,na),d,0);
+/// Compute the unsigned product magnitude of `(a, na)` and `(b, nb)` into `(d, nd)`.
 fn bi_mul_magnitude(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_school(s,d,nd,a,bi_used(s,a,na),b,bi_used(s,b,nb));
+/// Multiply signed big-integers `(a, na)` and `(b, nb)` into `(d, nd)` with sign normalization.
 fn bi_mul(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_finish(bi_mul_magnitude(s,d,nd,a,na,b,nb),d,nd,
       bi_negative(s,a,na)!=bi_negative(s,b,nb));
+/// Finalize the sign word of a product in `(d, nd)` from operand signs of `a` and `b`.
 fn bi_product_sign(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_finish(s,d,nd,bi_negative(s,a,na)!=bi_negative(s,b,nb));
@@ -114,52 +146,66 @@ fn bi_product_sign(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
 // Read only their magnitude coordinates. This is the subtractive
 // Karatsuba identity; unlike additive splitting, differences never
 // acquire an extra limb.
+/// Store the signed difference `a - b` magnitude into `(d, nd)` with sign determined by magnitude order.
 fn bi_difference(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_magnitude_order(s,a,na,b,nb)>=0 ?
       bi_sub_magnitude(s,d,nd,a,na,b,nb,false) :
       bi_sub_magnitude(s,d,nd,b,nb,a,na,true);
+/// Return the base-65536 carry `floor(t / 65536)` for a Karatsuba merge sum `t`.
 fn bi_merge_carry(t:int)->int
   ensures 0<=t && t<=196607 ? 0<=result && result<=2 && 65536*result<=t && t<65536*(result+1) : true
   = t>=131072 ? 2 : t>=65536 ? 1 : 0;
+/// Merge limb `i` of Karatsuba partial products `(z0, mid, z2)` split at `k` into `d`.
 fn bi_merge_cell(s:ints,i:int,d:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let t=bi_limb(s,z0,n0,i)+bi_limb(s,mid,nm,i-k)+bi_limb(s,z2,n2,i-2*k)+ints_get(s,d,0),
       c=bi_merge_carry(t) in
     ints_set(ints_set(s,d+1+i,t-65536*c),d,c);
+/// Combine Karatsuba sub-products `z0`, `mid`, and `z2` into `(d, nd)`.
 fn bi_merge(s:ints,d:int,nd:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(iterate(bi_merge_cell,nd,ints_set(s,d,0),d,z0,n0,mid,nm,z2,n2,k),d,0);
+/// Return true if both operand sizes exceed `threshold` and remain balanced relative to `ca, cb`.
 fn bi_balanced(na:int,nb:int,threshold:int,ca:int,cb:int)->bool
   = na>=threshold && nb>=threshold && 2*na>=ca && 2*nb>=cb && na<=2*nb && nb<=2*na;
+/// Return true when Karatsuba splitting is worthwhile for operands `(a, na)` and `(b, nb)`.
 fn bi_split_worth(s:ints,a:int,na:int,b:int,nb:int,threshold:int,ca:int,cb:int)->bool
   = bi_balanced(na,nb,threshold,ca,cb) && 2*bi_count(s,a,na)>=na && 2*bi_count(s,b,nb)>=nb;
 // Exact subtractive split identity over mathematical integers. Base
 // denotes the place value of the split, not a machine-size number.
+/// Check the algebraic identity `(a0+B*a1)*(b0+B*b1) == z0 + B*mid + B^2*z2`.
 fn bi_split_law(a0:int,a1:int,b0:int,b1:int,base:int)->bool
   ensures result
   = (a0+base*a1)*(b0+base*b1)==
     a0*b0+base*(a0*b0+a1*b1+(a1-a0)*(b0-b1))+base*base*a1*b1;
+/// Return true if the boolean big-integer slot at offset `a` is nonzero.
 fn bi_truth(s:ints,a:int)->bool
   = ints_get(s,a+1,0)!=0;
+/// Store a boolean value (`0` or `1`) as a big-integer slot at offset `d` in `s`.
 fn bi_bool(s:ints,d:int,v:bool)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(s,d,0),d+1,v ? 1 : 0);
+/// Select big-integer `(a, na)` if slot `c` is true, else `(b, nb)`, copying into `(d, nd)`.
 fn bi_choose(s:ints,d:int,nd:int,c:int,a:int,na:int,b:int,nb:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_truth(s,c) ? bi_copy(s,d,nd,a,na,bi_negative(s,a,na)) :
     bi_copy(s,d,nd,b,nb,bi_negative(s,b,nb));
 
+/// Validate that big-integer slot `(a, n)` satisfies sign, top-limb bound `top`, and `boolean` invariants.
 fn bi_input(s:ints,a:int,n:int,top:int,boolean:bool)->bool
   = let sign=ints_get(s,a,2) in
     ints_get(s,a+n,65536)<=top &&
     (boolean ? sign==0 : sign==0 || sign==1 && bi_nonzero(s,a,n));
+/// Evaluate relational operator code `op` (`0..5`: eq, ne, lt, le, gt, ge) on comparison result `c`.
 fn bi_predicate(c:int,op:int)->bool
   = op==0 ? c==0 : op==1 ? c!=0 : op==2 ? c<0 :
     op==3 ? c<=0 : op==4 ? c>0 : c>=0;
+/// Compare `(a, na)` and `(b, nb)` under operator code `op` and store the boolean result at `d`.
 fn bi_compare(s:ints,d:int,a:int,na:int,b:int,nb:int,op:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_bool(s,d,bi_predicate(bi_order(s,a,na,b,nb),op));
+/// Apply logical operator code `op` to boolean slots `a` and `b`, storing the result at `d`.
 fn bi_logic(s:ints,d:int,a:int,b:int,op:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_bool(s,d,op==0 ? bi_truth(s,a)&&bi_truth(s,b) :
@@ -167,34 +213,45 @@ fn bi_logic(s:ints,d:int,a:int,b:int,op:int)->ints
 
 // Physical collection lengths are unsigned two-limb coordinates in
 // the same region. The caller admits the actual count before mutation.
+/// Decode a 32-bit unsigned size stored as two 16-bit limbs at offset `a` in `s`.
 fn bi_size(s:ints,a:int)->int
   = ints_get(s,a,0)+65536*ints_get(s,a+1,0);
 // Directory offsets are relative to their own immutable input
 // region. A compact row therefore has no machine-address identity.
+/// Read the 32-bit relative offset of directory entry `i` from the header at `a`.
 fn bi_directory_offset(s:ints,a:int,i:int)->int
   = bi_size(s,a+2+2*i);
+/// Compute the absolute index of directory entry `i` relative to `a + header`.
 fn bi_directory_row(s:ints,a:int,i:int,header:int)->int
   = a+header+bi_directory_offset(s,a,i);
+/// Encode 32-bit unsigned integer `n` into two 16-bit limbs at offset `d` in `s`.
 fn bi_store_size(s:ints,d:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let hi=bi_high(n) in ints_set(ints_set(s,d,n-65536*hi),d+1,hi);
+/// Write a non-negative 32-bit index `n` into a big-integer slot at offset `d`.
 fn bi_index_slot(s:ints,d:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_store_size(ints_set(s,d,0),d+1,n);
+/// Decode a non-negative 32-bit index from `(a, n)`, returning -1 if negative or too wide.
 fn bi_index(s:ints,a:int,n:int)->int
   = bi_negative(s,a,n) || bi_used(s,a,n)>2 ? -1 :
     bi_limb(s,a,n,0)+65536*bi_limb(s,a,n,1);
+/// Decode an index from `(a, n)` clamped into the closed range `[0, limit]`.
 fn bi_clamped_index(s:ints,a:int,n:int,limit:int)->int
   = bi_negative(s,a,n) ? 0 : let i=bi_index(s,a,n) in i<0 || i>limit ? limit : i;
+/// Copy word `i` from offset `a` to destination offset `d` in `s`.
 fn bi_move_word(s:ints,i:int,d:int,a:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,d+i,ints_get(s,a+i,0));
+/// Copy `n` words from offset `a` to destination offset `d` in `s`.
 fn bi_move(s:ints,d:int,a:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = iterate(bi_move_word,n,s,d,a);
+/// Zero the upper `n - 1` limbs starting after the first limb at offset `d`.
 fn bi_zero_extend(s:ints,d:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = iterate(bi_clear,n-1,s,d+1);
+/// Copy signed big-integer `(a, na)` into `(d, nd)` preserving its sign.
 fn bi_assign(s:ints,d:int,nd:int,a:int,na:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_copy(s,d,nd,a,na,bi_negative(s,a,na));
