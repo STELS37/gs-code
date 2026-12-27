@@ -2813,11 +2813,21 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let casb_bin = gm_p5_exists(mem + 6400 + ((_j + _wo1 + _ch) & 0)) == 1 ? (mem + 6400) : (mem + 6656) in
           let casb_ok = (opt_start == argc && gm_p5_exists(casb_bin) == 1) ? 1 : 0 in
           let casb_rc = casb_ok == 1 ? (
+            let rl = gm_cstr_len(root_ptr) in
+            let _mk_ok = (buf_byte(mem + 4864, rl + 10) == 47 && buf_byte(mem + 4864, rl + 18) == 47) ? (
+              let _mk0 = buf_set_byte(mem + 4864, rl + 10, 0) in
+              let _mk1 = sys_mkdirat(0 - 100, mem + 4864 + (_mk0 & 0), 493) in
+              let _mk2 = buf_set_byte(mem + 4864, rl + 10, 47) + buf_set_byte(mem + 4864, rl + 18, 0) in
+              let _mk3 = sys_mkdirat(0 - 100, mem + 4864 + ((_mk1 + _mk2) & 0), 493) in
+              let _mk4 = buf_set_byte(mem + 4864, rl + 18, 47) in
+              let _mk5 = sys_mkdirat(0 - 100, mem + 4864 + ((_mk3 + _mk4) & 0), 493) in
+              (_mk5 & 0)
+            ) : 0 in
             let avb = mem + 1024 in
             let _ab = gm_w2(avb, casb_bin, entry) +
                       gm_w2(avb + 16, mem + 4864, out_p) +
                       buf_set_u64(avb, 32, 0) in
-            gm_run_redir(casb_bin + ((_ab + _e) & 0), avb, mem + 2048, 0, 0, mem + 2176)
+            gm_run_redir(casb_bin + ((_ab + _e + _mk_ok) & 0), avb, mem + 2048, 0, 0, mem + 2176)
           ) : 200 in
           casb_rc == 0 ? sys_exit(0) : (
           // Secondary warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
@@ -3727,7 +3737,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
       let _ws = ga_w_self_test_bin(mem + 3000) in
       let _j = gm_join_1024(mem, root_ptr, _ws) in
       gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
-        let _w = sys_write(2, "ERR: gs_self_test.elf missing\n", 30) in
+        let _w = sys_write(2, "WHAT: gs_self_test.elf missing\nWHY: not prebuilt in scripts/pure-gs/\nFIX: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_self_test.gs scripts/pure-gs/gs_self_test.elf\n", 184) in
         sys_exit(127 + (_w & 0))
       ) : (
         let av = mem + 2048 in
