@@ -2728,7 +2728,7 @@ effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off
 /// mesh_heartbeat: ict write atomic [effect(mmap, openat, write, close)] (ib, path_off, data_off, data_len) -> int.
 effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, data_off:int, data_len:int) -> int =
   let tl = ict_cat2(ib, path_off, 1664, 106496) in
-  let fd = sys_openat(-100, ib + 106496, 131649, 420) in
+  let fd = sys_openat(-100, ib + 106496, 655937, 420) in
   fd < 0 ? -1 : (
     let nw = sys_write(fd, ib + data_off, data_len) in
     let zc = sys_close(fd) in
@@ -2744,7 +2744,7 @@ effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:in
   let z0 = ict_out_uint(ib, val) in
   let z1 = ict_out_ch(ib, 10) in
   let n = buf_u64(ib, 3240) in
-  let fd = sys_openat(-100, ib + path_off, 131649, 420) in
+  let fd = sys_openat(-100, ib + path_off, 655937, 420) in
   fd < 0 ? -1 : (
     let nw = sys_write(fd, ib + 102400, n) in
     let zc = sys_close(fd) in
@@ -2867,7 +2867,7 @@ effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
   buf_u64(z6, 3344) != 0 ? ict_err64(z6) : (
     let ro_mode = (buf_u64(z6, 3072) == 1 || buf_u64(z6, 3080) == 1) ? 1 : 0 in
     ro_mode == 1 ? ict_execute_core(z6) : (
-      let lfd = sys_openat(-100, z6 + 512, 131138, 420) in
+      let lfd = sys_openat(-100, z6 + 512, 655426, 420) in
       lfd < 0 ? 2 : (
         let fl = sys_flock(lfd, 6) in
         fl < 0 ? (let zc = sys_close(lfd) in 0 + (zc & 0)) : (
@@ -3617,7 +3617,7 @@ effect(lstat, getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int
 /// mesh_heartbeat: mps scan dir [effect(lstat, getdents64, openat, read, close, mmap)] (ib, dir_off, mode) -> int.
 effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir_off:int, mode:int) -> int =
   let z_cp = ict_copy_cstr(ib, dir_off, 109888, 240) in
-  let fd = sys_openat(-100, ib + 109888, 196608, 0) in
+  let fd = sys_openat(-100, ib + 109888, 720896, 0) in
   fd < 0 ? 0 + (z_cp & 0) : (
     let z0 = buf_set_u64(ib, 111200, fd) in
     let z1 = buf_set_u64(ib, 111224, 0) in
@@ -3723,7 +3723,7 @@ effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -
     app == 0 ? mps_run_locked(z9, hr, dry, 0, 0) : (
       let ll = mps_build_path(z9, hr, 128064, 110144) in
       // O_RDWR|O_CREAT|O_NOFOLLOW = 0x20042 = 131138
-      let lfd = sys_openat(-100, z9 + 110144, 131138, 420) in
+      let lfd = sys_openat(-100, z9 + 110144, 655426, 420) in
       lfd < 0 ? 2 + (ll & 0) : (
         let fl = sys_flock(lfd, 6) in
         fl < 0 ? (

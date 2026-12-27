@@ -87,7 +87,7 @@ effect(mmap) fn check_nonempty_step(acc:int, k:int, b:int) -> int =
 effect(openat, getdents64, close)
 /// Return 1 if target directory contains any non-dot entries.
 effect(mmap) fn dir_is_nonempty(b:int) -> int =
-  let dfd = sys_openat(0 - 100, b + 1024, 196608, 0) in
+  let dfd = sys_openat(0 - 100, b + 1024, 720896, 0) in
   dfd < 0 ? 0 :
   let dlen = sys_getdents64(dfd, b + 4096, 16384) in
   let cl = sys_close(dfd) in
@@ -170,16 +170,16 @@ effect(mmap) fn run_init(ac:int, b:int) -> int =
     let e2 = sys_write(2, "\n", 1) in
     sys_exit(1 + (e0 + e1 + e2) * 0)
   ) :
-  let dfd = sys_openat(0 - 100, b + 1024, 196608, 0) in
+  let dfd = sys_openat(0 - 100, b + 1024, 720896, 0) in
   dfd < 0 ? sys_exit(1) :
   let p_m = k_put_u32_le(b, 20480, 1852399981) + k_put_u32_le(b, 20484, 7563054) in
   let p_b = k_put_u32_le(b, 20512, 1818850658) + k_put_u32_le(b, 20516, 1752378980) + buf_set_byte(b, 20520, 0) in
   let p_s = k_put_u32_le(b, 20544, 1802464627) + k_put_u32_le(b, 20548, 1752378981) + buf_set_byte(b, 20552, 0) in
   let p_r = k_put_u32_le(b, 20576, 1145128274) + k_put_u32_le(b, 20580, 1831748941) + k_put_u32_le(b, 20584, 100) in
-  let fd_main = sys_openat(dfd, b + 20480, 131649, 420 + p_m * 0) in
-  let fd_bld = sys_openat(dfd, b + 20512, 131649, 493 + p_b * 0) in
-  let fd_smk = sys_openat(dfd, b + 20544, 131649, 493 + p_s * 0) in
-  let fd_rm = sys_openat(dfd, b + 20576, 131649, 420 + p_r * 0) in
+  let fd_main = sys_openat(dfd, b + 20480, 655937, 420 + p_m * 0) in
+  let fd_bld = sys_openat(dfd, b + 20512, 655937, 493 + p_b * 0) in
+  let fd_smk = sys_openat(dfd, b + 20544, 655937, 493 + p_s * 0) in
+  let fd_rm = sys_openat(dfd, b + 20576, 655937, 420 + p_r * 0) in
   let cld = sys_close(dfd) in
   (fd_main < 0 || fd_bld < 0 || fd_smk < 0 || fd_rm < 0) ? sys_exit(1 + cld * 0) :
   let r0 = write_main_gs(fd_main) in

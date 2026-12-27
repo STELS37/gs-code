@@ -174,18 +174,18 @@ fn close_and_verify(rfd:int, dfd:int, b:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Run master tree verification rooted at rfd.
 fn w22_gs_verify_all_trees_master_91294f_run_root(rfd:int, b:int) -> int =
-  close_and_verify(rfd, rfd >= 0 ? sys_openat(rfd, "integration/all-trees-master-gate\0", 196608, 0) : (0 - 1), b);
+  close_and_verify(rfd, rfd >= 0 ? sys_openat(rfd, "integration/all-trees-master-gate\0", 720896, 0) : (0 - 1), b);
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Entry point dispatching SHA-256 CLI or master tree verification.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
-  ac == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, ".\0", 196608, 0), b) :
+  ac == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, ".\0", 720896, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1 ? hi_do_sha256_cli(cli_argv_ptr(2), b) :
-  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
-  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
-  ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(4), 196608, 0), b) :
-  ac == 5 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 && bslice_eq_flag_root(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
+  ac == 3 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), b) :
+  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? w22_gs_verify_all_trees_master_91294f_run_root(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), b) :
+  ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(4), 720896, 0), b) :
+  ac == 5 && w22_gs_verify_all_trees_master_91294f_is_flag_d(cli_argv_ptr(1)) == 1 && bslice_eq_flag_root(cli_argv_ptr(3)) == 1 ? run_verify_dir(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), b) :
   bslice_exit_bad_args_json(ac);

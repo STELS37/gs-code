@@ -306,7 +306,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, 
 
 /// gs_entrypoint_guard: eg scan dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dpath, dlen, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
-  let fd = sys_openat(0 - 100, dpath, 196608, 0) in
+  let fd = sys_openat(0 - 100, dpath, 720896, 0) in
   fd < 0 ? 0 : (
     let dbuf = buf_u64(dctx, 0) in
     let nb = sys_getdents64(fd, dbuf, 8192) in
@@ -354,7 +354,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir_chunk(ac
 
 /// gs_entrypoint_guard: eg scan elf dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dpath, dlen, dctx) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:int, dlen:int, dctx:int) -> int =
-  let fd = sys_openat(0 - 100, dpath, 196608, 0) in
+  let fd = sys_openat(0 - 100, dpath, 720896, 0) in
   fd < 0 ? 0 : (
     let z = buf_set_u64(dctx, 16, dpath) + buf_set_u64(dctx, 24, dlen) + buf_set_u64(dctx, 96, fd) in
     let h = iterate(eg_scan_elf_dir_chunk, 256, 0, dctx) in
@@ -585,7 +585,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir_chunk(acc:i
 
 /// gs_entrypoint_guard: eg sweep dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dirp, dirlen, cfg, sctx, rctx, dbuf, fpath) -> int.
 effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpath:int) -> int =
-  let dfd = sys_openat(0 - 100, dirp, 196608, 0) in
+  let dfd = sys_openat(0 - 100, dirp, 720896, 0) in
   dfd < 0 ? 0 : (
     let z = buf_set_u64(cfg, 0, dbuf) + buf_set_u64(cfg, 16, dirp) + buf_set_u64(cfg, 24, dirlen) +
             buf_set_u64(cfg, 32, fpath) + buf_set_u64(cfg, 40, sctx) + buf_set_u64(cfg, 48, rctx) +
@@ -637,7 +637,7 @@ effect(mmap) fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
 
 /// gs_entrypoint_guard: eg write all [effect(mmap, fs_rw, openat, read, write, close)] (path, buf, len) -> int.
 effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 384) in
+  let fd = sys_openat(0 - 100, path, 655937, 384) in
   fd < 0 ? (0 - 1) : (
     let w = sys_write(fd, buf, len) in
     let zc = sys_close(fd) in
@@ -2949,7 +2949,7 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
   let now_s = buf_u64(st, 16) == 1 ? buf_u64(st, 24) : buf_u64(tsbuf, 0) in
   let min_age = buf_u64(st, 32) in
   let rlen = eg_cstr_len(p_root, 256) in
-  let dfd = sys_openat(0 - 100, p_root, 196608, 0) in
+  let dfd = sys_openat(0 - 100, p_root, 720896, 0) in
   dfd < 0 ? (
     let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=root-open-failed why=cannot-open-root-directory fix=verify --root exists and is a readable directory\n", 126) in
     sys_exit(79 + ((wp + zt) & 0))
@@ -3629,7 +3629,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_gm_read_small(path:int, buf:int) 
 /// Write exact buf[0..blen) to path atomically via path+".tmp" + rename (mode 0600=384).
 effect(mmap, fs_rw, openat, write, close, rename) fn eg_gm_atomic_write(path:int, buf:int, blen:int, tmpbuf:int, tmpsuf:int, sc:int) -> int =
   let zj = eg_da_join(tmpbuf, path, tmpsuf, sc) in
-  let fd = sys_openat(0 - 100, tmpbuf, 131649, 384) in
+  let fd = sys_openat(0 - 100, tmpbuf, 655937, 384) in
   fd < 0 ? 0 - 1 + (zj & 0) : (
     let w = sys_write(fd, buf, blen) in
     let zc = sys_close(fd) in
@@ -3639,7 +3639,7 @@ effect(mmap, fs_rw, openat, write, close, rename) fn eg_gm_atomic_write(path:int
 
 /// Append exact buf[0..blen) to path (O_WRONLY|O_CREAT|O_APPEND=1089, mode 0600=384).
 effect(mmap, fs_rw, openat, write, close) fn eg_gm_append(path:int, buf:int, blen:int) -> int =
-  let fd = sys_openat(0 - 100, path, 132161, 384) in
+  let fd = sys_openat(0 - 100, path, 656449, 384) in
   fd < 0 ? 0 - 1 : (
     let w = sys_write(fd, buf, blen) in
     let zc = sys_close(fd) in
@@ -3883,7 +3883,7 @@ effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group)
   let git_p = buf_u64(ctx, 88) in
   let proc_p = buf_u64(ctx, 96) in
   // Acquire non-blocking flock (LOCK_EX|LOCK_NB = 6)
-  let lfd = sys_openat(0 - 100, lock_p, 131137, 384) in
+  let lfd = sys_openat(0 - 100, lock_p, 655425, 384) in
   lfd < 0 ? (
     let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=lock_open why=cannot_open_lock_file fix=check_lock_dir\n", 84) in
     sys_exit(78 + ((we + zf + zd + zs + zc0 + zpa) & 0))
@@ -4036,7 +4036,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
       let elfp = cli_argv_ptr(2) in
       let tgt = cli_argv_ptr(3) in
       let tlen = eg_cstr_len(tgt, 200) in
-      let dfd = sys_openat(0 - 100, elfp, 196608, 0) in
+      let dfd = sys_openat(0 - 100, elfp, 720896, 0) in
       let hit = dfd >= 0 ? (
         let zcl = sys_close(dfd) in
         let elen = eg_cstr_len(elfp, 200) in

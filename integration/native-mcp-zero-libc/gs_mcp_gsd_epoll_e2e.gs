@@ -822,12 +822,12 @@ fn me_checkpoint_and_truncate(mem:int, wp:int, cp:int) -> int =
     let _ = sys_close(fd) in
     cnt != 40 ? (0 - 2) : (
       let clen = me_ckp_build(mem, dst, cbuf) in
-      let cfd = sys_openat(0 - 100, cp, 131649, 420) in
+      let cfd = sys_openat(0 - 100, cp, 655937, 420) in
       let cw = cfd >= 0 ? sys_write(cfd, cbuf, clen) : (0 - 1) in
       let cs = cfd >= 0 ? sys_fsync(cfd) : (0 - 1) in
       let _ = cfd >= 0 ? sys_close(cfd) : 0 in
       // Truncate WAL1 down to 20 tail records (480 B)
-      let tfd = sys_openat(0 - 100, wp, 131649, 420) in
+      let tfd = sys_openat(0 - 100, wp, 655937, 420) in
       let tw = tfd >= 0 ? sys_write(tfd, tbuf, 480) : (0 - 1) in
       let ts = tfd >= 0 ? sys_fsync(tfd) : (0 - 1) in
       let _ = tfd >= 0 ? sys_close(tfd) : 0 in
@@ -1401,7 +1401,7 @@ fn main(x:int) -> int =
   let wp = mem + 6400 in
   let _ = me_wal_path_init(wp) in
   let _ = sys_unlinkat(0 - 100, wp, 0) in
-  let wfd = gr1 == 0 ? sys_openat(0 - 100, wp, 131649, 420) : (0 - 1) in
+  let wfd = gr1 == 0 ? sys_openat(0 - 100, wp, 655937, 420) : (0 - 1) in
   let _ = buf_set_u64(mem, 1640, wfd) in
   let ep = (gr1 == 0 && wfd >= 0) ? sys_epoll_create1(0) : (0 - 1) in
   ep < 0 ? sys_exit(2 + (x & 0)) : (
@@ -1500,7 +1500,7 @@ fn main(x:int) -> int =
       // Three-node authenticated quorum TCP replication + failover + key rotation + partition catch-up
       let rep_ok = (clen > 16 && th_ckp_tail == th_before) ? me_repl_and_failover(mem, clen, th_before, th_post_fo, th_part_exp) : 0 in
       // Negative fail-closed corrupt on-disk CKP1 bad-magic reject
-      let cbfd = sys_openat(0 - 100, cp, 131649, 420) in
+      let cbfd = sys_openat(0 - 100, cp, 655937, 420) in
       let cbw = cbfd >= 0 ? (
         let _ = buf_set_byte(mem + 6464, 0, 66) in
         let _ = buf_set_byte(mem + 6464, 1, 65) in
@@ -1511,7 +1511,7 @@ fn main(x:int) -> int =
       ) : (0 - 1) in
       let bad_ckp_rc = cbw >= 0 ? me_ckp_load_disk(mem, cp, rdst) : 0 in
       // Negative fail-closed corrupt on-disk WAL1 tail bad-magic reject
-      let bfd = sys_openat(0 - 100, wp, 131649, 420) in
+      let bfd = sys_openat(0 - 100, wp, 655937, 420) in
       let bw = bfd >= 0 ? (
         let _ = buf_set_byte(mem + 6464, 0, 66) in
         let _ = buf_set_byte(mem + 6464, 1, 65) in
