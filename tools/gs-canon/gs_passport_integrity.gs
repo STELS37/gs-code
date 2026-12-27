@@ -420,6 +420,10 @@ effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, 
   let _np = st_set(b, 6092, next_pos) in
   acc + ((_v + _np) & 0);
 
+/// gs_passport_integrity: passport passes (n, m, d, desc_n, ctx_n) -> int =.
+fn passport_passes(n:int, m:int, d:int, desc_n:int, ctx_n:int) -> int =
+  (n > 0 && m == 0 && d == 0 && desc_n == n && ctx_n == n) ? 1 : 0;
+
 /// gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
@@ -452,7 +456,9 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let cm = st_get(b, 5960) in
   let m = st_get(b, 5964) in
   let d = st_get(b, 5968) in
-  let pass = (n > 0 && m == 0 && d == 0) ? 1 : 0 in
+  let desc_n = st_get(b, 5972) in
+  let ctx_n = st_get(b, 6024) in
+  let pass = passport_passes(n, m, d, desc_n, ctx_n) in
   let _h = pass == 1
     ? sys_write(1, "PASSPORT_INTEGRITY=PASS entries=", 32)
     : sys_write(1, "PASSPORT_INTEGRITY=FAIL entries=", 32) in
@@ -511,9 +517,10 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
   let t6 = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 && buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
   let _td = buf_pack8(b, 73800, 7598244868600898171, 8) + buf_pack8(b, 73808, 2466321603649696880, 8) + buf_pack8(b, 73816, 8389765627403575928, 8) + buf_pack8(b, 73824, 2484054302553045093, 8) + buf_pack8(b, 73832, 125, 1) in
   let t7 = (line_has_desc(b, 73800, 73833) == 1 && line_has_ctx(b, 73800, 73833) == 1 && line_has_desc(b, 73728, 73776) == 0 && line_has_ctx(b, 73728, 73776) == 0) ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td) & 0) in
-  ok == 7 ? (
-    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 7/7\n", 27) in
+  let t8 = (passport_passes(104, 0, 0, 104, 104) == 1 && passport_passes(104, 0, 0, 103, 104) == 0 && passport_passes(104, 0, 0, 104, 103) == 0 && passport_passes(104, 0, 1, 104, 104) == 0 && passport_passes(104, 1, 0, 104, 104) == 0 && passport_passes(0, 0, 0, 0, 0) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td) & 0) in
+  ok == 8 ? (
+    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 8/8\n", 27) in
     0 + (_w & 0)
   ) : (
     let _w = sys_write(1, "PASSPORT_SELFTEST=FAIL\n", 23) in
