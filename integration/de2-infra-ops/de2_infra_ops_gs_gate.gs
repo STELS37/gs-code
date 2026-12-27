@@ -597,6 +597,11 @@ fn run_policy_selftest() -> int =
   bslice_check_open_rc(0 - 40) != 2 ? 1 :
   bslice_check_open_rc(0 - 2) != 1 ? 1 :
   bslice_check_open_rc(3) != 0 ? 1 :
+  eval_omniroute_hc_simple(200, 0) != 0 ? 1 :
+  eval_omniroute_hc_simple(204, 1) != 0 ? 1 :
+  eval_omniroute_hc_simple(503, 0) != 1 ? 1 :
+  eval_omniroute_hc_simple(0, 124) != 2 ? 1 :
+  eval_omniroute_hc_simple(0 - 1, 0) != (0 - 1) ? 1 :
   0;
 
 /// Run policy or target check for dg run selftest.
@@ -613,6 +618,124 @@ effect(mmap, write) fn dg_emit_usage(mem:int) -> int =
   let l = dg_s_usage(ob) in
   let _w = dg_emit_b(2, ob, l) in
   2 + (_w & 0);
+
+
+
+// === P1 dispatch hook & omniroute-healthcheck.sh pure-GS policy ===
+/// Match --p1-dispatch.
+effect(mmap) fn dg_eq_p1_dispatch(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8316288332182072621 && dg_cb(p, 8) == 112 && dg_cb(p, 9) == 97 && dg_cb(p, 10) == 116 && dg_cb(p, 11) == 99 && dg_cb(p, 12) == 104 && dg_cb(p, 13) == 0 ? 1 : 0);
+/// Match omniroute-db-plan.
+effect(mmap) fn dg_eq_p1_db_plan(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8391736017860586863 && buf_u64(p, 8) == 7020109259390332261 && dg_cb(p, 16) == 110 && dg_cb(p, 17) == 0 ? 1 : 0);
+/// Match omniroute-hc-eval.
+effect(mmap) fn dg_eq_p1_hc_eval(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8391736017860586863 && buf_u64(p, 8) == 7022911914546572645 && dg_cb(p, 16) == 108 && dg_cb(p, 17) == 0 ? 1 : 0);
+/// Match --omniroute-hc-simple-eval.
+effect(mmap) fn dg_eq_hc_simple(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8299398987403064437 && buf_u64(p, 16) == 8531274982757526889 && dg_cb(p, 24) == 97 && dg_cb(p, 25) == 108 && dg_cb(p, 26) == 0 ? 1 : 0);
+/// Emit P1 db-plan.
+effect(mmap) fn dg_s_p1_db(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4706353184746975568) in
+  let _1 = buf_set_u64(p, 8, 8247064188397568852) in
+  let _2 = buf_set_u64(p, 16, 7795568645537492015) in
+  let _3 = buf_set_u64(p, 24, 7435270797274735209) in
+  let _4 = buf_set_u64(p, 32, 7959395869754077043) in
+  let _5 = buf_set_u64(p, 40, 7598528538205775214) in
+  let _6 = buf_set_u64(p, 48, 7016438222194829676) in
+  let _7 = buf_set_u64(p, 56, 7380385139549365365) in
+  let _8 = buf_set_u64(p, 64, 8244242009174125856) in
+  let _9 = buf_set_u64(p, 72, 3270286425562838383) in
+  let _10 = buf_set_u64(p, 77, 751645306183836260) in
+  85 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Emit P1 hc-eval.
+effect(mmap) fn dg_s_p1_hc(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4706353184746975568) in
+  let _1 = buf_set_u64(p, 8, 8247064188397568852) in
+  let _2 = buf_set_u64(p, 16, 7795568645537492015) in
+  let _3 = buf_set_u64(p, 24, 7435270797274735209) in
+  let _4 = buf_set_u64(p, 32, 7959395869754077043) in
+  let _5 = buf_set_u64(p, 40, 7598528538205775214) in
+  let _6 = buf_set_u64(p, 48, 7016438222194829676) in
+  let _7 = buf_set_u64(p, 56, 7380385139549365365) in
+  let _8 = buf_set_u64(p, 64, 8244242009174125856) in
+  let _9 = buf_set_u64(p, 72, 3270572298586060143) in
+  let _10 = buf_set_u64(p, 77, 751082398995538792) in
+  85 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Emit P1 err.
+effect(mmap) fn dg_s_p1_unk(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7959303351340976215) in
+  let _1 = buf_set_u64(p, 8, 3553375764817604203) in
+  let _2 = buf_set_u64(p, 16, 7885080995239916320) in
+  let _3 = buf_set_u64(p, 24, 4204471265800777313) in
+  let _4 = buf_set_u64(p, 32, 2336920844765195808) in
+  let _5 = buf_set_u64(p, 40, 7521983764486121828) in
+  let _6 = buf_set_u64(p, 48, 5046957848603489312) in
+  let _7 = buf_set_u64(p, 56, 8319100070888364105) in
+  let _8 = buf_set_u64(p, 64, 8462108022002249504) in
+  let _9 = buf_set_u64(p, 72, 7813795254098552180) in
+  let _10 = buf_set_u64(p, 80, 7885557148411784801) in
+  let _11 = buf_set_u64(p, 88, 3271148752084298094) in
+  let _12 = buf_set_u64(p, 96, 751082398995538792) in
+  104 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12) & 0);
+/// Emit ok.
+effect(mmap) fn dg_s_hcs_ok(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8015684336579011425) in
+  let _1 = buf_set_u64(p, 2, 750816072523802996) in
+  10 + ((_0 + _1) & 0);
+/// Emit restarted.
+effect(mmap) fn dg_s_hcs_rs(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 8231857118692795233) in
+  let _1 = buf_set_u64(p, 8, 7234316411050685285) in
+  let _2 = buf_set_u64(p, 9, 748834988859946099) in
+  17 + ((_0 + _1 + _2) & 0);
+/// Emit kill_reset_start.
+effect(mmap) fn dg_s_hcs_kr(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7727453960427299681) in
+  let _1 = buf_set_u64(p, 8, 7310298162054065257) in
+  let _2 = buf_set_u64(p, 16, 753352800568827764) in
+  24 + ((_0 + _1 + _2) & 0);
+/// Emit err.
+effect(mmap) fn dg_s_hcs_err(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7955925651620448343) in
+  let _1 = buf_set_u64(p, 8, 8241904408702247286) in
+  let _2 = buf_set_u64(p, 16, 753073580197901671) in
+  let _3 = buf_set_u64(p, 24, 8104338718545496151) in
+  let _4 = buf_set_u64(p, 32, 2319952373620171621) in
+  let _5 = buf_set_u64(p, 40, 7018690068163227502) in
+  let _6 = buf_set_u64(p, 48, 8389758743699941748) in
+  let _7 = buf_set_u64(p, 56, 5279919104095250277) in
+  let _8 = buf_set_u64(p, 64, 7957138356454832728) in
+  let _9 = buf_set_u64(p, 72, 7506767704757334633) in
+  let _10 = buf_set_u64(p, 80, 7308339910538374499) in
+  let _11 = buf_set_u64(p, 88, 7510913928410850605) in
+  let _12 = buf_set_u64(p, 96, 7309971254359913588) in
+  let _13 = buf_set_u64(p, 104, 7165894910839714931) in
+  let _14 = buf_set_u64(p, 106, 738136731814228577) in
+  114 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14) & 0);
+/// Parse unsigned decimal step stopping cleanly at NUL.
+effect(mmap) fn dg_pu64_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc : (let c = dg_cb(p, i) in c == 0 ? (0 - 2 - acc) : ((c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1)));
+/// Parse NUL-terminated decimal string into st[0]; return 1 if valid.
+effect(mmap) fn dg_parse_u64(p:int, st:int) -> int =
+  p == 0 ? 0 : (let c0 = dg_cb(p, 0) in (c0 < 48 || c0 > 57) ? 0 : (let v = iterate(dg_pu64_step, 20, 0, p) in v > (0 - 2) ? 0 : (let _s = buf_set_u64(st, 0, 0 - 2 - v) in 1 + (_s & 0))));
+/// Pure decision for omniroute-healthcheck.sh: 0=ok, 1=restarted, 2=kill_reset_start, -1=invalid.
+fn eval_omniroute_hc_simple(hc:int, rr:int) -> int =
+  (hc < 0 || rr < 0) ? (0 - 1) : ((hc >= 200 && hc <= 299) ? 0 : (rr == 0 ? 1 : 2));
+/// Dispatch --p1-dispatch <subcmd> to canonical pure-GS P1 commands.
+effect(mmap, write) fn dg_do_p1_dispatch(a2:int, ob:int) -> int =
+  dg_eq_p1_db_plan(a2) == 1 ? (let l = dg_s_p1_db(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
+  dg_eq_p1_hc_eval(a2) == 1 ? (let l = dg_s_p1_hc(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
+  let l = dg_s_p1_unk(ob) in let _w = dg_emit_b(2, ob, l) in 2 + (_w & 0)));
+/// Evaluate --omniroute-hc-simple-eval <http_code> <restart_rc>.
+effect(mmap, write) fn dg_do_hc_simple(argc:int, ob:int, st:int) -> int =
+  argc != 4 ? (let l = dg_s_hcs_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let hc = buf_u64(st, 0) in
+  let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let rr = buf_u64(st, 0) in
+  let rc = (k0 == 1 && k1 == 1) ? eval_omniroute_hc_simple(hc, rr) : (0 - 1) in
+  rc < 0 ? (let l = dg_s_hcs_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
+  let l = rc == 0 ? dg_s_hcs_ok(ob) : (rc == 1 ? dg_s_hcs_rs(ob) : dg_s_hcs_kr(ob)) in
+  let _w = dg_emit_b(1, ob, l) in rc + (_w & 0)));
 
 /// Helper function dg_main handling dg main.
 effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
@@ -645,6 +768,8 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
          let le = rc == 0 ? dg_s_eok(ob) : (rc == 2 ? dg_s_esym(ob) : dg_s_einv(ob)) in
          let _w = dg_emit_b(fd, ob, le) in
          rc + (_w & 0)) :
+      (dg_eq_p1_dispatch(a1) == 1 && argc == 3) ? dg_do_p1_dispatch(cli_argv_ptr(2), ob) :
+      (dg_eq_hc_simple(a1) == 1) ? dg_do_hc_simple(argc, ob, mem + 1792) :
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
