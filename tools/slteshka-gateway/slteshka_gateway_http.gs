@@ -508,13 +508,13 @@ let tail_w = rlen - hdr_split in
 let req_tot = hdr_split + 14 + r_w + 34 + rw_w + tail_w in
 let _w0 = req_tot <= 16384 ? (
   let _c0 = gh_copy(up_resp, req, hdr_split, cfg) in
-  let _c1 = gh_sb(up_resp, hdr_split + 0, 88) + gh_sb(up_resp, hdr_split + 1, 45) + gh_sb(up_resp, hdr_split + 2, 82) + gh_sb(up_resp, hdr_split + 3, 101) + gh_sb(up_resp, hdr_split + 4, 113) + gh_sb(up_resp, hdr_split + 5, 117) + gh_sb(up_resp, hdr_split + 6, 101) + gh_sb(up_resp, hdr_split + 7, 115) + gh_sb(up_resp, hdr_split + 8, 116) + gh_sb(up_resp, hdr_split + 9, 45) + gh_sb(up_resp, hdr_split + 10, 73) + gh_sb(up_resp, hdr_split + 11, 100) + gh_sb(up_resp, hdr_split + 12, 58) + gh_sb(up_resp, hdr_split + 13, 32) in
+  let _c1 = (buf_set_u64(up_resp, hdr_split + 0, 8315181416901127512) & 0) + gh_sb(up_resp, hdr_split + 8, 116) + gh_sb(up_resp, hdr_split + 9, 45) + gh_sb(up_resp, hdr_split + 10, 73) + gh_sb(up_resp, hdr_split + 11, 100) + gh_sb(up_resp, hdr_split + 12, 58) + gh_sb(up_resp, hdr_split + 13, 32) in
   let o2 = hdr_split + 14 in
-  let _c2 = rid_ok == 1 ? gh_copy(up_resp + o2, rid_buf, rid_len, cfg) : (gh_sb(up_resp, o2 + 0, 103) + gh_sb(up_resp, o2 + 1, 119) + gh_sb(up_resp, o2 + 2, 45) + gh_sb(up_resp, o2 + 3, 49) + gh_sb(up_resp, o2 + 4, 51) + gh_sb(up_resp, o2 + 5, 50) + gh_sb(up_resp, o2 + 6, 52) + gh_sb(up_resp, o2 + 7, 54) + gh_sb(up_resp, o2 + 8, 49) + gh_sb(up_resp, o2 + 9, 45) + gh_sb(up_resp, o2 + 10, 103) + gh_sb(up_resp, o2 + 11, 101) + gh_sb(up_resp, o2 + 12, 110)) in
+  let _c2 = rid_ok == 1 ? gh_copy(up_resp + o2, rid_buf, rid_len, cfg) : ((buf_set_u64(up_resp, o2 + 0, 3905801972286846823) & 0) + gh_sb(up_resp, o2 + 8, 49) + gh_sb(up_resp, o2 + 9, 45) + gh_sb(up_resp, o2 + 10, 103) + gh_sb(up_resp, o2 + 11, 101) + gh_sb(up_resp, o2 + 12, 110)) in
   let o3 = o2 + r_w in
-  let _c3 = gh_sb(up_resp, o3 + 0, 13) + gh_sb(up_resp, o3 + 1, 10) + gh_sb(up_resp, o3 + 2, 88) + gh_sb(up_resp, o3 + 3, 45) + gh_sb(up_resp, o3 + 4, 71) + gh_sb(up_resp, o3 + 5, 97) + gh_sb(up_resp, o3 + 6, 116) + gh_sb(up_resp, o3 + 7, 101) + gh_sb(up_resp, o3 + 8, 119) + gh_sb(up_resp, o3 + 9, 97) + gh_sb(up_resp, o3 + 10, 121) + gh_sb(up_resp, o3 + 11, 45) + gh_sb(up_resp, o3 + 12, 69) + gh_sb(up_resp, o3 + 13, 110) + gh_sb(up_resp, o3 + 14, 103) + gh_sb(up_resp, o3 + 15, 105) + gh_sb(up_resp, o3 + 16, 110) + gh_sb(up_resp, o3 + 17, 101) + gh_sb(up_resp, o3 + 18, 58) + gh_sb(up_resp, o3 + 19, 32) + gh_sb(up_resp, o3 + 20, 103) + gh_sb(up_resp, o3 + 21, 115) + gh_sb(up_resp, o3 + 22, 45) + gh_sb(up_resp, o3 + 23, 122) + gh_sb(up_resp, o3 + 24, 101) + gh_sb(up_resp, o3 + 25, 114) + gh_sb(up_resp, o3 + 26, 111) + gh_sb(up_resp, o3 + 27, 45) + gh_sb(up_resp, o3 + 28, 108) + gh_sb(up_resp, o3 + 29, 105) + gh_sb(up_resp, o3 + 30, 98) + gh_sb(up_resp, o3 + 31, 99) + gh_sb(up_resp, o3 + 32, 13) + gh_sb(up_resp, o3 + 33, 10) in
+  let _c3 = (buf_set_u64(up_resp, o3 + 0, 7310575053460474381) & 0) + (buf_set_u64(up_resp, o3 + 8, 7595160539978359159) & 0) + (buf_set_u64(up_resp, o3 + 16, 8803819733338711406) & 0) + (buf_set_u64(up_resp, o3 + 24, 7161402270812172901) & 0) + gh_sb(up_resp, o3 + 32, 13) + gh_sb(up_resp, o3 + 33, 10) in
   let o4 = o3 + 34 in
-  let _c4 = is_rw == 1 ? (gh_sb(up_resp, o4 + 0, 88) + gh_sb(up_resp, o4 + 1, 45) + gh_sb(up_resp, o4 + 2, 71) + gh_sb(up_resp, o4 + 3, 97) + gh_sb(up_resp, o4 + 4, 116) + gh_sb(up_resp, o4 + 5, 101) + gh_sb(up_resp, o4 + 6, 119) + gh_sb(up_resp, o4 + 7, 97) + gh_sb(up_resp, o4 + 8, 121) + gh_sb(up_resp, o4 + 9, 45) + gh_sb(up_resp, o4 + 10, 82) + gh_sb(up_resp, o4 + 11, 101) + gh_sb(up_resp, o4 + 12, 119) + gh_sb(up_resp, o4 + 13, 114) + gh_sb(up_resp, o4 + 14, 105) + gh_sb(up_resp, o4 + 15, 116) + gh_sb(up_resp, o4 + 16, 101) + gh_sb(up_resp, o4 + 17, 58) + gh_sb(up_resp, o4 + 18, 32) + gh_sb(up_resp, o4 + 19, 47) + gh_sb(up_resp, o4 + 20, 97) + gh_sb(up_resp, o4 + 21, 112) + gh_sb(up_resp, o4 + 22, 105) + gh_sb(up_resp, o4 + 23, 47) + gh_sb(up_resp, o4 + 24, 13) + gh_sb(up_resp, o4 + 25, 10)) : 0 in
+  let _c4 = is_rw == 1 ? ((buf_set_u64(up_resp, o4 + 0, 7023193694430244184) & 0) + (buf_set_u64(up_resp, o4 + 8, 8388361638080818553) & 0) + (buf_set_u64(up_resp, o4 + 16, 3416385355042011749) & 0) + gh_sb(up_resp, o4 + 24, 13) + gh_sb(up_resp, o4 + 25, 10)) : 0 in
   let o5 = o4 + rw_w in
   let _c5 = tail_w > 0 ? gh_copy(up_resp + o5, req + hdr_split, tail_w, cfg) : 0 in
   gh_write_all(ufd, up_resp + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5) & 0), req_tot, wctx)
@@ -661,53 +661,53 @@ let _mu = buf_set_u64(mem + 41216, 40, 18096) + buf_set_u64(mem + 41216, 48, 181
 let t7 = (gh_route_upstream_port(1, mem + 41216) == 18096 && gh_route_upstream_port(15, mem + 41216) == 18106 && gh_route_upstream_port(20, mem + 41216) == 18107 && gh_route_upstream_port(25, mem + 41216) == 18108) ? 1 : 0 in
 let _mz = buf_set_u64(mem + 41216, 128, 0) in
 let t8 = gh_route_upstream_port(25, mem + 41216) == 18096 ? 1 : 0 in
-let _pq0 = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) in
-let _pq8 = gh_sb(src, 8, 97) + gh_sb(src, 9, 105) + gh_sb(src, 10, 45) + gh_sb(src, 11, 109) + gh_sb(src, 12, 97) + gh_sb(src, 13, 110) + gh_sb(src, 14, 97) + gh_sb(src, 15, 103) in
-let _pq16 = gh_sb(src, 16, 101) + gh_sb(src, 17, 114) + gh_sb(src, 18, 115) + gh_sb(src, 19, 63) + gh_sb(src, 20, 112) + gh_sb(src, 21, 97) + gh_sb(src, 22, 103) + gh_sb(src, 23, 101) in
+let _pq0 = (buf_set_u64(src, 0, 3400629139645948207) & 0) in
+let _pq8 = (buf_set_u64(src, 8, 7449356623370086753) & 0) in
+let _pq16 = (buf_set_u64(src, 16, 7306916055160681061) & 0) in
 let _pq24 = gh_sb(src, 24, 61) + gh_sb(src, 25, 49) in
 let _pqa = _pq0 + _pq8 + _pq16 + _pq24 in
 let t9 = (gh_path_nqs(src + (_pqa & 0), 26, cfg) == 19 && gh_match_route(src, 19) == 1) ? 1 : 0 in
-let _ph0 = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 99) + gh_sb(src, 3, 116) + gh_sb(src, 4, 117) + gh_sb(src, 5, 97) + gh_sb(src, 6, 116) + gh_sb(src, 7, 111) in
-let _ph8 = gh_sb(src, 8, 114) + gh_sb(src, 9, 47) + gh_sb(src, 10, 104) + gh_sb(src, 11, 101) + gh_sb(src, 12, 97) + gh_sb(src, 13, 108) + gh_sb(src, 14, 116) + gh_sb(src, 15, 104) in
+let _ph0 = (buf_set_u64(src, 0, 8031151192600174895) & 0) in
+let _ph8 = (buf_set_u64(src, 8, 7526760042811895666) & 0) in
 let _pha = _ph0 + _ph8 in
 let t10 = (gh_match_route(src + (_pha & 0), 16) == 99 && gh_match_route(src, 12) == 0) ? 1 : 0 in
-let _pta = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 116) + gh_sb(src, 6, 114) + gh_sb(src, 7, 97) + gh_sb(src, 8, 110) + gh_sb(src, 9, 115) + gh_sb(src, 10, 112) + gh_sb(src, 11, 111) + gh_sb(src, 12, 114) + gh_sb(src, 13, 116) + gh_sb(src, 14, 45) + gh_sb(src, 15, 97) + gh_sb(src, 16, 99) + gh_sb(src, 17, 99) + gh_sb(src, 18, 111) + gh_sb(src, 19, 117) + gh_sb(src, 20, 110) + gh_sb(src, 21, 116) + gh_sb(src, 22, 105) + gh_sb(src, 23, 110) + gh_sb(src, 24, 103) + gh_sb(src, 25, 47) + gh_sb(src, 26, 112) + gh_sb(src, 27, 97) + gh_sb(src, 28, 103) + gh_sb(src, 29, 101) in
+let _pta = (buf_set_u64(src, 0, 7021802516005282095) & 0) + (buf_set_u64(src, 8, 7002381030475723630) & 0) + (buf_set_u64(src, 16, 7956018234492150627) & 0) + gh_sb(src, 24, 103) + gh_sb(src, 25, 47) + gh_sb(src, 26, 112) + gh_sb(src, 27, 97) + gh_sb(src, 28, 103) + gh_sb(src, 29, 101) in
 let t11 = gh_match_route(src + (_pta & 0), 30) == 30 ? 1 : 0 in
-let _plg = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 108) + gh_sb(src, 6, 111) + gh_sb(src, 7, 103) + gh_sb(src, 8, 105) + gh_sb(src, 9, 115) + gh_sb(src, 10, 116) + gh_sb(src, 11, 105) + gh_sb(src, 12, 99) + gh_sb(src, 13, 115) + gh_sb(src, 14, 47) + gh_sb(src, 15, 104) + gh_sb(src, 16, 101) + gh_sb(src, 17, 97) + gh_sb(src, 18, 108) + gh_sb(src, 19, 116) + gh_sb(src, 20, 104) in
+let _plg = (buf_set_u64(src, 0, 7453294859209695535) & 0) + (buf_set_u64(src, 8, 7507345974658102121) & 0) + gh_sb(src, 16, 101) + gh_sb(src, 17, 97) + gh_sb(src, 18, 108) + gh_sb(src, 19, 116) + gh_sb(src, 20, 104) in
 let t12_m = gh_match_route(src + (_plg & 0), 21) == 35 ? 1 : 0 in
 let _mt = buf_set_u64(mem + 41216, 136, 18889) + buf_set_u64(mem + 41216, 144, 18890) in
 let t12_p = (gh_route_upstream_port(30, mem + 41216) == 18889 && gh_route_upstream_port(35, mem + 41216) == 18890) ? 1 : 0 in
 let t12 = (t12_m == 1 && t12_p == 1) ? 1 : 0 in
-let _po = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 111) + gh_sb(src, 6, 110) + gh_sb(src, 7, 101) + gh_sb(src, 8, 99) + gh_sb(src, 9, 47) + gh_sb(src, 10, 115) + gh_sb(src, 11, 116) + gh_sb(src, 12, 97) + gh_sb(src, 13, 116) + gh_sb(src, 14, 117) + gh_sb(src, 15, 115) in
+let _po = (buf_set_u64(src, 0, 7308901494692012335) & 0) + (buf_set_u64(src, 8, 8319683848551214947) & 0) in
 let t13_m1 = gh_match_route(src + (_po & 0), 16) == 40 ? 1 : 0 in
-let _pov = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 111) + gh_sb(src, 9, 110) + gh_sb(src, 10, 101) + gh_sb(src, 11, 99) + gh_sb(src, 12, 47) + gh_sb(src, 13, 115) + gh_sb(src, 14, 116) + gh_sb(src, 15, 97) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let _pov = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366345694831) & 0) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
 let t13_m2 = gh_match_route(src + (_pov & 0), 19) == 40 ? 1 : 0 in
 let _mo1 = buf_set_u64(mem + 41216, 152, 18891) in
 let t13_p1 = gh_route_upstream_port(40, mem + 41216 + (_mo1 & 0)) == 18891 ? 1 : 0 in
 let _mo0 = buf_set_u64(mem + 41216, 152, 0) in
 let t13_p2 = gh_route_upstream_port(40, mem + 41216 + (_mo0 & 0)) == 18096 ? 1 : 0 in
 let t13 = (t13_m1 == 1 && t13_m2 == 1 && t13_p1 == 1 && t13_p2 == 1) ? 1 : 0 in
-let _pm = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 109) + gh_sb(src, 6, 97) + gh_sb(src, 7, 105) + gh_sb(src, 8, 108) + gh_sb(src, 9, 47) + gh_sb(src, 10, 115) + gh_sb(src, 11, 116) + gh_sb(src, 12, 97) + gh_sb(src, 13, 116) + gh_sb(src, 14, 117) + gh_sb(src, 15, 115) in
+let _pm = (buf_set_u64(src, 0, 7593470497123229999) & 0) + (buf_set_u64(src, 8, 8319683848551214956) & 0) in
 let t14_m1 = gh_match_route(src + (_pm & 0), 16) == 45 ? 1 : 0 in
-let _pmv = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 109) + gh_sb(src, 9, 97) + gh_sb(src, 10, 105) + gh_sb(src, 11, 108) + gh_sb(src, 12, 47) + gh_sb(src, 13, 115) + gh_sb(src, 14, 116) + gh_sb(src, 15, 97) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let _pmv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366496948589) & 0) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
 let t14_m2 = gh_match_route(src + (_pmv & 0), 19) == 45 ? 1 : 0 in
 let _mm1 = buf_set_u64(mem + 41216, 160, 18895) in
 let t14_p1 = gh_route_upstream_port(45, mem + 41216 + (_mm1 & 0)) == 18895 ? 1 : 0 in
 let _mm0 = buf_set_u64(mem + 41216, 160, 0) in
 let t14_p2 = gh_route_upstream_port(45, mem + 41216 + (_mm0 & 0)) == 18096 ? 1 : 0 in
 let t14 = (t14_m1 == 1 && t14_m2 == 1 && t14_p1 == 1 && t14_p2 == 1) ? 1 : 0 in
-let _pcr = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 99) + gh_sb(src, 6, 108) + gh_sb(src, 7, 105) + gh_sb(src, 8, 101) + gh_sb(src, 9, 110) + gh_sb(src, 10, 116) + gh_sb(src, 11, 45) + gh_sb(src, 12, 114) + gh_sb(src, 13, 101) + gh_sb(src, 14, 113) + gh_sb(src, 15, 117) + gh_sb(src, 16, 101) + gh_sb(src, 17, 115) + gh_sb(src, 18, 116) + gh_sb(src, 19, 115) + gh_sb(src, 20, 47) + gh_sb(src, 21, 105) + gh_sb(src, 22, 116) + gh_sb(src, 23, 101) + gh_sb(src, 24, 109) + gh_sb(src, 25, 115) in
+let _pcr = (buf_set_u64(src, 0, 7596555726750769455) & 0) + (buf_set_u64(src, 8, 8462656715869154917) & 0) + (buf_set_u64(src, 16, 7310583747650548581) & 0) + gh_sb(src, 24, 109) + gh_sb(src, 25, 115) in
 let t15_m1 = gh_match_route(src + (_pcr & 0), 26) == 50 ? 1 : 0 in
-let _pcrv = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 99) + gh_sb(src, 9, 108) + gh_sb(src, 10, 105) + gh_sb(src, 11, 101) + gh_sb(src, 12, 110) + gh_sb(src, 13, 116) + gh_sb(src, 14, 45) + gh_sb(src, 15, 114) + gh_sb(src, 16, 101) + gh_sb(src, 17, 113) + gh_sb(src, 18, 117) + gh_sb(src, 19, 101) + gh_sb(src, 20, 115) + gh_sb(src, 21, 116) + gh_sb(src, 22, 115) + gh_sb(src, 23, 47) + gh_sb(src, 24, 105) + gh_sb(src, 25, 116) + gh_sb(src, 26, 101) + gh_sb(src, 27, 109) + gh_sb(src, 28, 115) in
+let _pcrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8227360111772396643) & 0) + (buf_set_u64(src, 16, 3419204581076595045) & 0) + gh_sb(src, 24, 105) + gh_sb(src, 25, 116) + gh_sb(src, 26, 101) + gh_sb(src, 27, 109) + gh_sb(src, 28, 115) in
 let t15_m2 = gh_match_route(src + (_pcrv & 0), 29) == 50 ? 1 : 0 in
 let _mcr1 = buf_set_u64(mem + 41216, 168, 18892) in
 let t15_p1 = gh_route_upstream_port(50, mem + 41216 + (_mcr1 & 0)) == 18892 ? 1 : 0 in
 let _mcr0 = buf_set_u64(mem + 41216, 168, 0) in
 let t15_p2 = gh_route_upstream_port(50, mem + 41216 + (_mcr0 & 0)) == 18096 ? 1 : 0 in
 let t15 = (t15_m1 == 1 && t15_m2 == 1 && t15_p1 == 1 && t15_p2 == 1) ? 1 : 0 in
-let _pia = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 105) + gh_sb(src, 6, 110) + gh_sb(src, 7, 116) + gh_sb(src, 8, 101) + gh_sb(src, 9, 103) + gh_sb(src, 10, 114) + gh_sb(src, 11, 97) + gh_sb(src, 12, 116) + gh_sb(src, 13, 105) + gh_sb(src, 14, 111) + gh_sb(src, 15, 110) + gh_sb(src, 16, 115) + gh_sb(src, 17, 47) + gh_sb(src, 18, 115) + gh_sb(src, 19, 116) + gh_sb(src, 20, 97) + gh_sb(src, 21, 116) + gh_sb(src, 22, 117) + gh_sb(src, 23, 115) in
+let _pia = (buf_set_u64(src, 0, 8389758808191164719) & 0) + (buf_set_u64(src, 8, 7957695015158966117) & 0) + (buf_set_u64(src, 16, 8319683848551214963) & 0) in
 let t16_m1 = gh_match_route(src + (_pia & 0), 24) == 55 ? 1 : 0 in
-let _piav = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 105) + gh_sb(src, 9, 110) + gh_sb(src, 10, 116) + gh_sb(src, 11, 101) + gh_sb(src, 12, 103) + gh_sb(src, 13, 114) + gh_sb(src, 14, 97) + gh_sb(src, 15, 116) + gh_sb(src, 16, 105) + gh_sb(src, 17, 111) + gh_sb(src, 18, 110) + gh_sb(src, 19, 115) + gh_sb(src, 20, 47) + gh_sb(src, 21, 115) + gh_sb(src, 22, 116) + gh_sb(src, 23, 97) + gh_sb(src, 24, 116) + gh_sb(src, 25, 117) + gh_sb(src, 26, 115) in
+let _piav = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8386109769549901417) & 0) + (buf_set_u64(src, 16, 7022364366614720361) & 0) + gh_sb(src, 24, 116) + gh_sb(src, 25, 117) + gh_sb(src, 26, 115) in
 let t16_m2 = gh_match_route(src + (_piav & 0), 27) == 55 ? 1 : 0 in
 let _mia1 = buf_set_u64(mem + 41216, 176, 18896) in
 let t16_p1 = gh_route_upstream_port(55, mem + 41216 + (_mia1 & 0)) == 18896 ? 1 : 0 in
