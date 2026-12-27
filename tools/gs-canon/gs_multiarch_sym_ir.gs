@@ -413,9 +413,12 @@ effect(mmap) fn si_emit_wasm(ctx:int, ir:int, b:int, arg0:int) -> int =
   m4 + ((tm0 + tm1 + tc0b + tc1b) & 0);
 
 // === File Write & Output Formatting Helpers ===
+/// gs_multiarch_sym_ir: O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW flags: x86_64=131649 (0x20241), AArch64=33345 (0x8241).
+fn si_open_wr_flags(arch:int) -> int = (arch == 0) ? 131649 : 33345;
+
 /// gs_multiarch_sym_ir: si write file [effect(mmap,openat,write,fsync,close)] (path, buf, n) -> int =.
 effect(mmap,openat,write,fsync,close) fn si_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 493) in
+  let fd = sys_openat(0 - 100, path, si_open_wr_flags(0), 493) in
   (fd < 0) ? (0 - 1) :
   (let wr = sys_write(fd, buf, n) in
    let fs = sys_fsync(fd) in let cl = sys_close(fd) in

@@ -4951,9 +4951,12 @@ effect(mmap) fn gc_path(p:int, arch:int, m:int, is_l5:int) -> int =
   let _p = (arch < 2) ? gc_sb(p, 18, 48 + (m & 15)) : 0 in
   p + ((_w + _p) & 0);
 
+/// gs_multiarch_pq_common: O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW flags: x86_64=131649 (0x20241), AArch64=33345 (0x8241).
+fn gc_open_wr_flags(arch:int) -> int = (arch == 0) ? 131649 : 33345;
+
 /// gs_multiarch_pq_common: gc pq write file [effect(openat,write,fsync,close)] (path, buf, len) -> int =.
 effect(openat,write,fsync,close) fn gc_pq_write_file(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 493) in
+  let fd = sys_openat(0 - 100, path, gc_open_wr_flags(0), 493) in
   (fd < 0) ? (0 - 1) :
   let wn = sys_write(fd, buf, len) in
   let _fs = sys_fsync(fd) in

@@ -38,7 +38,10 @@ fn a64_strb_imm(rt:int, rn:int, imm:int) -> int = 956301312 | ((imm & 4095) << 1
 /// [gs_a64_enc_common] a64 sub64 imm (rd, rn, imm) -> int.
 fn a64_sub64_imm(rd:int, rn:int, imm:int) -> int = 3506438144 | ((imm & 4095) << 10) | (rn << 5) | rd;
 
+/// [gs_a64_enc_common] O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW flags: x86_64=131649 (0x20241), AArch64=33345 (0x8241).
+fn a64_open_wr_flags(arch:int) -> int = (arch == 0) ? 131649 : 33345;
+
 /// [gs_a64_enc_common] a64 write file (path, buf, n) -> int [effect: openat, write, fsync, close].
 effect(openat,write,fsync,close) fn a64_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path,131649, 493) in
+  let fd = sys_openat(0 - 100, path, a64_open_wr_flags(0), 493) in
   (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
