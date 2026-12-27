@@ -147,9 +147,11 @@ effect(mmap, write) fn lsp_send_init(hdr:int, sc:int) -> int =
   ((_hd + _b0) & 0) + 1;
 
 /// Sends a JSON-RPC response with a null result payload.
-effect(mmap, write) fn lsp_send_null(hdr:int, sc:int) -> int =
-  let _h0 = sys_write(1, "Content-Length: 38\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":null}", 60) in
-  ((_h0 + buf_u64(hdr, 0) + buf_u64(sc, 0)) & 0) + 1;
+effect(mmap, write) fn lsp_send_null(mem:int, req_id:int) -> int =
+  let id_len = lsp_dec_len(req_id, mem + 384) in
+  let _h = lsp_send_rpc_hdr(mem, req_id, 37 + id_len) in
+  let _b = sys_write(1, ",\"result\":null}", 15) in
+  ((_h + _b) & 0) + 1;
 
 /// Emit byte-exact LSP publishDiagnostics frame using descriptor at mem+1216..1279.
 effect(mmap, write) fn lsp_emit_diag_frame(mem:int) -> int =
@@ -2176,7 +2178,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_atlas_scan(mem:int, cfg
     ipc_r > 0 ? ipc_r : (ipc_r == -1 ? 0 : (
       let fd = lsp_atlas_open(mem, (lmode == 3 || lmode == 4 || lmode == 6) ? 1 : 0) in
       fd < 0 ? 0 : (
-        let _c = lsp_p4(cfg, 48, q, qlen, 0, mem) + lsp_p4(cfg, 80, fd, lmode, 0, 0) in let _s = iterate(lsp_atlas_read_step, 64, 0, cfg) in
+        let _c = lsp_p4(cfg, 48, q, qlen, 0, mem) + lsp_p4(cfg, 80, fd, lmode, 0, 0) in let _s = iterate(lsp_atlas_read_step, 256, 0, cfg) in
         let _cl = sys_close(fd) in
         (lmode == 0 ? (buf_u64(cfg, 64) > 0 ? 1 : 0) : buf_u64(cfg, 96)) + ((_c + _s + _cl) & 0)
       )
@@ -2403,7 +2405,7 @@ effect(mmap, openat, read, close, write, net_tcp, exit_group) fn lsp_stdio_step(
       let u5fr = hfr == 1 ? lsp_handle_folding_range(fb, n, mem) : 0 in
       let u5sr = hsr == 1 ? lsp_handle_selection_range(fb, n, mem) : 0 in
       let u5fm = hfm == 1 ? lsp_handle_formatting(fb, n, mem) : 0 in
-      let u6 = hs == 1 ? lsp_send_null(hdr, sc) : 0 in
+      let u6 = hs == 1 ? lsp_send_null(mem, lsp_req_id(fb, n, cfg, mem)) : 0 in
       (hs == 1 ? 1 : 0) + ((u1+u2+u3+u4+u5+u5b+u5c+u5d+u5p+u5e+u5f+u5s+u5i+u5pc+u5oc+u5sh+u5dh+u5fr+u5sr+u5fm+u6+_pl+_sc+i) & 0)
     )
   );
