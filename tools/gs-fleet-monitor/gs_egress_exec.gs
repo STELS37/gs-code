@@ -3267,6 +3267,240 @@ effect(fs_rw, mmap, exit_group) fn inv_run_cli(argc: int) -> int =
   );
 
 
+// === --post-delete-restore-preflight (read-only zero-libc preflight for server-storage-gc-post-delete-restore.service) ===
+/// Checks whether argv[idx] equals '--post-delete-restore-preflight'.
+effect(mmap) fn pdr_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 115 && (buf_byte(p, 5) & 255) == 116 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 100 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 108 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 116 && (buf_byte(p, 12) & 255) == 101 && (buf_byte(p, 13) & 255) == 45 && (buf_byte(p, 14) & 255) == 114 && (buf_byte(p, 15) & 255) == 101 && (buf_byte(p, 16) & 255) == 115 && (buf_byte(p, 17) & 255) == 116 && (buf_byte(p, 18) & 255) == 111 && (buf_byte(p, 19) & 255) == 114 && (buf_byte(p, 20) & 255) == 101 && (buf_byte(p, 21) & 255) == 45 && (buf_byte(p, 22) & 255) == 112 && (buf_byte(p, 23) & 255) == 114 && (buf_byte(p, 24) & 255) == 101 && (buf_byte(p, 25) & 255) == 102 && (buf_byte(p, 26) & 255) == 108 && (buf_byte(p, 27) & 255) == 105 && (buf_byte(p, 28) & 255) == 103 && (buf_byte(p, 29) & 255) == 104 && (buf_byte(p, 30) & 255) == 116 && (buf_byte(p, 31) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--gate'.
+effect(mmap) fn pdr_is_gate_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 103 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 116 && (buf_byte(p, 5) & 255) == 101 && (buf_byte(p, 6) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--audit-log'.
+effect(mmap) fn pdr_is_audit_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 97 && (buf_byte(p, 3) & 255) == 117 && (buf_byte(p, 4) & 255) == 100 && (buf_byte(p, 5) & 255) == 105 && (buf_byte(p, 6) & 255) == 116 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 108 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 103 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--capsules-dir'.
+effect(mmap) fn pdr_is_caps_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 99 && (buf_byte(p, 3) & 255) == 97 && (buf_byte(p, 4) & 255) == 112 && (buf_byte(p, 5) & 255) == 115 && (buf_byte(p, 6) & 255) == 117 && (buf_byte(p, 7) & 255) == 108 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 && (buf_byte(p, 10) & 255) == 45 && (buf_byte(p, 11) & 255) == 100 && (buf_byte(p, 12) & 255) == 105 && (buf_byte(p, 13) & 255) == 114 && (buf_byte(p, 14) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--proof-dir'.
+effect(mmap) fn pdr_is_proof_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 112 && (buf_byte(p, 3) & 255) == 114 && (buf_byte(p, 4) & 255) == 111 && (buf_byte(p, 5) & 255) == 111 && (buf_byte(p, 6) & 255) == 102 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
+
+/// Writes default post-delete-restore-audit.py path into dst.
+effect(mmap) fn pdr_def_script(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
+  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
+  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 112) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 45) in
+  let z8 = mcr_sb(dst, 32, 100) + mcr_sb(dst, 33, 101) + mcr_sb(dst, 34, 108) + mcr_sb(dst, 35, 101) in
+  let z9 = mcr_sb(dst, 36, 116) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 45) + mcr_sb(dst, 39, 114) in
+  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 111) in
+  let z11 = mcr_sb(dst, 44, 114) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 97) in
+  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 100) + mcr_sb(dst, 50, 105) + mcr_sb(dst, 51, 116) in
+  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 112) + mcr_sb(dst, 54, 121) in
+  let zend = mcr_sb(dst, 55, 0) in
+  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Writes default post-delete-restore-verified.json gate path into dst.
+effect(mmap) fn pdr_def_gate(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 47) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 115) in
+  let z9 = mcr_sb(dst, 36, 116) + mcr_sb(dst, 37, 45) + mcr_sb(dst, 38, 100) + mcr_sb(dst, 39, 101) in
+  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 101) in
+  let z11 = mcr_sb(dst, 44, 45) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 115) in
+  let z12 = mcr_sb(dst, 48, 116) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 114) + mcr_sb(dst, 51, 101) in
+  let z13 = mcr_sb(dst, 52, 45) + mcr_sb(dst, 53, 118) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 114) in
+  let z14 = mcr_sb(dst, 56, 105) + mcr_sb(dst, 57, 102) + mcr_sb(dst, 58, 105) + mcr_sb(dst, 59, 101) in
+  let z15 = mcr_sb(dst, 60, 100) + mcr_sb(dst, 61, 46) + mcr_sb(dst, 62, 106) + mcr_sb(dst, 63, 115) in
+  let z16 = mcr_sb(dst, 64, 111) + mcr_sb(dst, 65, 110) in
+  let zend = mcr_sb(dst, 66, 0) in
+  66 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + zend) & 0);
+
+/// Writes default audit.jsonl path into dst.
+effect(mmap) fn pdr_def_audit(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 103) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 111) + mcr_sb(dst, 10, 112) + mcr_sb(dst, 11, 115) in
+  let z3 = mcr_sb(dst, 12, 47) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 118) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 115) + mcr_sb(dst, 21, 116) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 114) in
+  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 101) + mcr_sb(dst, 27, 45) in
+  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 47) + mcr_sb(dst, 31, 97) in
+  let z8 = mcr_sb(dst, 32, 117) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 105) + mcr_sb(dst, 35, 116) in
+  let z9 = mcr_sb(dst, 36, 46) + mcr_sb(dst, 37, 106) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 111) in
+  let z10 = mcr_sb(dst, 40, 110) + mcr_sb(dst, 41, 108) in
+  let zend = mcr_sb(dst, 42, 0) in
+  42 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+
+/// Writes default post-delete-restore lock path into dst.
+effect(mmap) fn pdr_def_lock(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
+  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
+  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
+  let z7 = mcr_sb(dst, 28, 112) + mcr_sb(dst, 29, 111) + mcr_sb(dst, 30, 115) + mcr_sb(dst, 31, 116) in
+  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 101) + mcr_sb(dst, 35, 108) in
+  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 116) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 45) in
+  let z10 = mcr_sb(dst, 40, 114) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 115) + mcr_sb(dst, 43, 116) in
+  let z11 = mcr_sb(dst, 44, 111) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 46) in
+  let z12 = mcr_sb(dst, 48, 108) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 107) in
+  let zend = mcr_sb(dst, 52, 0) in
+  52 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+
+/// Writes default recovery capsules dir path into dst.
+effect(mmap) fn pdr_def_caps(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 114) in
+  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 118) in
+  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
+  let z9 = mcr_sb(dst, 36, 99) + mcr_sb(dst, 37, 97) + mcr_sb(dst, 38, 112) + mcr_sb(dst, 39, 115) in
+  let z10 = mcr_sb(dst, 40, 117) + mcr_sb(dst, 41, 108) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 115) in
+  let zend = mcr_sb(dst, 44, 0) in
+  44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+
+/// Writes default post-delete-restore proof dir path into dst.
+effect(mmap) fn pdr_def_proof(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 114) in
+  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 118) in
+  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
+  let z9 = mcr_sb(dst, 36, 112) + mcr_sb(dst, 37, 111) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
+  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 100) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 108) in
+  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 45) in
+  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 101) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 116) in
+  let z13 = mcr_sb(dst, 52, 111) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 101) in
+  let zend = mcr_sb(dst, 55, 0) in
+  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Pure decision helper for --post-delete-restore-preflight (returns 1 iff all 6 inputs are valid).
+fn pdr_all_ok(bscr: int, bgate: int, baud: int, lk: int, cok: int, pok: int) -> int =
+  (bscr > 0 && bgate > 0 && baud > 0 && lk == 1 && cok == 1 && pok == 1) ? 1 : 0;
+
+/// Runs 6 deterministic assertions covering --post-delete-restore-preflight decision rules.
+effect(fs_rw, exit_group) fn pdr_selftest() -> int =
+  let c0 = pdr_all_ok(64492, 2697, 32767685, 1, 1, 1) == 1 ? 1 : 0 in
+  let c1 = pdr_all_ok(0, 2697, 32767685, 1, 1, 1) == 0 ? 1 : 0 in
+  let c2 = pdr_all_ok(64492, 0, 32767685, 1, 1, 1) == 0 ? 1 : 0 in
+  let c3 = pdr_all_ok(64492, 2697, 0, 1, 1, 1) == 0 ? 1 : 0 in
+  let c4 = pdr_all_ok(64492, 2697, 32767685, 0, 1, 1) == 0 ? 1 : 0 in
+  let c5 = pdr_all_ok(64492, 2697, 32767685, 1, 0, 1) == 0 ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "PDR_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "PDR_SELFTEST=FAIL\n", 18) in
+    sys_exit(2 + (w & 0))
+  );
+
+/// Parses --post-delete-restore-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..72]=has_* [80..120]=idx_*.
+effect(fs_rw, mmap) fn pdr_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        pdr_is_gate_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        pdr_is_audit_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 96, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_lock_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 104, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        pdr_is_caps_flag(cur) == 1 ? ((buf_set_u64(st, 64, 1) + buf_set_u64(st, 112, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        pdr_is_proof_flag(cur) == 1 ? ((buf_set_u64(st, 72, 1) + buf_set_u64(st, 120, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --post-delete-restore-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn pdr_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) in
+    let up = iterate(pdr_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? pdr_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let p2 = mem + 3072 in
+        let p3 = mem + 4096 in
+        let p4 = mem + 5120 in
+        let p5 = mem + 6144 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? pdr_def_script(p0) : wc_argv_copy(buf_u64(st, 80), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? pdr_def_gate(p1) : wc_argv_copy(buf_u64(st, 88), p1) in
+        let u2 = buf_u64(st, 48) == 0 ? pdr_def_audit(p2) : wc_argv_copy(buf_u64(st, 96), p2) in
+        let u3 = buf_u64(st, 56) == 0 ? pdr_def_lock(p3) : wc_argv_copy(buf_u64(st, 104), p3) in
+        let u4 = buf_u64(st, 64) == 0 ? pdr_def_caps(p4) : wc_argv_copy(buf_u64(st, 112), p4) in
+        let u5 = buf_u64(st, 72) == 0 ? pdr_def_proof(p5) : wc_argv_copy(buf_u64(st, 120), p5) in
+        let cfd = sys_openat(0 - 100, p4 + (u4 & 0), 720896, 0) in
+        let cok = cfd >= 0 ? (1 + (sys_close(cfd) & 0)) : 0 in
+        let pfd = sys_openat(0 - 100, p5 + (u5 & 0), 720896, 0) in
+        let pok = pfd >= 0 ? (1 + (sys_close(pfd) & 0)) : 0 in
+        ((buf_u64(st, 64) == 1 && cok == 0) || (buf_u64(st, 72) == 1 && pok == 0)) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_dir\n", 46) in sys_exit(64 + (w & 0))) : (
+          let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let bg = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
+          let ba = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
+          let lk = wsp_stat_reg(p3 + (u3 & 0), sbuf, 0) >= 0 ? 1 : 0 in
+          let ok = pdr_all_ok(bs, bg, ba, lk, cok, pok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
+          let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " gate_bytes=", 12) + (w1 & 0) in
+          let w3 = dep_write_uint(bg >= 0 ? bg : 0, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, " audit_bytes=", 13) + (w3 & 0) in
+          let w5 = dep_write_uint(ba >= 0 ? ba : 0, ftmp) + (w4 & 0) in
+          let w6 = sys_write(1, " lock_ok=", 9) + (w5 & 0) in
+          let w7 = dep_write_uint(lk, ftmp) + (w6 & 0) in
+          let w8 = sys_write(1, " capsules_dir_ok=", 17) + (w7 & 0) in
+          let w9 = dep_write_uint(cok, ftmp) + (w8 & 0) in
+          let w10 = sys_write(1, " proof_dir_ok=", 14) + (w9 & 0) in
+          let w11 = dep_write_uint(pok, ftmp) + (w10 & 0) in
+          let w12 = sys_write(1, "\n", 1) + (w11 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w12 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -3287,4 +3521,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (dep_is_mode_flag(1) == 1) ? dep_run_cli(argc) :
   (wsp_is_mode_flag(1) == 1) ? wsp_run_cli(argc) :
   (inv_is_mode_flag(1) == 1) ? inv_run_cli(argc) :
+  (pdr_is_mode_flag(1) == 1) ? pdr_run_cli(argc) :
   emit_invalid();
