@@ -3253,7 +3253,7 @@ effect(mmap, write, exit_group) fn gu_fail_unknown() -> int =
 effect(mmap, write, exit_group) fn gm_print_unknown() -> int =
   gm_has_diag_json(cli_argc()) == 1 ? sys_exit(gm_emit_diag_json_cmd(1, 0, 0)) : (
     let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
-    let w = sys_write(2, msg, 117) in
+    let w = sys_write(2, msg, 116) in
     sys_exit(2 + (w & 0))
   );
 

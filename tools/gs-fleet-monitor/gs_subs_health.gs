@@ -5175,8 +5175,8 @@ fn sh_wgc_selftest(mem:int) -> int =
   let c5 = sh_wgc_is_flag(b, 3) == 0 ? 1 : 0 in
   let c6 = sh_wgc_is_selftest_flag(b, 3) == 0 ? 1 : 0 in
   let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
-  ok == 1 ? (let uw = sys_write(1, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 58) in uw & 0) :
-            (let uw = sys_write(2, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=FAIL\n", 48) in 2 + (uw & 0));
+  ok == 1 ? (let uw = sys_write(1, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 57) in uw & 0) :
+            (let uw = sys_write(2, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=FAIL\n", 47) in 2 + (uw & 0));
 
 
 effect(mmap)
