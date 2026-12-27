@@ -2166,8 +2166,7 @@ effect(mmap) fn gsc_copy_b(ctx:int, dst:int, src:int, n:int) -> int =
 /// Swarm-loop codec/protocol helper: compute pqc tag.
 effect(mmap) fn gsc_compute_pqc_tag(cm:int, k_eff:int, size:int, key_hex:int, elf_shake:int, dst:int) -> int =
   let mb = cm + 5376 in let cp = cm + 5568 in let _0 = gsc_copy_b(cp, mb, k_eff, 32) in
-  let _1 = gsc_sb(mb, 32, 71) + gsc_sb(mb, 33, 83) + gsc_sb(mb, 34, 67) + gsc_sb(mb, 35, 65) +
-           gsc_sb(mb, 36, 83) + gsc_sb(mb, 37, 81) + gsc_sb(mb, 38, 49) + gsc_sb(mb, 39, 0) in
+  let _1 = buf_set_u64(mb, 32, 13881691877888839) & 0 in
   let _2 = ge_put_u64_le(mb, 40, size) in let _3 = gsc_copy_b(cp, mb + 48, key_hex, 32) in let _4 = gsc_copy_b(cp, mb + 80, elf_shake, 32) in
   gsc_shake256_32(cm, mb + ((_0 + _1 + _2 + _3 + _4) & 0), 112, dst);
 
@@ -2181,18 +2180,15 @@ effect(mmap) fn gsc_is_hex32(p:int) -> int = iterate(gsc_is_hex32_step, 32, 1, p
 
 /// Swarm-loop codec/protocol helper: eq q magic.
 effect(mmap) fn gsc_eq_q_magic(p:int) -> int =
-  (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
-   gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 81 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
+  buf_u64(p, 0) == 13881691877888839 ? 1 : 0;
 
 /// Swarm-loop codec/protocol helper: eq l magic.
 effect(mmap) fn gsc_eq_l_magic(p:int) -> int =
-  (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
-   gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
+  buf_u64(p, 0) == 13876194319749959 ? 1 : 0;
 
 /// Swarm-loop codec/protocol helper: eq l2 magic.
 effect(mmap) fn gsc_eq_l2_magic(p:int) -> int =
-  (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
-   gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 50 && gsc_ub(p, 7) == 0) ? 1 : 0;
+  buf_u64(p, 0) == 14157669296460615 ? 1 : 0;
 
 /// Swarm-loop codec/protocol helper: put keys path.
 effect(mmap) fn gsc_put_keys_path(dst:int) -> int =
@@ -2204,8 +2200,7 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list(mem:int, afd:int)
   let cm = gsc_get_cmem(mem) in
   cm == 0 ? 0 : (
     let path = cm + 6144 in let _pp = gsc_put_keys_path(path) in let buf = cm + 16384 in let raw = gsc_read_file_all(cm, path + (_pp & 0), buf, 8448) in let sz = raw < 0 ? 0 : raw in let hdr = cm + 5824 in
-    let _h = gsc_sb(hdr, 0, 71) + gsc_sb(hdr, 1, 83) + gsc_sb(hdr, 2, 67) + gsc_sb(hdr, 3, 65) +
-             gsc_sb(hdr, 4, 83) + gsc_sb(hdr, 5, 76) + gsc_sb(hdr, 6, 49) + gsc_sb(hdr, 7, 0) +
+    let _h = (buf_set_u64(hdr, 0, 13876194319749959) & 0) +
              ge_put_u64_le(hdr, 8, sz) in
     let w1 = ge_s02_write_all(afd, hdr, 16, mem + 78500) + (_h & 0) in let w2 = sz > 0 ? ge_s02_write_all(afd, buf, sz, mem + 78500) : 0 in
     (w1 + w2) & 0
@@ -2219,12 +2214,10 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list_auth(mem:int, afd
     kf != 0 ? 0 : (
       let path = cm + 6144 in let _pp = gsc_put_keys_path(path) in let buf = cm + 16384 in let raw = gsc_read_file_all(cm, path + (_pp & 0), buf, 8448) in let sz = raw < 0 ? 0 : raw in let mb = cm + 32768 in
       let cp = cm + 5568 in let _m0 = gsc_copy_b(cp, mb, cm + 6016, 32) in
-      let _m1 = gsc_sb(mb, 32, 71) + gsc_sb(mb, 33, 83) + gsc_sb(mb, 34, 67) + gsc_sb(mb, 35, 65) +
-                gsc_sb(mb, 36, 83) + gsc_sb(mb, 37, 76) + gsc_sb(mb, 38, 50) + gsc_sb(mb, 39, 0) +
+      let _m1 = (buf_set_u64(mb, 32, 14157669296460615) & 0) +
                 ge_put_u64_le(mb, 40, sz) in
       let _m2 = sz > 0 ? gsc_copy_b(cp, mb + 48, buf, sz) : 0 in let hdr = cm + 5824 in
-      let _h0 = gsc_sb(hdr, 0, 71) + gsc_sb(hdr, 1, 83) + gsc_sb(hdr, 2, 67) + gsc_sb(hdr, 3, 65) +
-                gsc_sb(hdr, 4, 83) + gsc_sb(hdr, 5, 76) + gsc_sb(hdr, 6, 50) + gsc_sb(hdr, 7, 0) +
+      let _h0 = (buf_set_u64(hdr, 0, 14157669296460615) & 0) +
                 ge_put_u64_le(hdr, 8, sz) in
       let _tg = gsc_shake256_32(cm, mb + ((_m0 + _m1 + _m2) & 0), 48 + sz, hdr + 16) in let w1 = ge_s02_write_all(afd, hdr, 48, mem + 78500) + ((_h0 + _tg) & 0) in
       let w2 = sz > 0 ? ge_s02_write_all(afd, buf, sz, mem + 78500) : 0 in
@@ -2234,8 +2227,7 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list_auth(mem:int, afd
 
 /// Swarm-loop codec/protocol helper: write r magic.
 effect(mmap) fn gsc_write_r_magic(p:int) -> int =
-  (gsc_sb(p, 0, 71) + gsc_sb(p, 1, 83) + gsc_sb(p, 2, 67) + gsc_sb(p, 3, 65) +
-   gsc_sb(p, 4, 83) + gsc_sb(p, 5, 82) + gsc_sb(p, 6, 49) + gsc_sb(p, 7, 0)) & 0;
+  buf_set_u64(p, 0, 13882791389516615) & 0;
 
 /// Swarm-loop codec/protocol helper: is valid elf64.
 effect(mmap) fn gsc_is_valid_elf64(buf:int, sz:int) -> int =
