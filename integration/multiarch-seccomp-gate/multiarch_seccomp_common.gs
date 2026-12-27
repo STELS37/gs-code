@@ -1,35 +1,51 @@
 // integration/multiarch-seccomp-gate/multiarch_seccomp_common.gs
 // Shared constants, LE buffer/I/O helpers, cBPF VM, and FNV-32 for multiarch seccomp gates.
 
+/// Returns the Linux AUDIT_ARCH_X86_64 constant.
 fn ma_arch_x86() -> int = 3221225534;     // AUDIT_ARCH_X86_64  (0xC000003E)
+/// Returns the Linux AUDIT_ARCH_AARCH64 constant.
 fn ma_arch_a64() -> int = 3221225655;     // AUDIT_ARCH_AARCH64 (0xC00000B7)
+/// Returns the SECCOMP_RET_ALLOW BPF return action.
 fn ma_ret_allow() -> int = 2147418112;    // SECCOMP_RET_ALLOW        (0x7FFF0000)
+/// Returns the SECCOMP_RET_KILL_PROCESS BPF return action.
 fn ma_ret_kill() -> int = 2147483648;     // SECCOMP_RET_KILL_PROCESS (0x80000000)
 
+/// Loads an unsigned byte from a buffer at the given offset.
 effect(mmap) fn ma_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn ma_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Writes a 16-bit integer in little-endian order.
 effect(mmap) fn ma_p16(b:int, o:int, v:int) -> int =
   let _0 = ma_sb(b, o, v & 255) in
   let _1 = ma_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
+/// Writes a 32-bit integer in little-endian order.
 effect(mmap) fn ma_p32(b:int, o:int, v:int) -> int =
   let _0 = ma_p16(b, o, v & 65535) in
   let _1 = ma_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
+/// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn ma_p64(b:int, o:int, v:int) -> int =
   let _0 = ma_p32(b, o, v & 4294967295) in
   let _1 = ma_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
+/// Reads a 16-bit integer in little-endian order.
 effect(mmap) fn ma_g16(b:int, o:int) -> int = ma_ub(b, o) | (ma_ub(b, o + 1) << 8);
+/// Reads a 32-bit integer in little-endian order.
 effect(mmap) fn ma_g32(b:int, o:int) -> int =
   ma_ub(b, o) | (ma_ub(b, o + 1) << 8) | (ma_ub(b, o + 2) << 16) | (ma_ub(b, o + 3) << 24);
 
+/// Recursively zeroes bytes in a buffer range.
 effect(mmap) fn ma_zero_s(dst:int, i:int, _u:int) -> int =
   let _w = ma_sb(dst, i, 0) in dst + (_w & 0);
+/// Zero-fills a byte buffer of the requested length.
 effect(mmap) fn ma_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ma_zero_s, n, b, 0) & 0);
+/// Recursively copies bytes between buffers.
 effect(mmap) fn ma_copy_s(dst:int, i:int, src:int) -> int =
   let _w = ma_sb(dst, i, ma_ub(src, i)) in dst + (_w & 0);
+/// Copies a byte slice between buffers.
 effect(mmap) fn ma_copy(dst:int, src:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ma_copy_s, n, dst, src) & 0);
 
+/// Recursively reads remaining bytes from a file descriptor.
 effect(fs_ro, mmap) fn ma_read_step(st:int, _i:int, ctx:int) -> int =
   let rem = ma_g32(st, 0) in
   (rem == 0 || ma_g32(st, 4) != 0) ? st : (
@@ -44,6 +60,7 @@ effect(fs_ro, mmap) fn ma_read_step(st:int, _i:int, ctx:int) -> int =
       st + ((_0 + _1) & 0)
     )
   );
+/// Reads an exact byte count from a file descriptor.
 effect(fs_ro, mmap) fn ma_read_exact(dst:int, need:int, st:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, need) in
   let _1 = ma_p32(st, 4, 0) in
@@ -53,6 +70,7 @@ effect(fs_ro, mmap) fn ma_read_exact(dst:int, need:int, st:int, ctx:int) -> int 
   let st2 = iterate(ma_read_step, need, st + ((_0 + _1 + _2 + _3 + _4) & 0), ctx) in
   (ma_g32(st2, 0) == 0 && ma_g32(st2, 4) == 0) ? need : (0 - 1);
 
+/// Executes one classic BPF virtual machine instruction step.
 effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
   let done = ma_g32(st, 8) in
   (done != 0) ? st : (
@@ -100,6 +118,7 @@ effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
     )
   );
 
+/// Evaluates a classic BPF filter against synthetic seccomp_data.
 effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int, a2:int, st:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, 0) in
   let _1 = ma_p32(st, 4, 0) in
@@ -116,14 +135,17 @@ effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int,
   let st2 = iterate(ma_vm_step, nins + 6, st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0), ctx) in
   ma_g32(st2, 12);
 
+/// Checks whether a syscall number and arguments match expected policy.
 effect(mmap) fn ma_chk_args(ex:int, ea:int, nins:int, xnr:int, anr:int, a0:int, a1:int, a2:int, want:int, st:int, ctx:int) -> int =
   let exp = (want != 0) ? ma_ret_allow() : ma_ret_kill() in
   let rx = ma_vm_eval(ex + 136, nins, ma_arch_x86(), xnr, a0, a1, a2, st, ctx) in
   let ra = ma_vm_eval(ea + 136, nins, ma_arch_a64(), anr, a0, a1, a2, st, ctx) in
   (rx == exp && ra == exp) ? 0 : 1;
+/// Validates one seccomp BPF rule probe result.
 effect(mmap) fn ma_chk(ex:int, ea:int, nins:int, xnr:int, anr:int, want:int, st:int, ctx:int) -> int =
   ma_chk_args(ex, ea, nins, xnr, anr, 0, 0, 0, want, st, ctx);
 
+/// Folds one byte into a running FNV-1a 32-bit hash recursively.
 effect(mmap) fn ma_fnv_step(st:int, i:int, ctx:int) -> int =
   let p = ma_g32(ctx, 0) | (ma_g32(ctx, 4) << 32) in
   let h = ma_g32(st, 0) in
@@ -131,6 +153,7 @@ effect(mmap) fn ma_fnv_step(st:int, i:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, h2) in
   st + (_0 & 0);
 
+/// Computes the FNV-1a 32-bit hash of a buffer slice.
 effect(mmap) fn ma_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, 2166136261) in
   let _1 = ma_p32(ctx, 0, p & 4294967295) in

@@ -17,28 +17,43 @@
 //
 // Pure GS, zero libc, zero Python, zero shell, zero new .c.
 
+/// Invokes the Linux mmap syscall to allocate a scratch buffer.
 effect(mmap) fn pg_mmap(n:int) -> int = sys_mmap_rw(n);
+/// Invokes the Linux openat syscall for file access.
 effect(openat) fn pg_openat(dir:int, p:int, fl:int, mode:int) -> int = sys_openat(dir, p, fl, mode);
+/// Invokes the Linux fstat syscall on an open descriptor.
 effect(fstat) fn pg_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Invokes the Linux read syscall on a file descriptor.
 effect(read) fn pg_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
+/// Invokes the Linux write syscall on a file descriptor.
 effect(write) fn pg_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
+/// Invokes the Linux close syscall on a file descriptor.
 effect(close) fn pg_close(fd:int) -> int = sys_close(fd);
+/// Invokes the Linux pipe2 syscall to create a pipe pair.
 effect(pipe2) fn pg_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+/// Invokes the Linux dup2 syscall to duplicate a file descriptor.
 effect(dup2) fn pg_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Invokes the Linux fork syscall to spawn a worker process.
 effect(fork) fn pg_fork() -> int = sys_fork();
+/// Invokes the Linux execve syscall to replace the child image.
 effect(execve) fn pg_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Invokes the Linux wait4 syscall to reap a child process.
 effect(wait4) fn pg_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
+/// Invokes the Linux exit_group syscall to terminate immediately.
 effect(exit_group) fn pg_exit(c:int) -> int = sys_exit(c);
 
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn pg_wr_b(p:int, o:int, v:int) -> int =
   let rc = buf_set_byte(p, o, v & 255) in (rc >= 0) ? p : p;
 
+/// Writes a 32-bit little-endian integer into a buffer.
 effect(mmap) fn pg_wr_i32(p:int, o:int, v:int) -> int =
   let p1 = pg_wr_b(p, o + 0, v) in
   let p2 = pg_wr_b(p1, o + 1, v >> 8) in
   let p3 = pg_wr_b(p2, o + 2, v >> 16) in
   pg_wr_b(p3, o + 3, v >> 24);
 
+/// Reads a 32-bit little-endian integer from a buffer.
 effect(mmap) fn pg_rd_i32(p:int, o:int) -> int =
   let b0 = buf_byte(p, o + 0) & 255 in
   let b1 = buf_byte(p, o + 1) & 255 in
@@ -47,15 +62,18 @@ effect(mmap) fn pg_rd_i32(p:int, o:int) -> int =
   let u = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
+/// Writes a 64-bit little-endian integer into a buffer.
 effect(mmap) fn pg_wr64(p:int, o:int, v:int) -> int =
   let p1 = pg_wr_i32(p, o, v & 4294967295) in
   pg_wr_i32(p1, o + 4, (v >> 32) & 4294967295);
 
+/// Reads a 64-bit little-endian integer from a buffer.
 effect(mmap) fn pg_rd64(p:int, o:int) -> int =
   let lo = pg_rd_i32(p, o) & 4294967295 in
   let hi = pg_rd_i32(p, o + 4) & 4294967295 in
   lo | (hi << 32);
 
+/// Recursively parses an unsigned decimal integer from a slice.
 effect(mmap) fn pg_parse_uint_step(st:int, i:int) -> int =
   pg_rd64(st, 16) != 0 ? st :
   let ch = buf_byte(pg_rd64(st, 0), i) & 255 in
@@ -63,6 +81,7 @@ effect(mmap) fn pg_parse_uint_step(st:int, i:int) -> int =
   (ch < 48 || ch > 57) ? pg_wr64(st, 16, 2) :
   pg_wr64(st, 8, pg_rd64(st, 8) * 10 + (ch - 48));
 
+/// Parses an unsigned decimal integer argument from a buffer.
 effect(mmap) fn pg_parse_uint(ctx:int, p:int) -> int =
   let s0 = pg_wr64(ctx, 0, p) in
   let s1 = pg_wr64(s0, 8, 0) in
@@ -71,6 +90,7 @@ effect(mmap) fn pg_parse_uint(ctx:int, p:int) -> int =
   pg_rd64(sf, 16) == 1 ? pg_rd64(sf, 8) : (0 - 1);
 
 effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Spawns a zero-copy frame session worker and checks its exit status.
 fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
   let av0 = pg_wr64(m + 512, 0, wrk_p) in
   let av1 = pg_wr64(av0, 8, 0) in
@@ -113,6 +133,7 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
      let rc = (st & 127) == 0 ? ((st >> 8) & 255) : (0 - 1) in
      rc + ((wpid + c0 + c1 + w0 + c2 + c3 + _m0) & 0));
 
+/// Writes the zero-copy frame sessions gate PASS summary.
 effect(mmap, write) fn pg_emit_pass(b:int) -> int =
   let p0 = pg_wr_b(b, 0, 80) in let p1 = pg_wr_b(p0, 1, 82) in
   let p2 = pg_wr_b(p1, 2, 79) in let p3 = pg_wr_b(p2, 3, 68) in
@@ -129,6 +150,7 @@ effect(mmap, write) fn pg_emit_pass(b:int) -> int =
   let p24 = pg_wr_b(p23, 24, 10) in
   pg_write(1, p24, 25);
 
+/// Writes the zero-copy frame sessions gate FAIL summary.
 effect(mmap, write) fn pg_emit_fail(b:int) -> int =
   let p0 = pg_wr_b(b, 0, 80) in let p1 = pg_wr_b(p0, 1, 82) in
   let p2 = pg_wr_b(p1, 2, 79) in let p3 = pg_wr_b(p2, 3, 68) in
@@ -144,6 +166,7 @@ effect(mmap, write) fn pg_emit_fail(b:int) -> int =
   pg_write(1, p20, 21);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Entry point for the zero-copy frame ABI sessions gate.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? pg_exit(11) :
