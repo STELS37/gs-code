@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-{raster-geometry,raster-pixels,linear}.mjs
 effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
@@ -25,15 +26,6 @@ fn mrast_parse_nn(b:int, arg_idx:int) -> int =
   let z1 = z != 999999999 ? iterate(mrast_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-/// Compares one byte of the staged CLI argument against literal soff.
-fn mrast_step_cmp_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
-  );
 
 /// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
 fn mrast_eq_arg(b:int, arg_idx:int, soff:int) -> int =
@@ -41,7 +33,7 @@ fn mrast_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(mrast_step_cmp_str, 64, z3) in
+  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)

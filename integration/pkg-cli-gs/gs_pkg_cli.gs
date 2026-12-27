@@ -53,42 +53,6 @@ fn cmd_native_check(b:int, argc:int) -> int =
   );
 
 effect(mmap)
-/// Initializes extension string pool block 1 in the arena.
-fn init_ext2_pool_1(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 172288, 8246765065116939116) in
-  let w1 = bslice_put_u64_le_ret(b, 172296, 5931055038786073199) in
-  let w2 = bslice_put_u64_le_ret(b, 172304, 5640002478650908491) in
-  let w3 = bslice_put_u64_le_ret(b, 172312, 5138120500396837188) in
-  let w4 = bslice_put_u64_le_ret(b, 172320, 8101731827611684425) in
-  let w5 = bslice_put_u64_le_ret(b, 172328, 2243106) in
-  let w6 = bslice_put_u64_le_ret(b, 172336, 8315180351695760418) in
-  let w7 = bslice_put_u64_le_ret(b, 172344, 14882) in
-  let w8 = bslice_put_u64_le_ret(b, 172352, 3918467535517131308) in
-  let w9 = bslice_put_u64_le_ret(b, 172360, 574235188) in
-  let w10 = bslice_put_u64_le_ret(b, 172368, 687394) in
-  let w11 = bslice_put_u64_le_ret(b, 172376, 8028075858443859557) in
-  let w12 = bslice_put_u64_le_ret(b, 172384, 7310027691115946094) in
-  let w13 = bslice_put_u64_le_ret(b, 172392, 7598263538991439934) in
-  let w14 = bslice_put_u64_le_ret(b, 172400, 7309971255014487394) in
-  let w15 = bslice_put_u64_le_ret(b, 172408, 8316510739580155249) in
-  let w16 = bslice_put_u64_le_ret(b, 172416, 8247252535111216751) in
-  let w17 = bslice_put_u64_le_ret(b, 172424, 8171062701501210985) in
-  let w18 = bslice_put_u64_le_ret(b, 172432, 8030879308286485877) in
-  let w19 = bslice_put_u64_le_ret(b, 172440, 8030604370378767982) in
-  let w20 = bslice_put_u64_le_ret(b, 172448, 7309971255014420336) in
-  let w21 = bslice_put_u64_le_ret(b, 172456, 8316510739580155249) in
-  let w22 = bslice_put_u64_le_ret(b, 172464, 8675375974688124527) in
-  let w23 = bslice_put_u64_le_ret(b, 172472, 8389754676432758128) in
-  let w24 = bslice_put_u64_le_ret(b, 172480, 8315181416903228448) in
-  let w25 = bslice_put_u64_le_ret(b, 172488, 2323415882726518388) in
-  let w26 = bslice_put_u64_le_ret(b, 172496, 8747795266263195772) in
-  let w27 = bslice_put_u64_le_ret(b, 172504, 7598247055058091040) in
-  let w28 = bslice_put_u64_le_ret(b, 172512, 4495833971970434413) in
-  let w29 = bslice_put_u64_le_ret(b, 172520, 8315178070179666720) in
-  let w30 = bslice_put_u64_le_ret(b, 172528, 8314330047391489384) in
-  let w31 = bslice_put_u64_le_ret(b, 172536, 7309971255014617701) in
-
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
 // --- Core runtime link helpers (zero-libc pure-GS) ---
@@ -211,33 +175,6 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
 
 // --- Stateful work / evolution / migration helpers (pure-GS zero-libc) ---
 effect(mmap)
-/// Initializes stateful subcommand string pool block 4 in the arena.
-fn init_stateful_pool_4(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 200768, 732998455638177848) in
-  let w1 = bslice_put_u64_le_ret(b, 200776, 8316308364994945056) in
-  let w2 = bslice_put_u64_le_ret(b, 200784, 3184080370608795497) in
-  let w3 = bslice_put_u64_le_ret(b, 200792, 7022360263556866058) in
-  let w4 = bslice_put_u64_le_ret(b, 200800, 2308706344191533676) in
-  let w5 = bslice_put_u64_le_ret(b, 200808, 7020389940116660768) in
-  let w6 = bslice_put_u64_le_ret(b, 200816, 3184080370608073076) in
-  let w7 = bslice_put_u64_le_ret(b, 200824, 8232995056196263946) in
-  let w8 = bslice_put_u64_le_ret(b, 200832, 3205853888102162789) in
-  let w9 = bslice_put_u64_le_ret(b, 200840, 7152131145627344906) in
-  let w10 = bslice_put_u64_le_ret(b, 200848, 8872155185475971444) in
-  let w11 = bslice_put_u64_le_ret(b, 200856, 7381155835655367805) in
-  let w12 = bslice_put_u64_le_ret(b, 200864, 3467835632731386726) in
-  let w13 = bslice_put_u64_le_ret(b, 200872, 7882832213675346476) in
-  let w14 = bslice_put_u64_le_ret(b, 200880, 4189024327320889697) in
-  let w15 = bslice_put_u64_le_ret(b, 200888, 7575652845172305952) in
-  let w16 = bslice_put_u64_le_ret(b, 200896, 6566312176346031476) in
-  let w17 = bslice_put_u64_le_ret(b, 200904, 7166108953448426589) in
-  let w18 = bslice_put_u64_le_ret(b, 200912, 4909521977844527215) in
-  let w19 = bslice_put_u64_le_ret(b, 200920, 7358992178064487013) in
-  let w20 = bslice_put_u64_le_ret(b, 200928, 2334386829831008114) in
-  let w21 = bslice_put_u64_le_ret(b, 200936, 7953674066775469932) in
-  let w22 = bslice_put_u64_le_ret(b, 200944, 8390891584407281764) in
-  let w23 = bslice_put_u64_le_ret(b, 200952, 7306080452725466213) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
 /// Initializes stateful subcommand string pool block 17 in the arena.
 fn init_stateful_pool_17(b:int) -> int =
@@ -615,34 +552,6 @@ fn s256_final_hex(c:int) -> int =
 //   770560 = reviewId parse found flag/offset, 770568 = req_len
 
 effect(mmap)
-/// Initializes event JSON string pool block 12 in the arena.
-fn init_evj_pool_12(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 329984, 8603398620390236271) in
-
-  let w1 = bslice_put_u64_le_ret(b, 329992, 7598539525067465760) in
-  let w2 = bslice_put_u64_le_ret(b, 330000, 2338053341641140596) in
-  let w3 = bslice_put_u64_le_ret(b, 330008, 7598543892949132656) in
-  let w4 = bslice_put_u64_le_ret(b, 330016, 2334397743343300207) in
-  let w5 = bslice_put_u64_le_ret(b, 330024, 3342908318323664995) in
-  let w6 = bslice_put_u64_le_ret(b, 330032, 175966754) in
-  let w7 = bslice_put_u64_le_ret(b, 330040, 7022364309382498939) in
-  let w8 = bslice_put_u64_le_ret(b, 330048, 7935940927438419316) in
-  let w9 = bslice_put_u64_le_ret(b, 330056, 7020389940116663663) in
-  let w10 = bslice_put_u64_le_ret(b, 330064, 7742373267056585076) in
-  let w11 = bslice_put_u64_le_ret(b, 330072, 7309942666547571746) in
-  let w12 = bslice_put_u64_le_ret(b, 330080, 4189032028197579126) in
-  let w13 = bslice_put_u64_le_ret(b, 330088, 32) in
-  let w14 = bslice_put_u64_le_ret(b, 330096, 4189021028785791611) in
-  let w15 = bslice_put_u64_le_ret(b, 330104, 7598827579867817250) in
-  let w16 = bslice_put_u64_le_ret(b, 330112, 2481605587241168495) in
-  let w17 = bslice_put_u64_le_ret(b, 330120, 8762) in
-  let w18 = bslice_put_u64_le_ret(b, 330128, 8028925695094828066) in
-  let w19 = bslice_put_u64_le_ret(b, 330136, 975332449) in
-  let w20 = bslice_put_u64_le_ret(b, 330144, 8028077988848345644) in
-  let w21 = bslice_put_u64_le_ret(b, 330152, 147004224373) in
-  let w22 = bslice_put_u64_le_ret(b, 330160, 8245918730096356386) in
-  let w23 = bslice_put_u64_le_ret(b, 330168, 2466321577946466404) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
 effect(mmap, openat, read, write, close)
 /// Executes the migration-plan subcommand.

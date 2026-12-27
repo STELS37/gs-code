@@ -1192,3 +1192,28 @@ fn bslice_mem_cpy_tmp(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
   let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
   iterate(bslice_cpy_step, n + u * 0, 0, tmp);
+
+/// Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
+fn bslice_step_cmp_str(b:int, i:int) -> int =
+  let done = bslice_get_u64_le(b, 8) in
+  done != 0 ? b : (
+    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
+    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
+             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
+  );
+
+/// Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
+fn bslice_step_parse_nn(b:int, i:int) -> int =
+  let done = bslice_get_u64_le(b, 8) in
+  done != 0 ? b : (
+    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
+      (c >= 48 && c <= 57) ? (
+        let v = bslice_get_u64_le(b, 0) in
+        let d = c - 48 in
+        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
+      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+    )
+  );

@@ -16,24 +16,6 @@ effect(mmap)
 
 
 effect(mmap)
-/// Append one signed replication WAL entry at offset off inside wal.
-fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
-  let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
-  let nroot = cw_merkle_next(prev_r, mac) in
-  let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
-  let _1 = k_put_u32_le(wal, off + 4, seq) in
-  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
-  let _3 = k_put_u32_le(wal, off + 12, task_h) in
-  let _4 = k_put_u32_le(wal, off + 16, wid) in
-  let _5 = k_put_u32_le(wal, off + 20, epoch) in
-  let _6 = k_put_u32_le(wal, off + 24, gen) in
-  let _7 = k_put_u32_le(wal, off + 28, mac) in
-  let _8 = k_put_u32_le(wal, off + 32, nroot) in
-  let _9 = k_put_u32_le(wal, off + 36, lid) in
-  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
-  let _10 = k_put_u32_le(wal, off + 40, crc) in
-  let _11 = k_put_u32_le(wal, off + 44, 0) in
-  nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 effect(mmap)
 /// Serialize a CPK1 checkpoint header into buf with epoch and min_gen.
@@ -303,10 +285,10 @@ fn main(argc_dummy:int) -> int =
   let out = mem + 8768 in
   let st_ptr = mem + 8800 in
 
-  let r1 = cr_wal_append(raw, 0,   1, 0,  6001, 0, 1, 1, 401, fctx) in
-  let r2 = cr_wal_append(raw, 48,  2, r1, 6002, 0, 1, 1, 402, fctx) in
-  let r3 = cr_wal_append(raw, 96,  3, r2, 6003, 0, 1, 1, 403, fctx) in
-  let r4 = cr_wal_append(raw, 144, 4, r3, 6004, 0, 1, 1, 404, fctx) in
+  let r1 = cw_wal_append_cpk1(raw, 0,   1, 0,  6001, 0, 1, 1, 401, fctx) in
+  let r2 = cw_wal_append_cpk1(raw, 48,  2, r1, 6002, 0, 1, 1, 402, fctx) in
+  let r3 = cw_wal_append_cpk1(raw, 96,  3, r2, 6003, 0, 1, 1, 403, fctx) in
+  let r4 = cw_wal_append_cpk1(raw, 144, 4, r3, 6004, 0, 1, 1, 404, fctx) in
   let ck_sz = cr_ckpt_write(cpk_src, 2, r2, 1, 1, fctx) in
   let cp_n = cr_copy_bytes(cpk_src + 40, raw + 96, 96, cctx) in
   (ck_sz != 40 || cp_n != 96) ? 11 + (_ai & 0) :

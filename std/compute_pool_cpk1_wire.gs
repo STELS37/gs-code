@@ -982,3 +982,22 @@ fn cw_idem_seen(tbl:int, lid:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, tbl) in
   let _1 = k_put_u32_le(ctx, 8, lid) in
   iterate(cw_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);
+
+/// Append signed CPK1 WAL record with Merkle link and FNV-1a CRC at `wal + off`, returning new root.
+fn cw_wal_append_cpk1(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
+  let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
+  let nroot = cw_merkle_next(prev_r, mac) in
+  let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
+  let _1 = k_put_u32_le(wal, off + 4, seq) in
+  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
+  let _3 = k_put_u32_le(wal, off + 12, task_h) in
+  let _4 = k_put_u32_le(wal, off + 16, wid) in
+  let _5 = k_put_u32_le(wal, off + 20, epoch) in
+  let _6 = k_put_u32_le(wal, off + 24, gen) in
+  let _7 = k_put_u32_le(wal, off + 28, mac) in
+  let _8 = k_put_u32_le(wal, off + 32, nroot) in
+  let _9 = k_put_u32_le(wal, off + 36, lid) in
+  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
+  let _10 = k_put_u32_le(wal, off + 40, crc) in
+  let _11 = k_put_u32_le(wal, off + 44, 0) in
+  nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);

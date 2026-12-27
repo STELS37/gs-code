@@ -16,24 +16,6 @@ effect(mmap)
 
 
 effect(mmap)
-/// Append one WAL entry with epoch, generation, and lease metadata into wal.
-fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
-  let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
-  let nroot = cw_merkle_next(prev_r, mac) in
-  let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
-  let _1 = k_put_u32_le(wal, off + 4, seq) in
-  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
-  let _3 = k_put_u32_le(wal, off + 12, task_h) in
-  let _4 = k_put_u32_le(wal, off + 16, wid) in
-  let _5 = k_put_u32_le(wal, off + 20, epoch) in
-  let _6 = k_put_u32_le(wal, off + 24, gen) in
-  let _7 = k_put_u32_le(wal, off + 28, mac) in
-  let _8 = k_put_u32_le(wal, off + 32, nroot) in
-  let _9 = k_put_u32_le(wal, off + 36, lid) in
-  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
-  let _10 = k_put_u32_le(wal, off + 40, crc) in
-  let _11 = k_put_u32_le(wal, off + 44, 0) in
-  nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 effect(mmap)
 /// Write a compaction checkpoint record with epoch, grace_ep, and min_gen.
@@ -166,12 +148,12 @@ fn main(argc_dummy:int) -> int =
   let ioctx = mem + 8320 in
   let cctx = mem + 8384 in
 
-  let r1 = wc_wal_append(raw, 0,   1, 0,  5001, 0, 1, 1, 301, fctx) in
-  let r2 = wc_wal_append(raw, 48,  2, r1, 5002, 1, 1, 2, 302, fctx) in
-  let r3 = wc_wal_append(raw, 96,  3, r2, 5003, 0, 1, 2, 303, fctx) in
-  let r4 = wc_wal_append(raw, 144, 4, r3, 5004, 2, 2, 3, 304, fctx) in
-  let r5 = wc_wal_append(raw, 192, 5, r4, 5005, 1, 2, 3, 305, fctx) in
-  let r6 = wc_wal_append(raw, 240, 6, r5, 5006, 2, 2, 3, 306, fctx) in
+  let r1 = cw_wal_append_cpk1(raw, 0,   1, 0,  5001, 0, 1, 1, 301, fctx) in
+  let r2 = cw_wal_append_cpk1(raw, 48,  2, r1, 5002, 1, 1, 2, 302, fctx) in
+  let r3 = cw_wal_append_cpk1(raw, 96,  3, r2, 5003, 0, 1, 2, 303, fctx) in
+  let r4 = cw_wal_append_cpk1(raw, 144, 4, r3, 5004, 2, 2, 3, 304, fctx) in
+  let r5 = cw_wal_append_cpk1(raw, 192, 5, r4, 5005, 1, 2, 3, 305, fctx) in
+  let r6 = cw_wal_append_cpk1(raw, 240, 6, r5, 5006, 2, 2, 3, 306, fctx) in
 
   let raw_rt = wc_cold_rt(raw, raw_r, 288, ioctx) in
   let raw_cnt = raw_rt == 1 ? wc_replay_raw(raw_r, 288, rctx, fctx) : 0 in

@@ -1,39 +1,17 @@
+import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native_{affine,layout,motion,vector}.py
 effect(write)
 /// Write `n` bytes from buffer `buf` to file descriptor `fd` via `sys_write`.
 fn w23_gs_native_math_policy_5d3f10_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
-/// Parse one ASCII decimal digit of CLI argument into the accumulator in state buffer `b`.
-fn w21_5d3f10_step_parse_nn(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
-      (c >= 48 && c <= 57) ? (
-        let v = bslice_get_u64_le(b, 0) in
-        let d = c - 48 in
-        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-    )
-  );
 
 /// Parse a non-negative integer from CLI argument `arg_idx` using scratch buffer `b`.
 fn w21_5d3f10_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(w21_5d3f10_step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-/// Compare one byte of a CLI argument against the target string stored in buffer `b`.
-fn w21_5d3f10_step_cmp_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
-  );
 
 /// Return 1 if CLI argument `arg_idx` equals the NUL-terminated string at `b + soff`.
 fn w21_5d3f10_eq_arg(b:int, arg_idx:int, soff:int) -> int =
@@ -41,7 +19,7 @@ fn w21_5d3f10_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(w21_5d3f10_step_cmp_str, 64, z3) in
+  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)

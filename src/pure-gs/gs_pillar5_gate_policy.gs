@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc policy core for pillar5/gate/run_p5_master_gate.sh and run_p5_deterministic_replay_gate.sh
 /// Write n bytes from buffer buf to file descriptor fd via raw write syscall.
 effect(write)
@@ -6,36 +7,13 @@ fn w23_gs_pillar5_gate_policy_516d85_fx_write(fd:int, buf:int, n:int) -> int = s
 
 /// Advance non-negative decimal integer parsing state by one byte in buffer b.
 effect(mmap)
-/// Parses one decimal digit step for non-negative policy parameters.
-fn w21_516d85_step_parse_nn(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
-      (c >= 48 && c <= 57) ? (
-        let v = bslice_get_u64_le(b, 0) in
-        let d = c - 48 in
-        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-    )
-  );
 
 /// Parse CLI argument arg_idx as a non-negative integer using scratch buffer b.
 fn w21_516d85_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(w21_516d85_step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-/// Advance byte-by-byte string comparison state between CLI argument and table entry.
-fn w21_516d85_step_cmp_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
-  );
 
 /// Compare CLI argument arg_idx for exact equality with NUL-terminated string at soff.
 fn w21_516d85_eq_arg(b:int, arg_idx:int, soff:int) -> int =
@@ -43,7 +21,7 @@ fn w21_516d85_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(w21_516d85_step_cmp_str, 64, z3) in
+  let z4 = iterate(bslice_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 /// Write len bytes from scratch buffer b at offset off to stdout/stderr and return rc.
