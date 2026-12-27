@@ -25,6 +25,11 @@ effect(mmap) fn ge_copy_step(dst:int, i:int, src:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   dst + (w & 0);
 
+effect(mmap) fn ge_copy_u64_step(dst:int, i:int, src:int) -> int =
+  let o = i * 8 in
+  let w = buf_set_u64(dst, o, buf_u64(src, o)) in
+  dst + (w & 0);
+
 
 /// Computes the shard index for a given key.
 fn ge_shard_id(key:int) -> int = ((key * 11400714819323198485) >> 56) & 63;
@@ -133,17 +138,17 @@ effect(mmap) fn ge_tree_head(mem:int) -> int =
 
 /// Initializes a new transactional E2E batch state.
 effect(mmap) fn ge_batch_begin(mem:int) -> int =
-  let c0 = iterate(ge_copy_step, 512, mem + 53248, mem) in
-  let c1 = iterate(ge_copy_step, 512, mem + 51712, mem + 51200) in
-  let c2 = iterate(ge_copy_step, 24576, mem + 53760, mem + 512) in
+  let c0 = iterate(ge_copy_u64_step, 64, mem + 53248, mem) in
+  let c1 = iterate(ge_copy_u64_step, 64, mem + 51712, mem + 51200) in
+  let c2 = iterate(ge_copy_u64_step, 3072, mem + 53760, mem + 512) in
   let s0 = gepw16_ge_put_u64_le(mem, 49432, gepw16_ge_get_u64_le(mem, 49408)) in
   (c0 + c1 + c2 + s0) & 0;
 
 /// Reverts staged mutations from an aborted E2E batch.
 effect(mmap) fn ge_batch_rollback(mem:int) -> int =
-  let c0 = iterate(ge_copy_step, 512, mem, mem + 53248) in
-  let c1 = iterate(ge_copy_step, 512, mem + 51200, mem + 51712) in
-  let c2 = iterate(ge_copy_step, 24576, mem + 512, mem + 53760) in
+  let c0 = iterate(ge_copy_u64_step, 64, mem, mem + 53248) in
+  let c1 = iterate(ge_copy_u64_step, 64, mem + 51200, mem + 51712) in
+  let c2 = iterate(ge_copy_u64_step, 3072, mem + 512, mem + 53760) in
   let s0 = gepw16_ge_put_u64_le(mem, 49408, gepw16_ge_get_u64_le(mem, 49432)) in
   (c0 + c1 + c2 + s0) & 0;
 
