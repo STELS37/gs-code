@@ -160,6 +160,66 @@ effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, 
   let uc = sys_close(fd) in
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
 
+/// Step helper writing remaining bytes of a single 64 KiB chunk.
+effect(mmap, fs_rw, write) fn cas_write_all_step(acc:int, i:int, base:int) -> int =
+  acc < 0 ? acc :
+  let rem = buf_u64(base + 655360, 24) - acc in
+  rem <= 0 ? acc :
+  let fd = buf_u64(base + 655360, 0) in
+  let buf = buf_u64(base + 655360, 8) in
+  let w = sys_write(fd, buf + acc, rem) in
+  w <= 0 ? (0 - 1) :
+  w > rem ? (0 - 1) :
+  acc + w;
+
+/// Write exactly n bytes from buf to fd, handling short writes (fail-closed).
+effect(mmap, fs_rw, write) fn cas_write_all(base:int, fd:int, buf:int, n:int) -> int =
+  n < 0 ? (0 - 1) :
+  n == 0 ? 0 :
+  let u0 = buf_set_u64(base + 655360, 0, fd) in
+  let u1 = buf_set_u64(base + 655360, 8, buf) in
+  let u2 = buf_set_u64(base + 655360, 24, n) in
+  let written = iterate(cas_write_all_step, 64, 0, base) in
+  (written == n ? 0 : (0 - 1)) + ((u0 + u1 + u2) & 0);
+
+/// Loop step streaming 64 KiB chunks from src_fd to dst_fd (fail-closed on partial/error).
+effect(mmap, fs_ro, fs_rw, read, write) fn cas_stream_copy_step(acc:int, i:int, base:int) -> int =
+  acc < 0 ? acc :
+  let done = buf_u64(base, 32) in
+  done != 0 ? acc :
+  let src_fd = buf_u64(base, 40) in
+  let dst_fd = buf_u64(base, 48) in
+  let buf = buf_u64(base, 56) in
+  let r = sys_read(src_fd, buf, 65536) in
+  r < 0 ? (0 - 3) :
+  r == 0 ? (let u = w27_o32b_wr64(base, 32, 1) in acc + (u & 0)) :
+  r > 65536 ? (0 - 3) :
+  let w = cas_write_all(base, dst_fd, buf, r) in
+  w != 0 ? (0 - 4) :
+  acc + r;
+
+/// Stream-copy a validated ELF64 file in 64 KiB chunks (max 256 MiB, fail-closed).
+/// Returns >0 total bytes copied, -1 if missing/invalid ELF64 header, <=-2 on I/O or size limit error.
+effect(mmap, fs_ro, fs_rw, read, write) fn cas_stream_copy_elf(base:int, src_path:int, dst_path:int, mode:int, buf:int) -> int =
+  let src_fd = sys_openat(0 - 100, src_path, 655360, 0) in
+  src_fd < 0 ? (0 - 1) :
+  let r0 = sys_read(src_fd, buf, 65536) in
+  (r0 <= 0 || r0 > 65536 || w27_o32b_is_valid_elf64(buf, r0) != 1) ? (let uc = sys_close(src_fd) in (0 - 1) + (uc & 0)) :
+  let dst_fd = sys_openat(0 - 100, dst_path, 655937, mode) in
+  dst_fd < 0 ? (let uc = sys_close(src_fd) in (0 - 2) + (uc & 0)) :
+  let w0 = cas_write_all(base, dst_fd, buf, r0) in
+  w0 != 0 ? (let uc = sys_close(dst_fd) + sys_close(src_fd) in (0 - 4) + (uc & 0)) :
+  let u0 = buf_set_u64(base, 32, 0) in
+  let u1 = buf_set_u64(base, 40, src_fd) in
+  let u2 = buf_set_u64(base, 48, dst_fd) in
+  let u3 = buf_set_u64(base, 56, buf) in
+  let n = iterate(cas_stream_copy_step, 4096, r0, base) in
+  let done = buf_u64(base, 32) in
+  let uc = sys_close(dst_fd) + sys_close(src_fd) in
+  n < 0 ? (n + ((u0 + u1 + u2 + u3 + uc) & 0)) :
+  done != 1 ? ((0 - 5) + ((u0 + u1 + u2 + u3 + uc) & 0)) :
+  n + ((u0 + u1 + u2 + u3 + uc) & 0);
+
 /// Write file all into the target buffer or fd.
 effect(mmap, fs_rw, write, read) fn w27_o32b_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 655937, mode) in
@@ -853,13 +913,12 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
            buf_set_byte(cpath, cdir_len + 35, 108) + buf_set_byte(cpath, cdir_len + 36, 102) +
            buf_set_byte(cpath, cdir_len + 37, 0) in
   let elf_buf = base + 589824 in
-  let hit_sz = gocbw16_read_file_all(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), elf_buf, 1048576) in
-  w27_o32b_is_valid_elf64(elf_buf, hit_sz) == 1 ? (
+  let hit_sz = cas_stream_copy_elf(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), out_path, 493, elf_buf) in
+  hit_sz <= (0 - 2) ? sys_exit(3) :
+  hit_sz > 0 ? (
     let _sc = fast_ok == 1 ? 0 : sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
-    let wr = w27_o32b_write_file_all(out_path, elf_buf, hit_sz, 493) in
-    wr != 0 ? sys_exit(3 + (_sc & 0)) :
     let t1 = w27_o32b_now_us(base + 80) in
-    sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr))
+    sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr) + (_sc & 0))
   ) : (
     let mk = w27_o32b_mkdir_p(cdir_path) in
     let has_peer = (argc >= 6 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
@@ -870,22 +929,20 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
     let peer_kfile = argc >= 8 ? cli_argv_ptr(7) : (argc == 7 ? cli_argv_ptr(6) : (dkfile + (udp & 0))) in
     let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), peer_port, key_ptr, cpath, peer_kfile) : (0 - 1) in
     (prc == 24 || prc == 25) ? sys_exit(prc) :
-    let rsz = prc == 0 ? gocbw16_read_file_all(base, cpath, elf_buf, 1048576) : 0 in
-    w27_o32b_is_valid_elf64(elf_buf, rsz) == 1 ? (
+    let rsz = prc == 0 ? cas_stream_copy_elf(base, cpath, out_path, 493, elf_buf) : (0 - 1) in
+    (prc == 0 && rsz <= (0 - 2)) ? sys_exit(3) :
+    rsz > 0 ? (
       let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
-      let wr = w27_o32b_write_file_all(out_path, elf_buf, rsz, 493) in
-      wr != 0 ? sys_exit(3 + (_sc & 0)) :
       let t1 = w27_o32b_now_us(base + 80) in
-      sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr))
+      sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr) + (_sc & 0))
     ) : (
       let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath, has_sf_flag) in
       rc != 0 ? sys_exit(4) :
-      let miss_sz = gocbw16_read_file_all(base, cpath, elf_buf, 1048576) in
-      w27_o32b_is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
+      let miss_sz = cas_stream_copy_elf(base, cpath, out_path, 493, elf_buf) in
+      miss_sz == (0 - 1) ? sys_exit(5) :
+      miss_sz <= (0 - 2) ? sys_exit(6) :
       let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
-      let wr = w27_o32b_write_file_all(out_path, elf_buf, miss_sz, 493) in
-      wr != 0 ? sys_exit(6 + (_sc & 0)) :
       let t1 = w27_o32b_now_us(base + 80) in
-      sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr))
+      sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr) + (_sc & 0))
     )
   );
