@@ -525,12 +525,7 @@ effect(mmap, net_tcp, fs_rw, close) fn gp_open_listen_fd(use_sd:int, sock_path:i
 
 /// Checks exact NUL-terminated "--fence-selftest" flag on argv[1] when argc==2.
 effect(mmap) fn gp_is_fence_selftest(p:int) -> int =
-  (cli_argc() == 2 && p != 0 &&
-   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
-   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 45 &&
-   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 108 && buf_byte(p, 11) == 102 &&
-   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 115 && buf_byte(p, 15) == 116 &&
-   buf_byte(p, 16) == 0) ? 1 : 0;
+  (cli_argc() == 2 && p != 0 &&buf_u64(p, 0) == 3271130030153280813 && buf_u64(p, 8) == 8391162081330357619 && buf_byte(p, 16) == 0) ? 1 : 0;
 
 /// Runs read-only stale-epoch (-7), expired-lease (-3), and valid (0) fence/lease checks.
 effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(buf:int, bmap:int, rctx:int, aux_ctx:int) -> int =

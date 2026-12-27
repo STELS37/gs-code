@@ -6827,14 +6827,7 @@ effect(io, mmap) fn vtp_err64(b:int) -> int =
   let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
 
 /// mesh_heartbeat: vtp is prefix [effect(mmap)] (b) -> int.
-effect(mmap) fn vtp_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 118 &&
-  buf_byte(b, 515) == 97 && buf_byte(b, 516) == 114 && buf_byte(b, 517) == 45 &&
-  buf_byte(b, 518) == 116 && buf_byte(b, 519) == 109 && buf_byte(b, 520) == 112 &&
-  buf_byte(b, 521) == 45 && buf_byte(b, 522) == 112 && buf_byte(b, 523) == 114 &&
-  buf_byte(b, 524) == 101 && buf_byte(b, 525) == 102 && buf_byte(b, 526) == 108 &&
-  buf_byte(b, 527) == 105 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 &&
-  buf_byte(b, 530) == 116 ? 1 : 0;
+effect(mmap) fn vtp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7886978816717237549 && buf_u64(b, 520) == 7596559257364868464 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 && buf_byte(b, 530) == 116 ? 1 : 0;
 
 /// mesh_heartbeat: vtp cp step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
@@ -7126,14 +7119,7 @@ effect(io, mmap) fn tgp_err64(b:int) -> int =
   let w = mbgc_wstr(2, b, 1280) in 64 + (w & 0);
 
 /// mesh_heartbeat: tgp is prefix [effect(mmap)] (b) -> int.
-effect(mmap) fn tgp_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 116 &&
-  buf_byte(b, 515) == 109 && buf_byte(b, 516) == 112 && buf_byte(b, 517) == 45 &&
-  buf_byte(b, 518) == 103 && buf_byte(b, 519) == 105 && buf_byte(b, 520) == 116 &&
-  buf_byte(b, 521) == 45 && buf_byte(b, 522) == 112 && buf_byte(b, 523) == 114 &&
-  buf_byte(b, 524) == 101 && buf_byte(b, 525) == 102 && buf_byte(b, 526) == 108 &&
-  buf_byte(b, 527) == 105 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 &&
-  buf_byte(b, 530) == 116 ? 1 : 0;
+effect(mmap) fn tgp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7595089257479548205 && buf_u64(b, 520) == 7596559257364868468 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 && buf_byte(b, 530) == 116 ? 1 : 0;
 
 
 
@@ -7295,8 +7281,7 @@ effect(mmap) fn hcp_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
 /// mesh_heartbeat: hcp is prefix [effect(mmap)] (b) -> int.
-effect(mmap) fn hcp_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 104 && buf_byte(b, 515) == 111 && buf_byte(b, 516) == 115 && buf_byte(b, 517) == 116 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 99 && buf_byte(b, 520) == 97 && buf_byte(b, 521) == 99 && buf_byte(b, 522) == 104 && buf_byte(b, 523) == 101 && buf_byte(b, 524) == 45 && buf_byte(b, 525) == 112 && buf_byte(b, 526) == 114 && buf_byte(b, 527) == 101 && buf_byte(b, 528) == 102 && buf_byte(b, 529) == 108 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 103 && buf_byte(b, 532) == 104 && buf_byte(b, 533) == 116 ? 1 : 0;
+effect(mmap) fn hcp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7146496222846004525 && buf_u64(b, 520) == 7310028485452915553 && buf_byte(b, 528) == 102 && buf_byte(b, 529) == 108 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 103 && buf_byte(b, 532) == 104 && buf_byte(b, 533) == 116 ? 1 : 0;
 
 /// mesh_heartbeat: hcp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
@@ -7442,8 +7427,7 @@ effect(mmap) fn msm_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mail-storage-monitor-preflight.
-effect(mmap) fn msm_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 97 && buf_byte(b, 516) == 105 && buf_byte(b, 517) == 108 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 115 && buf_byte(b, 520) == 116 && buf_byte(b, 521) == 111 && buf_byte(b, 522) == 114 && buf_byte(b, 523) == 97 && buf_byte(b, 524) == 103 && buf_byte(b, 525) == 101 && buf_byte(b, 526) == 45 && buf_byte(b, 527) == 109 && buf_byte(b, 528) == 111 && buf_byte(b, 529) == 110 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 116 && buf_byte(b, 532) == 111 && buf_byte(b, 533) == 114 && buf_byte(b, 534) == 45 && buf_byte(b, 535) == 112 && buf_byte(b, 536) == 114 && buf_byte(b, 537) == 101 && buf_byte(b, 538) == 102 && buf_byte(b, 539) == 108 && buf_byte(b, 540) == 105 && buf_byte(b, 541) == 103 && buf_byte(b, 542) == 104 && buf_byte(b, 543) == 116 ? 1 : 0;
+effect(mmap) fn msm_is_prefix(b:int) -> int =buf_u64(b, 512) == 8299408888175602989 && buf_u64(b, 520) == 7867055618777050996 && buf_u64(b, 528) == 8083242729219911279 && buf_u64(b, 536) == 8388068008465425778 ? 1 : 0;
 
 /// Single iterate step scanning policy bytes for mailbox_external_recovery_required.
 effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
@@ -7589,8 +7573,7 @@ effect(mmap) fn mbp_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-browser-park-preflight.
-effect(mmap) fn mbp_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 101 && buf_byte(b, 516) == 120 && buf_byte(b, 517) == 99 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 98 && buf_byte(b, 520) == 114 && buf_byte(b, 521) == 111 && buf_byte(b, 522) == 119 && buf_byte(b, 523) == 115 && buf_byte(b, 524) == 101 && buf_byte(b, 525) == 114 && buf_byte(b, 526) == 45 && buf_byte(b, 527) == 112 && buf_byte(b, 528) == 97 && buf_byte(b, 529) == 114 && buf_byte(b, 530) == 107 && buf_byte(b, 531) == 45 && buf_byte(b, 532) == 112 && buf_byte(b, 533) == 114 && buf_byte(b, 534) == 101 && buf_byte(b, 535) == 102 && buf_byte(b, 536) == 108 && buf_byte(b, 537) == 105 && buf_byte(b, 538) == 103 && buf_byte(b, 539) == 104 && buf_byte(b, 540) == 116 ? 1 : 0;
+effect(mmap) fn mbp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 8083242686254378866 && buf_u64(b, 528) == 7378429390640345697 && buf_byte(b, 536) == 108 && buf_byte(b, 537) == 105 && buf_byte(b, 538) == 103 && buf_byte(b, 539) == 104 && buf_byte(b, 540) == 116 ? 1 : 0;
 
 /// Single iterate step scanning browser_idle_park.py bytes for DEFAULT_CDP_URL.
 effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
@@ -7736,8 +7719,7 @@ effect(mmap) fn mxb_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-bot-preflight.
-effect(mmap) fn mxb_is_prefix(b:int) -> int =
-  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 101 && buf_byte(b, 516) == 120 && buf_byte(b, 517) == 99 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 98 && buf_byte(b, 520) == 111 && buf_byte(b, 521) == 116 && buf_byte(b, 522) == 45 && buf_byte(b, 523) == 112 && buf_byte(b, 524) == 114 && buf_byte(b, 525) == 101 && buf_byte(b, 526) == 102 && buf_byte(b, 527) == 108 && buf_byte(b, 528) == 105 && buf_byte(b, 529) == 103 && buf_byte(b, 530) == 104 && buf_byte(b, 531) == 116 ? 1 : 0;
+effect(mmap) fn mxb_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 7811042145903408239 && buf_byte(b, 528) == 105 && buf_byte(b, 529) == 103 && buf_byte(b, 530) == 104 && buf_byte(b, 531) == 116 ? 1 : 0;
 
 /// Single iterate step scanning run_bot.sh bytes for MEXC_GLOBAL_LOCK_HELD.
 effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =

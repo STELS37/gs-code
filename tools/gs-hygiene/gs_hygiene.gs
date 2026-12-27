@@ -3964,16 +3964,7 @@ effect(mmap) fn wbp_lit_missing_path(dst:int) -> int =
   25 + ((_a + _b + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Checks exact NUL-terminated match against "--workspace-branch-preflight".
-fn wbp_is_mode_arg(p:int) -> int =
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-  buf_byte(p, 2) == 119 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 107 &&
-  buf_byte(p, 6) == 115 && buf_byte(p, 7) == 112 && buf_byte(p, 8) == 97 && buf_byte(p, 9) == 99 &&
-  buf_byte(p, 10) == 101 && buf_byte(p, 11) == 45 &&
-  buf_byte(p, 12) == 98 && buf_byte(p, 13) == 114 && buf_byte(p, 14) == 97 && buf_byte(p, 15) == 110 &&
-  buf_byte(p, 16) == 99 && buf_byte(p, 17) == 104 && buf_byte(p, 18) == 45 &&
-  buf_byte(p, 19) == 112 && buf_byte(p, 20) == 114 && buf_byte(p, 21) == 101 && buf_byte(p, 22) == 102 &&
-  buf_byte(p, 23) == 108 && buf_byte(p, 24) == 105 && buf_byte(p, 25) == 103 && buf_byte(p, 26) == 104 &&
-  buf_byte(p, 27) == 116 && buf_byte(p, 28) == 0 ? 1 : 0;
+fn wbp_is_mode_arg(p:int) -> int =buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7953764182906987361 && buf_u64(p, 16) == 7811042145903405155 && buf_byte(p, 24) == 105 && buf_byte(p, 25) == 103 && buf_byte(p, 26) == 104 && buf_byte(p, 27) == 116 && buf_byte(p, 28) == 0 ? 1 : 0;
 
 /// Returns 1 if directory entry name is "." or "..".
 effect(mmap) fn wbp_is_dot_or_dotdot(p:int) -> int =
