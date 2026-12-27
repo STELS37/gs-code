@@ -33,28 +33,22 @@ effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap)
 /// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w29_machine_pr_k_put_u32_le(b:int, o:int, v:int) -> int =
-  let _0 = ksb(b, o, v & 255) in
-  let _1 = ksb(b, o + 1, (v >> 8) & 255) in
-  let _2 = ksb(b, o + 2, (v >> 16) & 255) in
-  let _3 = ksb(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) & 0;
+  bslice_put_u32_le(b, o, v) & 0;
 
 effect(mmap)
 /// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
 fn w29_machine_pr_k_get_u32_le(b:int, o:int) -> int =
-  kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
+  bslice_get_u32_le(b, o);
 
 effect(mmap)
 /// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
 fn w29_machine_pr_k_put_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = w29_machine_pr_k_put_u32_le(b, o, v & 4294967295) in
-  let _1 = w29_machine_pr_k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
-  (_0 + _1) & 0;
+  bslice_put_u64_le(b, o, v) & 0;
 
 effect(mmap)
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w29_machine_pr_k_get_u64_le(b:int, o:int) -> int =
-  w29_machine_pr_k_get_u32_le(b, o) | (w29_machine_pr_k_get_u32_le(b, o + 4) << 32);
+  bslice_get_u64_le(b, o);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
@@ -109,14 +103,9 @@ effect(mmap) fn slice_len(s:int) -> int = w29_machine_pr_k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
 effect(mmap)
-/// Writes one fill byte during an iterative memset loop.
-fn w29_machine_pr_k_memset_s(dst:int, i:int, val:int) -> int =
-  let _w = ksb(dst, i, val) in dst + (_w & 0);
-
-effect(mmap)
 /// Fills n bytes of buffer b starting at off with byte value v.
 fn w29_machine_pr_k_memset(dst:int, off:int, val:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(w29_machine_pr_k_memset_s, n, dst + off, val) & 0);
+  n <= 0 ? 0 : (bslice_fill_n(dst, off, n, val) & 0);
 
 effect(mmap)
 /// Copies n bytes from src to dst inside buffer b.
