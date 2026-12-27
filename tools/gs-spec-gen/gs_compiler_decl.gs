@@ -2,15 +2,23 @@
 // Single source of truth for tools/gs-spec-gen/gs_spec_gen.gs.
 // Replaces legacy C source inspection with zero-libc pure-GS declarations.
 
+/// Return the compiler effect bitmask flag for time access (8).
 fn EF_TIME() -> int = 8;
+/// Return the compiler effect bitmask flag for read-only filesystem access (16).
 fn EF_FS_RO() -> int = 16;
+/// Return the compiler effect bitmask flag for read-write filesystem access (32).
 fn EF_FS_RW() -> int = 32;
+/// Return the compiler effect bitmask flag for TCP networking (64).
 fn EF_NET_TCP() -> int = 64;
+/// Return the compiler effect bitmask flag for memory operations (128).
 fn EF_MEM() -> int = 128;
+/// Return the compiler effect bitmask flag for process operations (256).
 fn EF_PROC() -> int = 256;
+/// Return the compiler effect bitmask flag for UDP networking (512).
 fn EF_NET_UDP() -> int = 512;
 
 // Canonical diagnostic codes (44 active E_* codes in compiler order).
+/// Return the total count of declared compiler diagnostic codes.
 fn gs_diag_code_count() -> int =
   let d0 = "E_EFFECT_VIOLATION" in
   let d1 = "E_RECURSION" in

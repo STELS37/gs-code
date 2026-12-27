@@ -23,17 +23,21 @@
 //   4 = ERR_STATE_INVARIANT
 //   5 = ERR_BAD_SAVE_V1
 
+/// Return the absolute value of signed integer x.
 fn w22_game_core_698884_g_abs(x: int) -> int =
   x < 0 ? (0 - x) : x;
 
+/// Clamp integer x into the inclusive range [lo, hi].
 fn w22_game_core_698884_g_clamp(x: int, lo: int, hi: int) -> int =
   x < lo ? lo : (x > hi ? hi : x);
 
+/// Advance the deterministic game PRNG seed by one step.
 fn w22_game_core_698884_g_next_seed(seed: int) -> int =
   let s = seed < 0 ? (0 - seed) : seed in
   let s2 = s % 1000003 in
   (s2 * 757 + 12347) % 1000003;
 
+/// Compute a deterministic hash over the v2 game state fields.
 fn w22_game_core_698884_g_state_hash(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                 tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
   let h0 = 17 in
@@ -51,9 +55,11 @@ fn w22_game_core_698884_g_state_hash(ver: int, tick: int, aw: int, ah: int, px: 
   let h12 = (h11 * 31 + seed) % 1000000007 in
   (h12 * 31 + cols) % 1000000007;
 
+/// Check whether a movement axis input value v is within valid bounds.
 fn w22_game_core_698884_g_valid_axis(v: int) -> int =
   (v == -1 || v == 0 || v == 1) ? 1 : 0;
 
+/// Validate version, tick, arena dimensions, player position, and HP fields.
 fn w22_game_core_698884_g_valid_state(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                  tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
   (ver == 2 &&
@@ -70,9 +76,11 @@ fn w22_game_core_698884_g_valid_state(ver: int, tick: int, aw: int, ah: int, px:
    seed >= 0 && seed < 1000003 &&
    cols >= 0 && cols <= 100000000) ? 1 : 0;
 
+/// Write error status code into the output buffer and return it.
 fn w22_game_core_698884_g_set_err(buf: ints, code: int) -> ints =
   ints_set(ints_set(buf, 1, code), 24, 0);
 
+/// Serialize v2 game state fields into the output buffer.
 fn w22_game_core_698884_g_write_state(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                  tx: int, ty: int, score: int, combo: int, seed: int, cols: int, hash: int) -> ints =
   let b1 = ints_set(buf, 2, ver) in
@@ -90,6 +98,7 @@ fn w22_game_core_698884_g_write_state(buf: ints, ver: int, tick: int, aw: int, a
   let b13 = ints_set(b12, 14, cols) in
   ints_set(b13, 15, hash);
 
+/// Emit graphics render descriptors for the current arena and player state.
 fn w22_game_core_698884_g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,
                tx: int, ty: int, hit: int) -> ints =
   let b1 = ints_set(buf, 24, 3) in
@@ -105,6 +114,7 @@ fn w22_game_core_698884_g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: in
   let b11 = ints_set(b10, 34, ty) in
   ints_set(b11, 35, hit == 1 ? 2 : 1);
 
+/// Emit audio event fields derived from hit and combo counters.
 fn w22_game_core_698884_g_write_audio(buf: ints, hit: int, combo: int) -> ints =
   let cnt = hit == 1 ? (combo >= 3 ? 2 : 1) : 0 in
   let ev = hit == 1 ? (combo >= 3 ? 102 : 101) : 0 in
@@ -116,6 +126,7 @@ fn w22_game_core_698884_g_write_audio(buf: ints, hit: int, combo: int) -> ints =
   let b3 = ints_set(b2, 42, vol) in
   ints_set(b3, 43, pitch);
 
+/// Execute one deterministic simulation tick over the state buffer.
 fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
   let dt = ints_get(buf, 16, 0) in
   let mx = ints_get(buf, 17, 99) in
@@ -164,6 +175,7 @@ fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
     let b_o3 = ints_set(b_o2, 50, nhash) in
     ints_set(b_o3, 51, dt))));
 
+/// Validate magic, version, tick, coordinates, and score for a v1 snapshot.
 fn w22_game_core_698884_g_valid_v1(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: int) -> int =
   magic != 1446199601 ? 0 :
   (v1ver != 1 ? 0 :
@@ -172,6 +184,7 @@ fn w22_game_core_698884_g_valid_v1(magic: int, v1ver: int, v1tick: int, v1x: int
   ((v1y < 0 || v1y > 1000) ? 0 :
   ((v1score < 0 || v1score > 100000000) ? 0 : 1)))));
 
+/// Migrate a validated v1 game state buffer to the v2 layout.
 fn w22_game_core_698884_g_do_migrate_v1_to_v2(buf: ints) -> ints =
   let magic = ints_get(buf, 48, 0) in
   let v1ver = ints_get(buf, 49, 0) in
@@ -190,6 +203,7 @@ fn w22_game_core_698884_g_do_migrate_v1_to_v2(buf: ints) -> ints =
    let b_m1 = ints_set(b_st, 54, 2) in
    ints_set(b_m1, 55, 1));
 
+/// Validate the incoming game state buffer and report any contract violation.
 fn w22_game_core_698884_g_do_validate(buf: ints) -> ints =
   let ver = ints_get(buf, 2, 0) in
   let tick = ints_get(buf, 3, -1) in
@@ -211,6 +225,7 @@ fn w22_game_core_698884_g_do_validate(buf: ints) -> ints =
     ints_set(ints_set(buf, 1, 0), 50, exp_hash) :
     w22_game_core_698884_g_set_err(buf, 4);
 
+/// Run the built-in deterministic game core self-test into buf.
 fn w22_game_core_698884_g_do_selftest(buf: ints) -> ints =
   let t1 = w22_game_core_698884_g_clamp(-5, 0, 1000) == 0 ? 1 : 0 in
   let t2 = w22_game_core_698884_g_clamp(1200, 0, 1000) == 1000 ? 1 : 0 in
@@ -226,6 +241,7 @@ fn w22_game_core_698884_g_do_selftest(buf: ints) -> ints =
   let passed = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   ints_set(ints_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
 
+/// Dispatch the universal game exam command encoded in buf.
 fn game_core(buf: ints) -> ints =
   let mode = ints_get(buf, 0, -1) in
   mode == 0 ? w22_game_core_698884_g_do_step(buf) :

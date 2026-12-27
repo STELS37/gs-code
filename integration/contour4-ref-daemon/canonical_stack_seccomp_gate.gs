@@ -14,6 +14,7 @@ import "std/http_wal_mmap.gs"
 // Exit codes: 0=PASS, 10..19=net/socket/fork, 20..29=http smuggling, 30..39=json, 40..49=dns, 50..59=wal/disk replay.
 
 effect(mmap)
+/// Populate a sockaddr structure with the specified port bytes.
 fn k4c_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
   let _0 = bslice_set_u8(sa, 0, 2) in
   let _1 = bslice_set_u8(sa, 1, 0) in
@@ -34,6 +35,7 @@ fn k4c_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f) & 0;
 
 effect(mmap)
+/// Write the canonical WAL file path string into buffer p.
 fn k4c_mk_wal_path(p:int) -> int =
   // "/tmp/gs_k4_canon.wal\0" (21B)
   let _0 = bslice_set_u8(p, 0, 47) in
@@ -60,6 +62,7 @@ fn k4c_mk_wal_path(p:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k) & 0;
 
 effect(mmap)
+/// Seed a valid HTTP request fixture into buf up to cap bytes.
 fn k4c_seed_http_ok(buf:int, cap:int) -> int =
   // "POST / HTTP/1.1\r\n\r\n{\"a\":1}" (header 19B, body 7B at off 19, total 26B)
   let _0 = bslice_write_u8(buf, cap, 0, 80) in
@@ -91,6 +94,7 @@ fn k4c_seed_http_ok(buf:int, cap:int) -> int =
   ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p) & 0) + 26;
 
 effect(mmap)
+/// Seed a valid DNS query/response fixture into buf up to cap bytes.
 fn k4c_seed_dns_ok(buf:int, cap:int) -> int =
   // 12B DNS header (QDCOUNT=1) + "\x02gs\x00" = 16B
   let _0 = bslice_write_u8(buf, cap, 0, 0) in
@@ -113,6 +117,7 @@ fn k4c_seed_dns_ok(buf:int, cap:int) -> int =
 
 // Canonical request gate: zero duplicated parsing/framing logic.
 effect(mmap, net_tcp)
+/// Validate HTTP, DNS, smuggling, body-size, depth, and WAL constraints for one request.
 fn k4c_process_req(req_ptr:int, req_len:int, body_off:int, body_len:int, dns_ptr:int, dns_len:int, has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int, max_depth:int, wal_ptr:int, wal_cap:int, seq:int, prev_tag:int) -> int =
   let he = std_http_find_hdr_end(req_ptr, req_len) in
   he < 0 ? he :
@@ -128,6 +133,7 @@ fn k4c_process_req(req_ptr:int, req_len:int, body_off:int, body_len:int, dns_ptr
   std_wal_encode_frame(wal_ptr, wal_cap, seq, prev_tag, req_ptr + body_off, body_len);
 
 effect(mmap, write)
+/// Emit the canonical stack seccomp gate OK verdict with result code rc.
 fn k4c_emit_ok(rc:int) -> int =
   let b = std_io_mmap_rw(64) in
   // "K4LIVE=PASS\n" or "K4LIVE=FAIL\n"
@@ -150,6 +156,7 @@ fn k4c_emit_ok(rc:int) -> int =
   sys_write(1, b + dz, 12);
 
 effect(net_tcp, net_udp, socket, bind, connect, fs_ro, fs_rw, mmap, read, write, openat, close, fsync, proc)
+/// Execute the contour4 reference daemon seccomp gate scenario.
 fn k4c_run() -> int =
   let mem = std_io_mmap_rw(16384) in
   let a = arena_init(mem, 1024) in
@@ -269,6 +276,7 @@ fn k4c_run() -> int =
   );
 
 effect(net_tcp, net_udp, socket, bind, connect, fs_ro, fs_rw, mmap, read, write, openat, close, fsync, proc)
+/// Entry point for the canonical stack seccomp integration gate.
 fn main() -> int =
   let rc = k4c_run() in
   let _e = k4c_emit_ok(rc) in

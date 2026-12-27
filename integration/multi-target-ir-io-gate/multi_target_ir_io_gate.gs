@@ -18,6 +18,7 @@
 
 import "integration/cross-platform-suite/cross_platform_common.gs";
 
+/// Verify multi-target IR I/O frame encoding and validation checks.
 fn check_frames() -> int =
   (gsf1_frame_ok(826692423, 0, 8) == 1 &&
    gsf1_frame_ok(826692423, 5, 13) == 1 &&
@@ -31,17 +32,20 @@ fn check_frames() -> int =
 
 // --- 2. FNV-1a-32 & KV core parity ---
 
+/// Verify FNV-based key-value hashing invariants for IR I/O payloads.
 fn check_fnv_kv() -> int =
   (fnv1a_hello() == 1335831723 &&
    cross_exam_run(42, 1337, 9001) == 3538031075) ? 1 : 0;
 
 // --- 3. gs-typed-ir/v1 capability gate (fail-closed) ---
 // bits: compute=1, mem_linear=2, io_read=4, io_write=8, unknown>=16
+/// Evaluate whether a capability request is permitted by allow mask and target support.
 fn cap_gate(req: int, allow: int, target_sup: int) -> int =
   (req < 0 || req > 15 || allow > 15 || target_sup > 15) ? 2 :
   (((req & allow) != req) ? 2 :
   (((req & target_sup) != req) ? 2 : 0));
 
+/// Run capability gating assertions across target permission combinations.
 fn check_cap_gates() -> int =
   (cap_gate(15, 15, 15) == 0 &&
    cap_gate(15, 1, 15) == 2 &&
@@ -50,17 +54,21 @@ fn check_cap_gates() -> int =
    cap_gate(17, 15, 15) == 2) ? 1 : 0;
 
 // --- 4. gs-typed-ir/v1 type_id validation ---
+/// Check whether an IR type identifier tid lies in the supported range.
 fn type_id_ok(tid: int) -> int =
   (tid >= 1 && tid <= 3) ? 1 : 0;
 
+/// Validate supported and rejected IR type identifiers.
 fn check_types() -> int =
   (type_id_ok(1) == 1 && type_id_ok(2) == 1 && type_id_ok(3) == 1 &&
    type_id_ok(0) == 0 && type_id_ok(99) == 0) ? 1 : 0;
 
 // --- 5. linear-memory OOB bounds guard (64 KiB page) ---
+/// Check whether memory slice [off, off+ln) fits within bounds.
 fn mem_bounds_ok(off: int, ln: int) -> int =
   (off >= 0 && ln >= 0 && off <= 65536 && ln <= (65536 - off)) ? 1 : 0;
 
+/// Verify out-of-bounds memory slice checks reject invalid ranges.
 fn check_oob() -> int =
   (mem_bounds_ok(0, 65536) == 1 &&
    mem_bounds_ok(65532, 4) == 1 &&
@@ -68,6 +76,7 @@ fn check_oob() -> int =
    mem_bounds_ok(-1, 1) == 0 &&
    mem_bounds_ok(0, 65537) == 0) ? 1 : 0;
 
+/// Execute the full multi-target IR I/O integration gate and return its verdict.
 fn multi_target_ir_io_gate() -> int =
   (check_frames() != 1) ? 911 :
   ((check_fnv_kv() != 1) ? 912 :

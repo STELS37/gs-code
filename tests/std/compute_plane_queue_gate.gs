@@ -22,11 +22,13 @@
 import "std/arena.gs"
 
 effect(mmap)
+/// Check whether indexed queue slot i in q_base is free during scan.
 fn cpq_find_free_step(acc:int, i:int, q_base:int) -> int =
   acc >= 0 ? acc :
   k_get_u32_le(q_base, i * 16) == 0 ? i : (0 - 1);
 
 effect(mmap)
+/// Select the highest-priority eligible queued task during dispatch scan.
 fn cpq_pick_best_step(acc:int, i:int, ctx:int) -> int =
   let q_base = k_get_u64_le(ctx, 0) in
   let off = i * 16 in
@@ -42,6 +44,7 @@ fn cpq_pick_best_step(acc:int, i:int, ctx:int) -> int =
   (lane == a_lane && seq < a_seq) ? i : acc;
 
 effect(mmap)
+/// Insert a task with sequence ID, lane, deadline, and kind into the queue.
 fn cpq_enqueue(st:int, seq_id:int, lane:int, deadline_ms:int, kind:int) -> int =
   let cnt = k_get_u32_le(st, 0) in
   let cap = k_get_u32_le(st, 28) in
@@ -64,6 +67,7 @@ fn cpq_enqueue(st:int, seq_id:int, lane:int, deadline_ms:int, kind:int) -> int =
 
 // Returns: 0=EXEC_OK, 1=EMPTY, 2=CANCELLED_TIMEOUT, 3=REJECTED_BAD_KIND, 5=THROTTLED_BULK
 effect(mmap)
+/// Dequeue and dispatch the best eligible task respecting bulk_allow and now_ms.
 fn cpq_dispatch_one(st:int, now_ms:int, bulk_allow:int, ctx:int) -> int =
   let cnt = k_get_u32_le(st, 0) in
   cnt <= 0 ? 1 :
@@ -98,6 +102,7 @@ fn cpq_dispatch_one(st:int, now_ms:int, bulk_allow:int, ctx:int) -> int =
 // Burst stress step: 64 mixed requests (every 8th is P0, every 10th expired, every 12th bad kind)
 // ctx: +0=st(u64), +8=scratch(u64)
 effect(mmap)
+/// Execute one step of the queue burst admission and dispatch test.
 fn cpq_burst_step(acc:int, i:int, bctx:int) -> int =
   let st = k_get_u64_le(bctx, 0) in
   let scratch = k_get_u64_le(bctx, 8) in
@@ -111,6 +116,7 @@ fn cpq_burst_step(acc:int, i:int, bctx:int) -> int =
   (d == 0 ? acc + 1 : acc) + (_enq & 0);
 
 effect(mmap)
+/// Reset queue state counters and clear slot entries in q_base.
 fn cpq_reset(st:int, q_base:int) -> int =
   let _z0 = k_put_u64_le(st, 0, 0) in
   let _z1 = k_put_u64_le(st, 8, 0) in
@@ -121,6 +127,7 @@ fn cpq_reset(st:int, q_base:int) -> int =
   0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
 
 effect(mmap, write, exit_group)
+/// Run the compute plane queue scheduling and fairness gate test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
