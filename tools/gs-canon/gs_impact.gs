@@ -109,6 +109,200 @@ fn scan_argv_step(acc:int, i:int, st:int) -> int =
 fn put_b(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
+// === P2 Math Core Semantic Verifier & Impact Oracle (salt block 139320..139339) ===
+// Explicit verdict lattice: 0=PROVEN, 1=BOUNDED_PASS, 2=UNKNOWN, 3=REFUTED
+/// gs_impact: verdict proven () -> int.
+fn verdict_proven() -> int = 0;
+/// gs_impact: verdict bounded pass () -> int.
+fn verdict_bounded_pass() -> int = 1;
+/// gs_impact: verdict unknown () -> int.
+fn verdict_unknown() -> int = 2;
+/// gs_impact: verdict refuted () -> int.
+fn verdict_refuted() -> int = 3;
+
+/// gs_impact: oracle salt base () -> int.
+fn oracle_salt_base() -> int = 139320;
+/// gs_impact: oracle salt count () -> int.
+fn oracle_salt_count() -> int = 20;
+/// gs_impact: oracle salt mix (salt, v) -> int.
+fn oracle_salt_mix(salt:int, v:int) -> int =
+  ((salt ^ v) * 16777619) & 2147483647;
+
+// (a) Multi-event sequence verifier: 0=INIT -> 1=PROPOSE -> 2=VERIFY -> 3=COMMIT -> 4=OBSERVE, 5=ABORT
+/// gs_impact: ev step valid (cur_state, ev, e_prev, e_cur) -> int.
+fn ev_step_valid(cur_state:int, ev:int, e_prev:int, e_cur:int) -> int =
+  e_cur <= e_prev ? 0 :
+  (cur_state == 0 && ev == 1) ? 1 :
+  (cur_state == 1 && (ev == 2 || ev == 5)) ? 1 :
+  (cur_state == 2 && (ev == 3 || ev == 5)) ? 1 :
+  (cur_state == 3 && ev == 4) ? 1 : 0;
+
+/// gs_impact: verify event seq4 (e1, e2, e3, e4, ep0, ep1) -> int.
+fn verify_event_seq4(e1:int, e2:int, e3:int, e4:int, ep0:int, ep1:int) -> int =
+  ev_step_valid(0, e1, ep0, ep1) == 0 ? verdict_refuted() :
+  ev_step_valid(e1, e2, ep1, ep1 + 1) == 0 ? verdict_refuted() :
+  ev_step_valid(e2, e3, ep1 + 1, ep1 + 2) == 0 ? verdict_refuted() :
+  (e4 == 0 ? verdict_bounded_pass() :
+   (ev_step_valid(e3, e4, ep1 + 2, ep1 + 3) == 0 ? verdict_refuted() : verdict_bounded_pass()));
+
+// (b) Effect substitution & escalation verifier over capability bitmask lattice
+// Bits: 1=READ, 2=WRITE, 4=NET, 8=EXEC, 16=MMAP
+/// gs_impact: verify effect sub (allowed_mask, declared_mask, used_mask) -> int.
+fn verify_effect_sub(allowed_mask:int, declared_mask:int, used_mask:int) -> int =
+  (allowed_mask < 0 || declared_mask < 0 || used_mask < 0) ? verdict_refuted() :
+  ((used_mask & allowed_mask) != used_mask) ? verdict_refuted() :
+  ((declared_mask & allowed_mask) != declared_mask) ? verdict_refuted() :
+  (used_mask != declared_mask) ? verdict_refuted() :
+  verdict_proven();
+
+// (c) Bad state migration verifier (no downgrade, no lossy field drop, backfill & checksum required)
+/// gs_impact: verify state mig (v_old, v_new, f_old, f_new, cksum_ok, backfill_ok) -> int.
+fn verify_state_mig(v_old:int, v_new:int, f_old:int, f_new:int, cksum_ok:int, backfill_ok:int) -> int =
+  (v_old < 1 || v_new <= v_old) ? verdict_refuted() :
+  (f_old < 0 || f_new < 0) ? verdict_refuted() :
+  ((f_new & f_old) != f_old) ? verdict_refuted() :
+  (((f_new ^ f_old) != 0) && backfill_ok != 1) ? verdict_refuted() :
+  cksum_ok != 1 ? verdict_refuted() :
+  verdict_proven();
+
+// (d) Invariant-preserving wrong behavior detector:
+// Simple invariant (non-negative & total sum conserved) may hold while full transfer contract breaks.
+/// gs_impact: simple inv ok (a0, b0, a1, b1) -> int.
+fn simple_inv_ok(a0:int, b0:int, a1:int, b1:int) -> int =
+  (a1 >= 0 && b1 >= 0 && (a1 + b1 == a0 + b0)) ? 1 : 0;
+
+/// gs_impact: verify contract vs inv (a0, b0, a1, b1, amt, meta_ok) -> int.
+fn verify_contract_vs_inv(a0:int, b0:int, a1:int, b1:int, amt:int, meta_ok:int) -> int =
+  let inv = simple_inv_ok(a0, b0, a1, b1) in
+  inv != 1 ? verdict_refuted() :
+  (amt <= 0 || a0 < amt) ? verdict_refuted() :
+  (a1 != (a0 - amt) || b1 != (b0 + amt)) ? verdict_refuted() :
+  meta_ok != 1 ? verdict_refuted() :
+  verdict_proven();
+
+// Strict 5-tuple proof reuse check: source, types, preconditions, context, checker must match identically.
+/// gs_impact: proof reuse verdict (src_eq, typ_eq, pre_eq, ctx_eq, chk_eq) -> int.
+fn proof_reuse_verdict(src_eq:int, typ_eq:int, pre_eq:int, ctx_eq:int, chk_eq:int) -> int =
+  (src_eq == 1 && typ_eq == 1 && pre_eq == 1 && ctx_eq == 1 && chk_eq == 1) ? verdict_proven() :
+  verdict_unknown();
+
+/// gs_impact: proof reuse salt check (salt, h_src, h_typ, h_pre, h_ctx, h_chk) -> int.
+fn proof_reuse_salt_check(salt:int, h_src:int, h_typ:int, h_pre:int, h_ctx:int, h_chk:int) -> int =
+  oracle_salt_mix(oracle_salt_mix(oracle_salt_mix(oracle_salt_mix(oracle_salt_mix(salt, h_src), h_typ), h_pre), h_ctx), h_chk);
+
+/// gs_impact: oracle seq neg ok (s) -> int.
+fn oracle_seq_neg_ok(s:int) -> int =
+  (verify_event_seq4(1, 3, 4, 0, s, s + 1) == verdict_refuted() ? 1 : 0) +
+  (verify_event_seq4(1, 2, 3, 3, s, s + 1) == verdict_refuted() ? 1 : 0) +
+  (verify_event_seq4(1, 5, 3, 0, s, s + 1) == verdict_refuted() ? 1 : 0) +
+  (verify_event_seq4(1, 2, 4, 0, s, s + 1) == verdict_refuted() ? 1 : 0) +
+  (verify_event_seq4(1, 2, 3, 4, s + 5, s + 4) == verdict_refuted() ? 1 : 0);
+
+/// gs_impact: oracle eff neg ok () -> int.
+fn oracle_eff_neg_ok() -> int =
+  (verify_effect_sub(1, 1, 2) == verdict_refuted() ? 1 : 0) +
+  (verify_effect_sub(17, 17, 24) == verdict_refuted() ? 1 : 0) +
+  (verify_effect_sub(1, 1, 5) == verdict_refuted() ? 1 : 0) +
+  (verify_effect_sub(1, 1, 0 - 1) == verdict_refuted() ? 1 : 0);
+
+/// gs_impact: oracle mig neg ok () -> int.
+fn oracle_mig_neg_ok() -> int =
+  (verify_state_mig(2, 1, 7, 7, 1, 1) == verdict_refuted() ? 1 : 0) +
+  (verify_state_mig(1, 2, 7, 3, 1, 1) == verdict_refuted() ? 1 : 0) +
+  (verify_state_mig(1, 2, 3, 7, 1, 0) == verdict_refuted() ? 1 : 0) +
+  (verify_state_mig(1, 2, 3, 7, 0, 1) == verdict_refuted() ? 1 : 0);
+
+/// gs_impact: oracle inv neg ok () -> int.
+fn oracle_inv_neg_ok() -> int =
+  (simple_inv_ok(100, 50, 120, 30) == 1 && verify_contract_vs_inv(100, 50, 120, 30, 20, 1) == verdict_refuted() ? 1 : 0) +
+  (simple_inv_ok(100, 50, 100, 50) == 1 && verify_contract_vs_inv(100, 50, 100, 50, 20, 1) == verdict_refuted() ? 1 : 0) +
+  (simple_inv_ok(100, 50, 80, 70) == 1 && verify_contract_vs_inv(100, 50, 80, 70, 20, 0) == verdict_refuted() ? 1 : 0) +
+  (simple_inv_ok(100, 50, 80, 70) == 1 && verify_contract_vs_inv(100, 50, 80, 70, 0, 1) == verdict_refuted() ? 1 : 0);
+
+/// gs_impact: oracle reuse neg ok () -> int.
+fn oracle_reuse_neg_ok() -> int =
+  (proof_reuse_verdict(0, 1, 1, 1, 1) == verdict_unknown() ? 1 : 0) +
+  (proof_reuse_verdict(1, 0, 1, 1, 1) == verdict_unknown() ? 1 : 0) +
+  (proof_reuse_verdict(1, 1, 0, 1, 1) == verdict_unknown() ? 1 : 0) +
+  (proof_reuse_verdict(1, 1, 1, 0, 1) == verdict_unknown() ? 1 : 0) +
+  (proof_reuse_verdict(1, 1, 1, 1, 0) == verdict_unknown() ? 1 : 0);
+
+/// gs_impact: oracle pos ok (s) -> int.
+fn oracle_pos_ok(s:int) -> int =
+  let salt_ok = (proof_reuse_salt_check(s, 11, 22, 33, 44, 55) != proof_reuse_salt_check(s + 19, 11, 22, 33, 44, 55)) ? 1 : 0 in
+  (verify_event_seq4(1, 2, 3, 4, s, s + 1) == verdict_bounded_pass() ? 1 : 0) +
+  (verify_effect_sub(17, 17, 17) == verdict_proven() ? 1 : 0) +
+  (verify_state_mig(1, 2, 3, 7, 1, 1) == verdict_proven() ? 1 : 0) +
+  (verify_contract_vs_inv(100, 50, 80, 70, 20, 1) == verdict_proven() ? 1 : 0) +
+  (proof_reuse_verdict(1, 1, 1, 1, 1) == verdict_proven() ? 1 : 0) +
+  salt_ok;
+
+/// gs_impact: oracle verify all () -> int.
+fn oracle_verify_all() -> int =
+  let s = oracle_salt_base() in
+  (oracle_pos_ok(s) == 6 &&
+   oracle_seq_neg_ok(s) == 5 &&
+   oracle_eff_neg_ok() == 4 &&
+   oracle_mig_neg_ok() == 4 &&
+   oracle_inv_neg_ok() == 4 &&
+   oracle_reuse_neg_ok() == 5) ? 1 : 0;
+
+/// gs_impact: is verify oracle (p) -> int.
+fn is_verify_oracle(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 8) == 45 && ub(p, 9) == 111 ? 1 : 0;
+
+/// gs_impact: is verify neg (p) -> int.
+fn is_verify_neg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 8) == 45 && ub(p, 9) == 110 ? 1 : 0;
+
+effect(write, fs_ro, mmap)
+/// gs_impact: run verify oracle (st) -> int.
+fn run_verify_oracle(st:int) -> int =
+  let s = oracle_salt_base() in
+  let pos = oracle_pos_ok(s) in
+  let n_seq = oracle_seq_neg_ok(s) in
+  let n_eff = oracle_eff_neg_ok() in
+  let n_mig = oracle_mig_neg_ok() in
+  let n_inv = oracle_inv_neg_ok() in
+  let n_reu = oracle_reuse_neg_ok() in
+  let tot_neg = n_seq + n_eff + n_mig + n_inv + n_reu in
+  let ok = (pos == 6 && tot_neg == 22) ? 1 : 0 in
+  let o = sset(st, 0, 0) in
+  let o = ob_put8(o, 71, 83, 95, 73, 77, 80, 95, 79) in
+  let o = ob_put8(o, 82, 65, 67, 76, 69, 95, ok == 1 ? 79 : 70, ok == 1 ? 75 : 65) in
+  let o = ob_put8(o, 32, 115, 97, 108, 116, 61, 49, 51) in
+  let o = ob_put8(o, 57, 51, 50, 48, 46, 46, 49, 51) in
+  let o = ob_put8(o, 57, 51, 51, 57, 32, 112, 111, 115) in
+  let o = ob_put_int(ob_put(o, 61), pos) in
+  let o = ob_put8(o, 32, 114, 101, 102, 117, 116, 101, 100) in
+  let o = ob_put_int(ob_put(o, 61), tot_neg) in
+  let o = ob_put(ob_put(ob_put(o, 47), 50), 50) in
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in
+  (ok == 1 ? 0 : 3) + (fl & 0);
+
+effect(write, fs_ro, mmap)
+/// gs_impact: run verify neg (st, mode_ptr) -> int.
+fn run_verify_neg(st:int, mode_ptr:int) -> int =
+  let s = oracle_salt_base() in
+  let c0 = ub(mode_ptr, 0) in
+  let v =
+    c0 == 115 ? verify_event_seq4(1, 3, 4, 0, s, s + 1) :
+    c0 == 101 ? verify_effect_sub(1, 1, 2) :
+    c0 == 109 ? verify_state_mig(2, 1, 7, 7, 1, 1) :
+    c0 == 105 ? verify_contract_vs_inv(100, 50, 120, 30, 20, 1) :
+    c0 == 114 ? proof_reuse_verdict(0, 1, 1, 1, 1) :
+    verdict_unknown() in
+  let o = sset(st, 0, 0) in
+  let o = ob_put8(o, 86, 69, 82, 68, 73, 67, 84, 61) in
+  let o = v == verdict_proven() ? ob_put8(o, 80, 82, 79, 86, 69, 78, 10, 0) :
+          v == verdict_bounded_pass() ? ob_put8(o, 66, 79, 85, 78, 68, 69, 68, 10) :
+          v == verdict_unknown() ? ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 10) :
+          ob_put8(o, 82, 69, 70, 85, 84, 69, 68, 10) in
+  let o = (v == verdict_proven()) ? sset(o, 0, sget(o, 0) - 1) : o in
+  let fl = ob_flush(o) in
+  v + (fl & 0);
+
 effect(write, fs_ro, mmap)
 /// gs_impact: run selftest (st) -> int =.
 fn run_selftest(st:int) -> int =
@@ -142,7 +336,7 @@ fn run_selftest(st:int) -> int =
   let o = put_b(b, o, 114) in
   let s0 = sset(sset(st + (u3 & 0), 10, st + 256), 11, 3) in
   let s1 = scan_loaded_buf(s0, o) in
-  let ok = (sget(s1, 14) == 1 && sget(s1, 15) == 1) ? 1 : 0 in
+  let ok = (sget(s1, 14) == 1 && sget(s1, 15) == 1 && oracle_verify_all() == 1) ? 1 : 0 in
   let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 73) in // GS_I
   let ob = ob_put4(ob, 77, 80, 95, 83) in             // MP_S
   let ob = ob_put4(ob, 84, 95, ok == 1 ? 79 : 70, ok == 1 ? 75 : 65) in
@@ -261,6 +455,8 @@ fn main(argc_dummy:int) -> int =
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   is_list_domains(a1) == 1 ? sys_exit(run_list_domains(st)) :
   is_dry_run(a1) == 1 ? sys_exit(run_dry_run(st)) :
+  is_verify_oracle(a1) == 1 ? sys_exit(run_verify_oracle(st)) :
+  is_verify_neg(a1) == 1 ? (argc < 3 ? sys_exit(201) : sys_exit(run_verify_neg(st, cli_argv_ptr(2)))) :
   (is_scan(a1) == 1 || is_plan(a1) == 1) ? (
     argc < 4 ? sys_exit(201) :
     let sym = cli_argv_ptr(2) in
