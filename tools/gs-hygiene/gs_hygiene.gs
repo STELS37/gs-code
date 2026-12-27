@@ -1737,6 +1737,7 @@ effect(mmap) fn cva_parse_arg_step(acc:int, i:int, st:int) -> int =
       let argc = buf_u64(slots, 120) in
       let ap = cli_argv_ptr(idx) in
       sogc_is_dry_run(ap) == 1 ? (acc + (buf_set_u64(slots, 8, 1) & 0)) :
+      sogc_is_apply(ap) == 1 ? (acc + (buf_set_u64(slots, 8, 0) & 0)) :
       w24_rob_is_selftest_arg(ap) == 1 ? (acc + (buf_set_u64(slots, 16, 1) & 0)) :
       sogc_is_dir(ap) == 1 ? (
         idx + 1 >= argc ? (acc + (buf_set_u64(slots, 24, 64) & 0)) : (
@@ -2054,8 +2055,171 @@ effect(mmap) fn cva_record_backlog(slots:int, val:int) -> int =
   val < 0 ? buf_set_u64(slots, 40, buf_u64(slots, 40) + 1) :
   val > 0 ? buf_set_u64(slots, 32, buf_u64(slots, 32) + 1) : 0;
 
-/// Run read-only --convergence-audit mode and return exit code (0 OK, 64 bad flags / dir error).
-effect(openat, read, close, write, mmap) fn cva_run(st:int, argc:int) -> int =
+
+/// Write literal "exhaustive-convergence.json" into dst and return length 27.
+effect(mmap) fn cva_s_out_json(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 101) + buf_set_byte(dst, 1, 120) + buf_set_byte(dst, 2, 104) + buf_set_byte(dst, 3, 97) in
+  let _1 = buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 105) in
+  let _2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 45) + buf_set_byte(dst, 11, 99) in
+  let _3 = buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 110) + buf_set_byte(dst, 14, 118) + buf_set_byte(dst, 15, 101) in
+  let _4 = buf_set_byte(dst, 16, 114) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 110) in
+  let _5 = buf_set_byte(dst, 20, 99) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 46) + buf_set_byte(dst, 23, 106) in
+  let _6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) + buf_set_byte(dst, 27, 0) in
+  27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+/// Append one ASCII byte to dst at offset pos (stored in sc[0]) and return new pos.
+effect(mmap) fn cva_jb(dst:int, pos:int, b:int) -> int =
+  let _w = buf_set_byte(dst, pos, b) in
+  pos + 1 + (_w & 0);
+
+/// Append decimal digits of non-negative/signed integer v into dst at pos; returns new pos.
+effect(mmap) fn cva_jint_step(rem:int, i:int, sc:int) -> int =
+  rem <= 0 ? 0 : (
+    let dst = buf_u64(sc, 0) in
+    let pos = buf_u64(sc, 8) in
+    let d = rem % 10 in
+    let _w = buf_set_byte(dst, pos, 48 + d) in
+    let _p = buf_set_u64(sc, 8, pos + 1) in
+    (rem / 10) + ((_w + _p) & 0)
+  );
+
+/// Write signed integer v into dst at pos using scratch sc; returns new pos.
+effect(mmap) fn cva_jint(dst:int, pos:int, v:int, sc:int) -> int =
+  v == 0 ? cva_jb(dst, pos, 48) : (
+    let p0 = v < 0 ? cva_jb(dst, pos, 45) : pos in
+    let uv = v < 0 ? (0 - v) : v in
+    let rbuf = sc + 32 in
+    let _0 = buf_set_u64(sc, 0, rbuf) + buf_set_u64(sc, 8, 0) in
+    let _r = iterate(cva_jint_step, 20, uv, sc) in
+    let n = buf_u64(sc, 8) in
+    let _1 = buf_set_u64(sc + 64, 0, dst) + buf_set_u64(sc + 64, 8, p0) + buf_set_u64(sc + 64, 16, rbuf) + buf_set_u64(sc + 64, 24, n) in
+    let _c = iterate(cva_jrev_step, n, 0, sc + 64) in
+    p0 + n + ((_0 + _r + _1 + _c) & 0)
+  );
+
+/// Reverse-copy digits from rbuf into dst for cva_jint.
+effect(mmap) fn cva_jrev_step(acc:int, i:int, sc:int) -> int =
+  let dst = buf_u64(sc, 0) in
+  let p0 = buf_u64(sc, 8) in
+  let rbuf = buf_u64(sc, 16) in
+  let n = buf_u64(sc, 24) in
+  let _w = buf_set_byte(dst, p0 + i, ub(rbuf, n - 1 - i)) in
+  acc + (_w & 0);
+
+/// Copy ASCII string from src[0..slen) to dst at pos; returns new pos.
+effect(mmap) fn cva_jcopy(dst:int, pos:int, src:int, slen:int, sc:int) -> int =
+  let _c = sogc_copy_cstr(dst + pos, src, slen, sc) in
+  pos + slen + (_c & 0);
+
+/// Append JSON boolean literal ("true" or "false") at dst+pos; returns new pos.
+effect(mmap) fn cva_jbool(dst:int, pos:int, flag:int) -> int =
+  flag == 1 ? cva_jb(dst, cva_jb(dst, cva_jb(dst, cva_jb(dst, pos, 116), 114), 117), 101) :
+              cva_jb(dst, cva_jb(dst, cva_jb(dst, cva_jb(dst, cva_jb(dst, pos, 102), 97), 108), 115), 101);
+
+/// Write one chunk of data[total..len) to fd in sc.
+effect(write, mmap) fn cva_write_step(total:int, i:int, sc:int) -> int =
+  let fd = buf_u64(sc, 0) in
+  let src = buf_u64(sc, 8) in
+  let total_len = buf_u64(sc, 16) in
+  let done = buf_u64(sc, 24) in
+  (done == 1 || total >= total_len) ? total : (
+    let n = sys_write(fd, src + total, total_len - total) in
+    n <= 0 ? (let _d = buf_set_u64(sc, 24, 1) in total + (_d & 0)) : (total + n)
+  );
+
+/// Atomically write data[0..dlen) to <dir>/<fname> (O_NOFOLLOW, mode 0644, temp + rename).
+effect(openat, write, close, rename, unlinkat, mmap) fn cva_write_atomic(base:int, fname_ptr:int, flen:int, data_ptr:int, dlen:int) -> int =
+  let slots = base + 1600 in
+  let dirp = base in
+  let dl = buf_u64(slots, 0) in
+  let fp = base + 512 in
+  let tp = base + 200000 in
+  let sc = base + 1536 in
+  (dl + 6 + flen >= 1024) ? (0 - 1) : (
+    let _c0 = sogc_copy_cstr(fp, dirp, dl, sc) in
+    let _s0 = buf_set_byte(fp, dl, 47) in
+    let _c1 = sogc_copy_cstr(fp + dl + 1, fname_ptr, flen, sc) in
+    let _t0 = sogc_copy_cstr(tp, dirp, dl, sc) in
+    let _t1 = buf_set_byte(tp, dl, 47) + buf_set_byte(tp, dl + 1, 46) in
+    let _t2 = sogc_copy_cstr(tp + dl + 2, fname_ptr, flen, sc) in
+    let _t3 = buf_set_byte(tp, dl + 2 + flen, 46) + buf_set_byte(tp, dl + 3 + flen, 116) + buf_set_byte(tp, dl + 4 + flen, 109) + buf_set_byte(tp, dl + 5 + flen, 112) + buf_set_byte(tp, dl + 6 + flen, 0) in
+    let fd = sys_openat(0 - 100, tp, 131649, 420) in
+    fd < 0 ? ((0 - 1) + ((_c0 + _s0 + _c1 + _t0 + _t1 + _t2 + _t3) & 0)) : (
+      let wsc = base + 201024 in
+      let _w0 = buf_set_u64(wsc, 0, fd) + buf_set_u64(wsc, 8, data_ptr) + buf_set_u64(wsc, 16, dlen) + buf_set_u64(wsc, 24, 0) in
+      let wn = iterate(cva_write_step, 16, 0, wsc) in
+      let _cl = sys_close(fd + ((_w0 + _c0 + _s0 + _c1 + _t0 + _t1 + _t2 + _t3) & 0)) in
+      wn != dlen ? (
+        let _ul = sys_unlinkat(0 - 100, tp, 0) in
+        (0 - 1) + ((_cl + _ul) & 0)
+      ) : (
+        let rr = sys_rename(tp, fp) in
+        rr != 0 ? (
+          let _ul = sys_unlinkat(0 - 100, tp, 0) in
+          (0 - 1) + ((_cl + _ul) & 0)
+        ) : (0 + (_cl & 0))
+      )
+    )
+  );
+
+
+/// Append literal string s of length n written by helper into obuf at pos.
+effect(mmap) fn cva_jqkey(obuf:int, pos:int, kp:int, klen:int, sc:int) -> int =
+  let p1 = cva_jb(obuf, pos, 34) in
+  let p2 = cva_jcopy(obuf, p1, kp, klen, sc) in
+  let p3 = cva_jb(obuf, p2, 34) in
+  cva_jb(obuf, p3, 58);
+
+/// Write {"last_value":<v>,"zero_streak":<s>} into obuf at pos; returns new pos.
+effect(mmap) fn cva_fmt_sweep_body(obuf:int, pos:int, val:int, streak:int, sc:int) -> int =
+  let p0 = cva_jb(obuf, pos, 123) in
+  let p1 = cva_jb(obuf, p0, 34) in
+  let p2 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p1, 108), 97), 115), 116) in
+  let p3 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p2, 95), 118), 97), 108), 117), 101) in
+  let p4 = cva_jb(obuf, cva_jb(obuf, p3, 34), 58) in
+  let p5 = cva_jint(obuf, p4, val, sc) in
+  let p6 = cva_jb(obuf, cva_jb(obuf, p5, 44), 34) in
+  let kl = cva_s_zero_streak(sc + 256) in
+  let p7 = cva_jcopy(obuf, p6, sc + 256, kl, sc) in
+  let p8 = cva_jb(obuf, cva_jb(obuf, p7, 34), 58) in
+  let p9 = cva_jint(obuf, p8, streak, sc) in
+  cva_jb(obuf, p9, 125);
+
+/// Format exhaustive-convergence-track.json into obuf and return length.
+effect(mmap) fn cva_fmt_track(obuf:int, sv:int, st_streak:int, gv:int, gn_streak:int, sc:int) -> int =
+  let p0 = cva_jb(obuf, 0, 123) in
+  let gkl = cva_s_workspace_generated(sc + 256) in
+  let p1 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p0, sc + 256, gkl, sc), gv, gn_streak, sc) in
+  let p2 = cva_jb(obuf, p1, 44) in
+  let skl = cva_s_workspace_stale(sc + 256) in
+  let p3 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p2, sc + 256, skl, sc), sv, st_streak, sc) in
+  let p4 = cva_jb(obuf, p3, 125) in
+  cva_jb(obuf, p4, 10);
+
+/// Format exhaustive-convergence.json summary into obuf and return length.
+effect(mmap) fn cva_fmt_out(obuf:int, now_ep:int, safe:int, hnz:int, huk:int, sp:int, sv:int, st_s:int, gv:int, gn_s:int, sc:int) -> int =
+  let p0 = cva_jb(obuf, 0, 123) in
+  let p1 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p0, 34), 101), 112), 34) in
+  let p2 = cva_jint(obuf, cva_jb(obuf, p1, 58), now_ep, sc) in
+  let p3 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p2, 44), 34), 104), 110), 122) in
+  let p4 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p3, 34), 58), hnz, sc) in
+  let p5 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p4, 44), 34), 104), 117), 107) in
+  let p6 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p5, 34), 58), huk, sc) in
+  let p7 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p6, 44), 34), 115), 97), 102), 101) in
+  let p8 = cva_jbool(obuf, cva_jb(obuf, cva_jb(obuf, p7, 34), 58), safe) in
+  let p9 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p8, 44), 34), 115), 112) in
+  let p10 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p9, 34), 58), sp, sc) in
+  let p11 = cva_jb(obuf, p10, 44) in
+  let gkl = cva_s_workspace_generated(sc + 256) in
+  let p12 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p11, sc + 256, gkl, sc), gv, gn_s, sc) in
+  let p13 = cva_jb(obuf, p12, 44) in
+  let skl = cva_s_workspace_stale(sc + 256) in
+  let p14 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p13, sc + 256, skl, sc), sv, st_s, sc) in
+  let p15 = cva_jb(obuf, p14, 125) in
+  cva_jb(obuf, p15, 10);
+
+/// Run --convergence-audit mode (--dry-run default, --apply atomic write); returns 0 OK, 64 bad flags, 65 write error.
+effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva_run(st:int, argc:int) -> int =
   let base = st + 3145728 in
   let slots = base + 1600 in
   let d0 = pna_put_default_dir(base) in
@@ -2145,11 +2309,33 @@ effect(openat, read, close, write, mmap) fn cva_run(st:int, argc:int) -> int =
       let p2 = w24_rob_ob_put_int(w24_rob_ob_put4(w24_rob_ob_put4(p1, 32, 100, 111, 99), 107, 101, 114, 61), v7) in
       let p3 = w24_rob_ob_put(p2, 10) in
       let _fl1 = w24_rob_ob_flush(p3) in
-      (_cd + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7 + _w0 + _fl0 + _w1 + _fl1 + dl) & 0
+      let dry_run = buf_u64(slots, 8) in
+      dry_run == 1 ? ((_cd + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7 + _w0 + _fl0 + _w1 + _fl1 + dl) & 0) : (
+        let ts = base + 202000 in
+        let _ct = sys_clock_gettime(0, ts) in
+        let now_ep = buf_u64(ts, 0) + (_ct & 0) in
+        let obuf = base + 203000 in
+        let fsc = base + 210000 in
+        let eff_st_streak = (scmp == 1 && sv == 0) ? st_streak : 0 in
+        let eff_gn_streak = (gcmp == 1 && gv == 0) ? gn_streak : 0 in
+        let tlen = cva_fmt_track(obuf, sv, eff_st_streak, gv, eff_gn_streak, fsc) in
+        let wr_tr = cva_write_atomic(base, kb, cva_s_exhaustive_convergence_track_json(kb), obuf, tlen) in
+        wr_tr != 0 ? (
+          let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_track\n", 46) in
+          65 + ((_cd + _fl1 + ew) & 0)
+        ) : (
+          let olen = cva_fmt_out(obuf, now_ep, safe, hnz, huk, sp, sv, eff_st_streak, gv, eff_gn_streak, fsc) in
+          let wr_out = cva_write_atomic(base, kb, cva_s_out_json(kb), obuf, olen) in
+          wr_out != 0 ? (
+            let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_out\n", 44) in
+            65 + ((_cd + _fl1 + ew) & 0)
+          ) : ((_cd + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7 + _w0 + _fl0 + _w1 + _fl1 + dl) & 0)
+        )
+      )
     )
   );
 
-effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat) fn main(argc_dummy:int) -> int =
+effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in
