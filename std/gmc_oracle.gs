@@ -1,9 +1,6 @@
+import "std/slice.gs"
 import "std/binary.gs"
 import "std/gmc_mcp.gs"
-// Consolidated domain module: std/gmc_oracle.gs
-// Members: std/gmc-oracle-parts/gmc_oracle_p01.gs, std/gmc-oracle-parts/gmc_oracle_p02.gs
-
-// === begin std/gmc-oracle-parts/gmc_oracle_p01.gs ===
 // std/gmc_oracle.gs — Contour 3 AI Co-Compiler Oracle (gs_spec, gs_context, gs_hole).
 // Slots 32..41 in st arena; target file buffer at st + 163840 (up to 96 KB); query at st + 147700.
 /// [GMC oracle] gmo oc. Params: (st, ch). Returns: int (negative/non-zero signals contract error).
@@ -1189,9 +1186,7 @@ let p15 = p7 + (p15_u & 0) in
 let p23_u = buf_set_u64(p15, off + 16, 2338615504303697184) in
 let p23 = p15 + (p23_u & 0) in
 let p24 = gmc_wr_b(p23, off+24, 61) in
-// === end std/gmc-oracle-parts/gmc_oracle_p01.gs ===
 
-// === begin std/gmc-oracle-parts/gmc_oracle_p02.gs ===
 let p25 = gmc_wr_b(p24, off+25, 32) in
 gmc_wr_b(p25, off+26, 0);
 /// [GMC oracle] gmo put pure eval sfx. Params: (st, off). Returns: int (negative/non-zero signals contract error).
@@ -1688,5 +1683,4 @@ let s10 = gmc_set(s9, 15, nlen) in
 let s11 = gmc_set(s10, 18, fail == 0 ? 0 : 1) in
 let s12 = gmc_set(s11, 23, 0) in
 gmc_emit_cap_response(s12);
-// === end std/gmc-oracle-parts/gmc_oracle_p02.gs ===
 

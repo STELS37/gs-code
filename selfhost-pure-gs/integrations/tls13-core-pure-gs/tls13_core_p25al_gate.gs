@@ -1,7 +1,3 @@
-// Consolidated domain module: selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs
-// Members: selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs, selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs, selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p03.gs, selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs, selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p05.gs
-
-// === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs ===
 // tls13_core_p25h_gate.gs — Phase 2.5h TLS 1.3 0-RTT Hardening, Dual-Epoch KeyUpdate & edge-proxy Gate
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
@@ -595,7 +591,6 @@ fn group_all_ok_run(s:ints, start_id:int, count:int, dst:int) -> ints =
   let s2 = iterate(group_ok_step, count, s1) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s2, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s2, R_OK()));
 
-
 // Group 6 (Phase 2.5h): KeyUpdate neg/boundary, 0-RTT ring wraparound & collisions, full alert->HTTP matrix
 // Checks 89..108 -> s[8032..8051]
 
@@ -603,7 +598,6 @@ fn group_all_ok_run(s:ints, start_id:int, count:int, dst:int) -> ints =
 fn ku_epoch_ok(cur:int, rx:int) -> int = rx > cur ? 1 : 0;
 /// TLS 1.3 KeyUpdate helper: flag ok.
 fn ku_flag_ok(upd_req:int) -> int = (upd_req == 0 || upd_req == 1) ? 1 : 0;
-
 
 // Full edge-proxy alert/condition -> HTTP status mapper
 /// Validate TLS 1.3 endpoint state rule: alert http p25g.
@@ -706,7 +700,6 @@ fn run_g6c(s:ints) -> ints =
   let a3 = w22_tls13_core_p25al_gate_8f31bc_wr(a2, 8049, ep_alert_http_p25g(45)==403 ? 1 : 0) in
   let a4 = w22_tls13_core_p25al_gate_8f31bc_wr(a3, 8050, ep_alert_http_p25g(42)==421 ? 1 : 0) in
   w22_tls13_core_p25al_gate_8f31bc_wr(a4, 8051, (ep_alert_http_p25g(80)==502 && ep_alert_http_p25g(110)==504 && ep_alert_http_p25g(999)==502) ? 1 : 0);
-
 
 // Group 7 (Phase 2.5h): Fragment reassembly boundaries, PSK binder matrix & edge-proxy session table
 // Checks 109..128 -> s[8052..8071]
@@ -1183,9 +1176,7 @@ fn run_g10b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b8, 8125, (close_state_ok(1, 1, 0, 1)==0 && close_state_ok(0, 1, 0, 1)==0) ? 1 : 0);
 
 // 183..188: edge-proxy connection draining & ticket rotation grace window
-// === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs ===
 
-// === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs ===
 /// Run TLS 1.3 P25AL verification group 10c and update pass/fail counters.
 fn run_g10c(s:ints) -> ints =
   // 183: draining rejects new handshakes (503) while allowing in-flight (200)
@@ -2216,9 +2207,7 @@ fn run_g21c(s:ints) -> ints =
   // 403: clean close_notify (alert_level=1, desc=0) returns clean close (0)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8346, (p25v_close_status(0, 0, 0, 1, 0)==0) ? 1 : 0) in
   // 404: open connection without EOF or close_notify stays open (1)
-// === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs ===
 
-// === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p03.gs ===
   let c1 = w22_tls13_core_p25al_gate_8f31bc_wr(c0, 8347, (p25v_close_status(0, 0, 0, 0, 0)==1 && p25v_close_status(0, 0, 1, 0, 0)==1) ? 1 : 0) in
   // 405: abrupt EOF truncation without close_notify -> unexpected_eof (2)
   let c2 = w22_tls13_core_p25al_gate_8f31bc_wr(c1, 8348, (p25v_close_status(0, 1, 0, 0, 0)==2) ? 1 : 0) in
@@ -2312,7 +2301,6 @@ fn run_g22c(s:ints) -> ints =
   // 428: negative ticket age or invalid nonce_bit fail-closed
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8371, (p25w_zrtt_age_reject(0 - 1, 100, 0, 1)==1 && p25w_zrtt_age_reject(100, 0 - 1, 0, 1)==1 && p25w_zrtt_age_reject(100, 100, 0, 0)==1) ? 1 : 0);
 
-
 // ---- Phase 2.5x (g23): KeyUpdate, NewSessionTicket & record_size_limit (checks 429..448) ----
 
 // g23a: KeyUpdate (RFC 8446 s4.6.3)
@@ -2384,7 +2372,6 @@ fn run_g23c(s:ints) -> ints =
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8390, (p25x_rsl_ct_alert(1024, 0 - 1)==47 && p25x_rsl_ct_alert(64, 0 - 10)==47) ? 1 : 0) in
   // 448: empty ciphertext (0 B) accepted for valid limit
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8391, (p25x_rsl_ct_alert(64, 0)==0 && p25x_rsl_ct_alert(16385, 0)==0) ? 1 : 0);
-
 
 // ---- Phase 2.5y (g24): Post-Handshake Auth, Cookie HRR & signature_algorithms_cert (checks 449..468) ----
 
@@ -2467,7 +2454,6 @@ fn run_g24c(s:ints) -> ints =
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8410, (p25y_sig_cert_alert(257)==40) ? 1 : 0) in
   // 468: unknown, zero, and negative schemes rejected with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8411, (p25y_sig_cert_alert(0)==47 && p25y_sig_cert_alert(65535)==47 && p25y_sig_cert_alert(0 - 1)==47 && p25y_sig_cert_alert(9999)==47) ? 1 : 0);
-
 
 // ---- Phase 2.5z (g25): ALPN, SNI Strictness & status_request OCSP Stapling (checks 469..488) ----
 
@@ -2552,7 +2538,6 @@ fn run_g25c(s:ints) -> ints =
   // 488: negative timestamps or inverted window rejected with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8431, (p25z_ocsp_alert(1, 0, 0 - 1, 100, 200)==47 && p25z_ocsp_alert(1, 0, 2000, 1500, 1000)==47) ? 1 : 0);
 
-
 // ---- Phase 2.5aa (g26): early_data Replay, psk_key_exchange_modes & TLSInnerPlaintext Padding (checks 489..508) ----
 
 // g26a: early_data (RFC 8446 s4.2.10)
@@ -2635,7 +2620,6 @@ fn run_g26c(s:ints) -> ints =
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8450, (p25aa_inner_pt_alert(0, 16385, 23)==22 && p25aa_inner_pt_alert(100, 16300, 23)==22) ? 1 : 0) in
   // 508: negative content_len or pad_len fail-closed with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8451, (p25aa_inner_pt_alert(0 - 1, 0, 23)==47 && p25aa_inner_pt_alert(10, 0 - 1, 23)==47) ? 1 : 0);
-
 
 // ---- Phase 2.5ab (g27): supported_groups Order, CertificateVerify Binding & Extension Fence (checks 509..528) ----
 
@@ -2727,7 +2711,6 @@ fn run_g27c(s:ints) -> ints =
   // 528: invalid is_ch or psk_present flags fail-closed with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8471, (p25ab_ext_order_alert(2, 3, 0, 0, 0)==47 && p25ab_ext_order_alert(1, 3, 0, 2, 0)==47) ? 1 : 0);
 
-
 // ---- Phase 2.5ac (g28): signature_algorithms_cert, KeyUpdate Direction/Epoch & NST Bounds (checks 529..548) ----
 
 // g28a: signature_algorithms_cert (RFC 8446 s4.2.3)
@@ -2815,7 +2798,6 @@ fn run_g28c(s:ints) -> ints =
   // 548: negative or overflowing age_add (> 2147483647) rejected with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8491, (p25ac_nst_age_alert(3600, 32, 8, 100, 0 - 1)==47 && p25ac_nst_age_alert(3600, 32, 8, 100, 2147483648)==47) ? 1 : 0);
 
-
 // ---- Phase 2.5ad (g29): HRR Anti-Loop, 0-RTT/NST Coupling & close_notify Closure (checks 549..568) ----
 
 // g29a: HelloRetryRequest anti-loop & cookie echo (RFC 8446 s4.1.4 / s4.2.2)
@@ -2901,7 +2883,6 @@ fn run_g29c(s:ints) -> ints =
   // 568: invalid state flags or unknown event fail-closed with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8511, (p25ad_close_alert(2, 0, 0)==47 && p25ad_close_alert(0, 2, 0)==47 && p25ad_close_alert(0, 0, 3)==47 && p25ad_close_alert(0, 0, 0 - 1)==47) ? 1 : 0);
 
-
 // ---- Phase 2.5ae (g30): record_size_limit, post_handshake_auth & EndOfEarlyData (checks 569..588) ----
 
 // g30a: record_size_limit (RFC 8449)
@@ -2984,7 +2965,6 @@ fn run_g30c(s:ints) -> ints =
   // 588: invalid flag values fail-closed with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8531, (p25ae_eoed_alert(2, 1, 0, 0)==47 && p25ae_eoed_alert(0, 2, 0, 0)==47 && p25ae_eoed_alert(0, 1, 2, 0)==47 && p25ae_eoed_alert(0, 1, 0, 2)==47) ? 1 : 0);
 
-
 // ---- Phase 2.5af (g31): key_share Dup/Order, downgrade_sentinel & compress_certificate (checks 589..608) ----
 
 // g31a: client_key_share duplicate/order & group membership (RFC 8446 s4.2.8)
@@ -3051,9 +3031,7 @@ fn p25af_comp_cert_alert(offered_mask:int, alg:int, comp_len:int, uncomp_len:int
   (offered_mask <= 0 || offered_mask > 7) ? 42 :
   ((alg < 1 || alg > 3) ? 42 :
   (((offered_mask & (1 << (alg - 1))) == 0) ? 42 :
-// === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p03.gs ===
 
-// === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs ===
   ((comp_len <= 0 || uncomp_len <= 0 || uncomp_len > 1048576) ? 42 :
   ((uncomp_len > comp_len * 20) ? 42 : 0))));
 
@@ -3073,7 +3051,6 @@ fn run_g31c(s:ints) -> ints =
   let c5 = w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8550, (p25af_comp_cert_alert(7, 2, 100000, 1048577)==42) ? 1 : 0) in
   // 608: zip-bomb decompression ratio (>20x) and unknown alg rejected with alert 42
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8551, (p25af_comp_cert_alert(7, 3, 100, 2001)==42 && p25af_comp_cert_alert(7, 0, 100, 500)==42 && p25af_comp_cert_alert(7, 4, 100, 500)==42) ? 1 : 0);
-
 
 // ---- Phase 2.5ag (g32): cert_status OCSP Age, transcript_hash Binding & max_fragment_length (checks 609..628) ----
 
@@ -3160,7 +3137,6 @@ fn run_g32c(s:ints) -> ints =
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8570, (p25ag_mfl_rsl_alert(1, 0, 0, 0)==47 && p25ag_mfl_rsl_alert(1, 5, 0, 0)==47 && p25ag_mfl_rsl_alert(1, 0 - 1, 0, 0)==47) ? 1 : 0) in
   // 628: invalid record_size_limit range or invalid presence flags rejected with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8571, (p25ag_mfl_rsl_alert(0, 0, 1, 63)==47 && p25ag_mfl_rsl_alert(0, 0, 1, 16386)==47 && p25ag_mfl_rsl_alert(2, 1, 0, 0)==47) ? 1 : 0);
-
 
 // Phase 2.5ah: signature_algorithms_cert (RFC 8446 s4.2.3),
 // ALPN protocol selection (RFC 7301), and NewSessionTicket nonce /
@@ -3253,7 +3229,6 @@ fn run_g33c(s:ints) -> ints =
   // 648: obfuscated ticket age overflow/negative or age > lifetime*1000 rejected with alert 47
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8591, (p25ah_nst_replay_alert(3600, 8, 101, 100, 1000, 4294967296)==47 && p25ah_nst_replay_alert(3600, 8, 101, 100, 0 - 1, 1000)==47 && p25ah_nst_replay_alert(10, 8, 101, 100, 1000, 11001)==47) ? 1 : 0);
 
-
 // Phase 2.5ai: heartbeat (RFC 6520) prohibition, renegotiation_info /
 // TLS 1.3 legacy downgrade prohibition, and malformed header/extension guard.
 
@@ -3337,7 +3312,6 @@ fn run_g34c(s:ints) -> ints =
   // 668: handshake msg_len overflow or negative rejected with decode_error (50)
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8611, (p25ai_hdr_alert(0, 22, 16, 13)==50 && p25ai_hdr_alert(0, 22, 3, 0)==50 && p25ai_hdr_alert(0, 22, 16, 0 - 1)==50) ? 1 : 0);
 
-
 // Phase 2.5aj: Fixed-Tail Region Result ABI (g4..g35 -> s[9216..9247], checks -> s[7944..9215])
 // + strict KeyUpdate bounds (RFC 8446 s4.6.3), early_data max size / anti-replay (s4.2.10),
 // and post_handshake_auth / certificate_request_context bounds (s4.2.6, s4.6.2).
@@ -3417,7 +3391,6 @@ fn run_g35c(s:ints) -> ints =
   // 688: duplicate certificate_request_context -> illegal_parameter (47)
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8631, (p25aj_pha_alert(1, 0, 16, 1)==47 && p25aj_pha_alert(0, 1, 8, 1)==47) ? 1 : 0);
 
-
 // Phase 2.5ak: O(1) extension on Fixed-Tail ABI (checks 689..708 -> s[8632..8651], g36 -> s[9248])
 // SNI (RFC 6066), supported_versions (RFC 8446 s4.2.1), cookie & psk_key_exchange_modes (s4.2.2/4.2.9).
 
@@ -3491,7 +3464,6 @@ fn run_g36c(s:ints) -> ints =
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8650, (p25ak_cookie_psk_alert(0, 0, 1, 1, 1, 1)==47 && p25ak_cookie_psk_alert(0, 0, 1, 0, 0, 1)==47) ? 1 : 0) in
   // 708: unknown psk_key_exchange_mode (2, -2) -> illegal_parameter (47)
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8651, (p25ak_cookie_psk_alert(0, 0, 1, 2, 0 - 1, 0)==47 && p25ak_cookie_psk_alert(0, 0, 1, 1, 2, 0)==47 && p25ak_cookie_psk_alert(0, 0, 1, 0 - 2, 0 - 1, 0)==47) ? 1 : 0);
-
 
 // Phase 2.5al: O(1) extension on Fixed-Tail ABI (checks 709..728 -> s[8652..8671], g37 -> s[9249])
 // signature_algorithms (RFC 8446 s4.2.3), key_share (s4.2.8), record_size_limit (RFC 8449) & padding (RFC 7685).
@@ -3920,9 +3892,7 @@ fn p25aq_cc_alert(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp
 /// Run TLS 1.3 P25AL verification group 42a and update pass/fail counters.
 fn run_g42a(s:ints) -> ints =
   // 809: valid OCSP response (status_type=1, resp_len=512, status_code=0 good)
-// === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs ===
 
-// === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p05.gs ===
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8752, (p25aq_ocsp_alert(1, 512, 0, 1, 0)==0) ? 1 : 0) in
   // 810: status_request in ServerHello (forbidden in TLS 1.3) -> unsupported_extension (110)
   let c1 = w22_tls13_core_p25al_gate_8f31bc_wr(c0, 8753, (p25aq_ocsp_alert(1, 512, 1, 1, 0)==110) ? 1 : 0) in
@@ -4476,5 +4446,4 @@ fn main(s:ints) -> ints =
   let z26 = run_g46c(run_g46b(run_g46a(z25))) in
   let z27 = run_g47c(run_g47b(run_g47a(z26))) in
   finalize_summary(z27);
-// === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p05.gs ===
 

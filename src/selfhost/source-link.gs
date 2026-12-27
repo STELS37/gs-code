@@ -1,7 +1,3 @@
-// Consolidated domain module: src/selfhost/source-link.gs
-// Members: src/selfhost/source-link-parts/source_link_p01.gs, src/selfhost/source-link-parts/source_link_p02.gs
-
-// === begin src/selfhost/source-link-parts/source_link_p01.gs ===
 // Native interprocedural composition over the same scalar row format.
 // Reachable declarations are collected once. Exact call applications and
 // structurally identical machine rows share their already computed identity.
@@ -1344,9 +1340,7 @@ fn sr_equal_resume(s:ints,n:int,frame:int,phase:int) -> ints
     phase==1 ? sr_equal_finish(s,n,row) :
     phase==2 && sv_op(s,row)==17 ? sr_equal_finish(s,n,row) :
     phase==2 || phase==4 ?
-// === end src/selfhost/source-link-parts/source_link_p01.gs ===
 
-// === begin src/selfhost/source-link-parts/source_link_p02.gs ===
       sr_equal_request(ints_set(ints_set(s,frame+3,phase+1),frame+5,row),
         n,ints_get(s,frame+6,0),ints_get(s,frame+7,0)) :
     phase==3 ? sr_equal_finish_value(sv_and(s,n,prior,row),n) :
@@ -1629,5 +1623,4 @@ fn frontend_link_code_base(n:int) -> int ensures result==143*n+2297331 = fronten
 fn frontend_link_code_words(n:int) -> int ensures result==5439552 = xc_scalar_capacity(sl_row_limit());
 /// Return arena layout offset or size for link total.
 fn frontend_link_total(n:int) -> int ensures result==143*n+7736883 = frontend_link_code_base(n)+frontend_link_code_words(n);
-// === end src/selfhost/source-link-parts/source_link_p02.gs ===
 
