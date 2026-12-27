@@ -155,27 +155,14 @@ effect(mmap)
 /// Write .last_key suffix.
 fn gb_write_last_key_suffix(p:int, base:int) -> int =
   let _w =
-    buf_set_byte(p, base + 0, 47) + buf_set_byte(p, base + 1, 46) +
-    buf_set_byte(p, base + 2, 108) + buf_set_byte(p, base + 3, 97) +
-    buf_set_byte(p, base + 4, 115) + buf_set_byte(p, base + 5, 116) +
-    buf_set_byte(p, base + 6, 95) + buf_set_byte(p, base + 7, 107) +
-    buf_set_byte(p, base + 8, 101) + buf_set_byte(p, base + 9, 121) +
-    buf_set_byte(p, base + 10, 0) in
+    buf_set_u64(p, base, 7737030723750342191) + buf_set_byte(p, base + 8, 101) + buf_set_byte(p, base + 9, 121) + buf_set_byte(p, base + 10, 0) in
   _w & 0;
 
 effect(mmap)
 /// Write manifest suffix.
 fn gb_write_man_suffix(p:int, base:int) -> int =
   let _w =
-    buf_set_byte(p, base + 0, 47) + buf_set_byte(p, base + 1, 115) +
-    buf_set_byte(p, base + 2, 101) + buf_set_byte(p, base + 3, 99) +
-    buf_set_byte(p, base + 4, 47) + buf_set_byte(p, base + 5, 109) +
-    buf_set_byte(p, base + 6, 97) + buf_set_byte(p, base + 7, 110) +
-    buf_set_byte(p, base + 8, 105) + buf_set_byte(p, base + 9, 102) +
-    buf_set_byte(p, base + 10, 101) + buf_set_byte(p, base + 11, 115) +
-    buf_set_byte(p, base + 12, 116) + buf_set_byte(p, base + 13, 46) +
-    buf_set_byte(p, base + 14, 111) + buf_set_byte(p, base + 15, 51) +
-    buf_set_byte(p, base + 16, 50) + buf_set_byte(p, base + 17, 0) in
+    buf_set_u64(p, base, 7953758467211490095) + buf_set_u64(p, base + 8, 3706232096036316777) + buf_set_byte(p, base + 16, 50) + buf_set_byte(p, base + 17, 0) in
   _w & 0;
 
 effect(mmap)

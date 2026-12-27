@@ -641,9 +641,7 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
             let ob = buf_u64(cfg, 40) in
             let opos = buf_u64(cfg, 48) in
             let ccfg = cfg + 192 in
-            let p1 = buf_set_byte(ob, opos, 77) + buf_set_byte(ob, opos + 1, 79) + buf_set_byte(ob, opos + 2, 68) + buf_set_byte(ob, opos + 3, 32) +
-                     buf_set_byte(ob, opos + 4, 116) + buf_set_byte(ob, opos + 5, 105) + buf_set_byte(ob, opos + 6, 101) + buf_set_byte(ob, opos + 7, 114) +
-                     buf_set_byte(ob, opos + 8, 61) + dr_sb(ob, opos + 9, 48 + tier) + buf_set_byte(ob, opos + 10, 32) in
+            let p1 = buf_set_u64(ob, opos, 8243110640450031437) + buf_set_byte(ob, opos + 8, 61) + dr_sb(ob, opos + 9, 48 + tier) + buf_set_byte(ob, opos + 10, 32) in
             let p2 = dr_wr_cstr(ob, opos + 11, abuf + pos, ml, ccfg) in
             let p3 = buf_set_byte(ob, p2, 10) in
             let uo = opos + 11 + ml + 1 < 65000 ? buf_set_u64(cfg, 48, p2 + 1) : 0 in
@@ -733,10 +731,7 @@ effect(mmap) fn dr_emit_top_coll_step(acc:int, _k:int, cfg:int) -> int =
     let mo = buf_u64(e, 0) in
     let ml = buf_u64(e, 8) in
     let p = acc in
-    let uw = buf_set_byte(ob, p, 67) + buf_set_byte(ob, p + 1, 79) + buf_set_byte(ob, p + 2, 76) + buf_set_byte(ob, p + 3, 76) +
-             buf_set_byte(ob, p + 4, 95) + buf_set_byte(ob, p + 5, 77) + buf_set_byte(ob, p + 6, 79) + buf_set_byte(ob, p + 7, 68) +
-             buf_set_byte(ob, p + 8, 32) + buf_set_byte(ob, p + 9, 99) + buf_set_byte(ob, p + 10, 111) + buf_set_byte(ob, p + 11, 117) +
-             buf_set_byte(ob, p + 12, 110) + buf_set_byte(ob, p + 13, 116) + buf_set_byte(ob, p + 14, 61) in
+    let uw = buf_set_u64(ob, p, 4922237989436542787) + buf_set_byte(ob, p + 8, 32) + buf_set_byte(ob, p + 9, 99) + buf_set_byte(ob, p + 10, 111) + buf_set_byte(ob, p + 11, 117) + buf_set_byte(ob, p + 12, 110) + buf_set_byte(ob, p + 13, 116) + buf_set_byte(ob, p + 14, 61) in
     let p1 = dr_wr_dec(ob, p + 15, bv) in
     let us = buf_set_byte(ob, p1, 32) in
     let p2 = dr_wr_cstr(ob, p1 + 1, mstr + mo, ml, cfg + 64) in
@@ -810,9 +805,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let cnt = buf_u64(cfg, 56) in
       let bt = buf_u64(cfg, 64) in
       let amb = buf_u64(cfg, 72) in
-      let u1 = buf_set_byte(ob, p0, 82) + buf_set_byte(ob, p0 + 1, 69) + buf_set_byte(ob, p0 + 2, 83) + buf_set_byte(ob, p0 + 3, 32) +
-               buf_set_byte(ob, p0 + 4, 116) + buf_set_byte(ob, p0 + 5, 105) + buf_set_byte(ob, p0 + 6, 101) + buf_set_byte(ob, p0 + 7, 114) +
-               buf_set_byte(ob, p0 + 8, 61) + dr_sb(ob, p0 + 9, 48 + bt) + buf_set_byte(ob, p0 + 10, 32) +
+      let u1 = buf_set_u64(ob, p0, 8243110640451011922) + buf_set_byte(ob, p0 + 8, 61) + dr_sb(ob, p0 + 9, 48 + bt) + buf_set_byte(ob, p0 + 10, 32) +
                buf_set_byte(ob, p0 + 11, 97) + buf_set_byte(ob, p0 + 12, 109) + buf_set_byte(ob, p0 + 13, 98) + buf_set_byte(ob, p0 + 14, 105) +
                buf_set_byte(ob, p0 + 15, 103) + buf_set_byte(ob, p0 + 16, 61) + dr_sb(ob, p0 + 17, 48 + amb) + buf_set_byte(ob, p0 + 18, 32) +
                buf_set_byte(ob, p0 + 19, 99) + buf_set_byte(ob, p0 + 20, 111) + buf_set_byte(ob, p0 + 21, 117) + buf_set_byte(ob, p0 + 22, 110) +

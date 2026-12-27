@@ -218,19 +218,14 @@ effect(fs_ro, fsync, close, mem) fn fsync_store_dir(b:int, store_len:int) -> int
 effect(mem) fn build_lock_path(b:int, dst:int, store_len:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
-  let w = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 112) + buf_set_byte(b, p+2, 117) + buf_set_byte(b, p+3, 98) +
-          buf_set_byte(b, p+4, 108) + buf_set_byte(b, p+5, 105) + buf_set_byte(b, p+6, 115) + buf_set_byte(b, p+7, 104) +
-          buf_set_byte(b, p+8, 46) + buf_set_byte(b, p+9, 108) + buf_set_byte(b, p+10, 111) + buf_set_byte(b, p+11, 99) +
-          buf_set_byte(b, p+12, 107) + buf_set_byte(b, p+13, 0) in
+  let w = buf_set_u64(b, p, 7526475316495478831) + buf_set_byte(b, p + 8, 46) + buf_set_byte(b, p + 9, 108) + buf_set_byte(b, p + 10, 111) + buf_set_byte(b, p + 11, 99) + buf_set_byte(b, p + 12, 107) + buf_set_byte(b, p + 13, 0) in
   (n0 + 13) + w * 0;
 
 /// Builds `<store>/gen.state` (or `.tmp` when add_tmp != 0) at b[dst..].
 effect(mem) fn build_gen_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
-  let w = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 103) + buf_set_byte(b, p+2, 101) + buf_set_byte(b, p+3, 110) +
-          buf_set_byte(b, p+4, 46) + buf_set_byte(b, p+5, 115) + buf_set_byte(b, p+6, 116) + buf_set_byte(b, p+7, 97) +
-          buf_set_byte(b, p+8, 116) + buf_set_byte(b, p+9, 101) in
+  let w = buf_set_u64(b, p, 7022364362235275055) + buf_set_byte(b, p + 8, 116) + buf_set_byte(b, p + 9, 101) in
   add_tmp == 0 ? (
     let z = buf_set_byte(b, p+10, 0) in (n0 + 10) + (w + z) * 0
   ) : (
