@@ -18,25 +18,10 @@ effect(mmap) fn w28_land_sset(st:int, idx:int, v:int) -> int = let z = buf_set_u
 
 // 64-bit little-endian read/write at arbitrary byte offset (for hash table)
 fn bget64(st:int, off:int) -> int =
-  buf_byte(st, off) |
-  (buf_byte(st, off + 1) << 8) |
-  (buf_byte(st, off + 2) << 16) |
-  (buf_byte(st, off + 3) << 24) |
-  (buf_byte(st, off + 4) << 32) |
-  (buf_byte(st, off + 5) << 40) |
-  (buf_byte(st, off + 6) << 48) |
-  (buf_byte(st, off + 7) << 56);
+  buf_u64(st, off);
 
 effect(mmap) fn bset64(st:int, off:int, v:int) -> int =
-  let z = buf_set_byte(st, off, v & 255) +
-          buf_set_byte(st, off + 1, (v >> 8) & 255) +
-          buf_set_byte(st, off + 2, (v >> 16) & 255) +
-          buf_set_byte(st, off + 3, (v >> 24) & 255) +
-          buf_set_byte(st, off + 4, (v >> 32) & 255) +
-          buf_set_byte(st, off + 5, (v >> 40) & 255) +
-          buf_set_byte(st, off + 6, (v >> 48) & 255) +
-          buf_set_byte(st, off + 7, (v >> 56) & 255) in
-  st + (z & 0);
+  st + (buf_set_u64(st, off, v) & 0);
 
 fn at_fdcwd() -> int = 0 - 100;
 fn o_rd_flags() -> int = 655360;
