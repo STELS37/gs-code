@@ -5332,11 +5332,110 @@ effect(mmap) fn ga_q_sym_blk64_step(st:int, bi:int, sbuf:int) -> int =
 effect(mmap) fn ga_q_sym_tail_step(st:int, ti:int, sbuf:int) -> int =
   ga_q_sym_check_pos(st, sbuf, buf_u64(st, 88) + ti);
 
+/// Copy one byte of caller line buffer when building ATLAS_QUERY request.
+effect(mmap) fn ga_q_ipc_copy_step(off:int, i:int, ctx:int) -> int =
+  let dst = buf_u64(ctx, 0) in let src = buf_u64(ctx, 8) in
+  let u = ga_sb(dst, off, buf_byte(src, i) & 255) in
+  off + 1 + (u & 0);
+
+/// Loop-read ATLAS_QUERY reply from AF_UNIX socket fd into rbuf until EOF or cap.
+effect(mmap, read) fn ga_q_ipc_read_step(st:int, i:int, fd:int) -> int =
+  let rbuf = buf_u64(st, 0) in let pos = buf_u64(st, 8) in let done = buf_u64(st, 16) in
+  (done != 0 || pos >= 16300) ? st : (
+    let r = sys_read(fd, rbuf + pos, 16300 - pos) in
+    r <= 0 ? (let u = ga_put64(st, 16, 1) in st + (u & 0)) :
+    (let u = ga_put64(st, 8, pos + r) in st + (u & 0))
+  );
+
+/// Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
+effect(mmap, write) fn ga_q_ipc_caller_step(pos:int, i:int, ctx:int) -> int =
+  let rbuf = buf_u64(ctx, 0) in let rn = buf_u64(ctx, 8) in let sc = buf_u64(ctx, 16) in
+  pos >= rn ? rn : (
+    let nl0 = ga_imp_fch(rbuf, pos, rn, 10, sc) in
+    let le = nl0 >= 0 ? nl0 : rn in
+    let tab = ga_imp_fch(rbuf, pos, le, 9, sc) in
+    let w = (tab > pos && tab + 1 < le) ?
+      (sys_write(1, "  ", 2) + sys_write(1, rbuf + tab + 1, le - (tab + 1)) +
+       sys_write(1, " @ ", 3) + sys_write(1, rbuf + pos, tab - pos) + sys_write(1, "\n", 1)) : 0 in
+    (le + 1) + (w & 0)
+  );
+
+/// Try fast O(1) query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on hit else 0.
+effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try_sock(mem:int, sym:int, slen:int, is_ipc:int) -> int =
+  let fd = ga_ipc_connect(mem, is_ipc) in
+  fd < 0 ? 0 : (
+    let req = mem + 3072 in
+    let u0 = buf_set_u64(req, 0, 6147799777519883329) + buf_set_u64(req, 8, 542724677) in
+    let cctx = mem + 3328 in
+    let uc = ga_put64(cctx, 0, req) + ga_put64(cctx, 8, sym) in
+    let endp = iterate(ga_q_ipc_copy_step, slen, 12 + ((u0 + uc) & 0), cctx) in
+    let un = ga_sb(req, endp, 10) in
+    let rlen = endp + 1 + (un & 0) in
+    let w = sys_write(fd, req, rlen) in
+    let rbuf = mem + 65536 in
+    let rst = mem + 3584 in
+    let ur = ga_put64(rst, 0, rbuf) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) in
+    let rf = w == rlen ? iterate(ga_q_ipc_read_step, 16, rst + (ur & 0), fd) : (rst + (ur & 0)) in
+    let rn = buf_u64(rf, 8) in
+    let cl = sys_close(fd) in
+    let is_def = (rn >= 16 && buf_byte(rbuf, 0) == 68 && buf_byte(rbuf, 1) == 69 &&
+                  buf_byte(rbuf, 2) == 70 && buf_byte(rbuf, 3) == 32) ? 1 : 0 in
+    is_def == 0 ? (0 + (cl & 0)) : (
+      let sc = mem + 1024 in
+      let nl0 = ga_imp_fch(rbuf, 4, rn, 10, sc) in
+      let fe = nl0 >= 0 ? nl0 : rn in
+      let t1 = ga_imp_fch(rbuf, 4, fe, 9, sc) in
+      let t2 = t1 >= 0 ? ga_imp_fch(rbuf, t1 + 1, fe, 9, sc) : (0 - 1) in
+      let t3 = t2 >= 0 ? ga_imp_fch(rbuf, t2 + 1, fe, 9, sc) : (0 - 1) in
+      let t4 = t3 >= 0 ? ga_imp_fch(rbuf, t3 + 1, fe, 9, sc) : (0 - 1) in
+      (t1 < 0 || t2 < 0 || t3 < 0 || t4 < 0) ? (0 + (cl & 0)) : (
+        let col0 = ga_imp_fch(rbuf, 4, t1, 58, sc) in
+        let fptr = rbuf + 4 in let flen = col0 >= 0 ? (col0 - 4) : (t1 - 4) in
+        let def_line = col0 >= 0 ? ga_imp_parse_u64(rbuf + col0 + 1, t1 - (col0 + 1)) : 1 in
+        let wi =
+          sys_write(1, "symbol: ", 8) + sys_write(1, sym, slen) + sys_write(1, "\n", 1) +
+          sys_write(1, "location: ", 10) + sys_write(1, rbuf + 4, t1 - 4) + sys_write(1, "\n", 1) +
+          sys_write(1, "file: ", 6) + sys_write(1, fptr, flen) + sys_write(1, "\n", 1) +
+          sys_write(1, "signature: ", 11) + sys_write(1, rbuf + t2 + 1, t3 - (t2 + 1)) + sys_write(1, "\n", 1) +
+          sys_write(1, "effects: ", 9) + sys_write(1, rbuf + t3 + 1, t4 - (t3 + 1)) + sys_write(1, "\n", 1) +
+          sys_write(1, "doc: ", 5) + sys_write(1, rbuf + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
+        let ws = is_ipc == 0 ?
+          sys_write(1, "callers_source: /run/gsd/gsd.sock\n", 34) :
+          sys_write(1, "callers_source: /run/gsd/gsd-ipc.sock\n", 38) in
+        let cp0 = fe + 1 in
+        let has_cal = (cp0 + 8 < rn && buf_byte(rbuf, cp0) == 67 && buf_byte(rbuf, cp0 + 1) == 65 &&
+                       buf_byte(rbuf, cp0 + 2) == 76 && buf_byte(rbuf, cp0 + 3) == 76) ? 1 : 0 in
+        let wc = has_cal == 0 ? sys_write(1, "callers_direct: 0\n", 18) : (
+          let cnl0 = ga_imp_fch(rbuf, cp0, rn, 10, sc) in
+          let cnl = cnl0 >= 0 ? cnl0 : rn in
+          let eq = ga_imp_fch(rbuf, cp0, cnl, 61, sc) in
+          let eq2 = eq >= 0 ? ga_imp_fch(rbuf, eq + 1, cnl, 61, sc) : (0 - 1) in
+          let ctotal = eq2 >= 0 ? ga_imp_parse_u64(rbuf + eq2 + 1, cnl - (eq2 + 1)) :
+                       (eq >= 0 ? ga_imp_parse_u64(rbuf + eq + 1, cnl - (eq + 1)) : 0) in
+          let wh = sys_write(1, "callers_direct: ", 16) + ga_write_u64(1, ctotal, sc) + sys_write(1, "\n", 1) in
+          let rctx = mem + 3840 in
+          let uq = ga_put64(rctx, 0, rbuf) + ga_put64(rctx, 8, rn) + ga_put64(rctx, 16, sc) in
+          let wr = iterate(ga_q_ipc_caller_step, 128, cnl + 1 + (uq & 0), rctx) in
+          (wh + wr) & 0
+        ) in
+        let w_inv = ga_imp_emit_invariants(mem, fptr, flen, def_line, sc) in
+        let w_chk = ga_imp_emit_checks(mem, fptr, flen, sc) in
+        1 + ((cl + wi + ws + wc + w_inv + w_chk) & 0)
+      )
+    )
+  );
+
+/// Primary fast path for ga_do_query: try gsd.sock (<3ms), then gsd-ipc.sock; return 1 on hit else 0.
+effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try(mem:int, sym:int, slen:int) -> int =
+  let h0 = ga_q_ipc_try_sock(mem, sym, slen, 0) in
+  h0 == 1 ? 1 : ga_q_ipc_try_sock(mem, sym, slen, 1);
+
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
+      ga_q_ipc_try(mem, sym, slen) == 1 ? 0 : (
       let sfd = ga_z_open_symbols(mem) in
       sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv and /var/lib/gsd/atlas-symbols.tsv\n", 75) in 1 + (w & 0)) : (
         let sbuf = mem + 4096 in let sn = sys_read(sfd, sbuf, 8388600) in let scl = sys_close(sfd) in
@@ -5392,6 +5491,7 @@ effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_do_query(
             0 + ((scl + wi + w_od + wg + w_inv + w_chk) & 0)
           )
         )
+      )
       )
     )
   );
