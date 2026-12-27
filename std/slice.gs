@@ -889,7 +889,7 @@ fn bslice_elf64_zero_dep_check_hdr(b:int, got:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// [slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON status, and exits 0/1.
 fn bslice_elf64_zero_dep_do_check(path:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? bslice_get_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? bslice_get_u64_le(b, 4096 + 48) : 0 in
@@ -1071,7 +1071,7 @@ fn bslice_run_sh_simple(ctx:int, cmd:int) -> int =
 
 /// Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
 effect(openat, read, close, mmap) fn bslice_read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = bslice_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
@@ -1079,7 +1079,7 @@ effect(openat, read, close, mmap) fn bslice_read_file(path:int, dst:int, cap:int
 
 /// Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
 effect(openat, close) fn bslice_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let c = sys_close(fd) in
   1 + c * 0;
@@ -1372,7 +1372,7 @@ effect(mmap) fn bslice_is_selftest(p:int) -> int =
   (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
-effect(openat) fn bslice_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat) fn bslice_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 
 /// Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
 effect(mmap) fn bslice_rw_s_if2(p:int) -> int =
@@ -1626,7 +1626,7 @@ effect(fs_rw, mmap) fn bslice_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
 
 /// Shared helper lifted from bot_read_file_small/gu_read_file_small.
 effect(fs_ro, mmap) fn bslice_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, cap) in
   let _cl = sys_close(fd) in
@@ -1681,7 +1681,7 @@ effect(mmap) fn bslice_rw_parse_step(ctx:int, step:int) -> int =
 
 /// Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
 effect(openat, read, close, mmap) fn bslice_rw_read_cfg(ctx:int, path:int, fbuf:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd == (0 - 40) ? 2 :
   (fd < 0 ? 1 :
    (let rc = sys_mmap_rw(64) in
@@ -1701,7 +1701,7 @@ effect(openat, read, close, mmap) fn bslice_rw_chk_iface_raw(pbuf:int, tbuf:int,
   (let l1 = bslice_rw_sys_net(pbuf) in
    let l2 = bslice_rw_copy_at(pbuf, l1, ifname) in
    let _l3 = bslice_rw_s_operstate(pbuf + l2) in
-   let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+   let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
    fd == (0 - 40) ? (0 - 2) :
    (fd < 0 ? 0 :
     (let n = sys_read(fd, tbuf, 64) in
@@ -1808,7 +1808,7 @@ effect(mmap) fn bslice_eq_u32_at(b:int, o1:int, o2:int, len:int) -> int =
 
 /// Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
 effect(openat, read, close, mmap) fn bslice_check_res_reg_sqlite3(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "resource_registry.sqlite3\0", 131072, 0) in
+  let fd = sys_openat(rfd, "resource_registry.sqlite3\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -1903,7 +1903,7 @@ effect(mmap) fn bslice_sha_emit_hex(b:int, i:int) -> int =
 
 /// [slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
 effect(openat, read, close, mmap) fn bslice_read_file_262k(m:int, path_p:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
+  let fd = sys_openat(0 - 100, path_p, 655360, 0) in
   (fd < 0) ? (0 - 1) : (
     let n = sys_read(fd, m, 262140) in
     let _c = sys_close(fd) in
