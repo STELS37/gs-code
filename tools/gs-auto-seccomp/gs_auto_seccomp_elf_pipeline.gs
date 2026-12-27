@@ -236,7 +236,7 @@ fn write_x64_body(b:int, probe:int) -> int =
     s >= 0 ? 256 : 256
   ) : (
     let s = buf_set_byte(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 102) +
-            buf_set_byte(b, 182, 15) + buf_set_byte(b, 183, 5) + buf_set_byte(b, 184, 49) + buf_set_byte(b, 185, 255) + buf_set_byte(b, 186, 72) + buf_set_byte(b, 187, 133) + buf_set_byte(b, 188, 192) + buf_set_byte(b, 189, 121) + buf_set_byte(b, 190, 4) + buf_set_byte(b, 191, 137) + buf_set_byte(b, 192, 199) + buf_set_byte(b, 193, 247) + buf_set_byte(b, 194, 223) + buf_set_byte(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
+            (buf_set_u64(b, 182, 8773158622683268367) & 0) + buf_set_byte(b, 190, 4) + buf_set_byte(b, 191, 137) + buf_set_byte(b, 192, 199) + buf_set_byte(b, 193, 247) + buf_set_byte(b, 194, 223) + buf_set_byte(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
             buf_set_byte(b, 200, 15) + buf_set_byte(b, 201, 5) in
     s >= 0 ? 256 : 256
   );

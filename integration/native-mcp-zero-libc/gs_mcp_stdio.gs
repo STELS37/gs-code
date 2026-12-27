@@ -887,7 +887,7 @@ fn ext_raw_id(b:int, val_off:int) -> int =
     (z4 != 999999999 && o > d0) ? (buf_set_byte(b, 10352 + o, 0) != 999999999 ? 1 : 0) : 0
   ) :
   (c0 == 110 && buf_byte(b, val_off + 1) == 117 && buf_byte(b, val_off + 2) == 108 && buf_byte(b, val_off + 3) == 108) ? (
-    let z = buf_set_byte(b, 10352, 110) + buf_set_byte(b, 10352 + 1, 117) + buf_set_byte(b, 10352 + 2, 108) + buf_set_byte(b, 10352 + 3, 108) + buf_set_byte(b, 10352 + 4, 0) in
+    let z = buf_set_byte(b, 10352, 110) + (buf_set_u64(b, 10352 + 1, 7105653) & 0) in
     z != 999999999 ? 1 : 0
   ) : 0;
 

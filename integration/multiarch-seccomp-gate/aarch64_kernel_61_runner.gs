@@ -667,7 +667,7 @@ fn r61_put_cpio_hdr(b:int, off:int, ino:int, mode:int, fsz:int, nsz:int) -> int 
 fn r61_emit_init_cpio(b:int, st:int) -> int =
   let h0 = r61_put_cpio_hdr(b, 0, 1, 33261, 16384, 5) in
   let _n0 = buf_set_byte(b, h0, 105) + buf_set_byte(b, h0 + 1, 110) + buf_set_byte(b, h0 + 2, 105) +
-            buf_set_byte(b, h0 + 3, 116) + buf_set_byte(b, h0 + 4, 0) + buf_set_byte(b, h0 + 5, 0) in
+            (buf_set_u64(b, h0 + 3, 116) & 0) in
   let elf_sz = r61_emit_init_elf(b + 116, st) in
   let h1 = r61_put_cpio_hdr(b, 16500, 0, 0, 0, 11) in
   let _n1 = buf_set_u64(b, h1, 2401057745290744404) + buf_set_u64(b, h1 + 6, 555819346) in
