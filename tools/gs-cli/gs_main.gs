@@ -3534,12 +3534,8 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
   rt == 0 ? gm_print_help() :
   rt == 1 ? gm_do_status(mem, argc) :
   rt == 2 ? (
-    let is_def = argc == 2 ? 1 : (
-      let a2 = gm_arg(mem, 2) in
-      (argc == 3 && gm_eq6(a2, 45, 45, 102, 97, 115, 116) == 1) ? 1 : 0
-    ) in
     let wroot = gm_walk_root(mem) in
-    let _ch0 = is_def == 1 ? sys_chdir(wroot) : 0 in
+    let _ch0 = sys_chdir(wroot) in
     gm_do_doctor(mem, argc + (_ch0 & 0))
   ) :
   rt == 3 ? gm_do_build(mem, argc) :
@@ -4548,8 +4544,9 @@ effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, arg
     sys_exit(1 + (_w & 0))
   ) : (
     let _ch = sys_chdir(eff_root) in
+    let exec_bin = (bin == rel_bin && buf_byte(suf, 0) == 47) ? (suf + 1) : bin in
     let av = mem + 14000 in
-    let _a0 = buf_set_u64(av, 0, bin) in
+    let _a0 = buf_set_u64(av, 0, exec_bin) in
     let cnt = argc > base ? (argc - base) : 0 in
     let cap = cnt > 8 ? 8 : cnt in
     let ctx = mem + 12500 in
@@ -4557,7 +4554,7 @@ effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, arg
     let _cp = iterate(ga_copy_av_step, cap, 0 + ((_ch + _a0 + _pc) & 0), ctx) in
     let _az = buf_set_u64(av, (1 + cap) * 8, 0) in
     let _e = buf_set_u64(mem + 14200, 0, 0) in
-    let _ex = sys_execve(bin + ((_cp + _az + _e) & 0), av, mem + 14200) in
+    let _ex = sys_execve(exec_bin + ((_cp + _az + _e) & 0), av, mem + 14200) in
     sys_exit(127 + (_ex & 0))
   );
 
