@@ -233,10 +233,10 @@ fn render_vision(b:int) -> int =
   let _r = s256_set_u32(b, 4356, 0) in
   let _0 = out_u64(b, 8227, 2) + wr_u64_at(b, 4416, 435611265396, 5) + j_find_key_buf(b, 5) + j_emit_str(b) in
   let _1 = lit_hdr1(b) + wr_u64_at(b, 4416, 31084746137364845, 7) + j_find_key_buf(b, 7) + j_emit_str(b) in
-  let _2 = lit_agent(b) + wr_u64_at(b, 4416, 7887302081942742881, 8) + wr_u64_at(b, 4424, 2037539181, 4) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
-  let _3 = lit_princ(b) + wr_u64_at(b, 4416, 7813861229262893680, 8) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _4 = lit_mile(b) + wr_u64_at(b, 4416, 7957707105558620525, 8) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _5 = lit_bound(b) + wr_u64_at(b, 4416, 7598242605305261922, 8) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _2 = lit_agent(b) + buf_set_u64(b, 4416, 7887302081942742881) + wr_u64_at(b, 4424, 2037539181, 4) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
+  let _3 = lit_princ(b) + buf_set_u64(b, 4416, 7813861229262893680) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _4 = lit_mile(b) + buf_set_u64(b, 4416, 7957707105558620525) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _5 = lit_bound(b) + buf_set_u64(b, 4416, 7598242605305261922) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
   let _6 = lit_metr(b) + wr_u64_at(b, 4416, 32478926864672109, 7) + j_find_key_buf(b, 7) + j_expect(b, 91) + emit_metrics_loop(b) in
   let _7 = lit_rel_a(b) + lit_rel_b(b) in
   (_r + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) == 0 ? 1 : 0;
@@ -270,12 +270,12 @@ fn check_art_fd(fd:int, b:int, is_js:int) -> int =
   let cl = fd >= 0 ? sys_close(fd) : 0 in
   (ok == 0 || got != sz || cl != 0) ? 0 :
   let _m = is_js == 1 ? (
-    wr_u64_at(b, 4416, 2477381552340955938, 8) + wr_u64_at(b, 4424, 8026308934579134522, 8) +
-    wr_u64_at(b, 4432, 8389754650524345700, 8) + wr_u64_at(b, 4440, 8515573952367912749, 8) +
+    buf_set_u64(b, 4416, 2477381552340955938) + buf_set_u64(b, 4424, 8026308934579134522) +
+    buf_set_u64(b, 4432, 8389754650524345700) + buf_set_u64(b, 4440, 8515573952367912749) +
     wr_u64_at(b, 4448, 8753, 2)
   ) : (
-    wr_u64_at(b, 4416, 7954842520342307132, 8) + wr_u64_at(b, 4424, 7070761801878696549, 8) +
-    wr_u64_at(b, 4432, 7237076932322861177, 8) + wr_u64_at(b, 4440, 11877, 2)
+    buf_set_u64(b, 4416, 7954842520342307132) + buf_set_u64(b, 4424, 7070761801878696549) +
+    buf_set_u64(b, 4432, 7237076932322861177) + wr_u64_at(b, 4440, 11877, 2)
   ) in
   let _l = s256_set_u32(b, 4376, mlen) in
   iterate(has_sub_step, got - mlen + 1 + ((_m + _l) & 0), 0, b);
