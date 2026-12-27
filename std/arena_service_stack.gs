@@ -32,10 +32,6 @@ fn tls13rf_valid_type(ct: int) -> bool =
   ct == 20 || ct == 21 || ct == 22 || ct == 23;
 /// TLS 1.3 handshake/record framing: std tls rec max seq. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_tls_rec_max_seq() -> int = 281474976710655;
-/// KV write-ahead log (WAL) core: std kv wal mmap offset valid. params: (offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_mmap_offset_valid(offset:int, rec_bytes:int, file_size:int) -> int =
-  (offset < 0 || rec_bytes <= 0 || file_size <= 0 || file_size > 1073741824) ? 0 :
-  (offset + rec_bytes <= file_size) ? 1 : 0;
 /// [HTTP core] httpc check body. Params: (method_id, content_len, max_body, flags). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_body(method_id: int, content_len: int, max_body: int, flags: int) -> int =
   (flags != 0) ? 405 :
@@ -72,23 +68,6 @@ fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_fl
   (httpc_valid_method(method_id) == 0) ? 401 :
   (httpc_valid_version(ver) == 0) ? 402 :
   ((target_len <= 0) || (target_len > 8192) || (target_flags != 0)) ? 403 : 0;
-/// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
-  ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
-  ((prev_seq < 0) || (next_seq <= prev_seq)) ? 508 : 0;
-/// KV write-ahead log (WAL) core: kvc check frame bounds. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
-  (kvc_valid_op(op_type) == 0) ? 503 :
-  ((key_len <= 0) || (key_len > 4096)) ? 504 :
-  ((val_len < 0) || (val_len > 16777216)) ? 504 :
-  (((op_type == 1) || (op_type == 3)) && (val_len != 0)) ? 504 :
-  (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
-/// KV write-ahead log (WAL) core: kvc check frame header. params: (magic: int, version: int, op_type: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
-  (magic != kvc_magic()) ? 501 :
-  (version != 1) ? 502 :
-  (kvc_valid_op(op_type) == 0) ? 503 :
-  (flags != 0) ? 503 : 0;
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
   (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
@@ -114,13 +93,6 @@ fn std_tls_epoch_valid(epoch:int) -> int =
 fn dns_max_name() -> int = 255;
 /// DNS wire-format / resolver: dns max label. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn dns_max_label() -> int = 63;
-/// KV write-ahead log (WAL) core: std kv wal replay step. params: (state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_replay_step(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int) -> int =
-  (state < 0 || state > 5) ? 5 :
-  state == 5 ? 5 :
-  eof == 1 ? 4 :
-  verify_rc != 0 ? ((file_size - offset) <= 4096 ? 3 : 5) :
-  std_kv_wal_mmap_offset_valid(offset, rec_bytes, file_size) == 1 ? 1 : 5;
 /// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_check_request(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:int, cl_count:int, cl_val:int, has_te:int, te_mode:int, max_body:int) -> int =
   let e1 = httpc_check_request_line(method_id, ver, target_len, 0) in
@@ -143,22 +115,6 @@ fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
 effect(mmap)
 /// Pure-GS helper `jw_obj_open`.
 fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
-/// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_valid_op(op_type: int) -> int =
-  ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
-/// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
-  let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
-  e1 != 0 ? e1 :
-  let e2 = kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
-  e2 != 0 ? e2 :
-  kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
-/// KV write-ahead log (WAL) core: kvc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_magic() -> int = 1196641110;
-/// KV write-ahead log (WAL) core: std kv wal rec aligned bytes. params: (total_bytes:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_rec_aligned_bytes(total_bytes:int) -> int =
-  total_bytes <= 0 ? (0 - 1) :
-  (((total_bytes + 7) / 8) * 8);
 /// TLS 1.3 handshake/record framing: std tls frame check. params: (ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
   std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
@@ -184,9 +140,6 @@ fn dns_name_len_ok(n: int) -> int =
 /// DNS wire-format / resolver: dns label len ok. params: (n: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn dns_label_len_ok(n: int) -> int =
   (n >= 1 && n <= dns_max_label()) ? 1 : 0;
-/// KV write-ahead log (WAL) core: std kv wal checksum step. params: (acc:int, word:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_checksum_step(acc:int, word:int) -> int =
-  ((acc * 1315423911 + word + 17) & 2147483647);
 // === End inlined leaf helpers ===
 
 
