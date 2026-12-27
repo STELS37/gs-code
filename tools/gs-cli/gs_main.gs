@@ -5867,6 +5867,111 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
     )
   );
 
+
+/// Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
+fn cp_scan_step(acc:int, i:int, st:int) -> int =
+  let buf = buf_u64(st, 0) in
+  let n = buf_u64(st, 8) in
+  let in_str = buf_u64(st, 16) in
+  let esc = buf_u64(st, 24) in
+  let in_cmt = buf_u64(st, 32) in
+  let c = buf_byte(buf, i) in
+  in_cmt == 1 ? (
+    (c == 10 ? buf_set_u64(st, 32, 0) : 0) + (acc & 0)
+  ) :
+  in_str == 1 ? (
+    (esc == 1 ? buf_set_u64(st, 24, 0) :
+     c == 92 ? buf_set_u64(st, 24, 1) :
+     c == 34 ? buf_set_u64(st, 16, 0) : 0) + (acc & 0)
+  ) : (
+    (c == 47 && i + 1 < n && buf_byte(buf, i + 1) == 47) ? (buf_set_u64(st, 32, 1) + (acc & 0)) :
+    c == 34 ? (let _a = buf_set_u64(st, 16, 1) in buf_set_u64(st, 24, 0) + ((_a + acc) & 0)) :
+    c == 123 ? (buf_set_u64(st, 40, buf_u64(st, 40) + 1) + (acc & 0)) :
+    c == 125 ? (let v = buf_u64(st, 40) - 1 in let _s = buf_set_u64(st, 40, v) in (v < 0 ? buf_set_u64(st, 64, 1) : 0) + ((_s + acc) & 0)) :
+    c == 40 ? (buf_set_u64(st, 48, buf_u64(st, 48) + 1) + (acc & 0)) :
+    c == 41 ? (let v = buf_u64(st, 48) - 1 in let _s = buf_set_u64(st, 48, v) in (v < 0 ? buf_set_u64(st, 64, 1) : 0) + ((_s + acc) & 0)) :
+    c == 91 ? (buf_set_u64(st, 56, buf_u64(st, 56) + 1) + (acc & 0)) :
+    c == 93 ? (let v = buf_u64(st, 56) - 1 in let _s = buf_set_u64(st, 56, v) in (v < 0 ? buf_set_u64(st, 64, 1) : 0) + ((_s + acc) & 0)) : (
+      let is_bol = (i == 0 || buf_byte(buf, i - 1) == 10) ? 1 : 0 in
+      let is_fn = (is_bol == 1 && c == 102 && i + 2 < n && buf_byte(buf, i + 1) == 110 && buf_byte(buf, i + 2) == 32) ? 1 : 0 in
+      let is_eff = (is_bol == 1 && c == 101 && i + 6 < n && buf_byte(buf, i + 1) == 102 && buf_byte(buf, i + 2) == 102 && buf_byte(buf, i + 3) == 101 && buf_byte(buf, i + 4) == 99 && buf_byte(buf, i + 5) == 116 && buf_byte(buf, i + 6) == 40) ? 1 : 0 in
+      let _nf = (is_fn == 1 || is_eff == 1) ? (
+        let d_bad = (buf_u64(st, 40) != 0 || buf_u64(st, 48) != 0 || buf_u64(st, 56) != 0) ? 1 : 0 in
+        let p_bad = (is_fn == 1 && buf_u64(st, 80) == 1 && buf_u64(st, 88) != 59) ? 1 : 0 in
+        let _e = (d_bad == 1 || p_bad == 1) ? buf_set_u64(st, 72, 1) : 0 in
+        buf_set_u64(st, 80, 1) + (_e & 0)
+      ) : 0 in
+      let is_ws = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0 in
+      let _nw = is_ws == 0 ? buf_set_u64(st, 88, c) : 0 in
+      (_nf + _nw + acc) & 0
+    )
+  );
+
+/// Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 4/4).
+effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int, argc:int, base:int, mode:int) -> int =
+  let st = mem + 32768 in
+  let tb = mem + 33280 in
+  mode == 1 ? (
+    let _p1 = buf_set_u64(tb, 0, 3251644184366444134) + buf_set_u64(tb, 8, 2323048667233722430) + buf_set_u64(tb, 16, 755232749540883249) + buf_set_u64(tb, 24, 3251644184383221350) + buf_set_u64(tb, 32, 2323048667233722430) + buf_set_u64(tb, 40, 670514) in
+    let _r1 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 43) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+    let _i1 = iterate(cp_scan_step, 43, (_p1 + _r1) & 0, st) in
+    let ok1 = (buf_u64(st, 40) == 0 && buf_u64(st, 48) == 0 && buf_u64(st, 56) == 0 && buf_u64(st, 64) == 0 && buf_u64(st, 72) == 0) ? 1 : 0 in
+    let _p2 = buf_set_u64(tb, 0, 3251644184366444134) + buf_set_u64(tb, 8, 2323048667233722430) + buf_set_u64(tb, 16, 43942748283) in
+    let _r2 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 21) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+    let _i2 = iterate(cp_scan_step, 21, (_p2 + _r2 + _i1) & 0, st) in
+    let ok2 = (buf_u64(st, 40) != 0 || buf_u64(st, 64) == 1) ? 1 : 0 in
+    let _p3 = buf_set_u64(tb, 0, 3251644184366444134) + buf_set_u64(tb, 8, 2323048667233722430) + buf_set_u64(tb, 16, 2965728246054128177) + buf_set_u64(tb, 24, 2338615504303697184) + buf_set_u64(tb, 32, 43942813757) in
+    let _r3 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 37) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+    let _i3 = iterate(cp_scan_step, 37, (_p3 + _r3 + _i2) & 0, st) in
+    let ok3 = buf_u64(st, 72) == 1 ? 1 : 0 in
+    let _p4 = buf_set_u64(tb, 0, 3251644184366444134) + buf_set_u64(tb, 8, 2323048667233722430) + buf_set_u64(tb, 16, 731870326473898800) + buf_set_u64(tb, 24, 3251644184383221350) + buf_set_u64(tb, 32, 2323048667233722430) + buf_set_u64(tb, 40, 670513) in
+    let _r4 = buf_set_u64(st, 0, tb) + buf_set_u64(st, 8, 43) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+    let _i4 = iterate(cp_scan_step, 43, (_p4 + _r4 + _i3) & 0, st) in
+    let ok4 = (buf_u64(st, 40) == 0 && buf_u64(st, 48) == 0 && buf_u64(st, 56) == 0 && buf_u64(st, 64) == 0 && buf_u64(st, 72) == 0) ? 1 : 0 in
+    let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1) ? 1 : 0 in
+    let _w = ok == 1 ? sys_write(1, "PROJ_SELFTEST=PASS 4/4\n", 23) : sys_write(2, "PROJ_SELFTEST=FAIL\n", 19) in
+    sys_exit((ok == 1 ? 0 : 1) + ((_w + _i4) & 0))
+  ) :
+  argc <= base ? (
+    let _w = sys_write(2, "WHAT: missing file path for '--check-projection'\nUSAGE: gs --check-projection <file.gs>\n", 88) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let p = cli_argv_ptr(base) in
+    let fd = sys_openat(0 - 100, p, 131072, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "PROJ_CHECK=FAIL reason=open_nofollow\n", 37) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let cap = 2097152 in
+      let buf = sys_mmap_rw(cap) in
+      let n = sys_read(fd, buf, cap) in
+      let _cl = sys_close(fd) in
+      n < 0 ? (
+        let _w = sys_write(2, "PROJ_CHECK=FAIL reason=read\n", 28) in
+        sys_exit(2 + ((_w + _cl) & 0))
+      ) :
+      n >= cap ? (
+        let _w = sys_write(2, "PROJ_CHECK=FAIL reason=too_large\n", 33) in
+        sys_exit(2 + ((_w + _cl) & 0))
+      ) : (
+        let _z0 = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, n) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) in
+        let _z1 = buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, 0) + buf_set_u64(st, 80, 0) + buf_set_u64(st, 88, 59) in
+        let _it = iterate(cp_scan_step, n, (_z0 + _z1 + _cl) & 0, st) in
+        let end_bad = (buf_u64(st, 40) != 0 || buf_u64(st, 48) != 0 || buf_u64(st, 56) != 0) ? 1 : 0 in
+        let bi = (buf_u64(st, 64) == 1 || end_bad == 1) ? 1 : 0 in
+        let nc = buf_u64(st, 72) == 1 ? 1 : 0 in
+        let rc = (bi == 0 && nc == 0) ? 0 : 1 in
+        let _w = rc == 0 ?
+          sys_write(1, "PROJ_CHECK=PASS projection_ro=1 brace_imbalance=0 neighbor_corrupt=0\n", 69) : (
+            bi == 1 && nc == 1 ? sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=1\n", 69) :
+            bi == 1 ? sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=0\n", 69) :
+            sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=0 neighbor_corrupt=1\n", 69)
+          ) in
+        sys_exit(rc + ((_w + _it) & 0))
+      )
+    )
+  );
+
 /// Process entrypoint allocating arena and invoking gm_entry_main.
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
@@ -5877,6 +5982,8 @@ fn main(_argc0:int) -> int =
     let has_root = (argc >= 4 && gm_ev_is_root(cli_argv_ptr(2)) == 1) ? 1 : 0 in
     let base = has_root == 1 ? 4 : 2 in
     let root_ptr = has_root == 1 ? cli_argv_ptr(3) : def_root in
+    (buf_u64(cmd, 0) == 3272818841408974125 && buf_u64(cmd, 8) == 7598807758509404784 && buf_u64(cmd, 16) == 8387510539003981423 && (buf_u64(cmd, 24) & 4294967295) == 7631717) ? cp_do_check_file(mem, argc, base, 1) :
+    (buf_u64(cmd, 0) == 3272818841408974125 && buf_u64(cmd, 8) == 7598807758509404784 && (buf_u64(cmd, 16) & 16777215) == 28271) ? cp_do_check_file(mem, argc, base, 0) :
     ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
     gm_is_brief(cmd) == 1 ? gm_do_brief(mem, argc, base, root_ptr) :
     (gm_ev_is_root(cmd) == 1 && argc >= 3) ? ga_do_dispatch(mem, argc, 3, cli_argv_ptr(2)) :
