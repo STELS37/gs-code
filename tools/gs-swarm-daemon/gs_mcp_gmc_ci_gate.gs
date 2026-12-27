@@ -728,20 +728,34 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
     sys_exit(0 + (_wr & 0))
   : sys_exit(1);
 
+/// Fails fast with stderr diagnostic if target ELF cannot be opened.
+effect(openat,close,write,exit_group) fn check_target_exists(msg:int, target:int) -> int =
+  let fd = sys_openat(0 - 100, target, 131072, 0) in
+  fd >= 0 ? sys_close(fd) :
+  let _p = buf_set_u64(msg, 0, 5142903298669368135) + buf_set_u64(msg, 8, 5496996590113870913) + buf_set_u64(msg, 16, 7453010377923194144) + buf_set_byte(msg, 24, 61) in
+  let _w1 = sys_write(2, msg, 25 + (_p & 0)) in
+  let _w2 = bslice_emit_cstr(2, target + (_w1 & 0)) in
+  let _nl = buf_set_byte(msg, 0, 10) in
+  let _w3 = sys_write(2, msg, 1 + (_w2 + _nl) * 0) in
+  sys_exit(1 + (_w3 & 0));
+
 /// Dispatches handshake test mode.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_h(ac:int, mem:int) -> int =
   let _t = put_usr_mcp_path(mem) in let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
-  run_mcp_handshake(mem, target);
+  let _ck = check_target_exists(mem + 74200, target) in
+  run_mcp_handshake(mem + (_ck & 0), target);
 
 /// Dispatches stress test mode.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_s(ac:int, mem:int) -> int =
   let _t = put_gmc_path(mem) in let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
-  run_slot50(mem, target);
+  let _ck = check_target_exists(mem + 74200, target) in
+  run_slot50(mem + (_ck & 0), target);
 
 /// Dispatches gate verification mode.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_g(ac:int, mem:int) -> int =
   let _t = put_mcp_path(mem) in let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
-  run_gsd1_persist(mem, target);
+  let _ck = check_target_exists(mem + 74200, target) in
+  run_gsd1_persist(mem + (_ck & 0), target);
 
 /// Entry point for gs_mcp_gmc_ci_gate CLI.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn main() -> int =
