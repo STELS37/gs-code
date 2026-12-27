@@ -2913,7 +2913,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                      gm_w2o(av, 48, mem + 3560, 56, mem + 3540) +
                      gm_w2o(av, 64, mem + 3560, 72, 0) in
             let ex = sys_execve(mem + 4096 + (_a & 0), av, mem + 2048) in
-            let _w = sys_write(2, "GS_BUILD=FAIL exec seed\n", 24) in
+            let _w = sys_write(2, "GS_BUILD=FAIL exec seed (run from repo root)\n", 45) in
             sys_exit(1 + ((ex + _w) & 0))
           )
           )
@@ -4255,7 +4255,10 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_ru
     let src_buf = sys_mmap_rw(262144) in
     let bin_out = mem + 13512 in
     let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
-    br < 0 ? sys_exit(1) : (
+    br < 0 ? (
+      let _w = sys_write(2, "ERR: gs run build failed (run from repo root): ", 47) + sys_write(2, src_ptr, gm_cstr_len(src_ptr)) + gm_e_nl() in
+      sys_exit(1 + (_w & 0))
+    ) : (
       let is_cli = buf_u64(mem, 12900) in
       let av = mem + 15440 in
       let _av = buf_set_u64(av, 0, bin_out) + buf_set_u64(av, 8, argc > base + 1 ? cli_argv_ptr(base + 1) : 0) + buf_set_u64(av, 16, 0) in
