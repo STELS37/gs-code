@@ -115,79 +115,79 @@ effect(mmap) fn tr_ends_with(p:int, len:int, suf:int, slen:int, sc:int) -> int =
   len < slen ? 0 : tr_eq_at(p, len - slen, suf, slen, sc);
 
 /// Write "tunnel" category token into buffer.
-effect(mmap) fn tr_p_tun(b:int) -> int = (tr_sb(b,0,45)+tr_sb(b,1,116)+tr_sb(b,2,117)+tr_sb(b,3,110)+tr_sb(b,4,110)+tr_sb(b,5,101)+tr_sb(b,6,108))*0+7;
+effect(mmap) fn tr_p_tun(b:int) -> int = (buf_set_u64(b,0,30510822458749997))*0+7;
 /// Write "forward" keyword token into buffer.
 effect(mmap) fn tr_p_fwd(b:int) -> int = (buf_set_u64(b,0,7237954716786714157))*0+8;
 /// Write "egress" keyword token into buffer.
-effect(mmap) fn tr_p_egr(b:int) -> int = (tr_sb(b,0,45)+tr_sb(b,1,101)+tr_sb(b,2,103)+tr_sb(b,3,114)+tr_sb(b,4,101)+tr_sb(b,5,115)+tr_sb(b,6,115))*0+7;
+effect(mmap) fn tr_p_egr(b:int) -> int = (buf_set_u64(b,0,32496501869995309))*0+7;
 /// Write "relay" keyword token into buffer.
-effect(mmap) fn tr_p_rel(b:int) -> int = (tr_sb(b,0,45)+tr_sb(b,1,114)+tr_sb(b,2,101)+tr_sb(b,3,108)+tr_sb(b,4,97)+tr_sb(b,5,121))*0+6;
+effect(mmap) fn tr_p_rel(b:int) -> int = (buf_set_u64(b,0,133459337376301))*0+6;
 /// Write ".service" unit suffix token into buffer.
 effect(mmap) fn tr_p_svc(b:int) -> int = (buf_set_u64(b,0,7305798977971385134))*0+8;
 /// Write "@" template unit token into buffer.
 effect(mmap) fn tr_p_tpl(b:int) -> int = (buf_set_u64(b,0,7163386916009881152)+tr_sb(b,8,101))*0+9;
 /// Write ".timer" unit suffix token into buffer.
-effect(mmap) fn tr_p_tmr(b:int) -> int = (tr_sb(b,0,46)+tr_sb(b,1,116)+tr_sb(b,2,105)+tr_sb(b,3,109)+tr_sb(b,4,101)+tr_sb(b,5,114))*0+6;
+effect(mmap) fn tr_p_tmr(b:int) -> int = (buf_set_u64(b,0,125779952890926))*0+6;
 /// Write ".conf" drop-in suffix token into buffer.
-effect(mmap) fn tr_p_cnf(b:int) -> int = (tr_sb(b,0,46)+tr_sb(b,1,99)+tr_sb(b,2,111)+tr_sb(b,3,110)+tr_sb(b,4,102))*0+5;
+effect(mmap) fn tr_p_cnf(b:int) -> int = (buf_set_u64(b,0,439939457838))*0+5;
 /// Write systemd unit directory path token into buffer.
-effect(mmap) fn tr_p_dir(b:int) -> int = (buf_set_u64(b,0,8320808433912931631)+buf_set_u64(b,8,8320808433929250164)+tr_sb(b,16,116)+tr_sb(b,17,101)+tr_sb(b,18,109)+tr_sb(b,19,47))*0+20;
+effect(mmap) fn tr_p_dir(b:int) -> int = (buf_set_u64(b,0,8320808433912931631)+buf_set_u64(b,8,8320808433929250164)+buf_set_u64(b,16,795698548))*0+20;
 /// Write "Restart=" directive token into buffer.
-effect(mmap) fn tr_p_rst(b:int) -> int = (buf_set_u64(b,0,6013557165337568594)+tr_sb(b,8,116)+tr_sb(b,9,101)+tr_sb(b,10,112)+tr_sb(b,11,115)+tr_sb(b,12,61))*0+13;
+effect(mmap) fn tr_p_rst(b:int) -> int = (buf_set_u64(b,0,6013557165337568594)+buf_set_u64(b,8,263929750900))*0+13;
 /// Write "RuntimeMaxSec=" directive token into buffer.
 effect(mmap) fn tr_p_rmx(b:int) -> int = (buf_set_u64(b,0,5581211601110000978)+buf_set_u64(b,8,6014945895513356385)+tr_sb(b,16,101)+tr_sb(b,17,99)+tr_sb(b,18,61))*0+19;
 /// Write "StartLimitIntervalSec=" directive token into buffer.
-effect(mmap) fn tr_p_sli(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+tr_sb(b,16,97)+tr_sb(b,17,108)+tr_sb(b,18,83)+tr_sb(b,19,101)+tr_sb(b,20,99)+tr_sb(b,21,61))*0+22;
+effect(mmap) fn tr_p_sli(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,67497111022689))*0+22;
 /// Write "StartLimitBurst=" directive token into buffer.
 effect(mmap) fn tr_p_slb(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,4428291269042795625))*0+16;
 /// Write "TimeoutStartSec=" directive token into buffer.
 effect(mmap) fn tr_p_ts(b:int) -> int = (buf_set_u64(b,0,6013560523749943636)+buf_set_u64(b,8,4423490668118303092))*0+16;
 /// Write "TimeoutStopSec=" directive token into buffer.
-effect(mmap) fn tr_p_tp(b:int) -> int = (buf_set_u64(b,0,6013560523749943636)+tr_sb(b,8,116)+tr_sb(b,9,111)+tr_sb(b,10,112)+tr_sb(b,11,83)+tr_sb(b,12,101)+tr_sb(b,13,99)+tr_sb(b,14,61))*0+15;
+effect(mmap) fn tr_p_tp(b:int) -> int = (buf_set_u64(b,0,6013560523749943636)+buf_set_u64(b,8,17279260422074228))*0+15;
 /// Write "infinity" value token into buffer.
 effect(mmap) fn tr_p_inf(b:int) -> int = (buf_set_u64(b,0,8751735898823356009))*0+8;
 /// Write "ssh" command token into buffer.
-effect(mmap) fn tr_p_ssh(b:int) -> int = (buf_set_u64(b,0,7955998172649846063)+tr_sb(b,8,47)+tr_sb(b,9,115)+tr_sb(b,10,115)+tr_sb(b,11,104))*0+12;
+effect(mmap) fn tr_p_ssh(b:int) -> int = (buf_set_u64(b,0,7955998172649846063)+buf_set_u64(b,8,1752396591))*0+12;
 /// Write "ConnectTimeout" option token into buffer.
-effect(mmap) fn tr_p_ct(b:int) -> int = (buf_set_u64(b,0,6085598283779960643)+tr_sb(b,8,105)+tr_sb(b,9,109)+tr_sb(b,10,101)+tr_sb(b,11,111)+tr_sb(b,12,117)+tr_sb(b,13,116)+tr_sb(b,14,61))*0+15;
+effect(mmap) fn tr_p_ct(b:int) -> int = (buf_set_u64(b,0,6085598283779960643)+buf_set_u64(b,8,17298021308263785))*0+15;
 /// Write "ServerAliveInterval" option token into buffer.
-effect(mmap) fn tr_p_sai(b:int) -> int = (buf_set_u64(b,0,7800641809686881619)+buf_set_u64(b,8,8243122709998171753)+tr_sb(b,16,118)+tr_sb(b,17,97)+tr_sb(b,18,108)+tr_sb(b,19,61))*0+20;
+effect(mmap) fn tr_p_sai(b:int) -> int = (buf_set_u64(b,0,7800641809686881619)+buf_set_u64(b,8,8243122709998171753)+buf_set_u64(b,16,1030513014))*0+20;
 /// Write "ServerAliveCountMax" option token into buffer.
-effect(mmap) fn tr_p_sac(b:int) -> int = (buf_set_u64(b,0,7800641809686881619)+buf_set_u64(b,8,8389772276570355305)+tr_sb(b,16,77)+tr_sb(b,17,97)+tr_sb(b,18,120)+tr_sb(b,19,61))*0+20;
+effect(mmap) fn tr_p_sac(b:int) -> int = (buf_set_u64(b,0,7800641809686881619)+buf_set_u64(b,8,8389772276570355305)+buf_set_u64(b,16,1031299405))*0+20;
 /// Write "TCPKeepAlive" option token into buffer.
 effect(mmap) fn tr_p_tka(b:int) -> int = (buf_set_u64(b,0,4715380295586562900)+buf_set_u64(b,8,8315185591611713900))*0+16;
 /// Write "ExitOnForwardFailure" option token into buffer.
 effect(mmap) fn tr_p_eof(b:int) -> int = (buf_set_u64(b,0,8018217474114287685)+buf_set_u64(b,8,7593427843953031026)+buf_set_u64(b,16,8315185591611454828))*0+24;
 /// Write "oneshot" unit type token into buffer.
-effect(mmap) fn tr_p_one(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+tr_sb(b,8,115)+tr_sb(b,9,104)+tr_sb(b,10,111)+tr_sb(b,11,116))*0+12;
+effect(mmap) fn tr_p_one(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,1953458291))*0+12;
 /// Write selftest pass case 1 label into buffer.
 effect(mmap) fn tr_p_ok1(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,3474031659673939041)+buf_set_u64(b,24,5509154007069952560)+buf_set_u64(b,32,8318840389988085097)+buf_set_u64(b,40,8315142490721172852)+buf_set_u64(b,48,8099007406680465780)+buf_set_u64(b,56,8391161933754350963)+buf_set_u64(b,64,7297089655553684065)+buf_set_u64(b,72,3692216556356985196)+buf_set_u64(b,80,7308613579965673520)+buf_set_u64(b,88,8390876207988897135)+buf_set_u64(b,96,752998559332394323)+buf_set_u64(b,104,6013560523749943636)+buf_set_u64(b,112,3548101368280543092)+buf_set_u64(b,120,6008757895071167280)+buf_set_u64(b,128,8319607827630023028)+buf_set_u64(b,136,8319045087944388466)+buf_set_u64(b,144,7957652873170198632)+buf_set_u64(b,152,7308613581743023470)+buf_set_u64(b,160,3251651919004071279)+buf_set_u64(b,168,8243124926669856879)+buf_set_u64(b,176,8389723855964957761)+buf_set_u64(b,184,3832912293569917541)+buf_set_u64(b,192,8534995651521359136)+buf_set_u64(b,200,4856417968348820069)+buf_set_u64(b,208,4429397218812654959)+buf_set_u64(b,216,5783558844754763827)+buf_set_u64(b,224,8532469997344482635)+buf_set_u64(b,232,8011094992157752677)+buf_set_u64(b,240,5075081191497418016)+buf_set_u64(b,248,7009400312473023087)+buf_set_u64(b,256,7311942975934000233)+buf_set_u64(b,264,7512132200413929587)+tr_sb(b,272,10))*0+273;
 /// Write selftest fail case 1 label into buffer.
 effect(mmap) fn tr_p_bd1(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,734154236372413537)+buf_set_u64(b,24,6013557165337568594)+buf_set_u64(b,32,5911590501365081460)+buf_set_u64(b,40,7011388229495845733)+buf_set_u64(b,48,7301312880235070584)+buf_set_u64(b,56,7597125510080576867)+buf_set_u64(b,64,8026942210006743412)+buf_set_u64(b,72,6013557165335475317)+buf_set_u64(b,80,7956002841124758373)+buf_set_u64(b,88,7308613579966084201)+buf_set_u64(b,96,6012428047946642799)+buf_set_u64(b,104,7956002841124758373)+buf_set_u64(b,112,7162263020326450281)+buf_set_u64(b,120,8444035396687459411)+buf_set_u64(b,128,8299974037165011571)+buf_set_u64(b,136,4644459640172603507)+tr_sb(b,144,104)+tr_sb(b,145,10))*0+146;
 /// Write selftest pass case 2 label into buffer.
-effect(mmap) fn tr_p_ok2(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,3474031659673939041)+buf_set_u64(b,24,5509154007069952560)+buf_set_u64(b,32,8318840389988085097)+buf_set_u64(b,40,8315142490721172852)+buf_set_u64(b,48,8099007406680465780)+buf_set_u64(b,56,8391161933754350963)+buf_set_u64(b,64,7297089655553684065)+buf_set_u64(b,72,3548101368281129324)+buf_set_u64(b,80,7308613579965673522)+buf_set_u64(b,88,8390876207988897135)+buf_set_u64(b,96,752998559332394323)+buf_set_u64(b,104,6013560523749943636)+buf_set_u64(b,112,3548101368280543092)+buf_set_u64(b,120,6008757895071167285)+buf_set_u64(b,128,8319607827630023028)+buf_set_u64(b,136,7507340502752243570)+tr_sb(b,144,97)+tr_sb(b,145,112)+tr_sb(b,146,114)+tr_sb(b,147,111)+tr_sb(b,148,120)+tr_sb(b,149,121)+tr_sb(b,150,10))*0+151;
+effect(mmap) fn tr_p_ok2(b:int) -> int = (buf_set_u64(b,0,7883916685707670611)+buf_set_u64(b,8,8534995794561430633)+buf_set_u64(b,16,3474031659673939041)+buf_set_u64(b,24,5509154007069952560)+buf_set_u64(b,32,8318840389988085097)+buf_set_u64(b,40,8315142490721172852)+buf_set_u64(b,48,8099007406680465780)+buf_set_u64(b,56,8391161933754350963)+buf_set_u64(b,64,7297089655553684065)+buf_set_u64(b,72,3548101368281129324)+buf_set_u64(b,80,7308613579965673522)+buf_set_u64(b,88,8390876207988897135)+buf_set_u64(b,96,752998559332394323)+buf_set_u64(b,104,6013560523749943636)+buf_set_u64(b,112,3548101368280543092)+buf_set_u64(b,120,6008757895071167285)+buf_set_u64(b,128,8319607827630023028)+buf_set_u64(b,136,7507340502752243570)+buf_set_u64(b,144,2948307939913825))*0+151;
 /// Write selftest fail case 3 label into buffer.
-effect(mmap) fn tr_p_bd3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,7380952551688328052)+tr_sb(b,32,105)+tr_sb(b,33,110)+tr_sb(b,34,105)+tr_sb(b,35,116)+tr_sb(b,36,121)+tr_sb(b,37,10))*0+38;
+effect(mmap) fn tr_p_bd3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,7380952551688328052)+buf_set_u64(b,32,11516760387177))*0+38;
 /// Write selftest pass case 3 label into buffer.
 effect(mmap) fn tr_p_ok3(b:int) -> int = (buf_set_u64(b,0,7308901554754451796)+buf_set_u64(b,8,7883925026568628339)+buf_set_u64(b,16,8241996694849679205)+buf_set_u64(b,24,3472892402386424692)+tr_sb(b,32,115)+tr_sb(b,33,10))*0+34;
 /// Write audit report header line into buffer.
 effect(mmap) fn tr_p_hdr(b:int) -> int = (buf_set_u64(b,0,5639994700347950418)+buf_set_u64(b,8,6073460705445496131)+buf_set_u64(b,16,8317134136820462624)+tr_sb(b,24,61))*0+25;
 /// Write tunnel gap counter label into buffer.
-effect(mmap) fn tr_p_tg(b:int) -> int = (buf_set_u64(b,0,6875982256061903904)+tr_sb(b,8,103)+tr_sb(b,9,97)+tr_sb(b,10,112)+tr_sb(b,11,115)+tr_sb(b,12,61))*0+13;
+effect(mmap) fn tr_p_tg(b:int) -> int = (buf_set_u64(b,0,6875982256061903904)+buf_set_u64(b,8,263929749863))*0+13;
 /// Write tunnel match counter label into buffer.
 effect(mmap) fn tr_p_tm(b:int) -> int = (buf_set_u64(b,0,4428008638588220448))*0+8;
 /// Write oneshot gap counter label into buffer.
-effect(mmap) fn tr_p_og(b:int) -> int = (buf_set_u64(b,0,8390039475646787360)+tr_sb(b,8,95)+tr_sb(b,9,103)+tr_sb(b,10,97)+tr_sb(b,11,112)+tr_sb(b,12,115)+tr_sb(b,13,61))*0+14;
+effect(mmap) fn tr_p_og(b:int) -> int = (buf_set_u64(b,0,8390039475646787360)+buf_set_u64(b,8,67566015965023))*0+14;
 /// Write total units counter label into buffer.
-effect(mmap) fn tr_p_tot(b:int) -> int = (buf_set_u64(b,0,7448791474515178528)+tr_sb(b,8,97)+tr_sb(b,9,112)+tr_sb(b,10,115)+tr_sb(b,11,61))*0+12;
+effect(mmap) fn tr_p_tot(b:int) -> int = (buf_set_u64(b,0,7448791474515178528)+buf_set_u64(b,8,1030975585))*0+12;
 /// Write audit status summary label into buffer.
-effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085952108805492)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
+effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085952108805492)+buf_set_u64(b,16,263930082401))*0+21;
 /// Legacy unused status label writer retained for parity.
-effect(mmap) fn tr_p_st_old_unused(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085939223706996)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
+effect(mmap) fn tr_p_st_old_unused(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085939223706996)+buf_set_u64(b,16,263930082401))*0+21;
 /// Write "OK" result token into buffer.
-effect(mmap) fn tr_p_ok(b:int) -> int = (tr_sb(b,0,80)+tr_sb(b,1,65)+tr_sb(b,2,83)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
+effect(mmap) fn tr_p_ok(b:int) -> int = (buf_set_u64(b,0,44347638096))*0+5;
 /// Write "GAP" result token into buffer.
-effect(mmap) fn tr_p_gp(b:int) -> int = (tr_sb(b,0,71)+tr_sb(b,1,65)+tr_sb(b,2,80)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
+effect(mmap) fn tr_p_gp(b:int) -> int = (buf_set_u64(b,0,44347441479))*0+5;
 
 /// Return 1 if systemd unit name matches tunnel/forward/relay pattern.
 effect(mmap) fn tr_is_tunnel_name(p:int, len:int, pat:int, sc:int) -> int =
@@ -316,11 +316,11 @@ effect(mmap) fn tr_load_dir(dst:int) -> int =
 
 // "GAP [tunnel] " (13 B), "GAP [oneshot] " (14 B), " mask=" (6 B)
 /// Write tunnel gap detail prefix into buffer.
-effect(mmap) fn tr_p_gtun(b:int) -> int = (buf_set_u64(b,0,7959395851180196167)+tr_sb(b,8,110)+tr_sb(b,9,101)+tr_sb(b,10,108)+tr_sb(b,11,93)+tr_sb(b,12,32))*0+13;
+effect(mmap) fn tr_p_gtun(b:int) -> int = (buf_set_u64(b,0,7959395851180196167)+buf_set_u64(b,8,139006338414))*0+13;
 /// Write oneshot gap detail prefix into buffer.
-effect(mmap) fn tr_p_gone(b:int) -> int = (buf_set_u64(b,0,7308901682443731271)+tr_sb(b,8,115)+tr_sb(b,9,104)+tr_sb(b,10,111)+tr_sb(b,11,116)+tr_sb(b,12,93)+tr_sb(b,13,32))*0+14;
+effect(mmap) fn tr_p_gone(b:int) -> int = (buf_set_u64(b,0,7308901682443731271)+buf_set_u64(b,8,35585757505651))*0+14;
 /// Write resilience bitmask label into buffer.
-effect(mmap) fn tr_p_msk(b:int) -> int = (tr_sb(b,0,32)+tr_sb(b,1,109)+tr_sb(b,2,97)+tr_sb(b,3,115)+tr_sb(b,4,107)+tr_sb(b,5,61))*0+6;
+effect(mmap) fn tr_p_msk(b:int) -> int = (buf_set_u64(b,0,67531706559776))*0+6;
 
 /// Emit formatted resilience gap report line for unit.
 effect(fs_rw, mmap) fn tr_emit_gap(out:int, pat:int, sc:int, is_one:int, name_ptr:int, name_len:int, mask:int) -> int =
