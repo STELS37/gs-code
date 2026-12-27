@@ -35,12 +35,14 @@ import "std/arena.gs"
 
 
 
+/// Iteration step copying one byte from a raw C-string pointer into buffer `b`.
 effect(mmap) fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let n = bslice_get_u64_le(b, 8) in
   let src = bslice_get_u64_le(b, 16) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
+/// Copies a NUL-terminated C string from pointer `src` into `b[dst..]` up to `max_len`.
 effect(mmap) fn copy_cstr_ptr(b:int, dst:int, src:int, max_len:int) -> int =
   let raw = bslice_cstr_len(src, 65536) in
   let n = raw < max_len ? raw : max_len in
@@ -51,12 +53,14 @@ effect(mmap) fn copy_cstr_ptr(b:int, dst:int, src:int, max_len:int) -> int =
   let w4 = buf_set_byte(b, dst + n, 0) in
   n + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Iteration step copying one byte between offsets inside buffer `b`.
 fn copy_buf_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let src = bslice_get_u64_le(b, 8) in
   let n = bslice_get_u64_le(b, 16) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, src + k)) : 0;
 
+/// Copies `n` bytes from `b[src..]` to `b[dst..]`.
 fn copy_buf(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
   let w0 = bslice_put_u64_le_ret(b, 0, dst) in
@@ -65,12 +69,14 @@ fn copy_buf(b:int, dst:int, src:int, n:int) -> int =
   let w3 = iterate(copy_buf_step, n, 0, b) in
   n + (w0 + w1 + w2 + w3) * 0;
 
+/// Iteration step comparing corresponding bytes of two slices inside `b`.
 fn eq_buf_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = bslice_get_u64_le(b, 0) in
   let c = bslice_get_u64_le(b, 8) in
   buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
+/// Returns 1 if `n` bytes at `b[a..]` and `b[c..]` are equal.
 fn eq_buf(b:int, a:int, c:int, n:int) -> int =
   n <= 0 ? 1 :
   let w0 = bslice_put_u64_le_ret(b, 0, a) in
@@ -79,25 +85,30 @@ fn eq_buf(b:int, a:int, c:int, n:int) -> int =
 
 // --- FNV-1a 64-bit content hash ---
 
+/// Iteration step mixing one byte into a 64-bit FNV-1a hash state.
 fn fnv1a_step(acc:int, k:int, b:int) -> int =
   let base = bslice_get_u64_le(b, 0) in
   let byte = buf_byte(b, base + k) in
   (acc ^ byte) * 1099511628211;
 
+/// Computes a 64-bit FNV-1a hash over `b[off..off+n]`.
 fn fnv1a_hash(b:int, off:int, n:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 0, off) in
   let seed = -3750763034362895579 in
   iterate(fnv1a_step, n, seed, b) + w0 * 0;
 
+/// Converts a 4-bit value `v` (0..15) to its lowercase ASCII hex digit.
 fn hex_nibble(v:int) -> int =
   let x = v & 15 in x < 10 ? (48 + x) : (87 + x);
 
+/// Iteration step emitting one nibble of a 64-bit hex digest.
 fn fmt_hex64_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let v = bslice_get_u64_le(b, 8) in
   let shift = (15 - k) * 4 in
   buf_set_byte(b, dst + k, hex_nibble(v >> shift));
 
+/// Formats 64-bit integer `v` as 16 lowercase hex chars at `b[dst..]`.
 fn fmt_hex64(b:int, dst:int, v:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 0, dst) in
   let w1 = bslice_put_u64_le_ret(b, 8, v) in
@@ -106,6 +117,7 @@ fn fmt_hex64(b:int, dst:int, v:int) -> int =
 
 // --- Decimal u64 format & parse ---
 
+/// Iteration step extracting decimal digits of a `u64` in reverse order.
 fn fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let len = acc % 65536 in
@@ -117,11 +129,13 @@ fn fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
   let nlen = len + 1 in
   (nv == 0 ? (65536 + nlen) : nlen) + (d0 + w0) * 0;
 
+/// Iteration step reversing extracted decimal digits into the destination slice.
 fn fmt_u64_copy_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let n = bslice_get_u64_le(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, 2640 + n - 1 - k)) : 0;
 
+/// Formats unsigned integer `v` as ASCII decimal digits at `b[dst..]`.
 fn w23_gs_evolution_engine_35a86d_fmt_u64(b:int, dst:int, v:int) -> int =
   let vv = v < 0 ? 0 : v in
   let wv = bslice_put_u64_le_ret(b, 24, vv) in
@@ -138,6 +152,7 @@ fn w23_gs_evolution_engine_35a86d_parse_u64(b:int, off:int, n:int) -> int =
 
 // --- Low-level file I/O ---
 
+/// Iteration step reading chunks from a file descriptor into `b`.
 effect(read, mem) fn read_fd_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
@@ -149,12 +164,14 @@ effect(read, mem) fn read_fd_step(acc:int, k:int, b:int) -> int =
   let r = sys_read(fd, b + dst + total, max_n - total) in
   r <= 0 ? (1048576 + total) : (total + r);
 
+/// Reads up to `max_n` bytes from `fd` into `b[dst..]`.
 effect(read, mem) fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 0, fd) in
   let w1 = bslice_put_u64_le_ret(b, 8, max_n) in
   let w2 = bslice_put_u64_le_ret(b, 16, dst) in
   ((iterate(read_fd_step, 1024, 0, b)) % 1048576) + (w0 + w1 + w2) * 0;
 
+/// Opens a file read-only and reads its contents into `b[dst..]`.
 effect(fs_ro, read, close, mem) fn read_file_to(b:int, path_off:int, dst:int, max_n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 :
@@ -162,6 +179,7 @@ effect(fs_ro, read, close, mem) fn read_file_to(b:int, path_off:int, dst:int, ma
   let c = sys_close(fd) in
   n + c * 0;
 
+/// Iteration step writing remaining bytes from `b` to a file descriptor.
 effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let off = acc % 1048576 in
@@ -173,6 +191,7 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let w = sys_write(fd, b + src + off, total - off) in
   w <= 0 ? (1048576 + off) : (off + w);
 
+/// Writes `n` bytes from `b[src..]` to the target file path.
 effect(fs_rw, write, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, 420) in
   fd < 0 ? -1 :
@@ -185,6 +204,7 @@ effect(fs_rw, write, close, mem) fn write_file_from(b:int, path_off:int, src:int
 
 // --- Path builders ---
 
+/// Builds the evolution registry TSV path (or temp path when `add_tmp != 0`).
 fn build_reg_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
@@ -200,6 +220,7 @@ fn build_reg_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
     (n0 + 17) + (s0 + s1) * 0
   );
 
+/// Builds the evolution store `blobs/` directory path inside `b[dst..]`.
 fn build_blobs_dir(b:int, dst:int, store_len:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
@@ -208,6 +229,7 @@ fn build_blobs_dir(b:int, dst:int, store_len:int) -> int =
            buf_set_byte(b, p+4, 98) + buf_set_byte(b, p+5, 115) + buf_set_byte(b, p+6, 0) in
   (n0 + 6) + s0 * 0;
 
+/// Builds a content-addressed blob path from `store` and `hash` inside `b[dst..]`.
 fn build_blob_path(b:int, dst:int, store_len:int, hash_off:int) -> int =
   let n0 = build_blobs_dir(b, dst, store_len) in
   let p = dst + n0 in
@@ -216,6 +238,7 @@ fn build_blob_path(b:int, dst:int, store_len:int, hash_off:int) -> int =
   let s1 = buf_set_byte(b, p + 17, 46) + buf_set_byte(b, p + 18, 103) + buf_set_byte(b, p + 19, 115) + buf_set_byte(b, p + 20, 0) in
   (n0 + 20) + (s0 + n1 + s1) * 0;
 
+/// Builds the temporary compiled ELF output path inside `b[dst..]`.
 fn build_tmp_elf_path(b:int, dst:int, store_len:int) -> int =
   let n0 = copy_buf(b, dst, 3072, store_len) in
   let p = dst + n0 in
@@ -228,6 +251,7 @@ fn build_tmp_elf_path(b:int, dst:int, store_len:int) -> int =
 
 // --- Init constant strings in 2048..2559 ---
 
+/// Initializes static string constants and layout offsets in scratch buffer `b`.
 fn init_consts(b:int) -> int =
   // 2048: "--target\0"
   let c0 = buf_set_byte(b,2048,45)+buf_set_byte(b,2049,45)+buf_set_byte(b,2050,116)+buf_set_byte(b,2051,97)+buf_set_byte(b,2052,114)+buf_set_byte(b,2053,103)+buf_set_byte(b,2054,101)+buf_set_byte(b,2055,116)+buf_set_byte(b,2056,0) in
@@ -245,6 +269,7 @@ fn init_consts(b:int) -> int =
 
 // --- Native compile & benchmark (zero shell) ---
 
+/// Spawns the GS compiler subprocess to compile a source file into an ELF binary.
 effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
@@ -265,6 +290,7 @@ effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_o
   );
 
 // Run compiled binary once, capture stdout into PIPE_BUF (200704), return elapsed_ns (or -1 on error)
+/// Executes a compiled candidate binary once and measures its elapsed wall time.
 effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int =
   let gp = sys_pipe2(b + 200, 0) in
   gp < 0 ? -1 :
@@ -304,11 +330,13 @@ effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int 
   );
 
 // Sort 5 u64s at b+216..248 and return median (index 2)
+/// Swaps two timing slots `i` and `j` inside `b` if out of order.
 effect(mem) fn swap_if(b:int, i:int, j:int) -> int =
   let a = bslice_get_u64_le(b, 216 + i * 8) in
   let c = bslice_get_u64_le(b, 216 + j * 8) in
   a > c ? (bslice_put_u64_le_ret(b, 216 + i * 8, c) + bslice_put_u64_le_ret(b, 216 + j * 8, a)) : 0;
 
+/// Sorts 5 benchmark timing samples in place and returns the median value.
 effect(mem) fn median5(b:int) -> int =
   let s0 = swap_if(b,0,1) + swap_if(b,1,2) + swap_if(b,2,3) + swap_if(b,3,4) in
   let s1 = swap_if(b,0,1) + swap_if(b,1,2) + swap_if(b,2,3) in
@@ -318,6 +346,7 @@ effect(mem) fn median5(b:int) -> int =
 
 // Compile src_off -> tmp_elf, chmod 0755, measure code_bytes, run 5x, store out_hex at out_hex_off,
 // return 0 on success (writes code_bytes at b+264, median_ns at b+272), or 25/26 on error.
+/// Compiles a candidate source file and computes its median-of-5 benchmark timing.
 effect(proc, fs_ro, fs_rw, read, close, time, mem) fn compile_and_bench(b:int, store_len:int, comp_off:int, src_off:int, out_hex_off:int) -> int =
   let tp = build_tmp_elf_path(b, 1536, store_len) in
   let crc = run_compiler(b, comp_off, src_off, 1536) in
@@ -353,12 +382,14 @@ effect(proc, fs_ro, fs_rw, read, close, time, mem) fn compile_and_bench(b:int, s
 // --- TSV Line & Field Scanner over REG_BUF (69632) ---
 // Columns: 0=fn_hash 1=symbol 2=domain 3=abi_sig 4=code_bytes 5=median_ns 6=out_hex 7=status 8=parent_hash 9=src_path
 
+/// Iteration step scanning `b` for target byte `ch`.
 effect(mem) fn find_char_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
   let base = bslice_get_u64_le(b, 0) in
   let ch = bslice_get_u64_le(b, 8) in
   buf_byte(b, base + k) == ch ? k : -1;
 
+/// Returns the offset of the first `ch` in `b[base..limit]`, or -1.
 effect(mem) fn find_char(b:int, base:int, limit:int, ch:int) -> int =
   limit <= 0 ? -1 :
   let w0 = bslice_put_u64_le_ret(b, 0, base) in
@@ -367,6 +398,7 @@ effect(mem) fn find_char(b:int, base:int, limit:int, ch:int) -> int =
 
 // Extract N-th tab-separated field (0-based) from line [lo..le).
 // Stores field start at b+280 and field len at b+288; returns field len (or -1).
+/// Iteration step advancing across tab-separated column delimiters.
 fn tsv_col_step(acc:int, k:int, b:int) -> int =
   let cur_off = bslice_get_u64_le(b, 280) in
   let le = bslice_get_u64_le(b, 296) in
@@ -384,6 +416,7 @@ fn tsv_col_step(acc:int, k:int, b:int) -> int =
     acc + wn * 0
   );
 
+/// Locates the byte bounds of column `col` in a TSV line slice `b[lo..le]`.
 fn tsv_field(b:int, lo:int, le:int, col:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 280, lo) in
   let w1 = bslice_put_u64_le_ret(b, 288, -1) in
@@ -394,6 +427,7 @@ fn tsv_field(b:int, lo:int, le:int, col:int) -> int =
 
 // Find ACTIVE row in REG_BUF[0..reg_len) matching symbol at sym_off (len sym_len).
 // If found, fills MATCH_BUF (204800..) and returns 1, else 0.
+/// Iteration step scanning registry TSV lines for the active symbol entry.
 fn find_active_step(acc:int, k:int, b:int) -> int =
   acc == 1 ? 1 :
   let pos = bslice_get_u64_le(b, 320) in
@@ -435,6 +469,7 @@ fn find_active_step(acc:int, k:int, b:int) -> int =
   let wl_end = bslice_put_u64_le_ret(b, 205272, le - 69632) in
   1 + (wn + h_cp + d_cp + wd + a_cp + wa + wb + wns + o_cp + ws_off + wl_end) * 0;
 
+/// Looks up the currently active registry record for symbol `b[sym_off..]`.
 fn find_active_symbol(b:int, reg_len:int, sym_off:int, sym_len:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 320, 0) in
   let w1 = bslice_put_u64_le_ret(b, 328, reg_len) in
@@ -444,15 +479,19 @@ fn find_active_symbol(b:int, reg_len:int, sym_off:int, sym_len:int) -> int =
 
 // --- Append a TSV row into OUT_BUF (135168) at offset out_pos ---
 
+/// Appends `n` bytes from `src` to `b[out_pos..]` and returns the new position.
 fn append_bytes(b:int, out_pos:int, src:int, n:int) -> int =
   out_pos + copy_buf(b, 135168 + out_pos, src, n);
 
+/// Appends a single byte `ch` to `b[out_pos..]` and returns the new position.
 fn append_ch(b:int, out_pos:int, ch:int) -> int =
   let w = buf_set_byte(b, 135168 + out_pos, ch) in out_pos + 1 + w * 0;
 
+/// Appends decimal-formatted `v` to `b[out_pos..]` and returns the new position.
 fn append_u64(b:int, out_pos:int, v:int) -> int =
   let n = w23_gs_evolution_engine_35a86d_fmt_u64(b, 135168 + out_pos, v) in out_pos + n;
 
+/// Appends a formatted evolution registry TSV row to `b`.
 fn append_row(b:int, p0:int) -> int =
   let p1 = append_bytes(b, p0, bslice_get_u64_le(b, 400), 16) in
   let p2 = append_ch(b, p1, 9) in
@@ -477,6 +516,7 @@ fn append_row(b:int, p0:int) -> int =
 
 // --- Commands ---
 
+/// Initializes the evolution store directory layout and empty registry file.
 effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
   let m0 = sys_mkdir(b + 3072, 493) in
   let bd = build_blobs_dir(b, 1536, store_len) in
@@ -491,6 +531,7 @@ effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
   let w2 = sys_write(1, "\n", 1) in
   0 + (m0 + bd + m1 + rp + wh + c + w0 + w1 + w2) * 0;
 
+/// Compiles, benchmarks, stores, and registers a baseline symbol implementation.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int, store_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
@@ -540,6 +581,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
   let o10 = sys_write(1, "\n", 1) in
   0 + (dash + rn + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10) * 0;
 
+/// Compiles, benchmarks, and registers a faster candidate proposal if verified.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
@@ -623,6 +665,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
 
 // --- Search ACTIVE functions by domain ---
 
+/// Iteration step filtering and printing matching evolution registry rows.
 effect(write, mem) fn search_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 320) in
   let reg_len = bslice_get_u64_le(b, 328) in
@@ -648,6 +691,7 @@ effect(write, mem) fn search_step(acc:int, k:int, b:int) -> int =
   let w2 = sys_write(1, "\n", 1) in
   (acc + 1) + (wn + w0 + w1 + w2) * 0;
 
+/// Searches the evolution registry for matching symbol entries and prints results.
 effect(fs_ro, read, write, close, mem) fn cmd_search(b:int, store_len:int, dom_off:int, dom_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
@@ -665,6 +709,7 @@ effect(fs_ro, read, write, close, mem) fn cmd_search(b:int, store_len:int, dom_o
 
 // --- Automatic Caller Upgrade (rewrites `// @evo:use <symbol> <old_hash16>` to ACTIVE hash) ---
 
+/// Iteration step rewriting the registry line to promote an upgraded candidate.
 effect(write, mem) fn upgrade_line_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 352) in
   let slen = bslice_get_u64_le(b, 360) in
@@ -722,6 +767,7 @@ effect(write, mem) fn upgrade_line_step(acc:int, k:int, b:int) -> int =
     (acc + 1) + (wn + wo + u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0
   );
 
+/// Atomically promotes a candidate entry to active status in the registry.
 effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:int, proj_off:int, proj_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
@@ -749,6 +795,7 @@ effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:in
 
 // --- Content-Addressed Integrity Verification & Trustless Peer Sync ---
 
+/// Builds a registry TSV path relative to an arbitrary base slice.
 effect(mem) fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
   let n0 = copy_buf(b, dst, base_off, base_len) in
   let p = dst + n0 in
@@ -758,6 +805,7 @@ effect(mem) fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -
   let w3 = buf_set_byte(b, p + 12, 118) + buf_set_byte(b, p + 13, 0) in
   n0 + 13 + (w0 + w1 + w2 + w3) * 0;
 
+/// Builds a blob file path relative to an arbitrary base slice and hash.
 effect(mem) fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int) -> int =
   let n0 = copy_buf(b, dst, base_off, base_len) in
   let p = dst + n0 in
@@ -768,6 +816,7 @@ effect(mem) fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, 
   let w2 = buf_set_byte(b, q, 46) + buf_set_byte(b, q + 1, 103) + buf_set_byte(b, q + 2, 115) + buf_set_byte(b, q + 3, 0) in
   n0 + 26 + (w0 + w1 + w2) * 0;
 
+/// Iteration step verifying blob existence and integrity for one registry row.
 effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 393728) in
   let rlen = bslice_get_u64_le(b, 393736) in
@@ -814,6 +863,7 @@ effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:i
   let w_ac = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + is_act) in
   (acc + 1) + (wn + bp + fh + w_ok + w_ac) * 0;
 
+/// Verifies integrity of all entries and blobs in the evolution store.
 effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
@@ -837,6 +887,7 @@ effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> in
   let o6 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0;
 
+/// Iteration step syncing and re-benchmarking one registry symbol entry.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 393728) in
   let plen = bslice_get_u64_le(b, 393736) in
@@ -916,6 +967,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, 
     )
   );
 
+/// Re-validates and synchronizes the evolution registry against on-disk sources.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
   let prp = build_reg_path_from(b, 393472, 393216, peer_len) in
   let plen = read_file_to(b, 393472, 262144, 65000) in
@@ -944,6 +996,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, sto
 
 // --- Built-in Self-Test ---
 
+/// Runs embedded self-tests for hashing, formatting, TSV parsing, and paths.
 effect(write, mem) fn cmd_selftest(b:int) -> int =
   // 1. FNV-1a determinism + hex formatting
   let s0 = buf_set_byte(b, 4096, 103) + buf_set_byte(b, 4097, 115) + buf_set_byte(b, 4098, 50) in
@@ -969,36 +1022,45 @@ effect(write, mem) fn cmd_selftest(b:int) -> int =
 
 // --- CLI arg matchers ---
 
+/// Returns 1 if CLI argument string equals `selftest`.
 effect(mmap) fn is_cmd_selftest(p:int) -> int =
   bslice_cstr_len(p, 65536) == 10 && buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
   buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==116 && buf_byte(p,7)==101 && buf_byte(p,8)==115 && buf_byte(p,9)==116 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `init`.
 effect(mmap) fn is_cmd_init(p:int) -> int =
   bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==105 && buf_byte(p,1)==110 && buf_byte(p,2)==105 && buf_byte(p,3)==116 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `register`.
 effect(mmap) fn is_cmd_register(p:int) -> int =
   bslice_cstr_len(p, 65536) == 8 && buf_byte(p,0)==114 && buf_byte(p,1)==101 && buf_byte(p,2)==103 && buf_byte(p,3)==105 &&
   buf_byte(p,4)==115 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==114 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `propose`.
 effect(mmap) fn is_cmd_propose(p:int) -> int =
   bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==112 && buf_byte(p,1)==114 && buf_byte(p,2)==111 && buf_byte(p,3)==112 &&
   buf_byte(p,4)==111 && buf_byte(p,5)==115 && buf_byte(p,6)==101 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `search`.
 effect(mmap) fn is_cmd_search(p:int) -> int =
   bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==115 && buf_byte(p,1)==101 && buf_byte(p,2)==97 && buf_byte(p,3)==114 &&
   buf_byte(p,4)==99 && buf_byte(p,5)==104 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `upgrade`.
 effect(mmap) fn is_cmd_upgrade(p:int) -> int =
   bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==117 && buf_byte(p,1)==112 && buf_byte(p,2)==103 && buf_byte(p,3)==114 &&
   buf_byte(p,4)==97 && buf_byte(p,5)==100 && buf_byte(p,6)==101 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `verify`.
 effect(mmap) fn is_cmd_verify(p:int) -> int =
   bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 &&
   buf_byte(p,4)==102 && buf_byte(p,5)==121 ? 1 : 0;
 
+/// Returns 1 if CLI argument string equals `sync`.
 effect(mmap) fn is_cmd_sync(p:int) -> int =
   bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==115 && buf_byte(p,1)==121 && buf_byte(p,2)==110 && buf_byte(p,3)==99 ? 1 : 0;
 
+/// Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
   let ic = init_consts(b) in
