@@ -2609,31 +2609,16 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 // ===== ARCH-3: Semantic Impact & Graph Engine (REFS_INDEX + fail-closed) =====
 /// Symstore DAG v3 helper: s query.
 effect(mmap) fn a3_s_query(b:int) -> int =
-  let z0 = buf_set_byte(b, 20500, 113) in
-  let z1 = buf_set_byte(b, 20501, 117) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20502, 101) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20503, 114) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20504, 121) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20505, 0) + (z4 & 0) in
-  b + (z5 & 0);
+  let z0 = buf_set_u64(b, 20500, 521610294641) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s graph.
 effect(mmap) fn a3_s_graph(b:int) -> int =
-  let z0 = buf_set_byte(b, 20512, 103) in
-  let z1 = buf_set_byte(b, 20513, 114) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20514, 97) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20515, 112) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20516, 104) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20517, 0) + (z4 & 0) in
-  b + (z5 & 0);
+  let z0 = buf_set_u64(b, 20512, 448562033255) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s tsv.
 effect(mmap) fn a3_s_tsv(b:int) -> int =
-  let z0 = buf_set_byte(b, 20524, 45) in
-  let z1 = buf_set_byte(b, 20525, 45) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20526, 116) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20527, 115) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20528, 118) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20529, 0) + (z4 & 0) in
-  b + (z5 & 0);
+  let z0 = buf_set_u64(b, 20524, 508743134509) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s sum.
 effect(mmap) fn a3_s_sum(b:int) -> int =
   let z0 = buf_set_u64(b, 20536, 8241989109954063661) in
@@ -2641,14 +2626,8 @@ effect(mmap) fn a3_s_sum(b:int) -> int =
   b + (z1 & 0);
 /// Symstore DAG v3 helper: s json.
 effect(mmap) fn a3_s_json(b:int) -> int =
-  let z0 = buf_set_byte(b, 20552, 45) in
-  let z1 = buf_set_byte(b, 20553, 45) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20554, 106) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20555, 115) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20556, 111) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20557, 110) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 20558, 0) + (z5 & 0) in
-  b + (z6 & 0);
+  let z0 = buf_set_u64(b, 20552, 121424956763437) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s ns off.
 effect(mmap) fn a3_s_ns_off(b:int) -> int =
   let z0 = buf_set_u64(b, 20564, 4195777480493524591) in
@@ -2656,14 +2635,8 @@ effect(mmap) fn a3_s_ns_off(b:int) -> int =
   b + (z1 & 0);
 /// Symstore DAG v3 helper: s ns gam.
 effect(mmap) fn a3_s_ns_gam(b:int) -> int =
-  let z0 = buf_set_byte(b, 20576, 103) in
-  let z1 = buf_set_byte(b, 20577, 97) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20578, 109) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20579, 101) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20580, 58) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20581, 58) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 20582, 0) + (z5 & 0) in
-  b + (z6 & 0);
+  let z0 = buf_set_u64(b, 20576, 64022484181351) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s ns srv.
 effect(mmap) fn a3_s_ns_srv(b:int) -> int =
   let z0 = buf_set_u64(b, 20588, 4195791782953510259) in
@@ -2671,13 +2644,8 @@ effect(mmap) fn a3_s_ns_srv(b:int) -> int =
   b + (z1 & 0);
 /// Symstore DAG v3 helper: s ns std.
 effect(mmap) fn a3_s_ns_std(b:int) -> int =
-  let z0 = buf_set_byte(b, 20600, 115) in
-  let z1 = buf_set_byte(b, 20601, 116) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20602, 100) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20603, 58) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20604, 58) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20605, 0) + (z4 & 0) in
-  b + (z5 & 0);
+  let z0 = buf_set_u64(b, 20600, 250087765107) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s ns sym.
 effect(mmap) fn a3_s_ns_sym(b:int) -> int =
   let z0 = buf_set_u64(b, 20612, 7310027691119180147) in
@@ -2685,42 +2653,20 @@ effect(mmap) fn a3_s_ns_sym(b:int) -> int =
   b + (z1 & 0);
 /// Symstore DAG v3 helper: s d off.
 effect(mmap) fn a3_s_d_off(b:int) -> int =
-  let z0 = buf_set_byte(b, 20628, 111) in
-  let z1 = buf_set_byte(b, 20629, 102) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20630, 102) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20631, 105) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20632, 99) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20633, 101) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 20634, 0) + (z5 & 0) in
-  b + (z6 & 0);
+  let z0 = buf_set_u64(b, 20628, 111477644486255) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s d gam.
 effect(mmap) fn a3_s_d_gam(b:int) -> int =
-  let z0 = buf_set_byte(b, 20640, 103) in
-  let z1 = buf_set_byte(b, 20641, 97) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20642, 109) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20643, 101) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20644, 0) + (z3 & 0) in
-  b + (z4 & 0);
+  let z0 = buf_set_u64(b, 20640, 1701667175) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s d srv.
 effect(mmap) fn a3_s_d_srv(b:int) -> int =
-  let z0 = buf_set_byte(b, 20652, 115) in
-  let z1 = buf_set_byte(b, 20653, 101) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20654, 114) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20655, 118) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20656, 101) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20657, 114) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 20658, 0) + (z5 & 0) in
-  b + (z6 & 0);
+  let z0 = buf_set_u64(b, 20652, 125780104471923) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s d std.
 effect(mmap) fn a3_s_d_std(b:int) -> int =
-  let z0 = buf_set_byte(b, 20664, 115) in
-  let z1 = buf_set_byte(b, 20665, 116) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20666, 100) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20667, 108) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20668, 105) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20669, 98) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 20670, 0) + (z5 & 0) in
-  b + (z6 & 0);
+  let z0 = buf_set_u64(b, 20664, 108204929610867) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s d sym.
 effect(mmap) fn a3_s_d_sym(b:int) -> int =
   let z0 = buf_set_u64(b, 20676, 7310027691119180147) in
@@ -2728,21 +2674,12 @@ effect(mmap) fn a3_s_d_sym(b:int) -> int =
   b + (z1 & 0);
 /// Symstore DAG v3 helper: s d oth.
 effect(mmap) fn a3_s_d_oth(b:int) -> int =
-  let z0 = buf_set_byte(b, 20692, 111) in
-  let z1 = buf_set_byte(b, 20693, 116) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20694, 104) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20695, 101) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20696, 114) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 20697, 0) + (z4 & 0) in
-  b + (z5 & 0);
+  let z0 = buf_set_u64(b, 20692, 491327616111) in
+  b + (z0 & 0);
 /// Symstore DAG v3 helper: s none.
 effect(mmap) fn a3_s_none(b:int) -> int =
-  let z0 = buf_set_byte(b, 20704, 78) in
-  let z1 = buf_set_byte(b, 20705, 79) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 20706, 78) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 20707, 69) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 20708, 0) + (z3 & 0) in
-  b + (z4 & 0);
+  let z0 = buf_set_u64(b, 20704, 1162760014) in
+  b + (z0 & 0);
 /// Initialize constant string/state for arch3 strs.
 effect(mmap) fn init_arch3_strs(b:int) -> int =
   let a0 = a3_s_query(b) in
