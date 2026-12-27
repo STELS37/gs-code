@@ -2,7 +2,6 @@
 benchmarks/agentic-arena/blind_arena_launcher.gs	1798326000	0	1	dynamic_keep
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
 tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
-tools/gs-canon/gs_gse5_frame_auth_ckp.gs	1798315113	0	1	entry_main
 tools/gs-cli/gs_multicall_router.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs	1798315113	0	1	entry_main
