@@ -155,9 +155,7 @@ effect(mmap) fn fg_selftest(buf:int, sc:int) -> int =
 
 /// Matches NUL-terminated CLI flag for guard flag.
 effect(mmap) fn fg_eq_guard_flag(p:int) -> int =
-  let a = (fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 103 && fg_ub(p, 3) == 117) ? 1 : 0 in let b = (fg_ub(p, 4) == 97 && fg_ub(p, 5) == 114 && fg_ub(p, 6) == 100 && fg_ub(p, 7) == 45) ? 1 : 0 in
-  let c = (fg_ub(p, 8) == 100 && fg_ub(p, 9) == 101 && fg_ub(p, 10) == 108 && fg_ub(p, 11) == 101) ? 1 : 0 in let d = (fg_ub(p, 12) == 116 && fg_ub(p, 13) == 101 && fg_ub(p, 14) == 0) ? 1 : 0 in
-  (a == 1 && b == 1 && c == 1 && d == 1) ? 1 : 0;
+  (buf_u64(p, 0) == 3270864992284912941 && buf_u64(p, 7) == 28556951606879277) ? 1 : 0;
 
 /// Writes constant string/path (guard bin) into buffer.
 effect(mmap) fn fg_put_guard_bin(dst:int) -> int =
@@ -257,9 +255,7 @@ effect(mmap) fn fg_put_msg2(dst:int) -> int =
 
 /// Matches NUL-terminated CLI flag for auto cleanup.
 effect(mmap) fn fg_eq_auto_cleanup(p:int) -> int =
-  let a = (fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 97 && fg_ub(p, 3) == 117) ? 1 : 0 in let b = (fg_ub(p, 4) == 116 && fg_ub(p, 5) == 111 && fg_ub(p, 6) == 45 && fg_ub(p, 7) == 99) ? 1 : 0 in
-  let c = (fg_ub(p, 8) == 108 && fg_ub(p, 9) == 101 && fg_ub(p, 10) == 97 && fg_ub(p, 11) == 110) ? 1 : 0 in let d = (fg_ub(p, 12) == 117 && fg_ub(p, 13) == 112 && fg_ub(p, 14) == 0) ? 1 : 0 in
-  (a == 1 && b == 1 && c == 1 && d == 1) ? 1 : 0;
+  (buf_u64(p, 0) == 7146490729683037485 && buf_u64(p, 7) == 31654314332482659) ? 1 : 0;
 
 /// Runs argv workflow.
 effect(mmap, fork, execve, wait4, exit_group) fn fg_run_argv(bin:int, argv:int, envp:int, wstat:int) -> int =
