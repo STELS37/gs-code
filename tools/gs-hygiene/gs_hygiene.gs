@@ -1669,7 +1669,7 @@ effect(openat, read, close, mmap) fn cva_read_rel(base:int, fname_ptr:int, flen:
     let _c0 = sogc_copy_cstr(fp, dirp, dl, sc) in
     let _sl = buf_set_byte(fp, dl, 47) in
     let _c1 = sogc_copy_cstr(fp + dl + 1, fname_ptr, flen, sc) in
-    let fd = sys_openat(0 - 100, fp, 0, 0) in
+    let fd = sys_openat(0 - 100, fp, 131072, 0) in
     fd < 0 ? ((0 - 1) + ((_c0 + _sl + _c1) & 0)) : (
       let rsc = base + 1856 in
       let _0 = buf_set_u64(rsc, 0, fd) + buf_set_u64(rsc, 8, dst) + buf_set_u64(rsc, 16, max_len) + buf_set_u64(rsc, 24, 0) in
@@ -2509,7 +2509,7 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
   ) :
   buf_u64(slots, 16) == 1 ? (cva_run_selftest(base) + ((_i0 + _i1 + _i2 + _pa) & 0)) : (
     let dl = buf_u64(slots, 0) in
-    let dfd = sys_openat(0 - 100, base, 589824, 0) in
+    let dfd = sys_openat(0 - 100, base, 720896, 0) in
     dfd < 0 ? (
       let w = sys_write(2, "CONVERGENCE_AUDIT=ERR code=64 msg=open_dir\n", 43) in
       64 + ((_i0 + _i1 + _i2 + _pa + w) & 0)
@@ -2762,7 +2762,7 @@ effect(openat, close, getdents64, lstat, write, mmap) fn gga_run(st:int, argc:in
   let _is = (_i0 + _i1 + _pa) & 0 in
   buf_u64(base, 16) != 0 ? (64 + _is) :
   buf_u64(base, 24) == 1 ? (gga_selftest(base) + _is) :
-  let fd = sys_openat(0 - 100, base + 1024, 589824, 0) in
+  let fd = sys_openat(0 - 100, base + 1024, 720896, 0) in
   fd < 0 ? (64 + _is) :
   let _wf = buf_set_u64(base, 56, fd) in
   let _rd = iterate(gga_read_dir_step, 512, 0, base) in
@@ -3772,7 +3772,7 @@ effect(openat, close, getdents64, lstat, clock_gettime, write, mmap) fn gba_run(
   let _cg = sys_clock_gettime(0, base + 4608) in
   let now_s = buf_u64(base + 4608, 0) in
   let _ns = buf_set_u64(base, 96, now_s) in
-  let fd = sys_openat(0 - 100, base + 1024, 589824, 0) in
+  let fd = sys_openat(0 - 100, base + 1024, 720896, 0) in
   fd < 0 ? (64 + _is + ((_cg + _ns) & 0)) :
   let _wf = buf_set_u64(base, 56, fd) in
   let _rd = iterate(gba_read_dir_step, 512, 0, base) in
@@ -3950,7 +3950,7 @@ effect(openat, read, close, getdents64, write, mmap) fn wpa_run(st:int, argc:int
   let _lcl = sys_close(lfd) in
   lbytes < 0 ? (64 + _is + (_lcl & 0)) :
   let lok = wpa_is_json_obj(base + 40960, lbytes) in
-  let cfd = sys_openat(0 - 100, base + 2048, 589824, 0) in
+  let cfd = sys_openat(0 - 100, base + 2048, 720896, 0) in
   cfd < 0 ? (64 + _is + ((_lcl + lok) & 0)) :
   let _wf = buf_set_u64(base, 48, cfd) in
   let _rd = iterate(wpa_read_dir_step, 512, 0, base) in
@@ -4114,7 +4114,7 @@ effect(openat, getdents64, lstat, close, write, mmap) fn mra_run(st:int, argc:in
   let _is = (_i0 + _i1 + _i2 + _pa) & 0 in
   buf_u64(base, 16) != 0 ? (64 + _is) :
   buf_u64(base, 24) == 1 ? (mra_selftest(base) + _is) :
-  let fd = sys_openat(0 - 100, base + 1024, 589824, 0) in
+  let fd = sys_openat(0 - 100, base + 1024, 720896, 0) in
   fd < 0 ? (64 + _is) :
   let _wf = buf_set_u64(base, 56, fd) in
   let _rd = iterate(mra_read_dir_step, 512, 0, base) in
@@ -4638,7 +4638,7 @@ effect(getdents64, lstat, mmap) fn msa_read_dir_step(done:int, i:int, base:int) 
   0 + ((_w + _l) & 0);
 
 effect(openat, getdents64, lstat, close, mmap) fn msa_count_dir(base:int, dir_off:int, dir_len:int, want_ifmt:int) -> int =
-  let fd = sys_openat(0 - 100, base + dir_off, 589824, 0) in
+  let fd = sys_openat(0 - 100, base + dir_off, 720896, 0) in
   fd < 0 ? (0 - 1) :
   let _w0 = buf_set_u64(base, 40, 0) + buf_set_u64(base, 48, fd) + buf_set_u64(base, 56, 0) in
   let _w1 = buf_set_u64(base, 64, want_ifmt) + buf_set_u64(base, 72, dir_off) + buf_set_u64(base, 80, dir_len) in
@@ -6643,7 +6643,7 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
     argc < 4 ? sys_exit(201) :
     let dirp = cli_argv_ptr(2) in
     let max_gs = w24_rob_parse_uint(cli_argv_ptr(3)) in
-    let fd = sys_openat(0 - 100, dirp, 589824, 0) in
+    let fd = sys_openat(0 - 100, dirp, 720896, 0) in
     fd < 0 ? sys_exit(201) :
     let s0 = w34_rob_sset(w34_rob_sset(reset_counts(st), 2, fd), 3, 0) in
     let lp = iterate(getdents_loop_step, 512, 0, s0) in
