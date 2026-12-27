@@ -36,18 +36,10 @@ fn ssl_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(ssl_scmp_step, cap, b + (z & 0)) in
   bslice_get_u64_le(b1, 1968);
 
-effect(mmap)
-fn ssl_memeq_step(b:int, i:int) -> int =
-  let a = bslice_get_u64_le(b, 1944) in
-  let bb = bslice_get_u64_le(b, 1952) in
-  (buf_byte(b, a + i) & 255) != (buf_byte(b, bb + i) & 255) ?
-    (let z = bslice_put_u64_le(b, 1968, 0) in b + (z & 0)) : b;
-
+/// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
 effect(mmap)
 fn ssl_memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  let z = bslice_put_u64_le(b, 1944, a) + bslice_put_u64_le(b, 1952, bb) + bslice_put_u64_le(b, 1968, 1) in
-  let b1 = iterate(ssl_memeq_step, n, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1968);
+  n <= 0 ? 1 : (bslice_cmp_n(b, a, b, bb, n) == 0 ? 1 : 0);
 
 effect(mmap)
 effect(mmap)

@@ -44,17 +44,10 @@ import "gs_symstore_cas_common.gs"
 effect(mmap)
 
 
-effect(mmap)
-
-fn sso_memeq_step(b:int, i:int) -> int =
-  let z = buf_byte(b, bslice_get_u64_le(b, 1928) + i) != buf_byte(b, bslice_get_u64_le(b, 1936) + i) ? bslice_put_u64_le(b, 1912, 0) : 0 in
-  b + (z & 0);
-
+/// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
 effect(mmap)
 fn sso_memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 1) in
-  let b1 = n > 0 ? iterate(sso_memeq_step, n, b + (z & 0)) : (b + (z & 0)) in
-  bslice_get_u64_le(b1, 1912);
+  n <= 0 ? 1 : (bslice_cmp_n(b, a, b, bb, n) == 0 ? 1 : 0);
 
 fn sso_scmp_step(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 1920) in
