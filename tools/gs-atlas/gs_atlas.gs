@@ -4440,11 +4440,13 @@ effect(mmap) fn ga_imp_impact_p2_node_step(st:int, i:int, _u:int) -> int =
   );
 
 /// Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
-effect(mmap, fs_ro, read, write, close) fn ga_do_impact(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn ga_do_impact(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas impact <symbol>\n", 32) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
-      let fd = ga_z_open_callers(mem) in
+      let fd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
+      let use_gsd = fd0 < 0 ? 1 : 0 in
+      let fd = fd0 >= 0 ? fd0 : sys_openat(0 - 100, ga_z_gsd_callers_path(mem + 2112), 131072, 0) in
       fd < 0 ? (
         let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or /var/lib/gsd/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 201) in
         1 + (w & 0)
@@ -4458,12 +4460,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_impact(ac:int, mem:int) -> int 
         let d2_buf = mem + 335872 in let d2_lp = mem + 339968 in
         let hbuf = mem + 50176 in let hlp = mem + 51200 in
         let tmp = mem + 49216 in let sc = mem + 49600 in let eqsc = mem + 49920 in
-        let z0 = 0 in
-        let pctx = mem + 2048 in
-        let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, edges) +
-                 ga_put64(pctx, 24, 0) + ga_put64(pctx, 32, htc) + ga_put64(pctx, 40, 0) +
-                 ga_put64(pctx, 48, sc) + ga_put64(pctx, 56, 0) in
-        let pr = iterate(ga_imp_parse_cal_step, 200000, pctx + ((z0 + up) & 0), 0) in
+        let pr = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc) in
         let h0 = ga_hash_slice(q, qlen) & 65535 in
         let e0 = buf_u64(htc, h0 * 8) in
         let us = ga_put64(d1_lp, 0, 0) + ga_put64(d2_lp, 0, 0) +
@@ -4875,6 +4872,171 @@ effect(mmap) fn ga_imp_zero_u64(buf:int, words:int) -> int =
   let r0 = chunks > 0 ? iterate(ga_imp_zero8_step, chunks, buf, 0) : buf in
   rem > 0 ? iterate(ga_imp_zero_step, rem, r0 + (chunks * 64), 0) : r0;
 
+/// Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
+effect(mmap) fn ga_cal_idx_path(p:int, use_gsd:int) -> int =
+  let u = use_gsd == 0 ? (
+    buf_set_u64(p, 0, 7521962881231054638) +
+    buf_set_u64(p, 8, 3275068472465370981) +
+    buf_set_u64(p, 16, 3347144728002716003) +
+    buf_set_byte(p, 24, 105) + buf_set_byte(p, 25, 100) +
+    buf_set_byte(p, 26, 120) + buf_set_byte(p, 27, 0)
+  ) : (
+    buf_set_u64(p, 0, 7091318039309809199) +
+    buf_set_u64(p, 8, 7814978109571295023) +
+    buf_set_u64(p, 16, 7308335460847022945) +
+    buf_set_byte(p, 24, 114) + buf_set_byte(p, 25, 115) +
+    buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 105) +
+    buf_set_byte(p, 28, 100) + buf_set_byte(p, 29, 120) + buf_set_byte(p, 30, 0)
+  ) in
+  p + (u & 0);
+
+/// Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
+effect(mmap) fn ga_cal_idx_tmp_path(p:int, use_gsd:int) -> int =
+  let u = use_gsd == 0 ? (
+    buf_set_u64(p, 0, 7521962881231054638) +
+    buf_set_u64(p, 8, 3275068472465370981) +
+    buf_set_u64(p, 16, 3347144728002716003) +
+    buf_set_u64(p, 24, 31645543154869353)
+  ) : (
+    buf_set_u64(p, 0, 7091318039309809199) +
+    buf_set_u64(p, 8, 7814978109571295023) +
+    buf_set_u64(p, 16, 7308335460847022945) +
+    buf_set_u64(p, 24, 8371761129985045362) +
+    buf_set_byte(p, 32, 109) + buf_set_byte(p, 33, 112) + buf_set_byte(p, 34, 0)
+  ) in
+  p + (u & 0);
+
+/// Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+effect(mmap) fn ga_cal_idx_h64_step(st:int, bi:int, cbuf:int) -> int =
+  let o = bi * 64 in
+  let h1 = buf_u64(st, 0) in let h2 = buf_u64(st, 8) in
+  let w0 = buf_u64(cbuf, o) in let w1 = buf_u64(cbuf, o + 8) in
+  let w2 = buf_u64(cbuf, o + 16) in let w3 = buf_u64(cbuf, o + 24) in
+  let w4 = buf_u64(cbuf, o + 32) in let w5 = buf_u64(cbuf, o + 40) in
+  let w6 = buf_u64(cbuf, o + 48) in let w7 = buf_u64(cbuf, o + 56) in
+  let a0 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(h1, w0), w1), w2), w3) in
+  let a1 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(a0, w4), w5), w6), w7) in
+  let b0 = ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(h2, w0 ^ w4), w1 ^ w5), w2 ^ w6), w3 ^ w7) in
+  let u = ga_put64(st, 0, a1) + ga_put64(st, 8, b0) in
+  st + (u & 0);
+
+/// Mix one trailing byte of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+effect(mmap) fn ga_cal_idx_htail_step(st:int, ti:int, cbuf:int) -> int =
+  let b = buf_byte(cbuf, buf_u64(st, 16) + ti) in
+  let u = ga_put64(st, 0, ga_fp_mix1(buf_u64(st, 0), b)) +
+          ga_put64(st, 8, ga_fp_mix2(buf_u64(st, 8), b + ti)) in
+  st + (u & 0);
+
+/// Compute dual 64-bit content fingerprints of cbuf[0..cn] into st[0] and st[8].
+effect(mmap) fn ga_cal_idx_hash(cbuf:int, cn:int, st:int) -> int =
+  let nblk = cn >> 6 in let rem = cn - (nblk * 64) in
+  let u0 = ga_put64(st, 0, 1469598103934665603) +
+           ga_put64(st, 8, 2862933555777941757) +
+           ga_put64(st, 16, nblk * 64) in
+  let r0 = nblk > 0 ? iterate(ga_cal_idx_h64_step, nblk, st + (u0 & 0), cbuf) : (st + (u0 & 0)) in
+  rem > 0 ? iterate(ga_cal_idx_htail_step, rem, r0, cbuf) : r0;
+
+/// Iteration step reading up to remaining bytes from fd into buf until need is reached or EOF/error.
+effect(mmap, read) fn ga_cal_idx_rd_step(rwst:int, _i:int, _u:int) -> int =
+  let pos = buf_u64(rwst, 16) in let need = buf_u64(rwst, 24) in
+  (pos >= need || buf_u64(rwst, 32) != 0) ? rwst : (
+    let r = sys_read(buf_u64(rwst, 0), buf_u64(rwst, 8) + pos, need - pos) in
+    r <= 0 ? (rwst + (ga_put64(rwst, 32, 1) & 0)) : (rwst + (ga_put64(rwst, 16, pos + r) & 0))
+  );
+
+/// Read exactly need bytes from fd into buf. Returns 1 on full read, 0 on EOF/error.
+effect(mmap, read) fn ga_cal_idx_read_all(fd:int, buf:int, need:int, rwst:int) -> int =
+  need <= 0 ? 1 : (
+    let u = ga_put64(rwst, 0, fd) + ga_put64(rwst, 8, buf) + ga_put64(rwst, 16, 0) +
+            ga_put64(rwst, 24, need) + ga_put64(rwst, 32, 0) in
+    let r = iterate(ga_cal_idx_rd_step, 64, rwst + (u & 0), 0) in
+    (buf_u64(r, 32) == 0 && buf_u64(r, 16) == need) ? 1 : 0
+  );
+
+/// Iteration step writing up to remaining bytes from buf to fd until need is reached or error.
+effect(mmap, fs_rw) fn ga_cal_idx_wr_step(rwst:int, _i:int, _u:int) -> int =
+  let pos = buf_u64(rwst, 16) in let need = buf_u64(rwst, 24) in
+  (pos >= need || buf_u64(rwst, 32) != 0) ? rwst : (
+    let w = sys_write(buf_u64(rwst, 0), buf_u64(rwst, 8) + pos, need - pos) in
+    w <= 0 ? (rwst + (ga_put64(rwst, 32, 1) & 0)) : (rwst + (ga_put64(rwst, 16, pos + w) & 0))
+  );
+
+/// Write exactly need bytes from buf to fd. Returns 1 on full write, 0 on error.
+effect(mmap, fs_rw) fn ga_cal_idx_write_all(fd:int, buf:int, need:int, rwst:int) -> int =
+  need <= 0 ? 1 : (
+    let u = ga_put64(rwst, 0, fd) + ga_put64(rwst, 8, buf) + ga_put64(rwst, 16, 0) +
+            ga_put64(rwst, 24, need) + ga_put64(rwst, 32, 0) in
+    let r = iterate(ga_cal_idx_wr_step, 64, rwst + (u & 0), 0) in
+    (buf_u64(r, 32) == 0 && buf_u64(r, 16) == need) ? 1 : 0
+  );
+
+/// Try loading pre-indexed callers graph (htc, htf, edges) from .idx cache when header and dual content hash match.
+/// Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/corrupt.
+effect(mmap, fs_ro, read, close) fn ga_cal_idx_try_load(idx_p:int, cn:int, h1:int, h2:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
+  let fd = sys_openat(0 - 100, idx_p, 131072, 0) in
+  fd < 0 ? (0 - 1) : (
+    let ok_h = ga_cal_idx_read_all(fd, hdr, 64, rwst) in
+    let valid = (ok_h == 1 &&
+                 buf_u64(hdr, 0) == 3555666987411788615 &&
+                 buf_u64(hdr, 8) == 1 &&
+                 buf_u64(hdr, 16) == cn &&
+                 buf_u64(hdr, 24) >= 0 &&
+                 buf_u64(hdr, 24) <= 199999 &&
+                 buf_u64(hdr, 32) == h1 &&
+                 buf_u64(hdr, 40) == h2 &&
+                 buf_u64(hdr, 48) == 1) ? 1 : 0 in
+    let ec = valid == 1 ? buf_u64(hdr, 24) : 0 in
+    let ok_c = valid == 1 ? ga_cal_idx_read_all(fd, htc, 524288, rwst) : 0 in
+    let ok_f = ok_c == 1 ? ga_cal_idx_read_all(fd, htf, 524288, rwst) : 0 in
+    let ok_e = ok_f == 1 ? ga_cal_idx_read_all(fd, edges, ec * 40, rwst) : 0 in
+    let ok_eof = ok_e == 1 ? (sys_read(fd, hdr, 1) == 0 ? 1 : 0) : 0 in
+    let cl = sys_close(fd) in
+    ok_eof == 1 ? (ec + (cl & 0)) : ((0 - 2) + (cl & 0))
+  );
+
+/// Atomically persist pre-indexed callers graph (64B header + htc + htf + edges) into idx_p.
+/// Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
+effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cal_idx_save(idx_p:int, tmp_p:int, use_gsd:int, cn:int, ec:int, h1:int, h2:int, edges:int, htc:int, htf:int, hdr:int, rwst:int) -> int =
+  let umk = use_gsd == 0 ? (buf_set_byte(idx_p, 9, 0) + sys_mkdirat(0 - 100, idx_p, 493) + buf_set_byte(idx_p, 9, 47)) : 0 in
+  let fd = sys_openat(0 - 100, tmp_p + (umk & 0), 131649, 420) in
+  fd < 0 ? 0 : (
+    let uh = ga_put64(hdr, 0, 3555666987411788615) + ga_put64(hdr, 8, 1) +
+             ga_put64(hdr, 16, cn) + ga_put64(hdr, 24, ec) +
+             ga_put64(hdr, 32, h1) + ga_put64(hdr, 40, h2) +
+             ga_put64(hdr, 48, 1) + ga_put64(hdr, 56, 0) in
+    let w0 = ga_cal_idx_write_all(fd, hdr + (uh & 0), 64, rwst) in
+    let w1 = w0 == 1 ? ga_cal_idx_write_all(fd, htc, 524288, rwst) : 0 in
+    let w2 = w1 == 1 ? ga_cal_idx_write_all(fd, htf, 524288, rwst) : 0 in
+    let w3 = w2 == 1 ? ga_cal_idx_write_all(fd, edges, ec * 40, rwst) : 0 in
+    let _cm = ga_atomic_commit_fd(fd, tmp_p, idx_p, w3) in
+    _cm & 0
+  );
+
+/// Load dual callers graph (htc, htf, edges) from pre-indexed cache when valid, else parse TSV and atomically rebuild cache.
+effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_cal_idx_load_or_build(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int) -> int =
+  let edges = mem + 31461376 in
+  let htc = mem + 39849984 in
+  let htf = mem + 40374272 in
+  let base = mem + 26214400 in
+  let hdr = base in
+  let idx_p = ga_cal_idx_path(base + 64, use_gsd) in
+  let tmp_p = ga_cal_idx_tmp_path(base + 128, use_gsd) in
+  let hst = ga_cal_idx_hash(cbuf, cn, base + 192) in
+  let h1 = buf_u64(hst, 0) in let h2 = buf_u64(hst, 8) in
+  let rwst = base + 256 in
+  let hit_ec = ga_cal_idx_try_load(idx_p, cn, h1, h2, edges, htc, htf, hdr, rwst) in
+  hit_ec >= 0 ? hit_ec : (
+    let uz = hit_ec == (0 - 2) ? (ga_imp_zero_u64(htc, 65536) + ga_imp_zero_u64(htf, 65536)) : 0 in
+    let pctx = mem + 2048 in
+    let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, edges) +
+             ga_put64(pctx, 24, 0) + ga_put64(pctx, 32, htc) + ga_put64(pctx, 40, htf) +
+             ga_put64(pctx, 48, sc) + ga_put64(pctx, 56, 0) in
+    let pr = iterate(ga_imp_parse_cal_step, 200000, pctx + ((uz + up) & 0), 0) in
+    let ec = buf_u64(pr, 24) in
+    let _sv = ga_cal_idx_save(idx_p, tmp_p, use_gsd, cn, ec, h1, h2, edges, htc, htf, hdr, rwst) in
+    ec + (_sv & 0)
+  );
+
 /// Iteration step expanding one outgoing caller edge during impact BFS.
 effect(mmap) fn ga_imp_bfs_edge_step(st:int, _i:int, _u:int) -> int =
   let eidx = buf_u64(st, 96) in let tail = buf_u64(st, 8) in
@@ -5171,7 +5333,7 @@ effect(mmap) fn ga_q_sym_tail_step(st:int, ti:int, sbuf:int) -> int =
   ga_q_sym_check_pos(st, sbuf, buf_u64(st, 88) + ti);
 
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-effect(mmap, fs_ro, fs_rw, close) fn ga_do_query(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, read, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
@@ -5217,14 +5379,7 @@ effect(mmap, fs_ro, fs_rw, close) fn ga_do_query(ac:int, mem:int) -> int =
               let ws = use_gsd == 0 ?
                 sys_write(1, "callers_source: evolution/atlas-callers.tsv\n", 44) :
                 sys_write(1, "callers_source: /var/lib/gsd/atlas-callers.tsv\n", 47) in
-              let htc = mem + 39849984 in let htf = mem + 40374272 in
-              let uz = 0 in
-              let pctx = mem + 2048 in
-              let up = ga_put64(pctx, 0, cbuf) + ga_put64(pctx, 8, cn) + ga_put64(pctx, 16, mem + 31461376) +
-                       ga_put64(pctx, 24, 0) + ga_put64(pctx, 32, htc) + ga_put64(pctx, 40, htf) +
-                       ga_put64(pctx, 48, sc) + ga_put64(pctx, 56, 0) in
-              let pr = iterate(ga_imp_parse_cal_step, 200000, pctx + ((uz + up) & 0), 0) in
-              let ec = buf_u64(pr, 24) in
+              let ec = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc) in
               let we = sys_write(1, "graph_edges: ", 13) + ga_write_u64(1, ec, sc) + sys_write(1, "\n", 1) in
               let ndep = ga_imp_bfs(mem, 1, sym, slen, 4, 64) in
               let wd = ga_imp_emit_bfs(mem, ndep, 0, sc) in
