@@ -3411,21 +3411,27 @@ effect(mmap) fn ga_is_route_word(p:int) -> int = (((buf_u64(p, 0) & 4294967295) 
 /// Return 1 if auxiliary arg matches "--json".
 effect(mmap) fn ga_is_json(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "--tap".
 effect(mmap) fn ga_is_tap(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1635003693) && ((buf_u64(p, 4) & 65535) == 112)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg starts with "--jobs=".
 effect(mmap) fn ga_starts_jobs_eq(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1869229357) && ((buf_u64(p, 4) & 16777215) == 4027234)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg starts with "--exclude=".
 effect(mmap) fn ga_starts_excl_eq(p:int) -> int = (buf_u64(p, 0) == 7238811150545399085 && ((buf_u64(p, 8) & 65535) == 15717)) ? 1 : 0;
 
 
+/// Return 1 if auxiliary arg starts with "-".
 effect(mmap) fn ga_is_dash(p:int) -> int = buf_byte(p, 0) == 45 ? 1 : 0;
 
+/// Return 1 if auxiliary arg is a valid gs_test_all flag.
 effect(mmap) fn ga_is_test_all_flag(ctx:int, p:int) -> int =
   (ga_starts_jobs_eq(p) == 1 || ga_starts_excl_eq(p) == 1) ? 1 : (
     let _w = ga_w_test_all_flags(ctx + 512) in
     ga_in_list(ctx, p, ctx + 512 + (_w & 0))
   );
 
+/// Verify no unexpected dash-prefixed options remain in argv.
 effect(mmap) fn ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let base = buf_u64(ctx, 0) in
@@ -3433,6 +3439,7 @@ effect(mmap) fn ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
     ga_is_dash(p) == 1 ? (i + 1) : 0
   );
 
+/// Print resolved auxiliary route target to stdout.
 effect(mmap) fn ga_emit_route(mem:int, sub:int) -> int =
   let sn = gm_cstr_len(sub) in
   let _wb = ga_w_r_build(mem + 4096) in
@@ -3456,6 +3463,7 @@ effect(mmap) fn ga_emit_route(mem:int, sub:int) -> int =
     (let _x = sys_write(2, "WHAT: unknown subcommand '", 26) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in 2 + (_x & 0)) in
   r;
 
+/// Execute auxiliary check subcommand.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _ws = ga_w_scripts_gs(mem + 3000) in
@@ -3515,6 +3523,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     )
   );
 
+/// Execute auxiliary lint subcommand.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_lint(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
   let n = argc - base in
   let _cb = buf_set_u64(mem + 8000, 0, base) in
@@ -3552,6 +3561,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_lint
     )
   );
 
+/// Execute auxiliary canon subcommand.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_canon(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   (n > 0 && gm_p5c_is_selftest(cli_argv_ptr(base)) == 0 && ga_is_dash(cli_argv_ptr(base)) == 1) ? (
@@ -3570,6 +3580,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_cano
     )
   );
 
+/// Execute auxiliary target-route subcommand.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_target_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   let ok = n == 0 ? 1 : (
@@ -3586,6 +3597,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_targ
     gu_cmd_target_route(_gb + ((mem + base + (root_ptr & 0)) & 0), argc)
   );
 
+/// Validate one option token for auxiliary test subcommand.
 effect(mmap) fn ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let base = buf_u64(ctx, 0) in
@@ -3595,6 +3607,7 @@ effect(mmap) fn ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Execute auxiliary test subcommand via gs_test_all.elf.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   let _cb = buf_set_u64(mem + 7000, 0, base) in
@@ -3635,8 +3648,10 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
 
 // --- Phase 5E: pure-GS infer-abi / is-cli / uses-kit ---
 
+/// Return 1 if byte is ASCII whitespace.
 effect(mmap) fn ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
+/// Emit one reversed decimal digit into auxiliary buffer.
 effect(mmap) fn ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
   let v = acc >> 16 in
   let n = acc & 255 in
@@ -3645,12 +3660,14 @@ effect(mmap) fn ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
     ((v / 10) << 16) | ((n + 1) + (_w & 0))
   );
 
+/// Copy one byte in reverse order in auxiliary buffer.
 effect(mmap) fn ga_rev_copy_step(acc:int, i:int, ctx:int) -> int =
   let n = buf_u64(ctx, 32) in
   let dst = buf_u64(ctx, 40) in
   let _w = buf_set_byte(dst, acc + i, buf_byte(ctx, n - 1 - i)) in
   acc + (_w & 0);
 
+/// Append unsigned decimal integer to auxiliary buffer.
 effect(mmap) fn ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
   val == 0 ? (let _w = buf_set_byte(dst, pos, 48) in pos + 1 + (_w & 0)) : (
     let r = iterate(ga_write_dec_step, 20, val << 16, ctx) in
@@ -3660,6 +3677,7 @@ effect(mmap) fn ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
     pos + n + (_c & 0)
   );
 
+/// Read file contents read-only into auxiliary buffer.
 effect(mmap, fs_rw, read, close) fn ga_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -3668,6 +3686,7 @@ effect(mmap, fs_rw, read, close) fn ga_read_file(path:int, buf:int, cap:int) -> 
     n < 0 ? (0 - 1 + (_c & 0)) : (let _z = buf_set_byte(buf, n, 0) in n + ((_c + _z) & 0))
   );
 
+/// Write ABI keyword literal into auxiliary buffer.
 effect(mmap) fn ga_w_abi_kw(dst:int, k:int) -> int =
   k == 0 ? (let _a=buf_set_u64(dst, 0, 11386969320220261) in _a&0) :
   k == 1 ? (let _a=gm_w2(dst, 8388361637982337395, 101) in _a&0) :
@@ -3675,6 +3694,7 @@ effect(mmap) fn ga_w_abi_kw(dst:int, k:int) -> int =
   k == 3 ? (let _a=buf_set_u64(dst, 0, 7162819494894201955) + buf_set_byte(dst, 8, 0) in _a&0) :
   (let _a=gm_w2(dst, 7454127159530578285, 99) in _a&0);
 
+/// Return 1 if buffer matches CLI ABI signature keyword.
 effect(mmap) fn ga_is_cli_buf(ctx:int, buf:int) -> int =
   let _0 = ga_w_abi_kw(ctx+700, 0) in
   ga_contains(ctx, buf, ctx+700+(_0&0)) == 1 ? 1 : (
@@ -3691,6 +3711,7 @@ effect(mmap) fn ga_is_cli_buf(ctx:int, buf:int) -> int =
     )
   );
 
+/// Check one byte for target delimiter during ABI scan.
 effect(mmap) fn ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let buf = buf_u64(ctx, 0) in
@@ -3699,18 +3720,21 @@ effect(mmap) fn ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
     buf_byte(buf, s + i) == ch ? (s + i) : acc
   );
 
+/// Return index of character ch in ABI line slice or -1.
 effect(mmap) fn ga_abi_find_ch(ctx:int, buf:int, s:int, e:int, ch:int) -> int =
   s >= e ? (0 - 1) : (
     let _p = gm_w3(ctx + 256, buf, s, ch) in
     iterate(ga_abi_find_ch_step, e - s, (0 - 1) + (_p & 0), ctx + 256)
   );
 
+/// Advance offset past ASCII whitespace during ABI scan.
 effect(mmap) fn ga_abi_skip_ws_step(acc:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let e = buf_u64(ctx, 8) in
   acc >= e ? acc : (ga_is_ws(buf_byte(buf, acc)) == 1 ? (acc + 1) : acc);
 
 // Count params inside (ps..pe): sets ctx[24]=regions, ctx[32]=scalars, returns 1=ok 0=bad
+/// Parse one parameter annotation in ABI signature scan.
 effect(mmap) fn ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
   acc < 0 ? acc : (
     let buf = buf_u64(ctx, 0) in
@@ -3733,6 +3757,7 @@ effect(mmap) fn ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
   );
 
 // Scan line [s..e) into state at st (0=solve_n, 8=solve_r, 16=solve_sc, 24=solve_rr, 32=main_n, 40=main_r, 48=main_sc, 56=main_rr, 64=err)
+/// Parse function ABI metadata from one source line.
 effect(mmap) fn ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
   (e - s < 14 || (buf_u64(buf, s) & 65535) != 28262 || ga_is_ws(buf_byte(buf,s+2))==0) ? 0 : (
     let _p = gm_w2(ctx+128, buf, e) in
@@ -3763,6 +3788,7 @@ effect(mmap) fn ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
     )
   );
 
+/// Scan one source line for infer-abi entry signature.
 effect(mmap) fn ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
   let n = buf_u64(info, 0) in
   pos >= n ? pos : (
@@ -3775,10 +3801,12 @@ effect(mmap) fn ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
     (nl >= 0 ? (nl + 1) : n) + (_l & 0)
   );
 
+/// Return 1 if auxiliary arg matches "infer-abi".
 effect(mmap) fn ga_is_infer_abi(p:int) -> int =
   (buf_u64(p, 0) == 7088997257808604777 && ((buf_u64(p, 8) & 65535) == 105)) ? 1 : 0;
 
 effect(mmap)
+/// Infer entry ABI signature and flags from a .gs source file.
 effect(mmap, fs_rw, read, write, close, exit_group) fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "GS_ABI_FAIL: missing source file\n", 33) in
@@ -3828,21 +3856,26 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn ga_do_infer_abi(mem:int, 
   );
 
 
+/// Return 1 if auxiliary arg matches "dx-run".
 effect(mmap) fn ga_is_dx_run(p:int) -> int =
   (((buf_u64(p, 0) & 4294967295) == 1915582564) && ((buf_u64(p, 4) & 16777215) == 28277)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "dx-test".
 effect(mmap) fn ga_is_dx_test(p:int) -> int =
   (buf_u64(p, 0) == 32777976876464228) ? 1 : 0;
 
+/// Append NUL-terminated C string to auxiliary output buffer.
 effect(mmap) fn ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
   let n = gm_cstr_len(src) in
   let _c = gm_copy_bytes(ctx, dst, pos, src, n) in
   let _z = buf_set_byte(dst, pos + n + (_c & 0), 0) in
   pos + n + (_z & 0);
 
+/// Mix one byte into 64-bit FNV-1a hash accumulator.
 effect(mmap) fn ga_fnv_step(acc:int, i:int, buf:int) -> int =
   (acc ^ buf_byte(buf, i)) * 1099511628211;
 
+/// Write 16-character lowercase hex encoding of u64 to buffer.
 effect(mmap) fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
   let _w0 = gm_hex_nibble(val >> 60) | (gm_hex_nibble(val >> 56) << 8) | (gm_hex_nibble(val >> 52) << 16) | (gm_hex_nibble(val >> 48) << 24) | (gm_hex_nibble(val >> 44) << 32) | (gm_hex_nibble(val >> 40) << 40) | (gm_hex_nibble(val >> 36) << 48) | (gm_hex_nibble(val >> 32) << 56) in
   let _w1 = gm_hex_nibble(val >> 28) | (gm_hex_nibble(val >> 24) << 8) | (gm_hex_nibble(val >> 20) << 16) | (gm_hex_nibble(val >> 16) << 24) | (gm_hex_nibble(val >> 12) << 32) | (gm_hex_nibble(val >> 8) << 40) | (gm_hex_nibble(val >> 4) << 48) | (gm_hex_nibble(val) << 56) in
@@ -3850,6 +3883,7 @@ effect(mmap) fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
   pos + 16 + (_w & 0);
 
 
+/// Ensure 8 zero bytes are written at buffer offset.
 effect(mmap, fs_rw, read, write, close) fn ga_ensure_zero8(zpath:int, buf:int) -> int =
   gm_p5_exists(zpath) == 1 ? 0 : (
     let _z = buf_set_u64(buf, 0, 0) in
@@ -3861,6 +3895,7 @@ effect(mmap, fs_rw, read, write, close) fn ga_ensure_zero8(zpath:int, buf:int) -
     )
   );
 
+/// Compute inferred ABI mode values for dx-run build.
 effect(mmap) fn ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
   ga_is_cli_buf(ctx, buf) == 1 ? (0 - 1) : (
     let _z = gm_w5(st, 0, 0, 0, 0, 0)+gm_w4(st + 40, 0, 0, 0, 0) in
@@ -3878,6 +3913,7 @@ effect(mmap) fn ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> 
     )
   );
 
+/// Write dx-run path prefix fragment into buffer.
 effect(mmap) fn ga_w_dx_p(dst:int, k:int) -> int =
   k == 0 ? (let _a=gm_w2(dst, 7161113929356619311, 25960) in _a&0) :
   k == 1 ? (let _a=buf_set_u64(dst, 0, 1852400175) in _a&0) :
@@ -3887,6 +3923,7 @@ effect(mmap) fn ga_w_dx_p(dst:int, k:int) -> int =
   k == 5 ? (let _a=gm_w2(dst, 7161113929356619311, 4066594768706037096) + buf_set_byte(dst, 16, 0) in _a&0) :
   (let _a=gm_w_7815(dst) in _a&0);
 
+/// Write dx-run flag fragment into buffer.
 effect(mmap) fn ga_w_dx_f(dst:int, k:int) -> int =
   k == 0 ? (let _a=gm_w_8026(dst) in _a&0) :
   k == 1 ? (let _a=buf_set_u64(dst, 0, 452790005037) in _a&0) :
@@ -3898,6 +3935,7 @@ effect(mmap) fn ga_w_dx_f(dst:int, k:int) -> int =
   (let _a=buf_set_u64(dst, 0, 250387972422) in _a&0);
 
 
+/// Compile target .gs file for dx-run/dx-test execution.
 effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_build(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int =
   let n = ga_read_file(src_ptr, src_buf, 262144) in
   n < 0 ? (0 - 1) : (
@@ -3985,6 +4023,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_build
     )
   );
 
+/// Execute a single compiled dx-test binary and report status.
 effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_run_one(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int =
   let zpath = mem + 15100 in
   let stmp = mem + 12400 in
@@ -4033,6 +4072,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_run_o
     )
   );
 
+/// Entry point for dx-run compile-and-execute helper.
 effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "Usage: gs run <file.gs> [args...]\n", 34) in
@@ -4063,6 +4103,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_ru
     )
   );
 
+/// Entry point for dx-test runner helper.
 effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let json = (argc > base && ga_is_json(cli_argv_ptr(base)) == 1) ? 1 : ((argc > base + 1 && ga_is_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0) in
   let src_idx = (argc > base && (ga_is_json(cli_argv_ptr(base)) == 1 || ga_is_tap(cli_argv_ptr(base)) == 1)) ? (base + 1) : base in
@@ -4119,12 +4160,15 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
     )
   );
 
+/// Return 1 if auxiliary arg matches "opt-guard".
 fn ga_is_opt_guard(p:int) -> int =
   (buf_u64(p, 0) == 8241997879069405295 && ((buf_u64(p, 8) & 65535) == 100)) ? 1 : 0;
 
+/// Validate one option token in opt-guard scan.
 fn ga_opt_guard_step(bad:int, i:int, base:int) -> int =
   bad >= 0 ? bad : (buf_byte(cli_argv_ptr(base + i), 0) == 45 ? i : bad);
 
+/// Execute fail-closed unknown-option guard check.
 effect(mmap, write, exit_group) fn ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
   argc <= base ? sys_exit(0) : (
     let name = cli_argv_ptr(base) in
@@ -4140,18 +4184,30 @@ effect(mmap, write, exit_group) fn ga_do_opt_guard(mem:int, argc:int, base:int) 
   );
 
 
+/// Return 1 if auxiliary arg matches "dispatch".
 fn ga_is_dispatch(p:int) -> int = ((buf_u64(p, 0) == 7521983764486121828 && buf_byte(p, 8)==0)) ? 1 : 0;
+/// Return 1 if dispatch target is help.
 fn ga_is_help_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 16777215) == 26669)) || (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780))) ? 1 : 0;
+/// Return 1 if dispatch target runs gs without explicit root.
 fn ga_is_gs_no_root(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952543859) && ((buf_u64(p, 4) & 16777215) == 29557)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
+/// Return 1 if dispatch target is doctor.
 fn ga_is_doctor_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952673636) && ((buf_u64(p, 4) & 16777215) == 29295))) ? 1 : 0;
+/// Return 1 if doctor invocation options are supported.
 fn ga_is_doctor_ok(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1634086189) && ((buf_u64(p, 4) & 16777215) == 29811)) || (((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271)) || (buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 8) == 7308613719082496557 && buf_byte(p, 16)==0) || (buf_u64(p, 0) == 8317975280244632877 && ((buf_u64(p, 8) & 65535) == 101)) || (buf_u64(p, 0) == 32762600914758957) || (buf_u64(p, 0) == 8386662871394889005 && buf_byte(p, 8)==0) || (((buf_u64(p, 0) & 4294967295) == 1969630509) && ((buf_u64(p, 4) & 16777215) == 27756)) || (((buf_u64(p, 0) & 4294967295) == 1818307885) && ((buf_u64(p, 4) & 65535) == 108))) ? 1 : 0;
+/// Return 1 if dispatch target matches root-scoped gs group A.
 fn ga_is_gs_root_a(p:int) -> int = ((buf_u64(p, 0) == 28548172761362275) || (((buf_u64(p, 0) & 4294967295) == 7365485)) || (((buf_u64(p, 0) & 4294967295) == 3289967)) || (((buf_u64(p, 0) & 4294967295) == 1818850658) && ((buf_u64(p, 4) & 65535) == 100))) ? 1 : 0;
+/// Return 1 if dispatch target matches root-scoped gs group B.
 fn ga_is_gs_root_b(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1769104758) && ((buf_u64(p, 4) & 16777215) == 31078)) || (buf_u64(p, 0) == 7525622121321294179 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 8463158042738782832 && ((buf_u64(p, 8) & 4294967295) == 1918987629) && ((buf_u64(p, 12) & 65535) == 121)) || (buf_u64(p, 0) == 7867055601730610799 && buf_u64(p, 8) == 7310575190900503649 && buf_byte(p, 16)==0)) ? 1 : 0;
+/// Return 1 if dispatch target is apps.
 fn ga_is_apps_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1936748641) && buf_byte(p, 4)==0)) ? 1 : 0;
+/// Return 1 if dispatch target is pins.
 fn ga_is_pins_cmd(p:int) -> int = ((buf_u64(p, 0) == 8316297129382275440 && ((buf_u64(p, 8) & 65535) == 116)) || (buf_u64(p, 0) == 8462949990295038320 && ((buf_u64(p, 8) & 16777215) == 25966))) ? 1 : 0;
+/// Return 1 if dispatch target matches seed passthrough group A.
 fn ga_is_seed_a(p:int) -> int = ((buf_u64(p, 0) == 7310575256332428129 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 7738135660106379122 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 8227365575038494070 && buf_u64(p, 8) == 32497648475136869) || (buf_u64(p, 0) == 8391100444287656291 && ((buf_u64(p, 8) & 4294967295) == 7566433))) ? 1 : 0;
+/// Return 1 if dispatch target matches seed passthrough group B.
 fn ga_is_seed_b(p:int) -> int = ((buf_u64(p, 0) == 7146501690356692339 && buf_u64(p, 8) == 8243124630469566824 && ((buf_u64(p, 16) & 4294967295) == 7956073)) || (buf_u64(p, 0) == 8319398009635038578 && buf_u64(p, 8) == 3276762806965597741 && ((buf_u64(p, 16) & 4294967295) == 7105633)) || (buf_u64(p, 0) == 7162743645922353507 && buf_byte(p, 8)==0)) ? 1 : 0;
 
+/// Copy one argv pointer for dispatch forwarding.
 effect(mmap) fn ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
   let av = buf_u64(ctx, 0) in
   let out_off = buf_u64(ctx, 8) in
@@ -4159,6 +4215,7 @@ effect(mmap) fn ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
   let _w = buf_set_u64(av, (out_off + i) * 8, cli_argv_ptr(src_base + i)) in
   acc + 1 + (_w & 0);
 
+/// Execve gs binary with forwarded dispatch argv.
 effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group) fn ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
   let gmem = sys_mmap_rw(131072) in
   let _mg = buf_set_u64(gmem, 129016, 1345733441) in
@@ -4180,6 +4237,7 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
   let _az = buf_set_u64(av, (out_off + cap) * 8, 0) in
   gm_entry_main(gmem + ((_cp + _az) & 0), out_off + cap);
 
+/// Execve gs-seed binary with forwarded dispatch argv.
 effect(mmap, fs_rw, write, execve, exit_group) fn ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
   let bin = mem + 13000 in
   let p1 = ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
@@ -4209,51 +4267,74 @@ effect(mmap, fs_rw, write, execve, exit_group) fn ga_exec_seed(mem:int, root_ptr
 
 
 // === Phase 5J: full POSIX/git-pipe/multi-file/smoke/leaf native dispatch ===
+/// Return 1 if help flag should skip route execution.
 effect(mmap) fn ga_is_help_skip(p:int) -> int = ((buf_byte(p,0)==0) || (((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780)) || (((buf_u64(p, 0) & 16777215) == 26669)) || (((buf_u64(p, 0) & 4294967295) == 7239026)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
 
+/// Return 1 if dispatch target is ci-stats.
 effect(mmap) fn ga_is_ci_stats(p:int) -> int = ((buf_u64(p, 0) == 8319381564436605283 && buf_byte(p, 8)==0)) ? 1 : 0;
 
+/// Return 1 if dispatch target is canon check.
 effect(mmap) fn ga_is_canon_sub_check(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1667590243) && ((buf_u64(p, 4) & 65535) == 107))) ? 1 : 0;
 
+/// Return 1 if dispatch target is replay.
 effect(mmap) fn ga_is_replay_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1819305330) && ((buf_u64(p, 4) & 16777215) == 31073))) ? 1 : 0;
 
+/// Return 1 if argument matches "--selftest".
 effect(mmap) fn ga_is_selftest_flag(p:int) -> int = ((buf_u64(p, 0) == 7310580710873705773 && ((buf_u64(p, 8) & 16777215) == 29811))) ? 1 : 0;
 
+/// Return 1 if dispatch target is run.
 effect(mmap) fn ga_is_run_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 7239026))) ? 1 : 0;
 
+/// Return 1 if dispatch target is dx-smoke.
 effect(mmap) fn ga_is_dx_smoke_cmd(p:int) -> int = ((buf_u64(p, 0) == 7308057336213239908 && buf_byte(p, 8)==0)) ? 1 : 0;
 
+/// Return 1 if dispatch target is run-sandboxed.
 effect(mmap) fn ga_is_run_sb_cmd(p:int) -> int = ((buf_u64(p, 0) == 7236828798542312818 && ((buf_u64(p, 8) & 4294967295) == 1702391650) && ((buf_u64(p, 12) & 65535) == 100))) ? 1 : 0;
 
+/// Return 1 if dispatch target is handoff.
 effect(mmap) fn ga_is_handoff_cmd(p:int) -> int = ((buf_u64(p, 0) == 28823076236845416)) ? 1 : 0;
 
+/// Return 1 if dispatch target is evolve.
 effect(mmap) fn ga_is_evolve_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1819244133) && ((buf_u64(p, 4) & 16777215) == 25974))) ? 1 : 0;
 
+/// Return 1 if dispatch target is evolve-apply.
 effect(mmap) fn ga_is_evolve_apply_cmd(p:int) -> int = ((buf_u64(p, 0) == 7002364554930779749 && ((buf_u64(p, 8) & 4294967295) == 2037149808) && buf_byte(p, 12)==0)) ? 1 : 0;
 
+/// Return 1 if argument matches "--apply".
 effect(mmap) fn ga_is_apply_flag(p:int) -> int = ((buf_u64(p, 0) == 34177702359543085)) ? 1 : 0;
 
+/// Return 1 if dispatch target is impact.
 effect(mmap) fn ga_is_impact_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1634757993) && ((buf_u64(p, 4) & 16777215) == 29795))) ? 1 : 0;
 
+/// Return 1 if dispatch target is graph.
 effect(mmap) fn ga_is_graph_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1885434471) && ((buf_u64(p, 4) & 65535) == 104))) ? 1 : 0;
 
+/// Return 1 if argument is a valid impact option.
 effect(mmap) fn ga_is_impact_ok_opt(p:int) -> int = ((buf_u64(p, 0) == 8389750278319189293 && ((buf_u64(p, 8) & 16777215) == 25449)) || (((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271)) || (buf_u64(p, 0) == 8319679523434212653 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 28554795668417837) || (buf_u64(p, 0) == 7218553816783531309 && ((buf_u64(p, 8) & 4294967295) == 1767992687) && ((buf_u64(p, 12) & 16777215) == 29550)) || (buf_u64(p, 0) == 8462876649416043821 && ((buf_u64(p, 8) & 65535) == 110)) || (buf_u64(p, 0) == 7310580710873705773 && ((buf_u64(p, 8) & 16777215) == 29811)) || (((buf_u64(p, 0) & 4294967295) == 1851878512) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 4294967295) == 1851876211) && buf_byte(p, 4)==0)) ? 1 : 0;
 
+/// Return 1 if argument matches "--json".
 effect(mmap) fn ga_is_json_flag(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271))) ? 1 : 0;
 
+/// Return 1 if argument matches "--tap".
 effect(mmap) fn ga_is_tap_flag(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1635003693) && ((buf_u64(p, 4) & 65535) == 112))) ? 1 : 0;
 
+/// Return 1 if dispatch target matches unified group A.
 effect(mmap) fn ga_is_unified_a(p:int) -> int = ((buf_u64(p, 0) == 7810699106751640929 && ((buf_u64(p, 8) & 65535) == 102)) || (buf_u64(p, 0) == 8390891584508617072 && ((buf_u64(p, 8) & 4294967295) == 1701339949) && ((buf_u64(p, 12) & 16777215) == 27491)) || (buf_u64(p, 0) == 3271706165590122851 && ((buf_u64(p, 8) & 4294967295) == 1769104758) && ((buf_u64(p, 12) & 16777215) == 31078)) || (buf_u64(p, 0) == 8391162021251277165 && ((buf_u64(p, 8) & 4294967295) == 1701339949) && ((buf_u64(p, 12) & 16777215) == 27491)) || (buf_u64(p, 0) == 7811887373862789480 && ((buf_u64(p, 8) & 65535) == 101)) || (buf_u64(p, 0) == 8390891584508617072 && ((buf_u64(p, 8) & 4294967295) == 1936288813) && ((buf_u64(p, 12) & 65535) == 116)) || (buf_u64(p, 0) == 7887336961238002020 && ((buf_u64(p, 8) & 4294967295) == 2037539181) && buf_byte(p, 12)==0) || (buf_u64(p, 0) == 7022364357789772134 && ((buf_u64(p, 8) & 16777215) == 29556)) || (buf_u64(p, 0) == 8392847327678784872 && ((buf_u64(p, 8) & 16777215) == 29541))) ? 1 : 0;
 
+/// Return 1 if dispatch target matches unified group B.
 effect(mmap) fn ga_is_unified_b(p:int) -> int = ((buf_u64(p, 0) == 7308332182885654883 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 8820707983994153318 && ((buf_u64(p, 8) & 65535) == 101)) || (buf_u64(p, 0) == 31917918018369890) || (buf_u64(p, 0) == 8462091271478864236 && ((buf_u64(p, 8) & 16777215) == 29806)) || (buf_u64(p, 0) == 8392847327813525876 && ((buf_u64(p, 8) & 16777215) == 29541)) || (buf_u64(p, 0) == 8462091271462350711 && ((buf_u64(p, 8) & 16777215) == 29806)) || (buf_u64(p, 0) == 7290540780017639778 && ((buf_u64(p, 8) & 4294967295) == 1685021550) && ((buf_u64(p, 12) & 65535) == 101)) || (buf_u64(p, 0) == 7218483185979711842 && ((buf_u64(p, 8) & 4294967295) == 1685021541) && ((buf_u64(p, 12) & 65535) == 101)) || (buf_u64(p, 0) == 8026380341737973096 && ((buf_u64(p, 8) & 16777215) == 25956))) ? 1 : 0;
 
+/// Return 1 if dispatch target is sha-verify.
 effect(mmap) fn ga_is_sha_verify_cmd(p:int) -> int = ((buf_u64(p, 0) == 8515522072533887091 && ((buf_u64(p, 8) & 4294967295) == 1718186597) && ((buf_u64(p, 12) & 65535) == 121)) || (buf_u64(p, 0) == 7867077604848854390 && buf_u64(p, 8) == 32777976645512801)) ? 1 : 0;
 
+/// Return 1 if dispatch target is release-check.
 effect(mmap) fn ga_is_release_check_cmd(p:int) -> int = ((buf_u64(p, 0) == 3271147566505158002 && ((buf_u64(p, 8) & 4294967295) == 1667590243) && ((buf_u64(p, 12) & 65535) == 107))) ? 1 : 0;
 
+/// Return 1 if dispatch target is audit-tree.
 effect(mmap) fn ga_is_audit_tree_cmd(p:int) -> int = ((buf_u64(p, 0) == 8247266795629868385 && ((buf_u64(p, 8) & 16777215) == 25957))) ? 1 : 0;
 
 
+/// Fork, execve target vector, and wait for exit status.
 effect(mmap, fs_rw, close, proc, execve, exit_group) fn ga_fork_exec_wait(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int =
   let pid = sys_fork() in
   pid == 0 ? (
@@ -4274,6 +4355,7 @@ effect(mmap, fs_rw, close, proc, execve, exit_group) fn ga_fork_exec_wait(mem:in
     )
   );
 
+/// Fork/exec child command and capture stdout into buffer.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_run_capture(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int =
   let pfd = mem + 55040 in
   let _pr = sys_pipe2(pfd, 0) in
@@ -4299,10 +4381,12 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_run_capt
     )
   );
 
+/// Build root-relative path string into dispatch buffer.
 effect(mmap) fn ga_build_rp(mem:int, root_ptr:int, dst:int, suf:int) -> int =
   let p1 = ga_cat_cstr(mem + 64, dst, 0, root_ptr) in
   ga_cat_cstr(mem + 64, dst, p1, suf);
 
+/// Ensure dispatch CAS binary exists and is up to date.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_cas(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int =
   gm_p5_exists(out_bin) == 1 ? 0 : (
     let _mw = gm_w2(mem+56800, 7161113929356619311, 25960) + gm_w2(mem+56832, 7161113929356619311, 126862113072488) in
@@ -4326,6 +4410,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_c
     rc + ((_cd + _cm) & 0)
   );
 
+/// Execve target binary and forward exit code.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_exec_pass(mem:int, bin:int, argc:int, base:int, extra1:int) -> int =
   let av = mem + 58000 in
   let _a0 = buf_set_u64(av, 0, bin) in
@@ -4339,6 +4424,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_exec_pas
   let _ex = sys_execve(bin, av + ((_a0 + _cp + _az) & 0), 0) in
   sys_exit(127 + (_ex & 0));
 
+/// Run canon check verification route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let cnt = argc > base ? (argc - base) : 0 in
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
@@ -4374,24 +4460,30 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_canon
     )
   );
 
+/// Write CAS path fragment for phase 535 route.
 effect(mmap) fn ga_p535_cas(mem:int) -> int =
   gm_w2(mem+53500, 7161113929356619311, 7435288371925050728);
 
+/// Write tools/ path fragment for phase 536 route.
 effect(mmap) fn ga_p536_tools(mem:int) -> int =
   gm_w2(mem+53600, 7435288419375215663, 3417791687091760499);
 
+/// Write scripts/ path fragment for phase 536 route.
 effect(mmap) fn ga_p536_scripts(mem:int) -> int =
   gm_w2(mem+53600, 8319398009853145903, 8315665150698156079);
 
+/// Ensure primary CAS helper binary at slot 0 exists.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_cas0(mem:int, root_ptr:int, _ws:int) -> int =
   let _b = ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + ga_build_rp(mem, root_ptr, mem+53700, mem+53600) in
   ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0);
 
+/// Run ci-stats dispatch route.
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_do_ci_stats(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 8386093242581737331, 7380385139331656801) + buf_set_byte(mem+53500,32,0) + ga_p536_tools(mem) + gm_w2(mem+53600 + 16, 7017557550616769383, 8315666258748793204) + buf_set_byte(mem+53600,32,0) + buf_set_u64(mem+53800,0,8319381564436605283) + buf_set_byte(mem+53800,8,0) in
   let _er = ga_ensure_cas0(mem, root_ptr, _ws) in
   ga_exec_gs(mem, root_ptr, mem+53800+(_er&0), argc, base, 1);
 
+/// Format non-negative decimal integer into buffer.
 effect(mmap) fn ga_put_dec(dst:int, pos:int, v:int) -> int =
   v >= 100 ? (
     let h = v / 100 in
@@ -4412,6 +4504,7 @@ effect(mmap) fn ga_put_dec(dst:int, pos:int, v:int) -> int =
     )
   );
 
+/// Run replay dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = gm_w5(mem+53500, 7161113929356619311, 8083806718266402152, 7886477448070848309, 6873453405170921065, 7290898306097505650) + buf_set_u64(mem+53500, 40, 26220) + gm_w5(mem+53600, 3851247749658406959, 7596853926513959983, 8227341398852200814, 3850629879773818981, 7596853926513960031) + gm_w2(mem+53600 + 40, 8241415147687733614, 8315666335823327333) + buf_set_byte(mem+53600,56,0) in
   let _er = ga_ensure_cas0(mem, root_ptr, _ws) in
@@ -4452,6 +4545,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_repla
     )
   );
 
+/// Run generic execution dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   let fl = first > 0 ? gm_cstr_len(first) : 0 in
@@ -4462,13 +4556,16 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_run_r
     ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0)
   );
 
+/// Write handoff path fragment for phase 535 route.
 effect(mmap) fn ga_p535_hand(mem:int) -> int =
   ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 8386654066593849203, 1718379822) + ga_p536_tools(mem) + gm_w2(mem+53600 + 16, 7161128497717408615, 1936141940);
 
+/// Execve CAS slot-0 binary and pass through exit code.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_cas0_exec_pass(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int =
   let _er = ga_ensure_cas0(mem, root_ptr, _ws) in
   ga_exec_pass(mem, mem+53000+(_er&0), argc, base, extra);
 
+/// Run handoff dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let cnt = argc > base ? (argc - base) : 0 in
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
@@ -4481,6 +4578,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_hando
     ga_cas0_exec_pass(mem, root_ptr, _ws, argc, base, mem+53800)
   );
 
+/// Run evolve dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_evolve_route(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int =
   (force_apply == 1 || (argc > base && ga_is_apply_flag(cli_argv_ptr(base)) == 1)) ? (
     let nb = force_apply == 1 ? base : (base + 1) in
@@ -4491,6 +4589,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_evolv
     ga_exec_gs(mem, root_ptr, mem+53800+(_nw&0), argc, base, 1)
   );
 
+/// Run impact/graph dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   (first > 0 && buf_byte(first, 0) == 45 && ga_is_impact_ok_opt(first) == 0) ? (
@@ -4502,15 +4601,18 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_impac
     ga_cas0_exec_pass(mem, root_ptr, _ws, argc, base, 0)
   );
 
+/// Ensure unified CLI CAS binary exists.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_unified(mem:int, root_ptr:int) -> int =
   let _ws = ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 7307484473396125555, 439905234532) + ga_p536_scripts(mem) + gm_w2(mem+53600 + 16, 7379550914814895919, 126886997157225) + gm_w5(mem+53900, 8317981825891136303, 7434710102129519988, 7810136083935735667, 8299979573432710005, 7526464287069593960) + gm_w2(mem+53900 + 40, 8247621846832591457, 1936141925) + gm_w2(mem+54100, 7596573318853194543, 495652332899) in
   let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) in
   ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, 0);
 
+/// Run unified CLI dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_unified_route(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
   let _er = ga_ensure_unified(mem, root_ptr) in
   ga_exec_pass(mem, mem+53000+(_er&0), argc, base, cmd);
 
+/// Run release-check dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_release_check(mem:int, root_ptr:int) -> int =
   let _ss = gm_w2(mem+54500, 5996038443850289967, 5459285) in
   let _sp = ga_build_rp(mem, root_ptr, mem+54400, mem+54500+(_ss&0)) in
@@ -4524,12 +4626,14 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_relea
     sys_exit(127 + (_ex & 0))
   );
 
+/// Run run-sandboxed dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_run_sandboxed(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = ga_p535_cas(mem) + gm_w4(mem+53500 + 16, 8313485983125430131, 7304680735940764517, 7810772726903170668, 28829629450382953) + gm_w5(mem+53700, 7435288419375215663, 8299412234289884531, 7435285125134508901, 8313485983125430131, 7304680735940764517) + gm_w2(mem+53700 + 40, 7810772726903170668, 126886997225065) + gm_w2(mem+53900, 7596573318853194543, 495652332899) + gm_w5(mem+54100, 7161113929356619311, 7435288371925050728, 8313476010178207603, 7016459164253974113, 7290890626830197092) + buf_set_u64(mem+54100, 40, 26220) + gm_w5(mem+54300, 7435288419375215663, 8299412234289884531, 7435285125134508901, 8313476010178207603, 7016459164253974113) + gm_w2(mem+54300 + 40, 7435005814906052964, 115) + gm_w2(mem+54400, 7236828798542312818, 431199121250) in
   let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53600,mem+53700) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
   let _e = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53600, mem+53800, 0, 0) + ga_ensure_cas(mem, root_ptr, mem+54000, mem+54200, 0, 0, 0) in
   ga_exec_gs(mem, root_ptr, mem+54400+(_e&0), argc, base, 0);
 
+/// Run test dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_test_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let a0 = argc > base ? cli_argv_ptr(base) : 0 in
   let a1 = argc > (base + 1) ? cli_argv_ptr(base + 1) : 0 in
@@ -4537,6 +4641,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_test_
   let tfl = tf > 0 ? gm_cstr_len(tf) : 0 in
   (tf > 0 && (tfl >= 3 && buf_byte(tf,tfl-3)==46 && buf_byte(tf,tfl-2)==103 && buf_byte(tf,tfl-1)==115)) ? ga_do_dx_test(mem, argc, base, root_ptr) : ga_do_test(mem, argc, base, root_ptr);
 
+/// Invoke one smoke-test subprocess and check exit code.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int =
   let ab = cli_argv_ptr(0) in
   let _dw = buf_set_u64(mem+53000,0,7521983764486121828) + buf_set_byte(mem+53000,8,0) + buf_set_u64(mem+53032,0,128021959945517) + gm_w_7815(mem+56752) in
@@ -4550,23 +4655,29 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smoke_ca
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   expect_rc == 999 ? (rc != 0 ? 0 : 1) : (rc == expect_rc ? 0 : 1);
 
+/// Run single dx-smoke check entry.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smk(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int =
   let _w = buf_set_u64(mem+54800, 0, w0) in
   ga_smoke_call(mem, root_ptr, mem+54800+(_w&0), a1, a2, rc);
 
+/// Run two-argument dx-smoke check entry.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smk2(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2:int, rc:int) -> int =
   let _w = gm_w2(mem+54800, w0, w1) in
   ga_smoke_call(mem, root_ptr, mem+54800+(_w&0), a1, a2, rc);
 
+/// Write dx-smoke target path literal into buffer.
 effect(mmap) fn ga_smk_tp(mem:int, off:int, tail:int) -> int =
   buf_set_u64(mem+off,0,3275074807475827759) + buf_set_u64(mem+off,8,3850627595019185523) + buf_set_u64(mem+off,16,tail);
 
+/// Write dx-smoke arg0 literal into buffer.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smk_a0(mem:int, root_ptr:int, w0:int) -> int =
   ga_smk(mem, root_ptr, w0, mem+54400, 0, 0);
 
+/// Write dx-smoke arg2 literal into buffer.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smk_a2(mem:int, root_ptr:int, w0:int) -> int =
   ga_smk(mem, root_ptr, w0, mem+54432, 0, 2);
 
+/// Run full dx-smoke suite across core CLI commands.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
   let _hw = buf_set_u64(mem+54400,0,123610860105005) + gm_w2(mem+54432, 3275090441139268909, 8825217081212496998) + buf_set_byte(mem+54432,16,0) + buf_set_u64(mem+54464,0,461229090915) + gm_w2(mem+54500, 7162245557609128751, 130238242517867) + gm_w2(mem+54700, 8083239443319369005, 121) + gm_w2(mem+54732, 8083243785765858605, 121) in
   let _cp = ga_build_rp(mem, root_ptr, mem+54600, mem+54500+(_hw&0)) in
@@ -4589,6 +4700,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_sm
     let _w = sys_write(2, mem+54960+(_mw&0), 14) in sys_exit(1 + ((_w+_mk+_fc+_cu)&0))
   );
 
+/// Central dispatcher routing 34 CLI commands without shell.
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let hb = mem + 12368 in
@@ -4689,6 +4801,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 // ---- Fast packed u32-pair helpers for K/W inside c ----
 
 // ---- FIPS 180-4 SHA-256 ----
+/// Advance byte slice scan for target u8 value.
 effect(mmap) fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
   acc >= 0 ? acc : (
     let off = off_needle >> 8 in
@@ -4696,6 +4809,7 @@ effect(mmap) fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int
     buf_byte(buf, off + i) == needle ? i : acc
   );
 
+/// Return index of byte value in slice or -1 if absent.
 effect(mmap) fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   n <= 0 ? (0 - 1) : iterate(bslice_find_u8_s, n, 0 - 1, buf, (off << 8) | (needle & 255));
 
@@ -4726,17 +4840,21 @@ effect(mmap) fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
 //   +1024 sctx, +2048 st, +3072 vctx, +8192 pbuf, +12288 ptmp, +16384 pfinal
 //   +20480 stages_dir, +65536 mbuf, +131072 rbuf
 
+/// Copy byte slice into unified destination buffer.
 effect(mmap) fn gu_copy(b:int, dst:int, src:int, len:int) -> int = gm_copy_bytes(b, dst, 0, src, len);
 
+/// Append NUL-terminated C string into unified buffer.
 effect(mmap) fn gu_append_cstr(b:int, dst:int, off:int, s:int) -> int =
   let n = gm_cstr_len(s) in
   let _c = gu_copy(b, dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + ((_c + _z) & 0);
 
+/// Convert ASCII uppercase letter byte to lowercase.
 effect(mmap) fn gu_lower(ch:int) -> int =
   (ch >= 65 && ch <= 70) ? (ch + 32) : ch;
 
+/// Extract one decimal digit of u64 into unified buffer.
 effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64_le(b, 16) in
   let pos = rd_u64_le(b, 24) in
@@ -4746,11 +4864,13 @@ effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
   let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
   acc + ((_w + _u) & 0);
 
+/// Copy reversed decimal digit byte in unified buffer.
 effect(fs_rw, mmap) fn gu_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 24) in
   let _w = buf_set_byte(b, 96 + i, buf_byte(b, 64 + pos - 1 - i)) in
   acc + (_w & 0);
 
+/// Emit decimal string representation of u64 value.
 effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
@@ -4759,45 +4879,56 @@ effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
   let _v = iterate(gu_emit_u64_rev_step, n + (_r & 0), 0, b) in
   sys_write(fd, b + 96, n + (_v & 0));
 
+/// Return 1 if byte is an ASCII hexadecimal digit.
 effect(mmap) fn gu_is_hex(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? 1 : ((ch >= 97 && ch <= 102) ? 1 : ((ch >= 65 && ch <= 70) ? 1 : 0));
 
+/// Validate one byte of a 64-character hex digest.
 effect(mmap) fn gu_check_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : gu_is_hex(buf_byte(p, i));
 
+/// Compare one byte of two hex digest strings.
 effect(mmap) fn gu_hex_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let p1 = rd_u64_le(b, 0) in
   let p2 = rd_u64_le(b, 8) in
   gu_lower(buf_byte(p1, i)) == gu_lower(buf_byte(p2, i)) ? 1 : 0;
 
+/// Write single '/' path separator byte to buffer.
 effect(mmap) fn gu_put_slash(dst:int, off:int) -> int =
   off + 1 + (buf_set_u64(dst, off, 47) & 0);
 
+/// Write gs-seed relative path literal into buffer.
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
   let _p = gm_w_seed_at(dst, off) in
   off + 29 + (_p & 0);
 
+/// Write bootstrap/stages/ path literal into buffer.
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
   let _p = gm_w3(dst + off, 8247343761545191983, 7306916073208508513, 115) in
   off + 17 + (_p & 0);
 
+/// Write SHA256SUMS filename literal into buffer.
 effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
   let _p = gm_w2(dst + off, 5996038443850289967, 5459285) in
   off + 11 + (_p & 0);
 
+/// Write std/arena.gs path literal into buffer.
 effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
   let _p = gm_w2(dst + off, 7310012001352446767, 495652331886) in
   off + 13 + (_p & 0);
 
+/// Write scripts/gs path literal into buffer.
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
   let _p = gm_w4(dst + off, 8319398009853145903, 8315665150698156079, 8386669407982806831, 495652336239) in
   off + 29 + (_p & 0);
 
+/// Write '.' path literal into buffer.
 effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
   let _p = buf_set_u64(dst, off + 0, 46) in
   off + 1 + (_p & 0);
 
+/// Hash one chunk of file bytes into SHA-256 context.
 effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
   let st = b + 2048 in
   let done = rd_u64_le(st, 0) in
@@ -4815,6 +4946,7 @@ effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
     acc + ((_f + _t) & 0)
   );
 
+/// Compute SHA-256 hex digest of file using O_NOFOLLOW.
 effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let fd = gm_open_ro(path_ptr) in
   fd < 0 ? (0 - 1) :
@@ -4829,10 +4961,12 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let _hx = s256_final_hex(sctx + (_cl & 0)) in
   rd_u64_le(st, 16) + (_hx & 0);
 
+/// Return 1 if path can be opened read-only with O_NOFOLLOW.
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
   let fd = gm_open_ro(path_ptr) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
+/// Read small file read-only into unified scratch buffer.
 effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
   let fd = gm_open_ro(path_ptr) in
   fd < 0 ? (0 - 1) :
@@ -4842,6 +4976,7 @@ effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int
   let _z = buf_set_byte(dst, n, 0) in
   n + ((_cl + _z) & 0);
 
+/// Verify one SHA256SUMS manifest line against live file.
 effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -4888,6 +5023,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int 
     )
   );
 
+/// Verify all entries in SHA256SUMS manifest file.
 effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_ptr:int) -> int =
   let mbuf = b + 65536 in
   let vctx = b + 3072 in
@@ -4901,6 +5037,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_pt
     cnt <= 0 ? (0 - 1) : cnt
   );
 
+/// Write formatted u64 metric value for doctor output.
 effect(mmap) fn gu_doc_w_u64(b:int, dst:int, p:int, v:int) -> int =
   v == 0 ? (let _z = buf_set_byte(dst, p, 48) in p + 1 + (_z & 0)) : (
     let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
@@ -4911,6 +5048,7 @@ effect(mmap) fn gu_doc_w_u64(b:int, dst:int, p:int, v:int) -> int =
     p + n + (_c & 0)
   );
 
+/// Execute doctor check for root and optionally write cache.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int, s_msec:int, s_mnsec:int) -> int =
   let ptmp = b + 12288 in
   let pfinal = b + 16384 in
@@ -4977,14 +5115,17 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int
     )
   );
 
+/// Run doctor health checks against specified repository root.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root(b:int, root_ptr:int) -> int =
   gu_cmd_doctor_root_c(b, root_ptr, 0, 0, 0, 0, 0, 0);
 
+/// Entry point for in-process doctor command.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
   let pbuf = b + 8192 in
   let _pd = ac >= 3 ? gu_append_cstr(b, pbuf, 0, cli_argv_ptr(2)) : gu_put_dot(pbuf, 0) in
   gu_cmd_doctor_root(b, pbuf + (_pd & 0));
 
+/// Flush one buffered audit-tree output line to stdout.
 effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
   let l = rd_u64_le(vctx, 64) in
   l == 0 ? 0 : (
@@ -5004,6 +5145,7 @@ effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
     ((_t + _e + _g + _p + _s + _m + _c + _d + _r) & 0)
   );
 
+/// Process one byte during audit-tree directory scan.
 effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let rlen = rd_u64_le(vctx, 112) in
@@ -5020,6 +5162,7 @@ effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
     acc + (_sh & 0)
   );
 
+/// Process one read chunk during audit-tree scan.
 effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -5035,6 +5178,7 @@ effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Run repository tree hygiene audit without spawning shell.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=missing_arg\n", 46) in
@@ -5079,38 +5223,47 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if string matches "--selftest" flag.
 effect(mmap) fn gu_eq_selftest2(p:int) -> int =
   gm_cstr_len(p) == 10 &&
   buf_u64(p, 0) == 7310580710873705773 && ((buf_u64(p, 8) & 65535) == 29811) ? 1 : 0;
 
+/// Return 1 if string matches "matrix" command.
 effect(mmap) fn gu_eq_matrix(p:int) -> int =
   gm_cstr_len(p) == 6 &&
   ((buf_u64(p, 0) & 4294967295) == 1920229741) && ((buf_u64(p, 4) & 65535) == 30825) ? 1 : 0;
 
+/// Return 1 if string matches target-route keyword.
 effect(mmap) fn gu_eq_route_kw(p:int) -> int =
   gm_cstr_len(p) == 5 &&
   ((buf_u64(p, 0) & 4294967295) == 1953853298) && buf_byte(p, 4)==101 ? 1 : 0;
 
+/// Return 1 if target matches x86_64 Linux ELF64.
 effect(mmap) fn gu_eq_t_x86(p:int) -> int =
   gm_cstr_len(p) == 12 &&
   buf_u64(p, 0) == 7794943938178463864 && ((buf_u64(p, 8) & 4294967295) == 2020961897) ? 1 : 0;
 
+/// Return 1 if target matches aarch64 Linux ELF64.
 effect(mmap) fn gu_eq_t_arm(p:int) -> int =
   gm_cstr_len(p) == 13 &&
   buf_u64(p, 0) == 3257288252468650337 && ((buf_u64(p, 8) & 4294967295) == 1970170220) && buf_byte(p, 12)==120 ? 1 : 0;
 
+/// Return 1 if target matches wasm32-mvp.
 effect(mmap) fn gu_eq_t_wasm(p:int) -> int =
   gm_cstr_len(p) == 6 &&
   ((buf_u64(p, 0) & 4294967295) == 1836278135) && ((buf_u64(p, 4) & 65535) == 12851) ? 1 : 0;
 
+/// Map target triple string to numeric target ID.
 effect(mmap) fn gu_tcr_tid(p:int) -> int =
   gu_eq_t_x86(p) == 1 ? 1 :
   gu_eq_t_arm(p) == 1 ? 2 :
   gu_eq_t_wasm(p) == 1 ? 3 : 0;
 
+/// Return capability bitmask for target platform ID.
 effect(mmap) fn gu_tcr_caps(tid:int) -> int =
   tid == 1 ? 127 : tid == 2 ? 17 : tid == 3 ? 19 : 0;
 
+/// Accumulate one decimal digit in unified u64 parser.
 effect(mmap) fn gu_parse_u64_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   let ch = buf_byte(p, i) in
@@ -5118,13 +5271,16 @@ effect(mmap) fn gu_parse_u64_step(acc:int, i:int, p:int) -> int =
   (ch < 48 || ch > 57) ? (0 - 1) :
   (acc * 10 + (ch - 48));
 
+/// Parse decimal unsigned 64-bit integer from slice.
 effect(mmap) fn gu_parse_u64(p:int) -> int =
   let n = gm_cstr_len(p) in
   n == 0 ? (0 - 1) : iterate(gu_parse_u64_step, n, 0, p);
 
+/// Verify required capabilities are supported by target ID.
 effect(mmap) fn gu_tcr_check(tid:int, req:int) -> int =
   tid <= 0 ? 0 : (req >= 0 && (req & (0 - 1 - gu_tcr_caps(tid))) == 0 ? 1 : 0);
 
+/// Run target platform capability routing check.
 effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
   let sub_selftest = ac < 3 ? 1 : gu_eq_selftest2(cli_argv_ptr(2)) in
   sub_selftest == 1 ? (
@@ -5234,30 +5390,36 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
 // Input buf: b+65536 (16384 B), Output buf: b+81920 (32768 B)
 // === END IN-PROCESS EMBED ===
 // === Phase 6AE: gs brief <symbol_or_file> (zero-context agent task card) ===
+/// Return 1 if argument matches "brief" subcommand.
 effect(mmap) fn gm_is_brief(p:int) -> int =
   ((buf_u64(p, 0) & 1099511627775) == 439788073570 && buf_byte(p, 5) == 0) ? 1 :
   ((buf_u64(p, 0) & 72057594037927935) == 28821951189495085 && buf_byte(p, 7) == 0) ? 1 : 0;
 
+/// Return 1 if brief option is -h or --help.
 effect(mmap) fn gm_brief_is_help(p:int) -> int =
   ((buf_u64(p, 0) & 281474976710655) == 123610860105005 && buf_byte(p, 6) == 0) ? 1 :
   ((buf_u64(p, 0) & 65535) == 26669 && buf_byte(p, 2) == 0) ? 1 : 0;
 
+/// Emit fail-closed unknown-option error for gs brief.
 effect(io) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
   let _w = sys_write(2, "WHAT: unknown brief option '", 28) + sys_write(2, a, al) + gm_e_qnl() +
            sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs brief <symbol_or_file>\n", 84) in
   2 + (_w & 0);
 
+/// Scan one position for canonical brief marker.
 effect(mmap) fn gm_brief_has_canon_step(found:int, i:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
   (found == 1 || i + 8 > n) ? found :
   (buf_u64(p + i, 0) == 7957700431141761895 ? 1 : 0);
 
+/// Return 1 if brief payload contains canonical marker.
 effect(mmap) fn gm_brief_has_canon(p:int, n:int, ctx:int) -> int =
   n < 8 ? 0 :
   let _u = gm_w2(ctx, p, n) in
   iterate(gm_brief_has_canon_step, n - 7, 0 + (_u & 0), ctx);
 
+/// Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
 effect(mmap, net_tcp, read, write, close) fn gm_brief_try_sock(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int =
   let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
   let fd = sys_socket(1, 1, 0) in
@@ -5275,6 +5437,7 @@ effect(mmap, net_tcp, read, write, close) fn gm_brief_try_sock(ctx:int, sa:int, 
     )
   );
 
+/// Query resident atlas metadata for gs brief.
 effect(mmap, net_tcp, read, write, close) fn gm_brief_query_atlas(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int =
   let ctx = mem + 256 in
   let sa = mem + 512 in
@@ -5293,6 +5456,7 @@ effect(mmap, net_tcp, read, write, close) fn gm_brief_query_atlas(mem:int, mode:
     gm_brief_try_sock(ctx, sa, 21, req + (_si & 0), rlen, resp, maxr)
   );
 
+/// Return 1 if brief response indicates an error status.
 effect(mmap) fn gm_brief_is_err(resp:int, n:int) -> int =
   (n >= 3 && (buf_u64(resp, 0) & 16777215) == 5395013) ? 1 : 0;
 
@@ -5647,6 +5811,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
     )
   );
 
+/// Entry point for gs brief status and atlas summary command.
 effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
@@ -5706,6 +5871,7 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
     )
   );
 
+/// Process entrypoint allocating arena and invoking gm_entry_main.
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
