@@ -276,37 +276,37 @@ effect(mmap) fn lit_t10(b:int) -> int = 3 + (((buf_set_byte(b,0,49)+buf_set_byte
 effect(mmap) fn lit_t01(b:int) -> int = 3 + (((buf_set_byte(b,0,48)+buf_set_byte(b,1,58)+buf_set_byte(b,2,49)+buf_set_byte(b,3,0)) & 0) & 0);
 /// Check whether a CLI argument equals --strict.
 effect(mmap) fn eq_strict(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==116 && buf_byte(p,4)==114 && buf_byte(p,5)==105 && buf_byte(p,6)==99 && buf_byte(p,7)==116 && buf_byte(p,8)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8386662871394889005 && buf_byte(p,8)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --json.
 effect(mmap) fn eq_json(p:int) -> int =
   (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 && buf_byte(p,6)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --emit-index.
 effect(mmap) fn eq_emit_index(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==101 && buf_byte(p,3)==109 && buf_byte(p,4)==105 && buf_byte(p,5)==116 && buf_byte(p,6)==45 && buf_byte(p,7)==105 && buf_byte(p,8)==110 && buf_byte(p,9)==100 && buf_byte(p,10)==101 && buf_byte(p,11)==120 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7578841744090148141 && buf_byte(p,8)==110 && buf_byte(p,9)==100 && buf_byte(p,10)==101 && buf_byte(p,11)==120 && buf_byte(p,12)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --autofix.
 effect(mmap) fn eq_autofix(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==97 && buf_byte(p,3)==117 && buf_byte(p,4)==116 && buf_byte(p,5)==111 && buf_byte(p,6)==102 && buf_byte(p,7)==105 && buf_byte(p,8)==120 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7594880367583112493 && buf_byte(p,8)==120 && buf_byte(p,9)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --dry-run.
 effect(mmap) fn eq_dry_run(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==100 && buf_byte(p,3)==114 && buf_byte(p,4)==121 && buf_byte(p,5)==45 && buf_byte(p,6)==114 && buf_byte(p,7)==117 && buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8462876649416043821 && buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --alpha-dups.
 effect(mmap) fn eq_alpha_dups(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==97 && buf_byte(p,3)==108 && buf_byte(p,4)==112 && buf_byte(p,5)==104 && buf_byte(p,6)==97 && buf_byte(p,7)==45 && buf_byte(p,8)==100 && buf_byte(p,9)==117 && buf_byte(p,10)==112 && buf_byte(p,11)==115 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 3270009636511624493 && buf_byte(p,8)==100 && buf_byte(p,9)==117 && buf_byte(p,10)==112 && buf_byte(p,11)==115 && buf_byte(p,12)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --skip-const.
 effect(mmap) fn eq_skip_const(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==107 && buf_byte(p,4)==105 && buf_byte(p,5)==112 && buf_byte(p,6)==45 && buf_byte(p,7)==99 && buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==115 && buf_byte(p,11)==116 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7146491781783432493 && buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==115 && buf_byte(p,11)==116 && buf_byte(p,12)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --skip-trivial.
 effect(mmap) fn eq_skip_trivial(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==107 && buf_byte(p,4)==105 && buf_byte(p,5)==112 && buf_byte(p,6)==45 && buf_byte(p,7)==116 && buf_byte(p,8)==114 && buf_byte(p,9)==105 && buf_byte(p,10)==118 && buf_byte(p,11)==105 && buf_byte(p,12)==97 && buf_byte(p,13)==108 && buf_byte(p,14)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8371470880428207405 && buf_byte(p,8)==114 && buf_byte(p,9)==105 && buf_byte(p,10)==118 && buf_byte(p,11)==105 && buf_byte(p,12)==97 && buf_byte(p,13)==108 && buf_byte(p,14)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --quiet.
 effect(mmap) fn eq_quiet(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==113 && buf_byte(p,3)==117 && buf_byte(p,4)==105 && buf_byte(p,5)==101 && buf_byte(p,6)==116 && buf_byte(p,7)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 32762600914758957) ? 1 : 0;
 /// Check whether a CLI argument equals --max-dups.
 effect(mmap) fn eq_max_dups(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==109 && buf_byte(p,3)==97 && buf_byte(p,4)==120 && buf_byte(p,5)==45 && buf_byte(p,6)==100 && buf_byte(p,7)==117 && buf_byte(p,8)==112 && buf_byte(p,9)==115 && buf_byte(p,10)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8458935995162504493 && buf_byte(p,8)==112 && buf_byte(p,9)==115 && buf_byte(p,10)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --index.
 effect(mmap) fn eq_index(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==105 && buf_byte(p,3)==110 && buf_byte(p,4)==100 && buf_byte(p,5)==101 && buf_byte(p,6)==120 && buf_byte(p,7)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 33888479228800301) ? 1 : 0;
 /// Check whether a CLI argument equals -h.
 effect(mmap) fn eq_h(p:int) -> int = (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --help.
