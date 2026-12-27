@@ -244,10 +244,11 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 108 && c1 == 105 && buf_u64(p, 2) == 3271139878848652646 && buf_u64(p, 10) == 8391162081330357619 && buf_u64(p, 11) == 32777976880196709) ? 19 :
     (c0 == 99 && c1 == 108 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 20 :
     (c0 == 114 && c1 == 101 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 0) ? 21 :
+    (c0 == 114 && c1 == 101 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 119 && buf_byte(p, 5) == 0) ? 26 :
     (buf_u64(p, 0) == 30806569477107555) ? 22 :
     (c0 == 108 && c1 == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 115 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 0) ? 23 :
     (c0 == 97 && c1 == 99 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 24 :
-    (c0 == 97 && c1 == 99 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 117 && buf_byte(p, 12) == 115 && buf_byte(p, 13) == 0) ? 25 : 26
+    (c0 == 97 && c1 == 99 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 117 && buf_byte(p, 12) == 115 && buf_byte(p, 13) == 0) ? 25 : 27
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -2938,7 +2939,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:i
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
 effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
-  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next/connect <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 471);
+  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next/connect <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | renew <holder> <id> <ep> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 504);
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
@@ -6022,6 +6023,25 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_resume(ac:int, 
     )
   );
 
+/// CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_renew(ac:int, mem:int) -> int =
+  (ac != 5 && ac != 6) ? (let w = sys_write(2, "usage: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s]\n", 61) in 2 + (w & 0)) : (
+    let hp = cli_argv_ptr(2) in let hl = ga_lc_len(hp, 128) in
+    let tp = cli_argv_ptr(3) in let tl = ga_lc_len(tp, 128) in
+    let ep = cli_argv_ptr(4) in let el = ga_lc_len(ep, 128) in
+    let xl = ac == 6 ? ga_lc_len(cli_argv_ptr(5), 128) : 0 in
+    (hl <= 0 || hl >= 128 || tl <= 0 || tl >= 128 || el <= 0 || el >= 128 || (ac == 6 && (xl <= 0 || xl >= 128))) ? (let w = sys_write(2, "ERR bad_arg\n", 12) in 2 + (w & 0)) : (
+      let req = mem + 3584 in
+      let u0 = buf_set_u64(req, 0, 4995159747889747009) + buf_set_u64(req, 8, 542590286) in
+      let p = ga_ls_app(mem, req + (u0 & 0), 12, hp, hl) in
+      let u1 = buf_set_byte(req, p, 32) in let p = ga_ls_app(mem, req, p + 1 + (u1 & 0), tp, tl) in
+      let u2 = buf_set_byte(req, p, 32) in let p = ga_ls_app(mem, req, p + 1 + (u2 & 0), ep, el) in
+      let p = ac == 6 ? (let q = buf_set_byte(req, p, 32) in ga_ls_app(mem, req, p + 1 + (q & 0), cli_argv_ptr(5), xl)) : p in
+      let u = buf_set_byte(req, p, 10) in
+      ga_ipc_send_print(mem + (u & 0), req, p + 1)
+    )
+  );
+
 /// CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_confirm(ac:int, mem:int) -> int =
   ac != 5 ? (let w = sys_write(2, "usage: gs-atlas confirm <task_id> <req_epoch> <new_state>\n", 58) in 2 + (w & 0)) : (
@@ -6122,5 +6142,6 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     cmd == 23 ? ga_do_leases(ac, mem) :
     cmd == 24 ? ga_do_accept(ac, mem) :
     cmd == 25 ? ga_do_accept_status(ac, mem) :
+    cmd == 26 ? ga_do_renew(ac, mem) :
     (let w = sys_write(2, "usage: gs-atlas {", 17) + ga_write_cmd_surface(2) + sys_write(2, "}\n", 2) in 2 + (w & 0)) in
   sys_exit(rc);

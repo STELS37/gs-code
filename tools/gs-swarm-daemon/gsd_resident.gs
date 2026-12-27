@@ -2781,6 +2781,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
       let _rq = gsd_inc_u64(mem, 1936) in let b6 = buf_byte(rx, 6) & 255 in
       gsd_is_claim_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_claim_ipc(mem, n)) :
       gsd_is_resume_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_resume_ipc(mem, n)) :
+      gsd_is_renew_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_renew_ipc(mem, n)) :
       gsd_is_confirm_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_confirm_ipc(mem, n)) :
       gsd_is_lease_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_lease_list_ipc(mem)) :
       gsd_is_accept_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_ipc(mem, n)) :
@@ -3895,6 +3896,24 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
     )
   );
 
+/// Actively renew an unexpired non-terminal lease for the exact holder and epoch (sliding TTL, salt 143090).
+effect(mmap) fn gsd_lt_renew(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, req_ep:int, ttl_raw:int, now_s:int) -> int =
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
+  (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || req_ep <= 0) ? (0 - 1) : (
+    let slot = gsd_lt_find_task(mem, tptr, tlen) in
+    slot < 0 ? (0 - 2) : (
+      let base = mem + 75497472 + slot * 256 in
+      let cur_ep = gsd_get_u64(base, 0) in
+      let cur_st = gsd_get_u64(base, 8) in
+      let cur_exp = gsd_get_u64(base, 16) in
+      let cur_hlen = gsd_get_u64(base, 48) in
+      (cur_st >= 8 || now_s >= cur_exp || req_ep != cur_ep || gsd_lt_eq(mem, base + 224, cur_hlen, hptr, hlen) == 0) ? (0 - 3) : (
+        let u0 = gsd_put_u64(base, 16, now_s + (ttl_s * 1000000000)) in
+        cur_ep + (u0 & 0)
+      )
+    )
+  );
+
 /// Confirm a lease epoch transition and update its task status.
 effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:int) -> int =
   (tlen <= 0 || tlen > 63 || req_ep <= 0 || new_st < 0 || new_st > 8) ? (0 - 1) : (
@@ -4066,6 +4085,10 @@ effect(mmap) fn gsd_is_claim_cmd(rx:int, n:int) -> int =
 /// Return 1 when the command buffer matches the RESUME prefix.
 effect(mmap) fn gsd_is_resume_cmd(rx:int, n:int) -> int =
   (n >= 14 && buf_u64(rx, 0) == 4995159747889747009 && (buf_byte(rx, 8) & 255) == 83 && (buf_byte(rx, 9) & 255) == 85 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 69 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+
+/// Return 1 when the command buffer matches the RENEW prefix (ATLAS_RENEW ).
+effect(mmap) fn gsd_is_renew_cmd(rx:int, n:int) -> int =
+  (n >= 13 && buf_u64(rx, 0) == 4995159747889747009 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 69 && (buf_byte(rx, 10) & 255) == 87 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
 /// Return 1 when the command buffer matches the CONFIRM prefix.
 effect(mmap) fn gsd_is_confirm_cmd(rx:int, n:int) -> int =
@@ -4249,6 +4272,37 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_resume_ipc(
     ) : gsd_lt_fmt_err(tx, ep)
   );
 
+/// IPC: ATLAS_RENEW <holder_id> <task_id> <req_ep> [ttl_s]
+effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_renew_ipc(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  let lim = gsd_lt_trim_len(rx, n) in
+  let now_s = gsd_wall_ns(mem, 34603072) in
+  let he = gsd_lt_find_sp(mem, rx, 12, lim) in
+  let hlen = he - 12 in
+  let ts = he + 1 in
+  let te = gsd_lt_find_sp(mem, rx, ts, lim) in
+  let tlen = te - ts in
+  let es = te + 1 in
+  let ee = gsd_lt_find_sp(mem, rx, es, lim) in
+  let tts = ee + 1 in
+  let tte = tts < lim ? gsd_lt_find_sp(mem, rx, tts, lim) : tts in
+  let ttl_raw = tte > tts ? gsd_parse_u64(mem, tts, tte) : 300 in
+  let ttl_ok = tte > tts ? ((gsd_u64_field_ok(mem, tts, tte) == 1 && ttl_raw >= 1) ? 1 : 0) : 1 in
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
+  (hlen <= 0 || tlen <= 0 || ee <= es || ttl_ok == 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+    let req_ep = gsd_parse_u64(mem, es, ee) in
+    let ep_ok = gsd_u64_field_ok(mem, es, ee) in
+    ep_ok == 0 ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+      let ep = gsd_lt_renew(mem, rx + 12, hlen, rx + ts, tlen, req_ep, ttl_s, now_s) in
+      ep > 0 ? (
+        let sv = gsd_lt_save_leases(mem) in
+        let slot = gsd_lt_find_task(mem + (sv & 0), rx + ts, tlen) in
+        let st = slot >= 0 ? gsd_get_u64(mem + 75497472 + slot * 256, 8) : 0 in
+        gsd_lt_fmt_lease_ok(mem, tx, ep, st, ttl_s, slot)
+      ) : gsd_lt_fmt_err(tx, ep)
+    )
+  );
+
 /// IPC: ATLAS_CONFIRM <task_id> <req_epoch> <new_state>
 effect(mmap, fs_ro, fs_rw, write, close) fn gsd_atlas_confirm_ipc(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
@@ -4313,7 +4367,15 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let ut2 = buf_set_byte(t2, 0, 84) + buf_set_byte(t2, 1, 50) in
   let u_all = (ur + ua + ub + ut1 + ut2) & 0 in
   let ep1 = gsd_lt_claim_auto(mem + u_all, ha, 2, 10, 100000000000) in
-  let cf_a1 = gsd_lt_confirm(mem, t1, 2, ep1, 5) in
+  let rn_ok = gsd_lt_renew(mem, ha, 2, t1, 2, ep1, 60, 102000000000) in
+  let rn_exp = gsd_get_u64(mem + 75497472, 16) in
+  let rn_bad_h = gsd_lt_renew(mem, hb, 2, t1, 2, ep1, 60, 103000000000) in
+  let rn_bad_ep = gsd_lt_renew(mem, ha, 2, t1, 2, ep1 + 99, 60, 103000000000) in
+  let rn_expired = gsd_lt_renew(mem, ha, 2, t1, 2, ep1, 60, 162000000000) in
+  let rn_bad_arg = gsd_lt_renew(mem, ha, 0, t1, 2, ep1, 60, 102000000000) in
+  let rn_miss = gsd_lt_renew(mem, ha, 2, t2, 2, ep1, 60, 102000000000) in
+  let rn_rst = gsd_put_u64(mem + 75497472, 16, 110000000000) in
+  let cf_a1 = gsd_lt_confirm(mem + (rn_rst & 0), t1, 2, ep1, 5) in
   let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105000000000) in
   let res_early = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 109999999999) in
   let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115000000000) in
@@ -4326,7 +4388,7 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cm_ok = gsd_is_confirm_cmd(cb + (uc & 0), 15) in
   let ub = buf_set_byte(cb, 8, 70) in
   let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
-  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 9999000000000) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715000000000 && gsd_wall_ns(mem, 34603072) > 1700000000000000000 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
+  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 9999000000000) in let rn_term = gsd_lt_renew(mem, hb, 2, t1, 2, ep_res, 60, 120000000000) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715000000000 && gsd_wall_ns(mem, 34603072) > 1700000000000000000 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
   let zf = iterate(gsd_st_lt_fill_tomb_step, 64, 0, mem) in
   let b63 = mem + 75497472 + 63 * 256 in
   let u_live = gsd_put_u64(b63, 8, 5) + (zf & 0) in
@@ -4344,7 +4406,13 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let clr = iterate(gsd_st_lt_clear_step, 64, 0, mem) in
   let ll_e = gsd_atlas_lease_list_ipc(mem + (clr & 0)) in
   let ll_ok = (ll_m == 1 && ll_n > 16 && (buf_byte(mem + 4096, 0) & 255) == 79 && (buf_byte(mem + 4096, 1) & 255) == 75 && ll_e == 16) ? 1 : 0 in
-  let ok = (base_ok == 1 && gc_ok == 1 && ll_ok == 1) ? 1 : 0 in
+  let rnb = mem + 75496900 in
+  let urc = gsd_put_u64(rnb, 0, 4995159747889747009) + buf_set_byte(rnb, 8, 78) + buf_set_byte(rnb, 9, 69) + buf_set_byte(rnb, 10, 87) + buf_set_byte(rnb, 11, 32) + buf_set_byte(rnb, 12, 65) in
+  let rm_ok = gsd_is_renew_cmd(rnb + (urc & 0), 13) in
+  let urb = buf_set_byte(rnb, 10, 88) in
+  let rm_bad = gsd_is_renew_cmd(rnb + (urb & 0), 13) in
+  let rn_all_ok = (rn_ok == ep1 && rn_exp == 162000000000 && rn_bad_h == (0 - 3) && rn_bad_ep == (0 - 3) && rn_expired == (0 - 3) && rn_bad_arg == (0 - 1) && rn_miss == (0 - 2) && rn_term == (0 - 3) && rm_ok == 1 && rm_bad == 0) ? 1 : 0 in
+  let ok = (base_ok == 1 && gc_ok == 1 && ll_ok == 1 && rn_all_ok == 1) ? 1 : 0 in
   let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + (clr & 0) in
   ok + (rst & 0);
 
