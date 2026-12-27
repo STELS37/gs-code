@@ -26,7 +26,8 @@ fn flag_mode(ac:int) -> int =
    buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
    buf_byte(p, 6) == 0) ? 2 :
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 108 &&
-   buf_byte(p, 3) == 108 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 3 : 0;
+   buf_byte(p, 3) == 108 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 3 :
+  (buf_byte(p, 0) == 45 ? 4 : 0);
 
 /// Check whether buffer b at offset i matches the tier directive prefix.
 fn is_tier_at(b:int, i:int, d:int) -> int =
@@ -295,6 +296,7 @@ effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for generating GS compiler specification declarations.
 fn main(x:int) -> int =
   let mode = flag_mode(cli_argc()) in
+  mode == 4 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=unknown_flag usage=[--llm|--check|--json]\n", 62) in sys_exit(2 + e * 0)) :
   let st = sys_mmap_rw(4096) in
   let mbuf = sys_mmap_rw(65536) in
   let cbuf = sys_mmap_rw(524288) in
