@@ -27,3 +27,16 @@ fn pe_is_selftest_flag(idx: int) -> int =
    (cli_argv_byte(idx, 8) & 255) == 115 &&
    (cli_argv_byte(idx, 9) & 255) == 116 &&
    (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Return 1 if CLI argv[idx] equals "--dry-run", else 0.
+fn pe_is_dry_run_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 100 &&
+   (cli_argv_byte(idx, 3) & 255) == 114 &&
+   (cli_argv_byte(idx, 4) & 255) == 121 &&
+   (cli_argv_byte(idx, 5) & 255) == 45 &&
+   (cli_argv_byte(idx, 6) & 255) == 114 &&
+   (cli_argv_byte(idx, 7) & 255) == 117 &&
+   (cli_argv_byte(idx, 8) & 255) == 110 &&
+   (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;

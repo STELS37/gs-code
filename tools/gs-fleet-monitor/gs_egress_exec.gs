@@ -744,9 +744,6 @@ effect(mmap) fn mcr_sb(b: int, o: int, v: int) -> int = buf_set_byte(b, o, v & 2
 /// Returns 1 iff argv[idx] matches exact NUL-terminated flag --mail-cert-renew.
 fn mcr_is_mode_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 108 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 110 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 119 && (cli_argv_byte(idx, 17) & 255) == 0) ? 1 : 0;
-/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --dry-run.
-fn mcr_is_dry_run_flag(idx: int) -> int =
-  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 121 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 117 && (cli_argv_byte(idx, 8) & 255) == 110 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 /// Returns 1 iff argv[idx] matches exact NUL-terminated flag --selftest.
 
 /// Writes NUL-terminated string (mcr_put_lock_path) into dst.
@@ -1015,7 +1012,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_run(dry_run: i
 /// Dispatches --mail-cert-renew CLI flags strictly (fail-closed rc=64 on unknown/extra flags).
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_dispatch(argc: int) -> int =
   (argc == 2) ? mcr_run(0) :
-  (argc == 3 && mcr_is_dry_run_flag(2) == 1) ? mcr_run(1) :
+  (argc == 3 && pe_is_dry_run_flag(2) == 1) ? mcr_run(1) :
   (argc == 3 && egress_is_selftest_flag(2) == 1) ? mcr_run_selftest() :
   mcr_emit_bad_args();
 
