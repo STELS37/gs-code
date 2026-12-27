@@ -463,10 +463,24 @@ fn occ_ensure_store_dirs(b:int, store:int) -> int =
 
 // ---- Monotonic clock + ASCII u64 parser for crash-safe TTL leases ----
 effect(mmap, clock_gettime)
-/// Return current CLOCK_MONOTONIC timestamp in seconds.
+/// Return current CLOCK_MONOTONIC timestamp in seconds, sampling tv_sec/tv_nsec into b+12544.
 fn now_mono_sec(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 12544) in
-  rc < 0 ? 0 : buf_u64(b, 12544);
+  rc < 0 ? (let z = buf_set_u64(b, 12544, 0) + buf_set_u64(b, 12552, 0) in 0 + (z & 0)) : buf_u64(b, 12544);
+
+effect(mmap)
+/// Return CLOCK_MONOTONIC timestamp in nanoseconds from the last now_mono_sec sample.
+fn last_mono_ns(b:int) -> int =
+  let s = buf_u64(b, 12544) in
+  let ns = buf_u64(b, 12552) in
+  s <= 0 && ns <= 0 ? 0 : (s * 1000000000 + ns);
+
+/// Return 1 when elapsed monotonic time meets or exceeds TTL (ns precision with legacy s fallback).
+fn sso_lease_expired(lts:int, lttl:int, lns:int, now_s:int, now_ns:int) -> int =
+  let eff_ttl = lttl > 3600 ? 3600 : (lttl < 0 ? 0 : lttl) in
+  lns > 0 ?
+    ((now_ns >= lns && (now_ns - lns) >= (eff_ttl * 1000000000)) ? 1 : 0) :
+    ((lts > 0 && now_s >= lts && (now_s - lts) >= eff_ttl) ? 1 : 0);
 
 effect(mmap)
 /// Parses an unsigned decimal integer at b+off using canonical std/arena.gs:k_parse_i64 (fail-closed on cap<=0 or leading '-').
@@ -525,13 +539,13 @@ fn sso_cp_holder_step(b:int, j:int) -> int =
     buf_set_byte(b, 12128 + j, c) in
   b + (z & 0);
 
-// Format: "<pid>\t<mono_sec>\t<ttl_sec>[\t<epoch>\t<holder>]\n"
-// Populates: 2456=cur_ts, 2464=cur_ttl, 2472=cur_epoch, 12128=cur_holder (cstr)
+// Format: "<pid>\t<mono_sec>\t<ttl_sec>[\t<epoch>\t<holder>[\t<mono_ns>]]\n"
+// Populates: 2456=cur_ts, 2464=cur_ttl, 2472=cur_epoch, 2520=cur_ns, 12128=cur_holder (cstr)
 // Returns 1 if readable lease file parsed, 0 if absent/unreadable.
 effect(mmap, openat, read, close)
-/// Parse existing OCC lease metadata including fencing epoch and holder.
+/// Parse existing OCC lease metadata including fencing epoch, holder, and optional mono_ns.
 fn sso_parse_lease_info(b:int, lease_path:int) -> int =
-  let zc = buf_set_u64(b, 2456, 0) + buf_set_u64(b, 2464, 90) + buf_set_u64(b, 2472, 0) + buf_set_byte(b, 12128, 0) in
+  let zc = buf_set_u64(b, 2456, 0) + buf_set_u64(b, 2464, 90) + buf_set_u64(b, 2472, 0) + buf_set_u64(b, 2520, 0) + buf_set_byte(b, 12128, 0) in
   let n = read_file_into(b + (zc & 0), lease_path, 12736, 190) in
   n <= 0 ? 0 :
   (let z0 = buf_set_byte(b, 12736 + n, 0) in
@@ -552,20 +566,26 @@ fn sso_parse_lease_info(b:int, lease_path:int) -> int =
     let t4 = t3 >= 0 ? find_tab_at(b1, off3, rem3) : -1 in
     let off4 = t4 >= 0 ? (off3 + t4 + 1) : off3 in
     let rem4 = t4 >= 0 ? (rem3 - (t4 + 1)) : 0 in
+    let t5 = t4 >= 0 ? find_tab_at(b1, off4, rem4) : -1 in
+    let off5 = t5 >= 0 ? (off4 + t5 + 1) : off4 in
+    let rem5 = t5 >= 0 ? (rem4 - (t5 + 1)) : 0 in
+    let lease_ns = t5 >= 0 ? sso_parse_u64_at(b1, off5, rem5) : 0 in
     let hcap = rem4 < 96 ? rem4 : 96 in
     let zh = buf_set_u64(b1, 2456, lease_ts) + buf_set_u64(b1, 2464, lease_ttl) + buf_set_u64(b1, 2472, lease_ep) +
+             buf_set_u64(b1, 2520, lease_ns) +
              buf_set_u64(b1, 2496, 0) + buf_set_u64(b1, 2504, hcap) + buf_set_u64(b1, 2512, off4) in
     let b2 = t4 >= 0 ? iterate(sso_cp_holder_step, 96, b1 + (zh & 0)) : (b1 + (zh & 0)) in
     let zend = buf_set_byte(b2, 12128 + 96, 0) in
     1 + (zend & 0)));
 
 effect(mmap, openat, read, close)
-/// Return 1 if existing OCC lease timestamp exceeds TTL.
-fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
+/// Return 1 if existing OCC lease elapsed monotonic time meets or exceeds TTL.
+fn lease_is_stale(b:int, lease_path:int, now_s:int, now_ns:int) -> int =
   sso_parse_lease_info(b, lease_path) == 0 ? 0 :
   (let lease_ts = buf_u64(b, 2456) in
    let lease_ttl = buf_u64(b, 2464) in
-   (lease_ts > 0 && now_s >= lease_ts && (now_s - lease_ts) >= lease_ttl) ? 1 : 0);
+   let lease_ns = buf_u64(b, 2520) in
+   sso_lease_expired(lease_ts, lease_ttl, lease_ns, now_s, now_ns));
 
 effect(mmap, openat, read, close)
 /// Read current monotonic fencing epoch for symbol (0 if none).
@@ -589,8 +609,8 @@ fn sso_default_holder(b:int, dst:int) -> int =
   p1 + (z & 0);
 
 effect(mmap, openat, write, close, getpid)
-/// Attempt exclusive creation of fenced OCC lease file.
-fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int, ep:int, holder_off:int) -> int =
+/// Attempt exclusive creation of fenced OCC lease file with sub-second mono_ns.
+fn try_create_lease(b:int, lease_path:int, now_s:int, now_ns:int, ttl_s:int, ep:int, holder_off:int) -> int =
   let fd = sys_openat(-100, b + lease_path, 655553, 384) in
   fd < 0 ? -1 :
   (let p0 = ssoc_buf_app_i64(b, 12672, 0, sys_getpid()) in
@@ -601,9 +621,11 @@ fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int, ep:int, holder_
    let p5 = buf_app_u8(b, 12672, p4, 9, 190) in
    let p6 = ssoc_buf_app_i64(b, 12672, p5, ep) in
    let p7 = buf_app_u8(b, 12672, p6, 9, 190) in
-   let p8 = buf_app_cstr(b, 12672, p7, holder_off, 190) in
-   let p9 = buf_app_u8(b, 12672, p8, 10, 196) in
-   let w = w34_sio_write_all(b, fd, 12672, p9) in
+   let p8 = buf_app_cstr(b, 12672, p7, holder_off, 160) in
+   let p9 = buf_app_u8(b, 12672, p8, 9, 190) in
+   let p10 = ssoc_buf_app_i64(b, 12672, p9, now_ns) in
+   let p11 = buf_app_u8(b, 12672, p10, 10, 196) in
+   let w = w34_sio_write_all(b, fd, 12672, p11) in
    let c = sys_close(fd) in
    0);
 
@@ -613,15 +635,16 @@ effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn acquire_lease_fenced(b:int, lease_path:int, epoch_path:int, raw_ttl_s:int, holder_off:int) -> int =
   let ttl_s = sso_clamp_ttl(raw_ttl_s) in
   let now_s = now_mono_sec(b) in
+  let now_ns = last_mono_ns(b) in
   let prev_ep = sso_read_sym_epoch(b, epoch_path) in
   let next_ep = prev_ep + 1 in
   let ze = buf_set_u64(b, 2448, next_ep) + buf_set_u64(b, 2464, ttl_s) in
-  let r1 = try_create_lease(b + (ze & 0), lease_path, now_s, ttl_s, next_ep, holder_off) in
+  let r1 = try_create_lease(b + (ze & 0), lease_path, now_s, now_ns, ttl_s, next_ep, holder_off) in
   r1 == 0 ?
     (let ew = sso_write_sym_epoch(b, epoch_path, next_ep) in 0 + (ew & 0)) :
-  (lease_is_stale(b, lease_path, now_s) == 1 ?
+  (lease_is_stale(b, lease_path, now_s, now_ns) == 1 ?
     (let u = sys_unlink(b + lease_path) in
-     let r2 = try_create_lease(b + (u & 0), lease_path, now_s, ttl_s, next_ep, holder_off) in
+     let r2 = try_create_lease(b + (u & 0), lease_path, now_s, now_ns, ttl_s, next_ep, holder_off) in
      r2 == 0 ?
        (let zt = buf_set_u64(b, 2464, ttl_s) in
         let ew2 = sso_write_sym_epoch(b + (zt & 0), epoch_path, next_ep) in 0 + (ew2 & 0)) :
@@ -791,10 +814,12 @@ fn ssoc_cmd_renew(b:int) -> int =
     let b3 = make_sym_paths(b2h, 8192, 8704) in
     let has_l = sso_parse_lease_info(b3, 10624) in
     let now_s = now_mono_sec(b3) in
+    let now_ns = last_mono_ns(b3) in
     let lts = buf_u64(b3, 2456) in
     let lttl = buf_u64(b3, 2464) in
     let cur_ep = buf_u64(b3, 2472) in
-    let expired = (has_l == 1 && lts > 0 && now_s >= lts && (now_s - lts) >= lttl) ? 1 : 0 in
+    let lns = buf_u64(b3, 2520) in
+    let expired = has_l == 1 ? sso_lease_expired(lts, lttl, lns, now_s, now_ns) : 0 in
     (has_l == 0 || expired == 1) ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17520) :
     (cur_ep != req_ep ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17552) :
     ((has_h == 1 && seq_at(b3, 15472, 12128, 96) == 0) ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17592) :
@@ -810,9 +835,11 @@ fn ssoc_cmd_renew(b:int) -> int =
       let p5 = buf_app_u8(b4, 12672, p4, 9, 190) in
       let p6 = ssoc_buf_app_i64(b4, 12672, p5, cur_ep) in
       let p7 = buf_app_u8(b4, 12672, p6, 9, 190) in
-      let p8 = buf_app_cstr(b4, 12672, p7, 15472, 190) in
-      let p9 = buf_app_u8(b4, 12672, p8, 10, 196) in
-      let rw = sso_write_file_atomic(b4 + (p9 & 0), 10624, 12672, p9) in
+      let p8 = buf_app_cstr(b4, 12672, p7, 15472, 160) in
+      let p9 = buf_app_u8(b4, 12672, p8, 9, 190) in
+      let p10 = ssoc_buf_app_i64(b4, 12672, p9, now_ns) in
+      let p11 = buf_app_u8(b4, 12672, p10, 10, 196) in
+      let rw = sso_write_file_atomic(b4 + (p11 & 0), 10624, 12672, p11) in
       rw != 0 ? ssoc_emit_err_json(b4, 17068, 1) :
       (let bo = out_reset(b4) in
        let bo1 = occ_out_cstr(bo, 16808) in
@@ -893,10 +920,12 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
     let acq_ok = req_ep > 0 ?
       (let has_l = sso_parse_lease_info(b3 + (zerr & 0), 10624) in
        let now_s = now_mono_sec(b3) in
+       let now_ns = last_mono_ns(b3) in
        let lts = buf_u64(b3, 2456) in
        let lttl = buf_u64(b3, 2464) in
        let lep = buf_u64(b3, 2472) in
-       let expired = (has_l == 1 && lts > 0 && now_s >= lts && (now_s - lts) >= lttl) ? 1 : 0 in
+       let lns = buf_u64(b3, 2520) in
+       let expired = has_l == 1 ? sso_lease_expired(lts, lttl, lns, now_s, now_ns) : 0 in
        (has_l == 1 && expired == 0 && lep == req_ep) ? 0 :
          (let z2 = buf_set_u64(b3, 2488, (has_l == 1 && expired == 0 && lep != req_ep) ? 3 : 4) in -1 + (z2 & 0))) :
       (acquire_lease_once(b3 + (zerr & 0), 10624) == 0 ? 0 :
@@ -1382,13 +1411,27 @@ fn cmd_land(b:int) -> int =
 
 // ---- cmd_selftest ----
 effect(mmap, write)
+/// Verify sub-second lease expiry boundaries, legacy fallback, clamp, and rollback guards.
+fn sso_lease_boundary_selftest() -> int =
+  let b_floor = sso_lease_expired(100, 2, 100950000000, 102, 102050000000) == 0 ? 1 : 0 in
+  let b_minus1 = sso_lease_expired(100, 2, 100950000000, 102, 102949999999) == 0 ? 1 : 0 in
+  let b_exact = sso_lease_expired(100, 2, 100950000000, 102, 102950000000) == 1 ? 1 : 0 in
+  let b_after = sso_lease_expired(100, 2, 100950000000, 103, 103000000000) == 1 ? 1 : 0 in
+  let b_leg_ok = sso_lease_expired(100, 2, 0, 101, 101900000000) == 0 ? 1 : 0 in
+  let b_leg_exp = sso_lease_expired(100, 2, 0, 102, 102000000000) == 1 ? 1 : 0 in
+  let b_clamp = sso_lease_expired(100, 9999, 100000000000, 3700, 3700000000000) == 1 ? 1 : 0 in
+  let b_back = sso_lease_expired(100, 2, 100950000000, 100, 100949999999) == 0 ? 1 : 0 in
+  (b_floor == 1 && b_minus1 == 1 && b_exact == 1 && b_after == 1 &&
+   b_leg_ok == 1 && b_leg_exp == 1 && b_clamp == 1 && b_back == 1) ? 1 : 0;
+
 /// Execute built-in OCC symbol store self-test suite.
 fn w23_gs_symstore_occ_1b6c06_cmd_selftest(b:int) -> int =
   let b1 = sso_sha256_hex_at(b, 17140, 3, 13056) in
   let h_ok = sso_memeq_at(b1, 13056, 17148, 64) in
   let p_ok = ssoc_verify_gs_source(b1, 17220, slen_at(b1, 17220, 64)) == 0 ? 1 : 0 in
   let p_bad = ssoc_verify_gs_source(b1, 17256, slen_at(b1, 17256, 64)) != 0 ? 1 : 0 in
-  (h_ok == 1 && p_ok == 1 && p_bad == 1) ?
+  let l_ok = sso_lease_boundary_selftest() in
+  (h_ok == 1 && p_ok == 1 && p_bad == 1 && l_ok == 1) ?
     (let bo = out_reset(b1) in
      let bo1 = occ_out_cstr(bo, 16808) in
      let bo2 = occ_out_cstr(bo1, 17100) in
