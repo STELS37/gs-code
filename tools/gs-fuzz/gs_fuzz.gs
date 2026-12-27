@@ -11,7 +11,7 @@ import "std/slice.gs"
 // via sys_pipe2 + sys_fork + sys_dup2 + sys_execve + sys_wait4 (empty envp).
 
 /// Writes a single byte into a buffer at the given offset.
-fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (buf_set_u64(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: rng_state, 1: out_pos, 2: total_runs, 3: ok_runs, 4: err_runs, 5: crashes
@@ -164,11 +164,11 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   let out_r = bslice_get_u32_le(pout, 0) in
   let out_w = bslice_get_u32_le(pout, 4) in
   let u0 = wr_b(wr_b(st + 640, 0, 45), 1, 0) in
-  let u1 = (st + (u0 & 0) + (bslice_put_u64_le(st + (u0 & 0), 560, target) & 0)) in
-  let u2 = (u1 + (bslice_put_u64_le(u1, 568, fmt_arg) & 0)) in
-  let u3 = (u2 + (bslice_put_u64_le(u2, 576, st + 640) & 0)) in
-  let u4 = (u3 + (bslice_put_u64_le(u3, 584, 0) & 0)) in
-  let u5 = (u4 + (bslice_put_u64_le(u4, 624, 0) & 0)) in
+  let u1 = (st + (u0 & 0) + (buf_set_u64(st + (u0 & 0), 560, target) & 0)) in
+  let u2 = (u1 + (buf_set_u64(u1, 568, fmt_arg) & 0)) in
+  let u3 = (u2 + (buf_set_u64(u2, 576, st + 640) & 0)) in
+  let u4 = (u3 + (buf_set_u64(u3, 584, 0) & 0)) in
+  let u5 = (u4 + (buf_set_u64(u4, 624, 0) & 0)) in
   let pid = sys_fork() + (u5 & 0) in
   pid < 0 ? (
     let c0 = sys_close(in_r) in
@@ -194,7 +194,7 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   let c2 = sys_close(in_w + (wr & 0)) in
   let dr = sys_read(out_r + (c2 & 0), st + 8192, 4096) in
   let c3 = sys_close(out_r + (dr & 0)) in
-  let zw = (st + (c3 & 0) + (bslice_put_u64_le(st + (c3 & 0), 544, 0) & 0)) in
+  let zw = (st + (c3 & 0) + (buf_set_u64(st + (c3 & 0), 544, 0) & 0)) in
   let wp = sys_wait4(pid + (zw & 0), st + 544, 0, 0) in
   wp < 0 ? (0 - 3) : bslice_get_u32_le(st, 544);
 

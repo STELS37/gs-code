@@ -15,9 +15,9 @@ fn w27_fmt_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 /// Loads the 64-bit formatter state slot at index slot from st.
-fn w22_gs_fmt_16aa5b_sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn w22_gs_fmt_16aa5b_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Stores value v into the 64-bit formatter state slot at index slot in st.
-fn w22_gs_fmt_16aa5b_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
+fn w22_gs_fmt_16aa5b_sset(st:int, slot:int, v:int) -> int = (st + (buf_set_u64(st, slot * 8, v) & 0));
 
 // Slots (0..29):
 // 0: len, 1: err_code, 2: line, 3: col, 4: paren_d, 5: brack_d, 6: brace_d

@@ -95,9 +95,9 @@ effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:i
   let b8 = bslice_put_u64_le_ret(b7, 8, ddg) in
   let b9 = bslice_put_u64_le_ret(b8, 16, nonce) in
   let ok_hdr = (w28_rpcs_ub(b9, 0) == 71 ? 1 : 0) + (w28_rpcs_ub(b9, 1) == frame_ver() ? 1 : 0) in
-  let ok_dg = (bslice_get_u64_le(b9, 8) == ddg ? 1 : 0) + (bslice_get_u64_le(b9, 16) == nonce ? 1 : 0) in
+  let ok_dg = (buf_u64(b9, 8) == ddg ? 1 : 0) + (buf_u64(b9, 16) == nonce ? 1 : 0) in
   (ok_hdr + ok_dg) != 4 ? 4 :
-  verify_rpc_policy(w28_rpcs_ub(b9, 2), w28_rpcs_ub(b9, 3), w28_rpcs_ub(b9, 4), w28_rpcs_ub(b9, 5), bslice_get_u64_le(b9, 8));
+  verify_rpc_policy(w28_rpcs_ub(b9, 2), w28_rpcs_ub(b9, 3), w28_rpcs_ub(b9, 4), w28_rpcs_ub(b9, 5), buf_u64(b9, 8));
 
 /// Evaluates whether a request is admitted under burst rate limiting.
 effect(mmap) fn burst_admit(quota_base:int, slot:int) -> int =
@@ -151,10 +151,10 @@ effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, sl
 /// Runs one healthy RPC request step during soak testing.
 effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   let slot = hidx + 1 in
-  let qb = bslice_get_u64_le(sctx, 0) in
-  let pb = bslice_get_u64_le(sctx, 8) in
-  let cb = bslice_get_u64_le(sctx, 16) in
-  let tx_base = bslice_get_u64_le(sctx, 24) in
+  let qb = buf_u64(sctx, 0) in
+  let pb = buf_u64(sctx, 8) in
+  let cb = buf_u64(sctx, 16) in
+  let tx_base = buf_u64(sctx, 24) in
   let cslot = tx_base + (slot * 32) in
   let c0 = w28_rpcs_wb(cslot, 30, 165) in
   let c1 = w28_rpcs_wb(c0, 31, 90) in
@@ -172,9 +172,9 @@ effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
 
 /// Runs one mixed healthy and fault cycle during soak testing.
 effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
-  let qb = bslice_get_u64_le(sctx, 0) in
-  let pb = bslice_get_u64_le(sctx, 8) in
-  let cb = bslice_get_u64_le(sctx, 16) in
+  let qb = buf_u64(sctx, 0) in
+  let pb = buf_u64(sctx, 8) in
+  let cb = buf_u64(sctx, 16) in
   let q0 = w28_rpcs_wb(qb, 0, burst_limit()) in
   let p0 = w28_rpcs_wb(pb, 0, 0) in
   let k0 = w28_rpcs_wb(cb, 0, 0) in
@@ -239,9 +239,9 @@ effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
 
 /// Executes the forked client workload for concurrent IPC stress.
 effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int =
-  let sa = bslice_get_u64_le(cctx, 0) in
-  let tx_base = bslice_get_u64_le(cctx, 8) in
-  let quota_base = bslice_get_u64_le(cctx, 24) in
+  let sa = buf_u64(cctx, 0) in
+  let tx_base = buf_u64(cctx, 8) in
+  let quota_base = buf_u64(cctx, 24) in
   let slot = tx_base + (i * 32) in
   let c_pre = w28_rpcs_wb(slot, 30, 165) in
   let c_pst = w28_rpcs_wb(c_pre, 31, 90) in
@@ -263,7 +263,7 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
 
 /// Spawns one stress client worker subprocess recursively.
 effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cctx:int) -> int =
-  let pids = bslice_get_u64_le(cctx, 16) in
+  let pids = buf_u64(cctx, 16) in
   let pid = sys_fork() in
   pid == 0 ? client_child(i, cctx) : (
     let p0 = bslice_put_u64_le_ret(pids, i * 8, pid) in
@@ -272,9 +272,9 @@ effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cct
 
 /// Reaps spawned stress client subprocesses and checks exit codes.
 effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
-  let pids = bslice_get_u64_le(rctx, 0) in
-  let wstat = bslice_get_u64_le(rctx, 8) in
-  let pid = bslice_get_u64_le(pids, i * 8) in
+  let pids = buf_u64(rctx, 0) in
+  let wstat = buf_u64(rctx, 8) in
+  let pid = buf_u64(pids, i * 8) in
   let ws = sys_wait4(pid, wstat, 0, 0) in
   let st = w28_rpcs_ub(wstat, 1) & 255 in
   acc + (ws == pid && st == 0 ? 1 : 0);
