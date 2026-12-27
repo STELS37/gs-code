@@ -14,14 +14,17 @@ fn w34_fio_cstrlen(p:int) -> int = p == 0 ? 0 : bslice_cstr_len(p, 4096);
 /// Compare two NUL-terminated strings up to 4096 bytes via std/slice.gs.
 fn w22_gs_autofix_283134_cstreq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 4096);
 
+/// Execute one iteration step for cpy.
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = w24_fio_wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
 
+/// Execute one iteration step for gs autofix 283134 ccat.
 fn w22_gs_autofix_283134_ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
   i < 0 ? i :
   let c = c_b(src, i) in
   let u = w24_fio_wb(dst, off + i, c) in
   c == 0 ? (0 - 1 - i) : i + 1 + (u & 0);
+/// Apply autofix transformation for gs autofix 283134 cappend.
 fn w22_gs_autofix_283134_cappend(dst:int, off:int, src:int) -> int =
   let r = iterate(w22_gs_autofix_283134_ccat_step, 4096, 0, dst, off, src) in
   r < 0 ? (off + (0 - 1 - r)) : off + r;
@@ -30,6 +33,7 @@ fn w22_gs_autofix_283134_cappend(dst:int, off:int, src:int) -> int =
 fn memeq(a:int, b:int, n:int) -> int = n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 // ---- Unsigned and signed integer formatting ----
+/// Apply autofix transformation for gs autofix 283134 fmt u64 rev.
 fn w22_gs_autofix_283134_fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let cur = st >> 16 in
   let len = st & 65535 in
@@ -38,9 +42,11 @@ fn w22_gs_autofix_283134_fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let u = w24_fio_wb(buf, len, 48 + d) in
   (((cur / 10) << 16) | (len + 1)) + (u & 0);
 
+/// Execute one iteration step for gs autofix 283134 cpy rev.
 fn w22_gs_autofix_283134_cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
   i >= len ? i : (let u = w24_fio_wb(dst, i, c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
 
+/// Helper function fmt_u64 handling fmt u64.
 fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   v == 0 ? (let u = w24_fio_wb(dst, off, 48) in off + 1 + (u & 0)) :
   let st = iterate(w22_gs_autofix_283134_fmt_u64_rev, 24, (v << 16), tmp) in
@@ -49,6 +55,7 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   let z = w24_fio_wb(dst, off + len, 0) in
   off + len + ((u + z) & 0);
 
+/// Helper function fmt_i64 handling fmt i64.
 fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
   v < 0 ?
     (let u = w24_fio_wb(dst, off, 45) in
@@ -58,18 +65,22 @@ fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
 // ---- I/O helpers ----
 effect(fs_rw)
 
+/// Read or parse fio rd all.
 fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
+/// Format and emit gs autofix 283134 emit i64 to stdout.
 fn w22_gs_autofix_283134_emit_i64(fd:int, v:int, sc:int) -> int =
   let n = fmt_i64(sc, 0, v, sc + 64) in w24_fio_wr_all(fd, sc, n);
 
 
+/// Compare or query files equal.
 fn files_equal(p1:int, p2:int, b1:int, b2:int, cap:int) -> int =
   let n1 = w24_fio_read_file(p1, b1, cap) in
   let n2 = w24_fio_read_file(p2, b2, cap) in
   (n1 < 0 || n2 < 0 || n1 != n2) ? 0 : memeq(b1, b2, n1);
 
+/// Apply autofix transformation for gs autofix 283134 wait rc.
 fn w22_gs_autofix_283134_wait_rc(stp:int) -> int =
   let w = load_i32(stp) in
   (w & 127) == 0 ? ((w >> 8) & 255) : (128 + (w & 127));
@@ -77,6 +88,7 @@ fn w22_gs_autofix_283134_wait_rc(stp:int) -> int =
 // Spawn child process with optional stdin_path (0=inherit) and stdout_path (0=inherit).
 // Empty envp (ev[0] = 0). Returns exit code.
 effect(proc, fs_ro, fs_rw, mmap)
+/// Helper function spawn_io handling spawn io.
 fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int =
   let u = bslice_put_u64_le_ret(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
@@ -97,6 +109,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
   wt <= 0 ? 127 : w22_gs_autofix_283134_wait_rc(stp);
 
 // Spawn child with stdout redirected to out_path and stderr to /dev/null
+/// Helper function spawn_quiet_err handling spawn quiet err.
 fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
   let u = bslice_put_u64_le_ret(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
@@ -121,6 +134,7 @@ fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, 
   wt <= 0 ? 127 : w22_gs_autofix_283134_wait_rc(stp);
 
 // ---- Path resolution (dirname of argv[0], then dirname(dirname(...))) ----
+/// Execute one iteration step for gs autofix 283134 find last slash.
 fn w22_gs_autofix_283134_find_last_slash_step(st:int, k:int, p:int) -> int =
   let idx = st >> 16 in
   let best = (st & 65535) - 1 in
@@ -129,6 +143,7 @@ fn w22_gs_autofix_283134_find_last_slash_step(st:int, k:int, p:int) -> int =
   let nb = c == 47 ? idx : best in
   ((idx + 1) << 16) | (nb + 1);
 
+/// Apply autofix transformation for gs autofix 283134 dirname of.
 fn w22_gs_autofix_283134_dirname_of(dst:int, src:int) -> int =
   let st = iterate(w22_gs_autofix_283134_find_last_slash_step, 4096, 0, src) in
   let best = (st & 65535) - 1 in
@@ -139,66 +154,114 @@ fn w22_gs_autofix_283134_dirname_of(dst:int, src:int) -> int =
   dst + ((c + z) & 0);
 
 // ---- String table writer helpers ----
+/// Apply autofix transformation for gs autofix 283134 ps1.
 fn w22_gs_autofix_283134_ps1(s:int, off:int, c0:int) -> int = w24_fio_wb(s, off, c0);
+/// Apply autofix transformation for gs autofix 283134 ps4.
 fn w22_gs_autofix_283134_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   w24_fio_wb(s, off, c0) + w24_fio_wb(s, off + 1, c1) + w24_fio_wb(s, off + 2, c2) + w24_fio_wb(s, off + 3, c3);
+/// Apply autofix transformation for gs autofix 283134 ps8.
 fn w22_gs_autofix_283134_ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   w22_gs_autofix_283134_ps4(s, off, c0, c1, c2, c3) + w22_gs_autofix_283134_ps4(s, off + 4, c4, c5, c6, c7);
 
 // Offsets inside string table S (generously spaced, zero overlap)
+/// Apply autofix transformation for gs autofix 283134 O nl.
 fn w22_gs_autofix_283134_O_nl() -> int = 0;            // "\n"
+/// Helper function O_dash handling O dash.
 fn O_dash() -> int = 4;          // "-"
+/// Apply autofix transformation for gs autofix 283134 O devnull.
 fn w22_gs_autofix_283134_O_devnull() -> int = 8;       // "/dev/null"
+/// Helper function O_sh handling O sh.
 fn O_sh() -> int = 24;           // "/bin/sh"
+/// Apply autofix transformation for gs autofix 283134 O tmp pfx.
 fn w22_gs_autofix_283134_O_tmp_pfx() -> int = 40;      // "/tmp/gs-af-"
+/// Helper function O_tmp_in handling O tmp in.
 fn O_tmp_in() -> int = 64;       // ".in.gs"
+/// Helper function O_tmp_kin handling O tmp kin.
 fn O_tmp_kin() -> int = 80;      // ".k.in"
+/// Helper function O_tmp_kout handling O tmp kout.
 fn O_tmp_kout() -> int = 96;     // ".k.out"
+/// Helper function O_tmp_norm handling O tmp norm.
 fn O_tmp_norm() -> int = 112;    // ".norm.gs"
+/// Helper function O_tmp_wp handling O tmp wp.
 fn O_tmp_wp() -> int = 128;      // ".wp.gs"
+/// Helper function O_tmp_out handling O tmp out.
 fn O_tmp_out() -> int = 144;     // ".out.gs"
 
 // CLI flags
+/// Helper function O_f_json handling O f json.
 fn O_f_json() -> int = 160;      // "--json"
+/// Run verification check for O f check.
 fn O_f_check() -> int = 176;     // "--check"
+/// Apply autofix transformation for O f repair.
 fn O_f_repair() -> int = 192;    // "--repair"
+/// Helper function O_f_det handling O f det.
 fn O_f_det() -> int = 208;       // "--deterministic"
+/// Helper function O_f_build handling O f build.
 fn O_f_build() -> int = 228;     // "--build"
+/// Apply autofix transformation for gs autofix 283134 O f self.
 fn w22_gs_autofix_283134_O_f_self() -> int = 244;      // "--selftest"
+/// Helper function O_f_cls handling O f cls.
 fn O_f_cls() -> int = 260;       // "--classify"
+/// Helper function O_f_maxp handling O f maxp.
 fn O_f_maxp() -> int = 276;      // "--max-passes"
+/// Apply autofix transformation for gs autofix 283134 O f h.
 fn w22_gs_autofix_283134_O_f_h() -> int = 296;         // "-h"
+/// Apply autofix transformation for gs autofix 283134 O f help.
 fn w22_gs_autofix_283134_O_f_help() -> int = 304;      // "--help"
+/// Apply autofix transformation for O f afix.
 fn O_f_afix() -> int = 320;      // "--autofix"
+/// Format and emit O f emit to stdout.
 fn O_f_emit() -> int = 336;      // "--emit-source"
+/// Helper function O_f_ord handling O f ord.
 fn O_f_ord() -> int = 356;       // "--ordinal"
+/// Apply autofix transformation for gs autofix 283134 O f reg.
 fn w22_gs_autofix_283134_O_f_reg() -> int = 372;       // "--regions"
+/// Apply autofix transformation for gs autofix 283134 O f scl.
 fn w22_gs_autofix_283134_O_f_scl() -> int = 388;       // "--scalars"
+/// Helper function O_f_geo handling O f geo.
 fn O_f_geo() -> int = 404;       // "--geo"
+/// Helper function O_f_geov handling O f geov.
 fn O_f_geov() -> int = 416;      // "65536,0,0"
+/// Apply autofix transformation for gs autofix 283134 O f scres.
 fn w22_gs_autofix_283134_O_f_scres() -> int = 432;     // "--scalar-result"
+/// Helper function O_zero handling O zero.
 fn O_zero() -> int = 452;        // "0"
+/// Helper function O_one handling O one.
 fn O_one() -> int = 456;         // "1"
 
 // Messages
+/// Helper function O_m_miss_mp handling O m miss mp.
 fn O_m_miss_mp() -> int = 464;   // "Missing value for --max-passes\n"
+/// Helper function O_m_unk handling O m unk.
 fn O_m_unk() -> int = 512;       // "Unknown option: "
+/// Helper function O_m_miss handling O m miss.
 fn O_m_miss() -> int = 544;      // "Missing "
+/// Helper function O_m_misse handling O m misse.
 fn O_m_misse() -> int = 560;     // "Missing executable "
+/// Helper function O_m_missi handling O m missi.
 fn O_m_missi() -> int = 592;     // "Missing input file: "
+/// Helper function O_m_ksig handling O m ksig.
 fn O_m_ksig() -> int = 624;      // "KERNEL_SIGNAL="
 
 // Relative paths from ROOT
+/// Helper function O_p_ksrc handling O p ksrc.
 fn O_p_ksrc() -> int = 656;      // "/tools/gs-native-authoring/authoring_kernel.gs"
+/// Helper function O_p_kelf handling O p kelf.
 fn O_p_kelf() -> int = 720;      // "/tools/gs-native-authoring/gs_authoring_kernel.elf"
+/// Helper function O_p_acore handling O p acore.
 fn O_p_acore() -> int = 784;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
+/// Helper function O_p_wcore handling O p wcore.
 fn O_p_wcore() -> int = 880;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf"
+/// Helper function O_p_bsh handling O p bsh.
 fn O_p_bsh() -> int = 976;       // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh"
+/// Apply autofix transformation for gs autofix 283134 O p comp.
 fn w22_gs_autofix_283134_O_p_comp() -> int = 1056;     // "/bootstrap/gs-seed.x86_64.elf"
 
 // Usage string
+/// Apply autofix transformation for gs autofix 283134 O usage.
 fn w22_gs_autofix_283134_O_usage() -> int = 1120;
 
+/// Helper function init_strs_a handling init strs a.
 fn init_strs_a(s:int) -> int =
   w22_gs_autofix_283134_ps1(s, w22_gs_autofix_283134_O_nl(), 10) +
   w22_gs_autofix_283134_ps1(s, O_dash(), 45) +
@@ -212,6 +275,7 @@ fn init_strs_a(s:int) -> int =
   w22_gs_autofix_283134_ps4(s, O_tmp_wp(), 46, 119, 112, 46) + w22_gs_autofix_283134_ps4(s, O_tmp_wp() + 4, 103, 115, 0, 0) +
   w22_gs_autofix_283134_ps8(s, O_tmp_out(), 46, 111, 117, 116, 46, 103, 115, 0);
 
+/// Helper function init_strs_b handling init strs b.
 fn init_strs_b(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_f_json(), 45, 45, 106, 115, 111, 110, 0, 0) +
   w22_gs_autofix_283134_ps8(s, O_f_check(), 45, 45, 99, 104, 101, 99, 107, 0) +
@@ -227,6 +291,7 @@ fn init_strs_b(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_f_afix(), 45, 45, 97, 117, 116, 111, 102, 105) + w22_gs_autofix_283134_ps4(s, O_f_afix() + 8, 120, 0, 0, 0) +
   w22_gs_autofix_283134_ps8(s, O_f_emit(), 45, 45, 101, 109, 105, 116, 45, 115) + w22_gs_autofix_283134_ps8(s, O_f_emit() + 8, 111, 117, 114, 99, 101, 0, 0, 0);
 
+/// Helper function init_strs_c handling init strs c.
 fn init_strs_c(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_f_ord(), 45, 45, 111, 114, 100, 105, 110, 97) + w22_gs_autofix_283134_ps4(s, O_f_ord() + 8, 108, 0, 0, 0) +
   w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_f_reg() + 8, 115, 0, 0, 0) +
@@ -237,6 +302,7 @@ fn init_strs_c(s:int) -> int =
   w22_gs_autofix_283134_ps1(s, O_zero(), 48) +
   w22_gs_autofix_283134_ps1(s, O_one(), 49);
 
+/// Helper function init_strs_d handling init strs d.
 fn init_strs_d(s:int) -> int =
   // "Missing value for --max-passes\n"
   w22_gs_autofix_283134_ps8(s, O_m_miss_mp(), 77, 105, 115, 115, 105, 110, 103, 32) +
@@ -260,6 +326,7 @@ fn init_strs_d(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_m_ksig(), 75, 69, 82, 78, 69, 76, 95, 83) +
   w22_gs_autofix_283134_ps8(s, O_m_ksig() + 8, 73, 71, 78, 65, 76, 61, 0, 0);
 
+/// Helper function init_strs_e handling init strs e.
 fn init_strs_e(s:int) -> int =
   // "/tools/gs-native-authoring/authoring_kernel.gs" (46)
   w22_gs_autofix_283134_ps8(s, O_p_ksrc(), 47, 116, 111, 111, 108, 115, 47, 103) +
@@ -277,6 +344,7 @@ fn init_strs_e(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_p_kelf() + 40, 107, 101, 114, 110, 101, 108, 46, 101) +
   w22_gs_autofix_283134_ps4(s, O_p_kelf() + 48, 108, 102, 0, 0);
 
+/// Helper function init_strs_f handling init strs f.
 fn init_strs_f(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" (79)
   w22_gs_autofix_283134_ps8(s, O_p_acore(), 47, 115, 101, 108, 102, 104, 111, 115) +
@@ -290,6 +358,7 @@ fn init_strs_f(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_p_acore() + 64, 104, 111, 114, 105, 110, 103, 95, 99) +
   w22_gs_autofix_283134_ps8(s, O_p_acore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
 
+/// Helper function init_strs_g handling init strs g.
 fn init_strs_g(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" (79)
   w22_gs_autofix_283134_ps8(s, O_p_wcore(), 47, 115, 101, 108, 102, 104, 111, 115) +
@@ -303,6 +372,7 @@ fn init_strs_g(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, O_p_wcore() + 64, 114, 101, 112, 97, 105, 114, 95, 99) +
   w22_gs_autofix_283134_ps8(s, O_p_wcore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
 
+/// Helper function init_strs_h handling init strs h.
 fn init_strs_h(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh" (68)
   w22_gs_autofix_283134_ps8(s, O_p_bsh(), 47, 115, 101, 108, 102, 104, 111, 115) +
@@ -321,6 +391,7 @@ fn init_strs_h(s:int) -> int =
   w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp() + 24, 52, 46, 101, 108, 102, 0, 0, 0);
 
 // Usage string matches gs-autofix.sh lines 57-68 verbatim
+/// Helper function init_usage_1 handling init usage 1.
 fn init_usage_1(u:int) -> int =
   // "Usage: scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->\n\n"
   w22_gs_autofix_283134_ps8(u, 0, 85, 115, 97, 103, 101, 58, 32, 115) +
@@ -342,6 +413,7 @@ fn init_usage_1(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 128, 102, 105, 108, 101, 46, 103, 115, 124) +
   w22_gs_autofix_283134_ps4(u, 136, 45, 62, 10, 10);
 
+/// Helper function init_usage_2 handling init usage 2.
 fn init_usage_2(u:int) -> int =
   // "Thin pure-POSIX launcher for the zero-libc Authoring Kernel v2 ELF64 subsystem.\n" (80)
   w22_gs_autofix_283134_ps8(u, 140, 84, 104, 105, 110, 32, 112, 117, 114) +
@@ -355,6 +427,7 @@ fn init_usage_2(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 204, 76, 70, 54, 52, 32, 115, 117, 98) +
   w22_gs_autofix_283134_ps8(u, 212, 115, 121, 115, 116, 101, 109, 46, 10);
 
+/// Helper function init_usage_3 handling init usage 3.
 fn init_usage_3(u:int) -> int =
   // "  --json          Emit strict schema-validated JSON from the zero-libc ELF64 kernel\n" (84)
   w22_gs_autofix_283134_ps8(u, 220, 32, 32, 45, 45, 106, 115, 111, 110) +
@@ -369,6 +442,7 @@ fn init_usage_3(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 292, 76, 70, 54, 52, 32, 107, 101, 114) +
   w22_gs_autofix_283134_ps4(u, 300, 110, 101, 108, 10);
 
+/// Helper function init_usage_4 handling init usage 4.
 fn init_usage_4(u:int) -> int =
   // "  --check         Exit 1 if normalization changes input or residual errors remain\n" (82)
   w22_gs_autofix_283134_ps8(u, 304, 32, 32, 45, 45, 99, 104, 101, 99) +
@@ -383,6 +457,7 @@ fn init_usage_4(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 376, 114, 115, 32, 114, 101, 109, 97, 105) +
   w22_gs_autofix_283134_ps4(u, 384, 110, 10, 0, 0);
 
+/// Helper function init_usage_5 handling init usage 5.
 fn init_usage_5(u:int) -> int =
   // "  --repair        Run WP precondition synthesis (gs_native_wp_repair_core.elf) after autofix\n" (93)
   w22_gs_autofix_283134_ps8(u, 386, 32, 32, 45, 45, 114, 101, 112, 97) +
@@ -398,6 +473,7 @@ fn init_usage_5(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 466, 102, 116, 101, 114, 32, 97, 117, 116) +
   w22_gs_autofix_283134_ps8(u, 474, 111, 102, 105, 120, 10, 0, 0, 0);
 
+/// Helper function init_usage_6 handling init usage 6.
 fn init_usage_6(u:int) -> int =
   // "  --deterministic Zero elapsedUs for reproducible JSON output\n" (62)
   w22_gs_autofix_283134_ps8(u, 479, 32, 32, 45, 45, 100, 101, 116, 101) +
@@ -409,6 +485,7 @@ fn init_usage_6(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 527, 101, 32, 74, 83, 79, 78, 32, 111) +
   w22_gs_autofix_283134_ps8(u, 535, 117, 116, 112, 117, 116, 10, 0, 0);
 
+/// Helper function init_usage_7 handling init usage 7.
 fn init_usage_7(u:int) -> int =
   // "  --max-passes N  Limit kernel autofix iterations (default: 40)\n" (64)
   w22_gs_autofix_283134_ps8(u, 541, 32, 32, 45, 45, 109, 97, 120, 45) +
@@ -420,6 +497,7 @@ fn init_usage_7(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 589, 115, 32, 40, 100, 101, 102, 97, 117) +
   w22_gs_autofix_283134_ps8(u, 597, 108, 116, 58, 32, 52, 48, 41, 10);
 
+/// Helper function init_usage_8 handling init usage 8.
 fn init_usage_8(u:int) -> int =
   // "  --build         Rebuild pure-GS classifier and zero-libc authoring/WP ELF64 kernels\n" (86)
   w22_gs_autofix_283134_ps8(u, 605, 32, 32, 45, 45, 98, 117, 105, 108) +
@@ -434,6 +512,7 @@ fn init_usage_8(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 677, 69, 76, 70, 54, 52, 32, 107, 101) +
   w22_gs_autofix_283134_ps8(u, 685, 114, 110, 101, 108, 115, 10, 0, 0);
 
+/// Helper function init_usage_9 handling init usage 9.
 fn init_usage_9(u:int) -> int =
   // "  --selftest      Run built-in selftests on both zero-libc ELF64 kernels\n" (73)
   w22_gs_autofix_283134_ps8(u, 691, 32, 32, 45, 45, 115, 101, 108, 102) +
@@ -459,6 +538,7 @@ fn init_usage_9(u:int) -> int =
   w22_gs_autofix_283134_ps8(u, 836, 111, 114, 32, 105, 110, 112, 117, 116) +
   w22_gs_autofix_283134_ps4(u, 844, 10, 0, 0, 0);
 
+/// Apply autofix transformation for gs autofix 283134 init strs.
 fn w22_gs_autofix_283134_init_strs(s:int) -> int =
   init_strs_a(s) + init_strs_b(s) + init_strs_c(s) + init_strs_d(s) +
   init_strs_e(s) + init_strs_f(s) + init_strs_g(s) + init_strs_h(s) +
@@ -502,6 +582,7 @@ fn w22_gs_autofix_283134_init_strs(s:int) -> int =
 //   272: parse_err (0=ok, 1=help, 2=err)
 //   280: skip_next (used for --max-passes value)
 
+/// Execute one iteration step for gs autofix 283134 parse.
 fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   let err = bslice_get_u64_le(ctx, 272) in
   (err != 0 || i >= argc) ? i :
@@ -543,17 +624,20 @@ fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0));
 
 // Helper to append base + rel into dst
+/// Apply autofix transformation for gs autofix 283134 join path.
 fn w22_gs_autofix_283134_join_path(dst:int, base:int, rel:int) -> int =
   let n1 = w22_gs_autofix_283134_cappend(dst, 0, base) in
   w22_gs_autofix_283134_cappend(dst, n1, rel);
 
 // Helper to build /tmp/gs-af-<pid><suffix> into dst
+/// Helper function make_tmp handling make tmp.
 fn make_tmp(dst:int, s:int, pid:int, sc:int, suffix:int) -> int =
   let n1 = w22_gs_autofix_283134_cappend(dst, 0, s + w22_gs_autofix_283134_O_tmp_pfx()) in
   let n2 = fmt_u64(dst, n1, pid, sc) in
   w22_gs_autofix_283134_cappend(dst, n2, suffix);
 
 // Helper to build argv for auth_core: --autofix [--deterministic] [--max-passes N] [--json] <in_file>
+/// Helper function build_auth_av handling build auth av.
 fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let acore = bslice_get_u64_le(ctx, 64) in
@@ -571,9 +655,11 @@ fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
   idx4 + (uf & 0);
 
 // Pack bytes into u64 len + i32le per byte
+/// Execute one iteration step for pack k.
 fn pack_k_step(i:int, k:int, dst:int, src:int, len:int) -> int =
   i >= len ? i : (let u = bslice_put_u32_le_ret(dst, 8 + i * 4, c_b(src, i)) in i + 1 + (u & 0));
 
+/// Helper function run_cleanup handling run cleanup.
 fn run_cleanup(ctx:int) -> int =
   let u1 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 96), 0) in
   let u2 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 104), 0) in
@@ -583,10 +669,12 @@ fn run_cleanup(ctx:int) -> int =
   let u6 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 136), 0) in
   (u1 + u2 + u3 + u4 + u5 + u6) & 0;
 
+/// Format and emit emit file to stdout.
 fn emit_file(path:int, buf:int, cap:int) -> int =
   let n = w24_fio_read_file(path, buf, cap) in
   n <= 0 ? 0 : w24_fio_wr_all(1, buf, n);
 
+/// Helper function afx_run_build handling afx run build.
 fn afx_run_build(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let av = bslice_get_u64_le(ctx, 24) in
@@ -608,6 +696,7 @@ fn afx_run_build(ctx:int) -> int =
   let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
 
+/// Run verification check for autofix run selftest.
 fn w34_autofix_run_selftest(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let av = bslice_get_u64_le(ctx, 24) in
@@ -627,6 +716,7 @@ fn w34_autofix_run_selftest(ctx:int) -> int =
   let u2 = bslice_put_u64_le_ret(av, 0, wcore) + bslice_put_u64_le_ret(av, 8, s + w22_gs_autofix_283134_O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(wcore + (u2 & 0), av, ev, stp, 0, 0);
 
+/// Helper function run_classify handling run classify.
 fn run_classify(ctx:int, in_len:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let sc = bslice_get_u64_le(ctx, 8) in
@@ -654,6 +744,7 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let e3 = emit_c(1, s + w22_gs_autofix_283134_O_nl() + (e2 & 0)) in
   0 + (e3 & 0);
 
+/// Apply autofix transformation for run repair.
 fn run_repair(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let av = bslice_get_u64_le(ctx, 24) in
@@ -692,6 +783,7 @@ fn run_repair(ctx:int) -> int =
     (auth_rc != 0 || eq == 0) ? 1 : 0
   ) : (auth_rc + (e & 0));
 
+/// Apply autofix transformation for afx run autofix.
 fn afx_run_autofix(ctx:int) -> int =
   let av = bslice_get_u64_le(ctx, 24) in
   let ev = bslice_get_u64_le(ctx, 32) in
@@ -723,6 +815,7 @@ fn afx_run_autofix(ctx:int) -> int =
     spawn_io(acore + (b & 0), av, ev, stp, 0, 0)
   );
 
+/// Helper function run_main_work handling run main work.
 fn run_main_work(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let acore = bslice_get_u64_le(ctx, 64) in
@@ -749,6 +842,7 @@ fn run_main_work(ctx:int) -> int =
   let cl = run_cleanup(ctx + (rc & 0)) in
   rc + (cl & 0);
 
+/// Write or encode gs autofix 283134 setup ctx.
 fn w22_gs_autofix_283134_setup_ctx(arena:int) -> int =
   let ctx = arena in
   let s = arena + 512 in
@@ -764,6 +858,7 @@ fn w22_gs_autofix_283134_setup_ctx(arena:int) -> int =
     bslice_put_u64_le_ret(ctx, 144, arena + 16384) + bslice_put_u64_le_ret(ctx, 152, arena + 1064960) + bslice_put_u64_le_ret(ctx, 160, arena + 2113536) in
   ctx + ((u0 + u1 + u2) & 0);
 
+/// Write or encode gs autofix 283134 setup paths.
 fn w22_gs_autofix_283134_setup_paths(ctx:int, arena:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let sc = bslice_get_u64_le(ctx, 8) in
@@ -786,6 +881,7 @@ fn w22_gs_autofix_283134_setup_paths(ctx:int, arena:int) -> int =
   make_tmp(bslice_get_u64_le(ctx, 136), s, pid, sc, s + O_tmp_out());
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
+/// Entry point for gs_autofix CLI.
 fn main(argc_in:int) -> int =
   let arena = sys_mmap_rw(2621440) in
   let ctx = w22_gs_autofix_283134_setup_ctx(arena) in
