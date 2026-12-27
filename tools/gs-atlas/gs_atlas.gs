@@ -2433,14 +2433,14 @@ effect(mmap) fn ga_gc_try_hit(ctx:int, ph:int, fidx:int) -> int =
           let fast = (buf_u64(gcs, 320) == 1 && buf_u64(gcs, 16) == 0) ? 1 : 0 in
           let u0 = (slen > 0 ? ga_memcpy(mem + 4591616 + sym_cur, p_sym, slen) : 0) +
                    (dtlen > 0 ? ga_memcpy(mem + 3543040 + dt_cur, p_dt, dtlen) : 0) +
-                   ((fast == 0 && rawlen > 0) ? ga_memcpy(mem + 50331648 + raw_cur, p_raw, rawlen) : 0) in
+                   (rawlen > 0 ? ga_memcpy(mem + 50331648 + raw_cur, p_raw, rawlen) : 0) in
           let u1 = ga_put64(ctx, 80, sym_cur + slen) +
                    ga_put64(ctx, 48, buf_u64(ctx, 48) + scnt) +
                    ga_put64(ctx, 56, buf_u64(ctx, 56) + dcnt) +
                    ga_put64(ctx, 88, dt_cur + dtlen) +
                    ga_put64(ctx, 64, buf_u64(ctx, 64) + debtc) +
                    ga_put64(ctx, 72, buf_u64(ctx, 72) + goalc) +
-                   (fast == 0 ? (ga_put64(ctx, 472, raw_cur + rawlen) + ga_put64(ctx, 616, buf_u64(ctx, 616) + rawrc)) : 0) +
+                   ga_put64(ctx, 472, raw_cur + rawlen) + ga_put64(ctx, 616, buf_u64(ctx, 616) + rawrc) +
                    ga_put64(ctx, 600, 0 - 1) + ga_put64(ctx, 608, 0 - 1) +
                    ga_put64(ctx, 272, fidx) + ga_put64(ctx, 376, fidx) in
           let u2 = ga_put64(gcs, 232, p_def) + ga_put64(gcs, 240, deflen) in
@@ -2465,7 +2465,7 @@ effect(mmap) fn ga_gc_try_hit(ctx:int, ph:int, fidx:int) -> int =
   );
 
 /// Open and scan a single .gs file at relpath (fail-closed per-file incremental cache).
-/// Materialize previously skipped gc_new copies (and raw/def_file_ht when cc_ok was 1) on first miss.
+/// Materialize previously skipped gc_new copies (and def_file_ht when cc_ok was 1) on first miss.
 effect(mmap) fn ga_gc_backfill_step(ctx:int, i:int, fidx:int) -> int =
   let mem = buf_u64(ctx, 144) in let gcs = mem + 133169152 in
   let gc_old = mem + 100663296 in let gc_new = mem + 117440512 in
@@ -2481,14 +2481,11 @@ effect(mmap) fn ga_gc_backfill_step(ctx:int, i:int, fidx:int) -> int =
   let need_rd = buf_u64(gcs, 320) == 1 ? 1 : 0 in
   let urd = need_rd == 0 ? 0 : (
     let slen = buf_u64(pay, 0) in let dtlen = buf_u64(pay, 24) in
-    let rawlen = buf_u64(pay, 48) in let rawrc = buf_u64(pay, 56) in
+    let rawlen = buf_u64(pay, 48) in
     let deflen = buf_u64(pay, 64) in let defcnt = buf_u64(pay, 72) in
-    let p_raw = pay + 88 + slen + dtlen in let p_def = p_raw + rawlen in
-    let raw_cur = buf_u64(ctx, 472) in
-    let um = rawlen > 0 ? ga_memcpy(mem + 50331648 + raw_cur, p_raw, rawlen) : 0 in
-    let u1 = ga_put64(ctx, 472, raw_cur + rawlen) + ga_put64(ctx, 616, buf_u64(ctx, 616) + rawrc) +
-             ga_put64(ctx, 272, i) + ga_put64(gcs, 232, p_def) + ga_put64(gcs, 240, deflen) in
-    let rd = defcnt > 0 ? iterate(ga_gc_replay_def_step, defcnt, 0, ctx + ((um + u1) & 0)) : ((um + u1) & 0) in
+    let p_def = pay + 88 + slen + dtlen + rawlen in
+    let u1 = ga_put64(ctx, 272, i) + ga_put64(gcs, 232, p_def) + ga_put64(gcs, 240, deflen) in
+    let rd = defcnt > 0 ? iterate(ga_gc_replay_def_step, defcnt, 0, ctx + (u1 & 0)) : (u1 & 0) in
     rd & 0
   ) in
   ctx + ((ucp + urd) & 0);
