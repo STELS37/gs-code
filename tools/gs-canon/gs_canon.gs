@@ -438,7 +438,7 @@ fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
   n < 64 ? 0 :
   (ub(buf, 0) != 127 || ub(buf, 1) != 69 || ub(buf, 2) != 76 || ub(buf, 3) != 70) ? 0 :
   ub(buf, 4) != 2 ? 0 :
-  let phoff = bslice_get_u64_le(buf, 32) in
+  let phoff = buf_u64(buf, 32) in
   let phent = bslice_get_u16_le(buf, 54) in
   let phnum = bslice_get_u16_le(buf, 56) in
   (phent < 56 || phnum < 1 || phnum > 64 || phoff < 64 || phoff + phnum * phent > n) ? 0 :

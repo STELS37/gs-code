@@ -5,11 +5,11 @@
 fn slen_step(b:int, i:int) -> int =
   let done = buf_u64(b, 1920) in
   let z = done != 0 ? 0 :
-    (buf_byte(b, buf_u64(b, 1904) + i) == 0 ? bslice_put_u64_le(b, 1920, 1) : bslice_put_u64_le(b, 1912, i + 1)) in
+    (buf_byte(b, buf_u64(b, 1904) + i) == 0 ? buf_set_u64(b, 1920, 1) : buf_set_u64(b, 1912, i + 1)) in
   b + (z & 0);
 /// Slen at (b, off, cap) -> int.
 fn slen_at(b:int, off:int, cap:int) -> int =
-  let z = bslice_put_u64_le(b, 1904, off) + bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 0) in
+  let z = buf_set_u64(b, 1904, off) + buf_set_u64(b, 1912, 0) + buf_set_u64(b, 1920, 0) in
   let b1 = iterate(slen_step, cap, b + (z & 0)) in
   buf_u64(b1, 1912);
 /// Seq step (b, i) -> int.
@@ -18,12 +18,12 @@ fn seq_step(b:int, i:int) -> int =
   let z = done != 0 ? 0 :
     (let ca = buf_byte(b, buf_u64(b, 1928) + i) in
      let cb = buf_byte(b, buf_u64(b, 1936) + i) in
-     ca != cb ? (bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 1)) :
-     (ca == 0 ? bslice_put_u64_le(b, 1920, 1) : 0)) in
+     ca != cb ? (buf_set_u64(b, 1912, 0) + buf_set_u64(b, 1920, 1)) :
+     (ca == 0 ? buf_set_u64(b, 1920, 1) : 0)) in
   b + (z & 0);
 /// Seq at (b, a, bb, cap) -> int.
 fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
-  let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 1) + bslice_put_u64_le(b, 1920, 0) in
+  let z = buf_set_u64(b, 1928, a) + buf_set_u64(b, 1936, bb) + buf_set_u64(b, 1912, 1) + buf_set_u64(b, 1920, 0) in
   let b1 = iterate(seq_step, cap, b + (z & 0)) in
   buf_u64(b1, 1912);
 /// Write step (b, _k) -> int.
@@ -32,7 +32,7 @@ fn wr_step(b:int, _k:int) -> int =
   let len = buf_u64(b, 1920) in
   let z = pos >= len ? 0 :
     (let n = sys_write(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, len - pos) in
-     n <= 0 ? bslice_put_u64_le(b, 1928, len + 1) : bslice_put_u64_le(b, 1928, pos + n)) in
+     n <= 0 ? buf_set_u64(b, 1928, len + 1) : buf_set_u64(b, 1928, pos + n)) in
   b + (z & 0);
 /// Read step (b, _k) -> int.
 fn rd_step(b:int, _k:int) -> int =
@@ -41,7 +41,7 @@ fn rd_step(b:int, _k:int) -> int =
   let stop = buf_u64(b, 1936) in
   let z = (stop != 0 || pos >= cap) ? 0 :
     (let n = sys_read(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, cap - pos) in
-     n <= 0 ? bslice_put_u64_le(b, 1936, 1) : bslice_put_u64_le(b, 1928, pos + n)) in
+     n <= 0 ? buf_set_u64(b, 1936, 1) : buf_set_u64(b, 1928, pos + n)) in
   b + (z & 0);
 /// Read file into (b, path_off, dst, cap) -> int.
 fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =

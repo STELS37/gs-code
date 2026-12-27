@@ -617,11 +617,11 @@ effect(mmap) fn sm_scan_line_step(pos:int, i:int, ctx:int) -> int =
   let n = ud_get_u64(ctx, 8) in
   pos >= n ? n :
   (let _st = sm_at_swap_total(buf, pos, n) == 1 ?
-     bslice_put_u64_le(ctx, 32, sm_parse_u64_at(buf, pos + 10, n, ctx + 64)) : 0 in
+     buf_set_u64(ctx, 32, sm_parse_u64_at(buf, pos + 10, n, ctx + 64)) : 0 in
    let _sf = sm_at_swap_free(buf, pos, n) == 1 ?
-     bslice_put_u64_le(ctx, 40, sm_parse_u64_at(buf, pos + 9, n, ctx + 64)) : 0 in
+     buf_set_u64(ctx, 40, sm_parse_u64_at(buf, pos + 9, n, ctx + 64)) : 0 in
    let _ma = sm_at_mem_avail(buf, pos, n) == 1 ?
-     bslice_put_u64_le(ctx, 48, sm_parse_u64_at(buf, pos + 13, n, ctx + 64)) : 0 in
+     buf_set_u64(ctx, 48, sm_parse_u64_at(buf, pos + 13, n, ctx + 64)) : 0 in
    let next_p = iterate(sm_find_nl_step, 256, pos, ctx + ((_st + _sf + _ma) & 0)) in
    next_p < n ? (next_p + 1) : n);
 

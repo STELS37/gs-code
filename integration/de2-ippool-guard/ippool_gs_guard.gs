@@ -385,11 +385,11 @@ effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
     (c == 34 ? (let _z = buf_set_u64(ctx, 32, 1) in ctx + (_z & 0)) :
      (let depth = buf_u64(ctx, 24) in
       c == 123 ?
-        (let _0 = depth == 0 ? bslice_put_u64_le(ctx, 48, buf_u64(ctx, 48) + 1) : 0 in
+        (let _0 = depth == 0 ? buf_set_u64(ctx, 48, buf_u64(ctx, 48) + 1) : 0 in
          let _1 = buf_set_u64(ctx, 24, depth + 1) in
          ctx + ((_0 + _1) & 0)) :
       c == 125 ?
-        (let _0 = depth > 0 ? bslice_put_u64_le(ctx, 24, depth - 1) : 0 in
+        (let _0 = depth > 0 ? buf_set_u64(ctx, 24, depth - 1) : 0 in
          ctx + (_0 & 0)) :
       (c == 93 && depth == 0) ?
         (let _0 = buf_set_u64(ctx, 16, 2) in ctx + (_0 & 0)) :

@@ -9,7 +9,7 @@ import "gs_ob_common.gs"
 fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 /// gs_continuation_suite: sset (st, slot, val) -> int =.
 fn sset(st:int, slot:int, val:int) -> int =
-  let u = (st + (bslice_put_u64_le(st, slot * 8, val) & 0)) in st + (u & 0);
+  let u = (st + (buf_set_u64(st, slot * 8, val) & 0)) in st + (u & 0);
 
 // Output buffer helper (direct write)
 effect(write)
@@ -27,7 +27,7 @@ fn bp_put(st:int, b:int) -> int =
 /// gs_continuation_suite: bp put8 (st, v) -> int =.
 fn bp_put8(st:int, v:int) -> int =
   let p = sget(st, 3) in
-  let u = (sget(st, 2) + (bslice_put_u64_le(sget(st, 2), p, v) & 0)) in
+  let u = (sget(st, 2) + (buf_set_u64(sget(st, 2), p, v) & 0)) in
   sset(st + (u & 0), 3, p + 8);
 
 /// gs_continuation_suite: bp put4 (st, a, b, c, ...) -> int =.
@@ -128,8 +128,8 @@ fn read_out_file(st:int, path:int) -> int =
 effect(openat, close, dup2, fork, execve, wait4, mmap)
 /// gs_continuation_suite: run child (st, bin, out_path) -> int =.
 fn run_child(st:int, bin:int, out_path:int) -> int =
-  let u_env = (st + (bslice_put_u64_le(st, 1200, 0) & 0)) in
-  let u_ws = (st + (bslice_put_u64_le(st, 1280, 0) & 0)) in
+  let u_env = (st + (buf_set_u64(st, 1200, 0) & 0)) in
+  let u_ws = (st + (buf_set_u64(st, 1280, 0) & 0)) in
   let pid = sys_fork() + (u_env & 0) + (u_ws & 0) in
   pid < 0 ? (0 - 1) :
   pid == 0 ? (
@@ -140,13 +140,13 @@ fn run_child(st:int, bin:int, out_path:int) -> int =
     sys_exit(127 + (ex & 0))
   ) : (
     let wp = sys_wait4(pid, st + 1280, 0, 0) in
-    let ws = bslice_get_u64_le(st, 1280) in
+    let ws = buf_u64(st, 1280) in
     ((ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255)) + (wp & 0)
   );
 
 /// gs_continuation_suite: set arg (st, idx, ptr) -> int =.
 fn set_arg(st:int, idx:int, ptr:int) -> int =
-  let u = (st + (bslice_put_u64_le(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
+  let u = (st + (buf_set_u64(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
 /// gs_continuation_suite: gcnts run check (st, bin, out_p, cmd, ...) -> int =.

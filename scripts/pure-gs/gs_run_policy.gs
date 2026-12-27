@@ -6,11 +6,11 @@ fn w22_gs_run_policy_bf7201_fx_write(fd:int, buf:int, n:int) -> int = sys_write(
 
 /// Compare CLI arg prefix step.
 fn step_pref_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
+  let done = buf_u64(b, 8) in
   done != 0 ? b : (
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
+    let c2 = buf_byte(b, buf_u64(b, 40) + i) in
     c2 == 0 ? (let _d = ((buf_set_u64(b, 8, 1) & 0) + b) in _d != 999999999 ? b : b) : (
-      let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+      let c1 = cli_argv_byte(buf_u64(b, 32), i) in
       c1 != c2 ? (let _u = ((buf_set_u64(b, 16, 1) & 0) + b) + ((buf_set_u64(b, 8, 1) & 0) + b) in _u != 999999999 ? b : b) : b
     )
   );
@@ -22,7 +22,7 @@ fn pref_arg(b:int, arg_idx:int, soff:int) -> int =
   let z2 = ((buf_set_u64(z1, 32, arg_idx) & 0) + z1) in
   let z3 = ((buf_set_u64(z2, 40, soff) & 0) + z2) in
   let z4 = iterate(step_pref_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
+  (z4 != 999999999 && buf_u64(b, 16) == 0 && buf_u64(b, 8) == 1) ? 1 : 0;
 
 effect(write)
 /// Write message slice and return rc.

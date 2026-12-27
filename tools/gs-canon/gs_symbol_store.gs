@@ -93,8 +93,8 @@ fn ss_txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
 // ---- CLI helpers ----
 /// gs_symbol_store: parse int step (acc, i, ctx) -> int =.
 fn parse_int_step(acc:int, i:int, ctx:int) -> int =
-  bslice_get_u64_le(ctx, 8) != 0 ? acc :
-  let p = bslice_get_u64_le(ctx, 0) in
+  buf_u64(ctx, 8) != 0 ? acc :
+  let p = buf_u64(ctx, 0) in
   let b = ub(p, i) in
   (b < 48 || b > 57) ? (let u = bslice_put_u64_le_ret(ctx, 8, 1) in acc + (u & 0)) :
   (acc * 10 + (b - 48));

@@ -2069,8 +2069,8 @@ fn init_help_tail_7(b:int) -> int =
 effect(mmap, proc)
 /// Copy one shifted argv entry into the target command buffer at slot k.
 fn step_copy_shifted_argv(b:int, k:int) -> int =
-  let start_idx = bslice_get_u64_le(b, 198000) in
-  let total = bslice_get_u64_le(b, 198008) in
+  let start_idx = buf_u64(b, 198000) in
+  let total = buf_u64(b, 198008) in
   let idx = start_idx + k in
   idx >= total ? b : (
     let dst = 180224 + (k + 1) * 1024 in
