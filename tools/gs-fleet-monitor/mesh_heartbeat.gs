@@ -25,20 +25,9 @@ effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
 effect(mmap) fn mh_rd32(b:int, o:int) -> int =
   mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
 
-effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int =
-  let z0 = mh_sb(b, o, v & 255) in
-  let z1 = mh_sb(b, o + 1, (v >> 8) & 255) in
-  let z2 = mh_sb(b, o + 2, (v >> 16) & 255) in
-  let z3 = mh_sb(b, o + 3, (v >> 24) & 255) in
-  let z4 = mh_sb(b, o + 4, (v >> 32) & 255) in
-  let z5 = mh_sb(b, o + 5, (v >> 40) & 255) in
-  let z6 = mh_sb(b, o + 6, (v >> 48) & 255) in
-  let z7 = mh_sb(b, o + 7, (v >> 56) & 255) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
-effect(mmap) fn mh_rd64(b:int, o:int) -> int =
-  mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24)
-  | (mh_gb(b, o + 4) << 32) | (mh_gb(b, o + 5) << 40) | (mh_gb(b, o + 6) << 48) | (mh_gb(b, o + 7) << 56);
+effect(mmap) fn mh_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
   let aidx = mh_rd64(b, 13328) in
