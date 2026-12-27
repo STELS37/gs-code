@@ -5874,6 +5874,115 @@ effect(openat, read, close, write, mmap) fn tra_run(st:int, argc:int) -> int =
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
 
+// ============================================================================
+// --mail-deliverability-audit: read-only pure-GS zero-libc audit for
+// mail-deliverability-monitor.service (mail-deliverability-monitor.py, 232 LOC).
+// Validates /var/lib/server-storage-gc/mail-deliverability-monitor.json via
+// O_NOFOLLOW + JSON object check.
+// ============================================================================
+
+fn mdm_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 97 && ub(p, 4) == 105 && ub(p, 5) == 108 && ub(p, 6) == 45 && ub(p, 7) == 100 && ub(p, 8) == 101 && ub(p, 9) == 108 && ub(p, 10) == 105 && ub(p, 11) == 118 && ub(p, 12) == 101 && ub(p, 13) == 114 && ub(p, 14) == 97 && ub(p, 15) == 98 && ub(p, 16) == 105 && ub(p, 17) == 108 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 121 && ub(p, 21) == 45 && ub(p, 22) == 97 && ub(p, 23) == 117 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
+
+effect(mmap) fn mdm_put_default_state(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 109) in
+  let _7 = buf_set_byte(dst, 28, 97) + buf_set_byte(dst, 29, 105) + buf_set_byte(dst, 30, 108) + buf_set_byte(dst, 31, 45) in
+  let _8 = buf_set_byte(dst, 32, 100) + buf_set_byte(dst, 33, 101) + buf_set_byte(dst, 34, 108) + buf_set_byte(dst, 35, 105) in
+  let _9 = buf_set_byte(dst, 36, 118) + buf_set_byte(dst, 37, 101) + buf_set_byte(dst, 38, 114) + buf_set_byte(dst, 39, 97) in
+  let _a = buf_set_byte(dst, 40, 98) + buf_set_byte(dst, 41, 105) + buf_set_byte(dst, 42, 108) + buf_set_byte(dst, 43, 105) in
+  let _b = buf_set_byte(dst, 44, 116) + buf_set_byte(dst, 45, 121) + buf_set_byte(dst, 46, 45) + buf_set_byte(dst, 47, 109) in
+  let _c = buf_set_byte(dst, 48, 111) + buf_set_byte(dst, 49, 110) + buf_set_byte(dst, 50, 105) + buf_set_byte(dst, 51, 116) in
+  let _d = buf_set_byte(dst, 52, 111) + buf_set_byte(dst, 53, 114) + buf_set_byte(dst, 54, 46) + buf_set_byte(dst, 55, 106) in
+  let _e = buf_set_byte(dst, 56, 115) + buf_set_byte(dst, 57, 111) + buf_set_byte(dst, 58, 110) + buf_set_byte(dst, 59, 0) in
+  59 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+
+// Own 128 KiB mmap layout:
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
+//   state_path = base + 1024  (1024 B)
+//   sc         = base + 2048  (256 B)
+//   fbuf       = base + 4096  (65536 B)
+effect(mmap) fn mdm_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  roa_is_state_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 2048) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(write, mmap) fn mdm_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 97) +
+           buf_set_byte(b1, 4, 105) + buf_set_byte(b1, 5, 108) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 100) +
+           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 108) + buf_set_byte(b1, 10, 105) + buf_set_byte(b1, 11, 118) +
+           buf_set_byte(b1, 12, 101) + buf_set_byte(b1, 13, 114) + buf_set_byte(b1, 14, 97) + buf_set_byte(b1, 15, 98) +
+           buf_set_byte(b1, 16, 105) + buf_set_byte(b1, 17, 108) + buf_set_byte(b1, 18, 105) + buf_set_byte(b1, 19, 116) +
+           buf_set_byte(b1, 20, 121) + buf_set_byte(b1, 21, 45) + buf_set_byte(b1, 22, 97) + buf_set_byte(b1, 23, 117) +
+           buf_set_byte(b1, 24, 100) + buf_set_byte(b1, 25, 105) + buf_set_byte(b1, 26, 116) + buf_set_byte(b1, 27, 0) in
+  let t1 = mdm_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
+           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+           buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
+           buf_set_byte(b1, 12, 0) in
+  let t2 = roa_is_state_arg(b1) in
+  let _2 = buf_set_byte(b1, 0, 123) + buf_set_byte(b1, 1, 125) + buf_set_byte(b1, 2, 10) in
+  let t3 = wpa_is_json_obj(b1, 3) == 1 ? 1 : 0 in
+  let _3 = buf_set_byte(b1, 0, 91) + buf_set_byte(b1, 1, 93) + buf_set_byte(b1, 2, 10) in
+  let t4 = wpa_is_json_obj(b1, 3) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "MAIL_DELIV_AUDIT_SELFTEST=PASS 4/4\n", 35) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "MAIL_DELIV_AUDIT_SELFTEST=FAIL\n", 31) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn mdm_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = mdm_put_default_state(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(mdm_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (mdm_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = wpa_is_json_obj(base + 4096, sbytes) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 77, 65, 73, 76) in
+  let o1 = w24_rob_ob_put4(o0, 95, 68, 69, 76) in
+  let o2 = w24_rob_ob_put4(o1, 73, 86, 95, 65) in
+  let o3 = w24_rob_ob_put4(o2, 85, 68, 73, 84) in
+  let o4 = w24_rob_ob_put4(o3, 32, 115, 116, 97) in
+  let o5 = w24_rob_ob_put4(o4, 116, 101, 95, 111) in
+  let o6 = w24_rob_ob_put4(o5, 107, 61, 48 + sok, 32) in
+  let o7 = w24_rob_ob_put4(o6, 115, 116, 97, 116) in
+  let o8 = w24_rob_ob_put4(o7, 101, 95, 98, 121) in
+  let o9 = w24_rob_ob_put4(o8, 116, 101, 115, 61) in
+  let oa = w24_rob_ob_put(w24_rob_ob_put_int(o9, sbytes), 10) in
+  let fl = w24_rob_ob_flush(oa) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -5930,6 +6039,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   tra_is_mode_arg(a1) == 1 ? (
     let rc = tra_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  mdm_is_mode_arg(a1) == 1 ? (
+    let rc = mdm_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
