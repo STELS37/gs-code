@@ -46,13 +46,13 @@ effect(mmap) fn write_key_path(dst:int) -> int =
 /// Reads monotonic clock time in microseconds using timespec buffer ts.
 effect(mmap, time, clock_gettime) fn w28_casb_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
-  w28_casb_rd64(ts, 0) * 1000000 + (w28_casb_rd64(ts, 8) / 1000) + (r & 0);
+  buf_u64(ts, 0) * 1000000 + (buf_u64(ts, 8) / 1000) + (r & 0);
 
 /// Fold step that reads remaining exact bytes from a socket or file descriptor.
 effect(mmap, read) fn w28_casb_read_exact_step(got:int, i:int, ctx:int) -> int =
-  let fd = w28_casb_rd64(ctx, 0) in
-  let buf = w28_casb_rd64(ctx, 8) in
-  let want = w28_casb_rd64(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let buf = buf_u64(ctx, 8) in
+  let want = buf_u64(ctx, 16) in
   let done = w28_casb_ub(ctx, 24) in
   (done == 1 || got >= want) ? got : (
     let n = sys_read(fd, buf + got, want - got) in
@@ -61,9 +61,9 @@ effect(mmap, read) fn w28_casb_read_exact_step(got:int, i:int, ctx:int) -> int =
 
 /// Fold step that writes remaining exact bytes to a socket or file descriptor.
 effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
-  let fd = w28_casb_rd64(ctx, 0) in
-  let buf = w28_casb_rd64(ctx, 8) in
-  let want = w28_casb_rd64(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let buf = buf_u64(ctx, 8) in
+  let want = buf_u64(ctx, 16) in
   let done = w28_casb_ub(ctx, 24) in
   (done == 1 || sent >= want) ? sent : (
     let n = sys_write(fd, buf + sent, want - sent) in
@@ -163,15 +163,15 @@ effect(mmap) fn pk_keccak_f(kb:int) -> int = iterate(w28_casb_pk_round_step, 24,
 // XOR 136-byte full block at ptr into state A[0..16] and permute
 /// Fold step that XOR-absorbs one byte of a 136-byte SHAKE256 rate block.
 effect(mmap) fn pk_xor_136_step(acc:int, i:int, ctx:int) -> int =
-  let kb = w28_casb_rd64(ctx, 0) in
-  let src = w28_casb_rd64(ctx, 8) in
+  let kb = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
   acc + pk64_put(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
 
 /// Fold step that absorbs one full 136-byte input block into the sponge state.
 effect(mmap) fn pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
-  let kb = w28_casb_rd64(ctx, 0) in
-  let base = w28_casb_rd64(ctx, 8) in
-  let len = w28_casb_rd64(ctx, 16) in
+  let kb = buf_u64(ctx, 0) in
+  let base = buf_u64(ctx, 8) in
+  let len = buf_u64(ctx, 16) in
   (len - pos) < 136 ? pos : (
     let _u = w28_casb_wr64(ctx, 24, kb) + w28_casb_wr64(ctx, 32, base + pos) in
     let _x = iterate(pk_xor_136_step, 17, 0 + (_u & 0), ctx + 24) in
@@ -181,14 +181,14 @@ effect(mmap) fn pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
 
 /// Fold step that XOR-absorbs remaining tail bytes into the sponge state.
 effect(mmap) fn pk_xor_tail_step(acc:int, i:int, ctx:int) -> int =
-  let kb = w28_casb_rd64(ctx, 0) in
-  let src = w28_casb_rd64(ctx, 8) in
+  let kb = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
   acc + w28_casb_sb(kb, i, w28_casb_ub(kb, i) ^ w28_casb_ub(src, i));
 
 /// Fold step that extracts one byte of the 32-byte SHAKE256 digest.
 effect(mmap) fn pk_out32_step(acc:int, i:int, ctx:int) -> int =
-  let kb = w28_casb_rd64(ctx, 0) in
-  let dst = w28_casb_rd64(ctx, 8) in
+  let kb = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(kb, i));
 
 // SHAKE256(src[0..len]) -> dst[0..31] (rate=136, domain=0x1f, supports up to ~1.1 MB)
@@ -211,8 +211,8 @@ effect(mmap) fn shake256_32(mem:int, src:int, len:int, dst:int) -> int =
 
 /// Fold step that copies one byte from source to destination buffer.
 effect(mmap) fn copy_step(acc:int, i:int, ctx:int) -> int =
-  let s = w28_casb_rd64(ctx, 0) in
-  let d = w28_casb_rd64(ctx, 8) in
+  let s = buf_u64(ctx, 0) in
+  let d = buf_u64(ctx, 8) in
   acc + w28_casb_sb(d, i, w28_casb_ub(s, i));
 
 /// Copies n bytes from src to dst using context ctx.
@@ -230,14 +230,14 @@ effect(mmap) fn compute_pqc_tag(mem:int, k_eff:int, size:int, key_hex:int, elf_s
   let cp = mem + 5568 in
   let _0 = w28_casb_copy_b(cp, mb, k_eff, 32) in
   let _1 = w28_casb_wr64(mb, 32, 1396787527) in // "GSCASQ1\0" (0x0031515341435347? Wait: use exact bytes)
-  let _1b = w28_casb_wr64(mb, 32, 13881691877888839) in
-  let _2 = w28_casb_wr64(mb, 40, size) in
+  let _1b = buf_set_u64(mb, 32, 13881691877888839) in
+  let _2 = buf_set_u64(mb, 40, size) in
   let _3 = w28_casb_copy_b(cp, mb + 48, key_hex, 32) in
   let _4 = w28_casb_copy_b(cp, mb + 80, elf_shake, 32) in
   shake256_32(mem, mb + ((_0 + _1 + _1b + _2 + _3 + _4) & 0), 112, dst);
 
 /// Fold step that accumulates constant-time XOR differences across 32 bytes.
-effect(mmap) fn w28_casb_eq32_step(acc:int, i:int, ctx:int) -> int = acc | (w28_casb_ub(w28_casb_rd64(ctx, 0), i) ^ w28_casb_ub(w28_casb_rd64(ctx, 8), i));
+effect(mmap) fn w28_casb_eq32_step(acc:int, i:int, ctx:int) -> int = acc | (w28_casb_ub(buf_u64(ctx, 0), i) ^ w28_casb_ub(buf_u64(ctx, 8), i));
 
 /// Returns nonzero when the two 32-byte buffers a and b match in constant time.
 effect(mmap) fn ct_eq32(ctx:int, a:int, b:int) -> int =
@@ -274,8 +274,8 @@ effect(mmap) fn w28_casb_parse_u64(p:int) -> int =
 // Parse IPv4 dotted quad at p into 4 bytes at dst
 /// Fold step that parses dotted-quad IPv4 octets into network byte order.
 effect(mmap) fn parse_ip_step(st:int, i:int, ctx:int) -> int =
-  let p = w28_casb_rd64(ctx, 0) in
-  let dst = w28_casb_rd64(ctx, 8) in
+  let p = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
   let oct = st & 3 in
   let cur = st >> 8 in
   let c = w28_casb_ub(p, i) in
@@ -308,9 +308,9 @@ effect(mmap, fs_ro, read) fn read_key_eff(mem:int, key_path:int, k_eff:int) -> i
 effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
   w28_casb_ub(ctx, 24) != 0 ? acc :
-  let fd = w28_casb_rd64(ctx, 0) in
-  let dst = w28_casb_rd64(ctx, 8) in
-  let cap = w28_casb_rd64(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
+  let cap = buf_u64(ctx, 16) in
   let rem = cap - acc in
   rem <= 0 ? (let _d = w28_casb_sb(ctx, 24, 1) in acc + (_d & 0)) :
   let ch = rem > 65536 ? 65536 : rem in
@@ -367,7 +367,7 @@ effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int)
   let _r0 = w28_casb_wr64(ctx, 0, cfd) + w28_casb_wr64(ctx, 8, req) + w28_casb_wr64(ctx, 16, 40) + w28_casb_sb(ctx, 24, 0) in
   let rn = iterate(w28_casb_read_exact_step, 8, 0 + (_r0 & 0), ctx) in
   (rn != 40 || eq_q_magic(req) != 1 || w28_casb_is_hex32(req + 8) != 1) ? 0 : (
-    let cdir = w28_casb_rd64(mem, 6000) in
+    let cdir = buf_u64(mem, 6000) in
     let clen = w28_casb_cstr_len(cdir) in
     let path = mem + 6144 in
     let _p0 = w28_casb_copy_b(ctx, path, cdir, clen) in
@@ -395,12 +395,12 @@ effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int)
 
 /// Fold step that accepts and serves one incoming CAS TCP connection.
 effect(mmap, net_tcp, accept, fs_ro, read, write, close) fn w28_casb_serve_step(acc:int, i:int, mem:int) -> int =
-  let srv = w28_casb_rd64(mem, 5992) in
+  let srv = buf_u64(mem, 5992) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? acc : (
     let tv = mem + 5968 in
-    let _tv0 = w28_casb_wr64(tv, 0, 5) in
-    let _tv1 = w28_casb_wr64(tv, 8, 0) in
+    let _tv0 = buf_set_u64(tv, 0, 5) in
+    let _tv1 = buf_set_u64(tv, 8, 0) in
     let _so1 = sys_setsockopt(cfd, 1, 20, tv + ((_tv0 + _tv1) & 0), 16) in
     let _so2 = sys_setsockopt(cfd, 1, 21, tv + (_so1 & 0), 16) in
     let _h = serve_handle_client(mem + (_so2 & 0), cfd) in
@@ -438,8 +438,8 @@ effect(mmap) fn w28_casb_hex_ch(n:int) -> int =
 
 /// Fold step that formats one nibble of a 64-bit value into hex.
 effect(mmap) fn w28_casb_fmt_hex16_step(pos:int, i:int, ctx:int) -> int =
-  let dst = w28_casb_rd64(ctx, 0) in
-  let v = w28_casb_rd64(ctx, 8) in
+  let dst = buf_u64(ctx, 0) in
+  let v = buf_u64(ctx, 8) in
   let u = w28_casb_sb(dst, pos, w28_casb_hex_ch(v >> ((15 - i) * 4))) in
   pos + 1 + (u & 0);
 
@@ -460,8 +460,8 @@ effect(mmap) fn w28_casb_dec_step(st:int, i:int, mem:int) -> int =
 
 /// Fold step that writes extracted decimal digits in forward order.
 effect(mmap) fn w28_casb_rev_step(acc:int, i:int, mem:int) -> int =
-  let dst = w28_casb_rd64(mem, 928) in
-  let cnt = w28_casb_rd64(mem, 936) in
+  let dst = buf_u64(mem, 928) in
+  let cnt = buf_u64(mem, 936) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(mem + 960, cnt - 1 - i));
 
 /// Appends unsigned decimal integer val to dst+pos and returns the new position.
@@ -479,8 +479,8 @@ effect(mmap) fn w28_casb_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
 effect(mmap) fn skip_comma_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 15) & 1 in
   done == 1 ? st : (
-    let spec = w28_casb_rd64(ctx, 0) in
-    let want = w28_casb_rd64(ctx, 8) in
+    let spec = buf_u64(ctx, 0) in
+    let want = buf_u64(ctx, 8) in
     let cur_idx = st >> 16 in
     let c = w28_casb_ub(spec, i) in
     c == 0 ? ((1 << 15) | (cur_idx << 16) | i) :
@@ -493,9 +493,9 @@ effect(mmap) fn skip_comma_step(st:int, i:int, ctx:int) -> int =
 effect(mmap) fn copy_peer_ip_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 16) & 1 in
   done == 1 ? st : (
-    let spec = w28_casb_rd64(ctx, 0) in
-    let out_ip = w28_casb_rd64(ctx, 8) in
-    let start = w28_casb_rd64(ctx, 16) in
+    let spec = buf_u64(ctx, 0) in
+    let out_ip = buf_u64(ctx, 8) in
+    let start = buf_u64(ctx, 16) in
     let pos = st & 65535 in
     let c = w28_casb_ub(spec, start + i) in
     (c == 0 || c == 44 || c == 58) ? (
@@ -511,8 +511,8 @@ effect(mmap) fn copy_peer_ip_step(st:int, i:int, ctx:int) -> int =
 effect(mmap) fn parse_peer_port_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 32) & 1 in
   done == 1 ? st : (
-    let spec = w28_casb_rd64(ctx, 0) in
-    let start = w28_casb_rd64(ctx, 16) in
+    let spec = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 16) in
     let p = st & 4294967295 in
     let c = w28_casb_ub(spec, start + i) in
     (c == 0 || c == 44) ? ((1 << 32) | p) :
@@ -533,7 +533,7 @@ effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:i
     let ip_len = s1 & 65535 in
     ip_len == 0 ? 0 : (
       w28_casb_ub(spec, start + ip_len) != 58 ? def_port : (
-        let _u2 = w28_casb_wr64(ctx, 16, start + ip_len + 1) in
+        let _u2 = buf_set_u64(ctx, 16, start + ip_len + 1) in
         let s2 = iterate(parse_peer_port_step, 8, 0 + (_u2 & 0), ctx) in
         let p = s2 & 4294967295 in
         p > 0 ? p : def_port
@@ -543,7 +543,7 @@ effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:i
 
 /// Connects to one CAS peer, verifies the PQC MAC, and stores the fetched ELF.
 effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_idx:int) -> int =
-  let tamper = w28_casb_rd64(mem, 6056) in
+  let tamper = buf_u64(mem, 6056) in
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 22 : (
     let sa = mem + 128 in
@@ -558,8 +558,8 @@ effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_p
       let _sq = iterate(write_exact_step, 8, 0 + ((_q + _wq) & 0), ctx) in
       let _rh = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, resp) + w28_casb_wr64(ctx, 16, 104) + w28_casb_sb(ctx, 24, 0) in
       let hn = iterate(w28_casb_read_exact_step, 16, 0 + ((_sq + _rh) & 0), ctx) in
-      (hn != 104 || eq_r_magic(resp) != 1 || w28_casb_rd64(resp, 8) != 200) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
-        let sz = w28_casb_rd64(resp, 16) in
+      (hn != 104 || eq_r_magic(resp) != 1 || buf_u64(resp, 8) != 200) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
+        let sz = buf_u64(resp, 16) in
         (sz < 120 || sz > 1048576) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
           let elf_buf = mem + 16384 in
           let _re = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, elf_buf) + w28_casb_wr64(ctx, 16, sz) + w28_casb_sb(ctx, 24, 0) in
@@ -599,10 +599,10 @@ effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_p
 /// Fold step that attempts to fetch a CAS artifact from the indexed peer.
 effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_peer_step(st:int, i:int, mem:int) -> int =
   (st == 0 || st == 24 || st == 25 || st == 26) ? st : (
-    let spec = w28_casb_rd64(mem, 6064) in
-    let def_port = w28_casb_rd64(mem, 6072) in
-    let key_hex = w28_casb_rd64(mem, 6080) in
-    let out_elf = w28_casb_rd64(mem, 6088) in
+    let spec = buf_u64(mem, 6064) in
+    let def_port = buf_u64(mem, 6072) in
+    let key_hex = buf_u64(mem, 6080) in
+    let out_elf = buf_u64(mem, 6088) in
     let ip_buf = mem + 6144 in
     let p = split_peer_at(mem, spec, i, ip_buf, def_port) in
     p <= 0 ? st : fetch_one_peer(mem, ip_buf, p, key_hex, out_elf, i)
@@ -640,10 +640,10 @@ effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime)
         let rn = iterate(w28_casb_read_exact_step, 32, 0 + (c0 & 0), ctx) in
         let cl = sys_close(fd) in
         rn != 32 ? ((0 - 4) + (cl & 0)) : (
-          let am = w28_casb_rd64(ack, 0) in
-          let aseq = w28_casb_rd64(ack, 8) in
-          let ath = w28_casb_rd64(ack, 16) in
-          let atag = w28_casb_rd64(ack, 24) in
+          let am = buf_u64(ack, 0) in
+          let aseq = buf_u64(ack, 8) in
+          let ath = buf_u64(ack, 16) in
+          let atag = buf_u64(ack, 24) in
           let exp = auth_tag(key, term ^ kep, aseq ^ ath) in
           (am != 1212697417 || atag != exp) ? ((0 - 5) + (cl & 0)) : (
             let t1 = w28_casb_now_us(mem + 80) in
@@ -672,7 +672,7 @@ effect(mmap, net_unix, socket, connect, read, write, close) fn probe_bad_mac(mem
       let wn = sys_write(fd, req + (r0 & 0), 32) in
       let rn = sys_read(fd, ack, 32) in
       let cl = sys_close(fd) in
-      let ok_rej = (rn != 32 || w28_casb_rd64(ack, 0) != 1212697417) ? 1 : 0 in
+      let ok_rej = (rn != 32 || buf_u64(ack, 0) != 1212697417) ? 1 : 0 in
       ok_rej + ((wn + cl) & 0)
     )
   );
@@ -680,12 +680,12 @@ effect(mmap, net_unix, socket, connect, read, write, close) fn probe_bad_mac(mem
 /// Fold step that runs one timed iteration of the Unix socket probe benchmark.
 effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime) fn bench_step(acc:int, i:int, mem:int) -> int =
   acc < 0 ? acc : (
-    let key = w28_casb_rd64(mem, 816) in
-    let slen = w28_casb_rd64(mem, 824) in
+    let key = buf_u64(mem, 816) in
+    let slen = buf_u64(mem, 824) in
     let dt = probe_once(mem, key, slen, 1 + i) in
     dt < 0 ? dt : (
-      let mn = w28_casb_rd64(mem, 832) in
-      let mx = w28_casb_rd64(mem, 840) in
+      let mn = buf_u64(mem, 832) in
+      let mx = buf_u64(mem, 840) in
       let u1 = dt < mn ? w28_casb_wr64(mem, 832, dt) : 0 in
       let u2 = dt > mx ? w28_casb_wr64(mem, 840, dt) : 0 in
       acc + dt + ((u1 + u2) & 0)
@@ -709,16 +709,16 @@ effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_g
     let kn = sys_read(kfd, mem + 480, 8) in
     let kc = sys_close(kfd) in
     kn != 8 ? (2 + (kc & 0)) : (
-      let key = w28_casb_rd64(mem + 480, 0) in
+      let key = buf_u64(mem + 480, 0) in
       let ui = w28_casb_wr64(mem, 816, key) + w28_casb_wr64(mem, 824, slen) + w28_casb_wr64(mem, 832, 999999999) + w28_casb_wr64(mem, 840, 0) in
       let total_us = iterate(bench_step, 100, 0 + (ui & 0), mem) in
       total_us < 0 ? 5 : (
         let bad_rej = probe_bad_mac(mem, key, slen) in
         bad_rej != 1 ? 6 : (
-          let aseq = w28_casb_rd64(mem, 800) in
-          let ath = w28_casb_rd64(mem, 808) in
-          let mn = w28_casb_rd64(mem, 832) in
-          let mx = w28_casb_rd64(mem, 840) in
+          let aseq = buf_u64(mem, 800) in
+          let ath = buf_u64(mem, 808) in
+          let mn = buf_u64(mem, 832) in
+          let mx = buf_u64(mem, 840) in
           let avg = total_us / 100 in
           let stamp = auth_tag(key, aseq ^ ath, 1712194227) in
           let o = mem + 1024 in
@@ -792,8 +792,8 @@ effect(mmap) fn gc_eq32_at(hay:int, off:int, needle:int) -> int =
 /// Fold step that searches a manifest buffer for a 32-hex key match.
 effect(mmap) fn gc_find32_step(found:int, i:int, ctx:int) -> int =
   found != 0 ? 1 : (
-    let hay = w28_casb_rd64(ctx, 0) in
-    let needle = w28_casb_rd64(ctx, 8) in
+    let hay = buf_u64(ctx, 0) in
+    let needle = buf_u64(ctx, 8) in
     gc_eq32_at(hay, i, needle)
   );
 
@@ -809,23 +809,23 @@ effect(mmap) fn gc_is_pinned(mem:int, man_buf:int, man_len:int, key32:int) -> in
 // cfg at mem + 6200: +0 dbuf, +8 nbytes, +16 mem, +24 man_buf, +32 man_len, +40 cdir, +48 apply, +56 total, +64 kept, +72 unpinned, +80 deleted
 /// Fold step that inspects one getdents64 entry during CAS garbage collection.
 effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
-  let nbytes = w28_casb_rd64(cfg, 8) in
+  let nbytes = buf_u64(cfg, 8) in
   off + 19 >= nbytes ? nbytes : (
-    let dbuf = w28_casb_rd64(cfg, 0) in
+    let dbuf = buf_u64(cfg, 0) in
     let reclen = w28_casb_ub(dbuf, off + 16) | (w28_casb_ub(dbuf, off + 17) << 8) in
     reclen < 20 || off + reclen > nbytes ? nbytes : (
       let dtype = w28_casb_ub(dbuf, off + 18) in
       let np = dbuf + off + 19 in
       let _u = (dtype != 8 || gc_is_cas_elf_name(np) != 1) ? 0 : (
-        let mem = w28_casb_rd64(cfg, 16) in
-        let man_buf = w28_casb_rd64(cfg, 24) in
-        let man_len = w28_casb_rd64(cfg, 32) in
-        let cdir = w28_casb_rd64(cfg, 40) in
-        let do_apply = w28_casb_rd64(cfg, 48) in
-        let _t = w28_casb_wr64(cfg, 56, w28_casb_rd64(cfg, 56) + 1) in
+        let mem = buf_u64(cfg, 16) in
+        let man_buf = buf_u64(cfg, 24) in
+        let man_len = buf_u64(cfg, 32) in
+        let cdir = buf_u64(cfg, 40) in
+        let do_apply = buf_u64(cfg, 48) in
+        let _t = buf_set_u64(cfg, 56, buf_u64(cfg, 56) + 1) in
         let pinned = gc_is_pinned(mem, man_buf, man_len, np) in
-        pinned == 1 ? (w28_casb_wr64(cfg, 64, w28_casb_rd64(cfg, 64) + 1) + (_t & 0)) : (
-          let _up = w28_casb_wr64(cfg, 72, w28_casb_rd64(cfg, 72) + 1) in
+        pinned == 1 ? (w28_casb_wr64(cfg, 64, buf_u64(cfg, 64) + 1) + (_t & 0)) : (
+          let _up = buf_set_u64(cfg, 72, buf_u64(cfg, 72) + 1) in
           do_apply != 1 ? ((_t + _up) & 0) : (
             let fp = mem + 6400 in
             let clen = w28_casb_cstr_len(cdir) in
@@ -834,7 +834,7 @@ effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:
             let _2 = w28_casb_copy_b(mem + 5568, fp + clen + 1, np, 36) in
             let _3 = w28_casb_sb(fp, clen + 37, 0) in
             let ur = sys_unlinkat(0 - 100, fp + ((_0 + _1 + _2 + _3) & 0), 0) in
-            let _dl = ur == 0 ? w28_casb_wr64(cfg, 80, w28_casb_rd64(cfg, 80) + 1) : 0 in
+            let _dl = ur == 0 ? w28_casb_wr64(cfg, 80, buf_u64(cfg, 80) + 1) : 0 in
             (_t + _up + _dl) & 0
           )
         )
@@ -846,11 +846,11 @@ effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:
 /// Fold step that reads directory entry batches from cdir during GC.
 effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn gc_loop_step(done:int, i:int, cfg:int) -> int =
   done != 0 ? 1 : (
-    let dfd = w28_casb_rd64(cfg, 88) in
-    let dbuf = w28_casb_rd64(cfg, 0) in
+    let dfd = buf_u64(cfg, 88) in
+    let dbuf = buf_u64(cfg, 0) in
     let n = sys_getdents64(dfd, dbuf, 65536) in
     n <= 0 ? 1 : (
-      let _u = w28_casb_wr64(cfg, 8, n) in
+      let _u = buf_set_u64(cfg, 8, n) in
       let _s = iterate(gc_scan_buf_step, 4096, 0 + (_u & 0), cfg) in
       0 + ((_s + i) & 0)
     )
@@ -875,16 +875,16 @@ effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, cl
       let _w1 = sys_write(1, "GSD_CAS_GC=OK mode=", 19) in
       let _w2 = do_apply == 1 ? sys_write(1, "apply", 5) : sys_write(1, "dry_run", 7) in
       let _w3 = sys_write(1, " total=", 7) in
-      let p1 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(cfg, 56)) in
+      let p1 = w28_casb_append_dec(mem, o, 0, buf_u64(cfg, 56)) in
       let _w4 = sys_write(1, o, p1) in
       let _w5 = sys_write(1, " kept=", 6) in
-      let p2 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(cfg, 64)) in
+      let p2 = w28_casb_append_dec(mem, o, 0, buf_u64(cfg, 64)) in
       let _w6 = sys_write(1, o, p2) in
       let _w7 = sys_write(1, " unpinned=", 10) in
-      let p3 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(cfg, 72)) in
+      let p3 = w28_casb_append_dec(mem, o, 0, buf_u64(cfg, 72)) in
       let _w8 = sys_write(1, o, p3) in
       let _w9 = sys_write(1, " deleted=", 9) in
-      let p4 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(cfg, 80)) in
+      let p4 = w28_casb_append_dec(mem, o, 0, buf_u64(cfg, 80)) in
       let _w10 = sys_write(1, o, p4) in
       let _w11 = sys_write(1, "\n", 1) in
       (_lp + _cl + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11) & 0
@@ -902,16 +902,16 @@ effect(mmap) fn is_sync_arg(a:int) -> int =
 
 /// Fold step that copies one byte of a key or path during CAS sync.
 effect(mmap) fn sync_copy_step(acc:int, i:int, ctx:int) -> int =
-  let dst = w28_casb_rd64(ctx, 0) in
-  let src = w28_casb_rd64(ctx, 8) in
+  let dst = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(src, i));
 
 /// Fold step that locates the next newline delimiter in a keys file buffer.
 effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
   pos >= 0 ? pos : (
-    let buf = w28_casb_rd64(ctx, 0) in
-    let start = w28_casb_rd64(ctx, 8) in
-    let len = w28_casb_rd64(ctx, 16) in
+    let buf = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 8) in
+    let len = buf_u64(ctx, 16) in
     let p = start + i in
     p >= len ? len : (w28_casb_ub(buf, p) == 10 ? p : pos)
   );
@@ -932,37 +932,37 @@ effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> in
 /// Fold step that processes one key line and fetches missing artifacts from peers.
 effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close) fn sync_line_step(st:int, i:int, scfg:int) -> int =
   st != 0 ? st : (
-    let pos = w28_casb_rd64(scfg, 8) in
-    let len = w28_casb_rd64(scfg, 16) in
+    let pos = buf_u64(scfg, 8) in
+    let len = buf_u64(scfg, 16) in
     pos >= len ? 1 : (
-      let mem = w28_casb_rd64(scfg, 0) in
-      let buf = w28_casb_rd64(scfg, 24) in
+      let mem = buf_u64(scfg, 0) in
+      let buf = buf_u64(scfg, 24) in
       let fctx = mem + 1101056 in
       let _fu = w28_casb_wr64(fctx, 0, buf) + w28_casb_wr64(fctx, 8, pos) + w28_casb_wr64(fctx, 16, len) in
       let nl = iterate(sync_find_nl_step, 128, 0 - 1 + (_fu & 0), fctx) in
       let l_end = nl < 0 ? (pos + 128 < len ? pos + 128 : len) : nl in
       let l_len = l_end - pos in
-      let _np = w28_casb_wr64(scfg, 8, l_end + 1) in
+      let _np = buf_set_u64(scfg, 8, l_end + 1) in
       l_len < 32 ? (0 + (_np & 0)) : (
         let kbuf = mem + 1100512 in
         let cctx = mem + 1101000 in
         let _ku = w28_casb_wr64(cctx, 0, kbuf) + w28_casb_wr64(cctx, 8, buf + pos) in
         let _kc = iterate(sync_copy_step, 32, 0 + (_ku & 0), cctx) + w28_casb_sb(kbuf, 32, 0) in
         w28_casb_is_hex32(kbuf + ((_kc + _np) & 0)) != 1 ? 0 : (
-          let cdir = w28_casb_rd64(scfg, 40) in
+          let cdir = buf_u64(scfg, 40) in
           let out_p = mem + 1100000 in
           let _bp = sync_build_path(mem, cdir, kbuf, out_p) in
           let efd = sys_openat(0 - 100, out_p + (_bp & 0), 131072, 0) in
           efd >= 0 ? (
             let _cl = sys_close(efd) in
-            let _ih = w28_casb_wr64(scfg, 56, w28_casb_rd64(scfg, 56) + 1) in
+            let _ih = buf_set_u64(scfg, 56, buf_u64(scfg, 56) + 1) in
             0 + ((_cl + _ih) & 0)
           ) : (
-            let _tm = w28_casb_wr64(mem, 6056, 0) in
-            let rc = run_fetch(mem + (_tm & 0), w28_casb_rd64(scfg, 32), w28_casb_rd64(scfg, 80), kbuf, out_p, w28_casb_rd64(scfg, 48)) in
+            let _tm = buf_set_u64(mem, 6056, 0) in
+            let rc = run_fetch(mem + (_tm & 0), buf_u64(scfg, 32), buf_u64(scfg, 80), kbuf, out_p, buf_u64(scfg, 48)) in
             (rc == 24 || rc == 25) ? rc : (
-              rc == 0 ? (let _ip = w28_casb_wr64(scfg, 64, w28_casb_rd64(scfg, 64) + 1) in _ip & 0) :
-                        (let _im = w28_casb_wr64(scfg, 72, w28_casb_rd64(scfg, 72) + 1) in _im & 0)
+              rc == 0 ? (let _ip = w28_casb_wr64(scfg, 64, buf_u64(scfg, 64) + 1) in _ip & 0) :
+                        (let _im = w28_casb_wr64(scfg, 72, buf_u64(scfg, 72) + 1) in _im & 0)
             )
           )
         )
@@ -984,13 +984,13 @@ effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
     (st == 24 || st == 25) ? st : (
       let o = mem + 1024 in
       let _w1 = sys_write(1, "GSD_CAS_SYNC=OK have=", 21) in
-      let p1 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(scfg, 56)) in
+      let p1 = w28_casb_append_dec(mem, o, 0, buf_u64(scfg, 56)) in
       let _w2 = sys_write(1, o, p1) in
       let _w3 = sys_write(1, " pulled=", 8) in
-      let p2 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(scfg, 64)) in
+      let p2 = w28_casb_append_dec(mem, o, 0, buf_u64(scfg, 64)) in
       let _w4 = sys_write(1, o, p2) in
       let _w5 = sys_write(1, " miss=", 6) in
-      let p3 = w28_casb_append_dec(mem, o, 0, w28_casb_rd64(scfg, 72)) in
+      let p3 = w28_casb_append_dec(mem, o, 0, buf_u64(scfg, 72)) in
       let _w6 = sys_write(1, o, p3) in
       let _w7 = sys_write(1, "\n", 1) in
       (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
@@ -1006,16 +1006,16 @@ effect(mmap) fn is_rk_arg(a:int) -> int =
    w28_casb_ub(a, 12) == 121 && w28_casb_ub(a, 13) == 115 && w28_casb_ub(a, 14) == 0) ? 1 : 0;
 
 /// Fold step that compares two 32-hex keys byte-by-byte.
-effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int = acc == 0 ? 0 : (w28_casb_ub(w28_casb_rd64(ctx, 0), i) == w28_casb_ub(w28_casb_rd64(ctx, 8), i) ? 1 : 0);
+effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int = acc == 0 ? 0 : (w28_casb_ub(buf_u64(ctx, 0), i) == w28_casb_ub(buf_u64(ctx, 8), i) ? 1 : 0);
 
 /// Fold step that checks whether a key is already present in the refresh buffer.
 effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
   found != 0 ? 1 : (
-    let cnt = w28_casb_rd64(ctx, 16) in
+    let cnt = buf_u64(ctx, 16) in
     i >= cnt ? 0 : (
-      let outb = w28_casb_rd64(ctx, 0) in
-      let kp = w28_casb_rd64(ctx, 8) in
-      let ec = w28_casb_rd64(ctx, 24) in
+      let outb = buf_u64(ctx, 0) in
+      let kp = buf_u64(ctx, 8) in
+      let ec = buf_u64(ctx, 24) in
       let _u = w28_casb_wr64(ec, 0, outb + (i * 33)) + w28_casb_wr64(ec, 8, kp) in
       iterate(rk_eq32_step, 32, 1 + (_u & 0), ec)
     )
@@ -1023,8 +1023,8 @@ effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
 
 /// Appends a unique 32-hex key kp into the refresh-keys output buffer.
 effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
-  let outb = w28_casb_rd64(rcfg, 24) in
-  let cnt = w28_casb_rd64(rcfg, 32) in
+  let outb = buf_u64(rcfg, 24) in
+  let cnt = buf_u64(rcfg, 32) in
   cnt >= 256 ? 0 : (
     let ec = mem + 1101248 in
     let hc = mem + 1101280 in
@@ -1036,7 +1036,7 @@ effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
       let _cu = w28_casb_wr64(cctx, 0, dst) + w28_casb_wr64(cctx, 8, kp) in
       let _cp = iterate(sync_copy_step, 32, 0 + (_cu & 0), cctx) in
       let _nl = w28_casb_sb(dst, 32, 10) in
-      let _ic = w28_casb_wr64(rcfg, 32, cnt + 1) in
+      let _ic = buf_set_u64(rcfg, 32, cnt + 1) in
       (_cp + _nl + _ic) & 0
     )
   );
@@ -1044,25 +1044,25 @@ effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
 /// Fold step that parses one key line from text during refresh-keys.
 effect(mmap) fn rk_line_step(st:int, i:int, rcfg:int) -> int =
   st != 0 ? st : (
-    let pos = w28_casb_rd64(rcfg, 8) in
-    let len = w28_casb_rd64(rcfg, 16) in
+    let pos = buf_u64(rcfg, 8) in
+    let len = buf_u64(rcfg, 16) in
     pos >= len ? 1 : (
-      let mem = w28_casb_rd64(rcfg, 0) in
-      let buf = w28_casb_rd64(rcfg, 48) in
+      let mem = buf_u64(rcfg, 0) in
+      let buf = buf_u64(rcfg, 48) in
       let fctx = mem + 1101056 in
       let _fu = w28_casb_wr64(fctx, 0, buf) + w28_casb_wr64(fctx, 8, pos) + w28_casb_wr64(fctx, 16, len) in
       let nl = iterate(sync_find_nl_step, 128, 0 - 1 + (_fu & 0), fctx) in
       let l_end = nl < 0 ? (pos + 128 < len ? pos + 128 : len) : nl in
       let l_len = l_end - pos in
-      let _np = w28_casb_wr64(rcfg, 8, l_end + 1) in
+      let _np = buf_set_u64(rcfg, 8, l_end + 1) in
       l_len == 0 ? (0 + (_np & 0)) : (
-        l_len != 32 ? (let _ir = w28_casb_wr64(rcfg, 40, w28_casb_rd64(rcfg, 40) + 1) in _ir & 0) : (
+        l_len != 32 ? (let _ir = w28_casb_wr64(rcfg, 40, buf_u64(rcfg, 40) + 1) in _ir & 0) : (
           let kbuf = mem + 1100512 in
           let cctx = mem + 1101000 in
           let _ku = w28_casb_wr64(cctx, 0, kbuf) + w28_casb_wr64(cctx, 8, buf + pos) in
           let _kc = iterate(sync_copy_step, 32, 0 + (_ku & 0), cctx) + w28_casb_sb(kbuf, 32, 0) in
           w28_casb_is_hex32(kbuf + ((_kc + _np) & 0)) != 1 ?
-            (let _ir = w28_casb_wr64(rcfg, 40, w28_casb_rd64(rcfg, 40) + 1) in _ir & 0) :
+            (let _ir = w28_casb_wr64(rcfg, 40, buf_u64(rcfg, 40) + 1) in _ir & 0) :
             rk_add_key(mem, rcfg, kbuf)
         )
       )
@@ -1071,17 +1071,17 @@ effect(mmap) fn rk_line_step(st:int, i:int, rcfg:int) -> int =
 
 /// Fold step that processes one getdents64 entry while scanning CAS keys.
 effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
-  let dlen = w28_casb_rd64(rcfg, 64) in
+  let dlen = buf_u64(rcfg, 64) in
   off >= dlen ? off : (
-    let dbuf = w28_casb_rd64(rcfg, 56) in
+    let dbuf = buf_u64(rcfg, 56) in
     let reclen = w28_casb_ub(dbuf + off, 16) | (w28_casb_ub(dbuf + off, 17) << 8) in
     reclen <= 0 ? dlen : (
       let np = dbuf + off + 19 in
       let is_dot = (w28_casb_ub(np, 0) == 46 && (w28_casb_ub(np, 1) == 0 || (w28_casb_ub(np, 1) == 46 && w28_casb_ub(np, 2) == 0))) ? 1 : 0 in
       let _u = is_dot == 1 ? 0 : (
         gc_is_cas_elf_name(np) == 1 ?
-          rk_add_key(w28_casb_rd64(rcfg, 0), rcfg, np) :
-          (w28_casb_wr64(rcfg, 40, w28_casb_rd64(rcfg, 40) + 1) & 0)
+          rk_add_key(buf_u64(rcfg, 0), rcfg, np) :
+          (w28_casb_wr64(rcfg, 40, buf_u64(rcfg, 40) + 1) & 0)
       ) in
       off + reclen + ((_u + i) & 0)
     )
@@ -1090,11 +1090,11 @@ effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
 /// Fold step that reads directory batches from cdir during refresh-keys.
 effect(mmap, fs_dir, getdents64) fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
   done != 0 ? 1 : (
-    let dfd = w28_casb_rd64(rcfg, 72) in
-    let dbuf = w28_casb_rd64(rcfg, 56) in
+    let dfd = buf_u64(rcfg, 72) in
+    let dbuf = buf_u64(rcfg, 56) in
     let n = sys_getdents64(dfd, dbuf, 65536) in
     n <= 0 ? 1 : (
-      let _u = w28_casb_wr64(rcfg, 64, n) in
+      let _u = buf_set_u64(rcfg, 64, n) in
       let _s = iterate(rk_scan_buf_step, 4096, 0 + (_u & 0), rcfg) in
       0 + ((_s + i) & 0)
     )
@@ -1147,13 +1147,13 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, w
   let _lp1 = in_len > 0 ? rk_scan_text(rcfg + (_u0 & 0), inb, in_len) : (_u0 & 0) in
   let dfd = sys_openat(0 - 100, cdir, 131072, 0) in
   let _lp2 = dfd < 0 ? 0 : (
-    let _ud = w28_casb_wr64(rcfg, 72, dfd) in
+    let _ud = buf_set_u64(rcfg, 72, dfd) in
     let _l = iterate(rk_loop_step, 64, 0 + ((_lp1 + _ud) & 0), rcfg) in
     let _cl = sys_close(dfd) in
     (_l + _cl) & 0
   ) in
-  let cnt = w28_casb_rd64(rcfg, 32) in
-  let rej = w28_casb_rd64(rcfg, 40) in
+  let cnt = buf_u64(rcfg, 32) in
+  let rej = buf_u64(rcfg, 40) in
   let wrc = rk_write_atomic(mem, keys_file, outb, cnt + (_lp2 & 0)) in
   wrc != 0 ? wrc : (
     let o = mem + 1024 in
@@ -1209,16 +1209,16 @@ effect(mmap, read, write, close) fn dk_exchange(mem:int, fd:int, dcfg:int) -> in
   let req = mem + 1101360 in
   let ctx = mem + 5568 in
   let _r0 = w28_casb_wr64(req, 0, 0) + w28_casb_wr64(req, 8, 0) + w28_casb_wr64(req, 16, 0) + w28_casb_wr64(req, 24, 0) in
-  let _rm = w28_casb_wr64(req, 0, 14157669296460615) in
+  let _rm = buf_set_u64(req, 0, 14157669296460615) in
   let _wq = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, req) + w28_casb_wr64(ctx, 16, 32) + w28_casb_sb(ctx, 24, 0) in
   let w = iterate(write_exact_step, 8, 0 + ((_r0 + _rm + _wq) & 0), ctx) in
   let hdr = mem + 1101504 in
   let _rh = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, hdr) + w28_casb_wr64(ctx, 16, 48) + w28_casb_sb(ctx, 24, 0) in
   let rh = w == 32 ? iterate(w28_casb_read_exact_step, 8, 0 + (_rh & 0), ctx) : 0 in
   let ok_hdr = (rh == 48 && eq_l2_magic(hdr) == 1) ? 1 : 0 in
-  let rsz = ok_hdr == 1 ? w28_casb_rd64(hdr, 8) : 0 in
-  let off = w28_casb_rd64(dcfg, 32) in
-  let tamper = w28_casb_rd64(dcfg, 40) in
+  let rsz = ok_hdr == 1 ? buf_u64(hdr, 8) : 0 in
+  let off = buf_u64(dcfg, 32) in
+  let tamper = buf_u64(dcfg, 40) in
   let ok_sz = (ok_hdr == 1 && rsz >= 0 && rsz <= 8448 && off + rsz <= 16384) ? 1 : 0 in
   let pbuf = mem + 16384 in
   let req_rd = (tamper == 2 && rsz > 0) ? (rsz - 1) : rsz in
@@ -1226,25 +1226,25 @@ effect(mmap, read, write, close) fn dk_exchange(mem:int, fd:int, dcfg:int) -> in
   let rp = (ok_sz == 1 && req_rd > 0) ? iterate(w28_casb_read_exact_step, 32, 0 + (_rp & 0), ctx) : 0 in
   let _cl = sys_close(fd) in
   (ok_sz != 1 || rp != rsz) ? (
-    let _ba = w28_casb_wr64(dcfg, 48, w28_casb_rd64(dcfg, 48) + 1) in
+    let _ba = buf_set_u64(dcfg, 48, buf_u64(dcfg, 48) + 1) in
     0 + ((_cl + _ba) & 0)
   ) : (
     let tok = dk_verify_tag(mem, mem + 6016, pbuf, rsz, hdr, tamper) in
     tok != 1 ? (
-      let _ba = w28_casb_wr64(dcfg, 48, w28_casb_rd64(dcfg, 48) + 1) in
+      let _ba = buf_set_u64(dcfg, 48, buf_u64(dcfg, 48) + 1) in
       0 + ((_cl + _ba) & 0)
     ) : (
       let _cp = rsz > 0 ? w28_casb_copy_b(ctx, mem + 1064960 + off, pbuf, rsz) : 0 in
-      let _no = w28_casb_wr64(dcfg, 32, off + rsz) in
+      let _no = buf_set_u64(dcfg, 32, off + rsz) in
       1 + ((_cl + _cp + _no) & 0)
     )
   );
 
 /// Fold step that connects to one peer and merges discovered CAS keys.
 effect(mmap, net_tcp, socket, connect, read, write, close) fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
-  let mem = w28_casb_rd64(dcfg, 0) in
-  let peers = w28_casb_rd64(dcfg, 8) in
-  let port = w28_casb_rd64(dcfg, 16) in
+  let mem = buf_u64(dcfg, 0) in
+  let peers = buf_u64(dcfg, 8) in
+  let port = buf_u64(dcfg, 16) in
   let ip_b = mem + 1101312 in
   let pport = split_peer_at(mem, peers, i, ip_b, port) in
   pport <= 0 ? acc : (
@@ -1280,11 +1280,11 @@ effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, r
               w28_casb_wr64(dcfg, 24, rcfg) + w28_casb_wr64(dcfg, 32, in_len) +
               w28_casb_wr64(dcfg, 40, tamper) + w28_casb_wr64(dcfg, 48, 0) in
     let pok = iterate(dk_peer_step, 8, 0 + ((_u0 + _du) & 0), dcfg) in
-    let bad_auth = w28_casb_rd64(dcfg, 48) in
-    let tot_len = w28_casb_rd64(dcfg, 32) in
+    let bad_auth = buf_u64(dcfg, 48) in
+    let tot_len = buf_u64(dcfg, 32) in
     let _lp1 = rk_scan_text(rcfg + (pok & 0), inb, tot_len) in
-    let cnt = w28_casb_rd64(rcfg, 32) + (_lp1 & 0) in
-    let rej = w28_casb_rd64(rcfg, 40) in
+    let cnt = buf_u64(rcfg, 32) + (_lp1 & 0) in
+    let rej = buf_u64(rcfg, 40) in
     bad_auth > 0 ? 25 : (
       let wrc = rk_write_atomic(mem, keys_file, outb, cnt) in
       wrc != 0 ? (wrc + 10) : (
@@ -1331,6 +1331,6 @@ effect(proc, mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, ope
   ) :
   argc >= 5 && is_serve_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_serve(mem, w28_casb_parse_u64(cli_argv_ptr(2)), cli_argv_ptr(3), cli_argv_ptr(4))) :
   argc >= 7 && is_fetch_arg(cli_argv_ptr(1)) == 1 ? (
-    let _tm = w28_casb_wr64(mem, 6056, argc >= 8 ? parse_tamper(cli_argv_ptr(7)) : 0) in
+    let _tm = buf_set_u64(mem, 6056, argc >= 8 ? parse_tamper(cli_argv_ptr(7)) : 0) in
     sys_exit(run_fetch(mem + (_tm & 0), cli_argv_ptr(2), w28_casb_parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6)))
   ) : sys_exit(run_unix_probe(mem));
