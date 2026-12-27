@@ -3716,6 +3716,191 @@ effect(openat, read, getdents64, close, write, mmap) fn dcp_run(st:int, argc:int
     _w4 + _fl4 + _w5 + _fl5 + _w6 + _fl6 + _w7 + _fl7 + _w8 + _fl8 + _w9 + _fl9 +
     _w10 + _fl10 + _w11) & 0);
 
+
+// =====================================================================
+// --gc-build-audit (pure-GS zero-libc read-only audit)
+// Read-only audit of gc-build-gc.py (server-storage-gc-build.service)
+// =====================================================================
+
+/// Exact NUL-terminated match for --gc-build-audit flag.
+fn gba_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 &&
+   ub(p, 2) == 103 && ub(p, 3) == 99 && ub(p, 4) == 45 &&
+   ub(p, 5) == 98 && ub(p, 6) == 117 && ub(p, 7) == 105 && ub(p, 8) == 108 && ub(p, 9) == 100 && ub(p, 10) == 45 &&
+   ub(p, 11) == 97 && ub(p, 12) == 117 && ub(p, 13) == 100 && ub(p, 14) == 105 && ub(p, 15) == 116 &&
+   ub(p, 16) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --max-age-seconds flag.
+fn gba_is_max_age_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 &&
+   ub(p, 2) == 109 && ub(p, 3) == 97 && ub(p, 4) == 120 && ub(p, 5) == 45 &&
+   ub(p, 6) == 97 && ub(p, 7) == 103 && ub(p, 8) == 101 && ub(p, 9) == 45 &&
+   ub(p, 10) == 115 && ub(p, 11) == 101 && ub(p, 12) == 99 && ub(p, 13) == 111 &&
+   ub(p, 14) == 110 && ub(p, 15) == 100 && ub(p, 16) == 115 && ub(p, 17) == 0) ? 1 : 0;
+
+/// True iff name is "." or "..".
+fn gba_is_dot(p:int, nl:int) -> int =
+  (nl == 1 && ub(p, 0) == 46) ? 1 :
+  (nl == 2 && ub(p, 0) == 46 && ub(p, 1) == 46) ? 1 : 0;
+
+/// True iff name starts with "cargo-target-".
+fn gba_is_cargo_target(p:int, nl:int) -> int =
+  (nl >= 13 &&
+   ub(p, 0) == 99 && ub(p, 1) == 97 && ub(p, 2) == 114 && ub(p, 3) == 103 && ub(p, 4) == 111 && ub(p, 5) == 45 &&
+   ub(p, 6) == 116 && ub(p, 7) == 97 && ub(p, 8) == 114 && ub(p, 9) == 103 && ub(p, 10) == 101 && ub(p, 11) == 116 && ub(p, 12) == 45) ? 1 : 0;
+
+/// Write default build dir "/srv/gc-build\0" (13 bytes).
+effect(mmap) fn gba_put_default_dir(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 103) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 45) in
+  let _2 = buf_set_byte(dst, 8, 98) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 105) + buf_set_byte(dst, 11, 108) in
+  let _3 = buf_set_byte(dst, 12, 100) + buf_set_byte(dst, 13, 0) in
+  13 + ((_0 + _1 + _2 + _3) & 0);
+
+// Dedicated region at base = st + 3670016 (clear of cva/pna/sogc at 3145728 and gga at 3407872):
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: max_age_s, 40: dlen,
+//   48: total, 56: fd, 64: dry_run, 72: nread, 80: aged, 88: cargo_targets, 96: now_sec
+//   dir   = base + 1024  (1024 B)
+//   child = base + 2048  (2048 B)
+//   lbuf  = base + 4096  (256 B)
+//   sc    = base + 4352  (256 B)
+//   ts    = base + 4608  (64 B)
+//   dbuf  = base + 8192  (32768 B)
+effect(mmap) fn gba_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 64, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  gba_is_max_age_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let v = sogc_parse_uint_strict(cli_argv_ptr(idx + 1)) in
+    v <= 0 ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _w = buf_set_u64(base, 32, v) + buf_set_u64(base, 8, 1) in
+    acc + (_w & 0)
+  ) :
+  sogc_is_dir(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 4352) in
+    let _w = buf_set_u64(base, 40, dlen) + buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(mmap, lstat) fn gba_check_entry(base:int, np:int, nl:int) -> int =
+  (nl <= 0 || gba_is_dot(np, nl) == 1) ? 0 :
+  let _t = buf_set_u64(base, 48, buf_u64(base, 48) + 1) in
+  let _ct = gba_is_cargo_target(np, nl) == 1 ? buf_set_u64(base, 88, buf_u64(base, 88) + 1) : 0 in
+  let dlen = buf_u64(base, 40) in
+  let cbuf = base + 2048 in
+  let _c0 = sogc_copy_cstr(cbuf, base + 1024, dlen, base + 4352) in
+  let _sl = buf_set_byte(cbuf, dlen, 47) in
+  let _c1 = sogc_copy_cstr(cbuf + dlen + 1, np, nl, base + 4352) in
+  let lbuf = base + 4096 in
+  let lr = sys_lstat(cbuf, lbuf) in
+  let _s = (_t + _ct + _c0 + _sl + _c1) & 0 in
+  lr < 0 ? (0 + _s) :
+  let mtime = buf_u64(lbuf, 88) in
+  let now_s = buf_u64(base, 96) in
+  let max_age = buf_u64(base, 32) in
+  (now_s >= mtime && (now_s - mtime) >= max_age) ? (
+    let _a = buf_set_u64(base, 80, buf_u64(base, 80) + 1) in
+    1 + (_s + (_a & 0))
+  ) : (0 + _s);
+
+effect(mmap, lstat) fn gba_dirent_step(off:int, i:int, base:int) -> int =
+  let nread = buf_u64(base, 72) in
+  off >= nread ? nread :
+  let dbuf = base + 8192 in
+  let reclen = ub(dbuf, off + 16) + (ub(dbuf, off + 17) * 256) in
+  reclen <= 0 ? nread :
+  let np = dbuf + off + 19 in
+  let nl = bslice_cstr_len(np, 256) in
+  let _e = gba_check_entry(base, np, nl) in
+  off + reclen + (_e & 0);
+
+effect(getdents64, mmap, lstat) fn gba_read_dir_step(done:int, i:int, base:int) -> int =
+  done != 0 ? done :
+  let fd = buf_u64(base, 56) in
+  let dbuf = base + 8192 in
+  let nread = sys_getdents64(fd, dbuf, 32768) in
+  nread <= 0 ? 1 :
+  let _w = buf_set_u64(base, 72, nread) in
+  let _l = iterate(gba_dirent_step, 1024, 0, base) in
+  0 + ((_w + _l) & 0);
+
+effect(write, mmap) fn gba_selftest(base:int) -> int =
+  let b1 = base + 4352 in
+  let _0 = buf_set_byte(b1, 0, 99) + buf_set_byte(b1, 1, 97) + buf_set_byte(b1, 2, 114) + buf_set_byte(b1, 3, 103) in
+  let _1 = buf_set_byte(b1, 4, 111) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 116) + buf_set_byte(b1, 7, 97) in
+  let _2 = buf_set_byte(b1, 8, 114) + buf_set_byte(b1, 9, 103) + buf_set_byte(b1, 10, 101) + buf_set_byte(b1, 11, 116) in
+  let _3 = buf_set_byte(b1, 12, 45) + buf_set_byte(b1, 13, 120) + buf_set_byte(b1, 14, 0) in
+  let t1 = gba_is_cargo_target(b1, 14) in
+  let t2 = gba_is_cargo_target(b1, 12) == 0 ? 1 : 0 in
+  let _d = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 46) + buf_set_byte(b1, 2, 0) in
+  let t3 = gba_is_dot(b1, 2) in
+  let _m = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 97) +
+           buf_set_byte(b1, 4, 120) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 97) + buf_set_byte(b1, 7, 103) +
+           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 115) + buf_set_byte(b1, 11, 101) +
+           buf_set_byte(b1, 12, 99) + buf_set_byte(b1, 13, 111) + buf_set_byte(b1, 14, 110) + buf_set_byte(b1, 15, 100) +
+           buf_set_byte(b1, 16, 115) + buf_set_byte(b1, 17, 0) in
+  let t4 = gba_is_max_age_arg(b1) in
+  let _s = (_0 + _1 + _2 + _3 + _d + _m) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "GC_BUILD_AUDIT_SELFTEST=PASS 4/4\n", 33) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "GC_BUILD_AUDIT_SELFTEST=FAIL\n", 29) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, close, getdents64, lstat, clock_gettime, write, mmap) fn gba_run(st:int, argc:int) -> int =
+  let base = st + 3670016 in
+  let dlen0 = gba_put_default_dir(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 7200) + buf_set_u64(base, 40, dlen0) + buf_set_u64(base, 48, 0) + buf_set_u64(base, 64, 0) in
+  let _i2 = buf_set_u64(base, 80, 0) + buf_set_u64(base, 88, 0) + buf_set_u64(base, 96, 0) in
+  let _pa = argc > 2 ? iterate(gba_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_i0 + _i1 + _i2 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (gba_selftest(base) + _is) :
+  let _cg = sys_clock_gettime(0, base + 4608) in
+  let now_s = buf_u64(base + 4608, 0) in
+  let _ns = buf_set_u64(base, 96, now_s) in
+  let fd = sys_openat(0 - 100, base + 1024, 589824, 0) in
+  fd < 0 ? (64 + _is + ((_cg + _ns) & 0)) :
+  let _wf = buf_set_u64(base, 56, fd) in
+  let _rd = iterate(gba_read_dir_step, 512, 0, base) in
+  let cl = sys_close(fd) in
+  let _rs = _is + ((_cg + _ns + _wf + _rd + cl) & 0) in
+  let total = buf_u64(base, 48) in
+  let aged = buf_u64(base, 80) in
+  let ct = buf_u64(base, 88) in
+  let mage = buf_u64(base, 32) in
+  let w0 = sys_write(1, "GC_BUILD_AUDIT dir=", 19) in
+  let dlen = buf_u64(base, 40) in
+  let w1 = sys_write(1, base + 1024, dlen) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 32, 116, 111, 116) in
+  let o1 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o0, 97), 108), 61), total) in
+  let o2 = w24_rob_ob_put4(o1, 32, 97, 103, 101) in
+  let o3 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o2, 100), 61), aged) in
+  let o4 = w24_rob_ob_put4(o3, 32, 99, 97, 114) in
+  let o5 = w24_rob_ob_put4(o4, 103, 111, 95, 116) in
+  let o6 = w24_rob_ob_put4(o5, 97, 114, 103, 101) in
+  let o7 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o6, 116), 115), 61), ct) in
+  let o8 = w24_rob_ob_put4(o7, 32, 109, 97, 120) in
+  let o9 = w24_rob_ob_put4(o8, 95, 97, 103, 101) in
+  let o10 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o9, 115), 61), mage), 10) in
+  let fl = w24_rob_ob_flush(o10) in
+  0 + (_rs + ((w0 + w1 + fl) & 0));
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -3744,6 +3929,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   gga_is_mode_arg(a1) == 1 ? (
     let rc = gga_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  gba_is_mode_arg(a1) == 1 ? (
+    let rc = gba_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
