@@ -16,34 +16,13 @@ fn w21_4ae60d_wr_u64(b:int, off:int, v:int) -> int =
 
 
 
-/// Tests whether needle matches haystack at byte offset i in state st.
-fn w21_4ae60d_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = w21_4ae60d_rd_u64(st, 0) in
-  let hlen = w21_4ae60d_rd_u64(st, 8) in
-  let ndl = w21_4ae60d_rd_u64(st, 16) in
-  let nlen = w21_4ae60d_rd_u64(st, 24) in
-  let off = w21_4ae60d_rd_u64(st, 32) in
-  let pos = w21_4ae60d_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = w21_4ae60d_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = w21_4ae60d_wr_u64(st, 32, 0) + w21_4ae60d_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// Returns offset of first occurrence of needle in haystack, or -1 if absent.
 fn w22_gs_test_cap_io_e2e_4ae60d_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_4ae60d_wr_u64(st, 0, hay) + w21_4ae60d_wr_u64(st, 8, hlen) + w21_4ae60d_wr_u64(st, 16, ndl) + w21_4ae60d_wr_u64(st, 24, nlen) + w21_4ae60d_wr_u64(st, 32, 0) + w21_4ae60d_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(w21_4ae60d_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mmap)
 /// Writes NUL-terminated string s to file descriptor fd.

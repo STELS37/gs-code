@@ -41,34 +41,13 @@ fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = ssst_wr_u64(tmp, 0, a) + ssst_wr_u64(tmp, 8, b) in
   iterate(ssst_eq_step, n + u * 0, 1, tmp);
 
-/// Ssst find sub step (acc, i, st) -> int.
-fn ssst_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = ssst_rd_u64(st, 0) in
-  let hlen = ssst_rd_u64(st, 8) in
-  let ndl = ssst_rd_u64(st, 16) in
-  let nlen = ssst_rd_u64(st, 24) in
-  let off = ssst_rd_u64(st, 32) in
-  let pos = ssst_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = ssst_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = ssst_wr_u64(st, 32, 0) + ssst_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// W22 gs test gs symbol store 0ca9ec find sub (hay, hlen, ndl, nlen, st) -> int.
 fn w22_gs_test_gs_symbol_store_0ca9ec_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = ssst_wr_u64(st, 0, hay) + ssst_wr_u64(st, 8, hlen) + ssst_wr_u64(st, 16, ndl) + ssst_wr_u64(st, 24, nlen) + ssst_wr_u64(st, 32, 0) + ssst_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(ssst_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Ssst fmt digits step (acc, i, st) -> int.
 fn ssst_fmt_digits_step(acc:int, i:int, st:int) -> int =

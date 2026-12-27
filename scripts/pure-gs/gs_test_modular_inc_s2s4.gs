@@ -36,34 +36,13 @@ fn mis_rd_u64(b:int, off:int) -> int =
 fn mis_wr_u64(b:int, off:int, v:int) -> int =
   bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
-/// Mis find sub step (acc, i, st) -> int.
-fn mis_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = mis_rd_u64(st, 0) in
-  let hlen = mis_rd_u64(st, 8) in
-  let ndl = mis_rd_u64(st, 16) in
-  let nlen = mis_rd_u64(st, 24) in
-  let off = mis_rd_u64(st, 32) in
-  let pos = mis_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = mis_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = mis_wr_u64(st, 32, 0) + mis_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// W23 gs test modular inc s2s4 2e5f98 find sub (hay, hlen, ndl, nlen, st) -> int.
 fn w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = mis_wr_u64(st, 0, hay) + mis_wr_u64(st, 8, hlen) + mis_wr_u64(st, 16, ndl) + mis_wr_u64(st, 24, nlen) + mis_wr_u64(st, 32, 0) + mis_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(mis_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in

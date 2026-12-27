@@ -61,34 +61,13 @@ fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = w21_a49a0a_wr_u64(tmp, 0, a) + w21_a49a0a_wr_u64(tmp, 8, b) in
   iterate(w21_a49a0a_eq_step, n + u * 0, 1, tmp);
 
-/// W21 a49a0a find sub step (acc, i, st) -> int.
-fn w21_a49a0a_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = w21_a49a0a_rd_u64(st, 0) in
-  let hlen = w21_a49a0a_rd_u64(st, 8) in
-  let ndl = w21_a49a0a_rd_u64(st, 16) in
-  let nlen = w21_a49a0a_rd_u64(st, 24) in
-  let off = w21_a49a0a_rd_u64(st, 32) in
-  let pos = w21_a49a0a_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = w21_a49a0a_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = w21_a49a0a_wr_u64(st, 32, 0) + w21_a49a0a_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// W23 gs test cap bpf standalone a49a0a find sub (hay, hlen, ndl, nlen, st) -> int.
 fn w23_gs_test_cap_bpf_standalone_a49a0a_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_a49a0a_wr_u64(st, 0, hay) + w21_a49a0a_wr_u64(st, 8, hlen) + w21_a49a0a_wr_u64(st, 16, ndl) + w21_a49a0a_wr_u64(st, 24, nlen) + w21_a49a0a_wr_u64(st, 32, 0) + w21_a49a0a_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(w21_a49a0a_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// W21 a49a0a fmt digits step (acc, i, st) -> int.
 fn w21_a49a0a_fmt_digits_step(acc:int, i:int, st:int) -> int =

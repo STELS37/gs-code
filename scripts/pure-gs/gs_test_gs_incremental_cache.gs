@@ -16,34 +16,13 @@ fn gsic_wr_u64(b:int, off:int, v:int) -> int =
 
 
 
-/// Tests whether needle matches haystack at offset i inside search state st.
-fn gsic_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = gsic_rd_u64(st, 0) in
-  let hlen = gsic_rd_u64(st, 8) in
-  let ndl = gsic_rd_u64(st, 16) in
-  let nlen = gsic_rd_u64(st, 24) in
-  let off = gsic_rd_u64(st, 32) in
-  let pos = gsic_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = gsic_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = gsic_wr_u64(st, 32, 0) + gsic_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// Returns byte offset of first occurrence of needle in haystack, or -1 if absent.
 fn w23_gs_test_gs_incremental_cache_893fcf_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = gsic_wr_u64(st, 0, hay) + gsic_wr_u64(st, 8, hlen) + gsic_wr_u64(st, 16, ndl) + gsic_wr_u64(st, 24, nlen) + gsic_wr_u64(st, 32, 0) + gsic_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(gsic_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mmap)
 /// Writes NUL-terminated string s to file descriptor fd.

@@ -785,3 +785,25 @@ fn bslice_path_join_raw(dst:int, a:int, b:int) -> int =
   let _2 = bslice_copy_n(dst + la + 1, 0, b, 0, lb) in
   let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice find sub step. Stateful substring search step over state buffer [hay, hlen, ndl, nlen, off, pos]. Returns match offset or negative while scanning.
+fn bslice_find_sub_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let hay = bslice_get_u64_le(st, 0) in
+  let hlen = bslice_get_u64_le(st, 8) in
+  let ndl = bslice_get_u64_le(st, 16) in
+  let nlen = bslice_get_u64_le(st, 24) in
+  let off = bslice_get_u64_le(st, 32) in
+  let pos = bslice_get_u64_le(st, 40) in
+  pos + nlen > hlen ? (0 - 1) :
+  let ch = buf_byte(hay, pos + off) in
+  let cn = buf_byte(ndl, off) in
+  ch == cn ? (
+    off + 1 == nlen ? pos :
+    let u = bslice_put_u64_le(st, 32, off + 1) in
+    acc + u * 0
+  ) : (
+    let u = bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, pos + 1) in
+    acc + u * 0
+  );

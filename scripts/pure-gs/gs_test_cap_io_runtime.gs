@@ -16,34 +16,13 @@ fn cior_wr_u64(b:int, off:int, v:int) -> int =
 
 
 
-/// Cior find sub step (acc, i, st) -> int.
-fn cior_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = cior_rd_u64(st, 0) in
-  let hlen = cior_rd_u64(st, 8) in
-  let ndl = cior_rd_u64(st, 16) in
-  let nlen = cior_rd_u64(st, 24) in
-  let off = cior_rd_u64(st, 32) in
-  let pos = cior_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = cior_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = cior_wr_u64(st, 32, 0) + cior_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// W22 gs test cap io runtime 061ca0 find sub (hay, hlen, ndl, nlen, st) -> int.
 fn w22_gs_test_cap_io_runtime_061ca0_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = cior_wr_u64(st, 0, hay) + cior_wr_u64(st, 8, hlen) + cior_wr_u64(st, 16, ndl) + cior_wr_u64(st, 24, nlen) + cior_wr_u64(st, 32, 0) + cior_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(cior_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mmap)
 /// Cior emit cstr (fd, s) -> int.

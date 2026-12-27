@@ -23,34 +23,13 @@ effect(mmap)
 fn w21_d61411_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   bslice_eq_n(a, 0, b, 0, n, tmp);
 
-/// Tests whether needle matches haystack at offset i in search state st.
-fn w21_d61411_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = w21_d61411_rd_u64(st, 0) in
-  let hlen = w21_d61411_rd_u64(st, 8) in
-  let ndl = w21_d61411_rd_u64(st, 16) in
-  let nlen = w21_d61411_rd_u64(st, 24) in
-  let off = w21_d61411_rd_u64(st, 32) in
-  let pos = w21_d61411_rd_u64(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = w21_d61411_wr_u64(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = w21_d61411_wr_u64(st, 32, 0) + w21_d61411_wr_u64(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// Returns byte offset of first occurrence of needle in haystack, or -1 if absent.
 fn w23_gs_test_symstore_repl_d61411_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_d61411_wr_u64(st, 0, hay) + w21_d61411_wr_u64(st, 8, hlen) + w21_d61411_wr_u64(st, 16, ndl) + w21_d61411_wr_u64(st, 24, nlen) + w21_d61411_wr_u64(st, 32, 0) + w21_d61411_wr_u64(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(w21_d61411_find_sub_step, max_it + u * 0, 0 - 1, st);
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Counts one matching needle occurrence inside haystack search state st.
 fn w21_d61411_count_sub_step(acc:int, i:int, st:int) -> int =
