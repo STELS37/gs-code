@@ -1,7 +1,12 @@
+/// 32-bit rotate right (x, n) -> int.
 fn w24_chc_ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
 
+/// Zero step (b, i) -> int.
+/// Sb (b, o, v) -> int.
+/// Gb (b, o) -> int.
+/// Gb (b, o) -> int.
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -12,18 +17,21 @@ fn zero_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 0) in
   sb(b, dst + i, 0) != 999999999 ? b : b;
 
+/// Xor equality step (acc, i, b) -> int.
 effect(mmap)
 fn xor_eq_step(acc:int, i:int, b:int) -> int =
   let a = buf_u64(b, 0) in
   let c = buf_u64(b, 8) in
   acc | (gb(b, a + i) ^ gb(b, c + i));
 
+/// Ct equality (b, a, c, n) -> int.
 effect(mmap)
 fn ct_eq(b:int, a:int, c:int, n:int) -> int =
   let _p = bslice_put_u64_le_ret(b, 0, a) + bslice_put_u64_le_ret(b, 8, c) in
   let diff = _p != 999999999 ? iterate(xor_eq_step, n, 0, b) : 1 in
   diff == 0 ? 1 : 0;
 
+/// FNV hash step (b, i) -> int.
 effect(mmap)
 fn w24_chc_fnv_step(b:int, i:int) -> int =
   let off = buf_u64(b, 0) in
@@ -31,18 +39,21 @@ fn w24_chc_fnv_step(b:int, i:int) -> int =
   let h2 = (h ^ gb(b, off + i)) * 1099511628211 in
   bslice_put_u64_le_ret(b, 16, h2) != 999999999 ? b : b;
 
+/// Fnv64 buffer (b, off, len) -> int.
 effect(mmap)
 fn fnv64_buf(b:int, off:int, len:int) -> int =
   let _p = bslice_put_u64_le_ret(b, 0, off) + bslice_put_u64_le_ret(b, 16, -3750763034362895579) in
   let b1 = _p != 999999999 ? iterate(w24_chc_fnv_step, len, b) : b in
   buf_u64(b1, 16);
 
+/// Gccm SHA load w (b, i) -> int.
 effect(mmap)
 fn gccm_sha_load_w(b:int, i:int) -> int =
   let off = buf_u64(b, 400) + i * 4 in
   let w = (gb(b, off) << 24) | (gb(b, off + 1) << 16) | (gb(b, off + 2) << 8) | gb(b, off + 3) in
   bslice_put_u64_le_ret(b, 512 + i * 8, w & 4294967295) != 999999999 ? b : b;
 
+/// SHA ext w (b, j) -> int.
 effect(mmap)
 fn sha_ext_w(b:int, j:int) -> int =
   let i = j + 16 in
@@ -53,6 +64,7 @@ fn sha_ext_w(b:int, j:int) -> int =
   let w = (buf_u64(b, 512 + (i - 16) * 8) + s0 + buf_u64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
   bslice_put_u64_le_ret(b, 512 + i * 8, w) != 999999999 ? b : b;
 
+/// SHA round (b, i) -> int.
 effect(mmap)
 fn sha_round(b:int, i:int) -> int =
   let a = buf_u64(b, 320) in let bb = buf_u64(b, 328) in let c = buf_u64(b, 336) in let d = buf_u64(b, 344) in
@@ -67,14 +79,17 @@ fn sha_round(b:int, i:int) -> int =
           bslice_put_u64_le_ret(b, 344, c) + bslice_put_u64_le_ret(b, 336, bb) + bslice_put_u64_le_ret(b, 328, a) + bslice_put_u64_le_ret(b, 320, (t1 + t2) & 4294967295) in
   z != 999999999 ? b : b;
 
+/// Gccm SHA add h (b, i) -> int.
 effect(mmap)
 fn gccm_sha_add_h(b:int, i:int) -> int =
   bslice_put_u64_le_ret(b, 256 + i * 8, (buf_u64(b, 256 + i * 8) + buf_u64(b, 320 + i * 8)) & 4294967295) != 999999999 ? b : b;
 
+/// SHA copy h to w (b, i) -> int.
 effect(mmap)
 fn sha_copy_h_to_w(b:int, i:int) -> int =
   bslice_put_u64_le_ret(b, 320 + i * 8, buf_u64(b, 256 + i * 8)) != 999999999 ? b : b;
 
+/// SHA block step (b, blk) -> int.
 effect(mmap)
 fn sha_block_step(b:int, blk:int) -> int =
   let off = 139264 + blk * 64 in
@@ -85,9 +100,11 @@ fn sha_block_step(b:int, blk:int) -> int =
   let b4 = iterate(sha_round, 64, b3) in
   iterate(gccm_sha_add_h, 8, b4);
 
+/// Hex char (v) -> int.
 effect(mmap)
 fn hex_char(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
+/// SHA emit step (b, i) -> int.
 effect(mmap)
 fn sha_emit_step(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + i * 8) in
@@ -104,6 +121,7 @@ fn sha_emit_step(b:int, i:int) -> int =
     sb(b, 1056 + i * 8 + 6, hex_char(b3 >> 4)) + sb(b, 1056 + i * 8 + 7, hex_char(b3 & 15)) in
   _r != 999999999 ? b : b;
 
+/// Copy argv step (b, i) -> int.
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
   let done = buf_u64(b, 16) in
@@ -115,6 +133,7 @@ fn copy_argv_step(b:int, i:int) -> int =
               (sb(b, dst + i, ch) != 999999999 ? b : b)
   );
 
+/// Copy argv z (b, idx, dst, maxn) -> int.
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let _p = bslice_put_u64_le_ret(b, 0, dst) + bslice_put_u64_le_ret(b, 8, idx) + bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 24, 0) in
@@ -122,6 +141,7 @@ fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let _z = sb(b1, dst + maxn, 0) in
   _z != 999999999 ? b1 : b1;
 
+/// Decode digit step (b, _i) -> int.
 effect(mmap)
 fn dec_digit_step(b:int, _i:int) -> int =
   let v = buf_u64(b, 32) in
@@ -132,11 +152,13 @@ fn dec_digit_step(b:int, _i:int) -> int =
     _w != 999999999 ? b : b
   );
 
+/// Gccm decode rev step (b, i) -> int.
 effect(mmap)
 fn gccm_dec_rev_step(b:int, i:int) -> int =
   let n = buf_u64(b, 40) in
   sb(b, 2304 + i, gb(b, 2272 + (n - 1 - i))) != 999999999 ? b : b;
 
+/// Write u64 decode (b, v) -> int.
 effect(mmap, write)
 fn write_u64_dec(b:int, v:int) -> int =
   v == 0 ? sys_write(1, "0", 1) : (
@@ -147,6 +169,7 @@ fn write_u64_dec(b:int, v:int) -> int =
     sys_write(1, b2 + 2304, n)
   );
 
+/// Now us (b) -> int.
 effect(mmap, clock_gettime)
 fn w24_chc_now_us(b:int) -> int =
   let _rc = sys_clock_gettime(1, b + 2240) in
@@ -154,6 +177,7 @@ fn w24_chc_now_us(b:int) -> int =
   let nsec = buf_u64(b, 2248) in
   sec * 1000000 + nsec / 1000;
 
+/// Read nofollow (b, path_off, dst_off, max_b) -> int.
 effect(mmap, openat, fstat, read, close)
 fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
@@ -169,6 +193,7 @@ fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
     )
   );
 
+/// Write nofollow (b, path_off, src_off, ...) -> int.
 effect(mmap, openat, write, close)
 fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, mode) in
@@ -178,6 +203,7 @@ fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
     (_c != 999999999 && n == len) ? 0 : -2
   );
 
+/// Stat nofollow (b, path_off) -> int.
 effect(mmap, openat, fstat, close)
 fn stat_nofollow(b:int, path_off:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
@@ -187,6 +213,7 @@ fn stat_nofollow(b:int, path_off:int) -> int =
     _c != 999999999 ? fs : fs
   );
 
+/// Print summary (b, hits, misses, ...) -> int.
 effect(mmap, write, clock_gettime)
 fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0:int) -> int =
   let t1 = w24_chc_now_us(b) in
@@ -206,6 +233,7 @@ fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0
   let _w12 = _w11 != 999999999 ? sys_write(1, "\n", 1) : 0 in
   _w12 != 999999999 ? 0 : 0;
 
+/// Read second path (b) -> int.
 effect(mmap)
 fn read_sec_path(b:int) -> int =
   let _z = bslice_put_u64_le_ret(b, 80, 0) + bslice_put_u64_le_ret(b, 88, 0) in
@@ -214,6 +242,7 @@ fn read_sec_path(b:int) -> int =
   let _n = sb(b1, 294912 + plen, 0) + bslice_put_u64_le_ret(b1, 184, plen) in
   _n != 999999999 ? b1 : b1;
 
+/// Parse reloc pair step (b, _i) -> int.
 effect(mmap)
 fn parse_reloc_pair_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
@@ -239,6 +268,7 @@ fn parse_reloc_pair_step(b:int, _i:int) -> int =
     )
   );
 
+/// Record reloc step (b, i) -> int.
 effect(mmap)
 fn record_reloc_step(b:int, i:int) -> int =
   let src = 299008 + 48 + buf_u64(b, 216) + i * 8 in
@@ -250,6 +280,7 @@ fn record_reloc_step(b:int, i:int) -> int =
   let _w = bslice_put_u64_le_ret(b, dst, cur + roff) + bslice_put_u64_le_ret(b, dst + 8, tsym) in
   _w != 999999999 ? b : b;
 
+/// Copy reloc rb step (b, i) -> int.
 effect(mmap)
 fn copy_reloc_rb_step(b:int, i:int) -> int =
   let src = 315392 + 48 + buf_u64(b, 216) + i * 8 in
@@ -261,6 +292,7 @@ fn copy_reloc_rb_step(b:int, i:int) -> int =
   let _w = bslice_put_u64_le_ret(b, dst, cur + roff) + bslice_put_u64_le_ret(b, dst + 8, tsym) in
   _w != 999999999 ? b : b;
 
+/// Patch reloc step (b, i) -> int.
 effect(mmap)
 fn patch_reloc_step(b:int, i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
@@ -276,6 +308,7 @@ fn patch_reloc_step(b:int, i:int) -> int =
     )
   );
 
+/// Print link summary (b, hits, misses, ...) -> int.
 effect(mmap, write, clock_gettime)
 fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int, sha_off:int, t0:int) -> int =
   buf_u64(b, 3400192) != 0 ? 0 :
@@ -300,6 +333,7 @@ fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int
   let _w14 = (_w13 + _wg) != 999999999 ? sys_write(1, "\n", 1) : 0 in
   _w14 != 999999999 ? 0 : 0;
 
+/// Gc cmp64 step (b, k) -> int.
 effect(mmap)
 fn gc_cmp64_step(b:int, k:int) -> int =
   let nm = buf_u64(b, 520056) in
@@ -309,6 +343,7 @@ fn gc_cmp64_step(b:int, k:int) -> int =
     ) : b
   );
 
+/// Gc dirent step (b, _i) -> int.
 effect(mmap, unlinkat)
 fn gc_dirent_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 520032) in
@@ -337,6 +372,7 @@ fn gc_dirent_step(b:int, _i:int) -> int =
     )
   );
 
+/// Gc dents batch (b, _i) -> int.
 effect(mmap, getdents64, unlinkat)
 fn gc_dents_batch(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
@@ -347,6 +383,7 @@ fn gc_dents_batch(b:int, _i:int) -> int =
     )
   );
 
+/// Gc count dirent step (b, _i) -> int.
 effect(mmap)
 fn gc_count_dirent_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 520032) in
@@ -367,6 +404,7 @@ fn gc_count_dirent_step(b:int, _i:int) -> int =
     )
   );
 
+/// Gc count batch (b, _i) -> int.
 effect(mmap, getdents64)
 fn gc_count_batch(b:int, _i:int) -> int =
   let n = sys_getdents64(buf_u64(b, 520024), b + 589824, 65536) in
@@ -375,6 +413,7 @@ fn gc_count_batch(b:int, _i:int) -> int =
     _s != 999999999 ? iterate(gc_count_dirent_step, 512, b) : b
   );
 
+/// Auto gc if needed (b, tot) -> int.
 effect(mmap, openat, close, getdents64, unlinkat)
 fn auto_gc_if_needed(b:int, tot:int) -> int =
   let _z = bslice_put_u64_le_ret(b, 520016, 0) in
@@ -400,12 +439,14 @@ fn auto_gc_if_needed(b:int, tot:int) -> int =
     )
   );
 
+/// FNV hash w8 acc (h, i, b) -> int.
 effect(mmap)
 fn fnv_w8_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 8 in
   let w = bslice_get_u32_le(b, o) | (bslice_get_u32_le(b, o + 4) << 32) in
   (h ^ w) * 1099511628211;
 
+/// FNV hash w64 acc (h, i, b) -> int.
 effect(mmap)
 fn fnv_w64_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 64 in
@@ -434,6 +475,7 @@ fn fnv_w64_acc(h:int, i:int, b:int) -> int =
   let h6 = (h5 ^ x6) * 1099511628211 in
   (h6 ^ x7) * 1099511628211;
 
+/// Fnv64 fast buffer (b, off, len) -> int.
 effect(mmap)
 fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
   let nb = len >> 6 in
@@ -450,12 +492,14 @@ fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
     buf_u64(b2, 16)
   );
 
+/// Skip to nl (b) -> int.
 effect(mmap)
 fn skip_to_nl(b:int) -> int =
   let _z = bslice_put_u64_le_ret(b, 88, 0) in
   let b1 = _z != 999999999 ? iterate(skip_to_nl_step2, 64, b) : b in
   b1;
 
+/// Read second path fast (b) -> int.
 effect(mmap)
 fn read_sec_path_fast(b:int) -> int =
   let _z = bslice_put_u64_le_ret(b, 80, 0) + bslice_put_u64_le_ret(b, 88, 0) in
@@ -464,6 +508,7 @@ fn read_sec_path_fast(b:int) -> int =
   let _n = sb(b1, 294912 + plen, 0) + bslice_put_u64_le_ret(b1, 184, plen) in
   _n != 999999999 ? b1 : b1;
 
+/// Copy slab line step (b, _i) -> int.
 effect(mmap)
 fn copy_slab_line_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 64) in
@@ -477,6 +522,7 @@ fn copy_slab_line_step(b:int, _i:int) -> int =
     )
   );
 
+/// Hash slab line step (b, _i) -> int.
 effect(mmap, openat, read, close)
 fn hash_slab_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
@@ -508,6 +554,7 @@ fn hash_slab_line_step(b:int, _i:int) -> int =
   );
 
 // Shared chunk-cache & relink helpers
+/// SHA-256 raw hex (b, src_off, len) -> int.
 effect(mmap)
 fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
   let padded = ((len + 9 + 63) / 64) * 64 in
@@ -533,6 +580,7 @@ fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
   let b3 = (_p + _l + _iv) != 999999999 ? iterate(sha_block_step, nblk, b2) : b2 in
   iterate(sha_emit_step, 8, b3);
 
+/// Build chunk path from (b, obj_len, hex_off) -> int.
 effect(mmap)
 fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
   let b1 = memcpy_buf(b, 6144, 4608, obj_len) in
@@ -545,6 +593,7 @@ fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
     sb(b2, 6144 + o + 4, 0) in
   _ext != 999999999 ? b2 : b2;
 
+/// Build index path (b, obj_len) -> int.
 effect(mmap)
 fn build_index_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 7424, 4608, obj_len) in
@@ -557,6 +606,7 @@ fn build_index_path(b:int, obj_len:int) -> int =
     sb(b1, 7424 + obj_len + 10, 0) in
   _nm != 999999999 ? b1 : b1;
 
+/// Emit o32 chunk (b, sym_id, val) -> int.
 effect(mmap)
 fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let _h =
@@ -573,6 +623,7 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let b2 = _code != 999999999 ? sha256_raw_hex(b1, 2336, 64) : b1 in
   memcpy_buf(b2, 2336 + 64, 1024, 32);
 
+/// Verify o32 chunk (b, sym_id) -> int.
 effect(mmap)
 fn verify_o32_chunk(b:int, sym_id:int) -> int =
   let mg = gb(b, 2432) == 71 && gb(b, 2433) == 79 && gb(b, 2434) == 51 && gb(b, 2435) == 50 in
@@ -587,6 +638,7 @@ fn verify_o32_chunk(b:int, sym_id:int) -> int =
     )
   ) : 0;
 
+/// Compute sym ast SHA (b, sym_id, val) -> int.
 effect(mmap)
 fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let _p =
@@ -600,6 +652,7 @@ fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let b2 = memcpy_buf(b1, 1120, 1024, 32) in
   memcpy_buf(b2, 1152, 1056, 64);
 
+/// Record index entry (b, tot, code_src) -> int.
 effect(mmap, openat, fstat, close)
 fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
   let eoff = 262144 + 96 + tot * 128 in
@@ -610,6 +663,7 @@ fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
   let _m = bslice_put_u64_le_ret(b1, eoff + 64, m_sec) + bslice_put_u64_le_ret(b1, eoff + 72, m_nsec) + bslice_put_u64_le_ret(b1, eoff + 80, 96) in
   _m != 999999999 ? memcpy_buf(b1, eoff + 88, code_src, 16) : b1;
 
+/// Process sym (b, sym_id, val) -> int.
 effect(mmap, openat, fstat, read, write, close)
 fn process_sym(b:int, sym_id:int, val:int) -> int =
   let b5 = compute_sym_ast_sha(b, sym_id, val) in
@@ -638,6 +692,7 @@ fn process_sym(b:int, sym_id:int, val:int) -> int =
     )
   );
 
+/// Line step (b, _i) -> int.
 effect(mmap, openat, fstat, read, write, close)
 fn sym_line_step(b:int, _i:int) -> int =
   buf_u64(b, 120) != 0 ? b : (
@@ -660,6 +715,7 @@ fn sym_line_step(b:int, _i:int) -> int =
     )
   );
 
+/// Fast entry step (b, i) -> int.
 effect(mmap, openat, fstat, close)
 fn fast_entry_step(b:int, i:int) -> int =
   buf_u64(b, 152) == 0 ? b : (
@@ -677,6 +733,7 @@ fn fast_entry_step(b:int, i:int) -> int =
     )
   );
 
+/// Emit pro epi (b, cur) -> int.
 effect(mmap)
 fn emit_pro_epi(b:int, cur:int) -> int =
   let _pro =
@@ -692,6 +749,7 @@ fn emit_pro_epi(b:int, cur:int) -> int =
     sb(b, 2228224 + cur + 12, 15) + sb(b, 2228224 + cur + 13, 5) in
   (_pro + _epi) != 999999999 ? emit_elf64_header(b, cur + 14) : b;
 
+/// Cmd full (b, mlen, obj_len, ...) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
@@ -730,6 +788,7 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     )
   );
 
+/// Build indexr path (b, obj_len) -> int.
 effect(mmap)
 fn build_indexr_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 495616, 4608, obj_len) in
@@ -742,6 +801,7 @@ fn build_indexr_path(b:int, obj_len:int) -> int =
     sb(b1, 495616 + obj_len + 10, 114) + sb(b1, 495616 + obj_len + 11, 0) in
   _nm != 999999999 ? b1 : b1;
 
+/// Seal o32v2 chunk (b, sym_id, code_len, n_relocs) -> int.
 effect(mmap)
 fn seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let _h =
@@ -757,6 +817,7 @@ fn seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let b4 = sha256_raw_hex(b3, 500000, 16 + code_len + n_relocs * 8) in
   memcpy_buf(b4, 299008 + 16, 1024, 32);
 
+/// Verify o32v2 chunk (b, rsz, sym_id, ...) -> int.
 effect(mmap)
 fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let exp_sz = 48 + code_len + n_relocs * 8 in
@@ -772,6 +833,7 @@ fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) ->
     ct_eq(b3, 315392 + 16, 1024, 32)
   );
 
+/// Record idxr entry (b, tot, chunk_sz) -> int.
 effect(mmap, openat, fstat, close)
 fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
   let eoff = 2752512 + 96 + tot * 88 in
@@ -783,6 +845,7 @@ fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
   let _m = bslice_put_u64_le_ret(b2, eoff + 64, m_sec) + bslice_put_u64_le_ret(b2, eoff + 72, m_nsec) + bslice_put_u64_le_ret(b2, eoff + 80, chunk_sz) in
   _m != 999999999 ? b2 : b2;
 
+/// Fast link entry step (b, i) -> int.
 effect(mmap, openat, fstat, close)
 fn fast_link_entry_step(b:int, i:int) -> int =
   buf_u64(b, 152) == 0 ? b : (
@@ -798,6 +861,7 @@ fn fast_link_entry_step(b:int, i:int) -> int =
     )
   );
 
+/// Derive slabs path (b) -> int.
 effect(mmap)
 fn derive_slabs_path(b:int) -> int =
   let mlen = bslice_cstr_len(b + 5120, 480) in
@@ -818,6 +882,7 @@ fn derive_slabs_path(b:int) -> int =
     ) : 0
   );
 
+/// Cmd link serve (b) -> int.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
 fn cmd_link_serve(b:int) -> int =
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
