@@ -5,45 +5,62 @@
 //   3) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
 //   4) Epoch-bound replica auth, multi-epoch key rotation & lagging catch-up soak
 
+/// Implements g1.
 fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
+/// Implements s1.
 fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
+/// Implements p16.
 fn p16(b:int,o:int,v:int)->int=(s1(b,o,v)+s1(b,o+1,v>>8))&0;
+/// Implements g16.
 fn g16(b:int,o:int)->int=g1(b,o)|(g1(b,o+1)<<8);
+/// Implements w23 gs mcp v2 wal sched gate 0bbe99 p32.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
+/// Implements w23 gs mcp v2 wal sched gate 0bbe99 g32.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b:int,o:int)->int=g16(b,o)|(g16(b,o+2)<<16);
+/// Implements w23 gs mcp v2 wal sched gate 0bbe99 p64.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(b:int,o:int,v:int)->int=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,o,v)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,o+4,v>>32))&0;
+/// Implements w23 gs mcp v2 wal sched gate 0bbe99 g64.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(b:int,o:int)->int=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,o)|(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,o+4)<<32);
 
+/// Implements bsa.
 fn bsa(sa:int,tag:int)->int=
   15+((p16(sa,0,1)+s1(sa,2,0)+s1(sa,3,103)+s1(sa,4,115)+s1(sa,5,95)+s1(sa,6,109)+s1(sa,7,99)+s1(sa,8,112)+s1(sa,9,95)+s1(sa,10,118)+s1(sa,11,50)+s1(sa,12,95)+s1(sa,13,119)+s1(sa,14,tag))&0);
 
+/// Implements vhdr.
 fn vhdr(b:int,n:int,mx:int)->int=
   n<16?(0-1):(let m=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,0) in let o=g16(b,4) in let l=g16(b,6) in let w=g16(b,14) in
   (m!=844123463||o<1||o>5||l>mx||w<1||w>16)?(0-1):l);
 
+/// Implements enc.
 fn enc(b:int,op:int,pl:int,cid:int,fl:int,wn:int)->int=
   16+pl+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,0,844123463)+p16(b,4,op)+p16(b,6,pl)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,8,cid)+p16(b,12,fl)+p16(b,14,wn))&0);
 
+/// Implements disp.
 fn disp(op:int,a:int)->int=
   op==1?(a+17):(op==2?(a*5+7):(op==3?(a*3+1):(op==4?(a+1009):(a*7+13))));
 
+/// Implements wchk.
 fn wchk(sq:int,cid:int,op:int,wid:int,res:int)->int=
   sq*131+cid*37+op*17+wid*13+res*7+1279170375;
 
+/// Implements wapp.
 fn wapp(wal:int,sq:int,cid:int,op:int,wid:int,res:int)->int=
   let o=((sq-1)&1023)*32 in let c=wchk(sq,cid,op,wid,res) in
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o+4,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o+8,cid)+p16(wal,o+12,op)+p16(wal,o+14,wid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,o+16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,o+24,c))&0;
 
+/// Implements wclr.
 fn wclr(i_r:int,acc:int,st:int)->int=
   let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
   acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,(idx&1023)*32+((_n+i_r)&0),0)&0);
 
+/// Implements wcmp.
 fn wcmp(wal:int,st:int,ckok:int,csq:int)->int=
   ckok!=1?(0-1):(let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,wal)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let _c=iterate(wclr,1024,0,st+(_i&0)) in
   let _b=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,csq) in (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal+((_c+_b)&0),0)==0)?1:(0-1));
 
+/// Implements wrpl.
 fn wrpl(ri_r:int,acc:int,ctx:int)->int=
   let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,80) in let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,64) in let ri=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,104) in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,104,ri+1) in let o=ri*32+((_n+ri_r+acc)&0) in
@@ -53,29 +70,37 @@ fn wrpl(ri_r:int,acc:int,ctx:int)->int=
   let _s=ok==1?(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,0,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,op*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,op*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)*31+res+sq)):0 in
   let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,112) in let _k=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,112,pk+ok+(_s&0)) in pk+ok+(_k&0);
 
+/// Implements senq.
 fn senq(sc:int,wid:int)->int=
   let o=wid*32 in let q=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o) in
   q>=4?((0-2)+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+24)+1)&0)):(let nq=q+1 in nq+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o,nq)+(nq>w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+16)?w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+16,nq):0))&0));
 
+/// Implements sdone.
 fn sdone(sc:int,wid:int)->int=
   let o=wid*32 in let q=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o) in let d=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+8) in
   d+1+(((q>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o,q-1):0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+8,d+1))&0);
 
+/// Implements dlkp.
 fn dlkp(dd:int,cid:int)->int=let o=(cid&255)*24 in w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(dd,o)==cid?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(dd,o+8):0;
+/// Implements dsto.
 fn dsto(dd:int,cid:int,sq:int,res:int)->int=let o=(cid&255)*24 in (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o,cid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+8,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+16,res))&0;
 
 effect(write) fn wall(fd:int,b:int,t:int)->int=let w=sys_write(fd,b,t) in w==t?t:(0-1);
 effect(read) fn rfrm(fd:int,b:int,mx:int)->int=let n=sys_read(fd,b,16+mx) in let l=vhdr(b,n,mx) in (l<0||n!=16+l)?(0-1):n;
 
+/// Implements cres.
 fn cres(b:int,n:int,eop:int,ecid:int)->int=
   n!=32?(0-1):(let fl=g16(b,12) in (g16(b,4)==eop&&g16(b,6)==16&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,8)==ecid&&(fl==1||fl==3))?1:(0-1));
 
 effect(time) fn nowu(ts:int)->int=let _r=sys_clock_gettime(1,ts) in w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,0)*1000000+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,8)/1000)+(_r&0);
 
+/// Implements bubi.
 fn bubi(j:int,acc:int,arr:int)->int=
   let a=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(arr,j*8) in let b=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(arr,(j+1)*8) in
   a>b?(acc+1+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(arr,j*8,b)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(arr,(j+1)*8,a))&0)):acc;
+/// Implements sstp.
 fn sstp(i:int,acc:int,arr:int)->int=acc+(iterate(bubi,127,0,arr)&0);
+/// Implements slat.
 fn slat(arr:int,n:int)->int=arr+(iterate(sstp,n,0,arr)&0);
 
 effect(write) fn snd1(cfd:int,tx:int,cid:int)->int=
@@ -140,17 +165,21 @@ effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx
   let o11=dec(out,o10+5+((s1(out,o10,32)+s1(out,o10+1,102)+s1(out,o10+2,100)+s1(out,o10+3,108)+s1(out,o10+4,61))&0),fdl) in
   sys_write(1,out,o11+1+(s1(out,o11,10)&0));
 
+/// Implements sck.
 fn sck(hs:int)->int=
   w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)*131+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,8)*37+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,16)*29+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,24)*23+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,32)*19+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,40)*17+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)*7+1347310407;
 
+/// Implements senc.
 fn senc(sb:int,hs:int)->int=
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,0,1347310407)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,4,1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,16,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,8))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,16))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,32,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,24))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,40,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,32))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,40))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,56,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,64,sck(hs)))&0;
 
+/// Implements sdec.
 fn sdec(sb:int,rs:int)->int=
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,0)!=1347310407||w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,4)!=1)?(0-1):
   (let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,0,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,8))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,16))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,16,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,24))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,32))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,32,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,40))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,40,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,48))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,56)) in
    w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
 
+/// Implements sp hx.
 fn sp_hx(n:int)->int=n<10?48+n:87+n;
 effect(proc, fs_rw) fn spath(b:int)->int=
   let pd=sys_getpid()&65535 in
@@ -170,9 +199,11 @@ effect(openat, read, write, close, proc) fn snap_rt(m:int,hs:int,rs:int)->int=
   let tneg=sdec(rb+(_tm&0),rs)==(0-1)?1:0 in
   ok+(tneg<<1);
 
+/// Implements qvote.
 fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
   (nt>pt&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(r,0)==sq&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(r,48)==dg)?1:0;
 
+/// Implements wab step.
 fn wab_step(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&255)*32 in let cid=2048+(idx&15) in let op=(idx%5)+1 in
@@ -181,15 +212,18 @@ fn wab_step(i_r:int,acc:int,st:int)->int=
   let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+(_w&0))==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+16)))?1:0 in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
+/// Implements wab clr.
 fn wab_clr(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
   acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,(idx&255)*32+((_n+i_r)&0),0)&0);
 
+/// Implements wa chk.
 fn wa_chk(bw:int,idx:int)->int=
   let o=(idx&255)*32 in
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o)==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+16)))?1:(0-1);
 
+/// Implements wacomp soak.
 fn wacomp_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
@@ -206,6 +240,7 @@ fn wacomp_soak(m:int,sqn:int)->int=
   let cz=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw+(_f&0),0)==0&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,255*32)==0?1:0 in
   (bk==256?1:0)+(wneg==1?2:0)+(tl==1?4:0)+(rej==1?8:0)+(rec==1?16:0)+(cz==1?32:0);
 
+/// Implements swtear soak.
 fn swtear_soak(m:int,sqn:int)->int=
   let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in
@@ -222,8 +257,10 @@ fn swtear_soak(m:int,sqn:int)->int=
   let b6=qchk(m,sqn,dg,2,2)==(0-1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements df idem.
 fn df_idem(sq:int,wm:int)->int=sq>wm?1:(0-1);
 
+/// Implements df step.
 fn df_step(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&63)*32 in let cid=3072+(idx&7) in let op=(idx%5)+1 in
@@ -232,6 +269,7 @@ fn df_step(i_r:int,acc:int,st:int)->int=
   let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+(_w&0))==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4)==sq&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
+/// Implements dflush soak.
 fn dflush_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14608,0) in
@@ -248,10 +286,13 @@ fn dflush_soak(m:int,sqn:int)->int=
   let b6=aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements bp adm.
 fn bp_adm(qd:int,cap:int)->int=qd<cap?1:(0-1);
 
+/// Implements ryw ok.
 fn ryw_ok(rsq:int,wsq:int)->int=rsq>=wsq?1:(0-1);
 
+/// Implements rc step.
 fn rc_step(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let o=(idx&63)*32 in
   let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8) in let op=g16(bw,o+12) in
@@ -259,6 +300,7 @@ fn rc_step(i_r:int,acc:int,st:int)->int=
   let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o)==1279350599&&sq==idx+1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
+/// Implements rcbp soak.
 fn rcbp_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,32) in
@@ -272,13 +314,16 @@ fn rcbp_soak(m:int,sqn:int)->int=
   let b6=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,63*32+4)==64&&fsq==64)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements sgap ok.
 fn sgap_ok(rsq:int,pfx:int)->int=rsq>=pfx?1:(0-1);
 
+/// Implements pfx clr.
 fn pfx_clr(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
   acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,(idx&63)*32+((_n+i_r)&0),0)&0);
 
+/// Implements lt ep step.
 fn lt_ep_step(i_r:int,acc:int,st:int)->int=
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0)+1 in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
   let nk=pk*31+ep+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in
@@ -288,6 +333,7 @@ fn lt_ep_step(i_r:int,acc:int,st:int)->int=
   let cur_ok=aver(ep,nk,sqn,dg,tg,ep,nk)==1?1:0 in
   acc+((old_rej==1&&cur_ok==1)?1:0)+((_w+i_r)&0);
 
+/// Implements ltme soak.
 fn ltme_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48) in
@@ -304,6 +350,7 @@ fn ltme_soak(m:int,sqn:int)->int=
   let b6=(sfence(efin,ep)==1&&sfence(ep,efin)==(0-1))?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements ooe ps soak.
 fn ooe_ps_soak(m:int,sqn:int)->int=
   let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in
@@ -322,10 +369,13 @@ fn ooe_ps_soak(m:int,sqn:int)->int=
   let b6=qchk(m,sqn,dg,2,3)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements qadm.
 fn qadm(live:int,total:int)->int=(live*2)>total?1:(0-1);
 
+/// Implements sbfence.
 fn sbfence(ta:int,tb:int)->int=ta>tb?1:(0-1);
 
+/// Implements qlsb soak.
 fn qlsb_soak(m:int,sqn:int)->int=
   let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48) in
   let b1=qadm(1,3)==(0-1)?1:0 in
@@ -336,8 +386,10 @@ fn qlsb_soak(m:int,sqn:int)->int=
   let b6=(qchk(m,sqn,dg,2,4)==1&&qadm(2,3)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements rbar ok.
 fn rbar_ok(in_tr:int,rsq:int,csq:int)->int=(in_tr==0&&rsq>=csq)?1:(0-1);
 
+/// Implements jcrb soak.
 fn jcrb_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let c0=wchk(sqn,4096,3,1,sqn*29) in
@@ -355,17 +407,20 @@ fn jcrb_soak(m:int,sqn:int)->int=
   let b6=(br==64&&wa_chk(bw,63)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements sc step.
 fn sc_step(i_r:int,acc:int,st:int)->int=
   let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let sb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in
   let _e=senc(sb,hs) in
   let ok=(sdec(sb+(_e&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48))?1:0 in
   acc+ok+(i_r&0);
 
+/// Implements rw fair.
 fn rw_fair(i_r:int,acc:int,st:int)->int=
   let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in let slot=idx&3 in
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,slot*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,slot*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,idx+1) in
   acc+1+((_n+i_r)&0);
 
+/// Implements scrw soak.
 fn scrw_soak(m:int,sqn:int)->int=
   let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in let st=m+57344 in
@@ -382,6 +437,7 @@ fn scrw_soak(m:int,sqn:int)->int=
   let b6=(sdec(sb,rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements cabp soak.
 fn cabp_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in
   let b1=(bp_adm(63,64)==1&&bp_adm(64,64)==(0-1)&&bp_adm(65,64)==(0-1))?1:0 in
@@ -395,6 +451,7 @@ fn cabp_soak(m:int,sqn:int)->int=
   let b6=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw+(_cl&0),0)==0&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,63*32)==0)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements cf step.
 fn cf_step(i_r:int,acc:int,st:int)->int=
   let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&15)*32 in let c=wchk(sq,5120,2,1,sq*31) in
@@ -405,6 +462,7 @@ fn cf_step(i_r:int,acc:int,st:int)->int=
   let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in
   acc+((d1==1&&d2==1)?1:0)+(_n&0);
 
+/// Implements cfrs soak.
 fn cfrs_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let rs=m+49408 in let st=m+57344 in
   let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
@@ -421,6 +479,7 @@ fn cfrs_soak(m:int,sqn:int)->int=
   let b6=(sqn>=1028&&wa_chk(bw,0)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements lh step.
 fn lh_step(i_r:int,acc:int,st:int)->int=
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0)+1 in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in
   let sb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0) in
@@ -431,6 +490,7 @@ fn lh_step(i_r:int,acc:int,st:int)->int=
   let sok=(sdec(sb+(_sn&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   acc+((eok==1&&sok==1)?1:0)+(i_r&0);
 
+/// Implements lhre soak.
 fn lhre_soak(m:int,sqn:int)->int=
   let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in let st=m+57344 in
@@ -448,34 +508,44 @@ fn lhre_soak(m:int,sqn:int)->int=
   let b6=sqn>=1028?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+/// Implements fgate core.
 fn fgate_core(m:int,sqn:int,ep:int)->int=
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,8)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,40)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,72)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,104)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,8)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,40)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,72)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1))?1:0;
 
+/// Implements fgate soak a.
 fn fgate_soak_a(m:int,sqn:int)->int=
   (wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63)?1:0;
 
+/// Implements fgate soak b.
 fn fgate_soak_b(m:int,sqn:int)->int=
   (qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63&&cabp_soak(m,sqn)==63&&cfrs_soak(m,sqn)==63&&lhre_soak(m,sqn)==63)?1:0;
 
+/// Implements fgate.
 fn fgate(m:int,sqn:int)->int=
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in
   (fgate_core(m,sqn,ep)==1&&fgate_soak_a(m,sqn)==1&&fgate_soak_b(m,sqn)==1)?1:0;
 
+/// Implements sfence.
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
+/// Implements xchk.
 fn xchk(c1:int,p3ep:int,c1ep:int,p99:int,fdl:int,qv:int)->int=
   (c1==1&&qv>=2&&p3ep>=c1ep&&p99<5000&&fdl==0)?1:(0-1);
 
+/// Implements qchk.
 fn qchk(m:int,sq:int,dg:int,pt:int,nt:int)->int=
   let v=qvote(m+13568,sq,dg,pt,nt)+qvote(m+13824,sq,dg,pt,nt)+qvote(m+14080,sq,dg,pt,nt) in
   (nt>pt&&v>=2)?1:(0-1);
 
+/// Implements amak.
 fn amak(ep:int,key:int,sq:int,dg:int)->int=
   ep*131+key*37+sq*17+dg*7+1096111176;
 
+/// Implements aver.
 fn aver(ep:int,key:int,sq:int,dg:int,tag:int,aep:int,akey:int)->int=
   (ep==aep&&key==akey&&tag==amak(ep,key,sq,dg))?1:(0-1);
 
+/// Implements rcatch.
 fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
   aver(ep,key,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48),tag,aep,akey)!=1?(0-1):
   (let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,0)+1 in let o=((sq-1)&1023)*32 in
@@ -503,6 +573,7 @@ effect(read, write, proc) fn skstep(i_r:int,acc:int,ctx:int)->int=
   let prev=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14616,0) in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14616,0,prev+ok) in
   acc+ok+(_p&0);
 
+/// Implements crpl.
 fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
   let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,0,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,8,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,16,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,24,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,32,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,40,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,48,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,104,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,112,0) in
   let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
