@@ -3371,7 +3371,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
   gm_p5c_exec_vec(mem, sb + (_a0b & 0), av);
 
 /// Print top-level gs CLI usage summary to stdout.
-fn gm_print_help() -> int =
+effect(write, exit_group) fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | graph | replay | sym | help\nNote: without --cli, pure fn main builds as an 8-byte stdin filter (exits 2 on EOF); add effect(...) for standalone executables.\n" in
   let w = sys_write(1, msg, 341) in
   sys_exit(w >= 0 ? 0 : 1);
@@ -6391,7 +6391,7 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
   );
 
 /// Process entrypoint allocating arena and invoking gm_entry_main.
-fn main(_argc0:int) -> int =
+effect(mmap) fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
   let def_root = (let _u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_u & 0)) in

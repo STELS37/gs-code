@@ -106,18 +106,18 @@ fn w22_gs_cli_sweep_check_9c27ee_emit_u64(fd:int, v:int, sc:int) -> int =
   let n = w22_gs_cli_sweep_check_9c27ee_fmt_u64(sc, 0, v, sc + 64) in w22_gs_cli_sweep_check_9c27ee_wr_all(fd, sc, n);
 
 /// W22 gs cli sweep check 9c27ee file exists (path) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_file_exists(path:int) -> int =
+effect(openat, close) fn w22_gs_cli_sweep_check_9c27ee_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 /// Dir exists (path) -> int.
-fn dir_exists(path:int) -> int =
+effect(openat, close) fn dir_exists(path:int) -> int =
   // O_RDONLY | O_DIRECTORY = 65536
   let fd = sys_openat(0 - 100, path, 196608, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 /// W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_read_file(path:int, buf:int, cap:int) -> int =
+effect(openat, close) fn w22_gs_cli_sweep_check_9c27ee_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = w22_gs_cli_sweep_check_9c27ee_rd_all(fd, buf, cap) in
@@ -514,7 +514,7 @@ fn w22_gs_cli_sweep_check_9c27ee_parse_step(i:int, k:int, ctx:int, argc:int) -> 
 
 // Process one line (offset in buf_list, length len)
 /// Test one pair (ctx, off, len) -> int.
-fn test_one_pair(ctx:int, off:int, len:int) -> int =
+effect(unlinkat) fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let s = buf_u64(ctx, 0) in
   let buf = buf_u64(ctx, 88) in
   let cur_gs = buf_u64(ctx, 96) in
@@ -598,7 +598,7 @@ fn w29_cli_sweep__run_selftest(ctx:int) -> int =
   0 + (e & 0);
 
 /// Run sweep (ctx) -> int.
-fn run_sweep(ctx:int) -> int =
+effect(unlinkat) fn run_sweep(ctx:int) -> int =
   let s = buf_u64(ctx, 0) in
   let sc = buf_u64(ctx, 8) in
   let tgt = buf_u64(ctx, 216) in

@@ -18,6 +18,7 @@
 //   gs_subs_health.elf --healthcheck-selftest
 
 import "std/policy-eval.gs"
+import "std/slice.gs"
 import "std/arena.gs"
 
 // Scalar RFC 4648 helpers mirroring std/codec_base.gs (avoids pulling ints/7 transitive std/*.gs in zero-libc CLI)
@@ -5201,7 +5202,7 @@ fn sh_tsn_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_TMP_SANITIZE_PREFLIGHT_SELFTEST=FAIL\n", 40) in 2 + (uw & 0));
 
 /// [subs-health] sh emit usage(fd:int, rc:int) -> int.
-fn sh_emit_usage(fd:int, rc:int) -> int =
+effect(write) fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
   rc + (u & 0);

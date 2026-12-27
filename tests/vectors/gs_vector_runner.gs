@@ -220,7 +220,7 @@ fn walk_step(st:int, i:int, end:int) -> int =
   gs_set(s1, 2, pos + 1);
 
 /// Reads the vector input file into buffer 4096+ until EOF.
-fn read_all_v(acc:int, i:int, st:int) -> int =
+effect(read) fn read_all_v(acc:int, i:int, st:int) -> int =
   let fd = gs_get(st, 20) in
   let rem = 65536 - acc in
   rem <= 0 ? acc :

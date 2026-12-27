@@ -28,7 +28,7 @@ fn w24_rob_ob_put(st:int, c:int) -> int =
   w34_rob_sset(st + (u & 0), 0, p + 1);
 
 /// Flush the buffered output bytes in state `st` to stdout and reset the buffer cursor.
-fn w24_rob_ob_flush(st:int) -> int =
+effect(write) fn w24_rob_ob_flush(st:int) -> int =
   let n = w24_rob_sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   w34_rob_sset(st + (w & 0), 0, 0);
@@ -104,7 +104,7 @@ fn w_exit_norm(ws:int) -> int =
   sig == 0 ? ((ws & 65280) / 256) : (128 + sig);
 
 /// Fork and execute binary `bin` with captured stdout pipe, recording exit code and output hash in `st`.
-fn run_once(st:int, bin:int) -> int =
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn run_once(st:int, bin:int) -> int =
   let pout = st + 512 in
   let r0 = sys_pipe2(pout, 0) in
   r0 < 0 ? (let u = w34_rob_sset(st, 5, 255) in (0 - 1) + (u & 0)) :
@@ -138,7 +138,7 @@ fn run_once(st:int, bin:int) -> int =
   rc + (u6 & 0);
 
 /// Fork and directly execute binary `bin` with explicit `argv_ptr` vector, storing exit status in `st`.
-fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
+effect(fork, execve, wait4, exit_group) fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
   let u0 = buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
   pid < 0 ? 254 :
@@ -478,7 +478,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   next_pos + (s3 & 0);
 
 /// Create the local `.gs-cache` CAS directory hierarchy needed for prebuilt binaries.
-fn ensure_cas_dirs(st:int) -> int =
+effect(mkdirat) fn ensure_cas_dirs(st:int) -> int =
   let d = st + 32768 in
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 103), 2, 115), 3, 45) in
   let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 99), 5, 97), 6, 99), 7, 104) in
@@ -549,7 +549,7 @@ fn init_gs_seed_strs(st:int) -> int =
   st + (p & 0) + (q & 0) + (r0 & 0) + (r1 & 0) + (r2 & 0) + (r3 & 0) + (r4 & 0);
 
 /// Open `path` and verify its leading bytes contain a valid ELF magic header.
-fn verify_cas_file(st:int, path:int) -> int =
+effect(openat, read, close) fn verify_cas_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 2800, 64) in
@@ -573,7 +573,7 @@ fn verify_cas_cli(st:int, path:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 /// Prebuild a deterministic ELF from inputs `(s1, s2)` to `out_elf` and emit its CAS status.
-fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
+effect(openat, read, close, write) fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let f1 = sys_openat(0 - 100, s1, 655360, 0) in
   f1 < 0 ? (let fl = emit_cas_status(st, 0, 11) in 2 + (fl & 0)) :
   let buf = st + 131072 in

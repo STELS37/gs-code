@@ -110,7 +110,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
 
 // Spawn child with stdout redirected to out_path and stderr to /dev/null
 /// Helper function spawn_quiet_err handling spawn quiet err.
-fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
+effect(openat, dup2, close, fork, execve, wait4, exit_group) fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
   let _u1 = buf_set_u64(ev, 0, 0) in
   let pid = sys_fork() + (ev & 0) in
   pid == 0 ? (
@@ -645,7 +645,7 @@ fn pack_k_step(i:int, k:int, dst:int, src:int, len:int) -> int =
   i >= len ? i : (let u = bslice_put_u32_le_ret(dst, 8 + i * 4, c_b(src, i)) in i + 1 + (u & 0));
 
 /// Helper function run_cleanup handling run cleanup.
-fn run_cleanup(ctx:int) -> int =
+effect(unlinkat) fn run_cleanup(ctx:int) -> int =
   let u1 = sys_unlinkat(0 - 100, buf_u64(ctx, 96), 0) in
   let u2 = sys_unlinkat(0 - 100, buf_u64(ctx, 104), 0) in
   let u3 = sys_unlinkat(0 - 100, buf_u64(ctx, 112), 0) in

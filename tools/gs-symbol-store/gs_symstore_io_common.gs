@@ -27,7 +27,7 @@ fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(seq_step, cap, b + (z & 0)) in
   buf_u64(b1, 1912);
 /// Write step (b, _k) -> int.
-fn wr_step(b:int, _k:int) -> int =
+effect(write) fn wr_step(b:int, _k:int) -> int =
   let pos = buf_u64(b, 1928) in
   let len = buf_u64(b, 1920) in
   let z = pos >= len ? 0 :
@@ -35,7 +35,7 @@ fn wr_step(b:int, _k:int) -> int =
      n <= 0 ? buf_set_u64(b, 1928, len + 1) : buf_set_u64(b, 1928, pos + n)) in
   b + (z & 0);
 /// Read step (b, _k) -> int.
-fn rd_step(b:int, _k:int) -> int =
+effect(read) fn rd_step(b:int, _k:int) -> int =
   let pos = buf_u64(b, 1928) in
   let cap = buf_u64(b, 1920) in
   let stop = buf_u64(b, 1936) in
@@ -44,7 +44,7 @@ fn rd_step(b:int, _k:int) -> int =
      n <= 0 ? buf_set_u64(b, 1936, 1) : buf_set_u64(b, 1928, pos + n)) in
   b + (z & 0);
 /// Read file into (b, path_off, dst, cap) -> int.
-fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
+effect(openat, close) fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
   let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 :
   (let n = w34_sio_read_all(b, fd, dst, cap) in

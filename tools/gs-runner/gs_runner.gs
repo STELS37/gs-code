@@ -1369,7 +1369,7 @@ fn run_aib_selftest_cli(argc:int) -> int =
   );
 
 /// Main (argc_dummy) -> int.
-fn main(argc_dummy:int) -> int =
+effect(mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st0 = sys_mmap_rw(1048576) in

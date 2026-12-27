@@ -350,7 +350,7 @@ fn a64_str64_imm(rt:int, rn:int, imm:int) -> int = 4177526784 | ((imm >> 3) << 1
 fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd;
 
 /// bs_emit_common: bs common main (argc) -> int =.
-fn bs_common_main(argc:int) -> int =
+effect(mmap, exit_group) fn bs_common_main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(36864) in
   (mem <= 0) ? sys_exit(11) : (
     let bcnt = bs_read_auto_bpf(mem + 32768) in

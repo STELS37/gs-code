@@ -2,7 +2,7 @@
 // imported by tools/gs-canon verify/gate scripts.
 
 /// [gs_verify_bin_common] load file (path_buf, out_buf, cap) -> int.
-fn load_file(path_buf:int, out_buf:int, cap:int) -> int =
+effect(openat, read, close) fn load_file(path_buf:int, out_buf:int, cap:int) -> int =
   let fd = sys_openat(-100, path_buf, 655360, 0) in
   fd < 0 ? -1 :
   let n = sys_read(fd, out_buf, cap) in

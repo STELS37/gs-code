@@ -842,7 +842,7 @@ effect(mmap, write) fn emit_pure_const_fn(b:int, fd:int, po:int, pl:int, no:int,
   sq(b4, sys_write(fd, ";\n", 2));
 
 /// Parses one item inside a struct, enum, flagset, lut, or fsm block.
-fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
+effect(write) fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
   buf_u64(b, 736) == 1 ? parse_fsm_edge(b, p0, le, fd) : (
     let id_e = scan_id(b, p0, le) in
     let b_d = check_dup_name(b, p0, id_e - p0) in
@@ -987,7 +987,7 @@ effect(mmap, write) fn emit_or_skip_p5(b:int, p0:int, k_end:int, le:int, fd:int)
   );
 
 /// Parses and lowers one line of surface GS source code.
-fn parse_line(b:int, ls:int, le:int) -> int =
+effect(write) fn parse_line(b:int, ls:int, le:int) -> int =
   let fd = buf_u64(b, 192) in
   let p0 = skip_ws(b, ls, le) in
   p0 >= le ? b : (

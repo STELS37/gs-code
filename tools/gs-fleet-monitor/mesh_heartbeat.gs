@@ -7824,7 +7824,7 @@ effect(io, mmap) fn mxb_dispatch(b:int, argc:int) -> int =
 
 
 /// [mesh-heartbeat] main() -> int.
-fn main() -> int =
+effect(mmap) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
   let mp = mbgc_init_pool(b) in

@@ -1,3 +1,4 @@
+import "std/slice.gs";
 // tools/gs-symbol-store/gs_symstore_cas_common.gs
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
 
@@ -72,12 +73,12 @@ fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
     (let pt = buf_app_u8(b, dst, p2, 47, 510) in buf_app_cstr(b, dst, pt, d, 510)) : p2 in
   p3 >= 0 ? b : b;
 /// Opens directory at dir_off read-only and calls fsync on it.
-fn fsync_dir(b:int, dir_off:int) -> int =
+effect(openat, fsync, close) fn fsync_dir(b:int, dir_off:int) -> int =
   let fd = sys_openat(-100, b + dir_off, 720896, 0) in
   let z = fd >= 0 ? (let r1 = sys_fsync(fd) in let r2 = sys_close(fd) in r1 + r2) : 0 in
   b + (z & 0);
 /// Opens path_off read-only with O_NOFOLLOW relative to AT_FDCWD.
-fn openat_ro_nf(b:int, path_off:int) -> int = sys_openat(-100, b + path_off, 655360, 0);
+effect(openat) fn openat_ro_nf(b:int, path_off:int) -> int = sys_openat(-100, b + path_off, 655360, 0);
 /// Ensures the CAS store directory hierarchy exists under store.
 fn ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :

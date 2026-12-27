@@ -49,7 +49,7 @@ fn sset(st:int, idx:int, v:int) -> int = (buf_set_u64(st, idx * 8, v) != 9999999
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 /// [gs_ob_common] ob flush (st) -> int.
-fn ob_flush(st:int) -> int =
+effect(write) fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
 

@@ -774,7 +774,7 @@ fn fail(st:int, code:int) -> int =
   code + (c & 0);
 
 /// gs_verify_phase1_and_ui: main (argc_dummy) -> int =.
-fn main(argc_dummy:int) -> int =
+effect(mmap) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(4194304) in
   st <= 0 ? 1 :
   let mode = parse_mode() in

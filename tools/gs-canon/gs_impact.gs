@@ -422,7 +422,7 @@ fn scan_src_step(acc:int, i:int, st:int) -> int =
   acc + (u2 & 0);
 
 /// gs_impact: atlas read step (acc, i, st) -> int.
-fn atlas_read_step(acc:int, i:int, st:int) -> int =
+effect(read) fn atlas_read_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 8388608 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 8388608 - acc in
