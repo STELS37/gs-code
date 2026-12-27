@@ -10,8 +10,9 @@ import "gs_symstore_cas_common.gs"
 //
 // Contour 3 CLI Contract (consumed by std/gs_multicall.gs `gs sym`):
 //   init <store>                              -> {"ok":true,"cmd":"init"}                     (rc=0|1|2)
-//   lease <store> <sym>                       -> {"ok":true,"cmd":"lease","sym":"..."}        (rc=0|1|2|3)
-//   release <store> <sym>                     -> {"ok":true,"cmd":"release","sym":"..."}      (rc=0|2)
+//   lease <store> <sym> [ttl_s] [holder]      -> {"ok":true,"cmd":"lease","sym":"...","epoch":N,"ttl_s":T,"holder":"..."} (rc=0|1|2|3)
+//   renew <store> <sym> <epoch> [ttl_s] [holder] -> {"ok":true,"cmd":"renew","sym":"...","epoch":N,"ttl_s":T,"mono_sec":M,"holder":"...","renewed":true} (rc=0|1|2|3)
+//   release <store> <sym> [epoch]             -> {"ok":true,"cmd":"release","sym":"..."}      (rc=0|2|3)
 //   commit <store> <sym> --base <h|NONE> <f>  -> {"ok":true,"cmd":"commit","sym":...,"sha":..}(rc=0|1|2|3|4)
 //   batch-commit <store> <batch_tsv>          -> {"ok":true,"cmd":"batch-commit","cnt":N,"locked":true} (rc=0|1|2|3|4, flock)
 //   materialize <store> <out_dir>             -> {"ok":true,"cmd":"materialize","cnt":N,"sha":..} (rc=0|1|2)
@@ -653,7 +654,9 @@ effect(mmap) fn sso_strs_c2(b:int) -> int = let z = buf_set_u64(b,17048,68737260
 /// Initialize all OCC constant string literals in arena.
 /// Initialize fencing-lease constant string table chunk 3.
 effect(mmap) fn sso_strs_c3(b:int) -> int = let z = buf_set_u64(b,17328,114776280687918)+buf_set_u64(b,17344,2479340925145653804)+buf_set_u64(b,17352,58)+buf_set_u64(b,17360,8243105109859901996)+buf_set_u64(b,17368,2243106)+buf_set_u64(b,17384,2482432739026149932)+buf_set_u64(b,17392,58)+buf_set_u64(b,17400,7308321184530134131)+buf_set_u64(b,17408,7308057365946135393)+buf_set_u64(b,17416,110)+buf_set_u64(b,17424,8386658464824631852)+buf_set_u64(b,17432,7521978331166631013)+buf_set_u64(b,17440,14882)+buf_set_u64(b,17448,7957705928737956396)+buf_set_u64(b,17456,2243106)+buf_set_u64(b,17464,29382727856106797)+buf_set_u64(b,17480,8243105109859904813)+buf_set_u64(b,17496,8027771280988250668)+buf_set_u64(b,17504,9634068830708844)+buf_set_u64(b,17520,8675445146531226988)+buf_set_u64(b,17528,8245914327542032752)+buf_set_u64(b,17536,7310293708390625887)+buf_set_u64(b,17544,100)+buf_set_u64(b,17552,7022342608309544300)+buf_set_u64(b,17560,8243124913686078827)+buf_set_u64(b,17576,979659120) in b;
-effect(mmap) fn sso_init_strs(b:int) -> int = sso_strs_c3(sso_strs_c2(sso_strs_c1(sso_strs_c0(b))));
+/// Initialize sliding-heartbeat renew constant string table chunk 4.
+effect(mmap) fn sso_strs_c4(b:int) -> int = let z = buf_set_u64(b,17584,512802841970)+buf_set_u64(b,17592,8027771225120007532)+buf_set_u64(b,17600,8316298443624899692)+buf_set_u64(b,17608,448345170285)+buf_set_u64(b,17616,8313485957255733804)+buf_set_u64(b,17624,975332197)+buf_set_u64(b,17632,7311424044882076204)+buf_set_u64(b,17640,28558107084464740) in b;
+effect(mmap) fn sso_init_strs(b:int) -> int = sso_strs_c4(sso_strs_c3(sso_strs_c2(sso_strs_c1(sso_strs_c0(b)))));
 
 // ---- Error emitter ----
 effect(mmap, write)
@@ -744,6 +747,93 @@ fn ssoc_cmd_lease(b:int) -> int =
      let bo14 = occ_out_cstr(bo13, 16904) in
      let fl = out_flush(bo14, 1) in
      0)));
+
+// ---- cmd_renew <store> <sym> <epoch> [ttl_s] [holder] ----
+effect(mmap, write)
+/// Emit structured stale_lease_token JSON for renew rejections.
+fn sso_emit_renew_stale(b:int, cur_ep:int, req_ep:int, reason_off:int) -> int =
+  let bo = out_reset(b) in
+  let bo1 = occ_out_cstr(bo, 16824) in
+  let bo2 = occ_out_cstr(bo1, 16888) in
+  let bo3 = occ_out_cstr(bo2, 17400) in
+  let bo4 = occ_out_cstr(bo3, 17124) in
+  let bo5 = occ_out_cstr(bo4, 16840) in
+  let bo6 = occ_out_cstr(bo5, 8704) in
+  let bo7 = occ_out_cstr(bo6, 17124) in
+  let bo8 = occ_out_cstr(bo7, 17344) in
+  let bo9 = sso_out_i64(bo8, cur_ep) in
+  let bo10 = occ_out_cstr(bo9, 17424) in
+  let bo11 = sso_out_i64(bo10, req_ep) in
+  let bo12 = occ_out_cstr(bo11, 17496) in
+  let bo13 = occ_out_cstr(bo12, 12128) in
+  let bo14 = occ_out_cstr(bo13, 17124) in
+  let bo15 = occ_out_cstr(bo14, 17448) in
+  let bo16 = occ_out_cstr(bo15, reason_off) in
+  let bo17 = occ_out_cstr(bo16, 16904) in
+  let fl = out_flush(bo17, 1) in
+  3;
+
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
+/// Extend active OCC lease expiration window via sliding-window heartbeat (no total cap).
+fn ssoc_cmd_renew(b:int) -> int =
+  cli_argc() < 5 ? ssoc_emit_err_json(b, 17052, 2) :
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
+   let b2e = sso_copy_argv(b2, 4, 12560) in
+   let req_ep = sso_parse_u64_at(b2e, 12560, 16) in
+   req_ep <= 0 ? ssoc_emit_err_json(b2e, 17052, 2) :
+   (let has_ttl = cli_argc() >= 6 ? 1 : 0 in
+    let b2t = has_ttl == 1 ? sso_copy_argv(b2e, 5, 12560) : b2e in
+    let raw_ttl = has_ttl == 1 ? sso_parse_u64_at(b2t, 12560, 16) : 0 in
+    let has_h = cli_argc() >= 7 ? 1 : 0 in
+    let b2h = has_h == 1 ? sso_copy_argv(b2t, 6, 15472) : b2t in
+    let b3 = make_sym_paths(b2h, 8192, 8704) in
+    let has_l = sso_parse_lease_info(b3, 10624) in
+    let now_s = now_mono_sec(b3) in
+    let lts = buf_u64(b3, 2456) in
+    let lttl = buf_u64(b3, 2464) in
+    let cur_ep = buf_u64(b3, 2472) in
+    let expired = (has_l == 1 && lts > 0 && now_s >= lts && (now_s - lts) >= lttl) ? 1 : 0 in
+    (has_l == 0 || expired == 1) ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17520) :
+    (cur_ep != req_ep ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17552) :
+    ((has_h == 1 && seq_at(b3, 15472, 12128, 96) == 0) ? sso_emit_renew_stale(b3, cur_ep, req_ep, 17592) :
+     (let new_ttl = has_ttl == 1 ? sso_clamp_ttl(raw_ttl) : sso_clamp_ttl(lttl) in
+      let hc = buf_app_cstr(b3, 15472, 0, 12128, 96) in
+      let zh = buf_set_byte(b3, 15472 + hc, 0) in
+      let b4 = b3 + (zh & 0) in
+      let p0 = ssoc_buf_app_i64(b4, 12672, 0, sys_getpid()) in
+      let p1 = buf_app_u8(b4, 12672, p0, 9, 190) in
+      let p2 = ssoc_buf_app_i64(b4, 12672, p1, now_s) in
+      let p3 = buf_app_u8(b4, 12672, p2, 9, 190) in
+      let p4 = ssoc_buf_app_i64(b4, 12672, p3, new_ttl) in
+      let p5 = buf_app_u8(b4, 12672, p4, 9, 190) in
+      let p6 = ssoc_buf_app_i64(b4, 12672, p5, cur_ep) in
+      let p7 = buf_app_u8(b4, 12672, p6, 9, 190) in
+      let p8 = buf_app_cstr(b4, 12672, p7, 15472, 190) in
+      let p9 = buf_app_u8(b4, 12672, p8, 10, 196) in
+      let rw = sso_write_file_atomic(b4 + (p9 & 0), 10624, 12672, p9) in
+      rw != 0 ? ssoc_emit_err_json(b4, 17068, 1) :
+      (let bo = out_reset(b4) in
+       let bo1 = occ_out_cstr(bo, 16808) in
+       let bo2 = occ_out_cstr(bo1, 17100) in
+       let bo3 = occ_out_cstr(bo2, 17584) in
+       let bo4 = occ_out_cstr(bo3, 17124) in
+       let bo5 = occ_out_cstr(bo4, 16840) in
+       let bo6 = occ_out_cstr(bo5, 8704) in
+       let bo7 = occ_out_cstr(bo6, 17124) in
+       let bo8 = occ_out_cstr(bo7, 17344) in
+       let bo9 = sso_out_i64(bo8, cur_ep) in
+       let bo10 = occ_out_cstr(bo9, 17384) in
+       let bo11 = sso_out_i64(bo10, new_ttl) in
+       let bo12 = occ_out_cstr(bo11, 17616) in
+       let bo13 = sso_out_i64(bo12, now_s) in
+       let bo14 = occ_out_cstr(bo13, 17360) in
+       let bo15 = occ_out_cstr(bo14, 15472) in
+       let bo16 = occ_out_cstr(bo15, 17124) in
+       let bo17 = occ_out_cstr(bo16, 17632) in
+       let bo18 = occ_out_cstr(bo17, 16912) in
+       let fl = out_flush(bo18, 1) in
+       0))))));
 
 // ---- cmd_release <store> <sym> [epoch] ----
 effect(mmap, openat, read, close, unlink, write)
@@ -1315,6 +1405,7 @@ fn sso_dispatch_main(b:int) -> int =
   (let b1 = sso_copy_argv(b0, 1, 12672) in
    seq_at(b1, 12672, 16600, 32) != 0 ? ssoc_cmd_init(b1) :
    seq_at(b1, 12672, 16608, 32) != 0 ? ssoc_cmd_lease(b1) :
+   seq_at(b1, 12672, 17584, 32) != 0 ? ssoc_cmd_renew(b1) :
    seq_at(b1, 12672, 16616, 32) != 0 ? cmd_release(b1) :
    seq_at(b1, 12672, 16628, 32) != 0 ? cmd_commit(b1) :
    seq_at(b1, 12672, 16640, 32) != 0 ? ssoc_cmd_batch_commit(b1) :

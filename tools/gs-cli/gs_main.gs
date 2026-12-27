@@ -271,6 +271,7 @@ effect(mmap) fn gm_route(mem:int, argc:int) -> int =
     gm_p5c_is_o32(p) == 1 ? 21 :
     gm_p5c_is_cistats(p) == 1 ? 22 :
     gm_p5c_is_compile(p) == 1 ? 23 :
+    gm_eq3(p, 115, 121, 109) == 1 ? 24 :
     99
   );
 
@@ -3341,8 +3342,8 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
 
 /// Print top-level gs CLI usage summary to stdout.
 fn gm_print_help() -> int =
-  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\nNote: without --cli, pure fn main builds as an 8-byte stdin filter (exits 2 on EOF); add effect(...) for standalone executables.\n" in
-  let w = sys_write(1, msg, 367) in
+  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | sym | help\nNote: without --cli, pure fn main builds as an 8-byte stdin filter (exits 2 on EOF); add effect(...) for standalone executables.\n" in
+  let w = sys_write(1, msg, 373) in
   sys_exit(w >= 0 ? 0 : 1);
 
 /// Emit fail-closed error for unknown unified command.
@@ -3358,6 +3359,148 @@ effect(mmap, write, exit_group) fn gm_print_unknown() -> int =
     let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
     let w = sys_write(2, msg, 116) in
     sys_exit(2 + (w & 0))
+  );
+
+
+/// Write path "/usr/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
+effect(mmap) fn gm_write_symstore_occ_path(dst:int) -> int =
+  let u0 = gm_w5(dst, 7165064483209180463, 8675448462125263969, 8315667409661813605, 8245937481845404511, 7810700133148876645) in
+  let u1 = buf_set_u64(dst, 40, 102) in
+  41 + ((u0 + u1) & 0);
+
+/// Find NUL-terminated string length up to cap bytes.
+effect(mmap) fn gm_sym_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc != i ? acc : (buf_byte(p, i) == 0 ? acc : acc + 1);
+
+/// Return NUL-terminated string length at p (max 256).
+effect(mmap) fn gm_sym_cstr_len(p:int) -> int =
+  iterate(gm_sym_cstr_len_step, 256, 0, p);
+
+/// Copy n bytes from src to dst at offset pos (step helper).
+effect(mmap) fn gm_sym_tab_step(pos:int, i:int, ctx:int) -> int =
+  pos >= 0 ? pos : (
+    let buf = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 8) in
+    let lim = buf_u64(ctx, 16) in
+    i >= lim ? pos : (buf_byte(buf, start + i) == 9 ? i : pos)
+  );
+
+/// Return offset of first TAB byte in buf[start..start+lim), or -1.
+effect(mmap) fn gm_sym_find_tab(buf:int, start:int, lim:int, ctx:int) -> int =
+  let u = gm_w3(ctx, buf, start, lim) in
+  iterate(gm_sym_tab_step, lim > 192 ? 192 : lim, 0 - 1 + (u & 0), ctx);
+
+/// Copy ASCII digit bytes from lease epoch field into dst, NUL-terminated.
+effect(mmap) fn gm_sym_cp_dig_step(acc:int, i:int, ctx:int) -> int =
+  let done = acc >> 16 in
+  let pos = acc & 65535 in
+  done != 0 ? acc : (
+    let src = buf_u64(ctx, 0) in
+    let dst = buf_u64(ctx, 8) in
+    let lim = buf_u64(ctx, 16) in
+    i >= lim ? (pos | 65536) : (
+      let c = buf_byte(src, i) in
+      (c >= 48 && c <= 57 && pos < 20) ? (let u = buf_set_byte(dst, pos, c) in (pos + 1) + (u & 0)) : (pos | 65536)
+    )
+  );
+
+/// Extract epoch decimal string (field 4) from "<pid>\t<ts>\t<ttl>\t<epoch>\t<holder>".
+effect(mmap) fn gm_sym_extract_epoch(lbuf:int, n:int, dst:int, ctx:int) -> int =
+  let t1 = gm_sym_find_tab(lbuf, 0, n, ctx) in
+  t1 < 0 ? 0 : (
+    let o1 = t1 + 1 in
+    let t2 = gm_sym_find_tab(lbuf, o1, n - o1, ctx) in
+    t2 < 0 ? 0 : (
+      let o2 = o1 + t2 + 1 in
+      let t3 = gm_sym_find_tab(lbuf, o2, n - o2, ctx) in
+      t3 < 0 ? 0 : (
+        let o3 = o2 + t3 + 1 in
+        let rem = n - o3 in
+        let u0 = gm_w3(ctx, lbuf + o3, dst, rem) in
+        let r = iterate(gm_sym_cp_dig_step, 24, 0 + (u0 & 0), ctx) in
+        let elen = r & 65535 in
+        let u1 = buf_set_byte(dst, elen, 0) in
+        (elen == 0 || (elen == 1 && buf_byte(dst, 0) == 48)) ? 0 : (elen + (u1 & 0))
+      )
+    )
+  );
+
+/// Build "<store>/leases/<sha256_hex(sym)>.lease" and read active epoch token (0 if none).
+effect(mmap, fs_ro, read, close) fn gm_sym_read_lease_epoch(sb:int, store_ptr:int, sym_ptr:int, ep_buf:int) -> int =
+  let sctx = sb in
+  let pbuf = sb + 512 in
+  let lbuf = sb + 1024 in
+  let cctx = sb + 1536 in
+  let sl = gm_sym_cstr_len(sym_ptr) in
+  let stl = gm_sym_cstr_len(store_ptr) in
+  (sl <= 0 || stl <= 0 || stl > 380) ? 0 : (
+    let _si = s256_init(sctx) in
+    let _su = s256_update(sctx + (_si & 0), sym_ptr, sl) in
+    let _sh = s256_final_hex(sctx + (_su & 0)) in
+    let p0 = gm_copy_bytes(cctx, pbuf, 0, store_ptr, stl) in
+    let _p1 = buf_set_u64(pbuf, p0, 3419188088334019631) in
+    let p2 = p0 + 8 in
+    let p3 = gm_copy_bytes(cctx, pbuf, p2, sctx + 240 + (_sh & 0), 64) in
+    let _p4 = buf_set_u64(pbuf, p3, 111546229681198) in
+    let fd = gm_open_ro_at(pbuf + ((_p1 + _p4) & 0), 131072) in
+    fd < 0 ? 0 : (
+      let nr = sys_read(fd, lbuf, 190) in
+      let _cl = sys_close(fd) in
+      nr <= 0 ? 0 : (
+        let _z = buf_set_byte(lbuf, nr, 0) in
+        gm_sym_extract_epoch(lbuf + ((_cl + _z) & 0), nr, ep_buf, cctx)
+      )
+    )
+  );
+
+/// Check if C-string at p equals "release" (7 bytes + NUL).
+effect(mmap) fn gm_sym_is_release(p:int) -> int =
+  (buf_u64(p, 0) == 28555834798400882) ? 1 : 0;
+
+/// Check if C-string at p equals "commit" (6 bytes + NUL).
+effect(mmap) fn gm_sym_is_commit(p:int) -> int =
+  ((buf_u64(p, 0) & 72057594037927935) == 127996156276579) ? 1 : 0;
+
+/// Copy argv[shift + i] pointer into av[1 + i].
+effect(mmap) fn gm_sym_fill_av(av:int, i:int, shift:int) -> int =
+  let u = buf_set_u64(av, (i + 1) * 8, cli_argv_ptr(shift + i)) in av + (u & 0);
+
+/// Route `gs sym <subcmd> [args...]` to gs_symstore_occ.elf, wiring --epoch by default.
+effect(mmap, fs_ro, read, write, close, execve, exit_group) fn gm_do_sym(mem:int, argc:int) -> int =
+  argc < 3 ? (
+    let msg = "Usage: gs sym <init|lease|release|commit|batch-commit|materialize|gc|land|selftest> [args...]\n" in
+    let _w = sys_write(2, msg, 92) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let bp = mem + 1024 in
+    let av = mem + 2048 in
+    let ev = mem + 3072 in
+    let sb = sys_mmap_rw(8192) in
+    let fl_buf = sb + 2048 in
+    let ep_buf = sb + 2112 in
+    let _p = gm_write_symstore_occ_path(bp) in
+    let u0 = buf_set_u64(av, 0, bp + (_p & 0)) in
+    let n_rest = argc - 2 in
+    let n_clamped = n_rest > 56 ? 56 : n_rest in
+    let u1 = n_clamped > 0 ? iterate(gm_sym_fill_av, n_clamped, av, 2) : 0 in
+    let sub = cli_argv_ptr(2) in
+    let is_rel_def = (argc == 5 && gm_sym_is_release(sub) == 1) ? 1 : 0 in
+    let is_com_def = (argc == 8 && gm_sym_is_commit(sub) == 1) ? 1 : 0 in
+    let ep_len = (is_rel_def == 1 || is_com_def == 1) ? gm_sym_read_lease_epoch(sb, cli_argv_ptr(3), cli_argv_ptr(4), ep_buf) : 0 in
+    let n_final = (is_rel_def == 1 && ep_len > 0) ? (
+      let _a = buf_set_u64(av, (n_clamped + 1) * 8, ep_buf) in
+      n_clamped + 1 + (_a & 0)
+    ) : (is_com_def == 1 && ep_len > 0) ? (
+      let _f = buf_set_u64(fl_buf, 0, 29382727856106797) in
+      let _a = buf_set_u64(av, (n_clamped + 1) * 8, fl_buf) + buf_set_u64(av, (n_clamped + 2) * 8, ep_buf) in
+      n_clamped + 2 + ((_f + _a) & 0)
+    ) : n_clamped in
+    let u2 = buf_set_u64(av, (n_final + 1) * 8, 0) in
+    let u3 = buf_set_u64(ev, 0, 0) in
+    let _ex = sys_execve(bp + ((u0 + u1 + u2 + u3) & 0), av, ev) in
+    let emsg = "GS_SYM=ERR missing_bin=/usr/local/libexec/gs/gs_symstore_occ.elf\n" in
+    let _w = sys_write(2, emsg, 65) in
+    sys_exit(127 + (_w & 0))
   );
 
 /// Top-level dispatcher mapping CLI arguments to gs subcommands.
@@ -3401,6 +3544,7 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
   rt == 21 ? gm_p5c_do_o32(mem, argc) :
   rt == 22 ? gm_p5c_do_cistats(mem, argc) :
   rt == 23 ? gm_p5c_do_compile(mem, argc) :
+  rt == 24 ? gm_do_sym(mem, argc) :
   rt == 12 ? gm_do_land(mem, argc) :
   rt == 11 ? gm_do_verify(mem, argc) :
   rt == 8 ? gu_fail_unknown() :
@@ -6209,6 +6353,7 @@ fn main(_argc0:int) -> int =
     (buf_u64(cmd, 0) == 3272818841408974125 && buf_u64(cmd, 8) == 7598807758509404784 && (buf_u64(cmd, 16) & 16777215) == 28271) ? cp_do_check_file(mem, argc, base, 0) :
     ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
     gm_is_brief(cmd) == 1 ? gm_do_brief(mem, argc, base, root_ptr) :
+    gm_eq3(cmd, 115, 121, 109) == 1 ? gm_do_sym(mem, argc) :
     (gm_ev_is_root(cmd) == 1 && argc >= 3) ? ga_do_dispatch(mem, argc, 3, cli_argv_ptr(2)) :
     ga_is_check(cmd) == 1 ? ga_do_check(mem, argc, base, root_ptr) :
     (ga_is_lint(cmd) == 1 || ga_is_audit_tree(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, base, root_ptr, cmd) :
