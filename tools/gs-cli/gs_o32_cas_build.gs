@@ -483,6 +483,13 @@ effect(mmap) fn dc_put_emit_lib_str(p:int) -> int =
   (w27_o32b_wr64(p, 0, 7091318030753951077) +
    buf_set_byte(p, 8, 0)) & 0;
 
+/// Write literal "--all-deps" c-string into p.
+effect(mmap) fn dc_put_all_deps_str(p:int) -> int =
+  (w27_o32b_wr64(p, 0, 7306014439199812909) +
+   buf_set_byte(p, 8, 112) +
+   buf_set_byte(p, 9, 115) +
+   buf_set_byte(p, 10, 0)) & 0;
+
 /// Drain pipe read fd into db+65536 up to 65535 bytes.
 effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
   let done = buf_u64(db, 104) in
@@ -494,10 +501,8 @@ effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
   r <= 0 ? (let u = w27_o32b_wr64(db, 104, 1) in acc + (u & 0)) :
   acc + r;
 
-/// Spawn dep_resolver.elf <query_path>, capture stdout via pipe2, and append deps into dep_pool.
-effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
-/// Resolve a single dependency path via the dependency resolver binary.
-fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int) -> int =
+/// Spawn dep_resolver.elf [--all-deps] <query_path>, capture stdout via pipe2, and append deps into dep_pool.
+effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group) fn dc_resolve_one_mode(base:int, db:int, dr_bin:int, query_path:int, target_path:int, use_all_deps:int) -> int =
   let fds = db + 64 in
   let pr = sys_pipe2(fds, 0) in
   pr != 0 ? (0 - 1) :
@@ -505,8 +510,15 @@ fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int)
   let wfd = dc_rd32(fds, 4) in
   let av = db + 1024 in
   let ev = db + 2048 in
-  let u0 = w27_o32b_wr64(av, 0, dr_bin) + w27_o32b_wr64(av, 8, query_path) +
-           w27_o32b_wr64(av, 16, 0) + w27_o32b_wr64(ev, 0, 0) in
+  let ad_str = db + 400 in
+  let u0 = use_all_deps == 1 ? (
+    dc_put_all_deps_str(ad_str) +
+    w27_o32b_wr64(av, 0, dr_bin) + w27_o32b_wr64(av, 8, ad_str) +
+    w27_o32b_wr64(av, 16, query_path) + w27_o32b_wr64(av, 24, 0) + w27_o32b_wr64(ev, 0, 0)
+  ) : (
+    w27_o32b_wr64(av, 0, dr_bin) + w27_o32b_wr64(av, 8, query_path) +
+    w27_o32b_wr64(av, 16, 0) + w27_o32b_wr64(ev, 0, 0)
+  ) in
   let pid = sys_fork() + (u0 & 0) in
   pid < 0 ? (let _c = sys_close(rfd) + sys_close(wfd) in (0 - 2) + (_c & 0)) :
   pid == 0 ? (
@@ -527,15 +539,18 @@ fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int)
     n + ((_cr + _wp + u2 + _pl) & 0)
   );
 
+/// Resolve a single dependency path via the dependency resolver binary (default mode).
+effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group) fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int) -> int =
+  dc_resolve_one_mode(base, db, dr_bin, query_path, target_path, 0);
+
 /// Step helper performing hop-2 transitive dep resolution for each hop-1 dep.
-effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
-/// Process one second-hop transitive dependency entry during CAS resolution.
-fn dc_hop2_step(acc:int, i:int, db:int) -> int =
+effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group) fn dc_hop2_step(acc:int, i:int, db:int) -> int =
   let base = buf_u64(db, 48) in
   let dr_bin = buf_u64(db, 112) in
   let target = buf_u64(db, 56) in
+  let use_all = buf_u64(db, 120) in
   let q = buf_u64(db + 4096, i * 8) in
-  let r = dc_resolve_one(base, db, dr_bin, q, target) in
+  let r = dc_resolve_one_mode(base, db, dr_bin, q, target, use_all) in
   acc + (r & 0);
 
 /// Step helper copying resolved dep pointers into o32_backend argv slots.
@@ -615,11 +630,12 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
            w27_o32b_wr64(db, 0, 0) + w27_o32b_wr64(db, 8, 0) +
            w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) in
   let dr_bin = dc_file_exists(dr_def + (u0 & 0)) == 1 ? dr_def : dr_sys in
-  let u0b = w27_o32b_wr64(db, 112, dr_bin) in
-  let _h1 = dc_resolve_one(base, db, dr_bin, src_path, src_path) + (u0b & 0) in
+  let u0b = w27_o32b_wr64(db, 112, dr_bin) + w27_o32b_wr64(db, 120, 1) in
+  let h1 = dc_resolve_one_mode(base, db, dr_bin, src_path, src_path, 1) + (u0b & 0) in
+  let h1_fb = h1 <= 0 ? (w27_o32b_wr64(db, 120, 0) + dc_resolve_one_mode(base, db, dr_bin, src_path, src_path, 0)) : 0 in
   let hop1_n = buf_u64(db, 0) in
   let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
-  let n_deps = buf_u64(db, 0) + ((_h1 + _h2) & 0) in
+  let n_deps = buf_u64(db, 0) + ((h1 + h1_fb + _h2) & 0) in
   n_deps <= 0 ? compute_cas_key(base, src_buf, slen, key_ptr) : (
     let ha0 = hash_a_fast(src_buf, slen, 2166136261 ^ slen) in
     let hb0 = hash_b_fast(src_buf, slen, 1315423911 ^ (slen * 2654435761)) in
@@ -658,7 +674,7 @@ fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
     let t1 = w27_o32b_now_us(base + 80) in
     dc_print_summary(base, db, rc0, 0, t1 - t0, src_path)
   ) : (
-    let u1 = buf_set_u64(db, 112, dr_bin) in
+    let u1 = buf_set_u64(db, 112, dr_bin) + buf_set_u64(db, 120, 0) in
     let _h1 = dc_resolve_one(base, db, dr_bin, src_path, src_path) + (u1 & 0) in
     let hop1_n = buf_u64(db, 0) in
     let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
