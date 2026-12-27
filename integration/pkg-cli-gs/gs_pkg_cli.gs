@@ -60,42 +60,42 @@ effect(mmap)
 effect(mmap)
 /// Populates subcommand executable path strings in the arena.
 fn init_subcmd_paths(b:int) -> int =
-  let _wp0 = bslice_put_u64_le_ret(b, 774000, 7165064483209180463) in
-  let _wp1 = bslice_put_u64_le_ret(_wp0, 774008, 8675448462125263969) in
-  let _wp2 = bslice_put_u64_le_ret(_wp1, 774016, 8315667409661813605) in
-  let _wp3 = bslice_put_u64_le_ret(_wp2, 774024, 8245940694379360351) in
-  let _wp4 = bslice_put_u64_le_ret(_wp3, 774032, 439905234539) in
-  let _wp5 = bslice_put_u64_le_ret(_wp4, 774040, 0) in
-  let _wp6 = bslice_put_u64_le_ret(_wp5, 774048, 0) in
-  let _wp7 = bslice_put_u64_le_ret(_wp6, 774056, 0) in
-  let _we0 = bslice_put_u64_le_ret(_wp7, 774128, 7018360988809241211) in
-  let _we1 = bslice_put_u64_le_ret(_we0, 774136, 8246765065116939116) in
-  let _we2 = bslice_put_u64_le_ret(_we1, 774144, 5932736192064942703) in
-  let _we3 = bslice_put_u64_le_ret(_we2, 774152, 5931033310968373061) in
-  let _we4 = bslice_put_u64_le_ret(_we3, 774160, 5070845670555213637) in
-  let _we5 = bslice_put_u64_le_ret(_we4, 774168, 2462380772880566593) in
-  let _we6 = bslice_put_u64_le_ret(_we5, 774176, 2478227059687386979) in
-  let _we7 = bslice_put_u64_le_ret(_we6, 774184, 9016887543189676602) in
-  let _we8 = bslice_put_u64_le_ret(_we7, 774192, 10) in
-  let _ep0 = bslice_put_u64_le_ret(_we8, 774256, 7165064483209180463) in
-  let _ep1 = bslice_put_u64_le_ret(_ep0, 774264, 8675448462125263969) in
-  let _ep2 = bslice_put_u64_le_ret(_ep1, 774272, 8315667409661813605) in
-  let _ep3 = bslice_put_u64_le_ret(_ep2, 774280, 8031718445893251167) in
-  let _ep4 = bslice_put_u64_le_ret(_ep3, 774288, 7290886271549076844) in
-  let _ep5 = bslice_put_u64_le_ret(_ep4, 774296, 26220) in
-  let _ep6 = bslice_put_u64_le_ret(_ep5, 774304, 0) in
-  let _ep7 = bslice_put_u64_le_ret(_ep6, 774312, 0) in
-  let _ep8 = bslice_put_u64_le_ret(_ep7, 774320, 0) in
-  let _ee0 = bslice_put_u64_le_ret(_ep8, 774384, 7018360988809241211) in
-  let _ee1 = bslice_put_u64_le_ret(_ee0, 774392, 8246765065116939116) in
-  let _ee2 = bslice_put_u64_le_ret(_ee1, 774400, 5932736192064942703) in
-  let _ee3 = bslice_put_u64_le_ret(_ee2, 774408, 5931033310968373061) in
-  let _ee4 = bslice_put_u64_le_ret(_ee3, 774416, 5070845670555213637) in
-  let _ee5 = bslice_put_u64_le_ret(_ee4, 774424, 2462380772880566593) in
-  let _ee6 = bslice_put_u64_le_ret(_ee5, 774432, 2478227059687386979) in
-  let _ee7 = bslice_put_u64_le_ret(_ee6, 774440, 8391732706658296378) in
-  let _ee8 = bslice_put_u64_le_ret(_ee7, 774448, 11532564852585) in
-  _ee8;
+  let _u1 = buf_set_u64(b, 774000, 7165064483209180463) in
+  let _u2 = buf_set_u64(b, 774008, 8675448462125263969) in
+  let _u3 = buf_set_u64(b, 774016, 8315667409661813605) in
+  let _u4 = buf_set_u64(b, 774024, 8245940694379360351) in
+  let _u5 = buf_set_u64(b, 774032, 439905234539) in
+  let _u6 = buf_set_u64(b, 774040, 0) in
+  let _u7 = buf_set_u64(b, 774048, 0) in
+  let _u8 = buf_set_u64(b, 774056, 0) in
+  let _u9 = buf_set_u64(b, 774128, 7018360988809241211) in
+  let _u10 = buf_set_u64(b, 774136, 8246765065116939116) in
+  let _u11 = buf_set_u64(b, 774144, 5932736192064942703) in
+  let _u12 = buf_set_u64(b, 774152, 5931033310968373061) in
+  let _u13 = buf_set_u64(b, 774160, 5070845670555213637) in
+  let _u14 = buf_set_u64(b, 774168, 2462380772880566593) in
+  let _u15 = buf_set_u64(b, 774176, 2478227059687386979) in
+  let _u16 = buf_set_u64(b, 774184, 9016887543189676602) in
+  let _u17 = buf_set_u64(b, 774192, 10) in
+  let _u18 = buf_set_u64(b, 774256, 7165064483209180463) in
+  let _u19 = buf_set_u64(b, 774264, 8675448462125263969) in
+  let _u20 = buf_set_u64(b, 774272, 8315667409661813605) in
+  let _u21 = buf_set_u64(b, 774280, 8031718445893251167) in
+  let _u22 = buf_set_u64(b, 774288, 7290886271549076844) in
+  let _u23 = buf_set_u64(b, 774296, 26220) in
+  let _u24 = buf_set_u64(b, 774304, 0) in
+  let _u25 = buf_set_u64(b, 774312, 0) in
+  let _u26 = buf_set_u64(b, 774320, 0) in
+  let _u27 = buf_set_u64(b, 774384, 7018360988809241211) in
+  let _u28 = buf_set_u64(b, 774392, 8246765065116939116) in
+  let _u29 = buf_set_u64(b, 774400, 5932736192064942703) in
+  let _u30 = buf_set_u64(b, 774408, 5931033310968373061) in
+  let _u31 = buf_set_u64(b, 774416, 5070845670555213637) in
+  let _u32 = buf_set_u64(b, 774424, 2462380772880566593) in
+  let _u33 = buf_set_u64(b, 774432, 2478227059687386979) in
+  let _u34 = buf_set_u64(b, 774440, 8391732706658296378) in
+  let _u35 = buf_set_u64(b, 774448, 11532564852585) in
+  b;
 effect(mmap)
 /// Copies one environment pointer entry into the forwarded envp array.
 fn step_build_envp(b:int, i:int) -> int =
@@ -106,9 +106,9 @@ fn step_build_envp(b:int, i:int) -> int =
     let at_s = buf_u64(b, 775048) in
     ch == 0 ? bslice_put_u64_le_ret(b, 775048, 1) : (
       at_s == 1 ? (
-        let b1 = bslice_put_u64_le_ret(b, 775064 + cnt * 8, b + 776088 + i) in
-        let b2 = bslice_put_u64_le_ret(b1, 775040, cnt + 1) in
-        bslice_put_u64_le_ret(b2, 775048, 0)
+        let _u1 = buf_set_u64(b, 775064 + cnt * 8, b + 776088 + i) in
+        let _u2 = buf_set_u64(b, 775040, cnt + 1) in
+        let _ur = buf_set_u64(b, 775048, 0) in b
       ) : b
     )
   );
@@ -116,21 +116,21 @@ fn step_build_envp(b:int, i:int) -> int =
 effect(mmap, openat, read, close)
 /// Builds a filtered environment pointer array for child ELF execution.
 fn build_forwarded_envp(b:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 775000, 7310238724270485551) in
-  let z1 = bslice_put_u64_le_ret(z0, 775008, 8244250809394488940) in
-  let z2 = bslice_put_u64_le_ret(z1, 775016, 28271) in
-  let z3 = bslice_put_u64_le_ret(z2, 775040, 0) in
-  let z4 = bslice_put_u64_le_ret(z3, 775064, 0) in
-  let fd = fx_open_nf(z4 + 775000) in
-  fd < 0 ? z4 : (
-    let n = fx_read(fd, z4 + 776088, 10000) in
+  let _u1 = buf_set_u64(b, 775000, 7310238724270485551) in
+  let _u2 = buf_set_u64(b, 775008, 8244250809394488940) in
+  let _u3 = buf_set_u64(b, 775016, 28271) in
+  let _u4 = buf_set_u64(b, 775040, 0) in
+  let _u5 = buf_set_u64(b, 775064, 0) in
+  let fd = fx_open_nf(b + 775000) in
+  fd < 0 ? b : (
+    let n = fx_read(fd, b + 776088, 10000) in
     let _cl = fx_close(fd) in
-    let b0 = z4 + (_cl & 0) in
+    let b0 = b + (_cl & 0) in
     n <= 0 ? b0 : (
-      let b1 = bslice_put_u64_le_ret(b0, 775032, n) in
-      let b2 = bslice_put_u64_le_ret(b1, 775040, 0) in
-      let b3 = bslice_put_u64_le_ret(b2, 775048, 1) in
-      let b4 = iterate(step_build_envp, n, b3) in
+      let _u6 = buf_set_u64(b0, 775032, n) in
+      let _u7 = buf_set_u64(b0, 775040, 0) in
+      let _u8 = buf_set_u64(b0, 775048, 1) in
+      let b4 = iterate(step_build_envp, n, b0) in
       let cnt = buf_u64(b4, 775040) in
       bslice_put_u64_le_ret(b4, 775064 + cnt * 8, 0)
     )
@@ -157,12 +157,12 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
             ) : (
               let n_extra = argc > start_idx ? (argc - start_idx) : 0 in
               let n_cap = n_extra > 14 ? 14 : n_extra in
-              let s0 = bslice_put_u64_le_ret(z5, 198000, start_idx) in
-              let s1 = bslice_put_u64_le_ret(s0, 198008, start_idx + n_cap) in
-              let s2 = bslice_put_u64_le_ret(s1, 196608, s1 + 180224) in
-              let s3 = iterate(step_copy_shifted_argv, n_cap, s2) in
-              let s4 = bslice_put_u64_le_ret(s3, 196608 + (n_cap + 1) * 8, 0) in
-              let s5 = build_forwarded_envp(s4) in
+              let _u1 = buf_set_u64(z5, 198000, start_idx) in
+              let _u2 = buf_set_u64(z5, 198008, start_idx + n_cap) in
+              let _u3 = buf_set_u64(z5, 196608, z5 + 180224) in
+              let s3 = iterate(step_copy_shifted_argv, n_cap, z5) in
+              let _u4 = buf_set_u64(s3, 196608 + (n_cap + 1) * 8, 0) in
+              let s5 = build_forwarded_envp(s3) in
               let ex = fx_execve(s5 + 180224, s5 + 196608, s5 + 775064) in
               (ex + put_e(b, err_off, err_len)) != 999999999 ? 127 : 127
             )
@@ -179,8 +179,8 @@ effect(mmap)
 /// Initializes stateful subcommand string pool block 17 in the arena.
 fn init_stateful_pool_17(b:int) -> int =
 
-  let w0 = bslice_put_u64_le_ret(b, 203264, 2952335894860867) in
-  (w0) != 999999999 ? b : b;
+  let _u1 = buf_set_u64(b, 203264, 2952335894860867) in
+  (b) != 999999999 ? b : b;
 
 effect(mmap)
 effect(mmap)
@@ -192,9 +192,9 @@ fn step_count_lines(b:int, i:int) -> int =
 effect(mmap)
 /// Returns the total number of newline-delimited lines in a buffer slice.
 fn count_lines(b:int, start_off:int, n:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 198016, start_off) in
-  let z1 = bslice_put_u64_le_ret(z0, 198024, 0) in
-  let z2 = n > 0 ? iterate(step_count_lines, n, z1) : z1 in
+  let _u1 = buf_set_u64(b, 198016, start_off) in
+  let _u2 = buf_set_u64(b, 198024, 0) in
+  let z2 = n > 0 ? iterate(step_count_lines, n, b) : b in
   buf_u64(z2, 198024) + (n > 0 && buf_byte(z2, start_off + n - 1) != 10 ? 1 : 0);
 
 effect(mmap)
@@ -209,10 +209,10 @@ effect(mmap)
 /// Checks whether a buffer starts with a JSON object or array delimiter.
 fn is_json_container(b:int, start_off:int, n:int) -> int =
   n <= 0 ? 0 : (
-    let z0 = bslice_put_u64_le_ret(b, 198032, 0) in
-    let z1 = bslice_put_u64_le_ret(z0, 198040, start_off) in
-    let z2 = bslice_put_u64_le_ret(z1, 198048, 0) in
-    let z3 = iterate(step_skip_ws_buf, n < 4096 ? n : 4096, z2) in
+    let _u1 = buf_set_u64(b, 198032, 0) in
+    let _u2 = buf_set_u64(b, 198040, start_off) in
+    let _u3 = buf_set_u64(b, 198048, 0) in
+    let z3 = iterate(step_skip_ws_buf, n < 4096 ? n : 4096, b) in
     let c = buf_u64(z3, 198048) in
     c == 123 ? validate_json_object(z3, start_off, n) : (c == 91 ? 1 : 0)
   );
@@ -220,167 +220,167 @@ fn is_json_container(b:int, start_off:int, n:int) -> int =
 effect(mmap)
 /// Initializes worker string pool chunk 0 in the arena.
 fn init_wrk_pool_0(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 425984, 7310238724270485551) in
-  let w1 = bslice_put_u64_le_ret(b, 425992, 8244250809394488940) in
-  let w2 = bslice_put_u64_le_ret(b, 426000, 28271) in
-  let w3 = bslice_put_u64_le_ret(b, 426008, 7957688122054633262) in
-  let w4 = bslice_put_u64_le_ret(b, 426016, 6777190) in
-  let w5 = bslice_put_u64_le_ret(b, 426024, 6864968314219615047) in
-  let w6 = bslice_put_u64_le_ret(b, 426032, 5928228362266693443) in
-  let w7 = bslice_put_u64_le_ret(b, 426040, 17246193399911263) in
-  let w8 = bslice_put_u64_le_ret(b, 426048, 7306086967256770395) in
-  let w9 = bslice_put_u64_le_ret(b, 426056, 93) in
-  let w10 = bslice_put_u64_le_ret(b, 426064, 8243113893085146979) in
-  let w11 = bslice_put_u64_le_ret(b, 426072, 435711603795) in
-  let w12 = bslice_put_u64_le_ret(b, 426080, 8030604434708001583) in
-  let w13 = bslice_put_u64_le_ret(b, 426088, 8315667409883325802) in
-  let w14 = bslice_put_u64_le_ret(b, 426096, 7020598782617150253) in
-  let w15 = bslice_put_u64_le_ret(b, 426104, 1702259060) in
-  let w16 = bslice_put_u64_le_ret(b, 426112, 13845335215067975) in
-  let w17 = bslice_put_u64_le_ret(b, 426120, 5289027441005584744) in
-  let w18 = bslice_put_u64_le_ret(b, 426128, 100) in
-  let w19 = bslice_put_u64_le_ret(b, 426136, 5289027441005584744) in
-  let w20 = bslice_put_u64_le_ret(b, 426144, 29540) in
-  let w21 = bslice_put_u64_le_ret(b, 426152, 125822818283105) in
-  let w22 = bslice_put_u64_le_ret(b, 426160, 127978876068212) in
-  let w23 = bslice_put_u64_le_ret(b, 426168, 111477796466547) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+  let _u1 = buf_set_u64(b, 425984, 7310238724270485551) in
+  let _u2 = buf_set_u64(b, 425992, 8244250809394488940) in
+  let _u3 = buf_set_u64(b, 426000, 28271) in
+  let _u4 = buf_set_u64(b, 426008, 7957688122054633262) in
+  let _u5 = buf_set_u64(b, 426016, 6777190) in
+  let _u6 = buf_set_u64(b, 426024, 6864968314219615047) in
+  let _u7 = buf_set_u64(b, 426032, 5928228362266693443) in
+  let _u8 = buf_set_u64(b, 426040, 17246193399911263) in
+  let _u9 = buf_set_u64(b, 426048, 7306086967256770395) in
+  let _u10 = buf_set_u64(b, 426056, 93) in
+  let _u11 = buf_set_u64(b, 426064, 8243113893085146979) in
+  let _u12 = buf_set_u64(b, 426072, 435711603795) in
+  let _u13 = buf_set_u64(b, 426080, 8030604434708001583) in
+  let _u14 = buf_set_u64(b, 426088, 8315667409883325802) in
+  let _u15 = buf_set_u64(b, 426096, 7020598782617150253) in
+  let _u16 = buf_set_u64(b, 426104, 1702259060) in
+  let _u17 = buf_set_u64(b, 426112, 13845335215067975) in
+  let _u18 = buf_set_u64(b, 426120, 5289027441005584744) in
+  let _u19 = buf_set_u64(b, 426128, 100) in
+  let _u20 = buf_set_u64(b, 426136, 5289027441005584744) in
+  let _u21 = buf_set_u64(b, 426144, 29540) in
+  let _u22 = buf_set_u64(b, 426152, 125822818283105) in
+  let _u23 = buf_set_u64(b, 426160, 127978876068212) in
+  let _u24 = buf_set_u64(b, 426168, 111477796466547) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes worker string pool chunk 1 in the arena.
 fn init_wrk_pool_1(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 426176, 8028075772644520047) in
-  let w1 = bslice_put_u64_le_ret(b, 426184, 29550) in
-  let w2 = bslice_put_u64_le_ret(b, 426192, 495739563879) in
-  let w3 = bslice_put_u64_le_ret(b, 426200, 7234298801751879273) in
-  let w4 = bslice_put_u64_le_ret(b, 426208, 32481117229639747) in
-  let w5 = bslice_put_u64_le_ret(b, 426216, 7226438354537440626) in
-  let w6 = bslice_put_u64_le_ret(b, 426224, 0) in
-  let w7 = bslice_put_u64_le_ret(b, 426232, 7957695010998478194) in
-  let w8 = bslice_put_u64_le_ret(b, 426240, 0) in
-  let w9 = bslice_put_u64_le_ret(b, 426248, 7163384699739268467) in
-  let w10 = bslice_put_u64_le_ret(b, 426256, 1752392008) in
-  let w11 = bslice_put_u64_le_ret(b, 426264, 7009963262660011378) in
-  let w12 = bslice_put_u64_le_ret(b, 426272, 26739) in
-  let w13 = bslice_put_u64_le_ret(b, 426280, 32485566665614695) in
-  let w14 = bslice_put_u64_le_ret(b, 426288, 8391166496534982478) in
-  let w15 = bslice_put_u64_le_ret(b, 426296, 8029462264021479017) in
-  let w16 = bslice_put_u64_le_ret(b, 426304, 6000800678356937070) in
-  let w17 = bslice_put_u64_le_ret(b, 426312, 8223684461749105440) in
-  let w18 = bslice_put_u64_le_ret(b, 426320, 7310016696002635621) in
-  let w19 = bslice_put_u64_le_ret(b, 426328, 7813869003232787300) in
-  let w20 = bslice_put_u64_le_ret(b, 426336, 4922226994437365881) in
-  let w21 = bslice_put_u64_le_ret(b, 426344, 5497013113154920261) in
-  let w22 = bslice_put_u64_le_ret(b, 426352, 4995142160301904453) in
-  let w23 = bslice_put_u64_le_ret(b, 426360, 7017575154564886304) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+  let _u1 = buf_set_u64(b, 426176, 8028075772644520047) in
+  let _u2 = buf_set_u64(b, 426184, 29550) in
+  let _u3 = buf_set_u64(b, 426192, 495739563879) in
+  let _u4 = buf_set_u64(b, 426200, 7234298801751879273) in
+  let _u5 = buf_set_u64(b, 426208, 32481117229639747) in
+  let _u6 = buf_set_u64(b, 426216, 7226438354537440626) in
+  let _u7 = buf_set_u64(b, 426224, 0) in
+  let _u8 = buf_set_u64(b, 426232, 7957695010998478194) in
+  let _u9 = buf_set_u64(b, 426240, 0) in
+  let _u10 = buf_set_u64(b, 426248, 7163384699739268467) in
+  let _u11 = buf_set_u64(b, 426256, 1752392008) in
+  let _u12 = buf_set_u64(b, 426264, 7009963262660011378) in
+  let _u13 = buf_set_u64(b, 426272, 26739) in
+  let _u14 = buf_set_u64(b, 426280, 32485566665614695) in
+  let _u15 = buf_set_u64(b, 426288, 8391166496534982478) in
+  let _u16 = buf_set_u64(b, 426296, 8029462264021479017) in
+  let _u17 = buf_set_u64(b, 426304, 6000800678356937070) in
+  let _u18 = buf_set_u64(b, 426312, 8223684461749105440) in
+  let _u19 = buf_set_u64(b, 426320, 7310016696002635621) in
+  let _u20 = buf_set_u64(b, 426328, 7813869003232787300) in
+  let _u21 = buf_set_u64(b, 426336, 4922226994437365881) in
+  let _u22 = buf_set_u64(b, 426344, 5497013113154920261) in
+  let _u23 = buf_set_u64(b, 426352, 4995142160301904453) in
+  let _u24 = buf_set_u64(b, 426360, 7017575154564886304) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes worker string pool chunk 2 in the arena.
 fn init_wrk_pool_2(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 426368, 7237112173068492908) in
-  let w1 = bslice_put_u64_le_ret(b, 426376, 7811898643973353061) in
-  let w2 = bslice_put_u64_le_ret(b, 426384, 3343204121411023461) in
-  let w3 = bslice_put_u64_le_ret(b, 426392, 8245937480552893984) in
-  let w4 = bslice_put_u64_le_ret(b, 426400, 8242467422946664549) in
-  let w5 = bslice_put_u64_le_ret(b, 426408, 11426315133285) in
-  let w6 = bslice_put_u64_le_ret(b, 426416, 8247611994986671939) in
-  let w7 = bslice_put_u64_le_ret(b, 426424, 8391086072769045605) in
-  let w8 = bslice_put_u64_le_ret(b, 426432, 8316288277454090863) in
-  let w9 = bslice_put_u64_le_ret(b, 426440, 8223638226258257761) in
-  let w10 = bslice_put_u64_le_ret(b, 426448, 2334956331002586725) in
-  let w11 = bslice_put_u64_le_ret(b, 426456, 7162249965381644148) in
-  let w12 = bslice_put_u64_le_ret(b, 426464, 11430760751220) in
-  let w13 = bslice_put_u64_le_ret(b, 426472, 7234316346693023813) in
-  let w14 = bslice_put_u64_le_ret(b, 426480, 2334402177157656096) in
-  let w15 = bslice_put_u64_le_ret(b, 426488, 2334666085450539368) in
-  let w16 = bslice_put_u64_le_ret(b, 426496, 8751735924676977769) in
-  let w17 = bslice_put_u64_le_ret(b, 426504, 2333181766412412960) in
-  let w18 = bslice_put_u64_le_ret(b, 426512, 7306638986300385607) in
-  let w19 = bslice_put_u64_le_ret(b, 426520, 2860265203721586) in
-  let w20 = bslice_put_u64_le_ret(b, 426528, 8462098911921119297) in
-  let w21 = bslice_put_u64_le_ret(b, 426536, 7164770849078210162) in
-  let w22 = bslice_put_u64_le_ret(b, 426544, 8223699814931656552) in
-  let w23 = bslice_put_u64_le_ret(b, 426552, 4279657087978795365) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+  let _u1 = buf_set_u64(b, 426368, 7237112173068492908) in
+  let _u2 = buf_set_u64(b, 426376, 7811898643973353061) in
+  let _u3 = buf_set_u64(b, 426384, 3343204121411023461) in
+  let _u4 = buf_set_u64(b, 426392, 8245937480552893984) in
+  let _u5 = buf_set_u64(b, 426400, 8242467422946664549) in
+  let _u6 = buf_set_u64(b, 426408, 11426315133285) in
+  let _u7 = buf_set_u64(b, 426416, 8247611994986671939) in
+  let _u8 = buf_set_u64(b, 426424, 8391086072769045605) in
+  let _u9 = buf_set_u64(b, 426432, 8316288277454090863) in
+  let _u10 = buf_set_u64(b, 426440, 8223638226258257761) in
+  let _u11 = buf_set_u64(b, 426448, 2334956331002586725) in
+  let _u12 = buf_set_u64(b, 426456, 7162249965381644148) in
+  let _u13 = buf_set_u64(b, 426464, 11430760751220) in
+  let _u14 = buf_set_u64(b, 426472, 7234316346693023813) in
+  let _u15 = buf_set_u64(b, 426480, 2334402177157656096) in
+  let _u16 = buf_set_u64(b, 426488, 2334666085450539368) in
+  let _u17 = buf_set_u64(b, 426496, 8751735924676977769) in
+  let _u18 = buf_set_u64(b, 426504, 2333181766412412960) in
+  let _u19 = buf_set_u64(b, 426512, 7306638986300385607) in
+  let _u20 = buf_set_u64(b, 426520, 2860265203721586) in
+  let _u21 = buf_set_u64(b, 426528, 8462098911921119297) in
+  let _u22 = buf_set_u64(b, 426536, 7164770849078210162) in
+  let _u23 = buf_set_u64(b, 426544, 8223699814931656552) in
+  let _u24 = buf_set_u64(b, 426552, 4279657087978795365) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes worker string pool chunk 3 in the arena.
 fn init_wrk_pool_3(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 426560, 7142837004523299104) in
-  let w1 = bslice_put_u64_le_ret(b, 426568, 8245845127095741807) in
-  let w2 = bslice_put_u64_le_ret(b, 426576, 2335225732524040736) in
-  let w3 = bslice_put_u64_le_ret(b, 426584, 8007528159402554217) in
-  let w4 = bslice_put_u64_le_ret(b, 426592, 681326) in
-  let w5 = bslice_put_u64_le_ret(b, 426600, 8027775661514969927) in
-  let w6 = bslice_put_u64_le_ret(b, 426608, 7306930285074129010) in
-  let w7 = bslice_put_u64_le_ret(b, 426616, 7309955058905397860) in
-  let w8 = bslice_put_u64_le_ret(b, 426624, 7142820508308890721) in
-  let w9 = bslice_put_u64_le_ret(b, 426632, 7647240184772326005) in
-  let w10 = bslice_put_u64_le_ret(b, 426640, 6998712986654373231) in
-  let w11 = bslice_put_u64_le_ret(b, 426648, 7307502048463840366) in
-  let w12 = bslice_put_u64_le_ret(b, 426656, 751654054884614263) in
-  let w13 = bslice_put_u64_le_ret(b, 426664, 0) in
-  let w14 = bslice_put_u64_le_ret(b, 426672, 8007533644114589011) in
-  let w15 = bslice_put_u64_le_ret(b, 426680, 8030798102579406190) in
-  let w16 = bslice_put_u64_le_ret(b, 426688, 2338053341489361525) in
-  let w17 = bslice_put_u64_le_ret(b, 426696, 8388345085396285541) in
-  let w18 = bslice_put_u64_le_ret(b, 426704, 7598819836007117600) in
-  let w19 = bslice_put_u64_le_ret(b, 426712, 8386109761144168547) in
-  let w20 = bslice_put_u64_le_ret(b, 426720, 44886290281) in
-  let w21 = bslice_put_u64_le_ret(b, 426728, 7959303600702847045) in
-  let w22 = bslice_put_u64_le_ret(b, 426736, 2329283636747399529) in
-  let w23 = bslice_put_u64_le_ret(b, 426744, 2334666085450539368) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+  let _u1 = buf_set_u64(b, 426560, 7142837004523299104) in
+  let _u2 = buf_set_u64(b, 426568, 8245845127095741807) in
+  let _u3 = buf_set_u64(b, 426576, 2335225732524040736) in
+  let _u4 = buf_set_u64(b, 426584, 8007528159402554217) in
+  let _u5 = buf_set_u64(b, 426592, 681326) in
+  let _u6 = buf_set_u64(b, 426600, 8027775661514969927) in
+  let _u7 = buf_set_u64(b, 426608, 7306930285074129010) in
+  let _u8 = buf_set_u64(b, 426616, 7309955058905397860) in
+  let _u9 = buf_set_u64(b, 426624, 7142820508308890721) in
+  let _u10 = buf_set_u64(b, 426632, 7647240184772326005) in
+  let _u11 = buf_set_u64(b, 426640, 6998712986654373231) in
+  let _u12 = buf_set_u64(b, 426648, 7307502048463840366) in
+  let _u13 = buf_set_u64(b, 426656, 751654054884614263) in
+  let _u14 = buf_set_u64(b, 426664, 0) in
+  let _u15 = buf_set_u64(b, 426672, 8007533644114589011) in
+  let _u16 = buf_set_u64(b, 426680, 8030798102579406190) in
+  let _u17 = buf_set_u64(b, 426688, 2338053341489361525) in
+  let _u18 = buf_set_u64(b, 426696, 8388345085396285541) in
+  let _u19 = buf_set_u64(b, 426704, 7598819836007117600) in
+  let _u20 = buf_set_u64(b, 426712, 8386109761144168547) in
+  let _u21 = buf_set_u64(b, 426720, 44886290281) in
+  let _u22 = buf_set_u64(b, 426728, 7959303600702847045) in
+  let _u23 = buf_set_u64(b, 426736, 2329283636747399529) in
+  let _u24 = buf_set_u64(b, 426744, 2334666085450539368) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes worker string pool chunk 4 in the arena.
 fn init_wrk_pool_4(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 426752, 7598814420070130793) in
-  let w1 = bslice_put_u64_le_ret(b, 426760, 8223684461508719461) in
-  let w2 = bslice_put_u64_le_ret(b, 426768, 748834980120326501) in
-  let w3 = bslice_put_u64_le_ret(b, 426776, 0) in
-  let w4 = bslice_put_u64_le_ret(b, 426784, 8388345085396285509) in
-  let w5 = bslice_put_u64_le_ret(b, 426792, 2339450035074593312) in
-  let w6 = bslice_put_u64_le_ret(b, 426800, 2338328528881215087) in
-  let w7 = bslice_put_u64_le_ret(b, 426808, 6000800712750102629) in
-  let w8 = bslice_put_u64_le_ret(b, 426816, 7142757823248687648) in
-  let w9 = bslice_put_u64_le_ret(b, 426824, 7310575179021971041) in
-  let w10 = bslice_put_u64_le_ret(b, 426832, 7810775711705096480) in
-  let w11 = bslice_put_u64_le_ret(b, 426840, 7575175998026834789) in
-  let w12 = bslice_put_u64_le_ret(b, 426848, 8244249722772136051) in
-  let w13 = bslice_put_u64_le_ret(b, 426856, 681061) in
-  let w14 = bslice_put_u64_le_ret(b, 426864, 7453010377956549970) in
-  let w15 = bslice_put_u64_le_ret(b, 426872, 8079569273673249568) in
-  let w16 = bslice_put_u64_le_ret(b, 426880, 8389765627373974625) in
-  let w17 = bslice_put_u64_le_ret(b, 426888, 8079571455415576929) in
-  let w18 = bslice_put_u64_le_ret(b, 426896, 8247252502062658145) in
-  let w19 = bslice_put_u64_le_ret(b, 426904, 751082386332415585) in
-  let w20 = bslice_put_u64_le_ret(b, 426912, 0) in
-  let w21 = bslice_put_u64_le_ret(b, 426920, 7018360988809241211) in
-  let w22 = bslice_put_u64_le_ret(b, 426928, 8246765065116939116) in
-  let w23 = bslice_put_u64_le_ret(b, 426936, 5931055038786073199) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+  let _u1 = buf_set_u64(b, 426752, 7598814420070130793) in
+  let _u2 = buf_set_u64(b, 426760, 8223684461508719461) in
+  let _u3 = buf_set_u64(b, 426768, 748834980120326501) in
+  let _u4 = buf_set_u64(b, 426776, 0) in
+  let _u5 = buf_set_u64(b, 426784, 8388345085396285509) in
+  let _u6 = buf_set_u64(b, 426792, 2339450035074593312) in
+  let _u7 = buf_set_u64(b, 426800, 2338328528881215087) in
+  let _u8 = buf_set_u64(b, 426808, 6000800712750102629) in
+  let _u9 = buf_set_u64(b, 426816, 7142757823248687648) in
+  let _u10 = buf_set_u64(b, 426824, 7310575179021971041) in
+  let _u11 = buf_set_u64(b, 426832, 7810775711705096480) in
+  let _u12 = buf_set_u64(b, 426840, 7575175998026834789) in
+  let _u13 = buf_set_u64(b, 426848, 8244249722772136051) in
+  let _u14 = buf_set_u64(b, 426856, 681061) in
+  let _u15 = buf_set_u64(b, 426864, 7453010377956549970) in
+  let _u16 = buf_set_u64(b, 426872, 8079569273673249568) in
+  let _u17 = buf_set_u64(b, 426880, 8389765627373974625) in
+  let _u18 = buf_set_u64(b, 426888, 8079571455415576929) in
+  let _u19 = buf_set_u64(b, 426896, 8247252502062658145) in
+  let _u20 = buf_set_u64(b, 426904, 751082386332415585) in
+  let _u21 = buf_set_u64(b, 426912, 0) in
+  let _u22 = buf_set_u64(b, 426920, 7018360988809241211) in
+  let _u23 = buf_set_u64(b, 426928, 8246765065116939116) in
+  let _u24 = buf_set_u64(b, 426936, 5931055038786073199) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes worker string pool chunk 5 in the arena.
 fn init_wrk_pool_5(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 426944, 5931038688183148363) in
-  let w1 = bslice_put_u64_le_ret(b, 426952, 6864687921572696159) in
-  let w2 = bslice_put_u64_le_ret(b, 426960, 5644522459317097555) in
-  let w3 = bslice_put_u64_le_ret(b, 426968, 4995708387264058707) in
-  let w4 = bslice_put_u64_le_ret(b, 426976, 8245937480582046276) in
-  let w5 = bslice_put_u64_le_ret(b, 426984, 574235237) in
-  let w6 = bslice_put_u64_le_ret(b, 426992, 687394) in
-  let w7 = bslice_put_u64_le_ret(b, 427000, 7953752912690154107) in
-  let w8 = bslice_put_u64_le_ret(b, 427008, 4189020869821362020) in
-  let w9 = bslice_put_u64_le_ret(b, 427016, 8736) in
-  let w10 = bslice_put_u64_le_ret(b, 427024, 8391088052093201442) in
-  let w11 = bslice_put_u64_le_ret(b, 427032, 2459029316184667233) in
-  let w12 = bslice_put_u64_le_ret(b, 427040, 7305792289550659438) in
-  let w13 = bslice_put_u64_le_ret(b, 427048, 755771455297647728) in
-  let w14 = bslice_put_u64_le_ret(b, 427056, 0) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14;
+  let _u1 = buf_set_u64(b, 426944, 5931038688183148363) in
+  let _u2 = buf_set_u64(b, 426952, 6864687921572696159) in
+  let _u3 = buf_set_u64(b, 426960, 5644522459317097555) in
+  let _u4 = buf_set_u64(b, 426968, 4995708387264058707) in
+  let _u5 = buf_set_u64(b, 426976, 8245937480582046276) in
+  let _u6 = buf_set_u64(b, 426984, 574235237) in
+  let _u7 = buf_set_u64(b, 426992, 687394) in
+  let _u8 = buf_set_u64(b, 427000, 7953752912690154107) in
+  let _u9 = buf_set_u64(b, 427008, 4189020869821362020) in
+  let _u10 = buf_set_u64(b, 427016, 8736) in
+  let _u11 = buf_set_u64(b, 427024, 8391088052093201442) in
+  let _u12 = buf_set_u64(b, 427032, 2459029316184667233) in
+  let _u13 = buf_set_u64(b, 427040, 7305792289550659438) in
+  let _u14 = buf_set_u64(b, 427048, 755771455297647728) in
+  let _u15 = buf_set_u64(b, 427056, 0) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Runs all worker string pool chunk initializers (0..5).
@@ -397,100 +397,100 @@ fn init_wrk_pool(b:int) -> int =
 effect(mmap)
 /// Initializes GSO linker string pool chunk 0 in the arena.
 fn init_gso_pool_0(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 428032, 7022364309382498939) in
-  let w1 = bslice_put_u64_le_ret(b, 428040, 6999192204945356148) in
-  let w2 = bslice_put_u64_le_ret(b, 428048, 2478217237130404718) in
-  let w3 = bslice_put_u64_le_ret(b, 428056, 7164770856388790828) in
-  let w4 = bslice_put_u64_le_ret(b, 428064, 755232796572807016) in
-  let w5 = bslice_put_u64_le_ret(b, 428072, 8531350560016703520) in
-  let w6 = bslice_put_u64_le_ret(b, 428080, 2322206415573840745) in
-  let w7 = bslice_put_u64_le_ret(b, 428088, 0) in
-  let w8 = bslice_put_u64_le_ret(b, 428096, 8296228785919887916) in
-  let w9 = bslice_put_u64_le_ret(b, 428104, 5216128742214167909) in
-  let w10 = bslice_put_u64_le_ret(b, 428112, 9605583265624929) in
-  let w11 = bslice_put_u64_le_ret(b, 428120, 2459000718892870690) in
-  let w12 = bslice_put_u64_le_ret(b, 428128, 7009963262660011378) in
-  let w13 = bslice_put_u64_le_ret(b, 428136, 37521809631347) in
-  let w14 = bslice_put_u64_le_ret(b, 428144, 2459000718892870690) in
-  let w15 = bslice_put_u64_le_ret(b, 428152, 2482443763955164519) in
-  let w16 = bslice_put_u64_le_ret(b, 428160, 2236474) in
-  let w17 = bslice_put_u64_le_ret(b, 428168, 755771844994271778) in
-  let w18 = bslice_put_u64_le_ret(b, 428176, 0) in
-  let w19 = bslice_put_u64_le_ret(b, 428184, 7022364309382498939) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 428032, 7022364309382498939) in
+  let _u2 = buf_set_u64(b, 428040, 6999192204945356148) in
+  let _u3 = buf_set_u64(b, 428048, 2478217237130404718) in
+  let _u4 = buf_set_u64(b, 428056, 7164770856388790828) in
+  let _u5 = buf_set_u64(b, 428064, 755232796572807016) in
+  let _u6 = buf_set_u64(b, 428072, 8531350560016703520) in
+  let _u7 = buf_set_u64(b, 428080, 2322206415573840745) in
+  let _u8 = buf_set_u64(b, 428088, 0) in
+  let _u9 = buf_set_u64(b, 428096, 8296228785919887916) in
+  let _u10 = buf_set_u64(b, 428104, 5216128742214167909) in
+  let _u11 = buf_set_u64(b, 428112, 9605583265624929) in
+  let _u12 = buf_set_u64(b, 428120, 2459000718892870690) in
+  let _u13 = buf_set_u64(b, 428128, 7009963262660011378) in
+  let _u14 = buf_set_u64(b, 428136, 37521809631347) in
+  let _u15 = buf_set_u64(b, 428144, 2459000718892870690) in
+  let _u16 = buf_set_u64(b, 428152, 2482443763955164519) in
+  let _u17 = buf_set_u64(b, 428160, 2236474) in
+  let _u18 = buf_set_u64(b, 428168, 755771844994271778) in
+  let _u19 = buf_set_u64(b, 428176, 0) in
+  let _u20 = buf_set_u64(b, 428184, 7022364309382498939) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes GSO linker string pool chunk 1 in the arena.
 fn init_gso_pool_1(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 428192, 7575652957248779636) in
-  let w1 = bslice_put_u64_le_ret(b, 428200, 7234316346693022574) in
-  let w2 = bslice_put_u64_le_ret(b, 428208, 8027140907206323234) in
-  let w3 = bslice_put_u64_le_ret(b, 428216, 2459029316200131954) in
-  let w4 = bslice_put_u64_le_ret(b, 428224, 0) in
-  let w5 = bslice_put_u64_le_ret(b, 428232, 7953675938284842018) in
-  let w6 = bslice_put_u64_le_ret(b, 428240, 8872155185543080035) in
-  let w7 = bslice_put_u64_le_ret(b, 428248, 7309942666549010442) in
-  let w8 = bslice_put_u64_le_ret(b, 428256, 4189032028197579126) in
-  let w9 = bslice_put_u64_le_ret(b, 428264, 32) in
-  let w10 = bslice_put_u64_le_ret(b, 428272, 2308706674902305314) in
-  let w11 = bslice_put_u64_le_ret(b, 428280, 8386658438686384672) in
-  let w12 = bslice_put_u64_le_ret(b, 428288, 2322206441327652675) in
-  let w13 = bslice_put_u64_le_ret(b, 428296, 0) in
-  let w14 = bslice_put_u64_le_ret(b, 428304, 7449358550517680684) in
-  let w15 = bslice_put_u64_le_ret(b, 428312, 2322206377103676261) in
-  let w16 = bslice_put_u64_le_ret(b, 428320, 0) in
-  let w17 = bslice_put_u64_le_ret(b, 428328, 8387229874382703148) in
-  let w18 = bslice_put_u64_le_ret(b, 428336, 7954848298267927649) in
-  let w19 = bslice_put_u64_le_ret(b, 428344, 35434057462887) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 428192, 7575652957248779636) in
+  let _u2 = buf_set_u64(b, 428200, 7234316346693022574) in
+  let _u3 = buf_set_u64(b, 428208, 8027140907206323234) in
+  let _u4 = buf_set_u64(b, 428216, 2459029316200131954) in
+  let _u5 = buf_set_u64(b, 428224, 0) in
+  let _u6 = buf_set_u64(b, 428232, 7953675938284842018) in
+  let _u7 = buf_set_u64(b, 428240, 8872155185543080035) in
+  let _u8 = buf_set_u64(b, 428248, 7309942666549010442) in
+  let _u9 = buf_set_u64(b, 428256, 4189032028197579126) in
+  let _u10 = buf_set_u64(b, 428264, 32) in
+  let _u11 = buf_set_u64(b, 428272, 2308706674902305314) in
+  let _u12 = buf_set_u64(b, 428280, 8386658438686384672) in
+  let _u13 = buf_set_u64(b, 428288, 2322206441327652675) in
+  let _u14 = buf_set_u64(b, 428296, 0) in
+  let _u15 = buf_set_u64(b, 428304, 7449358550517680684) in
+  let _u16 = buf_set_u64(b, 428312, 2322206377103676261) in
+  let _u17 = buf_set_u64(b, 428320, 0) in
+  let _u18 = buf_set_u64(b, 428328, 8387229874382703148) in
+  let _u19 = buf_set_u64(b, 428336, 7954848298267927649) in
+  let _u20 = buf_set_u64(b, 428344, 35434057462887) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes GSO linker string pool chunk 2 in the arena.
 fn init_gso_pool_2(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 428352, 8243124581911497260) in
-  let w1 = bslice_put_u64_le_ret(b, 428360, 2322206372456392297) in
-  let w2 = bslice_put_u64_le_ret(b, 428368, 2952233372447348) in
-  let w3 = bslice_put_u64_le_ret(b, 428376, 3544414555399148359) in
-  let w4 = bslice_put_u64_le_ret(b, 428384, 0) in
-  let w5 = bslice_put_u64_le_ret(b, 428392, 1852797802) in
-  let w6 = bslice_put_u64_le_ret(b, 428400, 37814744476450) in
-  let w7 = bslice_put_u64_le_ret(b, 428408, 7881706611452047394) in
-  let w8 = bslice_put_u64_le_ret(b, 428416, 8319383698887831341) in
-  let w9 = bslice_put_u64_le_ret(b, 428424, 34) in
-  let w10 = bslice_put_u64_le_ret(b, 428432, 8028074707559739938) in
-  let w11 = bslice_put_u64_le_ret(b, 428440, 8814) in
-  let w12 = bslice_put_u64_le_ret(b, 428448, 5216420091136406050) in
-  let w13 = bslice_put_u64_le_ret(b, 428456, 577270625) in
-  let w14 = bslice_put_u64_le_ret(b, 428464, 7598819836007117602) in
-  let w15 = bslice_put_u64_le_ret(b, 428472, 37832007698531) in
-  let w16 = bslice_put_u64_le_ret(b, 428480, 8316305066397361954) in
-  let w17 = bslice_put_u64_le_ret(b, 428488, 34) in
-  let w18 = bslice_put_u64_le_ret(b, 428496, 8027775661514969927) in
-  let w19 = bslice_put_u64_le_ret(b, 428504, 7306930285074129010) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 428352, 8243124581911497260) in
+  let _u2 = buf_set_u64(b, 428360, 2322206372456392297) in
+  let _u3 = buf_set_u64(b, 428368, 2952233372447348) in
+  let _u4 = buf_set_u64(b, 428376, 3544414555399148359) in
+  let _u5 = buf_set_u64(b, 428384, 0) in
+  let _u6 = buf_set_u64(b, 428392, 1852797802) in
+  let _u7 = buf_set_u64(b, 428400, 37814744476450) in
+  let _u8 = buf_set_u64(b, 428408, 7881706611452047394) in
+  let _u9 = buf_set_u64(b, 428416, 8319383698887831341) in
+  let _u10 = buf_set_u64(b, 428424, 34) in
+  let _u11 = buf_set_u64(b, 428432, 8028074707559739938) in
+  let _u12 = buf_set_u64(b, 428440, 8814) in
+  let _u13 = buf_set_u64(b, 428448, 5216420091136406050) in
+  let _u14 = buf_set_u64(b, 428456, 577270625) in
+  let _u15 = buf_set_u64(b, 428464, 7598819836007117602) in
+  let _u16 = buf_set_u64(b, 428472, 37832007698531) in
+  let _u17 = buf_set_u64(b, 428480, 8316305066397361954) in
+  let _u18 = buf_set_u64(b, 428488, 34) in
+  let _u19 = buf_set_u64(b, 428496, 8027775661514969927) in
+  let _u20 = buf_set_u64(b, 428504, 7306930285074129010) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes GSO linker string pool chunk 3 in the arena.
 fn init_gso_pool_3(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 428512, 7309955058905397860) in
-  let w1 = bslice_put_u64_le_ret(b, 428520, 7142820508308890721) in
-  let w2 = bslice_put_u64_le_ret(b, 428528, 7647240184772326005) in
-  let w3 = bslice_put_u64_le_ret(b, 428536, 6998712986654373231) in
-  let w4 = bslice_put_u64_le_ret(b, 428544, 7307502048463840366) in
-  let w5 = bslice_put_u64_le_ret(b, 428552, 751654054884614263) in
-  let w6 = bslice_put_u64_le_ret(b, 428560, 0) in
-  let w7 = bslice_put_u64_le_ret(b, 428568, 2334106421097295433) in
-  let w8 = bslice_put_u64_le_ret(b, 428576, 8462952472512590447) in
-  let w9 = bslice_put_u64_le_ret(b, 428584, 8028264827789014128) in
-  let w10 = bslice_put_u64_le_ret(b, 428592, 7309940795038921333) in
-  let w11 = bslice_put_u64_le_ret(b, 428600, 44634894179) in
-  let w12 = bslice_put_u64_le_ret(b, 428608, 7235433442196877134) in
-  let w13 = bslice_put_u64_le_ret(b, 428616, 7809644666712713760) in
-  let w14 = bslice_put_u64_le_ret(b, 428624, 8028074707559739936) in
-  let w15 = bslice_put_u64_le_ret(b, 428632, 2334111957543952494) in
-  let w16 = bslice_put_u64_le_ret(b, 428640, 7596848471615762025) in
-  let w17 = bslice_put_u64_le_ret(b, 428648, 170881908) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
+  let _u1 = buf_set_u64(b, 428512, 7309955058905397860) in
+  let _u2 = buf_set_u64(b, 428520, 7142820508308890721) in
+  let _u3 = buf_set_u64(b, 428528, 7647240184772326005) in
+  let _u4 = buf_set_u64(b, 428536, 6998712986654373231) in
+  let _u5 = buf_set_u64(b, 428544, 7307502048463840366) in
+  let _u6 = buf_set_u64(b, 428552, 751654054884614263) in
+  let _u7 = buf_set_u64(b, 428560, 0) in
+  let _u8 = buf_set_u64(b, 428568, 2334106421097295433) in
+  let _u9 = buf_set_u64(b, 428576, 8462952472512590447) in
+  let _u10 = buf_set_u64(b, 428584, 8028264827789014128) in
+  let _u11 = buf_set_u64(b, 428592, 7309940795038921333) in
+  let _u12 = buf_set_u64(b, 428600, 44634894179) in
+  let _u13 = buf_set_u64(b, 428608, 7235433442196877134) in
+  let _u14 = buf_set_u64(b, 428616, 7809644666712713760) in
+  let _u15 = buf_set_u64(b, 428624, 8028074707559739936) in
+  let _u16 = buf_set_u64(b, 428632, 2334111957543952494) in
+  let _u17 = buf_set_u64(b, 428640, 7596848471615762025) in
+  let _u18 = buf_set_u64(b, 428648, 170881908) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Runs all GSO linker string pool chunk initializers (0..3).
@@ -613,8 +613,8 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let _u = sha256_feed_fast(c + (_i & 0), b + src_off, src_len) in
   let _f = s256_final_hex(c + (_u & 0)) in
   let _s0 = bslice_put_u64_le_ret(b + (_f & 0), 772112, 771312) in
-  let _s1 = bslice_put_u64_le_ret(_s0, 772120, dst_off) in
-  iterate(step_s256_cp64, 64, _s1);
+  let _u1 = buf_set_u64(_s0, 772120, dst_off) in
+  iterate(step_s256_cp64, 64, _s0);
 
 
 /// Performs a raw fork syscall wrapper for migration verification.
@@ -636,68 +636,68 @@ fn mv_stamp_pid8(b:int, off:int, pid:int) -> int =
   let d6 = 48 + ((p0 / 10) % 10) in
   let d7 = 48 + (p0 % 10) in
   let w = d0 | (d1 << 8) | (d2 << 16) | (d3 << 24) | (d4 << 32) | (d5 << 40) | (d6 << 48) | (d7 << 56) in
-  bslice_put_u64_le_ret(b, off, w);
+  let _ur = buf_set_u64(b, off, w) in b;
 
 effect(mmap)
 /// Initializes migration string constants block 1 in the arena.
 fn mv_init_strs1(b:int) -> int =
-  let m0 = bslice_put_u64_le_ret(b, 772288, 7811898643973352749) in
-  let m_c2 = bslice_put_u64_le_ret(m0, 772296, 101) in
-  let m1 = bslice_put_u64_le_ret(m_c2, 772304, 7021802808247545698) in
-  let m2 = bslice_put_u64_le_ret(m1, 772312, 7306372609525362544) in
-  let m3 = bslice_put_u64_le_ret(m2, 772320, 3762299225194901092) in
-  let m4 = bslice_put_u64_le_ret(m3, 772328, 1718379822) in
-  let m5 = bslice_put_u64_le_ret(m4, 772336, 0) in
-  let m6 = bslice_put_u64_le_ret(m5, 772344, 0) in
-  let m7 = bslice_put_u64_le_ret(m6, 772352, 0) in
-  let m8 = bslice_put_u64_le_ret(m7, 772368, 6877954509372224559) in
-  let m9 = bslice_put_u64_le_ret(m8, 772376, 3472328296230778477) in
-  let m10 = bslice_put_u64_le_ret(m9, 772384, 28829629446893616) in
-  let m11 = bslice_put_u64_le_ret(m10, 772400, 7020664749254716717) in
-  let m12 = bslice_put_u64_le_ret(m11, 772408, 108) in
-  let m13 = bslice_put_u64_le_ret(m12, 772416, 12589) in
-  let m14 = bslice_put_u64_le_ret(m13, 772424, 7957694959391485229) in
-  let m15 = bslice_put_u64_le_ret(m14, 772432, 115) in
-  let m16 = bslice_put_u64_le_ret(m15, 772440, 48) in
-  let m17 = bslice_put_u64_le_ret(m16, 772448, 8241987958600838445) in
-  let m18 = bslice_put_u64_le_ret(m17, 772456, 115) in
-  let m19 = bslice_put_u64_le_ret(m18, 772464, 8241987958600838445) in
-  let m20 = bslice_put_u64_le_ret(m19, 772472, 32770349001437741) in
-  let m21 = bslice_put_u64_le_ret(m20, 772488, 8030878204395662637) in
-  let m22 = bslice_put_u64_le_ret(m21, 772496, 1702125932) in
-  let m23 = bslice_put_u64_le_ret(m22, 772512, 452790005037) in
-  let m24 = bslice_put_u64_le_ret(m23, 772528, 8319607826889851216) in
-  let m25 = bslice_put_u64_le_ret(m24, 772536, 7074937785511194482) in
-  let m26 = bslice_put_u64_le_ret(m25, 772544, 28265) in
-  m0 + m_c2 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26;
+  let _u1 = buf_set_u64(b, 772288, 7811898643973352749) in
+  let _u2 = buf_set_u64(b, 772296, 101) in
+  let _u3 = buf_set_u64(b, 772304, 7021802808247545698) in
+  let _u4 = buf_set_u64(b, 772312, 7306372609525362544) in
+  let _u5 = buf_set_u64(b, 772320, 3762299225194901092) in
+  let _u6 = buf_set_u64(b, 772328, 1718379822) in
+  let _u7 = buf_set_u64(b, 772336, 0) in
+  let _u8 = buf_set_u64(b, 772344, 0) in
+  let _u9 = buf_set_u64(b, 772352, 0) in
+  let _u10 = buf_set_u64(b, 772368, 6877954509372224559) in
+  let _u11 = buf_set_u64(b, 772376, 3472328296230778477) in
+  let _u12 = buf_set_u64(b, 772384, 28829629446893616) in
+  let _u13 = buf_set_u64(b, 772400, 7020664749254716717) in
+  let _u14 = buf_set_u64(b, 772408, 108) in
+  let _u15 = buf_set_u64(b, 772416, 12589) in
+  let _u16 = buf_set_u64(b, 772424, 7957694959391485229) in
+  let _u17 = buf_set_u64(b, 772432, 115) in
+  let _u18 = buf_set_u64(b, 772440, 48) in
+  let _u19 = buf_set_u64(b, 772448, 8241987958600838445) in
+  let _u20 = buf_set_u64(b, 772456, 115) in
+  let _u21 = buf_set_u64(b, 772464, 8241987958600838445) in
+  let _u22 = buf_set_u64(b, 772472, 32770349001437741) in
+  let _u23 = buf_set_u64(b, 772488, 8030878204395662637) in
+  let _u24 = buf_set_u64(b, 772496, 1702125932) in
+  let _u25 = buf_set_u64(b, 772512, 452790005037) in
+  let _u26 = buf_set_u64(b, 772528, 8319607826889851216) in
+  let _u27 = buf_set_u64(b, 772536, 7074937785511194482) in
+  let _u28 = buf_set_u64(b, 772544, 28265) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes migration string constants block 2 in the arena.
 fn mv_init_strs2(b:int) -> int =
-  let m0 = bslice_put_u64_le_ret(b, 772560, 8391088052093201442) in
-  let m1 = bslice_put_u64_le_ret(m0, 772568, 2459029316184667233) in
-  let m2 = bslice_put_u64_le_ret(m1, 772576, 3180214673768407408) in
-  let m3 = bslice_put_u64_le_ret(m2, 772584, 8314037927975854090) in
-  let m4 = bslice_put_u64_le_ret(m3, 772592, 6000802550304108143) in
-  let m5 = bslice_put_u64_le_ret(m4, 772600, 4702425703459079519) in
-  let m6 = bslice_put_u64_le_ret(m5, 772608, 5426660822980315971) in
-  let m7 = bslice_put_u64_le_ret(m6, 772616, 175966754) in
-  let m8 = bslice_put_u64_le_ret(m7, 772632, 8391088052093201442) in
-  let m9 = bslice_put_u64_le_ret(m8, 772640, 2459029316184667233) in
-  let m10 = bslice_put_u64_le_ret(m9, 772648, 3180214673650311526) in
-  let m11 = bslice_put_u64_le_ret(m10, 772656, 8314037927975854090) in
-  let m12 = bslice_put_u64_le_ret(m11, 772664, 5711446274245553775) in
-  let m13 = bslice_put_u64_le_ret(m12, 772672, 4703551612072317005) in
-  let m14 = bslice_put_u64_le_ret(m13, 772680, 755771454758669385) in
-  let m15 = bslice_put_u64_le_ret(m14, 772696, 8391088052093201442) in
-  let m16 = bslice_put_u64_le_ret(m15, 772704, 2459029316184667233) in
-  let m17 = bslice_put_u64_le_ret(m16, 772712, 3180214673650311526) in
-  let m18 = bslice_put_u64_le_ret(m17, 772720, 8314037927975854090) in
-  let m19 = bslice_put_u64_le_ret(m18, 772728, 6000802550304108143) in
-  let m20 = bslice_put_u64_le_ret(m19, 772736, 5714609719710598495) in
-  let m21 = bslice_put_u64_le_ret(m20, 772744, 9010051728586136142) in
-  let m22 = bslice_put_u64_le_ret(m21, 772752, 10) in
-  m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22;
+  let _u1 = buf_set_u64(b, 772560, 8391088052093201442) in
+  let _u2 = buf_set_u64(b, 772568, 2459029316184667233) in
+  let _u3 = buf_set_u64(b, 772576, 3180214673768407408) in
+  let _u4 = buf_set_u64(b, 772584, 8314037927975854090) in
+  let _u5 = buf_set_u64(b, 772592, 6000802550304108143) in
+  let _u6 = buf_set_u64(b, 772600, 4702425703459079519) in
+  let _u7 = buf_set_u64(b, 772608, 5426660822980315971) in
+  let _u8 = buf_set_u64(b, 772616, 175966754) in
+  let _u9 = buf_set_u64(b, 772632, 8391088052093201442) in
+  let _u10 = buf_set_u64(b, 772640, 2459029316184667233) in
+  let _u11 = buf_set_u64(b, 772648, 3180214673650311526) in
+  let _u12 = buf_set_u64(b, 772656, 8314037927975854090) in
+  let _u13 = buf_set_u64(b, 772664, 5711446274245553775) in
+  let _u14 = buf_set_u64(b, 772672, 4703551612072317005) in
+  let _u15 = buf_set_u64(b, 772680, 755771454758669385) in
+  let _u16 = buf_set_u64(b, 772696, 8391088052093201442) in
+  let _u17 = buf_set_u64(b, 772704, 2459029316184667233) in
+  let _u18 = buf_set_u64(b, 772712, 3180214673650311526) in
+  let _u19 = buf_set_u64(b, 772720, 8314037927975854090) in
+  let _u20 = buf_set_u64(b, 772728, 6000802550304108143) in
+  let _u21 = buf_set_u64(b, 772736, 5714609719710598495) in
+  let _u22 = buf_set_u64(b, 772744, 9010051728586136142) in
+  let _u23 = buf_set_u64(b, 772752, 10) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap, openat, close, proc, unlinkat, exit_group)
 /// Invokes the GS compiler/runner helper for migration verification.
@@ -710,49 +710,49 @@ fn mv_exec_gs(b:int) -> int =
   cfd < 0 ? 0 : (
     let ccl = fx_close(cfd) in
     let b1 = b0 + (ccl & 0) in
-    let a0 = bslice_put_u64_le_ret(b1, 772760, b1 + 772304) in
-    let a1 = bslice_put_u64_le_ret(a0, 772768, b1 + 772288) in
-    let a2 = bslice_put_u64_le_ret(a1, 772776, b1 + 150528) in
-    let a3 = bslice_put_u64_le_ret(a2, 772784, b1 + 772368) in
-    let a4 = bslice_put_u64_le_ret(a3, 772792, b1 + 772400) in
-    let a5 = bslice_put_u64_le_ret(a4, 772800, b1 + 772416) in
-    let a6 = bslice_put_u64_le_ret(a5, 772808, b1 + 772424) in
-    let a7 = bslice_put_u64_le_ret(a6, 772816, b1 + 772440) in
-    let a8 = bslice_put_u64_le_ret(a7, 772824, b1 + 772448) in
-    let a9 = bslice_put_u64_le_ret(a8, 772832, b1 + 772440) in
-    let a10 = bslice_put_u64_le_ret(a9, 772840, b1 + 772464) in
-    let a11 = bslice_put_u64_le_ret(a10, 772848, b1 + 772488) in
-    let a12 = bslice_put_u64_le_ret(a11, 772856, 0) in
-    let a13 = bslice_put_u64_le_ret(a12, 772864, 0) in
-    let e0 = bslice_put_u64_le_ret(a13, 772896, b1 + 772528) in
-    let e1 = bslice_put_u64_le_ret(e0, 772904, 0) in
-    let e2 = bslice_put_u64_le_ret(e1, 772912, 0) in
+    let _u1 = buf_set_u64(b1, 772760, b1 + 772304) in
+    let _u2 = buf_set_u64(b1, 772768, b1 + 772288) in
+    let _u3 = buf_set_u64(b1, 772776, b1 + 150528) in
+    let _u4 = buf_set_u64(b1, 772784, b1 + 772368) in
+    let _u5 = buf_set_u64(b1, 772792, b1 + 772400) in
+    let _u6 = buf_set_u64(b1, 772800, b1 + 772416) in
+    let _u7 = buf_set_u64(b1, 772808, b1 + 772424) in
+    let _u8 = buf_set_u64(b1, 772816, b1 + 772440) in
+    let _u9 = buf_set_u64(b1, 772824, b1 + 772448) in
+    let _u10 = buf_set_u64(b1, 772832, b1 + 772440) in
+    let _u11 = buf_set_u64(b1, 772840, b1 + 772464) in
+    let _u12 = buf_set_u64(b1, 772848, b1 + 772488) in
+    let _u13 = buf_set_u64(b1, 772856, 0) in
+    let _u14 = buf_set_u64(b1, 772864, 0) in
+    let _u15 = buf_set_u64(b1, 772896, b1 + 772528) in
+    let _u16 = buf_set_u64(b1, 772904, 0) in
+    let _u17 = buf_set_u64(b1, 772912, 0) in
     let p1 = fx_mv_fork() in
     p1 < 0 ? 0 : (
       p1 == 0 ? (
-        let ex1 = fx_execve(e2 + 772304, e2 + 772760, e2 + 772896) in
+        let ex1 = fx_execve(b1 + 772304, b1 + 772760, b1 + 772896) in
         fx_exit(ex1 >= 0 ? 127 : 127)
       ) : (
-        let w1 = fx_mv_wait4(p1, e2 + 772928) in
-        let st1 = bslice_get_u32_le(e2 + (w1 & 0), 772928) in
+        let w1 = fx_mv_wait4(p1, b1 + 772928) in
+        let st1 = bslice_get_u32_le(b1 + (w1 & 0), 772928) in
         st1 != 0 ? (
-          let u1 = fx_evj_unlinkat(e2 + 772368) in
+          let u1 = fx_evj_unlinkat(b1 + 772368) in
           u1 != 999999999 ? 2 : 2
         ) : (
-          let r0 = bslice_put_u64_le_ret(e2, 772760, e2 + 772368) in
-          let r1 = bslice_put_u64_le_ret(r0, 772768, 0) in
+          let _u18 = buf_set_u64(b1, 772760, b1 + 772368) in
+          let _u19 = buf_set_u64(b1, 772768, 0) in
           let p2 = fx_mv_fork() in
           p2 < 0 ? (
-            let u2 = fx_evj_unlinkat(r1 + 772368) in
+            let u2 = fx_evj_unlinkat(b1 + 772368) in
             u2 != 999999999 ? 0 : 0
           ) : (
             p2 == 0 ? (
-              let ex2 = fx_execve(r1 + 772368, r1 + 772760, r1 + 772912) in
+              let ex2 = fx_execve(b1 + 772368, b1 + 772760, b1 + 772912) in
               fx_exit(ex2 >= 0 ? 127 : 127)
             ) : (
-              let w2 = fx_mv_wait4(p2, r1 + 772928) in
-              let st2 = bslice_get_u32_le(r1 + (w2 & 0), 772928) in
-              let u3 = fx_evj_unlinkat(r1 + 772368) in
+              let w2 = fx_mv_wait4(p2, b1 + 772928) in
+              let st2 = bslice_get_u32_le(b1 + (w2 & 0), 772928) in
+              let u3 = fx_evj_unlinkat(b1 + 772368) in
               let _ch = u3 & 0 in
               st2 == 0 ? (1 + _ch) : (3 + _ch)
             )
@@ -820,55 +820,55 @@ fn cmd_migration(b:int, argc:int) -> int =
 effect(mmap)
 /// Initializes provider and guide output string literals in the arena.
 fn pg_init_strs(b:int) -> int =
-  let p0 = bslice_put_u64_le_ret(b, 773000, 8243105097092919920) in
-  let p1 = bslice_put_u64_le_ret(p0, 773008, 115) in
-  let p2 = bslice_put_u64_le_ret(p1, 773016, 435476329831) in
-  let p3 = bslice_put_u64_le_ret(p2, 773032, 8391173024907027827) in
-  let p4 = bslice_put_u64_le_ret(p3, 773040, 0) in
-  let p5 = bslice_put_u64_le_ret(p4, 773048, 8386109769549901417) in
-  let p6 = bslice_put_u64_le_ret(p5, 773056, 3271701783884230505) in
-  let p7 = bslice_put_u64_le_ret(p6, 773064, 8083806743134039139) in
-  let p8 = bslice_put_u64_le_ret(p7, 773072, 8318822943647231858) in
-  let p9 = bslice_put_u64_le_ret(p8, 773080, 474316237358) in
-  let p10 = bslice_put_u64_le_ret(p9, 773096, 8386109769549901417) in
-  let p11 = bslice_put_u64_le_ret(p10, 773104, 3271701783884230505) in
-  let p12 = bslice_put_u64_le_ret(p11, 773112, 8083806743134039139) in
-  let p13 = bslice_put_u64_le_ret(p12, 773120, 8318822943647231858) in
-  let p14 = bslice_put_u64_le_ret(p13, 773128, 474316237358) in
-  let p15 = bslice_put_u64_le_ret(p14, 773136, 0) in
-  let p16 = bslice_put_u64_le_ret(p15, 773144, 0) in
-  let p17 = bslice_put_u64_le_ret(p16, 773152, 0) in
-  let p18 = bslice_put_u64_le_ret(p17, 773168, 8386109769549901417) in
-  let p19 = bslice_put_u64_le_ret(p18, 773176, 3271701783884230505) in
-  let p20 = bslice_put_u64_le_ret(p19, 773184, 7435288396792687715) in
-  let p21 = bslice_put_u64_le_ret(p20, 773192, 8030879308033845621) in
-  let p22 = bslice_put_u64_le_ret(p21, 773200, 110) in
-  let p23 = bslice_put_u64_le_ret(p22, 773208, 8386109769549901417) in
-  let p24 = bslice_put_u64_le_ret(p23, 773216, 3271701783884230505) in
-  let p25 = bslice_put_u64_le_ret(p24, 773224, 7435288396792687715) in
-  let p26 = bslice_put_u64_le_ret(p25, 773232, 8030879308033845621) in
-  let p27 = bslice_put_u64_le_ret(p26, 773240, 110) in
-  let p28 = bslice_put_u64_le_ret(p27, 773248, 0) in
-  let p29 = bslice_put_u64_le_ret(p28, 773256, 0) in
-  let p30 = bslice_put_u64_le_ret(p29, 773272, 8386109769549901417) in
-  let p31 = bslice_put_u64_le_ret(p30, 773280, 3271701783884230505) in
-  let p32 = bslice_put_u64_le_ret(p31, 773288, 7435288396792687715) in
-  let p33 = bslice_put_u64_le_ret(p32, 773296, 7810775982304160117) in
-  let p34 = bslice_put_u64_le_ret(p33, 773304, 8316510739580807270) in
-  let p35 = bslice_put_u64_le_ret(p34, 773312, 28271) in
-  let p36 = bslice_put_u64_le_ret(p35, 773320, 8386109769549901417) in
-  let p37 = bslice_put_u64_le_ret(p36, 773328, 3271701783884230505) in
-  let p38 = bslice_put_u64_le_ret(p37, 773336, 7435288396792687715) in
-  let p39 = bslice_put_u64_le_ret(p38, 773344, 7810775982304160117) in
-  let p40 = bslice_put_u64_le_ret(p39, 773352, 8316510739580807270) in
-  let p41 = bslice_put_u64_le_ret(p40, 773360, 28271) in
-  let p42 = bslice_put_u64_le_ret(p41, 773368, 0) in
-  let p43 = bslice_put_u64_le_ret(p42, 773376, 0) in
-  let p44 = bslice_put_u64_le_ret(p43, 773384, 0) in
-  let p45 = bslice_put_u64_le_ret(p44, 773504, 2336936577129475669) in
-  let p46 = bslice_put_u64_le_ret(p45, 773512, 7306080448464048967) in
-  let p47 = bslice_put_u64_le_ret(p46, 773520, 2924054276174880) in
-  p47 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p40 + p41 + p42 + p43 + p44;
+  let _u1 = buf_set_u64(b, 773000, 8243105097092919920) in
+  let _u2 = buf_set_u64(b, 773008, 115) in
+  let _u3 = buf_set_u64(b, 773016, 435476329831) in
+  let _u4 = buf_set_u64(b, 773032, 8391173024907027827) in
+  let _u5 = buf_set_u64(b, 773040, 0) in
+  let _u6 = buf_set_u64(b, 773048, 8386109769549901417) in
+  let _u7 = buf_set_u64(b, 773056, 3271701783884230505) in
+  let _u8 = buf_set_u64(b, 773064, 8083806743134039139) in
+  let _u9 = buf_set_u64(b, 773072, 8318822943647231858) in
+  let _u10 = buf_set_u64(b, 773080, 474316237358) in
+  let _u11 = buf_set_u64(b, 773096, 8386109769549901417) in
+  let _u12 = buf_set_u64(b, 773104, 3271701783884230505) in
+  let _u13 = buf_set_u64(b, 773112, 8083806743134039139) in
+  let _u14 = buf_set_u64(b, 773120, 8318822943647231858) in
+  let _u15 = buf_set_u64(b, 773128, 474316237358) in
+  let _u16 = buf_set_u64(b, 773136, 0) in
+  let _u17 = buf_set_u64(b, 773144, 0) in
+  let _u18 = buf_set_u64(b, 773152, 0) in
+  let _u19 = buf_set_u64(b, 773168, 8386109769549901417) in
+  let _u20 = buf_set_u64(b, 773176, 3271701783884230505) in
+  let _u21 = buf_set_u64(b, 773184, 7435288396792687715) in
+  let _u22 = buf_set_u64(b, 773192, 8030879308033845621) in
+  let _u23 = buf_set_u64(b, 773200, 110) in
+  let _u24 = buf_set_u64(b, 773208, 8386109769549901417) in
+  let _u25 = buf_set_u64(b, 773216, 3271701783884230505) in
+  let _u26 = buf_set_u64(b, 773224, 7435288396792687715) in
+  let _u27 = buf_set_u64(b, 773232, 8030879308033845621) in
+  let _u28 = buf_set_u64(b, 773240, 110) in
+  let _u29 = buf_set_u64(b, 773248, 0) in
+  let _u30 = buf_set_u64(b, 773256, 0) in
+  let _u31 = buf_set_u64(b, 773272, 8386109769549901417) in
+  let _u32 = buf_set_u64(b, 773280, 3271701783884230505) in
+  let _u33 = buf_set_u64(b, 773288, 7435288396792687715) in
+  let _u34 = buf_set_u64(b, 773296, 7810775982304160117) in
+  let _u35 = buf_set_u64(b, 773304, 8316510739580807270) in
+  let _u36 = buf_set_u64(b, 773312, 28271) in
+  let _u37 = buf_set_u64(b, 773320, 8386109769549901417) in
+  let _u38 = buf_set_u64(b, 773328, 3271701783884230505) in
+  let _u39 = buf_set_u64(b, 773336, 7435288396792687715) in
+  let _u40 = buf_set_u64(b, 773344, 7810775982304160117) in
+  let _u41 = buf_set_u64(b, 773352, 8316510739580807270) in
+  let _u42 = buf_set_u64(b, 773360, 28271) in
+  let _u43 = buf_set_u64(b, 773368, 0) in
+  let _u44 = buf_set_u64(b, 773376, 0) in
+  let _u45 = buf_set_u64(b, 773384, 0) in
+  let _u46 = buf_set_u64(b, 773504, 2336936577129475669) in
+  let _u47 = buf_set_u64(b, 773512, 7306080448464048967) in
+  let _u48 = buf_set_u64(b, 773520, 2924054276174880) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap, read, write)
 /// Streams one chunk between a source descriptor pair without buffering the whole file.
@@ -888,9 +888,9 @@ fn stream_file_nf_pair(b:int, rel_off:int, abs_off:int) -> int =
   let fd0 = fx_open_nf(b + rel_off) in
   let fd = fd0 >= 0 ? fd0 : fx_open_nf(b + abs_off) in
   fd < 0 ? 1 : (
-    let s0 = bslice_put_u64_le_ret(b, 773400, fd) in
-    let s1 = bslice_put_u64_le_ret(s0, 773408, 0) in
-    let s2 = iterate(step_stream_fd, 64, s1) in
+    let _u1 = buf_set_u64(b, 773400, fd) in
+    let _u2 = buf_set_u64(b, 773408, 0) in
+    let s2 = iterate(step_stream_fd, 64, b) in
     let err = buf_u64(s2, 773408) in
     let _cl = fx_close(fd) in
     err == 1 ? (_cl != 999999999 ? 0 : 0) : (_cl != 999999999 ? 1 : 1)
