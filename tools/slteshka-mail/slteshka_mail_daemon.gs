@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-mail/slteshka_mail_daemon.gs
 // DE2-SLTESHA-MAIL-HTTP-DAEMON-AND-SHADOW-V1 (salts=134121..134140)
 // Pure-GS zero-libc TCP HTTP shadow daemon for de2 slteshka-ms-mail-service-1 (1.473GiB / 2.5GiB RAM).
@@ -41,7 +42,6 @@ fn md_hdr_buf_cap() -> int = 32768;
 /// Converts an ASCII uppercase byte to lowercase.
 fn md_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
-fn md_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // --- Mail contract dispatch (mirrors slteshka_mail_core.gs) ---
 // Method bits: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
@@ -222,7 +222,7 @@ effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let c = md_ub(b, pos) in
   st == 2 ? acc :
   (st == 0 && (c == 32 || c == 9)) ? acc :
-  md_is_digit(c) == 1 ? (
+  bslice_is_digit(c) == 1 ? (
     let nv = val * 10 + (c - 48) in
     nv > 100000000 ? ((2 << 40) + nv) : ((1 << 40) + nv)
   ) : (c == 13 || c == 10 || c == 32 || c == 9) ? (st == 1 ? ((2 << 40) + val) : ((2 << 40) + 0)) :
@@ -527,7 +527,7 @@ effect(mmap) fn md_cstr_len_s(acc:int, i:int, p:int) -> int =
 /// Iteration step accumulating decimal digits from a CLI argument string.
 effect(mmap) fn md_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = md_ub(p, i) in
-  md_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
 /// Parses a non-negative decimal integer from a CLI argument C string.
 effect(mmap) fn md_parse_arg(p:int) -> int =

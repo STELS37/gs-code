@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc replacement for scripts/gs-record-lower.sh awk analyzer.
 // CLI: gs_record_lower.elf <0=lower|1=check> <in_file> [schema1 schema2 ...]
 // Zero recursion, explicit sys_exit, deterministic.
@@ -9,9 +10,8 @@
 fn w22_gs_record_lower_4eb0f8_is_hws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII letter or underscore.
 /// Returns 1 if byte c is an ASCII decimal digit.
-fn w29_record_low_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
-fn w21_4eb0f8_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) == 1 || w29_record_low_is_digit(c) == 1) ? 1 : 0;
+fn w21_4eb0f8_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
 
 
 
@@ -262,7 +262,7 @@ fn is_scalar_type(b:int, p:int, l:int) -> int =
 fn w22_gs_record_lower_4eb0f8_parse_uint_step(acc:int, k:int, b:int) -> int =
   acc < 0 ? acc :
   let c = buf_byte(b, bslice_get_u32_le(b, 52) + k) in
-  w29_record_low_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
+  bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
 
 /// Parses an unsigned decimal integer from slice [p, l) in buffer b.
 fn parse_uint_r(b:int, p:int, l:int) -> int =

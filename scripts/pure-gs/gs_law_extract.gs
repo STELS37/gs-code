@@ -848,9 +848,6 @@ fn sl_rd_i64(b:int, off:int) -> int =
   let hi = bslice_get_u32_le(b, off + 4) in
   lo + (hi << 32);
 
-/// Returns 1 if byte c is an ASCII decimal digit.
-fn sl_is_digit(c:int) -> int =
-  (c >= 48 && c <= 57) ? 1 : 0;
 
 // Emit non-import line from b+147456 into src_all (b+2097152)
 /// Appends one source line into the slicer line buffer during file loading.
@@ -1015,7 +1012,7 @@ fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
   let endp = bslice_get_u32_le(b, 3014672) in
   p >= endp ? (1048576 + p) :
   let ch = buf_byte(b, base + p) in
-  sl_is_digit(ch) == 0 ? (1048576 + p) :
+  bslice_is_digit(ch) == 0 ? (1048576 + p) :
   let cur = sl_rd_i64(b, 3014700) in
   let u = (buf_set_u64(b, 3014700, cur * 10 + (ch - 48) & 0)) in
   (p + 1) + u * 0;

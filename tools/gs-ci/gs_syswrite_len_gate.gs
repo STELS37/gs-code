@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-ci/gs_syswrite_len_gate.gs
 // Pure-GS zero-libc static gate: verifies literal sys_write(fd, "...", N) byte lengths.
 // Prevents truncated messages (N < actual) and over-reads (N > actual).
@@ -14,7 +15,6 @@ effect(mmap) fn swl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 effect(mmap) fn swl_r64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns 1 when byte c is an ASCII decimal digit.
-fn swl_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Returns 1 when byte c is ASCII whitespace (space, tab, CR, or LF).
 fn swl_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
@@ -77,7 +77,7 @@ effect(mmap) fn swl_num_step(acc:int, _i:int, st:int) -> int =
   let n = swl_r64(st, 8) in
   let done = swl_r64(st, 24) in
   done == 1 ? acc : (
-    (acc >= n || swl_is_digit(swl_ub(buf, acc)) == 0) ? (
+    (acc >= n || bslice_is_digit(swl_ub(buf, acc)) == 0) ? (
       let zd = buf_set_u64(st, 24, 1) in
       acc + (zd & 0)
     ) : (

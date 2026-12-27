@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/slteshka-notification/slteshka_notification_daemon.gs
 // DE2-SLTESHA-NOTIFICATION-HTTP-DAEMON-AND-SHADOW-V1 (salts=133101..133120)
 // Standalone zero-libc pure-GS HTTP/1.1 daemon for slteshka-ms-notification-service-1
@@ -40,7 +41,6 @@ fn nd_max_msg() -> int = 4000;
 /// Converts an uppercase ASCII byte to lowercase.
 fn nd_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
-fn nd_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // --- Method matching: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH, 0=other ---
 /// Checks whether the HTTP request line starts with the expected method.
@@ -154,7 +154,7 @@ effect(mmap) fn nd_parse_uint_s(acc:int, i:int, ctx:int) -> int =
     let c = nd_ub(buf, pos) in
     (c == 32 || c == 9) ? (acc < 0 ? acc : (let _d = buf_set_u64(ctx, 16, 1) in acc + (_d & 0))) :
     (c == 13 || c == 10) ? (let _d = buf_set_u64(ctx, 16, 1) in acc + (_d & 0)) :
-    nd_is_digit(c) == 1 ? ((acc < 0 ? 0 : acc) * 10 + (c - 48)) :
+    bslice_is_digit(c) == 1 ? ((acc < 0 ? 0 : acc) * 10 + (c - 48)) :
     (let _d = buf_set_u64(ctx, 16, 1) in (0 - 1) + (_d & 0))
   );
 
@@ -412,7 +412,7 @@ effect(mmap) fn nd_cstr_len_s(acc:int, i:int, p:int) -> int =
 /// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn nd_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = nd_ub(p, i) in
-  nd_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
 /// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn nd_parse_arg(p:int) -> int =

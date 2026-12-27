@@ -5,15 +5,12 @@ import "std/slice.gs"
 
 /// W29 law check is ws (c) -> int.
 
-/// W29 law check is digit (c) -> int.
-fn w29_law_check_is_digit(c:int) -> int =
-  (c >= 48 && c <= 57) ? 1 : 0;
 
 /// W29 law check is alpha (c) -> int.
 
 /// W22 gs law check c430fb is alnum (c) -> int.
 fn w22_gs_law_check_c430fb_is_alnum(c:int) -> int =
-  (bslice_is_alpha_us(c) == 1 || w29_law_check_is_digit(c) == 1) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
 
 /// Check whether node char (c) -> int.
 fn is_node_char(c:int) -> int =
@@ -291,7 +288,7 @@ fn w22_gs_law_check_c430fb_parse_int_step(acc:int, i:int, st:int) -> int =
   (acc & 1) == 1 ? acc :
   let p = buf_u64(st, 240) in
   let c = buf_byte(p, i) in
-  w29_law_check_is_digit(c) == 0 ? 1 :
+  bslice_is_digit(c) == 0 ? 1 :
   ((acc >> 1) * 10 + (c - 48)) << 1;
 
 /// Try parse int (st, p, n) -> int.

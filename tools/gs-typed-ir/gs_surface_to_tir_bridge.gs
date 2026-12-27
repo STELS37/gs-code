@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
 // Revolution 2.0 Phase 6B-6F: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id/cp/dce)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
@@ -380,11 +381,10 @@ fn find_slice(m:int, h:int) -> int =
 /// Surface-to-TIR bridge helper: is ws.
 fn w28_sttb_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is digit.
-fn w28_sttb_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is id0.
 fn w28_sttb_is_id0(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is id.
-fn w28_sttb_is_id(c:int) -> int = (w28_sttb_is_id0(c) != 0 || w28_sttb_is_digit(c) != 0) ? 1 : 0;
+fn w28_sttb_is_id(c:int) -> int = (w28_sttb_is_id0(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: skip line s.
@@ -459,7 +459,7 @@ effect(mmap)
 /// Surface-to-TIR bridge helper: read int s.
 fn w28_sttb_read_int_s(st:int, _i:int, m:int) -> int =
   let p = w28_sttb_st_g(m, 8) in
-  (st != 0 || p >= w28_sttb_st_g(m, 0) || w28_sttb_is_digit(w28_sttb_ub(m, p)) == 0) ? 1 : (
+  (st != 0 || p >= w28_sttb_st_g(m, 0) || bslice_is_digit(w28_sttb_ub(m, p)) == 0) ? 1 : (
     let d = w28_sttb_ub(m, p) - 48 in
     let _0 = w28_sttb_st_s(m, 56, w28_sttb_st_g(m, 56) * 10 + d) + w28_sttb_st_s(m, 8, p + 1) + w28_sttb_st_s(m, 64, 1) in
     0 + _0
@@ -501,7 +501,7 @@ effect(mmap)
 /// String/symbol pool helper: is tmp.
 fn pool_is_tmp(m:int, off:int, len:int) -> int =
   (len >= 3 && w28_sttb_ub(m + o_pool() + off, 0) == 95 && w28_sttb_ub(m + o_pool() + off, 1) == 116 &&
-   w28_sttb_is_digit(w28_sttb_ub(m + o_pool() + off, 2)) != 0) ? 1 : 0;
+   bslice_is_digit(w28_sttb_ub(m + o_pool() + off, 2)) != 0) ? 1 : 0;
 
 effect(mmap)
 /// String/symbol pool helper: parse i64 s.
@@ -509,7 +509,7 @@ fn pool_parse_i64_s(st:int, i:int, m:int) -> int =
   (st < 0) ? st : (
     let base = w28_sttb_st_g(m, 272) in
     let c = w28_sttb_ub(m + o_pool() + base, i) in
-    (w28_sttb_is_digit(c) == 0) ? (0 - 1) : (
+    (bslice_is_digit(c) == 0) ? (0 - 1) : (
       let acc = w28_sttb_st_g(m, 280) in
       let _0 = w28_sttb_st_s(m, 280, acc * 10 + (c - 48)) in
       1 + (_0 & 0)
@@ -630,7 +630,7 @@ effect(mmap)
 fn parse_atom_only(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
-    (w28_sttb_is_digit(c) != 0 || (c == 45 && w28_sttb_is_digit(peek_c_at(m, 1)) != 0)) ? (
+    (bslice_is_digit(c) != 0 || (c == 45 && bslice_is_digit(peek_c_at(m, 1)) != 0)) ? (
       let ok = w28_sttb_read_int(m) in
       (ok == 0) ? (let _e = fail_err(m, 32) in 1) : (
         let v = w28_sttb_st_g(m, 56) in
@@ -779,7 +779,7 @@ effect(mmap)
 fn parse_primary_atom(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
-    (w28_sttb_is_digit(c) != 0 || (c == 45 && w28_sttb_is_digit(peek_c_at(m, 1)) != 0)) ? (
+    (bslice_is_digit(c) != 0 || (c == 45 && bslice_is_digit(peek_c_at(m, 1)) != 0)) ? (
       let ok = w28_sttb_read_int(m) in
       (ok == 0) ? (let _e = fail_err(m, 32) in 1) : (
         let v = w28_sttb_st_g(m, 56) in
@@ -2021,7 +2021,7 @@ effect(mmap)
 /// Pass-2 lowering helper: read int s.
 fn p2_read_int_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
-  (st != 0 || p >= p2_g(m, 96) || w28_sttb_is_digit(w28_sttb_ub(p2_g(m, 136), p)) == 0) ? 1 : (
+  (st != 0 || p >= p2_g(m, 96) || bslice_is_digit(w28_sttb_ub(p2_g(m, 136), p)) == 0) ? 1 : (
     let d = w28_sttb_ub(p2_g(m, 136), p) - 48 in
     let _0 = p2_s(m, 480, p2_g(m, 480) * 10 + d) + p2_s(m, 88, p + 1) in
     0 + _0
@@ -2760,7 +2760,7 @@ effect(mmap)
 /// TIR optimizer pass helper: is tmp off.
 fn op_is_tmp_off(m:int, off:int, len:int) -> int =
   let p = m + o_opt_buf() + off in
-  (len >= 3 && w28_sttb_ub(p, 0) == 95 && w28_sttb_ub(p, 1) == 116 && w28_sttb_is_digit(w28_sttb_ub(p, 2)) != 0) ? 1 : 0;
+  (len >= 3 && w28_sttb_ub(p, 0) == 95 && w28_sttb_ub(p, 1) == 116 && bslice_is_digit(w28_sttb_ub(p, 2)) != 0) ? 1 : 0;
 
 effect(mmap)
 /// TIR optimizer pass helper: cp find s.
@@ -2781,7 +2781,7 @@ fn op_is_signed_int_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 144) in
   (pos < 0 || pos >= endp) ? pos : (
     let c = w28_sttb_ub(m + o_opt_buf(), pos) in
-    (w28_sttb_is_digit(c) != 0) ? (pos + 1) : (0 - 1)
+    (bslice_is_digit(c) != 0) ? (pos + 1) : (0 - 1)
   );
 
 effect(mmap)
@@ -2973,7 +2973,7 @@ effect(mmap)
 fn op_skip_dig_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 104) in
   (pos < 0 || pos >= endp) ? pos : (
-    (w28_sttb_is_digit(w28_sttb_ub(m + o_opt_buf(), pos)) != 0) ? (pos + 1) : pos
+    (bslice_is_digit(w28_sttb_ub(m + o_opt_buf(), pos)) != 0) ? (pos + 1) : pos
   );
 
 // Check line `i` is `let _d<N>: i64 = 0;`; if so stores _d<N> off/len at st+200/208 and returns 1
@@ -3264,7 +3264,7 @@ effect(mmap)
 fn op_sr_rskip_dig_s(pos:int, _i:int, m:int) -> int =
   let minp = op_g(m, 472) in
   (pos <= minp) ? pos : (
-    (w28_sttb_is_digit(w28_sttb_ub(m + o_opt_buf(), pos - 1)) != 0) ? (pos - 1) : pos
+    (bslice_is_digit(w28_sttb_ub(m + o_opt_buf(), pos - 1)) != 0) ? (pos - 1) : pos
   );
 
 effect(mmap)

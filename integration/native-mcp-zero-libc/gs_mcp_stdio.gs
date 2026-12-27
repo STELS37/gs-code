@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc gs_mcp_stdio.gs (replaces gs_mcp_stdio.c)
 // Zero recursion, zero DCE, DET=true, INTERP=0 DYN_SEC=0 NEEDED=0.
 // pool_bytes=3643 chunks=152
@@ -586,7 +587,6 @@ fn init_spec_pool(b:int) -> int = spg_0(b) + spg_1(b) + spg_2(b) + spg_3(b) + sp
 /// Returns 1 if byte ch is ASCII whitespace, else 0.
 fn w27_mcps_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// Returns 1 if byte ch is an ASCII decimal digit, else 0.
-fn w27_mcps_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Returns 1 if byte ch is ASCII alphanumeric or underscore, else 0.
 fn is_alnum_u(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
@@ -866,7 +866,7 @@ fn step_rid_str(b:int, i:int) -> int =
 fn step_rid_num(b:int, i:int) -> int =
   let p = ls(b, 44), o = ls(b, 46) in
   let c = buf_byte(b, p) in
-  let z = (ls(b, 47) != 0 || w27_mcps_is_digit(c) == 0 || o + 1 >= 128) ? ss(b, 47, 1) : (
+  let z = (ls(b, 47) != 0 || bslice_is_digit(c) == 0 || o + 1 >= 128) ? ss(b, 47, 1) : (
     let w1 = st8(b, 10352 + o, c) in
     let w2 = w1 != 999999999 ? ss(b, 46, o + 1) : 0 in
     w2 != 999999999 ? ss(b, 44, p + 1) : 0
@@ -880,7 +880,7 @@ fn ext_raw_id(b:int, val_off:int) -> int =
     let z1 = z != 999999999 ? iterate(step_rid_str, 128, b) : 0 in
     (z1 != 999999999 && ls(b, 47) == 1) ? 1 : 0
   ) :
-  (c0 == 45 || w27_mcps_is_digit(c0) == 1) ? (
+  (c0 == 45 || bslice_is_digit(c0) == 1) ? (
     let d0 = c0 == 45 ? 1 : 0 in
     let z0 = c0 == 45 ? buf_set_byte(b, 10352, 45) : 0 in
     let z1 = z0 != 999999999 ? ss(b, 44, val_off + d0) : 0 in

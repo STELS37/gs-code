@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import std/slice
 import "gs_ob_common.gs"
 import "../gs-symbol-store/gs_symstore_cas_common.gs"
@@ -664,7 +665,6 @@ effect(write, fs_ro) fn run_default(st:int) -> int =
 /// gs_catalog_gate: c2 m32 (x) -> int = x & 4294967295;.
 fn c2_m32(x:int) -> int = x & 4294967295;
 /// gs_catalog_gate: c2 rotr32 (x, n) -> int = c2_m32((c2_m32(x) >> n) | (c2_m32(x) << (32 - n)));.
-fn c2_rotr32(x:int, n:int) -> int = c2_m32((c2_m32(x) >> n) | (c2_m32(x) << (32 - n)));
 /// gs_catalog_gate: c2 bswap32 (x) -> int =.
 fn c2_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);

@@ -58,9 +58,6 @@ effect(mmap)
 fn sm_mem_eq(a:int, b:int, n:int) -> int = iterate(sm_eq_step, n, 1, a, b);
 
 effect(mmap)
-/// Return 1 if byte is ASCII whitespace.
-fn sm_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if byte can start an identifier.

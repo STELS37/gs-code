@@ -1,13 +1,13 @@
+import "std/slice.gs"
 // Standalone pure-GS zero-libc parity & negative gate for gs-typed-ir/v1.
 // Verifies GSF1->FNV-1a-64->GSR1 wire framing (5 payloads + 4 bad frames + tamper)
 // and game_tick_crc_core.gs (4 vectors) under empty env={} with zero libc.
 /// Reads an unsigned byte from buffer p at offset off.
-fn tipg_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 /// Writes byte v into buffer p at offset off.
 fn poke_byte(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 /// Reads a 32-bit little-endian integer from buffer p at offset off.
-fn peek32(p:int, off:int) -> int = tipg_ub(p, off) | (tipg_ub(p, off + 1) << 8) | (tipg_ub(p, off + 2) << 16) | (tipg_ub(p, off + 3) << 24);
+fn peek32(p:int, off:int) -> int = bslice_ub(p, off) | (bslice_ub(p, off + 1) << 8) | (bslice_ub(p, off + 2) << 16) | (bslice_ub(p, off + 3) << 24);
 /// Reads a 64-bit little-endian integer from buffer p at offset off.
 fn peek64(p:int, off:int) -> int = (peek32(p, off) & 4294967295) | ((peek32(p, off + 4) & 4294967295) << 32);
 /// Writes a 32-bit little-endian integer v into buffer p at offset off.
@@ -21,7 +21,7 @@ fn poke64(p:int, off:int, v:int) -> int =
   let p1 = poke32(p, off, v) in poke32(p1, off + 4, v >> 32);
 
 /// Updates 64-bit FNV-1a hash state with one byte at index i.
-fn fnv64_step(h:int, i:int, addr:int) -> int = (h ^ tipg_ub(addr, i)) * 1099511628211;
+fn fnv64_step(h:int, i:int, addr:int) -> int = (h ^ bslice_ub(addr, i)) * 1099511628211;
 /// Computes 64-bit FNV-1a hash over n bytes starting at addr.
 fn w23_typed_ir_parity_gate_0be8ce_fnv1a_slice(addr:int, n:int) -> int = iterate(fnv64_step, n, (0 - 3750763034362895579), addr);
 

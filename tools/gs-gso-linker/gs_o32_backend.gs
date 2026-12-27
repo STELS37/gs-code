@@ -234,7 +234,6 @@ effect(mmap)
 fn is_space(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 effect(mmap)
 /// Returns 1 if byte c is an ASCII decimal digit ('0'..'9').
-fn w30_o32_backen_12_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 effect(mmap)
 /// Returns 1 if byte c can start an identifier.
 fn w22_gs_o32_backend_3631be_is_ident_start(c:int) -> int =
@@ -402,7 +401,7 @@ effect(mmap)
 fn scan_num_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
-  (p < lim && w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p)) == 1) ? (
+  (p < lim && bslice_is_digit(buf_byte(b, 2621440 + p)) == 1) ? (
     let v = buf_u64(b, 224) * 10 + (buf_byte(b, 2621440 + p) - 48) in
     sq(b, buf_set_u64(b, 64, p + 1) + buf_set_u64(b, 224, v))
   ) : b;
@@ -1837,15 +1836,15 @@ fn compile_expr_step(b:int, i:int) -> int =
             let d1 = c1 - 48 in
             let v2 = d0 * 10 + d1 in
             let p2 = p1 + 2 in
-            (p2 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p2)) == 0) ? sq(b, buf_set_u64(b, 64, p2) + buf_set_u64(b, 224, v2)) : (
+            (p2 >= lim || bslice_is_digit(buf_byte(b, 2621440 + p2)) == 0) ? sq(b, buf_set_u64(b, 64, p2) + buf_set_u64(b, 224, v2)) : (
               let c2 = buf_byte(b, 2621440 + p2) in
               let v3 = v2 * 10 + (c2 - 48) in
               let p3 = p2 + 1 in
-              (p3 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p3)) == 0) ? sq(b, buf_set_u64(b, 64, p3) + buf_set_u64(b, 224, v3)) : (
+              (p3 >= lim || bslice_is_digit(buf_byte(b, 2621440 + p3)) == 0) ? sq(b, buf_set_u64(b, 64, p3) + buf_set_u64(b, 224, v3)) : (
                 let c3 = buf_byte(b, 2621440 + p3) in
                 let v4 = v3 * 10 + (c3 - 48) in
                 let p4 = p3 + 1 in
-                (p4 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p4)) == 0) ? sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 224, v4)) : (
+                (p4 >= lim || bslice_is_digit(buf_byte(b, 2621440 + p4)) == 0) ? sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 224, v4)) : (
                   let _n0 = sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, v4)) in
                   iterate(scan_num_step, 16, _n0)
                 )

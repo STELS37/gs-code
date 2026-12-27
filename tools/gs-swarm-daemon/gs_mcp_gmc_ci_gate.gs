@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs — Pure-GS zero-libc CI gate
 // Unified entrypoint for:
 //   slot50       (gsd-gmc-slot50-e2e: spawns gmc.elf mcp --gsd-port 1)
@@ -27,7 +28,6 @@ effect(proc)     fn w27_gmc_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st
 effect(exit_group) fn w27_gmc_fx_exit(c:int) -> int = sys_exit(c);
 
 /// Implements w27 gmc ub.
-fn w27_gmc_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Implements w22 gs mcp gmc ci gate 4e9518 p1.
 fn w22_gs_mcp_gmc_ci_gate_4e9518_p1(b:int, o:int, c0:int) -> int = o + 1 + (buf_set_byte(b, o, c0) & 0);
 
@@ -52,7 +52,7 @@ fn w22_gs_mcp_gmc_ci_gate_4e9518_pz(b:int, o:int) -> int = w22_gs_mcp_gmc_ci_gat
 
 /// Implements u32 le.
 fn u32_le(b:int, o:int) -> int =
-  w27_gmc_ub(b, o) | (w27_gmc_ub(b, o + 1) << 8) | (w27_gmc_ub(b, o + 2) << 16) | (w27_gmc_ub(b, o + 3) << 24);
+  bslice_ub(b, o) | (bslice_ub(b, o + 1) << 8) | (bslice_ub(b, o + 2) << 16) | (bslice_ub(b, o + 3) << 24);
 
 /// Implements put64.
 fn put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
@@ -68,11 +68,11 @@ fn decode_wait_rc(ws:int) -> int =
 /// Implements mode id.
 fn mode_id(p:int) -> int =
   // "slot50"
-  (w27_gmc_ub(p, 0) == 115 && w27_gmc_ub(p, 1) == 108 && w27_gmc_ub(p, 2) == 111 && w27_gmc_ub(p, 3) == 116 && w27_gmc_ub(p, 4) == 53 && w27_gmc_ub(p, 5) == 48 && w27_gmc_ub(p, 6) == 0) ? 1 :
+  (bslice_ub(p, 0) == 115 && bslice_ub(p, 1) == 108 && bslice_ub(p, 2) == 111 && bslice_ub(p, 3) == 116 && bslice_ub(p, 4) == 53 && bslice_ub(p, 5) == 48 && bslice_ub(p, 6) == 0) ? 1 :
   // "gsd1-persist"
   (buf_u64(p, 0) == 8243118032376066919 && buf_u64(p, 5) == 32777994044073328) ? 2 :
   // "stress"
-  (w27_gmc_ub(p, 0) == 115 && w27_gmc_ub(p, 1) == 116 && w27_gmc_ub(p, 2) == 114 && w27_gmc_ub(p, 3) == 101 && w27_gmc_ub(p, 4) == 115 && w27_gmc_ub(p, 5) == 115 && w27_gmc_ub(p, 6) == 0) ? 3 :
+  (bslice_ub(p, 0) == 115 && bslice_ub(p, 1) == 116 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 101 && bslice_ub(p, 4) == 115 && bslice_ub(p, 5) == 115 && bslice_ub(p, 6) == 0) ? 3 :
   // "mcp-handshake"
   (buf_u64(p, 0) == 7236828751297799021 && buf_u64(p, 6) == 28547038756168814) ? 4 : 0;
 
@@ -193,7 +193,7 @@ fn put_msg_gsd1_ok(b:int, o:int) -> int =
 fn match_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   let hay = get64(ctx, 0) in let pos = get64(ctx, 8) in let ndl = get64(ctx, 16) in
-  w27_gmc_ub(hay, pos + i) == w27_gmc_ub(ndl, i) ? 1 : 0;
+  bslice_ub(hay, pos + i) == bslice_ub(ndl, i) ? 1 : 0;
 
 /// Counts step.
 fn count_step(cnt:int, i:int, ctx:int) -> int =
@@ -209,7 +209,7 @@ fn w27_gmc_count_sub(hay:int, hlen:int, ndl:int, nlen:int, ctx:int) -> int =
 
 /// Implements nul step.
 fn nul_step(acc:int, i:int, hay:int) -> int =
-  acc + (w27_gmc_ub(hay, i) == 0 ? 1 : 0);
+  acc + (bslice_ub(hay, i) == 0 ? 1 : 0);
 
 /// Counts nuls.
 fn count_nuls(hay:int, hlen:int) -> int =
@@ -321,7 +321,7 @@ fn put_hex8(b:int, o:int, v:int) -> int =
 
 /// Implements w22 gs mcp gmc ci gate 4e9518 copy b step.
 fn w22_gs_mcp_gmc_ci_gate_4e9518_copy_b_step(acc:int, i:int, ctx:int) -> int =
-  let dst = get64(ctx, 0) in let doff = get64(ctx, 8) in let src = get64(ctx, 16) in let _w = buf_set_byte(dst, doff + i, w27_gmc_ub(src, i)) in
+  let dst = get64(ctx, 0) in let doff = get64(ctx, 8) in let src = get64(ctx, 16) in let _w = buf_set_byte(dst, doff + i, bslice_ub(src, i)) in
   acc + (_w & 0);
 
 /// Implements w22 gs mcp gmc ci gate 4e9518 copy b.

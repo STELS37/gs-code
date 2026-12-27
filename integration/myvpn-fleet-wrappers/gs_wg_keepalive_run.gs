@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // MYVPN-FLEET-WRAPPERS-B2-ZERO-LIBC-CUTOVER (salts=135401..135420)
 // Pure-GS zero-libc pipeline runner replacing bash -eo pipefail in
 // de3:gs-wg-keepalive-check.service:
@@ -1497,7 +1498,6 @@ effect(mmap) fn mvr_st_n8(p:int) -> int =
 /// Convert ASCII uppercase byte to lowercase.
 fn mvr_lower(b:int) -> int = (b >= 65 && b <= 90) ? (b + 32) : b;
 /// Return 1 if byte is an ASCII decimal digit, else 0.
-fn mvr_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
 /// Return 1 if byte is an ASCII hexadecimal digit, else 0.
 fn mvr_is_hex(b:int) -> int =
   ((b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)) ? 1 : 0;
@@ -1593,7 +1593,7 @@ effect(mmap) fn mvr_all_hex(p:int, off:int, n:int) -> int =
 /// Iterative step helper for all dig.
 effect(mmap) fn mvr_all_dig_step(c:int, i:int) -> int =
   buf_u64(c, 24) == 0 ? c :
-  (mvr_is_digit(wkr_ub(buf_u64(c, 0), buf_u64(c, 8) + i)) == 1 ? c :
+  (bslice_is_digit(wkr_ub(buf_u64(c, 0), buf_u64(c, 8) + i)) == 1 ? c :
    (let _ = wkr_w64(c, 24, 0) in c));
 
 /// Perform all dig (effect: mmap).
@@ -1611,7 +1611,7 @@ effect(mmap) fn mvr_skip_dig_step(c:int, i:int) -> int =
   buf_u64(c, 24) != 0 ? c :
   (let pos = buf_u64(c, 16) in
    pos >= buf_u64(c, 8) ? (let _ = wkr_w64(c, 24, 1) in c) :
-   (mvr_is_digit(wkr_ub(buf_u64(c, 0), pos)) == 1 ? (let _ = wkr_w64(c, 16, pos + 1) in c) :
+   (bslice_is_digit(wkr_ub(buf_u64(c, 0), pos)) == 1 ? (let _ = wkr_w64(c, 16, pos + 1) in c) :
     (let _ = wkr_w64(c, 24, 1) in c)));
 
 /// Advance index past dig.
