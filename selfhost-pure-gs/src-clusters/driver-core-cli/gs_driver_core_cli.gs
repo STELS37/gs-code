@@ -2523,9 +2523,9 @@ effect(mmap) fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
   let idx = i + 2 in
   idx >= argc ? st :
   let a = cli_argv_ptr(idx) in
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 106 && buf_byte(a, 3) == 115) ?
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 106 && buf_byte(a, 3) == 115 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 110 && buf_byte(a, 6) == 0) ?
     ((1 << 1) | (cas_i << 2)) :
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 && buf_byte(a, 3) == 97 && idx + 1 < argc) ?
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 && buf_byte(a, 3) == 97 && buf_byte(a, 4) == 115 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 100 && buf_byte(a, 7) == 105 && buf_byte(a, 8) == 114 && buf_byte(a, 9) == 0 && idx + 1 < argc) ?
     (1 | (jm << 1) | ((idx + 1) << 2)) :
   st;
 
@@ -3072,7 +3072,8 @@ effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rena
 effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid) fn cmd_rollback(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
-  let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
+  let a3 = argc >= 4 ? cli_argv_ptr(3) : 0 in
+  let jm = (argc >= 4 && buf_byte(a3, 0) == 45 && buf_byte(a3, 1) == 45 && buf_byte(a3, 2) == 106 && buf_byte(a3, 3) == 115 && buf_byte(a3, 4) == 111 && buf_byte(a3, 5) == 110 && buf_byte(a3, 6) == 0) ? 1 : 0 in
   let lnk_p = o_v2_lnk(m) in
   let _ls = lit_suf_current(o_v2_lit(m)) in
   let _jl = v2_join2(lnk_p, cons_dir, o_v2_lit(m)) in
@@ -3159,7 +3160,8 @@ effect(mmap) fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
 effect(mmap, openat, read, write, close, fstat) fn cmd_verify_receipts(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ev_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
-  let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
+  let a3 = argc >= 4 ? cli_argv_ptr(3) : 0 in
+  let jm = (argc >= 4 && buf_byte(a3, 0) == 45 && buf_byte(a3, 1) == 45 && buf_byte(a3, 2) == 106 && buf_byte(a3, 3) == 115 && buf_byte(a3, 4) == 111 && buf_byte(a3, 5) == 110 && buf_byte(a3, 6) == 0) ? 1 : 0 in
   let rec_p = o_v2_rec(m) in
   let _lr = lit_suf_receipts(o_v2_lit2(m)) in
   let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in

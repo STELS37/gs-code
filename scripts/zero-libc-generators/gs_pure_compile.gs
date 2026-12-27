@@ -231,17 +231,17 @@ fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
   let comp_b = pc_read_file_all(comp, b + 4210688, 4194304) in
   let cinfo = comp_b > 0 ? pc_check_elf(b + 4210688, comp_b) : 0 in
   let cok = ((cinfo >> 48) == 1 && (cinfo & 65535) > 0 && ((cinfo >> 16) & 65535) == 0 && ((cinfo >> 32) & 65535) == 0) ? 1 : 0 in
-  cok == 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"invalid_compiler_elf\"}\n", 43) in sys_exit(_we >= 0 ? 1 : 1)) : (
+  cok == 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"invalid_compiler_elf\"}\n", 44) in sys_exit(_we >= 0 ? 1 : 1)) : (
     let src_len = pc_is_dash(src_arg) == 1 ? pc_read_fd_all(0, b + 16384, 4194304) : pc_read_file_all(src_arg, b + 16384, 4194304) in
-    src_len <= 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"empty_or_missing_source\"}\n", 46) in sys_exit(_we >= 0 ? 1 : 1)) : (
+    src_len <= 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"empty_or_missing_source\"}\n", 47) in sys_exit(_we >= 0 ? 1 : 1)) : (
       let n1 = pc_run_once(b, comp, entry, b + 16384, src_len, b + 4210688, 4194304, 1064) in
       let cst1 = pc_get_i32(b, 1064) in
       let st1 = (cst1 & 127) == 0 ? ((cst1 >> 8) & 255) : (0 - 1) in
-      (st1 != 0 || n1 < 64) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"compile_failed_run1\"}\n", 42) in sys_exit(_we >= 0 ? 1 : 1)) : (
+      (st1 != 0 || n1 < 64) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"compile_failed_run1\"}\n", 43) in sys_exit(_we >= 0 ? 1 : 1)) : (
         let n2 = pc_run_once(b, comp, entry, b + 16384, src_len, b + 8404992, 4194304, 1072) in
         let cst2 = pc_get_i32(b, 1072) in
         let st2 = (cst2 & 127) == 0 ? ((cst2 >> 8) & 255) : (0 - 1) in
-        (st2 != 0 || n2 != n1 || pc_mem_eq(b + 4210688, b + 8404992, n1) != 1) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"non_deterministic_compile\"}\n", 48) in sys_exit(_we >= 0 ? 1 : 1)) : (
+        (st2 != 0 || n2 != n1 || pc_mem_eq(b + 4210688, b + 8404992, n1) != 1) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"non_deterministic_compile\"}\n", 49) in sys_exit(_we >= 0 ? 1 : 1)) : (
           let oinfo = pc_check_elf(b + 4210688, n1) in
           let olc = oinfo & 65535 in
           let oic = (oinfo >> 16) & 65535 in
@@ -255,8 +255,8 @@ fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
                 (wr == 0 && _cf >= 0) ? 1 : (0 - 1)
               )
             ) in
-            out_ok == 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"out_open_failed\"}\n", 38) in sys_exit(_we >= 0 ? 1 : 1)) :
-            out_ok < 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"out_write_failed\"}\n", 39) in sys_exit(_we >= 0 ? 1 : 1)) : (
+            out_ok == 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"out_open_failed\"}\n", 39) in sys_exit(_we >= 0 ? 1 : 1)) :
+            out_ok < 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"out_write_failed\"}\n", 40) in sys_exit(_we >= 0 ? 1 : 1)) : (
               let _h = hi_hash_buf_hex(b, b + 4210688, n1) in
               let w0 = _h == 1 ? sys_write(1, "{\"schema\":\"gs-code/pure-gs-compile-receipt-v1\",\"status\":\"verified\",\"entry\":\"", 76) : (0 - 1) in
               let w1 = sys_write(1, entry, pc_cstr_len(entry)) in

@@ -295,7 +295,7 @@ fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let w = code == 1 ? sys_write(2, "ERR: cannot read docs/vision.json\n", 34) :
           code == 2 ? sys_write(2, "ERR: failed to validate docs/vision.json render\n", 48) :
-          code == 3 ? sys_write(2, "ERR: docs/vision.json validation drift\n", 40) :
+          code == 3 ? sys_write(2, "ERR: docs/vision.json validation drift\n", 39) :
           code == 4 ? sys_write(2, "ERR: docs/vision.json write disabled (MD-zero)\n", 47) :
           sys_write(2, "ERR: missing or invalid generated artifact\n", 43) in
   sys_exit((w + cl) >= 0 ? 1 : 1);
