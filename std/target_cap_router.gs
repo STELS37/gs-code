@@ -144,17 +144,14 @@ fn put_backend_name(b:int, p:int, tid:int) -> int =
 /// [target cap router] match x86 64 linux. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_x86_64_linux(p:int) -> int =
   (cstrlen(p) == 12) &&
-  (tcr_ub(p, 0) == 120) && (tcr_ub(p, 1) == 56) && (tcr_ub(p, 2) == 54) && (tcr_ub(p, 3) == 95) &&
-  (tcr_ub(p, 4) == 54) && (tcr_ub(p, 5) == 52) && (tcr_ub(p, 6) == 45) && (tcr_ub(p, 7) == 108) &&
-  (tcr_ub(p, 8) == 105) && (tcr_ub(p, 9) == 110) && (tcr_ub(p, 10) == 117) && (tcr_ub(p, 11) == 120) ? 1 : 0;
+  (buf_u64(p, 0) == 7794943938178463864) &&
+  (buf_u64(p, 4) == 8679965255892022326) ? 1 : 0;
 
 /// [target cap router] match aarch64 linux. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_aarch64_linux(p:int) -> int =
   (cstrlen(p) == 13) &&
-  (tcr_ub(p, 0) == 97) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 114) && (tcr_ub(p, 3) == 99) &&
-  (tcr_ub(p, 4) == 104) && (tcr_ub(p, 5) == 54) && (tcr_ub(p, 6) == 52) && (tcr_ub(p, 7) == 45) &&
-  (tcr_ub(p, 8) == 108) && (tcr_ub(p, 9) == 105) && (tcr_ub(p, 10) == 110) && (tcr_ub(p, 11) == 117) &&
-  (tcr_ub(p, 12) == 120) ? 1 : 0;
+  (buf_u64(p, 0) == 3257288252468650337) &&
+  (buf_u64(p, 5) == 8679965255892022326) ? 1 : 0;
 
 /// [target cap router] match wasm32. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_wasm32(p:int) -> int =
@@ -171,8 +168,7 @@ fn parse_target_id(p:int) -> int =
 /// [target cap router] match selftest. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn match_selftest(p:int) -> int =
   (cstrlen(p) == 10) &&
-  (tcr_ub(p, 0) == 45) && (tcr_ub(p, 1) == 45) && (tcr_ub(p, 2) == 115) && (tcr_ub(p, 3) == 101) &&
-  (tcr_ub(p, 4) == 108) && (tcr_ub(p, 5) == 102) && (tcr_ub(p, 6) == 116) && (tcr_ub(p, 7) == 101) &&
+  (buf_u64(p, 0) == 7310580710873705773) &&
   (tcr_ub(p, 8) == 115) && (tcr_ub(p, 9) == 116) ? 1 : 0;
 
 /// [target cap router] match matrix. Params: (p). Returns: int (negative/non-zero signals contract error).

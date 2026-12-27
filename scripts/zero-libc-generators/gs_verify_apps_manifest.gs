@@ -65,9 +65,7 @@ fn w22_gs_verify_apps_manifest_666a1d_do_check_elf(b:int, path:int) -> int =
      let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
      let _cl = sys_close(fd + (got & 0)) in
      let h0 = (got >= 64 && _cl == 0 &&
-               buf_byte(b, 4352) == 127 && buf_byte(b, 4353) == 69 &&
-               buf_byte(b, 4354) == 76 && buf_byte(b, 4355) == 70 &&
-               buf_byte(b, 4356) == 2 && buf_byte(b, 4357) == 1 &&
+               (buf_u64(b, 4352) & 281474976710655) == 1109280966015 &&
                rd_u16_le(b, 4352 + 18) == 62) ? 1 : 0 in
      h0 == 0 ? 0 :
      let phoff = rd_u64_le(b, 4352 + 32) in
@@ -142,10 +140,8 @@ effect(mmap)
 /// Scan filename `p` for an `.mcpbackup` substring marker.
 fn w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc > 0 ? acc :
-  (buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 109 && buf_byte(p, i + 2) == 99 &&
-   buf_byte(p, i + 3) == 112 && buf_byte(p, i + 4) == 98 && buf_byte(p, i + 5) == 97 &&
-   buf_byte(p, i + 6) == 99 && buf_byte(p, i + 7) == 107 && buf_byte(p, i + 8) == 117 &&
-   buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
+  (buf_u64(p, i) == 7738135660172897582 &&
+   buf_byte(p, i + 8) == 117 && buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if filename `p` has a forbidden extension or backup marker.
