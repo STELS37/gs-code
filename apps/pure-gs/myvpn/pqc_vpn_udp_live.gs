@@ -14,8 +14,7 @@ effect(mmap) fn w28_pvpn_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn w28_pvpn_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
 /// Helper function w28_pvpn_rd32 handling pvpn rd32.
-effect(mmap) fn w28_pvpn_rd32(b:int, o:int) -> int =
-  w28_pvpn_ub(b, o) | (w28_pvpn_ub(b, o + 1) << 8) | (w28_pvpn_ub(b, o + 2) << 16) | (w28_pvpn_ub(b, o + 3) << 24);
+effect(mmap) fn w28_pvpn_rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 /// Helper function w28_pvpn_wr32 handling pvpn wr32.
 effect(mmap) fn w28_pvpn_wr32(b:int, o:int, v:int) -> int =

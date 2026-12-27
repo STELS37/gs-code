@@ -89,11 +89,7 @@ fn pv_p32le(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 /// Implements pv g32le (2 args) -> int.
-fn pv_g32le(b:int, o:int) -> int =
-  (buf_byte(b, o) & 255) |
-  ((buf_byte(b, o + 1) & 255) << 8) |
-  ((buf_byte(b, o + 2) & 255) << 16) |
-  ((buf_byte(b, o + 3) & 255) << 24);
+fn pv_g32le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 effect(mmap)
 /// Implements pv p64le (3 args) -> int.
@@ -136,11 +132,6 @@ fn pv_copy_step(dst:int, i:int, src:int) -> int =
 effect(mmap) fn pk_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Perform pk sb (effect: mmap).
 effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-
-effect(mmap)
-/// Implements pk get32 (2 args) -> int.
-fn pk_get32(b:int, o:int) -> int =
-  pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
 effect(mmap)
 /// Implements pk put32 (3 args) -> int.
