@@ -19,7 +19,7 @@ fn pp_put16(b:int, o:int, v:int) -> int =
 
 /// Reads a 16-bit integer in little-endian order.
 fn pp_get16(b:int, o:int) -> int =
-  bslice_ub(b, o) | (bslice_ub(b, o + 1) << 8);
+  buf_u64(b, o) & 65535;
 
 /// Writes a 32-bit integer in little-endian order.
 fn pp_put32(b:int, o:int, v:int) -> int =

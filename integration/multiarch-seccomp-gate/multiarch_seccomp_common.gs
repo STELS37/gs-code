@@ -27,7 +27,7 @@ effect(mmap) fn ma_p64(b:int, o:int, v:int) -> int =
   let _0 = ma_p32(b, o, v & 4294967295) in
   let _1 = ma_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
 /// Reads a 16-bit integer in little-endian order.
-effect(mmap) fn ma_g16(b:int, o:int) -> int = ma_ub(b, o) | (ma_ub(b, o + 1) << 8);
+effect(mmap) fn ma_g16(b:int, o:int) -> int = buf_u64(b, o) & 65535;
 /// Reads a 32-bit integer in little-endian order.
 effect(mmap) fn ma_g32(b:int, o:int) -> int =
   ma_ub(b, o) | (ma_ub(b, o + 1) << 8) | (ma_ub(b, o + 2) << 16) | (ma_ub(b, o + 3) << 24);

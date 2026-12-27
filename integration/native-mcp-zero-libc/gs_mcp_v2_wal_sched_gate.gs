@@ -11,7 +11,7 @@ fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
 /// Implements p16.
 fn p16(b:int,o:int,v:int)->int=(s1(b,o,v)+s1(b,o+1,v>>8))&0;
 /// Implements g16.
-fn g16(b:int,o:int)->int=bslice_ub(b,o)|(bslice_ub(b,o+1)<<8);
+fn g16(b:int,o:int)->int=buf_u64(b,o)&65535;
 /// Implements w23 gs mcp v2 wal sched gate 0bbe99 p32.
 fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
 /// Implements w23 gs mcp v2 wal sched gate 0bbe99 g32.
