@@ -2026,6 +2026,28 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 effect(mmap) fn gm_has_root(mem:int, argc:int) -> int =
   (argc >= 4 && gm_ev_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0;
 
+/// Single step of bounded parent walk-up probing depth i for bootstrap/gs-seed.x86_64.elf.
+effect(mmap, fs_rw, close) fn gm_walk_root_step(found:int, i:int, mem:int) -> int =
+  found == 1 ? 1 : (
+    let root = mem + 600 in
+    let chk = mem + 6208 in
+    let rlen = i == 0 ? 1 : (i * 3 - 1) in
+    let _r0 = i == 0 ? ((buf_set_u64(root, 0, 46) + buf_set_u64(chk, 0, 46)) & 0) : (
+      i == 1 ? ((buf_set_u64(root, 0, 11822) + buf_set_u64(chk, 0, 11822)) & 0) : (
+        let off = (i - 1) * 3 - 1 in
+        (buf_set_u64(root, off, 3026479) + buf_set_u64(chk, off, 3026479)) & 0
+      )
+    ) in
+    let _c1 = gm_w_seed_at(chk, rlen) in
+    let fd = sys_openat((0 - 100), chk + ((_r0 + _c1) & 0), 131072, 0) in
+    fd >= 0 ? (let _cl = sys_close(fd) in 1 + (_cl & 0)) : 0
+  );
+
+/// Bounded parent walk-up (up to 8 levels) resolving repo root containing bootstrap/gs-seed.x86_64.elf.
+effect(mmap, fs_rw, close) fn gm_walk_root(mem:int) -> int =
+  let found = iterate(gm_walk_root_step, 9, 0, mem) in
+  found == 1 ? (mem + 600) : (let _rst = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_rst & 0));
+
 /// Return pointer to resolved repository root string.
 effect(mmap) fn gm_root_ptr(mem:int, has_root:int) -> int =
   has_root == 1 ? gm_arg(mem, 3) : (let u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (u & 0));
@@ -2856,7 +2878,8 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let entry = cwd_n > 0 ? gm_abs_path(mem, mem + 12288, mem + 8192, raw_entry) : raw_entry in
           let out_p = cwd_n > 0 ? gm_abs_path(mem, mem + 16384, mem + 8192, raw_out) : raw_out in
           let _wpm = gm_warn_pure_main(entry) in
-          let _ch = (has_root == 1 ? sys_chdir(root_ptr) : 0) + (_wpm & 0) in
+          let _ch0 = sys_chdir(gm_walk_root(mem)) in
+          let _ch = (has_root == 1 ? sys_chdir(root_ptr) : 0) + ((_ch0 + _wpm) & 0) in
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Primary warm CAS build with 2-hop transitive dep invalidation:
