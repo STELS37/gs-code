@@ -15,25 +15,13 @@ fn w30_compute_po_6_u32(x:int) -> int = x & 4294967295;
 fn cpm_key() -> int = 2790339411; // Worker cluster HMAC-style keyed FNV seed
 
 effect(mmap, write)
-fn cpm_write_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  (acc < 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_write(fd, buf + off, total - off) in
-  n <= 0 ? (0 - 1) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
-effect(mmap, write)
 fn cpm_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  let n = iterate(cpm_write_step, 16, 0, ctx) in
+  let n = iterate(k_ctx_write_step, 16, 0, ctx) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap, read)

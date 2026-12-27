@@ -7,6 +7,7 @@
 import "std/arena.gs"
 import "std/codec_json.gs"
 import "std/net_tls.gs"
+import "std/http_core.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// [HTTP core] httpc method allows body. Params: (method_id). Returns: int (negative/non-zero signals contract error).
@@ -54,16 +55,6 @@ fn httpc_check_headers(hdr_count: int, hdr_bytes: int, hdr_flags: int) -> int =
   ((hdr_count < 0) || (hdr_count > httpc_max_hdr_count())) ? 404 :
   ((hdr_bytes < 0) || (hdr_bytes > 32768)) ? 404 : 0;
 /// [HTTP core] std http svc error status. Params: (err). Returns: int (negative/non-zero signals contract error).
-fn std_http_svc_error_status(err:int) -> int =
-  err == 0 ? 0 :
-  err == 202 ? 505 :
-  err == 203 ? 414 :
-  err == 204 ? 431 :
-  err == 205 ? 400 :
-  (err == 206 || err == 407) ? 413 :
-  err == 402 ? 505 :
-  err == 403 ? 414 :
-  err == 404 ? 431 : 400;
 /// [HTTP core] httpc check request line. Params: (method_id, ver, target_len, target_flags). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_flags: int) -> int =
   (httpc_valid_method(method_id) == 0) ? 401 :
@@ -91,16 +82,6 @@ fn dns_max_name() -> int = 255;
 /// DNS wire-format / resolver: dns max label. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn dns_max_label() -> int = 63;
 /// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
-fn std_http_svc_check_request(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:int, cl_count:int, cl_val:int, has_te:int, te_mode:int, max_body:int) -> int =
-  let e1 = httpc_check_request_line(method_id, ver, target_len, 0) in
-  e1 != 0 ? std_http_svc_error_status(e1) :
-  let e2 = httpc_check_headers(hdr_count, hdr_bytes, 0) in
-  e2 != 0 ? std_http_svc_error_status(e2) :
-  let e3 = httpc_check_framing(has_cl, cl_count, cl_val, has_te, te_mode) in
-  e3 != 0 ? std_http_svc_error_status(e3) :
-  let body_len = has_cl == 1 ? cl_val : 0 in
-  let e4 = httpc_check_body(method_id, body_len, max_body, 0) in
-  e4 != 0 ? std_http_svc_error_status(e4) : 0;
 /// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn u32(x:int) -> int = x & 4294967295;
 effect(mmap)
