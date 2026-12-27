@@ -2878,9 +2878,9 @@ effect(mmap) fn ga_rm_deps_done(rm_buf:int, rn:int, dep_s:int, dep_e:int, sc:int
 
 /// Find first unlocked OPEN/IN_PROGRESS roadmap row with all depends_on DONE and emit NEXT_READY.
 effect(mmap, fs_rw) fn ga_next_ready_step(st:int, i:int, rm_buf:int) -> int =
-  let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in let found = buf_u64(st, 16) in
-  (pos >= rn || found != 0) ? st : (
-    let sc = buf_u64(st, 24) in let fd = buf_u64(st, 32) in
+  let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in
+  pos >= rn ? st : (
+    let sc = buf_u64(st, 24) in
     let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
     let le = nl < 0 ? rn : nl in
     let is_hdr = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
@@ -2902,30 +2902,37 @@ effect(mmap, fs_rw) fn ga_next_ready_step(st:int, i:int, rm_buf:int) -> int =
     let own_s = dep_e < 0 ? (0 - 1) : (dep_e + 1) in
     let own_t = own_s < 0 ? (0 - 1) : ga_find_ch(rm_buf, own_s, le, 9, sc) in
     let own_e = own_t < 0 ? le : own_t in
-    let unlocked = (own_s >= 0 && own_e == own_s + 1 && buf_byte(rm_buf, own_s) == 45) ? 1 : 0 in
-    let ok = ((is_open == 1 || is_ip == 1) && t4 > t3 && dep_s >= 0 && dep_e > dep_s && unlocked == 1 &&
-              ga_rm_deps_done(rm_buf, rn, dep_s, dep_e, sc) == 1) ? 1 : 0 in
-    let w = ok == 1 ? (
-      sys_write(fd, "\n  NEXT_READY: ", 15) +
-      sys_write(fd, rm_buf + pos, t1 - pos) +
-      sys_write(fd, " | ", 3) +
-      sys_write(fd, rm_buf + t2 + 1, t3 - t2 - 1) +
-      sys_write(fd, " | ", 3) +
-      sys_write(fd, rm_buf + t3 + 1, t4 - t3 - 1)
+    let d_ok = (dep_s >= 0 && dep_e > dep_s && ga_rm_deps_done(rm_buf, rn, dep_s, dep_e, sc) == 1) ? 1 : 0 in
+    let unlk = (own_s >= 0 && own_e == own_s + 1 && buf_byte(rm_buf, own_s) == 45) ? 1 : 0 in
+    let prio = d_ok == 0 ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
+    let best_p = buf_u64(st, 16) in
+    let take = ((is_open == 1 || is_ip == 1) && t4 > t3 && prio < 2 && prio < best_p) ? 1 : 0 in
+    let ub = take == 1 ? (
+      ga_put64(st, 16, prio) + ga_put64(st, 40, pos) + ga_put64(st, 48, t1) +
+      ga_put64(st, 56, t2) + ga_put64(st, 64, t3) + ga_put64(st, 72, t4)
     ) : 0 in
     let npos = nl < 0 ? rn : (nl + 1) in
-    let u = ga_put64(st, 0, npos) + ga_put64(st, 16, ok) in
-    st + ((w + u) & 0)
+    let u = ga_put64(st, 0, npos) in
+    st + ((ub + u) & 0)
   );
 
-/// Emit 1-line NEXT_READY pointer (first unlocked OPEN/IN_PROGRESS row with all depends_on DONE).
+/// Emit highest-priority ready unlocked roadmap task (matching next P0>P1>P2>P3 rule).
 effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:int, rn:int, sc:int) -> int =
   rn <= 0 ? 0 : (
     let st = sc + 96 in
-    let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 0) +
+    let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 99) +
             ga_put64(st, 24, sc) + ga_put64(st, 32, fd) in
     let r = iterate(ga_next_ready_step, 256, st + (u & 0), rm_buf) in
-    buf_u64(r, 16) & 0
+    buf_u64(r, 16) >= 2 ? 0 : (
+      let bp = buf_u64(r, 40) in let bt1 = buf_u64(r, 48) in let bt2 = buf_u64(r, 56) in
+      let bt3 = buf_u64(r, 64) in let bt4 = buf_u64(r, 72) in
+      (sys_write(fd, "\n  NEXT_READY: ", 15) +
+       sys_write(fd, rm_buf + bp, bt1 - bp) +
+       sys_write(fd, " | ", 3) +
+       sys_write(fd, rm_buf + bt2 + 1, bt3 - bt2 - 1) +
+       sys_write(fd, " | ", 3) +
+       sys_write(fd, rm_buf + bt3 + 1, bt4 - bt3 - 1)) & 0
+    )
   );
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
