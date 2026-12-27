@@ -91,8 +91,8 @@ effect(mmap) fn pc_check_line(b:int, s:int, e:int) -> int =
 
 /// Scans one line boundary from staged-paths input buffer.
 effect(mmap, write) fn pc_scan_step(st:int, i:int, buf:int) -> int =
-  let n = pc_get64(st, 0) in
-  let lstart = pc_get64(st, 8) in
+  let n = buf_u64(st, 0) in
+  let lstart = buf_u64(st, 8) in
   let c = i < n ? pc_ub(buf, i) : 10 in
   (c == 10 || c == 0) ? (
     let lend = (i > lstart && pc_ub(buf, i - 1) == 13) ? (i - 1) : i in
@@ -101,10 +101,10 @@ effect(mmap, write) fn pc_scan_step(st:int, i:int, buf:int) -> int =
       let w0 = sys_write(2, buf + lstart, lend - lstart) in
       let u_nl = pc_sb(st, 64, 10) in
       let w1 = sys_write(2, st + 64, 1 + (u_nl & 0)) in
-      let u_b = pc_put64(st, 16, pc_get64(st, 16) + 1) in
+      let u_b = buf_set_u64(st, 16, buf_u64(st, 16) + 1) in
       (w0 + w1 + u_b) & 0
     ) : 0 in
-    let u_s = pc_put64(st, 8, i + 1) in
+    let u_s = buf_set_u64(st, 8, i + 1) in
     st + ((w + u_s) & 0)
   ) : st;
 
@@ -116,10 +116,10 @@ fn main() -> int =
   let buf = mem + 1024 in
   let n = sys_read(0, buf, 65536) in
   n <= 0 ? sys_exit(0) : (
-    let u0 = pc_put64(st, 0, n) in
-    let u1 = pc_put64(st, 8, 0) in
-    let u2 = pc_put64(st, 16, 0) in
+    let u0 = buf_set_u64(st, 0, n) in
+    let u1 = buf_set_u64(st, 8, 0) in
+    let u2 = buf_set_u64(st, 16, 0) in
     let sr = iterate(pc_scan_step, n + 1, st + ((u0 + u1 + u2) & 0), buf) in
-    let errs = pc_get64(sr, 16) in
+    let errs = buf_u64(sr, 16) in
     sys_exit(errs == 0 ? 0 : 1)
   );

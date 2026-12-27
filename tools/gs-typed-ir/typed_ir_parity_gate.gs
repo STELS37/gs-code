@@ -36,9 +36,9 @@ fn handle_frame_mem(in_p:int, in_len:int, out_p:int) -> int =
 
 /// Writes one generated sequence byte at index i during buffer fill.
 fn fill_seq_step(st:int, i:int, args:int) -> int =
-  let addr = peek64(args, 0) in
-  let mul = peek64(args, 8) in
-  let add = peek64(args, 16) in
+  let addr = buf_u64(args, 0) in
+  let mul = buf_u64(args, 8) in
+  let add = buf_u64(args, 16) in
   let u = bslice_wr_b(addr, i, (i * mul + add) & 255) in
   st + (u & 0);
 /// Fills buffer slice with deterministic linear congruential byte sequence.
@@ -55,7 +55,7 @@ fn check_gsf1(base:int, plen:int, exp_h:int) -> int =
   handle_frame_mem(b2, 8 + plen, base + 1024) != 0 ? 1 :
   peek32(base + 1024, 0) != 827478855 ? 2 :
   peek32(base + 1024, 4) != plen ? 3 :
-  peek64(base + 1024, 8) != exp_h ? 4 : 0;
+  buf_u64(base + 1024, 8) != exp_h ? 4 : 0;
 
 /// Truncates integer value to unsigned 32-bit range via bitmask.
 fn tipg_u32(x:int) -> int = x & 4294967295;

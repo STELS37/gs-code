@@ -1264,16 +1264,16 @@ effect(mmap) fn mc_find_sub(hay:int, hlen:int, ndl:int, nlen:int, cfg:int) -> in
 /// Copies one contiguous ASCII digit byte into dst.
 effect(mmap) fn mc_copy_digits_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
-    let src = mc_u64(cfg, 0) in
-    let dst = mc_u64(cfg, 8) in
+    let src = buf_u64(cfg, 0) in
+    let dst = buf_u64(cfg, 8) in
     let c = mc_ub(src, i) in
     bslice_is_digit(c) == 1 ? (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0)) : (0 - 2 - acc)
   );
 
 /// Copies up to maxn leading decimal digits from src to dst and NUL-terminates.
 effect(mmap) fn mc_copy_digits(src:int, dst:int, maxn:int, cfg:int) -> int =
-  let u0 = mc_put64(cfg, 0, src) in
-  let u1 = mc_put64(cfg, 8, dst) in
+  let u0 = buf_set_u64(cfg, 0, src) in
+  let u1 = buf_set_u64(cfg, 8, dst) in
   let r = iterate(mc_copy_digits_step, maxn, (u0 + u1) & 0, cfg) in
   let n = r < (0 - 1) ? (0 - 2 - r) : r in
   let z = buf_set_byte(dst, n, 0) in
@@ -1294,8 +1294,8 @@ effect(mmap) fn mc_skip_sep(src:int, maxn:int) -> int =
 /// Copies one token byte until whitespace or delimiter.
 effect(mmap) fn mc_copy_tok_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
-    let src = mc_u64(cfg, 0) in
-    let dst = mc_u64(cfg, 8) in
+    let src = buf_u64(cfg, 0) in
+    let dst = buf_u64(cfg, 8) in
     let c = mc_ub(src, i) in
     (c == 0 || c == 10 || c == 13 || c == 32 || c == 9 || c == 34 || c == 39) ? (0 - 2 - acc) :
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
@@ -1303,8 +1303,8 @@ effect(mmap) fn mc_copy_tok_step(acc:int, i:int, cfg:int) -> int =
 
 /// Copies up to maxn token bytes from src to dst and NUL-terminates.
 effect(mmap) fn mc_copy_tok(src:int, dst:int, maxn:int, cfg:int) -> int =
-  let u0 = mc_put64(cfg, 0, src) in
-  let u1 = mc_put64(cfg, 8, dst) in
+  let u0 = buf_set_u64(cfg, 0, src) in
+  let u1 = buf_set_u64(cfg, 8, dst) in
   let r = iterate(mc_copy_tok_step, maxn, (u0 + u1) & 0, cfg) in
   let n = r < (0 - 1) ? (0 - 2 - r) : r in
   let z = buf_set_byte(dst, n, 0) in
@@ -1315,8 +1315,8 @@ effect(mmap) fn mc_wg_count_step(acc:int, i:int, cfg:int) -> int =
   let st = acc & 3 in
   let pos = (acc >> 2) & 63 in
   let cnt = acc >> 8 in
-  let src = mc_u64(cfg, 0) in
-  let tmp = mc_u64(cfg, 8) in
+  let src = buf_u64(cfg, 0) in
+  let tmp = buf_u64(cfg, 8) in
   let c = mc_ub(src, i) in
   st == 2 ? acc :
   st == 0 ? (
@@ -1340,8 +1340,8 @@ effect(mmap) fn mc_parse_wg_guard_json(json:int, jlen:int, key_p:int, key_e:int,
   let pskip = tp >= 0 ? mc_skip_sep(json + tp + 13, 16) : 0 in
   let pn = tp >= 0 ? mc_copy_digits(json + tp + 13 + pskip, port_out, 8, cfg) : 0 in
   let se = mc_find_sub(json, jlen, key_e, 11, cfg) in
-  let u0 = mc_put64(cfg, 0, json + (se >= 0 ? se + 14 : 0)) in
-  let u1 = mc_put64(cfg, 8, tmp) in
+  let u0 = buf_set_u64(cfg, 0, json + (se >= 0 ? se + 14 : 0)) in
+  let u1 = buf_set_u64(cfg, 8, tmp) in
   let r = se >= 0 ? iterate(mc_wg_count_step, 128, (u0 + u1) & 0, cfg) : 0 in
   (r >> 8) + (pn & 0);
 
@@ -1667,8 +1667,8 @@ effect(mmap) fn mc_trim_lead_step(acc:int, i:int, src:int) -> int =
 /// Copies one character of a trimmed line up to newline or NUL.
 effect(mmap) fn mc_copy_line_trim_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
-    let src = mc_u64(cfg, 0) in
-    let dst = mc_u64(cfg, 8) in
+    let src = buf_u64(cfg, 0) in
+    let dst = buf_u64(cfg, 8) in
     let c = mc_ub(src, i) in
     (c == 0 || c == 10 || c == 13) ? (0 - 2 - acc) :
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
@@ -1687,8 +1687,8 @@ effect(mmap) fn mc_find_rule_pref_gs(txt:int, tlen:int, key_p:int, plen:int, out
   pos < 0 ? 0 : (
     let lr = iterate(mc_trim_lead_step, 16, 0, txt + pos + plen) in
     let skip = lr < (0 - 1) ? (0 - 2 - lr) : lr in
-    let u0 = mc_put64(cfg, 0, txt + pos + plen + skip) in
-    let u1 = mc_put64(cfg, 8, out) in
+    let u0 = buf_set_u64(cfg, 0, txt + pos + plen + skip) in
+    let u1 = buf_set_u64(cfg, 8, out) in
     let cr = iterate(mc_copy_line_trim_step, 96, (u0 + u1) & 0, cfg) in
     let n0 = cr < (0 - 1) ? (0 - 2 - cr) : cr in
     let n1 = iterate(mc_rtrim_step, 16, n0, out) in
@@ -1710,8 +1710,8 @@ effect(mmap) fn mc_parse_ping_loss_gs(txt:int, tlen:int, key_pct:int, out:int, c
 /// Copies one digit or decimal point while parsing ping RTT.
 effect(mmap) fn mc_copy_rtt_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
-    let src = mc_u64(cfg, 0) in
-    let dst = mc_u64(cfg, 8) in
+    let src = buf_u64(cfg, 0) in
+    let dst = buf_u64(cfg, 8) in
     let c = mc_ub(src, i) in
     (c == 0 || c == 47 || c == 32 || c == 10 || c == 13) ? (0 - 2 - acc) :
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
@@ -1727,8 +1727,8 @@ effect(mmap) fn mc_parse_ping_rtt_gs(txt:int, tlen:int, key_eq:int, out:int, cfg
   pos < 0 ? 0 : (
     let sl = iterate(mc_find_slash_step, 32, 0 - 1, txt + pos + 3) in
     sl < 0 ? 0 : (
-      let u0 = mc_put64(cfg, 0, txt + pos + 3 + sl + 1) in
-      let u1 = mc_put64(cfg, 8, out) in
+      let u0 = buf_set_u64(cfg, 0, txt + pos + 3 + sl + 1) in
+      let u1 = buf_set_u64(cfg, 8, out) in
       let cr = iterate(mc_copy_rtt_step, 24, (u0 + u1) & 0, cfg) in
       let n = cr < (0 - 1) ? (0 - 2 - cr) : cr in
       let z = buf_set_byte(out, n, 0) in
@@ -1984,16 +1984,16 @@ effect(mmap) fn mc_s4_exp_ring(dst:int) -> int =
 
 /// Copy one byte from base path into ring destination buffer
 effect(mmap) fn mc_ring_copy_step(acc:int, i:int, cfg:int) -> int =
-  let base = mc_u64(cfg, 0) in
-  let dst = mc_u64(cfg, 8) in
+  let base = buf_u64(cfg, 0) in
+  let dst = buf_u64(cfg, 8) in
   let u = mc_sb(dst, i, mc_ub(base, i)) in
   acc + (u & 0);
 
 /// Pure-GS ring filename formatter matching C ring_make_name(base, idx) for idx 0..99
 effect(mmap) fn mc_ring_make_name_gs(base:int, blen:int, idx:int, dst:int, cfg:int) -> int =
   let safe_len = blen > 200 ? 200 : blen in
-  let u0 = mc_put64(cfg, 0, base) in
-  let u1 = mc_put64(cfg, 8, dst) in
+  let u0 = buf_set_u64(cfg, 0, base) in
+  let u1 = buf_set_u64(cfg, 8, dst) in
   let u2 = safe_len > 0 ? iterate(mc_ring_copy_step, safe_len, 0, cfg) : 0 in
   let ud = buf_set_byte(dst, safe_len, 46) in
   let tens = idx / 10 in
@@ -3236,7 +3236,7 @@ effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
 
 /// Copies one forwarded argv pointer into the execve vector.
 effect(mmap) fn mc_fill_argv_step(acc:int, i:int, cfg:int) -> int =
-  let u = mc_put64(cfg, (i + 1) * 8, cli_argv_ptr(acc + i)) in
+  let u = buf_set_u64(cfg, (i + 1) * 8, cli_argv_ptr(acc + i)) in
   acc + (u & 0);
 
 /// Executes the selected multicall target binary directly via sys_execve.
@@ -3245,12 +3245,12 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
   let plen = mc_fill_path(bp, rt) in
   let av = mem + 1024 in
   let ev = mem + 2048 in
-  let u0 = mc_put64(av, 0, bp) in
+  let u0 = buf_set_u64(av, 0, bp) in
   let n_rest = argc > shift ? (argc - shift) : 0 in
   let n_clamped = n_rest > 60 ? 60 : n_rest in
   let u1 = n_clamped > 0 ? iterate(mc_fill_argv_step, n_clamped, shift, av) : 0 in
-  let u2 = mc_put64(av, (n_clamped + 1) * 8, 0) in
-  let u3 = mc_put64(ev, 0, 0) in
+  let u2 = buf_set_u64(av, (n_clamped + 1) * 8, 0) in
+  let u3 = buf_set_u64(ev, 0, 0) in
   let ug = rt == 999 ? sys_getdents64(0 - 1, mem, 0) : 0 in
   let ex = sys_execve(bp + ((plen + u0 + u1 + u2 + u3 + ug) & 0), av, ev) in
   sys_exit(ex != 0 ? 127 : 0);

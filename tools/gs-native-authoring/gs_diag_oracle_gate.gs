@@ -127,7 +127,7 @@ effect(mmap) fn dg_classify_line(buf:int, len:int) -> int =
 // Check all 41 canonical hashes stored in table return non-zero unique-class mapping
 /// Validates one diagnostic hash table entry against the oracle classifier.
 effect(mmap) fn dg_check_one_hash(acc:int, i:int, tbl:int) -> int =
-  let h = dg_get64(tbl, i * 8) in
+  let h = buf_u64(tbl, i * 8) in
   let fc = dg_classify_hash(h) in
   acc + (fc >= 1 && fc <= 12 ? 1 : 0);
 
