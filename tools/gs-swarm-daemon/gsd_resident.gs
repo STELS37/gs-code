@@ -61,24 +61,30 @@ import "gsd_cli_common.gs"
 
 
 
+/// Stores write u64 value into the daemon memory buffer.
 effect(mmap) fn gsd_put_u64(b:int, off:int, v:int) -> int =
   let lo = gsd_c_put_u32_le(b, off, v & 4294967295) in let hi = gsd_c_put_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   (lo + hi) & 0;
 
+/// Reads read u64 value from the buffer or descriptor.
 effect(mmap) fn gsd_get_u64(b:int, off:int) -> int =
   (gsd_c_get_u32_le(b, off) & 4294967295) |
   ((gsd_c_get_u32_le(b, off + 4) & 4294967295) << 32);
 
+/// Resident daemon helper implementing mix62.
 effect(mmap) fn gsd_mix62(h:int, v:int) -> int =
   let x = ((h ^ (v & 4611686018427387903)) * 1099511628211) & 4611686018427387903 in
   x == 0 ? 1 : x;
 
+/// Performs one fold/loop step for head in the resident daemon.
 effect(mmap) fn gsd_head_step(h:int, i:int, mem:int) -> int = gsd_mix62(h, gsd_get_u64(mem, i * 8));
 
+/// Resident daemon helper implementing recompute head.
 effect(mmap) fn gsd_recompute_head(mem:int) -> int =
   let h = iterate(gsd_head_step, 64, 1469598103934665603, mem) in let u = gsd_put_u64(mem, 528, h) in
   h + (u & 0);
 
+/// Resident daemon helper implementing apply rec.
 effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
   let s = sh & 63 in let u_ep = ep > gsd_get_u64(mem, 512) ? gsd_put_u64(mem, 512, ep) : 0 in
   sh == 255 ? (u_ep & 0) : (
@@ -93,11 +99,16 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
 //   [35717152..35717215] wal_mac_msg (56 bytes: key32 || GWL2 || ep32 || sh32 || resv32 || val64)
 //   [35717216..35717247] wal_mac_out (32 bytes SHAKE256-256 digest)
 //   [35717280..35717919] Keccak-f1600 state/scratch/RC (same layout as gsd_loop_server.gs)
+/// Resident daemon helper implementing gwl sb.
 effect(mmap) fn gwl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
+/// Resident daemon helper implementing gwl ub.
 effect(mmap) fn gwl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Resident daemon helper implementing gwl p64.
 effect(mmap) fn gwl_p64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
+/// Resident daemon helper implementing gwl rotl64.
 effect(mmap) fn gwl_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
+/// Resident daemon helper implementing gwl keccak init rc.
 effect(mmap) fn gwl_keccak_init_rc(kb:int) -> int =
   let z0 = gwl_p64(kb, 440, 1) + gwl_p64(kb, 448, 32898) +
            gwl_p64(kb, 456, -9223372036854742902) + gwl_p64(kb, 464, -9223372034707259392) +
@@ -113,8 +124,10 @@ effect(mmap) fn gwl_keccak_init_rc(kb:int) -> int =
            gwl_p64(kb, 616, 2147483649) + gwl_p64(kb, 624, -9223372034707259384) in
   (z0 + z1 + z2 + z3) & 0;
 
+/// Resident daemon helper implementing gwl zero a.
 effect(mmap) fn gwl_zero_a(acc:int, i:int, kb:int) -> int = acc + gwl_p64(kb, i * 8, 0);
 
+/// Performs one fold/loop step for gwl round in the resident daemon.
 effect(mmap) fn gwl_round_step(acc:int, r:int, kb:int) -> int =
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
   let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
@@ -179,6 +192,7 @@ effect(mmap) fn gwl_round_step(acc:int, r:int, kb:int) -> int =
 //   [35718656..35718719] ckp_dir_path ("/var/lib/gsd\0")
 
 // Single-block keyed SHAKE256 MAC with explicit key pointer (56B < 136B rate)
+/// Resident daemon helper implementing WAL check k.
 effect(mmap) fn gsd_wal_chk_k(mem:int, key:int, ep:int, sh:int, val:int) -> int =
   let msg = mem + 35717152 in let kb = mem + 35717280 in
   let u_m = gwl_p64(msg, 0, buf_u64(key, 0)) +
@@ -201,17 +215,22 @@ effect(mmap) fn gsd_wal_chk_k(mem:int, key:int, ep:int, sh:int, val:int) -> int 
   let p0 = gwl_sb(kb, 56, 31) in let p1 = gwl_sb(kb, 135, 128) in let f = iterate(gwl_round_step, 24, 0, kb + ((z + x + p0 + p1) & 0)) in
   buf_u64(kb + (f & 0), 0);
 
+/// Resident daemon helper implementing WAL check.
 effect(mmap) fn gsd_wal_chk(mem:int, ep:int, sh:int, val:int) -> int = gsd_wal_chk_k(mem, mem + 35717120, ep, sh, val);
 
+/// Performs one fold/loop step for gwl xor block136 in the resident daemon.
 effect(mmap) fn gwl_xor_block136_step(acc:int, i:int, kb:int) -> int = acc;
 
+/// Resident daemon helper implementing gwl xor byte.
 effect(mmap) fn gwl_xor_byte(kb:int, off:int, b:int) -> int = gwl_sb(kb, off, (gwl_ub(kb, off) ^ (b & 255)));
 
+/// Performs one fold/loop step for gwl absorb checkpoint in the resident daemon.
 effect(mmap) fn gwl_absorb_ckp_step(kb:int, i:int, src:int) -> int =
   let b = gwl_ub(src, i) in let pos = (32 + i) % 136 in let u = gwl_xor_byte(kb, pos, b) in let perm = (pos == 135) ? iterate(gwl_round_step, 24, 0, kb + (u & 0)) : 0 in
   kb + ((u + perm) & 0);
 
 // Multi-block keyed FIPS 202 SHAKE256 MAC over key32 || ckp[0..543] (576 B = 4*136 + 32)
+/// Resident daemon helper implementing checkpoint mac k.
 effect(mmap) fn gsd_ckp_mac_k(mem:int, key:int, ckp:int) -> int =
   let kb = mem + 35717280 in let z = iterate(gwl_zero_a, 25, 0, kb) in
   let xk = gwl_p64(kb, 0, buf_u64(key, 0)) +
@@ -221,32 +240,38 @@ effect(mmap) fn gsd_ckp_mac_k(mem:int, key:int, ckp:int) -> int =
   let kb2 = iterate(gwl_absorb_ckp_step, 544, kb + ((z + xk) & 0), ckp) in let p0 = gwl_xor_byte(kb2, 32, 31) in let p1 = gwl_xor_byte(kb2, 135, 128) in let f = iterate(gwl_round_step, 24, 0, kb2 + ((p0 + p1) & 0)) in
   buf_u64(kb2 + (f & 0), 0);
 
+/// Writes write auth key path bytes into the target buffer.
 effect(mmap) fn gsd_write_auth_key_path(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0" (22 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 8391720336851429167, 8) in let p = gsd_emit_pack8(dst, p, 521392565864, 5) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Writes write auth prev key path bytes into the target buffer.
 effect(mmap) fn gsd_write_auth_prev_key_path(dst:int) -> int =
   // "/var/lib/gsd/auth.key.prev\0" (27 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 8391720336851429167, 8) in let p = gsd_emit_pack8(dst, p, 8246142016642821736, 8) in let p = gsd_emit_pack8(dst, p, 30309, 2) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Writes write checkpoint path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_path(dst:int) -> int =
   // "/var/lib/gsd/gsd-ipc.ckp\0" (25 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in let p = gsd_emit_pack8(dst, p, 8100677405643925805, 8) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Writes write checkpoint tmp path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_tmp_path(dst:int) -> int =
   // "/var/lib/gsd/gsd-ipc.ckp.tmp\0" (29 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
   let p = gsd_emit_pack8(dst, p, 8100677405643925805, 8) in let p = gsd_emit_pack8(dst, p, 1886221358, 4) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Writes write checkpoint dir path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_dir_path(dst:int) -> int =
   // "/var/lib/gsd\0" (13 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 1685284655, 4) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Loads load WAL key from disk into the daemon arena buffer.
 effect(mmap, fs_ro, read, close) fn gsd_load_wal_key(mem:int) -> int =
   let key = mem + 35717120 in let pkey = mem + 35717920 in let z0 = gwl_p64(key, 0, 0) + gwl_p64(key, 8, 0) + gwl_p64(key, 16, 0) + gwl_p64(key, 24, 0) in
   let z1 = gwl_p64(pkey, 0, 0) + gwl_p64(pkey, 8, 0) + gwl_p64(pkey, 16, 0) + gwl_p64(pkey, 24, 0) in let pbuf = mem + 1408 in
@@ -261,11 +286,13 @@ effect(mmap, fs_ro, read, close) fn gsd_load_wal_key(mem:int) -> int =
     gsd_put_u64(mem, 1840, pnr >= 8 ? 1 : 0) + (pcl & 0)
   );
 
+/// Resident daemon helper implementing checkpoint copy to.
 effect(mmap) fn gsd_ckp_copy_to(dst:int, i:int, src:int) -> int =
   let u = gwl_p64(dst, i * 8, buf_u64(src, i * 8)) in
   dst + (u & 0);
 
 // Load signed CKP1 (/var/lib/gsd/gsd-ipc.ckp) verifying dual-key SHAKE256 MAC (fail-closed)
+/// Loads load checkpoint from disk into the daemon arena buffer.
 effect(mmap, fs_ro, read, close) fn gsd_load_ckp(mem:int) -> int =
   gsd_get_u64(mem, 1832) == 0 ? 0 : (
     let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 131072, 0) in
@@ -284,6 +311,7 @@ effect(mmap, fs_ro, read, close) fn gsd_load_ckp(mem:int) -> int =
   );
 
 // Atomic compaction: write signed CKP1 -> fsync -> rename -> fsync dir -> ftruncate WAL -> fsync WAL
+/// Resident daemon helper implementing compact WAL.
 effect(mmap, fs_ro, fs_rw, write, close) fn gsd_compact_wal(mem:int) -> int =
   gsd_get_u64(mem, 1832) == 0 ? 0 : (
     let ckp = mem + 35717952 in let u0 = gsd_c_put_u32_le(ckp, 0, 827345731) in let u1 = gsd_c_put_u32_le(ckp, 4, 1) in let u2 = gsd_put_u64(ckp, 8, gsd_get_u64(mem, 512)) in
@@ -302,6 +330,7 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_compact_wal(mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for replay in the resident daemon.
 effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
   (gsd_get_u64(mem, 1824) != 0 || gsd_get_u64(mem, 1832) == 0) ? (mem + (i & 0)) : (
     let off = i * 32 in let magic = gsd_c_get_u32_le(rbuf, off) in let ep = gsd_c_get_u32_le(rbuf, off + 4) in let sh = gsd_c_get_u32_le(rbuf, off + 8) in let resv = gsd_c_get_u32_le(rbuf, off + 12) in let val = gsd_get_u64(rbuf, off + 16) in
@@ -317,36 +346,43 @@ effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
     )
   );
 
+/// Writes emit b bytes into the target buffer.
 effect(mmap) fn gsd_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
 
+/// Writes emit pack8 bytes into the target buffer.
 effect(mmap) fn gsd_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
   let p1 = gsd_emit_b(out, pos, w & 255) in let p2 = n > 1 ? gsd_emit_b(out, p1, (w >> 8) & 255) : p1 in
   let p3 = n > 2 ? gsd_emit_b(out, p2, (w >> 16) & 255) : p2 in let p4 = n > 3 ? gsd_emit_b(out, p3, (w >> 24) & 255) : p3 in
   let p5 = n > 4 ? gsd_emit_b(out, p4, (w >> 32) & 255) : p4 in let p6 = n > 5 ? gsd_emit_b(out, p5, (w >> 40) & 255) : p5 in let p7 = n > 6 ? gsd_emit_b(out, p6, (w >> 48) & 255) : p6 in
   n > 7 ? gsd_emit_b(out, p7, (w >> 56) & 255) : p7;
 
+/// Writes write socket path bytes into the target buffer.
 effect(mmap) fn gsd_write_sock_path(dst:int) -> int =
   // "/run/gsd/gsd-ipc.sock\0" (22 bytes)
   let p = gsd_emit_pack8(dst, 0, 7238242479528833583, 8) in let p = gsd_emit_pack8(dst, p, 7165342650826188591, 8) in let p = gsd_emit_pack8(dst, p, 461229749038, 6) in
   p & 0;
 
+/// Writes write WAL path bytes into the target buffer.
 effect(mmap) fn gsd_write_wal_path(dst:int) -> int =
   // "/var/lib/gsd/gsd.wal\0" (21 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in let p = gsd_emit_pack8(dst, p, 1818326830, 5) in
   p & 0;
 
+/// Writes write atlas prefix bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_prefix(dst:int) -> int =
   // "/srv/projects/gs-code/evolution/atlas-" (38 bytes)
   let p = gsd_emit_pack8(dst, 0, 8030604434708001583, 8) in let p = gsd_emit_pack8(dst, p, 8315667409883325802, 8) in
   let p = gsd_emit_pack8(dst, p, 8531277181646496557, 8) in let p = gsd_emit_pack8(dst, p, 3417791665936886895, 8) in let p = gsd_emit_pack8(dst, p, 495555736673, 5) in
   gsd_emit_b(dst, p, 45);
 
+/// Writes write atlas prefix primary bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_prefix_primary(dst:int) -> int =
   // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7814978109571295023, 8) in let p = gsd_emit_pack8(dst, p, 29537, 2) in
   gsd_emit_b(dst, p, 45);
 
+/// Writes write atlas suffix bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
   kind == 0 ? (
     let p = gsd_emit_pack8(dst, p, 8392585648475696994, 8) in
@@ -367,6 +403,7 @@ effect(mmap) fn gsd_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
     gsd_emit_b(dst, p, 0) & 0
   );
 
+/// Performs one fold/loop step for read loop in the resident daemon.
 effect(mmap, read) fn gsd_read_loop_step(tot:int, i:int, mem:int) -> int =
   let fd = gsd_get_u64(mem, 704) in let dst = gsd_get_u64(mem, 712) in let maxl = gsd_get_u64(mem, 720) in let done = gsd_get_u64(mem, 728) in
   (done == 1 || tot >= maxl) ? tot : (
@@ -374,8 +411,10 @@ effect(mmap, read) fn gsd_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsd_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
+/// Writes write atlas path bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int = gsd_write_atlas_suffix(dst, gsd_write_atlas_prefix(dst), kind);
 
+/// Resident daemon helper implementing open atlas file.
 effect(mmap, fs_ro, read, close) fn gsd_open_atlas_file(pbuf:int, kind:int) -> int =
   let p0 = gsd_write_atlas_prefix_primary(pbuf) in let u0 = gsd_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd0 >= 0 ? fd0 : (
@@ -383,6 +422,7 @@ effect(mmap, fs_ro, read, close) fn gsd_open_atlas_file(pbuf:int, kind:int) -> i
     sys_openat(0 - 100, pbuf + (u1 & 0), 131072, 0)
   );
 
+/// Loads load atlas file from disk into the daemon arena buffer.
 effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
   let pbuf = mem + 1408 in let fd = gsd_open_atlas_file(pbuf, kind) in
   fd < 0 ? 0 : (
@@ -392,11 +432,13 @@ effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:i
   );
 
 // --- O(1) 131,072-bucket FNV-1a Hash Index over column 2 (function name) ---
+/// Performs one fold/loop step for ht clear in the resident daemon.
 effect(mmap) fn gsd_ht_clear_step(acc:int, i:int, ht:int) -> int =
   let o = i << 5 in
   let u = buf_set_u64(ht, o, 0) + buf_set_u64(ht, o + 8, 0) + buf_set_u64(ht, o + 16, 0) + buf_set_u64(ht, o + 24, 0) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for ht insert in the resident daemon.
 effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsd_get_u64(mem, 776) in let packed = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let cur = buf_u64(ht, slot) in
@@ -408,30 +450,39 @@ effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
 
 // --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
 // 128 KiB 64-chunk 3g+4g bitmask (16384 x u64 at mem[16737280..16868352), shift=17 -> 128 KiB chunks across 8 MiB syms_buf)
+/// Resident daemon helper implementing trigram hash.
 effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 16383;
 
+/// Resident daemon helper implementing quad hash.
 effect(mmap) fn gsd_quad_hash(b0:int, b1:int, b2:int, b3:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677) ^ (b3 * 2246822519)) & 16383;
 
+/// Resident daemon helper implementing trigram cbit.
 effect(mmap) fn gsd_tri_cbit(ls:int) -> int = 1 << ((ls >> 17) & 63);
 
+/// Resident daemon helper implementing trigram set cbit.
 effect(mmap) fn gsd_tri_set_cbit(mem:int, b0:int, b1:int, b2:int, cbit:int) -> int =
   let bm = mem + 16737280 in let off = gsd_tri_hash(b0, b1, b2) << 3 in let cur = buf_u64(bm, off) in
   (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, off, cur | cbit) & 0);
 
+/// Resident daemon helper implementing quad set cbit.
 effect(mmap) fn gsd_quad_set_cbit(mem:int, b0:int, b1:int, b2:int, b3:int, cbit:int) -> int =
   let bm = mem + 16737280 in let off = gsd_quad_hash(b0, b1, b2, b3) << 3 in let cur = buf_u64(bm, off) in
   (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, off, cur | cbit) & 0);
 
+/// Resident daemon helper implementing trigram mask.
 effect(mmap) fn gsd_tri_mask(mem:int, b0:int, b1:int, b2:int) -> int =
   buf_u64(mem + 16737280, gsd_tri_hash(b0, b1, b2) << 3);
 
+/// Resident daemon helper implementing quad mask.
 effect(mmap) fn gsd_quad_mask(mem:int, b0:int, b1:int, b2:int, b3:int) -> int =
   buf_u64(mem + 16737280, gsd_quad_hash(b0, b1, b2, b3) << 3);
 
+/// Performs one fold/loop step for trigram clear in the resident daemon.
 effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int =
   let o = i << 5 in
   acc + ((buf_set_u64(bm, o, 0) + buf_set_u64(bm, o + 8, 0) + buf_set_u64(bm, o + 16, 0) + buf_set_u64(bm, o + 24, 0)) & 0);
 
+/// Performs one fold/loop step for trigram patch in the resident daemon.
 effect(mmap) fn gsd_tri_patch_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let cbit = buf_u64(mem, 792) in
   let b0 = buf_byte(rx, 12 + i) & 255 in let b1 = buf_byte(rx, 13 + i) & 255 in let b2 = buf_byte(rx, 14 + i) & 255 in
@@ -439,6 +490,7 @@ effect(mmap) fn gsd_tri_patch_step(acc:int, i:int, mem:int) -> int =
   let u2 = (i > 0) ? gsd_quad_set_cbit(mem, buf_byte(rx, 11 + i) & 255, b0, b1, b2, cbit) : 0 in
   acc + ((u + u2) & 0);
 
+/// Performs one fold/loop step for trigram check in the resident daemon.
 effect(mmap) fn gsd_tri_check_step(cmask:int, i:int, mem:int) -> int =
   cmask == 0 ? 0 : (
     let rx = mem + 2048 in let qs = gsd_get_u64(mem, 704) in let qlen = gsd_get_u64(mem, 712) in let p = qs + i in
@@ -447,6 +499,7 @@ effect(mmap) fn gsd_tri_check_step(cmask:int, i:int, mem:int) -> int =
     (m1 == 0 || i + 3 >= qlen) ? m1 : (m1 & gsd_quad_mask(mem, b0, b1, b2, buf_byte(rx, p + 3) & 255))
   );
 
+/// Resident daemon helper implementing index one.
 effect(mmap) fn gsd_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> int =
   let ls = st & 16777215 in let cbit = gsd_tri_cbit(ls) in let bm = mem + 16737280 in
   let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 16383 in let toff = htri << 3 in
@@ -483,6 +536,7 @@ effect(mmap) fn gsd_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> in
     st + (u & 0)
   ) : st;
 
+/// Performs one fold/loop step for index byte in the resident daemon.
 effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
   let syms = mem + 262144 in let c = buf_byte(syms, i) & 255 in
   i >= 2 ? gsd_idx_one(st, i, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c, mem) : (
@@ -498,6 +552,7 @@ effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
     ) : st
   );
 
+/// Resident daemon helper implementing swar check byte.
 effect(mmap) fn gsd_swar_has_byte(w:int, pat:int) -> int =
   let x = w ^ pat in
   ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472));
@@ -508,6 +563,7 @@ effect(mmap) fn gsd_tri_set_inline(bm:int, b0:int, b1:int, c:int, cbit:int) -> i
   let cur = buf_u64(bm, toff) in
   (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, toff, cur | cbit) & 0);
 
+/// Resident daemon helper implementing quad set inline.
 effect(mmap) fn gsd_quad_set_inline(bm:int, b0:int, b1:int, b2:int, c:int, cbit:int) -> int =
   let hq = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677) ^ (c * 2246822519)) & 16383 in let qoff = hq << 3 in
   let cur = buf_u64(bm, qoff) in
@@ -540,8 +596,10 @@ effect(mmap) fn gsd_index_chunk8_step(st:int, k:int, mem:int) -> int =
     st + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + uh) & 0)
   );
 
+/// Performs one fold/loop step for index tail in the resident daemon.
 effect(mmap) fn gsd_index_tail_step(st:int, j:int, mem:int) -> int = gsd_index_byte_step(st, buf_u64(mem, 720) + j, mem);
 
+/// Resident daemon helper implementing index chunk8 step offset.
 effect(mmap) fn gsd_index_chunk8_step_off(st:int, k:int, mem:int) -> int = gsd_index_chunk8_step(st, k + 1, mem);
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
@@ -557,18 +615,21 @@ effect(mmap) fn gsd_build_ht(mem:int) -> int =
 
 // --- Exact byte-for-byte append detector + incremental HT/trigram update ---
 // ctx at mem + 880: [0] old_buf, [8] new_buf, [16] base, [24] ok
+/// Performs one fold/loop step for pfx u64 in the resident daemon.
 effect(mmap) fn gsd_pfx_u64_step(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 : (
     let off = i << 3 in
     buf_u64(buf_u64(ctx, 0), off) == buf_u64(buf_u64(ctx, 8), off) ? 1 : 0
   );
 
+/// Performs one fold/loop step for pfx b in the resident daemon.
 effect(mmap) fn gsd_pfx_b_step(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 : (
     let off = buf_u64(ctx, 16) + i in
     (buf_byte(buf_u64(ctx, 0), off) & 255) == (buf_byte(buf_u64(ctx, 8), off) & 255) ? 1 : 0
   );
 
+/// Resident daemon helper implementing symbol is append.
 effect(mmap) fn gsd_sym_is_append(mem:int, old_buf:int, old_len:int, new_buf:int, new_len:int) -> int =
   (old_len <= 0 || new_len <= old_len || (buf_byte(old_buf, old_len - 1) & 255) != 10) ? 0 : (
     let ctx = mem + 880 in let words = old_len >> 3 in let base = words << 3 in let tail = old_len - base in
@@ -577,6 +638,7 @@ effect(mmap) fn gsd_sym_is_append(mem:int, old_buf:int, old_len:int, new_buf:int
     okw == 0 ? 0 : (tail > 0 ? iterate(gsd_pfx_b_step, tail, 1, ctx) : 1)
   );
 
+/// Resident daemon helper implementing build ht append.
 effect(mmap) fn gsd_build_ht_append(mem:int, prev_len:int, new_len:int) -> int =
   let rem = new_len - prev_len in
   rem <= 0 ? 0 : (
@@ -586,38 +648,45 @@ effect(mmap) fn gsd_build_ht_append(mem:int, prev_len:int, new_len:int) -> int =
   );
 
 // --- O(1) Incremental Single-Symbol Upsert (GS-V3-WAVE3-GSD-INOTIFY-ATLAS-SYMBOL-SYNC) ---
+/// Performs one fold/loop step for patch find tab1 in the resident daemon.
 effect(mmap) fn gsd_patch_find_tab1_step(pos:int, i:int, mem:int) -> int =
   pos >= 0 ? pos : (
     let rx = mem + 2048 in
     (buf_byte(rx, 12 + i) & 255) == 9 ? (12 + i) : (0 - 1)
   );
 
+/// Performs one fold/loop step for patch find fnend in the resident daemon.
 effect(mmap) fn gsd_patch_find_fnend_step(pos:int, i:int, mem:int) -> int =
   pos >= 0 ? pos : (
     let rx = mem + 2048 in let start = gsd_get_u64(mem, 800) in let c = buf_byte(rx, start + i) & 255 in
     (c == 9 || c == 10 || c == 13 || c == 0) ? (start + i) : (0 - 1)
   );
 
+/// Performs one fold/loop step for patch valid byte in the resident daemon.
 effect(mmap) fn gsd_patch_valid_byte_step(ok:int, i:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
     (c == 9 || (c >= 32 && c <= 126)) ? 1 : 0
   );
 
+/// Performs one fold/loop step for patch copy in the resident daemon.
 effect(mmap) fn gsd_patch_copy_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let syms = mem + 262144 in let dst = gsd_get_u64(mem, 720) in let u = buf_set_byte(syms, dst + i, buf_byte(rx, 12 + i) & 255) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for patch pad in the resident daemon.
 effect(mmap) fn gsd_patch_pad_step(acc:int, i:int, mem:int) -> int =
   let syms = mem + 262144 in let dst = gsd_get_u64(mem, 720) in let u = buf_set_byte(syms, dst + i, 32) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for patch trim in the resident daemon.
 effect(mmap) fn gsd_patch_trim_step(len:int, i:int, mem:int) -> int =
   len <= 0 ? 0 : (
     let rx = mem + 2048 in let c = buf_byte(rx, 12 + (len - 1)) & 255 in
     (c == 10 || c == 13) ? (len - 1) : (len + (i & 0))
   );
 
+/// Performs one fold/loop step for ht upsert in the resident daemon.
 effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) & 65535 in let slot = ((b0 + k) & 131071) * 8 in let cur = gsd_get_u64(ht, slot) in
@@ -694,14 +763,19 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
 // Meta barrier: [1984] meta_gen_seq (even=committed stable, odd=update in progress)
 // Slot A [34603008..34603039]: (gen, ver31, syms_len, callers_len)
 // Slot B [34603040..34603071]: (gen, ver31, syms_len, callers_len)
+/// Resident daemon helper implementing inc u64.
 effect(mmap) fn gsd_inc_u64(mem:int, off:int) -> int = gsd_put_u64(mem, off, gsd_get_u64(mem, off) + 1);
 
+/// Resident daemon helper implementing max u64.
 effect(mmap) fn gsd_max_u64(mem:int, off:int, v:int) -> int = v > gsd_get_u64(mem, off) ? gsd_put_u64(mem, off, v) : 0;
 
+/// Resident daemon helper implementing ver31.
 effect(mmap) fn gsd_ver31(a5fp:int, apfp:int) -> int = (gsd_mix62(a5fp, apfp) & 2147483647) | 1;
 
+/// Resident daemon helper implementing meta slot base.
 effect(mmap) fn gsd_meta_slot_base(mem:int, slot:int) -> int = slot == 0 ? (mem + 34603008) : (mem + 34603040);
 
+/// Resident daemon helper implementing meta publish.
 effect(mmap) fn gsd_meta_publish(mem:int, a5fp:int, apfp:int) -> int =
   let cur = gsd_get_u64(mem, 1984) in let base = (cur & 1) == 0 ? cur : (cur + 1) in let nxt = base + 2 in let sb = gsd_meta_slot_base(mem, (nxt >> 1) & 1) in
   let v31 = gsd_ver31(a5fp, apfp) in let sy = gsd_get_u64(mem, 584) in let cl = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 1984, base + 1) in
@@ -709,6 +783,7 @@ effect(mmap) fn gsd_meta_publish(mem:int, a5fp:int, apfp:int) -> int =
   let u1 = gsd_put_u64(mem, 1984, nxt + (w3 & 0)) in
   nxt + (u1 & 0);
 
+/// Resident daemon helper implementing meta read base.
 effect(mmap) fn gsd_meta_read_base(mem:int) -> int =
   let g = gsd_get_u64(mem, 1984) in let ev = (g & 1) == 0 ? g : (g > 0 ? (g - 1) : 0) in let sl = (ev >> 1) & 1 in let sb = gsd_meta_slot_base(mem, sl) in
   gsd_get_u64(sb, 0) == ev ? sb : gsd_meta_slot_base(mem, sl ^ 1);
@@ -718,24 +793,30 @@ effect(mmap) fn gsd_meta_read_base(mem:int) -> int =
 // [34603104..34603135] hover, [34603136..34603167] outgoing, [34603168..34603199] reload
 // [34603200..34603231] query, [34603232..34603263] patch, [34603264..34603295] tx, [34603296..34603327] flush
 // Buckets (us): [0] <100, [8] 100..499, [16] 500..1999, [24] >=2000
+/// Resident daemon helper implementing now nanosecond.
 effect(mmap, clock_gettime) fn gsd_now_ns(mem:int, off:int) -> int =
   let tp = mem + off in let _r = sys_clock_gettime(1, tp) in
   (gsd_get_u64(tp, 0) * 1000000000) + gsd_get_u64(tp, 8) + (_r & 0);
 
+/// Resident daemon helper implementing histogram rec.
 effect(mmap, clock_gettime) fn gsd_hist_rec(mem:int, base:int, t0:int) -> int =
   let t1 = gsd_now_ns(mem, 34603088) in let dur_us = t1 > t0 ? ((t1 - t0) / 1000) : 0 in let bkt = dur_us < 100 ? 0 : (dur_us < 500 ? 8 : (dur_us < 2000 ? 16 : 24)) in
   gsd_inc_u64(mem, base + bkt);
 
+/// Writes emit hist4 bytes into the target buffer.
 effect(mmap) fn gsd_emit_hist4(mem:int, out:int, p:int, base:int) -> int =
   let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, base)) in let p = gsd_emit_b(out, p, 44) in let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, base + 8)) in let p = gsd_emit_b(out, p, 44) in
   let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, base + 16)) in let p = gsd_emit_b(out, p, 44) in
   gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, base + 24));
 
+/// Performs one fold/loop step for histogram reset in the resident daemon.
 effect(mmap) fn gsd_hist_reset_step(acc:int, i:int, base:int) -> int = acc + (gsd_put_u64(base, i * 8, 0) & 0);
 
+/// Resident daemon helper implementing histogram reset all.
 effect(mmap) fn gsd_hist_reset_all(mem:int) -> int = iterate(gsd_hist_reset_step, 28, 0, mem + 34603104);
 
 // --- ATLAS_STATS & ATLAS_COMPACT (GS-V3-WAVE3-GSD-ATLAS-COMPACT-AND-500-STRESS) ---
+/// Formats atlas stats into the output buffer.
 effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
   // "OK syms=<S> dead=<D> ht=<H> cap=8126000 ver=<V> gen=<G> callers=<C> reqs=<Q> rok=<R1> rerr=<R2> ka=<A> ka_max=<M> ka_rmax=<K>\n"
   let sb = gsd_meta_read_base(mem) in let gen = gsd_get_u64(sb, 0) in let v31 = gen > 0 ? gsd_get_u64(sb, 8) : gsd_ver31(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
@@ -755,14 +836,17 @@ effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
   let p = gsd_emit_pack8(out, p, 67566099723296, 6) in let p = gsd_emit_hist4(mem, out, p, 34603264) in let p = gsd_emit_pack8(out, p, 67566099719712, 6) in let p = gsd_emit_hist4(mem, out, p, 34603296) in
   gsd_emit_b(out, p, 10);
 
+/// Performs one fold/loop step for compare copy to scratch in the resident daemon.
 effect(mmap) fn gsd_cmp_copy_to_scratch_step(acc:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let scr = mem + 9437184 in let s = gsd_get_u64(mem, 720) + j in let d = gsd_get_u64(mem, 728) + j in let u = buf_set_byte(scr, d, buf_byte(syms, s) & 255) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for compare copy to scratch8 in the resident daemon.
 effect(mmap) fn gsd_cmp_copy_to_scratch8_step(acc:int, k:int, mem:int) -> int =
   let syms = mem + 262144 in let scr = mem + 9437184 in let base_s = gsd_get_u64(mem, 720) + (k << 3) in let base_d = gsd_get_u64(mem, 728) + (k << 3) in let u0 = buf_set_u64(scr, base_d, buf_u64(syms, base_s)) in
   acc + (u0 & 0);
 
+/// Performs one fold/loop step for compare slot in the resident daemon.
 effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
   let ht = mem + 8388608 in let slot = i * 8 in let cur = gsd_get_u64(ht, slot) in
   cur == 0 ? dst_off : (
@@ -776,10 +860,12 @@ effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for compare copy back in the resident daemon.
 effect(mmap) fn gsd_cmp_copy_back_step(acc:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let scr = mem + 9437184 in let base = gsd_get_u64(mem, 720) + j in let u = buf_set_byte(syms, base, buf_byte(scr, base) & 255) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for compare copy back32 in the resident daemon.
 effect(mmap) fn gsd_cmp_copy_back32_step(acc:int, k:int, mem:int) -> int =
   let syms = mem + 262144 in let scr = mem + 9437184 in let b = k << 5 in let u0 = buf_set_u64(syms, b, buf_u64(scr, b)) in
   let u1 = buf_set_u64(syms, b + 8, buf_u64(scr, b + 8)) in let u2 = buf_set_u64(syms, b + 16, buf_u64(scr, b + 16)) in let u3 = buf_set_u64(syms, b + 24, buf_u64(scr, b + 24)) in
@@ -797,6 +883,7 @@ effect(mmap) fn gsd_atlas_compact(mem:int) -> int =
 
 
 // --- O(1) Direct-Caller Hash Index over evolution/atlas-callers.tsv (callee\tcaller_loc\tcaller_fn) ---
+/// Performs one fold/loop step for cht insert in the resident daemon.
 effect(mmap) fn gsd_cht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let cht = mem + 71303168 in let b0 = buf_u64(mem, 776) in let packed = buf_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let cur = buf_u64(cht, slot) in
@@ -806,12 +893,14 @@ effect(mmap) fn gsd_cht_insert_step(done:int, k:int, mem:int) -> int =
     ) : 0
   );
 
+/// Performs one fold/loop step for open-addressing hash table insert in the resident daemon.
 effect(mmap) fn gsd_oht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let oht = mem + 73400320 in let b0 = buf_u64(mem, 776) in let packed = buf_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let cur = buf_u64(oht, slot) in
     cur == 0 ? (buf_set_u64(oht, slot, packed) & 0) + 1 : 0
   );
 
+/// Performs one fold/loop step for cindex byte in the resident daemon.
 effect(mmap) fn gsd_cindex_byte_step(st:int, i:int, mem:int) -> int =
   // st packs: bits[0..23] = line_start, bits[24..25] = col (0=callee, 1=loc, 2=caller_fn)
   let cb = mem + 37748736 in let c = buf_byte(cb, i) & 255 in let ls = st & 16777215 in let col = (st >> 24) & 3 in
@@ -843,16 +932,19 @@ effect(mmap) fn gsd_cindex_byte_step(st:int, i:int, mem:int) -> int =
 
 
 
+/// Resident daemon helper implementing mix62 w8.
 effect(mmap) fn gsd_mix62_w8(h:int, w:int) -> int =
   let h = gsd_mix62(h, w & 255) in let h = gsd_mix62(h, (w >> 8) & 255) in let h = gsd_mix62(h, (w >> 16) & 255) in let h = gsd_mix62(h, (w >> 24) & 255) in
   let h = gsd_mix62(h, (w >> 32) & 255) in let h = gsd_mix62(h, (w >> 40) & 255) in let h = gsd_mix62(h, (w >> 48) & 255) in
   gsd_mix62(h, (w >> 56) & 255);
 
+/// Resident daemon helper implementing cindex word slow.
 effect(mmap) fn gsd_cindex_word_slow(st:int, off:int, mem:int) -> int =
   let s = gsd_cindex_byte_step(st, off, mem) in let s = gsd_cindex_byte_step(s, off + 1, mem) in let s = gsd_cindex_byte_step(s, off + 2, mem) in let s = gsd_cindex_byte_step(s, off + 3, mem) in
   let s = gsd_cindex_byte_step(s, off + 4, mem) in let s = gsd_cindex_byte_step(s, off + 5, mem) in let s = gsd_cindex_byte_step(s, off + 6, mem) in
   gsd_cindex_byte_step(s, off + 7, mem);
 
+/// Performs one fold/loop step for cindex word in the resident daemon.
 effect(mmap) fn gsd_cindex_word_step(st:int, wi:int, mem:int) -> int =
   let off = wi * 8 in let w = buf_u64(mem + 37748736, off) in let m = gsd_swar_has_byte(w, 651061555542690057) | gsd_swar_has_byte(w, 723401728380766730) in let col = (st >> 24) & 3 in
   m != 0 ? gsd_cindex_word_slow(st, off, mem) :
@@ -867,8 +959,10 @@ effect(mmap) fn gsd_cindex_word_step(st:int, wi:int, mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for cindex tail in the resident daemon.
 effect(mmap) fn gsd_cindex_tail_step(st:int, j:int, mem:int) -> int = gsd_cindex_byte_step(st, buf_u64(mem, 872) + j, mem);
 
+/// Resident daemon helper implementing build cht.
 effect(mmap) fn gsd_build_cht(mem:int) -> int =
   let clen = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 608, 0) in let u1 = iterate(gsd_ht_clear_step, 65536, 0, mem + 71303168 + (u0 & 0)) in
   let u1o = iterate(gsd_ht_clear_step, 65536, 0, mem + 73400320 + (u1 & 0)) in let u2 = buf_set_u64(mem, 792, 1469598103934665603) in let u3 = buf_set_u64(mem, 800, 1469598103934665603) in
@@ -883,10 +977,12 @@ effect(mmap) fn gsd_copy_u64_step(acc:int, i:int, mem:int) -> int =
   let dst = buf_u64(mem, 856) in let src = buf_u64(mem, 864) in let off = i * 8 in let u = buf_set_u64(dst, off, buf_u64(src, off)) in
   acc + (u & 0);
 
+/// Performs one fold/loop step for copy b in the resident daemon.
 effect(mmap) fn gsd_copy_b_step(acc:int, i:int, mem:int) -> int =
   let dst = gsd_get_u64(mem, 856) in let src = gsd_get_u64(mem, 864) in let off = gsd_get_u64(mem, 872) + i in let u = buf_set_byte(dst, off, buf_byte(src, off) & 255) in
   acc + (u & 0);
 
+/// Resident daemon helper implementing copy buffer.
 effect(mmap) fn gsd_copy_buf(mem:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 : (
     let u0 = gsd_put_u64(mem, 856, dst) in let u1 = gsd_put_u64(mem, 864, src) in let words = len >> 3 in let base = words * 8 in let tail = len - base in let u2 = gsd_put_u64(mem, 872, base) in
@@ -899,6 +995,7 @@ effect(mmap) fn gsd_val_tsv_step(acc:int, i:int, mem:int) -> int =
   let src = gsd_get_u64(mem, 864) in let b = buf_byte(src, i) & 255 in
   b == 0 ? (acc | 4) : (b == 9 ? (acc | 1) : (b == 10 ? (acc | 2) : acc));
 
+/// Resident daemon helper implementing validate tsv.
 effect(mmap) fn gsd_validate_tsv(mem:int, buf:int, len:int) -> int =
   len <= 0 ? 0 : (
     (buf_byte(buf, 0) & 255) != 35 ? 0 : (
@@ -925,12 +1022,14 @@ effect(mmap) fn gsd_format_reload_err(out:int) -> int =
 
 // --- Exact single-line mid-file in-place delta patch (Knuth backward-shift HT delete, zero tombstones) ---
 // ctx at mem + 880: [0] old_buf, [8] new_buf, [16] len_or_base
+/// Performs one fold/loop step for diff first in the resident daemon.
 effect(mmap) fn gsd_diff_first_step(pos:int, i:int, ctx:int) -> int =
   pos >= 0 ? pos : (
     let off = i << 3 in
     buf_u64(buf_u64(ctx, 0), off) != buf_u64(buf_u64(ctx, 8), off) ? off : (0 - 1)
   );
 
+/// Performs one fold/loop step for diff last in the resident daemon.
 effect(mmap) fn gsd_diff_last_step(pos:int, i:int, ctx:int) -> int =
   let words = buf_u64(ctx, 16) in let wi = (words - 1) - i in
   pos >= 0 ? pos : (
@@ -938,6 +1037,7 @@ effect(mmap) fn gsd_diff_last_step(pos:int, i:int, ctx:int) -> int =
     buf_u64(buf_u64(ctx, 0), off) != buf_u64(buf_u64(ctx, 8), off) ? (off + 7) : (0 - 1)
   );
 
+/// Performs one fold/loop step for symbol lh in the resident daemon.
 effect(mmap) fn gsd_sym_lh_step(st:int, i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in let ls = buf_u64(ctx, 8) in let c = buf_byte(buf, ls + i) & 255 in
   c == 9 ? (st < 2 ? (st + 1) : 2) :
@@ -946,12 +1046,14 @@ effect(mmap) fn gsd_sym_lh_step(st:int, i:int, ctx:int) -> int =
     st + (u & 0)
   ) : st;
 
+/// Resident daemon helper implementing symbol line hash.
 effect(mmap) fn gsd_sym_line_hash(mem:int, buf:int, ls:int, llen:int) -> int =
   let ctx = mem + 912 in
   let u = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, ls) + buf_set_u64(ctx, 16, 1469598103934665603) in
   let _s = llen > 0 ? iterate(gsd_sym_lh_step, llen, u & 0, ctx) : 0 in
   buf_u64(ctx, 16) + (_s & 0);
 
+/// Performs one fold/loop step for find ls back in the resident daemon.
 effect(mmap) fn gsd_find_ls_back_step(pos:int, i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in let start = buf_u64(ctx, 8) in
   pos >= 0 ? pos : (
@@ -959,6 +1061,7 @@ effect(mmap) fn gsd_find_ls_back_step(pos:int, i:int, ctx:int) -> int =
     idx <= 0 ? 0 : ((buf_byte(buf, idx - 1) & 255) == 10 ? idx : (0 - 1))
   );
 
+/// Performs one fold/loop step for find le fwd in the resident daemon.
 effect(mmap) fn gsd_find_le_fwd_step(pos:int, i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in let start = buf_u64(ctx, 8) in let lim = buf_u64(ctx, 16) in
   pos >= 0 ? pos : (
@@ -966,6 +1069,7 @@ effect(mmap) fn gsd_find_le_fwd_step(pos:int, i:int, ctx:int) -> int =
     idx >= lim ? (0 - 2) : ((buf_byte(buf, idx) & 255) == 10 ? idx : (0 - 1))
   );
 
+/// Performs one fold/loop step for ht find exact in the resident daemon.
 effect(mmap) fn gsd_ht_find_exact_step(pos:int, k:int, ctx:int) -> int =
   pos >= 0 ? pos : (
     let ht = buf_u64(ctx, 0) in let b0 = buf_u64(ctx, 8) in let want = buf_u64(ctx, 16) in
@@ -973,6 +1077,7 @@ effect(mmap) fn gsd_ht_find_exact_step(pos:int, k:int, ctx:int) -> int =
     cur == 0 ? (0 - 2) : (cur == want ? idx : (0 - 1))
   );
 
+/// Performs one fold/loop step for ht bshift in the resident daemon.
 effect(mmap) fn gsd_ht_bshift_step(hole:int, k:int, ctx:int) -> int =
   hole < 0 ? hole : (
     let ht = buf_u64(ctx, 0) in let mem = buf_u64(ctx, 8) in
@@ -989,6 +1094,7 @@ effect(mmap) fn gsd_ht_bshift_step(hole:int, k:int, ctx:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for trigram buffer in the resident daemon.
 effect(mmap) fn gsd_tri_buf_step(acc:int, i:int, ctx:int) -> int =
   let bm = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let ls = buf_u64(ctx, 16) in let p = ls + i in let cb = gsd_tri_cbit(ls) in
   p < 2 ? acc : (
@@ -996,6 +1102,7 @@ effect(mmap) fn gsd_tri_buf_step(acc:int, i:int, ctx:int) -> int =
     acc + gsd_tri_set_inline(bm, b0, b1, b2, cb) + (p >= 3 ? gsd_quad_set_inline(bm, buf_byte(buf, p - 3) & 255, b0, b1, b2, cb) : 0)
   );
 
+/// Resident daemon helper implementing symbol try inplace patch.
 effect(mmap) fn gsd_sym_try_inplace_patch(mem:int, old_buf:int, new_buf:int, len:int) -> int =
   let ctx = mem + 880 in let words = len >> 3 in
   (len <= 0 || words <= 0) ? 0 : (
@@ -1087,14 +1194,17 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas_atomic(mem:int) -> i
 // --- Content-fingerprinted ATLAS_RELOAD fast-skip (eliminates reload stall when unchanged) ---
 // Arena slots: [976..983] last_reload_fp, [984..991] last_reload_ok, [35651584..35717119] 64 KiB chunk buf.
 // Ctx scratch at mem + 992: [0] h, [8] tot, [16] rfd, [24] buf_ptr, [32] stop, [40] base.
+/// Performs one fold/loop step for fp u64x4 in the resident daemon.
 effect(mmap) fn gsd_fp_u64x4_step(h:int, i:int, ctx:int) -> int =
   let bp = gsd_get_u64(ctx, 24) in let off = i * 32 in let x = (buf_u64(bp, off) ^ buf_u64(bp, off + 8)) ^ (buf_u64(bp, off + 16) ^ buf_u64(bp, off + 24)) in
   gsd_mix62(h, x);
 
+/// Performs one fold/loop step for fp tail in the resident daemon.
 effect(mmap) fn gsd_fp_tail_step(h:int, i:int, ctx:int) -> int =
   let bp = gsd_get_u64(ctx, 24) in let base = gsd_get_u64(ctx, 40) in
   gsd_mix62(h, buf_byte(bp, base + i) & 255);
 
+/// Performs one fold/loop step for fp read in the resident daemon.
 effect(mmap, read) fn gsd_fp_read_step(st:int, i:int, ctx:int) -> int =
   let stop = gsd_get_u64(ctx, 32) in
   stop != 0 ? st : (
@@ -1110,6 +1220,7 @@ effect(mmap, read) fn gsd_fp_read_step(st:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Resident daemon helper implementing fp path.
 effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) -> int =
   let rfd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   rfd < 0 ? gsd_mix62(h, 1999999973) : (
@@ -1121,13 +1232,16 @@ effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) ->
 // --- Per-shard (size, mtime_sec, mtime_nsec) -> fp stat cache (fail-closed) ---
 // Arena: [35719040..35719199] struct stat (144 B on x86_64: sz@48, mt_s@88, mt_ns@96)
 //        [35719200..35719359] 5 x 32 B entries (kind*32): [0] sz, [8] mt_s, [16] mt_ns, [24] fp
+/// Resident daemon helper implementing stat meta match.
 effect(mmap) fn gsd_stat_meta_match(entry:int, st:int) -> int =
   let cfp = gsd_get_u64(entry, 24) in
   let sz = gsd_get_u64(st, 48) in let ms = gsd_get_u64(st, 88) in let mn = gsd_get_u64(st, 96) in
   (cfp != 0 && sz >= 0 && ms > 0 && sz == gsd_get_u64(entry, 0) && ms == gsd_get_u64(entry, 8) && mn == gsd_get_u64(entry, 16)) ? 1 : 0;
 
+/// Persists save needed from the daemon arena buffer to disk.
 effect(mmap) fn gsd_save_needed(dirty:int) -> int = (dirty & 6) != 0 ? 1 : 0;
 
+/// Resident daemon helper implementing fp path cached.
 effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_path_cached(mem:int, ap:int, kind:int) -> int =
   let fd = sys_openat(0 - 100, ap, 131072, 0) in
   fd < 0 ? 1469598103934665603 : (
@@ -1145,6 +1259,7 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_path_cached(mem:int, ap:int, k
     )
   );
 
+/// Resident daemon helper implementing fp atlas kind.
 effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:int, kind:int) -> int =
   let p0 = gsd_write_atlas_prefix_primary(ap) in let z0 = gsd_write_atlas_suffix(ap, p0, kind) in let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 131072, 0) in
   let fp = fd0 >= 0 ? (let c0 = sys_close(fd0) in gsd_fp_path_cached(mem + (c0 & 0), ap, kind)) : (
@@ -1153,13 +1268,16 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:
   ) in
   gsd_mix62(h, fp);
 
+/// Resident daemon helper implementing atlas5 fp.
 effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas5_fp(mem:int) -> int =
   let ap = mem + 1408 in let h0 = 1469598103934665603 in let h1 = gsd_fp_atlas_kind(mem, h0, ap, 0) in let h2 = gsd_fp_atlas_kind(mem, h1, ap, 1) in
   let h3 = gsd_fp_atlas_kind(mem, h2, ap, 2) in let h4 = gsd_fp_atlas_kind(mem, h3, ap, 3) in
   gsd_fp_atlas_kind(mem, h4, ap, 4);
 
+/// Resident daemon helper implementing apl fp.
 effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int = gsd_fp_path(mem, 1469598103934665603, mem + 1600);
 
+/// Resident daemon helper implementing atlas fp.
 effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
 
 
@@ -1169,14 +1287,17 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp
 //   [35718784..35718847] "/var/lib/gsd/atlas.bin.tmp\0"
 //   [35718848..35718975] 128-byte header ("GSATLS1\0", ver=1, fp, b0..b4, ht, cht, dead, payload, chk)
 //   [35718976..35719039] I/O ctx: [0] fd, [8] buf, [16] rem, [24] done, [32] ok
+/// Writes write atlas bin path bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_bin_path(dst:int) -> int =
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7814978109571295023, 8) in let p = gsd_emit_pack8(dst, p, 121398897832801, 6) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Writes write atlas bin tmp path bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_bin_tmp_path(dst:int) -> int =
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7814978109571295023, 8) in let p = gsd_emit_pack8(dst, p, 8371750156226163553, 8) in let p = gsd_emit_pack8(dst, p, 28781, 2) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Resident daemon helper implementing atlas header check.
 effect(mmap) fn gsd_atlas_hdr_chk(hdr:int) -> int =
   let h = 1469598103934665603 in let h = gsd_mix62(h, gsd_get_u64(hdr, 0)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 8)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 16)) in
   let h = gsd_mix62(h, gsd_get_u64(hdr, 24)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 32)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 40)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 48)) in
@@ -1184,6 +1305,7 @@ effect(mmap) fn gsd_atlas_hdr_chk(hdr:int) -> int =
   let h = gsd_mix62(h, gsd_get_u64(hdr, 88)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 104)) in
   gsd_mix62(h, gsd_get_u64(hdr, 112));
 
+/// Performs one fold/loop step for read exact in the resident daemon.
 effect(mmap, read) fn gsd_read_exact_step(st:int, i:int, ctx:int) -> int =
   let rem = gsd_get_u64(ctx, 16) in let ok = gsd_get_u64(ctx, 32) in
   (rem <= 0 || ok == 0) ? (st + (i & 0)) : (
@@ -1197,6 +1319,7 @@ effect(mmap, read) fn gsd_read_exact_step(st:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Reads read exact value from the buffer or descriptor.
 effect(mmap, read) fn gsd_read_exact(mem:int, fd:int, dst:int, len:int) -> int =
   len <= 0 ? 1 : (
     let ctx = mem + 35718976 in let u0 = gsd_put_u64(ctx, 0, fd) in let u1 = gsd_put_u64(ctx, 8, dst) in let u2 = gsd_put_u64(ctx, 16, len) in let u3 = gsd_put_u64(ctx, 24, 0) in let u4 = gsd_put_u64(ctx, 32, 1) in
@@ -1204,6 +1327,7 @@ effect(mmap, read) fn gsd_read_exact(mem:int, fd:int, dst:int, len:int) -> int =
     (gsd_get_u64(ctx, 32) == 1 && gsd_get_u64(ctx, 16) == 0 && gsd_get_u64(ctx, 24) == len) ? (1 + (r & 0)) : (r & 0)
   );
 
+/// Performs one fold/loop step for write exact in the resident daemon.
 effect(mmap, write) fn gsd_write_exact_step(st:int, i:int, ctx:int) -> int =
   let rem = gsd_get_u64(ctx, 16) in let ok = gsd_get_u64(ctx, 32) in
   (rem <= 0 || ok == 0) ? (st + (i & 0)) : (
@@ -1214,6 +1338,7 @@ effect(mmap, write) fn gsd_write_exact_step(st:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Writes write exact bytes into the target buffer.
 effect(mmap, write) fn gsd_write_exact(mem:int, fd:int, src:int, len:int) -> int =
   len <= 0 ? 1 : (
     let ctx = mem + 35718976 in let u0 = gsd_put_u64(ctx, 0, fd) in let u1 = gsd_put_u64(ctx, 8, src) in let u2 = gsd_put_u64(ctx, 16, len) in let u3 = gsd_put_u64(ctx, 24, 0) in let u4 = gsd_put_u64(ctx, 32, 1) in
@@ -1221,6 +1346,7 @@ effect(mmap, write) fn gsd_write_exact(mem:int, fd:int, src:int, len:int) -> int
     (gsd_get_u64(ctx, 32) == 1 && gsd_get_u64(ctx, 16) == 0 && gsd_get_u64(ctx, 24) == len) ? (1 + (r & 0)) : (r & 0)
   );
 
+/// Resident daemon helper implementing atlas cache load.
 effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> int =
   let p = mem + 35718720 in let up = gsd_write_atlas_bin_path(p) in let fd = sys_openat(0 - 100, p + (up & 0), 131072, 0) in
   fd < 0 ? 0 : (
@@ -1253,6 +1379,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
     res + (cl & 0)
   );
 
+/// Resident daemon helper implementing atlas cache save.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, a5fp:int) -> int =
   let pb = mem + 35718720 in let pt = mem + 35718784 in let ub = gsd_write_atlas_bin_path(pb) in let ut = gsd_write_atlas_bin_tmp_path(pt) in let b0 = gsd_get_u64(mem, 560) in let b1 = gsd_get_u64(mem, 568) in
   let b2 = gsd_get_u64(mem, 576) in let b3 = gsd_get_u64(mem, 584) in let b4 = gsd_get_u64(mem, 600) in let ht = gsd_get_u64(mem, 552) in let cht = gsd_get_u64(mem, 608) in let dead = gsd_get_u64(mem, 592) in
@@ -1276,20 +1403,25 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
     )
   );
 
+/// Resident daemon helper implementing reload atlas.
 effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas(mem:int) -> int = gsd_reload_atlas_atomic(mem);
 
+/// Writes emit hex nib bytes into the target buffer.
 effect(mmap) fn gsd_emit_hex_nib(out:int, pos:int, nib:int) -> int =
   let n = nib & 15 in
   gsd_emit_b(out, pos, n < 10 ? (48 + n) : (87 + n));
 
+/// Performs one fold/loop step for emit hex16 in the resident daemon.
 effect(mmap) fn gsd_emit_hex16_step(pos:int, i:int, ctx:int) -> int =
   let out = gsd_get_u64(ctx, 0) in let val = gsd_get_u64(ctx, 8) in let shift = (15 - i) * 4 in
   gsd_emit_hex_nib(out, pos, (val >> shift) & 15);
 
+/// Writes emit hex16 bytes into the target buffer.
 effect(mmap) fn gsd_emit_hex16(mem:int, out:int, pos:int, val:int) -> int =
   let u0 = gsd_put_u64(mem, 840, out) in let u1 = gsd_put_u64(mem, 848, val) in
   iterate(gsd_emit_hex16_step, 16, pos + ((u0 + u1) & 0), mem + 840);
 
+/// Performs one fold/loop step for emit dec rev in the resident daemon.
 effect(mmap) fn gsd_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
   let n = gsd_get_u64(mem, 624) in let cnt = gsd_get_u64(mem, 632) in
   (n == 0 && cnt > 0) ? st : (
@@ -1297,15 +1429,18 @@ effect(mmap) fn gsd_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
     st + ((u0 + u1 + u2 + i) & 0)
   );
 
+/// Performs one fold/loop step for emit dec copy in the resident daemon.
 effect(mmap) fn gsd_emit_dec_copy_step(pos:int, i:int, mem:int) -> int =
   let cnt = gsd_get_u64(mem, 632) in let out = gsd_get_u64(mem, 616) in
   gsd_emit_b(out, pos, buf_byte(mem + 640, (cnt - 1) - i));
 
+/// Writes emit u64 dec bytes into the target buffer.
 effect(mmap) fn gsd_emit_u64_dec(mem:int, out:int, pos:int, val:int) -> int =
   let u0 = gsd_put_u64(mem, 616, out) in let u1 = gsd_put_u64(mem, 624, val < 0 ? 0 : val) in let u2 = gsd_put_u64(mem, 632, 0) in let r0 = iterate(gsd_emit_dec_rev_step, 20, 0, mem + ((u0 + u1 + u2) & 0)) in
   let cnt = gsd_get_u64(mem, 632) in
   iterate(gsd_emit_dec_copy_step, cnt, pos + (r0 & 0), mem);
 
+/// Formats status into the output buffer.
 effect(mmap) fn gsd_format_status(mem:int, out:int) -> int =
   // "OK epoch=<E> tx=<T> head=<H16> atlas_syms=<S> ht=<N>\n"
   let p = gsd_emit_pack8(out, 0, 7521978331162495823, 8) in let p = gsd_emit_pack8(out, p, 61, 1) in let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 512)) in let p = gsd_emit_pack8(out, p, 1031304224, 4) in
@@ -1315,6 +1450,7 @@ effect(mmap) fn gsd_format_status(mem:int, out:int) -> int =
   let p = gsd_emit_pack8(out, p, 1031039008, 4) in let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 552)) in
   gsd_emit_b(out, p, 10);
 
+/// Formats pong into the output buffer.
 effect(mmap) fn gsd_format_pong(out:int) -> int =
   // "PONG gsd-v2\n"
   let p = gsd_emit_pack8(out, 0, 7238242414447447888, 8) in let p = gsd_emit_pack8(out, p, 3307053, 3) in
@@ -1337,6 +1473,7 @@ effect(mmap) fn gsd_format_err(out:int) -> int =
   let p = gsd_emit_pack8(out, p, 678212, 3) in
   p;
 
+/// Performs one fold/loop step for parse u64 in the resident daemon.
 effect(mmap) fn gsd_parse_u64_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let pos = gsd_get_u64(mem, 672) in let lim = gsd_get_u64(mem, 680) in let done = gsd_get_u64(mem, 688) in let idx = pos + i in
   (done == 1 || idx >= lim) ? acc : (
@@ -1350,10 +1487,12 @@ effect(mmap) fn gsd_parse_u64_step(acc:int, i:int, mem:int) -> int =
     )
   );
 
+/// Parses parse u64 from the input buffer slice.
 effect(mmap) fn gsd_parse_u64(mem:int, start:int, lim:int) -> int =
   let u0 = gsd_put_u64(mem, 672, start) in let u1 = gsd_put_u64(mem, 680, lim) in let u2 = gsd_put_u64(mem, 688, 0) in let u3 = gsd_put_u64(mem, 696, start) in
   iterate(gsd_parse_u64_step, 20, 0, mem + ((u0 + u1 + u2 + u3) & 0));
 
+/// Writes write apl path bytes into the target buffer.
 effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
   // "/var/lib/gsd/gsd.apl\0" (21 bytes)
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in let p = gsd_emit_pack8(dst, p, 1819304238, 4) in
@@ -1362,6 +1501,7 @@ effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
 /// Compute 62-bit FNV-1a/mix62 checksum over payload len + rx_buf[0..len-1].
 effect(mmap) fn gsd_apl_chk_step(h:int, i:int, mem:int) -> int = gsd_mix62(h, buf_byte(mem + 2048, i) & 255);
 
+/// Resident daemon helper implementing apl check.
 effect(mmap) fn gsd_apl_chk(mem:int, n:int) -> int =
   let h0 = gsd_mix62(1469598103934665603, n & 1023) in
   iterate(gsd_apl_chk_step, n, h0, mem);
@@ -1381,10 +1521,13 @@ effect(mmap, write) fn gsd_apl_append(mem:int, n:int) -> int =
 // Incremental APL WAL state at mem+1728..1799:
 // [1728] last_atlas5_fp, [1736] last_apl_off, [1744] last_apl_pre_h, [1752] last_apl_tot_fp,
 // [1760] apl_delta_ok, [1768] apl_cur_off, [1776] apl_cur_h, [1784] apl_rem, [1792] apl_applied.
+/// Performs one fold/loop step for apl hbuf in the resident daemon.
 effect(mmap) fn gsd_apl_hbuf_step(h:int, i:int, ptr:int) -> int = gsd_mix62(h, buf_byte(ptr, i) & 255);
 
+/// Resident daemon helper implementing apl hbuf.
 effect(mmap) fn gsd_apl_hbuf(h:int, ptr:int, n:int) -> int = n <= 0 ? h : iterate(gsd_apl_hbuf_step, n, h, ptr);
 
+/// Performs one fold/loop step for apl skip in the resident daemon.
 effect(mmap, read) fn gsd_apl_skip_step(st:int, i:int, rfd:int) -> int =
   let mem = st in let rem = gsd_get_u64(mem, 1784) in
   rem <= 0 ? (mem + (i & 0)) : (
@@ -1472,26 +1615,31 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_wal_append(mem:int, ep:int, sh:i
   );
 
 // --- Fast O(1) Hash Lookup + O(N) Substring Fallback ---
+/// Performs one fold/loop step for match at in the resident daemon.
 effect(mmap) fn gsd_match_at_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let syms = mem + 262144 in let rx = mem + 2048 in let pos = gsd_get_u64(mem, 760) in let q_start = gsd_get_u64(mem, 704) in
     (buf_byte(syms, pos + j) & 255) == (buf_byte(rx, q_start + j) & 255) ? 1 : 0
   );
 
+/// Performs one fold/loop step for copy line in the resident daemon.
 effect(mmap) fn gsd_copy_line_step(op:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let tx = mem + 4096 in let ls = gsd_get_u64(mem, 768) in
   op >= 60000 ? op : gsd_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
 
+/// Performs one fold/loop step for hash query in the resident daemon.
 effect(mmap) fn gsd_hash_q_step(h:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let qs = gsd_get_u64(mem, 704) in
   gsd_mix62(h, buf_byte(rx, qs + i) & 255);
 
+/// Performs one fold/loop step for find tab1 in the resident daemon.
 effect(mmap) fn gsd_find_tab1_step(pos:int, i:int, mem:int) -> int =
   pos >= 0 ? pos : (
     let syms = mem + 262144 in let ls = gsd_get_u64(mem, 768) in
     (buf_byte(syms, ls + i) & 255) == 9 ? (ls + i + 1) : (0 - 1)
   );
 
+/// Performs one fold/loop step for ht probe in the resident daemon.
 effect(mmap) fn gsd_ht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let v = gsd_get_u64(ht, slot) in
@@ -1514,6 +1662,7 @@ effect(mmap) fn gsd_ht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for find byte in the resident daemon.
 effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
   let hits = (st >> 25) & 127 in
   hits >= 50 ? st : (
@@ -1542,11 +1691,13 @@ effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
     )
   );
 
+/// Resident daemon helper implementing swar check byte.
 effect(mmap) fn gsd_swar_has_byte(w:int, mask:int) -> int =
   let x = w ^ mask in
   ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472)) != 0 ? 1 : 0;
 
 // Match-first chunked SWAR scan: scratch [736]=c_lo [752]=c_hi [776]=q_last [784]=last_ls [792]=scan_base [800]=cmask [808]=scan_end
+/// Searches for find emit at and returns its index or offset.
 effect(mmap) fn gsd_find_emit_at(hits:int, pos:int, mem:int) -> int =
   hits >= 50 ? hits : (
     let qlen = buf_u64(mem, 712) in let slen = buf_u64(mem, 584) in
@@ -1577,6 +1728,7 @@ effect(mmap) fn gsd_find_emit_at(hits:int, pos:int, mem:int) -> int =
     )
   );
 
+/// Searches for find mask lanes and returns its index or offset.
 effect(mmap) fn gsd_find_mask_lanes(hits:int, msk:int, b:int, mem:int) -> int =
   let h0 = (msk & 128) != 0 ? gsd_find_emit_at(hits, b, mem) : hits in
   let h1 = (msk & 32768) != 0 ? gsd_find_emit_at(h0, b + 1, mem) : h0 in
@@ -1587,6 +1739,7 @@ effect(mmap) fn gsd_find_mask_lanes(hits:int, msk:int, b:int, mem:int) -> int =
   let h6 = (msk & 36028797018963968) != 0 ? gsd_find_emit_at(h5, b + 6, mem) : h5 in
   (msk & (0 - 9223372036854775808)) != 0 ? gsd_find_emit_at(h6, b + 7, mem) : h6;
 
+/// Performs one fold/loop step for find fast w8 in the resident daemon.
 effect(mmap) fn gsd_find_fast_w8_step(hits:int, k:int, mem:int) -> int =
   hits >= 50 ? hits : (
     let syms = mem + 262144 in let b = buf_u64(mem, 792) + (k << 3) in let w = buf_u64(syms, b) in
@@ -1595,12 +1748,14 @@ effect(mmap) fn gsd_find_fast_w8_step(hits:int, k:int, mem:int) -> int =
     msk == 0 ? hits : gsd_find_mask_lanes(hits, msk, b, mem)
   );
 
+/// Performs one fold/loop step for find fast tail in the resident daemon.
 effect(mmap) fn gsd_find_fast_tail_step(hits:int, i:int, mem:int) -> int =
   hits >= 50 ? hits : (
     let b = buf_u64(mem, 792) + i in
     (buf_byte(mem + 262144, b) & 255) == buf_u64(mem, 720) ? gsd_find_emit_at(hits, b, mem) : hits
   );
 
+/// Performs one fold/loop step for find chunk iter in the resident daemon.
 effect(mmap) fn gsd_find_chunk_iter_step(hits:int, c:int, mem:int) -> int =
   hits >= 50 ? hits : (
     let cmask = buf_u64(mem, 800) in
@@ -1638,10 +1793,12 @@ effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
   );
 
 // --- ATLAS_QUERY <sym>: O(1) compact (<1600 B / <500 tok, <2 ms) def + direct callers ---
+/// Performs one fold/loop step for query copy def in the resident daemon.
 effect(mmap) fn gsd_q_copy_def_step(op:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let tx = mem + 4096 in let ls = gsd_get_u64(mem, 768) in
   op >= 900 ? op : gsd_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
 
+/// Performs one fold/loop step for query ht probe in the resident daemon.
 effect(mmap) fn gsd_q_ht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let v = gsd_get_u64(ht, slot) in
@@ -1668,16 +1825,19 @@ effect(mmap) fn gsd_q_ht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for query match cb in the resident daemon.
 effect(mmap) fn gsd_q_match_cb_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let rx = mem + 2048 in let cb = mem + 37748736 in let qs = gsd_get_u64(mem, 704) in let ls = gsd_get_u64(mem, 768) in
     (buf_byte(rx, qs + j) & 255) == (buf_byte(cb, ls + j) & 255) ? 1 : 0
   );
 
+/// Performs one fold/loop step for query copy caller in the resident daemon.
 effect(mmap) fn gsd_q_copy_caller_step(op:int, j:int, mem:int) -> int =
   let cb = mem + 37748736 in let tx = mem + 4096 in let start = gsd_get_u64(mem, 760) in
   op >= 1590 ? op : gsd_emit_b(tx, op, buf_byte(cb, start + j) & 255);
 
+/// Performs one fold/loop step for query cht probe in the resident daemon.
 effect(mmap) fn gsd_q_cht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let cht = mem + 71303168 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let v = gsd_get_u64(cht, slot) in
@@ -1702,6 +1862,7 @@ effect(mmap) fn gsd_q_cht_probe_step(done:int, k:int, mem:int) -> int =
 
 // --- ATLAS_BRIEF <symbol_or_file> (single RAM onboarding brief for agents) ---
 // Strict NUL/delimiter command checks for ATLAS_BRIEF and ATLAS_BOOT (fail-closed).
+/// Returns non-zero when is brief command matches the checked condition.
 effect(mmap) fn gsd_is_brief_cmd(rx:int, n:int) -> int =
   (n >= 11 &&
    (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 &&
@@ -1713,6 +1874,7 @@ effect(mmap) fn gsd_is_brief_cmd(rx:int, n:int) -> int =
    (n == 11 || (buf_byte(rx, 11) & 255) == 32 || (buf_byte(rx, 11) & 255) == 10 ||
     (buf_byte(rx, 11) & 255) == 13 || (buf_byte(rx, 11) & 255) == 0)) ? 1 : 0;
 
+/// Returns non-zero when is boot command matches the checked condition.
 effect(mmap) fn gsd_is_boot_cmd(rx:int, n:int) -> int =
   (n >= 10 &&
    (buf_byte(rx, 6) & 255) == 66 && (buf_byte(rx, 7) & 255) == 79 &&
@@ -1720,15 +1882,18 @@ effect(mmap) fn gsd_is_boot_cmd(rx:int, n:int) -> int =
    (n == 10 || (buf_byte(rx, 10) & 255) == 10 || (buf_byte(rx, 10) & 255) == 13 ||
     (buf_byte(rx, 10) & 255) == 0)) ? 1 : 0;
 
+/// Performs one fold/loop step for brief arglen in the resident daemon.
 effect(mmap) fn gsd_brief_arglen_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+/// Performs one fold/loop step for brief copy in the resident daemon.
 effect(mmap) fn gsd_brief_copy_step(acc:int, i:int, mem:int) -> int =
   let dst = mem + gsd_get_u64(mem, 840) in let src = mem + gsd_get_u64(mem, 848) in
   let u = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   acc + (u & 0);
 
+/// Resident daemon helper implementing brief copy offset.
 effect(mmap) fn gsd_brief_copy_off(mem:int, dst_off:int, src_off:int, len:int) -> int =
   len <= 0 ? 0 : (
     let u0 = gsd_put_u64(mem, 840, dst_off) in let u1 = gsd_put_u64(mem, 848, src_off) in
@@ -1736,15 +1901,18 @@ effect(mmap) fn gsd_brief_copy_off(mem:int, dst_off:int, src_off:int, len:int) -
     len + (r & 0)
   );
 
+/// Performs one fold/loop step for brief last newline in the resident daemon.
 effect(mmap) fn gsd_brief_last_nl_step(last:int, i:int, buf:int) -> int =
   (buf_byte(buf, i) & 255) == 10 ? (i + 1) : last;
 
+/// Resident daemon helper implementing brief cap newline.
 effect(mmap) fn gsd_brief_cap_nl(buf:int, len:int, cap:int) -> int =
   len <= cap ? len : (
     let nl = iterate(gsd_brief_last_nl_step, cap, 0, buf) in
     nl > 0 ? nl : cap
   );
 
+/// Performs one fold/loop step for brief find invariant in the resident daemon.
 effect(mmap) fn gsd_brief_find_inv_step(found:int, i:int, mem:int) -> int =
   found != 0 ? found : (
     let bb = mem + 65536 in
@@ -1756,12 +1924,14 @@ effect(mmap) fn gsd_brief_find_inv_step(found:int, i:int, mem:int) -> int =
      (buf_byte(bb, i + 10) & 255) == 58 && (buf_byte(bb, i + 11) & 255) == 10) ? (i + 1) : 0
   );
 
+/// Performs one fold/loop step for brief invariant end in the resident daemon.
 effect(mmap) fn gsd_brief_inv_end_step(end_off:int, i:int, mem:int) -> int =
   end_off != 0 ? end_off : (
     let bb = mem + 65536 in let s = gsd_get_u64(mem, 856) in let p = s + i in
     ((buf_byte(bb, p) & 255) == 10 && (buf_byte(bb, p + 1) & 255) == 10) ? (p + 1) : 0
   );
 
+/// Formats brief error empty into the output buffer.
 effect(mmap) fn gsd_format_brief_err_empty(out:int) -> int =
   let p = 0 in
   let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
@@ -1776,6 +1946,7 @@ effect(mmap) fn gsd_format_brief_err_empty(out:int) -> int =
   let p = gsd_emit_pack8(out, p, 2883355098572383, 7) in
   p;
 
+/// Formats brief error long into the output buffer.
 effect(mmap) fn gsd_format_brief_err_long(out:int) -> int =
   let p = 0 in
   let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
@@ -1790,11 +1961,13 @@ effect(mmap) fn gsd_format_brief_err_long(out:int) -> int =
   let p = gsd_emit_pack8(out, p, 2626, 2) in
   p;
 
+/// Resident daemon helper implementing brief emit header.
 effect(mmap) fn gsd_brief_emit_hdr(mem:int, tx:int, p:int, q_start:int, q_len:int) -> int =
   let p = gsd_emit_pack8(tx, p, 4427355394864140866, 8) in
   let cp = gsd_brief_copy_off(mem, 4096 + p, 2048 + q_start, q_len) in
   gsd_emit_b(tx, p + cp, 10);
 
+/// Resident daemon helper implementing brief emit invariant.
 effect(mmap) fn gsd_brief_emit_inv(mem:int, tx:int, p:int) -> int =
   let bl = gsd_get_u64(mem, 560) in
   let lim = bl > 12 ? (bl - 12) : 0 in
@@ -1827,6 +2000,7 @@ effect(mmap) fn gsd_brief_emit_inv(mem:int, tx:int, p:int) -> int =
     (p2 > p && (buf_byte(tx, p2 - 1) & 255) == 10) ? p2 : gsd_emit_b(tx, p2, 10)
   );
 
+/// Resident daemon helper implementing brief emit footer.
 effect(mmap) fn gsd_brief_emit_footer(tx:int, p:int) -> int =
   let p = gsd_emit_pack8(tx, p, 4995691851707011664, 8) in
   let p = gsd_emit_pack8(tx, p, 8317145136326785604, 8) in
@@ -1843,6 +2017,7 @@ effect(mmap) fn gsd_brief_emit_footer(tx:int, p:int) -> int =
   let p = gsd_emit_pack8(tx, p, 2942788739294828, 7) in
   p;
 
+/// Builds a compact atlas brief response for a queried symbol or module prefix.
 effect(mmap) fn gsd_atlas_brief(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
   (n <= 12 || (buf_byte(rx, 11) & 255) != 32) ? gsd_format_brief_err_empty(tx) : (
@@ -1895,6 +2070,7 @@ effect(mmap) fn gsd_format_not_found(out:int) -> int =
   let p = gsd_emit_pack8(out, p, 11263441790325, 6) in
   p;
 
+/// Queries the loaded atlas snapshot for entries matching the requested byte span.
 effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
   let tx = mem + 4096 in
   q_len <= 0 ? 0 : (
@@ -1919,12 +2095,14 @@ effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for query shift in the resident daemon.
 effect(mmap) fn gsd_q_shift_step(acc:int, i:int, mem:int) -> int =
   let tx = mem + 4096 in let dst = gsd_get_u64(mem, 824) in let src = gsd_get_u64(mem, 832) in let u = buf_set_byte(tx, dst + i, buf_byte(tx, src + i) & 255) in
   acc + (u & 0);
 
 
 // --- ATLAS_HOVER <sym> (O(1) RAM def+sig+effect+doc lookup) ---
+/// Formats hover metadata for a symbol matching the queried byte span in the atlas.
 effect(mmap) fn gsd_atlas_hover(mem:int, q_start:int, q_len:int) -> int =
   q_len <= 0 ? 0 : (
     let u0 = gsd_put_u64(mem, 704, q_start) in let u1 = gsd_put_u64(mem, 712, q_len) in let u2 = gsd_put_u64(mem, 744, 0) in let u3 = gsd_put_u64(mem, 752, 0) in
@@ -1934,16 +2112,19 @@ effect(mmap) fn gsd_atlas_hover(mem:int, q_start:int, q_len:int) -> int =
   );
 
 // --- ATLAS_OUTGOING <sym> (O(1) oht hash lookup on callers_buf, <0.3 ms) ---
+/// Performs one fold/loop step for outgoing match in the resident daemon.
 effect(mmap) fn gsd_out_match_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let rx = mem + 2048 in let cb = mem + 37748736 in let qs = gsd_get_u64(mem, 704) in let start = gsd_get_u64(mem, 760) in
     (buf_byte(rx, qs + j) & 255) == (buf_byte(cb, start + j) & 255) ? 1 : 0
   );
 
+/// Performs one fold/loop step for outgoing copy in the resident daemon.
 effect(mmap) fn gsd_out_copy_step(op:int, j:int, mem:int) -> int =
   let cb = mem + 37748736 in let tx = mem + 4096 in let ls = gsd_get_u64(mem, 768) in
   op >= 1540 ? op : gsd_emit_b(tx, op, buf_byte(cb, ls + j) & 255);
 
+/// Performs one fold/loop step for outgoing open-addressing hash table probe in the resident daemon.
 effect(mmap) fn gsd_out_oht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let oht = mem + 73400320 in let b0 = gsd_get_u64(mem, 776) in let qtag = gsd_get_u64(mem, 784) in let slot = ((b0 + k) & 262143) * 8 in let v = gsd_get_u64(oht, slot) in
@@ -1967,6 +2148,7 @@ effect(mmap) fn gsd_out_oht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+/// Lists outgoing dependency edges for a symbol from the loaded atlas open-addressing table.
 effect(mmap) fn gsd_atlas_outgoing(mem:int, q_start:int, q_len:int) -> int =
   let tx = mem + 4096 in
   q_len <= 0 ? 0 : (
@@ -1978,20 +2160,25 @@ effect(mmap) fn gsd_atlas_outgoing(mem:int, q_start:int, q_len:int) -> int =
     gsd_emit_b(tx, p, 10)
   );
 
+/// Performs one fold/loop step for trim 15-byte query length in the resident daemon.
 effect(mmap) fn gsd_trim_qlen15_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 15 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+/// Performs one fold/loop step for trim 12-byte query length in the resident daemon.
 effect(mmap) fn gsd_trim_qlen12_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+/// Performs one fold/loop step for trim query length in the resident daemon.
 effect(mmap) fn gsd_trim_qlen_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 11 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+/// Performs one fold/loop step for buffer check newline in the resident daemon.
 effect(mmap) fn gsd_buf_has_nl_step(found:int, i:int, ptr:int) -> int = found != 0 ? found : (((buf_byte(ptr, i) & 255) == 10) ? 1 : 0);
 
+/// Performs one fold/loop step for read frame in the resident daemon.
 effect(mmap, read) fn gsd_read_frame_step(pos:int, i:int, mem:int) -> int =
   let done = gsd_get_u64(mem, 1808) in
   (done != 0 || pos >= 512) ? pos : (
@@ -2005,16 +2192,19 @@ effect(mmap, read) fn gsd_read_frame_step(pos:int, i:int, mem:int) -> int =
     )
   );
 
+/// Reads a newline-delimited request frame from a client socket into the daemon buffer.
 effect(mmap, read) fn gsd_read_frame(mem:int, cfd:int) -> int =
   let u0 = gsd_put_u64(mem, 1800, cfd) in let u1 = gsd_put_u64(mem, 1808, 0) in
   iterate(gsd_read_frame_step, 512, 0, mem + ((u0 + u1) & 0));
 
+/// Formats the loaded atlas snapshot version into the output buffer.
 effect(mmap) fn gsd_format_atlas_ver(mem:int, out:int) -> int =
   // "VER <u31_dec>\n" from active double-buffered generation slot
   let sb = gsd_meta_read_base(mem) in let ver31 = gsd_get_u64(sb, 0) > 0 ? gsd_get_u64(sb, 8) : gsd_ver31(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
   let p = gsd_emit_pack8(out, 0, 542262614, 4) in let p = gsd_emit_u64_dec(mem, out, p, ver31) in
   gsd_emit_b(out, p, 10);
 
+/// Performs one fold/loop step for write all in the resident daemon.
 effect(mmap, write) fn gsd_write_all_step(acc:int, i:int, wctx:int) -> int =
   let err = gsd_get_u64(wctx, 32) in
   let off = gsd_get_u64(wctx, 24) in
@@ -2027,6 +2217,7 @@ effect(mmap, write) fn gsd_write_all_step(acc:int, i:int, wctx:int) -> int =
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gsd_put_u64(wctx, 32, 1) in acc + (u & 0))
   );
 
+/// Writes an entire response buffer to a file descriptor, retrying on short writes.
 effect(mmap, write) fn gsd_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let _i = gsd_put_u64(wctx, 0, fd) + gsd_put_u64(wctx, 8, buf) + gsd_put_u64(wctx, 16, total) + gsd_put_u64(wctx, 24, 0) + gsd_put_u64(wctx, 32, 0) in
@@ -2342,6 +2533,7 @@ effect(mmap) fn gsd_sr_cache_rebuild(mem:int) -> int =
     l + (_u1 & 0)
   );
 
+/// Parses and dispatches a single client request frame on the connected socket descriptor.
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in let n = gsd_read_frame(mem, cfd) in
   n <= 0 ? (0 - 1) :
@@ -2458,12 +2650,14 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
     )
   );
 
+/// Performs one fold/loop step for client request in the resident daemon.
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_client_req_step(done:int, i:int, mem:int) -> int =
   done != 0 ? done : (
     let cfd = gsd_get_u64(mem, 1816) in let w = gsd_dispatch_one(mem, cfd) in
     w <= 0 ? (1 + (i & 0)) : (let _kr = gsd_inc_u64(mem, 2024) in 0 + ((i + _kr) & 0))
   );
 
+/// Processes all request frames for an accepted client connection and closes it cleanly.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
   // Keep-alive: 250ms SO_RCVTIMEO (SOL_SOCKET=1, SO_RCVTIMEO=20), max 256 reqs/conn.
   let ka_n = gsd_get_u64(mem, 1960) + 1 in let uk0 = gsd_put_u64(mem, 1960, ka_n) in let uk1 = gsd_max_u64(mem + (uk0 & 0), 1968, ka_n) in let uk2 = gsd_put_u64(mem + (uk1 & 0), 2024, 0) in
@@ -2472,6 +2666,7 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ha
   let um = gsd_max_u64(mem + (r & 0), 1976, gsd_get_u64(mem, 2024)) in let ka_d = gsd_get_u64(mem + (um & 0), 1960) in let ud = gsd_put_u64(mem, 1960, ka_d > 0 ? (ka_d - 1) : 0) in let cl = sys_close(cfd) in
   (r + ud + cl) & 0;
 
+/// Performs one fold/loop step for accept in the resident daemon.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_accept_step(acc:int, i:int, mem:int) -> int =
   let srv = gsd_get_u64(mem, 544) in let cfd = sys_accept(srv, 0, 0) in
   cfd >= 0 ? (acc + gsd_handle_client(mem, cfd) + (i & 0)) : acc;
@@ -2485,35 +2680,43 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ac
 //   73602048 slot_last_ms[64] (last monotonic ms activity, idle sweep >= 250 ms)
 //   73602560 ep_fd, 73602568 ev_count, 73602576 sweep_now_ms, 73602584 target_fd, 73602592 last_sweep_ms
 
+/// Writes an epoll_event struct entry (event mask and fd) at the given buffer address.
 effect(mmap) fn gsd_ep_put_ev(ev:int, events:int, fd:int) -> int =
   let u0 = gsd_c_put_u32_le(ev, 0, events) in
   let u1 = gsd_c_put_u32_le(ev, 4, fd & 4294967295) in
   let u2 = gsd_c_put_u32_le(ev, 8, (fd >> 32) & 4294967295) in
   (u0 + u1 + u2) & 0;
 
+/// Reads the file descriptor field from the indexed epoll_event entry in the event array.
 effect(mmap) fn gsd_ep_get_fd(ev_base:int, idx:int) -> int =
   let p = ev_base + (idx * 12) + 4 in
   (buf_byte(p, 0) & 255) | ((buf_byte(p, 1) & 255) << 8) |
   ((buf_byte(p, 2) & 255) << 16) | ((buf_byte(p, 3) & 255) << 24);
 
+/// Returns the current monotonic timestamp in milliseconds for epoll deadline checks.
 effect(mmap, clock_gettime) fn gsd_ep_now_ms(mem:int) -> int =
   gsd_now_ns(mem, 34603088) / 1000000;
 
+/// Performs one fold/loop step for epoll find slot in the resident daemon.
 effect(mmap) fn gsd_ep_find_slot_step(found:int, s:int, mem:int) -> int =
   found >= 0 ? found : (gsd_get_u64(mem + 73601024, s * 8) == gsd_get_u64(mem, 73602584) ? s : found);
 
+/// Finds the epoll client tracking slot associated with the given file descriptor.
 effect(mmap) fn gsd_ep_find_slot(mem:int, fd:int) -> int =
   let u = gsd_put_u64(mem, 73602584, fd) in
   iterate(gsd_ep_find_slot_step, 64, 0 - 1, mem + (u & 0));
 
+/// Performs one fold/loop step for epoll find free in the resident daemon.
 effect(mmap) fn gsd_ep_find_free_step(found:int, s:int, mem:int) -> int =
   found >= 0 ? found : (gsd_get_u64(mem + 73601024, s * 8) == 0 ? s : found);
 
+/// Performs one fold/loop step for epoll clear in the resident daemon.
 effect(mmap) fn gsd_ep_clear_step(acc:int, s:int, mem:int) -> int =
   acc + ((gsd_put_u64(mem + 73601024, s * 8, 0) +
           gsd_put_u64(mem + 73601536, s * 8, 0) +
           gsd_put_u64(mem + 73602048, s * 8, 0)) & 0);
 
+/// Closes the socket in an epoll tracking slot and marks the slot as free.
 effect(mmap, net_tcp, close) fn gsd_ep_close_slot(mem:int, ep:int, s:int) -> int =
   let cfd = gsd_get_u64(mem + 73601024, s * 8) in
   cfd <= 0 ? 0 : (
@@ -2529,6 +2732,7 @@ effect(mmap, net_tcp, close) fn gsd_ep_close_slot(mem:int, ep:int, s:int) -> int
     (_dl + _cl + uc + ud) & 0
   );
 
+/// Performs one fold/loop step for epoll sweep in the resident daemon.
 effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> int =
   let cfd = gsd_get_u64(mem + 73601024, s * 8) in
   cfd <= 0 ? acc : (
@@ -2540,6 +2744,7 @@ effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> in
     ) : acc
   );
 
+/// Accepts one incoming client connection and registers it in the epoll tracking table.
 effect(mmap, net_tcp, clock_gettime, close) fn gsd_ep_accept_one(mem:int, ep:int, srv:int) -> int =
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 : (
@@ -2565,6 +2770,7 @@ effect(mmap, net_tcp, clock_gettime, close) fn gsd_ep_accept_one(mem:int, ep:int
     )
   );
 
+/// Handles one ready epoll event entry for accept, read, dispatch, or close.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_event_step(acc:int, idx:int, mem:int) -> int =
   let ep = gsd_get_u64(mem, 73602560) in
   let srv = gsd_get_u64(mem, 544) in
@@ -2583,6 +2789,7 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
     )
   );
 
+/// Runs one iteration of the daemon epoll wait, event dispatch, and idle sweep loop.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_step(acc:int, i:int, mem:int) -> int =
   let ep = gsd_get_u64(mem, 73602560) in
   let nev = sys_epoll_wait(ep, mem + 73600064, 64, 50) in
@@ -2596,15 +2803,18 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
   acc + ((d + sw + i) & 0);
 
 
+/// Installs a SIGPIPE ignore signal handler so broken client sockets do not terminate the daemon.
 effect(mmap, proc) fn gsd_ignore_sigpipe(act:int) -> int =
   let a = (gsd_put_u64(act, 0, 1) + gsd_put_u64(act, 8, 0) +
            gsd_put_u64(act, 16, 0) + gsd_put_u64(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
+/// Copies remaining incomplete WAL bytes to the front of the read buffer.
 effect(mmap) fn gsd_wal_copy_tail(rbuf:int, i:int, src_off:int) -> int =
   let u = buf_set_byte(rbuf, i, buf_byte(rbuf, src_off + i) & 255) in
   rbuf + (u & 0);
 
+/// Replays one chunk of WAL records into in-memory state, carrying partial tail bytes.
 effect(mmap, read) fn gsd_wal_replay_chunk(carry:int, i:int, mem:int) -> int =
   carry < 0 ? carry : (
     let rfd = gsd_get_u64(mem, 1800) in let rbuf = mem + 4096 in let nr = sys_read(rfd, rbuf + carry, 56000 - carry) in
@@ -2626,11 +2836,13 @@ effect(mmap, read) fn gsd_wal_replay_chunk(carry:int, i:int, mem:int) -> int =
 //   [1896..1903] u64 audit_ckp_status (0=absent, 1=cur_ok, 2=prev_ok, 3=bad)
 //   [1904..1911] u64 audit_wal_present (0=absent, 1=present)
 //   [1912..1919] u64 audit_last_carry
+/// Writes the literal /proc/self/cmdline path into the destination buffer.
 effect(mmap) fn gsd_write_cmdline_path(dst:int) -> int =
   // "/proc/self/cmdline\0" (19 bytes)
   let p = gsd_emit_pack8(dst, 0, 7310238724270485551, 8) in let p = gsd_emit_pack8(dst, p, 7596557092445447788, 8) in let p = gsd_emit_pack8(dst, p, 25966, 2) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Checks whether the --audit-wal flag appears at offset i in the command-line buffer.
 effect(mmap) fn gsd_is_audit_wal_at(buf:int, i:int) -> int =
   ((buf_byte(buf, i) & 255) == 45 &&
    (buf_byte(buf, i + 1) & 255) == 45 &&
@@ -2645,6 +2857,7 @@ effect(mmap) fn gsd_is_audit_wal_at(buf:int, i:int) -> int =
    (buf_byte(buf, i + 10) & 255) == 108 &&
    (buf_byte(buf, i + 11) & 255) == 0) ? 1 : 0;
 
+/// Performs one fold/loop step for command scan in the resident daemon.
 effect(mmap) fn gsd_cmd_scan_step(found:int, i:int, mem:int) -> int =
   found == 1 ? 1 : (
     let buf = mem + 2048 in let n = gsd_get_u64(mem, 1912) in
@@ -2653,6 +2866,7 @@ effect(mmap) fn gsd_cmd_scan_step(found:int, i:int, mem:int) -> int =
     )
   );
 
+/// Reads /proc/self/cmdline and checks whether --audit-wal mode was requested.
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_audit_wal(mem:int) -> int =
   let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? 0 : (
@@ -2663,6 +2877,7 @@ effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_audit_wal(mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for audit WAL in the resident daemon.
 effect(mmap) fn gsd_audit_wal_step(mem:int, i:int, rbuf:int) -> int =
   gsd_get_u64(mem, 1824) != 0 ? (mem + (i & 0)) : (
     let off = i * 32 in let magic = gsd_c_get_u32_le(rbuf, off) in let ep = gsd_c_get_u32_le(rbuf, off + 4) in let sh = gsd_c_get_u32_le(rbuf, off + 8) in let resv = gsd_c_get_u32_le(rbuf, off + 12) in let val = gsd_get_u64(rbuf, off + 16) in
@@ -2681,6 +2896,7 @@ effect(mmap) fn gsd_audit_wal_step(mem:int, i:int, rbuf:int) -> int =
     )
   );
 
+/// Validates one chunk of WAL records during offline audit, carrying partial tail bytes.
 effect(mmap, read) fn gsd_wal_audit_chunk(carry:int, i:int, mem:int) -> int =
   carry < 0 ? carry : (
     let rfd = gsd_get_u64(mem, 1800) in let rbuf = mem + 4096 in let nr = sys_read(rfd, rbuf + carry, 56000 - carry) in
@@ -2695,11 +2911,13 @@ effect(mmap, read) fn gsd_wal_audit_chunk(carry:int, i:int, mem:int) -> int =
     )
   );
 
+/// Writes the structured FAIL prefix into the WAL audit output buffer.
 effect(mmap) fn gsd_audit_emit_fail_prefix(out:int) -> int =
   // "AUDIT_WAL FAIL err=" (19 bytes)
   let p = gsd_emit_pack8(out, 0, 4708336751050249537, 8) in let p = gsd_emit_pack8(out, p, 7286908074596900940, 8) in let p = gsd_emit_pack8(out, p, 29298, 2) in
   gsd_emit_b(out, p, 61);
 
+/// Formats key-value summary fields for a successful WAL audit result.
 effect(mmap) fn gsd_audit_emit_ok_kv(mem:int, out:int) -> int =
   let cur_ok = gsd_get_u64(mem, 1872) in let prev_ok = gsd_get_u64(mem, 1880) in let mac_ok = cur_ok + prev_ok in let ckp_st = gsd_get_u64(mem, 1896) in let wbytes = gsd_get_u64(mem, 1888) in
   // "AUDIT_WAL OK epoch="
@@ -2723,6 +2941,7 @@ effect(mmap) fn gsd_audit_emit_ok_kv(mem:int, out:int) -> int =
   let p = gsd_emit_pack8(out, p, 8392847542561371936, 8) in let p = gsd_emit_pack8(out, p, 4027237, 3) in let p = gsd_emit_u64_dec(mem, out, p, wbytes) in
   gsd_emit_b(out, p, 10);
 
+/// Emits a structured WAL audit error message with code and rc, then exits.
 effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_fail(out:int, code:int, rc:int) -> int =
   let p = gsd_audit_emit_fail_prefix(out) in
   // code: 1=missing_key, 2=bad_ckp, 3=bad_wal, 4=truncated_wal, 5=no_state
@@ -2747,6 +2966,7 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_fail(out:int, c
   let p = gsd_emit_b(out, p, 10) in let w = sys_write(1, out, p) in
   sys_exit(rc + (w & 0));
 
+/// Loads the daemon checkpoint file into memory for offline WAL audit verification.
 effect(mmap, fs_ro, read, close) fn gsd_audit_load_ckp(mem:int) -> int =
   let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 131072, 0) in
   fd < 0 ? gsd_put_u64(mem, 1896, 0) : (
@@ -2765,6 +2985,7 @@ effect(mmap, fs_ro, read, close) fn gsd_audit_load_ckp(mem:int) -> int =
     )
   );
 
+/// Audits checkpoint and WAL integrity in offline mode and prints structured status output.
 effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_wal_mode(mem:int) -> int =
   let out = mem + 61440 in
   let z = gsd_put_u64(mem, 1872, 0) + gsd_put_u64(mem, 1880, 0) +
@@ -2791,11 +3012,13 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_wal_mode(mem:in
 
 
 // --- Native zero-libc systemd socket activation (LISTEN_FDS=1 -> FD 3) ---
+/// Writes the literal /proc/self/environ path into the destination buffer.
 effect(mmap) fn gsd_write_environ_path(dst:int) -> int =
   // "/proc/self/environ\0" (19 bytes)
   let p = gsd_emit_pack8(dst, 0, 7310238724270485551, 8) in let p = gsd_emit_pack8(dst, p, 8244250809394488940, 8) in let p = gsd_emit_pack8(dst, p, 28271, 2) in
   gsd_emit_b(dst, p, 0) & 0;
 
+/// Checks whether the LISTEN_FDS= token appears at offset i in the environment buffer.
 effect(mmap) fn gsd_is_listen_fds_at(buf:int, i:int) -> int =
   ((buf_byte(buf, i) & 255) == 76 &&
    (buf_byte(buf, i + 1) & 255) == 73 &&
@@ -2812,6 +3035,7 @@ effect(mmap) fn gsd_is_listen_fds_at(buf:int, i:int) -> int =
    (buf_byte(buf, i + 11) & 255) <= 57 &&
    (buf_byte(buf, i + 12) & 255) == 0) ? 1 : 0;
 
+/// Performs one fold/loop step for environment scan in the resident daemon.
 effect(mmap) fn gsd_env_scan_step(found:int, i:int, mem:int) -> int =
   found == 1 ? 1 : (
     let buf = mem + 4096 in let n = gsd_get_u64(mem, 1912) in
@@ -2820,6 +3044,7 @@ effect(mmap) fn gsd_env_scan_step(found:int, i:int, mem:int) -> int =
     )
   );
 
+/// Inspects /proc/self/environ for systemd socket activation LISTEN_FDS and returns the active fd.
 effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
   let pbuf = mem + 1408 in let u0 = gsd_write_environ_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -2831,6 +3056,7 @@ effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
   );
 
 // --- Offline zero-I/O --selftest CLI mode (GSATLS1, SHAKE256, CLOCK_MONOTONIC, 7 hists, dblbuf gen) ---
+/// Checks whether the --selftest flag appears at offset i in the command-line buffer.
 effect(mmap) fn gsd_is_selftest_at(buf:int, i:int) -> int =
   ((buf_byte(buf, i) & 255) == 45 &&
    (buf_byte(buf, i + 1) & 255) == 45 &&
@@ -2844,6 +3070,7 @@ effect(mmap) fn gsd_is_selftest_at(buf:int, i:int) -> int =
    (buf_byte(buf, i + 9) & 255) == 116 &&
    (buf_byte(buf, i + 10) & 255) == 0) ? 1 : 0;
 
+/// Performs one fold/loop step for self-test scan in the resident daemon.
 effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
   found == 1 ? 1 : (
     let buf = mem + 2048 in let n = gsd_get_u64(mem, 1912) in
@@ -2852,6 +3079,7 @@ effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
     )
   );
 
+/// Reads /proc/self/cmdline and checks whether --selftest mode was requested.
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
   let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? 0 : (
@@ -2862,8 +3090,10 @@ effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
     )
   );
 
+/// Performs one fold/loop step for self-test zero in the resident daemon.
 effect(mmap) fn gsd_st_zero_step(acc:int, i:int, base:int) -> int = acc + (gsd_put_u64(base, i * 8, 0) & 0);
 
+/// Self-test check verifying the GSATLS1 binary atlas header magic and layout.
 effect(mmap) fn gsd_st_gsatls1(mem:int) -> int =
   let hdr = mem + 61440 in let z = iterate(gsd_st_zero_step, 16, 0, hdr) in let u0 = gsd_put_u64(hdr + (z & 0), 0, 13883861155009351) in let u1 = gsd_put_u64(hdr, 8, 4) in
   let u2 = gsd_put_u64(hdr, 16, 636446989) in let u3 = gsd_put_u64(hdr, 88, 10403664) in
@@ -2874,6 +3104,7 @@ effect(mmap) fn gsd_st_gsatls1(mem:int) -> int =
   let u6 = gsd_put_u64(hdr, 104, 1111111) + gsd_put_u64(hdr, 112, 2222223) in let c4 = gsd_atlas_hdr_chk(hdr + (u6 & 0)) in
   (c0 != 0 && c0 == c1 && c2 != c0 && c3 != c0 && c4 != c0) ? 1 : 0;
 
+/// Self-test check verifying SHAKE256 digest computation against expected output.
 effect(mmap) fn gsd_st_shake256(mem:int) -> int =
   let key = mem + 61600 in let ckp = mem + 62000 in let z0 = iterate(gsd_st_zero_step, 4, 0, key) in let u0 = gsd_put_u64(key + (z0 & 0), 0, 11400714819323198485) in
   let u1 = gsd_put_u64(key, 8, 14029467366897019727) in let u2 = gsd_put_u64(key, 16, 1609587929392839161) in
@@ -2883,22 +3114,27 @@ effect(mmap) fn gsd_st_shake256(mem:int) -> int =
   let uk = gsd_put_u64(key, 0, gsd_get_u64(key, 0) ^ 1) in let m3 = gsd_wal_chk_k(mem + (uk & 0), key, 7, 42, 123456) in
   (m0 != 0 && m0 == m1 && m2 != m0 && m3 != m0 && k0 != 0 && k0 == k1 && k2 != k0) ? 1 : 0;
 
+/// Self-test check verifying monotonic clock_gettime reads succeed and advance.
 effect(mmap, clock_gettime) fn gsd_st_clock(mem:int) -> int =
   let t0 = gsd_now_ns(mem, 34603072) in let t1 = gsd_now_ns(mem, 34603088) in
   (t0 > 0 && t1 >= t0) ? 1 : 0;
 
+/// Performs one fold/loop step for self-test histogram sum in the resident daemon.
 effect(mmap) fn gsd_st_hist_sum_step(acc:int, i:int, base:int) -> int = acc + gsd_get_u64(base, i * 8);
 
+/// Performs one fold/loop step for self-test histogram fill in the resident daemon.
 effect(mmap, clock_gettime) fn gsd_st_hist_fill_step(acc:int, i:int, mem:int) -> int =
   let base = 34603104 + (i * 32) in let t_now = gsd_now_ns(mem, 34603072) in let r0 = gsd_hist_rec(mem, base, t_now) in let r1 = gsd_hist_rec(mem + (r0 & 0), base, t_now - 200000) in
   let r2 = gsd_hist_rec(mem + (r1 & 0), base, t_now - 800000) in let r3 = gsd_hist_rec(mem + (r2 & 0), base, t_now - 3000000) in
   acc + (r3 & 0);
 
+/// Self-test check verifying 7-bucket latency histogram updates and summation.
 effect(mmap, clock_gettime) fn gsd_st_hist7(mem:int) -> int =
   let zr0 = gsd_hist_reset_all(mem) in let fl = iterate(gsd_st_hist_fill_step, 7, 0 + (zr0 & 0), mem) in
   let s1 = iterate(gsd_st_hist_sum_step, 28, 0 + (fl & 0), mem + 34603104) in let zr1 = gsd_hist_reset_all(mem + (s1 & 0)) in let s2 = iterate(gsd_st_hist_sum_step, 28, 0 + (zr1 & 0), mem + 34603104) in
   (s1 == 28 && s2 == 0) ? 1 : 0;
 
+/// Self-test check verifying atomic double-buffer slot switching behavior.
 effect(mmap) fn gsd_st_dblbuf(mem:int) -> int =
   let u0 = gsd_put_u64(mem, 1984, 0) in let u1 = iterate(gsd_st_zero_step, 8, 0 + (u0 & 0), mem + 34603008) in let g1 = gsd_meta_publish(mem + (u1 & 0), 101, 202) in let b1 = gsd_meta_read_base(mem) in
   let ok1 = (g1 == 2 && gsd_get_u64(b1, 0) == 2 && gsd_get_u64(b1, 8) == gsd_ver31(101, 202)) ? 1 : 0 in let g2 = gsd_meta_publish(mem, 303, 404) in let b2 = gsd_meta_read_base(mem) in
@@ -2907,9 +3143,11 @@ effect(mmap) fn gsd_st_dblbuf(mem:int) -> int =
   let ok4 = (gsd_get_u64(b4, 0) == 6 && gsd_get_u64(b4, 8) == gsd_ver31(505, 606)) ? 1 : 0 in let ur = gsd_put_u64(mem, 1984, 0) in
   (ok1 + ok2 + ok3 + ok4 == 4 ? 1 : 0) + (ur & 0);
 
+/// Checks whether two byte ranges [s1, e1) and [s2, e2) are disjoint within limit.
 effect(mmap) fn gsd_st_disjoint(s1:int, e1:int, s2:int, e2:int, lim:int) -> int =
   (s1 >= 0 && s1 < e1 && e1 <= lim && s2 >= 0 && s2 < e2 && e2 <= lim && (e1 <= s2 || e2 <= s1)) ? 1 : 0;
 
+/// Self-test check verifying all daemon arena buffer regions remain strictly disjoint.
 effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
   let lim = 75497472 in
   let r0 = (gsd_st_disjoint(0, 512, 512, 2048, lim) &
@@ -2943,6 +3181,7 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
   let l4 = buf_set_byte(b, l1 + 1, 0) in let ok_lf0 = gsd_is_listen_fds_at(b + ((l3 + l4) & 0), 0) == 0 ? 1 : 0 in
   (r0 == 1 && r1 == 1 && ok_st1 == 1 && ok_st0 == 1 && ok_aw1 == 1 && ok_aw0 == 1 && ok_lf1 == 1 && ok_lf0 == 1) ? 1 : 0;
 
+/// Self-test check verifying stat fingerprint caching and invalidation logic.
 effect(mmap) fn gsd_st_stat_cache(mem:int) -> int =
   let ent = mem + 62800 in let st = mem + 62864 in
   let z = iterate(gsd_st_zero_step, 4, 0, ent) + iterate(gsd_st_zero_step, 18, 0, st) in
@@ -2956,6 +3195,7 @@ effect(mmap) fn gsd_st_stat_cache(mem:int) -> int =
   let ok_d = (gsd_save_needed(0) == 0 && gsd_save_needed(1) == 0 && gsd_save_needed(2) == 1 && gsd_save_needed(4) == 1 && gsd_save_needed(6) == 1) ? 1 : 0 in
   (m_empty == 0 && m_hit == 1 && m_sz == 0 && m_ms == 0 && m_mn == 0 && ok_d == 1) ? 1 : 0;
 
+/// Self-test check verifying symbol delta computation and lookup invariants.
 effect(mmap) fn gsd_st_sym_delta(mem:int) -> int =
   let ob = mem + 63104 in let nb = mem + 63232 in
   // old: "a\tb\n" (4 B)  new: "a\tb\nc\td\n" (8 B)
@@ -2968,11 +3208,13 @@ effect(mmap) fn gsd_st_sym_delta(mem:int) -> int =
   let ok_div = gsd_sym_is_append(mem + (ud & 0), ob, 4, nb, 8) in
   (ok_hit == 1 && ok_shrk == 0 && ok_nonl == 0 && ok_div == 0) ? 1 : 0;
 
+/// Self-test check verifying Unix/TCP socket protocol and buffer contract constants.
 effect(mmap) fn gsd_st_sock_contract(mem:int) -> int =
   let b = mem + 63360 in let u = gsd_write_sock_path(b) in let n = 21 + (u & 0) in
   let ok = (n == 21 && (buf_byte(b, 21) & 255) == 0 && (buf_byte(b, 0) & 255) == 47 && (buf_byte(b, 20) & 255) == 107) ? 1 : 0 in
   ok;
 
+/// Self-test check verifying trigram chunk indexing and search behavior.
 effect(mmap) fn gsd_st_tri_chunk(mem:int) -> int =
   let bm = mem + 16737280 in
   let ha = gsd_tri_hash(97, 98, 99) << 3 in let hb = gsd_tri_hash(120, 121, 122) << 3 in
@@ -2986,6 +3228,7 @@ effect(mmap) fn gsd_st_tri_chunk(mem:int) -> int =
   (ok_hit == 1 && ok_cross == 1 && ok_cbit == 1 ? 1 : 0) + (ur & 0);
 
 
+/// Performs one fold/loop step for self-test check substring in the resident daemon.
 effect(mmap) fn gsd_st_has_sub_step(found:int, i:int, mem:int) -> int =
   found != 0 ? found : (
     let tx = mem + 4096 in let b0 = gsd_get_u64(mem, 864) in let b1 = gsd_get_u64(mem, 872) in
@@ -2994,15 +3237,18 @@ effect(mmap) fn gsd_st_has_sub_step(found:int, i:int, mem:int) -> int =
      (buf_byte(tx, i + 2) & 255) == b2 && (buf_byte(tx, i + 3) & 255) == b3) ? 1 : 0
   );
 
+/// Checks whether the 4-byte sequence (b0, b1, b2, b3) occurs in the buffer slice.
 effect(mmap) fn gsd_st_has4(mem:int, len:int, b0:int, b1:int, b2:int, b3:int) -> int =
   len < 4 ? 0 : (
     let u = gsd_put_u64(mem, 864, b0) + gsd_put_u64(mem, 872, b1) + gsd_put_u64(mem, 880, b2) + gsd_put_u64(mem, 888, b3) in
     iterate(gsd_st_has_sub_step, len - 3, 0 + (u & 0), mem)
   );
 
+/// Performs one fold/loop step for self-test fill x in the resident daemon.
 effect(mmap) fn gsd_st_fill_x_step(acc:int, i:int, ptr:int) -> int =
   acc + (buf_set_byte(ptr, i, 120) & 0);
 
+/// Self-test check verifying atlas brief formatting and error path responses.
 effect(mmap) fn gsd_st_brief(mem:int) -> int =
   let rx = mem + 2048 in
   let sav_bl = gsd_get_u64(mem, 560) in let sav_cl = gsd_get_u64(mem, 600) in
@@ -3118,6 +3364,7 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
   let ur = gsd_put_u64(mem, 568, sav_rl) in
   (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_10col == 1 && ok_bad == 1 && ok_cr == 1 && ok_ci == 1 ? 1 : 0) + (ur & 0);
 
+/// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
   let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in
   let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1) ? 1 : 0 in let out = mem + 61440 in
@@ -3138,6 +3385,7 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
   let p = gsd_emit_b(out, p, 48 + c6) in let p = gsd_emit_b(out, p, 10) in let w = sys_write(1, out, p) in
   sys_exit((ok == 1 ? 0 : 1) + (w & 0));
 
+/// Entry point for gsd_resident daemon handling selftest, WAL audit, socket activation, and epoll event loop.
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(75497472) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
