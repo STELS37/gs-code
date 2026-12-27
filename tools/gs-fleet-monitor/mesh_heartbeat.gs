@@ -5012,7 +5012,9 @@ effect(mmap) fn ugp_init_cli(ub:int) -> int =
   let w28 = mh_wr64(ub, 384, 3271134372601081133) in
   let w29 = mh_wr64(ub, 392, 8246140844300661351) in
   let w30 = mh_wr64(ub, 400, 32765890658068069) in
-  (c0s + c1s + c2s + c3s + c4s + c5s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + s8 + w9 + s10 + s11 + w12 + s13 + s14 + s15 + s16 + s17 + w18 + w19 + w20 + w21 + w22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + w28 + w29 + w30) & 0 in
+  (g1 + g2) & 0;
 
 effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let w1 = mh_wr64(ud, 0, 8243121340625743663) in
@@ -5077,7 +5079,10 @@ effect(mmap) fn ugp_init_data_a(ud:int) -> int =
   let s60 = mh_sb(ud, 744, 101) in
   let s61 = mh_sb(ud, 745, 115) in
   let s62 = mh_sb(ud, 746, 0) in
-  (p0s + p1s + p2s + p3s + p4s + k0s + k1s + k2s + k3s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + s6 + s7 + w8 + w9 + w10 + w11 + w12 + s13 + s14 + s15 + s16 + w17 + w18 + w19 + w20 + w21 + s22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + s36 + s37 + w38 + w39 + w40 + w41 + w42 + w43 + w44 + s45 + s46 + s47 + s48) & 0 in
+  let g3 = (s49 + s50 + s51 + w52 + s53 + s54 + s55 + w56 + s57 + s58 + w59 + s60 + s61 + s62) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   let w1 = mh_wr64(ud, 768, 5928812185609392981) in
@@ -5147,7 +5152,10 @@ effect(mmap) fn ugp_init_data_b(ud:int) -> int =
   let s65 = mh_sb(ud, 1186, 76) in
   let s66 = mh_sb(ud, 1187, 10) in
   let s67 = mh_sb(ud, 1188, 0) in
-  (o0s + o1s + o2s + o3s + o4s + o5s + o6s + o7s + o8s + o9s + s0s + s1s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + w6 + s7 + s8 + s9 + w10 + s11 + s12 + s13 + w14 + s15 + s16 + s17 + s18 + s19 + w20 + s21 + s22 + s23 + s24) & 0 in
+  let g2 = (w25 + s26 + s27 + s28 + s29 + s30 + w31 + s32 + s33 + s34 + s35 + s36 + s37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + s45 + s46 + s47 + s48) & 0 in
+  let g3 = (s49 + w50 + w51 + w52 + w53 + w54 + s55 + s56 + s57 + s58 + w59 + w60 + w61 + w62 + s63 + s64 + s65 + s66 + s67) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let w1 = mh_wr64(ud, 1280, 2482439301651899003) in
@@ -5198,7 +5206,9 @@ effect(mmap) fn ugp_init_data_c(ud:int) -> int =
   let s46 = mh_sb(ud, 1705, 101) in
   let s47 = mh_sb(ud, 1706, 121) in
   let s48 = mh_sb(ud, 1707, 0) in
-  (j0s + t0s + t1s + t2s + t3s + t4s + t5s + t6s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + w21 + s22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + w31 + w32 + w33 + w34 + s35 + s36 + s37 + s38 + w39 + w40 + w41 + s42 + s43 + w44 + s45 + s46 + s47 + s48) & 0 in
+  (g1 + g2) & 0;
 
 effect(mmap) fn ugp_init_data(ud:int) -> int =
   let a = ugp_init_data_a(ud) in
@@ -5681,7 +5691,9 @@ effect(mmap) fn gap_init_cli(gb:int) -> int =
   let s33 = mh_sb(gb, 408, 104) in
   let s34 = mh_sb(gb, 409, 116) in
   let s35 = mh_sb(gb, 410, 0) in
-  (gc0s + gc1s + gc2s + gc3s + gc4s + gc5s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + w7 + w8 + w9 + w10 + s11 + s12 + s13 + s14 + w15 + s16 + s17 + w18 + s19 + s20 + s21 + s22 + s23 + w24) & 0 in
+  let g2 = (w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + s33 + s34 + s35) & 0 in
+  (g1 + g2) & 0;
 
 effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let w1 = mh_wr64(gd, 0, 8243121340625743663) in
@@ -5772,7 +5784,11 @@ effect(mmap) fn gap_init_data_a(gd:int) -> int =
   let s86 = mh_sb(gd, 811, 101) in
   let s87 = mh_sb(gd, 812, 115) in
   let s88 = mh_sb(gd, 813, 0) in
-  (gp0s + gp1s + gp2s + gp3s + gp4s + gk0s + gk1s + gk2s + gk3s + gk4s + gk5s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + s8 + s9 + s10 + s11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + s19 + s20 + s21 + s22 + s23 + s24) & 0 in
+  let g2 = (w25 + w26 + w27 + w28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + w38 + w39 + w40 + w41 + s42 + s43 + s44 + w45 + w46 + w47 + w48) & 0 in
+  let g3 = (w49 + w50 + w51 + w52 + w53 + s54 + s55 + s56 + s57 + s58 + s59 + s60 + s61 + w62 + s63 + s64 + w65 + w66 + s67 + s68 + w69 + s70 + s71 + s72) & 0 in
+  let g4 = (s73 + s74 + s75 + s76 + w77 + w78 + s79 + s80 + s81 + w82 + s83 + s84 + s85 + s86 + s87 + s88) & 0 in
+  (g1 + g2 + g3 + g4) & 0;
 
 effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let w1 = mh_wr64(gd, 864, 5280544583655049287) in
@@ -5852,7 +5868,11 @@ effect(mmap) fn gap_init_data_b(gd:int) -> int =
   let w75 = mh_wr64(gd, 1360, 6073182477646972242) in
   let w76 = mh_wr64(gd, 1368, 6000294739445109599) in
   let w77 = mh_wr64(gd, 1376, 2898627278552404) in
-  (go0s + go1s + go2s + go3s + go4s + go5s + go6s + go7s + go8s + go9s + goas + gobs + gocs + gs0s + gs1s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + s7 + s8 + w9 + s10 + s11 + s12 + w13 + s14 + s15 + s16 + w17 + w18 + w19 + s20 + s21 + s22 + s23 + w24) & 0 in
+  let g2 = (w25 + s26 + s27 + s28 + s29 + w30 + w31 + s32 + w33 + w34 + s35 + s36 + s37 + s38 + s39 + w40 + w41 + w42 + s43 + s44 + s45 + s46 + s47 + s48) & 0 in
+  let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + s55 + s56 + s57 + s58 + s59 + s60 + w61 + w62 + w63 + w64 + w65 + s66 + s67 + s68 + s69 + s70 + s71 + s72) & 0 in
+  let g4 = (w73 + w74 + w75 + w76 + w77) & 0 in
+  (g1 + g2 + g3 + g4) & 0;
 
 effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let w1 = mh_wr64(gd, 1408, 7020378893159965307) in
@@ -5917,7 +5937,10 @@ effect(mmap) fn gap_init_data_c(gd:int) -> int =
   let s60 = mh_sb(gd, 1833, 101) in
   let s61 = mh_sb(gd, 1834, 121) in
   let s62 = mh_sb(gd, 1835, 0) in
-  (gj0s + gj1s + gt0s + gt1s + gt2s + gt3s + gt4s + gt5s + gt6s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + s15 + s16 + s17 + s18 + w19 + w20 + w21 + w22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33 + w34 + s35 + s36 + s37 + s38 + s39 + s40 + s41 + s42 + s43 + w44 + w45 + w46 + w47 + s48) & 0 in
+  let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + w55 + w56 + w57 + w58 + s59 + s60 + s61 + s62) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn gap_init_data(gd:int) -> int =
   let a = gap_init_data_a(gd) in
@@ -6151,7 +6174,9 @@ effect(mmap) fn dep_init_cli(eb:int) -> int =
   let s41 = mh_sb(eb, 410, 104) in
   let s42 = mh_sb(eb, 411, 116) in
   let s43 = mh_sb(eb, 412, 0) in
-  (dc0s + dc1s + dc2s + dc3s + dc4s + dc5s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + s7 + s8 + w9 + w10 + w11 + w12 + s13 + s14 + s15 + s16 + s17 + s18 + w19 + s20 + s21 + w22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + w28 + w29 + w30 + w31 + w32 + w33 + s34 + s35 + w36 + w37 + w38 + s39 + s40 + s41 + s42 + s43) & 0 in
+  (g1 + g2) & 0;
 
 effect(mmap) fn dep_init_data_a(ed:int) -> int =
   let w1 = mh_wr64(ed, 0, 8243121340625743663) in
@@ -6216,7 +6241,10 @@ effect(mmap) fn dep_init_data_a(ed:int) -> int =
   let w60 = mh_wr64(ed, 792, 7310021093814840695) in
   let w61 = mh_wr64(ed, 800, 3564088328031462765) in
   let s62 = mh_sb(ed, 808, 0) in
-  (dp0s + dp1s + dp2s + dp3s + dp4s + dp5s + dk0s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + s10 + s11 + s12 + w13 + w14 + w15 + w16 + w17 + w18 + s19 + s20 + w21 + w22 + w23 + w24) & 0 in
+  let g2 = (w25 + w26 + w27 + s28 + s29 + s30 + w31 + w32 + w33 + w34 + w35 + w36 + w37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + w45 + w46 + w47 + w48) & 0 in
+  let g3 = (w49 + w50 + w51 + s52 + s53 + s54 + s55 + s56 + w57 + w58 + w59 + w60 + w61 + s62) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let w1 = mh_wr64(ed, 832, 4998804568973463364) in
@@ -6277,7 +6305,10 @@ effect(mmap) fn dep_init_data_b(ed:int) -> int =
   let w56 = mh_wr64(ed, 1216, 5496996590114853701) in
   let s57 = mh_sb(ed, 1224, 10) in
   let s58 = mh_sb(ed, 1225, 0) in
-  (do0s + do1s + do2s + do3s + do4s + do5s + do6s + do7s + do8s + ds0s + ds1s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + w11 + s12 + s13 + s14 + w15 + w16 + s17 + s18 + w19 + w20 + w21 + w22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + w27 + s28 + s29 + s30 + s31 + s32 + s33 + s34 + s35 + s36 + s37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + w45 + w46 + w47 + w48) & 0 in
+  let g3 = (w49 + w50 + s51 + w52 + w53 + w54 + w55 + w56 + s57 + s58) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s1 = mh_sb(ed, 1280, 91) in
@@ -6337,7 +6368,10 @@ effect(mmap) fn dep_init_data_c(ed:int) -> int =
   let s55 = mh_sb(ed, 1608, 104) in
   let s56 = mh_sb(ed, 1609, 116) in
   let s57 = mh_sb(ed, 1610, 0) in
-  (dj0s + dj1s + dj2s + dj3s + dt0s + dt1s + dt2s + dt3s + dt4s + dt5s) & 0;
+  let g1 = (s1 + s2 + s3 + w4 + s5 + s6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + s15 + s16 + s17 + s18 + s19 + s20 + w21 + w22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33 + s34 + s35 + w36 + s37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + s45 + w46 + w47 + w48) & 0 in
+  let g3 = (w49 + w50 + s51 + w52 + w53 + w54 + s55 + s56 + s57) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn dep_init_data(ed:int) -> int =
   let a = dep_init_data_a(ed) in
@@ -6652,7 +6686,9 @@ effect(mmap) fn tap_init_cli(tb:int) -> int =
   let w32 = mh_wr64(tb, 392, 8083244876384594292) in
   let w33 = mh_wr64(tb, 400, 8388068008465425778) in
   let s34 = mh_sb(tb, 408, 0) in
-  (tc0s + tc1s + tc2s + tc3s + tc4s + tc5s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + w5 + w6 + w7 + w8 + s9 + s10 + w11 + s12 + s13 + w14 + s15 + s16 + s17 + s18 + s19 + w20 + w21 + w22 + w23 + w24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + s29 + s30 + w31 + w32 + w33 + s34) & 0 in
+  (g1 + g2) & 0;
 
 effect(mmap) fn tap_init_data_a(td:int) -> int =
   let w1 = mh_wr64(td, 0, 8243121340625743663) in
@@ -6718,7 +6754,10 @@ effect(mmap) fn tap_init_data_a(td:int) -> int =
   let w61 = mh_wr64(td, 704, 8751164148550038306) in
   let s62 = mh_sb(td, 712, 34) in
   let s63 = mh_sb(td, 713, 0) in
-  (tp0s + tp1s + tp2s + tp3s + tp4s + tk0s + tk1s + tk2s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + s6 + s7 + s8 + s9 + s10 + s11 + w12 + w13 + w14 + w15 + s16 + s17 + s18 + w19 + w20 + w21 + w22 + w23 + w24) & 0 in
+  let g2 = (s25 + s26 + s27 + s28 + w29 + w30 + w31 + w32 + w33 + w34 + w35 + s36 + s37 + s38 + w39 + w40 + w41 + w42 + w43 + w44 + w45 + s46 + s47 + s48) & 0 in
+  let g3 = (s49 + s50 + s51 + s52 + s53 + s54 + s55 + s56 + s57 + s58 + s59 + s60 + w61 + s62 + s63) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn tap_init_data_b(td:int) -> int =
   let w1 = mh_wr64(td, 768, 5283938703537884500) in
@@ -6787,7 +6826,10 @@ effect(mmap) fn tap_init_data_b(td:int) -> int =
   let s64 = mh_sb(td, 1155, 76) in
   let s65 = mh_sb(td, 1156, 10) in
   let s66 = mh_sb(td, 1157, 0) in
-  (to0s + to1s + to2s + to3s + to4s + to5s + to6s + to7s + to8s + ts0s + ts1s) & 0;
+  let g1 = (w1 + w2 + w3 + s4 + s5 + s6 + w7 + s8 + s9 + s10 + w11 + s12 + s13 + s14 + w15 + s16 + s17 + s18 + w19 + s20 + s21 + s22 + s23 + s24) & 0 in
+  let g2 = (s25 + w26 + s27 + s28 + s29 + s30 + s31 + s32 + s33 + s34 + s35 + s36 + s37 + s38 + s39 + s40 + s41 + s42 + s43 + s44 + s45 + s46 + w47 + w48) & 0 in
+  let g3 = (w49 + w50 + w51 + s52 + s53 + s54 + s55 + s56 + w57 + w58 + w59 + w60 + s61 + s62 + s63 + s64 + s65 + s66) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn tap_init_data_c(td:int) -> int =
   let w1 = mh_wr64(td, 1216, 7020378893159965307) in
@@ -6844,7 +6886,10 @@ effect(mmap) fn tap_init_data_c(td:int) -> int =
   let s52 = mh_sb(td, 1514, 104) in
   let s53 = mh_sb(td, 1515, 116) in
   let s54 = mh_sb(td, 1516, 0) in
-  (tj0s + tj1s + tt0s + tt1s + tt2s + tt3s + tt4s + tt5s) & 0;
+  let g1 = (w1 + w2 + w3 + w4 + w5 + w6 + s7 + s8 + s9 + s10 + s11 + w12 + w13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24) & 0 in
+  let g2 = (s25 + s26 + s27 + w28 + s29 + s30 + s31 + s32 + s33 + s34 + s35 + s36 + s37 + w38 + w39 + w40 + w41 + s42 + s43 + s44 + s45 + s46 + w47 + w48) & 0 in
+  let g3 = (w49 + s50 + s51 + s52 + s53 + s54) & 0 in
+  (g1 + g2 + g3) & 0;
 
 effect(mmap) fn tap_init_data(td:int) -> int =
   let a = tap_init_data_a(td) in
