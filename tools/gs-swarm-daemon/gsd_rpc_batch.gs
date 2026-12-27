@@ -15,18 +15,21 @@ import "gsd_cli_common.gs"
 
 
 
+/// Stores a 64-bit integer into memory in little-endian order.
 effect(mmap) fn gr_put_u64_le(base:int, off:int, v:int) -> int =
   let l0 = gsd_c_put_u32_le(base, off, v) in
   let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
 
+/// Copies one byte between source and destination buffers.
 effect(mmap) fn gr_copy_step(dst:int, i:int, src:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   dst + (w & 0);
 
 
 // Fibonacci 64-shard routing matching tools/gs-symbol-store/gs_swarm_occ_lease.gs
+/// Computes the shard index for a given key.
 fn gr_shard_id(key:int) -> int =
   ((key * 11400714819323198485) >> 56) & 63;
 
@@ -56,6 +59,7 @@ fn gr_shard_id(key:int) -> int =
 //   86016..90111    : RPC response frame buffer (max 4096 B)
 //   90112..94207    : RPC payload scratch (4096 B)
 
+/// Encodes an RPC batch request into wire frame format.
 effect(mmap) fn gr_frame_encode(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 7) ? (0 - 1) :
   (payload_len < 0 || payload_len > 4088) ? (0 - 2) :
@@ -68,6 +72,7 @@ effect(mmap) fn gr_frame_encode(out:int, op_id:int, payload_ptr:int, payload_len
   (8 + payload_len) + ((f3 + f4 + f5 + f6 + f7 + cp) & 0);
 
 // Fail-closed GSD1 validator: returns op_id (1..7) on valid frame, negative error otherwise
+/// Validates framing headers and length of an RPC wire frame.
 effect(mmap) fn gr_frame_validate(buf:int, total_len:int) -> int =
   total_len < 8 ? (0 - 10) :
   let m0 = buf_byte(buf, 0) & 255 in
@@ -81,6 +86,7 @@ effect(mmap) fn gr_frame_validate(buf:int, total_len:int) -> int =
   let plen = ((buf_byte(buf, 6) & 255) << 8) | (buf_byte(buf, 7) & 255) in
   (plen > 4088 || (8 + plen) != total_len) ? (0 - 13) : op;
 
+/// Checks one OCC table slot during key lookup.
 effect(mmap) fn gr_occ_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
@@ -92,6 +98,7 @@ effect(mmap) fn gr_occ_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gr_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
+/// Searches the OCC table for an existing entry by key.
 effect(mmap) fn gr_occ_find(mem:int, key:int) -> int =
   let st = mem + 49600 in
   let start = (key * 2654435761) & 1023 in
@@ -103,6 +110,7 @@ effect(mmap) fn gr_occ_find(mem:int, key:int) -> int =
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
 // Packed OCC commit at req: +0 key, +8 expect_ver, +16 lane, +24 payload
+/// Applies an optimistic concurrency control commit if version matches.
 effect(mmap) fn gr_occ_commit(mem:int, req:int) -> int =
   let key = gsd_c_get_u64_le(req, 0) in
   let expect_ver = gsd_c_get_u64_le(req, 8) in
@@ -135,6 +143,7 @@ effect(mmap) fn gr_occ_commit(mem:int, req:int) -> int =
   let rwc = rc < 200 ? gr_put_u64_le(mem, 49408, rc + 1) : 0 in
   (w0 + w1 + w2 + wq + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
+/// Inspects one tree entry while locating the current head.
 effect(mmap) fn gr_tree_head_step(st:int, idx:int, extra:int) -> int =
   let heads = gsd_c_get_u64_le(st, 0) in
   let acc = gsd_c_get_u64_le(st, 8) in
@@ -143,6 +152,7 @@ effect(mmap) fn gr_tree_head_step(st:int, idx:int, extra:int) -> int =
   let w = gr_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
 
+/// Returns the current head version/digest for a shard tree.
 effect(mmap) fn gr_tree_head(mem:int) -> int =
   let st = mem + 49664 in
   let s0 = gr_put_u64_le(st, 0, mem) in
@@ -151,6 +161,7 @@ effect(mmap) fn gr_tree_head(mem:int) -> int =
   gsd_c_get_u64_le(st, 8) + (run & 0);
 
 // Advisory TTL-lease table (256 slots at mem + 32768)
+/// Checks one lease table slot during lookup.
 effect(mmap) fn gr_lease_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
@@ -162,6 +173,7 @@ effect(mmap) fn gr_lease_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gr_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
+/// Searches the lease table for an active entry by key.
 effect(mmap) fn gr_lease_find(mem:int, key:int) -> int =
   let st = mem + 49728 in
   let start = (key * 40503) & 255 in
@@ -172,12 +184,14 @@ effect(mmap) fn gr_lease_find(mem:int, key:int) -> int =
   let run = iterate(gr_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
+/// Returns the current monotonic or wall-clock time in seconds.
 effect(mmap, clock_gettime) fn gr_now_sec(mem:int) -> int =
   let ts = mem + 49216 in
   let r = sys_clock_gettime(1, ts) in
   r == 0 ? gsd_c_get_u64_le(ts, 0) : 0;
 
 // subop: 1=acquire, 2=renew (2=WRONG_OWNER_REJECT on owner mismatch), 3=check (lazy expiry)
+/// Acquires, renews, or validates a lease execution request.
 effect(mmap, clock_gettime) fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
   let now = gr_now_sec(mem) in
   let slot = gr_lease_find(mem, key) in
@@ -205,6 +219,7 @@ effect(mmap, clock_gettime) fn gr_lease_exec(mem:int, subop:int, key:int, owner:
   ) : 0;
 
 // batch_impact aggregator matching std/gsd_sock.gs
+/// Accumulates one batch response item into the aggregate result.
 effect(mmap) fn gr_agg_step(acc:int, i:int, codes_buf:int) -> int =
   let c = buf_byte(codes_buf, i) & 255 in
   let passed = (acc >> 16) & 65535 in
@@ -214,6 +229,7 @@ effect(mmap) fn gr_agg_step(acc:int, i:int, codes_buf:int) -> int =
            (((failed + 1) << 32) | (passed << 16) | (total + 1));
 
 // Pure-GS GSD1 RPC dispatcher: returns encoded response frame length, or negative on fail-closed reject
+/// Dispatches a validated RPC batch command and writes response.
 effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:int, resp_buf:int) -> int =
   let op = gr_frame_validate(in_buf, total_len) in
   op < 0 ? op :
@@ -276,6 +292,7 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
   ) : (0 - 12);
 
 // Micro-batch snapshot & rollback (includes per-shard monotonic queue_seq[0..63])
+/// Initializes a new transactional RPC batch state.
 effect(mmap) fn gr_batch_begin(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem + 53248, mem) in
   let c1 = iterate(gr_copy_step, 512, mem + 51712, mem + 51200) in
@@ -284,6 +301,7 @@ effect(mmap) fn gr_batch_begin(mem:int) -> int =
   let s1 = gr_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
 
+/// Reverts staged mutations from an aborted RPC batch.
 effect(mmap) fn gr_batch_rollback(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem, mem + 53248) in
   let c1 = iterate(gr_copy_step, 512, mem + 51200, mem + 51712) in
@@ -292,6 +310,7 @@ effect(mmap) fn gr_batch_rollback(mem:int) -> int =
   let s1 = gr_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
 
+/// Persists a committed batch state to the target path.
 effect(mmap) fn gr_write_path(p:int) -> int =
   // "/tmp/gsd_rpc_batch_txlog.bin\0"
   let b28_u0 = gsd_c_pack8(p, 0, 7238242479561864239, 8) in
@@ -301,6 +320,7 @@ effect(mmap) fn gr_write_path(p:int) -> int =
   (b28_u0 + b28_u1 + b28_u2 + b28) & 0;
 
 // Flush micro-batch: 24B chained epoch receipt header (epoch, prev_head, tree_head) + 24B * rec_count txlog, fsync'd
+/// Flushes queued batch mutations to storage.
 effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
   let ep = gsd_c_get_u64_le(mem, 49416) + 1 in
   let prev_h = gsd_c_get_u64_le(mem, 49448) in
@@ -327,6 +347,7 @@ effect(mmap, openat, write, fsync, close) fn gr_batch_flush(mem:int) -> int =
   (w0 == 24 && w1 == nbytes ? 1 : 0) + ((wp + h0 + h1 + h2 + cl + sp0 + se + sh + sp) & 0);
 
 // 64 disjoint-shard commits via GSD1 op=5
+/// Executes one item inside a 64-entry RPC batch test.
 effect(mmap, clock_gettime) fn gr_batch64_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_c_get_u64_le(st, 0) in
   let pay = mem + 50256 in
@@ -342,6 +363,7 @@ effect(mmap, clock_gettime) fn gr_batch64_step(st:int, idx:int, extra:int) -> in
   st + ((ur + extra) & 0);
 
 // Real TCP loopback handshake on 127.0.0.1:19474 (port bytes: 76, 18)
+/// Performs the loopback TCP handshake for RPC batch verification.
 effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
   let sa = mem + 49248 in
   let z0 = gr_put_u64_le(sa, 0, 0) in
@@ -359,6 +381,7 @@ effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
   let cl2 = sys_close(srv) in
   (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
+/// Extracts one reversed decimal digit during u64 formatting.
 effect(mmap) fn gr_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let v = gsd_c_get_u64_le(st, 0) in
   let pos = gsd_c_get_u64_le(st, 8) in
@@ -370,6 +393,7 @@ effect(mmap) fn gr_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let wp = gr_put_u64_le(st, 8, pos + 1) in
   st + ((wb + wv + wp + extra) & 0);
 
+/// Formats and writes a 64-bit unsigned integer followed by newline.
 effect(mmap, write) fn gr_emit_u64_nl(mem:int, val:int) -> int =
   let st = mem + 50048 in
   let buf = mem + 50112 in
@@ -383,6 +407,7 @@ effect(mmap, write) fn gr_emit_u64_nl(mem:int, val:int) -> int =
   let w2 = sys_write(1, buf + 32, 1) in
   (run + nl + w1 + w2) & 0;
 
+/// Emits three key-value diagnostic fields to stdout.
 effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let buf = mem + 50000 in
   let b0 = buf_set_byte(buf, 0, c0) in
@@ -393,6 +418,7 @@ effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> 
   let wn = gr_emit_u64_nl(mem, val) in
   (b0 + b1 + b2 + b3 + w + wn) & 0;
 
+/// Emits the RPC batch OK summary line to stdout.
 effect(mmap, write) fn gr_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
   let b6 = gsd_c_pack8(buf, 0, 2897554039788103, 7) in
@@ -406,8 +432,10 @@ effect(mmap, write) fn gr_emit_ok(mem:int) -> int =
 //   100352 .. 100479 : bisect state/counters (probes, isolated, lo, hi, done)
 //   106496 .. 110591 : 64-slot proof-carry cache (64 * 64 B)
 
+/// Computes the synthetic transaction value for sandbox self-test.
 effect(mmap) fn gr_sb_tx(mem:int, idx:int) -> int = mem + 98304 + (idx << 5);
 
+/// Initializes one slot in the sandbox bisection table.
 effect(mmap) fn gr_sb_init_step(acc:int, i:int, mem:int) -> int =
   let tp = gr_sb_tx(mem, i) in
   let w0 = gr_put_u64_le(tp, 0, 100 + i) in
@@ -416,6 +444,7 @@ effect(mmap) fn gr_sb_init_step(acc:int, i:int, mem:int) -> int =
   let w3 = gr_put_u64_le(tp, 24, 0) in
   acc + ((w0 + w1 + w2 + w3) & 0) + 1;
 
+/// Probes one transaction step during sandbox verification.
 effect(mmap) fn gr_sb_probe_step(acc:int, off:int, ctx:int) -> int =
   acc == 1 ? 1 :
   (let mem = gsd_c_get_u64_le(ctx, 0) in
@@ -423,6 +452,7 @@ effect(mmap) fn gr_sb_probe_step(acc:int, off:int, ctx:int) -> int =
    let tp = gr_sb_tx(mem, lo + off) in
    (gsd_c_get_u64_le(tp, 16) != 2 && gsd_c_get_u64_le(tp, 24) == 1) ? 1 : 0);
 
+/// Runs the sandbox probe across a transaction range.
 effect(mmap) fn gr_sb_probe(mem:int, lo:int, len:int) -> int =
   let pr = gsd_c_get_u64_le(mem, 100352) in
   let wp = gr_put_u64_le(mem, 100352, pr + 1) in
@@ -431,6 +461,7 @@ effect(mmap) fn gr_sb_probe(mem:int, lo:int, len:int) -> int =
   let w1 = gr_put_u64_le(ctx, 8, lo) in
   iterate(gr_sb_probe_step, len, 0, ctx + ((wp + w0 + w1) & 0));
 
+/// Executes one bisection step isolating a failing transaction.
 effect(mmap) fn gr_sb_bisect_step(acc:int, step:int, mem:int) -> int =
   gsd_c_get_u64_le(mem, 100384) == 1 ? acc :
   (let lo = gsd_c_get_u64_le(mem, 100368) in
@@ -444,11 +475,13 @@ effect(mmap) fn gr_sb_bisect_step(acc:int, step:int, mem:int) -> int =
         (let wh = gr_put_u64_le(mem, 100376, mid) in acc + (wh & 0)) :
         (let wl = gr_put_u64_le(mem, 100368, mid) in acc + (wl & 0))));
 
+/// Applies one commit step during sandbox self-test.
 effect(mmap) fn gr_sb_commit_step(acc:int, i:int, mem:int) -> int =
   let tp = gr_sb_tx(mem, i) in
   gsd_c_get_u64_le(tp, 16) == 0 ?
     (let w = gr_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
 
+/// Runs the built-in sandbox bisection self-tests.
 effect(mmap) fn gr_sb_selftest(mem:int) -> int =
   let wp = gr_put_u64_le(mem, 100352, 0) in
   let wl = gr_put_u64_le(mem, 100368, 0) in
@@ -461,15 +494,19 @@ effect(mmap) fn gr_sb_selftest(mem:int) -> int =
   let com = iterate(gr_sb_commit_step, 64, 0, mem) in
   (iso == 41 && probes <= 6 && com == 63 && gsd_c_get_u64_le(gr_sb_tx(mem, 41), 16) == 2) ? 1 : 0;
 
+/// Derives the proof-cache lookup key for a transaction.
 effect(mmap) fn gr_pc_key(sym:int, ep:int, deps:int) -> int =
   gsd_c_mix64(gsd_c_mix64(sym, ep), deps);
 
+/// Computes the proof digest stored in the proof cache.
 effect(mmap) fn gr_pc_proof(key:int, verdict:int) -> int =
   gsd_c_mix64(key ^ 306340664881, verdict);
 
+/// Maps a proof-cache key to its slot index.
 effect(mmap) fn gr_pc_slot(mem:int, key:int) -> int =
   mem + 106496 + ((key & 63) << 6);
 
+/// Stores a key/proof entry into the proof cache.
 effect(mmap) fn gr_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> int =
   let k = gr_pc_key(sym, ep, deps) in
   let sp = gr_pc_slot(mem, k) in
@@ -481,6 +518,7 @@ effect(mmap) fn gr_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> 
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 // 0=HIT_PASS, 1=MISS, 2=TAMPER_REJECT
+/// Looks up a cached proof entry by key.
 effect(mmap) fn gr_pc_lookup(mem:int, sym:int, ep:int, deps:int) -> int =
   let k = gr_pc_key(sym, ep, deps) in
   let sp = gr_pc_slot(mem, k) in
@@ -490,6 +528,7 @@ effect(mmap) fn gr_pc_lookup(mem:int, sym:int, ep:int, deps:int) -> int =
    gsd_c_get_u64_le(sp, 32) != gr_pc_proof(k, v) ? 2 :
    (v == 1 ? 0 : 1)));
 
+/// Runs the built-in proof-cache self-tests.
 effect(mmap) fn gr_pc_selftest(mem:int) -> int =
   let s0 = gr_pc_store(mem, 77, 3, 555, 1) in
   let hit = gr_pc_lookup(mem + (s0 & 0), 77, 3, 555) in
@@ -499,6 +538,7 @@ effect(mmap) fn gr_pc_selftest(mem:int) -> int =
   let bad = gr_pc_lookup(mem + (tf & 0), 77, 3, 555) in
   (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
 
+/// Entry point for gsd_rpc_batch CLI.
 effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let req = mem + 81920 in

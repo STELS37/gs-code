@@ -4,12 +4,14 @@ import "fleet_watchdog_helpers.gs"
 // preserves caller environment from /proc/self/environ, and execve()s Chromium directly.
 import "std/slice.gs"
 
+/// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn mb_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
 
 // Match ":4B18 " (port 19224 in uppercase hex) followed on the same line by state " 0A " (TCP_LISTEN).
+/// Checks whether a 4-hex-digit port string equals 0x4B18 (19224).
 effect(mmap) fn mb_hex4_is_19224(p:int, off:int) -> int =
   (buf_byte(p, off) & 255) == 52 &&
   (buf_byte(p, off + 1) & 255) == 66 &&
@@ -17,6 +19,7 @@ effect(mmap) fn mb_hex4_is_19224(p:int, off:int) -> int =
   (buf_byte(p, off + 3) & 255) == 56 &&
   (buf_byte(p, off + 4) & 255) == 32 ? 1 : 0;
 
+/// Scans one byte while locating a LISTEN socket entry.
 effect(mmap) fn mb_find_listen_step(acc:int, i:int, cfg:int) -> int =
   let found = acc >> 32 in
   found != 0 ? acc : (
@@ -34,6 +37,7 @@ effect(mmap) fn mb_find_listen_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Parses one line from /proc/net/tcp for port 19224.
 effect(mmap) fn mb_scan_tcp_step(acc:int, i:int, cfg:int) -> int =
   let found = acc >> 32 in
   found != 0 ? acc : (
@@ -49,6 +53,7 @@ effect(mmap) fn mb_scan_tcp_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Returns 1 if port 19224 is present in /proc/net/tcp data.
 effect(mmap) fn mb_has_port_19224(buf:int, n:int, cfg:int) -> int =
   let c0 = fw_put64(cfg, 0, buf) in
   let c1 = fw_put64(cfg, 8, n) in
@@ -56,6 +61,7 @@ effect(mmap) fn mb_has_port_19224(buf:int, n:int, cfg:int) -> int =
   (r >> 32) == 1 ? 1 : 0;
 
 
+/// Scans one environment variable entry for browser settings.
 effect(mmap) fn mb_env_scan_step(acc:int, i:int, cfg:int) -> int =
   let raw = fw_get64(cfg, 0) in
   let elen = fw_get64(cfg, 8) in
@@ -68,6 +74,7 @@ effect(mmap) fn mb_env_scan_step(acc:int, i:int, cfg:int) -> int =
     ((cnt + 1) << 32) | (nul + 1)
   );
 
+/// Writes the browser profile directory argument literal.
 effect(mmap) fn mb_w_prof(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,115) + mb_sb(d,2,114) + mb_sb(d,3,118) + mb_sb(d,4,47) + mb_sb(d,5,100) + mb_sb(d,6,97) + mb_sb(d,7,116) in
   let c1=mb_sb(d,8,97) + mb_sb(d,9,47) + mb_sb(d,10,109) + mb_sb(d,11,101) + mb_sb(d,12,120) + mb_sb(d,13,99) + mb_sb(d,14,47) + mb_sb(d,15,99) in
@@ -75,22 +82,26 @@ effect(mmap) fn mb_w_prof(d:int)->int =
   let c3=mb_sb(d,24,111) + mb_sb(d,25,102) + mb_sb(d,26,105) + mb_sb(d,27,108) + mb_sb(d,28,101) + mb_sb(d,29,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes the /proc/net/tcp path literal into the buffer.
 effect(mmap) fn mb_w_tcp4(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,110) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,0) in
   (c0 + c1) & 0;
 
+/// Writes the /proc/net/tcp6 path literal into the buffer.
 effect(mmap) fn mb_w_tcp6(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,110) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,54) + mb_sb(d,14,0) in
   (c0 + c1) & 0;
 
+/// Writes the executable entrypoint path literal into the buffer.
 effect(mmap) fn mb_w_ep(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,112) + mb_sb(d,2,114) + mb_sb(d,3,111) + mb_sb(d,4,99) + mb_sb(d,5,47) + mb_sb(d,6,115) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,108) + mb_sb(d,9,102) + mb_sb(d,10,47) + mb_sb(d,11,101) + mb_sb(d,12,110) + mb_sb(d,13,118) + mb_sb(d,14,105) + mb_sb(d,15,114) in
   let c2=mb_sb(d,16,111) + mb_sb(d,17,110) + mb_sb(d,18,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes browser candidate binary path segment 0.
 effect(mmap) fn mb_w_b0(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,115) + mb_sb(d,2,114) + mb_sb(d,3,118) + mb_sb(d,4,47) + mb_sb(d,5,112) + mb_sb(d,6,114) + mb_sb(d,7,111) in
   let c1=mb_sb(d,8,106) + mb_sb(d,9,101) + mb_sb(d,10,99) + mb_sb(d,11,116) + mb_sb(d,12,115) + mb_sb(d,13,47) + mb_sb(d,14,109) + mb_sb(d,15,101) in
@@ -103,18 +114,21 @@ effect(mmap) fn mb_w_b0(d:int)->int =
   let c8=mb_sb(d,64,111) + mb_sb(d,65,109) + mb_sb(d,66,101) + mb_sb(d,67,0) in
   (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0;
 
+/// Writes browser candidate binary path segment 1.
 effect(mmap) fn mb_w_b1(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,117) + mb_sb(d,2,115) + mb_sb(d,3,114) + mb_sb(d,4,47) + mb_sb(d,5,98) + mb_sb(d,6,105) + mb_sb(d,7,110) in
   let c1=mb_sb(d,8,47) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,114) + mb_sb(d,12,111) + mb_sb(d,13,109) + mb_sb(d,14,105) + mb_sb(d,15,117) in
   let c2=mb_sb(d,16,109) + mb_sb(d,17,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes browser candidate binary path segment 2.
 effect(mmap) fn mb_w_b2(d:int)->int =
   let c0=mb_sb(d,0,47) + mb_sb(d,1,117) + mb_sb(d,2,115) + mb_sb(d,3,114) + mb_sb(d,4,47) + mb_sb(d,5,98) + mb_sb(d,6,105) + mb_sb(d,7,110) in
   let c1=mb_sb(d,8,47) + mb_sb(d,9,103) + mb_sb(d,10,111) + mb_sb(d,11,111) + mb_sb(d,12,103) + mb_sb(d,13,108) + mb_sb(d,14,101) + mb_sb(d,15,45) in
   let c2=mb_sb(d,16,99) + mb_sb(d,17,104) + mb_sb(d,18,114) + mb_sb(d,19,111) + mb_sb(d,20,109) + mb_sb(d,21,101) + mb_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes Chromium launch argument literal 1.
 effect(mmap) fn mb_w_a1(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,117) + mb_sb(d,3,115) + mb_sb(d,4,101) + mb_sb(d,5,114) + mb_sb(d,6,45) + mb_sb(d,7,100) in
   let c1=mb_sb(d,8,97) + mb_sb(d,9,116) + mb_sb(d,10,97) + mb_sb(d,11,45) + mb_sb(d,12,100) + mb_sb(d,13,105) + mb_sb(d,14,114) + mb_sb(d,15,61) in
@@ -124,6 +138,7 @@ effect(mmap) fn mb_w_a1(d:int)->int =
   let c5=mb_sb(d,40,111) + mb_sb(d,41,102) + mb_sb(d,42,105) + mb_sb(d,43,108) + mb_sb(d,44,101) + mb_sb(d,45,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
+/// Writes Chromium launch argument literal 2.
 effect(mmap) fn mb_w_a2(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,109) + mb_sb(d,5,111) + mb_sb(d,6,116) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,45) + mb_sb(d,9,100) + mb_sb(d,10,101) + mb_sb(d,11,98) + mb_sb(d,12,117) + mb_sb(d,13,103) + mb_sb(d,14,103) + mb_sb(d,15,105) in
@@ -132,6 +147,7 @@ effect(mmap) fn mb_w_a2(d:int)->int =
   let c4=mb_sb(d,32,46) + mb_sb(d,33,48) + mb_sb(d,34,46) + mb_sb(d,35,49) + mb_sb(d,36,0) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
+/// Writes Chromium launch argument literal 3.
 effect(mmap) fn mb_w_a3(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,109) + mb_sb(d,5,111) + mb_sb(d,6,116) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,45) + mb_sb(d,9,100) + mb_sb(d,10,101) + mb_sb(d,11,98) + mb_sb(d,12,117) + mb_sb(d,13,103) + mb_sb(d,14,103) + mb_sb(d,15,105) in
@@ -139,22 +155,26 @@ effect(mmap) fn mb_w_a3(d:int)->int =
   let c3=mb_sb(d,24,49) + mb_sb(d,25,57) + mb_sb(d,26,50) + mb_sb(d,27,50) + mb_sb(d,28,52) + mb_sb(d,29,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes Chromium launch argument literal 4.
 effect(mmap) fn mb_w_a4(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,115) + mb_sb(d,6,97) + mb_sb(d,7,110) in
   let c1=mb_sb(d,8,100) + mb_sb(d,9,98) + mb_sb(d,10,111) + mb_sb(d,11,120) + mb_sb(d,12,0) in
   (c0 + c1) & 0;
 
+/// Writes Chromium launch argument literal 5.
 effect(mmap) fn mb_w_a5(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,97) + mb_sb(d,6,98) + mb_sb(d,7,108) in
   let c1=mb_sb(d,8,101) + mb_sb(d,9,45) + mb_sb(d,10,100) + mb_sb(d,11,101) + mb_sb(d,12,118) + mb_sb(d,13,45) + mb_sb(d,14,115) + mb_sb(d,15,104) in
   let c2=mb_sb(d,16,109) + mb_sb(d,17,45) + mb_sb(d,18,117) + mb_sb(d,19,115) + mb_sb(d,20,97) + mb_sb(d,21,103) + mb_sb(d,22,101) + mb_sb(d,23,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes Chromium launch argument literal 6.
 effect(mmap) fn mb_w_a6(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,102) + mb_sb(d,6,105) + mb_sb(d,7,114) in
   let c1=mb_sb(d,8,115) + mb_sb(d,9,116) + mb_sb(d,10,45) + mb_sb(d,11,114) + mb_sb(d,12,117) + mb_sb(d,13,110) + mb_sb(d,14,0) in
   (c0 + c1) & 0;
 
+/// Writes Chromium launch argument literal 7.
 effect(mmap) fn mb_w_a7(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,110) + mb_sb(d,3,111) + mb_sb(d,4,45) + mb_sb(d,5,100) + mb_sb(d,6,101) + mb_sb(d,7,102) in
   let c1=mb_sb(d,8,97) + mb_sb(d,9,117) + mb_sb(d,10,108) + mb_sb(d,11,116) + mb_sb(d,12,45) + mb_sb(d,13,98) + mb_sb(d,14,114) + mb_sb(d,15,111) in
@@ -162,18 +182,21 @@ effect(mmap) fn mb_w_a7(d:int)->int =
   let c3=mb_sb(d,24,99) + mb_sb(d,25,107) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes Chromium launch argument literal 8.
 effect(mmap) fn mb_w_a8(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,112) + mb_sb(d,3,97) + mb_sb(d,4,115) + mb_sb(d,5,115) + mb_sb(d,6,119) + mb_sb(d,7,111) in
   let c1=mb_sb(d,8,114) + mb_sb(d,9,100) + mb_sb(d,10,45) + mb_sb(d,11,115) + mb_sb(d,12,116) + mb_sb(d,13,111) + mb_sb(d,14,114) + mb_sb(d,15,101) in
   let c2=mb_sb(d,16,61) + mb_sb(d,17,98) + mb_sb(d,18,97) + mb_sb(d,19,115) + mb_sb(d,20,105) + mb_sb(d,21,99) + mb_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes Chromium launch argument literal 9.
 effect(mmap) fn mb_w_a9(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,117) + mb_sb(d,3,115) + mb_sb(d,4,101) + mb_sb(d,5,45) + mb_sb(d,6,109) + mb_sb(d,7,111) in
   let c1=mb_sb(d,8,99) + mb_sb(d,9,107) + mb_sb(d,10,45) + mb_sb(d,11,107) + mb_sb(d,12,101) + mb_sb(d,13,121) + mb_sb(d,14,99) + mb_sb(d,15,104) in
   let c2=mb_sb(d,16,97) + mb_sb(d,17,105) + mb_sb(d,18,110) + mb_sb(d,19,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes Chromium launch argument literal 10.
 effect(mmap) fn mb_w_a10(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,107) + mb_sb(d,6,45) + mb_sb(d,7,99) in
   let c1=mb_sb(d,8,97) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,101) + mb_sb(d,12,45) + mb_sb(d,13,100) + mb_sb(d,14,105) + mb_sb(d,15,114) in
@@ -183,6 +206,7 @@ effect(mmap) fn mb_w_a10(d:int)->int =
   let c5=mb_sb(d,40,101) + mb_sb(d,41,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
+/// Writes Chromium launch argument literal 11.
 effect(mmap) fn mb_w_a11(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,100) + mb_sb(d,3,105) + mb_sb(d,4,115) + mb_sb(d,5,107) + mb_sb(d,6,45) + mb_sb(d,7,99) in
   let c1=mb_sb(d,8,97) + mb_sb(d,9,99) + mb_sb(d,10,104) + mb_sb(d,11,101) + mb_sb(d,12,45) + mb_sb(d,13,115) + mb_sb(d,14,105) + mb_sb(d,15,122) in
@@ -190,6 +214,7 @@ effect(mmap) fn mb_w_a11(d:int)->int =
   let c3=mb_sb(d,24,54) + mb_sb(d,25,52) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes Chromium launch argument literal 12.
 effect(mmap) fn mb_w_a12(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,109) + mb_sb(d,3,101) + mb_sb(d,4,100) + mb_sb(d,5,105) + mb_sb(d,6,97) + mb_sb(d,7,45) in
   let c1=mb_sb(d,8,99) + mb_sb(d,9,97) + mb_sb(d,10,99) + mb_sb(d,11,104) + mb_sb(d,12,101) + mb_sb(d,13,45) + mb_sb(d,14,115) + mb_sb(d,15,105) in
@@ -197,6 +222,7 @@ effect(mmap) fn mb_w_a12(d:int)->int =
   let c3=mb_sb(d,24,50) + mb_sb(d,25,49) + mb_sb(d,26,54) + mb_sb(d,27,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes Chromium launch argument literal 13.
 effect(mmap) fn mb_w_a13(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,106) + mb_sb(d,3,115) + mb_sb(d,4,45) + mb_sb(d,5,102) + mb_sb(d,6,108) + mb_sb(d,7,97) in
   let c1=mb_sb(d,8,103) + mb_sb(d,9,115) + mb_sb(d,10,61) + mb_sb(d,11,45) + mb_sb(d,12,45) + mb_sb(d,13,109) + mb_sb(d,14,97) + mb_sb(d,15,120) in
@@ -205,6 +231,7 @@ effect(mmap) fn mb_w_a13(d:int)->int =
   let c4=mb_sb(d,32,51) + mb_sb(d,33,56) + mb_sb(d,34,52) + mb_sb(d,35,0) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
+/// Writes Chromium launch argument literal 14.
 effect(mmap) fn mb_w_a14(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,114) + mb_sb(d,3,101) + mb_sb(d,4,110) + mb_sb(d,5,100) + mb_sb(d,6,101) + mb_sb(d,7,114) in
   let c1=mb_sb(d,8,101) + mb_sb(d,9,114) + mb_sb(d,10,45) + mb_sb(d,11,112) + mb_sb(d,12,114) + mb_sb(d,13,111) + mb_sb(d,14,99) + mb_sb(d,15,101) in
@@ -212,23 +239,27 @@ effect(mmap) fn mb_w_a14(d:int)->int =
   let c3=mb_sb(d,24,61) + mb_sb(d,25,52) + mb_sb(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes Chromium launch argument literal 15.
 effect(mmap) fn mb_w_a15(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,119) + mb_sb(d,3,105) + mb_sb(d,4,110) + mb_sb(d,5,100) + mb_sb(d,6,111) + mb_sb(d,7,119) in
   let c1=mb_sb(d,8,45) + mb_sb(d,9,115) + mb_sb(d,10,105) + mb_sb(d,11,122) + mb_sb(d,12,101) + mb_sb(d,13,61) + mb_sb(d,14,49) + mb_sb(d,15,52) in
   let c2=mb_sb(d,16,52) + mb_sb(d,17,48) + mb_sb(d,18,44) + mb_sb(d,19,49) + mb_sb(d,20,48) + mb_sb(d,21,48) + mb_sb(d,22,48) + mb_sb(d,23,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes Chromium launch argument literal 16.
 effect(mmap) fn mb_w_a16(d:int)->int =
   let c0=mb_sb(d,0,45) + mb_sb(d,1,45) + mb_sb(d,2,108) + mb_sb(d,3,97) + mb_sb(d,4,110) + mb_sb(d,5,103) + mb_sb(d,6,61) + mb_sb(d,7,101) in
   let c1=mb_sb(d,8,110) + mb_sb(d,9,45) + mb_sb(d,10,85) + mb_sb(d,11,83) + mb_sb(d,12,0) in
   (c0 + c1) & 0;
 
+/// Writes Chromium launch argument literal 17.
 effect(mmap) fn mb_w_a17(d:int)->int =
   let c0=mb_sb(d,0,104) + mb_sb(d,1,116) + mb_sb(d,2,116) + mb_sb(d,3,112) + mb_sb(d,4,115) + mb_sb(d,5,58) + mb_sb(d,6,47) + mb_sb(d,7,47) in
   let c1=mb_sb(d,8,119) + mb_sb(d,9,119) + mb_sb(d,10,119) + mb_sb(d,11,46) + mb_sb(d,12,109) + mb_sb(d,13,101) + mb_sb(d,14,120) + mb_sb(d,15,99) in
   let c2=mb_sb(d,16,46) + mb_sb(d,17,99) + mb_sb(d,18,111) + mb_sb(d,19,109) + mb_sb(d,20,47) + mb_sb(d,21,0) in
   (c0 + c1 + c2) & 0;
 
+/// Copies one remaining tail byte between buffers.
 effect(mmap) fn mb_copy_tail_step(acc:int, i:int, cfg:int) -> int =
   let tbuf = fw_get64(cfg, 24) in
   let src_off = fw_get64(cfg, 32) in
@@ -238,6 +269,7 @@ effect(mmap) fn mb_copy_tail_step(acc:int, i:int, cfg:int) -> int =
     acc + (w & 0)
   );
 
+/// Reads and scans one chunk from /proc/net/tcp*.
 effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:int) -> int =
   let state = acc >> 32 in
   state != 0 ? acc : (
@@ -259,6 +291,7 @@ effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:in
     )
   );
 
+/// Checks /proc/net/tcp and /proc/net/tcp6 for active port 19224.
 effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
@@ -269,11 +302,13 @@ effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tb
     (res >> 32) == 1 ? (1 + (cl & 0)) : (0 + (cl & 0))
   );
 
+/// Zero-fills one padding byte in the argv/env workspace.
 effect(mmap) fn mb_fill_pad_step(acc:int, i:int, cfg:int) -> int =
   let tbuf = fw_get64(cfg, 24) in
   let w = buf_set_byte(tbuf, i, 32) in
   acc + (w & 0);
 
+/// Runs the built-in TCP port matcher and argv self-tests.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_run_selftest(mem:int, cfg:int) -> int =
   let tbuf = mem + 8192 in
   let w0 = mb_sb(tbuf, 0, 58) + mb_sb(tbuf, 1, 52) + mb_sb(tbuf, 2, 66) + mb_sb(tbuf, 3, 49) + mb_sb(tbuf, 4, 56) + mb_sb(tbuf, 5, 32) in
@@ -297,6 +332,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
     sys_exit(ow == 46 ? 0 : 16)
   );
 
+/// Selects the first existing executable Chromium binary path.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
   let f0 = sys_openat(0 - 100, b0, 131072, 0) in
   f0 >= 0 ? (let c0 = sys_close(f0) in b0 + (c0 & 0)) : (
@@ -307,6 +343,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
     )
   );
 
+/// Populates the execve argv array for headless Chromium launch.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_fill_argv(argv:int, abuf:int, bin:int) -> int =
   let s1 = mb_w_a1(abuf + 0) in let s2 = mb_w_a2(abuf + 96) in let s3 = mb_w_a3(abuf + 192) in
   let s4 = mb_w_a4(abuf + 288) in let s5 = mb_w_a5(abuf + 384) in let s6 = mb_w_a6(abuf + 480) in
@@ -324,6 +361,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let p16 = fw_put64(argv, 128, abuf + 1440) in let p17 = fw_put64(argv, 136, abuf + 1536) in let p18 = fw_put64(argv, 144, 0) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18) & 0;
 
+/// Invokes execve to launch Chromium with the prepared argv.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_exec_chromium(mem:int, cfg:int, bin:int) -> int =
   let epath = mem + 512 in
   let argv = mem + 1280 in
@@ -345,6 +383,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let ex = sys_execve(bin + ((pe_end + af) & 0), argv, envp) in
   sys_exit(ex != 0 ? 127 : 0);
 
+/// Checks port state and runs or skips Chromium exec.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_run_exec(mem:int, cfg:int) -> int =
   let prof = mem + 256 in
   let tcp4 = mem + 384 in
@@ -373,6 +412,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
     ) : mb_exec_chromium(mem, cfg, bin)
   );
 
+/// Entry point for mexc_browser_wrapper CLI.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
