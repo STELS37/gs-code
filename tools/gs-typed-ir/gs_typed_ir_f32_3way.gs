@@ -502,13 +502,13 @@ fn arg_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
 /// Parses the target architecture selector from CLI arguments.
 fn parse_target(p:int) -> int =
   arg_eq6(p, 120, 56, 54, 95, 54, 52) == 1 ? 0 :
-  (bslice_ub(p, 0) == 97 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 99 && bslice_ub(p, 4) == 104 && bslice_ub(p, 5) == 54 && bslice_ub(p, 6) == 52 && bslice_ub(p, 7) == 0) ? 1 :
+  (buf_u64(p, 0) == 14696520761893217) ? 1 :
   arg_eq6(p, 119, 97, 115, 109, 51, 50) == 1 ? 2 : (0 - 1);
 
 /// Parses the built-in test program selector from CLI arguments.
 fn parse_prog(p:int) -> int =
   (bslice_ub(p, 0) == 97 && bslice_ub(p, 1) == 114 && bslice_ub(p, 2) == 105 && bslice_ub(p, 3) == 116 && bslice_ub(p, 4) == 104 && bslice_ub(p, 5) == 0) ? 0 :
-  (bslice_ub(p, 0) == 112 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 121 && bslice_ub(p, 3) == 115 && bslice_ub(p, 4) == 105 && bslice_ub(p, 5) == 99 && bslice_ub(p, 6) == 115 && bslice_ub(p, 7) == 54 && bslice_ub(p, 8) == 48 && bslice_ub(p, 9) == 0) ? 1 :
+  (buf_u64(p, 0) == 3923589004929886320 && buf_u64(p, 2) == 13570668099105657) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
 effect(fs_ro, fs_rw, openat, write)

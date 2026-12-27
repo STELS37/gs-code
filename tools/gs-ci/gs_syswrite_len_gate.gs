@@ -151,7 +151,7 @@ effect(mmap) fn swl_eq_lit_h(p:int) -> int =
 
 /// Checks whether argument pointer p matches --selftest.
 effect(mmap) fn swl_eq_lit_st(p:int) -> int =
-  (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 45 && swl_ub(p, 2) == 115 && swl_ub(p, 3) == 101 && swl_ub(p, 4) == 108 && swl_ub(p, 5) == 102 && swl_ub(p, 6) == 116 && swl_ub(p, 7) == 101 && swl_ub(p, 8) == 115 && swl_ub(p, 9) == 116 && swl_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Runs built-in positive and negative tests for sys_write length checking.
 effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =

@@ -296,7 +296,7 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
 /// Returns 1 if the NUL-terminated argument at p equals '--selftest'.
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
   
-  (bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 115 && bslice_ub(p, 3) == 101 && bslice_ub(p, 4) == 108 && bslice_ub(p, 5) == 102 && bslice_ub(p, 6) == 116 && bslice_ub(p, 7) == 101 && bslice_ub(p, 8) == 115 && bslice_ub(p, 9) == 116 && bslice_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
 /// Entry point for gs_fmt: handles --selftest or lints/reports on stdin or file.

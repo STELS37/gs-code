@@ -3225,22 +3225,22 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_guard(argc:int)
   ));
 
 /// Match CLI flag --myvpn-transit-monitor.
-effect(mmap) fn p1_eq_flag_mtm(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==109 && tr_ub(p,3)==121 && tr_ub(p,4)==118 && tr_ub(p,5)==112 && tr_ub(p,6)==110 && tr_ub(p,7)==45 && tr_ub(p,8)==116 && tr_ub(p,9)==114 && tr_ub(p,10)==97 && tr_ub(p,11)==110 && tr_ub(p,12)==115 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==109 && tr_ub(p,17)==111 && tr_ub(p,18)==110 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==111 && tr_ub(p,22)==114 && tr_ub(p,23)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_mtm(p:int) -> int = (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 3275358773499228788 && buf_u64(p, 16) == 32210693120749421) ? 1 : 0;
 
 /// Match CLI flag --myvpn-transit-monitor-selftest.
-effect(mmap) fn p1_eq_flag_mtm_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==109 && tr_ub(p,3)==121 && tr_ub(p,4)==118 && tr_ub(p,5)==112 && tr_ub(p,6)==110 && tr_ub(p,7)==45 && tr_ub(p,8)==116 && tr_ub(p,9)==114 && tr_ub(p,10)==97 && tr_ub(p,11)==110 && tr_ub(p,12)==115 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==109 && tr_ub(p,17)==111 && tr_ub(p,18)==110 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==111 && tr_ub(p,22)==114 && tr_ub(p,23)==45 && tr_ub(p,24)==115 && tr_ub(p,25)==101 && tr_ub(p,26)==108 && tr_ub(p,27)==102 && tr_ub(p,28)==116 && tr_ub(p,29)==101 && tr_ub(p,30)==115 && tr_ub(p,31)==116 && tr_ub(p,32)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_mtm_st(p:int) -> int = (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 3275358773499228788 && buf_u64(p, 16) == 3274802424827506541 && buf_u64(p, 24) == 8391162081330357619 && buf_u64(p, 25) == 32777976880196709) ? 1 : 0;
 
 /// Match CLI flag --omniroute-cc-lenec-watchdog.
-effect(mmap) fn p1_eq_flag_ocw(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==99 && tr_ub(p,13)==99 && tr_ub(p,14)==45 && tr_ub(p,15)==108 && tr_ub(p,16)==101 && tr_ub(p,17)==110 && tr_ub(p,18)==101 && tr_ub(p,19)==99 && tr_ub(p,20)==45 && tr_ub(p,21)==119 && tr_ub(p,22)==97 && tr_ub(p,23)==116 && tr_ub(p,24)==99 && tr_ub(p,25)==104 && tr_ub(p,26)==100 && tr_ub(p,27)==111 && tr_ub(p,28)==103 && tr_ub(p,29)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_ocw(p:int) -> int = (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7794995807662732405 && buf_u64(p, 16) == 8386115017965399653 && buf_u64(p, 22) == 29114399639958625) ? 1 : 0;
 
 /// Match CLI flag --omniroute-cc-lenec-watchdog-selftest.
-effect(mmap) fn p1_eq_flag_ocw_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==99 && tr_ub(p,13)==99 && tr_ub(p,14)==45 && tr_ub(p,15)==108 && tr_ub(p,16)==101 && tr_ub(p,17)==110 && tr_ub(p,18)==101 && tr_ub(p,19)==99 && tr_ub(p,20)==45 && tr_ub(p,21)==119 && tr_ub(p,22)==97 && tr_ub(p,23)==116 && tr_ub(p,24)==99 && tr_ub(p,25)==104 && tr_ub(p,26)==100 && tr_ub(p,27)==111 && tr_ub(p,28)==103 && tr_ub(p,29)==45 && tr_ub(p,30)==115 && tr_ub(p,31)==101 && tr_ub(p,32)==108 && tr_ub(p,33)==102 && tr_ub(p,34)==116 && tr_ub(p,35)==101 && tr_ub(p,36)==115 && tr_ub(p,37)==116 && tr_ub(p,38)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_ocw_st(p:int) -> int = (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7794995807662732405 && buf_u64(p, 16) == 8386115017965399653 && buf_u64(p, 24) == 7310236542426179683 && buf_u64(p, 31) == 32777976880196709) ? 1 : 0;
 
 /// Match CLI flag --omniroute-provider-limits-refresh.
-effect(mmap) fn p1_eq_flag_opl(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==112 && tr_ub(p,13)==114 && tr_ub(p,14)==111 && tr_ub(p,15)==118 && tr_ub(p,16)==105 && tr_ub(p,17)==100 && tr_ub(p,18)==101 && tr_ub(p,19)==114 && tr_ub(p,20)==45 && tr_ub(p,21)==108 && tr_ub(p,22)==105 && tr_ub(p,23)==109 && tr_ub(p,24)==105 && tr_ub(p,25)==116 && tr_ub(p,26)==115 && tr_ub(p,27)==45 && tr_ub(p,28)==114 && tr_ub(p,29)==101 && tr_ub(p,30)==102 && tr_ub(p,31)==114 && tr_ub(p,32)==101 && tr_ub(p,33)==115 && tr_ub(p,34)==104 && tr_ub(p,35)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_opl(p:int) -> int = (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8534165645013906549 && buf_u64(p, 16) == 7883951565137339497 && buf_u64(p, 24) == 8243387709011489897 && buf_u64(p, 28) == 29400277126112626) ? 1 : 0;
 
 /// Match CLI flag --omniroute-provider-limits-refresh-selftest.
-effect(mmap) fn p1_eq_flag_opl_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==112 && tr_ub(p,13)==114 && tr_ub(p,14)==111 && tr_ub(p,15)==118 && tr_ub(p,16)==105 && tr_ub(p,17)==100 && tr_ub(p,18)==101 && tr_ub(p,19)==114 && tr_ub(p,20)==45 && tr_ub(p,21)==108 && tr_ub(p,22)==105 && tr_ub(p,23)==109 && tr_ub(p,24)==105 && tr_ub(p,25)==116 && tr_ub(p,26)==115 && tr_ub(p,27)==45 && tr_ub(p,28)==114 && tr_ub(p,29)==101 && tr_ub(p,30)==102 && tr_ub(p,31)==114 && tr_ub(p,32)==101 && tr_ub(p,33)==115 && tr_ub(p,34)==104 && tr_ub(p,35)==45 && tr_ub(p,36)==115 && tr_ub(p,37)==101 && tr_ub(p,38)==108 && tr_ub(p,39)==102 && tr_ub(p,40)==116 && tr_ub(p,41)==101 && tr_ub(p,42)==115 && tr_ub(p,43)==116 && tr_ub(p,44)==0) ? 1 : 0;
+effect(mmap) fn p1_eq_flag_opl_st(p:int) -> int = (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8534165645013906549 && buf_u64(p, 16) == 7883951565137339497 && buf_u64(p, 24) == 8243387709011489897 && buf_u64(p, 32) == 7380385434710864741 && buf_u64(p, 37) == 32777976880196709) ? 1 : 0;
 
 /// Write /etc/myvpn/transit.json path.
 effect(mmap) fn p1_s_mtm_cfg(d:int) -> int = buf_set_u64(d, 0, 8536974618956948783) + buf_set_u64(d, 8, 8317692706003316336) + buf_set_u64(d, 16, 31084788931523689) + (24 & 0);
@@ -3644,10 +3644,10 @@ effect(mmap, write) fn tr_do_omniroute_provider_limits_refresh_selftest() -> int
 
 
 /// Return 1 when CLI flag matches --p1-timer-unit-audit.
-effect(mmap) fn pt_eq_flag_tua(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==112 && tr_ub(p,3)==49 && tr_ub(p,4)==45 && tr_ub(p,5)==116 && tr_ub(p,6)==105 && tr_ub(p,7)==109 && tr_ub(p,8)==101 && tr_ub(p,9)==114 && tr_ub(p,10)==45 && tr_ub(p,11)==117 && tr_ub(p,12)==110 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==97 && tr_ub(p,17)==117 && tr_ub(p,18)==100 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==0) ? 1 : 0;
+effect(mmap) fn pt_eq_flag_tua(p:int) -> int = (buf_u64(p, 0) == 7883960360140549421 && buf_u64(p, 8) == 3275358752138424933 && buf_u64(p, 14) == 32766977485385076) ? 1 : 0;
 
 /// Return 1 when CLI flag matches --p1-timer-unit-audit-selftest.
-effect(mmap) fn pt_eq_flag_tua_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==112 && tr_ub(p,3)==49 && tr_ub(p,4)==45 && tr_ub(p,5)==116 && tr_ub(p,6)==105 && tr_ub(p,7)==109 && tr_ub(p,8)==101 && tr_ub(p,9)==114 && tr_ub(p,10)==45 && tr_ub(p,11)==117 && tr_ub(p,12)==110 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==97 && tr_ub(p,17)==117 && tr_ub(p,18)==100 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==45 && tr_ub(p,22)==115 && tr_ub(p,23)==101 && tr_ub(p,24)==108 && tr_ub(p,25)==102 && tr_ub(p,26)==116 && tr_ub(p,27)==101 && tr_ub(p,28)==115 && tr_ub(p,29)==116 && tr_ub(p,30)==0) ? 1 : 0;
+effect(mmap) fn pt_eq_flag_tua_st(p:int) -> int = (buf_u64(p, 0) == 7883960360140549421 && buf_u64(p, 8) == 3275358752138424933 && buf_u64(p, 16) == 7310236598160094561 && buf_u64(p, 23) == 32777976880196709) ? 1 : 0;
 
 /// Write literal '/etc/systemd/system/myvpn-transit-monitor.timer' into buffer d.
 effect(mmap) fn pt_s_mtm(d:int) -> int =
@@ -3898,7 +3898,7 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
     let a = cli_argv_ptr(i) in
     let u_err = 0 in
     // --profile
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==112 && tr_ub(a,3)==114 && tr_ub(a,4)==111 && tr_ub(a,5)==102 && tr_ub(a,6)==105 && tr_ub(a,7)==108 && tr_ub(a,8)==101 && tr_ub(a,9)==0) ? (
+    (buf_u64(a, 0) == 7811887657498193197 && buf_u64(a, 2) == 28548172593721968) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) : (
         let pr = bko_parse_profile(cli_argv_ptr(i + 1)) in
         pr == 0 ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
@@ -3916,7 +3916,7 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
       (let _w = buf_set_u64(st, 16, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
     ) :
     // --target
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==116 && tr_ub(a,3)==97 && tr_ub(a,4)==114 && tr_ub(a,5)==103 && tr_ub(a,6)==101 && tr_ub(a,7)==116 && tr_ub(a,8)==0) ? (
+    (buf_u64(a, 0) == 8387223622006353197 && buf_u64(a, 1) == 32762592273462317) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
       (let _w = buf_set_u64(st, 24, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
     ) :
@@ -3929,7 +3929,7 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
       )
     ) :
     // --min-free-mb
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==109 && tr_ub(a,3)==105 && tr_ub(a,4)==110 && tr_ub(a,5)==45 && tr_ub(a,6)==102 && tr_ub(a,7)==114 && tr_ub(a,8)==101 && tr_ub(a,9)==101 && tr_ub(a,10)==45 && tr_ub(a,11)==109 && tr_ub(a,12)==98 && tr_ub(a,13)==0) ? (
+    (buf_u64(a, 0) == 8243326120186686765 && buf_u64(a, 6) == 27704589459747430) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) : (
         let ok = om_parse_u64(cli_argv_ptr(i + 1), st + 96) in
         ok == 0 ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
@@ -3937,7 +3937,7 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
       )
     ) :
     // --max-age-days
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==109 && tr_ub(a,3)==97 && tr_ub(a,4)==120 && tr_ub(a,5)==45 && tr_ub(a,6)==97 && tr_ub(a,7)==103 && tr_ub(a,8)==101 && tr_ub(a,9)==45 && tr_ub(a,10)==100 && tr_ub(a,11)==97 && tr_ub(a,12)==121 && tr_ub(a,13)==115 && tr_ub(a,14)==0) ? (
+    (buf_u64(a, 0) == 7449285253701381421 && buf_u64(a, 7) == 32503081521210727) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) : (
         let ok = om_parse_u64(cli_argv_ptr(i + 1), st + 96) in
         (ok == 0 || buf_u64(st, 96) < 1) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
@@ -3945,16 +3945,16 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
       )
     ) :
     // --dry-run
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==100 && tr_ub(a,3)==114 && tr_ub(a,4)==121 && tr_ub(a,5)==45 && tr_ub(a,6)==114 && tr_ub(a,7)==117 && tr_ub(a,8)==110 && tr_ub(a,9)==0) ? (
+    (buf_u64(a, 0) == 8462876649416043821 && buf_u64(a, 2) == 31091380687827556) ? (
       let _w = buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, i + 1) in st + (_w & 0)
     ) :
     // --op-id
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==111 && tr_ub(a,3)==112 && tr_ub(a,4)==45 && tr_ub(a,5)==105 && tr_ub(a,6)==100 && tr_ub(a,7)==0) ? (
+    (buf_u64(a, 0) == 28263141551844653) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
       (let _w = buf_set_u64(st, 120, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
     ) :
     // --receipt
-    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==114 && tr_ub(a,3)==101 && tr_ub(a,4)==99 && tr_ub(a,5)==101 && tr_ub(a,6)==105 && tr_ub(a,7)==112 && tr_ub(a,8)==116 && tr_ub(a,9)==0) ? (
+    (buf_u64(a, 0) == 8100116882380696877 && buf_u64(a, 2) == 32774695273325938) ? (
       (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
       (let _w = buf_set_u64(st, 128, cli_argv_ptr(i + 1)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
     ) :
