@@ -179,11 +179,11 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let w0 = sys_write(rd_u32(pfd + p0 * 0, 4), s0, 18) in
   let l0 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0 * 0, pool, 0, 18) in
   let p1 = open_str_pipe(pfd + l0 * 0) in
-  let s1 = ":1:20" in
+  let s1 = ":1:25" in
   let w1 = sys_write(rd_u32(pfd + p1 * 0, 4), s1, 5) in
   let l1 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1 * 0, pool, 32, 5) in
   let p2 = open_str_pipe(pfd + l1 * 0) in
-  let s2 = "hbad.gs:1:20" in
+  let s2 = "hbad.gs:1:25" in
   let w2 = sys_write(rd_u32(pfd + p2 * 0, 4), s2, 12) in
   let l2 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2 * 0, pool, 64, 12) in
   let p3 = open_str_pipe(pfd + l2 * 0) in
