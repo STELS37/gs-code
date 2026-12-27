@@ -422,7 +422,7 @@ fn gssr_write_all_step(acc:int, i:int, mem:int) -> int =
    rem <= 0 ? (let _d = gssr_put_u64(mem, 64152, 1) in acc + (_d & 0)) :
    (let cfd = bslice_get_u32_le(mem, 64128) in
     let nw = sys_write(cfd, mem + 73728 + acc, rem) in
-    nw <= 0 ? (let _d = gssr_put_u64(mem, 64152, 1) in acc + (_d & 0)) :
+    (nw <= 0 || nw > rem) ? (let _d = gssr_put_u64(mem, 64152, 1) in acc + (_d & 0)) :
     (let na = acc + nw in
      let _d = na >= 16 ? gssr_put_u64(mem, 64152, 1) : 0 in
      na + (_d & 0))));
@@ -728,7 +728,7 @@ fn p_write_all_step(acc:int, i:int, mem:int) -> int =
    rem <= 0 ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
    (let fd = bslice_get_u32_le(mem, 4196) in
     let nw = sys_write(fd, mem + 4288 + acc, rem) in
-    nw <= 0 ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
+    (nw <= 0 || nw > rem) ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
     (let na = acc + nw in
      let _d = na >= 44 ? p_put_u32(mem, 4168, 1) : 0 in
      na + (_d & 0))));
