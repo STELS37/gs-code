@@ -1903,6 +1903,191 @@ effect(fs_rw, mmap, exit_group) fn shg_run_cli(argc: int) -> int =
     )
   );
 
+
+// === --runtime-sweeper-guard (read-only zero-libc preflight for office-logistics-runtime-sweeper.service) ===
+/// Exact NUL-terminated match for `--runtime-sweeper-guard` (24 bytes).
+effect(mmap) fn rsg_is_mode_flag(idx: int) -> int =
+  ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==117 && (cli_argv_byte(idx,4)&255)==110 && (cli_argv_byte(idx,5)&255)==116 && (cli_argv_byte(idx,6)&255)==105 && (cli_argv_byte(idx,7)&255)==109 && (cli_argv_byte(idx,8)&255)==101 && (cli_argv_byte(idx,9)&255)==45 && (cli_argv_byte(idx,10)&255)==115 && (cli_argv_byte(idx,11)&255)==119 && (cli_argv_byte(idx,12)&255)==101 && (cli_argv_byte(idx,13)&255)==101 && (cli_argv_byte(idx,14)&255)==112 && (cli_argv_byte(idx,15)&255)==101 && (cli_argv_byte(idx,16)&255)==114 && (cli_argv_byte(idx,17)&255)==45 && (cli_argv_byte(idx,18)&255)==103 && (cli_argv_byte(idx,19)&255)==117 && (cli_argv_byte(idx,20)&255)==97 && (cli_argv_byte(idx,21)&255)==114 && (cli_argv_byte(idx,22)&255)==100 && (cli_argv_byte(idx,23)&255)==0) ? 1 : 0;
+/// Exact NUL-terminated match for `--registry` (11 bytes).
+effect(mmap) fn rsg_is_reg_flag(idx: int) -> int =
+  ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==101 && (cli_argv_byte(idx,4)&255)==103 && (cli_argv_byte(idx,5)&255)==105 && (cli_argv_byte(idx,6)&255)==115 && (cli_argv_byte(idx,7)&255)==116 && (cli_argv_byte(idx,8)&255)==114 && (cli_argv_byte(idx,9)&255)==121 && (cli_argv_byte(idx,10)&255)==0) ? 1 : 0;
+/// Exact NUL-terminated match for `--runtime-py` (13 bytes).
+effect(mmap) fn rsg_is_rt_flag(idx: int) -> int =
+  ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==117 && (cli_argv_byte(idx,4)&255)==110 && (cli_argv_byte(idx,5)&255)==116 && (cli_argv_byte(idx,6)&255)==105 && (cli_argv_byte(idx,7)&255)==109 && (cli_argv_byte(idx,8)&255)==101 && (cli_argv_byte(idx,9)&255)==45 && (cli_argv_byte(idx,10)&255)==112 && (cli_argv_byte(idx,11)&255)==121 && (cli_argv_byte(idx,12)&255)==0) ? 1 : 0;
+/// Writes NUL-terminated string (rsg_put_def_reg) into dst.
+effect(mmap) fn rsg_put_def_reg(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 48) + mcr_sb(dst, 3, 47) in
+  let z1 = mcr_sb(dst, 4, 117) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 114) + mcr_sb(dst, 7, 47) in
+  let z2 = mcr_sb(dst, 8, 112) + mcr_sb(dst, 9, 114) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 106) in
+  let z3 = mcr_sb(dst, 12, 101) + mcr_sb(dst, 13, 99) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 115) in
+  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 79) + mcr_sb(dst, 18, 102) + mcr_sb(dst, 19, 102) in
+  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 32) in
+  let z6 = mcr_sb(dst, 24, 77) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 97) in
+  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 47) + mcr_sb(dst, 33, 76) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 103) in
+  let z9 = mcr_sb(dst, 36, 105) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 105) in
+  let z10 = mcr_sb(dst, 40, 99) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 32) + mcr_sb(dst, 43, 77) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 110) + mcr_sb(dst, 46, 97) + mcr_sb(dst, 47, 103) in
+  let z12 = mcr_sb(dst, 48, 101) + mcr_sb(dst, 49, 114) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 47) in
+  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 104) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 114) in
+  let z14 = mcr_sb(dst, 56, 101) + mcr_sb(dst, 57, 100) + mcr_sb(dst, 58, 47) + mcr_sb(dst, 59, 109) in
+  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 110) + mcr_sb(dst, 62, 97) + mcr_sb(dst, 63, 103) in
+  let z16 = mcr_sb(dst, 64, 101) + mcr_sb(dst, 65, 114) + mcr_sb(dst, 66, 95) + mcr_sb(dst, 67, 114) in
+  let z17 = mcr_sb(dst, 68, 101) + mcr_sb(dst, 69, 103) + mcr_sb(dst, 70, 105) + mcr_sb(dst, 71, 115) in
+  let z18 = mcr_sb(dst, 72, 116) + mcr_sb(dst, 73, 114) + mcr_sb(dst, 74, 121) + mcr_sb(dst, 75, 46) in
+  let z19 = mcr_sb(dst, 76, 106) + mcr_sb(dst, 77, 115) + mcr_sb(dst, 78, 111) + mcr_sb(dst, 79, 110) in
+  let z20 = mcr_sb(dst, 80, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0;
+/// Writes NUL-terminated string (rsg_put_def_rt) into dst.
+effect(mmap) fn rsg_put_def_rt(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 103) in
+  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 116) + mcr_sb(dst, 11, 105) in
+  let z3 = mcr_sb(dst, 12, 99) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 45) + mcr_sb(dst, 15, 109) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 110) + mcr_sb(dst, 18, 97) + mcr_sb(dst, 19, 103) in
+  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 116) in
+  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 112) + mcr_sb(dst, 26, 111) + mcr_sb(dst, 27, 108) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 103) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 47) in
+  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
+  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
+  let z10 = mcr_sb(dst, 40, 79) + mcr_sb(dst, 41, 102) + mcr_sb(dst, 42, 102) + mcr_sb(dst, 43, 105) in
+  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 32) + mcr_sb(dst, 47, 77) in
+  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 110) + mcr_sb(dst, 50, 97) + mcr_sb(dst, 51, 103) in
+  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 47) in
+  let z14 = mcr_sb(dst, 56, 76) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 103) + mcr_sb(dst, 59, 105) in
+  let z15 = mcr_sb(dst, 60, 115) + mcr_sb(dst, 61, 116) + mcr_sb(dst, 62, 105) + mcr_sb(dst, 63, 99) in
+  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 32) + mcr_sb(dst, 66, 77) + mcr_sb(dst, 67, 97) in
+  let z17 = mcr_sb(dst, 68, 110) + mcr_sb(dst, 69, 97) + mcr_sb(dst, 70, 103) + mcr_sb(dst, 71, 101) in
+  let z18 = mcr_sb(dst, 72, 114) + mcr_sb(dst, 73, 115) + mcr_sb(dst, 74, 47) + mcr_sb(dst, 75, 115) in
+  let z19 = mcr_sb(dst, 76, 104) + mcr_sb(dst, 77, 97) + mcr_sb(dst, 78, 114) + mcr_sb(dst, 79, 101) in
+  let z20 = mcr_sb(dst, 80, 100) + mcr_sb(dst, 81, 47) + mcr_sb(dst, 82, 114) + mcr_sb(dst, 83, 117) in
+  let z21 = mcr_sb(dst, 84, 110) + mcr_sb(dst, 85, 116) + mcr_sb(dst, 86, 105) + mcr_sb(dst, 87, 109) in
+  let z22 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 46) + mcr_sb(dst, 90, 112) + mcr_sb(dst, 91, 121) in
+  let z23 = mcr_sb(dst, 92, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23) & 0;
+
+/// Pure decision helper for --runtime-sweeper-guard (0 if both ok, else 2).
+fn rsg_decide(reg_ok: int, rt_ok: int, dry: int) -> int =
+  (reg_ok == 1 && rt_ok == 1) ? (dry == 1 ? 0 : 0) : 2;
+
+/// Skips leading ASCII whitespace while scanning for JSON object start '{'.
+effect(mmap) fn rsg_skip_ws(acc: int, _k: int, b: int) -> int =
+  acc < 0 ? acc : (
+    let c = buf_byte(b, acc) & 255 in
+    (c == 32 || c == 9 || c == 10 || c == 13) ? (acc + 1) : (0 - 1 - acc)
+  );
+
+/// Checks that registry path is a non-empty regular file (O_NOFOLLOW) starting with '{'.
+effect(fs_rw, mmap) fn rsg_reg_ok(path: int, sbuf: int, rbuf: int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  fd < 0 ? 0 : (
+    let fst = sys_fstat(fd, sbuf) in
+    (fst != 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
+      let mode = buf_u64(sbuf, 24) & 61440 in
+      let fsz = buf_u64(sbuf, 48) in
+      (mode != 32768 || fsz <= 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
+        let n = sys_read(fd, rbuf, 64) in
+        let cl = sys_close(fd) in
+        n <= 0 ? (0 + (cl & 0)) : (
+          let r = iterate(rsg_skip_ws, n, 0, rbuf) in
+          let idx = r < 0 ? (0 - 1 - r) : r in
+          (idx < n && (buf_byte(rbuf, idx) & 255) == 123) ? (1 + (cl & 0)) : (0 + (cl & 0))
+        )
+      )
+    )
+  );
+
+/// Self-tests pure decision table for --runtime-sweeper-guard (6/6 checks).
+effect(fs_rw, exit_group) fn rsg_selftest() -> int =
+  let c1 = (rsg_decide(1, 1, 1) == 0) ? 1 : 0 in
+  let c2 = (rsg_decide(1, 1, 0) == 0) ? 1 : 0 in
+  let c3 = (rsg_decide(0, 1, 1) == 2) ? 1 : 0 in
+  let c4 = (rsg_decide(1, 0, 1) == 2) ? 1 : 0 in
+  let c5 = (rsg_decide(0, 0, 1) == 2) ? 1 : 0 in
+  let c6 = (rsg_decide(0, 1, 0) == 2) ? 1 : 0 in
+  let total = c1 + c2 + c3 + c4 + c5 + c6 in
+  total == 6 ? (
+    let w = sys_write(1, "RSG_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "RSG_SELFTEST=FAIL\n", 18) in
+    sys_exit(1 + (w & 0))
+  );
+
+/// Parses --runtime-sweeper-guard CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// State layout: [0]=cur, [8]=dry, [16]=selftest, [24]=err, [32]=has_reg, [40]=reg_idx, [48]=has_rt, [56]=rt_idx.
+effect(fs_rw, mmap) fn rsg_parse_step(i: int, k: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 8, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    egress_is_selftest_flag(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 16, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    rsg_is_reg_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let rl = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 32, 1) in
+          let u2 = buf_set_u64(st, 40, cur + 1) in
+          let u3 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2 + u3) & 0
+        )
+      )
+    ) :
+    rsg_is_rt_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let rl = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 48, 1) in
+          let u2 = buf_set_u64(st, 56, cur + 1) in
+          let u3 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2 + u3) & 0
+        )
+      )
+    ) :
+    buf_set_u64(st, 24, 64)
+  );
+
+/// Executes the fail-closed read-only --runtime-sweeper-guard preflight check.
+effect(fs_rw, mmap, exit_group) fn rsg_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
+    let up = iterate(rsg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    let err = buf_u64(st, 24 + (up & 0)) in
+    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? rsg_selftest() : (
+        let dry = buf_u64(st, 8) in
+        let pbuf1 = mem + 2048 in
+        let pbuf2 = mem + 3072 in
+        let sbuf = mem + 4096 in
+        let rbuf = mem + 5120 in
+        let r1 = buf_u64(st, 32) == 0 ? rsg_put_def_reg(pbuf1) : wc_argv_copy(buf_u64(st, 40), pbuf1) in
+        let r2 = buf_u64(st, 48) == 0 ? rsg_put_def_rt(pbuf2) : wc_argv_copy(buf_u64(st, 56), pbuf2) in
+        let ok1 = rsg_reg_ok(pbuf1 + (r1 & 0), sbuf, rbuf) in
+        let ok2 = lgg_file_ok(pbuf2 + (r2 & 0), sbuf) in
+        let rc = rsg_decide(ok1, ok2, dry) in
+        rc == 0 ? (
+          let w = sys_write(1, "status=ok executed=false reason=preflight_ok checks=2/2\n", 56) in
+          sys_exit(0 + (w & 0))
+        ) : (
+          let w = sys_write(2, "status=fail executed=false reason=registry_or_runtime_invalid\n", 62) in
+          sys_exit(2 + (w & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -1917,4 +2102,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (fsg_is_mode_flag(1) == 1) ? fsg_run_cli(argc) :
   (lgg_is_mode_flag(1) == 1) ? lgg_run_cli(argc) :
   (shg_is_mode_flag(1) == 1) ? shg_run_cli(argc) :
+  (rsg_is_mode_flag(1) == 1) ? rsg_run_cli(argc) :
   emit_invalid();
