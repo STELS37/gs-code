@@ -540,7 +540,7 @@ effect(mmap, write, execve, exit_group) fn gm_do_land(mem:int, argc:int) -> int 
   let u3 = buf_set_u64(ev, 0, 0) in
   let _ex = sys_execve(bp + ((u0 + u1 + u2 + u3) & 0), av, ev) in
   let is_usage = (argc >= 3 && (
-    (buf_byte(gm_arg(mem, 2), 0) == 45 && buf_byte(gm_arg(mem, 2), 1) == 104 && buf_byte(gm_arg(mem, 2), 2) == 0) ||
+    ((buf_u64(gm_arg(mem, 2), 0) & 16777215) == 26669) ||
     gm_eq6(gm_arg(mem, 2), 45, 45, 104, 101, 108, 112) == 1 ||
     (buf_u64(gm_arg(mem, 2), 0) == 8462876649416043821 && (buf_u64(gm_arg(mem, 2), 8) & 65535) == 110)
   )) ? 1 : 0 in
@@ -1579,7 +1579,7 @@ effect(mmap) fn gm_p5_is_uint(ctx:int, p:int) -> int =
 
 /// Return 1 if path ends with ".gs" extension.
 effect(mmap) fn gm_p5_ends_gs(p:int, n:int) -> int =
-  (n >= 3 && buf_byte(p, n - 3) == 46 && buf_byte(p, n - 2) == 103 && buf_byte(p, n - 1) == 115) ? 1 : 0;
+  (n >= 3 && (buf_u64(p, n - 3) & 16777215) == 7563054) ? 1 : 0;
 
 /// Record byte index if current character is '/'.
 effect(mmap) fn gm_p5_last_slash_step(pos:int, i:int, p:int) -> int =
@@ -4549,7 +4549,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_repla
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   let fl = first > 0 ? gm_cstr_len(first) : 0 in
-  (first > 0 && (fl >= 3 && buf_byte(first,fl-3)==46 && buf_byte(first,fl-2)==103 && buf_byte(first,fl-1)==115) && gm_p5_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
+  (first > 0 && (fl >= 3 && (buf_u64(first, fl - 3) & 16777215) == 7563054) && gm_p5_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
     let _ws = ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 7810191106812043123, 439905234537) + ga_p536_scripts(mem) + gm_w2(mem+53600 + 16, 6876562815129446191, 126886997486691) + gm_w2(mem+53900, 7310012001352446767, 495652331886) + gm_w3(mem+54100, 7596555726667150127, 8391718434515547231, 495652334697) + gm_w2(mem+54300, 7311705249259221807, 1936141923) in
     let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
     let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, mem+54200) in
@@ -4639,7 +4639,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_test_
   let a1 = argc > (base + 1) ? cli_argv_ptr(base + 1) : 0 in
   let tf = (a0 > 0 && (ga_is_json_flag(a0) == 1 || ga_is_tap_flag(a0) == 1)) ? a1 : a0 in
   let tfl = tf > 0 ? gm_cstr_len(tf) : 0 in
-  (tf > 0 && (tfl >= 3 && buf_byte(tf,tfl-3)==46 && buf_byte(tf,tfl-2)==103 && buf_byte(tf,tfl-1)==115)) ? ga_do_dx_test(mem, argc, base, root_ptr) : ga_do_test(mem, argc, base, root_ptr);
+  (tf > 0 && (tfl >= 3 && (buf_u64(tf, tfl - 3) & 16777215) == 7563054)) ? ga_do_dx_test(mem, argc, base, root_ptr) : ga_do_test(mem, argc, base, root_ptr);
 
 /// Invoke one smoke-test subprocess and check exit code.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int =
@@ -4856,26 +4856,26 @@ effect(mmap) fn gu_lower(ch:int) -> int =
 
 /// Extract one decimal digit of u64 into unified buffer.
 effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
-  let v = rd_u64_le(b, 16) in
-  let pos = rd_u64_le(b, 24) in
+  let v = buf_u64(b, 16) in
+  let pos = buf_u64(b, 24) in
   v == 0 && pos > 0 ? acc :
   let d = v % 10 in
   let _w = buf_set_byte(b, 64 + pos, 48 + d) in
-  let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
+  let _u = (buf_set_u64(b, 16, v / 10) & 0) + (buf_set_u64(b, 24, pos + 1) & 0) in
   acc + ((_w + _u) & 0);
 
 /// Copy reversed decimal digit byte in unified buffer.
 effect(fs_rw, mmap) fn gu_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
-  let pos = rd_u64_le(b, 24) in
+  let pos = buf_u64(b, 24) in
   let _w = buf_set_byte(b, 96 + i, buf_byte(b, 64 + pos - 1 - i)) in
   acc + (_w & 0);
 
 /// Emit decimal string representation of u64 value.
 effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
-  let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
+  let _u = (buf_set_u64(b, 16, v) & 0) + (buf_set_u64(b, 24, 0) & 0) in
   let _r = iterate(gu_emit_u64_step, 20 + (_u & 0), 0, b) in
-  let n = rd_u64_le(b, 24) in
+  let n = buf_u64(b, 24) in
   let _v = iterate(gu_emit_u64_rev_step, n + (_r & 0), 0, b) in
   sys_write(fd, b + 96, n + (_v & 0));
 
@@ -4890,8 +4890,8 @@ effect(mmap) fn gu_check_hex64_step(acc:int, i:int, p:int) -> int =
 /// Compare one byte of two hex digest strings.
 effect(mmap) fn gu_hex_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let p1 = rd_u64_le(b, 0) in
-  let p2 = rd_u64_le(b, 8) in
+  let p1 = buf_u64(b, 0) in
+  let p2 = buf_u64(b, 8) in
   gu_lower(buf_byte(p1, i)) == gu_lower(buf_byte(p2, i)) ? 1 : 0;
 
 /// Write single '/' path separator byte to buffer.
@@ -4931,18 +4931,18 @@ effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
 /// Hash one chunk of file bytes into SHA-256 context.
 effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
   let st = b + 2048 in
-  let done = rd_u64_le(st, 0) in
+  let done = buf_u64(st, 0) in
   done != 0 ? acc :
-  let fd = rd_u64_le(st, 8) in
+  let fd = buf_u64(st, 8) in
   let sctx = b + 1024 in
   let rbuf = b + 131072 in
   let n = sys_read(fd, rbuf, 65536) in
   n <= 0 ? (
-    let _u = wr_u64_le(st, 0, n == 0 ? 1 : 2) in
+    let _u = (buf_set_u64(st, 0, n == 0 ? 1 : 2) & 0) in
     acc + (_u & 0)
   ) : (
     let _f = s256_update(sctx, rbuf, n) in
-    let _t = wr_u64_le(st, 16, rd_u64_le(st, 16) + n) in
+    let _t = (buf_set_u64(st, 16, buf_u64(st, 16) + n) & 0) in
     acc + ((_f + _t) & 0)
   );
 
@@ -4953,13 +4953,13 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let sctx = b + 1024 in
   let st = b + 2048 in
   let _si = s256_init(sctx) in
-  let _u0 = wr_u64_le(st, 0, 0) + wr_u64_le(st, 8, fd) + wr_u64_le(st, 16, 0) in
+  let _u0 = (buf_set_u64(st, 0, 0) & 0) + (buf_set_u64(st, 8, fd) & 0) + (buf_set_u64(st, 16, 0) & 0) in
   let _lp = iterate(gu_sha256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
   let _cl = sys_close(fd + (_lp & 0)) in
-  let done = rd_u64_le(st, 0) in
+  let done = buf_u64(st, 0) in
   done != 1 ? (0 - 1) :
   let _hx = s256_final_hex(sctx + (_cl & 0)) in
-  rd_u64_le(st, 16) + (_hx & 0);
+  buf_u64(st, 16) + (_hx & 0);
 
 /// Return 1 if path can be opened read-only with O_NOFOLLOW.
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
@@ -4980,13 +4980,13 @@ effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int
 effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
-  let pos = rd_u64_le(vctx, 0) in
-  let mlen = rd_u64_le(vctx, 8) in
+  let pos = buf_u64(vctx, 0) in
+  let mlen = buf_u64(vctx, 8) in
   pos >= mlen ? acc :
   let mbuf = b + 65536 in
   let nl_rel = bslice_find_u8(mbuf, pos, mlen - pos, 10) in
   let lend = nl_rel < 0 ? mlen : (pos + nl_rel) in
-  let _np = wr_u64_le(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) in
+  let _np = (buf_set_u64(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) & 0) in
   let llen = lend - pos in
   llen == 0 ? (acc + (_np & 0)) :
   let hok = llen >= 67 ? iterate(gu_check_hex64_step, 64, 1, mbuf + pos) : 0 in
@@ -4996,7 +4996,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int 
     let _e = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=bad_manifest_line\n", 48) in
     (0 - 1) + ((_e + _np) & 0)
   ) : (
-    let dir_ptr = rd_u64_le(vctx, 16) in
+    let dir_ptr = buf_u64(vctx, 16) in
     let pbuf = b + 12288 in
     let sctx = b + 1024 in
     let flen0 = llen - 66 in
@@ -5012,7 +5012,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int 
       let _e2 = gm_e_nl() in
       (0 - 1) + ((_e0 + _e1 + _e2) & 0)
     ) : (
-      let _u = wr_u64_le(b, 0, mbuf + pos) + wr_u64_le(b, 8, sctx + 240) in
+      let _u = (buf_set_u64(b, 0, mbuf + pos) & 0) + (buf_set_u64(b, 8, sctx + 240) & 0) in
       let eq = iterate(gu_hex_eq_step, 64 + (_u & 0), 1, b) in
       eq == 0 ? (
         let _e0 = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=sha256_mismatch file=", 51) in
@@ -5032,7 +5032,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_pt
     let _e = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=manifest_unreadable\n", 50) in
     (0 - 1) + (_e & 0)
   ) : (
-    let _u = wr_u64_le(vctx, 0, 0) + wr_u64_le(vctx, 8, mlen) + wr_u64_le(vctx, 16, dir_ptr) in
+    let _u = (buf_set_u64(vctx, 0, 0) & 0) + (buf_set_u64(vctx, 8, mlen) & 0) + (buf_set_u64(vctx, 16, dir_ptr) & 0) in
     let cnt = iterate(gu_verify_line_step, 1024 + (_u & 0), 0, b) in
     cnt <= 0 ? (0 - 1) : cnt
   );
@@ -5040,9 +5040,9 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_pt
 /// Write formatted u64 metric value for doctor output.
 effect(mmap) fn gu_doc_w_u64(b:int, dst:int, p:int, v:int) -> int =
   v == 0 ? (let _z = buf_set_byte(dst, p, 48) in p + 1 + (_z & 0)) : (
-    let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
+    let _u = (buf_set_u64(b, 16, v) & 0) + (buf_set_u64(b, 24, 0) & 0) in
     let _r = iterate(gu_emit_u64_step, 20 + (_u & 0), 0, b) in
-    let n = rd_u64_le(b, 24) in
+    let n = buf_u64(b, 24) in
     let _v = iterate(gu_emit_u64_rev_step, n + (_r & 0), 0, b) in
     let _c = gu_copy(b, dst + p, b + 96, n + (_v & 0)) in
     p + n + (_c & 0)
@@ -5127,38 +5127,38 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
 
 /// Flush one buffered audit-tree output line to stdout.
 effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
-  let l = rd_u64_le(vctx, 64) in
+  let l = buf_u64(vctx, 64) in
   l == 0 ? 0 : (
-    let c0 = rd_u64_le(vctx, 72) in
-    let c1 = rd_u64_le(vctx, 80) in
-    let c2 = rd_u64_le(vctx, 88) in
-    let c3 = rd_u64_le(vctx, 96) in
-    let _t = wr_u64_le(vctx, 8, rd_u64_le(vctx, 8) + 1) in
-    let _e = (l >= 4 && c0 == 46 && c1 == 101 && c2 == 108 && c3 == 102) ? wr_u64_le(vctx, 16, rd_u64_le(vctx, 16) + 1) : 0 in
-    let _g = (l >= 3 && c1 == 46 && c2 == 103 && c3 == 115) ? wr_u64_le(vctx, 24, rd_u64_le(vctx, 24) + 1) : 0 in
-    let _p = (l >= 3 && c1 == 46 && c2 == 112 && c3 == 121) ? wr_u64_le(vctx, 32, rd_u64_le(vctx, 32) + 1) : 0 in
-    let _s = (l >= 3 && c1 == 46 && c2 == 115 && c3 == 104) ? wr_u64_le(vctx, 40, rd_u64_le(vctx, 40) + 1) : 0 in
-    let _m = (l >= 4 && c0 == 46 && c1 == 109 && c2 == 106 && c3 == 115) ? wr_u64_le(vctx, 48, rd_u64_le(vctx, 48) + 1) : 0 in
-    let _c = (l >= 2 && c2 == 46 && c3 == 99) ? wr_u64_le(vctx, 56, rd_u64_le(vctx, 56) + 1) : 0 in
-    let _d = (l >= 3 && c1 == 46 && c2 == 109 && c3 == 100) ? wr_u64_le(vctx, 104, rd_u64_le(vctx, 104) + 1) : 0 in
-    let _r = wr_u64_le(vctx, 64, 0) + wr_u64_le(vctx, 72, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 88, 0) + wr_u64_le(vctx, 96, 0) in
+    let c0 = buf_u64(vctx, 72) in
+    let c1 = buf_u64(vctx, 80) in
+    let c2 = buf_u64(vctx, 88) in
+    let c3 = buf_u64(vctx, 96) in
+    let _t = (buf_set_u64(vctx, 8, buf_u64(vctx, 8) + 1) & 0) in
+    let _e = (l >= 4 && c0 == 46 && c1 == 101 && c2 == 108 && c3 == 102) ? (buf_set_u64(vctx, 16, buf_u64(vctx, 16) + 1) & 0) : 0 in
+    let _g = (l >= 3 && c1 == 46 && c2 == 103 && c3 == 115) ? (buf_set_u64(vctx, 24, buf_u64(vctx, 24) + 1) & 0) : 0 in
+    let _p = (l >= 3 && c1 == 46 && c2 == 112 && c3 == 121) ? (buf_set_u64(vctx, 32, buf_u64(vctx, 32) + 1) & 0) : 0 in
+    let _s = (l >= 3 && c1 == 46 && c2 == 115 && c3 == 104) ? (buf_set_u64(vctx, 40, buf_u64(vctx, 40) + 1) & 0) : 0 in
+    let _m = (l >= 4 && c0 == 46 && c1 == 109 && c2 == 106 && c3 == 115) ? (buf_set_u64(vctx, 48, buf_u64(vctx, 48) + 1) & 0) : 0 in
+    let _c = (l >= 2 && c2 == 46 && c3 == 99) ? (buf_set_u64(vctx, 56, buf_u64(vctx, 56) + 1) & 0) : 0 in
+    let _d = (l >= 3 && c1 == 46 && c2 == 109 && c3 == 100) ? (buf_set_u64(vctx, 104, buf_u64(vctx, 104) + 1) & 0) : 0 in
+    let _r = (buf_set_u64(vctx, 64, 0) & 0) + (buf_set_u64(vctx, 72, 0) & 0) + (buf_set_u64(vctx, 80, 0) & 0) + (buf_set_u64(vctx, 88, 0) & 0) + (buf_set_u64(vctx, 96, 0) & 0) in
     ((_t + _e + _g + _p + _s + _m + _c + _d + _r) & 0)
   );
 
 /// Process one byte during audit-tree directory scan.
 effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
-  let rlen = rd_u64_le(vctx, 112) in
+  let rlen = buf_u64(vctx, 112) in
   i >= rlen ? acc :
   let mbuf = b + 65536 in
   let ch = buf_byte(mbuf, i) in
   ch == 13 ? acc :
   ch == 10 ? (gu_at_flush_line(vctx) + acc) : (
-    let _sh = wr_u64_le(vctx, 72, rd_u64_le(vctx, 80)) +
-              wr_u64_le(vctx, 80, rd_u64_le(vctx, 88)) +
-              wr_u64_le(vctx, 88, rd_u64_le(vctx, 96)) +
-              wr_u64_le(vctx, 96, ch) +
-              wr_u64_le(vctx, 64, rd_u64_le(vctx, 64) + 1) in
+    let _sh = (buf_set_u64(vctx, 72, buf_u64(vctx, 80)) & 0) +
+              (buf_set_u64(vctx, 80, buf_u64(vctx, 88)) & 0) +
+              (buf_set_u64(vctx, 88, buf_u64(vctx, 96)) & 0) +
+              (buf_set_u64(vctx, 96, ch) & 0) +
+              (buf_set_u64(vctx, 64, buf_u64(vctx, 64) + 1) & 0) in
     acc + (_sh & 0)
   );
 
@@ -5166,14 +5166,14 @@ effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
 effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
-  let done = rd_u64_le(vctx, 120) in
+  let done = buf_u64(vctx, 120) in
   done == 1 ? acc :
-  let fd = rd_u64_le(vctx, 0) in
+  let fd = buf_u64(vctx, 0) in
   let mbuf = b + 65536 in
   let n = sys_read(fd, mbuf, 16384) in
   n < 0 ? (0 - 1) :
-  n == 0 ? (let _d = wr_u64_le(vctx, 120, 1) in acc + (_d & 0)) : (
-    let _rl = wr_u64_le(vctx, 112, n) in
+  n == 0 ? (let _d = (buf_set_u64(vctx, 120, 1) & 0) in acc + (_d & 0)) : (
+    let _rl = (buf_set_u64(vctx, 112, n) & 0) in
     let _bs = iterate(gu_at_byte_step, n + (_rl & 0), 0, b) in
     acc + 1 + (_bs & 0)
   );
@@ -5191,9 +5191,9 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
       sys_exit(1 + (_w & 0))
     ) : (
       let vctx = b + 3072 in
-      let _z0 = wr_u64_le(vctx, 0, fd) + wr_u64_le(vctx, 8, 0) + wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) + wr_u64_le(vctx, 32, 0) + wr_u64_le(vctx, 40, 0) in
-      let _z1 = wr_u64_le(vctx, 48, 0) + wr_u64_le(vctx, 56, 0) + wr_u64_le(vctx, 64, 0) + wr_u64_le(vctx, 72, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 88, 0) in
-      let _z2 = wr_u64_le(vctx, 96, 0) + wr_u64_le(vctx, 104, 0) + wr_u64_le(vctx, 112, 0) + wr_u64_le(vctx, 120, 0) in
+      let _z0 = (buf_set_u64(vctx, 0, fd) & 0) + (buf_set_u64(vctx, 8, 0) & 0) + (buf_set_u64(vctx, 16, 0) & 0) + (buf_set_u64(vctx, 24, 0) & 0) + (buf_set_u64(vctx, 32, 0) & 0) + (buf_set_u64(vctx, 40, 0) & 0) in
+      let _z1 = (buf_set_u64(vctx, 48, 0) & 0) + (buf_set_u64(vctx, 56, 0) & 0) + (buf_set_u64(vctx, 64, 0) & 0) + (buf_set_u64(vctx, 72, 0) & 0) + (buf_set_u64(vctx, 80, 0) & 0) + (buf_set_u64(vctx, 88, 0) & 0) in
+      let _z2 = (buf_set_u64(vctx, 96, 0) & 0) + (buf_set_u64(vctx, 104, 0) & 0) + (buf_set_u64(vctx, 112, 0) & 0) + (buf_set_u64(vctx, 120, 0) & 0) in
       let rc = iterate(gu_at_chunk_step, 4096 + ((_z0 + _z1 + _z2) & 0), 0, b) in
       let _fl = gu_at_flush_line(vctx) in
       let _cl = sys_close(fd) in
@@ -5202,21 +5202,21 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
         sys_exit(1 + ((_w + _fl + _cl) & 0))
       ) : (
         let _w0 = sys_write(1, "GS_UNIFIED_AUDIT_TREE=PASS files=", 33) in
-        let _w1 = gu_emit_u64(1, b, rd_u64_le(vctx, 8)) in
+        let _w1 = gu_emit_u64(1, b, buf_u64(vctx, 8)) in
         let _w2 = sys_write(1, " elf=", 5) in
-        let _w3 = gu_emit_u64(1, b, rd_u64_le(vctx, 16)) in
+        let _w3 = gu_emit_u64(1, b, buf_u64(vctx, 16)) in
         let _w4 = sys_write(1, " gs=", 4) in
-        let _w5 = gu_emit_u64(1, b, rd_u64_le(vctx, 24)) in
+        let _w5 = gu_emit_u64(1, b, buf_u64(vctx, 24)) in
         let _w6 = sys_write(1, " py=", 4) in
-        let _w7 = gu_emit_u64(1, b, rd_u64_le(vctx, 32)) in
+        let _w7 = gu_emit_u64(1, b, buf_u64(vctx, 32)) in
         let _w8 = sys_write(1, " sh=", 4) in
-        let _w9 = gu_emit_u64(1, b, rd_u64_le(vctx, 40)) in
+        let _w9 = gu_emit_u64(1, b, buf_u64(vctx, 40)) in
         let _w10 = sys_write(1, " mjs=", 5) in
-        let _w11 = gu_emit_u64(1, b, rd_u64_le(vctx, 48)) in
+        let _w11 = gu_emit_u64(1, b, buf_u64(vctx, 48)) in
         let _w12 = sys_write(1, " c=", 3) in
-        let _w13 = gu_emit_u64(1, b, rd_u64_le(vctx, 56)) in
+        let _w13 = gu_emit_u64(1, b, buf_u64(vctx, 56)) in
         let _w14 = sys_write(1, " md=", 4) in
-        let _w15 = gu_emit_u64(1, b, rd_u64_le(vctx, 104)) in
+        let _w15 = gu_emit_u64(1, b, buf_u64(vctx, 104)) in
         let _w16 = sys_write(1, " shell_exec=0\n", 14) in
         sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w16) & 0))
       )
@@ -5577,9 +5577,7 @@ effect(mmap) fn gm_sr_deps_ok(buf:int, n:int, ds:int, dl:int, ctx:int) -> int =
 /// Match exact NUL-terminated "--swarm-free" CLI flag.
 effect(mmap) fn gm_brief_is_swarm_free(p:int) -> int =
   (buf_u64(p, 0) == 3273398267109649709 &&
-   buf_byte(p, 8) == 102 && buf_byte(p, 9) == 114 &&
-   buf_byte(p, 10) == 101 && buf_byte(p, 11) == 101 &&
-   buf_byte(p, 12) == 0) ? 1 : 0;
+   (buf_u64(p, 8) & 1099511627775) == 1701147238) ? 1 : 0;
 
 /// Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
 effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
@@ -5692,9 +5690,7 @@ effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
 
 /// Return 1 when ptr matches exact NUL-terminated "--json".
 effect(mmap) fn gm_brief_is_json(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 &&
-   buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
-   buf_byte(p, 6) == 0) ? 1 : 0;
+  ((buf_u64(p, 0) & 72057594037927935) == 121424956763437) ? 1 : 0;
 
 /// Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
 effect(mmap, write) fn gm_st_jbyte_step(i:int, _k:int, ctx:int) -> int =
