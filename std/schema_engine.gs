@@ -1,7 +1,6 @@
 import "std/schema_core.gs"
 import "std/slice.gs"
 import "std/codec_json.gs"
-import "std/binary.gs"
 // Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)
 // Unified zero-libc byte-stream config parser & declarative validator for:
 //   1 = INI  ([section], key=val, comments #/;, balanced quotes)
