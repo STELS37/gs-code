@@ -271,7 +271,7 @@ effect(mmap, write) fn ge_write_all_step(acc:int, i:int, wctx:int) -> int =
     let fd = ge_get_u64_le(wctx, 0) in
     let buf = ge_get_u64_le(wctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = ge_put_u64_le(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw > 0 && nw <= total - off) ? (let u = ge_put_u64_le(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = ge_put_u64_le(wctx, 32, 1) in acc + (u & 0))
   );
 
@@ -677,7 +677,7 @@ effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
    let buf = ge_get_u64_le(ctx, 8) in let tot = ge_get_u64_le(ctx, 16) in
    done >= tot ? done :
    (let n = sys_write(fd, buf + done, tot - done) in
-    n == (0 - 4) ? done : (n <= 0 ? (0 - 1) : (done + n))));
+    n == (0 - 4) ? done : ((n <= 0 || n > tot - done) ? (0 - 1) : (done + n))));
 
 /// Loop server engine helper: s02 write all.
 effect(mmap, write) fn ge_s02_write_all(fd:int, buf:int, tot:int, ctx:int) -> int =

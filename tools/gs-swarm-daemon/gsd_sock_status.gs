@@ -127,7 +127,7 @@ effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
     let fd = buf_u64(ctx, 0) in
     let buf = buf_u64(ctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = buf_set_u64(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw > 0 && nw <= total - off) ? (let u = buf_set_u64(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = buf_set_u64(ctx, 32, 1) in acc + (u & 0))
   );
 
