@@ -2892,18 +2892,18 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ac
   let srv = gsd_get_u64(mem, 544) in let cfd = sys_accept(srv, 0, 0) in
   cfd >= 0 ? (acc + gsd_handle_client(mem, cfd) + (i & 0)) : acc;
 
-// --- Zero-alloc 256-slot epoll multi-client multiplexer (eliminates 250ms keep-alive HoL blocking & 64-agent drop) ---
-// Arena slots [73600000..73873663]:
+// --- Zero-alloc 1024-slot epoll multi-client multiplexer (eliminates 250ms keep-alive HoL blocking & 256-agent drop) ---
+// Arena slots [73600000..74693823]:
 //   73600000 ev_add (16 B packed struct epoll_event: u32 events @+0, u64 data @+4)
-//   73600064 ev_out (256 * 12 B = 3072 B)
-//   73603200 slot_fd[256] (0 = free, else active cfd, 2048 B)
-//   73605248 slot_reqs[256] (keep-alive requests served on slot, max 256, 2048 B)
-//   73607296 slot_last_ms[256] (last monotonic ms activity, idle sweep >= 250 ms, 2048 B)
-//   73609344 ep_fd, 73609352 ev_count, 73609360 sweep_now_ms, 73609368 target_fd, 73609376 last_sweep_ms
-//   73609384 cur_slot, 73609392 cur_eof
-//   73609408 slot_rx_len[256] (buffered valid bytes per slot, 0..1024, 2048 B)
-//   73611456 slot_copy_ctx (dst @+0, src @+8)
-//   73611520 slot_rx_buf[256] (256 * 1024 B = 262144 B per-slot pipelined read buffer)
+//   73600064 ev_out (1024 * 12 B = 12288 B)
+//   73612352 slot_fd[1024] (0 = free, else active cfd, 8192 B)
+//   73620544 slot_reqs[1024] (keep-alive requests served on slot, max 256, 8192 B)
+//   73628736 slot_last_ms[1024] (last monotonic ms activity, idle sweep >= 250 ms, 8192 B)
+//   73636928 ep_fd, 73609352 ev_count, 73636944 sweep_now_ms, 73636952 target_fd, 73636960 last_sweep_ms
+//   73636968 cur_slot, 73636976 cur_eof
+//   73636992 slot_rx_len[1024] (buffered valid bytes per slot, 0..1024, 8192 B)
+//   73645184 slot_copy_ctx (dst @+0, src @+8)
+//   73645248 slot_rx_buf[1024] (1024 * 1024 B = 1048576 B per-slot pipelined read buffer)
 
 /// Writes an epoll_event struct entry (event mask and fd) at the given buffer address.
 effect(mmap) fn gsd_ep_put_ev(ev:int, events:int, fd:int) -> int =
@@ -2924,36 +2924,36 @@ effect(mmap, clock_gettime) fn gsd_ep_now_ms(mem:int) -> int =
 
 /// Performs one fold/loop step for epoll find slot in the resident daemon.
 effect(mmap) fn gsd_ep_find_slot_step(found:int, s:int, mem:int) -> int =
-  found >= 0 ? found : (gsd_get_u64(mem + 73603200, s * 8) == gsd_get_u64(mem, 73609368) ? s : found);
+  found >= 0 ? found : (gsd_get_u64(mem + 73612352, s * 8) == gsd_get_u64(mem, 73636952) ? s : found);
 
 /// Finds the epoll client tracking slot associated with the given file descriptor.
 effect(mmap) fn gsd_ep_find_slot(mem:int, fd:int) -> int =
-  let u = gsd_put_u64(mem, 73609368, fd) in
-  iterate(gsd_ep_find_slot_step, 256, 0 - 1, mem + (u & 0));
+  let u = gsd_put_u64(mem, 73636952, fd) in
+  iterate(gsd_ep_find_slot_step, 1024, 0 - 1, mem + (u & 0));
 
 /// Performs one fold/loop step for epoll find free in the resident daemon.
 effect(mmap) fn gsd_ep_find_free_step(found:int, s:int, mem:int) -> int =
-  found >= 0 ? found : (gsd_get_u64(mem + 73603200, s * 8) == 0 ? s : found);
+  found >= 0 ? found : (gsd_get_u64(mem + 73612352, s * 8) == 0 ? s : found);
 
 /// Performs one fold/loop step for epoll clear in the resident daemon.
 effect(mmap) fn gsd_ep_clear_step(acc:int, s:int, mem:int) -> int =
-  acc + ((gsd_put_u64(mem + 73603200, s * 8, 0) +
-          gsd_put_u64(mem + 73605248, s * 8, 0) +
-          gsd_put_u64(mem + 73607296, s * 8, 0) +
-          gsd_put_u64(mem + 73609408, s * 8, 0)) & 0);
+  acc + ((gsd_put_u64(mem + 73612352, s * 8, 0) +
+          gsd_put_u64(mem + 73620544, s * 8, 0) +
+          gsd_put_u64(mem + 73628736, s * 8, 0) +
+          gsd_put_u64(mem + 73636992, s * 8, 0)) & 0);
 
 /// Closes the socket in an epoll tracking slot and marks the slot as free.
 effect(mmap, net_tcp, close) fn gsd_ep_close_slot(mem:int, ep:int, s:int) -> int =
-  let cfd = gsd_get_u64(mem + 73603200, s * 8) in
+  let cfd = gsd_get_u64(mem + 73612352, s * 8) in
   cfd <= 0 ? 0 : (
     let _dl = sys_epoll_ctl(ep, 2, cfd, 0) in
     let _cl = sys_close(cfd) in
-    let rq = gsd_get_u64(mem + 73605248, s * 8) in
+    let rq = gsd_get_u64(mem + 73620544, s * 8) in
     let um = gsd_max_u64(mem, 1976, rq) in
-    let uc = gsd_put_u64(mem + (um & 0), 73603200 + (s * 8), 0) +
-             gsd_put_u64(mem, 73605248 + (s * 8), 0) +
-             gsd_put_u64(mem, 73607296 + (s * 8), 0) +
-             gsd_put_u64(mem, 73609408 + (s * 8), 0) in
+    let uc = gsd_put_u64(mem + (um & 0), 73612352 + (s * 8), 0) +
+             gsd_put_u64(mem, 73620544 + (s * 8), 0) +
+             gsd_put_u64(mem, 73628736 + (s * 8), 0) +
+             gsd_put_u64(mem, 73636992 + (s * 8), 0) in
     let ka_d = gsd_get_u64(mem, 1960) in
     let ud = gsd_put_u64(mem, 1960, ka_d > 0 ? (ka_d - 1) : 0) in
     (_dl + _cl + uc + ud) & 0
@@ -2961,12 +2961,12 @@ effect(mmap, net_tcp, close) fn gsd_ep_close_slot(mem:int, ep:int, s:int) -> int
 
 /// Performs one fold/loop step for epoll sweep in the resident daemon.
 effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> int =
-  let cfd = gsd_get_u64(mem + 73603200, s * 8) in
+  let cfd = gsd_get_u64(mem + 73612352, s * 8) in
   cfd <= 0 ? acc : (
-    let now_ms = gsd_get_u64(mem, 73609360) in
-    let last_ms = gsd_get_u64(mem + 73607296, s * 8) in
+    let now_ms = gsd_get_u64(mem, 73636944) in
+    let last_ms = gsd_get_u64(mem + 73628736, s * 8) in
     (now_ms > last_ms && (now_ms - last_ms) >= 250) ? (
-      let ep = gsd_get_u64(mem, 73609344) in
+      let ep = gsd_get_u64(mem, 73636928) in
       acc + gsd_ep_close_slot(mem, ep, s)
     ) : acc
   );
@@ -2975,7 +2975,7 @@ effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> in
 effect(mmap, net_tcp, clock_gettime, close) fn gsd_ep_accept_one(mem:int, ep:int, srv:int) -> int =
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 : (
-    let s = iterate(gsd_ep_find_free_step, 256, 0 - 1, mem) in
+    let s = iterate(gsd_ep_find_free_step, 1024, 0 - 1, mem) in
     s < 0 ? (sys_close(cfd) & 0) : (
       let tv = mem + 1920 in
       let ut = gsd_put_u64(tv, 0, 0) + gsd_put_u64(tv, 8, 50000) in
@@ -2987,10 +2987,10 @@ effect(mmap, net_tcp, clock_gettime, close) fn gsd_ep_accept_one(mem:int, ep:int
       rc < 0 ? (sys_close(cfd) & 0) : (
         let now_ms = gsd_ep_now_ms(mem) in
         let ka_n = gsd_get_u64(mem, 1960) + 1 in
-        let us = gsd_put_u64(mem + 73603200, s * 8, cfd) +
-                 gsd_put_u64(mem + 73605248, s * 8, 0) +
-                 gsd_put_u64(mem + 73607296, s * 8, now_ms) +
-                 gsd_put_u64(mem + 73609408, s * 8, 0) +
+        let us = gsd_put_u64(mem + 73612352, s * 8, cfd) +
+                 gsd_put_u64(mem + 73620544, s * 8, 0) +
+                 gsd_put_u64(mem + 73628736, s * 8, now_ms) +
+                 gsd_put_u64(mem + 73636992, s * 8, 0) +
                  gsd_put_u64(mem, 1960, ka_n) +
                  gsd_max_u64(mem, 1968, ka_n) in
         1 + (us & 0)
@@ -3012,10 +3012,10 @@ effect(mmap) fn gsd_slot_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = gsd_get_u64(ctx, 8) in
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
-/// Copies len bytes forward using scratch context at mem+73603136 (overlap-safe for dst <= src).
+/// Copies len bytes forward using scratch context at mem+73645184 (overlap-safe for dst <= src).
 effect(mmap) fn gsd_slot_copy(mem:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 : (
-    let ctx = mem + 73611456 in
+    let ctx = mem + 73645184 in
     let u = gsd_put_u64(ctx, 0, dst) + gsd_put_u64(ctx, 8, src) in
     iterate(gsd_slot_copy_step, len, 0, ctx + (u & 0))
   );
@@ -3023,12 +3023,12 @@ effect(mmap) fn gsd_slot_copy(mem:int, dst:int, src:int, len:int) -> int =
 /// Drains one complete pipelined newline-delimited request from the active slot buffer.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_drain_step(acc:int, i:int, mem:int) -> int =
   acc != 0 ? acc : (
-    let s = gsd_get_u64(mem, 73609384) in
-    let eof = gsd_get_u64(mem, 73609392) in
-    let fd = gsd_get_u64(mem + 73603200, s * 8) in
+    let s = gsd_get_u64(mem, 73636968) in
+    let eof = gsd_get_u64(mem, 73636976) in
+    let fd = gsd_get_u64(mem + 73612352, s * 8) in
     fd <= 0 ? (0 - 1) : (
-      let sbuf = mem + 73611520 + (s * 1024) in
-      let slen = gsd_get_u64(mem + 73609408, s * 8) in
+      let sbuf = mem + 73645248 + (s * 1024) in
+      let slen = gsd_get_u64(mem + 73636992, s * 8) in
       slen <= 0 ? (eof != 0 ? (0 - 1) : 1) : (
         let nl = gsd_find_nl(sbuf, slen) in
         let flen = nl >= 0 ? (nl + 1) : (eof != 0 ? slen : (slen >= 512 ? 512 : 0)) in
@@ -3037,10 +3037,10 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
           let c0 = gsd_slot_copy(mem, mem + 2048, sbuf, flen_c) in
           let rem = slen - flen in
           let c1 = rem > 0 ? gsd_slot_copy(mem + (c0 & 0), sbuf, sbuf + flen, rem) : 0 in
-          let ul = gsd_put_u64(mem + 73609408 + (c1 & 0), s * 8, rem) in
+          let ul = gsd_put_u64(mem + 73636992 + (c1 & 0), s * 8, rem) in
           let w = gsd_dispatch_frame(mem + (ul & 0), fd, flen_c) in
-          let rq = gsd_get_u64(mem + 73605248, s * 8) + 1 in
-          let ur = gsd_put_u64(mem + 73605248, s * 8, rq) in
+          let rq = gsd_get_u64(mem + 73620544, s * 8) + 1 in
+          let ur = gsd_put_u64(mem + 73620544, s * 8, rq) in
           (w <= 0 || rq >= 256) ? ((0 - 1) + ((ur + i) & 0)) : (0 + ((ur + i) & 0))
         )
       )
@@ -3049,27 +3049,27 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
 
 /// Handles one ready epoll event entry for accept, buffered pipelined read, dispatch, or close.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_event_step(acc:int, idx:int, mem:int) -> int =
-  let ep = gsd_get_u64(mem, 73609344) in
+  let ep = gsd_get_u64(mem, 73636928) in
   let srv = gsd_get_u64(mem, 544) in
   let fd = gsd_ep_get_fd(mem + 73600064, idx) in
   fd == srv ? (acc + gsd_ep_accept_one(mem, ep, srv)) : (
     let s = gsd_ep_find_slot(mem, fd) in
     s < 0 ? acc : (
-      let sbuf = mem + 73611520 + (s * 1024) in
-      let slen0 = gsd_get_u64(mem + 73609408, s * 8) in
+      let sbuf = mem + 73645248 + (s * 1024) in
+      let slen0 = gsd_get_u64(mem + 73636992, s * 8) in
       let slen = (slen0 < 0 || slen0 > 1024) ? 0 : slen0 in
       let avail = 1024 - slen in
       let nr = avail > 0 ? sys_read(fd, sbuf + slen, avail) : 0 in
       (nr <= 0 && slen <= 0) ? (acc + gsd_ep_close_slot(mem, ep, s)) : (
         let eof = nr == 0 ? 1 : 0 in
         let nslen = nr > 0 ? (slen + nr) : slen in
-        let us = gsd_put_u64(mem + 73609408, s * 8, nslen) +
-                 gsd_put_u64(mem, 73609384, s) +
-                 gsd_put_u64(mem, 73609392, eof) in
+        let us = gsd_put_u64(mem + 73636992, s * 8, nslen) +
+                 gsd_put_u64(mem, 73636968, s) +
+                 gsd_put_u64(mem, 73636976, eof) in
         let dr = iterate(gsd_ep_drain_step, 256, 0, mem + (us & 0)) in
         (dr < 0 || eof != 0) ? (acc + gsd_ep_close_slot(mem, ep, s)) : (
           let now_ms = gsd_ep_now_ms(mem) in
-          let u = gsd_put_u64(mem + 73607296, s * 8, now_ms) in
+          let u = gsd_put_u64(mem + 73628736, s * 8, now_ms) in
           acc + (u & 0)
         )
       )
@@ -3078,14 +3078,14 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
 
 /// Runs one iteration of the daemon epoll wait, event dispatch, and idle sweep loop.
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_step(acc:int, i:int, mem:int) -> int =
-  let ep = gsd_get_u64(mem, 73609344) in
-  let nev = sys_epoll_wait(ep, mem + 73600064, 256, 50) in
+  let ep = gsd_get_u64(mem, 73636928) in
+  let nev = sys_epoll_wait(ep, mem + 73600064, 1024, 50) in
   let d = nev > 0 ? iterate(gsd_ep_event_step, nev, 0, mem) : 0 in
   let now_ms = gsd_ep_now_ms(mem + (d & 0)) in
-  let last_sw = gsd_get_u64(mem, 73609376) in
+  let last_sw = gsd_get_u64(mem, 73636960) in
   let sw = (last_sw == 0 || now_ms < last_sw || (now_ms - last_sw) >= 50) ? (
-    let un = gsd_put_u64(mem, 73609360, now_ms) + gsd_put_u64(mem, 73609376, now_ms) in
-    iterate(gsd_ep_sweep_step, 256, 0, mem + (un & 0))
+    let un = gsd_put_u64(mem, 73636944, now_ms) + gsd_put_u64(mem, 73636960, now_ms) in
+    iterate(gsd_ep_sweep_step, 1024, 0, mem + (un & 0))
   ) : 0 in
   acc + ((d + sw + i) & 0);
 
@@ -3448,7 +3448,7 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
-            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 75497000, 75497472, lim)) in
+            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim)) in
   // CLI full \0-termination fail-closed guard on scratch buffer
   let b = mem + 61440 in
   let u0 = gsd_emit_pack8(b, 0, 7310580710873705773, 8) in // "--selfte"
@@ -3705,11 +3705,11 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
     )
   ) in
   let u_s = gsd_put_u64(mem, 544, srv) in
-  let u_clr = iterate(gsd_ep_clear_step, 256, 0, mem + (u_s & 0)) in
+  let u_clr = iterate(gsd_ep_clear_step, 1024, 0, mem + (u_s & 0)) in
   let ep = sys_epoll_create1(0) in
   let ev_add = mem + 73600000 in
   let ep_ok = ep >= 0 ? (let ue = gsd_ep_put_ev(ev_add, 1, srv) in sys_epoll_ctl(ep, 1, srv, ev_add + ((u_clr + ue) & 0)) >= 0 ? 1 : 0) : 0 in
-  let lp = ep_ok == 1 ? (let u_epfd = gsd_put_u64(mem, 73609344, ep) + gsd_put_u64(mem, 73609376, 0) in iterate(gsd_ep_step, 1000000000, 0, mem + (u_epfd & 0))) : iterate(gsd_accept_step, 1000000000, 0, mem) in
+  let lp = ep_ok == 1 ? (let u_epfd = gsd_put_u64(mem, 73636928, ep) + gsd_put_u64(mem, 73636960, 0) in iterate(gsd_ep_step, 1000000000, 0, mem + (u_epfd & 0))) : iterate(gsd_accept_step, 1000000000, 0, mem) in
   let cep = ep >= 0 ? sys_close(ep) : 0 in
   let cs = sys_close(srv) + (cep & 0) in let cw = wfd >= 0 ? sys_close(wfd) : 0 in let ca = afd >= 0 ? sys_close(afd) : 0 in
   sys_exit((lp + cs + cw + ca) & 0);
