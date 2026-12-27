@@ -2,38 +2,7 @@
 import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 
-/// Masks an integer value to 32 bits.
-fn s256_m32(x:int) -> int = x & 4294967295;
-
 /// Rotates a 32-bit value right by the given bit count.
-
-/// Converts a 4-bit nibble to its lowercase hex ASCII byte.
-fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
-
-effect(mmap)
-/// Reads a 32-bit word from a u32 array buffer by index.
-fn s256_get_u32(b:int, o:int) -> int =
-  (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
-
-effect(mmap)
-/// Writes a 32-bit word into a u32 array buffer by index.
-fn s256_set_u32(b:int, o:int, v:int) -> int =
-  let u = s256_m32(v) in
-  let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
-  let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (u >> 8) & 255) in
-  let _3 = buf_set_byte(b, o + 3, u & 255) in
-  (_0 + _1 + _2 + _3) & 0;
-
-effect(mmap)
-/// Reads a 32-bit little-endian integer from memory.
-fn rd_u32_le(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
-
-effect(mmap)
-/// Reads a 64-bit little-endian integer from memory.
-fn rd_u64_le(b:int, o:int) -> int = rd_u32_le(b, o) | (rd_u32_le(b, o + 4) << 32);
-
 
 effect(mmap)
 /// Populates SHA-256 round constants K[0..7].
@@ -108,21 +77,6 @@ fn s256_init_k7(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-/// Initializes the SHA-256 state hash values and round constants.
-fn s256_init(c:int) -> int =
-  let _k0 = s256_init_k0(c) in let _k1 = s256_init_k1(c) in
-  let _k2 = s256_init_k2(c) in let _k3 = s256_init_k3(c) in
-  let _k4 = s256_init_k4(c) in let _k5 = s256_init_k5(c) in
-  let _k6 = s256_init_k6(c) in let _k7 = s256_init_k7(c) in
-  let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
-  let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
-  let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
-  let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
-  let _tl = buf_set_u64(c, 96, 0) in
-  let _bl = buf_set_u64(c, 104, 0) in
-  (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
-
-effect(mmap)
 /// Loads one big-endian message schedule word W[i] from a block.
 fn s256_load_w_step(acc:int, i:int, c:int) -> int =
   let w = s256_get_u32(c, 32 + i * 4) in
@@ -160,41 +114,6 @@ fn s256_round_step(acc:int, i:int, c:int) -> int =
   let _4 = s256_set_u32(c, 140, cv) in let _5 = s256_set_u32(c, 136, b) in
   let _6 = s256_set_u32(c, 132, a) in let _7 = s256_set_u32(c, 128, s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
-
-effect(mmap)
-/// Feeds bytes into the running SHA-256 hash context.
-fn s256_update(c:int, src:int, n:int) -> int =
-  let tl = rd_u64_le(c, 96) + n * 8 in
-  let _wt = buf_set_u64(c, 96, tl) in
-  let _f = n > 0 ? iterate(s256_feed_step, n, src, c + (_wt & 0)) : 0 in
-  (_wt + _f) & 0;
-
-effect(mmap)
-/// Fast-paths feeding a buffer of bytes into SHA-256 state.
-fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
-  n <= 0 ? 0 :
-  (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
-    (let nblk = n >> 6 in
-     let _b = iterate(sha256_blk_s, nblk, ptr, ctx) in
-     let _wt = buf_set_u64(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
-     let tail = n & 63 in
-     tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
-    s256_update(ctx, ptr, n);
-
-effect(mmap)
-/// Zero-pads the trailing SHA-256 block buffer recursively.
-fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
-  let bl = rd_u64_le(c, 104) in
-  let _b = buf_set_byte(c, 32 + bl + i, 0) in
-  acc + (_b & 0);
-
-effect(mmap)
-/// Formats one byte of the SHA-256 digest as two hex characters.
-fn s256_hex_step(acc:int, i:int, c:int) -> int =
-  let v = buf_byte(c, i) in
-  let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
-  let _1 = buf_set_byte(c, 240 + i * 2 + 1, s256_hex_nib(v)) in
-  acc + ((_0 + _1) & 0);
 
 effect(mmap)
 /// Initializes the first segment of the PRP lookup pool.
@@ -437,47 +356,3 @@ fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
   let _s = s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
-effect(mmap)
-/// Compresses a 64-byte SHA-256 block directly from a pointer.
-fn s256_compress_ptr(c:int, ptr:int) -> int =
-  let _wp = buf_set_u64(c, 920, ptr) in
-  let _l = iterate(s256_load_w_ptr_step, 16, 0, c + (_wp & 0)) in
-  let _e = iterate(s256_exp_w_step, 48, 0, c + (_l & 0)) in
-  let c1 = c + ((_wp + _l + _e) & 0) in
-  let _0 = s256_set_u32(c1, 128, s256_get_u32(c1, 0)) in
-  let _1 = s256_set_u32(c1, 132, s256_get_u32(c1, 4)) in
-  let _2 = s256_set_u32(c1, 136, s256_get_u32(c1, 8)) in
-  let _3 = s256_set_u32(c1, 140, s256_get_u32(c1, 12)) in
-  let _4 = s256_set_u32(c1, 144, s256_get_u32(c1, 16)) in
-  let _5 = s256_set_u32(c1, 148, s256_get_u32(c1, 20)) in
-  let _6 = s256_set_u32(c1, 152, s256_get_u32(c1, 24)) in
-  let _7 = s256_set_u32(c1, 156, s256_get_u32(c1, 28)) in
-  let _r = iterate(s256_round_step, 64, 0, c1 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0)) in
-  let c2 = c1 + (_r & 0) in
-  let _a0 = s256_set_u32(c2, 0, s256_m32(s256_get_u32(c2, 0) + s256_get_u32(c2, 128))) in
-  let _a1 = s256_set_u32(c2, 4, s256_m32(s256_get_u32(c2, 4) + s256_get_u32(c2, 132))) in
-  let _a2 = s256_set_u32(c2, 8, s256_m32(s256_get_u32(c2, 8) + s256_get_u32(c2, 136))) in
-  let _a3 = s256_set_u32(c2, 12, s256_m32(s256_get_u32(c2, 12) + s256_get_u32(c2, 140))) in
-  let _a4 = s256_set_u32(c2, 16, s256_m32(s256_get_u32(c2, 16) + s256_get_u32(c2, 144))) in
-  let _a5 = s256_set_u32(c2, 20, s256_m32(s256_get_u32(c2, 20) + s256_get_u32(c2, 148))) in
-  let _a6 = s256_set_u32(c2, 24, s256_m32(s256_get_u32(c2, 24) + s256_get_u32(c2, 152))) in
-  let _a7 = s256_set_u32(c2, 28, s256_m32(s256_get_u32(c2, 28) + s256_get_u32(c2, 156))) in
-  (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7) & 0;
-
-effect(mmap)
-/// Compresses the internal 64-byte SHA-256 block buffer.
-fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
-
-effect(mmap)
-/// Feeds input chunks into the SHA-256 context recursively.
-fn s256_feed_step(acc:int, i:int, c:int) -> int =
-  let src = acc & 281474976710655 in
-  let bl = rd_u64_le(c, 104) in
-  let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
-  let nbl = bl + 1 in
-  nbl == 64 ?
-    (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = buf_set_u64(c + (_cm & 0), 104, 0) in
-     src + (_wb & 0)) :
-    (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
-     src + (_wb & 0));

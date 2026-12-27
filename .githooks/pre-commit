@@ -547,6 +547,39 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
   fi
 fi
 
+# DETACHED_DOC_GUARD: reject orphaned /// doc comments after fn deletion or splitting effect() from fn
+if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
+  _detached="$(git diff --cached -M -U3 --no-color --diff-filter=AM -- '*.gs' ':!tools/gs-canon/*' | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); prev_doc = ""; prev_eff = 0; del_fn = 0; next }
+    /^@@ / { prev_doc = ""; prev_eff = 0; del_fn = 0; next }
+    /^--- / { next }
+    /^-/ {
+      line = substr($0, 2)
+      if (line ~ /^[[:space:]]*(effect\([^)]*\)[[:space:]]*)?(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_]/ && prev_doc != "") del_fn = 1
+      next
+    }
+    /^[+ ]/ {
+      line = substr($0, 2)
+      is_add = (substr($0, 1, 1) == "+")
+      if (line ~ /^[[:space:]]*\/\/\/[[:space:]]*[^[:space:]]/) {
+        if (del_fn && prev_doc != "") print file ": detached-after-delete: " prev_doc
+        if (prev_eff && is_add) print file ": doc-splits-effect-fn: " line
+        prev_doc = line; prev_eff = 0; del_fn = 0; next
+      }
+      if (line ~ /^[[:space:]]*effect\([^)]*\)[[:space:]]*$/) { prev_eff = 1; del_fn = 0; next }
+      prev_doc = ""; prev_eff = 0; del_fn = 0; next
+    }
+  ')"
+  if [ -n "$_detached" ]; then
+    echo "DETACHED_DOC_GUARD_FAIL" >&2
+    echo "  WHAT: Detached or misplaced /// doc comment(s) detected in staged .gs diff:" >&2
+    echo "  WHY:  Deleting a fn without its /// comment or inserting /// between effect() and fn breaks S1 parsing and Atlas docs." >&2
+    echo "  FIX:  Remove the orphaned /// line (or move it above effect(...)), then git add and re-commit:" >&2
+    printf '%s\n' "$_detached" >&2
+    exit 1
+  fi
+fi
+
 # ROADMAP_CONVERGENCE_GUARD: enforce unified 10-col roadmap schema, DONE evidence_sha, target_path & boot parity
 if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ] && [ -f "$ROOT/evolution/atlas-boot.txt" ]; then
   if [ -x "$SEED" ]; then

@@ -504,30 +504,6 @@ fn init_gso_pool(b:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 
-effect(mmap)
-/// Finalizes SHA-256 hashing and emits lowercase hexadecimal digest bytes.
-fn s256_final_hex(c:int) -> int =
-  let bits = rd_u64_le(c, 96) in
-  let bl0 = rd_u64_le(c, 104) in
-  let _p1 = buf_set_byte(c, 32 + bl0, 128) in
-  let bl1 = bl0 + 1 in
-  let c1 = c + (_p1 & 0) in
-  let _wb1 = buf_set_u64(c1, 104, bl1) in
-  let c2 = bl1 > 56 ?
-    (let _z = (64 - bl1) > 0 ? iterate(s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
-     let _cm = s256_compress(c1 + (_z & 0)) in
-     let _w0 = buf_set_u64(c1 + (_cm & 0), 104, 0) in
-     c1 + (_w0 & 0)) :
-    (c1 + (_wb1 & 0)) in
-  let bl2 = rd_u64_le(c2, 104) in
-  let _z2 = (56 - bl2) > 0 ? iterate(s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
-  let c3 = c2 + (_z2 & 0) in
-  let _t0 = s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
-  let _t1 = s256_set_u32(c3, 92, bits & 4294967295) in
-  let _cm = s256_compress(c3 + ((_t0 + _t1) & 0)) in
-  let _hx = iterate(s256_hex_step, 32, 0, c3 + (_cm & 0)) in
-  (_hx + _cm) & 0;
-
 // --- Pure-GS zero-libc work propose atomic write-path (PRP_STR_BASE=429056) ---
 // Scratch:
 //   753664 = handoffId (64-hex)
