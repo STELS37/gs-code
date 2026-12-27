@@ -1513,13 +1513,205 @@ effect(mmap, openat, read, write, close) fn mgsp_run_preflight(b:int) -> int =
   let w4 = sys_write(1, b + 28768, 1) in
   (miss == 0 ? 0 : 2) + ((w0 + w1 + w2 + w3 + znl + w4) & 0);
 
+// --storage-gc-preflight: Read-only zero-secret pure-GS zero-libc preflight for
+// io-cache-tuner.timer and myvpn-pending-staging.timer paths on de2-netcup.
+
+/// Writes NUL-terminated literal for sgcp_p_flag into arena at o.
+effect(mmap) fn sgcp_p_flag(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7449361081668152621, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7310028485419281765, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 127991760383078, 7) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f0 into arena at o.
+effect(mmap) fn sgcp_p_f0(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8083789150947731297, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7023696192754773103, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 27757, 3) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f1 into arena at o.
+effect(mmap) fn sgcp_p_f1(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7017502600902700649, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 2037395058, 5) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f2 into arena at o.
+effect(mmap) fn sgcp_p_f2(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7017502600902697831, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 121424956763762, 7) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f3 into arena at o.
+effect(mmap) fn sgcp_p_f3(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 107, 2) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f4 into arena at o.
+effect(mmap) fn sgcp_p_f4(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8751390605029044271, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8315463708058201971, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8097302154053772127, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 28554821421458802, 8) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f5 into arena at o.
+effect(mmap) fn sgcp_p_f5(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7308549874410221615, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 478459881837, 6) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f6 into arena at o.
+effect(mmap) fn sgcp_p_f6(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8246143021833416751, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7867618616310723429, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 521610947941, 6) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f7 into arena at o.
+effect(mmap) fn sgcp_p_f7(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8246143021833416751, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7579388240159011685, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 111, 2) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f8 into arena at o.
+effect(mmap) fn sgcp_p_f8(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7957990805458611817, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7453010313414537261, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 7453010326082319149, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 133522721564461, 7) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f9 into arena at o.
+effect(mmap) fn sgcp_p_f9(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7162256579380604521, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7593469620882910580, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 7598258020009651565, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 521573136756, 6) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f10 into arena at o.
+effect(mmap) fn sgcp_p_f10(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 25447, 3) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_f11 into arena at o.
+effect(mmap) fn sgcp_p_f11(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7453294859359712815, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8243121340608966447, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8245937480771200374, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 109294794401633, 7) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_ok into arena at o.
+effect(mmap) fn sgcp_p_ok(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 6864971552875566163, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 5496156615090324295, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 5999164402971461449, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 263795449939, 6) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_fail into arena at o.
+effect(mmap) fn sgcp_p_fail(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 6864971552875566163, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 5496156615090324295, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 5278577467475904329, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 263795449932, 6) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_tot into arena at o.
+effect(mmap) fn sgcp_p_tot(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8319108854095950127, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 1030188649, 5) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for sgcp_p_err into arena at o.
+effect(mmap) fn sgcp_p_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8245937480550994501, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8083226200994309985, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8388068008465425778, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7596553832753602618, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 2941637904900196, 8) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Initializes all --storage-gc-preflight static strings in arena [34816..37887].
+effect(mmap) fn sgcp_init_pool(b:int) -> int =
+  let p0 = sgcp_p_flag(b, 34816) in
+  let p1 = sgcp_p_f0(b, 34880) in
+  let p2 = sgcp_p_f1(b, 34944) in
+  let p3 = sgcp_p_f2(b, 35008) in
+  let p4 = sgcp_p_f3(b, 35072) in
+  let p5 = sgcp_p_f4(b, 35136) in
+  let p6 = sgcp_p_f5(b, 35200) in
+  let p7 = sgcp_p_f6(b, 35264) in
+  let p8 = sgcp_p_f7(b, 35328) in
+  let p9 = sgcp_p_f8(b, 35392) in
+  let p10 = sgcp_p_f9(b, 35456) in
+  let p11 = sgcp_p_f10(b, 35520) in
+  let p12 = sgcp_p_f11(b, 35584) in
+  let p13 = sgcp_p_ok(b, 35648) in
+  let p14 = sgcp_p_fail(b, 35712) in
+  let p15 = sgcp_p_tot(b, 35776) in
+  let p16 = sgcp_p_err(b, 35840) in
+  (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16) & 0;
+
+/// Checks if a1 begins with "--storage-gc-" (even with garbage suffix) to fail-closed rc=64.
+effect(mmap) fn sgcp_is_prefix(b:int, o:int) -> int =
+  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 115 && mh_gb(b, o + 3) == 116 && mh_gb(b, o + 4) == 111 && mh_gb(b, o + 5) == 114 && mh_gb(b, o + 6) == 97 && mh_gb(b, o + 7) == 103 && mh_gb(b, o + 8) == 101 && mh_gb(b, o + 9) == 45 && mh_gb(b, o + 10) == 103 && mh_gb(b, o + 11) == 99 && mh_gb(b, o + 12) == 45 ? 1 : 0;
+
+/// Runs read-only existence check across 12 paths for io-cache-tuner & myvpn-pending-staging.
+effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
+  let c0 = mgsp_path_exists(b, 34880) in
+  let c1 = mgsp_path_exists(b, 34944) in
+  let c2 = mgsp_path_exists(b, 35008) in
+  let c3 = mgsp_path_exists(b, 35072) in
+  let c4 = mgsp_path_exists(b, 35136) in
+  let c5 = mgsp_path_exists(b, 35200) in
+  let c6 = mgsp_path_exists(b, 35264) in
+  let c7 = mgsp_path_exists(b, 35328) in
+  let c8 = mgsp_path_exists(b, 35392) in
+  let c9 = mgsp_path_exists(b, 35456) in
+  let c10 = mgsp_path_exists(b, 35520) in
+  let c11 = mgsp_path_exists(b, 35584) in
+  let ok = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 in
+  let miss = 12 - ok in
+  let w0 = miss == 0 ? mbgc_wstr(1, b, 35648) : mbgc_wstr(1, b, 35712) in
+  let w1 = mbgc_wdec(1, b, ok) in
+  let w2 = mbgc_wstr(1, b, 35776) in
+  let w3 = mbgc_wdec(1, b, miss) in
+  let znl = mh_sb(b, 28768, 10) in
+  let w4 = sys_write(1, b + 28768, 1) in
+  (miss == 0 ? 0 : 2) + ((w0 + w1 + w2 + w3 + znl + w4) & 0);
+
 effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
   let mp = mbgc_init_pool(b) in
   let cp = cfvp_init_pool(b) in
   let gp = mgsp_init_pool(b) in
-  let b0 = b + ((ip + mp + cp + gp) & 0) in
+  let sp = sgcp_init_pool(b) in
+  let b0 = b + ((ip + mp + cp + gp + sp) & 0) in
   let argc = cli_argc() in
   argc == 2 ? (
     let a1 = mh_copy_argv(b0, 1, 0, 255) in
@@ -1531,13 +1723,19 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
               cfvp_run_preflight(b0) + (a1 & 0) : (
                 mh_cstr_eq(b0, 0, 32768, 64) == 1 ?
                   mgsp_run_preflight(b0) + (a1 & 0) : (
-                    mbgc_is_mail_prefix(b0, 0) == 1 ?
-                      (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) : (
-                        cfvp_is_prefix(b0, 0) == 1 ?
-                          (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1) & 0)) : (
-                            mgsp_is_prefix(b0, 0) == 1 ?
-                              (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1) & 0)) :
-                              mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+                    mh_cstr_eq(b0, 0, 34816, 64) == 1 ?
+                      sgcp_run_preflight(b0) + (a1 & 0) : (
+                        mbgc_is_mail_prefix(b0, 0) == 1 ?
+                          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) : (
+                            cfvp_is_prefix(b0, 0) == 1 ?
+                              (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1) & 0)) : (
+                                mgsp_is_prefix(b0, 0) == 1 ?
+                                  (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1) & 0)) : (
+                                    sgcp_is_prefix(b0, 0) == 1 ?
+                                      (let w = mbgc_wstr(2, b0, 35840) in 64 + ((w + a1) & 0)) :
+                                      mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+                                  )
+                              )
                           )
                       )
                   )
@@ -1553,22 +1751,31 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
           mbgc_run(b0, 1) + ((a1 + a2) & 0) :
           (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0))
       ) : (
-        mbgc_is_mail_prefix(b0, 0) == 1 ?
-          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0)) : (
-            cfvp_is_prefix(b0, 0) == 1 ?
-              (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1 + a2) & 0)) : (
-                mgsp_is_prefix(b0, 0) == 1 ?
-                  (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1 + a2) & 0)) : (
-                    mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
-                      mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
-                        let jlen = mh_read_file(b0, 256, 1024, 4096) in
-                        jlen <= 0 ?
-                          mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
-                          mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
-                      )
-                  )
-              )
-          )
+        mh_cstr_eq(b0, 0, 34816, 64) == 1 ? (
+          mh_cstr_eq(b0, 256, 16416, 64) == 1 ?
+            sgcp_run_preflight(b0) + ((a1 + a2) & 0) :
+            (let w = mbgc_wstr(2, b0, 35840) in 64 + ((w + a1 + a2) & 0))
+        ) : (
+          mbgc_is_mail_prefix(b0, 0) == 1 ?
+            (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0)) : (
+              cfvp_is_prefix(b0, 0) == 1 ?
+                (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1 + a2) & 0)) : (
+                  mgsp_is_prefix(b0, 0) == 1 ?
+                    (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1 + a2) & 0)) : (
+                      sgcp_is_prefix(b0, 0) == 1 ?
+                        (let w = mbgc_wstr(2, b0, 35840) in 64 + ((w + a1 + a2) & 0)) : (
+                          mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
+                            mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
+                              let jlen = mh_read_file(b0, 256, 1024, 4096) in
+                              jlen <= 0 ?
+                                mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
+                                mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
+                            )
+                        )
+                    )
+                )
+            )
+        )
       )
     ) : (
       argc > 3 ? (
@@ -1578,8 +1785,11 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
             cfvp_is_prefix(b0, 0) == 1 ?
               (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1) & 0)) : (
                 mgsp_is_prefix(b0, 0) == 1 ?
-                  (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1) & 0)) :
-                  mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+                  (let w = mbgc_wstr(2, b0, 33600) in 64 + ((w + a1) & 0)) : (
+                    sgcp_is_prefix(b0, 0) == 1 ?
+                      (let w = mbgc_wstr(2, b0, 35840) in 64 + ((w + a1) & 0)) :
+                      mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+                  )
               )
           )
       ) : mh_emit_err(b0, 16128, 16160)
