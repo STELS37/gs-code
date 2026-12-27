@@ -913,7 +913,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
     klen < 8 ? 1 : (
       let _sp = pb_wstr_dag_pack(b, 23340200) in
       let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-      let fd = sys_openat(-100, b + 23302000, 131072, 0) in
+      let fd = sys_openat(-100, b + 23302000, 655360, 0) in
       fd < 0 ? 1 : (
         let plen = pb_pqc_compute_pack_mac(b + (_ap & 0), fd) in
         let _cl = sys_close(fd) in
@@ -949,7 +949,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = buf_set_byte(b, 23302000 + _ap, 0) in
-          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
+          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 655360, 0) in
           fd < 0 ? 1 : (
             let plen = pb_pqc_compute_pack_mac(b, fd) in
             let _cl = sys_close(fd) in
@@ -1374,7 +1374,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int
     klen < 32 ? 1 : (
       let _sp = pb_wstr_dag_pack(b, 23340200) in
       let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-      let fd = sys_openat(-100, b + 23302000, 131072, 0) in
+      let fd = sys_openat(-100, b + 23302000, 655360, 0) in
       fd < 0 ? 1 : (
         let plen = pb_md_compute_digest(b + (_ap & 0), fd) in
         let _cl = sys_close(fd) in
@@ -1421,7 +1421,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = buf_set_byte(b, 23302000 + _ap, 0) in
-          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
+          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 655360, 0) in
           fd < 0 ? 1 : (
             let plen = pb_md_compute_digest(b, fd) in
             let _cl = sys_close(fd) in

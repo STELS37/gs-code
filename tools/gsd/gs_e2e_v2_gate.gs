@@ -177,7 +177,7 @@ effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
 
 /// Replays the full transaction log to confirm recovery parity.
 effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
-  let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
+  let fd = sys_openat(0 - 100, b + 57344, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, b + 16384, n_tx * 16) in
   let _c = sys_close(fd + (n & 0)) in

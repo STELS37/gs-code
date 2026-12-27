@@ -861,7 +861,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn snap_load
 /// Load binary snapshot fn from the input buffer or path.
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn load_binary_snapshot_fn(b:int) -> int =
   let plen = build_snapshot_path(b, 4608) in
-  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 131072, 0) : -1 in
+  let fd = plen >= 0 ? sys_openat(-100, b + 4608, 655360, 0) : -1 in
   fd < 0 ? 0 :
   (let zw = buf_set_u64(b, 440, 0) + buf_set_u64(b, 448, 0) + buf_set_u64(b, 456, 0) + buf_set_u64(b, 464, fd) in
    let bw = iterate(wal_read_chunk_step, 1024, b) in
@@ -945,7 +945,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn cmd_repla
   let lrc = load_binary_snapshot_fn(b0) in
   lrc != 0 ? lrc :
   (let plen = build_wal_path(b0, 4608) in
-   let fd = plen >= 0 ? sys_openat(-100, b0 + 4608, 131072, 0) : -1 in
+   let fd = plen >= 0 ? sys_openat(-100, b0 + 4608, 655360, 0) : -1 in
    fd < 0 ?
      (let groot = compute_global_root_fn(b0) in
       let z2 = buf_set_u64(b0, 272, groot) in

@@ -494,7 +494,7 @@ effect(mmap) fn gp_scan_lfd_step(found:int, idx:int, ectx:int) -> int =
 /// Reads /proc/self/environ to determine whether systemd passed LISTEN_FDS=1.
 effect(mmap, fs_ro, read, close) fn gp_check_listen_fds(pbuf:int, ebuf:int, ectx:int) -> int =
   let wp = gp_write_environ_path(pbuf) in
-  let fd = sys_openat(0 - 100, pbuf + wp, 131072, 0) in
+  let fd = sys_openat(0 - 100, pbuf + wp, 655360, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, ebuf, 7900) in
     let cc = sys_close(fd) in
@@ -544,7 +544,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename,
     let replay_buf = mem + 57344 in
 
     let wc = gp_write_cmdline_path(path_cmd) in
-    let cfd = sys_openat(0 - 100, path_cmd, 131072, 0) in
+    let cfd = sys_openat(0 - 100, path_cmd, 655360, 0) in
     cfd < 0 ? sys_exit(11 + (wc & 0)) : (
       let clen = sys_read(cfd, cmd_buf, 7900) in
       let cc = sys_close(cfd) in
