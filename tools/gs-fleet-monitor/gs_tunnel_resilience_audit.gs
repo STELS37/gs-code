@@ -3156,6 +3156,30 @@ effect(mmap) fn bko_mk_tmp_path(dst:int, src:int, sc:int) -> int =
     n + 4 + ((_cp + _sf) & 0)
   );
 
+/// Track index of the last '/' byte in path while iterating.
+effect(mmap) fn bko_last_slash_step(last:int, i:int, cfg:int) -> int =
+  tr_ub(buf_u64(cfg, 0), i) == 47 ? i : last;
+
+/// Open parent directory of path with O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC and call sys_fsync.
+/// Returns 0 on success, 78 if parent dir is a symlink (ELOOP), or 74 on open/fsync error.
+effect(fs_ro, fs_rw, mmap, openat, close) fn bko_fsync_parent_dir(path:int, pbuf:int, sc:int) -> int =
+  let n = bko_strlen(path, 490) in
+  n < 1 ? 74 : (
+    let _c = buf_set_u64(sc, 0, path) in
+    let last = iterate(bko_last_slash_step, n, 0 - 1, sc) in
+    let _w = last < 0 ? (tr_sb(pbuf, 0, 46) + tr_sb(pbuf, 1, 0)) : (
+      last == 0 ? (tr_sb(pbuf, 0, 47) + tr_sb(pbuf, 1, 0)) : (
+        tr_wr_str(pbuf, 0, path, last, sc) + tr_sb(pbuf, last, 0)
+      )
+    ) in
+    let dfd = sys_openat(0 - 100, pbuf, 720896, 0) in
+    dfd < 0 ? ((dfd == (0 - 40) ? 78 : 74) + ((_c + _w) & 0)) : (
+      let fs = sys_fsync(dfd) in
+      let cl = sys_close(dfd) in
+      fs < 0 ? (74 + ((_c + _w + cl) & 0)) : (0 + ((_c + _w + cl) & 0))
+    )
+  );
+
 /// Parse decimal value after key byte offset in receipt buffer; stores result in out_val, returns 1 on success.
 effect(mmap) fn bko_parse_dec_at(buf:int, rlen:int, start:int, out_val:int) -> int =
   start >= rlen ? 0 : (
@@ -3352,7 +3376,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
                     ww != rlen ? (let _ul = sys_unlinkat(0 - 100, rtmp, 0) in 74 + ((_rcm + _rfs + _rcl + _ul) & 0)) : (
                       let rrn = sys_rename(rtmp, rcpt) in
                       rrn < 0 ? (let _ul = sys_unlinkat(0 - 100, rtmp, 0) in 74 + ((_rcm + _rfs + _rcl + _ul) & 0)) : (
-                        0 + ((_rcm + _rfs + _rcl) & 0)
+                        let pdfs = bko_fsync_parent_dir(rcpt, rtmp, sc) in
+                        pdfs + ((_rcm + _rfs + _rcl) & 0)
                       )
                     )
                   )
