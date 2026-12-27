@@ -56,8 +56,8 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   b + ((w0 + w1 + w2 + w3) & 0);
 /// Writes a little-endian 64-bit unsigned integer v to buffer b at off.
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = wr_u32(b, off, v & 4294967295) in
-  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
+  let w = buf_set_u64(b, off, v) in
+  b + (w & 0);
 /// Clears one shard occupancy byte in buffer b.
 effect(mmap) fn zero_sh_step(i:int, acc:int, b:int) -> int =
   let _w = buf_set_byte(b, 256 + i, 0) in
