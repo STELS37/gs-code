@@ -124,8 +124,8 @@ fn s256fp_sha_round8(b:int, g:int) -> int =
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 400, blk_off) in
-  let b1 = iterate(sha_load_w4, 4, b) + (z0 & 0) in
+  let _u1 = buf_set_u64(b, 400, blk_off) in
+  let b1 = iterate(sha_load_w4, 4, b) + (b & 0) in
   let b2 = iterate(sha_ext_w4, 12, b1) in
   let h0 = bslice_get_u64_le(b2, 256) in let h1 = bslice_get_u64_le(b2, 264) in let h2 = bslice_get_u64_le(b2, 272) in let h3 = bslice_get_u64_le(b2, 280) in
   let h4 = bslice_get_u64_le(b2, 288) in let h5 = bslice_get_u64_le(b2, 296) in let h6 = bslice_get_u64_le(b2, 304) in let h7 = bslice_get_u64_le(b2, 312) in
@@ -212,10 +212,10 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let nblk = slen >> 6 in
   let rem = slen & 63 in
   let b1 = (z0 & 0) + (nblk > 0 ? iterate(sha_full_blk_step, nblk, b) : b) in
-  let zt = bslice_put_u64_le_ret(b1, 176, src + (nblk << 6)) in
+  let _u1 = buf_set_u64(b1, 176, src + (nblk << 6)) in
   let z0b = bslice_put_u64_le_ret(b1, 1024, 0) + bslice_put_u64_le_ret(b1, 1032, 0) + bslice_put_u64_le_ret(b1, 1040, 0) + bslice_put_u64_le_ret(b1, 1048, 0) +
             bslice_put_u64_le_ret(b1, 1056, 0) + bslice_put_u64_le_ret(b1, 1064, 0) + bslice_put_u64_le_ret(b1, 1072, 0) + bslice_put_u64_le_ret(b1, 1080, 0) in
-  let b2 = (rem > 0 ? bslice_move_n(b1 + ((zt + z0b) & 0), 1024, b1 + ((zt + z0b) & 0), src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
+  let b2 = (rem > 0 ? bslice_move_n(b1 + ((b1 + z0b) & 0), 1024, b1 + ((b1 + z0b) & 0), src + (nblk << 6), rem) : (b1 + ((b1 + z0b) & 0))) in
   let bp = rem + 1 in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) in
   let b3 = b2 + (z1 & 0) in
@@ -241,8 +241,8 @@ fn gs_sha256_compress_blocks(b:int, state8:int, blocks:int, nblocks:int) -> int 
   (nblocks > 0 && blocks <= 0) ? abi_einval() :
   nblocks == 0 ? 0 :
   (let b0 = bslice_move_n(b, 256, b, state8, 64) in
-   let z0 = bslice_put_u64_le_ret(b0, 176, blocks) in
-   let b1 = iterate(sha_full_blk_step, nblocks, b0 + (z0 & 0)) in
+   let _u1 = buf_set_u64(b0, 176, blocks) in
+   let b1 = iterate(sha_full_blk_step, nblocks, b0 + (b0 & 0)) in
    let _b2 = bslice_move_n(b1, state8, b1, 256, 64) in
    (_b2 & 0));
 
@@ -265,8 +265,8 @@ fn gs_sha256_raw(b:int, src:int, slen:int, dst32:int, caps:int) -> int =
 effect(mmap)
 fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
-  let z0 = bslice_put_u64_le_ret(b1, 160, dst_hex) in
-  let b2 = iterate(sha_emit_hex, 8, b1) + (z0 & 0) in
+  let _u1 = buf_set_u64(b1, 160, dst_hex) in
+  let b2 = iterate(sha_emit_hex, 8, b1) + (b1 & 0) in
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + b2;
 
 effect(mmap)

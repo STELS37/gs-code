@@ -90,8 +90,8 @@ fn w22_gs_autofix_283134_wait_rc(stp:int) -> int =
 effect(proc, fs_ro, fs_rw, mmap)
 /// Helper function spawn_io handling spawn io.
 fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int =
-  let u = bslice_put_u64_le_ret(ev, 0, 0) in
-  let pid = sys_fork() + (u & 0) in
+  let _u1 = buf_set_u64(ev, 0, 0) in
+  let pid = sys_fork() + (ev & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
       let fd = sys_openat(0 - 100, in_path, 131072, 0) in
@@ -111,8 +111,8 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
 // Spawn child with stdout redirected to out_path and stderr to /dev/null
 /// Helper function spawn_quiet_err handling spawn quiet err.
 fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
-  let u = bslice_put_u64_le_ret(ev, 0, 0) in
-  let pid = sys_fork() + (u & 0) in
+  let _u1 = buf_set_u64(ev, 0, 0) in
+  let pid = sys_fork() + (ev & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
       let fd = sys_openat(0 - 100, in_path, 131072, 0) in
@@ -603,9 +603,9 @@ fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
       let u = bslice_put_u64_le_ret(ctx, 272, 2) in
       i + 1 + ((e + u) & 0)
     ) : (
-      let u1 = bslice_put_u64_le_ret(ctx, 256, cli_argv_ptr(i + 1)) in
-      let u2 = bslice_put_u64_le_ret(ctx, 280, 1) in
-      i + 1 + ((u1 + u2) & 0)
+      let _u1 = buf_set_u64(ctx, 256, cli_argv_ptr(i + 1)) in
+      let _u2 = buf_set_u64(ctx, 280, 1) in
+      i + 1 + ((ctx + ctx) & 0)
     )
   ) :
   (w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_h()) == 1 || w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_help()) == 1) ? (
@@ -732,9 +732,9 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let buf_k = buf_u64(ctx, 160) in
   let p_kin = buf_u64(ctx, 104) in
   let p_kout = buf_u64(ctx, 112) in
-  let h = bslice_put_u64_le_ret(buf_k, 0, k_len) in
+  let _u1 = buf_set_u64(buf_k, 0, k_len) in
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
-  let wk = w24_fio_write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
+  let wk = w24_fio_write_file(p_kin + ((buf_k + pk) & 0), buf_k, 8 + k_len * 4) in
   let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
   let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + w22_gs_autofix_283134_O_devnull()) in
   let nb = rc == 0 ? w24_fio_read_file(p_kout, sc + 128, 16) : 0 in
