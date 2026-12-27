@@ -803,7 +803,7 @@ effect(mmap, fs_rw, read, write, close) fn gax_ga_ensure_zero8(zpath:int, buf:in
     let _z = ga_put_u64_le(buf, 0, 0) in let fd = sys_openat((0 - 100), zpath, 131649, 420) in
     fd < 0 ? (0 - 1) : (
       let _w = sys_write(fd, buf + (_z & 0), 8) in let _c = sys_close(fd + (_w & 0)) in
-      0 + (_c & 0)
+      (_w == 8 ? 0 : (0 - 1)) + (_c & 0)
     )
   );
 
@@ -1470,7 +1470,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_d
   let _s4 = gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,1953719668)&0)),mem+54864,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,128026154263411)&0)),mem+54896,0) in
   let ffd = sys_openat((0-100), mem+54928, 131649, 420) in
   let _fw = ga_put_u64_le(mem+54960,0,6876549548204912230) + ga_put_u64_le(mem+54960,8,7582505037644521830) + ga_put_u64_le(mem+54960,16,7575122936771212398) + ga_put_u64_le(mem+54960,24,2339664125348574318) + ga_put_u64_le(mem+54960,32,3539898714592132413) + ga_put_u64_le(mem+54960,40,2879797887777312) in
-  let _fc = ffd >= 0 ? (sys_write(ffd, mem+54960+(_fw&0), 47) + sys_close(ffd)) : 0 in
+  let _fc = ffd >= 0 ? ((sys_write(ffd, mem+54960+(_fw&0), 47) == 47 ? 0 : 1) + (sys_close(ffd) & 0)) : 1 in
   let _s5 = gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,121450705811556)&0),mem+54896,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,482671340845)&0)),0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54928,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),999) in
   let _cu = sys_unlinkat((0-100),mem+54864,0) + sys_unlinkat((0-100),mem+54896,0) + sys_unlinkat((0-100),mem+54928,0) + sys_unlinkat((0-100),mem+54832,512) in
   (_s1 + _s2 + _s3 + _s4 + _s5) == 0 ? (

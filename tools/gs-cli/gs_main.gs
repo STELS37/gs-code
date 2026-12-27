@@ -1303,7 +1303,7 @@ effect(mmap, fs_rw, read, close) fn gm_ev_read_file(path:int, buf:int, cap:int) 
 /// Write buffer bytes to file path for evolve workflow.
 effect(mmap, fs_rw, write, close, read) fn gm_ev_write_file(path:int, buf:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
-  fd < 0 ? (0 - 1) : (let n = sys_write(fd, buf, len) in let c = sys_close(fd) in n + (c & 0));
+  fd < 0 ? (0 - 1) : (let n = sys_write(fd, buf, len) in let c = sys_close(fd) in (n == len ? n : (0 - 1)) + (c & 0));
 
 /// Ensure one intermediate directory component exists during evolve.
 effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_step(acc:int, i:int, ctx:int) -> int =
@@ -1326,7 +1326,7 @@ effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_p(ctx:int, path:int) -> int =
 effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_step(acc:int, _i:int, ctx:int) -> int =
   acc == 1 ? 1 : (
     let n = sys_read(buf_u64(ctx, 0), buf_u64(ctx, 16), 16384) in
-    n <= 0 ? 1 : (sys_write(buf_u64(ctx, 8), buf_u64(ctx, 16), n) < 0 ? 1 : 0)
+    n <= 0 ? 1 : (sys_write(buf_u64(ctx, 8), buf_u64(ctx, 16), n) != n ? 1 : 0)
   );
 
 /// Copy file contents from source path to destination path for evolve.
@@ -1344,7 +1344,7 @@ effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_file(ctx:int, src:int, dst
 effect(mmap, fs_rw, write, close) fn gm_ev_wreg_step(rem:int, _i:int, ctx:int) -> int =
   rem <= 0 ? 0 : (
     let ch = rem > 4096 ? 4096 : rem in
-    sys_write(buf_u64(ctx, 0), buf_u64(ctx, 8), ch) <= 0 ? 0 : (rem - ch)
+    let w = sys_write(buf_u64(ctx, 0), buf_u64(ctx, 8), ch) in (w <= 0 || w > ch) ? rem : (rem - w)
   );
 
 /// Write region input fixture file for evolve verification.
