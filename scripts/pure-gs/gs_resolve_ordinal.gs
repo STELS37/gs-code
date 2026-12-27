@@ -1,15 +1,12 @@
 import "std/slice.gs"
 import "std/arena.gs"
 
-/// Read u16 LE.
-fn w23_gs_resolve_ordinal_94bf74_rd_u16(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_get_u64_le, k_put_u32_le)
 
 effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
   let phoff = k_get_u64_le(buf, 288) in
-  let phent = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 310) in
+  let phent = bslice_get_u16_le(buf, 310) in
   let pt = k_get_u32_le(buf, 256 + phoff + i * phent) in
   let hl = (acc % 2 == 1 || pt == 1) ? 1 : 0 in
   let hi = (((acc / 2) % 2) == 1 || pt == 3) ? 2 : 0 in
@@ -20,10 +17,10 @@ effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   (got < 64) ? 0 :
   (buf_byte(buf, 256) != 127 || buf_byte(buf, 257) != 69 || buf_byte(buf, 258) != 76 || buf_byte(buf, 259) != 70) ? 0 :
   (buf_byte(buf, 260) != 2 || buf_byte(buf, 261) != 1) ? 0 :
-  (w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 274) != 62) ? 0 :
+  (bslice_get_u16_le(buf, 274) != 62) ? 0 :
   let phoff = k_get_u64_le(buf, 288) in
-  let phent = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 310) in
-  let phnum = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 312) in
+  let phent = bslice_get_u16_le(buf, 310) in
+  let phnum = bslice_get_u16_le(buf, 312) in
   (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
   let flags = iterate(ph_step, phnum, 0, buf) in
   (flags == 1) ? 1 : 0;

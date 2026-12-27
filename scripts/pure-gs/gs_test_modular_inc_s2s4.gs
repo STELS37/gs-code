@@ -24,10 +24,6 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 
-/// Mis wr u32 (b, off, v) -> int.
-/// Mis rd u64 (b, off) -> int.
-fn mis_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 /// W23 gs test modular inc s2s4 2e5f98 find sub (hay, hlen, ndl, nlen, st) -> int.
@@ -48,14 +44,14 @@ fn mis_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
-  let st = mis_rd_u64(ctx, 8) in
-  let pfd = mis_rd_u64(ctx, 16) in
-  let wstat = mis_rd_u64(ctx, 24) in
-  let argv = mis_rd_u64(ctx, 32) in
-  let envp = mis_rd_u64(ctx, 40) in
-  let out_b = mis_rd_u64(ctx, 48) in
-  let out_cap = mis_rd_u64(ctx, 56) in
-  let argv0 = mis_rd_u64(argv, 0) in
+  let st = bslice_get_u64_le(ctx, 8) in
+  let pfd = bslice_get_u64_le(ctx, 16) in
+  let wstat = bslice_get_u64_le(ctx, 24) in
+  let argv = bslice_get_u64_le(ctx, 32) in
+  let envp = bslice_get_u64_le(ctx, 40) in
+  let out_b = bslice_get_u64_le(ctx, 48) in
+  let out_cap = bslice_get_u64_le(ctx, 56) in
+  let argv0 = bslice_get_u64_le(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
@@ -87,12 +83,12 @@ fn mis_fail_msg(msg:int, rc:int) -> int =
 
 /// Mis has tok (ctx, tok, tlen) -> int.
 fn mis_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(mis_rd_u64(ctx, 48), mis_rd_u64(ctx, 96), tok, tlen, mis_rd_u64(ctx, 8) + 64);
+  w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 /// Mis run sh (ctx, cmd) -> int.
 fn mis_run_sh(ctx:int, cmd:int) -> int =
-  let pool = mis_rd_u64(ctx, 0) in
-  let argv = mis_rd_u64(ctx, 32) in
+  let pool = bslice_get_u64_le(ctx, 0) in
+  let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   run_ctx(ctx + ua * 0);
 /// Mis init w 0 (p) -> int.
@@ -448,7 +444,7 @@ fn main(argc_dummy:int) -> int =
   let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
   let rc = mis_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = mis_has_tok(ctx, pool + 9890, 24) in
-  let nout = mis_rd_u64(ctx, 96) in
+  let nout = bslice_get_u64_le(ctx, 96) in
   rc != 0 || ok < 0 ? mis_fail_msg(pool + 9915 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

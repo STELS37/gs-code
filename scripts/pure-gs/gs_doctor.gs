@@ -5,14 +5,11 @@ import "std/slice.gs"
 
 
 
-/// Read u64 LE.
-fn w22_gs_doctor_24cd7f_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 /// Copy byte from ptr.
 fn w22_gs_doctor_24cd7f_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(w22_gs_doctor_24cd7f_rd_u64(b, 24), i)) + acc * 0;
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(bslice_get_u64_le(b, 24), i)) + acc * 0;
 
 effect(mmap)
 /// Copy bounded C-string from ptr.
@@ -71,7 +68,7 @@ fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
   fd < 0 ? 0 : (
     let sr = sys_fstat(fd, st_buf) in
     let cl = sys_close(fd) in
-    sr == 0 ? (w22_gs_doctor_24cd7f_rd_u64(st_buf, 48) + cl * 0) : (0 + cl * 0)
+    sr == 0 ? (bslice_get_u64_le(st_buf, 48) + cl * 0) : (0 + cl * 0)
   );
 
 effect(openat, read, close, mmap, mem)
@@ -96,7 +93,7 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
               mode == 2 ? is_cores_bundle(b, noff, nlen) :
               mode == 3 ? is_elim_w_gs(b, noff, nlen) : 0 in
     let cu = hit == 1 ? bslice_put_u32_le(b, 80, bslice_get_u32_le(b, 80) + 1) : 0 in
-    let su = (hit == 1 && mode == 1) ? bslice_put_u64_le(b, 96, w22_gs_doctor_24cd7f_rd_u64(b, 96) + file_size_at(bslice_get_u32_le(b, 88), b + noff, b + 4096)) : 0 in
+    let su = (hit == 1 && mode == 1) ? bslice_put_u64_le(b, 96, bslice_get_u64_le(b, 96) + file_size_at(bslice_get_u32_le(b, 88), b + noff, b + 4096)) : 0 in
     pos + reclen + (cu + su) * 0
   );
 
@@ -229,11 +226,11 @@ fn check_seed_inv(b:int, rlen:int) -> int =
   let bl = put_bootstrap(b, 2048 + rlen) in
   let s1 = scan_dir_count(b, b + 2048, 1, 0, 0) in
   let cnt1 = s1 == 1 ? bslice_get_u32_le(b, 80) : 0 in
-  let byt1 = s1 == 1 ? w22_gs_doctor_24cd7f_rd_u64(b, 96) : 0 in
+  let byt1 = s1 == 1 ? bslice_get_u64_le(b, 96) : 0 in
   let sl = put_stages(b, 2048 + rlen + bl) in
   let s2 = scan_dir_count(b, b + 2048, 1, cnt1, byt1) in
   let elf_cnt = s2 == 1 ? bslice_get_u32_le(b, 80) : cnt1 in
-  let elf_byt = s2 == 1 ? w22_gs_doctor_24cd7f_rd_u64(b, 96) : byt1 in
+  let elf_byt = s2 == 1 ? bslice_get_u64_le(b, 96) : byt1 in
   let ok = (elf_cnt > 0 && elf_cnt <= 7 && elf_byt < 1048576) ? 1 : 0 in
   let p1 = sys_write(1, "ELF_TRACKED_COUNT=", 18) in
   let p2 = sys_write_i64(1, elf_cnt) in

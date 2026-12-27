@@ -4,24 +4,9 @@ import "std/slice.gs"
 // Usage: gs_xray_map.elf <map|impact> <0|1> <entry_display> <target_fn> <file1> [file2 ...]
 
 
-/// W21 2dc03c wr u16 (b, off, v) -> int.
-fn w21_2dc03c_wr_u16(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v % 256) in
-  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  w0 + w1;
 
 
-/// W21 2dc03c rd u64 (b, off) -> int.
-fn w21_2dc03c_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + bslice_get_u32_le(b, off + 4) * 4294967296;
 
-/// W21 2dc03c wr u32 (b, off, v) -> int.
-fn w21_2dc03c_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v % 256) in
-  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  let w2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
-  let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
-  w0 + w1 + w2 + w3;
 
 /// W29 xray map is ws (c) -> int.
 fn w29_xray_map_is_ws(c:int) -> int =
@@ -51,8 +36,8 @@ fn w21_2dc03c_copy_bb_step(acc:int, k:int, b:int) -> int =
 /// W21 2dc03c copy bb (b, dst, src, len) -> int.
 fn w21_2dc03c_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = w21_2dc03c_wr_u32(b, 296, dst) in
-  let u1 = w21_2dc03c_wr_u32(b, 300, src) in
+  let u0 = bslice_put_u32_le(b, 296, dst) in
+  let u1 = bslice_put_u32_le(b, 300, src) in
   iterate(w21_2dc03c_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
 /// Copy pb step (acc, k, b) -> int.
@@ -64,9 +49,9 @@ fn copy_pb_step(acc:int, k:int, b:int) -> int =
 /// Copy ptr to b (b, dst, ptr, len) -> int.
 fn copy_ptr_to_b(b:int, dst:int, ptr:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = w21_2dc03c_wr_u32(b, 296, dst) in
-  let u1 = w21_2dc03c_wr_u32(b, 300, ptr % 4294967296) in
-  let u2 = w21_2dc03c_wr_u32(b, 304, ptr / 4294967296) in
+  let u0 = bslice_put_u32_le(b, 296, dst) in
+  let u1 = bslice_put_u32_le(b, 300, ptr % 4294967296) in
+  let u2 = bslice_put_u32_le(b, 304, ptr / 4294967296) in
   iterate(copy_pb_step, len + (u0 + u1 + u2) * 0, 0, b);
 
 /// W21 2dc03c eq bb step (acc, k, b) -> int.
@@ -80,8 +65,8 @@ fn w21_2dc03c_eq_bb_step(acc:int, k:int, b:int) -> int =
 fn w21_2dc03c_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   alen != clen ? 0 :
   alen == 0 ? 1 :
-  let u0 = w21_2dc03c_wr_u32(b, 296, a) in
-  let u1 = w21_2dc03c_wr_u32(b, 300, c) in
+  let u0 = bslice_put_u32_le(b, 296, a) in
+  let u1 = bslice_put_u32_le(b, 300, c) in
   iterate(w21_2dc03c_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
 // Output helpers
@@ -101,7 +86,7 @@ fn w21_2dc03c_fmt_u_step(acc:int, k:int, b:int) -> int =
   let v = bslice_get_u32_le(b, 412) in
   v == 0 ? acc :
   let w = buf_set_byte(b, 1024 + acc, 48 + (v % 10)) in
-  let uv = w21_2dc03c_wr_u32(b, 412, v / 10) in
+  let uv = bslice_put_u32_le(b, 412, v / 10) in
   acc + 1 + (w + uv) * 0;
 
 /// W21 2dc03c fmt u rev step (acc, k, b) -> int.
@@ -113,9 +98,9 @@ effect(write, mmap)
 /// Write uint (fd, b, v) -> int.
 fn wr_uint(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
-  let u0 = w21_2dc03c_wr_u32(b, 412, v) in
+  let u0 = bslice_put_u32_le(b, 412, v) in
   let n = iterate(w21_2dc03c_fmt_u_step, 16 + u0 * 0, 0, b) in
-  let u1 = w21_2dc03c_wr_u32(b, 416, n) in
+  let u1 = bslice_put_u32_le(b, 416, n) in
   let r = iterate(w21_2dc03c_fmt_u_rev_step, n + u1 * 0, 0, b) in
   sys_write(fd, b + 1056 + r * 0, n);
 
@@ -134,8 +119,8 @@ effect(write, mmap)
 /// W22 gs xray map 2dc03c wr jesc (fd, b, off, len) -> int.
 fn w22_gs_xray_map_2dc03c_wr_jesc(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = w21_2dc03c_wr_u32(b, 440, off) in
-  let u1 = w21_2dc03c_wr_u32(b, 444, fd) in
+  let u0 = bslice_put_u32_le(b, 440, off) in
+  let u1 = bslice_put_u32_le(b, 444, fd) in
   iterate(w22_gs_xray_map_2dc03c_wr_jesc_step, len + (u0 + u1) * 0, 0, b);
 
 // Pool allocators
@@ -147,7 +132,7 @@ fn w22_gs_xray_map_2dc03c_str_intern(b:int, src:int, len:int) -> int =
   let dst = 524288 + pos in
   let c = w21_2dc03c_copy_bb(b, dst, src, len) in
   let z = buf_set_byte(b, dst + len, 0) in
-  let u = w21_2dc03c_wr_u32(b, 268, pos + len + 1 + (c + z) * 0) in
+  let u = bslice_put_u32_le(b, 268, pos + len + 1 + (c + z) * 0) in
   dst + u * 0;
 
 /// Body append sp (b, cur_off, cur_len, src, add_len) -> int.
@@ -157,7 +142,7 @@ fn body_append_sp(b:int, cur_off:int, cur_len:int, src:int, add_len:int) -> int 
   let s = buf_set_byte(b, dst + cur_len, 32) in
   let c = w21_2dc03c_copy_bb(b, dst + cur_len + 1, src, add_len) in
   let new_len = cur_len + 1 + add_len in
-  let u = w21_2dc03c_wr_u32(b, 272, (dst - 1572864) + new_len + (s + c) * 0) in
+  let u = bslice_put_u32_le(b, 272, (dst - 1572864) + new_len + (s + c) * 0) in
   dst + u * 0;
 
 // Arena scalars:
@@ -191,7 +176,7 @@ fn body_append_sp(b:int, cur_off:int, cur_len:int, src:int, add_len:int) -> int 
 /// Bcount get (b, k) -> int.
 fn bcount_get(b:int, k:int) -> int = bslice_get_u32_le(b, 460 + k * 4);
 /// Bcount set (b, k, v) -> int.
-fn bcount_set(b:int, k:int, v:int) -> int = w21_2dc03c_wr_u32(b, 460 + k * 4, v);
+fn bcount_set(b:int, k:int, v:int) -> int = bslice_put_u32_le(b, 460 + k * 4, v);
 
 // Block table @ 4096: 5 kinds * 64 blocks * 16 B
 //   +0 name_off, +4 name_len, +8 body_off, +12 body_len
@@ -229,7 +214,7 @@ fn pool_append_str(b:int, cur_off:int, cur_len:int, src:int, add_len:int, add_se
   let sep_n = add_sep == 0 ? 0 : 1 in
   let c = w21_2dc03c_copy_bb(b, base + cur_len + sep_n, src, add_len) in
   let new_len = cur_len + sep_n + add_len in
-  let u = w21_2dc03c_wr_u32(b, 272, (base - 1572864) + new_len + (cp + s + c) * 0) in
+  let u = bslice_put_u32_le(b, 272, (base - 1572864) + new_len + (cp + s + c) * 0) in
   base + u * 0;
 
 // Trim whitespace helpers on absolute arena range [s, e)
@@ -243,7 +228,7 @@ fn trim_s_step(acc:int, k:int, b:int) -> int =
 
 /// W22 gs xray map 2dc03c trim s (b, s, e) -> int.
 fn w22_gs_xray_map_2dc03c_trim_s(b:int, s:int, e:int) -> int =
-  let u = w21_2dc03c_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(trim_s_step, (e > s ? e - s : 0) + u * 0, s, b)) % 4194304;
 
 /// Trim e step (acc, k, b) -> int.
@@ -256,7 +241,7 @@ fn trim_e_step(acc:int, k:int, b:int) -> int =
 
 /// Trim e (b, s, e) -> int.
 fn trim_e(b:int, s:int, e:int) -> int =
-  let u = w21_2dc03c_wr_u32(b, 448, s) in
+  let u = bslice_put_u32_le(b, 448, s) in
   (iterate(trim_e_step, (e > s ? e - s : 0) + u * 0, e, b)) % 4194304;
 
 /// W22 gs xray map 2dc03c find ch step (acc, k, b) -> int.
@@ -269,8 +254,8 @@ fn w22_gs_xray_map_2dc03c_find_ch_step(acc:int, k:int, b:int) -> int =
 /// W22 gs xray map 2dc03c find ch (b, s, e, ch) -> int.
 fn w22_gs_xray_map_2dc03c_find_ch(b:int, s:int, e:int, ch:int) -> int =
   e <= s ? (0 - 1) :
-  let u0 = w21_2dc03c_wr_u32(b, 448, s) in
-  let u1 = w21_2dc03c_wr_u32(b, 452, ch) in
+  let u0 = bslice_put_u32_le(b, 448, s) in
+  let u1 = bslice_put_u32_le(b, 452, ch) in
   let r = iterate(w22_gs_xray_map_2dc03c_find_ch_step, (e - s) + (u0 + u1) * 0, 4194304, b) in
   r == 4194304 ? (0 - 1) : r;
 
@@ -283,7 +268,7 @@ fn strip_comment_step(acc:int, k:int, b:int) -> int =
 /// Strip comment end (b, s, e) -> int.
 fn strip_comment_end(b:int, s:int, e:int) -> int =
   e - s < 2 ? e :
-  let u = w21_2dc03c_wr_u32(b, 448, s) in
+  let u = bslice_put_u32_le(b, 448, s) in
   let r = iterate(strip_comment_step, (e - s - 1) + u * 0, 4194304, b) in
   r == 4194304 ? e : r;
 
@@ -297,7 +282,7 @@ fn w22_gs_xray_map_2dc03c_skip_ident_step(acc:int, k:int, b:int) -> int =
 
 /// W22 gs xray map 2dc03c skip ident (b, s, e) -> int.
 fn w22_gs_xray_map_2dc03c_skip_ident(b:int, s:int, e:int) -> int =
-  let u = w21_2dc03c_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(w22_gs_xray_map_2dc03c_skip_ident_step, (e > s ? e - s : 0) + u * 0, s, b)) % 4194304;
 
 // Match keyword at s..e (flat helpers to avoid S2 deep ternary)
@@ -342,18 +327,18 @@ fn find_blk_step(acc:int, k:int, b:int) -> int =
 /// Find or add blk (b, kind, no, nl) -> int.
 fn find_or_add_blk(b:int, kind:int, no:int, nl:int) -> int =
   let cnt = bcount_get(b, kind) in
-  let u0 = w21_2dc03c_wr_u32(b, 480, kind) in
-  let u1 = w21_2dc03c_wr_u32(b, 484, no) in
-  let u2 = w21_2dc03c_wr_u32(b, 488, nl) in
+  let u0 = bslice_put_u32_le(b, 480, kind) in
+  let u1 = bslice_put_u32_le(b, 484, no) in
+  let u2 = bslice_put_u32_le(b, 488, nl) in
   let f = iterate(find_blk_step, cnt + (u0 + u1 + u2) * 0, 9999, b) in
   f != 9999 ? f :
   cnt >= 64 ? 63 :
   let io = w22_gs_xray_map_2dc03c_str_intern(b, no, nl) in
   let a = blk_addr(kind, cnt) in
-  let w0 = w21_2dc03c_wr_u32(b, a, io) in
-  let w1 = w21_2dc03c_wr_u32(b, a + 4, nl) in
-  let w2 = w21_2dc03c_wr_u32(b, a + 8, 0) in
-  let w3 = w21_2dc03c_wr_u32(b, a + 12, 0) in
+  let w0 = bslice_put_u32_le(b, a, io) in
+  let w1 = bslice_put_u32_le(b, a + 4, nl) in
+  let w2 = bslice_put_u32_le(b, a + 8, 0) in
+  let w3 = bslice_put_u32_le(b, a + 12, 0) in
   let uc = bcount_set(b, kind, cnt + 1 + (w0 + w1 + w2 + w3) * 0) in
   cnt + uc * 0;
 
@@ -364,8 +349,8 @@ fn blk_append_body(b:int, kind:int, idx:int, src:int, len:int) -> int =
   let bo = bslice_get_u32_le(b, a + 8) in
   let bl = bslice_get_u32_le(b, a + 12) in
   let nb = pool_append_str(b, bo, bl, src, len, bl == 0 ? 0 : 32) in
-  let w0 = w21_2dc03c_wr_u32(b, a + 8, nb) in
-  let w1 = w21_2dc03c_wr_u32(b, a + 12, bl == 0 ? len : (bl + 1 + len)) in
+  let w0 = bslice_put_u32_le(b, a + 8, nb) in
+  let w1 = bslice_put_u32_le(b, a + 12, bl == 0 ? len : (bl + 1 + len)) in
   w0 + w1;
 
 // Lookup/insert fn
@@ -380,8 +365,8 @@ fn w21_2dc03c_find_fn_step(acc:int, k:int, b:int) -> int =
 /// W21 2dc03c find fn (b, no, nl) -> int.
 fn w21_2dc03c_find_fn(b:int, no:int, nl:int) -> int =
   let cnt = bslice_get_u32_le(b, 276) in
-  let u1 = w21_2dc03c_wr_u32(b, 484, no) in
-  let u2 = w21_2dc03c_wr_u32(b, 488, nl) in
+  let u1 = bslice_put_u32_le(b, 484, no) in
+  let u2 = bslice_put_u32_le(b, 488, nl) in
   let f = iterate(w21_2dc03c_find_fn_step, cnt + (u1 + u2) * 0, 9999, b) in
   f == 9999 ? (0 - 1) : f;
 
@@ -393,9 +378,9 @@ fn find_or_add_fn(b:int, no:int, nl:int) -> int =
   cnt >= 512 ? 511 :
   let io = w22_gs_xray_map_2dc03c_str_intern(b, no, nl) in
   let a = w22_gs_xray_map_2dc03c_fn_addr(cnt) in
-  let w0 = w21_2dc03c_wr_u32(b, a, io) in
-  let w1 = w21_2dc03c_wr_u32(b, a + 4, nl) in
-  let uc = w21_2dc03c_wr_u32(b, 276, cnt + 1 + (w0 + w1) * 0) in
+  let w0 = bslice_put_u32_le(b, a, io) in
+  let w1 = bslice_put_u32_le(b, a + 4, nl) in
+  let uc = bslice_put_u32_le(b, 276, cnt + 1 + (w0 + w1) * 0) in
   cnt + uc * 0;
 
 // find_body_eq(b, s, e): first '=' where prev not in {'<','>','=','!'} and next != '='
@@ -413,8 +398,8 @@ fn w22_gs_xray_map_2dc03c_find_eq_step(acc:int, k:int, b:int) -> int =
 /// Find body eq (b, s, e) -> int.
 fn find_body_eq(b:int, s:int, e:int) -> int =
   e <= s ? (0 - 1) :
-  let u0 = w21_2dc03c_wr_u32(b, 448, s) in
-  let u1 = w21_2dc03c_wr_u32(b, 452, e) in
+  let u0 = bslice_put_u32_le(b, 448, s) in
+  let u1 = bslice_put_u32_le(b, 452, e) in
   let r = iterate(w22_gs_xray_map_2dc03c_find_eq_step, (e - s) + (u0 + u1) * 0, 4194304, b) in
   r == 4194304 ? (0 - 1) : r;
 
@@ -448,7 +433,7 @@ fn handle_line_in_blk(b:int, s:int, e:int) -> int =
   cl >= 0 ? (
     let te = trim_e(b, s, cl) in
     let ap = te > s ? blk_append_body(b, bk, bi, s, te - s) : 0 in
-    let c0 = w21_2dc03c_wr_u32(b, 316, 4294967295) in
+    let c0 = bslice_put_u32_le(b, 316, 4294967295) in
     ap + c0
   ) : blk_append_body(b, bk, bi, s, e - s);
 
@@ -473,8 +458,8 @@ fn try_start_blk(b:int, s:int, e:int) -> int =
   ) : (
     let ts = w22_gs_xray_map_2dc03c_trim_s(b, after, e) in
     let ap = ts < e ? blk_append_body(b, bk, bi, ts, e - ts) : 0 in
-    let u0 = w21_2dc03c_wr_u32(b, 316, bk) in
-    let u1 = w21_2dc03c_wr_u32(b, 320, bi) in
+    let u0 = bslice_put_u32_le(b, 316, bk) in
+    let u1 = bslice_put_u32_le(b, 320, bi) in
     1 + (ap + u0 + u1) * 0
   );
 
@@ -489,12 +474,12 @@ fn try_node_line(b:int, s:int, e:int) -> int =
   let rp = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (rp >= e || buf_byte(b, rp) != 41) ? 0 :
   let io = w22_gs_xray_map_2dc03c_str_intern(b, ns, ne - ns) in
-  let u0 = w21_2dc03c_wr_u32(b, 332, io) in
-  let u1 = w21_2dc03c_wr_u32(b, 336, ne - ns) in
+  let u0 = bslice_put_u32_le(b, 332, io) in
+  let u1 = bslice_put_u32_le(b, 336, ne - ns) in
   let after = w22_gs_xray_map_2dc03c_trim_s(b, rp + 1, e) in
   after >= e ? (1 + (u0 + u1) * 0) :
   // inline node(...) <rest>: update line start and return 2
-  (let u2 = w21_2dc03c_wr_u32(b, 352, after) in 2 + (u0 + u1 + u2) * 0);
+  (let u2 = bslice_put_u32_le(b, 352, after) in 2 + (u0 + u1 + u2) * 0);
 
 /// Try eff line (b, s, e) -> int.
 fn try_eff_line(b:int, s:int, e:int) -> int =
@@ -506,15 +491,15 @@ fn try_eff_line(b:int, s:int, e:int) -> int =
   let after = w22_gs_xray_map_2dc03c_trim_s(b, rp + 1, e) in
   after >= e ? (
     let io = w22_gs_xray_map_2dc03c_str_intern(b, p + 1, rp - (p + 1)) in
-    let u0 = w21_2dc03c_wr_u32(b, 340, io) in
-    let u1 = w21_2dc03c_wr_u32(b, 344, rp - (p + 1)) in
+    let u0 = bslice_put_u32_le(b, 340, io) in
+    let u1 = bslice_put_u32_le(b, 344, rp - (p + 1)) in
     1 + (u0 + u1) * 0
   ) :
   (kw_at(b, after, e, 9, 2) == 1 && w29_xray_map_is_ws(buf_byte(b, after + 2)) == 1) ? (
     let io = w22_gs_xray_map_2dc03c_str_intern(b, p + 1, rp - (p + 1)) in
-    let u0 = w21_2dc03c_wr_u32(b, 340, io) in
-    let u1 = w21_2dc03c_wr_u32(b, 344, rp - (p + 1)) in
-    let u2 = w21_2dc03c_wr_u32(b, 352, after) in
+    let u0 = bslice_put_u32_le(b, 340, io) in
+    let u1 = bslice_put_u32_le(b, 344, rp - (p + 1)) in
+    let u2 = bslice_put_u32_le(b, 352, after) in
     2 + (u0 + u1 + u2) * 0
   ) : 0;
 
@@ -527,39 +512,39 @@ fn handle_fn_decl(b:int, s:int, e:int) -> int =
   (lp >= e || buf_byte(b, lp) != 40) ? 0 :
   let fi = find_or_add_fn(b, ns, ne - ns) in
   let a = w22_gs_xray_map_2dc03c_fn_addr(fi) in
-  let ucf = w21_2dc03c_wr_u32(b, 324, fi) in
+  let ucf = bslice_put_u32_le(b, 324, fi) in
   let eqp = find_body_eq(b, s, e) in
   let s_res = eqp >= 0 ? (
     let te = trim_e(b, s, eqp) in
     let so = w22_gs_xray_map_2dc03c_str_intern(b, s, te - s) in
-    let w0 = w21_2dc03c_wr_u32(b, a + 8, so) in
-    let w1 = w21_2dc03c_wr_u32(b, a + 12, te - s) in
-    let w2 = w21_2dc03c_wr_u32(b, 328, 0) in
+    let w0 = bslice_put_u32_le(b, a + 8, so) in
+    let w1 = bslice_put_u32_le(b, a + 12, te - s) in
+    let w2 = bslice_put_u32_le(b, 328, 0) in
     w0 + w1 + w2
   ) : (
     let so = w22_gs_xray_map_2dc03c_str_intern(b, s, e - s) in
-    let w0 = w21_2dc03c_wr_u32(b, a + 8, so) in
-    let w1 = w21_2dc03c_wr_u32(b, a + 12, e - s) in
-    let w2 = w21_2dc03c_wr_u32(b, 328, 1) in
+    let w0 = bslice_put_u32_le(b, a + 8, so) in
+    let w1 = bslice_put_u32_le(b, a + 12, e - s) in
+    let w2 = bslice_put_u32_le(b, 328, 1) in
     w0 + w1 + w2
   ) in
   let pnl = bslice_get_u32_le(b, 336) in
   let pn_res = pnl > 0 ? (
-    let w0 = w21_2dc03c_wr_u32(b, a + 16, bslice_get_u32_le(b, 332)) in
-    let w1 = w21_2dc03c_wr_u32(b, a + 20, pnl) in
-    let w2 = w21_2dc03c_wr_u32(b, 336, 0) in
+    let w0 = bslice_put_u32_le(b, a + 16, bslice_get_u32_le(b, 332)) in
+    let w1 = bslice_put_u32_le(b, a + 20, pnl) in
+    let w2 = bslice_put_u32_le(b, 336, 0) in
     w0 + w1 + w2
   ) : 0 in
   let pel = bslice_get_u32_le(b, 344) in
   let pe_res = pel > 0 ? (
-    let w0 = w21_2dc03c_wr_u32(b, a + 24, bslice_get_u32_le(b, 340)) in
-    let w1 = w21_2dc03c_wr_u32(b, a + 28, pel) in
-    let w2 = w21_2dc03c_wr_u32(b, 344, 0) in
+    let w0 = bslice_put_u32_le(b, a + 24, bslice_get_u32_le(b, 340)) in
+    let w1 = bslice_put_u32_le(b, a + 28, pel) in
+    let w2 = bslice_put_u32_le(b, 344, 0) in
     w0 + w1 + w2
   ) : 0 in
   let bo = pool_append_str(b, 0, 0, s, e - s, 0) in
-  let bw0 = w21_2dc03c_wr_u32(b, a + 32, bo) in
-  let bw1 = w21_2dc03c_wr_u32(b, a + 36, e - s) in
+  let bw0 = bslice_put_u32_le(b, a + 32, bo) in
+  let bw1 = bslice_put_u32_le(b, a + 36, e - s) in
   1 + (ucf + s_res + pn_res + pe_res + bw0 + bw1) * 0;
 
 /// Handle fn cont (b, s, e) -> int.
@@ -577,21 +562,21 @@ fn handle_fn_cont(b:int, s:int, e:int) -> int =
     eqp >= 0 ? (
       let feq = find_body_eq(b, nso, nso + nsl) in
       let te = feq >= 0 ? trim_e(b, nso, feq) : (nso + nsl) in
-      let w0 = w21_2dc03c_wr_u32(b, a + 8, nso) in
-      let w1 = w21_2dc03c_wr_u32(b, a + 12, te - nso) in
-      let w2 = w21_2dc03c_wr_u32(b, 328, 0) in
+      let w0 = bslice_put_u32_le(b, a + 8, nso) in
+      let w1 = bslice_put_u32_le(b, a + 12, te - nso) in
+      let w2 = bslice_put_u32_le(b, 328, 0) in
       w0 + w1 + w2
     ) : (
-      let w0 = w21_2dc03c_wr_u32(b, a + 8, nso) in
-      let w1 = w21_2dc03c_wr_u32(b, a + 12, nsl) in
+      let w0 = bslice_put_u32_le(b, a + 8, nso) in
+      let w1 = bslice_put_u32_le(b, a + 12, nsl) in
       w0 + w1
     )
   ) : 0 in
   let bo = bslice_get_u32_le(b, a + 32) in
   let bl = bslice_get_u32_le(b, a + 36) in
   let nbo = pool_append_str(b, bo, bl, s, e - s, 32) in
-  let bw0 = w21_2dc03c_wr_u32(b, a + 32, nbo) in
-  let bw1 = w21_2dc03c_wr_u32(b, a + 36, bl + 1 + (e - s)) in
+  let bw0 = bslice_put_u32_le(b, a + 32, nbo) in
+  let bw1 = bslice_put_u32_le(b, a + 36, bl + 1 + (e - s)) in
   s_res + bw0 + bw1;
 
 /// W21 2dc03c process line (b, raw_s, raw_e) -> int.
@@ -602,7 +587,7 @@ fn w21_2dc03c_process_line(b:int, raw_s:int, raw_e:int) -> int =
   s0 >= e ? 0 :
   bslice_get_u32_le(b, 316) != 4294967295 ? handle_line_in_blk(b, s0, e) :
   try_start_blk(b, s0, e) == 1 ? 0 :
-  let u = w21_2dc03c_wr_u32(b, 352, s0) in
+  let u = bslice_put_u32_le(b, 352, s0) in
   let nr = try_node_line(b, s0, e) in
   nr == 1 ? (u * 0) :
   let s1 = nr == 2 ? bslice_get_u32_le(b, 352) : s0 in
@@ -635,12 +620,12 @@ fn w21_2dc03c_parse_file(b:int, fp:int) -> int =
   let n = sys_read(fd, b + 262144, 262140) in
   let cl = sys_close(fd) in
   n <= 0 ? (cl * 0) :
-  let u0 = w21_2dc03c_wr_u32(b, 264, n) in
-  let u1 = w21_2dc03c_wr_u32(b, 316, 4294967295) in
-  let u2 = w21_2dc03c_wr_u32(b, 324, 4294967295) in
-  let u3 = w21_2dc03c_wr_u32(b, 328, 0) in
-  let u4 = w21_2dc03c_wr_u32(b, 336, 0) in
-  let u5 = w21_2dc03c_wr_u32(b, 344, 0) in
+  let u0 = bslice_put_u32_le(b, 264, n) in
+  let u1 = bslice_put_u32_le(b, 316, 4294967295) in
+  let u2 = bslice_put_u32_le(b, 324, 4294967295) in
+  let u3 = bslice_put_u32_le(b, 328, 0) in
+  let u4 = bslice_put_u32_le(b, 336, 0) in
+  let u5 = bslice_put_u32_le(b, 344, 0) in
   let r = iterate(w22_gs_xray_map_2dc03c_parse_file_step, 16384 + (cl + u0 + u1 + u2 + u3 + u4 + u5) * 0, 0, b) in
   r * 0;
 
@@ -656,29 +641,29 @@ fn parse_law_stmt(b:int, lidx:int, s:int, e:int) -> int =
     cp < 0 ? 0 :
     let vs = w22_gs_xray_map_2dc03c_trim_s(b, cp + 1, te) in
     let io = w22_gs_xray_map_2dc03c_str_intern(b, vs, te - vs) in
-    w21_2dc03c_wr_u32(b, la, io) + w21_2dc03c_wr_u32(b, la + 4, te - vs)
+    bslice_put_u32_le(b, la, io) + bslice_put_u32_le(b, la + 4, te - vs)
   ) : (kw_at(b, ts, te, 11, 4) == 1) ? (
     let cp = w22_gs_xray_map_2dc03c_find_ch(b, ts + 4, te, 58) in
     cp < 0 ? 0 :
     let vs = w22_gs_xray_map_2dc03c_trim_s(b, cp + 1, te) in
     let io = w22_gs_xray_map_2dc03c_str_intern(b, vs, te - vs) in
-    w21_2dc03c_wr_u32(b, la + 8, io) + w21_2dc03c_wr_u32(b, la + 12, te - vs)
+    bslice_put_u32_le(b, la + 8, io) + bslice_put_u32_le(b, la + 12, te - vs)
   ) : (kw_at(b, ts, te, 12, 4) == 1) ? (
     let cp = w22_gs_xray_map_2dc03c_find_ch(b, ts + 4, te, 58) in
     cp < 0 ? 0 :
     let vs = w22_gs_xray_map_2dc03c_trim_s(b, cp + 1, te) in
     let io = w22_gs_xray_map_2dc03c_str_intern(b, vs, te - vs) in
-    w21_2dc03c_wr_u32(b, la + 16, io) + w21_2dc03c_wr_u32(b, la + 20, te - vs)
+    bslice_put_u32_le(b, la + 16, io) + bslice_put_u32_le(b, la + 20, te - vs)
   ) : (kw_at(b, ts, te, 13, 6) == 1) ? (
     let cp = w22_gs_xray_map_2dc03c_find_ch(b, ts + 6, te, 58) in
     cp < 0 ? 0 :
     let vs = w22_gs_xray_map_2dc03c_trim_s(b, cp + 1, te) in
     let io = w22_gs_xray_map_2dc03c_str_intern(b, vs, te - vs) in
-    w21_2dc03c_wr_u32(b, la + 24, io) + w21_2dc03c_wr_u32(b, la + 28, te - vs)
+    bslice_put_u32_le(b, la + 24, io) + bslice_put_u32_le(b, la + 28, te - vs)
   ) : (kw_at(b, ts, te, 14, 7) == 1) ? (
     let cp = w22_gs_xray_map_2dc03c_find_ch(b, ts + 7, te, 58) in
     cp < 0 ? 0 :
-    w21_2dc03c_wr_u32(b, la + 32, bslice_get_u32_le(b, la + 32) + 1)
+    bslice_put_u32_le(b, la + 32, bslice_get_u32_le(b, la + 32) + 1)
   ) : 0;
 
 /// Parse law stmts step (acc, k, b) -> int.
@@ -699,8 +684,8 @@ fn parse_law_one(acc:int, lidx:int, b:int) -> int =
   let ba = blk_addr(4, lidx) in
   let bo = bslice_get_u32_le(b, ba + 8) in
   let bl = bslice_get_u32_le(b, ba + 12) in
-  let u0 = w21_2dc03c_wr_u32(b, 364, lidx) in
-  let u1 = w21_2dc03c_wr_u32(b, 432, bo + bl) in
+  let u0 = bslice_put_u32_le(b, 364, lidx) in
+  let u1 = bslice_put_u32_le(b, 432, bo + bl) in
   let r = iterate(parse_law_stmts_step, 128 + (u0 + u1) * 0, bo, b) in
   let la = law_addr(lidx) in
   let bno = bslice_get_u32_le(b, la) in
@@ -714,8 +699,8 @@ fn parse_law_one(acc:int, lidx:int, b:int) -> int =
   let lnl = bslice_get_u32_le(b, ba + 4) in
   let nlo = pool_append_str(b, lo, ll, lno, lnl, ll == 0 ? 0 : 44) in
   let nll = ll == 0 ? lnl : (ll + 1 + lnl) in
-  let w0 = w21_2dc03c_wr_u32(b, fa + 40, nlo) in
-  let w1 = w21_2dc03c_wr_u32(b, fa + 44, nll) in
+  let w0 = bslice_put_u32_le(b, fa + 40, nlo) in
+  let w1 = bslice_put_u32_le(b, fa + 44, nll) in
   (r + w0 + w1) * 0;
 
 /// Parse laws (b) -> int.
@@ -739,9 +724,9 @@ fn w22_gs_xray_map_2dc03c_add_edge(b:int, u:int, v:int) -> int =
   let w0 = buf_set_byte(b, bi, buf_byte(b, bi) + bit) in
   let ec = bslice_get_u32_le(b, 312) in
   ec >= 8192 ? (w0 * 0) :
-  let w1 = w21_2dc03c_wr_u16(b, 131072 + ec * 2, u) in
-  let w2 = w21_2dc03c_wr_u16(b, 147456 + ec * 2, v) in
-  let w3 = w21_2dc03c_wr_u32(b, 312, ec + 1) in
+  let w1 = bslice_put_u16_le(b, 131072 + ec * 2, u) in
+  let w2 = bslice_put_u16_le(b, 147456 + ec * 2, v) in
+  let w3 = bslice_put_u32_le(b, 312, ec + 1) in
   (w0 + w1 + w2 + w3) * 0;
 
 /// Check whether hof kw (b, s, e) -> int.
@@ -800,8 +785,8 @@ fn build_cg_one(acc:int, fi:int, b:int) -> int =
   let bl = bslice_get_u32_le(b, fa + 36) in
   let eqp = find_body_eq(b, bo, bo + bl) in
   eqp < 0 ? 0 :
-  let u0 = w21_2dc03c_wr_u32(b, 428, fi) in
-  let u1 = w21_2dc03c_wr_u32(b, 432, bo + bl) in
+  let u0 = bslice_put_u32_le(b, 428, fi) in
+  let u1 = bslice_put_u32_le(b, 432, bo + bl) in
   let r1 = iterate(scan_calls_p1_step, bl + (u0 + u1) * 0, eqp + 1, b) in
   let r2 = iterate(scan_calls_p2_step, bl + r1 * 0, eqp + 1, b) in
   r2 * 0;
@@ -819,8 +804,8 @@ fn bfs_inf_push_step(acc:int, e:int, b:int) -> int =
   buf_byte(b, 198656 + nxt) == 1 ? acc :
   let qt = bslice_get_u32_le(b, 388) in
   let w0 = buf_set_byte(b, 198656 + nxt, 1) in
-  let w1 = w21_2dc03c_wr_u32(b, 196608 + qt * 4, nxt) in
-  let w2 = w21_2dc03c_wr_u32(b, 388, qt + 1) in
+  let w1 = bslice_put_u32_le(b, 196608 + qt * 4, nxt) in
+  let w2 = bslice_put_u32_le(b, 388, qt + 1) in
   acc + (w0 + w1 + w2) * 0;
 
 /// Bfs inf pop step (acc, k, b) -> int.
@@ -829,18 +814,18 @@ fn bfs_inf_pop_step(acc:int, k:int, b:int) -> int =
   let qt = bslice_get_u32_le(b, 388) in
   qh >= qt ? acc :
   let cur = bslice_get_u32_le(b, 196608 + qh * 4) in
-  let u0 = w21_2dc03c_wr_u32(b, 384, qh + 1) in
+  let u0 = bslice_put_u32_le(b, 384, qh + 1) in
   let ca = w22_gs_xray_map_2dc03c_fn_addr(cur) in
   bslice_get_u32_le(b, ca + 20) > 0 ? (acc + u0 * 0) :
   let n1o = bslice_get_u32_le(b, 408) in
   let n1l = bslice_get_u32_le(b, 420) in
   let ifl = bslice_get_u32_le(b, ca + 56) in
   let upd = ifl == 0 ? (
-    w21_2dc03c_wr_u32(b, ca + 48, n1o) + w21_2dc03c_wr_u32(b, ca + 52, n1l) + w21_2dc03c_wr_u32(b, ca + 56, 1)
+    bslice_put_u32_le(b, ca + 48, n1o) + bslice_put_u32_le(b, ca + 52, n1l) + bslice_put_u32_le(b, ca + 56, 1)
   ) : (ifl == 1 && w21_2dc03c_eq_bb(b, bslice_get_u32_le(b, ca + 48), bslice_get_u32_le(b, ca + 52), n1o, n1l) == 0) ? (
-    w21_2dc03c_wr_u32(b, ca + 56, 2)
+    bslice_put_u32_le(b, ca + 56, 2)
   ) : 0 in
-  let u1 = w21_2dc03c_wr_u32(b, 436, cur) in
+  let u1 = bslice_put_u32_le(b, 436, cur) in
   let r = iterate(bfs_inf_push_step, bslice_get_u32_le(b, 312) + (u0 + upd + u1) * 0, 0, b) in
   acc + r * 0;
 
@@ -849,14 +834,14 @@ fn inf_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = w22_gs_xray_map_2dc03c_fn_addr(fi) in
   let nl = bslice_get_u32_le(b, fa + 20) in
   nl == 0 ? 0 :
-  let cv = w21_2dc03c_wr_u32(b, 440, 198656) in
+  let cv = bslice_put_u32_le(b, 440, 198656) in
   let z = iterate(clear_vis_step, 512 + cv * 0, 0, b) in
   let w0 = buf_set_byte(b, 198656 + fi, 1) in
-  let w1 = w21_2dc03c_wr_u32(b, 408, bslice_get_u32_le(b, fa + 16)) in
-  let w2 = w21_2dc03c_wr_u32(b, 420, nl) in
-  let w3 = w21_2dc03c_wr_u32(b, 384, 0) in
-  let w4 = w21_2dc03c_wr_u32(b, 388, 0) in
-  let w5 = w21_2dc03c_wr_u32(b, 436, fi) in
+  let w1 = bslice_put_u32_le(b, 408, bslice_get_u32_le(b, fa + 16)) in
+  let w2 = bslice_put_u32_le(b, 420, nl) in
+  let w3 = bslice_put_u32_le(b, 384, 0) in
+  let w4 = bslice_put_u32_le(b, 388, 0) in
+  let w5 = bslice_put_u32_le(b, 436, fi) in
   let p0 = iterate(bfs_inf_push_step, bslice_get_u32_le(b, 312) + (z + w0 + w1 + w2 + w3 + w4 + w5) * 0, 0, b) in
   let r = iterate(bfs_inf_pop_step, 512 + p0 * 0, 0, b) in
   r * 0;
@@ -878,10 +863,10 @@ fn bfs_up_push(acc:int, e:int, b:int) -> int =
   let qt = bslice_get_u32_le(b, 388) in
   let uc = bslice_get_u32_le(b, 376) in
   let w0 = buf_set_byte(b, 199168 + c, 1) in
-  let w1 = w21_2dc03c_wr_u32(b, 196608 + qt * 4, c) in
-  let w2 = w21_2dc03c_wr_u32(b, 388, qt + 1) in
-  let w3 = w21_2dc03c_wr_u32(b, 200704 + uc * 4, c) in
-  let w4 = w21_2dc03c_wr_u32(b, 376, uc + 1) in
+  let w1 = bslice_put_u32_le(b, 196608 + qt * 4, c) in
+  let w2 = bslice_put_u32_le(b, 388, qt + 1) in
+  let w3 = bslice_put_u32_le(b, 200704 + uc * 4, c) in
+  let w4 = bslice_put_u32_le(b, 376, uc + 1) in
   acc + (w0 + w1 + w2 + w3 + w4) * 0;
 
 /// Bfs up pop (acc, k, b) -> int.
@@ -890,8 +875,8 @@ fn bfs_up_pop(acc:int, k:int, b:int) -> int =
   let qt = bslice_get_u32_le(b, 388) in
   qh >= qt ? acc :
   let cur = bslice_get_u32_le(b, 196608 + qh * 4) in
-  let u0 = w21_2dc03c_wr_u32(b, 384, qh + 1) in
-  let u1 = w21_2dc03c_wr_u32(b, 436, cur) in
+  let u0 = bslice_put_u32_le(b, 384, qh + 1) in
+  let u1 = bslice_put_u32_le(b, 436, cur) in
   iterate(bfs_up_push, bslice_get_u32_le(b, 312) + (u0 + u1) * 0, 0, b);
 
 /// Bfs dn push (acc, e, b) -> int.
@@ -903,10 +888,10 @@ fn bfs_dn_push(acc:int, e:int, b:int) -> int =
   let qt = bslice_get_u32_le(b, 388) in
   let dc = bslice_get_u32_le(b, 380) in
   let w0 = buf_set_byte(b, 199680 + c, 1) in
-  let w1 = w21_2dc03c_wr_u32(b, 196608 + qt * 4, c) in
-  let w2 = w21_2dc03c_wr_u32(b, 388, qt + 1) in
-  let w3 = w21_2dc03c_wr_u32(b, 202752 + dc * 4, c) in
-  let w4 = w21_2dc03c_wr_u32(b, 380, dc + 1) in
+  let w1 = bslice_put_u32_le(b, 196608 + qt * 4, c) in
+  let w2 = bslice_put_u32_le(b, 388, qt + 1) in
+  let w3 = bslice_put_u32_le(b, 202752 + dc * 4, c) in
+  let w4 = bslice_put_u32_le(b, 380, dc + 1) in
   acc + (w0 + w1 + w2 + w3 + w4) * 0;
 
 /// Bfs dn pop (acc, k, b) -> int.
@@ -915,8 +900,8 @@ fn bfs_dn_pop(acc:int, k:int, b:int) -> int =
   let qt = bslice_get_u32_le(b, 388) in
   qh >= qt ? acc :
   let cur = bslice_get_u32_le(b, 196608 + qh * 4) in
-  let u0 = w21_2dc03c_wr_u32(b, 384, qh + 1) in
-  let u1 = w21_2dc03c_wr_u32(b, 436, cur) in
+  let u0 = bslice_put_u32_le(b, 384, qh + 1) in
+  let u1 = bslice_put_u32_le(b, 436, cur) in
   iterate(bfs_dn_push, bslice_get_u32_le(b, 312) + (u0 + u1) * 0, 0, b);
 
 // Output helpers for callers/callees/csv
@@ -979,7 +964,7 @@ fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
   let cm = w22_gs_xray_map_2dc03c_find_ch(b, pos, endp, 44) in
   let se = cm < 0 ? endp : cm in
   let sep = bslice_get_u32_le(b, 424) > 0 ? sys_write(1, ",", 1) : 0 in
-  let u0 = w21_2dc03c_wr_u32(b, 424, 1) in
+  let u0 = bslice_put_u32_le(b, 424, 1) in
   let q0 = sys_write(1, "\"", 1) in
   let w = w22_gs_xray_map_2dc03c_wr_jesc(1, b, pos, se - pos) in
   let q1 = sys_write(1, "\"", 1) in
@@ -989,8 +974,8 @@ effect(write, mmap)
 /// Emit jcsv (b, off, len) -> int.
 fn emit_jcsv(b:int, off:int, len:int) -> int =
   let o = sys_write(1, "[", 1) in
-  let u0 = w21_2dc03c_wr_u32(b, 424, 0) in
-  let u1 = w21_2dc03c_wr_u32(b, 432, off + len) in
+  let u0 = bslice_put_u32_le(b, 424, 0) in
+  let u1 = bslice_put_u32_le(b, 432, off + len) in
   let m = len > 0 ? iterate(emit_jcsv_step, 128 + (u0 + u1) * 0, off, b) : 0 in
   let c = sys_write(1, "]", 1) in
   o + m * 0 + c;
@@ -1071,7 +1056,7 @@ fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
   let ll = bslice_get_u32_le(b, fa + 44) in
   let p4 = ll > 0 ? (sys_write(1, " [LAWS:", 7) + w22_gs_xray_map_2dc03c_wr_slice(1, b, bslice_get_u32_le(b, fa + 40), ll) + sys_write(1, "]", 1)) : 0 in
   let p5 = sys_write(1, "\n", 1) in
-  let u = w21_2dc03c_wr_u32(b, 428, i) in
+  let u = bslice_put_u32_le(b, 428, i) in
   let has_cr = iterate(count_callers_step, bslice_get_u32_le(b, 312) + u * 0, 0, b) in
   let p6 = has_cr > 0 ? (sys_write(1, "    <- callers: ", 16) + iterate(emit_callers_step, bslice_get_u32_le(b, 312), 0, b) + sys_write(1, "\n", 1)) : 0 in
   let has_ce = iterate(count_callees_step, bslice_get_u32_le(b, 312), 0, b) in
@@ -1110,7 +1095,7 @@ effect(write, mmap)
 /// Emit jfn step (acc, i, b) -> int.
 fn emit_jfn_step(acc:int, i:int, b:int) -> int =
   let fa = w22_gs_xray_map_2dc03c_fn_addr(i) in
-  let u = w21_2dc03c_wr_u32(b, 428, i) in
+  let u = bslice_put_u32_le(b, 428, i) in
   let sep = i > 0 ? sys_write(1, ",", 1) : 0 in
   let p0 = sys_write(1, "{\"name\":\"", 9) + w22_gs_xray_map_2dc03c_wr_jesc(1, b, bslice_get_u32_le(b, fa), bslice_get_u32_le(b, fa + 4)) in
   let p1 = sys_write(1, "\",\"node\":\"", 10) + w22_gs_xray_map_2dc03c_wr_jesc(1, b, bslice_get_u32_le(b, fa + 16), bslice_get_u32_le(b, fa + 20)) in
@@ -1178,17 +1163,17 @@ fn emit_impact(b:int) -> int =
     sys_exit(1 + (e0 + e1 + e2) * 0)
   ) :
   let w0 = buf_set_byte(b, 199168 + fi, 1) in
-  let w1 = w21_2dc03c_wr_u32(b, 384, 0) in
-  let w2 = w21_2dc03c_wr_u32(b, 388, 0) in
-  let w3 = w21_2dc03c_wr_u32(b, 376, 0) in
-  let w4 = w21_2dc03c_wr_u32(b, 436, fi) in
+  let w1 = bslice_put_u32_le(b, 384, 0) in
+  let w2 = bslice_put_u32_le(b, 388, 0) in
+  let w3 = bslice_put_u32_le(b, 376, 0) in
+  let w4 = bslice_put_u32_le(b, 436, fi) in
   let p0 = iterate(bfs_up_push, bslice_get_u32_le(b, 312) + (w0 + w1 + w2 + w3 + w4) * 0, 0, b) in
   let r0 = iterate(bfs_up_pop, 512 + p0 * 0, 0, b) in
   let d0 = buf_set_byte(b, 199680 + fi, 1) in
-  let d1 = w21_2dc03c_wr_u32(b, 384, 0) in
-  let d2 = w21_2dc03c_wr_u32(b, 388, 0) in
-  let d3 = w21_2dc03c_wr_u32(b, 380, 0) in
-  let d4 = w21_2dc03c_wr_u32(b, 436, fi) in
+  let d1 = bslice_put_u32_le(b, 384, 0) in
+  let d2 = bslice_put_u32_le(b, 388, 0) in
+  let d3 = bslice_put_u32_le(b, 380, 0) in
+  let d4 = bslice_put_u32_le(b, 436, fi) in
   let q0 = iterate(bfs_dn_push, bslice_get_u32_le(b, 312) + (r0 + d0 + d1 + d2 + d3 + d4) * 0, 0, b) in
   let r1 = iterate(bfs_dn_pop, 512 + q0 * 0, 0, b) in
   let b1 = b + r1 * 0 in
@@ -1202,7 +1187,7 @@ fn emit_impact(b:int) -> int =
   let uc = bslice_get_u32_le(b1, 376) in
   let dc = bslice_get_u32_le(b1, 380) in
   let lc = iterate(count_imp_laws_step, bcount_get(b1, 4), 0, b1) in
-  let ufi = w21_2dc03c_wr_u32(b1, 428, fi) in
+  let ufi = bslice_put_u32_le(b1, 428, fi) in
   j == 1 ? (
     let o0 = sys_write(1, "{\"ok\":true,\"mode\":\"impact\",\"entry\":\"", 36) in
     let o0b = w22_gs_xray_map_2dc03c_wr_jesc(1, b1, en, el) in
@@ -1212,10 +1197,10 @@ fn emit_impact(b:int) -> int =
     let o4 = sys_write(1, "\",\"node_source\":\"", 17) + (nl > 0 ? sys_write(1, "explicit", 8) : ifl > 0 ? sys_write(1, "inferred", 8) : sys_write(1, "unassigned", 10)) in
     let o5 = sys_write(1, "\",\"effect\":\"", 12) + w22_gs_xray_map_2dc03c_wr_jesc(1, b1, bslice_get_u32_le(b1, fa + 24), bslice_get_u32_le(b1, fa + 28)) in
     let o6 = sys_write(1, "\",\"direct_callers\":[", 20) + iterate(emit_jcallers_step, bslice_get_u32_le(b1, 312) + (ufi + o0 + o0b + o1 + o2 + o3 + o4 + o5) * 0, 0, b1) + sys_write(1, "]", 1) in
-    let o7a = w21_2dc03c_wr_u32(b1, 448, 200704) in
+    let o7a = bslice_put_u32_le(b1, 448, 200704) in
     let o7 = sys_write(1, ",\"transitive_callers\":[", 23) + iterate(emit_jorder_step, uc + (o6 + o7a) * 0, 0, b1) + sys_write(1, "]", 1) in
     let o8 = sys_write(1, ",\"direct_callees\":[", 19) + iterate(emit_jcallees_step, bslice_get_u32_le(b1, 312) + o7 * 0, 0, b1) + sys_write(1, "]", 1) in
-    let o9a = w21_2dc03c_wr_u32(b1, 448, 202752) in
+    let o9a = bslice_put_u32_le(b1, 448, 202752) in
     let o9 = sys_write(1, ",\"transitive_callees\":[", 23) + iterate(emit_jorder_step, dc + (o8 + o9a) * 0, 0, b1) + sys_write(1, "]", 1) in
     let oa = sys_write(1, ",\"direct_laws\":", 15) + emit_jcsv(b1 + o9 * 0, bslice_get_u32_le(b1, fa + 40), bslice_get_u32_le(b1, fa + 44)) in
     let ob = sys_write(1, ",\"impacted_laws\":[", 18) + iterate(emit_imp_law_csv_step, bcount_get(b1, 4) + oa * 0, 0, b1) + sys_write(1, "]}\n", 3) in
@@ -1227,11 +1212,11 @@ fn emit_impact(b:int) -> int =
     let o3 = sys_write(1, "  effect:             ", 22) + (bslice_get_u32_le(b1, fa + 28) > 0 ? w22_gs_xray_map_2dc03c_wr_slice(1, b1, bslice_get_u32_le(b1, fa + 24), bslice_get_u32_le(b1, fa + 28)) : sys_write(1, "(pure/default)", 14)) + sys_write(1, "\n", 1) in
     let has_cr = iterate(count_callers_step, bslice_get_u32_le(b1, 312) + (ufi + o0 + o1 + o2 + o3) * 0, 0, b1) in
     let o4 = sys_write(1, "  direct_callers:     ", 22) + (has_cr > 0 ? iterate(emit_callers_step, bslice_get_u32_le(b1, 312), 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
-    let o5a = w21_2dc03c_wr_u32(b1, 448, 200704) in
+    let o5a = bslice_put_u32_le(b1, 448, 200704) in
     let o5 = sys_write(1, "  transitive_callers: ", 22) + (uc > 0 ? iterate(emit_order_step, uc + (o4 + o5a) * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
     let has_ce = iterate(count_callees_step, bslice_get_u32_le(b1, 312) + o5 * 0, 0, b1) in
     let o6 = sys_write(1, "  direct_callees:     ", 22) + (has_ce > 0 ? iterate(emit_callees_step, bslice_get_u32_le(b1, 312), 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
-    let o7a = w21_2dc03c_wr_u32(b1, 448, 202752) in
+    let o7a = bslice_put_u32_le(b1, 448, 202752) in
     let o7 = sys_write(1, "  transitive_callees: ", 22) + (dc > 0 ? iterate(emit_order_step, dc + (o6 + o7a) * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
     let o8 = sys_write(1, "  impacted_laws:      ", 22) + (lc > 0 ? iterate(emit_imp_law_csv_step, bcount_get(b1, 4) + o7 * 0, 0, b1) : sys_write(1, "(none)", 6)) + sys_write(1, "\n", 1) in
     let o9 = lc > 0 ? iterate(emit_imp_law_txt_step, bcount_get(b1, 4) + o8 * 0, 0, b1) : 0 in
@@ -1253,19 +1238,19 @@ fn emit_map(b:int) -> int =
   j == 1 ? (
     let o0 = sys_write(1, "{\"ok\":true,\"mode\":\"xray\",\"entry\":\"", 34) + w22_gs_xray_map_2dc03c_wr_jesc(1, b, en, el) in
     let o1 = sys_write(1, "\",\"counts\":{\"topologies\":", 25) + wr_uint(1, b, ct) + sys_write(1, ",\"enums\":", 9) + wr_uint(1, b, ce) + sys_write(1, ",\"records\":", 11) + wr_uint(1, b, cr) + sys_write(1, ",\"machines\":", 12) + wr_uint(1, b, cm) + sys_write(1, ",\"laws\":", 8) + wr_uint(1, b, cl) + sys_write(1, ",\"functions\":", 13) + wr_uint(1, b, cf) + sys_write(1, "},", 2) in
-    let o2 = sys_write(1, "\"enums\":[", 9) + (w21_2dc03c_wr_u32(b, 480, 1) * 0 + iterate(emit_jblk_step, ce, 0, b)) + sys_write(1, "]", 1) in
-    let o3 = sys_write(1, ",\"machines\":[", 13) + (w21_2dc03c_wr_u32(b, 480, 3) * 0 + iterate(emit_jblk_step, cm, 0, b)) + sys_write(1, "]", 1) in
-    let o4 = sys_write(1, ",\"topologies\":[", 15) + (w21_2dc03c_wr_u32(b, 480, 0) * 0 + iterate(emit_jblk_step, ct, 0, b)) + sys_write(1, "]", 1) in
+    let o2 = sys_write(1, "\"enums\":[", 9) + (bslice_put_u32_le(b, 480, 1) * 0 + iterate(emit_jblk_step, ce, 0, b)) + sys_write(1, "]", 1) in
+    let o3 = sys_write(1, ",\"machines\":[", 13) + (bslice_put_u32_le(b, 480, 3) * 0 + iterate(emit_jblk_step, cm, 0, b)) + sys_write(1, "]", 1) in
+    let o4 = sys_write(1, ",\"topologies\":[", 15) + (bslice_put_u32_le(b, 480, 0) * 0 + iterate(emit_jblk_step, ct, 0, b)) + sys_write(1, "]", 1) in
     let o5 = sys_write(1, ",\"laws\":[", 9) + iterate(emit_jlaw_step, cl, 0, b) + sys_write(1, "]", 1) in
     let o6 = sys_write(1, ",\"functions\":[", 14) + iterate(emit_jfn_step, cf, 0, b) + sys_write(1, "]}\n", 3) in
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0)
   ) : (
     let o0 = sys_write(1, "=== GS ZERO-MD PROGRAM X-RAY: ", 30) + w22_gs_xray_map_2dc03c_wr_slice(1, b, en, el) + sys_write(1, " ===\n", 5) in
     let o1 = sys_write(1, "Summary: topologies=", 20) + wr_uint(1, b, ct) + sys_write(1, " enums=", 7) + wr_uint(1, b, ce) + sys_write(1, " records=", 9) + wr_uint(1, b, cr) + sys_write(1, " machines=", 10) + wr_uint(1, b, cm) + sys_write(1, " laws=", 6) + wr_uint(1, b, cl) + sys_write(1, " functions=", 11) + wr_uint(1, b, cf) + sys_write(1, "\n", 1) in
-    let o2 = ct > 0 ? (sys_write(1, "\n[TOPOLOGY]\n", 12) + (w21_2dc03c_wr_u32(b, 480, 0) * 0 + iterate(emit_map_blk_step, ct, 0, b))) : 0 in
-    let o3 = ce > 0 ? (sys_write(1, "\n[ENUMS]\n", 9) + (w21_2dc03c_wr_u32(b, 480, 1) * 0 + iterate(emit_map_blk_step, ce, 0, b))) : 0 in
-    let o4 = cr > 0 ? (sys_write(1, "\n[RECORDS]\n", 11) + (w21_2dc03c_wr_u32(b, 480, 2) * 0 + iterate(emit_map_blk_step, cr, 0, b))) : 0 in
-    let o5 = cm > 0 ? (sys_write(1, "\n[STATE MACHINES]\n", 18) + (w21_2dc03c_wr_u32(b, 480, 3) * 0 + iterate(emit_map_blk_step, cm, 0, b))) : 0 in
+    let o2 = ct > 0 ? (sys_write(1, "\n[TOPOLOGY]\n", 12) + (bslice_put_u32_le(b, 480, 0) * 0 + iterate(emit_map_blk_step, ct, 0, b))) : 0 in
+    let o3 = ce > 0 ? (sys_write(1, "\n[ENUMS]\n", 9) + (bslice_put_u32_le(b, 480, 1) * 0 + iterate(emit_map_blk_step, ce, 0, b))) : 0 in
+    let o4 = cr > 0 ? (sys_write(1, "\n[RECORDS]\n", 11) + (bslice_put_u32_le(b, 480, 2) * 0 + iterate(emit_map_blk_step, cr, 0, b))) : 0 in
+    let o5 = cm > 0 ? (sys_write(1, "\n[STATE MACHINES]\n", 18) + (bslice_put_u32_le(b, 480, 3) * 0 + iterate(emit_map_blk_step, cm, 0, b))) : 0 in
     let o6 = cl > 0 ? (sys_write(1, "\n[DOMAIN LAWS (INVARIANTS)]\n", 28) + iterate(emit_map_law_txt_step, cl, 0, b)) : 0 in
     let o7 = sys_write(1, "\n[FUNCTIONS & CALL GRAPH]\n", 26) + iterate(emit_map_fn_txt_step, cf, 0, b) in
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7) * 0)
@@ -1303,11 +1288,11 @@ fn main(x:int) -> int =
   let tl = bslice_cstr_len(tp, 65536) in
   let to_off = 524288 + el + 1 in
   let ct = copy_ptr_to_b(b, to_off, tp, tl) in
-  let u0 = w21_2dc03c_wr_u32(b, 256, is_imp) in
-  let u1 = w21_2dc03c_wr_u32(b, 260, want_j) in
-  let u2 = w21_2dc03c_wr_u32(b, 268, el + tl + 2) in
-  let u3 = w21_2dc03c_wr_u32(b, 400, eo) in
-  let u4 = w21_2dc03c_wr_u32(b, 404, el) in
-  let u5 = w21_2dc03c_wr_u32(b, 392, to_off) in
-  let u6 = w21_2dc03c_wr_u32(b, 396, tl) in
+  let u0 = bslice_put_u32_le(b, 256, is_imp) in
+  let u1 = bslice_put_u32_le(b, 260, want_j) in
+  let u2 = bslice_put_u32_le(b, 268, el + tl + 2) in
+  let u3 = bslice_put_u32_le(b, 400, eo) in
+  let u4 = bslice_put_u32_le(b, 404, el) in
+  let u5 = bslice_put_u32_le(b, 392, to_off) in
+  let u6 = bslice_put_u32_le(b, 396, tl) in
   run_xray(b + (ce + ct + u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, argc, is_imp);

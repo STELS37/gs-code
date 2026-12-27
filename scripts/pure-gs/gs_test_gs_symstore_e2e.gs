@@ -1,10 +1,6 @@
 import "std/slice.gs"
 
 
-/// Sse2e wr u32 (b, off, v) -> int.
-/// Sse2e rd u64 (b, off) -> int.
-fn sse2e_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 
@@ -12,12 +8,12 @@ fn sse2e_rd_u64(b:int, off:int) -> int =
 /// Sse2e find sub step (acc, i, st) -> int.
 fn sse2e_find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
-  let hay = sse2e_rd_u64(st, 0) in
-  let hlen = sse2e_rd_u64(st, 8) in
-  let ndl = sse2e_rd_u64(st, 16) in
-  let nlen = sse2e_rd_u64(st, 24) in
-  let off = sse2e_rd_u64(st, 32) in
-  let pos = sse2e_rd_u64(st, 40) in
+  let hay = bslice_get_u64_le(st, 0) in
+  let hlen = bslice_get_u64_le(st, 8) in
+  let ndl = bslice_get_u64_le(st, 16) in
+  let nlen = bslice_get_u64_le(st, 24) in
+  let off = bslice_get_u64_le(st, 32) in
+  let pos = bslice_get_u64_le(st, 40) in
   pos + nlen > hlen ? (0 - 1) :
   let ch = buf_byte(hay, pos + off) in
   let cn = buf_byte(ndl, off) in
@@ -44,11 +40,11 @@ effect(fs_rw, mmap) fn emit_cstr(fd:int, s:int) -> int =
 
 /// Sse2e read all step (acc, i, st) -> int.
 fn sse2e_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = sse2e_rd_u64(st, 0) in
+  let done = bslice_get_u64_le(st, 0) in
   done != 0 ? acc :
-  let fd = sse2e_rd_u64(st, 8) in
-  let dst = sse2e_rd_u64(st, 16) in
-  let cap = sse2e_rd_u64(st, 24) in
+  let fd = bslice_get_u64_le(st, 8) in
+  let dst = bslice_get_u64_le(st, 16) in
+  let cap = bslice_get_u64_le(st, 24) in
   let rem = cap - acc in
   rem <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
   let chunk = rem > 8192 ? 8192 : rem in
@@ -62,14 +58,14 @@ fn sse2e_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   iterate(sse2e_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
-  let st = sse2e_rd_u64(ctx, 8) in
-  let pfd = sse2e_rd_u64(ctx, 16) in
-  let wstat = sse2e_rd_u64(ctx, 24) in
-  let argv = sse2e_rd_u64(ctx, 32) in
-  let envp = sse2e_rd_u64(ctx, 40) in
-  let out_b = sse2e_rd_u64(ctx, 48) in
-  let out_cap = sse2e_rd_u64(ctx, 56) in
-  let argv0 = sse2e_rd_u64(argv, 0) in
+  let st = bslice_get_u64_le(ctx, 8) in
+  let pfd = bslice_get_u64_le(ctx, 16) in
+  let wstat = bslice_get_u64_le(ctx, 24) in
+  let argv = bslice_get_u64_le(ctx, 32) in
+  let envp = bslice_get_u64_le(ctx, 40) in
+  let out_b = bslice_get_u64_le(ctx, 48) in
+  let out_cap = bslice_get_u64_le(ctx, 56) in
+  let argv0 = bslice_get_u64_le(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
@@ -101,12 +97,12 @@ fn sse2e_fail_msg(msg:int, rc:int) -> int =
 
 /// Sse2e has tok (ctx, tok, tlen) -> int.
 fn sse2e_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  w23_gs_test_gs_symstore_e2e_63cc70_find_sub(sse2e_rd_u64(ctx, 48), sse2e_rd_u64(ctx, 96), tok, tlen, sse2e_rd_u64(ctx, 8) + 64);
+  w23_gs_test_gs_symstore_e2e_63cc70_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 /// Sse2e run sh (ctx, cmd) -> int.
 fn sse2e_run_sh(ctx:int, cmd:int) -> int =
-  let pool = sse2e_rd_u64(ctx, 0) in
-  let argv = sse2e_rd_u64(ctx, 32) in
+  let pool = bslice_get_u64_le(ctx, 0) in
+  let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   run_ctx(ctx + ua * 0);
 /// Sse2e init w 0 (p) -> int.
@@ -374,7 +370,7 @@ fn main(argc_dummy:int) -> int =
   let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
   let rc = sse2e_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = sse2e_has_tok(ctx, pool + 7205, 20) in
-  let nout = sse2e_rd_u64(ctx, 96) in
+  let nout = bslice_get_u64_le(ctx, 96) in
   rc != 0 || ok < 0 ? sse2e_fail_msg(pool + 7226 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

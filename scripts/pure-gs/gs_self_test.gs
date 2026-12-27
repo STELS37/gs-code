@@ -5,15 +5,12 @@ import "std/slice.gs"
 
 
 
-/// Read u64 LE.
-fn w22_gs_self_test_cdc19a_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 
 /// Copy byte from ptr.
 fn w22_gs_self_test_cdc19a_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(w22_gs_self_test_cdc19a_rd_u64(b, 24), i)) + acc * 0;
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(bslice_get_u64_le(b, 24), i)) + acc * 0;
 
 effect(mmap)
 /// Copy bounded C-string from ptr.
@@ -86,7 +83,7 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
   let total = bslice_get_u32_le(b, 32) in
   done == 1 || sent >= total ? (1048576 + sent) : (
     let fd = bslice_get_u32_le(b, 68) in
-    let base = w22_gs_self_test_cdc19a_rd_u64(b, 40) in
+    let base = bslice_get_u64_le(b, 40) in
     let rem = total - sent in
     let chunk = rem > 32768 ? 32768 : rem in
     let n = sys_write(fd, base + sent, chunk) in
@@ -121,7 +118,7 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
       let c1 = sys_close(in_w) in
       let c2 = sys_close(out_r) in
       let c3 = sys_close(out_w) in
-      let ex = sys_execve(w22_gs_self_test_cdc19a_rd_u64(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
+      let ex = sys_execve(bslice_get_u64_le(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
       sys_exit(ex < 0 ? 127 : 127)
     ) : pid > 0 ? (
       let c0 = sys_close(in_r) in
@@ -179,7 +176,7 @@ effect(proc, read, write, close, exit_group, mmap)
 /// Verify i64 test vector.
 fn w22_gs_self_test_cdc19a_check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   let a0 = w22_gs_self_test_cdc19a_set_argv0(b, 2048) in
-  (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && w22_gs_self_test_cdc19a_rd_u64(b, 4096) == exp) ? 1 : 0;
+  (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && bslice_get_u64_le(b, 4096) == exp) ? 1 : 0;
 /// Write seed ELF path.
 fn p_seed(b:int, o:int) -> int =
   let w0 = bslice_put_u32_le(b, o + 0, 1953460066) in
@@ -320,7 +317,7 @@ effect(write, mmap, fs_ro, proc)
 /// Run internal self-test.
 fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   let u1 = bslice_put_u64_le(b, 256, 987654321) in
-  let ok1 = w22_gs_self_test_cdc19a_rd_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
+  let ok1 = bslice_get_u64_le(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
   let h0 = p_seed(b, 512) in
   let ok2 = w22_gs_self_test_cdc19a_buf_eq_at(b, 512, 512, h0) == 1 ? 1 : 0 in
   let s1 = buf_set_byte(b, 640, 48) in

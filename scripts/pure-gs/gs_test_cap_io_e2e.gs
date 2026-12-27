@@ -2,10 +2,6 @@ import "std/slice.gs"
 
 
 
-/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
-/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
-fn w21_4ae60d_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 
@@ -19,10 +15,6 @@ fn w22_gs_test_cap_io_e2e_4ae60d_find_sub(hay:int, hlen:int, ndl:int, nlen:int, 
   iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mmap)
-/// Writes NUL-terminated string s to file descriptor fd.
-fn w21_4ae60d_emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 65536) in
-  sys_write(fd, s, n);
 
 /// Drains file descriptor fd into dst up to cap bytes and returns total read.
 fn w21_4ae60d_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
@@ -32,14 +24,14 @@ fn w21_4ae60d_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
 effect(proc, fs_ro, mmap)
 /// Executes the configured shell command via vfork/execve and captures output and status.
 fn w21_4ae60d_run_ctx(ctx:int) -> int =
-  let st = w21_4ae60d_rd_u64(ctx, 8) in
-  let pfd = w21_4ae60d_rd_u64(ctx, 16) in
-  let wstat = w21_4ae60d_rd_u64(ctx, 24) in
-  let argv = w21_4ae60d_rd_u64(ctx, 32) in
-  let envp = w21_4ae60d_rd_u64(ctx, 40) in
-  let out_b = w21_4ae60d_rd_u64(ctx, 48) in
-  let out_cap = w21_4ae60d_rd_u64(ctx, 56) in
-  let argv0 = w21_4ae60d_rd_u64(argv, 0) in
+  let st = bslice_get_u64_le(ctx, 8) in
+  let pfd = bslice_get_u64_le(ctx, 16) in
+  let wstat = bslice_get_u64_le(ctx, 24) in
+  let argv = bslice_get_u64_le(ctx, 32) in
+  let envp = bslice_get_u64_le(ctx, 40) in
+  let out_b = bslice_get_u64_le(ctx, 48) in
+  let out_cap = bslice_get_u64_le(ctx, 56) in
+  let argv0 = bslice_get_u64_le(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
@@ -67,18 +59,18 @@ fn w21_4ae60d_run_ctx(ctx:int) -> int =
 effect(fs_rw, mmap)
 /// Prints failure message msg and returns non-zero exit code rc.
 fn w21_4ae60d_fail_msg(msg:int, rc:int) -> int =
-  let w = w21_4ae60d_emit_cstr(2, msg) in
+  let w = bslice_emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
 /// Returns 1 if captured output in ctx contains token tok of length tlen.
 fn w21_4ae60d_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  w22_gs_test_cap_io_e2e_4ae60d_find_sub(w21_4ae60d_rd_u64(ctx, 48), w21_4ae60d_rd_u64(ctx, 96), tok, tlen, w21_4ae60d_rd_u64(ctx, 8) + 64);
+  w22_gs_test_cap_io_e2e_4ae60d_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 /// Runs shell command cmd inside execution context ctx.
 fn w21_4ae60d_run_sh(ctx:int, cmd:int) -> int =
-  let pool = w21_4ae60d_rd_u64(ctx, 0) in
-  let argv = w21_4ae60d_rd_u64(ctx, 32) in
+  let pool = bslice_get_u64_le(ctx, 0) in
+  let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   w21_4ae60d_run_ctx(ctx + ua * 0);
 /// Stores byte value v at offset off inside static test pool buffer p.
@@ -236,5 +228,5 @@ fn main(argc_dummy:int) -> int =
   let rc = w21_4ae60d_run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = w21_4ae60d_has_tok(ctx, pool + 1857, 12) in
   rc != 0 || ok < 0 ? w21_4ae60d_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :
-  let w = w21_4ae60d_emit_cstr(1, pool + 1870 + (rc + ok) * 0) in
+  let w = bslice_emit_cstr(1, pool + 1870 + (rc + ok) * 0) in
   sys_exit(0 + w * 0);

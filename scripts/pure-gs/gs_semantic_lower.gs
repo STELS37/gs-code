@@ -7,11 +7,6 @@ import "std/slice.gs"
 
 // --- Low-level byte & integer helpers (uses builtin buf_byte / buf_set_byte) ---
 
-/// W21 619967 wr u16 (b, off, v) -> int.
-fn w21_619967_wr_u16(b:int, off:int, v:int) -> int =
-  let r0 = buf_set_byte(b, off, v % 256) in
-  let r1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  r0 + r1;
 
 
 /// W22 gs semantic lower 619967 rd i32 (b, off) -> int.
@@ -19,10 +14,6 @@ fn w22_gs_semantic_lower_619967_rd_i32(b:int, off:int) -> int =
   let u = bslice_get_u32_le(b, off) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
-/// W21 619967 wr u32 (b, off, v) -> int.
-/// W21 619967 rd u64 (b, off) -> int.
-fn w21_619967_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + bslice_get_u32_le(b, off + 4) * 4294967296;
 
 /// W21 619967 wr u64 (b, off, v) -> int.
 fn w21_619967_wr_u64(b:int, off:int, v:int) -> int =
@@ -46,7 +37,7 @@ fn w21_619967_copy_bb(b:int, dst:int, src:int, len:int) -> int =
 /// W21 619967 copy ptr step (acc, i, b) -> int.
 fn w21_619967_copy_ptr_step(acc:int, i:int, b:int) -> int =
   let d = bslice_get_u32_le(b, 180) in
-  let p = w21_619967_rd_u64(b, 1040) in
+  let p = bslice_get_u64_le(b, 1040) in
   let c = buf_byte(p, i) in
   acc + buf_set_byte(b, d + i, c);
 
@@ -75,7 +66,7 @@ fn w22_gs_semantic_lower_619967_wr_slice(fd:int, b:int, off:int, len:int) -> int
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
 effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
-  let v = w21_619967_rd_u64(b, 1048) in
+  let v = bslice_get_u64_le(b, 1048) in
   v == 0 ? acc :
   let d = v % 10 in
   let q = v / 10 in
@@ -747,7 +738,7 @@ fn w21_619967_eq_bb(b:int, a:int, al:int, c:int, cl:int) -> int =
 fn eq_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = bslice_get_u32_le(b, 172) in
-  let p = w21_619967_rd_u64(b, 1040) in
+  let p = bslice_get_u64_le(b, 1040) in
   let c = buf_byte(p, i) in
   buf_byte(b, a + i) == c ? 1 : 0;
 
@@ -1092,8 +1083,8 @@ fn add_fn_edge(b:int, u:int, v:int) -> int =
   let dup = iterate(add_fn_edge_dup_step, ec + (s0 + s1) * 0, 0, b) in
   dup == 1 ? 0 :
   ec >= 16384 ? 0 :
-  let r0 = w21_619967_wr_u16(b, 114688 + ec * 2, u) in
-  let r1 = w21_619967_wr_u16(b, 147456 + ec * 2, v) in
+  let r0 = bslice_put_u16_le(b, 114688 + ec * 2, u) in
+  let r1 = bslice_put_u16_le(b, 147456 + ec * 2, v) in
   let r2 = bslice_put_u32_le(b, 76, ec + 1) in
   r0 + r1 + r2;
 
@@ -1362,7 +1353,7 @@ fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
 // --- Verify machines ---
 /// Vm clear step (acc, i, b) -> int.
 fn vm_clear_step(acc:int, i:int, b:int) -> int =
-  acc + buf_set_byte(b, 49152 + i, 0) + w21_619967_wr_u16(b, 50176 + i * 2, 0);
+  acc + buf_set_byte(b, 49152 + i, 0) + bslice_put_u16_le(b, 50176 + i * 2, 0);
 
 effect(write, exit_group, mmap)
 /// Vm check trans step (acc, ti, b) -> int.
@@ -1377,7 +1368,7 @@ fn vm_check_trans_step(acc:int, ti:int, b:int) -> int =
   fs < 0 ? die_s11(b, fo, fl) :
   ts < 0 ? die_s12(b, to, tl) :
   let fid = bslice_get_u32_le(b, mstate_addr(fs) + 12) in
-  acc + w21_619967_wr_u16(b, 50176 + fid * 2, bslice_get_u16_le(b, 50176 + fid * 2) + 1);
+  acc + bslice_put_u16_le(b, 50176 + fid * 2, bslice_get_u16_le(b, 50176 + fid * 2) + 1);
 
 /// Vm relax step (acc, ti, b) -> int.
 fn vm_relax_step(acc:int, ti:int, b:int) -> int =
@@ -1550,7 +1541,7 @@ fn build_edges_one_fn(acc:int, fi:int, b:int) -> int =
 
 /// Bfs clear step (acc, i, b) -> int.
 fn bfs_clear_step(acc:int, i:int, b:int) -> int =
-  acc + buf_set_byte(b, 180224 + i, 0) + w21_619967_wr_u16(b, 181248 + i * 2, 65535);
+  acc + buf_set_byte(b, 180224 + i, 0) + bslice_put_u16_le(b, 181248 + i * 2, 65535);
 
 /// Bfs push init step (acc, ei, b) -> int.
 fn bfs_push_init_step(acc:int, ei:int, b:int) -> int =
@@ -1560,8 +1551,8 @@ fn bfs_push_init_step(acc:int, ei:int, b:int) -> int =
   buf_byte(b, 180224 + nxt) != 0 ? acc :
   let qt = bslice_get_u32_le(b, 148) in
   let r0 = buf_set_byte(b, 180224 + nxt, 1) in
-  let r1 = w21_619967_wr_u16(b, 181248 + nxt * 2, src) in
-  let r2 = w21_619967_wr_u16(b, 183296 + qt * 2, nxt) in
+  let r1 = bslice_put_u16_le(b, 181248 + nxt * 2, src) in
+  let r2 = bslice_put_u16_le(b, 183296 + qt * 2, nxt) in
   let r3 = bslice_put_u32_le(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 
@@ -1573,8 +1564,8 @@ fn bfs_push_cur_step(acc:int, ei:int, b:int) -> int =
   buf_byte(b, 180224 + nxt) != 0 ? acc :
   let qt = bslice_get_u32_le(b, 148) in
   let r0 = buf_set_byte(b, 180224 + nxt, 1) in
-  let r1 = w21_619967_wr_u16(b, 181248 + nxt * 2, cur) in
-  let r2 = w21_619967_wr_u16(b, 183296 + qt * 2, nxt) in
+  let r1 = bslice_put_u16_le(b, 181248 + nxt * 2, cur) in
+  let r2 = bslice_put_u16_le(b, 183296 + qt * 2, nxt) in
   let r3 = bslice_put_u32_le(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 

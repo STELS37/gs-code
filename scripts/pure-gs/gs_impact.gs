@@ -5,9 +5,6 @@ import "std/slice.gs"
 
 
 
-/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
-fn w22_gs_impact_197516_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + bslice_get_u32_le(b, off + 4) * 4294967296;
 
 /// Writes a little-endian 16-bit unsigned integer into buffer b at offset off.
 fn wr_u16(b:int, off:int, v:int) -> int =
@@ -15,13 +12,6 @@ fn wr_u16(b:int, off:int, v:int) -> int =
   let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
   w0 + w1;
 
-/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
-fn w22_gs_impact_197516_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v % 256) in
-  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  let w2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
-  let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
-  w0 + w1 + w2 + w3;
 
 /// Returns 1 if byte c is ASCII whitespace.
 fn w29_impact_is_ws(c:int) -> int =
@@ -55,8 +45,8 @@ fn or_u32_step(acc:int, i:int, b:int) -> int =
 
 /// Bitwise-ORs multi-word effect masks from c into a inside buffer b.
 fn or_u32(b:int, a:int, c:int) -> int =
-  let u0 = w22_gs_impact_197516_wr_u32(b, 440, a) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 444, c) in
+  let u0 = bslice_put_u32_le(b, 440, a) in
+  let u1 = bslice_put_u32_le(b, 444, c) in
   iterate(or_u32_step, 32 + (u0 + u1) * 0, 0, b);
 
 
@@ -77,7 +67,7 @@ fn w22_gs_impact_197516_skip_ws_step(acc:int, k:int, b:int) -> int =
 
 /// Skips leading whitespace in buffer range [p, e).
 fn w22_gs_impact_197516_skip_ws(b:int, p:int, e:int) -> int =
-  let u = w22_gs_impact_197516_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(w22_gs_impact_197516_skip_ws_step, (e > p ? e - p : 0) + u * 0, p, b)) % 1048576;
 
 /// Decrements end cursor past one trailing whitespace byte if present.
@@ -90,7 +80,7 @@ fn trim_end_step(acc:int, k:int, b:int) -> int =
 
 /// Trims trailing whitespace in buffer range [s, e).
 fn trim_end_ws(b:int, s:int, e:int) -> int =
-  let u = w22_gs_impact_197516_wr_u32(b, 448, s) in
+  let u = bslice_put_u32_le(b, 448, s) in
   (iterate(trim_end_step, (e > s ? e - s : 0) + u * 0, e, b)) % 1048576;
 
 /// Advances cursor past one identifier character if valid.
@@ -103,7 +93,7 @@ fn w22_gs_impact_197516_skip_ident_step(acc:int, k:int, b:int) -> int =
 
 /// Skips identifier characters in buffer range [p, e).
 fn w22_gs_impact_197516_skip_ident(b:int, p:int, e:int) -> int =
-  let u = w22_gs_impact_197516_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(w22_gs_impact_197516_skip_ident_step, (e > p ? e - p : 0) + u * 0, p, b)) % 1048576;
 
 /// Scans one byte forward searching for delimiter character.
@@ -119,8 +109,8 @@ fn w22_gs_impact_197516_find_ch_step(acc:int, k:int, b:int) -> int =
 /// Returns offset of first occurrence of byte ch in [p, e), or -1.
 fn w22_gs_impact_197516_find_char(b:int, p:int, e:int, ch:int) -> int =
   p >= e ? e :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 448, e) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 452, ch) in
+  let u0 = bslice_put_u32_le(b, 448, e) in
+  let u1 = bslice_put_u32_le(b, 452, ch) in
   (iterate(w22_gs_impact_197516_find_ch_step, (e - p) + (u0 + u1) * 0, p, b)) % 1048576;
 
 /// Scans for a double-slash line comment marker.
@@ -135,7 +125,7 @@ fn strip_cmt_step(acc:int, k:int, b:int) -> int =
 /// Returns effective end offset of [s, e) with trailing line comment stripped.
 fn line_strip_comment(b:int, s:int, e:int) -> int =
   s + 1 >= e ? e :
-  let u = w22_gs_impact_197516_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(strip_cmt_step, (e - s) + u * 0, s, b)) % 1048576;
 
 // Name tables: [len: u8, bytes...] with stride 64
@@ -156,8 +146,8 @@ fn w22_gs_impact_197516_copy_b_step(acc:int, k:int, b:int) -> int =
 /// Returns 1 if slice [abs_s, len) matches symbol table entry ent.
 fn match_entry(b:int, abs_s:int, len:int, ent:int) -> int =
   buf_byte(b, ent) != len ? 0 :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 352, abs_s) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 360, ent) in
+  let u0 = bslice_put_u32_le(b, 352, abs_s) in
+  let u1 = bslice_put_u32_le(b, 360, ent) in
   iterate(w22_gs_impact_197516_eq_step, len + (u0 + u1) * 0, 1, b);
 
 /// Checks table entry i for a match against query slice.
@@ -171,9 +161,9 @@ fn find_tbl_step(acc:int, i:int, b:int) -> int =
 /// Looks up slice [abs_s, len) in table [base, cnt) and returns index or -1.
 fn tbl_lookup_abs(b:int, base:int, cnt:int, abs_s:int, len:int) -> int =
   (cnt == 0 || len <= 0 || len > 62) ? (0 - 1) :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 368, base) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 424, abs_s) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 432, len) in
+  let u0 = bslice_put_u32_le(b, 368, base) in
+  let u1 = bslice_put_u32_le(b, 424, abs_s) in
+  let u2 = bslice_put_u32_le(b, 432, len) in
   iterate(find_tbl_step, cnt + (u0 + u1 + u2) * 0, 0 - 1, b);
 
 // Lexicographic compare of two table entries [len, bytes...] -> 1 if a < b
@@ -191,8 +181,8 @@ fn entry_lt(b:int, ea:int, eb:int) -> int =
   let la = buf_byte(b, ea) in
   let lb = buf_byte(b, eb) in
   let ml = la < lb ? la : lb in
-  let u0 = w22_gs_impact_197516_wr_u32(b, 352, ea) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 360, eb) in
+  let u0 = bslice_put_u32_le(b, 352, ea) in
+  let u1 = bslice_put_u32_le(b, 360, eb) in
   let r = iterate(cmp_step, ml + (u0 + u1) * 0, 0, b) in
   r == 1 ? 1 : (r == 2 ? 0 : (la < lb ? 1 : 0));
 
@@ -206,10 +196,10 @@ fn eff_add_abs(b:int, abs_s:int, len:int) -> int =
   ec >= 32 ? (0 - 1) :
   let ent = 1024 + ec * 64 in
   let u0 = buf_set_byte(b, ent, len) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 352, abs_s) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 360, ent + 1) in
+  let u1 = bslice_put_u32_le(b, 352, abs_s) in
+  let u2 = bslice_put_u32_le(b, 360, ent + 1) in
   let c0 = iterate(w22_gs_impact_197516_copy_b_step, len + (u0 + u1 + u2) * 0, 0, b) in
-  let u3 = w22_gs_impact_197516_wr_u32(b, 288, ec + 1 + c0 * 0) in
+  let u3 = bslice_put_u32_le(b, 288, ec + 1 + c0 * 0) in
   ec + u3 * 0;
 
 // Check if bytes[abs_s..abs_s+len) == "pure"
@@ -230,9 +220,9 @@ fn copy_eff_strip_step(acc:int, k:int, b:int) -> int =
 
 /// Stores pending effect annotation range [s, e) for the upcoming fn declaration.
 fn save_pending_eff(b:int, s:int, e:int) -> int =
-  let u0 = w22_gs_impact_197516_wr_u32(b, 352, s) in
+  let u0 = bslice_put_u32_le(b, 352, s) in
   let n = iterate(copy_eff_strip_step, (e > s ? e - s : 0) + u0 * 0, 0, b) in
-  w22_gs_impact_197516_wr_u32(b, 3064, n);
+  bslice_put_u32_le(b, 3064, n);
 
 /// Splits and records one effect token from the pending effect clause.
 fn add_eff_tokens_step(acc:int, k:int, b:int) -> int =
@@ -246,7 +236,7 @@ fn add_eff_tokens_step(acc:int, k:int, b:int) -> int =
     let ei = eff_add_abs(b, 3072 + s, len) in
     ei >= 0 ? (
       let cur = bslice_get_u32_le(b, 24576 + fi * 4) in
-      w22_gs_impact_197516_wr_u32(b, 24576 + fi * 4, or_u32(b, cur, w22_gs_impact_197516_pow2(ei)))
+      bslice_put_u32_le(b, 24576 + fi * 4, or_u32(b, cur, w22_gs_impact_197516_pow2(ei)))
     ) : 0
   ) : 0 in
   e + 1 + r0 * 0;
@@ -270,15 +260,15 @@ fn apply_pending_eff(b:int, fi:int) -> int =
     let w2 = buf_set_byte(b, dst + 2, 117) in
     let w3 = buf_set_byte(b, dst + 3, 114) in
     let w4 = buf_set_byte(b, dst + 4, 101) in
-    w22_gs_impact_197516_wr_u32(b, 3064, 0) + (w0 + w1 + w2 + w3 + w4) * 0
+    bslice_put_u32_le(b, 3064, 0) + (w0 + w1 + w2 + w3 + w4) * 0
   ) : (
     let u0 = buf_set_byte(b, dst, n) in
-    let u1 = w22_gs_impact_197516_wr_u32(b, 352, 3072) in
-    let u2 = w22_gs_impact_197516_wr_u32(b, 360, dst + 1) in
+    let u1 = bslice_put_u32_le(b, 352, 3072) in
+    let u2 = bslice_put_u32_le(b, 360, dst + 1) in
     let c0 = iterate(w22_gs_impact_197516_copy_b_step, n + (u0 + u1 + u2) * 0, 0, b) in
-    let u3 = w22_gs_impact_197516_wr_u32(b, 476, fi) in
+    let u3 = bslice_put_u32_le(b, 476, fi) in
     let t0 = iterate(add_eff_tokens_step, 32 + (c0 + u3) * 0, 0, b) in
-    w22_gs_impact_197516_wr_u32(b, 3064, 0) + t0 * 0
+    bslice_put_u32_le(b, 3064, 0) + t0 * 0
   );
 
 // Keywords
@@ -303,18 +293,18 @@ fn fn_add(b:int, s:int, len:int, nr:int, e:int) -> int =
   let fcnt = bslice_get_u32_le(b, 272) in
   (fcnt >= 256 || len <= 0 || len > 62) ? (0 - 1) :
   let cf = bslice_get_u32_le(b, 344) in
-  let c0 = (cf < 256 && bslice_get_u32_le(b, 21504 + cf * 4) == 0) ? w22_gs_impact_197516_wr_u32(b, 21504 + cf * 4, nr - 1) : 0 in
+  let c0 = (cf < 256 && bslice_get_u32_le(b, 21504 + cf * 4) == 0) ? bslice_put_u32_le(b, 21504 + cf * 4, nr - 1) : 0 in
   let ent = 4096 + fcnt * 64 in
   let u0 = buf_set_byte(b, ent, len + c0 * 0) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 352, 65536 + s) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 360, ent + 1) in
+  let u1 = bslice_put_u32_le(b, 352, 65536 + s) in
+  let u2 = bslice_put_u32_le(b, 360, ent + 1) in
   let cp = iterate(w22_gs_impact_197516_copy_b_step, len + (u0 + u1 + u2) * 0, 0, b) in
-  let u3 = w22_gs_impact_197516_wr_u32(b, 20480 + fcnt * 4, nr) in
-  let u4 = w22_gs_impact_197516_wr_u32(b, 21504 + fcnt * 4, 0) in
-  let u5 = w22_gs_impact_197516_wr_u32(b, 22528 + fcnt * 4, s) in
-  let u6 = w22_gs_impact_197516_wr_u32(b, 23552 + fcnt * 4, e) in
-  let u7 = w22_gs_impact_197516_wr_u32(b, 344, fcnt) in
-  let u8 = w22_gs_impact_197516_wr_u32(b, 272, fcnt + 1 + cp * 0) in
+  let u3 = bslice_put_u32_le(b, 20480 + fcnt * 4, nr) in
+  let u4 = bslice_put_u32_le(b, 21504 + fcnt * 4, 0) in
+  let u5 = bslice_put_u32_le(b, 22528 + fcnt * 4, s) in
+  let u6 = bslice_put_u32_le(b, 23552 + fcnt * 4, e) in
+  let u7 = bslice_put_u32_le(b, 344, fcnt) in
+  let u8 = bslice_put_u32_le(b, 272, fcnt + 1 + cp * 0) in
   let ef = apply_pending_eff(b, fcnt + (u3 + u4 + u5 + u6 + u7 + u8) * 0) in
   fcnt + ef * 0;
 
@@ -324,12 +314,12 @@ fn law_add(b:int, s:int, len:int, ls:int, le:int) -> int =
   (lc >= 64 || len <= 0 || len > 62) ? 0 :
   let ent = 53248 + lc * 64 in
   let u0 = buf_set_byte(b, ent, len) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 352, 65536 + s) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 360, ent + 1) in
+  let u1 = bslice_put_u32_le(b, 352, 65536 + s) in
+  let u2 = bslice_put_u32_le(b, 360, ent + 1) in
   let cp = iterate(w22_gs_impact_197516_copy_b_step, len + (u0 + u1 + u2) * 0, 0, b) in
-  let u3 = w22_gs_impact_197516_wr_u32(b, 57344 + lc * 4, ls) in
-  let u4 = w22_gs_impact_197516_wr_u32(b, 57600 + lc * 4, le) in
-  w22_gs_impact_197516_wr_u32(b, 280, lc + 1) + (cp + u3 + u4) * 0;
+  let u3 = bslice_put_u32_le(b, 57344 + lc * 4, ls) in
+  let u4 = bslice_put_u32_le(b, 57600 + lc * 4, le) in
+  bslice_put_u32_le(b, 280, lc + 1) + (cp + u3 + u4) * 0;
 
 /// Parses a function declaration line and attaches any pending effects.
 fn parse_fn_decl(b:int, s:int, e:int, nr:int) -> int =
@@ -344,7 +334,7 @@ fn w22_gs_impact_197516_parse_line(b:int, s0:int, e0:int, nr:int) -> int =
   let s = w22_gs_impact_197516_skip_ws(b, s0, e1) in
   let e = trim_end_ws(b, s, e1) in
   s >= e ? 0 :
-  let u_ne = w22_gs_impact_197516_wr_u32(b, 336, nr) in
+  let u_ne = bslice_put_u32_le(b, 336, nr) in
   is_kw_law(b, s, e) == 1 ? (
     let ns = w22_gs_impact_197516_skip_ws(b, s + 3, e) in
     let ne = w22_gs_impact_197516_skip_ident(b, ns, e) in
@@ -362,14 +352,14 @@ fn w22_gs_impact_197516_parse_line(b:int, s0:int, e0:int, nr:int) -> int =
   ) :
   is_kw_fn(b, s, e) == 1 ? (parse_fn_decl(b, s, e, nr) + u_ne * 0) :
   let cf = bslice_get_u32_le(b, 344) in
-  (cf < 256 ? w22_gs_impact_197516_wr_u32(b, 23552 + cf * 4, e) : 0) + u_ne * 0;
+  (cf < 256 ? bslice_put_u32_le(b, 23552 + cf * 4, e) : 0) + u_ne * 0;
 
 /// Splits input source buffer into lines and parses each declaration.
 fn lines_step(acc:int, k:int, b:int) -> int =
   let sz = bslice_get_u32_le(b, 256) in
   acc >= sz ? acc :
   let nr = bslice_get_u32_le(b, 328) + 1 in
-  let u = w22_gs_impact_197516_wr_u32(b, 328, nr) in
+  let u = bslice_put_u32_le(b, 328, nr) in
   let nl = w22_gs_impact_197516_find_char(b, acc, sz, 10) in
   let r = w22_gs_impact_197516_parse_line(b, acc, nl, nr) in
   nl + 1 + (u + r) * 0;
@@ -381,7 +371,7 @@ fn w22_gs_impact_197516_add_edge(b:int, u:int, v:int) -> int =
   ec >= 4096 ? 0 :
   let u0 = wr_u16(b, 36864 + ec * 4, u) in
   let u1 = wr_u16(b, 36864 + ec * 4 + 2, v) in
-  w22_gs_impact_197516_wr_u32(b, 408, ec + 1) + (u0 + u1) * 0;
+  bslice_put_u32_le(b, 408, ec + 1) + (u0 + u1) * 0;
 
 /// Scans forward for the first equals sign in a function declaration.
 fn w22_gs_impact_197516_find_eq_step(acc:int, k:int, b:int) -> int =
@@ -395,7 +385,7 @@ fn w22_gs_impact_197516_find_eq_step(acc:int, k:int, b:int) -> int =
 /// Returns offset of first '=' in [p, e), or -1 if absent.
 fn find_first_eq(b:int, p:int, e:int) -> int =
   p >= e ? e :
-  let u = w22_gs_impact_197516_wr_u32(b, 448, e) in
+  let u = bslice_put_u32_le(b, 448, e) in
   (iterate(w22_gs_impact_197516_find_eq_step, (e - p) + u * 0, p, b)) % 1048576;
 
 /// Scans one identifier token inside a function body for callee edges.
@@ -424,15 +414,15 @@ fn scan_fn_calls_step(acc:int, fi:int, b:int) -> int =
   let be = bslice_get_u32_le(b, 23552 + fi * 4) in
   let eqp = find_first_eq(b, bs, be) in
   eqp >= be ? acc :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 472, be) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 476, fi) in
+  let u0 = bslice_put_u32_le(b, 472, be) in
+  let u1 = bslice_put_u32_le(b, 476, fi) in
   let r = iterate(w22_gs_impact_197516_scan_calls_step, (be - (eqp + 1)) + (u0 + u1) * 0, eqp + 1, b) in
   acc + r * 0;
 
 // Copy decl -> req eff masks
 /// Copies direct effects of function fi into its transitive effect mask.
 fn copy_eff_step(acc:int, fi:int, b:int) -> int =
-  w22_gs_impact_197516_wr_u32(b, 25600 + fi * 4, bslice_get_u32_le(b, 24576 + fi * 4)) + acc * 0;
+  bslice_put_u32_le(b, 25600 + fi * 4, bslice_get_u32_le(b, 24576 + fi * 4)) + acc * 0;
 
 // Transitive effect propagation over edge list
 /// Propagates callee transitive effects across one call graph edge i.
@@ -442,7 +432,7 @@ fn prop_eff_step(acc:int, i:int, b:int) -> int =
   let mu = bslice_get_u32_le(b, 25600 + u * 4) in
   let mv = bslice_get_u32_le(b, 25600 + v * 4) in
   let nxt = or_u32(b, mu, mv) in
-  nxt != mu ? (w22_gs_impact_197516_wr_u32(b, 25600 + u * 4, nxt) + acc) : acc;
+  nxt != mu ? (bslice_put_u32_le(b, 25600 + u * 4, nxt) + acc) : acc;
 
 /// Runs one fixed-point transitive effect propagation pass.
 fn prop_eff_pass(acc:int, p:int, b:int) -> int =
@@ -460,12 +450,12 @@ fn has_u16_step(acc:int, k:int, b:int) -> int =
 /// Appends val to unique 16-bit array at base if not already present.
 fn add_unique_u16(b:int, base:int, cnt_off:int, val:int) -> int =
   let cnt = bslice_get_u32_le(b, cnt_off) in
-  let u0 = w22_gs_impact_197516_wr_u32(b, 456, base) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 460, val) in
+  let u0 = bslice_put_u32_le(b, 456, base) in
+  let u1 = bslice_put_u32_le(b, 460, val) in
   let found = cnt > 0 ? iterate(has_u16_step, cnt + (u0 + u1) * 0, 0, b) : 0 in
   found == 1 ? 0 :
   let w = wr_u16(b, base + cnt * 2, val) in
-  w22_gs_impact_197516_wr_u32(b, cnt_off, cnt + 1) + w * 0;
+  bslice_put_u32_le(b, cnt_off, cnt + 1) + w * 0;
 
 /// Collects transitive callers or callees for impact reachability step i.
 fn collect_cc_step(acc:int, i:int, b:int) -> int =
@@ -495,8 +485,8 @@ fn law_match_step(acc:int, k:int, b:int) -> int =
 fn collect_laws_step(acc:int, li:int, b:int) -> int =
   let ls = bslice_get_u32_le(b, 57344 + li * 4) in
   let le = bslice_get_u32_le(b, 57600 + li * 4) in
-  let u0 = w22_gs_impact_197516_wr_u32(b, 448, ls) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 452, le) in
+  let u0 = bslice_put_u32_le(b, 448, ls) in
+  let u1 = bslice_put_u32_le(b, 452, le) in
   let m = le > ls ? iterate(law_match_step, (le - ls) + (u0 + u1) * 0, 0, b) : 0 in
   let r = m == 1 ? add_unique_u16(b, 59392, 488, li) : 0 in
   acc + r * 0;
@@ -521,15 +511,15 @@ fn w22_gs_impact_197516_sort_outer_step(acc:int, i:int, b:int) -> int =
   let cnt = bslice_get_u32_le(b, 468) in
   let rem = cnt - i - 1 in
   rem <= 0 ? acc :
-  let u = w22_gs_impact_197516_wr_u32(b, 464, i) in
+  let u = bslice_put_u32_le(b, 464, i) in
   iterate(w22_gs_impact_197516_sort_inner_step, rem + u * 0, 0, b) + acc * 0;
 
 /// Sorts u16 index array [arr, cnt) lexicographically by symbol table tbl.
 fn sort_u16_by_tbl(b:int, arr:int, cnt:int, tbl:int) -> int =
   cnt <= 1 ? 0 :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 456, arr) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 460, tbl) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 468, cnt) in
+  let u0 = bslice_put_u32_le(b, 456, arr) in
+  let u1 = bslice_put_u32_le(b, 460, tbl) in
+  let u2 = bslice_put_u32_le(b, 468, cnt) in
   iterate(w22_gs_impact_197516_sort_outer_step, cnt + (u0 + u1 + u2) * 0, 0, b);
 
 // Collect transitive effects for target_i
@@ -603,16 +593,16 @@ fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let aa = sys_write(1, "\",\"transitive_effects\":\"", 24) in
   let ab = nte == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_list_step, nte, 0, b) in
   let ac = sys_write(1, "\",\"callers\":[", 13) in
-  let u0 = w22_gs_impact_197516_wr_u32(b, 456, 58368) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 460, 4096) in
+  let u0 = bslice_put_u32_le(b, 456, 58368) in
+  let u1 = bslice_put_u32_le(b, 460, 4096) in
   let ad = iterate(wr_list_json_step, nc + (u0 + u1) * 0, 0, b) in
   let ae = sys_write(1, "],\"callees\":[", 13) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 456, 58880) in
-  let u3 = w22_gs_impact_197516_wr_u32(b, 460, 4096) in
+  let u2 = bslice_put_u32_le(b, 456, 58880) in
+  let u3 = bslice_put_u32_le(b, 460, 4096) in
   let af = iterate(wr_list_json_step, ne + (u2 + u3) * 0, 0, b) in
   let ag = sys_write(1, "],\"laws\":[", 10) in
-  let u4 = w22_gs_impact_197516_wr_u32(b, 456, 59392) in
-  let u5 = w22_gs_impact_197516_wr_u32(b, 460, 53248) in
+  let u4 = bslice_put_u32_le(b, 456, 59392) in
+  let u5 = bslice_put_u32_le(b, 460, 53248) in
   let ah = iterate(wr_list_json_step, nl + (u4 + u5) * 0, 0, b) in
   let ai = sys_write(1, "]}\n", 3) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
@@ -637,16 +627,16 @@ fn emit_text(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let aa = sys_write(1, "\n  EFF_TRANSITIVE: ", 19) in
   let ab = nte == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_list_step, nte, 0, b) in
   let ac = sys_write(1, "\n  CALLERS:", 11) in
-  let u0 = w22_gs_impact_197516_wr_u32(b, 456, 58368) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 460, 4096) in
+  let u0 = bslice_put_u32_le(b, 456, 58368) in
+  let u1 = bslice_put_u32_le(b, 460, 4096) in
   let ad = nc == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, nc + (u0 + u1) * 0, 0, b) in
   let ae = sys_write(1, "\n  CALLEES:", 11) in
-  let u2 = w22_gs_impact_197516_wr_u32(b, 456, 58880) in
-  let u3 = w22_gs_impact_197516_wr_u32(b, 460, 4096) in
+  let u2 = bslice_put_u32_le(b, 456, 58880) in
+  let u3 = bslice_put_u32_le(b, 460, 4096) in
   let af = ne == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, ne + (u2 + u3) * 0, 0, b) in
   let ag = sys_write(1, "\n  LAWS:", 8) in
-  let u4 = w22_gs_impact_197516_wr_u32(b, 456, 59392) in
-  let u5 = w22_gs_impact_197516_wr_u32(b, 460, 53248) in
+  let u4 = bslice_put_u32_le(b, 456, 59392) in
+  let u5 = bslice_put_u32_le(b, 460, 53248) in
   let ah = nl == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, nl + (u4 + u5) * 0, 0, b) in
   let ai = sys_write(1, "\n", 1) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
@@ -665,29 +655,29 @@ fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   let fd = sys_openat(0 - 100, file_p, 131072, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? w22_gs_impact_197516_rd_u64(b, 48) : 0 in
+  let sz = fst == 0 ? bslice_get_u64_le(b, 48) : 0 in
   let ok = (fst == 0 && sz > 0 && sz <= 262144) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 65536, sz) : 0 in
   let cl = sys_close(fd) in
   (ok == 0 || got != sz || cl != 0) ? sys_exit(1) :
-  let u0 = w22_gs_impact_197516_wr_u32(b, 256, got) in
-  let u1 = w22_gs_impact_197516_wr_u32(b, 344, 256) in
+  let u0 = bslice_put_u32_le(b, 256, got) in
+  let u1 = bslice_put_u32_le(b, 344, 256) in
   let p0 = iterate(lines_step, 8192 + (u0 + u1) * 0, 0, b) in
   let fcnt = bslice_get_u32_le(b, 272 + p0 * 0) in
   let cf = bslice_get_u32_le(b, 344) in
   let lne = bslice_get_u32_le(b, 336) in
-  let cend = (cf < 256 && bslice_get_u32_le(b, 21504 + cf * 4) == 0) ? w22_gs_impact_197516_wr_u32(b, 21504 + cf * 4, lne) : 0 in
+  let cend = (cf < 256 && bslice_get_u32_le(b, 21504 + cf * 4) == 0) ? bslice_put_u32_le(b, 21504 + cf * 4, lne) : 0 in
   let slen = bslice_cstr_len(sym_p, 65536) in
   let csym = iterate(copy_sym_step, slen + cend * 0, 0, b) in
   let ti = tbl_lookup_abs(b, 4096, fcnt, 3200, csym) in
   ti < 0 ? emit_not_found(file_p, sym_p) :
-  let wt = w22_gs_impact_197516_wr_u32(b, 296, ti) in
+  let wt = bslice_put_u32_le(b, 296, ti) in
   let s0 = iterate(scan_fn_calls_step, fcnt + wt * 0, 0, b) in
   let s1 = iterate(copy_eff_step, fcnt + s0 * 0, 0, b) in
   let s2 = iterate(prop_eff_pass, 8 + s1 * 0, 0, b) in
   let s3 = iterate(collect_cc_step, bslice_get_u32_le(b, 408) + s2 * 0, 0, b) in
   let s4 = iterate(collect_laws_step, bslice_get_u32_le(b, 280) + s3 * 0, 0, b) in
-  let wm = w22_gs_impact_197516_wr_u32(b, 496, bslice_get_u32_le(b, 25600 + ti * 4) + s4 * 0) in
+  let wm = bslice_put_u32_le(b, 496, bslice_get_u32_le(b, 25600 + ti * 4) + s4 * 0) in
   let s5 = iterate(collect_teff_step, bslice_get_u32_le(b, 288) + wm * 0, 0, b) in
   let so0 = sort_u16_by_tbl(b, 58368, bslice_get_u32_le(b, 480) + s5 * 0, 4096) in
   let so1 = sort_u16_by_tbl(b, 58880, bslice_get_u32_le(b, 484) + so0 * 0, 4096) in

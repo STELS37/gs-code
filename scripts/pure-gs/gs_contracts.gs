@@ -5,15 +5,12 @@ import "std/slice.gs"
 
 
 
-/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
-fn w22_gs_contracts_7aea38_rd_u64(b:int, off:int) -> int =
-  bslice_get_u32_le(b, off) + (bslice_get_u32_le(b, off + 4) << 32);
 
 
 
 /// Copies one byte from source pointer into buffer b while stopping at NUL or max_len.
 fn w22_gs_contracts_7aea38_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(w22_gs_contracts_7aea38_rd_u64(b, 24), i)) + acc * 0;
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(bslice_get_u64_le(b, 24), i)) + acc * 0;
 
 effect(mmap)
 /// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len.
@@ -125,7 +122,7 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
       let c1 = sys_close(in_w) in
       let c2 = sys_close(out_r) in
       let c3 = sys_close(out_w) in
-      let ex = sys_execve(w22_gs_contracts_7aea38_rd_u64(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
+      let ex = sys_execve(bslice_get_u64_le(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
       sys_exit(ex < 0 ? 127 : 127)
     ) : pid > 0 ? (
       let c0 = sys_close(in_r) in
@@ -859,7 +856,7 @@ effect(openat, read, write, close, proc, exit_group, mmap)
 /// Verifies captured child stdout matches the expected 64-bit word vector.
 fn w22_gs_contracts_7aea38_check_i64_vec(b:int, exp:int) -> int =
   let a0 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
-  (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && w22_gs_contracts_7aea38_rd_u64(b, 4096) == exp) ? 1 : 0;
+  (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && bslice_get_u64_le(b, 4096) == exp) ? 1 : 0;
 
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 1 JSON streaming binary and returns 1 on pass.
@@ -1086,7 +1083,7 @@ effect(write, mmap, fs_ro)
 /// Executes the built-in self-test suite for gs_contracts helper routines.
 fn w22_gs_contracts_7aea38_do_selftest(b:int) -> int =
   let u1 = bslice_put_u64_le(b, 256, 123456789) in
-  let ok1 = w22_gs_contracts_7aea38_rd_u64(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
+  let ok1 = bslice_get_u64_le(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
   let hl = e_st_hay(b, 4096) in
   let n1 = e_okt(b, 512) in
   let ok2 = buf_has(b, 4096, hl, 512, n1) == 1 ? 1 : 0 in

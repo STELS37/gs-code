@@ -908,3 +908,9 @@ effect(write, exit_group)
 fn bslice_exit_bad_args_json(x:int) -> int =
   let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit(w >= 0 ? 2 : 2);
+
+effect(fs_rw, mmap)
+/// [slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
+fn bslice_emit_cstr(fd:int, s:int) -> int =
+  let n = bslice_cstr_len(s, 65536) in
+  sys_write(fd, s, n);
