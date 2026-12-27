@@ -1940,111 +1940,33 @@ effect(mmap) fn p33_put_s_cmds(b:int) -> int =
 
 /// Symstore P34 helper: put 401a.
 effect(mmap) fn p34_put_401a(b:int) -> int =
-  let z0 = buf_set_byte(b, 18800, 116) in
-  let z1 = buf_set_byte(b, 18801, 111) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18802, 97) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18803, 95) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18804, 116) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18805, 120) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18806, 95) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18807, 108) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18808, 111) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18809, 99) + (z8 & 0) in
-  let z10 = buf_set_byte(b, 18810, 107) + (z9 & 0) in
-  let z11 = buf_set_byte(b, 18811, 95) + (z10 & 0) in
-  let z12 = buf_set_byte(b, 18812, 111) + (z11 & 0) in
-  let z13 = buf_set_byte(b, 18813, 107) + (z12 & 0) in
-  let z14 = buf_set_byte(b, 18814, 0) + (z13 & 0) in
-  b + (z14 & 0);
+  let z = (buf_set_u64(b, 18800, 7809092720095489908) & 0) + (buf_set_u64(b, 18807, 30240278122295148) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put 401b.
 effect(mmap) fn p34_put_401b(b:int) -> int =
-  let z0 = buf_set_byte(b, 18824, 108) in
-  let z1 = buf_set_byte(b, 18825, 111) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18826, 99) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18827, 107) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18828, 95) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18829, 101) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18830, 112) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18831, 111) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18832, 99) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18833, 104) + (z8 & 0) in
-  let z10 = buf_set_byte(b, 18834, 0) + (z9 & 0) in
-  b + (z10 & 0);
+  let z = (buf_set_u64(b, 18824, 8030029596099571564) & 0) + (buf_set_u64(b, 18827, 29382727856119659) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put 501a.
 effect(mmap) fn p34_put_501a(b:int) -> int =
-  let z0 = buf_set_byte(b, 18840, 116) in
-  let z1 = buf_set_byte(b, 18841, 111) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18842, 97) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18843, 95) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18844, 112) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18845, 100) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18846, 102) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18847, 95) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18848, 98) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18849, 105) + (z8 & 0) in
-  let z10 = buf_set_byte(b, 18850, 110) + (z9 & 0) in
-  let z11 = buf_set_byte(b, 18851, 100) + (z10 & 0) in
-  let z12 = buf_set_byte(b, 18852, 105) + (z11 & 0) in
-  let z13 = buf_set_byte(b, 18853, 110) + (z12 & 0) in
-  let z14 = buf_set_byte(b, 18854, 103) + (z13 & 0) in
-  let z15 = buf_set_byte(b, 18855, 95) + (z14 & 0) in
-  let z16 = buf_set_byte(b, 18856, 111) + (z15 & 0) in
-  let z17 = buf_set_byte(b, 18857, 107) + (z16 & 0) in
-  let z18 = buf_set_byte(b, 18858, 0) + (z17 & 0) in
-  b + (z18 & 0);
+  let z = (buf_set_u64(b, 18840, 6874292315026976628) & 0) + (buf_set_u64(b, 18848, 6874584755139930466) & 0) + (buf_set_u64(b, 18851, 30240278055905636) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put 501b.
 effect(mmap) fn p34_put_501b(b:int) -> int =
-  let z0 = buf_set_byte(b, 18864, 120) in
-  let z1 = buf_set_byte(b, 18865, 114) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18866, 101) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18867, 102) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18868, 95) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18869, 104) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18870, 97) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18871, 115) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18872, 104) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18873, 0) + (z8 & 0) in
-  b + (z9 & 0);
+  let z = (buf_set_u64(b, 18864, 8314041146051752568) & 0) + (buf_set_u64(b, 18866, 29400259778012773) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put 601a.
 effect(mmap) fn p34_put_601a(b:int) -> int =
-  let z0 = buf_set_byte(b, 18880, 116) in
-  let z1 = buf_set_byte(b, 18881, 111) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18882, 97) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18883, 95) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18884, 115) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18885, 109) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18886, 116) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18887, 112) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18888, 95) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18889, 105) + (z8 & 0) in
-  let z10 = buf_set_byte(b, 18890, 109) + (z9 & 0) in
-  let z11 = buf_set_byte(b, 18891, 97) + (z10 & 0) in
-  let z12 = buf_set_byte(b, 18892, 112) + (z11 & 0) in
-  let z13 = buf_set_byte(b, 18893, 95) + (z12 & 0) in
-  let z14 = buf_set_byte(b, 18894, 111) + (z13 & 0) in
-  let z15 = buf_set_byte(b, 18895, 107) + (z14 & 0) in
-  let z16 = buf_set_byte(b, 18896, 0) + (z15 & 0) in
-  b + (z16 & 0);
+  let z = (buf_set_u64(b, 18880, 8103221971835252596) & 0) + (buf_set_u64(b, 18888, 7741511220748708191) & 0) + (buf_set_u64(b, 18889, 30240278206049641) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put 601b.
 effect(mmap) fn p34_put_601b(b:int) -> int =
-  let z0 = buf_set_byte(b, 18904, 73) in
-  let z1 = buf_set_byte(b, 18905, 110) + (z0 & 0) in
-  let z2 = buf_set_byte(b, 18906, 45) + (z1 & 0) in
-  let z3 = buf_set_byte(b, 18907, 82) + (z2 & 0) in
-  let z4 = buf_set_byte(b, 18908, 101) + (z3 & 0) in
-  let z5 = buf_set_byte(b, 18909, 112) + (z4 & 0) in
-  let z6 = buf_set_byte(b, 18910, 108) + (z5 & 0) in
-  let z7 = buf_set_byte(b, 18911, 121) + (z6 & 0) in
-  let z8 = buf_set_byte(b, 18912, 45) + (z7 & 0) in
-  let z9 = buf_set_byte(b, 18913, 84) + (z8 & 0) in
-  let z10 = buf_set_byte(b, 18914, 111) + (z9 & 0) in
-  let z11 = buf_set_byte(b, 18915, 0) + (z10 & 0) in
-  b + (z11 & 0);
+  let z = (buf_set_u64(b, 18904, 8749491756546747977) & 0) + (buf_set_u64(b, 18908, 31336276702294117) & 0) in
+  b + (z & 0);
 
 /// Symstore P34 helper: put all.
 effect(mmap) fn p34_put_all(b:int) -> int =
