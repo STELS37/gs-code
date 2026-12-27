@@ -22,13 +22,16 @@ import "std/slice.gs"
 //   check-file <target> <file.gs>
 //   check-projects <gs.projects.jsonl>
 
+/// gs_target_router: sset (st, idx, v) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));.
 fn sset(st:int, idx:int, v:int) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));
 
 
+/// gs_target_router: parse uint (p) -> int =.
 fn parse_uint(p:int) -> int =
   let r = iterate(parse_uint_step, 10, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
+/// gs_target_router: ob put (st, b) -> int =.
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
   n >= 4000 ? st :
@@ -47,6 +50,7 @@ effect(write, mmap)
 // wasm32       : 1|256                = 257 (compute + wasm_linear_mem proven via GSE4)
 // web          : 1|256|512            = 769 (compute + wasm_linear_mem + frame_surface)
 // android      : 1|32|512             = 545 (planned: compute + clock + frame_surface)
+/// gs_target_router: target sup mask (p) -> int =.
 fn target_sup_mask(p:int) -> int =
   let c0 = ub(p, 0) in
   let c1 = ub(p, 1) in
@@ -57,6 +61,7 @@ fn target_sup_mask(p:int) -> int =
   (c0 == 119 && c1 == 101 && c2 == 98) ? 769 :
   (c0 == 97 && c1 == 110 && c2 == 100) ? 545 : (0 - 1);
 
+/// gs_target_router: cap name mask ext (ln, c0, c1, c2, ...) -> int =.
 fn cap_name_mask_ext(ln:int, c0:int, c1:int, c2:int, c4:int) -> int =
   (ln == 7 && c0 == 101 && c1 == 102 && c2 == 102) ? 1 :       // effects
   (ln == 9 && c0 == 105 && c1 == 111 && c2 == 95) ? 1 :        // io_framed
@@ -68,6 +73,7 @@ fn cap_name_mask_ext(ln:int, c0:int, c1:int, c2:int, c4:int) -> int =
   (0 - 1);
 
 // Capability string to bitmask (passport + ci/platform-capabilities.json; unknown returns -1)
+/// gs_target_router: cap name mask (buf, p, ln) -> int =.
 fn cap_name_mask(buf:int, p:int, ln:int) -> int =
   ln <= 0 ? (0 - 1) :
   let c0 = ub(buf, p) in
@@ -93,6 +99,7 @@ fn cap_name_mask(buf:int, p:int, ln:int) -> int =
 
 // Read file into st + 8192 (up to 524288 B)
 effect(read, mmap)
+/// gs_target_router: read fd step (acc, i, st) -> int =.
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -102,6 +109,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close, mmap)
+/// gs_target_router: read file (st, path) -> int =.
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -110,15 +118,19 @@ fn read_file(st:int, path:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
+/// gs_target_router: m4 (buf, pos, n, a, ...) -> int =.
 fn m4(buf:int, pos:int, n:int, a:int, b:int, c:int, d:int) -> int =
   (pos + 4 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
 
+/// gs_target_router: m2 (buf, pos, n, a, ...) -> int =.
 fn m2(buf:int, pos:int, n:int, a:int, b:int) -> int =
   (pos + 2 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b) ? 1 : 0;
 
+/// gs_target_router: m3 (buf, pos, n, a, ...) -> int =.
 fn m3(buf:int, pos:int, n:int, a:int, b:int, c:int) -> int =
   (pos + 3 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c) ? 1 : 0;
 
+/// gs_target_router: scan sys tok (buf, i, n) -> int =.
 fn scan_sys_tok(buf:int, i:int, n:int) -> int =
   m4(buf, i, n, 115, 121, 115, 95) == 0 ? 0 :
   (m4(buf, i + 4, n, 111, 112, 101, 110) == 1 ? 2 : 0) |
@@ -128,6 +140,7 @@ fn scan_sys_tok(buf:int, i:int, n:int) -> int =
   ((m4(buf, i + 4, n, 101, 120, 101, 99) == 1 || m4(buf, i + 4, n, 102, 111, 114, 107) == 1 || m4(buf, i + 4, n, 118, 102, 111, 114) == 1) ? 64 : 0) |
   (m4(buf, i + 4, n, 115, 101, 99, 99) == 1 ? 128 : 0);
 
+/// gs_target_router: scan gs tok (buf, i, n) -> int =.
 fn scan_gs_tok(buf:int, i:int, n:int) -> int =
   m3(buf, i, n, 103, 115, 95) == 0 ? 0 :
   let j = i + 3 in
@@ -147,6 +160,7 @@ fn scan_gs_tok(buf:int, i:int, n:int) -> int =
               (m4(buf, j, n, 112, 99, 109, 95) == 1 && m4(buf, j + 4, n, 119, 114, 105, 116) == 1)) ? 1024 : 0 in
   st_b | net_b | tm_b | gr_b | au_b;
 
+/// gs_target_router: scan misc tok (buf, i, n, c0) -> int =.
 fn scan_misc_tok(buf:int, i:int, n:int, c0:int) -> int =
   c0 == 102 ? (m3(buf, i, n, 102, 115, 95) == 1 && (m4(buf, i + 3, n, 114, 101, 97, 100) == 1 || (m4(buf, i + 3, n, 119, 114, 105, 116) == 1 && i + 7 < n && ub(buf, i + 7) == 101)) ? 4 : 0) :
   c0 == 110 ? (m4(buf, i, n, 110, 101, 116, 95) == 1 && m4(buf, i + 4, n, 117, 110, 105, 120) == 1 ? 8 : 0) :
@@ -155,6 +169,7 @@ fn scan_misc_tok(buf:int, i:int, n:int, c0:int) -> int =
 
 // Single-pass capability inference: direct syscalls + ALL AUTO_CAP_PATTERNS from gs-multi-target-router.py
 // Slots: 10=n, 11=mask
+/// gs_target_router: scan caps step (acc, i, st) -> int =.
 fn scan_caps_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 10) in
   i >= n ? acc :
@@ -167,6 +182,7 @@ fn scan_caps_step(acc:int, i:int, st:int) -> int =
   let s1 = nm != m ? sset(st, 11, nm) : st in
   acc + (s1 & 0);
 
+/// gs_target_router: scan buf mask (st, len) -> int =.
 fn scan_buf_mask(st:int, len:int) -> int =
   let s0 = sset(sset(st, 10, len), 11, 1) in
   let r = iterate(scan_caps_step, len, 0, s0) in
@@ -175,6 +191,7 @@ fn scan_buf_mask(st:int, len:int) -> int =
 // === check-projects <gs.projects.jsonl> ===
 // Slots: 20=ls, 21=le, 22=cap_pos, 23=tgt_pos, 24=req_mask, 25=line_err, 26=in_q, 27=q_start
 //        28=kv_stage(0=key,1=colon,2=val), 29=key_start, 30=v_cnt, 31=total_n, 32=total_v, 33=total_f, 34=cur_pos, 35=file_len
+/// gs_target_router: find keys step (acc, i, st) -> int =.
 fn find_keys_step(acc:int, i:int, st:int) -> int =
   let ls = sget(st, 20) in
   let le = sget(st, 21) in
@@ -189,6 +206,7 @@ fn find_keys_step(acc:int, i:int, st:int) -> int =
   let s2 = is_tgt == 1 ? sset(s1, 23, p + 11) : s1 in
   acc + (s2 & 0);
 
+/// gs_target_router: parse caps arr step (acc, i, st) -> int =.
 fn parse_caps_arr_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let le = sget(st, 21) in
@@ -210,6 +228,7 @@ fn parse_caps_arr_step(acc:int, i:int, st:int) -> int =
     ) : 0
   );
 
+/// gs_target_router: parse tgts obj step (acc, i, st) -> int =.
 fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let le = sget(st, 21) in
@@ -247,6 +266,7 @@ fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
   );
 
 // Verify single JSONL line [ls, le) in st+8192. Returns 1 if PASS, 0 if FAIL.
+/// gs_target_router: check project line [effect(pure, mmap)] (st, ls, le) -> int =.
 effect(pure, mmap) fn check_project_line(st:int, ls:int, le:int) -> int =
   let s0 = sset(sset(sset(sset(st, 20, ls), 21, le), 22, 0 - 1), 23, 0 - 1) in
   let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 30, 0) in
@@ -261,6 +281,7 @@ effect(pure, mmap) fn check_project_line(st:int, ls:int, le:int) -> int =
   let s4 = s3 + (r2 & 0) in
   (sget(s4, 25) == 0 && sget(s4, 24) > 0 && sget(s4, 30) > 0) ? 1 : 0;
 
+/// gs_target_router: find nl step (acc, i, st) -> int =.
 fn find_nl_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let flen = sget(st, 35) in
@@ -268,6 +289,7 @@ fn find_nl_step(acc:int, i:int, st:int) -> int =
   p >= flen ? flen :
   ub(st + 8192, p) == 10 ? p : (0 - 1);
 
+/// gs_target_router: projects line step (acc, i, st) -> int =.
 fn projects_line_step(acc:int, i:int, st:int) -> int =
   let pos = sget(st, 34) in
   let flen = sget(st, 35) in
@@ -284,6 +306,7 @@ fn projects_line_step(acc:int, i:int, st:int) -> int =
   acc + (s3 & 0);
 
 effect(write, mmap)
+/// gs_target_router: run check projects (st, flen) -> int =.
 fn run_check_projects(st:int, flen:int) -> int =
   let s0 = sset(sset(sset(sset(sset(st, 31, 0), 32, 0), 33, 0), 34, 0), 35, flen) in
   let r = iterate(projects_line_step, 512, 0, s0) in
@@ -304,6 +327,7 @@ fn run_check_projects(st:int, flen:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 effect(write, mmap)
+/// gs_target_router: emit decision (st, sup, req) -> int =.
 fn emit_decision(st:int, sup:int, req:int) -> int =
   let miss = (sup < 0 || req < 0) ? req : (req & (2047 - sup)) in
   let ok = (sup >= 0 && req >= 0 && miss == 0) ? 1 : 0 in
@@ -317,6 +341,7 @@ fn emit_decision(st:int, sup:int, req:int) -> int =
   let fl = ob_flush(o) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// gs_target_router: p put4 (b, off, c0, c1, ...) -> int =.
 fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let p1 = wr_b(b, off, c0) in
   let p2 = wr_b(p1, off + 1, c1) in
@@ -325,6 +350,7 @@ fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   off + 4 + (p4 & 0);
 
 effect(write, mmap)
+/// gs_target_router: run selftest (st) -> int =.
 fn run_selftest(st:int) -> int =
   let ok1 = ((1 & (2047 - 257)) == 0) ? 1 : 0 in
   let ok2 = ((8 & (2047 - 257)) == 8) ? 1 : 0 in
@@ -365,12 +391,17 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o3) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// gs_target_router: is check file (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;.
 fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;
+/// gs_target_router: is check cap (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;.
 fn is_check_cap(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
+/// gs_target_router: is check projects (p) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;.
 fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;
+/// gs_target_router: is check (p) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;.
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
+/// gs_target_router: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

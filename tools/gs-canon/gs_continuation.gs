@@ -24,21 +24,25 @@ import "std/slice.gs"
 
 
 
+/// gs_continuation: wb put (st, b) -> int =.
 fn wb_put(st:int, b:int) -> int =
   let n = sget(st, 30) in
   n >= 1048500 ? st :
   let u = wr_b(st + 1114112, n, b) in
   sset(st + (u & 0), 30, n + 1);
 
+/// gs_continuation: wb put4 (st, a, b, c, ...) -> int =.
 fn wb_put4(st:int, a:int, b:int, c:int, d:int) -> int =
   wb_put(wb_put(wb_put(wb_put(st, a), b), c), d);
 
+/// gs_continuation: wb emit rev step (acc, i, st) -> int =.
 fn wb_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 1) in
   let idx = cnt - 1 - i in
   let u = wb_put(st, ub(st, 512 + idx)) in
   acc + (u & 0);
 
+/// gs_continuation: wb put int (st, v) -> int =.
 fn wb_put_int(st:int, v:int) -> int =
   v == 0 ? wb_put(st, 48) :
   let s0 = v < 0 ? wb_put(st, 45) : st in
@@ -49,34 +53,40 @@ fn wb_put_int(st:int, v:int) -> int =
   let r1 = iterate(wb_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
+/// gs_continuation: wb copy cstr step (acc, i, st) -> int =.
 fn wb_copy_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let b = ub(sget(st, 31), i) in
   b == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) :
   let u = wb_put(st, b) in acc + (u & 0);
 
+/// gs_continuation: wb put cstr (st, ptr) -> int =.
 fn wb_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 31, ptr), 32, 0) in
   let r = iterate(wb_copy_cstr_step, 4096, 0, s0) in
   s0 + (r & 0);
 
+/// gs_continuation: wb copy buf step (acc, i, st) -> int =.
 fn wb_copy_buf_step(acc:int, i:int, st:int) -> int =
   let off = sget(st, 33) + i in
   let u = wb_put(st, ub(st + 65536, off)) in
   acc + (u & 0);
 
+/// gs_continuation: wb put buf (st, off, len) -> int =.
 fn wb_put_buf(st:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let s0 = sset(st, 33, off) in
   let r = iterate(wb_copy_buf_step, len, 0, s0) in
   s0 + (r & 0);
 
+/// gs_continuation: ob copy cstr step (acc, i, st) -> int =.
 fn ob_copy_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let b = ub(sget(st, 31), i) in
   b == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) :
   let u = ob_put(st, b) in acc + (u & 0);
 
+/// gs_continuation: gcnt ob put cstr (st, ptr) -> int =.
 fn gcnt_ob_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 31, ptr), 32, 0) in
   let r = iterate(ob_copy_cstr_step, 1024, 0, s0) in
@@ -86,6 +96,7 @@ effect(write, mmap)
 
 // Read file into st + 65536 (max 1048576 B). Slots: 2=fd, 3=eof
 effect(read, mmap)
+/// gs_continuation: read fd step (acc, i, st) -> int =.
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 1048576 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -95,6 +106,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close, mmap)
+/// gs_continuation: read file (st, path) -> int =.
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -114,34 +126,41 @@ fn read_file(st:int, path:int) -> int =
 //     6=gc_ls, 7=path_off, 8=src_ptr, 9=dst_ptr, 10=match_idx, 11=match_off,
 //     12=match_len, 13=saved_ls, 14=saved_le, 15=build_ls, 16=file_n, 17=done_flag
 
+/// gs_continuation: aget [effect(pure, mmap)] (st, idx) -> int = sget(st + 2286592, idx);.
 effect(pure, mmap) fn aget(st:int, idx:int) -> int = sget(st + 2286592, idx);
+/// gs_continuation: aset [effect(pure, mmap)] (st, idx, val) -> int =.
 effect(pure, mmap) fn aset(st:int, idx:int, val:int) -> int =
   let u = sset(st + 2286592, idx, val) in
   st + (u & 0);
 
+/// gs_continuation: dst put b (st, b) -> int =.
 fn dst_put_b(st:int, b:int) -> int =
   let o = aget(st, 7) in
   o >= 4090 ? st :
   let u = wr_b(aget(st, 9), o, b) in
   aset(st + (u & 0), 7, o + 1);
 
+/// gs_continuation: dst copy cstr step (acc, i, st) -> int =.
 fn dst_copy_cstr_step(acc:int, i:int, st:int) -> int =
   aget(st, 17) != 0 ? acc :
   let b = ub(aget(st, 8), i) in
   b == 0 ? (let u = aset(st, 17, 1) in acc + (u & 0)) :
   let u = dst_put_b(st, b) in acc + (u & 0);
 
+/// gs_continuation: dst put cstr (st, ptr) -> int =.
 fn dst_put_cstr(st:int, ptr:int) -> int =
   let s0 = aset(aset(st, 8, ptr), 17, 0) in
   let r = iterate(dst_copy_cstr_step, 4000, 0, s0) in
   s0 + (r & 0);
 
+/// gs_continuation: dst emit rev step (acc, i, st) -> int =.
 fn dst_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 1) in
   let idx = cnt - 1 - i in
   let u = dst_put_b(st, ub(st, 512 + idx)) in
   acc + (u & 0);
 
+/// gs_continuation: dst put uint (st, v) -> int =.
 fn dst_put_uint(st:int, v:int) -> int =
   v <= 0 ? dst_put_b(st, 48) :
   let s1 = sset(st, 1, 0) in
@@ -150,6 +169,7 @@ fn dst_put_uint(st:int, v:int) -> int =
   let r1 = iterate(dst_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
+/// gs_continuation: gcnt build lock path (st, path) -> int =.
 fn gcnt_build_lock_path(st:int, path:int) -> int =
   let s0 = aset(aset(st, 9, st + 2278400), 7, 0) in
   let s1 = dst_put_cstr(s0, path) in
@@ -158,6 +178,7 @@ fn gcnt_build_lock_path(st:int, path:int) -> int =
   st + 2278400 + (s3 & 0);
 
 effect(getpid, mmap)
+/// gs_continuation: build tmp path (st, path) -> int =.
 fn build_tmp_path(st:int, path:int) -> int =
   let pid = sys_getpid() in
   let s0 = aset(aset(st, 9, st + 2282496), 7, 0) in
@@ -167,10 +188,12 @@ fn build_tmp_path(st:int, path:int) -> int =
   let s4 = dst_put_b(s3, 0) in
   st + 2282496 + (s4 & 0);
 
+/// gs_continuation: lock backoff step (i, acc, st) -> int =.
 fn lock_backoff_step(i:int, acc:int, st:int) -> int =
   acc + i + (st & 0);
 
 effect(openat, mmap)
+/// gs_continuation: lock try step (i, acc, st) -> int =.
 fn lock_try_step(i:int, acc:int, st:int) -> int =
   aget(st, 0) >= 0 ? acc :
     let fd = sys_openat(0 - 100, st + 2278400, 131265, 420) in
@@ -179,6 +202,7 @@ fn lock_try_step(i:int, acc:int, st:int) -> int =
       0 + (sp & 0);
 
 effect(openat, close, mmap)
+/// gs_continuation: gcnt acquire lock (st, path) -> int =.
 fn gcnt_acquire_lock(st:int, path:int) -> int =
   let s0 = aset(st, 0, 0 - 1) in
   let lp = gcnt_build_lock_path(s0, path) in
@@ -186,6 +210,7 @@ fn gcnt_acquire_lock(st:int, path:int) -> int =
   aget(s0 + (got & 0), 0);
 
 effect(close, unlink)
+/// gs_continuation: gcnt release lock (st, fd) -> int =.
 fn gcnt_release_lock(st:int, fd:int) -> int =
   fd < 0 ? 0 :
     let c = sys_close(fd) in
@@ -193,6 +218,7 @@ fn gcnt_release_lock(st:int, fd:int) -> int =
     0 + (c & 0) + (u & 0);
 
 effect(openat, write, close, rename, unlink, getpid, mmap)
+/// gs_continuation: gcnt atomic write file (st, path) -> int =.
 fn gcnt_atomic_write_file(st:int, path:int) -> int =
   let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
@@ -207,43 +233,52 @@ fn gcnt_atomic_write_file(st:int, path:int) -> int =
   rn != 0 ? (let ul = sys_unlink(tp) in (0 - 1) + (ul & 0)) : 0;
 
 // Parse unsigned decimal int from C string
+/// gs_continuation: parse uint step (acc, i, ptr) -> int =.
 fn parse_uint_step(acc:int, i:int, ptr:int) -> int =
   let b = ub(ptr, i) in
   (b >= 48 && b <= 57) ? (acc * 10 + (b - 48)) : acc;
 
+/// gs_continuation: parse uint cstr (st, ptr) -> int =.
 fn parse_uint_cstr(st:int, ptr:int) -> int =
   let len = bslice_cstr_len(ptr, 20) in
   iterate(parse_uint_step, len, 0, ptr + (st & 0));
 
 // Compare C string at ptr with buffer slice [off..off+len)
+/// gs_continuation: eq cstr step (acc, i, st) -> int =.
 fn eq_cstr_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let b1 = ub(sget(st, 31), i) in
   let b2 = ub(st + 65536, sget(st, 33) + i) in
   (b1 == b2 && b1 != 0) ? 1 : 0;
 
+/// gs_continuation: eq buf cstr [effect(pure, mmap)] (st, off, len, ptr) -> int =.
 effect(pure, mmap) fn eq_buf_cstr(st:int, off:int, len:int, ptr:int) -> int =
   ub(ptr, len) != 0 ? 0 :
   let s0 = sset(sset(st, 31, ptr), 33, off) in
   iterate(eq_cstr_step, len, 1, s0);
 
 // Compare two buffer slices [o1..o1+l1) and [o2..o2+l2)
+/// gs_continuation: eq slice step (acc, i, st) -> int =.
 fn eq_slice_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(st + 65536, sget(st, 33) + i) == ub(st + 65536, sget(st, 34) + i) ? 1 : 0;
 
+/// gs_continuation: eq buf slice [effect(pure, mmap)] (st, o1, l1, o2, ...) -> int =.
 effect(pure, mmap) fn eq_buf_slice(st:int, o1:int, l1:int, o2:int, l2:int) -> int =
   l1 != l2 ? 0 :
   let s0 = sset(sset(st, 33, o1), 34, o2) in
   iterate(eq_slice_step, l1, 1, s0);
 
+/// gs_continuation: match4 (buf, pos, end, a, ...) -> int =.
 fn match4(buf:int, pos:int, end:int, a:int, b:int, c:int, d:int) -> int =
   (pos + 4 <= end && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
 
+/// gs_continuation: match key step (acc, i, st) -> int =.
 fn match_key_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(sget(st, 31), i) == ub(st + 65536, sget(st, 33) + i) ? 1 : 0;
 
+/// gs_continuation: str end step (acc, i, st) -> int =.
 fn str_end_step(acc:int, i:int, st:int) -> int =
   sget(st, 19) != 0 ? acc :
   let p = sget(st, 10) + i in
@@ -251,6 +286,7 @@ fn str_end_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, p) in
   c == 34 ? (let u = sset(st, 19, 1) in acc + (u & 0)) : acc + 1;
 
+/// gs_continuation: extract str len (st, val_start) -> int =.
 fn extract_str_len(st:int, val_start:int) -> int =
   let saved_ls = sget(st, 10) in
   let s0 = sset(sset(st, 10, val_start), 19, 0) in
@@ -259,6 +295,7 @@ fn extract_str_len(st:int, val_start:int) -> int =
   len + (s1 & 0);
 
 // Parse unsigned int from buf[pos..end)
+/// gs_continuation: parse uint buf step (acc, i, st) -> int =.
 fn parse_uint_buf_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let p = sget(st, 33) + i in
@@ -267,6 +304,7 @@ fn parse_uint_buf_step(acc:int, i:int, st:int) -> int =
   (b >= 48 && b <= 57) ? (acc * 10 + (b - 48)) :
   (let u = sset(st, 32, 1) in acc + (u & 0));
 
+/// gs_continuation: parse uint buf (st, pos) -> int =.
 fn parse_uint_buf(st:int, pos:int) -> int =
   let s0 = sset(sset(st, 33, pos), 32, 0) in
   iterate(parse_uint_buf_step, 20, 0, s0);
@@ -276,6 +314,7 @@ fn parse_uint_buf(st:int, pos:int) -> int =
 //        13=id_off, 14=id_len, 15=st_off, 16=st_len, 17=ns_off, 18=ns_len
 //        40=lock_key_off (or -1), 41=lock_val_end (pos after lock value), 42=lock_agent_off, 43=lock_agent_len, 44=lock_exp
 //        45=deps_arr_start (pos after '['), 46=deps_arr_end (pos of ']'), 47=has_lock_obj
+/// gs_continuation: line scan step (acc, i, st) -> int =.
 fn line_scan_step(acc:int, i:int, st:int) -> int =
   let buf = st + 65536 in
   let pos = sget(st, 10) + i in
@@ -354,6 +393,7 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   let s10 = is_ac == 1 ? sset(s9, 12, fl9 | 1024) : s9 in
   acc + (s10 & 0);
 
+/// gs_continuation: scan line [effect(pure, mmap)] (st, lstart, lend) -> int =.
 effect(pure, mmap) fn scan_line(st:int, lstart:int, lend:int) -> int =
   let trimmed_end = (lend > lstart && ub(st + 65536, lend - 1) == 13) ? (lend - 1) : lend in
   let s0 = sset(sset(sset(st, 10, lstart), 11, trimmed_end), 12, 0) in
@@ -363,6 +403,7 @@ effect(pure, mmap) fn scan_line(st:int, lstart:int, lend:int) -> int =
   let r = iterate(line_scan_step, trimmed_end - lstart, 0, s3) in
   s3 + (r & 0);
 
+/// gs_continuation: find char step (acc, i, st) -> int =.
 fn find_char_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let p = sget(st, 33) + i in
@@ -370,6 +411,7 @@ fn find_char_step(acc:int, i:int, st:int) -> int =
   ub(st + 65536, p) == sget(st, 34) ? (let u = sset(st, 32, 1) in p + (u & 0)) :
   acc;
 
+/// gs_continuation: find char (st, start, end, ch) -> int =.
 fn find_char(st:int, start:int, end:int, ch:int) -> int =
   let saved = sget(st, 11) in
   let s0 = sset(sset(sset(sset(st, 11, end), 32, 0), 33, start), 34, ch) in
@@ -377,17 +419,20 @@ fn find_char(st:int, start:int, end:int, ch:int) -> int =
   let s1 = sset(s0, 11, saved) in
   r + (s1 & 0);
 
+/// gs_continuation: ob copy step (acc, i, st) -> int =.
 fn ob_copy_step(acc:int, i:int, st:int) -> int =
   let p = sget(st, 28) + i in
   let u = ob_put(st, ub(st + 65536, p)) in
   acc + (u & 0);
 
+/// gs_continuation: ob put slice (st, off, len) -> int =.
 fn ob_put_slice(st:int, off:int, len:int) -> int =
   let s0 = sset(st, 28, off) in
   let r = iterate(ob_copy_step, len, 0, s0) in
   s0 + (r & 0);
 
 // Counters: 21=total, 22=active, 23=queued, 24=ideas, 25=fail_line, 26=line_no, 28=tmp, 50=v2_count
+/// gs_continuation: process line [effect(pure, mmap)] (st, lstart, lend) -> int =.
 effect(pure, mmap) fn process_line(st:int, lstart:int, lend:int) -> int =
   let buf = st + 65536 in
   let trimmed_end = (lend > lstart && ub(buf, lend - 1) == 13) ? (lend - 1) : lend in
@@ -415,6 +460,7 @@ effect(pure, mmap) fn process_line(st:int, lstart:int, lend:int) -> int =
     ob_put(o4, 10)
   ) : s8;
 
+/// gs_continuation: scan file step (acc, i, st) -> int =.
 fn scan_file_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 29) in
   i >= n ? acc :
@@ -426,6 +472,7 @@ fn scan_file_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: run scan [effect(pure, mmap)] (st, n, mode) -> int =.
 effect(pure, mmap) fn run_scan(st:int, n:int, mode:int) -> int =
   let s0 = sset(sset(sset(sset(st, 20, mode), 21, 0), 22, 0), 23, 0) in
   let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 27, 0) in
@@ -437,6 +484,7 @@ effect(pure, mmap) fn run_scan(st:int, n:int, mode:int) -> int =
 
 // Search entire file for line matching id slice [dep_off..dep_off+dep_len) and return 1 if status is done/completed
 // Uses slots 51=dep_found, 52=dep_done, 53=dep_off, 54=dep_len, 55=search_ls
+/// gs_continuation: dep check line (st, ls, le) -> int =.
 fn dep_check_line(st:int, ls:int, le:int) -> int =
   sget(st, 51) != 0 ? st :
   le <= ls ? st :
@@ -446,6 +494,7 @@ fn dep_check_line(st:int, ls:int, le:int) -> int =
   let eq = eq_buf_slice(s1, sget(s1, 13), sget(s1, 14), sget(s1, 53), sget(s1, 54)) in
   eq == 1 ? sset(sset(s1, 51, 1), 52, (fl & 2048) != 0 ? 1 : 0) : s1;
 
+/// gs_continuation: dep search step (acc, i, st) -> int =.
 fn dep_search_step(acc:int, i:int, st:int) -> int =
   sget(st, 51) != 0 ? acc :
   let n = sget(st, 29) in
@@ -457,6 +506,7 @@ fn dep_search_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: is dep satisfied (st, n, dep_off, dep_len) -> int =.
 fn is_dep_satisfied(st:int, n:int, dep_off:int, dep_len:int) -> int =
   let saved_ls = sget(st, 10) in
   let saved_le = sget(st, 11) in
@@ -470,6 +520,7 @@ fn is_dep_satisfied(st:int, n:int, dep_off:int, dep_len:int) -> int =
   ok + (s4 & 0);
 
 // Scan depends_on array [arr_s..arr_e) in buf; slot 56=deps_ok, 57=dep_pos, 58=arr_e
+/// gs_continuation: deps loop step (acc, i, st) -> int =.
 fn deps_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 56) == 0 ? acc :
   let pos = sget(st, 57) in
@@ -484,6 +535,7 @@ fn deps_loop_step(acc:int, i:int, st:int) -> int =
   let s1 = ok == 1 ? sset(st, 57, q2 + 1) : sset(st, 56, 0) in
   acc + (s1 & 0);
 
+/// gs_continuation: check target deps (st, n, arr_s, lend) -> int =.
 fn check_target_deps(st:int, n:int, arr_s:int, lend:int) -> int =
   arr_s < 0 ? 1 :
   let arr_e = find_char(st, arr_s, lend, 93) in
@@ -497,6 +549,7 @@ fn check_target_deps(st:int, n:int, arr_s:int, lend:int) -> int =
 
 // Find line matching target_id cstr (in slot 60).
 // Outputs: slot 61=found, 62=t_ls, 63=t_le
+/// gs_continuation: find id line check (st, ls, le) -> int =.
 fn find_id_line_check(st:int, ls:int, le:int) -> int =
   sget(st, 61) != 0 ? st :
   le <= ls ? st :
@@ -505,6 +558,7 @@ fn find_id_line_check(st:int, ls:int, le:int) -> int =
   eq_buf_cstr(s1, sget(s1, 13), sget(s1, 14), sget(s1, 60)) == 1 ?
     sset(sset(sset(s1, 61, 1), 62, ls), 63, le) : s1;
 
+/// gs_continuation: gcnt find id step (acc, i, st) -> int =.
 fn gcnt_find_id_step(acc:int, i:int, st:int) -> int =
   sget(st, 61) != 0 ? acc :
   let n = sget(st, 29) in
@@ -516,6 +570,7 @@ fn gcnt_find_id_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: find line by id (st, n, id_ptr) -> int =.
 fn find_line_by_id(st:int, n:int, id_ptr:int) -> int =
   let s0 = sset(sset(sset(sset(st, 60, id_ptr), 61, 0), 55, 0), 29, n) in
   let r = iterate(gcnt_find_id_step, n, 0, s0) in
@@ -523,6 +578,7 @@ fn find_line_by_id(st:int, n:int, id_ptr:int) -> int =
   sget(s1, 61) == 0 && sget(s1, 55) < n ? find_id_line_check(s1, sget(s1, 55), n) : s1;
 
 // Write new owner_lock value into wb: either `{"agent":"<ag>","expires_at":<exp>}` (is_set=1) or `null` (is_set=0)
+/// gs_continuation: wb put lock val (st, is_set, agent_ptr, exp_ts) -> int =.
 fn wb_put_lock_val(st:int, is_set:int, agent_ptr:int, exp_ts:int) -> int =
   is_set == 0 ? wb_put4(st, 110, 117, 108, 108) :
   let w0 = wb_put4(st, 123, 34, 97, 103) in
@@ -538,6 +594,7 @@ fn wb_put_lock_val(st:int, is_set:int, agent_ptr:int, exp_ts:int) -> int =
   wb_put(w8, 125);
 
 // Rewrite file replacing target line [t_ls..t_le) owner_lock field
+/// gs_continuation: rewrite with lock (st, n, t_ls, t_le, ...) -> int =.
 fn rewrite_with_lock(st:int, n:int, t_ls:int, t_le:int, lock_key_off:int, is_set:int, agent_ptr:int, exp_ts:int) -> int =
   let w0 = wb_put_buf(sset(st, 30, 0), 0, t_ls) in
   let t_end = (t_le > t_ls && ub(w0 + 65536, t_le - 1) == 13) ? (t_le - 1) : t_le in
@@ -562,16 +619,23 @@ fn rewrite_with_lock(st:int, n:int, t_ls:int, t_le:int, lock_key_off:int, is_set
   w1;
 
 // === Cycle detection in depends_on graph (3-color iterative DFS) ===
+/// gs_continuation: node base (st, idx) -> int = st + 2228224 + idx * 32;.
 fn node_base(st:int, idx:int) -> int = st + 2228224 + idx * 32;
+/// gs_continuation: nget (st, idx, field) -> int = sget(node_base(st, idx), field);.
 fn nget(st:int, idx:int, field:int) -> int = sget(node_base(st, idx), field);
+/// gs_continuation: nset (st, idx, field, val) -> int =.
 fn nset(st:int, idx:int, field:int, val:int) -> int =
   let u = sset(node_base(st, idx), field, val) in st + (u & 0);
 
+/// gs_continuation: gcnt cget (st, idx) -> int = ub(st + 2260992, idx);.
 fn gcnt_cget(st:int, idx:int) -> int = ub(st + 2260992, idx);
+/// gs_continuation: cset (st, idx, val) -> int =.
 fn cset(st:int, idx:int, val:int) -> int =
   let u = wr_b(st + 2260992, idx, val) in st + (u & 0);
 
+/// gs_continuation: stk base (st, sp) -> int = st + 2262016 + sp * 16;.
 fn stk_base(st:int, sp:int) -> int = st + 2262016 + sp * 16;
+/// gs_continuation: stk push (st, idx, pos) -> int =.
 fn stk_push(st:int, idx:int, pos:int) -> int =
   let sp = aget(st, 3) in
   sp >= 1024 ? st :
@@ -580,6 +644,7 @@ fn stk_push(st:int, idx:int, pos:int) -> int =
   let u2 = sset(sb, 1, pos) in
   aset(st + (u1 & 0) + (u2 & 0), 3, sp + 1);
 
+/// gs_continuation: build node line (st, ls, le) -> int =.
 fn build_node_line(st:int, ls:int, le:int) -> int =
   let trimmed = (le > ls && ub(st + 65536, le - 1) == 13) ? (le - 1) : le in
   trimmed <= ls ? st :
@@ -599,6 +664,7 @@ fn build_node_line(st:int, ls:int, le:int) -> int =
   let s6 = cset(s5, nc, 0) in
   aset(s6, 1, nc + 1);
 
+/// gs_continuation: build nodes step (acc, i, st) -> int =.
 fn build_nodes_step(acc:int, i:int, st:int) -> int =
   let n = aget(st, 16) in
   i >= n ? acc :
@@ -609,6 +675,7 @@ fn build_nodes_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: build nodes (st, n) -> int =.
 fn build_nodes(st:int, n:int) -> int =
   let s0 = aset(aset(aset(st, 1, 0), 15, 0), 16, n) in
   let r = iterate(build_nodes_step, n, 0, s0) in
@@ -616,17 +683,20 @@ fn build_nodes(st:int, n:int) -> int =
   let ls = aget(s1, 15) in
   ls < n ? build_node_line(s1, ls, n) : s1;
 
+/// gs_continuation: find node step (acc, i, st) -> int =.
 fn find_node_step(acc:int, i:int, st:int) -> int =
   aget(st, 10) >= 0 ? acc :
   i >= aget(st, 1) ? acc :
   eq_buf_slice(st, nget(st, i, 0), nget(st, i, 1), aget(st, 11), aget(st, 12)) == 1 ?
     (let u = aset(st, 10, i) in acc + (u & 0)) : acc;
 
+/// gs_continuation: find node by slice (st, off, len) -> int =.
 fn find_node_by_slice(st:int, off:int, len:int) -> int =
   let s0 = aset(aset(aset(st, 10, 0 - 1), 11, off), 12, len) in
   let r = iterate(find_node_step, aget(s0, 1), 0, s0) in
   aget(s0 + (r & 0), 10);
 
+/// gs_continuation: dfs loop step (acc, i, st) -> int =.
 fn dfs_loop_step(acc:int, i:int, st:int) -> int =
   aget(st, 2) != 0 ? acc :
   let sp = aget(st, 3) in
@@ -665,6 +735,7 @@ fn dfs_loop_step(acc:int, i:int, st:int) -> int =
     ) : acc
   );
 
+/// gs_continuation: dfs start step (acc, i, st) -> int =.
 fn dfs_start_step(acc:int, i:int, st:int) -> int =
   aget(st, 2) != 0 ? acc :
   i >= aget(st, 1) ? acc :
@@ -676,6 +747,7 @@ fn dfs_start_step(acc:int, i:int, st:int) -> int =
   acc + (r & 0);
 
 // Returns 1 if any cycle exists in depends_on graph, 0 otherwise
+/// gs_continuation: detect dep cycle (st, n) -> int =.
 fn detect_dep_cycle(st:int, n:int) -> int =
   let s0 = aset(st, 2, 0) in
   let s1 = build_nodes(s0, n) in
@@ -683,6 +755,7 @@ fn detect_dep_cycle(st:int, n:int) -> int =
   aget(s1 + (r & 0), 2);
 
 // === gc-locks: clear all expired owner_lock objects (expires_at <= now_ts) ===
+/// gs_continuation: gc process line (st, ls, le, add_nl) -> int =.
 fn gc_process_line(st:int, ls:int, le:int, add_nl:int) -> int =
   let has_cr = (le > ls && ub(st + 65536, le - 1) == 13) ? 1 : 0 in
   let trimmed = has_cr == 1 ? (le - 1) : le in
@@ -706,6 +779,7 @@ fn gc_process_line(st:int, ls:int, le:int, add_nl:int) -> int =
   ) in
   add_nl == 1 ? wb_put(w0, 10) : w0;
 
+/// gs_continuation: gc file step (acc, i, st) -> int =.
 fn gc_file_step(acc:int, i:int, st:int) -> int =
   let n = aget(st, 16) in
   i >= n ? acc :
@@ -716,6 +790,7 @@ fn gc_file_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: run gc locks (st, n, now_ts) -> int =.
 fn run_gc_locks(st:int, n:int, now_ts:int) -> int =
   let s0 = aset(aset(aset(sset(st, 30, 0), 4, 0), 5, now_ts), 6, 0) in
   let s1 = aset(s0, 16, n) in
@@ -726,6 +801,7 @@ fn run_gc_locks(st:int, n:int, now_ts:int) -> int =
 
 // === Order-independent line rewrite for `done` command ===
 // aux slots used: 20=st_vs, 21=st_ve, 22=lk_vs, 23=lk_ve, 24=skip_until, 25=d_close, 26=d_has_lk, 27=d_ls
+/// gs_continuation: done copy step (acc, i, st) -> int =.
 fn done_copy_step(acc:int, i:int, st:int) -> int =
   let pos = aget(st, 27) + i in
   pos >= aget(st, 25) ? acc :
@@ -744,6 +820,7 @@ fn done_copy_step(acc:int, i:int, st:int) -> int =
     acc + (w & 0)
   );
 
+/// gs_continuation: rewrite for done (st, n, t_ls, t_le, ...) -> int =.
 fn rewrite_for_done(st:int, n:int, t_ls:int, t_le:int, st_off:int, st_len:int, lk_off:int, sha_ptr:int) -> int =
   let t_end = (t_le > t_ls && ub(st + 65536, t_le - 1) == 13) ? (t_le - 1) : t_le in
   let close_pos = t_end - 1 in
@@ -772,6 +849,7 @@ fn rewrite_for_done(st:int, n:int, t_ls:int, t_le:int, st_off:int, st_len:int, l
 
 // === Dependency-aware topological `next` ===
 // aux slots used: 30=tn_ls, 31=tn_n, 32=tn_fail, 33=tn_id_o, 34=tn_id_l, 35=tn_st_o, 36=tn_st_l, 37=tn_ns_o, 38=tn_ns_l
+/// gs_continuation: topo next line (st, ls, le) -> int =.
 fn topo_next_line(st:int, ls:int, le:int) -> int =
   let trimmed = (le > ls && ub(st + 65536, le - 1) == 13) ? (le - 1) : le in
   trimmed <= ls ? st :
@@ -794,6 +872,7 @@ fn topo_next_line(st:int, ls:int, le:int) -> int =
   let o4 = ob_put_slice(o3, aget(o3, 37), aget(o3, 38)) in
   ob_put(o4, 10);
 
+/// gs_continuation: topo next step (acc, i, st) -> int =.
 fn topo_next_step(acc:int, i:int, st:int) -> int =
   let n = aget(st, 31) in
   i >= n ? acc :
@@ -804,6 +883,7 @@ fn topo_next_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
+/// gs_continuation: run topo next (st, n) -> int =.
 fn run_topo_next(st:int, n:int) -> int =
   let s0 = aset(aset(aset(sset(st, 0, 0), 30, 0), 31, n), 32, 0) in
   let r = iterate(topo_next_step, n, 0, s0) in
@@ -812,6 +892,7 @@ fn run_topo_next(st:int, n:int) -> int =
   ls < n ? topo_next_line(s1, ls, n) : s1;
 
 effect(openat, read, write, close, rename, unlink, getpid, mmap)
+/// gs_continuation: cmd done (st, path, tid, owner, ...) -> int =.
 fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   let lfd = gcnt_acquire_lock(st, path) in
   lfd < 0 ? emit_err(st, 7, 76, 75, 69, 82) :
@@ -840,12 +921,15 @@ fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   0 + (fl & 0) + (rl & 0);
 
 // Self-test helper
+/// gs_continuation: put st b [effect(pure, mmap)] (st, off, b) -> int =.
 effect(pure, mmap) fn put_st_b(st:int, off:int, b:int) -> int =
   let u = wr_b(st + 65536, off, b) in off + 1 + (u & 0);
+/// gs_continuation: put st 4 [effect(pure, mmap)] (st, off, a, b, ...) -> int =.
 effect(pure, mmap) fn put_st_4(st:int, off:int, a:int, b:int, c:int, d:int) -> int =
   put_st_b(st, put_st_b(st, put_st_b(st, put_st_b(st, off, a), b), c), d);
 
 effect(write, mmap)
+/// gs_continuation: run selftest (st) -> int =.
 fn run_selftest(st:int) -> int =
   // Positive v1 test
   let o = put_st_4(st, 0, 123, 34, 105, 100) in
@@ -917,16 +1001,25 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// gs_continuation: is check (p) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 ? 1 : 0;.
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 ? 1 : 0;
+/// gs_continuation: is next (p) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 120 ? 1 : 0;.
 fn is_next(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 120 ? 1 : 0;
+/// gs_continuation: is claim (p) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 ? 1 : 0;.
 fn is_claim(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 ? 1 : 0;
+/// gs_continuation: is release (p) -> int = ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 ? 1 : 0;.
 fn is_release(p:int) -> int = ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 ? 1 : 0;
+/// gs_continuation: is add idea (p) -> int = ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 ? 1 : 0;.
 fn is_add_idea(p:int) -> int = ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 ? 1 : 0;
+/// gs_continuation: is gc locks (p) -> int = ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 ? 1 : 0;.
 fn is_gc_locks(p:int) -> int = ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 ? 1 : 0;
+/// gs_continuation: is projects (p) -> int = ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 111 ? 1 : 0;.
 fn is_projects(p:int) -> int = ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 111 ? 1 : 0;
+/// gs_continuation: is done (p) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;.
 fn is_done(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;
 
 effect(write, mmap)
+/// gs_continuation: emit err (st, code, a, b, ...) -> int =.
 fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let ob = ob_put4(sset(st, 0, 0), 71, 83, 95, 67) in
   let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -936,6 +1029,7 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   code + (fl & 0);
 
 effect(openat, read, close, write, mmap)
+/// gs_continuation: cmd check run (st, path) -> int =.
 fn cmd_check_run(st:int, path:int) -> int =
   let n = read_file(st, path) in
   n <= 0 ? 2 :
@@ -959,6 +1053,7 @@ fn cmd_check_run(st:int, path:int) -> int =
   (ok == 1 ? 0 : (cyc == 1 ? 8 : 1)) + (fl & 0);
 
 effect(openat, read, close, write, mmap)
+/// gs_continuation: cmd projects run (st, path) -> int =.
 fn cmd_projects_run(st:int, path:int) -> int =
   let n = read_file(st, path) in
   n <= 0 ? 2 :
@@ -976,6 +1071,7 @@ fn cmd_projects_run(st:int, path:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
+/// gs_continuation: gcnt main after mmap (st, argc) -> int =.
 fn gcnt_main_after_mmap(st:int, argc:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
@@ -1122,6 +1218,7 @@ fn gcnt_main_after_mmap(st:int, argc:int) -> int =
   is_projects(a1) == 1 ? sys_exit(cmd_projects_run(st, path)) : sys_exit(201);
 
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
+/// gs_continuation: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

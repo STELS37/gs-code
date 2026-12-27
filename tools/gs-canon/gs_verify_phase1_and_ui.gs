@@ -23,6 +23,7 @@ import "gs_verify_io_common.gs"
 
 
 
+/// gs_verify_phase1_and_ui: wr u64 le (base, off, v) -> int =.
 fn wr_u64_le(base:int, off:int, v:int) -> int =
   let lo = wr_u32_le(base, off, v & 4294967295) in
   let hi = wr_u32_le(base, off + 4, (v >> 32) & 4294967295) in
@@ -30,6 +31,7 @@ fn wr_u64_le(base:int, off:int, v:int) -> int =
 
 
 effect(fs_ro)
+/// gs_verify_phase1_and_ui: sys open trunc (path) -> int = sys_openat(0 - 100, path, 131649, 420);.
 fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 131649, 420);
 
 effect(mem)
@@ -53,6 +55,7 @@ effect(write, mem, fs_rw)
 effect(openat, read, close)
 
 effect(openat, write, close)
+/// gs_verify_phase1_and_ui: write file buf (path, buf, len) -> int =.
 fn write_file_buf(path:int, buf:int, len:int) -> int =
   let fd = sys_open_trunc(path) in
   fd < 0 ? (0 - 1) :
@@ -61,6 +64,7 @@ fn write_file_buf(path:int, buf:int, len:int) -> int =
   (w < 0 || c < 0) ? (0 - 1) : 0;
 
 effect(mem)
+/// gs_verify_phase1_and_ui: copy it (acc, i, st) -> int =.
 fn copy_it(acc:int, i:int, st:int) -> int =
   let dst = rd_u64_le(st, 32) in
   let src = rd_u64_le(st, 40) in
@@ -68,6 +72,7 @@ fn copy_it(acc:int, i:int, st:int) -> int =
 
 
 effect(mmap)
+/// gs_verify_phase1_and_ui: buf eq (st, buf1, buf2, len) -> int =.
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
   bslice_eq_n(buf1, 0, buf2, 0, len, st);
 
@@ -77,6 +82,7 @@ fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
 
 
 
+/// gs_verify_phase1_and_ui: s compiler (st) -> int =.
 fn s_compiler(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 46, 47, 98, 111) in
@@ -91,12 +97,14 @@ fn s_compiler(st:int) -> int =
   pool_end(p);
 
 
+/// gs_verify_phase1_and_ui: s flag cli (st) -> int =.
 fn s_flag_cli(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 99, 108) in
   let p = bp_put(p, 105) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s flag noiso (st) -> int =.
 fn s_flag_noiso(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 110, 111) in
@@ -107,6 +115,7 @@ fn s_flag_noiso(st:int) -> int =
 
 
 
+/// gs_verify_phase1_and_ui: s ir core (st) -> int =.
 fn s_ir_core(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 116, 100, 47) in
@@ -116,6 +125,7 @@ fn s_ir_core(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s cli router (st) -> int =.
 fn s_cli_router(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 116, 100, 47) in
@@ -125,6 +135,7 @@ fn s_cli_router(st:int) -> int =
   let p = bp_put4(p, 114, 46, 103, 115) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s sloop (st) -> int =.
 fn s_sloop(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 116, 100, 47) in
@@ -136,6 +147,7 @@ fn s_sloop(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s manifest (st) -> int =.
 fn s_manifest(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 116, 100, 47) in
@@ -144,6 +156,7 @@ fn s_manifest(st:int) -> int =
   let p = bp_put4(p, 46, 116, 115, 118) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s ui core (st) -> int =.
 fn s_ui_core(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 101, 120, 97, 109) in
@@ -160,6 +173,7 @@ fn s_ui_core(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s ui sess (st) -> int =.
 fn s_ui_sess(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 101, 120, 97, 109) in
@@ -176,6 +190,7 @@ fn s_ui_sess(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s ir anchor (st) -> int =.
 fn s_ir_anchor(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -191,6 +206,7 @@ fn s_ir_anchor(st:int) -> int =
   let p = bp_put4(p, 40, 120, 41, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s cli anchor (st) -> int =.
 fn s_cli_anchor(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -209,6 +225,7 @@ fn s_cli_anchor(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s ui marker (st) -> int =.
 fn s_ui_marker(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 101, 102, 102, 101) in
@@ -227,6 +244,7 @@ fn s_ui_marker(st:int) -> int =
   let p = bp_put(p, 41) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg1 (st) -> int =.
 fn s_neg1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -247,6 +265,7 @@ fn s_neg1(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg2 (st) -> int =.
 fn s_neg2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -269,6 +288,7 @@ fn s_neg2(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg3 (st) -> int =.
 fn s_neg3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -290,6 +310,7 @@ fn s_neg3(st:int) -> int =
   let p = bp_put4(p, 32, 48, 41, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg4 (st) -> int =.
 fn s_neg4(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -311,6 +332,7 @@ fn s_neg4(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg5 (st) -> int =.
 fn s_neg5(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -333,6 +355,7 @@ fn s_neg5(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg6 (st) -> int =.
 fn s_neg6(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -363,6 +386,7 @@ fn s_neg6(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s neg7 (st) -> int =.
 fn s_neg7(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 109) in
@@ -394,6 +418,7 @@ fn s_neg7(st:int) -> int =
   let p = bp_put(p, 59) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s p1 ok (st) -> int =.
 fn s_p1_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 80, 72, 65, 83) in
@@ -414,6 +439,7 @@ fn s_p1_ok(st:int) -> int =
   let p = bp_put4(p, 55, 47, 55, 10) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s ui ok (st) -> int =.
 fn s_ui_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 83, 69, 83, 83) in
@@ -438,6 +464,7 @@ fn s_ui_ok(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s all ok (st) -> int =.
 fn s_all_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 80, 72, 65, 83) in
@@ -456,6 +483,7 @@ fn s_all_ok(st:int) -> int =
   let p = bp_put4(p, 50, 47, 50, 10) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s fail p (st) -> int =.
 fn s_fail_p(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 80, 72, 65, 83) in
@@ -465,11 +493,13 @@ fn s_fail_p(st:int) -> int =
   let p = bp_put4(p, 111, 100, 101, 61) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s nl (st) -> int =.
 fn s_nl(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s tmp path (st, pid, tag, is_gs) -> int =.
 fn s_tmp_path(st:int, pid:int, tag:int, is_gs:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -480,6 +510,7 @@ fn s_tmp_path(st:int, pid:int, tag:int, is_gs:int) -> int =
   let p = (is_gs == 1 ? bp_put(bp_put(bp_put(p, 46), 103), 115) : bp_put4(p, 46, 101, 108, 102)) in
   pool_end(p);
 
+/// gs_verify_phase1_and_ui: s tmp io (st, pid, is_out) -> int =.
 fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -493,6 +524,7 @@ effect(write, mem, fs_rw)
 
 // Compile src -> out_p with --det-compile --no-isolate --regions 0 --scalars 0 (and optional --cli)
 effect(fork, execve, wait4, exit_group, mem, proc)
+/// gs_verify_phase1_and_ui: run det compile (st, comp, src, out_p, ...) -> int =.
 fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -521,6 +553,7 @@ fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
 // Run ELF with stdin bytes from `in_buf` (`in_len`), capturing stdout into `out_buf` (max 64 bytes).
 // Returns process exit code (>= 0) or negative on spawn error. Writes stdout len to st+66568.
 effect(fork, openat, read, write, close, dup2, execve, wait4, unlink, getpid, exit_group, mem, proc, fs_ro, fs_rw)
+/// gs_verify_phase1_and_ui: run elf io (st, elf_p, in_buf, in_len, ...) -> int =.
 fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
   let mypid = sys_getpid() in
   let inp = s_tmp_io(st, mypid, 0) in
@@ -556,6 +589,7 @@ fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
 
 // Verify DET=2/2 + zero-libc for (src_p, use_cli). Leaves ELF at path `e1` and unlinks `e2`.
 effect(fork, openat, read, write, close, unlink, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
+/// gs_verify_phase1_and_ui: det build check (st, comp, src_p, e1, ...) -> int =.
 fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> int =
   let c1 = run_det_compile(st, comp, src_p, e1, use_cli) in
   c1 != 0 ? 1 :
@@ -570,6 +604,7 @@ fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> 
 
 // Replace exact anchor in src_buf[0..slen] with repl_cstr, write to mut_gs, compile, run with i64(0), verify val==exp_val
 effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, fs_ro, fs_rw, proc)
+/// gs_verify_phase1_and_ui: run one neg (st, anchor, repl, exp_val) -> int =.
 fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   let pid = rd_u64_le(st, 256) in
   let comp = rd_u64_le(st, 264) in
@@ -599,6 +634,7 @@ fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
 
 // --- Gate 1: test-phase1-ir-cli ---
 effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
+/// gs_verify_phase1_and_ui: run phase1 ir cli (st) -> int =.
 fn run_phase1_ir_cli(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in
@@ -650,6 +686,7 @@ fn run_phase1_ir_cli(st:int) -> int =
 
 // --- Gate 2: verify-session-loop-all-contexts (Context 3: interactive_apps + manifest) ---
 effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
+/// gs_verify_phase1_and_ui: run session loop (st) -> int =.
 fn run_session_loop(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in
@@ -720,6 +757,7 @@ fn run_session_loop(st:int) -> int =
   p5 != 3 ? fail(st + (u_es1 & 0), 75) :
   (print_str(s_ui_ok(st + (u_es1 & 0))) & 0);
 
+/// gs_verify_phase1_and_ui: parse mode -> int =.
 fn parse_mode() -> int =
   cli_argc() < 2 ? 0 :
   let a1 = cli_argv_ptr(1) in
@@ -727,6 +765,7 @@ fn parse_mode() -> int =
   c0 == 112 ? 1 : (c0 == 115 ? 2 : 0); // "phase1-ir-cli" -> 1, "session-loop" -> 2
 
 effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
+/// gs_verify_phase1_and_ui: fail (st, code) -> int =.
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
@@ -734,6 +773,7 @@ fn fail(st:int, code:int) -> int =
   let c = print_err(s_nl(st + (b & 0))) in
   code + (c & 0);
 
+/// gs_verify_phase1_and_ui: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(4194304) in
   st <= 0 ? 1 :

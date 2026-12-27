@@ -10,15 +10,18 @@ import "gs_ob_common.gs"
 import "std/slice.gs"
 
 
+/// gs_impact: is ident (c) -> int =.
 fn is_ident(c:int) -> int =
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
 // Output buffer at st + 1024 (up to 60000 B)
 
 
+/// gs_impact: ob cstr step (acc, i, st) -> int =.
 fn ob_cstr_step(acc:int, i:int, st:int) -> int =
   let u = ob_put(st, ub(sget(st, 28), i)) in acc + (u & 0);
 
+/// gs_impact: ob put cstr (st, p) -> int =.
 fn ob_put_cstr(st:int, p:int) -> int =
   let l = cstrlen(p) in
   let s0 = sset(st, 28, p) in
@@ -32,6 +35,7 @@ effect(write, mmap)
 
 // Read file into st + 65536 (up to 524288 B)
 effect(read, mmap)
+/// gs_impact: read fd step (acc, i, st) -> int =.
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -41,6 +45,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close, mmap)
+/// gs_impact: read file (st, path) -> int =.
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -50,12 +55,14 @@ fn read_file(st:int, path:int) -> int =
   n + (cl & 0);
 
 // Match symbol at buf+pos (slot 10=sym_ptr, 11=sym_len, 12=buf_len, 13=pos)
+/// gs_impact: sym eq step (acc, i, st) -> int =.
 fn sym_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   (ub(st + 65536, sget(st, 13) + i) == ub(sget(st, 10), i)) ? 1 : 0;
 
 // Slots per file: 14=defs_in_file, 15=refs_in_file
 // Global totals: 20=total_defs, 21=total_refs, 22=impacted_files, 23=argc
+/// gs_impact: scan buf step (acc, i, st) -> int =.
 fn scan_buf_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 12) in
   let sl = sget(st, 11) in
@@ -73,12 +80,14 @@ fn scan_buf_step(acc:int, i:int, st:int) -> int =
   let s1 = is_def == 1 ? s_inc(s0, 14) : s_inc(s0, 15) in
   acc + (s1 & 0);
 
+/// gs_impact: scan loaded buf (st, n) -> int =.
 fn scan_loaded_buf(st:int, n:int) -> int =
   let s0 = sset(sset(sset(st, 12, n), 14, 0), 15, 0) in
   let r = iterate(scan_buf_step, n, 0, s0) in
   s0 + (r & 0);
 
 effect(openat, read, close, mmap)
+/// gs_impact: scan argv step (acc, i, st) -> int =.
 fn scan_argv_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 23) in
   (i + 3 >= argc) ? acc :
@@ -96,10 +105,12 @@ fn scan_argv_step(acc:int, i:int, st:int) -> int =
   let o = ob_put(o, 10) in
   acc + (o & 0);
 
+/// gs_impact: put b (base, off, b) -> int =.
 fn put_b(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
 effect(write, fs_ro, mmap)
+/// gs_impact: run selftest (st) -> int =.
 fn run_selftest(st:int) -> int =
   // Symbol "foo" at st+256
   let u0 = put_b(st + 256, 0, 102) in
@@ -139,22 +150,29 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// gs_impact: is scan (p) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;.
 fn is_scan(p:int) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;
 
+/// gs_impact: is list domains (p) -> int =.
 fn is_list_domains(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 7) == 100 ? 1 : 0;
+/// gs_impact: is dry run (p) -> int =.
 fn is_dry_run(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 && ub(p, 4) == 121 ? 1 : 0;
+/// gs_impact: is plan (p) -> int =.
 fn is_plan(p:int) -> int =
   ub(p, 0) == 112 && ub(p, 1) == 108 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 0 ? 1 : 0;
+/// gs_impact: is help (p) -> int =.
 fn is_help(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ||
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108) ? 1 : 0;
 
+/// gs_impact: ob put8 (st, a, b, c, ...) -> int =.
 fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
   ob_put4(ob_put4(st, a, b, c, d), e, f, g, h);
 
 effect(write, fs_ro, mmap)
+/// gs_impact: run list domains (st) -> int =.
 fn run_list_domains(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 111,102,102,105, 99,101, 95,101) in // office_e
@@ -204,6 +222,7 @@ fn run_list_domains(st:int) -> int =
   0 + (fl & 0);
 
 effect(write, fs_ro, mmap)
+/// gs_impact: run help (st) -> int =.
 fn run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 103,115, 95,105,109,112, 97, 99) in // gs_impac
@@ -218,6 +237,7 @@ fn run_help(st:int) -> int =
   0 + (fl & 0);
 
 effect(write, fs_ro, mmap)
+/// gs_impact: run dry run (st) -> int =.
 fn run_dry_run(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o,  71, 83, 95, 73, 77, 80, 95, 68) in // GS_IMP_D
@@ -230,6 +250,7 @@ fn run_dry_run(st:int) -> int =
   0 + (fl & 0);
 
 effect(openat, read, close, write, mmap, exit_group)
+/// gs_impact: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

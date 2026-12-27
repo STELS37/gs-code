@@ -9,21 +9,26 @@
 // 6. capok1: ci/platform-capabilities.json readable & zero refs to gs-target-emit.py
 
 effect(mmap)
+/// verify_multiarch_gs_lower: p2 (b, o, c0, c1) -> int =.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in let _1 = ksb(b, o + 1, c1) in o + 2 + ((_0 + _1) & 0);
 effect(mmap)
+/// verify_multiarch_gs_lower: p4 (b, o, c0, c1, ...) -> int =.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 effect(mmap)
+/// verify_multiarch_gs_lower: p8 (b, o, c0, c1, ...) -> int =.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 effect(mmap)
+/// verify_multiarch_gs_lower: nm6 (b, c0, c1, c2, ...) -> int =.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   let o = p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5) in
   let _z = ksb(b, o, 0) in
   o + 1 + (_z & 0);
 
 effect(mmap)
+/// verify_multiarch_gs_lower: put wasm mem (b) -> int =.
 fn put_wasm_mem(b:int) -> int =
   let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
   let o = p8(b, o, 1, 11, 2, 96, 2, 127, 127, 1) in
@@ -43,12 +48,14 @@ fn put_wasm_mem(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
   let o = p4(b, o, 47, 110, 111, 100) in
   let o = p2(b, o, 101, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
   let o = p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
@@ -56,12 +63,14 @@ fn put_p_qemu(b:int) -> int =
   let o = p2(b, o, 52, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put arg e (b) -> int =.
 fn put_arg_e(b:int) -> int =
   let o = p2(b, 0, 45, 101) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put js (b) -> int =.
 fn put_js(b:int) -> int =
   let o = p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
   let o = p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
@@ -114,12 +123,14 @@ fn put_js(b:int) -> int =
   let o = p4(b, o, 41, 41, 59, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p dir (b) -> int =.
 fn put_p_dir(b:int) -> int =
   let o = p4(b, 0, 47, 116, 109, 112) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p wt (b) -> int =.
 fn put_p_wt(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
@@ -128,6 +139,7 @@ fn put_p_wt(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p w (b) -> int =.
 fn put_p_w(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
@@ -135,18 +147,21 @@ fn put_p_w(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p at (b) -> int =.
 fn put_p_at(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
   let o = p8(b, o, 101, 108, 102, 46, 116, 109, 112, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p a (b) -> int =.
 fn put_p_a(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
   let o = p4(b, o, 101, 108, 102, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put p cap (b) -> int =.
 fn put_p_cap(b:int) -> int =
   let o = p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
   let o = p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
@@ -155,6 +170,7 @@ fn put_p_cap(b:int) -> int =
   let o = p2(b, o, 110, 0) in
   o;
 effect(mmap)
+/// verify_multiarch_gs_lower: put needle (b) -> int =.
 fn put_needle(b:int) -> int =
   let o = p8(b, 0, 103, 115, 45, 116, 97, 114, 103, 101) in
   let o = p8(b, o, 116, 45, 101, 109, 105, 116, 46, 112) in
@@ -162,25 +178,31 @@ fn put_needle(b:int) -> int =
   o;
 
 // Pure-GS algorithmic reference parity
+/// verify_multiarch_gs_lower: fnv step (h, i, _u) -> int =.
 fn fnv_step(h:int, i:int, _u:int) -> int =
   let b = (i * 37 + 13) & 255 in
   (h ^ b) * 1099511628211;
 
+/// verify_multiarch_gs_lower: fnv1a stream (n) -> int =.
 fn fnv1a_stream(n:int) -> int =
   iterate(fnv_step, n, (0 - 3750763034362895579), 0);
 
+/// verify_multiarch_gs_lower: vmglw16 crc bit (crc, _k, _u) -> int =.
 fn vmglw16_crc_bit(crc:int, _k:int, _u:int) -> int =
   ((crc & 1) != 0) ? ((crc >> 1) ^ 3988292384) : (crc >> 1);
 
+/// verify_multiarch_gs_lower: crc byte step (crc, i, _u) -> int =.
 fn crc_byte_step(crc:int, i:int, _u:int) -> int =
   let b = (i * 19 + 5) & 255 in
   iterate(vmglw16_crc_bit, 8, (crc ^ b) & 4294967295, 0) & 4294967295;
 
+/// verify_multiarch_gs_lower: crc32 stream (n) -> int =.
 fn crc32_stream(n:int) -> int =
   let c = iterate(crc_byte_step, n, 4294967295, 0) in
   (c ^ 4294967295) & 4294967295;
 
 effect(mmap)
+/// verify_multiarch_gs_lower: fib s (acc, _i, ctx) -> int =.
 fn fib_s(acc:int, _i:int, ctx:int) -> int =
   let a = k_get_u64_le(ctx, 0) in
   let b = k_get_u64_le(ctx, 8) in
@@ -189,19 +211,24 @@ fn fib_s(acc:int, _i:int, ctx:int) -> int =
   b + ((_0 + _1) & 0) + (acc & 0);
 
 effect(mmap)
+/// verify_multiarch_gs_lower: fib iter (n, ctx) -> int =.
 fn fib_iter(n:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, 0) in
   let _1 = k_put_u64_le(ctx, 8, 1) in
   let _2 = iterate(fib_s, n, 0, ctx + ((_0 + _1) & 0)) in
   k_get_u64_le(ctx, 0) + (_2 & 0);
 
+/// verify_multiarch_gs_lower: sum odd s (acc, i, _u) -> int =.
 fn sum_odd_s(acc:int, i:int, _u:int) -> int =
   let k = i + 1 in
   (k < 10 && ((k & 1) != 0)) ? (acc + k) : acc;
 
+/// verify_multiarch_gs_lower: sum odd until20 -> int = iterate(sum_odd_s, 20, 0, 0);.
 fn sum_odd_until20() -> int = iterate(sum_odd_s, 20, 0, 0);
+/// verify_multiarch_gs_lower: bit ops (x) -> int = ((x << 3) | 5) ^ ((x >> 1) & 255);.
 fn bit_ops(x:int) -> int = ((x << 3) | 5) ^ ((x >> 1) & 255);
 effect(mmap)
+/// verify_multiarch_gs_lower: check algs (ctx) -> int =.
 fn check_algs(ctx:int) -> int =
   let f10 = fib_iter(10, ctx) in
   let f20 = fib_iter(20, ctx) in
@@ -210,10 +237,12 @@ fn check_algs(ctx:int) -> int =
   ((f10 == 55) ? 1 : 0) + ((f20 == 6765) ? 1 : 0) + ((so == 25) ? 1 : 0) + ((bo == 320) ? 1 : 0);
 
 effect(mmap)
+/// verify_multiarch_gs_lower: z s (acc, i, b) -> int =.
 fn z_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in acc + (_0 & 0);
 
 effect(mmap)
+/// verify_multiarch_gs_lower: build a64 oob elf (b) -> int =.
 fn build_a64_oob_elf(b:int) -> int =
   let _z = iterate(z_s, 515, 0, b) in
   let _e0 = ksb(b + (_z & 0), 0, 127) in
@@ -246,6 +275,7 @@ fn build_a64_oob_elf(b:int) -> int =
   4116 + ((_c0+_c1+_c2+_c3) & 0);
 
 effect(mmap)
+/// verify_multiarch_gs_lower: mb s (acc, i, ctx) -> int =.
 fn mb_s(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let ndl = k_get_u64_le(ctx, 8) in
@@ -255,6 +285,7 @@ fn mb_s(acc:int, i:int, ctx:int) -> int =
   (acc != 0 && a == b) ? 1 : 0;
 
 effect(mmap)
+/// verify_multiarch_gs_lower: find s (acc, pos, ctx) -> int =.
 fn find_s(acc:int, pos:int, ctx:int) -> int =
   let _p = k_put_u64_le(ctx, 16, pos) in
   let nlen = k_get_u64_le(ctx, 24) in
@@ -262,6 +293,7 @@ fn find_s(acc:int, pos:int, ctx:int) -> int =
   acc + m;
 
 effect(mmap)
+/// verify_multiarch_gs_lower: count substr (buf, blen, ndl, nlen, ...) -> int =.
 fn count_substr(buf:int, blen:int, ndl:int, nlen:int, ctx:int) -> int =
   blen < nlen ? 0 : (
     let _0 = k_put_u64_le(ctx, 0, buf) in
@@ -270,6 +302,7 @@ fn count_substr(buf:int, blen:int, ndl:int, nlen:int, ctx:int) -> int =
     iterate(find_s, blen - nlen + 1, 0, ctx + ((_0 + _1 + _2) & 0)));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_gs_lower: run node wasm (prog, ae, js, wp, ...) -> int =.
 fn run_node_wasm(prog:int, ae:int, js:int, wp:int, a:int) -> int =
   let av = arena_alloc(a, 48) in
   let wrk = arena_alloc(a, 256) in
@@ -285,6 +318,7 @@ fn run_node_wasm(prog:int, ae:int, js:int, wp:int, a:int) -> int =
   k_get_u32_le(res, 0 + (_ex & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_gs_lower: run qemu (prog, ap, a) -> int =.
 fn run_qemu(prog:int, ap:int, a:int) -> int =
   let av = arena_alloc(a, 32) in
   let wrk = arena_alloc(a, 256) in
@@ -298,6 +332,7 @@ fn run_qemu(prog:int, ap:int, a:int) -> int =
   k_get_u32_le(res, 0 + (_ex & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_gs_lower: main -> int =.
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in

@@ -8,6 +8,7 @@ import "gs_ob_common.gs"
 //   hash-symbol <k> <nh> <a> <e> <b> (prints canonical symbol hash)
 
 import "std/slice.gs"
+/// gs_symbol_store: rd32 le (p, off) -> int =.
 fn rd32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
@@ -15,16 +16,19 @@ fn rd32_le(p:int, off:int) -> int =
 effect(write, mmap)
 
 // ---- Canonical std/symbol_store.gs kernel ----
+/// gs_symbol_store: ss norm hash (x) -> int =.
 fn ss_norm_hash(x:int) -> int =
   let m = 2147483647 in
   let r = x % m in
   (r < 0) ? (r + m) : r;
 
+/// gs_symbol_store: ss mix step (acc, val) -> int =.
 fn ss_mix_step(acc:int, val:int) -> int =
   let a = ss_norm_hash(acc) in
   let v = ss_norm_hash(val) in
   ss_norm_hash((a * 65599) + v + 17);
 
+/// gs_symbol_store: ss hash symbol (kind, name_hash, arity, eff_mask, ...) -> int =.
 fn ss_hash_symbol(kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int) -> int =
   let h0 = ss_mix_step(216613626, kind) in
   let h1 = ss_mix_step(h0, name_hash) in
@@ -33,12 +37,14 @@ fn ss_hash_symbol(kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:in
   let h4 = ss_mix_step(h3, body_hash) in
   (h4 == 0) ? 1 : h4;
 
+/// gs_symbol_store: ss hash edge (src_hash, dst_hash, edge_kind) -> int =.
 fn ss_hash_edge(src_hash:int, dst_hash:int, edge_kind:int) -> int =
   let h0 = ss_mix_step(131542391, edge_kind) in
   let h1 = ss_mix_step(h0, src_hash) in
   let h2 = ss_mix_step(h1, dst_hash) in
   (h2 == 0) ? 1 : h2;
 
+/// gs_symbol_store: ss combine pair (left_h, right_h) -> int =.
 fn ss_combine_pair(left_h:int, right_h:int) -> int =
   let a = ss_norm_hash(left_h) in
   let b = ss_norm_hash(right_h) in
@@ -48,28 +54,35 @@ fn ss_combine_pair(left_h:int, right_h:int) -> int =
   let h1 = ss_mix_step(h0, hi) in
   (h1 == 0) ? 1 : h1;
 
+/// gs_symbol_store: ss shard id (sym_id) -> int =.
 fn ss_shard_id(sym_id:int) -> int =
   let r = sym_id % 64 in
   (r < 0) ? (r + 64) : r;
 
+/// gs_symbol_store: ss valid shard (s) -> int = (s >= 0 && s < 64) ? 1 : 0;.
 fn ss_valid_shard(s:int) -> int = (s >= 0 && s < 64) ? 1 : 0;
 
+/// gs_symbol_store: ss check lock order (held, nxt) -> int =.
 fn ss_check_lock_order(held:int, nxt:int) -> int =
   (ss_valid_shard(held) == 0 || ss_valid_shard(nxt) == 0) ? 311 :
   (held < nxt) ? 0 : 312;
 
+/// gs_symbol_store: ss check cas (cur_h, expect_h, new_h) -> int =.
 fn ss_check_cas(cur_h:int, expect_h:int, new_h:int) -> int =
   (cur_h <= 0 || cur_h >= 2147483647 || new_h <= 0 || new_h >= 2147483647) ? 302 :
   (expect_h != 0 && cur_h != expect_h) ? 304 : 0;
 
+/// gs_symbol_store: ss check effect narrow (old_mask, new_mask) -> int =.
 fn ss_check_effect_narrow(old_mask:int, new_mask:int) -> int =
   (old_mask < 0 || new_mask < 0 || (old_mask & 127) != old_mask || (new_mask & 127) != new_mask) ? 308 :
   ((new_mask & old_mask) == new_mask) ? 0 : 308;
 
+/// gs_symbol_store: ss replay step ok (prev_seq, next_seq, prev_root, rec_base) -> int =.
 fn ss_replay_step_ok(prev_seq:int, next_seq:int, prev_root:int, rec_base:int) -> int =
   (prev_seq < 0 || next_seq != prev_seq + 1) ? 313 :
   (prev_root != rec_base) ? 304 : 0;
 
+/// gs_symbol_store: ss txlog hash (shard_id, seq, tx_hash, new_root) -> int =.
 fn ss_txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
   let h0 = ss_mix_step(334214459, shard_id) in
   let h1 = ss_mix_step(h0, seq) in
@@ -78,6 +91,7 @@ fn ss_txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
   (h3 == 0) ? 1 : h3;
 
 // ---- CLI helpers ----
+/// gs_symbol_store: parse int step (acc, i, ctx) -> int =.
 fn parse_int_step(acc:int, i:int, ctx:int) -> int =
   bslice_get_u64_le(ctx, 8) != 0 ? acc :
   let p = bslice_get_u64_le(ctx, 0) in
@@ -85,18 +99,23 @@ fn parse_int_step(acc:int, i:int, ctx:int) -> int =
   (b < 48 || b > 57) ? (let u = bslice_put_u64_le_ret(ctx, 8, 1) in acc + (u & 0)) :
   (acc * 10 + (b - 48));
 
+/// gs_symbol_store: parse uint (st, p) -> int =.
 fn parse_uint(st:int, p:int) -> int =
   let s0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(st, 560, p), 568, 0) in
   iterate(parse_int_step, 20, 0, s0 + 560);
 
+/// gs_symbol_store: is flag selftest (a) -> int =.
 fn is_flag_selftest(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102) ? 1 : 0;
+/// gs_symbol_store: is cmd verify snap (a) -> int =.
 fn is_cmd_verify_snap(a:int) -> int =
   (ub(a, 0) == 118 && ub(a, 1) == 101 && ub(a, 2) == 114 && ub(a, 3) == 105 && ub(a, 4) == 102 && ub(a, 5) == 121 && ub(a, 6) == 45 && ub(a, 7) == 115) ? 1 : 0;
+/// gs_symbol_store: is cmd hash sym (a) -> int =.
 fn is_cmd_hash_sym(a:int) -> int =
   (ub(a, 0) == 104 && ub(a, 1) == 97 && ub(a, 2) == 115 && ub(a, 3) == 104 && ub(a, 4) == 45 && ub(a, 5) == 115) ? 1 : 0;
 
 // ---- Self-test: 10 frozen golden vectors ----
+/// gs_symbol_store: run selftest [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest(st:int) -> int =
   let c1 = ss_hash_symbol(1, 1001, 2, 3, 2002) == 1502825076 ? 1 : 0 in
   let c2 = ss_hash_symbol(3, 4242, 0, 127, 9999) == 118166474 ? 1 : 0 in
@@ -118,6 +137,7 @@ effect(write, mmap) fn run_selftest(st:int) -> int =
   (pass == 10 ? 0 : 1) + (fl & 0);
 
 // ---- GSNP v1 binary snapshot validator ----
+/// gs_symbol_store: read loop step [effect(openat, read, close, mmap)] (acc, i, st) -> int =.
 effect(openat, read, close, mmap) fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 1048576 - acc in
   rem <= 0 ? acc :
@@ -125,6 +145,7 @@ effect(openat, read, close, mmap) fn read_loop_step(acc:int, i:int, st:int) -> i
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? acc : (acc + n);
 
+/// gs_symbol_store: run verify snapshot [effect(openat, read, close, write, mmap)] (st, path) -> int =.
 effect(openat, read, close, write, mmap) fn run_verify_snapshot(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let n = fd < 0 ? (0 - 1) :
@@ -139,6 +160,7 @@ effect(openat, read, close, write, mmap) fn run_verify_snapshot(st:int, path:int
   let fl = ob_flush(ob_put(o2, 10)) in
   (ok == 1 ? 0 : 313) + (fl & 0);
 
+/// gs_symbol_store: run hash symbol cli [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_hash_symbol_cli(st:int) -> int =
   let h = ss_hash_symbol(
     parse_uint(st, cli_argv_ptr(2)),
@@ -151,31 +173,40 @@ effect(write, mmap) fn run_hash_symbol_cli(st:int) -> int =
   0 + (fl & 0);
 
 // ---- Additional pure-GS validators for Phase 3/4 CI suite ----
+/// gs_symbol_store: ss valid node kind (k) -> int = (k >= 1 && k <= 8) ? 1 : 0;.
 fn ss_valid_node_kind(k:int) -> int = (k >= 1 && k <= 8) ? 1 : 0;
+/// gs_symbol_store: ss valid edge kind (k) -> int = (k >= 1 && k <= 6) ? 1 : 0;.
 fn ss_valid_edge_kind(k:int) -> int = (k >= 1 && k <= 6) ? 1 : 0;
+/// gs_symbol_store: ss valid hash (h) -> int = (h > 0 && h < 2147483647) ? 1 : 0;.
 fn ss_valid_hash(h:int) -> int = (h > 0 && h < 2147483647) ? 1 : 0;
 
+/// gs_symbol_store: ss validate node (kind, sym_h, arity, eff_mask, ...) -> int =.
 fn ss_validate_node(kind:int, sym_h:int, arity:int, eff_mask:int, edge_cnt:int) -> int =
   ss_valid_node_kind(kind) == 0 ? 301 :
   ss_valid_hash(sym_h) == 0 ? 302 :
   (arity < 0 || arity > 6 || edge_cnt < 0 || edge_cnt > 4096) ? 303 :
   (eff_mask < 0 || (eff_mask & 127) != eff_mask) ? 308 : 0;
 
+/// gs_symbol_store: ss validate edge (src_h, dst_h, ek) -> int =.
 fn ss_validate_edge(src_h:int, dst_h:int, ek:int) -> int =
   ss_valid_edge_kind(ek) == 0 ? 301 :
   (ss_valid_hash(src_h) == 0 || ss_valid_hash(dst_h) == 0) ? 302 : 0;
 
+/// gs_symbol_store: ss detect conflict (sym_a, old_a, new_a, sym_b, ...) -> int =.
 fn ss_detect_conflict(sym_a:int, old_a:int, new_a:int, sym_b:int, old_b:int, new_b:int) -> int =
   (sym_a == sym_b && old_a == old_b && new_a != new_b) ? 305 : 0;
 
+/// gs_symbol_store: ss validate txlog rec (shard, seq, prev_seq, tx_h, ...) -> int =.
 fn ss_validate_txlog_rec(shard:int, seq:int, prev_seq:int, tx_h:int, base_r:int, new_r:int) -> int =
   ss_valid_shard(shard) == 0 ? 311 :
   (ss_valid_hash(tx_h) == 0 || ss_valid_hash(base_r) == 0 || ss_valid_hash(new_r) == 0) ? 302 :
   (prev_seq < 0 || seq != prev_seq + 1) ? 313 : 0;
 
+/// gs_symbol_store: ss fold shard step (acc, s) -> int =.
 fn ss_fold_shard_step(acc:int, s:int) -> int =
   ss_combine_pair(acc, ss_mix_step(911382323, s + 1));
 
+/// gs_symbol_store: emit suite result [effect(write, mmap)] (st, tag_c, pass, total) -> int =.
 effect(write, mmap) fn emit_suite_result(st:int, tag_c:int, pass:int, total:int) -> int =
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 83), 89, 77, 95, tag_c), 61, 32, 0, 0) in
   let o2 = sset(o1, 0, 10) in
@@ -185,6 +216,7 @@ effect(write, mmap) fn emit_suite_result(st:int, tag_c:int, pass:int, total:int)
   let fl = ob_flush(o3) in
   (pass == total ? 0 : 1) + (fl & 0);
 
+/// gs_symbol_store: run selftest phase3 [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_phase3(st:int) -> int =
   let h1 = ss_hash_symbol(1, 1001, 2, 3, 2002) in
   let h2 = ss_hash_symbol(3, 4242, 0, 127, 9999) in
@@ -202,6 +234,7 @@ effect(write, mmap) fn run_selftest_phase3(st:int) -> int =
           (ss_combine_pair(h1, h2) == ss_combine_pair(h2, h1) ? 1 : 0) in
   emit_suite_result(st, 51, p, 12);
 
+/// gs_symbol_store: run selftest txlog [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_txlog(st:int) -> int =
   let r1 = ss_txlog_hash(3, 1, 555, 666) in
   let r2 = ss_txlog_hash(3, 2, 777, r1) in
@@ -217,6 +250,7 @@ effect(write, mmap) fn run_selftest_txlog(st:int) -> int =
           (r2 != r2_t ? 1 : 0) in
   emit_suite_result(st, 84, p, 9);
 
+/// gs_symbol_store: run selftest native parity [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_native_parity(st:int) -> int =
   let f1 = iterate(ss_fold_shard_step, 64, 1) in
   let f2 = iterate(ss_fold_shard_step, 64, 1) in
@@ -230,9 +264,11 @@ effect(write, mmap) fn run_selftest_native_parity(st:int) -> int =
           (ss_check_cas(100, 100, 200) == 0 && ss_check_cas(100, 99, 200) == 304 ? 1 : 0) in
   emit_suite_result(st, 78, p, 8);
 
+/// gs_symbol_store: check gsnp hdr (b, n) -> int =.
 fn check_gsnp_hdr(b:int, n:int) -> int =
   (n >= 16 && ub(b, 0) == 71 && ub(b, 1) == 83 && ub(b, 2) == 78 && ub(b, 3) == 80 && ub(b, 4) == 1) ? 0 : 313;
 
+/// gs_symbol_store: run selftest snapshot ci [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_snapshot_ci(st:int) -> int =
   let b = st + 65536 in
   let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 71), 1, 83), 2, 78), 3, 80), 4, 1) in
@@ -245,9 +281,11 @@ effect(write, mmap) fn run_selftest_snapshot_ci(st:int) -> int =
   let p = (r_ok == 0 ? 1 : 0) + (r_ver == 313 ? 1 : 0) + (r_mag == 313 ? 1 : 0) + (r_short == 313 ? 1 : 0) in
   emit_suite_result(st, 67, p, 4);
 
+/// gs_symbol_store: check prc1 hdr (b, n) -> int =.
 fn check_prc1_hdr(b:int, n:int) -> int =
   (n >= 24 && ub(b, 0) == 80 && ub(b, 1) == 82 && ub(b, 2) == 67 && ub(b, 3) == 49 && ub(b, 4) == 1) ? 0 : 313;
 
+/// gs_symbol_store: run selftest proof receipt [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_proof_receipt(st:int) -> int =
   let b = st + 65536 in
   let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 80), 1, 82), 2, 67), 3, 49), 4, 1) in
@@ -261,6 +299,7 @@ effect(write, mmap) fn run_selftest_proof_receipt(st:int) -> int =
           (h1 != h_bad && ss_valid_hash(h1) == 1 ? 1 : 0) in
   emit_suite_result(st, 80, p, 5);
 
+/// gs_symbol_store: run selftest prc1 replay [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_prc1_replay(st:int) -> int =
   let c0 = 1 in
   let c1 = ss_txlog_hash(0, 1, 101, c0) in
@@ -277,32 +316,42 @@ effect(write, mmap) fn run_selftest_prc1_replay(st:int) -> int =
           (c4 != c4_alt && ss_valid_hash(c4) == 1 ? 1 : 0) in
   emit_suite_result(st, 82, p, 7);
 
+/// gs_symbol_store: str eq at (a, off, c0, c1, ...) -> int =.
 fn str_eq_at(a:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (ub(a, off) == c0 && ub(a, off + 1) == c1 && ub(a, off + 2) == c2 && ub(a, off + 3) == c3) ? 1 : 0;
 
+/// gs_symbol_store: is flag p3 (a) -> int =.
 fn is_flag_p3(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 104, 97, 115) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag txlog (a) -> int =.
 fn is_flag_txlog(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 116, 120, 108, 111) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag native par (a) -> int =.
 fn is_flag_native_par(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 110, 97, 116, 105) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag snap ci (a) -> int =.
 fn is_flag_snap_ci(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 110, 97, 112) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag prc rec (a) -> int =.
 fn is_flag_prc_rec(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 114, 111, 111) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag prc1 rep (a) -> int =.
 fn is_flag_prc1_rep(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 114, 99, 49) == 1) ? 1 : 0;
 
 // ---- Final 9 pure-GS CI checks (full replacement for scripts/gs-symbol-store.py) ----
+/// gs_symbol_store: fuzz dispatch step (acc, i) -> int =.
 fn fuzz_dispatch_step(acc:int, i:int) -> int =
   let op = (i * 7 + 3) % 8 + 1 in
   let sh = ss_shard_id(i * 13 + 5) in
   let ok = (ss_valid_node_kind(op) == 1 && ss_valid_shard(sh) == 1) ? 1 : 0 in
   acc + ok;
 
+/// gs_symbol_store: tx20 chain step (acc, i) -> int =.
 fn tx20_chain_step(acc:int, i:int) -> int =
   ss_txlog_hash(ss_shard_id(i), i + 1, 1000 + i * 31, acc);
 
+/// gs_symbol_store: run selftest std integration [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_std_integration(st:int) -> int =
   let h = ss_hash_symbol(2, 5050, 3, 15, 8080) in
   let p = (ss_valid_hash(h) == 1 ? 1 : 0) +
@@ -315,10 +364,12 @@ effect(write, mmap) fn run_selftest_std_integration(st:int) -> int =
           (ss_check_lock_order(63, 1) == 312 ? 1 : 0) in
   emit_suite_result(st, 73, p, 8);
 
+/// gs_symbol_store: run selftest dispatch fuzz [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_dispatch_fuzz(st:int) -> int =
   let p = iterate(fuzz_dispatch_step, 64, 0) in
   emit_suite_result(st, 70, p, 64);
 
+/// gs_symbol_store: run selftest services [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_services(st:int) -> int =
   let h = ss_hash_symbol(4, 7070, 1, 3, 9090) in
   let p = (ss_validate_node(4, h, 1, 3, 0) == 0 ? 1 : 0) +
@@ -329,6 +380,7 @@ effect(write, mmap) fn run_selftest_services(st:int) -> int =
           (ss_valid_hash(h) == 1 ? 1 : 0) in
   emit_suite_result(st, 83, p, 6);
 
+/// gs_symbol_store: run selftest service stack [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_service_stack(st:int) -> int =
   let p = (ss_check_lock_order(0, 1) == 0 ? 1 : 0) +
           (ss_check_lock_order(1, 15) == 0 ? 1 : 0) +
@@ -337,6 +389,7 @@ effect(write, mmap) fn run_selftest_service_stack(st:int) -> int =
           (ss_check_lock_order(16, 64) == 311 ? 1 : 0) in
   emit_suite_result(st, 75, p, 5);
 
+/// gs_symbol_store: run selftest src wave2 [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_src_wave2(st:int) -> int =
   let a = ss_hash_symbol(1, 111, 1, 1, 222) in
   let b = ss_hash_symbol(1, 111, 1, 1, 333) in
@@ -348,6 +401,7 @@ effect(write, mmap) fn run_selftest_src_wave2(st:int) -> int =
           (ss_valid_hash(b) == 1 ? 1 : 0) in
   emit_suite_result(st, 87, p, 6);
 
+/// gs_symbol_store: run selftest office exact [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_office_exact(st:int) -> int =
   let unit = 12345 in
   let qty = 17 in
@@ -362,6 +416,7 @@ effect(write, mmap) fn run_selftest_office_exact(st:int) -> int =
           (ss_valid_hash(gross) == 1 ? 1 : 0) in
   emit_suite_result(st, 79, p, 6);
 
+/// gs_symbol_store: run selftest arena runner [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_arena_runner(st:int) -> int =
   let t1 = ss_mix_step(53, 101) in
   let t2 = ss_mix_step(53, 101) in
@@ -373,12 +428,14 @@ effect(write, mmap) fn run_selftest_arena_runner(st:int) -> int =
           (ss_shard_id(t1) < 64 ? 1 : 0) in
   emit_suite_result(st, 65, p, 5);
 
+/// gs_symbol_store: run selftest bench tx20 [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_bench_tx20(st:int) -> int =
   let r1 = iterate(tx20_chain_step, 20, 1) in
   let r2 = iterate(tx20_chain_step, 20, 1) in
   let p = (r1 == r2 && ss_valid_hash(r1) == 1 && r1 != 1) ? 20 : 0 in
   emit_suite_result(st, 66, p, 20);
 
+/// gs_symbol_store: run selftest activate [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_activate(st:int) -> int =
   let r1 = ss_check_cas(1, 1, 2) in
   let r2 = ss_check_cas(2, 2, 3) in
@@ -390,25 +447,35 @@ effect(write, mmap) fn run_selftest_activate(st:int) -> int =
           (ss_replay_step_ok(1, 1, 10, 10) == 313 ? 1 : 0) in
   emit_suite_result(st, 86, p, 5);
 
+/// gs_symbol_store: is flag std int (a) -> int =.
 fn is_flag_std_int(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 116, 100, 45) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag disp fuzz (a) -> int =.
 fn is_flag_disp_fuzz(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 100, 105, 115, 112) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag services (a) -> int =.
 fn is_flag_services(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 115 && ub(a, 19) == 0) ? 1 : 0;
+/// gs_symbol_store: is flag svc stack (a) -> int =.
 fn is_flag_svc_stack(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 45) ? 1 : 0;
+/// gs_symbol_store: is flag src w2 (a) -> int =.
 fn is_flag_src_w2(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 114, 99, 45) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag office (a) -> int =.
 fn is_flag_office(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 111, 102, 102, 105) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag arena (a) -> int =.
 fn is_flag_arena(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 114, 101, 110) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag tx20 (a) -> int =.
 fn is_flag_tx20(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 98, 101, 110, 99) == 1) ? 1 : 0;
+/// gs_symbol_store: is flag activate (a) -> int =.
 fn is_flag_activate(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 99, 116, 105) == 1) ? 1 : 0;
 
+/// gs_symbol_store: main [effect(openat, read, close, write, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(1200000) in

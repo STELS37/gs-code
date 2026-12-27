@@ -1,38 +1,54 @@
 // tools/gs-canon/bs_emit_common.gs — Canonical shared pure-GS zero-libc multiarch batch/seccomp/lower/ELF64/wasm32 library.
 // Single source of truth imported by gs_multiarch_{batch_seccomp,user_chain,user_fn_lower}.gs (disjoint from gs_a64_enc_common.gs).
 
+/// bs_emit_common: bs u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
 effect(mmap) fn bs_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// bs_emit_common: bs sb [effect(mmap)] (b, o, v) -> int = buf_set_byte(b, o, v & 255);.
 effect(mmap) fn bs_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// bs_emit_common: bs eb [effect(mmap)] (b, o, v) -> int = let _0 = bs_sb(b, o, v) in o + 1 + (_0 & 0);.
 effect(mmap) fn bs_eb(b:int, o:int, v:int) -> int = let _0 = bs_sb(b, o, v) in o + 1 + (_0 & 0);
 
+/// bs_emit_common: bs b2 [effect(mmap)] (b, o, x0, x1) -> int = let o1 = bs_eb(b, o, x0) in bs_eb(b, o1, x1);.
 effect(mmap) fn bs_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = bs_eb(b, o, x0) in bs_eb(b, o1, x1);
 
+/// bs_emit_common: bs b3 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = bs_b2(b, o, x0, x1) in bs_eb(b, o1, x2);.
 effect(mmap) fn bs_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = bs_b2(b, o, x0, x1) in bs_eb(b, o1, x2);
 
+/// bs_emit_common: bs b4 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = bs_b2(b, o, x0, x1) in bs_b2(b, o1, x2, x3);.
 effect(mmap) fn bs_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = bs_b2(b, o, x0, x1) in bs_b2(b, o1, x2, x3);
 
+/// bs_emit_common: bs b5 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = bs_b4(b, o, x0, x1, x2, x3) in bs_eb(b, o1, x4);.
 effect(mmap) fn bs_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = bs_b4(b, o, x0, x1, x2, x3) in bs_eb(b, o1, x4);
 
+/// bs_emit_common: bs p16 [effect(mmap)] (b, o, v) -> int = let _0 = bs_sb(b, o, v & 255) in let _1 = bs_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;.
 effect(mmap) fn bs_p16(b:int, o:int, v:int) -> int = let _0 = bs_sb(b, o, v & 255) in let _1 = bs_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
 
+/// bs_emit_common: bs p32 [effect(mmap)] (b, o, v) -> int = let _0 = bs_p16(b, o, v & 65535) in let _1 = bs_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;.
 effect(mmap) fn bs_p32(b:int, o:int, v:int) -> int = let _0 = bs_p16(b, o, v & 65535) in let _1 = bs_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
 
+/// bs_emit_common: bs p64 [effect(mmap)] (b, o, v) -> int = let _0 = bs_p32(b, o, v & 4294967295) in let _1 = bs_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;.
 effect(mmap) fn bs_p64(b:int, o:int, v:int) -> int = let _0 = bs_p32(b, o, v & 4294967295) in let _1 = bs_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
 
+/// bs_emit_common: bs ew [effect(mmap)] (b, o, w) -> int = let _0 = bs_p32(b, o, w) in o + 4 + (_0 & 0);.
 effect(mmap) fn bs_ew(b:int, o:int, w:int) -> int = let _0 = bs_p32(b, o, w) in o + 4 + (_0 & 0);
 
+/// bs_emit_common: bs g32 [effect(mmap)] (b, o) -> int = bs_u8(b, o) | (bs_u8(b, o + 1) << 8) | (bs_u8(b, o + 2) << 16) | (bs_u8(b, o + 3) << 24);.
 effect(mmap) fn bs_g32(b:int, o:int) -> int = bs_u8(b, o) | (bs_u8(b, o + 1) << 8) | (bs_u8(b, o + 2) << 16) | (bs_u8(b, o + 3) << 24);
 
+/// bs_emit_common: bs zero s [effect(mmap)] (dst, i, _u) -> int = let _w = bs_sb(dst, i, 0) in dst + (_w & 0);.
 effect(mmap) fn bs_zero_s(dst:int, i:int, _u:int) -> int = let _w = bs_sb(dst, i, 0) in dst + (_w & 0);
 
+/// bs_emit_common: bs zero [effect(mmap)] (b, n) -> int = (n <= 0) ? 0 : (iterate(bs_zero_s, n, b, 0) & 0);.
 effect(mmap) fn bs_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(bs_zero_s, n, b, 0) & 0);
 
 effect(mmap)
+/// bs_emit_common: bs is digit (c) -> int = ((c >= 48) && (c <= 57)) ? 1 : 0;.
 fn bs_is_digit(c:int) -> int = ((c >= 48) && (c <= 57)) ? 1 : 0;
 
 effect(mmap)
+/// bs_emit_common: bs parse s (st, i, ctx) -> int =.
 fn bs_parse_s(st:int, i:int, ctx:int) -> int =
   let src = bs_g32(ctx, 0) | (bs_g32(ctx, 4) << 32) in
   let slen = bs_g32(ctx, 8) in
@@ -62,6 +78,7 @@ fn bs_parse_s(st:int, i:int, ctx:int) -> int =
   st + ((_we + _0 + _1 + _2) & 0);
 
 effect(mmap)
+/// bs_emit_common: bs parse module (src, slen, outv, st) -> int =.
 fn bs_parse_module(src:int, slen:int, outv:int, st:int) -> int =
   let _z = bs_zero(st, 64) in
   let _0 = bs_p64(st, 32, src) in
@@ -71,6 +88,7 @@ fn bs_parse_module(src:int, slen:int, outv:int, st:int) -> int =
   bs_g32(_r, 8);
 
 effect(mmap)
+/// bs_emit_common: bs fill data (b) -> int =.
 fn bs_fill_data(b:int) -> int =
   let _0 = bs_b4(b, 0, 71, 83, 70, 49) in
   let _1 = bs_b4(b, _0, 83, 84, 68, 45) in
@@ -78,6 +96,7 @@ fn bs_fill_data(b:int) -> int =
   let _3 = bs_b4(b, _2, 84, 69, 78, 68) in _3 & 0;
 
 effect(mmap)
+/// bs_emit_common: bs ins (ir, idx, op, dst, ...) -> int =.
 fn bs_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = bs_p32(ir, o, op) in let _1 = bs_p32(ir, o + 4, dst) in
@@ -85,6 +104,7 @@ fn bs_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
 effect(mmap)
+/// bs_emit_common: bs lower ir (ir, cap, basis, prime) -> int =.
 fn bs_lower_ir(ir:int, cap:int, basis:int, prime:int) -> int =
   let i0 = bs_ins(ir, 0, 10, 0, 71, 12) in     // magic[0] == 'G'
   let i1 = bs_ins(ir, i0, 10, 1, 83, 12) in    // magic[1] == 'S'
@@ -100,11 +120,13 @@ fn bs_lower_ir(ir:int, cap:int, basis:int, prime:int) -> int =
   bs_ins(ir, ia, 17, 0, 0, 0);
 
 effect(mmap)
+/// bs_emit_common: bs oracle magic (data, local, idx, exp) -> int =.
 fn bs_oracle_magic(data:int, local:int, idx:int, exp:int) -> int =
   let b = bs_u8(data, idx) in let _w = bs_sb(local, idx, b) in
   let v = bs_u8(local, idx + (_w & 0)) in (v == exp) ? 0 : 12;
 
 effect(mmap)
+/// bs_emit_common: bs oracle run (ir, data, start_i, end_i, ...) -> int =.
 fn bs_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -120,8 +142,10 @@ fn bs_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:int, st:int) 
   let err = bs_g32(_r, 12) in let h = bs_g32(_r, 0) in
   (err != 0) ? (0 - err) : (((h & 255) != exp_tag) ? (0 - 13) : h);
 
+/// bs_emit_common: bs ub [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
 effect(mmap) fn bs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// bs_emit_common: bs rd s [effect(read, fs_ro, mmap)] (got, i, dst) -> int =.
 effect(read, fs_ro, mmap) fn bs_rd_s(got:int, i:int, dst:int) -> int =
   let rem = 208 - got in
   rem <= 0 ? got : (
@@ -129,18 +153,22 @@ effect(read, fs_ro, mmap) fn bs_rd_s(got:int, i:int, dst:int) -> int =
     n <= 0 ? got : got + n + (i & 0)
   );
 
+/// bs_emit_common: bs read auto bpf [effect(read, fs_ro, mmap)] (dst) -> int =.
 effect(read, fs_ro, mmap) fn bs_read_auto_bpf(dst:int) -> int =
   iterate(bs_rd_s, 208, 0, dst);
 
+/// bs_emit_common: bs cp s [effect(mmap)] (st, i, dst) -> int =.
 effect(mmap) fn bs_cp_s(st:int, i:int, dst:int) -> int =
   let _w = bs_sb(dst, i, bs_ub(st, i)) in
   st + (_w & 0);
 
+/// bs_emit_common: bs copy auto bpf [effect(mmap)] (b, o, src) -> int =.
 effect(mmap) fn bs_copy_auto_bpf(b:int, o:int, src:int) -> int =
   let _c = iterate(bs_cp_s, 104, src, b + o) in
   o + 104 + (_c & 0);
 
 effect(mmap)
+/// bs_emit_common: bs elf64 hdr (b, mach, entry_off, filesz, ...) -> int =.
 fn bs_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = bs_zero(b, 120) in
   let _0 = bs_b4(b, 0 + (_z & 0), 127, 69, 76, 70) in
@@ -156,6 +184,7 @@ fn bs_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h) & 0;
 
 effect(mmap)
+/// bs_emit_common: bs a64 magic s (st, i, ctx) -> int =.
 fn bs_a64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = bs_g32(ctx, 0) | (bs_g32(ctx, 4) << 32) in
   let ir = bs_g32(ctx, 8) | (bs_g32(ctx, 12) << 32) in
@@ -175,6 +204,7 @@ fn bs_a64_magic_s(st:int, i:int, ctx:int) -> int =
   let _u = bs_p32(st, 0, o1) in st + (_u & 0);
 
 effect(mmap)
+/// bs_emit_common: bs x64 magic s (st, i, ctx) -> int =.
 fn bs_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = bs_g32(ctx, 0) | (bs_g32(ctx, 4) << 32) in
   let ir = bs_g32(ctx, 8) | (bs_g32(ctx, 12) << 32) in
@@ -195,6 +225,7 @@ fn bs_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let _u = bs_p32(st, 0, o1) in st + (_u & 0);
 
 effect(mmap)
+/// bs_emit_common: bs sleb s (st, _i, _u) -> int =.
 fn bs_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = bs_g32(st, 16) in
   let b = bs_g32(st, 0) | (bs_g32(st, 4) << 32) in
@@ -212,14 +243,17 @@ fn bs_sleb_s(st:int, _i:int, _u:int) -> int =
   st + ((_0 + _1 + _2 + _3) & 0);
 
 effect(mmap)
+/// bs_emit_common: bs wsleb (b, o, v, st) -> int =.
 fn bs_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = bs_p64(st, 0, b) in let _1 = bs_p32(st, 8, o) in
   let _2 = bs_p32(st, 12, v) in let _3 = bs_p32(st, 16, 0) in
   let _r = iterate(bs_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in bs_g32(_r, 8);
 
+/// bs_emit_common: bs wic [effect(mmap)] (b, o, v, st) -> int = let o1 = bs_eb(b, o, 65) in bs_wsleb(b, o1, v, st);.
 effect(mmap) fn bs_wic(b:int, o:int, v:int, st:int) -> int = let o1 = bs_eb(b, o, 65) in bs_wsleb(b, o1, v, st);
 
 effect(mmap)
+/// bs_emit_common: bs w magic s (st, i, ctx) -> int =.
 fn bs_w_magic_s(st:int, i:int, ctx:int) -> int =
   let b = bs_g32(ctx, 0) | (bs_g32(ctx, 4) << 32) in
   let ir = bs_g32(ctx, 8) | (bs_g32(ctx, 12) << 32) in
@@ -240,6 +274,7 @@ fn bs_w_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = bs_p32(st, 0, o1) in st + (_u & 0);
 
+/// bs_emit_common: bs src hash noncrypto [effect(mmap)] (p) -> int =.
 effect(mmap) fn bs_src_hash_noncrypto(p:int) -> int =
   let _0 = bs_b4(p, 0, 115, 116, 100, 47) in
   let _1 = bs_b4(p, _0, 104, 97, 115, 104) in
@@ -248,21 +283,27 @@ effect(mmap) fn bs_src_hash_noncrypto(p:int) -> int =
   let _4 = bs_b4(p, _3, 116, 111, 46, 103) in
   let _5 = bs_b2(p, _4, 115, 0) in p + (_5 & 0);
 
+/// bs_emit_common: bs src m0 [effect(mmap)] (p) -> int = bs_src_hash_noncrypto(p);.
 effect(mmap) fn bs_src_m0(p:int) -> int = bs_src_hash_noncrypto(p);
 
+/// bs_emit_common: bs src m1 [effect(mmap)] (p) -> int = bs_src_hash_noncrypto(p);.
 effect(mmap) fn bs_src_m1(p:int) -> int = bs_src_hash_noncrypto(p);
 
+/// bs_emit_common: bs src m2 [effect(mmap)] (p) -> int = bs_src_hash_noncrypto(p);.
 effect(mmap) fn bs_src_m2(p:int) -> int = bs_src_hash_noncrypto(p);
 
+/// bs_emit_common: bs read file [effect(openat,read,close)] (path, buf, maxn) -> int =.
 effect(openat,read,close) fn bs_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 
+/// bs_emit_common: bs write file [effect(openat,write,fsync,close)] (path, buf, n) -> int =.
 effect(openat,write,fsync,close) fn bs_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 
 effect(mmap,openat,read,write,fsync,close)
+/// bs_emit_common: bs compile one (mem, m, src_path) -> int =.
 fn bs_compile_one(mem:int, m:int, src_path:int) -> int =
   let src_buf = mem + 24576 in
   let vals = mem + 28672 in
@@ -302,10 +343,13 @@ fn bs_compile_one(mem:int, m:int, src_path:int) -> int =
   );
 
 
+/// bs_emit_common: a64 str64 imm (rt, rn, imm) -> int = 4177526784 | ((imm >> 3) << 10) | (rn << 5) | rt;.
 fn a64_str64_imm(rt:int, rn:int, imm:int) -> int = 4177526784 | ((imm >> 3) << 10) | (rn << 5) | rt;
 
+/// bs_emit_common: a64 and imm255 (rd, rn) -> int = 301997056 | (rn << 5) | rd;.
 fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd;
 
+/// bs_emit_common: bs common main (argc) -> int =.
 fn bs_common_main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(36864) in
   (mem <= 0) ? sys_exit(11) : (

@@ -18,6 +18,7 @@ effect(mmap)
 effect(mmap)
 
 // Uses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
+/// gs_schema_gate: s256 reset h (c) -> int =.
 fn s256_reset_h(c:int) -> int =
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
@@ -25,18 +26,22 @@ fn s256_reset_h(c:int) -> int =
   let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
   (_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7) & 0;
 
+/// gs_schema_gate: s256 block step (acc, i, c) -> int =.
 fn s256_block_step(acc:int, i:int, c:int) -> int =
   let _cm = s256_compress_ptr(c, acc + i * 64) in
   acc + (_cm & 0);
 
+/// gs_schema_gate: s256 tail copy step (acc, i, c) -> int =.
 fn s256_tail_copy_step(acc:int, i:int, c:int) -> int =
   let _w = wr_b(c + 32, i, ub(acc, i)) in
   acc + (_w & 0);
 
+/// gs_schema_gate: s256 zero step (acc, i, p) -> int =.
 fn s256_zero_step(acc:int, i:int, p:int) -> int =
   let _w = wr_b(p, i, 0) in
   acc + (_w & 0);
 
+/// gs_schema_gate: sg hex step (acc, i, c) -> int =.
 fn sg_hex_step(acc:int, i:int, c:int) -> int =
   let dst = acc & 281474976710655 in
   let bv = ub(c, i) in
@@ -44,6 +49,7 @@ fn sg_hex_step(acc:int, i:int, c:int) -> int =
   let _1 = wr_b(dst, i * 2 + 1, s256_hex_nib(bv)) in
   dst + ((_0 + _1) & 0);
 
+/// gs_schema_gate: s256 hash buf hex (c, src, slen, out_hex) -> int =.
 fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
   let _h = s256_reset_h(c) in
   let nblk = slen / 64 in
@@ -67,6 +73,7 @@ fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
   out_hex + (_hx & 0);
 
 // Output buffer at st + 1024 (up to 4096 B), rev digits at st + 512
+/// gs_schema_gate: ob put (st, b) -> int =.
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
   n >= 4000 ? st :
@@ -81,6 +88,7 @@ effect(write, mem)
 
 // Read file into st + sget(st, 22) (max sget(st, 30) bytes)
 effect(read, mem)
+/// gs_schema_gate: read fd step (acc, i, st) -> int =.
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let cap = sget(st, 30) in
@@ -91,6 +99,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close, mem)
+/// gs_schema_gate: read file (st, path, dst_off, cap) -> int =.
 fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -100,20 +109,24 @@ fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
   n + (cl & 0);
 
 
+/// gs_schema_gate: last slash step (acc, i, st) -> int =.
 fn last_slash_step(acc:int, i:int, st:int) -> int =
   ub(sget(st, 25), i) == 47 ? (i + 1) : acc;
 
+/// gs_schema_gate: slice eq step (acc, i, st) -> int =.
 fn slice_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let base = st + sget(st, 22) in
   ub(base, sget(st, 12) + i) == ub(base, sget(st, 13) + i) ? 1 : 0;
 
+/// gs_schema_gate: slice eq (st, off_a, len_a, off_b, ...) -> int =.
 fn slice_eq(st:int, off_a:int, len_a:int, off_b:int, len_b:int) -> int =
   len_a != len_b ? 0 :
   len_a == 0 ? 1 :
   let s0 = sset(sset(sset(st, 12, off_a), 13, off_b), 14, len_a) in
   iterate(slice_eq_step, len_a, 1, s0);
 
+/// gs_schema_gate: dup check step (acc, i, st) -> int =.
 fn dup_check_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 :
   let tbl = st + sget(st, 24) in
@@ -121,16 +134,19 @@ fn dup_check_step(acc:int, i:int, st:int) -> int =
   let prev_len = bslice_get_u32_le(tbl, i * 8 + 4) & 4294967295 in
   slice_eq(st, prev_off, prev_len, sget(st, 10), sget(st, 11));
 
+/// gs_schema_gate: tbl find dup (st, tbl_off, cnt, cur_off, ...) -> int =.
 fn tbl_find_dup(st:int, tbl_off:int, cnt:int, cur_off:int, cur_len:int) -> int =
   cnt <= 0 ? 0 :
   let s0 = sset(sset(sset(st, 24, tbl_off), 10, cur_off), 11, cur_len) in
   iterate(dup_check_step, cnt, 0, s0);
 
+/// gs_schema_gate: tbl store (st, tbl_off, idx, off, ...) -> int =.
 fn tbl_store(st:int, tbl_off:int, idx:int, off:int, len:int) -> int =
   let u1 = bslice_put_u32_le_ret(st + tbl_off, idx * 8, off) in
   let u2 = bslice_put_u32_le_ret(st + tbl_off, idx * 8 + 4, len) in
   st + (u1 & 0) + (u2 & 0);
 
+/// gs_schema_gate: manifest scan step (acc, i, st) -> int =.
 fn manifest_scan_step(acc:int, i:int, st:int) -> int =
   let ls = sget(st, 8) in
   let ch = ub(st + sget(st, 22), ls + i) in
@@ -141,6 +157,7 @@ fn manifest_scan_step(acc:int, i:int, st:int) -> int =
   let s1 = sset(s0, 15, t + 1) in
   acc + (s1 & 0);
 
+/// gs_schema_gate: check manifest line (st, ls, le) -> int =.
 fn check_manifest_line(st:int, ls:int, le:int) -> int =
   sget(st, 7) != 0 ? 0 :
   let len = le - ls in
@@ -162,6 +179,7 @@ fn check_manifest_line(st:int, ls:int, le:int) -> int =
   let u2 = tbl_store(u1, 73728, cnt, c1_start, c1_len) in
   sset(u2, 5, cnt + 1);
 
+/// gs_schema_gate: manifest line step (acc, i, st) -> int =.
 fn manifest_line_step(acc:int, i:int, st:int) -> int =
   sget(st, 7) != 0 ? acc :
   let n = sget(st, 4) in
@@ -172,13 +190,16 @@ fn manifest_line_step(acc:int, i:int, st:int) -> int =
   let u = check_manifest_line(st, acc, le) in
   (i + 1) + (u & 0);
 
+/// gs_schema_gate: is lhex (c) -> int =.
 fn is_lhex(c:int) -> int =
   (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
+/// gs_schema_gate: hex64 step (acc, i, st) -> int =.
 fn hex64_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   is_lhex(ub(st + sget(st, 22), sget(st, 8) + i));
 
+/// gs_schema_gate: check sums line (st, ls, le) -> int =.
 fn check_sums_line(st:int, ls:int, le:int) -> int =
   sget(st, 7) != 0 ? 0 :
   let len = le - ls in
@@ -200,6 +221,7 @@ fn check_sums_line(st:int, ls:int, le:int) -> int =
   let u2 = tbl_store(u1, 90112, cnt, ls, 64) in
   sset(u2, 6, cnt + 1);
 
+/// gs_schema_gate: sums line step (acc, i, st) -> int =.
 fn sums_line_step(acc:int, i:int, st:int) -> int =
   sget(st, 7) != 0 ? acc :
   let n = sget(st, 4) in
@@ -210,19 +232,23 @@ fn sums_line_step(acc:int, i:int, st:int) -> int =
   let u = check_sums_line(st, acc, le) in
   (i + 1) + (u & 0);
 
+/// gs_schema_gate: copy dir step (acc, i, st) -> int =.
 fn copy_dir_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st + 16384, i, ub(sget(st, 25), i)) in acc + (u & 0);
 
+/// gs_schema_gate: copy fn step (acc, i, st) -> int =.
 fn copy_fn_step(acc:int, i:int, st:int) -> int =
   let dlen = sget(st, 26) in
   let u = wr_b(st + 16384, dlen + i, ub(st + 393216, sget(st, 27) + i)) in
   acc + (u & 0);
 
+/// gs_schema_gate: cmp hex64 step (acc, i, st) -> int =.
 fn cmp_hex64_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(st + 9216, i) == ub(st + 393216, sget(st, 28) + i) ? 1 : 0;
 
 effect(openat, read, close, mem)
+/// gs_schema_gate: verify hash step (acc, i, st) -> int =.
 fn verify_hash_step(acc:int, i:int, st:int) -> int =
   sget(st, 7) != 0 ? acc :
   let fn_off = bslice_get_u32_le(st + 81920, i * 8) & 4294967295 in
@@ -240,6 +266,7 @@ fn verify_hash_step(acc:int, i:int, st:int) -> int =
   ok == 0 ? sset(s0, 7, 8) : sset(s0, 29, sget(s0, 29) + 1);
 
 effect(write, mem)
+/// gs_schema_gate: emit ok (st) -> int =.
 fn emit_ok(st:int) -> int =
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 83) in // GS_S
   let o = ob_put4(o, 67, 72, 69, 77) in              // CHEM
@@ -253,6 +280,7 @@ fn emit_ok(st:int) -> int =
   ob_flush(o);
 
 effect(write, mem)
+/// gs_schema_gate: gsgw16 emit fail (st, code) -> int =.
 fn gsgw16_emit_fail(st:int, code:int) -> int =
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 83) in // GS_S
   let o = ob_put4(o, 67, 72, 69, 77) in              // CHEM
@@ -263,6 +291,7 @@ fn gsgw16_emit_fail(st:int, code:int) -> int =
   ob_flush(o);
 
 effect(openat, read, close, write, mmap, exit_group)
+/// gs_schema_gate: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? sys_exit(1) :

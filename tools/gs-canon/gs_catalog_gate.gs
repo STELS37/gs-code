@@ -24,6 +24,7 @@ import "../gs-symbol-store/gs_symstore_cas_common.gs"
 
 effect(write)
 
+/// gs_catalog_gate: read loop step [effect(openat, read, close)] (acc, i, st) -> int =.
 effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 983000 - acc in
   rem <= 0 ? acc :
@@ -31,6 +32,7 @@ effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? acc : (acc + n);
 
+/// gs_catalog_gate: read file [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -40,6 +42,7 @@ effect(openat, read, close) fn read_file(st:int, path:int) -> int =
   let s2 = sset(s1 + (cl & 0), 3, n) in
   n + (s2 & 0);
 
+/// gs_catalog_gate: cstr copy step (acc, i, ctx) -> int =.
 fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
   bslice_get_u64_le(ctx, 16) != 0 ? acc :
   let dst = bslice_get_u64_le(ctx, 0) in
@@ -49,6 +52,7 @@ fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
   let u = wr_b(dst, acc, b) in
   (acc + 1) + (u & 0);
 
+/// gs_catalog_gate: set root (st, root_ptr) -> int =.
 fn set_root(st:int, root_ptr:int) -> int =
   let _u1 = buf_set_u64(st, 560, st + 1133000) in
   let _u2 = buf_set_u64(st, 568, root_ptr) in
@@ -56,10 +60,12 @@ fn set_root(st:int, root_ptr:int) -> int =
   let len = iterate(cstr_copy_step, 1000, 0, st + 560) in
   sset(st, 20, len);
 
+/// gs_catalog_gate: gctg set root dot (st) -> int =.
 fn gctg_set_root_dot(st:int) -> int =
   let u = wr_b(st, 1133000, 46) in
   sset(st + (u & 0), 20, 1);
 
+/// gs_catalog_gate: copy in step (acc, i, st) -> int =.
 fn copy_in_step(acc:int, i:int, st:int) -> int =
   let base = sget(st, 22) in
   let pos = sget(st, 32) in
@@ -67,10 +73,12 @@ fn copy_in_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 1136000 + off + i, ub(base, pos + i)) in
   acc + (u & 0);
 
+/// gs_catalog_gate: copy root step (acc, i, st) -> int =.
 fn copy_root_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 1136000 + i, ub(st, 1133000 + i)) in
   acc + (u & 0);
 
+/// gs_catalog_gate: path exists [effect(openat, read, close)] (st, pstart, plen) -> int =.
 effect(openat, read, close) fn path_exists(st:int, pstart:int, plen:int) -> int =
   plen <= 0 ? 0 :
   let base = sget(st, 22) in
@@ -89,6 +97,7 @@ effect(openat, read, close) fn path_exists(st:int, pstart:int, plen:int) -> int 
   let cl = sys_close(fd) in
   1 + (cl & 0);
 
+/// gs_catalog_gate: eq bytes step (acc, i, st) -> int =.
 fn eq_bytes_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let base = sget(st, 22) in
@@ -96,18 +105,23 @@ fn eq_bytes_step(acc:int, i:int, st:int) -> int =
   let b = sget(st, 35) in
   ub(base, a + i) == ub(base, b + i) ? 1 : 0;
 
+/// gs_catalog_gate: slice eq (st, a_start, a_len, b_start, ...) -> int =.
 fn slice_eq(st:int, a_start:int, a_len:int, b_start:int, b_len:int) -> int =
   a_len != b_len ? 0 :
   let s1 = sset(sset(st, 34, a_start), 35, b_start) in
   iterate(eq_bytes_step, a_len, 1, s1);
 
+/// gs_catalog_gate: eq lit2 (b, s, c0, c1) -> int =.
 fn eq_lit2(b:int, s:int, c0:int, c1:int) -> int =
   (ub(b, s) == c0 && ub(b, s + 1) == c1) ? 1 : 0;
+/// gs_catalog_gate: eq lit3 (b, s, c0, c1, ...) -> int =.
 fn eq_lit3(b:int, s:int, c0:int, c1:int, c2:int) -> int =
   (ub(b, s) == c0 && ub(b, s + 1) == c1 && ub(b, s + 2) == c2) ? 1 : 0;
+/// gs_catalog_gate: eq lit4 (b, s, c0, c1, ...) -> int =.
 fn eq_lit4(b:int, s:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (eq_lit2(b, s, c0, c1) == 1 && eq_lit2(b, s + 2, c2, c3) == 1) ? 1 : 0;
 
+/// gs_catalog_gate: is builtin tool (b, s, len) -> int =.
 fn is_builtin_tool(b:int, s:int, len:int) -> int =
   (len == 2 && eq_lit2(b, s, 115, 104) == 1) ? 1 :
   (len == 2 && eq_lit2(b, s, 103, 115) == 1) ? 1 :
@@ -117,6 +131,7 @@ fn is_builtin_tool(b:int, s:int, len:int) -> int =
   (len == 4 && eq_lit4(b, s, 98, 97, 115, 104) == 1) ? 1 :
   (len == 7 && eq_lit4(b, s, 112, 121, 116, 104) == 1 && eq_lit3(b, s + 4, 111, 110, 51) == 1) ? 1 : 0;
 
+/// gs_catalog_gate: classify key (b, s, len) -> int =.
 fn classify_key(b:int, s:int, len:int) -> int =
   (len == 2 && eq_lit2(b, s, 105, 100) == 1) ? 0 :
   (len == 4 && eq_lit4(b, s, 116, 111, 111, 108) == 1) ? 2 :
@@ -135,8 +150,10 @@ fn classify_key(b:int, s:int, len:int) -> int =
   (len == 18 && eq_lit4(b, s, 108, 101, 103, 97) == 1 && eq_lit4(b, s + 4, 99, 121, 95, 111) == 1 && eq_lit4(b, s + 8, 98, 108, 105, 103) == 1 && eq_lit4(b, s + 12, 97, 116, 105, 111) == 1 && eq_lit2(b, s + 16, 110, 115) == 1) ? 10 :
   (0 - 1);
 
+/// gs_catalog_gate: is ws (c) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;.
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
+/// gs_catalog_gate: scan str step (acc, i, st) -> int =.
 fn scan_str_step(acc:int, i:int, st:int) -> int =
   let done = sget(st, 36) in
   done == 1 ? acc :
@@ -150,12 +167,14 @@ fn scan_str_step(acc:int, i:int, st:int) -> int =
   c == 34 ? (let u = sset(st, 36, 1) in acc + (u & 0)) :
   (acc + 1);
 
+/// gs_catalog_gate: read json str (st, p) -> int =.
 fn read_json_str(st:int, p:int) -> int =
   let s0 = sset(sset(st, 36, 0), 37, 0) in
   let end_q = iterate(scan_str_step, 4096, p + 1, s0) in
   let s1 = sset(sset(s0, 38, p + 1), 39, end_q - (p + 1)) in
   (end_q + 1) + (s1 & 0);
 
+/// gs_catalog_gate: record check id (st, s, len) -> int =.
 fn record_check_id(st:int, s:int, len:int) -> int =
   let idx = sget(st, 4) in
   idx >= 512 ? sset(st, 11, 1) :
@@ -165,6 +184,7 @@ fn record_check_id(st:int, s:int, len:int) -> int =
   let s1 = sset(sset(st, 14, idx), 4, idx + 1) in
   sset(s1, 31, 1);
 
+/// gs_catalog_gate: record dep (st, from_idx, s, len) -> int =.
 fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let ne = sget(st, 15) in
   ne >= 2048 ? sset(st, 11, 1) :
@@ -174,6 +194,7 @@ fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let _u3 = buf_set_u64(st, off + 16, len) in
   sset(st, 15, ne + 1);
 
+/// gs_catalog_gate: record src (st, s, len) -> int =.
 fn record_src(st:int, s:int, len:int) -> int =
   let ns = sget(st, 46) in
   ns >= 1024 ? st :
@@ -182,6 +203,7 @@ fn record_src(st:int, s:int, len:int) -> int =
   let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
   sset(u2, 46, ns + 1);
 
+/// gs_catalog_gate: on str token [effect(openat, read, close)] (st, s, len) -> int =.
 effect(openat, read, close) fn on_str_token(st:int, s:int, len:int) -> int =
   let base = sget(st, 22) in
   let in_ch = sget(st, 16) in
@@ -209,6 +231,7 @@ effect(openat, read, close) fn on_str_token(st:int, s:int, len:int) -> int =
      (k == 3 ? ((sget(st, 21) == 0 && path_exists(st, s, len) == 0) ? s_inc(st, 9) : st) : st)) :
   st;
 
+/// gs_catalog_gate: scan step [effect(openat, read, close)] (pos, i, st) -> int =.
 effect(openat, read, close) fn scan_step(pos:int, i:int, st:int) -> int =
   let len = sget(st, 3) in
   let pe = sget(st, 11) in
@@ -262,6 +285,7 @@ effect(openat, read, close) fn scan_step(pos:int, i:int, st:int) -> int =
      (pos + 1) + (s1 & 0)) :
   (pos + 1);
 
+/// gs_catalog_gate: dup inner step (acc, j, st) -> int =.
 fn dup_inner_step(acc:int, j:int, st:int) -> int =
   let i = sget(st, 40) in
   j <= i ? acc :
@@ -270,17 +294,20 @@ fn dup_inner_step(acc:int, j:int, st:int) -> int =
   slice_eq(st, bslice_get_u64_le(st, oi), bslice_get_u64_le(st, oi + 8), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ?
     (acc + 1) : acc;
 
+/// gs_catalog_gate: dup outer step (acc, i, st) -> int =.
 fn dup_outer_step(acc:int, i:int, st:int) -> int =
   let nc = sget(st, 4) in
   let s1 = sset(st, 40, i) in
   let dups = iterate(dup_inner_step, nc, 0, s1) in
   (acc + dups) + (s1 & 0);
 
+/// gs_catalog_gate: find id step (acc, j, st) -> int =.
 fn find_id_step(acc:int, j:int, st:int) -> int =
   acc >= 0 ? acc :
   let oj = 1048576 + j * 24 in
   slice_eq(st, sget(st, 41), sget(st, 42), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ? j : acc;
 
+/// gs_catalog_gate: resolve dep step (acc, e, st) -> int =.
 fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   let off = 1065000 + e * 24 in
   let ds = bslice_get_u64_le(st, off + 8) in
@@ -290,14 +317,17 @@ fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   let u = bslice_put_u32_le_ret(s1, 1115000 + e * 4, idx) in
   idx < 0 ? ((acc + 1) + (u & 0)) : (acc + (u & 0));
 
+/// gs_catalog_gate: init node step (acc, i, st) -> int =.
 fn init_node_step(acc:int, i:int, st:int) -> int =
   let _u1 = buf_set_u64(st, 1124000 + i * 8, 0) in
   acc + (st & 0);
 
+/// gs_catalog_gate: zero deg step (acc, i, st) -> int =.
 fn zero_deg_step(acc:int, i:int, st:int) -> int =
   let _u1 = buf_set_u64(st, 1128100 + i * 8, 0) in
   acc + (st & 0);
 
+/// gs_catalog_gate: edge deg step (acc, e, st) -> int =.
 fn edge_deg_step(acc:int, e:int, st:int) -> int =
   let to = bslice_get_u32_le(st, 1115000 + e * 4) in
   to < 0 ? acc :
@@ -307,10 +337,12 @@ fn edge_deg_step(acc:int, e:int, st:int) -> int =
      let _u1 = buf_set_u64(st, 1128100 + from * 8, d + 1) in
      acc + (st & 0)) : acc;
 
+/// gs_catalog_gate: remove zero step (acc, i, st) -> int =.
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
   (bslice_get_u64_le(st, 1124000 + i * 8) == 0 && bslice_get_u64_le(st, 1128100 + i * 8) == 0) ?
     (let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
 
+/// gs_catalog_gate: kahn round step (rem, r, st) -> int =.
 fn kahn_round_step(rem:int, r:int, st:int) -> int =
   rem == 0 ? 0 :
   let nc = sget(st, 4) in
@@ -320,6 +352,7 @@ fn kahn_round_step(rem:int, r:int, st:int) -> int =
   let rm = iterate(remove_zero_step, nc, 0, st + (d & 0)) in
   rm == 0 ? rem : (rem - rm);
 
+/// gs_catalog_gate: validate buf (st, base, len, skip_fs) -> int =.
 fn validate_buf(st:int, base:int, len:int, skip_fs:int) -> int =
   let s0 = sset(sset(sset(sset(sset(st, 3, len), 4, 0), 5, 0), 6, 0), 7, 0) in
   let s1 = sset(sset(sset(sset(sset(s0, 8, 0), 9, 0), 10, 0), 11, 0), 12, 0) in
@@ -343,11 +376,14 @@ fn validate_buf(st:int, base:int, len:int, skip_fs:int) -> int =
   sget(s3, 9) > 0 ? 16 :
   sget(s3, 10) > 0 ? 17 : 0;
 
+/// gs_catalog_gate: tj (st, p, b) -> int =.
 fn tj(st:int, p:int, b:int) -> int =
   let u = wr_b(st, 1142000 + p, b) in (p + 1) + (u & 0);
+/// gs_catalog_gate: tj4 (st, p, a, b, ...) -> int =.
 fn tj4(st:int, p:int, a:int, b:int, c:int, d:int) -> int =
   tj(st, tj(st, tj(st, tj(st, p, a), b), c), d);
 
+/// gs_catalog_gate: copy base entry (st, p, id_ch, dep_ch, ...) -> int =.
 fn copy_base_entry(st:int, p:int, id_ch:int, dep_ch:int, drop_status:int) -> int =
   let p1 = tj4(st, p, 123, 34, 105, 100) in
   let p2 = tj4(st, p1, 34, 58, 34, id_ch) in
@@ -403,14 +439,17 @@ fn copy_base_entry(st:int, p:int, id_ch:int, dep_ch:int, drop_status:int) -> int
   let qd = tj4(st, qc, 34, 58, 34, 97) in
   tj(st, tj(st, qd, 34), 125);
 
+/// gs_catalog_gate: tj hdr (st) -> int =.
 fn tj_hdr(st:int) -> int =
   let p1 = tj4(st, 0, 123, 34, 99, 104) in
   let p2 = tj4(st, p1, 101, 99, 107, 115) in
   tj4(st, p2, 34, 58, 91, 32);
 
+/// gs_catalog_gate: tj end (st, p) -> int =.
 fn tj_end(st:int, p:int) -> int =
   tj(st, tj(st, p, 93), 125);
 
+/// gs_catalog_gate: run selftest [effect(write, fs_ro)] (st) -> int =.
 effect(write, fs_ro) fn run_selftest(st:int) -> int =
   let p1 = tj_end(st, copy_base_entry(st, tj_hdr(st), 97, 0, 0)) in
   let r1 = validate_buf(st, st + 1142000, p1, 1) in
@@ -434,23 +473,28 @@ effect(write, fs_ro) fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob_put(o3, 10)) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// gs_catalog_gate: is selftest (a1) -> int =.
 fn is_selftest(a1:int) -> int =
   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 108 && ub(a1, 5) == 102) ? 1 : 0;
 
 
+/// gs_catalog_gate: cstr len step (acc, i, p) -> int =.
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
 
+/// gs_catalog_gate: d name is test script (p, len) -> int =.
 fn d_name_is_test_script(p:int, len:int) -> int =
   len < 9 ? 0 :
   (ub(p, 0) == 116 && ub(p, 1) == 101 && ub(p, 2) == 115 && ub(p, 3) == 116 && ub(p, 4) == 45) ?
     ((ub(p, len - 3) == 46 && ((ub(p, len - 2) == 112 && ub(p, len - 1) == 121) || (ub(p, len - 2) == 115 && ub(p, len - 1) == 104))) ? 1 : 0) :
     0;
 
+/// gs_catalog_gate: copy dname step (acc, i, st) -> int =.
 fn copy_dname_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 1310000 + 8 + i, ub(sget(st, 54), i)) in
   acc + (u & 0);
 
+/// gs_catalog_gate: eq scr src step (acc, i, st) -> int =.
 fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let base = sget(st, 22) in
@@ -458,6 +502,7 @@ fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
   let off_scr = sget(st, 57) in
   ub(base, off_s + i) == ub(st, off_scr + i) ? 1 : 0;
 
+/// gs_catalog_gate: match src step (acc, j, st) -> int =.
 fn match_src_step(acc:int, j:int, st:int) -> int =
   acc == 1 ? 1 :
   let off = 1200000 + j * 16 in
@@ -470,6 +515,7 @@ fn match_src_step(acc:int, j:int, st:int) -> int =
     iterate(eq_scr_src_step, dlen + 8, 1, sset(sset(st, 56, s), 57, 1310000)) : 0 in
   (m1 == 1 || m2 == 1) ? 1 : 0;
 
+/// gs_catalog_gate: check dirent name (st, name_ptr) -> int =.
 fn check_dirent_name(st:int, name_ptr:int) -> int =
   let nlen_raw = iterate(cstr_len_step, 256, 0 - 1, name_ptr) in
   let nlen = nlen_raw < 0 ? 0 : nlen_raw in
@@ -481,6 +527,7 @@ fn check_dirent_name(st:int, name_ptr:int) -> int =
   let found = iterate(match_src_step, sget(s2, 46), 0, s2) in
   found == 1 ? s2 : s_inc(s2, 49);
 
+/// gs_catalog_gate: walk dirents step (acc, i, st) -> int =.
 fn walk_dirents_step(acc:int, i:int, st:int) -> int =
   let pos = sget(st, 52) in
   let nread = sget(st, 53) in
@@ -492,6 +539,7 @@ fn walk_dirents_step(acc:int, i:int, st:int) -> int =
   let u2 = sset(u1, 52, pos + reclen) in
   acc + (u2 & 0);
 
+/// gs_catalog_gate: getdents loop step [effect(getdents64)] (acc, i, st) -> int =.
 effect(getdents64) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 51) != 0 ? acc :
   let nr = sys_getdents64(sget(st, 48), st + 1240000, 65536) in
@@ -500,6 +548,7 @@ effect(getdents64) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   let w = iterate(walk_dirents_step, 4096, 0, s1) in
   acc + (w & 0);
 
+/// gs_catalog_gate: run discovery [effect(openat, getdents64, close)] (st) -> int =.
 effect(openat, getdents64, close) fn run_discovery(st:int) -> int =
   let rlen = sget(st, 20) in
   let r1 = iterate(copy_root_step, rlen, 0, st) in
@@ -514,10 +563,12 @@ effect(openat, getdents64, close) fn run_discovery(st:int) -> int =
 // Direct TSV validator for ci/checks.tsv (auto-detected when file starts with '#id\t').
 // Scalars: 60=skip, 61=at_sol, 62=tab_cnt, 63=row_cnt, 64=id_off, 65=id_len, 66=err.
 // Stores up to 512 unique id (off, len) pairs at st + 1200000 / 1204096 (inside 2 MiB mmap).
+/// gs_catalog_gate: cgt eq step (acc, i, st) -> int =.
 fn cgt_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   (buf_byte(st + 65536, sget(st, 67) + i) & 255) == (buf_byte(st + 65536, sget(st, 68) + i) & 255) ? 1 : 0;
 
+/// gs_catalog_gate: cgt dup step (acc, k, st) -> int =.
 fn cgt_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
   let l2 = bslice_get_u64_le(st, 1204096 + k * 8) in
@@ -525,6 +576,7 @@ fn cgt_dup_step(acc:int, k:int, st:int) -> int =
   let s0 = sset(sset(st, 67, sget(st, 64)), 68, bslice_get_u64_le(st, 1200000 + k * 8)) in
   iterate(cgt_eq_step, l2, 1, s0);
 
+/// gs_catalog_gate: cgt finish row (st, end_off) -> int =.
 fn cgt_finish_row(st:int, end_off:int) -> int =
   sget(st, 66) != 0 ? 0 :
   (sget(st, 60) != 0 || sget(st, 61) != 0) ? 0 : (
@@ -545,6 +597,7 @@ fn cgt_finish_row(st:int, end_off:int) -> int =
     )
   );
 
+/// gs_catalog_gate: cgt byte step (acc, i, st) -> int =.
 fn cgt_byte_step(acc:int, i:int, st:int) -> int =
   sget(st, 66) != 0 ? acc :
   let c = buf_byte(st + 65536, i) & 255 in
@@ -570,6 +623,7 @@ fn cgt_byte_step(acc:int, i:int, st:int) -> int =
     )
   );
 
+/// gs_catalog_gate: validate tsv buf (st, n) -> int =.
 fn validate_tsv_buf(st:int, n:int) -> int =
   (n < 4 || ub(st + 65536, 0) != 35 || ub(st + 65536, 1) != 105
    || ub(st + 65536, 2) != 100 || ub(st + 65536, 3) != 9) ? 15 :
@@ -584,6 +638,7 @@ fn validate_tsv_buf(st:int, n:int) -> int =
     cnt <= 0 ? (15 + (s2 & 0)) : (0 + (s2 & 0))
   );
 
+/// gs_catalog_gate: run check [effect(openat, read, close, write, mmap, getdents64)] (st, cat_path) -> int =.
 effect(openat, read, close, write, mmap, getdents64) fn run_check(st:int, cat_path:int) -> int =
   let n = read_file(st, cat_path) in
   n <= 0 ? (let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(st, 0, 0), 78, 79, 70, 73), 76, 69, 32, 33), 10)) in 2 + (fl & 0)) :
@@ -598,6 +653,7 @@ effect(openat, read, close, write, mmap, getdents64) fn run_check(st:int, cat_pa
   let fl = ob_flush(ob_put(o3, 10)) in
   rc + (fl & 0);
 
+/// gs_catalog_gate: run default [effect(write, fs_ro)] (st) -> int =.
 effect(write, fs_ro) fn run_default(st:int) -> int =
   let p = gctg_set_root_dot(st) in
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
@@ -605,15 +661,21 @@ effect(write, fs_ro) fn run_default(st:int) -> int =
 
 
 // Phase 1->3: Self-contained SHA-256 + --tsv-reconcile + --tsv-run-cached
+/// gs_catalog_gate: c2 m32 (x) -> int = x & 4294967295;.
 fn c2_m32(x:int) -> int = x & 4294967295;
+/// gs_catalog_gate: c2 rotr32 (x, n) -> int = c2_m32((c2_m32(x) >> n) | (c2_m32(x) << (32 - n)));.
 fn c2_rotr32(x:int, n:int) -> int = c2_m32((c2_m32(x) >> n) | (c2_m32(x) << (32 - n)));
+/// gs_catalog_gate: c2 bswap32 (x) -> int =.
 fn c2_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
+/// gs_catalog_gate: c2 hex nib (v) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);.
 fn c2_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
+/// gs_catalog_gate: c2 get u32 (b, o) -> int =.
 fn c2_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
+/// gs_catalog_gate: c2 set u32 (b, o, v) -> int =.
 fn c2_set_u32(b:int, o:int, v:int) -> int =
   let u = c2_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
@@ -624,23 +686,28 @@ fn c2_set_u32(b:int, o:int, v:int) -> int =
 
 
 
+/// gs_catalog_gate: c2 u64 (b, o) -> int = buf_u64(b, o);.
 fn c2_u64(b:int, o:int) -> int = buf_u64(b, o);
 
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
+/// gs_catalog_gate: c2 ld w32 (b, base, idx) -> int =.
 fn c2_ld_w32(b:int, base:int, idx:int) -> int =
   let q = buf_u64(b, base + ((idx >> 1) << 3)) in
   ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
 // ---- FIPS 180-4 SHA-256 ----
+/// gs_catalog_gate: c2 kval (i) -> int = sha256_k(i);.
 fn c2_kval(i:int) -> int = sha256_k(i);
 
+/// gs_catalog_gate: c2 init k step (st, i, c) -> int =.
 fn c2_init_k_step(st:int, i:int, c:int) -> int =
   let k0 = c2_kval(i * 2) & 4294967295 in
   let k1 = c2_kval(i * 2 + 1) & 4294967295 in
   let u = buf_set_u64(c, 320 + i * 8, k0 | (k1 << 32)) in
   st + (u & 0);
 
+/// gs_catalog_gate: c2 init (c) -> int =.
 fn c2_init(c:int) -> int =
   let _k0 = iterate(c2_init_k_step, 32, 0, c) in
   let _h0 = c2_set_u32(c, 0, 1779033703) in let _h1 = c2_set_u32(c, 4, 3144134277) in
@@ -651,6 +718,7 @@ fn c2_init(c:int) -> int =
   let _bl = buf_set_u64(c, 104, 0) in
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
+/// gs_catalog_gate: c2 exp 2x s (acc, i, c) -> int =.
 fn c2_exp_2x_s(acc:int, i:int, c:int) -> int =
   let idx0 = 16 + i * 2 in
   let idx1 = idx0 + 1 in
@@ -667,6 +735,7 @@ fn c2_exp_2x_s(acc:int, i:int, c:int) -> int =
   let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
   acc + (_s & 0);
 
+/// gs_catalog_gate: c2 rnd 8x s (acc, i, c) -> int =.
 fn c2_rnd_8x_s(acc:int, i:int, c:int) -> int =
   let o = i * 32 in
   let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
@@ -706,6 +775,7 @@ fn c2_rnd_8x_s(acc:int, i:int, c:int) -> int =
            buf_set_u64(c, 176, e6) + buf_set_u64(c, 184, e5) in
   acc + (_w & 0);
 
+/// gs_catalog_gate: c2 compress ptr (c, src) -> int =.
 fn c2_compress_ptr(c:int, src:int) -> int =
   let q0 = buf_u64(src, 0) in let q1 = buf_u64(src, 8) in
   let q2 = buf_u64(src, 16) in let q3 = buf_u64(src, 24) in
@@ -742,13 +812,16 @@ fn c2_compress_ptr(c:int, src:int) -> int =
     c2_set_u32(c, 28, c2_m32(h7 + buf_u64(c, 184))) in
   (_r + _ad) & 0;
 
+/// gs_catalog_gate: c2 compress (c) -> int = c2_compress_ptr(c, c + 32);.
 fn c2_compress(c:int) -> int = c2_compress_ptr(c, c + 32);
 
+/// gs_catalog_gate: c2 blk step (acc, i, c) -> int =.
 fn c2_blk_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let _cm = c2_compress_ptr(c, src + (i << 6)) in
   src + (_cm & 0);
 
+/// gs_catalog_gate: c2 feed step (acc, i, c) -> int =.
 fn c2_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let bl = buf_u64(c, 104) in
@@ -761,6 +834,7 @@ fn c2_feed_step(acc:int, i:int, c:int) -> int =
     (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
      src + (_wb & 0));
 
+/// gs_catalog_gate: c2 update (c, src, n) -> int =.
 fn c2_update(c:int, src:int, n:int) -> int =
   let tl = buf_u64(c, 96) + n * 8 in
   let _wt = buf_set_u64(c, 96, tl) in
@@ -777,17 +851,20 @@ fn c2_update(c:int, src:int, n:int) -> int =
     (_wt + _f) & 0
   );
 
+/// gs_catalog_gate: c2 zero pad step (acc, i, c) -> int =.
 fn c2_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
+/// gs_catalog_gate: c2 hex step (acc, i, c) -> int =.
 fn c2_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
   let _0 = buf_set_byte(c, 240 + i * 2, c2_hex_nib(v >> 4)) in
   let _1 = buf_set_byte(c, 240 + i * 2 + 1, c2_hex_nib(v)) in
   acc + ((_0 + _1) & 0);
 
+/// gs_catalog_gate: c2 final hex (c) -> int =.
 fn c2_final_hex(c:int) -> int =
   let bits = buf_u64(c, 96) in
   let bl0 = buf_u64(c, 104) in
@@ -811,12 +888,16 @@ fn c2_final_hex(c:int) -> int =
   (_hx + _cm) & 0;
 
 
+/// gs_catalog_gate: p13 len s (acc, i, p) -> int = acc != 0 ? acc : (ub(p, i) == 0 ? i + 1 : 0);.
 fn p13_len_s(acc:int, i:int, p:int) -> int = acc != 0 ? acc : (ub(p, i) == 0 ? i + 1 : 0);
+/// gs_catalog_gate: p13 cp s (acc, i, st) -> int =.
 fn p13_cp_s(acc:int, i:int, st:int) -> int =
   let u = wr_b(sget(st, 71), i, ub(sget(st, 70), sget(st, 72) + i)) in acc + (u & 0);
+/// gs_catalog_gate: p13 eq s (acc, i, st) -> int =.
 fn p13_eq_s(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (ub(sget(st, 70), sget(st, 72) + i) == ub(sget(st, 71), sget(st, 73) + i) ? 1 : 0);
 
+/// gs_catalog_gate: p13 r2 s [effect(read)] (acc, i, st) -> int =.
 effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -824,12 +905,14 @@ effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 1048576 + acc, rem > 65536 ? 65536 : rem) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
+/// gs_catalog_gate: p13 read2 [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn p13_read2(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = iterate(p13_r2_s, 16, 0, sset(sset(st, 2, fd), 3, 0)) in
   n + (sys_close(fd + (n & 0)) & 0);
 
+/// gs_catalog_gate: p13 exists [effect(openat, close)] (st, buf, off, len) -> int =.
 effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
   len <= 0 || len >= 1020 ? 0 :
   let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, buf), 71, st + 1614000), 72, off)) in
@@ -837,10 +920,13 @@ effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
   let fd = sys_openat(0 - 100, st + 1614000 + ((r + z) & 0), 131072, 0) in
   fd < 0 ? 0 : 1 + (sys_close(fd) & 0);
 
+/// gs_catalog_gate: p13 aget (st, base, idx) -> int = buf_u64(st, base + idx * 8);.
 fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
+/// gs_catalog_gate: p13 aset (st, base, idx, v) -> int =.
 fn p13_aset(st:int, base:int, idx:int, v:int) -> int =
   let u = buf_set_u64(st, base + idx * 8, v) in st + (u & 0);
 
+/// gs_catalog_gate: p13 rec col4 [effect(openat, close)] (st, end_off) -> int =.
 effect(openat, close) fn p13_rec_col4(st:int, end_off:int) -> int =
   let so = sget(st, 77) in
   let sl = end_off - so in
@@ -850,6 +936,7 @@ effect(openat, close) fn p13_rec_col4(st:int, end_off:int) -> int =
   ((sl == 1 && ub(st + 65536, so) == 45) || (sl == 2 && ub(st + 65536, so) == 115 && ub(st + 65536, so + 1) == 104)) ? u2 :
   p13_exists(u2, st + 65536, so, sl) == 1 ? u2 : sset(u2, 79, sget(u2, 79) + 1);
 
+/// gs_catalog_gate: p13 rec tsv s [effect(openat, close)] (acc, i, st) -> int =.
 effect(openat, close) fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, i) in
   c == 10 ? (
@@ -867,12 +954,14 @@ effect(openat, close) fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
     acc + (sset(sset(s1, 76, col + 1), 77, i + 1) & 0)
   ) : acc;
 
+/// gs_catalog_gate: p13 match tsv s (acc, k, st) -> int =.
 fn p13_match_tsv_s(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
   let lb = p13_aget(st, 1608792, k) in
   lb != sget(st, 73) ? 0 :
   iterate(p13_eq_s, lb, 1, sset(sset(sset(st, 70, st + 1048576), 71, st + 65536), 73, p13_aget(st, 1604696, k)));
 
+/// gs_catalog_gate: p13 rec pp s [effect(openat, close)] (acc, i, st) -> int =.
 effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
   let b = st + 1048576 in
   let c = ub(b, i) in
@@ -897,6 +986,7 @@ effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
     acc + (sset(sset(st, 83, 1), 84, i + 8) & 0)
   ) : acc;
 
+/// gs_catalog_gate: p13 reconcile [effect(openat, read, close, write)] (st, tsv_p, pp_p) -> int =.
 effect(openat, read, close, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
   let n_tsv = read_file(st, tsv_p) in
   n_tsv <= 0 ? 203 :
@@ -932,6 +1022,7 @@ effect(openat, read, close, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int)
   let o = ob_put_int(ob_put(ob_put(ob_put(o, 102), 116), 61), drift) in
   rc + (ob_flush(ob_put(o, 10)) & 0);
 
+/// gs_catalog_gate: p13 hash file [effect(openat, read, close)] (st, off, len) -> int =.
 effect(openat, read, close) fn p13_hash_file(st:int, off:int, len:int) -> int =
   len <= 0 || len >= 1020 || ((len == 1 && ub(st + 65536, off) == 45) || (len == 2 && ub(st + 65536, off) == 115 && ub(st + 65536, off + 1) == 104)) ? 0 :
   let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, st + 65536), 71, st + 1614000), 72, off)) in
@@ -939,6 +1030,7 @@ effect(openat, read, close) fn p13_hash_file(st:int, off:int, len:int) -> int =
   let fn2 = p13_read2(st + ((r + z) & 0), st + 1614000) in
   fn2 < 0 ? 0 : (c2_update(st + 1572864, st + 1048576, fn2) & 0);
 
+/// gs_catalog_gate: p13 h inp s [effect(openat, read, close)] (acc, i, st) -> int =.
 effect(openat, read, close) fn p13_h_inp_s(acc:int, i:int, st:int) -> int =
   let end_i = sget(st, 77) in
   let ts = sget(st, 76) in
@@ -946,6 +1038,7 @@ effect(openat, read, close) fn p13_h_inp_s(acc:int, i:int, st:int) -> int =
     let h = p13_hash_file(st, ts, i - ts) in acc + (sset(st + (h & 0), 76, i + 1) & 0)
   ) : i == end_i - 1 ? (acc + (p13_hash_file(st, ts, end_i - ts) & 0)) : acc;
 
+/// gs_catalog_gate: p13 prep s [effect(openat, read, close)] (acc, rel, st) -> int =.
 effect(openat, read, close) fn p13_prep_s(acc:int, rel:int, st:int) -> int =
   let i = sget(st, 74) + rel in
   let col = sget(st, 75) in
@@ -956,17 +1049,20 @@ effect(openat, read, close) fn p13_prep_s(acc:int, rel:int, st:int) -> int =
     acc + (sset(sset(st + (h & 0), 75, col + 1), 76, i + 1) & 0)
   ) : acc;
 
+/// gs_catalog_gate: p13 ld chg s (acc, i, st) -> int =.
 fn p13_ld_chg_s(acc:int, i:int, st:int) -> int =
   let p = cli_argv_ptr(4 + i) in
   let r = iterate(p13_len_s, 1024, 0, p) in
   acc + (p13_aset(p13_aset(st, 1612888, i, p), 1613400, i, r > 0 ? r - 1 : 0) & 0);
 
+/// gs_catalog_gate: p13 match chg s (acc, k, st) -> int =.
 fn p13_match_chg_s(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
   let clen = p13_aget(st, 1613400, k) in
   clen != sget(st, 73) ? 0 :
   iterate(p13_eq_s, clen, 1, sset(sset(sset(st, 70, st + 65536), 71, p13_aget(st, 1612888, k)), 73, 0));
 
+/// gs_catalog_gate: p13 scan s (acc, i, st) -> int =.
 fn p13_scan_s(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, i) in
   c == 10 ? (
@@ -995,6 +1091,7 @@ fn p13_scan_s(acc:int, i:int, st:int) -> int =
   ) : acc;
 
 
+/// gs_catalog_gate: p13 run1 s [effect(openat, read, close, write)] (acc, idx, st) -> int =.
 effect(openat, read, close, write) fn p13_run1_s(acc:int, idx:int, st:int) -> int =
   let rs = p13_aget(st, 1596504, idx) in
   let re = p13_aget(st, 1600600, idx) in
@@ -1030,6 +1127,7 @@ effect(openat, read, close, write) fn p13_run1_s(acc:int, idx:int, st:int) -> in
     acc + (sset(st, 82, sget(st, 82) + 1) & 0) + (o3 & 0)
   );
 
+/// gs_catalog_gate: p13 run cached [effect(openat, read, close, write)] (st, argc) -> int =.
 effect(openat, read, close, write) fn p13_run_cached(st:int, argc:int) -> int =
   let n = read_file(st, cli_argv_ptr(2)) in
   n <= 0 ? 203 :
@@ -1055,6 +1153,7 @@ effect(openat, read, close, write) fn p13_run_cached(st:int, argc:int) -> int =
   let o = ob_put_int(ob_put(ob_put(ob_put4(o, 32, 109, 105, 115), 115), 61), sget(sf, 82)) in
   ob_flush(ob_put(o, 10)) & 0;
 
+/// gs_catalog_gate: main [effect(openat, read, close, write, mmap, getdents64, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, write, mmap, getdents64, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(2097152) in

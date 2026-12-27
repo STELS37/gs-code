@@ -28,7 +28,9 @@ import "std/slice.gs"
 //   203 RC_IO
 
 
+/// gs_ci_catalog: gcic aget (st, base_off, idx) -> int = bslice_get_u64_le(st, base_off + idx * 8);.
 fn gcic_aget(st:int, base_off:int, idx:int) -> int = bslice_get_u64_le(st, base_off + idx * 8);
+/// gs_ci_catalog: gcic aset (st, base_off, idx, v) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);.
 fn gcic_aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);
 
 // Memory map inside 1 MiB mmap buffer `st`:
@@ -37,28 +39,44 @@ fn gcic_aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_re
 //   768..1023     scalar slots 96..127 (parser/path state uses 100..112)
 //   1024..61439   output buffer (up to 60000 B)
 //   65536..589823 input JSON buffer (up to 524288 B)
+/// gs_ci_catalog: off chk off -> int = 2697152;      // 512 * 8.
 fn off_chk_off() -> int = 2697152;      // 512 * 8
+/// gs_ci_catalog: off chk len -> int = 2701248;      // 512 * 8.
 fn off_chk_len() -> int = 2701248;      // 512 * 8
+/// gs_ci_catalog: off chk mand -> int = 2705344;     // 512 * 8.
 fn off_chk_mand() -> int = 2705344;     // 512 * 8
+/// gs_ci_catalog: off chk indeg -> int = 2709440;    // 512 * 8.
 fn off_chk_indeg() -> int = 2709440;    // 512 * 8
+/// gs_ci_catalog: off chk done -> int = 2713536;     // 512 * 8.
 fn off_chk_done() -> int = 2713536;     // 512 * 8
+/// gs_ci_catalog: off edge from -> int = 2717632;    // 2048 * 8.
 fn off_edge_from() -> int = 2717632;    // 2048 * 8
+/// gs_ci_catalog: off edge off -> int = 2734016;     // 2048 * 8.
 fn off_edge_off() -> int = 2734016;     // 2048 * 8
+/// gs_ci_catalog: off edge len -> int = 2750400;     // 2048 * 8.
 fn off_edge_len() -> int = 2750400;     // 2048 * 8
+/// gs_ci_catalog: off edge to -> int = 2766784;      // 2048 * 8.
 fn off_edge_to() -> int = 2766784;      // 2048 * 8
+/// gs_ci_catalog: off path off -> int = 2783168;     // 2048 * 8.
 fn off_path_off() -> int = 2783168;     // 2048 * 8
+/// gs_ci_catalog: off path len -> int = 2799552;     // 2048 * 8.
 fn off_path_len() -> int = 2799552;     // 2048 * 8
+/// gs_ci_catalog: off stk type -> int = 2815936;     // 64 * 8 (1=obj, 2=arr).
 fn off_stk_type() -> int = 2815936;     // 64 * 8 (1=obj, 2=arr)
+/// gs_ci_catalog: off stk ekey -> int = 2816448;     // 64 * 8 (1=expect key, 0=expect value).
 fn off_stk_ekey() -> int = 2816448;     // 64 * 8 (1=expect key, 0=expect value)
+/// gs_ci_catalog: off path scr -> int = 2816960;     // 1024 B null-terminated path scratch.
 fn off_path_scr() -> int = 2816960;     // 1024 B null-terminated path scratch
 
 // Output buffer helpers (st + 1024, up to 60000 B)
+/// gs_ci_catalog: ob put (st, b) -> int =.
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
   n >= 60000 ? st :
   let u = wr_b(st, 1024 + n, b) in
   sset(st + (u & 0), 0, n + 1);
 
+/// gs_ci_catalog: ob put2 (st, a, b) -> int = ob_put(ob_put(st, a), b);.
 fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 
 
@@ -67,6 +85,7 @@ fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 effect(write, mem)
 
 // File reader into st + 65536 (up to 524288 B)
+/// gs_ci_catalog: read fd step [effect(read, mem)] (acc, i, st) -> int =.
 effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 2097152 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -75,6 +94,7 @@ effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
+/// gs_ci_catalog: read file [effect(openat, read, close, mem)] (st, path) -> int =.
 effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -84,11 +104,13 @@ effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
   n + (cl & 0);
 
 // Slice equality inside input buffer (slot 5 = in_ptr)
+/// gs_ci_catalog: slice eq step (acc, i, st) -> int =.
 fn slice_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let buf = sget(st, 5) in
   ub(buf, sget(st, 13) + i) == ub(buf, sget(st, 15) + i) ? 1 : 0;
 
+/// gs_ci_catalog: slice eq (st, off_a, len_a, off_b, ...) -> int =.
 fn slice_eq(st:int, off_a:int, len_a:int, off_b:int, len_b:int) -> int =
   len_a != len_b ? 0 :
   len_a == 0 ? 1 :
@@ -96,30 +118,36 @@ fn slice_eq(st:int, off_a:int, len_a:int, off_b:int, len_b:int) -> int =
   iterate(slice_eq_step, len_a, 1, s0);
 
 // Exact ASCII key matchers
+/// gs_ci_catalog: is key id (buf, off, len) -> int =.
 fn is_key_id(buf:int, off:int, len:int) -> int =
   len == 2 && ub(buf, off) == 105 && ub(buf, off + 1) == 100 ? 1 : 0;
 
+/// gs_ci_catalog: is key checks (buf, off, len) -> int =.
 fn is_key_checks(buf:int, off:int, len:int) -> int =
   len == 6
   && ub(buf, off) == 99 && ub(buf, off + 1) == 104 && ub(buf, off + 2) == 101
   && ub(buf, off + 3) == 99 && ub(buf, off + 4) == 107 && ub(buf, off + 5) == 115 ? 1 : 0;
 
+/// gs_ci_catalog: is key source (buf, off, len) -> int =.
 fn is_key_source(buf:int, off:int, len:int) -> int =
   len == 6
   && ub(buf, off) == 115 && ub(buf, off + 1) == 111 && ub(buf, off + 2) == 117
   && ub(buf, off + 3) == 114 && ub(buf, off + 4) == 99 && ub(buf, off + 5) == 101 ? 1 : 0;
 
+/// gs_ci_catalog: is key inputs (buf, off, len) -> int =.
 fn is_key_inputs(buf:int, off:int, len:int) -> int =
   len == 6
   && ub(buf, off) == 105 && ub(buf, off + 1) == 110 && ub(buf, off + 2) == 112
   && ub(buf, off + 3) == 117 && ub(buf, off + 4) == 116 && ub(buf, off + 5) == 115 ? 1 : 0;
 
+/// gs_ci_catalog: is key mandatory (buf, off, len) -> int =.
 fn is_key_mandatory(buf:int, off:int, len:int) -> int =
   len == 9
   && ub(buf, off) == 109 && ub(buf, off + 1) == 97 && ub(buf, off + 2) == 110
   && ub(buf, off + 3) == 100 && ub(buf, off + 4) == 97 && ub(buf, off + 5) == 116
   && ub(buf, off + 6) == 111 && ub(buf, off + 7) == 114 && ub(buf, off + 8) == 121 ? 1 : 0;
 
+/// gs_ci_catalog: is key depends on (buf, off, len) -> int =.
 fn is_key_depends_on(buf:int, off:int, len:int) -> int =
   len == 10
   && ub(buf, off) == 100 && ub(buf, off + 1) == 101 && ub(buf, off + 2) == 112
@@ -127,6 +155,7 @@ fn is_key_depends_on(buf:int, off:int, len:int) -> int =
   && ub(buf, off + 6) == 115 && ub(buf, off + 7) == 95 && ub(buf, off + 8) == 111
   && ub(buf, off + 9) == 110 ? 1 : 0;
 
+/// gs_ci_catalog: is key schema ver (buf, off, len) -> int =.
 fn is_key_schema_ver(buf:int, off:int, len:int) -> int =
   len == 14
   && ub(buf, off) == 115 && ub(buf, off + 1) == 99 && ub(buf, off + 2) == 104
@@ -135,6 +164,7 @@ fn is_key_schema_ver(buf:int, off:int, len:int) -> int =
   && ub(buf, off + 9) == 114 && ub(buf, off + 10) == 115 && ub(buf, off + 11) == 105
   && ub(buf, off + 12) == 111 && ub(buf, off + 13) == 110 ? 1 : 0;
 
+/// gs_ci_catalog: is val sv v1 (buf, off, len) -> int =.
 fn is_val_sv_v1(buf:int, off:int, len:int) -> int =
   len == 16
   && ub(buf, off) == 103 && ub(buf, off + 1) == 115 && ub(buf, off + 2) == 45
@@ -150,6 +180,7 @@ fn is_val_sv_v1(buf:int, off:int, len:int) -> int =
 //   107=n_paths, 108=in_dep_arr, 109=in_inp_arr,
 //   110=path_fail, 111=bad_path_idx
 
+/// gs_ci_catalog: record path (st, off, len) -> int =.
 fn record_path(st:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let pn = sget(st, 107) in
@@ -158,6 +189,7 @@ fn record_path(st:int, off:int, len:int) -> int =
   let u1 = gcic_aset(u0, off_path_len(), pn, len) in
   s_inc(u1, 107);
 
+/// gs_ci_catalog: record edge (st, from_idx, off, len) -> int =.
 fn record_edge(st:int, from_idx:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let en = sget(st, 10) in
@@ -168,6 +200,7 @@ fn record_edge(st:int, from_idx:int, off:int, len:int) -> int =
   let u3 = gcic_aset(u2, off_edge_to(), en, 0 - 1) in
   s_inc(u3, 10);
 
+/// gs_ci_catalog: on string (st, off, len) -> int =.
 fn on_string(st:int, off:int, len:int) -> int =
   let d = sget(st, 103) in
   let ek = gcic_aget(st, off_stk_ekey(), d) in
@@ -204,6 +237,7 @@ fn on_string(st:int, off:int, len:int) -> int =
   (d == 4 && sget(st, 109) == 1) ? s_inc(record_path(st, off, len), 23) :
   st;
 
+/// gs_ci_catalog: scan json step (acc, i, st) -> int =.
 fn scan_json_step(acc:int, i:int, st:int) -> int =
   sget(st, 25) != 0 ? acc :
   let c = ub(sget(st, 5), i) in
@@ -286,6 +320,7 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
   ) : acc;
 
 // Validation Step 1: duplicate check IDs
+/// gs_ci_catalog: gcic dup inner step (acc, j, st) -> int =.
 fn gcic_dup_inner_step(acc:int, j:int, st:int) -> int =
   sget(st, 31) != 0 ? acc :
   let i = sget(st, 51) in
@@ -294,6 +329,7 @@ fn gcic_dup_inner_step(acc:int, j:int, st:int) -> int =
                gcic_aget(st, off_chk_off(), j), gcic_aget(st, off_chk_len(), j)) == 1 ?
     (let u = sset(sset(st, 31, 1), 42, j) in acc + (u & 0)) : acc;
 
+/// gs_ci_catalog: gcic dup outer step (acc, i, st) -> int =.
 fn gcic_dup_outer_step(acc:int, i:int, st:int) -> int =
   sget(st, 31) != 0 ? acc :
   let s0 = sset(st, 51, i) in
@@ -301,12 +337,14 @@ fn gcic_dup_outer_step(acc:int, i:int, st:int) -> int =
   acc + (r & 0);
 
 // Validation Step 2: resolve depends_on edges -> indices + build indegrees
+/// gs_ci_catalog: dep find step (acc, v, st) -> int =.
 fn dep_find_step(acc:int, v:int, st:int) -> int =
   acc >= 0 ? acc :
   let e = sget(st, 52) in
   slice_eq(st, gcic_aget(st, off_edge_off(), e), gcic_aget(st, off_edge_len(), e),
                gcic_aget(st, off_chk_off(), v), gcic_aget(st, off_chk_len(), v)) == 1 ? v : acc;
 
+/// gs_ci_catalog: dep resolve step (acc, e, st) -> int =.
 fn dep_resolve_step(acc:int, e:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let s0 = sset(st, 52, e) in
@@ -318,16 +356,19 @@ fn dep_resolve_step(acc:int, e:int, st:int) -> int =
   acc + (u1 & 0);
 
 // Validation Step 3: Kahn's iterative topo-sort + cycle detection
+/// gs_ci_catalog: kahn find step (acc, u, st) -> int =.
 fn kahn_find_step(acc:int, u:int, st:int) -> int =
   acc >= 0 ? acc :
   (gcic_aget(st, off_chk_done(), u) == 0 && gcic_aget(st, off_chk_indeg(), u) == 0) ? u : acc;
 
+/// gs_ci_catalog: kahn dec step (acc, e, st) -> int =.
 fn kahn_dec_step(acc:int, e:int, st:int) -> int =
   gcic_aget(st, off_edge_to(), e) != sget(st, 53) ? acc :
   let from = gcic_aget(st, off_edge_from(), e) in
   let u = gcic_aset(st, off_chk_indeg(), from, gcic_aget(st, off_chk_indeg(), from) - 1) in
   acc + (u & 0);
 
+/// gs_ci_catalog: kahn outer step (acc, step, st) -> int =.
 fn kahn_outer_step(acc:int, step:int, st:int) -> int =
   sget(st, 33) != 0 ? acc :
   let u = iterate(kahn_find_step, sget(st, 8), 0 - 1, st) in
@@ -338,10 +379,12 @@ fn kahn_outer_step(acc:int, step:int, st:int) -> int =
   acc + (r & 0);
 
 // Validation Step 4: path existence check (source + inputs[]) via sys_openat
+/// gs_ci_catalog: gcic copy path step (acc, i, st) -> int =.
 fn gcic_copy_path_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, off_path_scr() + i, ub(sget(st, 5), sget(st, 13) + i)) in
   acc + (u & 0);
 
+/// gs_ci_catalog: path check step [effect(openat, close, mem)] (acc, p, st) -> int =.
 effect(openat, close, mem) fn path_check_step(acc:int, p:int, st:int) -> int =
   sget(st, 110) != 0 ? acc :
   let off = gcic_aget(st, off_path_off(), p) in
@@ -355,6 +398,7 @@ effect(openat, close, mem) fn path_check_step(acc:int, p:int, st:int) -> int =
   let cl = sys_close(fd) in
   acc + (cl & 0);
 
+/// gs_ci_catalog: gcic validate buf [effect(openat, close, mem)] (st, in_len, check_paths) -> int =.
 effect(openat, close, mem) fn gcic_validate_buf(st:int, in_len:int, check_paths:int) -> int =
   let s0 = sset(sset(sset(st, 4, in_len), 5, st + 65536), 8, 0) in
   let s1 = sset(sset(sset(sset(s0, 9, 0), 10, 0), 11, 0), 12, 0) in
@@ -384,6 +428,7 @@ effect(openat, close, mem) fn gcic_validate_buf(st:int, in_len:int, check_paths:
   sget(s10, 110) != 0 ? (let f = sset(s10, 41, 6) in 12 + (f & 0)) :
   0;
 
+/// gs_ci_catalog: emit result [effect(write, mem)] (st, rc) -> int =.
 effect(write, mem) fn emit_result(st:int, rc:int) -> int =
   let o = sset(st, 0, 0) in
   rc == 0 ? (
@@ -428,9 +473,11 @@ effect(write, mem) fn emit_result(st:int, rc:int) -> int =
   let o = ob_put(o, 10) in
   ob_flush(o);
 
+/// gs_ci_catalog: pb (base, off, b) -> int =.
 fn pb(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
+/// gs_ci_catalog: put hdr (b) -> int =.
 fn put_hdr(b:int) -> int =
   let o = pb(b, 0, 123) in let o = pb(b, o, 34) in
   let o = pb(b, o, 115) in let o = pb(b, o, 99) in let o = pb(b, o, 104) in let o = pb(b, o, 101) in
@@ -447,6 +494,7 @@ fn put_hdr(b:int) -> int =
   let o = pb(b, o, 107) in let o = pb(b, o, 115) in let o = pb(b, o, 34) in let o = pb(b, o, 58) in
   pb(b, o, 91);
 
+/// gs_ci_catalog: put chk ex (b, off, id_ch, dep_ch, ...) -> int =.
 fn put_chk_ex(b:int, off:int, id_ch:int, dep_ch:int, mand_v:int, has_inp:int) -> int =
   let o = pb(b, off, 123) in
   let o = pb(b, o, 34) in let o = pb(b, o, 105) in let o = pb(b, o, 100) in
@@ -474,9 +522,11 @@ fn put_chk_ex(b:int, off:int, id_ch:int, dep_ch:int, mand_v:int, has_inp:int) ->
     pb(b, pb(b, pb(b, pb(b, pb(b, o, 102), 97), 108), 115), 101) in
   pb(b, o, 125);
 
+/// gs_ci_catalog: put chk (b, off, id_ch, dep_ch) -> int =.
 fn put_chk(b:int, off:int, id_ch:int, dep_ch:int) -> int =
   put_chk_ex(b, off, id_ch, dep_ch, 1, 1);
 
+/// gs_ci_catalog: run selftest [effect(openat, close, write, mem)] (st) -> int =.
 effect(openat, close, write, mem) fn run_selftest(st:int) -> int =
   let b = st + 65536 in
   let o1 = put_hdr(b) in
@@ -536,35 +586,43 @@ effect(openat, close, write, mem) fn run_selftest(st:int) -> int =
   let fl = ob_flush(o) in
   (passed == 6 ? 0 : 1) + (fl & 0);
 
+/// gs_ci_catalog: is selftest (p) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;.
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;
+/// gs_ci_catalog: is check graph (p) -> int =.
 fn is_check_graph(p:int) -> int =
   ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 103 ? 1 : 0;
+/// gs_ci_catalog: is no discovery (p) -> int =.
 fn is_no_discovery(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 110 && ub(p, 3) == 111
   && ub(p, 4) == 45 && ub(p, 5) == 100 ? 1 : 0;
+/// gs_ci_catalog: is check (p) -> int =.
 fn is_check(p:int) -> int =
   (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101)
   || (ub(p, 0) == 118 && ub(p, 1) == 97 && ub(p, 2) == 108) ? 1 : 0;
 
 // Pure-GS --run-check <id> [catalog.json] (zero-libc, O(N), fork/execve/wait4)
+/// gs_ci_catalog: rc is key cmd (buf, off, len) -> int =.
 fn rc_is_key_cmd(buf:int, off:int, len:int) -> int =
   len == 7
   && ub(buf, off) == 99 && ub(buf, off + 1) == 111 && ub(buf, off + 2) == 109
   && ub(buf, off + 3) == 109 && ub(buf, off + 4) == 97 && ub(buf, off + 5) == 110
   && ub(buf, off + 6) == 100 ? 1 : 0;
 
+/// gs_ci_catalog: rc eq target step (acc, i, st) -> int =.
 fn rc_eq_target_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let tc = ub(sget(st, 126), i) in
   let bc = ub(st + 65536, sget(st, 116) + i) in
   tc == 0 || bc != tc ? 0 : 1;
 
+/// gs_ci_catalog: rc eq target (st, s_off, len) -> int =.
 fn rc_eq_target(st:int, s_off:int, len:int) -> int =
   len < 0 ? 0 :
   ub(sget(st, 126), len) != 0 ? 0 :
   len == 0 ? 1 :
   iterate(rc_eq_target_step, len, 1, st);
 
+/// gs_ci_catalog: rc on str close (st, i) -> int =.
 fn rc_on_str_close(st:int, i:int) -> int =
   let d = sget(st, 117) in
   let s_off = sget(st, 116) in
@@ -586,6 +644,7 @@ fn rc_on_str_close(st:int, i:int) -> int =
     ) : st
   ) : st;
 
+/// gs_ci_catalog: rc scan step (acc, i, st) -> int =.
 fn rc_scan_step(acc:int, i:int, st:int) -> int =
   sget(st, 123) != 0 || sget(st, 118) == 2 ? acc :
   let c = ub(st + 65536, i) in
@@ -640,6 +699,7 @@ fn rc_scan_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) : acc;
 
+/// gs_ci_catalog: rc cmd parse step (acc, i, st) -> int =.
 fn rc_cmd_parse_step(acc:int, i:int, st:int) -> int =
   sget(st, 122) != 0 ? acc :
   let pos = sget(st, 124) + 1 + i in
@@ -672,19 +732,23 @@ fn rc_cmd_parse_step(acc:int, i:int, st:int) -> int =
     acc + ((st + us) & 0)
   ) : acc;
 
+/// gs_ci_catalog: rc has slash step (acc, i, st) -> int =.
 fn rc_has_slash_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let c = ub(sget(st, 126), i) in
   c == 0 ? 2 : c == 47 ? 1 : 0;
 
+/// gs_ci_catalog: rc has slash (st, p) -> int =.
 fn rc_has_slash(st:int, p:int) -> int =
   let s0 = sset(st, 126, p) in
   iterate(rc_has_slash_step, 512, 0, s0) == 1 ? 1 : 0;
 
+/// gs_ci_catalog: rc is sh (p) -> int =.
 fn rc_is_sh(p:int) -> int =
   ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0 ? 1 : 0;
 
 
+/// gs_ci_catalog: rc setup const strs (st) -> int =.
 fn rc_setup_const_strs(st:int) -> int =
   let b1 = st + 2898152 in
   let o = pb(b1, 0, 80) in let o = pb(b1, o, 65) in
@@ -736,17 +800,20 @@ fn rc_setup_const_strs(st:int) -> int =
   let _u3 = buf_set_u64(st, 2898652, 0) in
   st + ((o + st + st + st) & 0);
 
+/// gs_ci_catalog: rc cp argv step (acc, i, st) -> int =.
 fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
   let v = bslice_get_u64_le(st, 2897152 + i * 8) in
   let _u1 = buf_set_u64(st, 2897408 + (i + 1) * 8, v) in
   acc + (st & 0);
 
+/// gs_ci_catalog: rc ob put cstr step [effect(write, mem)] (acc, i, st) -> int =.
 effect(write, mem) fn rc_ob_put_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 127) != 0 ? acc :
   let c = ub(sget(st, 126), i) in
   c == 0 ? (let st = sset(st, 127, 1) in acc + (st & 0)) :
   ob_put(st, c);
 
+/// gs_ci_catalog: rc emit status [effect(write, mem)] (st, target, rc, tag) -> int =.
 effect(write, mem) fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 71, 83, 95, 67) in
@@ -775,6 +842,7 @@ effect(write, mem) fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int
   let o = ob_put(o, 10) in
   ob_flush(o);
 
+/// gs_ci_catalog: run check exec [effect(openat, read, close, write, fork, execve, wait4, mem)] (st, target, n) -> int =.
 effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(st:int, target:int, n:int) -> int =
   let sa = sset(sset(sset(sset(sset(st, 113, n), 114, 0), 115, 0), 116, 0), 117, 0) in
   let sb = sset(sset(sset(sset(sset(sa, 118, 0), 119, 0), 120, 0), 121, 0), 122, 0) in
@@ -818,6 +886,7 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(s
     rc + (fl & 0)
   );
 
+/// gs_ci_catalog: run check cmd [effect(openat, read, close, write, fork, execve, wait4, mem)] (st, target, cat_path) -> int =.
 effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_cmd(st:int, target:int, cat_path:int) -> int =
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
@@ -825,16 +894,19 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_cmd(st
   n <= 0 ? (let fl = rc_emit_status(st1, target, 203, 3) in 203 + (fl & 0)) :
   run_check_exec(st1, target, n);
 
+/// gs_ci_catalog: is run check (p) -> int =.
 fn is_run_check(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117
   && ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
 
 // Pure-GS --stats [catalog.json] and --list-zero-py [catalog.json] (zero-libc, O(N))
+/// gs_ci_catalog: st is key tool (buf, off, len) -> int =.
 fn st_is_key_tool(buf:int, off:int, len:int) -> int =
   len == 4
   && ub(buf, off) == 116 && ub(buf, off + 1) == 111
   && ub(buf, off + 2) == 111 && ub(buf, off + 3) == 108 ? 1 : 0;
 
+/// gs_ci_catalog: st has py step (acc, i, st) -> int =.
 fn st_has_py_step(acc:int, i:int, st:int) -> int =
   bslice_get_u64_le(st, 2899240) != 0 ? acc :
   let base = st + 65536 + bslice_get_u64_le(st, 2899224) in
@@ -846,6 +918,7 @@ fn st_has_py_step(acc:int, i:int, st:int) -> int =
     && ub(base, i + 4) == 111 && ub(base, i + 5) == 110) ? 1 : 0 in
   (hit_py == 1 || hit_python == 1) ? (let u = bslice_put_u64_le_ret(st, 2899240, 1) in 1 + (u & 0)) : acc;
 
+/// gs_ci_catalog: st str has py (st, off, len) -> int =.
 fn st_str_has_py(st:int, off:int, len:int) -> int =
   len < 3 ? 0 :
   let u0 = bslice_put_u64_le_ret(st, 2899224, off) in
@@ -855,16 +928,19 @@ fn st_str_has_py(st:int, off:int, len:int) -> int =
   let r = iterate(st_has_py_step, n, 0, st + (u2 & 0)) in
   bslice_get_u64_le(st + (r & 0), 2899240);
 
+/// gs_ci_catalog: st ob put slice step [effect(write, mem)] (acc, i, st) -> int =.
 effect(write, mem) fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, bslice_get_u64_le(st, 2899208) + i) in
   ob_put(st, c);
 
+/// gs_ci_catalog: st flush if needed [effect(write, mem)] (st) -> int =.
 effect(write, mem) fn st_flush_if_needed(st:int) -> int =
   sget(st, 0) >= 55000 ? (
     let fl = ob_flush(st) in
     sset(st + (fl & 0), 0, 0)
   ) : st;
 
+/// gs_ci_catalog: st on obj end [effect(write, fs_ro, proc, mem)] (st) -> int =.
 effect(write, fs_ro, proc, mem) fn st_on_obj_end(st:int) -> int =
   let tot = bslice_get_u64_le(st, 2899160) + 1 in
   let man = bslice_get_u64_le(st, 2899168) + bslice_get_u64_le(st, 2899192) in
@@ -882,6 +958,7 @@ effect(write, fs_ro, proc, mem) fn st_on_obj_end(st:int) -> int =
     ob_put(s3, 10)
   ) : s1;
 
+/// gs_ci_catalog: st on str close (st, i) -> int =.
 fn st_on_str_close(st:int, i:int) -> int =
   let d = sget(st, 117) in
   let s_off = sget(st, 116) in
@@ -913,6 +990,7 @@ fn st_on_str_close(st:int, i:int) -> int =
     st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 2899200, 1) in st + (u & 0)) : st
   ) : st;
 
+/// gs_ci_catalog: st scan step [effect(write, fs_ro, proc, mem)] (acc, i, st) -> int =.
 effect(write, fs_ro, proc, mem) fn st_scan_step(acc:int, i:int, st:int) -> int =
   sget(st, 118) == 2 ? acc :
   let c = ub(st + 65536, i) in
@@ -974,6 +1052,7 @@ effect(write, fs_ro, proc, mem) fn st_scan_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) : acc;
 
+/// gs_ci_catalog: run stats cmd [effect(openat, read, close, write, mem)] (st, cat_path, mode) -> int =.
 effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
@@ -1042,22 +1121,27 @@ effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, m
     (fl & 0)
   );
 
+/// gs_ci_catalog: is stats (p) -> int =.
 fn is_stats(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116
   && ub(p, 4) == 97 && ub(p, 5) == 116 && ub(p, 6) == 115 && ub(p, 7) == 0 ? 1 : 0;
 
+/// gs_ci_catalog: is list zero py (p) -> int =.
 fn is_list_zero_py(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
   && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 122 ? 1 : 0;
 
+/// gs_ci_catalog: is list uses py (p) -> int =.
 fn is_list_uses_py(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
   && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 117 ? 1 : 0;
 
+/// gs_ci_catalog: is help (p) -> int =.
 fn is_help(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101)
   || (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
 
+/// gs_ci_catalog: gcic run help [effect(write, mem)] (st) -> int =.
 effect(write, mem) fn gcic_run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 103, 115, 95, 99) in
@@ -1139,22 +1223,27 @@ effect(write, mem) fn gcic_run_help(st:int) -> int =
   let fl = ob_flush(o) in (fl & 0);
 
 // Pure-GS zero-libc --tsv-affected <checks.tsv> <file1> [file2 ...]
+/// gs_ci_catalog: is tsv affected (p) -> int =.
 fn is_tsv_affected(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 115 && ub(p, 4) == 118
   && ub(p, 5) == 45 && ub(p, 6) == 97 && ub(p, 7) == 102 && ub(p, 8) == 102 && ub(p, 9) == 101
   && ub(p, 10) == 99 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 100 && ub(p, 14) == 0 ? 1 : 0;
 
+/// gs_ci_catalog: tsv cstr len step (acc, i, p) -> int =.
 fn tsv_cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
+/// gs_ci_catalog: tsv cstr len (p) -> int =.
 fn tsv_cstr_len(p:int) -> int =
   let r = iterate(tsv_cstr_len_step, 512, 0 - 1, p) in r < 0 ? 512 : r;
 
+/// gs_ci_catalog: tsv is global checks (p, len) -> int =.
 fn tsv_is_global_checks(p:int, len:int) -> int =
   len == 13 && ub(p, 0) == 99 && ub(p, 1) == 105 && ub(p, 2) == 47
   && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 101 && ub(p, 6) == 99
   && ub(p, 7) == 107 && ub(p, 8) == 115 && ub(p, 9) == 46 && ub(p, 10) == 116
   && ub(p, 11) == 115 && ub(p, 12) == 118 ? 1 : 0;
 
+/// gs_ci_catalog: tsv is global seed (p, len) -> int =.
 fn tsv_is_global_seed(p:int, len:int) -> int =
   len == 28 && ub(p, 0) == 98 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 116
   && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 114 && ub(p, 7) == 97
@@ -1164,6 +1253,7 @@ fn tsv_is_global_seed(p:int, len:int) -> int =
   && ub(p, 20) == 54 && ub(p, 21) == 95 && ub(p, 22) == 54 && ub(p, 23) == 52
   && ub(p, 24) == 46 && ub(p, 25) == 101 && ub(p, 26) == 108 && ub(p, 27) == 102 ? 1 : 0;
 
+/// gs_ci_catalog: tsv load chg step (acc, i, st) -> int =.
 fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
   let raw_p = cli_argv_ptr(3 + i) in
   let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
@@ -1174,10 +1264,12 @@ fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
   let s3 = g == 1 ? sset(s2, 116, 1) : s2 in
   acc + (s3 & 0);
 
+/// gs_ci_catalog: tsv tok eq step (acc, i, st) -> int =.
 fn tsv_tok_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(st + 65536, sget(st, 122) + i) == ub(sget(st, 125), i) ? 1 : 0;
 
+/// gs_ci_catalog: tsv tok matches one (st, off, len, cp, ...) -> int =.
 fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
   len == 0 ? 0 :
   (len == 1 && ub(st + 65536, off) == 45) ? 0 :
@@ -1187,17 +1279,20 @@ fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
   let s0 = sset(sset(st, 122, off), 125, cp) in
   iterate(tsv_tok_eq_step, len, 1, s0);
 
+/// gs_ci_catalog: tsv tok match step (acc, k, st) -> int =.
 fn tsv_tok_match_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
   let cp = gcic_aget(st, 2822152, k) in
   let clen = gcic_aget(st, 2822664, k) in
   tsv_tok_matches_one(st, sget(st, 126), sget(st, 127), cp, clen);
 
+/// gs_ci_catalog: tsv tok matches any (st, off, len) -> int =.
 fn tsv_tok_matches_any(st:int, off:int, len:int) -> int =
   len == 0 ? 0 :
   let s0 = sset(sset(st, 126, off), 127, len) in
   iterate(tsv_tok_match_step, sget(s0, 115), 0, s0);
 
+/// gs_ci_catalog: tsv emit id step (acc, i, st) -> int =.
 fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
   let u = ob_put(st, ub(st + 65536, sget(st, 120) + i)) in
   acc + (u & 0);
@@ -1212,6 +1307,7 @@ fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
 //   bits 7..26 : tok_off (0..1048575)
 //   bits 27..46: id_off (0..1048575)
 //   bits 47..58: id_len (0..4095)
+/// gs_ci_catalog: tsv pack (skip, at_sol, col, hit, ...) -> int =.
 fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int =
   let cc = col > 6 ? 6 : col in
   let il = id_len > 4095 ? 4095 : id_len in
@@ -1223,6 +1319,7 @@ fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_
   | ((id_off & 1048575) << 27)
   | ((il & 4095) << 47);
 
+/// gs_ci_catalog: tsv finish line (st, state, end_off) -> int =.
 fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
   let skip = state & 1 in
   let at_sol = (state >> 1) & 1 in
@@ -1243,6 +1340,7 @@ fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
     ) : 0
   );
 
+/// gs_ci_catalog: tsv byte one (state, i, c, st) -> int =.
 fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
   let skip = state & 1 in
   c == 10 ? (
@@ -1283,11 +1381,13 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
     )
   );
 
+/// gs_ci_catalog: tsv byte step (state, i, st) -> int =.
 fn tsv_byte_step(state:int, i:int, st:int) -> int =
   let base = sget(st, 118) in
   let pos = base + i in
   tsv_byte_one(state, pos, buf_byte(st + 65536, pos) & 255, st);
 
+/// gs_ci_catalog: tsv step8 (state, base, w, st) -> int =.
 fn tsv_step8(state:int, base:int, w:int, st:int) -> int =
   let s0 = tsv_byte_one(state, base, w & 255, st) in
   let s1 = tsv_byte_one(s0, base + 1, (w >> 8) & 255, st) in
@@ -1301,12 +1401,14 @@ fn tsv_step8(state:int, base:int, w:int, st:int) -> int =
 // 8-byte SWAR scanner for delimiters '\n' (0x0a), '\t' (0x09), ',' (0x2c).
 // 0x0101010101010101 = 72340172838076673
 // 0x8080808080808080 = 72340172838076673 << 7
+/// gs_ci_catalog: tsv swar has (w, rep) -> int =.
 fn tsv_swar_has(w:int, rep:int) -> int =
   let lo = 72340172838076673 in
   let hi = lo << 7 in
   let x = w ^ rep in
   (x - lo) & (x ^ (0 - 1)) & hi;
 
+/// gs_ci_catalog: tsv swar step (state, q, st) -> int =.
 fn tsv_swar_step(state:int, q:int, st:int) -> int =
   let off = q << 3 in
   let w = buf_u64(st + 65536, off) in
@@ -1322,6 +1424,7 @@ fn tsv_swar_step(state:int, q:int, st:int) -> int =
     (at_sol == 0 && m_nl == 0 && m_tb == 0 && m_cm == 0) ? state : tsv_step8(state, off, w, st)
   );
 
+/// gs_ci_catalog: run tsv affected [effect(openat, read, close, write, mem)] (st, argc) -> int =.
 effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) -> int =
   let tsv_p = cli_argv_ptr(2) in
   let n = read_file(st, tsv_p) in
@@ -1346,10 +1449,12 @@ effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) ->
 // Scalars: 113=skip, 114=at_sol, 115=row_cnt, 116=dep_cnt, 117=col, 118=id_off,
 //          119=id_len, 120=err, 121=seen_hdr, 122=tab_cnt.
 // Uses off_chk_off() (600000) and off_chk_len() (604096) for up to 512 unique IDs.
+/// gs_ci_catalog: tv eq id step (acc, i, st) -> int =.
 fn tv_eq_id_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   (buf_byte(st + 65536, sget(st, 123) + i) & 255) == (buf_byte(st + 65536, sget(st, 124) + i) & 255) ? 1 : 0;
 
+/// gs_ci_catalog: tv find dup step (acc, k, st) -> int =.
 fn tv_find_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
   let l2 = gcic_aget(st, off_chk_len(), k) in
@@ -1357,6 +1462,7 @@ fn tv_find_dup_step(acc:int, k:int, st:int) -> int =
   let s0 = sset(sset(st, 123, sget(st, 118)), 124, gcic_aget(st, off_chk_off(), k)) in
   iterate(tv_eq_id_step, l2, 1, s0);
 
+/// gs_ci_catalog: tv finish row (st, end_off) -> int =.
 fn tv_finish_row(st:int, end_off:int) -> int =
   sget(st, 120) != 0 ? 0 :
   let at_sol = sget(st, 114) in
@@ -1379,6 +1485,7 @@ fn tv_finish_row(st:int, end_off:int) -> int =
     )
   );
 
+/// gs_ci_catalog: tv byte step (acc, i, st) -> int =.
 fn tv_byte_step(acc:int, i:int, st:int) -> int =
   sget(st, 120) != 0 ? acc :
   let c = buf_byte(st + 65536, i) & 255 in
@@ -1412,6 +1519,7 @@ fn tv_byte_step(acc:int, i:int, st:int) -> int =
     )
   );
 
+/// gs_ci_catalog: gcic validate tsv buf (st, n) -> int =.
 fn gcic_validate_tsv_buf(st:int, n:int) -> int =
   (n < 4 || (buf_byte(st + 65536, 0) & 255) != 35 || (buf_byte(st + 65536, 1) & 255) != 105
    || (buf_byte(st + 65536, 2) & 255) != 100 || (buf_byte(st + 65536, 3) & 255) != 9) ? 10 :
@@ -1426,6 +1534,7 @@ fn gcic_validate_tsv_buf(st:int, n:int) -> int =
     cnt <= 0 ? 10 : 0
   );
 
+/// gs_ci_catalog: emit tsv result [effect(write, mem)] (st, rc) -> int =.
 effect(write, mem) fn emit_tsv_result(st:int, rc:int) -> int =
   let o = sset(st, 0, 0) in
   rc == 0 ? (
@@ -1447,10 +1556,12 @@ effect(write, mem) fn emit_tsv_result(st:int, rc:int) -> int =
     ob_flush(o)
   );
 
+/// gs_ci_catalog: is check tsv (p) -> int =.
 fn is_check_tsv(p:int) -> int =
   ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107
   && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 118 && ub(p, 9) == 0 ? 1 : 0;
 
+/// gs_ci_catalog: main [effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)] (argc_dummy) -> int =.
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

@@ -4,26 +4,31 @@
 // Never modifies live selfhost-pure-gs/ binaries and never invokes --apply with confirm.
 
 effect(mmap)
+/// verify_s4_rs_hop256: p2 (b, o, c0, c1) -> int =.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b, o + 1, c1) in
   o + 2 + ((_0 + _1) & 0);
 
 effect(mmap)
+/// verify_s4_rs_hop256: p4 (b, o, c0, c1, ...) -> int =.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
+/// verify_s4_rs_hop256: p8 (b, o, c0, c1, ...) -> int =.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
+/// verify_s4_rs_hop256: pz (b, o) -> int =.
 fn pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 // Substring search: returns 1 if needle[0..nlen) occurs in hay[0..hlen), else 0.
 effect(mmap)
+/// verify_s4_rs_hop256: find step (acc, i, ctx) -> int =.
 fn find_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let hlen = k_get_u32_le(ctx, 16) in
@@ -32,6 +37,7 @@ fn find_step(acc:int, i:int, ctx:int) -> int =
   k_memeq(k_get_u64_le(ctx, 0), i, k_get_u64_le(ctx, 8), 0, nlen, ctx + 32);
 
 effect(mmap)
+/// verify_s4_rs_hop256: bytes contains (hay, hlen, needle, nlen, ...) -> int =.
 fn bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
   hlen < nlen ? 0 :
   let _0 = k_put_u64_le(scr, 0, hay) in
@@ -43,6 +49,7 @@ fn bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
 
 // Write fixed 64-byte hex constants.
 effect(mmap)
+/// verify_s4_rs_hop256: put driver sha (b) -> int =.
 fn put_driver_sha(b:int) -> int =
   let o0 = p8(b, 0, 53, 99, 51, 48, 57, 48, 99, 50) in
   let o1 = p8(b, o0, 99, 97, 53, 102, 51, 102, 57, 100) in
@@ -55,6 +62,7 @@ fn put_driver_sha(b:int) -> int =
   pz(b, o7);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put base s4 sha (b) -> int =.
 fn put_base_s4_sha(b:int) -> int =
   let o0 = p8(b, 0, 97, 101, 55, 55, 102, 49, 56, 54) in
   let o1 = p8(b, o0, 101, 51, 56, 56, 48, 97, 49, 102) in
@@ -68,6 +76,7 @@ fn put_base_s4_sha(b:int) -> int =
 
 // Paths relative to repo root.
 effect(mmap)
+/// verify_s4_rs_hop256: put p driver bin (b) -> int =.
 fn put_p_driver_bin(b:int) -> int =
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
   let o = p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
@@ -76,6 +85,7 @@ fn put_p_driver_bin(b:int) -> int =
   p2(b, o, 0, 0);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put p driver rt (b) -> int =.
 fn put_p_driver_rt(b:int) -> int =
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
   let o = p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
@@ -84,6 +94,7 @@ fn put_p_driver_rt(b:int) -> int =
   p2(b, o, 0, 0);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put p live s4 (b) -> int =.
 fn put_p_live_s4(b:int) -> int =
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
   let o = p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
@@ -94,12 +105,14 @@ fn put_p_live_s4(b:int) -> int =
   p2(b, o, 0, 0);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put p env (b) -> int =.
 fn put_p_env(b:int) -> int =
   // /usr/bin/env
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
   pz(b, p4(b, o, 47, 101, 110, 118));
 
 effect(mmap)
+/// verify_s4_rs_hop256: put path arg (b) -> int =.
 fn put_path_arg(b:int) -> int =
   // PATH=/usr/bin:/bin
   let o = p8(b, 0, 80, 65, 84, 72, 61, 47, 117, 115) in
@@ -107,6 +120,7 @@ fn put_path_arg(b:int) -> int =
   pz(b, p2(b, o, 105, 110));
 
 effect(mmap)
+/// verify_s4_rs_hop256: put p cutover (b) -> int =.
 fn put_p_cutover(b:int) -> int =
   // scripts/cutover-s4-rs-hop256.sh
   let o = p8(b, 0, 115, 99, 114, 105, 112, 116, 115, 47) in
@@ -116,6 +130,7 @@ fn put_p_cutover(b:int) -> int =
   pz(b, p4(b, o, 46, 115, 104, 0));
 
 effect(mmap)
+/// verify_s4_rs_hop256: put arg apply (b) -> int =.
 fn put_arg_apply(b:int) -> int =
   // --apply
   let o = p4(b, 0, 45, 45, 97, 112) in
@@ -123,12 +138,14 @@ fn put_arg_apply(b:int) -> int =
   pz(b, p2(b, o, 121, 0));
 
 effect(mmap)
+/// verify_s4_rs_hop256: put arg dry run (b) -> int =.
 fn put_arg_dry_run(b:int) -> int =
   // --dry-run
   let o = p8(b, 0, 45, 45, 100, 114, 121, 45, 114, 117) in
   pz(b, p2(b, o, 110, 0));
 
 effect(mmap)
+/// verify_s4_rs_hop256: put n guard (b) -> int =.
 fn put_n_guard(b:int) -> int =
   // --confirm-owner-window (22B)
   let o = p8(b, 0, 45, 45, 99, 111, 110, 102, 105, 114) in
@@ -137,6 +154,7 @@ fn put_n_guard(b:int) -> int =
   p2(b, o, 111, 119);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put n dry ok (b) -> int =.
 fn put_n_dry_ok(b:int) -> int =
   // CUTOVER_DRY_RUN=PASS live_modified=false (40B)
   let o = p8(b, 0, 67, 85, 84, 79, 86, 69, 82, 95) in
@@ -146,6 +164,7 @@ fn put_n_dry_ok(b:int) -> int =
   p8(b, o, 101, 100, 61, 102, 97, 108, 115, 101);
 
 effect(mmap)
+/// verify_s4_rs_hop256: put n s4 sha (b) -> int =.
 fn put_n_s4_sha(b:int) -> int =
   let o0 = p8(b, 0, 115, 116, 97, 103, 101, 100, 95, 115) in
   let o1 = p8(b, o0, 52, 95, 115, 104, 97, 61, 48, 101) in
@@ -162,26 +181,35 @@ fn put_n_s4_sha(b:int) -> int =
 
 // Short check names.
 effect(mmap)
+/// verify_s4_rs_hop256: nm drv bin (b) -> int = pz(b, p8(b, 0, 100, 114, 118, 95, 98, 105, 110, 0));.
 fn nm_drv_bin(b:int) -> int = pz(b, p8(b, 0, 100, 114, 118, 95, 98, 105, 110, 0));
 effect(mmap)
+/// verify_s4_rs_hop256: nm drv rt (b) -> int = pz(b, p8(b, 0, 100, 114, 118, 95, 114, 116, 0, 0));.
 fn nm_drv_rt(b:int) -> int = pz(b, p8(b, 0, 100, 114, 118, 95, 114, 116, 0, 0));
 effect(mmap)
+/// verify_s4_rs_hop256: nm s4 pre (b) -> int = pz(b, p8(b, 0, 115, 52, 95, 112, 114, 101, 0, 0));.
 fn nm_s4_pre(b:int) -> int = pz(b, p8(b, 0, 115, 52, 95, 112, 114, 101, 0, 0));
 effect(mmap)
+/// verify_s4_rs_hop256: nm guard (b) -> int = pz(b, p8(b, 0, 103, 117, 97, 114, 100, 95, 114, 99));.
 fn nm_guard(b:int) -> int = pz(b, p8(b, 0, 103, 117, 97, 114, 100, 95, 114, 99));
 effect(mmap)
+/// verify_s4_rs_hop256: nm dry ok (b) -> int = pz(b, p8(b, 0, 100, 114, 121, 95, 114, 117, 110, 0));.
 fn nm_dry_ok(b:int) -> int = pz(b, p8(b, 0, 100, 114, 121, 95, 114, 117, 110, 0));
 effect(mmap)
+/// verify_s4_rs_hop256: nm s4 tgt (b) -> int = pz(b, p8(b, 0, 115, 52, 95, 116, 103, 116, 0, 0));.
 fn nm_s4_tgt(b:int) -> int = pz(b, p8(b, 0, 115, 52, 95, 116, 103, 116, 0, 0));
 effect(mmap)
+/// verify_s4_rs_hop256: nm s4 post (b) -> int = pz(b, p8(b, 0, 115, 52, 95, 112, 111, 115, 116, 0));.
 fn nm_s4_post(b:int) -> int = pz(b, p8(b, 0, 115, 52, 95, 112, 111, 115, 116, 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_s4_rs_hop256: check sha (st, out, ctx, chunk, ...) -> int =.
 fn check_sha(st:int, out:int, ctx:int, chunk:int, scr:int, path:int, exp:int, nm:int) -> int =
   let h = sha256_file(ctx, path, chunk, 65536, scr) in
   assert_sha256(st + (h & 0), out, ctx, exp, nm);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_s4_rs_hop256: check exec guard (st, out, a, scr, ...) -> int =.
 fn check_exec_guard(st:int, out:int, a:int, scr:int, nm:int) -> int =
   let envp = arena_alloc(a, 32) in
   let patha = arena_alloc(a, 32) in
@@ -212,11 +240,13 @@ fn check_exec_guard(st:int, out:int, a:int, scr:int, nm:int) -> int =
 
 
 effect(proc,kill,nanosleep,clock_gettime,mmap)
+/// verify_s4_rs_hop256: exec watch 100 (wrk, i, unused) -> int =.
 fn exec_watch_100(wrk:int, i:int, unused:int) -> int =
   let _u = iterate(exec_watch_s, 100, wrk, unused) in
   wrk + (_u & 0);
 
 effect(proc,read,close,kill,nanosleep,clock_gettime,mmap,exit_group)
+/// verify_s4_rs_hop256: exec capture long (prog, argv_ptrs, wrk, res, ...) -> int =.
 fn exec_capture_long(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:int, err_buf:int, err_cap:int, timeout_ms:int) -> int =
   let _e = k_put_u64_le(wrk, 32, 0) in
   let p1 = k_fx_pipe2(wrk + (_e & 0), 0) in
@@ -267,6 +297,7 @@ fn exec_capture_long(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out
     rc + ((_r0+_r1+_r2+_r3) & 0);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_s4_rs_hop256: check exec dryrun (st, out, a, scr, ...) -> int =.
 fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> int =
   let envp = arena_alloc(a, 32) in
   let patha = arena_alloc(a, 32) in
@@ -300,6 +331,7 @@ fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> 
   assert_eq(st + (a1 & 0), out, has_sha, 1, nm_sha);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_s4_rs_hop256: main -> int =.
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in

@@ -24,8 +24,11 @@ import "gs_verify_io_common.gs"
 //   [80000..524288)  : elf1 read buffer
 //   [524288..968576) : elf2 read buffer
 
+/// gs_verify_e2e_triad: chain salt -> int = 2048256;.
 fn chain_salt() -> int = 2048256;
+/// gs_verify_e2e_triad: frame geo -> int = 64;.
 fn frame_geo() -> int = 64;
+/// gs_verify_e2e_triad: frame stride -> int = 14;.
 fn frame_stride() -> int = 14;
 
 // --- Low-level byte/word memory helpers ---
@@ -41,6 +44,7 @@ effect(mmap)
 effect(openat)
 
 // --- Pool builder ---
+/// gs_verify_e2e_triad: bp put cstr step (acc, i, b) -> int =.
 fn bp_put_cstr_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let s = rd_u64_le(b, 64) in
@@ -48,6 +52,7 @@ fn bp_put_cstr_step(acc:int, i:int, b:int) -> int =
   ch == 0 ? 1 :
   let p = bp_put(b, ch) in (p & 0);
 
+/// gs_verify_e2e_triad: bp put cstr [effect(mmap)] (b, s) -> int =.
 effect(mmap) fn bp_put_cstr(b:int, s:int) -> int =
   let w = wr_u64_le(b, 64, s) in
   let r = iterate(bp_put_cstr_step, 4096, 0, b + (w & 0)) in
@@ -58,6 +63,7 @@ effect(mmap)
 
 
 
+/// gs_verify_e2e_triad: pool begin (st) -> int =.
 fn pool_begin(st:int) -> int =
   let cur = rd_u64_le(st, 0) in
   let cur2 = cur < 4096 ? 4096 : cur in
@@ -78,6 +84,7 @@ effect(write, mmap)
 
 // --- Static string builders ---
 
+/// gs_verify_e2e_triad: s verifier gs (st) -> int =.
 fn s_verifier_gs(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -96,6 +103,7 @@ fn s_verifier_gs(st:int) -> int =
   pool_end(p);
 
 
+/// gs_verify_e2e_triad: s c green [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_c_green(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -114,6 +122,7 @@ effect(mmap) fn s_c_green(st:int) -> int =
   pool_end(p);
 
 
+/// gs_verify_e2e_triad: s activate gs [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_activate_gs(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 111, 111, 108) in
@@ -129,6 +138,7 @@ effect(mmap) fn s_activate_gs(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s tmp elf [effect(mmap)] (st, pid, idx) -> int =.
 effect(mmap) fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -146,6 +156,7 @@ effect(mmap)
 
 
 
+/// gs_verify_e2e_triad: s geo val (st) -> int =.
 fn s_geo_val(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 54, 52, 44, 48) in
@@ -154,6 +165,7 @@ fn s_geo_val(st:int) -> int =
   let p = bp_put4(p, 44, 48, 44, 48) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s flag rr [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_flag_rr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 114, 101) in
@@ -162,9 +174,12 @@ effect(mmap) fn s_flag_rr(st:int) -> int =
   let p = bp_put4(p, 117, 108, 116, 0) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s 1 [effect(mmap)] (st) -> int = pool_end(bp_put(pool_begin(st), 49));.
 effect(mmap) fn s_1(st:int) -> int = pool_end(bp_put(pool_begin(st), 49));
+/// gs_verify_e2e_triad: s 0 [effect(mmap)] (st) -> int = pool_end(bp_put(pool_begin(st), 48));.
 effect(mmap) fn s_0(st:int) -> int = pool_end(bp_put(pool_begin(st), 48));
 
+/// gs_verify_e2e_triad: s err [effect(mmap)] (st, code) -> int =.
 effect(mmap) fn s_err(st:int, code:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 69, 50, 69, 95) in
@@ -176,6 +191,7 @@ effect(mmap) fn s_err(st:int, code:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s ok hdr [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_ok_hdr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 69, 50, 69, 95) in
@@ -198,6 +214,7 @@ effect(mmap) fn s_ok_hdr(st:int) -> int =
   let p = bp_put4(p, 101, 115, 61, 0) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s kv triad [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_kv_triad(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 32, 116, 114, 105) in
@@ -205,6 +222,7 @@ effect(mmap) fn s_kv_triad(st:int) -> int =
   let p = bp_put4(p, 112, 51, 49, 61) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: s kv act [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_kv_act(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 32, 97, 99, 116) in
@@ -216,6 +234,7 @@ effect(mmap) fn s_kv_act(st:int) -> int =
 effect(mmap)
 
 // --- File helpers ---
+/// gs_verify_e2e_triad: file nonempty [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn file_nonempty(st:int, path:int) -> int =
   let fd = sys_open_ro(path) in
   fd < 0 ? 0 :
@@ -232,6 +251,7 @@ effect(mmap)
 
 
 // --- Compile verifier twice for DET=2/2 ---
+/// gs_verify_e2e_triad: run compile [effect(fork, execve, wait4, exit_group, mmap)] (st, comp, src, out_p) -> int =.
 effect(fork, execve, wait4, exit_group, mmap) fn run_compile(st:int, comp:int, src:int, out_p:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -262,17 +282,21 @@ effect(fork, execve, wait4, exit_group, mmap) fn run_compile(st:int, comp:int, s
   );
 
 // --- Reference mix64 & commitments (exact mirror of verify-e2e-triad.py) ---
+/// gs_verify_e2e_triad: mix64 [effect(pure, mmap)] (x) -> int =.
 effect(pure, mmap) fn mix64(x:int) -> int =
   let a = (x ^ (x >> 17)) * 1315423911 in
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & mask31();
 
 // Frame buffer word access at st + 70000 + 8 (skipping 8-byte u64 header)
+/// gs_verify_e2e_triad: fw get [effect(mmap)] (st, idx) -> int = rd_i32_le(st + 70008, idx * 4);.
 effect(mmap) fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
+/// gs_verify_e2e_triad: out get [effect(mmap)] (st, idx) -> int = rd_i32_le(st + 71000, idx * 4);.
 effect(mmap) fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
 
 effect(mmap)
 
+/// gs_verify_e2e_triad: build op1 base (st, magic) -> int =.
 fn build_op1_base(st:int, magic:int) -> int =
   let h = wr_u64_le(st, 70000, frame_geo()) in
   let z = iterate(zero_frame_it, frame_geo(), 0, st + (h & 0)) in
@@ -308,6 +332,7 @@ fn build_op1_base(st:int, magic:int) -> int =
            fw_set(st, b2 + 12, 3) + fw_set(st, b2 + 13, 755001) in
   ((z & 0) + h0 + h1 + h2 + h3 + h4 + h5 + d0 + d1 + d2) & 0;
 
+/// gs_verify_e2e_triad: ref domain fp [effect(mmap)] (st, d) -> int =.
 effect(mmap) fn ref_domain_fp(st:int, d:int) -> int =
   let b = 8 + d * frame_stride() in
   let salt = fw_get(st, 4) in
@@ -316,6 +341,7 @@ effect(mmap) fn ref_domain_fp(st:int, d:int) -> int =
   let h2 = mix64(h1 ^ (fw_get(st, b + 6) ^ fw_get(st, b + 7))) in
   mix64(h2 ^ (fw_get(st, b + 8) * 13 + fw_get(st, b + 10) * 17)) & mask31();
 
+/// gs_verify_e2e_triad: ref triad fp save [effect(mmap)] (st) -> int =.
 effect(mmap) fn ref_triad_fp_save(st:int) -> int =
   let salt = fw_get(st, 4) in
   let ds0 = ref_domain_fp(st, 0) in
@@ -336,6 +362,7 @@ effect(mmap) fn ref_triad_fp_save(st:int) -> int =
   let w6 = wr_u32_le(st + 73000, 24, hfp) in
   rcpt + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
 
+/// gs_verify_e2e_triad: build op2 base [effect(mmap)] (st, op_kind, state_code) -> int =.
 effect(mmap) fn build_op2_base(st:int, op_kind:int, state_code:int) -> int =
   let h = wr_u64_le(st, 70000, frame_geo()) in
   let z = iterate(zero_frame_it, frame_geo(), 0, st + (h & 0)) in
@@ -352,12 +379,14 @@ effect(mmap) fn build_op2_base(st:int, op_kind:int, state_code:int) -> int =
           fw_set(st, 18, 123456) + fw_set(st, 19, 654321) in
   ((z & 0) + w) & 0;
 
+/// gs_verify_e2e_triad: ref act commit [effect(mmap)] (st) -> int =.
 effect(mmap) fn ref_act_commit(st:int) -> int =
   let a0 = mix64(fw_get(st, 8) ^ (fw_get(st, 10) * 7 + fw_get(st, 6) * 13 + fw_get(st, 4))) in
   let a1 = mix64(a0 ^ (fw_get(st, 15) * 17 + fw_get(st, 16) * 19 + fw_get(st, 17) * 23)) in
   mix64(a1 ^ (fw_get(st, 18) * 29 + fw_get(st, 19) * 31)) & mask31();
 
 // --- Invoke triad verifier ELF via temp files + fork + execve + wait4 ---
+/// gs_verify_e2e_triad: s tmp io [effect(mmap)] (st, ch, pid) -> int =.
 effect(mmap) fn s_tmp_io(st:int, ch:int, pid:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -366,6 +395,7 @@ effect(mmap) fn s_tmp_io(st:int, ch:int, pid:int) -> int =
   let p = bp_put_int(p, pid) in
   pool_end(p);
 
+/// gs_verify_e2e_triad: call frame [effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, exit_group, mmap)] (st, elf_p) -> int =.
 effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, exit_group, mmap) fn call_frame(st:int, elf_p:int) -> int =
   let mypid = sys_getpid() in
   let fin_p = s_tmp_io(st, 105, mypid) in
@@ -400,30 +430,35 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
     (w < 0 || rn < 56) ? (0 - 1) + (u2 & 0) : 0 + (u2 & 0)
   );
 
+/// gs_verify_e2e_triad: check op1 neg [effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)] (st, elf_p, idx, val, ...) -> int =.
 effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op1_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
   let b = build_op1_base(st, magic_gsf1()) in
   let m = fw_set(st, idx, val) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == expected_rc) ? 1 : 0;
 
+/// gs_verify_e2e_triad: check op1 swap [effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)] (st, elf_p) -> int =.
 effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op1_swap(st:int, elf_p:int) -> int =
   let b = build_op1_base(st, magic_gsf1()) in
   let m = fw_set(st, 8, 2) + fw_set(st, 22, 1) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == 2) ? 1 : 0;
 
+/// gs_verify_e2e_triad: check op2 neg [effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)] (st, elf_p, idx, val, ...) -> int =.
 effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op2_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
   let b = build_op2_base(st, 1, 1) in
   let m = fw_set(st, idx, val) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == expected_rc) ? 1 : 0;
 
+/// gs_verify_e2e_triad: fail clean [effect(openat, read, write, close, mmap)] (st, e1, e2, code) -> int =.
 effect(openat, read, write, close, mmap) fn fail_clean(st:int, e1:int, e2:int, code:int) -> int =
   let u1 = e1 != 0 ? sys_unlink(e1) : 0 in
   let u2 = e2 != 0 ? sys_unlink(e2) : 0 in
   let w = print_err(s_err(st, code)) in
   1 + ((u1 + u2 + w) & 0);
 
+/// gs_verify_e2e_triad: main [effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_group)] -> int =.
 effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main() -> int =
   let st = sys_mmap_rw(1048576) in
   let pr = pool_reset(st) in

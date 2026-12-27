@@ -4,25 +4,30 @@
 // and executes target ELF (argv[1]) with <6q stdin -> <q stdout under env={}.
 
 effect(mmap)
+/// verify_phase5_arena_scorer: p2 (b, o, c0, c1) -> int =.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b, o + 1, c1) in
   o + 2 + ((_0 + _1) & 0);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: p4 (b, o, c0, c1, ...) -> int =.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: p8 (b, o, c0, c1, ...) -> int =.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: pz (b, o) -> int =.
 fn pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: put default tsv (b) -> int =.
 fn put_default_tsv(b:int) -> int =
   // tests/vectors/phase5_arena_scorer.tsv
   let o = p8(b, 0, 116, 101, 115, 116, 115, 47, 118, 101) in
@@ -33,6 +38,7 @@ fn put_default_tsv(b:int) -> int =
   pz(b, p2(b, o, 118, 0));
 
 effect(mmap)
+/// verify_phase5_arena_scorer: put default elf (b) -> int =.
 fn put_default_elf(b:int) -> int =
   // /tmp/gs_phase5_arena_scorer.elf
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
@@ -42,10 +48,12 @@ fn put_default_elf(b:int) -> int =
   pz(b, o);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: nm vec (b) -> int = pz(b, p4(b, 0, 118, 101, 99, 0));.
 fn nm_vec(b:int) -> int = pz(b, p4(b, 0, 118, 101, 99, 0));
 
 // Spawn ELF with 48-byte stdin and capture 8-byte stdout + exit code under env={}.
 effect(proc, write, read, close, mmap, exit_group, time)
+/// verify_phase5_arena_scorer: run vec 6q (prog, argv, in_buf, out_buf, ...) -> int =.
 fn run_vec_6q(prog:int, argv:int, in_buf:int, out_buf:int, wrk:int, res:int) -> int =
   let _e = k_put_u64_le(wrk, 32, 0) in
   let p_in = k_fx_pipe2(wrk + (_e & 0), 0) in
@@ -81,6 +89,7 @@ fn run_vec_6q(prog:int, argv:int, in_buf:int, out_buf:int, wrk:int, res:int) -> 
 
 // Parse signed decimal integer starting at p[*pos_ptr], advancing past trailing spaces.
 effect(mmap)
+/// verify_phase5_arena_scorer: skip ws s (acc, i, ctx) -> int =.
 fn skip_ws_s(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let lim = k_get_u32_le(ctx, 8) in
@@ -89,6 +98,7 @@ fn skip_ws_s(acc:int, i:int, ctx:int) -> int =
   c == 32 || c == 9 ? acc + 1 : acc;
 
 effect(mmap)
+/// verify_phase5_arena_scorer: parse digits s (acc, i, ctx) -> int =.
 fn parse_digits_s(acc:int, i:int, ctx:int) -> int =
   let done = k_get_u32_le(ctx, 16) in
   done != 0 ? acc :
@@ -103,6 +113,7 @@ fn parse_digits_s(acc:int, i:int, ctx:int) -> int =
     let _d = k_put_u32_le(ctx, 16, 1) in acc + (_d & 0);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: parse i64 (buf, lim, pos_ptr, scr) -> int =.
 fn parse_i64(buf:int, lim:int, pos_ptr:int, scr:int) -> int =
   let p0 = k_get_u32_le(pos_ptr, 0) in
   let _0 = k_put_u64_le(scr, 0, buf) in
@@ -117,6 +128,7 @@ fn parse_i64(buf:int, lim:int, pos_ptr:int, scr:int) -> int =
   (neg == 1 ? (0 - mag) : mag) + (_4 & 0);
 
 effect(mmap)
+/// verify_phase5_arena_scorer: find nl s (acc, i, ctx) -> int =.
 fn find_nl_s(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let lim = k_get_u32_le(ctx, 8) in
@@ -124,6 +136,7 @@ fn find_nl_s(acc:int, i:int, ctx:int) -> int =
   kb(buf, acc) == 10 ? acc : acc + 1;
 
 effect(proc, write, read, close, mmap, exit_group, time)
+/// verify_phase5_arena_scorer: vec loop s (ctx, i, unused) -> int =.
 fn vec_loop_s(ctx:int, i:int, unused:int) -> int =
   let pos_ptr = ctx + 0 in
   let tsv_len = k_get_u32_le(ctx, 8) in
@@ -172,6 +185,7 @@ fn vec_loop_s(ctx:int, i:int, unused:int) -> int =
   ctx + (_rec & 0);
 
 effect(openat,write,read,close,proc,mmap,exit_group)
+/// verify_phase5_arena_scorer: main -> int =.
 fn main() -> int =
   let mem = k_fx_mmap(131072) in
   let st = mem in

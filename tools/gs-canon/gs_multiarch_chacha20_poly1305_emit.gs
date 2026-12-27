@@ -14,6 +14,7 @@ import "gc_emit_common.gs"
 
 
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc patch mode [effect(mmap)] (b, foff, loff, m) -> int =.
 effect(mmap) fn mc20p_gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 1) ? gc_sb(b, foff + 30, gc_u8(b, foff + 30) ^ 1) :
   (m == 2) ? gc_put32le(b, loff, 140) :
@@ -21,6 +22,7 @@ effect(mmap) fn mc20p_gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 4) ? gc_sb(b, foff + 0, 88) :
   (m == 5) ? gc_sb(b, foff + 4, 1) : 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
@@ -40,6 +42,7 @@ effect(mmap) fn mc20p_gc_x64_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 4181036360, 2332033030) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 445197, 788103936) in
   let _1 = gc_put64le(b, 136, 108560911, 109772800) in
@@ -59,6 +62,7 @@ effect(mmap) fn mc20p_gc_x64_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 1200160907, 3229829392) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 3347269636, 1976172292) in
   let _1 = gc_put64le(b, 264, 1032669422, 1800) in
@@ -78,6 +82,7 @@ effect(mmap) fn mc20p_gc_x64_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 2336490325, 21274372) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 2336524036, 826574596) in
   let _1 = gc_put64le(b, 392, 79795972, 2336493719) in
@@ -97,6 +102,7 @@ effect(mmap) fn mc20p_gc_x64_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 3330492416, 3347269636) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 3229829380, 1976172292) in
   let _1 = gc_put64le(b, 520, 1032669417, 1832) in
@@ -116,6 +122,7 @@ effect(mmap) fn mc20p_gc_x64_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 102380941, 1719664640) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 1719668483, 1719668487) in
   let _1 = gc_put64le(b, 648, 1719668491, 1719668495) in
@@ -135,6 +142,7 @@ effect(mmap) fn mc20p_gc_x64_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 1200310272, 76367888) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 1082739072, 1200310280) in
   let _1 = gc_put64le(b, 776, 76367896, 1082739072) in
@@ -154,6 +162,7 @@ effect(mmap) fn mc20p_gc_x64_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 1183564545, 149471500) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 13, 3288418561) in
   let _1 = gc_put64le(b, 904, 2166197576, 1275068421) in
@@ -173,6 +182,7 @@ effect(mmap) fn mc20p_gc_x64_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 128913224, 1220608329) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 1209025419, 406957839) in
   let _1 = gc_put64le(b, 1032, 1220608329, 1209549707) in
@@ -192,6 +202,7 @@ effect(mmap) fn mc20p_gc_x64_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 1202655048, 3271641352) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 407079752, 128913224) in
   let _1 = gc_put64le(b, 1160, 1220739401, 1210073995) in
@@ -211,6 +222,7 @@ effect(mmap) fn mc20p_gc_x64_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 2169051880, 4294967266) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 3271641347, 1222150476) in
   let _1 = gc_put64le(b, 1288, 1226500289, 4294960001) in
@@ -230,6 +242,7 @@ effect(mmap) fn mc20p_gc_x64_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 3242778761, 2169051880) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 4294967268, 76367875) in
   let _1 = gc_put64le(b, 1416, 3221309824, 1220577612) in
@@ -249,6 +262,7 @@ effect(mmap) fn mc20p_gc_x64_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 3224456393, 1237852488) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 827113521, 3407956171) in
   let _1 = gc_put64le(b, 1544, 1289302345, 558420529) in
@@ -268,6 +282,7 @@ effect(mmap) fn mc20p_gc_x64_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 572, 21563019) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 797525189, 552452425) in
   let _1 = gc_put64le(b, 1672, 1292125835, 21622273) in
@@ -287,6 +302,7 @@ effect(mmap) fn mc20p_gc_x64_c13(b:int) -> int =
   let _15 = gc_put64le(b, 1784, 822415104, 3206802431) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 41, 717167851) in
   let _1 = gc_put64le(b, 1800, 3942645760, 2866965) in
@@ -306,6 +322,7 @@ effect(mmap) fn mc20p_gc_x64_c14(b:int) -> int =
   let _15 = gc_put64le(b, 1912, 876958535, 487936) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 1094713344, 1162101570) in
   let _1 = gc_put64le(b, 1928, 1364215622, 3250606930) in
@@ -325,12 +342,14 @@ effect(mmap) fn mc20p_gc_x64_c15(b:int) -> int =
   let _15 = gc_put64le(b, 2040, 1267658974, 1994759546) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc x64 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_x64_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 3464914386, 375475142) in
   let _1 = gc_put64le(b, 2056, 1493950746, 1793198415) in
   let _2 = gc_put64le(b, 2064, 3408826494, 2433114320) in
   (_0 + _1 + _2) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc build x64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn mc20p_gc_build_x64(b:int, m:int) -> int =
   let _c0 = mc20p_gc_x64_c0(b) in
   let _c1 = mc20p_gc_x64_c1(b) in
@@ -352,6 +371,7 @@ effect(mmap) fn mc20p_gc_build_x64(b:int, m:int) -> int =
   let _pm = mc20p_gc_patch_mode(b, 1912, 1872, m) in
   2072 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _pm) & 0);
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
@@ -371,6 +391,7 @@ effect(mmap) fn mc20p_gc_a64_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 268455859, 268457140) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 268455488, 3107979265) in
   let _1 = gc_put64le(b, 136, 1895872575, 1409305507) in
@@ -390,6 +411,7 @@ effect(mmap) fn mc20p_gc_a64_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 3103788672, 268454529) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 3107979296, 3103789696) in
   let _1 = gc_put64le(b, 264, 3107980320, 3103790720) in
@@ -409,6 +431,7 @@ effect(mmap) fn mc20p_gc_a64_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 3103805056, 3107984000) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 3103806080, 3107985024) in
   let _1 = gc_put64le(b, 392, 3103807104, 3107986048) in
@@ -428,6 +451,7 @@ effect(mmap) fn mc20p_gc_a64_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 2332298212, 960497733) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 2332363749, 960498758) in
   let _1 = gc_put64le(b, 520, 2332429286, 3093522471) in
@@ -447,6 +471,7 @@ effect(mmap) fn mc20p_gc_a64_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 327705864, 3089393704) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 2432700482, 1895826795) in
   let _1 = gc_put64le(b, 648, 1426062113, 1895826762) in
@@ -466,6 +491,7 @@ effect(mmap) fn mc20p_gc_a64_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 3108002433, 184614912) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 3103824512, 3107987072) in
   let _1 = gc_put64le(b, 776, 3108003457, 184614912) in
@@ -485,6 +511,7 @@ effect(mmap) fn mc20p_gc_a64_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 4177551423, 4177552447) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 960514656, 956301344) in
   let _1 = gc_put64le(b, 904, 960515680, 956302368) in
@@ -504,6 +531,7 @@ effect(mmap) fn mc20p_gc_a64_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 941779040, 2432697410) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 402653177, 285228706) in
   let _1 = gc_put64le(b, 1032, 1392802882, 2332169186) in
@@ -523,6 +551,7 @@ effect(mmap) fn mc20p_gc_a64_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 956309536, 960507936) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 167968768, 956313632) in
   let _1 = gc_put64le(b, 1160, 2432877186, 3091202080) in
@@ -542,6 +571,7 @@ effect(mmap) fn mc20p_gc_a64_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 2332035072, 4177528928) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 4181725248, 2332035072) in
   let _1 = gc_put64le(b, 1288, 4177529952, 3531603976) in
@@ -561,6 +591,7 @@ effect(mmap) fn mc20p_gc_a64_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 3544212480, 2332033387) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 3091251232, 1393064960) in
   let _1 = gc_put64le(b, 1416, 2853896192, 2332033420) in
@@ -580,6 +611,7 @@ effect(mmap) fn mc20p_gc_a64_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 4181722882, 2600631296) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 2332034025, 4181722944) in
   let _1 = gc_put64le(b, 1544, 4181721858, 2600631296) in
@@ -599,6 +631,7 @@ effect(mmap) fn mc20p_gc_a64_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 4181724962, 2600631296) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 2332033354, 4181726016) in
   let _1 = gc_put64le(b, 1672, 4181723938, 2600631296) in
@@ -618,6 +651,7 @@ effect(mmap) fn mc20p_gc_a64_c13(b:int) -> int =
   let _15 = gc_put64le(b, 1784, 4181724930, 2600631296) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 2332033420, 4181723968) in
   let _1 = gc_put64le(b, 1800, 4181723906, 2600631296) in
@@ -637,6 +671,7 @@ effect(mmap) fn mc20p_gc_a64_c14(b:int) -> int =
   let _15 = gc_put64le(b, 1912, 3544212744, 2332033321) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 2432712737, 402653038) in
   let _1 = gc_put64le(b, 1928, 3545955616, 3544212777) in
@@ -656,6 +691,7 @@ effect(mmap) fn mc20p_gc_a64_c15(b:int) -> int =
   let _15 = gc_put64le(b, 2040, 2332033425, 3533733888) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 3405775409, 3548380704) in
   let _1 = gc_put64le(b, 2056, 3531604002, 3405905920) in
@@ -675,6 +711,7 @@ effect(mmap) fn mc20p_gc_a64_c16(b:int) -> int =
   let _15 = gc_put64le(b, 2168, 2432844417, 2432860802) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 3107979296, 2332033453) in
   let _1 = gc_put64le(b, 2184, 3103785037, 3546348973) in
@@ -694,6 +731,7 @@ effect(mmap) fn mc20p_gc_a64_c17(b:int) -> int =
   let _15 = gc_put64le(b, 2296, 960497701, 1241841796) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 704905315, 960498756) in
   let _1 = gc_put64le(b, 2312, 960498725, 1241841796) in
@@ -713,6 +751,7 @@ effect(mmap) fn mc20p_gc_a64_c18(b:int) -> int =
   let _15 = gc_put64le(b, 2424, 960505893, 1241841796) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 704905315, 960506948) in
   let _1 = gc_put64le(b, 2440, 960506917, 1241841796) in
@@ -732,6 +771,7 @@ effect(mmap) fn mc20p_gc_a64_c19(b:int) -> int =
   let _15 = gc_put64le(b, 2552, 3531605280, 335544329) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 3531605312, 335544327) in
   let _1 = gc_put64le(b, 2568, 3531605344, 335544325) in
@@ -751,6 +791,7 @@ effect(mmap) fn mc20p_gc_a64_c20(b:int) -> int =
   let _15 = gc_put64le(b, 2680, 1162101570, 1364215622) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 3250606930, 3318006722) in
   let _1 = gc_put64le(b, 2696, 450086854, 2388931725) in
@@ -770,11 +811,13 @@ effect(mmap) fn mc20p_gc_a64_c21(b:int) -> int =
   let _15 = gc_put64le(b, 2808, 375475142, 1493950746) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc a64 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_a64_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 1793198415, 3408826494) in
   let _1 = gc_put64le(b, 2824, 2433114320, 0) in
   (_0 + _1) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc build a64 [effect(mmap)] (b, m) -> int =.
 effect(mmap) fn mc20p_gc_build_a64(b:int, m:int) -> int =
   let _c0 = mc20p_gc_a64_c0(b) in
   let _c1 = mc20p_gc_a64_c1(b) in
@@ -802,6 +845,7 @@ effect(mmap) fn mc20p_gc_build_a64(b:int, m:int) -> int =
   let _pm = mc20p_gc_patch_mode(b, 2668, 2632, m) in
   2832 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22 + _pm) & 0);
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c0 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1836278016, 1) in
   let _1 = gc_put64le(b, 8, 1610748417, 2139062021) in
@@ -821,6 +865,7 @@ effect(mmap) fn mc20p_gc_w32_c0(b:int) -> int =
   let _15 = gc_put64le(b, 120, 52429824, 1094714439) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c1 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 537595693, 83897600) in
   let _1 = gc_put64le(b, 136, 2151744802, 1074023169) in
@@ -840,6 +885,7 @@ effect(mmap) fn mc20p_gc_w32_c1(b:int) -> int =
   let _15 = gc_put64le(b, 248, 671227920, 37095426) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c2 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 278675712, 36176416) in
   let _1 = gc_put64le(b, 264, 144908, 537960513) in
@@ -859,6 +905,7 @@ effect(mmap) fn mc20p_gc_w32_c2(b:int) -> int =
   let _15 = gc_put64le(b, 376, 281559296, 672172097) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c3 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 37093378, 281821440) in
   let _1 = gc_put64le(b, 392, 672173121, 37093378) in
@@ -878,6 +925,7 @@ effect(mmap) fn mc20p_gc_w32_c3(b:int) -> int =
   let _15 = gc_put64le(b, 504, 37093378, 284442880) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c4 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 672183361, 37093378) in
   let _1 = gc_put64le(b, 520, 284705024, 672184385) in
@@ -897,6 +945,7 @@ effect(mmap) fn mc20p_gc_w32_c4(b:int) -> int =
   let _15 = gc_put64le(b, 632, 37818560, 138479425) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c5 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 17829185, 1091616833) in
   let _1 = gc_put64le(b, 648, 1090797827, 269369609) in
@@ -916,6 +965,7 @@ effect(mmap) fn mc20p_gc_w32_c5(b:int) -> int =
   let _15 = gc_put64le(b, 760, 912916482, 2487287810) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c6 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 278151441, 1090519592) in
   let _1 = gc_put64le(b, 776, 36180180, 37120512) in
@@ -935,6 +985,7 @@ effect(mmap) fn mc20p_gc_w32_c6(b:int) -> int =
   let _15 = gc_put64le(b, 888, 4329952, 1090519863) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c7 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 4329960, 1090519863) in
   let _1 = gc_put64le(b, 904, 4329968, 1090519863) in
@@ -954,6 +1005,7 @@ effect(mmap) fn mc20p_gc_w32_c7(b:int) -> int =
   let _15 = gc_put64le(b, 1016, 4330208, 1090519863) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c8 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 4330216, 1090519863) in
   let _1 = gc_put64le(b, 1032, 2101664, 974258221) in
@@ -973,6 +1025,7 @@ effect(mmap) fn mc20p_gc_w32_c8(b:int) -> int =
   let _15 = gc_put64le(b, 1144, 2949152, 14876) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c9 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 538028865, 486550784) in
   let _1 = gc_put64le(b, 1160, 1090519098, 33956096) in
@@ -992,6 +1045,7 @@ effect(mmap) fn mc20p_gc_w32_c9(b:int) -> int =
   let _15 = gc_put64le(b, 1272, 11537, 980488001) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c10 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 2336292864, 294338833) in
   let _1 = gc_put64le(b, 1288, 1090519085, 3830031) in
@@ -1011,6 +1065,7 @@ effect(mmap) fn mc20p_gc_w32_c10(b:int) -> int =
   let _15 = gc_put64le(b, 1400, 4282480132, 1897922559) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c11 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 1091314093, 36180361) in
   let _1 = gc_put64le(b, 1416, 1980121344, 4294967105) in
@@ -1030,6 +1085,7 @@ effect(mmap) fn mc20p_gc_w32_c11(b:int) -> int =
   let _15 = gc_put64le(b, 1528, 538124668, 295911700) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c12 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 678037024, 37814274) in
   let _1 = gc_put64le(b, 1544, 4294918518, 2909872127) in
@@ -1049,6 +1105,7 @@ effect(mmap) fn mc20p_gc_w32_c12(b:int) -> int =
   let _15 = gc_put64le(b, 1656, 320870433, 545131296) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c13 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 2114592788, 538255484) in
   let _1 = gc_put64le(b, 1672, 545029650, 2115051542) in
@@ -1068,6 +1125,7 @@ effect(mmap) fn mc20p_gc_w32_c13(b:int) -> int =
   let _15 = gc_put64le(b, 1784, 4294967106, 320963359) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c14 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 404756768, 2089294402) in
   let _1 = gc_put64le(b, 1800, 421533985, 4294967106) in
@@ -1087,6 +1145,7 @@ effect(mmap) fn mc20p_gc_w32_c14(b:int) -> int =
   let _15 = gc_put64le(b, 1912, 337644299, 545790530) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c15 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 354515989, 4282520608) in
   let _1 = gc_put64le(b, 1928, 2199912447, 354423841) in
@@ -1106,6 +1165,7 @@ effect(mmap) fn mc20p_gc_w32_c15(b:int) -> int =
   let _15 = gc_put64le(b, 2040, 488735519, 505419040) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c16 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 2089294402, 505421601) in
   let _1 = gc_put64le(b, 2056, 4294967106, 505512735) in
@@ -1125,6 +1185,7 @@ effect(mmap) fn mc20p_gc_w32_c16(b:int) -> int =
   let _15 = gc_put64le(b, 2168, 572556576, 371295619) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c17 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 387979040, 545595680) in
   let _1 = gc_put64le(b, 2184, 562397986, 538124311) in
@@ -1144,6 +1205,7 @@ effect(mmap) fn mc20p_gc_w32_c17(b:int) -> int =
   let _15 = gc_put64le(b, 2296, 539238780, 294928676) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c18 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 2902458920, 539238780) in
   let _1 = gc_put64le(b, 2312, 1778663684, 916923424) in
@@ -1163,6 +1225,7 @@ effect(mmap) fn mc20p_gc_w32_c18(b:int) -> int =
   let _15 = gc_put64le(b, 2424, 86010399, 11626) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c19 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 136409715, 69208096) in
   let _1 = gc_put64le(b, 2440, 537002029, 1780498688) in
@@ -1182,6 +1245,7 @@ effect(mmap) fn mc20p_gc_w32_c19(b:int) -> int =
   let _15 = gc_put64le(b, 2552, 1090527239, 86010405) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c20 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 11626, 136409715) in
   let _1 = gc_put64le(b, 2568, 69208096, 537395245) in
@@ -1201,6 +1265,7 @@ effect(mmap) fn mc20p_gc_w32_c20(b:int) -> int =
   let _15 = gc_put64le(b, 2680, 2950176, 1090527245) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c21 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 86010411, 11626) in
   let _1 = gc_put64le(b, 2696, 136409715, 69208096) in
@@ -1220,6 +1285,7 @@ effect(mmap) fn mc20p_gc_w32_c21(b:int) -> int =
   let _15 = gc_put64le(b, 2808, 141318, 145002) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc w32 c22 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_w32_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 136316960, 536871464) in
   let _1 = gc_put64le(b, 2824, 141317, 1997554035) in
@@ -1239,6 +1305,7 @@ effect(mmap) fn mc20p_gc_w32_c22(b:int) -> int =
   let _15 = gc_put64le(b, 2936, 145015, 11) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc build w32 [effect(mmap)] (b) -> int =.
 effect(mmap) fn mc20p_gc_build_w32(b:int) -> int =
   let _c0 = mc20p_gc_w32_c0(b) in
   let _c1 = mc20p_gc_w32_c1(b) in
@@ -1265,6 +1332,7 @@ effect(mmap) fn mc20p_gc_build_w32(b:int) -> int =
   let _c22 = mc20p_gc_w32_c22(b) in
   2941 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22) & 0);
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc path [effect(mmap)] (p, arch, m) -> int =.
 effect(mmap) fn mc20p_gc_path(p:int, arch:int, m:int) -> int =
   let _p12_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _p12 = gc_sb_pack8(p, 8, 409705997665, 5) in
@@ -1281,6 +1349,7 @@ effect(mmap) fn mc20p_gc_path(p:int, arch:int, m:int) -> int =
     p + ((_p12_u0 + _p12 + _e0 + _e1 + _e4 + _e5 + _e10) & 0)
   );
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc ok msg [effect(mmap)] (p) -> int =.
 effect(mmap) fn mc20p_gc_ok_msg(p:int) -> int =
   let _b28_u0 = gc_sb_pack8(p, 0, 4704083886966395719, 8) in
   let _b28_u1 = gc_sb_pack8(p, 8, 5715172587739367491, 8) in
@@ -1289,11 +1358,13 @@ effect(mmap) fn mc20p_gc_ok_msg(p:int) -> int =
   p + ((_b28_u0 + _b28_u1 + _b28_u2 + _b28) & 0);
 
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc print ok [effect(mmap,write)] (p) -> int =.
 effect(mmap,write) fn mc20p_gc_print_ok(p:int) -> int =
   let msg = mc20p_gc_ok_msg(p) in
   let nw = sys_write(1, msg, 28) in
   (nw == 28) ? 0 : (0 - 1);
 
+/// gs_multiarch_chacha20_poly1305_emit: mc20p gc emit arch modes [effect(mmap,openat,write,fsync,close)] (buf, pbuf, arch, m) -> int =.
 effect(mmap,openat,write,fsync,close) fn mc20p_gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let len = (arch == 0) ? mc20p_gc_build_x64(buf, m) : mc20p_gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
@@ -1301,6 +1372,7 @@ effect(mmap,openat,write,fsync,close) fn mc20p_gc_emit_arch_modes(buf:int, pbuf:
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
   gc_write_file(mc20p_gc_path(pbuf, arch, m), buf, len);
 
+/// gs_multiarch_chacha20_poly1305_emit: main [effect(mmap,openat,write,fsync,close)] (argc) -> int =.
 effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? sys_exit(10) :

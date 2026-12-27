@@ -5,21 +5,27 @@
 // and verifies std/target_layout.gs has zero div/mod ops outside comments.
 
 effect(mmap)
+/// verify_target_emit_selftest: p2 (b, o, c0, c1) -> int =.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in let _1 = ksb(b, o + 1, c1) in o + 2 + ((_0 + _1) & 0);
 effect(mmap)
+/// verify_target_emit_selftest: p4 (b, o, c0, c1, ...) -> int =.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 effect(mmap)
+/// verify_target_emit_selftest: p8 (b, o, c0, c1, ...) -> int =.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 effect(mmap)
+/// verify_target_emit_selftest: pz (b, o) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);.
 fn pz(b:int, o:int) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);
 effect(mmap)
+/// verify_target_emit_selftest: nm6 (b, c0, c1, c2, ...) -> int =.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(mmap)
+/// verify_target_emit_selftest: put wasm add (b) -> int =.
 fn put_wasm_add(b:int) -> int =
   let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
   let o = p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
@@ -30,6 +36,7 @@ fn put_wasm_add(b:int) -> int =
   let o = p2(b, o, 124, 11) in
   o;
 effect(mmap)
+/// verify_target_emit_selftest: put wasm sub (b) -> int =.
 fn put_wasm_sub(b:int) -> int =
   let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
   let o = p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
@@ -40,6 +47,7 @@ fn put_wasm_sub(b:int) -> int =
   let o = p2(b, o, 125, 11) in
   o;
 effect(mmap)
+/// verify_target_emit_selftest: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
   let o = p4(b, o, 47, 110, 111, 100) in
@@ -47,6 +55,7 @@ fn put_p_node(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
   let o = p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
@@ -55,10 +64,12 @@ fn put_p_qemu(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put arg e (b) -> int =.
 fn vtes_put_arg_e(b:int) -> int =
   let o = p2(b, 0, 45, 101) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put js (b) -> int =.
 fn vtes_put_js(b:int) -> int =
   let o = p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
   let o = p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
@@ -96,10 +107,12 @@ fn vtes_put_js(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put p dir (b) -> int =.
 fn vtes_put_p_dir(b:int) -> int =
   let o = p4(b, 0, 47, 116, 109, 112) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put p wt (b) -> int =.
 fn vtes_put_p_wt(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
@@ -109,6 +122,7 @@ fn vtes_put_p_wt(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put p w (b) -> int =.
 fn vtes_put_p_w(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
@@ -118,24 +132,28 @@ fn vtes_put_p_w(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put p at (b) -> int =.
 fn vtes_put_p_at(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
   let o = p8(b, o, 46, 101, 108, 102, 46, 116, 109, 112) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: vtes put p a (b) -> int =.
 fn vtes_put_p_a(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
   let o = p4(b, o, 46, 101, 108, 102) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put p lay (b) -> int =.
 fn put_p_lay(b:int) -> int =
   let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
   let o = p8(b, o, 101, 116, 95, 108, 97, 121, 111, 117) in
   let o = p4(b, o, 116, 46, 103, 115) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put p abi (b) -> int =.
 fn put_p_abi(b:int) -> int =
   let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
   let o = p8(b, o, 101, 116, 95, 97, 98, 105, 46, 103) in
@@ -143,34 +161,41 @@ fn put_p_abi(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put p hdr (b) -> int =.
 fn put_p_hdr(b:int) -> int =
   let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
   let o = p8(b, o, 101, 116, 95, 104, 101, 97, 100, 101) in
   let o = p4(b, o, 114, 46, 103, 115) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put n19 (b) -> int =.
 fn put_n19(b:int) -> int =
   let o = p2(b, 0, 49, 57) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put n23 (b) -> int =.
 fn put_n23(b:int) -> int =
   let o = p2(b, 0, 50, 51) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put n50 (b) -> int =.
 fn put_n50(b:int) -> int =
   let o = p2(b, 0, 53, 48) in
   pz(b, o);
 effect(mmap)
+/// verify_target_emit_selftest: put n8 (b) -> int =.
 fn put_n8(b:int) -> int =
   let _z = ksb(b, 0, 56) in
   let o = 0 + 1 + (_z & 0) in
   pz(b, o);
 
 effect(mmap)
+/// verify_target_emit_selftest: z s (acc, i, b) -> int =.
 fn z_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in acc + (_0 & 0);
 
 effect(mmap)
+/// verify_target_emit_selftest: build a64 elf (b, op_is_add, x, y) -> int =.
 fn build_a64_elf(b:int, op_is_add:int, x:int, y:int) -> int =
   // 4116-byte minimal zero-libc aarch64-linux-elf64 (ET_EXEC, EM_AARCH64=183)
   let _z = iterate(z_s, 515, 0, b) in
@@ -211,6 +236,7 @@ fn build_a64_elf(b:int, op_is_add:int, x:int, y:int) -> int =
   4116 + ((_c0+_c1+_c2+_c3+_c4) & 0);
 
 effect(mmap)
+/// verify_target_emit_selftest: divmod s (acc, i, ctx) -> int =.
 fn divmod_s(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let in_c = k_get_u64_le(ctx, 8) in
@@ -223,6 +249,7 @@ fn divmod_s(acc:int, i:int, ctx:int) -> int =
     ((c == 47 || c == 37) ? acc + 1 : acc));
 
 effect(mmap)
+/// verify_target_emit_selftest: count divmod (buf, len, ctx) -> int =.
 fn count_divmod(buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, buf) in
   let _1 = k_put_u64_le(ctx, 8, 0) in
@@ -230,6 +257,7 @@ fn count_divmod(buf:int, len:int, ctx:int) -> int =
   iterate(divmod_s, len, 0, ctx + ((_0+_1+_2) & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_target_emit_selftest: vtes run node wasm (prog, ae, js, wp, ...) -> int =.
 fn vtes_run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -> int =
   let av = arena_alloc(a, 64) in
   let wrk = arena_alloc(a, 256) in
@@ -247,6 +275,7 @@ fn vtes_run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -
   k_get_u32_le(res, 0 + (_ex & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_target_emit_selftest: vtes run qemu (prog, ep, a) -> int =.
 fn vtes_run_qemu(prog:int, ep:int, a:int) -> int =
   let av = arena_alloc(a, 32) in
   let wrk = arena_alloc(a, 256) in
@@ -260,6 +289,7 @@ fn vtes_run_qemu(prog:int, ep:int, a:int) -> int =
   k_get_u32_le(res, 0 + (_ex & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_target_emit_selftest: main -> int =.
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in

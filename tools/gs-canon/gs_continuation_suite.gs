@@ -5,40 +5,49 @@ import "gs_ob_common.gs"
 // Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})
 
+/// gs_continuation_suite: sget (st, slot) -> int = bslice_get_u64_le(st, slot * 8);.
 fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+/// gs_continuation_suite: sset (st, slot, val) -> int =.
 fn sset(st:int, slot:int, val:int) -> int =
   let u = (st + (bslice_put_u64_le(st, slot * 8, val) & 0)) in st + (u & 0);
 
 // Output buffer helper (direct write)
 effect(write)
+/// gs_continuation_suite: write cstr (ptr, len) -> int = sys_write(1, ptr, len);.
 fn write_cstr(ptr:int, len:int) -> int = sys_write(1, ptr, len);
 
 // Generic buffer writer (dst ptr in slot 2, pos in slot 3)
 effect(mmap)
+/// gs_continuation_suite: bp put (st, b) -> int =.
 fn bp_put(st:int, b:int) -> int =
   let p = sget(st, 3) in
   let u = wr_b(sget(st, 2), p, b) in
   sset(st + (u & 0), 3, p + 1);
 
+/// gs_continuation_suite: bp put8 (st, v) -> int =.
 fn bp_put8(st:int, v:int) -> int =
   let p = sget(st, 3) in
   let u = (sget(st, 2) + (bslice_put_u64_le(sget(st, 2), p, v) & 0)) in
   sset(st + (u & 0), 3, p + 8);
 
+/// gs_continuation_suite: bp put4 (st, a, b, c, ...) -> int =.
 fn bp_put4(st:int, a:int, b:int, c:int, d:int) -> int =
   bp_put(bp_put(bp_put(bp_put(st, a), b), c), d);
 
+/// gs_continuation_suite: gcnts bp copy cstr step (acc, i, st) -> int =.
 fn gcnts_bp_copy_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let b = ub(sget(st, 31), i) in
   b == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) :
   let u = bp_put(st, b) in acc + (u & 0);
 
+/// gs_continuation_suite: bp put cstr (st, ptr) -> int =.
 fn bp_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 31, ptr), 32, 0) in
   let r = iterate(gcnts_bp_copy_cstr_step, 4096, 0, s0) in
   s0 + (r & 0);
 
+/// gs_continuation_suite: rev digit step (acc, i, st) -> int =.
 fn rev_digit_step(acc:int, i:int, st:int) -> int =
   acc <= 0 ? 0 :
   let d = acc % 10 in
@@ -47,11 +56,13 @@ fn rev_digit_step(acc:int, i:int, st:int) -> int =
   let s1 = sset(st + (u & 0), 1, c + 1) in
   (acc / 10) + (s1 & 0);
 
+/// gs_continuation_suite: bp emit rev step (acc, i, st) -> int =.
 fn bp_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 1) in
   let u = bp_put(st, ub(st, 512 + (cnt - 1 - i))) in
   acc + (u & 0);
 
+/// gs_continuation_suite: gcnts bp put uint (st, v) -> int =.
 fn gcnts_bp_put_uint(st:int, v:int) -> int =
   v <= 0 ? bp_put(st, 48) :
   let s1 = sset(st, 1, 0) in
@@ -61,19 +72,23 @@ fn gcnts_bp_put_uint(st:int, v:int) -> int =
   s1 + (r1 & 0);
 
 // String pool @ st + 70000 (cursor in slot 10, max 16384 B)
+/// gs_continuation_suite: pool begin (st) -> int =.
 fn pool_begin(st:int) -> int =
   sset(sset(st, 2, st + 70000), 3, sget(st, 10));
 
+/// gs_continuation_suite: pool end (st) -> int =.
 fn pool_end(st:int) -> int =
   let start = sget(st, 10) in
   let s1 = bp_put(st, 0) in
   let s2 = sset(s1, 10, sget(s1, 3)) in
   st + 70000 + start + (s2 & 0);
 
+/// gs_continuation_suite: match at step (acc, i, st) -> int =.
 fn match_at_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(sget(st, 33), sget(st, 34) + i) == ub(sget(st, 31), i) ? 1 : 0;
 
+/// gs_continuation_suite: contains step (acc, i, st) -> int =.
 fn contains_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 :
   let nlen = sget(st, 35) in
@@ -81,6 +96,7 @@ fn contains_step(acc:int, i:int, st:int) -> int =
   let s0 = sset(st, 34, i) in
   iterate(match_at_step, nlen, 1, s0);
 
+/// gs_continuation_suite: buf contains (st, hay, hlen, needle) -> int =.
 fn buf_contains(st:int, hay:int, hlen:int, needle:int) -> int =
   let nlen = bslice_cstr_len(needle, 8192) in
   nlen <= 0 ? 1 :
@@ -89,6 +105,7 @@ fn buf_contains(st:int, hay:int, hlen:int, needle:int) -> int =
   iterate(contains_step, hlen - nlen + 1, 0, s0);
 
 effect(openat, write, close, mmap)
+/// gs_continuation_suite: write cstr file (st, path, data) -> int =.
 fn write_cstr_file(st:int, path:int, data:int) -> int =
   let len = bslice_cstr_len(data, 8192) in
   let fd = sys_openat(0 - 100, path, 131649, 420) in
@@ -98,6 +115,7 @@ fn write_cstr_file(st:int, path:int, data:int) -> int =
   wr == len ? (0 + (cl & 0)) : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// gs_continuation_suite: read out file (st, path) -> int =.
 fn read_out_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -108,6 +126,7 @@ fn read_out_file(st:int, path:int) -> int =
   r + (cl & 0) + (u & 0);
 
 effect(openat, close, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: run child (st, bin, out_path) -> int =.
 fn run_child(st:int, bin:int, out_path:int) -> int =
   let u_env = (st + (bslice_put_u64_le(st, 1200, 0) & 0)) in
   let u_ws = (st + (bslice_put_u64_le(st, 1280, 0) & 0)) in
@@ -125,10 +144,12 @@ fn run_child(st:int, bin:int, out_path:int) -> int =
     ((ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255)) + (wp & 0)
   );
 
+/// gs_continuation_suite: set arg (st, idx, ptr) -> int =.
 fn set_arg(st:int, idx:int, ptr:int) -> int =
   let u = (st + (bslice_put_u64_le(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: gcnts run check (st, bin, out_p, cmd, ...) -> int =.
 fn gcnts_run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, 0) in
   let rc = run_child(s, bin, out_p) in
@@ -136,6 +157,7 @@ fn gcnts_run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, ne
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: run cmd3 (st, bin, out_p, cmd, ...) -> int =.
 fn run_cmd3(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, 0) in
   let rc = run_child(s, bin, out_p) in
@@ -143,6 +165,7 @@ fn run_cmd3(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, exp_rc:int, n
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: run cmd5 (st, bin, out_p, cmd, ...) -> int =.
 fn run_cmd5(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, 0) in
   let rc = run_child(s, bin, out_p) in
@@ -150,6 +173,7 @@ fn run_cmd5(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: run cmd6 (st, bin, out_p, cmd, ...) -> int =.
 fn run_cmd6(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, a6:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, a6), 7, 0) in
   let rc = run_child(s, bin, out_p) in
@@ -157,6 +181,7 @@ fn run_cmd6(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
 effect(write, unlink, exit_group, mmap)
+/// gs_continuation_suite: fail code (st, code, fx_p, lk_p, ...) -> int =.
 fn fail_code(st:int, code:int, fx_p:int, lk_p:int, out_p:int) -> int =
   let u1 = sys_unlink(fx_p) in
   let u2 = sys_unlink(lk_p) in
@@ -172,6 +197,7 @@ fn fail_code(st:int, code:int, fx_p:int, lk_p:int, out_p:int) -> int =
   let w = sys_write(1, st + 2048, 8) in
   sys_exit(code + (u1 & 0) + (u2 & 0) + (u3 & 0) + (b & 0) + (w & 0));
 
+/// gs_continuation_suite: fx cyc1 (st) -> int =.
 fn fx_cyc1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6999220690275082875) in
@@ -193,6 +219,7 @@ fn fx_cyc1(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx cyc2 (st) -> int =.
 fn fx_cyc2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6999220690275082875) in
@@ -230,6 +257,7 @@ fn fx_cyc2(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx cyc3 (st) -> int =.
 fn fx_cyc3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6999220690275082875) in
@@ -284,6 +312,7 @@ fn fx_cyc3(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx diamond (st) -> int =.
 fn fx_diamond(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6999220690275082875) in
@@ -353,6 +382,7 @@ fn fx_diamond(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx gc (st) -> int =.
 fn fx_gc(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 7287451066426794619) in
@@ -440,6 +470,7 @@ fn fx_gc(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx bad (st) -> int =.
 fn fx_bad(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8008027006806073979) in
@@ -458,6 +489,7 @@ fn fx_bad(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: fx topo (st) -> int =.
 fn fx_topo(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8368314976995713659) in
@@ -529,6 +561,7 @@ fn fx_topo(st:int) -> int =
   let p = bp_put4(p, 107, 34, 125, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: def bin (st) -> int =.
 fn def_bin(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8315667409749897076) in
@@ -539,6 +572,7 @@ fn def_bin(st:int) -> int =
   let p = bp_put(p, 102) in
   pool_end(p);
 
+/// gs_continuation_suite: def live (st) -> int =.
 fn def_live(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 4707755062339718979) in
@@ -547,6 +581,7 @@ fn def_live(st:int) -> int =
   let p = bp_put(p, 108) in
   pool_end(p);
 
+/// gs_continuation_suite: pass banner (st) -> int =.
 fn pass_banner(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 5571587532327441223) in
@@ -566,6 +601,7 @@ fn pass_banner(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_continuation_suite: mk c seed (st) -> int =.
 fn mk_c_seed(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8391178552680263470) in
@@ -574,12 +610,14 @@ fn mk_c_seed(st:int) -> int =
   let p = bp_put4(p, 54, 52, 46, 101) in
   pool_end(bp_put(bp_put(p, 108), 102));
 
+/// gs_continuation_suite: mk c det (st) -> int =.
 fn mk_c_det(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8026308938844876077) in
   let p = bp_put4(p, 109, 112, 105, 108) in
   pool_end(bp_put(p, 101));
 
+/// gs_continuation_suite: mk c src (st) -> int =.
 fn mk_c_src(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8315667409749897076) in
@@ -588,27 +626,33 @@ fn mk_c_src(st:int) -> int =
   let p = bp_put8(p, 7435001459624927605) in
   pool_end(bp_put(p, 115));
 
+/// gs_continuation_suite: mk c noiso (st) -> int =.
 fn mk_c_noiso(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8030878204395662637) in
   pool_end(bp_put4(p, 108, 97, 116, 101));
 
+/// gs_continuation_suite: mk c cli (st) -> int =.
 fn mk_c_cli(st:int) -> int =
   let p = pool_begin(st) in
   pool_end(bp_put(bp_put4(p, 45, 45, 99, 108), 105));
 
+/// gs_continuation_suite: mk c reg (st) -> int =.
 fn mk_c_reg(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 7957694959391485229) in
   pool_end(bp_put(p, 115));
 
+/// gs_continuation_suite: mk c sca (st) -> int =.
 fn mk_c_sca(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 8241987958600838445) in
   pool_end(bp_put(p, 115));
 
+/// gs_continuation_suite: mk c 0 (st) -> int = pool_end(bp_put(pool_begin(st), 48));.
 fn mk_c_0(st:int) -> int = pool_end(bp_put(pool_begin(st), 48));
 
+/// gs_continuation_suite: mk tmp bin (st, pid) -> int =.
 fn mk_tmp_bin(st:int, pid:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6877954509372224559) in
@@ -617,6 +661,7 @@ fn mk_tmp_bin(st:int, pid:int) -> int =
   pool_end(bp_put4(p, 46, 101, 108, 102));
 
 effect(openat, close, dup2, fork, execve, wait4, mmap)
+/// gs_continuation_suite: build cont bin (st, out_bin, out_p) -> int =.
 fn build_cont_bin(st:int, out_bin:int, out_p:int) -> int =
   let seed = mk_c_seed(st) in
   let f0 = mk_c_0(st) in
@@ -626,6 +671,7 @@ fn build_cont_bin(st:int, out_bin:int, out_p:int) -> int =
   run_child(s, seed, out_p);
 
 effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap, exit_group)
+/// gs_continuation_suite: main (argc_dummy) -> int =.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(262144) in

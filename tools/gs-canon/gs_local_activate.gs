@@ -8,38 +8,48 @@ import "gs_ob_common.gs"
 // idempotent replay, auto-rollback on confirm failure, explicit rollback with
 // fail-closed prev_target check, --dry-run, and --self-test (6/6 scenarios).
 
+/// gs_local_activate: sget [effect(mmap)] (st, slot) -> int = rd_u64_le(st, slot * 8);.
 effect(mmap) fn sget(st:int, slot:int) -> int = rd_u64_le(st, slot * 8);
+/// gs_local_activate: sset [effect(mmap)] (st, slot, val) -> int =.
 effect(mmap) fn sset(st:int, slot:int, val:int) -> int =
   let u = wr_u64_le(st, slot * 8, val) in st + (u & 0);
 
 // Generic buffer writer (dst ptr in slot 1, pos in slot 2)
+/// gs_local_activate: bp set [effect(mmap)] (st, dst, pos) -> int =.
 effect(mmap) fn bp_set(st:int, dst:int, pos:int) -> int =
   sset(sset(st, 1, dst), 2, pos);
+/// gs_local_activate: bp put [effect(mmap)] (st, b) -> int =.
 effect(mmap) fn bp_put(st:int, b:int) -> int =
   let p = sget(st, 2) in
   let u = wr_b(sget(st, 1), p, b) in
   sset(st + (u & 0), 2, p + 1);
+/// gs_local_activate: bp put4 [effect(mmap)] (st, a, b, c, ...) -> int =.
 effect(mmap) fn bp_put4(st:int, a:int, b:int, c:int, d:int) -> int =
   bp_put(bp_put(bp_put(bp_put(st, a), b), c), d);
 
+/// gs_local_activate: bp copy cstr step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn bp_copy_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 5) != 0 ? acc :
   let b = ub(sget(st, 4), i) in
   b == 0 ? (let u = sset(st, 5, 1) in acc + (u & 0)) :
   let u = bp_put(st, b) in acc + (u & 0);
+/// gs_local_activate: bp put cstr [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn bp_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 4, ptr), 5, 0) in
   let r = iterate(bp_copy_cstr_step, 4096, 0, s0) in
   s0 + (r & 0);
 
+/// gs_local_activate: bp copy n step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn bp_copy_n_step(acc:int, i:int, st:int) -> int =
   let u = bp_put(st, ub(sget(st, 4), i)) in acc + (u & 0);
+/// gs_local_activate: bp put n [effect(mmap)] (st, ptr, n) -> int =.
 effect(mmap) fn bp_put_n(st:int, ptr:int, n:int) -> int =
   let s0 = sset(st, 4, ptr) in
   let r = n > 0 ? iterate(bp_copy_n_step, n, 0, s0) : 0 in
   s0 + (r & 0);
 
 // JSON-escaped string writer
+/// gs_local_activate: bp put jchr [effect(mmap)] (st, b) -> int =.
 effect(mmap) fn bp_put_jchr(st:int, b:int) -> int =
   b == 34 ? bp_put(bp_put(st, 92), 34) :
   b == 92 ? bp_put(bp_put(st, 92), 92) :
@@ -48,32 +58,39 @@ effect(mmap) fn bp_put_jchr(st:int, b:int) -> int =
   b == 9  ? bp_put(bp_put(st, 92), 116) :
   b < 32  ? bp_put(st, 32) :
   bp_put(st, b);
+/// gs_local_activate: bp put jstr step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn bp_put_jstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 5) != 0 ? acc :
   let b = ub(sget(st, 4), i) in
   b == 0 ? (let u = sset(st, 5, 1) in acc + (u & 0)) :
   let u = bp_put_jchr(st, b) in acc + (u & 0);
+/// gs_local_activate: bp put jstr [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn bp_put_jstr(st:int, ptr:int) -> int =
   let s0 = bp_put(st, 34) in
   let s1 = sset(sset(s0, 4, ptr), 5, 0) in
   let r = iterate(bp_put_jstr_step, 4096, 0, s1) in
   bp_put(s1 + (r & 0), 34);
+/// gs_local_activate: bp put jstr or null [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn bp_put_jstr_or_null(st:int, ptr:int) -> int =
   ptr == 0 ? bp_put4(st, 110, 117, 108, 108) : bp_put_jstr(st, ptr);
+/// gs_local_activate: bp put bool [effect(mmap)] (st, v) -> int =.
 effect(mmap) fn bp_put_bool(st:int, v:int) -> int =
   v != 0 ? bp_put4(st, 116, 114, 117, 101) : bp_put(bp_put4(st, 102, 97, 108, 115), 101);
 
 // Unsigned int decimal writer
+/// gs_local_activate: rev dig step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn rev_dig_step(acc:int, i:int, st:int) -> int =
   acc <= 0 ? 0 :
   let c = sget(st, 3) in
   let u = wr_b(st, 330000 + c, 48 + (acc % 10)) in
   let s1 = sset(st + (u & 0), 3, c + 1) in
   (acc / 10) + (s1 & 0);
+/// gs_local_activate: bp emit rev step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn bp_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 3) in
   let u = bp_put(st, ub(st, 330000 + (cnt - 1 - i))) in
   acc + (u & 0);
+/// gs_local_activate: bp put uint [effect(mmap)] (st, v) -> int =.
 effect(mmap) fn bp_put_uint(st:int, v:int) -> int =
   v == 0 ? bp_put(st, 48) :
   let s1 = sset(st, 3, 0) in
@@ -82,12 +99,15 @@ effect(mmap) fn bp_put_uint(st:int, v:int) -> int =
   let r1 = iterate(bp_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
+/// gs_local_activate: bp put int [effect(mmap)] (st, v) -> int =.
 effect(mmap) fn bp_put_int(st:int, v:int) -> int =
   v < 0 ? (let s1 = bp_put(st, 45) in bp_put_uint(s1, 0 - v)) :
   bp_put_uint(st, v);
 
 // String pool @ st + 262144 (cursor in slot 0)
+/// gs_local_activate: pool begin [effect(mmap)] (st) -> int = bp_set(st, st + 262144, sget(st, 0));.
 effect(mmap) fn pool_begin(st:int) -> int = bp_set(st, st + 262144, sget(st, 0));
+/// gs_local_activate: pool end [effect(mmap)] (st) -> int =.
 effect(mmap) fn pool_end(st:int) -> int =
   let start = sget(st, 0) in
   let s1 = bp_put(st, 0) in
@@ -95,6 +115,7 @@ effect(mmap) fn pool_end(st:int) -> int =
   st + 262144 + start + (s2 & 0);
 
 // C-string helpers
+/// gs_local_activate: cstr eq step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn cstr_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   sget(st, 5) != 0 ? acc :
@@ -102,26 +123,31 @@ effect(mmap) fn cstr_eq_step(acc:int, i:int, st:int) -> int =
   let b = ub(sget(st, 6), i) in
   a != b ? 0 :
   a == 0 ? (let u = sset(st, 5, 1) in 1 + (u & 0)) : 1;
+/// gs_local_activate: cstr eq [effect(mmap)] (st, a, b) -> int =.
 effect(mmap) fn cstr_eq(st:int, a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   let s0 = sset(sset(sset(st, 4, a), 6, b), 5, 0) in
   iterate(cstr_eq_step, 4096, 1, s0);
 
+/// gs_local_activate: last slash step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn last_slash_step(acc:int, i:int, st:int) -> int =
   sget(st, 5) != 0 ? acc :
   let b = ub(sget(st, 4), i) in
   b == 0 ? (let u = sset(st, 5, 1) in acc + (u & 0)) :
   b == 47 ? i : acc;
+/// gs_local_activate: last slash [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn last_slash(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 4, ptr), 5, 0) in
   iterate(last_slash_step, 4096, 0 - 1, s0);
 
+/// gs_local_activate: basename ptr [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn basename_ptr(st:int, ptr:int) -> int =
   ptr == 0 ? 0 :
   let idx = last_slash(st, ptr) in
   idx < 0 ? ptr : ptr + idx + 1;
 
 // dirname into pool
+/// gs_local_activate: dirname pool [effect(mmap)] (st, ptr) -> int =.
 effect(mmap) fn dirname_pool(st:int, ptr:int) -> int =
   let idx = last_slash(st, ptr) in
   idx < 0 ? pool_end(bp_put(pool_begin(st), 46)) :
@@ -129,6 +155,7 @@ effect(mmap) fn dirname_pool(st:int, ptr:int) -> int =
   pool_end(bp_put_n(pool_begin(st), ptr, idx));
 
 // Path join: a + "/" + b into pool
+/// gs_local_activate: path join [effect(mmap)] (st, a, b) -> int =.
 effect(mmap) fn path_join(st:int, a:int, b:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put_cstr(p, a) in
@@ -137,6 +164,7 @@ effect(mmap) fn path_join(st:int, a:int, b:int) -> int =
   pool_end(p);
 
 // Infer version from target path (matching Python _infer_version_from_target)
+/// gs_local_activate: infer version [effect(mmap)] (st, target) -> int =.
 effect(mmap) fn infer_version(st:int, target:int) -> int =
   target == 0 ? s_none(st) :
   let len = bslice_cstr_len(target, 8192) in
@@ -147,15 +175,18 @@ effect(mmap) fn infer_version(st:int, target:int) -> int =
     basename_ptr(st, target) : b;
 
 // Check substring in buffer
+/// gs_local_activate: match at step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn match_at_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(sget(st, 7), sget(st, 8) + i) == ub(sget(st, 4), i) ? 1 : 0;
+/// gs_local_activate: contains step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn contains_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 :
   let nlen = sget(st, 9) in
   i + nlen > sget(st, 10) ? 0 :
   let s0 = sset(st, 8, i) in
   iterate(match_at_step, nlen, 1, s0);
+/// gs_local_activate: buf find [effect(mmap)] (st, hay, hlen, needle) -> int =.
 effect(mmap) fn buf_find(st:int, hay:int, hlen:int, needle:int) -> int =
   let nlen = bslice_cstr_len(needle, 8192) in
   nlen <= 0 ? 0 :
@@ -163,15 +194,18 @@ effect(mmap) fn buf_find(st:int, hay:int, hlen:int, needle:int) -> int =
   let s0 = sset(sset(sset(sset(st, 4, needle), 7, hay), 9, nlen), 10, hlen) in
   let idx = find_step_wrap(s0, hlen - nlen + 1) in
   idx;
+/// gs_local_activate: find idx step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn find_idx_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let s0 = sset(st, 8, i) in
   let nlen = sget(st, 9) in
   iterate(match_at_step, nlen, 1, s0) == 1 ? i : (0 - 1);
+/// gs_local_activate: find step wrap (st, lim) -> int =.
 fn find_step_wrap(st:int, lim:int) -> int =
   iterate(find_idx_step, lim, 0 - 1, st);
 
 // Extract JSON string value (or null -> 0) for key needle like "\"prev_target\":"
+/// gs_local_activate: jcopy val step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn jcopy_val_step(acc:int, i:int, st:int) -> int =
   sget(st, 5) != 0 ? acc :
   let b = ub(sget(st, 7), sget(st, 8) + i) in
@@ -183,9 +217,11 @@ effect(mmap) fn jcopy_val_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) :
   let u = bp_put(st, b) in acc + (u & 0);
+/// gs_local_activate: skip ws step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn skip_ws_step(acc:int, i:int, st:int) -> int =
   let b = ub(sget(st, 7), acc) in
   (b == 32 || b == 9 || b == 10 || b == 13) ? acc + 1 : acc;
+/// gs_local_activate: json get str [effect(mmap)] (st, hay, hlen, key_colon) -> int =.
 effect(mmap) fn json_get_str(st:int, hay:int, hlen:int, key_colon:int) -> int =
   let pos = buf_find(st, hay, hlen, key_colon) in
   pos < 0 ? 0 :
@@ -199,8 +235,10 @@ effect(mmap) fn json_get_str(st:int, hay:int, hlen:int, key_colon:int) -> int =
   pool_end(s1 + (r & 0));
 
 // Syscall helpers (O_RDONLY=0, O_WRONLY=1, O_CREAT=64, O_TRUNC=512, O_NOFOLLOW=131072, LOCK_EX=2, LOCK_UN=8)
+/// gs_local_activate: mkdir one [effect(mkdir)] (path) -> int = sys_mkdir(path, 493);.
 effect(mkdir) fn mkdir_one(path:int) -> int = sys_mkdir(path, 493);
 
+/// gs_local_activate: mkdir p step [effect(mmap, openat, read, write, close)] (acc, i, st) -> int =.
 effect(mmap, openat, read, write, close) fn mkdir_p_step(acc:int, i:int, st:int) -> int =
   i == 0 ? acc :
   let b = ub(sget(st, 4), i) in
@@ -209,6 +247,7 @@ effect(mmap, openat, read, write, close) fn mkdir_p_step(acc:int, i:int, st:int)
   let rc = mkdir_one(st + 210000 + (u0 & 0)) in
   let u1 = wr_b(st + 210000, i, b) in
   acc + ((rc + u1) & 0);
+/// gs_local_activate: mkdir p [effect(mkdir, mmap)] (st, path) -> int =.
 effect(mkdir, mmap) fn mkdir_p(st:int, path:int) -> int =
   let len = bslice_cstr_len(path, 8192) in
   len <= 0 ? 0 :
@@ -218,6 +257,7 @@ effect(mkdir, mmap) fn mkdir_p(st:int, path:int) -> int =
   0 + (r & 0);
 
 // readlink -> pointer in pool or 0 if not symlink
+/// gs_local_activate: readlink pool [effect(readlink, mmap)] (st, path) -> int =.
 effect(readlink, mmap) fn readlink_pool(st:int, path:int) -> int =
   let n = sys_readlink(path, st + 340000, 4095) in
   n <= 0 ? 0 :
@@ -225,6 +265,7 @@ effect(readlink, mmap) fn readlink_pool(st:int, path:int) -> int =
   pool_end(bp_put_n(pool_begin(st), st + 340000 + (u & 0), n));
 
 // file exists (regular file, O_NOFOLLOW)
+/// gs_local_activate: file exists nf [effect(openat, close)] (path) -> int =.
 effect(openat, close) fn file_exists_nf(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -232,6 +273,7 @@ effect(openat, close) fn file_exists_nf(path:int) -> int =
   1 + (cl & 0);
 
 // Streaming FIPS 180-4 SHA-256 of file using shared_sha256_pure.gs (O_NOFOLLOW)
+/// gs_local_activate: sha feed loop step [effect(openat, read, close, mmap)] (acc, i, st) -> int =.
 effect(openat, read, close, mmap) fn sha_feed_loop_step(acc:int, i:int, st:int) -> int =
   acc <= 0 ? acc :
   let fd = sget(st, 11) in
@@ -239,6 +281,7 @@ effect(openat, read, close, mmap) fn sha_feed_loop_step(acc:int, i:int, st:int) 
   n <= 0 ? n :
   let u = s256_update(st + 2048, st + 4096, n) in
   n + (u & 0);
+/// gs_local_activate: sha256 file pool [effect(openat, read, close, mmap)] (st, path) -> int =.
 effect(openat, read, close, mmap) fn sha256_file_pool(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -250,6 +293,7 @@ effect(openat, read, close, mmap) fn sha256_file_pool(st:int, path:int) -> int =
   pool_end(bp_put_n(pool_begin(st), st + 2288 + (fh & 0), 64));
 
 // Copy file (O_NOFOLLOW src & tmp, fsync, rename, chmod 0755)
+/// gs_local_activate: copy loop step [effect(openat, read, write, close, fsync, rename, fchmod, mmap)] (acc, i, st) -> int =.
 effect(openat, read, write, close, fsync, rename, fchmod, mmap) fn copy_loop_step(acc:int, i:int, st:int) -> int =
   acc <= 0 ? acc :
   let sfd = sget(st, 11) in
@@ -258,6 +302,7 @@ effect(openat, read, write, close, fsync, rename, fchmod, mmap) fn copy_loop_ste
   n <= 0 ? n :
   let w = sys_write(dfd, st + 4096, n) in
   w != n ? (0 - 1) : n;
+/// gs_local_activate: copy file atomic [effect(openat, read, write, close, fsync, rename, fchmod, unlink, mmap, fork, execve, wait4, getpid)] (st, src, dst) -> int =.
 effect(openat, read, write, close, fsync, rename, fchmod, unlink, mmap, fork, execve, wait4, getpid) fn copy_file_atomic(st:int, src:int, dst:int) -> int =
   let sfd = sys_openat(0 - 100, src, 131072, 0) in
   sfd < 0 ? (0 - 1) :
@@ -280,6 +325,7 @@ effect(openat, read, write, close, fsync, rename, fchmod, unlink, mmap, fork, ex
   rn + ((fc + c1 + c2) & 0);
 
 // Atomic write bytes to path (O_NOFOLLOW | O_CREAT | O_WRONLY | O_TRUNC = 131649, mode 0644 = 420)
+/// gs_local_activate: atomic write buf [effect(openat, write, close, fsync, rename, unlink, mmap, fork, execve, wait4, getpid)] (st, path, buf, len) -> int =.
 effect(openat, write, close, fsync, rename, unlink, mmap, fork, execve, wait4, getpid) fn atomic_write_buf(st:int, path:int, buf:int, len:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put_cstr(p, path) in
@@ -296,6 +342,7 @@ effect(openat, write, close, fsync, rename, unlink, mmap, fork, execve, wait4, g
   sys_rename(tmp + (cl & 0), path) + (cl & 0);
 
 // Atomic POSIX symlink switch
+/// gs_local_activate: atomic symlink switch [effect(mkdir, symlink, rename, unlink, mmap, fork, execve, wait4, getpid)] (st, link_path, target) -> int =.
 effect(mkdir, symlink, rename, unlink, mmap, fork, execve, wait4, getpid) fn atomic_symlink_switch(st:int, link_path:int, target:int) -> int =
   let par = dirname_pool(st, link_path) in
   let mk = mkdir_p(st, par) in
@@ -315,6 +362,7 @@ effect(mkdir, symlink, rename, unlink, mmap, fork, execve, wait4, getpid) fn ato
   sys_rename(tmp + (sy & 0), link_path) + ((mk + u0) & 0);
 
 // Read file into buffer (O_NOFOLLOW), returns bytes read or -1
+/// gs_local_activate: read file nf [effect(openat, read, close, mmap)] (path, buf, max_n) -> int =.
 effect(openat, read, close, mmap) fn read_file_nf(path:int, buf:int, max_n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -325,6 +373,7 @@ effect(openat, read, close, mmap) fn read_file_nf(path:int, buf:int, max_n:int) 
   n + ((cl + u) & 0);
 
 // Substitute {ACTIVE} and {VERSION} in a token into pool
+/// gs_local_activate: subst tok step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn subst_tok_step(acc:int, i:int, st:int) -> int =
   sget(st, 5) != 0 ? acc :
   let src = sget(st, 4) in
@@ -337,6 +386,7 @@ effect(mmap) fn subst_tok_step(acc:int, i:int, st:int) -> int =
   (b == 123 && ub(src, i+1) == 86 && ub(src, i+2) == 69 && ub(src, i+3) == 82 && ub(src, i+4) == 83 && ub(src, i+5) == 73 && ub(src, i+6) == 79 && ub(src, i+7) == 78 && ub(src, i+8) == 125) ?
     (let u = bp_put_cstr(st, sget(st, 15)) in let u2 = sset(st, 13, i + 9) in acc + ((u + u2) & 0)) :
   let u = bp_put(st, b) in acc + (u & 0);
+/// gs_local_activate: subst tok [effect(mmap)] (st, tok, active, ver) -> int =.
 effect(mmap) fn subst_tok(st:int, tok:int, active:int, ver:int) -> int =
   let p = pool_begin(st) in
   let s1 = sset(sset(sset(sset(sset(p, 4, tok), 5, 0), 13, 0), 14, active), 15, ver) in
@@ -344,6 +394,7 @@ effect(mmap) fn subst_tok(st:int, tok:int, active:int, ver:int) -> int =
   pool_end(s1 + (r & 0));
 
 // Build confirm argv into st + 1024..1528, store count in slot 33
+/// gs_local_activate: build argv step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn build_argv_step(acc:int, i:int, st:int) -> int =
   let raw = sget(st, 16) != 0 ? cli_argv_ptr(sget(st, 32) + i) : rd_u64_le(sget(st, 17), i * 8) in
   let tok = subst_tok(st, raw, sget(st, 14), sget(st, 15)) in
@@ -351,6 +402,7 @@ effect(mmap) fn build_argv_step(acc:int, i:int, st:int) -> int =
   acc + (u & 0);
 
 // Run confirming command via fork/execve/wait4, capture stdout/stderr
+/// gs_local_activate: run confirm [effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap)] (st, active, ver, from_cli, ...) -> int =.
 effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap) fn run_confirm(st:int, active:int, ver:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
   let pid0 = sys_getpid() in
   let p = pool_begin(st) in
@@ -399,39 +451,49 @@ effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mm
     let u4 = wr_b(st + 140000, sget(s2, 19), 0) in
     rc + ((uo + uerr + u3 + u4) & 0)
   );
+/// gs_local_activate: cp argv step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn cp_argv_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64_le(st, 1608 + i * 8, rd_u64_le(st, 1024 + i * 8)) in
   acc + (u & 0);
+/// gs_local_activate: trim nl step (n, i, buf) -> int =.
 fn trim_nl_step(n:int, i:int, buf:int) -> int =
   (n > 0 && (ub(buf, n - 1) == 10 || ub(buf, n - 1) == 13)) ? (n - 1) : n;
+/// gs_local_activate: trim nl (buf, n) -> int = iterate(trim_nl_step, n, n, buf);.
 fn trim_nl(buf:int, n:int) -> int = iterate(trim_nl_step, n, n, buf);
 
 // Write lock helper
+/// gs_local_activate: lock open [effect(openat, flock, close, mmap)] (st, state_dir) -> int =.
 effect(openat, flock, close, mmap) fn lock_open(st:int, state_dir:int) -> int =
   let lp = path_join(st, state_dir, s_lockname(st)) in
   let fd = sys_openat(0 - 100, lp, 131138, 420) in
   fd < 0 ? (0 - 1) :
   let fl = sys_flock(fd, 2) in
   fl < 0 ? (let c = sys_close(fd) in (0 - 1) + (c & 0)) : fd;
+/// gs_local_activate: lock close [effect(flock, close)] (fd) -> int =.
 effect(flock, close) fn lock_close(fd:int) -> int =
   fd < 0 ? 0 :
   let u = sys_flock(fd, 8) in
   sys_close(fd) + (u & 0);
 
 // Print helper
+/// gs_local_activate: write err [effect(write, mmap)] (st, msg) -> int = sys_write(2, msg, bslice_cstr_len(msg, 8192));.
 effect(write, mmap) fn write_err(st:int, msg:int) -> int = sys_write(2, msg, bslice_cstr_len(msg, 8192));
+/// gs_local_activate: write out [effect(write)] (buf, len) -> int = sys_write(1, buf, len);.
 effect(write) fn write_out(buf:int, len:int) -> int = sys_write(1, buf, len);
 
+/// gs_local_activate: s none [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_none(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 110, 111, 110, 101) in
   pool_end(p);
 
+/// gs_local_activate: gla s slash [effect(mmap)] (st) -> int =.
 effect(mmap) fn gla_s_slash(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 47) in
   pool_end(p);
 
+/// gs_local_activate: s bin [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_bin(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 98) in
@@ -439,6 +501,7 @@ effect(mmap) fn s_bin(st:int) -> int =
   let p = bp_put(p, 110) in
   pool_end(p);
 
+/// gs_local_activate: s src [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_src(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 115) in
@@ -446,6 +509,7 @@ effect(mmap) fn s_src(st:int) -> int =
   let p = bp_put(p, 99) in
   pool_end(p);
 
+/// gs_local_activate: s lockname [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_lockname(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 46, 97, 99, 116) in
@@ -455,30 +519,35 @@ effect(mmap) fn s_lockname(st:int) -> int =
   let p = bp_put(p, 107) in
   pool_end(p);
 
+/// gs_local_activate: s receipts [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_receipts(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 114, 101, 99, 101) in
   let p = bp_put4(p, 105, 112, 116, 115) in
   pool_end(p);
 
+/// gs_local_activate: s versions [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_versions(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 118, 101, 114, 115) in
   let p = bp_put4(p, 105, 111, 110, 115) in
   pool_end(p);
 
+/// gs_local_activate: s dotjson [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_dotjson(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 46, 106, 115, 111) in
   let p = bp_put(p, 110) in
   pool_end(p);
 
+/// gs_local_activate: s curpref [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_curpref(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 99, 117, 114, 114) in
   let p = bp_put4(p, 101, 110, 116, 45) in
   pool_end(p);
 
+/// gs_local_activate: s usr bin env [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_usr_bin_env(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 117, 115, 114) in
@@ -486,6 +555,7 @@ effect(mmap) fn s_usr_bin_env(st:int) -> int =
   let p = bp_put4(p, 47, 101, 110, 118) in
   pool_end(p);
 
+/// gs_local_activate: s def state [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_def_state(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 115, 114, 118) in
@@ -501,6 +571,7 @@ effect(mmap) fn s_def_state(st:int) -> int =
   let p = bp_put(p, 110) in
   pool_end(p);
 
+/// gs_local_activate: s def cons [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_def_cons(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 103, 115, 45, 99) in
@@ -509,12 +580,14 @@ effect(mmap) fn s_def_cons(st:int) -> int =
   let p = bp_put(p, 101) in
   pool_end(p);
 
+/// gs_local_activate: s def src [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_def_src(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 108, 111, 99, 97) in
   let p = bp_put(p, 108) in
   pool_end(p);
 
+/// gs_local_activate: s def proof [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_def_proof(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 117, 110, 118, 101) in
@@ -523,6 +596,7 @@ effect(mmap) fn s_def_proof(st:int) -> int =
   let p = bp_put(p, 100) in
   pool_end(p);
 
+/// gs_local_activate: s schema [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_schema(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 103, 115, 45, 108) in
@@ -536,18 +610,21 @@ effect(mmap) fn s_schema(st:int) -> int =
   let p = bp_put(p, 50) in
   pool_end(p);
 
+/// gs_local_activate: s op act [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_op_act(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 97, 99, 116, 105) in
   let p = bp_put4(p, 118, 97, 116, 101) in
   pool_end(p);
 
+/// gs_local_activate: s op rb [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_op_rb(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 114, 111, 108, 108) in
   let p = bp_put4(p, 98, 97, 99, 107) in
   pool_end(p);
 
+/// gs_local_activate: s st conf [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_conf(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 67, 111, 110, 102) in
@@ -555,12 +632,14 @@ effect(mmap) fn s_st_conf(st:int) -> int =
   let p = bp_put(p, 100) in
   pool_end(p);
 
+/// gs_local_activate: s st rb [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_rb(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 82, 79, 76, 76) in
   let p = bp_put4(p, 66, 65, 67, 75) in
   pool_end(p);
 
+/// gs_local_activate: s st rbc [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_rbc(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 82, 111, 108, 108) in
@@ -572,6 +651,7 @@ effect(mmap) fn s_st_rbc(st:int) -> int =
   let p = bp_put(p, 100) in
   pool_end(p);
 
+/// gs_local_activate: s st rbf [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_rbf(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 82, 111, 108, 108) in
@@ -582,6 +662,7 @@ effect(mmap) fn s_st_rbf(st:int) -> int =
   let p = bp_put(p, 100) in
   pool_end(p);
 
+/// gs_local_activate: s k prev t [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_k_prev_t(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 112, 114, 101) in
@@ -591,6 +672,7 @@ effect(mmap) fn s_k_prev_t(st:int) -> int =
   let p = bp_put(p, 58) in
   pool_end(p);
 
+/// gs_local_activate: s k prev v [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_k_prev_v(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 112, 114, 101) in
@@ -601,6 +683,7 @@ effect(mmap) fn s_k_prev_v(st:int) -> int =
   let p = bp_put(p, 58) in
   pool_end(p);
 
+/// gs_local_activate: s k link [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_k_link(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 108, 105, 110) in
@@ -608,6 +691,7 @@ effect(mmap) fn s_k_link(st:int) -> int =
   let p = bp_put4(p, 116, 104, 34, 58) in
   pool_end(p);
 
+/// gs_local_activate: s f selftest [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_selftest(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 115, 101) in
@@ -617,6 +701,7 @@ effect(mmap) fn s_f_selftest(st:int) -> int =
   let p = bp_put(p, 116) in
   pool_end(p);
 
+/// gs_local_activate: s f dryrun [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_dryrun(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 100, 114) in
@@ -624,6 +709,7 @@ effect(mmap) fn s_f_dryrun(st:int) -> int =
   let p = bp_put(p, 110) in
   pool_end(p);
 
+/// gs_local_activate: s f state [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_state(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 115, 116) in
@@ -633,6 +719,7 @@ effect(mmap) fn s_f_state(st:int) -> int =
   let p = bp_put(p, 114) in
   pool_end(p);
 
+/// gs_local_activate: s f cons [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_cons(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 99, 111) in
@@ -641,6 +728,7 @@ effect(mmap) fn s_f_cons(st:int) -> int =
   let p = bp_put(p, 114) in
   pool_end(p);
 
+/// gs_local_activate: s f link [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_link(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 108, 105) in
@@ -650,6 +738,7 @@ effect(mmap) fn s_f_link(st:int) -> int =
   let p = bp_put(p, 104) in
   pool_end(p);
 
+/// gs_local_activate: s f art [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_art(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 97, 114) in
@@ -658,6 +747,7 @@ effect(mmap) fn s_f_art(st:int) -> int =
   let p = bp_put(p, 116) in
   pool_end(p);
 
+/// gs_local_activate: s f ver [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_ver(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 118, 101) in
@@ -665,12 +755,14 @@ effect(mmap) fn s_f_ver(st:int) -> int =
   let p = bp_put(p, 110) in
   pool_end(p);
 
+/// gs_local_activate: s f src [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_src(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 115, 111) in
   let p = bp_put4(p, 117, 114, 99, 101) in
   pool_end(p);
 
+/// gs_local_activate: s f proof [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_proof(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 112, 114) in
@@ -679,6 +771,7 @@ effect(mmap) fn s_f_proof(st:int) -> int =
   let p = bp_put(p, 102) in
   pool_end(p);
 
+/// gs_local_activate: s f idem [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_idem(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 105, 100) in
@@ -688,6 +781,7 @@ effect(mmap) fn s_f_idem(st:int) -> int =
   let p = bp_put(p, 121) in
   pool_end(p);
 
+/// gs_local_activate: s f rbof [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_rbof(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 114, 111) in
@@ -696,6 +790,7 @@ effect(mmap) fn s_f_rbof(st:int) -> int =
   let p = bp_put(p, 102) in
   pool_end(p);
 
+/// gs_local_activate: s f confirm [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_confirm(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 99, 111) in
@@ -703,12 +798,14 @@ effect(mmap) fn s_f_confirm(st:int) -> int =
   let p = bp_put(p, 109) in
   pool_end(p);
 
+/// gs_local_activate: s f dashdash [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_f_dashdash(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 45) in
   let p = bp_put(p, 45) in
   pool_end(p);
 
+/// gs_local_activate: s err args [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_err_args(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 83, 95, 65) in
@@ -724,6 +821,7 @@ effect(mmap) fn s_err_args(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s err art [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_err_art(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 83, 95, 65) in
@@ -737,6 +835,7 @@ effect(mmap) fn s_err_art(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s err srcrec [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_err_srcrec(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 83, 95, 65) in
@@ -750,6 +849,7 @@ effect(mmap) fn s_err_srcrec(st:int) -> int =
   let p = bp_put4(p, 117, 110, 100, 10) in
   pool_end(p);
 
+/// gs_local_activate: s err noprev [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_err_noprev(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 83, 95, 65) in
@@ -769,6 +869,7 @@ effect(mmap) fn s_err_noprev(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s err io [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_err_io(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 83, 95, 65) in
@@ -784,6 +885,7 @@ effect(mmap) fn s_err_io(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s st pass [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_pass(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 76, 79, 67, 65) in
@@ -818,6 +920,7 @@ effect(mmap) fn s_st_pass(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s sh cmd [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_cmd(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 98, 105, 110) in
@@ -826,12 +929,14 @@ effect(mmap) fn s_sh_cmd(st:int) -> int =
   let p = bp_put(p, 104) in
   pool_end(p);
 
+/// gs_local_activate: s sh c [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_c(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 45) in
   let p = bp_put(p, 99) in
   pool_end(p);
 
+/// gs_local_activate: s sh v1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_v1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 35, 33, 47, 98) in
@@ -842,6 +947,7 @@ effect(mmap) fn s_sh_v1(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s sh v2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_v2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 35, 33, 47, 98) in
@@ -852,6 +958,7 @@ effect(mmap) fn s_sh_v2(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s sh v3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_v3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 35, 33, 47, 98) in
@@ -866,6 +973,7 @@ effect(mmap) fn s_sh_v3(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_local_activate: s sh probe [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_probe(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 101, 115, 116) in
@@ -878,35 +986,41 @@ effect(mmap) fn s_sh_probe(st:int) -> int =
   let p = bp_put(p, 34) in
   pool_end(p);
 
+/// gs_local_activate: s sh under [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sh_under(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 95) in
   pool_end(p);
 
+/// gs_local_activate: s active tok [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_active_tok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 123, 65, 67, 84) in
   let p = bp_put4(p, 73, 86, 69, 125) in
   pool_end(p);
 
+/// gs_local_activate: s st t1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_t1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 118) in
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_local_activate: s st t2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_t2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 118) in
   let p = bp_put(p, 50) in
   pool_end(p);
 
+/// gs_local_activate: s st t3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_t3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 118) in
   let p = bp_put(p, 51) in
   pool_end(p);
 
+/// gs_local_activate: s st iv1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_iv1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
@@ -917,6 +1031,7 @@ effect(mmap) fn s_st_iv1(st:int) -> int =
 
 effect(mmap)
 
+/// gs_local_activate: s st iv2 (st) -> int =.
 fn s_st_iv2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
@@ -925,6 +1040,7 @@ fn s_st_iv2(st:int) -> int =
   let p = bp_put(p, 50) in
   pool_end(p);
 
+/// gs_local_activate: s st iv3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_iv3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
@@ -933,6 +1049,7 @@ effect(mmap) fn s_st_iv3(st:int) -> int =
   let p = bp_put(p, 51) in
   pool_end(p);
 
+/// gs_local_activate: s st rbb [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_rbb(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
@@ -942,6 +1059,7 @@ effect(mmap) fn s_st_rbb(st:int) -> int =
   let p = bp_put(p, 100) in
   pool_end(p);
 
+/// gs_local_activate: s st rb1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_rb1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 100, 101, 109) in
@@ -950,6 +1068,7 @@ effect(mmap) fn s_st_rb1(st:int) -> int =
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_local_activate: s st n1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_n1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 111, 111, 108) in
@@ -958,6 +1077,7 @@ effect(mmap) fn s_st_n1(st:int) -> int =
   let p = bp_put(p, 104) in
   pool_end(p);
 
+/// gs_local_activate: s st n2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_n2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 111, 111, 108) in
@@ -966,6 +1086,7 @@ effect(mmap) fn s_st_n2(st:int) -> int =
   let p = bp_put(p, 104) in
   pool_end(p);
 
+/// gs_local_activate: s st n3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_n3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 111, 111, 108) in
@@ -975,6 +1096,7 @@ effect(mmap) fn s_st_n3(st:int) -> int =
   let p = bp_put(p, 104) in
   pool_end(p);
 
+/// gs_local_activate: s st p1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_p1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 104, 97, 50) in
@@ -983,6 +1105,7 @@ effect(mmap) fn s_st_p1(st:int) -> int =
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_local_activate: s st p2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_p2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 104, 97, 50) in
@@ -991,6 +1114,7 @@ effect(mmap) fn s_st_p2(st:int) -> int =
   let p = bp_put(p, 50) in
   pool_end(p);
 
+/// gs_local_activate: s st p3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_p3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 104, 97, 50) in
@@ -999,6 +1123,7 @@ effect(mmap) fn s_st_p3(st:int) -> int =
   let p = bp_put(p, 51) in
   pool_end(p);
 
+/// gs_local_activate: s st g1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_g1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 103, 105, 116, 58) in
@@ -1008,6 +1133,7 @@ effect(mmap) fn s_st_g1(st:int) -> int =
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_local_activate: s st g2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_g2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 103, 105, 116, 58) in
@@ -1017,6 +1143,7 @@ effect(mmap) fn s_st_g2(st:int) -> int =
   let p = bp_put(p, 50) in
   pool_end(p);
 
+/// gs_local_activate: s st g3 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_st_g3(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 103, 105, 116, 58) in
@@ -1027,6 +1154,7 @@ effect(mmap) fn s_st_g3(st:int) -> int =
   pool_end(p);
 
 // Emit JSON receipt into st + 70000, returns length
+/// gs_local_activate: emit receipt activate [effect(mmap)] (st, final_state, consumer, active_link, ...) -> int =.
 effect(mmap) fn emit_receipt_activate(st:int, final_state:int, consumer:int, active_link:int, source_ref:int, proof_digest:int, idem_key:int, replay:int, staged_art:int, src_art:int, art_sha:int, prev_target:int, prev_ver:int, new_ver:int, active_after:int, rolled_back:int, confirm_rc:int, dry_run:int) -> int =
   let b = bp_set(st, st + 70000, 0) in
   let b = bp_put4(b, 123, 10, 32, 32) in
@@ -1199,6 +1327,7 @@ effect(mmap) fn emit_receipt_activate(st:int, final_state:int, consumer:int, act
   let b = bp_put(b, 10) in
   sget(b, 2);
 
+/// gs_local_activate: emit receipt rollback [effect(mmap)] (st, final_state, consumer, active_link, ...) -> int =.
 effect(mmap) fn emit_receipt_rollback(st:int, final_state:int, consumer:int, active_link:int, source_ref:int, proof_digest:int, idem_key:int, replay:int, from_key:int, prev_target:int, prev_ver:int, restore_target:int, restore_ver:int, confirm_rc:int) -> int =
   let b = bp_set(st, st + 70000, 0) in
   let b = bp_put4(b, 123, 10, 32, 32) in
@@ -1342,6 +1471,7 @@ effect(mmap) fn emit_receipt_rollback(st:int, final_state:int, consumer:int, act
   sget(b, 2);
 
 // Patch "idempotent_replay": false -> true in st + 70000 buffer (returns new len)
+/// gs_local_activate: mark replay json [effect(mmap)] (st, len) -> int =.
 effect(mmap) fn mark_replay_json(st:int, len:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 105, 100, 101) in
@@ -1371,6 +1501,7 @@ effect(mmap) fn mark_replay_json(st:int, len:int) -> int =
   nlen + (cp & 0);
 
 // Build receipt path <state_dir>/receipts/<key>.json
+/// gs_local_activate: make receipt path [effect(mmap)] (st, state_dir, key) -> int =.
 effect(mmap) fn make_receipt_path(st:int, state_dir:int, key:int) -> int =
   let rdir = path_join(st, state_dir, s_receipts(st)) in
   let p = pool_begin(st) in
@@ -1380,6 +1511,7 @@ effect(mmap) fn make_receipt_path(st:int, state_dir:int, key:int) -> int =
   path_join(st, rdir, pool_end(p));
 
 // Default link path <state_dir>/current-<consumer>
+/// gs_local_activate: default link path [effect(mmap)] (st, state_dir, consumer) -> int =.
 effect(mmap) fn default_link_path(st:int, state_dir:int, consumer:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 99, 117, 114, 114) in
@@ -1388,6 +1520,7 @@ effect(mmap) fn default_link_path(st:int, state_dir:int, consumer:int) -> int =
   path_join(st, state_dir, pool_end(p));
 
 // Core activate (returns 0=Confirmed/replay/dryrun, 1=ROLLBACK, 2=missing art, 3=io)
+/// gs_local_activate: do activate [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, art_path, ...) -> int =.
 effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap) fn do_activate(st:int, state_dir:int, consumer:int, art_path:int, new_ver:int, src_ref:int, proof_d:int, idem_key:int, link_arg:int, dry_run:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
   let mk0 = dry_run == 0 ? mkdir_p(st, state_dir) : 0 in
   let lfd = dry_run == 0 ? lock_open(st + (mk0 & 0), state_dir) : 0 in
@@ -1454,6 +1587,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   (wr < 0 ? 3 : crc == 0 ? 0 : 1) + ((u + w) & 0);
 
 // Core rollback (returns 0=RolledBackConfirmed/replay, 1=RollbackConfirmFailed, 2=missing src/no prev_target, 3=io)
+/// gs_local_activate: do rollback [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, from_key, ...) -> int =.
 effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap) fn do_rollback(st:int, state_dir:int, consumer:int, from_key:int, idem_key:int, src_ref:int, proof_d:int, link_arg:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
   let mk0 = mkdir_p(st, state_dir) in
   let lfd = lock_open(st + (mk0 & 0), state_dir) in
@@ -1499,6 +1633,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   let w = write_out(st + 70000, jlen) in
   (wr < 0 ? 3 : crc == 0 ? 0 : 1) + ((u + w) & 0);
 
+/// gs_local_activate: s chk v2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_v2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 115, 99, 104) in
@@ -1514,6 +1649,7 @@ effect(mmap) fn s_chk_v2(st:int) -> int =
   let p = bp_put(p, 50) in
   let p = bp_put(p, 34) in
   pool_end(p);
+/// gs_local_activate: s chk conf [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_conf(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 115, 116, 97) in
@@ -1522,6 +1658,7 @@ effect(mmap) fn s_chk_conf(st:int) -> int =
   let p = bp_put4(p, 110, 102, 105, 114) in
   let p = bp_put4(p, 109, 101, 100, 34) in
   pool_end(p);
+/// gs_local_activate: s chk pnone [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_pnone(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 112, 114, 101) in
@@ -1532,6 +1669,7 @@ effect(mmap) fn s_chk_pnone(st:int) -> int =
   let p = bp_put(p, 101) in
   let p = bp_put(p, 34) in
   pool_end(p);
+/// gs_local_activate: s chk rep t [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_rep_t(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 105, 100, 101) in
@@ -1542,6 +1680,7 @@ effect(mmap) fn s_chk_rep_t(st:int) -> int =
   let p = bp_put4(p, 32, 116, 114, 117) in
   let p = bp_put(p, 101) in
   pool_end(p);
+/// gs_local_activate: s chk rbc [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_rbc(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 115, 116, 97) in
@@ -1554,6 +1693,7 @@ effect(mmap) fn s_chk_rbc(st:int) -> int =
   let p = bp_put(p, 100) in
   let p = bp_put(p, 34) in
   pool_end(p);
+/// gs_local_activate: s chk nv1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_nv1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 110, 101, 119) in
@@ -1564,6 +1704,7 @@ effect(mmap) fn s_chk_nv1(st:int) -> int =
   let p = bp_put(p, 49) in
   let p = bp_put(p, 34) in
   pool_end(p);
+/// gs_local_activate: s chk rb [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_rb(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 115, 116, 97) in
@@ -1574,6 +1715,7 @@ effect(mmap) fn s_chk_rb(st:int) -> int =
   let p = bp_put(p, 75) in
   let p = bp_put(p, 34) in
   pool_end(p);
+/// gs_local_activate: s chk rbt [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_rbt(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 114, 111, 108) in
@@ -1584,6 +1726,7 @@ effect(mmap) fn s_chk_rbt(st:int) -> int =
   let p = bp_put(p, 117) in
   let p = bp_put(p, 101) in
   pool_end(p);
+/// gs_local_activate: s chk okf [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_chk_okf(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 34, 111, 107, 34) in
@@ -1592,12 +1735,15 @@ effect(mmap) fn s_chk_okf(st:int) -> int =
   let p = bp_put(p, 115) in
   let p = bp_put(p, 101) in
   pool_end(p);
+/// gs_local_activate: st has [effect(mmap)] (st, needle) -> int = buf_find(st, st + 70000, 4096, needle) >= 0 ? 1 : 0;.
 effect(mmap) fn st_has(st:int, needle:int) -> int = buf_find(st, st + 70000, 4096, needle) >= 0 ? 1 : 0;
+/// gs_local_activate: st eq v1 [effect(openat, read, write, close, mmap)] (st, link) -> int =.
 effect(openat, read, write, close, mmap) fn st_eq_v1(st:int, link:int) -> int =
   let t = readlink_pool(st, link) in
   t == 0 ? 0 : cstr_eq(st, infer_version(st, t), s_st_t1(st));
 
 // Quiet wrapper for --self-test (suppresses receipt stdout)
+/// gs_local_activate: st write file [effect(mmap, openat, read, write, close)] (st, path, data) -> int =.
 effect(mmap, openat, read, write, close) fn st_write_file(st:int, path:int, data:int) -> int =
   let len = bslice_cstr_len(data, 8192) in
   let fd = sys_openat(0 - 100, path, 131649, 493) in
@@ -1610,6 +1756,7 @@ effect(mmap, openat, read, write, close) fn st_write_file(st:int, path:int, data
 // kind=1: writes "v1\n" to fd=1, exits 0 (159 B)
 // kind=2: writes "v2\n" to fd=1, exits 0 (159 B)
 // kind=3: writes "broken\n" to fd=2, exits 7 (163 B)
+/// gs_local_activate: st write stub elf [effect(mmap, openat, write, close)] (st, path, kind) -> int =.
 effect(mmap, openat, write, close) fn st_write_stub_elf(st:int, path:int, kind:int) -> int =
   let o = 410000 in
   let sz = kind == 3 ? 163 : 159 in
@@ -1641,6 +1788,7 @@ effect(mmap, openat, write, close) fn st_write_stub_elf(st:int, path:int, kind:i
   let cl = sys_close(fd) in
   w == sz ? (0 + (cl & 0)) : (0 - 1);
 
+/// gs_local_activate: run selftest [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st) -> int =.
 effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap) fn run_selftest(st:int) -> int =
   let pid0 = sys_getpid() in
   let p = pool_begin(st) in
@@ -1690,6 +1838,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   0 + (ok & 0);
 
 // CLI parser
+/// gs_local_activate: parse step [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn parse_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) > 0 ? acc :
   i >= sget(st, 20) ? acc :
@@ -1714,6 +1863,7 @@ effect(mmap) fn parse_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) : acc;
 
+/// gs_local_activate: main [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(1048576) in

@@ -28,15 +28,23 @@ import "gs_verify_bin_common.gs"
 
 // ABI constants (inline contract §3.2)
 import "std/slice.gs"
+/// sha256_fastpath_gate: abi cap shani -> int = 1;.
 fn abi_cap_shani() -> int = 1;
+/// sha256_fastpath_gate: abi cap scalar asm -> int = 2;.
 fn abi_cap_scalar_asm() -> int = 2;
+/// sha256_fastpath_gate: abi cap valid mask -> int = 3;.
 fn abi_cap_valid_mask() -> int = 3;
+/// sha256_fastpath_gate: abi max sha256 len -> int = 67108864;.
 fn abi_max_sha256_len() -> int = 67108864;
+/// sha256_fastpath_gate: abi einval -> int = -22;.
 fn abi_einval() -> int = -22;
 
 // Backend identifiers returned by gs_sha256_select_backend
+/// sha256_fastpath_gate: backend pure gs -> int = 0;.
 fn backend_pure_gs() -> int = 0;
+/// sha256_fastpath_gate: backend rt asm -> int = 1;.
 fn backend_rt_asm() -> int = 1;
+/// sha256_fastpath_gate: backend shani -> int = 2;.
 fn backend_shani() -> int = 2;
 
 effect(mmap)
@@ -44,14 +52,17 @@ effect(mmap)
 effect(mmap)
 effect(mmap)
 
+/// sha256_fastpath_gate: sha256 k (i) -> int =.
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
 effect(mmap)
+/// sha256_fastpath_gate: sha k init step (b, i) -> int =.
 fn sha_k_init_step(b:int, i:int) -> int =
   (bslice_put_u64_le_ret(b, 19000 + i * 8, sha256_k(i)) & 0) + b;
 
 effect(mmap)
+/// sha256_fastpath_gate: sha load w4 (b, g) -> int =.
 fn sha_load_w4(b:int, g:int) -> int =
   let base = bslice_get_u64_le(b, 400) + (g << 4) in
   let q0 = buf_u64(b, base) in
@@ -65,6 +76,7 @@ fn sha_load_w4(b:int, g:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: sha ext w4 (b, g) -> int =.
 fn sha_ext_w4(b:int, g:int) -> int =
   let i = 16 + g * 4 in
   let wo = 512 + i * 8 in
@@ -88,6 +100,7 @@ fn sha_ext_w4(b:int, g:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: s256fp sha round8 (b, g) -> int =.
 fn s256fp_sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
@@ -123,6 +136,7 @@ fn s256fp_sha_round8(b:int, g:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: sha compress (b, blk_off) -> int =.
 fn sha_compress(b:int, blk_off:int) -> int =
   let _u1 = buf_set_u64(b, 400, blk_off) in
   let b1 = iterate(sha_load_w4, 4, b) + (b & 0) in
@@ -143,12 +157,15 @@ fn sha_compress(b:int, blk_off:int) -> int =
   b4 + (za & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: sha full blk step (b, i) -> int =.
 fn sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, bslice_get_u64_le(b, 176) + (i << 6));
 
+/// sha256_fastpath_gate: hex ch (v) -> int = v < 10 ? (48 + v) : (87 + v);.
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
+/// sha256_fastpath_gate: sha emit hex (b, i) -> int =.
 fn sha_emit_hex(b:int, i:int) -> int =
   let w = bslice_get_u64_le(b, 256 + (i << 3)) in
   let p = bslice_get_u64_le(b, 160) + (i << 3) in
@@ -160,6 +177,7 @@ fn sha_emit_hex(b:int, i:int) -> int =
   b + (bslice_put_u64_le_ret(b, p, hw) & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: sha emit raw (b, i) -> int =.
 fn sha_emit_raw(b:int, i:int) -> int =
   let w = bslice_get_u64_le(b, 256 + (i << 3)) in
   let p = 1728 + (i << 2) in
@@ -173,6 +191,7 @@ fn sha_emit_raw(b:int, i:int) -> int =
 // === Public ABI: gs_sha256_select_backend ===
 // Priority: SHA-NI (2) -> gs_rt_crypto.s (1) -> pure-GS (0).
 // Fail-closed: any reserved bit (bits 2..63) clears mask to 0 -> pure-GS.
+/// sha256_fastpath_gate: gs sha256 select backend (caps) -> int =.
 fn gs_sha256_select_backend(caps:int) -> int =
   (caps < 0 || caps > abi_cap_valid_mask()) ? backend_pure_gs() :
   (caps & abi_cap_shani()) != 0 ? backend_shani() :
@@ -185,6 +204,7 @@ fn gs_sha256_select_backend(caps:int) -> int =
 
 // === Public ABI: gs_sha256_caps (live Linux x86_64 probe via /proc/cpuinfo) ===
 effect(fs_ro, mmap)
+/// sha256_fastpath_gate: gs sha256 caps (b) -> int =.
 fn gs_sha256_caps(b:int) -> int =
   let p = b + 20000 in
   let o = p8(p, 0, 47, 112, 114, 111, 99, 47, 99, 112) in
@@ -203,6 +223,7 @@ fn gs_sha256_caps(b:int) -> int =
 
 // Pure-GS core fallback (aliasing-safe: emits digest only after last compress)
 effect(mmap)
+/// sha256_fastpath_gate: sha256 core at (b, src, slen) -> int =.
 fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 256, 1779033703) + bslice_put_u64_le_ret(b, 264, 3144134277) +
            bslice_put_u64_le_ret(b, 272, 1013904242) + bslice_put_u64_le_ret(b, 280, 2773480762) +
@@ -235,6 +256,7 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
 // === Public ABI: gs_sha256_compress_blocks ===
 // Preconditions: state8 != 0, nblocks >= 0, (nblocks == 0 || blocks != 0).
 effect(mmap)
+/// sha256_fastpath_gate: gs sha256 compress blocks (b, state8, blocks, nblocks) -> int =.
 fn gs_sha256_compress_blocks(b:int, state8:int, blocks:int, nblocks:int) -> int =
   state8 <= 0 ? abi_einval() :
   nblocks < 0 ? abi_einval() :
@@ -250,6 +272,7 @@ fn gs_sha256_compress_blocks(b:int, state8:int, blocks:int, nblocks:int) -> int 
 // Preconditions: dst32 != 0, 0 <= slen <= 64 MiB, (slen == 0 || src != 0).
 // Safe for aliasing (src == dst32) because raw32 is staged at 1728..1759 and copied last.
 effect(mmap)
+/// sha256_fastpath_gate: gs sha256 raw (b, src, slen, dst32, ...) -> int =.
 fn gs_sha256_raw(b:int, src:int, slen:int, dst32:int, caps:int) -> int =
   dst32 <= 0 ? abi_einval() :
   slen < 0 ? abi_einval() :
@@ -263,6 +286,7 @@ fn gs_sha256_raw(b:int, src:int, slen:int, dst32:int, caps:int) -> int =
    (_b3 & 0));
 
 effect(mmap)
+/// sha256_fastpath_gate: sha256 hex at (b, src, slen, dst_hex) -> int =.
 fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let _u1 = buf_set_u64(b1, 160, dst_hex) in
@@ -270,6 +294,7 @@ fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + b2;
 
 effect(mmap)
+/// sha256_fastpath_gate: raw to hex step (b, i) -> int =.
 fn raw_to_hex_step(b:int, i:int) -> int =
   let v = buf_byte(b, bslice_get_u64_le(b, 168) + i) in
   let p = bslice_get_u64_le(b, 160) + (i << 1) in
@@ -277,17 +302,20 @@ fn raw_to_hex_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: raw32 to hex (b, raw_off, hex_off) -> int =.
 fn raw32_to_hex(b:int, raw_off:int, hex_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 168, raw_off) + bslice_put_u64_le_ret(b, 160, hex_off) in
   let b1 = iterate(raw_to_hex_step, 32, b + (z0 & 0)) in
   (buf_set_byte(b1, hex_off + 64, 0) & 0) + b1;
 
 effect(mmap)
+/// sha256_fastpath_gate: eq hex step (acc, i, b, off, ...) -> int =.
 fn eq_hex_step(acc:int, i:int, b:int, off:int, exp:int) -> int =
   acc == 0 ? 0 :
   buf_byte(b, off + i) == buf_byte(exp, i) ? 1 : 0;
 
 effect(mmap)
+/// sha256_fastpath_gate: eq bytes32 (b, a, c) -> int =.
 fn eq_bytes32(b:int, a:int, c:int) -> int =
   (bslice_get_u64_le(b, a) == bslice_get_u64_le(b, c) &&
    bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8) &&
@@ -295,20 +323,24 @@ fn eq_bytes32(b:int, a:int, c:int) -> int =
    bslice_get_u64_le(b, a + 24) == bslice_get_u64_le(b, c + 24)) ? 1 : 0;
 
 effect(mmap)
+/// sha256_fastpath_gate: eq hex16 (b, a, c) -> int =.
 fn eq_hex16(b:int, a:int, c:int) -> int =
   (bslice_get_u64_le(b, a) == bslice_get_u64_le(b, c) && bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8)) ? 1 : 0;
 
 effect(mmap)
+/// sha256_fastpath_gate: put hex16 (b, dst, c0, c1, ...) -> int =.
 fn put_hex16(b:int, dst:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int, ca:int, cb:int, cc:int, cd:int, ce:int, cf:int) -> int =
   let o = p8(b, dst, c0, c1, c2, c3, c4, c5, c6, c7) in
   p8(b, o, c8, c9, ca, cb, cc, cd, ce, cf);
 
 effect(mmap)
+/// sha256_fastpath_gate: fill step (b, i) -> int =.
 fn fill_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, 65536 + i, (i * 31 + 17) & 255) in
   b + (z & 0);
 
 effect(mmap, write)
+/// sha256_fastpath_gate: emit u64 step (b, i) -> int =.
 fn emit_u64_step(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 2040) in
   let p = bslice_get_u64_le(b, 2048) in
@@ -318,6 +350,7 @@ fn emit_u64_step(b:int, i:int) -> int =
    b + (z & 0));
 
 effect(mmap, write)
+/// sha256_fastpath_gate: put u64 (b, v) -> int =.
 fn put_u64(b:int, v:int) -> int =
   v == 0 ? (let z = buf_set_byte(b, 20200, 48) in sys_write(1, b + 20200, 1) + (z & 0)) :
   (let z0 = bslice_put_u64_le_ret(b, 2040, v) + bslice_put_u64_le_ret(b, 2048, 20230) in
@@ -327,27 +360,32 @@ fn put_u64(b:int, v:int) -> int =
    sys_write(1, b1 + start, len));
 
 effect(mmap, write)
+/// sha256_fastpath_gate: put ch (b, c) -> int =.
 fn put_ch(b:int, c:int) -> int =
   let z = buf_set_byte(b, 20250, c) in
   (z & 0) + sys_write(1, b + 20250, 1);
 
 effect(mmap, clock_gettime)
+/// sha256_fastpath_gate: now ns (b) -> int =.
 fn now_ns(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 21000) in
   (rc & 0) + bslice_get_u64_le(b, 21000) * 1000000000 + bslice_get_u64_le(b, 21008);
 
 effect(mmap)
+/// sha256_fastpath_gate: time step 1k (b, i) -> int =.
 fn time_step_1k(b:int, i:int) -> int =
   let r = gs_sha256_raw(b, 65536, 1024, 19800, 3) in
   b + (r & 0);
 
 effect(mmap)
+/// sha256_fastpath_gate: check pat prefix (b, slen, caps) -> int =.
 fn check_pat_prefix(b:int, slen:int, caps:int) -> int =
   let r = gs_sha256_raw(b, 65536, slen, 19800, caps) in
   let _h = raw32_to_hex(b + (r & 0), 19800, 19600) in
   r != 0 ? 0 : (eq_hex16(b, 19600, 19680) + (_h & 0) - (_h & 0));
 
 effect(mmap, fs_ro, write, clock_gettime)
+/// sha256_fastpath_gate: main -> int =.
 fn main() -> int =
   let b0 = sys_mmap_rw(2097152) in
   let b1 = iterate(sha_k_init_step, 64, b0) in

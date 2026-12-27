@@ -22,6 +22,7 @@ import "gs_verify_io_common.gs"
 //   [400000..1200000) : elf1 read buffer (800 KiB)
 //   [1200000..2000000): elf2 read buffer (800 KiB)
 
+/// gs_verify_domain_e2e: mask30 -> int = 1073741823;.
 fn mask30() -> int = 1073741823;
 
 // --- Low-level byte/word memory helpers ---
@@ -52,6 +53,7 @@ fn mask30() -> int = 1073741823;
 
 // --- Strings ---
 
+/// gs_verify_domain_e2e: s slt sec (st) -> int =.
 fn s_slt_sec(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -71,6 +73,7 @@ fn s_slt_sec(st:int) -> int =
   pool_end(p);
 
 
+/// gs_verify_domain_e2e: s c gc [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_c_gc(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -96,6 +99,7 @@ effect(mmap) fn s_c_gc(st:int) -> int =
 
 
 
+/// gs_verify_domain_e2e: gvde s flag rr (st) -> int =.
 fn gvde_s_flag_rr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 114, 101) in
@@ -108,28 +112,33 @@ fn gvde_s_flag_rr(st:int) -> int =
 
 
 
+/// gs_verify_domain_e2e: s 1 (st) -> int =.
 fn s_1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s 6 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_6(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 54) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s 8 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_8(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 49) in
   let p = bp_put(p, 48) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s 9 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_9(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 49) in
   let p = bp_put(p, 49) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s geo 1296 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_geo_1296(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 49, 50, 57, 54) in
@@ -140,6 +149,7 @@ effect(mmap) fn s_geo_1296(st:int) -> int =
   let p = bp_put(p, 48) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s geo 10256 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_geo_10256(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 49, 48, 50, 53) in
@@ -151,6 +161,7 @@ effect(mmap) fn s_geo_10256(st:int) -> int =
   let p = bp_put(p, 48) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s tmp in [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_tmp_in(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -161,6 +172,7 @@ effect(mmap) fn s_tmp_in(st:int) -> int =
   let p = bp_put(p, 95) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s tmp out [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_tmp_out(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -171,6 +183,7 @@ effect(mmap) fn s_tmp_out(st:int) -> int =
   let p = bp_put(p, 95) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg r [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_r(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 114, 32, 33, 61) in
@@ -181,6 +194,7 @@ effect(mmap) fn s_sg_r(st:int) -> int =
   let p = bp_put(p, 58) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg enf [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_enf(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 40, 98, 32, 62) in
@@ -204,6 +218,7 @@ effect(mmap) fn s_sg_enf(st:int) -> int =
   let p = bp_put(p, 41) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg neg [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_neg(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 40, 118, 50, 50) in
@@ -222,6 +237,7 @@ effect(mmap) fn s_sg_neg(st:int) -> int =
   let p = bp_put4(p, 48, 48, 32, 58) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg strip [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_strip(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 108, 116, 95) in
@@ -234,6 +250,7 @@ effect(mmap) fn s_sg_strip(st:int) -> int =
   let p = bp_put(p, 44) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg entry [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_entry(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 119) in
@@ -258,6 +275,7 @@ effect(mmap) fn s_sg_entry(st:int) -> int =
   let p = bp_put(p, 40) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg v102 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_v102(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 119) in
@@ -278,6 +296,7 @@ effect(mmap) fn s_sg_v102(st:int) -> int =
   let p = bp_put(p, 40) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg letp [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_letp(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 108, 101, 116, 32) in
@@ -286,12 +305,14 @@ effect(mmap) fn s_sg_letp(st:int) -> int =
   let p = bp_put4(p, 108, 116, 95, 118) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg call [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_call(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 115, 108, 116, 95) in
   let p = bp_put(p, 118) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg post l [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_post_l(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 95, 112, 111, 115) in
@@ -299,12 +320,14 @@ effect(mmap) fn s_sg_post_l(st:int) -> int =
   let p = bp_put(p, 40) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg fn p [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_fn_p(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 102, 110, 32, 115) in
   let p = bp_put4(p, 108, 116, 95, 118) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg ok [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_sg_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 83, 76, 84, 69) in
@@ -326,6 +349,7 @@ effect(mmap) fn s_sg_ok(st:int) -> int =
   let p = bp_put4(p, 116, 61, 49, 10) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s slt ok [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_slt_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 83, 76, 84, 69) in
@@ -342,6 +366,7 @@ effect(mmap) fn s_slt_ok(st:int) -> int =
   let p = bp_put4(p, 50, 53, 54, 32) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s gc ok [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_gc_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 71, 82, 69, 69) in
@@ -358,6 +383,7 @@ effect(mmap) fn s_gc_ok(st:int) -> int =
   let p = bp_put4(p, 50, 53, 54, 32) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s o2048 ok [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_o2048_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 79, 70, 70, 73) in
@@ -377,6 +403,7 @@ effect(mmap) fn s_o2048_ok(st:int) -> int =
   let p = bp_put(p, 32) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: gvde s all ok [effect(mmap)] (st) -> int =.
 effect(mmap) fn gvde_s_all_ok(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 68, 79, 77, 65) in
@@ -395,6 +422,7 @@ effect(mmap) fn gvde_s_all_ok(st:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s fail p [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_fail_p(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 68, 79, 77, 65) in
@@ -405,12 +433,14 @@ effect(mmap) fn s_fail_p(st:int) -> int =
   let p = bp_put(p, 61) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s kv v1 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_kv_v1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 118, 49, 95, 114) in
   let p = bp_put4(p, 99, 112, 116, 61) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s kv v2 [effect(mmap)] (st) -> int =.
 effect(mmap) fn s_kv_v2(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 32, 118, 50, 95) in
@@ -419,6 +449,7 @@ effect(mmap) fn s_kv_v2(st:int) -> int =
   pool_end(p);
 
 
+/// gs_verify_domain_e2e: gvde s tmp elf (st, pid, tag, idx) -> int =.
 fn gvde_s_tmp_elf(st:int, pid:int, tag:int, idx:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -431,6 +462,7 @@ fn gvde_s_tmp_elf(st:int, pid:int, tag:int, idx:int) -> int =
   let p = bp_put4(p, 46, 101, 108, 102) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s tmp io [effect(mmap)] (st, pid, is_out) -> int =.
 effect(mmap) fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -441,6 +473,7 @@ effect(mmap) fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   let p = bp_put_int(p, pid) in
   pool_end(p);
 
+/// gs_verify_domain_e2e: s sg ver pat [effect(mmap)] (st, ver, kind) -> int =.
 effect(mmap) fn s_sg_ver_pat(st:int, ver:int, kind:int) -> int =
   let p = pool_begin(st) in
   let p = kind == 0 ? bp_put(bp_put(bp_put(p, 102), 110), 32) : (kind == 1 ? bp_put4(bp_put4(p, 108, 101, 116, 32), 112, 114, 101, 118) : p) in
@@ -474,6 +507,7 @@ effect(mmap) fn s_sg_ver_pat(st:int, ver:int, kind:int) -> int =
 // Find substring in [hay, hay+hlen). Returns offset >= 0 or -1.
 
 
+/// gs_verify_domain_e2e: count sub it (acc, i, st) -> int =.
 fn count_sub_it(acc:int, i:int, st:int) -> int =
   let hay = rd_u64_le(st, 136) in
   let pat = rd_u64_le(st, 144) in
@@ -483,6 +517,7 @@ fn count_sub_it(acc:int, i:int, st:int) -> int =
   (ub(hay, i) != ub(pat, 0) ? acc :
   (match_at(st, hay + i, pat, plen) == 1 ? acc + 1 : acc));
 
+/// gs_verify_domain_e2e: count sub [effect(mmap)] (st, hay, hlen, pat, ...) -> int =.
 effect(mmap) fn count_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
   (plen <= 0 || plen > hlen) ? 0 :
   let a = wr_u64_le(st, 136, hay) in
@@ -491,6 +526,7 @@ effect(mmap) fn count_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
   let d = wr_u64_le(st, 160, hlen) in
   iterate(count_sub_it, hlen, 0, st + ((a + b + c + d) & 0));
 
+/// gs_verify_domain_e2e: find semi nl it [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn find_semi_nl_it(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = rd_u64_le(st, 168) in
@@ -498,6 +534,7 @@ effect(mmap) fn find_semi_nl_it(acc:int, i:int, st:int) -> int =
   i >= hlen ? (0 - 1) :
   (ub(hay, i) == 59 ? (i + 1 >= hlen || ub(hay, i + 1) == 10 ? i : (0 - 1)) : (0 - 1));
 
+/// gs_verify_domain_e2e: find fn body end [effect(mmap)] (st, start_ptr, rem) -> int =.
 effect(mmap) fn find_fn_body_end(st:int, start_ptr:int, rem:int) -> int =
   let a = wr_u64_le(st, 168, start_ptr) in
   let b = wr_u64_le(st, 176, rem) in
@@ -507,6 +544,7 @@ effect(mmap) fn find_fn_body_end(st:int, start_ptr:int, rem:int) -> int =
 
 
 // --- Gate 1: sec_guard on integration/slteshka/slteshka_security_engine_v102.gs ---
+/// gs_verify_domain_e2e: sec guard check ver (st, src, slen, ver) -> int =.
 fn sec_guard_check_ver(st:int, src:int, slen:int, ver:int) -> int =
   let pfn = s_sg_ver_pat(st, ver, 0) in
   let fn_off = find_sub(st, src, slen, pfn, bslice_cstr_len(pfn + 0, 65536)) in
@@ -521,12 +559,14 @@ fn sec_guard_check_ver(st:int, src:int, slen:int, ver:int) -> int =
   let cnt = count_sub(st, bptr, bend, pcal, bslice_cstr_len(pcal + 0, 65536)) in
   cnt == 1 ? 1 : 0;
 
+/// gs_verify_domain_e2e: sec guard ver it [effect(mmap)] (acc, i, st) -> int =.
 effect(mmap) fn sec_guard_ver_it(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let src = rd_u64_le(st, 200) in
   let slen = rd_u64_le(st, 208) in
   sec_guard_check_ver(st, src, slen, 86 + i);
 
+/// gs_verify_domain_e2e: sec guard verify buf [effect(mmap)] (st, src, slen) -> int =.
 effect(mmap) fn sec_guard_verify_buf(st:int, src:int, slen:int) -> int =
   let s0 = wr_u64_le(st, 200, src) in
   let s1 = wr_u64_le(st, 208, slen) in
@@ -553,6 +593,7 @@ effect(mmap) fn sec_guard_verify_buf(st:int, src:int, slen:int) -> int =
   let ok_s = find_sub(st, src + offe, ende, pstrip, bslice_cstr_len(pstrip + 0, 65536)) >= 0 ? 1 : 0 in
   (ok_n == 1 && ok_s == 1) ? 1 : 0;
 
+/// gs_verify_domain_e2e: run sec guard [effect(openat, read, close, write, mmap)] (st) -> int =.
 effect(openat, read, close, write, mmap) fn run_sec_guard(st:int) -> int =
   let rst = pool_reset(st) in
   let src = st + 120000 in
@@ -574,6 +615,7 @@ effect(openat, read, close, write, mmap) fn run_sec_guard(st:int) -> int =
   pr & 0;
 
 // --- Subprocess compiler & ELF runner ---
+/// gs_verify_domain_e2e: run compile scalar [effect(fork, execve, wait4, exit_group, mmap)] (st, comp, src, out_p, ...) -> int =.
 effect(fork, execve, wait4, exit_group, mmap) fn run_compile_scalar(st:int, comp:int, src:int, out_p:int, ord_s:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -599,6 +641,7 @@ effect(fork, execve, wait4, exit_group, mmap) fn run_compile_scalar(st:int, comp
     w < 0 ? (0 - 1) : ((status & 127) != 0 ? (0 - 2) : ((status >> 8) & 255))
   );
 
+/// gs_verify_domain_e2e: run compile batch [effect(fork, execve, wait4, exit_group, mmap)] (st, comp, src, out_p, ...) -> int =.
 effect(fork, execve, wait4, exit_group, mmap) fn run_compile_batch(st:int, comp:int, src:int, out_p:int, geo_s:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -627,6 +670,7 @@ effect(fork, execve, wait4, exit_group, mmap) fn run_compile_batch(st:int, comp:
     w < 0 ? (0 - 1) : ((status & 127) != 0 ? (0 - 2) : ((status >> 8) & 255))
   );
 
+/// gs_verify_domain_e2e: gvde run elf io [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st, elf_p, in_buf, in_len, ...) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn gvde_run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_len:int) -> int =
   let mypid = sys_getpid() in
   let fin_p = s_tmp_io(st, mypid, 0) in
@@ -662,6 +706,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
     (w < 0 || (st_w & 127) != 0 || ((st_w >> 8) & 255) != 0 || rn < out_len) ? (0 - 5) + (u2 & 0) : 0 + (u2 & 0)
   );
 
+/// gs_verify_domain_e2e: call scalar [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st, elf_p, op, a, ...) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn call_scalar(st:int, elf_p:int, op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   let w0 = wr_u64_le(st, 112520, op) in
   let w1 = wr_u64_le(st, 112528, a) in
@@ -673,18 +718,22 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let rc = gvde_run_elf_io(st + z, elf_p, st + 112520, 48, 8) in
   rc != 0 ? (0 - 999999) : rd_u64_le(st + (rc & 0), 112000);
 
+/// gs_verify_domain_e2e: gvde call frame [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st, elf_p, geo) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn gvde_call_frame(st:int, elf_p:int, geo:int) -> int =
   gvde_run_elf_io(st, elf_p, st + 70000, 8 + geo * 4, 80);
 
 // --- Shared Frame-ABI & mix64 helpers ---
+/// gs_verify_domain_e2e: mix64 (x) -> int =.
 fn mix64(x:int) -> int =
   let a = (x ^ (x >> 17)) * 1315423911 in
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & mask31();
 
+/// gs_verify_domain_e2e: gvde out get [effect(mmap)] (st, idx) -> int = rd_i32_le(st + 112000, idx * 4);.
 effect(mmap) fn gvde_out_get(st:int, idx:int) -> int = rd_i32_le(st + 112000, idx * 4);
 
 // Compile twice and verify DET=2/2 + zero-libc ELF64. Returns elf_len or -code.
+/// gs_verify_domain_e2e: compile det pair [effect(fork, execve, wait4, getpid, exit_group, openat, read, close, mmap)] (st, tag, is_batch, src_p, ...) -> int =.
 effect(fork, execve, wait4, getpid, exit_group, openat, read, close, mmap) fn compile_det_pair(st:int, tag:int, is_batch:int, src_p:int, ord_or_geo:int) -> int =
   let pid = sys_getpid() in
   let comp = s_compiler(st) in
@@ -702,6 +751,7 @@ effect(fork, execve, wait4, getpid, exit_group, openat, read, close, mmap) fn co
   n1;
 
 // --- Gate 2: slteshka_e2e (256 events, geo=1296, salt=919, ord=9) ---
+/// gs_verify_domain_e2e: slt build it [effect(mmap)] (acc, idx, st) -> int =.
 effect(mmap) fn slt_build_it(acc:int, idx:int, st:int) -> int =
   let i = idx + 1 in
   let stype = ((i * 3 + 2) % 4) + 1 in
@@ -714,6 +764,7 @@ effect(mmap) fn slt_build_it(acc:int, idx:int, st:int) -> int =
   let w = fw_set(st, base, i) + fw_set(st, base + 1, sev) + fw_set(st, base + 2, stype) + fw_set(st, base + 3, flags) + fw_set(st, base + 4, sensor) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: slt build [effect(mmap)] (st, magic, ver, thr, ...) -> int =.
 effect(mmap) fn slt_build(st:int, magic:int, ver:int, thr:int, base_days:int) -> int =
   let h = wr_u64_le(st, 70000, 1296) in
   let z = iterate(zero_frame_it, 1296, 0, st + (h & 0)) in
@@ -722,6 +773,7 @@ effect(mmap) fn slt_build(st:int, magic:int, ver:int, thr:int, base_days:int) ->
   let r = iterate(slt_build_it, 256, 0, st + ((z + w0) & 0)) in
   r & 0;
 
+/// gs_verify_domain_e2e: slt ref it [effect(mmap, fs_ro, fs_rw, proc)] (acc, idx, st) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn slt_ref_it(acc:int, idx:int, st:int) -> int =
   let base = 8 + idx * 5 in
   let eid = rd_i32_le(st + 70008, base * 4) in
@@ -752,6 +804,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn slt_ref_it(acc:int, idx:int, st:int) -> int 
           wr_u64_le(st, 112296 + dec * 8, c0) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: slt ref eval [effect(mmap, fs_ro, fs_rw, proc)] (st, ver) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn slt_ref_eval(st:int, ver:int) -> int =
   let z = wr_u64_le(st, 112264, 0) + wr_u64_le(st, 112272, 0) + wr_u64_le(st, 112280, 0) + wr_u64_le(st, 112288, 0) +
           wr_u64_le(st, 112296, 0) + wr_u64_le(st, 112304, 0) + wr_u64_le(st, 112312, 0) + wr_u64_le(st, 112320, 0) in
@@ -770,6 +823,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn slt_ref_eval(st:int, ver:int) -> int =
   let w = wr_u64_le(st, 112256, rcpt) in
   rcpt + (w & 0);
 
+/// gs_verify_domain_e2e: slt check out [effect(mmap)] (st, ver, thr, days) -> int =.
 effect(mmap) fn slt_check_out(st:int, ver:int, thr:int, days:int) -> int =
   (gvde_out_get(st, 0) == magic_gsf1() && gvde_out_get(st, 1) == 0 && gvde_out_get(st, 2) == 14 &&
    gvde_out_get(st, 3) == rd_u64_le(st, 112256) &&
@@ -785,6 +839,7 @@ effect(mmap) fn slt_check_out(st:int, ver:int, thr:int, days:int) -> int =
    gvde_out_get(st, 13) == ver && gvde_out_get(st, 14) == thr && gvde_out_get(st, 15) == days &&
    gvde_out_get(st, 16) == 919 && gvde_out_get(st, 17) == rd_u64_le(st, 112256)) ? 1 : 0;
 
+/// gs_verify_domain_e2e: run slteshka e2e [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn run_slteshka_e2e(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() in
@@ -865,6 +920,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   p & 0;
 
 // --- Gate 3: greenchat_e2e (256 msgs, geo=1296, salt=777, ord=8) ---
+/// gs_verify_domain_e2e: gc build it [effect(mmap)] (acc, idx, st) -> int =.
 effect(mmap) fn gc_build_it(acc:int, idx:int, st:int) -> int =
   let i = idx + 1 in
   let ch = ((i * 3 + 1) % 4) + 1 in
@@ -877,6 +933,7 @@ effect(mmap) fn gc_build_it(acc:int, idx:int, st:int) -> int =
   let w = fw_set(st, base, i) + fw_set(st, base + 1, risk) + fw_set(st, base + 2, ch) + fw_set(st, base + 3, flags) + fw_set(st, base + 4, src) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: gc build [effect(mmap)] (st, magic, ver, thr, ...) -> int =.
 effect(mmap) fn gc_build(st:int, magic:int, ver:int, thr:int, base_days:int) -> int =
   let h = wr_u64_le(st, 70000, 1296) in
   let z = iterate(zero_frame_it, 1296, 0, st + (h & 0)) in
@@ -885,6 +942,7 @@ effect(mmap) fn gc_build(st:int, magic:int, ver:int, thr:int, base_days:int) -> 
   let r = iterate(gc_build_it, 256, 0, st + ((z + w0) & 0)) in
   r & 0;
 
+/// gs_verify_domain_e2e: gc ref it [effect(mmap, fs_ro, fs_rw, proc)] (acc, idx, st) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn gc_ref_it(acc:int, idx:int, st:int) -> int =
   let base = 8 + idx * 5 in
   let mid = rd_i32_le(st + 70008, base * 4) in
@@ -915,6 +973,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn gc_ref_it(acc:int, idx:int, st:int) -> int =
           wr_u64_le(st, 112296 + dec * 8, c0) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: gc ref eval [effect(mmap, fs_ro, fs_rw, proc)] (st, ver) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn gc_ref_eval(st:int, ver:int) -> int =
   let z = wr_u64_le(st, 112264, 0) + wr_u64_le(st, 112272, 0) + wr_u64_le(st, 112280, 0) + wr_u64_le(st, 112288, 0) +
           wr_u64_le(st, 112296, 0) + wr_u64_le(st, 112304, 0) + wr_u64_le(st, 112312, 0) + wr_u64_le(st, 112320, 0) in
@@ -933,6 +992,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn gc_ref_eval(st:int, ver:int) -> int =
   let w = wr_u64_le(st, 112256, rcpt) in
   rcpt + (w & 0);
 
+/// gs_verify_domain_e2e: gc check out [effect(mmap)] (st, ver, thr, days) -> int =.
 effect(mmap) fn gc_check_out(st:int, ver:int, thr:int, days:int) -> int =
   (gvde_out_get(st, 0) == magic_gsf1() && gvde_out_get(st, 1) == 0 && gvde_out_get(st, 2) == 14 &&
    gvde_out_get(st, 3) == rd_u64_le(st, 112256) &&
@@ -948,6 +1008,7 @@ effect(mmap) fn gc_check_out(st:int, ver:int, thr:int, days:int) -> int =
    gvde_out_get(st, 13) == ver && gvde_out_get(st, 14) == thr && gvde_out_get(st, 15) == days &&
    gvde_out_get(st, 16) == 777 && gvde_out_get(st, 17) == rd_u64_le(st, 112256)) ? 1 : 0;
 
+/// gs_verify_domain_e2e: run greenchat e2e [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn run_greenchat_e2e(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() in
@@ -1019,9 +1080,11 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   p & 0;
 
 // --- Gate 4: office_2048_e2e (2048 rows, geo=10256, salt=2048, ord=8) ---
+/// gs_verify_domain_e2e: o2048 curr (idx) -> int =.
 fn o2048_curr(idx:int) -> int =
   idx == 0 ? 643 : (idx == 1 ? 840 : (idx == 2 ? 978 : 156));
 
+/// gs_verify_domain_e2e: o2048 build it [effect(mmap, fs_ro, fs_rw, proc)] (acc, idx, st) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn o2048_build_it(acc:int, idx:int, st:int) -> int =
   let i = idx + 1 in
   let curr = o2048_curr((i * 7 + 3) % 4) in
@@ -1034,6 +1097,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn o2048_build_it(acc:int, idx:int, st:int) -> 
   let w = fw_set(st, base, i) + fw_set(st, base + 1, amt) + fw_set(st, base + 2, curr) + fw_set(st, base + 3, flags) + fw_set(st, base + 4, src_id) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: o2048 build [effect(mmap)] (st, magic, ver, limit_minor, ...) -> int =.
 effect(mmap) fn o2048_build(st:int, magic:int, ver:int, limit_minor:int, vat_bps:int) -> int =
   let h = wr_u64_le(st, 70000, 10256) in
   let z = iterate(zero_frame_it, 10256, 0, st + (h & 0)) in
@@ -1042,6 +1106,7 @@ effect(mmap) fn o2048_build(st:int, magic:int, ver:int, limit_minor:int, vat_bps
   let r = iterate(o2048_build_it, 2048, 0, st + ((z + w0) & 0)) in
   r & 0;
 
+/// gs_verify_domain_e2e: o2048 ref it [effect(mmap, fs_ro, fs_rw, proc)] (acc, idx, st) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn o2048_ref_it(acc:int, idx:int, st:int) -> int =
   let base = 8 + idx * 5 in
   let rid = rd_i32_le(st + 70008, base * 4) in
@@ -1068,6 +1133,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn o2048_ref_it(acc:int, idx:int, st:int) -> in
           wr_u64_le(st, 112296 + cat * 8, c0) in
   acc + (w & 0);
 
+/// gs_verify_domain_e2e: o2048 ref eval [effect(mmap, fs_ro, fs_rw, proc)] (st, ver) -> int =.
 effect(mmap, fs_ro, fs_rw, proc) fn o2048_ref_eval(st:int, ver:int) -> int =
   let z = wr_u64_le(st, 112264, 0) + wr_u64_le(st, 112272, 0) + wr_u64_le(st, 112280, 0) + wr_u64_le(st, 112288, 0) +
           wr_u64_le(st, 112296, 0) + wr_u64_le(st, 112304, 0) + wr_u64_le(st, 112312, 0) + wr_u64_le(st, 112320, 0) in
@@ -1086,6 +1152,7 @@ effect(mmap, fs_ro, fs_rw, proc) fn o2048_ref_eval(st:int, ver:int) -> int =
   let w = wr_u64_le(st, 112256, rcpt) in
   rcpt + (w & 0);
 
+/// gs_verify_domain_e2e: o2048 check out [effect(mmap)] (st, ver, limit_minor, vat_bps) -> int =.
 effect(mmap) fn o2048_check_out(st:int, ver:int, limit_minor:int, vat_bps:int) -> int =
   let gt = rd_u64_le(st, 112264) in
   let gx = rd_u64_le(st, 112272) in
@@ -1103,6 +1170,7 @@ effect(mmap) fn o2048_check_out(st:int, ver:int, limit_minor:int, vat_bps:int) -
    gvde_out_get(st, 15) == ver && gvde_out_get(st, 16) == 2048 && gvde_out_get(st, 17) == vat_bps &&
    gvde_out_get(st, 18) == limit_minor && gvde_out_get(st, 19) == rd_u64_le(st, 112256)) ? 1 : 0;
 
+/// gs_verify_domain_e2e: run office 2048 e2e [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn run_office_2048_e2e(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() in
@@ -1174,6 +1242,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   p & 0;
 
 // --- CLI mode dispatch ---
+/// gs_verify_domain_e2e: gvde parse mode [effect(mmap)] -> int =.
 effect(mmap) fn gvde_parse_mode() -> int =
   cli_argc() < 2 ? 0 :
   let a1 = cli_argv_ptr(1) in
@@ -1182,6 +1251,7 @@ effect(mmap) fn gvde_parse_mode() -> int =
   (c0 == 103 ? 3 :                          // "greenchat" -> 3
   (c0 == 111 ? 4 : 0));                     // "office-2048" -> 4, default/all -> 0
 
+/// gs_verify_domain_e2e: fail (st, code) -> int =.
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
@@ -1189,6 +1259,7 @@ fn fail(st:int, code:int) -> int =
   let c = print_err(s_nl(st + (b & 0))) in
   code + (c & 0);
 
+/// gs_verify_domain_e2e: main [effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)] (argc_dummy) -> int =.
 effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(2097152) in
   st <= 0 ? 1 :

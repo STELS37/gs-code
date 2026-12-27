@@ -16,16 +16,19 @@ import "gs_ob_common.gs"
 
 
 
+/// gs_canon: cstrlen (p) -> int =.
 fn cstrlen(p:int) -> int =
   let r = iterate(cstrlen_step, 4096, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
 
+/// gs_canon: parse uint (p) -> int =.
 fn parse_uint(p:int) -> int =
   let r = iterate(parse_uint_step, 10, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
 // Output buffer at st + 1024 (slot 0 = len)
+/// gs_canon: ob put (st, b) -> int =.
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
   n >= 3000 ? st :
@@ -36,8 +39,10 @@ fn ob_put(st:int, b:int) -> int =
 
 
 
+/// gs_canon: hex nib (n) -> int = n < 10 ? (48 + n) : (87 + n);.
 fn hex_nib(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
 
+/// gs_canon: ob put hex8 (st, h) -> int =.
 fn ob_put_hex8(st:int, h:int) -> int =
   let s0 = ob_put(st, hex_nib((h >> 28) & 15)) in
   let s1 = ob_put(s0, hex_nib((h >> 24) & 15)) in
@@ -48,24 +53,29 @@ fn ob_put_hex8(st:int, h:int) -> int =
   let s6 = ob_put(s5, hex_nib((h >> 4) & 15)) in
   ob_put(s6, hex_nib(h & 15));
 
+/// gs_canon: ob flush [effect(write)] (st) -> int =.
 effect(write) fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
 
 // FNV-1a 32-bit (low 32 bits kept in signed 64-bit int)
+/// gs_canon: fnv step (h, b) -> int =.
 fn fnv_step(h:int, b:int) -> int =
   ((h ^ (b & 255)) * 16777619) & 2147483647;
 
 // ============================================================
 // SUBSYSTEM 1: 6-DIM CANONICAL TREE RATCHET (audit-tree)
 // ============================================================
+/// gs_canon: has ext2 (buf, e, c0, c1) -> int =.
 fn has_ext2(buf:int, e:int, c0:int, c1:int) -> int =
   e >= 3 && ub(buf, e - 3) == 46 && ub(buf, e - 2) == c0 && ub(buf, e - 1) == c1 ? 1 : 0;
 
+/// gs_canon: has ext3 (buf, e, c0, c1, ...) -> int =.
 fn has_ext3(buf:int, e:int, c0:int, c1:int, c2:int) -> int =
   e >= 4 && ub(buf, e - 4) == 46 && ub(buf, e - 3) == c0 && ub(buf, e - 2) == c1 && ub(buf, e - 1) == c2 ? 1 : 0;
 
+/// gs_canon: is bootstrap pref (buf, s, len) -> int =.
 fn is_bootstrap_pref(buf:int, s:int, len:int) -> int =
   len >= 10 &&
   ub(buf, s) == 98 && ub(buf, s + 1) == 111 && ub(buf, s + 2) == 111 &&
@@ -73,18 +83,21 @@ fn is_bootstrap_pref(buf:int, s:int, len:int) -> int =
   ub(buf, s + 6) == 114 && ub(buf, s + 7) == 97 && ub(buf, s + 8) == 112 &&
   ub(buf, s + 9) == 47 ? 1 : 0;
 
+/// gs_canon: match mcpbak at (buf, p) -> int =.
 fn match_mcpbak_at(buf:int, p:int) -> int =
   ub(buf, p) == 46 && ub(buf, p + 1) == 109 && ub(buf, p + 2) == 99 &&
   ub(buf, p + 3) == 112 && ub(buf, p + 4) == 98 && ub(buf, p + 5) == 97 &&
   ub(buf, p + 6) == 99 && ub(buf, p + 7) == 107 && ub(buf, p + 8) == 117 &&
   ub(buf, p + 9) == 112 ? 1 : 0;
 
+/// gs_canon: scan mcpbak step (acc, i, st) -> int =.
 fn scan_mcpbak_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let s = sget(st, 15) in
   let len = sget(st, 16) in
   (i + 10 > len) ? 0 : match_mcpbak_at(st + 4096, s + i);
 
+/// gs_canon: is junk path (st, s, e) -> int =.
 fn is_junk_path(st:int, s:int, e:int) -> int =
   let b = st + 4096 in
   let len = e - s in
@@ -93,6 +106,7 @@ fn is_junk_path(st:int, s:int, e:int) -> int =
   let s0 = sset(sset(st, 15, s), 16, len) in
   iterate(scan_mcpbak_step, len, 0, s0);
 
+/// gs_canon: classify line (st, s, e) -> int =.
 fn classify_line(st:int, s:int, e:int) -> int =
   e <= s ? st :
   let b = st + 4096 in
@@ -111,20 +125,24 @@ fn classify_line(st:int, s:int, e:int) -> int =
   has_ext2(b, e, 115, 104) == 1 ? s_inc(s1, 12) :
   has_ext2(b, e, 109, 100) == 1 ? s_inc(s1, 13) : s1;
 
+/// gs_canon: scan lines step (acc, i, st) -> int =.
 fn scan_lines_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
   c == 10 ? (let u = classify_line(st, acc, i) in (i + 1) + (u & 0)) : acc;
 
+/// gs_canon: gcn reset counts (st) -> int =.
 fn gcn_reset_counts(st:int) -> int =
   let s = sset(sset(sset(sset(st, 4, 0), 5, 0), 6, 0), 7, 0) in
   let s = sset(sset(sset(sset(s, 8, 0), 9, 0), 10, 0), 11, 0) in
   sset(sset(sset(s, 12, 0), 13, 0), 14, 0);
 
+/// gs_canon: gcn audit tree buf (st, n) -> int =.
 fn gcn_audit_tree_buf(st:int, n:int) -> int =
   let s0 = gcn_reset_counts(st) in
   let last = iterate(scan_lines_step, n, 0, s0) in
   last < n ? classify_line(s0, last, n) : s0;
 
+/// gs_canon: gcn read stdin step [effect(read)] (acc, i, st) -> int =.
 effect(read) fn gcn_read_stdin_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -136,17 +154,21 @@ effect(read) fn gcn_read_stdin_step(acc:int, i:int, st:int) -> int =
 // ============================================================
 // SUBSYSTEM 2: NATIVE GETDENTS64 /TMP GUARD (audit-tmp)
 // ============================================================
+/// gs_canon: d reclen (buf, off) -> int = ub(buf, off + 16) + ub(buf, off + 17) * 256;.
 fn d_reclen(buf:int, off:int) -> int = ub(buf, off + 16) + ub(buf, off + 17) * 256;
 
+/// gs_canon: is dot entry (buf, off) -> int =.
 fn is_dot_entry(buf:int, off:int) -> int =
   let c0 = ub(buf, off + 19) in
   let c1 = ub(buf, off + 20) in
   let c2 = ub(buf, off + 21) in
   (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
+/// gs_canon: is gs pref (buf, off) -> int =.
 fn is_gs_pref(buf:int, off:int) -> int =
   ub(buf, off + 19) == 103 && ub(buf, off + 20) == 115 && ub(buf, off + 21) == 45 ? 1 : 0;
 
+/// gs_canon: walk dents step (acc, i, st) -> int =.
 fn walk_dents_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 17) in
   acc < 0 || acc >= n ? (0 - 1) :
@@ -157,6 +179,7 @@ fn walk_dents_step(acc:int, i:int, st:int) -> int =
   let s2 = (dot == 0 && is_gs_pref(st + 4096, acc) == 1) ? s_inc(s1, 5) : s1 in
   (acc + rl) + (s2 & 0);
 
+/// gs_canon: getdents loop step [effect(getdents64, fs_rw)] (acc, i, st) -> int =.
 effect(getdents64, fs_rw) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let fd = sget(st, 2) in
@@ -170,6 +193,7 @@ effect(getdents64, fs_rw) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 // SUBSYSTEM 3: IN-PROCESS PURE-GS LINT + AST TOKEN FNV-1A
 // ============================================================
 // State in slots: 20=paren, 21=brace, 22=mode (0=code,1=linecmt,2=str,3=esc), 23=err, 24=hash, 25=toks
+/// gs_canon: lint char step (acc, i, st) -> int =.
 fn lint_char_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
   let nxt = (i + 1 < sget(st, 17)) ? ub(st + 4096, i + 1) : 0 in
@@ -204,6 +228,7 @@ fn lint_char_step(acc:int, i:int, st:int) -> int =
     let u = d < 0 ? sset(sset(s0, 21, d), 23, 1) : sset(s0, 21, d) in acc + (u & 0)
   ) : acc + (s0 & 0);
 
+/// gs_canon: lint buf (st, n) -> int =.
 fn lint_buf(st:int, n:int) -> int =
   let s0 = sset(sset(sset(sset(sset(sset(st, 17, n), 20, 0), 21, 0), 22, 0), 23, 0), 24, 16777619) in
   let s1 = sset(s0, 25, 0) in
@@ -211,6 +236,7 @@ fn lint_buf(st:int, n:int) -> int =
   let s2 = s1 + (r & 0) in
   (sget(s2, 23) == 0 && sget(s2, 20) == 0 && sget(s2, 21) == 0 && sget(s2, 22) != 2 && sget(s2, 25) > 0) ? 1 : 0;
 
+/// gs_canon: read fd step [effect(read)] (acc, i, st) -> int =.
 effect(read) fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -219,6 +245,7 @@ effect(read) fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 4096 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
+/// gs_canon: lint one file [effect(openat, read, close)] (st, path) -> int =.
 effect(openat, read, close) fn lint_one_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -227,6 +254,7 @@ effect(openat, read, close) fn lint_one_file(st:int, path:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   lint_buf(s0 + (cl & 0), n);
 
+/// gs_canon: lint argv step [effect(openat, read, close)] (acc, i, st) -> int =.
 effect(openat, read, close) fn lint_argv_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 26) in
   (i + 2 >= argc) ? acc :
@@ -239,12 +267,14 @@ effect(openat, read, close) fn lint_argv_step(acc:int, i:int, st:int) -> int =
 // ============================================================
 // SUBSYSTEM 4: ZERO-LIBC 7-ANCHOR REPO DOCTOR (doctor <root>)
 // ============================================================
+/// gs_canon: copy bytes step (acc, i, st) -> int =.
 fn copy_bytes_step(acc:int, i:int, st:int) -> int =
   let src = sget(st, 30) in
   let dst = sget(st, 31) in
   let u = wr_b(dst, i, ub(src, i)) in
   acc + (u & 0);
 
+/// gs_canon: build path prefix (st, root) -> int =.
 fn build_path_prefix(st:int, root:int) -> int =
   let rlen = cstrlen(root) in
   let s0 = sset(sset(st, 30, root), 31, st + 600) in
@@ -252,6 +282,7 @@ fn build_path_prefix(st:int, root:int) -> int =
   let u2 = wr_b(st + 600, rlen + (u & 0), 47) in
   rlen + 1 + (u2 & 0);
 
+/// gs_canon: gcn p put4 (buf, o, a, b, ...) -> int =.
 fn gcn_p_put4(buf:int, o:int, a:int, b:int, c:int, d:int) -> int =
   let u0 = wr_b(buf, o, a) in
   let u1 = wr_b(buf, o + 1, b) in
@@ -259,12 +290,15 @@ fn gcn_p_put4(buf:int, o:int, a:int, b:int, c:int, d:int) -> int =
   let u3 = wr_b(buf, o + 3, d) in
   o + 4 + ((u0 + u1 + u2 + u3) & 0);
 
+/// gs_canon: is hex ch (c) -> int =.
 fn is_hex_ch(c:int) -> int =
   (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70) ? 1 : 0;
 
+/// gs_canon: hex64 step (acc, i, buf) -> int =.
 fn hex64_step(acc:int, i:int, buf:int) -> int =
   acc == 0 ? 0 : is_hex_ch(ub(buf, i));
 
+/// gs_canon: check file nonempty [effect(openat, read, close)] (st, path, need_hex64) -> int =.
 effect(openat, read, close) fn check_file_nonempty(st:int, path:int, need_hex64:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -274,6 +308,7 @@ effect(openat, read, close) fn check_file_nonempty(st:int, path:int, need_hex64:
   need_hex64 == 0 ? ok :
   (n >= 64 && iterate(hex64_step, 64, 1, st + 4096) == 1) ? 1 : 0;
 
+/// gs_canon: run doctor [effect(openat, read, close)] (st, root) -> int =.
 effect(openat, read, close) fn run_doctor(st:int, root:int) -> int =
   let p = st + 600 in
   let base = build_path_prefix(st, root) in
@@ -334,9 +369,11 @@ effect(openat, read, close) fn run_doctor(st:int, root:int) -> int =
 // ============================================================
 // SUBSYSTEM 5: EF_PROC 2-RUN DETERMINISTIC VERIFIER (exec-det)
 // ============================================================
+/// gs_canon: hash buf step (acc, i, st) -> int =.
 fn hash_buf_step(acc:int, i:int, st:int) -> int =
   fnv_step(acc, ub(st + 4096, i));
 
+/// gs_canon: run once hash [effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)] (st, bin) -> int =.
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn run_once_hash(st:int, bin:int) -> int =
   // argv at st+768: [bin, 0], envp at st+784: [0], pipefds at st+800, wstatus at st+816
   let _u1 = buf_set_u64(st, 768, bin) in
@@ -372,6 +409,7 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn run_once_ha
     iterate(hash_buf_step, n, 16777619, s0)
   );
 
+/// gs_canon: exec det step [effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)] (acc, i, st) -> int =.
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn exec_det_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 26) in
   (i + 2 >= argc) ? acc :
@@ -386,6 +424,7 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn exec_det_st
 // SUBSYSTEM 6: IN-PROCESS ELF64 ZERO-LIBC & DET VERIFIER
 // ============================================================
 
+/// gs_canon: elf64 ph step (acc, i, st) -> int =.
 fn elf64_ph_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let base = sget(st, 30) in
@@ -394,6 +433,7 @@ fn elf64_ph_step(acc:int, i:int, st:int) -> int =
   let ptype = bslice_get_u32_le(base, phoff + i * phent) in
   (ptype == 2 || ptype == 3) ? 0 : 1;
 
+/// gs_canon: elf64 verify zero libc (st, buf, n) -> int =.
 fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
   n < 64 ? 0 :
   (ub(buf, 0) != 127 || ub(buf, 1) != 69 || ub(buf, 2) != 76 || ub(buf, 3) != 70) ? 0 :
@@ -405,6 +445,7 @@ fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
   let s0 = sset(sset(sset(st, 30, buf), 31, phoff), 32, phent) in
   iterate(elf64_ph_step, phnum, 1, s0);
 
+/// gs_canon: read to step [effect(read)] (acc, i, st) -> int =.
 effect(read) fn read_to_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 1572864 ? sget(sset(st, 3, 1), 3) - 1 + acc :
@@ -413,6 +454,7 @@ effect(read) fn read_to_step(acc:int, i:int, st:int) -> int =
   let r = sys_read(fd, dst + acc, 65536) in
   r <= 0 ? (let s1 = sset(st, 3, 1) in acc + (s1 & 0)) : acc + r;
 
+/// gs_canon: read file to [effect(openat, read, close)] (st, path, dst) -> int =.
 effect(openat, read, close) fn read_file_to(st:int, path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -421,13 +463,16 @@ effect(openat, read, close) fn read_file_to(st:int, path:int, dst:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
+/// gs_canon: buf eq step (acc, i, st) -> int =.
 fn buf_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (ub(sget(st, 34), i) == ub(sget(st, 35), i) ? 1 : 0);
 
+/// gs_canon: buf eq (st, p1, p2, n) -> int =.
 fn buf_eq(st:int, p1:int, p2:int, n:int) -> int =
   let s0 = sset(sset(st, 34, p1), 35, p2) in
   iterate(buf_eq_step, n, 1, s0);
 
+/// gs_canon: write file all [effect(openat, write, close)] (path, buf, len) -> int =.
 effect(openat, write, close) fn write_file_all(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? 0 :
@@ -435,6 +480,7 @@ effect(openat, write, close) fn write_file_all(path:int, buf:int, len:int) -> in
   let cl = sys_close(fd + (wr & 0)) in
   (wr == len ? 1 : 0) + (cl & 0);
 
+/// gs_canon: cpy cstr step (acc, i, st) -> int =.
 fn cpy_cstr_step(acc:int, i:int, st:int) -> int =
   let src = sget(st, 34) in
   let dst = sget(st, 35) in
@@ -443,12 +489,14 @@ fn cpy_cstr_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(dst, base + i, c) in
   acc + 1 + (u & 0);
 
+/// gs_canon: cpy cstr (st, dst, off, src) -> int =.
 fn cpy_cstr(st:int, dst:int, off:int, src:int) -> int =
   let n = cstrlen(src) in
   let s0 = sset(sset(sset(st, 34, src), 35, dst), 36, off) in
   let r = iterate(cpy_cstr_step, n, 0, s0) in
   off + r;
 
+/// gs_canon: emit rev to step (acc, i, st) -> int =.
 fn emit_rev_to_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 1) in
   let dst = sget(st, 35) in
@@ -456,6 +504,7 @@ fn emit_rev_to_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(dst, acc, ch) in
   acc + 1 + (u & 0);
 
+/// gs_canon: put u64 to (st, dst, off, v) -> int =.
 fn put_u64_to(st:int, dst:int, off:int, v:int) -> int =
   v == 0 ? (let u = wr_b(dst, off, 48) in off + 1 + (u & 0)) :
   let s0 = sset(sset(st, 1, 0), 35, dst) in
@@ -466,6 +515,7 @@ fn put_u64_to(st:int, dst:int, off:int, v:int) -> int =
 // ============================================================
 // SUBSYSTEM 7: PURE-GS ZERO-LIBC PROJECT SCAFFOLDER (new)
 // ============================================================
+/// gs_canon: fill main gs a (b) -> int =.
 fn fill_main_gs_a(b:int) -> int =
   let o = gcn_p_put4(b, 0, 47, 47, 32, 80) in     // // P
   let o = gcn_p_put4(b, o, 117, 114, 101, 45) in  // ure-
@@ -488,6 +538,7 @@ fn fill_main_gs_a(b:int) -> int =
   let o = gcn_p_put4(b, o, 59, 10, 101, 102) in   // ;\nef
   gcn_p_put4(b, o, 102, 101, 99, 116);            // fect
 
+/// gs_canon: fill main gs b (b, o0) -> int =.
 fn fill_main_gs_b(b:int, o0:int) -> int =
   let o = gcn_p_put4(b, o0, 40, 101, 120, 105) in // (exi
   let o = gcn_p_put4(b, o, 116, 95, 103, 114) in  // t_gr
@@ -510,6 +561,7 @@ fn fill_main_gs_b(b:int, o0:int) -> int =
   let o = gcn_p_put4(b, o, 57, 41, 32, 105) in    // 9) i
   gcn_p_put4(b, o, 110, 10, 32, 32);              // n\n  
 
+/// gs_canon: fill main gs (b) -> int =.
 fn fill_main_gs(b:int) -> int =
   let o = fill_main_gs_b(b, fill_main_gs_a(b)) in
   let o = gcn_p_put4(b, o, 115, 121, 115, 95) in  // sys_
@@ -519,6 +571,7 @@ fn fill_main_gs(b:int) -> int =
   let o = gcn_p_put4(b, o, 58, 32, 49, 41) in     // : 1)
   gcn_p_put4(b, o, 59, 10, 10, 0) - 2;
 
+/// gs_canon: fill manifest (st, b, name) -> int =.
 fn fill_manifest(st:int, b:int, name:int) -> int =
   let m = gcn_p_put4(b, 0, 110, 97, 109, 101) in
   let u2 = wr_b(b, m, 61) in
@@ -534,6 +587,7 @@ fn fill_manifest(st:int, b:int, name:int) -> int =
   let m = gcn_p_put4(b, m, 10, 100, 101, 116) in
   gcn_p_put4(b, m, 61, 49, 10, 0) - 1;
 
+/// gs_canon: run new [effect(mkdir, openat, write, close)] (st, dir, name) -> int =.
 effect(mkdir, openat, write, close) fn run_new(st:int, dir:int, name:int) -> int =
   let mk = sys_mkdir(dir, 493) in
   let p = st + 2097152 in
@@ -552,6 +606,7 @@ effect(mkdir, openat, write, close) fn run_new(st:int, dir:int, name:int) -> int
 // ============================================================
 // SUBSYSTEM 8: PURE-GS BUILD & ONE-COMMAND VERIFY ENGINE
 // ============================================================
+/// gs_canon: init build strs a (p) -> int =.
 fn init_build_strs_a(p:int) -> int =
   let o = gcn_p_put4(p, 0, 45, 45, 100, 101) in
   let o = gcn_p_put4(p, o, 116, 45, 99, 111) in
@@ -567,6 +622,7 @@ fn init_build_strs_a(p:int) -> int =
   let o = gcn_p_put4(p, o, 97, 108, 97, 114) in
   gcn_p_put4(p, o, 115, 0, 0, 0);
 
+/// gs_canon: init build strs (st) -> int =.
 fn init_build_strs(st:int) -> int =
   let p = st + 2097152 in
   let a = init_build_strs_a(p) in
@@ -583,6 +639,7 @@ fn init_build_strs(st:int) -> int =
   let u = wr_b(p, o, 0) in
   st + (u & 0);
 
+/// gs_canon: spawn argv rc [effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)] (st, bin) -> int =.
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn spawn_argv_rc(st:int, bin:int) -> int =
   // argv at st+768, envp at st+896 ([0]), pipefds at st+912, wstatus at st+920
   let u0 = bslice_put_u64_le_ret(st, 896, 0) in
@@ -614,6 +671,7 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn spawn_argv_
     sig != 0 ? (0 - 1) : ((wst >> 8) & 255)
   );
 
+/// gs_canon: gcn run build [effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group)] (st, seed, src, out_elf) -> int =.
 effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   let s0 = init_build_strs(st) in
   let p = s0 + 2097152 in
@@ -633,6 +691,7 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn
   n < 64 ? (0 - 1) :
   elf64_verify_zero_libc(s0, s0 + 4096, n) == 1 ? n : (0 - 1);
 
+/// gs_canon: gcn run verify [effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)] (st, seed, src) -> int =.
 effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group) fn gcn_run_verify(st:int, seed:int, src:int) -> int =
   let lok = lint_one_file(st, src) in
   lok != 1 ? (0 - 1) :
@@ -672,9 +731,11 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, ex
 // ============================================================
 // SELFTEST (22 CHECKS ACROSS ALL SUBSYSTEMS)
 // ============================================================
+/// gs_canon: st check (st, cond) -> int =.
 fn st_check(st:int, cond:int) -> int =
   cond == 1 ? s_inc(st, 18) : s_inc(st, 19);
 
+/// gs_canon: run selftest [effect(write, fs_ro, proc)] (st) -> int =.
 effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
@@ -769,19 +830,28 @@ effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 // CLI dispatch helpers
+/// gs_canon: gcn is audit tmp (p) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;.
 fn gcn_is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;
+/// gs_canon: gcn is audit tree (p) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;.
 fn gcn_is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;
+/// gs_canon: is lint (p) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;.
 fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;
+/// gs_canon: is doctor (p) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;.
 fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;
+/// gs_canon: is exec det (p) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;.
 fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;
+/// gs_canon: is new (p) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;.
 fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;
+/// gs_canon: is build (p) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;.
 fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;
+/// gs_canon: is verify lock (p) -> int =.
 fn is_verify_lock(p:int) -> int =
   (ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 &&
    ub(p, 3) == 105 && ub(p, 4) == 102 && ub(p, 5) == 121 &&
    ub(p, 6) == 45 && ub(p, 7) == 108 && ub(p, 8) == 111 &&
    ub(p, 9) == 99 && ub(p, 10) == 107 && ub(p, 11) == 0) ? 1 : 0;
 
+/// gs_canon: parse vl mode (p) -> int =.
 fn parse_vl_mode(p:int) -> int =
   // Returns 1 for --mode=fast, 2 for --mode=full, 0 for invalid
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 &&
@@ -791,6 +861,7 @@ fn parse_vl_mode(p:int) -> int =
      (ub(p, 7) == 102 && ub(p, 8) == 117 && ub(p, 9) == 108 && ub(p, 10) == 108 && ub(p, 11) == 0) ? 2 : 0
    ) : 0;
 
+/// gs_canon: check continuation present [effect(openat, read, close)] (st, root) -> int =.
 effect(openat, read, close) fn check_continuation_present(st:int, root:int) -> int =
   let p = st + 600 in
   let o = build_path_prefix(st, root) in
@@ -801,6 +872,7 @@ effect(openat, read, close) fn check_continuation_present(st:int, root:int) -> i
   let o = gcn_p_put4(p, o, 110, 108, 0, 0) in      // nl 
   check_file_nonempty(st + (o & 0), p, 0);
 
+/// gs_canon: cmd verify lock [effect(openat, read, close, write, exit_group, proc)] (st, argc) -> int =.
 effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let root = cli_argv_ptr(2) in
@@ -831,8 +903,10 @@ effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, 
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
+/// gs_canon: is verify (p) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;.
 fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;
 
+/// gs_canon: cmd new [effect(mkdir, openat, write, close, exit_group)] (st, argc) -> int =.
 effect(mkdir, openat, write, close, exit_group) fn cmd_new(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let dir = cli_argv_ptr(2) in
@@ -844,6 +918,7 @@ effect(mkdir, openat, write, close, exit_group) fn cmd_new(st:int, argc:int) -> 
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
+/// gs_canon: cmd build [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)] (st, argc) -> int =.
 effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group) fn cmd_build(st:int, argc:int) -> int =
   argc < 4 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
@@ -857,6 +932,7 @@ effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
+/// gs_canon: cmd verify [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)] (st, argc) -> int =.
 effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group) fn cmd_verify(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
@@ -871,6 +947,7 @@ effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, get
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
+/// gs_canon: main [effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

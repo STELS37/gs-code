@@ -4,25 +4,30 @@
 // Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
 
 effect(mmap)
+/// verify_multiarch_router_gates: p2 (b, o, c0, c1) -> int =.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b, o + 1, c1) in
   o + 2 + ((_0 + _1) & 0);
 
 effect(mmap)
+/// verify_multiarch_router_gates: p4 (b, o, c0, c1, ...) -> int =.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
+/// verify_multiarch_router_gates: p8 (b, o, c0, c1, ...) -> int =.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
+/// verify_multiarch_router_gates: pz (b, o) -> int =.
 fn pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 effect(mmap)
+/// verify_multiarch_router_gates: find step (acc, i, ctx) -> int =.
 fn find_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let hlen = k_get_u32_le(ctx, 16) in
@@ -31,6 +36,7 @@ fn find_step(acc:int, i:int, ctx:int) -> int =
   k_memeq(k_get_u64_le(ctx, 0), i, k_get_u64_le(ctx, 8), 0, nlen, ctx + 32);
 
 effect(mmap)
+/// verify_multiarch_router_gates: vmrg bytes contains (hay, hlen, needle, nlen, ...) -> int =.
 fn vmrg_bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
   hlen < nlen ? 0 :
   let _0 = k_put_u64_le(scr, 0, hay) in
@@ -41,6 +47,7 @@ fn vmrg_bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int 
   iterate(find_step, lim, 0, scr + ((_0 + _1 + _2 + _3) & 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p sums (b) -> int =.
 fn put_p_sums(b:int) -> int =
   // bootstrap/stages/SHA256SUMS
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
@@ -52,6 +59,7 @@ fn put_p_sums(b:int) -> int =
   pz(b, o);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p atlas (b) -> int =.
 fn put_p_atlas(b:int) -> int =
   // bootstrap/stages/native-record-instruction-atlas.s32
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
@@ -64,6 +72,7 @@ fn put_p_atlas(b:int) -> int =
   pz(b, o);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p seed (b) -> int =.
 fn put_p_seed(b:int) -> int =
   // bootstrap/gs-seed.x86_64.elf
   let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
@@ -73,6 +82,7 @@ fn put_p_seed(b:int) -> int =
   pz(b, o);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put caps path2 (b) -> int =.
 fn put_caps_path2(b:int) -> int =
   // ci/platform-capabilities.json (28B + \0)
   let o = p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
@@ -82,6 +92,7 @@ fn put_caps_path2(b:int) -> int =
   pz(b, p2(b, o, 110, 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put n x86 (b) -> int =.
 fn put_n_x86(b:int) -> int =
   // x86_64-linux-elf64 (18B)
   let o = p8(b, 0, 120, 56, 54, 95, 54, 52, 45, 108) in
@@ -89,6 +100,7 @@ fn put_n_x86(b:int) -> int =
   p2(b, o, 54, 52);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put n arm (b) -> int =.
 fn put_n_arm(b:int) -> int =
   // aarch64-linux-elf64 (19B)
   let o = p8(b, 0, 97, 97, 114, 99, 104, 54, 52, 45) in
@@ -96,12 +108,14 @@ fn put_n_arm(b:int) -> int =
   p2(b, o, 102, 54) + (ksb(b, o + 2, 52) & 0) + 1;
 
 effect(mmap)
+/// verify_multiarch_router_gates: put n wasm (b) -> int =.
 fn put_n_wasm(b:int) -> int =
   // wasm32-mvp (10B)
   let o = p8(b, 0, 119, 97, 115, 109, 51, 50, 45, 109) in
   p2(b, o, 118, 112);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put n ev (b) -> int =.
 fn put_n_ev(b:int) -> int =
   // "exec_verified": true (21B)
   let o = p8(b, 0, 34, 101, 120, 101, 99, 95, 118, 101) in
@@ -111,6 +125,7 @@ fn put_n_ev(b:int) -> int =
   o + 1 + (_e & 0);
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
   // /usr/bin/node
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
@@ -118,6 +133,7 @@ fn put_p_node(b:int) -> int =
   pz(b, p2(b, o, 101, 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
   // /usr/bin/qemu-aarch64
   let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
@@ -126,12 +142,14 @@ fn put_p_qemu(b:int) -> int =
   pz(b, p2(b, o, 52, 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put arg ver (b) -> int =.
 fn put_arg_ver(b:int) -> int =
   // --version
   let o = p8(b, 0, 45, 45, 118, 101, 114, 115, 105, 111) in
   pz(b, p2(b, o, 110, 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put p drv (b) -> int =.
 fn put_p_drv(b:int) -> int =
   // selfhost-pure-gs/bin/gs_driver_p3.elf
   let o = p8(b, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
@@ -142,6 +160,7 @@ fn put_p_drv(b:int) -> int =
   pz(b, p2(b, o, 102, 0));
 
 effect(mmap)
+/// verify_multiarch_router_gates: put arg vs (b) -> int =.
 fn put_arg_vs(b:int) -> int =
   // --verify-stack
   let o = p8(b, 0, 45, 45, 118, 101, 114, 105, 102, 121) in
@@ -149,16 +168,19 @@ fn put_arg_vs(b:int) -> int =
   pz(b, p2(b, o, 99, 107));
 
 effect(mmap)
+/// verify_multiarch_router_gates: nm s (b, c0, c1, c2, ...) -> int =.
 fn nm_s(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(openat,close,mmap)
+/// verify_multiarch_router_gates: check bin readable (st, out, scr, prog, ...) -> int =.
 fn check_bin_readable(st:int, out:int, scr:int, prog:int, nm:int) -> int =
   let fd = fs_open_ro_nf(prog, scr) in
   let ok = fd >= 0 ? (let _cl = k_fx_close(fd) in 1 + (_cl & 0)) : 0 in
   assert_eq(st, out, ok, 1, nm);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_router_gates: check exec ok (st, out, a, prog, ...) -> int =.
 fn check_exec_ok(st:int, out:int, a:int, prog:int, arg:int, nm:int) -> int =
   let argv = arena_alloc(a, 32) in
   let wrk = arena_alloc(a, 256) in
@@ -173,6 +195,7 @@ fn check_exec_ok(st:int, out:int, a:int, prog:int, arg:int, nm:int) -> int =
   assert_rc(st, out, rc, 0, nm);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_router_gates: check stk or boot (st, out, a, scr, ...) -> int =.
 fn check_stk_or_boot(st:int, out:int, a:int, scr:int, p_drv:int, p_vs:int, nm:int) -> int =
   let fd = fs_open_ro_nf(p_drv, scr) in
   fd >= 0 ?
@@ -196,6 +219,7 @@ fn check_stk_or_boot(st:int, out:int, a:int, scr:int, p_drv:int, p_vs:int, nm:in
     assert_eq(st, out, ok, 1, nm);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_multiarch_router_gates: main -> int =.
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in

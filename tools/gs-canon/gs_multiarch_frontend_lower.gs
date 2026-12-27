@@ -6,27 +6,43 @@ import "gs_a64_enc_common.gs"
 // buffers, conditional branches, and unified non-libc error contract (0, 11, 12, 13; 14=parse fail).
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_frontend_lower.gs <out.elf> --cli
 
+/// gs_multiarch_frontend_lower: fe u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
 effect(mmap) fn fe_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// gs_multiarch_frontend_lower: fe sb [effect(mmap)] (b, o, v) -> int = buf_set_byte(b, o, v & 255);.
 effect(mmap) fn fe_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// gs_multiarch_frontend_lower: fe eb [effect(mmap)] (b, o, v) -> int = let _0 = fe_sb(b, o, v) in o + 1 + (_0 & 0);.
 effect(mmap) fn fe_eb(b:int, o:int, v:int) -> int = let _0 = fe_sb(b, o, v) in o + 1 + (_0 & 0);
+/// gs_multiarch_frontend_lower: fe b2 [effect(mmap)] (b, o, x0, x1) -> int = let o1 = fe_eb(b, o, x0) in fe_eb(b, o1, x1);.
 effect(mmap) fn fe_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = fe_eb(b, o, x0) in fe_eb(b, o1, x1);
+/// gs_multiarch_frontend_lower: fe b3 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_eb(b, o1, x2);.
 effect(mmap) fn fe_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_eb(b, o1, x2);
+/// gs_multiarch_frontend_lower: fe b4 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_b2(b, o1, x2, x3);.
 effect(mmap) fn fe_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_b2(b, o1, x2, x3);
+/// gs_multiarch_frontend_lower: fe b5 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x3) in fe_eb(b, o1, x4);.
 effect(mmap) fn fe_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x3) in fe_eb(b, o1, x4);
 
+/// gs_multiarch_frontend_lower: fe p16 [effect(mmap)] (b, o, v) -> int = let _0 = fe_sb(b, o, v & 255) in let _1 = fe_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;.
 effect(mmap) fn fe_p16(b:int, o:int, v:int) -> int = let _0 = fe_sb(b, o, v & 255) in let _1 = fe_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
+/// gs_multiarch_frontend_lower: fe p32 [effect(mmap)] (b, o, v) -> int = let _0 = fe_p16(b, o, v & 65535) in let _1 = fe_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;.
 effect(mmap) fn fe_p32(b:int, o:int, v:int) -> int = let _0 = fe_p16(b, o, v & 65535) in let _1 = fe_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
+/// gs_multiarch_frontend_lower: fe p64 [effect(mmap)] (b, o, v) -> int = let _0 = fe_p32(b, o, v & 4294967295) in let _1 = fe_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;.
 effect(mmap) fn fe_p64(b:int, o:int, v:int) -> int = let _0 = fe_p32(b, o, v & 4294967295) in let _1 = fe_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
+/// gs_multiarch_frontend_lower: fe ew [effect(mmap)] (b, o, w) -> int = let _0 = fe_p32(b, o, w) in o + 4 + (_0 & 0);.
 effect(mmap) fn fe_ew(b:int, o:int, w:int) -> int = let _0 = fe_p32(b, o, w) in o + 4 + (_0 & 0);
+/// gs_multiarch_frontend_lower: fe g32 [effect(mmap)] (b, o) -> int = fe_u8(b, o) | (fe_u8(b, o + 1) << 8) | (fe_u8(b, o + 2) << 16) | (fe_u8(b, o + 3) << 24);.
 effect(mmap) fn fe_g32(b:int, o:int) -> int = fe_u8(b, o) | (fe_u8(b, o + 1) << 8) | (fe_u8(b, o + 2) << 16) | (fe_u8(b, o + 3) << 24);
+/// gs_multiarch_frontend_lower: fe zero s [effect(mmap)] (dst, i, _u) -> int = let _w = fe_sb(dst, i, 0) in dst + (_w & 0);.
 effect(mmap) fn fe_zero_s(dst:int, i:int, _u:int) -> int = let _w = fe_sb(dst, i, 0) in dst + (_w & 0);
+/// gs_multiarch_frontend_lower: fe zero [effect(mmap)] (b, n) -> int = (n <= 0) ? 0 : (iterate(fe_zero_s, n, b, 0) & 0);.
 effect(mmap) fn fe_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(fe_zero_s, n, b, 0) & 0);
 
 // ---- Real Pure-GS Frontend Parser for `fn <name>() -> int = <decimal>;` ----
+/// gs_multiarch_frontend_lower: fe is digit [effect(mmap)] (c) -> int = ((c >= 48) && (c <= 57)) ? 1 : 0;.
 effect(mmap) fn fe_is_digit(c:int) -> int = ((c >= 48) && (c <= 57)) ? 1 : 0;
 
 // Scans buffer [0..len) collecting decimal literals following "= " on lines starting with "fn ".
 // Writes found values into out_vals (32-bit LE each) and count at st+12.
+/// gs_multiarch_frontend_lower: fe parse s [effect(mmap)] (st, i, ctx) -> int =.
 effect(mmap) fn fe_parse_s(st:int, i:int, ctx:int) -> int =
   let src = fe_g32(ctx, 0) | (fe_g32(ctx, 4) << 32) in
   let slen = fe_g32(ctx, 8) in
@@ -55,6 +71,7 @@ effect(mmap) fn fe_parse_s(st:int, i:int, ctx:int) -> int =
   let _2 = fe_p32(st, 8, ncnt) in
   st + ((_we + _0 + _1 + _2) & 0);
 
+/// gs_multiarch_frontend_lower: fe parse module [effect(mmap)] (src, slen, outv, st) -> int =.
 effect(mmap) fn fe_parse_module(src:int, slen:int, outv:int, st:int) -> int =
   let _z = fe_zero(st, 64) in
   let _0 = fe_p64(st, 32, src) in
@@ -64,6 +81,7 @@ effect(mmap) fn fe_parse_module(src:int, slen:int, outv:int, st:int) -> int =
   fe_g32(_r, 8);
 
 // Packet data (16 bytes): "GSF1" + "STD-FRONTEND"
+/// gs_multiarch_frontend_lower: fe fill data [effect(mmap)] (b) -> int =.
 effect(mmap) fn fe_fill_data(b:int) -> int =
   let _0 = fe_b4(b, 0, 71, 83, 70, 49) in
   let _1 = fe_b4(b, _0, 83, 84, 68, 45) in
@@ -71,12 +89,14 @@ effect(mmap) fn fe_fill_data(b:int) -> int =
   let _3 = fe_b4(b, _2, 84, 69, 78, 68) in _3 & 0;
 
 // Common multi-function IR (16B/insn: op, dst, a, b)
+/// gs_multiarch_frontend_lower: fe ins [effect(mmap)] (ir, idx, op, dst, ...) -> int =.
 effect(mmap) fn fe_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = fe_p32(ir, o, op) in let _1 = fe_p32(ir, o + 4, dst) in
   let _2 = fe_p32(ir, o + 8, a) in let _3 = fe_p32(ir, o + 12, b) in
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
+/// gs_multiarch_frontend_lower: fe lower ir [effect(mmap)] (ir, cap, basis, prime) -> int =.
 effect(mmap) fn fe_lower_ir(ir:int, cap:int, basis:int, prime:int) -> int =
   let i0 = fe_ins(ir, 0, 10, 0, 71, 12) in     // magic[0] == 'G'
   let i1 = fe_ins(ir, i0, 10, 1, 83, 12) in    // magic[1] == 'S'
@@ -92,10 +112,12 @@ effect(mmap) fn fe_lower_ir(ir:int, cap:int, basis:int, prime:int) -> int =
   fe_ins(ir, ia, 17, 0, 0, 0);
 
 // Consumer 1: Pure-GS IR Interpreter (reads basis & prime straight out of IR!)
+/// gs_multiarch_frontend_lower: fe oracle magic [effect(mmap)] (data, local, idx, exp) -> int =.
 effect(mmap) fn fe_oracle_magic(data:int, local:int, idx:int, exp:int) -> int =
   let b = fe_u8(data, idx) in let _w = fe_sb(local, idx, b) in
   let v = fe_u8(local, idx + (_w & 0)) in (v == exp) ? 0 : 12;
 
+/// gs_multiarch_frontend_lower: fe oracle hstep [effect(mmap)] (st, _i, ctx) -> int =.
 effect(mmap) fn fe_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let err = fe_g32(st, 12) in let idx = fe_g32(st, 4) in let end_i = fe_g32(st, 8) in
   let cap = fe_g32(ctx, 8) in let prime = fe_g32(ctx, 12) in let h = fe_g32(st, 0) in
@@ -111,6 +133,7 @@ effect(mmap) fn fe_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let _0 = fe_p32(st, 0, nh) in let _1 = fe_p32(st, 4, nidx) in let _2 = fe_p32(st, 12, nerr) in
   st + ((_0 + _1 + _2) & 0);
 
+/// gs_multiarch_frontend_lower: fe oracle run [effect(mmap)] (ir, data, start_i, end_i, ...) -> int =.
 effect(mmap) fn fe_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
   let basis = fe_g32(ir, 4 * 16 + 8) in
   let cap = fe_g32(ir, 6 * 16 + 8) in
@@ -127,6 +150,7 @@ effect(mmap) fn fe_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:
   (err != 0) ? (0 - err) : (((h & 255) != exp_tag) ? (0 - 13) : h);
 
 // ELF64 header helper
+/// gs_multiarch_frontend_lower: fe elf64 hdr [effect(mmap)] (b, mach, entry_off, filesz, ...) -> int =.
 effect(mmap) fn fe_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = fe_zero(b, 120) in
   let _0 = fe_b4(b, 0 + (_z & 0), 127, 69, 76, 70) in
@@ -142,9 +166,11 @@ effect(mmap) fn fe_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:in
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h) & 0;
 
 // AArch64 encoding helpers
+/// gs_multiarch_frontend_lower: a64 and imm255 (rd, rn) -> int = 301997056 | (rn << 5) | rd;.
 fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd;
 
 // Consumer 2: IR -> AArch64 ELF64 (reads basis, prime, cap from IR!)
+/// gs_multiarch_frontend_lower: fe a64 magic s [effect(mmap)] (st, i, ctx) -> int =.
 effect(mmap) fn fe_a64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = fe_g32(ctx, 0) | (fe_g32(ctx, 4) << 32) in
   let ir = fe_g32(ctx, 8) | (fe_g32(ctx, 12) << 32) in
@@ -163,6 +189,7 @@ effect(mmap) fn fe_a64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = fe_p32(st, 0, o1) in st + (_u & 0);
 
+/// gs_multiarch_frontend_lower: fe emit aarch64 [effect(mmap)] (b, ir, n_ir, data, ...) -> int =.
 effect(mmap) fn fe_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   let basis = fe_g32(ir, 4 * 16 + 8) in
   let cap = fe_g32(ir, 6 * 16 + 8) in
@@ -275,6 +302,7 @@ effect(mmap) fn fe_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, 
   let _hd = fe_elf64_hdr(b, 183, entry_off, d7, 65536) in d7 + (_hd & 0);
 
 // Consumer 3: IR -> x86_64 ELF64 (reads basis, prime, cap from IR!)
+/// gs_multiarch_frontend_lower: fe x64 magic s [effect(mmap)] (st, i, ctx) -> int =.
 effect(mmap) fn fe_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = fe_g32(ctx, 0) | (fe_g32(ctx, 4) << 32) in
   let ir = fe_g32(ctx, 8) | (fe_g32(ctx, 12) << 32) in
@@ -294,6 +322,7 @@ effect(mmap) fn fe_x64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = fe_p32(st, 0, o1) in st + (_u & 0);
 
+/// gs_multiarch_frontend_lower: fe emit x86 64 [effect(mmap)] (b, ir, n_ir, data, ...) -> int =.
 effect(mmap) fn fe_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   let basis = fe_g32(ir, 4 * 16 + 8) in
   let cap = fe_g32(ir, 6 * 16 + 8) in
@@ -388,6 +417,7 @@ effect(mmap) fn fe_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let _hd = fe_elf64_hdr(b, 62, entry_off, d7, 4096) in d7 + (_hd & 0);
 
 // Consumer 4: IR -> Wasm32 MVP bytecode (reads basis, prime, cap from IR!)
+/// gs_multiarch_frontend_lower: fe sleb s [effect(mmap)] (st, _i, _u) -> int =.
 effect(mmap) fn fe_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = fe_g32(st, 16) in
   let b = fe_g32(st, 0) | (fe_g32(st, 4) << 32) in
@@ -404,13 +434,16 @@ effect(mmap) fn fe_sleb_s(st:int, _i:int, _u:int) -> int =
   let _3 = (done != 0) ? 0 : fe_p32(st, 16, stop) in
   st + ((_0 + _1 + _2 + _3) & 0);
 
+/// gs_multiarch_frontend_lower: fe wsleb [effect(mmap)] (b, o, v, st) -> int =.
 effect(mmap) fn fe_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = fe_p64(st, 0, b) in let _1 = fe_p32(st, 8, o) in
   let _2 = fe_p32(st, 12, v) in let _3 = fe_p32(st, 16, 0) in
   let _r = iterate(fe_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in fe_g32(_r, 8);
 
+/// gs_multiarch_frontend_lower: fe wic [effect(mmap)] (b, o, v, st) -> int = let o1 = fe_eb(b, o, 65) in fe_wsleb(b, o1, v, st);.
 effect(mmap) fn fe_wic(b:int, o:int, v:int, st:int) -> int = let o1 = fe_eb(b, o, 65) in fe_wsleb(b, o1, v, st);
 
+/// gs_multiarch_frontend_lower: fe w magic s [effect(mmap)] (st, i, ctx) -> int =.
 effect(mmap) fn fe_w_magic_s(st:int, i:int, ctx:int) -> int =
   let b = fe_g32(ctx, 0) | (fe_g32(ctx, 4) << 32) in
   let ir = fe_g32(ctx, 8) | (fe_g32(ctx, 12) << 32) in
@@ -431,6 +464,7 @@ effect(mmap) fn fe_w_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = fe_p32(st, 0, o1) in st + (_u & 0);
 
+/// gs_multiarch_frontend_lower: fe emit wasm32 [effect(mmap)] (b, ir, n_ir, data, ...) -> int =.
 effect(mmap) fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let basis = fe_g32(ir, 4 * 16 + 8) in
   let cap = fe_g32(ir, 6 * 16 + 8) in
@@ -492,6 +526,7 @@ effect(mmap) fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let d4 = fe_ew(b, d3, (fe_g32(data, 0) & 4294967040) | 88) in let d5 = fe_ew(b, d4, fe_g32(data, 4)) in
   let d6 = fe_ew(b, d5, fe_g32(data, 8)) in fe_ew(b, d6, fe_g32(data, 12));
 
+/// gs_multiarch_frontend_lower: fe src path [effect(mmap)] (p) -> int =.
 effect(mmap) fn fe_src_path(p:int) -> int =
   let _0 = fe_b4(p, 0, 115, 116, 100, 47) in
   let _1 = fe_b4(p, _0, 104, 97, 115, 104) in
@@ -499,17 +534,23 @@ effect(mmap) fn fe_src_path(p:int) -> int =
   let _3 = fe_b4(p, _2, 99, 114, 121, 112) in
   let _4 = fe_b4(p, _3, 116, 111, 46, 103) in
   let _5 = fe_b2(p, _4, 115, 0) in p + (_5 & 0);
+/// gs_multiarch_frontend_lower: fe path a64 [effect(mmap)] (p) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 97) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);.
 effect(mmap) fn fe_path_a64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 97) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// gs_multiarch_frontend_lower: fe path x64 [effect(mmap)] (p) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 120) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);.
 effect(mmap) fn fe_path_x64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 120) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// gs_multiarch_frontend_lower: fe path w32 [effect(mmap)] (p) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);.
 effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
 
+/// gs_multiarch_frontend_lower: fe read file [effect(openat,read,close)] (path, buf, maxn) -> int =.
 effect(openat,read,close) fn fe_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
+/// gs_multiarch_frontend_lower: fe print ok [effect(mmap,write)] (out) -> int =.
 effect(mmap,write) fn fe_print_ok(out:int) -> int =
   let _0 = fe_b4(out, 0, 70, 69, 95, 73) in let _1 = fe_b4(out, _0, 82, 95, 79, 75) in
   let _2 = fe_eb(out, _1, 10) in sys_write(1, out, _2);
 
+/// gs_multiarch_frontend_lower: main [effect(mmap,openat,read,write,fsync,close,exit_group)] (argc) -> int =.
 effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(11) : (
