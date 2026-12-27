@@ -470,13 +470,40 @@ effect(mmap) fn w28_land_find_byte_step(st:int, i:int, base:int, limit:int, ch:i
    (buf_byte(st, base + p) == ch ? w28_land_sset(st, 0, p + 1) : st));
 
 // Fast find_byte: geometric tiers 64 -> 512 -> 2048 -> rem (eliminates O(N^2) scan on ~275B JSONL lines)
+/// Return first matching byte offset (0..7) in little-endian mask m.
+fn glnd_first_b8(m:int) -> int =
+  (m & 255) != 0 ? 0 :
+  ((m & 65535) != 0 ? 1 :
+  ((m & 16777215) != 0 ? 2 :
+  ((m & 4294967295) != 0 ? 3 :
+  ((m & 1099511627775) != 0 ? 4 :
+  ((m & 281474976710655) != 0 ? 5 :
+  ((m & 72057594037927935) != 0 ? 6 : 7))))));
+
+/// Scan one 8-byte aligned chunk for delimiter byte ch using SWAR.
+effect(mmap) fn glnd_find_byte_step8(st:int, i:int, base:int, limit:int, ch:int) -> int =
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + (i << 3) in
+   p + 8 > limit ? st :
+   (let x = buf_u64(st, base + p) ^ (ch * 72340172838076673) in
+    let m = (x - 72340172838076673) & (x ^ -1) & (72340172838076673 << 7) in
+    m == 0 ? st : w28_land_sset(st, 0, p + glnd_first_b8(m) + 1)));
+
 /// Tiered scan locating delimiter byte in buffer slice.
 effect(mmap) fn find_byte_tier(st:int, base:int, pos:int, limit:int, ch:int, width:int) -> int =
   let rem = limit - pos in
   let cap = rem > width ? width : rem in
+  let n8 = cap >> 3 in
   let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 1, pos) in
-  let st2 = iterate(w28_land_find_byte_step, cap, st1, base, limit, ch) in
-  w23_gs_land_d99c9f_sget(st2, 0);
+  let st2 = n8 > 0 ? iterate(glnd_find_byte_step8, n8, st1, base, limit, ch) : st1 in
+  let r2 = w23_gs_land_d99c9f_sget(st2, 0) in
+  r2 != 0 ? r2 :
+  (let tpos = pos + (n8 << 3) in
+   let trem = cap & 7 in
+   trem <= 0 ? 0 :
+   (let st3 = w28_land_sset(w28_land_sset(st2, 0, 0), 1, tpos) in
+    let st4 = iterate(w28_land_find_byte_step, trem, st3, base, limit, ch) in
+    w23_gs_land_d99c9f_sget(st4, 0)));
 
 /// Return offset of delimiter byte in slice or -1.
 effect(mmap) fn w28_land_find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
@@ -526,11 +553,12 @@ effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
   (w23_gs_land_d99c9f_sget(st, 35) != 0 && w23_gs_land_d99c9f_sget(st, 36) != 0 && w23_gs_land_d99c9f_sget(st, 37) != 0) ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 8 > le ? st :
-   (let w = buf_u64(st, base + p) in
+   (buf_byte(st, base + p) != 44 ? st :
+    (let w = buf_u64(st, base + p) in
     (w23_gs_land_d99c9f_sget(st, 35) == 0 && w == 2466321599523136044) ? w28_land_sset(st, 35, p + 1) :
     ((w23_gs_land_d99c9f_sget(st, 37) == 0 && w == 2466321547698315820) ? w28_land_sset(st, 37, p + 1) :
      ((w23_gs_land_d99c9f_sget(st, 36) == 0 && p + 9 <= le && w == 4189022149637448236 &&
-       buf_byte(st, base + p + 8) == 34) ? w28_land_sset(st, 36, p + 1) : st))));
+       buf_byte(st, base + p + 8) == 34) ? w28_land_sset(st, 36, p + 1) : st)))));
 
 /// Validate required keys and format of one JSONL txlog line.
 effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
