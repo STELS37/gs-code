@@ -90,13 +90,16 @@ fn match_classic_len(p:int, i:int, n:int) -> int =
   ) : 0;
 
 // Scan a single line [ls, le) in buf for classic asym tokens (returns hit count for line)
-/// Advances the per-line PQC policy scanner by one byte position.
+/// Advances the per-line PQC policy scanner by one byte position (fast first-byte reject).
 fn w28_pqcpg_line_scan_step(pos:int, i:int, ctx:int) -> int =
   let le = w28_pqcpg_sget(ctx, 1) in
   pos >= le ? pos :
   let buf = w28_pqcpg_sget(ctx, 0) in
-  let pql = is_pqc_dsa_prefix(buf, pos, le) in
+  let c0 = w28_pqcpg_ub(buf, pos) | 32 in
+  (c0 != 114 && c0 != 120 && c0 != 101 && c0 != 99 && c0 != 115 && c0 != 112 && c0 != 109 && c0 != 102) ? (pos + 1) :
+  let pql = (c0 == 109 || c0 == 102 || c0 == 115) ? is_pqc_dsa_prefix(buf, pos, le) : 0 in
   pql > 0 ? (pos + pql) :
+  (c0 == 109 || c0 == 102) ? (pos + 1) :
   let left_ok = (pos == w28_pqcpg_sget(ctx, 2) || is_word(w28_pqcpg_ub(buf, pos - 1)) == 0) ? 1 : 0 in
   let ml = left_ok == 1 ? match_classic_len(buf, pos, le) : 0 in
   let right_ok = (ml > 0 && (pos + ml >= le || is_word(w28_pqcpg_ub(buf, pos + ml)) == 0)) ? 1 : 0 in
