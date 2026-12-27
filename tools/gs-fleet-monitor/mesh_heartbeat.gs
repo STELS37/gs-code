@@ -3143,8 +3143,257 @@ effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
     let c = mh_gb(ib, 128640 + l - 1) in
     c == 10 || c == 13 || c == 32 ? (let z1 = mh_sb(ib, 128640 + l - 1, 0) in let z2 = mh_wr64(ib, 111312, l - 1) in ib + ((z1 + z2) & 0)) : ib);
 
+/// Writes NUL-terminated literal for mps_k_entries into arena at o.
+effect(mmap) fn mps_k_entries(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8315168227310069026, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 34, 2) in
+  (w0 + w1) & 0;
+/// Writes NUL-terminated literal for mps_k_path into arena at o.
+effect(mmap) fn mps_k_path(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 37832024485922, 7) in
+  (w0) & 0;
+/// Writes NUL-terminated literal for mps_k_brel into arena at o.
+effect(mmap) fn mps_k_brel(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8241420619474887202, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 2255973, 4) in
+  (w0 + w1) & 0;
+/// Writes NUL-terminated literal for mps_k_bytes into arena at o.
+effect(mmap) fn mps_k_bytes(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 9697028791165474, 8) in
+  (w0) & 0;
+
+effect(mmap) fn vb_match_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10672) == 0 ? vb : (
+    let pos = mh_rd64(vb, 10680) in
+    let koff = mh_rd64(vb, 10576) in
+    mh_gb(vb, pos + i) == mh_gb(vb, koff + i) ? vb : (let z = mh_wr64(vb, 10672, 0) in vb + (z & 0)));
+
+effect(mmap) fn vb_match(vb:int, pos:int, koff:int, klen:int) -> int =
+  let z0 = mh_wr64(vb, 10672, 1) in
+  let z1 = mh_wr64(vb, 10680, pos) in
+  let z2 = mh_wr64(vb, 10576, koff) in
+  let z3 = iterate(vb_match_step, klen, vb + ((z0 + z1 + z2) & 0)) in
+  mh_rd64(z3, 10672);
+
+effect(mmap) fn vb_skip_ws_step(vb:int, i:int) -> int =
+  let p = mh_rd64(vb, 10600) in
+  let lim = mh_rd64(vb, 10568) in
+  p >= lim ? vb : (
+    let c = mh_gb(vb, p) in
+    c == 32 || c == 9 || c == 10 || c == 13 ? (let z = mh_wr64(vb, 10600, p + 1) in vb + (z & 0)) : vb);
+
+effect(mmap) fn vb_skip_ws(vb:int, pos:int, lim:int) -> int =
+  let z0 = mh_wr64(vb, 10600, pos) in
+  let z1 = mh_wr64(vb, 10568, lim) in
+  let z2 = iterate(vb_skip_ws_step, 128, vb + ((z0 + z1) & 0)) in
+  mh_rd64(z2, 10600);
+
+effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10592) != 0 ? vb : (
+    let p = mh_rd64(vb, 10560) in
+    let lim = mh_rd64(vb, 10568) in
+    let klen = mh_rd64(vb, 10584) in
+    let koff = mh_rd64(vb, 10576) in
+    p + klen + 1 > lim ? vb : (
+      vb_match(vb, p, koff, klen) == 1 ? (
+        let p1 = vb_skip_ws(vb, p + klen, lim) in
+        p1 < lim && mh_gb(vb, p1) == 58 ? (
+          let p2 = vb_skip_ws(vb, p1 + 1, lim) in
+          let z1 = mh_wr64(vb, 10600, p2) in
+          let z2 = mh_wr64(vb, 10592, 1) in
+          vb + ((z1 + z2) & 0)
+        ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+      ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+    )
+  );
+
+effect(mmap) fn vb_find_key(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
+  let z0 = mh_wr64(vb, 10560, start) in
+  let z1 = mh_wr64(vb, 10568, lim) in
+  let z2 = mh_wr64(vb, 10576, koff) in
+  let z3 = mh_wr64(vb, 10584, klen) in
+  let z4 = mh_wr64(vb, 10592, 0) in
+  let z5 = iterate(vb_find_key_step, 4096, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+  mh_rd64(z5, 10592) == 1 ? mh_rd64(z5, 10600) : -1;
+
+effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10624) != 0 ? vb : (
+    let p = mh_rd64(vb, 10600) in
+    let lim = mh_rd64(vb, 10568) in
+    let dst = mh_rd64(vb, 10616) in
+    let n = mh_rd64(vb, 10608) in
+    p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+      let c = mh_gb(vb, p) in
+      c == 34 ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+        let z1 = mh_sb(vb, dst + n, c) in
+        let z2 = mh_wr64(vb, 10608, n + 1) in
+        let z3 = mh_wr64(vb, 10600, p + 1) in
+        vb + ((z1 + z2 + z3) & 0)
+      )
+    )
+  );
+
+effect(mmap) fn vb_get_str(vb:int, start:int, lim:int, koff:int, klen:int, dst:int) -> int =
+  let vp = vb_find_key(vb, start, lim, koff, klen) in
+  vp < 0 || vp >= lim || mh_gb(vb, vp) != 34 ? -1 : (
+    let z0 = mh_wr64(vb, 10600, vp + 1) in
+    let z1 = mh_wr64(vb, 10568, lim) in
+    let z2 = mh_wr64(vb, 10616, dst) in
+    let z3 = mh_wr64(vb, 10608, 0) in
+    let z4 = mh_wr64(vb, 10624, 0) in
+    let z5 = iterate(vb_copy_str_step, 480, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+    let n = mh_rd64(z5, 10608) in
+    let z6 = mh_sb(z5, dst + n, 0) in
+    mh_rd64(z5, 10624) == 1 && n > 0 ? n + (z6 & 0) : -1
+  );
+
+effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10624) != 0 ? vb : (
+    let p = mh_rd64(vb, 10600) in
+    let lim = mh_rd64(vb, 10568) in
+    p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
+      let c = mh_gb(vb, p) in
+      c >= 48 && c <= 57 ? (
+        let z1 = mh_wr64(vb, 10648, mh_rd64(vb, 10648) * 10 + (c - 48)) in
+        let z2 = mh_wr64(vb, 10600, p + 1) in
+        let z3 = mh_wr64(vb, 10656, 1) in
+        vb + ((z1 + z2 + z3) & 0)
+      ) : (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0))
+    )
+  );
+
+effect(mmap) fn vb_get_uint(vb:int, start:int, lim:int, koff:int, klen:int) -> int =
+  let vp = vb_find_key(vb, start, lim, koff, klen) in
+  vp < 0 || vp >= lim ? -1 : (
+    let z0 = mh_wr64(vb, 10600, vp) in
+    let z1 = mh_wr64(vb, 10568, lim) in
+    let z2 = mh_wr64(vb, 10648, 0) in
+    let z3 = mh_wr64(vb, 10656, 0) in
+    let z4 = mh_wr64(vb, 10624, 0) in
+    let z5 = iterate(vb_parse_uint_step, 20, vb + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+    mh_rd64(z5, 10656) == 1 ? mh_rd64(z5, 10648) : -1
+  );
+
+effect(mmap) fn vb_find_close_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10592) != 0 ? vb : (
+    let p = mh_rd64(vb, 10560) in
+    let lim = mh_rd64(vb, 10568) in
+    p >= lim ? vb : (
+      let c = mh_gb(vb, p) in
+      c == 125 ? (
+        let z1 = mh_wr64(vb, 10528, p) in
+        let z2 = mh_wr64(vb, 10592, 1) in
+        vb + ((z1 + z2) & 0)
+      ) : (let z = mh_wr64(vb, 10560, p + 1) in vb + (z & 0))
+    )
+  );
+
+effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10624) != 0 ? vb : (
+    let src = mh_rd64(vb, 10680) in
+    let dst = mh_rd64(vb, 10616) in
+    let n = mh_rd64(vb, 10608) in
+    let c = mh_gb(vb, src + n) in
+    c == 0 ? (let z1 = mh_sb(vb, dst + n, 0) in let z2 = mh_wr64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
+             (let z1 = mh_sb(vb, dst + n, c) in let z2 = mh_wr64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
+
+effect(mmap) fn vb_copy_from_ib(vb:int, ib:int, ib_off:int, vb_dst:int, max_len:int) -> int =
+  let z0 = mh_wr64(vb, 10680, ib + ib_off - vb) in
+  let z1 = mh_wr64(vb, 10616, vb_dst) in
+  let z2 = mh_wr64(vb, 10608, 0) in
+  let z3 = mh_wr64(vb, 10624, 0) in
+  let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
+  mh_rd64(z4, 10608);
+
+effect(mmap) fn vb_copy_local(vb:int, src:int, dst:int, max_len:int) -> int =
+  let z0 = mh_wr64(vb, 10680, src) in
+  let z1 = mh_wr64(vb, 10616, dst) in
+  let z2 = mh_wr64(vb, 10608, 0) in
+  let z3 = mh_wr64(vb, 10624, 0) in
+  let z4 = iterate(vb_copy_batch_step, max_len, vb + ((z0 + z1 + z2 + z3) & 0)) in
+  mh_rd64(z4, 10608);
+
+effect(mmap, lstat) fn vb_verify_entry(vb:int, obj_s:int, obj_e:int) -> int =
+  let slen = vb_get_str(vb, obj_s, obj_e, 8256, 6, 8448) in
+  let rlen = vb_get_str(vb, obj_s, obj_e, 8320, 11, 8960) in
+  let exp = vb_get_uint(vb, obj_s, obj_e, 8384, 7) in
+  slen <= 0 || rlen <= 0 || exp <= 0 ? 0 : (
+    let blen = mh_rd64(vb, 10640) in
+    let l0 = vb_copy_local(vb, 10752, 9472, 240) in
+    let zsl = mh_sb(vb, 9472 + l0, 47) in
+    let l1 = vb_copy_local(vb, 8960, 9472 + l0 + 1, 240) in
+    let lr1 = sys_lstat(vb + 8448, vb + 9984) in
+    let lr2 = sys_lstat(vb + 9472, vb + 10240) in
+    lr1 != 0 || lr2 != 0 ? 0 + ((blen + zsl + l1) & 0) : (
+      let s_dev = mh_rd64(vb, 9984) in
+      let s_ino = mh_rd64(vb, 9992) in
+      let s_sz = mh_rd64(vb, 10032) in
+      let l_dev = mh_rd64(vb, 10240) in
+      let l_ino = mh_rd64(vb, 10248) in
+      let l_sz = mh_rd64(vb, 10288) in
+      (s_dev == l_dev && s_ino == l_ino && s_sz == l_sz && s_sz == exp) ? 1 + ((blen + zsl + l1) & 0) : 0 + ((blen + zsl + l1) & 0)
+    )
+  );
+
+effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
+  mh_rd64(vb, 10536) == 0 ? vb : (
+    let p = mh_rd64(vb, 10504) in
+    let lim = mh_rd64(vb, 10512) in
+    p >= lim ? vb : (
+      let p1 = vb_skip_ws(vb, p, lim) in
+      p1 >= lim || mh_gb(vb, p1) == 93 ? (let z = mh_wr64(vb, 10504, lim) in vb + (z & 0)) : (
+        mh_gb(vb, p1) == 44 ? (let z = mh_wr64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
+          mh_gb(vb, p1) != 123 ? (let z = mh_wr64(vb, 10536, 0) in vb + (z & 0)) : (
+            let z0 = mh_wr64(vb, 10560, p1 + 1) in
+            let z1 = mh_wr64(vb, 10568, lim) in
+            let z2 = mh_wr64(vb, 10592, 0) in
+            let z3 = iterate(vb_find_close_step, 1024, vb + ((z0 + z1 + z2) & 0)) in
+            mh_rd64(z3, 10592) == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
+              let obj_e = mh_rd64(z3, 10528) in
+              let ok = vb_verify_entry(z3, p1 + 1, obj_e) in
+              ok == 0 ? (let z = mh_wr64(z3, 10536, 0) in z3 + (z & 0)) : (
+                let zc = mh_wr64(z3, 10544, mh_rd64(z3, 10544) + 1) in
+                let zn = mh_wr64(z3, 10504, obj_e + 1) in
+                z3 + ((zc + zn) & 0)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -> int =
+  let vb = sys_mmap_rw(16384) in
+  let k0 = mps_k_entries(vb, 8192) in
+  let k1 = mps_k_path(vb, 8256) in
+  let k2 = mps_k_brel(vb, 8320) in
+  let k3 = mps_k_bytes(vb, 8384) in
+  let zbl = vb_copy_from_ib(vb, ib, 128640, 10752, 240) in
+  let z_bnul = mh_sb(vb, 10752 + blen, 0) in
+  let z_bl = mh_wr64(vb, 10640, blen + (z_bnul & 0)) in
+  let fd = sys_openat(-100, ib + 128640, 131072, 0) in
+  fd < 0 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl) & 0) : (
+    let mlen = sys_read(fd, vb, 8191) in
+    let zc = sys_close(fd) in
+    mlen <= 0 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc) & 0) : (
+      let zn = mh_sb(vb, mlen, 0) in
+      let ep = vb_find_key(vb, 0, mlen, 8192, 9) in
+      ep < 0 || ep >= mlen || mh_gb(vb, ep) != 91 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : (
+        let z0 = mh_wr64(vb, 10504, ep + 1) in
+        let z1 = mh_wr64(vb, 10512, mlen) in
+        let z2 = mh_wr64(vb, 10536, 1) in
+        let z3 = mh_wr64(vb, 10544, 0) in
+        let z4 = iterate(vb_entry_loop_step, 32, vb + ((z0 + z1 + z2 + z3) & 0)) in
+        let ok = mh_rd64(z4, 10536) in
+        let cnt = mh_rd64(z4, 10544) in
+        (ok == 1 && cnt > 0) ? 1 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0)
+      )
+    )
+  );
+
 // Verify source.txt -> <batch>/manifest.json exists & non-empty, then write marker (0644) + atomic status (0644).
-effect(mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name_off:int) -> int =
+effect(lstat, mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name_off:int) -> int =
   mh_rd64(ib, 111288) != 0 ? 0 : (
     let l0 = ict_copy_cstr(ib, 109888, 129152, 240) in
     let l1 = ict_copy_cstr(ib, 109568, 129152 + l0, 8) in
@@ -3157,9 +3406,10 @@ effect(mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name
       let ztr = iterate(mps_trim_nl_step, 8, ib + (ztl & 0)) in
       let blen = mh_rd64(ztr, 111312) in
       blen <= 0 ? 0 : (
+        let z_nul = mh_sb(ib, 128640 + blen, 0) in
         let lm = ict_copy_cstr(ib, 128192, 128640 + blen, 24) in
-        let mlen = ict_read_file(ib, 128640, 129664, 1024) in
-        mlen <= 0 ? 0 : (
+        let vok = mps_verify_batch(ib, blen) in
+        vok == 0 ? 0 + ((z_nul + lm) & 0) : (
           let lmk = ict_copy_cstr(ib, 128256, 129152 + base_len, 40) in
           let mtxt_len = mh_cstr_len(ib, 128384, 64) in
           let wm = ict_write_atomic(ib, 129152, 128384, mtxt_len) in
@@ -3172,7 +3422,7 @@ effect(mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name
     )
   );
 
-effect(mmap, openat, read, write, close) fn mps_check_capsule_status(ib:int, name_off:int) -> int =
+effect(lstat, mmap, openat, read, write, close) fn mps_check_capsule_status(ib:int, name_off:int) -> int =
   let l0 = ict_copy_cstr(ib, 109888, 110144, 240) in
   let l1 = ict_copy_cstr(ib, 109568, 110144 + l0, 8) in
   let l2 = ict_copy_cstr(ib, name_off, 110144 + l0 + l1, 200) in
@@ -3184,7 +3434,7 @@ effect(mmap, openat, read, write, close) fn mps_check_capsule_status(ib:int, nam
   let z_ab = (mh_rd64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
   (l3 + z_up + z_lv + z_ab) & 0;
 
-effect(mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
+effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
   let pos = mh_rd64(ib, 111216) in
   let nr = mh_rd64(ib, 111208) in
   pos >= nr ? ib : (
@@ -3215,7 +3465,7 @@ effect(mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> 
     )
   );
 
-effect(getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int, i:int) -> int =
+effect(lstat, getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int, i:int) -> int =
   let done = mh_rd64(ib, 111224) in
   done != 0 ? ib : (
     let fd = mh_rd64(ib, 111200) in
@@ -3229,7 +3479,7 @@ effect(getdents64, openat, read, close, mmap) fn mps_gd_batch_step(ib:int, i:int
   );
 
 // O_RDONLY|O_DIRECTORY|O_NOFOLLOW = 0x30000 = 196608
-effect(getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir_off:int, mode:int) -> int =
+effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir_off:int, mode:int) -> int =
   let z_cp = ict_copy_cstr(ib, dir_off, 109888, 240) in
   let fd = sys_openat(-100, ib + 109888, 196608, 0) in
   fd < 0 ? 0 + (z_cp & 0) : (
@@ -3278,7 +3528,7 @@ effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
 effect(mmap) fn mps_build_path(ib:int, has_root:int, suffix_off:int, dst:int) -> int =
   has_root == 1 ? ict_cat2(ib, 109632, suffix_off, dst) : ict_copy_cstr(ib, suffix_off, dst, 240);
 
-effect(getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib:int, hr:int, dry:int, app:int, lkd:int) -> int =
+effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib:int, hr:int, dry:int, app:int, lkd:int) -> int =
   let lp0 = mps_build_path(ib, hr, 108288, 110144) in
   let s0 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 1) in
   let lp1 = mps_build_path(ib, hr, 108352, 110144) in
@@ -3310,7 +3560,7 @@ effect(getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib:int, h
   let wo = sys_write(1, ib + 102400, jlen) in
   0 + ((lp0 + s0 + lp1 + s1 + lp2 + s2 + zr + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + j10 + j11 + j12 + ja0 + ja1 + ja2 + ja3 + ja4 + ja5 + j13 + wo) & 0);
 
-effect(getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
+effect(lstat, getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
   let z0 = mh_wr64(ib, 111168, 0) in
   let z1 = mh_wr64(ib, 111176, 0) in
   let z2 = mh_wr64(ib, 111184, 0) in
@@ -3375,7 +3625,7 @@ effect(mmap, write) fn mps_selftest(ib:int) -> int =
   );
 
 
-effect(getdents64, mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
+effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
   let mp = mbgc_init_pool(b) in
