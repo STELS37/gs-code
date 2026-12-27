@@ -12,7 +12,7 @@ Do not read historical prose dumps. Enter through the live **Living Atlas**:
 gs-atlas boot          # compact <1K-token Boot Capsule (metrics, debt, roadmap)
 gs-atlas roadmap       # live code-bound roadmap (v10 10-col contract)
 gs-atlas debt          # live computed technical debt
-gs-atlas find <query>  # search all 34,800+ live GS functions, effects & /// docs
+gs-atlas find <query>  # search all 37,900+ live GS functions, effects & /// docs
 gs-atlas check         # fail-closed verifier (enforced by .githooks/pre-commit)
 gs-spec                # compiler-extracted <2K-token language spec
 gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)

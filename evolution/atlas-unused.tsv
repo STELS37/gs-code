@@ -1,13 +1,3 @@
 # path	first_seen_unused_ts	refs	protected	reason
 benchmarks/agentic-arena/blind_arena_launcher.gs	1798326000	0	1	dynamic_keep
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
-tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
-tools/gs-cli/gs_multicall_router.gs	1798315113	0	1	entry_main
-tools/gs-fleet-watchdog/actions_runner_wrapper.gs	1798315113	0	1	entry_main
-tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs	1798315113	0	1	entry_main
-tools/gs-fleet-watchdog/mexc_browser_wrapper.gs	1798315113	0	1	entry_main
-tools/gs-swarm-daemon/gsd_cas_bridge.gs	1798315351	0	1	entry_main
-tools/gs-swarm-daemon/gsd_core.gs	1798315113	0	1	entry_main
-tools/gs-swarm-daemon/gsd_sla_auto_fallback_valve.gs	1798315113	0	1	entry_main
-tools/gsd/gs_game60_exam.gs	1798315113	0	1	entry_main
-tools/slteshka-gateway/slteshka_gateway_proto.gs	1798326000	0	1	entry_main

@@ -1,9 +1,9 @@
 === GS LIVING ATLAS (COMPACT BOOT CAPSULE, <2K TOK) ===
-Commands (Zero-MD): boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>
+Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
   gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37910 (documented=37910, doc_cov=100.0%) | debt_tags=0 | callers=125132 | dangling_refs=0 | unused=0
+  symbols=37974 (documented=37974, doc_cov=100.0%) | debt_tags=0 | callers=125413 | dangling_refs=0 | unused=0
   roadmap: DONE=32 IN_PROGRESS=3 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
@@ -11,24 +11,14 @@ Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)
   Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2
   Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0
-  Invariant #8 (Engineering Before Optimization): correctness & guards before bytes/ms.
-  Invariant #9 (Revolutionary Engineer Mindset): fix classes of bugs at the root.
-
-Dumb-Agent-Proof Context Contract:
-  1. Zero-MD start: gs-atlas boot | callers/impact/contract/edit-target
-  2. 3-part errors: WHAT | WHY | FIX
-  3. Enforce bans in .githooks/pre-commit (no --no-verify, DET=2/2, zero_libc=1)
-
-Copy-Ready Skeletons:
-  fn:  /// <purpose>. -> fn name(arg:int) -> int = arg;
-  cli: buf_byte(p,0)==45 && ... && buf_byte(p,N)==0
-  err: WHAT: <fail> | WHY: <invariant> | FIX: <cmd>
-  spec: gs-spec --llm (traps/ABI/stdlib) | passports: apps/pure-gs/gs.projects.jsonl | rollback: git revert <sha>
-
-Active Roadmap (non-DONE; full table: gs-atlas roadmap):
-GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check	Pure-GS PQC-Only VPN: FIPS 202 SHAKE256 + ChaCha20-Poly1305 + ML-KEM-768/1024 + ML-DSA-65/87 (NO X25519)	PQC-Only, de3<->client live	c2cf925	multiarch-mlkem768-parity,multiarch-mldsa65-parity	-	-
-GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de2/de3/ru1/ru2	CPU de3 <60%	-	test-gssr-worker-dispatch-pure-gs	GS-REV-P3	-
-GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status	Migrate remaining legacy /usr/local/sbin/*.sh & systemd helpers across 4/4 fleet to zero-libc ELFs	sbin_sh=0, NRestarts=0_4of4	aa98259	gs-fleet-watchdog-core	-	-
-GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check	Unified Code + Context + Roadmap + Swarm convergence: 10-col roadmap, honest status counters, 3-part WHAT/WHY/FIX guards	ROADMAP_CONVERGENCE=OK, doc_cov>=90%	dbf7a5d	ROADMAP_CONVERGENCE_GUARD	GS-ATLAS-CANON	neighbor:gs-atlas
-GS-AST-EDIT-P4	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync	Syntax-Free Structural Editing P4: incremental atlas and passport projection (recompute only changed fn/node without full repo scan; zero false passport drift on doc-only edits)	doc_only_exec_hash_unchanged=1, incremental_node_sync=1, passport_false_drift=0, DET=2/2	-	PASSPORT_INTEGRITY_GUARD	GS-AST-EDIT-P3	-
-External projects: run 'gs-atlas sync' in any GS repo root.
+  Invariant #8 (Engineering Before Optimization): guards before bytes/ms.
+  Invariant #9 (Revolutionary Engineer Mindset): fix bug classes at root.
+Dumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).
+Copy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.
+Active Roadmap (4-col; full: gs-atlas roadmap):
+GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check
+GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check
+GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status
+GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check
+GS-AST-EDIT-P4	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+Ext: gs-atlas sync

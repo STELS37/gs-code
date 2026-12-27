@@ -2799,10 +2799,14 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_active_roadmap_step(st:int,
                    buf_byte(rm_buf, t1 + 1) == 68 && buf_byte(rm_buf, t1 + 2) == 79 &&
                    buf_byte(rm_buf, t1 + 3) == 78 && buf_byte(rm_buf, t1 + 4) == 69 &&
                    (t1 + 5 == le || buf_byte(rm_buf, t1 + 5) == 9)) ? 1 : 0 in
+    let t2 = (is_hdr == 0 && is_done == 0 && t1 >= 0) ? ga_find_ch(rm_buf, t1 + 1, le, 9, sc) : (0 - 1) in
+    let t3 = t2 >= 0 ? ga_find_ch(rm_buf, t2 + 1, le, 9, sc) : (0 - 1) in
+    let t4 = t3 >= 0 ? ga_find_ch(rm_buf, t3 + 1, le, 9, sc) : (0 - 1) in
+    let plen = t4 >= 0 ? (t4 - pos) : ll in
     let do_w = (is_hdr == 0 && is_done == 0 && ll > 0) ? 1 : 0 in
-    let w = do_w == 1 ? sys_write(fd, rm_buf + pos, ll) + sys_write(fd, "\n", 1) : 0 in
+    let w = do_w == 1 ? sys_write(fd, rm_buf + pos, plen) + sys_write(fd, "\n", 1) : 0 in
     let npos = nl < 0 ? rn : (nl + 1) in
-    let u = ga_put64(st, 0, npos) + ga_put64(st, 24, emitted + (do_w == 1 ? (ll + 1) : 0)) in
+    let u = ga_put64(st, 0, npos) + ga_put64(st, 24, emitted + (do_w == 1 ? (plen + 1) : 0)) in
     st + ((w + u) & 0)
   );
 
@@ -2945,7 +2949,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:i
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
 effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
-  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next/connect <project> [id] | lifecycle-check ... | lifecycle-selftest | claim <holder> [ttl] | resume <holder> <id> [ttl] | renew <holder> <id> <ep> [ttl] | confirm <id> <ep> <st> | leases | accept <id> <ep> <st> <src> <rcpt> <pass> <idem> [root] | accept-status | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 504);
+  sys_write(fd, "boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash", 250);
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
@@ -2974,9 +2978,9 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
              sys_write(fd, " BLOCKED=", 9) + ga_write_u64(fd, rblk, sc) +
              sys_write(fd, " OPEN=", 6) + ga_write_u64(fd, ropen, sc) +
              (rv10 == 1 ? sys_write(fd, " | schema=v10", 13) : sys_write(fd, " | schema=v6", 12)) + ga_write_next_ready(fd, rm_buf, rn, sc) in
-    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): correctness & guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix classes of bugs at the root.\n\nDumb-Agent-Proof Context Contract:\n  1. Zero-MD start: gs-atlas boot | callers/impact/contract/edit-target\n  2. 3-part errors: WHAT | WHY | FIX\n  3. Enforce bans in .githooks/pre-commit (no --no-verify, DET=2/2, zero_libc=1)\n\nCopy-Ready Skeletons:\n  fn:  /// <purpose>. -> fn name(arg:int) -> int = arg;\n  cli: buf_byte(p,0)==45 && ... && buf_byte(p,N)==0\n  err: WHAT: <fail> | WHY: <invariant> | FIX: <cmd>\n  spec: gs-spec --llm (traps/ABI/stdlib) | passports: apps/pure-gs/gs.projects.jsonl | rollback: git revert <sha>\n\nActive Roadmap (non-DONE; full table: gs-atlas roadmap):\n", 991) +
+    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix bug classes at root.\nDumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).\nCopy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.\nActive Roadmap (4-col; full: gs-atlas roadmap):\n", 653) +
              ga_write_active_roadmap(fd, rm_buf, rn, sc) +
-             sys_write(fd, "External projects: run 'gs-atlas sync' in any GS repo root.\n", 60) in
+             sys_write(fd, "Ext: gs-atlas sync\n", 19) in
     let fin = ga_stage_finish(fd) in
     fin + ((w0 + w1 + w2) & 0)
   );
