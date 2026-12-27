@@ -7,34 +7,43 @@
 //         peer-drop reconnect recovery (FD reuse), 6 fail-closed negative tests (incl. window
 //         backpressure & out-of-order corr_id over live socket), zero FD leaks.
 
+/// Loads an unsigned byte from a buffer at the given offset.
 fn pp_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 fn pp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Writes a 16-bit integer in little-endian order.
 fn pp_put16(b:int, o:int, v:int) -> int =
   let _0 = pp_sb(b, o, v) in
   let _1 = pp_sb(b, o + 1, v >> 8) in
   (_0 + _1) & 0;
 
+/// Reads a 16-bit integer in little-endian order.
 fn pp_get16(b:int, o:int) -> int =
   pp_gb(b, o) | (pp_gb(b, o + 1) << 8);
 
+/// Writes a 32-bit integer in little-endian order.
 fn pp_put32(b:int, o:int, v:int) -> int =
   let _0 = pp_put16(b, o, v) in
   let _1 = pp_put16(b, o + 2, v >> 16) in
   (_0 + _1) & 0;
 
+/// Reads a 32-bit integer in little-endian order.
 fn pp_get32(b:int, o:int) -> int =
   pp_get16(b, o) | (pp_get16(b, o + 2) << 16);
 
+/// Writes a 64-bit integer in little-endian order.
 fn pp_put64(b:int, o:int, v:int) -> int =
   let _0 = pp_put32(b, o, v) in
   let _1 = pp_put32(b, o + 4, v >> 32) in
   (_0 + _1) & 0;
 
+/// Reads a 64-bit integer in little-endian order.
 fn pp_get64(b:int, o:int) -> int =
   pp_get32(b, o) | (pp_get32(b, o + 4) << 32);
 
 // Build abstract AF_UNIX sockaddr_un: "\0gs_mcp_v2_p<tag>" (len=13) -> addrlen=15
+/// Populates a loopback sockaddr_in structure for the pipeline gate.
 fn pp_build_sa(sa:int, tag:int) -> int =
   let _f = pp_put16(sa, 0, 1) in
   let _z = pp_sb(sa, 2, 0) in
@@ -45,6 +54,7 @@ fn pp_build_sa(sa:int, tag:int) -> int =
   15 + ((_f + _z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
+/// Validates the framing header of an incoming MCP v2 pipeline frame.
 fn pp_validate_hdr(b:int, n:int, max_pay:int) -> int =
   n < 16 ? (0 - 1) :
   (let magic = pp_get32(b, 0) in
@@ -56,6 +66,7 @@ fn pp_validate_hdr(b:int, n:int, max_pay:int) -> int =
    ((plen > max_pay) ? (0 - 1) :
    ((win < 1 || win > 16) ? (0 - 1) : plen))));
 
+/// Serializes an MCP v2 pipeline frame header and payload.
 fn pp_encode_frame(b:int, op:int, plen:int, cid:int, flags:int, win:int) -> int =
   let _m = pp_put32(b, 0, 844123463) in
   let _o = pp_put16(b, 4, op) in
@@ -66,16 +77,19 @@ fn pp_encode_frame(b:int, op:int, plen:int, cid:int, flags:int, win:int) -> int 
   16 + plen + ((_m + _o + _l + _c + _f + _w) & 0);
 
 // Multi-method RPC dispatcher kernel: deterministic per-op transform over u64 payload
+/// Maps an MCP v2 pipeline opcode to its handler response.
 fn pp_dispatch_op(op:int, arg:int) -> int =
   op == 1 ? (arg + 17) :
   (op == 2 ? (arg * 5 + 7) :
   (op == 3 ? (arg * 3 + 1) :
   (op == 4 ? (arg + 1009) : (arg * 7 + 13))));
 
+/// Writes a complete buffer to a socket descriptor.
 effect(write) fn pp_write_all(fd:int, b:int, total:int) -> int =
   let w = sys_write(fd, b, total) in
   w == total ? total : (0 - 1);
 
+/// Reads a framed MCP v2 pipeline message from a socket descriptor.
 effect(read) fn pp_read_frame(fd:int, b:int, max_pay:int) -> int =
   let n = sys_read(fd, b, 16 + max_pay) in
   let plen = pp_validate_hdr(b, n, max_pay) in
@@ -83,10 +97,12 @@ effect(read) fn pp_read_frame(fd:int, b:int, max_pay:int) -> int =
   (n == (16 + plen) ? n : (0 - 1));
 
 // Verify response frame matches expected (op, corr_id) and flags==1 (fail-closed)
+/// Verifies the integrity and expected status of a pipeline response frame.
 fn pp_check_resp(b:int, n:int, exp_op:int, exp_cid:int) -> int =
   n != 24 ? (0 - 1) :
   ((pp_get16(b, 4) == exp_op && pp_get32(b, 8) == exp_cid && pp_get16(b, 12) == 1) ? 1 : (0 - 1));
 
+/// Returns the current monotonic timestamp in microseconds.
 effect(time) fn pp_now_us(ts:int) -> int =
   let _r = sys_clock_gettime(1, ts) in
   let sec = pp_get64(ts, 0) in
@@ -94,6 +110,7 @@ effect(time) fn pp_now_us(ts:int) -> int =
   sec * 1000000 + (nsec / 1000) + (_r & 0);
 
 // Bubble sort for 64 batch latencies (zero recursion, data-dependency threaded)
+/// Executes one inner bubble-sort pass over latency samples.
 fn pp_bub_inner(j:int, acc:int, arr:int) -> int =
   let a = pp_get64(arr, j * 8) in
   let b = pp_get64(arr, (j + 1) * 8) in
@@ -102,15 +119,18 @@ fn pp_bub_inner(j:int, acc:int, arr:int) -> int =
      let _s1 = pp_put64(arr, (j + 1) * 8 + (_s0 & 0), a) in
      acc + 1 + (_s1 & 0)) : acc;
 
+/// Advances the outer bubble-sort pass over latency samples.
 fn pp_sort_step(i:int, acc:int, arr:int) -> int =
   let _r = iterate(pp_bub_inner, 63, 0, arr) in
   acc + (_r & 0);
 
+/// Sorts collected pipeline latency samples in ascending order.
 fn pp_sort_lats(arr:int, n:int) -> int =
   let _r = iterate(pp_sort_step, n, 0, arr) in
   arr + (_r & 0);
 
 // Unrolled 8-deep pipeline helpers (zero nested iterate, zero register aliasing)
+/// Sends one MCP v2 pipeline request frame over the loopback socket.
 effect(write) fn pp_send_one(cfd:int, tx:int, cid:int, fl:int) -> int =
   let op = (cid % 5) + 1 in
   let _p = pp_put64(tx, 16, cid + 500) in
@@ -118,6 +138,7 @@ effect(write) fn pp_send_one(cfd:int, tx:int, cid:int, fl:int) -> int =
   let w = pp_write_all(cfd, tx, flen) in
   w == flen ? 1 : 0;
 
+/// Accepts and serves one MCP v2 pipeline request frame.
 effect(read, write) fn pp_srv_one(sfd:int, rx:int) -> int =
   let n = pp_read_frame(sfd, rx, 256) in
   n != 24 ? 0 :
@@ -130,6 +151,7 @@ effect(read, write) fn pp_srv_one(sfd:int, rx:int) -> int =
    let w = pp_write_all(sfd, rx, flen) in
    w == flen ? 1 : 0);
 
+/// Receives and validates one MCP v2 pipeline response frame.
 effect(read) fn pp_recv_one(cfd:int, tx:int, cid:int) -> int =
   let op = (cid % 5) + 1 in
   let exp_res = pp_dispatch_op(op, cid + 500) in
@@ -138,6 +160,7 @@ effect(read) fn pp_recv_one(cfd:int, tx:int, cid:int) -> int =
   (chk == 1 && pp_get64(tx, 16) == exp_res) ? 1 : 0;
 
 // One batch of 8 pipelined in-flight RPCs (64 batches x 8 = 512 RPCs)
+/// Runs one batch iteration of pipeline gate measurements.
 effect(read, write, time) fn pp_batch_step(bi_raw:int, acc:int, ctx:int) -> int =
   let cfd = pp_get64(ctx, 0) in
   let sfd = pp_get64(ctx, 8) in
@@ -181,8 +204,10 @@ effect(read, write, time) fn pp_batch_step(bi_raw:int, acc:int, ctx:int) -> int 
   let _so = pp_put64(ctx, 56, prev_ok + ok8) in
   prev_ok + ok8 + ((_sl + _so) & 0);
 
+/// Writes a single decimal digit character into the output buffer.
 fn pp_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
 
+/// Formats an unsigned integer as decimal ASCII into the output buffer.
 fn pp_put_dec(b:int, off:int, v:int) -> int =
   v < 10 ? (off + 1 + (pp_sb(b, off, pp_d(v, 1)) & 0)) :
   (v < 100 ? (off + 2 + ((pp_sb(b, off, pp_d(v, 10)) + pp_sb(b, off + 1, pp_d(v, 1))) & 0)) :
@@ -191,6 +216,7 @@ fn pp_put_dec(b:int, off:int, v:int) -> int =
   (v < 100000 ? (off + 5 + ((pp_sb(b, off, pp_d(v, 10000)) + pp_sb(b, off + 1, pp_d(v, 1000)) + pp_sb(b, off + 2, pp_d(v, 100)) + pp_sb(b, off + 3, pp_d(v, 10)) + pp_sb(b, off + 4, pp_d(v, 1))) & 0)) :
   (off + 6 + ((pp_sb(b, off, pp_d(v, 100000)) + pp_sb(b, off + 1, pp_d(v, 10000)) + pp_sb(b, off + 2, pp_d(v, 1000)) + pp_sb(b, off + 3, pp_d(v, 100)) + pp_sb(b, off + 4, pp_d(v, 10)) + pp_sb(b, off + 5, pp_d(v, 1))) & 0))))));
 
+/// Writes the final pipeline gate metrics summary line to stdout.
 effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_PIPE="
   let _0 = pp_sb(out, 0, 77) in let _1 = pp_sb(out, 1, 67) in let _2 = pp_sb(out, 2, 80) in
@@ -222,6 +248,7 @@ effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:
   let _nl = pp_sb(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));
 
+/// Entry point for the MCP v2 pipeline zero-libc gate.
 effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(32768) in
   let sa_s = mem in

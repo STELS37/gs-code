@@ -10,34 +10,43 @@
 //         1..1024, p50/p95/p99/max us <5ms), peer-kill reconnect preserving live handler
 //         state (seq=1025 & exact FD reuse), 7 fail-closed negative tests, zero FD leaks.
 
+/// Loads an unsigned byte from a buffer at the given offset.
 fn bh_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 fn bh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Writes a 16-bit integer in little-endian order.
 fn bh_put16(b:int, o:int, v:int) -> int =
   let _0 = bh_sb(b, o, v) in
   let _1 = bh_sb(b, o + 1, v >> 8) in
   (_0 + _1) & 0;
 
+/// Reads a 16-bit integer in little-endian order.
 fn bh_get16(b:int, o:int) -> int =
   bh_gb(b, o) | (bh_gb(b, o + 1) << 8);
 
+/// Writes a 32-bit integer in little-endian order.
 fn bh_put32(b:int, o:int, v:int) -> int =
   let _0 = bh_put16(b, o, v) in
   let _1 = bh_put16(b, o + 2, v >> 16) in
   (_0 + _1) & 0;
 
+/// Reads a 32-bit integer in little-endian order.
 fn bh_get32(b:int, o:int) -> int =
   bh_get16(b, o) | (bh_get16(b, o + 2) << 16);
 
+/// Writes a 64-bit integer in little-endian order.
 fn bh_put64(b:int, o:int, v:int) -> int =
   let _0 = bh_put32(b, o, v) in
   let _1 = bh_put32(b, o + 4, v >> 32) in
   (_0 + _1) & 0;
 
+/// Reads a 64-bit integer in little-endian order.
 fn bh_get64(b:int, o:int) -> int =
   bh_get32(b, o) | (bh_get32(b, o + 4) << 32);
 
 // Abstract AF_UNIX sockaddr_un: "\0gs_mcp_v2_b<tag>" (len=13) -> addrlen=15
+/// Populates a loopback sockaddr_in structure for the bus handler gate.
 fn bh_build_sa(sa:int, tag:int) -> int =
   let _f = bh_put16(sa, 0, 1) in
   let _z = bh_sb(sa, 2, 0) in
@@ -48,6 +57,7 @@ fn bh_build_sa(sa:int, tag:int) -> int =
   15 + ((_f + _z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
+/// Validates the framing header of an incoming MCP v2 bus frame.
 fn bh_validate_hdr(b:int, n:int, max_pay:int) -> int =
   n < 16 ? (0 - 1) :
   (let magic = bh_get32(b, 0) in
@@ -59,6 +69,7 @@ fn bh_validate_hdr(b:int, n:int, max_pay:int) -> int =
    ((plen > max_pay) ? (0 - 1) :
    ((win < 1 || win > 16) ? (0 - 1) : plen))));
 
+/// Serializes an MCP v2 bus frame header and payload.
 fn bh_encode_frame(b:int, op:int, plen:int, cid:int, flags:int, win:int) -> int =
   let _m = bh_put32(b, 0, 844123463) in
   let _o = bh_put16(b, 4, op) in
@@ -69,16 +80,19 @@ fn bh_encode_frame(b:int, op:int, plen:int, cid:int, flags:int, win:int) -> int 
   16 + plen + ((_m + _o + _l + _c + _f + _w) & 0);
 
 // Resident command handler tool logic for all 5 gs mcp v2 operations
+/// Maps an MCP v2 bus opcode to its handler response.
 fn bh_dispatch_op(op:int, arg:int) -> int =
   op == 1 ? (arg + 17) :
   (op == 2 ? (arg * 5 + 7) :
   (op == 3 ? (arg * 3 + 1) :
   (op == 4 ? (arg + 1009) : (arg * 7 + 13))));
 
+/// Writes a complete buffer to a socket descriptor.
 effect(write) fn bh_write_all(fd:int, b:int, total:int) -> int =
   let w = sys_write(fd, b, total) in
   w == total ? total : (0 - 1);
 
+/// Reads a framed MCP v2 bus message from a socket descriptor.
 effect(read) fn bh_read_frame(fd:int, b:int, max_pay:int) -> int =
   let n = sys_read(fd, b, 16 + max_pay) in
   let plen = bh_validate_hdr(b, n, max_pay) in
@@ -86,10 +100,12 @@ effect(read) fn bh_read_frame(fd:int, b:int, max_pay:int) -> int =
   (n == (16 + plen) ? n : (0 - 1));
 
 // Verify 32-byte response frame: plen==16, matching (op, corr_id), flags==1 (fail-closed)
+/// Verifies the integrity and expected status of a bus response frame.
 fn bh_check_resp(b:int, n:int, exp_op:int, exp_cid:int) -> int =
   n != 32 ? (0 - 1) :
   ((bh_get16(b, 4) == exp_op && bh_get16(b, 6) == 16 && bh_get32(b, 8) == exp_cid && bh_get16(b, 12) == 1) ? 1 : (0 - 1));
 
+/// Returns the current monotonic timestamp in microseconds.
 effect(time) fn bh_now_us(ts:int) -> int =
   let _r = sys_clock_gettime(1, ts) in
   let sec = bh_get64(ts, 0) in
@@ -97,6 +113,7 @@ effect(time) fn bh_now_us(ts:int) -> int =
   sec * 1000000 + (nsec / 1000) + (_r & 0);
 
 // Bubble sort for 128 batch latencies (zero recursion, data-dependency threaded)
+/// Executes one inner bubble-sort pass over latency samples.
 fn bh_bub_inner(j:int, acc:int, arr:int) -> int =
   let a = bh_get64(arr, j * 8) in
   let b = bh_get64(arr, (j + 1) * 8) in
@@ -105,15 +122,18 @@ fn bh_bub_inner(j:int, acc:int, arr:int) -> int =
      let _s1 = bh_put64(arr, (j + 1) * 8 + (_s0 & 0), a) in
      acc + 1 + (_s1 & 0)) : acc;
 
+/// Advances the outer bubble-sort pass over latency samples.
 fn bh_sort_step(i:int, acc:int, arr:int) -> int =
   let _r = iterate(bh_bub_inner, 127, 0, arr) in
   acc + (_r & 0);
 
+/// Sorts collected request latency samples in ascending order.
 fn bh_sort_lats(arr:int, n:int) -> int =
   let _r = iterate(bh_sort_step, n, 0, arr) in
   arr + (_r & 0);
 
 // Client send one GMP2 request (24B = 16B hdr + 8B arg)
+/// Sends one MCP v2 bus request frame over the loopback socket.
 effect(write) fn bh_send_one(cfd:int, tx:int, cid:int) -> int =
   let op = (cid % 5) + 1 in
   let _p = bh_put64(tx, 16, cid + 500) in
@@ -123,6 +143,7 @@ effect(write) fn bh_send_one(cfd:int, tx:int, cid:int) -> int =
 
 // Stateful resident command handler step: updates monotonic seq, per-op counter, and
 // rolling 64-bit state digest in hstate; responds with 32B [hdr | result | seq].
+/// Accepts and serves one MCP v2 bus request frame.
 effect(read, write) fn bh_srv_one(sfd:int, rx:int, hstate:int) -> int =
   let n = bh_read_frame(sfd, rx, 256) in
   n != 24 ? 0 :
@@ -143,6 +164,7 @@ effect(read, write) fn bh_srv_one(sfd:int, rx:int, hstate:int) -> int =
    w == flen ? 1 : 0);
 
 // Client recv & verify 32B response: matching (op, corr_id), exact result, exact handler seq
+/// Receives and validates one MCP v2 bus response frame.
 effect(read) fn bh_recv_one(cfd:int, tx:int, cid:int, exp_seq:int) -> int =
   let op = (cid % 5) + 1 in
   let exp_res = bh_dispatch_op(op, cid + 500) in
@@ -151,6 +173,7 @@ effect(read) fn bh_recv_one(cfd:int, tx:int, cid:int, exp_seq:int) -> int =
   (chk == 1 && bh_get64(tx, 16) == exp_res && bh_get64(tx, 24) == exp_seq) ? 1 : 0;
 
 // One batch of 8 pipelined in-flight RPCs on the active session (64 batches/session x 2 = 1,024 RPCs)
+/// Runs one batch iteration of bus handler gate measurements.
 effect(read, write, time) fn bh_batch_step(bi_raw:int, acc:int, ctx:int) -> int =
   let cfd = bh_get64(ctx, 0) in
   let sfd = bh_get64(ctx, 8) in
@@ -197,8 +220,10 @@ effect(read, write, time) fn bh_batch_step(bi_raw:int, acc:int, ctx:int) -> int 
   let _so = bh_put64(ctx, 56, prev_ok + ok8) in
   prev_ok + ok8 + ((_sl + _so) & 0);
 
+/// Writes a single decimal digit character into the output buffer.
 effect(pure) fn bh_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
 
+/// Formats an unsigned integer as decimal ASCII into the output buffer.
 effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
   v < 10 ? (off + 1 + (bh_sb(b, off, bh_d(v, 1)) & 0)) :
   (v < 100 ? (off + 2 + ((bh_sb(b, off, bh_d(v, 10)) + bh_sb(b, off + 1, bh_d(v, 1))) & 0)) :
@@ -207,6 +232,7 @@ effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
   (v < 100000 ? (off + 5 + ((bh_sb(b, off, bh_d(v, 10000)) + bh_sb(b, off + 1, bh_d(v, 1000)) + bh_sb(b, off + 2, bh_d(v, 100)) + bh_sb(b, off + 3, bh_d(v, 10)) + bh_sb(b, off + 4, bh_d(v, 1))) & 0)) :
   (off + 6 + ((bh_sb(b, off, bh_d(v, 100000)) + bh_sb(b, off + 1, bh_d(v, 10000)) + bh_sb(b, off + 2, bh_d(v, 1000)) + bh_sb(b, off + 3, bh_d(v, 100)) + bh_sb(b, off + 4, bh_d(v, 10)) + bh_sb(b, off + 5, bh_d(v, 1))) & 0))))));
 
+/// Writes the final gate metrics summary line to stdout.
 effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_BUS="
   let _0 = bh_sb(out, 0, 77) in let _1 = bh_sb(out, 1, 67) in let _2 = bh_sb(out, 2, 80) in
@@ -241,6 +267,7 @@ effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int,
   let _nl = bh_sb(out, o10, 10) in
   sys_write(1, out, o10 + 1 + (_nl & 0));
 
+/// Entry point for the MCP v2 bus handler zero-libc gate.
 effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(32768) in
   let sa_s = mem in

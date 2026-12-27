@@ -20,6 +20,7 @@
 //   56000..56063 : clock_gettime timespec
 //   57344..59391 : stdout formatting buffer
 
+/// Writes a 32-bit integer in little-endian order.
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -27,20 +28,25 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   b + ((w0 + w1 + w2 + w3) & 0);
 
+/// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w0 = wr_u32(b, off, v & 4294967295) in
   wr_u32(w0, off + 4, (v >> 32) & 4294967295);
 
+/// Reads a 32-bit integer in little-endian order.
 effect(mmap) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
+/// Writes a single byte into the output buffer.
 effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
 
+/// Formats an unsigned integer in decimal ASCII into the output buffer.
 effect(mmap) fn put_u(b:int, pos:int, x:int) -> int =
   let v = x < 0 ? 0 : x in
   let d7 = (v / 10000000) % 10 in
@@ -60,6 +66,7 @@ effect(mmap) fn put_u(b:int, pos:int, x:int) -> int =
   let p1 = v >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
 
+/// Formats a 64-bit integer as 16 lowercase hexadecimal characters.
 effect(mmap) fn put_hex64(b:int, pos:int, x:int) -> int =
   let d0 = (x >> 60) & 15 in let c0 = d0 < 10 ? 48 + d0 : 87 + d0 in
   let d1 = (x >> 56) & 15 in let c1 = d1 < 10 ? 48 + d1 : 87 + d1 in
@@ -94,11 +101,13 @@ effect(mmap) fn put_hex64(b:int, pos:int, x:int) -> int =
   let p14 = wr_c(b, p13, c14) in
   wr_c(b, p14, c15);
 
+/// Applies a 64-bit mixing hash function for deterministic state checksums.
 fn w23_main_a3c913_mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
   (h2 ^ (h2 >> 31)) & 9223372036854775807;
 
+/// Returns the current monotonic clock timestamp in nanoseconds.
 effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 56000) in
   let sec = rd_u64(b + (_r & 0), 56000) in
@@ -106,21 +115,26 @@ effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   sec * 1000000000 + nsec;
 
 // Tile helpers (16x16 map at offset 0)
+/// Reads a map tile value at the given grid coordinates.
 effect(mmap) fn tile_get(b:int, tx:int, ty:int) -> int =
   buf_byte(b, (ty & 15) * 16 + (tx & 15));
 
+/// Writes a map tile value at the given grid coordinates.
 effect(mmap) fn tile_set(b:int, tx:int, ty:int, v:int) -> int =
   let w = buf_set_byte(b, (ty & 15) * 16 + (tx & 15), v & 255) in
   b + (w & 0);
 
 // Entity helpers (16 entities x 64 B at offset 1024)
+/// Reads an entity field value by entity index and field offset.
 effect(mmap) fn ent_get(b:int, i:int, f:int) -> int =
   rd_u64(b, 1024 + i * 64 + f);
 
+/// Writes an entity field value by entity index and field offset.
 effect(mmap) fn ent_set(b:int, i:int, f:int, v:int) -> int =
   wr_u64(b, 1024 + i * 64 + f, v);
 
 // Init tilemap (walls on border, deterministic coins and hazards inside)
+/// Initializes tile map cells recursively for the game arena.
 effect(mmap) fn init_tile_step(acc:int, idx:int, b:int) -> int =
   let tx = idx & 15 in
   let ty = (idx >> 4) & 15 in
@@ -133,6 +147,7 @@ effect(mmap) fn init_tile_step(acc:int, idx:int, b:int) -> int =
   acc + (w & 0);
 
 // Init 16 entities (entity 0 = player in center, others = actors)
+/// Initializes simulated game entities recursively.
 effect(mmap) fn init_ent_step(acc:int, i:int, b:int) -> int =
   let x = i == 0 ? 800 : 200 + ((i * 197) % 1200) in
   let y = i == 0 ? 800 : 200 + ((i * 251) % 1200) in
@@ -150,6 +165,7 @@ effect(mmap) fn init_ent_step(acc:int, i:int, b:int) -> int =
   acc + (b8 & 0);
 
 // Init 64-slot deterministic input ring buffer at offset 2048 (dt_us=16666)
+/// Initializes synthetic input events recursively.
 effect(mmap) fn init_inp_step(acc:int, slot:int, b:int) -> int =
   let off = 2048 + slot * 16 in
   let dx = (slot % 3) - 1 in
@@ -162,6 +178,7 @@ effect(mmap) fn init_inp_step(acc:int, slot:int, b:int) -> int =
   acc + (b4 & 0);
 
 // Fixed-timestep update for one entity in world space [100..1499] (tile = pos / 100)
+/// Advances simulation state for a single entity.
 effect(mmap) fn tick_ent(b:int, i:int, tick:int) -> int =
   let x = ent_get(b, i, 0) in
   let y = ent_get(b, i, 8) in
@@ -207,6 +224,7 @@ effect(mmap) fn tick_ent(b:int, i:int, tick:int) -> int =
   w23_main_a3c913_mix64(fx ^ (fy << 1) ^ (nhp << 2) ^ (score << 3) ^ hit ^ i) + (b8 & 0);
 
 // Update 8 entities per group (no nested iterate)
+/// Advances simulation state for a group of entities.
 effect(mmap) fn tick_grp(b:int, base:int, tick:int) -> int =
   let h0 = tick_ent(b, base + 0, tick) in
   let h1 = tick_ent(b + (h0 & 0), base + 1, tick) in
@@ -219,6 +237,7 @@ effect(mmap) fn tick_grp(b:int, base:int, tick:int) -> int =
   w23_main_a3c913_mix64(h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7);
 
 // Serialize tilemap into 16x16 ASCII (offset 4096) and 16x16 RGBA8888 (offset 4352)
+/// Renders a row of map tiles into the ASCII frame buffer.
 effect(mmap) fn render_tile_step(acc:int, idx:int, b:int) -> int =
   let tv = buf_byte(b, idx) in
   let ch = tv == 1 ? 35 : (tv == 2 ? 42 : (tv == 3 ? 94 : 46)) in // # * ^ .
@@ -228,6 +247,7 @@ effect(mmap) fn render_tile_step(acc:int, idx:int, b:int) -> int =
   w23_main_a3c913_mix64(acc ^ ch ^ rgba ^ idx) + (b1 & 0);
 
 // Stamp one entity onto ASCII + RGBA8888 + command buffer (offset 5376 + 16*(i+1))
+/// Draws an entity marker into the ASCII frame buffer.
 effect(mmap) fn render_ent(b:int, i:int) -> int =
   let x = ent_get(b, i, 0) in
   let y = ent_get(b, i, 8) in
@@ -246,6 +266,7 @@ effect(mmap) fn render_ent(b:int, i:int) -> int =
   w23_main_a3c913_mix64(idx ^ ch ^ rgba ^ i) + (b5 & 0);
 
 // Serialize full frame + draw-command header
+/// Renders the complete game arena and entities into the frame buffer.
 effect(mmap) fn render_frame(b:int, tick:int) -> int =
   let b0 = wr_u32(b, 5376, 1196444465) in // 'G4FM' magic
   let b1 = wr_u32(b0, 5380, tick) in
@@ -270,6 +291,7 @@ effect(mmap) fn render_frame(b:int, tick:int) -> int =
   w23_main_a3c913_mix64(tick ^ h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7 ^ h8 ^ h9 ^ h10 ^ h11 ^ h12 ^ h13 ^ h14 ^ h15);
 
 // Insert sample duration into descending top-7 array at offset 20480 (index 6 = exact p99 of 600)
+/// Inserts a frame latency sample into the top-7 tracking array.
 effect(mmap) fn top7_insert(b:int, dt:int) -> int =
   let v0 = rd_u64(b, 20480) in
   let v1 = rd_u64(b, 20488) in
@@ -295,6 +317,7 @@ effect(mmap) fn top7_insert(b:int, dt:int) -> int =
   b1;
 
 // One deterministic 60 FPS frame tick
+/// Executes one game-loop tick, render, and hash step.
 effect(mmap, clock_gettime) fn frame_step(acc_h:int, tick:int, b:int) -> int =
   let t0 = now_ns(b) in
   let g0 = tick_grp(b + (t0 & 0), 0, tick) in
@@ -312,16 +335,19 @@ effect(mmap, clock_gettime) fn frame_step(acc_h:int, tick:int, b:int) -> int =
   w23_main_a3c913_mix64(acc_h ^ g0 ^ g1 ^ rf ^ tick) + (b6 & 0);
 
 // Hash final serialized RGBA8888 + ASCII + command buffer
+/// Folds one frame buffer segment into the running frame hash.
 effect(mmap) fn hash_frame_step(acc:int, idx:int, b:int) -> int =
   let w = rd_u32(b, 4096 + idx * 4) in
   w23_main_a3c913_mix64(acc ^ w ^ idx);
 
+/// Writes one rendered ASCII frame row to stdout.
 effect(write, mmap) fn emit_ascii_row(b:int, row:int) -> int =
   let _w = sys_write(1, b + 4096 + row * 16, 16) in
   let nl = buf_set_byte(b, 57344, 10) in
   let _n = sys_write(1, b + 57344 + (nl & 0), 1) in
   0 + ((_w + _n) & 0);
 
+/// Writes the complete rendered ASCII frame to stdout.
 effect(write, mmap) fn emit_ascii_frame(b:int) -> int =
   let r0 = emit_ascii_row(b, 0) in
   let r1 = emit_ascii_row(b + (r0 & 0), 1) in
@@ -341,6 +367,7 @@ effect(write, mmap) fn emit_ascii_frame(b:int) -> int =
   let r15 = emit_ascii_row(b + (r14 & 0), 15) in
   0 + ((r0+r1+r2+r3+r4+r5+r6+r7+r8+r9+r10+r11+r12+r13+r14+r15) & 0);
 
+/// Formats and prints the game-loop performance and checksum report.
 effect(write, mmap) fn emit_report(b:int, state_h:int, frame_h:int, pass:int) -> int =
   let ticks = rd_u64(b, 16384) in
   let cols = rd_u64(b, 16392) in
@@ -374,6 +401,7 @@ effect(write, mmap) fn emit_report(b:int, state_h:int, frame_h:int, pass:int) ->
   let _w = sys_write(pass == 1 ? 1 : 2, b + base, p - base) in
   0 + (_w & 0);
 
+/// Runs the configured number of fixed-step game loop frames.
 effect(write, clock_gettime, mmap, exit_group) fn run_loop(b:int, show_frame:int) -> int =
   let _t = iterate(init_tile_step, 256, 0, b) in
   let _e = iterate(init_ent_step, 16, 0, b + (_t & 0)) in
@@ -394,6 +422,7 @@ effect(write, clock_gettime, mmap, exit_group) fn run_loop(b:int, show_frame:int
   let _rep = emit_report(b3 + (_af & 0), state_h, frame_h, pass) in
   (pass == 1 ? 0 : 1) + (_rep & 0);
 
+/// Entry point for the pure-GS game-loop benchmark and demo.
 effect(write, clock_gettime, mmap, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let argc = cli_argc() in
