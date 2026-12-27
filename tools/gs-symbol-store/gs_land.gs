@@ -208,8 +208,8 @@ effect(mmap)
 /// Strictly parses an unsigned decimal integer at st+off..off+len via std/arena.gs:k_parse_i64; returns -1 on empty/non-digit.
 fn parse_dec(st:int, off:int, len:int) -> int =
   (len <= 0 || buf_byte(st, off) == 45) ? (0 - 1) : (
-    let v = k_parse_i64(st, off, len, st + 4608) in
-    (k_get_u32_le(st + 4608, 8) == 1 && k_get_u32_le(st + 4608, 12) == 0) ? v : (0 - 1)
+    let v = k_parse_i64(st, off, len, st + 4352) in
+    (k_get_u32_le(st + 4352, 8) == 1 && k_get_u32_le(st + 4352, 12) == 0) ? v : (0 - 1)
   );
 
 /// Copy one CLI argument byte into destination buffer.
