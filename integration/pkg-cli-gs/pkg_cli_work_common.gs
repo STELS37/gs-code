@@ -2,17 +2,22 @@
 import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 
+/// Masks an integer value to 32 bits.
 fn s256_m32(x:int) -> int = x & 4294967295;
 
+/// Rotates a 32-bit value right by the given bit count.
 fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
 
+/// Converts a 4-bit nibble to its lowercase hex ASCII byte.
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
 effect(mmap)
+/// Reads a 32-bit word from a u32 array buffer by index.
 fn s256_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
 effect(mmap)
+/// Writes a 32-bit word into a u32 array buffer by index.
 fn s256_set_u32(b:int, o:int, v:int) -> int =
   let u = s256_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
@@ -22,13 +27,16 @@ fn s256_set_u32(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
+/// Reads a 32-bit little-endian integer from memory.
 fn rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 effect(mmap)
+/// Reads a 64-bit little-endian integer from memory.
 fn rd_u64_le(b:int, o:int) -> int = rd_u32_le(b, o) | (rd_u32_le(b, o + 4) << 32);
 
 effect(mmap)
+/// Writes a 64-bit little-endian integer to memory.
 fn wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
@@ -41,6 +49,7 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[0..7].
 fn s256_init_k0(c:int) -> int =
   let _0 = s256_set_u32(c, 320, 1116352408) in let _1 = s256_set_u32(c, 324, 1899447441) in
   let _2 = s256_set_u32(c, 328, 3049323471) in let _3 = s256_set_u32(c, 332, 3921009573) in
@@ -49,6 +58,7 @@ fn s256_init_k0(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[8..15].
 fn s256_init_k1(c:int) -> int =
   let _0 = s256_set_u32(c, 352, 3624381080) in let _1 = s256_set_u32(c, 356, 310598401) in
   let _2 = s256_set_u32(c, 360, 607225278) in let _3 = s256_set_u32(c, 364, 1426881987) in
@@ -57,6 +67,7 @@ fn s256_init_k1(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[16..23].
 fn s256_init_k2(c:int) -> int =
   let _0 = s256_set_u32(c, 384, 3835390401) in let _1 = s256_set_u32(c, 388, 4022224774) in
   let _2 = s256_set_u32(c, 392, 264347078) in let _3 = s256_set_u32(c, 396, 604807628) in
@@ -65,6 +76,7 @@ fn s256_init_k2(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[24..31].
 fn s256_init_k3(c:int) -> int =
   let _0 = s256_set_u32(c, 416, 2554220882) in let _1 = s256_set_u32(c, 420, 2821834349) in
   let _2 = s256_set_u32(c, 424, 2952996808) in let _3 = s256_set_u32(c, 428, 3210313671) in
@@ -73,6 +85,7 @@ fn s256_init_k3(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[32..39].
 fn s256_init_k4(c:int) -> int =
   let _0 = s256_set_u32(c, 448, 666307205) in let _1 = s256_set_u32(c, 452, 773529912) in
   let _2 = s256_set_u32(c, 456, 1294757372) in let _3 = s256_set_u32(c, 460, 1396182291) in
@@ -81,6 +94,7 @@ fn s256_init_k4(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[40..47].
 fn s256_init_k5(c:int) -> int =
   let _0 = s256_set_u32(c, 480, 2730485921) in let _1 = s256_set_u32(c, 484, 2820302411) in
   let _2 = s256_set_u32(c, 488, 3259730800) in let _3 = s256_set_u32(c, 492, 3345764771) in
@@ -89,6 +103,7 @@ fn s256_init_k5(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[48..55].
 fn s256_init_k6(c:int) -> int =
   let _0 = s256_set_u32(c, 512, 430227734) in let _1 = s256_set_u32(c, 516, 506948616) in
   let _2 = s256_set_u32(c, 520, 659060556) in let _3 = s256_set_u32(c, 524, 883997877) in
@@ -97,6 +112,7 @@ fn s256_init_k6(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Populates SHA-256 round constants K[56..63].
 fn s256_init_k7(c:int) -> int =
   let _0 = s256_set_u32(c, 544, 1955562222) in let _1 = s256_set_u32(c, 548, 2024104815) in
   let _2 = s256_set_u32(c, 552, 2227730452) in let _3 = s256_set_u32(c, 556, 2361852424) in
@@ -105,6 +121,7 @@ fn s256_init_k7(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initializes the SHA-256 state hash values and round constants.
 fn s256_init(c:int) -> int =
   let _k0 = s256_init_k0(c) in let _k1 = s256_init_k1(c) in
   let _k2 = s256_init_k2(c) in let _k3 = s256_init_k3(c) in
@@ -119,12 +136,14 @@ fn s256_init(c:int) -> int =
   (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
+/// Loads one big-endian message schedule word W[i] from a block.
 fn s256_load_w_step(acc:int, i:int, c:int) -> int =
   let w = s256_get_u32(c, 32 + i * 4) in
   let _s = s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
 effect(mmap)
+/// Computes one expanded SHA-256 message schedule word W[i].
 fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
   let w15 = s256_get_u32(c, 640 + (idx - 15) * 4) in
@@ -137,6 +156,7 @@ fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
+/// Executes one SHA-256 compression round step.
 fn s256_round_step(acc:int, i:int, c:int) -> int =
   let a = s256_get_u32(c, 128) in let b = s256_get_u32(c, 132) in
   let cv = s256_get_u32(c, 136) in let d = s256_get_u32(c, 140) in
@@ -155,6 +175,7 @@ fn s256_round_step(acc:int, i:int, c:int) -> int =
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 effect(mmap)
+/// Feeds bytes into the running SHA-256 hash context.
 fn s256_update(c:int, src:int, n:int) -> int =
   let tl = rd_u64_le(c, 96) + n * 8 in
   let _wt = wr_u64_le(c, 96, tl) in
@@ -162,6 +183,7 @@ fn s256_update(c:int, src:int, n:int) -> int =
   (_wt + _f) & 0;
 
 effect(mmap)
+/// Fast-paths feeding a buffer of bytes into SHA-256 state.
 fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
   (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
@@ -173,12 +195,14 @@ fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
     s256_update(ctx, ptr, n);
 
 effect(mmap)
+/// Zero-pads the trailing SHA-256 block buffer recursively.
 fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = rd_u64_le(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
 effect(mmap)
+/// Formats one byte of the SHA-256 digest as two hex characters.
 fn s256_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
   let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
@@ -186,6 +210,7 @@ fn s256_hex_step(acc:int, i:int, c:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
+/// Initializes the first segment of the PRP lookup pool.
 fn init_prp_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429056, 7022078772697526319) in
   let w1 = bslice_put_u64_le_ret(w0, 429064, 29548) in
@@ -210,6 +235,7 @@ fn init_prp_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the second segment of the PRP lookup pool.
 fn init_prp_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429216, 975336563) in
   let w1 = bslice_put_u64_le_ret(w0, 429224, 2685) in
@@ -234,6 +260,7 @@ fn init_prp_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the third segment of the PRP lookup pool.
 fn init_prp_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429376, 7307502048463840366) in
   let w1 = bslice_put_u64_le_ret(w0, 429384, 751654054884614263) in
@@ -255,6 +282,7 @@ fn init_prp_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16;
 
 effect(mmap)
+/// Initializes the full PRP lookup pool buffer.
 fn init_prp_pool(b:int) -> int =
   let p0 = init_prp_pool_0(b) in
   let p1 = init_prp_pool_1(b) in
@@ -262,12 +290,14 @@ fn init_prp_pool(b:int) -> int =
   p0 + p1 + p2;
 
 effect(mmap)
+/// Copies 64 bytes into a SHA-256 staging buffer in one step.
 fn step_s256_cp64(b:int, i:int) -> int =
   let v = buf_byte(b, bslice_get_u64_le(b, 772112) + i) in
   let _w = buf_set_byte(b, bslice_get_u64_le(b, 772120) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
+/// Initializes the first segment of the RVC lookup pool.
 fn init_rvc_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429568, 8320230340222612015) in
   let w1 = bslice_put_u64_le_ret(w0, 429576, 0) in
@@ -292,6 +322,7 @@ fn init_rvc_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the second segment of the RVC lookup pool.
 fn init_rvc_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429728, 8316308364994948130) in
   let w1 = bslice_put_u64_le_ret(w0, 429736, 249685765993) in
@@ -316,6 +347,7 @@ fn init_rvc_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the third segment of the RVC lookup pool.
 fn init_rvc_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 429888, 8098988783378250274) in
   let w1 = bslice_put_u64_le_ret(w0, 429896, 7309942718126646644) in
@@ -340,6 +372,7 @@ fn init_rvc_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the fourth segment of the RVC lookup pool.
 fn init_rvc_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 430048, 8804) in
   let w1 = bslice_put_u64_le_ret(w0, 430056, 7598819836007117602) in
@@ -364,6 +397,7 @@ fn init_rvc_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the fifth segment of the RVC lookup pool.
 fn init_rvc_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 430208, 7309462460549853807) in
   let w1 = bslice_put_u64_le_ret(w0, 430216, 174351730) in
@@ -388,6 +422,7 @@ fn init_rvc_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes the sixth segment of the RVC lookup pool.
 fn init_rvc_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 430368, 7020677651336489059) in
   let w1 = bslice_put_u64_le_ret(w0, 430376, 7308324465885667702) in
@@ -395,6 +430,7 @@ fn init_rvc_pool_5(b:int) -> int =
   w0 + w1 + w2;
 
 effect(mmap)
+/// Initializes the full RVC lookup pool buffer.
 fn init_rvc_pool(b:int) -> int =
   let p0 = init_rvc_pool_0(b) in
   let p1 = init_rvc_pool_1(b) in
@@ -407,6 +443,7 @@ fn init_rvc_pool(b:int) -> int =
 // --- Shared with gs_pkg_cli.gs (salt=102801) ---
 
 effect(mmap)
+/// Loads one big-endian message schedule word directly from a pointer.
 fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
   let ptr = rd_u64_le(c, 920) in
   let w = s256_get_u32(ptr, i * 4) in
@@ -414,6 +451,7 @@ fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
+/// Compresses a 64-byte SHA-256 block directly from a pointer.
 fn s256_compress_ptr(c:int, ptr:int) -> int =
   let _wp = wr_u64_le(c, 920, ptr) in
   let _l = iterate(s256_load_w_ptr_step, 16, 0, c + (_wp & 0)) in
@@ -440,9 +478,11 @@ fn s256_compress_ptr(c:int, ptr:int) -> int =
   (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7) & 0;
 
 effect(mmap)
+/// Compresses the internal 64-byte SHA-256 block buffer.
 fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
 
 effect(mmap)
+/// Feeds input chunks into the SHA-256 context recursively.
 fn s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let bl = rd_u64_le(c, 104) in
