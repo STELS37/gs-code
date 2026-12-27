@@ -98,7 +98,7 @@ effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ buf_byt
 
 /// Compare or query eq st.
 effect(mmap) fn dr_eq_st(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Compare or query eq idx flag.
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
@@ -106,7 +106,7 @@ effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
 
 /// Compare or query eq all-deps flag ("--all-deps").
 effect(mmap) fn dr_eq_all_deps_flag(p:int) -> int =
-  (buf_u64(p, 0) == 7306014439199812909 && buf_byte(p, 8) == 112 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7306014439199812909 && buf_u64(p, 3) == 32493203096431724) ? 1 : 0;
 
 /// Helper function dr_def_atlas handling def atlas.
 effect(mmap) fn dr_def_atlas(b:int) -> int =

@@ -159,6 +159,6 @@ effect(write, clock_gettime, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_exam(b) :
   let a1 = cli_argv_ptr(1) in
-  (buf_u64(a1, 0) == 7310580710873705773 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+  (buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_exam(b) :
     2;

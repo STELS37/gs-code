@@ -518,13 +518,11 @@ effect(mmap) fn sm_is_swap_monitor_flag(p:int) -> int =
 
 /// Returns 1 if NUL-terminated string p equals "--dry-run".
 effect(mmap) fn sm_is_dry_run_flag(p:int) -> int =
-  (buf_u64(p, 0) == 8462876649416043821 &&
-   buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8462876649416043821 && buf_u64(p, 2) == 31091380687827556) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--meminfo".
 effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
-  (buf_u64(p, 0) == 7380952757880827181 &&
-   buf_byte(p,8)==111 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7380952757880827181 && buf_u64(p, 2) == 31356346816095597) ? 1 : 0;
 
 /// Writes "/proc/meminfo\0" into dst.
 effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =

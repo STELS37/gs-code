@@ -276,10 +276,10 @@ effect(mmap) fn eq_emit_index(p:int) -> int =
   (buf_u64(p, 0) == 7578841744090148141 && (buf_u64(p, 8) & 1099511627775) == 2019910766) ? 1 : 0;
 /// Check whether a CLI argument equals --autofix.
 effect(mmap) fn eq_autofix(p:int) -> int =
-  (buf_u64(p, 0) == 7594880367583112493 && buf_byte(p,8)==120 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7594880367583112493 && buf_u64(p, 2) == 33892885882762593) ? 1 : 0;
 /// Check whether a CLI argument equals --dry-run.
 effect(mmap) fn eq_dry_run(p:int) -> int =
-  (buf_u64(p, 0) == 8462876649416043821 && buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8462876649416043821 && buf_u64(p, 2) == 31091380687827556) ? 1 : 0;
 /// Check whether a CLI argument equals --alpha-dups.
 effect(mmap) fn eq_alpha_dups(p:int) -> int =
   (buf_u64(p, 0) == 3270009636511624493 && (buf_u64(p, 8) & 1099511627775) == 1936749924) ? 1 : 0;
@@ -294,7 +294,7 @@ effect(mmap) fn eq_quiet(p:int) -> int =
   (buf_u64(p, 0) == 32762600914758957) ? 1 : 0;
 /// Check whether a CLI argument equals --max-dups.
 effect(mmap) fn eq_max_dups(p:int) -> int =
-  (buf_u64(p, 0) == 8458935995162504493 && buf_byte(p,8)==112 && buf_byte(p,9)==115 && buf_byte(p,10)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8458935995162504493 && buf_u64(p, 3) == 32493271815911521) ? 1 : 0;
 /// Check whether a CLI argument equals --index.
 effect(mmap) fn eq_index(p:int) -> int =
   (buf_u64(p, 0) == 33888479228800301) ? 1 : 0;

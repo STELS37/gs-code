@@ -337,8 +337,7 @@ fn is_flag_root(p:int) -> int =
 
 /// [docs gen] Full NUL-terminated match for --selftest CLI flag.
 fn gd_is_flag_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 &&
-   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 effect(mmap)
 /// [docs gen] Copy NUL-terminated literal byte sequence into b+8192 for selftest JSON.
@@ -367,9 +366,7 @@ fn gd_selftest(b:int) -> int =
 
 /// Return 1 if CLI argument matches the --require-artifacts flag.
 fn is_flag_req_art(p:int) -> int =
-  (buf_u64(p, 0) == 8244249722772139309 && buf_u64(p, 8) == 7018413018159590757 &&
-   buf_byte(p, 16) == 99 && buf_byte(p, 17) == 116 &&
-   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8244249722772139309 && buf_u64(p, 8) == 7018413018159590757 && buf_u64(p, 12) == 32497592506411380) ? 1 : 0;
 
 /// Return 1 if CLI argument matches the --help flag.
 fn is_flag_help(p:int) -> int =

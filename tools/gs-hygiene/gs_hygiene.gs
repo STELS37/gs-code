@@ -3919,7 +3919,7 @@ effect(mmap) fn wbp_lit_missing_path(dst:int) -> int =
   25 + ((_a + _b + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Checks exact NUL-terminated match against "--workspace-branch-preflight".
-fn wbp_is_mode_arg(p:int) -> int =buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7953764182906987361 && buf_u64(p, 16) == 7811042145903405155 && buf_byte(p, 24) == 105 && buf_byte(p, 25) == 103 && buf_byte(p, 26) == 104 && buf_byte(p, 27) == 116 && buf_byte(p, 28) == 0 ? 1 : 0;
+fn wbp_is_mode_arg(p:int) -> int =buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7953764182906987361 && buf_u64(p, 16) == 7811042145903405155 && buf_u64(p, 21) == 32765890658068069 ? 1 : 0;
 
 /// Returns 1 if directory entry name is "." or "..".
 effect(mmap) fn wbp_is_dot_or_dotdot(p:int) -> int =

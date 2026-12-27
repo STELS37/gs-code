@@ -639,8 +639,7 @@ fn main(x:int) -> int =
      w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
   argc == 2 ?
     (let a1 = cli_argv_ptr(1) in
-     (buf_u64(a1, 0) == 7310580710873705773 &&
-      buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+     (buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
        ve_selftest(b + _zz) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   argc == 3 ?
