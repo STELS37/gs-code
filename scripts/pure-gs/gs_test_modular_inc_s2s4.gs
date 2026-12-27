@@ -34,39 +34,6 @@ effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
 
 /// Mis read all fd (fd, dst, cap, st) -> int.
 
-effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
-  let st = bslice_get_u64_le(ctx, 8) in
-  let pfd = bslice_get_u64_le(ctx, 16) in
-  let wstat = bslice_get_u64_le(ctx, 24) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let envp = bslice_get_u64_le(ctx, 40) in
-  let out_b = bslice_get_u64_le(ctx, 48) in
-  let out_cap = bslice_get_u64_le(ctx, 56) in
-  let argv0 = bslice_get_u64_le(argv, 0) in
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) :
-  let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
-  let pw = bslice_get_u32_le(pfd + r0 * 0, 4) in
-  let pid = sys_fork() + (pr + pw) * 0 in
-  pid < 0 ? (0 - 2) :
-  pid == 0 ? (
-    let c0 = sys_close(pr) in
-    let d1 = sys_dup2(pw + c0 * 0, 1) in
-    let d2 = sys_dup2(pw + d1 * 0, 2) in
-    let c1 = sys_close(pw + d2 * 0) in
-    let ex = sys_execve(argv0 + c1 * 0, argv, envp) in
-    sys_exit(127 + ex * 0)
-  ) : (
-    let c1 = sys_close(pw) in
-    let n = bslice_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
-    let c0 = sys_close(pr + n * 0) in
-    let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
-    let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
-    rc + u * 0
-  );
-
 /// Mis fail msg (msg, rc) -> int.
 
 /// Mis has tok (ctx, tok, tlen) -> int.
@@ -78,7 +45,7 @@ fn mis_run_sh(ctx:int, cmd:int) -> int =
   let pool = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  run_ctx(ctx + ua * 0);
+  bslice_run_ctx_simple(ctx + ua * 0);
 /// Mis init w 0 (p) -> int.
 fn mis_init_w_0(p:int) -> int = bslice_put_u32_le(p, 0, 1852400175) + bslice_put_u32_le(p, 4, 1935761967) + bslice_put_u32_le(p, 8, 1663893608) + bslice_put_u32_le(p, 12, 1413566464) + bslice_put_u32_le(p, 16, 1966030152) + bslice_put_u32_le(p, 20, 1815048819) + bslice_put_u32_le(p, 24, 1818321775) + bslice_put_u32_le(p, 28, 1768059695) + bslice_put_u32_le(p, 32, 1966029422) + bslice_put_u32_le(p, 36, 1815048819) + bslice_put_u32_le(p, 40, 1818321775) + bslice_put_u32_le(p, 44, 1852400175) + bslice_put_u32_le(p, 48, 1937059642) + bslice_put_u32_le(p, 52, 1651715954) + bslice_put_u32_le(p, 56, 792358505) + bslice_put_u32_le(p, 60, 796029813);
 /// Mis init w 1 (p) -> int.

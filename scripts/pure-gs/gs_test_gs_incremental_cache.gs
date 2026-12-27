@@ -14,39 +14,6 @@ effect(fs_rw, mmap)
 
 effect(proc, fs_ro, mmap)
 /// Executes the configured shell command via vfork/execve and captures stdout and exit status.
-fn gsic_run_ctx(ctx:int) -> int =
-  let st = bslice_get_u64_le(ctx, 8) in
-  let pfd = bslice_get_u64_le(ctx, 16) in
-  let wstat = bslice_get_u64_le(ctx, 24) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let envp = bslice_get_u64_le(ctx, 40) in
-  let out_b = bslice_get_u64_le(ctx, 48) in
-  let out_cap = bslice_get_u64_le(ctx, 56) in
-  let argv0 = bslice_get_u64_le(argv, 0) in
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) :
-  let pr = bslice_get_u32_le(pfd + r0 * 0, 0) in
-  let pw = bslice_get_u32_le(pfd + r0 * 0, 4) in
-  let pid = sys_fork() + (pr + pw) * 0 in
-  pid < 0 ? (0 - 2) :
-  pid == 0 ? (
-    let c0 = sys_close(pr) in
-    let d1 = sys_dup2(pw + c0 * 0, 1) in
-    let d2 = sys_dup2(pw + d1 * 0, 2) in
-    let c1 = sys_close(pw + d2 * 0) in
-    let ex = sys_execve(argv0 + c1 * 0, argv, envp) in
-    sys_exit(127 + ex * 0)
-  ) : (
-    let c1 = sys_close(pw) in
-    let n = bslice_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
-    let c0 = sys_close(pr + n * 0) in
-    let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
-    let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
-    rc + u * 0
-  );
-
 effect(fs_rw, mmap)
 /// Writes failure message msg to stdout/stderr and returns exit code rc.
 
@@ -60,7 +27,7 @@ fn gsic_run_sh(ctx:int, cmd:int) -> int =
   let pool = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  gsic_run_ctx(ctx + ua * 0);
+  bslice_run_ctx_simple(ctx + ua * 0);
 /// Stores byte value v at offset off inside static test pool buffer p.
 fn gsic_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.
