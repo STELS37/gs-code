@@ -190,7 +190,7 @@ effect(mmap) fn gp_fmt_bad_frame(out:int) -> int =
    buf_set_byte(out, 12, 69)+buf_set_byte(out, 13, 10)) & 0;
 
 /// Checks whether the client request frame is the QUIT shutdown command.
-effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && buf_byte(b,0)==81 && buf_byte(b,1)==85 && buf_byte(b,2)==73 && buf_byte(b,3)==84) ? 1 : 0;
+effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && (buf_u64(b, 0) & 4294967295) == 1414092113) ? 1 : 0;
 
 /// Checks whether the client request frame is the COMPACT WAL command.
 effect(mmap) fn gp_is_compact(b:int, n:int) -> int =

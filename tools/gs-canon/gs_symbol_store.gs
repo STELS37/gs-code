@@ -148,7 +148,7 @@ effect(openat, read, close, write, mmap) fn run_verify_snapshot(st:int, path:int
      let cl = sys_close(fd + (r & 0)) in
      r + (cl & 0)) in
   let b = st + 65536 in
-  let ok = (n >= 16 && ub(b, 0) == 71 && ub(b, 1) == 83 && ub(b, 2) == 78 && ub(b, 3) == 80 && ub(b, 4) == 1) ? 1 : 0 in
+  let ok = (n >= 16 && (buf_u64(b, 0) & 1099511627775) == 5642277703) ? 1 : 0 in
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 83), 78, 65, 80, 95), 86, 49, 61, 32) in
   let o2 = ok == 1 ? ob_put4(o1, 79, 75, 32, 32) : ob_put4(o1, 70, 65, 73, 76) in
   let fl = ob_flush(ob_put(o2, 10)) in
@@ -260,7 +260,7 @@ effect(write, mmap) fn run_selftest_native_parity(st:int) -> int =
 
 /// gs_symbol_store: check gsnp hdr (b, n) -> int =.
 fn check_gsnp_hdr(b:int, n:int) -> int =
-  (n >= 16 && ub(b, 0) == 71 && ub(b, 1) == 83 && ub(b, 2) == 78 && ub(b, 3) == 80 && ub(b, 4) == 1) ? 0 : 313;
+  (n >= 16 && (buf_u64(b, 0) & 1099511627775) == 5642277703) ? 0 : 313;
 
 /// gs_symbol_store: run selftest snapshot ci [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_snapshot_ci(st:int) -> int =
@@ -277,7 +277,7 @@ effect(write, mmap) fn run_selftest_snapshot_ci(st:int) -> int =
 
 /// gs_symbol_store: check prc1 hdr (b, n) -> int =.
 fn check_prc1_hdr(b:int, n:int) -> int =
-  (n >= 24 && ub(b, 0) == 80 && ub(b, 1) == 82 && ub(b, 2) == 67 && ub(b, 3) == 49 && ub(b, 4) == 1) ? 0 : 313;
+  (n >= 24 && (buf_u64(b, 0) & 1099511627775) == 5121462864) ? 0 : 313;
 
 /// gs_symbol_store: run selftest proof receipt [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn run_selftest_proof_receipt(st:int) -> int =

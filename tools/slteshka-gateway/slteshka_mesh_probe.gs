@@ -79,7 +79,7 @@ effect(net_tcp, write, mmap) fn mp_write_all(fd:int, buf:int, len:int, wctx:int)
 
 /// Parses the three-digit HTTP status code from response buffer buf[0..n].
 effect(mmap) fn mp_parse_http_status(buf:int, n:int) -> int =
-  (n >= 12 && buf_byte(buf, 0) == 72 && buf_byte(buf, 1) == 84 && buf_byte(buf, 2) == 84 && buf_byte(buf, 3) == 80 && buf_byte(buf, 4) == 47 && buf_byte(buf, 8) == 32) ? (
+  (n >= 12 && (buf_u64(buf, 0) & 1099511627775) == 203211166792 && buf_byte(buf, 8) == 32) ? (
     let d0 = buf_byte(buf, 9) - 48 in
     let d1 = buf_byte(buf, 10) - 48 in
     let d2 = buf_byte(buf, 11) - 48 in
