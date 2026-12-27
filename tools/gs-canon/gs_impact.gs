@@ -256,9 +256,7 @@ fn extract_salt_count() -> int = 20;
 
 /// gs_impact: is check source (p) -> int.
 fn is_check_source(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 &&
-  ub(p, 3) == 104 && ub(p, 4) == 101 && ub(p, 5) == 99 &&
-  ub(p, 6) == 107 && ub(p, 7) == 45 && ub(p, 8) == 115 ? 1 : 0;
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 104 && ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 45 && ub(p, 8) == 115 && ub(p, 9) == 111 && ub(p, 10) == 117 && ub(p, 11) == 114 && ub(p, 12) == 99 && ub(p, 13) == 101 && ub(p, 14) == 0 ? 1 : 0;
 
 /// gs_impact: eff tok read (buf, p, l) -> int.
 fn eff_tok_read(buf:int, p:int, l:int) -> int =
@@ -530,11 +528,11 @@ fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int 
 
 /// gs_impact: is verify oracle (p) -> int.
 fn is_verify_oracle(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 8) == 45 && ub(p, 9) == 111 ? 1 : 0;
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 111 && ub(p, 10) == 114 && ub(p, 11) == 97 && ub(p, 12) == 99 && ub(p, 13) == 108 && ub(p, 14) == 101 && ub(p, 15) == 0 ? 1 : 0;
 
 /// gs_impact: is verify neg (p) -> int.
 fn is_verify_neg(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 8) == 45 && ub(p, 9) == 110 ? 1 : 0;
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 110 && ub(p, 10) == 101 && ub(p, 11) == 103 && ub(p, 12) == 97 && ub(p, 13) == 116 && ub(p, 14) == 105 && ub(p, 15) == 118 && ub(p, 16) == 101 && ub(p, 17) == 0 ? 1 : 0;
 
 effect(write, fs_ro, mmap)
 /// gs_impact: run verify oracle (st) -> int.
@@ -626,21 +624,21 @@ fn run_selftest(st:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 /// gs_impact: is scan (p) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;.
-fn is_scan(p:int) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;
+fn is_scan(p:int) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 0 ? 1 : 0;
 
 /// gs_impact: is list domains (p) -> int =.
 fn is_list_domains(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 7) == 100 ? 1 : 0;
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105 && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 100 && ub(p, 8) == 111 && ub(p, 9) == 109 && ub(p, 10) == 97 && ub(p, 11) == 105 && ub(p, 12) == 110 && ub(p, 13) == 115 && ub(p, 14) == 0 ? 1 : 0;
 /// gs_impact: is dry run (p) -> int =.
 fn is_dry_run(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 && ub(p, 4) == 121 ? 1 : 0;
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 && ub(p, 4) == 121 && ub(p, 5) == 45 && ub(p, 6) == 114 && ub(p, 7) == 117 && ub(p, 8) == 110 && ub(p, 9) == 0 ? 1 : 0;
 /// gs_impact: is plan (p) -> int =.
 fn is_plan(p:int) -> int =
   ub(p, 0) == 112 && ub(p, 1) == 108 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 0 ? 1 : 0;
 /// gs_impact: is help (p) -> int =.
 fn is_help(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ||
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108) ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 112 && ub(p, 6) == 0) ? 1 : 0;
 
 /// gs_impact: ob put8 (st, a, b, c, ...) -> int =.
 fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
