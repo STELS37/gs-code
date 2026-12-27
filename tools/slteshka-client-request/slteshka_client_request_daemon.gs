@@ -321,7 +321,8 @@ fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
       let nr = sys_read(cfd, req + acc, rem) in
       nr == (0 - 4) ? (acc + (i & 0)) :
       (nr == (0 - 11) || nr == (0 - 110)) ? (let _d = buf_set_u64(rctx, 16, 2) in acc + (_d & 0)) :
-      nr <= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) : (
+      nr <= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) :
+      nr > rem ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) : (
         let ntot = acc + nr in
         let hend = cr_find_hdr_end(req, ntot, req + 39808) in
         let _d = hend >= 0 ? buf_set_u64(rctx, 16, 1) : 0 in

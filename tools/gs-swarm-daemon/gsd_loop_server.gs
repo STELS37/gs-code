@@ -458,7 +458,7 @@ effect(mmap, read) fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = ge_get_u64_le(ctx, 0) in let dst = ge_get_u64_le(ctx, 8) in let need = ge_get_u64_le(ctx, 16) in
   done >= need ? done : (
     let got = sys_read(fd, dst + done, need - done) in
-    got <= 0 ? done : (done + got)
+    got <= 0 ? done : (got > need - done ? done : (done + got))
   );
 
 /// Loop server engine helper: read exact.
@@ -696,7 +696,7 @@ effect(mmap, net_tcp, read) fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> 
     (nr_ev < 0 ? (let _e = ge_put_u64_le(ctx, 40, 94) in got + (_e & 0)) :
      (let n = sys_read(fd, buf + got, maxl - got) in
       n == 0 ? (let _e = ge_put_u64_le(ctx, 40, 1) in got + (_e & 0)) :
-      (n < 0 ? (let _e = ge_put_u64_le(ctx, 40, 93) in got + (_e & 0)) : (got + n))))));
+      (n < 0 ? (let _e = ge_put_u64_le(ctx, 40, 93) in got + (_e & 0)) : (n > maxl - got ? (let _e = ge_put_u64_le(ctx, 40, 93) in got + (_e & 0)) : (got + n)))))));
 
 /// Loop server engine helper: s02 read all timed.
 effect(mmap, net_tcp, read, close) fn ge_s02_read_all_timed(mem:int, fd:int, buf:int, maxl:int, tmo_ms:int, ctx:int) -> int =
@@ -1592,7 +1592,7 @@ effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
   let fd = gsa_get_u64(mem, 704) in let dst = gsa_get_u64(mem, 712) in let maxl = gsa_get_u64(mem, 720) in let done = gsa_get_u64(mem, 728) in
   (done == 1 || tot >= maxl) ? tot : (
     let rem = maxl - tot in let n = sys_read(fd, dst + tot, rem) in
-    n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
+    n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (n > rem ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0)))
   );
 
 /// Swarm-loop IPC/auth helper: write atlas path.
@@ -2302,6 +2302,7 @@ effect(mmap, fs_ro, read) fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int 
   let ch = rem > 65536 ? 65536 : rem in let n = sys_read(fd, dst + acc, ch) in
   n < 0 ? (0 - 1) :
   n == 0 ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
+  n > ch ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
 /// Swarm-loop codec/protocol helper: read file all.

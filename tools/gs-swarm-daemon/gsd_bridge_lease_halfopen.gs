@@ -622,8 +622,10 @@ effect(mmap, read) fn bl_read_exact_step(acc:int, i:int, rctx:int) -> int =
     let fd = bl_get_u64(rctx, 0) in
     let buf = bl_get_u64(rctx, 8) in
     let nr = sys_read(fd, buf + off, total - off) in
-    nr > 0 ? (let u = buf_set_u64(rctx, 24, off + nr) in acc + nr + (u & 0) + (i & 0)) :
-    (nr == (0 - 4)) ? acc : (let u = buf_set_u64(rctx, 32, 1) in acc + (u & 0))
+    (nr == (0 - 4)) ? acc :
+    nr <= 0 ? (let u = buf_set_u64(rctx, 32, 1) in acc + (u & 0)) :
+    nr > total - off ? (let u = buf_set_u64(rctx, 32, 1) in acc + (u & 0)) :
+    (let u = buf_set_u64(rctx, 24, off + nr) in acc + nr + (u & 0) + (i & 0))
   );
 
 /// Reads exactly total bytes from descriptor fd into buf.

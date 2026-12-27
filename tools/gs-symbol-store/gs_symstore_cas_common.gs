@@ -355,7 +355,7 @@ effect(mmap, read) fn ssc_rd_all_step(b:int, _k:int) -> int =
      let rem = cap - tot in
      let n = sys_read(fd, b + dst + tot, rem) in
      n < 0 ? (buf_set_u64(b, 40, 2) + buf_set_u64(b, 32, -1)) :
-     (n == 0 ? buf_set_u64(b, 40, 1) : buf_set_u64(b, 32, tot + n))) in
+     (n == 0 ? buf_set_u64(b, 40, 1) : (n > rem ? (buf_set_u64(b, 40, 2) + buf_set_u64(b, 32, -1)) : buf_set_u64(b, 32, tot + n)))) in
   b + (z & 0);
 
 /// [symstore] Shared lowercase hex-encode step (ctx@88=src, 96=dst).

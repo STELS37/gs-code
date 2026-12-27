@@ -290,7 +290,8 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
     rem <= 0 ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) : (
       let n = sys_read(cfd, buf + acc, rem) in
       n == md_eintr() ? (acc + (i & 0)) :
-      n <= 0 ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) : (
+      n <= 0 ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) :
+      n > rem ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) : (
         let tot = acc + n in
         let eoh = md_find_crlfcrlf(buf, tot, buf_u64(rctx, 24)) in
         eoh >= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in tot + (_d & 0)) : tot

@@ -56,7 +56,7 @@ effect(mmap, read) fn w28_casb_read_exact_step(got:int, i:int, ctx:int) -> int =
   let done = w28_casb_ub(ctx, 24) in
   (done == 1 || got >= want) ? got : (
     let n = sys_read(fd, buf + got, want - got) in
-    n <= 0 ? (let u = w28_casb_sb(ctx, 24, 1) in got + (u & 0)) : (got + n)
+    n <= 0 ? (let u = w28_casb_sb(ctx, 24, 1) in got + (u & 0)) : (n > want - got ? (let u = w28_casb_sb(ctx, 24, 1) in got + (u & 0)) : (got + n))
   );
 
 /// Fold step that writes remaining exact bytes to a socket or file descriptor.
@@ -318,6 +318,7 @@ effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   let n = sys_read(fd, dst + acc, ch) in
   n < 0 ? (0 - 1) :
   n == 0 ? (let _d = w28_casb_sb(ctx, 24, 1) in acc + (_d & 0)) :
+  n > ch ? (let _d = w28_casb_sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
 /// Reads up to cap bytes from path into dst and returns the byte count.

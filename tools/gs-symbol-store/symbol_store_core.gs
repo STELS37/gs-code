@@ -494,7 +494,7 @@ effect(mmap, read) fn read_step(b:int, _k:int) -> int =
      let dst = buf_u64(b, 56) in
      let n = sys_read(fd, b + dst + tot, cap - tot) in
      n == (0 - 4) ? 0 :
-     (n < 0 ? (buf_set_u64(b, 40, 2) & 0) : (n == 0 ? (buf_set_u64(b, 40, 1) & 0) : (buf_set_u64(b, 32, tot + n) & 0)))) in
+     (n < 0 ? (buf_set_u64(b, 40, 2) & 0) : (n == 0 ? (buf_set_u64(b, 40, 1) & 0) : (n > cap - tot ? (buf_set_u64(b, 40, 2) & 0) : (buf_set_u64(b, 32, tot + n) & 0))))) in
   b;
 
 /// Read an entire open file descriptor into a bounded arena buffer.

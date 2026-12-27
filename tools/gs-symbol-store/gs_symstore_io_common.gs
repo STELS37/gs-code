@@ -42,7 +42,7 @@ effect(read) fn rd_step(b:int, _k:int) -> int =
   let stop = buf_u64(b, 1936) in
   let z = (stop != 0 || pos >= cap) ? 0 :
     (let n = sys_read(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, cap - pos) in
-     n <= 0 ? buf_set_u64(b, 1936, 1) : buf_set_u64(b, 1928, pos + n)) in
+     n <= 0 ? buf_set_u64(b, 1936, 1) : (n > cap - pos ? buf_set_u64(b, 1936, 1) : buf_set_u64(b, 1928, pos + n))) in
   b + (z & 0);
 /// Read file into (b, path_off, dst, cap) -> int.
 effect(openat, close) fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =

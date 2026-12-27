@@ -313,8 +313,9 @@ effect(openat, read, close, mmap) fn w28_land_read_loop_step(st:int, i:int, fd:i
   (let pos = w23_gs_land_d99c9f_sget(st, 1) in
    let rem = cap - pos in
    rem <= 0 ? w28_land_sset(st, 0, 1) :
-   (let n = sys_read(fd, st + base + pos, rem > 4096 ? 4096 : rem) in
-    n <= 0 ? w28_land_sset(st, 0, n < 0 ? 2 : 1) : w28_land_sset(st, 1, pos + n)));
+   (let chunk = rem > 4096 ? 4096 : rem in
+    let n = sys_read(fd, st + base + pos, chunk) in
+    n <= 0 ? w28_land_sset(st, 0, n < 0 ? 2 : 1) : (n > chunk ? w28_land_sset(st, 0, 2) : w28_land_sset(st, 1, pos + n))));
 
 /// Read entire file up to capacity using O_NOFOLLOW.
 effect(openat, read, close, mmap) fn glnd_read_all_file(st:int, path_off:int, dst_off:int, cap:int) -> int =

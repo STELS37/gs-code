@@ -589,9 +589,10 @@ effect(read, mmap) fn mp_read_all_s(acc:int, i:int, rcfg:int) -> int =
     let maxn = buf_u64(rcfg, 16) in
     pos >= maxn ? ((pos << 1) | 1) : (
       let nr = sys_read(fd, dst + pos, maxn - pos) in
-      nr > 0 ? (((pos + nr) << 1) + (i & 0)) : (
-        nr == (0 - 4) ? acc : ((pos << 1) | 1)
-      )
+      nr == (0 - 4) ? acc :
+      nr <= 0 ? ((pos << 1) | 1) :
+      nr > maxn - pos ? ((pos << 1) | 1) :
+      (((pos + nr) << 1) + (i & 0))
     )
   );
 /// Opens path with O_NOFOLLOW read-only and reads up to maxn bytes into dst.

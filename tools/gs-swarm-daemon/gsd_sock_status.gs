@@ -153,7 +153,7 @@ effect(mmap, read) fn gs_read_exact_step(got:int, i:int, ctx:int) -> int =
   let done = gs_ub(ctx, 24) in
   (done == 1 || got >= want) ? got : (
     let n = sys_read(fd, buf + got, want - got) in
-    n <= 0 ? (let u = gs_sb(ctx, 24, 1) in got + (u & 0)) : (got + n)
+    n <= 0 ? (let u = gs_sb(ctx, 24, 1) in got + (u & 0)) : (n > want - got ? (let u = gs_sb(ctx, 24, 1) in got + (u & 0)) : (got + n))
   );
 
 effect(mmap, net_tcp, fs_rw, read, write, close, exit_group)

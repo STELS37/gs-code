@@ -357,7 +357,7 @@ effect(mmap, read) fn pb_read_all_step(acc:int, _i:int, ctx:int) -> int =
     let want = maxb - acc in
     let chunk = want > 1048576 ? 1048576 : want in
     let n = sys_read(fd, b + dst + acc, chunk) in
-    n <= 0 ? (let _d = buf_set_byte(ctx, 32, 1) in acc + (_d & 0)) : (acc + n));
+    n <= 0 ? (let _d = buf_set_byte(ctx, 32, 1) in acc + (_d & 0)) : (n > chunk ? (let _d = buf_set_byte(ctx, 32, 1) in acc + (_d & 0)) : (acc + n)));
 
 /// Opens path_off read-only and reads up to max_bytes into dst_off.
 effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:int, max_bytes:int) -> int =
