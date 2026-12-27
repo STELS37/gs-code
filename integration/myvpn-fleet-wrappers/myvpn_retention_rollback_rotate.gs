@@ -246,7 +246,7 @@ effect(mmap) fn ms_usage(p:int) -> int = (rr_sb(p,0,77) + rr_sb(p,1,89) + rr_sb(
 fn ms_usage_len() -> int = 40;
 
 /// Helper function ms_st_pass handling ms st pass.
-effect(mmap) fn ms_st_pass(p:int) -> int = (rr_sb(p,0,77) + rr_sb(p,1,89) + rr_sb(p,2,86) + rr_sb(p,3,80) + rr_sb(p,4,78) + rr_sb(p,5,95) + rr_sb(p,6,65) + rr_sb(p,7,82) + rr_sb(p,8,84) + rr_sb(p,9,73) + rr_sb(p,10,70) + rr_sb(p,11,65) + rr_sb(p,12,67) + rr_sb(p,13,84) + rr_sb(p,14,95) + rr_sb(p,15,82) + rr_sb(p,16,69) + rr_sb(p,17,84) + rr_sb(p,18,69) + rr_sb(p,19,78) + rr_sb(p,20,84) + rr_sb(p,21,73) + rr_sb(p,22,79) + rr_sb(p,23,78) + rr_sb(p,24,95) + rr_sb(p,25,83) + rr_sb(p,26,69) + rr_sb(p,27,76) + rr_sb(p,28,70) + rr_sb(p,29,84) + rr_sb(p,30,69) + rr_sb(p,31,83) + rr_sb(p,32,84) + rr_sb(p,33,61) + rr_sb(p,34,80) + rr_sb(p,35,65) + rr_sb(p,36,83) + rr_sb(p,37,83) + rr_sb(p,38,32) + rr_sb(p,39,49) + rr_sb(p,40,50) + rr_sb(p,41,47) + rr_sb(p,42,49) + rr_sb(p,43,50) + rr_sb(p,44,10) + rr_sb(p,45,0)) & 0;
+effect(mmap) fn ms_st_pass(p:int) -> int = (rr_sb(p,0,77) + rr_sb(p,1,89) + rr_sb(p,2,86) + rr_sb(p,3,80) + rr_sb(p,4,78) + rr_sb(p,5,95) + rr_sb(p,6,65) + rr_sb(p,7,82) + rr_sb(p,8,84) + rr_sb(p,9,73) + rr_sb(p,10,70) + rr_sb(p,11,65) + rr_sb(p,12,67) + rr_sb(p,13,84) + rr_sb(p,14,95) + rr_sb(p,15,82) + rr_sb(p,16,69) + rr_sb(p,17,84) + rr_sb(p,18,69) + rr_sb(p,19,78) + rr_sb(p,20,84) + rr_sb(p,21,73) + rr_sb(p,22,79) + rr_sb(p,23,78) + rr_sb(p,24,95) + rr_sb(p,25,83) + rr_sb(p,26,69) + rr_sb(p,27,76) + rr_sb(p,28,70) + rr_sb(p,29,84) + rr_sb(p,30,69) + rr_sb(p,31,83) + rr_sb(p,32,84) + rr_sb(p,33,61) + rr_sb(p,34,80) + rr_sb(p,35,65) + rr_sb(p,36,83) + rr_sb(p,37,83) + rr_sb(p,38,32) + rr_sb(p,39,49) + rr_sb(p,40,51) + rr_sb(p,41,47) + rr_sb(p,42,49) + rr_sb(p,43,51) + rr_sb(p,44,10) + rr_sb(p,45,0)) & 0;
 /// Helper function ms_st_pass_len handling ms st pass len.
 fn ms_st_pass_len() -> int = 45;
 
@@ -694,6 +694,28 @@ effect(fstat, mmap) fn mr_ret_file_step(ctx:int, i:int) -> int =
            let _nul = rr_sb(nb, nlen, 0) in
            mr_verify_ret_file(rr_r64(ctx, 48), rr_r64(ctx, 56), nb, nlen, esz) == 1 ?
              (let _ap = mr_set_add_pre(rr_r64(ctx, 32), nb, 0, nlen, rr_r64(ctx, 128), rr_r64(ctx, 136)) in ctx) : ctx)))))))));
+/// Helper function ms_k_gen_at handling ms k gen at.
+effect(mmap) fn ms_k_gen_at(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,103) + rr_sb(p,2,101) + rr_sb(p,3,110) + rr_sb(p,4,101) + rr_sb(p,5,114) + rr_sb(p,6,97) + rr_sb(p,7,116) + rr_sb(p,8,101) + rr_sb(p,9,100) + rr_sb(p,10,95) + rr_sb(p,11,97) + rr_sb(p,12,116) + rr_sb(p,13,34) + rr_sb(p,14,0)) & 0;
+/// Helper function ms_k_gen_at_len handling ms k gen at len.
+fn ms_k_gen_at_len() -> int = 14;
+/// Helper function ms_k_exp_at handling ms k exp at.
+effect(mmap) fn ms_k_exp_at(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,101) + rr_sb(p,2,120) + rr_sb(p,3,112) + rr_sb(p,4,105) + rr_sb(p,5,114) + rr_sb(p,6,101) + rr_sb(p,7,115) + rr_sb(p,8,95) + rr_sb(p,9,97) + rr_sb(p,10,116) + rr_sb(p,11,34) + rr_sb(p,12,0)) & 0;
+/// Helper function ms_k_exp_at_len handling ms k exp at len.
+fn ms_k_exp_at_len() -> int = 12;
+/// Helper function ms_k_sync_at handling ms k sync at.
+effect(mmap) fn ms_k_sync_at(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,115) + rr_sb(p,2,111) + rr_sb(p,3,117) + rr_sb(p,4,114) + rr_sb(p,5,99) + rr_sb(p,6,101) + rr_sb(p,7,95) + rr_sb(p,8,115) + rr_sb(p,9,121) + rr_sb(p,10,110) + rr_sb(p,11,99) + rr_sb(p,12,95) + rr_sb(p,13,97) + rr_sb(p,14,116) + rr_sb(p,15,34) + rr_sb(p,16,0)) & 0;
+/// Helper function ms_k_sync_at_len handling ms k sync at len.
+fn ms_k_sync_at_len() -> int = 16;
+/// Parse an integer epoch field from a JSON buffer, returning -1 if missing or invalid.
+effect(mmap) fn mr_read_json_epoch(buf:int, sz:int, key:int, klen:int, fctx:int, eqc:int, wctx:int) -> int =
+  let p = mr_find_pre(buf, sz, 0, key, klen, fctx, eqc) in p < 0 ? (0 - 1) :
+  (let p0 = mr_skip_ws_pre(buf, p + klen, sz, wctx) in
+   (p0 >= sz || rr_ub(buf, p0) != 58) ? (0 - 1) :
+   mr_parse_int_pre(buf, p0 + 1, sz, wctx));
+/// Fail-closed freshness check matching Python candidate_retention_refs (skew=300, max_ttl=86400).
+fn mr_check_retention_time(gen:int, exp:int, sync:int, now:int) -> int =
+  (gen <= 0 || exp <= 0 || sync <= 0) ? 0 :
+  ((gen > now + 300 || exp <= now || exp <= gen || (exp - gen) > 86700 || sync > gen + 300) ? 0 : 1);
 /// Read or parse mr load retention json.
 effect(openat, fstat, read, close, mmap) fn mr_load_retention_json(root:int, rlen:int, pset:int, rset:int, now:int) -> int =
   let suf = rr_mmap(64) in let _s = ms_rel_ret(suf) in let path = rr_join(root, rlen, suf, ms_rel_ret_len()) in
@@ -706,7 +728,14 @@ effect(openat, fstat, read, close, mmap) fn mr_load_retention_json(root:int, rle
             rr_w64(ctx, 96, rr_mmap(64)) + rr_w64(ctx, 104, rr_mmap(48)) + rr_w64(ctx, 112, rr_mmap(48)) +
             rr_w64(ctx, 120, rr_mmap(32)) + rr_w64(ctx, 128, rr_mmap(48)) + rr_w64(ctx, 136, rr_mmap(32)) +
             rr_w64(ctx, 144, rr_mmap(192))) & 0 in
-   let _run = iterate(mr_ret_file_step, 512, ctx) in 1);
+   let kg = rr_mmap(32) in let _kg = ms_k_gen_at(kg) in
+   let ke = rr_mmap(32) in let _ke = ms_k_exp_at(ke) in
+   let ky = rr_mmap(32) in let _ky = ms_k_sync_at(ky) in
+   let gen = mr_read_json_epoch(buf, sz, kg, ms_k_gen_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
+   let exp = mr_read_json_epoch(buf, sz, ke, ms_k_exp_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
+   let sync = mr_read_json_epoch(buf, sz, ky, ms_k_sync_at_len(), rr_r64(ctx, 96), rr_r64(ctx, 104), rr_r64(ctx, 112)) in
+   mr_check_retention_time(gen, exp, sync, now) == 0 ? 0 :
+   (let _run = iterate(mr_ret_file_step, 512, ctx) in 1));
 /// Read or parse mr load one manifest.
 effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:int, mname:int, mlen:int, pset:int, abiset:int, w:int) -> int =
   let buf = rr_r64(w, 0) in let fctx = rr_r64(w, 8) in let eqc = rr_r64(w, 16) in
@@ -903,8 +932,14 @@ effect(write, mmap) fn mr_selftest() -> int =
   let t11 = mr_is_hex64_pre(h64, 0, 64, wctx) == 0 ? 1 : 0 in
   let _m1 = mr_add_manifest_names(ps) in
   let t12 = rr_r64(ps, 8) == 11 ? 1 : 0 in
-  let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 in
-  sum == 12 ?
+  let tnow = 1798330000 in
+  let t13 = (mr_check_retention_time(tnow - 60, tnow + 3600, tnow - 120, tnow) == 1 &&
+             mr_check_retention_time(tnow - 3600, tnow - 1, tnow - 3700, tnow) == 0 &&
+             mr_check_retention_time(tnow + 301, tnow + 3600, tnow, tnow) == 0 &&
+             mr_check_retention_time(tnow, tnow + 86701, tnow, tnow) == 0 &&
+             mr_check_retention_time(tnow, tnow + 3600, tnow + 301, tnow) == 0) ? 1 : 0 in
+  let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 in
+  sum == 13 ?
     (let m = rr_mmap(64) in let _ = ms_st_pass(m) in let _w = rr_write(1, m, ms_st_pass_len()) in 0) :
     (let m = rr_mmap(64) in let _ = ms_st_fail(m) in let _w = rr_write(2, m, ms_st_fail_len()) in 1);
 /// Helper function mr_bad_args handling mr bad args.
