@@ -656,16 +656,8 @@ effect(mmap) fn mr_load_fixed_aliases(pset:int) -> int =
   let _10 = (ms_fa10(b) + mr_set_add(pset, b, ms_fa10_len())) & 0 in 0;
 /// Helper function mr_add_manifest_names handling mr add manifest names.
 effect(mmap) fn mr_add_manifest_names(pset:int) -> int =
-  let b = rr_mmap(64) in
-  let _0 = (ms_mf0(b) + mr_set_add(pset, b, ms_mf0_len())) & 0 in
-  let _1 = (ms_mf1(b) + mr_set_add(pset, b, ms_mf1_len())) & 0 in
-  let _2 = (ms_mf2(b) + mr_set_add(pset, b, ms_mf2_len())) & 0 in
-  let _3 = (ms_mf3(b) + mr_set_add(pset, b, ms_mf3_len())) & 0 in
-  let _4 = (ms_mf4(b) + mr_set_add(pset, b, ms_mf4_len())) & 0 in
-  let _5 = (ms_mf5(b) + mr_set_add(pset, b, ms_mf5_len())) & 0 in
-  let _6 = (ms_hi0(b) + mr_set_add(pset, b, ms_hi0_len())) & 0 in
-  let _7 = (ms_hi1(b) + mr_set_add(pset, b, ms_hi1_len())) & 0 in
-  let _8 = (ms_hi2(b) + mr_set_add(pset, b, ms_hi2_len())) & 0 in 0;
+  // Python load_protected() adds only manifest/history dependencies, never these filenames themselves.
+  pset & 0;
 /// Run verification check for mr verify ret file.
 effect(fstat, mmap) fn mr_verify_ret_file(root:int, rlen:int, name:int, nlen:int, exp_sz:int) -> int =
   let p = rr_mmap(512) in
@@ -785,7 +777,7 @@ effect(mmap) fn mr_dev_scan_step(ctx:int, i:int) -> int =
         (let _ab = mr_add_basename_pre(rr_r64(ctx, 16), buf, i + ms_dev_art_len(), qend, rr_r64(ctx, 120), rr_r64(ctx, 80), rr_r64(ctx, 88)) in ctx)))));
 /// Low-level syscall helper for mr load dev state refs.
 effect(openat, fstat, read, close, mmap) fn mr_load_dev_state_refs(path:int, pset:int) -> int =
-  let buf = rr_mmap(4194304) in let sz = mr_read_file(path, buf, 4194304) in sz <= 0 ? 0 :
+  let buf = rr_mmap(16777216) in let sz = mr_read_file(path, buf, 16777216) in sz <= 0 ? 0 :
   (let ksha = rr_mmap(32) in let _ks = ms_k_art_sha(ksha) in let kdev = rr_mmap(32) in let _kd = ms_dev_art(kdev) in
    let eapk = rr_mmap(16) in let _ea = ms_apk_ext(eapk) in let edex = rr_mmap(16) in let _ed = ms_dex_ext(edex) in
    let ctx = rr_mmap(128) in
@@ -894,7 +886,7 @@ effect(write, mmap) fn mr_selftest() -> int =
   let h64 = rr_mmap(80) in let _h = rr_copy(h64, 0, b, 0) in
   let t11 = mr_is_hex64_pre(h64, 0, 64, wctx) == 0 ? 1 : 0 in
   let _m1 = mr_add_manifest_names(ps) in
-  let t12 = rr_r64(ps, 8) == 18 ? 1 : 0 in
+  let t12 = rr_r64(ps, 8) == 11 ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 in
   sum == 12 ?
     (let m = rr_mmap(64) in let _ = ms_st_pass(m) in let _w = rr_write(1, m, ms_st_pass_len()) in 0) :
