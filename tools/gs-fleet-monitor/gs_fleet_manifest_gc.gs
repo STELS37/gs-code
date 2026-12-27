@@ -313,27 +313,18 @@ effect(mmap) fn fg_put_mountinfo(dst:int) -> int =
 
 /// Appends formatted output segment (deferred) into buffer.
 effect(mmap) fn fg_wr_deferred(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 83) + buf_set_byte(ob, o + 1, 84) + buf_set_byte(ob, o + 2, 79) + buf_set_byte(ob, o + 3, 82) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 71) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 71) + buf_set_byte(ob, o + 9, 67) + buf_set_byte(ob, o + 10, 95) + buf_set_byte(ob, o + 11, 68) in let z3 = buf_set_byte(ob, o + 12, 69) + buf_set_byte(ob, o + 13, 70) + buf_set_byte(ob, o + 14, 69) + buf_set_byte(ob, o + 15, 82) in
-  let z4 = buf_set_byte(ob, o + 16, 82) + buf_set_byte(ob, o + 17, 69) + buf_set_byte(ob, o + 18, 68) + buf_set_byte(ob, o + 19, 32) in let z5 = buf_set_byte(ob, o + 20, 102) + buf_set_byte(ob, o + 21, 108) + buf_set_byte(ob, o + 22, 101) + buf_set_byte(ob, o + 23, 101) in
-  let z6 = buf_set_byte(ob, o + 24, 116) + buf_set_byte(ob, o + 25, 32) + buf_set_byte(ob, o + 26, 114) + buf_set_byte(ob, o + 27, 111) in let z7 = buf_set_byte(ob, o + 28, 108) + buf_set_byte(ob, o + 29, 108) + buf_set_byte(ob, o + 30, 111) + buf_set_byte(ob, o + 31, 117) in
-  let z8 = buf_set_byte(ob, o + 32, 116) + buf_set_byte(ob, o + 33, 32) + buf_set_byte(ob, o + 34, 108) + buf_set_byte(ob, o + 35, 111) in let z9 = buf_set_byte(ob, o + 36, 99) + buf_set_byte(ob, o + 37, 107) + buf_set_byte(ob, o + 38, 32) + buf_set_byte(ob, o + 39, 98) in
-  let z10 = buf_set_byte(ob, o + 40, 117) + buf_set_byte(ob, o + 41, 115) + buf_set_byte(ob, o + 42, 121) + buf_set_byte(ob, o + 43, 10) in
-  o + 44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0);
+  let z0 = buf_set_u64(ob, o, 6864971552875566163) + buf_set_u64(ob, o + 8, 5928221747816907591) + buf_set_u64(ob, o + 16, 7306365156362306898) + buf_set_u64(ob, o + 24, 8462101437834469492) + buf_set_u64(ob, o + 32, 7070769489786970228) + buf_set_u64(ob, o + 36, 754761360555928419) in
+  o + 44 + (z0 & 0);
 
 /// Appends formatted output segment (scand) into buffer.
 effect(mmap) fn fg_wr_scand(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 83) + buf_set_byte(ob, o + 1, 84) + buf_set_byte(ob, o + 2, 65) + buf_set_byte(ob, o + 3, 71) in let z1 = buf_set_byte(ob, o + 4, 69) + buf_set_byte(ob, o + 5, 95) + buf_set_byte(ob, o + 6, 67) + buf_set_byte(ob, o + 7, 65) in
-  let z2 = buf_set_byte(ob, o + 8, 78) + buf_set_byte(ob, o + 9, 68) + buf_set_byte(ob, o + 10, 73) + buf_set_byte(ob, o + 11, 68) in let z3 = buf_set_byte(ob, o + 12, 65) + buf_set_byte(ob, o + 13, 84) + buf_set_byte(ob, o + 14, 69) + buf_set_byte(ob, o + 15, 32) in
-  o + 16 + ((z0 + z1 + z2 + z3) & 0);
+  let z0 = buf_set_u64(ob, o, 4702707187057775699) + buf_set_u64(ob, o + 8, 2325357421901988942) in
+  o + 16 + (z0 & 0);
 
 /// Appends formatted output segment (sres) into buffer.
 effect(mmap) fn fg_wr_sres(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 83) + buf_set_byte(ob, o + 1, 84) + buf_set_byte(ob, o + 2, 65) + buf_set_byte(ob, o + 3, 71) in let z1 = buf_set_byte(ob, o + 4, 69) + buf_set_byte(ob, o + 5, 95) + buf_set_byte(ob, o + 6, 82) + buf_set_byte(ob, o + 7, 69) in
-  let z2 = buf_set_byte(ob, o + 8, 83) + buf_set_byte(ob, o + 9, 85) + buf_set_byte(ob, o + 10, 76) + buf_set_byte(ob, o + 11, 84) in let z3 = buf_set_byte(ob, o + 12, 32) + buf_set_byte(ob, o + 13, 100) + buf_set_byte(ob, o + 14, 114) + buf_set_byte(ob, o + 15, 121) in
-  let z4 = buf_set_byte(ob, o + 16, 45) + buf_set_byte(ob, o + 17, 114) + buf_set_byte(ob, o + 18, 117) + buf_set_byte(ob, o + 19, 110) in let z5 = buf_set_byte(ob, o + 20, 32) + buf_set_byte(ob, o + 21, 99) + buf_set_byte(ob, o + 22, 111) + buf_set_byte(ob, o + 23, 117) in
-  let z6 = buf_set_byte(ob, o + 24, 110) + buf_set_byte(ob, o + 25, 116) + buf_set_byte(ob, o + 26, 32) in
-  o + 27 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 4995159687860147283) + buf_set_u64(ob, o + 8, 8751167115950314835) + buf_set_u64(ob, o + 16, 8462091215795745325) + buf_set_u64(ob, o + 19, 2338615557171126382) in
+  o + 27 + (z0 & 0);
 
 /// Appends formatted output segment (bytes) into buffer.
 effect(mmap) fn fg_wr_bytes(ob:int, o:int) -> int =
@@ -342,40 +333,23 @@ effect(mmap) fn fg_wr_bytes(ob:int, o:int) -> int =
 
 /// Appends formatted output segment (rres) into buffer.
 effect(mmap) fn fg_wr_rres(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 82) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 85) in let z3 = buf_set_byte(ob, o + 12, 76) + buf_set_byte(ob, o + 13, 84) + buf_set_byte(ob, o + 14, 32) + buf_set_byte(ob, o + 15, 100) in
-  let z4 = buf_set_byte(ob, o + 16, 114) + buf_set_byte(ob, o + 17, 121) + buf_set_byte(ob, o + 18, 45) + buf_set_byte(ob, o + 19, 114) in let z5 = buf_set_byte(ob, o + 20, 117) + buf_set_byte(ob, o + 21, 110) + buf_set_byte(ob, o + 22, 32) + buf_set_byte(ob, o + 23, 99) in
-  let z6 = buf_set_byte(ob, o + 24, 111) + buf_set_byte(ob, o + 25, 117) + buf_set_byte(ob, o + 26, 110) + buf_set_byte(ob, o + 27, 116) in let z7 = buf_set_byte(ob, o + 28, 32) + buf_set_byte(ob, o + 29, 48) + buf_set_byte(ob, o + 30, 32) + buf_set_byte(ob, o + 31, 98) in
-  let z8 = buf_set_byte(ob, o + 32, 121) + buf_set_byte(ob, o + 33, 116) + buf_set_byte(ob, o + 34, 101) + buf_set_byte(ob, o + 35, 115) in let z9 = buf_set_byte(ob, o + 36, 32) + buf_set_byte(ob, o + 37, 48) + buf_set_byte(ob, o + 38, 10) in
-  o + 39 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 7214859289873302866) + buf_set_u64(ob, o + 16, 7142830459715418482) + buf_set_u64(ob, o + 24, 7070704330922161519) + buf_set_u64(ob, o + 31, 734122419256850786) in
+  o + 39 + (z0 & 0);
 
 /// Appends formatted output segment (gres p) into buffer.
 effect(mmap) fn fg_wr_gres_p(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 100) in let z5 = buf_set_byte(ob, o + 20, 114) + buf_set_byte(ob, o + 21, 121) + buf_set_byte(ob, o + 22, 45) + buf_set_byte(ob, o + 23, 114) in
-  let z6 = buf_set_byte(ob, o + 24, 117) + buf_set_byte(ob, o + 25, 110) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 99) in let z7 = buf_set_byte(ob, o + 28, 111) + buf_set_byte(ob, o + 29, 117) + buf_set_byte(ob, o + 30, 110) + buf_set_byte(ob, o + 31, 116) in
-  let z8 = buf_set_byte(ob, o + 32, 32) + buf_set_byte(ob, o + 33, 48) + buf_set_byte(ob, o + 34, 32) + buf_set_byte(ob, o + 35, 98) in let z9 = buf_set_byte(ob, o + 36, 121) + buf_set_byte(ob, o + 37, 116) + buf_set_byte(ob, o + 38, 101) + buf_set_byte(ob, o + 39, 115) in
-  let z10 = buf_set_byte(ob, o + 40, 32) + buf_set_byte(ob, o + 41, 48) + buf_set_byte(ob, o + 42, 32) + buf_set_byte(ob, o + 43, 107) in let z11 = buf_set_byte(ob, o + 44, 101) + buf_set_byte(ob, o + 45, 112) + buf_set_byte(ob, o + 46, 116) + buf_set_byte(ob, o + 47, 32) in
-  o + 48 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8227365626488837196) + buf_set_u64(ob, o + 24, 8389772277102702197) + buf_set_u64(ob, o + 32, 8315180351695630368) + buf_set_u64(ob, o + 40, 2338617687403409440) in
+  o + 48 + (z0 & 0);
 
 /// Appends formatted output segment (gres s) into buffer.
 effect(mmap) fn fg_wr_gres_s(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 115) in let z5 = buf_set_byte(ob, o + 20, 107) + buf_set_byte(ob, o + 21, 105) + buf_set_byte(ob, o + 22, 112) + buf_set_byte(ob, o + 23, 112) in
-  let z6 = buf_set_byte(ob, o + 24, 101) + buf_set_byte(ob, o + 25, 100) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 109) in let z7 = buf_set_byte(ob, o + 28, 105) + buf_set_byte(ob, o + 29, 115) + buf_set_byte(ob, o + 30, 115) + buf_set_byte(ob, o + 31, 105) in
-  let z8 = buf_set_byte(ob, o + 32, 110) + buf_set_byte(ob, o + 33, 103) + buf_set_byte(ob, o + 34, 10) in
-  o + 35 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8102091639853438028) + buf_set_u64(ob, o + 24, 7598543892943758437) + buf_set_u64(ob, o + 27, 749689262168041837) in
+  o + 35 + (z0 & 0);
 
 /// Appends formatted output segment (ares) into buffer.
 effect(mmap) fn fg_wr_ares(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 69) + buf_set_byte(ob, o + 6, 83) + buf_set_byte(ob, o + 7, 85) in
-  let z2 = buf_set_byte(ob, o + 8, 76) + buf_set_byte(ob, o + 9, 84) + buf_set_byte(ob, o + 10, 32) + buf_set_byte(ob, o + 11, 100) in let z3 = buf_set_byte(ob, o + 12, 114) + buf_set_byte(ob, o + 13, 121) + buf_set_byte(ob, o + 14, 45) + buf_set_byte(ob, o + 15, 114) in
-  let z4 = buf_set_byte(ob, o + 16, 117) + buf_set_byte(ob, o + 17, 110) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 99) in let z5 = buf_set_byte(ob, o + 20, 111) + buf_set_byte(ob, o + 21, 117) + buf_set_byte(ob, o + 22, 110) + buf_set_byte(ob, o + 23, 116) in
-  let z6 = buf_set_byte(ob, o + 24, 32) + buf_set_byte(ob, o + 25, 48) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 98) in let z7 = buf_set_byte(ob, o + 28, 121) + buf_set_byte(ob, o + 29, 116) + buf_set_byte(ob, o + 30, 101) + buf_set_byte(ob, o + 31, 115) in
-  let z8 = buf_set_byte(ob, o + 32, 32) + buf_set_byte(ob, o + 33, 48) + buf_set_byte(ob, o + 34, 10) in
-  o + 35 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 8227365626488837196) + buf_set_u64(ob, o + 16, 8389772277102702197) + buf_set_u64(ob, o + 24, 8315180351695630368) + buf_set_u64(ob, o + 27, 734122419256850786) in
+  o + 35 + (z0 & 0);
 
 /// Appends formatted output segment (zero nl) into buffer.
 effect(mmap) fn fg_wr_zero_nl(ob:int, o:int) -> int =
@@ -486,55 +460,33 @@ effect(mmap) fn fg_put_commit_pfx(dst:int) -> int =
 
 /// Appends formatted output segment (srem) into buffer.
 effect(mmap) fn fg_wr_srem(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 83) + buf_set_byte(ob, o + 1, 84) + buf_set_byte(ob, o + 2, 65) + buf_set_byte(ob, o + 3, 71) in let z1 = buf_set_byte(ob, o + 4, 69) + buf_set_byte(ob, o + 5, 95) + buf_set_byte(ob, o + 6, 82) + buf_set_byte(ob, o + 7, 69) in
-  let z2 = buf_set_byte(ob, o + 8, 77) + buf_set_byte(ob, o + 9, 79) + buf_set_byte(ob, o + 10, 86) + buf_set_byte(ob, o + 11, 69) in let z3 = buf_set_byte(ob, o + 12, 68) + buf_set_byte(ob, o + 13, 32) in
-  o + 14 + ((z0 + z1 + z2 + z3) & 0);
+  let z0 = buf_set_u64(ob, o, 4995159687860147283) + buf_set_u64(ob, o + 6, 2325059544629986642) in
+  o + 14 + (z0 & 0);
 
 /// Appends formatted output segment (sres app) into buffer.
 effect(mmap) fn fg_wr_sres_app(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 83) + buf_set_byte(ob, o + 1, 84) + buf_set_byte(ob, o + 2, 65) + buf_set_byte(ob, o + 3, 71) in let z1 = buf_set_byte(ob, o + 4, 69) + buf_set_byte(ob, o + 5, 95) + buf_set_byte(ob, o + 6, 82) + buf_set_byte(ob, o + 7, 69) in
-  let z2 = buf_set_byte(ob, o + 8, 83) + buf_set_byte(ob, o + 9, 85) + buf_set_byte(ob, o + 10, 76) + buf_set_byte(ob, o + 11, 84) in let z3 = buf_set_byte(ob, o + 12, 32) + buf_set_byte(ob, o + 13, 97) + buf_set_byte(ob, o + 14, 112) + buf_set_byte(ob, o + 15, 112) in
-  let z4 = buf_set_byte(ob, o + 16, 108) + buf_set_byte(ob, o + 17, 105) + buf_set_byte(ob, o + 18, 101) + buf_set_byte(ob, o + 19, 100) in let z5 = buf_set_byte(ob, o + 20, 32) + buf_set_byte(ob, o + 21, 99) + buf_set_byte(ob, o + 22, 111) + buf_set_byte(ob, o + 23, 117) in
-  let z6 = buf_set_byte(ob, o + 24, 110) + buf_set_byte(ob, o + 25, 116) + buf_set_byte(ob, o + 26, 32) in
-  o + 27 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 4995159687860147283) + buf_set_u64(ob, o + 8, 8102082521120658771) + buf_set_u64(ob, o + 16, 8462091215626922348) + buf_set_u64(ob, o + 19, 2338615557171126372) in
+  o + 27 + (z0 & 0);
 
 /// Appends formatted output segment (rres app) into buffer.
 effect(mmap) fn fg_wr_rres_app(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 82) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 85) in let z3 = buf_set_byte(ob, o + 12, 76) + buf_set_byte(ob, o + 13, 84) + buf_set_byte(ob, o + 14, 32) + buf_set_byte(ob, o + 15, 97) in
-  let z4 = buf_set_byte(ob, o + 16, 112) + buf_set_byte(ob, o + 17, 112) + buf_set_byte(ob, o + 18, 108) + buf_set_byte(ob, o + 19, 105) in let z5 = buf_set_byte(ob, o + 20, 101) + buf_set_byte(ob, o + 21, 100) + buf_set_byte(ob, o + 22, 32) + buf_set_byte(ob, o + 23, 99) in
-  let z6 = buf_set_byte(ob, o + 24, 111) + buf_set_byte(ob, o + 25, 117) + buf_set_byte(ob, o + 26, 110) + buf_set_byte(ob, o + 27, 116) in let z7 = buf_set_byte(ob, o + 28, 32) + buf_set_byte(ob, o + 29, 48) + buf_set_byte(ob, o + 30, 32) + buf_set_byte(ob, o + 31, 98) in
-  let z8 = buf_set_byte(ob, o + 32, 121) + buf_set_byte(ob, o + 33, 116) + buf_set_byte(ob, o + 34, 101) + buf_set_byte(ob, o + 35, 115) in let z9 = buf_set_byte(ob, o + 36, 32) + buf_set_byte(ob, o + 37, 48) + buf_set_byte(ob, o + 38, 10) in
-  o + 39 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 6998686507759519058) + buf_set_u64(ob, o + 16, 7142819395732795504) + buf_set_u64(ob, o + 24, 7070704330922161519) + buf_set_u64(ob, o + 31, 734122419256850786) in
+  o + 39 + (z0 & 0);
 
 /// Appends formatted output segment (gres app p) into buffer.
 effect(mmap) fn fg_wr_gres_app_p(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 97) in let z5 = buf_set_byte(ob, o + 20, 112) + buf_set_byte(ob, o + 21, 112) + buf_set_byte(ob, o + 22, 108) + buf_set_byte(ob, o + 23, 105) in
-  let z6 = buf_set_byte(ob, o + 24, 101) + buf_set_byte(ob, o + 25, 100) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 99) in let z7 = buf_set_byte(ob, o + 28, 111) + buf_set_byte(ob, o + 29, 117) + buf_set_byte(ob, o + 30, 110) + buf_set_byte(ob, o + 31, 116) in
-  let z8 = buf_set_byte(ob, o + 32, 32) + buf_set_byte(ob, o + 33, 48) + buf_set_byte(ob, o + 34, 32) + buf_set_byte(ob, o + 35, 98) in let z9 = buf_set_byte(ob, o + 36, 121) + buf_set_byte(ob, o + 37, 116) + buf_set_byte(ob, o + 38, 101) + buf_set_byte(ob, o + 39, 115) in
-  let z10 = buf_set_byte(ob, o + 40, 32) + buf_set_byte(ob, o + 41, 48) + buf_set_byte(ob, o + 42, 32) + buf_set_byte(ob, o + 43, 107) in let z11 = buf_set_byte(ob, o + 44, 101) + buf_set_byte(ob, o + 45, 112) + buf_set_byte(ob, o + 46, 116) + buf_set_byte(ob, o + 47, 32) in
-  o + 48 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8389772277102699621) + buf_set_u64(ob, o + 32, 8315180351695630368) + buf_set_u64(ob, o + 40, 2338617687403409440) in
+  o + 48 + (z0 & 0);
 
 /// Appends formatted output segment (gres app s) into buffer.
 effect(mmap) fn fg_wr_gres_app_s(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 97) in let z5 = buf_set_byte(ob, o + 20, 112) + buf_set_byte(ob, o + 21, 112) + buf_set_byte(ob, o + 22, 108) + buf_set_byte(ob, o + 23, 105) in
-  let z6 = buf_set_byte(ob, o + 24, 101) + buf_set_byte(ob, o + 25, 100) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 115) in let z7 = buf_set_byte(ob, o + 28, 107) + buf_set_byte(ob, o + 29, 105) + buf_set_byte(ob, o + 30, 112) + buf_set_byte(ob, o + 31, 112) in
-  let z8 = buf_set_byte(ob, o + 32, 101) + buf_set_byte(ob, o + 33, 100) + buf_set_byte(ob, o + 34, 32) + buf_set_byte(ob, o + 35, 109) in let z9 = buf_set_byte(ob, o + 36, 105) + buf_set_byte(ob, o + 37, 115) + buf_set_byte(ob, o + 38, 115) + buf_set_byte(ob, o + 39, 105) in
-  let z10 = buf_set_byte(ob, o + 40, 110) + buf_set_byte(ob, o + 41, 103) + buf_set_byte(ob, o + 42, 10) in
-  o + 43 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8102091639853442149) + buf_set_u64(ob, o + 32, 7598543892943758437) + buf_set_u64(ob, o + 35, 749689262168041837) in
+  o + 43 + (z0 & 0);
 
 /// Appends formatted output segment (ares app) into buffer.
 effect(mmap) fn fg_wr_ares_app(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 69) + buf_set_byte(ob, o + 6, 83) + buf_set_byte(ob, o + 7, 85) in
-  let z2 = buf_set_byte(ob, o + 8, 76) + buf_set_byte(ob, o + 9, 84) + buf_set_byte(ob, o + 10, 32) + buf_set_byte(ob, o + 11, 97) in let z3 = buf_set_byte(ob, o + 12, 112) + buf_set_byte(ob, o + 13, 112) + buf_set_byte(ob, o + 14, 108) + buf_set_byte(ob, o + 15, 105) in
-  let z4 = buf_set_byte(ob, o + 16, 101) + buf_set_byte(ob, o + 17, 100) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 99) in let z5 = buf_set_byte(ob, o + 20, 111) + buf_set_byte(ob, o + 21, 117) + buf_set_byte(ob, o + 22, 110) + buf_set_byte(ob, o + 23, 116) in
-  let z6 = buf_set_byte(ob, o + 24, 32) + buf_set_byte(ob, o + 25, 48) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 98) in let z7 = buf_set_byte(ob, o + 28, 121) + buf_set_byte(ob, o + 29, 116) + buf_set_byte(ob, o + 30, 101) + buf_set_byte(ob, o + 31, 115) in
-  let z8 = buf_set_byte(ob, o + 32, 32) + buf_set_byte(ob, o + 33, 48) + buf_set_byte(ob, o + 34, 10) in
-  o + 35 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 7596570299435340876) + buf_set_u64(ob, o + 16, 8389772277102699621) + buf_set_u64(ob, o + 24, 8315180351695630368) + buf_set_u64(ob, o + 27, 734122419256850786) in
+  o + 35 + (z0 & 0);
 
 
 /// Returns 1 if stat mode matches lnk, else 0.
@@ -784,63 +736,38 @@ effect(mmap) fn fg_put_bin_ln(dst:int) -> int =
 
 /// Appends formatted output segment (rel hdr d) into buffer.
 effect(mmap) fn fg_wr_rel_hdr_d(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 82) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 85) in let z3 = buf_set_byte(ob, o + 12, 76) + buf_set_byte(ob, o + 13, 84) + buf_set_byte(ob, o + 14, 32) + buf_set_byte(ob, o + 15, 100) in
-  let z4 = buf_set_byte(ob, o + 16, 114) + buf_set_byte(ob, o + 17, 121) + buf_set_byte(ob, o + 18, 45) + buf_set_byte(ob, o + 19, 114) in let z5 = buf_set_byte(ob, o + 20, 117) + buf_set_byte(ob, o + 21, 110) + buf_set_byte(ob, o + 22, 32) + buf_set_byte(ob, o + 23, 99) in
-  let z6 = buf_set_byte(ob, o + 24, 111) + buf_set_byte(ob, o + 25, 117) + buf_set_byte(ob, o + 26, 110) + buf_set_byte(ob, o + 27, 116) in let z7 = buf_set_byte(ob, o + 28, 32) in
-  o + 29 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 7214859289873302866) + buf_set_u64(ob, o + 16, 7142830459715418482) + buf_set_u64(ob, o + 21, 2338615557171126382) in
+  o + 29 + (z0 & 0);
 
 /// Appends formatted output segment (rel hdr a) into buffer.
 effect(mmap) fn fg_wr_rel_hdr_a(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 82) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 85) in let z3 = buf_set_byte(ob, o + 12, 76) + buf_set_byte(ob, o + 13, 84) + buf_set_byte(ob, o + 14, 32) + buf_set_byte(ob, o + 15, 97) in
-  let z4 = buf_set_byte(ob, o + 16, 112) + buf_set_byte(ob, o + 17, 112) + buf_set_byte(ob, o + 18, 108) + buf_set_byte(ob, o + 19, 105) in let z5 = buf_set_byte(ob, o + 20, 101) + buf_set_byte(ob, o + 21, 100) + buf_set_byte(ob, o + 22, 32) + buf_set_byte(ob, o + 23, 99) in
-  let z6 = buf_set_byte(ob, o + 24, 111) + buf_set_byte(ob, o + 25, 117) + buf_set_byte(ob, o + 26, 110) + buf_set_byte(ob, o + 27, 116) in let z7 = buf_set_byte(ob, o + 28, 32) in
-  o + 29 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 6998686507759519058) + buf_set_u64(ob, o + 16, 7142819395732795504) + buf_set_u64(ob, o + 21, 2338615557171126372) in
+  o + 29 + (z0 & 0);
 
 /// Appends formatted output segment (rel over) into buffer.
 effect(mmap) fn fg_wr_rel_over(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 68) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 70) + buf_set_byte(ob, o + 11, 69) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 82) + buf_set_byte(ob, o + 14, 69) + buf_set_byte(ob, o + 15, 68) in
-  let z4 = buf_set_byte(ob, o + 16, 95) + buf_set_byte(ob, o + 17, 79) + buf_set_byte(ob, o + 18, 86) + buf_set_byte(ob, o + 19, 69) in let z5 = buf_set_byte(ob, o + 20, 82) + buf_set_byte(ob, o + 21, 95) + buf_set_byte(ob, o + 22, 76) + buf_set_byte(ob, o + 23, 73) in
-  let z6 = buf_set_byte(ob, o + 24, 77) + buf_set_byte(ob, o + 25, 73) + buf_set_byte(ob, o + 26, 84) + buf_set_byte(ob, o + 27, 32) in
-  o + 28 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 4919428681275163972) + buf_set_u64(ob, o + 16, 5281701269953990495) + buf_set_u64(ob, o + 20, 2329567503548440402) in
+  o + 28 + (z0 & 0);
 
 /// Appends formatted output segment (gen hdr d) into buffer.
 effect(mmap) fn fg_wr_gen_hdr_d(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 100) in let z5 = buf_set_byte(ob, o + 20, 114) + buf_set_byte(ob, o + 21, 121) + buf_set_byte(ob, o + 22, 45) + buf_set_byte(ob, o + 23, 114) in
-  let z6 = buf_set_byte(ob, o + 24, 117) + buf_set_byte(ob, o + 25, 110) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 99) in
-  let z7 = buf_set_byte(ob, o + 28, 111) + buf_set_byte(ob, o + 29, 117) + buf_set_byte(ob, o + 30, 110) + buf_set_byte(ob, o + 31, 116) in let z8 = buf_set_byte(ob, o + 32, 32) in
-  o + 33 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8227365626488837196) + buf_set_u64(ob, o + 24, 8389772277102702197) + buf_set_u64(ob, o + 25, 2338615557171126382) in
+  o + 33 + (z0 & 0);
 
 /// Appends formatted output segment (gen hdr a) into buffer.
 effect(mmap) fn fg_wr_gen_hdr_a(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 97) in let z5 = buf_set_byte(ob, o + 20, 112) + buf_set_byte(ob, o + 21, 112) + buf_set_byte(ob, o + 22, 108) + buf_set_byte(ob, o + 23, 105) in
-  let z6 = buf_set_byte(ob, o + 24, 101) + buf_set_byte(ob, o + 25, 100) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 99) in
-  let z7 = buf_set_byte(ob, o + 28, 111) + buf_set_byte(ob, o + 29, 117) + buf_set_byte(ob, o + 30, 110) + buf_set_byte(ob, o + 31, 116) in let z8 = buf_set_byte(ob, o + 32, 32) in
-  o + 33 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8389772277102699621) + buf_set_u64(ob, o + 25, 2338615557171126372) in
+  o + 33 + (z0 & 0);
 
 /// Appends formatted output segment (gen over) into buffer.
 effect(mmap) fn fg_wr_gen_over(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 68) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 70) + buf_set_byte(ob, o + 15, 69) in
-  let z4 = buf_set_byte(ob, o + 16, 82) + buf_set_byte(ob, o + 17, 82) + buf_set_byte(ob, o + 18, 69) + buf_set_byte(ob, o + 19, 68) in let z5 = buf_set_byte(ob, o + 20, 95) + buf_set_byte(ob, o + 21, 79) + buf_set_byte(ob, o + 22, 86) + buf_set_byte(ob, o + 23, 69) in
-  let z6 = buf_set_byte(ob, o + 24, 82) + buf_set_byte(ob, o + 25, 95) + buf_set_byte(ob, o + 26, 76) + buf_set_byte(ob, o + 27, 73) in let z7 = buf_set_byte(ob, o + 28, 77) + buf_set_byte(ob, o + 29, 73) + buf_set_byte(ob, o + 30, 84) + buf_set_byte(ob, o + 31, 32) in
-  o + 32 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 4991753396946161231) + buf_set_u64(ob, o + 16, 4996268107200025170) + buf_set_u64(ob, o + 24, 2329567503548440402) in
+  o + 32 + (z0 & 0);
 
 /// Appends formatted output segment (gen skip d) into buffer.
 effect(mmap) fn fg_wr_gen_skip_d(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 83) + buf_set_byte(ob, o + 11, 95) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 83) + buf_set_byte(ob, o + 15, 85) in
-  let z4 = buf_set_byte(ob, o + 16, 76) + buf_set_byte(ob, o + 17, 84) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 100) in let z5 = buf_set_byte(ob, o + 20, 114) + buf_set_byte(ob, o + 21, 121) + buf_set_byte(ob, o + 22, 45) + buf_set_byte(ob, o + 23, 114) in
-  let z6 = buf_set_byte(ob, o + 24, 117) + buf_set_byte(ob, o + 25, 110) + buf_set_byte(ob, o + 26, 32) + buf_set_byte(ob, o + 27, 115) in let z7 = buf_set_byte(ob, o + 28, 107) + buf_set_byte(ob, o + 29, 105) + buf_set_byte(ob, o + 30, 112) + buf_set_byte(ob, o + 31, 112) in
-  let z8 = buf_set_byte(ob, o + 32, 101) + buf_set_byte(ob, o + 33, 100) + buf_set_byte(ob, o + 34, 32) + buf_set_byte(ob, o + 35, 109) in let z9 = buf_set_byte(ob, o + 36, 105) + buf_set_byte(ob, o + 37, 115) + buf_set_byte(ob, o + 38, 115) + buf_set_byte(ob, o + 39, 105) in
-  let z10 = buf_set_byte(ob, o + 40, 110) + buf_set_byte(ob, o + 41, 103) + buf_set_byte(ob, o + 42, 10) in
-  o + 43 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8227365626488837196) + buf_set_u64(ob, o + 24, 8102091639853444725) + buf_set_u64(ob, o + 32, 7598543892943758437) + buf_set_u64(ob, o + 35, 749689262168041837) in
+  o + 43 + (z0 & 0);
 
 /// Appends formatted output segment (kept sp) into buffer.
 effect(mmap) fn fg_wr_kept_sp(ob:int, o:int) -> int =
@@ -849,31 +776,23 @@ effect(mmap) fn fg_wr_kept_sp(ob:int, o:int) -> int =
 
 /// Appends formatted output segment (apk cand) into buffer.
 effect(mmap) fn fg_wr_apk_cand(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 67) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 78) + buf_set_byte(ob, o + 7, 68) in
-  let z2 = buf_set_byte(ob, o + 8, 73) + buf_set_byte(ob, o + 9, 68) + buf_set_byte(ob, o + 10, 65) + buf_set_byte(ob, o + 11, 84) in let z3 = buf_set_byte(ob, o + 12, 69) + buf_set_byte(ob, o + 13, 32) in
-  o + 14 + ((z0 + z1 + z2 + z3) & 0);
+  let z0 = buf_set_u64(ob, o, 4921943200379916353) + buf_set_u64(ob, o + 6, 2325357421901988942) in
+  o + 14 + (z0 & 0);
 
 /// Appends formatted output segment (apk dedup) into buffer.
 effect(mmap) fn fg_wr_apk_dedup(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 68) + buf_set_byte(ob, o + 5, 69) + buf_set_byte(ob, o + 6, 68) + buf_set_byte(ob, o + 7, 85) in
-  let z2 = buf_set_byte(ob, o + 8, 80) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 68) + buf_set_byte(ob, o + 11, 32) in
-  o + 12 + ((z0 + z1 + z2) & 0);
+  let z0 = buf_set_u64(ob, o, 6144111951599063105) + buf_set_u64(ob, o + 4, 2325059518960256324) in
+  o + 12 + (z0 & 0);
 
 /// Appends formatted output segment (apk hdr d) into buffer.
 effect(mmap) fn fg_wr_apk_hdr_d(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 69) + buf_set_byte(ob, o + 6, 83) + buf_set_byte(ob, o + 7, 85) in
-  let z2 = buf_set_byte(ob, o + 8, 76) + buf_set_byte(ob, o + 9, 84) + buf_set_byte(ob, o + 10, 32) + buf_set_byte(ob, o + 11, 100) in let z3 = buf_set_byte(ob, o + 12, 114) + buf_set_byte(ob, o + 13, 121) + buf_set_byte(ob, o + 14, 45) + buf_set_byte(ob, o + 15, 114) in
-  let z4 = buf_set_byte(ob, o + 16, 117) + buf_set_byte(ob, o + 17, 110) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 99) in
-  let z5 = buf_set_byte(ob, o + 20, 111) + buf_set_byte(ob, o + 21, 117) + buf_set_byte(ob, o + 22, 110) + buf_set_byte(ob, o + 23, 116) in let z6 = buf_set_byte(ob, o + 24, 32) in
-  o + 25 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 8227365626488837196) + buf_set_u64(ob, o + 16, 8389772277102702197) + buf_set_u64(ob, o + 17, 2338615557171126382) in
+  o + 25 + (z0 & 0);
 
 /// Appends formatted output segment (apk hdr a) into buffer.
 effect(mmap) fn fg_wr_apk_hdr_a(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 65) + buf_set_byte(ob, o + 1, 80) + buf_set_byte(ob, o + 2, 75) + buf_set_byte(ob, o + 3, 95) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 69) + buf_set_byte(ob, o + 6, 83) + buf_set_byte(ob, o + 7, 85) in
-  let z2 = buf_set_byte(ob, o + 8, 76) + buf_set_byte(ob, o + 9, 84) + buf_set_byte(ob, o + 10, 32) + buf_set_byte(ob, o + 11, 97) in let z3 = buf_set_byte(ob, o + 12, 112) + buf_set_byte(ob, o + 13, 112) + buf_set_byte(ob, o + 14, 108) + buf_set_byte(ob, o + 15, 105) in
-  let z4 = buf_set_byte(ob, o + 16, 101) + buf_set_byte(ob, o + 17, 100) + buf_set_byte(ob, o + 18, 32) + buf_set_byte(ob, o + 19, 99) in
-  let z5 = buf_set_byte(ob, o + 20, 111) + buf_set_byte(ob, o + 21, 117) + buf_set_byte(ob, o + 22, 110) + buf_set_byte(ob, o + 23, 116) in let z6 = buf_set_byte(ob, o + 24, 32) in
-  o + 25 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 7596570299435340876) + buf_set_u64(ob, o + 16, 8389772277102699621) + buf_set_u64(ob, o + 17, 2338615557171126372) in
+  o + 25 + (z0 & 0);
 
 /// Iterate step for SHA-256 (init k).
 effect(mmap) fn fg_sha_init_k_step(st:int, i:int, k:int) -> int =
@@ -1192,46 +1111,33 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, fork, execve, wait4, exit_group)
 
 /// Appends formatted output segment (rel cand) into buffer.
 effect(mmap) fn fg_wr_rel_cand(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 67) + buf_set_byte(ob, o + 9, 65) + buf_set_byte(ob, o + 10, 78) + buf_set_byte(ob, o + 11, 68) in let z3 = buf_set_byte(ob, o + 12, 73) + buf_set_byte(ob, o + 13, 68) + buf_set_byte(ob, o + 14, 65) + buf_set_byte(ob, o + 15, 84) in
-  let z4 = buf_set_byte(ob, o + 16, 69) + buf_set_byte(ob, o + 17, 32) in
-  o + 18 + ((z0 + z1 + z2 + z3 + z4) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 6071208854141419843) + buf_set_u64(ob, o + 10, 2325357421901988942) in
+  o + 18 + (z0 & 0);
 
 /// Appends formatted output segment (rel rem) into buffer.
 effect(mmap) fn fg_wr_rel_rem(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 82) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 77) + buf_set_byte(ob, o + 11, 79) in let z3 = buf_set_byte(ob, o + 12, 86) + buf_set_byte(ob, o + 13, 69) + buf_set_byte(ob, o + 14, 68) + buf_set_byte(ob, o + 15, 32) in
-  o + 16 + ((z0 + z1 + z2 + z3) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 2325059544629986642) in
+  o + 16 + (z0 & 0);
 
 /// Appends formatted output segment (rel def) into buffer.
 effect(mmap) fn fg_wr_rel_def(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 82) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 76) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 65) + buf_set_byte(ob, o + 5, 83) + buf_set_byte(ob, o + 6, 69) + buf_set_byte(ob, o + 7, 95) in
-  let z2 = buf_set_byte(ob, o + 8, 68) + buf_set_byte(ob, o + 9, 69) + buf_set_byte(ob, o + 10, 70) + buf_set_byte(ob, o + 11, 69) in let z3 = buf_set_byte(ob, o + 12, 82) + buf_set_byte(ob, o + 13, 82) + buf_set_byte(ob, o + 14, 69) + buf_set_byte(ob, o + 15, 68) in
-  let z4 = buf_set_byte(ob, o + 16, 95) + buf_set_byte(ob, o + 17, 78) + buf_set_byte(ob, o + 18, 79) + buf_set_byte(ob, o + 19, 78) in let z5 = buf_set_byte(ob, o + 20, 69) + buf_set_byte(ob, o + 21, 77) + buf_set_byte(ob, o + 22, 80) + buf_set_byte(ob, o + 23, 84) in
-  let z6 = buf_set_byte(ob, o + 24, 89) + buf_set_byte(ob, o + 25, 32) in
-  o + 26 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 4919428681275163972) + buf_set_u64(ob, o + 16, 6075440857384701535) + buf_set_u64(ob, o + 18, 2330986986011446863) in
+  o + 26 + (z0 & 0);
 
 /// Appends formatted output segment (gen cand) into buffer.
 effect(mmap) fn fg_wr_gen_cand(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 95) + buf_set_byte(ob, o + 11, 67) in let z3 = buf_set_byte(ob, o + 12, 65) + buf_set_byte(ob, o + 13, 78) + buf_set_byte(ob, o + 14, 68) + buf_set_byte(ob, o + 15, 73) in
-  let z4 = buf_set_byte(ob, o + 16, 68) + buf_set_byte(ob, o + 17, 65) + buf_set_byte(ob, o + 18, 84) + buf_set_byte(ob, o + 19, 69) in let z5 = buf_set_byte(ob, o + 20, 32) in
-  o + 21 + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 5279430705395224143) + buf_set_u64(ob, o + 13, 2325357421901988942) in
+  o + 21 + (z0 & 0);
 
 /// Appends formatted output segment (gen rem) into buffer.
 effect(mmap) fn fg_wr_gen_rem(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 95) + buf_set_byte(ob, o + 11, 82) in let z3 = buf_set_byte(ob, o + 12, 69) + buf_set_byte(ob, o + 13, 77) + buf_set_byte(ob, o + 14, 79) + buf_set_byte(ob, o + 15, 86) in
-  let z4 = buf_set_byte(ob, o + 16, 69) + buf_set_byte(ob, o + 17, 68) + buf_set_byte(ob, o + 18, 32) in
-  o + 19 + ((z0 + z1 + z2 + z3 + z4) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6219274570552004175) + buf_set_u64(ob, o + 11, 2325059544629986642) in
+  o + 19 + (z0 & 0);
 
 /// Appends formatted output segment (gen def) into buffer.
 effect(mmap) fn fg_wr_gen_def(ob:int, o:int) -> int =
-  let z0 = buf_set_byte(ob, o + 0, 71) + buf_set_byte(ob, o + 1, 69) + buf_set_byte(ob, o + 2, 78) + buf_set_byte(ob, o + 3, 69) in let z1 = buf_set_byte(ob, o + 4, 82) + buf_set_byte(ob, o + 5, 65) + buf_set_byte(ob, o + 6, 84) + buf_set_byte(ob, o + 7, 73) in
-  let z2 = buf_set_byte(ob, o + 8, 79) + buf_set_byte(ob, o + 9, 78) + buf_set_byte(ob, o + 10, 95) + buf_set_byte(ob, o + 11, 68) in let z3 = buf_set_byte(ob, o + 12, 69) + buf_set_byte(ob, o + 13, 70) + buf_set_byte(ob, o + 14, 69) + buf_set_byte(ob, o + 15, 82) in
-  let z4 = buf_set_byte(ob, o + 16, 82) + buf_set_byte(ob, o + 17, 69) + buf_set_byte(ob, o + 18, 68) + buf_set_byte(ob, o + 19, 95) in let z5 = buf_set_byte(ob, o + 20, 78) + buf_set_byte(ob, o + 21, 79) + buf_set_byte(ob, o + 22, 78) + buf_set_byte(ob, o + 23, 69) in
-  let z6 = buf_set_byte(ob, o + 24, 77) + buf_set_byte(ob, o + 25, 80) + buf_set_byte(ob, o + 26, 84) + buf_set_byte(ob, o + 27, 89) in let z7 = buf_set_byte(ob, o + 28, 32) in
-  o + 29 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 5928221747816910415) + buf_set_u64(ob, o + 16, 4994016234824811858) + buf_set_u64(ob, o + 21, 2330986986011446863) in
+  o + 29 + (z0 & 0);
 
 // Copy trailing 40-hex commit name from symlink target into dst (returns 1 if valid, 0 else).
 /// Reads cur commit40 from disk into buffer.
@@ -3092,12 +2998,12 @@ effect(mmap) fn fg_ugrd_put_reasons(ob:int, o12:int, res:int) -> int =
 /// Initializes usage-guard state/constants (pats).
 effect(mmap) fn fg_ugrd_init_pats(patb:int) -> int =
   let p0 = (let _pg = buf_set_u64(patb,0,8386109761109976866)+buf_set_u64(patb,8,7521978331166631013) + buf_set_u64(patb, 10, 4189025379688670559) in patb+(_pg&0)) in
-  let p1 = (let _pn = buf_set_byte(patb + 64, 0, 34)+buf_set_byte(patb + 64, 1, 110)+buf_set_byte(patb + 64, 2, 111)+buf_set_byte(patb + 64, 3, 100)+buf_set_byte(patb + 64, 4, 101)+buf_set_byte(patb + 64, 5, 115)+buf_set_byte(patb + 64, 6, 34)+buf_set_byte(patb + 64, 7, 58) in patb + 64+(_pn&0)) in
+  let p1 = (let _pn = buf_set_u64(patb + 64, 0, 4189037482721898018) in patb + 64+(_pn&0)) in
   let p2 = (let _ph = buf_set_byte(patb + 128, 0, 34)+buf_set_byte(patb + 128, 1, 104)+buf_set_byte(patb + 128, 2, 111)+buf_set_byte(patb + 128, 3, 116)+buf_set_byte(patb + 128, 4, 34)+buf_set_byte(patb + 128, 5, 58) in patb + 128+(_ph&0)) in
   let p3 = (let _pw = buf_set_byte(patb + 160, 0, 34)+buf_set_byte(patb + 160, 1, 119)+buf_set_byte(patb + 160, 2, 97)+buf_set_byte(patb + 160, 3, 114)+buf_set_byte(patb + 160, 4, 109)+buf_set_byte(patb + 160, 5, 34)+buf_set_byte(patb + 160, 6, 58) in patb + 160+(_pw&0)) in
-  let p4 = (let _pl = buf_set_byte(patb + 192, 0, 34)+buf_set_byte(patb + 192, 1, 108)+buf_set_byte(patb + 192, 2, 97)+buf_set_byte(patb + 192, 3, 115)+buf_set_byte(patb + 192, 4, 116)+buf_set_byte(patb + 192, 5, 95)+buf_set_byte(patb + 192, 6, 115)+buf_set_byte(patb + 192, 7, 101)+buf_set_byte(patb + 192, 8, 101)+buf_set_byte(patb + 192, 9, 110)+buf_set_byte(patb + 192, 10, 95)+buf_set_byte(patb + 192, 11, 101)+buf_set_byte(patb + 192, 12, 112)+buf_set_byte(patb + 192, 13, 111)+buf_set_byte(patb + 192, 14, 99)+buf_set_byte(patb + 192, 15, 104)+buf_set_byte(patb + 192, 16, 34)+buf_set_byte(patb + 192, 17, 58) in patb + 192+(_pl&0)) in
-  let p5 = (let _pp = buf_set_byte(patb + 256, 0, 34)+buf_set_byte(patb + 256, 1, 112)+buf_set_byte(patb + 256, 2, 114)+buf_set_byte(patb + 256, 3, 111)+buf_set_byte(patb + 256, 4, 116)+buf_set_byte(patb + 256, 5, 101)+buf_set_byte(patb + 256, 6, 99)+buf_set_byte(patb + 256, 7, 116)+buf_set_byte(patb + 256, 8, 101)+buf_set_byte(patb + 256, 9, 100)+buf_set_byte(patb + 256, 10, 95)+buf_set_byte(patb + 256, 11, 112)+buf_set_byte(patb + 256, 12, 114)+buf_set_byte(patb + 256, 13, 101)+buf_set_byte(patb + 256, 14, 102)+buf_set_byte(patb + 256, 15, 105)+buf_set_byte(patb + 256, 16, 120)+buf_set_byte(patb + 256, 17, 101)+buf_set_byte(patb + 256, 18, 115)+buf_set_byte(patb + 256, 19, 34)+buf_set_byte(patb + 256, 20, 58) in patb + 256+(_pp&0)) in
-  let p6 = (let _phs = buf_set_byte(patb + 320, 0, 34)+buf_set_byte(patb + 320, 1, 104)+buf_set_byte(patb + 320, 2, 111)+buf_set_byte(patb + 320, 3, 117)+buf_set_byte(patb + 320, 4, 114)+buf_set_byte(patb + 320, 5, 115)+buf_set_byte(patb + 320, 6, 95)+buf_set_byte(patb + 320, 7, 115)+buf_set_byte(patb + 320, 8, 105)+buf_set_byte(patb + 320, 9, 110)+buf_set_byte(patb + 320, 10, 99)+buf_set_byte(patb + 320, 11, 101)+buf_set_byte(patb + 320, 12, 95)+buf_set_byte(patb + 320, 13, 115)+buf_set_byte(patb + 320, 14, 101)+buf_set_byte(patb + 320, 15, 101)+buf_set_byte(patb + 320, 16, 110)+buf_set_byte(patb + 320, 17, 34)+buf_set_byte(patb + 320, 18, 58) in patb + 320+(_phs&0)) in
+  let p4 = (let _pl = buf_set_u64(patb + 192, 0, 7310291573909056546) + buf_set_u64(patb + 192, 8, 7521978331166633573) + buf_set_u64(patb + 192, 10, 4189025379688670559) in patb + 192+(_pl&0)) in
+  let p5 = (let _pp = buf_set_u64(patb + 256, 0, 8386658481854378018) + buf_set_u64(patb + 256, 8, 7594869363792897125) + buf_set_u64(patb + 256, 13, 4189037483057047141) in patb + 256+(_pp&0)) in
+  let p6 = (let _phs = buf_set_u64(patb + 320, 0, 8313490372582926370) + buf_set_u64(patb + 320, 8, 7306372824038600297) + buf_set_u64(patb + 320, 11, 4189031985180794725) in patb + 320+(_phs&0)) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6) & 0;
 
 /// Performs usage-guard operation (eval node).
