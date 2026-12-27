@@ -267,19 +267,19 @@ effect(mmap) fn gax_ga_w_test_all_flags(dst:int) -> int =
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k18) & 0;
 
 /// Checks whether argv matches the root selector flag.
-effect(mmap) fn gax_ga_is_root(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_root(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 128021959945517) ? 1 : 0;
 
 /// Checks whether arg equals --help.
-effect(mmap) fn gax_ga_is_help_flag(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 112 && buf_byte(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_flag(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) ? 1 : 0;
 
 /// Checks whether arg equals -h.
 effect(mmap) fn gax_ga_is_h_flag(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) ? 1 : 0;
 
 /// Checks whether arg equals help.
-effect(mmap) fn gax_ga_is_help_word(p:int) -> int = (buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 112 && buf_byte(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_word(p:int) -> int = ((buf_u64(p, 0) & 1099511627775) == 1886152040) ? 1 : 0;
 
 /// Checks whether arg equals check.
-effect(mmap) fn gax_ga_is_check(p:int) -> int = (buf_byte(p, 0) == 99 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 99 && buf_byte(p, 4) == 107 && buf_byte(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_check(p:int) -> int = ((buf_u64(p, 0) & 281474976710655) == 461229090915) ? 1 : 0;
 
 /// Checks whether arg equals --list-canon.
 effect(mmap) fn gax_ga_is_list_canon(p:int) -> int = (buf_u64(p, 0) == 7146496222745603373 && buf_u64(p, 5) == 31084767309147508) ? 1 : 0;
@@ -291,13 +291,13 @@ effect(mmap) fn gax_ga_is_rtr_st(p:int) -> int = (buf_u64(p, 0) == 8243122740701
 effect(mmap) fn gax_ga_is_route(p:int) -> int = (buf_u64(p, 0) == 28557020377525549) ? 1 : 0;
 
 /// Checks whether arg equals canon.
-effect(mmap) fn gax_ga_is_canon(p:int) -> int = (buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_canon(p:int) -> int = ((buf_u64(p, 0) & 281474976710655) == 474315907427) ? 1 : 0;
 
 /// Checks whether arg equals verify.
-effect(mmap) fn gax_ga_is_verify(p:int) -> int = (buf_byte(p, 0) == 118 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_verify(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 133480762729846) ? 1 : 0;
 
 /// Checks whether arg equals lint.
-effect(mmap) fn gax_ga_is_lint(p:int) -> int = (buf_byte(p, 0) == 108 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_lint(p:int) -> int = ((buf_u64(p, 0) & 1099511627775) == 1953393004) ? 1 : 0;
 
 /// Checks whether arg equals audit-tree.
 effect(mmap) fn gax_ga_is_audit_tree(p:int) -> int = (buf_u64(p, 0) == 8247266795629868385 && buf_u64(p, 3) == 28540514897589353) ? 1 : 0;
@@ -315,22 +315,22 @@ effect(mmap) fn gax_ga_is_target_route(p:int) -> int = (buf_u64(p, 0) == 8227360
 effect(mmap) fn ga_is_selftest(p:int) -> int = (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether arg equals matrix.
-effect(mmap) fn gax_ga_is_matrix(p:int) -> int = (buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 120 && buf_byte(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_matrix(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 132394287128941) ? 1 : 0;
 
 /// Checks whether arg equals a known route keyword.
-effect(mmap) fn gax_ga_is_route_word(p:int) -> int = (buf_byte(p, 0) == 114 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_route_word(p:int) -> int = ((buf_u64(p, 0) & 281474976710655) == 435745550194) ? 1 : 0;
 
 /// Checks whether arg equals test.
-effect(mmap) fn gax_ga_is_test(p:int) -> int = (buf_byte(p, 0) == 116 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_test(p:int) -> int = ((buf_u64(p, 0) & 1099511627775) == 1953719668) ? 1 : 0;
 
 /// Checks whether arg equals --json.
-effect(mmap) fn gax_ga_is_json(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 && buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_json(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 121424956763437) ? 1 : 0;
 
 /// Checks whether arg equals --tap.
-effect(mmap) fn gax_ga_is_tap(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_tap(p:int) -> int = ((buf_u64(p, 0) & 281474976710655) == 482671340845) ? 1 : 0;
 
 /// Checks whether arg starts with --jobs=.
-effect(mmap) fn gax_ga_starts_jobs_eq(p:int) -> int = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 98 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 61) ? 1 : 0;
+effect(mmap) fn gax_ga_starts_jobs_eq(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 17296840192568621) ? 1 : 0;
 
 /// Checks whether arg starts with --exclude=.
 effect(mmap) fn gax_ga_starts_excl_eq(p:int) -> int = (buf_u64(p, 0) == 7238811150545399085 && buf_u64(p, 2) == 4424052664453789797) ? 1 : 0;
@@ -677,8 +677,8 @@ effect(mmap) fn gax_ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
   (e - s < 14 || buf_byte(buf,s)!=102 || buf_byte(buf,s+1)!=110 || bslice_is_hws(buf_byte(buf,s+2))==0) ? 0 : (
     let _p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, e) in
     let nm = iterate(gax_ga_abi_skip_ws_step, 16, s + 2 + (_p & 0), ctx+128) in
-    let is_s = (nm+4 < e && buf_byte(buf,nm)==115 && buf_byte(buf,nm+1)==111 && buf_byte(buf,nm+2)==108 && buf_byte(buf,nm+3)==118 && buf_byte(buf,nm+4)==101 && (buf_byte(buf,nm+5)==40 || bslice_is_hws(buf_byte(buf,nm+5))==1)) ? 1 : 0 in
-    let is_m = (nm+3 < e && buf_byte(buf,nm)==109 && buf_byte(buf,nm+1)==97 && buf_byte(buf,nm+2)==105 && buf_byte(buf,nm+3)==110 && (buf_byte(buf,nm+4)==40 || buf_byte(buf,nm+4)==95 || bslice_is_hws(buf_byte(buf,nm+4))==1)) ? 1 : 0 in
+    let is_s = (nm+4 < e && (buf_u64(buf, nm) & 1099511627775) == 435778514803 && (buf_byte(buf,nm+5)==40 || bslice_is_hws(buf_byte(buf,nm+5))==1)) ? 1 : 0 in
+    let is_m = (nm+3 < e && (buf_u64(buf, nm) & 4294967295) == 1852399981 && (buf_byte(buf,nm+4)==40 || buf_byte(buf,nm+4)==95 || bslice_is_hws(buf_byte(buf,nm+4))==1)) ? 1 : 0 in
     (is_s == 0 && is_m == 0) ? 0 : (
       let lp = gax_ga_abi_find_ch(ctx+128, buf, nm, e, 40) in
       let rp = lp >= 0 ? gax_ga_abi_find_ch(ctx+128, buf, lp + 1, e, 41) : (0 - 1) in
@@ -718,7 +718,7 @@ effect(mmap) fn gax_ga_is_infer_abi(p:int) -> int =
   (buf_u64(p, 0) == 7088997257808604777 && buf_u64(p, 2) == 29663042068440422) ? 1 : 0;
 
 /// Checks whether arg equals cli.
-effect(mmap) fn ga_is_cli_cmd(p:int) -> int = (buf_byte(p,0)==105 && buf_byte(p,1)==115 && buf_byte(p,2)==45 && buf_byte(p,3)==99 && buf_byte(p,4)==108 && buf_byte(p,5)==105 && buf_byte(p,6)==0) ? 1 : 0;
+effect(mmap) fn ga_is_cli_cmd(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 115914241307497) ? 1 : 0;
 
 /// Executes the infer-abi subcommand emitting inferred ABI flags.
 effect(mmap, fs_rw, read, write, close, exit_group) fn gax_ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
@@ -763,7 +763,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gax_ga_do_infer_abi(mem:i
 
 
 /// Checks whether arg equals dx-run.
-effect(mmap) fn gax_ga_is_dx_run(p:int) -> int = (buf_byte(p,0)==100 && buf_byte(p,1)==120 && buf_byte(p,2)==45 && buf_byte(p,3)==114 && buf_byte(p,4)==117 && buf_byte(p,5)==110 && buf_byte(p,6)==0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_dx_run(p:int) -> int = ((buf_u64(p, 0) & 72057594037927935) == 121450705811556) ? 1 : 0;
 
 /// Checks whether arg equals dx-test.
 effect(mmap) fn gax_ga_is_dx_test(p:int) -> int = (buf_u64(p, 0) == 32777976876464228) ? 1 : 0;
@@ -1049,19 +1049,19 @@ effect(mmap, write, exit_group) fn gax_ga_do_opt_guard(mem:int, argc:int, base:i
 /// Checks whether arg selects dispatch mode.
 fn gax_ga_is_dispatch(p:int) -> int = ((buf_u64(p, 0) == 7521983764486121828 && buf_u64(p, 1) == 29382749080023913)) ? 1 : 0;
 /// Checks whether arg matches help command syntax.
-fn gax_ga_is_help_cmd(p:int) -> int = ((buf_byte(p,0)==104 && buf_byte(p,1)==101 && buf_byte(p,2)==108 && buf_byte(p,3)==112 && buf_byte(p,4)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0)) ? 1 : 0;
+fn gax_ga_is_help_cmd(p:int) -> int = (((buf_u64(p, 0) & 1099511627775) == 1886152040) || (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) || ((buf_u64(p, 0) & 72057594037927935) == 123610860105005)) ? 1 : 0;
 /// Checks whether command runs without a repository root.
-fn gax_ga_is_gs_no_root(p:int) -> int = ((buf_byte(p,0)==115 && buf_byte(p,1)==116 && buf_byte(p,2)==97 && buf_byte(p,3)==116 && buf_byte(p,4)==117 && buf_byte(p,5)==115 && buf_byte(p,6)==0) || (buf_byte(p,0)==110 && buf_byte(p,1)==101 && buf_byte(p,2)==119 && buf_byte(p,3)==0)) ? 1 : 0;
+fn gax_ga_is_gs_no_root(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 126948300911731) || ((buf_u64(p, 0) & 4294967295) == 7824750)) ? 1 : 0;
 /// Checks whether arg equals doctor.
-fn gax_ga_is_doctor_cmd(p:int) -> int = ((buf_byte(p,0)==100 && buf_byte(p,1)==111 && buf_byte(p,2)==99 && buf_byte(p,3)==116 && buf_byte(p,4)==111 && buf_byte(p,5)==114 && buf_byte(p,6)==0)) ? 1 : 0;
+fn gax_ga_is_doctor_cmd(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 125823019609956)) ? 1 : 0;
 /// Checks whether doctor probe result is OK.
-fn gax_ga_is_doctor_ok(p:int) -> int = ((buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==102 && buf_byte(p,3)==97 && buf_byte(p,4)==115 && buf_byte(p,5)==116 && buf_byte(p,6)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 && buf_byte(p,6)==0) || (buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 8) == 7308613719082496557 && buf_u64(p, 9) == 28549272340166002) || (buf_u64(p, 0) == 8317975280244632877 && buf_u64(p, 2) == 28555894878004598) || (buf_u64(p, 0) == 32762600914758957) || (buf_u64(p, 0) == 8386662871394889005 && buf_u64(p, 1) == 32760401841386285) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==102 && buf_byte(p,3)==117 && buf_byte(p,4)==108 && buf_byte(p,5)==108 && buf_byte(p,6)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==97 && buf_byte(p,3)==108 && buf_byte(p,4)==108 && buf_byte(p,5)==0)) ? 1 : 0;
+fn gax_ga_is_doctor_ok(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 128038904147245) || ((buf_u64(p, 0) & 72057594037927935) == 121424956763437) || (buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 8) == 7308613719082496557 && buf_u64(p, 9) == 28549272340166002) || (buf_u64(p, 0) == 8317975280244632877 && buf_u64(p, 2) == 28555894878004598) || (buf_u64(p, 0) == 32762600914758957) || (buf_u64(p, 0) == 8386662871394889005 && buf_u64(p, 1) == 32760401841386285) || ((buf_u64(p, 0) & 72057594037927935) == 119213081898285) || ((buf_u64(p, 0) & 281474976710655) == 465674775853)) ? 1 : 0;
 /// Checks primary --root flag form.
-fn gax_ga_is_gs_root_a(p:int) -> int = ((buf_u64(p, 0) == 28548172761362275) || (buf_byte(p,0)==109 && buf_byte(p,1)==99 && buf_byte(p,2)==112 && buf_byte(p,3)==0) || (buf_byte(p,0)==111 && buf_byte(p,1)==51 && buf_byte(p,2)==50 && buf_byte(p,3)==0) || (buf_byte(p,0)==98 && buf_byte(p,1)==117 && buf_byte(p,2)==105 && buf_byte(p,3)==108 && buf_byte(p,4)==100 && buf_byte(p,5)==0)) ? 1 : 0;
+fn gax_ga_is_gs_root_a(p:int) -> int = ((buf_u64(p, 0) == 28548172761362275) || ((buf_u64(p, 0) & 4294967295) == 7365485) || ((buf_u64(p, 0) & 4294967295) == 3289967) || ((buf_u64(p, 0) & 281474976710655) == 431315580258)) ? 1 : 0;
 /// Checks alternate --root flag form.
-fn gax_ga_is_gs_root_b(p:int) -> int = ((buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 && buf_byte(p,4)==102 && buf_byte(p,5)==121 && buf_byte(p,6)==0) || (buf_u64(p, 0) == 7525622121321294179 && buf_u64(p, 1) == 29396961411411305) || (buf_u64(p, 0) == 8463158042738782832 && buf_u64(p, 6) == 34184234955273587) || (buf_u64(p, 0) == 7867055601730610799 && buf_u64(p, 8) == 7310575190900503649 && buf_u64(p, 9) == 28556934339455092)) ? 1 : 0;
+fn gax_ga_is_gs_root_b(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 133480762729846) || (buf_u64(p, 0) == 7525622121321294179 && buf_u64(p, 1) == 29396961411411305) || (buf_u64(p, 0) == 8463158042738782832 && buf_u64(p, 6) == 34184234955273587) || (buf_u64(p, 0) == 7867055601730610799 && buf_u64(p, 8) == 7310575190900503649 && buf_u64(p, 9) == 28556934339455092)) ? 1 : 0;
 /// Checks whether arg equals apps.
-fn gax_ga_is_apps_cmd(p:int) -> int = ((buf_byte(p,0)==97 && buf_byte(p,1)==112 && buf_byte(p,2)==112 && buf_byte(p,3)==115 && buf_byte(p,4)==0)) ? 1 : 0;
+fn gax_ga_is_apps_cmd(p:int) -> int = (((buf_u64(p, 0) & 1099511627775) == 1936748641)) ? 1 : 0;
 /// Checks whether arg equals pins.
 fn gax_ga_is_pins_cmd(p:int) -> int = ((buf_u64(p, 0) == 8316297129382275440 && buf_u64(p, 2) == 32777993922114414) || (buf_u64(p, 0) == 8462949990295038320 && buf_u64(p, 3) == 28550423357959539)) ? 1 : 0;
 /// Checks primary --seed flag form.
@@ -1126,22 +1126,22 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_seed(mem:int, root
 
 // === Phase 5J: full POSIX/git-pipe/multi-file/smoke/leaf native dispatch ===
 /// Checks whether help handling should bypass dispatch.
-effect(mmap) fn gax_ga_is_help_skip(p:int) -> int = ((buf_byte(p,0)==0) || (buf_byte(p,0)==104 && buf_byte(p,1)==101 && buf_byte(p,2)==108 && buf_byte(p,3)==112 && buf_byte(p,4)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) || (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) || (buf_byte(p,0)==114 && buf_byte(p,1)==117 && buf_byte(p,2)==110 && buf_byte(p,3)==0) || (buf_byte(p,0)==110 && buf_byte(p,1)==101 && buf_byte(p,2)==119 && buf_byte(p,3)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_skip(p:int) -> int = ((buf_byte(p,0)==0) || ((buf_u64(p, 0) & 1099511627775) == 1886152040) || ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) || (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) || ((buf_u64(p, 0) & 4294967295) == 7239026) || ((buf_u64(p, 0) & 4294967295) == 7824750)) ? 1 : 0;
 
 /// Checks whether arg equals ci-stats.
 effect(mmap) fn gax_ga_is_ci_stats(p:int) -> int = ((buf_u64(p, 0) == 8319381564436605283 && buf_u64(p, 1) == 32497584236080489)) ? 1 : 0;
 
 /// Checks whether arg equals canon-check.
-effect(mmap) fn gax_ga_is_canon_sub_check(p:int) -> int = ((buf_byte(p,0)==99 && buf_byte(p,1)==104 && buf_byte(p,2)==101 && buf_byte(p,3)==99 && buf_byte(p,4)==107 && buf_byte(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_canon_sub_check(p:int) -> int = (((buf_u64(p, 0) & 281474976710655) == 461229090915)) ? 1 : 0;
 
 /// Checks whether arg equals replay.
-effect(mmap) fn gax_ga_is_replay_cmd(p:int) -> int = ((buf_byte(p,0)==114 && buf_byte(p,1)==101 && buf_byte(p,2)==112 && buf_byte(p,3)==108 && buf_byte(p,4)==97 && buf_byte(p,5)==121 && buf_byte(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_replay_cmd(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 133459338093938)) ? 1 : 0;
 
 /// Checks whether arg equals --selftest.
 effect(mmap) fn gax_ga_is_selftest_flag(p:int) -> int = ((buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709)) ? 1 : 0;
 
 /// Checks whether arg equals run.
-effect(mmap) fn gax_ga_is_run_cmd(p:int) -> int = ((buf_byte(p,0)==114 && buf_byte(p,1)==117 && buf_byte(p,2)==110 && buf_byte(p,3)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_run_cmd(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 7239026)) ? 1 : 0;
 
 /// Checks whether arg equals dx-smoke.
 effect(mmap) fn gax_ga_is_dx_smoke_cmd(p:int) -> int = ((buf_u64(p, 0) == 7308057336213239908 && buf_u64(p, 1) == 28547098969582968)) ? 1 : 0;
@@ -1153,7 +1153,7 @@ effect(mmap) fn gax_ga_is_run_sb_cmd(p:int) -> int = ((buf_u64(p, 0) == 72368287
 effect(mmap) fn gax_ga_is_handoff_cmd(p:int) -> int = ((buf_u64(p, 0) == 28823076236845416)) ? 1 : 0;
 
 /// Checks whether arg equals evolve.
-effect(mmap) fn gax_ga_is_evolve_cmd(p:int) -> int = ((buf_byte(p,0)==101 && buf_byte(p,1)==118 && buf_byte(p,2)==111 && buf_byte(p,3)==108 && buf_byte(p,4)==118 && buf_byte(p,5)==101 && buf_byte(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_evolve_cmd(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 111559299790437)) ? 1 : 0;
 
 /// Checks whether arg equals evolve-apply.
 effect(mmap) fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((buf_u64(p, 0) == 7002364554930779749 && buf_u64(p, 5) == 34177702359543141)) ? 1 : 0;
@@ -1162,19 +1162,19 @@ effect(mmap) fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((buf_u64(p, 0) == 70
 effect(mmap) fn gax_ga_is_apply_flag(p:int) -> int = ((buf_u64(p, 0) == 34177702359543085)) ? 1 : 0;
 
 /// Checks whether arg equals impact.
-effect(mmap) fn gax_ga_is_impact_cmd(p:int) -> int = ((buf_byte(p,0)==105 && buf_byte(p,1)==109 && buf_byte(p,2)==112 && buf_byte(p,3)==97 && buf_byte(p,4)==99 && buf_byte(p,5)==116 && buf_byte(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_impact_cmd(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 127970185342313)) ? 1 : 0;
 
 /// Checks whether arg equals graph.
-effect(mmap) fn gax_ga_is_graph_cmd(p:int) -> int = ((buf_byte(p,0)==103 && buf_byte(p,1)==114 && buf_byte(p,2)==97 && buf_byte(p,3)==112 && buf_byte(p,4)==104 && buf_byte(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_graph_cmd(p:int) -> int = (((buf_u64(p, 0) & 281474976710655) == 448562033255)) ? 1 : 0;
 
 /// Checks whether arg is an allowed impact/graph option.
-effect(mmap) fn gax_ga_is_impact_ok_opt(p:int) -> int = ((buf_u64(p, 0) == 8389750278319189293 && buf_u64(p, 3) == 27981971483356517) || (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 && buf_byte(p,6)==0) || (buf_u64(p, 0) == 8319679523434212653 && buf_u64(p, 1) == 32498748138414893) || (buf_u64(p, 0) == 28554795668417837) || (buf_u64(p, 0) == 7218553816783531309 && buf_u64(p, 7) == 32491021206908772) || (buf_u64(p, 0) == 8462876649416043821 && buf_u64(p, 2) == 31091380687827556) || (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) || (buf_byte(p,0)==112 && buf_byte(p,1)==108 && buf_byte(p,2)==97 && buf_byte(p,3)==110 && buf_byte(p,4)==0) || (buf_byte(p,0)==115 && buf_byte(p,1)==99 && buf_byte(p,2)==97 && buf_byte(p,3)==110 && buf_byte(p,4)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_impact_ok_opt(p:int) -> int = ((buf_u64(p, 0) == 8389750278319189293 && buf_u64(p, 3) == 27981971483356517) || ((buf_u64(p, 0) & 72057594037927935) == 121424956763437) || (buf_u64(p, 0) == 8319679523434212653 && buf_u64(p, 1) == 32498748138414893) || (buf_u64(p, 0) == 28554795668417837) || (buf_u64(p, 0) == 7218553816783531309 && buf_u64(p, 7) == 32491021206908772) || (buf_u64(p, 0) == 8462876649416043821 && buf_u64(p, 2) == 31091380687827556) || (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) || ((buf_u64(p, 0) & 1099511627775) == 1851878512) || ((buf_u64(p, 0) & 1099511627775) == 1851876211)) ? 1 : 0;
 
 /// Checks whether arg equals --json.
-effect(mmap) fn gax_ga_is_json_flag(p:int) -> int = ((buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 && buf_byte(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_json_flag(p:int) -> int = (((buf_u64(p, 0) & 72057594037927935) == 121424956763437)) ? 1 : 0;
 
 /// Checks whether arg equals --tap.
-effect(mmap) fn gax_ga_is_tap_flag(p:int) -> int = ((buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==116 && buf_byte(p,3)==97 && buf_byte(p,4)==112 && buf_byte(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_tap_flag(p:int) -> int = (((buf_u64(p, 0) & 281474976710655) == 482671340845)) ? 1 : 0;
 
 /// Checks primary unified subcommand alias.
 effect(mmap) fn gax_ga_is_unified_a(p:int) -> int = ((buf_u64(p, 0) == 7810699106751640929 && buf_u64(p, 2) == 28829629434587492) || (buf_u64(p, 0) == 8390891584508617072 && buf_u64(p, 7) == 30227109702217076) || (buf_u64(p, 0) == 3271706165590122851 && buf_u64(p, 7) == 34171075258840621) || (buf_u64(p, 0) == 8391162021251277165 && buf_u64(p, 7) == 30227109702217076) || (buf_u64(p, 0) == 7811887373862789480 && buf_u64(p, 2) == 28548172589394035) || (buf_u64(p, 0) == 8390891584508617072 && buf_u64(p, 6) == 32777993922114674) || (buf_u64(p, 0) == 7887336961238002020 && buf_u64(p, 5) == 34184234955273587) || (buf_u64(p, 0) == 7022364357789772134 && buf_u64(p, 3) == 32497584236080485) || (buf_u64(p, 0) == 8392847327678784872 && buf_u64(p, 3) == 32481173248814436)) ? 1 : 0;
