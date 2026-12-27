@@ -1318,7 +1318,7 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
   let _fl = gdcc_bbuf_flush(m, out_fd) in
   let _cl = sys_close(out_fd) in
-  (_fl < 0 ? -1 : 1) + ((_e1 + _e2 + _cl) & 0);
+  (_fl < 0 || _e1 < 0 || _e2 < 0 ? -1 : 1) + (_cl & 0);
 
 /// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
@@ -1589,7 +1589,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
     (let r_ad = v2_retry_with_autodep(m, cli_argv_ptr(2), lbin, av) in r_ad >= 0 ? r_ad : rc1_0) : rc1_0 in
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
-  let _ub = use_bnd == 1 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
+  let _ub = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   (rc1 != 0 || rc2 != 0) ?
     (let _dg_e = v2_diag_dc_fail(m, use_bnd, rc1, rc2, cli_argv_ptr(2)) in
      emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
@@ -2001,7 +2001,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, g
   let nidx = (iterate(copy_nodep_step, argc - 3, 3 | (3 << 16), m, 3, argc) >> 16) & 65535 in
   let _an = wr_u64_le(av, nidx * 8, 0) in
   let crc = use_bnd < 0 ? 1 : run_child_wait(m, lbin, av + (_a + (_an & 0)), o_ep(m)) in
-  let _ubr = use_bnd == 1 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
+  let _ubr = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   let crc = crc + (_ubr & 0) in
   crc != 0 ? (crc + (sys_unlinkat(-100, outp, 0) & 0)) :
   let _ra = wr_u64_le(av, 0, outp) + wr_u64_le(av, 8, 0) in

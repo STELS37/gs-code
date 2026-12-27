@@ -395,6 +395,7 @@ fn ib_ht_put(s:ints,b:int,mk:int,sl:int,val:int) -> ints =
   ints_get(s,b+((sl+6)&mk),-1)==0 ? ints_set(s,b+((sl+6)&mk),val) :
   ints_get(s,b+((sl+7)&mk),-1)==0 ? ints_set(s,b+((sl+7)&mk),val) : s;
 fn ib_fn_reg(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints =
+  ib_ht_find(s,src,tp,tl)>=0 ? ints_set(s,0,0) :
   let mk=ib_ht_mask(s),b=ib_ht_base(s),sl=ib_fn_slot(src,tp,tl)&mk,
       s1=ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2) in
   ints_set(ib_ht_put(s1,b,mk,sl,fc+1),20,2);
