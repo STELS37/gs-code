@@ -202,6 +202,7 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
   );
 
 // --- Roadmap check step (reused by check and sync) ---
+/// Iteration step checking one atlas entry line against filesystem state.
 effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
   let c = ga_ub(buf, i) in let lstart = ga_get64(st, 40) in
   let is_c = lstart == 1 ? ((c == 35 || c == 10) ? 1 : 0) : ga_get64(st, 24) in let col = lstart == 1 ? 0 : ga_get64(st, 8) in
@@ -262,6 +263,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
   );
 
 // --- Live substring search over evolution/atlas-symbols.tsv ---
+/// Iteration step searching atlas records for a matching target key.
 effect(mmap, fs_rw) fn ga_find_step(st:int, i:int, buf:int) -> int =
   let c = ga_ub(buf, i) in let qptr = ga_get64(st, 0) in
   let qlen = ga_get64(st, 8) in let lstart = ga_get64(st, 16) in
@@ -342,6 +344,7 @@ effect(mmap) fn ga_san_step(dst:int, i:int, src:int) -> int =
   let u = ga_sb(dst, i, nc) in
   dst + (u & 0);
 
+/// Iteration step sanitizing an 8-byte word into a safe output buffer.
 effect(mmap) fn ga_san_word_step(dst:int, wi:int, src:int) -> int =
   let o = wi * 8 in let w = buf_u64(src, o) in
   let ones = 72340172838076673 in let hi = 128 * ones in
@@ -380,6 +383,7 @@ effect(mmap) fn ga_find_ch_step(st:int, i:int, buf:int) -> int =
     ga_ub(buf, start + i) == tgt ? (let u = ga_put64(st, 0, start + i) in st + (u & 0)) : st
   );
 
+/// Iteration step scanning 8-byte words for a target delimiter byte.
 effect(mmap) fn ga_find_ch_w(st:int, wi:int, buf:int) -> int =
   let found = ga_get64(st, 0) in
   found >= 0 ? st : (
@@ -482,21 +486,27 @@ effect(mmap) fn ga_append_tag_prefix(buf:int, lp:int, cap:int, tag:int) -> int =
 /// Process one line [ls..le) of current .gs file inside file_buf.
 // --- Pure-GS Two-Pass Direct-Caller Graph Builder (evolution/atlas-callers.tsv) ---
 // Arena (96 MiB): def_ht=mem+25559040 (1 MiB, 131072xu64), raw_call_buf=mem+50331648 (32 MiB), call_buf=mem+83886080 (16 MiB)
+/// Returns 1 if ASCII byte `c` is a valid identifier character (`[A-Za-z0-9_]`).
 effect(mmap) fn ga_is_ident(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
+/// Returns 1 if ASCII byte `c` can start an identifier (`[A-Za-z_]`).
 effect(mmap) fn ga_is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 
+/// Mixes one byte `c` into a 62-bit rolling hash state `h`.
 effect(mmap) fn ga_mix62(h:int, c:int) -> int =
   let x = ((h ^ (c & 255)) * 1099511628211) & 4611686018427387903 in
   x == 0 ? 1 : x;
 
+/// Iteration step hashing byte `i` of buffer `buf` via `ga_mix62`.
 effect(mmap) fn ga_hash_step(h:int, i:int, buf:int) -> int = ga_mix62(h, ga_ub(buf, i));
 
+/// Iteration step mixing an 8-byte word from `buf` into the hash state.
 effect(mmap) fn ga_hash_wstep(h:int, wi:int, buf:int) -> int =
   let w = buf_u64(buf, wi * 8) in let x = (h ^ w) * 1099511628211 in
   let y = x ^ (x >> 29) in let z = y & 4611686018427387903 in
   z == 0 ? 1 : z;
 
+/// Hashes the remaining 0..7 tail bytes into hash accumulator `h`.
 effect(mmap) fn ga_tail_hash(h:int, p:int, tl:int) -> int =
   tl <= 0 ? h :
   let h1 = ga_mix62(h, ga_ub(p, 0)) in
@@ -512,6 +522,7 @@ effect(mmap) fn ga_tail_hash(h:int, p:int, tl:int) -> int =
   let h6 = ga_mix62(h5, ga_ub(p, 5)) in
   tl == 6 ? h6 : ga_mix62(h6, ga_ub(p, 6));
 
+/// Computes a 62-bit hash over `buf[0..n]` using word-level stepping plus tail.
 effect(mmap) fn ga_hash_slice(buf:int, n:int) -> int =
   let words = n >> 3 in let tail = n & 7 in
   words == 0 ? ga_tail_hash(1469598103934665603, buf, tail) :
@@ -528,8 +539,10 @@ effect(mmap) fn ga_hash_slice(buf:int, n:int) -> int =
     ga_tail_hash(h0, buf + (words * 8), tail)
   );
 
+/// Iteration step clearing one slot of the definition hash table `ht`.
 effect(mmap) fn ga_def_ht_clear_step(acc:int, i:int, ht:int) -> int = acc + (ga_put64(ht, i * 8, 0) & 0);
 
+/// Iteration step probing and inserting a definition entry into the hash table.
 effect(mmap) fn ga_def_ht_ins_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
     let mem = ga_get64(ctx, 144) in let ht = mem + 25559040 in
@@ -539,6 +552,7 @@ effect(mmap) fn ga_def_ht_ins_step(done:int, k:int, ctx:int) -> int =
     cur == 0 ? (let u = ga_put64(ht, slot, h) in 1 + (u & 0)) : 0
   );
 
+/// Inserts a symbol definition slice into the O(1) definition hash table.
 effect(mmap) fn ga_def_ht_insert(ctx:int, name_ptr:int, nlen:int) -> int =
   (nlen < 2 || nlen > 96) ? 0 : (
     let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 25559040 in
@@ -558,6 +572,7 @@ effect(mmap) fn ga_def_ht_insert(ctx:int, name_ptr:int, nlen:int) -> int =
     )
   );
 
+/// Iteration step probing the definition hash table for a symbol's defining file index.
 effect(mmap) fn ga_def_file_find_step(st:int, k:int, ctx:int) -> int =
   st != 0 ? st : (
     let mem = ga_get64(ctx, 144) in let ht = mem + 41638400 in
@@ -566,6 +581,7 @@ effect(mmap) fn ga_def_file_find_step(st:int, k:int, ctx:int) -> int =
     cur == 0 ? 2 : (cur == h ? (let u = ga_put64(ctx, 648, ga_get64(ht, slot + 8) - 1) in 1 + (u & 0)) : 0)
   );
 
+/// Returns 1 if the symbol name slice exists in the definition hash table.
 effect(mmap) fn ga_def_ht_has(ctx:int, name_ptr:int, nlen:int) -> int =
   (nlen < 2 || nlen > 96) ? 0 : (
     let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 25559040 in
@@ -585,18 +601,21 @@ effect(mmap) fn ga_def_ht_has(ctx:int, name_ptr:int, nlen:int) -> int =
     )
   );
 
+/// Iteration step comparing two buffers 8 bytes at a time via `ctx`.
 effect(mmap) fn ga_eq8_step(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 : (
     let o = i * 8 in
     buf_u64(ga_get64(ctx, 240), o) == buf_u64(ga_get64(ctx, 248), o) ? 1 : 0
   );
 
+/// Iteration step comparing trailing bytes of two slices for equality.
 effect(mmap) fn ga_eq_step(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 : (
     let o = ga_get64(ctx, 256) + i in
     ga_ub(ga_get64(ctx, 240), o) == ga_ub(ga_get64(ctx, 248), o) ? 1 : 0
   );
 
+/// Returns 1 if two byte slices of length `n` are identical.
 effect(mmap) fn ga_slices_eq(ctx:int, a:int, b:int, n:int) -> int =
   n <= 0 ? 1 :
   n >= 8 && n <= 16 ? (
@@ -614,6 +633,7 @@ effect(mmap) fn ga_slices_eq(ctx:int, a:int, b:int, n:int) -> int =
     (ok8 == 1 && tail > 0) ? iterate(ga_eq_step, tail, 1, ctx) : ok8
   );
 
+/// Records a raw caller-to-callee edge for symbol slice `name_ptr[0..nlen]`.
 effect(mmap) fn ga_emit_raw_edge(ctx:int, name_ptr:int, nlen:int) -> int =
   let cflen = ga_get64(ctx, 456) in
   (cflen <= 0 || nlen < 2 || nlen > 96) ? 0 : (
@@ -637,6 +657,7 @@ effect(mmap) fn ga_emit_raw_edge(ctx:int, name_ptr:int, nlen:int) -> int =
     )
   );
 
+/// Iteration step scanning a line for call-site tokens and emitting edges.
 effect(mmap) fn ga_call_line_step(st:int, i:int, ctx:int) -> int =
   let stop = (st >> 17) & 1 in
   stop == 1 ? st : (
@@ -681,6 +702,7 @@ effect(mmap) fn ga_ht16_clear_step(acc:int, i:int, ht:int) -> int =
 /// Find basename offset inside path[0..plen).
 effect(mmap) fn ga_base_off_step(last:int, i:int, p:int) -> int = ga_ub(p, i) == 47 ? (i + 1) : last;
 
+/// Returns the byte offset right after the final `/` in path slice `p[0..plen]`.
 effect(mmap) fn ga_base_off(p:int, plen:int) -> int = iterate(ga_base_off_step, plen, 0, p);
 
 /// Check if byte is valid filename token char for .gs reference scan.
@@ -728,6 +750,7 @@ effect(mmap) fn ga_def_file_ins_step(done:int, k:int, ctx:int) -> int =
     ) : (cur == h ? 1 : 0)
   );
 
+/// Associates a symbol definition slice with defining file index `fidx` in the hash table.
 effect(mmap) fn ga_def_file_insert(ctx:int, name_ptr:int, nlen:int, fidx:int) -> int =
   (nlen < 2 || nlen > 96 || fidx < 0) ? 0 : (
     let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 41638400 in
@@ -761,6 +784,7 @@ effect(mmap) fn ga_credit_callee_step(done:int, k:int, ctx:int) -> int =
     )
   );
 
+/// Credits an incoming call edge to callee hash `h` from caller path slice.
 effect(mmap) fn ga_credit_callee_h(ctx:int, h:int, caller_p:int, caller_plen:int) -> int =
   let mem = ga_get64(ctx, 144) in let ht = mem + 41638400 in
   let s0 = (h & 131071) * 16 in let c0 = ga_get64(ht, s0) in
@@ -817,6 +841,7 @@ effect(mmap) fn ga_bc_has_hash_step(found:int, i:int, ctx:int) -> int =
     ga_get64(pool, (start + i) * 8) == h ? 1 : 0
   );
 
+/// Records a bytecode/cache hit for symbol hash `h` when tracking is enabled.
 effect(mmap) fn ga_bc_record_hit(ctx:int, h:int) -> int =
   let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
   ga_get64(bcs, 32) == 0 ? 0 : (
@@ -889,6 +914,7 @@ effect(mmap) fn ga_mention_byte(ctx:int, i:int, buf:int) -> int =
     )
   );
 
+/// Iteration step scanning an 8-byte word for `.gs` filename mentions.
 effect(mmap) fn ga_mention_word_step(ctx:int, wi:int, buf:int) -> int =
   let o = wi * 8 in let w = buf_u64(buf, o) in
   let ones = 72340172838076673 in let x = w ^ (46 * ones) in
@@ -904,8 +930,10 @@ effect(mmap) fn ga_mention_word_step(ctx:int, wi:int, buf:int) -> int =
     (hhi & 2147483648) != 0 ? ga_mention_byte(c6, o + 7, buf) : c6
   );
 
+/// Iteration step scanning trailing bytes for `.gs` filename mentions.
 effect(mmap) fn ga_mention_tail_step(ctx:int, ti:int, buf:int) -> int = ga_mention_byte(ctx, ga_get64(ctx, 480) + ti, buf);
 
+/// Scans buffer `buf[0..n]` for `.gs` file mentions excluding `excl_fidx`.
 effect(mmap) fn ga_scan_mentions(ctx:int, buf:int, n:int, excl_fidx:int) -> int =
   n < 4 ? 0 : (
     let words = n >> 3 in let tail = n & 7 in
@@ -1070,6 +1098,7 @@ effect(mmap) fn ga_contains_step(st:int, i:int, hay:int) -> int =
     ) : st
   );
 
+/// Returns 1 if byte slice `hay[0..hlen]` contains `needle[0..nlen]`.
 effect(mmap) fn ga_contains(ctx:int, hay:int, hlen:int, needle:int, nlen:int) -> int =
   (nlen <= 0 || hlen < nlen) ? 0 : (
     let st = ga_get64(ctx, 144) + 46881280 + 256 in
@@ -1078,6 +1107,7 @@ effect(mmap) fn ga_contains(ctx:int, hay:int, hlen:int, needle:int, nlen:int) ->
     ga_get64(r, 0)
   );
 
+/// Returns 1 if byte slice `p[0..plen]` starts with prefix `pre[0..prelen]`.
 effect(mmap) fn ga_starts_with(ctx:int, p:int, plen:int, pre:int, prelen:int) -> int = plen < prelen ? 0 : ga_slices_eq(ctx, p, pre, prelen);
 
 /// Fail-closed protected-path classifier (pure byte checks, zero string literals).
@@ -1091,6 +1121,7 @@ effect(mmap) fn ga_match_at(ctx:int, hay:int, hlen:int, pat:int, plen:int) -> in
     ga_get64(r, 0)
   );
 
+/// Returns 1 if path slice matches a protected fleet-critical path pattern.
 effect(mmap) fn ga_fleet_hit(ctx:int, p:int, plen:int, sb:int) -> int =
   let u0 = ga_sb(sb,0,116)+ga_sb(sb,1,114)+ga_sb(sb,2,97)+ga_sb(sb,3,100)+ga_sb(sb,4,105)+ga_sb(sb,5,110)+ga_sb(sb,6,103)+ga_sb(sb,7,95)+ga_sb(sb,8,108)+ga_sb(sb,9,97)+ga_sb(sb,10,98) in
   let h0 = ga_match_at(ctx, p, plen, sb + (u0 & 0), 11) in
@@ -1122,6 +1153,7 @@ effect(mmap) fn ga_dynamic_keep_hit(ctx:int, p:int, plen:int, sb:int) -> int =
   let d5 = plen == 48 ? (let u = ga_sb(sb,0,98)+ga_sb(sb,1,101)+ga_sb(sb,2,110)+ga_sb(sb,3,99)+ga_sb(sb,4,104)+ga_sb(sb,5,109)+ga_sb(sb,6,97)+ga_sb(sb,7,114)+ga_sb(sb,8,107)+ga_sb(sb,9,115)+ga_sb(sb,10,47)+ga_sb(sb,11,97)+ga_sb(sb,12,103)+ga_sb(sb,13,101)+ga_sb(sb,14,110)+ga_sb(sb,15,116)+ga_sb(sb,16,105)+ga_sb(sb,17,99)+ga_sb(sb,18,45)+ga_sb(sb,19,97)+ga_sb(sb,20,114)+ga_sb(sb,21,101)+ga_sb(sb,22,110)+ga_sb(sb,23,97)+ga_sb(sb,24,47)+ga_sb(sb,25,98)+ga_sb(sb,26,108)+ga_sb(sb,27,105)+ga_sb(sb,28,110)+ga_sb(sb,29,100)+ga_sb(sb,30,95)+ga_sb(sb,31,97)+ga_sb(sb,32,114)+ga_sb(sb,33,101)+ga_sb(sb,34,110)+ga_sb(sb,35,97)+ga_sb(sb,36,95)+ga_sb(sb,37,108)+ga_sb(sb,38,97)+ga_sb(sb,39,117)+ga_sb(sb,40,110)+ga_sb(sb,41,99)+ga_sb(sb,42,104)+ga_sb(sb,43,101)+ga_sb(sb,44,114)+ga_sb(sb,45,46)+ga_sb(sb,46,103)+ga_sb(sb,47,115) in ga_slices_eq(ctx, p, sb + (u & 0), 48)) : 0 in
   (d0 + d1 + d2 + d3 + d4 + d5) > 0 ? 1 : 0;
 
+/// Classifies a path slice and returns a non-zero protection reason code if guarded.
 effect(mmap) fn ga_protected_reason(ctx:int, p:int, plen:int, flags:int) -> int =
   let sb = ga_get64(ctx, 144) + 46881280 + 3000 in
   (flags & 1) == 1 ? 1 :
@@ -1157,6 +1189,7 @@ effect(mmap) fn ga_parse_u64_step(acc:int, i:int, s:int) -> int =
   let c = ga_ub(s, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses an unsigned decimal integer from slice `s[0..n]`.
 effect(mmap) fn ga_parse_u64(s:int, n:int) -> int = n <= 0 ? 0 : iterate(ga_parse_u64_step, n, 0, s);
 
 /// O(1) hash index for previous first_seen_unused_ts (prev_ht = mem + 47000000, 4096 x 16B: h, ts).
@@ -1171,6 +1204,7 @@ effect(mmap) fn ga_prev_ht_ins_step(done:int, k:int, ctx:int) -> int =
     ) : 0
   );
 
+/// Iteration step indexing a line of previous unused timestamps into `prev_ht`.
 effect(mmap) fn ga_prev_ht_build_step(st:int, i:int, buf:int) -> int =
   let c = ga_ub(buf, i) in let ls = ga_get64(st, 8) in
   let t1 = ga_get64(st, 16) in let t2 = ga_get64(st, 24) in
@@ -1191,6 +1225,7 @@ effect(mmap) fn ga_prev_ht_build_step(st:int, i:int, buf:int) -> int =
   ) : 0 in
   st + ((u_t + u_nl) & 0);
 
+/// Clears and builds the O(1) hash index of previous `first_seen_unused_ts` entries.
 effect(mmap) fn ga_build_prev_ht(ctx:int, ulen:int) -> int =
   let mem = ga_get64(ctx, 144) in let ic = iterate(ga_ht16_clear_step, 4096, 0, mem + 47000000) in
   ulen <= 0 ? (ic & 0) : (
@@ -1200,6 +1235,7 @@ effect(mmap) fn ga_build_prev_ht(ctx:int, ulen:int) -> int =
     r & 0
   );
 
+/// Iteration step probing `prev_ht` for a path's previous unused timestamp.
 effect(mmap) fn ga_prev_ht_get_step(res:int, k:int, ctx:int) -> int =
   res != 0 ? res : (
     let ht = ga_get64(ctx, 144) + 47000000 in let h = ga_get64(ctx, 240) in
@@ -1207,6 +1243,7 @@ effect(mmap) fn ga_prev_ht_get_step(res:int, k:int, ctx:int) -> int =
     cur == 0 ? (0 - 1) : (cur == h ? ga_get64(ht, slot + 8) : 0)
   );
 
+/// Looks up the prior `first_seen_unused_ts` value for path `p[0..plen]`.
 effect(mmap) fn ga_lookup_prev_ts(ctx:int, p:int, plen:int) -> int =
   let ulen = ga_get64(ctx, 296) in
   (ulen <= 0 || plen <= 0) ? 0 : (
@@ -1501,6 +1538,7 @@ effect(mmap) fn ga_parse_gc_arg_step(ctx:int, i:int, ac:int) -> int =
     ctx + (u & 0)
   );
 
+/// Parses CLI arguments for atlas garbage-collection mode into `ctx`.
 effect(mmap) fn ga_parse_gc_args(ac:int, ctx:int) -> int =
   let u0 = ga_put64(ctx, 144, ctx) + ga_put64(ctx, 312, 1) + ga_put64(ctx, 320, 72 * 3600) in
   let r = ac > 2 ? iterate(ga_parse_gc_arg_step, ac - 2, ctx + (u0 & 0), ac) : ctx in
@@ -1567,12 +1605,15 @@ effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
   );
 
 
+/// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
 effect(mmap) fn ga_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
+/// Iteration step populating one byte entry of the identifier character lookup table.
 effect(mmap) fn ga_init_id_lut_step(lut:int, i:int, z:int) -> int =
   let v = ((i >= 97 && i <= 122) || (i >= 65 && i <= 90) || (i >= 48 && i <= 57) || i == 95) ? 1 : 0 in
   lut + (ga_sb(lut, i, v) & 0);
 
+/// Walks backwards up to 8 identifier bytes from `p` bounded by `s`.
 effect(mmap) fn ga_back_id8(fbuf:int, p:int, s:int, lut:int) -> int =
   (p <= s || buf_byte(lut, ga_ub(fbuf, p - 1)) == 0) ? p :
   (p - 1 <= s || buf_byte(lut, ga_ub(fbuf, p - 2)) == 0) ? (p - 1) :
@@ -1583,6 +1624,7 @@ effect(mmap) fn ga_back_id8(fbuf:int, p:int, s:int, lut:int) -> int =
   (p - 6 <= s || buf_byte(lut, ga_ub(fbuf, p - 7)) == 0) ? (p - 6) :
   (p - 7 <= s || buf_byte(lut, ga_ub(fbuf, p - 8)) == 0) ? (p - 7) : (p - 8);
 
+/// Skips forward up to 8 consecutive ASCII decimal digits from `p` bounded by `e`.
 effect(mmap) fn ga_skip_dig8(fbuf:int, p:int, e:int) -> int =
   (p >= e || ga_is_dig(ga_ub(fbuf, p)) == 0) ? p :
   (p + 1 >= e || ga_is_dig(ga_ub(fbuf, p + 1)) == 0) ? (p + 1) :
@@ -1593,6 +1635,7 @@ effect(mmap) fn ga_skip_dig8(fbuf:int, p:int, e:int) -> int =
   (p + 6 >= e || ga_is_dig(ga_ub(fbuf, p + 6)) == 0) ? (p + 6) :
   (p + 7 >= e || ga_is_dig(ga_ub(fbuf, p + 7)) == 0) ? (p + 7) : (p + 8);
 
+/// Finds the starting offset of the identifier ending at `pos` within `[s, pos)`.
 effect(mmap) fn ga_back_id_start(fbuf:int, pos:int, s:int, lut:int) -> int =
   let p0 = ga_back_id8(fbuf, pos, s, lut) in
   p0 != pos - 8 ? p0 : (
@@ -1630,6 +1673,7 @@ effect(mmap) fn ga_back_id_start(fbuf:int, pos:int, s:int, lut:int) -> int =
     )
   );
 
+/// Extracts the identifier immediately before `(` at `pos` and emits a call edge.
 effect(mmap) fn ga_emit_call_at(ctx:int, fbuf:int, s:int, pos:int, lut:int) -> int =
   (pos <= s || buf_byte(lut, ga_ub(fbuf, pos - 1)) == 0) ? 0 : (
     let st0 = ga_back_id_start(fbuf, pos, s, lut) in let raw_len = pos - st0 in
@@ -1643,6 +1687,7 @@ effect(mmap) fn ga_emit_call_at(ctx:int, fbuf:int, s:int, pos:int, lut:int) -> i
     )
   );
 
+/// Iteration step scanning an 8-byte word for call-site delimiters.
 effect(mmap) fn ga_scan_w_step(ctx:int, wi:int, fbuf:int) -> int =
   let st = ga_get64(ctx, 648) in
   st != 0 ? ctx : (
@@ -1668,6 +1713,7 @@ effect(mmap) fn ga_scan_w_step(ctx:int, wi:int, fbuf:int) -> int =
     )
   );
 
+/// Iteration step scanning trailing bytes for call-site delimiters.
 effect(mmap) fn ga_scan_t_step(ctx:int, ti:int, fbuf:int) -> int =
   let st = ga_get64(ctx, 648) in
   st != 0 ? ctx : (
@@ -1681,6 +1727,7 @@ effect(mmap) fn ga_scan_t_step(ctx:int, ti:int, fbuf:int) -> int =
     )
   );
 
+/// Scans `fbuf[s..s+n]` for function calls using word-level stepping plus tail.
 effect(mmap) fn ga_scan_calls_slice(ctx:int, fbuf:int, s:int, n:int) -> int =
   n <= 0 ? 0 : (
     let ws = n >> 3 in let tl = n & 7 in
@@ -1697,6 +1744,7 @@ effect(mmap) fn ga_scan_calls_slice(ctx:int, fbuf:int, s:int, n:int) -> int =
     )
   );
 
+/// Processes a single source line slice `fbuf[ls..le]` for definitions and calls.
 effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
   let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 + 4096 in
   let lno = ga_get64(ctx, 160) in let s0 = (ls < le && ga_ub(fbuf, ls) == 32) ? (ls + 1) : ls in
@@ -1775,6 +1823,7 @@ effect(mmap) fn ga_file_byte_step(ctx:int, i:int, fbuf:int) -> int =
     ctx + ((u0 + u1 + u2) & 0)
   );
 
+/// Iteration step scanning an 8-byte word of a `.gs` file for line boundaries.
 effect(mmap) fn ga_file_word_step(ctx:int, wi:int, fbuf:int) -> int =
   let o = wi * 8 in let flen = ga_get64(ctx, 152) in
   let w = buf_u64(fbuf, o) in let ones = 72340172838076673 in
@@ -1799,6 +1848,7 @@ effect(mmap) fn ga_file_word_step(ctx:int, wi:int, fbuf:int) -> int =
     (hhi & 2147483648) != 0 ? ga_file_byte_step(c6, o + 7, fbuf) : c6
   );
 
+/// Iteration step scanning remaining tail bytes of a `.gs` file for line boundaries.
 effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int = ga_file_byte_step(ctx, ga_get64(ctx, 480) + ti, fbuf);
 
 /// Write ".gs-cache/gs-atlas-gs.cache\0" into p and return p (works in git worktrees too).
@@ -1876,16 +1926,19 @@ effect(mmap, fs_ro) fn ga_cc_init(ctx:int, nfp:int, fcnt:int, idx_fp:int) -> int
     (u0 + cl + u1) & 0
   );
 
+/// Iteration step serializing one file's cached reference metadata into `dst`.
 effect(mmap, fs_rw) fn ga_cc_save_refs_step(ctx:int, i:int, dst:int) -> int =
   let mem = ga_get64(ctx, 144) in let fm = mem + 40524288 + (i * 32) in
   let off = i * 16 in
   ctx + ((ga_put64(dst, off, ga_get64(fm, 8)) + ga_put64(dst, off + 8, ga_get64(fm, 0))) & 0);
 
+/// Iteration step restoring one file's cached reference metadata from `src`.
 effect(mmap, fs_rw) fn ga_cc_apply_refs_step(ctx:int, i:int, src:int) -> int =
   let mem = ga_get64(ctx, 144) in let fm = mem + 40524288 + (i * 32) in
   let off = i * 16 in
   ctx + ((ga_put64(fm, 8, ga_get64(src, off)) + ga_put64(fm, 0, ga_get64(src, off + 8))) & 0);
 
+/// Saves the incremental `.gs` atlas scan cache to disk.
 effect(mmap, fs_rw) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
   let mem = ga_get64(ctx, 144) in let gcs = mem + 133169152 in
   let fcnt = ga_get64(gcs, 8) in
@@ -2078,6 +2131,7 @@ effect(mmap) fn ga_gc_backfill_step(ctx:int, i:int, fidx:int) -> int =
   ) in
   ctx + ((ucp + urd) & 0);
 
+/// Marks file index `fidx` dirty in the GC cache state when dirty tracking is active.
 effect(mmap) fn ga_gc_ensure_dirty(ctx:int, fidx:int) -> int =
   let mem = ga_get64(ctx, 144) in let gcs = mem + 133169152 in
   (ga_get64(gcs, 16) == 0 && fidx > 0 && ga_get64(gcs, 0) == 1) ? (
@@ -2085,6 +2139,7 @@ effect(mmap) fn ga_gc_ensure_dirty(ctx:int, fidx:int) -> int =
     (u & 0) + (ga_put64(gcs, 320, 0) & 0)
   ) : (ga_put64(gcs, 320, 0) & 0);
 
+/// Reads and scans a `.gs` source file for symbol definitions, calls, and mentions.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fidx:int) -> int =
   let mem = ga_get64(ctx, 144) in let gcs = mem + 133169152 in
   let st = gcs + 80 in let src = sys_stat(relpath, st) in
@@ -2165,6 +2220,7 @@ effect(mmap) fn ga_path_gt_b(st:int, k:int, ctx:int) -> int =
     ca == cb ? (ca == 0 ? 2 : 0) : (ca > cb ? 1 : 2)
   );
 
+/// Iteration step comparing two path buffers lexicographically 8 bytes at a time.
 effect(mmap) fn ga_path_gt_w(st:int, wi:int, ctx:int) -> int =
   st != 0 ? st : (
     let o = wi * 8 in let wa = buf_u64(ga_get64(ctx, 496), o) in
@@ -2178,6 +2234,7 @@ effect(mmap) fn ga_path_gt_w(st:int, wi:int, ctx:int) -> int =
     )
   );
 
+/// Returns 1 if path buffer `pa` sorts lexicographically after `pb`.
 effect(mmap) fn ga_path_gt(ctx:int, pa:int, pb:int) -> int =
   let u0 = ga_put64(ctx, 496, pa) + ga_put64(ctx, 504, pb) in let r = iterate(ga_path_gt_w, 32, 0, ctx + (u0 & 0)) in
   r == 1 ? 1 : 0;
@@ -2197,6 +2254,7 @@ effect(mmap) fn ga_mrg_el(ctx:int, k:int, dst:int) -> int =
           (take_r == 1 ? ga_put64(ctx, 560, q + 1) : ga_put64(ctx, 552, p + 1)) in
   ctx + (u & 0);
 
+/// Iteration step merging two adjacent sorted runs of path indices into `dst`.
 effect(mmap) fn ga_mrg_run(ctx:int, ri:int, dst:int) -> int =
   let pcnt = ga_get64(ctx, 568) in let w = ga_get64(ctx, 576) in
   let l = ri * w * 2 in
@@ -2208,12 +2266,14 @@ effect(mmap) fn ga_mrg_run(ctx:int, ri:int, dst:int) -> int =
     iterate(ga_mrg_el, r - l, ctx + (u & 0), dst)
   );
 
+/// Executes one bottom-up merge-sort pass of run width `w` over `pcnt` entries.
 effect(mmap) fn ga_msort_pass(ctx:int, src:int, dst:int, pcnt:int, w:int) -> int =
   w >= pcnt ? ctx : (
     let runs = (pcnt + w * 2 - 1) / (w * 2) in let u = ga_put64(ctx, 520, src) + ga_put64(ctx, 568, pcnt) + ga_put64(ctx, 576, w) in
     iterate(ga_mrg_run, runs, ctx + (u & 0), dst)
   );
 
+/// Sorts `pcnt` path indices in `ord` using scratch buffer `tmp` via bottom-up merge sort.
 effect(mmap) fn ga_msort_all(ctx:int, ord:int, tmp:int, pcnt:int) -> int =
   let c0 = ga_msort_pass(ctx, ord, tmp, pcnt, 1) in let c1 = ga_msort_pass(c0, tmp, ord, pcnt, 2) in
   let c2 = ga_msort_pass(c1, ord, tmp, pcnt, 4) in let c3 = ga_msort_pass(c2, tmp, ord, pcnt, 8) in
@@ -2774,6 +2834,7 @@ effect(mmap) fn ga_og_ws_step(st:int, i:int, buf:int) -> int =
       (let u = ga_put64(st, 16, 1) in st + (u & 0))
   );
 
+/// Advances `pos` past ASCII whitespace bytes in `buf` up to `lim`.
 effect(mmap) fn ga_og_skip_ws(buf:int, pos:int, lim:int, st:int) -> int =
   pos >= lim ? lim : (
     let u0 = ga_put64(st, 0, pos) in let u1 = ga_put64(st, 8, pos) in let u2 = ga_put64(st, 16, 0) in
@@ -2793,6 +2854,7 @@ effect(mmap) fn ga_og_strend_step(st:int, i:int, buf:int) -> int =
     )
   );
 
+/// Finds the closing quote offset of a JSON string starting at `pos`, or -1.
 effect(mmap) fn ga_og_str_end(buf:int, pos:int, lim:int, st:int) -> int =
   pos >= lim ? (0 - 1) : (
     let u0 = ga_put64(st, 0, pos) in let u1 = ga_put64(st, 8, 0 - 1) in
