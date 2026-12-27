@@ -154,19 +154,19 @@ effect(mmap) fn mp_copy(dst:int, src:int, n:int, cfg:int) -> int =
   );
 /// Writes the HTTP probe request path segment for case 5.
 effect(mmap) fn mp_put_p5(p:int) -> int =
-  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 110) + mp_sb(p, 10, 111) + mp_sb(p, 11, 116) + mp_sb(p, 12, 105) + mp_sb(p, 13, 102) + mp_sb(p, 14, 105) + mp_sb(p, 15, 99) + mp_sb(p, 16, 97) + mp_sb(p, 17, 116) + mp_sb(p, 18, 105) + mp_sb(p, 19, 111) + mp_sb(p, 20, 110) + mp_sb(p, 21, 47) + mp_sb(p, 22, 104) + mp_sb(p, 23, 101) + mp_sb(p, 24, 97) + mp_sb(p, 25, 108) + mp_sb(p, 26, 116) + mp_sb(p, 27, 104) + mp_sb(p, 28, 32) + mp_sb(p, 29, 72) + mp_sb(p, 30, 84) + mp_sb(p, 31, 84) + mp_sb(p, 32, 80) + mp_sb(p, 33, 47) + mp_sb(p, 34, 49) + mp_sb(p, 35, 46) + mp_sb(p, 36, 49) + mp_sb(p, 37, 13) + mp_sb(p, 38, 10) + mp_sb(p, 39, 72) + mp_sb(p, 40, 111) + mp_sb(p, 41, 115) + mp_sb(p, 42, 116) + mp_sb(p, 43, 58) + mp_sb(p, 44, 32) + mp_sb(p, 45, 49) + mp_sb(p, 46, 50) + mp_sb(p, 47, 55) + mp_sb(p, 48, 46) + mp_sb(p, 49, 48) + mp_sb(p, 50, 46) + mp_sb(p, 51, 48) + mp_sb(p, 52, 46) + mp_sb(p, 53, 49) + mp_sb(p, 54, 13) + mp_sb(p, 55, 10) + mp_sb(p, 56, 88) + mp_sb(p, 57, 45) + mp_sb(p, 58, 82) + mp_sb(p, 59, 101) + mp_sb(p, 60, 113) + mp_sb(p, 61, 117) + mp_sb(p, 62, 101) + mp_sb(p, 63, 115) + mp_sb(p, 64, 116) + mp_sb(p, 65, 45) + mp_sb(p, 66, 73) + mp_sb(p, 67, 100) + mp_sb(p, 68, 58) + mp_sb(p, 69, 32) + mp_sb(p, 70, 109) + mp_sb(p, 71, 112) + mp_sb(p, 72, 45) + mp_sb(p, 73, 110) + mp_sb(p, 74, 106) + mp_sb(p, 75, 119) + mp_sb(p, 76, 116) + mp_sb(p, 77, 13) + mp_sb(p, 78, 10) + mp_sb(p, 79, 65) + mp_sb(p, 80, 117) + mp_sb(p, 81, 116) + mp_sb(p, 82, 104) + mp_sb(p, 83, 111) + mp_sb(p, 84, 114) + mp_sb(p, 85, 105) + mp_sb(p, 86, 122) + mp_sb(p, 87, 97) + mp_sb(p, 88, 116) + mp_sb(p, 89, 105) + mp_sb(p, 90, 111) + mp_sb(p, 91, 110) + mp_sb(p, 92, 58) + mp_sb(p, 93, 32) + mp_sb(p, 94, 66) + mp_sb(p, 95, 101) + mp_sb(p, 96, 97) + mp_sb(p, 97, 114) + mp_sb(p, 98, 101) + mp_sb(p, 99, 114) + mp_sb(p, 100, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7163369285420543535) + buf_set_u64(p, 16, 7307142546770719841) + buf_set_u64(p, 24, 6076561101258255457) + buf_set_u64(p, 32, 5190976025377451856) + buf_set_u64(p, 40, 3977295435410994031) + buf_set_u64(p, 48, 724289189523107886) + buf_set_u64(p, 56, 8315181416901127512) + buf_set_u64(p, 64, 8101166739872099700) + buf_set_u64(p, 72, 4686573156103253549) + buf_set_u64(p, 80, 7024042509054014581) + buf_set_u64(p, 88, 7296429781626612084) + mp_sb(p, 96, 97) + mp_sb(p, 97, 114) + mp_sb(p, 98, 101) + mp_sb(p, 99, 114) + mp_sb(p, 100, 32);
 /// Writes the HTTP probe request path segment for case 7.
 effect(mmap) fn mp_put_p7(p:int) -> int =
-  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 116) + mp_sb(p, 10, 114) + mp_sb(p, 11, 97) + mp_sb(p, 12, 110) + mp_sb(p, 13, 115) + mp_sb(p, 14, 112) + mp_sb(p, 15, 111) + mp_sb(p, 16, 114) + mp_sb(p, 17, 116) + mp_sb(p, 18, 45) + mp_sb(p, 19, 97) + mp_sb(p, 20, 99) + mp_sb(p, 21, 99) + mp_sb(p, 22, 111) + mp_sb(p, 23, 117) + mp_sb(p, 24, 110) + mp_sb(p, 25, 116) + mp_sb(p, 26, 105) + mp_sb(p, 27, 110) + mp_sb(p, 28, 103) + mp_sb(p, 29, 47) + mp_sb(p, 30, 104) + mp_sb(p, 31, 101) + mp_sb(p, 32, 97) + mp_sb(p, 33, 108) + mp_sb(p, 34, 116) + mp_sb(p, 35, 104) + mp_sb(p, 36, 32) + mp_sb(p, 37, 72) + mp_sb(p, 38, 84) + mp_sb(p, 39, 84) + mp_sb(p, 40, 80) + mp_sb(p, 41, 47) + mp_sb(p, 42, 49) + mp_sb(p, 43, 46) + mp_sb(p, 44, 49) + mp_sb(p, 45, 13) + mp_sb(p, 46, 10) + mp_sb(p, 47, 72) + mp_sb(p, 48, 111) + mp_sb(p, 49, 115) + mp_sb(p, 50, 116) + mp_sb(p, 51, 58) + mp_sb(p, 52, 32) + mp_sb(p, 53, 49) + mp_sb(p, 54, 50) + mp_sb(p, 55, 55) + mp_sb(p, 56, 46) + mp_sb(p, 57, 48) + mp_sb(p, 58, 46) + mp_sb(p, 59, 48) + mp_sb(p, 60, 46) + mp_sb(p, 61, 49) + mp_sb(p, 62, 13) + mp_sb(p, 63, 10) + mp_sb(p, 64, 88) + mp_sb(p, 65, 45) + mp_sb(p, 66, 82) + mp_sb(p, 67, 101) + mp_sb(p, 68, 113) + mp_sb(p, 69, 117) + mp_sb(p, 70, 101) + mp_sb(p, 71, 115) + mp_sb(p, 72, 116) + mp_sb(p, 73, 45) + mp_sb(p, 74, 73) + mp_sb(p, 75, 100) + mp_sb(p, 76, 58) + mp_sb(p, 77, 32) + mp_sb(p, 78, 109) + mp_sb(p, 79, 112) + mp_sb(p, 80, 45) + mp_sb(p, 81, 116) + mp_sb(p, 82, 106) + mp_sb(p, 83, 119) + mp_sb(p, 84, 116) + mp_sb(p, 85, 13) + mp_sb(p, 86, 10) + mp_sb(p, 87, 65) + mp_sb(p, 88, 117) + mp_sb(p, 89, 116) + mp_sb(p, 90, 104) + mp_sb(p, 91, 111) + mp_sb(p, 92, 114) + mp_sb(p, 93, 105) + mp_sb(p, 94, 122) + mp_sb(p, 95, 97) + mp_sb(p, 96, 116) + mp_sb(p, 97, 105) + mp_sb(p, 98, 111) + mp_sb(p, 99, 110) + mp_sb(p, 100, 58) + mp_sb(p, 101, 32) + mp_sb(p, 102, 66) + mp_sb(p, 103, 101) + mp_sb(p, 104, 97) + mp_sb(p, 105, 114) + mp_sb(p, 106, 101) + mp_sb(p, 107, 114) + mp_sb(p, 108, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8030045053520081967) + buf_set_u64(p, 16, 8462091503335732338) + buf_set_u64(p, 24, 7307142516689171566) + buf_set_u64(p, 32, 6076561101258255457) + buf_set_u64(p, 40, 5190976025377451856) + buf_set_u64(p, 48, 3977295435410994031) + buf_set_u64(p, 56, 724289189523107886) + buf_set_u64(p, 64, 8315181416901127512) + buf_set_u64(p, 72, 8101166739872099700) + buf_set_u64(p, 80, 4686573156103255085) + buf_set_u64(p, 88, 7024042509054014581) + buf_set_u64(p, 96, 7296429781626612084) + mp_sb(p, 104, 97) + mp_sb(p, 105, 114) + mp_sb(p, 106, 101) + mp_sb(p, 107, 114) + mp_sb(p, 108, 32);
 /// Writes the HTTP probe request path segment for case 9.
 effect(mmap) fn mp_put_p9(p:int) -> int =
-  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 108) + mp_sb(p, 10, 111) + mp_sb(p, 11, 103) + mp_sb(p, 12, 105) + mp_sb(p, 13, 115) + mp_sb(p, 14, 116) + mp_sb(p, 15, 105) + mp_sb(p, 16, 99) + mp_sb(p, 17, 115) + mp_sb(p, 18, 47) + mp_sb(p, 19, 104) + mp_sb(p, 20, 101) + mp_sb(p, 21, 97) + mp_sb(p, 22, 108) + mp_sb(p, 23, 116) + mp_sb(p, 24, 104) + mp_sb(p, 25, 32) + mp_sb(p, 26, 72) + mp_sb(p, 27, 84) + mp_sb(p, 28, 84) + mp_sb(p, 29, 80) + mp_sb(p, 30, 47) + mp_sb(p, 31, 49) + mp_sb(p, 32, 46) + mp_sb(p, 33, 49) + mp_sb(p, 34, 13) + mp_sb(p, 35, 10) + mp_sb(p, 36, 72) + mp_sb(p, 37, 111) + mp_sb(p, 38, 115) + mp_sb(p, 39, 116) + mp_sb(p, 40, 58) + mp_sb(p, 41, 32) + mp_sb(p, 42, 49) + mp_sb(p, 43, 50) + mp_sb(p, 44, 55) + mp_sb(p, 45, 46) + mp_sb(p, 46, 48) + mp_sb(p, 47, 46) + mp_sb(p, 48, 48) + mp_sb(p, 49, 46) + mp_sb(p, 50, 49) + mp_sb(p, 51, 13) + mp_sb(p, 52, 10) + mp_sb(p, 53, 88) + mp_sb(p, 54, 45) + mp_sb(p, 55, 82) + mp_sb(p, 56, 101) + mp_sb(p, 57, 113) + mp_sb(p, 58, 117) + mp_sb(p, 59, 101) + mp_sb(p, 60, 115) + mp_sb(p, 61, 116) + mp_sb(p, 62, 45) + mp_sb(p, 63, 73) + mp_sb(p, 64, 100) + mp_sb(p, 65, 58) + mp_sb(p, 66, 32) + mp_sb(p, 67, 109) + mp_sb(p, 68, 112) + mp_sb(p, 69, 45) + mp_sb(p, 70, 108) + mp_sb(p, 71, 106) + mp_sb(p, 72, 119) + mp_sb(p, 73, 116) + mp_sb(p, 74, 13) + mp_sb(p, 75, 10) + mp_sb(p, 76, 65) + mp_sb(p, 77, 117) + mp_sb(p, 78, 116) + mp_sb(p, 79, 104) + mp_sb(p, 80, 111) + mp_sb(p, 81, 114) + mp_sb(p, 82, 105) + mp_sb(p, 83, 122) + mp_sb(p, 84, 97) + mp_sb(p, 85, 116) + mp_sb(p, 86, 105) + mp_sb(p, 87, 111) + mp_sb(p, 88, 110) + mp_sb(p, 89, 58) + mp_sb(p, 90, 32) + mp_sb(p, 91, 66) + mp_sb(p, 92, 101) + mp_sb(p, 93, 97) + mp_sb(p, 94, 114) + mp_sb(p, 95, 101) + mp_sb(p, 96, 114) + mp_sb(p, 97, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7598825367824985135) + buf_set_u64(p, 16, 8389187294051922787) + buf_set_u64(p, 24, 3544139754885357672) + buf_set_u64(p, 32, 8391172885918331182) + buf_set_u64(p, 40, 3328210939226955834) + buf_set_u64(p, 48, 5921485885256314416) + buf_set_u64(p, 56, 5272998777692975461) + buf_set_u64(p, 64, 7668554226395527780) + buf_set_u64(p, 72, 7526769799444919415) + buf_set_u64(p, 80, 8028075772779000431) + buf_set_u64(p, 88, 7310012232704735854) + mp_sb(p, 96, 114) + mp_sb(p, 97, 32);
 /// Writes the HTTP probe request path segment for case 11.
 effect(mmap) fn mp_put_p11(p:int) -> int =
-  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 111) + mp_sb(p, 10, 110) + mp_sb(p, 11, 101) + mp_sb(p, 12, 99) + mp_sb(p, 13, 47) + mp_sb(p, 14, 115) + mp_sb(p, 15, 116) + mp_sb(p, 16, 97) + mp_sb(p, 17, 116) + mp_sb(p, 18, 117) + mp_sb(p, 19, 115) + mp_sb(p, 20, 32) + mp_sb(p, 21, 72) + mp_sb(p, 22, 84) + mp_sb(p, 23, 84) + mp_sb(p, 24, 80) + mp_sb(p, 25, 47) + mp_sb(p, 26, 49) + mp_sb(p, 27, 46) + mp_sb(p, 28, 49) + mp_sb(p, 29, 13) + mp_sb(p, 30, 10) + mp_sb(p, 31, 72) + mp_sb(p, 32, 111) + mp_sb(p, 33, 115) + mp_sb(p, 34, 116) + mp_sb(p, 35, 58) + mp_sb(p, 36, 32) + mp_sb(p, 37, 49) + mp_sb(p, 38, 50) + mp_sb(p, 39, 55) + mp_sb(p, 40, 46) + mp_sb(p, 41, 48) + mp_sb(p, 42, 46) + mp_sb(p, 43, 48) + mp_sb(p, 44, 46) + mp_sb(p, 45, 49) + mp_sb(p, 46, 13) + mp_sb(p, 47, 10) + mp_sb(p, 48, 88) + mp_sb(p, 49, 45) + mp_sb(p, 50, 82) + mp_sb(p, 51, 101) + mp_sb(p, 52, 113) + mp_sb(p, 53, 117) + mp_sb(p, 54, 101) + mp_sb(p, 55, 115) + mp_sb(p, 56, 116) + mp_sb(p, 57, 45) + mp_sb(p, 58, 73) + mp_sb(p, 59, 100) + mp_sb(p, 60, 58) + mp_sb(p, 61, 32) + mp_sb(p, 62, 109) + mp_sb(p, 63, 112) + mp_sb(p, 64, 45) + mp_sb(p, 65, 111) + mp_sb(p, 66, 106) + mp_sb(p, 67, 119) + mp_sb(p, 68, 116) + mp_sb(p, 69, 13) + mp_sb(p, 70, 10) + mp_sb(p, 71, 65) + mp_sb(p, 72, 117) + mp_sb(p, 73, 116) + mp_sb(p, 74, 104) + mp_sb(p, 75, 111) + mp_sb(p, 76, 114) + mp_sb(p, 77, 105) + mp_sb(p, 78, 122) + mp_sb(p, 79, 97) + mp_sb(p, 80, 116) + mp_sb(p, 81, 105) + mp_sb(p, 82, 111) + mp_sb(p, 83, 110) + mp_sb(p, 84, 58) + mp_sb(p, 85, 32) + mp_sb(p, 86, 66) + mp_sb(p, 87, 101) + mp_sb(p, 88, 97) + mp_sb(p, 89, 114) + mp_sb(p, 90, 101) + mp_sb(p, 91, 114) + mp_sb(p, 92, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8391102634671370031) + buf_set_u64(p, 16, 6076561101442872417) + buf_set_u64(p, 24, 5190976025377451856) + buf_set_u64(p, 32, 3977295435410994031) + buf_set_u64(p, 40, 724289189523107886) + buf_set_u64(p, 48, 8315181416901127512) + buf_set_u64(p, 56, 8101166739872099700) + buf_set_u64(p, 64, 4686573156103253805) + buf_set_u64(p, 72, 7024042509054014581) + buf_set_u64(p, 80, 7296429781626612084) + mp_sb(p, 88, 97) + mp_sb(p, 89, 114) + mp_sb(p, 90, 101) + mp_sb(p, 91, 114) + mp_sb(p, 92, 32);
 /// Writes the HTTP/1.1 Connection: close trailer into buffer p.
 effect(mmap) fn mp_put_tail(p:int) -> int =
-  mp_sb(p, 0, 13) + mp_sb(p, 1, 10) + mp_sb(p, 2, 67) + mp_sb(p, 3, 111) + mp_sb(p, 4, 110) + mp_sb(p, 5, 110) + mp_sb(p, 6, 101) + mp_sb(p, 7, 99) + mp_sb(p, 8, 116) + mp_sb(p, 9, 105) + mp_sb(p, 10, 111) + mp_sb(p, 11, 110) + mp_sb(p, 12, 58) + mp_sb(p, 13, 32) + mp_sb(p, 14, 99) + mp_sb(p, 15, 108) + mp_sb(p, 16, 111) + mp_sb(p, 17, 115) + mp_sb(p, 18, 101) + mp_sb(p, 19, 13) + mp_sb(p, 20, 10) + mp_sb(p, 21, 13) + mp_sb(p, 22, 10);
+  buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + mp_sb(p, 16, 111) + mp_sb(p, 17, 115) + mp_sb(p, 18, 101) + mp_sb(p, 19, 13) + mp_sb(p, 20, 10) + mp_sb(p, 21, 13) + mp_sb(p, 22, 10);
 /// Sends an authenticated HTTP probe request with a Bearer JWT token.
 effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
   let plen = cid == 5 ? 101 : (cid == 7 ? 109 : (cid == 9 ? 98 : 93)) in
@@ -292,9 +292,7 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
 
 /// Formats a synthetic HTTP/1.1 status line with digits d0..d2 for selftest.
 effect(mmap) fn mp_put_http_status(b:int, d0:int, d1:int, d2:int) -> int =
-  mp_sb(b, 0, 72) + mp_sb(b, 1, 84) + mp_sb(b, 2, 84) + mp_sb(b, 3, 80) +
-  mp_sb(b, 4, 47) + mp_sb(b, 5, 49) + mp_sb(b, 6, 46) + mp_sb(b, 7, 49) +
-  mp_sb(b, 8, 32) + mp_sb(b, 9, d0) + mp_sb(b, 10, d1) + mp_sb(b, 11, d2) +
+  buf_set_u64(b, 0, 3543824036068086856) + mp_sb(b, 8, 32) + mp_sb(b, 9, d0) + mp_sb(b, 10, d1) + mp_sb(b, 11, d2) +
   mp_sb(b, 12, 32) + mp_sb(b, 13, 79) + mp_sb(b, 14, 75);
 
 /// Runs internal HTTP status parsing and mode validation self-tests.
@@ -539,25 +537,12 @@ effect(mmap) fn mp_u64_fmt_buf(val:int, dst:int, tmp:int, out:int, cfg:int) -> i
 // {"alg":"HS256","typ":"JWT"} (27 bytes)
 /// Writes the HS256 JWT header JSON literal into buffer p.
 effect(mmap) fn mp_put_jwt_hdr(p:int) -> int =
-  mp_sb(p, 0, 123) + mp_sb(p, 1, 34) + mp_sb(p, 2, 97) + mp_sb(p, 3, 108) +
-  mp_sb(p, 4, 103) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58) + mp_sb(p, 7, 34) +
-  mp_sb(p, 8, 72) + mp_sb(p, 9, 83) + mp_sb(p, 10, 50) + mp_sb(p, 11, 53) +
-  mp_sb(p, 12, 54) + mp_sb(p, 13, 34) + mp_sb(p, 14, 44) + mp_sb(p, 15, 34) +
-  mp_sb(p, 16, 116) + mp_sb(p, 17, 121) + mp_sb(p, 18, 112) + mp_sb(p, 19, 34) +
-  mp_sb(p, 20, 58) + mp_sb(p, 21, 34) + mp_sb(p, 22, 74) + mp_sb(p, 23, 87) +
-  mp_sb(p, 24, 84) + mp_sb(p, 25, 34) + mp_sb(p, 26, 125);
+  buf_set_u64(p, 0, 2466321573534048891) + buf_set_u64(p, 8, 2462380712480887624) + buf_set_u64(p, 16, 6289877462657562996) + mp_sb(p, 24, 84) + mp_sb(p, 25, 34) + mp_sb(p, 26, 125);
 
 // {"sub":"mesh-probe-timer","iat": (32 bytes)
 /// Writes the JWT payload JSON prefix literal into buffer p.
 effect(mmap) fn mp_put_pay_pre(p:int) -> int =
-  mp_sb(p, 0, 123) + mp_sb(p, 1, 34) + mp_sb(p, 2, 115) + mp_sb(p, 3, 117) +
-  mp_sb(p, 4, 98) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58) + mp_sb(p, 7, 34) +
-  mp_sb(p, 8, 109) + mp_sb(p, 9, 101) + mp_sb(p, 10, 115) + mp_sb(p, 11, 104) +
-  mp_sb(p, 12, 45) + mp_sb(p, 13, 112) + mp_sb(p, 14, 114) + mp_sb(p, 15, 111) +
-  mp_sb(p, 16, 98) + mp_sb(p, 17, 101) + mp_sb(p, 18, 45) + mp_sb(p, 19, 116) +
-  mp_sb(p, 20, 105) + mp_sb(p, 21, 109) + mp_sb(p, 22, 101) + mp_sb(p, 23, 114) +
-  mp_sb(p, 24, 34) + mp_sb(p, 25, 44) + mp_sb(p, 26, 34) + mp_sb(p, 27, 105) +
-  mp_sb(p, 28, 97) + mp_sb(p, 29, 116) + mp_sb(p, 30, 34) + mp_sb(p, 31, 58);
+  buf_set_u64(p, 0, 2466321552211387003) + buf_set_u64(p, 8, 8030604425883247981) + buf_set_u64(p, 16, 8243114992659686754) + buf_set_u64(p, 24, 4189038565132479522);
 
 // ,"exp": (7 bytes)
 /// Writes the JWT payload JSON middle claims separator into buffer p.
@@ -568,31 +553,17 @@ effect(mmap) fn mp_put_pay_mid(p:int) -> int =
 // /proc/self/environ (18 bytes + NUL)
 /// Writes the '/proc/self/environ' path literal into buffer p.
 effect(mmap) fn mp_put_proc_env(p:int) -> int =
-  mp_sb(p, 0, 47) + mp_sb(p, 1, 112) + mp_sb(p, 2, 114) + mp_sb(p, 3, 111) +
-  mp_sb(p, 4, 99) + mp_sb(p, 5, 47) + mp_sb(p, 6, 115) + mp_sb(p, 7, 101) +
-  mp_sb(p, 8, 108) + mp_sb(p, 9, 102) + mp_sb(p, 10, 47) + mp_sb(p, 11, 101) +
-  mp_sb(p, 12, 110) + mp_sb(p, 13, 118) + mp_sb(p, 14, 105) + mp_sb(p, 15, 114) +
-  mp_sb(p, 16, 111) + mp_sb(p, 17, 110) + mp_sb(p, 18, 0);
+  buf_set_u64(p, 0, 7310238724270485551) + buf_set_u64(p, 8, 8244250809394488940) + mp_sb(p, 16, 111) + mp_sb(p, 17, 110) + mp_sb(p, 18, 0);
 
 // /etc/slteshka-gateway-gs-shadow.env (35 bytes + NUL)
 /// Writes the default gateway env file path literal into buffer p.
 effect(mmap) fn mp_put_def_env(p:int) -> int =
-  mp_sb(p, 0, 47) + mp_sb(p, 1, 101) + mp_sb(p, 2, 116) + mp_sb(p, 3, 99) +
-  mp_sb(p, 4, 47) + mp_sb(p, 5, 115) + mp_sb(p, 6, 108) + mp_sb(p, 7, 116) +
-  mp_sb(p, 8, 101) + mp_sb(p, 9, 115) + mp_sb(p, 10, 104) + mp_sb(p, 11, 107) +
-  mp_sb(p, 12, 97) + mp_sb(p, 13, 45) + mp_sb(p, 14, 103) + mp_sb(p, 15, 97) +
-  mp_sb(p, 16, 116) + mp_sb(p, 17, 101) + mp_sb(p, 18, 119) + mp_sb(p, 19, 97) +
-  mp_sb(p, 20, 121) + mp_sb(p, 21, 45) + mp_sb(p, 22, 103) + mp_sb(p, 23, 115) +
-  mp_sb(p, 24, 45) + mp_sb(p, 25, 115) + mp_sb(p, 26, 104) + mp_sb(p, 27, 97) +
-  mp_sb(p, 28, 100) + mp_sb(p, 29, 111) + mp_sb(p, 30, 119) + mp_sb(p, 31, 46) +
-  mp_sb(p, 32, 101) + mp_sb(p, 33, 110) + mp_sb(p, 34, 118) + mp_sb(p, 35, 0);
+  buf_set_u64(p, 0, 8389206853253621039) + buf_set_u64(p, 8, 7018628440717292389) + buf_set_u64(p, 16, 8315665236312417652) + buf_set_u64(p, 24, 3348267324894901037) + mp_sb(p, 32, 101) + mp_sb(p, 33, 110) + mp_sb(p, 34, 118) + mp_sb(p, 35, 0);
 
 // /gw_secret (10 bytes + NUL)
 /// Writes the gateway secret credential filename suffix into buffer p.
 effect(mmap) fn mp_put_gw_secret_suf(p:int) -> int =
-  mp_sb(p, 0, 47) + mp_sb(p, 1, 103) + mp_sb(p, 2, 119) + mp_sb(p, 3, 95) +
-  mp_sb(p, 4, 115) + mp_sb(p, 5, 101) + mp_sb(p, 6, 99) + mp_sb(p, 7, 114) +
-  mp_sb(p, 8, 101) + mp_sb(p, 9, 116) + mp_sb(p, 10, 0);
+  buf_set_u64(p, 0, 8242543289215444783) + mp_sb(p, 8, 101) + mp_sb(p, 9, 116) + mp_sb(p, 10, 0);
 
 // Build HS256 JWT into jwtbuf (mem + 103680), return length
 /// Constructs and HS256-signs a short-lived probe JWT using secret sec.
@@ -827,21 +798,10 @@ effect(mmap) fn mp_put_abc(p:int) -> int =
   mp_sb(p, 0, 97) + mp_sb(p, 1, 98) + mp_sb(p, 2, 99);
 /// Writes the synthetic env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_test_env(p:int) -> int =
-  mp_sb(p, 0, 70) + mp_sb(p, 1, 79) + mp_sb(p, 2, 79) + mp_sb(p, 3, 61) +
-  mp_sb(p, 4, 49) + mp_sb(p, 5, 10) + mp_sb(p, 6, 71) + mp_sb(p, 7, 87) +
-  mp_sb(p, 8, 95) + mp_sb(p, 9, 83) + mp_sb(p, 10, 72) + mp_sb(p, 11, 65) +
-  mp_sb(p, 12, 68) + mp_sb(p, 13, 79) + mp_sb(p, 14, 87) + mp_sb(p, 15, 95) +
-  mp_sb(p, 16, 83) + mp_sb(p, 17, 69) + mp_sb(p, 18, 67) + mp_sb(p, 19, 82) +
-  mp_sb(p, 20, 69) + mp_sb(p, 21, 84) + mp_sb(p, 22, 61) + mp_sb(p, 23, 34) +
-  mp_sb(p, 24, 115) + mp_sb(p, 25, 101) + mp_sb(p, 26, 99) + mp_sb(p, 27, 34) +
-  mp_sb(p, 28, 10);
+  buf_set_u64(p, 0, 6289006611244470086) + buf_set_u64(p, 8, 6870046911148610399) + buf_set_u64(p, 16, 2467220827578516819) + mp_sb(p, 24, 115) + mp_sb(p, 25, 101) + mp_sb(p, 26, 99) + mp_sb(p, 27, 34) + mp_sb(p, 28, 10);
 /// Writes an empty env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_empty_env(p:int) -> int =
-  mp_sb(p, 0, 71) + mp_sb(p, 1, 87) + mp_sb(p, 2, 95) + mp_sb(p, 3, 83) +
-  mp_sb(p, 4, 72) + mp_sb(p, 5, 65) + mp_sb(p, 6, 68) + mp_sb(p, 7, 79) +
-  mp_sb(p, 8, 87) + mp_sb(p, 9, 95) + mp_sb(p, 10, 83) + mp_sb(p, 11, 69) +
-  mp_sb(p, 12, 67) + mp_sb(p, 13, 82) + mp_sb(p, 14, 69) + mp_sb(p, 15, 84) +
-  mp_sb(p, 16, 61) + mp_sb(p, 17, 34) + mp_sb(p, 18, 34) + mp_sb(p, 19, 10);
+  buf_set_u64(p, 0, 5711762006304839495) + buf_set_u64(p, 8, 6072350121458360151) + mp_sb(p, 16, 61) + mp_sb(p, 17, 34) + mp_sb(p, 18, 34) + mp_sb(p, 19, 10);
 
 /// Runs internal SHA-256, HMAC-SHA256, base64url, and JWT signing self-tests.
 effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
