@@ -825,17 +825,17 @@ effect(mmap) fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int)
 /// Writes a dx-run path literal into dst.
 effect(mmap) fn gax_ga_w_dx_p(dst:int, k:int) -> int =
   k == 0 ? (let _a=ga_s64(dst,0,7161113929356619311) + buf_set_byte(dst, 8, 104) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 0) in _a&0) :
-  k == 1 ? (let _a=buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 98) + buf_set_byte(dst, 2, 105) + buf_set_byte(dst, 3, 110) + buf_set_byte(dst, 4, 0) in _a&0) :
-  k == 2 ? (let _a=ga_s64(dst,0,8247343761545191983) + ga_s64(dst,8,7310236593828098145) + ga_s64(dst,16,3917909816997995621) + buf_set_byte(dst, 24, 52) + buf_set_byte(dst, 25, 46) + buf_set_byte(dst, 26, 101) + buf_set_byte(dst, 27, 108) + buf_set_byte(dst, 28, 102) + buf_set_byte(dst, 29, 0) in _a&0) :
+  k == 1 ? (let _a=ga_s64(dst,0,1852400175) in _a&0) :
+  k == 2 ? (let _a=ga_s64(dst,0,8247343761545191983) + ga_s64(dst,8,7310236593828098145) + ga_s64(dst,16,3917909816997995621) + ga_s64(dst,24,439905234484) in _a&0) :
   k == 3 ? (let _a=ga_s64(dst,0,7380385139365012270) + buf_set_byte(dst, 8, 0) in _a&0) :
-  k == 4 ? (let _a=buf_set_byte(dst, 0, 46) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 102) + buf_set_byte(dst, 4, 0) in _a&0) :
+  k == 4 ? (let _a=ga_s64(dst,0,1718379822) in _a&0) :
   k == 5 ? (let _a=ga_s64(dst,0,7161113929356619311) + ga_s64(dst,8,4066594768706037096) + buf_set_byte(dst, 16, 0) in _a&0) :
   (let _a=ga_s64(dst,0,7815273878500238383) + buf_set_byte(dst, 8, 108) + buf_set_byte(dst, 9, 0) in _a&0);
 
 /// Writes a dx-run flag literal into dst.
 effect(mmap) fn gax_ga_w_dx_f(dst:int, k:int) -> int =
-  k == 0 ? (let _a=ga_s64(dst,0,8026308938844876077) + buf_set_byte(dst, 8, 109) + buf_set_byte(dst, 9, 112) + buf_set_byte(dst, 10, 105) + buf_set_byte(dst, 11, 108) + buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 0) in _a&0) :
-  k == 1 ? (let _a=buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 108) + buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 0) in _a&0) :
+  k == 0 ? (let _a=ga_s64(dst,0,8026308938844876077) + ga_s64(dst,8,435610546285) in _a&0) :
+  k == 1 ? (let _a=ga_s64(dst,0,452790005037) in _a&0) :
   k == 2 ? (let _a=ga_s64(dst,0,7957694959391485229) + buf_set_byte(dst, 8, 115) + buf_set_byte(dst, 9, 0) in _a&0) :
   k == 3 ? (let _a=ga_s64(dst,0,8241987958600838445) + buf_set_byte(dst, 8, 115) + buf_set_byte(dst, 9, 0) in _a&0) :
   k == 4 ? (let _a=ga_s64(dst,0,7957694959391485229) + ga_s64(dst,8,32770349001437741) in _a&0) :

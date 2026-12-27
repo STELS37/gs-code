@@ -606,11 +606,11 @@ fn r61_emit_tail(b:int, off:int) -> int =
 
 /// Implements r61 zero all.
 fn r61_zero_all(acc:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(b, i, 0) in acc + (_w & 0);
+  let _w = buf_set_u64(b, i * 8, 0) in acc + (_w & 0);
 
 /// Implements r61 emit init elf.
 fn r61_emit_init_elf(b:int, st:int) -> int =
-  let _z = iterate(r61_zero_all, 16384, 0, b) in
+  let _z = iterate(r61_zero_all, 2048, 0, b) in
   let _eh = bslice_put_u32_le(b, 0, 1179403647) +
             buf_set_byte(b, 4, 2) + buf_set_byte(b, 5, 1) + buf_set_byte(b, 6, 1) +
             r61_p16(b, 16, 2) + r61_p16(b, 18, 183) + r61_p32(b, 20, 1) +
@@ -629,7 +629,7 @@ fn r61_emit_init_elf(b:int, st:int) -> int =
   let op_end = iterate(r61_emit_op_step, 17, h_end, b) in
   let p_end = r61_emit_parent_and_exit(b, op_end) in
   let t_end = r61_emit_tail(b, p_end) in
-  let _sc = iterate(r61_zero_all, 128, 0, b + 2368) in
+  let _sc = iterate(r61_zero_all, 16, 0, b + 2368) in
   (t_end < 2048 && _bf < 16384 && ((_z + _eh + _ph + _st + _tb + _sc) & 0) == 0) ? 16384 : (0 - t_end);
 
 
@@ -671,7 +671,7 @@ fn r61_emit_init_cpio(b:int, st:int) -> int =
   let elf_sz = r61_emit_init_elf(b + 116, st) in
   let h1 = r61_put_cpio_hdr(b, 16500, 0, 0, 0, 11) in
   let _n1 = buf_set_u64(b, h1, 2401057745290744404) + buf_set_u64(b, h1 + 6, 555819346) in
-  let _p = iterate(r61_zero_all, 272, 0, b + 16624) in
+  let _p = iterate(r61_zero_all, 34, 0, b + 16624) in
   (elf_sz == 16384 && ((_n0 + _n1 + _p) & 0) == 0) ? 16896 : (0 - elf_sz);
 
 /// Implements r61 parse mode.
