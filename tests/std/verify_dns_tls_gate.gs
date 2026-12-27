@@ -1,5 +1,6 @@
 import "std/net_dns.gs"
 import "std/crypto_asn1_x509.gs"
+import "std/net_tls.gs"
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
 // std/dns, std/tls_record & std/x509_tbs (222 checks, let-in pure-GS canon).
@@ -812,13 +813,8 @@ fn w31_verify_dns_0_std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, 
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
   let r1 = w31_verify_dns_0_tls13rf_validate_record(ctype, legacy_ver, rec_len) in
   r1 != gs_hdr_ok() ? r1 :
-  w31_verify_dns_0_tls_record_validate(ctype, legacy_ver, rec_len, avail);
+  tls_record_validate(ctype, legacy_ver, rec_len, avail);
 /// Validate TLS record content type, legacy version, length, and available bytes.
-fn w31_verify_dns_0_tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
-  (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
-  ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
-  ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
-
 /// Entrypoint summing all DNS, TLS, and X.509 gate checks and returning 0 when all pass.
 fn main_dns_tls_gate(x:int) -> int =
   let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_dns_srv_caa_x509_bc_eku() + chk_dns_tlsa_dname_x509_nc_ocsp() + chk_dns_caa_naptr_x509_pol_aia() + chk_dns_svcb_ds_x509_crldp_eku() + chk_dns_dnskey_rrsig_x509_bc_ku() + chk_dns_nsec3_ptr_x509_san_ski() + chk_dns_txt_mx_x509_val_ser() + chk_dns_caa_srv_x509_nc_eku() + chk_dns_ds_tlsa_x509_aia_crldp() + chk_dns_svcb_https_x509_pol_pc() + chk_dns_naptr_sshfp_x509_iap_sda() + chk_tls() + chk_x509() + chk_x509_c_parity() in

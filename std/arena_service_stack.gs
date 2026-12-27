@@ -6,6 +6,7 @@
 
 import "std/arena.gs"
 import "std/codec_json.gs"
+import "std/net_tls.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// [HTTP core] httpc method allows body. Params: (method_id). Returns: int (negative/non-zero signals contract error).
@@ -69,10 +70,6 @@ fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_fl
   (httpc_valid_version(ver) == 0) ? 402 :
   ((target_len <= 0) || (target_len > 8192) || (target_flags != 0)) ? 403 : 0;
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
-  (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
-  ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
-  ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
 /// [hdr status] gs hdr ok. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_hdr_ok() -> int = 0;
 /// TLS 1.3 handshake/record framing: tls13rf validate record. params: (ct: int, legacy_ver: int, enc_len: int); returns `int` (pure/deterministic contract; check caller bounds).
