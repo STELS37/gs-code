@@ -2230,6 +2230,24 @@ effect(mmap) fn lit_dg_got(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263946463008)) 
 effect(mmap) fn lit_dg_exp(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7310577382458942778) + wr_u64_le(b, 8, 15716)) & 0);
 /// Writes literal 'E_EFFECT_VIOLATION' (18 bytes) into buffer b.
 effect(mmap) fn lit_dg_eff(b:int) -> int = 18 + ((wr_u64_le(b, 0, 6071772890754539333) + wr_u64_le(b, 8, 5283920058815960671) + wr_u64_le(b, 16, 20047)) & 0);
+effect(mmap) fn lit_dg_str_lit_arg(b:int) -> int = 16 + ((wr_u64_le(b, 0, 5932458277485109061) + wr_u64_le(b, 8, 5139242002474945631)) & 0);
+effect(mmap) fn lit_gserr_pfx(b:int) -> int = 7 + ((wr_u64_le(b, 0, 34993410416792391)) & 0);
+effect(mmap) fn lit_gserr_clinoeff(b:int) -> int = 15 + ((wr_u64_le(b, 0, 5714609745596473157) + wr_u64_le(b, 8, 23717862854509919)) & 0);
+effect(mmap) fn lit_gserr_mdep(b:int) -> int = 13 + ((wr_u64_le(b, 0, 5641131625435455301) + wr_u64_le(b, 8, 344759492423)) & 0);
+effect(mmap) fn lit_gserr_s1(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5927106954375946053) + wr_u64_le(b, 8, 17747)) & 0);
+effect(mmap) fn lit_gserr_s2(b:int) -> int = 12 + ((wr_u64_le(b, 0, 6000292647360749381) + wr_u64_le(b, 8, 1163283535)) & 0);
+effect(mmap) fn lit_gserr_s3(b:int) -> int = 12 + ((wr_u64_le(b, 0, 5715719246899797829) + wr_u64_le(b, 8, 1413694794)) & 0);
+effect(mmap) fn lit_gserr_s4(b:int) -> int = 9 + ((wr_u64_le(b, 0, 5281954213177548613) + wr_u64_le(b, 8, 84)) & 0);
+effect(mmap) fn lit_gserr_s5(b:int) -> int = 9 + ((wr_u64_le(b, 0, 5641123980058517317) + wr_u64_le(b, 8, 75)) & 0);
+effect(mmap) fn lit_gserr_loc0(b:int) -> int = 5 + ((wr_u64_le(b, 0, 533385064506)) & 0);
+effect(mmap) fn lit_gserr_rc1(b:int) -> int = 5 + ((wr_u64_le(b, 0, 262821605920)) & 0);
+effect(mmap) fn lit_gserr_hclinoeff(b:int) -> int = 27 + ((wr_u64_le(b, 0, 7306640031033353313) + wr_u64_le(b, 8, 8242818163094287459) + wr_u64_le(b, 16, 7376730628900745327) + wr_u64_le(b, 24, 6775148)) & 0);
+effect(mmap) fn lit_gserr_hmdep(b:int) -> int = 30 + ((wr_u64_le(b, 0, 7306069410335516771) + wr_u64_le(b, 8, 7016441593526771568) + wr_u64_le(b, 16, 7596853926446457966) + wr_u64_le(b, 24, 126918152778611)) & 0);
+effect(mmap) fn lit_gserr_hs1(b:int) -> int = 41 + ((wr_u64_le(b, 0, 8751443415744735331) + wr_u64_le(b, 8, 6877682036780397678) + wr_u64_le(b, 16, 6877682036462614900) + wr_u64_le(b, 24, 7016454714718316133) + wr_u64_le(b, 32, 8028075772678729326) + wr_u64_le(b, 40, 110)) & 0);
+effect(mmap) fn lit_gserr_hs2(b:int) -> int = 33 + ((wr_u64_le(b, 0, 7883937537522493539) + wr_u64_le(b, 8, 6877682036714401648) + wr_u64_le(b, 16, 8241425068759808371) + wr_u64_le(b, 24, 8028075858443858789) + wr_u64_le(b, 32, 110)) & 0);
+effect(mmap) fn lit_gserr_hs3(b:int) -> int = 39 + ((wr_u64_le(b, 0, 7310010060009465955) + wr_u64_le(b, 8, 8030604640564440931) + wr_u64_le(b, 16, 6876556179756246378) + wr_u64_le(b, 24, 8243126013414830703) + wr_u64_le(b, 32, 32497618477739103)) & 0);
+effect(mmap) fn lit_gserr_hs4(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3779469427127707747) + wr_u64_le(b, 8, 8243122736305366367) + wr_u64_le(b, 16, 7021802808146879327) + wr_u64_le(b, 24, 6877682036697755241) + wr_u64_le(b, 32, 111482039922799)) & 0);
+effect(mmap) fn lit_gserr_hs5(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7810754043577722979) + wr_u64_le(b, 8, 7741240723671103078) + wr_u64_le(b, 16, 7021802808146879327) + wr_u64_le(b, 24, 1937010281)) & 0);
 
 /// Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
 effect(mmap) fn lit_ea_hex(b:int) -> int = 77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
@@ -2862,6 +2880,90 @@ effect(mmap, write) fn dg_emit_eff(ctx:int, fn_line:int) -> int =
   let _w = gdcc18_write_all(2, out, p3) in
   1 + (_w & 0);
 
+/// Returns 1 if byte slice equals ASCII "let".
+effect(mmap) fn dg_eq_kw_let(buf:int, off:int, n:int) -> int =
+  (n == 3 && buf_byte(buf, off) == 108 && buf_byte(buf, off + 1) == 101 && buf_byte(buf, off + 2) == 116) ? 1 : 0;
+
+/// Iterate step skipping horizontal whitespace and newlines.
+effect(mmap) fn dg_skip_wsnl_step(pos:int, i:int, buf:int, n:int) -> int =
+  (pos >= n || (dg_is_ws(buf_byte(buf, pos)) == 0 && buf_byte(buf, pos) != 10)) ? pos : (pos + 1);
+
+/// Records a local identifier bound to a string literal (let id = "...").
+effect(mmap) fn dg_sv_add(ctx:int, buf:int, off:int, n:int) -> int =
+  let cnt = rd_u64_le(ctx, 136) in
+  cnt >= 256 ? 0 :
+  let tbl = rd_u64_le(ctx, 128) in
+  let ent = tbl + cnt * 16 in
+  let _w = wr_u64_le(ent, 0, off) + wr_u64_le(ent, 8, n) + wr_u64_le(ctx, 136, cnt + 1) in
+  0 + (_w & 0);
+
+/// Iterate step checking whether sv_tbl[i] matches buf[off..off+n].
+effect(mmap) fn dg_sv_has_step(acc:int, i:int, ctx:int, buf:int, key:int) -> int =
+  acc == 1 ? 1 :
+  let off = key & 16777215 in
+  let n = (key >> 24) & 65535 in
+  let tbl = rd_u64_le(ctx, 128) in
+  let ent = tbl + i * 16 in
+  let eo = rd_u64_le(ent, 0) in
+  let el = rd_u64_le(ent, 8) in
+  el != n ? 0 : dg_slice_eq(buf + eo, buf + off, n);
+
+/// Returns 1 if identifier slice buf[off..off+n] is bound to a string literal.
+effect(mmap) fn dg_sv_has(ctx:int, buf:int, off:int, n:int) -> int =
+  let cnt = rd_u64_le(ctx, 136) in
+  cnt <= 0 ? 0 :
+  let key = (off & 16777215) | ((n & 65535) << 24) in
+  iterate(dg_sv_has_step, cnt, 0, ctx, buf, key);
+
+/// Iterate step scanning call args for direct string literals or string-lit-bound ids.
+effect(mmap) fn dg_scan_str_arg_step(st:int, i:int, ctx:int, buf:int, n:int) -> int =
+  let pos = st & 16777215 in
+  let depth = (st >> 24) & 255 in
+  let exp_arg = (st >> 32) & 1 in
+  let done = (st >> 33) & 1 in
+  let hit = (st >> 34) & 1 in
+  (done == 1 || hit == 1 || pos >= n) ? st :
+  let c = buf_byte(buf, pos) in
+  (dg_is_ws(c) == 1 || c == 10) ? ((pos + 1) | (depth << 24) | (exp_arg << 32)) :
+  (depth == 0 && exp_arg == 1) ? (
+    c == 34 ? (pos | (depth << 24) | (1 << 33) | (1 << 34)) :
+    dg_is_id_start(c) == 1 ? (
+      let ep = iterate(dg_skip_id_step, n - pos, pos + 1, buf, n) in
+      let ak = iterate(dg_skip_wsnl_step, n - ep, ep, buf, n) in
+      let is_bare = (ak < n && (buf_byte(buf, ak) == 44 || buf_byte(buf, ak) == 41)) ? 1 : 0 in
+      (is_bare == 1 && dg_sv_has(ctx, buf, pos, ep - pos) == 1) ? (pos | (depth << 24) | (1 << 33) | (1 << 34)) :
+      (ak | (depth << 24))
+    ) :
+    c == 41 ? ((pos + 1) | (depth << 24) | (1 << 33)) :
+    c == 40 ? ((pos + 1) | ((depth + 1) << 24)) :
+    ((pos + 1) | (depth << 24))
+  ) :
+  c == 34 ? (
+    let np = iterate(dg_skip_str_step, n - pos, pos + 1, buf, n) & 16777215 in
+    (np | (depth << 24))
+  ) :
+  c == 40 ? ((pos + 1) | ((depth + 1) << 24)) :
+  c == 41 ? (
+    depth == 0 ? ((pos + 1) | (1 << 33)) :
+    ((pos + 1) | ((depth - 1) << 24))
+  ) :
+  (c == 44 && depth == 0) ? ((pos + 1) | (depth << 24) | (1 << 32)) :
+  ((pos + 1) | (depth << 24));
+
+/// Emits "E_S2_STR_LIT_ARG <path>:<line>:<col>\n".
+effect(mmap, write) fn dg_emit_str_lit_arg(ctx:int, line:int, col:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let p1 = lit_dg_str_lit_arg(out) in
+  let p2 = dg_fmt_loc(out, p1, ctx, line, col) in
+  let p3 = p2 + (buf_set_byte(out, p2, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p3) in
+  1 + (_w & 0);
+
+/// Returns 1 if any top-level argument starting after '(' is a string literal or string-lit-bound id.
+effect(mmap) fn dg_has_str_lit_arg(ctx:int, buf:int, n:int, after_open:int) -> int =
+  let st = iterate(dg_scan_str_arg_step, n - after_open, (after_open & 16777215) | (1 << 32), ctx, buf, n) in
+  (st >> 34) & 1;
+
 /// Registers a function declaration in fn_tbl; returns 1 if duplicate emitted.
 effect(mmap, write) fn dg_reg_fn(ctx:int, buf:int, n:int, name_p:int, name_l:int) -> int =
   let line = rd_u64_le(ctx, 72) in
@@ -2968,8 +3070,21 @@ effect(mmap, write) fn dg_p2_step(st:int, i:int, ctx:int, buf:int, n:int) -> int
     dg_eq_kw_fn(buf, pos, ilen) == 1 ? (
       let np1 = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
       let ne1 = (np1 < n && dg_is_id_start(buf_byte(buf, np1)) == 1) ? iterate(dg_skip_id_step, n - np1, np1 + 1, buf, n) : ep in
-      let _u = wr_u64_le(ctx, 112, rd_u64_le(ctx, 88)) + wr_u64_le(ctx, 120, line) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 64, ne1) in
+      let _u = wr_u64_le(ctx, 112, rd_u64_le(ctx, 88)) + wr_u64_le(ctx, 120, line) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 136, 0) + wr_u64_le(ctx, 64, ne1) in
       0 + (_u & 0)
+    ) :
+    dg_eq_kw_let(buf, pos, ilen) == 1 ? (
+      let np1 = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
+      let _sv = (np1 < n && dg_is_id_start(buf_byte(buf, np1)) == 1) ? (
+        let ne1 = iterate(dg_skip_id_step, n - np1, np1 + 1, buf, n) in
+        let np2 = iterate(dg_skip_ws_step, n - ne1, ne1, buf, n) in
+        (np2 < n && buf_byte(buf, np2) == 61) ? (
+          let np3 = iterate(dg_skip_ws_step, n - np2 - 1, np2 + 1, buf, n) in
+          (np3 < n && buf_byte(buf, np3) == 34) ? dg_sv_add(ctx, buf, np1, ne1 - np1) : 0
+        ) : 0
+      ) : 0 in
+      let _u = wr_u64_le(ctx, 64, ep) in
+      0 + ((_u + _sv) & 0)
     ) : (
       let np = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
       (np < n && buf_byte(buf, np) == 40) ? (
@@ -2986,6 +3101,7 @@ effect(mmap, write) fn dg_p2_step(st:int, i:int, ctx:int, buf:int, n:int) -> int
           let exp = rd_u64_le(fn_tbl + idx * 64, 16) in
           let got = dg_count_parens(buf, n, np + 1) in
           got != exp ? (dg_emit_arity(ctx, got, exp, line, pos - lstart + 1) == 1 ? -2 : 0) :
+          dg_has_str_lit_arg(ctx, buf, n, np + 1) == 1 ? (dg_emit_str_lit_arg(ctx, line, pos - lstart + 1) == 1 ? -2 : 0) :
           (let _u = wr_u64_le(ctx, 64, ep) in 0 + (_u & 0))
         )
       ) : (
@@ -3018,7 +3134,7 @@ effect(mmap, openat, read, close, fstat, write) fn dg_mod_p2_step(st:int, i:int,
   sz <= 0 ? st :
   let _z = wr_u64_le(ctx, 48, mp) + wr_u64_le(ctx, 64, 0) + wr_u64_le(ctx, 72, 1) +
            wr_u64_le(ctx, 80, 1) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 104, 0) +
-           wr_u64_le(ctx, 112, 0) + wr_u64_le(ctx, 120, 1) in
+           wr_u64_le(ctx, 112, 0) + wr_u64_le(ctx, 120, 1) + wr_u64_le(ctx, 136, 0) in
   let r = iterate(dg_p2_step, sz, 0 + (_z & 0), ctx, buf, sz) in
   r == -2 ? -2 : 0;
 
@@ -3030,7 +3146,7 @@ effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
   let ctx = bb + 2621440 in
   let _z = wr_u64_le(ctx, 0, bb) + wr_u64_le(ctx, 8, bb + 524288) + wr_u64_le(ctx, 16, bb + 1572864) +
            wr_u64_le(ctx, 24, 0) + wr_u64_le(ctx, 32, bb + 2625536) + wr_u64_le(ctx, 40, gdcc18_o_tmp(m)) +
-           wr_u64_le(ctx, 56, 0) in
+           wr_u64_le(ctx, 56, 0) + wr_u64_le(ctx, 128, bb + 2629632) + wr_u64_le(ctx, 136, 0) in
   let r1 = iterate(dg_mod_p1_step, nmod > 64 ? 64 : nmod, 0 + (_z & 0), m, ctx) in
   r1 == -2 ? 1 :
   let r2 = iterate(dg_mod_p2_step, nmod > 64 ? 64 : nmod, 0, m, ctx) in
@@ -3040,24 +3156,28 @@ effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
 effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
-  let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) :
-           use_bnd < 0 ? lit_err_dc_mdep(b) :
-           stg == 1 ? lit_err_dc_s1(b) :
-           stg == 2 ? lit_err_dc_s2(b) :
-           stg == 3 ? lit_err_dc_s3(b) :
-           stg == 5 ? lit_err_dc_s5(b) : lit_err_dc_s4(b) in
-  let p1 = sbuf_i64(b, p0, rc1, gdcc18_o_tmp(m)) in
-  let p2 = p1 + lit_err_dc_rc2(b + p1) in
-  let p3 = sbuf_i64(b, p2, rc2, gdcc18_o_tmp(m)) in
-  let p4 = p3 + lit_err_dc_src(b + p3) in
-  let p5 = gdcc18_sbuf_cstr(b, p4, srcp) in
-  let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) :
-                 use_bnd < 0 ? lit_err_dc_hmdep(b + p5) :
-                 stg == 1 ? lit_err_dc_hs1(b + p5) :
-                 stg == 2 ? lit_err_dc_hs2(b + p5) :
-                 stg == 3 ? lit_err_dc_hs3(b + p5) :
-                 stg == 5 ? lit_err_dc_hs5(b + p5) : lit_err_dc_hs4(b + p5)) in
-  let _w = gdcc18_write_all(2, b, p6) in
+  let p0 = lit_gserr_pfx(b) in
+  let p1 = p0 + (rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
+                 use_bnd < 0 ? lit_gserr_mdep(b + p0) :
+                 stg == 1 ? lit_gserr_s1(b + p0) :
+                 stg == 2 ? lit_gserr_s2(b + p0) :
+                 stg == 3 ? lit_gserr_s3(b + p0) :
+                 stg == 5 ? lit_gserr_s5(b + p0) : lit_gserr_s4(b + p0)) in
+  let p2 = p1 + (buf_set_byte(b, p1, 124) & 0) + 1 in
+  let p3 = gdcc18_sbuf_cstr(b, p2, srcp) in
+  let p4 = p3 + lit_gserr_loc0(b + p3) in
+  let p5 = p4 + (rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
+                 use_bnd < 0 ? lit_gserr_hmdep(b + p4) :
+                 stg == 1 ? lit_gserr_hs1(b + p4) :
+                 stg == 2 ? lit_gserr_hs2(b + p4) :
+                 stg == 3 ? lit_gserr_hs3(b + p4) :
+                 stg == 5 ? lit_gserr_hs5(b + p4) : lit_gserr_hs4(b + p4)) in
+  let p6 = p5 + lit_gserr_rc1(b + p5) in
+  let p7 = sbuf_i64(b, p6, rc1, gdcc18_o_tmp(m)) in
+  let p8 = p7 + lit_err_dc_rc2(b + p7) in
+  let p9 = sbuf_i64(b, p8, rc2, gdcc18_o_tmp(m)) in
+  let p10 = p9 + (buf_set_byte(b, p9, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, b, p10) in
   let _s = (use_bnd >= 0 && (stg == 1 || stg == 2)) ? diag_s12_run(m) : 0 in
   0 + ((_w + _s) & 0);
 
