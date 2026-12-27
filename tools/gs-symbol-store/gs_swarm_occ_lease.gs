@@ -71,11 +71,21 @@ effect(mmap) fn occ_copy_bytes_step(acc:int, i:int, ctx:int) -> int =
 
 /// Copies n bytes from src buffer to dst buffer.
 effect(mmap) fn occ_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  let ctx = b + 2048 in
-  let w0 = occ_wr_u64(ctx, 0, dst) in
-  let w1 = occ_wr_u64(ctx, 8, src) in
-  let r = iterate(occ_copy_bytes_step, n, 0, ctx + ((w0 + w1) & 0)) in
-  r & 0;
+  n == 64 ?
+    (let c0 = buf_set_u64(dst, 0, buf_u64(src, 0)) in
+     let c1 = buf_set_u64(dst, 8, buf_u64(src, 8)) in
+     let c2 = buf_set_u64(dst, 16, buf_u64(src, 16)) in
+     let c3 = buf_set_u64(dst, 24, buf_u64(src, 24)) in
+     let c4 = buf_set_u64(dst, 32, buf_u64(src, 32)) in
+     let c5 = buf_set_u64(dst, 40, buf_u64(src, 40)) in
+     let c6 = buf_set_u64(dst, 48, buf_u64(src, 48)) in
+     let c7 = buf_set_u64(dst, 56, buf_u64(src, 56)) in
+     (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0) :
+  (let ctx = b + 2048 in
+   let w0 = occ_wr_u64(ctx, 0, dst) in
+   let w1 = occ_wr_u64(ctx, 8, src) in
+   let r = iterate(occ_copy_bytes_step, n, 0, ctx + ((w0 + w1) & 0)) in
+   r & 0);
 
 /// Compares one byte pair during bounded equality check.
 effect(mmap) fn occ_eq_bytes_step(acc:int, i:int, ctx:int) -> int =
@@ -86,10 +96,19 @@ effect(mmap) fn occ_eq_bytes_step(acc:int, i:int, ctx:int) -> int =
 
 /// Checks byte-for-byte equality of n bytes between a and b.
 effect(mmap) fn occ_eq_bytes(b:int, p1:int, p2:int, n:int) -> int =
-  let ctx = b + 2048 in
-  let w0 = occ_wr_u64(ctx, 0, p1) in
-  let w1 = occ_wr_u64(ctx, 8, p2) in
-  iterate(occ_eq_bytes_step, n, 1, ctx + ((w0 + w1) & 0));
+  n == 64 ?
+    ((buf_u64(p1, 0) == buf_u64(p2, 0) &&
+      buf_u64(p1, 8) == buf_u64(p2, 8) &&
+      buf_u64(p1, 16) == buf_u64(p2, 16) &&
+      buf_u64(p1, 24) == buf_u64(p2, 24) &&
+      buf_u64(p1, 32) == buf_u64(p2, 32) &&
+      buf_u64(p1, 40) == buf_u64(p2, 40) &&
+      buf_u64(p1, 48) == buf_u64(p2, 48) &&
+      buf_u64(p1, 56) == buf_u64(p2, 56)) ? 1 : 0) :
+  (let ctx = b + 2048 in
+   let w0 = occ_wr_u64(ctx, 0, p1) in
+   let w1 = occ_wr_u64(ctx, 8, p2) in
+   iterate(occ_eq_bytes_step, n, 1, ctx + ((w0 + w1) & 0)));
 
 /// Writes one fill byte during bounded memset iteration.
 effect(mmap) fn occ_fill_byte_step(acc:int, i:int, ctx:int) -> int =
@@ -99,11 +118,22 @@ effect(mmap) fn occ_fill_byte_step(acc:int, i:int, ctx:int) -> int =
 
 /// Fills n bytes of dst buffer with byte value v.
 effect(mmap) fn occ_fill_byte(b:int, dst:int, bv:int, n:int) -> int =
-  let ctx = b + 2048 in
-  let w0 = occ_wr_u64(ctx, 0, dst) in
-  let w1 = occ_wr_u64(ctx, 8, bv) in
-  let r = iterate(occ_fill_byte_step, n, 0, ctx + ((w0 + w1) & 0)) in
-  r & 0;
+  n == 64 ?
+    (let wv = (bv & 255) * 72340172838076673 in
+     let c0 = buf_set_u64(dst, 0, wv) in
+     let c1 = buf_set_u64(dst, 8, wv) in
+     let c2 = buf_set_u64(dst, 16, wv) in
+     let c3 = buf_set_u64(dst, 24, wv) in
+     let c4 = buf_set_u64(dst, 32, wv) in
+     let c5 = buf_set_u64(dst, 40, wv) in
+     let c6 = buf_set_u64(dst, 48, wv) in
+     let c7 = buf_set_u64(dst, 56, wv) in
+     (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0) :
+  (let ctx = b + 2048 in
+   let w0 = occ_wr_u64(ctx, 0, dst) in
+   let w1 = occ_wr_u64(ctx, 8, bv) in
+   let r = iterate(occ_fill_byte_step, n, 0, ctx + ((w0 + w1) & 0)) in
+   r & 0);
 
 /// Returns 1 if ASCII byte c is a lowercase/uppercase hex digit.
 fn occ_is_hex(ch:int) -> int =
