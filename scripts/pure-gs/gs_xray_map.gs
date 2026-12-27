@@ -287,25 +287,25 @@ fn w22_gs_xray_map_2dc03c_skip_ident(b:int, s:int, e:int) -> int =
 /// Kw match (b, s, e, a, klen) -> int.
 fn kw_match(b:int, s:int, e:int, a:int, klen:int) -> int =
   e - s < klen ? 0 :
-  a == 1 ? (buf_byte(b, s)==101 && buf_byte(b, s+1)==110 && buf_byte(b, s+2)==117 && buf_byte(b, s+3)==109 ? 1 : 0) :
-  a == 2 ? (buf_byte(b, s)==114 && buf_byte(b, s+1)==101 && buf_byte(b, s+2)==99 && buf_byte(b, s+3)==111 && buf_byte(b, s+4)==114 && buf_byte(b, s+5)==100 ? 1 : 0) :
-  a == 3 ? (buf_byte(b, s)==118 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==101 && buf_byte(b, s+3)==119 ? 1 : 0) :
-  a == 4 ? (buf_byte(b, s)==109 && buf_byte(b, s+1)==97 && buf_byte(b, s+2)==99 && buf_byte(b, s+3)==104 && buf_byte(b, s+4)==105 && buf_byte(b, s+5)==110 && buf_byte(b, s+6)==101 ? 1 : 0) :
-  a == 5 ? (buf_byte(b, s)==116 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==112 && buf_byte(b, s+3)==111 && buf_byte(b, s+4)==108 && buf_byte(b, s+5)==111 && buf_byte(b, s+6)==103 && buf_byte(b, s+7)==121 ? 1 : 0) :
+  a == 1 ? ((buf_u64(b, s) & 4294967295) == 1836412517 ? 1 : 0) :
+  a == 2 ? ((buf_u64(b, s) & 281474976710655) == 110442657834354 ? 1 : 0) :
+  a == 3 ? ((buf_u64(b, s) & 4294967295) == 2003134838 ? 1 : 0) :
+  a == 4 ? ((buf_u64(b, s) & 72057594037927935) == 28550371649741165 ? 1 : 0) :
+  a == 5 ? (buf_u64(b, s) == 8748083312707268468 ? 1 : 0) :
   a == 6 ? (buf_byte(b, s)==108 && buf_byte(b, s+1)==97 && buf_byte(b, s+2)==119 ? 1 : 0) :
-  a == 7 ? (buf_byte(b, s)==110 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==100 && buf_byte(b, s+3)==101 ? 1 : 0) :
+  a == 7 ? ((buf_u64(b, s) & 4294967295) == 1701080942 ? 1 : 0) :
   0;
 
 /// Kw match2 (b, s, e, a, klen) -> int.
 fn kw_match2(b:int, s:int, e:int, a:int, klen:int) -> int =
   e - s < klen ? 0 :
-  a == 8 ? (buf_byte(b, s)==101 && buf_byte(b, s+1)==102 && buf_byte(b, s+2)==102 && buf_byte(b, s+3)==101 && buf_byte(b, s+4)==99 && buf_byte(b, s+5)==116 ? 1 : 0) :
+  a == 8 ? ((buf_u64(b, s) & 281474976710655) == 127970251794021 ? 1 : 0) :
   a == 9 ? (buf_byte(b, s)==102 && buf_byte(b, s+1)==110 ? 1 : 0) :
-  a == 10 ? (buf_byte(b, s)==98 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==110 && buf_byte(b, s+3)==100 && buf_byte(b, s+4)==115 ? 1 : 0) :
-  a == 11 ? (buf_byte(b, s)==119 && buf_byte(b, s+1)==104 && buf_byte(b, s+2)==101 && buf_byte(b, s+3)==110 ? 1 : 0) :
-  a == 12 ? (buf_byte(b, s)==109 && buf_byte(b, s+1)==117 && buf_byte(b, s+2)==115 && buf_byte(b, s+3)==116 ? 1 : 0) :
-  a == 13 ? (buf_byte(b, s)==102 && buf_byte(b, s+1)==111 && buf_byte(b, s+2)==114 && buf_byte(b, s+3)==98 && buf_byte(b, s+4)==105 && buf_byte(b, s+5)==100 ? 1 : 0) :
-  a == 14 ? (buf_byte(b, s)==119 && buf_byte(b, s+1)==105 && buf_byte(b, s+2)==116 && buf_byte(b, s+3)==110 && buf_byte(b, s+4)==101 && buf_byte(b, s+5)==115 && buf_byte(b, s+6)==115 ? 1 : 0) :
+  a == 10 ? ((buf_u64(b, s) & 1099511627775) == 495606196578 ? 1 : 0) :
+  a == 11 ? ((buf_u64(b, s) & 4294967295) == 1852139639 ? 1 : 0) :
+  a == 12 ? ((buf_u64(b, s) & 4294967295) == 1953723757 ? 1 : 0) :
+  a == 13 ? ((buf_u64(b, s) & 281474976710655) == 110403786010470 ? 1 : 0) :
+  a == 14 ? ((buf_u64(b, s) & 72057594037927935) == 32496501803739511 ? 1 : 0) :
   0;
 
 /// Kw at (b, s, e, a, klen) -> int.
@@ -730,11 +730,11 @@ fn w22_gs_xray_map_2dc03c_add_edge(b:int, u:int, v:int) -> int =
 /// Check whether hof kw (b, s, e) -> int.
 fn is_hof_kw(b:int, s:int, e:int) -> int =
   let n = e - s in
-  (n == 7 && buf_byte(b,s)==105 && buf_byte(b,s+1)==116 && buf_byte(b,s+2)==101 && buf_byte(b,s+3)==114 && buf_byte(b,s+4)==97 && buf_byte(b,s+5)==116 && buf_byte(b,s+6)==101) ? 1 :
-  (n == 4 && buf_byte(b,s)==102 && buf_byte(b,s+1)==111 && buf_byte(b,s+2)==108 && buf_byte(b,s+3)==100) ? 1 :
-  (n == 3 && buf_byte(b,s)==109 && buf_byte(b,s+1)==97 && buf_byte(b,s+2)==112) ? 1 :
-  (n == 6 && buf_byte(b,s)==102 && buf_byte(b,s+1)==105 && buf_byte(b,s+2)==108 && buf_byte(b,s+3)==116 && buf_byte(b,s+4)==101 && buf_byte(b,s+5)==114) ? 1 :
-  (n == 6 && buf_byte(b,s)==114 && buf_byte(b,s+1)==101 && buf_byte(b,s+2)==100 && buf_byte(b,s+3)==117 && buf_byte(b,s+4)==99 && buf_byte(b,s+5)==101) ? 1 : 0;
+  (n == 7 && (buf_u64(b, s) & 72057594037927935) == 28556934527677545) ? 1 :
+  (n == 4 && (buf_u64(b, s) & 4294967295) == 1684828006) ? 1 :
+  (n == 3 && buf_byte(b, s)==109 && buf_byte(b, s+1)==97 && buf_byte(b, s+2)==112) ? 1 :
+  (n == 6 && (buf_u64(b, s) & 281474976710655) == 125780070525286) ? 1 :
+  (n == 6 && (buf_u64(b, s) & 281474976710655) == 111477845681522) ? 1 : 0;
 
 /// Scan calls p1 step (acc, k, b) -> int.
 fn scan_calls_p1_step(acc:int, k:int, b:int) -> int =
