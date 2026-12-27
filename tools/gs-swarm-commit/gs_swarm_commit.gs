@@ -3,9 +3,12 @@ import "std/swarm_epoch.gs"
 // Minimal capability surface: effect(mmap, write, clock_gettime, exit_group) — zero fork/exec/openat.
 // Compile: ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-commit/gs_swarm_commit.gs <out.elf> --dep std/swarm_epoch.gs --cli --no-isolate
 
+/// Loads an unsigned byte at the given pointer and offset.
 effect(mmap) fn sw_b(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value at the given pointer and offset.
 effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int =
   let _0 = sw_sb(b, o, v & 255) in
   let _1 = sw_sb(b, o + 1, (v >> 8) & 255) in
@@ -17,6 +20,7 @@ effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int =
   let _7 = sw_sb(b, o + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn sw_get64(b:int, o:int) -> int =
   sw_b(b, o) |
   (sw_b(b, o + 1) << 8) |
@@ -27,6 +31,7 @@ effect(mmap) fn sw_get64(b:int, o:int) -> int =
   (sw_b(b, o + 6) << 48) |
   (sw_b(b, o + 7) << 56);
 
+/// Extracts base-10 digits of a u64 into a scratch buffer recursively.
 effect(mmap) fn sw_digits_step(v:int, i:int, b:int) -> int =
   v == 0 ? 0 :
   (let d = v % 10 in
@@ -34,11 +39,13 @@ effect(mmap) fn sw_digits_step(v:int, i:int, b:int) -> int =
    let _c = sw_put64(b, 128, i + 1) in
    (v / 10) + ((_w + _c) & 0));
 
+/// Reverses extracted decimal digits into the output buffer recursively.
 effect(mmap) fn sw_rev_digits_step(acc:int, i:int, b:int) -> int =
   let n = sw_get64(b, 128) in
   let _c = sw_sb(b, 4096 + i, sw_b(b, 8256 + (n - 1 - i))) in
   acc + (_c & 0);
 
+/// Formats an unsigned 64-bit integer as decimal ASCII and writes it.
 effect(mmap, write) fn sw_write_u64(b:int, v:int) -> int =
   v == 0 ? sys_write(1, "0", 1) :
   (let _z = sw_put64(b, 128, 0) in
@@ -47,12 +54,14 @@ effect(mmap, write) fn sw_write_u64(b:int, v:int) -> int =
    let _e = iterate(sw_rev_digits_step, n, 0, b) in
    sys_write(1, b + 4096 + (_e & 0), n));
 
+/// Returns the current monotonic timestamp in microseconds.
 effect(mmap, clock_gettime) fn sw_now_us(b:int) -> int =
   let _rc = sys_clock_gettime(1, b + 8192) in
   let sec = sw_get64(b, 8192 + (_rc & 0)) in
   let nsec = sw_get64(b, 8200) in
   (sec * 1000000) + (nsec / 1000);
 
+/// Initializes the first half of a swarm commit intent record.
 effect(mmap) fn sw_set_intent_part1(b:int, idx:int, magic:int, agent_id:int, sym_id:int, base_hash:int) -> int =
   let off = 262144 + (idx << 6) in
   let _0 = sw_put64(b, off, magic) in
@@ -61,6 +70,7 @@ effect(mmap) fn sw_set_intent_part1(b:int, idx:int, magic:int, agent_id:int, sym
   let _3 = sw_put64(b, off + 24, base_hash) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Initializes the second half of a swarm commit intent record.
 effect(mmap) fn sw_set_intent_part2(b:int, idx:int, new_hash:int, law_proof:int, eff_mask:int, csum:int) -> int =
   let off = 262144 + (idx << 6) in
   let _0 = sw_put64(b, off + 32, new_hash) in
@@ -69,6 +79,7 @@ effect(mmap) fn sw_set_intent_part2(b:int, idx:int, new_hash:int, law_proof:int,
   let _3 = sw_put64(b, off + 56, csum) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Zero-fills a 256-entry table buffer recursively.
 effect(mmap) fn sw_zero_256_step(acc:int, i:int, b:int) -> int =
   let _0 = sw_put64(b, 256 + (i << 3), 0) in
   let _1 = sw_put64(b, 16384 + (i << 3), 0) in
@@ -76,10 +87,12 @@ effect(mmap) fn sw_zero_256_step(acc:int, i:int, b:int) -> int =
   let _3 = sw_put64(b, 20480 + (i << 3), 0) in
   acc + ((_0 + _1 + _2 + _3) & 0);
 
+/// Initializes symbol metadata entries for a commit epoch.
 effect(mmap) fn sw_init_syms_step(acc:int, i:int, b:int) -> int =
   let _w = sw_put64(b, 65536 + (i << 3), 10000 + i) in
   acc + (_w & 0);
 
+/// Resets shard counts, cursors, and scratch state for a new epoch.
 effect(mmap) fn sw_reset_epoch(b:int, n_intents:int, epoch_id:int, allowed_mask:int) -> int =
   let _0 = sw_put64(b, 0, n_intents) in
   let _1 = sw_put64(b, 8, allowed_mask) in
@@ -98,6 +111,7 @@ effect(mmap) fn sw_reset_epoch(b:int, n_intents:int, epoch_id:int, allowed_mask:
   let _z = iterate(sw_zero_256_step, 256, s0, b) in
   iterate(sw_init_syms_step, 1200, _z, b);
 
+/// Counts pending intents belonging to each shard bucket.
 effect(mmap) fn sw_count_shard_step(acc:int, i:int, b:int) -> int =
   let sym_id = sw_get64(b, 262144 + (i << 6) + 16) in
   let sh = swarm_shard_id(sym_id) in
@@ -105,12 +119,14 @@ effect(mmap) fn sw_count_shard_step(acc:int, i:int, b:int) -> int =
   let _w = sw_put64(b, 16384 + (sh << 3), c + 1) in
   acc + (_w & 0);
 
+/// Computes prefix-sum starting offsets for shard buckets.
 effect(mmap) fn sw_prefix_shard_step(run:int, sh:int, b:int) -> int =
   let c = sw_get64(b, 16384 + (sh << 3)) in
   let _o = sw_put64(b, 18432 + (sh << 3), run) in
   let _u = sw_put64(b, 20480 + (sh << 3), run) in
   run + c + ((_o + _u) & 0);
 
+/// Scatters intent indices into contiguous per-shard buckets.
 effect(mmap) fn sw_scatter_shard_step(acc:int, i:int, b:int) -> int =
   let sym_id = sw_get64(b, 262144 + (i << 6) + 16) in
   let sh = swarm_shard_id(sym_id) in
@@ -119,6 +135,7 @@ effect(mmap) fn sw_scatter_shard_step(acc:int, i:int, b:int) -> int =
   let _u = sw_put64(b, 20480 + (sh << 3), pos + 1) in
   acc + ((_w + _u) & 0);
 
+/// Compares two commit intent records for canonical shard ordering.
 effect(mmap) fn sw_idx_lt(b:int, idx_a:int, idx_b:int) -> int =
   let oa = 262144 + (idx_a << 6) in
   let ob = 262144 + (idx_b << 6) in
@@ -127,6 +144,7 @@ effect(mmap) fn sw_idx_lt(b:int, idx_a:int, idx_b:int) -> int =
     sw_get64(b, ob + 16), sw_get64(b, ob + 32), sw_get64(b, ob + 8)
   );
 
+/// Performs one sift-down step for in-bucket sorting.
 effect(mmap) fn sw_sift_step(pos:int, i:int, b:int) -> int =
   let lo = sw_get64(b, 136) in
   pos <= lo ? pos :
@@ -138,11 +156,13 @@ effect(mmap) fn sw_sift_step(pos:int, i:int, b:int) -> int =
       (pos - 1) + ((_0 + _1) & 0)) :
      pos);
 
+/// Sorts one intent bucket into deterministic commit order.
 effect(mmap) fn sw_sort_bucket_inner(acc:int, j:int, b:int) -> int =
   let lo = sw_get64(b, 136) in
   let _s = iterate(sw_sift_step, j + 1, lo + j, b) in
   acc + (_s & 0);
 
+/// Sorts intent buckets across all shards recursively.
 effect(mmap) fn sw_sort_shard_step(acc:int, sh:int, b:int) -> int =
   let cnt = sw_get64(b, 16384 + (sh << 3)) in
   cnt <= 1 ? acc :
@@ -150,9 +170,11 @@ effect(mmap) fn sw_sort_shard_step(acc:int, sh:int, b:int) -> int =
    let _l = sw_put64(b, 136, lo) in
    iterate(sw_sort_bucket_inner, cnt, acc + (_l & 0), b));
 
+/// Increments a symbol slot counter in the epoch table.
 effect(mmap) fn sw_inc_slot(b:int, off:int) -> int =
   sw_put64(b, off, sw_get64(b, off) + 1);
 
+/// Records a rejected commit intent and increments conflict stats.
 effect(mmap) fn sw_record_reject(b:int, rc:int) -> int =
   let _r = sw_inc_slot(b, 64) in
   let _d = rc == 601 ? sw_inc_slot(b, 72) :
@@ -162,6 +184,7 @@ effect(mmap) fn sw_record_reject(b:int, rc:int) -> int =
            sw_inc_slot(b, 104) in
   (_r + _d) & 0;
 
+/// Applies a single sorted commit intent or rejects on conflict.
 effect(mmap) fn sw_apply_one(b:int, idx:int) -> int =
   let off = 262144 + (idx << 6) in
   let magic = sw_get64(b, off) in
@@ -187,15 +210,18 @@ effect(mmap) fn sw_apply_one(b:int, idx:int) -> int =
    dec == 2 ? sw_inc_slot(b, 48) :
    sw_inc_slot(b, 56));
 
+/// Sweeps all sorted intents across shards for the current epoch.
 effect(mmap) fn sw_sweep_step(acc:int, pos:int, b:int) -> int =
   let idx = sw_get64(b, 524288 + (pos << 3)) in
   let _a = sw_apply_one(b, idx) in
   acc + (_a & 0);
 
+/// Folds committed intent states into the epoch digest.
 effect(mmap) fn sw_fold_epoch_step(root:int, sh:int, b:int) -> int =
   let sr = sw_get64(b, 256 + (sh << 3)) in
   sr == 0 ? root : swarm_epoch_fold(root, sw_get64(b, 16), sh, sr);
 
+/// Executes count, prefix, scatter, sort, apply, and fold for one epoch.
 effect(mmap) fn sw_run_epoch(b:int) -> int =
   let n = sw_get64(b, 0) in
   let _1 = iterate(sw_count_shard_step, n, 0, b) in
@@ -207,6 +233,7 @@ effect(mmap) fn sw_run_epoch(b:int) -> int =
   let _6 = sw_put64(b, 32, er) in
   er + (_6 & 0);
 
+/// Populates one synthetic commit intent for testing or benchmarking.
 effect(mmap) fn sw_fill_one(b:int, logical:int, slot:int) -> int =
   let m = swarm_magic() in
   logical < 1000 ?
@@ -258,12 +285,15 @@ effect(mmap) fn sw_fill_one(b:int, logical:int, slot:int) -> int =
      let _2 = sw_set_intent_part2(b, slot, bad_new, bad_law, bad_eff, bad_cs) in
      (_1 + _2) & 0);
 
+/// Populates synthetic commit intents in forward order.
 effect(mmap) fn sw_fill_fwd_step(acc:int, i:int, b:int) -> int =
   let _w = sw_fill_one(b, i, i) in acc + (_w & 0);
 
+/// Populates synthetic commit intents in reverse order.
 effect(mmap) fn sw_fill_rev_step(acc:int, i:int, b:int) -> int =
   let _w = sw_fill_one(b, i, 1023 - i) in acc + (_w & 0);
 
+/// Runs deterministic ordering and conflict-handling self-tests.
 effect(mmap, write, clock_gettime) fn sw_run_selftest(b:int) -> int =
   let _p = sw_put64(b, 24, 911382323) in
   let _r1 = sw_reset_epoch(b + (_p & 0), 1024, 1, 15) in
@@ -303,12 +333,14 @@ effect(mmap, write, clock_gettime) fn sw_run_selftest(b:int) -> int =
   let _of = sys_write(1, "\n", 1 + (_oe & 0)) in
   (ok == 1 ? 0 : 1) + (_of & 0);
 
+/// Executes one benchmark iteration of swarm commit epoch processing.
 effect(mmap) fn sw_bench_step(acc:int, i:int, b:int) -> int =
   let _r = sw_reset_epoch(b + (acc & 0), 1024, i + 1, 15) in
   let _f = iterate(sw_fill_fwd_step, 1024, _r & 0, b) in
   let er = sw_run_epoch(b + (_f & 0)) in
   acc ^ er;
 
+/// Runs the swarm commit throughput benchmark and emits summary metrics.
 effect(mmap, write, clock_gettime) fn sw_run_bench(b:int) -> int =
   let _p = sw_put64(b, 24, 911382323) in
   let t0 = sw_now_us(b + (_p & 0)) in
@@ -325,6 +357,7 @@ effect(mmap, write, clock_gettime) fn sw_run_bench(b:int) -> int =
   let _o7 = sys_write(1, "\n", 1 + (_o6 & 0)) in
   _o7 & 0;
 
+/// Entry point for the swarm commit coordinator tool.
 effect(mmap, write, clock_gettime, exit_group) fn main() -> int =
   let b = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
