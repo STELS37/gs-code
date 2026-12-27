@@ -102,13 +102,14 @@ fn parse_uint(st:int, p:int) -> int =
 
 /// gs_symbol_store: is flag selftest (a) -> int =.
 fn is_flag_selftest(a:int) -> int =
-  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 45 && ub(a, 7) == 116 && ub(a, 8) == 101 && ub(a, 9) == 115 && ub(a, 10) == 116 && ub(a, 11) == 0) ? 1 :
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 0) ? 1 : 0;
 /// gs_symbol_store: is cmd verify snap (a) -> int =.
 fn is_cmd_verify_snap(a:int) -> int =
-  (ub(a, 0) == 118 && ub(a, 1) == 101 && ub(a, 2) == 114 && ub(a, 3) == 105 && ub(a, 4) == 102 && ub(a, 5) == 121 && ub(a, 6) == 45 && ub(a, 7) == 115) ? 1 : 0;
+  (ub(a, 0) == 118 && ub(a, 1) == 101 && ub(a, 2) == 114 && ub(a, 3) == 105 && ub(a, 4) == 102 && ub(a, 5) == 121 && ub(a, 6) == 45 && ub(a, 7) == 115 && ub(a, 8) == 110 && ub(a, 9) == 97 && ub(a, 10) == 112 && ub(a, 11) == 115 && ub(a, 12) == 104 && ub(a, 13) == 111 && ub(a, 14) == 116 && ub(a, 15) == 0) ? 1 : 0;
 /// gs_symbol_store: is cmd hash sym (a) -> int =.
 fn is_cmd_hash_sym(a:int) -> int =
-  (ub(a, 0) == 104 && ub(a, 1) == 97 && ub(a, 2) == 115 && ub(a, 3) == 104 && ub(a, 4) == 45 && ub(a, 5) == 115) ? 1 : 0;
+  (ub(a, 0) == 104 && ub(a, 1) == 97 && ub(a, 2) == 115 && ub(a, 3) == 104 && ub(a, 4) == 45 && ub(a, 5) == 115 && ub(a, 6) == 121 && ub(a, 7) == 109 && ub(a, 8) == 98 && ub(a, 9) == 111 && ub(a, 10) == 108 && ub(a, 11) == 0) ? 1 : 0;
 
 // ---- Self-test: 10 frozen golden vectors ----
 /// gs_symbol_store: run selftest [effect(write, mmap)] (st) -> int =.
@@ -454,7 +455,7 @@ fn is_flag_services(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 115 && ub(a, 19) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag svc stack (a) -> int =.
 fn is_flag_svc_stack(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 45) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 115 && ub(a, 12) == 101 && ub(a, 13) == 114 && ub(a, 14) == 118 && ub(a, 15) == 105 && ub(a, 16) == 99 && ub(a, 17) == 101 && ub(a, 18) == 45 && ub(a, 19) == 115 && ub(a, 20) == 116 && ub(a, 21) == 97 && ub(a, 22) == 99 && ub(a, 23) == 107 && ub(a, 24) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag src w2 (a) -> int =.
 fn is_flag_src_w2(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 114, 99, 45) == 1) ? 1 : 0;

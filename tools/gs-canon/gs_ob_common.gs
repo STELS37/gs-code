@@ -54,7 +54,9 @@ fn ob_flush(st:int) -> int =
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 /// [gs_ob_common] is selftest (p) -> int.
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
+fn is_selftest(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 :
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 45 && ub(p, 7) == 116 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 116 && ub(p, 11) == 0) ? 1 : 0;
 
 /// [gs_ob_common] cstrlen step (acc, i, p) -> int.
 fn cstrlen_step(acc:int, i:int, p:int) -> int =
