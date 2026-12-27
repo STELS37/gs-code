@@ -460,7 +460,7 @@ fn r61_emit_op_step(acc:int, i:int, b:int) -> int =
 /// Implements r61 patch done step.
 fn r61_patch_done_step(dst:int, i:int, b:int) -> int =
   let o = 2368 + i * 4 in
-  let src = buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24) in
+  let src = r61_g32(b, o) in
   let _p = r61_patch_b(b, src, dst) in
   dst + (_p & 0);
 
@@ -528,7 +528,7 @@ fn r61_emit_parent_and_exit(b:int, off:int) -> int =
   let o1 = r61_p32(b, o0, r61_mz(0, 0)) in
   let o2 = r61_p32(b, o1, r61_svc()) in
   let par = o2 in
-  let j_par = buf_byte(b, 2500) + (buf_byte(b, 2501) << 8) + (buf_byte(b, 2502) << 16) + (buf_byte(b, 2503) << 24) in
+  let j_par = r61_g32(b, 2500) in
   let _pp = r61_p32(b, j_par, r61_cbnz(0, (par - j_par) / 4)) in
   let o3 = r61_p32(b, par, r61_mz(8, 260)) in
   let o4 = r61_mov32(b, o3, 1, r61_base() + 2048) in
@@ -588,10 +588,10 @@ fn r61_emit_tail(b:int, off:int) -> int =
   let o7 = r61_p32(b, o6, r61_mz(0, 1)) in
   let o8 = r61_p32(b, o7, r61_svc()) in
   let o9 = r61_p32(b, o8, r61_add_i(19, 19, 1)) in
-  let lh = buf_byte(b, 2504) + (buf_byte(b, 2505) << 8) + (buf_byte(b, 2506) << 16) + (buf_byte(b, 2507) << 24) in
+  let lh = r61_g32(b, 2504) in
   let o10 = r61_p32(b, o9, r61_b((lh - o9) / 4)) in
   let end_prog = o10 in
-  let j_end = buf_byte(b, 2496) + (buf_byte(b, 2497) << 8) + (buf_byte(b, 2498) << 16) + (buf_byte(b, 2499) << 24) in
+  let j_end = r61_g32(b, 2496) in
   let _pe = r61_patch_bcond(b, j_end, 10, end_prog) in
   let o11 = r61_p32(b, end_prog, r61_mz(8, 142)) in
   let o12 = r61_mov32(b, o11, 0, 4276215469) in
