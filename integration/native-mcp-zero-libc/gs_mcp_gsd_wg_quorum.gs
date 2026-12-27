@@ -148,7 +148,7 @@ fn wq_write_all_step(done:int, k:int, ctx:int) -> int =
   let need = buf_u64(ctx, 16) in
   done >= need || done < 0 ? done : (
     let wn = sys_write(fd, src + done, need - done) in
-    wn <= 0 ? (0 - 1) : (done + wn)
+    (wn <= 0 || wn > need - done) ? (0 - 1) : (done + wn)
   );
 
 effect(mmap, write)
