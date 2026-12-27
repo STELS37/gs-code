@@ -5524,6 +5524,129 @@ effect(fs_rw) fn wgk_run_mm_gate(ac: int) -> int =
   let bad = wgk_g32(st, 156) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_mm_exec(rtp, aup, hsp, sqp, wmp + _dep);
 
+
+/// Return 1 when argv[idx] equals --fleet-wrapper-parity-gate.
+effect(mmap) fn fw_is_gate(idx:int) -> int = (wgk_ub(cli_argv_ptr(idx),0)==45 && wgk_ub(cli_argv_ptr(idx),1)==45 && wgk_ub(cli_argv_ptr(idx),2)==102 && wgk_ub(cli_argv_ptr(idx),3)==108 && wgk_ub(cli_argv_ptr(idx),4)==101 && wgk_ub(cli_argv_ptr(idx),5)==101 && wgk_ub(cli_argv_ptr(idx),6)==116 && wgk_ub(cli_argv_ptr(idx),7)==45 && wgk_ub(cli_argv_ptr(idx),8)==119 && wgk_ub(cli_argv_ptr(idx),9)==114 && wgk_ub(cli_argv_ptr(idx),10)==97 && wgk_ub(cli_argv_ptr(idx),11)==112 && wgk_ub(cli_argv_ptr(idx),12)==112 && wgk_ub(cli_argv_ptr(idx),13)==101 && wgk_ub(cli_argv_ptr(idx),14)==114 && wgk_ub(cli_argv_ptr(idx),15)==45 && wgk_ub(cli_argv_ptr(idx),16)==112 && wgk_ub(cli_argv_ptr(idx),17)==97 && wgk_ub(cli_argv_ptr(idx),18)==114 && wgk_ub(cli_argv_ptr(idx),19)==105 && wgk_ub(cli_argv_ptr(idx),20)==116 && wgk_ub(cli_argv_ptr(idx),21)==121 && wgk_ub(cli_argv_ptr(idx),22)==45 && wgk_ub(cli_argv_ptr(idx),23)==103 && wgk_ub(cli_argv_ptr(idx),24)==97 && wgk_ub(cli_argv_ptr(idx),25)==116 && wgk_ub(cli_argv_ptr(idx),26)==101 && wgk_ub(cli_argv_ptr(idx),27)==0) ? 1 : 0;
+
+/// Return 1 when argv[idx] equals --fleet-wrapper-parity-gate-selftest.
+effect(mmap) fn fw_is_selftest(idx:int) -> int = (wgk_ub(cli_argv_ptr(idx),0)==45 && wgk_ub(cli_argv_ptr(idx),1)==45 && wgk_ub(cli_argv_ptr(idx),2)==102 && wgk_ub(cli_argv_ptr(idx),3)==108 && wgk_ub(cli_argv_ptr(idx),4)==101 && wgk_ub(cli_argv_ptr(idx),5)==101 && wgk_ub(cli_argv_ptr(idx),6)==116 && wgk_ub(cli_argv_ptr(idx),7)==45 && wgk_ub(cli_argv_ptr(idx),8)==119 && wgk_ub(cli_argv_ptr(idx),9)==114 && wgk_ub(cli_argv_ptr(idx),10)==97 && wgk_ub(cli_argv_ptr(idx),11)==112 && wgk_ub(cli_argv_ptr(idx),12)==112 && wgk_ub(cli_argv_ptr(idx),13)==101 && wgk_ub(cli_argv_ptr(idx),14)==114 && wgk_ub(cli_argv_ptr(idx),15)==45 && wgk_ub(cli_argv_ptr(idx),16)==112 && wgk_ub(cli_argv_ptr(idx),17)==97 && wgk_ub(cli_argv_ptr(idx),18)==114 && wgk_ub(cli_argv_ptr(idx),19)==105 && wgk_ub(cli_argv_ptr(idx),20)==116 && wgk_ub(cli_argv_ptr(idx),21)==121 && wgk_ub(cli_argv_ptr(idx),22)==45 && wgk_ub(cli_argv_ptr(idx),23)==103 && wgk_ub(cli_argv_ptr(idx),24)==97 && wgk_ub(cli_argv_ptr(idx),25)==116 && wgk_ub(cli_argv_ptr(idx),26)==101 && wgk_ub(cli_argv_ptr(idx),27)==45 && wgk_ub(cli_argv_ptr(idx),28)==115 && wgk_ub(cli_argv_ptr(idx),29)==101 && wgk_ub(cli_argv_ptr(idx),30)==108 && wgk_ub(cli_argv_ptr(idx),31)==102 && wgk_ub(cli_argv_ptr(idx),32)==116 && wgk_ub(cli_argv_ptr(idx),33)==101 && wgk_ub(cli_argv_ptr(idx),34)==115 && wgk_ub(cli_argv_ptr(idx),35)==116 && wgk_ub(cli_argv_ptr(idx),36)==0) ? 1 : 0;
+
+/// Write literal '/usr/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
+effect(mmap) fn fw_s_e1(d:int) -> int =
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8030051668088218975) + buf_set_u64(d,32,8241997879908265577) + buf_set_byte(d,40,100) + buf_set_byte(d,41,46) + buf_set_byte(d,42,101) + buf_set_byte(d,43,108) + buf_set_byte(d,44,102) + buf_set_byte(d,45,0) + (46 & 0);
+
+/// Write literal '/usr/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
+effect(mmap) fn fw_s_e2(d:int) -> int =
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,7881145851763779167) + buf_set_u64(d,32,6878249410248666721) + buf_set_byte(d,40,103) + buf_set_byte(d,41,99) + buf_set_byte(d,42,46) + buf_set_byte(d,43,101) + buf_set_byte(d,44,108) + buf_set_byte(d,45,102) + buf_set_byte(d,46,0) + (47 & 0);
+
+/// Write literal '/usr/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
+effect(mmap) fn fw_s_e3(d:int) -> int =
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,6875982256061903967) + buf_set_u64(d,32,7954880231166403954) + buf_set_u64(d,40,8388346236261852515) + buf_set_byte(d,48,46) + buf_set_byte(d,49,101) + buf_set_byte(d,50,108) + buf_set_byte(d,51,102) + buf_set_byte(d,52,0) + (53 & 0);
+
+/// Write literal '/usr/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
+effect(mmap) fn fw_s_e4(d:int) -> int =
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8098991016732227423) + buf_set_u64(d,32,7521960692021816417) + buf_set_u64(d,40,28829629450773349) + (48 & 0);
+
+/// Write literal '/usr/local/libexec/gs/mesh_heartbeat.elf' into buffer d.
+effect(mmap) fn fw_s_e5(d:int) -> int =
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,7308549942991086437) + buf_set_u64(d,24,8390876143915329651) + buf_set_u64(d,32,7380385139548841314) + buf_set_byte(d,40,0) + (41 & 0);
+
+/// Write literal '/etc/systemd/system/server-storage-gc-tmp-attribution.timer' into buffer d.
+effect(mmap) fn fw_s_t1(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,7091324932765855088) + buf_set_u64(d,48,7598749523131331701) + buf_set_byte(d,56,109) + buf_set_byte(d,57,101) + buf_set_byte(d,58,114) + buf_set_byte(d,59,0) + (60 & 0);
+
+/// Write literal '/etc/systemd/system/server-storage-gc-tmp-pressure-controller.timer' into buffer d.
+effect(mmap) fn fw_s_t2(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,8463235004308139376) + buf_set_u64(d,48,8247338242306565490) + buf_set_u64(d,56,7598749540143623279) + buf_set_byte(d,64,109) + buf_set_byte(d,65,101) + buf_set_byte(d,66,114) + buf_set_byte(d,67,0) + (68 & 0);
+
+/// Write literal '/etc/systemd/system/server-storage-gc-inventory-retry.timer' into buffer d.
+effect(mmap) fn fw_s_t3(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7955940121682732391) + buf_set_u64(d,40,3276776026909074806) + buf_set_u64(d,48,7598749570427020658) + buf_set_byte(d,56,109) + buf_set_byte(d,57,101) + buf_set_byte(d,58,114) + buf_set_byte(d,59,0) + (60 & 0);
+
+/// Write literal '/etc/systemd/system/de2-wg-peer-probe-gs.timer' into buffer d.
+effect(mmap) fn fw_s_t4(d:int) -> int =
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,3256776961509123444) + buf_set_u64(d,24,3274791365399897975) + buf_set_u64(d,32,8315665150429327984) + buf_set_byte(d,40,46) + buf_set_byte(d,41,116) + buf_set_byte(d,42,105) + buf_set_byte(d,43,109) + buf_set_byte(d,44,101) + buf_set_byte(d,45,114) + buf_set_byte(d,46,0) + (47 & 0);
+
+/// Return 1 when buffer begins with the 4-byte ELF magic header.
+effect(mmap) fn fw_is_elf_magic(buf:int, n:int) -> int =
+  (n >= 4 && wgk_ub(buf, 0) == 127 && wgk_ub(buf, 1) == 69 &&
+   wgk_ub(buf, 2) == 76 && wgk_ub(buf, 3) == 70) ? 1 : 0;
+
+/// Open path read-only with O_NOFOLLOW and verify ELF magic header.
+effect(mmap, fs_ro, openat, read, close) fn fw_check_elf(pbuf:int, fbuf:int) -> int =
+  let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+  fd < 0 ? 0 : (
+    let n = sys_read(fd, fbuf, 16) in
+    let _cl = sys_close(fd) in
+    fw_is_elf_magic(fbuf, n) + (_cl & 0)
+  );
+
+/// Open path read-only with O_NOFOLLOW and verify non-empty content.
+effect(mmap, fs_ro, openat, read, close) fn fw_check_nonempty(pbuf:int, fbuf:int) -> int =
+  let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+  fd < 0 ? 0 : (
+    let n = sys_read(fd, fbuf, 64) in
+    let _cl = sys_close(fd) in
+    (n > 0 ? 1 : 0) + (_cl & 0)
+  );
+
+/// Run read-only fleet wrapper ELF and non-protected timer parity gate.
+effect(mmap, fs_ro, openat, read, write, close) fn fw_run_gate() -> int =
+  let mem = sys_mmap_rw(16384) in
+  let pbuf = mem in
+  let fbuf = mem + 4096 in
+  let ob = mem + 8192 in
+  let _p1 = fw_s_e1(pbuf) in
+  let e1 = fw_check_elf(pbuf, fbuf) in
+  let _p2 = fw_s_e2(pbuf) in
+  let e2 = fw_check_elf(pbuf, fbuf) in
+  let _p3 = fw_s_e3(pbuf) in
+  let e3 = fw_check_elf(pbuf, fbuf) in
+  let _p4 = fw_s_e4(pbuf) in
+  let e4 = fw_check_elf(pbuf, fbuf) in
+  let _p5 = fw_s_e5(pbuf) in
+  let e5 = fw_check_elf(pbuf, fbuf) in
+  let _q1 = fw_s_t1(pbuf) in
+  let t1 = fw_check_nonempty(pbuf, fbuf) in
+  let _q2 = fw_s_t2(pbuf) in
+  let t2 = fw_check_nonempty(pbuf, fbuf) in
+  let _q3 = fw_s_t3(pbuf) in
+  let t3 = fw_check_nonempty(pbuf, fbuf) in
+  let _q4 = fw_s_t4(pbuf) in
+  let t4 = fw_check_nonempty(pbuf, fbuf) in
+  let ne = e1 + e2 + e3 + e4 + e5 in
+  let nt = t1 + t2 + t3 + t4 in
+  let _b0 = buf_set_byte(ob, 0, 48 + ne) in
+  let _b1 = buf_set_byte(ob, 1, 48 + nt) in
+  let _w0 = sys_write(1, "FLEET_WRAPPER_PARITY_GATE elfs=", 31) in
+  let _w1 = sys_write(1, ob, 1) in
+  let _w2 = sys_write(1, "/5 timers=", 10) in
+  let _w3 = sys_write(1, ob + 1, 1) in
+  let ok = (ne == 5 && nt == 4) ? 1 : 0 in
+  let _w4 = ok == 1 ? sys_write(1, "/4 status=PASS\n", 15) : sys_write(1, "/4 status=WARN\n", 15) in
+  let _dep = (_p1 + _p2 + _p3 + _p4 + _p5 + _q1 + _q2 + _q3 + _q4 + _b0 + _b1 + _w0 + _w1 + _w2 + _w3 + _w4) & 0 in
+  sys_exit((ok == 1 ? 0 : 1) + _dep);
+
+/// Run positive and negative in-memory selftests for fleet-wrapper-parity-gate.
+effect(mmap, write) fn fw_run_selftest() -> int =
+  let mem = sys_mmap_rw(4096) in
+  let _p = buf_set_u64(mem, 0, 1179403647) in
+  let r_pos = fw_is_elf_magic(mem, 16) in
+  let _n1 = buf_set_u64(mem, 0, 7599603039239225635) in
+  let r_neg1 = fw_is_elf_magic(mem, 12) in
+  let _n2 = buf_set_u64(mem, 0, 1179403647) in
+  let r_neg2 = fw_is_elf_magic(mem, 3) in
+  let r_neg3 = fw_is_elf_magic(mem, 0) in
+  let ok = (r_pos == 1 && r_neg1 == 0 && r_neg2 == 0 && r_neg3 == 0) ? 1 : 0 in
+  let _dep = (_p + _n1 + _n2) & 0 in
+  ok == 1 ? (
+    let _w = sys_write(1, "FLEET_WRAPPER_PARITY_GATE_SELFTEST=PASS\n", 40) in
+    sys_exit(0 + (_dep + (_w & 0)))
+  ) : (
+    let _w = sys_write(2, "FLEET_WRAPPER_PARITY_GATE_SELFTEST=FAIL\n", 40) in
+    sys_exit(1 + (_dep + (_w & 0)))
+  );
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
@@ -5579,4 +5702,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_sw_gate(1) == 1) ? wgk_run_sw_gate(ac) :
   (ac == 2 && wgk_is_mm_selftest(1) == 1) ? wgk_run_mm_selftest() :
   (ac >= 2 && wgk_is_mm_gate(1) == 1) ? wgk_run_mm_gate(ac) :
+  (ac == 2 && fw_is_selftest(1) == 1) ? fw_run_selftest() :
+  (ac == 2 && fw_is_gate(1) == 1) ? fw_run_gate() :
   wgk_emit_invalid();
