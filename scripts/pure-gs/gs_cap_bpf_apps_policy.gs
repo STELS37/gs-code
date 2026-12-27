@@ -17,7 +17,7 @@ fn w22_gs_cap_bpf_apps_policy_370239_is_0_1(b:int) -> int = buf_set_u64(b, 4112,
 /// Write literal "PASS pass=14 fai".
 fn w22_gs_cap_bpf_apps_policy_370239_is_0_2(b:int) -> int = buf_set_u64(b, 4128, 8314049671241875792) + buf_set_u64(b, 4136, 7593462735223995763);
 /// Write literal "l=0".
-fn w22_gs_cap_bpf_apps_policy_370239_is_0_3(b:int) -> int = buf_set_byte(b, 4144, 108) + buf_set_byte(b, 4145, 61) + buf_set_byte(b, 4146, 48) + buf_set_byte(b, 4147, 10);
+fn w22_gs_cap_bpf_apps_policy_370239_is_0_3(b:int) -> int = bslice_put_u32_le(b, 4144, 170933612);
 /// Write literal "GS_CAP_BPF_APPS_".
 fn w22_gs_cap_bpf_apps_policy_370239_is_1_0(b:int) -> int = buf_set_u64(b, 4160, 4782629570524173127) + buf_set_u64(b, 4168, 6868922162294507088);
 /// Write literal "POLICY=PASS".
@@ -63,7 +63,7 @@ fn w22_gs_cap_bpf_apps_policy_370239_init_strings(b:int) -> int =
   let _s_e5 = w22_gs_cap_bpf_apps_policy_370239_is_6_0(b) + w22_gs_cap_bpf_apps_policy_370239_is_6_1(b) + w22_gs_cap_bpf_apps_policy_370239_is_6_2(b) in
   let _s_arg = buf_set_u64(b, 4480, 4708036537501241925) + buf_set_u64(b, 4488, 740651104450398540) in
   let _s_fst = buf_set_u64(b, 4512, 7310580710873705773) + buf_set_u64(b, 4515, 32777976880196709) in
-  let _s_fgate = buf_set_byte(b, 4528, 45) + buf_set_byte(b, 4529, 45) + buf_set_byte(b, 4530, 103) + buf_set_byte(b, 4531, 97) + buf_set_byte(b, 4532, 116) + buf_set_byte(b, 4533, 101) + buf_set_byte(b, 4534, 0) in
+  let _s_fgate = bslice_put_u32_le(b, 4528, 1634151725) + buf_set_byte(b, 4532, 116) + buf_set_byte(b, 4533, 101) + buf_set_byte(b, 4534, 0) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
 /// Evaluate cap BPF parity and bounds.

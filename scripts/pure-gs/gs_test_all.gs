@@ -125,7 +125,7 @@ effect(mmap) fn wr_h_13_1(b:int) -> int = bslice_put_u32_le(b, 4120, 1914719305)
 /// Write test-case 14 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_14_0(b:int) -> int = bslice_put_u32_le(b, 5120, 1819242356) + bslice_put_u32_le(b, 5124, 1936142195) + bslice_put_u32_le(b, 5128, 1701994797) + bslice_put_u32_le(b, 5132, 1731158382) + bslice_put_u32_le(b, 5136, 1918984051) + bslice_put_u32_le(b, 5140, 778137189);
 /// Write test-case 14 literal chunk 1 into buffer.
-effect(mmap) fn wr_h_14_1(b:int) -> int = buf_set_byte(b, 5144, 101) + buf_set_byte(b, 5145, 108) + buf_set_byte(b, 5146, 102) + buf_set_byte(b, 5147, 0);
+effect(mmap) fn wr_h_14_1(b:int) -> int = bslice_put_u32_le(b, 5144, 6712421);
 /// Write test-case 15 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_15_0(b:int) -> int = bslice_put_u32_le(b, 5200, 1751330093) + bslice_put_u32_le(b, 5204, 762012517) + bslice_put_u32_le(b, 5208, 1919378802) + bslice_put_u32_le(b, 5212, 1769173861) + buf_set_byte(b, 5216, 111) + buf_set_byte(b, 5217, 110);
 /// Write test-case 15 literal chunk 1 into buffer.
@@ -165,7 +165,7 @@ effect(mmap) fn wr_h_23_1(b:int) -> int = bslice_put_u32_le(b, 4120, 761623157) 
 
 /// Emits the minimal embedded x86_64 Landlock probe ELF binary into buffer `e`.
 effect(mmap) fn emit_probe_elf(e:int) -> int =
-  let _0 = buf_set_byte(e, 0, 127) + buf_set_byte(e, 1, 69) + buf_set_byte(e, 2, 76) + buf_set_byte(e, 3, 70) in
+  let _0 = bslice_put_u32_le(e, 0, 1179403647) in
   let _1 = buf_set_byte(e, 4, 2) + buf_set_byte(e, 5, 1) + buf_set_byte(e, 6, 1) in
   let _2 = wr_u16(e, 16, 2) + wr_u16(e, 18, 62) + bslice_put_u32_le(e, 20, 1) in
   let _3 = wr_u64(e, 24, 4194424) + wr_u64(e, 32, 64) in
