@@ -4271,6 +4271,38 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
     )
   );
 
+/// Return 1 if auxiliary arg matches "spec".
+fn ga_is_spec_cmd(p:int) -> int =
+  ((buf_u64(p, 0) & 4294967295) == 1667592307 && buf_byte(p, 4) == 0) ? 1 : 0;
+
+/// Execve gs_spec_gen.elf (repo CAS first, then /usr/local/libexec/gs/).
+effect(mmap, fs_rw, write, execve, exit_group) fn ga_do_spec(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let suf = mem + 12400 in
+  let _sw = gm_w4(suf, 7161113929356619311, 7435288371925050728, 7448781596023545715, 112615740042853) in
+  let rel_bin = mem + 13000 in
+  let _jr = gm_ev_join(mem, rel_bin, root_ptr, suf + (_sw & 0)) in
+  let abs_bin = mem + 13500 in
+  let _wa = gm_w4(abs_bin, 7165064483209180463, 8675448462125263969, 8315667409661813605, 7306913800940188511) +
+            buf_set_u64(abs_bin, 32, 439905234542) in
+  let bin = gm_p5_exists(rel_bin + (_jr & 0)) == 1 ? rel_bin : abs_bin in
+  gm_p5_exists(bin + (_wa & 0)) == 0 ? (
+    let _w = sys_write(2, "WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or /usr/local/libexec/gs/\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install /usr/local/bin/gs-spec\n", 167) in
+    sys_exit(1 + (_w & 0))
+  ) : (
+    let _ch = sys_chdir(root_ptr) in
+    let av = mem + 14000 in
+    let _a0 = buf_set_u64(av, 0, bin) in
+    let cnt = argc > base ? (argc - base) : 0 in
+    let cap = cnt > 8 ? 8 : cnt in
+    let ctx = mem + 12500 in
+    let _pc = gm_w3(ctx, av, 1, base) in
+    let _cp = iterate(ga_copy_av_step, cap, 0 + ((_ch + _a0 + _pc) & 0), ctx) in
+    let _az = buf_set_u64(av, (1 + cap) * 8, 0) in
+    let _e = buf_set_u64(mem + 14200, 0, 0) in
+    let _ex = sys_execve(bin + ((_cp + _az + _e) & 0), av, mem + 14200) in
+    sys_exit(127 + (_ex & 0))
+  );
+
 /// Return 1 if auxiliary arg matches "opt-guard".
 fn ga_is_opt_guard(p:int) -> int =
   (buf_u64(p, 0) == 8241997879069405295 && ((buf_u64(p, 8) & 65535) == 100)) ? 1 : 0;
@@ -4878,6 +4910,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, abase) :
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, abase, root_ptr) :
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, abase, root_ptr) :
+    ga_is_spec_cmd(cmd) == 1 ? ga_do_spec(mem, argc, abase, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, abase) :
     (
       let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_cmd(0, cmd, gm_cstr_len(cmd)) : (sys_write(2, "Unknown command: ", 17) + gm_e_cstr(cmd) + gm_e_nl()) in
