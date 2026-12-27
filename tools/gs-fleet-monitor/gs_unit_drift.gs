@@ -470,22 +470,16 @@ effect(mmap) fn ud_is_selftest(p:int) -> int =
 /// Writes the baseline fixture buffer for unit drift self-tests.
 effect(mmap) fn ud_wr_st_base(b:int) -> int =
   // "ProtectSystem=strict\nProtectHome=true\nMemoryMax=512M\nLimitNOFILE=65536\n" (71 bytes)
-  let _0 = bslice_put_u64_le(b, 0, 6013540689842762320) in
-  let _1 = bslice_put_u64_le(b, 8, 8391118070784226169) in
-  let _2 = bslice_put_u64_le(b, 16, 8030569091387582834) in
-  let _3 = bslice_put_u64_le(b, 24, 7308620127273182580) in
-  let _4 = bslice_put_u64_le(b, 32, 7299502001915851837) in
-  let _5 = bslice_put_u64_le(b, 40, 4429397218896801645) in
-  let _6 = bslice_put_u64_le(b, 48, 7883916229817282869) in
-  let _7 = bslice_put_u64_le(b, 56, 4993446653174117481) in
-  let _8 = ud_put(b, 64, 61) in
-  let _9 = ud_put(b, 65, 54) in
-  let _a = ud_put(b, 66, 53) in
-  let _b = ud_put(b, 67, 53) in
-  let _c = ud_put(b, 68, 51) in
-  let _d = ud_put(b, 69, 54) in
-  let _e = ud_put(b, 70, 10) in
-  71 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+  let _0 = buf_set_u64(b, 0, 6013540689842762320) in
+  let _1 = buf_set_u64(b, 8, 8391118070784226169) in
+  let _2 = buf_set_u64(b, 16, 8030569091387582834) in
+  let _3 = buf_set_u64(b, 24, 7308620127273182580) in
+  let _4 = buf_set_u64(b, 32, 7299502001915851837) in
+  let _5 = buf_set_u64(b, 40, 4429397218896801645) in
+  let _6 = buf_set_u64(b, 48, 7883916229817282869) in
+  let _7 = buf_set_u64(b, 56, 4993446653174117481) in
+  let _8 = buf_set_u64(b, 63, 735831892740685125) in
+  71 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 /// Runs the built-in unit drift parser and comparison self-tests.
 effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
