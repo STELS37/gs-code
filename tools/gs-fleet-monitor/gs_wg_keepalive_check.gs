@@ -398,52 +398,13 @@ effect(mmap) fn wgk_copy_argv(dst: int, st: int, idx: int) -> int =
 
 /// Write default salvage dir "/var/lib/server-storage-gc/workspace-salvage\0" into dst.
 effect(mmap) fn wgk_write_default_salvage_dir(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) in   // /
-  let _1 = wgk_sb(dst, 1, 118) in  // v
-  let _2 = wgk_sb(dst, 2, 97) in   // a
-  let _3 = wgk_sb(dst, 3, 114) in  // r
-  let _4 = wgk_sb(dst, 4, 47) in   // /
-  let _5 = wgk_sb(dst, 5, 108) in  // l
-  let _6 = wgk_sb(dst, 6, 105) in  // i
-  let _7 = wgk_sb(dst, 7, 98) in   // b
-  let _8 = wgk_sb(dst, 8, 47) in   // /
-  let _9 = wgk_sb(dst, 9, 115) in  // s
-  let _10 = wgk_sb(dst, 10, 101) in // e
-  let _11 = wgk_sb(dst, 11, 114) in // r
-  let _12 = wgk_sb(dst, 12, 118) in // v
-  let _13 = wgk_sb(dst, 13, 101) in // e
-  let _14 = wgk_sb(dst, 14, 114) in // r
-  let _15 = wgk_sb(dst, 15, 45) in  // -
-  let _16 = wgk_sb(dst, 16, 115) in // s
-  let _17 = wgk_sb(dst, 17, 116) in // t
-  let _18 = wgk_sb(dst, 18, 111) in // o
-  let _19 = wgk_sb(dst, 19, 114) in // r
-  let _20 = wgk_sb(dst, 20, 97) in  // a
-  let _21 = wgk_sb(dst, 21, 103) in // g
-  let _22 = wgk_sb(dst, 22, 101) in // e
-  let _23 = wgk_sb(dst, 23, 45) in  // -
-  let _24 = wgk_sb(dst, 24, 103) in // g
-  let _25 = wgk_sb(dst, 25, 99) in  // c
-  let _26 = wgk_sb(dst, 26, 47) in  // /
-  let _27 = wgk_sb(dst, 27, 119) in // w
-  let _28 = wgk_sb(dst, 28, 111) in // o
-  let _29 = wgk_sb(dst, 29, 114) in // r
-  let _30 = wgk_sb(dst, 30, 107) in // k
-  let _31 = wgk_sb(dst, 31, 115) in // s
-  let _32 = wgk_sb(dst, 32, 112) in // p
-  let _33 = wgk_sb(dst, 33, 97) in  // a
-  let _34 = wgk_sb(dst, 34, 99) in  // c
-  let _35 = wgk_sb(dst, 35, 101) in // e
-  let _36 = wgk_sb(dst, 36, 45) in  // -
-  let _37 = wgk_sb(dst, 37, 115) in // s
-  let _38 = wgk_sb(dst, 38, 97) in  // a
-  let _39 = wgk_sb(dst, 39, 108) in // l
-  let _40 = wgk_sb(dst, 40, 118) in // v
-  let _41 = wgk_sb(dst, 41, 97) in  // a
-  let _42 = wgk_sb(dst, 42, 103) in // g
-  let _43 = wgk_sb(dst, 43, 101) in // e
-  let _44 = wgk_sb(dst, 44, 0) in   // NUL
-  44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40 + _41 + _42 + _43 + _44) & 0);
+  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let _z4 = buf_set_u64(dst, 32, 7809649867648885104) in
+  let _z5 = wgk_sb(dst, 40, 118) + wgk_sb(dst, 41, 97) + wgk_sb(dst, 42, 103) + wgk_sb(dst, 43, 101) + wgk_sb(dst, 44, 0) in
+  44 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
 
 /// Return 1 if linux_dirent64 d_name at offset (off + 19) is "." or "..".
 effect(mmap) fn wgk_is_dot_or_dotdot(buf: int, off: int) -> int =
@@ -2120,37 +2081,24 @@ fn wgk_is_slice_dir_flag(idx: int) -> int =
 
 /// Write default lease path "/run/server-storage-gc/control-plane-pause.json\0" (47 bytes).
 effect(mmap) fn wgk_write_default_lease(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
-  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
-  let _3 = wgk_sb(dst, 12, 115) + wgk_sb(dst, 13, 116) + wgk_sb(dst, 14, 111) + wgk_sb(dst, 15, 114) in
-  let _4 = wgk_sb(dst, 16, 97) + wgk_sb(dst, 17, 103) + wgk_sb(dst, 18, 101) + wgk_sb(dst, 19, 45) in
-  let _5 = wgk_sb(dst, 20, 103) + wgk_sb(dst, 21, 99) + wgk_sb(dst, 22, 47) + wgk_sb(dst, 23, 99) in
-  let _6 = wgk_sb(dst, 24, 111) + wgk_sb(dst, 25, 110) + wgk_sb(dst, 26, 116) + wgk_sb(dst, 27, 114) in
-  let _7 = wgk_sb(dst, 28, 111) + wgk_sb(dst, 29, 108) + wgk_sb(dst, 30, 45) + wgk_sb(dst, 31, 112) in
-  let _8 = wgk_sb(dst, 32, 108) + wgk_sb(dst, 33, 97) + wgk_sb(dst, 34, 110) + wgk_sb(dst, 35, 101) in
-  let _9 = wgk_sb(dst, 36, 45) + wgk_sb(dst, 37, 112) + wgk_sb(dst, 38, 97) + wgk_sb(dst, 39, 117) in
-  let _a = wgk_sb(dst, 40, 115) + wgk_sb(dst, 41, 101) + wgk_sb(dst, 42, 46) + wgk_sb(dst, 43, 106) in
-  let _b = wgk_sb(dst, 44, 115) + wgk_sb(dst, 45, 111) + wgk_sb(dst, 46, 110) + wgk_sb(dst, 47, 0) in
-  47 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8243121340525408815) in
+  let _z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let _z2 = buf_set_u64(dst, 16, 7147040428454668129) in
+  let _z3 = buf_set_u64(dst, 24, 8083236132117311087) in
+  let _z4 = buf_set_u64(dst, 32, 8458164915456074092) in
+  let _z5 = buf_set_u64(dst, 40, 31084788931519859) in
+  47 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
 
 /// Write default slice dir "/run/systemd/system.control/server-storage-gc.slice.d\0" (53 bytes).
 effect(mmap) fn wgk_write_default_slice_dir(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 115) in
-  let _2 = wgk_sb(dst, 8, 116) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 109) + wgk_sb(dst, 11, 100) in
-  let _3 = wgk_sb(dst, 12, 47) + wgk_sb(dst, 13, 115) + wgk_sb(dst, 14, 121) + wgk_sb(dst, 15, 115) in
-  let _4 = wgk_sb(dst, 16, 116) + wgk_sb(dst, 17, 101) + wgk_sb(dst, 18, 109) + wgk_sb(dst, 19, 46) in
-  let _5 = wgk_sb(dst, 20, 99) + wgk_sb(dst, 21, 111) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 114) + wgk_sb(dst, 25, 111) + wgk_sb(dst, 26, 108) + wgk_sb(dst, 27, 47) in
-  let _7 = wgk_sb(dst, 28, 115) + wgk_sb(dst, 29, 101) + wgk_sb(dst, 30, 114) + wgk_sb(dst, 31, 118) in
-  let _8 = wgk_sb(dst, 32, 101) + wgk_sb(dst, 33, 114) + wgk_sb(dst, 34, 45) + wgk_sb(dst, 35, 115) in
-  let _9 = wgk_sb(dst, 36, 116) + wgk_sb(dst, 37, 111) + wgk_sb(dst, 38, 114) + wgk_sb(dst, 39, 97) in
-  let _a = wgk_sb(dst, 40, 103) + wgk_sb(dst, 41, 101) + wgk_sb(dst, 42, 45) + wgk_sb(dst, 43, 103) in
-  let _b = wgk_sb(dst, 44, 99) + wgk_sb(dst, 45, 46) + wgk_sb(dst, 46, 115) + wgk_sb(dst, 47, 108) in
-  let _c = wgk_sb(dst, 48, 105) + wgk_sb(dst, 49, 99) + wgk_sb(dst, 50, 101) + wgk_sb(dst, 51, 46) in
-  let _d = wgk_sb(dst, 52, 100) + wgk_sb(dst, 53, 0) in
-  53 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8320808434097549871) in
+  let _z1 = buf_set_u64(dst, 8, 8320808433929250164) in
+  let _z2 = buf_set_u64(dst, 16, 8389765627609179508) in
+  let _z3 = buf_set_u64(dst, 24, 8534995789211791218) in
+  let _z4 = buf_set_u64(dst, 32, 7021797314963272293) in
+  let _z5 = buf_set_u64(dst, 40, 7814640782885610855) in
+  let _z6 = wgk_sb(dst, 48, 105) + wgk_sb(dst, 49, 99) + wgk_sb(dst, 50, 101) + wgk_sb(dst, 51, 46) + wgk_sb(dst, 52, 100) + wgk_sb(dst, 53, 0) in
+  53 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6) & 0);
 
 /// Pure classifier for control-plane lease openat rc.
 fn wgk_cp_classify_lease_fd(fd: int) -> int =
@@ -2397,27 +2345,20 @@ fn wgk_is_runtime_dir_flag(idx: int) -> int =
 
 /// Write default config "/etc/server-guard/critical-services.json\0" (40 bytes).
 effect(mmap) fn wgk_write_default_cw_config(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
-  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
-  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
-  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 114) in
-  let _5 = wgk_sb(dst, 20, 105) + wgk_sb(dst, 21, 116) + wgk_sb(dst, 22, 105) + wgk_sb(dst, 23, 99) in
-  let _6 = wgk_sb(dst, 24, 97) + wgk_sb(dst, 25, 108) + wgk_sb(dst, 26, 45) + wgk_sb(dst, 27, 115) in
-  let _7 = wgk_sb(dst, 28, 101) + wgk_sb(dst, 29, 114) + wgk_sb(dst, 30, 118) + wgk_sb(dst, 31, 105) in
-  let _8 = wgk_sb(dst, 32, 99) + wgk_sb(dst, 33, 101) + wgk_sb(dst, 34, 115) + wgk_sb(dst, 35, 46) in
-  let _9 = wgk_sb(dst, 36, 106) + wgk_sb(dst, 37, 115) + wgk_sb(dst, 38, 111) + wgk_sb(dst, 39, 110) in
-  let _a = wgk_sb(dst, 40, 0) in
-  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8243121340340790575) in
+  let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
+  let _z2 = buf_set_u64(dst, 16, 7163384678548975460) in
+  let _z3 = buf_set_u64(dst, 24, 7599387201283910753) in
+  let _z4 = buf_set_u64(dst, 32, 7957705966469997923) in
+  let _z5 = wgk_sb(dst, 40, 0) in
+  40 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
 
 /// Write default runtime dir "/run/server-guard\0" (17 bytes).
 effect(mmap) fn wgk_write_default_cw_runtime_dir(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
-  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
-  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
-  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 0) in
-  17 + ((_0 + _1 + _2 + _3 + _4) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8243121340525408815) in
+  let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
+  let _z2 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 0) in
+  17 + ((_z0 + _z1 + _z2) & 0);
 
 /// Return 1 if buf[0..n) starts with a JSON object ('{' after optional ASCII whitespace) and n > 2.
 effect(mmap) fn wgk_cw_is_json_obj(buf: int, st: int, n: int) -> int =
@@ -2625,29 +2566,21 @@ fn wgk_is_state_flag(idx: int) -> int =
 
 /// Write default inventory "/opt/server-guard/inventory.json\0" (32 bytes).
 effect(mmap) fn wgk_write_default_pg_inv(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 111) + wgk_sb(dst, 2, 112) + wgk_sb(dst, 3, 116) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
-  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
-  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
-  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 105) + wgk_sb(dst, 19, 110) in
-  let _5 = wgk_sb(dst, 20, 118) + wgk_sb(dst, 21, 101) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 111) + wgk_sb(dst, 25, 114) + wgk_sb(dst, 26, 121) + wgk_sb(dst, 27, 46) in
-  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
-  let _8 = wgk_sb(dst, 32, 0) in
-  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
+  let _z2 = buf_set_u64(dst, 16, 8389754715170746212) in
+  let _z3 = buf_set_u64(dst, 24, 7957705966470394479) in
+  let _z4 = wgk_sb(dst, 32, 0) in
+  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Write default state "/var/lib/server-guard/state.json\0" (32 bytes).
 effect(mmap) fn wgk_write_default_pg_state(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
-  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 101) + wgk_sb(dst, 11, 114) in
-  let _3 = wgk_sb(dst, 12, 118) + wgk_sb(dst, 13, 101) + wgk_sb(dst, 14, 114) + wgk_sb(dst, 15, 45) in
-  let _4 = wgk_sb(dst, 16, 103) + wgk_sb(dst, 17, 117) + wgk_sb(dst, 18, 97) + wgk_sb(dst, 19, 114) in
-  let _5 = wgk_sb(dst, 20, 100) + wgk_sb(dst, 21, 47) + wgk_sb(dst, 22, 115) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 97) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 101) + wgk_sb(dst, 27, 46) in
-  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
-  let _8 = wgk_sb(dst, 32, 0) in
-  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _z2 = buf_set_u64(dst, 16, 8391102639183590759) in
+  let _z3 = buf_set_u64(dst, 24, 7957705966469084257) in
+  let _z4 = wgk_sb(dst, 32, 0) in
+  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Pure classifier for peer-guard state.json openat rc.
 fn wgk_pg_classify_state_fd(fd: int) -> int =
@@ -2867,40 +2800,29 @@ fn wgk_is_output_flag(idx: int) -> int =
 
 /// Write default topology "/etc/myvpn/topology.json " (24 bytes).
 effect(mmap) fn wgk_write_default_fa_topo(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
-  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 116) in
-  let _3 = wgk_sb(dst, 12, 111) + wgk_sb(dst, 13, 112) + wgk_sb(dst, 14, 111) + wgk_sb(dst, 15, 108) in
-  let _4 = wgk_sb(dst, 16, 111) + wgk_sb(dst, 17, 103) + wgk_sb(dst, 18, 121) + wgk_sb(dst, 19, 46) in
-  let _5 = wgk_sb(dst, 20, 106) + wgk_sb(dst, 21, 115) + wgk_sb(dst, 22, 111) + wgk_sb(dst, 23, 110) in
-  let _6 = wgk_sb(dst, 24, 0) in
-  24 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8536974618956948783) in
+  let _z1 = buf_set_u64(dst, 8, 7813587502504046192) in
+  let _z2 = buf_set_u64(dst, 16, 7957705966470391663) in
+  let _z3 = wgk_sb(dst, 24, 0) in
+  24 + ((_z0 + _z1 + _z2 + _z3) & 0);
 
 /// Write default catalog "/etc/myvpn/egress/catalog-v2.json " (33 bytes).
 effect(mmap) fn wgk_write_default_fa_cat(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
-  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 101) in
-  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 114) + wgk_sb(dst, 14, 101) + wgk_sb(dst, 15, 115) in
-  let _4 = wgk_sb(dst, 16, 115) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 97) in
-  let _5 = wgk_sb(dst, 20, 116) + wgk_sb(dst, 21, 97) + wgk_sb(dst, 22, 108) + wgk_sb(dst, 23, 111) in
-  let _6 = wgk_sb(dst, 24, 103) + wgk_sb(dst, 25, 45) + wgk_sb(dst, 26, 118) + wgk_sb(dst, 27, 50) in
-  let _7 = wgk_sb(dst, 28, 46) + wgk_sb(dst, 29, 106) + wgk_sb(dst, 30, 115) + wgk_sb(dst, 31, 111) in
-  let _8 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 0) in
-  33 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8536974618956948783) in
+  let _z1 = buf_set_u64(dst, 8, 8315178075414294128) in
+  let _z2 = buf_set_u64(dst, 16, 8028899388172742515) in
+  let _z3 = buf_set_u64(dst, 24, 8030879307179371879) in
+  let _z4 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 0) in
+  33 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Write default output "/run/myvpn/ecosystem-status.json " (32 bytes).
 effect(mmap) fn wgk_write_default_fa_out(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 109) + wgk_sb(dst, 6, 121) + wgk_sb(dst, 7, 118) in
-  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 101) in
-  let _3 = wgk_sb(dst, 12, 99) + wgk_sb(dst, 13, 111) + wgk_sb(dst, 14, 115) + wgk_sb(dst, 15, 121) in
-  let _4 = wgk_sb(dst, 16, 115) + wgk_sb(dst, 17, 116) + wgk_sb(dst, 18, 101) + wgk_sb(dst, 19, 109) in
-  let _5 = wgk_sb(dst, 20, 45) + wgk_sb(dst, 21, 115) + wgk_sb(dst, 22, 116) + wgk_sb(dst, 23, 97) in
-  let _6 = wgk_sb(dst, 24, 116) + wgk_sb(dst, 25, 117) + wgk_sb(dst, 26, 115) + wgk_sb(dst, 27, 46) in
-  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
-  let _8 = wgk_sb(dst, 32, 0) in
-  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8536974619141567023) in
+  let _z1 = buf_set_u64(dst, 8, 8751460973601058416) in
+  let _z2 = buf_set_u64(dst, 16, 7022364357923533939) in
+  let _z3 = buf_set_u64(dst, 24, 7957705966470002036) in
+  let _z4 = wgk_sb(dst, 32, 0) in
+  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Run 6 deterministic self-tests for --fabric-audit-gate.
 effect(fs_rw) fn wgk_run_fa_selftest() -> int =
@@ -3130,27 +3052,20 @@ fn wgk_is_endpoint_flag(idx: int) -> int =
 
 /// Write default host-file "/opt/cfvpn/client-host.txt " (26 bytes).
 effect(mmap) fn wgk_write_default_cf_host(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 111) + wgk_sb(dst, 2, 112) + wgk_sb(dst, 3, 116) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 99) + wgk_sb(dst, 6, 102) + wgk_sb(dst, 7, 118) in
-  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 99) in
-  let _3 = wgk_sb(dst, 12, 108) + wgk_sb(dst, 13, 105) + wgk_sb(dst, 14, 101) + wgk_sb(dst, 15, 110) in
-  let _4 = wgk_sb(dst, 16, 116) + wgk_sb(dst, 17, 45) + wgk_sb(dst, 18, 104) + wgk_sb(dst, 19, 111) in
-  let _5 = wgk_sb(dst, 20, 115) + wgk_sb(dst, 21, 116) + wgk_sb(dst, 22, 46) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 120) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 0) in
-  26 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8531615599568121647) in
+  let _z1 = buf_set_u64(dst, 8, 7954880231061286512) in
+  let _z2 = buf_set_u64(dst, 16, 8371756796467490164) in
+  let _z3 = wgk_sb(dst, 24, 120) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 0) in
+  26 + ((_z0 + _z1 + _z2 + _z3) & 0);
 
 /// Write default endpoint "/var/www/html/vpn/cf_endpoint.json " (34 bytes).
 effect(mmap) fn wgk_write_default_cf_ep(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 119) + wgk_sb(dst, 6, 119) + wgk_sb(dst, 7, 119) in
-  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 104) + wgk_sb(dst, 10, 116) + wgk_sb(dst, 11, 109) in
-  let _3 = wgk_sb(dst, 12, 108) + wgk_sb(dst, 13, 47) + wgk_sb(dst, 14, 118) + wgk_sb(dst, 15, 112) in
-  let _4 = wgk_sb(dst, 16, 110) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 102) in
-  let _5 = wgk_sb(dst, 20, 95) + wgk_sb(dst, 21, 101) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 100) in
-  let _6 = wgk_sb(dst, 24, 112) + wgk_sb(dst, 25, 111) + wgk_sb(dst, 26, 105) + wgk_sb(dst, 27, 110) in
-  let _7 = wgk_sb(dst, 28, 116) + wgk_sb(dst, 29, 46) + wgk_sb(dst, 30, 106) + wgk_sb(dst, 31, 115) in
-  let _8 = wgk_sb(dst, 32, 111) + wgk_sb(dst, 33, 110) + wgk_sb(dst, 34, 0) in
-  34 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8608480258408150575) in
+  let _z1 = buf_set_u64(dst, 8, 8103716722239105071) in
+  let _z2 = buf_set_u64(dst, 16, 7236833111645040494) in
+  let _z3 = buf_set_u64(dst, 24, 8316510739496529776) in
+  let _z4 = wgk_sb(dst, 32, 111) + wgk_sb(dst, 33, 110) + wgk_sb(dst, 34, 0) in
+  34 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
 effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
@@ -3367,16 +3282,12 @@ fn wgk_is_status_flag(idx: int) -> int =
 
 /// Write default state-dir "/var/lib/slteshka-mail-availability " (35 bytes).
 effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
-  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 108) + wgk_sb(dst, 11, 116) in
-  let _3 = wgk_sb(dst, 12, 101) + wgk_sb(dst, 13, 115) + wgk_sb(dst, 14, 104) + wgk_sb(dst, 15, 107) in
-  let _4 = wgk_sb(dst, 16, 97) + wgk_sb(dst, 17, 45) + wgk_sb(dst, 18, 109) + wgk_sb(dst, 19, 97) in
-  let _5 = wgk_sb(dst, 20, 105) + wgk_sb(dst, 21, 108) + wgk_sb(dst, 22, 45) + wgk_sb(dst, 23, 97) in
-  let _6 = wgk_sb(dst, 24, 118) + wgk_sb(dst, 25, 97) + wgk_sb(dst, 26, 105) + wgk_sb(dst, 27, 108) in
-  let _7 = wgk_sb(dst, 28, 97) + wgk_sb(dst, 29, 98) + wgk_sb(dst, 30, 105) + wgk_sb(dst, 31, 108) in
-  let _8 = wgk_sb(dst, 32, 105) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 121) + wgk_sb(dst, 35, 0) in
-  35 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _z1 = buf_set_u64(dst, 8, 7739562839218352943) in
+  let _z2 = buf_set_u64(dst, 16, 7002372195492900193) in
+  let _z3 = buf_set_u64(dst, 24, 7811883199221031286) in
+  let _z4 = wgk_sb(dst, 32, 105) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 121) + wgk_sb(dst, 35, 0) in
+  35 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Write default status "/var/lib/slteshka-mail-availability/status.json " (47 bytes).
 effect(mmap) fn wgk_write_default_ms_status(dst: int) -> int =
@@ -3561,44 +3472,31 @@ fn wgk_is_pa_access_flag(idx: int) -> int =
 
 /// Write default /opt/server-guard/inventory.json (32 bytes).
 effect(mmap) fn wgk_write_default_pa_inv(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 111) + wgk_sb(dst, 2, 112) + wgk_sb(dst, 3, 116) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
-  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
-  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
-  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 105) + wgk_sb(dst, 19, 110) in
-  let _5 = wgk_sb(dst, 20, 118) + wgk_sb(dst, 21, 101) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 111) + wgk_sb(dst, 25, 114) + wgk_sb(dst, 26, 121) + wgk_sb(dst, 27, 46) in
-  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
-  let _8 = wgk_sb(dst, 32, 0) in
-  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
+  let _z2 = buf_set_u64(dst, 16, 8389754715170746212) in
+  let _z3 = buf_set_u64(dst, 24, 7957705966470394479) in
+  let _z4 = wgk_sb(dst, 32, 0) in
+  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Write default /var/lib/server-guard/state.json (32 bytes).
 effect(mmap) fn wgk_write_default_pa_state(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
-  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 101) + wgk_sb(dst, 11, 114) in
-  let _3 = wgk_sb(dst, 12, 118) + wgk_sb(dst, 13, 101) + wgk_sb(dst, 14, 114) + wgk_sb(dst, 15, 45) in
-  let _4 = wgk_sb(dst, 16, 103) + wgk_sb(dst, 17, 117) + wgk_sb(dst, 18, 97) + wgk_sb(dst, 19, 114) in
-  let _5 = wgk_sb(dst, 20, 100) + wgk_sb(dst, 21, 47) + wgk_sb(dst, 22, 115) + wgk_sb(dst, 23, 116) in
-  let _6 = wgk_sb(dst, 24, 97) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 101) + wgk_sb(dst, 27, 46) in
-  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
-  let _8 = wgk_sb(dst, 32, 0) in
-  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _z2 = buf_set_u64(dst, 16, 8391102639183590759) in
+  let _z3 = buf_set_u64(dst, 24, 7957705966469084257) in
+  let _z4 = wgk_sb(dst, 32, 0) in
+  32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Write default /var/lib/server-guard/access-grants.json (40 bytes).
 effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
-  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
-  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
-  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 101) + wgk_sb(dst, 11, 114) in
-  let _3 = wgk_sb(dst, 12, 118) + wgk_sb(dst, 13, 101) + wgk_sb(dst, 14, 114) + wgk_sb(dst, 15, 45) in
-  let _4 = wgk_sb(dst, 16, 103) + wgk_sb(dst, 17, 117) + wgk_sb(dst, 18, 97) + wgk_sb(dst, 19, 114) in
-  let _5 = wgk_sb(dst, 20, 100) + wgk_sb(dst, 21, 47) + wgk_sb(dst, 22, 97) + wgk_sb(dst, 23, 99) in
-  let _6 = wgk_sb(dst, 24, 99) + wgk_sb(dst, 25, 101) + wgk_sb(dst, 26, 115) + wgk_sb(dst, 27, 115) in
-  let _7 = wgk_sb(dst, 28, 45) + wgk_sb(dst, 29, 103) + wgk_sb(dst, 30, 114) + wgk_sb(dst, 31, 97) in
-  let _8 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 115) + wgk_sb(dst, 35, 46) in
-  let _9 = wgk_sb(dst, 36, 106) + wgk_sb(dst, 37, 115) + wgk_sb(dst, 38, 111) + wgk_sb(dst, 39, 110) in
-  let _10 = wgk_sb(dst, 40, 0) in
-  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+  let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _z2 = buf_set_u64(dst, 16, 7161056990958024039) in
+  let _z3 = buf_set_u64(dst, 24, 7021788213932156259) in
+  let _z4 = buf_set_u64(dst, 32, 7957705966470001774) in
+  let _z5 = wgk_sb(dst, 40, 0) in
+  40 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
 
 
 /// Run 7 deterministic self-tests for --peer-access-gate.
