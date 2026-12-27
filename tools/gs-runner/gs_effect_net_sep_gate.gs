@@ -4,8 +4,7 @@
 
 
 /// Writes an 8-byte little-endian packed chunk into the literal scratch buffer.
-effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
-  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
+effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Writes the bootstrap gs-seed executable path literal into the buffer.
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
@@ -123,7 +122,7 @@ effect(mmap) fn lit_fail(b:int, o:int) -> int =
 /// Writes a 64-bit little-endian integer into memory buffer at offset.
 effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 /// Reads a 32-bit little-endian integer from memory buffer at offset.
-effect(mmap) fn rd32(b:int, o:int) -> int = buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24);
+effect(mmap) fn rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 /// Writes a byte slice to a file path on disk with O_NOFOLLOW.
 effect(fs_rw, mmap) fn write_file(path:int, data:int, n:int) -> int =
