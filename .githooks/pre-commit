@@ -434,92 +434,18 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
 fi
 
 # ROADMAP_CONVERGENCE_GUARD: enforce unified 10-col roadmap schema, DONE evidence_sha, target_path & boot parity
-_rm_f="$ROOT/evolution/atlas-roadmap.tsv"
-_rm_b="$ROOT/evolution/atlas-boot.txt"
-if [ -f "$_rm_f" ] && [ -f "$_rm_b" ]; then
-  _rm_out="$(awk -F'\t' '
-    BEGIN {
-      done=0; inp=0; rev=0; blk=0; opn=0; rows=0;
-      bad_gen["-"]=1; bad_gen["none"]=1; bad_gen["gs-atlas check"]=1;
-      bad_gen["gsd-ctl status"]=1; bad_gen["gs-runner --run-tsv"]=1; bad_gen["gs-pre-commit"]=1;
-    }
-    NR==1 {
-      if (NF != 10 || $1 != "# id" || $7 != "evidence_sha" || $8 != "verify_ref" || $10 != "owner_lock") {
-        print "ERR\tInvalid 10-column header in evolution/atlas-roadmap.tsv"
-      }
-      next
-    }
-    /^[[:space:]]*$/ { next }
-    {
-      rows++
-      if (NF != 10) { print "ERR\tRow " NR " (" $1 ") has " NF " columns (expected 10)"; next }
-      id=$1; st=$2; tp=$3; sha=$7; vref=$8
-      if (id in seen) { print "ERR\tDuplicate roadmap id: " id }
-      seen[id]=1
-      if (st=="DONE") done++
-      else if (st=="IN_PROGRESS") inp++
-      else if (st=="REVIEW") rev++
-      else if (st=="BLOCKED") blk++
-      else if (st=="OPEN") opn++
-      else { print "ERR\tInvalid status " st " on row " id " (allowed: DONE|IN_PROGRESS|REVIEW|BLOCKED|OPEN)" }
-      if (tp != "" && substr(tp,1,7) != "FUTURE:") {
-        print "TARGET\t" id "\t" tp
-      }
-      if (st=="DONE") {
-        if (sha=="" || sha=="-") { print "ERR\tDONE stage " id " missing required evidence_sha" }
-        else { print "SHA\t" id "\t" sha }
-        if (vref in bad_gen || vref=="") { print "ERR\tDONE stage " id " uses generic/empty verify_ref=" vref }
-      } else if (sha != "" && sha != "-") {
-        print "SHA\t" id "\t" sha
-      }
-    }
-    END {
-      print "COUNTS\tDONE=" done " IN_PROGRESS=" inp " REVIEW=" rev " BLOCKED=" blk " OPEN=" opn
-    }
-  ' "$_rm_f")"
-  _rm_err="$(printf '%s\n' "$_rm_out" | sed -n 's/^ERR\t//p')"
-  if [ -n "$_rm_err" ]; then
+if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ] && [ -f "$ROOT/evolution/atlas-boot.txt" ]; then
+  if [ -x "$SEED" ]; then
+    RM_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (ROADMAP_CONVERGENCE_GUARD compile)" >&2; echo "  WHAT: Failed to compile tools/gs-atlas/gs_atlas.gs" >&2; echo "  WHY:  Roadmap convergence guard must compile cleanly." >&2; echo "  FIX:  Compile tools/gs-atlas/gs_atlas.gs with --det-compile to inspect the error." >&2; exit 1; }
+    env -i PATH="" "$RM_BIN" --roadmap-convergence-guard >/dev/null || exit 1
+  elif [ -x "$ROOT/.gs-cache/cas/gs_atlas.elf" ]; then
+    env -i PATH="" "$ROOT/.gs-cache/cas/gs_atlas.elf" --roadmap-convergence-guard >/dev/null || exit 1
+  else
     echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
-    echo "  WHAT: $_rm_err" >&2
-    echo "  WHY:  evolution/atlas-roadmap.tsv must follow the 10-col schema with unique IDs, valid statuses, and real DONE evidence (Invariant #2/#3/#9)." >&2
-    echo "  FIX:  Update evolution/atlas-roadmap.tsv and evolution/atlas-boot.txt to match, then git add and re-commit." >&2
+    echo "  WHAT: Missing bootstrap/gs-seed.x86_64.elf and .gs-cache/cas/gs_atlas.elf" >&2
+    echo "  WHY:  Fail-closed guard requires pure-GS gs_atlas binary (Invariant #2/#3/#9)." >&2
+    echo "  FIX:  Restore bootstrap/gs-seed.x86_64.elf or build .gs-cache/cas/gs_atlas.elf." >&2
     exit 1
-  fi
-  _rm_counts="$(printf '%s\n' "$_rm_out" | sed -n 's/^COUNTS\t//p')"
-  if ! grep -qF "roadmap: $_rm_counts" "$_rm_b"; then
-    echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
-    echo "  WHAT: Boot counter drift in evolution/atlas-boot.txt (expected roadmap: $_rm_counts)" >&2
-    echo "  WHY:  Honest separate counters must match evolution/atlas-roadmap.tsv exactly (Invariant #2/#6)." >&2
-    echo "  FIX:  Update the snapshot line in evolution/atlas-boot.txt to 'roadmap: $_rm_counts'." >&2
-    exit 1
-  fi
-  printf '%s\n' "$_rm_out" | sed -n 's/^SHA\t//p' | while IFS="$(printf '\t')" read -r _sid _ssha; do
-    [ -z "$_sid" ] && continue
-    if ! git -C "$ROOT" cat-file -e "$_ssha^{commit}" >/dev/null 2>&1; then
-      echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
-      if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
-        echo "  WHAT: Stage $_sid evidence_sha=$_ssha is unreachable in this shallow clone" >&2
-        echo "  WHY:  Fail-closed guard cannot verify commit reachability without enough history (Invariant #3/#6)." >&2
-        echo "  FIX:  Run git fetch --deepen=200 origin main (or --unshallow); only replace $_ssha if missing on full history." >&2
-      else
-        echo "  WHAT: Stage $_sid has invalid/unreachable evidence_sha=$_ssha" >&2
-        echo "  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6)." >&2
-        echo "  FIX:  Replace $_ssha with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit})." >&2
-      fi
-      exit 1
-    fi
-  done || exit 1
-  if [ "${RM_SKIP_TARGET_CHECK:-0}" != "1" ]; then
-    printf '%s\n' "$_rm_out" | sed -n 's/^TARGET\t//p' | while IFS="$(printf '\t')" read -r _tid _ttp; do
-      [ -z "$_tid" ] && continue
-      if [ ! -e "$ROOT/$_ttp" ]; then
-        echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
-        echo "  WHAT: Stage $_tid references missing target_path=$_ttp" >&2
-        echo "  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3)." >&2
-        echo "  FIX:  Point target_path to an existing repo path or prefix planned paths with FUTURE:." >&2
-        exit 1
-      fi
-    done || exit 1
   fi
 fi
 
