@@ -341,3 +341,5 @@
 .gs-cache/cas/de3_office_executive_max_runtime_reconcile_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_executive_max_runtime_reconcile_guard.gs	.gs-cache/cas/de3_office_executive_max_runtime_reconcile_guard.elf	--cli
 .gs-cache/cas/mesh_heartbeat.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/mesh_heartbeat.gs	.gs-cache/cas/mesh_heartbeat.elf	--cli
 .gs-cache/cas/gs_egress_exec.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_egress_exec.gs	.gs-cache/cas/gs_egress_exec.elf	--cli
+.gs-cache/cas/de3_server_fs_indexd_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs	.gs-cache/cas/de3_server_fs_indexd_guard.elf	--cli
+.gs-cache/cas/de3_mcp_fleet_sync_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs	.gs-cache/cas/de3_mcp_fleet_sync_guard.elf	--cli
