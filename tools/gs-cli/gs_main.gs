@@ -4464,10 +4464,20 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
     let _w = sys_write(2, "ERR: missing test target\n", 25) in
     sys_exit(2 + (_w & 0))
   ) : (
-    let src_ptr = cli_argv_ptr(src_idx) in
+    let raw_src = cli_argv_ptr(src_idx) in
+    let cwd_buf = mem + 20480 in
+    let abs_src = mem + 24576 in
+    let cwd_n = sys_getcwd(cwd_buf, 4096) in
+    let src_ptr = cwd_n > 0 ? gm_abs_path(mem, abs_src, cwd_buf, raw_src) : raw_src in
+    let is_def = root_ptr == (mem + 600) ? 1 : 0 in
+    let wroot = gm_walk_root(mem) in
+    let eff_root = is_def == 1 ? wroot : root_ptr in
+    let _ch = sys_chdir(eff_root) in
+    let _dot = buf_set_u64(mem + 600, 0, 46) in
+    let run_root = (mem + 600) + ((_ch + _dot) & 0) in
     let src_buf = sys_mmap_rw(262144) in
     let bin_out = mem + 13512 in
-    let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
+    let br = ga_dx_build(mem, run_root, src_ptr, bin_out, src_buf) in
     let sn = gm_cstr_len(src_ptr) in
     let out = mem + 12256 in
     br < 0 ? (
@@ -4483,7 +4493,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
     ) : (
       let hit = br == 1 ? 1 : 0 in
       let is_cli = buf_u64(mem, 12900) in
-      let rc = ga_dx_run_one(mem, root_ptr, bin_out, is_cli) in
+      let rc = ga_dx_run_one(mem, run_root, bin_out, is_cli) in
       let nr = ga_append_dec(mem + 12300, out, 0, rc) in
       rc == 0 ? (
         json == 1 ? (
