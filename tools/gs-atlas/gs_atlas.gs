@@ -5171,12 +5171,12 @@ effect(mmap) fn ga_q_sym_tail_step(st:int, ti:int, sbuf:int) -> int =
   ga_q_sym_check_pos(st, sbuf, buf_u64(st, 88) + ti);
 
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, close) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
-      let sfd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
-      sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv\n", 40) in 1 + (w & 0)) : (
+      let sfd = ga_z_open_symbols(mem) in
+      sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv and /var/lib/gsd/atlas-symbols.tsv\n", 75) in 1 + (w & 0)) : (
         let sbuf = mem + 4096 in let sn = sys_read(sfd, sbuf, 8388600) in let scl = sys_close(sfd) in
         sn <= 0 ? (1 + (scl & 0)) : (
           let st = mem + 512 in let sc = mem + 1024 in let eqsc = mem + 1280 in
@@ -5209,7 +5209,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_query(ac:int, mem:int) -> int =
               sys_write(1, "doc: ", 5) + sys_write(1, sbuf + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
             let w_od = buf_u64(sr, 48) > 0 ?
               (sys_write(1, "other_defs: ", 12) + ga_write_u64(1, buf_u64(sr, 48), sc) + sys_write(1, "\n", 1)) : 0 in
-            let cfd0 = sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) in
+            let cfd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
             let use_gsd = cfd0 < 0 ? 1 : 0 in
             let cfd = cfd0 >= 0 ? cfd0 : sys_openat(0 - 100, ga_imp_gsd_callers_path(mem + 2560), 131072, 0) in
             let wg = cfd < 0 ? sys_write(1, "callers_source: unavailable\n", 28) : (
