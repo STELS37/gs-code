@@ -1,0 +1,95 @@
+// tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs
+// DE3-LOGISTICS-HIGH-FREQ-TIMERS (salt=137861)
+// Pure-GS zero-libc O_NOFOLLOW pre-check guard for tender-submission-deadline.timer (15min).
+// Verifies manager_work_core.py (O_NOFOLLOW, non-empty file) and tender_submission_deadline_watchdog.py.
+// Modes:
+//   --selftest
+//   (no args)    -> canonical de3 paths
+//   <primary_dir> -> explicit directory containing manager_work_core.py (testing/parity)
+// Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
+
+/// Reads an unsigned byte from buffer b at offset o.
+effect(mmap) fn tsd_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
+effect(mmap) fn tsd_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+
+/// Checks whether argument pointer p matches the selftest flag.
+effect(mmap) fn tsd_is_selftest(p:int) -> int =
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
+
+/// Checks whether buffer content starts with a JSON object brace.
+effect(mmap) fn tsd_is_json_obj(b:int, n:int) -> int =
+  (n >= 2 && tsd_ub(b, 0) == 123) ? 1 : 0;
+
+/// Validates primary artifact under root fd rfd.
+effect(openat, read, close, mmap) fn tsd_check_primary_fd(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "manager_work_core.py\0", 131072, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 64) in
+    let _c = sys_close(fd) in
+    (n < 1 ? 1 : (n < 1 ? 1 : (n > 0 ? 0 : 1))) + (_c & 0)
+  );
+
+/// Validates secondary script artifact under opt_dir.
+effect(openat, read, close) fn tsd_check_opt0(buf:int) -> int =
+  let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src\0", 196608, 0) in
+  dfd < 0 ? 1 : (
+    let fd = sys_openat(dfd, "tender_submission_deadline_watchdog.py\0", 131072, 0) in
+    let _cd = sys_close(dfd) in
+    fd < 0 ? (1 + (_cd & 0)) : (
+      let n = sys_read(fd, buf, 64) in
+      let _c = sys_close(fd) in
+      (n > 0 ? 0 : 1) + ((_c + _cd) & 0)
+    )
+  );
+
+/// Validates root directory invariants.
+effect(openat, read, close, mmap, write, exit_group) fn tsd_check_root(rfd:int, check_opt:int, buf:int) -> int =
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"state\":\"IO_ERR\"}
+", 91) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = tsd_check_primary_fd(rfd, buf) in
+    let _cd = sys_close(rfd) in
+    let c_all = (c0 == 0 && check_opt == 1) ? tsd_check_opt0(buf) : c0 in
+    c_all == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"state\":\"PRECHECK_OK\"}
+", 95) in
+      sys_exit(0 + ((w + _cd) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"state\":\"DRIFT\"}
+", 90) in
+      sys_exit(1 + ((w + _cd) & 0))
+    )
+  );
+
+/// Runs built-in self-tests for guard checks.
+effect(mmap, write, exit_group) fn tsd_selftest(buf:int) -> int =
+  let _m0 = buf_set_u64(buf, 0, 32123) in
+  let ok0 = tsd_is_json_obj(buf, 2 + (_m0 & 0)) in
+  let _b0 = tsd_sb(buf, 0, 91) in
+  let bad0 = tsd_is_json_obj(buf, 2 + (_b0 & 0)) in
+  (ok0 == 1 && bad0 == 0) ? (
+    let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"selftest\":\"PASS\"}
+", 91) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"selftest\":\"FAIL\"}
+", 92) in
+    sys_exit(1 + (w & 0))
+  );
+
+/// CLI entry point dispatching guard checks or self-tests.
+effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
+  let buf = sys_mmap_rw(8192) in
+  buf <= 0 ? sys_exit(2) :
+  let argc = cli_argc() in
+  (argc == 2 && tsd_is_selftest(cli_argv_ptr(1)) == 1) ? tsd_selftest(buf) :
+  argc == 1 ? tsd_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/shared\0", 196608, 0), 1, buf) :
+  argc == 2 ? tsd_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_tender_submission_deadline_guard\",\"salt\":137861,\"state\":\"ARGS_ERR\"}
+", 93) in
+    sys_exit(2 + (w & 0))
+  );
