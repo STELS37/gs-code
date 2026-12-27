@@ -8,13 +8,6 @@ effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn memcpy_step(b:int, i:int) -> int =
-  let dst = bslice_get_u64_le(b, 0) in
-  let src = bslice_get_u64_le(b, 8) in
-  let _w = sb(b, dst + i, gb(b, src + i)) in
-  _w != 999999999 ? b : b;
-
-effect(mmap)
 fn zero_step(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   sb(b, dst + i, 0) != 999999999 ? b : b;

@@ -127,13 +127,7 @@ fn gdb18_wr_u64_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // ---- cstr/buf helpers ----
-effect(mmap)
-fn gdb18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
-  ok != 1 ? ok :
-  let ca = buf_byte(a, i) in
-  let cb = buf_byte(b, i) in
-  ca != cb ? 0 : (ca == 0 ? 2 : 1);
-effect(mmap) fn gdb18_cstr_eq(a:int, b:int) -> int = iterate(gdb18_cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
+effect(mmap) fn gdb18_cstr_eq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 512);
 
 effect(mmap)
 fn cstr_prefix_step(ok:int, i:int, s:int, p:int) -> int =
@@ -142,8 +136,7 @@ fn cstr_prefix_step(ok:int, i:int, s:int, p:int) -> int =
   cp == 0 ? 2 : (buf_byte(s, i) == cp ? 1 : 0);
 effect(mmap) fn cstr_prefix(s:int, p:int) -> int = iterate(cstr_prefix_step, 512, 1, s, p) == 2 ? 1 : 0;
 
-effect(mmap) fn gdb18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
-effect(mmap) fn gdb18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(gdb18_mem_copy_step, n, 0, dst, src);
+effect(mmap) fn gdb18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
 effect(mmap) fn gdb18_mem_zero_step(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
 effect(mmap) fn gdb18_mem_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(gdb18_mem_zero_step, n, 0, dst);

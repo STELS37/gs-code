@@ -40,8 +40,7 @@ import "tools/gs-gso-linker/gs_chunk_cache_common.gs"
 
 
 effect(mmap) fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
-  let _p = bslice_put_u64_le_ret(b, 0, dst) + bslice_put_u64_le_ret(b, 8, src) in
-  _p != 999999999 ? iterate(memcpy_step, n, b) : b;
+  n <= 0 ? b : (bslice_copy_n(b, dst, b, src, n) != 999999999 ? b : b);
 
 
 effect(mmap) fn zero_buf(b:int, dst:int, n:int) -> int =
