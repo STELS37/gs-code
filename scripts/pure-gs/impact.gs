@@ -1046,7 +1046,7 @@ fn write_cache_file(b:int, cdir:int, cpath:int) -> int =
   let _w7 = ob_bytes(b, b + 4352, 64) in
   let _w8 = ob_s(b, (pool + 2316)) in
   let wlen = rd_u64_le(b, 7280) in
-  let fd = sys_openat(0 - 100, cpath, 131649, 420) in
+  let fd = sys_openat(0 - 100, cpath, 655937, 420) in
   let _wr = fd >= 0 ? sys_write(fd, b + 2883584, wlen) : 0 in
   let _cl = fd >= 0 ? sys_close(fd + (_wr & 0)) : 0 in
   let _rs = wr_u64_le(b, 7280, saved_ol) in

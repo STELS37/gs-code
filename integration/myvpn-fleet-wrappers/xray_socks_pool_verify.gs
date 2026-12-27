@@ -13,7 +13,7 @@ fn fw_xray_socks_pool_verify_salt() -> int = 135402;
 
 /// Open path read-only with O_NOFOLLOW semantics.
 /// Open path write-only with O_NOFOLLOW semantics.
-effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 131073, 0);
+effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 655361, 0);
 /// Invoke fstat syscall on open file descriptor fd.
 /// Read up to n bytes from fd into buf.
 effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);

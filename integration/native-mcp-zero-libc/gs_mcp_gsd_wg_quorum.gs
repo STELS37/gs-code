@@ -271,7 +271,7 @@ fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:i
   let a7 = wq_put_u64_le(buf, 16, kep) in
   let a8 = wq_put_u64_le(buf, 24, cnt) in
   let a9 = wq_copy_buf(buf + 32, shards, 512, st) in
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
+  let fd = sys_openat(0 - 100, path, 655937, 420) in
   fd < 0 ? (0 - 1) : (
     let w = sys_write(fd, buf, 544) in
     let f = sys_fsync(fd) in

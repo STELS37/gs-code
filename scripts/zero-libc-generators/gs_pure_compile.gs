@@ -242,7 +242,7 @@ fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
           let odc = (oinfo >> 32) & 65535 in
           ((oinfo >> 48) != 1 || olc == 0 || oic != 0 || odc != 0) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"output_not_zero_libc_elf64\"}\n", 50) in sys_exit(_we >= 0 ? 1 : 1)) : (
             let out_ok = out_p == 0 ? 1 : (
-              let fd = sys_openat(0 - 100, out_p, 131649, 493) in
+              let fd = sys_openat(0 - 100, out_p, 655937, 493) in
               fd < 0 ? 0 : (
                 let wr = pc_write_all(fd, b + 4210688, n1) in
                 let _cf = sys_close(fd) in

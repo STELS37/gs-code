@@ -76,7 +76,7 @@ effect(fork, execve, wait4, openat, dup2, close, mmap, exit_group) fn run_bin(b:
   let cpid = sys_fork() + (_e & 0) in
   cpid < 0 ? 127 :
   cpid == 0 ? (
-    let ofd = sys_openat(0 - 100, b + 4320, 131649, 420) in
+    let ofd = sys_openat(0 - 100, b + 4320, 655937, 420) in
     let _d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
     let _d2 = ofd >= 0 ? sys_dup2(ofd + (_d1 & 0), 2) : 0 in
     let _cl = ofd >= 3 ? sys_close(ofd + (_d2 & 0)) : 0 in

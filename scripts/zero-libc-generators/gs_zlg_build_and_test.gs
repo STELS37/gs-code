@@ -186,7 +186,7 @@ effect(openat, close, mmap)
 /// Verify target directory path exists and is accessible.
 fn zlg_check_dir(p:int) -> int =
   // O_RDONLY | O_DIRECTORY = 0x10000 = 65536
-  let fd = sys_openat(0 - 100, p, 196608, 0) in
+  let fd = sys_openat(0 - 100, p, 720896, 0) in
   fd < 0 ? 1 :
   let c0 = sys_close(fd) in
   (c0 & 0);

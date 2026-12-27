@@ -446,7 +446,7 @@ effect(fs_rw, mmap, read) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, 
   let o3 = bot_append_cstr(b, state_buf, o2, prev_ptr) in
   let o4 = bot_put_kv_pol(state_buf, o3) in
   let o5 = rolled_back == 1 ? bot_put_kv_r1(state_buf, o4) : bot_put_kv_r0(state_buf, o4) in
-  let fd = sys_openat(0 - 100, ptmp + (_ot1 & 0), 131649, 420) in
+  let fd = sys_openat(0 - 100, ptmp + (_ot1 & 0), 655937, 420) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, state_buf, o5) in
   let fs = sys_fsync(fd) in

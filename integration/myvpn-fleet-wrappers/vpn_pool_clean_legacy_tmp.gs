@@ -12,7 +12,7 @@ import "std/slice.gs"
 fn fw_vpn_pool_clean_salt() -> int = 134821;
 
 /// Opens a directory read-only with O_DIRECTORY|O_NOFOLLOW.
-effect(openat)   fn vpc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
+effect(openat)   fn vpc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
 /// Opens a file relative to dirfd read-only with O_NOFOLLOW.
 effect(openat)   fn vpc_openat_ro_nf(dfd:int, p:int) -> int = sys_openat(dfd, p, 655360, 0);
 /// Reads directory entries using the getdents64 syscall.

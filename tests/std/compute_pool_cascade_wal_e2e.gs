@@ -157,7 +157,7 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Persist and cold-reload the cascade WAL buffer for roundtrip verification.
 fn ccw_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 131649, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 655937, 420) in
   let wn = fdw >= 0 ? k_ctx_write_all(fdw, wal, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in

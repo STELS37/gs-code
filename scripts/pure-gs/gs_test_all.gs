@@ -185,7 +185,7 @@ effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landl
   let _pz = buf_set_byte(b, 1038 + plen, 0) in
   let _k0 = (_em + _p0 + plen + _pz) * 0 in
   let path = b + 1024 + _k0 in
-  let fd = sys_openat(-100, path, 131649, 448) in
+  let fd = sys_openat(-100, path, 655937, 448) in
   fd < 0 ? -1 :
   let _wr = sys_write(fd, b, 154) in
   let _ch = sys_fchmod(fd, 448) in

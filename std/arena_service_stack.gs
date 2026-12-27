@@ -468,7 +468,7 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Pure-GS helper `ass_wal_file_roundtrip`.
 fn ass_wal_file_roundtrip(mem:int, wal_sz:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 131649, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 655937, 420) in
   let wn = fdw >= 0 ? ass_write_all(fdw, mem + 4096, wal_sz, mem + 8864) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
