@@ -12,7 +12,6 @@ import "std/codec_json.gs"
 fn fw_retention_freshness_salt() -> int = 134822;
 
 /// Open path read-only with O_NOFOLLOW semantics.
-effect(openat)        fn rf_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Invoke fstat syscall on open file descriptor fd.
 effect(fstat)         fn rf_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Read up to n bytes from fd into buf.
@@ -425,7 +424,7 @@ effect(mmap, write) fn rf_selftest() -> int =
 
 /// Read retention JSON file at path and evaluate freshness.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(path:int) -> int =
-  let fd = rf_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 2 :
   (let st = sys_mmap_rw(256) in
    let sr = rf_fstat(fd, st) in

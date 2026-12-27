@@ -1373,6 +1373,9 @@ effect(mmap) fn bslice_put_selftest(p:int) -> int =
 effect(mmap) fn bslice_is_selftest(p:int) -> int =
   (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
+/// Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
+effect(openat) fn bslice_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+
 /// Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
 effect(mmap) fn bslice_is_sqlite3_magic(b:int, n:int) -> int =
   (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;

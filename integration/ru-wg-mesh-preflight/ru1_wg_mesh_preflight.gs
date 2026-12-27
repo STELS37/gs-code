@@ -7,7 +7,6 @@ import "std/slice.gs"
 fn w33_ru1_wg_mes_6_gs_salt() -> int = 134001;
 
 /// Opens a file path read-only with O_NOFOLLOW via sys_openat.
-effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads up to n bytes from file descriptor fd into buf via sys_read.
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes up to n bytes from buf to file descriptor fd via sys_write.

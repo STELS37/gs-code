@@ -36,7 +36,6 @@ import "std/slice.gs"
 //   0x40000 (262144)  : fbuf (512 KiB)
 
 /// Opens file path p read-only via openat.
-effect(openat) fn w27_cpi_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads up to n bytes from descriptor fd into buf.
 /// Writes up to n bytes from buf to descriptor fd.
 /// Closes file descriptor fd.
@@ -111,7 +110,7 @@ effect(write, mmap) fn w27_cpi_write_u64(fd:int, v:int, tmp:int, out:int) -> int
 
 /// Returns nonzero when path p can be opened read-only.
 effect(openat, close) fn w27_cpi_file_exists(p:int) -> int =
-  let fd = w27_cpi_fx_open_ro(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 : (let u = sys_close(fd) in 1 + (u & 0));
 
 /// Fold step that tracks the index of the last '/' separator in path p.
@@ -244,7 +243,7 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   let pbuf = mem + 8192 in
   let st = mem + 32768 in
   let fbuf = mem + 262144 in
-  let fd = w27_cpi_fx_open_ro(pbuf) in
+  let fd = bslice_open_ro_nf(pbuf) in
   fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + sys_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
   let n = sys_read(fd, fbuf, 524280) in
   let uc = sys_close(fd) in
@@ -285,7 +284,7 @@ effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, 
 
 /// Returns nonzero when the .gs source file at path declares a main function.
 effect(openat, read, close, mmap) fn file_has_fn_main(mem:int, path:int) -> int =
-  let fd = w27_cpi_fx_open_ro(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   let fbuf = mem + 262144 in
   let n = sys_read(fd, fbuf, 524280) in
@@ -493,7 +492,7 @@ effect(mmap) fn sb_put_s6(dst:int, off:int) -> int =
 
 /// Returns nonzero when file path p exists and is non-empty.
 effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
-  let fd = w27_cpi_fx_open_ro(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 :
   let n = sys_read(fd, tmp, 1) in
   let uc = sys_close(fd) in
@@ -787,7 +786,7 @@ effect(openat, read, close, mmap) fn pf_sha_fd_loop(fd:int, k:int, mem:int) -> i
 /// Computes the lowercase hex SHA-256 digest of file path into arena mem.
 effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
   let ui = pf_init_k(mem + 57344) + pf_init_h(mem) in
-  let fd = w27_cpi_fx_open_ro(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1 + (ui & 0)) :
   let r = iterate(pf_sha_fd_loop, 2048, fd, mem) in
   let uc = sys_close(fd) in
@@ -800,7 +799,7 @@ effect(mmap) fn pf_check_hex_step(i:int, k:int, p:int) -> int =
 
 /// Reads the expected 64-hex SHA-256 digest from sha_path into arena mem.
 effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> int =
-  let fd = w27_cpi_fx_open_ro(sha_path) in
+  let fd = bslice_open_ro_nf(sha_path) in
   fd < 0 ? 0 :
   let n = sys_read(fd, mem + 58112, 64) in
   let uc = sys_close(fd) in
@@ -809,7 +808,7 @@ effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> i
 
 /// Returns nonzero when file p starts with the 4-byte ELF magic header.
 effect(openat, read, close, mmap) fn pf_check_elf_magic(p:int, tmp:int) -> int =
-  let fd = w27_cpi_fx_open_ro(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 :
   let n = sys_read(fd, tmp, 4) in
   let uc = sys_close(fd) in
@@ -969,7 +968,7 @@ effect(write, mmap) fn db2_line_step(i:int, k:int, mem:int) -> int =
 effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
-  let fd = w27_cpi_fx_open_ro(mem) in
+  let fd = bslice_open_ro_nf(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
   let llen = sys_read(fd, mem + 65536, 196600) in
   let uc = sys_close(fd) in
@@ -993,7 +992,7 @@ effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> in
 effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
-  let fd = w27_cpi_fx_open_ro(mem) in
+  let fd = bslice_open_ro_nf(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
   let llen = sys_read(fd, mem + 65536, 196600) in
   let uc = sys_close(fd) in
@@ -1030,7 +1029,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) 
   (alen == 19 && eq_mem(mem, mem + 36352, 19) == 1 && argc >= 3) ? (do_check_seed_bundle(mem) + (ui & 0)) :
   (alen == 21 && eq_mem(mem, mem + 36384, 21) == 1 && argc >= 5) ? (do_preflip_seed_bundle(mem) + (ui & 0)) :
   (alen == 20 && eq_mem(mem, mem + 36416, 20) == 1 && argc >= 3) ? (do_check_direct_build(mem) + (ui & 0)) :
-  let fd = w27_cpi_fx_open_ro(mem) in
+  let fd = bslice_open_ro_nf(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
   let llen = sys_read(fd, mem + 65536, 196600) in
   let uc = sys_close(fd) in

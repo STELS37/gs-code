@@ -15,7 +15,6 @@ import "std/slice.gs"
 fn w33_de2_infra__3_gs_salt() -> int = 132391;
 
 /// Low-level syscall helper for dg open ro nf.
-effect(openat) fn dg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Low-level syscall helper for dg lstat.
 effect(fs_ro)  fn dg_lstat(p:int, sb:int) -> int = sys_lstat(p, sb);
 /// Low-level syscall helper for dg read.
@@ -476,7 +475,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
   (let mode_l = dg_get_u32_le(sb, 24) in
    is_symlink_mode(mode_l) == 1 ? 2 :
    (is_reg_file(mode_l) == 0 ? 1 :
-    (let fd = dg_open_ro_nf(path) in
+    (let fd = bslice_open_ro_nf(path) in
      let orc = bslice_check_open_rc(fd) in
      orc != 0 ? orc :
      (let sz = dg_get_i64_le(sb, 48) in
@@ -795,7 +794,7 @@ effect(mmap) fn dg_s_p4_st_bad(p:int) -> int = 31 + ((buf_set_u64(p, 0, 68675136
 
 /// Open path read-only with O_NOFOLLOW and return 1 if accessible, else 0.
 effect(openat, fs_ro, close, mmap) fn dg_p4_exists(path:int) -> int =
-  let fd = dg_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 : (1 + (dg_close(fd) & 0));
 
 /// Patch PASS over FAIL in P4 precheck output buffer at offset 94.

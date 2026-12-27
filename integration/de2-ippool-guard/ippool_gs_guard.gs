@@ -8,7 +8,6 @@ import "std/slice.gs"
 fn w33_ippool_gua_4_gs_salt() -> int = 133761;
 
 /// Opens a file path read-only with O_NOFOLLOW via sys_openat.
-effect(openat) fn ip_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads up to n bytes from file descriptor fd into buf via sys_read.
 effect(read)   fn ip_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes up to n bytes from buf to file descriptor fd via sys_write.
@@ -352,7 +351,7 @@ effect(openat, read, close, mmap) fn ip_read_step(ctx:int, i:int) -> int =
 
 /// Opens path with O_NOFOLLOW and reads its contents into buf.
 effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int) -> int =
-  let fd = ip_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd == (0 - 40) ? 2 :
   fd < 0 ? 1 :
   (let _0 = buf_set_u64(ctx, 0, 0) in

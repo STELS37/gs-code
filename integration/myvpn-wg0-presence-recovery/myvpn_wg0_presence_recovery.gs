@@ -9,7 +9,6 @@ import "std/slice.gs"
 fn w34_myvpn_wg0_presence_recovery_salt() -> int = 135061;
 
 /// Opens a file read-only with O_NOFOLLOW.
-effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads bytes from an open file descriptor into a buffer.
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes bytes from a buffer to an open file descriptor.
@@ -74,7 +73,7 @@ effect(mmap) fn rw_parse_flags_up(buf:int, n:int) -> int =
 
 /// Reads a small sysfs/proc file into a caller buffer.
 effect(openat, read, close, mmap) fn rw_read_small(path:int, buf:int, cap:int) -> int =
-  let fd = rw_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let n = rw_read(fd, buf, cap) in
    let _c = rw_close(fd) in

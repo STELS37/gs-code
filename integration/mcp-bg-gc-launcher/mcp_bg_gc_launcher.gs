@@ -8,7 +8,6 @@ import "std/slice.gs"
 fn w34_mcp_bg_gc_launcher_salt() -> int = 134861;
 
 /// Allocates `n` bytes of anonymous read-write memory via `sys_mmap_rw`.
-effect(openat)   fn bg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Read up to n bytes from fd into buf.
 effect(read)     fn bg_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
@@ -1355,7 +1354,7 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
      (let l = s_bad_sha(lit) in let _w = bg_emit_b(2, lit, l) in 1 + ((_zlive + _w) & 0)) :
    // Step 2: read WorkingDirectory from mcp-webagents-node.service (O_RDONLY|O_NOFOLLOW)
    (let _lu = s_node_unit(lit) in
-    let ufd = bg_open_ro_nf(lit) in
+    let ufd = bslice_open_ro_nf(lit) in
     ufd < 0 ?
       (let l = s_bad_unit(lit) in let _w = bg_emit_b(2, lit, l) in 1 + ((_lu + _w) & 0)) :
     (let un = bg_read(ufd, unit_buf, 8190) in
@@ -1395,7 +1394,7 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
            0 + ((_cpy_py + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0)) :
         // Step 4: build envp (inherit /proc/self/environ minus 4 managed keys, append 4 exact keys)
         (let _lpe = s_proc_env(lit) in
-         let efd = bg_open_ro_nf(lit) in
+         let efd = bslice_open_ro_nf(lit) in
          let en = efd >= 0 ? bg_read(efd, env_buf, 32766) : 0 in
          let _ce = efd >= 0 ? bg_close(efd) : 0 in
          let _ze = en > 0 ? bg_put(env_buf, en, 0) : bg_put(env_buf, 0, 0) in

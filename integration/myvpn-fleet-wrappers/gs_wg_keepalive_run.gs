@@ -10,7 +10,6 @@ import "std/slice.gs"
 fn fw_wg_keepalive_run_salt() -> int = 135401;
 
 /// Open ro nf and return fd or negative errno.
-effect(openat) fn wkr_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Perform fstat (effect: fstat).
 /// Perform read (effect: read).
 /// Perform write (effect: write).
@@ -142,7 +141,7 @@ effect(mmap) fn wkr_streq(a:int, b:int, maxn:int) -> int =
 // Verify regular executable file without following symlinks
 /// Check exec and return pass/fail status.
 effect(openat, fstat, close, mmap) fn wkr_check_exec(path:int) -> int =
-  let fd = wkr_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
    let r = sys_fstat(fd, st) in
@@ -1732,7 +1731,7 @@ effect(mmap) fn mvr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int) ->
 effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p:int, nlen:int, in_dev:int, ct:int, path_buf:int, st_buf:int) -> int =
   let pl = mvr_join_path(path_buf, dir_p, dlen, name_p, nlen) in
   pl == 0 ? 0 :
-  (let fd = wkr_open_ro_nf(path_buf) in
+  (let fd = bslice_open_ro_nf(path_buf) in
    fd < 0 ? 0 :
    (let sr = sys_fstat(fd, st_buf) in
     let _c = sys_close(fd) in
@@ -2011,7 +2010,7 @@ effect(mmap) fn fap_validate_jwks_buf(buf:int, blen:int) -> int =
 // Returns file size > 0 if regular non-symlink file, else 0. Never reads contents.
 /// Perform fap stat reg nf (effect: openat, fstat, close, mmap).
 effect(openat, fstat, close, mmap) fn fap_stat_reg_nf(p:int) -> int =
-  let fd = wkr_open_ro_nf(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
    let sr = sys_fstat(fd, st) in
@@ -2024,7 +2023,7 @@ effect(openat, fstat, close, mmap) fn fap_stat_reg_nf(p:int) -> int =
 // Validates JWKS JSON file (non-secret public keys), returns size if valid else 0.
 /// Perform fap check jwks (effect: openat, fstat, read, close, mmap).
 effect(openat, fstat, read, close, mmap) fn fap_check_jwks(p:int) -> int =
-  let fd = wkr_open_ro_nf(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
    let sr = sys_fstat(fd, st) in
@@ -2232,7 +2231,7 @@ effect(mmap) fn fsp_valid_release_env_buf(buf:int, blen:int) -> int =
 
 /// Perform fsp check release env (effect: openat, fstat, read, close, mmap).
 effect(openat, fstat, read, close, mmap) fn fsp_check_release_env(p:int) -> int =
-  let fd = wkr_open_ro_nf(p) in
+  let fd = bslice_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
    let sr = sys_fstat(fd, st) in

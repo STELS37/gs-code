@@ -8,7 +8,6 @@ import "std/slice.gs"
 fn w33_myvpn_quic_kernel_check_salt() -> int = 134781;
 
 /// Opens a file path read-only with O_NOFOLLOW to prevent symlink traversal.
-effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads bytes from an open file descriptor into the destination buffer.
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes bytes from a buffer to an open file descriptor.
@@ -53,7 +52,7 @@ effect(mmap) fn rw_parse_pos(s:int, ctx:int) -> int =
 
 /// Reads a /proc/sys/net/core sysctl integer value with O_NOFOLLOW.
 effect(openat, read, close, mmap) fn rw_read_sysctl(path:int, fbuf:int, ctx:int) -> int =
-  let fd = rw_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let n = rw_read(fd, fbuf, 63) in
    let _cl = rw_close(fd) in

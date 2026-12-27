@@ -8,7 +8,6 @@
 fn fw_d3_raw_owner_guard_salt() -> int = 135821;
 
 /// Opens a file read-only with O_NOFOLLOW.
-effect(openat)        fn og_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Invokes fstat on an open file descriptor.
 effect(fstat)         fn og_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Reads bytes from an open file descriptor into a buffer.
@@ -141,7 +140,7 @@ effect(mmap) fn og_parse_u64(buf:int, pos:int) -> int =
 
 /// Reads a regular file into a buffer under O_NOFOLLOW.
 effect(openat, fstat, read, close, mmap) fn og_read_reg(path:int, buf:int, maxn:int) -> int =
-  let fd = og_open_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let st = og_mmap(256) in
    let r = og_fstat(fd, st) in

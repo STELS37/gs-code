@@ -34,7 +34,6 @@ fn sh_b64_pad2_ok(s1:int) -> int = (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
 fn sh_b64_pad1_ok(s2:int) -> int = (s2 >= 0 && (s2 % 4) == 0) ? 1 : 0;
 
 /// Open file read-only with O_CLOEXEC via sys_openat.
-effect(openat) fn w27_subh_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Read bytes from fd into buf via sys_read.
 effect(read)   fn w27_subh_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write bytes from buf to fd via sys_write.
@@ -282,7 +281,7 @@ fn sh_is_min_uris_flag(p:int, n:int) -> int =
 /// [subs-health] sh check file(mem:int, min_uris:int) -> int [effect(openat, read, write, close, mmap)].
 effect(openat, read, write, close, mmap)
 fn sh_check_file(mem:int, min_uris:int) -> int =
-  let fd = w27_subh_fx_open_ro(mem) in
+  let fd = bslice_open_ro_nf(mem) in
   fd < 0 ? (let u = sys_write(2, "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) : (
     let n = w27_subh_fx_read(fd, mem + 8192, 262140) in
     let uc = w27_subh_fx_close(fd) in
@@ -801,7 +800,7 @@ fn sh_rr_write_default_dir(dst:int) -> int =
 effect(openat, read, close, mmap)
 /// Reads up to cap bytes of file path (NUL-terminated) into buf, returns bytes read or -1.
 fn sh_rr_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = w27_subh_fx_open_ro(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) : (
     let n = w27_subh_fx_read(fd, buf, cap) in
     let _cl = w27_subh_fx_close(fd) in
@@ -947,7 +946,7 @@ fn sh_rr_scan_dir(mem:int, dlen:int) -> int =
   let _ct = sys_clock_gettime(0, tv) in
   let now_sec = sh_get(tv, 0) in
   let _z1 = sh_set(st, 32, now_sec) in
-  let fd = w27_subh_fx_open_ro(dir) in
+  let fd = bslice_open_ro_nf(dir) in
   fd < 0 ? (
     let u = sys_write(2, "ERR recovery-retention: cannot open capsules directory\n", 55) in
     75 + ((u + _z0 + _ct + _z1) & 0)
@@ -1272,7 +1271,7 @@ fn sh_rc_count_tools(mem:int) -> int =
 effect(openat, read, write, close, mmap)
 /// Probes lock file non-blockingly via sys_flock(LOCK_EX|LOCK_NB=6): 0=free, 1=absent, 2=busy.
 fn sh_rc_probe_lock(lockp:int) -> int =
-  let fd = w27_subh_fx_open_ro(lockp) in
+  let fd = bslice_open_ro_nf(lockp) in
   fd < 0 ? 1 : (
     let fl = sys_flock(fd, 6) in
     let _u = fl == 0 ? sys_flock(fd, 8) : 0 in
@@ -1615,7 +1614,7 @@ fn sh_oph_read_secure(pathp:int, sb:int, dst:int) -> int =
     let uid = sh_rc_u32(sb, 28) in
     let sz = sh_get(sb, 48) in
     (sh_rc_key_mode_ok(mode) == 0 || uid != 0 || sz <= 0 || sz >= 16380) ? -1 : (
-      let fd = w27_subh_fx_open_ro(pathp) in
+      let fd = bslice_open_ro_nf(pathp) in
       fd < 0 ? -1 : (
         let nr = w27_subh_fx_read(fd, dst, 16380) in
         let _cl = w27_subh_fx_close(fd) in
@@ -1939,7 +1938,7 @@ fn sh_tp_stat_reg_nonempty(pathp:int, sb:int) -> int =
 effect(openat, read, close, mmap)
 fn sh_tp_check_rollback_json(pathp:int, sb:int, rbuf:int) -> int =
   sh_tp_stat_reg_nonempty(pathp, sb) == 0 ? 0 : (
-    let fd = w27_subh_fx_open_ro(pathp) in
+    let fd = bslice_open_ro_nf(pathp) in
     fd < 0 ? 0 : (
       let nr = w27_subh_fx_read(fd, rbuf, 512) in
       let _cl = w27_subh_fx_close(fd) in
@@ -2551,7 +2550,7 @@ fn sh_te_parse_load1_milli(buf:int, n:int) -> int =
 /// [subs-health] sh te read load1(pathp:int, rbuf:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
 fn sh_te_read_load1(pathp:int, rbuf:int) -> int =
-  let fd = w27_subh_fx_open_ro(pathp) in
+  let fd = bslice_open_ro_nf(pathp) in
   fd < 0 ? (0 - 1) : (
     let nr = w27_subh_fx_read(fd, rbuf, 64) in
     let _cl = w27_subh_fx_close(fd) in
@@ -2914,7 +2913,7 @@ fn sh_sr_probe_json(mem:int, pathp:int, out_cnt:int) -> int =
   (lr != 0 || sh_tp_is_reg_mode(sh_rc_u32(sb, 24)) == 0) ? ((_z0 + _z1) & 0) : (
     let sz = sh_get(sb, 48) in
     let _zs = sh_set(out_cnt, 8, sz) in
-    let fd = w27_subh_fx_open_ro(pathp) in
+    let fd = bslice_open_ro_nf(pathp) in
     fd < 0 ? ((_z0 + _z1 + _zs) & 0) : (
       let nr = w27_subh_fx_read(fd, rbuf, 256) in
       let _cl = w27_subh_fx_close(fd) in

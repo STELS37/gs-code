@@ -11,7 +11,6 @@ import "std/slice.gs"
 fn w33_de2_live_s_5_gs_salt() -> int = 133381;
 
 /// Open a path read-only with O_NOFOLLOW via raw Linux syscall.
-effect(openat) fn ls_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Inspect file metadata without following symlinks via lstat syscall.
 effect(fs_ro)  fn ls_lstat(p:int, sb:int) -> int = sys_lstat(p, sb);
 /// Read bytes from an open file descriptor via raw read syscall.
@@ -544,7 +543,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
    kind == 0 ? (let sz = ls_get_i64_le(sb, 48) in eval_reg_check(mode_l, sz, 133381)) :
    (is_symlink_mode(mode_l) == 1 ? 2 :
     (is_reg_file(mode_l) == 0 ? 1 :
-     (let fd = ls_open_ro_nf(path) in
+     (let fd = bslice_open_ro_nf(path) in
       let orc = bslice_check_open_rc(fd) in
       orc != 0 ? orc :
       (let sz = ls_get_i64_le(sb, 48) in

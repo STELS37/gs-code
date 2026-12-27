@@ -12,7 +12,6 @@ import "std/codec_json.gs"
 fn fw_xray_socks_pool_verify_salt() -> int = 135402;
 
 /// Open path read-only with O_NOFOLLOW semantics.
-effect(openat) fn xsv_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Open path write-only with O_NOFOLLOW semantics.
 effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 131073, 0);
 /// Invoke fstat syscall on open file descriptor fd.
@@ -232,7 +231,7 @@ effect(mmap) fn xsv_build_shard_path(out:int, idx:int) -> int =
 // Verify regular non-symlink file with size > 0
 /// Return 1 if path is a regular non-empty file.
 effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
-  let fd = xsv_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let st = xsv_mmap_rw(256) in
    let r = xsv_fstat(fd, st) in
@@ -244,7 +243,7 @@ effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
 
 /// Open, stat, and read manifest file into buf up to maxn bytes.
 effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int, maxn:int) -> int =
-  let fd = xsv_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let st = xsv_mmap_rw(256) in
    let r = xsv_fstat(fd, st) in

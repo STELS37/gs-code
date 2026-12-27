@@ -27,7 +27,6 @@ import "std/slice.gs"
 //   gs_unit_drift.elf <declared_kv_file> <live_kv_file>
 
 /// Opens a file path read-only with raw Linux openat syscall.
-effect(openat) fn ud_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads bytes from a file descriptor into a buffer.
 effect(read)   fn ud_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes bytes from a buffer to a file descriptor.
@@ -402,7 +401,7 @@ effect(mmap) fn ud_validate_policy_buf(buf:int, n:int, ctx:int, sctx:int) -> int
 
 /// Executes the --policy TSV validation mode.
 effect(mmap, openat, read, write, close) fn ud_run_policy(path:int, mem:int) -> int =
-  let fd = ud_open_ro(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
   (let n = ud_read(fd, mem + 0, 65536) in
    let _c = sys_close(fd) in
@@ -719,7 +718,7 @@ effect(openat, read, write, close, mmap) fn sm_eval_meminfo(meminfo_path:int, dr
   let ctx = mem + 131072 in
   let tmp = mem + 133632 in
   let ectx = mem + 134144 in
-  let fd = ud_open_ro(meminfo_path) in
+  let fd = bslice_open_ro_nf(meminfo_path) in
   fd < 0 ? (let _e = sm_emit_err_io(tmp) in 65 + (_e & 0)) :
   (let n = ud_read(fd, buf, 65536) in
    let _c = sys_close(fd) in
@@ -789,8 +788,8 @@ effect(openat, read, write, close, mmap) fn ud_main() -> int =
    (argc < 3 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
     (let a2 = cli_argv_ptr(2) in
      ud_is_policy_flag(a1) == 1 ? ud_run_policy(a2, mem) :
-     (let fd1 = ud_open_ro(a1) in
-     let fd2 = ud_open_ro(a2) in
+     (let fd1 = bslice_open_ro_nf(a1) in
+     let fd2 = bslice_open_ro_nf(a2) in
      (fd1 < 0 || fd2 < 0) ?
        (let _c1 = fd1 >= 0 ? sys_close(fd1) : 0 in
         let _c2 = fd2 >= 0 ? sys_close(fd2) : 0 in

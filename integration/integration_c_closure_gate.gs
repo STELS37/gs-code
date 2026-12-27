@@ -10,7 +10,6 @@
 
 import "std/slice.gs"
 /// Open path read-only with O_NOFOLLOW semantics.
-effect(openat) fn w27_iccl_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Read up to n bytes from fd into buf.
 effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
@@ -55,7 +54,7 @@ fn mask_all_ok(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
 effect(openat, read, close)
 /// Opens path_off and verifies it starts with the 4-byte ELF magic header.
 fn check_elf_magic(b:int, path_off:int) -> int =
-  let fd = w27_iccl_fx_open_ro(b + path_off) in
+  let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
     let nr = w27_iccl_fx_read(fd, b + 1024, 4) in
     let cl = w27_iccl_fx_close(fd) in
@@ -66,7 +65,7 @@ fn check_elf_magic(b:int, path_off:int) -> int =
 effect(openat, read, close)
 /// Checks that manifest file path_off exists and is non-empty.
 fn check_manifest_nonempty(b:int, path_off:int) -> int =
-  let fd = w27_iccl_fx_open_ro(b + path_off) in
+  let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
     let nr = w27_iccl_fx_read(fd, b + 1024, 64) in
     let cl = w27_iccl_fx_close(fd) in
