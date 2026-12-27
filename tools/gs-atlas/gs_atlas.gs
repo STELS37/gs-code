@@ -15,6 +15,7 @@
 
 /// Write single byte into mmap buffer.
 effect(mmap) fn ga_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn ga_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 /// Read unsigned byte from mmap buffer.
 effect(mmap) fn ga_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
@@ -170,13 +171,13 @@ effect(mmap) fn ga_path_prefix(p:int) -> int =
 effect(mmap) fn ga_path_kind(p:int, k:int) -> int =
   let u = ga_path_prefix(p) in
   let r =
-    k == 0 ? (ga_sb(p, 16, 98) + ga_sb(p, 17, 111) + ga_sb(p, 18, 111) + ga_sb(p, 19, 116) + ga_sb(p, 20, 46) + ga_sb(p, 21, 116) + ga_sb(p, 22, 120) + ga_sb(p, 23, 116) + ga_sb(p, 24, 0)) :
-    k == 1 ? (ga_sb(p, 16, 114) + ga_sb(p, 17, 111) + ga_sb(p, 18, 97) + ga_sb(p, 19, 100) + ga_sb(p, 20, 109) + ga_sb(p, 21, 97) + ga_sb(p, 22, 112) + ga_sb(p, 23, 46) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
-    k == 2 ? (ga_sb(p, 16, 100) + ga_sb(p, 17, 101) + ga_sb(p, 18, 98) + ga_sb(p, 19, 116) + ga_sb(p, 20, 46) + ga_sb(p, 21, 116) + ga_sb(p, 22, 115) + ga_sb(p, 23, 118) + ga_sb(p, 24, 0)) :
-    k == 3 ? (ga_sb(p, 16, 115) + ga_sb(p, 17, 117) + ga_sb(p, 18, 109) + ga_sb(p, 19, 109) + ga_sb(p, 20, 97) + ga_sb(p, 21, 114) + ga_sb(p, 22, 121) + ga_sb(p, 23, 46) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
-    k == 5 ? (ga_sb(p, 16, 99) + ga_sb(p, 17, 97) + ga_sb(p, 18, 108) + ga_sb(p, 19, 108) + ga_sb(p, 20, 101) + ga_sb(p, 21, 114) + ga_sb(p, 22, 115) + ga_sb(p, 23, 46) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
-    k == 6 ? (ga_sb(p, 16, 117) + ga_sb(p, 17, 110) + ga_sb(p, 18, 117) + ga_sb(p, 19, 115) + ga_sb(p, 20, 101) + ga_sb(p, 21, 100) + ga_sb(p, 22, 46) + ga_sb(p, 23, 116) + ga_sb(p, 24, 115) + ga_sb(p, 25, 118) + ga_sb(p, 26, 0)) :
-             (ga_sb(p, 16, 115) + ga_sb(p, 17, 121) + ga_sb(p, 18, 109) + ga_sb(p, 19, 98) + ga_sb(p, 20, 111) + ga_sb(p, 21, 108) + ga_sb(p, 22, 115) + ga_sb(p, 23, 46) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) in
+    k == 0 ? (ga_w64(p, 16, 8392585648475696994) + ga_sb(p, 24, 0)) :
+    k == 1 ? (ga_w64(p, 16, 3346281645599715186) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
+    k == 2 ? (ga_w64(p, 16, 8535293461667145060) + ga_sb(p, 24, 0)) :
+    k == 3 ? (ga_w64(p, 16, 3348833560699958643) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
+    k == 5 ? (ga_w64(p, 16, 3347144728002716003) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) :
+    k == 6 ? (ga_w64(p, 16, 8371739144219881077) + ga_sb(p, 24, 115) + ga_sb(p, 25, 118) + ga_sb(p, 26, 0)) :
+             (ga_w64(p, 16, 3347138173714921843) + ga_sb(p, 24, 116) + ga_sb(p, 25, 115) + ga_sb(p, 26, 118) + ga_sb(p, 27, 0)) in
   p + ((u + r) & 0);
 
 /// Check whether an openat fd succeeded and close it; returns 0 if exists, 1 if missing.
@@ -959,14 +960,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_chunk_step(st:int, ci:int, rbuf:int) -> int
 
 /// Write ".gs-cache/gs-atlas-bundle.cache\0" into p and return p (works in git worktrees too).
 effect(mmap) fn ga_bc_path(p:int) -> int =
-  let u0 = ga_sb(p, 0, 46) + ga_sb(p, 1, 103) + ga_sb(p, 2, 115) + ga_sb(p, 3, 45) +
-           ga_sb(p, 4, 99) + ga_sb(p, 5, 97) + ga_sb(p, 6, 99) + ga_sb(p, 7, 104) in
-  let u1 = ga_sb(p, 8, 101) + ga_sb(p, 9, 47) + ga_sb(p, 10, 103) + ga_sb(p, 11, 115) +
-           ga_sb(p, 12, 45) + ga_sb(p, 13, 97) + ga_sb(p, 14, 116) + ga_sb(p, 15, 108) in
-  let u2 = ga_sb(p, 16, 97) + ga_sb(p, 17, 115) + ga_sb(p, 18, 45) + ga_sb(p, 19, 98) +
-           ga_sb(p, 20, 117) + ga_sb(p, 21, 110) + ga_sb(p, 22, 100) + ga_sb(p, 23, 108) in
-  let u3 = ga_sb(p, 24, 101) + ga_sb(p, 25, 46) + ga_sb(p, 26, 99) + ga_sb(p, 27, 97) +
-           ga_sb(p, 28, 99) + ga_sb(p, 29, 104) + ga_sb(p, 30, 101) + ga_sb(p, 31, 0) in
+  let u0 = ga_w64(p, 0, 7521962881231054638) in
+  let u1 = ga_w64(p, 8, 7814978101232217957) in
+  let u2 = ga_w64(p, 16, 7810489104204657505) in
+  let u3 = ga_w64(p, 24, 28543748692717157) in
   p + ((u0 + u1 + u2 + u3) & 0);
 
 /// Check if relpath[0..rlen) ends with ".gsbundle".
@@ -1123,34 +1120,34 @@ effect(mmap) fn ga_match_at(ctx:int, hay:int, hlen:int, pat:int, plen:int) -> in
 
 /// Returns 1 if path slice matches a protected fleet-critical path pattern.
 effect(mmap) fn ga_fleet_hit(ctx:int, p:int, plen:int, sb:int) -> int =
-  let u0 = ga_sb(sb,0,116)+ga_sb(sb,1,114)+ga_sb(sb,2,97)+ga_sb(sb,3,100)+ga_sb(sb,4,105)+ga_sb(sb,5,110)+ga_sb(sb,6,103)+ga_sb(sb,7,95)+ga_sb(sb,8,108)+ga_sb(sb,9,97)+ga_sb(sb,10,98) in
+  let u0 = ga_w64(sb, 0, 6874584755139080820) + ga_sb(sb, 8, 108) + ga_sb(sb, 9, 97) + ga_sb(sb, 10, 98) in
   let h0 = ga_match_at(ctx, p, plen, sb + (u0 & 0), 11) in
   let u1 = ga_sb(sb,0,105)+ga_sb(sb,1,112)+ga_sb(sb,2,112)+ga_sb(sb,3,111)+ga_sb(sb,4,111)+ga_sb(sb,5,108)+ga_sb(sb,6,45) in
   let h1 = ga_match_at(ctx, p, plen, sb + (u1 & 0), 7) in
-  let u2 = ga_sb(sb,0,119)+ga_sb(sb,1,105)+ga_sb(sb,2,110)+ga_sb(sb,3,100)+ga_sb(sb,4,111)+ga_sb(sb,5,119)+ga_sb(sb,6,115)+ga_sb(sb,7,45)+ga_sb(sb,8,117)+ga_sb(sb,9,112)+ga_sb(sb,10,100)+ga_sb(sb,11,97)+ga_sb(sb,12,116)+ga_sb(sb,13,101) in
+  let u2 = ga_w64(sb, 0, 3275092674338515319) + ga_sb(sb, 8, 117) + ga_sb(sb, 9, 112) + ga_sb(sb, 10, 100) + ga_sb(sb, 11, 97) + ga_sb(sb, 12, 116) + ga_sb(sb, 13, 101) in
   let h2 = ga_match_at(ctx, p, plen, sb + (u2 & 0), 14) in
-  let u3 = ga_sb(sb,0,99)+ga_sb(sb,1,97)+ga_sb(sb,2,114)+ga_sb(sb,3,103)+ga_sb(sb,4,111)+ga_sb(sb,5,45)+ga_sb(sb,6,101)+ga_sb(sb,7,110)+ga_sb(sb,8,114)+ga_sb(sb,9,105)+ga_sb(sb,10,99)+ga_sb(sb,11,104) in
+  let u3 = ga_w64(sb, 0, 7954814273320018275) + ga_sb(sb, 8, 114) + ga_sb(sb, 9, 105) + ga_sb(sb, 10, 99) + ga_sb(sb, 11, 104) in
   let h3 = ga_match_at(ctx, p, plen, sb + (u3 & 0), 12) in
-  let u4 = ga_sb(sb,0,115)+ga_sb(sb,1,108)+ga_sb(sb,2,116)+ga_sb(sb,3,101)+ga_sb(sb,4,115)+ga_sb(sb,5,104)+ga_sb(sb,6,107)+ga_sb(sb,7,97)+ga_sb(sb,8,45)+ga_sb(sb,9,109)+ga_sb(sb,10,115) in
+  let u4 = ga_w64(sb, 0, 7019819289019706483) + ga_sb(sb, 8, 45) + ga_sb(sb, 9, 109) + ga_sb(sb, 10, 115) in
   let h4 = ga_match_at(ctx, p, plen, sb + (u4 & 0), 11) in
-  let u5 = ga_sb(sb,0,115)+ga_sb(sb,1,101)+ga_sb(sb,2,114)+ga_sb(sb,3,118)+ga_sb(sb,4,101)+ga_sb(sb,5,114)+ga_sb(sb,6,103)+ga_sb(sb,7,117)+ga_sb(sb,8,97)+ga_sb(sb,9,114)+ga_sb(sb,10,100)+ga_sb(sb,11,45)+ga_sb(sb,12,119)+ga_sb(sb,13,105)+ga_sb(sb,14,116)+ga_sb(sb,15,110)+ga_sb(sb,16,101)+ga_sb(sb,17,115)+ga_sb(sb,18,115) in
+  let u5 = ga_w64(sb, 0, 8459856205143238003) + ga_w64(sb, 8, 7959102402054091361) + ga_sb(sb, 16, 101) + ga_sb(sb, 17, 115) + ga_sb(sb, 18, 115) in
   let h5 = ga_match_at(ctx, p, plen, sb + (u5 & 0), 19) in
-  let u6 = ga_sb(sb,0,111)+ga_sb(sb,1,102)+ga_sb(sb,2,102)+ga_sb(sb,3,105)+ga_sb(sb,4,99)+ga_sb(sb,5,101)+ga_sb(sb,6,45)+ga_sb(sb,7,105)+ga_sb(sb,8,110)+ga_sb(sb,9,116)+ga_sb(sb,10,101)+ga_sb(sb,11,114)+ga_sb(sb,12,110)+ga_sb(sb,13,97)+ga_sb(sb,14,108) in
+  let u6 = ga_w64(sb, 0, 7578825225578899055) + ga_sb(sb, 8, 110) + ga_sb(sb, 9, 116) + ga_sb(sb, 10, 101) + ga_sb(sb, 11, 114) + ga_sb(sb, 12, 110) + ga_sb(sb, 13, 97) + ga_sb(sb, 14, 108) in
   let h6 = ga_match_at(ctx, p, plen, sb + (u6 & 0), 15) in
-  let u7 = ga_sb(sb,0,111)+ga_sb(sb,1,102)+ga_sb(sb,2,102)+ga_sb(sb,3,105)+ga_sb(sb,4,99)+ga_sb(sb,5,101)+ga_sb(sb,6,45)+ga_sb(sb,7,109)+ga_sb(sb,8,97)+ga_sb(sb,9,105)+ga_sb(sb,10,108) in
+  let u7 = ga_w64(sb, 0, 7867055601730610799) + ga_sb(sb, 8, 97) + ga_sb(sb, 9, 105) + ga_sb(sb, 10, 108) in
   let h7 = ga_match_at(ctx, p, plen, sb + (u7 & 0), 11) in
-  let u8 = ga_sb(sb,0,109)+ga_sb(sb,1,121)+ga_sb(sb,2,118)+ga_sb(sb,3,112)+ga_sb(sb,4,110)+ga_sb(sb,5,45)+ga_sb(sb,6,114)+ga_sb(sb,7,101)+ga_sb(sb,8,115)+ga_sb(sb,9,101)+ga_sb(sb,10,114)+ga_sb(sb,11,118)+ga_sb(sb,12,101) in
+  let u8 = ga_w64(sb, 0, 7309955097532201325) + ga_sb(sb, 8, 115) + ga_sb(sb, 9, 101) + ga_sb(sb, 10, 114) + ga_sb(sb, 11, 118) + ga_sb(sb, 12, 101) in
   let h8 = ga_match_at(ctx, p, plen, sb + (u8 & 0), 13) in
   (h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + h8) > 0 ? 1 : 0;
 
 /// Exact fail-closed protection for the 6 dynamically-referenced modules (DYNAMIC_KEEP).
 effect(mmap) fn ga_dynamic_keep_hit(ctx:int, p:int, plen:int, sb:int) -> int =
-  let d0 = plen == 26 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,101)+ga_sb(sb,6,108)+ga_sb(sb,7,102)+ga_sb(sb,8,104)+ga_sb(sb,9,111)+ga_sb(sb,10,115)+ga_sb(sb,11,116)+ga_sb(sb,12,47)+ga_sb(sb,13,119)+ga_sb(sb,14,97)+ga_sb(sb,15,115)+ga_sb(sb,16,109)+ga_sb(sb,17,51)+ga_sb(sb,18,50)+ga_sb(sb,19,45)+ga_sb(sb,20,109)+ga_sb(sb,21,118)+ga_sb(sb,22,112)+ga_sb(sb,23,46)+ga_sb(sb,24,103)+ga_sb(sb,25,115) in ga_slices_eq(ctx, p, sb + (u & 0), 26)) : 0 in
-  let d1 = plen == 23 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,101)+ga_sb(sb,6,108)+ga_sb(sb,7,102)+ga_sb(sb,8,104)+ga_sb(sb,9,111)+ga_sb(sb,10,115)+ga_sb(sb,11,116)+ga_sb(sb,12,47)+ga_sb(sb,13,101)+ga_sb(sb,14,109)+ga_sb(sb,15,105)+ga_sb(sb,16,116)+ga_sb(sb,17,116)+ga_sb(sb,18,101)+ga_sb(sb,19,114)+ga_sb(sb,20,46)+ga_sb(sb,21,103)+ga_sb(sb,22,115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
-  let d2 = plen == 23 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,116)+ga_sb(sb,6,100)+ga_sb(sb,7,108)+ga_sb(sb,8,105)+ga_sb(sb,9,98)+ga_sb(sb,10,47)+ga_sb(sb,11,119)+ga_sb(sb,12,115)+ga_sb(sb,13,95)+ga_sb(sb,14,98)+ga_sb(sb,15,117)+ga_sb(sb,16,110)+ga_sb(sb,17,100)+ga_sb(sb,18,108)+ga_sb(sb,19,101)+ga_sb(sb,20,46)+ga_sb(sb,21,103)+ga_sb(sb,22,115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
-  let d3 = plen == 36 ? (let u = ga_sb(sb,0,116)+ga_sb(sb,1,111)+ga_sb(sb,2,111)+ga_sb(sb,3,108)+ga_sb(sb,4,115)+ga_sb(sb,5,47)+ga_sb(sb,6,103)+ga_sb(sb,7,115)+ga_sb(sb,8,45)+ga_sb(sb,9,97)+ga_sb(sb,10,114)+ga_sb(sb,11,101)+ga_sb(sb,12,110)+ga_sb(sb,13,97)+ga_sb(sb,14,47)+ga_sb(sb,15,97)+ga_sb(sb,16,114)+ga_sb(sb,17,101)+ga_sb(sb,18,110)+ga_sb(sb,19,97)+ga_sb(sb,20,95)+ga_sb(sb,21,115)+ga_sb(sb,22,99)+ga_sb(sb,23,111)+ga_sb(sb,24,114)+ga_sb(sb,25,101)+ga_sb(sb,26,95)+ga_sb(sb,27,107)+ga_sb(sb,28,101)+ga_sb(sb,29,114)+ga_sb(sb,30,110)+ga_sb(sb,31,101)+ga_sb(sb,32,108)+ga_sb(sb,33,46)+ga_sb(sb,34,103)+ga_sb(sb,35,115) in ga_slices_eq(ctx, p, sb + (u & 0), 36)) : 0 in
-  let d4 = plen == 53 ? (let u = ga_sb(sb,0,105)+ga_sb(sb,1,110)+ga_sb(sb,2,116)+ga_sb(sb,3,101)+ga_sb(sb,4,103)+ga_sb(sb,5,114)+ga_sb(sb,6,97)+ga_sb(sb,7,116)+ga_sb(sb,8,105)+ga_sb(sb,9,111)+ga_sb(sb,10,110)+ga_sb(sb,11,47)+ga_sb(sb,12,115)+ga_sb(sb,13,108)+ga_sb(sb,14,116)+ga_sb(sb,15,101)+ga_sb(sb,16,115)+ga_sb(sb,17,104)+ga_sb(sb,18,107)+ga_sb(sb,19,97)+ga_sb(sb,20,47)+ga_sb(sb,21,115)+ga_sb(sb,22,108)+ga_sb(sb,23,116)+ga_sb(sb,24,101)+ga_sb(sb,25,115)+ga_sb(sb,26,104)+ga_sb(sb,27,107)+ga_sb(sb,28,97)+ga_sb(sb,29,95)+ga_sb(sb,30,115)+ga_sb(sb,31,101)+ga_sb(sb,32,99)+ga_sb(sb,33,117)+ga_sb(sb,34,114)+ga_sb(sb,35,105)+ga_sb(sb,36,116)+ga_sb(sb,37,121)+ga_sb(sb,38,95)+ga_sb(sb,39,101)+ga_sb(sb,40,110)+ga_sb(sb,41,103)+ga_sb(sb,42,105)+ga_sb(sb,43,110)+ga_sb(sb,44,101)+ga_sb(sb,45,95)+ga_sb(sb,46,118)+ga_sb(sb,47,49)+ga_sb(sb,48,48)+ga_sb(sb,49,50)+ga_sb(sb,50,46)+ga_sb(sb,51,103)+ga_sb(sb,52,115) in ga_slices_eq(ctx, p, sb + (u & 0), 53)) : 0 in
-  let d5 = plen == 48 ? (let u = ga_sb(sb,0,98)+ga_sb(sb,1,101)+ga_sb(sb,2,110)+ga_sb(sb,3,99)+ga_sb(sb,4,104)+ga_sb(sb,5,109)+ga_sb(sb,6,97)+ga_sb(sb,7,114)+ga_sb(sb,8,107)+ga_sb(sb,9,115)+ga_sb(sb,10,47)+ga_sb(sb,11,97)+ga_sb(sb,12,103)+ga_sb(sb,13,101)+ga_sb(sb,14,110)+ga_sb(sb,15,116)+ga_sb(sb,16,105)+ga_sb(sb,17,99)+ga_sb(sb,18,45)+ga_sb(sb,19,97)+ga_sb(sb,20,114)+ga_sb(sb,21,101)+ga_sb(sb,22,110)+ga_sb(sb,23,97)+ga_sb(sb,24,47)+ga_sb(sb,25,98)+ga_sb(sb,26,108)+ga_sb(sb,27,105)+ga_sb(sb,28,110)+ga_sb(sb,29,100)+ga_sb(sb,30,95)+ga_sb(sb,31,97)+ga_sb(sb,32,114)+ga_sb(sb,33,101)+ga_sb(sb,34,110)+ga_sb(sb,35,97)+ga_sb(sb,36,95)+ga_sb(sb,37,108)+ga_sb(sb,38,97)+ga_sb(sb,39,117)+ga_sb(sb,40,110)+ga_sb(sb,41,99)+ga_sb(sb,42,104)+ga_sb(sb,43,101)+ga_sb(sb,44,114)+ga_sb(sb,45,46)+ga_sb(sb,46,103)+ga_sb(sb,47,115) in ga_slices_eq(ctx, p, sb + (u & 0), 48)) : 0 in
+  let d0 = plen == 26 ? (let u = ga_w64(sb, 0, 7380385434744091251) + ga_w64(sb, 8, 8314057432803536744) + ga_w64(sb, 16, 3346304734418056045) + ga_sb(sb, 24, 103) + ga_sb(sb, 25, 115) in ga_slices_eq(ctx, p, sb + (u & 0), 26)) : 0 in
+  let d1 = plen == 23 ? (let u = ga_w64(sb, 0, 7380385434744091251) + ga_w64(sb, 8, 7596839400935485288) + ga_sb(sb, 16, 116) + ga_sb(sb, 17, 116) + ga_sb(sb, 18, 101) + ga_sb(sb, 19, 114) + ga_sb(sb, 20, 46) + ga_sb(sb, 21, 103) + ga_sb(sb, 22, 115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
+  let d2 = plen == 23 ? (let u = ga_w64(sb, 0, 7810495691832390259) + ga_w64(sb, 8, 8458427999680684649) + ga_sb(sb, 16, 110) + ga_sb(sb, 17, 100) + ga_sb(sb, 18, 108) + ga_sb(sb, 19, 101) + ga_sb(sb, 20, 46) + ga_sb(sb, 21, 103) + ga_sb(sb, 22, 115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
+  let d3 = plen == 36 ? (let u = ga_w64(sb, 0, 8315667409749897076) + ga_w64(sb, 8, 7002923072360702253) + ga_w64(sb, 16, 8026385814398068082) + ga_w64(sb, 24, 7308905025187571058) + ga_sb(sb, 32, 108) + ga_sb(sb, 33, 46) + ga_sb(sb, 34, 103) + ga_sb(sb, 35, 115) in ga_slices_eq(ctx, p, sb + (u & 0), 36)) : 0 in
+  let d4 = plen == 53 ? (let u = ga_w64(sb, 0, 8386109769549901417) + ga_w64(sb, 8, 7310587337101963113) + ga_w64(sb, 16, 8389206853219477619) + ga_w64(sb, 24, 7310291492170920805) + ga_w64(sb, 32, 7304690661510509923) + ga_w64(sb, 40, 3564141044359063406) + ga_sb(sb, 48, 48) + ga_sb(sb, 49, 50) + ga_sb(sb, 50, 46) + ga_sb(sb, 51, 103) + ga_sb(sb, 52, 115) in ga_slices_eq(ctx, p, sb + (u & 0), 53)) : 0 in
+  let d5 = plen == 48 ? (let u = ga_w64(sb, 0, 8241989088176924002) + ga_w64(sb, 8, 8389754650524349291) + ga_w64(sb, 16, 7020660411048223593) + ga_w64(sb, 24, 7016437169844412975) + ga_w64(sb, 32, 8458160732090819954) + ga_w64(sb, 40, 8315666305825399662) in ga_slices_eq(ctx, p, sb + (u & 0), 48)) : 0 in
   (d0 + d1 + d2 + d3 + d4 + d5) > 0 ? 1 : 0;
 
 /// Classifies a path slice and returns a non-zero protection reason code if guarded.
@@ -1162,9 +1159,9 @@ effect(mmap) fn ga_protected_reason(ctx:int, p:int, plen:int, flags:int) -> int 
   (plen >= 8 && ga_ub(p,0)==46 && ga_ub(p,1)==103 && ga_ub(p,2)==105 && ga_ub(p,3)==116 && ga_ub(p,4)==104 && ga_ub(p,5)==117 && ga_ub(p,6)==98 && ga_ub(p,7)==47) ? 4 :
   (plen >= 10 && ga_ub(p,0)==46 && ga_ub(p,1)==103 && ga_ub(p,2)==105 && ga_ub(p,3)==116 && ga_ub(p,4)==104 && ga_ub(p,5)==111 && ga_ub(p,6)==111 && ga_ub(p,7)==107 && ga_ub(p,8)==115 && ga_ub(p,9)==47) ? 5 :
   (plen >= 10 && ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==117 && ga_ub(p,5)==116 && ga_ub(p,6)==105 && ga_ub(p,7)==111 && ga_ub(p,8)==110 && ga_ub(p,9)==47) ? 6 :
-  (let ua = ga_sb(sb,0,65)+ga_sb(sb,1,71)+ga_sb(sb,2,69)+ga_sb(sb,3,78)+ga_sb(sb,4,84)+ga_sb(sb,5,83)+ga_sb(sb,6,46)+ga_sb(sb,7,109)+ga_sb(sb,8,100) in
+  (let ua = ga_w64(sb, 0, 7867317220618356545) + ga_sb(sb, 8, 100) in
    ga_match_at(ctx, p, plen, sb + (ua & 0), 9) == 1) ? 7 :
-  (let us = ga_sb(sb,0,83)+ga_sb(sb,1,72)+ga_sb(sb,2,65)+ga_sb(sb,3,50)+ga_sb(sb,4,53)+ga_sb(sb,5,54)+ga_sb(sb,6,83)+ga_sb(sb,7,85)+ga_sb(sb,8,77)+ga_sb(sb,9,83) in
+  (let us = ga_w64(sb, 0, 6148317518395164755) + ga_sb(sb, 8, 77) + ga_sb(sb, 9, 83) in
    ga_match_at(ctx, p, plen, sb + (us & 0), 10) == 1) ? 8 :
   ga_fleet_hit(ctx, p, plen, sb) == 1 ? 9 :
   ga_dynamic_keep_hit(ctx, p, plen, sb) == 1 ? 10 : 0;
@@ -1274,9 +1271,9 @@ effect(mmap, fs_ro, fs_rw, read, write, close, proc, exit_group) fn ga_check_fil
         let d0 = sys_dup2(wfd, 1) in let d1 = sys_close(rfd) + sys_close(wfd) in
         let av = gsc + 64 in let ep = gsc + 128 in
         let sb = gsc + 512 in
-        let us0 = ga_sb(sb, 0, 47) + ga_sb(sb, 1, 117) + ga_sb(sb, 2, 115) + ga_sb(sb, 3, 114) + ga_sb(sb, 4, 47) + ga_sb(sb, 5, 98) + ga_sb(sb, 6, 105) + ga_sb(sb, 7, 110) + ga_sb(sb, 8, 47) + ga_sb(sb, 9, 103) + ga_sb(sb, 10, 105) + ga_sb(sb, 11, 116) + ga_sb(sb, 12, 0) in
+        let us0 = ga_w64(sb, 0, 7955998172649846063) + ga_sb(sb, 8, 47) + ga_sb(sb, 9, 103) + ga_sb(sb, 10, 105) + ga_sb(sb, 11, 116) + ga_sb(sb, 12, 0) in
         let us1 = ga_sb(sb, 16, 115) + ga_sb(sb, 17, 116) + ga_sb(sb, 18, 97) + ga_sb(sb, 19, 116) + ga_sb(sb, 20, 117) + ga_sb(sb, 21, 115) + ga_sb(sb, 22, 0) in
-        let us2 = ga_sb(sb, 24, 45) + ga_sb(sb, 25, 45) + ga_sb(sb, 26, 112) + ga_sb(sb, 27, 111) + ga_sb(sb, 28, 114) + ga_sb(sb, 29, 99) + ga_sb(sb, 30, 101) + ga_sb(sb, 31, 108) + ga_sb(sb, 32, 97) + ga_sb(sb, 33, 105) + ga_sb(sb, 34, 110) + ga_sb(sb, 35, 0) in
+        let us2 = ga_w64(sb, 24, 7810758471891037485) + ga_sb(sb, 32, 97) + ga_sb(sb, 33, 105) + ga_sb(sb, 34, 110) + ga_sb(sb, 35, 0) in
         let us3 = ga_sb(sb, 40, 45) + ga_sb(sb, 41, 45) + ga_sb(sb, 42, 0) in
         let u0 = ga_put64(av, 0, sb) + ga_put64(av, 8, sb + 16) +
                  ga_put64(av, 16, sb + 24) + ga_put64(av, 24, sb + 40) +
@@ -1853,13 +1850,7 @@ effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int = ga_file_by
 
 /// Write ".gs-cache/gs-atlas-gs.cache\0" into p and return p (works in git worktrees too).
 effect(mmap) fn ga_gc_path(p:int) -> int =
-  let u0 = ga_sb(p, 0, 46) + ga_sb(p, 1, 103) + ga_sb(p, 2, 115) + ga_sb(p, 3, 45) +
-           ga_sb(p, 4, 99) + ga_sb(p, 5, 97) + ga_sb(p, 6, 99) + ga_sb(p, 7, 104) +
-           ga_sb(p, 8, 101) + ga_sb(p, 9, 47) + ga_sb(p, 10, 103) + ga_sb(p, 11, 115) +
-           ga_sb(p, 12, 45) + ga_sb(p, 13, 97) + ga_sb(p, 14, 116) + ga_sb(p, 15, 108) +
-           ga_sb(p, 16, 97) + ga_sb(p, 17, 115) + ga_sb(p, 18, 45) + ga_sb(p, 19, 103) +
-           ga_sb(p, 20, 115) + ga_sb(p, 21, 46) + ga_sb(p, 22, 99) + ga_sb(p, 23, 97) +
-           ga_sb(p, 24, 99) + ga_sb(p, 25, 104) + ga_sb(p, 26, 101) + ga_sb(p, 27, 0) in
+  let u0 = ga_w64(p, 0, 7521962881231054638) + ga_w64(p, 8, 7814978101232217957) + ga_w64(p, 16, 7017503717560513377) + ga_sb(p, 24, 99) + ga_sb(p, 25, 104) + ga_sb(p, 26, 101) + ga_sb(p, 27, 0) in
   p + (u0 & 0);
 
 /// Record a base_ht mention hit hash during a .gs cache miss.
@@ -1888,13 +1879,9 @@ effect(mmap) fn ga_gc_rec_def(mem:int, name_ptr:int, nlen:int) -> int =
 
 /// Write ".gs-cache/gs-atlas-callers.cache" (32 bytes + NUL) into p.
 effect(mmap) fn ga_cc_path(p:int) -> int =
-  let u0 = ga_sb(p, 0, 46) + ga_sb(p, 1, 103) + ga_sb(p, 2, 115) + ga_sb(p, 3, 45) +
-           ga_sb(p, 4, 99) + ga_sb(p, 5, 97) + ga_sb(p, 6, 99) + ga_sb(p, 7, 104) + ga_sb(p, 8, 101) + ga_sb(p, 9, 47) in
-  let u1 = ga_sb(p, 10, 103) + ga_sb(p, 11, 115) + ga_sb(p, 12, 45) + ga_sb(p, 13, 97) + ga_sb(p, 14, 116) +
-           ga_sb(p, 15, 108) + ga_sb(p, 16, 97) + ga_sb(p, 17, 115) + ga_sb(p, 18, 45) in
-  let u2 = ga_sb(p, 19, 99) + ga_sb(p, 20, 97) + ga_sb(p, 21, 108) + ga_sb(p, 22, 108) + ga_sb(p, 23, 101) +
-           ga_sb(p, 24, 114) + ga_sb(p, 25, 115) + ga_sb(p, 26, 46) + ga_sb(p, 27, 99) + ga_sb(p, 28, 97) +
-           ga_sb(p, 29, 99) + ga_sb(p, 30, 104) + ga_sb(p, 31, 101) + ga_sb(p, 32, 0) in
+  let u0 = ga_w64(p, 0, 7521962881231054638) + ga_sb(p, 8, 101) + ga_sb(p, 9, 47) in
+  let u1 = ga_w64(p, 10, 8314045634205021031) + ga_sb(p, 18, 45) in
+  let u2 = ga_w64(p, 19, 3347144728002716003) + ga_sb(p, 27, 99) + ga_sb(p, 28, 97) + ga_sb(p, 29, 99) + ga_sb(p, 30, 104) + ga_sb(p, 31, 101) + ga_sb(p, 32, 0) in
   p + ((u0 + u1 + u2) & 0);
 
 /// Try opening & validating .gs-cache/gs-atlas-callers.cache when gc_old is valid.
@@ -2503,19 +2490,15 @@ effect(mmap, fs_ro) fn ga_fp_file_step(st:int, i:int, ord:int) -> int =
 
 /// Write ".gs-cache/gs-atlas-sync.fp\0" into p and return p (works in git worktrees too).
 effect(mmap) fn ga_fp_cache_path(p:int) -> int =
-  let u0 = ga_sb(p, 0, 46) + ga_sb(p, 1, 103) + ga_sb(p, 2, 115) + ga_sb(p, 3, 45) +
-           ga_sb(p, 4, 99) + ga_sb(p, 5, 97) + ga_sb(p, 6, 99) + ga_sb(p, 7, 104) in
-  let u1 = ga_sb(p, 8, 101) + ga_sb(p, 9, 47) + ga_sb(p, 10, 103) + ga_sb(p, 11, 115) +
-           ga_sb(p, 12, 45) + ga_sb(p, 13, 97) + ga_sb(p, 14, 116) + ga_sb(p, 15, 108) in
-  let u2 = ga_sb(p, 16, 97) + ga_sb(p, 17, 115) + ga_sb(p, 18, 45) + ga_sb(p, 19, 115) +
-           ga_sb(p, 20, 121) + ga_sb(p, 21, 110) + ga_sb(p, 22, 99) + ga_sb(p, 23, 46) in
+  let u0 = ga_w64(p, 0, 7521962881231054638) in
+  let u1 = ga_w64(p, 8, 7814978101232217957) in
+  let u2 = ga_w64(p, 16, 3342636816341496673) in
   let u3 = ga_sb(p, 24, 102) + ga_sb(p, 25, 112) + ga_sb(p, 26, 0) in
   p + ((u0 + u1 + u2 + u3) & 0);
 
 /// Write "/proc/self/exe\0" into p and return p.
 effect(mmap) fn ga_fp_self_path(p:int) -> int =
-  let u0 = ga_sb(p, 0, 47) + ga_sb(p, 1, 112) + ga_sb(p, 2, 114) + ga_sb(p, 3, 111) +
-           ga_sb(p, 4, 99) + ga_sb(p, 5, 47) + ga_sb(p, 6, 115) + ga_sb(p, 7, 101) in
+  let u0 = ga_w64(p, 0, 7310238724270485551) in
   let u1 = ga_sb(p, 8, 108) + ga_sb(p, 9, 102) + ga_sb(p, 10, 47) + ga_sb(p, 11, 101) +
            ga_sb(p, 12, 120) + ga_sb(p, 13, 101) + ga_sb(p, 14, 0) in
   p + ((u0 + u1) & 0);
@@ -3019,14 +3002,14 @@ effect(mmap) fn ga_rm_slice_eq(a:int, alen:int, b:int, blen:int, sc:int) -> int 
 
 /// Initialize NUL-terminated constant strings used by roadmap convergence guard.
 effect(mmap) fn ga_rm_init_strs(tmp:int) -> int =
-  let u0 = ga_sb(tmp, 0, 101) + ga_sb(tmp, 1, 118) + ga_sb(tmp, 2, 111) + ga_sb(tmp, 3, 108) + ga_sb(tmp, 4, 117) + ga_sb(tmp, 5, 116) + ga_sb(tmp, 6, 105) + ga_sb(tmp, 7, 111) + ga_sb(tmp, 8, 110) + ga_sb(tmp, 9, 47) + ga_sb(tmp, 10, 97) + ga_sb(tmp, 11, 116) + ga_sb(tmp, 12, 108) + ga_sb(tmp, 13, 97) + ga_sb(tmp, 14, 115) + ga_sb(tmp, 15, 45) + ga_sb(tmp, 16, 114) + ga_sb(tmp, 17, 111) + ga_sb(tmp, 18, 97) + ga_sb(tmp, 19, 100) + ga_sb(tmp, 20, 109) + ga_sb(tmp, 21, 97) + ga_sb(tmp, 22, 112) + ga_sb(tmp, 23, 46) + ga_sb(tmp, 24, 116) + ga_sb(tmp, 25, 115) + ga_sb(tmp, 26, 118) + ga_sb(tmp, 27, 0) in
-  let u1 = ga_sb(tmp, 64, 101) + ga_sb(tmp, 65, 118) + ga_sb(tmp, 66, 111) + ga_sb(tmp, 67, 108) + ga_sb(tmp, 68, 117) + ga_sb(tmp, 69, 116) + ga_sb(tmp, 70, 105) + ga_sb(tmp, 71, 111) + ga_sb(tmp, 72, 110) + ga_sb(tmp, 73, 47) + ga_sb(tmp, 74, 97) + ga_sb(tmp, 75, 116) + ga_sb(tmp, 76, 108) + ga_sb(tmp, 77, 97) + ga_sb(tmp, 78, 115) + ga_sb(tmp, 79, 45) + ga_sb(tmp, 80, 98) + ga_sb(tmp, 81, 111) + ga_sb(tmp, 82, 111) + ga_sb(tmp, 83, 116) + ga_sb(tmp, 84, 46) + ga_sb(tmp, 85, 116) + ga_sb(tmp, 86, 120) + ga_sb(tmp, 87, 116) + ga_sb(tmp, 88, 0) in
-  let u2 = ga_sb(tmp, 128, 47) + ga_sb(tmp, 129, 117) + ga_sb(tmp, 130, 115) + ga_sb(tmp, 131, 114) + ga_sb(tmp, 132, 47) + ga_sb(tmp, 133, 98) + ga_sb(tmp, 134, 105) + ga_sb(tmp, 135, 110) + ga_sb(tmp, 136, 47) + ga_sb(tmp, 137, 103) + ga_sb(tmp, 138, 105) + ga_sb(tmp, 139, 116) + ga_sb(tmp, 140, 0) in
-  let u3 = ga_sb(tmp, 160, 99) + ga_sb(tmp, 161, 97) + ga_sb(tmp, 162, 116) + ga_sb(tmp, 163, 45) + ga_sb(tmp, 164, 102) + ga_sb(tmp, 165, 105) + ga_sb(tmp, 166, 108) + ga_sb(tmp, 167, 101) + ga_sb(tmp, 168, 0) in
+  let u0 = ga_w64(tmp, 0, 8028075858443859557) + ga_w64(tmp, 8, 3275068472465370990) + ga_w64(tmp, 16, 3346281645599715186) + ga_sb(tmp, 24, 116) + ga_sb(tmp, 25, 115) + ga_sb(tmp, 26, 118) + ga_sb(tmp, 27, 0) in
+  let u1 = ga_w64(tmp, 64, 8028075858443859557) + ga_w64(tmp, 72, 3275068472465370990) + ga_w64(tmp, 80, 8392585648475696994) + ga_sb(tmp, 88, 0) in
+  let u2 = ga_w64(tmp, 128, 7955998172649846063) + ga_sb(tmp, 136, 47) + ga_sb(tmp, 137, 103) + ga_sb(tmp, 138, 105) + ga_sb(tmp, 139, 116) + ga_sb(tmp, 140, 0) in
+  let u3 = ga_w64(tmp, 160, 7308332182885654883) + ga_sb(tmp, 168, 0) in
   let u4 = ga_sb(tmp, 176, 45) + ga_sb(tmp, 177, 101) + ga_sb(tmp, 178, 0) in
-  let u5 = ga_sb(tmp, 192, 46) + ga_sb(tmp, 193, 103) + ga_sb(tmp, 194, 105) + ga_sb(tmp, 195, 116) + ga_sb(tmp, 196, 47) + ga_sb(tmp, 197, 115) + ga_sb(tmp, 198, 104) + ga_sb(tmp, 199, 97) + ga_sb(tmp, 200, 108) + ga_sb(tmp, 201, 108) + ga_sb(tmp, 202, 111) + ga_sb(tmp, 203, 119) + ga_sb(tmp, 204, 0) in
-  let u6 = ga_sb(tmp, 224, 94) + ga_sb(tmp, 225, 123) + ga_sb(tmp, 226, 99) + ga_sb(tmp, 227, 111) + ga_sb(tmp, 228, 109) + ga_sb(tmp, 229, 109) + ga_sb(tmp, 230, 105) + ga_sb(tmp, 231, 116) + ga_sb(tmp, 232, 125) + ga_sb(tmp, 233, 0) in
-  let u7 = ga_sb(tmp, 1152, 47) + ga_sb(tmp, 1153, 100) + ga_sb(tmp, 1154, 101) + ga_sb(tmp, 1155, 118) + ga_sb(tmp, 1156, 47) + ga_sb(tmp, 1157, 110) + ga_sb(tmp, 1158, 117) + ga_sb(tmp, 1159, 108) + ga_sb(tmp, 1160, 108) + ga_sb(tmp, 1161, 0) in
+  let u5 = ga_w64(tmp, 192, 7018986666910639918) + ga_sb(tmp, 200, 108) + ga_sb(tmp, 201, 108) + ga_sb(tmp, 202, 111) + ga_sb(tmp, 203, 119) + ga_sb(tmp, 204, 0) in
+  let u6 = ga_w64(tmp, 224, 8388356097741912926) + ga_sb(tmp, 232, 125) + ga_sb(tmp, 233, 0) in
+  let u7 = ga_w64(tmp, 1152, 7815273878500238383) + ga_sb(tmp, 1160, 108) + ga_sb(tmp, 1161, 0) in
   (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0;
 
 /// Format unsigned decimal integer into dst buffer, returning bytes written.
