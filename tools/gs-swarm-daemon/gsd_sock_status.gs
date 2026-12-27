@@ -13,20 +13,9 @@
 effect(mmap) fn gs_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn gs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
-effect(mmap) fn gs_get_u64_le(b:int, o:int) -> int =
-  gs_ub(b, o) |
-  (gs_ub(b, o + 1) << 8) |
-  (gs_ub(b, o + 2) << 16) |
-  (gs_ub(b, o + 3) << 24) |
-  (gs_ub(b, o + 4) << 32) |
-  (gs_ub(b, o + 5) << 40) |
-  (gs_ub(b, o + 6) << 48) |
-  (gs_ub(b, o + 7) << 56);
+effect(mmap) fn gs_get_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
-effect(mmap) fn gs_put_u64_le(b:int, o:int, v:int) -> int =
-  let a = gs_sb(b, o, v & 255) + gs_sb(b, o + 1, (v >> 8) & 255) + gs_sb(b, o + 2, (v >> 16) & 255) + gs_sb(b, o + 3, (v >> 24) & 255) in
-  let c = gs_sb(b, o + 4, (v >> 32) & 255) + gs_sb(b, o + 5, (v >> 40) & 255) + gs_sb(b, o + 6, (v >> 48) & 255) + gs_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+effect(mmap) fn gs_put_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 effect(mmap) fn gs_mix64(x:int) -> int =
   let a = (x ^ ((x >> 30) & 17179869183)) in
@@ -40,22 +29,16 @@ effect(mmap) fn gs_auth_tag(key:int, chal:int, val:int) -> int =
 
 effect(mmap) fn gs_write_default_sock(dst:int) -> int =
   // "/run/gsd/gsd.sock\0"
-  let a = gs_sb(dst, 0, 47) + gs_sb(dst, 1, 114) + gs_sb(dst, 2, 117) + gs_sb(dst, 3, 110) in
-  let b = gs_sb(dst, 4, 47) + gs_sb(dst, 5, 103) + gs_sb(dst, 6, 115) + gs_sb(dst, 7, 100) in
-  let c = gs_sb(dst, 8, 47) + gs_sb(dst, 9, 103) + gs_sb(dst, 10, 115) + gs_sb(dst, 11, 100) in
-  let d = gs_sb(dst, 12, 46) + gs_sb(dst, 13, 115) + gs_sb(dst, 14, 111) + gs_sb(dst, 15, 99) in
+  let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165072175260722991) in
   let e = gs_sb(dst, 16, 107) + gs_sb(dst, 17, 0) in
-  17 + ((a + b + c + d + e) & 0);
+  17 + ((a + e) & 0);
 
 effect(mmap) fn gs_write_default_key(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0"
-  let a = gs_sb(dst, 0, 47) + gs_sb(dst, 1, 118) + gs_sb(dst, 2, 97) + gs_sb(dst, 3, 114) in
-  let b = gs_sb(dst, 4, 47) + gs_sb(dst, 5, 108) + gs_sb(dst, 6, 105) + gs_sb(dst, 7, 98) in
-  let c = gs_sb(dst, 8, 47) + gs_sb(dst, 9, 103) + gs_sb(dst, 10, 115) + gs_sb(dst, 11, 100) in
-  let d = gs_sb(dst, 12, 47) + gs_sb(dst, 13, 97) + gs_sb(dst, 14, 117) + gs_sb(dst, 15, 116) in
+  let a = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 8391720336851429167) in
   let e = gs_sb(dst, 16, 104) + gs_sb(dst, 17, 46) + gs_sb(dst, 18, 107) + gs_sb(dst, 19, 101) in
   let f = gs_sb(dst, 20, 121) + gs_sb(dst, 21, 0) in
-  21 + ((a + b + c + d + e + f) & 0);
+  21 + ((a + e + f) & 0);
 
 import "std/slice.gs"
 
@@ -117,12 +100,9 @@ effect(mmap) fn gs_append_hex16(ctx:int, dst:int, pos:int, v:int) -> int =
 
 effect(mmap) fn gs_emit_hdr(dst:int) -> int =
   // "GSD_STATUS_OK seq="
-  let a = gs_sb(dst, 0, 71) + gs_sb(dst, 1, 83) + gs_sb(dst, 2, 68) + gs_sb(dst, 3, 95) in
-  let b = gs_sb(dst, 4, 83) + gs_sb(dst, 5, 84) + gs_sb(dst, 6, 65) + gs_sb(dst, 7, 84) in
-  let c = gs_sb(dst, 8, 85) + gs_sb(dst, 9, 83) + gs_sb(dst, 10, 95) + gs_sb(dst, 11, 79) in
-  let d = gs_sb(dst, 12, 75) + gs_sb(dst, 13, 32) + gs_sb(dst, 14, 115) + gs_sb(dst, 15, 101) in
+  let a = buf_set_u64(dst, 0, 6071226489729471303) + buf_set_u64(dst, 8, 7310222127978730325) in
   let e = gs_sb(dst, 16, 113) + gs_sb(dst, 17, 61) in
-  18 + ((a + b + c + d + e) & 0);
+  18 + ((a + e) & 0);
 
 effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
   let err = gs_get_u64_le(ctx, 32) in
