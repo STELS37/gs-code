@@ -26,12 +26,8 @@ fn w22_gs_autofix_283134_cappend(dst:int, off:int, src:int) -> int =
   let r = iterate(w22_gs_autofix_283134_ccat_step, 4096, 0, dst, off, src) in
   r < 0 ? (off + (0 - 1 - r)) : off + r;
 
-fn memeq_step(st:int, k:int, a:int, b:int, n:int) -> int =
-  st < 0 ? st :
-  st >= n ? (0 - 2) :
-  c_b(a, st) != c_b(b, st) ? (0 - 1) : st + 1;
-fn memeq(a:int, b:int, n:int) -> int =
-  n <= 0 ? 1 : (let r = iterate(memeq_step, n + 1, 0, a, b, n) in r == (0 - 2) ? 1 : 0);
+/// Compare n bytes at a and b via std/slice.gs.
+fn memeq(a:int, b:int, n:int) -> int = n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 // ---- Unsigned and signed integer formatting ----
 fn w22_gs_autofix_283134_fmt_u64_rev(st:int, k:int, buf:int) -> int =

@@ -44,25 +44,8 @@ fn cat_ch(dst:int, off:int, ch:int) -> int =
   let z = w24_fio_wb(dst, off + 1, 0) in
   off + 1 + ((w + z) & 0);
 
-/// Executes gcap cstreq step (4 args) -> int.
-fn gcap_cstreq_step(st:int, k:int, a:int, b:int) -> int =
-  st < 0 ? st :
-  let ca = c_b(a, st) in
-  let cb = c_b(b, st) in
-  ca != cb ? (0 - 1) : (ca == 0 ? st : st + 1);
-/// Implements gcap cstreq (2 args) -> int.
-fn gcap_cstreq(a:int, b:int) -> int =
-  let r = iterate(gcap_cstreq_step, 4096, 0, a, b) in
-  (r >= 0 && c_b(a, r) == 0 && c_b(b, r) == 0) ? 1 : 0;
-
-/// Executes streq n step (5 args) -> int.
-fn streq_n_step(i:int, k:int, a:int, b:int, n:int) -> int =
-  (i < 0 || i >= n) ? i : (c_b(a, i) == c_b(b, i) ? i + 1 : (0 - 1));
-/// Implements streq n (4 args) -> int.
-fn streq_n(a:int, al:int, b:int, bl:int) -> int =
-  al != bl ? 0 :
-  let r = iterate(streq_n_step, al + 1, 0, a, b, al) in
-  r == al ? 1 : 0;
+/// Implements gcap cstreq (2 args) -> int via std/slice.gs.
+fn gcap_cstreq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 4096);
 
 /// Reads/parses gcap find ch step (5 args) -> int.
 fn gcap_find_ch_step(i:int, k:int, p:int, lim:int, ch:int) -> int =
