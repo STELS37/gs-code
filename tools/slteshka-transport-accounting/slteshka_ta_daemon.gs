@@ -276,11 +276,6 @@ effect(openat) fn ta_open_nofollow(path:int) -> int =
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Execute one iteration step for write all.
 /// Low-level syscall helper for write all.
-effect(net_tcp, write, mmap) fn ta_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
-  let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
-  sent == total ? 0 : 1;
-
 
 // --- Static UTF-8 response for GET /api/company/nameList (Imprints.namesWithoutDefault()) ---
 /// Helper function ta_fill_co_0 handling fill co 0.
@@ -319,55 +314,55 @@ effect(net_tcp, write, mmap) fn ta_send_resp(cfd:int, code:int, mem:int) -> int 
   let out = mem + 65536 in
   code == 2002 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 957946345412375072) + buf_set_u64(out, 16, 8389754706581209866) + buf_set_u64(out, 24, 6998658028286858285) + buf_set_u64(out, 32, 7598805550879240304) + buf_set_u64(out, 40, 8299681588882402927) + buf_set_u64(out, 48, 8026027408184930928) + buf_set_u64(out, 56, 7022647164135175279) + buf_set_u64(out, 64, 7650264974697328500) + buf_set_u64(out, 72, 7957652777041031027) + buf_set_u64(out, 80, 4210425200352912750) + buf_set_u64(out, 88, 724346661541536544) + buf_set_u64(out, 96, 3275364211029339971) + buf_set_u64(out, 104, 2322283407023695180) + bslice_put_u32_le(out, 112, 168638772) + buf_set_byte(out, 116, 13) + buf_set_byte(out, 117, 10) in
-    ta_write_all(cfd, out + (_p & 0), 118, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 118, wctx)
   ) :
   code == 2001 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 957946345412375072) + buf_set_u64(out, 16, 8389754706581209866) + buf_set_u64(out, 24, 6998658028286858285) + buf_set_u64(out, 32, 7598805550879240304) + buf_set_u64(out, 40, 8299681588882402927) + buf_set_u64(out, 48, 8026027408184930928) + buf_set_u64(out, 56, 7022647164135175279) + buf_set_u64(out, 64, 7650264974697328500) + buf_set_u64(out, 72, 7957652777041031027) + buf_set_u64(out, 80, 4210425200352912750) + buf_set_u64(out, 88, 724346661541536544) + buf_set_u64(out, 96, 3275364211029339971) + buf_set_u64(out, 104, 2322283407023695180) + buf_set_u64(out, 112, 2484590670544451892) + buf_set_u64(out, 120, 4189037551708894323) + buf_set_u64(out, 128, 8243595215874577698) + buf_set_u64(out, 136, 2475636339810268527) + buf_set_u64(out, 144, 8319104461506505068) + buf_set_u64(out, 152, 7594301959987932194) + bslice_put_u32_le(out, 160, 1936942446) + buf_set_byte(out, 164, 34) + buf_set_byte(out, 165, 93) + buf_set_byte(out, 166, 125) in
-    ta_write_all(cfd, out + (_p & 0), 167, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 167, wctx)
   ) :
   code == 2003 ? (
     let _p = ta_fill_company_names(out) in
-    ta_write_all(cfd, out + (_p & 0), 545, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 545, wctx)
   ) :
   code == 200 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 957946345412375072) + buf_set_u64(out, 16, 8389754706581209866) + buf_set_u64(out, 24, 6998658028286858285) + buf_set_u64(out, 32, 7598805550879240304) + buf_set_u64(out, 40, 4282482837169335919) + buf_set_u64(out, 48, 4428275880126670947) + buf_set_u64(out, 56, 4830688085237191765) + buf_set_u64(out, 64, 8028075781016940143) + buf_set_u64(out, 72, 7310309131462654574) + buf_set_u64(out, 80, 7954892334481738253) + buf_set_u64(out, 88, 7526754601086496116) + buf_set_u64(out, 96, 724246166836092986) + buf_set_u64(out, 104, 8319683848551211643) + buf_set_u64(out, 112, 2462380941086177826) + buf_set_u64(out, 120, 4189022128297176677) + buf_set_u64(out, 128, 8030592660977968930) + buf_set_u64(out, 136, 755798122716294189) in
-    ta_write_all(cfd, out + (_p & 0), 144, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 144, wctx)
   ) :
   code == 400 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 7233135182548579360) + buf_set_u64(out, 16, 8391162085809410592) + buf_set_u64(out, 24, 7954892334481738253) + buf_set_u64(out, 32, 2322280091609214324) + buf_set_u64(out, 40, 8386093285582598241) + buf_set_u64(out, 48, 7957705966486450025) + buf_set_u64(out, 56, 8387236816145113915) + buf_set_u64(out, 64, 724296882181133629) + buf_set_u64(out, 72, 7598807758576447299) + buf_set_u64(out, 80, 8317986209774857839) + buf_set_u64(out, 88, 7310589519274315109) + buf_set_u64(out, 96, 8387794212349637742) + buf_set_u64(out, 104, 939577990090603112) + buf_set_u64(out, 112, 8245935278387264266) + buf_set_u64(out, 120, 8241416212532312610) + buf_set_u64(out, 128, 9016897442921410917) + buf_set_byte(out, 136, 10) in
-    ta_write_all(cfd, out + (_p & 0), 137, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 137, wctx)
   ) :
   code == 401 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 7020642465869739040) + buf_set_u64(out, 16, 7312272885205726325) + buf_set_u64(out, 24, 7310589519274315108) + buf_set_u64(out, 32, 4207893093253215342) + buf_set_u64(out, 40, 7017568558837162272) + buf_set_u64(out, 48, 8030879312480528756) + buf_set_u64(out, 56, 7310312382841174894) + buf_set_u64(out, 64, 952561101274692980) + buf_set_u64(out, 72, 8386658456067588874) + buf_set_u64(out, 80, 8028901225765171049) + buf_set_u64(out, 88, 8389765489559954803) + buf_set_u64(out, 96, 7453005811199274597) + buf_set_u64(out, 104, 724293604481853556) + buf_set_u64(out, 112, 8030606864250767885) + buf_set_u64(out, 120, 8458163024542966386) + buf_set_u64(out, 128, 7234322969750628468) + buf_set_u64(out, 131, 755798127062706546) in
-    ta_write_all(cfd, out + (_p & 0), 139, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 139, wctx)
   ) :
   code == 403 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8245886546850362400) + buf_set_u64(out, 16, 724356496831572322) + buf_set_u64(out, 24, 3275364211029339971) + buf_set_u64(out, 32, 8097789040170924372) + buf_set_u64(out, 40, 8028075772393122928) + buf_set_u64(out, 48, 7150430258337558382) + buf_set_u64(out, 56, 6142193445880619368) + buf_set_u64(out, 64, 8017262813542958676) + buf_set_u64(out, 72, 7957695015191670382) + buf_set_u64(out, 80, 965304617537839162) + buf_set_u64(out, 88, 8389754706581209866) + buf_set_u64(out, 96, 4208741839360314413) + buf_set_u64(out, 104, 8865913153254470176) + buf_set_u64(out, 112, 4189036426395018530) + buf_set_u64(out, 120, 7234022773011473954) + bslice_put_u32_le(out, 128, 2099408485) + buf_set_byte(out, 132, 10) in
-    ta_write_all(cfd, out + (_p & 0), 133, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 133, wctx)
   ) :
   code == 404 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8390010531036017696) + buf_set_u64(out, 16, 724345540655924768) + buf_set_u64(out, 24, 3275364211029339971) + buf_set_u64(out, 32, 8097789040170924372) + buf_set_u64(out, 40, 8028075772393122928) + buf_set_u64(out, 48, 7150430258337558382) + buf_set_u64(out, 56, 6142193445880619368) + buf_set_u64(out, 64, 8017262813542958676) + buf_set_u64(out, 72, 7957695015191670382) + buf_set_u64(out, 80, 965304617537839162) + buf_set_u64(out, 88, 8389754706581209866) + buf_set_u64(out, 96, 4208741839360314413) + buf_set_u64(out, 104, 8865913153254470176) + buf_set_u64(out, 112, 4189036426395018530) + buf_set_u64(out, 120, 8462094785013837346) + bslice_put_u32_le(out, 128, 2099405934) + buf_set_byte(out, 132, 10) in
-    ta_write_all(cfd, out + (_p & 0), 133, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 133, wctx)
   ) :
   code == 405 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8387194681774060576) + buf_set_u64(out, 16, 2338616487853715304) + buf_set_u64(out, 24, 965007783809018945) + buf_set_u64(out, 32, 8389754706581209866) + buf_set_u64(out, 40, 6998658028286858285) + buf_set_u64(out, 48, 7598805550879240304) + buf_set_u64(out, 56, 4282482837169335919) + buf_set_u64(out, 64, 4428275880126670947) + buf_set_u64(out, 72, 4830688085237191765) + buf_set_u64(out, 80, 8028075781016940143) + buf_set_u64(out, 88, 7310309131462654574) + buf_set_u64(out, 96, 7954892334481738253) + buf_set_u64(out, 104, 7526754601086496116) + buf_set_u64(out, 112, 724246166852804666) + buf_set_u64(out, 120, 2482168881970750075) + buf_set_u64(out, 128, 7237117975334822458) + buf_set_u64(out, 136, 7812726516184215135) + bslice_put_u32_le(out, 144, 1684371311) + buf_set_byte(out, 148, 34) + buf_set_byte(out, 149, 125) + buf_set_byte(out, 150, 10) in
-    ta_write_all(cfd, out + (_p & 0), 151, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 151, wctx)
   ) :
   code == 408 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8171027397268747296) + buf_set_u64(out, 16, 7883925121058170229) + buf_set_u64(out, 24, 8017262814554320741) + buf_set_u64(out, 32, 8742662754724574318) + buf_set_u64(out, 40, 7813868915942647152) + buf_set_u64(out, 48, 3417791665935573865) + buf_set_u64(out, 56, 7018969126163936106) + buf_set_u64(out, 64, 5067769203132822386) + buf_set_u64(out, 72, 7957419925332375597) + buf_set_u64(out, 80, 2322289982652572517) + buf_set_u64(out, 88, 4830688279687818339) + buf_set_u64(out, 96, 5489171538331856495) + buf_set_u64(out, 104, 3611951121455083109) + buf_set_u64(out, 112, 7287522430137535800) + buf_set_u64(out, 120, 8224199789155152498) + buf_set_u64(out, 128, 8385549070159409509) + buf_set_u64(out, 136, 9016897451678068073) + buf_set_byte(out, 144, 10) in
-    ta_write_all(cfd, out + (_p & 0), 145, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 145, wctx)
   ) :
   code == 409 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 7957652872264430624) + buf_set_u64(out, 16, 4830688343843499110) + buf_set_u64(out, 24, 6065632290635279983) + buf_set_u64(out, 32, 8102082520686096505) + buf_set_u64(out, 40, 7957695015157983596) + buf_set_u64(out, 48, 7521921148141136431) + buf_set_u64(out, 56, 6076830842333917793) + buf_set_u64(out, 64, 7957652777037475142) + buf_set_u64(out, 72, 4210425200352912750) + buf_set_u64(out, 80, 724346661541536544) + buf_set_u64(out, 88, 3275364211029339971) + buf_set_u64(out, 96, 2322283407023695180) + buf_set_u64(out, 104, 2484590670544449842) + buf_set_u64(out, 112, 2466321620830155365) + buf_set_u64(out, 120, 8386662845389893475) + buf_set_u64(out, 123, 755798195747515494) in
-    ta_write_all(cfd, out + (_p & 0), 131, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 131, wctx)
   ) :
   code == 413 ? (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8746360050558252064) + buf_set_u64(out, 16, 8029729158724677484) + buf_set_u64(out, 24, 724346610051533856) + buf_set_u64(out, 32, 3275364211029339971) + buf_set_u64(out, 40, 8097789040170924372) + buf_set_u64(out, 48, 8028075772393122928) + buf_set_u64(out, 56, 7150430258337558382) + buf_set_u64(out, 64, 6142193445880619368) + buf_set_u64(out, 72, 8017262813542958676) + buf_set_u64(out, 80, 7957695015191670382) + buf_set_u64(out, 88, 965304617537839162) + buf_set_u64(out, 96, 8389754706581209866) + buf_set_u64(out, 104, 4208741839360314413) + buf_set_u64(out, 112, 8865913153254339360) + buf_set_u64(out, 120, 4189036426395018530) + buf_set_u64(out, 128, 7233184988217307170) + buf_set_u64(out, 136, 8241987950211986527) + bslice_put_u32_le(out, 144, 2099406183) + buf_set_byte(out, 148, 10) in
-    ta_write_all(cfd, out + (_p & 0), 149, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 149, wctx)
   ) :
   (
     let _p = buf_set_u64(out, 0, 3543824036068086856) + buf_set_u64(out, 8, 8389723558434059552) + buf_set_u64(out, 16, 7301215070760890981) + buf_set_u64(out, 24, 8246729873329321586) + buf_set_u64(out, 32, 8389765489559958127) + buf_set_u64(out, 40, 7309475597669133925) + buf_set_u64(out, 48, 7163375912487034938) + buf_set_u64(out, 56, 8316511813255132257) + buf_set_u64(out, 64, 8318818562676059759) + buf_set_u64(out, 72, 4047968968097231973) + buf_set_u64(out, 80, 7162252202994764301) + buf_set_u64(out, 88, 7810121614123559284) + buf_set_u64(out, 96, 7957652777040442223) + buf_set_u64(out, 104, 7954848074930480500) + buf_set_u64(out, 112, 952284960212415591) + buf_set_u64(out, 120, 8246765066436349194) + buf_set_u64(out, 128, 8389758751562953327) + buf_set_u64(out, 136, 8243099612067295845) + bslice_put_u32_le(out, 144, 577924978) + buf_set_byte(out, 148, 125) + buf_set_byte(out, 149, 10) in
-    ta_write_all(cfd, out + (_p & 0), 150, wctx)
+    bslice_write_all(cfd, out + (_p & 0), 150, wctx)
   );
 
 /// Helper function ta_decide handling decide.

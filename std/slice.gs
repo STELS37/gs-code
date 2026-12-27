@@ -1870,3 +1870,22 @@ effect(net_tcp, write, mmap) fn bslice_write_all_step(acc:int, i:int, wctx:int) 
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
     (acc + nw)
   );
+
+/// [slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
+effect(net_tcp, write, mmap) fn bslice_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
+  let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
+  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
+  sent == total ? 0 : 1;
+
+/// [slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
+effect(mmap, write) fn bslice_write_all_step_off(acc:int, i:int, wctx:int) -> int =
+  let err = buf_u64(wctx, 32) in
+  let off = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let _o = buf_set_u64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = buf_set_u64(wctx, 32, 1) in acc + (_e & 0))
+  );

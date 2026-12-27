@@ -448,23 +448,12 @@ effect(net_tcp, close, mmap) fn mh_probe_gsd(mem:int, sp:int, ctx:int) -> int =
    rc == 0 ? (1 + (_cl & 0)) : (0 + (_cl & 0)));
 
 /// Execute one iteration step for write all.
-effect(write, mmap) fn mh_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let err = buf_u64(wctx, 32) in
-  let off = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (err != 0 || off >= total) ? acc : (
-    let fd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let _o = buf_set_u64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = buf_set_u64(wctx, 32, 1) in acc + (_e & 0))
-  );
 /// Low-level syscall helper for write all.
 effect(write, mmap) fn mh_write_all(fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let wctx = buf + 49088 in
     let _i = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
-    let _n = iterate(mh_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let _n = iterate(bslice_write_all_step_off, 32, 0 + (_i & 0), wctx) in
     let err = buf_u64(wctx, 32) in
     let off = buf_u64(wctx, 24) in
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)

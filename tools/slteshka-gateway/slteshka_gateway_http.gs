@@ -847,30 +847,13 @@ effect(write, mmap) fn gh_send_idem_resp(cfd:int, code:int, rid_buf:int, rid_len
 /// Iteration step writing remaining bytes of a buffer to `fd`.
 effect(net_tcp, write, mmap)
 /// Writes remaining buffer slice bytes to fd during write-all loop.
-fn gh_write_all_step(acc:int, i:int, wctx:int) -> int =
-let err = buf_u64(wctx, 32) in
-let off = buf_u64(wctx, 24) in
-let total = buf_u64(wctx, 16) in
-(err != 0 || off >= total) ? acc : (
-let fd = buf_u64(wctx, 0) in
-let buf = buf_u64(wctx, 8) in
-let nw = sys_write(fd, buf + off, total - off) in
-nw > 0 ? (
-let _o = buf_set_u64(wctx, 24, off + nw) in
-acc + nw + (_o & 0) + (i & 0)
-) :
-(nw == (0 - 4) || nw == (0 - 11)) ? acc : (
-let _e = buf_set_u64(wctx, 32, 1) in
-acc + (_e & 0)
-)
-);
 /// Writes all `len` bytes from `buf` to `fd` using loop context `wctx`.
 effect(net_tcp, write, mmap)
 /// Writes all len bytes from buf to fd using context wctx.
 fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
 len <= 0 ? 0 : (
 let _init = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, len) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
-let _n = iterate(gh_write_all_step, 32, 0 + (_init & 0), wctx) in
+let _n = iterate(bslice_write_all_step_off, 32, 0 + (_init & 0), wctx) in
 let err = buf_u64(wctx, 32) in
 let off = buf_u64(wctx, 24) in
 (err == 0 && off == len) ? (off + (_n & 0)) : (0 - 1)

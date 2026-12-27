@@ -553,24 +553,12 @@ effect(mmap) fn sw_build_http_head(b:int, ip_off:int) -> int =
   sw_app_mem(b, 26112, p1, 29864, 23); // "\r\nConnection: close\r\n\r\n"
 
 /// Fold step that writes remaining bytes of a buffer to a file descriptor.
-effect(mmap, write) fn sw_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let err = buf_u64(wctx, 32) in
-  let off = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (err != 0 || off >= total) ? acc : (
-    let fd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let _o = buf_set_u64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = buf_set_u64(wctx, 32, 1) in acc + (_e & 0))
-  );
-
 /// Writes total bytes from buf to descriptor fd handling partial writes.
 effect(mmap, write) fn sw_write_all(b:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let wctx = b + 65024 in
     let _i = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
-    let _n = iterate(sw_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let _n = iterate(bslice_write_all_step_off, 32, 0 + (_i & 0), wctx) in
     let err = buf_u64(wctx, 32) in
     let off = buf_u64(wctx, 24) in
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
