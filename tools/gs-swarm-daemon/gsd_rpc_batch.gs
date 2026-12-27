@@ -142,22 +142,12 @@ effect(mmap) fn gr_tree_head(mem:int) -> int =
 // Advisory TTL-lease table (256 slots at mem + 32768)
 /// Checks one lease table slot during lookup.
 /// Searches the lease table for an active entry by key.
-effect(mmap) fn gr_lease_find(mem:int, key:int) -> int =
-  let st = mem + 49728 in
-  let start = (key * 40503) & 255 in
-  let s0 = gsd_c_put_u64_le(st, 0, mem + 32768) in
-  let s1 = gsd_c_put_u64_le(st, 8, key) in
-  let s2 = gsd_c_put_u64_le(st, 16, start) in
-  let s3 = gsd_c_put_u64_le(st, 24, 0 - 1) in
-  let run = iterate(gsd_c_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
-  gsd_c_get_u64_le(st, 24) + (run & 0);
-
 /// Returns the current monotonic or wall-clock time in seconds.
 // subop: 1=acquire, 2=renew (2=WRONG_OWNER_REJECT on owner mismatch), 3=check (lazy expiry)
 /// Acquires, renews, or validates a lease execution request.
 effect(mmap, clock_gettime) fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
   let now = gsd_c_now_sec(mem) in
-  let slot = gr_lease_find(mem, key) in
+  let slot = gsd_c_lease_find(mem, key) in
   slot < 0 ? 5 :
   let off = mem + 32768 + slot * 24 in
   subop == 1 ? (
@@ -346,19 +336,6 @@ effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
 
 /// Extracts one reversed decimal digit during u64 formatting.
 /// Formats and writes a 64-bit unsigned integer followed by newline.
-effect(mmap, write) fn gr_emit_u64_nl(mem:int, val:int) -> int =
-  let st = mem + 50048 in
-  let buf = mem + 50112 in
-  let s0 = gsd_c_put_u64_le(st, 0, val) in
-  let s1 = gsd_c_put_u64_le(st, 8, 0) in
-  let s2 = gsd_c_put_u64_le(st, 16, buf) in
-  let run = iterate(gsd_c_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
-  let len = gsd_c_get_u64_le(st, 8) in
-  let nl = buf_set_byte(buf, 32, 10) in
-  let w1 = sys_write(1, buf + (32 - len), len) in
-  let w2 = sys_write(1, buf + 32, 1) in
-  (run + nl + w1 + w2) & 0;
-
 /// Emits three key-value diagnostic fields to stdout.
 effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let buf = mem + 50000 in
@@ -367,7 +344,7 @@ effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> 
   let b2 = buf_set_byte(buf, 2, c2) in
   let b3 = buf_set_byte(buf, 3, 61) in
   let w = sys_write(1, buf, 4) in
-  let wn = gr_emit_u64_nl(mem, val) in
+  let wn = gsd_c_emit_u64_nl(mem, val) in
   (b0 + b1 + b2 + b3 + w + wn) & 0;
 
 /// Emits the RPC batch OK summary line to stdout.

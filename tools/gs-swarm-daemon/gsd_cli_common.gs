@@ -144,3 +144,28 @@ effect(mmap) fn gsd_c_emit_digits_step(st:int, idx:int, extra:int) -> int =
 fn gsd_c_fence_lease_ok(req_epoch:int, cur_epoch:int, lease_expiry_ms:int, now_ms:int) -> int =
   req_epoch < cur_epoch ? 7 :
   (lease_expiry_ms <= 0 || now_ms >= lease_expiry_ms) ? 3 : 0;
+
+/// [gsd_cli_common] Shared lease table lookup by key (uses mem+32768 table, mem+49728 state).
+effect(mmap) fn gsd_c_lease_find(mem:int, key:int) -> int =
+  let st = mem + 49728 in
+  let start = (key * 40503) & 255 in
+  let s0 = gsd_c_put_u64_le(st, 0, mem + 32768) in
+  let s1 = gsd_c_put_u64_le(st, 8, key) in
+  let s2 = gsd_c_put_u64_le(st, 16, start) in
+  let s3 = gsd_c_put_u64_le(st, 24, 0 - 1) in
+  let run = iterate(gsd_c_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
+  gsd_c_get_u64_le(st, 24) + (run & 0);
+
+/// [gsd_cli_common] Shared decimal u64 + newline writer to stdout (uses mem+50048 state, mem+50112 buf).
+effect(mmap, write) fn gsd_c_emit_u64_nl(mem:int, val:int) -> int =
+  let st = mem + 50048 in
+  let buf = mem + 50112 in
+  let s0 = gsd_c_put_u64_le(st, 0, val) in
+  let s1 = gsd_c_put_u64_le(st, 8, 0) in
+  let s2 = gsd_c_put_u64_le(st, 16, buf) in
+  let run = iterate(gsd_c_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
+  let len = gsd_c_get_u64_le(st, 8) in
+  let nl = buf_set_byte(buf, 32, 10) in
+  let w1 = sys_write(1, buf + (32 - len), len) in
+  let w2 = sys_write(1, buf + 32, 1) in
+  (run + nl + w1 + w2) & 0;

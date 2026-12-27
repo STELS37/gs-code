@@ -311,3 +311,56 @@ fn ss_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
   let ls = slen_at(b, s_off, 512) in
   let lf = slen_at(b, suf_off, 64) in
   lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
+
+/// [symstore] Shared NUL-terminated string equality step (ctx@72=stop, 88=a, 96=b, 104=res).
+effect(mmap) fn ssc_seq_step(b:int, i:int) -> int =
+  let z = buf_u64(b, 72) != 0 ? 0 :
+    (let ca = buf_byte(b, buf_u64(b, 88) + i) in
+     let cb = buf_byte(b, buf_u64(b, 96) + i) in
+     ca != cb ? (buf_set_u64(b, 104, 0) + buf_set_u64(b, 72, 1)) :
+                (ca == 0 ? (buf_set_u64(b, 104, 1) + buf_set_u64(b, 72, 1)) : 0)) in
+  b + (z & 0);
+
+/// [symstore] Shared NUL-terminated string compare step (ctx@72=stop, 88=a, 96=b, 104=res).
+effect(mmap) fn ssc_scmp_step(b:int, i:int) -> int =
+  let z = buf_u64(b, 72) != 0 ? 0 :
+    (let ca = buf_byte(b, buf_u64(b, 88) + i) in
+     let cb = buf_byte(b, buf_u64(b, 96) + i) in
+     ca != cb ? (buf_set_u64(b, 104, ca - cb) + buf_set_u64(b, 72, 1)) :
+                (ca == 0 ? (buf_set_u64(b, 104, 0) + buf_set_u64(b, 72, 1)) : 0)) in
+  b + (z & 0);
+
+/// [symstore] Shared write-all iterate step (ctx@1776=fd, 1784=off, 1792=rem, 1800=stop, 1808=err).
+effect(mmap, write) fn ssc_wr_all_step(b:int, _k:int) -> int =
+  let stop = buf_u64(b, 1800) in
+  let rem = buf_u64(b, 1792) in
+  let z = (stop != 0 || rem <= 0) ? 0 :
+    (let fd = buf_u64(b, 1776) in
+     let off = buf_u64(b, 1784) in
+     let n = sys_write(fd, b + off, rem) in
+     n <= 0 ? (buf_set_u64(b, 1800, 1) + buf_set_u64(b, 1808, -1)) :
+              (buf_set_u64(b, 1784, off + n) + buf_set_u64(b, 1792, rem - n))) in
+  b + (z & 0);
+
+/// [symstore] Shared read-all iterate step (ctx@32=tot, 40=stop, 48=fd, 56=dst, 64=cap).
+effect(mmap, read) fn ssc_rd_all_step(b:int, _k:int) -> int =
+  let stop = buf_u64(b, 40) in
+  let tot = buf_u64(b, 32) in
+  let cap = buf_u64(b, 64) in
+  let z = (stop != 0 || tot >= cap) ? 0 :
+    (let fd = buf_u64(b, 48) in
+     let dst = buf_u64(b, 56) in
+     let rem = cap - tot in
+     let n = sys_read(fd, b + dst + tot, rem) in
+     n < 0 ? (buf_set_u64(b, 40, 2) + buf_set_u64(b, 32, -1)) :
+     (n == 0 ? buf_set_u64(b, 40, 1) : buf_set_u64(b, 32, tot + n))) in
+  b + (z & 0);
+
+/// [symstore] Shared lowercase hex-encode step (ctx@88=src, 96=dst).
+effect(mmap) fn ssc_hex_encode32_step(b:int, i:int) -> int =
+  let src = buf_u64(b, 88) in
+  let dst = buf_u64(b, 96) in
+  let v = buf_byte(b, src + i) in
+  let z = buf_set_byte(b, dst + i * 2, bslice_hex_dig_lc((v >> 4) & 15)) +
+          buf_set_byte(b, dst + i * 2 + 1, bslice_hex_dig_lc(v & 15)) in
+  b + (z & 0);

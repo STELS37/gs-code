@@ -75,14 +75,6 @@ effect(mmap) fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   (buf_set_byte(b1, dst + len, 0) & 0) + (b1);
 
 /// Compare one byte step for NUL-terminated string equality.
-effect(mmap) fn seq_step(b:int, i:int) -> int =
-  let z = buf_u64(b, 72) != 0 ? 0 :
-    (let ca = buf_byte(b, buf_u64(b, 88) + i) in
-     let cb = buf_byte(b, buf_u64(b, 96) + i) in
-     ca != cb ? (buf_set_u64(b, 104, 0) + buf_set_u64(b, 72, 1)) :
-                (ca == 0 ? (buf_set_u64(b, 104, 1) + buf_set_u64(b, 72, 1)) : 0)) in
-  b + (z & 0);
-
 /// Compare one 8-byte chunk step for string equality.
 effect(mmap) fn seq_q_step(b:int, i:int) -> int =
   buf_u64(b, 72) != 0 ? b :
@@ -109,10 +101,10 @@ effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
       let rem = cap - base in
       rem <= 0 ? 0 :
       (let z1 = buf_set_u64(b1, 72, 0) + buf_set_u64(b1, 88, a + base) + buf_set_u64(b1, 96, bb + base) + buf_set_u64(b1, 104, 0) in
-       let b2 = iterate(seq_step, rem < 8 ? rem : 8, b1) + (z1 & 0) in
+       let b2 = iterate(ssc_seq_step, rem < 8 ? rem : 8, b1) + (z1 & 0) in
        buf_u64(b2, 104)))) :
     (let z1 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 0) in
-     let b1 = (cap > 0 ? iterate(seq_step, cap, b) : b) + (z1 & 0) in
+     let b1 = (cap > 0 ? iterate(ssc_seq_step, cap, b) : b) + (z1 & 0) in
      buf_u64(b1, 104));
 
 /// Compare one byte step for fixed-length memory equality.
@@ -140,18 +132,10 @@ effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
    buf_u64(b2, 104));
 
 /// Compare one byte step for lexicographic string ordering.
-effect(mmap) fn scmp_step(b:int, i:int) -> int =
-  let z = buf_u64(b, 72) != 0 ? 0 :
-    (let ca = buf_byte(b, buf_u64(b, 88) + i) in
-     let cb = buf_byte(b, buf_u64(b, 96) + i) in
-     ca != cb ? (buf_set_u64(b, 104, ca - cb) + buf_set_u64(b, 72, 1)) :
-                (ca == 0 ? (buf_set_u64(b, 104, 0) + buf_set_u64(b, 72, 1)) : 0)) in
-  b + (z & 0);
-
 /// Compare two NUL-terminated strings lexicographically at buffer offsets.
 effect(mmap) fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 0) in
-  let b1 = iterate(scmp_step, cap, b) + (z & 0) in
+  let b1 = iterate(ssc_scmp_step, cap, b) + (z & 0) in
   buf_u64(b1, 104);
 
 /// Validate one character step as lowercase hexadecimal.
@@ -281,23 +265,12 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
 
 // ---- Write-all syscall helper ----
 /// Symstore DAG internal helper: wr all step.
-effect(mmap, write) fn wr_all_step(b:int, _k:int) -> int =
-  let stop = buf_u64(b, 1800) in
-  let rem = buf_u64(b, 1792) in
-  let z = (stop != 0 || rem <= 0) ? 0 :
-    (let fd = buf_u64(b, 1776) in
-     let off = buf_u64(b, 1784) in
-     let n = sys_write(fd, b + off, rem) in
-     n <= 0 ? (buf_set_u64(b, 1800, 1) + buf_set_u64(b, 1808, -1)) :
-              (buf_set_u64(b, 1784, off + n) + buf_set_u64(b, 1792, rem - n))) in
-  b + (z & 0);
-
 /// Output write helper: all.
 effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
   (let z = buf_set_u64(b, 1776, fd) + buf_set_u64(b, 1784, src) + buf_set_u64(b, 1792, len) + buf_set_u64(b, 1800, 0) + buf_set_u64(b, 1808, 0) in
    let niter = (len / 4096) + 64 in
-   let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
+   let b1 = iterate(ssc_wr_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 1808));
 
 /// Output formatting helper: cstr.
@@ -325,25 +298,12 @@ effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
 
 // ---- Read-all syscall helper ----
 /// Symstore DAG internal helper: rd all step.
-effect(mmap, read) fn rd_all_step(b:int, _k:int) -> int =
-  let stop = buf_u64(b, 40) in
-  let tot = buf_u64(b, 32) in
-  let cap = buf_u64(b, 64) in
-  let z = (stop != 0 || tot >= cap) ? 0 :
-    (let fd = buf_u64(b, 48) in
-     let dst = buf_u64(b, 56) in
-     let rem = cap - tot in
-     let n = sys_read(fd, b + dst + tot, rem) in
-     n < 0 ? (buf_set_u64(b, 40, 2) + buf_set_u64(b, 32, -1)) :
-     (n == 0 ? buf_set_u64(b, 40, 1) : buf_set_u64(b, 32, tot + n))) in
-  b + (z & 0);
-
 /// File/buffer read helper: all.
 effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
   cap <= 0 ? 0 :
   (let z = buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, fd) + buf_set_u64(b, 56, dst) + buf_set_u64(b, 64, cap) in
    let niter = (cap / 4096) + 64 in
-   let b1 = iterate(rd_all_step, niter, b) + (z & 0) in
+   let b1 = iterate(ssc_rd_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 32));
 
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
@@ -586,18 +546,10 @@ effect(mmap) fn ssd_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int 
   bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
 /// Symstore DAG helper: hex encode32 step.
-effect(mmap) fn ssd_hex_encode32_step(b:int, i:int) -> int =
-  let src = buf_u64(b, 88) in
-  let dst = buf_u64(b, 96) in
-  let v = buf_byte(b, src + i) in
-  let z = buf_set_byte(b, dst + i * 2, bslice_hex_dig_lc((v >> 4) & 15)) +
-          buf_set_byte(b, dst + i * 2 + 1, bslice_hex_dig_lc(v & 15)) in
-  b + (z & 0);
-
 /// Symstore DAG helper: hex encode32.
 effect(mmap) fn ssd_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let z = (buf_set_u64(b, 88, src_raw) & 0) + (buf_set_u64(b, 96, dst_hex) & 0) in
-  let b1 = iterate(ssd_hex_encode32_step, 32, b) + (z & 0) in
+  let b1 = iterate(ssc_hex_encode32_step, 32, b) + (z & 0) in
   (buf_set_byte(b1, dst_hex + 64, 0) & 0) + (b1);
 
 // ---- Time & sleep helpers (P_TS at 13968) ----

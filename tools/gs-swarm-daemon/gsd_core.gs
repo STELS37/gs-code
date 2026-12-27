@@ -83,21 +83,11 @@ effect(mmap) fn gsd_tree_head(mem:int, heads_base:int) -> int =
 // Advisory TTL-lease table (256 slots at mem + 32768)
 /// Scans the lease table recursively for a matching owner key.
 /// Looks up an active lease slot by key.
-effect(mmap) fn gsd_lease_find(mem:int, key:int) -> int =
-  let st = mem + 49728 in
-  let start = (key * 40503) & 255 in
-  let s0 = gsd_c_put_u64_le(st, 0, mem + 32768) in
-  let s1 = gsd_c_put_u64_le(st, 8, key) in
-  let s2 = gsd_c_put_u64_le(st, 16, start) in
-  let s3 = gsd_c_put_u64_le(st, 24, 0 - 1) in
-  let run = iterate(gsd_c_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
-  gsd_c_get_u64_le(st, 24) + (run & 0);
-
 /// Returns the current monotonic timestamp in seconds.
 /// Attempts to acquire or renew a timed shard lease.
 effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
   let now = gsd_c_now_sec(mem) in
-  let slot = gsd_lease_find(mem, key) in
+  let slot = gsd_c_lease_find(mem, key) in
   slot < 0 ? 0 :
   let off = mem + 32768 + slot * 24 in
   let w0 = gsd_c_put_u64_le(off, 0, key) in
@@ -107,7 +97,7 @@ effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, tt
 
 /// Reports whether a shard lease is currently active and unexpired.
 effect(mmap) fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
-  let slot = gsd_lease_find(mem, key) in
+  let slot = gsd_c_lease_find(mem, key) in
   slot < 0 ? 0 :
   let off = mem + 32768 + slot * 24 in
   let cur_k = gsd_c_get_u64_le(off, 0) in
@@ -216,19 +206,6 @@ effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
 
 /// Extracts decimal digits of a u64 into scratch storage recursively.
 /// Formats an unsigned 64-bit integer followed by a newline.
-effect(mmap, write) fn gsd_emit_u64_nl(mem:int, val:int) -> int =
-  let st = mem + 50048 in
-  let buf = mem + 50112 in
-  let s0 = gsd_c_put_u64_le(st, 0, val) in
-  let s1 = gsd_c_put_u64_le(st, 8, 0) in
-  let s2 = gsd_c_put_u64_le(st, 16, buf) in
-  let run = iterate(gsd_c_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
-  let len = gsd_c_get_u64_le(st, 8) in
-  let nl = buf_set_byte(buf, 32, 10) in
-  let w1 = sys_write(1, buf + (32 - len), len) in
-  let w2 = sys_write(1, buf + 32, 1) in
-  (run + nl + w1 + w2) & 0;
-
 /// Writes a key=value diagnostic metric pair to stdout.
 effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let buf = mem + 50000 in
@@ -237,7 +214,7 @@ effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> 
   let b2 = buf_set_byte(buf, 2, c2) in
   let b3 = buf_set_byte(buf, 3, 61) in
   let w = sys_write(1, buf, 4) in
-  let wn = gsd_emit_u64_nl(mem, val) in
+  let wn = gsd_c_emit_u64_nl(mem, val) in
   (b0 + b1 + b2 + b3 + w + wn) & 0;
 
 /// Writes the gsd core verification PASS status line.
