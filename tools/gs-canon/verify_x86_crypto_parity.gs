@@ -126,11 +126,12 @@ fn run_xc_checks(xc:int, xlen:int, pat:int) -> int =
 effect(mmap)
 /// [verify_x86_crypto_parity] run rt checks (rt, rlen, hm, hlen, ...) -> int.
 fn run_rt_checks(rt:int, rlen:int, hm:int, hlen:int, pat:int) -> int =
-  // 17: "s256f_bswap32"
-  let o = p8(pat, 0, 115,50,53,54,102,95,98,115) in
-  let o = p4(pat, o, 119,97,112,51) in
+  // 17: "std_bin_bswap32"
+  let o = p8(pat, 0, 115,116,100,95,98,105,110,95) in
+  let o = p4(pat, o, 98,115,119,97) in
+  let o = p2(pat, o, 112,51) in
   let o = p1(pat, o, 50) in
-  let f = check_ok(rt, rlen, pat, 13, 1, 0) in
+  let f = check_ok(rt, rlen, pat, 15, 1, 0) in
   // 18: ">> 7"
   let o = p4(pat, 0, 62,62,32,55) in
   let f = check_ok(rt, rlen, pat, 4, 2, f) in
