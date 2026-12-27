@@ -1,3 +1,5 @@
+import "std/session_loop.gs";
+
 // Pure-GS Universal Game Core Persistent Session Runner (x86_64-linux-elf64, zero-libc)
 // Reuses canonical std/session_loop.gs to serve multiple Frame ABI v1 requests
 // (<II64i> request -> <64i> response) in a single process with ZERO fork+exec per tick.
