@@ -587,18 +587,17 @@ effect(openat, close, write, mem) fn run_selftest(st:int) -> int =
   (passed == 6 ? 0 : 1) + (fl & 0);
 
 /// gs_ci_catalog: is selftest (p) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;.
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;
+fn is_selftest(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 /// gs_ci_catalog: is check graph (p) -> int =.
 fn is_check_graph(p:int) -> int =
-  ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 103 ? 1 : 0;
+  (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 45 && ub(p, 6) == 103 && ub(p, 7) == 114 && ub(p, 8) == 97 && ub(p, 9) == 112 && ub(p, 10) == 104 && ub(p, 11) == 0) ? 1 : 0;
 /// gs_ci_catalog: is no discovery (p) -> int =.
 fn is_no_discovery(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 110 && ub(p, 3) == 111
-  && ub(p, 4) == 45 && ub(p, 5) == 100 ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 110 && ub(p, 3) == 111 && ub(p, 4) == 45 && ub(p, 5) == 100 && ub(p, 6) == 105 && ub(p, 7) == 115 && ub(p, 8) == 99 && ub(p, 9) == 111 && ub(p, 10) == 118 && ub(p, 11) == 101 && ub(p, 12) == 114 && ub(p, 13) == 121 && ub(p, 14) == 0) ? 1 : 0;
 /// gs_ci_catalog: is check (p) -> int =.
 fn is_check(p:int) -> int =
-  (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101)
-  || (ub(p, 0) == 118 && ub(p, 1) == 97 && ub(p, 2) == 108) ? 1 : 0;
+  (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 0) ? 1 :
+  (ub(p, 0) == 118 && ub(p, 1) == 97 && ub(p, 2) == 108 && ub(p, 3) == 105 && ub(p, 4) == 100 && ub(p, 5) == 97 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
 
 // Pure-GS --run-check <id> [catalog.json] (zero-libc, O(N), fork/execve/wait4)
 /// gs_ci_catalog: rc is key cmd (buf, off, len) -> int =.
@@ -896,8 +895,7 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_cmd(st
 
 /// gs_ci_catalog: is run check (p) -> int =.
 fn is_run_check(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117
-  && ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 && ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 99 && ub(p, 7) == 104 && ub(p, 8) == 101 && ub(p, 9) == 99 && ub(p, 10) == 107 && ub(p, 11) == 0) ? 1 : 0;
 
 // Pure-GS --stats [catalog.json] and --list-zero-py [catalog.json] (zero-libc, O(N))
 /// gs_ci_catalog: st is key tool (buf, off, len) -> int =.
@@ -1128,18 +1126,16 @@ fn is_stats(p:int) -> int =
 
 /// gs_ci_catalog: is list zero py (p) -> int =.
 fn is_list_zero_py(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
-  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 122 ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105 && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 122 && ub(p, 8) == 101 && ub(p, 9) == 114 && ub(p, 10) == 111 && ub(p, 11) == 45 && ub(p, 12) == 112 && ub(p, 13) == 121 && ub(p, 14) == 0) ? 1 : 0;
 
 /// gs_ci_catalog: is list uses py (p) -> int =.
 fn is_list_uses_py(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
-  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 117 ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105 && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 117 && ub(p, 8) == 115 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 45 && ub(p, 12) == 112 && ub(p, 13) == 121 && ub(p, 14) == 0) ? 1 : 0;
 
 /// gs_ci_catalog: is help (p) -> int =.
 fn is_help(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101)
-  || (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 112 && ub(p, 6) == 0) ? 1 :
+  (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
 
 /// gs_ci_catalog: gcic run help [effect(write, mem)] (st) -> int =.
 effect(write, mem) fn gcic_run_help(st:int) -> int =

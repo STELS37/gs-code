@@ -446,10 +446,10 @@ effect(write, mmap) fn run_selftest_activate(st:int) -> int =
 
 /// gs_symbol_store: is flag std int (a) -> int =.
 fn is_flag_std_int(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 116, 100, 45) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 115 && ub(a, 12) == 116 && ub(a, 13) == 100 && ub(a, 14) == 45 && ub(a, 15) == 105 && ub(a, 16) == 110 && ub(a, 17) == 116 && ub(a, 18) == 101 && ub(a, 19) == 103 && ub(a, 20) == 114 && ub(a, 21) == 97 && ub(a, 22) == 116 && ub(a, 23) == 105 && ub(a, 24) == 111 && ub(a, 25) == 110 && ub(a, 26) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag disp fuzz (a) -> int =.
 fn is_flag_disp_fuzz(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 100, 105, 115, 112) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 100 && ub(a, 12) == 105 && ub(a, 13) == 115 && ub(a, 14) == 112 && ub(a, 15) == 97 && ub(a, 16) == 116 && ub(a, 17) == 99 && ub(a, 18) == 104 && ub(a, 19) == 45 && ub(a, 20) == 102 && ub(a, 21) == 117 && ub(a, 22) == 122 && ub(a, 23) == 122 && ub(a, 24) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag services (a) -> int =.
 fn is_flag_services(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 115 && ub(a, 19) == 0) ? 1 : 0;
@@ -458,19 +458,19 @@ fn is_flag_svc_stack(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 115 && ub(a, 12) == 101 && ub(a, 13) == 114 && ub(a, 14) == 118 && ub(a, 15) == 105 && ub(a, 16) == 99 && ub(a, 17) == 101 && ub(a, 18) == 45 && ub(a, 19) == 115 && ub(a, 20) == 116 && ub(a, 21) == 97 && ub(a, 22) == 99 && ub(a, 23) == 107 && ub(a, 24) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag src w2 (a) -> int =.
 fn is_flag_src_w2(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 114, 99, 45) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 115 && ub(a, 12) == 114 && ub(a, 13) == 99 && ub(a, 14) == 45 && ub(a, 15) == 119 && ub(a, 16) == 97 && ub(a, 17) == 118 && ub(a, 18) == 101 && ub(a, 19) == 50 && ub(a, 20) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag office (a) -> int =.
 fn is_flag_office(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 111, 102, 102, 105) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 111 && ub(a, 12) == 102 && ub(a, 13) == 102 && ub(a, 14) == 105 && ub(a, 15) == 99 && ub(a, 16) == 101 && ub(a, 17) == 45 && ub(a, 18) == 101 && ub(a, 19) == 120 && ub(a, 20) == 97 && ub(a, 21) == 99 && ub(a, 22) == 116 && ub(a, 23) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag arena (a) -> int =.
 fn is_flag_arena(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 114, 101, 110) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 97 && ub(a, 12) == 114 && ub(a, 13) == 101 && ub(a, 14) == 110 && ub(a, 15) == 97 && ub(a, 16) == 45 && ub(a, 17) == 114 && ub(a, 18) == 117 && ub(a, 19) == 110 && ub(a, 20) == 110 && ub(a, 21) == 101 && ub(a, 22) == 114 && ub(a, 23) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag tx20 (a) -> int =.
 fn is_flag_tx20(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 98, 101, 110, 99) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 98 && ub(a, 12) == 101 && ub(a, 13) == 110 && ub(a, 14) == 99 && ub(a, 15) == 104 && ub(a, 16) == 45 && ub(a, 17) == 116 && ub(a, 18) == 120 && ub(a, 19) == 50 && ub(a, 20) == 48 && ub(a, 21) == 0) ? 1 : 0;
 /// gs_symbol_store: is flag activate (a) -> int =.
 fn is_flag_activate(a:int) -> int =
-  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 99, 116, 105) == 1) ? 1 : 0;
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 && ub(a, 3) == 101 && ub(a, 4) == 108 && ub(a, 5) == 102 && ub(a, 6) == 116 && ub(a, 7) == 101 && ub(a, 8) == 115 && ub(a, 9) == 116 && ub(a, 10) == 45 && ub(a, 11) == 97 && ub(a, 12) == 99 && ub(a, 13) == 116 && ub(a, 14) == 105 && ub(a, 15) == 118 && ub(a, 16) == 97 && ub(a, 17) == 116 && ub(a, 18) == 101 && ub(a, 19) == 0) ? 1 : 0;
 
 /// gs_symbol_store: main [effect(openat, read, close, write, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
