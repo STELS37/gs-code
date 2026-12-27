@@ -41,25 +41,6 @@ effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(ssc_seq_step, cap, b) + (z & 0) in
   buf_u64(b1, 104);
 
-/// Check exact equality of two fixed-length byte slices.
-effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  let q = n >> 3 in
-  let rem = n & 7 in
-  let z = buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 1) in
-  let b1 = (z & 0) + (q > 0 ? iterate(ssc_memeq_q_step, q, b) : b) in
-  let ok = buf_u64(b1, 104) in
-  (ok == 0 || rem <= 0) ? ok :
-  (let z2 = buf_set_u64(b1, 88, a + (q << 3)) + buf_set_u64(b1, 96, bb + (q << 3)) in
-   let b2 = iterate(ssc_memeq_step, rem, b1) + (z2 & 0) in
-   buf_u64(b2, 104));
-
-/// Compare one byte pair during lexicographical string comparison.
-/// Compare two bounded NUL-terminated strings lexicographically.
-effect(mmap) fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
-  let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 0) in
-  let b1 = iterate(ssc_scmp_step, cap, b) + (z & 0) in
-  buf_u64(b1, 104);
-
 /// Validate that all eight bytes in a word are lowercase hex digits.
 effect(mmap) fn is_hex8_ok(w:int) -> int =
   (is_hex_ch(w & 255) & is_hex_ch((w >> 8) & 255) &
@@ -107,27 +88,7 @@ effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
   iterate(copy_argv_step, 510, b) + (z & 0);
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
-/// Format and append a signed 64-bit integer to the output buffer.
-effect(mmap) fn out_i64(b:int, val:int) -> int =
-  let b0 = val < 0 ? ssc_out_byte(b, 45) : b in
-  let av = val < 0 ? (0 - val) : val in
-  let z = buf_set_u64(b0, 480, av) + buf_set_u64(b0, 488, 0) in
-  let b1 = iterate(ssc_out_u64_rev, 22, b0) + (z & 0) in
-  let cnt = buf_u64(b1, 488) in
-  iterate(ssc_out_u64_emit, cnt, b1);
-
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
-/// Format and append a 64-bit integer to a buffer position.
-effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
-  let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
-  let av = val < 0 ? (0 - val) : val in
-  let z = buf_set_u64(b, 480, av) + buf_set_u64(b, 488, 0) + buf_set_u64(b, 496, dst + p0) in
-  let b1 = iterate(ssc_out_u64_rev, 22, b) + (z & 0) in
-  let cnt = buf_u64(b1, 488) in
-  let b2 = iterate(ssc_buf_i64_emit, cnt, b1) in
-  let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
-  (z1 & 0) + ((p0 + cnt));
-
 // ---- Write-all syscall helper ----
 // ---- Read-all syscall helper ----
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
@@ -351,7 +312,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
   let cpid = buf_u64(b, 8524296) in
   let pid = cpid != 0 ? cpid : (let np = sys_getpid() in (buf_set_u64(b, 8524296, np) & 0) + np) in
-  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let p2 = ssc_buf_append_i64(b, 12160, p1, pid) in
   let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
   let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
   fd < 0 ? -1 :
@@ -373,7 +334,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
   let cpid = buf_u64(b, 8524296) in
   let pid = cpid != 0 ? cpid : (let np = sys_getpid() in (buf_set_u64(b, 8524296, np) & 0) + np) in
-  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let p2 = ssc_buf_append_i64(b, 12160, p1, pid) in
   let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
   let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
   fd < 0 ? -1 :
@@ -430,26 +391,13 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssca_read_ref_record(b:i
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
-/// Attempt once to acquire a lock lease file with backoff.
-effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int, attempt:int) -> int =
-  let res = buf_u64(b, 2096) in
-  let z = res != 0 ? 0 :
-    (let fd = sys_openat(-100, b + buf_u64(b, 2088), 655553, 384) in
-     fd >= 0 ?
-       (let w = ssc_write_all(b, fd, 15888, buf_u64(b, 2104)) in
-        let c = sys_close(fd) in
-        buf_set_u64(b, 2096, 1)) :
-     (fd != -17 ? buf_set_u64(b, 2096, -1) :
-       (let b1 = ssc_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
-  b + (z & 0);
-
 /// Acquire an exclusive lease lock file with bounded retries.
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssca_acquire_lease(b:int, lease_path:int) -> int =
   let pid = sys_getpid() in
-  let pl0 = buf_append_i64(b, 15888, 0, pid) in
+  let pl0 = ssc_buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
   let z = buf_set_u64(b, 2088, lease_path) + buf_set_u64(b, 2096, 0) + buf_set_u64(b, 2104, pl1) in
-  let b1 = iterate(lease_step, 128, b) + (z & 0) in
+  let b1 = iterate(ssc_lease_step, 128, b) + (z & 0) in
   buf_u64(b1, 2096) == 1 ? 0 : -1;
 
 // compute_sig_sha(b, body_off, body_len, sig_out)
@@ -561,9 +509,9 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
             let x7 = ssc_out_cstr(x6, 16682) in
             let x8 = ssc_out_cstr(x7, 13056) in
             let x9 = ssc_out_cstr(x8, 16699) in
-            let x10 = out_i64(x9, changed) in
+            let x10 = ssc_out_i64(x9, changed) in
             let x11 = ssc_out_cstr(x10, 16712) in
-            let x12 = out_i64(x11, abi_changed) in
+            let x12 = ssc_out_i64(x11, abi_changed) in
             ssc_out_cstr(x12, 16728)) :
            (let x1 = ssc_out_cstr(bo, 16731) in
             let x2 = ssc_out_cstr(x1, sym) in
@@ -574,9 +522,9 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
             let x7 = ssc_out_cstr(x6, 16766) in
             let x8 = ssc_out_bytes(x7, 13056, 12) in
             let x9 = ssc_out_cstr(x8, 16772) in
-            let x10 = out_i64(x9, changed) in
+            let x10 = ssc_out_i64(x9, changed) in
             let x11 = ssc_out_cstr(x10, 16782) in
-            let x12 = out_i64(x11, abi_changed) in
+            let x12 = ssc_out_i64(x11, abi_changed) in
             ssc_out_byte(x12, 10)) in
          let fl = ssc_out_flush(bo1, 1) in
          0)))))));
@@ -599,7 +547,7 @@ effect(mmap) fn lsha_check_slot(b:int, t:int, slot:int) -> int =
   let v = buf_u64(b, 8527872 + (slot << 3)) in
   v == 0 ? ((buf_set_u64(b, 3000, slot) & 0) + 2) :
   (let e = 7864320 + (v - 1) * 72 in
-   (buf_u64(b, e) == buf_u64(b, t) && memeq_at(b, e, t, 64) != 0) ? 1 : 0);
+   (buf_u64(b, e) == buf_u64(b, t) && ssc_memeq_at(b, e, t, 64) != 0) ? 1 : 0);
 
 /// Probe one linear-probing slot in the live-SHA set.
 effect(mmap) fn ssca_lsha_find_step(b:int, _i:int) -> int =
@@ -721,7 +669,7 @@ effect(mmap) fn sort_inner_step(b:int, _k:int) -> int =
   let stop = buf_u64(b, 2304) in
   (stop != 0 || j < gap) ? ((buf_set_u64(b, 2304, 1) & 0) + b) :
   (let prev = 11534336 + (j - gap) * 400 in
-   scmp_at(b, prev + 144, 15376 + 144, 256) > 0 ?
+   ssc_scmp_at(b, prev + 144, 15376 + 144, 256) > 0 ?
      (let b1 = bslice_move_n(b, 11534336 + j * 400, b, prev, 400) in
       ((buf_set_u64(b1, 2296, j - gap) & 0) + b1)) :
      ((buf_set_u64(b, 2304, 1) & 0) + b));
@@ -835,7 +783,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn count_suffix_file
    let b3 = emit_refs != 0 ?
      (let x1 = json_mode != 0 ?
         (let y1 = ssc_out_cstr(b2, 16834) in
-         let y2 = out_i64(y1, tot) in
+         let y2 = ssc_out_i64(y1, tot) in
          ssc_out_cstr(y2, 16845)) : b2 in
       let fl = ssc_out_flush(x1, 1) in x1) : b2 in
    b3 >= 0 ? tot : tot);
@@ -1189,7 +1137,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
      let pfd = openat_ro_nf(b4 + ((zw0 + zw1) & 0), 10112) in
      let b5 = pfd < 0 ? b4 :
        (let hsz = ssc_read_all(b4, pfd, 2359296, 16) in
-        let bx = (hsz == 16 && memeq_at(b4, 2359296, 18657, 7) != 0 && buf_byte(b4, 2359296 + 7) == 50) ?
+        let bx = (hsz == 16 && ssc_memeq_at(b4, 2359296, 18657, 7) != 0 && buf_byte(b4, 2359296 + 7) == 50) ?
           (let rcnt = bslice_get_u32_le(b4, 2359296 + 8) in
            let zp = buf_set_u64(b4, 2640, pfd) + buf_set_u64(b4, 2656, 0) in
            (rcnt > 0) ? (iterate(pack_obj_stream_step, rcnt, b4 + (zp & 0))) : b4) : b4 in
@@ -1266,7 +1214,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let cl = sys_close(dfd) in
    let b3 = buf_u64(b2, 2448) != 0 ?
      (let x1 = ssc_out_cstr(b2, 16834) in
-      let x2 = out_i64(x1, buf_u64(b2, 2488)) in
+      let x2 = ssc_out_i64(x1, buf_u64(b2, 2488)) in
       ssc_out_cstr(x2, 16845)) : b2 in
    let fl = ssc_out_flush(b3, 1) in 0);
 
@@ -1280,7 +1228,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let sz = ssca_read_small_file(b2, 10112, 1310720, 1048575) in
    sz < 0 ? (let e = ssc_emit_err(b2, 17410, 14224, 17425) in (e >= 0 ? 1 : 1)) :
    (let b3 = sha256_hex_at(b2, 1310720, sz, 14096) in
-    memeq_at(b3, 14096, 14224, 64) == 0 ?
+    ssc_memeq_at(b3, 14096, 14224, 64) == 0 ?
       (let e = ssc_emit_err(b3, 17443, 14224, 17458) in (e >= 0 ? 1 : 1)) :
     (pin_snapshot_file(b3, 10112, 1, 8192) != 0 ?
       (let e = ssc_emit_err(b3, 17483, 14224, 17503) in (e >= 0 ? 1 : 1)) :
@@ -1290,12 +1238,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         (let x1 = ssc_out_cstr(bo, 17533) in
          let x2 = ssc_out_bytes(x1, 14224, 64) in
          let x3 = ssc_out_cstr(x2, 17561) in
-         let x4 = out_i64(x3, syms) in
+         let x4 = ssc_out_i64(x3, syms) in
          ssc_out_cstr(x4, 16845)) :
         (let x1 = ssc_out_cstr(bo, 17574) in
          let x2 = ssc_out_bytes(x1, 14224, 64) in
          let x3 = ssc_out_cstr(x2, 17613) in
-         let x4 = out_i64(x3, syms) in
+         let x4 = ssc_out_i64(x3, syms) in
          ssc_out_byte(x4, 10)) in
       let fl = ssc_out_flush(bo1, 1) in 0))));
 
@@ -1324,16 +1272,16 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        (let x1 = ssc_out_cstr(bo, 17533) in
         let x2 = ssc_out_bytes(x1, 14096, 64) in
         let x3 = ssc_out_cstr(x2, 17561) in
-        let x4 = out_i64(x3, cnt) in
+        let x4 = ssc_out_i64(x3, cnt) in
         let x5 = ssc_out_cstr(x4, 17714) in
-        let x6 = out_i64(x5, slen) in
+        let x6 = ssc_out_i64(x5, slen) in
         ssc_out_cstr(x6, 16845)) :
        (let x1 = ssc_out_cstr(bo, 17724) in
         let x2 = ssc_out_bytes(x1, 14096, 64) in
         let x3 = ssc_out_cstr(x2, 17613) in
-        let x4 = out_i64(x3, cnt) in
+        let x4 = ssc_out_i64(x3, cnt) in
         let x5 = ssc_out_cstr(x4, 17756) in
-        let x6 = out_i64(x5, slen) in
+        let x6 = ssc_out_i64(x5, slen) in
         ssc_out_byte(x6, 10)) in
      let fl = ssc_out_flush(bo1, 1) in 0)));
 
@@ -1471,34 +1419,34 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let bo = ssc_out_reset(b5) in
          let bo1 = buf_u64(bo, 2448) != 0 ?
            (let x1 = ssc_out_cstr(bo, 18147) in
-            let x2 = out_i64(x1, buf_u64(bo, 2552)) in
+            let x2 = ssc_out_i64(x1, buf_u64(bo, 2552)) in
             let x3 = ssc_out_cstr(x2, 18170) in
-            let x4 = out_i64(x3, buf_u64(bo, 2184)) in
+            let x4 = ssc_out_i64(x3, buf_u64(bo, 2184)) in
             let x5 = ssc_out_cstr(x4, 18181) in
-            let x6 = out_i64(x5, buf_u64(bo, 2392)) in
+            let x6 = ssc_out_i64(x5, buf_u64(bo, 2392)) in
             let x7 = ssc_out_cstr(x6, 18195) in
-            let x8 = out_i64(x7, buf_u64(bo, 2544)) in
+            let x8 = ssc_out_i64(x7, buf_u64(bo, 2544)) in
             let x9 = ssc_out_cstr(x8, 18207) in
-            let x10 = out_i64(x9, buf_u64(bo, 2560)) in
+            let x10 = ssc_out_i64(x9, buf_u64(bo, 2560)) in
             let x11 = ssc_out_cstr(x10, 18219) in
-            let x12 = out_i64(x11, buf_u64(bo, 2568)) in
+            let x12 = ssc_out_i64(x11, buf_u64(bo, 2568)) in
             let x13 = ssc_out_cstr(x12, 18235) in
             let x14 = ssc_out_cstr(x13, buf_u64(bo, 2520) != 0 ? 18247 : 18252) in
             ssc_out_cstr(x14, 16845)) :
            (let x1 = ssc_out_cstr(bo, 18258) in
-            let x2 = out_i64(x1, buf_u64(bo, 2552)) in
+            let x2 = ssc_out_i64(x1, buf_u64(bo, 2552)) in
             let x3 = ssc_out_cstr(x2, 18282) in
-            let x4 = out_i64(x3, buf_u64(bo, 2184)) in
+            let x4 = ssc_out_i64(x3, buf_u64(bo, 2184)) in
             let x5 = ssc_out_cstr(x4, 18291) in
-            let x6 = out_i64(x5, buf_u64(bo, 2392)) in
+            let x6 = ssc_out_i64(x5, buf_u64(bo, 2392)) in
             let x7 = ssc_out_cstr(x6, 18303) in
-            let x8 = out_i64(x7, buf_u64(bo, 2544)) in
+            let x8 = ssc_out_i64(x7, buf_u64(bo, 2544)) in
             let x9 = ssc_out_cstr(x8, 18313) in
-            let x10 = out_i64(x9, buf_u64(bo, 2560)) in
+            let x10 = ssc_out_i64(x9, buf_u64(bo, 2560)) in
             let x11 = ssc_out_cstr(x10, 18323) in
-            let x12 = out_i64(x11, buf_u64(bo, 2568)) in
+            let x12 = ssc_out_i64(x11, buf_u64(bo, 2568)) in
             let x13 = ssc_out_cstr(x12, 18337) in
-            let x14 = out_i64(x13, buf_u64(bo, 2520)) in
+            let x14 = ssc_out_i64(x13, buf_u64(bo, 2520)) in
             ssc_out_cstr(x14, 18347)) in
          let fl = ssc_out_flush(bo1, 1) in 0)))))));
 
@@ -1666,7 +1614,7 @@ effect(mmap, read) fn exp_pack_obj_step(b:int, _i:int) -> int =
       let rk = rtype == 79 ? 0 : (rtype == 82 ? 1 : (rtype == 83 ? 2 : -1)) in
       let keep = (rk >= 0 && ssca_is_hex64_at(b0, 14096, 64) != 0 && data_len <= 1048576) ?
         ((rk == 2 && buf_u64(b0, 2592) != 0) ?
-          (memeq_at(b0, 14096, 9472, 64) != 0 ? 1 : 0) : 1) : 0 in
+          (ssc_memeq_at(b0, 14096, 9472, 64) != 0 ? 1 : 0) : 1) : 0 in
       let b1 = keep != 0 ? canon_push(b0, 14096, rk, 1, data_len, scan_off + 76) : b0 in
       let zs = buf_set_u64(b1, 2696, data_len + 32) + buf_set_u64(b1, 2824, scan_off + 76 + data_len + 32) in
       iterate(exp_pack_skip_step, 1024, b1 + (zs & 0))))));
@@ -1825,7 +1773,7 @@ effect(mmap, openat, fstat, read, write, close) fn canon_emit_step(b:int, i:int)
    let b0 = bslice_move_n(b, 14096, b, off, 64) in
    let z0 = buf_set_byte(b0, 14096 + 64, 0) in
    let b1 = b0 + (z0 & 0) in
-   let is_dup = (buf_u64(b1, 2808) != 0 && buf_u64(b1, 2872) == rk && memeq_at(b1, 8667008, 14096, 64) != 0) ? 1 : 0 in
+   let is_dup = (buf_u64(b1, 2808) != 0 && buf_u64(b1, 2872) == rk && ssc_memeq_at(b1, 8667008, 14096, 64) != 0) ? 1 : 0 in
    is_dup != 0 ? b1 :
    (let b2 = bslice_move_n(b1, 8667008, b1, 14096, 64) in
     let zm = buf_set_u64(b2, 2808, 1) + buf_set_u64(b2, 2872, rk) in
@@ -1992,7 +1940,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let pfd = openat_ro_nf(bs_loose + ((zw0 + zw1) & 0), 10112) in
        let b_col = pfd >= 0 ?
          (let hsz = ssc_read_all(bs_loose, pfd, 14032, 16) in
-          let bx = (hsz == 16 && memeq_at(bs_loose, 14032, 18657, 7) != 0 && buf_byte(bs_loose, 14032 + 7) == 50) ?
+          let bx = (hsz == 16 && ssc_memeq_at(bs_loose, 14032, 18657, 7) != 0 && buf_byte(bs_loose, 14032 + 7) == 50) ?
             (let rcnt = bslice_get_u32_le(bs_loose, 14032 + 8) in
              let zp = buf_set_u64(bs_loose, 2680, pfd) + buf_set_u64(bs_loose, 2688, 0) + buf_set_u64(bs_loose, 2824, 16) in
              rcnt > 0 ? iterate(exp_pack_obj_step, rcnt, bs_loose + (zp & 0)) : bs_loose) : bs_loose in
@@ -2025,28 +1973,28 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           (let bo = ssc_out_reset(bt2) in
            let bo_f = buf_u64(bo, 2448) != 0 ?
              (let x1 = ssc_out_cstr(bo, 18681) in
-              let x2 = out_i64(x1, buf_u64(bo, 2608)) in
+              let x2 = ssc_out_i64(x1, buf_u64(bo, 2608)) in
               let x3 = ssc_out_cstr(x2, 18707) in
-              let x4 = out_i64(x3, buf_u64(bo, 2616)) in
+              let x4 = ssc_out_i64(x3, buf_u64(bo, 2616)) in
               let x5 = ssc_out_cstr(x4, 18719) in
-              let x6 = out_i64(x5, buf_u64(bo, 2624)) in
+              let x6 = ssc_out_i64(x5, buf_u64(bo, 2624)) in
               let x7 = ssc_out_cstr(x6, 18181) in
-              let x8 = out_i64(x7, buf_u64(bo, 2632)) in
+              let x8 = ssc_out_i64(x7, buf_u64(bo, 2632)) in
               let x9 = ssc_out_cstr(x8, 17714) in
-              let x10 = out_i64(x9, total_len) in
+              let x10 = ssc_out_i64(x9, total_len) in
               let x11 = ssc_out_cstr(x10, 18728) in
               let x12 = ssc_out_bytes(x11, 14096, 64) in
               ssc_out_cstr(x12, 18747)) :
              (let x1 = ssc_out_cstr(bo, 18768) in
-              let x2 = out_i64(x1, buf_u64(bo, 2608)) in
+              let x2 = ssc_out_i64(x1, buf_u64(bo, 2608)) in
               let x3 = ssc_out_cstr(x2, 18799) in
-              let x4 = out_i64(x3, buf_u64(bo, 2616)) in
+              let x4 = ssc_out_i64(x3, buf_u64(bo, 2616)) in
               let x5 = ssc_out_cstr(x4, 18809) in
-              let x6 = out_i64(x5, buf_u64(bo, 2624)) in
+              let x6 = ssc_out_i64(x5, buf_u64(bo, 2624)) in
               let x7 = ssc_out_cstr(x6, 18291) in
-              let x8 = out_i64(x7, buf_u64(bo, 2632)) in
+              let x8 = ssc_out_i64(x7, buf_u64(bo, 2632)) in
               let x9 = ssc_out_cstr(x8, 17756) in
-              let x10 = out_i64(x9, total_len) in
+              let x10 = ssc_out_i64(x9, total_len) in
               let x11 = ssc_out_cstr(x10, 18816) in
               let x12 = ssc_out_bytes(x11, 14096, 64) in
               ssc_out_byte(x12, 10)) in
@@ -2195,7 +2143,7 @@ effect(mmap,openat,fstat,getdents64,fsync,mkdir,unlink,rename,getpid,read,write,
 let fd=openat_ro_nf(b,8704) in
 fd<0?1:
 (let h=ssc_read_all(b,fd,2359296,64) in
-(h<64||memeq_at(b,2359296,18657,7)==0||buf_byte(b,2359296+7)!=50)?(let c=sys_close(fd) in 3):
+(h<64||ssc_memeq_at(b,2359296,18657,7)==0||buf_byte(b,2359296+7)!=50)?(let c=sys_close(fd) in 3):
 (let rc=bslice_get_u32_le(b, 2359296+8) in let dry=buf_u64(b, 2520) in
 (dry==0&&ensure_store_dirs(b,8192)!=0)?(let c=sys_close(fd) in 1):
 (let p1=buf_app_u8(b,10112,buf_app_cstr(b,10112,0,8192,470),47,470) in
@@ -2212,7 +2160,7 @@ let trl=buf_u64(b3,2656)==0?ssc_read_all(b3,fd,14096,32):0 in
 let c1=sys_close(fd) in let c2=dry==0?sys_close(tfd):0 in
 let bad=(buf_u64(b3,2656)!=0||trl<32)?1:0 in
 let b4=bad==0?(let rem=buf_u64(b3,192) in let slen=fsz-32 in let z1=buf_set_byte(b3,1024+rem,128) in let f3=(rem<63?zero_bytes(b3,1024+rem+1,63-rem):b3)+(z1&0) in let f4=rem>=56?zero_bytes(sha_compress(f3,1024),1024,56):f3 in let bits=slen<<3 in let be=(((bits>>56)&255))|(((bits>>48)&255)<<8)|(((bits>>40)&255)<<16)|(((bits>>32)&255)<<24)|(((bits>>24)&255)<<32)|(((bits>>16)&255)<<40)|(((bits>>8)&255)<<48)|((bits&255)<<56) in let f5=sha_compress(f4+(buf_set_u64(f4,1024+56,be)&0),1024) in bslice_move_n(sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5,0),1),2),3), 14032, sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5,0),1),2),3), 1728, 32)):b3 in
-(bad!=0||memeq_at(b4,14032,14096,32)==0)?(let u=dry==0?sys_unlink(b4+11136):0 in 3):
+(bad!=0||ssc_memeq_at(b4,14032,14096,32)==0)?(let u=dry==0?sys_unlink(b4+11136):0 in 3):
 (let vfd=openat_ro_nf(b4,dry==0?11136:8704) in
 vfd<0?(let u=dry==0?sys_unlink(b4+11136):0 in 1):
 (let hv=ssc_read_all(b4,vfd,2359296,16) in
@@ -2235,14 +2183,14 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(imp_flag_step, nflags, b2)) : (b2)) in
    buf_u64(b3, 2464) != 0 ? buf_u64(b3, 2464) :
    (let total_len = ssca_read_small_file(b3, 8704, 2359296, 4194304) in
-    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?ssc_fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=ssc_emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=ssc_out_reset(b3) in let bo1=buf_u64(bo, 2448)!=0?ssc_out_cstr(ssc_out_cstr(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(bo,19185),buf_u64(bo, 2680)),19215),buf_u64(bo, 2688)),19231),buf_u64(bo, 2704)),19248),buf_u64(bo, 2696)),18235),buf_u64(bo, 2520)!=0?18247:18252),16845):ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(out_i64(ssc_out_cstr(bo,19266),buf_u64(bo, 2680)),19301),buf_u64(bo, 2688)),19315),buf_u64(bo, 2704)),19330),buf_u64(bo, 2696)),18337),buf_u64(bo, 2520)),18347) in let fl=ssc_out_flush(bo1,1) in 0)) :
+    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?ssc_fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=ssc_emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=ssc_out_reset(b3) in let bo1=buf_u64(bo, 2448)!=0?ssc_out_cstr(ssc_out_cstr(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(bo,19185),buf_u64(bo, 2680)),19215),buf_u64(bo, 2688)),19231),buf_u64(bo, 2704)),19248),buf_u64(bo, 2696)),18235),buf_u64(bo, 2520)!=0?18247:18252),16845):ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(ssc_out_i64(ssc_out_cstr(bo,19266),buf_u64(bo, 2680)),19301),buf_u64(bo, 2688)),19315),buf_u64(bo, 2704)),19330),buf_u64(bo, 2696)),18337),buf_u64(bo, 2520)),18347) in let fl=ssc_out_flush(bo1,1) in 0)) :
     total_len < 0 ? (let e = ssc_emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
-    ((total_len < 48 || memeq_at(b3, 2359296, 18657, 7) == 0 ||
+    ((total_len < 48 || ssc_memeq_at(b3, 2359296, 18657, 7) == 0 ||
       (buf_byte(b3, 2359296 + 7) != 49 && buf_byte(b3, 2359296 + 7) != 50)) ?
       (let e = ssc_emit_err(b3, 18846, 8704, 19122) in (e >= 0 ? 3 : 3)) :
      (let plen = total_len - 32 in
       let b4 = ssca_sha256_raw_at(b3, 2359296, plen, 14032) in
-      memeq_at(b4, 14032, 2359296 + plen, 32) == 0 ?
+      ssc_memeq_at(b4, 14032, 2359296 + plen, 32) == 0 ?
         (let e = ssc_emit_err(b4, 18846, 8704, 19145) in (e >= 0 ? 3 : 3)) :
       (let rcnt = bslice_get_u32_le(b4, 2359296 + 8) in
        let z1 = buf_set_u64(b4, 2648, plen) + buf_set_u64(b4, 2656, rcnt) + buf_set_u64(b4, 2664, 16) + buf_set_u64(b4, 2672, 0) in
@@ -2266,26 +2214,26 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
               let bo = ssc_out_reset(b2v) in
               let bo1 = buf_u64(bo, 2448) != 0 ?
                 (let x1 = ssc_out_cstr(bo, 19185) in
-                 let x2 = out_i64(x1, buf_u64(bo, 2680)) in
+                 let x2 = ssc_out_i64(x1, buf_u64(bo, 2680)) in
                  let x3 = ssc_out_cstr(x2, 19215) in
-                 let x4 = out_i64(x3, buf_u64(bo, 2688)) in
+                 let x4 = ssc_out_i64(x3, buf_u64(bo, 2688)) in
                  let x5 = ssc_out_cstr(x4, 19231) in
-                 let x6 = out_i64(x5, buf_u64(bo, 2704)) in
+                 let x6 = ssc_out_i64(x5, buf_u64(bo, 2704)) in
                  let x7 = ssc_out_cstr(x6, 19248) in
-                 let x8 = out_i64(x7, buf_u64(bo, 2696)) in
+                 let x8 = ssc_out_i64(x7, buf_u64(bo, 2696)) in
                  let x9 = ssc_out_cstr(x8, 18235) in
                  let x10 = ssc_out_cstr(x9, buf_u64(bo, 2520) != 0 ? 18247 : 18252) in
                  ssc_out_cstr(x10, 16845)) :
                 (let x1 = ssc_out_cstr(bo, 19266) in
-                 let x2 = out_i64(x1, buf_u64(bo, 2680)) in
+                 let x2 = ssc_out_i64(x1, buf_u64(bo, 2680)) in
                  let x3 = ssc_out_cstr(x2, 19301) in
-                 let x4 = out_i64(x3, buf_u64(bo, 2688)) in
+                 let x4 = ssc_out_i64(x3, buf_u64(bo, 2688)) in
                  let x5 = ssc_out_cstr(x4, 19315) in
-                 let x6 = out_i64(x5, buf_u64(bo, 2704)) in
+                 let x6 = ssc_out_i64(x5, buf_u64(bo, 2704)) in
                  let x7 = ssc_out_cstr(x6, 19330) in
-                 let x8 = out_i64(x7, buf_u64(bo, 2696)) in
+                 let x8 = ssc_out_i64(x7, buf_u64(bo, 2696)) in
                  let x9 = ssc_out_cstr(x8, 18337) in
-                 let x10 = out_i64(x9, buf_u64(bo, 2520)) in
+                 let x10 = ssc_out_i64(x9, buf_u64(bo, 2520)) in
                  ssc_out_cstr(x10, 18347)) in
               let fl = ssc_out_flush(bo1, 1) in 0)) :
         (let po0 = buf_app_cstr(b5, 10112, 0, 8192, 500) in
@@ -2307,26 +2255,26 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
            let bo = ssc_out_reset(bs1) in
            let bo1 = buf_u64(bo, 2448) != 0 ?
              (let x1 = ssc_out_cstr(bo, 19185) in
-              let x2 = out_i64(x1, buf_u64(bo, 2680)) in
+              let x2 = ssc_out_i64(x1, buf_u64(bo, 2680)) in
               let x3 = ssc_out_cstr(x2, 19215) in
-              let x4 = out_i64(x3, buf_u64(bo, 2688)) in
+              let x4 = ssc_out_i64(x3, buf_u64(bo, 2688)) in
               let x5 = ssc_out_cstr(x4, 19231) in
-              let x6 = out_i64(x5, buf_u64(bo, 2704)) in
+              let x6 = ssc_out_i64(x5, buf_u64(bo, 2704)) in
               let x7 = ssc_out_cstr(x6, 19248) in
-              let x8 = out_i64(x7, buf_u64(bo, 2696)) in
+              let x8 = ssc_out_i64(x7, buf_u64(bo, 2696)) in
               let x9 = ssc_out_cstr(x8, 18235) in
               let x10 = ssc_out_cstr(x9, buf_u64(bo, 2520) != 0 ? 18247 : 18252) in
               ssc_out_cstr(x10, 16845)) :
              (let x1 = ssc_out_cstr(bo, 19266) in
-              let x2 = out_i64(x1, buf_u64(bo, 2680)) in
+              let x2 = ssc_out_i64(x1, buf_u64(bo, 2680)) in
               let x3 = ssc_out_cstr(x2, 19301) in
-              let x4 = out_i64(x3, buf_u64(bo, 2688)) in
+              let x4 = ssc_out_i64(x3, buf_u64(bo, 2688)) in
               let x5 = ssc_out_cstr(x4, 19315) in
-              let x6 = out_i64(x5, buf_u64(bo, 2704)) in
+              let x6 = ssc_out_i64(x5, buf_u64(bo, 2704)) in
               let x7 = ssc_out_cstr(x6, 19330) in
-              let x8 = out_i64(x7, buf_u64(bo, 2696)) in
+              let x8 = ssc_out_i64(x7, buf_u64(bo, 2696)) in
               let x9 = ssc_out_cstr(x8, 18337) in
-              let x10 = out_i64(x9, buf_u64(bo, 2520)) in
+              let x10 = ssc_out_i64(x9, buf_u64(bo, 2520)) in
               ssc_out_cstr(x10, 18347)) in
            let fl = ssc_out_flush(bo1, 1) in 0)))))))))));
 
@@ -2340,11 +2288,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let pid = sys_fork() in
   pid == 0 ?
     (let p0 = buf_app_cstr(b, 197184, 0, 19346, 60) in
-     let p1 = buf_append_i64(b, 197184, p0, id) in
+     let p1 = ssc_buf_append_i64(b, 197184, p0, id) in
      let q0 = p1 >= 0 ? buf_app_cstr(b, 197248, 0, 19357, 200) : 0 in
      let q1 = buf_app_cstr(b, 197248, q0, 197184, 200) in
      let q2 = buf_app_cstr(b, 197248, q1, 19361, 200) in
-     let q3 = buf_append_i64(b, 197248, q2, id) in
+     let q3 = ssc_buf_append_i64(b, 197248, q2, id) in
      let q4 = buf_app_cstr(b, 197248, q3, 19383, 250) in
      let rc = do_cas_put(b, 8192, 197184, 197248, q4, 16556, 0, 1) in
      let ex = sys_exit(rc) in b) :
@@ -2370,7 +2318,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let pid = sys_fork() in
   pid == 0 ?
     (let q0 = buf_app_cstr(b, 197248, 0, 19386, 200) in
-     let q1 = buf_append_i64(b, 197248, q0, k + 100) in
+     let q1 = ssc_buf_append_i64(b, 197248, q0, k + 100) in
      let q2 = buf_app_cstr(b, 197248, q1, 19383, 250) in
      let rc = do_cas_put(b, 8192, 19426, 197248, q2, 16556, 0, 1) in
      let ex = sys_exit(rc) in b) :
@@ -2416,31 +2364,31 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       (let x1 = ssc_out_cstr(bo, 19503) in
        let x2 = ssc_out_cstr(x1, pass != 0 ? 19515 : 19520) in
        let x3 = ssc_out_cstr(x2, 19525) in
-       let x4 = out_i64(x3, tx_ok) in
+       let x4 = ssc_out_i64(x3, tx_ok) in
        let x5 = ssc_out_cstr(x4, 19536) in
-       let x6 = out_i64(x5, race_ok) in
+       let x6 = ssc_out_i64(x5, race_ok) in
        let x7 = ssc_out_cstr(x6, 19568) in
-       let x8 = out_i64(x7, race_conf) in
+       let x8 = ssc_out_i64(x7, race_conf) in
        let x9 = ssc_out_cstr(x8, 19590) in
-       let x10 = out_i64(x9, indexed) in
+       let x10 = ssc_out_i64(x9, indexed) in
        let x11 = ssc_out_cstr(x10, 19602) in
-       let x12 = out_i64(x11, leases_left) in
+       let x12 = ssc_out_i64(x11, leases_left) in
        let x13 = ssc_out_cstr(x12, 19618) in
-       let x14 = out_i64(x13, elapsed) in
+       let x14 = ssc_out_i64(x13, elapsed) in
        ssc_out_cstr(x14, 16845)) :
       (let x1 = ssc_out_cstr(bo, pass != 0 ? 19633 : 19659) in
        let x2 = ssc_out_cstr(x1, 19685) in
-       let x3 = out_i64(x2, tx_ok) in
+       let x3 = ssc_out_i64(x2, tx_ok) in
        let x4 = ssc_out_cstr(x3, 19690) in
-       let x5 = out_i64(x4, race_ok) in
+       let x5 = ssc_out_i64(x4, race_ok) in
        let x6 = ssc_out_byte(x5, 47) in
-       let x7 = out_i64(x6, race_conf) in
+       let x7 = ssc_out_i64(x6, race_conf) in
        let x8 = ssc_out_cstr(x7, 19706) in
-       let x9 = out_i64(x8, indexed) in
+       let x9 = ssc_out_i64(x8, indexed) in
        let x10 = ssc_out_cstr(x9, 19716) in
-       let x11 = out_i64(x10, leases_left) in
+       let x11 = ssc_out_i64(x10, leases_left) in
        let x12 = ssc_out_cstr(x11, 19730) in
-       let x13 = out_i64(x12, elapsed) in
+       let x13 = ssc_out_i64(x12, elapsed) in
        ssc_out_byte(x13, 10)) in
     let fl = ssc_out_flush(bo1, 1) in
     pass != 0 ? 0 : 1));

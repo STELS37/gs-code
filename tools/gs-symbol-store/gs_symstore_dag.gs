@@ -59,25 +59,6 @@ effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
      let b1 = (cap > 0 ? iterate(ssc_seq_step, cap, b) : b) + (z1 & 0) in
      buf_u64(b1, 104));
 
-/// Return 1 if two fixed-length byte slices at buffer offsets are equal, else 0.
-effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
-  let q = n >> 3 in
-  let rem = n & 7 in
-  let z = buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 1) in
-  let b1 = (z & 0) + (q > 0 ? iterate(ssc_memeq_q_step, q, b) : b) in
-  let ok = buf_u64(b1, 104) in
-  (ok == 0 || rem <= 0) ? ok :
-  (let z2 = buf_set_u64(b1, 88, a + (q << 3)) + buf_set_u64(b1, 96, bb + (q << 3)) in
-   let b2 = iterate(ssc_memeq_step, rem, b1) + (z2 & 0) in
-   buf_u64(b2, 104));
-
-/// Compare one byte step for lexicographic string ordering.
-/// Compare two NUL-terminated strings lexicographically at buffer offsets.
-effect(mmap) fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
-  let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 0) in
-  let b1 = iterate(ssc_scmp_step, cap, b) + (z & 0) in
-  buf_u64(b1, 104);
-
 /// Return 1 if 64 bytes at offset form a valid lowercase hex SHA-256 string.
 effect(mmap) fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
@@ -129,27 +110,7 @@ effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
    iterate(copy_argv_t3, 382, b2));
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
-/// Output formatting helper: i64.
-effect(mmap) fn out_i64(b:int, val:int) -> int =
-  let b0 = val < 0 ? ssc_out_byte(b, 45) : b in
-  let av = val < 0 ? (0 - val) : val in
-  let z = (buf_set_u64(b0, 480, av) & 0) + (buf_set_u64(b0, 488, 0) & 0) in
-  let b1 = iterate(ssc_out_u64_rev, 22, b0) + (z & 0) in
-  let cnt = buf_u64(b1, 488) in
-  iterate(ssc_out_u64_emit, cnt, b1);
-
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
-/// Buffer accessor helper: append i64.
-effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
-  let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
-  let av = val < 0 ? (0 - val) : val in
-  let z = (buf_set_u64(b, 480, av) & 0) + (buf_set_u64(b, 488, 0) & 0) + (buf_set_u64(b, 496, dst + p0) & 0) in
-  let b1 = iterate(ssc_out_u64_rev, 22, b) + (z & 0) in
-  let cnt = buf_u64(b1, 488) in
-  let b2 = iterate(ssc_buf_i64_emit, cnt, b1) in
-  let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
-  (z1 & 0) + ((p0 + cnt));
-
 // ---- Write-all syscall helper ----
 // ---- Read-all syscall helper ----
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
@@ -428,7 +389,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
   let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
   let pid = sys_getpid() in
-  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let p2 = ssc_buf_append_i64(b, 12160, p1, pid) in
   let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
   let fd = sys_openat(-100, b + 12160, 655553, 384) in
   fd < 0 ? -1 :
@@ -462,7 +423,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
   let cpid = buf_u64(b, 3600) in
   let pid = cpid > 0 ? cpid : sys_getpid() in
-  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let p2 = ssc_buf_append_i64(b, 12160, p1, pid) in
   let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
   let fd = (fd0 >= 0 || p2 < 0) ? fd0 :
     (let u0 = sys_unlink(b + 12160) in
@@ -566,24 +527,11 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_read_ref_record(b:in
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
-/// Symstore DAG internal helper: lease step.
-effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int, attempt:int) -> int =
-  let res = buf_u64(b, 2096) in
-  let z = res != 0 ? 0 :
-    (let fd = sys_openat(-100, b + buf_u64(b, 2088), 655553, 384) in
-     fd >= 0 ?
-       (let w = ssc_write_all(b, fd, 15888, buf_u64(b, 2104)) in
-        let c = sys_close(fd) in
-        (buf_set_u64(b, 2096, 1) & 0)) :
-     (fd != -17 ? (buf_set_u64(b, 2096, -1) & 0) :
-       (let b1 = ssc_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
-  b + (z & 0);
-
 /// Symstore DAG helper: acquire lease.
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssd_acquire_lease(b:int, lease_path:int) -> int =
   let cpid = buf_u64(b, 3600) in
   let pid = cpid > 0 ? cpid : sys_getpid() in
-  let pl0 = buf_append_i64(b, 15888, 0, pid) in
+  let pl0 = ssc_buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
   let fd0 = sys_openat(-100, b + lease_path, 655553, 384) in
   fd0 >= 0 ?
@@ -591,7 +539,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssd_acqu
      let c = sys_close(fd0) in 0) :
   (fd0 != -17 ? -1 :
    (let z = (buf_set_u64(b, 2088, lease_path) & 0) + (buf_set_u64(b, 2096, 0) & 0) + (buf_set_u64(b, 2104, pl1) & 0) in
-    let b1 = iterate(lease_step, 128, b) + (z & 0) in
+    let b1 = iterate(ssc_lease_step, 128, b) + (z & 0) in
     buf_u64(b1, 2096) == 1 ? 0 : -1));
 
 // compute_sig_sha(b, body_off, body_len, sig_out)
@@ -675,7 +623,7 @@ fn ssd_lsha_find_step(b:int, i:int) -> int =
   let z = found != 0 ? 0 :
     (let t = buf_u64(b, 2192) in
      let e = 7864320 + i * 72 in
-     (buf_byte(b, e) == buf_byte(b, t) && memeq_at(b, e, t, 64) != 0) ? (buf_set_u64(b, 2200, 1) & 0) : 0) in
+     (buf_byte(b, e) == buf_byte(b, t) && ssc_memeq_at(b, e, t, 64) != 0) ? (buf_set_u64(b, 2200, 1) & 0) : 0) in
   b + (z & 0);
 
 /// Symstore DAG helper: live sha contains.
@@ -798,7 +746,7 @@ effect(mmap) fn cs_pair_step(b:int, k:int) -> int =
   let pb = name_prefix7(b, sb) in
   let pa2 = pa == pb ? name_prefix7(b, sa + 7) : 0 in
   let pb2 = pa == pb ? name_prefix7(b, sb + 7) : 0 in
-  let cmp = pa != pb ? (pa - pb) : (pa2 != pb2 ? (pa2 - pb2) : scmp_at(b, sa + 14, sb + 14, 146)) in
+  let cmp = pa != pb ? (pa - pb) : (pa2 != pb2 ? (pa2 - pb2) : ssc_scmp_at(b, sa + 14, sb + 14, 146)) in
   cmp > 0 ?
     (let z1 = (buf_set_u64(b, 4718592 + k * 8, ib) & 0) in
      let z2 = (buf_set_u64(b, 4718592 + (k + gap) * 8, ia) & 0) in
@@ -1020,14 +968,14 @@ effect(mmap) fn diff_emit_step(b:int, _k:int) -> int =
    let has_a = ap < al ? 1 : 0 in
    let has_p = pp < pl ? 1 : 0 in
    let eq = (has_a != 0 && has_p != 0 && a_llen == p_llen &&
-             memeq_at(b, 2359296 + ap, 262144 + pp, a_llen) != 0) ? 1 : 0 in
+             ssc_memeq_at(b, 2359296 + ap, 262144 + pp, a_llen) != 0) ? 1 : 0 in
    let lno = buf_u64(b, 2656) + 1 in
    let hc = buf_u64(b, 2664) in
    let z = buf_set_u64(b, 2624, a_next) + buf_set_u64(b, 2640, p_next) + buf_set_u64(b, 2656, lno) in
    (eq != 0 || hc >= 64) ? b :
    (let b0 = hc > 0 ? ssc_out_byte(b, 44) : b in
     let b1 = ssc_out_cstr(b0, 17534) in
-    let b2 = out_i64(b1, lno) in
+    let b2 = ssc_out_i64(b1, lno) in
     let op_str = (has_a != 0 && has_p != 0) ? 17543 :
                  (has_p != 0 ? 17566 : 17589) in
     let b3 = ssc_out_cstr(b2, op_str) in
@@ -1125,7 +1073,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           let bo11 = ssc_out_cstr(bo10, 17465) in
           let bo12 = ssc_out_bytes(bo11, 13056, 64) in
           let bo13 = ssc_out_cstr(bo12, 17319) in
-          let bo14 = out_i64(bo13, abi_ch) in
+          let bo14 = ssc_out_i64(bo13, abi_ch) in
           let bo15 = ssc_out_cstr(bo14, 17491) in
           let bo16 = emit_conflict_hunks(bo15, al_ok, prop_len) in
           let bo17 = ssc_out_cstr(bo16, 17502) in
@@ -1145,7 +1093,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let p3 = buf_app_u8(b19, 15376, p2, 9, 508) in
          let p4 = buf_app_bytes(b19, 15376, p3, 13056, 64, 508) in
          let p4t = buf_app_u8(b19, 15376, p4, 9, 508) in
-         let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
+         let p4s = ssc_buf_append_i64(b19, 15376, p4t, prop_len) in
          let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
          let rw_rc = write_file_atomic(b19, 11136, 10112, 15376, p5, 1) in
          let ul = sys_unlink(b19 + 9600) in
@@ -1165,9 +1113,9 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           let bo7 = ssc_out_cstr(bo6, 17273) in
           let bo8 = ssc_out_bytes(bo7, 13056, 64) in
           let bo9 = ssc_out_cstr(bo8, 17290) in
-          let bo10 = out_i64(bo9, changed) in
+          let bo10 = ssc_out_i64(bo9, changed) in
           let bo11 = ssc_out_cstr(bo10, 17303) in
-          let bo12 = out_i64(bo11, abi_ch) in
+          let bo12 = ssc_out_i64(bo11, abi_ch) in
           let bo13 = ssc_out_cstr(bo12, 17336) in
           let fl = ssc_out_flush(bo13, 1) in
           0)))))))));
@@ -1205,7 +1153,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let bo9 = ssc_out_cstr(bo8, 17465) in
     let bo10 = ssc_out_bytes(bo9, 13056, 64) in
     let bo11 = ssc_out_cstr(bo10, 17319) in
-    let bo12 = out_i64(bo11, abi_ch) in
+    let bo12 = ssc_out_i64(bo11, abi_ch) in
     let bo13 = ssc_out_cstr(bo12, 17491) in
     let bo14 = emit_conflict_hunks(bo13, al_ok, prop_len) in
     let bo15 = ssc_out_cstr(bo14, 17502) in
@@ -1303,7 +1251,7 @@ effect(mmap, openat, fstat, close) fn idx_emit_row(b:int, i:int) -> int =
   let p6 = buf_app_u8(b4, 3407872, p5, 9, 1048000) in
   let p7 = buf_app_sha64_fast(b4, 3407872, p6, ent + 72, 1048000) in
   let p8 = buf_app_u8(b4, 3407872, p7, 9, 1048000) in
-  let p9 = buf_append_i64(b4, 3407872, p8, sz_ok) in
+  let p9 = ssc_buf_append_i64(b4, 3407872, p8, sz_ok) in
   let p10 = buf_app_u8(b4, 3407872, p9, 10, 1048570) in
   ((buf_set_u64(b4, 2512, p10) & 0) & 0) + (b4);
 
@@ -1322,7 +1270,7 @@ effect(mmap) fn ridx_emit_row(b:int, i:int) -> int =
   let p5 = buf_app_sha64_fast(b, 1310720, p4, ent + 72, 1048000) in
   let p6 = buf_app_u8(b, 1310720, p5, 9, 1048000) in
   let csz = buf_u64(b, ent + 304) in
-  let p7 = csz >= 0 ? buf_append_i64(b, 1310720, p6, csz) : p6 in
+  let p7 = csz >= 0 ? ssc_buf_append_i64(b, 1310720, p6, csz) : p6 in
   let p8 = buf_app_u8(b, 1310720, p7, 10, 1048570) in
   ((buf_set_u64(b, 2504, p8) & 0) & 0) + (b);
 
@@ -1414,7 +1362,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let d2 = buf_app_cstr(b7, 8500000, d1, 17821, 480) in
       let d3 = buf_app_bytes(b7, 8500000, d2, 13968, 64, 480) in
       let d4 = buf_app_cstr(b7, 8500000, d3, 17828, 480) in
-      let d5 = buf_append_i64(b7, 8500000, d4, cnt) in
+      let d5 = ssc_buf_append_i64(b7, 8500000, d4, cnt) in
       let d6 = buf_app_cstr(b7, 8500000, d5, 17838, 490) in
       let b8 = sha256_hex_at(b7, 8500000, d6, 14096) in
       let b9 = build_path4(b8, 11648, 8192, 16693, 0, 0) in
@@ -1453,7 +1401,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let bo5 = ssc_out_cstr(bo4, 17677) in
          let bo6 = ssc_out_bytes(bo5, 13968, 64) in
          let bo7 = ssc_out_cstr(bo6, 17693) in
-         let bo8 = out_i64(bo7, cnt) in
+         let bo8 = ssc_out_i64(bo7, cnt) in
          let bo9 = ssc_out_cstr(bo8, 17336) in
          let fl = ssc_out_flush(bo9, 1) in
          0))))))));
@@ -1551,7 +1499,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       ix_rc != 0 ? (let e = ssc_emit_err(b12, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
       (let bo = ssc_out_reset(b12) in
        let bo1 = ssc_out_cstr(bo, 17706) in
-       let bo2 = out_i64(bo1, cnt) in
+       let bo2 = ssc_out_i64(bo1, cnt) in
        let bo3 = ssc_out_cstr(bo2, 17742) in
        let bo4 = ssc_out_bytes(bo3, 13968, 64) in
        let bo5 = ssc_out_cstr(bo4, 17757) in
@@ -2209,7 +2157,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let bo11 = ssc_out_cstr(bo10, 17465) in
         let bo12 = ssc_out_bytes(bo11, 13056, 64) in
         let bo13 = ssc_out_cstr(bo12, 17319) in
-        let bo14 = out_i64(bo13, abi_ch) in
+        let bo14 = ssc_out_i64(bo13, abi_ch) in
         let bo15 = ssc_out_cstr(bo14, 17491) in
         let bo16 = emit_conflict_hunks(bo15, al_ok, prop_len) in
         let bo17 = ssc_out_cstr(bo16, 17502) in
@@ -2237,7 +2185,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let p3 = buf_app_u8(b19, 15376, p2, 9, 508) in
        let p4 = buf_app_bytes(b19, 15376, p3, 13056, 64, 508) in
        let p4t = buf_app_u8(b19, 15376, p4, 9, 508) in
-       let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
+       let p4s = ssc_buf_append_i64(b19, 15376, p4t, prop_len) in
        let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
        let rw_rc = write_file_atomic_fast(b19, 11136, 10112, 15376, p5, do_sync) in
        let ul = sys_unlink(b19 + 9600) in
@@ -2257,9 +2205,9 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let bo7 = ssc_out_cstr(bo6, 17273) in
         let bo8 = ssc_out_bytes(bo7, 13056, 64) in
         let bo9 = ssc_out_cstr(bo8, 17290) in
-        let bo10 = out_i64(bo9, changed) in
+        let bo10 = ssc_out_i64(bo9, changed) in
         let bo11 = ssc_out_cstr(bo10, 17303) in
-        let bo12 = out_i64(bo11, abi_ch) in
+        let bo12 = ssc_out_i64(bo11, abi_ch) in
         let bo13 = ssc_out_cstr(bo12, 17336) in
         let fl = ssc_out_flush(bo13, 1) in
         0)))))));
@@ -2779,9 +2727,9 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
          let a15 = p33_out_u8(a14, 9) in
          let a16 = ssc_out_bytes(a15, ent + 72, 64) in
          let a17 = p33_out_u8(a16, 9) in
-         let a18 = out_i64(a17, sz) in
+         let a18 = ssc_out_i64(a17, sz) in
          let a19 = p33_out_u8(a18, 9) in
-         let a20 = out_i64(a19, hit) in
+         let a20 = ssc_out_i64(a19, hit) in
          let a21 = p33_out_u8(a20, 10) in
          let fl = ssc_out_flush(a21, 1) in
          0) :
@@ -2794,9 +2742,9 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
          let a7 = p33_lit_q_m2(a6) in
          let a8 = ssc_out_bytes(a7, ent + 72, 64) in
          let a9 = a3_l_q_sz(a8) in
-         let a10 = out_i64(a9, sz) in
+         let a10 = ssc_out_i64(a9, sz) in
          let a11 = a3_l_q_hit(a10) in
-         let a12 = out_i64(a11, hit) in
+         let a12 = ssc_out_i64(a11, hit) in
          let a13 = p33_out_u8(a12, 125) in
          let a14 = p33_out_u8(a13, 10) in
          let fl = ssc_out_flush(a14, 1) in
@@ -2816,9 +2764,9 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
         let a9 = p33_out_u8(a8, 9) in
         let a10 = ssc_out_cstr(a9, 8500000) in
         let a11 = p33_out_u8(a10, 9) in
-        let a12 = out_i64(a11, mc) in
+        let a12 = ssc_out_i64(a11, mc) in
         let a13 = p33_out_u8(a12, 9) in
-        let a14 = out_i64(a13, hit) in
+        let a14 = ssc_out_i64(a13, hit) in
         let a15 = p33_out_u8(a14, 9) in
         let a16 = iterate(a3_emit_px_step, tot, a15) in
         let a17 = p33_out_u8(a16, 10) in
@@ -2827,9 +2775,9 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
        (let a1 = a3_l_q_px_j1(bo) in
         let a2 = ssc_out_cstr(a1, 8500000) in
         let a3 = a3_l_q_mat(a2) in
-        let a4 = out_i64(a3, mc) in
+        let a4 = ssc_out_i64(a3, mc) in
         let a5 = a3_l_q_hit(a4) in
-        let a6 = out_i64(a5, hit) in
+        let a6 = ssc_out_i64(a5, hit) in
         let a7 = a3_l_q_syms(a6) in
         let a8 = iterate(a3_emit_px_step, tot, a7) in
         let a9 = p33_out_u8(a8, 93) in
@@ -2877,13 +2825,13 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
        let a11 = p33_out_u8(a10, 9) in
        let a12 = ssc_out_bytes(a11, ent, 64) in
        let a13 = p33_out_u8(a12, 9) in
-       let a14 = out_i64(a13, dep) in
+       let a14 = ssc_out_i64(a13, dep) in
        let a15 = p33_out_u8(a14, 9) in
-       let a16 = out_i64(a15, tot) in
+       let a16 = ssc_out_i64(a15, tot) in
        let a17 = p33_out_u8(a16, 9) in
-       let a18 = out_i64(a17, bps) in
+       let a18 = ssc_out_i64(a17, bps) in
        let a19 = p33_out_u8(a18, 9) in
-       let a20 = out_i64(a19, hit) in
+       let a20 = ssc_out_i64(a19, hit) in
        let a21 = p33_out_u8(a20, 9) in
        let a22 = a3_out_gates(a21, dom) in
        let a23 = p33_out_u8(a22, 10) in
@@ -2898,17 +2846,17 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
        let a7 = p33_lit_q_m2(a6) in
        let a8 = ssc_out_bytes(a7, ent + 72, 64) in
        let a9 = a3_l_q_sz(a8) in
-       let a10 = out_i64(a9, sz) in
+       let a10 = ssc_out_i64(a9, sz) in
        let a11 = a3_l_imp_dep(a10) in
-       let a12 = out_i64(a11, dep) in
+       let a12 = ssc_out_i64(a11, dep) in
        let a13 = a3_l_imp_ns(a12) in
-       let a14 = out_i64(a13, ns_cnt) in
+       let a14 = ssc_out_i64(a13, ns_cnt) in
        let a15 = a3_l_imp_tot(a14) in
-       let a16 = out_i64(a15, tot) in
+       let a16 = ssc_out_i64(a15, tot) in
        let a17 = a3_l_imp_bps(a16) in
-       let a18 = out_i64(a17, bps) in
+       let a18 = ssc_out_i64(a17, bps) in
        let a19 = a3_l_q_hit(a18) in
-       let a20 = out_i64(a19, hit) in
+       let a20 = ssc_out_i64(a19, hit) in
        let a21 = a3_l_imp_gates(a20) in
        let a22 = a3_out_gates(a21, dom) in
        let a23 = a3_l_imp_invs(a22) in
@@ -3034,48 +2982,48 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
       let a4 = p33_out_u8(a3, 80) in
       let a5 = p33_out_u8(a4, 72) in
       let a6 = p33_out_u8(a5, 9) in
-      let a7 = out_i64(a6, tot) in
+      let a7 = ssc_out_i64(a6, tot) in
       let a8 = p33_out_u8(a7, 9) in
-      let a9 = out_i64(a8, tbytes) in
+      let a9 = ssc_out_i64(a8, tbytes) in
       let a10 = p33_out_u8(a9, 9) in
       let a11 = th_ok != 0 ? ssc_out_bytes(a10, 13840, 64) : ssc_out_cstr(a10, 20704) in
       let a12 = p33_out_u8(a11, 9) in
-      let a13 = out_i64(a12, hit) in
+      let a13 = ssc_out_i64(a12, hit) in
       let a14 = p33_out_u8(a13, 9) in
-      let a15 = out_i64(a14, co) in
+      let a15 = ssc_out_i64(a14, co) in
       let a16 = p33_out_u8(a15, 9) in
-      let a17 = out_i64(a16, cg) in
+      let a17 = ssc_out_i64(a16, cg) in
       let a18 = p33_out_u8(a17, 9) in
-      let a19 = out_i64(a18, cs) in
+      let a19 = ssc_out_i64(a18, cs) in
       let a20 = p33_out_u8(a19, 9) in
-      let a21 = out_i64(a20, cst) in
+      let a21 = ssc_out_i64(a20, cst) in
       let a22 = p33_out_u8(a21, 9) in
-      let a23 = out_i64(a22, csy) in
+      let a23 = ssc_out_i64(a22, csy) in
       let a24 = p33_out_u8(a23, 9) in
-      let a25 = out_i64(a24, cot) in
+      let a25 = ssc_out_i64(a24, cot) in
       let a26 = p33_out_u8(a25, 10) in
       let fl = ssc_out_flush(a26, 1) in
       0) :
      (let a1 = a3_l_g_j1(bo) in
-      let a2 = out_i64(a1, tot) in
+      let a2 = ssc_out_i64(a1, tot) in
       let a3 = a3_l_g_bytes(a2) in
-      let a4 = out_i64(a3, tbytes) in
+      let a4 = ssc_out_i64(a3, tbytes) in
       let a5 = a3_l_g_root(a4) in
       let a6 = th_ok != 0 ? ssc_out_bytes(a5, 13840, 64) : ssc_out_cstr(a5, 20704) in
       let a7 = a3_l_g_hit(a6) in
-      let a8 = out_i64(a7, hit) in
+      let a8 = ssc_out_i64(a7, hit) in
       let a9 = a3_l_g_doms(a8) in
-      let a10 = out_i64(a9, co) in
+      let a10 = ssc_out_i64(a9, co) in
       let a11 = a3_l_g_gam(a10) in
-      let a12 = out_i64(a11, cg) in
+      let a12 = ssc_out_i64(a11, cg) in
       let a13 = a3_l_g_srv(a12) in
-      let a14 = out_i64(a13, cs) in
+      let a14 = ssc_out_i64(a13, cs) in
       let a15 = a3_l_g_std(a14) in
-      let a16 = out_i64(a15, cst) in
+      let a16 = ssc_out_i64(a15, cst) in
       let a17 = a3_l_g_sym(a16) in
-      let a18 = out_i64(a17, csy) in
+      let a18 = ssc_out_i64(a17, csy) in
       let a19 = a3_l_g_oth(a18) in
-      let a20 = out_i64(a19, cot) in
+      let a20 = ssc_out_i64(a19, cot) in
       let a21 = p33_out_u8(a20, 125) in
       let a22 = p33_out_u8(a21, 125) in
       let a23 = p33_out_u8(a22, 10) in
@@ -3376,7 +3324,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let t6 = buf_app_cstr(b19, 15376, t5, 21108, 500) in
         let t7 = buf_app_bytes(b19, 15376, t6, 13056, 64, 500) in
         let t8 = buf_app_cstr(b19, 15376, t7, 21124, 500) in
-        let t9 = buf_append_i64(b19, 15376, t8, prop_len) in
+        let t9 = ssc_buf_append_i64(b19, 15376, t8, prop_len) in
         let t10 = buf_app_cstr(b19, 15376, t9, 21140, 510) in
         let tx_prev = prechecked != 0 ? buf_u64(b19, 3584) : 0 in
         let tx_need_fl = (prechecked != 0 && (tx_prev + t10) > 260000) ? 1 : 0 in
@@ -3394,7 +3342,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let p3 = buf_app_u8(b_txw, 15376, p2, 9, 508) in
          let p4 = buf_app_bytes(b_txw, 15376, p3, 13056, 64, 508) in
          let p4t = buf_app_u8(b_txw, 15376, p4, 9, 508) in
-         let p4s = buf_append_i64(b_txw, 15376, p4t, prop_len) in
+         let p4s = ssc_buf_append_i64(b_txw, 15376, p4t, prop_len) in
          let b_ex = ssd_exec_sha256_at(b_txw, data_off, prop_len, 36512768) in
          let p4u = buf_app_u8(b_ex, 15376, p4s, 9, 508) in
          let p4e = buf_app_bytes(b_ex, 15376, p4u, 36512768, 64, 508) in
@@ -3510,8 +3458,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let val_err = buf_u64(bv, 3424) in
    val_err != 0 ?
      (let bo = ssc_out_reset(bv) in
-      let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = out_i64(bo1, 0) in
-      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
+      let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = ssc_out_i64(bo1, 0) in
+      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = ssc_out_i64(bo3, n) in
       let bo5 = ssc_out_cstr(bo4, 21192) in let fl = ssc_out_flush(bo5, 1) in
       val_err) :
      ((ensure_dag_dirs(bv, 8192) != 0 || mkdir_ok(build_path4(bv, 12160, 8192, 20784, 0, 0), 12160) != 0) ?
@@ -3540,8 +3488,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let cl_tx = fd_tx >= 0 ? sys_close(fd_tx) : 0 in
       let b_sd = ok_c > 0 ? fsync_dir(b_txp, 12160) : b_txp in
       let bo = ssc_out_reset(b_sd) in
-      let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
-      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_f) in
+      let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = ssc_out_i64(bo1, ok_c) in
+      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = ssc_out_i64(bo3, fail_f) in
       let bo5 = ssc_out_cstr(bo4, 21192) in let fl = ssc_out_flush(bo5, 1) in
       fail_f == 0 ? 0 : 3))));
 
@@ -3554,7 +3502,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    ensure_dag_dirs(b1, 8192) != 0 ?
      (let e = ssc_emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let bo = ssc_out_reset(b1) in
-    let bo1 = ssc_out_cstr(bo, 21200) in let bo2 = out_i64(bo1, dry) in
+    let bo1 = ssc_out_cstr(bo, 21200) in let bo2 = ssc_out_i64(bo1, dry) in
     let bo3 = ssc_out_cstr(bo2, 21228) in let fl = ssc_out_flush(bo3, 1) in
     0));
 
@@ -3572,7 +3520,7 @@ effect(mmap) fn pack_ht_put_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
   (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
    let so = buf_u64(b, 3672) in
-   (buf_u64(b, sl) == 0 || memeq_at(b, sl, so, 64) != 0) ?
+   (buf_u64(b, sl) == 0 || ssc_memeq_at(b, sl, so, 64) != 0) ?
      (let c1 = bslice_move_n(b, sl, b, so, 64) in
       let c2 = bslice_move_n(c1, sl + 64, c1, buf_u64(c1, 3680), 64) in
       c2 + ((buf_set_u64(c2, 3688, 1) & 0) & 0)) : b);
@@ -3588,7 +3536,7 @@ effect(mmap) fn pack_ht_get_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
   (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
    buf_u64(b, sl) == 0 ? (b + ((buf_set_u64(b, 3688, 2) & 0) & 0)) :
-   (memeq_at(b, sl, buf_u64(b, 3672), 64) != 0 ?
+   (ssc_memeq_at(b, sl, buf_u64(b, 3672), 64) != 0 ?
      (let oo = buf_u64(b, 3680) in
       let c1 = bslice_move_n(b, oo, b, sl + 64, 64) in
       let z = buf_set_byte(c1, oo + 64, 0) + (buf_set_u64(c1, 3688, 1) & 0) in
@@ -3655,7 +3603,7 @@ effect(mmap, openat, write, fsync, close) fn pack_commit_emit(b:int, data_off:in
     let t6 = buf_app_bytes(c6, 15376, t5, 21108, 9, 500) in
     let t7 = buf_app_bytes(c6, 15376, t6, 13056, 64, 500) in
     let t8 = buf_app_bytes(c6, 15376, t7, 21124, 10, 500) in
-    let t9 = buf_append_i64(c6, 15376, t8, prop_len) in
+    let t9 = ssc_buf_append_i64(c6, 15376, t8, prop_len) in
     let t10 = buf_app_bytes(c6, 15376, t9, 21140, 2, 510) in
     let txp = buf_u64(c6, 3584) in
     let tx_fl = (txp + t10) > 260000 ? append_file_sync(c6, 10624, 9131072, txp, 0) : 0 in
@@ -3722,8 +3670,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let ul_bl = n > 0 ? sys_unlink(b_sd + 9600) : 0 in
   let fail_f = (pk_rc != 0 || tx_rc != 0) ? (fail_c + 1) : fail_c in
   let bo = ssc_out_reset(b_sd + (ul_bl & 0)) in
-  let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
-  let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_f) in
+  let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = ssc_out_i64(bo1, ok_c) in
+  let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = ssc_out_i64(bo3, fail_f) in
   let bo5 = ssc_out_cstr(bo4, 21192) in let fl = ssc_out_flush(bo5, 1) in
   fail_f == 0 ? 0 : 3;
 
@@ -3737,8 +3685,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let bv = (z & 0) + (n > 0 ? iterate(ssd_batch_val_step, n, b1) : b1) in
    let val_err = buf_u64(bv, 3424) in
    val_err != 0 ?
-     (let bo = ssc_out_reset(bv) in let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = out_i64(bo1, 0) in
-      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
+     (let bo = ssc_out_reset(bv) in let bo1 = ssc_out_cstr(bo, 21148) in let bo2 = ssc_out_i64(bo1, 0) in
+      let bo3 = ssc_out_cstr(bo2, 21180) in let bo4 = ssc_out_i64(bo3, n) in
       let bo5 = ssc_out_cstr(bo4, 21192) in let fl = ssc_out_flush(bo5, 1) in val_err) :
    (let b_txd = build_path4(bv, 12160, 8192, 20784, 0, 0) in
     let b_txp = build_path4(b_txd, 10624, 8192, 20784, 20792, 0) in
@@ -3770,7 +3718,7 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
       let b13 = build_store_file(build_store_dir(build_store_dir(ssd_make_shard2(ssd_make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
       let ow = write_obj_excl_lazy(b13, 10624, 8704, pos + 216 + sl, bl, 0, 1, 8999256) in
       let b14 = build_store_file(b13, 10112, 16406, 4, 13696, 12800, 16551, 4) in
-      let p5 = buf_app_u8(b14, 15376, buf_append_i64(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, buf_app_u8(b14, 15376, buf_app_cstr(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, 0, 12928, 64, 508), 9, 508), 8500000, 508), 9, 508), 13056, 64, 508), 9, 508), bl), 10, 510) in
+      let p5 = buf_app_u8(b14, 15376, ssc_buf_append_i64(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, buf_app_u8(b14, 15376, buf_app_cstr(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, 0, 12928, 64, 508), 9, 508), 8500000, 508), 9, 508), 13056, 64, 508), 9, 508), bl), 10, 510) in
       let mr = sys_mkdir(b14 + 11136, 448) in
       let rw = write_file_atomic_fast(b14 + (mr & 0), 11136, 10112, 15376, p5, 0) in
       let z = buf_set_u64(b14, 3632, pos + 216 + sl + bl) + ((ow == 0 && rw == 0) ? buf_set_u64(b14, 3648, buf_u64(b14, 3648) + 1) : buf_set_u64(b14, 3656, buf_u64(b14, 3656) + 1)) in
@@ -3789,8 +3737,8 @@ effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, get
     let b2 = plen > 0 ? iterate(mat_pack_s, 20000, bp + (z2 & 0)) : bp in
     buf_u64(b2, 3696) < 0 ? 1 :
     (let bo = ssc_out_reset(b2) in
-     let bo1 = ssc_out_cstr(bo, 21364) in let bo2 = out_i64(bo1, buf_u64(b2, 3648)) in
-     let bo3 = ssc_out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, buf_u64(b2, 3656)) in
+     let bo1 = ssc_out_cstr(bo, 21364) in let bo2 = ssc_out_i64(bo1, buf_u64(b2, 3648)) in
+     let bo3 = ssc_out_cstr(bo2, 21400) in let bo4 = ssc_out_i64(bo3, buf_u64(b2, 3656)) in
      let bo5 = ssc_out_cstr(bo4, 21192) in let fl = ssc_out_flush(bo5, 1) in 0)));
 
 /// Normalize one source line into exec/meta buffers, flagging scalar 3760=1 on overflow instead of dropping lines.
@@ -3852,9 +3800,9 @@ effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
   let b3 = ssd_exec_sha256_at(b2, 36500000, 12, 36512480) in
   let b4 = ssd_exec_sha256_at(b3, 36504096, 21, 36512576) in
   let b5 = ssd_exec_sha256_at(b4, 36508192, 12, 36512672) in
-  let raw_diff = memeq_at(b5, 36512288, 36512384, 64) == 0 ? 1 : 0 in
-  let exec_same = memeq_at(b5, 36512480, 36512576, 64) != 0 ? 1 : 0 in
-  let code_diff = memeq_at(b5, 36512480, 36512672, 64) == 0 ? 1 : 0 in
+  let raw_diff = ssc_memeq_at(b5, 36512288, 36512384, 64) == 0 ? 1 : 0 in
+  let exec_same = ssc_memeq_at(b5, 36512480, 36512576, 64) != 0 ? 1 : 0 in
+  let code_diff = ssc_memeq_at(b5, 36512480, 36512672, 64) == 0 ? 1 : 0 in
   let b6 = iterate(ssd_fill_nl_step, 4097, b5) in
   let b7 = ssd_exec_sha256_at(b6, 36500000, 4097, 36512768) in
   let ovf_ok = (buf_u64(b7, 3760) != 0 && buf_byte(b7, 36512768) == 0) ? 1 : 0 in
