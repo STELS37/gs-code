@@ -1283,7 +1283,7 @@ fn gsd1_build_sun(b:int,plen:int)->int=(plen<1||plen>107)?(0-1):let z=iterate(gs
 /// Iterate step copying GSD1 payload bytes into frame buffer.
 fn gsd1_cp_pay(b:int,i:int)->int=let r=st8(b,397872+i,buf_byte(b,397448+i)) in r>=0?b:b;
 /// Encodes GSD1 binary RPC request frame header and payload.
-fn gsd1_encode_frame(b:int,op:int,plen:int)->int=(op<1||op>4)?(0-1):(plen<0||plen>4088)?(0-2):let h=buf_set_byte(b, 397864, 71)+buf_set_byte(b, 397865, 83)+buf_set_byte(b, 397866, 68)+buf_set_byte(b, 397867, 49)+st8(b,397868,op)+buf_set_byte(b, 397869, 0)+st8(b,397870,(plen>>8)&255)+st8(b,397871,plen&255) in let c=(h!=999999999&&plen>0)?iterate(gsd1_cp_pay,plen,b):0 in c!=999999999?(8+plen):(0-3);
+fn gsd1_encode_frame(b:int,op:int,plen:int)->int=(op<1||op>4)?(0-1):(plen<0||plen>4088)?(0-2):let h=buf_set_u64(b, 397864, 826561351)+st8(b,397868,op)+buf_set_byte(b, 397869, 0)+st8(b,397870,(plen>>8)&255)+st8(b,397871,plen&255) in let c=(h!=999999999&&plen>0)?iterate(gsd1_cp_pay,plen,b):0 in c!=999999999?(8+plen):(0-3);
 /// Validates GSD1 binary RPC request frame magic and length bounds.
 fn gsd1_validate_frame(b:int,foff:int,tlen:int)->int=tlen<8?(0-1):(buf_byte(b,foff)!=71||buf_byte(b,foff+1)!=83||buf_byte(b,foff+2)!=68||buf_byte(b,foff+3)!=49)?(0-2):let op=buf_byte(b,foff+4) in let rsv=buf_byte(b,foff+5) in let plen=(buf_byte(b,foff+6)<<8)|buf_byte(b,foff+7) in (op<1||op>4)?(0-3):rsv!=0?(0-4):plen>4088?(0-5):tlen!=(8+plen)?(0-6):op;
 /// Formats 1..3 digit unsigned integer into buffer b at dst.
@@ -1298,7 +1298,7 @@ fn gsd1_pstep(b:int,i:int)->int=ls(b,98)!=0?b:let ch=buf_byte(b,ls(b,97)) in (ch
 /// Parses validated TCP port integer from string at voff.
 fn gsd1_parse_port(b:int,voff:int)->int=let ch0=buf_byte(b,voff) in (ch0<48||ch0>57)?(0-1):let z0=ss(b,96,0)+ss(b,97,voff)+ss(b,98,0) in let z1=z0!=999999999?iterate(gsd1_pstep,6,b):0 in z1!=999999999?ls(b,96):(0-1);
 /// Builds IPv4 loopback sockaddr_in structure for given TCP port.
-fn gsd1_build_sin_lo(b:int,port:int)->int=let z=iterate(gsd1_zero_s,16,b) in let s=buf_set_byte(b, 397736, 2)+buf_set_byte(b, 397737, 0)+st8(b,397738,(port>>8)&255)+st8(b,397739,port&255)+buf_set_byte(b, 397740, 127)+buf_set_byte(b, 397741, 0)+buf_set_byte(b, 397742, 0)+buf_set_byte(b, 397743, 1) in (z!=999999999&&s!=999999999)?16:(0-1);
+fn gsd1_build_sin_lo(b:int,port:int)->int=let z=buf_set_u64(b,397736,0)+buf_set_u64(b,397744,0) in let s=buf_set_byte(b, 397736, 2)+buf_set_byte(b, 397737, 0)+st8(b,397738,(port>>8)&255)+st8(b,397739,port&255)+buf_set_u64(b, 397740, 16777343) in (z!=999999999&&s!=999999999)?16:(0-1);
 /// Validates received GSD1 binary RPC response frame magic and length.
 fn gsd1_validate_rx(b:int,foff:int,tlen:int)->int=tlen<8?(0-1):(buf_byte(b,foff)!=71||buf_byte(b,foff+1)!=83||buf_byte(b,foff+2)!=68||buf_byte(b,foff+3)!=49)?(0-2):let op=buf_byte(b,foff+4)&127 in let rsv=buf_byte(b,foff+5) in let plen=(buf_byte(b,foff+6)<<8)|buf_byte(b,foff+7) in (op<1||op>4)?(0-3):rsv!=0?(0-4):plen>4088?(0-5):tlen!=(8+plen)?(0-6):op;
 /// Closes cached GSD1 socket fd if currently open.
