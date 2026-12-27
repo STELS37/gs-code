@@ -3,16 +3,25 @@
 // on myvpn-ru1-control and myvpn-ru2-control.
 // Uses O_RDONLY|O_NOFOLLOW (131072), iterate(), zero libc, zero forks.
 
+/// Returns the unique module salt constant for myvpn_quic_kernel_check.
 fn w33_myvpn_quic_kernel_check_salt() -> int = 134781;
 
+/// Opens a file path read-only with O_NOFOLLOW to prevent symlink traversal.
 effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Reads bytes from an open file descriptor into the destination buffer.
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Writes bytes from a buffer to an open file descriptor.
 effect(write)  fn rw_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Closes an open file descriptor.
 effect(close)  fn rw_close(fd:int) -> int = sys_close(fd);
+/// Allocates an anonymous read-write memory arena via mmap.
 effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Writes a 64-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -24,9 +33,11 @@ effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Writes a single byte directly to stdout.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
+/// Compares one byte position between two buffer slices for equality.
 effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -38,6 +49,7 @@ effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = rw_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Returns non-zero if two byte slices match in length and contents.
 effect(mmap) fn rw_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rw_mmap_rw(64) in
@@ -48,6 +60,7 @@ effect(mmap) fn rw_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Emits one decimal digit while formatting a u64 value to stdout.
 effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 0) in
   let started = buf_u64(ctx, 8) in
@@ -64,6 +77,7 @@ effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
 
+/// Formats and writes an unsigned 64-bit integer as decimal ASCII.
 effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _0 = rw_put_u64(ctx, 0, v) in
   let _1 = rw_put_u64(ctx, 8, 0) in
@@ -74,6 +88,7 @@ effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   (_c & 0);
 
 // Parse non-negative decimal integer; returns value >= 1 or -1 if invalid/zero.
+/// Accumulates one decimal digit while parsing an unsigned integer.
 effect(mmap) fn rw_parse_u64_step(ctx:int, i:int) -> int =
   let st = buf_u64(ctx, 16) in
   st != 0 ? ctx :
@@ -86,6 +101,7 @@ effect(mmap) fn rw_parse_u64_step(ctx:int, i:int) -> int =
      (let _a = rw_put_u64(ctx, 8, acc * 10 + (c - 48)) in ctx + (_a & 0)) :
     (let _d = rw_put_u64(ctx, 16, 2) in ctx + (_d & 0))));
 
+/// Parses a positive decimal integer from a buffer slice.
 effect(mmap) fn rw_parse_pos(s:int, ctx:int) -> int =
   s == 0 ? (0 - 1) :
   (let _0 = rw_put_u64(ctx, 0, s) in
@@ -96,6 +112,7 @@ effect(mmap) fn rw_parse_pos(s:int, ctx:int) -> int =
    let v = buf_u64(c1, 8) in
    (st == 1 && v > 0) ? v : (0 - 1));
 
+/// Reads a /proc/sys/net/core sysctl integer value with O_NOFOLLOW.
 effect(openat, read, close, mmap) fn rw_read_sysctl(path:int, fbuf:int, ctx:int) -> int =
   let fd = rw_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
@@ -105,6 +122,7 @@ effect(openat, read, close, mmap) fn rw_read_sysctl(path:int, fbuf:int, ctx:int)
    (let _z = rw_put(fbuf, n, 0) in
     rw_parse_pos(fbuf, ctx) + ((_cl + _z) & 0)));
 
+/// Writes the '--selftest' flag literal into the scratch buffer.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = rw_put(p, 0, 45) in
   let _1 = rw_put(p, 1, 45) in
@@ -118,6 +136,7 @@ effect(mmap) fn s_selftest(p:int) -> int =
   let _9 = rw_put(p, 9, 116) in
   let _10 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Writes the '--json' flag literal into the scratch buffer.
 effect(mmap) fn s_json(p:int) -> int =
   let _0 = rw_put(p, 0, 45) in
   let _1 = rw_put(p, 1, 45) in
@@ -127,6 +146,7 @@ effect(mmap) fn s_json(p:int) -> int =
   let _5 = rw_put(p, 5, 110) in
   let _6 = rw_put(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+/// Writes the net.core.rmem_max sysctl path literal into the scratch buffer.
 effect(mmap) fn s_rmem(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 112) in
@@ -157,6 +177,7 @@ effect(mmap) fn s_rmem(p:int) -> int =
   let _26 = rw_put(p, 26, 120) in
   let _27 = rw_put(p, 27, 0) in
   27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) & 0);
+/// Writes the net.core.wmem_max sysctl path literal into the scratch buffer.
 effect(mmap) fn s_wmem(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 112) in
@@ -187,6 +208,7 @@ effect(mmap) fn s_wmem(p:int) -> int =
   let _26 = rw_put(p, 26, 120) in
   let _27 = rw_put(p, 27, 0) in
   27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) & 0);
+/// Writes a negative test path literal for self-test verification.
 effect(mmap) fn s_neg_path(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 110) in
@@ -220,6 +242,7 @@ effect(mmap) fn s_neg_path(p:int) -> int =
   let _29 = rw_put(p, 29, 104) in
   let _30 = rw_put(p, 30, 0) in
   30 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30) & 0);
+/// Writes a valid numeric string fixture for self-test parsing.
 effect(mmap) fn s_num_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 49) in
   let _1 = rw_put(p, 1, 54) in
@@ -231,6 +254,7 @@ effect(mmap) fn s_num_ok(p:int) -> int =
   let _7 = rw_put(p, 7, 54) in
   let _8 = rw_put(p, 8, 0) in
   8 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+/// Writes an invalid numeric string fixture for self-test rejection.
 effect(mmap) fn s_num_bad(p:int) -> int =
   let _0 = rw_put(p, 0, 49) in
   let _1 = rw_put(p, 1, 50) in
@@ -240,10 +264,12 @@ effect(mmap) fn s_num_bad(p:int) -> int =
   let _5 = rw_put(p, 5, 99) in
   let _6 = rw_put(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+/// Writes a zero numeric string fixture for self-test boundary check.
 effect(mmap) fn s_num_zero(p:int) -> int =
   let _0 = rw_put(p, 0, 48) in
   let _1 = rw_put(p, 1, 0) in
   1 + ((_0 + _1) & 0);
+/// Writes the self-test PASS status message literal.
 effect(mmap) fn s_st_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 81) in
   let _1 = rw_put(p, 1, 85) in
@@ -282,6 +308,7 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _34 = rw_put(p, 34, 56) in
   let _35 = rw_put(p, 35, 10) in
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35) & 0);
+/// Writes the self-test FAIL status message literal.
 effect(mmap) fn s_st_fail(p:int) -> int =
   let _0 = rw_put(p, 0, 81) in
   let _1 = rw_put(p, 1, 85) in
@@ -316,6 +343,7 @@ effect(mmap) fn s_st_fail(p:int) -> int =
   let _30 = rw_put(p, 30, 76) in
   let _31 = rw_put(p, 31, 10) in
   32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31) & 0);
+/// Writes the error message literal for invalid CLI arguments.
 effect(mmap) fn s_bad_arg(p:int) -> int =
   let _0 = rw_put(p, 0, 69) in
   let _1 = rw_put(p, 1, 82) in
@@ -350,6 +378,7 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _30 = rw_put(p, 30, 114) in
   let _31 = rw_put(p, 31, 10) in
   32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31) & 0);
+/// Writes the plain-text OK status prefix literal.
 effect(mmap) fn s_ok_pfx(p:int) -> int =
   let _0 = rw_put(p, 0, 81) in
   let _1 = rw_put(p, 1, 85) in
@@ -392,6 +421,7 @@ effect(mmap) fn s_ok_pfx(p:int) -> int =
   let _38 = rw_put(p, 38, 120) in
   let _39 = rw_put(p, 39, 61) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39) & 0);
+/// Writes the plain-text FAIL status prefix literal.
 effect(mmap) fn s_fail_pfx(p:int) -> int =
   let _0 = rw_put(p, 0, 81) in
   let _1 = rw_put(p, 1, 85) in
@@ -436,6 +466,7 @@ effect(mmap) fn s_fail_pfx(p:int) -> int =
   let _40 = rw_put(p, 40, 120) in
   let _41 = rw_put(p, 41, 61) in
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40 + _41) & 0);
+/// Writes the 'wmem_max=' label literal for plain-text output.
 effect(mmap) fn s_wmem_lbl(p:int) -> int =
   let _0 = rw_put(p, 0, 32) in
   let _1 = rw_put(p, 1, 119) in
@@ -448,6 +479,7 @@ effect(mmap) fn s_wmem_lbl(p:int) -> int =
   let _8 = rw_put(p, 8, 120) in
   let _9 = rw_put(p, 9, 61) in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
+/// Writes the 'required=' label literal for plain-text output.
 effect(mmap) fn s_req_lbl(p:int) -> int =
   let _0 = rw_put(p, 0, 32) in
   let _1 = rw_put(p, 1, 114) in
@@ -461,9 +493,11 @@ effect(mmap) fn s_req_lbl(p:int) -> int =
   let _9 = rw_put(p, 9, 62) in
   let _10 = rw_put(p, 10, 61) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Writes a newline byte literal into the output buffer.
 effect(mmap) fn s_nl(p:int) -> int =
   let _0 = rw_put(p, 0, 10) in
   1 + ((_0) & 0);
+/// Writes the JSON prefix for a passing QUIC kernel check result.
 effect(mmap) fn s_j_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 123) in
   let _1 = rw_put(p, 1, 34) in
@@ -488,6 +522,7 @@ effect(mmap) fn s_j_ok(p:int) -> int =
   let _20 = rw_put(p, 20, 34) in
   let _21 = rw_put(p, 21, 58) in
   22 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21) & 0);
+/// Writes the JSON prefix for a failing QUIC kernel check result.
 effect(mmap) fn s_j_fail(p:int) -> int =
   let _0 = rw_put(p, 0, 123) in
   let _1 = rw_put(p, 1, 34) in
@@ -513,6 +548,7 @@ effect(mmap) fn s_j_fail(p:int) -> int =
   let _21 = rw_put(p, 21, 34) in
   let _22 = rw_put(p, 22, 58) in
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22) & 0);
+/// Writes the JSON field key for wmem_max.
 effect(mmap) fn s_j_w(p:int) -> int =
   let _0 = rw_put(p, 0, 44) in
   let _1 = rw_put(p, 1, 34) in
@@ -527,6 +563,7 @@ effect(mmap) fn s_j_w(p:int) -> int =
   let _10 = rw_put(p, 10, 34) in
   let _11 = rw_put(p, 11, 58) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
+/// Writes the JSON field key for rmem_max.
 effect(mmap) fn s_j_r(p:int) -> int =
   let _0 = rw_put(p, 0, 44) in
   let _1 = rw_put(p, 1, 34) in
@@ -541,11 +578,13 @@ effect(mmap) fn s_j_r(p:int) -> int =
   let _10 = rw_put(p, 10, 34) in
   let _11 = rw_put(p, 11, 58) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
+/// Writes the closing JSON object brace and newline.
 effect(mmap) fn s_j_end(p:int) -> int =
   let _0 = rw_put(p, 0, 125) in
   let _1 = rw_put(p, 1, 10) in
   2 + ((_0 + _1) & 0);
 
+/// Runs built-in parser, sysctl-path, and negative-path self-tests.
 effect(openat, read, close, mmap) fn rw_selftest(mem:int) -> int =
   let lit = mem + 256 in
   let fbuf = mem + 512 in
@@ -567,6 +606,7 @@ effect(openat, read, close, mmap) fn rw_selftest(mem:int) -> int =
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   (sum == 8 ? 1 : 0) + ((_l1 + _l2 + _l3 + _l4 + _l5 + _l6) & 0);
 
+/// Checks rmem_max and wmem_max against the required QUIC buffer threshold.
 effect(openat, read, close, mmap, write) fn rw_run(mem:int, req:int, json_mode:int) -> int =
   let ob = mem + 0 in
   let pbuf = mem + 256 in
@@ -600,6 +640,7 @@ effect(openat, read, close, mmap, write) fn rw_run(mem:int, req:int, json_mode:i
      (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0) in
   (ok == 1 ? 0 : 1) + ((_lr + _lw + _o) & 0);
 
+/// Dispatches CLI arguments (--selftest, --json, threshold) and runs the check.
 effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let mem = rw_mmap_rw(4096) in
   let ob = mem + 0 in
@@ -626,4 +667,5 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
         (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lj + _w) & 0))) :
       (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lj + _w) & 0))))));
 
+/// Entry point allocating the arena and invoking rw_main.
 fn main() -> int = rw_main();

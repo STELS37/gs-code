@@ -3,16 +3,25 @@
 // (actually a GCC-compiled C ELF binary) on myvpn-ru1-control and myvpn-ru2-control.
 // Uses O_RDONLY|O_NOFOLLOW (131072), sys_fstat, iterate(), zero libc, zero forks.
 
+/// Returns the unique module salt constant for myvpn_ensure_rsyslog_files.
 fn w33_myvpn_rsyslog_files_salt() -> int = 134581;
 
+/// Opens a file path read-only with O_NOFOLLOW to prevent symlink traversal.
 effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Invokes fstat on an open file descriptor to inspect file type and mode.
 effect(fstat)  fn rw_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Writes bytes from a buffer to an open file descriptor.
 effect(write)  fn rw_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Closes an open file descriptor.
 effect(close)  fn rw_close(fd:int) -> int = sys_close(fd);
+/// Allocates an anonymous read-write memory arena via mmap.
 effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Writes a 64-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -24,15 +33,18 @@ effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Reads a 32-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn rw_u32(p:int, off:int) -> int =
   rw_cb(p, off) |
   (rw_cb(p, off + 1) << 8) |
   (rw_cb(p, off + 2) << 16) |
   (rw_cb(p, off + 3) << 24);
 
+/// Writes a single byte directly to stdout.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
+/// Compares one byte position between two buffer slices for equality.
 effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -44,6 +56,7 @@ effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = rw_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Returns non-zero if two byte slices match in length and contents.
 effect(mmap) fn rw_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rw_mmap_rw(64) in
@@ -54,6 +67,7 @@ effect(mmap) fn rw_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Emits one decimal digit while formatting a u64 value to stdout.
 effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 0) in
   let started = buf_u64(ctx, 8) in
@@ -70,6 +84,7 @@ effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
 
+/// Formats and writes an unsigned 64-bit integer as decimal ASCII.
 effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _0 = rw_put_u64(ctx, 0, v) in
   let _1 = rw_put_u64(ctx, 8, 0) in
@@ -79,6 +94,7 @@ effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _c = iterate(rw_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
+/// Writes the '--selftest' flag literal into the scratch buffer.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = rw_put(p, 0, 45) in
   let _1 = rw_put(p, 1, 45) in
@@ -92,6 +108,7 @@ effect(mmap) fn s_selftest(p:int) -> int =
   let _9 = rw_put(p, 9, 116) in
   let _10 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Writes the '--check' flag literal into the scratch buffer.
 effect(mmap) fn s_check(p:int) -> int =
   let _0 = rw_put(p, 0, 45) in
   let _1 = rw_put(p, 1, 45) in
@@ -102,6 +119,7 @@ effect(mmap) fn s_check(p:int) -> int =
   let _6 = rw_put(p, 6, 107) in
   let _7 = rw_put(p, 7, 0) in
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+/// Writes a negative test path literal for self-test verification.
 effect(mmap) fn s_neg_path(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 110) in
@@ -138,6 +156,7 @@ effect(mmap) fn s_neg_path(p:int) -> int =
   let _32 = rw_put(p, 32, 104) in
   let _33 = rw_put(p, 33, 0) in
   33 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33) & 0);
+/// Writes the self-test PASS status message literal.
 effect(mmap) fn s_st_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 83) in
   let _1 = rw_put(p, 1, 69) in
@@ -154,6 +173,7 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _12 = rw_put(p, 12, 83) in
   let _13 = rw_put(p, 13, 10) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
+/// Writes the self-test FAIL status message literal.
 effect(mmap) fn s_st_fail(p:int) -> int =
   let _0 = rw_put(p, 0, 83) in
   let _1 = rw_put(p, 1, 69) in
@@ -170,6 +190,7 @@ effect(mmap) fn s_st_fail(p:int) -> int =
   let _12 = rw_put(p, 12, 76) in
   let _13 = rw_put(p, 13, 10) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
+/// Writes the error message literal for invalid CLI arguments.
 effect(mmap) fn s_bad_arg(p:int) -> int =
   let _0 = rw_put(p, 0, 69) in
   let _1 = rw_put(p, 1, 82) in
@@ -184,6 +205,7 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _10 = rw_put(p, 10, 103) in
   let _11 = rw_put(p, 11, 10) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
+/// Writes the OK status label for an individual rsyslog file check.
 effect(mmap) fn s_chk_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 67) in
   let _1 = rw_put(p, 1, 72) in
@@ -195,6 +217,7 @@ effect(mmap) fn s_chk_ok(p:int) -> int =
   let _7 = rw_put(p, 7, 75) in
   let _8 = rw_put(p, 8, 10) in
   9 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+/// Writes the FAIL status label for an individual rsyslog file check.
 effect(mmap) fn s_chk_fail(p:int) -> int =
   let _0 = rw_put(p, 0, 67) in
   let _1 = rw_put(p, 1, 72) in
@@ -208,6 +231,7 @@ effect(mmap) fn s_chk_fail(p:int) -> int =
   let _9 = rw_put(p, 9, 76) in
   let _10 = rw_put(p, 10, 10) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Writes the overall OK summary prefix.
 effect(mmap) fn s_out_ok(p:int) -> int =
   let _0 = rw_put(p, 0, 114) in
   let _1 = rw_put(p, 1, 115) in
@@ -221,6 +245,7 @@ effect(mmap) fn s_out_ok(p:int) -> int =
   let _9 = rw_put(p, 9, 107) in
   let _10 = rw_put(p, 10, 61) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+/// Writes the overall FAIL summary prefix.
 effect(mmap) fn s_out_fail(p:int) -> int =
   let _0 = rw_put(p, 0, 32) in
   let _1 = rw_put(p, 1, 114) in
@@ -237,15 +262,18 @@ effect(mmap) fn s_out_fail(p:int) -> int =
   let _12 = rw_put(p, 12, 108) in
   let _13 = rw_put(p, 13, 61) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
+/// Writes the 'rc=' summary field prefix.
 effect(mmap) fn s_out_rc(p:int) -> int =
   let _0 = rw_put(p, 0, 32) in
   let _1 = rw_put(p, 1, 114) in
   let _2 = rw_put(p, 2, 99) in
   let _3 = rw_put(p, 3, 61) in
   4 + ((_0 + _1 + _2 + _3) & 0);
+/// Writes a newline byte literal into the output buffer.
 effect(mmap) fn s_out_nl(p:int) -> int =
   let _0 = rw_put(p, 0, 10) in
   1 + ((_0) & 0);
+/// Writes managed rsyslog log path literal #0 into the buffer.
 effect(mmap) fn s_log_0(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -264,6 +292,7 @@ effect(mmap) fn s_log_0(p:int) -> int =
   let _14 = rw_put(p, 14, 103) in
   let _15 = rw_put(p, 15, 0) in
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+/// Writes managed rsyslog log path literal #1 into the buffer.
 effect(mmap) fn s_log_1(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -284,6 +313,7 @@ effect(mmap) fn s_log_1(p:int) -> int =
   let _16 = rw_put(p, 16, 103) in
   let _17 = rw_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
+/// Writes managed rsyslog log path literal #2 into the buffer.
 effect(mmap) fn s_log_2(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -304,6 +334,7 @@ effect(mmap) fn s_log_2(p:int) -> int =
   let _16 = rw_put(p, 16, 103) in
   let _17 = rw_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
+/// Writes managed rsyslog log path literal #3 into the buffer.
 effect(mmap) fn s_log_3(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -324,6 +355,7 @@ effect(mmap) fn s_log_3(p:int) -> int =
   let _16 = rw_put(p, 16, 103) in
   let _17 = rw_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
+/// Writes managed rsyslog log path literal #4 into the buffer.
 effect(mmap) fn s_log_4(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -344,6 +376,7 @@ effect(mmap) fn s_log_4(p:int) -> int =
   let _16 = rw_put(p, 16, 114) in
   let _17 = rw_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
+/// Writes managed rsyslog log path literal #5 into the buffer.
 effect(mmap) fn s_log_5(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -363,6 +396,7 @@ effect(mmap) fn s_log_5(p:int) -> int =
   let _15 = rw_put(p, 15, 103) in
   let _16 = rw_put(p, 16, 0) in
   16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
+/// Writes managed rsyslog log path literal #6 into the buffer.
 effect(mmap) fn s_log_6(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -389,6 +423,7 @@ effect(mmap) fn s_log_6(p:int) -> int =
   let _22 = rw_put(p, 22, 103) in
   let _23 = rw_put(p, 23, 0) in
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0);
+/// Writes managed rsyslog log path literal #7 into the buffer.
 effect(mmap) fn s_log_7(p:int) -> int =
   let _0 = rw_put(p, 0, 47) in
   let _1 = rw_put(p, 1, 118) in
@@ -413,6 +448,7 @@ effect(mmap) fn s_log_7(p:int) -> int =
   let _20 = rw_put(p, 20, 0) in
   20 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20) & 0);
 
+/// Loads the indexed managed rsyslog log file path into the path buffer.
 effect(mmap) fn rw_load_log(p:int, idx:int) -> int =
   idx == 0 ? s_log_0(p) :
   idx == 1 ? s_log_1(p) :
@@ -424,6 +460,7 @@ effect(mmap) fn rw_load_log(p:int, idx:int) -> int =
   s_log_7(p);
 
 // Strict check: O_RDONLY|O_NOFOLLOW + fstat S_ISREG + mode 0640 (416) + uid 102 (syslog) + gid 4 (adm)
+/// Checks a rsyslog log file with strict regular-file and mode validation.
 effect(openat, fstat, close, mmap) fn rw_check_strict(path:int, st:int) -> int =
   let fd = rw_open_ro_nf(path) in
   fd < 0 ? 0 :
@@ -439,6 +476,7 @@ effect(openat, fstat, close, mmap) fn rw_check_strict(path:int, st:int) -> int =
     ((is_reg == 1 && perm_ok == 1 && own_ok == 1) ? 1 : 0) + (_cl & 0)));
 
 // Generic check: O_RDONLY|O_NOFOLLOW + fstat S_ISREG (for --check <path> / negative test)
+/// Verifies an open file descriptor refers to a regular file.
 effect(openat, fstat, close, mmap) fn rw_check_reg(path:int, st:int) -> int =
   let fd = rw_open_ro_nf(path) in
   fd < 0 ? 0 :
@@ -448,6 +486,7 @@ effect(openat, fstat, close, mmap) fn rw_check_reg(path:int, st:int) -> int =
    (let mode = rw_u32(st, 24) in
     (((mode & 61440) == 32768) ? 1 : 0) + (_cl & 0)));
 
+/// Validates one indexed managed rsyslog log path in the check loop.
 effect(openat, fstat, close, mmap) fn rw_all_step(ctx:int, idx:int) -> int =
   let pbuf = buf_u64(ctx, 0) in
   let st = buf_u64(ctx, 8) in
@@ -457,6 +496,7 @@ effect(openat, fstat, close, mmap) fn rw_all_step(ctx:int, idx:int) -> int =
   let _u = rw_put_u64(ctx, 16, ok + r) in
   ctx + ((_lp + _u) & 0);
 
+/// Checks all 8 managed rsyslog log file paths and returns aggregate failures.
 effect(openat, fstat, close, mmap, write) fn rw_run_all(mem:int) -> int =
   let ob = mem + 0 in
   let pbuf = mem + 256 in
@@ -480,6 +520,7 @@ effect(openat, fstat, close, mmap, write) fn rw_run_all(mem:int) -> int =
   let _w6 = rw_emit_b(1, ob, s_out_nl(ob)) in
   rc + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0);
 
+/// Dispatches CLI arguments (--selftest, --check) and prints check results.
 effect(openat, fstat, close, mmap, write) fn rw_main() -> int =
   let mem = rw_mmap_rw(4096) in
   let ob = mem + 0 in
@@ -502,4 +543,5 @@ effect(openat, fstat, close, mmap, write) fn rw_main() -> int =
          (let l = s_chk_fail(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lck + _w) & 0))) :
     (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lck + _w) & 0))));
 
+/// Entry point allocating the arena and invoking rw_main.
 fn main() -> int = rw_main();
