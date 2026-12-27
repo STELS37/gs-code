@@ -3,14 +3,16 @@
 // Pure-GS zero-libc O_NOFOLLOW|O_CLOEXEC pre-check guard for:
 //   - office-manager-hygiene.timer (10min / 144/d, default mode)
 //   - office-manager-skill-maintenance.timer (6h / 4/d, --skill-maintenance)
+//   - green-chat-catalog-promotion.timer (2min / 720/d, --gc-catalog-promo)
 // Modes (strict \0-terminated CLI flags):
 //   --selftest
 //   --dry-run                    (default if no flags)
-//   --skill-maintenance          (switch to _state/skills + skill_runtime.py checks)
-//   --root <om_root>             (default: /a0/usr/projects/Office Managers)
-//   --lock <lock_path>           (default: hygiene=/run/lock/office-manager-hygiene.lock, skills=_state/skills/skill_tree.lock)
+//   --skill-maintenance          (_state/skills + skill_runtime.py checks)
+//   --gc-catalog-promo           (/srv/projects/green_chat catalog promotion scripts & lock)
+//   --root <root_dir>
+//   --lock <lock_path>
 //   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
-// Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR, 64=ARGS_ERR.
+// Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback), 2=IO_ERR, 64=ARGS_ERR.
 
 effect(mmap) fn mh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -25,6 +27,9 @@ effect(mmap) fn mh_is_dry_run(b:int) -> int =
 
 effect(mmap) fn mh_is_skill_maint(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 115 && mh_ub(b, 3) == 107 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 108 && mh_ub(b, 7) == 45 && mh_ub(b, 8) == 109 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 105 && mh_ub(b, 11) == 110 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 110 && mh_ub(b, 15) == 97 && mh_ub(b, 16) == 110 && mh_ub(b, 17) == 99 && mh_ub(b, 18) == 101 && mh_ub(b, 19) == 0) ? 1 : 0;
+
+effect(mmap) fn mh_is_gc_promo(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 99 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 116 && mh_ub(b, 8) == 97 && mh_ub(b, 9) == 108 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 103 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
 
 effect(mmap) fn mh_is_root(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 111 && mh_ub(b, 5) == 116 && mh_ub(b, 6) == 0) ? 1 : 0;
@@ -118,6 +123,34 @@ effect(mmap) fn mh_fill_def_lock(b:int) -> int =
   let _b37 = mh_sb(b, 37, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30+_b31+_b32+_b33+_b34+_b35+_b36+_b37) & 0;
 
+effect(mmap) fn mh_fill_gc_root(b:int) -> int =
+  let _b0 = mh_sb(b, 0, 47) in
+  let _b1 = mh_sb(b, 1, 115) in
+  let _b2 = mh_sb(b, 2, 114) in
+  let _b3 = mh_sb(b, 3, 118) in
+  let _b4 = mh_sb(b, 4, 47) in
+  let _b5 = mh_sb(b, 5, 112) in
+  let _b6 = mh_sb(b, 6, 114) in
+  let _b7 = mh_sb(b, 7, 111) in
+  let _b8 = mh_sb(b, 8, 106) in
+  let _b9 = mh_sb(b, 9, 101) in
+  let _b10 = mh_sb(b, 10, 99) in
+  let _b11 = mh_sb(b, 11, 116) in
+  let _b12 = mh_sb(b, 12, 115) in
+  let _b13 = mh_sb(b, 13, 47) in
+  let _b14 = mh_sb(b, 14, 103) in
+  let _b15 = mh_sb(b, 15, 114) in
+  let _b16 = mh_sb(b, 16, 101) in
+  let _b17 = mh_sb(b, 17, 101) in
+  let _b18 = mh_sb(b, 18, 110) in
+  let _b19 = mh_sb(b, 19, 95) in
+  let _b20 = mh_sb(b, 20, 99) in
+  let _b21 = mh_sb(b, 21, 104) in
+  let _b22 = mh_sb(b, 22, 97) in
+  let _b23 = mh_sb(b, 23, 116) in
+  let _b24 = mh_sb(b, 24, 0) in
+  (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24) & 0;
+
 effect(mmap) fn mh_skip_step(acc:int, _k:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = mh_ub(b, acc) in
@@ -174,60 +207,69 @@ effect(openat, read, close, mmap) fn mh_check_latest_json(rfd:int, buf:int) -> i
 
 effect(openat, close) fn mh_check_lock_abs(lptr:int) -> int =
   let fd = sys_openat(0 - 100, lptr, 655360, 0) in
-  fd >= 0 ? (
-    let _c = sys_close(fd) in
-    0 + (_c & 0)
-  ) : (
-    fd == (0 - 2) ? 0 : 1
-  );
+  fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
 
 effect(openat, close) fn mh_check_skill_lock(sfd:int) -> int =
   let fd = sys_openat(sfd, "skill_tree.lock\0", 655360, 0) in
-  fd >= 0 ? (
-    let _c = sys_close(fd) in
-    0 + (_c & 0)
-  ) : (
-    fd == (0 - 2) ? 0 : 1
-  );
+  fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
+
+effect(openat, close) fn mh_check_gc_lock(rfd:int) -> int =
+  let fd = sys_openat(rfd, "var/.publish-client-release.lock\0", 655360, 0) in
+  fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
+
+effect(openat, read, close) fn mh_check_gc_agent_lock(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/agent-lock.sh\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_keeper(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/promotion-keeper.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_sync(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/sync-published-client-catalog.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
 effect(openat, read, close) fn mh_check_opt_py(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/manager_hygiene.py\0", 655360, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 64) in
-    let _c = sys_close(fd) in
-    (n > 0 ? 0 : 1) + (_c & 0)
-  );
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
 effect(openat, read, close) fn mh_check_opt_skill_py(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/office-managers-skills/current/Office Managers/shared/skill_runtime.py\0", 655360, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 64) in
-    let _c = sys_close(fd) in
-    (n > 0 ? 0 : 1) + (_c & 0)
-  );
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
 effect(openat, read, close, mmap) fn mh_check_release_json(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "release_latest.json\0", 655360, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 4096) in
-    let _c = sys_close(fd) in
-    (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0)
-  );
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 4096) in let _c = sys_close(fd) in (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0));
 
 effect(openat, read, close, mmap) fn mh_check_review_json(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "review_latest.json\0", 655360, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 4096) in
-    let _c = sys_close(fd) in
-    (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0)
-  );
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 4096) in let _c = sys_close(fd) in (n <= 0 ? 1 : (mh_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0));
 
 effect(openat, read, close, mmap) fn mh_check_sqlite_rt(sfd:int, buf:int) -> int =
   let fd = sys_openat(sfd, "skill_runtime.sqlite3\0", 655360, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 64) in
-    let _c = sys_close(fd) in
-    (mh_is_sqlite_hdr(buf, n) == 1 ? 0 : 1) + (_c & 0)
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (mh_is_sqlite_hdr(buf, n) == 1 ? 0 : 1) + (_c & 0));
+
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int, buf:int) -> int =
+  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = mh_check_gc_agent_lock(rfd, buf) in
+    let c1 = c0 == 0 ? mh_check_gc_keeper(rfd, buf) : c0 in
+    let c2 = c1 == 0 ? mh_check_gc_sync(rfd, buf) : c1 in
+    let c3 = c2 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : mh_check_gc_lock(rfd)) : c2 in
+    let _cr = sys_close(rfd) in
+    c3 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
   );
 
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, buf:int) -> int =
@@ -321,43 +363,24 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
   (err != 0 || idx >= argc) ? acc : (
     let arg = cli_argv_ptr(idx) in
     mh_is_dry_run(arg) == 1 ? (
-      let _i = mh_w64(st, 16, idx + 1) in
-      acc + (_i & 0)
+      let _i = mh_w64(st, 16, idx + 1) in acc + (_i & 0)
     ) : mh_is_skill_maint(arg) == 1 ? (
-      let _m = mh_w64(st, 80, 1) in
-      let _i = mh_w64(st, 16, idx + 1) in
-      acc + ((_m + _i) & 0)
+      let _m = mh_w64(st, 80, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_gc_promo(arg) == 1 ? (
+      let _m = mh_w64(st, 88, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
-      let _s = mh_w64(st, 40, 1) in
-      let _c = mh_w64(st, 8, 1) in
-      let _i = mh_w64(st, 16, idx + 1) in
-      acc + ((_s + _c + _i) & 0)
+      let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
-      let _s = mh_w64(st, 48, 1) in
-      let _c = mh_w64(st, 8, 0) in
-      let _i = mh_w64(st, 16, idx + 1) in
-      acc + ((_s + _c + _i) & 0)
+      let _s = mh_w64(st, 48, 1) in let _c = mh_w64(st, 8, 0) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_root(arg) == 1 ? (
-      (idx + 1 >= argc || mh_r64(st, 32) == 1) ? (
-        let _e = mh_w64(st, 56, 1) in acc + (_e & 0)
-      ) : (
-        let _r = mh_w64(st, 0, cli_argv_ptr(idx + 1)) in
-        let _sr = mh_w64(st, 32, 1) in
-        let _i = mh_w64(st, 16, idx + 2) in
-        acc + ((_r + _sr + _i) & 0)
+      (idx + 1 >= argc || mh_r64(st, 32) == 1) ? (let _e = mh_w64(st, 56, 1) in acc + (_e & 0)) : (
+        let _r = mh_w64(st, 0, cli_argv_ptr(idx + 1)) in let _sr = mh_w64(st, 32, 1) in let _i = mh_w64(st, 16, idx + 2) in acc + ((_r + _sr + _i) & 0)
       )
     ) : mh_is_lock(arg) == 1 ? (
-      (idx + 1 >= argc || mh_r64(st, 72) == 1) ? (
-        let _e = mh_w64(st, 56, 1) in acc + (_e & 0)
-      ) : (
-        let _l = mh_w64(st, 64, cli_argv_ptr(idx + 1)) in
-        let _sl = mh_w64(st, 72, 1) in
-        let _i = mh_w64(st, 16, idx + 2) in
-        acc + ((_l + _sl + _i) & 0)
+      (idx + 1 >= argc || mh_r64(st, 72) == 1) ? (let _e = mh_w64(st, 56, 1) in acc + (_e & 0)) : (
+        let _l = mh_w64(st, 64, cli_argv_ptr(idx + 1)) in let _sl = mh_w64(st, 72, 1) in let _i = mh_w64(st, 16, idx + 2) in acc + ((_l + _sl + _i) & 0)
       )
-    ) : (
-      let _e = mh_w64(st, 56, 1) in acc + (_e & 0)
-    )
+    ) : (let _e = mh_w64(st, 56, 1) in acc + (_e & 0))
   );
 
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
@@ -366,9 +389,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let st = mem in
   let defroot = mem + 2048 in
   let deflock = mem + 2560 in
+  let gcroot = mem + 3072 in
   let buf = mem + 4096 in
   let _fr = mh_fill_def_root(defroot) in
   let _fl = mh_fill_def_lock(deflock) in
+  let _fg = mh_fill_gc_root(gcroot) in
   let _0 = mh_w64(st, 0, defroot) in
   let _1 = mh_w64(st, 8, 1) in
   let _2 = mh_w64(st, 16, 1) in
@@ -381,9 +406,15 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _8 = mh_w64(st, 64, deflock) in
   let _9 = mh_w64(st, 72, 0) in
   let _10 = mh_w64(st, 80, 0) in
+  let _11 = mh_w64(st, 88, 0) in
+  let _12 = mh_w64(st, 96, gcroot) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10) & 0), st) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1)) ? mh_args_err() : (
-      mh_r64(st, 80) == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12) & 0), st) in
+    let sm = mh_r64(st, 80) in
+    let gc = mh_r64(st, 88) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || (sm == 1 && gc == 1)) ? mh_args_err() : (
+      gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
+        sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+      )
     )
   );
