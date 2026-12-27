@@ -207,16 +207,6 @@ effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
 /// Extracts decimal digits of a u64 into scratch storage recursively.
 /// Formats an unsigned 64-bit integer followed by a newline.
 /// Writes a key=value diagnostic metric pair to stdout.
-effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
-  let buf = mem + 50000 in
-  let b0 = buf_set_byte(buf, 0, c0) in
-  let b1 = buf_set_byte(buf, 1, c1) in
-  let b2 = buf_set_byte(buf, 2, c2) in
-  let b3 = buf_set_byte(buf, 3, 61) in
-  let w = sys_write(1, buf, 4) in
-  let wn = gsd_c_emit_u64_nl(mem, val) in
-  (b0 + b1 + b2 + b3 + w + wn) & 0;
-
 /// Writes the gsd core verification PASS status line.
 effect(mmap, write) fn gsd_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
@@ -262,15 +252,15 @@ effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_gro
   let th_rec = gsd_tree_head(mem, mem + 53248) in
   let rec = (pw == 1 && nrc == rec_cnt && th_rec == th_live) ? 1 : 0 in
   let tcp = gsd_tcp_handshake(mem) in
-  let e0 = gsd_emit_kv(mem, 82, 84, 82, rtr) in
-  let e1 = gsd_emit_kv(mem, 67, 79, 78, con) in
-  let e2 = gsd_emit_kv(mem, 76, 65, 67, lac) in
-  let e3 = gsd_emit_kv(mem, 76, 69, 88, lex) in
-  let e4 = gsd_emit_kv(mem, 82, 69, 67, rec) in
-  let e5 = gsd_emit_kv(mem, 78, 82, 67, nrc) in
-  let e6 = gsd_emit_kv(mem, 84, 67, 80, tcp) in
-  let esep = gsd_emit_kv(mem, 83, 69, 80, stale_ep) in
-  let eexp = gsd_emit_kv(mem, 69, 88, 80, exp_lease) in
+  let e0 = gsd_c_emit_kv(mem, 82, 84, 82, rtr) in
+  let e1 = gsd_c_emit_kv(mem, 67, 79, 78, con) in
+  let e2 = gsd_c_emit_kv(mem, 76, 65, 67, lac) in
+  let e3 = gsd_c_emit_kv(mem, 76, 69, 88, lex) in
+  let e4 = gsd_c_emit_kv(mem, 82, 69, 67, rec) in
+  let e5 = gsd_c_emit_kv(mem, 78, 82, 67, nrc) in
+  let e6 = gsd_c_emit_kv(mem, 84, 67, 80, tcp) in
+  let esep = gsd_c_emit_kv(mem, 83, 69, 80, stale_ep) in
+  let eexp = gsd_c_emit_kv(mem, 69, 88, 80, exp_lease) in
   let all_ok = (rtr == 0 && con == 12 && stale_ep == 7 && exp_lease == 3 && lac == 1 && lex == 0 && rec == 1 && nrc == 128 && tcp == 1 && la == 1 && ((esep + eexp) & 0) == 0) ? 1 : 0 in
   let e7 = all_ok == 1 ? gsd_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in

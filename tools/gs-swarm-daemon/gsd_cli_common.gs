@@ -169,3 +169,14 @@ effect(mmap, write) fn gsd_c_emit_u64_nl(mem:int, val:int) -> int =
   let w1 = sys_write(1, buf + (32 - len), len) in
   let w2 = sys_write(1, buf + 32, 1) in
   (run + nl + w1 + w2) & 0;
+
+/// [gsd_cli_common] Shared 3-char key=u64 emitter to stdout (scratch@mem+50000).
+effect(mmap, write) fn gsd_c_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
+  let buf = mem + 50000 in
+  let b0 = buf_set_byte(buf, 0, c0) in
+  let b1 = buf_set_byte(buf, 1, c1) in
+  let b2 = buf_set_byte(buf, 2, c2) in
+  let b3 = buf_set_byte(buf, 3, 61) in
+  let w = sys_write(1, buf, 4) in
+  let wn = gsd_c_emit_u64_nl(mem, val) in
+  (b0 + b1 + b2 + b3 + w + wn) & 0;

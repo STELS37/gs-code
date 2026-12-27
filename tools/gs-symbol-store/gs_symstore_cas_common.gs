@@ -364,3 +364,31 @@ effect(mmap) fn ssc_hex_encode32_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, dst + i * 2, bslice_hex_dig_lc((v >> 4) & 15)) +
           buf_set_byte(b, dst + i * 2 + 1, bslice_hex_dig_lc(v & 15)) in
   b + (z & 0);
+
+/// [symstore] Shared write-all loop using ssc_wr_all_step (ctx@1776..1808).
+effect(mmap, write) fn ssc_write_all(b:int, fd:int, src:int, len:int) -> int =
+  len <= 0 ? 0 :
+  (let z = buf_set_u64(b, 1776, fd) + buf_set_u64(b, 1784, src) + buf_set_u64(b, 1792, len) + buf_set_u64(b, 1800, 0) + buf_set_u64(b, 1808, 0) in
+   let niter = (len / 4096) + 64 in
+   let b1 = iterate(ssc_wr_all_step, niter, b) + (z & 0) in
+   buf_u64(b1, 1808));
+
+/// [symstore] Shared structured error line emitter to stderr (scratch@15952).
+effect(mmap, write) fn ssc_emit_err(b:int, code:int, target:int, hint:int) -> int =
+  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
+  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
+  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
+  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
+  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
+  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
+  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
+  let rc = ssc_write_all(b, 2, 15952, p6) in
+  b;
+
+/// [symstore] Shared 8-byte SWAR NUL-scan step for cstr length (ctx@72=stop, 88=ptr, 112=off).
+effect(mmap) fn ssc_slen_q_step(b:int, i:int) -> int =
+  buf_u64(b, 72) != 0 ? b :
+  (let w = buf_u64(b, buf_u64(b, 88) + (i << 3)) in
+   let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
+   m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 112, i << 3)) & 0)) :
+            (b + (buf_set_u64(b, 112, (i + 1) << 3) & 0)));

@@ -33,19 +33,12 @@ effect(mmap) fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 /// Advance one 8-byte SWAR step while measuring string length.
-effect(mmap) fn ssd_slen_q_step(b:int, i:int) -> int =
-  buf_u64(b, 72) != 0 ? b :
-  (let w = buf_u64(b, buf_u64(b, 88) + (i << 3)) in
-   let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
-   m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 112, i << 3)) & 0)) :
-            (b + (buf_set_u64(b, 112, (i + 1) << 3) & 0)));
-
 /// Return the length of a NUL-terminated string at buffer offset.
 effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
     (let z0 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
-     let b1 = iterate(ssd_slen_q_step, nq, b) + (z0 & 0) in
+     let b1 = iterate(ssc_slen_q_step, nq, b) + (z0 & 0) in
      let base = buf_u64(b1, 112) in
      let rem = cap - base in
      rem <= 0 ? base :
@@ -266,33 +259,15 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
 // ---- Write-all syscall helper ----
 /// Symstore DAG internal helper: wr all step.
 /// Output write helper: all.
-effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
-  len <= 0 ? 0 :
-  (let z = buf_set_u64(b, 1776, fd) + buf_set_u64(b, 1784, src) + buf_set_u64(b, 1792, len) + buf_set_u64(b, 1800, 0) + buf_set_u64(b, 1808, 0) in
-   let niter = (len / 4096) + 64 in
-   let b1 = iterate(ssc_wr_all_step, niter, b) + (z & 0) in
-   buf_u64(b1, 1808));
-
 /// Output formatting helper: cstr.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
   let len = slen_at(b, src, 2048) in
   out_bytes(b, src, len);
 /// JSON/text emission helper: err.
-effect(mmap, write) fn emit_err(b:int, code:int, target:int, hint:int) -> int =
-  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
-  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
-  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
-  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
-  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
-  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
-  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
-  let rc = write_all(b, 2, 15952, p6) in
-  b;
-
 /// Output formatting helper: flush.
 effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   let p = buf_u64(b, 0) in
-  let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
+  let rc = p > 0 ? ssc_write_all(b, fd, 65536, p) : 0 in
   let z = (buf_set_u64(b, 0, 0) & 0) in
   b;
 
@@ -573,7 +548,7 @@ effect(mmap)
 
 
 
-// emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
+// ssc_emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
 effect(mmap, write)
 
@@ -632,7 +607,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
   let fd = sys_openat(-100, b + 12160, 655553, 384) in
   fd < 0 ? -1 :
-  (let wr = write_all(b, fd, data_off, len) in
+  (let wr = ssc_write_all(b, fd, data_off, len) in
    wr < 0 ?
      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
      (let fs = sys_fsync(fd) in
@@ -649,7 +624,7 @@ effect(mmap, openat, write, fsync, unlink, close) fn write_obj_excl(b:int, final
   let fd = sys_openat(-100, b + final_off, 655553, 384) in
   fd == -17 ? (allow_exist != 0 ? 0 : 3) :
   (fd < 0 ? -1 :
-   (let wr = write_all(b, fd, data_off, len) in
+   (let wr = ssc_write_all(b, fd, data_off, len) in
     wr < 0 ?
       (let c1 = sys_close(fd) in let u1 = sys_unlink(b + final_off) in -1) :
       (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
@@ -668,7 +643,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
     (let u0 = sys_unlink(b + 12160) in
      u0 >= -4096 ? sys_openat(-100, b + 12160, 655553, 384) : -1) in
   fd < 0 ? -1 :
-  (let wr = write_all(b, fd, data_off, len) in
+  (let wr = ssc_write_all(b, fd, data_off, len) in
    wr < 0 ?
      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
      (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
@@ -774,7 +749,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int
   let z = res != 0 ? 0 :
     (let fd = sys_openat(-100, b + buf_u64(b, 2088), 655553, 384) in
      fd >= 0 ?
-       (let w = write_all(b, fd, 15888, buf_u64(b, 2104)) in
+       (let w = ssc_write_all(b, fd, 15888, buf_u64(b, 2104)) in
         let c = sys_close(fd) in
         (buf_set_u64(b, 2096, 1) & 0)) :
      (fd != -17 ? (buf_set_u64(b, 2096, -1) & 0) :
@@ -789,7 +764,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssd_acqu
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
   let fd0 = sys_openat(-100, b + lease_path, 655553, 384) in
   fd0 >= 0 ?
-    (let w = write_all(b, fd0, 15888, pl1) in
+    (let w = ssc_write_all(b, fd0, 15888, pl1) in
      let c = sys_close(fd0) in 0) :
   (fd0 != -17 ? -1 :
    (let z = (buf_set_u64(b, 2088, lease_path) & 0) + (buf_set_u64(b, 2096, 0) & 0) + (buf_set_u64(b, 2104, pl1) & 0) in
@@ -1299,19 +1274,19 @@ effect(mmap, openat, fstat, read, close) fn load_actual_obj(b:int, store:int) ->
 /// Execute symstore CLI subcommand: cas put.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_cas_put(b:int) -> int =
   let argc = cli_argc() in
-  argc < 7 ? (let e = emit_err(b, 16788, 16605, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 7 ? (let e = ssc_emit_err(b, 16788, 16605, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    let b3 = copy_argv(b2, 4, 14480) in
    let b4 = copy_argv(b3, 5, 12672) in
    seq_at(b4, 12672, 16658, 32) == 0 ?
-     (let e = emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
+     (let e = ssc_emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
    (let b5 = copy_argv(b4, 6, 15104) in
     let prop_len = read_file_into(b5, 14480, 262144, 1048576) in
     prop_len < 0 ?
-      (let e = emit_err(b5, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b5, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
     (ensure_dag_dirs(b5, 8192) != 0 ?
-      (let e = emit_err(b5, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b5, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let symlen = slen_at(b5, 8500000, 256) in
      let b6 = sha256_hex_at(b5, 8500000, symlen, 12800) in
      let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
@@ -1322,11 +1297,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
      let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
      let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
      (mkdir_ok(b13, 10624) != 0 || mkdir_ok(b13, 11136) != 0 || mkdir_ok(b13, 11648) != 0) ?
-       (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+       (let e = ssc_emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
      (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
       let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
       ssd_acquire_lease(b15, 9600) != 0 ?
-        (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
+        (let e = ssc_emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
       (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
        let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
        let has_prev = ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
@@ -1363,7 +1338,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let ow_rc = write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
         ow_rc != 0 ?
           (let ul = sys_unlink(b19 + 9600) in
-           let e = emit_err(b19, 16783, 8704, 16820) in
+           let e = ssc_emit_err(b19, 16783, 8704, 16820) in
            1) :
         (let p0 = buf_app_bytes(b19, 15376, 0, 12928, 64, 508) in
          let p1 = buf_app_u8(b19, 15376, p0, 9, 508) in
@@ -1378,7 +1353,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let b_ri = rw_rc == 0 ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
          let ul_ri = rw_rc == 0 ? sys_unlink(b_ri + 12160) : 0 in
          rw_rc != 0 ?
-           (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+           (let e = ssc_emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
          (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
           let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
           let bo = out_reset(b19) in
@@ -1402,12 +1377,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute symstore CLI subcommand: diff.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_diff(b:int) -> int =
   let argc = cli_argc() in
-  argc < 5 ? (let e = emit_err(b, 16788, 16613, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 5 ? (let e = ssc_emit_err(b, 16788, 16613, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    let b3 = copy_argv(b2, 4, 14480) in
    let prop_len = read_file_into(b3, 14480, 262144, 1048576) in
-   prop_len < 0 ? (let e = emit_err(b3, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
+   prop_len < 0 ? (let e = ssc_emit_err(b3, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
    (let symlen = slen_at(b3, 8500000, 256) in
     let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
     let b5 = sha256_hex_at(b4, 262144, prop_len, 12928) in
@@ -1607,10 +1582,10 @@ fn load_refs_index(b:int, store:int) -> int =
 /// Execute symstore CLI subcommand: dag commit.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_dag_commit(b:int) -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let e = emit_err(b, 16788, 16618, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 3 ? (let e = ssc_emit_err(b, 16788, 16618, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    ensure_dag_dirs(b1, 8192) != 0 ?
-     (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    // Resolve parent (default: read HEAD if exists else NONE)
    (let b_hd = build_path4(b1, 10112, 8192, 16688, 0, 0) in
     let hlen = ssd_read_small_file(b_hd, 10112, 13840, 80) in
@@ -1621,7 +1596,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let b_p = (argc >= 5 && (let bx = copy_argv(b_p0, 3, 12672) in seq_at(bx, 12672, 16674, 16) != 0)) ?
       copy_argv(b_p0, 4, 13840) : b_p0 in
     ssd_collect_refs(b_p, 8192) != 0 ?
-      (let e = emit_err(b_p, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b_p, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b2 = ssd_sort_refs_by_name(b_p) in
      let cnt = buf_u64(b2, 2176) in
      let z0 = (buf_set_u64(b2, 2504, 0) & 0) in
@@ -1635,7 +1610,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
      let ex = openat_ro_nf(b7, 10112) in
      let sw_rc = ex >= 0 ? (let c0 = sys_close(ex) in 0) :
                  write_file_atomic(b7, 11648, 10112, 1310720, slen, 1) in
-     sw_rc != 0 ? (let e = emit_err(b7, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+     sw_rc != 0 ? (let e = ssc_emit_err(b7, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
      // Build DAG commit node
      (let d0 = buf_app_cstr(b7, 8500000, 0, 17813, 480) in
       let d1 = buf_app_cstr(b7, 8500000, d0, 13840, 480) in
@@ -1649,14 +1624,14 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let b10 = make_sha_file(b9, 12672, 14096, 16715) in
       let b11 = build_path4(b10, 10112, 8192, 16693, 12672, 0) in
       let dw_rc = write_file_atomic(b11, 11648, 10112, 8500000, d6, 1) in
-      dw_rc != 0 ? (let e = emit_err(b11, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+      dw_rc != 0 ? (let e = ssc_emit_err(b11, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
       // Update HEAD and TREE_HEAD atomically + pre-compute SHA256SUMS digest (.scache)
       (let z1 = buf_set_byte(b11, 14096 + 64, 10) + buf_set_byte(b11, 13968 + 64, 10) in
        let b12 = (z1 & 0) + (build_path4(b11, 10112, 8192, 16688, 0, 0)) in
        let hw_rc = write_file_atomic(b12, 8192, 10112, 14096, 65, 1) in
        let b12t = (hw_rc & 0) + (build_path4(b12, 10112, 8192, 19550, 0, 0)) in
        let tw_rc = write_file_atomic(b12t, 8192, 10112, 13968, 65, 1) in
-       (hw_rc != 0 || tw_rc != 0) ? (let e = emit_err(b12t, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+       (hw_rc != 0 || tw_rc != 0) ? (let e = ssc_emit_err(b12t, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
        (let z_sc = buf_set_byte(b12t, 13968 + 64, 0) + (buf_set_u64(b12t, 2504, 0) & 0) in
         let b_s1 = (z_sc & 0) + ((cnt > 0) ? (iterate(sums_emit_row, cnt, b12t)) : (b12t)) in
         let s_len = buf_u64(b_s1, 2504) in
@@ -1667,7 +1642,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let b_s4 = build_path4(b_s3, 11648, 8192, 16693, 0, 0) in
         let b_s5 = build_path4(b_s4, 10112, 8192, 16693, 12672, 0) in
         let sc_rc = write_file_atomic(b_s5, 11648, 10112, 14224, 82, 0) in
-        sc_rc != 0 ? (let e = emit_err(b_s5, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+        sc_rc != 0 ? (let e = ssc_emit_err(b_s5, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
         (let z_ri = (buf_set_u64(b_s5, 2504, 0) & 0) in
          let b_ri1 = (z_ri & 0) + ((cnt > 0) ? (iterate(ridx_emit_row, cnt, b_s5)) : (b_s5)) in
          let ri_len = buf_u64(b_ri1, 2504) in
@@ -1690,11 +1665,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Symstore DAG helper: cmd materialize.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_materialize(b:int) -> int =
   let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 16629, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 4 ? (let e = ssc_emit_err(b, 16788, 16629, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8501000) in
    mkdir_ok(b2, 8501000) != 0 ?
-     (let e = emit_err(b2, 16762, 8501000, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b2, 16762, 8501000, 16820) in (e >= 0 ? 1 : 1)) :
    (let ridx_rc = load_refs_index(b2, 8192) in
     let b_ri = ridx_rc == 0 ?
       (let z_r0 = buf_set_u64(b2, 2504, 0) in
@@ -1714,7 +1689,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let fast_ok = buf_u64(b_ri, 3096) in
     let fb_err = fast_ok == 1 ? 0 : ssd_collect_refs(b_ri, 8192) in
     fb_err != 0 ?
-      (let e = emit_err(b_ri, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b_ri, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b3 = fast_ok == 1 ? b_ri : ssd_sort_refs_by_name(b_ri) in
      let cnt = buf_u64(b3, 2176) in
      // 1. Canonical snapshot merkle root (skip redundant SHA-256 when byte-identical to TREE_HEAD snapshot)
@@ -1733,7 +1708,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let z1 = buf_set_byte(b5, 13968 + 64, 10) in
     let b6 = (z1 & 0) + (build_path4(b5, 10112, 8501000, 16750, 0, 0)) in
     let mr_rc = write_file_atomic(b6, 8501000, 10112, 13968, 65, 1) in
-    mr_rc != 0 ? (let e = emit_err(b6, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+    mr_rc != 0 ? (let e = ssc_emit_err(b6, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
     // Check content-addressed digest cache for SHA256SUMS + semantic_index.tsv when snap matched
     (let z_nul = buf_set_byte(b6, 13968 + 64, 0) in
      let b_mc = (z_nul & 0) + (make_sha_file(b6, 12672, 13968, 19564)) in
@@ -1760,7 +1735,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
      let b8 = sc_hit == 1 ? b7 : sha256_hex_at(b7, 1310720, sums_len, 14224) in
      let b9 = build_path4(b8, 10112, 8501000, 16720, 0, 0) in
      let sm_rc = write_file_atomic(b9, 8501000, 10112, 1310720, sums_len, 1) in
-     sm_rc != 0 ? (let e = emit_err(b9, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+     sm_rc != 0 ? (let e = ssc_emit_err(b9, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
      // 3. semantic_index.tsv
      (let ih = buf_app_cstr(b9, 3407872, 0, 17840, 1048000) in
       let z3 = buf_set_u64(b9, 2512, ih) in
@@ -1776,7 +1751,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          b_dp) : b11 in
       let b12 = build_path4(b11c, 10112, 8501000, 16731, 0, 0) in
       let ix_rc = write_file_atomic(b12, 8501000, 10112, 3407872, idx_len, 1) in
-      ix_rc != 0 ? (let e = emit_err(b12, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+      ix_rc != 0 ? (let e = ssc_emit_err(b12, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
       (let bo = out_reset(b12) in
        let bo1 = out_cstr(bo, 17706) in
        let bo2 = out_i64(bo1, cnt) in
@@ -2331,7 +2306,7 @@ effect(mmap, write) fn serve_impact_sym(b:int) -> int =
 /// Execute symstore CLI subcommand: impact.
 effect(mmap, write) fn cmd_impact(b:int) -> int =
   let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 4 ? (let e = ssc_emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    serve_impact_sym(b2));
@@ -2400,7 +2375,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let do_sync = buf_u64(b, 2748) in
   let prop_len = read_file_into(b, 14480, 262144, 1048576) in
   prop_len < 0 ?
-    (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
+    (let e = ssc_emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
   (let symlen = slen_at(b, 8500000, 256) in
    let b6 = sha256_hex_at(b, 8500000, symlen, 12800) in
    let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
@@ -2411,11 +2386,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
    let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
    (mkdir_ok(b13, 10624) != 0 || mkdir_ok(b13, 11136) != 0 || mkdir_ok(b13, 11648) != 0) ?
-     (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
     let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
     ssd_acquire_lease(b15, 9600) != 0 ?
-      (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
+      (let e = ssc_emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
     (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
      let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
      let has_prev = ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
@@ -2459,7 +2434,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         write_file_atomic_fast(b19, 10624, 8704, 262144, prop_len, do_sync) in
       ow_rc != 0 ?
         (let ul = sys_unlink(b19 + 9600) in
-         let e = emit_err(b19, 16783, 8704, 16820) in
+         let e = ssc_emit_err(b19, 16783, 8704, 16820) in
          1) :
       (let p0 = buf_app_bytes(b19, 15376, 0, 12928, 64, 508) in
        let p1 = buf_app_u8(b19, 15376, p0, 9, 508) in
@@ -2474,7 +2449,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let b_ri = rw_rc == 0 ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
        let ul_ri = rw_rc == 0 ? sys_unlink(b_ri + 12160) : 0 in
        rw_rc != 0 ?
-         (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+         (let e = ssc_emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
        (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
         let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
         let bo = out_reset(b19) in
@@ -2518,7 +2493,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        (let p2 = serve_next_tok(b, p1, 8500000) in
         let rc = p2 >= 0 ? serve_impact_sym(b) : 2 in
         b) :
-       (let e = emit_err(b, 16806, 12672, 16854) in
+       (let e = ssc_emit_err(b, 16806, 12672, 16854) in
         b))))))));
 
 // ===== ARCH-3: Semantic Impact & Graph Engine (REFS_INDEX + fail-closed) =====
@@ -2971,7 +2946,7 @@ effect(mmap) fn a3_check_tsv(b:int, argc:int, idx:int) -> int =
 /// Execute symstore CLI subcommand: query.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_query(b:int) -> int =
   let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 20500, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 4 ? (let e = ssc_emit_err(b, 16788, 20500, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    let tsv = a3_check_tsv(b2, argc, 4) in
@@ -3072,7 +3047,7 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
 /// Execute symstore CLI subcommand: impact v2.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_impact_v2(b:int) -> int =
   let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 4 ? (let e = ssc_emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    let tsv = a3_check_tsv(b2, argc, 4) in
@@ -3235,7 +3210,7 @@ effect(fs_rw, mmap) fn a3_emit_store_nf(b:int, tsv:int) -> int =
 /// Execute symstore CLI subcommand: graph.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_graph(b:int) -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let e = emit_err(b, 16788, 20512, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 3 ? (let e = ssc_emit_err(b, 16788, 20512, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let tsv = (a3_check_tsv(b1, argc, 3) != 0 || a3_check_tsv(b1, argc, 4) != 0) ? 1 : 0 in
    let tot = a3_load_store_refs(b1, 8192) in
@@ -3316,12 +3291,12 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
 /// Execute symstore CLI subcommand: serve.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_serve(b:int) -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let e = emit_err(b, 16788, 17900, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 3 ? (let e = ssc_emit_err(b, 16788, 17900, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let do_sync = (argc >= 4 && seq_at(copy_argv(b1, 3, 12672), 12672, 17910, 16) != 0) ? 0 : 1 in
    let z = (buf_set_u64(b1, 2748, do_sync) & 0) + (buf_set_u64(b1, 2756, 0) & 0) in
    ensure_dag_dirs(b1, 8192) != 0 ?
-     (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
      (let b2 = iterate(ssd_serve_one_step, 100000, b1) in b2 >= 0 ? 0 : 0));
 
 // ===========================================================================
@@ -3362,7 +3337,7 @@ effect(mmap) fn init_occ_strs(b:int) -> int = init_occ_strs_6(init_occ_strs_5(in
 effect(mmap, openat, write, fsync, close) fn append_file_sync(b:int, path_off:int, data_off:int, len:int, do_sync:int) -> int =
   let fd = sys_openat(-100, b + path_off, 656449, 384) in
   fd < 0 ? -1 :
-  (let wr = write_all(b, fd, data_off, len) in
+  (let wr = ssc_write_all(b, fd, data_off, len) in
    let fs = wr >= 0 ? (do_sync != 0 ? sys_fsync(fd) : 0) : -1 in
    let c0 = sys_close(fd) in
    wr >= 0 ? 0 : -1);
@@ -3517,7 +3492,7 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
      (m == 0 ? sys_openat(-100, b + final_off, 655553, 384) : -1) + (zm & 0)) : fd0 in
   fd == -17 ? (allow_exist != 0 ? 0 : 3) :
   (fd < 0 ? -1 :
-   (let wr = write_all(b, fd, data_off, len) in
+   (let wr = ssc_write_all(b, fd, data_off, len) in
     wr < 0 ?
       (let c1 = sys_close(fd) in let u1 = sys_unlink(b + final_off) in -1) :
       (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
@@ -3550,14 +3525,14 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let data_off = is_c != 0 ? buf_u64(b, meta + 8) : 262144 in
   let prop_len = is_c != 0 ? buf_u64(b, meta + 16) : read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
-    (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
+    (emit_json != 0 ? (let e = ssc_emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
   ((prechecked == 0 && ssd_verify_gs_source(b, data_off, prop_len) != 0) ?
-    (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
+    (emit_json != 0 ? (let e = ssc_emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
   ((prechecked == 0 && ensure_dag_dirs(b, 8192) != 0) ?
-    (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
+    (emit_json != 0 ? (let e = ssc_emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
   (let b_txd = prechecked == 0 ? build_path4(b, 12160, 8192, 20784, 0, 0) : b in
    (prechecked == 0 && mkdir_ok(b_txd, 12160) != 0) ?
-     (emit_json != 0 ? (let e = emit_err(b_txd, 16762, 12160, 16820) in (e >= 0 ? 1 : 1)) : 1) :
+     (emit_json != 0 ? (let e = ssc_emit_err(b_txd, 16762, 12160, 16820) in (e >= 0 ? 1 : 1)) : 1) :
    (let b8 = is_c != 0 ?
       (let c1 = bslice_move_n(b_txd, 12800, b_txd, meta + 24, 65) in
        let c2 = bslice_move_n(c1, 12928, c1, meta + 88, 65) in
@@ -3572,10 +3547,10 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let b12 = build_store_dir(b11, 11136, 16406, 4, 13696) in
     let b13 = buf_u64(b12, 3608) != 0 ? b12 : build_store_dir(b12, 11648, 16411, 6, 13696) in
     (prechecked == 0 && ensure_shard_dirs_fast(b13, 0) != 0) ?
-      (emit_json != 0 ? (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
+      (emit_json != 0 ? (let e = ssc_emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
     (let b15 = buf_u64(b13, 3608) != 0 ? b13 : build_store_file(b13, 9600, 16411, 6, 13696, 12800, 16702, 6) in
      (buf_u64(b13, 3608) == 0 && ssd_acquire_lease(b15, 9600) != 0) ?
-       (emit_json != 0 ? (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
+       (emit_json != 0 ? (let e = ssc_emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
      (let b17 = build_store_file(b15, 10112, 16406, 4, 13696, 12800, 16551, 4) in
       let exp_none = (prechecked != 0 && seq_at(b17, 15104, 16683, 8) != 0) ? 1 : 0 in
       let has_prev = exp_none != 0 ? 0 : (ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0) in
@@ -3648,22 +3623,22 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute the lease subcommand acquiring or renewing a symbol write lease.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_lease(b:int) -> int =
   let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 20736, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 4 ? (let e = ssc_emit_err(b, 16788, 20736, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    ensure_dag_dirs(b2, 8192) != 0 ?
-     (let e = emit_err(b2, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b2, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let symlen = slen_at(b2, 8500000, 256) in
     let b3 = sha256_hex_at(b2, 8500000, symlen, 12800) in
     let b4 = ssd_make_shard2(b3, 13696, 12800) in
     let b5 = build_path4(b4, 11136, 8192, 16406, 13696, 0) in
     let b6 = build_path4(b5, 11648, 8192, 16411, 13696, 0) in
     (mkdir_ok(b6, 11136) != 0 || mkdir_ok(b6, 11648) != 0) ?
-      (let e = emit_err(b6, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b6, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b7 = make_sha_file(b6, 12672, 12800, 16702) in
      let b8 = build_path4(b7, 9600, 8192, 16411, 13696, 12672) in
      ssd_acquire_lease(b8, 9600) != 0 ?
-       (let e = emit_err(b8, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
+       (let e = ssc_emit_err(b8, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
      (let b9 = make_sha_file(b8, 12672, 12800, 16551) in
       let b10 = build_path4(b9, 10112, 8192, 16406, 13696, 12672) in
       let has_prev = ssd_read_ref_record(b10, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
@@ -3678,13 +3653,13 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute the occ-commit subcommand applying a single guarded symbol update.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_occ_commit(b:int) -> int =
   let argc = cli_argc() in
-  argc < 7 ? (let e = emit_err(b, 16788, 20744, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 7 ? (let e = ssc_emit_err(b, 16788, 20744, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8500000) in
    let b3 = copy_argv(b2, 4, 14480) in
    let b4 = copy_argv(b3, 5, 12672) in
    seq_at(b4, 12672, 20776, 16) == 0 ?
-     (let e = emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
+     (let e = ssc_emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
    (let b5 = copy_argv(b4, 6, 15104) in
     occ_commit_core(b5, 1, 1, 0)));
 
@@ -3732,7 +3707,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute the batch-commit subcommand for multi-symbol atomic updates.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_batch_commit(b:int) -> int =
   let argc = cli_argc() in
-  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
+  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = ssc_emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1_s = copy_argv(b, 2, 8192) in let z_sl = buf_set_u64(b1_s, 3592, slen_at(b1_s, 8192, 512)) + buf_set_u64(b1_s, 3600, sys_getpid()) in let b1 = b1_s + (z_sl & 0) in
    let n = (argc - 3) / 3 in
    let z = buf_set_u64(b1, 3400, argc) + buf_set_u64(b1, 3416, 0) + buf_set_u64(b1, 3424, 0) + buf_set_u64(b1, 3560, 9393216) + buf_set_u64(b1, 3584, 0) in
@@ -3745,11 +3720,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
       val_err) :
      ((ensure_dag_dirs(bv, 8192) != 0 || mkdir_ok(build_path4(bv, 12160, 8192, 20784, 0, 0), 12160) != 0) ?
-        (let e = emit_err(bv, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+        (let e = ssc_emit_err(bv, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
       (let b_lp = n > 0 ? build_path4(bv, 9600, 8192, 16411, 16702, 0) : bv in
        let bl_rc = n > 0 ? ssd_acquire_lease(b_lp, 9600) : 0 in
        bl_rc != 0 ?
-         (let e = emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
+         (let e = ssc_emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
        (let z_bl = buf_set_u64(b_lp, 3608, 1) in
         let b2_raw = n > 0 ? iterate(batch_commit_step, n, b_lp + (z_bl & 0)) : b_lp in
         let z_bl0 = buf_set_u64(b2_raw, 3608, 0) in
@@ -3778,11 +3753,11 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute the gc subcommand pruning unreferenced symbol-store objects.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_gc(b:int) -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let e = emit_err(b, 16788, 20768, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 3 ? (let e = ssc_emit_err(b, 16788, 20768, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let dry = (argc >= 4 && seq_at(copy_argv(b1, 3, 12672), 12672, 20808, 16) != 0) ? 1 : 0 in
    ensure_dag_dirs(b1, 8192) != 0 ?
-     (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let bo = out_reset(b1) in
     let bo1 = out_cstr(bo, 21200) in let bo2 = out_i64(bo1, dry) in
     let bo3 = out_cstr(bo2, 21228) in let fl = out_flush(bo3, 1) in
@@ -3962,7 +3937,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute the batch-commit-pack subcommand writing packed records atomically.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_batch_commit_pack(b:int) -> int =
   let argc = cli_argc() in
-  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 21316, 16854) in (e >= 0 ? 2 : 2)) :
+  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = ssc_emit_err(b, 16788, 21316, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1_s = copy_argv(b, 2, 8192) in let z_sl = buf_set_u64(b1_s, 3592, slen_at(b1_s, 8192, 512)) + buf_set_u64(b1_s, 3600, sys_getpid()) in let b1 = b1_s + (z_sl & 0) in
    let n = (argc - 3) / 3 in
    let z = buf_set_u64(b1, 3400, argc) + buf_set_u64(b1, 3416, 0) + buf_set_u64(b1, 3424, 0) + buf_set_u64(b1, 3560, 9393216) + buf_set_u64(b1, 3584, 0) + buf_set_u64(b1, 3616, 0) in
@@ -3976,10 +3951,10 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let b_txp = build_path4(b_txd, 10624, 8192, 20784, 20792, 0) in
     let b_pkp = build_path4(b_txp, 11136, 8192, 20784, 21300, 0) in
     (ensure_dag_dirs(b_pkp, 8192) != 0 || mkdir_ok(b_pkp, 12160) != 0) ?
-      (let e = emit_err(b_pkp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b_pkp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b_lp = n > 0 ? build_path4(b_pkp, 9600, 8192, 16411, 16702, 0) : b_pkp in
      let bl_rc = n > 0 ? ssd_acquire_lease(b_lp, 9600) : 0 in
-     bl_rc != 0 ? (let e = emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
+     bl_rc != 0 ? (let e = ssc_emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
      (let plen = ssd_read_small_file(b_lp, 11136, 25040000, 8000000) in
       let lrc = plen > 0 ? pack_load_rec(b_lp, 25040000, 25040000 + plen) : 0 in
       lrc != 0 ? (let ul = sys_unlink(b_lp + 9600) in 1) :
@@ -4011,11 +3986,11 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
 /// Execute the materialize-pack subcommand unpacking stored records to objects.
 effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn cmd_materialize_pack(b:int) -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let e = emit_err(b, 16788, 21340, 16854) in (e >= 0 ? 2 : 2)) :
+  argc < 3 ? (let e = ssc_emit_err(b, 16788, 21340, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let z_sl = buf_set_u64(b1, 3592, slen_at(b1, 8192, 512)) + buf_set_u64(b1, 3600, sys_getpid()) + buf_set_u64(b1, 3648, 0) + buf_set_u64(b1, 3656, 0) + buf_set_u64(b1, 3696, 0) in
    let bp = build_path4(b1 + (z_sl & 0), 12160, 8192, 20784, 21300, 0) in
-   ensure_dag_dirs(bp, 8192) != 0 ? (let e = emit_err(bp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+   ensure_dag_dirs(bp, 8192) != 0 ? (let e = ssc_emit_err(bp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let plen = ssd_read_small_file(bp, 12160, 25040000, 8000000) in
     let z2 = buf_set_u64(bp, 3632, 25040000) + buf_set_u64(bp, 3640, 25040000 + (plen > 0 ? plen : 0)) in
     let b2 = plen > 0 ? iterate(mat_pack_s, 20000, bp + (z2 & 0)) : bp in
@@ -4097,17 +4072,17 @@ fn ssd_dispatch_main(b:int) -> int =
   let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
   let argc = cli_argc() in
   argc < 2 ?
-    (let rc = write_all(b0, 1, 16894, 299) in 0) :
+    (let rc = ssc_write_all(b0, 1, 16894, 299) in 0) :
   (let b1 = copy_argv(b0, 1, 12672) in
    (seq_at(b1, 12672, 16641, 16) != 0 ||
     seq_at(b1, 12672, 16648, 16) != 0) ?
-     (let rc = write_all(b1, 1, 16894, 299) in 0) :
+     (let rc = ssc_write_all(b1, 1, 16894, 299) in 0) :
    (seq_at(b1, 12672, 16600, 16) != 0 ?
      (argc < 3 ? 2 :
       (let b2 = copy_argv(b1, 2, 8192) in
        ensure_dag_dirs(b2, 8192) != 0 ?
-         (let e = emit_err(b2, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-         (let rc = write_all(b2, 1, 17194, 24) in 0))) :
+         (let e = ssc_emit_err(b2, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+         (let rc = ssc_write_all(b2, 1, 17194, 24) in 0))) :
    (seq_at(b1, 12672, 16605, 16) != 0 ? cmd_cas_put(b1) :
    (seq_at(b1, 12672, 16613, 16) != 0 ? cmd_diff(b1) :
    (seq_at(b1, 12672, 16618, 16) != 0 ? cmd_dag_commit(b1) :
@@ -4123,7 +4098,7 @@ fn ssd_dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 21316, 20) != 0 ? cmd_batch_commit_pack(b1) :
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
   (ssd_is_exec_sha_st(b1) != 0 ? cmd_exec_sha_selftest(b1) :
-   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))))))))))))));
+   (let e = ssc_emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))))))))))))));
 
 /// Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =

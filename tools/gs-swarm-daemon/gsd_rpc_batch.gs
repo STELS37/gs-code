@@ -337,16 +337,6 @@ effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
 /// Extracts one reversed decimal digit during u64 formatting.
 /// Formats and writes a 64-bit unsigned integer followed by newline.
 /// Emits three key-value diagnostic fields to stdout.
-effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
-  let buf = mem + 50000 in
-  let b0 = buf_set_byte(buf, 0, c0) in
-  let b1 = buf_set_byte(buf, 1, c1) in
-  let b2 = buf_set_byte(buf, 2, c2) in
-  let b3 = buf_set_byte(buf, 3, 61) in
-  let w = sys_write(1, buf, 4) in
-  let wn = gsd_c_emit_u64_nl(mem, val) in
-  (b0 + b1 + b2 + b3 + w + wn) & 0;
-
 /// Emits the RPC batch OK summary line to stdout.
 effect(mmap, write) fn gr_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
@@ -576,24 +566,24 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   let bsp = gr_sb_selftest(mem) in
   let pcv = gr_pc_selftest(mem) in
   // Emit compact status lines
-  let e0 = gr_emit_kv3(mem, 66, 77, 71, mg_ok) in
-  let e1 = gr_emit_kv3(mem, 66, 76, 78, ln_ok) in
-  let e2 = gr_emit_kv3(mem, 82, 84, 82, rtr) in
-  let e3 = gr_emit_kv3(mem, 67, 72, 75, ch_ok) in
-  let e4 = gr_emit_kv3(mem, 67, 84, 88, ctx_ok) in
-  let e5 = gr_emit_kv3(mem, 72, 79, 76, hole_ok) in
-  let e6 = gr_emit_kv3(mem, 84, 72, 81, th_ok) in
-  let e7 = gr_emit_kv3(mem, 67, 79, 78, con) in
-  let e8 = gr_emit_kv3(mem, 82, 66, 75, rbk_ok) in
-  let e9 = gr_emit_kv3(mem, 76, 65, 67, lac) in
-  let ea = gr_emit_kv3(mem, 79, 87, 78, own_rej) in
-  let eb = gr_emit_kv3(mem, 76, 82, 78, lrn) in
-  let ec = gr_emit_kv3(mem, 76, 69, 88, lex) in
-  let ed = gr_emit_kv3(mem, 84, 67, 80, tcp) in
-  let ebsp = gr_emit_kv3(mem, 66, 83, 80, bsp) in
-  let epcv = gr_emit_kv3(mem, 80, 67, 86, pcv) in
-  let esep = gr_emit_kv3(mem, 83, 69, 80, sep_rc) in
-  let elex = gr_emit_kv3(mem, 69, 88, 80, lex_rc) in
+  let e0 = gsd_c_emit_kv(mem, 66, 77, 71, mg_ok) in
+  let e1 = gsd_c_emit_kv(mem, 66, 76, 78, ln_ok) in
+  let e2 = gsd_c_emit_kv(mem, 82, 84, 82, rtr) in
+  let e3 = gsd_c_emit_kv(mem, 67, 72, 75, ch_ok) in
+  let e4 = gsd_c_emit_kv(mem, 67, 84, 88, ctx_ok) in
+  let e5 = gsd_c_emit_kv(mem, 72, 79, 76, hole_ok) in
+  let e6 = gsd_c_emit_kv(mem, 84, 72, 81, th_ok) in
+  let e7 = gsd_c_emit_kv(mem, 67, 79, 78, con) in
+  let e8 = gsd_c_emit_kv(mem, 82, 66, 75, rbk_ok) in
+  let e9 = gsd_c_emit_kv(mem, 76, 65, 67, lac) in
+  let ea = gsd_c_emit_kv(mem, 79, 87, 78, own_rej) in
+  let eb = gsd_c_emit_kv(mem, 76, 82, 78, lrn) in
+  let ec = gsd_c_emit_kv(mem, 76, 69, 88, lex) in
+  let ed = gsd_c_emit_kv(mem, 84, 67, 80, tcp) in
+  let ebsp = gsd_c_emit_kv(mem, 66, 83, 80, bsp) in
+  let epcv = gsd_c_emit_kv(mem, 80, 67, 86, pcv) in
+  let esep = gsd_c_emit_kv(mem, 83, 69, 80, sep_rc) in
+  let elex = gsd_c_emit_kv(mem, 69, 88, 80, lex_rc) in
   let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && sep_rc == 7 && lex_rc == 3 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1 && bsp == 1 && pcv == 1 && ((esep + elex) & 0) == 0) ? 1 : 0 in
   let ee = all_ok == 1 ? gr_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in

@@ -41,19 +41,12 @@ effect(mmap) fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 /// Scan one 8-byte word for a NUL byte during string length calculation.
-effect(mmap) fn ssca_slen_q_step(b:int, i:int) -> int =
-  buf_u64(b, 72) != 0 ? b :
-  (let w = buf_u64(b, buf_u64(b, 88) + (i << 3)) in
-   let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
-   m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 112, i << 3)) & 0)) :
-            (b + (buf_set_u64(b, 112, (i + 1) << 3) & 0)));
-
 /// Compute the bounded length of a NUL-terminated string at an offset.
 effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
     (let z0 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
-     let b1 = iterate(ssca_slen_q_step, nq, b) + (z0 & 0) in
+     let b1 = iterate(ssc_slen_q_step, nq, b) + (z0 & 0) in
      let base = buf_u64(b1, 112) in
      let rem = cap - base in
      rem <= 0 ? base :
@@ -242,35 +235,17 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   (z1 & 0) + ((p0 + cnt));
 
 // ---- Write-all syscall helper ----
-/// Perform one write syscall iteration for write_all.
+/// Perform one write syscall iteration for ssc_write_all.
 /// Write the entire byte slice to a file descriptor.
-effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
-  len <= 0 ? 0 :
-  (let z = buf_set_u64(b, 1776, fd) + buf_set_u64(b, 1784, src) + buf_set_u64(b, 1792, len) + buf_set_u64(b, 1800, 0) + buf_set_u64(b, 1808, 0) in
-   let niter = (len / 4096) + 64 in
-   let b1 = iterate(ssc_wr_all_step, niter, b) + (z & 0) in
-   buf_u64(b1, 1808));
-
 /// Append a NUL-terminated string from the buffer to output.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
   let len = slen_at(b, src, 2048) in
   out_bytes(b, src, len);
 /// Emit a structured fail-closed error message to stderr.
-effect(mmap, write) fn emit_err(b:int, code:int, target:int, hint:int) -> int =
-  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
-  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
-  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
-  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
-  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
-  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
-  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
-  let rc = write_all(b, 2, 15952, p6) in
-  b;
-
 /// Flush buffered output bytes to the target file descriptor.
 effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   let p = buf_u64(b, 0) in
-  let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
+  let rc = p > 0 ? ssc_write_all(b, fd, 65536, p) : 0 in
   let z = buf_set_u64(b, 0, 0) in
   b;
 
@@ -491,7 +466,7 @@ effect(mmap)
 
 effect(mmap)
 
-// emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
+// ssc_emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
 effect(mmap, write)
 
@@ -518,7 +493,7 @@ effect(mmap, openat, write, unlink, close) fn write_obj_excl(b:int, final_off:in
   let fd = sys_openat(-100, b + final_off, 655553, 384) in
   fd == -17 ? 1 :
   (fd < 0 ? -1 :
-   (let wr = write_all(b, fd, data_off, len) in
+   (let wr = ssc_write_all(b, fd, data_off, len) in
     let c0 = sys_close(fd) in
     wr < 0 ? (let u0 = sys_unlink(b + final_off) in -1) : 0));
 
@@ -549,7 +524,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
   let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
   fd < 0 ? -1 :
-  (let wr = write_all(b, fd, data_off, len) in
+  (let wr = ssc_write_all(b, fd, data_off, len) in
    wr < 0 ?
      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
      (let fs = do_dir >= 0 ? sys_fsync(fd) : 0 in
@@ -571,7 +546,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
   let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
   let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
   fd < 0 ? -1 :
-  (let wr = write_all(b, fd, data_off, len) in
+  (let wr = ssc_write_all(b, fd, data_off, len) in
    wr < 0 ?
      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
      (let c2 = sys_close(fd) in
@@ -632,7 +607,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int
   let z = res != 0 ? 0 :
     (let fd = sys_openat(-100, b + buf_u64(b, 2088), 655553, 384) in
      fd >= 0 ?
-       (let w = write_all(b, fd, 15888, buf_u64(b, 2104)) in
+       (let w = ssc_write_all(b, fd, 15888, buf_u64(b, 2104)) in
         let c = sys_close(fd) in
         buf_set_u64(b, 2096, 1)) :
      (fd != -17 ? buf_set_u64(b, 2096, -1) :
@@ -721,7 +696,7 @@ effect(mmap)
 /// Insert a symbol body and ref record into the CAS store atomically.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:int, json_mode:int, quiet:int) -> int =
   ensure_store_dirs(b, store) != 0 ?
-    (let e = quiet == 0 ? emit_err(b, 16428, store, 16441) : b in (e >= 0 ? 1 : 1)) :
+    (let e = quiet == 0 ? ssc_emit_err(b, 16428, store, 16441) : b in (e >= 0 ? 1 : 1)) :
   (let symlen = slen_at(b, sym, 256) in
    let b1 = sha256_hex_at(b, sym, symlen, 12800) in
    let b2 = sha256_hex_at(b1, body_off, body_len, 12928) in
@@ -732,18 +707,18 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b7 = build_path4(b6, 11136, store, 16406, 13696, 0) in
    let b8 = build_path4(b7, 11648, store, 16411, 13696, 0) in
    (mkdir_ok(b8, 10624) != 0 || mkdir_ok(b8, 11136) != 0 || mkdir_ok(b8, 11648) != 0) ?
-     (let e = quiet == 0 ? emit_err(b8, 16465, store, 16479) : b8 in (e >= 0 ? 1 : 1)) :
+     (let e = quiet == 0 ? ssc_emit_err(b8, 16465, store, 16479) : b8 in (e >= 0 ? 1 : 1)) :
    (let b9 = make_sha_file(b8, 12672, 12800, 16506) in
     let b10 = build_path4(b9, 9600, store, 16411, 13696, 12672) in
     ssca_acquire_lease(b10, 9600) != 0 ?
-      (let e = quiet == 0 ? emit_err(b10, 16513, sym, 16526) : b10 in (e >= 0 ? 3 : 3)) :
+      (let e = quiet == 0 ? ssc_emit_err(b10, 16513, sym, 16526) : b10 in (e >= 0 ? 3 : 3)) :
     (let b11 = make_sha_file(b10, 12672, 12800, 16551) in
      let b12 = build_path4(b11, 10112, store, 16406, 13696, 12672) in
      let has_prev = ssca_read_ref_record(b12, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
      let prev_str = has_prev != 0 ? 13184 : 16556 in
      (expect_off != 0 && buf_byte(b12, expect_off) != 0 && seq_at(b12, expect_off, prev_str, 128) == 0) ?
        (let ul = sys_unlink(b12 + 9600) in
-        let e = quiet == 0 ? emit_err(b12, 16561, sym, 16576) : b12 in
+        let e = quiet == 0 ? ssc_emit_err(b12, 16561, sym, 16576) : b12 in
         3) :
      (let b13 = make_sha_file(b12, 12672, 12928, 16600) in
       // build obj_path into P_TMP? No, write_file_atomic uses P_TMP. Use P_SRC(8960) for obj_path!
@@ -754,7 +729,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         write_file_atomic(b14, 10624, 8960, body_off, body_len, 1) in
       ow_rc != 0 ?
         (let ul = sys_unlink(b14 + 9600) in
-         let e = quiet == 0 ? emit_err(b14, 16605, 8960, 16479) : b14 in
+         let e = quiet == 0 ? ssc_emit_err(b14, 16605, 8960, 16479) : b14 in
          1) :
       (let p0 = buf_app_bytes(b14, 15376, 0, 12928, 64, 508) in
        let p1 = buf_app_u8(b14, 15376, p0, 9, 508) in
@@ -765,7 +740,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let rw_rc = write_file_atomic(b14, 11136, 10112, 15376, p5, 1) in
        let ul = sys_unlink(b14 + 9600) in
        rw_rc != 0 ?
-         (let e = quiet == 0 ? emit_err(b14, 16617, 10112, 16479) : b14 in (e >= 0 ? 1 : 1)) :
+         (let e = quiet == 0 ? ssc_emit_err(b14, 16617, 10112, 16479) : b14 in (e >= 0 ? 1 : 1)) :
        (quiet != 0 ? 0 :
         (let changed = (has_prev == 0 || seq_at(b14, 13184, 12928, 65) == 0) ? 1 : 0 in
          let abi_changed = (has_prev == 0 || seq_at(b14, 13312, 13056, 65) == 0) ? 1 : 0 in
@@ -1175,10 +1150,10 @@ effect(mmap, openat, write, close) fn bundle_spill_v2(b:int, pos:int) -> int =
      let fd = sys_openat(-100, b + (zb & 0) + 12160, 131649, 420) in
      fd < 0 ? -1 :
      (let wlen = pos > 16 ? pos - 16 : 0 in
-      let wrc = wlen > 0 ? write_all(b, fd, 2359296 + 16, wlen) : 0 in
+      let wrc = wlen > 0 ? ssc_write_all(b, fd, 2359296 + 16, wlen) : 0 in
       wrc != 0 ? (let c = sys_close(fd) in -1) :
       ((buf_set_u64(b, 2656, 1) + buf_set_u64(b, 2664, fd) + buf_set_u64(b, 2672, wlen) + buf_set_u64(b, 2440, 0)) & 0))) :
-    (let wrc = pos > 0 ? write_all(b, buf_u64(b, 2664), 2359296, pos) : 0 in
+    (let wrc = pos > 0 ? ssc_write_all(b, buf_u64(b, 2664), 2359296, pos) : 0 in
      wrc != 0 ? -1 :
      ((buf_set_u64(b, 2672, buf_u64(b, 2672) + pos) + buf_set_u64(b, 2440, 0)) & 0));
 
@@ -1225,13 +1200,13 @@ effect(mmap, write) fn put_flag_step(b:int, i:int) -> int =
        b2) :
     (seq_at(b1, 12672, 16887, 16) != 0 ?
       ((buf_set_u64(b1, 2448, 1) & 0) + b1) :
-      (let e = emit_err(b1, 16894, 12672, 16904) in
+      (let e = ssc_emit_err(b1, 16894, 12672, 16904) in
        ((buf_set_u64(e, 2464, 2) & 0) + e)))));
 
 /// Execute the put subcommand to store a symbol in CAS.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn cmd_put(b:int) -> int =
   cli_argc() < 5 ?
-    (let rc = write_all(b, 2, 16916, 95) in
+    (let rc = ssc_write_all(b, 2, 16916, 95) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
@@ -1244,19 +1219,19 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    ((psl == 0 || psl >= 256) ? (let e = emit_sym_len_err(b4) in (e >= 0 ? 2 : 2)) :
    (seq_at(b4, 4096, 17012, 8) != 0 ?
      (let blen = read_all(b4, 0, 262144, 1048576) in
-      blen < 0 ? (let e = emit_err(b4, 17014, 17012, 17024) in (e >= 0 ? 1 : 1)) :
+      blen < 0 ? (let e = ssc_emit_err(b4, 17014, 17012, 17024) in (e >= 0 ? 1 : 1)) :
       do_cas_put(b4, 8192, 8704, 262144, blen, buf_u64(b4, 2456), buf_u64(b4, 2448), 0)) :
      (let fd = openat_ro_nf(b4, 4096) in
-      fd < 0 ? (let e = emit_err(b4, 17041, 4096, 17056) in (e >= 0 ? 1 : 1)) :
+      fd < 0 ? (let e = ssc_emit_err(b4, 17041, 4096, 17056) in (e >= 0 ? 1 : 1)) :
       (let sz = ssca_fstat_size(b4, fd) in
        sz < 0 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 4096, 17077) in 1) :
+         (let c0 = sys_close(fd) in let e = ssc_emit_err(b4, 17014, 4096, 17077) in 1) :
        (sz > 1048576 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17090, 4096, 17103) in 1) :
+         (let c0 = sys_close(fd) in let e = ssc_emit_err(b4, 17090, 4096, 17103) in 1) :
         (let got = sz > 0 ? read_all(b4, fd, 262144, sz) : 0 in
          let c0 = sys_close(fd) in
          got < 0 ?
-           (let e = emit_err(b4, 17014, 4096, 17118) in (e >= 0 ? 1 : 1)) :
+           (let e = ssc_emit_err(b4, 17014, 4096, 17118) in (e >= 0 ? 1 : 1)) :
            do_cas_put(b4, 8192, 8704, 262144, sz, buf_u64(b4, 2456), buf_u64(b4, 2448), 0))))))));
 
 // ---- cmd_get: get <store> <symbol> [--sha-only|--json] ----
@@ -1272,7 +1247,7 @@ effect(mmap) fn get_flag_step(b:int, i:int) -> int =
 /// Execute the get subcommand to retrieve a symbol from CAS.
 effect(mmap, openat, fstat, getdents64, read, write, close) fn cmd_get(b:int) -> int =
   cli_argc() < 4 ?
-    (let rc = write_all(b, 2, 17141, 68) in
+    (let rc = ssc_write_all(b, 2, 17141, 68) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
@@ -1286,7 +1261,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn cmd_get(b:int) ->
    let b6 = make_sha_file(b5, 12672, 12800, 16551) in
    let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
    ssca_read_ref_record(b7, 10112, 13184, 13440, 13312) != 0 ?
-     (let e = emit_err(b7, 17210, 8704, 17222) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b7, 17210, 8704, 17222) in (e >= 0 ? 1 : 1)) :
    (buf_u64(b7, 2456) != 0 ?
      (let bo = out_reset(b7) in
       let bo1 = out_bytes(bo, 13184, 64) in
@@ -1307,8 +1282,8 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn cmd_get(b:int) ->
        let b10 = build_path4(b9, 9600, 8192, 16398, 13704, 12672) in
        let sz = ssca_read_small_file(b10, 9600, 262144, 1048576) in
        sz < 0 ?
-         (let e = emit_err(b10, 17246, 9600, 17262) in (e >= 0 ? 1 : 1)) :
-         (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0))))));
+         (let e = ssc_emit_err(b10, 17246, 9600, 17262) in (e >= 0 ? 1 : 1)) :
+         (let wr = sz > 0 ? ssc_write_all(b10, 1, 262144, sz) : 0 in 0))))));
 
 // ---- cmd_objects: objects <store_dir> ----
 /// Process one object file entry while listing CAS objects.
@@ -1389,11 +1364,11 @@ effect(mmap, read, write) fn pack_obj_stream_step(b:int, _i:int) -> int =
 /// Execute the objects subcommand to list stored CAS objects.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_objects(b:int) -> int =
   cli_argc() < 3 ?
-    (let rc = write_all(b, 2, 17282, 47) in
+    (let rc = ssc_write_all(b, 2, 17282, 47) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    ensure_store_dirs(b1, 8192) != 0 ?
-     (let e = emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
    (let b2 = build_path4(b1, 10624, 8192, 16398, 0, 0) in
     let rfd = sys_openat(-100, b2 + 10624, 720896, 0) in
     rfd < 0 ? 0 :
@@ -1477,7 +1452,7 @@ effect(mmap) fn snap_emit_step(b:int, i:int) -> int =
 /// List snapshots recorded in the CAS store.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_list(b:int) -> int =
   let dfd = sys_openat(-100, b + 11648, 720896, 0) in
-  dfd < 0 ? (let e = emit_err(b, 17330, 11648, 17341) in (e >= 0 ? 1 : 1)) :
+  dfd < 0 ? (let e = ssc_emit_err(b, 17330, 11648, 17341) in (e >= 0 ? 1 : 1)) :
   (let bo = out_reset(b) in
    let b1 = buf_u64(bo, 2448) != 0 ? out_cstr(bo, 17358) : bo in
    let z0 = buf_set_u64(b1, 2400, dfd) + buf_set_u64(b1, 2488, 0) + buf_set_u64(b1, 2496, 1) in
@@ -1493,16 +1468,16 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_verify(b:int) -> int =
   let has_v = buf_u64(b, 2480) in
   (has_v == 0 || ssca_is_hex64_at(b, 14224, slen_at(b, 14224, 128)) == 0) ?
-    (let e = emit_err(b, 17373, has_v != 0 ? 14224 : 17387, 17388) in (e >= 0 ? 2 : 2)) :
+    (let e = ssc_emit_err(b, 17373, has_v != 0 ? 14224 : 17387, 17388) in (e >= 0 ? 2 : 2)) :
   (let b1 = make_sha_file(b, 12672, 14224, 16865) in
    let b2 = build_path4(b1, 10112, 8192, 16418, 12672, 0) in
    let sz = ssca_read_small_file(b2, 10112, 1310720, 1048575) in
-   sz < 0 ? (let e = emit_err(b2, 17410, 14224, 17425) in (e >= 0 ? 1 : 1)) :
+   sz < 0 ? (let e = ssc_emit_err(b2, 17410, 14224, 17425) in (e >= 0 ? 1 : 1)) :
    (let b3 = sha256_hex_at(b2, 1310720, sz, 14096) in
     memeq_at(b3, 14096, 14224, 64) == 0 ?
-      (let e = emit_err(b3, 17443, 14224, 17458) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b3, 17443, 14224, 17458) in (e >= 0 ? 1 : 1)) :
     (pin_snapshot_file(b3, 10112, 1, 8192) != 0 ?
-      (let e = emit_err(b3, 17483, 14224, 17503) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b3, 17483, 14224, 17503) in (e >= 0 ? 1 : 1)) :
      (let syms = buf_u64(b3, 2344) in
       let bo = out_reset(b3) in
       let bo1 = buf_u64(bo, 2448) != 0 ?
@@ -1521,13 +1496,13 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Create a new immutable snapshot from current store refs.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_create(b:int) -> int =
   ssca_collect_refs(b, 8192) != 0 ?
-    (let e = emit_err(b, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
+    (let e = ssc_emit_err(b, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
   (let b1 = ssca_sort_refs_by_name(b) in
    let cnt = buf_u64(b1, 2176) in
    let z0 = buf_set_u64(b1, 2504, 0) + buf_set_u64(b1, 2384, 0) in
    let b2 = (z0 & 0) + ((cnt > 0) ? (iterate(snap_emit_step, cnt, b1)) : (b1)) in
    buf_u64(b2, 2384) != 0 ?
-     (let e = emit_err(b2, 17663, 8192, 17679) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b2, 17663, 8192, 17679) in (e >= 0 ? 1 : 1)) :
    (let slen = buf_u64(b2, 2504) in
     let b3 = sha256_hex_at(b2, 1310720, slen, 14096) in
     let b4 = make_sha_file(b3, 12672, 14096, 16865) in
@@ -1537,7 +1512,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       (let c0 = sys_close(ex) in 0) :
       write_file_atomic(b5, 11648, 10112, 1310720, slen, 1) in
     wr_rc != 0 ?
-      (let e = emit_err(b5, 17701, 10112, 16479) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b5, 17701, 10112, 16479) in (e >= 0 ? 1 : 1)) :
     (let bo = out_reset(b5) in
      let bo1 = buf_u64(bo, 2448) != 0 ?
        (let x1 = out_cstr(bo, 17533) in
@@ -1559,7 +1534,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Dispatch snapshot subcommands (list, verify, create).
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot(b:int) -> int =
   cli_argc() < 3 ?
-    (let rc = write_all(b, 2, 17764, 85) in
+    (let rc = ssc_write_all(b, 2, 17764, 85) in
      2) :
   (let b1 = copy_argv(b, 2, 12672) in
    let is_mode = (seq_at(b1, 12672, 17850, 16) != 0 ||
@@ -1569,13 +1544,13 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b2 = scopy_at(b1, 8704, mode_off, 32) in
    let idx = is_mode != 0 ? 3 : 2 in
    idx >= cli_argc() ?
-     (let e = emit_err(b2, 17869, 17880, 17889) in (e >= 0 ? 2 : 2)) :
+     (let e = ssc_emit_err(b2, 17869, 17880, 17889) in (e >= 0 ? 2 : 2)) :
    (let b3 = copy_argv(b2, idx, 8192) in
     let z0 = buf_set_u64(b3, 2448, 0) + buf_set_u64(b3, 2480, 0) + buf_set_u64(b3, 2512, idx + 1) in
     let nrem = cli_argc() - (idx + 1) in
     let b4 = (z0 & 0) + ((nrem > 0) ? (iterate(snap_arg_step, nrem, b3)) : (b3)) in
     ensure_store_dirs(b4, 8192) != 0 ?
-      (let e = emit_err(b4, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b4, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
     (let b5 = build_path4(b4, 11648, 8192, 16418, 0, 0) in
      seq_at(b5, 8704, 17857, 16) != 0 ? cmd_snapshot_list(b5) :
      (seq_at(b5, 8704, 17862, 16) != 0 ? cmd_snapshot_verify(b5) : cmd_snapshot_create(b5)))));
@@ -1591,7 +1566,7 @@ effect(mmap, write) fn gc_flag_step(b:int, i:int) -> int =
    seq_at(b1, 12672, 17907, 16) != 0 ? ((buf_set_u64(b1, 2520, 1) & 0) + b1) :
    (seq_at(b1, 12672, 17917, 32) != 0 ? ((buf_set_u64(b1, 2528, 1) & 0) + b1) :
     (seq_at(b1, 12672, 16887, 16) != 0 ? ((buf_set_u64(b1, 2448, 1) & 0) + b1) :
-     (let e = emit_err(b1, 17936, 12672, 17947) in
+     (let e = ssc_emit_err(b1, 17936, 12672, 17947) in
       ((buf_set_u64(e, 2536, 2) & 0) + e)))));
 
 /// Pin one collected ref digest as live before garbage collection.
@@ -1662,7 +1637,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 /// Execute mark-and-sweep garbage collection on unpinned CAS objects.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_gc(b:int) -> int =
   cli_argc() < 3 ?
-    (let rc = write_all(b, 2, 17987, 80) in
+    (let rc = ssc_write_all(b, 2, 17987, 80) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let z0 = buf_set_u64(b1, 2448, 0) + buf_set_u64(b1, 2520, 0) + buf_set_u64(b1, 2528, 0) + buf_set_u64(b1, 2536, 0) +
@@ -1672,18 +1647,18 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b2 = (z0 & 0) + ((nflags > 0) ? (iterate(gc_flag_step, nflags, b1)) : (b1)) in
    buf_u64(b2, 2536) != 0 ? buf_u64(b2, 2536) :
    (ensure_store_dirs(b2, 8192) != 0 ?
-     (let e = emit_err(b2, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b2, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
     (ssca_collect_refs(b2, 8192) != 0 ?
-      (let e = emit_err(b2, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b2, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
      (let rcnt = buf_u64(b2, 2176) in
       let b3 = rcnt > 0 ? iterate(gc_pin_refs_step, rcnt, b2) : b2 in
       buf_u64(b3, 2536) != 0 ?
-        (let e = emit_err(b3, 18068, 8192, 18079) in (e >= 0 ? 1 : 1)) :
+        (let e = ssc_emit_err(b3, 18068, 8192, 18079) in (e >= 0 ? 1 : 1)) :
       ((buf_u64(b3, 2528) == 0 && pin_all_snapshots(b3, 8192) != 0) ?
-        (let e = emit_err(b3, 18100, 8192, 18111) in (e >= 0 ? 1 : 1)) :
+        (let e = ssc_emit_err(b3, 18100, 8192, 18111) in (e >= 0 ? 1 : 1)) :
        (let b4 = build_path4(b3, 10624, 8192, 16398, 0, 0) in
         let rfd = sys_openat(-100, b4 + 10624, 720896, 0) in
-        rfd < 0 ? (let e = emit_err(b4, 18137, 10624, 17341) in (e >= 0 ? 1 : 1)) :
+        rfd < 0 ? (let e = ssc_emit_err(b4, 18137, 10624, 17341) in (e >= 0 ? 1 : 1)) :
         (let z1 = buf_set_u64(b4, 2208, rfd) in
          let b5 = iterate(gc_outer_loop, 64, b4) + (z1 & 0) in
          let cl = sys_close(rfd) in
@@ -1742,7 +1717,7 @@ effect(mmap, write) fn exp_flag_step(b:int, i:int) -> int =
        ((buf_set_u64(b1, 2576, 1) & 0) + b1) :
      (seq_at(b1, 12672, 16887, 16) != 0 ?
        ((buf_set_u64(b1, 2448, 1) & 0) + b1) :
-       (let e = emit_err(b1, 17936, 12672, 18384) in
+       (let e = ssc_emit_err(b1, 17936, 12672, 18384) in
         ((buf_set_u64(e, 2464, 2) & 0) + e)))))));
 
 // ---- cmd_export canonical deterministic collector/sorter/emitter (GSSR0001 + GSSR0002) ----
@@ -2075,10 +2050,10 @@ effect(mmap, openat, fstat, read, write, close) fn canon_emit_step(b:int, i:int)
             let bz = build_path4(by, 10112, 8192, 16418, 12672, 0) in
             ssca_read_small_file(bz, 10112, dst_off, cap)))) in
       dlen < 0 ?
-        (let e = emit_err(bp, rk == 0 ? 18418 : (rk == 1 ? 18491 : 18502), 10112, 18429) in
+        (let e = ssc_emit_err(bp, rk == 0 ? 18418 : (rk == 1 ? 18491 : 18502), 10112, 18429) in
          ((buf_set_u64(e, 2640, 1) & 0) + e)) :
       (bundle_append_rec(bp, rtype, 14096, 64, dst_off, dlen) != 0 ?
-        (let e = emit_err(bp, 18451, 8704, 18465) in
+        (let e = ssc_emit_err(bp, 18451, 8704, 18465) in
          ((buf_set_u64(e, 2640, 1) & 0) + e)) :
         (let cslot = rk == 0 ? 2608 : (rk == 1 ? 2624 : 2632) in
          let zc = buf_set_u64(bp, cslot, buf_u64(bp, cslot) + 1) + buf_set_u64(bp, 2600, buf_u64(bp, 2600) + 1) in
@@ -2093,14 +2068,14 @@ effect(mmap, read, write) fn exp_v2_fin_step(b:int, _k:int) -> int =
    let g = read_all(b, buf_u64(b, 2680), 2359296, ch) in
    g < ch ? ((buf_set_u64(b, 2640, 1) & 0) + b) :
    (let b1 = sha_st_blk(b, 2359296, g) in
-    let wrc = write_all(b1, buf_u64(b1, 2688), 2359296, g) in
+    let wrc = ssc_write_all(b1, buf_u64(b1, 2688), 2359296, g) in
     wrc != 0 ? ((buf_set_u64(b1, 2640, 1) & 0) + b1) :
     ((buf_set_u64(b1, 2648, rem - g) & 0) + b1)));
 
 /// Finalize a v2 export bundle with record count and digest trailer.
 effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
   let bfd = buf_u64(b, 2664) in
-  let fw = bpos > 0 ? write_all(b, bfd, 2359296, bpos) : 0 in
+  let fw = bpos > 0 ? ssc_write_all(b, bfd, 2359296, bpos) : 0 in
   let cb = sys_close(bfd) in
   let blen = buf_u64(b, 2672) + bpos in
   let p0 = buf_app_cstr(b, 12160, 0, 8704, 490) in
@@ -2115,7 +2090,7 @@ effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:
     (let bh = bslice_move_n(b, 2359296, b, 18657, 8) in
      let zv = buf_set_byte(bh, 2359296 + 7, 50) + bslice_put_u32_le_ret(bh, 2359296 + 8, rcnt) + bslice_put_u32_le_ret(bh, 2359296 + 12, 0) in
      let g0 = read_all(bh + (zv & 0), rfd, 2359296 + 16, 48) in
-     let w0 = g0 == 48 ? write_all(bh, wfd, 2359296, 64) : 1 in
+     let w0 = g0 == 48 ? ssc_write_all(bh, wfd, 2359296, 64) : 1 in
      (g0 != 48 || w0 != 0) ?
        (let c1 = sys_close(rfd) in let c2 = sys_close(wfd) in
         let u1 = sys_unlink(bh + 12160) in let u2 = sys_unlink(bh + 10112) in 1) :
@@ -2143,7 +2118,7 @@ effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:
        let f5 = sha_compress(f4 + (buf_set_u64(f4, 1024 + 56, be) & 0), 1024) in
        let f6 = bslice_move_n(sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5, 0), 1), 2), 3), 14032, sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5, 0), 1), 2), 3), 1728, 32) in
        let f7 = ssca_hex_encode32(f6, 14032, 14096) in
-       let wt = write_all(f7, wfd, 14032, 32) in
+       let wt = ssc_write_all(f7, wfd, 14032, 32) in
        let c2 = sys_close(wfd) in
        let u1 = sys_unlink(f7 + 12160) in
        wt != 0 ? (let u2 = sys_unlink(f7 + 10112) in 1) :
@@ -2154,7 +2129,7 @@ effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:
 /// Execute the export subcommand to write a canonical CAS bundle.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_export(b:int) -> int =
   cli_argc() < 4 ?
-    (let rc = write_all(b, 2, 18514, 109) in
+    (let rc = ssc_write_all(b, 2, 18514, 109) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
@@ -2167,9 +2142,9 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(exp_flag_step, nflags, b2)) : (b2)) in
    buf_u64(b3, 2464) != 0 ? buf_u64(b3, 2464) :
    (ensure_store_dirs(b3, 8192) != 0 ?
-     (let e = emit_err(b3, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b3, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
     ((buf_u64(b3, 2584) != 0 && load_have_file(b3, 8960) < 0) ?
-      (let e = emit_err(b3, 18624, 8960, 18636) in (e >= 0 ? 1 : 1)) :
+      (let e = ssc_emit_err(b3, 18624, 8960, 18636) in (e >= 0 ? 1 : 1)) :
      // Init bundle header: "GSSR0001" or "GSSR0002" + 8 zero bytes at G_BUNDLE(2359296)
      (let bh = bslice_move_n(b3, 2359296, b3, 18657, 8) in
       let z_v2 = buf_u64(bh, 2576) != 0 ? buf_set_byte(bh, 2359296 + 7, 50) : 0 in
@@ -2190,7 +2165,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let bs1 = build_path4(br2, 11648, 8192, 16418, 0, 0) in
       let bs_loose = buf_u64(bs1, 2592) != 0 ?
         (ssca_is_hex64_at(bs1, 9472, slen_at(bs1, 9472, 128)) == 0 ?
-           (let e = emit_err(bs1, 17373, 9472, 17388) in
+           (let e = ssc_emit_err(bs1, 17373, 9472, 17388) in
             ((buf_set_u64(e, 2640, 2) & 0) + e)) :
          (let bx = make_sha_file(bs1, 12672, 9472, 16865) in
           let by = build_path4(bx, 10112, 11648, 12672, 0, 0) in
@@ -2228,7 +2203,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           (let cp = sys_close(epfd) in (buf_set_u64(b_em, 2680, -1) & 0) + (cp & 0) + b_em) : b_em in
         buf_u64(b_cl, 2640) != 0 ? buf_u64(b_cl, 2640) :
         ((buf_u64(b_cl, 2592) != 0 && buf_u64(b_cl, 2632) == 0) ?
-          (let e = emit_err(b_cl, 17410, 9472, 17425) in (e >= 0 ? 1 : 1)) :
+          (let e = ssc_emit_err(b_cl, 17410, 9472, 17425) in (e >= 0 ? 1 : 1)) :
          (let rcnt = buf_u64(b_cl, 2600) in
           let bpos = buf_u64(b_cl, 2440) in
           let is_st = buf_u64(b_cl, 2656) in
@@ -2240,7 +2215,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           let total_len = is_st == 0 ? (bpos + 32) : buf_u64(bt2, 2672) in
           let wr_rc = is_st == 0 ? write_file_atomic(bt2, 0, 8704, 2359296, total_len, 0) : st_rc in
           wr_rc != 0 ?
-            (let e = emit_err(bt2, 18666, 8704, 16479) in (e >= 0 ? 1 : 1)) :
+            (let e = ssc_emit_err(bt2, 18666, 8704, 16479) in (e >= 0 ? 1 : 1)) :
           (let bo = out_reset(bt2) in
            let bo_f = buf_u64(bo, 2448) != 0 ?
              (let x1 = out_cstr(bo, 18681) in
@@ -2281,7 +2256,7 @@ effect(mmap, write) fn imp_flag_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 12672) in
    seq_at(b1, 12672, 17907, 16) != 0 ? ((buf_set_u64(b1, 2520, 1) & 0) + b1) :
    (seq_at(b1, 12672, 16887, 16) != 0 ? ((buf_set_u64(b1, 2448, 1) & 0) + b1) :
-    (let e = emit_err(b1, 17936, 12672, 18825) in
+    (let e = ssc_emit_err(b1, 17936, 12672, 18825) in
      ((buf_set_u64(e, 2464, 2) & 0) + e))));
 
 /// Validate one record from an incoming CAS bundle.
@@ -2290,7 +2265,7 @@ effect(mmap, write) fn imp_val_step(b:int, _i:int) -> int =
   (let p = buf_u64(b, 2664) in
    let plen = buf_u64(b, 2648) in
    p + 12 > plen ?
-     (let e = emit_err(b, 18846, 8704, 18863) in
+     (let e = ssc_emit_err(b, 18846, 8704, 18863) in
       ((buf_set_u64(e, 2672, 3) & 0) + e)) :
    (let base = 2359296 + p in
     let rtype = buf_byte(b, base) in
@@ -2298,14 +2273,14 @@ effect(mmap, write) fn imp_val_step(b:int, _i:int) -> int =
     let data_len = bslice_get_u32_le(b, base + 8) in
     let p2 = p + 12 in
     (id_len != 64 || p2 + id_len + data_len + 32 > plen) ?
-      (let e = emit_err(b, 18846, 8704, 18884) in
+      (let e = ssc_emit_err(b, 18846, 8704, 18884) in
        ((buf_set_u64(e, 2672, 3) & 0) + e)) :
     (let id_off = 2359296 + p2 in
      ssca_is_hex64_at(b, id_off, 64) == 0 ?
-       (let e = emit_err(b, 18846, 8704, 18906) in
+       (let e = ssc_emit_err(b, 18846, 8704, 18906) in
         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
      ((rtype != 79 && rtype != 82 && rtype != 83) ?
-       (let e = emit_err(b, 18846, 8704, 18967) in
+       (let e = ssc_emit_err(b, 18846, 8704, 18967) in
         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
        ((buf_set_u64(b, 2664, p2 + id_len + data_len + 32) & 0) + b)))));
 
@@ -2334,14 +2309,14 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           let m = mkdir_ok(b0 + (z0 & 0), 10112) in
           m == 0 ? (buf_set_u64(b0, slot, 1) & 0) : -1) in
        mkrc != 0 ?
-         (let e = emit_err(b0, 16465, 10112, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         (let e = ssc_emit_err(b0, 16465, 10112, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
        (let z1 = buf_set_byte(b0, 10112 + blen + 2, 47) + (zhdr & 0) in
         let z2 = buf_copy(b0 + 10112 + blen + 3, b0 + id_off, 64) in
         let z3 = buf_app_cstr(b0, 10112, blen + 67, 16600, 510) in
         let wrc = write_obj_excl(b0 + ((z1 + z2 + z3) & 0), 10112, data_off, data_len) in
         wrc == 1 ? ((buf_set_u64(b0, 2688, buf_u64(b0, 2688) + 1) & 0) + b0) :
         (wrc < 0 ?
-          (let e = emit_err(b0, 16605, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+          (let e = ssc_emit_err(b0, 16605, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
           ((buf_set_u64(b0, 2680, buf_u64(b0, 2680) + 1) & 0) + b0))))) :
    ((phase == 0 && rtype == 83) ?
      (dry != 0 ? ((buf_set_u64(b0, 2696, buf_u64(b0, 2696) + 1) & 0) + b0) :
@@ -2353,7 +2328,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let wrc = write_obj_excl(b3, 10624, data_off, data_len) in
        wrc == 1 ? b3 :
        (wrc < 0 ?
-         (let e = emit_err(b3, 17701, 10624, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         (let e = ssc_emit_err(b3, 17701, 10624, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
          ((buf_set_u64(b3, 2696, buf_u64(b3, 2696) + 1) & 0) + b3)))) :
    ((phase == 1 && rtype == 82) ?
      (dry != 0 ? ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0) :
@@ -2367,12 +2342,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           let m = mkdir_ok(b0 + (z0 & 0), 11136) in
           m == 0 ? (buf_set_u64(b0, slot, 1) & 0) : -1) in
        mkrc != 0 ?
-         (let e = emit_err(b0, 16465, 11136, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         (let e = ssc_emit_err(b0, 16465, 11136, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
        (let z1 = buf_set_byte(b0, 11136 + blen + 2, 47) + (zhdr & 0) in
         let z2 = buf_copy(b0 + 11136 + blen + 3, b0 + id_off, 64) in
         let flen = buf_app_cstr(b0, 11136, blen + 67, 16551, 510) in
         write_file_atomic_len(b0 + ((z1 + z2) & 0), 11136, flen, data_off, data_len) != 0 ?
-         (let e = emit_err(b0, 16617, 11136, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         (let e = ssc_emit_err(b0, 16617, 11136, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
          ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0)))) : b0)));
 
 /// Validate and count one record inside a v2 bundle stream.
@@ -2397,7 +2372,7 @@ let g=read_all(b,buf_u64(b,2640),2359296,ch) in
 g<ch?((buf_set_u64(b,2656,3)&0)+b):
 (md!=0?((buf_set_u64(b,2648,rem-g)&0)+b):
 (let b1=sha_st_blk(b,2359296,g) in
-let w=buf_u64(b1,2712)==0?write_all(b1,buf_u64(b1,2664),2359296,g):0 in
+let w=buf_u64(b1,2712)==0?ssc_write_all(b1,buf_u64(b1,2664),2359296,g):0 in
 w!=0?((buf_set_u64(b1,2656,1)&0)+b1):((buf_set_u64(b1,2648,rem-g)&0)+b1))));
 /// Validate one framed record inside a streaming v2 bundle.
 effect(mmap,read,write) fn imp_v2_st_val(b:int,_i:int)->int=
@@ -2422,7 +2397,7 @@ let q1=buf_app_u8(b,11136,buf_app_cstr(b,11136,0,8192,470),47,470) in
 let z=buf_set_u64(b,10112+p1,8319106385751269744)+buf_set_u64(b,10112+p1+8,112)+buf_set_u64(b,11136+q1,8319106385751269744)+buf_set_u64(b,11136+q1+8,482872667760) in
 let tfd=dry==0?sys_openat(-100,b+(z&0)+11136,131649,420):0 in
 (dry==0&&tfd<0)?(let c=sys_close(fd) in 1):
-(let w0=dry==0?write_all(b,tfd,2359296,64):0 in
+(let w0=dry==0?ssc_write_all(b,tfd,2359296,64):0 in
 let bi=sha_ensure_k(b) in
 let zi=buf_set_u64(bi,256,1779033703)+buf_set_u64(bi,264,3144134277)+buf_set_u64(bi,272,1013904242)+buf_set_u64(bi,280,2773480762)+buf_set_u64(bi,288,1359893119)+buf_set_u64(bi,296,2600822924)+buf_set_u64(bi,304,528734635)+buf_set_u64(bi,312,1541459225)+buf_set_u64(bi,192,0) in
 let b2=sha_compress(bi+(zi&0),2359296) in
@@ -2443,7 +2418,7 @@ buf_u64(b5,2656)!=0?(let u=dry==0?sys_unlink(b5+11136):0 in 3):
 /// Execute the import subcommand to ingest a canonical CAS bundle.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_import(b:int) -> int =
   cli_argc() < 4 ?
-    (let rc = write_all(b, 2, 18999, 81) in
+    (let rc = ssc_write_all(b, 2, 18999, 81) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
@@ -2454,23 +2429,23 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(imp_flag_step, nflags, b2)) : (b2)) in
    buf_u64(b3, 2464) != 0 ? buf_u64(b3, 2464) :
    (let total_len = ssca_read_small_file(b3, 8704, 2359296, 4194304) in
-    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?ssca_fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=out_reset(b3) in let bo1=buf_u64(bo, 2448)!=0?out_cstr(out_cstr(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19185),buf_u64(bo, 2680)),19215),buf_u64(bo, 2688)),19231),buf_u64(bo, 2704)),19248),buf_u64(bo, 2696)),18235),buf_u64(bo, 2520)!=0?18247:18252),16845):out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19266),buf_u64(bo, 2680)),19301),buf_u64(bo, 2688)),19315),buf_u64(bo, 2704)),19330),buf_u64(bo, 2696)),18337),buf_u64(bo, 2520)),18347) in let fl=out_flush(bo1,1) in 0)) :
-    total_len < 0 ? (let e = emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
+    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?ssca_fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=ssc_emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=out_reset(b3) in let bo1=buf_u64(bo, 2448)!=0?out_cstr(out_cstr(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19185),buf_u64(bo, 2680)),19215),buf_u64(bo, 2688)),19231),buf_u64(bo, 2704)),19248),buf_u64(bo, 2696)),18235),buf_u64(bo, 2520)!=0?18247:18252),16845):out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19266),buf_u64(bo, 2680)),19301),buf_u64(bo, 2688)),19315),buf_u64(bo, 2704)),19330),buf_u64(bo, 2696)),18337),buf_u64(bo, 2520)),18347) in let fl=out_flush(bo1,1) in 0)) :
+    total_len < 0 ? (let e = ssc_emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
     ((total_len < 48 || memeq_at(b3, 2359296, 18657, 7) == 0 ||
       (buf_byte(b3, 2359296 + 7) != 49 && buf_byte(b3, 2359296 + 7) != 50)) ?
-      (let e = emit_err(b3, 18846, 8704, 19122) in (e >= 0 ? 3 : 3)) :
+      (let e = ssc_emit_err(b3, 18846, 8704, 19122) in (e >= 0 ? 3 : 3)) :
      (let plen = total_len - 32 in
       let b4 = ssca_sha256_raw_at(b3, 2359296, plen, 14032) in
       memeq_at(b4, 14032, 2359296 + plen, 32) == 0 ?
-        (let e = emit_err(b4, 18846, 8704, 19145) in (e >= 0 ? 3 : 3)) :
+        (let e = ssc_emit_err(b4, 18846, 8704, 19145) in (e >= 0 ? 3 : 3)) :
       (let rcnt = bslice_get_u32_le(b4, 2359296 + 8) in
        let z1 = buf_set_u64(b4, 2648, plen) + buf_set_u64(b4, 2656, rcnt) + buf_set_u64(b4, 2664, 16) + buf_set_u64(b4, 2672, 0) in
        let b5 = (z1 & 0) + ((rcnt > 0) ? (iterate(imp_val_step, rcnt, b4)) : (b4)) in
        buf_u64(b5, 2672) != 0 ? buf_u64(b5, 2672) :
        (buf_u64(b5, 2664) != plen ?
-         (let e = emit_err(b5, 18846, 8704, 19168) in (e >= 0 ? 3 : 3)) :
+         (let e = ssc_emit_err(b5, 18846, 8704, 19168) in (e >= 0 ? 3 : 3)) :
        ((buf_u64(b5, 2520) == 0 && ensure_store_dirs(b5, 8192) != 0) ?
-         (let e = emit_err(b5, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+         (let e = ssc_emit_err(b5, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
         (buf_byte(b5, 2359296 + 7) == 50 ?
           (let zp0 = buf_u64(b5, 2520) != 0 ? 0 :
              (let p0 = buf_app_cstr(b5, 10112, 0, 8192, 480) in
@@ -2479,7 +2454,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
               let zw1 = buf_set_u64(b5, 10112 + p1 + 8, 112) in
               (zw0 & 0) + (zw1 & 0) + write_file_atomic_len(b5, 10112, p1 + 9, 2359296, total_len)) in
            zp0 != 0 ?
-             (let e = emit_err(b5, 16617, 10112, 16479) in (e >= 0 ? 1 : 1)) :
+             (let e = ssc_emit_err(b5, 16617, 10112, 16479) in (e >= 0 ? 1 : 1)) :
              (let zc = buf_set_u64(b5, 2664, 16) in
               let b2v = (zc & 0) + ((rcnt > 0) ? (iterate(imp_v2_count_step, rcnt, b5)) : (b5)) in
               let bo = out_reset(b2v) in
@@ -2608,14 +2583,14 @@ effect(mmap, fork, wait4, getpid, exit_group) fn s1000_race_wait_step(b:int, k:i
 /// Execute the stress-1000 concurrency and race verification suite.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn cmd_stress_1000(b:int) -> int =
   cli_argc() < 3 ?
-    (let rc = write_all(b, 2, 19442, 60) in
+    (let rc = ssc_write_all(b, 2, 19442, 60) in
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let json_m = (cli_argc() >= 4) ?
      (let bx = copy_argv(b1, 3, 12672) in seq_at(bx, 12672, 16887, 16) != 0 ? 1 : 0) : 0 in
    let z0 = buf_set_u64(b1, 2448, json_m) + buf_set_u64(b1, 2728, 0) + buf_set_u64(b1, 2752, 0) + buf_set_u64(b1, 2760, 0) in
    ensure_store_dirs(b1, 8192) != 0 ?
-     (let e = emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+     (let e = ssc_emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
    (let t0 = now_ms(b1) in
     let b2 = iterate(s1000_batch_step, 25, b1) in
     let b3 = iterate(s1000_race_fork_step, 4, b2) in
@@ -2715,18 +2690,18 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let b0 = init_pool(b) in
   let argc = cli_argc() in
   argc < 2 ?
-    (let rc = write_all(b0, 1, 19743, 536) in 0) :
+    (let rc = ssc_write_all(b0, 1, 19743, 536) in 0) :
   (let b1 = copy_argv(b0, 1, 12672) in
    (seq_at(b1, 12672, 20280, 16) != 0 ||
     seq_at(b1, 12672, 20287, 16) != 0 ||
     seq_at(b1, 12672, 20290, 16) != 0) ?
-     (let rc = write_all(b1, 1, 19743, 536) in 0) :
+     (let rc = ssc_write_all(b1, 1, 19743, 536) in 0) :
    (seq_at(b1, 12672, 20295, 16) != 0 ?
      (argc < 3 ? 2 :
       (let b2 = copy_argv(b1, 2, 8192) in
        ensure_store_dirs(b2, 8192) != 0 ?
-         (let e = emit_err(b2, 16428, 8192, 18987) in (e >= 0 ? 1 : 1)) :
-         (let rc = write_all(b2, 1, 20300, 24) in 0))) :
+         (let e = ssc_emit_err(b2, 16428, 8192, 18987) in (e >= 0 ? 1 : 1)) :
+         (let rc = ssc_write_all(b2, 1, 20300, 24) in 0))) :
    (seq_at(b1, 12672, 20325, 16) != 0 ? cmd_put(b1) :
    (seq_at(b1, 12672, 20329, 16) != 0 ? cmd_get(b1) :
    (seq_at(b1, 12672, 20333, 16) != 0 ?
@@ -2742,7 +2717,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    (seq_at(b1, 12672, 20342, 16) != 0 ? cmd_export(b1) :
    (seq_at(b1, 12672, 20349, 16) != 0 ? cmd_import(b1) :
    (seq_at(b1, 12672, 20356, 16) != 0 ? cmd_stress_1000(b1) :
-    (let e = emit_err(b1, 20368, 12672, 20382) in (e >= 0 ? 2 : 2)))))))))))));
+    (let e = ssc_emit_err(b1, 20368, 12672, 20382) in (e >= 0 ? 2 : 2)))))))))))));
 
 /// Entry point allocating the runtime buffer and running dispatch_main.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn main() -> int =
