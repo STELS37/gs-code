@@ -1,12 +1,14 @@
 // Exact unchanged source extents in the UTF-16 source coordinate ABI.
 // Binary lifting consumes disjoint proven equal blocks. Both ends share
 // one two-word state, so source text never enters a call-result cache key.
+/// Advances the common prefix/suffix anchor offset when characters match.
 fn source_view_anchor_advance(p:int,w:int,n:int,equal:bool)->int
   ensures result>=p
   ensures p<=n ? result<=n : result==p
   ensures result==((w>=0 && p+w<=n && equal)?p+w:p)
   = (w>=0 && p+w<=n && equal)?p+w:p;
 
+/// Compares one position between texts a and b to update anchor bounds.
 fn source_view_anchor_step(s:ints,i:int,a:text,b:text,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let tail=i>=32,slot=tail?1:0,
@@ -18,6 +20,7 @@ fn source_view_anchor_step(s:ints,i:int,a:text,b:text,n:int)->ints
       tail?text_slice(a,al-p-w,al-p)==text_slice(b,bl-p-w,bl-p):
         text_slice(a,p,p+w)==text_slice(b,p,p+w)));
 
+/// Computes unchanged prefix and suffix bounds between texts a and b.
 fn source_view_unchanged(a:text,b:text)->ints
   ensures ints_len(result)==2
   = iterate(source_view_anchor_step,64,ints(0,0),a,b,
@@ -25,43 +28,54 @@ fn source_view_unchanged(a:text,b:text)->ints
 
 // Shared declaration-view transition policy. Token classes are unchanged,
 // boundary, ordinary identifier and the canonical declaration introducer.
+/// Maps a scope kind and stage index to the effective resolution stage.
 fn source_view_scope_stage(stage:int,kind:int)->int
   ensures result==(kind==1?0:kind==0?stage:stage==0 && kind==3?1:2);
 
 // Sparse edit tape. End coordinates remain in the original source.
 // The text accumulator visits only substitutions, not unchanged tokens.
+/// Appends one spliced source segment and replacement value to acc.
 fn source_view_splice_step(acc:text,i:int,source:text,ranges:ints,values:seq(text))->text
   ensures result==text_concat(text_concat(acc,text_slice(source,
     ints_get(ranges,2*i-1,0),ints_get(ranges,2*i,0))),seq_get(values,i,""));
+/// Applies replacement ranges and values to produce spliced source text.
 fn source_view_splice(source:text,ranges:ints,values:seq(text))->text
   ensures result==text_concat(iterate(source_view_splice_step,seq_len(values),"",source,ranges,values),
     text_slice(source,ints_get(ranges,2*seq_len(values)-1,0),text_len(source)));
 
 // Locate the last changed span beginning at or before the output offset.
 // Binary lifting performs a bounded logarithmic search over sparse spans.
+/// Advances the offset mapping state across one splice range.
 fn source_view_offset_advance(p:int,w:int,count:int,admitted:bool)->int
   ensures result>=p
   ensures result==(w>=0 && p+w<count && admitted?p+w:p);
+/// Folds one splice range into the offset mapping position.
 fn source_view_offset_step(p:int,i:int,ranges:ints,count:int,offset:int)->int
   ensures result==let w=u32_shr(2147483648,i) in
     source_view_offset_advance(p,w,count,ints_get(ranges,4*(p+w)+2,0)<=offset);
 
+/// Maps an offset inside a splice range to its corresponding source position.
 fn source_view_offset_position(offset:int,input_start:int,input_end:int,output_end:int)->int
   ensures result==(offset<output_end?input_start:offset+input_end-output_end);
 
+/// Clamps mapped offset value to [0, length].
 fn source_view_offset_clamp(value:int,length:int)->int
   ensures result>=0
   ensures result==(value<0 || length<0?0:value>length?length:value);
+/// Finalizes the mapped original source offset after walking ranges.
 fn source_view_offset_finish(p:int,ranges:ints,offset:int,length:int)->int
   ensures result==source_view_offset_clamp(p<0?offset:source_view_offset_position(offset,
     ints_get(ranges,4*p,0),ints_get(ranges,4*p+1,0),ints_get(ranges,4*p+3,0)),length);
+/// Walks splice ranges to translate an output offset back to input space.
 fn source_view_offset_walk(p:int,i:int,ranges:ints,count:int,offset:int,length:int)->int
   ensures result==(i<32?source_view_offset_step(p,i,ranges,count,offset):
     source_view_offset_finish(p,ranges,offset,length));
+/// Translates an offset in spliced text back to the original input offset.
 fn source_view_original_offset(ranges:ints,count:int,offset:int,input_length:int)->int
   ensures result==iterate(source_view_offset_walk,33,-1,ranges,count,offset,input_length);
 
 // Canonical multilingual vocabulary, one table owned by GS.
+/// Returns the canonical list of built-in language vocabulary identifiers.
 fn source_view_builtin_vocabulary()->seq(text)
   ensures result==seq(text,
     "ru","fn","функция",
@@ -186,13 +200,17 @@ fn source_view_builtin_vocabulary()->seq(text)
     "he","ints","שלמים");
 
 // First supported preference, or the first requested spelling.
+/// Updates candidate preference score from one flag entry.
 fn source_view_preference_step(p:int,i:int,flags:ints)->int
   ensures result==(p>=0?p:ints_get(flags,i,0)!=0?i:p);
+/// Normalizes the final preference selection result.
 fn source_view_preference_finish(p:int)->int
   ensures result==(p<0?0:p);
+/// Selects the preferred view candidate index from feature flags.
 fn source_view_preference(flags:ints)->int
   ensures result==source_view_preference_finish(iterate(source_view_preference_step,ints_len(flags),-1,flags));
 
 // The global owner survives unless the local declaration overrides it.
+/// Returns true if an overlay binding conflicts with an existing owner.
 fn source_view_overlay_conflict(owner:bool,same:bool,shadowed:bool)->bool
   ensures result==(owner && !same && !shadowed);

@@ -3,19 +3,24 @@
 // 600 fixed-timestep frames (10.0s @ 60 Hz), 64 physics entities (Q16.16 kinematics + elastic bounce),
 // 320x180 RGBA software framebuffer rasterizer (57,600 px) + bit-exact 64-bit frame hash.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn w28_g60_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn w28_g60_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
+/// Reads a little-endian 64-bit integer from buffer b at offset o.
 effect(mmap) fn w28_g60_rd64(b:int, o:int) -> int =
   w28_g60_ub(b, o) | (w28_g60_ub(b, o + 1) << 8) | (w28_g60_ub(b, o + 2) << 16) | (w28_g60_ub(b, o + 3) << 24) |
   (w28_g60_ub(b, o + 4) << 32) | (w28_g60_ub(b, o + 5) << 40) | (w28_g60_ub(b, o + 6) << 48) | (w28_g60_ub(b, o + 7) << 56);
 
+/// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn w28_g60_wr64(b:int, o:int, v:int) -> int =
   (w28_g60_sb(b, o, v & 255) + w28_g60_sb(b, o + 1, (v >> 8) & 255) +
    w28_g60_sb(b, o + 2, (v >> 16) & 255) + w28_g60_sb(b, o + 3, (v >> 24) & 255) +
    w28_g60_sb(b, o + 4, (v >> 32) & 255) + w28_g60_sb(b, o + 5, (v >> 40) & 255) +
    w28_g60_sb(b, o + 6, (v >> 48) & 255) + w28_g60_sb(b, o + 7, (v >> 56) & 255)) & 0;
 
+/// Writes a little-endian 32-bit integer v into buffer b at offset o.
 effect(mmap) fn w28_g60_wr32(b:int, o:int, v:int) -> int =
   (w28_g60_sb(b, o, v & 255) + w28_g60_sb(b, o + 1, (v >> 8) & 255) +
    w28_g60_sb(b, o + 2, (v >> 16) & 255) + w28_g60_sb(b, o + 3, (v >> 24) & 255)) & 0;
@@ -25,6 +30,7 @@ effect(mmap) fn w28_g60_wr32(b:int, o:int, v:int) -> int =
 //   4096..6143    : 64 entities * 32 B (x, y, vx, vy in Q8.8 fixed-point; bounds: x in 0..79872 (312<<8), y in 0..44032 (172<<8))
 //   8192..238591  : 320x180x4 = 230,400 B RGBA framebuffer
 
+/// Initializes one entity state slot in exam memory.
 effect(mmap) fn w28_g60_init_ent_step(acc:int, i:int, mem:int) -> int =
   let e = mem + 4096 + i * 32 in
   let x = ((i * 37) % 280 + 16) << 8 in
@@ -35,15 +41,18 @@ effect(mmap) fn w28_g60_init_ent_step(acc:int, i:int, mem:int) -> int =
   acc + (u & 0);
 
 // Rasterize 4x4 sprite at (px, py) into 320x180 RGBA framebuffer
+/// Draws one horizontal sprite pixel row into framebuffer fb at (px, py).
 effect(mmap) fn draw_row(fb:int, px:int, py:int, col:int) -> int =
   let off = (py * 320 + px) * 4 in
   (w28_g60_wr32(fb, off, col) + w28_g60_wr32(fb, off + 4, col) + w28_g60_wr32(fb, off + 8, col) + w28_g60_wr32(fb, off + 12, col)) & 0;
 
+/// Draws a 2D sprite block into framebuffer fb at (px, py) with color col.
 effect(mmap) fn draw_sprite(fb:int, px:int, py:int, col:int) -> int =
   (draw_row(fb, px, py, col) + draw_row(fb, px, py + 1, col) +
    draw_row(fb, px, py + 2, col) + draw_row(fb, px, py + 3, col)) & 0;
 
 // Physics + raster step for entity i (fixed dt = 1/60s, gravity = +12 Q8.8/frame)
+/// Advances one entity simulation tick and folds its state into hash h.
 effect(mmap) fn ent_step(h:int, i:int, mem:int) -> int =
   let e = mem + 4096 + i * 32 in
   let x = w28_g60_rd64(e, 0) in
@@ -64,32 +73,39 @@ effect(mmap) fn ent_step(h:int, i:int, mem:int) -> int =
   (((h ^ ((nx << 16) | ny)) * 1099511628211) & 9223372036854775807) + ((uw + ud) & 0);
 
 // Sample 64 framebuffer words per frame into rolling deterministic frame hash
+/// Folds one framebuffer pixel word into running frame hash h.
 effect(mmap) fn fb_hash_step(h:int, i:int, mem:int) -> int =
   let w = w28_g60_rd64(mem + 8192, i * 3584) in
   ((h ^ w) * 1099511628211) & 9223372036854775807;
 
+/// Runs one simulated 60fps exam frame and updates checksum h.
 effect(mmap) fn w28_g60_frame_step(h:int, f:int, mem:int) -> int =
   let h1 = iterate(ent_step, 64, h ^ f, mem) in
   iterate(fb_hash_step, 64, h1, mem);
 
 effect(mmap, time, clock_gettime)
+/// Converts a timespec pointer ts to microseconds.
 fn w23_gs_game_60fps_exam_d84a64_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   w28_g60_rd64(ts, 0) * 1000000 + (w28_g60_rd64(ts, 8) / 1000) + (r & 0);
 
+/// Converts a 4-bit nibble n (0..15) to its lowercase ASCII hex byte.
 effect(mmap) fn w28_g60_hex_ch(n:int) -> int =
   let d = n & 15 in d < 10 ? (48 + d) : (87 + d);
 
+/// Writes one hex nibble of the 64-bit value into memory buffer.
 effect(mmap) fn w28_g60_fmt_hex16_step(pos:int, i:int, mem:int) -> int =
   let dst = w28_g60_rd64(mem, 128) in
   let v = w28_g60_rd64(mem, 136) in
   let u = w28_g60_sb(dst, pos, w28_g60_hex_ch(v >> ((15 - i) * 4))) in
   pos + 1 + (u & 0);
 
+/// Appends a 16-digit lowercase hex representation of v at dst + pos.
 effect(mmap) fn w28_g60_append_hex16(mem:int, dst:int, pos:int, v:int) -> int =
   let u = w28_g60_wr64(mem, 128, dst) + w28_g60_wr64(mem, 136, v) in
   iterate(w28_g60_fmt_hex16_step, 16, pos + (u & 0), mem);
 
+/// Extracts one decimal digit during integer-to-ASCII conversion.
 effect(mmap) fn w28_g60_dec_step(st:int, i:int, mem:int) -> int =
   let v = st >> 8 in
   let c = st & 255 in
@@ -99,11 +115,13 @@ effect(mmap) fn w28_g60_dec_step(st:int, i:int, mem:int) -> int =
     ((v / 10) << 8) | (c + 1) + (u & 0)
   );
 
+/// Reverses extracted decimal digits into forward ASCII order.
 effect(mmap) fn w28_g60_rev_step(acc:int, i:int, mem:int) -> int =
   let dst = w28_g60_rd64(mem, 256) in
   let cnt = w28_g60_rd64(mem, 264) in
   acc + w28_g60_sb(dst, i, w28_g60_ub(mem + 512, cnt - 1 - i));
 
+/// Appends unsigned decimal integer val at dst + pos.
 effect(mmap) fn w28_g60_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
   let st = iterate(w28_g60_dec_step, 18, v << 8, mem) in
@@ -113,6 +131,7 @@ effect(mmap) fn w28_g60_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   pos + cnt + (r & 0);
 
 effect(mmap, time, clock_gettime, write, exit_group)
+/// Runs the 60fps game loop benchmark and emits checksum and timing report.
 fn main(unused:int) -> int =
   let mem = sys_mmap_rw(524288) in
   mem <= 0 ? sys_exit(1) : (

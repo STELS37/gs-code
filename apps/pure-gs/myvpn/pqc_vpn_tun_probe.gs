@@ -3,29 +3,38 @@
 // Builds Linux struct ifreq (IFF_TUN|IFF_NO_PI=0x1001), verifies /dev/net/tun,
 // frames 1000 IPv4/ICMP L3 packets with RFC 1071 checksum inside GSPV PQC-VPN frames.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn tp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn tp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Writes a big-endian 16-bit integer v into buffer b at offset o.
 effect(mmap) fn tp_put16_be(b:int, o:int, v:int) -> int =
   (tp_sb(b, o, (v >> 8) & 255) + tp_sb(b, o + 1, v & 255)) & 0;
 
+/// Reads a big-endian 16-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn tp_u16_be(b:int, o:int) -> int = (tp_ub(b, o) << 8) | tp_ub(b, o + 1);
 
+/// Writes a little-endian 32-bit integer v into buffer b at offset o.
 effect(mmap) fn tp_put32_le(b:int, o:int, v:int) -> int =
   (tp_sb(b, o, v & 255) + tp_sb(b, o + 1, (v >> 8) & 255) +
    tp_sb(b, o + 2, (v >> 16) & 255) + tp_sb(b, o + 3, (v >> 24) & 255)) & 0;
 
+/// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn tp_put64_le(b:int, o:int, v:int) -> int =
   let a = tp_put32_le(b, o, v) in
   let c = tp_put32_le(b, o + 4, v >> 32) in
   (a + c) & 0;
 
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn tp_u64_le(b:int, o:int) -> int =
   tp_ub(b, o) | (tp_ub(b, o + 1) << 8) | (tp_ub(b, o + 2) << 16) | (tp_ub(b, o + 3) << 24) |
   (tp_ub(b, o + 4) << 32) | (tp_ub(b, o + 5) << 40) | (tp_ub(b, o + 6) << 48) | (tp_ub(b, o + 7) << 56);
 
+/// Converts a 4-bit nibble d (0..15) to its lowercase ASCII hex byte.
 effect(mmap) fn tp_hex_d(d:int) -> int = d < 10 ? (48 + d) : (87 + d);
 
+/// Writes a 16-digit lowercase hex representation of v to buffer b at o.
 effect(mmap) fn tp_wr_hex16(b:int, o:int, v:int) -> int =
   let u = tp_sb(b, o, tp_hex_d((v >> 12) & 15)) +
           tp_sb(b, o + 1, tp_hex_d((v >> 8) & 15)) +
@@ -33,10 +42,12 @@ effect(mmap) fn tp_wr_hex16(b:int, o:int, v:int) -> int =
           tp_sb(b, o + 3, tp_hex_d(v & 15)) in
   o + 4 + (u & 0);
 
+/// Returns 1 if the cipher suite id satisfies the PQC-only policy guard.
 effect(mmap) fn tp_pqc_guard(suite:int) -> int =
   // FIPS 203 ML-KEM-768/1024 + FIPS 204 ML-DSA-65/87 only
   suite == 1 ? 1 : (suite == 2 ? 1 : 0);
 
+/// Populates a Linux struct ifreq for the TUN probe interface.
 effect(mmap) fn tp_build_ifreq(ifreq:int) -> int =
   // "tun-gs0\0" at offset 0, IFF_TUN|IFF_NO_PI = 0x1001 at offset 16
   let u0 = tp_sb(ifreq, 0, 116) + tp_sb(ifreq, 1, 117) + tp_sb(ifreq, 2, 110) + tp_sb(ifreq, 3, 45) +
@@ -44,6 +55,7 @@ effect(mmap) fn tp_build_ifreq(ifreq:int) -> int =
   let u1 = tp_sb(ifreq, 16, 1) + tp_sb(ifreq, 17, 16) in
   (tp_ub(ifreq, 16) | (tp_ub(ifreq, 17) << 8)) == 4097 ? (1 + ((u0 + u1) & 0)) : 0;
 
+/// Writes the NUL-terminated '/dev/net/tun' path into dst.
 effect(mmap) fn tp_put_tun_path(dst:int) -> int =
   // "/dev/net/tun\0"
   let u0 = tp_sb(dst, 0, 47) + tp_sb(dst, 1, 100) + tp_sb(dst, 2, 101) + tp_sb(dst, 3, 118) +
@@ -52,15 +64,18 @@ effect(mmap) fn tp_put_tun_path(dst:int) -> int =
            tp_sb(dst, 12, 0) in
   12 + (u0 & 0);
 
+/// Accumulates one 16-bit big-endian word into the IPv4 checksum.
 effect(mmap) fn tp_csum_step(acc:int, i:int, buf:int) -> int =
   acc + tp_u16_be(buf, i * 2);
 
+/// Computes the RFC 1071 one's-complement checksum over words 16-bit items.
 effect(mmap) fn tp_ipv4_csum(pkt:int, words:int) -> int =
   let s0 = iterate(tp_csum_step, words, 0, pkt) in
   let s1 = (s0 & 65535) + (s0 >> 16) in
   let s2 = (s1 & 65535) + (s1 >> 16) in
   (s2 ^ 65535) & 65535;
 
+/// Builds an IPv4 ICMP echo probe packet with sequence seq.
 effect(mmap) fn tp_build_ipv4_icmp(pkt:int, seq:int) -> int =
   // Minimal 28B IPv4 + ICMP echo packet: 10.77.0.1 -> 10.77.0.2
   let u0 = tp_sb(pkt, 0, 69) + tp_sb(pkt, 1, 0) + tp_put16_be(pkt, 2, 28) +
@@ -75,11 +90,13 @@ effect(mmap) fn tp_build_ipv4_icmp(pkt:int, seq:int) -> int =
            tp_put16_be(pkt, 24, 1) + tp_put16_be(pkt, 26, seq & 65535) in
   cs + ((u0 + u1 + u2) & 0);
 
+/// Computes the keyed frame authentication tag for seq and payload words.
 effect(mmap) fn tp_mac(key:int, seq:int, p0:int, p1:int) -> int =
   let x = (key ^ (seq * 6364136223846793005)) ^ p0 in
   let y = (x * 2654435761) ^ p1 in
   y ^ (y >> 19);
 
+/// Runs one Layer-3 packet framing/verification step in the probe loop.
 effect(mmap) fn tp_l3_step(acc:int, i:int, cfg:int) -> int =
   let pkt = buf_u64(cfg, 0) in
   let key = buf_u64(cfg, 8) in
@@ -92,6 +109,7 @@ effect(mmap) fn tp_l3_step(acc:int, i:int, cfg:int) -> int =
   let ok_tag = tp_mac(key, seq, p0, p1) == tag ? 1 : 0 in
   acc + (ok_cs & ok_tag) + (cs & 0);
 
+/// Formats and writes the structured TUN probe summary line to stdout.
 effect(mmap) fn tp_emit(ob:int, tun_dev:int, cs:int, ok_cnt:int, r_rej:int, t_rej:int) -> int =
   // "PQC_VPN_TUN_PROBE_PASS tun_dev=X ipv4_csum=XXXX l3_pkts=1000 replay_rej=X tamper_rej=X\n"
   let u0 = tp_sb(ob, 0, 80) + tp_sb(ob, 1, 81) + tp_sb(ob, 2, 67) + tp_sb(ob, 3, 95) +
@@ -126,6 +144,7 @@ effect(mmap) fn tp_emit(ob:int, tun_dev:int, cs:int, ok_cnt:int, r_rej:int, t_re
   p2 + 14 + ((u0 + u1 + u2 + u3 + u4 + ok_cnt) & 0);
 
 effect(mmap, fs_ro, openat, write, close, exit_group)
+/// Executes the PQC VPN TUN probe checks and prints the report.
 fn main() -> int =
   let mem = sys_mmap_rw(16384) in
   let pqc_ok = tp_pqc_guard(1) in
