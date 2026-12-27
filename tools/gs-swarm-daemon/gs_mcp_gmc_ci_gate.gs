@@ -727,7 +727,7 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 
 /// Fails fast with stderr diagnostic if target ELF cannot be opened.
 effect(openat,close,write,exit_group) fn check_target_exists(msg:int, target:int) -> int =
-  let fd = sys_openat(0 - 100, target, 131072, 0) in
+  let fd = sys_openat(0 - 100, target, 655360, 0) in
   fd >= 0 ? sys_close(fd) :
   let _p = buf_set_u64(msg, 0, 5142903298669368135) + buf_set_u64(msg, 8, 5496996590113870913) + buf_set_u64(msg, 16, 7453010377923194144) + buf_set_byte(msg, 24, 61) in
   let _w1 = sys_write(2, msg, 25 + (_p & 0)) in
