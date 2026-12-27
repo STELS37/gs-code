@@ -353,3 +353,5 @@ cleanup-logs-gate-missing-arg	default	64	.gs-cache/cas/gs_tunnel_resilience_audi
 cleanup-logs-gate-missing-dir	default	66	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cleanup-logs	--cleanup-logs-check-path	/tmp/gs_clg_definitely_missing_s44
 region-result-effect-regression	default	0	.gs-cache/cas/gs_runner.elf	--region-result-effect-selftest	bootstrap/gs-seed.x86_64.elf	.gs-cache/cas/.gs-rre-ci
 region-result-effect-regression-bad-argc	default	201	.gs-cache/cas/gs_runner.elf	--region-result-effect-selftest
+gs-atlas-index-bounds-guard	default	0	.gs-cache/cas/gs_runner.elf	--atlas-index-bounds-guard
+gs-atlas-index-bounds-selftest	default	0	.gs-cache/cas/gs_runner.elf	--atlas-index-bounds-selftest	.gs-cache/cas/.gs-aib-ci

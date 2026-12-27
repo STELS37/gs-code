@@ -1075,6 +1075,225 @@ fn run_rre_selftest_cli(st:int, argc:int) -> int =
     1 + (sys_write(2, "REGION_RESULT_EFFECT_REGRESSION=FAIL\n", 37) & 0) + _deps
   );
 
+
+/// [gs-runner] Matches exact NUL-terminated --atlas-index-bounds-guard CLI flag.
+fn is_aib_guard_arg(p:int) -> int =
+  p == 0 ? 0 : (bslice_get_u64_le(p, 0) == 3275068472465370413 && bslice_get_u64_le(p, 8) == 8026027481048051305 && bslice_get_u64_le(p, 16) == 7022632638861307509 && ub(p, 24) == 114 && ub(p, 25) == 100 && ub(p, 26) == 0 ? 1 : 0);
+
+/// [gs-runner] Matches exact NUL-terminated --atlas-index-bounds-selftest CLI flag.
+fn is_aib_selftest_arg(p:int) -> int =
+  p == 0 ? 0 : (bslice_get_u64_le(p, 0) == 3275068472465370413 && bslice_get_u64_le(p, 8) == 8026027481048051305 && bslice_get_u64_le(p, 16) == 7810775767790677621 && ub(p, 24) == 102 && ub(p, 25) == 116 && ub(p, 26) == 101 && ub(p, 27) == 115 && ub(p, 28) == 116 && ub(p, 29) == 0 ? 1 : 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_sym_path(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 8028075858443859557), 8, 3275068472465370990), 16, 3347138173714921843), 24, 116), 25, 115), 26, 118), 27, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_cal_path1(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 8028075858443859557), 8, 3275068472465370990), 16, 3347144728002716003), 24, 116), 25, 115), 26, 118), 27, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_cal_path2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7091318039309809199), 8, 7814978109571295023), 16, 7308335460847022945), 24, 114), 25, 115), 26, 46), 27, 116), 28, 115), 29, 118), 30, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_sym_hdr(d:int) -> int =
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7598805550979883043), 8, 8386668381596118639), 16, 7955443209573658473), 24, 7378313895833072737), 32, 7165055523939902822);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_cal_hdr(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7306365183224651811), 8, 6877671097297363721), 16, 7812726531568136044), 24, 101), 25, 114), 26, 95), 27, 102), 28, 110);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_ok5(d:int) -> int =
+  wr_b(bslice_put_u64_le_ret(d, 0, 8535293460610772783), 8, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_ok3(d:int) -> int =
+  wr_b(bslice_put_u64_le_ret(d, 0, 8535293460577218351), 8, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_emp(d:int) -> int =
+  wr_b(bslice_put_u64_le_ret(d, 0, 8535293461600757039), 8, 0);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_bh(d:int) -> int =
+  bslice_put_u64_le_ret(d, 0, 33340990083850799);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_nf(d:int) -> int =
+  bslice_put_u64_le_ret(d, 0, 33340990083722799);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_t_bl(d:int) -> int =
+  bslice_put_u64_le_ret(d, 0, 33340990084112943);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_d_ok5(d:int) -> int =
+  wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7598805550979883043), 8, 8386668381596118639), 16, 7955443209573658473), 24, 7378313895833072737), 32, 7165055523939902822), 40, 7208401570533826826), 48, 9), 49, 101), 50, 10);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_d_ok3(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7306365183224651811), 8, 6877671097297363721), 16, 7812726531568136044), 24, 682306812826841701), 32, 121), 33, 9), 34, 122), 35, 10);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_d_bh(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 677631693883383843), 8, 676676164976249441), 16, 101), 17, 9), 18, 102), 19, 10);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_d_nf(d:int) -> int =
+  wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7598805550979883043), 8, 8386668381596118639), 16, 7955443209573658473), 24, 7378313895833072737), 32, 7165055523939902822), 40, 7208401570533826826), 48, 10);
+
+/// [gs-runner] Writes literal for --atlas-index-bounds-guard.
+fn aib_lit_d_bl(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7598805550979883043), 8, 8386668381596118639), 16, 7955443209573658473), 24, 7378313895833072737), 32, 7165055523939902822), 40, 676394685704505866), 48, 100), 49, 9), 50, 101), 51, 10);
+
+
+/// [gs-runner] Processes one byte of a TSV file during streaming bounds validation.
+// ctx layout (u64): 0=buf 8=nread 16=hdr 24=hdr_len 32=exp_tabs 40=max_bytes
+//                   48=total_bytes 56=in_hdr 64=line_len 72=tabs 80=err 88=eof
+fn aib_byte_step(ctx:int, i:int, _u:int) -> int =
+  i >= bslice_get_u64_le(ctx, 8) || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
+  let c = ub(bslice_get_u64_le(ctx, 0), i) in
+  let tot = bslice_get_u64_le(ctx, 48) + 1 in
+  let _t = bslice_put_u64_le_ret(ctx, 48, tot) in
+  tot >= bslice_get_u64_le(ctx, 40) ? bslice_put_u64_le_ret(ctx + (_t & 0), 80, 2) :
+  let in_h = bslice_get_u64_le(ctx, 56) in
+  let ll = bslice_get_u64_le(ctx, 64) in
+  c == 10 ? (
+    in_h == 1 ? (
+      ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(ctx + (_t & 0), 80, 3) :
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx + (_t & 0), 56, 0), 64, 0), 72, 0)
+    ) : (
+      (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
+      bslice_put_u64_le_ret(ctx + (_t & 0), 80, 4) :
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx + (_t & 0), 64, 0), 72, 0)
+    )
+  ) : (
+    in_h == 1 ? (
+      (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
+      bslice_put_u64_le_ret(ctx + (_t & 0), 80, 5) :
+      bslice_put_u64_le_ret(ctx + (_t & 0), 64, ll + 1)
+    ) : (
+      let _l = bslice_put_u64_le_ret(ctx + (_t & 0), 64, ll + 1) in
+      c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
+    )
+  );
+
+effect(read)
+/// [gs-runner] Streams one 64 KiB chunk of a TSV file through aib_byte_step.
+fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
+  bslice_get_u64_le(ctx, 80) != 0 || bslice_get_u64_le(ctx, 88) != 0 ? ctx :
+  let n = sys_read(fd, bslice_get_u64_le(ctx, 0), 65536) in
+  n < 0 ? bslice_put_u64_le_ret(ctx, 80, 6) :
+  n == 0 ? bslice_put_u64_le_ret(ctx, 88, 1) :
+  let _r = bslice_put_u64_le_ret(ctx, 8, n) in
+  iterate(aib_byte_step, n, ctx + (_r & 0), 0);
+
+effect(openat, read, close)
+/// [gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
+fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? 1 : (
+    let ctx = ar + 4096 in
+    let _c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 0, ar + 65536), 8, 0), 16, hdr), 24, hdr_len), 32, exp_tabs), 40, max_bytes), 48, 0), 56, 1), 64, 0), 72, 0), 80, 0) in
+    let _c1 = bslice_put_u64_le_ret(_c0, 88, 0) in
+    let _lp = iterate(aib_chunk_step, 512, _c1, fd) in
+    let _cl = sys_close(fd + (_lp & 0)) in
+    let err = bslice_get_u64_le(ctx, 80) in
+    let tot = bslice_get_u64_le(ctx, 48) in
+    let in_h = bslice_get_u64_le(ctx, 56) in
+    let ll = bslice_get_u64_le(ctx, 64) in
+    let tabs = bslice_get_u64_le(ctx, 72) in
+    let eof_bad = (bslice_get_u64_le(ctx, 88) == 0) || (tot <= 0) || (in_h == 1) || (ll > 0 && tabs != exp_tabs) ? 7 : 0 in
+    let r = err != 0 ? err : eof_bad in
+    r == 0 ? (0 + (_cl & 0)) : (r + 10 + (_cl & 0))
+  );
+
+effect(openat, read, write, close, mmap)
+/// [gs-runner] Runs gs-atlas-index-bounds-guard on atlas-symbols.tsv and optional atlas-callers.tsv.
+fn run_aib_guard_cli(ar_unused:int) -> int =
+  let ar = sys_mmap_rw(262144) in
+  ar < 0 ? 202 : (
+    let lb = ar + 12288 in
+    let sp = aib_lit_sym_path(lb) in
+    let sh = aib_lit_sym_hdr(lb + 64) in
+    let rs = aib_check_tsv(ar, sp, sh, 40, 4, 8126000) in
+    rs != 0 ? (
+      1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL symbols\n", 38) & 0)
+    ) : (
+      let c1 = aib_lit_cal_path1(lb + 128) in
+      let c2 = aib_lit_cal_path2(lb + 192) in
+      let ch = aib_lit_cal_hdr(lb + 256) in
+      let r1 = aib_check_tsv(ar, c1, ch, 29, 2, 16777000) in
+      r1 == 0 ? (
+        0 + (sys_write(1, "ATLAS_INDEX_BOUNDS_GUARD=PASS\n", 30) & 0)
+      ) : (
+        r1 != 1 ? (
+          1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers\n", 38) & 0)
+        ) : (
+          let r2 = aib_check_tsv(ar, c2, ch, 29, 2, 16777000) in
+          r2 == 0 ? (
+            0 + (sys_write(1, "ATLAS_INDEX_BOUNDS_GUARD=PASS\n", 30) & 0)
+          ) : (
+            r2 == 1 ? (
+              0 + (sys_write(1, "CALLERS_TSV=absent_skip\nATLAS_INDEX_BOUNDS_GUARD=PASS\n", 54) & 0)
+            ) : (
+              1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers_varlib\n", 45) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, mmap)
+/// [gs-runner] Runs positive and negative self-tests for --atlas-index-bounds-guard.
+fn run_aib_selftest_cli(argc:int) -> int =
+  argc != 3 ? 201 :
+  let tdir = cli_argv_ptr(2) in
+  let lt = cstr_len_bounded(tdir, 200) in
+  (lt <= 1 || lt >= 200 || has_shell_meta(tdir, lt) != 0) ? 201 :
+  let ar = sys_mmap_rw(524288) in
+  ar < 0 ? 202 :
+  let _rm0 = pb_rm_tree(ar, tdir) in
+  let mk = sys_mkdirat(0 - 100, tdir + (_rm0 & 0), 493) in
+  mk < 0 ? 203 :
+  let lb = ar + 12288 in
+  let sh = aib_lit_sym_hdr(lb) in
+  let ch = aib_lit_cal_hdr(lb + 64) in
+  let p_ok5 = lb + 1024 in let _j1 = pb_join_path(ar, p_ok5, tdir, lt, aib_lit_t_ok5(lb + 128), 8) in
+  let p_ok3 = lb + 1280 in let _j2 = pb_join_path(ar, p_ok3, tdir, lt, aib_lit_t_ok3(lb + 160), 8) in
+  let p_emp = lb + 1536 in let _j3 = pb_join_path(ar, p_emp, tdir, lt, aib_lit_t_emp(lb + 192), 8) in
+  let p_bh  = lb + 1792 in let _j4 = pb_join_path(ar, p_bh,  tdir, lt, aib_lit_t_bh(lb + 224), 7) in
+  let p_nf  = lb + 2048 in let _j5 = pb_join_path(ar, p_nf,  tdir, lt, aib_lit_t_nf(lb + 256), 7) in
+  let p_bl  = lb + 2304 in let _j6 = pb_join_path(ar, p_bl,  tdir, lt, aib_lit_t_bl(lb + 288), 7) in
+  let d_ok5 = aib_lit_d_ok5(lb + 384) in
+  let d_ok3 = aib_lit_d_ok3(lb + 448) in
+  let d_bh  = aib_lit_d_bh(lb + 512) in
+  let d_nf  = aib_lit_d_nf(lb + 576) in
+  let d_bl  = aib_lit_d_bl(lb + 640) in
+  let _w1 = pb_write_file(p_ok5, d_ok5, 51) in
+  let _w2 = pb_write_file(p_ok3, d_ok3, 36) in
+  let _w3 = pb_write_file(p_emp, d_ok5, 0) in
+  let _w4 = pb_write_file(p_bh,  d_bh,  20) in
+  let _w5 = pb_write_file(p_nf,  d_nf,  49) in
+  let _w6 = pb_write_file(p_bl,  d_bl,  52) in
+  let _ws = (_j1 + _j2 + _j3 + _j4 + _j5 + _j6 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0 in
+  let t1 = aib_check_tsv(ar, p_ok5 + _ws, sh, 40, 4, 8126000) == 0 ? 1 : 0 in
+  let t2 = aib_check_tsv(ar, p_ok3, ch, 29, 2, 16777000) == 0 ? 1 : 0 in
+  let t3 = aib_check_tsv(ar, p_emp, sh, 40, 4, 8126000) >= 2 ? 1 : 0 in
+  let t4 = aib_check_tsv(ar, p_bh,  sh, 40, 4, 8126000) >= 2 ? 1 : 0 in
+  let t5 = aib_check_tsv(ar, p_nf,  sh, 40, 4, 8126000) >= 2 ? 1 : 0 in
+  let t6 = aib_check_tsv(ar, p_bl,  sh, 40, 4, 8126000) >= 2 ? 1 : 0 in
+  let t7 = aib_check_tsv(ar, p_ok5, sh, 40, 4, 16) >= 2 ? 1 : 0 in
+  let _rm1 = pb_rm_tree(ar, tdir) in
+  (t1 + t2 + t3 + t4 + t5 + t6 + t7) == 7 ? (
+    0 + (sys_write(1, "ATLAS_INDEX_BOUNDS_SELFTEST=PASS 7/7\n", 37) & 0) + (_rm1 & 0)
+  ) : (
+    1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_SELFTEST=FAIL\n", 33) & 0) + (_rm1 & 0)
+  );
+
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -1107,6 +1326,14 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_scan_gs_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_scan_gs_cli(argc) in
+    sys_exit(rc)
+  ) :
+  is_aib_guard_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_aib_guard_cli(st) in
+    sys_exit(rc)
+  ) :
+  is_aib_selftest_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_aib_selftest_cli(argc) in
     sys_exit(rc)
   ) :
   is_rre_selftest_arg(cli_argv_ptr(1)) == 1 ? (
