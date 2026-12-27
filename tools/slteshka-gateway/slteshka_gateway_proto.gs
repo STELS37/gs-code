@@ -24,10 +24,13 @@
 //  16 = SERVER_OPS_VIEW/ADMIN, 32 = CORPORATE_FINANCE, 64 = CLIENT_REQUESTS_*,
 // 128 = MECHANIC, 256 = CONTRACTOR_EXPENSES
 
+/// Returns the total number of registered gateway routes (58).
 fn gw_route_count() -> int = 58;
+/// Returns the base salt constant used for gateway route checks.
 fn gw_salt_base() -> int = 131571;
 
 // --- RFC 9112 smuggling & framing guard (mirrors std/http_core.gs) ---
+/// Validates HTTP Content-Length and Transfer-Encoding request framing.
 fn gw_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
@@ -35,16 +38,19 @@ fn gw_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:i
   (has_cl != 0 && cl_val > max_body) ? 413 : 0;
 
 // --- X-Request-Id validator (mirrors RequestIdGlobalFilter.java: [A-Za-z0-9._:-]{1,128}) ---
+/// Returns 1 if byte c is valid inside an X-Request-Id header value.
 fn gw_rid_char_ok(c:int) -> int =
   (c >= 65 && c <= 90) ? 1 :
   (c >= 97 && c <= 122) ? 1 :
   (c >= 48 && c <= 57) ? 1 :
   (c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
 
+/// Selects accept/sanitize/generate action for an X-Request-Id header.
 fn gw_rid_action(present:int, len:int, bad_chars:int) -> int =
   (present == 1 && len >= 1 && len <= 128 && bad_chars == 0) ? 1 : 2;
 
 // --- Route metadata table for all 58 routes from application.yml ---
+/// Returns the upstream service ID for gateway route id.
 fn gw_route_upstream(id:int) -> int =
   (id >= 1 && id <= 2) ? 1 :
   (id >= 3 && id <= 4) ? 2 :
@@ -62,6 +68,7 @@ fn gw_route_upstream(id:int) -> int =
   (id >= 52 && id <= 57) ? 6 :
   (id == 58) ? 12 : 0;
 
+/// Returns the allowed HTTP method bitmask for gateway route id.
 fn gw_route_method_mask(id:int) -> int =
   (id == 5 || id == 6) ? 2 :
   (id >= 7 && id <= 10) ? 14 :
@@ -77,11 +84,13 @@ fn gw_route_method_mask(id:int) -> int =
   (id == 58) ? 32 :
   (id >= 1 && id <= 58) ? 63 : 0;
 
+/// Returns 1 if route id requires the /slt-api prefix rewrite.
 fn gw_route_rewrite_slt_api(id:int) -> int =
   (id == 2 || id == 4 || id == 6 || id == 8 || id == 10 || id == 12 ||
    id == 14 || id == 16 || id == 34 || id == 37 || id == 39 ||
    id == 41 || id == 45 || id == 47 || id == 49 || id == 51) ? 1 : 0;
 
+/// Returns the required role bitmask for gateway route id.
 fn gw_route_role_mask(id:int) -> int =
   (id == 3 || id == 4) ? 16 :
   (id >= 5 && id <= 16) ? 32 :
@@ -91,10 +100,12 @@ fn gw_route_role_mask(id:int) -> int =
   (id == 41) ? 7 :
   (id == 46 || id == 47) ? 129 : 0;
 
+/// Returns 1 if route id allows unauthenticated public access.
 fn gw_route_is_public(id:int) -> int =
   (id == 20) ? 1 : 0;
 
 // --- JWT & Role-Rule fail-closed gate ---
+/// Evaluates JWT, role mask, public-sub, and WS token auth for route_id.
 fn gw_auth_check(route_id:int, jwt_state:int, user_roles:int, is_public_sub:int, ws_tok:int) -> int =
   (route_id < 1 || route_id > 58) ? 404 :
   (gw_route_is_public(route_id) == 1 || is_public_sub == 1) ? 200 :
@@ -104,6 +115,7 @@ fn gw_auth_check(route_id:int, jwt_state:int, user_roles:int, is_public_sub:int,
   (req != 0 && (user_roles & req) == 0) ? 403 : 200;
 
 // --- ServerOpsPrincipalController (/api/server-ops/principal) ---
+/// Validates the server-ops principal login and UID identity match.
 fn gw_server_ops_principal(has_login:int, has_uid:int, uid_num:int, id_st:int, id_match:int) -> int =
   (has_login != 1 || has_uid != 1 || uid_num != 1) ? 401 :
   (id_st == 404) ? 401 :
@@ -111,12 +123,14 @@ fn gw_server_ops_principal(has_login:int, has_uid:int, uid_num:int, id_st:int, i
   (id_match != 1) ? 403 : 200;
 
 // --- Route dispatch (<= 6 args) ---
+/// Performs full framing, method, auth, and upstream dispatch for route_id.
 fn gw_dispatch(route_id:int, method_bit:int, jwt_state:int, user_roles:int, is_pub_sub:int, ws_tok:int) -> int =
   (route_id < 1 || route_id > 58) ? 404 :
   ((gw_route_method_mask(route_id) & method_bit) == 0) ? 405 :
   gw_auth_check(route_id, jwt_state, user_roles, is_pub_sub, ws_tok);
 
 // --- Verify all 58 routes have valid upstream & method mask ---
+/// Verifies invariants for a single gateway route index i.
 fn gw_verify_route_step(ok:int, i:int, dummy:int) -> int =
   let id = i + 1 in
   let up = gw_route_upstream(id) in
@@ -125,6 +139,7 @@ fn gw_verify_route_step(ok:int, i:int, dummy:int) -> int =
   (ok == 1 && pass == 1) ? 1 + (dummy & 0) : 0;
 
 // Returns 0 on PASS, nonzero failure code otherwise.
+/// Runs the gateway routing and authorization self-test suite.
 fn gw_selftest() -> int =
   let routes_ok = iterate(gw_verify_route_step, 58, 1, 0) in
   let t1 = routes_ok == 1 ? 0 : 1 in
@@ -165,6 +180,7 @@ fn gw_selftest() -> int =
   t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 +
   t31 + t32 + t33;
 
+/// Executes the slteshka gateway protocol self-test and exits with status.
 effect(fs_rw) fn main() -> int =
   let rc = gw_selftest() in
   rc != 0 ? (
