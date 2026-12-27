@@ -22,8 +22,10 @@
 //   mode=5: non-terminal deadlock state bitmask
 //   mode=6: single transition step check, guard_ok=0 (11, 16, 17)
 
+/// Returns bitmask with the lowest n state bits set.
 fn full_mask(n:int) -> int = (1 << n) - 1;
 
+/// Reads outgoing transition bitmask for state s from packed adjacency halves.
 fn row_of(adj_lo:int, adj_hi:int, s:int) -> int =
   s == 0 ? (adj_lo & 127) :
   (s == 1 ? ((adj_lo >> 7) & 127) :
@@ -33,9 +35,11 @@ fn row_of(adj_lo:int, adj_hi:int, s:int) -> int =
   (s == 5 ? ((adj_hi >> 7) & 127) :
   (s == 6 ? ((adj_hi >> 14) & 127) : 0))))));
 
+/// Checks whether a directed transition edge exists from state u to state v.
 fn has_edge(adj_lo:int, adj_hi:int, u:int, v:int) -> int =
   ((row_of(adj_lo, adj_hi, u) >> v) & 1) != 0 ? 1 : 0;
 
+/// Computes one-step forward reachable state mask from mask r.
 fn fwd_step(adj_lo:int, adj_hi:int, r:int) -> int =
   r
   | ((r & 1) != 0 ? row_of(adj_lo, adj_hi, 0) : 0)
@@ -46,6 +50,7 @@ fn fwd_step(adj_lo:int, adj_hi:int, r:int) -> int =
   | ((r & 32) != 0 ? row_of(adj_lo, adj_hi, 5) : 0)
   | ((r & 64) != 0 ? row_of(adj_lo, adj_hi, 6) : 0);
 
+/// Computes fixed-point forward reachable state mask from initial mask init_m.
 fn fwd_reach(adj_lo:int, adj_hi:int, init_m:int) -> int =
   let r1 = fwd_step(adj_lo, adj_hi, init_m),
       r2 = fwd_step(adj_lo, adj_hi, r1),
@@ -55,6 +60,7 @@ fn fwd_reach(adj_lo:int, adj_hi:int, init_m:int) -> int =
       r6 = fwd_step(adj_lo, adj_hi, r5) in
   fwd_step(adj_lo, adj_hi, r6);
 
+/// Computes one-step backward co-reachable state mask targeting mask t.
 fn rev_step(adj_lo:int, adj_hi:int, t:int) -> int =
   t
   | ((row_of(adj_lo, adj_hi, 0) & t) != 0 ? 1 : 0)
@@ -65,6 +71,7 @@ fn rev_step(adj_lo:int, adj_hi:int, t:int) -> int =
   | ((row_of(adj_lo, adj_hi, 5) & t) != 0 ? 32 : 0)
   | ((row_of(adj_lo, adj_hi, 6) & t) != 0 ? 64 : 0);
 
+/// Computes fixed-point backward co-reachable state mask from terminal mask term_m.
 fn rev_reach(adj_lo:int, adj_hi:int, term_m:int) -> int =
   let t1 = rev_step(adj_lo, adj_hi, term_m),
       t2 = rev_step(adj_lo, adj_hi, t1),
@@ -74,6 +81,7 @@ fn rev_reach(adj_lo:int, adj_hi:int, term_m:int) -> int =
       t6 = rev_step(adj_lo, adj_hi, t5) in
   rev_step(adj_lo, adj_hi, t6);
 
+/// Returns bitmask of reachable non-terminal states lacking outgoing transitions.
 fn deadlock_mask(adj_lo:int, adj_hi:int, term_m:int, n:int) -> int =
   let all = full_mask(n),
       nt = all & (127 - (term_m & 127)) in
@@ -85,6 +93,7 @@ fn deadlock_mask(adj_lo:int, adj_hi:int, term_m:int, n:int) -> int =
   | ((nt & 32) != 0 && row_of(adj_lo, adj_hi, 5) == 0 ? 32 : 0)
   | ((nt & 64) != 0 && row_of(adj_lo, adj_hi, 6) == 0 ? 64 : 0);
 
+/// Checks whether any terminal state has an outgoing transition.
 fn term_has_out(adj_lo:int, adj_hi:int, term_m:int) -> int =
   (((term_m & 1) != 0 && row_of(adj_lo, adj_hi, 0) != 0)
   || ((term_m & 2) != 0 && row_of(adj_lo, adj_hi, 1) != 0)
@@ -94,6 +103,7 @@ fn term_has_out(adj_lo:int, adj_hi:int, term_m:int) -> int =
   || ((term_m & 32) != 0 && row_of(adj_lo, adj_hi, 5) != 0)
   || ((term_m & 64) != 0 && row_of(adj_lo, adj_hi, 6) != 0)) ? 1 : 0;
 
+/// Verifies all packed transition edges target valid states within range 0..n-1.
 fn edges_in_bounds(adj_lo:int, adj_hi:int, n:int) -> int =
   let all = full_mask(n),
       bad = 127 - all in
@@ -111,6 +121,7 @@ fn edges_in_bounds(adj_lo:int, adj_hi:int, n:int) -> int =
   && (n >= 3 || row_of(adj_lo, adj_hi, 2) == 0)
   && (n >= 2 || row_of(adj_lo, adj_hi, 1) == 0)) ? 1 : 0;
 
+/// Verifies FSM bounds, reachability, deadlock freedom, and terminal absorbing invariants.
 fn check_fsm(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int) -> int =
   (n < 1 || n > 7 || adj_lo < 0 || adj_lo >= 268435456 || adj_hi < 0 || adj_hi >= 2097152
    || init_m <= 0 || term_m < 0
@@ -122,6 +133,7 @@ fn check_fsm(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int) -> int =
   (deadlock_mask(adj_lo, adj_hi, term_m, n) != 0 ? 13 :
   ((term_m != 0 && rev_reach(adj_lo, adj_hi, term_m) != full_mask(n)) ? 14 : 0))));
 
+/// Validates a guarded single transition step against the verified FSM invariant.
 fn check_step(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int, guard_ok:int) -> int =
   (n < 1 || n > 7 || adj_lo < 0 || adj_lo >= 268435456 || adj_hi < 0 || adj_hi >= 2097152
    || init_m <= 0 || term_m < 0
@@ -130,6 +142,7 @@ fn check_step(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int,
   ((from_s < 0 || from_s >= n || to_s < 0 || to_s >= n) ? 17 :
   ((guard_ok != 0 && has_edge(adj_lo, adj_hi, from_s, to_s) != 0) ? 0 : 16));
 
+/// Runs built-in self-tests covering valid and invalid FSM protocol cases.
 fn w23_machine_protocol_fsm_verifier_523bfb_selftest() -> int =
   // 1. LinkLifecycle (n=4: 0->1, 1->2, 1->3, 2->0; init={0}, term={3})
   let link_lo = (1 << 1) | (1 << 9) | (1 << 10) | (1 << 14),
@@ -168,6 +181,7 @@ fn w23_machine_protocol_fsm_verifier_523bfb_selftest() -> int =
   (rev_reach(live_lo, 0, 8) != 9 ? 10 :
   (deadlock_mask(dead_lo, 0, 4, 3) != 2 ? 10 : 0))))))))))))))))));
 
+/// CLI entry point dispatching FSM self-test, verification, or step-check modes.
 fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int) -> int =
   mode == 0 ? w23_machine_protocol_fsm_verifier_523bfb_selftest() :
   (mode == 1 ? check_fsm(adj_lo, adj_hi, init_m, term_m, n) :
