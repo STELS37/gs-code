@@ -230,30 +230,17 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 45 && c1 == 45 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 99) ? 8 :
     ga_og_is_check_orphan(p) == 1 ? 9 :
     ga_rm_is_flag(p) == 1 ? 10 :
-    (c0 == 101 && c1 == 120 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 99 &&
-     buf_byte(p, 4) == 45 && buf_byte(p, 5) == 104 && buf_byte(p, 6) == 97 &&
-     buf_byte(p, 7) == 115 && buf_byte(p, 8) == 104 && buf_byte(p, 9) == 0) ? 11 :
-    (c0 == 99 && c1 == 97 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 108 &&
-     buf_byte(p, 4) == 101 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 0) ? 12 :
+    (c0 == 101 && c1 == 120 && buf_u64(p, 2) == 29400259774735205) ? 11 :
+    (buf_u64(p, 0) == 32495402258030947) ? 12 :
     (c0 == 105 && c1 == 109 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 97 &&
      buf_byte(p, 4) == 99 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 13 :
-    (c0 == 99 && c1 == 111 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 116 &&
-     buf_byte(p, 4) == 114 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 0) ? 14 :
-    (c0 == 101 && c1 == 100 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 116 &&
-     buf_byte(p, 4) == 45 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 114 &&
-     buf_byte(p, 8) == 103 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 0) ? 15 :
+    (buf_u64(p, 0) == 8386654075301556067 && buf_u64(p, 1) == 32760367481646703) ? 14 :
+    (c0 == 101 && c1 == 100 && buf_u64(p, 2) == 7306934683318449257 && buf_u64(p, 4) == 32762592273462317) ? 15 :
     (c0 == 113 && c1 == 117 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 121 && buf_byte(p, 5) == 0) ? 16 :
     ((c0 == 110 && c1 == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ||
      (c0 == 101 && c1 == 110 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0)) ? 17 :
-    (c0 == 108 && c1 == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
-     buf_byte(p, 4) == 99 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 108 &&
-     buf_byte(p, 8) == 101 && buf_byte(p, 9) == 45 && buf_byte(p, 10) == 99 && buf_byte(p, 11) == 104 &&
-     buf_byte(p, 12) == 101 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 107 && buf_byte(p, 15) == 0) ? 18 :
-    (c0 == 108 && c1 == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
-     buf_byte(p, 4) == 99 && buf_byte(p, 5) == 121 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 108 &&
-     buf_byte(p, 8) == 101 && buf_byte(p, 9) == 45 && buf_byte(p, 10) == 115 && buf_byte(p, 11) == 101 &&
-     buf_byte(p, 12) == 108 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 116 && buf_byte(p, 15) == 101 &&
-     buf_byte(p, 16) == 115 && buf_byte(p, 17) == 116 && buf_byte(p, 18) == 0) ? 19 :
+    (c0 == 108 && c1 == 105 && buf_u64(p, 2) == 3271139878848652646 && buf_u64(p, 8) == 30227109702217061) ? 18 :
+    (c0 == 108 && c1 == 105 && buf_u64(p, 2) == 3271139878848652646 && buf_u64(p, 10) == 8391162081330357619 && buf_u64(p, 11) == 32777976880196709) ? 19 :
     (c0 == 99 && c1 == 108 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 0) ? 20 :
     (c0 == 114 && c1 == 101 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 109 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 0) ? 21 :
     (buf_u64(p, 0) == 30806569477107555) ? 22 :

@@ -421,24 +421,19 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `schemaVersion`.
 fn key_is_schemaVersion(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
-   buf_u64(b, 11280) == 7302130968308507507 && buf_byte(b, 11288) == 114 &&
-   buf_byte(b, 11289) == 115 && buf_byte(b, 11290) == 105 && buf_byte(b, 11291) == 111 &&
-   buf_byte(b, 11292) == 110) ? 1 : 0;
+   buf_u64(b, 11280) == 7302130968308507507 && buf_u64(b, 11285) == 7957695011148355169) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `s1_s5_bytes`.
 fn key_is_s1_s5_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 11 &&
-   buf_u64(b, 11280) == 8746658109480448371 && buf_byte(b, 11288) == 116 &&
-   buf_byte(b, 11289) == 101 && buf_byte(b, 11290) == 115) ? 1 : 0;
+   buf_u64(b, 11280) == 8746658109480448371 && buf_u64(b, 11283) == 8315180351699760499) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `launcher_bytes`.
 fn key_is_launcher_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 14 &&
-   buf_u64(b, 11280) == 8243109469235798380 && buf_byte(b, 11288) == 95 &&
-   buf_byte(b, 11289) == 98 && buf_byte(b, 11290) == 121 && buf_byte(b, 11291) == 116 &&
-   buf_byte(b, 11292) == 101 && buf_byte(b, 11293) == 115) ? 1 : 0;
+   buf_u64(b, 11280) == 8243109469235798380 && buf_u64(b, 11286) == 8315180351699776101) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `entry_fn`.
@@ -450,9 +445,7 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `source_sha256`.
 fn key_is_source_sha256(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
-   buf_u64(b, 11280) == 8313474914945691507 && buf_byte(b, 11288) == 104 &&
-   buf_byte(b, 11289) == 97 && buf_byte(b, 11290) == 50 && buf_byte(b, 11291) == 53 &&
-   buf_byte(b, 11292) == 54) ? 1 : 0;
+   buf_u64(b, 11280) == 8313474914945691507 && buf_u64(b, 11285) == 3906083645759381349) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if the current JSON key equals `scalars`.
@@ -466,8 +459,7 @@ effect(mmap)
 /// Return 1 if the current JSON key equals `source_bytes`.
 fn key_is_source_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 12 &&
-   buf_u64(b, 11280) == 7088495816300916595 && buf_byte(b, 11288) == 121 &&
-   buf_byte(b, 11289) == 116 && buf_byte(b, 11290) == 101 && buf_byte(b, 11291) == 115) ? 1 : 0;
+   buf_u64(b, 11280) == 7088495816300916595 && buf_u64(b, 11284) == 8315180351699772771) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
 /// Verify that character `i` of the parsed SHA-256 string in `b` is a valid hex digit.

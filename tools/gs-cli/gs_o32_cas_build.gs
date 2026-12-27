@@ -386,10 +386,7 @@ effect(mmap) fn dc_rd32(b:int, o:int) -> int =
 
 /// Check whether c-string p equals "--emit-lib".
 effect(mmap) fn dc_is_emit_lib_flag(p:int) -> int =
-  (w27_o32b_ub(p, 0) == 45 && w27_o32b_ub(p, 1) == 45 && w27_o32b_ub(p, 2) == 101 &&
-   w27_o32b_ub(p, 3) == 109 && w27_o32b_ub(p, 4) == 105 && w27_o32b_ub(p, 5) == 116 &&
-   w27_o32b_ub(p, 6) == 45 && w27_o32b_ub(p, 7) == 108 && w27_o32b_ub(p, 8) == 105 &&
-   w27_o32b_ub(p, 9) == 98 && w27_o32b_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7795014526203931949 && buf_u64(p, 3) == 27700461057632621) ? 1 : 0;
 
 /// Return 1 if null-terminated strings a and b are identical, else 0.
 effect(mmap) fn dc_streq(db:int, a:int, b:int) -> int = bslice_cstr_eq(a, b, 512) + (db & 0);
@@ -404,21 +401,7 @@ effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =
    w27_o32b_ub(p, 2) == 111 && w27_o32b_ub(p, 3) == 108 &&
    w27_o32b_ub(p, 4) == 115 && w27_o32b_ub(p, 5) == 47) ? 1 :
   (len >= 31 &&
-   w27_o32b_ub(p, 0) == 115 && w27_o32b_ub(p, 1) == 101 &&
-   w27_o32b_ub(p, 2) == 108 && w27_o32b_ub(p, 3) == 102 &&
-   w27_o32b_ub(p, 4) == 104 && w27_o32b_ub(p, 5) == 111 &&
-   w27_o32b_ub(p, 6) == 115 && w27_o32b_ub(p, 7) == 116 &&
-   w27_o32b_ub(p, 8) == 45 && w27_o32b_ub(p, 9) == 112 &&
-   w27_o32b_ub(p, 10) == 117 && w27_o32b_ub(p, 11) == 114 &&
-   w27_o32b_ub(p, 12) == 101 && w27_o32b_ub(p, 13) == 45 &&
-   w27_o32b_ub(p, 14) == 103 && w27_o32b_ub(p, 15) == 115 &&
-   w27_o32b_ub(p, 16) == 47 && w27_o32b_ub(p, 17) == 115 &&
-   w27_o32b_ub(p, 18) == 114 && w27_o32b_ub(p, 19) == 99 &&
-   w27_o32b_ub(p, 20) == 45 && w27_o32b_ub(p, 21) == 99 &&
-   w27_o32b_ub(p, 22) == 108 && w27_o32b_ub(p, 23) == 117 &&
-   w27_o32b_ub(p, 24) == 115 && w27_o32b_ub(p, 25) == 116 &&
-   w27_o32b_ub(p, 26) == 101 && w27_o32b_ub(p, 27) == 114 &&
-   w27_o32b_ub(p, 28) == 115 && w27_o32b_ub(p, 29) == 47) ? 1 : 0;
+   buf_u64(p, 0) == 8391173024907027827 && buf_u64(p, 8) == 8315665150698156077 && buf_u64(p, 16) == 8461246846515442479 && buf_u64(p, 22) == 3419202322175325548) ? 1 : 0;
 
 /// Step helper checking if candidate string at db+32 already exists in dep_ptrs.
 effect(mmap) fn dc_has_dep_step(acc:int, i:int, db:int) -> int =

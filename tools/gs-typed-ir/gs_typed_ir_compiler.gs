@@ -2183,25 +2183,19 @@ effect(mmap) fn streq_c(p:int, q:int, n:int) -> int = (n <= 0) ? 1 : (w28_tirc_u
 
 /// Check whether a CLI argument equals --selftest.
 effect(mmap) fn w28_tirc_is_flag_selftest(p:int) -> int =
-  (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 101 &&
-   w28_tirc_ub(p, 4) == 108 && w28_tirc_ub(p, 5) == 102 && w28_tirc_ub(p, 6) == 116 && w28_tirc_ub(p, 7) == 101 &&
-   w28_tirc_ub(p, 8) == 115 && w28_tirc_ub(p, 9) == 116 && w28_tirc_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Check whether a CLI argument equals --check.
 effect(mmap) fn w28_tirc_is_flag_check(p:int) -> int =
-  (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 99 && w28_tirc_ub(p, 3) == 104 &&
-   w28_tirc_ub(p, 4) == 101 && w28_tirc_ub(p, 5) == 99 && w28_tirc_ub(p, 6) == 107 && w28_tirc_ub(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 30227109702217005) ? 1 : 0;
 
 /// Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
 effect(mmap) fn is_flag_no_opt(p:int) -> int =
-  (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 110 && w28_tirc_ub(p, 3) == 111 &&
-   w28_tirc_ub(p, 4) == 45 && w28_tirc_ub(p, 5) == 111 && w28_tirc_ub(p, 6) == 112 && w28_tirc_ub(p, 7) == 116 &&
-   w28_tirc_ub(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8390328346724937005 && buf_u64(p, 1) == 32774720104394285) ? 1 : 0;
 
 /// Check whether a CLI argument equals --target.
 effect(mmap) fn is_flag_target(p:int) -> int =
-  (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 116 && w28_tirc_ub(p, 3) == 97 &&
-   w28_tirc_ub(p, 4) == 114 && w28_tirc_ub(p, 5) == 103 && w28_tirc_ub(p, 6) == 101 && w28_tirc_ub(p, 7) == 116 && w28_tirc_ub(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8387223622006353197 && buf_u64(p, 1) == 32762592273462317) ? 1 : 0;
 
 /// Parse a target architecture string into a target ID.
 effect(mmap) fn parse_target_arg(p:int) -> int =

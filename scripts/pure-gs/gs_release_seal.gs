@@ -731,9 +731,7 @@ fn run_subsystems_only(b:int, root:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--subsystems".
 fn eq_subsystems_flag(a:int) -> int =
-  (buf_u64(a, 0) == 8320808653258173741 && buf_byte(a, 8) == 116 &&
-   buf_byte(a, 9) == 101 && buf_byte(a, 10) == 109 && buf_byte(a, 11) == 115 &&
-   buf_byte(a, 12) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 8320808653258173741 && buf_u64(a, 5) == 32489904834574707) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Verifies named checksum file sname inside directory dir.
@@ -756,18 +754,15 @@ fn run_sums_file(b:int, dir:int, sname:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--contracts".
 fn eq_contracts_flag(a:int) -> int =
-  (buf_u64(a, 0) == 7021802786688019757 && buf_byte(a, 8) == 99 &&
-   buf_byte(a, 9) == 116 && buf_byte(a, 10) == 115 && buf_byte(a, 11) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 7021802786688019757 && buf_u64(a, 4) == 32497592507200622) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--gen-seal".
 fn eq_gen_seal_flag(a:int) -> int =
-  (buf_u64(a, 0) == 7310236572323360045 && buf_byte(a, 8) == 97 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 7310236572323360045 && buf_u64(a, 3) == 30506385836699237) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--sums-file".
 fn eq_sums_file_flag(a:int) -> int =
-  (buf_u64(a, 0) == 7362667879779740973 && buf_byte(a, 8) == 105 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 7362667879779740973 && buf_u64(a, 4) == 28548172589396845) ? 1 : 0;
 
 /// Returns 1 if CLI argument a equals "--out".
 fn eq_out_flag(a:int) -> int =
@@ -776,8 +771,7 @@ fn eq_out_flag(a:int) -> int =
 
 /// Returns 1 if CLI argument a equals "--stat-sig".
 fn eq_stat_sig_flag(a:int) -> int =
-  (buf_u64(a, 0) == 8299417650228047149 && buf_byte(a, 8) == 105 &&
-   buf_byte(a, 9) == 103 && buf_byte(a, 10) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 8299417650228047149 && buf_u64(a, 3) == 29107866005954932) ? 1 : 0;
 
 effect(openat, read, write, close, mmap)
 /// Reads and summarizes metadata for one file in stat-sig mode.

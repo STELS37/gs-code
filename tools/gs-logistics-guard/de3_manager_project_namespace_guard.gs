@@ -300,67 +300,40 @@ effect(mmap) fn pn_bnd(b:int, nlen:int, plen:int) -> int =
 
 /// Matches the forbidden office_manager namespace pattern.
 effect(mmap) fn pn_m_office_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 111 && buf_byte(b, 1) == 102 && buf_byte(b, 2) == 102 && buf_byte(b, 3) == 105 &&
-   buf_byte(b, 4) == 99 && buf_byte(b, 5) == 101 && buf_byte(b, 6) == 45 && buf_byte(b, 7) == 109 &&
-   buf_byte(b, 8) == 97 && buf_byte(b, 9) == 110 && buf_byte(b, 10) == 97 && buf_byte(b, 11) == 103 &&
-   buf_byte(b, 12) == 101 && buf_byte(b, 13) == 114 &&
+  (buf_u64(b, 0) == 7867055601730610799 && buf_u64(b, 6) == 8243108361132928301 &&
    (pn_bnd(b, n, 14) == 1 || (n >= 15 && buf_byte(b, 14) == 115 && pn_bnd(b, n, 15) == 1))) ? 1 : 0;
 
 /// Matches the forbidden office_mail namespace pattern.
 effect(mmap) fn pn_m_office_mail(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 111 && buf_byte(b, 1) == 102 && buf_byte(b, 2) == 102 && buf_byte(b, 3) == 105 &&
-   buf_byte(b, 4) == 99 && buf_byte(b, 5) == 101 && buf_byte(b, 6) == 45 && buf_byte(b, 7) == 109 &&
-   buf_byte(b, 8) == 97 && buf_byte(b, 9) == 105 && buf_byte(b, 10) == 108 && pn_bnd(b, n, 11) == 1) ? 1 : 0;
+  (buf_u64(b, 0) == 7867055601730610799 && buf_u64(b, 3) == 7811882150191784809 && pn_bnd(b, n, 11) == 1) ? 1 : 0;
 
 /// Matches the forbidden logistics_manager namespace pattern.
 effect(mmap) fn pn_m_logistics_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 108 && buf_byte(b, 1) == 111 && buf_byte(b, 2) == 103 && buf_byte(b, 3) == 105 &&
-   buf_byte(b, 4) == 115 && buf_byte(b, 5) == 116 && buf_byte(b, 6) == 105 && buf_byte(b, 7) == 99 &&
-   buf_byte(b, 8) == 115 && buf_byte(b, 9) == 45 && buf_byte(b, 10) == 109 && buf_byte(b, 11) == 97 &&
-   buf_byte(b, 12) == 110 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 103 && buf_byte(b, 15) == 101 &&
-   buf_byte(b, 16) == 114 &&
+  (buf_u64(b, 0) == 7163384721347932012 && buf_u64(b, 8) == 7306916047140760947 && buf_u64(b, 9) == 8243108361132928301 &&
    (pn_bnd(b, n, 17) == 1 || (n >= 18 && buf_byte(b, 17) == 115 && pn_bnd(b, n, 18) == 1))) ? 1 : 0;
 
 /// Matches the forbidden sales_manager namespace pattern.
 effect(mmap) fn pn_m_sales_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 115 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 108 && buf_byte(b, 3) == 101 &&
-   buf_byte(b, 4) == 115 && buf_byte(b, 5) == 45 && buf_byte(b, 6) == 109 && buf_byte(b, 7) == 97 &&
-   buf_byte(b, 8) == 110 && buf_byte(b, 9) == 97 && buf_byte(b, 10) == 103 && buf_byte(b, 11) == 101 &&
-   buf_byte(b, 12) == 114 &&
+  (buf_u64(b, 0) == 7020317367786561907 && buf_u64(b, 5) == 8243108361132928301 &&
    (pn_bnd(b, n, 13) == 1 || (n >= 14 && buf_byte(b, 13) == 115 && pn_bnd(b, n, 14) == 1))) ? 1 : 0;
 
 /// Matches the forbidden bank_account_manager namespace pattern.
 effect(mmap) fn pn_m_bank_account_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
-   buf_byte(b, 4) == 45 && buf_byte(b, 5) == 97 && buf_byte(b, 6) == 99 && buf_byte(b, 7) == 99 &&
-   buf_byte(b, 8) == 111 && buf_byte(b, 9) == 117 && buf_byte(b, 10) == 110 && buf_byte(b, 11) == 116 &&
-   buf_byte(b, 12) == 45 && buf_byte(b, 13) == 109 && buf_byte(b, 14) == 97 && buf_byte(b, 15) == 110 &&
-   buf_byte(b, 16) == 97 && buf_byte(b, 17) == 103 && buf_byte(b, 18) == 101 && buf_byte(b, 19) == 114 &&
+  (buf_u64(b, 0) == 7161674680153039202 && buf_u64(b, 8) == 7953758458907358575 && buf_u64(b, 12) == 8243108361132928301 &&
    pn_bnd(b, n, 20) == 1) ? 1 : 0;
 
 /// Matches the forbidden bank_credit_manager namespace pattern.
 effect(mmap) fn pn_m_bank_credit_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
-   buf_byte(b, 4) == 45 && buf_byte(b, 5) == 99 && buf_byte(b, 6) == 114 && buf_byte(b, 7) == 101 &&
-   buf_byte(b, 8) == 100 && buf_byte(b, 9) == 105 && buf_byte(b, 10) == 116 && buf_byte(b, 11) == 45 &&
-   buf_byte(b, 12) == 109 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 110 && buf_byte(b, 15) == 97 &&
-   buf_byte(b, 16) == 103 && buf_byte(b, 17) == 101 && buf_byte(b, 18) == 114 && pn_bnd(b, n, 19) == 1) ? 1 : 0;
+  (buf_u64(b, 0) == 7310014191902810466 && buf_u64(b, 8) == 7020655990659115364 && buf_u64(b, 11) == 8243108361132928301 && pn_bnd(b, n, 19) == 1) ? 1 : 0;
 
 /// Matches the forbidden banking_managers namespace pattern.
 effect(mmap) fn pn_m_banking_mgrs(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
-   buf_byte(b, 4) == 105 && buf_byte(b, 5) == 110 && buf_byte(b, 6) == 103 && buf_byte(b, 7) == 45 &&
-   buf_byte(b, 8) == 109 && buf_byte(b, 9) == 97 && buf_byte(b, 10) == 110 && buf_byte(b, 11) == 97 &&
-   buf_byte(b, 12) == 103 && buf_byte(b, 13) == 101 && buf_byte(b, 14) == 114 && buf_byte(b, 15) == 115 &&
+  (buf_u64(b, 0) == 3271705053360972130 && buf_u64(b, 8) == 8318822956397388141 &&
    pn_bnd(b, n, 16) == 1) ? 1 : 0;
 
 /// Matches the forbidden executive_manager namespace pattern.
 effect(mmap) fn pn_m_exec_mgr(b:int, n:int) -> int =
-  (buf_byte(b, 0) == 101 && buf_byte(b, 1) == 120 && buf_byte(b, 2) == 101 && buf_byte(b, 3) == 99 &&
-   buf_byte(b, 4) == 117 && buf_byte(b, 5) == 116 && buf_byte(b, 6) == 105 && buf_byte(b, 7) == 118 &&
-   buf_byte(b, 8) == 101 && buf_byte(b, 9) == 45 && buf_byte(b, 10) == 109 && buf_byte(b, 11) == 97 &&
-   buf_byte(b, 12) == 110 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 103 && buf_byte(b, 15) == 101 &&
-   buf_byte(b, 16) == 114 && pn_bnd(b, n, 17) == 1) ? 1 : 0;
+  (buf_u64(b, 0) == 8532479016557705317 && buf_u64(b, 8) == 7306916047140760933 && buf_u64(b, 9) == 8243108361132928301 && pn_bnd(b, n, 17) == 1) ? 1 : 0;
 
 /// Returns 1 if the normalized name matches any forbidden manager namespace.
 effect(mmap) fn pn_is_forbidden(b:int, n:int) -> int =

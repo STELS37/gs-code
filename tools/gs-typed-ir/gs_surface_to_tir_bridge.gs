@@ -4295,21 +4295,17 @@ fn compile_file_v4(m:int, path_p:int) -> int =
 effect(mmap)
 /// Surface-to-TIR bridge helper: is flag selftest.
 fn w28_sttb_is_flag_selftest(p:int) -> int =
-  (w28_sttb_ub(p, 0) == 45 && w28_sttb_ub(p, 1) == 45 && w28_sttb_ub(p, 2) == 115 && w28_sttb_ub(p, 3) == 101 &&
-   w28_sttb_ub(p, 4) == 108 && w28_sttb_ub(p, 5) == 102 && w28_sttb_ub(p, 6) == 116 && w28_sttb_ub(p, 7) == 101 &&
-   w28_sttb_ub(p, 8) == 115 && w28_sttb_ub(p, 9) == 116 && w28_sttb_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: is flag check.
 fn w28_sttb_is_flag_check(p:int) -> int =
-  (w28_sttb_ub(p, 0) == 45 && w28_sttb_ub(p, 1) == 45 && w28_sttb_ub(p, 2) == 99 && w28_sttb_ub(p, 3) == 104 &&
-   w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 99 && w28_sttb_ub(p, 6) == 107 && w28_sttb_ub(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 30227109702217005) ? 1 : 0;
 
 effect(mmap)
 /// Check whether a CLI argument matches the --no-opt flag.
 fn is_flag_no_opt(p:int) -> int =
-  (w28_sttb_ub(p, 0) == 45 && w28_sttb_ub(p, 1) == 45 && w28_sttb_ub(p, 2) == 110 && w28_sttb_ub(p, 3) == 111 &&
-   w28_sttb_ub(p, 4) == 45 && w28_sttb_ub(p, 5) == 111 && w28_sttb_ub(p, 6) == 112 && w28_sttb_ub(p, 7) == 116 && w28_sttb_ub(p, 8) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8390328346724937005 && buf_u64(p, 1) == 32774720104394285) ? 1 : 0;
 
 effect(openat, read, close, mmap)
 /// Surface-to-TIR bridge helper: read file.
