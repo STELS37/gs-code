@@ -4215,6 +4215,23 @@ effect(mmap, fs_ro) fn ga_z_open_symbols(mem:int) -> int =
   let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
   fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_symbols_path(mem + 2112), 131072, 0);
 
+/// Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
+effect(mmap) fn ga_z_gsd_roadmap_path(p:int) -> int =
+  let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 118) + buf_set_byte(p, 2, 97) + buf_set_byte(p, 3, 114) +
+          buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 108) + buf_set_byte(p, 6, 105) + buf_set_byte(p, 7, 98) +
+          buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
+          buf_set_byte(p, 12, 47) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 116) + buf_set_byte(p, 15, 108) +
+          buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 45) + buf_set_byte(p, 19, 114) +
+          buf_set_byte(p, 20, 111) + buf_set_byte(p, 21, 97) + buf_set_byte(p, 22, 100) + buf_set_byte(p, 23, 109) +
+          buf_set_byte(p, 24, 97) + buf_set_byte(p, 25, 112) + buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 116) +
+          buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
+  p + (u & 0);
+
+/// Open evolution/atlas-roadmap.tsv, falling back to /var/lib/gsd/atlas-roadmap.tsv.
+effect(mmap, fs_ro) fn ga_z_open_roadmap(mem:int) -> int =
+  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) in
+  fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_roadmap_path(mem + 2112), 131072, 0);
+
 /// Byte-equality step comparing buf[p1+i] against buf2[p2+i].
 effect(mmap) fn ga_z_eq_step(ok:int, i:int, st:int) -> int =
   ok == 0 ? 0 : (buf_byte(buf_u64(st, 0), i) == buf_byte(buf_u64(st, 8), i) ? 1 : 0);
@@ -5661,7 +5678,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let best_cols = mem + 112841024 in
       let nbuf = mem + 16384 in let nlp = mem + 16512 in
       let tmp = mem + 17408 in
-      let rfd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) in
+      let rfd = ga_z_open_roadmap(mem) in
       let rlen = rfd >= 0 ? ga_og_read_all(rfd, rbuf, 1048576, sc) : 0 in
       let pfd = sys_openat(0 - 100, ga_og_p_reg(mem + 2176), 131072, 0) in
       let plen = pfd >= 0 ? ga_og_read_all(pfd, pbuf, 8388608, sc) : 0 in
@@ -5697,7 +5714,10 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let rp = plen > 0 ? iterate(ga_nx_pass_step, 16384, stp + (up & 0), pbuf) : (stp + (up & 0)) in
       let has_pass = buf_u64(rp, 32) in
       let pass_off = buf_u64(rp, 64) in let pass_len = buf_u64(rp, 72) in
-      (m_tot == 0 && has_pass == 0) ? (
+      (rfd < 0 && has_pass == 0) ? (
+        let w = sys_write(2, "WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor /var/lib/gsd/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh /var/lib/gsd/atlas-roadmap.tsv\n", 205) in
+        1 + (w & 0)
+      ) : (m_tot == 0 && has_pass == 0) ? (
         let w = sys_write(2, "WHAT: project not found in atlas roadmap or passports\nWHY: zero fabricated statuses (Atlas Addendum §1)\nFIX: pass a valid project/task/path id or '*' for repo scope\n", 166) in
         1 + (w & 0)
       ) : (
