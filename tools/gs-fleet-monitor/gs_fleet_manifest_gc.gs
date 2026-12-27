@@ -176,17 +176,9 @@ effect(mmap, fork, execve, wait4, write, exit_group) fn fg_check_entrypoint_guar
   let z = fg_put_guard_bin(gbin) + fg_put_check_flag(cflg) +
           buf_set_u64(argv, 0, gbin) + buf_set_u64(argv, 8, cflg) +
           buf_set_u64(argv, 16, cand) + buf_set_u64(argv, 24, 0) +
-          buf_set_u64(envp, 0, 0) + buf_set_u64(wstat, 0, 0) in
-  let pid = sys_fork() in
-  pid < 0 ? (1 + (z & 0)) : (
-    pid == 0 ? (
-      let er = sys_execve(gbin, argv, envp) in
-      sys_exit(er < 0 ? 127 : 126)
-    ) : (
-      let wr = sys_wait4(pid, wstat, 0, 0) in
-      wr < 0 ? (1 + (z & 0)) : (
-        let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
-        (sig != 0 ? 1 : ec) + (z & 0))));
+          buf_set_u64(envp, 0, 0) in
+  let st = bslice_run_argv(gbin, argv, envp, wstat) in
+  (st >= 128 ? 1 : st) + (z & 0);
 
 /// Writes constant string/path (logger) into buffer.
 effect(mmap) fn fg_put_logger(dst:int) -> int =
