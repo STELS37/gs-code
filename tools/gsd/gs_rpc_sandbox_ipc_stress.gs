@@ -1,4 +1,3 @@
-import "std/slice.gs"
 import "gsd_common.gs"
 
 // tools/gsd/gs_rpc_sandbox_ipc_stress.gs

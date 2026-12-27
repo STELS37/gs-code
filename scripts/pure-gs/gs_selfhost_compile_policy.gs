@@ -1,4 +1,3 @@
-import "std/slice.gs"
 
 // Pure-GS zero-libc policy core for legacy compile flags (gs-seed compat)
 // Slots (8-byte aligned):

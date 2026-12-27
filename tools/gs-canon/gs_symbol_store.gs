@@ -8,7 +8,6 @@ import "gs_ob_common.gs"
 //   verify-snapshot <snap_path>  (validates GSNP v1 binary snapshot magic/version/length; fail-closed rc=313)
 //   hash-symbol <k> <nh> <a> <e> <b> (prints canonical symbol hash)
 
-import "std/slice.gs"
 /// gs_symbol_store: rd32 le (p, off) -> int =.
 fn rd32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);

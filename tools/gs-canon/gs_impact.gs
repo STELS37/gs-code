@@ -7,7 +7,6 @@ import "gs_ob_common.gs"
 //   --selftest
 //   scan <symbol> <file1.gs> [file2.gs ...]
 
-import "std/slice.gs"
 
 
 /// gs_impact: is ident (c) -> int =.
