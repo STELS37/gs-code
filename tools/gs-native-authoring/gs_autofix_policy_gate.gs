@@ -238,7 +238,7 @@ effect(mmap) fn w28_afpg_seq_step(b:int, i:int) -> int =
 
 /// Checks whether a target byte sequence matches at the specified offset.
 effect(mmap) fn w28_afpg_seq_at(b:int, a:int, c:int, cap:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, a) + bslice_put_u64_le_ret(b, 4152, c) in
+  let z0 = buf_set_u64(b, 4136, 0) + buf_set_u64(b, 4144, a) + buf_set_u64(b, 4152, c) in
   let b1 = iterate(w28_afpg_seq_step, cap, b) in
   buf_u64(b1, 4136) == 2 ? 1 : 0;
 
@@ -252,7 +252,7 @@ effect(mmap) fn w28_afpg_copy_arg_step(b:int, i:int) -> int =
 
 /// Copies a NUL-terminated CLI argument string into the destination buffer.
 effect(mmap) fn w28_afpg_copy_argv(b:int, idx:int, dst:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, idx) + bslice_put_u64_le_ret(b, 4152, dst) in
+  let z0 = buf_set_u64(b, 4136, 0) + buf_set_u64(b, 4144, idx) + buf_set_u64(b, 4152, dst) in
   let b1 = iterate(w28_afpg_copy_arg_step, 255, b) in
   w28_afpg_wb(b1, dst + 255, 0);
 
@@ -290,7 +290,7 @@ effect(mmap) fn dig_step(b:int, _i:int) -> int =
 effect(mmap) fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
   pos >= cap ? pos :
   (val == 0 ? w28_afpg_buf_app_u8(b, dst, pos, 48, cap) :
-   (let z0 = bslice_put_u64_le_ret(b, 4120, dst + pos) + bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4144, val) in
+   (let z0 = buf_set_u64(b, 4120, dst + pos) + buf_set_u64(b, 4128, 0) + buf_set_u64(b, 4144, val) in
     let b1 = iterate(dig_step, 20, b) in
     let n = buf_u64(b1, 4128) in
     let b2 = iterate(w28_afpg_rev_step, 10, b1) in
@@ -317,7 +317,7 @@ effect(mmap) fn w28_afpg_parse_u64_step(b:int, i:int) -> int =
 
 /// Parses a positive decimal integer from the buffer slice.
 effect(mmap) fn parse_pos_int(b:int, off:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, off) in
+  let z0 = buf_set_u64(b, 4128, 0) + buf_set_u64(b, 4136, 0) + buf_set_u64(b, 4144, off) in
   let b1 = iterate(w28_afpg_parse_u64_step, 16, b) in
   buf_u64(b1, 4136) == 1 ? buf_u64(b1, 4128) : -1;
 
@@ -426,9 +426,9 @@ effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
        (mp < 1 || mp > 1000) ? bslice_put_u64_le_ret(b2, 4112, 3) :
        bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 4104, mp), 4160, idx + 2))) :
    w28_afpg_seq_at(b1, 8192, 416, 4) != 0 ?
-     bslice_put_u64_le_ret(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) :
+     buf_set_u64(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) :
    rb(b1, 8192) == 45 ? bslice_put_u64_le_ret(b1, 4112, 4) :
-   (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in bslice_put_u64_le_ret(b2, 4160, idx + 1)));
+   (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in buf_set_u64(b2, 4160, idx + 1)));
 
 /// Dispatches the parsed policy gate mode and writes structured output.
 effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
@@ -498,7 +498,7 @@ effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
 effect(mmap, openat, read, write, close) fn main() -> int =
   let b = sys_mmap_rw(131072) in
   let b1 = w28_afpg_init_pool(b) in
-  let z0 = bslice_put_u64_le_ret(b1, 4096, 0) + bslice_put_u64_le_ret(b1, 4104, 40) + bslice_put_u64_le_ret(b1, 4112, 0) + bslice_put_u64_le_ret(b1, 4160, 1) in
+  let z0 = buf_set_u64(b1, 4096, 0) + buf_set_u64(b1, 4104, 40) + buf_set_u64(b1, 4112, 0) + buf_set_u64(b1, 4160, 1) in
   let b2 = w28_afpg_wb(b1, 8704, 0) in
   let b3 = iterate(w28_afpg_parse_step, 64, b2) in
   w28_afpg_dispatch(b3);
