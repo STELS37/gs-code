@@ -753,20 +753,12 @@ effect(mmap, fs_ro) fn occ_run_wal_replay(b:int, path_ptr:int) -> int =
 /// Checks whether argv[1] equals --wal-replay-auto.
 effect(mmap) fn occ_is_wal_replay_auto(p:int) -> int =
   // "--wal-replay-auto" (17 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
-   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 97 && buf_byte(p, 14) == 117 &&
-   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 111 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7309955088690654509 && buf_u64(p, 8) == 8391720328612637808 && (buf_u64(p, 16) & 65535) == 111) ? 1 : 0;
 
 /// Checks whether argv[1] equals --tree-head.
 effect(mmap) fn occ_is_tree_head(p:int) -> int =
   // "--tree-head" (11 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
-   buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 101 &&
-   buf_byte(p, 6) == 45 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 101 &&
-   buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7506767640282803501 && (buf_u64(p, 8) & 4294967295) == 6578533) ? 1 : 0;
 
 /// Initializes per-shard head hash slots to zero.
 effect(mmap) fn occ_init_shard_heads(b:int) -> int =
@@ -958,33 +950,17 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_tree_head(b:int, dir_ptr:int) -> int =
 /// Checks whether argv[1] equals --contract-selftest.
 effect(mmap) fn occ_is_contract_selftest(p:int) -> int =
   // "--contract-selftest" (19 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 115 &&
-   buf_byte(p, 12) == 101 && buf_byte(p, 13) == 108 && buf_byte(p, 14) == 102 &&
-   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 115 &&
-   buf_byte(p, 18) == 116 && buf_byte(p, 19) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7021802786688019757 && buf_u64(p, 8) == 8387510539003982947 && (buf_u64(p, 16) & 4294967295) == 7631717) ? 1 : 0;
 
 /// Checks whether argv[1] equals --contract-write.
 effect(mmap) fn occ_is_contract_write(p:int) -> int =
   // "--contract-write" (16 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 119 &&
-   buf_byte(p, 12) == 114 && buf_byte(p, 13) == 105 && buf_byte(p, 14) == 116 &&
-   buf_byte(p, 15) == 101 && buf_byte(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7021802786688019757 && buf_u64(p, 8) == 7310584035475813475 && (buf_u64(p, 16) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[1] equals --contract-replay.
 effect(mmap) fn occ_is_contract_replay(p:int) -> int =
   // "--contract-replay" (17 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
-   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 114 &&
-   buf_byte(p, 12) == 101 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 108 &&
-   buf_byte(p, 15) == 97 && buf_byte(p, 16) == 121 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7021802786688019757 && buf_u64(p, 8) == 7020109500173349987 && (buf_u64(p, 16) & 65535) == 121) ? 1 : 0;
 
 /// Returns the current clock timestamp in seconds.
 effect(mmap, clock_gettime) fn occ_now_sec(b:int) -> int =
@@ -1166,11 +1142,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_contract_replay(b:int, dir_ptr:int) -> int
 /// Checks whether argv[1] equals --wal-compact.
 effect(mmap) fn occ_is_wal_compact(p:int) -> int =
   // "--wal-compact" (13 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 99 && buf_byte(p, 7) == 111 && buf_byte(p, 8) == 109 &&
-   buf_byte(p, 9) == 112 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 99 &&
-   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8026308904419274029 && (buf_u64(p, 8) & 281474976710655) == 499883536493) ? 1 : 0;
 
 /// Emits the live state of one occupied slot during WAL compaction.
 effect(mmap) fn occ_compact_emit_slot(b:int, sh:int, idx:int, wb:int, pos:int, pass_head:int) -> int =
@@ -1262,23 +1234,12 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_compact(b:int, dir_ptr:int) -> int =
 /// Checks whether argv[1] equals --dirty-selftest.
 effect(mmap) fn occ_is_dirty_selftest(p:int) -> int =
   // "--dirty-selftest" (16 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
-   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 116 &&
-   buf_byte(p, 6) == 121 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 115 &&
-   buf_byte(p, 9) == 101 && buf_byte(p, 10) == 108 && buf_byte(p, 11) == 102 &&
-   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 115 &&
-   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3276778238632013101 && buf_u64(p, 8) == 8391162081330357619 && (buf_u64(p, 16) & 255) == 0) ? 1 : 0;
 
 /// Checks whether argv[1] equals --wal-auto-compact.
 effect(mmap) fn occ_is_wal_auto_compact(p:int) -> int =
   // "--wal-auto-compact" (18 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
-   buf_byte(p, 6) == 97 && buf_byte(p, 7) == 117 && buf_byte(p, 8) == 116 &&
-   buf_byte(p, 9) == 111 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 &&
-   buf_byte(p, 12) == 111 && buf_byte(p, 13) == 109 && buf_byte(p, 14) == 112 &&
-   buf_byte(p, 15) == 97 && buf_byte(p, 16) == 99 && buf_byte(p, 17) == 116 &&
-   buf_byte(p, 18) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8458091518693420333 && buf_u64(p, 8) == 7021232144243322740 && (buf_u64(p, 16) & 16777215) == 29795) ? 1 : 0;
 
 /// Applies one dirty-slot update during the dirty-tracking selftest.
 effect(mmap) fn occ_dirty_patch_step(patched:int, sh:int, b:int) -> int =
@@ -1359,25 +1320,12 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_auto_compact(b:int, dir_ptr:int, thres
 /// Checks whether argv[1] equals --lease-reap-selftest.
 effect(mmap) fn occ_is_lease_reap_selftest(p:int) -> int =
   // "--lease-reap-selftest" (21 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 108 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 115 &&
-   buf_byte(p, 6) == 101 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 114 &&
-   buf_byte(p, 9) == 101 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 112 &&
-   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 108 && buf_byte(p, 16) == 102 && buf_byte(p, 17) == 116 &&
-   buf_byte(p, 18) == 101 && buf_byte(p, 19) == 115 && buf_byte(p, 20) == 116 &&
-   buf_byte(p, 21) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3271147566505143597 && buf_u64(p, 8) == 7810775767740147058 && (buf_u64(p, 16) & 281474976710655) == 500152235110) ? 1 : 0;
 
 /// Checks whether argv[1] equals --telemetry-selftest.
 effect(mmap) fn occ_is_telemetry_selftest(p:int) -> int =
   // "--telemetry-selftest" (20 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 101 &&
-   buf_byte(p, 6) == 109 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 116 &&
-   buf_byte(p, 9) == 114 && buf_byte(p, 10) == 121 && buf_byte(p, 11) == 45 &&
-   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 108 &&
-   buf_byte(p, 15) == 102 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 101 &&
-   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7308609286525168941 && buf_u64(p, 8) == 7380385434711978612 && (buf_u64(p, 16) & 1099511627775) == 1953719668) ? 1 : 0;
 
 /// Returns the buffer offset of a telemetry counter slot.
 effect(mmap) fn occ_tel_ptr(b:int, sh:int) -> int =
@@ -1567,14 +1515,7 @@ effect(mmap, fs_rw) fn occ_run_telemetry_selftest(b:int) -> int =
 /// Checks whether argv[1] equals --daemon-cycle-selftest.
 effect(mmap) fn occ_is_daemon_cycle_selftest(p:int) -> int =
   // "--daemon-cycle-selftest" (23 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
-   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 109 &&
-   buf_byte(p, 6) == 111 && buf_byte(p, 7) == 110 && buf_byte(p, 8) == 45 &&
-   buf_byte(p, 9) == 99 && buf_byte(p, 10) == 121 && buf_byte(p, 11) == 99 &&
-   buf_byte(p, 12) == 108 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 45 &&
-   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 108 &&
-   buf_byte(p, 18) == 102 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 101 &&
-   buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7957699348780035373 && buf_u64(p, 8) == 8299401204513465133 && buf_u64(p, 16) == 32777976880196709) ? 1 : 0;
 
 /// Runs a simulated daemon acquire/renew/reap/compact cycle selftest.
 effect(mmap, fs_rw, fs_ro) fn occ_run_daemon_cycle_selftest(b:int, dir_ptr:int) -> int =
@@ -1619,12 +1560,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_daemon_cycle_selftest(b:int, dir_ptr:int) 
 /// Checks whether argv[1] equals --swarm1000-bench.
 effect(mmap) fn occ_is_swarm1000_bench(p:int) -> int =
   // "--swarm1000-bench" (17 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 119 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 114 &&
-   buf_byte(p, 6) == 109 && buf_byte(p, 7) == 49 && buf_byte(p, 8) == 48 &&
-   buf_byte(p, 9) == 48 && buf_byte(p, 10) == 48 && buf_byte(p, 11) == 45 &&
-   buf_byte(p, 12) == 98 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 110 &&
-   buf_byte(p, 15) == 99 && buf_byte(p, 16) == 104 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3561628643261361453 && buf_u64(p, 8) == 7164775529532370992 && (buf_u64(p, 16) & 65535) == 104) ? 1 : 0;
 
 /// Returns the monotonic clock timestamp in nanoseconds.
 effect(mmap, clock_gettime) fn occ_now_ns(b:int) -> int =
@@ -1816,35 +1752,17 @@ effect(mmap, fs_rw, clock_gettime) fn occ_run_swarm1000_bench(b:int) -> int =
 /// Checks whether argv[1] equals --snapshot-export.
 effect(mmap) fn occ_is_snapshot_export(p:int) -> int =
   // "--snapshot-export" (17 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 110 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 112 &&
-   buf_byte(p, 6) == 115 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 111 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 101 &&
-   buf_byte(p, 12) == 120 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 111 &&
-   buf_byte(p, 15) == 114 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7526482966033411373 && buf_u64(p, 8) == 8245933105134531695 && (buf_u64(p, 16) & 65535) == 116) ? 1 : 0;
 
 /// Checks whether argv[1] equals --snapshot-import.
 effect(mmap) fn occ_is_snapshot_import(p:int) -> int =
   // "--snapshot-import" (17 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 110 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 112 &&
-   buf_byte(p, 6) == 115 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 111 &&
-   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 105 &&
-   buf_byte(p, 12) == 109 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 111 &&
-   buf_byte(p, 15) == 114 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7526482966033411373 && buf_u64(p, 8) == 8245933057957000303 && (buf_u64(p, 16) & 65535) == 116) ? 1 : 0;
 
 /// Checks whether argv[1] equals --cross-epoch-gc-selftest.
 effect(mmap) fn occ_is_cross_epoch_gc_selftest(p:int) -> int =
   // "--cross-epoch-gc-selftest" (25 bytes + NUL)
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 114 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 115 &&
-   buf_byte(p, 6) == 115 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 &&
-   buf_byte(p, 9) == 112 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 99 &&
-   buf_byte(p, 12) == 104 && buf_byte(p, 13) == 45 && buf_byte(p, 14) == 103 &&
-   buf_byte(p, 15) == 99 && buf_byte(p, 16) == 45 && buf_byte(p, 17) == 115 &&
-   buf_byte(p, 18) == 101 && buf_byte(p, 19) == 108 && buf_byte(p, 20) == 102 &&
-   buf_byte(p, 21) == 116 && buf_byte(p, 22) == 101 && buf_byte(p, 23) == 115 &&
-   buf_byte(p, 24) == 116 && buf_byte(p, 25) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275088276526148909 && buf_u64(p, 8) == 7162743658724159589 && buf_u64(p, 16) == 8315180270263563053 && (buf_u64(p, 24) & 65535) == 116) ? 1 : 0;
 
 /// Writes the snapshot file magic header into buf.
 effect(mmap) fn occ_snap_write_magic(hdr:int) -> int =
