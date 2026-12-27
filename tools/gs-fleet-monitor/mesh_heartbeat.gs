@@ -1704,6 +1704,1115 @@ effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
   let w4 = sys_write(1, b + 28768, 1) in
   (miss == 0 ? 0 : 2) + ((w0 + w1 + w2 + w3 + znl + w4) & 0);
 
+
+// === --io-cache-tuner pure-GS zero-libc port (second arena ib = 131072 B) ===
+
+/// Writes NUL-terminated literal for ict_s_flag into arena at o.
+effect(mmap) fn ict_s_flag(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7161113929289641261, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8243116143710922088, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 0, 1) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_s_st into arena at o.
+effect(mmap) fn ict_s_st(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7161113929289641261, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8243116143710922088, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8315180270263563053, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 116, 2) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_s_dry into arena at o.
+effect(mmap) fn ict_s_dry(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8462876649416043821, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 110, 2) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_cpd into arena at o.
+effect(mmap) fn ict_s_cpd(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 3272818841408974125, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8244230738982957680, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 0, 1) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_s_polf into arena at o.
+effect(mmap) fn ict_s_polf(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8746950815730642221, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 0, 1) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_sout into arena at o.
+effect(mmap) fn ict_s_sout(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 3271148666268888365, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7632239, 4) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_dpol into arena at o.
+effect(mmap) fn ict_s_dpol(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8083789150947731297, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7023696192754773103, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 27757, 3) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_s_dstt into arena at o.
+effect(mmap) fn ict_s_dstt(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7017502600902697831, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
+  let w5 = mh_sb_u64(b, o + 40, 121424956763762, 7) in
+  (w0 + w1 + w2 + w3 + w4 + w5) & 0;
+
+/// Writes NUL-terminated literal for ict_s_dlck into arena at o.
+effect(mmap) fn ict_s_dlck(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8243124926671957867, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7306916064555987757, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7146490681230583597, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 7959395654770910049, 8) in
+  let w5 = mh_sb_u64(b, o + 40, 30227152715543141, 8) in
+  (w0 + w1 + w2 + w3 + w4 + w5) & 0;
+
+/// Writes NUL-terminated literal for ict_s_dproc into arena at o.
+effect(mmap) fn ict_s_dproc(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 427071533103, 6) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_minf into arena at o.
+effect(mmap) fn ict_s_minf(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8027224784920472879, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 0, 1) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_pmem into arena at o.
+effect(mmap) fn ict_s_pmem(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8247625232059363375, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8751179541578067813, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 0, 1) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_s_pio into arena at o.
+effect(mmap) fn ict_s_pio(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8247625232059363375, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 1869164389, 5) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_vfs into arena at o.
+effect(mmap) fn ict_s_vfs(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 3417517638416954159, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7521962882069915254, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8463235004308152165, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 25970, 3) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_s_sec into arena at o.
+effect(mmap) fn ict_s_sec(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 16451328619672671, 8) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_r0 into arena at o.
+effect(mmap) fn ict_s_r0(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 0, 1) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_r1 into arena at o.
+effect(mmap) fn ict_s_r1(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7017849999419597613, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 25972, 3) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_s_r2 into arena at o.
+effect(mmap) fn ict_s_r2(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 431315970093, 6) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_r3 into arena at o.
+effect(mmap) fn ict_s_r3(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7234297702172615010, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 0, 1) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_r4 into arena at o.
+effect(mmap) fn ict_s_r4(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8227365626678437229, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 120299373486949, 7) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_true into arena at o.
+effect(mmap) fn ict_s_true(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 1702195828, 5) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_false into arena at o.
+effect(mmap) fn ict_s_false(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 435728179558, 6) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_err into arena at o.
+effect(mmap) fn ict_s_err(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7578763365081246817, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 3271135480399474031, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 8241904468764816756, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 684903, 4) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_s_stok into arena at o.
+effect(mmap) fn ict_s_stok(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 4992314134522449737, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 6007610885555967071, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 4419248691589041221, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 4425753243449246032, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 171454264, 5) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_s_stfail into arena at o.
+effect(mmap) fn ict_s_stfail(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 4992314134522449737, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 6007610885555967071, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 4419248691589041221, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 4425753243331150150, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 0, 1) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_s_stend into arena at o.
+effect(mmap) fn ict_s_stend(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 669743, 4) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_tmp into arena at o.
+effect(mmap) fn ict_s_tmp(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 1886221358, 5) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_mtot into arena at o.
+effect(mmap) fn ict_s_mtot(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7809651250343798093, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 58, 2) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_mavl into arena at o.
+effect(mmap) fn ict_s_mavl(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7811882189182559565, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 250809705057, 6) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_s_full into arena at o.
+effect(mmap) fn ict_s_full(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 139258000742, 6) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_some into arena at o.
+effect(mmap) fn ict_s_some(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 139140624243, 6) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_s_avg10 into arena at o.
+effect(mmap) fn ict_s_avg10(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 67277196588641, 7) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_k_en into arena at o.
+effect(mmap) fn ict_k_en(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 28259013852491365, 8) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for ict_k_cv into arena at o.
+effect(mmap) fn ict_k_cv(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7160568816452202345, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7310028700201280353, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 435711996787, 6) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_k_bv into arena at o.
+effect(mmap) fn ict_k_bv(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7234297702172615010, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7161114144104937055, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8319104478869415272, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 6648437, 4) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_rv into arena at o.
+effect(mmap) fn ict_k_rv(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7521962882069915254, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8463235004308152165, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 25970, 3) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_cma into arena at o.
+effect(mmap) fn ict_k_cma(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7022907731433057631, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8097302171216866409, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 128017496240741, 7) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_cmf into arena at o.
+effect(mmap) fn ict_k_cmf(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7882826979590892895, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7812748536129876591, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7455253295577395295, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 12337, 3) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_k_cis into arena at o.
+effect(mmap) fn ict_k_cis(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 6876831014613249375, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7598540551330033523, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 52988747342175, 7) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_hma into arena at o.
+effect(mmap) fn ict_k_hma(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7596833031364503647, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7020101786482597742, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7165901490411105378, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 7630437, 4) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_k_hmf into arena at o.
+effect(mmap) fn ict_k_hmf(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7020372279061080159, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8751179541578080120, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 8318253431034046047, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 13565119319596905, 8) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_k_rba into arena at o.
+effect(mmap) fn ict_k_rba(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8530204135791551842, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 6874019576048019809, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 32772479037629808, 8) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_rla into arena at o.
+effect(mmap) fn ict_k_rla(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7593480607308935020, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7308602659506905452, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7815265288616832877, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 8530204075729379180, 8) in
+  let w5 = mh_sb_u64(b, o + 40, 3158375, 4) in
+  (w0 + w1 + w2 + w3 + w4 + w5) & 0;
+
+/// Writes NUL-terminated literal for ict_k_rmf into arena at o.
+effect(mmap) fn ict_k_rmf(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7376748247058834797, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 6875153232632245365, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 206987294305, 6) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_con into arena at o.
+effect(mmap) fn ict_k_con(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8391722768054251363, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7160564430905112169, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7881707676435506017, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 1936026736, 5) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_k_strk into arena at o.
+effect(mmap) fn ict_k_strk(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7521962882069653794, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7737577177053618021, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 34, 2) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_k_bstrk into arena at o.
+effect(mmap) fn ict_k_bstrk(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7305804385234280994, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7737577177053618020, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 34, 2) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_j_0 into arena at o.
+effect(mmap) fn ict_j_0(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7306930285074129531, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 3809892, 4) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_j_1 into arena at o.
+effect(mmap) fn ict_j_1(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7161114144038003244, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7018141438804190568, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 3809899, 4) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_j_2 into arena at o.
+effect(mmap) fn ict_j_2(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7598540551497523756, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8530204058448786271, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 249681686887, 6) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_j_3 into arena at o.
+effect(mmap) fn ict_j_3(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8530204092674155052, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 6874019576048019809, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 2482730676327179632, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 58, 2) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_j_4 into arena at o.
+effect(mmap) fn ict_j_4(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8751179541578064428, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7815265288348463199, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 2463523316609146732, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 58, 2) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for ict_j_5 into arena at o.
+effect(mmap) fn ict_j_5(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8746950815730639404, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7020092993276951074, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 63919387665262, 7) in
+  (w0 + w1 + w2) & 0;
+
+/// Writes NUL-terminated literal for ict_j_6 into arena at o.
+effect(mmap) fn ict_j_6(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7161114144038003244, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 975332712, 5) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_j_7 into arena at o.
+effect(mmap) fn ict_j_7(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7593469620882907692, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 3809901, 4) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_j_8 into arena at o.
+effect(mmap) fn ict_j_8(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8030869648866159741, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 574235246, 5) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for ict_j_9 into arena at o.
+effect(mmap) fn ict_j_9(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7882821499124591650, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7383126212337082977, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 6874015182295883635, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7310034283893453424, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 14882, 3) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+/// Writes NUL-terminated literal for ict_j_10 into arena at o.
+effect(mmap) fn ict_j_10(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 2685, 3) in
+  (w0) & 0;
+
+effect(mmap) fn ict_init_pool(ib:int) -> int =
+  let q0 = ict_s_flag(ib, 0) in
+  let q1 = ict_s_st(ib, 64) in
+  let q2 = ict_s_dry(ib, 128) in
+  let q3 = ict_s_cpd(ib, 192) in
+  let q4 = ict_s_polf(ib, 256) in
+  let q5 = ict_s_sout(ib, 320) in
+  let q6 = ict_s_dpol(ib, 384) in
+  let q7 = ict_s_dstt(ib, 448) in
+  let q8 = ict_s_dlck(ib, 512) in
+  let q9 = ict_s_dproc(ib, 576) in
+  let q10 = ict_s_minf(ib, 640) in
+  let q11 = ict_s_pmem(ib, 704) in
+  let q12 = ict_s_pio(ib, 768) in
+  let q13 = ict_s_vfs(ib, 832) in
+  let q14 = ict_s_sec(ib, 896) in
+  let q15 = ict_s_r0(ib, 960) in
+  let q16 = ict_s_r1(ib, 1024) in
+  let q17 = ict_s_r2(ib, 1088) in
+  let q18 = ict_s_r3(ib, 1152) in
+  let q19 = ict_s_r4(ib, 1216) in
+  let q20 = ict_s_true(ib, 1280) in
+  let q21 = ict_s_false(ib, 1344) in
+  let q22 = ict_s_err(ib, 1408) in
+  let q23 = ict_s_stok(ib, 1472) in
+  let q24 = ict_s_stfail(ib, 1536) in
+  let q25 = ict_s_stend(ib, 1600) in
+  let q26 = ict_s_tmp(ib, 1664) in
+  let q27 = ict_s_mtot(ib, 1728) in
+  let q28 = ict_s_mavl(ib, 1792) in
+  let q29 = ict_s_full(ib, 1856) in
+  let q30 = ict_s_some(ib, 1920) in
+  let q31 = ict_s_avg10(ib, 1984) in
+  let q32 = ict_k_en(ib, 4096) in
+  let q33 = ict_k_cv(ib, 4160) in
+  let q34 = ict_k_bv(ib, 4224) in
+  let q35 = ict_k_rv(ib, 4288) in
+  let q36 = ict_k_cma(ib, 4352) in
+  let q37 = ict_k_cmf(ib, 4416) in
+  let q38 = ict_k_cis(ib, 4480) in
+  let q39 = ict_k_hma(ib, 4544) in
+  let q40 = ict_k_hmf(ib, 4608) in
+  let q41 = ict_k_rba(ib, 4672) in
+  let q42 = ict_k_rla(ib, 4736) in
+  let q43 = ict_k_rmf(ib, 4800) in
+  let q44 = ict_k_con(ib, 4864) in
+  let q45 = ict_k_strk(ib, 4928) in
+  let q46 = ict_k_bstrk(ib, 4992) in
+  let q47 = ict_j_0(ib, 5056) in
+  let q48 = ict_j_1(ib, 5120) in
+  let q49 = ict_j_2(ib, 5184) in
+  let q50 = ict_j_3(ib, 5248) in
+  let q51 = ict_j_4(ib, 5312) in
+  let q52 = ict_j_5(ib, 5376) in
+  let q53 = ict_j_6(ib, 5440) in
+  let q54 = ict_j_7(ib, 5504) in
+  let q55 = ict_j_8(ib, 5568) in
+  let q56 = ict_j_9(ib, 5632) in
+  let q57 = ict_j_10(ib, 5696) in
+  (q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28 + q29 + q30 + q31 + q32 + q33 + q34 + q35 + q36 + q37 + q38 + q39 + q40 + q41 + q42 + q43 + q44 + q45 + q46 + q47 + q48 + q49 + q50 + q51 + q52 + q53 + q54 + q55 + q56 + q57) & 0;
+
+
+effect(mmap) fn ict_is_prefix(ib:int, o:int) -> int =
+  mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 105 && mh_gb(ib, o + 3) == 111 &&
+  mh_gb(ib, o + 4) == 45 && mh_gb(ib, o + 5) == 99 && mh_gb(ib, o + 6) == 97 && mh_gb(ib, o + 7) == 99 &&
+  mh_gb(ib, o + 8) == 104 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 45 ? 1 : 0;
+
+effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
+  let aidx = mh_rd64(ib, 3336) in
+  let dst = mh_rd64(ib, 3360) in
+  let cur = mh_rd64(ib, 3376) in
+  let done = mh_rd64(ib, 3368) in
+  done != 0 ? ib : (
+    let c = cli_argv_byte(aidx, cur) & 255 in
+    c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
+             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = mh_wr64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
+
+effect(mmap) fn ict_copy_argv(ib:int, aidx:int, dst:int, max_len:int) -> int =
+  let z0 = mh_wr64(ib, 3336, aidx) in
+  let z1 = mh_wr64(ib, 3360, dst) in
+  let z2 = mh_wr64(ib, 3368, 0) in
+  let z3 = mh_wr64(ib, 3376, 0) in
+  let z4 = iterate(ict_copy_argv_step, max_len, ib + ((z0 + z1 + z2 + z3) & 0)) in
+  let len = mh_rd64(z4, 3376) in
+  let z5 = mh_sb(z4, dst + len, 0) in
+  len + (z5 & 0);
+
+effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
+  let src = mh_rd64(ib, 3352) in
+  let dst = mh_rd64(ib, 3360) in
+  let cur = mh_rd64(ib, 3376) in
+  let done = mh_rd64(ib, 3368) in
+  done != 0 ? ib : (
+    let c = mh_gb(ib, src + cur) in
+    c == 0 ? (let z1 = mh_sb(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
+             (let z1 = mh_sb(ib, dst + cur, c) in let z2 = mh_wr64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
+
+effect(mmap) fn ict_copy_cstr(ib:int, src:int, dst:int, max_len:int) -> int =
+  let z0 = mh_wr64(ib, 3352, src) in
+  let z1 = mh_wr64(ib, 3360, dst) in
+  let z2 = mh_wr64(ib, 3368, 0) in
+  let z3 = mh_wr64(ib, 3376, 0) in
+  let z4 = iterate(ict_copy_cstr_step, max_len, ib + ((z0 + z1 + z2 + z3) & 0)) in
+  let len = mh_rd64(z4, 3376) in
+  let z5 = mh_sb(z4, dst + len, 0) in
+  len + (z5 & 0);
+
+effect(mmap) fn ict_cat2(ib:int, a:int, c:int, dst:int) -> int =
+  let la = ict_copy_cstr(ib, a, dst, 240) in
+  let lc = ict_copy_cstr(ib, c, dst + la, 240) in
+  la + lc;
+
+effect(mmap) fn ict_cfg_defaults(ib:int) -> int =
+  let z0 = mh_wr64(ib, 3104, 1) in
+  let z1 = mh_wr64(ib, 3112, 50) in
+  let z2 = mh_wr64(ib, 3120, 100) in
+  let z3 = mh_wr64(ib, 3128, 150) in
+  let z4 = mh_wr64(ib, 3136, 3500) in
+  let z5 = mh_wr64(ib, 3144, 500) in
+  let z6 = mh_wr64(ib, 3152, 2000) in
+  let z7 = mh_wr64(ib, 3160, 3000) in
+  let z8 = mh_wr64(ib, 3168, 750) in
+  let z9 = mh_wr64(ib, 3176, 2000) in
+  let z10 = mh_wr64(ib, 3184, 200) in
+  let z11 = mh_wr64(ib, 3192, 1000) in
+  let z12 = mh_wr64(ib, 3200, 2) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+
+effect(mmap) fn ict_match_step(ib:int, i:int) -> int =
+  let ok = mh_rd64(ib, 3408) in
+  ok == 0 ? ib : (
+    let pos = mh_rd64(ib, 3352) in
+    let koff = mh_rd64(ib, 3304) in
+    mh_gb(ib, pos + i) == mh_gb(ib, koff + i) ? ib : (let z = mh_wr64(ib, 3408, 0) in ib + (z & 0)));
+
+effect(mmap) fn ict_match_at(ib:int, pos:int, key_off:int, klen:int) -> int =
+  let z0 = mh_wr64(ib, 3408, 1) in
+  let z1 = mh_wr64(ib, 3304, key_off) in
+  let z2 = mh_wr64(ib, 3352, pos) in
+  let z3 = iterate(ict_match_step, klen, ib + ((z0 + z1 + z2) & 0)) in
+  mh_rd64(z3, 3408);
+
+effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
+  let done = mh_rd64(ib, 3368) in
+  done != 0 ? ib : (
+    let pos = mh_rd64(ib, 3208) in
+    let lim = mh_rd64(ib, 3216) in
+    pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
+      let c = mh_gb(ib, pos) in
+      c >= 48 && c <= 57 ? (
+        let v = mh_rd64(ib, 3232) in
+        let z1 = mh_wr64(ib, 3232, v * 10 + (c - 48)) in
+        let z2 = mh_wr64(ib, 3208, pos + 1) in
+        let z3 = mh_wr64(ib, 3416, 1) in
+        ib + ((z1 + z2 + z3) & 0)
+      ) : (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0))));
+
+effect(mmap) fn ict_parse_uint(ib:int, pos:int, lim:int) -> int =
+  let z0 = mh_wr64(ib, 3208, pos) in
+  let z1 = mh_wr64(ib, 3216, lim) in
+  let z2 = mh_wr64(ib, 3232, 0) in
+  let z3 = mh_wr64(ib, 3416, 0) in
+  let z4 = mh_wr64(ib, 3368, 0) in
+  let z5 = iterate(ict_parse_uint_step, 18, ib + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+  mh_rd64(z5, 3416) == 1 ? mh_rd64(z5, 3232) : -1;
+
+effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
+  let ipart = ict_parse_uint(ib, pos, lim) in
+  ipart < 0 ? -1 : (
+    let p1 = mh_rd64(ib, 3208) in
+    p1 < lim && mh_gb(ib, p1) == 46 ? (
+      let p2 = p1 + 1 in
+      let d0 = (p2 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57) ? (mh_gb(ib, p2) - 48) : 0 in
+      let d1 = (p2 + 1 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57 && mh_gb(ib, p2 + 1) >= 48 && mh_gb(ib, p2 + 1) <= 57) ? (mh_gb(ib, p2 + 1) - 48) : 0 in
+      let d2 = (p2 + 2 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57 && mh_gb(ib, p2 + 1) >= 48 && mh_gb(ib, p2 + 1) <= 57 && mh_gb(ib, p2 + 2) >= 48 && mh_gb(ib, p2 + 2) <= 57) ? (mh_gb(ib, p2 + 2) - 48) : 0 in
+      let frac = d0 * 10 + d1 + (d2 >= 5 ? 1 : 0) in
+      ipart * 100 + frac
+    ) : (ipart * 100));
+
+effect(mmap) fn ict_skip_ws_step(ib:int, i:int) -> int =
+  let pos = mh_rd64(ib, 3208) in
+  let lim = mh_rd64(ib, 3216) in
+  pos >= lim ? ib : (
+    let c = mh_gb(ib, pos) in
+    c == 32 || c == 9 ? (let z = mh_wr64(ib, 3208, pos + 1) in ib + (z & 0)) : ib);
+
+effect(mmap) fn ict_skip_ws(ib:int, pos:int, lim:int) -> int =
+  let z0 = mh_wr64(ib, 3208, pos) in
+  let z1 = mh_wr64(ib, 3216, lim) in
+  let z2 = iterate(ict_skip_ws_step, 64, ib + ((z0 + z1) & 0)) in
+  mh_rd64(z2, 3208);
+
+effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
+  let done = mh_rd64(ib, 3368) in
+  done != 0 ? ib : (
+    let pos = mh_rd64(ib, 3208) in
+    let lim = mh_rd64(ib, 3216) in
+    pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
+      mh_gb(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
+                             (let z = mh_wr64(ib, 3208, pos + 1) in ib + (z & 0))));
+
+effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
+  let z0 = mh_wr64(ib, 3208, pos) in
+  let z1 = mh_wr64(ib, 3216, lim) in
+  let z2 = mh_wr64(ib, 3368, 0) in
+  let z3 = iterate(ict_find_nl_step, 512, ib + ((z0 + z1 + z2) & 0)) in
+  mh_rd64(z3, 3208);
+
+effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi:int, is_bool:int) -> int =
+  let klen = mh_cstr_len(ib, key_off, 64) in
+  kstart + klen + 1 > lend ? 0 : (
+    mh_gb(ib, kstart + klen) != 58 ? 0 : (
+      ict_match_at(ib, kstart, key_off, klen) == 0 ? 0 : (
+        let vpos = ict_skip_ws(ib, kstart + klen + 1, lend) in
+        is_bool == 1 ? (
+          ict_match_at(ib, vpos, 1344, 5) == 1 ? (let z = mh_wr64(ib, slot, 0) in 1 + (z & 0)) :
+          ict_match_at(ib, vpos, 1280, 4) == 1 ? (let z = mh_wr64(ib, slot, 1) in 1 + (z & 0)) : 0
+        ) : (
+          let v = is_centi == 1 ? ict_parse_centi(ib, vpos, lend) : ict_parse_uint(ib, vpos, lend) in
+          v >= 0 ? (let z = mh_wr64(ib, slot, v) in 1 + (z & 0)) : 0
+        )
+      )
+    )
+  );
+
+effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
+  let pos = mh_rd64(ib, 3392) in
+  let lim = mh_rd64(ib, 3384) in
+  pos >= lim ? ib : (
+    let sec = mh_rd64(ib, 3296) in
+    sec == 2 ? ib : (
+      let nl = ict_find_nl(ib, pos, lim) in
+      let next_pos = nl < lim ? nl + 1 : lim in
+      let c0 = mh_gb(ib, pos) in
+      let z_next = mh_wr64(ib, 3392, next_pos) in
+      sec == 0 ? (
+        nl - pos >= 15 && ict_match_at(ib, pos, 896, 15) == 1 ?
+          (let z = mh_wr64(ib, 3296, 1) in ib + ((z + z_next) & 0)) :
+          ib + (z_next & 0)
+      ) : (
+        c0 == 10 || c0 == 13 || c0 == 35 ? ib + (z_next & 0) : (
+          c0 != 32 && c0 != 9 ? (let z = mh_wr64(ib, 3296, 2) in ib + ((z + z_next) & 0)) : (
+            let ks = ict_skip_ws(ib, pos, nl) in
+            let r0 = ict_policy_kv(ib, ks, nl, 4096, 3104, 0, 1) in
+            let r1 = ict_policy_kv(ib, ks, nl, 4160, 3112, 0, 0) in
+            let r2 = ict_policy_kv(ib, ks, nl, 4224, 3120, 0, 0) in
+            let r3 = ict_policy_kv(ib, ks, nl, 4288, 3128, 0, 0) in
+            let r4 = ict_policy_kv(ib, ks, nl, 4352, 3136, 1, 0) in
+            let r5 = ict_policy_kv(ib, ks, nl, 4416, 3144, 1, 0) in
+            let r6 = ict_policy_kv(ib, ks, nl, 4480, 3152, 1, 0) in
+            let r7 = ict_policy_kv(ib, ks, nl, 4544, 3160, 1, 0) in
+            let r8 = ict_policy_kv(ib, ks, nl, 4608, 3168, 1, 0) in
+            let r9 = ict_policy_kv(ib, ks, nl, 4672, 3176, 1, 0) in
+            let r10 = ict_policy_kv(ib, ks, nl, 4736, 3184, 1, 0) in
+            let r11 = ict_policy_kv(ib, ks, nl, 4800, 3192, 1, 0) in
+            let r12 = ict_policy_kv(ib, ks, nl, 4864, 3200, 0, 0) in
+            ib + ((z_next + r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12) & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn ict_parse_policy(ib:int, base:int, plen:int) -> int =
+  let zd = ict_cfg_defaults(ib) in
+  let z0 = mh_wr64(ib, 3392, base) in
+  let z1 = mh_wr64(ib, 3384, base + plen) in
+  let z2 = mh_wr64(ib, 3296, 0) in
+  let z3 = iterate(ict_policy_line_step, 1500, ib + ((zd + z0 + z1 + z2) & 0)) in
+  let cache = mh_rd64(z3, 3112) in
+  let bal = mh_rd64(z3, 3120) in
+  let rec = mh_rd64(z3, 3128) in
+  cache >= 10 && cache <= bal && bal <= rec && rec <= 1000 ? 0 : 2;
+
+effect(mmap) fn ict_meminfo_line_step(ib:int, i:int) -> int =
+  let pos = mh_rd64(ib, 3392) in
+  let lim = mh_rd64(ib, 3384) in
+  pos >= lim ? ib : (
+    let nl = ict_find_nl(ib, pos, lim) in
+    let z_next = mh_wr64(ib, 3392, nl < lim ? nl + 1 : lim) in
+    nl - pos >= 9 && ict_match_at(ib, pos, 1728, 9) == 1 ? (
+      let vp = ict_skip_ws(ib, pos + 9, nl) in
+      let v = ict_parse_uint(ib, vp, nl) in
+      let z = v > 0 ? mh_wr64(ib, 3280, v) : 0 in
+      ib + ((z + z_next) & 0)
+    ) : (
+      nl - pos >= 13 && ict_match_at(ib, pos, 1792, 13) == 1 ? (
+        let vp = ict_skip_ws(ib, pos + 13, nl) in
+        let v = ict_parse_uint(ib, vp, nl) in
+        let z = v >= 0 ? mh_wr64(ib, 3288, v) : 0 in
+        ib + ((z + z_next) & 0)
+      ) : ib + (z_next & 0)
+    )
+  );
+
+effect(mmap) fn ict_parse_mem_avail_centi(ib:int, base:int, mlen:int) -> int =
+  let z0 = mh_wr64(ib, 3392, base) in
+  let z1 = mh_wr64(ib, 3384, base + mlen) in
+  let z2 = mh_wr64(ib, 3280, 0) in
+  let z3 = mh_wr64(ib, 3288, 0) in
+  let z4 = iterate(ict_meminfo_line_step, 256, ib + ((z0 + z1 + z2 + z3) & 0)) in
+  let tot = mh_rd64(z4, 3280) in
+  let avl = mh_rd64(z4, 3288) in
+  tot <= 0 ? 0 : (avl * 10000 + tot / 2) / tot;
+
+effect(mmap) fn ict_psi_find_avg_step(ib:int, i:int) -> int =
+  let found = mh_rd64(ib, 3224) in
+  found != 0 ? ib : (
+    let pos = mh_rd64(ib, 3248) in
+    let lim = mh_rd64(ib, 3400) in
+    pos + 6 > lim ? ib : (
+      ict_match_at(ib, pos, 1984, 6) == 1 ? (
+        let v = ict_parse_centi(ib, pos + 6, lim) in
+        let z1 = v >= 0 ? mh_wr64(ib, 3232, v) : 0 in
+        let z2 = mh_wr64(ib, 3224, 1) in
+        ib + ((z1 + z2) & 0)
+      ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+    )
+  );
+
+effect(mmap) fn ict_psi_line_step(ib:int, i:int) -> int =
+  let found = mh_rd64(ib, 3224) in
+  found != 0 ? ib : (
+    let pos = mh_rd64(ib, 3392) in
+    let lim = mh_rd64(ib, 3384) in
+    pos >= lim ? ib : (
+      let nl = ict_find_nl(ib, pos, lim) in
+      let koff = mh_rd64(ib, 3424) in
+      let z_next = mh_wr64(ib, 3392, nl < lim ? nl + 1 : lim) in
+      nl - pos >= 5 && ict_match_at(ib, pos, koff, 5) == 1 ? (
+        let z_p = mh_wr64(ib, 3248, pos + 5) in
+        let z_l = mh_wr64(ib, 3400, nl) in
+        let z_s = iterate(ict_psi_find_avg_step, 128, ib + ((z_p + z_l) & 0)) in
+        z_s + (z_next & 0)
+      ) : ib + (z_next & 0)
+    )
+  );
+
+effect(mmap) fn ict_parse_psi_centi(ib:int, base:int, plen:int, line_koff:int) -> int =
+  plen <= 0 ? 10000 : (
+    let z0 = mh_wr64(ib, 3392, base) in
+    let z1 = mh_wr64(ib, 3384, base + plen) in
+    let z2 = mh_wr64(ib, 3224, 0) in
+    let z3 = mh_wr64(ib, 3232, 10000) in
+    let z4 = mh_wr64(ib, 3424, line_koff) in
+    let z5 = iterate(ict_psi_line_step, 16, ib + ((z0 + z1 + z2 + z3 + z4) & 0)) in
+    mh_rd64(z5, 3232)
+  );
+
+effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
+  let found = mh_rd64(ib, 3224) in
+  found != 0 ? ib : (
+    let pos = mh_rd64(ib, 3248) in
+    let lim = mh_rd64(ib, 3400) in
+    let klen = mh_rd64(ib, 3312) in
+    let koff = mh_rd64(ib, 3424) in
+    pos + klen + 1 > lim ? ib : (
+      ict_match_at(ib, pos, koff, klen) == 1 ? (
+        let p1 = ict_skip_ws(ib, pos + klen, lim) in
+        p1 < lim && mh_gb(ib, p1) == 58 ? (
+          let p2 = ict_skip_ws(ib, p1 + 1, lim) in
+          let v = ict_parse_uint(ib, p2, lim) in
+          v >= 0 ? (let z1 = mh_wr64(ib, 3232, v) in let z2 = mh_wr64(ib, 3224, 1) in ib + ((z1 + z2) & 0)) :
+                   (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+        ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+      ) : (let z = mh_wr64(ib, 3248, pos + 1) in ib + (z & 0))
+    )
+  );
+
+effect(mmap) fn ict_json_get_uint(ib:int, base:int, slen:int, koff:int) -> int =
+  slen <= 0 ? -1 : (
+    let klen = mh_cstr_len(ib, koff, 64) in
+    let z0 = mh_wr64(ib, 3248, base) in
+    let z1 = mh_wr64(ib, 3400, base + slen) in
+    let z2 = mh_wr64(ib, 3424, koff) in
+    let z3 = mh_wr64(ib, 3312, klen) in
+    let z4 = mh_wr64(ib, 3224, 0) in
+    let z5 = mh_wr64(ib, 3232, -1) in
+    let z6 = iterate(ict_json_find_key_step, 1024, ib + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
+    mh_rd64(z6, 3224) == 1 ? mh_rd64(z6, 3232) : -1
+  );
+
+effect(mmap) fn ict_choose(ib:int, current:int, streak:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
+  let cache = mh_rd64(ib, 3112) in
+  let bal = mh_rd64(ib, 3120) in
+  let rec = mh_rd64(ib, 3128) in
+  !(cache >= 10 && cache <= bal && bal <= rec && rec <= 1000) ? 2 : (
+    let reclaim_now =
+      (mem_full_c >= mh_rd64(ib, 3192)) ||
+      (avail_c <= mh_rd64(ib, 3176) && mem_full_c >= mh_rd64(ib, 3184)) ? 1 : 0 in
+    let cache_cand =
+      (avail_c >= mh_rd64(ib, 3136) && mem_full_c <= mh_rd64(ib, 3144) && io_some_c >= mh_rd64(ib, 3152)) ? 1 : 0 in
+    let cache_hold =
+      (current == cache && avail_c >= mh_rd64(ib, 3160) && mem_full_c <= mh_rd64(ib, 3168)) ? 1 : 0 in
+    let need_raw = mh_rd64(ib, 3200) in
+    let need = need_raw < 1 ? 1 : need_raw in
+    reclaim_now == 1 ? (
+      let z0 = mh_wr64(ib, 3256, rec) in
+      let z1 = mh_wr64(ib, 3264, 0) in
+      let z2 = mh_wr64(ib, 3272, 4) in
+      (z0 + z1 + z2) & 0
+    ) : (
+      cache_cand == 1 ? (
+        let ns = streak + 1 in
+        ns >= need ? (
+          let z0 = mh_wr64(ib, 3256, cache) in
+          let z1 = mh_wr64(ib, 3264, ns) in
+          let z2 = mh_wr64(ib, 3272, 0) in
+          (z0 + z1 + z2) & 0
+        ) : (
+          let keep = (current == cache || current == bal || current == rec) ? current : bal in
+          let z0 = mh_wr64(ib, 3256, keep) in
+          let z1 = mh_wr64(ib, 3264, ns) in
+          let z2 = mh_wr64(ib, 3272, 1) in
+          (z0 + z1 + z2) & 0
+        )
+      ) : (
+        cache_hold == 1 ? (
+          let z0 = mh_wr64(ib, 3256, cache) in
+          let z1 = mh_wr64(ib, 3264, 0) in
+          let z2 = mh_wr64(ib, 3272, 2) in
+          (z0 + z1 + z2) & 0
+        ) : (
+          let z0 = mh_wr64(ib, 3256, bal) in
+          let z1 = mh_wr64(ib, 3264, 0) in
+          let z2 = mh_wr64(ib, 3272, 3) in
+          (z0 + z1 + z2) & 0
+        )
+      )
+    )
+  );
+
+effect(mmap) fn ict_out_cstr(ib:int, src:int) -> int =
+  let p = mh_rd64(ib, 3240) in
+  let n = ict_copy_cstr(ib, src, 102400 + p, 256) in
+  mh_wr64(ib, 3240, p + n);
+
+effect(mmap) fn ict_out_ch(ib:int, ch:int) -> int =
+  let p = mh_rd64(ib, 3240) in
+  let z = mh_sb(ib, 102400 + p, ch) in
+  mh_wr64(ib, 3240, p + 1 + (z & 0));
+
+effect(mmap) fn ict_out_uint_step(ib:int, i:int) -> int =
+  let d = mh_rd64(ib, 3328) in
+  d <= 0 ? ib : (
+    let v = mh_rd64(ib, 3232) in
+    let dig = v / d in
+    let z0 = mh_wr64(ib, 3232, v - dig * d) in
+    let z1 = mh_wr64(ib, 3328, d / 10) in
+    let started = mh_rd64(ib, 3224) in
+    dig > 0 || started == 1 || d == 1 ? (
+      let z2 = mh_wr64(ib, 3224, 1) in
+      let z3 = ict_out_ch(ib, 48 + dig) in
+      ib + ((z0 + z1 + z2 + z3) & 0)
+    ) : ib + ((z0 + z1) & 0)
+  );
+
+effect(mmap) fn ict_out_uint(ib:int, v:int) -> int =
+  let z0 = mh_wr64(ib, 3232, v < 0 ? 0 : v) in
+  let z1 = mh_wr64(ib, 3328, 1000000000) in
+  let z2 = mh_wr64(ib, 3224, 0) in
+  let z3 = iterate(ict_out_uint_step, 10, ib + ((z0 + z1 + z2) & 0)) in
+  z3 & 0;
+
+effect(mmap) fn ict_out_centi(ib:int, c:int) -> int =
+  let cc = c < 0 ? 0 : c in
+  let ip = cc / 100 in
+  let fp = cc - ip * 100 in
+  let d1 = fp / 10 in
+  let d2 = fp - d1 * 10 in
+  let z0 = ict_out_uint(ib, ip) in
+  let z1 = ict_out_ch(ib, 46) in
+  let z2 = ict_out_ch(ib, 48 + d1) in
+  let z3 = d2 != 0 ? ict_out_ch(ib, 48 + d2) : 0 in
+  (z0 + z1 + z2 + z3) & 0;
+
+effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, reason_id:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
+  let z_rst = mh_wr64(ib, 3240, 0) in
+  let r_off = reason_id == 0 ? 960 : (reason_id == 1 ? 1024 : (reason_id == 2 ? 1088 : (reason_id == 3 ? 1152 : 1216))) in
+  let z0 = ict_out_cstr(ib, 5056) in
+  let z1 = ict_out_cstr(ib, changed == 1 ? 1280 : 1344) in
+  let z2 = ict_out_cstr(ib, 5120) in
+  let z3 = ict_out_uint(ib, streak) in
+  let z4 = ict_out_cstr(ib, 5184) in
+  let z5 = ict_out_centi(ib, io_some_c) in
+  let z6 = ict_out_cstr(ib, 5248) in
+  let z7 = ict_out_centi(ib, avail_c) in
+  let z8 = ict_out_cstr(ib, 5312) in
+  let z9 = ict_out_centi(ib, mem_full_c) in
+  let z10 = ict_out_cstr(ib, 5376) in
+  let z11 = ict_out_uint(ib, mh_rd64(ib, 3120)) in
+  let z12 = ict_out_cstr(ib, 5440) in
+  let z13 = ict_out_uint(ib, mh_rd64(ib, 3112)) in
+  let z14 = ict_out_cstr(ib, 5504) in
+  let z15 = ict_out_uint(ib, mh_rd64(ib, 3128)) in
+  let z16 = ict_out_cstr(ib, 5568) in
+  let z17 = ict_out_cstr(ib, r_off) in
+  let z18 = ict_out_cstr(ib, 5632) in
+  let z19 = ict_out_uint(ib, desired) in
+  let z20 = ict_out_cstr(ib, 5696) in
+  mh_rd64(ib, 3240) + ((z_rst + z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0);
+
+effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off:int, max_len:int) -> int =
+  let fd = sys_openat(-100, ib + path_off, 131072, 0) in
+  fd < 0 ? -1 : (
+    let nr = sys_read(fd, ib + dst_off, max_len - 1) in
+    let zc = sys_close(fd) in
+    nr < 0 ? -1 : (let zz = mh_sb(ib, dst_off + nr, 0) in nr + ((zc + zz) & 0)));
+
+effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, data_off:int, data_len:int) -> int =
+  let tl = ict_cat2(ib, path_off, 1664, 106496) in
+  let fd = sys_openat(-100, ib + 106496, 577, 420) in
+  fd < 0 ? -1 : (
+    let nw = sys_write(fd, ib + data_off, data_len) in
+    let zc = sys_close(fd) in
+    nw != data_len ? -1 : (
+      let rr = sys_rename(ib + 106496, ib + path_off) in
+      rr < 0 ? -1 : 0 + ((tl + zc) & 0)
+    )
+  );
+
+effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:int) -> int =
+  let z_rst = mh_wr64(ib, 3240, 0) in
+  let z0 = ict_out_uint(ib, val) in
+  let z1 = ict_out_ch(ib, 10) in
+  let n = mh_rd64(ib, 3240) in
+  let fd = sys_openat(-100, ib + path_off, 577, 420) in
+  fd < 0 ? -1 : (
+    let nw = sys_write(fd, ib + 102400, n) in
+    let zc = sys_close(fd) in
+    nw == n ? 0 + ((z_rst + z0 + z1 + zc) & 0) : -1
+  );
+
+effect(mmap) fn ict_err64(ib:int) -> int =
+  let el = mh_cstr_len(ib, 1408, 64) in
+  let w = sys_write(2, ib + 1408, el) in
+  64 + (w & 0);
+
+effect(mmap) fn ict_parse_cli_step(ib:int, i:int) -> int =
+  let bad = mh_rd64(ib, 3344) in
+  bad != 0 ? ib : (
+    let aidx = mh_rd64(ib, 3336) in
+    let argc = cli_argc() in
+    aidx >= argc ? ib : (
+      let alen = ict_copy_argv(ib, aidx, 2816, 240) in
+      alen <= 0 || alen >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+        mh_cstr_eq(ib, 2816, 128, 64) == 1 ? (
+          mh_rd64(ib, 3072) == 1 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+          (let z1 = mh_wr64(ib, 3072, 1) in let z2 = mh_wr64(ib, 3336, aidx + 1) in ib + ((z1 + z2) & 0))
+        ) : (
+          mh_cstr_eq(ib, 2816, 192, 64) == 1 ? (
+            mh_rd64(ib, 3080) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+              let vl = ict_copy_argv(ib, aidx + 1, 2048, 240) in
+              vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+              (let z1 = mh_wr64(ib, 3080, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+            )
+          ) : (
+            mh_cstr_eq(ib, 2816, 256, 64) == 1 ? (
+              mh_rd64(ib, 3088) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+                let vl = ict_copy_argv(ib, aidx + 1, 2304, 240) in
+                vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+                (let z1 = mh_wr64(ib, 3088, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+              )
+            ) : (
+              mh_cstr_eq(ib, 2816, 320, 64) == 1 ? (
+                mh_rd64(ib, 3096) == 1 || aidx + 1 >= argc ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) : (
+                  let vl = ict_copy_argv(ib, aidx + 1, 2560, 240) in
+                  vl <= 0 || vl >= 239 ? (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0)) :
+                  (let z1 = mh_wr64(ib, 3096, 1) in let z2 = mh_wr64(ib, 3336, aidx + 2) in ib + ((z1 + z2) & 0))
+                )
+              ) : (let z = mh_wr64(ib, 3344, 1) in ib + (z & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
+  let has_cpd = mh_rd64(ib, 3080) in
+  let has_pol = mh_rd64(ib, 3088) in
+  let has_sout = mh_rd64(ib, 3096) in
+  let dry = mh_rd64(ib, 3072) in
+  let proc_off = has_cpd == 1 ? 2048 : 576 in
+  let pol_off = has_pol == 1 ? 2304 : 384 in
+  let stt_off = has_sout == 1 ? 2560 : 448 in
+  let plen = ict_read_file(ib, pol_off, 8192, 65536) in
+  plen <= 0 ? 2 : (
+    let prc = ict_parse_policy(ib, 8192, plen) in
+    prc != 0 ? prc : (
+      mh_rd64(ib, 3104) == 0 ? 0 : (
+        let z_mp = ict_cat2(ib, proc_off, 640, 3584) in
+        let mlen = ict_read_file(ib, 3584, 73728, 16384) in
+        mlen <= 0 ? 2 : (
+          let avail_c = ict_parse_mem_avail_centi(ib, 73728, mlen) in
+          let z_pm = ict_cat2(ib, proc_off, 704, 3584) in
+          let pmlen = ict_read_file(ib, 3584, 90112, 4096) in
+          let mem_full_c = ict_parse_psi_centi(ib, 90112, pmlen, 1856) in
+          let z_pi = ict_cat2(ib, proc_off, 768, 3584) in
+          let pilen = ict_read_file(ib, 3584, 94208, 4096) in
+          let io_some_c = ict_parse_psi_centi(ib, 94208, pilen, 1920) in
+          let z_vp = ict_cat2(ib, proc_off, 832, 3584) in
+          let vlen = ict_read_file(ib, 3584, 6144, 1024) in
+          vlen <= 0 ? 2 : (
+            let cur_p = ict_skip_ws(ib, 6144, 6144 + vlen) in
+            let current = ict_parse_uint(ib, cur_p, 6144 + vlen) in
+            current < 0 ? 2 : (
+              let slen = ict_read_file(ib, stt_off, 98304, 4096) in
+              let s1 = ict_json_get_uint(ib, 98304, slen, 4928) in
+              let s2 = s1 >= 0 ? s1 : ict_json_get_uint(ib, 98304, slen, 4992) in
+              let old_streak = s2 >= 0 ? s2 : 0 in
+              let crc = ict_choose(ib, current, old_streak, avail_c, mem_full_c, io_some_c) in
+              crc != 0 ? crc : (
+                let desired = mh_rd64(ib, 3256) in
+                let new_streak = mh_rd64(ib, 3264) in
+                let reason_id = mh_rd64(ib, 3272) in
+                let ro_mode = (dry == 1 || has_cpd == 1) ? 1 : 0 in
+                let changed = desired != current ? 1 : 0 in
+                let wvfs = (changed == 1 && ro_mode == 0) ? ict_write_vfs(ib, 3584, desired) : 0 in
+                wvfs != 0 ? 2 : (
+                  let eff_cur = desired in
+                  let jlen = ict_build_json(ib, changed, eff_cur, new_streak, reason_id, avail_c, mem_full_c, io_some_c) in
+                  let wst = (has_sout == 1 || ro_mode == 0) ? ict_write_atomic(ib, stt_off, 102400, jlen) : 0 in
+                  let wo = sys_write(1, ib + 102400, jlen) in
+                  wst != 0 ? 2 : 0 + ((z_mp + z_pm + z_pi + z_vp + wo) & 0)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
+  let z0 = mh_wr64(ib, 3072, 0) in
+  let z1 = mh_wr64(ib, 3080, 0) in
+  let z2 = mh_wr64(ib, 3088, 0) in
+  let z3 = mh_wr64(ib, 3096, 0) in
+  let z4 = mh_wr64(ib, 3336, 2) in
+  let z5 = mh_wr64(ib, 3344, 0) in
+  let z6 = iterate(ict_parse_cli_step, 16, ib + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
+  mh_rd64(z6, 3344) != 0 ? ict_err64(z6) : (
+    let ro_mode = (mh_rd64(z6, 3072) == 1 || mh_rd64(z6, 3080) == 1) ? 1 : 0 in
+    ro_mode == 1 ? ict_execute_core(z6) : (
+      let lfd = sys_openat(-100, z6 + 512, 66, 420) in
+      lfd < 0 ? 2 : (
+        let fl = sys_flock(lfd, 6) in
+        fl < 0 ? (let zc = sys_close(lfd) in 0 + (zc & 0)) : (
+          let rc = ict_execute_core(z6) in
+          let ul = sys_flock(lfd, 8) in
+          let zc = sys_close(lfd) in
+          rc + ((ul + zc) & 0)
+        )
+      )
+    )
+  );
+
+effect(mmap, write) fn ict_selftest(ib:int) -> int =
+  let zd = ict_cfg_defaults(ib) in
+  let r1 = ict_choose(ib, 100, 0, 5000, 0, 500) in
+  let ok1 = (r1 == 0 && mh_rd64(ib, 3256) == 100 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 3) ? 1 : 0 in
+  let r2 = ict_choose(ib, 100, 0, 5000, 100, 2500) in
+  let ok2 = (r2 == 0 && mh_rd64(ib, 3256) == 100 && mh_rd64(ib, 3264) == 1 && mh_rd64(ib, 3272) == 1) ? 1 : 0 in
+  let r3 = ict_choose(ib, 100, 1, 5000, 100, 2500) in
+  let ok3 = (r3 == 0 && mh_rd64(ib, 3256) == 50 && mh_rd64(ib, 3264) == 2 && mh_rd64(ib, 3272) == 0) ? 1 : 0 in
+  let r4 = ict_choose(ib, 50, 0, 3200, 600, 500) in
+  let ok4 = (r4 == 0 && mh_rd64(ib, 3256) == 50 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 2) ? 1 : 0 in
+  let r5 = ict_choose(ib, 50, 2, 6000, 1000, 3000) in
+  let ok5 = (r5 == 0 && mh_rd64(ib, 3256) == 150 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 4) ? 1 : 0 in
+  let r6 = ict_choose(ib, 100, 0, 1900, 250, 0) in
+  let ok6 = (r6 == 0 && mh_rd64(ib, 3256) == 150 && mh_rd64(ib, 3264) == 0 && mh_rd64(ib, 3272) == 4) ? 1 : 0 in
+  let zb = mh_wr64(ib, 3112, 200) in
+  let r7 = ict_choose(ib, 100, 0, 5000, 0, 0) in
+  let ok7 = r7 == 2 ? 1 : 0 in
+  let zr = ict_cfg_defaults(ib) in
+  let zs0 = mh_sb(ib, 6144, 55) in
+  let zs1 = mh_sb(ib, 6145, 46) in
+  let zs2 = mh_sb(ib, 6146, 53) in
+  let zs3 = mh_sb(ib, 6147, 52) in
+  let zs4 = mh_sb(ib, 6148, 54) in
+  let zs5 = mh_sb(ib, 6149, 0) in
+  let ok8 = ict_parse_centi(ib, 6144, 6149) == 755 ? 1 : 0 in
+  let ok = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 in
+  ok == 8 ? (
+    let l = mh_cstr_len(ib, 1472, 64) in
+    let w = sys_write(1, ib + 1472, l) in
+    0 + ((zd + zb + zr + zs0 + zs1 + zs2 + zs3 + zs4 + zs5 + w) & 0)
+  ) : (
+    let l1 = mh_cstr_len(ib, 1536, 64) in
+    let w1 = sys_write(1, ib + 1536, l1) in
+    let z_rst = mh_wr64(ib, 3240, 0) in
+    let z_u = ict_out_uint(ib, ok) in
+    let w2 = sys_write(1, ib + 102400, mh_rd64(ib, 3240)) in
+    let l3 = mh_cstr_len(ib, 1600, 64) in
+    let w3 = sys_write(1, ib + 1600, l3) in
+    1 + ((zd + zb + zr + zs0 + zs1 + zs2 + zs3 + zs4 + zs5 + w1 + z_rst + z_u + w2 + w3) & 0)
+  );
+
+
 effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
@@ -1713,6 +2822,20 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let sp = sgcp_init_pool(b) in
   let b0 = b + ((ip + mp + cp + gp + sp) & 0) in
   let argc = cli_argc() in
+  let ib = sys_mmap_rw(131072) in
+  let iq = ict_init_pool(ib) in
+  let ib0 = ib + (iq & 0) in
+  let a1_pre = argc >= 2 ? ict_copy_argv(ib0, 1, 2816, 240) : 0 in
+  let is_ict = (argc >= 2 && (mh_cstr_eq(ib0, 2816, 0, 64) == 1 || mh_cstr_eq(ib0, 2816, 64, 64) == 1 || ict_is_prefix(ib0, 2816) == 1)) ? 1 : 0 in
+  is_ict == 1 ? (
+    mh_cstr_eq(ib0, 2816, 64, 64) == 1 ? (
+      argc == 2 ? ict_selftest(ib0) + (a1_pre & 0) : ict_err64(ib0) + (a1_pre & 0)
+    ) : (
+      mh_cstr_eq(ib0, 2816, 0, 64) == 1 ?
+        ict_run(ib0) + (a1_pre & 0) :
+        ict_err64(ib0) + (a1_pre & 0)
+    )
+  ) : (
   argc == 2 ? (
     let a1 = mh_copy_argv(b0, 1, 0, 255) in
     mh_cstr_eq(b0, 0, 14720, 64) == 1 ?
@@ -1794,4 +2917,5 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
           )
       ) : mh_emit_err(b0, 16128, 16160)
     )
+  )
   );
