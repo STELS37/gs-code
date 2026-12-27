@@ -7,6 +7,8 @@
 //   (no args)                            (JSON audit of host authorized_keys forced commands)
 
 
+import "std/sha256_fast_stream.gs";
+
 /// gs_entrypoint_guard: eg ub [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// gs_entrypoint_guard: eg sb [effect(mmap)] (b, o, v) -> int.
