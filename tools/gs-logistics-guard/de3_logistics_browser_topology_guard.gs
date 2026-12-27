@@ -15,21 +15,14 @@ effect(mmap) fn bt_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn bt_is_selftest(p:int) -> int =
-  (bt_ub(p, 0) == 45 && bt_ub(p, 1) == 45 && bt_ub(p, 2) == 115 &&
-   bt_ub(p, 3) == 101 && bt_ub(p, 4) == 108 && bt_ub(p, 5) == 102 &&
-   bt_ub(p, 6) == 116 && bt_ub(p, 7) == 101 && bt_ub(p, 8) == 115 &&
-   bt_ub(p, 9) == 116 && bt_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Checks whether argument pointer p matches the recover flag.
 effect(mmap) fn bt_is_recover(p:int) -> int =
-  (bt_ub(p, 0) == 45 && bt_ub(p, 1) == 45 && bt_ub(p, 2) == 114 &&
-   bt_ub(p, 3) == 101 && bt_ub(p, 4) == 99 && bt_ub(p, 5) == 111 &&
-   bt_ub(p, 6) == 118 && bt_ub(p, 7) == 101 && bt_ub(p, 8) == 114 &&
-   bt_ub(p, 9) == 45 && bt_ub(p, 10) == 115 && bt_ub(p, 11) == 116 &&
-   bt_ub(p, 12) == 97 && bt_ub(p, 13) == 108 && bt_ub(p, 14) == 101 &&
-   bt_ub(p, 15) == 45 && bt_ub(p, 16) == 102 && bt_ub(p, 17) == 114 &&
-   bt_ub(p, 18) == 101 && bt_ub(p, 19) == 101 && bt_ub(p, 20) == 122 &&
-   bt_ub(p, 21) == 101 && bt_ub(p, 22) == 115 && bt_ub(p, 23) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7311153517777005869 &&
+   buf_u64(p, 8) == 3271139870175866226 &&
+   buf_u64(p, 16) == 32481198683288166) ? 1 : 0;
 
 /// Skips leading ASCII whitespace bytes at current buffer position.
 effect(mmap) fn bt_skip_step(acc:int, _k:int, b:int) -> int =
@@ -84,10 +77,8 @@ effect(write, exit_group) fn bt_recover_stale_freezes() -> int =
 
 /// Runs built-in self-tests for browser topology guard checks.
 effect(mmap, write, exit_group) fn bt_selftest(buf:int) -> int =
-  let _0 = bt_sb(buf, 0, 32) in
-  let _1 = bt_sb(buf, 1, 10) in
-  let _2 = bt_sb(buf, 2, 123) in
-  let ok0 = bt_is_json_obj_start(buf, 3 + ((_0 + _1 + _2) & 0)) in
+  let _0 = buf_set_u64(buf, 0, 8063520) in
+  let ok0 = bt_is_json_obj_start(buf, 3 + (_0 & 0)) in
   let _3 = bt_sb(buf, 0, 91) in
   let bad0 = bt_is_json_obj_start(buf, 1 + (_3 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (

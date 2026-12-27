@@ -13,6 +13,10 @@ effect(mmap) fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
 effect(mmap)
 
 /// Writes a 64-bit little-endian integer into buffer b at offset off.
+/// Writes an 8-byte little-endian integer word into buffer b at offset off.
+effect(mmap) fn wb8(b:int, off:int, w:int) -> int =
+  let r = buf_set_u64(b, off, w) in b + (r & 0);
+
 effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b0 = w28_afpg_wb(b, off, w & 255) in
   let b1 = n > 1 ? w28_afpg_wb(b0, off + 1, (w >> 8) & 255) : b0 in
@@ -25,66 +29,66 @@ effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
 
 /// Initializes policy gate string pool chunk 0 in the arena.
 fn afpg_init_p0(b:int) -> int =
-  let b30_u0 = wb_u64(b, 0, 7431003592361866069, 8) in
-  let b30_u1 = wb_u64(b30_u0, 8, 7594880367583125363, 8) in
-  let b30_u2 = wb_u64(b30_u1, 16, 8746950815730655096, 8) in
+  let b30_u0 = wb8(b, 0, 7431003592361866069) in
+  let b30_u1 = wb8(b30_u0, 8, 7594880367583125363) in
+  let b30_u2 = wb8(b30_u1, 16, 8746950815730655096) in
   let b30 = wb_u64(b30_u2, 24, 28479985926891359, 7) in
   w28_afpg_wb(b30, 31, 108);
 
 /// Initializes policy gate string pool chunk 1 in the arena.
 effect(mmap) fn afpg_init_p1(b:int) -> int =
-  let b30_u0 = wb_u64(b, 32, 8030879302798745702, 8) in
-  let b30_u1 = wb_u64(b30_u0, 40, 7521905475464486254, 8) in
-  let b30_u2 = wb_u64(b30_u1, 48, 3255358300223136613, 8) in
+  let b30_u0 = wb8(b, 32, 8030879302798745702) in
+  let b30_u1 = wb8(b30_u0, 40, 7521905475464486254) in
+  let b30_u2 = wb8(b30_u1, 48, 3255358300223136613) in
   let b30 = wb_u64(b30_u2, 56, 26302969765979506, 7) in
   w28_afpg_wb(b30, 63, 32);
 
 /// Initializes policy gate string pool chunk 2 in the arena.
 effect(mmap) fn afpg_init_p2(b:int) -> int =
-  let b30_u0 = wb_u64(b, 64, 8243122671792762203, 8) in
-  let b30_u1 = wb_u64(b30_u0, 72, 7163384721348389229, 8) in
-  let b30_u2 = wb_u64(b30_u1, 80, 8674334398094188637, 8) in
+  let b30_u0 = wb8(b, 64, 8243122671792762203) in
+  let b30_u1 = wb8(b30_u0, 72, 7163384721348389229) in
+  let b30_u2 = wb8(b30_u1, 80, 8674334398094188637) in
   let b30 = wb_u64(b30_u2, 88, 32481168853135405, 7) in
   w28_afpg_wb(b30, 95, 32);
 
 /// Initializes policy gate string pool chunk 3 in the arena.
 effect(mmap) fn afpg_init_p3(b:int) -> int =
-  let b30_u0 = wb_u64(b, 96, 8458372722980838734, 8) in
-  let b30_u1 = wb_u64(b30_u0, 104, 3255358300222680169, 8) in
-  let b30_u2 = wb_u64(b30_u1, 112, 8391162081330357619, 8) in
+  let b30_u0 = wb8(b, 96, 8458372722980838734) in
+  let b30_u1 = wb8(b30_u0, 104, 3255358300222680169) in
+  let b30_u2 = wb8(b30_u1, 112, 8391162081330357619) in
   let b30 = wb_u64(b30_u2, 120, 30508343170375773, 7) in
   w28_afpg_wb(b30, 127, 97);
 
 /// Initializes policy gate string pool chunk 4 in the arena.
 effect(mmap) fn afpg_init_p4(b:int) -> int =
-  let b30_u0 = wb_u64(b, 128, 6566351032696796019, 8) in
-  let b30_u1 = wb_u64(b30_u0, 136, 7810763671989938221, 8) in
-  let b30_u2 = wb_u64(b30_u1, 144, 7308332183651900784, 8) in
+  let b30_u0 = wb8(b, 128, 6566351032696796019) in
+  let b30_u1 = wb8(b30_u0, 136, 7810763671989938221) in
+  let b30_u2 = wb8(b30_u1, 144, 7308332183651900784) in
   let b30 = wb_u64(b30_u2, 152, 2917199709955886, 7) in
   w28_afpg_wb(b30, 159, 0);
 
 /// Initializes policy gate string pool chunk 5 in the arena.
 effect(mmap) fn afpg_init_p5(b:int) -> int =
-  let b30_u0 = wb_u64(b, 160, 2334956331002456397, 8) in
-  let b30_u1 = wb_u64(b30_u0, 168, 8027139005968310646, 8) in
-  let b30_u2 = wb_u64(b30_u1, 176, 3276475850449297522, 8) in
+  let b30_u0 = wb8(b, 160, 2334956331002456397) in
+  let b30_u1 = wb8(b30_u0, 168, 8027139005968310646) in
+  let b30_u2 = wb8(b30_u1, 176, 3276475850449297522) in
   let b30 = wb_u64(b30_u2, 184, 2941629332939120, 7) in
   w28_afpg_wb(b30, 191, 0);
 
 /// Initializes policy gate string pool chunk 6 in the arena.
 effect(mmap) fn afpg_init_p6(b:int) -> int =
-  let b30_u0 = wb_u64(b, 192, 2334106421097295433, 8) in
-  let b30_u1 = wb_u64(b30_u0, 200, 8027139005968310646, 8) in
-  let b30_u2 = wb_u64(b30_u1, 208, 3276475850449297522, 8) in
+  let b30_u0 = wb8(b, 192, 2334106421097295433) in
+  let b30_u1 = wb8(b30_u0, 200, 8027139005968310646) in
+  let b30_u2 = wb8(b30_u1, 208, 3276475850449297522) in
   let b30 = wb_u64(b30_u2, 216, 2941629332939120, 7) in
   w28_afpg_wb(b30, 223, 0);
 
 /// Initializes policy gate string pool chunk 7 in the arena.
 effect(mmap) fn afpg_init_p7(b:int) -> int =
-  let b16_u0 = wb_u64(b, 224, 2336936577129475669, 8) in
-  let b16_u1 = wb_u64(b16_u0, 232, 2322289982652575855, 8) in
+  let b16_u0 = wb8(b, 224, 2336936577129475669) in
+  let b16_u1 = wb8(b16_u0, 232, 2322289982652575855) in
   let b16 = wb_u64(b16_u1, 240, 0, 1) in
-  let b30_u0 = wb_u64(b16, 248, 2334956331002456397, 8) in
+  let b30_u0 = wb8(b16, 248, 2334956331002456397) in
   let b30 = wb_u64(b30_u0, 256, 35684558597737, 6) in
   w28_afpg_wb(b30, 262, 102);
 
@@ -93,7 +97,7 @@ effect(mmap) fn afpg_init_p8(b:int) -> int =
   let b5 = wb_u64(b, 263, 138418678889, 6) in
   let b6 = w28_afpg_wb(b5, 272, 10) in
   let b7 = w28_afpg_wb(b6, 273, 0) in
-  let b22_u0 = wb_u64(b7, 280, 6007604288485999947, 8) in
+  let b22_u0 = wb8(b7, 280, 6007604288485999947) in
   let b22 = wb_u64(b22_u0, 288, 67397722457929, 7) in
   let b29 = wb_u64(b22, 296, 121424956763437, 7) in
   let b30 = w28_afpg_wb(b29, 304, 45) in
@@ -101,18 +105,18 @@ effect(mmap) fn afpg_init_p8(b:int) -> int =
 
 /// Initializes policy gate string pool chunk 9 in the arena.
 effect(mmap) fn afpg_init_p9(b:int) -> int =
-  let b14_u0 = wb_u64(b, 306, 3255258566887827555, 8) in
+  let b14_u0 = wb8(b, 306, 3255258566887827555) in
   let b14 = wb_u64(b14_u0, 314, 125796931888498, 7) in
-  let b30_u0 = wb_u64(b14, 328, 7886477448070835501, 8) in
-  let b30 = wb_u64(b30_u0, 336, 27981971567767145, 8) in
+  let b30_u0 = wb8(b14, 328, 7886477448070835501) in
+  let b30 = wb8(b30_u0, 336, 27981971567767145) in
   w28_afpg_wb(b30, 344, 45);
 
 /// Initializes policy gate string pool chunk 10 in the arena.
 effect(mmap) fn afpg_init_p10(b:int) -> int =
-  let b17_u0 = wb_u64(b, 345, 3242702148495303213, 8) in
-  let b17_u1 = wb_u64(b17_u0, 353, 8315180270263563053, 8) in
+  let b17_u0 = wb8(b, 345, 3242702148495303213) in
+  let b17_u1 = wb8(b17_u0, 353, 8315180270263563053) in
   let b17 = wb_u64(b17_u1, 361, 116, 2) in
-  let b28_u0 = wb_u64(b17, 368, 7598543858571619629, 8) in
+  let b28_u0 = wb8(b17, 368, 7598543858571619629) in
   let b28 = wb_u64(b28_u0, 376, 31078, 3) in
   let b29 = w28_afpg_wb(b28, 384, 45) in
   let b30 = w28_afpg_wb(b29, 385, 45) in
@@ -120,7 +124,7 @@ effect(mmap) fn afpg_init_p10(b:int) -> int =
 
 /// Initializes policy gate string pool chunk 11 in the arena.
 effect(mmap) fn afpg_init_p11(b:int) -> int =
-  let b9_u0 = wb_u64(b, 387, 7310313482483497057, 8) in
+  let b9_u0 = wb8(b, 387, 7310313482483497057) in
   let b9 = wb_u64(b9_u0, 395, 115, 2) in
   let b10 = w28_afpg_wb(b9, 400, 45) in
   let b11 = w28_afpg_wb(b10, 401, 104) in
@@ -128,24 +132,24 @@ effect(mmap) fn afpg_init_p11(b:int) -> int =
   let b19 = wb_u64(b12, 408, 123610860105005, 7) in
   let b20 = w28_afpg_wb(b19, 416, 45) in
   let b21 = w28_afpg_wb(b20, 417, 0) in
-  let b30_u0 = wb_u64(b21, 424, 5066360830960816967, 8) in
+  let b30_u0 = wb8(b21, 424, 5066360830960816967) in
   let b30 = wb_u64(b30_u0, 432, 73, 1) in
   w28_afpg_wb(b30, 433, 88);
 
 /// Initializes policy gate string pool chunk 12 in the arena.
 effect(mmap) fn afpg_init_p12(b:int) -> int =
-  let b18_u0 = wb_u64(b, 434, 4420638491332792415, 8) in
-  let b18_u1 = wb_u64(b18_u0, 442, 7237123111812022608, 8) in
+  let b18_u0 = wb8(b, 434, 4420638491332792415) in
+  let b18_u1 = wb8(b18_u0, 442, 7237123111812022608) in
   let b18 = wb_u64(b18_u1, 450, 15717, 3) in
-  let b30_u0 = wb_u64(b18, 456, 8314049942446501152, 8) in
+  let b30_u0 = wb8(b18, 456, 8314049942446501152) in
   let b30 = wb_u64(b30_u0, 464, 1030972787, 4) in
   w28_afpg_wb(b30, 468, 0);
 
 /// Initializes policy gate string pool chunk 13 in the arena.
 effect(mmap) fn afpg_init_p13(b:int) -> int =
-  let b28_u0 = wb_u64(b, 472, 8315180270263563040, 8) in
-  let b28_u1 = wb_u64(b28_u0, 480, 2320534886323207540, 8) in
-  let b28_u2 = wb_u64(b28_u1, 488, 7091318245419017594, 8) in
+  let b28_u0 = wb8(b, 472, 8315180270263563040) in
+  let b28_u1 = wb8(b28_u0, 480, 2320534886323207540) in
+  let b28_u2 = wb8(b28_u1, 488, 7091318245419017594) in
   let b28 = wb_u64(b28_u2, 496, 170999139, 5) in
   let b29 = w28_afpg_wb(b28, 504, 71) in
   let b30 = w28_afpg_wb(b29, 505, 83) in
@@ -153,17 +157,17 @@ effect(mmap) fn afpg_init_p13(b:int) -> int =
 
 /// Initializes policy gate string pool chunk 14 in the arena.
 effect(mmap) fn afpg_init_p14(b:int) -> int =
-  let b30_u0 = wb_u64(b, 507, 6870321797881156929, 8) in
-  let b30_u1 = wb_u64(b30_u0, 515, 5061299701761724240, 8) in
-  let b30_u2 = wb_u64(b30_u1, 523, 7380385434490915137, 8) in
+  let b30_u0 = wb8(b, 507, 6870321797881156929) in
+  let b30_u1 = wb8(b30_u0, 515, 5061299701761724240) in
+  let b30_u2 = wb8(b30_u1, 523, 7380385434490915137) in
   let b30 = wb_u64(b30_u2, 531, 27426628018857332, 7) in
   w28_afpg_wb(b30, 538, 115);
 
 /// Initializes policy gate string pool chunk 15 in the arena.
 effect(mmap) fn afpg_init_p15(b:int) -> int =
-  let b9_u0 = wb_u64(b, 539, 3761120316884280691, 8) in
+  let b9_u0 = wb8(b, 539, 3761120316884280691) in
   let b9 = wb_u64(b9_u0, 547, 10, 2) in
-  let b23_u0 = wb_u64(b9, 552, 33892885882762593, 8) in
+  let b23_u0 = wb8(b9, 552, 33892885882762593) in
   let b23 = wb_u64(b23_u0, 560, 461229090915, 6) in
   let b30 = wb_u64(b23, 568, 125796931888498, 7) in
   w28_afpg_wb(b30, 576, 98);
@@ -175,28 +179,28 @@ effect(mmap) fn afpg_init_p16(b:int) -> int =
   let b2 = w28_afpg_wb(b1, 579, 108) in
   let b3 = w28_afpg_wb(b2, 580, 100) in
   let b4 = w28_afpg_wb(b3, 581, 0) in
-  let b13_u0 = wb_u64(b4, 584, 8391162081330357619, 8) in
+  let b13_u0 = wb8(b4, 584, 8391162081330357619) in
   let b13 = wb_u64(b13_u0, 592, 0, 1) in
-  let b22_u0 = wb_u64(b13, 600, 8747795270791687267, 8) in
+  let b22_u0 = wb8(b13, 600, 8747795270791687267) in
   let b22 = wb_u64(b22_u0, 608, 0, 1) in
-  let b30 = wb_u64(b22, 616, 8319683848551211643, 8) in
+  let b30 = wb8(b22, 616, 8319683848551211643) in
   w28_afpg_wb(b30, 624, 34);
 
 /// Initializes policy gate string pool chunk 17 in the arena.
 effect(mmap) fn afpg_init_p17(b:int) -> int =
-  let b16_u0 = wb_u64(b, 625, 3180195903920153146, 8) in
-  let b16_u1 = wb_u64(b16_u0, 633, 2466321564810833186, 8) in
+  let b16_u0 = wb8(b, 625, 3180195903920153146) in
+  let b16_u1 = wb8(b16_u0, 633, 2466321564810833186) in
   let b16 = wb_u64(b16_u1, 641, 0, 1) in
-  let b30_u0 = wb_u64(b16, 648, 8097323014873558050, 8) in
+  let b30_u0 = wb8(b16, 648, 8097323014873558050) in
   let b30 = wb_u64(b30_u0, 656, 37879018648417, 6) in
   w28_afpg_wb(b30, 662, 58);
 
 /// Initializes policy gate string pool chunk 18 in the arena.
 effect(mmap) fn afpg_init_p18(b:int) -> int =
-  let b10_u0 = wb_u64(b, 663, 8315722355160787968, 8) in
+  let b10_u0 = wb8(b, 663, 8315722355160787968) in
   let b10 = wb_u64(b10_u0, 671, 14882, 3) in
-  let b29_u0 = wb_u64(b10, 680, 7809082816003187244, 8) in
-  let b29_u1 = wb_u64(b29_u0, 688, 8462954442816447081, 8) in
+  let b29_u0 = wb8(b10, 680, 7809082816003187244) in
+  let b29_u1 = wb8(b29_u0, 688, 8462954442816447081) in
   let b29 = wb_u64(b29_u1, 696, 687461, 3) in
   w28_afpg_wb(b29, 699, 0);
 

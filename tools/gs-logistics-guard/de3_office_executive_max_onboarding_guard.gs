@@ -15,14 +15,12 @@ effect(mmap) fn emo_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn emo_is_selftest(p:int) -> int =
-  (emo_ub(p, 0) == 45 && emo_ub(p, 1) == 45 && emo_ub(p, 2) == 115 &&
-   emo_ub(p, 3) == 101 && emo_ub(p, 4) == 108 && emo_ub(p, 5) == 102 &&
-   emo_ub(p, 6) == 116 && emo_ub(p, 7) == 101 && emo_ub(p, 8) == 115 &&
-   emo_ub(p, 9) == 116 && emo_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 effect(mmap) fn emo_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 && emo_ub(b, 0) == 83 && emo_ub(b, 1) == 81 && emo_ub(b, 2) == 76 && emo_ub(b, 3) == 105 && emo_ub(b, 4) == 116 && emo_ub(b, 5) == 101 && emo_ub(b, 6) == 32 && emo_ub(b, 7) == 102 && emo_ub(b, 8) == 111 && emo_ub(b, 9) == 114 && emo_ub(b, 10) == 109 && emo_ub(b, 11) == 97 && emo_ub(b, 12) == 116 && emo_ub(b, 13) == 32 && emo_ub(b, 14) == 51 && emo_ub(b, 15) == 0) ? 1 : 0;
+  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates executive onboarding SQLite database under root fd rfd.
 effect(openat, read, close, mmap) fn emo_check_db_fd(rfd:int, buf:int) -> int =
@@ -66,23 +64,9 @@ effect(openat, read, close, mmap, write, exit_group) fn emo_check_root(rfd:int, 
 
 /// Runs built-in self-tests for executive onboarding guard checks.
 effect(mmap, write, exit_group) fn emo_selftest(buf:int) -> int =
-  let _m0 = emo_sb(buf, 0, 83) in
-  let _m1 = emo_sb(buf, 1, 81) in
-  let _m2 = emo_sb(buf, 2, 76) in
-  let _m3 = emo_sb(buf, 3, 105) in
-  let _m4 = emo_sb(buf, 4, 116) in
-  let _m5 = emo_sb(buf, 5, 101) in
-  let _m6 = emo_sb(buf, 6, 32) in
-  let _m7 = emo_sb(buf, 7, 102) in
-  let _m8 = emo_sb(buf, 8, 111) in
-  let _m9 = emo_sb(buf, 9, 114) in
-  let _m10 = emo_sb(buf, 10, 109) in
-  let _m11 = emo_sb(buf, 11, 97) in
-  let _m12 = emo_sb(buf, 12, 116) in
-  let _m13 = emo_sb(buf, 13, 32) in
-  let _m14 = emo_sb(buf, 14, 51) in
-  let _m15 = emo_sb(buf, 15, 0) in
-  let ok0 = emo_is_sqlite3(buf, 16 + ((_m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8 + _m9 + _m10 + _m11 + _m12 + _m13 + _m14 + _m15) & 0)) in
+  let _m0 = buf_set_u64(buf, 0, 7358993341780611411) in
+  let _m1 = buf_set_u64(buf, 8, 14390908035101295) in
+  let ok0 = emo_is_sqlite3(buf, 16 + ((_m0 + _m1) & 0)) in
   let _b0 = emo_sb(buf, 0, 88) in
   let bad0 = emo_is_sqlite3(buf, 16 + (_b0 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (

@@ -61,9 +61,7 @@ fn gsd_c_mix64(a:int, b:int) -> int =
 
 /// Reads a 64-bit little-endian integer from buffer base at offset off.
 effect(mmap) fn gsd_c_get_u64_le(base:int, off:int) -> int =
-  let lo = gsd_c_get_u32_le(base, off) in
-  let hi = gsd_c_get_u32_le(base, off + 4) in
-  lo | (hi << 32);
+  buf_u64(base, off);
 
 /// Writes a 32-bit big-endian integer v into buffer b at offset off.
 effect(mmap) fn gsd_c_put_u32_be(b:int, off:int, v:int) -> int =
