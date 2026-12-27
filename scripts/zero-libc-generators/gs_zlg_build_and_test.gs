@@ -45,49 +45,50 @@ fn zlg_check_elf64_buf(b:int, n:int) -> int =
   iterate(zlg_phdr_step, e_phnum, 0, b);
 
 effect(mmap)
+/// Iteration step finding first NUL byte in a C string.
+fn zlg_cstr_step(st:int, i:int, p:int) -> int =
+  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
+
+effect(mmap)
+/// Bounded length of NUL-terminated string, or -1 if absent in lim.
+fn zlg_cstr_len(p:int, lim:int) -> int =
+  iterate(zlg_cstr_step, lim, 0 - 1, p);
+
+effect(mmap)
 /// Return 1 if CLI argument matches the ELF check flag.
 fn zlg_eq_elf_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
-   buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 &&
-   buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 &&
-   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 54 &&
-   buf_byte(p, 12) == 52 && buf_byte(p, 13) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 20) == 13 &&
+  buf_u64(p, 0) == 3272818841408974125 &&
+  buf_u64(p, 6) == 14696512322088299 ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if CLI argument matches the self-test flag.
 fn zlg_eq_selftest_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
-   buf_byte(p, 6) == 45 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 101 &&
-   buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 20) == 11 &&
+  buf_u64(p, 0) == 8371459898096168237 &&
+  buf_u64(p, 4) == 32777976876459628 ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if CLI argument matches the SHA-256 flag.
 fn zlg_eq_sha_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-   buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 &&
-   buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 12) == 8 &&
+  buf_u64(p, 0) == 3906083645759368493 ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if CLI argument matches the manifest verification flag.
 fn zlg_eq_manifest_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 &&
-   buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 &&
-   buf_byte(p, 9) == 109 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 110 &&
-   buf_byte(p, 12) == 105 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 24) == 17 &&
+  buf_u64(p, 0) == 8747795266263199021 &&
+  buf_u64(p, 8) == 8315164890018966829 &&
+  buf_byte(p, 16) == 116 ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if CLI argument matches the SHA-256 equality flag.
 fn zlg_eq_sha_eq_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 &&
-   buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 &&
-   buf_byte(p, 9) == 115 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 97 &&
-   buf_byte(p, 12) == 50 && buf_byte(p, 13) == 53 && buf_byte(p, 14) == 54 &&
-   buf_byte(p, 15) == 45 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 113 &&
-   buf_byte(p, 18) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 24) == 18 &&
+  buf_u64(p, 0) == 8747795266263199021 &&
+  buf_u64(p, 8) == 3257849870948004653 &&
+  buf_u64(p, 11) == 31917917225693793 ? 1 : 0;
 
 effect(mmap)
 /// Iteration step zeroing one byte slot in buffer.
@@ -241,12 +242,9 @@ fn zlg_verify_manifest(b:int, p:int) -> int =
 effect(mmap)
 /// Return 1 if CLI argument matches the sources check flag.
 fn zlg_eq_sources_flag(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 &&
-   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 &&
-   buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 &&
-   buf_byte(p, 9) == 115 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 117 &&
-   buf_byte(p, 12) == 114 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 101 &&
-   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 0) ? 1 : 0;
+  zlg_cstr_len(p, 24) == 16 &&
+  buf_u64(p, 0) == 8747795266263199021 &&
+  buf_u64(p, 8) == 8315161630257148717 ? 1 : 0;
 
 effect(openat, read, close, mmap)
 /// Verify file at path exists and contains at least one byte.
