@@ -442,8 +442,178 @@ effect(mmap) fn tr_run_selftest(fbuf:int, pat:int, sc:int) -> int =
   let r8 = tr_eval_tunnel(fbuf, tr_p_bd3(fbuf), pat, sc) in
   (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 1 && lt_ok == 1 && r8 == 0) ? 1 : 0;
 
-effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(262144 + (argc_dummy - argc_dummy)) in
+
+// === Pure-GS zero-libc --cleanup-logs mode ===
+
+effect(mmap) fn cl_eq_flag(p:int) -> int =
+  p == 0 ? 0 : (
+    buf_u64(p, 0) == 8461807838113770797 &&
+    (buf_u64(p, 8) & 281474976710655) == 126888088186224 &&
+    tr_ub(p, 14) == 0 ? 1 : 0
+  );
+
+effect(mmap) fn cl_eq_dry(p:int) -> int =
+  p == 0 ? 0 : (
+    buf_u64(p, 0) == 8462876649416043821 &&
+    tr_ub(p, 8) == 110 && tr_ub(p, 9) == 0 ? 1 : 0
+  );
+
+effect(mmap) fn cl_eq_chk(p:int) -> int =
+  p == 0 ? 0 : (
+    buf_u64(p, 0) == 8461807838113770797 &&
+    buf_u64(p, 8) == 7146495071795031408 &&
+    buf_u64(p, 16) == 8386107321518089576 &&
+    tr_ub(p, 24) == 104 && tr_ub(p, 25) == 0 ? 1 : 0
+  );
+
+effect(mmap) fn cl_slen_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (tr_ub(p, i) == 0 ? i : (0 - 1));
+
+effect(mmap) fn cl_slen(p:int) -> int =
+  p == 0 ? 0 : (let r = iterate(cl_slen_step, 4000, 0 - 1, p) in r < 0 ? 4001 : r);
+
+effect(mmap) fn cl_cp_step(c:int, i:int, n:int) -> int =
+  i >= n ? c : c + (tr_sb(buf_u64(c, 0), i, tr_ub(buf_u64(c, 8), i)) & 0);
+
+effect(mmap) fn cl_cp(d:int, s:int, n:int, c:int) -> int =
+  tr_sb(d, n, 0) + (iterate(cl_cp_step, n, c + ((buf_set_u64(c, 0, d) + buf_set_u64(c, 8, s)) & 0), n) & 0);
+
+effect(mmap) fn cl_isdigit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+effect(mmap) fn cl_rmid_step(acc:int, i:int, p:int) -> int =
+  acc != 0 ? 1 : (tr_ub(p, i) == 46 && cl_isdigit(tr_ub(p, i + 1)) == 1 && tr_ub(p, i + 2) == 46 ? 1 : 0);
+
+// Matches *.gz OR *.[0-9] OR *.[0-9].* (exact server-cleanup-logs.sh contract).
+effect(mmap) fn cl_match_name(p:int, n:int) -> int =
+  (n >= 3 && tr_ub(p, n - 3) == 46 && tr_ub(p, n - 2) == 103 && tr_ub(p, n - 1) == 122) ||
+  (n >= 2 && tr_ub(p, n - 2) == 46 && cl_isdigit(tr_ub(p, n - 1)) == 1) ||
+  (n >= 4 && iterate(cl_rmid_step, n - 3, 0, p) == 1) ? 1 : 0;
+
+effect(mmap) fn cl_is_dot(p:int) -> int =
+  let c0 = tr_ub(p, 0) in let c1 = tr_ub(p, 1) in let c2 = tr_ub(p, 2) in
+  (c0 == 46 && c1 == 0) || (c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0;
+
+effect(mmap) fn cl_s_is_dir(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 16384 ? 1 : 0;
+effect(mmap) fn cl_s_is_reg(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 32768 ? 1 : 0;
+
+effect(mmap, fork, execve, wait4, exit_group) fn cl_run_argv(bin:int, argv:int, envp:int, wstat:int) -> int =
+  let z = buf_set_u64(wstat, 0, 0) in let pid = sys_fork() in
+  pid < 0 ? (1 + (z & 0)) : (
+    pid == 0 ? (
+      let er = sys_execve(bin, argv, envp) in
+      sys_exit(er < 0 ? 127 : 126)
+    ) : (
+      let wr = sys_wait4(pid, wstat, 0, 0) in
+      wr < 0 ? (1 + (z & 0)) : (
+        let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
+        (sig != 0 ? 128 + sig : ec) + (z & 0)
+      )
+    )
+  );
+
+effect(mmap) fn cl_parse_step(cl:int, _k:int, _u:int) -> int =
+  let i = buf_u64(cl, 80) in (buf_u64(cl, 72) != 0 || i >= buf_u64(cl, 88)) ? cl : (
+    let a = cli_argv_ptr(i) in
+    cl_eq_dry(a) == 1 ? cl + ((buf_set_u64(cl, 0, 1) + buf_set_u64(cl, 80, i + 1)) & 0) : (
+      cl_eq_chk(a) == 1 ? (
+        i + 1 >= buf_u64(cl, 88) ? cl + (buf_set_u64(cl, 72, 64) & 0) : (
+          let p = cli_argv_ptr(i + 1) in let pl = cl_slen(p) in
+          pl <= 0 || pl >= 4000 ? cl + (buf_set_u64(cl, 72, 64) & 0) :
+          cl + ((buf_set_u64(cl, 8, 1) + buf_set_u64(cl, 16, p) + buf_set_u64(cl, 80, i + 2)) & 0)
+        )
+      ) : cl + (buf_set_u64(cl, 72, 64) & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn cl_dirent_step(cl:int, _k:int, _u:int) -> int =
+  let dpos = buf_u64(cl, 120) in let dnb = buf_u64(cl, 112) in dpos >= dnb ? cl : (
+    let dbuf = cl + 16384 in let reclen = tr_u16(dbuf, dpos + 16) in
+    reclen < 20 || dpos + reclen > dnb ? cl + (buf_set_u64(cl, 120, dnb) & 0) : (
+      let _nx = buf_set_u64(cl, 120, dpos + reclen) in let np = dbuf + dpos + 19 in
+      cl_is_dot(np) == 1 ? cl + (_nx & 0) : (
+        let nl = cl_slen(np) in let dl = buf_u64(cl, 96) in let cd = cl + 4096 in let ch = cl + 8192 in
+        let sl = (dl > 0 && tr_ub(cd, dl - 1) == 47) ? 0 : 1 in let pl = dl + sl + nl in
+        nl <= 0 || pl >= 4090 ? cl + (_nx & 0) : (
+          let _j = cl_cp(ch, cd, dl, cl + 1280) + (sl == 1 ? tr_sb(ch, dl, 47) : 0) + cl_cp(ch + dl + sl, np, nl, cl + 1280) in
+          let sb = cl + 512 in sys_lstat(ch + (_j & 0), sb) < 0 ? cl + (_nx & 0) : (
+            cl_s_is_dir(sb) == 1 ? (
+              let t = buf_u64(cl, 48) in t >= 128 ? cl + (_nx & 0) :
+              cl + ((_nx + cl_cp(cl + 131072 + t * 4096, ch, pl, cl + 1280) + buf_set_u64(cl, 48, t + 1)) & 0)
+            ) : (
+              cl_s_is_reg(sb) == 1 && cl_match_name(np, nl) == 1 && buf_u64(sb, 88) < buf_u64(cl, 24) ? (
+                let sc = buf_u64(cl, 40) in let _sd = buf_set_u64(cl, 32, buf_u64(cl, 32) + 1) in
+                let _sh = sc < 50 ? (sys_write(1, ch, pl) + sys_write(1, "\n", 1) + buf_set_u64(cl, 40, sc + 1)) & 0 : 0 in
+                cl + ((_nx + _sd + _sh + (buf_u64(cl, 0) == 0 ? sys_unlinkat(0 - 100, ch, 0) : 0)) & 0)
+              ) : cl + (_nx & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn cl_batch_step(cl:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(cl, 104) in fd < 0 ? cl : (
+    let nb = sys_getdents64(fd, cl + 16384, 65536) in
+    nb <= 0 ? cl + ((buf_set_u64(cl, 112, 0) + buf_set_u64(cl, 120, 0)) & 0) :
+    iterate(cl_dirent_step, 4096, cl + ((buf_set_u64(cl, 112, nb) + buf_set_u64(cl, 120, 0)) & 0), 0)
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn cl_dir_step(cl:int, _k:int, _u:int) -> int =
+  let t = buf_u64(cl, 48) in let v = buf_u64(cl, 56) in (t <= 0 || v >= 256) ? cl : (
+    let slot = cl + 131072 + (t - 1) * 4096 in let dl = cl_slen(slot) in
+    let _s = cl_cp(cl + 4096, slot, dl, cl + 1280) + buf_set_u64(cl, 48, t - 1) + buf_set_u64(cl, 56, v + 1) + buf_set_u64(cl, 96, dl) in
+    let fd = sys_openat(0 - 100, cl + 4096 + (_s & 0), 196608, 0) in
+    fd < 0 ? cl : cl + ((iterate(cl_batch_step, 128, cl + (buf_set_u64(cl, 104, fd) & 0), 0) + sys_close(fd) + buf_set_u64(cl, 104, 0 - 1)) & 0)
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn tr_do_cleanup_logs(argc:int) -> int =
+  let cl = sys_mmap_rw(1048576) in
+  let _def = buf_set_u64(cl + 1024, 0, 7453294859359712815) + tr_sb(cl + 1024, 8, 0) in
+  let _in = buf_set_u64(cl, 0, 0) + buf_set_u64(cl, 8, 0) + buf_set_u64(cl, 16, cl + 1024) +
+            buf_set_u64(cl, 32, 0) + buf_set_u64(cl, 40, 0) + buf_set_u64(cl, 48, 0) +
+            buf_set_u64(cl, 56, 0) + buf_set_u64(cl, 72, 0) + buf_set_u64(cl, 80, 2) +
+            buf_set_u64(cl, 88, argc) + buf_set_u64(cl, 104, 0 - 1) in
+  let _pr = iterate(cl_parse_step, 16, cl + ((_def + _in) & 0), 0) in
+  buf_u64(cl, 72) + (_pr & 0) != 0 ? (
+    64 + (sys_write(2, "WHAT: invalid --cleanup-logs arguments\nWHY: unknown flag or missing/oversized --cleanup-logs-check-path\nFIX: use --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 174) & 0)
+  ) : (
+    let _clk = sys_clock_gettime(0, cl + 256) in
+    let _sc = buf_set_u64(cl, 24, buf_u64(cl + 256, 0) - 2592000 + (_clk & 0)) in
+    let rp = buf_u64(cl, 16) in let rl = cl_slen(rp) in
+    let tfd = sys_openat(0 - 100, rp, 196608, 0) in
+    tfd < 0 ? (
+      66 + (sys_write(2, "WHAT: cannot open cleanup-logs directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass an existing non-symlink directory\n", 137) & 0)
+    ) : (
+      let _p0 = sys_close(tfd) + cl_cp(cl + 131072, rp, rl, cl + 1280) + buf_set_u64(cl, 48, 1) in
+      let _wk = iterate(cl_dir_step, 256, cl + ((_sc + _p0) & 0), 0) in
+      let _jc = (buf_u64(cl, 0) == 0 && buf_u64(cl, 8) == 0) ? (
+        let _j0 = buf_set_u64(cl + 896, 0, 7955998172649846063) + buf_set_u64(cl + 896, 8, 7809644666712713775) +
+                  tr_sb(cl + 896, 16, 99) + tr_sb(cl + 896, 17, 116) + tr_sb(cl + 896, 18, 108) + tr_sb(cl + 896, 19, 0) +
+                  buf_set_u64(cl + 960, 0, 7887339392106638637) + buf_set_u64(cl + 960, 8, 5129948956606427949) + tr_sb(cl + 960, 16, 0) +
+                  buf_set_u64(cl + 144, 0, 0) + buf_set_u64(cl + 768, 0, cl + 896) + buf_set_u64(cl + 768, 8, cl + 960) + buf_set_u64(cl + 768, 16, 0) in
+        cl_run_argv(cl + 896 + (_j0 & 0), cl + 768, cl + 144, cl + 136)
+      ) : 0 in
+      let b = cl + 1152 in
+      let _w1 = sys_write(1, "deleted_count=", 14) in
+      let n1 = tr_wr_dec(b, 0, buf_u64(cl, 32), cl + 1344) in
+      let _w2 = sys_write(1, b, n1) in
+      let _w3 = sys_write(1, " shown_count=", 13) in
+      let n2 = tr_wr_dec(b, 0, buf_u64(cl, 40), cl + 1344) in
+      let _w4 = sys_write(1, b, n2) + sys_write(1, "\n", 1) in
+      0 + ((_wk + _jc + _w1 + _w2 + _w3 + _w4) & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
+  let argc = cli_argc() in
+  argc >= 2 ? (
+    cl_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs(argc)) : (
+      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, or --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 157) in
+      sys_exit(64 + (_e & 0))
+    )
+  ) : (
+  let mem = sys_mmap_rw(262144) in
   let dbuf = mem in
   let drop_dbuf = mem + 65536 in
   let fbuf = mem + 131072 in
@@ -496,4 +666,5 @@ effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
     let o12 = tr_wr_str(out, o11, pat, tot == 0 ? tr_p_ok(pat) : tr_p_gp(pat), sc) in
     let w = sys_write(1, out, o12) in
     sys_exit((tot == 0 ? 0 : 1) + ((u0 + un + u1 + w) & 0))
+  )
   );
