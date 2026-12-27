@@ -98,7 +98,7 @@ effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ dr_ub(b
 
 /// Compare or query eq st.
 effect(mmap) fn dr_eq_st(p:int) -> int =
-  (dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 && dr_ub(p, 3) == 101 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 102 && dr_ub(p, 6) == 116 && dr_ub(p, 7) == 101 && dr_ub(p, 8) == 115 && dr_ub(p, 9) == 116 && dr_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && dr_ub(p, 8) == 115 && dr_ub(p, 9) == 116 && dr_ub(p, 10) == 0) ? 1 : 0;
 
 /// Compare or query eq idx flag.
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
@@ -468,14 +468,10 @@ effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
 
 /// Format and emit emit to stdout.
 effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:int, with_deps:int) -> int =
-  let u0 = dr_sb(ob, 0, 71) + dr_sb(ob, 1, 83) + dr_sb(ob, 2, 95) + dr_sb(ob, 3, 68) +
-           dr_sb(ob, 4, 69) + dr_sb(ob, 5, 80) + dr_sb(ob, 6, 95) + dr_sb(ob, 7, 82) +
-           dr_sb(ob, 8, 69) + dr_sb(ob, 9, 83) + dr_sb(ob, 10, 79) + dr_sb(ob, 11, 76) +
-           dr_sb(ob, 12, 86) + dr_sb(ob, 13, 69) + dr_sb(ob, 14, 32) in
+  let u0 = (buf_set_u64(ob, 0, 5935551092327666503) & 0) + dr_sb(ob, 8, 69) + dr_sb(ob, 9, 83) + dr_sb(ob, 10, 79) + dr_sb(ob, 11, 76) + dr_sb(ob, 12, 86) + dr_sb(ob, 13, 69) + dr_sb(ob, 14, 32) in
   let u1 = dr_sb(ob, 15, 115) + dr_sb(ob, 16, 108) + dr_sb(ob, 17, 105) + dr_sb(ob, 18, 99) +
            dr_sb(ob, 19, 101) + dr_sb(ob, 20, 61) + dr_sb(ob, 21, 48 + nslice) in
-  let u2 = dr_sb(ob, 22, 32) + dr_sb(ob, 23, 115) + dr_sb(ob, 24, 104) + dr_sb(ob, 25, 97) +
-           dr_sb(ob, 26, 50) + dr_sb(ob, 27, 53) + dr_sb(ob, 28, 54) + dr_sb(ob, 29, 61) +
+  let u2 = (buf_set_u64(ob, 22, 4410771375554851616) & 0) +
            dr_sb(ob, 30, 48 + nsha) in
   let p0 = with_deps == 1 ? (
     let ud = dr_sb(ob, 31, 32) + dr_sb(ob, 32, 100) + dr_sb(ob, 33, 101) +
@@ -883,12 +879,9 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let hs = iterate(dr_ht_stats_step, 32768, 0, scfg) in
         let ob = mem + 720896 in
         let hit = mc_hit > 0 ? 1 : 0 in
-        let p0 = dr_sb(ob, 0, 71) + dr_sb(ob, 1, 83) + dr_sb(ob, 2, 68) + dr_sb(ob, 3, 73) +
-                 dr_sb(ob, 4, 68) + dr_sb(ob, 5, 88) + dr_sb(ob, 6, 53) + dr_sb(ob, 7, 95) in
+        let p0 = (buf_set_u64(ob, 0, 6860486657679053639) & 0) in
         let p1 = is_coll == 1 ? (
-          let u = dr_sb(ob, 8, 67) + dr_sb(ob, 9, 79) + dr_sb(ob, 10, 76) + dr_sb(ob, 11, 76) +
-                  dr_sb(ob, 12, 73) + dr_sb(ob, 13, 83) + dr_sb(ob, 14, 73) + dr_sb(ob, 15, 79) +
-                  dr_sb(ob, 16, 78) + dr_sb(ob, 17, 83) in
+          let u = (buf_set_u64(ob, 8, 5713189176573972291) & 0) + dr_sb(ob, 16, 78) + dr_sb(ob, 17, 83) in
           18 + (u & 0)
         ) : (
           let u = dr_sb(ob, 8, 83) + dr_sb(ob, 9, 84) + dr_sb(ob, 10, 65) +
@@ -932,8 +925,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
   ) : is_st == 1 ? (
     let tb = mem in
     let sc = mem + 1024 in
-    let u0 = dr_sb(tb, 0, 98) + dr_sb(tb, 1, 115) + dr_sb(tb, 2, 108) + dr_sb(tb, 3, 105) +
-             dr_sb(tb, 4, 99) + dr_sb(tb, 5, 101) + dr_sb(tb, 6, 95) + dr_sb(tb, 7, 103) in
+    let u0 = (buf_set_u64(tb, 0, 7448783786338972514) & 0) in
     let ns = dr_needs_slice(tb, 8, sc) in
     let na = dr_needs_sha(tb, 8, sc) in
     let h = dr_fnv64(tb, 8) in
