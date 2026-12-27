@@ -3574,7 +3574,7 @@ effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:i
   let nr = buf_u64(ib, 111208) in
   pos >= nr ? ib : (
     let base = 111616 + pos in
-    let reclen = buf_byte(ib, base + 16) | (buf_byte(ib, base + 17) << 8) in
+    let reclen = buf_u64(ib, base + 16) & 65535 in
     reclen <= 0 ? (let z = buf_set_u64(ib, 111216, nr) in ib + (z & 0)) : (
       let dtype = buf_byte(ib, base + 18) in
       let name_off = base + 19 in

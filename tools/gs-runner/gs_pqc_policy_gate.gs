@@ -197,7 +197,7 @@ effect(openat, read, close, mmap) fn w28_pqcpg_dirent_step(acc:int, i:int, st:in
   let dlen = w28_pqcpg_sget(st, 6) in
   pos >= dlen ? acc :
   let b = st + 8192 in
-  let reclen = bslice_ub(b, pos + 16) | (bslice_ub(b, pos + 17) << 8) in
+  let reclen = buf_u64(b, pos + 16) & 65535 in
   reclen <= 0 ? (let _u = w28_pqcpg_sset(st, 5, dlen) in acc + (_u & 0)) :
   let dtype = bslice_ub(b, pos + 18) in
   let nptr = b + pos + 19 in

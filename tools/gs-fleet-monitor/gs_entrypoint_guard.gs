@@ -550,7 +550,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dirent_step(off
   let dlen = buf_u64(cfg, 8) in
   off >= dlen ? off : (
     let dbuf = buf_u64(cfg, 0) in
-    let reclen = buf_byte(dbuf, off + 16) | (buf_byte(dbuf, off + 17) << 8) in
+    let reclen = buf_u64(dbuf, off + 16) & 65535 in
     reclen <= 0 ? dlen : (
       let dtype = buf_byte(dbuf, off + 18) in
       let name = dbuf + off + 19 in
