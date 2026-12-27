@@ -1740,12 +1740,12 @@ effect(mmap) fn gsa_cht_insert_step(done:int, k:int, mem:int) -> int =
 /// Swarm-loop IPC/auth helper: cindex byte step.
 effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
   // st packs: bits[0..23] = line_start, bits[24..25] = col (0=callee, 1+)
-  let cb = mem + 16777216 in let c = buf_byte(cb, i) & 255 in let ls = st & 16777215 in let col = (st >> 24) & 3 in
+  let cb = mem + 33554432 in let c = buf_byte(cb, i) & 255 in let ls = st & 16777215 in let col = (st >> 24) & 3 in
   c == 10 ? (
     let llen = (i - ls) + 1 in let h = gsa_get_u64(mem, 792) in
     let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(cb, ls) & 255) != 35) ? (
       let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in let u0 = gsa_put_u64(mem, 776, h & 131071) in let u1 = gsa_put_u64(mem, 784, packed) in
-      iterate(gsa_cht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+      iterate(gsa_cht_insert_step, 512, 0, mem + ((u0 + u1) & 0))
     ) : 0 in
     let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
     ((i + 1) & 16777215) | ((ok + u2) & 0)
@@ -1767,7 +1767,7 @@ effect(mmap) fn gsa_build_cht(mem:int) -> int =
     r & 0
   );
 
-/// Atomic staging helpers for fail-closed ATLAS_RELOAD (mem+22020096 stg_syms, mem+30146560 stg_callers).
+/// Atomic staging helpers for fail-closed ATLAS_RELOAD (mem+22020096 stg_syms, mem+50331648 stg_callers, 16MiB cb @ 33554432).
 effect(mmap) fn gsa_copy_u64_step(acc:int, i:int, mem:int) -> int =
   let dst = gsa_get_u64(mem, 856) in let src = gsa_get_u64(mem, 864) in let off = i * 8 in let u = gsa_put_u64(dst, off, gsa_get_u64(src, off)) in
   acc + (u & 0);
@@ -1809,12 +1809,12 @@ effect(mmap) fn gsa_format_reload_err(out:int) -> int =
 effect(mmap, fs_ro, read, close) fn gsa_reload_atlas_atomic(mem:int) -> int =
   let b3 = gsa_load_atlas_file(mem, 3, mem + 22020096, 8126000) in let ok3 = gsa_validate_tsv(mem, mem + 22020096, b3) in
   ok3 == 0 ? 0 : (
-    let b4 = gsa_load_atlas_file(mem, 4, mem + 30146560, 4194000) in let ok4 = b4 > 0 ? gsa_validate_tsv(mem, mem + 30146560, b4) : 1 in
+    let b4 = gsa_load_atlas_file(mem, 4, mem + 50331648, 16777215) in let ok4 = b4 > 0 ? gsa_validate_tsv(mem, mem + 50331648, b4) : 1 in
     ok4 == 0 ? 0 : (
       let b0 = gsa_load_atlas_file(mem, 0, mem + 65536, 65535) in let u0 = gsa_put_u64(mem, 560, b0) in let b1 = gsa_load_atlas_file(mem, 1, mem + 131072, 65535) in let u1 = gsa_put_u64(mem, 568, b1) in
       let b2 = gsa_load_atlas_file(mem, 2, mem + 196608, 65535) in let u2 = gsa_put_u64(mem, 576, b2) in
       let c3 = gsa_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in let u3 = gsa_put_u64(mem, 584, b3 + (c3 & 0)) in
-      let c4 = b4 > 0 ? gsa_copy_buf(mem + (u3 & 0), mem + 16777216, mem + 30146560, b4) : 0 in let u4 = b4 > 0 ? gsa_put_u64(mem, 600, b4 + (c4 & 0)) : 0 in
+      let c4 = b4 > 0 ? gsa_copy_buf(mem + (u3 & 0), mem + 33554432, mem + 50331648, b4) : 0 in let u4 = b4 > 0 ? gsa_put_u64(mem, 600, b4 + (c4 & 0)) : 0 in
       let bh = gsa_build_ht(mem + ((u3 + u4) & 0)) in let bc = gsa_build_cht(mem + (bh & 0)) in
       1 + (bc & 0)
     )
@@ -1910,13 +1910,13 @@ effect(mmap) fn gsa_q_ht_probe_step(done:int, k:int, mem:int) -> int =
 /// Swarm-loop IPC/auth helper: q match cb step.
 effect(mmap) fn gsa_q_match_cb_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
-    let rx = mem + 2048 in let cb = mem + 16777216 in let qs = gsa_get_u64(mem, 704) in let ls = gsa_get_u64(mem, 768) in
+    let rx = mem + 2048 in let cb = mem + 33554432 in let qs = gsa_get_u64(mem, 704) in let ls = gsa_get_u64(mem, 768) in
     (buf_byte(rx, qs + j) & 255) == (buf_byte(cb, ls + j) & 255) ? 1 : 0
   );
 
 /// Swarm-loop IPC/auth helper: q copy caller step.
 effect(mmap) fn gsa_q_copy_caller_step(op:int, j:int, mem:int) -> int =
-  let cb = mem + 16777216 in let tx = mem + 4096 in let start = gsa_get_u64(mem, 760) in
+  let cb = mem + 33554432 in let tx = mem + 4096 in let start = gsa_get_u64(mem, 760) in
   op >= 1590 ? op : gsa_emit_b(tx, op, buf_byte(cb, start + j) & 255);
 
 /// Swarm-loop IPC/auth helper: q cht probe step.
@@ -1926,7 +1926,7 @@ effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
     v == 0 ? 1 : (
       let tag = (v >> 34) & 65535 in
       tag != qtag ? 0 : (
-        let ls = v & 16777215 in let llen = (v >> 24) & 1023 in let qlen = gsa_get_u64(mem, 712) in let cb = mem + 16777216 in
+        let ls = v & 16777215 in let llen = (v >> 24) & 1023 in let qlen = gsa_get_u64(mem, 712) in let cb = mem + 33554432 in
         (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? 0 : (
           let u0 = gsa_put_u64(mem, 768, ls) in let ok = iterate(gsa_q_match_cb_step, qlen, 1 + (u0 & 0), mem) in
           ok == 0 ? 0 : (
@@ -1964,7 +1964,7 @@ effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     let ch_off = op_def in let p_hdr = gsa_emit_pack8(tx, ch_off, 4418966116966875459, 8) in
     // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
     let c_body_start = p_hdr + 28 in let uc = gsa_put_u64(mem, 744, c_body_start) in
-    let pc = gsa_get_u64(mem, 600) > 0 ? iterate(gsa_q_cht_probe_step, 128, 0, mem + (uc & 0)) : 0 in let op_end = gsa_get_u64(mem, 744) + (pc & 0) in
+    let pc = gsa_get_u64(mem, 600) > 0 ? iterate(gsa_q_cht_probe_step, 512, 0, mem + (uc & 0)) : 0 in let op_end = gsa_get_u64(mem, 744) + (pc & 0) in
     let c_tot = gsa_get_u64(mem, 808) in let c_shown = gsa_get_u64(mem, 816) in
     (ndef == 0 && c_tot == 0) ? 0 : (
       let p1 = gsa_emit_u64_dec(mem, tx, p_hdr, c_shown) in let p1 = gsa_emit_pack8(tx, p1, 17289139400438816, 7) in let p1 = gsa_emit_u64_dec(mem, tx, p1, c_tot) in let p1 = gsa_emit_b(tx, p1, 10) in
@@ -1992,7 +1992,7 @@ effect(mmap) fn gsa_trim_qlen_step(acc:int, i:int, mem:int) -> int =
 effect(mmap, fs_ro, read, close) fn gsa_get_amem(mem:int) -> int =
   let cur = ge_get_u64_le(mem, 121600) in
   cur != 0 ? cur : (
-    let am = sys_mmap_rw(37748736) in
+    let am = sys_mmap_rw(67108864) in
     am <= 0 ? 0 : (
       let _s = ge_put_u64_le(mem, 121600, am) in let _r = gsa_reload_atlas_atomic(am + (_s & 0)) in
       am + (_r & 0)

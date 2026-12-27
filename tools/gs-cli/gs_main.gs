@@ -5661,11 +5661,11 @@ effect(mmap, net_tcp, read, write, close) fn gm_brief_query_atlas(mem:int, mode:
   let cpl = gm_copy_cstr_n(ctx, req + hdr_len, q, ql) in
   let _nl = buf_set_byte(req, hdr_len + cpl, 10) in
   let rlen = hdr_len + cpl + 1 in
-  let sl0 = gm_write_sock(sa + 2) in
-  let n0 = gm_brief_try_sock(ctx, sa, sl0, req + ((_h + _nl) & 0), rlen, resp, maxr) in
+  let _si = gm_w3(sa + 2, 7238242479528833583, 7165342650826188591, 461229749038) in
+  let n0 = gm_brief_try_sock(ctx, sa, 21, req + ((_h + _nl + _si) & 0), rlen, resp, maxr) in
   n0 > 0 ? n0 : (
-    let _si = gm_w3(sa + 2, 7238242479528833583, 7165342650826188591, 461229749038) in
-    gm_brief_try_sock(ctx, sa, 21, req + (_si & 0), rlen, resp, maxr)
+    let sl1 = gm_write_sock(sa + 2) in
+    gm_brief_try_sock(ctx, sa, sl1, req, rlen, resp, maxr)
   );
 
 /// Return 1 if brief response indicates an error status.
