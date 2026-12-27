@@ -5413,6 +5413,135 @@ fn sh_orb_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_OMNIROUTE_BACKUP_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 54) in uw & 0) :
             (let uw = sys_write(2, "GS_OMNIROUTE_BACKUP_PREFLIGHT_SELFTEST=FAIL\n", 44) in 2 + (uw & 0));
 
+
+effect(mmap)
+/// Matches exact --tmp-sanitize-preflight flag.
+fn sh_tsn_is_flag(p:int, n:int) -> int =
+  (n == 24 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 97 && sh_cb(p, 8) == 110 && sh_cb(p, 9) == 105 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 122 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 45 && sh_cb(p, 15) == 112 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 102 && sh_cb(p, 19) == 108 && sh_cb(p, 20) == 105 && sh_cb(p, 21) == 103 && sh_cb(p, 22) == 104 && sh_cb(p, 23) == 116) ? 1 : 0;
+
+effect(mmap)
+/// Matches exact --tmp-sanitize-preflight-selftest flag.
+fn sh_tsn_is_selftest_flag(p:int, n:int) -> int =
+  (n == 33 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 97 && sh_cb(p, 8) == 110 && sh_cb(p, 9) == 105 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 122 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 45 && sh_cb(p, 15) == 112 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 102 && sh_cb(p, 19) == 108 && sh_cb(p, 20) == 105 && sh_cb(p, 21) == 103 && sh_cb(p, 22) == 104 && sh_cb(p, 23) == 116 && sh_cb(p, 24) == 45 && sh_cb(p, 25) == 115 && sh_cb(p, 26) == 101 && sh_cb(p, 27) == 108 && sh_cb(p, 28) == 102 && sh_cb(p, 29) == 116 && sh_cb(p, 30) == 101 && sh_cb(p, 31) == 115 && sh_cb(p, 32) == 116) ? 1 : 0;
+
+effect(mmap)
+/// Writes default gs-tmp-sanitize path (u64-packed).
+fn sh_tsn_lit_def_scr(d:int) -> int =
+  let _p0 = sh_set(d, 0, 7165064483209180463) in
+  let _p1 = sh_set(d, 8, 3417785038780984417) in
+  let _p2 = sh_set(d, 16, 8299413303716574055) in
+  let _p3 = sh_set(d, 24, 28563565990997601) in
+  31 + ((_p0 | _p1 | _p2 | _p3) & 0);
+
+effect(mmap)
+/// Writes GS_TMP_SANITIZE_PREFLIGHT prefix (u64-packed).
+fn sh_tsn_lit_p1(d:int) -> int =
+  let _p0 = sh_set(d, 0, 6007608720993768263) in
+  let _p1 = sh_set(d, 8, 6864992477989391937) in
+  let _p2 = sh_set(d, 16, 5208212086022558288) in
+  let _p3 = sh_set(d, 24, 7223040859412701268) in
+  let _p4 = sh_set(d, 32, 8295751964322265458) in
+  let _p5 = sh_set(d, 40, 7741511238179975779) in
+  let _p6 = sh_wb(d, 48, 61) in
+  49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+
+effect(mmap)
+/// Writes script_bytes label (u64-packed).
+fn sh_tsn_lit_sb(d:int) -> int =
+  let _p0 = sh_set(d, 0, 6878246129094587168) in
+  let _p1 = sh_wb(d, 8, 98) in
+  let _p2 = sh_wb(d, 9, 121) in
+  let _p3 = sh_wb(d, 10, 116) in
+  let _p4 = sh_wb(d, 11, 101) in
+  let _p5 = sh_wb(d, 12, 115) in
+  let _p6 = sh_wb(d, 13, 61) in
+  14 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
+
+effect(mmap)
+/// Writes ok label (u64-packed).
+fn sh_tsn_lit_ok(d:int) -> int =
+  let _p0 = sh_wb(d, 0, 32) in
+  let _p1 = sh_wb(d, 1, 111) in
+  let _p2 = sh_wb(d, 2, 107) in
+  let _p3 = sh_wb(d, 3, 61) in
+  4 + ((_p0 | _p1 | _p2 | _p3) & 0);
+
+effect(mmap)
+/// Formats single-line output for --tmp-sanitize-preflight.
+fn sh_tsn_fmt_line(out:int, tmp:int, s_i:int) -> int =
+  let s_ok = sh_get(s_i, 0) in
+  let s_sz = sh_get(s_i, 8) in
+  let o1 = sh_rr_append_bytes(out, 0, 1900, tmp, sh_tsn_lit_p1(tmp)) in
+  let o2 = sh_rr_append_ch(out, o1, 1900, 48 + s_ok) in
+  let o3 = sh_rr_append_bytes(out, o2, 1900, tmp, sh_tsn_lit_sb(tmp)) in
+  let o4 = sh_rpc_append_u64(out, o3, tmp, s_sz) in
+  let o5 = sh_rr_append_bytes(out, o4, 1900, tmp, sh_tsn_lit_ok(tmp)) in
+  let o6 = sh_rr_append_ch(out, o5, 1900, 48 + s_ok) in
+  sh_rr_append_ch(out, o6, 1900, 10);
+
+effect(openat, read, write, close, mmap)
+/// Runs read-only O_NOFOLLOW probe on gs-tmp-sanitize.
+fn sh_tsn_run(mem:int) -> int =
+  let scrp = mem + 960000 in
+  let s_i = mem + 964352 in
+  let out = mem + 965120 in
+  let tmp = mem + 967168 in
+  let _r1 = sh_pr_probe_file(mem, scrp, s_i) in
+  let n = sh_tsn_fmt_line(out, tmp, s_i) in
+  let uw = sys_write(1, out, n) in
+  let rc = sh_get(s_i, 0) == 1 ? 0 : 2 in
+  rc + ((_r1 + uw) & 0);
+
+effect(mmap)
+/// Steps strict CLI parser for --tmp-sanitize-preflight (fail-closed rc=64).
+fn sh_tsn_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  let seen = (acc >> 16) & 3 in
+  let idx = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 967168 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (
+      (seen & 1) != 0 ? ((1 << 32) | (seen << 16) | idx) : (((seen | 1) << 16) | (idx + 1))
+    ) : (
+      sh_dgc_is_scr_flag(tmp, al) == 1 ? (
+        (idx + 1 >= argc || (seen & 2) != 0) ? ((1 << 32) | (seen << 16) | idx) : (
+          let pl = sh_argv_copy(idx + 1, mem + 960000) in
+          sh_oph_path_safe(mem + 960000, pl) == 0 ? ((1 << 32) | (seen << 16) | idx) : (let _z = sh_wb(mem + 960000, pl, 0) in (((seen | 2) << 16) | (idx + 2)) + (_z & 0))
+        )
+      ) : ((1 << 32) | (seen << 16) | idx)
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --tmp-sanitize-preflight [--dry-run] [--script <p>] (fail-closed rc=64).
+fn sh_tsn_cli(mem:int, argc:int) -> int =
+  let _u1 = sh_tsn_lit_def_scr(mem + 960000) in
+  let acc = iterate(sh_tsn_cli_step, 8, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_tsn_run(mem) + (_u1 & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --tmp-sanitize-preflight.
+fn sh_tsn_selftest(mem:int) -> int =
+  let b = mem + 967168 in
+  let _u1 = sh_tsn_lit_def_scr(b) in
+  let c1 = sh_oph_path_safe(b, 31) == 1 ? 1 : 0 in
+  let _w0 = sh_set(b, 0, 3399705549778216239) in
+  let _w1 = sh_wb(b, 8, 97) in
+  let c2 = sh_oph_path_safe(b, 9) == 0 ? 1 : 0 in
+  let s0 = mem + 964352 in
+  let _s1 = sh_set(s0, 0, 1) in
+  let _s2 = sh_set(s0, 8, 3557) in
+  let out = mem + 965120 in
+  let fnl = sh_tsn_fmt_line(out, b, s0) in
+  let c3 = (fnl > 60 && sh_cb(out, 0) == 71 && sh_cb(out, 3) == 84 && sh_cb(out, fnl - 1) == 10) ? 1 : 0 in
+  let c4 = sh_tsn_is_flag(b, 3) == 0 ? 1 : 0 in
+  let c5 = sh_tsn_is_selftest_flag(b, 3) == 0 ? 1 : 0 in
+  let c6 = sh_tsn_is_flag(b, 24) == 0 ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_TMP_SANITIZE_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 50) in uw & 0) :
+            (let uw = sys_write(2, "GS_TMP_SANITIZE_PREFLIGHT_SELFTEST=FAIL\n", 40) in 2 + (uw & 0));
+
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
@@ -5476,6 +5605,7 @@ fn main() -> int =
     sh_wgc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_wgc_selftest(mem) : sh_rc_bad_args()) :
     sh_cgb_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_cgb_selftest(mem) : sh_rc_bad_args()) :
     sh_orb_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_orb_selftest(mem) : sh_rc_bad_args()) :
+    sh_tsn_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_tsn_selftest(mem) : sh_rc_bad_args()) :
     sh_pr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_pr_selftest(mem) : sh_rc_bad_args()) :
     sh_sr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_sr_selftest(mem) : sh_rc_bad_args()) :
     sh_te_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_te_selftest(mem) : sh_rc_bad_args()) :
@@ -5491,6 +5621,7 @@ fn main() -> int =
     sh_wgc_is_flag(mem, alen) == 1 ? sh_wgc_cli(mem, argc) :
     sh_cgb_is_flag(mem, alen) == 1 ? sh_cgb_cli(mem, argc) :
     sh_orb_is_flag(mem, alen) == 1 ? sh_orb_cli(mem, argc) :
+    sh_tsn_is_flag(mem, alen) == 1 ? sh_tsn_cli(mem, argc) :
     sh_pr_is_flag(mem, alen) == 1 ? sh_pr_cli(mem, argc) :
     sh_sr_is_flag(mem, alen) == 1 ? sh_sr_cli(mem, argc) :
     sh_te_is_flag(mem, alen) == 1 ? sh_te_cli(mem, argc) :
