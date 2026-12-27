@@ -335,10 +335,11 @@ fi
 _gs_has_slice_import() {
   _q="$1"; _seen=" "
   while [ -n "$_q" ]; do
-    case "$_q" in
-      *" "*) _cur=""; _q="" ;;
-      *) _cur="$_q"; _q="" ;;
-    esac
+    set -- $_q
+    _cur="$1"
+    shift
+    _q="$*"
+    [ -n "$_cur" ] || continue
     case "$_seen" in *" $_cur "*) continue ;; esac
     _seen="$_seen$_cur "
     [ -f "$_cur" ] || continue
@@ -601,7 +602,7 @@ _hf="$ROOT/.githooks/pre-commit"
 _af="$ROOT/evolution/atlas-boot.txt"
 if [ -f "$_hf" ]; then
   for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
-    "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" \
+    "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" "SLICE_IMPORT_MISSING_GUARD:" \
     "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
