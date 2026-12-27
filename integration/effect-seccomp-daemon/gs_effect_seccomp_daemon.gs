@@ -134,54 +134,54 @@ fn route_http(b:int, off:int, len:int) -> int =
 effect(mmap)
 /// Writes the HTTP 200 health check JSON response.
 fn put_health_resp(b:int, off:int) -> int =
-  let u_0 = sd_put_u64(b, off, 3543824036068086856, 8) in
-  let u_8 = sd_put_u64(b, off + 8, 957946345412375072, 8) in
-  let u_16 = sd_put_u64(b, off + 16, 8389754706581209866, 8) in
-  let u_24 = sd_put_u64(b, off + 24, 6998658028286858285, 8) in
-  let u_32 = sd_put_u64(b, off + 32, 7598805550879240304, 8) in
-  let u_40 = sd_put_u64(b, off + 40, 967833511424650863, 8) in
-  let u_48 = sd_put_u64(b, off + 48, 8386658456067588874, 8) in
-  let u_56 = sd_put_u64(b, off + 56, 8028901225765171049, 8) in
-  let u_64 = sd_put_u64(b, off + 64, 8389765489559954803, 8) in
-  let u_72 = sd_put_u64(b, off + 72, 7453005811199274597, 8) in
-  let u_80 = sd_put_u64(b, off + 80, 724290305946970228, 8) in
-  let u_88 = sd_put_u64(b, off + 88, 4189028728472013325, 8) in
-  let u_96 = sd_put_u64(b, off + 96, 4189029769274338353, 8) in
-  let z111 = sd_put_u64(b, off + 104, 755797907596203810, 8) in
+  let u_0 = buf_set_u64(b, off, 3543824036068086856) in
+  let u_8 = buf_set_u64(b, off + 8, 957946345412375072) in
+  let u_16 = buf_set_u64(b, off + 16, 8389754706581209866) in
+  let u_24 = buf_set_u64(b, off + 24, 6998658028286858285) in
+  let u_32 = buf_set_u64(b, off + 32, 7598805550879240304) in
+  let u_40 = buf_set_u64(b, off + 40, 967833511424650863) in
+  let u_48 = buf_set_u64(b, off + 48, 8386658456067588874) in
+  let u_56 = buf_set_u64(b, off + 56, 8028901225765171049) in
+  let u_64 = buf_set_u64(b, off + 64, 8389765489559954803) in
+  let u_72 = buf_set_u64(b, off + 72, 7453005811199274597) in
+  let u_80 = buf_set_u64(b, off + 80, 724290305946970228) in
+  let u_88 = buf_set_u64(b, off + 88, 4189028728472013325) in
+  let u_96 = buf_set_u64(b, off + 96, 4189029769274338353) in
+  let z111 = buf_set_u64(b, off + 104, 755797907596203810) in
   z111 != 999999 ? (off + 112) : (off + 112);
 
 effect(mmap)
 /// Writes the HTTP 200 WAL append confirmation response.
 fn put_append_resp(b:int, off:int) -> int =
-  let u_0 = sd_put_u64(b, off, 3543824036068086856, 8) in
-  let u_8 = sd_put_u64(b, off + 8, 957946345412375072, 8) in
-  let u_16 = sd_put_u64(b, off + 16, 8389754706581209866, 8) in
-  let u_24 = sd_put_u64(b, off + 24, 6998658028286858285, 8) in
-  let u_32 = sd_put_u64(b, off + 32, 7598805550879240304, 8) in
-  let u_40 = sd_put_u64(b, off + 40, 967833511424650863, 8) in
-  let u_48 = sd_put_u64(b, off + 48, 8386658456067588874, 8) in
-  let u_56 = sd_put_u64(b, off + 56, 8028901225765171049, 8) in
-  let u_64 = sd_put_u64(b, off + 64, 8389765489559954803, 8) in
-  let u_72 = sd_put_u64(b, off + 72, 7453005811199274597, 8) in
-  let u_80 = sd_put_u64(b, off + 80, 724292504970225780, 8) in
-  let u_88 = sd_put_u64(b, off + 88, 4189028728472013325, 8) in
-  let u_96 = sd_put_u64(b, off + 96, 4189035283945237553, 8) in
-  let u_104 = sd_put_u64(b, off + 104, 4189029769274338353, 8) in
+  let u_0 = buf_set_u64(b, off, 3543824036068086856) in
+  let u_8 = buf_set_u64(b, off + 8, 957946345412375072) in
+  let u_16 = buf_set_u64(b, off + 16, 8389754706581209866) in
+  let u_24 = buf_set_u64(b, off + 24, 6998658028286858285) in
+  let u_32 = buf_set_u64(b, off + 32, 7598805550879240304) in
+  let u_40 = buf_set_u64(b, off + 40, 967833511424650863) in
+  let u_48 = buf_set_u64(b, off + 48, 8386658456067588874) in
+  let u_56 = buf_set_u64(b, off + 56, 8028901225765171049) in
+  let u_64 = buf_set_u64(b, off + 64, 8389765489559954803) in
+  let u_72 = buf_set_u64(b, off + 72, 7453005811199274597) in
+  let u_80 = buf_set_u64(b, off + 80, 724292504970225780) in
+  let u_88 = buf_set_u64(b, off + 88, 4189028728472013325) in
+  let u_96 = buf_set_u64(b, off + 96, 4189035283945237553) in
+  let u_104 = buf_set_u64(b, off + 104, 4189029769274338353) in
   let z114 = sd_put_u64(b, off + 112, 687409, 3) in
   z114 != 999999 ? (off + 115) : (off + 115);
 
 effect(mmap)
 /// Writes the HTTP 404 Not Found response.
 fn put_404_resp(b:int, off:int) -> int =
-  let u_0 = sd_put_u64(b, off, 3543824036068086856, 8) in
-  let u_8 = sd_put_u64(b, off + 8, 8390010531036017696, 8) in
-  let u_16 = sd_put_u64(b, off + 16, 724345540655924768, 8) in
-  let u_24 = sd_put_u64(b, off + 24, 7598807758576447299, 8) in
-  let u_32 = sd_put_u64(b, off + 32, 8317986209774857839, 8) in
-  let u_40 = sd_put_u64(b, off + 40, 7310589519274315109, 8) in
-  let u_48 = sd_put_u64(b, off + 48, 8387794212349637742, 8) in
-  let u_56 = sd_put_u64(b, off + 56, 724246166985783912, 8) in
-  let u_64 = sd_put_u64(b, off + 64, 9020773973128847995, 8) in
+  let u_0 = buf_set_u64(b, off, 3543824036068086856) in
+  let u_8 = buf_set_u64(b, off + 8, 8390010531036017696) in
+  let u_16 = buf_set_u64(b, off + 16, 724345540655924768) in
+  let u_24 = buf_set_u64(b, off + 24, 7598807758576447299) in
+  let u_32 = buf_set_u64(b, off + 32, 8317986209774857839) in
+  let u_40 = buf_set_u64(b, off + 40, 7310589519274315109) in
+  let u_48 = buf_set_u64(b, off + 48, 8387794212349637742) in
+  let u_56 = buf_set_u64(b, off + 56, 724246166985783912) in
+  let u_64 = buf_set_u64(b, off + 64, 9020773973128847995) in
   let z72 = sd_put_u64(b, off + 72, 10, 1) in
   z72 != 999999 ? (off + 73) : (off + 73);
 
@@ -196,8 +196,8 @@ fn put_ok_line(b:int, off:int) -> int =
 effect(mmap)
 /// Writes a synthetic GET /health HTTP request for self-testing.
 fn put_get_health(b:int, off:int) -> int =
-  let u_0 = sd_put_u64(b, off, 7018130145941931335, 8) in
-  let u_8 = sd_put_u64(b, off + 8, 5788344089836024940, 8) in
+  let u_0 = buf_set_u64(b, off, 7018130145941931335) in
+  let u_8 = buf_set_u64(b, off + 8, 5788344089836024940) in
   let z19 = sd_put_u64(b, off + 16, 825110831, 4) in
   z19 != 999999 ? (off + 20) : (off + 20);
 

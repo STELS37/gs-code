@@ -179,23 +179,9 @@ effect(mmap) fn ap_verify(b:int, total:int) -> int =
 
 /// Writes the OK verification status line to stdout.
 effect(mmap) fn ap_write_ok(b:int) -> int =
-  let _0  = ap_sb(b, 0,  65) in  // A
-  let _1  = ap_sb(b, 1,  54) in  // 6
-  let _2  = ap_sb(b, 2,  52) in  // 4
-  let _3  = ap_sb(b, 3,  95) in  // _
-  let _4  = ap_sb(b, 4,  80) in  // P
-  let _5  = ap_sb(b, 5,  82) in  // R
-  let _6  = ap_sb(b, 6,  79) in  // O
-  let _7  = ap_sb(b, 7,  76) in  // L
-  let _8  = ap_sb(b, 8,  79) in  // O
-  let _9  = ap_sb(b, 9,  71) in  // G
-  let _10 = ap_sb(b, 10, 85) in  // U
-  let _11 = ap_sb(b, 11, 69) in  // E
-  let _12 = ap_sb(b, 12, 95) in  // _
-  let _13 = ap_sb(b, 13, 79) in  // O
-  let _14 = ap_sb(b, 14, 75) in  // K
-  let _15 = ap_sb(b, 15, 10) in  // newline
-  16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+  let _u0 = buf_set_u64(b, 0, 5498704175190783553) in  // A64_PROL
+  let _u1 = buf_set_u64(b, 8, 741773834236282703) in  // OGUE_OK\n
+  16 + ((_u0 + _u1) & 0);
 
 effect(fs_ro, read, write, mmap, exit_group)
 /// Entry point for aarch64_seccomp_prologue_gate CLI.
