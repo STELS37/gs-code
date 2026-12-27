@@ -192,16 +192,111 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let w = sys_write(fd, b + src + off, total - off) in
   w <= 0 ? (1048576 + off) : (off + w);
 
-/// Writes `n` bytes from `b[src..]` to the target file path.
-effect(fs_rw, write, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
+/// Writes `n` bytes from `b[src..]` to the target file path with fsync durability.
+effect(fs_rw, write, fsync, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, 420) in
   fd < 0 ? -1 :
   let w0 = buf_set_u64(b, 0, fd) in
   let w1 = buf_set_u64(b, 8, n) in
   let w2 = buf_set_u64(b, 16, src) in
   let wr = (iterate(write_all_step, 1024, 0, b)) % 1048576 in
+  let fs = wr == n ? sys_fsync(fd) : -1 in
   let c = sys_close(fd) in
-  (wr == n ? 0 : -1) + (w0 + w1 + w2 + c) * 0;
+  ((wr == n && fs == 0) ? 0 : -1) + (w0 + w1 + w2 + c) * 0;
+
+/// Fsyncs the evolution store directory after atomic rename.
+effect(fs_ro, fsync, close, mem) fn fsync_store_dir(b:int, store_len:int) -> int =
+  let n0 = copy_buf(b, 394560, 3072, store_len) in
+  let z = buf_set_byte(b, 394560 + n0, 0) in
+  let dfd = sys_openat(-100, b + 394560, 131072, 0) in
+  dfd < 0 ? (-1 + (n0 + z) * 0) :
+  let fs = sys_fsync(dfd) in
+  let c = sys_close(dfd) in
+  fs + (n0 + z + c) * 0;
+
+/// Builds `<store>/publish.lock` at b[dst..].
+effect(mem) fn build_lock_path(b:int, dst:int, store_len:int) -> int =
+  let n0 = copy_buf(b, dst, 3072, store_len) in
+  let p = dst + n0 in
+  let w = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 112) + buf_set_byte(b, p+2, 117) + buf_set_byte(b, p+3, 98) +
+          buf_set_byte(b, p+4, 108) + buf_set_byte(b, p+5, 105) + buf_set_byte(b, p+6, 115) + buf_set_byte(b, p+7, 104) +
+          buf_set_byte(b, p+8, 46) + buf_set_byte(b, p+9, 108) + buf_set_byte(b, p+10, 111) + buf_set_byte(b, p+11, 99) +
+          buf_set_byte(b, p+12, 107) + buf_set_byte(b, p+13, 0) in
+  (n0 + 13) + w * 0;
+
+/// Builds `<store>/gen.state` (or `.tmp` when add_tmp != 0) at b[dst..].
+effect(mem) fn build_gen_path(b:int, dst:int, store_len:int, add_tmp:int) -> int =
+  let n0 = copy_buf(b, dst, 3072, store_len) in
+  let p = dst + n0 in
+  let w = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 103) + buf_set_byte(b, p+2, 101) + buf_set_byte(b, p+3, 110) +
+          buf_set_byte(b, p+4, 46) + buf_set_byte(b, p+5, 115) + buf_set_byte(b, p+6, 116) + buf_set_byte(b, p+7, 97) +
+          buf_set_byte(b, p+8, 116) + buf_set_byte(b, p+9, 101) in
+  add_tmp == 0 ? (
+    let z = buf_set_byte(b, p+10, 0) in (n0 + 10) + (w + z) * 0
+  ) : (
+    let t = buf_set_byte(b, p+10, 46) + buf_set_byte(b, p+11, 116) + buf_set_byte(b, p+12, 109) + buf_set_byte(b, p+13, 112) + buf_set_byte(b, p+14, 0) in
+    (n0 + 14) + (w + t) * 0
+  );
+
+/// Builds `<store>/pins` at b[dst..].
+effect(mem) fn build_pins_dir(b:int, dst:int, store_len:int) -> int =
+  let n0 = copy_buf(b, dst, 3072, store_len) in
+  let p = dst + n0 in
+  let w = buf_set_byte(b, p+0, 47) + buf_set_byte(b, p+1, 112) + buf_set_byte(b, p+2, 105) + buf_set_byte(b, p+3, 110) +
+          buf_set_byte(b, p+4, 115) + buf_set_byte(b, p+5, 0) in
+  (n0 + 5) + w * 0;
+
+/// Builds `<store>/pins/<pid>.gen` (or `.tmp` when add_tmp != 0) at b[dst..].
+effect(mem) fn build_pin_path(b:int, dst:int, store_len:int, pid_off:int, pid_len:int, add_tmp:int) -> int =
+  let n0 = build_pins_dir(b, dst, store_len) in
+  let p = dst + n0 in
+  let s0 = buf_set_byte(b, p, 47) in
+  let n1 = copy_buf(b, p + 1, pid_off, pid_len) in
+  let q = p + 1 + n1 in
+  let s1 = buf_set_byte(b, q+0, 46) + buf_set_byte(b, q+1, 103) + buf_set_byte(b, q+2, 101) + buf_set_byte(b, q+3, 110) in
+  add_tmp == 0 ? (
+    let z = buf_set_byte(b, q+4, 0) in (n0 + 1 + n1 + 4) + (s0 + s1 + z) * 0
+  ) : (
+    let t = buf_set_byte(b, q+4, 46) + buf_set_byte(b, q+5, 116) + buf_set_byte(b, q+6, 109) + buf_set_byte(b, q+7, 112) + buf_set_byte(b, q+8, 0) in
+    (n0 + 1 + n1 + 8) + (s0 + s1 + t) * 0
+  );
+
+/// Acquires the exclusive single-publisher flock on `<store>/publish.lock`.
+effect(fs_rw, flock, close, mem) fn acquire_pub_lock(b:int, store_len:int) -> int =
+  let lp = build_lock_path(b, 394816, store_len) in
+  let lfd = sys_openat(-100, b + 394816, 131138, 384) in
+  lfd < 0 ? (-1 + lp * 0) :
+  let fl = sys_flock(lfd, 2) in
+  fl != 0 ? (let c = sys_close(lfd) in -1 + (lp + c) * 0) : (lfd + lp * 0);
+
+/// Releases the single-publisher flock and closes its fd.
+effect(flock, close) fn release_pub_lock(lfd:int) -> int =
+  lfd < 0 ? 0 :
+  let u = sys_flock(lfd, 8) in
+  let c = sys_close(lfd) in
+  (u + c) * 0;
+
+/// Reads the monotonic generation counter from `<store>/gen.state` (0 if absent).
+effect(fs_ro, read, close, mem) fn read_gen(b:int, store_len:int) -> int =
+  let gp = build_gen_path(b, 395072, store_len, 0) in
+  let gn = read_file_to(b, 395072, 395584, 64) in
+  gn <= 0 ? (0 + gp * 0) :
+  let nl = find_char(b, 395584, gn, 10) in
+  let dlen = nl >= 0 ? nl : gn in
+  w23_gs_evolution_engine_35a86d_parse_u64(b, 395584, dlen) + gp * 0;
+
+/// Writes `gen` atomically to `<store>/gen.state` with fsync + rename + dir fsync.
+effect(fs_ro, fs_rw, write, fsync, close, mem) fn write_gen(b:int, store_len:int, gen:int) -> int =
+  let gp = build_gen_path(b, 395072, store_len, 0) in
+  let gtp = build_gen_path(b, 395328, store_len, 1) in
+  let ng = w23_gs_evolution_engine_35a86d_fmt_u64(b, 395584, gen) in
+  let nl = buf_set_byte(b, 395584 + ng, 10) in
+  let wf = write_file_from(b, 395328, 395584, ng + 1) in
+  wf < 0 ? (-1 + (gp + gtp + nl) * 0) :
+  let rn = sys_rename(b + 395328, b + 395072) in
+  rn != 0 ? (-1 + (gp + gtp + nl) * 0) :
+  let df = fsync_store_dir(b, store_len) in
+  (df == 0 ? 0 : -1) + (gp + gtp + nl) * 0;
 
 // --- Path builders ---
 
@@ -513,22 +608,27 @@ fn append_row(b:int, p0:int) -> int =
 // --- Commands ---
 
 /// Initializes the evolution store directory layout and empty registry file.
-effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
+effect(fs_ro, fs_rw, write, fsync, close, mem) fn cmd_init(b:int, store_len:int) -> int =
   let m0 = sys_mkdir(b + 3072, 493) in
   let bd = build_blobs_dir(b, 1536, store_len) in
   let m1 = sys_mkdir(b + 1536, 493) in
+  let pd = build_pins_dir(b, 395840, store_len) in
+  let m2 = sys_mkdir(b + 395840, 493) in
   let rp = build_reg_path(b, 512, store_len, 0) in
   let fd = sys_openat(-100, b + 512, 131649, 420) in
-  fd < 0 ? (10 + (m0 + bd + m1 + rp) * 0) :
+  fd < 0 ? (10 + (m0 + bd + m1 + pd + m2 + rp) * 0) :
   let wh = sys_write(fd, "# fn_hash\tsymbol\tdomain\tabi_sig\tcode_bytes\tmedian_ns\tout_hex\tstatus\tparent_hash\tsrc_path\n", 89) in
+  let fs = sys_fsync(fd) in
   let c = sys_close(fd) in
+  let wg = write_gen(b, store_len, 0) in
+  wg < 0 ? (10 + (m0 + bd + m1 + pd + m2 + rp + wh + fs + c) * 0) :
   let w0 = sys_write(1, "EVO_INIT_OK store=", 18) in
   let w1 = sys_write(1, b + 3072, store_len) in
   let w2 = sys_write(1, "\n", 1) in
-  0 + (m0 + bd + m1 + rp + wh + c + w0 + w1 + w2) * 0;
+  0 + (m0 + bd + m1 + pd + m2 + rp + wh + fs + c + wg + w0 + w1 + w2) * 0;
 
 /// Compiles, benchmarks, stores, and registers a baseline symbol implementation.
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int, store_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_register(b:int, store_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
   let sym_len = buf_u64(b, 416) in
@@ -549,10 +649,22 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
   cb != 0 ? cb :
   let code_bytes = buf_u64(b, 264) in
   let med_ns = buf_u64(b, 272) in
+  let lfd = acquire_pub_lock(b, store_len) in
+  lfd < 0 ? 34 :
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rtp = build_reg_path(b, 1024, store_len, 1) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
-  rlen < 0 ? (10 + (rp + rtp) * 0) :
+  rlen < 0 ? (let ul = release_pub_lock(lfd) in 10 + (rp + rtp + ul) * 0) :
+  let dup = (find_active_symbol(b, rlen, sym_off, sym_len) == 1 && eq_buf(b, 204800, 2560, 16) == 1) ? 1 : 0 in
+  dup == 1 ? (
+    let ul = release_pub_lock(lfd) in
+    let o0 = sys_write(1, "EVO_ALREADY_REGISTERED symbol=", 30) in
+    let o1 = sys_write(1, b + sym_off, sym_len) in
+    let o2 = sys_write(1, " hash=", 6) in
+    let o3 = sys_write(1, b + 2560, 16) in
+    let o4 = sys_write(1, "\n", 1) in
+    0 + (ul + o0 + o1 + o2 + o3 + o4) * 0
+  ) :
   let p0 = copy_buf(b, 135168, 69632, rlen) in
   let dash = buf_set_byte(b, 2700, 45) in
   let sr = buf_set_u64(b, 400, 2560) + buf_set_u64(b, 408, sym_off) + buf_set_u64(b, 424, dom_off) + buf_set_u64(b, 440, abi_off) +
@@ -560,8 +672,13 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
            buf_set_u64(b, 480, 2700) + buf_set_u64(b, 488, 1) + buf_set_u64(b, 496, src_off) in
   let p1 = append_row(b, p0) + (sr + dom_len + abi_len + src_len) * 0 in
   let wf = write_file_from(b, 1024, 135168, p1) in
-  wf < 0 ? (10 + dash * 0) :
+  wf < 0 ? (let ul = release_pub_lock(lfd) in 10 + (dash + ul) * 0) :
   let rn = sys_rename(b + 1024, b + 512) in
+  rn != 0 ? (let ul = release_pub_lock(lfd) in 10 + (dash + ul) * 0) :
+  let ng_val = read_gen(b, store_len) + 1 in
+  let wg = write_gen(b, store_len, ng_val) in
+  let ul = release_pub_lock(lfd) in
+  wg < 0 ? (10 + (dash + ul) * 0) :
   let o0 = sys_write(1, "EVO_REGISTERED symbol=", 22) in
   let o1 = sys_write(1, b + sym_off, sym_len) in
   let o2 = sys_write(1, " hash=", 6) in
@@ -578,7 +695,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
   0 + (dash + rn + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10) * 0;
 
 /// Compiles, benchmarks, and registers a faster candidate proposal if verified.
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
   let cand_off = 3968 in
@@ -611,22 +728,71 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
     let e6 = sys_write(2, "\n", 1) in
     31 + (e0 + e1 + e2 + e3 + e4 + e5 + e6) * 0
   ) :
-  // 2. Strict improvement gate (smaller code OR faster median ns)
-  (cand_bytes >= base_bytes && cand_ns >= base_ns) ? (
+  // 2. Strict improvement gate (allow identical hash through to idempotent check under lock)
+  (eq_buf(b, 204800, 2560, 16) == 0 && cand_bytes >= base_bytes && cand_ns >= base_ns) ? (
     let e0 = sys_write(2, "EVO_REJECT_NOT_BETTER symbol=", 29) in
     let e1 = sys_write(2, b + sym_off, sym_len) in
     let e2 = sys_write(2, "\n", 1) in
     32 + (e0 + e1 + e2) * 0
   ) :
-  // 3. Store immutable candidate blob & atomically promote in registry.tsv
+  // 3. Single-publisher lock + re-read registry + idempotency + OCC conflict check + fsync/rename
+  let lfd = acquire_pub_lock(b, store_len) in
+  lfd < 0 ? 34 :
+  let rlen2 = read_file_to(b, 512, 69632, 65000) in
+  rlen2 < 0 ? (let ul = release_pub_lock(lfd) in 10 + ul * 0) :
+  let found2 = find_active_symbol(b, rlen2, sym_off, sym_len) in
+  found2 == 0 ? (
+    let ul = release_pub_lock(lfd) in
+    let e0 = sys_write(2, "EVO_ERR_NO_BASELINE\n", 20) in 30 + (ul + e0) * 0
+  ) :
+  let exp_len = buf_u64(b, 394496) in
+  let cur_gen = read_gen(b, store_len) in
+  // Check idempotency: if candidate hash already active, return 0 without duplicating
+  eq_buf(b, 204800, 2560, 16) == 1 ? (
+    let ul = release_pub_lock(lfd) in
+    let o0 = sys_write(1, "EVO_ALREADY_ACTIVE symbol=", 26) in
+    let o1 = sys_write(1, b + sym_off, sym_len) in
+    let o2 = sys_write(1, " hash=", 6) in
+    let o3 = sys_write(1, b + 2560, 16) in
+    let o4 = sys_write(1, " gen=", 5) in
+    let ng0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cur_gen) in
+    let o5 = sys_write(1, b + 2704, ng0) in
+    let o6 = sys_write(1, "\n", 1) in
+    0 + (ul + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0
+  ) :
+  // Check OCC expected_base_hash when provided (competing edits return structured EVO_CONFLICT)
+  (exp_len == 16 && eq_buf(b, 394240, 204800, 16) == 0) ? (
+    let ul = release_pub_lock(lfd) in
+    let e0 = sys_write(2, "EVO_CONFLICT symbol=", 20) in
+    let e1 = sys_write(2, b + sym_off, sym_len) in
+    let e2 = sys_write(2, " expected=", 10) in
+    let e3 = sys_write(2, b + 394240, 16) in
+    let e4 = sys_write(2, " current=", 9) in
+    let e5 = sys_write(2, b + 204800, 16) in
+    let e6 = sys_write(2, " domain=", 8) in
+    let e7 = sys_write(2, b + 204960, buf_u64(b, 204952)) in
+    let e8 = sys_write(2, " abi=", 5) in
+    let e9 = sys_write(2, b + 205088, buf_u64(b, 205080)) in
+    let e10 = sys_write(2, " bytes=", 7) in
+    let nb0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, buf_u64(b, 205216)) in
+    let e11 = sys_write(2, b + 2704, nb0) in
+    let e12 = sys_write(2, " ns=", 4) in
+    let nn0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, buf_u64(b, 205224)) in
+    let e13 = sys_write(2, b + 2704, nn0) in
+    let e14 = sys_write(2, " gen=", 5) in
+    let ng0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cur_gen) in
+    let e15 = sys_write(2, b + 2704, ng0) in
+    let e16 = sys_write(2, "\n", 1) in
+    35 + (ul + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16) * 0
+  ) :
   let bp = build_blob_path(b, 1536, store_len, 2560) in
   let wb = write_file_from(b, 1536, 4096, clen) in
-  wb < 0 ? (10 + bp * 0) :
+  wb < 0 ? (let ul = release_pub_lock(lfd) in 10 + (bp + ul) * 0) :
   // Rewrite REG_BUF -> OUT_BUF replacing old ACTIVE (6 bytes at st_rel) with SUPERSEDED (10 bytes)
   let st_rel = buf_u64(b, 205264) in
   let p0 = append_bytes(b, 0, 69632, st_rel) in
   let p1 = append_bytes(b, p0, 2096, 10) in
-  let p2 = append_bytes(b, p1, 69632 + st_rel + 6, rlen - (st_rel + 6)) in
+  let p2 = append_bytes(b, p1, 69632 + st_rel + 6, rlen2 - (st_rel + 6)) in
   let sr = buf_set_u64(b, 400, 2560) + buf_set_u64(b, 408, sym_off) + buf_set_u64(b, 416, sym_len) +
            buf_set_u64(b, 424, 204960) + buf_set_u64(b, 432, buf_u64(b, 204952)) +
            buf_set_u64(b, 440, 205088) + buf_set_u64(b, 448, buf_u64(b, 205080)) +
@@ -634,8 +800,12 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
            buf_set_u64(b, 480, 204800) + buf_set_u64(b, 488, 16) + buf_set_u64(b, 496, cand_off) + buf_set_u64(b, 504, cand_len) in
   let p3 = append_row(b, p2) + sr * 0 in
   let wf = write_file_from(b, 1024, 135168, p3) in
-  wf < 0 ? 10 :
+  wf < 0 ? (let ul = release_pub_lock(lfd) in 10 + ul * 0) :
   let rn = sys_rename(b + 1024, b + 512) in
+  rn != 0 ? (let ul = release_pub_lock(lfd) in 10 + ul * 0) :
+  let wg = write_gen(b, store_len, cur_gen + 1) in
+  let ul = release_pub_lock(lfd) in
+  wg < 0 ? (10 + ul * 0) :
   let o0 = sys_write(1, "EVO_PROMOTED symbol=", 20) in
   let o1 = sys_write(1, b + sym_off, sym_len) in
   let o2 = sys_write(1, " old=", 5) in
@@ -884,7 +1054,7 @@ effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> in
   0 + (w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0;
 
 /// Iteration step syncing and re-benchmarking one registry symbol entry.
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, k:int, b:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn sync_step(acc:int, k:int, b:int) -> int =
   let pos = buf_u64(b, 393728) in
   let plen = buf_u64(b, 393736) in
   pos >= plen ? acc :
@@ -964,7 +1134,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, 
   );
 
 /// Re-validates and synchronizes the evolution registry against on-disk sources.
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
   let prp = build_reg_path_from(b, 393472, 393216, peer_len) in
   let plen = read_file_to(b, 393472, 262144, 65000) in
   plen < 0 ? (10 + prp * 0) :
@@ -1050,8 +1220,180 @@ effect(mmap) fn is_cmd_verify(p:int) -> int =
 effect(mmap) fn is_cmd_sync(p:int) -> int =
   bslice_cstr_len(p, 65536) == 4 && (buf_u64(p, 0) & 4294967295) == 1668184435 ? 1 : 0;
 
+/// Prints current generation counter `<store>/gen.state`.
+effect(fs_ro, read, write, close, mem) fn cmd_gen(b:int, store_len:int) -> int =
+  let g = read_gen(b, store_len) in
+  let o0 = sys_write(1, "EVO_GEN=", 8) in
+  let ng = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, g) in
+  let o1 = sys_write(1, b + 2704, ng) in
+  let o2 = sys_write(1, "\n", 1) in
+  0 + (o0 + o1 + o2) * 0;
+
+/// Pins the current generation for process `pid` under single-publisher lock.
+effect(fs_ro, fs_rw, read, write, fsync, flock, close, mem) fn cmd_pin(b:int, store_len:int, pid_off:int, pid_len:int) -> int =
+  let lfd = acquire_pub_lock(b, store_len) in
+  lfd < 0 ? 34 :
+  let g = read_gen(b, store_len) in
+  let pd = build_pins_dir(b, 395840, store_len) in
+  let mk = sys_mkdir(b + 395840, 493) in
+  let pp = build_pin_path(b, 396096, store_len, pid_off, pid_len, 0) in
+  let ptp = build_pin_path(b, 396352, store_len, pid_off, pid_len, 1) in
+  let ng = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, g) in
+  let nl = buf_set_byte(b, 2704 + ng, 10) in
+  let wf = write_file_from(b, 396352, 2704, ng + 1) in
+  wf < 0 ? (let ul = release_pub_lock(lfd) in 10 + (pd + mk + pp + ptp + nl + ul) * 0) :
+  let rn = sys_rename(b + 396352, b + 396096) in
+  let ul = release_pub_lock(lfd) in
+  rn != 0 ? (10 + (pd + mk + pp + ptp + nl + ul) * 0) :
+  let o0 = sys_write(1, "EVO_PINNED pid=", 15) in
+  let o1 = sys_write(1, b + pid_off, pid_len) in
+  let o2 = sys_write(1, " gen=", 5) in
+  let o3 = sys_write(1, b + 2704, ng) in
+  let o4 = sys_write(1, "\n", 1) in
+  0 + (pd + mk + pp + ptp + nl + ul + o0 + o1 + o2 + o3 + o4) * 0;
+
+/// Releases the generation pin file for process `pid`.
+effect(fs_rw, write, mem) fn cmd_unpin(b:int, store_len:int, pid_off:int, pid_len:int) -> int =
+  let pp = build_pin_path(b, 396096, store_len, pid_off, pid_len, 0) in
+  let un = sys_unlink(b + 396096) in
+  let o0 = sys_write(1, "EVO_UNPINNED pid=", 17) in
+  let o1 = sys_write(1, b + pid_off, pid_len) in
+  let o2 = sys_write(1, "\n", 1) in
+  0 + (pp + un + o0 + o1 + o2) * 0;
+
+/// Finds a row in REG_BUF matching symbol (want_off/want_len) and hash16 (hash_off) regardless of status.
+fn find_row_by_hash_step(acc:int, k:int, b:int) -> int =
+  acc == 1 ? 1 :
+  let pos = buf_u64(b, 320) in
+  let reg_len = buf_u64(b, 328) in
+  pos >= reg_len ? 0 :
+  let nl = find_char(b, 69632 + pos, reg_len - pos, 10) in
+  let line_len = nl >= 0 ? nl : (reg_len - pos) in
+  let next_pos = nl >= 0 ? (pos + nl + 1) : reg_len in
+  let wn = buf_set_u64(b, 320, next_pos) in
+  (line_len <= 0 || buf_byte(b, 69632 + pos) == 35) ? (0 + wn * 0) :
+  let lo = 69632 + pos in
+  let le = lo + line_len in
+  let h_len = tsv_field(b, lo, le, 0) in
+  let h_off = buf_u64(b, 280) in
+  (h_len != 16 || eq_buf(b, h_off, 394240, 16) == 0) ? (0 + wn * 0) :
+  let s_len = tsv_field(b, lo, le, 1) in
+  let s_off = buf_u64(b, 280) in
+  let want_off = buf_u64(b, 336) in
+  let want_len = buf_u64(b, 344) in
+  (s_len != want_len || eq_buf(b, s_off, want_off, want_len) == 0) ? (0 + wn * 0) :
+  let d_len = tsv_field(b, lo, le, 2) in
+  let d_cp = copy_buf(b, 396608, buf_u64(b, 280), d_len) in
+  let wd = buf_set_u64(b, 396600, d_len) in
+  let a_len = tsv_field(b, lo, le, 3) in
+  let a_cp = copy_buf(b, 396736, buf_u64(b, 280), a_len) in
+  let wa = buf_set_u64(b, 396728, a_len) in
+  let b_len = tsv_field(b, lo, le, 4) in
+  let bv = w23_gs_evolution_engine_35a86d_parse_u64(b, buf_u64(b, 280), b_len) in
+  let wb = buf_set_u64(b, 396864, bv) in
+  let n_len = tsv_field(b, lo, le, 5) in
+  let nv = w23_gs_evolution_engine_35a86d_parse_u64(b, buf_u64(b, 280), n_len) in
+  let wn2 = buf_set_u64(b, 396872, nv) in
+  let o_len = tsv_field(b, lo, le, 6) in
+  let o_cp = copy_buf(b, 396880, buf_u64(b, 280), o_len < 16 ? o_len : 16) in
+  let p_len = tsv_field(b, lo, le, 9) in
+  let p_cp = copy_buf(b, 396912, buf_u64(b, 280), p_len < 240 ? p_len : 240) in
+  let wp = buf_set_u64(b, 396904, p_len < 240 ? p_len : 240) in
+  1 + (wn + d_cp + wd + a_cp + wa + wb + wn2 + o_cp + p_cp + wp) * 0;
+
+/// Rolls back `symbol` to a previously recorded `target_hash16` preserving full registry history.
+effect(fs_ro, fs_rw, read, write, fsync, flock, close, mem) fn cmd_rollback(b:int, store_len:int, sym_len:int) -> int =
+  let sym_off = 3584 in
+  let lfd = acquire_pub_lock(b, store_len) in
+  lfd < 0 ? 34 :
+  // Verify blob integrity before mutating registry
+  let bp = build_blob_path(b, 1536, store_len, 394240) in
+  let blen = read_file_to(b, 1536, 327680, 65000) in
+  let hv = blen > 0 ? fnv1a_hash(b, 327680, blen) : 0 in
+  let fh = fmt_hex64(b, 394000, hv) in
+  (blen <= 0 || eq_buf(b, 394240, 394000, 16) == 0) ? (
+    let ul = release_pub_lock(lfd) in
+    let e0 = sys_write(2, "EVO_ROLLBACK_FAIL bad_blob\n", 27) in
+    36 + (bp + fh + ul + e0) * 0
+  ) :
+  let rp = build_reg_path(b, 512, store_len, 0) in
+  let rtp = build_reg_path(b, 1024, store_len, 1) in
+  let rlen = read_file_to(b, 512, 69632, 65000) in
+  rlen < 0 ? (let ul = release_pub_lock(lfd) in 10 + (rp + rtp + ul) * 0) :
+  let w0 = buf_set_u64(b, 320, 0) + buf_set_u64(b, 328, rlen) + buf_set_u64(b, 336, sym_off) + buf_set_u64(b, 344, sym_len) in
+  let hit = iterate(find_row_by_hash_step, 1024, 0, b) + w0 * 0 in
+  hit == 0 ? (
+    let ul = release_pub_lock(lfd) in
+    let e0 = sys_write(2, "EVO_ROLLBACK_FAIL target_not_found\n", 35) in
+    37 + (ul + e0) * 0
+  ) :
+  let found = find_active_symbol(b, rlen, sym_off, sym_len) in
+  found == 0 ? (
+    let ul = release_pub_lock(lfd) in
+    let e0 = sys_write(2, "EVO_ERR_NO_BASELINE\n", 20) in
+    30 + (ul + e0) * 0
+  ) :
+  let cur_gen = read_gen(b, store_len) in
+  // Idempotent rollback if target hash is already ACTIVE
+  eq_buf(b, 204800, 394240, 16) == 1 ? (
+    let ul = release_pub_lock(lfd) in
+    let o0 = sys_write(1, "EVO_ALREADY_ACTIVE symbol=", 26) in
+    let o1 = sys_write(1, b + sym_off, sym_len) in
+    let o2 = sys_write(1, " hash=", 6) in
+    let o3 = sys_write(1, b + 394240, 16) in
+    let o4 = sys_write(1, " gen=", 5) in
+    let ng0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cur_gen) in
+    let o5 = sys_write(1, b + 2704, ng0) in
+    let o6 = sys_write(1, "\n", 1) in
+    0 + (ul + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0
+  ) :
+  let st_rel = buf_u64(b, 205264) in
+  let p0 = append_bytes(b, 0, 69632, st_rel) in
+  let p1 = append_bytes(b, p0, 2096, 10) in
+  let p2 = append_bytes(b, p1, 69632 + st_rel + 6, rlen - (st_rel + 6)) in
+  let sr = buf_set_u64(b, 400, 394240) + buf_set_u64(b, 408, sym_off) + buf_set_u64(b, 416, sym_len) +
+           buf_set_u64(b, 424, 396608) + buf_set_u64(b, 432, buf_u64(b, 396600)) +
+           buf_set_u64(b, 440, 396736) + buf_set_u64(b, 448, buf_u64(b, 396728)) +
+           buf_set_u64(b, 456, buf_u64(b, 396864)) + buf_set_u64(b, 464, buf_u64(b, 396872)) + buf_set_u64(b, 472, 396880) +
+           buf_set_u64(b, 480, 204800) + buf_set_u64(b, 488, 16) + buf_set_u64(b, 496, 396912) + buf_set_u64(b, 504, buf_u64(b, 396904)) in
+  let p3 = append_row(b, p2) + sr * 0 in
+  let wf = write_file_from(b, 1024, 135168, p3) in
+  wf < 0 ? (let ul = release_pub_lock(lfd) in 10 + ul * 0) :
+  let rn = sys_rename(b + 1024, b + 512) in
+  rn != 0 ? (let ul = release_pub_lock(lfd) in 10 + ul * 0) :
+  let wg = write_gen(b, store_len, cur_gen + 1) in
+  let ul = release_pub_lock(lfd) in
+  wg < 0 ? (10 + ul * 0) :
+  let o0 = sys_write(1, "EVO_ROLLED_BACK symbol=", 23) in
+  let o1 = sys_write(1, b + sym_off, sym_len) in
+  let o2 = sys_write(1, " old=", 5) in
+  let o3 = sys_write(1, b + 204800, 16) in
+  let o4 = sys_write(1, " restored=", 10) in
+  let o5 = sys_write(1, b + 394240, 16) in
+  let o6 = sys_write(1, " gen=", 5) in
+  let ng1 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cur_gen + 1) in
+  let o7 = sys_write(1, b + 2704, ng1) in
+  let o8 = sys_write(1, "\n", 1) in
+  0 + (o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8) * 0;
+
+/// Returns 1 if CLI argument string equals `gen`.
+effect(mmap) fn is_cmd_gen(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 3 && buf_byte(p, 0) == 103 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 110 ? 1 : 0;
+
+/// Returns 1 if CLI argument string equals `pin`.
+effect(mmap) fn is_cmd_pin(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 3 && buf_byte(p, 0) == 112 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 110 ? 1 : 0;
+
+/// Returns 1 if CLI argument string equals `unpin`.
+effect(mmap) fn is_cmd_unpin(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 5 && buf_byte(p, 0) == 117 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 110 ? 1 : 0;
+
+/// Returns 1 if CLI argument string equals `rollback`.
+effect(mmap) fn is_cmd_rollback(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 8 && buf_u64(p, 0) == 7738135660106379122 ? 1 : 0;
+
 /// Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
-effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_group) fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
   let ic = init_consts(b) in
   let argc = cli_argc() in
@@ -1077,7 +1419,9 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x
       let cl = copy_cstr_ptr(b, 3328, cli_argv_ptr(3), 240) in
       let syl = copy_cstr_ptr(b, 3584, cli_argv_ptr(4), 120) in
       let cdl = copy_cstr_ptr(b, 3968, cli_argv_ptr(5), 240) in
-      cmd_propose(b, sl, syl, cdl) + cl * 0
+      let el = argc >= 7 ? copy_cstr_ptr(b, 394240, cli_argv_ptr(6), 32) : 0 in
+      let wel = buf_set_u64(b, 394496, el) in
+      cmd_propose(b, sl, syl, cdl) + (cl + wel) * 0
     ) :
     (is_cmd_search(a1) == 1 && argc >= 4) ? (
       let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
@@ -1098,6 +1442,26 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x
       let pl = copy_cstr_ptr(b, 393216, cli_argv_ptr(3), 240) in
       let cl = copy_cstr_ptr(b, 3328, cli_argv_ptr(4), 240) in
       cmd_sync(b, sl, pl) + cl * 0
+    ) :
+    (is_cmd_gen(a1) == 1 && argc >= 3) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      cmd_gen(b, sl)
+    ) :
+    (is_cmd_pin(a1) == 1 && argc >= 4) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      let pl = copy_cstr_ptr(b, 394240, cli_argv_ptr(3), 32) in
+      cmd_pin(b, sl, 394240, pl)
+    ) :
+    (is_cmd_unpin(a1) == 1 && argc >= 4) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      let pl = copy_cstr_ptr(b, 394240, cli_argv_ptr(3), 32) in
+      cmd_unpin(b, sl, 394240, pl)
+    ) :
+    (is_cmd_rollback(a1) == 1 && argc >= 5) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      let syl = copy_cstr_ptr(b, 3584, cli_argv_ptr(3), 120) in
+      let hl = copy_cstr_ptr(b, 394240, cli_argv_ptr(4), 32) in
+      cmd_rollback(b, sl, syl) + hl * 0
     ) : 2
   ) in
   sys_exit(rc + (x + ic) * 0);

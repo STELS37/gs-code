@@ -46,7 +46,8 @@ fn ev_selftest_all() -> int =
     ((ev_validate_rollback(1, 1, 2, 0, 1, 0) == 205) ? 1 : 0) +
     ((ev_validate_rollback(4, 1, 2, 1, 0, 0) == 205) ? 1 : 0) +
     ((ev_validate_rollback(0, 1, 2, 1, 1, 1) == 206) ? 1 : 0) in
-  c_ok + g_ok;
+  let l_ok = (ev_selftest_lifecycle() == 0) ? 1 : 0 in
+  c_ok + g_ok + l_ok;
 
 /// gs_evolve_cli: emit usage [effect(write, mmap)] (st) -> int =.
 effect(write, mmap) fn emit_usage(st:int) -> int =
@@ -141,7 +142,7 @@ effect(openat, close, write, mmap, execve) fn dispatch(st:int, argc:int, arg1:in
   ((is_help(cmd_p) == 1) ? emit_usage(st) :
   ((is_selftest(cmd_p) == 1) ? (
     let ok = ev_selftest_all() in
-    (ok == 20) ? emit_selftest_ok(st) : 10
+    (ok == 21) ? emit_selftest_ok(st) : 10
   ) :
   ((is_rollback(cmd_p) == 1) ? (
     (eff_argc < 3) ? (let w = emit_usage(st) in (w & 0) + 2) : exec_seed_sub(st, 1, tgt_p)
