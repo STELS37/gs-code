@@ -651,8 +651,12 @@ effect(net_tcp, proc, clock_gettime, read, write, close, mmap, exit_group) fn ma
         let _ef0 = gr_wr64(b4, 3536, 5) in let _ef1 = gr_wr64(b4, 3544, 1000) in
         let _re0 = gr_dispatch_rpc(b4, rx_t, tx_t, 24) in
         let exp_st = ((buf_byte(b4, tx_t + 8) & 255) << 24) | ((buf_byte(b4, tx_t + 9) & 255) << 16) | ((buf_byte(b4, tx_t + 10) & 255) << 8) | (buf_byte(b4, tx_t + 11) & 255) in
+        let _rt0 = gr_dispatch_rpc(b4, rx_t, tx_t, 7) in
+        let trunc_st = ((buf_byte(b4, tx_t + 8) & 255) << 24) | ((buf_byte(b4, tx_t + 9) & 255) << 16) | ((buf_byte(b4, tx_t + 10) & 255) << 8) | (buf_byte(b4, tx_t + 11) & 255) in
+        let _rt1 = gr_dispatch_rpc(b4, rx_t, tx_t, 23) in
+        let short_st = ((buf_byte(b4, tx_t + 8) & 255) << 24) | ((buf_byte(b4, tx_t + 9) & 255) << 16) | ((buf_byte(b4, tx_t + 10) & 255) << 8) | (buf_byte(b4, tx_t + 11) & 255) in
         let v_after = buf_u64(b4, 3584 + 7 * 8) in
-        let fl_ok = (sep_st == 7 && exp_st == 3 && v_after == v_before) ? 1 : 0 in
+        let fl_ok = (sep_st == 7 && exp_st == 3 && trunc_st == 22 && short_st == 22 && v_after == v_before) ? 1 : 0 in
         let w = emit_summary(b4, p50, p95, p99) in
         let wt = emit_tlm_stream(b4, toff) in
         let rem = gr_shutdown_all(b4, efd, lfd) in

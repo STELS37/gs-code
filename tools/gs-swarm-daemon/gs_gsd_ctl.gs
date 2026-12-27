@@ -214,6 +214,24 @@ effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
   );
 
 
+/// Returns 1 when a write syscall transferred the exact expected byte count.
+effect() fn gc_write_exact_ok(wr:int, want:int) -> int = wr == want ? 1 : 0;
+
+/// Checks exact NUL-terminated "--write-selftest" flag on argv[1] when argc==2.
+effect(mmap) fn gc_is_write_selftest(p:int) -> int =
+  (cli_argc() == 2 && p != 0 &&
+   gc_ub(p, 0) == 45 && gc_ub(p, 1) == 45 && gc_ub(p, 2) == 119 && gc_ub(p, 3) == 114 &&
+   gc_ub(p, 4) == 105 && gc_ub(p, 5) == 116 && gc_ub(p, 6) == 101 && gc_ub(p, 7) == 45 &&
+   gc_ub(p, 8) == 115 && gc_ub(p, 9) == 101 && gc_ub(p, 10) == 108 && gc_ub(p, 11) == 102 &&
+   gc_ub(p, 12) == 116 && gc_ub(p, 13) == 101 && gc_ub(p, 14) == 115 && gc_ub(p, 15) == 116 &&
+   gc_ub(p, 16) == 0) ? 1 : 0;
+
+/// Runs read-only exact-write negative checks for IPC client request writes.
+effect(write) fn gc_write_selftest() -> int =
+  let ok = (gc_write_exact_ok(10, 10) == 1 && gc_write_exact_ok(9, 10) == 0 && gc_write_exact_ok(0 - 1, 10) == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GC_WRITE_SELFTEST:PASS\n", 23) : sys_write(2, "GC_WRITE_SELFTEST:FAIL\n", 23) in
+  ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
+
 /// Read little-endian 64-bit integer from buffer at offset.
 effect(mmap) fn gc_get64(b:int, o:int) -> int =
   buf_u64(b, o);
@@ -231,7 +249,7 @@ effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:
       let u1 = buf_set_u64(sctx, 0, fd) in
       let u2 = buf_set_u64(sctx, 8, rsp) in
       let u3 = gc_sb(sctx, 16, 0) + gc_sb(sctx, 17, 0) in
-      let tot = wn > 0 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
+      let tot = gc_write_exact_ok(wn, rlen) == 1 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
       let cl = sys_close(fd) in
       tot <= 0 ? (1 + (cl & 0)) : ((gc_ub(sctx, 17) == 1 ? 1 : 0) + (cl & 0))
     )
@@ -299,6 +317,7 @@ effect(mmap, net_tcp, read, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let ac = cli_argc() in
+  gc_is_write_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(gc_write_selftest()) :
   (ac >= 2 && gc_ub(cli_argv_ptr(1), 0) == 98 && gc_ub(cli_argv_ptr(1), 1) == 97) ? gc_run_batch(mem) : (
   let req = mem + 1024 in
   let rsp = mem + 4096 in
@@ -314,7 +333,7 @@ fn main() -> int =
         let u1 = buf_set_u64(sctx, 0, fd) in
         let u2 = buf_set_u64(sctx, 8, rsp) in
         let u3 = gc_sb(sctx, 16, 0) + gc_sb(sctx, 17, 0) in
-        let tot = wn > 0 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
+        let tot = gc_write_exact_ok(wn, rlen) == 1 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
         let cl = sys_close(fd) in
         tot <= 0 ? sys_exit(2 + (cl & 0)) : (
           let is_err = gc_ub(sctx, 17) in
