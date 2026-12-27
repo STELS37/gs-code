@@ -9,16 +9,7 @@ effect(mmap) fn sw_b(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Writes a 64-bit integer in little-endian order.
-effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int =
-  let _0 = sw_sb(b, o, v & 255) in
-  let _1 = sw_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = sw_sb(b, o + 2, (v >> 16) & 255) in
-  let _3 = sw_sb(b, o + 3, (v >> 24) & 255) in
-  let _4 = sw_sb(b, o + 4, (v >> 32) & 255) in
-  let _5 = sw_sb(b, o + 5, (v >> 40) & 255) in
-  let _6 = sw_sb(b, o + 6, (v >> 48) & 255) in
-  let _7 = sw_sb(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn sw_get64(b:int, o:int) -> int =

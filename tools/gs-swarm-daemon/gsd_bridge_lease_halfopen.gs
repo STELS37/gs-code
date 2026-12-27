@@ -954,10 +954,7 @@ effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
   (buf_byte(b, o + 7) << 56);
 
 /// Writes a 64-bit integer v at offset o in buffer b.
-effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int =
-  let a = bl_sb(b, o, v & 255) + bl_sb(b, o + 1, (v >> 8) & 255) + bl_sb(b, o + 2, (v >> 16) & 255) + bl_sb(b, o + 3, (v >> 24) & 255) in
-  let c = bl_sb(b, o + 4, (v >> 32) & 255) + bl_sb(b, o + 5, (v >> 40) & 255) + bl_sb(b, o + 6, (v >> 48) & 255) + bl_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Fold step that parses one decimal digit of a 16-bit port number.
 effect(mmap) fn bl_parse_u16_step(acc:int, i:int, ptr:int) -> int =

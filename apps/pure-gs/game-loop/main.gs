@@ -38,8 +38,7 @@ effect(mmap) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Reads a 64-bit integer in little-endian order.
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+effect(mmap) fn rd_u64(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Writes a single byte into the output buffer.
 effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =

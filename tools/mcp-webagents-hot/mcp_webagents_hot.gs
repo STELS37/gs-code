@@ -34,15 +34,10 @@ effect(mmap) fn mh_put32_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 /// Read or parse get64.
-effect(mmap) fn mh_get64(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24)
-  | (buf_byte(b, o + 4) << 32) | (buf_byte(b, o + 5) << 40) | (buf_byte(b, o + 6) << 48) | (buf_byte(b, o + 7) << 56);
+effect(mmap) fn mh_get64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Write or encode put64.
-effect(mmap) fn mh_put64(b:int, o:int, v:int) -> int =
-  let _0 = mh_sb(b, o, v & 255) in let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
-  let _4 = mh_sb(b, o + 4, (v >> 32) & 255) in let _5 = mh_sb(b, o + 5, (v >> 40) & 255) in let _6 = mh_sb(b, o + 6, (v >> 48) & 255) in let _7 = mh_sb(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn mh_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // Word-packed immutable string pool (1648 bytes) in arena at mem + 58368
 /// Helper function mh_ip0 handling ip0.

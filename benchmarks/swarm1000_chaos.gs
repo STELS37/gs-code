@@ -51,8 +51,7 @@ effect(mmap) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 /// Helper function rd_u64 (rd u64) in swarm1000_chaos.
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+effect(mmap) fn rd_u64(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Helper function wr_c (wr c) in swarm1000_chaos.
 effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
