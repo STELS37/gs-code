@@ -1338,38 +1338,10 @@ effect(mmap) fn mc_is_valid_ipv4(p:int, len:int) -> int =
     r == (0 - 1) ? 0 : ((st & 7) == 3 && ((st >> 3) & 7) > 0 && (st >> 6) <= 255) ? 1 : 0
   );
 
-/// Compares one byte during fixed-position substring matching.
-effect(mmap) fn mc_match_at_step(acc:int, i:int, cfg:int) -> int =
-  acc != 1 ? acc : (
-    let hay = mc_u64(cfg, 0) in
-    let ndl = mc_u64(cfg, 8) in
-    mc_ub(hay, i) == mc_ub(ndl, i) ? 1 : 0
-  );
-
-/// Checks whether ndl of length nlen matches at the start of hay.
-effect(mmap) fn mc_match_at(hay:int, ndl:int, nlen:int, cfg:int) -> int =
-  let u0 = mc_put64(cfg, 0, hay) in
-  let u1 = mc_put64(cfg, 8, ndl) in
-  iterate(mc_match_at_step, nlen, 1 + ((u0 + u1) & 0), cfg);
-
-/// Advances substring search by one offset in hay.
-effect(mmap) fn mc_find_sub_step(acc:int, i:int, cfg:int) -> int =
-  acc >= 0 ? acc : (
-    let hay = mc_u64(cfg, 16) in
-    let ndl = mc_u64(cfg, 24) in
-    let nlen = mc_u64(cfg, 32) in
-    mc_match_at(hay + i, ndl, nlen, cfg) == 1 ? i : (0 - 1)
-  );
-
 /// Finds the first occurrence of ndl (nlen) inside hay (hlen), or -1.
 effect(mmap) fn mc_find_sub(hay:int, hlen:int, ndl:int, nlen:int, cfg:int) -> int =
-  (nlen <= 0 || hlen < nlen) ? (0 - 1) : (
-    let u0 = mc_put64(cfg, 16, hay) in
-    let u1 = mc_put64(cfg, 24, ndl) in
-    let u2 = mc_put64(cfg, 32, nlen) in
-    let lim = hlen - nlen + 1 in
-    iterate(mc_find_sub_step, lim > 256 ? 256 : lim, (0 - 1) + ((u0 + u1 + u2) & 0), cfg)
-  );
+  let cap = nlen + 255 in
+  (nlen <= 0 || hlen < nlen) ? (0 - 1) : bslice_find_sub(hay, hlen < cap ? hlen : cap, ndl, nlen, cfg);
 
 /// Copies one contiguous ASCII digit byte into dst.
 effect(mmap) fn mc_copy_digits_step(acc:int, i:int, cfg:int) -> int =
@@ -1877,7 +1849,7 @@ effect(mmap) fn mc_find_sp_step(acc:int, i:int, src:int) -> int =
 
 /// Extracts the 3-digit HTTP status code following 'HTTP/<ver> '.
 effect(mmap) fn mc_parse_http_code_gs(txt:int, tlen:int, key_h:int, out:int, cfg:int) -> int =
-  mc_match_at(txt, key_h, 5, cfg) != 1 ? 0 : (
+  bslice_eq_n(txt, 0, key_h, 0, 5, cfg) != 1 ? 0 : (
     let sp = iterate(mc_find_sp_step, 16, 0 - 1, txt) in
     sp < 0 ? 0 : (
       let sk = mc_skip_sep(txt + sp, 8) in
