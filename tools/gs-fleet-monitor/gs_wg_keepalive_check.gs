@@ -3734,30 +3734,9 @@ fn wgk_is_wf_if2_flag(idx: int) -> int =
 
 /// Write default WireGuard interface 1 operstate path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_wf_if1(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 115) +
-  wgk_sb(p, 2, 121) +
-  wgk_sb(p, 3, 115) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 99) +
-  wgk_sb(p, 6, 108) +
-  wgk_sb(p, 7, 97) +
-  wgk_sb(p, 8, 115) +
-  wgk_sb(p, 9, 115) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 110) +
-  wgk_sb(p, 12, 101) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 47) +
-  wgk_sb(p, 15, 119) +
-  wgk_sb(p, 16, 103) +
-  wgk_sb(p, 17, 48) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 111) +
-  wgk_sb(p, 20, 112) +
-  wgk_sb(p, 21, 101) +
-  wgk_sb(p, 22, 114) +
-  wgk_sb(p, 23, 115) +
+  let _w = buf_set_u64(p, 0, 7020094974615712559) +
+  buf_set_u64(p, 8, 8588210993407947635) +
+  buf_set_u64(p, 16, 8318822995282833511) +
   wgk_sb(p, 24, 116) +
   wgk_sb(p, 25, 97) +
   wgk_sb(p, 26, 116) +
@@ -3767,38 +3746,10 @@ effect(fs_rw) fn wgk_write_default_wf_if1(p: int) -> int =
 
 /// Write default WireGuard interface 2 operstate path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_wf_if2(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 115) +
-  wgk_sb(p, 2, 121) +
-  wgk_sb(p, 3, 115) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 99) +
-  wgk_sb(p, 6, 108) +
-  wgk_sb(p, 7, 97) +
-  wgk_sb(p, 8, 115) +
-  wgk_sb(p, 9, 115) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 110) +
-  wgk_sb(p, 12, 101) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 47) +
-  wgk_sb(p, 15, 119) +
-  wgk_sb(p, 16, 103) +
-  wgk_sb(p, 17, 45) +
-  wgk_sb(p, 18, 100) +
-  wgk_sb(p, 19, 101) +
-  wgk_sb(p, 20, 51) +
-  wgk_sb(p, 21, 47) +
-  wgk_sb(p, 22, 111) +
-  wgk_sb(p, 23, 112) +
-  wgk_sb(p, 24, 101) +
-  wgk_sb(p, 25, 114) +
-  wgk_sb(p, 26, 115) +
-  wgk_sb(p, 27, 116) +
-  wgk_sb(p, 28, 97) +
-  wgk_sb(p, 29, 116) +
-  wgk_sb(p, 30, 101) +
-  wgk_sb(p, 31, 0) in
+  let _w = buf_set_u64(p, 0, 7020094974615712559) +
+  buf_set_u64(p, 8, 8588210993407947635) +
+  buf_set_u64(p, 16, 8101746152453713255) +
+  buf_set_u64(p, 24, 28556934562148965) in
   31 + (_w & 0);
 
 /// Classify openat result for interface operstate: 1=ok, 0=ENOENT, 2=error.
@@ -3912,103 +3863,26 @@ fn wgk_is_ir_current_flag(idx: int) -> int =
 
 /// Write default topology path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ir_topology(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 121) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 116) +
-  wgk_sb(p, 12, 111) +
-  wgk_sb(p, 13, 112) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 108) +
-  wgk_sb(p, 16, 111) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 121) +
-  wgk_sb(p, 19, 46) +
-  wgk_sb(p, 20, 106) +
-  wgk_sb(p, 21, 115) +
-  wgk_sb(p, 22, 111) +
-  wgk_sb(p, 23, 110) +
+  let _w = buf_set_u64(p, 0, 8536974618956948783) +
+  buf_set_u64(p, 8, 7813587502504046192) +
+  buf_set_u64(p, 16, 7957705966470391663) +
   wgk_sb(p, 24, 0) in
   24 + (_w & 0);
 
 /// Write default source catalog path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ir_source(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 114) +
-  wgk_sb(p, 2, 117) +
-  wgk_sb(p, 3, 110) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 105) +
-  wgk_sb(p, 6, 112) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 111) +
-  wgk_sb(p, 9, 111) +
-  wgk_sb(p, 10, 108) +
-  wgk_sb(p, 11, 47) +
-  wgk_sb(p, 12, 109) +
-  wgk_sb(p, 13, 121) +
-  wgk_sb(p, 14, 118) +
-  wgk_sb(p, 15, 112) +
-  wgk_sb(p, 16, 110) +
-  wgk_sb(p, 17, 45) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 120) +
-  wgk_sb(p, 20, 105) +
-  wgk_sb(p, 21, 116) +
-  wgk_sb(p, 22, 115) +
-  wgk_sb(p, 23, 45) +
-  wgk_sb(p, 24, 118) +
-  wgk_sb(p, 25, 50) +
-  wgk_sb(p, 26, 46) +
-  wgk_sb(p, 27, 106) +
-  wgk_sb(p, 28, 115) +
-  wgk_sb(p, 29, 111) +
-  wgk_sb(p, 30, 110) +
-  wgk_sb(p, 31, 0) in
+  let _w = buf_set_u64(p, 0, 8102091382077092399) +
+  buf_set_u64(p, 8, 8103798089353817967) +
+  buf_set_u64(p, 16, 3275089350368767342) +
+  buf_set_u64(p, 24, 31084788931506806) in
   31 + (_w & 0);
 
 /// Write default current catalog path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ir_current(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 121) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 101) +
-  wgk_sb(p, 12, 103) +
-  wgk_sb(p, 13, 114) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 115) +
-  wgk_sb(p, 16, 115) +
-  wgk_sb(p, 17, 47) +
-  wgk_sb(p, 18, 99) +
-  wgk_sb(p, 19, 97) +
-  wgk_sb(p, 20, 116) +
-  wgk_sb(p, 21, 97) +
-  wgk_sb(p, 22, 108) +
-  wgk_sb(p, 23, 111) +
-  wgk_sb(p, 24, 103) +
-  wgk_sb(p, 25, 45) +
-  wgk_sb(p, 26, 118) +
-  wgk_sb(p, 27, 50) +
-  wgk_sb(p, 28, 46) +
-  wgk_sb(p, 29, 106) +
-  wgk_sb(p, 30, 115) +
-  wgk_sb(p, 31, 111) +
+  let _w = buf_set_u64(p, 0, 8536974618956948783) +
+  buf_set_u64(p, 8, 8315178075414294128) +
+  buf_set_u64(p, 16, 8028899388172742515) +
+  buf_set_u64(p, 24, 8030879307179371879) +
   wgk_sb(p, 32, 110) +
   wgk_sb(p, 33, 0) in
   33 + (_w & 0);
@@ -4139,75 +4013,19 @@ fn wgk_is_ad_hl_flag(idx: int) -> int =
 
 /// Write default runtime topology path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ad_rt(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 121) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 116) +
-  wgk_sb(p, 12, 111) +
-  wgk_sb(p, 13, 112) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 108) +
-  wgk_sb(p, 16, 111) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 121) +
-  wgk_sb(p, 19, 95) +
-  wgk_sb(p, 20, 114) +
-  wgk_sb(p, 21, 117) +
-  wgk_sb(p, 22, 110) +
-  wgk_sb(p, 23, 116) +
-  wgk_sb(p, 24, 105) +
-  wgk_sb(p, 25, 109) +
-  wgk_sb(p, 26, 101) +
-  wgk_sb(p, 27, 46) +
-  wgk_sb(p, 28, 106) +
-  wgk_sb(p, 29, 115) +
-  wgk_sb(p, 30, 111) +
-  wgk_sb(p, 31, 110) +
+  let _w = buf_set_u64(p, 0, 8536974618956948783) +
+  buf_set_u64(p, 8, 7813587502504046192) +
+  buf_set_u64(p, 16, 8389772289926326127) +
+  buf_set_u64(p, 24, 7957705966469082473) +
   wgk_sb(p, 32, 0) in
   32 + (_w & 0);
 
 /// Write default health snapshot path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ad_hl(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 114) +
-  wgk_sb(p, 2, 117) +
-  wgk_sb(p, 3, 110) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 105) +
-  wgk_sb(p, 6, 112) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 111) +
-  wgk_sb(p, 9, 111) +
-  wgk_sb(p, 10, 108) +
-  wgk_sb(p, 11, 47) +
-  wgk_sb(p, 12, 109) +
-  wgk_sb(p, 13, 121) +
-  wgk_sb(p, 14, 118) +
-  wgk_sb(p, 15, 112) +
-  wgk_sb(p, 16, 110) +
-  wgk_sb(p, 17, 45) +
-  wgk_sb(p, 18, 118) +
-  wgk_sb(p, 19, 112) +
-  wgk_sb(p, 20, 110) +
-  wgk_sb(p, 21, 45) +
-  wgk_sb(p, 22, 108) +
-  wgk_sb(p, 23, 105) +
-  wgk_sb(p, 24, 118) +
-  wgk_sb(p, 25, 101) +
-  wgk_sb(p, 26, 46) +
-  wgk_sb(p, 27, 106) +
-  wgk_sb(p, 28, 115) +
-  wgk_sb(p, 29, 111) +
-  wgk_sb(p, 30, 110) +
-  wgk_sb(p, 31, 0) in
+  let _w = buf_set_u64(p, 0, 8102091382077092399) +
+  buf_set_u64(p, 8, 8103798089353817967) +
+  buf_set_u64(p, 16, 7596496623823629678) +
+  buf_set_u64(p, 24, 31084788931519862) in
   31 + (_w & 0);
 
 /// Self-test for --anon-direct-gate helpers (6/6).
@@ -4302,62 +4120,13 @@ fn wgk_is_ap_prm_flag(idx: int) -> int =
 
 /// Write default apt_info.py path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ap_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 117) +
-  wgk_sb(p, 2, 115) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 104) +
-  wgk_sb(p, 7, 97) +
-  wgk_sb(p, 8, 114) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 112) +
-  wgk_sb(p, 12, 114) +
-  wgk_sb(p, 13, 111) +
-  wgk_sb(p, 14, 109) +
-  wgk_sb(p, 15, 101) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 104) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 117) +
-  wgk_sb(p, 20, 115) +
-  wgk_sb(p, 21, 45) +
-  wgk_sb(p, 22, 110) +
-  wgk_sb(p, 23, 111) +
-  wgk_sb(p, 24, 100) +
-  wgk_sb(p, 25, 101) +
-  wgk_sb(p, 26, 45) +
-  wgk_sb(p, 27, 101) +
-  wgk_sb(p, 28, 120) +
-  wgk_sb(p, 29, 112) +
-  wgk_sb(p, 30, 111) +
-  wgk_sb(p, 31, 114) +
-  wgk_sb(p, 32, 116) +
-  wgk_sb(p, 33, 101) +
-  wgk_sb(p, 34, 114) +
-  wgk_sb(p, 35, 45) +
-  wgk_sb(p, 36, 99) +
-  wgk_sb(p, 37, 111) +
-  wgk_sb(p, 38, 108) +
-  wgk_sb(p, 39, 108) +
-  wgk_sb(p, 40, 101) +
-  wgk_sb(p, 41, 99) +
-  wgk_sb(p, 42, 116) +
-  wgk_sb(p, 43, 111) +
-  wgk_sb(p, 44, 114) +
-  wgk_sb(p, 45, 115) +
-  wgk_sb(p, 46, 47) +
-  wgk_sb(p, 47, 97) +
-  wgk_sb(p, 48, 112) +
-  wgk_sb(p, 49, 116) +
-  wgk_sb(p, 50, 95) +
-  wgk_sb(p, 51, 105) +
-  wgk_sb(p, 52, 110) +
-  wgk_sb(p, 53, 102) +
-  wgk_sb(p, 54, 111) +
-  wgk_sb(p, 55, 46) +
+  let _w = buf_set_u64(p, 0, 7018986666877744431) +
+  buf_set_u64(p, 8, 7308620307591292274) +
+  buf_set_u64(p, 16, 8029405159562242164) +
+  buf_set_u64(p, 24, 8245933105134527844) +
+  buf_set_u64(p, 32, 7812741925335885172) +
+  buf_set_u64(p, 40, 7002942880917775205) +
+  buf_set_u64(p, 48, 3346005672559866992) +
   wgk_sb(p, 56, 112) +
   wgk_sb(p, 57, 121) +
   wgk_sb(p, 58, 0) in
@@ -4365,46 +4134,11 @@ effect(fs_rw) fn wgk_write_default_ap_scr(p: int) -> int =
 
 /// Write default apt.prom path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_ap_prm(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 112) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 111) +
-  wgk_sb(p, 12, 109) +
-  wgk_sb(p, 13, 101) +
-  wgk_sb(p, 14, 116) +
-  wgk_sb(p, 15, 104) +
-  wgk_sb(p, 16, 101) +
-  wgk_sb(p, 17, 117) +
-  wgk_sb(p, 18, 115) +
-  wgk_sb(p, 19, 47) +
-  wgk_sb(p, 20, 110) +
-  wgk_sb(p, 21, 111) +
-  wgk_sb(p, 22, 100) +
-  wgk_sb(p, 23, 101) +
-  wgk_sb(p, 24, 45) +
-  wgk_sb(p, 25, 101) +
-  wgk_sb(p, 26, 120) +
-  wgk_sb(p, 27, 112) +
-  wgk_sb(p, 28, 111) +
-  wgk_sb(p, 29, 114) +
-  wgk_sb(p, 30, 116) +
-  wgk_sb(p, 31, 101) +
-  wgk_sb(p, 32, 114) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 97) +
-  wgk_sb(p, 35, 112) +
-  wgk_sb(p, 36, 116) +
-  wgk_sb(p, 37, 46) +
-  wgk_sb(p, 38, 112) +
-  wgk_sb(p, 39, 114) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7526752397938552879) +
+  buf_set_u64(p, 16, 7306087014534968677) +
+  buf_set_u64(p, 24, 7310593918083032365) +
+  buf_set_u64(p, 32, 8246141995351879538) +
   wgk_sb(p, 40, 111) +
   wgk_sb(p, 41, 109) +
   wgk_sb(p, 42, 0) in
@@ -4492,62 +4226,13 @@ fn wgk_is_pn_selftest(idx: int) -> int =
 
 /// Write default nvme_metrics.py path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_pn_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 117) +
-  wgk_sb(p, 2, 115) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 104) +
-  wgk_sb(p, 7, 97) +
-  wgk_sb(p, 8, 114) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 112) +
-  wgk_sb(p, 12, 114) +
-  wgk_sb(p, 13, 111) +
-  wgk_sb(p, 14, 109) +
-  wgk_sb(p, 15, 101) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 104) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 117) +
-  wgk_sb(p, 20, 115) +
-  wgk_sb(p, 21, 45) +
-  wgk_sb(p, 22, 110) +
-  wgk_sb(p, 23, 111) +
-  wgk_sb(p, 24, 100) +
-  wgk_sb(p, 25, 101) +
-  wgk_sb(p, 26, 45) +
-  wgk_sb(p, 27, 101) +
-  wgk_sb(p, 28, 120) +
-  wgk_sb(p, 29, 112) +
-  wgk_sb(p, 30, 111) +
-  wgk_sb(p, 31, 114) +
-  wgk_sb(p, 32, 116) +
-  wgk_sb(p, 33, 101) +
-  wgk_sb(p, 34, 114) +
-  wgk_sb(p, 35, 45) +
-  wgk_sb(p, 36, 99) +
-  wgk_sb(p, 37, 111) +
-  wgk_sb(p, 38, 108) +
-  wgk_sb(p, 39, 108) +
-  wgk_sb(p, 40, 101) +
-  wgk_sb(p, 41, 99) +
-  wgk_sb(p, 42, 116) +
-  wgk_sb(p, 43, 111) +
-  wgk_sb(p, 44, 114) +
-  wgk_sb(p, 45, 115) +
-  wgk_sb(p, 46, 47) +
-  wgk_sb(p, 47, 110) +
-  wgk_sb(p, 48, 118) +
-  wgk_sb(p, 49, 109) +
-  wgk_sb(p, 50, 101) +
-  wgk_sb(p, 51, 95) +
-  wgk_sb(p, 52, 109) +
-  wgk_sb(p, 53, 101) +
-  wgk_sb(p, 54, 116) +
-  wgk_sb(p, 55, 114) +
+  let _w = buf_set_u64(p, 0, 7018986666877744431) +
+  buf_set_u64(p, 8, 7308620307591292274) +
+  buf_set_u64(p, 16, 8029405159562242164) +
+  buf_set_u64(p, 24, 8245933105134527844) +
+  buf_set_u64(p, 32, 7812741925335885172) +
+  buf_set_u64(p, 40, 7939691603410838373) +
+  buf_set_u64(p, 48, 8247328338048544118) +
   wgk_sb(p, 56, 105) +
   wgk_sb(p, 57, 99) +
   wgk_sb(p, 58, 115) +
@@ -4559,46 +4244,11 @@ effect(fs_rw) fn wgk_write_default_pn_scr(p: int) -> int =
 
 /// Write default nvme.prom path (NUL-terminated).
 effect(fs_rw) fn wgk_write_default_pn_prm(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 112) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 111) +
-  wgk_sb(p, 12, 109) +
-  wgk_sb(p, 13, 101) +
-  wgk_sb(p, 14, 116) +
-  wgk_sb(p, 15, 104) +
-  wgk_sb(p, 16, 101) +
-  wgk_sb(p, 17, 117) +
-  wgk_sb(p, 18, 115) +
-  wgk_sb(p, 19, 47) +
-  wgk_sb(p, 20, 110) +
-  wgk_sb(p, 21, 111) +
-  wgk_sb(p, 22, 100) +
-  wgk_sb(p, 23, 101) +
-  wgk_sb(p, 24, 45) +
-  wgk_sb(p, 25, 101) +
-  wgk_sb(p, 26, 120) +
-  wgk_sb(p, 27, 112) +
-  wgk_sb(p, 28, 111) +
-  wgk_sb(p, 29, 114) +
-  wgk_sb(p, 30, 116) +
-  wgk_sb(p, 31, 101) +
-  wgk_sb(p, 32, 114) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 110) +
-  wgk_sb(p, 35, 118) +
-  wgk_sb(p, 36, 109) +
-  wgk_sb(p, 37, 101) +
-  wgk_sb(p, 38, 46) +
-  wgk_sb(p, 39, 112) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7526752397938552879) +
+  buf_set_u64(p, 16, 7306087014534968677) +
+  buf_set_u64(p, 24, 7310593918083032365) +
+  buf_set_u64(p, 32, 8083509901989392242) +
   wgk_sb(p, 40, 114) +
   wgk_sb(p, 41, 111) +
   wgk_sb(p, 42, 109) +
@@ -4696,59 +4346,17 @@ fn wgk_is_ei_shl_flag(idx: int) -> int =
 
 /// Write default path /etc/myvpn/topology.json.
 effect(fs_rw) fn wgk_write_default_ei_topo(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 121) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 116) +
-  wgk_sb(p, 12, 111) +
-  wgk_sb(p, 13, 112) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 108) +
-  wgk_sb(p, 16, 111) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 121) +
-  wgk_sb(p, 19, 46) +
-  wgk_sb(p, 20, 106) +
-  wgk_sb(p, 21, 115) +
-  wgk_sb(p, 22, 111) +
-  wgk_sb(p, 23, 110) +
+  let _w = buf_set_u64(p, 0, 8536974618956948783) +
+  buf_set_u64(p, 8, 7813587502504046192) +
+  buf_set_u64(p, 16, 7957705966470391663) +
   wgk_sb(p, 24, 0) in
   24 + (_w & 0);
 
 /// Write default path /opt/cfvpn/reality-server.json.
 effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 99) +
-  wgk_sb(p, 6, 102) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 114) +
-  wgk_sb(p, 12, 101) +
-  wgk_sb(p, 13, 97) +
-  wgk_sb(p, 14, 108) +
-  wgk_sb(p, 15, 105) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 121) +
-  wgk_sb(p, 18, 45) +
-  wgk_sb(p, 19, 115) +
-  wgk_sb(p, 20, 101) +
-  wgk_sb(p, 21, 114) +
-  wgk_sb(p, 22, 118) +
-  wgk_sb(p, 23, 101) +
+  let _w = buf_set_u64(p, 0, 8531615599568121647) +
+  buf_set_u64(p, 8, 7596553759802486384) +
+  buf_set_u64(p, 16, 7311156825132202356) +
   wgk_sb(p, 24, 114) +
   wgk_sb(p, 25, 46) +
   wgk_sb(p, 26, 106) +
@@ -4760,92 +4368,22 @@ effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
 
 /// Write default path /opt/cfvpn/reality-grpc-sharelink-de2.txt.
 effect(fs_rw) fn wgk_write_default_ei_shl(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 99) +
-  wgk_sb(p, 6, 102) +
-  wgk_sb(p, 7, 118) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 110) +
-  wgk_sb(p, 10, 47) +
-  wgk_sb(p, 11, 114) +
-  wgk_sb(p, 12, 101) +
-  wgk_sb(p, 13, 97) +
-  wgk_sb(p, 14, 108) +
-  wgk_sb(p, 15, 105) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 121) +
-  wgk_sb(p, 18, 45) +
-  wgk_sb(p, 19, 103) +
-  wgk_sb(p, 20, 114) +
-  wgk_sb(p, 21, 112) +
-  wgk_sb(p, 22, 99) +
-  wgk_sb(p, 23, 45) +
-  wgk_sb(p, 24, 115) +
-  wgk_sb(p, 25, 104) +
-  wgk_sb(p, 26, 97) +
-  wgk_sb(p, 27, 114) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 108) +
-  wgk_sb(p, 30, 105) +
-  wgk_sb(p, 31, 110) +
-  wgk_sb(p, 32, 107) +
-  wgk_sb(p, 33, 45) +
-  wgk_sb(p, 34, 100) +
-  wgk_sb(p, 35, 101) +
-  wgk_sb(p, 36, 50) +
-  wgk_sb(p, 37, 46) +
-  wgk_sb(p, 38, 116) +
-  wgk_sb(p, 39, 120) +
+  let _w = buf_set_u64(p, 0, 8531615599568121647) +
+  buf_set_u64(p, 8, 7596553759802486384) +
+  buf_set_u64(p, 16, 3270581391060728180) +
+  buf_set_u64(p, 24, 7956009399693174899) +
+  buf_set_u64(p, 32, 8679613175834094955) +
   wgk_sb(p, 40, 116) +
   wgk_sb(p, 41, 0) in
   41 + (_w & 0);
 
 /// Write default path /var/lib/myvpn/emergency-ingresses.json.
 effect(fs_rw) fn wgk_write_default_ei_st(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 109) +
-  wgk_sb(p, 10, 121) +
-  wgk_sb(p, 11, 118) +
-  wgk_sb(p, 12, 112) +
-  wgk_sb(p, 13, 110) +
-  wgk_sb(p, 14, 47) +
-  wgk_sb(p, 15, 101) +
-  wgk_sb(p, 16, 109) +
-  wgk_sb(p, 17, 101) +
-  wgk_sb(p, 18, 114) +
-  wgk_sb(p, 19, 103) +
-  wgk_sb(p, 20, 101) +
-  wgk_sb(p, 21, 110) +
-  wgk_sb(p, 22, 99) +
-  wgk_sb(p, 23, 121) +
-  wgk_sb(p, 24, 45) +
-  wgk_sb(p, 25, 105) +
-  wgk_sb(p, 26, 110) +
-  wgk_sb(p, 27, 103) +
-  wgk_sb(p, 28, 114) +
-  wgk_sb(p, 29, 101) +
-  wgk_sb(p, 30, 115) +
-  wgk_sb(p, 31, 115) +
-  wgk_sb(p, 32, 101) +
-  wgk_sb(p, 33, 115) +
-  wgk_sb(p, 34, 46) +
-  wgk_sb(p, 35, 106) +
-  wgk_sb(p, 36, 115) +
-  wgk_sb(p, 37, 111) +
-  wgk_sb(p, 38, 110) +
-  wgk_sb(p, 39, 0) in
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7291167751039184175) +
+  buf_set_u64(p, 16, 8746956283089937773) +
+  buf_set_u64(p, 24, 8319104478719404333) +
+  buf_set_u64(p, 32, 31084788931523429) in
   39 + (_w & 0);
 
 /// Self-test for --emerg-ingress-gate helpers (6/6).
@@ -4982,124 +4520,26 @@ fn wgk_is_scn_rep_flag(idx: int) -> int =
 
 /// Write default path /opt/mcp-webagents/current/scripts/production-validate.py.
 effect(fs_rw) fn wgk_write_default_scn_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 99) +
-  wgk_sb(p, 20, 117) +
-  wgk_sb(p, 21, 114) +
-  wgk_sb(p, 22, 114) +
-  wgk_sb(p, 23, 101) +
-  wgk_sb(p, 24, 110) +
-  wgk_sb(p, 25, 116) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 115) +
-  wgk_sb(p, 28, 99) +
-  wgk_sb(p, 29, 114) +
-  wgk_sb(p, 30, 105) +
-  wgk_sb(p, 31, 112) +
-  wgk_sb(p, 32, 116) +
-  wgk_sb(p, 33, 115) +
-  wgk_sb(p, 34, 47) +
-  wgk_sb(p, 35, 112) +
-  wgk_sb(p, 36, 114) +
-  wgk_sb(p, 37, 111) +
-  wgk_sb(p, 38, 100) +
-  wgk_sb(p, 39, 117) +
-  wgk_sb(p, 40, 99) +
-  wgk_sb(p, 41, 116) +
-  wgk_sb(p, 42, 105) +
-  wgk_sb(p, 43, 111) +
-  wgk_sb(p, 44, 110) +
-  wgk_sb(p, 45, 45) +
-  wgk_sb(p, 46, 118) +
-  wgk_sb(p, 47, 97) +
-  wgk_sb(p, 48, 108) +
-  wgk_sb(p, 49, 105) +
-  wgk_sb(p, 50, 100) +
-  wgk_sb(p, 51, 97) +
-  wgk_sb(p, 52, 116) +
-  wgk_sb(p, 53, 101) +
-  wgk_sb(p, 54, 46) +
-  wgk_sb(p, 55, 112) +
+  let _w = buf_set_u64(p, 0, 8098436605526699823) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 7310030993676530548) +
+  buf_set_u64(p, 24, 8100131176262366318) +
+  buf_set_u64(p, 32, 8459008537407746932) +
+  buf_set_u64(p, 40, 7022850621269701731) +
+  buf_set_u64(p, 48, 8083509931701201260) +
   wgk_sb(p, 56, 121) +
   wgk_sb(p, 57, 0) in
   57 + (_w & 0);
 
 /// Write default path /var/lib/mcp-webagents/monitoring/session-continuity.json.
 effect(fs_rw) fn wgk_write_default_scn_rep(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 109) +
-  wgk_sb(p, 10, 99) +
-  wgk_sb(p, 11, 112) +
-  wgk_sb(p, 12, 45) +
-  wgk_sb(p, 13, 119) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 98) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 110) +
-  wgk_sb(p, 20, 116) +
-  wgk_sb(p, 21, 115) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 109) +
-  wgk_sb(p, 24, 111) +
-  wgk_sb(p, 25, 110) +
-  wgk_sb(p, 26, 105) +
-  wgk_sb(p, 27, 116) +
-  wgk_sb(p, 28, 111) +
-  wgk_sb(p, 29, 114) +
-  wgk_sb(p, 30, 105) +
-  wgk_sb(p, 31, 110) +
-  wgk_sb(p, 32, 103) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 115) +
-  wgk_sb(p, 35, 101) +
-  wgk_sb(p, 36, 115) +
-  wgk_sb(p, 37, 115) +
-  wgk_sb(p, 38, 105) +
-  wgk_sb(p, 39, 111) +
-  wgk_sb(p, 40, 110) +
-  wgk_sb(p, 41, 45) +
-  wgk_sb(p, 42, 99) +
-  wgk_sb(p, 43, 111) +
-  wgk_sb(p, 44, 110) +
-  wgk_sb(p, 45, 116) +
-  wgk_sb(p, 46, 105) +
-  wgk_sb(p, 47, 110) +
-  wgk_sb(p, 48, 117) +
-  wgk_sb(p, 49, 105) +
-  wgk_sb(p, 50, 116) +
-  wgk_sb(p, 51, 121) +
-  wgk_sb(p, 52, 46) +
-  wgk_sb(p, 53, 106) +
-  wgk_sb(p, 54, 115) +
-  wgk_sb(p, 55, 111) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7090204225407511855) +
+  buf_set_u64(p, 16, 7867634017945085793) +
+  buf_set_u64(p, 24, 7956016039746694767) +
+  buf_set_u64(p, 32, 8028074750225100647) +
+  buf_set_u64(p, 40, 7956018234390687086) +
+  buf_set_u64(p, 48, 8030879308370438517) +
   wgk_sb(p, 56, 110) +
   wgk_sb(p, 57, 0) in
   57 + (_w & 0);
@@ -5200,82 +4640,19 @@ fn wgk_is_dg_wrp_flag(idx: int) -> int =
 
 /// Write default path /opt/server-storage-gc/bin/docker-gc.py.
 effect(fs_rw) fn wgk_write_default_dg_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 45) +
-  wgk_sb(p, 20, 103) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 98) +
-  wgk_sb(p, 24, 105) +
-  wgk_sb(p, 25, 110) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 100) +
-  wgk_sb(p, 28, 111) +
-  wgk_sb(p, 29, 99) +
-  wgk_sb(p, 30, 107) +
-  wgk_sb(p, 31, 101) +
-  wgk_sb(p, 32, 114) +
-  wgk_sb(p, 33, 45) +
-  wgk_sb(p, 34, 103) +
-  wgk_sb(p, 35, 99) +
-  wgk_sb(p, 36, 46) +
-  wgk_sb(p, 37, 112) +
-  wgk_sb(p, 38, 121) +
-  wgk_sb(p, 39, 0) in
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8245937480771200374) +
+  buf_set_u64(p, 16, 7074982834416740193) +
+  buf_set_u64(p, 24, 7308044150412111465) +
+  buf_set_u64(p, 32, 34181816720502130) in
   39 + (_w & 0);
 
 /// Write default path /opt/server-storage-gc/policy.yaml.
 effect(fs_rw) fn wgk_write_default_dg_pol(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 45) +
-  wgk_sb(p, 20, 103) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 112) +
-  wgk_sb(p, 24, 111) +
-  wgk_sb(p, 25, 108) +
-  wgk_sb(p, 26, 105) +
-  wgk_sb(p, 27, 99) +
-  wgk_sb(p, 28, 121) +
-  wgk_sb(p, 29, 46) +
-  wgk_sb(p, 30, 121) +
-  wgk_sb(p, 31, 97) +
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8245937480771200374) +
+  buf_set_u64(p, 16, 8083789150947731297) +
+  buf_set_u64(p, 24, 7023696192754773103) +
   wgk_sb(p, 32, 109) +
   wgk_sb(p, 33, 108) +
   wgk_sb(p, 34, 0) in
@@ -5283,46 +4660,11 @@ effect(fs_rw) fn wgk_write_default_dg_pol(p: int) -> int =
 
 /// Write default path /opt/server-storage-gc/bin/heavy-lock-run.py.
 effect(fs_rw) fn wgk_write_default_dg_wrp(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 45) +
-  wgk_sb(p, 20, 103) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 98) +
-  wgk_sb(p, 24, 105) +
-  wgk_sb(p, 25, 110) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 104) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 97) +
-  wgk_sb(p, 30, 118) +
-  wgk_sb(p, 31, 121) +
-  wgk_sb(p, 32, 45) +
-  wgk_sb(p, 33, 108) +
-  wgk_sb(p, 34, 111) +
-  wgk_sb(p, 35, 99) +
-  wgk_sb(p, 36, 107) +
-  wgk_sb(p, 37, 45) +
-  wgk_sb(p, 38, 114) +
-  wgk_sb(p, 39, 117) +
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8245937480771200374) +
+  buf_set_u64(p, 16, 7074982834416740193) +
+  buf_set_u64(p, 24, 8752290014008667753) +
+  buf_set_u64(p, 32, 8462876589035580461) +
   wgk_sb(p, 40, 110) +
   wgk_sb(p, 41, 46) +
   wgk_sb(p, 42, 112) +
@@ -5433,75 +4775,19 @@ fn wgk_is_sgc_st_flag(idx: int) -> int =
 
 /// Write default path /opt/server-storage-gc/bin/gc.py.
 effect(fs_rw) fn wgk_write_default_sgc_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 45) +
-  wgk_sb(p, 20, 103) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 98) +
-  wgk_sb(p, 24, 105) +
-  wgk_sb(p, 25, 110) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 103) +
-  wgk_sb(p, 28, 99) +
-  wgk_sb(p, 29, 46) +
-  wgk_sb(p, 30, 112) +
-  wgk_sb(p, 31, 121) +
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8245937480771200374) +
+  buf_set_u64(p, 16, 7074982834416740193) +
+  buf_set_u64(p, 24, 8750545080448675433) +
   wgk_sb(p, 32, 0) in
   32 + (_w & 0);
 
 /// Write default path /opt/server-storage-gc/policy.yaml.
 effect(fs_rw) fn wgk_write_default_sgc_pol(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 116) +
-  wgk_sb(p, 14, 111) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 45) +
-  wgk_sb(p, 20, 103) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 112) +
-  wgk_sb(p, 24, 111) +
-  wgk_sb(p, 25, 108) +
-  wgk_sb(p, 26, 105) +
-  wgk_sb(p, 27, 99) +
-  wgk_sb(p, 28, 121) +
-  wgk_sb(p, 29, 46) +
-  wgk_sb(p, 30, 121) +
-  wgk_sb(p, 31, 97) +
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8245937480771200374) +
+  buf_set_u64(p, 16, 8083789150947731297) +
+  buf_set_u64(p, 24, 7023696192754773103) +
   wgk_sb(p, 32, 109) +
   wgk_sb(p, 33, 108) +
   wgk_sb(p, 34, 0) in
@@ -5509,38 +4795,10 @@ effect(fs_rw) fn wgk_write_default_sgc_pol(p: int) -> int =
 
 /// Write default path /var/lib/server-storage-gc/status.json.
 effect(fs_rw) fn wgk_write_default_sgc_sta(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 115) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 114) +
-  wgk_sb(p, 12, 118) +
-  wgk_sb(p, 13, 101) +
-  wgk_sb(p, 14, 114) +
-  wgk_sb(p, 15, 45) +
-  wgk_sb(p, 16, 115) +
-  wgk_sb(p, 17, 116) +
-  wgk_sb(p, 18, 111) +
-  wgk_sb(p, 19, 114) +
-  wgk_sb(p, 20, 97) +
-  wgk_sb(p, 21, 103) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 45) +
-  wgk_sb(p, 24, 103) +
-  wgk_sb(p, 25, 99) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 115) +
-  wgk_sb(p, 28, 116) +
-  wgk_sb(p, 29, 97) +
-  wgk_sb(p, 30, 116) +
-  wgk_sb(p, 31, 117) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 3274791438451569455) +
+  buf_set_u64(p, 16, 3271134372583928947) +
+  buf_set_u64(p, 24, 8463496752512590695) +
   wgk_sb(p, 32, 115) +
   wgk_sb(p, 33, 46) +
   wgk_sb(p, 34, 106) +
@@ -5661,62 +4919,13 @@ fn wgk_is_lw_prom_flag(idx: int) -> int =
 
 /// Write default path /srv/projects/globalsystem-android-hub/bin/lmkd_watchdog.py.
 effect(fs_rw) fn wgk_write_default_lw_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 115) +
-  wgk_sb(p, 2, 114) +
-  wgk_sb(p, 3, 118) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 112) +
-  wgk_sb(p, 6, 114) +
-  wgk_sb(p, 7, 111) +
-  wgk_sb(p, 8, 106) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 99) +
-  wgk_sb(p, 11, 116) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 47) +
-  wgk_sb(p, 14, 103) +
-  wgk_sb(p, 15, 108) +
-  wgk_sb(p, 16, 111) +
-  wgk_sb(p, 17, 98) +
-  wgk_sb(p, 18, 97) +
-  wgk_sb(p, 19, 108) +
-  wgk_sb(p, 20, 115) +
-  wgk_sb(p, 21, 121) +
-  wgk_sb(p, 22, 115) +
-  wgk_sb(p, 23, 116) +
-  wgk_sb(p, 24, 101) +
-  wgk_sb(p, 25, 109) +
-  wgk_sb(p, 26, 45) +
-  wgk_sb(p, 27, 97) +
-  wgk_sb(p, 28, 110) +
-  wgk_sb(p, 29, 100) +
-  wgk_sb(p, 30, 114) +
-  wgk_sb(p, 31, 111) +
-  wgk_sb(p, 32, 105) +
-  wgk_sb(p, 33, 100) +
-  wgk_sb(p, 34, 45) +
-  wgk_sb(p, 35, 104) +
-  wgk_sb(p, 36, 117) +
-  wgk_sb(p, 37, 98) +
-  wgk_sb(p, 38, 47) +
-  wgk_sb(p, 39, 98) +
-  wgk_sb(p, 40, 105) +
-  wgk_sb(p, 41, 110) +
-  wgk_sb(p, 42, 47) +
-  wgk_sb(p, 43, 108) +
-  wgk_sb(p, 44, 109) +
-  wgk_sb(p, 45, 107) +
-  wgk_sb(p, 46, 100) +
-  wgk_sb(p, 47, 95) +
-  wgk_sb(p, 48, 119) +
-  wgk_sb(p, 49, 97) +
-  wgk_sb(p, 50, 116) +
-  wgk_sb(p, 51, 99) +
-  wgk_sb(p, 52, 104) +
-  wgk_sb(p, 53, 100) +
-  wgk_sb(p, 54, 111) +
-  wgk_sb(p, 55, 103) +
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 7811264251617830250) +
+  buf_set_u64(p, 16, 8391184067367887471) +
+  buf_set_u64(p, 24, 8030591510794562917) +
+  buf_set_u64(p, 32, 7074981796020839529) +
+  buf_set_u64(p, 40, 6873737048984874601) +
+  buf_set_u64(p, 48, 7453286307829408119) +
   wgk_sb(p, 56, 46) +
   wgk_sb(p, 57, 112) +
   wgk_sb(p, 58, 121) +
@@ -5725,62 +4934,13 @@ effect(fs_rw) fn wgk_write_default_lw_scr(p: int) -> int =
 
 /// Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.json.
 effect(fs_rw) fn wgk_write_default_lw_json(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 103) +
-  wgk_sb(p, 10, 108) +
-  wgk_sb(p, 11, 111) +
-  wgk_sb(p, 12, 98) +
-  wgk_sb(p, 13, 97) +
-  wgk_sb(p, 14, 108) +
-  wgk_sb(p, 15, 115) +
-  wgk_sb(p, 16, 121) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 116) +
-  wgk_sb(p, 19, 101) +
-  wgk_sb(p, 20, 109) +
-  wgk_sb(p, 21, 45) +
-  wgk_sb(p, 22, 97) +
-  wgk_sb(p, 23, 110) +
-  wgk_sb(p, 24, 100) +
-  wgk_sb(p, 25, 114) +
-  wgk_sb(p, 26, 111) +
-  wgk_sb(p, 27, 105) +
-  wgk_sb(p, 28, 100) +
-  wgk_sb(p, 29, 45) +
-  wgk_sb(p, 30, 104) +
-  wgk_sb(p, 31, 117) +
-  wgk_sb(p, 32, 98) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 109) +
-  wgk_sb(p, 35, 101) +
-  wgk_sb(p, 36, 116) +
-  wgk_sb(p, 37, 114) +
-  wgk_sb(p, 38, 105) +
-  wgk_sb(p, 39, 99) +
-  wgk_sb(p, 40, 115) +
-  wgk_sb(p, 41, 47) +
-  wgk_sb(p, 42, 108) +
-  wgk_sb(p, 43, 109) +
-  wgk_sb(p, 44, 107) +
-  wgk_sb(p, 45, 100) +
-  wgk_sb(p, 46, 95) +
-  wgk_sb(p, 47, 119) +
-  wgk_sb(p, 48, 97) +
-  wgk_sb(p, 49, 116) +
-  wgk_sb(p, 50, 99) +
-  wgk_sb(p, 51, 104) +
-  wgk_sb(p, 52, 100) +
-  wgk_sb(p, 53, 111) +
-  wgk_sb(p, 54, 103) +
-  wgk_sb(p, 55, 46) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 8317129687250528047) +
+  buf_set_u64(p, 16, 7953688364789822329) +
+  buf_set_u64(p, 24, 8460061809304367716) +
+  buf_set_u64(p, 32, 7163382526552911714) +
+  buf_set_u64(p, 40, 8601704225861021555) +
+  buf_set_u64(p, 48, 3343763725384643681) +
   wgk_sb(p, 56, 106) +
   wgk_sb(p, 57, 115) +
   wgk_sb(p, 58, 111) +
@@ -5790,62 +4950,13 @@ effect(fs_rw) fn wgk_write_default_lw_json(p: int) -> int =
 
 /// Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.prom.
 effect(fs_rw) fn wgk_write_default_lw_prom(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 108) +
-  wgk_sb(p, 6, 105) +
-  wgk_sb(p, 7, 98) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 103) +
-  wgk_sb(p, 10, 108) +
-  wgk_sb(p, 11, 111) +
-  wgk_sb(p, 12, 98) +
-  wgk_sb(p, 13, 97) +
-  wgk_sb(p, 14, 108) +
-  wgk_sb(p, 15, 115) +
-  wgk_sb(p, 16, 121) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 116) +
-  wgk_sb(p, 19, 101) +
-  wgk_sb(p, 20, 109) +
-  wgk_sb(p, 21, 45) +
-  wgk_sb(p, 22, 97) +
-  wgk_sb(p, 23, 110) +
-  wgk_sb(p, 24, 100) +
-  wgk_sb(p, 25, 114) +
-  wgk_sb(p, 26, 111) +
-  wgk_sb(p, 27, 105) +
-  wgk_sb(p, 28, 100) +
-  wgk_sb(p, 29, 45) +
-  wgk_sb(p, 30, 104) +
-  wgk_sb(p, 31, 117) +
-  wgk_sb(p, 32, 98) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 109) +
-  wgk_sb(p, 35, 101) +
-  wgk_sb(p, 36, 116) +
-  wgk_sb(p, 37, 114) +
-  wgk_sb(p, 38, 105) +
-  wgk_sb(p, 39, 99) +
-  wgk_sb(p, 40, 115) +
-  wgk_sb(p, 41, 47) +
-  wgk_sb(p, 42, 108) +
-  wgk_sb(p, 43, 109) +
-  wgk_sb(p, 44, 107) +
-  wgk_sb(p, 45, 100) +
-  wgk_sb(p, 46, 95) +
-  wgk_sb(p, 47, 119) +
-  wgk_sb(p, 48, 97) +
-  wgk_sb(p, 49, 116) +
-  wgk_sb(p, 50, 99) +
-  wgk_sb(p, 51, 104) +
-  wgk_sb(p, 52, 100) +
-  wgk_sb(p, 53, 111) +
-  wgk_sb(p, 54, 103) +
-  wgk_sb(p, 55, 46) +
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 8317129687250528047) +
+  buf_set_u64(p, 16, 7953688364789822329) +
+  buf_set_u64(p, 24, 8460061809304367716) +
+  buf_set_u64(p, 32, 7163382526552911714) +
+  buf_set_u64(p, 40, 8601704225861021555) +
+  buf_set_u64(p, 48, 3343763725384643681) +
   wgk_sb(p, 56, 112) +
   wgk_sb(p, 57, 114) +
   wgk_sb(p, 58, 111) +
@@ -5968,92 +5079,22 @@ fn wgk_is_mh_tpl_flag(idx: int) -> int =
 
 /// Write default path /etc/mcp-webagents/edge-origin/nginx.conf.
 effect(fs_rw) fn wgk_write_default_mh_cfg(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 101) +
-  wgk_sb(p, 20, 100) +
-  wgk_sb(p, 21, 103) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 45) +
-  wgk_sb(p, 24, 111) +
-  wgk_sb(p, 25, 114) +
-  wgk_sb(p, 26, 105) +
-  wgk_sb(p, 27, 103) +
-  wgk_sb(p, 28, 105) +
-  wgk_sb(p, 29, 110) +
-  wgk_sb(p, 30, 47) +
-  wgk_sb(p, 31, 110) +
-  wgk_sb(p, 32, 103) +
-  wgk_sb(p, 33, 105) +
-  wgk_sb(p, 34, 110) +
-  wgk_sb(p, 35, 120) +
-  wgk_sb(p, 36, 46) +
-  wgk_sb(p, 37, 99) +
-  wgk_sb(p, 38, 111) +
-  wgk_sb(p, 39, 110) +
+  let _w = buf_set_u64(p, 0, 8098436605241746735) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 3271134385246532468) +
+  buf_set_u64(p, 24, 7939686067063059055) +
+  buf_set_u64(p, 32, 7957688117827103079) +
   wgk_sb(p, 40, 102) +
   wgk_sb(p, 41, 0) in
   41 + (_w & 0);
 
 /// Write default path /etc/mcp-webagents/edge-origin/upstream.conf.
 effect(fs_rw) fn wgk_write_default_mh_up(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 101) +
-  wgk_sb(p, 20, 100) +
-  wgk_sb(p, 21, 103) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 45) +
-  wgk_sb(p, 24, 111) +
-  wgk_sb(p, 25, 114) +
-  wgk_sb(p, 26, 105) +
-  wgk_sb(p, 27, 103) +
-  wgk_sb(p, 28, 105) +
-  wgk_sb(p, 29, 110) +
-  wgk_sb(p, 30, 47) +
-  wgk_sb(p, 31, 117) +
-  wgk_sb(p, 32, 112) +
-  wgk_sb(p, 33, 115) +
-  wgk_sb(p, 34, 116) +
-  wgk_sb(p, 35, 114) +
-  wgk_sb(p, 36, 101) +
-  wgk_sb(p, 37, 97) +
-  wgk_sb(p, 38, 109) +
-  wgk_sb(p, 39, 46) +
+  let _w = buf_set_u64(p, 0, 8098436605241746735) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 3271134385246532468) +
+  buf_set_u64(p, 24, 8444089225328554607) +
+  buf_set_u64(p, 32, 3345437186545972080) +
   wgk_sb(p, 40, 99) +
   wgk_sb(p, 41, 111) +
   wgk_sb(p, 42, 110) +
@@ -6063,70 +5104,14 @@ effect(fs_rw) fn wgk_write_default_mh_up(p: int) -> int =
 
 /// Write default path /opt/mcp-webagents/current/deploy/nginx/mcp-webagents-upstream.conf.
 effect(fs_rw) fn wgk_write_default_mh_tpl(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 99) +
-  wgk_sb(p, 20, 117) +
-  wgk_sb(p, 21, 114) +
-  wgk_sb(p, 22, 114) +
-  wgk_sb(p, 23, 101) +
-  wgk_sb(p, 24, 110) +
-  wgk_sb(p, 25, 116) +
-  wgk_sb(p, 26, 47) +
-  wgk_sb(p, 27, 100) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 112) +
-  wgk_sb(p, 30, 108) +
-  wgk_sb(p, 31, 111) +
-  wgk_sb(p, 32, 121) +
-  wgk_sb(p, 33, 47) +
-  wgk_sb(p, 34, 110) +
-  wgk_sb(p, 35, 103) +
-  wgk_sb(p, 36, 105) +
-  wgk_sb(p, 37, 110) +
-  wgk_sb(p, 38, 120) +
-  wgk_sb(p, 39, 47) +
-  wgk_sb(p, 40, 109) +
-  wgk_sb(p, 41, 99) +
-  wgk_sb(p, 42, 112) +
-  wgk_sb(p, 43, 45) +
-  wgk_sb(p, 44, 119) +
-  wgk_sb(p, 45, 101) +
-  wgk_sb(p, 46, 98) +
-  wgk_sb(p, 47, 97) +
-  wgk_sb(p, 48, 103) +
-  wgk_sb(p, 49, 101) +
-  wgk_sb(p, 50, 110) +
-  wgk_sb(p, 51, 116) +
-  wgk_sb(p, 52, 115) +
-  wgk_sb(p, 53, 45) +
-  wgk_sb(p, 54, 117) +
-  wgk_sb(p, 55, 112) +
-  wgk_sb(p, 56, 115) +
-  wgk_sb(p, 57, 116) +
-  wgk_sb(p, 58, 114) +
-  wgk_sb(p, 59, 101) +
-  wgk_sb(p, 60, 97) +
-  wgk_sb(p, 61, 109) +
-  wgk_sb(p, 62, 46) +
-  wgk_sb(p, 63, 99) +
+  let _w = buf_set_u64(p, 0, 8098436605526699823) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 7310030993676530548) +
+  buf_set_u64(p, 24, 8028915816469591150) +
+  buf_set_u64(p, 32, 3420605315973787513) +
+  buf_set_u64(p, 40, 7017282731934507885) +
+  buf_set_u64(p, 48, 8103433078420956519) +
+  buf_set_u64(p, 56, 7146769923764810867) +
   wgk_sb(p, 64, 111) +
   wgk_sb(p, 65, 110) +
   wgk_sb(p, 66, 102) +
@@ -6235,46 +5220,11 @@ fn wgk_is_mp_unit_flag(idx: int) -> int =
 
 /// Write default path /srv/projects/mexc/tools/browser_idle_park.py.
 effect(fs_rw) fn wgk_write_default_mp_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 115) +
-  wgk_sb(p, 2, 114) +
-  wgk_sb(p, 3, 118) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 112) +
-  wgk_sb(p, 6, 114) +
-  wgk_sb(p, 7, 111) +
-  wgk_sb(p, 8, 106) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 99) +
-  wgk_sb(p, 11, 116) +
-  wgk_sb(p, 12, 115) +
-  wgk_sb(p, 13, 47) +
-  wgk_sb(p, 14, 109) +
-  wgk_sb(p, 15, 101) +
-  wgk_sb(p, 16, 120) +
-  wgk_sb(p, 17, 99) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 116) +
-  wgk_sb(p, 20, 111) +
-  wgk_sb(p, 21, 111) +
-  wgk_sb(p, 22, 108) +
-  wgk_sb(p, 23, 115) +
-  wgk_sb(p, 24, 47) +
-  wgk_sb(p, 25, 98) +
-  wgk_sb(p, 26, 114) +
-  wgk_sb(p, 27, 111) +
-  wgk_sb(p, 28, 119) +
-  wgk_sb(p, 29, 115) +
-  wgk_sb(p, 30, 101) +
-  wgk_sb(p, 31, 114) +
-  wgk_sb(p, 32, 95) +
-  wgk_sb(p, 33, 105) +
-  wgk_sb(p, 34, 100) +
-  wgk_sb(p, 35, 108) +
-  wgk_sb(p, 36, 101) +
-  wgk_sb(p, 37, 95) +
-  wgk_sb(p, 38, 112) +
-  wgk_sb(p, 39, 97) +
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 7308549943212598634) +
+  buf_set_u64(p, 16, 8317145136327779192) +
+  buf_set_u64(p, 24, 8243121649779630639) +
+  buf_set_u64(p, 32, 7021216708285458783) +
   wgk_sb(p, 40, 114) +
   wgk_sb(p, 41, 107) +
   wgk_sb(p, 42, 46) +
@@ -6285,46 +5235,11 @@ effect(fs_rw) fn wgk_write_default_mp_scr(p: int) -> int =
 
 /// Write default path /etc/systemd/system/mexc-browser.service.
 effect(fs_rw) fn wgk_write_default_mp_unit(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 121) +
-  wgk_sb(p, 7, 115) +
-  wgk_sb(p, 8, 116) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 109) +
-  wgk_sb(p, 11, 100) +
-  wgk_sb(p, 12, 47) +
-  wgk_sb(p, 13, 115) +
-  wgk_sb(p, 14, 121) +
-  wgk_sb(p, 15, 115) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 101) +
-  wgk_sb(p, 18, 109) +
-  wgk_sb(p, 19, 47) +
-  wgk_sb(p, 20, 109) +
-  wgk_sb(p, 21, 101) +
-  wgk_sb(p, 22, 120) +
-  wgk_sb(p, 23, 99) +
-  wgk_sb(p, 24, 45) +
-  wgk_sb(p, 25, 98) +
-  wgk_sb(p, 26, 114) +
-  wgk_sb(p, 27, 111) +
-  wgk_sb(p, 28, 119) +
-  wgk_sb(p, 29, 115) +
-  wgk_sb(p, 30, 101) +
-  wgk_sb(p, 31, 114) +
-  wgk_sb(p, 32, 46) +
-  wgk_sb(p, 33, 115) +
-  wgk_sb(p, 34, 101) +
-  wgk_sb(p, 35, 114) +
-  wgk_sb(p, 36, 118) +
-  wgk_sb(p, 37, 105) +
-  wgk_sb(p, 38, 99) +
-  wgk_sb(p, 39, 101) +
+  let _w = buf_set_u64(p, 0, 8320808433912931631) +
+  buf_set_u64(p, 8, 8320808433929250164) +
+  buf_set_u64(p, 16, 7167590326581683572) +
+  buf_set_u64(p, 24, 8243121649779630637) +
+  buf_set_u64(p, 32, 7305798977971385134) +
   wgk_sb(p, 40, 0) in
   40 + (_w & 0);
 
@@ -6418,46 +5333,11 @@ fn wgk_is_sw_ru2_flag(idx: int) -> int =
 
 /// Write default path /opt/server-guard/linux/spaceweb_recovery.py.
 effect(fs_rw) fn wgk_write_default_sw_scr(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 111) +
-  wgk_sb(p, 2, 112) +
-  wgk_sb(p, 3, 116) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 103) +
-  wgk_sb(p, 13, 117) +
-  wgk_sb(p, 14, 97) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 100) +
-  wgk_sb(p, 17, 47) +
-  wgk_sb(p, 18, 108) +
-  wgk_sb(p, 19, 105) +
-  wgk_sb(p, 20, 110) +
-  wgk_sb(p, 21, 117) +
-  wgk_sb(p, 22, 120) +
-  wgk_sb(p, 23, 47) +
-  wgk_sb(p, 24, 115) +
-  wgk_sb(p, 25, 112) +
-  wgk_sb(p, 26, 97) +
-  wgk_sb(p, 27, 99) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 119) +
-  wgk_sb(p, 30, 101) +
-  wgk_sb(p, 31, 98) +
-  wgk_sb(p, 32, 95) +
-  wgk_sb(p, 33, 114) +
-  wgk_sb(p, 34, 101) +
-  wgk_sb(p, 35, 99) +
-  wgk_sb(p, 36, 111) +
-  wgk_sb(p, 37, 118) +
-  wgk_sb(p, 38, 101) +
-  wgk_sb(p, 39, 114) +
+  let _w = buf_set_u64(p, 0, 8243121340625743663) +
+  buf_set_u64(p, 8, 8241997879069271414) +
+  buf_set_u64(p, 16, 3420613034063441764) +
+  buf_set_u64(p, 24, 7090204465707446387) +
+  buf_set_u64(p, 32, 8243124913752601183) +
   wgk_sb(p, 40, 121) +
   wgk_sb(p, 41, 46) +
   wgk_sb(p, 42, 112) +
@@ -6467,46 +5347,11 @@ effect(fs_rw) fn wgk_write_default_sw_scr(p: int) -> int =
 
 /// Write default path /etc/server-guard/spaceweb-recovery-ru1.json.
 effect(fs_rw) fn wgk_write_default_sw_ru1(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 103) +
-  wgk_sb(p, 13, 117) +
-  wgk_sb(p, 14, 97) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 100) +
-  wgk_sb(p, 17, 47) +
-  wgk_sb(p, 18, 115) +
-  wgk_sb(p, 19, 112) +
-  wgk_sb(p, 20, 97) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 119) +
-  wgk_sb(p, 24, 101) +
-  wgk_sb(p, 25, 98) +
-  wgk_sb(p, 26, 45) +
-  wgk_sb(p, 27, 114) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 99) +
-  wgk_sb(p, 30, 111) +
-  wgk_sb(p, 31, 118) +
-  wgk_sb(p, 32, 101) +
-  wgk_sb(p, 33, 114) +
-  wgk_sb(p, 34, 121) +
-  wgk_sb(p, 35, 45) +
-  wgk_sb(p, 36, 114) +
-  wgk_sb(p, 37, 117) +
-  wgk_sb(p, 38, 49) +
-  wgk_sb(p, 39, 46) +
+  let _w = buf_set_u64(p, 0, 8243121340340790575) +
+  buf_set_u64(p, 8, 8241997879069271414) +
+  buf_set_u64(p, 16, 8603391933310775140) +
+  buf_set_u64(p, 24, 8534149106248802917) +
+  buf_set_u64(p, 32, 3328570732853162597) +
   wgk_sb(p, 40, 106) +
   wgk_sb(p, 41, 115) +
   wgk_sb(p, 42, 111) +
@@ -6516,46 +5361,11 @@ effect(fs_rw) fn wgk_write_default_sw_ru1(p: int) -> int =
 
 /// Write default path /etc/server-guard/spaceweb-recovery-ru2.json.
 effect(fs_rw) fn wgk_write_default_sw_ru2(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 101) +
-  wgk_sb(p, 2, 116) +
-  wgk_sb(p, 3, 99) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 101) +
-  wgk_sb(p, 7, 114) +
-  wgk_sb(p, 8, 118) +
-  wgk_sb(p, 9, 101) +
-  wgk_sb(p, 10, 114) +
-  wgk_sb(p, 11, 45) +
-  wgk_sb(p, 12, 103) +
-  wgk_sb(p, 13, 117) +
-  wgk_sb(p, 14, 97) +
-  wgk_sb(p, 15, 114) +
-  wgk_sb(p, 16, 100) +
-  wgk_sb(p, 17, 47) +
-  wgk_sb(p, 18, 115) +
-  wgk_sb(p, 19, 112) +
-  wgk_sb(p, 20, 97) +
-  wgk_sb(p, 21, 99) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 119) +
-  wgk_sb(p, 24, 101) +
-  wgk_sb(p, 25, 98) +
-  wgk_sb(p, 26, 45) +
-  wgk_sb(p, 27, 114) +
-  wgk_sb(p, 28, 101) +
-  wgk_sb(p, 29, 99) +
-  wgk_sb(p, 30, 111) +
-  wgk_sb(p, 31, 118) +
-  wgk_sb(p, 32, 101) +
-  wgk_sb(p, 33, 114) +
-  wgk_sb(p, 34, 121) +
-  wgk_sb(p, 35, 45) +
-  wgk_sb(p, 36, 114) +
-  wgk_sb(p, 37, 117) +
-  wgk_sb(p, 38, 50) +
-  wgk_sb(p, 39, 46) +
+  let _w = buf_set_u64(p, 0, 8243121340340790575) +
+  buf_set_u64(p, 8, 8241997879069271414) +
+  buf_set_u64(p, 16, 8603391933310775140) +
+  buf_set_u64(p, 24, 8534149106248802917) +
+  buf_set_u64(p, 32, 3328852207829873253) +
   wgk_sb(p, 40, 106) +
   wgk_sb(p, 41, 115) +
   wgk_sb(p, 42, 111) +
@@ -6691,38 +5501,10 @@ fn wgk_is_mm_wm_flag(idx: int) -> int =
 
 /// Write default path /a0/usr/projects/mcp_webagents/runtime.
 effect(fs_rw) fn wgk_write_default_mm_rt(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 97) +
-  wgk_sb(p, 2, 48) +
-  wgk_sb(p, 3, 47) +
-  wgk_sb(p, 4, 117) +
-  wgk_sb(p, 5, 115) +
-  wgk_sb(p, 6, 114) +
-  wgk_sb(p, 7, 47) +
-  wgk_sb(p, 8, 112) +
-  wgk_sb(p, 9, 114) +
-  wgk_sb(p, 10, 111) +
-  wgk_sb(p, 11, 106) +
-  wgk_sb(p, 12, 101) +
-  wgk_sb(p, 13, 99) +
-  wgk_sb(p, 14, 116) +
-  wgk_sb(p, 15, 115) +
-  wgk_sb(p, 16, 47) +
-  wgk_sb(p, 17, 109) +
-  wgk_sb(p, 18, 99) +
-  wgk_sb(p, 19, 112) +
-  wgk_sb(p, 20, 95) +
-  wgk_sb(p, 21, 119) +
-  wgk_sb(p, 22, 101) +
-  wgk_sb(p, 23, 98) +
-  wgk_sb(p, 24, 97) +
-  wgk_sb(p, 25, 103) +
-  wgk_sb(p, 26, 101) +
-  wgk_sb(p, 27, 110) +
-  wgk_sb(p, 28, 116) +
-  wgk_sb(p, 29, 115) +
-  wgk_sb(p, 30, 47) +
-  wgk_sb(p, 31, 114) +
+  let _w = buf_set_u64(p, 0, 3418922014267695407) +
+  buf_set_u64(p, 8, 8319383698888684144) +
+  buf_set_u64(p, 16, 7090204440155876655) +
+  buf_set_u64(p, 24, 8227921988134725473) +
   wgk_sb(p, 32, 117) +
   wgk_sb(p, 33, 110) +
   wgk_sb(p, 34, 116) +
@@ -6734,30 +5516,9 @@ effect(fs_rw) fn wgk_write_default_mm_rt(p: int) -> int =
 
 /// Write default path /var/tmp/mcp-webagents/audit.
 effect(fs_rw) fn wgk_write_default_mm_au(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 116) +
-  wgk_sb(p, 6, 109) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 109) +
-  wgk_sb(p, 10, 99) +
-  wgk_sb(p, 11, 112) +
-  wgk_sb(p, 12, 45) +
-  wgk_sb(p, 13, 119) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 98) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 110) +
-  wgk_sb(p, 20, 116) +
-  wgk_sb(p, 21, 115) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 97) +
+  let _w = buf_set_u64(p, 0, 8101259051840665135) +
+  buf_set_u64(p, 8, 7090204225407511855) +
+  buf_set_u64(p, 16, 7002942889489950561) +
   wgk_sb(p, 24, 117) +
   wgk_sb(p, 25, 100) +
   wgk_sb(p, 26, 105) +
@@ -6767,30 +5528,9 @@ effect(fs_rw) fn wgk_write_default_mm_au(p: int) -> int =
 
 /// Write default path /run/mcp-webagents/hot-state.
 effect(fs_rw) fn wgk_write_default_mm_hs(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 114) +
-  wgk_sb(p, 2, 117) +
-  wgk_sb(p, 3, 110) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 104) +
-  wgk_sb(p, 20, 111) +
-  wgk_sb(p, 21, 116) +
-  wgk_sb(p, 22, 45) +
-  wgk_sb(p, 23, 115) +
+  let _w = buf_set_u64(p, 0, 8098436605426364975) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 8299417710151824244) +
   wgk_sb(p, 24, 116) +
   wgk_sb(p, 25, 97) +
   wgk_sb(p, 26, 116) +
@@ -6800,38 +5540,10 @@ effect(fs_rw) fn wgk_write_default_mm_hs(p: int) -> int =
 
 /// Write default path /var/tmp/mcp-webagents/state-index.
 effect(fs_rw) fn wgk_write_default_mm_sq(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 118) +
-  wgk_sb(p, 2, 97) +
-  wgk_sb(p, 3, 114) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 116) +
-  wgk_sb(p, 6, 109) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 47) +
-  wgk_sb(p, 9, 109) +
-  wgk_sb(p, 10, 99) +
-  wgk_sb(p, 11, 112) +
-  wgk_sb(p, 12, 45) +
-  wgk_sb(p, 13, 119) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 98) +
-  wgk_sb(p, 16, 97) +
-  wgk_sb(p, 17, 103) +
-  wgk_sb(p, 18, 101) +
-  wgk_sb(p, 19, 110) +
-  wgk_sb(p, 20, 116) +
-  wgk_sb(p, 21, 115) +
-  wgk_sb(p, 22, 47) +
-  wgk_sb(p, 23, 115) +
-  wgk_sb(p, 24, 116) +
-  wgk_sb(p, 25, 97) +
-  wgk_sb(p, 26, 116) +
-  wgk_sb(p, 27, 101) +
-  wgk_sb(p, 28, 45) +
-  wgk_sb(p, 29, 105) +
-  wgk_sb(p, 30, 110) +
-  wgk_sb(p, 31, 100) +
+  let _w = buf_set_u64(p, 0, 8101259051840665135) +
+  buf_set_u64(p, 8, 7090204225407511855) +
+  buf_set_u64(p, 16, 8299979582172653409) +
+  buf_set_u64(p, 24, 7236837294927536500) +
   wgk_sb(p, 32, 101) +
   wgk_sb(p, 33, 120) +
   wgk_sb(p, 34, 0) in
@@ -6839,38 +5551,10 @@ effect(fs_rw) fn wgk_write_default_mm_sq(p: int) -> int =
 
 /// Write default path /run/mcp-webagents/worker-metrics.
 effect(fs_rw) fn wgk_write_default_mm_wm(p: int) -> int =
-  let _w = wgk_sb(p, 0, 47) +
-  wgk_sb(p, 1, 114) +
-  wgk_sb(p, 2, 117) +
-  wgk_sb(p, 3, 110) +
-  wgk_sb(p, 4, 47) +
-  wgk_sb(p, 5, 109) +
-  wgk_sb(p, 6, 99) +
-  wgk_sb(p, 7, 112) +
-  wgk_sb(p, 8, 45) +
-  wgk_sb(p, 9, 119) +
-  wgk_sb(p, 10, 101) +
-  wgk_sb(p, 11, 98) +
-  wgk_sb(p, 12, 97) +
-  wgk_sb(p, 13, 103) +
-  wgk_sb(p, 14, 101) +
-  wgk_sb(p, 15, 110) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 119) +
-  wgk_sb(p, 20, 111) +
-  wgk_sb(p, 21, 114) +
-  wgk_sb(p, 22, 107) +
-  wgk_sb(p, 23, 101) +
-  wgk_sb(p, 24, 114) +
-  wgk_sb(p, 25, 45) +
-  wgk_sb(p, 26, 109) +
-  wgk_sb(p, 27, 101) +
-  wgk_sb(p, 28, 116) +
-  wgk_sb(p, 29, 114) +
-  wgk_sb(p, 30, 105) +
-  wgk_sb(p, 31, 99) +
+  let _w = buf_set_u64(p, 0, 8098436605426364975) +
+  buf_set_u64(p, 8, 7954877984780154669) +
+  buf_set_u64(p, 16, 7308060643405296500) +
+  buf_set_u64(p, 24, 7163382526552911218) +
   wgk_sb(p, 32, 115) +
   wgk_sb(p, 33, 0) in
   33 + (_w & 0);
@@ -6897,7 +5581,7 @@ effect(fs_rw) fn wgk_run_mm_selftest() -> int =
   let ok3 = (n3 == 34 && wgk_ub(p, 0) == 47 && wgk_ub(p, 33) == 120 && wgk_ub(p, 34) == 0) ? 1 : 0 in
   let n4 = wgk_write_default_mm_wm(p) in
   let ok4 = (n4 == 33 && wgk_ub(p, 0) == 47 && wgk_ub(p, 32) == 115 && wgk_ub(p, 33) == 0) ? 1 : 0 in
-  let _w = wgk_sb(p, 0, 47) + wgk_sb(p, 1, 110) + wgk_sb(p, 2, 111) + wgk_sb(p, 3, 110) + wgk_sb(p, 4, 101) + wgk_sb(p, 5, 45) + wgk_sb(p, 6, 109) + wgk_sb(p, 7, 109) + wgk_sb(p, 8, 0) in
+  let _w = buf_set_u64(p, 0, 7885008436263349807) + wgk_sb(p, 8, 0) in
   let ok5 = (wgk_mm_check_dir(p) == 2 + (_w & 0)) ? 1 : 0 in
   let total = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 in
   (total == 6) ? (
