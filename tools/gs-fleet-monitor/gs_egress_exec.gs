@@ -925,7 +925,7 @@ effect(mmap) fn mcr_put_env_path(dst: int) -> int =
 
 /// Checks that path exists, is readable, and has size > 0 without retaining content.
 effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 0 : (
     let n = sys_read(fd, probe_buf, 1) in
     let cl = sys_close(fd) in
@@ -934,12 +934,12 @@ effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
 
 /// Checks that path exists and is readable (regular file, O_NOFOLLOW-enforced runtime).
 effect(fs_rw) fn mcr_file_exists_ro(path: int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
 
 /// Checks that a runtime binary path exists; allows -ELOOP (-40) for symlinked /usr/bin/python3 under O_NOFOLLOW.
 effect(fs_rw) fn mcr_bin_exists(path: int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd == (0 - 40)) ? 1 :
   (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
 
@@ -954,7 +954,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_exec_wait(bin: int, 
   let pid = sys_fork() in
   (pid < 0) ? (1 + (z0 & 0)) : (
     (pid == 0) ? (
-      let dn = (silence_stdout == 1) ? sys_openat(0 - 100, devnull_path, 524289, 0) : (0 - 1) in
+      let dn = (silence_stdout == 1) ? sys_openat(0 - 100, devnull_path, 655361, 0) : (0 - 1) in
       let d1 = (silence_stdout == 1 && dn >= 0) ? sys_dup2(dn, 1) : 0 in
       let c1 = (silence_stdout == 1 && dn >= 0) ? sys_close(dn) : 0 in
       let er = sys_execve(bin, argv, envp) in
