@@ -395,9 +395,7 @@ fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let o4 = mf_put_dec(b, o3 + 3, deny) in
   let _4 = buf_set_byte(b, o4, 32) + buf_set_byte(b, o4 + 1, 105) + buf_set_byte(b, o4 + 2, 61) in
   let o5 = mf_put_dec(b, o4 + 3, insns) in
-  let _5 = buf_set_byte(b, o5, 32) + buf_set_byte(b, o5 + 1, 99) + buf_set_byte(b, o5 + 2, 108) + buf_set_byte(b, o5 + 3, 111) + buf_set_byte(b, o5 + 4, 110) + buf_set_byte(b, o5 + 5, 101) + buf_set_byte(b, o5 + 6, 95) +
-           buf_set_byte(b, o5 + 7, 100) + buf_set_byte(b, o5 + 8, 61) + buf_set_byte(b, o5 + 9, 48) + buf_set_byte(b, o5 + 10, 120) + buf_set_byte(b, o5 + 11, 55) + buf_set_byte(b, o5 + 12, 101) +
-           buf_set_byte(b, o5 + 13, 48) + buf_set_byte(b, o5 + 14, 50) + buf_set_byte(b, o5 + 15, 50) + buf_set_byte(b, o5 + 16, 48) + buf_set_byte(b, o5 + 17, 48) + buf_set_byte(b, o5 + 18, 48) + buf_set_byte(b, o5 + 19, 10) in
+  let _5 = buf_set_u64(b, o5, 7232611051570488096) + buf_set_u64(b, o5 + 8, 3617006662012383293) + buf_set_u64(b, o5 + 12, 734139722820104293) in
   let total = o5 + 20 in
   (((_0 + _1 + _2 + _3 + _4 + _5) & 0) == 0 && fx_write(1, b, total) == total) ? 0 : 1;
 

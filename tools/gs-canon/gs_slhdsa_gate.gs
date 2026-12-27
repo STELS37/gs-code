@@ -779,16 +779,7 @@ effect(mmap) fn init_seq_step(acc:int, i:int, b:int, dst:int, base:int) -> int =
 
 /// SLH-DSA gate helper `init_msg` (init msg) (b:int, off:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn init_msg(b:int, off:int) -> int =
-  let _0 = sl_sb(b, off + 0, 71) in   let _1 = sl_sb(b, off + 1, 83) in   let _2 = sl_sb(b, off + 2, 45) in
-  let _3 = sl_sb(b, off + 3, 70) in   let _4 = sl_sb(b, off + 4, 73) in   let _5 = sl_sb(b, off + 5, 80) in
-  let _6 = sl_sb(b, off + 6, 83) in   let _7 = sl_sb(b, off + 7, 50) in   let _8 = sl_sb(b, off + 8, 48) in
-  let _9 = sl_sb(b, off + 9, 53) in   let _10 = sl_sb(b, off + 10, 45) in let _11 = sl_sb(b, off + 11, 83) in
-  let _12 = sl_sb(b, off + 12, 76) in let _13 = sl_sb(b, off + 13, 72) in let _14 = sl_sb(b, off + 14, 45) in
-  let _15 = sl_sb(b, off + 15, 68) in let _16 = sl_sb(b, off + 16, 83) in let _17 = sl_sb(b, off + 17, 65) in
-  let _18 = sl_sb(b, off + 18, 45) in let _19 = sl_sb(b, off + 19, 83) in let _20 = sl_sb(b, off + 20, 72) in
-  let _21 = sl_sb(b, off + 21, 65) in let _22 = sl_sb(b, off + 22, 75) in let _23 = sl_sb(b, off + 23, 69) in
-  let _24 = sl_sb(b, off + 24, 45) in let _25 = sl_sb(b, off + 25, 49) in let _26 = sl_sb(b, off + 26, 50) in
-  let _27 = sl_sb(b, off + 27, 56) in let _28 = sl_sb(b, off + 28, 102) in
+  let _0 = buf_set_u64(b, off, 3626330400603591495) + buf_set_u64(b, off + 8, 4912662261181265200) + buf_set_u64(b, off + 16, 4993156390759252307) + buf_set_u64(b, off + 21, 7365692377358748481) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = 0 in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = 0 in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = 0 in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0;
 
 // Expected PK_ROOT (fb9a32a81bd1de242fe5406f7d3a6245) & R (67bbba8a343f131e5c7e0841b22ab903)
