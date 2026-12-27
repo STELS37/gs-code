@@ -6,11 +6,16 @@
 // Usage: gs_checks_tsv_guard.elf [path]  (default: ci/checks.tsv)
 // Exit: 0=PASS, 1=policy violation, 2=open/read/symlink error.
 
+/// Read unsigned byte from buffer at the given offset.
 effect(mmap) fn cg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write low 8 bits of value v to buffer at the given offset.
 effect(mmap) fn cg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Read little-endian 64-bit integer from buffer at the given offset.
 effect(mmap) fn cg_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Write little-endian 64-bit integer v to buffer at the given offset.
 effect(mmap) fn cg_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Loop step helper accumulating eq state.
 effect(mmap) fn cg_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (
     let buf = cg_r64(st, 0) in
@@ -19,6 +24,7 @@ effect(mmap) fn cg_eq_step(acc:int, i:int, st:int) -> int =
     cg_ub(buf, o1 + i) == cg_ub(buf, o2 + i) ? 1 : 0
   );
 
+/// Perform key eq (effect: mmap).
 effect(mmap) fn cg_key_eq(st:int, o1:int, l1:int, o2:int, l2:int) -> int =
   l1 != l2 ? 0 : (
     let _1 = cg_w64(st, 112, o1) in
@@ -27,6 +33,7 @@ effect(mmap) fn cg_key_eq(st:int, o1:int, l1:int, o2:int, l2:int) -> int =
     eq
   );
 
+/// Loop step helper accumulating dup state.
 effect(mmap) fn cg_dup_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 : (
     let rows = cg_r64(st, 24) in
@@ -40,6 +47,7 @@ effect(mmap) fn cg_dup_step(acc:int, i:int, st:int) -> int =
     )
   );
 
+/// Check req and return pass/fail status.
 effect(mmap) fn cg_check_req(st:int, ko:int, kl:int) -> int =
   let buf = cg_r64(st, 0) in
   let m0 = cg_r64(st, 56) in
@@ -65,6 +73,7 @@ effect(mmap) fn cg_check_req(st:int, ko:int, kl:int) -> int =
   let m20 = (kl == 30 && cg_r64(buf, ko + 0) == 7867057885643175282 && cg_r64(buf, ko + 8) == 7378429390640149349 && cg_r64(buf, ko + 16) == 7310236598143510892 && cg_ub(buf, ko + 24) == 108 && cg_ub(buf, ko + 25) == 102 && cg_ub(buf, ko + 26) == 116 && cg_ub(buf, ko + 27) == 101 && cg_ub(buf, ko + 28) == 115 && cg_ub(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
   cg_w64(st, 56, m20);
 
+/// Iterative step helper for find nl.
 effect(mmap) fn cg_find_nl_step(pos:int, _i:int, st:int) -> int =
   let n = cg_r64(st, 8) in
   pos >= n ? pos : (
@@ -72,6 +81,7 @@ effect(mmap) fn cg_find_nl_step(pos:int, _i:int, st:int) -> int =
     cg_ub(buf, pos) == 10 ? pos : (pos + 1)
   );
 
+/// Iterative step helper for scan line.
 effect(mmap) fn cg_scan_line_step(pos:int, _i:int, st:int) -> int =
   let le = cg_r64(st, 176) in
   pos >= le ? pos : (
@@ -86,6 +96,7 @@ effect(mmap) fn cg_scan_line_step(pos:int, _i:int, st:int) -> int =
     ) : (pos + 1)
   );
 
+/// Loop step helper accumulating process state.
 effect(mmap) fn cg_process_step(acc:int, _i:int, st:int) -> int =
   let done = cg_r64(st, 80) in
   let bad = cg_r64(st, 32) in
@@ -145,6 +156,7 @@ effect(mmap) fn cg_process_step(acc:int, _i:int, st:int) -> int =
     )
   );
 
+/// Read loop from the input buffer or path.
 effect(read, mmap) fn cg_read_loop(off:int, _i:int, st:int) -> int =
   let done = cg_r64(st, 80) in
   done != 0 ? off : (
@@ -160,6 +172,7 @@ effect(read, mmap) fn cg_read_loop(off:int, _i:int, st:int) -> int =
     )
   );
 
+/// Iterative step helper for dec.
 effect(mmap) fn cg_dec_step(pos:int, _i:int, s:int) -> int =
   let x = cg_r64(s, 0) in
   x == 0 ? pos : (
@@ -171,6 +184,7 @@ effect(mmap) fn cg_dec_step(pos:int, _i:int, s:int) -> int =
     (pos - 1) + ((_w1 + _w2) & 0)
   );
 
+/// Write dec into the target buffer or fd.
 effect(write, mmap) fn cg_write_dec(fd:int, tmp:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) : (
     let _x = cg_w64(tmp, 0, v) in
@@ -179,6 +193,7 @@ effect(write, mmap) fn cg_write_dec(fd:int, tmp:int, v:int) -> int =
     sys_write(fd, tmp + 64 + start, 20 - start)
   );
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(4325376) in
   mem <= 0 ? sys_exit(2) :

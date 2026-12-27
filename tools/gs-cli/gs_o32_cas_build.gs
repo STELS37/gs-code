@@ -11,26 +11,33 @@
 
 import "std/slice.gs"
 
+/// Read unsigned byte from buffer at the given offset.
 effect(mmap) fn w27_o32b_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write low 8 bits of value v to buffer at the given offset.
 effect(mmap) fn w27_o32b_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
+/// Read little-endian 64-bit integer from buffer at the given offset.
 effect(mmap) fn w27_o32b_rd64(b:int, o:int) -> int =
   w27_o32b_ub(b, o) | (w27_o32b_ub(b, o + 1) << 8) | (w27_o32b_ub(b, o + 2) << 16) | (w27_o32b_ub(b, o + 3) << 24) |
   (w27_o32b_ub(b, o + 4) << 32) | (w27_o32b_ub(b, o + 5) << 40) | (w27_o32b_ub(b, o + 6) << 48) | (w27_o32b_ub(b, o + 7) << 56);
 
+/// Write little-endian 64-bit integer v to buffer at the given offset.
 effect(mmap) fn w27_o32b_wr64(b:int, o:int, v:int) -> int =
   (w27_o32b_sb(b, o, v & 255) + w27_o32b_sb(b, o + 1, (v >> 8) & 255) +
    w27_o32b_sb(b, o + 2, (v >> 16) & 255) + w27_o32b_sb(b, o + 3, (v >> 24) & 255) +
    w27_o32b_sb(b, o + 4, (v >> 32) & 255) + w27_o32b_sb(b, o + 5, (v >> 40) & 255) +
    w27_o32b_sb(b, o + 6, (v >> 48) & 255) + w27_o32b_sb(b, o + 7, (v >> 56) & 255)) & 0;
 
+/// Return length of null-terminated C string at pointer p.
 effect(mmap) fn w27_o32b_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
+/// Loop step helper accumulating copy state.
 effect(mmap) fn w27_o32b_copy_step(acc:int, i:int, base:int) -> int =
   let src = buf_u64(base, 0) in
   let dst = buf_u64(base, 8) in
   acc + w27_o32b_sb(dst, i, w27_o32b_ub(src, i));
 
+/// Copy copy bytes bytes into the destination buffer.
 effect(mmap) fn w27_o32b_copy_bytes(base:int, dst:int, src:int, n:int) -> int =
   let u0 = buf_set_u64(base, 0, src) in
   let u1 = buf_set_u64(base, 8, dst) in
@@ -38,30 +45,36 @@ effect(mmap) fn w27_o32b_copy_bytes(base:int, dst:int, src:int, n:int) -> int =
   n + ((u0 + u1 + u2) & 0);
 
 // Dual 64-bit content hash (128-bit CAS key)
+/// Iterative step helper for hash a.
 effect(mmap) fn hash_a_step(h:int, i:int, src:int) -> int =
   let c = w27_o32b_ub(src, i) in
   ((h ^ c) * 1099511628211) & 9223372036854775807;
 
+/// Iterative step helper for hash b.
 effect(mmap) fn hash_b_step(h:int, i:int, src:int) -> int =
   let c = w27_o32b_ub(src, i) in
   (((h * 6364136223846793005) + 1442695040888963407) ^ (c + i * 131)) & 9223372036854775807;
 
+/// Format hex ch into the output buffer.
 effect(mmap) fn w27_o32b_hex_ch(n:int) -> int =
   let d = n & 15 in
   d < 10 ? (48 + d) : (87 + d);
 
+/// Loop step helper accumulating write hex16 state.
 effect(mmap) fn write_hex16_step(acc:int, i:int, base:int) -> int =
   let val = buf_u64(base, 16) in
   let dst = buf_u64(base, 24) in
   let shift = (15 - i) * 4 in
   acc + w27_o32b_sb(dst, i, w27_o32b_hex_ch((val >> shift) & 15));
 
+/// Write hex16 into the target buffer or fd.
 effect(mmap) fn write_hex16(base:int, dst:int, val:int) -> int =
   let u0 = buf_set_u64(base, 16, val) in
   let u1 = buf_set_u64(base, 24, dst) in
   let u2 = iterate(write_hex16_step, 16, 0, base) in
   16 + ((u0 + u1 + u2) & 0);
 
+/// Perform compute cas key (effect: mmap).
 effect(mmap) fn compute_cas_key(base:int, src:int, slen:int, key_dst:int) -> int =
   let ha = iterate(hash_a_step, slen, 2166136261 ^ slen, src) in
   let hb = iterate(hash_b_step, slen, 1315423911 ^ (slen * 2654435761), src) in
@@ -71,11 +84,13 @@ effect(mmap) fn compute_cas_key(base:int, src:int, slen:int, key_dst:int) -> int
   32 + ((u0 + u1 + u2) & 0);
 
 // Fail-closed ELF64 header check (\x7fELF, class=2)
+/// Predicate checking whether valid elf64 holds.
 effect(mmap) fn w27_o32b_is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && w27_o32b_ub(buf, 0) == 127 && w27_o32b_ub(buf, 1) == 69 &&
    w27_o32b_ub(buf, 2) == 76 && w27_o32b_ub(buf, 3) == 70 && w27_o32b_ub(buf, 4) == 2) ? 1 : 0;
 
 // Read entire file into buf (up to cap bytes, returns bytes read or <0 on error)
+/// Loop step helper accumulating read loop state.
 effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -> int =
   acc < 0 ? acc :
   let done = buf_u64(base, 32) in
@@ -91,6 +106,7 @@ effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -
   r == 0 ? (let u = w27_o32b_wr64(base, 32, 1) in acc + (u & 0)) :
   acc + r;
 
+/// Perform gocbw16 read file all (effect: mmap, fs_ro, read).
 effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -102,6 +118,7 @@ effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, 
   let uc = sys_close(fd) in
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
 
+/// Write file all into the target buffer or fd.
 effect(mmap, fs_rw, write) fn w27_o32b_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) :
@@ -110,6 +127,7 @@ effect(mmap, fs_rw, write) fn w27_o32b_write_file_all(path:int, buf:int, n:int, 
   (w == n ? 0 : (0 - 2)) + (uc & 0);
 
 // Monotonic clock in microseconds
+/// Perform now us (effect: mmap, time).
 effect(mmap, time) fn w27_o32b_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = buf_u64(ts, 0) in
@@ -117,11 +135,13 @@ effect(mmap, time) fn w27_o32b_now_us(ts:int) -> int =
   sec * 1000000 + (nsec / 1000) + (r & 0);
 
 // Decimal formatter (up to 16 digits)
+/// Format fmt dec digits into the output buffer.
 effect(mmap) fn fmt_dec_digits(v:int, tmp:int, idx:int) -> int =
   let d = v - (v / 10) * 10 in
   let u = w27_o32b_sb(tmp, idx, 48 + d) in
   v / 10 + (u & 0);
 
+/// Iterative step helper for fmt dec.
 effect(mmap) fn w27_o32b_fmt_dec_step(st:int, i:int, base:int) -> int =
   let v = st >> 8 in
   let cnt = st & 255 in
@@ -129,11 +149,13 @@ effect(mmap) fn w27_o32b_fmt_dec_step(st:int, i:int, base:int) -> int =
   let nv = fmt_dec_digits(v, base + 2400, cnt) in
   (nv << 8) | (cnt + 1);
 
+/// Loop step helper accumulating fmt dec rev state.
 effect(mmap) fn fmt_dec_rev_step(acc:int, i:int, base:int) -> int =
   let dst = buf_u64(base, 112) in
   let cnt = buf_u64(base, 120) in
   acc + w27_o32b_sb(dst, i, w27_o32b_ub(base + 2400, cnt - 1 - i));
 
+/// Format fmt dec into the output buffer.
 effect(mmap) fn fmt_dec(base:int, dst:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
   let st = iterate(w27_o32b_fmt_dec_step, 18, v << 8, base) in
@@ -144,11 +166,13 @@ effect(mmap) fn fmt_dec(base:int, dst:int, val:int) -> int =
   cnt + ((u0 + u1 + u2) & 0);
 
 // Static string writers for gs-seed argv (zero-shell direct execve)
+/// Put seed path into the target buffer or fd.
 effect(mmap) fn put_seed_path(p:int) -> int =
   let a = w27_o32b_wr64(p, 0, 8391178552680263470) + w27_o32b_wr64(p, 8, 8299416575328412018) in
   let b = buf_set_u64(p, 16, 6860733171171091813) + buf_set_u64(p, 23, 28829629447157343) in
   (a + b) & 0;
 
+/// Put seed flags into the target buffer or fd.
 effect(mmap) fn put_seed_flags(base:int) -> int =
   let f1 = base + 1280 in
   let u1 = buf_set_u64(f1, 0, 8026308938844876077) + buf_set_u64(f1, 6, 28548172761362275) in
@@ -163,6 +187,7 @@ effect(mmap) fn put_seed_flags(base:int) -> int =
   let u5 = buf_set_u64(f5, 0, 8241987958600838445) + buf_set_u64(f5, 2, 32495385077441395) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
+/// Spawn seed compile and return status code.
 effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
   let sp = base + 1024 in
   let u0 = put_seed_path(sp) in
@@ -193,6 +218,7 @@ effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:i
     (wp > 0 && st == 0) ? 0 : (0 - 11)
   );
 
+/// Emit diagnostic output for print result.
 effect(mmap, write) fn print_result(base:int, hit:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = w27_o32b_wr64(m, 0, 4782632869059056455) + w27_o32b_wr64(m, 8, 7022364301399443797) + w27_o32b_sb(m, 16, 116) + w27_o32b_sb(m, 17, 117) + w27_o32b_sb(m, 18, 115) + w27_o32b_sb(m, 19, 61) in
@@ -214,6 +240,7 @@ effect(mmap, write) fn print_result(base:int, hit:int, elapsed_us:int, nbytes:in
   let w = sys_write(1, m + ((p0 + p2 + p4 + p6 + p8) & 0), total) in
   w == total ? 0 : 1;
 
+/// Run selftest and return status code.
 effect(mmap, write) fn w27_o32b_run_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let b2 = base + 4224 in
@@ -238,24 +265,29 @@ effect(mmap, write) fn w27_o32b_run_selftest(base:int) -> int =
   w == 27 ? 0 : 15;
 
 // Check if arg is "--peer"
+/// Predicate checking whether peer flag holds.
 effect(mmap) fn is_peer_flag(p:int) -> int =
   (w27_o32b_ub(p, 0) == 45 && w27_o32b_ub(p, 1) == 45 && w27_o32b_ub(p, 2) == 112 &&
    w27_o32b_ub(p, 3) == 101 && w27_o32b_ub(p, 4) == 101 && w27_o32b_ub(p, 5) == 114 && w27_o32b_ub(p, 6) == 0) ? 1 : 0;
 
 // Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
+/// Put bridge path into the target buffer or fd.
 effect(mmap) fn put_bridge_path(p:int) -> int =
   let a = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 4, 7795568645537492015) in
   let b = buf_set_u64(p, 12, 7435270797274735209) + buf_set_u64(p, 16, 8315667409661813605) in
   let c = w27_o32b_wr64(p, 24, 8242255217201209188) + w27_o32b_wr64(p, 32, 7380385139297576041) + w27_o32b_sb(p, 40, 0) in
   (a + b + c) & 0;
 
+/// Put fetch flag into the target buffer or fd.
 effect(mmap) fn put_fetch_flag(p:int) -> int = (w27_o32b_wr64(p, 0, 29382749146459437)) & 0;
 
 // Static writers for embedded gsd.service defaults: port "39418" and "/var/lib/gsd/auth.key"
+/// Put default port into the target buffer or fd.
 effect(mmap) fn put_default_port(p:int) -> int =
   (w27_o32b_sb(p, 0, 51) + w27_o32b_sb(p, 1, 57) + w27_o32b_sb(p, 2, 52) + w27_o32b_sb(p, 3, 49) +
    w27_o32b_sb(p, 4, 56) + w27_o32b_sb(p, 5, 0)) & 0;
 
+/// Put default key path into the target buffer or fd.
 effect(mmap) fn put_default_key_path(p:int) -> int =
   let a = buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 4, 7238242479326719023) in
   let b = buf_set_u64(p, 12, 7307985846504087855) + buf_set_u64(p, 14, 34169983196492917) in
@@ -263,6 +295,7 @@ effect(mmap) fn put_default_key_path(p:int) -> int =
 
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
 // Note: net_tcp/socket/connect must be in effect() so inherited seccomp-BPF allows AF_INET in child.
+/// Spawn peer fetch and return status code.
 effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, kfile_ptr:int) -> int =
   let bp = base + 3072 in
   let ff = base + 3136 in
@@ -285,6 +318,7 @@ effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn
     wp <= 0 ? (0 - 11) : sig != 0 ? (128 + sig) : code
   );
 
+/// Emit diagnostic output for print remote hit.
 effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = w27_o32b_wr64(m, 0, 4782632869059056455) + w27_o32b_wr64(m, 8, 7022364301399443797) + w27_o32b_sb(m, 16, 116) + w27_o32b_sb(m, 17, 117) + w27_o32b_sb(m, 18, 115) + w27_o32b_sb(m, 19, 61) in
@@ -608,6 +642,7 @@ fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
     dc_print_summary(base, db, rc1, n_deps, t1 - t0, src_path)
   );
 
+/// Entry point dispatching CLI flags and executing the module workflow.
 effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(3145728) in

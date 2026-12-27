@@ -3,6 +3,7 @@ import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 0 in buffer b.
 fn init_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 160000, 3978425819141910832) in
   let w1 = bslice_put_u64_le_ret(b, 160008, 7378413942531504440) in
@@ -39,6 +40,7 @@ fn init_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 1 in buffer b.
 fn init_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 160256, 8315615668463694689) in
   let w1 = bslice_put_u64_le_ret(b, 160264, 7308626840223228416) in
@@ -75,6 +77,7 @@ fn init_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 2 in buffer b.
 fn init_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 160512, 7863396499913468268) in
   let w1 = bslice_put_u64_le_ret(b, 160520, 2338620985859206753) in
@@ -111,6 +114,7 @@ fn init_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 3 in buffer b.
 fn init_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 160768, 7810775823490966888) in
   let w1 = bslice_put_u64_le_ret(b, 160776, 7022836344799126373) in
@@ -147,6 +151,7 @@ fn init_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 4 in buffer b.
 fn init_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 161024, 2482461295575328118) in
   let w1 = bslice_put_u64_le_ret(b, 161032, 7598263559170818106) in
@@ -183,6 +188,7 @@ fn init_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 5 in buffer b.
 fn init_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 161280, 5281982727917753409) in
   let w1 = bslice_put_u64_le_ret(b, 161288, 2894203780681043) in
@@ -219,6 +225,7 @@ fn init_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 6 in buffer b.
 fn init_pool_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 161536, 4424051534693425506) in
   let w1 = bslice_put_u64_le_ret(b, 161544, 7306643368257069056) in
@@ -255,6 +262,7 @@ fn init_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 7 in buffer b.
 fn init_pool_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 161792, 5207098233667668292) in
   let w1 = bslice_put_u64_le_ret(b, 161800, 4702425768100429834) in
@@ -291,6 +299,7 @@ fn init_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 8 in buffer b.
 fn init_pool_8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 162048, 5791440362443916876) in
   let w1 = bslice_put_u64_le_ret(b, 162056, 8391736016634073921) in
@@ -327,6 +336,7 @@ fn init_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 9 in buffer b.
 fn init_pool_9(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 162304, 7021802808247545698) in
   let w1 = bslice_put_u64_le_ret(b, 162312, 2336070118915914352) in
@@ -363,6 +373,7 @@ fn init_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize primary CLI string pool chunk 10 in buffer b.
 fn init_pool_10(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 162560, 7809630981555057268) in
   let w1 = bslice_put_u64_le_ret(b, 162568, 6998643438096969313) in
@@ -370,6 +381,7 @@ fn init_pool_10(b:int) -> int =
   (w0 + w1 + w2) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 0 in buffer b.
 fn init_ext_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 163840, 8028074745930329389) in
   let w1 = bslice_put_u64_le_ret(b, 163848, 110) in
@@ -406,6 +418,7 @@ fn init_ext_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 1 in buffer b.
 fn init_ext_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 164096, 7018360988809241211) in
   let w1 = bslice_put_u64_le_ret(b, 164104, 8246765065116939116) in
@@ -442,6 +455,7 @@ fn init_ext_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 2 in buffer b.
 fn init_ext_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 164352, 7017227486722734385) in
   let w1 = bslice_put_u64_le_ret(b, 164360, 3762812688514115125) in
@@ -478,6 +492,7 @@ fn init_ext_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 3 in buffer b.
 fn init_ext_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 164608, 7310021024155006569) in
   let w1 = bslice_put_u64_le_ret(b, 164616, 4332531532862288995) in
@@ -515,6 +530,7 @@ fn init_ext_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 4 in buffer b.
 fn init_ext_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 164864, 4332595287289326637) in
   let w1 = bslice_put_u64_le_ret(b, 164872, 3346848989305528680) in
@@ -551,6 +567,7 @@ fn init_ext_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 5 in buffer b.
 fn init_ext_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 165120, 7957705966469538153) in
   let w1 = bslice_put_u64_le_ret(b, 165128, 7598805596900171838) in
@@ -587,6 +604,7 @@ fn init_ext_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 6 in buffer b.
 fn init_ext_pool_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 165376, 8029139820727334003) in
   let w1 = bslice_put_u64_le_ret(b, 165384, 8011186199159661924) in
@@ -623,6 +641,7 @@ fn init_ext_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 7 in buffer b.
 fn init_ext_pool_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 165632, 7020584586606177903) in
   let w1 = bslice_put_u64_le_ret(b, 165640, 8102082577243203956) in
@@ -659,6 +678,7 @@ fn init_ext_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 8 in buffer b.
 fn init_ext_pool_8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 165888, 3271148666268888365) in
   let w1 = bslice_put_u64_le_ret(b, 165896, 2334111888757186914) in
@@ -695,6 +715,7 @@ fn init_ext_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 9 in buffer b.
 fn init_ext_pool_9(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 166144, 4498655619283051892) in
   let w1 = bslice_put_u64_le_ret(b, 166152, 8386109761144175648) in
@@ -731,6 +752,7 @@ fn init_ext_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 10 in buffer b.
 fn init_ext_pool_10(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 166400, 8247620833068800800) in
   let w1 = bslice_put_u64_le_ret(b, 166408, 7310575247905613155) in
@@ -767,6 +789,7 @@ fn init_ext_pool_10(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 11 in buffer b.
 fn init_ext_pool_11(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 166656, 7738140083767567732) in
   let w1 = bslice_put_u64_le_ret(b, 166664, 7871201933177483120) in
@@ -803,6 +826,7 @@ fn init_ext_pool_11(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 12 in buffer b.
 fn init_ext_pool_12(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 166912, 4332531485567576621) in
   let w1 = bslice_put_u64_le_ret(b, 166920, 7310293695322153316) in
@@ -839,6 +863,7 @@ fn init_ext_pool_12(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 13 in buffer b.
 fn init_ext_pool_13(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 167168, 4501755125553128818) in
   let w1 = bslice_put_u64_le_ret(b, 167176, 7522819410548829472) in
@@ -875,6 +900,7 @@ fn init_ext_pool_13(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 14 in buffer b.
 fn init_ext_pool_14(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 167424, 7310293695322153316) in
   let w1 = bslice_put_u64_le_ret(b, 167432, 7598805596900171838) in
@@ -911,6 +937,7 @@ fn init_ext_pool_14(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 15 in buffer b.
 fn init_ext_pool_15(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 167680, 2340781491966140791) in
   let w1 = bslice_put_u64_le_ret(b, 167688, 8227343653525545326) in
@@ -947,6 +974,7 @@ fn init_ext_pool_15(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 16 in buffer b.
 fn init_ext_pool_16(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 167936, 8246140895806976626) in
   let w1 = bslice_put_u64_le_ret(b, 167944, 8316510675038463599) in
@@ -983,6 +1011,7 @@ fn init_ext_pool_16(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 17 in buffer b.
 fn init_ext_pool_17(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 168192, 3273098108790339944) in
   let w1 = bslice_put_u64_le_ret(b, 168200, 7521905729007280482) in
@@ -1019,6 +1048,7 @@ fn init_ext_pool_17(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 18 in buffer b.
 fn init_ext_pool_18(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 168448, 2332141607004548720) in
   let w1 = bslice_put_u64_le_ret(b, 168456, 7311146993654308988) in
@@ -1055,6 +1085,7 @@ fn init_ext_pool_18(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 19 in buffer b.
 fn init_ext_pool_19(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 168704, 7882826763583823934) in
   let w1 = bslice_put_u64_le_ret(b, 168712, 3346281644460438127) in
@@ -1091,6 +1122,7 @@ fn init_ext_pool_19(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 20 in buffer b.
 fn init_ext_pool_20(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 168960, 7307199665335527023) in
   let w1 = bslice_put_u64_le_ret(b, 168968, 7310575256332300320) in
@@ -1127,6 +1159,7 @@ fn init_ext_pool_20(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 21 in buffer b.
 fn init_ext_pool_21(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 169216, 7165919078635020408) in
   let w1 = bslice_put_u64_le_ret(b, 169224, 7366798543067491941) in
@@ -1163,6 +1196,7 @@ fn init_ext_pool_21(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 22 in buffer b.
 fn init_ext_pool_22(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 169472, 8249594397540180837) in
   let w1 = bslice_put_u64_le_ret(b, 169480, 7795012310152471397) in
@@ -1199,6 +1233,7 @@ fn init_ext_pool_22(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 23 in buffer b.
 fn init_ext_pool_23(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 169728, 7866993993492358508) in
   let w1 = bslice_put_u64_le_ret(b, 169736, 3255394880711910511) in
@@ -1235,6 +1270,7 @@ fn init_ext_pool_23(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 24 in buffer b.
 fn init_ext_pool_24(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 169984, 8675390235374613549) in
   let w1 = bslice_put_u64_le_ret(b, 169992, 8083166775608177769) in
@@ -1271,6 +1307,7 @@ fn init_ext_pool_24(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 25 in buffer b.
 fn init_ext_pool_25(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 170240, 7311146993654308988) in
   let w1 = bslice_put_u64_le_ret(b, 170248, 7578831822581687085) in
@@ -1307,6 +1344,7 @@ fn init_ext_pool_25(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 26 in buffer b.
 fn init_ext_pool_26(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 170496, 3273676477861031023) in
   let w1 = bslice_put_u64_le_ret(b, 170504, 7222683522479125619) in
@@ -1343,6 +1381,7 @@ fn init_ext_pool_26(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 27 in buffer b.
 fn init_ext_pool_27(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 170752, 8245859420914148969) in
   let w1 = bslice_put_u64_le_ret(b, 170760, 7594879246295856173) in
@@ -1379,6 +1418,7 @@ fn init_ext_pool_27(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 28 in buffer b.
 fn init_ext_pool_28(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 171008, 2340781491982660458) in
   let w1 = bslice_put_u64_le_ret(b, 171016, 8026325070892854384) in
@@ -1415,6 +1455,7 @@ fn init_ext_pool_28(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext string pool chunk 29 in buffer b.
 fn init_ext_pool_29(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 171264, 4498655619283055205) in
   let w1 = bslice_put_u64_le_ret(b, 171272, 7021802786688023584) in
@@ -1444,6 +1485,7 @@ fn init_ext_pool_29(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize all extended CLI string pool chunks in buffer b.
 fn init_ext_pool(b:int) -> int =
   let _ep0 = init_ext_pool_0(b) in
   let _ep1 = init_ext_pool_1(b) in
@@ -1478,10 +1520,12 @@ fn init_ext_pool(b:int) -> int =
   (_ep0 + _ep1 + _ep2 + _ep3 + _ep4 + _ep5 + _ep6 + _ep7 + _ep8 + _ep9 + _ep10 + _ep11 + _ep12 + _ep13 + _ep14 + _ep15 + _ep16 + _ep17 + _ep18 + _ep19 + _ep20 + _ep21 + _ep22 + _ep23 + _ep24 + _ep25 + _ep26 + _ep27 + _ep28 + _ep29) != 999999999 ? b : b;
 
 effect(mmap, write)
+/// Write null-terminated extended string constant into buffer b at offset off.
 fn put_ecstr(b:int, off:int) -> int =
   put_e(b, off, st_len(b, off));
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 0 in buffer b.
 fn init_ext2_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 172032, 125822818283105) in
   let w1 = bslice_put_u64_le_ret(b, 172040, 126948300911731) in
@@ -1518,6 +1562,7 @@ fn init_ext2_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 2 in buffer b.
 fn init_ext2_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 172544, 8316510739580155249) in
   let w1 = bslice_put_u64_le_ret(b, 172552, 7955925934215687791) in
@@ -1554,6 +1599,7 @@ fn init_ext2_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 3 in buffer b.
 fn init_ext2_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 172800, 7957705966470067045) in
   let w1 = bslice_put_u64_le_ret(b, 172808, 2338605600113172542) in
@@ -1590,6 +1636,7 @@ fn init_ext2_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 4 in buffer b.
 fn init_ext2_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 173056, 7308347615793065261) in
   let w1 = bslice_put_u64_le_ret(b, 173064, 3255358300222744420) in
@@ -1626,6 +1673,7 @@ fn init_ext2_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 5 in buffer b.
 fn init_ext2_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 173312, 8246765065116939116) in
   let w1 = bslice_put_u64_le_ret(b, 173320, 5932736192064942703) in
@@ -1662,6 +1710,7 @@ fn init_ext2_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 6 in buffer b.
 fn init_ext2_pool_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 173568, 8028075772644649325) in
   let w1 = bslice_put_u64_le_ret(b, 173576, 111516299177326) in
@@ -1698,6 +1747,7 @@ fn init_ext2_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 7 in buffer b.
 fn init_ext2_pool_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 173824, 7146478586603925097) in
   let w1 = bslice_put_u64_le_ret(b, 173832, 1801676136) in
@@ -1734,6 +1784,7 @@ fn init_ext2_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize ext2 string pool chunk 8 in buffer b.
 fn init_ext2_pool_8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 174080, 107) in
   let w1 = bslice_put_u64_le_ret(b, 174088, 8390891583333559395) in
@@ -1742,6 +1793,7 @@ fn init_ext2_pool_8(b:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Initialize CLI help-tail string chunk 0 in buffer b.
 fn init_help_tail_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 174104, 7575089895587192864) in
   let w1 = bslice_put_u64_le_ret(b, 174112, 8030604489099864430) in
@@ -1778,6 +1830,7 @@ fn init_help_tail_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 1 in buffer b.
 fn init_help_tail_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 174360, 8031718175276364584) in
   let w1 = bslice_put_u64_le_ret(b, 174368, 3251720355751163244) in
@@ -1814,6 +1867,7 @@ fn init_help_tail_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 2 in buffer b.
 fn init_help_tail_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 174616, 8171062701498200935) in
   let w1 = bslice_put_u64_le_ret(b, 174624, 8030879308286485877) in
@@ -1850,6 +1904,7 @@ fn init_help_tail_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 3 in buffer b.
 fn init_help_tail_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 174872, 7957705966470001781) in
   let w1 = bslice_put_u64_le_ret(b, 174880, 7161112828669796414) in
@@ -1886,6 +1941,7 @@ fn init_help_tail_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 4 in buffer b.
 fn init_help_tail_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 175128, 2314885530453372527) in
   let w1 = bslice_put_u64_le_ret(b, 175136, 8532478930838364192) in
@@ -1922,6 +1978,7 @@ fn init_help_tail_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 5 in buffer b.
 fn init_help_tail_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 175384, 2323407112201776748) in
   let w1 = bslice_put_u64_le_ret(b, 175392, 8030883942551596379) in
@@ -1958,6 +2015,7 @@ fn init_help_tail_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 6 in buffer b.
 fn init_help_tail_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 175640, 7310028825007714152) in
   let w1 = bslice_put_u64_le_ret(b, 175648, 7309955054397710704) in
@@ -1994,6 +2052,7 @@ fn init_help_tail_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize CLI help-tail string chunk 7 in buffer b.
 fn init_help_tail_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 175896, 8030828670705101170) in
   let w1 = bslice_put_u64_le_ret(b, 175904, 8967639025643123317) in
@@ -2008,6 +2067,7 @@ fn init_help_tail_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) != 999999999 ? b : b;
 
 effect(mmap, proc)
+/// Copy one shifted argv entry into the target command buffer at slot k.
 fn step_copy_shifted_argv(b:int, k:int) -> int =
   let start_idx = bslice_get_u64_le(b, 198000) in
   let total = bslice_get_u64_le(b, 198008) in
@@ -2019,6 +2079,7 @@ fn step_copy_shifted_argv(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Initialize stateful string pool chunk 0 in buffer b.
 fn init_stateful_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200000, 2336936577129475669) in
   let w1 = bslice_put_u64_le_ret(b, 200008, 2338620986111386994) in
@@ -2047,6 +2108,7 @@ fn init_stateful_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 1 in buffer b.
 fn init_stateful_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200192, 2685) in
   let w1 = bslice_put_u64_le_ret(b, 200200, 7521982393043913339) in
@@ -2075,6 +2137,7 @@ fn init_stateful_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 2 in buffer b.
 fn init_stateful_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200384, 7022360263556866058) in
   let w1 = bslice_put_u64_le_ret(b, 200392, 2308706344191533676) in
@@ -2103,6 +2166,7 @@ fn init_stateful_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 3 in buffer b.
 fn init_stateful_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200576, 7164775539133539616) in
   let w1 = bslice_put_u64_le_ret(b, 200584, 6998721782646841445) in
@@ -2131,6 +2195,7 @@ fn init_stateful_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 5 in buffer b.
 fn init_stateful_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200960, 8097879392239575918) in
   let w1 = bslice_put_u64_le_ret(b, 200968, 2336086654250397288) in
@@ -2159,6 +2224,7 @@ fn init_stateful_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 6 in buffer b.
 fn init_stateful_pool_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 201152, 3473720209395839599) in
   let w1 = bslice_put_u64_le_ret(b, 201160, 3558180398380169317) in
@@ -2187,6 +2253,7 @@ fn init_stateful_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 7 in buffer b.
 fn init_stateful_pool_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 201344, 8245933070941714277) in
   let w1 = bslice_put_u64_le_ret(b, 201352, 8315168235715458420) in
@@ -2215,6 +2282,7 @@ fn init_stateful_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 8 in buffer b.
 fn init_stateful_pool_8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 201536, 8079576897038152814) in
   let w1 = bslice_put_u64_le_ret(b, 201544, 2336349386297276776) in
@@ -2243,6 +2311,7 @@ fn init_stateful_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 9 in buffer b.
 fn init_stateful_pool_9(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 201728, 45047492640) in
   let w1 = bslice_put_u64_le_ret(b, 201736, 7018360988809241211) in
@@ -2271,6 +2340,7 @@ fn init_stateful_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 10 in buffer b.
 fn init_stateful_pool_10(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 201920, 107083976763233) in
   let w1 = bslice_put_u64_le_ret(b, 201928, 34186468320703857) in
@@ -2299,6 +2369,7 @@ fn init_stateful_pool_10(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 11 in buffer b.
 fn init_stateful_pool_11(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 202112, 3271706165590122851) in
   let w1 = bslice_put_u64_le_ret(b, 202120, 461229090915) in
@@ -2327,6 +2398,7 @@ fn init_stateful_pool_11(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 12 in buffer b.
 fn init_stateful_pool_12(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 202304, 8246765065116939116) in
   let w1 = bslice_put_u64_le_ret(b, 202312, 6218988546798285423) in
@@ -2355,6 +2427,7 @@ fn init_stateful_pool_12(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 13 in buffer b.
 fn init_stateful_pool_13(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 202496, 4498655576504626805) in
   let w1 = bslice_put_u64_le_ret(b, 202504, 3347130494295948320) in
@@ -2383,6 +2456,7 @@ fn init_stateful_pool_13(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 14 in buffer b.
 fn init_stateful_pool_14(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 202688, 8391088052093201442) in
   let w1 = bslice_put_u64_le_ret(b, 202696, 2459029316184667233) in
@@ -2411,6 +2485,7 @@ fn init_stateful_pool_14(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 15 in buffer b.
 fn init_stateful_pool_15(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 202880, 7310577382458617449) in
   let w1 = bslice_put_u64_le_ret(b, 202888, 45047489124) in
@@ -2439,6 +2514,7 @@ fn init_stateful_pool_15(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize stateful string pool chunk 16 in buffer b.
 fn init_stateful_pool_16(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 203072, 2482439370536285029) in
   let w1 = bslice_put_u64_le_ret(b, 203080, 8250) in
@@ -2467,6 +2543,7 @@ fn init_stateful_pool_16(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 0 in buffer b.
 fn init_evj_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 327680, 8319390330368516911) in
   let w1 = bslice_put_u64_le_ret(b, 327688, 0) in
@@ -2495,6 +2572,7 @@ fn init_evj_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 1 in buffer b.
 fn init_evj_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 327872, 3761130432169587043) in
   let w1 = bslice_put_u64_le_ret(b, 327880, 7365746459787223858) in
@@ -2523,6 +2601,7 @@ fn init_evj_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 2 in buffer b.
 fn init_evj_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 328064, 7309942718126581048) in
   let w1 = bslice_put_u64_le_ret(b, 328072, 4189032028197579126) in
@@ -2551,6 +2630,7 @@ fn init_evj_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 3 in buffer b.
 fn init_evj_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 328256, 6218988546798285423) in
   let w1 = bslice_put_u64_le_ret(b, 328264, 5856177459586223169) in
@@ -2579,6 +2659,7 @@ fn init_evj_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 4 in buffer b.
 fn init_evj_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 328448, 574235188) in
   let w1 = bslice_put_u64_le_ret(b, 328456, 32034) in
@@ -2607,6 +2688,7 @@ fn init_evj_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 5 in buffer b.
 fn init_evj_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 328640, 7076898162278031922) in
   let w1 = bslice_put_u64_le_ret(b, 328648, 4122027539569074483) in
@@ -2635,6 +2717,7 @@ fn init_evj_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 6 in buffer b.
 fn init_evj_pool_6(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 328832, 7956003940567379041) in
   let w1 = bslice_put_u64_le_ret(b, 328840, 8295744237529621861) in
@@ -2663,6 +2746,7 @@ fn init_evj_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 7 in buffer b.
 fn init_evj_pool_7(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329024, 8751735899025141103) in
   let w1 = bslice_put_u64_le_ret(b, 329032, 3270005229758144813) in
@@ -2691,6 +2775,7 @@ fn init_evj_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 8 in buffer b.
 fn init_evj_pool_8(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329216, 2322206441176524390) in
   let w1 = bslice_put_u64_le_ret(b, 329224, 7309942666547571760) in
@@ -2719,6 +2804,7 @@ fn init_evj_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 9 in buffer b.
 fn init_evj_pool_9(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329408, 2334675641786396530) in
   let w1 = bslice_put_u64_le_ret(b, 329416, 2338340601787213156) in
@@ -2747,6 +2833,7 @@ fn init_evj_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 10 in buffer b.
 fn init_evj_pool_10(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329600, 8390052320731204140) in
   let w1 = bslice_put_u64_le_ret(b, 329608, 733013754326969441) in
@@ -2775,6 +2862,7 @@ fn init_evj_pool_10(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 11 in buffer b.
 fn init_evj_pool_11(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329792, 8030029676445724257) in
   let w1 = bslice_put_u64_le_ret(b, 329800, 7018135580217537650) in
@@ -2803,6 +2891,7 @@ fn init_evj_pool_11(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 13 in buffer b.
 fn init_evj_pool_13(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 330176, 0) in
   let w1 = bslice_put_u64_le_ret(b, 330184, 8316308364994948130) in
@@ -2831,6 +2920,7 @@ fn init_evj_pool_13(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 14 in buffer b.
 fn init_evj_pool_14(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 330368, 7020378893159965307) in
   let w1 = bslice_put_u64_le_ret(b, 330376, 8026308934579141154) in
@@ -2859,6 +2949,7 @@ fn init_evj_pool_14(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize evj string pool chunk 15 in buffer b.
 fn init_evj_pool_15(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 330560, 28559206348186223) in
   let w1 = bslice_put_u64_le_ret(b, 330568, 128017497353833) in
@@ -2869,6 +2960,7 @@ fn init_evj_pool_15(b:int) -> int =
   let w6 = bslice_put_u64_le_ret(b, 330608, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) != 999999999 ? b : b;
 
+/// Initialize all secondary extended CLI string pool chunks in buffer b.
 fn init_ext2_pool(b:int) -> int =
   let _q0 = init_ext2_pool_0(b) in
   let _q1 = init_ext2_pool_1(b) in
@@ -2889,6 +2981,7 @@ fn init_ext2_pool(b:int) -> int =
   let _ht7 = init_help_tail_7(b) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _ht0 + _ht1 + _ht2 + _ht3 + _ht4 + _ht5 + _ht6 + _ht7) != 999999999 ? b : b;
 
+/// Initialize all stateful command string pool chunks in buffer b.
 fn init_stateful_all(b:int) -> int =
   let _s0 = init_stateful_pool_0(b) in
   let _s1 = init_stateful_pool_1(b) in
@@ -2910,6 +3003,7 @@ fn init_stateful_all(b:int) -> int =
   let _s17 = init_stateful_pool_17(b) in
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17) != 999999999 ? b : b;
 
+/// Initialize all JSON-event string pool chunks in buffer b.
 fn init_evj_pool(b:int) -> int =
   let p0 = init_evj_pool_0(b) in
   let p1 = init_evj_pool_1(b) in
