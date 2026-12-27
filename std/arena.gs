@@ -486,7 +486,7 @@ fn k_ctx_write_step(acc:int, i:int, ctx:int) -> int =
   let fd = k_get_u32_le(ctx, 0) in
   let buf = k_get_u64_le(ctx, 8) in
   let n = sys_write(fd, buf + off, total - off) in
-  n <= 0 ? (0 - 1) :
+  (n <= 0 || n > total - off) ? (0 - 1) :
   let _no = k_put_u32_le(ctx, 4, off + n) in
   (acc + n) + (_no & 0);
 

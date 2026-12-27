@@ -127,7 +127,7 @@ fn sloop_write_step(c:int, _it_i:int) -> int =
   let want = sloop_rd64(c, 32) in
   (off >= want) ? sloop_wr64(c, 40, 1) :
   let n = sys_write(fd, p + off, want - off) in
-  (n <= 0) ? sloop_wr64(sloop_wr64(c, 48, 1), 40, 1) :
+  (n <= 0 || n > want - off) ? sloop_wr64(sloop_wr64(c, 48, 1), 40, 1) :
   sloop_wr64(c, 24, off + n);
 
 // Write exactly `want` bytes from `buf` to `fd` using scratch context `c`.

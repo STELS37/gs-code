@@ -280,7 +280,7 @@ fn ass_write_all_step(done:int, i:int, ctx:int) -> int =
   let fd = k_get_u32_le(ctx, 0) in
   let buf = k_get_u64_le(ctx, 8) in
   let w = sys_write(fd, buf + done, total - done) in
-  w <= 0 ?
+  (w <= 0 || w > total - done) ?
     let _e = k_put_u32_le(ctx, 20, 1) in
     done + (_e & 0) :
   done + w;

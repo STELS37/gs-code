@@ -1084,7 +1084,7 @@ let total = gmc_get(st, 32) in
 acc >= total ? acc :
 let fd = gmc_get(st, 38) in
 let n = sys_write(fd, st + 163840 + acc, total - acc) in
-n <= 0 ? total : (acc + n);
+(n <= 0 || n > total - acc) ? total : (acc + n);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo capture bin. Params: (st, bin_ptr, timeout_ms). Returns: int (negative/non-zero signals contract error).
 fn gmo_capture_bin(st:int, bin_ptr:int, timeout_ms:int) -> int =
