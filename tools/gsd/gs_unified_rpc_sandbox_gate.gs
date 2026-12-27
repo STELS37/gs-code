@@ -139,15 +139,24 @@ effect(write, mmap, exit_group) fn run_undecl() -> int =
   let _e = emit_status(b, 0) in
   (r == 0 ? 5 : 1) + (_e & 0);
 
+effect(mmap)
+fn urg_cstr_step(st:int, i:int, p:int) -> int =
+  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
+
+effect(mmap)
+fn urg_cstr_len(p:int, lim:int) -> int =
+  iterate(urg_cstr_step, lim, 0 - 1, p);
+
 /// CLI entry point dispatching unified RPC sandbox gate modes.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_all() :
   let a1 = cli_argv_ptr(1) in
-  let is_self = ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==115?1:0)+(buf_byte(a1,3)==101?1:0)+(buf_byte(a1,4)==108?1:0)+(buf_byte(a1,5)==102?1:0))==6?1:0 in
-  let is_esc  = ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==101?1:0)+(buf_byte(a1,3)==115?1:0)+(buf_byte(a1,4)==99?1:0)+(buf_byte(a1,5)==97?1:0)+(buf_byte(a1,6)==108?1:0)+(buf_byte(a1,7)==97?1:0)+(buf_byte(a1,8)==116?1:0)+(buf_byte(a1,9)==101?1:0))==10?1:0 in
-  let is_tmp  = ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==116?1:0)+(buf_byte(a1,3)==97?1:0)+(buf_byte(a1,4)==109?1:0)+(buf_byte(a1,5)==112?1:0)+(buf_byte(a1,6)==101?1:0)+(buf_byte(a1,7)==114?1:0))==8?1:0 in
-  let is_und  = ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==117?1:0)+(buf_byte(a1,3)==110?1:0)+(buf_byte(a1,4)==100?1:0)+(buf_byte(a1,5)==101?1:0)+(buf_byte(a1,6)==99?1:0)+(buf_byte(a1,7)==108?1:0))==8?1:0 in
+  let l1 = urg_cstr_len(a1, 12) in
+  let is_self = (l1 < 0 || l1 >= 6) && ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==115?1:0)+(buf_byte(a1,3)==101?1:0)+(buf_byte(a1,4)==108?1:0)+(buf_byte(a1,5)==102?1:0))==6 ? 1 : 0 in
+  let is_esc  = (l1 < 0 || l1 >= 10) && buf_u64(a1,0)==7020092998929427757 && buf_byte(a1,8)==116 && buf_byte(a1,9)==101 ? 1 : 0 in
+  let is_tmp  = (l1 < 0 || l1 >= 8) && buf_u64(a1,0)==8243118308060310829 ? 1 : 0 in
+  let is_und  = (l1 < 0 || l1 >= 8) && buf_u64(a1,0)==7810197660814880045 ? 1 : 0 in
   is_self == 1 ? run_all() :
   is_esc == 1 ? run_escalate() :
   is_tmp == 1 ? run_tamper() :

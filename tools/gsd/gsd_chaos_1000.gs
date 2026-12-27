@@ -427,6 +427,14 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let _w = sys_write(pass == 1 ? 1 : 2, b + 57376, plen) in
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
+effect(mmap)
+fn ch1_cstr_step(st:int, i:int, p:int) -> int =
+  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
+
+effect(mmap)
+fn ch1_cstr_len(p:int, lim:int) -> int =
+  iterate(ch1_cstr_step, lim, 0 - 1, p);
+
 /// Entry point for gsd_chaos_1000 CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(524288) in
@@ -434,8 +442,8 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let argc = cli_argc() in
   argc < 2 ? run_chaos(b) :
   let a1 = cli_argv_ptr(1) in
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+  (ch1_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_chaos(b) :
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 101 && buf_byte(a1, 3) == 110 && buf_byte(a1, 4) == 100 && buf_byte(a1, 5) == 117 && buf_byte(a1, 6) == 114 && buf_byte(a1, 7) == 97 && buf_byte(a1, 8) == 110 && buf_byte(a1, 9) == 99 && buf_byte(a1, 10) == 101 && buf_byte(a1, 11) == 0) ?
+  (ch1_cstr_len(a1, 16) == 11 && buf_u64(a1, 0) == 7021803843233328429 && buf_u64(a1, 4) == 28538298380219748) ?
     run_endurance_10k(b) :
     2;

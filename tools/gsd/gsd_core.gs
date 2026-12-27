@@ -319,6 +319,14 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   pass == 1 ? (let _w = sys_write(1, b2 + 57376, 15) in 0 + (_w & 0) + _chk) :
               (let _w = sys_write(2, b2 + 57408, 15) in 1 + (_w & 0) + _chk);
 
+effect(mmap)
+fn cor_cstr_step(st:int, i:int, p:int) -> int =
+  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
+
+effect(mmap)
+fn cor_cstr_len(p:int, lim:int) -> int =
+  iterate(cor_cstr_step, lim, 0 - 1, p);
+
 /// Entry point for gsd_core CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(262144) in
@@ -326,6 +334,6 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let argc = cli_argc() in
   argc < 2 ? run_selftest(b) :
   let a1 = cli_argv_ptr(1) in
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+  (cor_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_selftest(b) :
     2;
