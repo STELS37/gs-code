@@ -1013,6 +1013,7 @@ effect(mmap) fn lsp_resolve_at(buf:int, n:int, cfg:int, mem:int) -> int =
 
 /// Handle textDocument/definition (mode=0) or textDocument/hover (mode=1).
 /// --- gs_lsp 3.1: read-only live atlas TSV index (evolution/atlas-symbols.tsv fallback) ---
+/// Open live atlas TSV index file (kind=0 symbols, else callers) with fallback path.
 effect(mmap, openat) fn lsp_atlas_open(mem:int, kind:int) -> int =
   let p = mem + 127000 in let r16 = kind == 0 ? 3347138173714921843 : 3347144728002716003 in
   let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 131072, 0) + (_w0 & 0) in
@@ -3104,6 +3105,7 @@ effect(mmap) fn lsp_ast_add_fn(src:int, len:int, name:int, nlen:int, exp_hash:in
   );
 
 /// --- gs_lsp 2.9: unified buf_set_u64-packed workspace/symbol (0), references (1), rename (2) ---
+/// Advance one workspace/symbol, references, or rename scan step over indexed entries.
 effect(mmap) fn lsp_ws_ref_step(pos:int, i:int, cfg:int) -> int =
   let mem = buf_u64(cfg, 48) in let cnt0 = buf_u64(mem, 24688) in
   let cnt = cnt0 > 64 ? 64 : (cnt0 < 0 ? 0 : cnt0) in
@@ -3803,6 +3805,7 @@ effect(mmap, write) fn lsp_handle_formatting(buf:int, n:int, mem:int) -> int =
   );
 
 /// --- gs_lsp 2.4: build-graph cache lookup + negative guards ---
+/// Return 1 if nesting depth d is within the safe limit (<= 8), else 0.
 effect(pure) fn lsp_depth_guard(d:int) -> int = d > 8 ? 0 : 1;
 
 /// Returns 1 if Content-Length exceeds available buffered bytes, else 0.
