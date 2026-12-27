@@ -49,13 +49,6 @@ effect(mmap) fn gx_wr_i32(p:int, o:int, v:int) -> int =
   gx_wr_b(p3, o + 3, v >> 24);
 
 /// Reads a 32-bit little-endian integer from buffer p at offset o.
-effect(mmap) fn gx_rd_i32(p:int, o:int) -> int =
-  let b0 = buf_byte(p, o + 0) & 255 in
-  let b1 = buf_byte(p, o + 1) & 255 in
-  let b2 = buf_byte(p, o + 2) & 255 in
-  let b3 = buf_byte(p, o + 3) & 255 in
-  let u = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) in
-  u >= 2147483648 ? (u - 4294967296) : u;
 
 /// Writes a 64-bit little-endian integer v into buffer p at offset o.
 effect(mmap) fn gx_wr64(p:int, o:int, v:int) -> int =
@@ -64,8 +57,8 @@ effect(mmap) fn gx_wr64(p:int, o:int, v:int) -> int =
 
 /// Reads a 64-bit little-endian integer from buffer p at offset o.
 effect(mmap) fn gx_rd64(p:int, o:int) -> int =
-  let lo = gx_rd_i32(p, o) & 4294967295 in
-  let hi = gx_rd_i32(p, o + 4) & 4294967295 in
+  let lo = bslice_get_i32_le(p, o) & 4294967295 in
+  let hi = bslice_get_i32_le(p, o + 4) & 4294967295 in
   lo | (hi << 32);
 
 /// Clears byte i of buffer p to zero during zero-fill iteration.
@@ -103,10 +96,10 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
   let pid = gx_fork() in
   pid < 0 ? (0 - 1) :
   pid == 0 ?
-    (let in_rd = gx_rd_i32(pi, 0) in
-     let in_wr = gx_rd_i32(pi, 4) in
-     let out_rd = gx_rd_i32(po, 0) in
-     let out_wr = gx_rd_i32(po, 4) in
+    (let in_rd = bslice_get_i32_le(pi, 0) in
+     let in_wr = bslice_get_i32_le(pi, 4) in
+     let out_rd = bslice_get_i32_le(po, 0) in
+     let out_wr = bslice_get_i32_le(po, 4) in
      let d0 = gx_dup2(in_rd, 0) in
      let d1 = gx_dup2(out_wr, 1) in
      let c0 = sys_close(in_rd) in
@@ -116,10 +109,10 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
      let ex = gx_execve(sup_p, av, ep0) in
      let zz = gx_exit(127) in
      zz + ((d0 + d1 + c0 + c1 + c2 + c3 + ex) & 0)) :
-    (let in_rd = gx_rd_i32(pi, 0) in
-     let in_wr = gx_rd_i32(pi, 4) in
-     let out_rd = gx_rd_i32(po, 0) in
-     let out_wr = gx_rd_i32(po, 4) in
+    (let in_rd = bslice_get_i32_le(pi, 0) in
+     let in_wr = bslice_get_i32_le(pi, 4) in
+     let out_rd = bslice_get_i32_le(po, 0) in
+     let out_wr = bslice_get_i32_le(po, 4) in
      let c0 = sys_close(in_rd) in
      let c1 = sys_close(out_wr) in
      let w0 = in_len > 0 ? gx_write(in_wr, in_buf, in_len) : 0 in
@@ -129,7 +122,7 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
      let _m0 = gx_wr64(m, 192, nr) in
      let ws = m + 480 in
      let wpid = gx_wait4(pid, ws, 0, 0) in
-     let st = gx_rd_i32(ws, 0) in
+     let st = bslice_get_i32_le(ws, 0) in
      let rc = (st & 127) == 0 ? ((st >> 8) & 255) : (0 - 1) in
      rc + ((wpid + c0 + c1 + w0 + c2 + c3 + _m0) & 0));
 

@@ -52,13 +52,6 @@ effect(mmap) fn pg_wr_i32(p:int, o:int, v:int) -> int =
   pg_wr_b(p3, o + 3, v >> 24);
 
 /// Reads a 32-bit little-endian integer from a buffer.
-effect(mmap) fn pg_rd_i32(p:int, o:int) -> int =
-  let b0 = buf_byte(p, o + 0) & 255 in
-  let b1 = buf_byte(p, o + 1) & 255 in
-  let b2 = buf_byte(p, o + 2) & 255 in
-  let b3 = buf_byte(p, o + 3) & 255 in
-  let u = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) in
-  u >= 2147483648 ? (u - 4294967296) : u;
 
 /// Writes a 64-bit little-endian integer into a buffer.
 effect(mmap) fn pg_wr64(p:int, o:int, v:int) -> int =
@@ -67,8 +60,8 @@ effect(mmap) fn pg_wr64(p:int, o:int, v:int) -> int =
 
 /// Reads a 64-bit little-endian integer from a buffer.
 effect(mmap) fn pg_rd64(p:int, o:int) -> int =
-  let lo = pg_rd_i32(p, o) & 4294967295 in
-  let hi = pg_rd_i32(p, o + 4) & 4294967295 in
+  let lo = bslice_get_i32_le(p, o) & 4294967295 in
+  let hi = bslice_get_i32_le(p, o + 4) & 4294967295 in
   lo | (hi << 32);
 
 /// Recursively parses an unsigned decimal integer from a slice.
@@ -101,10 +94,10 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
   let pid = pg_fork() in
   pid < 0 ? (0 - 1) :
   pid == 0 ?
-    (let in_rd = pg_rd_i32(pi, 0) in
-     let in_wr = pg_rd_i32(pi, 4) in
-     let out_rd = pg_rd_i32(po, 0) in
-     let out_wr = pg_rd_i32(po, 4) in
+    (let in_rd = bslice_get_i32_le(pi, 0) in
+     let in_wr = bslice_get_i32_le(pi, 4) in
+     let out_rd = bslice_get_i32_le(po, 0) in
+     let out_wr = bslice_get_i32_le(po, 4) in
      let d0 = pg_dup2(in_rd, 0) in
      let d1 = pg_dup2(out_wr, 1) in
      let c0 = sys_close(in_rd) in
@@ -114,10 +107,10 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
      let ex = pg_execve(wrk_p, av1, ep0) in
      let zz = pg_exit(127) in
      zz + ((d0 + d1 + c0 + c1 + c2 + c3 + ex) & 0)) :
-    (let in_rd = pg_rd_i32(pi, 0) in
-     let in_wr = pg_rd_i32(pi, 4) in
-     let out_rd = pg_rd_i32(po, 0) in
-     let out_wr = pg_rd_i32(po, 4) in
+    (let in_rd = bslice_get_i32_le(pi, 0) in
+     let in_wr = bslice_get_i32_le(pi, 4) in
+     let out_rd = bslice_get_i32_le(po, 0) in
+     let out_wr = bslice_get_i32_le(po, 4) in
      let c0 = sys_close(in_rd) in
      let c1 = sys_close(out_wr) in
      let w0 = in_len > 0 ? pg_write(in_wr, in_buf, in_len) : 0 in
@@ -127,7 +120,7 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
      let _m0 = pg_wr64(m, 192, nr) in
      let ws = m + 480 in
      let wpid = pg_wait4(pid, ws, 0, 0) in
-     let st = pg_rd_i32(ws, 0) in
+     let st = bslice_get_i32_le(ws, 0) in
      let rc = (st & 127) == 0 ? ((st >> 8) & 255) : (0 - 1) in
      rc + ((wpid + c0 + c1 + w0 + c2 + c3 + _m0) & 0));
 

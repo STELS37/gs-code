@@ -81,13 +81,6 @@ effect(mmap) fn gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> i
    gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
 /// [gs_multiarch_gse4_emit] gse4 write file (path, buf, n) -> int [effect: mmap, openat, write, fsync, close].
-effect(mmap,openat,write,fsync,close) fn gse4_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 493) in
-  (fd < 0) ? (0 - 1) :
-  let wr = sys_write(fd, buf, n) in
-  let _fs = sys_fsync(fd) in
-  let _cl = sys_close(fd) in
-  (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
 
 /// [gs_multiarch_gse4_emit] gse4 print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn gse4_print_ok(out:int) -> int =
@@ -278,14 +271,14 @@ effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
    gse4_verify_elf64(ga0, 183, 336) != 1 || gse4_verify_elf64(ga3, 183, 336) != 1) ? sys_exit(63) :
   (lgw0 != 271 || gse4_u8(gw0, 0) != 0 || gse4_u8(gw0, 1) != 97 ||
    gse4_u8(gw0, 2) != 115 || gse4_u8(gw0, 3) != 109 || gse4_get32le(gw0, 4) != 1) ? sys_exit(64) :
-  let _wgx0 = gse4_write_file(gse4_path(mem + 8192, 0, 0), gx0, lgx0) in
-  let _wgx1 = gse4_write_file(gse4_path(mem + 8320, 0, 1), gx1, lgx1) in
-  let _wgx2 = gse4_write_file(gse4_path(mem + 8448, 0, 2), gx2, lgx2) in
-  let _wgx3 = gse4_write_file(gse4_path(mem + 8576, 0, 3), gx3, lgx3) in
-  let _wga0 = gse4_write_file(gse4_path(mem + 8704, 1, 0), ga0, lga0) in
-  let _wga1 = gse4_write_file(gse4_path(mem + 8832, 1, 1), ga1, lga1) in
-  let _wga2 = gse4_write_file(gse4_path(mem + 8960, 1, 2), ga2, lga2) in
-  let _wga3 = gse4_write_file(gse4_path(mem + 9088, 1, 3), ga3, lga3) in
-  let _wgw0 = gse4_write_file(gse4_path(mem + 9216, 2, 0), gw0, lgw0) in
+  let _wgx0 = bslice_write_file_mode493(gse4_path(mem + 8192, 0, 0), gx0, lgx0) in
+  let _wgx1 = bslice_write_file_mode493(gse4_path(mem + 8320, 0, 1), gx1, lgx1) in
+  let _wgx2 = bslice_write_file_mode493(gse4_path(mem + 8448, 0, 2), gx2, lgx2) in
+  let _wgx3 = bslice_write_file_mode493(gse4_path(mem + 8576, 0, 3), gx3, lgx3) in
+  let _wga0 = bslice_write_file_mode493(gse4_path(mem + 8704, 1, 0), ga0, lga0) in
+  let _wga1 = bslice_write_file_mode493(gse4_path(mem + 8832, 1, 1), ga1, lga1) in
+  let _wga2 = bslice_write_file_mode493(gse4_path(mem + 8960, 1, 2), ga2, lga2) in
+  let _wga3 = bslice_write_file_mode493(gse4_path(mem + 9088, 1, 3), ga3, lga3) in
+  let _wgw0 = bslice_write_file_mode493(gse4_path(mem + 9216, 2, 0), gw0, lgw0) in
   ((_wgx0 | _wgx1 | _wgx2 | _wgx3 | _wga0 | _wga1 | _wga2 | _wga3 | _wgw0) != 0) ? sys_exit(65) :
   (gse4_print_ok(mem + 12288) == 0) ? 0 : sys_exit(66);

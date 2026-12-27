@@ -77,9 +77,6 @@ effect(fs_rw, proc, fs_ro, mem) fn run_seal(ctx:int, seal:int, flag:int, target:
   run_ctx(ctx + u * 0);
 
 /// Thin pipe2 syscall wrapper for open str pipe (pfd).
-effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) : r0;
 
 /// Entry point dispatching CLI flags and executing the module workflow.
 effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn main(argc_dummy:int) -> int =
@@ -104,62 +101,62 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let ue = wr_u64(envp, 0, 0) in
   let uc = wr_u64(ctx, 0, st) + wr_u64(ctx, 8, pfd) + wr_u64(ctx, 16, wstat) + wr_u64(ctx, 24, argv) + wr_u64(ctx, 32, envp) + wr_u64(ctx, 40, out_b) + wr_u64(ctx, 48, 16384) + wr_u64(ctx, 56, 0) in
 
-  let p0 = open_str_pipe(pfd + (ue + uc) * 0) in
+  let p0 = bslice_open_str_pipe(pfd + (ue + uc) * 0) in
   let s_gold = "pillar5/deterministic-replay/fixtures/golden_trace.tsv" in
   let w0p = sys_write(rd_u32(pfd + p0 * 0, 4), s_gold, 54) in
   let l0 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0p * 0, pool, 0, 54) in
 
-  let p1 = open_str_pipe(pfd + l0 * 0) in
+  let p1 = bslice_open_str_pipe(pfd + l0 * 0) in
   let s_mut = "pillar5/deterministic-replay/fixtures/mutated_trace.tsv" in
   let w1p = sys_write(rd_u32(pfd + p1 * 0, 4), s_mut, 55) in
   let l1 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1p * 0, pool, 128, 55) in
 
-  let p2 = open_str_pipe(pfd + l1 * 0) in
+  let p2 = bslice_open_str_pipe(pfd + l1 * 0) in
   let s_trn = "pillar5/deterministic-replay/fixtures/truncated_trace.tsv" in
   let w2p = sys_write(rd_u32(pfd + p2 * 0, 4), s_trn, 57) in
   let l2 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2p * 0, pool, 256, 57) in
 
-  let p3 = open_str_pipe(pfd + l2 * 0) in
+  let p3 = bslice_open_str_pipe(pfd + l2 * 0) in
   let s_mis = "pillar5/deterministic-replay/fixtures/does_not_exist.tsv" in
   let w3p = sys_write(rd_u32(pfd + p3 * 0, 4), s_mis, 56) in
   let l3 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w3p * 0, pool, 384, 56) in
 
-  let p4 = open_str_pipe(pfd + l3 * 0) in
+  let p4 = bslice_open_str_pipe(pfd + l3 * 0) in
   let s_flg = "--sha256" in
   let w4p = sys_write(rd_u32(pfd + p4 * 0, 4), s_flg, 8) in
   let l4 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w4p * 0, pool, 512, 8) in
 
-  let p5x = open_str_pipe(pfd + l4 * 0) in
+  let p5x = bslice_open_str_pipe(pfd + l4 * 0) in
   let t_pass = "P5_REPLAY=PASS" in
   let w5p = sys_write(rd_u32(pfd + p5x * 0, 4), t_pass, 14) in
   let l5 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w5p * 0, pool, 640, 14) in
 
-  let p6 = open_str_pipe(pfd + l5 * 0) in
+  let p6 = bslice_open_str_pipe(pfd + l5 * 0) in
   let t_comm = "ACTION=COMMIT" in
   let w6p = sys_write(rd_u32(pfd + p6 * 0, 4), t_comm, 13) in
   let l6 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w6p * 0, pool, 768, 13) in
 
-  let p7 = open_str_pipe(pfd + l6 * 0) in
+  let p7 = bslice_open_str_pipe(pfd + l6 * 0) in
   let t_fail = "P5_REPLAY=FAIL" in
   let w7p = sys_write(rd_u32(pfd + p7 * 0, 4), t_fail, 14) in
   let l7 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w7p * 0, pool, 896, 14) in
 
-  let p8 = open_str_pipe(pfd + l7 * 0) in
+  let p8 = bslice_open_str_pipe(pfd + l7 * 0) in
   let t_roll = "ACTION=ROLLBACK" in
   let w8p = sys_write(rd_u32(pfd + p8 * 0, 4), t_roll, 15) in
   let l8 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8p * 0, pool, 1024, 15) in
 
-  let p9 = open_str_pipe(pfd + l8 * 0) in
+  let p9 = bslice_open_str_pipe(pfd + l8 * 0) in
   let t_d107 = "FIRST_DIVERGENCE_OFFSET=107" in
   let w9p = sys_write(rd_u32(pfd + p9 * 0, 4), t_d107, 27) in
   let l9 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w9p * 0, pool, 1152, 27) in
 
-  let p10 = open_str_pipe(pfd + l9 * 0) in
+  let p10 = bslice_open_str_pipe(pfd + l9 * 0) in
   let t_d093 = "FIRST_DIVERGENCE_OFFSET=93" in
   let w10p = sys_write(rd_u32(pfd + p10 * 0, 4), t_d093, 26) in
   let l10 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w10p * 0, pool, 1280, 26) in
 
-  let p11 = open_str_pipe(pfd + l10 * 0) in
+  let p11 = bslice_open_str_pipe(pfd + l10 * 0) in
   let t_err = "P5_REPLAY=ERROR" in
   let w11p = sys_write(rd_u32(pfd + p11 * 0, 4), t_err, 15) in
   let l11 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w11p * 0, pool, 1408, 15) in

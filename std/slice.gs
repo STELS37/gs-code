@@ -1405,6 +1405,34 @@ effect(mmap, write) fn bslice_rw_emit_status(ob:int, ictx:int, tmp:int, hlen:int
   let _wa = bslice_rw_emit_b(1, ob, bslice_rw_out_tail(ob)) in
   (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0;
 
+/// Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
+effect(mmap,openat,write,fsync,close) fn bslice_write_file_mode493(path:int, buf:int, n:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
+  (fd < 0) ? (0 - 1) :
+  let wr = sys_write(fd, buf, n) in
+  let _fs = sys_fsync(fd) in
+  let _cl = sys_close(fd) in
+  (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
+
+/// Creates an anonymous pipe into pfd, returning -1 on syscall error.
+effect(fs_rw, proc, mem) fn bslice_open_str_pipe(pfd:int) -> int =
+  let r0 = sys_pipe2(pfd, 0) in
+  r0 < 0 ? (0 - 1) : r0;
+
+/// Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
+effect(write) fn bslice_write_all_exact(fd:int, b:int, total:int) -> int =
+  let w = sys_write(fd, b, total) in
+  w == total ? total : (0 - 1);
+
+/// Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
+effect(mmap) fn bslice_get_i32_le(p:int, o:int) -> int =
+  let b0 = buf_byte(p, o + 0) & 255 in
+  let b1 = buf_byte(p, o + 1) & 255 in
+  let b2 = buf_byte(p, o + 2) & 255 in
+  let b3 = buf_byte(p, o + 3) & 255 in
+  let u = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) in
+  u >= 2147483648 ? (u - 4294967296) : u;
+
 /// Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
 effect(mmap) fn bslice_is_sqlite3_magic(b:int, n:int) -> int =
   (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;

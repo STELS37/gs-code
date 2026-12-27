@@ -35,9 +35,6 @@ effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   n + cl * 0;
 
 /// Create an anonymous pipe pair storing fds in pfd buffer.
-effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) : r0;
 
 /// Iteration step parsing ASCII decimal digits of exit code.
 effect(mem) fn parse_rc_step(acc:int, i:int, st:int) -> int =
@@ -129,59 +126,59 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let dir_p = cli_argv_ptr(1) in
   let dir_l = bslice_cstr_len(dir_p, 65536) in
   let uc = wr_u64(ctx, 0, pool) + wr_u64(ctx, 8, path_b) + wr_u64(ctx, 16, st) + wr_u64(ctx, 24, rc_b) + wr_u64(ctx, 32, out_b) + wr_u64(ctx, 40, dir_p) + wr_u64(ctx, 48, dir_l) + wr_u64(ctx, 56, bits) in
-  let p0 = open_str_pipe(pfd + uc * 0) in
+  let p0 = bslice_open_str_pipe(pfd + uc * 0) in
   let s0 = "E_UNDEFINED_SYMBOL" in
   let w0 = sys_write(rd_u32(pfd + p0 * 0, 4), s0, 18) in
   let l0 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0 * 0, pool, 0, 18) in
-  let p1 = open_str_pipe(pfd + l0 * 0) in
+  let p1 = bslice_open_str_pipe(pfd + l0 * 0) in
   let s1 = ":1:25" in
   let w1 = sys_write(rd_u32(pfd + p1 * 0, 4), s1, 5) in
   let l1 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1 * 0, pool, 32, 5) in
-  let p2 = open_str_pipe(pfd + l1 * 0) in
+  let p2 = bslice_open_str_pipe(pfd + l1 * 0) in
   let s2 = "hbad.gs:1:25" in
   let w2 = sys_write(rd_u32(pfd + p2 * 0, 4), s2, 12) in
   let l2 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2 * 0, pool, 64, 12) in
-  let p3 = open_str_pipe(pfd + l2 * 0) in
+  let p3 = bslice_open_str_pipe(pfd + l2 * 0) in
   let s3 = "E_ARITY" in
   let w3 = sys_write(rd_u32(pfd + p3 * 0, 4), s3, 7) in
   let l3 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w3 * 0, pool, 96, 7) in
-  let p4 = open_str_pipe(pfd + l3 * 0) in
+  let p4 = bslice_open_str_pipe(pfd + l3 * 0) in
   let s4 = "got=1:expected=2" in
   let w4 = sys_write(rd_u32(pfd + p4 * 0, 4), s4, 16) in
   let l4 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w4 * 0, pool, 128, 16) in
-  let p5 = open_str_pipe(pfd + l4 * 0) in
+  let p5 = bslice_open_str_pipe(pfd + l4 * 0) in
   let s5 = "got=2:expected=1" in
   let w5 = sys_write(rd_u32(pfd + p5 * 0, 4), s5, 16) in
   let l5 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w5 * 0, pool, 160, 16) in
-  let p6 = open_str_pipe(pfd + l5 * 0) in
+  let p6 = bslice_open_str_pipe(pfd + l5 * 0) in
   let s6 = "E_MISSING_DEP" in
   let w6 = sys_write(rd_u32(pfd + p6 * 0, 4), s6, 13) in
   let l6 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w6 * 0, pool, 192, 13) in
-  let p7 = open_str_pipe(pfd + l6 * 0) in
+  let p7 = bslice_open_str_pipe(pfd + l6 * 0) in
   let s7 = "E_EFFECT_VIOLATION" in
   let w7 = sys_write(rd_u32(pfd + p7 * 0, 4), s7, 18) in
   let l7 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w7 * 0, pool, 224, 18) in
-  let p8 = open_str_pipe(pfd + l7 * 0) in
+  let p8 = bslice_open_str_pipe(pfd + l7 * 0) in
   let s8 = "hfx.gs:1:1" in
   let w8 = sys_write(rd_u32(pfd + p8 * 0, 4), s8, 10) in
   let l8 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8 * 0, pool, 256, 10) in
-  let p9 = open_str_pipe(pfd + l8 * 0) in
+  let p9 = bslice_open_str_pipe(pfd + l8 * 0) in
   let s9 = "E_S2_RESOLVE" in
   let w9 = sys_write(rd_u32(pfd + p9 * 0, 4), s9, 12) in
   let l9 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w9 * 0, pool, 288, 12) in
-  let p10 = open_str_pipe(pfd + l9 * 0) in
+  let p10 = bslice_open_str_pipe(pfd + l9 * 0) in
   let s10 = ":6:3" in
   let w10 = sys_write(rd_u32(pfd + p10 * 0, 4), s10, 4) in
   let l10 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w10 * 0, pool, 320, 4) in
-  let p11 = open_str_pipe(pfd + l10 * 0) in
+  let p11 = bslice_open_str_pipe(pfd + l10 * 0) in
   let s11 = "\"status\":\"PASS\"" in
   let w11 = sys_write(rd_u32(pfd + p11 * 0, 4), s11, 15) in
   let l11 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w11 * 0, pool, 352, 15) in
-  let p12 = open_str_pipe(pfd + l11 * 0) in
+  let p12 = bslice_open_str_pipe(pfd + l11 * 0) in
   let s12 = "E_DUP_SYMBOL" in
   let w12 = sys_write(rd_u32(pfd + p12 * 0, 4), s12, 12) in
   let l12 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w12 * 0, pool, 384, 12) in
-  let p13 = open_str_pipe(pfd + l12 * 0) in
+  let p13 = bslice_open_str_pipe(pfd + l12 * 0) in
   let s13 = "duplicate_fn:hdup" in
   let w13 = sys_write(rd_u32(pfd + p13 * 0, 4), s13, 17) in
   let l13 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w13 * 0, pool, 416, 17) in

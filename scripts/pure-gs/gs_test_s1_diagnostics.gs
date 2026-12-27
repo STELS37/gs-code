@@ -34,9 +34,6 @@ effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   n + cl * 0;
 
 /// Create an anonymous pipe storing fds in pfd buffer.
-effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
-  let r0 = sys_pipe2(pfd, 0) in
-  r0 < 0 ? (0 - 1) : r0;
 
 /// Iteration step parsing ASCII decimal digits of exit code.
 effect(mem) fn parse_rc_step(acc:int, i:int, st:int) -> int =
@@ -103,15 +100,15 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let dir_p = cli_argv_ptr(1) in
   let dir_l = bslice_cstr_len(dir_p, 65536) in
   let uc = wr_u64(ctx, 0, pool) + wr_u64(ctx, 8, path_b) + wr_u64(ctx, 16, st) + wr_u64(ctx, 24, rc_b) + wr_u64(ctx, 32, out_b) + wr_u64(ctx, 40, dir_p) + wr_u64(ctx, 48, dir_l) + wr_u64(ctx, 56, bits) in
-  let p0 = open_str_pipe(pfd + uc * 0) in
+  let p0 = bslice_open_str_pipe(pfd + uc * 0) in
   let s0 = "E_S1_PARSE" in
   let w0 = sys_write(rd_u32(pfd + p0 * 0, 4), s0, 10) in
   let l0 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0 * 0, pool, 0, 10) in
-  let p1 = open_str_pipe(pfd + l0 * 0) in
+  let p1 = bslice_open_str_pipe(pfd + l0 * 0) in
   let s1 = "\"status\":\"FAIL\"" in
   let w1 = sys_write(rd_u32(pfd + p1 * 0, 4), s1, 15) in
   let l1 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1 * 0, pool, 32, 15) in
-  let p2 = open_str_pipe(pfd + l1 * 0) in
+  let p2 = bslice_open_str_pipe(pfd + l1 * 0) in
   let s2 = "\"status\":\"PASS\"" in
   let w2 = sys_write(rd_u32(pfd + p2 * 0, 4), s2, 15) in
   let l2 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2 * 0, pool, 64, 15) in
