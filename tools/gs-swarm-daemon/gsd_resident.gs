@@ -2945,42 +2945,32 @@ effect(mmap, fs_ro, read, close) fn gsd_evo_read_u64_file(mem:int, path:int) -> 
     )
   );
 
-/// Writes primary (/var/lib/gsd/evolution/gen.state) or fallback (/srv/projects/gs-code/evolution/gen.state) into dst.
-effect(mmap) fn gsd_evo_write_gen_path(dst:int, fallback:int) -> int =
+/// Shared evolution store directory prefix emitter: primary (/var/lib/gsd/evolution/) or fallback (/srv/projects/gs-code/evolution/).
+effect(mmap) fn gsd_evo_write_dir(dst:int, fallback:int) -> int =
   fallback == 0 ? (
     let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
     let p = gsd_emit_pack8(dst, p, 8031718239685011247, 8) in
-    let p = gsd_emit_pack8(dst, p, 7435282934601643372, 8) in
-    let p = gsd_emit_pack8(dst, p, 7310575247905680997, 8) in
-    gsd_emit_b(dst, p, 0) & 0
+    gsd_emit_pack8(dst, p, 13350748695065964, 7)
   ) : (
     let p = gsd_emit_pack8(dst, 0, 8030604434708001583, 8) in
     let p = gsd_emit_pack8(dst, p, 8315667409883325802, 8) in
     let p = gsd_emit_pack8(dst, p, 8531277181646496557, 8) in
-    let p = gsd_emit_pack8(dst, p, 3417791665936886895, 8) in
-    let p = gsd_emit_pack8(dst, p, 8386112019189622119, 8) in
-    let p = gsd_emit_pack8(dst, p, 101, 2) in
-    p & 0
+    gsd_emit_pack8(dst, p, 3417791665936886895, 8)
   );
+
+/// Writes primary (/var/lib/gsd/evolution/gen.state) or fallback (/srv/projects/gs-code/evolution/gen.state) into dst.
+effect(mmap) fn gsd_evo_write_gen_path(dst:int, fallback:int) -> int =
+  let p = gsd_evo_write_dir(dst, fallback) in
+  let p = gsd_emit_pack8(dst, p, 8386112019189622119, 8) in
+  gsd_emit_pack8(dst, p, 101, 2) & 0;
 
 /// Writes "<store>/pins/<pid>.gen\0" into dst.
 effect(mmap) fn gsd_evo_write_pin_path(mem:int, dst:int, rx_off:int, plen:int, fallback:int) -> int =
-  let p = fallback == 0 ? (
-    let p0 = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
-    let p0 = gsd_emit_pack8(dst, p0, 8031718239685011247, 8) in
-    let p0 = gsd_emit_pack8(dst, p0, 8083801280942994796, 8) in
-    gsd_emit_pack8(dst, p0, 796094057, 4)
-  ) : (
-    let p0 = gsd_emit_pack8(dst, 0, 8030604434708001583, 8) in
-    let p0 = gsd_emit_pack8(dst, p0, 8315667409883325802, 8) in
-    let p0 = gsd_emit_pack8(dst, p0, 8531277181646496557, 8) in
-    let p0 = gsd_emit_pack8(dst, p0, 3417791665936886895, 8) in
-    gsd_emit_pack8(dst, p0, 203800078704, 5)
-  ) in
+  let p = gsd_evo_write_dir(dst, fallback) in
+  let p = gsd_emit_pack8(dst, p, 203800078704, 5) in
   let pn = gsd_evo_emit_pid(mem, dst + p, rx_off, plen) in
-  let q = dst + p + pn in
-  let s = gsd_emit_b(q, 0, 46) + gsd_emit_b(q, 1, 103) + gsd_emit_b(q, 2, 101) + gsd_emit_b(q, 3, 110) + gsd_emit_b(q, 4, 0) in
-  (p + pn + 4) + (s & 0);
+  let p2 = gsd_emit_pack8(dst + p + pn, 0, 1852139310, 5) in
+  (p + pn + 4) + (p2 & 0);
 
 /// Reads current evolution generation from primary then fallback store (0 if absent).
 effect(mmap, fs_ro, read, close) fn gsd_evo_read_cur_gen(mem:int) -> int =
@@ -3478,18 +3468,7 @@ effect(mmap) fn gsd_write_cmdline_path(dst:int) -> int =
 
 /// Checks whether the --audit-wal flag appears at offset i in the command-line buffer.
 effect(mmap) fn gsd_is_audit_wal_at(buf:int, i:int) -> int =
-  ((buf_byte(buf, i) & 255) == 45 &&
-   (buf_byte(buf, i + 1) & 255) == 45 &&
-   (buf_byte(buf, i + 2) & 255) == 97 &&
-   (buf_byte(buf, i + 3) & 255) == 117 &&
-   (buf_byte(buf, i + 4) & 255) == 100 &&
-   (buf_byte(buf, i + 5) & 255) == 105 &&
-   (buf_byte(buf, i + 6) & 255) == 116 &&
-   (buf_byte(buf, i + 7) & 255) == 45 &&
-   (buf_byte(buf, i + 8) & 255) == 119 &&
-   (buf_byte(buf, i + 9) & 255) == 97 &&
-   (buf_byte(buf, i + 10) & 255) == 108 &&
-   (buf_byte(buf, i + 11) & 255) == 0) ? 1 : 0;
+  (buf_u64(buf, i) == 3275358709192142125 && gsd_c_get_u32_le(buf, i + 8) == 7102839) ? 1 : 0;
 
 /// Performs one fold/loop step for command scan in the resident daemon.
 effect(mmap) fn gsd_cmd_scan_step(found:int, i:int, mem:int) -> int =
@@ -3654,17 +3633,8 @@ effect(mmap) fn gsd_write_environ_path(dst:int) -> int =
 
 /// Checks whether the LISTEN_FDS= token appears at offset i in the environment buffer.
 effect(mmap) fn gsd_is_listen_fds_at(buf:int, i:int) -> int =
-  ((buf_byte(buf, i) & 255) == 76 &&
-   (buf_byte(buf, i + 1) & 255) == 73 &&
-   (buf_byte(buf, i + 2) & 255) == 83 &&
-   (buf_byte(buf, i + 3) & 255) == 84 &&
-   (buf_byte(buf, i + 4) & 255) == 69 &&
-   (buf_byte(buf, i + 5) & 255) == 78 &&
-   (buf_byte(buf, i + 6) & 255) == 95 &&
-   (buf_byte(buf, i + 7) & 255) == 70 &&
-   (buf_byte(buf, i + 8) & 255) == 68 &&
-   (buf_byte(buf, i + 9) & 255) == 83 &&
-   (buf_byte(buf, i + 10) & 255) == 61 &&
+  (buf_u64(buf, i) == 5070857765116922188 &&
+   (gsd_c_get_u32_le(buf, i + 8) & 16777215) == 4019012 &&
    (buf_byte(buf, i + 11) & 255) >= 49 &&
    (buf_byte(buf, i + 11) & 255) <= 57 &&
    (buf_byte(buf, i + 12) & 255) == 0) ? 1 : 0;
@@ -3692,17 +3662,8 @@ effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
 // --- Offline zero-I/O --selftest CLI mode (GSATLS1, SHAKE256, CLOCK_MONOTONIC, 7 hists, dblbuf gen) ---
 /// Checks whether the --selftest flag appears at offset i in the command-line buffer.
 effect(mmap) fn gsd_is_selftest_at(buf:int, i:int) -> int =
-  ((buf_byte(buf, i) & 255) == 45 &&
-   (buf_byte(buf, i + 1) & 255) == 45 &&
-   (buf_byte(buf, i + 2) & 255) == 115 &&
-   (buf_byte(buf, i + 3) & 255) == 101 &&
-   (buf_byte(buf, i + 4) & 255) == 108 &&
-   (buf_byte(buf, i + 5) & 255) == 102 &&
-   (buf_byte(buf, i + 6) & 255) == 116 &&
-   (buf_byte(buf, i + 7) & 255) == 101 &&
-   (buf_byte(buf, i + 8) & 255) == 115 &&
-   (buf_byte(buf, i + 9) & 255) == 116 &&
-   (buf_byte(buf, i + 10) & 255) == 0) ? 1 : 0;
+  (buf_u64(buf, i) == 7310580710873705773 &&
+   (gsd_c_get_u32_le(buf, i + 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Performs one fold/loop step for self-test scan in the resident daemon.
 effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
@@ -4322,37 +4283,17 @@ effect(mmap) fn gsd_lt_claim_auto(mem:int, hptr:int, hlen:int, ttl_s:int, now_s:
 
 /// Format a lease-table error response line into tx.
 effect(mmap) fn gsd_lt_fmt_err(tx:int, code:int) -> int =
-  let p = gsd_emit_b(tx, 0, 69) in
-  let p = gsd_emit_b(tx, p, 82) in
-  let p = gsd_emit_b(tx, p, 82) in
-  let p = gsd_emit_b(tx, p, 32) in
-  let p = gsd_emit_b(tx, p, 76) in
-  let p = gsd_emit_b(tx, p, 84) in
-  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_pack8(tx, 0, 17262659515863621, 7) in
   let p = gsd_emit_b(tx, p, 48 + (0 - code)) in
   gsd_emit_b(tx, p, 10);
 
 /// Format a lease-table OK response line with epoch and status into tx.
 effect(mmap) fn gsd_lt_fmt_ok(mem:int, tx:int, ep:int, st:int, idem:int) -> int =
-  let p = gsd_emit_b(tx, 0, 79) in
-  let p = gsd_emit_b(tx, p, 75) in
-  let p = gsd_emit_b(tx, p, 32) in
-  let p = gsd_emit_b(tx, p, 101) in
-  let p = gsd_emit_b(tx, p, 112) in
-  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_pack8(tx, 0, 67552942246735, 6) in
   let p = gsd_emit_u64_dec(mem, tx, p, ep) in
-  let p = gsd_emit_b(tx, p, 32) in
-  let p = gsd_emit_b(tx, p, 115) in
-  let p = gsd_emit_b(tx, p, 116) in
-  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_pack8(tx, p, 1031041824, 4) in
   let p = gsd_emit_u64_dec(mem, tx, p, st) in
-  let p = idem == 1 ? (
-    let q = gsd_emit_b(tx, p, 32) in
-    let q = gsd_emit_b(tx, q, 105) in
-    let q = gsd_emit_b(tx, q, 100) in
-    let q = gsd_emit_b(tx, q, 61) in
-    gsd_emit_b(tx, q, 49)
-  ) : p in
+  let p = idem == 1 ? gsd_emit_pack8(tx, p, 211483388192, 5) : p in
   gsd_emit_b(tx, p, 10);
 
 /// Return 1 when the command buffer matches the CLAIM prefix.
@@ -4474,21 +4415,19 @@ effect(mmap) fn gsd_gls_mac_k(mem:int, key:int, gls:int) -> int =
   let f = iterate(gwl_round_step, 24, 0, kb2 + ((p0 + p1) & 0)) in
   buf_u64(kb2 + (f & 0), 0);
 
-/// Write "/var/lib/gsd/gsd-ipc.leases\0" (28 bytes) into dst.
-effect(mmap) fn gsd_write_leases_path(dst:int) -> int =
+/// Write "/var/lib/gsd/gsd-ipc.leases[\.tmp]\0" into dst.
+effect(mmap) fn gsd_write_leases_path_ex(dst:int, is_tmp:int) -> int =
   let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
   let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
   let p = gsd_emit_pack8(dst, p, 7018134540819392813, 8) in
-  let p = gsd_emit_pack8(dst, p, 7562611, 3) in
-  gsd_emit_b(dst, p, 0) & 0;
+  let p = is_tmp == 0 ? gsd_emit_pack8(dst, p, 7562611, 4) : gsd_emit_pack8(dst, p, 31645543154541939, 8) in
+  p & 0;
+
+/// Write "/var/lib/gsd/gsd-ipc.leases\0" (28 bytes) into dst.
+effect(mmap) fn gsd_write_leases_path(dst:int) -> int = gsd_write_leases_path_ex(dst, 0);
 
 /// Write "/var/lib/gsd/gsd-ipc.leases.tmp\0" (32 bytes) into dst.
-effect(mmap) fn gsd_write_leases_tmp_path(dst:int) -> int =
-  let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
-  let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
-  let p = gsd_emit_pack8(dst, p, 7018134540819392813, 8) in
-  let p = gsd_emit_pack8(dst, p, 31645543154541939, 7) in
-  gsd_emit_b(dst, p, 0) & 0;
+effect(mmap) fn gsd_write_leases_tmp_path(dst:int) -> int = gsd_write_leases_path_ex(dst, 1);
 
 /// Persist signed GLS1 lease snapshot (epoch counter + 64x256B table) atomically via tmp+fsync+rename.
 effect(mmap, fs_ro, fs_rw, write, close) fn gsd_lt_save_leases(mem:int) -> int =
@@ -4666,12 +4605,10 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let z0 = gsd_put_u64(mem, 2024, 0) + gsd_lt_zero_slot(mem, 0) + gsd_lt_zero_slot(mem, 1) in
   let rb = mem + 131072 in
   let p = 0 + (z0 & 0) in
-  let p = gsd_emit_b(rb, p, 84) in let p = gsd_emit_b(rb, p, 49) in let p = gsd_emit_b(rb, p, 9) in
-  let p = gsd_emit_b(rb, p, 79) in let p = gsd_emit_b(rb, p, 80) in let p = gsd_emit_b(rb, p, 69) in let p = gsd_emit_b(rb, p, 78) in let p = gsd_emit_b(rb, p, 9) in
-  let p = gsd_emit_b(rb, p, 97) in let p = gsd_emit_b(rb, p, 46) in let p = gsd_emit_b(rb, p, 103) in let p = gsd_emit_b(rb, p, 115) in let p = gsd_emit_b(rb, p, 10) in
-  let p = gsd_emit_b(rb, p, 84) in let p = gsd_emit_b(rb, p, 50) in let p = gsd_emit_b(rb, p, 9) in
-  let p = gsd_emit_b(rb, p, 79) in let p = gsd_emit_b(rb, p, 80) in let p = gsd_emit_b(rb, p, 69) in let p = gsd_emit_b(rb, p, 78) in let p = gsd_emit_b(rb, p, 9) in
-  let p = gsd_emit_b(rb, p, 98) in let p = gsd_emit_b(rb, p, 46) in let p = gsd_emit_b(rb, p, 103) in let p = gsd_emit_b(rb, p, 115) in let p = gsd_emit_b(rb, p, 10) in
+  let p = gsd_emit_pack8(rb, p, 670549605750485332, 8) in
+  let p = gsd_emit_pack8(rb, p, 662684499039432289, 8) in
+  let p = gsd_emit_pack8(rb, p, 7434987826942660687, 8) in
+  let p = gsd_emit_pack8(rb, p, 2675, 2) in
   let ur = gsd_put_u64(mem, 568, p) in
   let ha = mem + 75496900 in let hb = mem + 75496920 in
   let t1 = mem + 75496940 in let t2 = mem + 75496960 in
