@@ -2794,7 +2794,7 @@ fn wgk_is_output_flag(idx: int) -> int =
    (cli_argv_byte(idx, 7) & 255) == 116 &&
    (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
-/// Write default topology "/etc/myvpn/topology.json " (24 bytes).
+/// Write default topology "/etc/myvpn/topology.json\0" (24 bytes).
 effect(mmap) fn wgk_write_default_fa_topo(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8536974618956948783) in
   let _z1 = buf_set_u64(dst, 8, 7813587502504046192) in
@@ -2802,7 +2802,7 @@ effect(mmap) fn wgk_write_default_fa_topo(dst: int) -> int =
   let _z3 = wgk_sb(dst, 24, 0) in
   24 + ((_z0 + _z1 + _z2 + _z3) & 0);
 
-/// Write default catalog "/etc/myvpn/egress/catalog-v2.json " (33 bytes).
+/// Write default catalog "/etc/myvpn/egress/catalog-v2.json\0" (33 bytes).
 effect(mmap) fn wgk_write_default_fa_cat(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8536974618956948783) in
   let _z1 = buf_set_u64(dst, 8, 8315178075414294128) in
@@ -2811,7 +2811,7 @@ effect(mmap) fn wgk_write_default_fa_cat(dst: int) -> int =
   let _z4 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 0) in
   33 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
-/// Write default output "/run/myvpn/ecosystem-status.json " (32 bytes).
+/// Write default output "/run/myvpn/ecosystem-status.json\0" (32 bytes).
 effect(mmap) fn wgk_write_default_fa_out(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8536974619141567023) in
   let _z1 = buf_set_u64(dst, 8, 8751460973601058416) in
@@ -3046,7 +3046,7 @@ fn wgk_is_endpoint_flag(idx: int) -> int =
    (cli_argv_byte(idx, 9) & 255) == 116 &&
    (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
-/// Write default host-file "/opt/cfvpn/client-host.txt " (26 bytes).
+/// Write default host-file "/opt/cfvpn/client-host.txt\0" (26 bytes).
 effect(mmap) fn wgk_write_default_cf_host(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8531615599568121647) in
   let _z1 = buf_set_u64(dst, 8, 7954880231061286512) in
@@ -3054,7 +3054,7 @@ effect(mmap) fn wgk_write_default_cf_host(dst: int) -> int =
   let _z3 = wgk_sb(dst, 24, 120) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 0) in
   26 + ((_z0 + _z1 + _z2 + _z3) & 0);
 
-/// Write default endpoint "/var/www/html/vpn/cf_endpoint.json " (34 bytes).
+/// Write default endpoint "/var/www/html/vpn/cf_endpoint.json\0" (34 bytes).
 effect(mmap) fn wgk_write_default_cf_ep(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8608480258408150575) in
   let _z1 = buf_set_u64(dst, 8, 8103716722239105071) in
@@ -3276,7 +3276,7 @@ fn wgk_is_status_flag(idx: int) -> int =
    (cli_argv_byte(idx, 7) & 255) == 115 &&
    (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
-/// Write default state-dir "/var/lib/slteshka-mail-availability " (35 bytes).
+/// Write default state-dir "/var/lib/slteshka-mail-availability\0" (35 bytes).
 effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _z1 = buf_set_u64(dst, 8, 7739562839218352943) in
@@ -3285,7 +3285,7 @@ effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
   let _z4 = wgk_sb(dst, 32, 105) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 121) + wgk_sb(dst, 35, 0) in
   35 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
-/// Write default status "/var/lib/slteshka-mail-availability/status.json " (47 bytes).
+/// Write default status "/var/lib/slteshka-mail-availability/status.json\0" (47 bytes).
 effect(mmap) fn wgk_write_default_ms_status(dst: int) -> int =
   let _0 = wgk_write_default_ms_dir(dst) in
   let _1 = wgk_sb(dst, 35, 47) + wgk_sb(dst, 36, 115) + wgk_sb(dst, 37, 116) + wgk_sb(dst, 38, 97) in
