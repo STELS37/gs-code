@@ -703,13 +703,146 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     )
   );
 
+
+/// Return 1 if CLI arg matches "--cleanup-logs-selftest".
+effect(mmap) fn cl_eq_selftest(p:int) -> int =
+  p == 0 ? 0 : (
+    buf_u64(p, 0) == 8461807838113770797 &&
+    buf_u64(p, 8) == 8299416576401878384 &&
+    buf_u64(p, 16) == 32777976880196709 ? 1 : 0
+  );
+
+/// Write "/tmp/gs_clg_st_" prefix into buffer and return byte length.
+effect(mmap) fn cl_st_prefix(b:int) -> int =
+  let _w = buf_set_u64(b, 0, 6877954509372224559) + buf_set_u64(b, 8, 26868161658186851) in 15 + (_w & 0);
+
+/// Write "old.gz" literal.
+effect(mmap) fn cl_st_n_oldgz(b:int) -> int =
+  tr_sb(b, 0, 111) + tr_sb(b, 1, 108) + tr_sb(b, 2, 100) + tr_sb(b, 3, 46) + tr_sb(b, 4, 103) + tr_sb(b, 5, 122) + tr_sb(b, 6, 0);
+
+/// Write "old.1" literal.
+effect(mmap) fn cl_st_n_old1(b:int) -> int =
+  tr_sb(b, 0, 111) + tr_sb(b, 1, 108) + tr_sb(b, 2, 100) + tr_sb(b, 3, 46) + tr_sb(b, 4, 49) + tr_sb(b, 5, 0);
+
+/// Write "old.2.gz" literal.
+effect(mmap) fn cl_st_n_old2gz(b:int) -> int =
+  buf_set_u64(b, 0, 8820069188289981551) + tr_sb(b, 8, 0);
+
+/// Write "fresh.log" literal.
+effect(mmap) fn cl_st_n_fresh(b:int) -> int =
+  buf_set_u64(b, 0, 8028843261842256486) + tr_sb(b, 8, 103) + tr_sb(b, 9, 0);
+
+/// Write "sym.gz" literal.
+effect(mmap) fn cl_st_n_symgz(b:int) -> int =
+  tr_sb(b, 0, 115) + tr_sb(b, 1, 121) + tr_sb(b, 2, 109) + tr_sb(b, 3, 46) + tr_sb(b, 4, 103) + tr_sb(b, 5, 122) + tr_sb(b, 6, 0);
+
+/// Write "symdir" literal.
+effect(mmap) fn cl_st_n_symdir(b:int) -> int =
+  tr_sb(b, 0, 115) + tr_sb(b, 1, 121) + tr_sb(b, 2, 109) + tr_sb(b, 3, 100) + tr_sb(b, 4, 105) + tr_sb(b, 5, 114) + tr_sb(b, 6, 0);
+
+/// Write "missing" literal.
+effect(mmap) fn cl_st_n_miss(b:int) -> int =
+  buf_set_u64(b, 0, 29113321788762477);
+
+
+/// Join root + "/" + NUL-terminated name into dst.
+effect(mmap) fn cl_st_join(dst:int, root:int, rl:int, name:int, sc:int) -> int =
+  let nl = cl_slen(name) in
+  let _a = cl_cp(dst, root, rl, sc) in
+  let _b = tr_sb(dst, rl, 47) in
+  let _c = cl_cp(dst + rl + 1, name, nl, sc) in
+  rl + 1 + nl + ((_a + _b + _c) & 0);
+
+/// Create regular file exclusively with O_NOFOLLOW; return 1 on success.
+effect(mmap, fs_rw, openat, close) fn cl_st_touch(p:int) -> int =
+  let fd = sys_openat(0 - 100, p, 131265, 420) in
+  fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
+
+/// Return 1 if lstat succeeds on path.
+effect(mmap, fs_ro) fn cl_st_exists(p:int, sb:int) -> int =
+  sys_lstat(p, sb) == 0 ? 1 : 0;
+
+/// Return 1 if path is a symlink via lstat.
+effect(mmap, fs_ro) fn cl_st_is_lnk(p:int, sb:int) -> int =
+  sys_lstat(p, sb) == 0 && ((buf_u64(sb, 24) & 65535) & 61440) == 40960 ? 1 : 0;
+
+/// Run cleanup-logs scan on root with stdout listing suppressed; return deleted_count.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn cl_st_scan(cl:int, root:int, rl:int, dry:int, cutoff:int) -> int =
+  let _in = buf_set_u64(cl, 0, dry) + buf_set_u64(cl, 8, 1) + buf_set_u64(cl, 16, root) +
+            buf_set_u64(cl, 24, cutoff) + buf_set_u64(cl, 32, 0) + buf_set_u64(cl, 40, 50) +
+            buf_set_u64(cl, 48, 1) + buf_set_u64(cl, 56, 0) + buf_set_u64(cl, 104, 0 - 1) +
+            cl_cp(cl + 131072, root, rl, cl + 1280) in
+  let _wk = iterate(cl_dir_step, 256, cl + (_in & 0), 0) in
+  buf_u64(cl, 32) + (_wk & 0);
+
+/// Run pure-GS zero-libc self-test for --cleanup-logs including O_NOFOLLOW negative vectors.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_do_cleanup_logs_selftest() -> int =
+  let cl = sys_mmap_rw(1048576) in
+  let sc = cl + 1280 in
+  let sb = cl + 512 in
+  let root = cl + 2048 in
+  let name = cl + 2560 in
+  let p_oldgz = cl + 2624 in
+  let p_old1 = cl + 2880 in
+  let p_old2gz = cl + 3136 in
+  let p_fresh = cl + 3392 in
+  let p_symgz = cl + 3648 in
+  let p_symdir = cl + 3904 in
+  let p_miss = cl + 1360 in
+  let p0 = cl_st_prefix(root) in
+  let rl = tr_wr_dec(root, p0, sys_getpid(), sc) in
+  let _rz = tr_sb(root, rl, 0) in
+  let _clk = sys_clock_gettime(0, cl + 256) in
+  let now = buf_u64(cl + 256, 0) + (_clk & 0) in
+  let _m0 = sys_mkdir(root, 448) in
+  let b_mk = _m0 == 0 ? 1 : 0 in
+  let _l1 = cl_st_join(p_oldgz, root, rl, name + (cl_st_n_oldgz(name) & 0), sc) in
+  let _l2 = cl_st_join(p_old1, root, rl, name + (cl_st_n_old1(name) & 0), sc) in
+  let _l3 = cl_st_join(p_old2gz, root, rl, name + (cl_st_n_old2gz(name) & 0), sc) in
+  let _l4 = cl_st_join(p_fresh, root, rl, name + (cl_st_n_fresh(name) & 0), sc) in
+  let _l5 = cl_st_join(p_symgz, root, rl, name + (cl_st_n_symgz(name) & 0), sc) in
+  let _l6 = cl_st_join(p_symdir, root, rl, name + (cl_st_n_symdir(name) & 0), sc) in
+  let _l7 = cl_st_join(p_miss, root, rl, name + (cl_st_n_miss(name) & 0), sc) in
+  let b_touch = (cl_st_touch(p_oldgz) == 1 && cl_st_touch(p_old1) == 1 && cl_st_touch(p_old2gz) == 1 && cl_st_touch(p_fresh) == 1) ? 2 : 0 in
+  let b_sym = (sys_symlink(p_oldgz, p_symgz) == 0 && sys_symlink(root, p_symdir) == 0) ? 4 : 0 in
+  let d_dry = cl_st_scan(cl, root, rl, 1, now + 10) in
+  let b_dry = (d_dry == 3 && cl_st_exists(p_oldgz, sb) == 1 && cl_st_is_lnk(p_symgz, sb) == 1 && cl_st_exists(p_fresh, sb) == 1) ? 8 : 0 in
+  let d_fresh = cl_st_scan(cl, root, rl, 0, now - 2592000) in
+  let b_fresh = (d_fresh == 0 && cl_st_exists(p_oldgz, sb) == 1) ? 16 : 0 in
+  let nf_dir = sys_openat(0 - 100, p_symdir, 196608, 0) in
+  let nf_excl = sys_openat(0 - 100, p_symgz, 131265, 420) in
+  let nf_file = sys_openat(0 - 100, p_symgz, 196608, 0) in
+  let _nfc = (nf_dir >= 0 ? sys_close(nf_dir) : 0) + (nf_excl >= 0 ? sys_close(nf_excl) : 0) + (nf_file >= 0 ? sys_close(nf_file) : 0) in
+  let b_nf = (nf_dir < 0 && nf_excl < 0 && nf_file < 0) ? 32 : 0 in
+  let d_del = cl_st_scan(cl, root, rl, 0, now + 10) in
+  let b_del = (d_del == 3 && cl_st_exists(p_oldgz, sb) == 0 && cl_st_exists(p_old1, sb) == 0 && cl_st_exists(p_old2gz, sb) == 0 && cl_st_exists(p_fresh, sb) == 1 && cl_st_is_lnk(p_symgz, sb) == 1) ? 64 : 0 in
+  let miss_fd = sys_openat(0 - 100, p_miss, 196608, 0) in
+  let _mc = miss_fd >= 0 ? sys_close(miss_fd) : 0 in
+  let b_miss = miss_fd < 0 ? 128 : 0 in
+  let _u1 = sys_unlinkat(0 - 100, p_oldgz, 0) + sys_unlinkat(0 - 100, p_old1, 0) + sys_unlinkat(0 - 100, p_old2gz, 0) +
+            sys_unlinkat(0 - 100, p_fresh, 0) + sys_unlinkat(0 - 100, p_symgz, 0) + sys_unlinkat(0 - 100, p_symdir, 0) +
+            sys_unlinkat(0 - 100, root, 512) in
+  let b_rm = cl_st_exists(root, sb) == 0 ? 256 : 0 in
+  let mask = b_mk + b_touch + b_sym + b_dry + b_fresh + b_nf + b_del + b_miss + b_rm + ((_rz + _l1 + _l2 + _l3 + _l4 + _l5 + _l6 + _l7 + _nfc + _mc + _u1) & 0) in
+  mask == 511 ? (
+    0 + (sys_write(1, "CLEANUP_LOGS_SELFTEST=PASS\n", 27) & 0)
+  ) : (
+    let ob = cl + 1152 in
+    let _w1 = sys_write(2, "CLEANUP_LOGS_SELFTEST=FAIL mask=", 32) in
+    let n1 = tr_wr_dec(ob, 0, mask, cl + 1344) in
+    let _w2 = sys_write(2, ob, n1) + sys_write(2, "\n", 1) in
+    1 + ((_w1 + _w2) & 0)
+  );
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc >= 2 ? (
     cl_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs(argc)) : (
+    cl_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs_selftest()) : (
       let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, or --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 157) in
       sys_exit(64 + (_e & 0))
+    )
     )
   ) : (
   let mem = sys_mmap_rw(262144) in

@@ -377,3 +377,4 @@
 .gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gsd_sock_ci_gate.elf	default	0	@GS_SEED@	--det-compile	std/gsd_sock.gs	.gs-cache/cas/gsd_sock_ci_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_sandbox_ipc_stress.gs	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_tunnel_resilience_audit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cli	--regions	0	--scalars	0

@@ -347,3 +347,7 @@ gs-subs-health-recovery-retention-selftest	default	0	.gs-cache/cas/gs_runner.elf
 gs-subs-health-recovery-canary-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_RECOVERY_CANARY_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_subs_health.elf	--recovery-canary-selftest
 syswrite-len-gate	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_syswrite_len_gate.elf	-	tools	scripts/pure-gs	selfhost-pure-gs	integration	examples	tests
 ROADMAP_CONVERGENCE_GUARD	default	0	.gs-cache/cas/gs_atlas.elf	--roadmap-convergence-guard
+cleanup-logs-gate	default	0	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cleanup-logs-selftest
+cleanup-logs-gate-bad-flag	default	64	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cleanup-logs	--bad
+cleanup-logs-gate-missing-arg	default	64	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cleanup-logs	--cleanup-logs-check-path
+cleanup-logs-gate-missing-dir	default	66	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cleanup-logs	--cleanup-logs-check-path	/tmp/gs_clg_definitely_missing_s44
