@@ -801,7 +801,7 @@ effect(mmap) fn mr_matches_abi_prefix(abiset:int, name:int, nlen:int, eqc:int) -
    let _ = (rr_w64(ctx, 0, abiset) + rr_w64(ctx, 8, name) + rr_w64(ctx, 16, nlen) + rr_w64(ctx, 24, 0) + rr_w64(ctx, 32, eqc)) & 0 in
    let c1 = iterate(mr_abi_match_step, cnt, ctx) in rr_r64(c1, 24));
 /// Execute one iteration step for mr dent.
-effect(mmap) fn mr_dent_step(ctx:int, i:int) -> int =
+effect(openat, fstat, read, close, mmap) fn mr_dent_step(ctx:int, i:int) -> int =
   let off = rr_r64(ctx, 16) in let nread = rr_r64(ctx, 8) in off >= nread ? ctx :
   (let dbuf = rr_r64(ctx, 0) in let reclen = rr_ub(dbuf, off + 16) | (rr_ub(dbuf, off + 17) << 8) in
    let _adv = rr_w64(ctx, 16, reclen > 0 ? (off + reclen) : nread) in
@@ -812,23 +812,38 @@ effect(mmap) fn mr_dent_step(ctx:int, i:int) -> int =
     is_canary == 1 ? (let _a = mr_set_add_pre(rr_r64(ctx, 24), name, 0, nlen, rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) :
       ((nlen > 20 && mr_eq_pre(rr_r64(ctx, 56), name, nlen - 5, ejson, 0, 5) == 1 &&
         mr_matches_abi_prefix(rr_r64(ctx, 32), name, nlen, rr_r64(ctx, 56)) == 1) ?
-          // Python protect_release_dependencies() adds abi_manifest's target .apk refs, not the .json filename itself.
-          ctx : ctx)));
+          (let root = rr_r64(ctx, 88) in let rlen = rr_r64(ctx, 96) in
+           let pbuf = rr_r64(ctx, 120) in let jbuf = rr_r64(ctx, 128) in
+           let ku = rr_r64(ctx, 136) in let _ku = ms_k_url(ku) in
+           let _p0 = rr_copy(pbuf, 0, root, rlen) in let _p1 = rr_sb(pbuf, rlen, 47) in
+           let _p2 = rr_copy(pbuf, rlen + 1, name, nlen) in let _p3 = rr_sb(pbuf, rlen + 1 + nlen, 0) in
+           let jsz = mr_read_file(pbuf, jbuf, 16384) in
+           jsz <= 0 ? ctx :
+             (let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), rr_r64(ctx, 144), rr_r64(ctx, 56)) in
+              pu < 0 ? ctx :
+                (let out = rr_r64(ctx, 152) in
+                 mr_parse_json_str_after_key(jbuf, jsz, pu + ms_k_url_len(), rr_r64(ctx, 160), out) == 1 ?
+                   (let _ab = mr_add_basename_pre(rr_r64(ctx, 24), jbuf, rr_r64(out, 0), rr_r64(out, 8), rr_r64(ctx, 168), rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) : ctx))) : ctx)));
 /// Execute one iteration step for mr scan batch.
-effect(read, mmap) fn mr_scan_batch_step(ctx:int, i:int) -> int =
+effect(openat, fstat, read, close, mmap) fn mr_scan_batch_step(ctx:int, i:int) -> int =
   rr_r64(ctx, 104) != 0 ? ctx :
   (let fd = rr_r64(ctx, 112) in let dbuf = rr_r64(ctx, 0) in let n = mr_getdents64(fd, dbuf, 65536) in
    n <= 0 ? (let _d = rr_w64(ctx, 104, 1) in ctx) :
    (let _r = rr_w64(ctx, 8, n) in let _o = rr_w64(ctx, 16, 0) in iterate(mr_dent_step, 4096, ctx)));
 /// Helper function mr_scan_root_sidecars handling mr scan root sidecars.
-effect(openat, read, close, mmap) fn mr_scan_root_sidecars(root:int, pset:int, abiset:int) -> int =
+effect(openat, fstat, read, close, mmap) fn mr_scan_root_sidecars(root:int, rlen:int, pset:int, abiset:int) -> int =
   let fd = rr_openat(0 - 100, root, 196608, 0) in fd < 0 ? 0 :
   (let dbuf = rr_mmap(65536) in let cpfx = rr_mmap(64) in let _cp = ms_canary_pfx(cpfx) in
-   let ejson = rr_mmap(16) in let _ej = ms_json_ext(ejson) in let ctx = rr_mmap(128) in
+   let ejson = rr_mmap(16) in let _ej = ms_json_ext(ejson) in let ctx = rr_mmap(192) in
    let _ = (rr_w64(ctx, 0, dbuf) + rr_w64(ctx, 8, 0) + rr_w64(ctx, 16, 0) + rr_w64(ctx, 24, pset) +
             rr_w64(ctx, 32, abiset) + rr_w64(ctx, 40, cpfx) + rr_w64(ctx, 48, ejson) + rr_w64(ctx, 56, rr_mmap(48)) +
             rr_w64(ctx, 64, rr_mmap(32)) + rr_w64(ctx, 72, rr_mmap(48)) + rr_w64(ctx, 80, rr_mmap(32)) +
-            rr_w64(ctx, 104, 0) + rr_w64(ctx, 112, fd)) & 0 in
+            rr_w64(ctx, 88, root) + rr_w64(ctx, 96, rlen) +
+            rr_w64(ctx, 104, 0) + rr_w64(ctx, 112, fd) +
+            rr_w64(ctx, 120, rr_mmap(512)) + rr_w64(ctx, 128, rr_mmap(16384)) +
+            rr_w64(ctx, 136, rr_mmap(16)) + rr_w64(ctx, 144, rr_mmap(64)) +
+            rr_w64(ctx, 152, rr_mmap(32)) + rr_w64(ctx, 160, rr_mmap(48)) +
+            rr_w64(ctx, 168, rr_mmap(32))) & 0 in
    let _run = iterate(mr_scan_batch_step, 64, ctx) in let _cl = rr_close(fd) in 1);
 /// Format and emit mr emit json to stdout.
 effect(write, mmap) fn mr_emit_json(fd:int, root:int, rlen:int, prot_cnt:int, rec_cnt:int, kept_cnt:int) -> int =
@@ -860,7 +875,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_run_dry(roo
    let _m3 = (ms_mf3(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf3_len(), pset, abiset, w)) & 0 in
    let _m4 = (ms_mf4(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf4_len(), pset, abiset, w)) & 0 in
    let _m5 = (ms_mf5(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf5_len(), pset, abiset, w)) & 0 in
-   let _sc = mr_scan_root_sidecars(root, pset, abiset) in
+   let _sc = mr_scan_root_sidecars(root, rlen, pset, abiset) in
    let _ix = mr_load_index_html(root, rlen, pset) in
    let ds = rr_mmap(64) in let _ds = ms_dev_state(ds) in let _dv = mr_load_dev_state_refs(ds, pset) in
    let pcnt = rr_r64(pset, 8) in let rcnt = rr_r64(rset, 8) in
