@@ -49,7 +49,7 @@ effect(mmap) fn dr_dec_put_step(acc:int, _i:int, b:int) -> int =
 
 /// Write or encode wr dec.
 effect(mmap) fn dr_wr_dec(b:int, o:int, v:int) -> int =
-  v <= 0 ? (o + 1 + (dr_sb(b, o, 48) & 0)) : (
+  v <= 0 ? (o + 1 + (buf_set_byte(b, o, 48) & 0)) : (
     let l = dr_dec_len(v) in
     let endp = o + l in
     let u = iterate(dr_dec_put_step, l, (v << 20) | endp, b) in
@@ -60,13 +60,13 @@ effect(mmap) fn dr_wr_dec(b:int, o:int, v:int) -> int =
 effect(mmap) fn dr_match7_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let b = buf_u64(cfg, 0) in
-    dr_ub(b, i) == buf_u64(cfg, 8) &&
-    dr_ub(b, i + 1) == buf_u64(cfg, 16) &&
-    dr_ub(b, i + 2) == buf_u64(cfg, 24) &&
-    dr_ub(b, i + 3) == buf_u64(cfg, 32) &&
-    dr_ub(b, i + 4) == buf_u64(cfg, 40) &&
-    dr_ub(b, i + 5) == buf_u64(cfg, 48) &&
-    dr_ub(b, i + 6) == buf_u64(cfg, 56) ? 1 : 0
+    buf_byte(b, i) == buf_u64(cfg, 8) &&
+    buf_byte(b, i + 1) == buf_u64(cfg, 16) &&
+    buf_byte(b, i + 2) == buf_u64(cfg, 24) &&
+    buf_byte(b, i + 3) == buf_u64(cfg, 32) &&
+    buf_byte(b, i + 4) == buf_u64(cfg, 40) &&
+    buf_byte(b, i + 5) == buf_u64(cfg, 48) &&
+    buf_byte(b, i + 6) == buf_u64(cfg, 56) ? 1 : 0
   );
 
 /// Compare or query match7.
@@ -87,24 +87,24 @@ effect(mmap) fn dr_needs_sha(b:int, len:int, sc:int) -> int = dr_match7(b, len, 
 
 /// Execute one iteration step for fnv.
 effect(mmap) fn dr_fnv_step(acc:int, i:int, b:int) -> int =
-  let x = acc ^ dr_ub(b, i) in
+  let x = acc ^ buf_byte(b, i) in
   x * 1099511628211;
 
 /// Helper function dr_fnv64 handling fnv64.
 effect(mmap) fn dr_fnv64(b:int, len:int) -> int = iterate(dr_fnv_step, len, 2166136261, b);
 
 /// Execute one iteration step for fnv slice.
-effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ dr_ub(b, i)) * 1099511628211;
+effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ buf_byte(b, i)) * 1099511628211;
 
 /// Compare or query eq st.
 effect(mmap) fn dr_eq_st(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && dr_ub(p, 8) == 115 && dr_ub(p, 9) == 116 && dr_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 /// Compare or query eq idx flag.
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
-  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 105 &&
-  dr_ub(p, 3) == 110 && dr_ub(p, 4) == 100 && dr_ub(p, 5) == 101 &&
-  dr_ub(p, 6) == 120 && dr_ub(p, 7) == 0 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 105 &&
+  buf_byte(p, 3) == 110 && buf_byte(p, 4) == 100 && buf_byte(p, 5) == 101 &&
+  buf_byte(p, 6) == 120 && buf_byte(p, 7) == 0 ? 1 : 0;
 
 /// Helper function dr_def_atlas handling def atlas.
 effect(mmap) fn dr_def_atlas(b:int) -> int =
@@ -154,7 +154,7 @@ effect(mmap) fn dr_is_id_start(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 
 effect(mmap) fn dr_is_id(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
 /// Execute one iteration step for eq bytes.
-effect(mmap) fn dr_eq_bytes_step(acc:int, i:int, cfg:int) -> int = acc != 0 ? 1 : (dr_ub(buf_u64(cfg, 0), i) != dr_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+effect(mmap) fn dr_eq_bytes_step(acc:int, i:int, cfg:int) -> int = acc != 0 ? 1 : (buf_byte(buf_u64(cfg, 0), i) != buf_byte(buf_u64(cfg, 8), i) ? 1 : 0);
 
 /// Compare or query eq bytes.
 effect(mmap) fn dr_eq_bytes(a:int, b:int, n:int, sc:int) -> int =
@@ -164,35 +164,35 @@ effect(mmap) fn dr_eq_bytes(a:int, b:int, n:int, sc:int) -> int =
 /// Compare or query is shared mod.
 effect(mmap) fn dr_is_shared_mod(abuf:int, mo:int, ml:int) -> int =
   ml >= 41 &&
-  dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 101 &&
-  dr_ub(abuf, mo + 2) == 108 && dr_ub(abuf, mo + 3) == 102 &&
-  dr_ub(abuf, mo + 16) == 47 && dr_ub(abuf, mo + 17) == 115 &&
-  dr_ub(abuf, mo + 29) == 47 && dr_ub(abuf, mo + 30) == 115 &&
-  dr_ub(abuf, mo + 31) == 104 && dr_ub(abuf, mo + 32) == 97 &&
-  dr_ub(abuf, mo + 33) == 114 && dr_ub(abuf, mo + 34) == 101 &&
-  dr_ub(abuf, mo + 35) == 100 && dr_ub(abuf, mo + 36) == 95 &&
-  dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
-  dr_ub(abuf, mo + ml - 1) == 115 ? 1 : 0;
+  buf_byte(abuf, mo) == 115 && buf_byte(abuf, mo + 1) == 101 &&
+  buf_byte(abuf, mo + 2) == 108 && buf_byte(abuf, mo + 3) == 102 &&
+  buf_byte(abuf, mo + 16) == 47 && buf_byte(abuf, mo + 17) == 115 &&
+  buf_byte(abuf, mo + 29) == 47 && buf_byte(abuf, mo + 30) == 115 &&
+  buf_byte(abuf, mo + 31) == 104 && buf_byte(abuf, mo + 32) == 97 &&
+  buf_byte(abuf, mo + 33) == 114 && buf_byte(abuf, mo + 34) == 101 &&
+  buf_byte(abuf, mo + 35) == 100 && buf_byte(abuf, mo + 36) == 95 &&
+  buf_byte(abuf, mo + ml - 3) == 46 && buf_byte(abuf, mo + ml - 2) == 103 &&
+  buf_byte(abuf, mo + ml - 1) == 115 ? 1 : 0;
 
 /// Compare or query is local mod.
 effect(mmap) fn dr_is_local_mod(abuf:int, mo:int, ml:int) -> int =
   ml >= 10 &&
-  dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
-  dr_ub(abuf, mo + ml - 1) == 115 &&
-  ((dr_ub(abuf, mo) == 116 && dr_ub(abuf, mo + 1) == 111 && dr_ub(abuf, mo + 2) == 111 &&
-    dr_ub(abuf, mo + 3) == 108 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 47) ||
-   (dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 101 && dr_ub(abuf, mo + 2) == 108 &&
-    dr_ub(abuf, mo + 3) == 102 && dr_ub(abuf, mo + 16) == 47) ||
-   (dr_ub(abuf, mo) == 105 && dr_ub(abuf, mo + 1) == 110 && dr_ub(abuf, mo + 2) == 116 &&
-    dr_ub(abuf, mo + 11) == 47)) ? 1 : 0;
+  buf_byte(abuf, mo + ml - 3) == 46 && buf_byte(abuf, mo + ml - 2) == 103 &&
+  buf_byte(abuf, mo + ml - 1) == 115 &&
+  ((buf_byte(abuf, mo) == 116 && buf_byte(abuf, mo + 1) == 111 && buf_byte(abuf, mo + 2) == 111 &&
+    buf_byte(abuf, mo + 3) == 108 && buf_byte(abuf, mo + 4) == 115 && buf_byte(abuf, mo + 5) == 47) ||
+   (buf_byte(abuf, mo) == 115 && buf_byte(abuf, mo + 1) == 101 && buf_byte(abuf, mo + 2) == 108 &&
+    buf_byte(abuf, mo + 3) == 102 && buf_byte(abuf, mo + 16) == 47) ||
+   (buf_byte(abuf, mo) == 105 && buf_byte(abuf, mo + 1) == 110 && buf_byte(abuf, mo + 2) == 116 &&
+    buf_byte(abuf, mo + 11) == 47)) ? 1 : 0;
 
 /// Helper function dr_mod_tier handling mod tier.
 effect(mmap) fn dr_mod_tier(abuf:int, mo:int, ml:int) -> int =
   (ml >= 8 &&
-   dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 116 &&
-   dr_ub(abuf, mo + 2) == 100 && dr_ub(abuf, mo + 3) == 47 &&
-   dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
-   dr_ub(abuf, mo + ml - 1) == 115) ? 3 :
+   buf_byte(abuf, mo) == 115 && buf_byte(abuf, mo + 1) == 116 &&
+   buf_byte(abuf, mo + 2) == 100 && buf_byte(abuf, mo + 3) == 47 &&
+   buf_byte(abuf, mo + ml - 3) == 46 && buf_byte(abuf, mo + ml - 2) == 103 &&
+   buf_byte(abuf, mo + ml - 1) == 115) ? 3 :
   dr_is_shared_mod(abuf, mo, ml) == 1 ? 2 :
   dr_is_local_mod(abuf, mo, ml) == 1 ? 1 : 0;
 
@@ -201,21 +201,21 @@ effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int = dr_mod_tier(abu
 
 /// Compare or query is slice mod.
 effect(mmap) fn dr_is_slice_mod(abuf:int, mo:int, ml:int) -> int =
-  ml == 12 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 108 &&
-  dr_ub(abuf, mo + 6) == 105 && dr_ub(abuf, mo + 7) == 99 && dr_ub(abuf, mo + 8) == 101 ? 1 : 0;
+  ml == 12 && buf_byte(abuf, mo + 4) == 115 && buf_byte(abuf, mo + 5) == 108 &&
+  buf_byte(abuf, mo + 6) == 105 && buf_byte(abuf, mo + 7) == 99 && buf_byte(abuf, mo + 8) == 101 ? 1 : 0;
 
 /// Compare or query is sha mod.
 effect(mmap) fn dr_is_sha_mod(abuf:int, mo:int, ml:int) -> int =
-  ml == 13 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 104 &&
-  dr_ub(abuf, mo + 6) == 97 && dr_ub(abuf, mo + 7) == 50 &&
-  dr_ub(abuf, mo + 8) == 53 && dr_ub(abuf, mo + 9) == 54 ? 1 : 0;
+  ml == 13 && buf_byte(abuf, mo + 4) == 115 && buf_byte(abuf, mo + 5) == 104 &&
+  buf_byte(abuf, mo + 6) == 97 && buf_byte(abuf, mo + 7) == 50 &&
+  buf_byte(abuf, mo + 8) == 53 && buf_byte(abuf, mo + 9) == 54 ? 1 : 0;
 
 /// Execute one iteration step for find char.
 effect(mmap) fn dr_find_char_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let p = buf_u64(cfg, 8) + i in
     p >= buf_u64(cfg, 16) ? -2 : (
-      dr_ub(buf_u64(cfg, 0), p) == buf_u64(cfg, 24) ? p : -1
+      buf_byte(buf_u64(cfg, 0), p) == buf_u64(cfg, 24) ? p : -1
     )
   );
 
@@ -310,7 +310,7 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
     let nl = dr_find_char(abuf, pos, nl_lim, 10, icfg + 256) in
     let nxt = nl < alen ? nl + 1 : alen in
     let up = buf_set_u64(icfg, 16, nxt) in
-    dr_ub(abuf, pos) == 35 ? acc + (up & 0) : (
+    buf_byte(abuf, pos) == 35 ? acc + (up & 0) : (
       let col = dr_find_char(abuf, pos, nl, 58, icfg + 256) in
       let t1 = dr_find_char(abuf, pos, nl, 9, icfg + 256) in
       col >= t1 || t1 >= nl ? acc + (up & 0) : (
@@ -365,7 +365,7 @@ effect(mmap) fn dr_ident_len_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let p = buf_u64(cfg, 8) + i in
     p >= buf_u64(cfg, 16) ? i : (
-      dr_is_id(dr_ub(buf_u64(cfg, 0), p)) == 0 ? i : -1
+      dr_is_id(buf_byte(buf_u64(cfg, 0), p)) == 0 ? i : -1
     )
   );
 
@@ -376,8 +376,8 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
   pos >= len ? acc : (
     let buf = buf_u64(scfg, 0) in
     let mode = buf_u64(scfg, 48) in
-    let c = dr_ub(buf, pos) in
-    let c1 = (pos + 1 < len) ? dr_ub(buf, pos + 1) : 0 in
+    let c = buf_byte(buf, pos) in
+    let c1 = (pos + 1 < len) ? buf_byte(buf, pos + 1) : 0 in
     mode == 1 ? (
       let u = buf_set_u64(scfg, 16, pos + 1) + (c == 10 ? buf_set_u64(scfg, 48, 0) : 0) in
       acc + (u & 0)
@@ -445,7 +445,7 @@ effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf
 effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let src = buf_u64(cfg, 8) in
-  let u = dr_sb(dst, i, dr_ub(src, i)) in
+  let u = dr_sb(dst, i, buf_byte(src, i)) in
   acc + (u & 0);
 
 /// Execute one iteration step for emit deps.
@@ -457,31 +457,31 @@ effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
     let abuf = buf_u64(ecfg, 16) in
     let mo = buf_u64(me, 0) in
     let ml = buf_u64(me, 8) in
-    let u0 = dr_sb(ob, pos, 45) + dr_sb(ob, pos + 1, 45) + dr_sb(ob, pos + 2, 100) +
-             dr_sb(ob, pos + 3, 101) + dr_sb(ob, pos + 4, 112) + dr_sb(ob, pos + 5, 32) in
+    let u0 = buf_set_byte(ob, pos, 45) + buf_set_byte(ob, pos + 1, 45) + buf_set_byte(ob, pos + 2, 100) +
+             buf_set_byte(ob, pos + 3, 101) + buf_set_byte(ob, pos + 4, 112) + buf_set_byte(ob, pos + 5, 32) in
     let ccfg = ecfg + 64 in
     let u1 = buf_set_u64(ccfg, 0, ob + pos + 6) + buf_set_u64(ccfg, 8, abuf + mo) in
     let u2 = iterate(dr_copy_step, ml, 0, ccfg) in
-    let u3 = dr_sb(ob, pos + 6 + ml, 10) in
+    let u3 = buf_set_byte(ob, pos + 6 + ml, 10) in
     pos + 7 + ml + ((u0 + u1 + u2 + u3) & 0)
   );
 
 /// Format and emit emit to stdout.
 effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:int, with_deps:int) -> int =
   let u0 = (buf_set_u64(ob, 0, 5935551092327666503) & 0) + (buf_set_u64(ob, 7, 2325359668355089746) & 0) in
-  let u1 = dr_sb(ob, 15, 115) + dr_sb(ob, 16, 108) + dr_sb(ob, 17, 105) + dr_sb(ob, 18, 99) +
-           dr_sb(ob, 19, 101) + dr_sb(ob, 20, 61) + dr_sb(ob, 21, 48 + nslice) in
+  let u1 = buf_set_byte(ob, 15, 115) + buf_set_byte(ob, 16, 108) + buf_set_byte(ob, 17, 105) + buf_set_byte(ob, 18, 99) +
+           buf_set_byte(ob, 19, 101) + buf_set_byte(ob, 20, 61) + dr_sb(ob, 21, 48 + nslice) in
   let u2 = (buf_set_u64(ob, 22, 4410771375554851616) & 0) +
            dr_sb(ob, 30, 48 + nsha) in
   let p0 = with_deps == 1 ? (
-    let ud = dr_sb(ob, 31, 32) + dr_sb(ob, 32, 100) + dr_sb(ob, 33, 101) +
-             dr_sb(ob, 34, 112) + dr_sb(ob, 35, 115) + dr_sb(ob, 36, 61) in
+    let ud = buf_set_byte(ob, 31, 32) + buf_set_byte(ob, 32, 100) + buf_set_byte(ob, 33, 101) +
+             buf_set_byte(ob, 34, 112) + buf_set_byte(ob, 35, 115) + buf_set_byte(ob, 36, 61) in
     dr_wr_dec(ob, 37, ndeps) + (ud & 0)
   ) : 31 in
-  let u3 = dr_sb(ob, p0, 32) + dr_sb(ob, p0 + 1, 104) + dr_sb(ob, p0 + 2, 97) +
-           dr_sb(ob, p0 + 3, 115) + dr_sb(ob, p0 + 4, 104) + dr_sb(ob, p0 + 5, 61) in
+  let u3 = buf_set_byte(ob, p0, 32) + buf_set_byte(ob, p0 + 1, 104) + buf_set_byte(ob, p0 + 2, 97) +
+           buf_set_byte(ob, p0 + 3, 115) + buf_set_byte(ob, p0 + 4, 104) + buf_set_byte(ob, p0 + 5, 61) in
   let p1 = dr_wr_hex64(ob, p0 + 6 + (u3 & 0), h, scratch) in
-  let u4 = dr_sb(ob, p1, 10) in
+  let u4 = buf_set_byte(ob, p1, 10) in
   p1 + 1 + ((u0 + u1 + u2 + u4) & 0);
 
 
@@ -499,7 +499,7 @@ effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
 effect(mmap) fn dr_cache_path(b:int) -> int =
   let u = buf_set_u64(b, 0, 8315666018247472175) +
           buf_set_u64(b, 8, 6879358834544108639) +
-          dr_sb(b, 16, 118) + dr_sb(b, 17, 53) + dr_sb(b, 18, 46) + dr_sb(b, 19, 98) + dr_sb(b, 20, 105) + dr_sb(b, 21, 110) + dr_sb(b, 22, 0) in
+          buf_set_byte(b, 16, 118) + buf_set_byte(b, 17, 53) + buf_set_byte(b, 18, 46) + buf_set_byte(b, 19, 98) + buf_set_byte(b, 20, 105) + buf_set_byte(b, 21, 110) + buf_set_byte(b, 22, 0) in
   b + (u & 0);
 
 /// Execute one iteration step for read exact.
@@ -556,7 +556,7 @@ effect(mmap, write) fn dr_write_exact(fd:int, buf:int, want:int, cfg:int) -> int
 effect(mmap) fn dr_copy_byte_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
-  let u = dr_sb(dst, i, dr_ub(src, i)) in
+  let u = dr_sb(dst, i, buf_byte(src, i)) in
   acc + (u & 0);
 
 /// Execute one iteration step for pack mstr.
@@ -604,10 +604,10 @@ effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, 
 
 /// Compare or query eq explain flag.
 effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
-  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 101 &&
-  dr_ub(p, 3) == 120 && dr_ub(p, 4) == 112 && dr_ub(p, 5) == 108 &&
-  dr_ub(p, 6) == 97 && dr_ub(p, 7) == 105 && dr_ub(p, 8) == 110 &&
-  dr_ub(p, 9) == 0 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 101 &&
+  buf_byte(p, 3) == 120 && buf_byte(p, 4) == 112 && buf_byte(p, 5) == 108 &&
+  buf_byte(p, 6) == 97 && buf_byte(p, 7) == 105 && buf_byte(p, 8) == 110 &&
+  buf_byte(p, 9) == 0 ? 1 : 0;
 
 /// Helper function dr_cstr_len handling cstr len.
 effect(mmap) fn dr_cstr_len(p:int) -> int = bslice_cstr_len(p, 128);
@@ -628,7 +628,7 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
     let nl = dr_find_char(abuf, pos, nl_lim, 10, cfg + 128) in
     let nxt = nl < alen ? nl + 1 : alen in
     let up = buf_set_u64(cfg, 16, nxt) in
-    dr_ub(abuf, pos) == 35 ? acc + (up & 0) : (
+    buf_byte(abuf, pos) == 35 ? acc + (up & 0) : (
       let col = dr_find_char(abuf, pos, nl, 58, cfg + 128) in
       let t1 = dr_find_char(abuf, pos, nl, 9, cfg + 128) in
       col >= t1 || t1 >= nl ? acc + (up & 0) : (
@@ -643,11 +643,11 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
             let ob = buf_u64(cfg, 40) in
             let opos = buf_u64(cfg, 48) in
             let ccfg = cfg + 192 in
-            let p1 = dr_sb(ob, opos, 77) + dr_sb(ob, opos + 1, 79) + dr_sb(ob, opos + 2, 68) + dr_sb(ob, opos + 3, 32) +
-                     dr_sb(ob, opos + 4, 116) + dr_sb(ob, opos + 5, 105) + dr_sb(ob, opos + 6, 101) + dr_sb(ob, opos + 7, 114) +
-                     dr_sb(ob, opos + 8, 61) + dr_sb(ob, opos + 9, 48 + tier) + dr_sb(ob, opos + 10, 32) in
+            let p1 = buf_set_byte(ob, opos, 77) + buf_set_byte(ob, opos + 1, 79) + buf_set_byte(ob, opos + 2, 68) + buf_set_byte(ob, opos + 3, 32) +
+                     buf_set_byte(ob, opos + 4, 116) + buf_set_byte(ob, opos + 5, 105) + buf_set_byte(ob, opos + 6, 101) + buf_set_byte(ob, opos + 7, 114) +
+                     buf_set_byte(ob, opos + 8, 61) + dr_sb(ob, opos + 9, 48 + tier) + buf_set_byte(ob, opos + 10, 32) in
             let p2 = dr_wr_cstr(ob, opos + 11, abuf + pos, ml, ccfg) in
-            let p3 = dr_sb(ob, p2, 10) in
+            let p3 = buf_set_byte(ob, p2, 10) in
             let uo = opos + 11 + ml + 1 < 65000 ? buf_set_u64(cfg, 48, p2 + 1) : 0 in
             let cnt = buf_u64(cfg, 56) + 1 in
             let uc = buf_set_u64(cfg, 56, cnt) in
@@ -667,17 +667,17 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
 
 /// Low-level syscall helper for eq stats flag.
 effect(mmap) fn dr_eq_stats_flag(p:int) -> int =
-  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 &&
-  dr_ub(p, 3) == 116 && dr_ub(p, 4) == 97 && dr_ub(p, 5) == 116 &&
-  dr_ub(p, 6) == 115 && dr_ub(p, 7) == 0 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
+  buf_byte(p, 3) == 116 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 116 &&
+  buf_byte(p, 6) == 115 && buf_byte(p, 7) == 0 ? 1 : 0;
 
 /// Compare or query eq coll flag.
 effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
-  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 99 &&
-  dr_ub(p, 3) == 111 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 108 &&
-  dr_ub(p, 6) == 105 && dr_ub(p, 7) == 115 && dr_ub(p, 8) == 105 &&
-  dr_ub(p, 9) == 111 && dr_ub(p, 10) == 110 && dr_ub(p, 11) == 115 &&
-  dr_ub(p, 12) == 0 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+  buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 &&
+  buf_byte(p, 6) == 105 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 105 &&
+  buf_byte(p, 9) == 111 && buf_byte(p, 10) == 110 && buf_byte(p, 11) == 115 &&
+  buf_byte(p, 12) == 0 ? 1 : 0;
 
 /// Execute one iteration step for ht stats.
 effect(mmap) fn dr_ht_stats_step(acc:int, i:int, cfg:int) -> int =
@@ -735,14 +735,14 @@ effect(mmap) fn dr_emit_top_coll_step(acc:int, _k:int, cfg:int) -> int =
     let mo = buf_u64(e, 0) in
     let ml = buf_u64(e, 8) in
     let p = acc in
-    let uw = dr_sb(ob, p, 67) + dr_sb(ob, p + 1, 79) + dr_sb(ob, p + 2, 76) + dr_sb(ob, p + 3, 76) +
-             dr_sb(ob, p + 4, 95) + dr_sb(ob, p + 5, 77) + dr_sb(ob, p + 6, 79) + dr_sb(ob, p + 7, 68) +
-             dr_sb(ob, p + 8, 32) + dr_sb(ob, p + 9, 99) + dr_sb(ob, p + 10, 111) + dr_sb(ob, p + 11, 117) +
-             dr_sb(ob, p + 12, 110) + dr_sb(ob, p + 13, 116) + dr_sb(ob, p + 14, 61) in
+    let uw = buf_set_byte(ob, p, 67) + buf_set_byte(ob, p + 1, 79) + buf_set_byte(ob, p + 2, 76) + buf_set_byte(ob, p + 3, 76) +
+             buf_set_byte(ob, p + 4, 95) + buf_set_byte(ob, p + 5, 77) + buf_set_byte(ob, p + 6, 79) + buf_set_byte(ob, p + 7, 68) +
+             buf_set_byte(ob, p + 8, 32) + buf_set_byte(ob, p + 9, 99) + buf_set_byte(ob, p + 10, 111) + buf_set_byte(ob, p + 11, 117) +
+             buf_set_byte(ob, p + 12, 110) + buf_set_byte(ob, p + 13, 116) + buf_set_byte(ob, p + 14, 61) in
     let p1 = dr_wr_dec(ob, p + 15, bv) in
-    let us = dr_sb(ob, p1, 32) in
+    let us = buf_set_byte(ob, p1, 32) in
     let p2 = dr_wr_cstr(ob, p1 + 1, mstr + mo, ml, cfg + 64) in
-    let un = dr_sb(ob, p2, 10) in
+    let un = buf_set_byte(ob, p2, 10) in
     p2 + 1 + ((u0 + up + uz + uw + us + un) & 0)
   );
 
@@ -756,11 +756,11 @@ effect(mmap) fn dr_wr_lit_sp(ob:int, p:int, a:int, b:int, c:int, d:int, e:int, f
 effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
   let u = buf_set_u64(tpath, 0, 8315666018247472175) +
           buf_set_u64(tpath, 8, 6879358834544108639) +
-          dr_sb(tpath, 16, 118) + dr_sb(tpath, 17, 53) + dr_sb(tpath, 18, 46) +
-          dr_sb(tpath, 19, 98) + dr_sb(tpath, 20, 105) + dr_sb(tpath, 21, 110) +
-          dr_sb(tpath, 22, 46) in
+          buf_set_byte(tpath, 16, 118) + buf_set_byte(tpath, 17, 53) + buf_set_byte(tpath, 18, 46) +
+          buf_set_byte(tpath, 19, 98) + buf_set_byte(tpath, 20, 105) + buf_set_byte(tpath, 21, 110) +
+          buf_set_byte(tpath, 22, 46) in
   let p = dr_wr_dec(tpath, 23, pid > 0 ? pid : 0) in
-  let u2 = dr_sb(tpath, p, 0) in
+  let u2 = buf_set_byte(tpath, p, 0) in
   tpath + ((u + u2) & 0);
 
 /// Helper function dr_cache_save_v2 handling cache save v2.
@@ -816,19 +816,19 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let cnt = buf_u64(cfg, 56) in
       let bt = buf_u64(cfg, 64) in
       let amb = buf_u64(cfg, 72) in
-      let u1 = dr_sb(ob, p0, 82) + dr_sb(ob, p0 + 1, 69) + dr_sb(ob, p0 + 2, 83) + dr_sb(ob, p0 + 3, 32) +
-               dr_sb(ob, p0 + 4, 116) + dr_sb(ob, p0 + 5, 105) + dr_sb(ob, p0 + 6, 101) + dr_sb(ob, p0 + 7, 114) +
-               dr_sb(ob, p0 + 8, 61) + dr_sb(ob, p0 + 9, 48 + bt) + dr_sb(ob, p0 + 10, 32) +
-               dr_sb(ob, p0 + 11, 97) + dr_sb(ob, p0 + 12, 109) + dr_sb(ob, p0 + 13, 98) + dr_sb(ob, p0 + 14, 105) +
-               dr_sb(ob, p0 + 15, 103) + dr_sb(ob, p0 + 16, 61) + dr_sb(ob, p0 + 17, 48 + amb) + dr_sb(ob, p0 + 18, 32) +
-               dr_sb(ob, p0 + 19, 99) + dr_sb(ob, p0 + 20, 111) + dr_sb(ob, p0 + 21, 117) + dr_sb(ob, p0 + 22, 110) +
-               dr_sb(ob, p0 + 23, 116) + dr_sb(ob, p0 + 24, 61) in
+      let u1 = buf_set_byte(ob, p0, 82) + buf_set_byte(ob, p0 + 1, 69) + buf_set_byte(ob, p0 + 2, 83) + buf_set_byte(ob, p0 + 3, 32) +
+               buf_set_byte(ob, p0 + 4, 116) + buf_set_byte(ob, p0 + 5, 105) + buf_set_byte(ob, p0 + 6, 101) + buf_set_byte(ob, p0 + 7, 114) +
+               buf_set_byte(ob, p0 + 8, 61) + dr_sb(ob, p0 + 9, 48 + bt) + buf_set_byte(ob, p0 + 10, 32) +
+               buf_set_byte(ob, p0 + 11, 97) + buf_set_byte(ob, p0 + 12, 109) + buf_set_byte(ob, p0 + 13, 98) + buf_set_byte(ob, p0 + 14, 105) +
+               buf_set_byte(ob, p0 + 15, 103) + buf_set_byte(ob, p0 + 16, 61) + dr_sb(ob, p0 + 17, 48 + amb) + buf_set_byte(ob, p0 + 18, 32) +
+               buf_set_byte(ob, p0 + 19, 99) + buf_set_byte(ob, p0 + 20, 111) + buf_set_byte(ob, p0 + 21, 117) + buf_set_byte(ob, p0 + 22, 110) +
+               buf_set_byte(ob, p0 + 23, 116) + buf_set_byte(ob, p0 + 24, 61) in
       let p1 = dr_wr_dec(ob, p0 + 25, cnt) in
       let p2 = (cnt > 0 && amb == 0) ? (
-        let uw = dr_sb(ob, p1, 32) + dr_sb(ob, p1 + 1, 119) + dr_sb(ob, p1 + 2, 105) + dr_sb(ob, p1 + 3, 110) + dr_sb(ob, p1 + 4, 61) in
+        let uw = buf_set_byte(ob, p1, 32) + buf_set_byte(ob, p1 + 1, 119) + buf_set_byte(ob, p1 + 2, 105) + buf_set_byte(ob, p1 + 3, 110) + buf_set_byte(ob, p1 + 4, 61) in
         dr_wr_cstr(ob, p1 + 5, abuf + buf_u64(cfg, 80), buf_u64(cfg, 88), cfg + 192) + (uw & 0)
       ) : p1 in
-      let u2 = dr_sb(ob, p2, 10) in
+      let u2 = buf_set_byte(ob, p2, 10) in
       let w = sys_write(1, ob + ((u0 + ux + u1 + u2) & 0), p2 + 1) in
       sys_exit(cnt == 0 ? 1 : (w == p2 + 1 ? 0 : 1))
     )
@@ -884,11 +884,11 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
           let u = (buf_set_u64(ob, 8, 5713189176573972291) & 0) + (buf_set_u64(ob, 10, 6002822529679969356) & 0) in
           18 + (u & 0)
         ) : (
-          let u = dr_sb(ob, 8, 83) + dr_sb(ob, 9, 84) + dr_sb(ob, 10, 65) +
-                  dr_sb(ob, 11, 84) + dr_sb(ob, 12, 83) in
+          let u = buf_set_byte(ob, 8, 83) + buf_set_byte(ob, 9, 84) + buf_set_byte(ob, 10, 65) +
+                  buf_set_byte(ob, 11, 84) + buf_set_byte(ob, 12, 83) in
           13 + (u & 0)
         ) in
-        let p2 = dr_sb(ob, p1, 32) + dr_sb(ob, p1 + 1, 104) + dr_sb(ob, p1 + 2, 105) + dr_sb(ob, p1 + 3, 116) + dr_sb(ob, p1 + 4, 61) + dr_sb(ob, p1 + 5, 48 + hit) in
+        let p2 = buf_set_byte(ob, p1, 32) + buf_set_byte(ob, p1 + 1, 104) + buf_set_byte(ob, p1 + 2, 105) + buf_set_byte(ob, p1 + 3, 116) + buf_set_byte(ob, p1 + 4, 61) + dr_sb(ob, p1 + 5, 48 + hit) in
         let q0 = dr_wr_lit_sp(ob, p1 + 6, 32, 109, 111, 100, 115, 61) in
         let q1 = dr_wr_dec(ob, q0, mc) in
         let q2 = dr_wr_lit_sp(ob, q1, 32, 117, 115, 101, 100, 61) in
@@ -905,11 +905,11 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let r3 = dr_wr_dec(ob, r2, buf_u64(scfg, 48)) in
         let r4 = dr_wr_lit_sp(ob, r3, 32, 116, 51, 95, 97, 61) in
         let r5 = dr_wr_dec(ob, r4, buf_u64(scfg, 40)) in
-        let r6 = dr_sb(ob, r5, 32) + dr_sb(ob, r5 + 1, 105) + dr_sb(ob, r5 + 2, 110) + dr_sb(ob, r5 + 3, 111) + dr_sb(ob, r5 + 4, 61) in
+        let r6 = buf_set_byte(ob, r5, 32) + buf_set_byte(ob, r5 + 1, 105) + buf_set_byte(ob, r5 + 2, 110) + buf_set_byte(ob, r5 + 3, 111) + buf_set_byte(ob, r5 + 4, 61) in
         let r7 = dr_wr_dec(ob, r5 + 5, tino) in
-        let r8 = dr_sb(ob, r7, 32) + dr_sb(ob, r7 + 1, 115) + dr_sb(ob, r7 + 2, 122) + dr_sb(ob, r7 + 3, 61) in
+        let r8 = buf_set_byte(ob, r7, 32) + buf_set_byte(ob, r7 + 1, 115) + buf_set_byte(ob, r7 + 2, 122) + buf_set_byte(ob, r7 + 3, 61) in
         let r9 = dr_wr_dec(ob, r7 + 4, tsz) in
-        let un = dr_sb(ob, r9, 10) in
+        let un = buf_set_byte(ob, r9, 10) in
         let ml0 = r9 + 1 + ((uz + u0 + hs + p0 + p2 + r6 + r8 + un) & 0) in
         let ml = is_coll == 1 ? (
           let tcfg = mem + 860160 in

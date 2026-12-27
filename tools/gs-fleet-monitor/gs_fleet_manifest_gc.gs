@@ -9,7 +9,7 @@ effect(mmap) fn fg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Stores byte val into buffer b at offset off.
 effect(mmap) fn fg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Loads 16-bit unsigned little-endian integer from buffer b at offset off.
-effect(mmap) fn fg_u16(b:int, o:int) -> int = fg_ub(b, o) | (fg_ub(b, o + 1) << 8);
+effect(mmap) fn fg_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 /// Iterate step performing dec cnt.
 effect(mmap) fn fg_dec_cnt_step(acc:int, i:int, v:int) -> int =
@@ -30,7 +30,7 @@ effect(mmap) fn fg_wr_dec(b:int, o:int, v:int) -> int =
   );
 
 /// Iterate step performing cstr.
-effect(mmap) fn fg_cstr_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (fg_ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn fg_cstr_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
 /// Fleet-manifest-gc helper: cstr len.
 effect(mmap) fn fg_cstr_len(p:int) -> int =
@@ -40,17 +40,17 @@ effect(mmap) fn fg_cstr_len(p:int) -> int =
 /// Fleet-manifest-gc helper: ends elf.
 effect(mmap) fn fg_ends_elf(p:int, len:int) -> int =
   len < 4 ? 0 : (
-    fg_ub(p, len - 4) == 46 &&
-    fg_ub(p, len - 3) == 101 &&
-    fg_ub(p, len - 2) == 108 &&
-    fg_ub(p, len - 1) == 102 ? 1 : 0
+    buf_byte(p, len - 4) == 46 &&
+    buf_byte(p, len - 3) == 101 &&
+    buf_byte(p, len - 2) == 108 &&
+    buf_byte(p, len - 1) == 102 ? 1 : 0
   );
 
 /// Iterate step performing sub3.
 effect(mmap) fn fg_sub3_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let p = buf_u64(cfg, 0) in let a = buf_u64(cfg, 8) in let b = buf_u64(cfg, 16) in let c = buf_u64(cfg, 24) in
-    fg_ub(p, i) == a && fg_ub(p, i + 1) == b && fg_ub(p, i + 2) == c ? 1 : 0
+    buf_byte(p, i) == a && buf_byte(p, i + 1) == b && buf_byte(p, i + 2) == c ? 1 : 0
   );
 
 /// Fleet-manifest-gc helper: has sub3.
@@ -64,10 +64,10 @@ effect(mmap) fn fg_has_sub3(p:int, len:int, sc:int, a:int, b:int, c:int) -> int 
 /// Iterate step performing sub6.
 effect(mmap) fn fg_sub6_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
-    let p = buf_u64(cfg, 0) in let d = fg_ub(p, i + 7) in
-    fg_ub(p, i) == 95 && fg_ub(p, i + 1) == 103 && fg_ub(p, i + 2) == 97 &&
-    fg_ub(p, i + 3) == 116 && fg_ub(p, i + 4) == 101 && fg_ub(p, i + 5) == 95 &&
-    fg_ub(p, i + 6) == 112 && d >= 48 && d <= 57 ? 1 : 0
+    let p = buf_u64(cfg, 0) in let d = buf_byte(p, i + 7) in
+    buf_byte(p, i) == 95 && buf_byte(p, i + 1) == 103 && buf_byte(p, i + 2) == 97 &&
+    buf_byte(p, i + 3) == 116 && buf_byte(p, i + 4) == 101 && buf_byte(p, i + 5) == 95 &&
+    buf_byte(p, i + 6) == 112 && d >= 48 && d <= 57 ? 1 : 0
   );
 
 /// Returns 1 if predicate junk name holds, else 0.
@@ -79,8 +79,8 @@ effect(mmap) fn fg_is_junk_name(p:int, len:int, sc:int) -> int =
 
 /// Matches NUL-terminated CLI flag for selftest.
 effect(mmap) fn fg_eq_selftest(p:int) -> int =
-  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 115 &&
-  fg_ub(p, 3) == 101 && fg_ub(p, 4) == 108 && fg_ub(p, 5) == 102 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
+  buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 ? 1 : 0;
 
 /// Writes constant string/path (dir path) into buffer.
 effect(mmap) fn fg_put_dir_path(dst:int) -> int =
@@ -89,7 +89,7 @@ effect(mmap) fn fg_put_dir_path(dst:int) -> int =
     21 + (((buf_set_u64(dst, 16, 495652397925) & 0)) & 0);
 
 /// Returns 1 if predicate dot holds, else 0.
-effect(mmap) fn fg_is_dot(name:int) -> int = fg_ub(name, 0) == 46 && (fg_ub(name, 1) == 0 || (fg_ub(name, 1) == 46 && fg_ub(name, 2) == 0)) ? 1 : 0;
+effect(mmap) fn fg_is_dot(name:int) -> int = buf_byte(name, 0) == 46 && (buf_byte(name, 1) == 0 || (buf_byte(name, 1) == 46 && buf_byte(name, 2) == 0)) ? 1 : 0;
 
 // State layout in st:
 // +0: entries, +8: files, +16: dirs, +24: symlinks, +32: elf_cnt, +40: junk_elf, +48: junk_dirs
@@ -100,7 +100,7 @@ effect(mmap) fn fg_scan_buf_step(off:int, i:int, cfg:int) -> int =
   off + 19 >= nbytes ? nbytes : (
     let dbuf = buf_u64(cfg, 0) in let reclen = fg_u16(dbuf, off + 16) in
     reclen < 20 || off + reclen > nbytes ? nbytes : (
-      let dtype = fg_ub(dbuf, off + 18) in let np = dbuf + off + 19 in let st = buf_u64(cfg, 16) in let sc = buf_u64(cfg, 24) in
+      let dtype = buf_byte(dbuf, off + 18) in let np = dbuf + off + 19 in let st = buf_u64(cfg, 16) in let sc = buf_u64(cfg, 24) in
       let u = fg_is_dot(np) == 1 ? 0 : (
         let nlen = fg_cstr_len(np) in let is_elf = fg_ends_elf(np, nlen) in let is_junk = fg_is_junk_name(np, nlen, sc) in let e0 = buf_set_u64(st, 0, buf_u64(st, 0) + 1) in
         let e1 = dtype == 8 ? buf_set_u64(st, 8, buf_u64(st, 8) + 1) : 0 in let e2 = dtype == 4 ? buf_set_u64(st, 16, buf_u64(st, 16) + 1) : 0 in
@@ -283,7 +283,7 @@ effect(mmap, fork, execve, wait4, exit_group) fn fg_do_auto_cleanup(mem:int) -> 
 
 /// Matches NUL-terminated CLI flag for fsgc flag.
 effect(mmap) fn fg_eq_fsgc_flag(p:int) -> int =
-  (buf_u64(p, 0) == 3275354315289931053 && buf_u64(p, 8) == 3271134372583928947 && fg_ub(p, 16) == 103 && fg_ub(p, 17) == 99 && fg_ub(p, 18) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275354315289931053 && buf_u64(p, 8) == 3271134372583928947 && buf_byte(p, 16) == 103 && buf_byte(p, 17) == 99 && buf_byte(p, 18) == 0) ? 1 : 0;
 
 /// Writes constant string/path (lock path) into buffer.
 effect(mmap) fn fg_put_lock_path(dst:int) -> int =
@@ -387,7 +387,7 @@ effect(mmap) fn fg_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c
 effect(mmap) fn fg_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 /// Iterate step performing hex40.
-effect(mmap) fn fg_hex40_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex(fg_ub(p, i));
+effect(mmap) fn fg_hex40_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex(buf_byte(p, i));
 
 /// Returns 1 if predicate hex40 holds, else 0.
 effect(mmap) fn fg_is_hex40(p:int, len:int) -> int = len == 40 ? iterate(fg_hex40_step, 40, 1, p) : 0;
@@ -395,14 +395,14 @@ effect(mmap) fn fg_is_hex40(p:int, len:int) -> int = len == 40 ? iterate(fg_hex4
 /// Iterate step performing dig.
 effect(mmap) fn fg_dig_step(acc:int, i:int, cfg:int) -> int =
   let p = buf_u64(cfg, 0) in let off = buf_u64(cfg, 8) in
-  acc == 0 ? 0 : fg_is_dig(fg_ub(p, off + i));
+  acc == 0 ? 0 : fg_is_dig(buf_byte(p, off + i));
 
 /// Returns 1 if predicate stage name holds, else 0.
 effect(mmap) fn fg_is_stage_name(p:int, len:int, sc:int) -> int =
   len < 50 ? 0 : (
-    let pfx = (fg_ub(p, 0) == 46 && fg_ub(p, 1) == 115 && fg_ub(p, 2) == 116 &&
-               fg_ub(p, 3) == 97 && fg_ub(p, 4) == 103 && fg_ub(p, 5) == 101 &&
-               fg_ub(p, 6) == 46 && fg_ub(p, 47) == 46) ? 1 : 0 in
+    let pfx = (buf_byte(p, 0) == 46 && buf_byte(p, 1) == 115 && buf_byte(p, 2) == 116 &&
+               buf_byte(p, 3) == 97 && buf_byte(p, 4) == 103 && buf_byte(p, 5) == 101 &&
+               buf_byte(p, 6) == 46 && buf_byte(p, 47) == 46) ? 1 : 0 in
     pfx == 0 ? 0 : (
       let hok = iterate(fg_hex40_step, 40, 1, p + 7) in
       hok == 0 ? 0 : (
@@ -414,7 +414,7 @@ effect(mmap) fn fg_is_stage_name(p:int, len:int, sc:int) -> int =
 
 /// Iterate step performing cp.
 effect(mmap) fn fg_cp_step(acc:int, i:int, cfg:int) -> int =
-  let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in let z = fg_sb(dst, i, fg_ub(src, i)) in
+  let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in let z = fg_sb(dst, i, buf_byte(src, i)) in
   acc + (z & 0);
 
 /// Fleet-manifest-gc helper: cp n.
@@ -462,7 +462,7 @@ effect(mmap) fn fg_eq_apply_flag(p:int) -> int = (buf_u64(p, 0) == 3417770235954
 
 /// Matches NUL-terminated CLI flag for chkpath flag.
 effect(mmap) fn fg_eq_chkpath_flag(p:int) -> int =
-  (buf_u64(p, 0) == 7146477479675702573 && buf_u64(p, 8) == 8386107321518089576 && fg_ub(p, 16) == 104 && fg_ub(p, 17) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7146477479675702573 && buf_u64(p, 8) == 8386107321518089576 && buf_byte(p, 16) == 104 && buf_byte(p, 17) == 0) ? 1 : 0;
 
 /// Writes constant string/path (proc) into buffer.
 effect(mmap) fn fg_put_proc(dst:int) -> int =
@@ -541,7 +541,7 @@ effect(mmap) fn fg_s_is_lnk(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440)
 /// Matches NUL-terminated CLI flag for n step.
 effect(mmap) fn fg_eq_n_step(acc:int, i:int, cfg:int) -> int =
   let a = buf_u64(cfg, 0) in let b = buf_u64(cfg, 8) in
-  acc == 0 ? 0 : (fg_ub(a, i) == fg_ub(b, i) ? 1 : 0);
+  acc == 0 ? 0 : (buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
 
 /// Matches NUL-terminated CLI flag for n.
 effect(mmap) fn fg_eq_n(a:int, b:int, n:int, sc:int) -> int =
@@ -552,7 +552,7 @@ effect(mmap) fn fg_eq_n(a:int, b:int, n:int, sc:int) -> int =
 effect(mmap) fn fg_starts_path(hay:int, hl:int, ndl:int, nl:int, sc:int) -> int =
   hl < nl ? 0 : (
     fg_eq_n(hay, ndl, nl, sc) == 0 ? 0 : (
-      hl == nl ? 1 : (fg_ub(hay, nl) == 47 ? 1 : 0)
+      hl == nl ? 1 : (buf_byte(hay, nl) == 47 ? 1 : 0)
     )
   );
 
@@ -588,14 +588,14 @@ effect(mmap) fn fg_mnt_line_step(off:int, i:int, cfg:int) -> int =
 effect(mmap) fn fg_find_sp_step(pos:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
   pos >= nb ? nb : (
-    let c = fg_ub(buf_u64(cfg, 0), pos) in
+    let c = buf_byte(buf_u64(cfg, 0), pos) in
     (c == 32 || c == 10) ? pos : (pos + 1)
   );
 
 /// Iterate step performing find nl.
 effect(mmap) fn fg_find_nl_step(pos:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
-  pos >= nb ? nb : (fg_ub(buf_u64(cfg, 0), pos) == 10 ? pos : (pos + 1));
+  pos >= nb ? nb : (buf_byte(buf_u64(cfg, 0), pos) == 10 ? pos : (pos + 1));
 
 /// Returns 1 if predicate mounted under holds, else 0.
 effect(mmap, fs_ro, openat, read, close) fn fg_is_mounted_under(path:int, mem:int) -> int =
@@ -746,7 +746,7 @@ effect(mmap) fn fg_gen_buf_step(off:int, i:int, cfg:int) -> int =
     let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
     rl < 20 || off + rl > nb ? nb : (
       let np = db + off + 19 in let nl = fg_cstr_len(np) in let mem = buf_u64(cfg, 16) in
-      let z = (fg_is_hex40(np, nl) == 1 && fg_ub(db, off + 18) == 4) ?
+      let z = (fg_is_hex40(np, nl) == 1 && buf_byte(db, off + 18) == 4) ?
         buf_set_u64(mem, 152112, buf_u64(mem, 152112) + 1) : 0 in
       off + rl + (z & 0)
     )
@@ -881,7 +881,7 @@ effect(mmap) fn fg_sha_init_k(k:int) -> int =
   iterate(fg_sha_init_k_step, 64, 0, k);
 
 /// Loads 32-bit unsigned big-endian integer from buffer b at offset off.
-effect(mmap) fn fg_u32_be(b:int, o:int) -> int = (fg_ub(b, o) << 24) | (fg_ub(b, o + 1) << 16) | (fg_ub(b, o + 2) << 8) | fg_ub(b, o + 3);
+effect(mmap) fn fg_u32_be(b:int, o:int) -> int = (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
 /// Writes 32-bit unsigned big-endian integer into buffer b at offset off.
 effect(mmap) fn fg_put_u32_be(b:int, o:int, v:int) -> int =
@@ -1017,7 +1017,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sha256_file(path:int, mem:int, ou
 effect(mmap) fn fg_is_hex_char(c:int) -> int = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
 /// Returns 1 if predicate hex n step holds, else 0.
-effect(mmap) fn fg_is_hex_n_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex_char(fg_ub(p, i));
+effect(mmap) fn fg_is_hex_n_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex_char(buf_byte(p, i));
 
 /// Returns 1 if predicate hex n holds, else 0.
 effect(mmap) fn fg_is_hex_n(p:int, n:int) -> int = iterate(fg_is_hex_n_step, n, 1, p);
@@ -1025,13 +1025,13 @@ effect(mmap) fn fg_is_hex_n(p:int, n:int) -> int = iterate(fg_is_hex_n_step, n, 
 /// Returns 1 if predicate sha64 apk holds, else 0.
 effect(mmap) fn fg_is_sha64_apk(p:int, len:int) -> int =
   len != 68 ? 0 : (
-    fg_ub(p, 64) == 46 && fg_ub(p, 65) == 97 && fg_ub(p, 66) == 112 && fg_ub(p, 67) == 107 &&
+    buf_byte(p, 64) == 46 && buf_byte(p, 65) == 97 && buf_byte(p, 66) == 112 && buf_byte(p, 67) == 107 &&
     fg_is_hex_n(p, 64) == 1 ? 1 : 0
   );
 
 /// Iterate step performing skip digits.
 effect(mmap) fn fg_skip_digits_step(pos:int, i:int, p:int) -> int =
-  let c = fg_ub(p, pos) in
+  let c = buf_byte(p, pos) in
   c >= 48 && c <= 57 ? pos + 1 : pos;
 
 // Matches: myvpn-2.4.<digits>-(beta|canary|auto-update)-<12-hex>.apk
@@ -1040,15 +1040,15 @@ effect(mmap) fn fg_skip_digits_step(pos:int, i:int, p:int) -> int =
 effect(mmap) fn fg_match_versioned_apk(p:int, len:int) -> int =
   len < 30 ? (0 - 1) : (
     buf_u64(p, 0) == 3328773026936682861 &&
-    fg_ub(p, 8) == 52 && fg_ub(p, 9) == 46 ? (
+    buf_byte(p, 8) == 52 && buf_byte(p, 9) == 46 ? (
       let d_end = iterate(fg_skip_digits_step, 12, 10, p) in
-      d_end <= 10 || d_end >= len || fg_ub(p, d_end) != 45 ? (0 - 1) : (
+      d_end <= 10 || d_end >= len || buf_byte(p, d_end) != 45 ? (0 - 1) : (
         let c0 = d_end + 1 in
-        let h0 = (c0 + 5 <= len && fg_ub(p, c0) == 98 && fg_ub(p, c0 + 1) == 101 && fg_ub(p, c0 + 2) == 116 && fg_ub(p, c0 + 3) == 97 && fg_ub(p, c0 + 4) == 45) ? c0 + 5 :
-                 ((c0 + 7 <= len && fg_ub(p, c0) == 99 && fg_ub(p, c0 + 1) == 97 && fg_ub(p, c0 + 2) == 110 && fg_ub(p, c0 + 3) == 97 && fg_ub(p, c0 + 4) == 114 && fg_ub(p, c0 + 5) == 121 && fg_ub(p, c0 + 6) == 45) ? c0 + 7 :
-                 ((c0 + 12 <= len && buf_u64(p, c0) == 7237413439188268385 && fg_ub(p, c0 + 8) == 97 && fg_ub(p, c0 + 9) == 116 && fg_ub(p, c0 + 10) == 101 && fg_ub(p, c0 + 11) == 45) ? c0 + 12 : (0 - 1))) in
+        let h0 = (c0 + 5 <= len && buf_byte(p, c0) == 98 && buf_byte(p, c0 + 1) == 101 && buf_byte(p, c0 + 2) == 116 && buf_byte(p, c0 + 3) == 97 && buf_byte(p, c0 + 4) == 45) ? c0 + 5 :
+                 ((c0 + 7 <= len && buf_byte(p, c0) == 99 && buf_byte(p, c0 + 1) == 97 && buf_byte(p, c0 + 2) == 110 && buf_byte(p, c0 + 3) == 97 && buf_byte(p, c0 + 4) == 114 && buf_byte(p, c0 + 5) == 121 && buf_byte(p, c0 + 6) == 45) ? c0 + 7 :
+                 ((c0 + 12 <= len && buf_u64(p, c0) == 7237413439188268385 && buf_byte(p, c0 + 8) == 97 && buf_byte(p, c0 + 9) == 116 && buf_byte(p, c0 + 10) == 101 && buf_byte(p, c0 + 11) == 45) ? c0 + 12 : (0 - 1))) in
         h0 < 0 || h0 + 16 != len ? (0 - 1) : (
-          fg_is_hex_n(p + h0, 12) == 1 && fg_ub(p, h0 + 12) == 46 && fg_ub(p, h0 + 13) == 97 && fg_ub(p, h0 + 14) == 112 && fg_ub(p, h0 + 15) == 107 ? h0 : (0 - 1)
+          fg_is_hex_n(p + h0, 12) == 1 && buf_byte(p, h0 + 12) == 46 && buf_byte(p, h0 + 13) == 97 && buf_byte(p, h0 + 14) == 112 && buf_byte(p, h0 + 15) == 107 ? h0 : (0 - 1)
         )
       )
     ) : (0 - 1)
@@ -1066,7 +1066,7 @@ effect(mmap) fn fg_hex_byte(hi:int, lo:int) -> int =
 effect(mmap) fn fg_sha_eq_hex64_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let raw = buf_u64(cfg, 0) in let hexp = buf_u64(cfg, 8) in
-    fg_ub(raw, i) == fg_hex_byte(fg_ub(hexp, i * 2), fg_ub(hexp, i * 2 + 1)) ? 1 : 0
+    buf_byte(raw, i) == fg_hex_byte(buf_byte(hexp, i * 2), buf_byte(hexp, i * 2 + 1)) ? 1 : 0
   );
 
 /// Matches SHA-256 CLI flag (hex64).
@@ -1075,7 +1075,7 @@ effect(mmap) fn fg_sha_eq_hex64(raw:int, hexp:int, cfg:int) -> int =
   iterate(fg_sha_eq_hex64_step, 32, 1, cfg) + (z & 0);
 
 /// Iterate step for SHA-256 (eq 32).
-effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int = acc == 0 ? 0 : (fg_ub(buf_u64(cfg, 0), i) == fg_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int = acc == 0 ? 0 : (buf_byte(buf_u64(cfg, 0), i) == buf_byte(buf_u64(cfg, 8), i) ? 1 : 0);
 
 /// Iterate step performing rel cnt.
 effect(mmap) fn fg_rel_cnt_step(off:int, i:int, cfg:int) -> int =
@@ -1084,7 +1084,7 @@ effect(mmap) fn fg_rel_cnt_step(off:int, i:int, cfg:int) -> int =
     let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
     rl < 20 || off + rl > nb ? nb : (
       let np = db + off + 19 in let nl = fg_cstr_len(np) in let mem = buf_u64(cfg, 16) in
-      let z = (fg_is_hex40(np, nl) == 1 && fg_ub(db, off + 18) == 4) ?
+      let z = (fg_is_hex40(np, nl) == 1 && buf_byte(db, off + 18) == 4) ?
         buf_set_u64(mem, 322880, buf_u64(mem, 322880) + 1) : 0 in
       off + rl + (z & 0)
     )
@@ -1283,7 +1283,7 @@ effect(mmap, fs_ro) fn fg_collect_hex40_step(off:int, i:int, cfg:int) -> int =
     rl < 20 || off + rl > nb ? nb : (
       let np = db + off + 19 in let nl = fg_cstr_len(np) in let mem = buf_u64(cfg, 16) in let tbl = buf_u64(cfg, 24) in
       let cnt_off = buf_u64(cfg, 32) in let dirp = buf_u64(cfg, 40) in let dirl = buf_u64(cfg, 48) in let cnt = buf_u64(mem, cnt_off) in
-      let z = (fg_is_hex40(np, nl) == 1 && fg_ub(db, off + 18) == 4 && cnt < 64) ? (
+      let z = (fg_is_hex40(np, nl) == 1 && buf_byte(db, off + 18) == 4 && cnt < 64) ? (
         let fp = mem + 321408 in let sb = mem + 322688 in let sc = mem + 323456 in let _j = fg_join2(fp, dirp, dirl, np, 40, sc) in let lr = sys_lstat(fp + (_j & 0), sb) in
         lr == 0 && fg_s_is_dir(sb) == 1 ? (
           let ent = tbl + cnt * 64 in let _c = fg_cp_n(ent, np, 40, sc) in let _z0 = buf_set_byte(ent, 40, 0) + buf_set_u64(ent, 48, buf_u64(sb, 88)) in
@@ -1402,20 +1402,20 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
 /// Matches NUL-terminated CLI flag for tm gc.
 effect(mmap) fn fg_eq_tm_gc(p:int) -> int =
   buf_u64(p, 0) == 7308547731188100397 &&
-  fg_ub(p, 8) == 100 && fg_ub(p, 9) == 105 && fg_ub(p, 10) == 97 && fg_ub(p, 11) == 45 &&
-  fg_ub(p, 12) == 103 && fg_ub(p, 13) == 99 && fg_ub(p, 14) == 0 ? 1 : 0;
+  buf_byte(p, 8) == 100 && buf_byte(p, 9) == 105 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 45 &&
+  buf_byte(p, 12) == 103 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for tm chk.
 effect(mmap) fn fg_eq_tm_chk(p:int) -> int =
   buf_u64(p, 0) == 7308547731188100397 &&
   buf_u64(p, 8) == 7162245557575051620 &&
-  fg_ub(p, 16) == 107 && fg_ub(p, 17) == 45 && fg_ub(p, 18) == 112 && fg_ub(p, 19) == 97 &&
-  fg_ub(p, 20) == 116 && fg_ub(p, 21) == 104 && fg_ub(p, 22) == 0 ? 1 : 0;
+  buf_byte(p, 16) == 107 && buf_byte(p, 17) == 45 && buf_byte(p, 18) == 112 && buf_byte(p, 19) == 97 &&
+  buf_byte(p, 20) == 116 && buf_byte(p, 21) == 104 && buf_byte(p, 22) == 0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for dry run.
 effect(mmap) fn fg_eq_dry_run(p:int) -> int =
   buf_u64(p, 0) == 8462876649416043821 &&
-  fg_ub(p, 8) == 110 && fg_ub(p, 9) == 0 ? 1 : 0;
+  buf_byte(p, 8) == 110 && buf_byte(p, 9) == 0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for max age h.
 effect(mmap) fn fg_eq_max_age_h(p:int) -> int =
@@ -1430,7 +1430,7 @@ effect(mmap) fn fg_put_tm_dir(b:int) -> int =
 /// Iterate step performing cstr eq.
 effect(mmap) fn fg_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
   acc != 1 ? acc : (
-    let a = buf_u64(cfg, 0) in let b = buf_u64(cfg, 8) in let ca = fg_ub(a, i) in let cb = fg_ub(b, i) in
+    let a = buf_u64(cfg, 0) in let b = buf_u64(cfg, 8) in let ca = buf_byte(a, i) in let cb = buf_byte(b, i) in
     ca != cb ? 0 : (ca == 0 ? 2 : 1)
   );
 
@@ -1443,7 +1443,7 @@ effect(mmap) fn fg_cstr_eq(a:int, b:int, cfg:int) -> int =
 effect(mmap) fn fg_parse_hours_step(acc:int, i:int, p:int) -> int =
   let done = (acc >> 60) & 1 in
   done == 1 ? acc : (
-    let c = fg_ub(p, i) in
+    let c = buf_byte(p, i) in
     c >= 48 && c <= 57 ? ((acc & 1048575) * 10 + (c - 48)) : (acc | (1 << 60))
   );
 
@@ -1494,7 +1494,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_tm_scan_
   off + 19 >= nb ? nb : (
     let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
     rl < 20 || off + rl > nb ? nb : (
-      let np = db + off + 19 in let nl = fg_cstr_len(np) in let is_dot = (nl == 1 && fg_ub(np, 0) == 46) || (nl == 2 && fg_ub(np, 0) == 46 && fg_ub(np, 1) == 46) ? 1 : 0 in
+      let np = db + off + 19 in let nl = fg_cstr_len(np) in let is_dot = (nl == 1 && buf_byte(np, 0) == 46) || (nl == 2 && buf_byte(np, 0) == 46 && buf_byte(np, 1) == 46) ? 1 : 0 in
       let z = is_dot == 1 ? 0 : (
         let mem = buf_u64(cfg, 16) in let fp = mem + 350512 in let sb = mem + 350256 in let _j = fg_join2(fp, mem + 350000, 34, np, nl, mem + 350128) in let lr = sys_lstat(fp + (_j & 0), sb) in
         let ok = lr == 0 && fg_tm_s_is_reg(sb) == 1 && buf_u64(sb, 0) == buf_u64(cfg, 24) && buf_u64(sb, 88) <= buf_u64(cfg, 32) ? 1 : 0 in
@@ -1545,15 +1545,15 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_tmp_m
 effect(mmap) fn fg_eq_so_audit(p:int) -> int =
   buf_u64(p, 0) == 3271148666268888365 &&
   buf_u64(p, 8) == 7002374360274072175 &&
-  fg_ub(p,16)==117 && fg_ub(p,17)==100 && fg_ub(p,18)==105 && fg_ub(p,19)==116 &&
-  fg_ub(p,20)==0 ? 1 : 0;
+  buf_byte(p,16)==117 && buf_byte(p,17)==100 && buf_byte(p,18)==105 && buf_byte(p,19)==116 &&
+  buf_byte(p,20)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for so chk.
 effect(mmap) fn fg_eq_so_chk(p:int) -> int =
   buf_u64(p, 0) == 3271148666268888365 &&
   buf_u64(p, 8) == 7146489548349928047 &&
   buf_u64(p, 16) == 8386107321518089576 &&
-  fg_ub(p,24)==104 && fg_ub(p,25)==0 ? 1 : 0;
+  buf_byte(p,24)==104 && buf_byte(p,25)==0 ? 1 : 0;
 
 /// Writes constant string/path (so root) into buffer.
 effect(mmap) fn fg_put_so_root(b:int) -> int =
@@ -1566,14 +1566,14 @@ effect(mmap) fn fg_so_match_step(found:int, i:int, cfg:int) -> int =
   let nl = buf_u64(cfg, 8) in
   found == 1 || i + 4 > nl ? found : (
     let np = buf_u64(cfg, 0) in
-    let ok = fg_ub(np,i)==46 && fg_ub(np,i+1)==116 && fg_ub(np,i+2)==109 && fg_ub(np,i+3)==112 &&
-             (i + 4 == nl || fg_ub(np,i+4) == 46) ? 1 : 0 in
+    let ok = buf_byte(np,i)==46 && buf_byte(np,i+1)==116 && buf_byte(np,i+2)==109 && buf_byte(np,i+3)==112 &&
+             (i + 4 == nl || buf_byte(np,i+4) == 46) ? 1 : 0 in
     ok == 1 ? 1 : 0
   );
 
 /// Performs stale-orphan audit operation (is tmp name).
 effect(mmap) fn fg_so_is_tmp_name(np:int, nl:int, cfg:int) -> int =
-  nl < 6 || fg_ub(np, 0) != 46 ? 0 : (
+  nl < 6 || buf_byte(np, 0) != 46 ? 0 : (
     let _z = buf_set_u64(cfg, 0, np) + buf_set_u64(cfg, 8, nl) in
     iterate(fg_so_match_step, 64, 0, cfg + (_z & 0))
   );
@@ -1640,15 +1640,15 @@ effect(mmap) fn fg_eq_pn_audit(p:int) -> int =
   buf_u64(p, 0) == 7162247809296510253 &&
   buf_u64(p, 8) == 8102931675030105460 &&
   buf_u64(p, 16) == 7594323931887395681 &&
-  fg_ub(p,24)==116 && fg_ub(p,25)==0 ? 1 : 0;
+  buf_byte(p,24)==116 && buf_byte(p,25)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for pn chk.
 effect(mmap) fn fg_eq_pn_chk(p:int) -> int =
   buf_u64(p, 0) == 7162247809296510253 &&
   buf_u64(p, 8) == 8102931675030105460 &&
   buf_u64(p, 16) == 7162245557575312225 &&
-  fg_ub(p,24)==107 && fg_ub(p,25)==45 && fg_ub(p,26)==112 && fg_ub(p,27)==97 &&
-  fg_ub(p,28)==116 && fg_ub(p,29)==104 && fg_ub(p,30)==0 ? 1 : 0;
+  buf_byte(p,24)==107 && buf_byte(p,25)==45 && buf_byte(p,26)==112 && buf_byte(p,27)==97 &&
+  buf_byte(p,28)==116 && buf_byte(p,29)==104 && buf_byte(p,30)==0 ? 1 : 0;
 
 /// Writes constant string/path (pn root) into buffer.
 effect(mmap) fn fg_put_pn_root(b:int) -> int =
@@ -1658,7 +1658,7 @@ effect(mmap) fn fg_put_pn_root(b:int) -> int =
 
 /// Performs project-namespace audit operation (is allowed file).
 effect(mmap) fn fg_pn_is_allowed_file(np:int, nl:int) -> int =
-  let a1 = nl == 9 && buf_u64(np, 0) == 7867317220618356545 && fg_ub(np,8)==100 ? 1 : 0 in
+  let a1 = nl == 9 && buf_u64(np, 0) == 7867317220618356545 && buf_byte(np,8)==100 ? 1 : 0 in
   let a2 = nl == 16 && buf_u64(np, 0) == 4702425776623273793 && buf_u64(np, 8) == 7236491060062210883 ? 1 : 0 in
   a1 == 1 || a2 == 1 ? 1 : 0;
 
@@ -1683,7 +1683,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_pn_entry
     let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
     rl < 20 || off + rl > nb ? nb : (
       let np = db + off + 19 in let nl = fg_cstr_len(np) in
-      let z = fg_ub(np, 0) == 46 ? 0 : (
+      let z = buf_byte(np, 0) == 46 ? 0 : (
         let mem = buf_u64(cfg, 16) in let fp = mem + 350512 in let sb = mem + 350256 in let _j = fg_join2(fp, mem + 350000, 13, np, nl, mem + 350128) in let lr = sys_lstat(fp + (_j & 0), sb) in
         lr != 0 ? 0 : (
           let is_l = fg_s_is_lnk(sb) in let is_d = is_l == 0 ? fg_s_is_dir(sb) : 0 in let is_r = is_l == 0 && is_d == 0 ? fg_tm_s_is_reg(sb) : 0 in
@@ -1732,12 +1732,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_pn_au
 
 /// Matches NUL-terminated CLI flag for tr audit.
 effect(mmap) fn fg_eq_tr_audit(p:int) -> int =
-  fg_cstr_len(p) == 21 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && fg_ub(p,16)==97 && fg_ub(p,17)==117 && fg_ub(p,18)==100 &&
-  fg_ub(p,19)==105 && fg_ub(p,20)==116 ? 1 : 0;
+  fg_cstr_len(p) == 21 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_byte(p,16)==97 && buf_byte(p,17)==117 && buf_byte(p,18)==100 &&
+  buf_byte(p,19)==105 && buf_byte(p,20)==116 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for tr chk.
 effect(mmap) fn fg_eq_tr_chk(p:int) -> int =
-  fg_cstr_len(p) == 26 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_u64(p, 16) == 7021161758322944099 && fg_ub(p,24)==116 && fg_ub(p,25)==104 ? 1 : 0;
+  fg_cstr_len(p) == 26 && buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && buf_u64(p, 16) == 7021161758322944099 && buf_byte(p,24)==116 && buf_byte(p,25)==104 ? 1 : 0;
 
 /// Writes constant string/path (tr proc) into buffer.
 effect(mmap) fn fg_put_tr_proc(b:int) -> int =
@@ -1774,7 +1774,7 @@ effect(mmap, fs_ro) fn fg_tr_check_path(path:int, mem:int) -> int =
 effect(mmap) fn fg_tr_is_digits_step(acc:int, i:int, cfg:int) -> int =
   let len = buf_u64(cfg, 8) in
   i >= len ? acc : (
-    let p = buf_u64(cfg, 0) in let c = fg_ub(p, i) in
+    let p = buf_u64(cfg, 0) in let c = buf_byte(p, i) in
     c >= 48 && c <= 57 ? acc : 0
   );
 
@@ -1789,7 +1789,7 @@ effect(mmap) fn fg_tr_is_digits(p:int, len:int, sc:int) -> int =
 effect(mmap) fn fg_tr_parse_u64_step(acc:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in let pos = acc & 65535 in let val = acc >> 16 in
   pos >= nb ? acc : (
-    let b = buf_u64(cfg, 0) in let c = fg_ub(b, pos) in
+    let b = buf_u64(cfg, 0) in let c = buf_byte(b, pos) in
     c >= 48 && c <= 57 ? (((val * 10) + (c - 48)) << 16) + (pos + 1) : ((val << 16) + nb)
   );
 
@@ -1803,22 +1803,22 @@ effect(mmap) fn fg_tr_find_rparen_step(acc:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
   i >= nb ? acc : (
     let b = buf_u64(cfg, 0) in
-    fg_ub(b, i) == 41 ? i : acc
+    buf_byte(b, i) == 41 ? i : acc
   );
 
 /// Iterate step for tmp-residency audit (skip sp fields).
 effect(mmap) fn fg_tr_skip_sp_fields_step(pos:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in let b = buf_u64(cfg, 0) in let st = buf_u64(cfg, 16) in let idx = st & 255 in let prev_sp = (st >> 8) & 1 in
   pos >= nb || idx >= 20 ? pos : (
-    let c = fg_ub(b, pos) in let is_sp = c == 32 ? 1 : 0 in let n_idx = (prev_sp == 1 && is_sp == 0) ? idx + 1 : idx in let _u = buf_set_u64(cfg, 16, n_idx + (is_sp << 8)) in
+    let c = buf_byte(b, pos) in let is_sp = c == 32 ? 1 : 0 in let n_idx = (prev_sp == 1 && is_sp == 0) ? idx + 1 : idx in let _u = buf_set_u64(cfg, 16, n_idx + (is_sp << 8)) in
     n_idx >= 20 ? (pos + (_u & 0)) : (pos + 1 + (_u & 0))
   );
 
 /// Performs tmp-residency audit operation (under tmp).
 effect(mmap) fn fg_tr_under_tmp(b:int, len:int) -> int =
   len < 4 ? 0 : (
-    fg_ub(b,0)==47 && fg_ub(b,1)==116 && fg_ub(b,2)==109 && fg_ub(b,3)==112 ? (
-      len == 4 || fg_ub(b,4)==47 || fg_ub(b,4)==32 ? 1 : 0
+    buf_byte(b,0)==47 && buf_byte(b,1)==116 && buf_byte(b,2)==109 && buf_byte(b,3)==112 ? (
+      len == 4 || buf_byte(b,4)==47 || buf_byte(b,4)==32 ? 1 : 0
     ) : 0
   );
 
@@ -1828,7 +1828,7 @@ effect(mmap) fn fg_tr_has_tmp_slash_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 5 > nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      fg_ub(b, i)==47 && fg_ub(b, i+1)==116 && fg_ub(b, i+2)==109 && fg_ub(b, i+3)==112 && fg_ub(b, i+4)==47 ? 1 : 0
+      buf_byte(b, i)==47 && buf_byte(b, i+1)==116 && buf_byte(b, i+2)==109 && buf_byte(b, i+3)==112 && buf_byte(b, i+4)==47 ? 1 : 0
     )
   );
 
@@ -1938,11 +1938,11 @@ effect(mmap) fn fg_eq_ict(p:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ict dry.
 effect(mmap) fn fg_eq_ict_dry(p:int) -> int =
-  fg_cstr_len(p) == 9 && buf_u64(p, 0) == 8462876649416043821 && fg_ub(p,8)==110 ? 1 : 0;
+  fg_cstr_len(p) == 9 && buf_u64(p, 0) == 8462876649416043821 && buf_byte(p,8)==110 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ict chk.
 effect(mmap) fn fg_eq_ict_chk(p:int) -> int =
-  fg_cstr_len(p) == 27 && buf_u64(p, 0) == 7161113929289641261 && buf_u64(p, 8) == 8243116143710922088 && buf_u64(p, 16) == 8083234980847182637 && fg_ub(p,24)==97 && fg_ub(p,25)==116 && fg_ub(p,26)==104 ? 1 : 0;
+  fg_cstr_len(p) == 27 && buf_u64(p, 0) == 7161113929289641261 && buf_u64(p, 8) == 8243116143710922088 && buf_u64(p, 16) == 8083234980847182637 && buf_byte(p,24)==97 && buf_byte(p,25)==116 && buf_byte(p,26)==104 ? 1 : 0;
 
 /// Writes constant string/path (ict vfs) into buffer.
 effect(mmap) fn fg_put_ict_vfs(b:int) -> int =
@@ -2014,7 +2014,7 @@ effect(mmap) fn fg_ict_find_key_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let nb = buf_u64(cfg, 8) in let b = buf_u64(cfg, 0) in let k0 = buf_u64(cfg, 16) in let k1 = buf_u64(cfg, 24) in let k2 = buf_u64(cfg, 32) in let k3 = buf_u64(cfg, 40) in
     i + 12 >= nb ? acc : (
-      fg_ub(b,i)==k0 && fg_ub(b,i+1)==k1 && fg_ub(b,i+2)==k2 && fg_ub(b,i+3)==k3 ? i : acc
+      buf_byte(b,i)==k0 && buf_byte(b,i+1)==k1 && buf_byte(b,i+2)==k2 && buf_byte(b,i+3)==k3 ? i : acc
     )
   );
 
@@ -2022,7 +2022,7 @@ effect(mmap) fn fg_ict_find_key_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn fg_ict_skip_nondig_step(pos:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in let b = buf_u64(cfg, 0) in
   pos >= nb ? pos : (
-    let c = fg_ub(b, pos) in
+    let c = buf_byte(b, pos) in
     c >= 48 && c <= 57 ? pos : pos + 1
   );
 
@@ -2041,9 +2041,9 @@ effect(mmap) fn fg_ict_parse_avg10_x100(b:int, nb:int, k0:int, k1:int, k2:int, k
     let _c2 = buf_set_u64(sc,16,97)+buf_set_u64(sc,24,118)+buf_set_u64(sc,32,103)+buf_set_u64(sc,40,49) in let ai = iterate(fg_ict_find_key_step, 64, 0 - 1, sc + (_c2 & 0)) in
     ai < 0 ? 10000 : (
       let pos = ai + 6 in let whole = fg_tr_parse_u64(b, pos, nb, sc) in let dpos = iterate(fg_ict_skip_nondig_step, 16, pos, sc) in
-      let dot = (dpos < nb && fg_ub(b, dpos) == 46) ? dpos + 1 : ((dpos + 1 < nb && fg_ub(b, dpos + 1) == 46) ? dpos + 2 : ((dpos + 2 < nb && fg_ub(b, dpos + 2) == 46) ? dpos + 3 : 0)) in
-      let f0 = (dot > 0 && dot < nb && fg_ub(b, dot) >= 48 && fg_ub(b, dot) <= 57) ? fg_ub(b, dot) - 48 : 0 in
-      let f1 = (dot > 0 && dot + 1 < nb && fg_ub(b, dot + 1) >= 48 && fg_ub(b, dot + 1) <= 57) ? fg_ub(b, dot + 1) - 48 : 0 in
+      let dot = (dpos < nb && buf_byte(b, dpos) == 46) ? dpos + 1 : ((dpos + 1 < nb && buf_byte(b, dpos + 1) == 46) ? dpos + 2 : ((dpos + 2 < nb && buf_byte(b, dpos + 2) == 46) ? dpos + 3 : 0)) in
+      let f0 = (dot > 0 && dot < nb && buf_byte(b, dot) >= 48 && buf_byte(b, dot) <= 57) ? buf_byte(b, dot) - 48 : 0 in
+      let f1 = (dot > 0 && dot + 1 < nb && buf_byte(b, dot + 1) >= 48 && buf_byte(b, dot + 1) <= 57) ? buf_byte(b, dot + 1) - 48 : 0 in
       (whole * 100) + (f0 * 10) + f1
     )
   );
@@ -2086,7 +2086,7 @@ effect(mmap) fn fg_cpu_online_step(st:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in let b = buf_u64(cfg, 0) in let cnt = st & 65535 in let cur = (st >> 16) & 4095 in
   let start = (st >> 28) & 4095 in let has = (st >> 40) & 1 in let rng = (st >> 41) & 1 in let done = (st >> 42) & 1 in
   done == 1 ? st : (
-    let c = i < nb ? fg_ub(b, i) : 10 in
+    let c = i < nb ? buf_byte(b, i) : 10 in
     c >= 48 && c <= 57 ? (
       let ncur = (cur * 10 + (c - 48)) & 4095 in
       cnt | (ncur << 16) | (start << 28) | (1 << 40) | (rng << 41)
@@ -2109,11 +2109,11 @@ effect(mmap) fn fg_parse_cpu_online(buf:int, n:int, cfg:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ir.
 effect(mmap) fn fg_eq_ir(p:int) -> int =
-  fg_cstr_len(p) == 17 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && fg_ub(p,16)==121 ? 1 : 0;
+  fg_cstr_len(p) == 17 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && buf_byte(p,16)==121 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ir chk.
 effect(mmap) fn fg_eq_ir_chk(p:int) -> int =
-  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && buf_u64(p, 16) == 3272818841408974201 && fg_ub(p,24)==112 && fg_ub(p,25)==97 && fg_ub(p,26)==116 && fg_ub(p,27)==104 ? 1 : 0;
+  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8389754715170745645 && buf_u64(p, 8) == 8247328358685831791 && buf_u64(p, 16) == 3272818841408974201 && buf_byte(p,24)==112 && buf_byte(p,25)==97 && buf_byte(p,26)==116 && buf_byte(p,27)==104 ? 1 : 0;
 
 /// Writes constant string/path (ir status) into buffer.
 effect(mmap) fn fg_put_ir_status(b:int) -> int =
@@ -2172,8 +2172,8 @@ effect(mmap, fs_ro) fn fg_ir_check_path(path:int, mem:int) -> int =
 effect(mmap) fn fg_ir_cnt_cpu_step(acc:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
   i + 10 >= nb ? acc : (
-    let b = buf_u64(cfg, 0) in let bol = i == 0 ? 1 : (fg_ub(b, i - 1) == 10 ? 1 : 0) in
-    bol == 1 && buf_u64(b, i) == 8030889439828865648 && fg_ub(b, i + 8) == 114 ? acc + 1 : acc
+    let b = buf_u64(cfg, 0) in let bol = i == 0 ? 1 : (buf_byte(b, i - 1) == 10 ? 1 : 0) in
+    bol == 1 && buf_u64(b, i) == 8030889439828865648 && buf_byte(b, i + 8) == 114 ? acc + 1 : acc
   );
 
 /// Iterate step for inventory-retry (find fresh).
@@ -2182,8 +2182,8 @@ effect(mmap) fn fg_ir_find_fresh_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 36 >= nb ? acc : (
       let b = buf_u64(cfg, 0) in
-      buf_u64(b, i) == 8533874202475525478 && buf_u64(b, i + 8) == 7376748247059295845 && buf_u64(b, i + 16) == 7885630733974463858 && fg_ub(b, i + 24) == 112 && fg_ub(b, i + 25) == 108 && fg_ub(b, i + 26) == 101 && fg_ub(b, i + 27) == 116 && fg_ub(b, i + 28) == 101 &&
-      (fg_ub(b,i+31)==116 || fg_ub(b,i+32)==116 || fg_ub(b,i+33)==116) ? 1 : acc
+      buf_u64(b, i) == 8533874202475525478 && buf_u64(b, i + 8) == 7376748247059295845 && buf_u64(b, i + 16) == 7885630733974463858 && buf_byte(b, i + 24) == 112 && buf_byte(b, i + 25) == 108 && buf_byte(b, i + 26) == 101 && buf_byte(b, i + 27) == 116 && buf_byte(b, i + 28) == 101 &&
+      (buf_byte(b,i+31)==116 || buf_byte(b,i+32)==116 || buf_byte(b,i+33)==116) ? 1 : acc
     )
   );
 
@@ -2193,7 +2193,7 @@ effect(mmap) fn fg_ir_parse_int_step(st:int, i:int, cfg:int) -> int =
   done == 1 ? st : (
     let pos = (st >> 32) & 65535 in let nb = buf_u64(cfg, 8) in
     pos >= nb ? (st | (1 << 60)) : (
-      let b = buf_u64(cfg, 0) in let c = fg_ub(b, pos) in
+      let b = buf_u64(cfg, 0) in let c = buf_byte(b, pos) in
       c >= 48 && c <= 57 ? (((pos + 1) << 32) | ((st & 4294967295) * 10 + (c - 48))) : (st | (1 << 60))
     )
   );
@@ -2221,11 +2221,11 @@ effect(mmap, fs_ro, openat, read, close) fn fg_do_ir(mem:int, dry:int) -> int =
 
 /// Matches NUL-terminated CLI flag for tpc.
 effect(mmap) fn fg_eq_tpc(p:int) -> int =
-  fg_cstr_len(p) == 25 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && fg_ub(p,24)==114 ? 1 : 0;
+  fg_cstr_len(p) == 25 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && buf_byte(p,24)==114 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for tpc chk.
 effect(mmap) fn fg_eq_tpc_chk(p:int) -> int =
-  fg_cstr_len(p) == 36 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && buf_u64(p, 24) == 3272818841408974194 && fg_ub(p,32)==112 && fg_ub(p,33)==97 && fg_ub(p,34)==116 && fg_ub(p,35)==104 ? 1 : 0;
+  fg_cstr_len(p) == 36 && buf_u64(p, 0) == 8246140878611295533 && buf_u64(p, 8) == 7146479725978022757 && buf_u64(p, 16) == 7308335521232875119 && buf_u64(p, 24) == 3272818841408974194 && buf_byte(p,32)==112 && buf_byte(p,33)==97 && buf_byte(p,34)==116 && buf_byte(p,35)==104 ? 1 : 0;
 
 /// Writes constant string/path (tpc attr) into buffer.
 effect(mmap) fn fg_put_tpc_attr(b:int) -> int =
@@ -2287,7 +2287,7 @@ effect(mmap) fn fg_tpc_skip_ws_colon_step(st:int, i:int, cfg:int) -> int =
   done == 1 ? st : (
     let pos = st & 65535 in let nb = buf_u64(cfg, 8) in
     pos >= nb ? (st | (1 << 60)) : (
-      let b = buf_u64(cfg, 0) in let c = fg_ub(b, pos) in
+      let b = buf_u64(cfg, 0) in let c = buf_byte(b, pos) in
       c == 58 || c == 32 || c == 9 || c == 13 || c == 10 || c == 34 ? (pos + 1) : (st | (1 << 60))
     )
   );
@@ -2298,7 +2298,7 @@ effect(mmap) fn fg_tpc_parse_u64_step(st:int, i:int, cfg:int) -> int =
   done == 1 ? st : (
     let pos = (st >> 44) & 65535 in let val = st & 17592186044415 in let nb = buf_u64(cfg, 8) in
     pos >= nb ? (st | (1 << 60)) : (
-      let b = buf_u64(cfg, 0) in let c = fg_ub(b, pos) in
+      let b = buf_u64(cfg, 0) in let c = buf_byte(b, pos) in
       c >= 48 && c <= 57 ? (((pos + 1) << 44) | ((val * 10 + (c - 48)) & 17592186044415)) : (st | (1 << 60))
     )
   );
@@ -2309,7 +2309,7 @@ effect(mmap) fn fg_tpc_find_total_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 17 >= nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      buf_u64(b, i) == 8390052584071459874 && buf_u64(b, i + 8) == 8315180351699774561 && fg_ub(b, i + 16) == 34 ? (i + 17) : 0
+      buf_u64(b, i) == 8390052584071459874 && buf_u64(b, i + 8) == 8315180351699774561 && buf_byte(b, i + 16) == 34 ? (i + 17) : 0
     )
   );
 
@@ -2354,14 +2354,14 @@ effect(mmap, fs_ro, openat, read, close) fn fg_do_tpc(mem:int, dry:int) -> int =
 
 /// Matches NUL-terminated CLI flag for ta.
 effect(mmap) fn fg_eq_ta(p:int) -> int =
-  fg_cstr_len(p) == 17 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && fg_ub(p,16)==110 ? 1 : 0;
+  fg_cstr_len(p) == 17 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && buf_byte(p,16)==110 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ta chk.
 effect(mmap) fn fg_eq_ta_chk(p:int) -> int =
-  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && buf_u64(p, 16) == 3272818841408974190 && fg_ub(p,24)==112 && fg_ub(p,25)==97 && fg_ub(p,26)==116 && fg_ub(p,27)==104 ? 1 : 0;
+  fg_cstr_len(p) == 28 && buf_u64(p, 0) == 8386033942036491565 && buf_u64(p, 8) == 8028075858275693172 && buf_u64(p, 16) == 3272818841408974190 && buf_byte(p,24)==112 && buf_byte(p,25)==97 && buf_byte(p,26)==116 && buf_byte(p,27)==104 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ta json.
-effect(mmap) fn fg_eq_ta_json(p:int) -> int = fg_cstr_len(p) == 6 && fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==106 && fg_ub(p,3)==115 && fg_ub(p,4)==111 && fg_ub(p,5)==110 ? 1 : 0;
+effect(mmap) fn fg_eq_ta_json(p:int) -> int = fg_cstr_len(p) == 6 && buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 ? 1 : 0;
 
 /// Writes constant string/path (ta tmp) into buffer.
 effect(mmap) fn fg_put_ta_tmp(b:int) -> int =
@@ -2427,7 +2427,7 @@ effect(mmap) fn fg_ta_find_memtotal_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 10 >= nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      buf_u64(b, i) == 7809651250343798093 && fg_ub(b, i + 8) == 58 ? (i + 9) : 0
+      buf_u64(b, i) == 7809651250343798093 && buf_byte(b, i + 8) == 58 ? (i + 9) : 0
     )
   );
 
@@ -2440,7 +2440,7 @@ effect(mmap) fn fg_ta_wr_x100(ob:int, o:int, v:int, sc:int) -> int =
 effect(mmap) fn fg_ta_copy_name_step(acc:int, i:int, cfg:int) -> int =
   let done = (acc >> 32) & 1 in
   done == 1 ? acc : (
-    let src = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 8) in let maxl = buf_u64(cfg, 16) in let c = i < maxl ? fg_ub(src, i) : 0 in let _w = fg_sb(dst, i, c) in
+    let src = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 8) in let maxl = buf_u64(cfg, 16) in let c = i < maxl ? buf_byte(src, i) : 0 in let _w = fg_sb(dst, i, c) in
     c == 0 ? ((1 << 32) | i + (_w & 0)) : ((acc + 1) + (_w & 0))
   );
 
@@ -2448,9 +2448,9 @@ effect(mmap) fn fg_ta_copy_name_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap, fs_ro) fn fg_ta_sum_tmp_step(st:int, iter:int, cfg:int) -> int =
   let off = st & 65535 in let nb = buf_u64(cfg, 8) in let sum = st >> 16 in
   off + 20 > nb ? st : (
-    let db = buf_u64(cfg, 0) in let reclen = fg_ub(db, off + 16) + fg_ub(db, off + 17) * 256 in
+    let db = buf_u64(cfg, 0) in let reclen = buf_byte(db, off + 16) + buf_byte(db, off + 17) * 256 in
     reclen < 20 || off + reclen > nb ? st : (
-      let nm = db + off + 19 in let is_dot = fg_ub(nm, 0) == 46 && (fg_ub(nm, 1) == 0 || (fg_ub(nm, 1) == 46 && fg_ub(nm, 2) == 0)) ? 1 : 0 in
+      let nm = db + off + 19 in let is_dot = buf_byte(nm, 0) == 46 && (buf_byte(nm, 1) == 0 || (buf_byte(nm, 1) == 46 && buf_byte(nm, 2) == 0)) ? 1 : 0 in
       is_dot == 1 ? ((sum << 16) | (off + reclen)) : (
         let pbuf = buf_u64(cfg, 16) in let sb = buf_u64(cfg, 24) in let ccfg = buf_u64(cfg, 32) in let _h = buf_set_byte(pbuf, 0, 47) + buf_set_byte(pbuf, 1, 116) + buf_set_byte(pbuf, 2, 109) + buf_set_byte(pbuf, 3, 112) + buf_set_byte(pbuf, 4, 47) in
         let _c = buf_set_u64(ccfg, 0, nm) + buf_set_u64(ccfg, 8, pbuf + 5) + buf_set_u64(ccfg, 16, 240) in let _cp = iterate(fg_ta_copy_name_step, 241, 0, ccfg + ((_h + _c) & 0)) in let lr = sys_lstat(pbuf + (_cp & 0), sb) in
@@ -2464,9 +2464,9 @@ effect(mmap, fs_ro) fn fg_ta_sum_tmp_step(st:int, iter:int, cfg:int) -> int =
 effect(mmap) fn fg_ta_cnt_proc_step(st:int, iter:int, cfg:int) -> int =
   let off = st & 65535 in let cnt = st >> 16 in let nb = buf_u64(cfg, 8) in
   off + 20 > nb ? st : (
-    let db = buf_u64(cfg, 0) in let reclen = fg_ub(db, off + 16) + fg_ub(db, off + 17) * 256 in
+    let db = buf_u64(cfg, 0) in let reclen = buf_byte(db, off + 16) + buf_byte(db, off + 17) * 256 in
     reclen < 20 || off + reclen > nb ? st : (
-      let nm = db + off + 19 in let c0 = fg_ub(nm, 0) in let add = c0 >= 48 && c0 <= 57 ? 1 : 0 in
+      let nm = db + off + 19 in let c0 = buf_byte(nm, 0) in let add = c0 >= 48 && c0 <= 57 ? 1 : 0 in
       ((cnt + add) << 16) | (off + reclen)
     )
   );
@@ -2516,7 +2516,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn fg_d
 
 /// Matches NUL-terminated CLI flag for ug.
 effect(mmap) fn fg_eq_ug(p:int) -> int =
-  fg_cstr_len(p) == 13 && buf_u64(p, 0) == 3271134372601081133 && fg_ub(p,8)==103 && fg_ub(p,9)==114 && fg_ub(p,10)==97 && fg_ub(p,11)==112 && fg_ub(p,12)==104 ? 1 : 0;
+  fg_cstr_len(p) == 13 && buf_u64(p, 0) == 3271134372601081133 && buf_byte(p,8)==103 && buf_byte(p,9)==114 && buf_byte(p,10)==97 && buf_byte(p,11)==112 && buf_byte(p,12)==104 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ug chk.
 effect(mmap) fn fg_eq_ug_chk(p:int) -> int =
@@ -2580,9 +2580,9 @@ effect(mmap, fs_ro) fn fg_ug_check_path(path:int, mem:int) -> int =
 effect(mmap) fn fg_ug_cnt_dir_step(st:int, iter:int, cfg:int) -> int =
   let off = st & 65535 in let cnt = st >> 16 in let nb = buf_u64(cfg, 8) in
   off + 20 > nb ? st : (
-    let db = buf_u64(cfg, 0) in let reclen = fg_ub(db, off + 16) + fg_ub(db, off + 17) * 256 in
+    let db = buf_u64(cfg, 0) in let reclen = buf_byte(db, off + 16) + buf_byte(db, off + 17) * 256 in
     reclen < 20 || off + reclen > nb ? st : (
-      let nm = db + off + 19 in let is_dot = fg_ub(nm, 0) == 46 && (fg_ub(nm, 1) == 0 || (fg_ub(nm, 1) == 46 && fg_ub(nm, 2) == 0)) ? 1 : 0 in let add = is_dot == 1 ? 0 : 1 in
+      let nm = db + off + 19 in let is_dot = buf_byte(nm, 0) == 46 && (buf_byte(nm, 1) == 0 || (buf_byte(nm, 1) == 46 && buf_byte(nm, 2) == 0)) ? 1 : 0 in let add = is_dot == 1 ? 0 : 1 in
       ((cnt + add) << 16) | (off + reclen)
     )
   );
@@ -2598,7 +2598,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, time) fn fg_do_ug(me
   let fe = sys_openat(0 - 100, petc, 720896, 0) in let ne = fe >= 0 ? sys_getdents64(fe, db, 32768) : 0 in
   let _cl1 = fe >= 0 ? sys_close(fe) : 0 in let _c1 = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, ne > 0 ? ne : 0) in let ecnt = ne > 0 ? (iterate(fg_ug_cnt_dir_step, 1024, 0, cfg + (_c1 & 0)) >> 16) : 0 in
 
-  let ff = sys_openat(0 - 100, pfrz, 655360, 0) in let nf = ff >= 0 ? sys_read(ff, bfrz, 15) : 0 in let _cl2 = ff >= 0 ? sys_close(ff) : 0 in let frz_c = nf > 0 ? fg_ub(bfrz, 0) : 0 in
+  let ff = sys_openat(0 - 100, pfrz, 655360, 0) in let nf = ff >= 0 ? sys_read(ff, bfrz, 15) : 0 in let _cl2 = ff >= 0 ? sys_close(ff) : 0 in let frz_c = nf > 0 ? buf_byte(bfrz, 0) : 0 in
 
   let _clk = sys_clock_gettime(0, ts) in let epoch = buf_u64(ts, 0) in
 
@@ -2620,23 +2620,23 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, time) fn fg_do_ug(me
 // === --usage-guard (read-only fail-closed port of usage_guard.py) ===
 /// Matches NUL-terminated CLI flag for ugrd.
 effect(mmap) fn fg_eq_ugrd(p:int) -> int =
-  buf_u64(p, 0) == 3271134372601081133 && fg_ub(p,8)==103 && fg_ub(p,9)==117 &&
-  fg_ub(p,10)==97 && fg_ub(p,11)==114 && fg_ub(p,12)==100 && fg_ub(p,13)==0 ? 1 : 0;
+  buf_u64(p, 0) == 3271134372601081133 && buf_byte(p,8)==103 && buf_byte(p,9)==117 &&
+  buf_byte(p,10)==97 && buf_byte(p,11)==114 && buf_byte(p,12)==100 && buf_byte(p,13)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd chk.
 effect(mmap) fn fg_eq_ugrd_chk(p:int) -> int =
   buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7521905712077829479 && buf_u64(p, 16) == 7526748011669185381 &&
-  fg_ub(p,24)==0 ? 1 : 0;
+  buf_byte(p,24)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd path.
 effect(mmap) fn fg_eq_ugrd_path(p:int) -> int =
-  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==112 && fg_ub(p,3)==97 &&
-  fg_ub(p,4)==116 && fg_ub(p,5)==104 && fg_ub(p,6)==0 ? 1 : 0;
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==112 && buf_byte(p,3)==97 &&
+  buf_byte(p,4)==116 && buf_byte(p,5)==104 && buf_byte(p,6)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd rh.
 effect(mmap) fn fg_eq_ugrd_rh(p:int) -> int =
-  buf_u64(p, 0) == 8389754633415961901 && fg_ub(p,8)==45 && fg_ub(p,9)==104 &&
-  fg_ub(p,10)==111 && fg_ub(p,11)==117 && fg_ub(p,12)==114 && fg_ub(p,13)==115 && fg_ub(p,14)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8389754633415961901 && buf_byte(p,8)==45 && buf_byte(p,9)==104 &&
+  buf_byte(p,10)==111 && buf_byte(p,11)==117 && buf_byte(p,12)==114 && buf_byte(p,13)==115 && buf_byte(p,14)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for ugrd ma.
 effect(mmap) fn fg_eq_ugrd_ma(p:int) -> int =
@@ -2646,7 +2646,7 @@ effect(mmap) fn fg_eq_ugrd_ma(p:int) -> int =
 /// Iterate step for usage-guard (cp).
 effect(mmap) fn fg_ugrd_cp_step(st:int, i:int, cfg:int) -> int =
   i >= buf_u64(cfg, 16) ? st : (
-    let _w = fg_sb(buf_u64(cfg, 0), st, fg_ub(buf_u64(cfg, 8), i)) in
+    let _w = fg_sb(buf_u64(cfg, 0), st, buf_byte(buf_u64(cfg, 8), i)) in
     st + 1 + (_w & 0)
   );
 
@@ -2656,7 +2656,7 @@ effect(mmap) fn fg_ugrd_cp(dst:int, off:int, src:int, nbytes:int, cfg:int) -> in
   iterate(fg_ugrd_cp_step, nbytes, off, cfg + (_c & 0));
 
 /// Iterate step for usage-guard (cstr).
-effect(mmap) fn fg_ugrd_cstr_step(st:int, i:int, p:int) -> int = st >= 0 ? st : (fg_ub(p, i) == 0 ? i : st);
+effect(mmap) fn fg_ugrd_cstr_step(st:int, i:int, p:int) -> int = st >= 0 ? st : (buf_byte(p, i) == 0 ? i : st);
 
 /// Performs usage-guard operation (cstr len).
 effect(mmap) fn fg_ugrd_cstr_len(p:int) -> int =
@@ -2667,7 +2667,7 @@ effect(mmap) fn fg_ugrd_cstr_len(p:int) -> int =
 /// Iterate step for usage-guard (u64).
 effect(mmap) fn fg_ugrd_u64_step(acc:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 8) == 1 ? acc : (
-    let c = fg_ub(buf_u64(cfg, 0), i) in
+    let c = buf_byte(buf_u64(cfg, 0), i) in
     c >= 48 && c <= 57 ? acc * 10 + (c - 48) : (
       let _d = buf_set_u64(cfg, 8, 1) in
       acc + (_d & 0)
@@ -2684,7 +2684,7 @@ effect(mmap) fn fg_ugrd_parse_u64(p:int, off:int, cfg:int) -> int =
 /// Iterate step for usage-guard (nc).
 effect(mmap) fn fg_ugrd_nc_step(di:int, si:int, cfg:int) -> int =
   si >= buf_u64(cfg, 16) || di >= 4090 ? di : (
-    let c = fg_ub(buf_u64(cfg, 0), si) in
+    let c = buf_byte(buf_u64(cfg, 0), si) in
     c == 47 && buf_u64(cfg, 24) == 1 ? di : (
       let _w = fg_sb(buf_u64(cfg, 8), di, c) in let _p = buf_set_u64(cfg, 24, c == 47 ? 1 : 0) in
       di + 1 + ((_w + _p) & 0)
@@ -2696,13 +2696,13 @@ effect(mmap) fn fg_ugrd_is_alias(p:int, n:int) -> int =
   n >= 16 &&
   buf_u64(p, 0) == 3418922014267695407 &&
   buf_u64(p, 8) == 8319383698888684144 &&
-  (n == 16 || fg_ub(p,16)==47) ? 1 : 0;
+  (n == 16 || buf_byte(p,16)==47) ? 1 : 0;
 
 /// Performs usage-guard operation (norm).
 effect(mmap) fn fg_ugrd_norm(src:int, slen:int, tmp:int, dst:int, cfg:int) -> int =
   let _c = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, tmp) +
            buf_set_u64(cfg, 16, slen) + buf_set_u64(cfg, 24, 0) in
-  let di = iterate(fg_ugrd_nc_step, slen, 0, cfg + (_c & 0)) in let n = di > 1 && fg_ub(tmp, di - 1) == 47 ? di - 1 : di in let _z0 = buf_set_byte(tmp, n, 0) in
+  let di = iterate(fg_ugrd_nc_step, slen, 0, cfg + (_c & 0)) in let n = di > 1 && buf_byte(tmp, di - 1) == 47 ? di - 1 : di in let _z0 = buf_set_byte(tmp, n, 0) in
   fg_ugrd_is_alias(tmp, n) == 1 ? (
     let o1 = (let _sp = (buf_set_u64(dst, 0 + 0, 8030604434708001583) & 0) + buf_set_byte(dst, 0 + 8, 106) + buf_set_byte(dst, 0 + 9, 101) + buf_set_byte(dst, 0 + 10, 99) + buf_set_byte(dst, 0 + 11, 116) + buf_set_byte(dst, 0 + 12, 115) in 0+13+(_sp&0)) in
     let o2 = n > 16 ? fg_ugrd_cp(dst, o1, tmp + 16, n - 16, cfg) : o1 in let _z = buf_set_byte(dst, o2, 0) in
@@ -2716,7 +2716,7 @@ effect(mmap) fn fg_ugrd_norm(src:int, slen:int, tmp:int, dst:int, cfg:int) -> in
 /// Iterate step for usage-guard (meq).
 effect(mmap) fn fg_ugrd_meq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 || i >= buf_u64(cfg, 16) ? ok : (
-    fg_ub(buf_u64(cfg, 0), i) == fg_ub(buf_u64(cfg, 8), i) ? 1 : 0
+    buf_byte(buf_u64(cfg, 0), i) == buf_byte(buf_u64(cfg, 8), i) ? 1 : 0
   );
 
 /// Performs usage-guard operation (mem eq).
@@ -2728,8 +2728,8 @@ effect(mmap) fn fg_ugrd_mem_eq(a:int, b:int, n:int, cfg:int) -> int =
 effect(mmap) fn fg_ugrd_prefix_match(p:int, plen:int, q:int, qlen:int, cfg:int) -> int =
   plen == 0 ? 0 : (
     qlen == plen ? fg_ugrd_mem_eq(p, q, plen, cfg) : (
-      let base = plen > 1 && fg_ub(p, plen - 1) == 47 ? plen - 1 : plen in
-      qlen > base && fg_ub(q, base) == 47 && fg_ugrd_mem_eq(p, q, base, cfg) == 1 ? 1 : 0
+      let base = plen > 1 && buf_byte(p, plen - 1) == 47 ? plen - 1 : plen in
+      qlen > base && buf_byte(q, base) == 47 && fg_ugrd_mem_eq(p, q, base, cfg) == 1 ? 1 : 0
     )
   );
 
@@ -2737,7 +2737,7 @@ effect(mmap) fn fg_ugrd_prefix_match(p:int, plen:int, q:int, qlen:int, cfg:int) 
 /// Iterate step for usage-guard (ws).
 effect(mmap) fn fg_ugrd_ws_step(pos:int, i:int, cfg:int) -> int =
   pos >= buf_u64(cfg, 8) ? pos : (
-    let c = fg_ub(buf_u64(cfg, 0), pos) in
+    let c = buf_byte(buf_u64(cfg, 0), pos) in
     c == 32 || c == 9 || c == 10 || c == 13 ? pos + 1 : pos
   );
 
@@ -2754,7 +2754,7 @@ effect(mmap) fn fg_ugrd_fsub_step(found:int, i:int, cfg:int) -> int =
     let pos = buf_u64(cfg, 32) + i in let n = buf_u64(cfg, 8) in let plen = buf_u64(cfg, 24) in
     pos + plen > n ? found : (
       let b = buf_u64(cfg, 0) in let pat = buf_u64(cfg, 16) in
-      fg_ub(b, pos) == fg_ub(pat, 0) && fg_ugrd_mem_eq(b + pos, pat, plen, buf_u64(cfg, 40)) == 1 ? pos : found
+      buf_byte(b, pos) == buf_byte(pat, 0) && fg_ugrd_mem_eq(b + pos, pat, plen, buf_u64(cfg, 40)) == 1 ? pos : found
     )
   );
 
@@ -2772,7 +2772,7 @@ effect(mmap) fn fg_ugrd_mb_step(ans:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 48) == 1 ? ans : (
     let pos = buf_u64(cfg, 40) in let n = buf_u64(cfg, 8) in
     pos >= n ? (let _d = buf_set_u64(cfg, 48, 1) in n + (_d & 0)) : (
-      let c = fg_ub(buf_u64(cfg, 0), pos) in let _np = buf_set_u64(cfg, 40, pos + 1) in
+      let c = buf_byte(buf_u64(cfg, 0), pos) in let _np = buf_set_u64(cfg, 40, pos + 1) in
       buf_u64(cfg, 24) == 1 ? (
         buf_u64(cfg, 32) == 1 ? (let _e = buf_set_u64(cfg, 32, 0) in ans + ((_np + _e) & 0)) : (
           c == 92 ? (let _e = buf_set_u64(cfg, 32, 1) in ans + ((_np + _e) & 0)) : (
@@ -2810,13 +2810,13 @@ effect(mmap) fn fg_ugrd_rs_step(ans:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 40) == 1 ? ans : (
     let pos = buf_u64(cfg, 24) in let obj_e = buf_u64(cfg, 8) in
     pos >= obj_e ? (let _d = buf_set_u64(cfg, 40, 1) in pos + (_d & 0)) : (
-      let buf = buf_u64(cfg, 0) in let out = buf_u64(cfg, 16) in let oi = buf_u64(cfg, 32) in let c = fg_ub(buf, pos) in
+      let buf = buf_u64(cfg, 0) in let out = buf_u64(cfg, 16) in let oi = buf_u64(cfg, 32) in let c = buf_byte(buf, pos) in
       c == 34 ? (
         let _z = buf_set_byte(out, oi, 0) in let _d = buf_set_u64(cfg, 40, 1) in
         pos + 1 + ((_z + _d) & 0)
       ) : (
         c == 92 && pos + 1 < obj_e ? (
-          let _w = fg_sb(out, oi, fg_ub(buf, pos + 1)) in let _u = buf_set_u64(cfg, 24, pos + 2) + buf_set_u64(cfg, 32, oi + 1) in
+          let _w = fg_sb(out, oi, buf_byte(buf, pos + 1)) in let _u = buf_set_u64(cfg, 24, pos + 2) + buf_set_u64(cfg, 32, oi + 1) in
           ans + ((_w + _u) & 0)
         ) : (
           let _w = oi < 4090 ? fg_sb(out, oi, c) : 0 in let _u = buf_set_u64(cfg, 24, pos + 1) + buf_set_u64(cfg, 32, oi < 4090 ? oi + 1 : oi) in
@@ -2846,7 +2846,7 @@ effect(mmap) fn fg_ugrd_hss_step(len:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 32) == 1 ? len : (
     let pos = buf_u64(cfg, 8) + i in
     pos >= buf_u64(cfg, 16) ? (let _d = buf_set_u64(cfg, 32, 1) in len + (_d & 0)) : (
-      let c = fg_ub(buf_u64(cfg, 0), pos) in
+      let c = buf_byte(buf_u64(cfg, 0), pos) in
       ((c >= 48 && c <= 57) || c == 46 || c == 45 || c == 43 || c == 101 || c == 69) ? (
         let _w = fg_sb(buf_u64(cfg, 24), len, c) in
         len + 1 + (_w & 0)
@@ -2872,7 +2872,7 @@ effect(mmap) fn fg_ugrd_arr_step(off:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 64) == 1 ? off : (
     let pos = buf_u64(cfg, 32) in let obj_e = buf_u64(cfg, 8) in let max_end = buf_u64(cfg, 24) in
     pos >= obj_e || off >= max_end ? (let _d = buf_set_u64(cfg, 64, 1) in off + (_d & 0)) : (
-      let buf = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 16) in let c = fg_ub(buf, pos) in let _np = buf_set_u64(cfg, 32, pos + 1) in
+      let buf = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 16) in let c = buf_byte(buf, pos) in let _np = buf_set_u64(cfg, 32, pos + 1) in
       buf_u64(cfg, 48) == 1 ? (
         let _w = fg_sb(dst, off, c) in
         buf_u64(cfg, 56) == 1 ? (let _e = buf_set_u64(cfg, 56, 0) in off + 1 + ((_np + _w + _e) & 0)) : (
@@ -2906,7 +2906,7 @@ effect(mmap) fn fg_ugrd_append_mp(mp_buf:int, mp_len:int, mp_cnt:int, q:int, ql:
     let o2 = fg_ugrd_cp(mp_buf, o1, q, ql, scfg) in
     let o3 = (let _q2 = buf_set_u64(mp_buf,o2,8030869648866159650) + buf_set_u64(mp_buf, o2+4, 4189037521561411941) in o2+12+(_q2&0)) in
     let vb = fg_ugrd_skip_ws(buf, aw + 1, obj_e, scfg) in
-    let o4 = vb < obj_e && fg_ub(buf, vb) == 91 ? (
+    let o4 = vb < obj_e && buf_byte(buf, vb) == 91 ? (
       let _c = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, obj_e) +
                buf_set_u64(scfg, 16, mp_buf) + buf_set_u64(scfg, 24, 65500) +
                buf_set_u64(scfg, 32, vb) + buf_set_u64(scfg, 40, 0) +
@@ -2923,7 +2923,7 @@ effect(mmap) fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 88) == 1 ? ans : (
     let pos = buf_u64(cfg, 16) in let obj_e = buf_u64(cfg, 8) in
     pos >= obj_e ? (let _d = buf_set_u64(cfg, 88, 1) in ans + (_d & 0)) : (
-      let buf = buf_u64(cfg, 0) in let c = fg_ub(buf, pos) in
+      let buf = buf_u64(cfg, 0) in let c = buf_byte(buf, pos) in
       buf_u64(cfg, 32) == 1 ? (
         let _np = buf_set_u64(cfg, 16, pos + 1) in
         buf_u64(cfg, 40) == 1 ? (let _e = buf_set_u64(cfg, 40, 0) in ans + ((_np + _e) & 0)) : (
@@ -2945,12 +2945,12 @@ effect(mmap) fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
           ) : (
             c == 34 && buf_u64(cfg, 24) == 1 ? (
               let scfg = buf_u64(cfg, 96) in let tmp1 = buf_u64(cfg, 64) in let end_q = fg_ugrd_read_str(buf, obj_e, pos + 1, tmp1, scfg) in let aw = fg_ugrd_skip_ws(buf, end_q, obj_e, scfg) in
-              aw < obj_e && fg_ub(buf, aw) == 58 ? (
+              aw < obj_e && buf_byte(buf, aw) == 58 ? (
                 let raw_l = fg_ugrd_cstr_len(tmp1) in let norm_p = buf_u64(cfg, 48) in let norm_l = buf_u64(cfg, 56) in let _np = buf_set_u64(cfg, 16, aw + 1) in
                 buf_u64(cfg, 80) == 0 ? (
                   raw_l == norm_l && fg_ugrd_mem_eq(tmp1, norm_p, norm_l, scfg) == 1 ? (
                     let vb = fg_ugrd_skip_ws(buf, aw + 1, obj_e, scfg) in let _d = buf_set_u64(cfg, 88, 1) in
-                    (vb < obj_e && fg_ub(buf, vb) == 123 ? vb : 0 - 1) + ((_np + _d) & 0)
+                    (vb < obj_e && buf_byte(buf, vb) == 123 ? vb : 0 - 1) + ((_np + _d) & 0)
                   ) : ans + (_np & 0)
                 ) : (
                   let tmp2 = buf_u64(cfg, 72) in let ql = fg_ugrd_norm(tmp1, raw_l, tmp2, tmp2 + 4200, scfg) in
@@ -2993,7 +2993,7 @@ effect(mmap) fn fg_ugrd_node_bool(buf:int, ns:int, ne:int, pat:int, plen:int, cf
   let p = fg_ugrd_find_sub(buf, ne, pat, plen, ns, cfg) in
   p < 0 ? 0 : (
     let v = fg_ugrd_skip_ws(buf, p + plen, ne, cfg) in
-    v + 4 <= ne && fg_ub(buf,v)==116 && fg_ub(buf,v+1)==114 && fg_ub(buf,v+2)==117 && fg_ub(buf,v+3)==101 ? 1 : 0
+    v + 4 <= ne && buf_byte(buf,v)==116 && buf_byte(buf,v+1)==114 && buf_byte(buf,v+2)==117 && buf_byte(buf,v+3)==101 ? 1 : 0
   );
 
 /// Performs usage-guard operation (node epoch).
@@ -3102,7 +3102,7 @@ effect(mmap) fn fg_ugrd_init_pats(patb:int) -> int =
 effect(mmap) fn fg_ugrd_eval_node(gbuf:int, gn:int, ocfg:int, res:int) -> int =
   let patb = buf_u64(res, 64) in let scfg = buf_u64(res, 48) in let now = buf_u64(res, 72) in let recent_sec = buf_u64(res, 80) in
   let nodes_k = fg_ugrd_find_sub(gbuf, gn, patb + 64, 8, 0, scfg) in let nodes_s = nodes_k >= 0 ? fg_ugrd_skip_ws(gbuf, nodes_k + 8, gn, scfg) : 0 - 1 in
-  let nodes_e = nodes_s >= 0 && fg_ub(gbuf, nodes_s) == 123 ? fg_ugrd_match_brace(gbuf, gn, nodes_s, scfg) : 0 - 1 in
+  let nodes_e = nodes_s >= 0 && buf_byte(gbuf, nodes_s) == 123 ? fg_ugrd_match_brace(gbuf, gn, nodes_s, scfg) : 0 - 1 in
   let _oc0 = buf_set_u64(ocfg, 0, gbuf) + buf_set_u64(ocfg, 8, nodes_e) +
              buf_set_u64(ocfg, 16, nodes_s + 1) + buf_set_u64(ocfg, 24, 1) +
              buf_set_u64(ocfg, 32, 0) + buf_set_u64(ocfg, 40, 0) +
@@ -3120,7 +3120,7 @@ effect(mmap) fn fg_ugrd_eval_node(gbuf:int, gn:int, ocfg:int, res:int) -> int =
 /// Performs usage-guard operation (eval prot).
 effect(mmap) fn fg_ugrd_eval_prot(gbuf:int, gn:int, ocfg:int, res:int) -> int =
   let patb = buf_u64(res, 64) in let scfg = buf_u64(res, 48) in let prot_k = fg_ugrd_find_sub(gbuf, gn, patb + 256, 21, 0, scfg) in let prot_s = prot_k >= 0 ? fg_ugrd_skip_ws(gbuf, prot_k + 21, gn, scfg) : 0 - 1 in
-  let prot_e = prot_s >= 0 && fg_ub(gbuf, prot_s) == 123 ? fg_ugrd_match_brace(gbuf, gn, prot_s, scfg) : 0 - 1 in
+  let prot_e = prot_s >= 0 && buf_byte(gbuf, prot_s) == 123 ? fg_ugrd_match_brace(gbuf, gn, prot_s, scfg) : 0 - 1 in
   let _oc1 = buf_set_u64(ocfg, 0, gbuf) + buf_set_u64(ocfg, 8, prot_e) +
              buf_set_u64(ocfg, 16, prot_s + 1) + buf_set_u64(ocfg, 24, 1) +
              buf_set_u64(ocfg, 32, 0) + buf_set_u64(ocfg, 40, 0) +
@@ -3155,7 +3155,7 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_ugrd_run(mem:int, ra
   let norm_l = fg_ugrd_norm(raw_p, fg_ugrd_cstr_len(raw_p), mem + 328192, norm_p, scfg) in let gbuf = sys_mmap_rw(4194304) in let _gp = fg_ugrd_put_gpath(mem + 323776) in let fd = sys_openat(0 - 100, _gp, 131072, 0) in
   let gn = fd < 0 ? 0 : fg_ugrd_read_all(fd, gbuf, 4194304, scfg) in let _cl = fd < 0 ? 0 : sys_close(fd) in
   let _z = buf_set_byte(gbuf, gn, 0) in let _ts = mem + 323904 in let _clk = sys_clock_gettime(0, _ts) in let now = buf_u64(_ts, 0) + (_clk & 0) in
-  let st_code = (fd < 0 || gn <= 2 || fg_ub(gbuf, fg_ugrd_skip_ws(gbuf, 0, gn, scfg)) != 123) ? 1 : (
+  let st_code = (fd < 0 || gn <= 2 || buf_byte(gbuf, fg_ugrd_skip_ws(gbuf, 0, gn, scfg)) != 123) ? 1 : (
     let ge = fg_ugrd_node_epoch(gbuf, 0, gn, patb, 18, scfg) in
     (ge <= 0 || now - ge > max_age_sec) ? 2 : 0
   ) in
@@ -3182,7 +3182,7 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_do_ugrd(argc:int, me
             buf_set_u64(cfg, 32, argc) + buf_set_u64(cfg, 40, 2) +
             buf_set_u64(cfg, 48, scfg) in
   let _pa = iterate(fg_ugrd_arg_step, 16, 0, cfg + ((_c0 + _ip) & 0)) in let raw_p = buf_u64(cfg, 0) in
-  raw_p == 0 || fg_ub(raw_p, 0) == 0 ? (
+  raw_p == 0 || buf_byte(raw_p, 0) == 0 ? (
     let _w = sys_write(2, "ERROR: --usage-guard requires --path\n", 37) in
     2 + ((_w + _pa) & 0)
   ) : fg_ugrd_run(mem, raw_p, buf_u64(cfg, 8), buf_u64(cfg, 16));
@@ -3269,30 +3269,30 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
 
 /// Matches NUL-terminated CLI flag for am.
 effect(mmap) fn fg_eq_am(p:int) -> int =
-  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && fg_ub(p,16)==105 && fg_ub(p,17)==99 && fg_ub(p,18)==115 && fg_ub(p,19)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && buf_byte(p,16)==105 && buf_byte(p,17)==99 && buf_byte(p,18)==115 && buf_byte(p,19)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for am chk.
 effect(mmap) fn fg_eq_am_chk(p:int) -> int =
-  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && buf_u64(p, 16) == 7162245557576229737 && fg_ub(p,24)==107 &&
-  fg_ub(p,25)==45 && fg_ub(p,26)==112 && fg_ub(p,27)==97 && fg_ub(p,28)==116 && fg_ub(p,29)==104 &&
-  fg_ub(p,30)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8319108855239879981 && buf_u64(p, 8) == 8247328337210273641 && buf_u64(p, 16) == 7162245557576229737 && buf_byte(p,24)==107 &&
+  buf_byte(p,25)==45 && buf_byte(p,26)==112 && buf_byte(p,27)==97 && buf_byte(p,28)==116 && buf_byte(p,29)==104 &&
+  buf_byte(p,30)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for am cg.
 effect(mmap) fn fg_eq_am_cg(p:int) -> int =
-  buf_u64(p, 0) == 8103505641674583341 && fg_ub(p,8)==45 && fg_ub(p,9)==114 &&
-  fg_ub(p,10)==111 && fg_ub(p,11)==111 && fg_ub(p,12)==116 && fg_ub(p,13)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8103505641674583341 && buf_byte(p,8)==45 && buf_byte(p,9)==114 &&
+  buf_byte(p,10)==111 && buf_byte(p,11)==111 && buf_byte(p,12)==116 && buf_byte(p,13)==0 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for am pr.
 effect(mmap) fn fg_eq_am_pr(p:int) -> int =
-  buf_u64(p, 0) == 8227341424588238125 && fg_ub(p,8)==111 && fg_ub(p,9)==111 &&
-  fg_ub(p,10)==116 && fg_ub(p,11)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8227341424588238125 && buf_byte(p,8)==111 && buf_byte(p,9)==111 &&
+  buf_byte(p,10)==116 && buf_byte(p,11)==0 ? 1 : 0;
 
 /// Iterate step for PSI/cgroup monitor (has dotdot).
 effect(mmap) fn fg_am_has_dotdot_step(st:int, i:int, cfg:int) -> int =
   let p = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in
   st == 1 ? 1 : (
     i + 1 >= n ? 0 : (
-      let b0 = fg_ub(p, i) in let b1 = fg_ub(p, i + 1) in let prev_sep = i == 0 ? 1 : (fg_ub(p, i - 1) == 47 ? 1 : 0) in let next_sep = i + 2 >= n ? 1 : (fg_ub(p, i + 2) == 47 ? 1 : 0) in
+      let b0 = buf_byte(p, i) in let b1 = buf_byte(p, i + 1) in let prev_sep = i == 0 ? 1 : (buf_byte(p, i - 1) == 47 ? 1 : 0) in let next_sep = i + 2 >= n ? 1 : (buf_byte(p, i + 2) == 47 ? 1 : 0) in
       b0 == 46 && b1 == 46 && prev_sep == 1 && next_sep == 1 ? 1 : 0
     )
   );
@@ -3300,15 +3300,15 @@ effect(mmap) fn fg_am_has_dotdot_step(st:int, i:int, cfg:int) -> int =
 /// Validates target path for PSI/cgroup monitor (fail-closed, NUL-terminated).
 effect(mmap, fs_ro) fn fg_am_check_path(raw:int, mem:int) -> int =
   let n = fg_ugrd_cstr_len(raw) in
-  n <= 0 || n >= 250 || fg_ub(raw, 0) != 47 ? 78 : (
+  n <= 0 || n >= 250 || buf_byte(raw, 0) != 47 ? 78 : (
     let cfg = mem + 320000 in let _c = buf_set_u64(cfg, 0, raw) + buf_set_u64(cfg, 8, n) in let dd = iterate(fg_am_has_dotdot_step, n, 0, cfg + (_c & 0)) in
     dd == 1 ? 78 : (
-      let ok_cg = n >= 14 && buf_u64(raw, 1) == 7147058016380221811 && fg_ub(raw,9)==103 && fg_ub(raw,10)==114 && fg_ub(raw,11)==111 &&
-                  fg_ub(raw,12)==117 && fg_ub(raw,13)==112 && (n==14 || fg_ub(raw,14)==47) ? 1 : 0 in
-      let ok_pr = n >= 14 && buf_u64(raw, 1) == 7310028494009758320 && fg_ub(raw,9)==115 && fg_ub(raw,10)==115 && fg_ub(raw,11)==117 &&
-                  fg_ub(raw,12)==114 && fg_ub(raw,13)==101 && (n==14 || fg_ub(raw,14)==47) ? 1 : 0 in
-      let ok_la = n == 13 && buf_u64(raw, 1) == 7020949294881403504 && fg_ub(raw,9)==100 && fg_ub(raw,10)==97 && fg_ub(raw,11)==118 &&
-                  fg_ub(raw,12)==103 ? 1 : 0 in
+      let ok_cg = n >= 14 && buf_u64(raw, 1) == 7147058016380221811 && buf_byte(raw,9)==103 && buf_byte(raw,10)==114 && buf_byte(raw,11)==111 &&
+                  buf_byte(raw,12)==117 && buf_byte(raw,13)==112 && (n==14 || buf_byte(raw,14)==47) ? 1 : 0 in
+      let ok_pr = n >= 14 && buf_u64(raw, 1) == 7310028494009758320 && buf_byte(raw,9)==115 && buf_byte(raw,10)==115 && buf_byte(raw,11)==117 &&
+                  buf_byte(raw,12)==114 && buf_byte(raw,13)==101 && (n==14 || buf_byte(raw,14)==47) ? 1 : 0 in
+      let ok_la = n == 13 && buf_u64(raw, 1) == 7020949294881403504 && buf_byte(raw,9)==100 && buf_byte(raw,10)==97 && buf_byte(raw,11)==118 &&
+                  buf_byte(raw,12)==103 ? 1 : 0 in
       (ok_cg == 0 && ok_pr == 0 && ok_la == 0) ? 78 : (
         let st = mem + 320128 in let lrc = sys_lstat(raw, st) in
         lrc == 0 && ((buf_u64(st, 24) & 61440) == 40960) ? 79 : 0
@@ -3364,7 +3364,7 @@ effect(mmap) fn fg_am_fp_step(st:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in let p = buf_u64(cfg, 16) + i in
   st < 0 || buf_u64(cfg, 24) >= 0 ? st : (
     p >= n ? (let _e = buf_set_u64(cfg, 24, p) in st + (_e & 0)) : (
-      let c = fg_ub(buf, p) in
+      let c = buf_byte(buf, p) in
       c == 32 || c == 9 || c == 10 || c == 13 ? (let _e = buf_set_u64(cfg, 24, p) in st + (_e & 0)) : (
         c == 46 ? (
           let dfrac = buf_u64(cfg, 32) in
@@ -3403,8 +3403,8 @@ effect(mmap) fn fg_am_parse_fp100(buf:int, n:int, pos:int, cfg:int) -> int =
 // Init all to -1; returns 1 if valid (for protected_io we check [24],[32],[8] >= 0)
 /// Performs PSI/cgroup monitor operation (psi line parse).
 effect(mmap) fn fg_am_psi_line_parse(buf:int, n:int, ls:int, le:int, vals:int, cfg:int) -> int =
-  let is_some = (le - ls >= 5) && fg_ub(buf,ls)==115 && fg_ub(buf,ls+1)==111 && fg_ub(buf,ls+2)==109 && fg_ub(buf,ls+3)==101 && fg_ub(buf,ls+4)==32 ? 1 : 0 in
-  let is_full = (le - ls >= 5) && fg_ub(buf,ls)==102 && fg_ub(buf,ls+1)==117 && fg_ub(buf,ls+2)==108 && fg_ub(buf,ls+3)==108 && fg_ub(buf,ls+4)==32 ? 1 : 0 in
+  let is_some = (le - ls >= 5) && buf_byte(buf,ls)==115 && buf_byte(buf,ls+1)==111 && buf_byte(buf,ls+2)==109 && buf_byte(buf,ls+3)==101 && buf_byte(buf,ls+4)==32 ? 1 : 0 in
+  let is_full = (le - ls >= 5) && buf_byte(buf,ls)==102 && buf_byte(buf,ls+1)==117 && buf_byte(buf,ls+2)==108 && buf_byte(buf,ls+3)==108 && buf_byte(buf,ls+4)==32 ? 1 : 0 in
   is_some == 0 && is_full == 0 ? 0 : (
     let base = is_some == 1 ? 0 : 24 in let p10 = buf + 0 in let _k0 = buf_set_byte(p10, 65500, 97) + buf_set_byte(p10, 65501, 118) + buf_set_byte(p10, 65502, 103) + buf_set_byte(p10, 65503, 49) + buf_set_byte(p10, 65504, 48) + buf_set_byte(p10, 65505, 61) in
     let _k1 = buf_set_byte(p10, 65510, 97) + buf_set_byte(p10, 65511, 118) + buf_set_byte(p10, 65512, 103) + buf_set_byte(p10, 65513, 54) + buf_set_byte(p10, 65514, 48) + buf_set_byte(p10, 65515, 61) in
@@ -3420,7 +3420,7 @@ effect(mmap) fn fg_am_psi_line_parse(buf:int, n:int, ls:int, le:int, vals:int, c
 effect(mmap) fn fg_am_find_nl_step(ans:int, i:int, cfg:int) -> int =
   ans >= 0 ? ans : (
     let p = buf_u64(cfg, 16) + i in
-    p >= buf_u64(cfg, 8) ? buf_u64(cfg, 8) : (fg_ub(buf_u64(cfg, 0), p) == 10 ? p : ans)
+    p >= buf_u64(cfg, 8) ? buf_u64(cfg, 8) : (buf_byte(buf_u64(cfg, 0), p) == 10 ? p : ans)
   );
 
 /// Parses psi buf for PSI/cgroup monitor.
@@ -3515,7 +3515,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, 
 effect(mmap) fn fg_am_la_step(st:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in let out = buf_u64(cfg, 16) in
   st < 0 || i >= n ? st : (
-    let c = fg_ub(buf, i) in
+    let c = buf_byte(buf, i) in
     (c >= 48 && c <= 57) || c == 46 ? (let _w = fg_sb(out, st, c) in st + 1 + (_w & 0)) : (0 - 1)
   );
 
@@ -3524,7 +3524,7 @@ effect(mmap) fn fg_am_la_len_step(len:int, i:int, cfg:int) -> int =
   len >= 0 ? len : (
     let buf = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in
     i >= n ? i : (
-      let c = fg_ub(buf, i) in
+      let c = buf_byte(buf, i) in
       (c >= 48 && c <= 57) || c == 46 ? len : i
     )
   );
@@ -3642,7 +3642,7 @@ effect(mmap) fn fg_sc_lower_b(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : 
 effect(mmap) fn fg_sc_eq_ci_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
     let a = buf_u64(cfg, 0) in let b = buf_u64(cfg, 8) in
-    fg_sc_lower_b(fg_ub(a, i)) == fg_sc_lower_b(fg_ub(b, i)) ? 1 : 0
+    fg_sc_lower_b(buf_byte(a, i)) == fg_sc_lower_b(buf_byte(b, i)) ? 1 : 0
   );
 
 /// Matches status-contract CLI flag (ci).
@@ -3658,7 +3658,7 @@ effect(mmap) fn fg_sc_eq_ci(a:int, al:int, b:int, bl:int, cfg:int) -> int =
 effect(mmap) fn fg_sc_is_hex_b(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 /// Iterate step for status-contract (is hex).
-effect(mmap) fn fg_sc_is_hex_step(ok:int, i:int, p:int) -> int = ok == 0 ? 0 : fg_sc_is_hex_b(fg_ub(p, i));
+effect(mmap) fn fg_sc_is_hex_step(ok:int, i:int, p:int) -> int = ok == 0 ? 0 : fg_sc_is_hex_b(buf_byte(p, i));
 
 /// Performs status-contract operation (is hex).
 effect(mmap) fn fg_sc_is_hex(p:int, plen:int, want:int) -> int = plen != want ? 0 : iterate(fg_sc_is_hex_step, want, 1, p);
@@ -3668,7 +3668,7 @@ effect(mmap) fn fg_eq_sc(p:int) -> int =
   fg_ugrd_cstr_len(p) == 17 &&
   buf_u64(p, 0) == 8319683848551214381 &&
   buf_u64(p, 8) == 7161130726890365741 &&
-  fg_ub(p,16)==116 ? 1 : 0;
+  buf_byte(p,16)==116 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc chk.
 effect(mmap) fn fg_eq_sc_chk(p:int) -> int =
@@ -3676,32 +3676,32 @@ effect(mmap) fn fg_eq_sc_chk(p:int) -> int =
   buf_u64(p, 0) == 8319683848551214381 &&
   buf_u64(p, 8) == 7161130726890365741 &&
   buf_u64(p, 16) == 3272818841408974196 &&
-  fg_ub(p,24)==112 && fg_ub(p,25)==97 && fg_ub(p,26)==116 && fg_ub(p,27)==104 ? 1 : 0;
+  buf_byte(p,24)==112 && buf_byte(p,25)==97 && buf_byte(p,26)==116 && buf_byte(p,27)==104 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc proof.
 effect(mmap) fn fg_eq_sc_proof(p:int) -> int =
   fg_ugrd_cstr_len(p) == 7 &&
-  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==112 && fg_ub(p,3)==114 &&
-  fg_ub(p,4)==111 && fg_ub(p,5)==111 && fg_ub(p,6)==102 ? 1 : 0;
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==112 && buf_byte(p,3)==114 &&
+  buf_byte(p,4)==111 && buf_byte(p,5)==111 && buf_byte(p,6)==102 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc manifest.
 effect(mmap) fn fg_eq_sc_manifest(p:int) -> int =
   fg_ugrd_cstr_len(p) == 10 &&
   buf_u64(p, 0) == 7306643368257072429 &&
-  fg_ub(p,8)==115 && fg_ub(p,9)==116 ? 1 : 0;
+  buf_byte(p,8)==115 && buf_byte(p,9)==116 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc expected.
 effect(mmap) fn fg_eq_sc_expected(p:int) -> int =
   fg_ugrd_cstr_len(p) == 15 &&
   buf_u64(p, 0) == 8386658464824634669 &&
-  fg_ub(p,8)==101 && fg_ub(p,9)==100 && fg_ub(p,10)==45 && fg_ub(p,11)==106 &&
-  fg_ub(p,12)==115 && fg_ub(p,13)==111 && fg_ub(p,14)==110 ? 1 : 0;
+  buf_byte(p,8)==101 && buf_byte(p,9)==100 && buf_byte(p,10)==45 && buf_byte(p,11)==106 &&
+  buf_byte(p,12)==115 && buf_byte(p,13)==111 && buf_byte(p,14)==110 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc maxh.
 effect(mmap) fn fg_eq_sc_maxh(p:int) -> int =
   fg_ugrd_cstr_len(p) == 11 &&
   buf_u64(p, 0) == 8027716330841779501 &&
-  fg_ub(p,8)==117 && fg_ub(p,9)==114 && fg_ub(p,10)==115 ? 1 : 0;
+  buf_byte(p,8)==117 && buf_byte(p,9)==114 && buf_byte(p,10)==115 ? 1 : 0;
 
 /// Matches NUL-terminated CLI flag for sc skew.
 effect(mmap) fn fg_eq_sc_skew(p:int) -> int =
@@ -3709,23 +3709,23 @@ effect(mmap) fn fg_eq_sc_skew(p:int) -> int =
   buf_u64(p, 0) == 8459498945115925805 &&
   buf_u64(p, 8) == 7308061459151484276 &&
   buf_u64(p, 16) == 7236844123925458295 &&
-  fg_ub(p,24)==115 ? 1 : 0;
+  buf_byte(p,24)==115 ? 1 : 0;
 
 /// Performs status-contract operation (json flag).
 effect(mmap) fn fg_sc_json_flag(p:int) -> int =
   fg_ugrd_cstr_len(p) == 6 &&
-  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==106 && fg_ub(p,3)==115 &&
-  fg_ub(p,4)==111 && fg_ub(p,5)==110 ? 1 : 0;
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 &&
+  buf_byte(p,4)==111 && buf_byte(p,5)==110 ? 1 : 0;
 
 // Path validation: non-empty, <=400 bytes, absolute '/', no control chars, no '..' segment
 // cfg: [0]=p [8]=len [16]=bad
 /// Iterate step for status-contract (pv).
 effect(mmap) fn fg_sc_pv_step(st:int, i:int, cfg:int) -> int =
   st != 0 ? st : (
-    let p = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in let c = fg_ub(p, i) in
+    let p = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in let c = buf_byte(p, i) in
     c < 32 || c == 127 ? 1 : (
-      c == 46 && i + 1 < n && fg_ub(p, i + 1) == 46 ? (
-        let prev_sl = i == 0 || fg_ub(p, i - 1) == 47 ? 1 : 0 in let next_sl = i + 2 >= n || fg_ub(p, i + 2) == 47 ? 1 : 0 in
+      c == 46 && i + 1 < n && buf_byte(p, i + 1) == 46 ? (
+        let prev_sl = i == 0 || buf_byte(p, i - 1) == 47 ? 1 : 0 in let next_sl = i + 2 >= n || buf_byte(p, i + 2) == 47 ? 1 : 0 in
         prev_sl == 1 && next_sl == 1 ? 1 : 0
       ) : 0
     )
@@ -3734,7 +3734,7 @@ effect(mmap) fn fg_sc_pv_step(st:int, i:int, cfg:int) -> int =
 /// Performs status-contract operation (path valid).
 effect(mmap) fn fg_sc_path_valid(p:int, cfg:int) -> int =
   let n = fg_ugrd_cstr_len(p) in
-  n <= 0 || n > 400 || fg_ub(p, 0) != 47 ? 0 : (
+  n <= 0 || n > 400 || buf_byte(p, 0) != 47 ? 0 : (
     let _c = buf_set_u64(cfg, 0, p) + buf_set_u64(cfg, 8, n) in
     iterate(fg_sc_pv_step, n, 0, cfg + (_c & 0)) == 0 ? 1 : 0
   );
@@ -3775,7 +3775,7 @@ effect(mmap) fn fg_sc_kv_step(pos:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 64) != 0 ? pos : (
     let e = buf_u64(cfg, 8) in
     pos >= e ? (let _d = buf_set_u64(cfg, 64, 1) in pos + (_d & 0)) : (
-      let buf = buf_u64(cfg, 0) in let instr = buf_u64(cfg, 24) in let esc = buf_u64(cfg, 32) in let dep = buf_u64(cfg, 16) in let c = fg_ub(buf, pos) in
+      let buf = buf_u64(cfg, 0) in let instr = buf_u64(cfg, 24) in let esc = buf_u64(cfg, 32) in let dep = buf_u64(cfg, 16) in let c = buf_byte(buf, pos) in
       instr == 1 ? (
         esc == 1 ? (let _x = buf_set_u64(cfg, 32, 0) in pos + 1 + (_x & 0)) : (
           c == 92 ? (let _x = buf_set_u64(cfg, 32, 1) in pos + 1 + (_x & 0)) : (
@@ -3783,7 +3783,7 @@ effect(mmap) fn fg_sc_kv_step(pos:int, i:int, cfg:int) -> int =
               let _x = buf_set_u64(cfg, 24, 0) in let ks = buf_u64(cfg, 80) in
               ks >= 0 && dep == 1 ? (
                 let kl = pos - ks in let _rk = buf_set_u64(cfg, 80, 0 - 1) in let kp = buf_u64(cfg, 40) in let wantl = buf_u64(cfg, 48) in let scfg = buf_u64(cfg, 72) in let np = fg_ugrd_skip_ws(buf, pos + 1, e, scfg) in
-                np < e && fg_ub(buf, np) == 58 ? (
+                np < e && buf_byte(buf, np) == 58 ? (
                   kl == wantl && fg_ugrd_mem_eq(buf + ks, kp, kl, scfg) == 1 ? (
                     let vp = fg_ugrd_skip_ws(buf, np + 1, e, scfg) in let _ov = buf_set_u64(cfg, 56, vp) + buf_set_u64(cfg, 64, 1) in
                     vp + ((_x + _rk + _ov) & 0)
@@ -3818,7 +3818,7 @@ effect(mmap) fn fg_sc_kv_step(pos:int, i:int, cfg:int) -> int =
 /// Finds kv in status-contract input buffer.
 effect(mmap) fn fg_sc_find_kv(buf:int, s:int, e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
   let p0 = fg_ugrd_skip_ws(buf, s, e, scfg) in
-  p0 >= e || fg_ub(buf, p0) != 123 ? (0 - 1) : (
+  p0 >= e || buf_byte(buf, p0) != 123 ? (0 - 1) : (
     let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
              buf_set_u64(cfg, 16, 1) + buf_set_u64(cfg, 24, 0) +
              buf_set_u64(cfg, 32, 0) + buf_set_u64(cfg, 40, kp) +
@@ -3836,7 +3836,7 @@ effect(mmap) fn fg_sc_md_step(pos:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 64) != 0 ? pos : (
     let e = buf_u64(cfg, 8) in
     pos >= e ? (let _x = buf_set_u64(cfg, 64, 1) in pos + (_x & 0)) : (
-      let buf = buf_u64(cfg, 0) in let instr = buf_u64(cfg, 24) in let esc = buf_u64(cfg, 32) in let c = fg_ub(buf, pos) in
+      let buf = buf_u64(cfg, 0) in let instr = buf_u64(cfg, 24) in let esc = buf_u64(cfg, 32) in let c = buf_byte(buf, pos) in
       instr == 1 ? (
         esc == 1 ? (let _x = buf_set_u64(cfg, 32, 0) in pos + 1 + (_x & 0)) : (
           c == 92 ? (let _x = buf_set_u64(cfg, 32, 1) in pos + 1 + (_x & 0)) : (
@@ -3859,7 +3859,7 @@ effect(mmap) fn fg_sc_md_step(pos:int, i:int, cfg:int) -> int =
 
 /// Performs status-contract operation (match delim).
 effect(mmap) fn fg_sc_match_delim(buf:int, s:int, e:int, op:int, cl:int, cfg:int) -> int =
-  s >= e || fg_ub(buf, s) != op ? (0 - 1) : (
+  s >= e || buf_byte(buf, s) != op ? (0 - 1) : (
     let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
              buf_set_u64(cfg, 16, 1) + buf_set_u64(cfg, 24, 0) +
              buf_set_u64(cfg, 32, 0) + buf_set_u64(cfg, 40, op) +
@@ -3874,8 +3874,8 @@ effect(mmap) fn fg_sc_match_delim(buf:int, s:int, e:int, op:int, cl:int, cfg:int
 effect(mmap) fn fg_sc_get_bool(buf:int, s:int, e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
   let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
   vp < 0 ? (0 - 1) : (
-    vp + 4 <= e && fg_ub(buf,vp)==116 && fg_ub(buf,vp+1)==114 && fg_ub(buf,vp+2)==117 && fg_ub(buf,vp+3)==101 ? 1 : (
-      vp + 5 <= e && fg_ub(buf,vp)==102 && fg_ub(buf,vp+1)==97 && fg_ub(buf,vp+2)==108 && fg_ub(buf,vp+3)==115 && fg_ub(buf,vp+4)==101 ? 0 : (0 - 1)
+    vp + 4 <= e && buf_byte(buf,vp)==116 && buf_byte(buf,vp+1)==114 && buf_byte(buf,vp+2)==117 && buf_byte(buf,vp+3)==101 ? 1 : (
+      vp + 5 <= e && buf_byte(buf,vp)==102 && buf_byte(buf,vp+1)==97 && buf_byte(buf,vp+2)==108 && buf_byte(buf,vp+3)==115 && buf_byte(buf,vp+4)==101 ? 0 : (0 - 1)
     )
   );
 
@@ -3886,7 +3886,7 @@ effect(mmap) fn fg_sc_rstr_step(pos:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 32) != 0 ? pos : (
     let e = buf_u64(cfg, 8) in
     pos >= e ? (let _x = buf_set_u64(cfg, 40, 0 - 1) + buf_set_u64(cfg, 32, 1) in pos + (_x & 0)) : (
-      let buf = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 16) in let esc = buf_u64(cfg, 24) in let ln = buf_u64(cfg, 40) in let c = fg_ub(buf, pos) in
+      let buf = buf_u64(cfg, 0) in let dst = buf_u64(cfg, 16) in let esc = buf_u64(cfg, 24) in let ln = buf_u64(cfg, 40) in let c = buf_byte(buf, pos) in
       esc == 1 ? (
         let nc = c == 110 ? 10 : (c == 114 ? 13 : (c == 116 ? 9 : c)) in let _w = ln < 1000 ? fg_sb(dst, ln, nc) : 0 in let _x = buf_set_u64(cfg, 24, 0) + buf_set_u64(cfg, 40, ln + (ln < 1000 ? 1 : 0)) in
         pos + 1 + ((_w + _x) & 0)
@@ -3904,7 +3904,7 @@ effect(mmap) fn fg_sc_rstr_step(pos:int, i:int, cfg:int) -> int =
 /// Performs status-contract operation (get str).
 effect(mmap) fn fg_sc_get_str(buf:int, s:int, e:int, kp:int, kl:int, dst:int, cfg:int, scfg:int) -> int =
   let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
-  vp < 0 || vp >= e || fg_ub(buf, vp) != 34 ? (0 - 1) : (
+  vp < 0 || vp >= e || buf_byte(buf, vp) != 34 ? (0 - 1) : (
     let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
              buf_set_u64(cfg, 16, dst) + buf_set_u64(cfg, 24, 0) +
              buf_set_u64(cfg, 32, 0) + buf_set_u64(cfg, 40, 0) in
@@ -3919,7 +3919,7 @@ effect(mmap) fn fg_sc_pint_step(pos:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 40) != 0 ? pos : (
     let e = buf_u64(cfg, 8) in
     pos >= e ? (let _x = buf_set_u64(cfg, 40, 1) in pos + (_x & 0)) : (
-      let c = fg_ub(buf_u64(cfg, 0), pos) in
+      let c = buf_byte(buf_u64(cfg, 0), pos) in
       c >= 48 && c <= 57 ? (
         let _x = buf_set_u64(cfg, 16, buf_u64(cfg, 16) * 10 + (c - 48)) +
                  buf_set_u64(cfg, 24, buf_u64(cfg, 24) + 1) in
@@ -3938,8 +3938,8 @@ effect(mmap) fn fg_sc_pint_step(pos:int, i:int, cfg:int) -> int =
 effect(mmap) fn fg_sc_get_int(buf:int, s:int, e:int, kp:int, kl:int, out_v:int, cfg:int, scfg:int) -> int =
   let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
   vp < 0 || vp >= e ? 0 : (
-    let neg = fg_ub(buf, vp) == 45 ? 1 : 0 in let p0 = vp + neg in
-    p0 >= e || fg_ub(buf, p0) < 48 || fg_ub(buf, p0) > 57 ? 0 : (
+    let neg = buf_byte(buf, vp) == 45 ? 1 : 0 in let p0 = vp + neg in
+    p0 >= e || buf_byte(buf, p0) < 48 || buf_byte(buf, p0) > 57 ? 0 : (
       let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
                buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, 0) +
                buf_set_u64(cfg, 32, 0) + buf_set_u64(cfg, 40, 0) in
@@ -3958,7 +3958,7 @@ effect(mmap) fn fg_sc_get_int_or_str(buf:int, s:int, e:int, kp:int, kl:int, out_
   r0 == 1 ? 1 : (
     let sl = fg_sc_get_str(buf, s, e, kp, kl, tmp, cfg, scfg) in
     sl <= 0 ? 0 : (
-      let neg = fg_ub(tmp, 0) == 45 ? 1 : 0 in let p0 = neg in
+      let neg = buf_byte(tmp, 0) == 45 ? 1 : 0 in let p0 = neg in
       p0 >= sl ? 0 : (
         let _c = buf_set_u64(cfg, 0, tmp) + buf_set_u64(cfg, 8, sl) +
                  buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, 0) +
@@ -3976,7 +3976,7 @@ effect(mmap) fn fg_sc_get_int_or_str(buf:int, s:int, e:int, kp:int, kl:int, out_
 /// Performs status-contract operation (get obj).
 effect(mmap) fn fg_sc_get_obj(buf:int, s:int, e:int, kp:int, kl:int, out_se:int, cfg:int, scfg:int) -> int =
   let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
-  vp < 0 || vp >= e || fg_ub(buf, vp) != 123 ? 0 : (
+  vp < 0 || vp >= e || buf_byte(buf, vp) != 123 ? 0 : (
     let en = fg_sc_match_delim(buf, vp, e, 123, 125, cfg) in
     en < 0 ? 0 : (
       let _w = buf_set_u64(out_se, 0, vp) + buf_set_u64(out_se, 8, en) in
@@ -3988,7 +3988,7 @@ effect(mmap) fn fg_sc_get_obj(buf:int, s:int, e:int, kp:int, kl:int, out_se:int,
 /// Performs status-contract operation (get arr).
 effect(mmap) fn fg_sc_get_arr(buf:int, s:int, e:int, kp:int, kl:int, out_se:int, cfg:int, scfg:int) -> int =
   let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
-  vp < 0 || vp >= e || fg_ub(buf, vp) != 91 ? 0 : (
+  vp < 0 || vp >= e || buf_byte(buf, vp) != 91 ? 0 : (
     let en = fg_sc_match_delim(buf, vp, e, 91, 93, cfg) in
     en < 0 ? 0 : (
       let _w = buf_set_u64(out_se, 0, vp) + buf_set_u64(out_se, 8, en) in
@@ -4000,10 +4000,10 @@ effect(mmap) fn fg_sc_get_arr(buf:int, s:int, e:int, kp:int, kl:int, out_se:int,
 /// Performs status-contract operation (dec n).
 effect(mmap) fn fg_sc_dec_n(p:int, off:int, w:int) -> int =
   w == 2 ? (
-    let a = fg_ub(p, off) in let b = fg_ub(p, off + 1) in
+    let a = buf_byte(p, off) in let b = buf_byte(p, off + 1) in
     a >= 48 && a <= 57 && b >= 48 && b <= 57 ? (a - 48) * 10 + (b - 48) : (0 - 1)
   ) : (
-    let a = fg_ub(p, off) in let b = fg_ub(p, off + 1) in let c = fg_ub(p, off + 2) in let d = fg_ub(p, off + 3) in
+    let a = buf_byte(p, off) in let b = buf_byte(p, off + 1) in let c = buf_byte(p, off + 2) in let d = buf_byte(p, off + 3) in
     a >= 48 && a <= 57 && b >= 48 && b <= 57 && c >= 48 && c <= 57 && d >= 48 && d <= 57 ?
       (a - 48) * 1000 + (b - 48) * 100 + (c - 48) * 10 + (d - 48) : (0 - 1)
   );
@@ -4020,25 +4020,25 @@ effect(mmap) fn fg_sc_days_from_civil(y0:int, m0:int, d:int) -> int =
 effect(mmap) fn fg_sc_skip_frac(pos:int, i:int, cfg:int) -> int =
   let n = buf_u64(cfg, 8) in
   pos >= n ? pos : (
-    let c = fg_ub(buf_u64(cfg, 0), pos) in
+    let c = buf_byte(buf_u64(cfg, 0), pos) in
     c >= 48 && c <= 57 ? pos + 1 : pos
   );
 
 /// Parses iso utc for status-contract.
 effect(mmap) fn fg_sc_parse_iso_utc(p:int, n:int, cfg:int) -> int =
   n < 19 ? (0 - 1) : (
-    let y = fg_sc_dec_n(p, 0, 4) in let mo = fg_sc_dec_n(p, 5, 2) in let da = fg_sc_dec_n(p, 8, 2) in let sep = fg_ub(p, 10) in
+    let y = fg_sc_dec_n(p, 0, 4) in let mo = fg_sc_dec_n(p, 5, 2) in let da = fg_sc_dec_n(p, 8, 2) in let sep = buf_byte(p, 10) in
     let hh = fg_sc_dec_n(p, 11, 2) in let mi = fg_sc_dec_n(p, 14, 2) in let ss = fg_sc_dec_n(p, 17, 2) in
-    fg_ub(p, 4) != 45 || fg_ub(p, 7) != 45 || (sep != 84 && sep != 116 && sep != 32) ||
-    fg_ub(p, 13) != 58 || fg_ub(p, 16) != 58 ||
+    buf_byte(p, 4) != 45 || buf_byte(p, 7) != 45 || (sep != 84 && sep != 116 && sep != 32) ||
+    buf_byte(p, 13) != 58 || buf_byte(p, 16) != 58 ||
     y < 1970 || mo < 1 || mo > 12 || da < 1 || da > 31 ||
     hh < 0 || hh > 23 || mi < 0 || mi > 59 || ss < 0 || ss > 59 ? (0 - 1) : (
       let base = fg_sc_days_from_civil(y, mo, da) * 86400 + hh * 3600 + mi * 60 + ss in let _c = buf_set_u64(cfg, 0, p) + buf_set_u64(cfg, 8, n) in
-      let tzp = (n > 19 && fg_ub(p, 19) == 46) ? iterate(fg_sc_skip_frac, 12, 20, cfg + (_c & 0)) : 19 in
+      let tzp = (n > 19 && buf_byte(p, 19) == 46) ? iterate(fg_sc_skip_frac, 12, 20, cfg + (_c & 0)) : 19 in
       tzp >= n ? base : (
-        let tc = fg_ub(p, tzp) in
+        let tc = buf_byte(p, tzp) in
         tc == 90 || tc == 122 ? (tzp + 1 == n ? base : (0 - 1)) : (
-          (tc == 43 || tc == 45) && tzp + 6 <= n && fg_ub(p, tzp + 3) == 58 ? (
+          (tc == 43 || tc == 45) && tzp + 6 <= n && buf_byte(p, tzp + 3) == 58 ? (
             let oh = fg_sc_dec_n(p, tzp + 1, 2) in let om = fg_sc_dec_n(p, tzp + 4, 2) in
             oh < 0 || om < 0 || oh > 23 || om > 59 ? (0 - 1) : (
               let off = oh * 3600 + om * 60 in
@@ -4054,12 +4054,12 @@ effect(mmap) fn fg_sc_parse_iso_utc(p:int, n:int, cfg:int) -> int =
 // 1=dirty-git, 2=unique-git, 3=unknown-provenance, 4=mail-migration, 5=myvpn-cache, 6=trading-candidate, 0=invalid
 /// Performs status-contract operation (class id).
 effect(mmap) fn fg_sc_class_id(p:int, n:int) -> int =
-  n == 9 && buf_u64(p, 0) == 7595089296251578724 && fg_ub(p,8)==116 ? 1 : (
-  n == 10 && buf_u64(p, 0) == 7434710114946870901 && fg_ub(p,8)==105 && fg_ub(p,9)==116 ? 2 : (
-  n == 18 && buf_u64(p, 0) == 3273685299622538869 && buf_u64(p, 8) == 7953759798970774128 && fg_ub(p,16)==99 && fg_ub(p,17)==101 ? 3 : (
-  n == 14 && buf_u64(p, 0) == 7451607100320997741 && fg_ub(p,8)==114 && fg_ub(p,9)==97 && fg_ub(p,10)==116 && fg_ub(p,11)==105 && fg_ub(p,12)==111 && fg_ub(p,13)==110 ? 4 : (
-  n == 11 && buf_u64(p, 0) == 7017502596729829741 && fg_ub(p,8)==99 && fg_ub(p,9)==104 && fg_ub(p,10)==101 ? 5 : (
-  n == 17 && buf_u64(p, 0) == 3271705053242684020 && buf_u64(p, 8) == 8386094384959873379 && fg_ub(p,16)==101 ? 6 : 0)))));
+  n == 9 && buf_u64(p, 0) == 7595089296251578724 && buf_byte(p,8)==116 ? 1 : (
+  n == 10 && buf_u64(p, 0) == 7434710114946870901 && buf_byte(p,8)==105 && buf_byte(p,9)==116 ? 2 : (
+  n == 18 && buf_u64(p, 0) == 3273685299622538869 && buf_u64(p, 8) == 7953759798970774128 && buf_byte(p,16)==99 && buf_byte(p,17)==101 ? 3 : (
+  n == 14 && buf_u64(p, 0) == 7451607100320997741 && buf_byte(p,8)==114 && buf_byte(p,9)==97 && buf_byte(p,10)==116 && buf_byte(p,11)==105 && buf_byte(p,12)==111 && buf_byte(p,13)==110 ? 4 : (
+  n == 11 && buf_u64(p, 0) == 7017502596729829741 && buf_byte(p,8)==99 && buf_byte(p,9)==104 && buf_byte(p,10)==101 ? 5 : (
+  n == 17 && buf_u64(p, 0) == 3271705053242684020 && buf_u64(p, 8) == 8386094384959873379 && buf_byte(p,16)==101 ? 6 : 0)))));
 
 // Helper to write small ASCII string literal bytes directly to buffer
 /// Performs status-contract operation (cp lit).
@@ -4102,10 +4102,10 @@ effect(mmap) fn fg_sc_myvpn_row_ok(buf:int, bs:int, be:int, mem:int, check_exp:i
 effect(mmap) fn fg_sc_mv_step(pos:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 72) != 0 ? pos : (
     let ae = buf_u64(cfg, 8) in let buf = buf_u64(cfg, 0) in let sub = buf_u64(cfg, 80) in let p0 = fg_ugrd_skip_ws(buf, pos, ae, sub) in
-    p0 >= ae || fg_ub(buf, p0) == 93 ? (let _x = buf_set_u64(cfg, 72, 1) in p0 + (_x & 0)) : (
-      let p1 = fg_ub(buf, p0) == 44 ? fg_ugrd_skip_ws(buf, p0 + 1, ae, sub) : p0 in
-      p1 >= ae || fg_ub(buf, p1) == 93 ? (let _x = buf_set_u64(cfg, 72, 1) in p1 + (_x & 0)) : (
-        fg_ub(buf, p1) == 123 ? (
+    p0 >= ae || buf_byte(buf, p0) == 93 ? (let _x = buf_set_u64(cfg, 72, 1) in p0 + (_x & 0)) : (
+      let p1 = buf_byte(buf, p0) == 44 ? fg_ugrd_skip_ws(buf, p0 + 1, ae, sub) : p0 in
+      p1 >= ae || buf_byte(buf, p1) == 93 ? (let _x = buf_set_u64(cfg, 72, 1) in p1 + (_x & 0)) : (
+        buf_byte(buf, p1) == 123 ? (
           let en = fg_sc_match_delim(buf, p1, ae, 123, 125, sub) in
           en < 0 ? (let _x = buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 72, 1) in p1 + (_x & 0)) : (
             let mem = buf_u64(cfg, 16) in let _cnt = buf_set_u64(cfg, 48, buf_u64(cfg, 48) + 1) in
@@ -4171,7 +4171,7 @@ effect(mmap) fn fg_sc_legacy_ok(pbuf:int, pn:int, mem:int, ebuf:int, en:int, mbu
                 let bcid_l = fg_sc_get_str(pbuf, bs, be, (strb + 429), 10, s1, cfg, scfg) in let pcid_l = fg_sc_get_str(pbuf, 0, pn, (strb + 429), 10, s2, cfg, scfg) in
                 bcid_l <= 0 || fg_sc_eq_str(s1, bcid_l, s2, pcid_l, scfg) != 1 ? 0 : (
                   let bsrc_l = fg_sc_get_str(pbuf, bs, be, (strb + 32), 6, s1, cfg, scfg) in let psrc_l = fg_sc_get_str(pbuf, 0, pn, (strb + 32), 6, s2, cfg, scfg) in
-                  bsrc_l < 6 || fg_ub(s1,0)!=47 || fg_ub(s1,1)!=116 || fg_ub(s1,2)!=109 || fg_ub(s1,3)!=112 || fg_ub(s1,4)!=47 ||
+                  bsrc_l < 6 || buf_byte(s1,0)!=47 || buf_byte(s1,1)!=116 || buf_byte(s1,2)!=109 || buf_byte(s1,3)!=112 || buf_byte(s1,4)!=47 ||
                   fg_sc_eq_str(s1, bsrc_l, s2, psrc_l, scfg) != 1 ? 0 : (
                     let brem_l = fg_sc_get_str(pbuf, bs, be, (strb + 440), 6, s1, cfg, scfg) in let prem_l = fg_sc_get_str(pbuf, 0, pn, (strb + 440), 6, s2, cfg, scfg) in
                     brem_l <= 0 || fg_sc_eq_str(s1, brem_l, s2, prem_l, scfg) != 1 ? 0 : (
@@ -4373,7 +4373,7 @@ effect(mmap) fn fg_sg_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c =
 /// Iterate step for storage-guard (is digit).
 effect(mmap) fn fg_sg_is_digit_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
-    let p = buf_u64(cfg, 0) in let c = fg_ub(p, i) in
+    let p = buf_u64(cfg, 0) in let c = buf_byte(p, i) in
     (c >= 48 && c <= 57) ? 1 : 0
   );
 
@@ -4387,7 +4387,7 @@ effect(mmap) fn fg_sg_is_digits(p:int, n:int, cfg:int) -> int =
 /// Iterate step for storage-guard (eq ci).
 effect(mmap) fn fg_sg_eq_ci_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
-    let a = fg_ub(buf_u64(cfg, 0), i) in let b = fg_ub(buf_u64(cfg, 8), i) in let la = (a >= 65 && a <= 90) ? a + 32 : a in let lb = (b >= 65 && b <= 90) ? b + 32 : b in
+    let a = buf_byte(buf_u64(cfg, 0), i) in let b = buf_byte(buf_u64(cfg, 8), i) in let la = (a >= 65 && a <= 90) ? a + 32 : a in let lb = (b >= 65 && b <= 90) ? b + 32 : b in
     la == lb ? 1 : 0
   );
 
@@ -4401,19 +4401,19 @@ effect(mmap) fn fg_sg_eq_ci(a:int, al:int, b:int, bl:int, cfg:int) -> int =
 /// Iterate step for storage-guard (trim s).
 effect(mmap) fn fg_sg_trim_s_step(pos:int, i:int, cfg:int) -> int =
   pos >= buf_u64(cfg, 8) ? pos : (
-    fg_sg_is_ws(fg_ub(buf_u64(cfg, 0), pos)) == 1 ? pos + 1 : pos
+    fg_sg_is_ws(buf_byte(buf_u64(cfg, 0), pos)) == 1 ? pos + 1 : pos
   );
 
 /// Iterate step for storage-guard (trim e).
 effect(mmap) fn fg_sg_trim_e_step(e:int, i:int, cfg:int) -> int =
   e <= buf_u64(cfg, 16) ? e : (
-    fg_sg_is_ws(fg_ub(buf_u64(cfg, 0), e - 1)) == 1 ? e - 1 : e
+    fg_sg_is_ws(buf_byte(buf_u64(cfg, 0), e - 1)) == 1 ? e - 1 : e
   );
 
 /// Iterate step for storage-guard (find nul).
 effect(mmap) fn fg_sg_find_nul_step(pos:int, i:int, cfg:int) -> int =
   pos >= buf_u64(cfg, 8) ? pos : (
-    fg_ub(buf_u64(cfg, 0), pos) == 0 ? pos : pos + 1
+    buf_byte(buf_u64(cfg, 0), pos) == 0 ? pos : pos + 1
   );
 
 // Check if busy/unit array already contains (p, n); returns 1 if found
@@ -4448,7 +4448,7 @@ effect(mmap) fn fg_sg_lt_step(st:int, i:int, cfg:int) -> int =
   st != 0 ? st : (
     let al = buf_u64(cfg, 16) in let bl = buf_u64(cfg, 24) in
     (i >= al || i >= bl) ? (al < bl ? 1 : (0 - 1)) : (
-      let ca = fg_ub(buf_u64(cfg, 0), i) in let cb = fg_ub(buf_u64(cfg, 8), i) in
+      let ca = buf_byte(buf_u64(cfg, 0), i) in let cb = buf_byte(buf_u64(cfg, 8), i) in
       ca < cb ? 1 : (ca > cb ? (0 - 1) : 0)
     )
   );
@@ -4727,17 +4727,17 @@ effect(mmap) fn fg_wp_init_strs(b:int) -> int = fg_wp_iw0(b) + fg_wp_iw1(b) + fg
 /// Iterate step for ledger verifier (cid).
 effect(mmap) fn fg_wp_cid_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
-    let p = buf_u64(cfg, 0) in let c = fg_ub(p, i) in
+    let p = buf_u64(cfg, 0) in let c = buf_byte(p, i) in
     let safe = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) ||
                 (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46) ? 1 : 0 in
     safe == 0 ? 0 : (
-      (c == 46 && i > 0 && fg_ub(p, i - 1) == 46) ? 0 : 1
+      (c == 46 && i > 0 && buf_byte(p, i - 1) == 46) ? 0 : 1
     )
   );
 
 /// Performs ledger verifier operation (cid valid).
 effect(mmap) fn fg_wp_cid_valid(p:int, n:int, cfg:int) -> int =
-  (n <= 0 || n > 200 || fg_ub(p, 0) == 46) ? 0 : (
+  (n <= 0 || n > 200 || buf_byte(p, 0) == 46) ? 0 : (
     let _c = buf_set_u64(cfg, 0, p) in
     iterate(fg_wp_cid_step, n, 1, cfg + (_c & 0))
   );
@@ -4821,7 +4821,7 @@ effect(mmap, fs_ro, openat, read, close, write) fn fg_wp_verify_ledger(mem:int, 
       ) : (
         let rn = fg_ugrd_read_all(fd, fbuf, 65536, scfg) in let _cl = sys_close(fd) in let _tc = buf_set_u64(scfg + 128, 0, fbuf) + buf_set_u64(scfg + 128, 8, rn) in
         let js = rn > 0 ? iterate(fg_sg_trim_s_step, 256, 0, scfg + 128 + (_tc & 0)) : 0 in let _tc2 = buf_set_u64(scfg + 128, 16, js) in let je = rn > 0 ? iterate(fg_sg_trim_e_step, 256, rn, scfg + 128 + (_tc2 & 0)) : 0 in
-        let ok = (rn >= 2 && je > js + 1 && fg_ub(fbuf, js) == 123 && fg_ub(fbuf, je - 1) == 125 &&
+        let ok = (rn >= 2 && je > js + 1 && buf_byte(fbuf, js) == 123 && buf_byte(fbuf, je - 1) == 125 &&
                   fg_ugrd_find_sub(fbuf, je, strb + 163, 11, js, scfg) >= 0) ? 1 : 0 in
         ok == 1 ? (
           let w = is_json == 1 ? sys_write(1, strb + 305, 36) : sys_write(1, strb + 194, 10) in
@@ -4933,7 +4933,7 @@ effect(mmap) fn fg_mb_find(b:int, n:int, k:int, kl:int, cfg:int) -> int =
 effect(mmap) fn fg_mb_json_ok(b:int, n:int, s:int, cfg:int) -> int =
   let p1 = fg_mb_find(b, n, s + 747, 6, cfg) in
   let p2 = fg_mb_find(b, n, s + 753, 8, cfg) in
-  (p1 >= 0 && p2 >= 0 && p1 + 7 < n && fg_ub(b, p1 + 6) != 34 && p2 + 9 < n && fg_ub(b, p2 + 8) != 34) ? 1 : 0;
+  (p1 >= 0 && p2 >= 0 && p1 + 7 < n && buf_byte(b, p1 + 6) != 34 && p2 + 9 < n && buf_byte(b, p2 + 8) != 34) ? 1 : 0;
 
 /// Built-in positive and negative selftest for --mailbox-longterm-backup.
 effect(mmap, write) fn fg_mb_selftest(mem:int) -> int =
@@ -4968,7 +4968,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, fork, execve, wait4, exit
             let hb = mem + 326800 in let hfd = sys_openat(0 - 100, s + 392, 131072, 0) in
             let hn = hfd >= 0 ? sys_read(hfd, hb, 127) : 0 in
             let _hc = hfd >= 0 ? sys_close(hfd) : 0 in
-            let hlen = (hn > 0 && fg_ub(hb, hn - 1) == 10) ? hn - 1 : (hn > 0 ? hn : 0) in
+            let hlen = (hn > 0 && buf_byte(hb, hn - 1) == 10) ? hn - 1 : (hn > 0 ? hn : 0) in
             let _hz = buf_set_byte(hb, hlen, 0) in
             let envp = mem + 327000 in let wstat = mem + 327024 in let argv = mem + 327040 in
             let _e0 = buf_set_u64(envp, 0, 0) in
@@ -4993,9 +4993,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
   let mem = sys_mmap_rw(524288) in let argc = cli_argc() in let is_st = argc >= 2 ? fg_eq_selftest(cli_argv_ptr(1)) : 0 in
   is_st == 1 ? (
     let ok0 = fg_selftest(mem, mem + 128) in let sm = mem + 323712 in let so1 = mem + 323800 in let so2 = mem + 323840 in let _sh0 = fg_sha_mem(sm, 0, mem, so1) in
-    let ok_e = (fg_ub(so1, 0) == 227 && fg_ub(so1, 1) == 176 && fg_ub(so1, 2) == 196 && fg_ub(so1, 3) == 66 && fg_ub(so1, 31) == 85) ? 1 : 0 in
+    let ok_e = (buf_byte(so1, 0) == 227 && buf_byte(so1, 1) == 176 && buf_byte(so1, 2) == 196 && buf_byte(so1, 3) == 66 && buf_byte(so1, 31) == 85) ? 1 : 0 in
     let _sabc = buf_set_byte(sm, 0, 97) + buf_set_byte(sm, 1, 98) + buf_set_byte(sm, 2, 99) in let _sh1 = fg_sha_mem(sm, 3, mem, so2) in
-    let ok_a = (fg_ub(so2, 0) == 186 && fg_ub(so2, 1) == 120 && fg_ub(so2, 2) == 22 && fg_ub(so2, 3) == 191 && fg_ub(so2, 31) == 173) ? 1 : 0 in
+    let ok_a = (buf_byte(so2, 0) == 186 && buf_byte(so2, 1) == 120 && buf_byte(so2, 2) == 22 && buf_byte(so2, 3) == 191 && buf_byte(so2, 31) == 173) ? 1 : 0 in
     let stbl = mem + 324096 in let _st0 = buf_set_u64(stbl, 48, 10) + buf_set_u64(stbl + 64, 48, 30) + buf_set_u64(stbl + 128, 48, 20) in let _st1 = fg_sort_desc_mtime(stbl, 3, mem + 323200, mem + 323456) in
     let ok_s = buf_u64(stbl, 48) == 30 && buf_u64(stbl + 64, 48) == 20 && buf_u64(stbl + 128, 48) == 10 ? 1 : 0 in
     let ok = ok0 == 1 && ok_e == 1 && ok_a == 1 && ok_s == 1 ? (1 + ((_sh0 + _sabc + _sh1 + _st0 + _st1) & 0)) : 0 in let ob = mem + 256 in

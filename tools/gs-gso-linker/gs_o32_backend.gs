@@ -54,7 +54,7 @@ effect(mmap)
 fn w22_gs_o32_backend_3631be_memcpy_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 0) in
   let src = buf_u64(b, 8) in
-  sq(b, sb(b, dst + i, gb(b, src + i)));
+  sq(b, sb(b, dst + i, buf_byte(b, src + i)));
 
 effect(mmap)
 /// Copies n bytes from src buffer to dst buffer.
@@ -82,7 +82,7 @@ effect(mmap)
 fn w22_gs_o32_backend_3631be_copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let p = cli_argv_ptr(idx) in
   let b1 = iterate(w22_gs_o32_backend_3631be_copy_argv_step, maxn, sq(b, buf_set_u64(b, 0, dst) + buf_set_u64(b, 8, p) + buf_set_u64(b, 16, 0))) in
-  sq(b1, sb(b1, dst + maxn - 1, 0));
+  sq(b1, buf_set_byte(b1, dst + maxn - 1, 0));
 
 effect(mmap, openat, read, close)
 /// Reads up to max bytes from path using O_RDONLY|O_NOFOLLOW.
@@ -125,7 +125,7 @@ effect(mmap)
 fn fmt_dec_rev(b:int, i:int) -> int =
   let n = buf_u64(b, 280) in
   let dst = buf_u64(b, 24) in
-  sq(b, sb(b, dst + i, gb(b, 288 + n - 1 - i)));
+  sq(b, sb(b, dst + i, buf_byte(b, 288 + n - 1 - i)));
 
 effect(mmap)
 /// Formats and appends a non-negative integer as decimal ASCII.
@@ -251,12 +251,12 @@ fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
   p >= lim ? b : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     buf_u64(b, 224) == 1 ? (
       sq(b, buf_set_u64(b, 64, p + 1) + (c == 10 ? buf_set_u64(b, 224, 0) : 0))
     ) : (
       is_space(c) == 1 ? (b_wr64(b, 64, p + 1)) : (
-        (c == 47 && p + 1 < lim && gb(b, 2621440 + p + 1) == 47) ? (
+        (c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? (
           sq(b, buf_set_u64(b, 64, p + 2) + buf_set_u64(b, 224, 1))
         ) : b
       )
@@ -271,17 +271,17 @@ fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
     let n0 = rem > 8 ? 8 : rem in
     let b0 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n0, sq(b, _s)) in
     let p0 = buf_u64(b0, 64) in
-    (rem > 8 && p0 < lim && (buf_u64(b0, 224) == 1 || gb(b0, 2621440 + p0) == 32 || gb(b0, 2621440 + p0) == 10 || gb(b0, 2621440 + p0) == 13 || gb(b0, 2621440 + p0) == 9 || gb(b0, 2621440 + p0) == 47)) ? (
+    (rem > 8 && p0 < lim && (buf_u64(b0, 224) == 1 || buf_byte(b0, 2621440 + p0) == 32 || buf_byte(b0, 2621440 + p0) == 10 || buf_byte(b0, 2621440 + p0) == 13 || buf_byte(b0, 2621440 + p0) == 9 || buf_byte(b0, 2621440 + p0) == 47)) ? (
       let r1 = rem - 8 in
       let n1 = r1 > 56 ? 56 : r1 in
       let b1 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n1, b0) in
       let p1 = buf_u64(b1, 64) in
-      (r1 > 56 && p1 < lim && (buf_u64(b1, 224) == 1 || gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
+      (r1 > 56 && p1 < lim && (buf_u64(b1, 224) == 1 || buf_byte(b1, 2621440 + p1) == 32 || buf_byte(b1, 2621440 + p1) == 10 || buf_byte(b1, 2621440 + p1) == 13 || buf_byte(b1, 2621440 + p1) == 9 || buf_byte(b1, 2621440 + p1) == 47)) ? (
       let r2 = lim - p1 + 1 in
       let n2 = r2 > 256 ? 256 : r2 in
       let b2 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n2, b1) in
       let p2 = buf_u64(b2, 64) in
-      (r2 > 256 && p2 < lim && (buf_u64(b2, 224) == 1 || gb(b2, 2621440 + p2) == 32 || gb(b2, 2621440 + p2) == 10 || gb(b2, 2621440 + p2) == 13 || gb(b2, 2621440 + p2) == 9 || gb(b2, 2621440 + p2) == 47)) ? (
+      (r2 > 256 && p2 < lim && (buf_u64(b2, 224) == 1 || buf_byte(b2, 2621440 + p2) == 32 || buf_byte(b2, 2621440 + p2) == 10 || buf_byte(b2, 2621440 + p2) == 13 || buf_byte(b2, 2621440 + p2) == 9 || buf_byte(b2, 2621440 + p2) == 47)) ? (
         let r3 = lim - p2 + 1 in
         let n3 = r3 > 2048 ? 2048 : r3 in
         let b3 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n3, b2) in
@@ -294,27 +294,27 @@ effect(mmap)
 /// Skips whitespace and comments using SWAR fast path.
 fn w22_gs_o32_backend_3631be_skip_ws(b:int, pos:int, lim:int) -> int =
   pos >= lim ? pos : (
-    let c0 = gb(b, 2621440 + pos) in
+    let c0 = buf_byte(b, 2621440 + pos) in
     (c0 > 47 || (c0 != 32 && c0 != 10 && c0 != 13 && c0 != 9 && c0 != 47)) ? pos : (
       c0 == 47 ? skip_ws_slow(b, pos, lim) : (
         let p1 = pos + 1 in
         p1 >= lim ? p1 : (
-          let c1 = gb(b, 2621440 + p1) in
+          let c1 = buf_byte(b, 2621440 + p1) in
           (c1 > 47 || (c1 != 32 && c1 != 10 && c1 != 13 && c1 != 9 && c1 != 47)) ? p1 : (
             c1 == 47 ? skip_ws_slow(b, p1, lim) : (
               let p2 = p1 + 1 in
               p2 >= lim ? p2 : (
-                let c2 = gb(b, 2621440 + p2) in
+                let c2 = buf_byte(b, 2621440 + p2) in
                 (c2 > 47 || (c2 != 32 && c2 != 10 && c2 != 13 && c2 != 9 && c2 != 47)) ? p2 : (
                   c2 == 47 ? skip_ws_slow(b, p2, lim) : (
                     let p3 = p2 + 1 in
                     p3 >= lim ? p3 : (
-                      let c3 = gb(b, 2621440 + p3) in
+                      let c3 = buf_byte(b, 2621440 + p3) in
                       (c3 > 47 || (c3 != 32 && c3 != 10 && c3 != 13 && c3 != 9 && c3 != 47)) ? p3 : (
                         c3 == 47 ? skip_ws_slow(b, p3, lim) : (
                           let p4 = p3 + 1 in
                           p4 >= lim ? p4 : (
-                            let c4 = gb(b, 2621440 + p4) in
+                            let c4 = buf_byte(b, 2621440 + p4) in
                             (c4 > 47 || (c4 != 32 && c4 != 10 && c4 != 13 && c4 != 9 && c4 != 47)) ? p4 :
                               skip_ws_slow(b, p4, lim)
                           )
@@ -336,48 +336,48 @@ effect(mmap)
 fn w22_gs_o32_backend_3631be_scan_ident_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
-  (p < lim && is_ident_cont(gb(b, 2621440 + p)) == 1) ? (b_wr64(b, 64, p + 1)) : b;
+  (p < lim && is_ident_cont(buf_byte(b, 2621440 + p)) == 1) ? (b_wr64(b, 64, p + 1)) : b;
 
 effect(mmap)
 /// Returns the end offset of an identifier starting at pos.
 fn scan_ident_end(b:int, pos:int, lim:int) -> int =
-  (pos >= lim || is_ident_cont(gb(b, 2621440 + pos)) == 0) ? pos : (
+  (pos >= lim || is_ident_cont(buf_byte(b, 2621440 + pos)) == 0) ? pos : (
     let p1 = pos + 1 in
-    (p1 >= lim || is_ident_cont(gb(b, 2621440 + p1)) == 0) ? p1 : (
+    (p1 >= lim || is_ident_cont(buf_byte(b, 2621440 + p1)) == 0) ? p1 : (
       let p2 = pos + 2 in
-      (p2 >= lim || is_ident_cont(gb(b, 2621440 + p2)) == 0) ? p2 : (
+      (p2 >= lim || is_ident_cont(buf_byte(b, 2621440 + p2)) == 0) ? p2 : (
         let p3 = pos + 3 in
-        (p3 >= lim || is_ident_cont(gb(b, 2621440 + p3)) == 0) ? p3 : (
+        (p3 >= lim || is_ident_cont(buf_byte(b, 2621440 + p3)) == 0) ? p3 : (
           let p4 = pos + 4 in
-          (p4 >= lim || is_ident_cont(gb(b, 2621440 + p4)) == 0) ? p4 : (
+          (p4 >= lim || is_ident_cont(buf_byte(b, 2621440 + p4)) == 0) ? p4 : (
             let p5 = pos + 5 in
-            (p5 >= lim || is_ident_cont(gb(b, 2621440 + p5)) == 0) ? p5 : (
+            (p5 >= lim || is_ident_cont(buf_byte(b, 2621440 + p5)) == 0) ? p5 : (
               let p6 = pos + 6 in
-              (p6 >= lim || is_ident_cont(gb(b, 2621440 + p6)) == 0) ? p6 : (
+              (p6 >= lim || is_ident_cont(buf_byte(b, 2621440 + p6)) == 0) ? p6 : (
                 let p7 = pos + 7 in
-                (p7 >= lim || is_ident_cont(gb(b, 2621440 + p7)) == 0) ? p7 : (
+                (p7 >= lim || is_ident_cont(buf_byte(b, 2621440 + p7)) == 0) ? p7 : (
                   let p8 = pos + 8 in
-                  (p8 >= lim || is_ident_cont(gb(b, 2621440 + p8)) == 0) ? p8 : (
+                  (p8 >= lim || is_ident_cont(buf_byte(b, 2621440 + p8)) == 0) ? p8 : (
                     let p9 = pos + 9 in
-                    (p9 >= lim || is_ident_cont(gb(b, 2621440 + p9)) == 0) ? p9 : (
+                    (p9 >= lim || is_ident_cont(buf_byte(b, 2621440 + p9)) == 0) ? p9 : (
                       let p10 = pos + 10 in
-                      (p10 >= lim || is_ident_cont(gb(b, 2621440 + p10)) == 0) ? p10 : (
+                      (p10 >= lim || is_ident_cont(buf_byte(b, 2621440 + p10)) == 0) ? p10 : (
                         let p11 = pos + 11 in
-                        (p11 >= lim || is_ident_cont(gb(b, 2621440 + p11)) == 0) ? p11 : (
+                        (p11 >= lim || is_ident_cont(buf_byte(b, 2621440 + p11)) == 0) ? p11 : (
                           let p12 = pos + 12 in
-                          (p12 >= lim || is_ident_cont(gb(b, 2621440 + p12)) == 0) ? p12 : (
+                          (p12 >= lim || is_ident_cont(buf_byte(b, 2621440 + p12)) == 0) ? p12 : (
                             let p13 = pos + 13 in
-                            (p13 >= lim || is_ident_cont(gb(b, 2621440 + p13)) == 0) ? p13 : (
+                            (p13 >= lim || is_ident_cont(buf_byte(b, 2621440 + p13)) == 0) ? p13 : (
                               let p14 = pos + 14 in
-                              (p14 >= lim || is_ident_cont(gb(b, 2621440 + p14)) == 0) ? p14 : (
+                              (p14 >= lim || is_ident_cont(buf_byte(b, 2621440 + p14)) == 0) ? p14 : (
                                 let p15 = pos + 15 in
-                                (p15 >= lim || is_ident_cont(gb(b, 2621440 + p15)) == 0) ? p15 : (
+                                (p15 >= lim || is_ident_cont(buf_byte(b, 2621440 + p15)) == 0) ? p15 : (
                                   let p16 = pos + 16 in
-                                  (p16 >= lim || is_ident_cont(gb(b, 2621440 + p16)) == 0) ? p16 : (
+                                  (p16 >= lim || is_ident_cont(buf_byte(b, 2621440 + p16)) == 0) ? p16 : (
                                     let b0 = sq(b, buf_set_u64(b, 64, p16) + buf_set_u64(b, 56, lim)) in
                                     let b1 = iterate(w22_gs_o32_backend_3631be_scan_ident_step, 16, b0) in
                                     let q1 = buf_u64(b1, 64) in
-                                    (q1 >= lim || is_ident_cont(gb(b1, 2621440 + q1)) == 0) ? q1 :
+                                    (q1 >= lim || is_ident_cont(buf_byte(b1, 2621440 + q1)) == 0) ? q1 :
                                       buf_u64(iterate(w22_gs_o32_backend_3631be_scan_ident_step, 32, b1), 64)
                                   )
                                 )
@@ -402,8 +402,8 @@ effect(mmap)
 fn scan_num_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
-  (p < lim && w30_o32_backen_12_is_digit(gb(b, 2621440 + p)) == 1) ? (
-    let v = buf_u64(b, 224) * 10 + (gb(b, 2621440 + p) - 48) in
+  (p < lim && w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p)) == 1) ? (
+    let v = buf_u64(b, 224) * 10 + (buf_byte(b, 2621440 + p) - 48) in
     sq(b, buf_set_u64(b, 64, p + 1) + buf_set_u64(b, 224, v))
   ) : b;
 
@@ -413,7 +413,7 @@ fn scan_hex_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
   p >= lim ? b : (
-    let ch = gb(b, 2621440 + p) in
+    let ch = buf_byte(b, 2621440 + p) in
     let d = (ch >= 48 && ch <= 57) ? (ch - 48) : ((ch >= 97 && ch <= 102) ? (ch - 87) : ((ch >= 65 && ch <= 70) ? (ch - 55) : -1)) in
     d >= 0 ? sq(b, buf_set_u64(b, 64, p + 1) + buf_set_u64(b, 224, buf_u64(b, 224) * 16 + d)) : b
   );
@@ -431,7 +431,7 @@ fn scan_until_char_step(b:int, i:int) -> int =
   let ch = buf_u64(b, 224) in
   p >= lim ? b : (
     (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), ch * 72340172838076673) == 0) ? b_wr64(b, 64, p + 8) : (
-      gb(b, 2621440 + p) != ch ? b_wr64(b, 64, p + 1) : b
+      buf_byte(b, 2621440 + p) != ch ? b_wr64(b, 64, p + 1) : b
     )
   );
 
@@ -439,15 +439,15 @@ effect(mmap)
 /// Scans trailing bytes for a delimiter character.
 fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
   let p1 = buf_u64(b, 64) in
-  (p1 < lim && gb(b, 2621440 + p1) != ch) ? (
+  (p1 < lim && buf_byte(b, 2621440 + p1) != ch) ? (
     let r2 = lim - p1 + 1 in
     let b2 = iterate(scan_until_char_step, r2 > 512 ? 512 : r2, b) in
     let p2 = buf_u64(b2, 64) in
-    (p2 < lim && gb(b2, 2621440 + p2) != ch) ? (
+    (p2 < lim && buf_byte(b2, 2621440 + p2) != ch) ? (
       let r3 = lim - p2 + 1 in
       let b3 = iterate(scan_until_char_step, r3 > 2048 ? 2048 : r3, b2) in
       let p3 = buf_u64(b3, 64) in
-      (p3 < lim && gb(b3, 2621440 + p3) != ch) ? (
+      (p3 < lim && buf_byte(b3, 2621440 + p3) != ch) ? (
         buf_u64(iterate(scan_until_char_step, lim - p3 + 1, b3), 64)
       ) : p3
     ) : p2
@@ -461,7 +461,7 @@ fn scan_until_char_slow(b:int, pos:int, lim:int, ch:int) -> int =
   let n0 = rem > 32 ? 32 : rem in
   let b0 = iterate(scan_until_char_step, n0, sq(b, _s)) in
   let p0 = buf_u64(b0, 64) in
-  (rem > 32 && p0 < lim && gb(b0, 2621440 + p0) != ch) ? (
+  (rem > 32 && p0 < lim && buf_byte(b0, 2621440 + p0) != ch) ? (
     let r1 = lim - p0 + 1 in
     let b1 = iterate(scan_until_char_step, r1 > 128 ? 128 : r1, b0) in
     scan_until_char_tail(b1, ch, lim)
@@ -470,23 +470,23 @@ fn scan_until_char_slow(b:int, pos:int, lim:int, ch:int) -> int =
 effect(mmap)
 /// Finds the next occurrence of target byte c starting at pos.
 fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
-  (pos >= lim || gb(b, 2621440 + pos) == ch) ? pos : (
+  (pos >= lim || buf_byte(b, 2621440 + pos) == ch) ? pos : (
     let p1 = pos + 1 in
-    (p1 >= lim || gb(b, 2621440 + p1) == ch) ? p1 : (
+    (p1 >= lim || buf_byte(b, 2621440 + p1) == ch) ? p1 : (
       let p2 = pos + 2 in
-      (p2 >= lim || gb(b, 2621440 + p2) == ch) ? p2 : (
+      (p2 >= lim || buf_byte(b, 2621440 + p2) == ch) ? p2 : (
         let p3 = pos + 3 in
-        (p3 >= lim || gb(b, 2621440 + p3) == ch) ? p3 : (
+        (p3 >= lim || buf_byte(b, 2621440 + p3) == ch) ? p3 : (
           let p4 = pos + 4 in
-          (p4 >= lim || gb(b, 2621440 + p4) == ch) ? p4 : (
+          (p4 >= lim || buf_byte(b, 2621440 + p4) == ch) ? p4 : (
             let p5 = pos + 5 in
-            (p5 >= lim || gb(b, 2621440 + p5) == ch) ? p5 : (
+            (p5 >= lim || buf_byte(b, 2621440 + p5) == ch) ? p5 : (
               let p6 = pos + 6 in
-              (p6 >= lim || gb(b, 2621440 + p6) == ch) ? p6 : (
+              (p6 >= lim || buf_byte(b, 2621440 + p6) == ch) ? p6 : (
                 let p7 = pos + 7 in
-                (p7 >= lim || gb(b, 2621440 + p7) == ch) ? p7 : (
+                (p7 >= lim || buf_byte(b, 2621440 + p7) == ch) ? p7 : (
                   let p8 = pos + 8 in
-                  (p8 >= lim || gb(b, 2621440 + p8) == ch) ? p8 :
+                  (p8 >= lim || buf_byte(b, 2621440 + p8) == ch) ? p8 :
                     scan_until_char_slow(b, p8, lim, ch)
                 )
               )
@@ -513,7 +513,7 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
     (st == 2 && p + 8 <= lim &&
      swar_has_byte(buf_u64(b, 2621440 + p), 2459565876494606882) == 0 &&
      swar_has_byte(buf_u64(b, 2621440 + p), 6655295901103053916) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     st == 1 ? (
       sq(b, buf_set_u64(b, 64, p + 1) + (c == 10 ? buf_set_u64(b, 224, 0) : 0))
     ) : (
@@ -523,7 +523,7 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
       )
     ) : (
       c == 59 ? (b_wr64(b, 224, 9)) : (
-      (c == 47 && p + 1 < lim && gb(b, 2621440 + p + 1) == 47) ? (
+      (c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? (
         sq(b, buf_set_u64(b, 64, p + 2) + buf_set_u64(b, 224, 1))
       ) : (
       c == 34 ? (
@@ -570,7 +570,7 @@ fn match_brace_step(b:int, i:int) -> int =
     (p + 8 <= lim &&
      swar_has_byte(buf_u64(b, 2621440 + p), 8897841259083430779) == 0 &&
      swar_has_byte(buf_u64(b, 2621440 + p), 9042521604759584125) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
     sq(b, buf_set_u64(b, 224, d2) + buf_set_u64(b, 64, d2 == 0 ? p : (p + 1)))
     )
@@ -608,7 +608,7 @@ fn match_paren_step(b:int, i:int) -> int =
     (p + 8 <= lim &&
      swar_has_byte(buf_u64(b, 2621440 + p), 2893606913523066920) == 0 &&
      swar_has_byte(buf_u64(b, 2621440 + p), 2965947086361143593) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     let d2 = c == 40 ? (d + 1) : (c == 41 ? (d - 1) : d) in
     sq(b, buf_set_u64(b, 224, d2) + buf_set_u64(b, 64, d2 == 0 ? p : (p + 1)))
     )
@@ -638,7 +638,7 @@ fn match_paren(b:int, pos:int, lim:int) -> int =
 effect(mmap)
 /// Compares one byte pair of two buffer slices.
 fn w22_gs_o32_backend_3631be_eq_bytes_step(acc:int, i:int, b:int) -> int =
-  acc != 0 ? acc : (gb(b, buf_u64(b, 0) + i) ^ gb(b, buf_u64(b, 8) + i));
+  acc != 0 ? acc : (buf_byte(b, buf_u64(b, 0) + i) ^ buf_byte(b, buf_u64(b, 8) + i));
 
 effect(mmap)
 /// Checks exact byte equality between a source slice and a keyword literal.
@@ -671,10 +671,10 @@ fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
     len1 >= 4 ? (
       (bslice_get_u32_le(b, a) == bslice_get_u32_le(b, c) && bslice_get_u32_le(b, a + len1 - 4) == bslice_get_u32_le(b, c + len1 - 4)) ? 1 : 0
     ) : (
-    gb(b, a) != gb(b, c) ? 0 : (
+    buf_byte(b, a) != buf_byte(b, c) ? 0 : (
       len1 == 1 ? 1 : (
-      gb(b, a + 1) != gb(b, c + 1) ? 0 : (
-        len1 == 2 ? 1 : (gb(b, a + 2) == gb(b, c + 2) ? 1 : 0)
+      buf_byte(b, a + 1) != buf_byte(b, c + 1) ? 0 : (
+        len1 == 2 ? 1 : (buf_byte(b, a + 2) == buf_byte(b, c + 2) ? 1 : 0)
       ))
     )))
   ));
@@ -682,45 +682,45 @@ fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
 effect(mmap)
 /// Matches a 2-byte keyword token at offset pos.
 fn is_kw2(b:int, off:int, len:int, c0:int, c1:int) -> int =
-  (len == 2 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1) ? 1 : 0;
+  (len == 2 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 3-byte keyword token at offset pos.
 fn is_kw3(b:int, off:int, len:int, c0:int, c1:int, c2:int) -> int =
-  (len == 3 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2) ? 1 : 0;
+  (len == 3 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 4-byte keyword token at offset pos.
 fn is_kw4(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  (len == 4 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3) ? 1 : 0;
+  (len == 4 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 5-byte keyword token at offset pos.
 fn is_kw5(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
-  (len == 5 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4) ? 1 : 0;
+  (len == 5 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3 && buf_byte(b, 2621440 + off + 4) == c4) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 6-byte keyword token at offset pos.
 fn is_kw6(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  (len == 6 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5) ? 1 : 0;
+  (len == 6 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3 && buf_byte(b, 2621440 + off + 4) == c4 && buf_byte(b, 2621440 + off + 5) == c5) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 7-byte keyword token at offset pos.
 fn is_kw7(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
-  (len == 7 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5 && gb(b, 2621440 + off + 6) == c6) ? 1 : 0;
+  (len == 7 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3 && buf_byte(b, 2621440 + off + 4) == c4 && buf_byte(b, 2621440 + off + 5) == c5 && buf_byte(b, 2621440 + off + 6) == c6) ? 1 : 0;
 
 effect(mmap)
 /// Matches an 8-byte keyword token at offset pos.
 fn is_kw8(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  (len == 8 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5 && gb(b, 2621440 + off + 6) == c6 && gb(b, 2621440 + off + 7) == c7) ? 1 : 0;
+  (len == 8 && buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3 && buf_byte(b, 2621440 + off + 4) == c4 && buf_byte(b, 2621440 + off + 5) == c5 && buf_byte(b, 2621440 + off + 6) == c6 && buf_byte(b, 2621440 + off + 7) == c7) ? 1 : 0;
 
 effect(mmap)
 /// Matches a 10-byte keyword token at offset pos.
 fn is_kw10(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int) -> int =
   len == 10 ?
-  (gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 &&
-   gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5 && gb(b, 2621440 + off + 6) == c6 && gb(b, 2621440 + off + 7) == c7 &&
-   gb(b, 2621440 + off + 8) == c8 && gb(b, 2621440 + off + 9) == c9) ? 1 : 0 : 0;
+  (buf_byte(b, 2621440 + off) == c0 && buf_byte(b, 2621440 + off + 1) == c1 && buf_byte(b, 2621440 + off + 2) == c2 && buf_byte(b, 2621440 + off + 3) == c3 &&
+   buf_byte(b, 2621440 + off + 4) == c4 && buf_byte(b, 2621440 + off + 5) == c5 && buf_byte(b, 2621440 + off + 6) == c6 && buf_byte(b, 2621440 + off + 7) == c7 &&
+   buf_byte(b, 2621440 + off + 8) == c8 && buf_byte(b, 2621440 + off + 9) == c9) ? 1 : 0 : 0;
 
 effect(mmap)
 /// Parses one function parameter declaration into the parameter table.
@@ -731,7 +731,7 @@ fn parse_params_step(b:int, i:int) -> int =
   done != 0 || p >= lim ? b : (
     let p1 = w22_gs_o32_backend_3631be_skip_ws(b, p, lim) in
     p1 >= lim ? b : (
-      let c = gb(b, 2621440 + p1) in
+      let c = buf_byte(b, 2621440 + p1) in
       c == 41 ? (
         sq(b, buf_set_u64(b, 64, p1 + 1) + buf_set_u64(b, 224, 1))
       ) : (
@@ -748,9 +748,9 @@ fn parse_params_step(b:int, i:int) -> int =
               bslice_put_u32_le(b, ent + 12, np + 1)
             ) : 0 in
             let p2 = _sp != 999999999 ? w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) : e_id in
-            let t_start = (p2 < lim && gb(b, 2621440 + p2) == 58) ? w22_gs_o32_backend_3631be_skip_ws(b, p2 + 1, lim) : p2 in
-            let p3 = (p2 < lim && gb(b, 2621440 + p2) == 58) ? scan_ident_end(b, t_start, lim) : p2 in
-            let _ir = (np == 0 && p2 < lim && gb(b, 2621440 + p2) == 58 &&
+            let t_start = (p2 < lim && buf_byte(b, 2621440 + p2) == 58) ? w22_gs_o32_backend_3631be_skip_ws(b, p2 + 1, lim) : p2 in
+            let p3 = (p2 < lim && buf_byte(b, 2621440 + p2) == 58) ? scan_ident_end(b, t_start, lim) : p2 in
+            let _ir = (np == 0 && p2 < lim && buf_byte(b, 2621440 + p2) == 58 &&
                        is_kw4(b, t_start, p3 - t_start, 105, 110, 116, 115) == 1) ? bslice_put_u32_le(b, ent + 76, 1) : 0 in
             b_wr64(sq(b, _ir), 64, p3)
           ) : (b_wr64(b, 64, p1 + 1))
@@ -778,9 +778,9 @@ fn scan_beq_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 56) in
   p >= lim ? b : (
     (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), 4412750543122677053) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = gb(b, 2621440 + p) in
-    let pv = p > 0 ? gb(b, 2621440 + p - 1) : 0 in
-    let nx = p + 1 < lim ? gb(b, 2621440 + p + 1) : 0 in
+    let c = buf_byte(b, 2621440 + p) in
+    let pv = p > 0 ? buf_byte(b, 2621440 + p - 1) : 0 in
+    let nx = p + 1 < lim ? buf_byte(b, 2621440 + p + 1) : 0 in
     (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? b : b_wr64(b, 64, p + 1)
     )
   );
@@ -788,9 +788,9 @@ effect(mmap)
 /// Checks whether position pos starts a function body '=' token.
 fn is_beq_at(b:int, p:int, lim:int) -> int =
   (p >= lim) ? 1 : (
-    let c = gb(b, 2621440 + p) in
-    let pv = p > 0 ? gb(b, 2621440 + p - 1) : 0 in
-    let nx = p + 1 < lim ? gb(b, 2621440 + p + 1) : 0 in
+    let c = buf_byte(b, 2621440 + p) in
+    let pv = p > 0 ? buf_byte(b, 2621440 + p - 1) : 0 in
+    let nx = p + 1 < lim ? buf_byte(b, 2621440 + p + 1) : 0 in
     (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? 1 : 0
   );
 
@@ -820,17 +820,17 @@ fn parse_fns_step(b:int, i:int) -> int =
     let p1 = w22_gs_o32_backend_3631be_skip_ws(b, p, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       let p1e = (p1 + 6 < lim &&
-                 gb(b, 2621440 + p1) == 101 && gb(b, 2621440 + p1 + 1) == 102 &&
-                 gb(b, 2621440 + p1 + 2) == 102 && gb(b, 2621440 + p1 + 3) == 101 &&
-                 gb(b, 2621440 + p1 + 4) == 99 && gb(b, 2621440 + p1 + 5) == 116) ? (
+                 buf_byte(b, 2621440 + p1) == 101 && buf_byte(b, 2621440 + p1 + 1) == 102 &&
+                 buf_byte(b, 2621440 + p1 + 2) == 102 && buf_byte(b, 2621440 + p1 + 3) == 101 &&
+                 buf_byte(b, 2621440 + p1 + 4) == 99 && buf_byte(b, 2621440 + p1 + 5) == 116) ? (
         let prp = scan_until_char(b, p1 + 6, lim, 41) in
         prp < lim ? w22_gs_o32_backend_3631be_skip_ws(b, prp + 1, lim) : p1
       ) : p1 in
       let has_eff = p1e != p1 ? 1 : 0 in
       (p1e + 2 < lim &&
-       gb(b, 2621440 + p1e) == 102 &&
-       gb(b, 2621440 + p1e + 1) == 110 &&
-       is_space(gb(b, 2621440 + p1e + 2)) == 1) ? (
+       buf_byte(b, 2621440 + p1e) == 102 &&
+       buf_byte(b, 2621440 + p1e + 1) == 110 &&
+       is_space(buf_byte(b, 2621440 + p1e + 2)) == 1) ? (
         let p2 = w22_gs_o32_backend_3631be_skip_ws(b, p1e + 2, lim) in
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in
@@ -839,7 +839,7 @@ fn parse_fns_step(b:int, i:int) -> int =
           let ent = 2097152 + fn_idx * 128 in
           let _si = bslice_put_u32_le(b, ent + 0, fn_idx) + bslice_put_u32_le(b, ent + 4, nlen) + bslice_put_u32_le(b, ent + 8, p2) + bslice_put_u32_le(b, ent + 12, 0) + bslice_put_u32_le(b, ent + 72, 0) + bslice_put_u32_le(b, ent + 76, 0) + bslice_put_u32_le(b, ent + 80, has_eff) + buf_set_u64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? w22_gs_o32_backend_3631be_skip_ws(b, e_nm, lim) : e_nm in
-          (p3 < lim && gb(b, 2621440 + p3) == 40) ? (
+          (p3 < lim && buf_byte(b, 2621440 + p3) == 40) ? (
             let _bp0 = sq(b, buf_set_u64(b, 64, p3 + 1) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 0)) in
             let _bp1 = iterate(parse_params_step, 4, _bp0) in
             let _bp2 = (buf_u64(_bp1, 224) != 0 || buf_u64(_bp1, 64) >= lim) ? _bp1 : iterate(parse_params_step, 12, _bp1) in
@@ -849,11 +849,11 @@ fn parse_fns_step(b:int, i:int) -> int =
             let p_lb = scan_until_char(bp, p4, p_eq, 123) in
             let p_head = (p_lb < p_eq) ? p_lb : (p_eq < lim ? w22_gs_o32_backend_3631be_skip_ws(bp, p_eq + 1, lim) : lim) in
             let pb = p_head in
-            (pb < lim && gb(bp, 2621440 + pb) == 123) ? (
+            (pb < lim && buf_byte(bp, 2621440 + pb) == 123) ? (
               // Block body { ... }
               let p_end = match_brace(bp, pb, lim) in
               let p_after = w22_gs_o32_backend_3631be_skip_ws(bp, p_end + 1, lim) in
-              let p_next = (p_after < lim && gb(bp, 2621440 + p_after) == 59) ? (p_after + 1) : (p_end + 1) in
+              let p_next = (p_after < lim && buf_byte(bp, 2621440 + p_after) == 59) ? (p_after + 1) : (p_end + 1) in
               let _sb = bslice_put_u32_le(bp, ent + 16, pb + 1) + bslice_put_u32_le(bp, ent + 20, p_end - (pb + 1)) + bslice_put_u32_le(bp, ent + 72, 1) in
               let _sm = maybe_set_entry(bp, p2, nlen, fn_idx) in
               let _sn = buf_set_u64(bp, 48, fn_idx + 1) + buf_set_u64(bp, 176, p_next) in
@@ -888,16 +888,16 @@ fn sym_zero_step(b:int, i:int) -> int =
 effect(mmap)
 /// Mixes one byte into the FNV-style symbol hash.
 fn sym_hash_step(acc:int, i:int, b:int) -> int =
-  ((acc ^ gb(b, 2621440 + buf_u64(b, 200) + i)) * 16777619) & 4294967295;
+  ((acc ^ buf_byte(b, 2621440 + buf_u64(b, 200) + i)) * 16777619) & 4294967295;
 
 effect(mmap)
 /// Mixes a 4-byte chunk into the symbol hash.
 fn sym_hash_step4(acc:int, i:int, b:int) -> int =
   let p = 2621440 + buf_u64(b, 200) + i * 4 in
-  let h1 = ((acc ^ gb(b, p)) * 16777619) & 4294967295 in
-  let h2 = ((h1 ^ gb(b, p + 1)) * 16777619) & 4294967295 in
-  let h3 = ((h2 ^ gb(b, p + 2)) * 16777619) & 4294967295 in
-  ((h3 ^ gb(b, p + 3)) * 16777619) & 4294967295;
+  let h1 = ((acc ^ buf_byte(b, p)) * 16777619) & 4294967295 in
+  let h2 = ((h1 ^ buf_byte(b, p + 1)) * 16777619) & 4294967295 in
+  let h3 = ((h2 ^ buf_byte(b, p + 2)) * 16777619) & 4294967295 in
+  ((h3 ^ buf_byte(b, p + 3)) * 16777619) & 4294967295;
 
 effect(mmap)
 /// Mixes trailing 0..3 bytes into the symbol hash.
@@ -908,11 +908,11 @@ fn sym_hash_tail(b:int, off:int, base:int, len:int, h:int) -> int =
   let tail_pos = base + 16 + q * 4 in
   let r = rem_len - q * 4 in
   r == 0 ? hq : (
-    let t0 = ((hq ^ gb(b, tail_pos)) * 16777619) & 4294967295 in
+    let t0 = ((hq ^ buf_byte(b, tail_pos)) * 16777619) & 4294967295 in
     r == 1 ? t0 : (
-      let t1 = ((t0 ^ gb(b, tail_pos + 1)) * 16777619) & 4294967295 in
+      let t1 = ((t0 ^ buf_byte(b, tail_pos + 1)) * 16777619) & 4294967295 in
       r == 2 ? t1 :
-        ((t1 ^ gb(b, tail_pos + 2)) * 16777619) & 4294967295
+        ((t1 ^ buf_byte(b, tail_pos + 2)) * 16777619) & 4294967295
     )
   );
 
@@ -921,37 +921,37 @@ effect(mmap)
 fn sym_hash(b:int, off:int, len:int) -> int =
   let base = 2621440 + off in
   len <= 0 ? 2166136261 : (
-    let h0 = ((2166136261 ^ gb(b, base)) * 16777619) & 4294967295 in
+    let h0 = ((2166136261 ^ buf_byte(b, base)) * 16777619) & 4294967295 in
     len == 1 ? h0 : (
-      let h1 = ((h0 ^ gb(b, base + 1)) * 16777619) & 4294967295 in
+      let h1 = ((h0 ^ buf_byte(b, base + 1)) * 16777619) & 4294967295 in
       len == 2 ? h1 : (
-        let h2 = ((h1 ^ gb(b, base + 2)) * 16777619) & 4294967295 in
+        let h2 = ((h1 ^ buf_byte(b, base + 2)) * 16777619) & 4294967295 in
         len == 3 ? h2 : (
-          let h3 = ((h2 ^ gb(b, base + 3)) * 16777619) & 4294967295 in
+          let h3 = ((h2 ^ buf_byte(b, base + 3)) * 16777619) & 4294967295 in
           len == 4 ? h3 : (
-            let h4 = ((h3 ^ gb(b, base + 4)) * 16777619) & 4294967295 in
+            let h4 = ((h3 ^ buf_byte(b, base + 4)) * 16777619) & 4294967295 in
             len == 5 ? h4 : (
-              let h5 = ((h4 ^ gb(b, base + 5)) * 16777619) & 4294967295 in
+              let h5 = ((h4 ^ buf_byte(b, base + 5)) * 16777619) & 4294967295 in
               len == 6 ? h5 : (
-                let h6 = ((h5 ^ gb(b, base + 6)) * 16777619) & 4294967295 in
+                let h6 = ((h5 ^ buf_byte(b, base + 6)) * 16777619) & 4294967295 in
                 len == 7 ? h6 : (
-                  let h7 = ((h6 ^ gb(b, base + 7)) * 16777619) & 4294967295 in
+                  let h7 = ((h6 ^ buf_byte(b, base + 7)) * 16777619) & 4294967295 in
                   len == 8 ? h7 : (
-                    let h8 = ((h7 ^ gb(b, base + 8)) * 16777619) & 4294967295 in
+                    let h8 = ((h7 ^ buf_byte(b, base + 8)) * 16777619) & 4294967295 in
                     len == 9 ? h8 : (
-                      let h9 = ((h8 ^ gb(b, base + 9)) * 16777619) & 4294967295 in
+                      let h9 = ((h8 ^ buf_byte(b, base + 9)) * 16777619) & 4294967295 in
                       len == 10 ? h9 : (
-                        let h10 = ((h9 ^ gb(b, base + 10)) * 16777619) & 4294967295 in
+                        let h10 = ((h9 ^ buf_byte(b, base + 10)) * 16777619) & 4294967295 in
                         len == 11 ? h10 : (
-                          let h11 = ((h10 ^ gb(b, base + 11)) * 16777619) & 4294967295 in
+                          let h11 = ((h10 ^ buf_byte(b, base + 11)) * 16777619) & 4294967295 in
                           len == 12 ? h11 : (
-                            let h12 = ((h11 ^ gb(b, base + 12)) * 16777619) & 4294967295 in
+                            let h12 = ((h11 ^ buf_byte(b, base + 12)) * 16777619) & 4294967295 in
                             len == 13 ? h12 : (
-                              let h13 = ((h12 ^ gb(b, base + 13)) * 16777619) & 4294967295 in
+                              let h13 = ((h12 ^ buf_byte(b, base + 13)) * 16777619) & 4294967295 in
                               len == 14 ? h13 : (
-                                let h14 = ((h13 ^ gb(b, base + 14)) * 16777619) & 4294967295 in
+                                let h14 = ((h13 ^ buf_byte(b, base + 14)) * 16777619) & 4294967295 in
                                 len == 15 ? h14 : (
-                                  let h15 = ((h14 ^ gb(b, base + 15)) * 16777619) & 4294967295 in
+                                  let h15 = ((h14 ^ buf_byte(b, base + 15)) * 16777619) & 4294967295 in
                                   len == 16 ? h15 : sym_hash_tail(b, off, base, len, h15)
                                 )
                               )
@@ -1031,7 +1031,7 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
 effect(mmap)
 /// Computes the hash of a local variable name slice.
 fn var_hash(b:int, off:int, len:int) -> int =
-  len <= 0 ? 0 : ((gb(b, 2621440 + off) * 33 + gb(b, 2621440 + off + len - 1) * 7 + len) & 255);
+  len <= 0 ? 0 : ((buf_byte(b, 2621440 + off) * 33 + buf_byte(b, 2621440 + off + len - 1) * 7 + len) & 255);
 
 effect(mmap)
 /// Probes one slot in the local variable table during lookup.
@@ -1101,7 +1101,7 @@ effect(mmap)
 fn emit_cmp(b:int, setcc:int) -> int =
   let pos = buf_u64(b, 128) in
   let o = 262144 + pos in
-  sq(b, bslice_put_u32_le(b, o, 961042523) + bslice_put_u32_le(b, o + 4, 3221229528 | ((setcc & 255) << 16)) + bslice_put_u32_le(b, o + 8, 3233156936) + sb(b, o + 12, 80) + buf_set_u64(b, 128, pos + 13));
+  sq(b, bslice_put_u32_le(b, o, 961042523) + bslice_put_u32_le(b, o + 4, 3221229528 | ((setcc & 255) << 16)) + bslice_put_u32_le(b, o + 8, 3233156936) + buf_set_byte(b, o + 12, 80) + buf_set_u64(b, 128, pos + 13));
 
 effect(mmap)
 /// Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
@@ -1457,7 +1457,7 @@ effect(mmap)
 fn emit_fn_ptr(b:int, target_sid:int) -> int =
   let _fp = buf_u64(b, 128) in
   let _fo = 262144 + _fp in
-  let _fw = bslice_put_u32_le(b, _fo, 232) + bslice_put_u32_le(b, _fo + 4, 2202556416) + bslice_put_u32_le(b, _fo + 8, 3947890880) + sb(b, _fo + 12, 6) + sb(b, _fo + 13, 232) + buf_set_u64(b, 128, _fp + 14) in
+  let _fw = bslice_put_u32_le(b, _fo, 232) + bslice_put_u32_le(b, _fo + 4, 2202556416) + bslice_put_u32_le(b, _fo + 8, 3947890880) + buf_set_byte(b, _fo + 12, 6) + buf_set_byte(b, _fo + 13, 232) + buf_set_u64(b, 128, _fp + 14) in
   let b5 = sq(b, _fw) in
   let patch_off = _fp + 14 in
   let rc = buf_u64(b5, 136) in
@@ -1652,8 +1652,8 @@ fn op_pop_prec_step(b:int, i:int) -> int =
   let min_prec = buf_u64(b, 224) in
   top <= 0 ? b : (
     let o = 212992 + (top - 1) * 8 in
-    let kind = gb(b, o) in
-    let prec = gb(b, o + 1) in
+    let kind = buf_byte(b, o) in
+    let prec = buf_byte(b, o + 1) in
     (kind == 1 && prec >= min_prec) ? (
       let val = bslice_get_u32_le(b, o + 4) in
       let _pd = buf_set_u64(b, 144, top - 1) in
@@ -1669,7 +1669,7 @@ fn op_pop_lparen_step(b:int, i:int) -> int =
   let stop = buf_u64(b, 224) in
   (top <= 0 || stop != 0) ? b : (
     let o = 212992 + (top - 1) * 8 in
-    let kind = gb(b, o) in
+    let kind = buf_byte(b, o) in
     let val = bslice_get_u32_le(b, o + 4) in
     let _pd = buf_set_u64(b, 144, top - 1) in
     let b1 = sq(b, _pd) in
@@ -1703,10 +1703,10 @@ effect(mmap)
 /// Flushes a single pending operator from the expression stack.
 fn flush_op0(b:int) -> int =
   let _t = buf_u64(b, 144) in
-  (_t <= 0 || gb(b, 212992 + (_t - 1) * 8) != 1) ? b : (
+  (_t <= 0 || buf_byte(b, 212992 + (_t - 1) * 8) != 1) ? b : (
     let b1 = op_pop_prec_step(b_wr64(b, 224, 0), 0) in
     let _t2 = buf_u64(b1, 144) in
-    (_t2 <= 0 || gb(b1, 212992 + (_t2 - 1) * 8) != 1) ? b1 : iterate(op_pop_prec_step, _t2 < 32 ? _t2 : 32, b1)
+    (_t2 <= 0 || buf_byte(b1, 212992 + (_t2 - 1) * 8) != 1) ? b1 : iterate(op_pop_prec_step, _t2 < 32 ? _t2 : 32, b1)
   );
 effect(mmap)
 /// Closes a ternary '? :' conditional expression and patches jumps.
@@ -1719,10 +1719,10 @@ effect(mmap)
 /// Flushes higher-precedence ops and pushes a binary operator.
 fn push_binop(b:int, prec:int, op:int, next_p:int) -> int =
   let _t = buf_u64(b, 144) in
-  let b1 = (_t > 0 && gb(b, 212992 + (_t - 1) * 8) == 1 && gb(b, 212992 + (_t - 1) * 8 + 1) >= prec && buf_set_u64(b, 224, prec) != 999999999) ? (
+  let b1 = (_t > 0 && buf_byte(b, 212992 + (_t - 1) * 8) == 1 && buf_byte(b, 212992 + (_t - 1) * 8 + 1) >= prec && buf_set_u64(b, 224, prec) != 999999999) ? (
     let _p1 = op_pop_prec_step(b, 0) in
     let _t2 = buf_u64(_p1, 144) in
-    (_t2 > 0 && gb(_p1, 212992 + (_t2 - 1) * 8) == 1 && gb(_p1, 212992 + (_t2 - 1) * 8 + 1) >= prec) ? iterate(op_pop_prec_step, _t2 < 32 ? _t2 : 32, _p1) : _p1
+    (_t2 > 0 && buf_byte(_p1, 212992 + (_t2 - 1) * 8) == 1 && buf_byte(_p1, 212992 + (_t2 - 1) * 8 + 1) >= prec) ? iterate(op_pop_prec_step, _t2 < 32 ? _t2 : 32, _p1) : _p1
   ) : b in
   let b2 = op_push(b1, 1, prec, op) in
   sq(b2, (buf_set_u64(b2, 176, next_p) + buf_set_u64(b2, 232, 1)));
@@ -1741,7 +1741,7 @@ fn op_pop_colon_step(b:int, i:int) -> int =
   let top = buf_u64(b, 144) in
   top <= 0 ? b : (
     let o = 212992 + (top - 1) * 8 in
-    let kind = gb(b, o) in
+    let kind = buf_byte(b, o) in
     kind == 4 ? (
       buf_set_u64(b, 144, top - 1) != 999999999 ? close_tern(b) : b
     ) : b
@@ -1753,7 +1753,7 @@ fn op_pop_all_step(b:int, i:int) -> int =
   let top = buf_u64(b, 144) in
   top <= 0 ? b : (
     let o = 212992 + (top - 1) * 8 in
-    let kind = gb(b, o) in
+    let kind = buf_byte(b, o) in
     let val = bslice_get_u32_le(b, o + 4) in
     let _pd = buf_set_u64(b, 144, top - 1) in
     let b1 = sq(b, _pd) in
@@ -1772,12 +1772,12 @@ fn emit_str_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
   (done != 0 || p >= lim) ? b : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     c == 34 ? (
       sq(b, buf_set_u64(b, 224, 1) + buf_set_u64(b, 64, p + 1))
     ) : (
       (c == 92 && p + 1 < lim) ? (
-        let e = gb(b, 2621440 + p + 1) in
+        let e = buf_byte(b, 2621440 + p + 1) in
         let ch = e == 110 ? 10 : (e == 116 ? 9 : (e == 114 ? 13 : (e == 48 ? 0 : e))) in
         let b1 = emit_u8(b, ch) in
         sq(b1, buf_set_u64(b1, 64, p + 2) + buf_set_u64(b1, 200, buf_u64(b1, 200) + 1))
@@ -1822,8 +1822,8 @@ fn compile_expr_step(b:int, i:int) -> int =
   (err != 0 || p >= lim) ? b : (
     let p1 = w22_gs_o32_backend_3631be_skip_ws(b, p, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
-      let c = gb(b, 2621440 + p1) in
-      let c1 = (p1 + 1 < lim) ? gb(b, 2621440 + p1 + 1) : 0 in
+      let c = buf_byte(b, 2621440 + p1) in
+      let c1 = (p1 + 1 < lim) ? buf_byte(b, 2621440 + p1 + 1) : 0 in
       (c >= 48 && c <= 57) ? (
         let is_hex = (c == 48 && (c1 == 120 || c1 == 88)) ? 1 : 0 in
         let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || c1 < 48 || c1 > 57)) ? 1 : 0 in
@@ -1837,15 +1837,15 @@ fn compile_expr_step(b:int, i:int) -> int =
             let d1 = c1 - 48 in
             let v2 = d0 * 10 + d1 in
             let p2 = p1 + 2 in
-            (p2 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p2)) == 0) ? sq(b, buf_set_u64(b, 64, p2) + buf_set_u64(b, 224, v2)) : (
-              let c2 = gb(b, 2621440 + p2) in
+            (p2 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p2)) == 0) ? sq(b, buf_set_u64(b, 64, p2) + buf_set_u64(b, 224, v2)) : (
+              let c2 = buf_byte(b, 2621440 + p2) in
               let v3 = v2 * 10 + (c2 - 48) in
               let p3 = p2 + 1 in
-              (p3 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p3)) == 0) ? sq(b, buf_set_u64(b, 64, p3) + buf_set_u64(b, 224, v3)) : (
-                let c3 = gb(b, 2621440 + p3) in
+              (p3 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p3)) == 0) ? sq(b, buf_set_u64(b, 64, p3) + buf_set_u64(b, 224, v3)) : (
+                let c3 = buf_byte(b, 2621440 + p3) in
                 let v4 = v3 * 10 + (c3 - 48) in
                 let p4 = p3 + 1 in
-                (p4 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p4)) == 0) ? sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 224, v4)) : (
+                (p4 >= lim || w30_o32_backen_12_is_digit(buf_byte(b, 2621440 + p4)) == 0) ? sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 224, v4)) : (
                   let _n0 = sq(b, buf_set_u64(b, 64, p4) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, v4)) in
                   iterate(scan_num_step, 16, _n0)
                 )
@@ -1858,14 +1858,14 @@ fn compile_expr_step(b:int, i:int) -> int =
         let _np = buf_u64(b1, 128) in
         let _no = 262144 + _np in
         let b2 = (val >= 0 && val <= 4294967295) ?
-          sq(b1, sb(b1, _no, 184) + bslice_put_u32_le(b1, _no + 1, val) + sb(b1, _no + 5, 80) + buf_set_u64(b1, 128, _np + 6)) :
-          sq(b1, sb(b1, _no, 72) + sb(b1, _no + 1, 184) + bslice_put_u32_le(b1, _no + 2, val & 4294967295) + bslice_put_u32_le(b1, _no + 6, (val >> 32) & 4294967295) + sb(b1, _no + 10, 80) + buf_set_u64(b1, 128, _np + 11)) in
+          sq(b1, buf_set_byte(b1, _no, 184) + bslice_put_u32_le(b1, _no + 1, val) + buf_set_byte(b1, _no + 5, 80) + buf_set_u64(b1, 128, _np + 6)) :
+          sq(b1, buf_set_byte(b1, _no, 72) + buf_set_byte(b1, _no + 1, 184) + bslice_put_u32_le(b1, _no + 2, val & 4294967295) + bslice_put_u32_le(b1, _no + 6, (val >> 32) & 4294967295) + buf_set_byte(b1, _no + 10, 80) + buf_set_u64(b1, 128, _np + 11)) in
         set_st(b2, pe, 0)
       ) : (
         ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? (
           let e_id = scan_ident_end(b, p1, lim) in
           let idlen = e_id - p1 in
-          let _ce = e_id < lim ? gb(b, 2621440 + e_id) : 0 in
+          let _ce = e_id < lim ? buf_byte(b, 2621440 + e_id) : 0 in
           let p2 = (_ce == 32 || _ce == 9 || _ce == 10 || _ce == 13 || _ce == 47) ? w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) : e_id in
           is_kw3(b, p1, idlen, 108, 101, 116) == 1 ? (
             let vn_s = p2 in
@@ -1880,25 +1880,25 @@ fn compile_expr_step(b:int, i:int) -> int =
           is_kw2(b, p1, idlen, 105, 110) == 1 ? (
             let b1 = flush_op0(b) in
             let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || gb(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
+            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
               let _c1 = op_pop_colon_step(b1, 0) in
               let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || gb(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
+              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
             ) in
             let top = buf_u64(b1c, 144) in
             let o = 212992 + (top - 1) * 8 in
-            (top > 0 && gb(b1c, o) == 5) ? (
+            (top > 0 && buf_byte(b1c, o) == 5) ? (
               let vidx = bslice_get_u32_le(b1c, o + 4) in
               let _pd = buf_set_u64(b1c, 144, top - 1) in
               let b2 = emit_store_var(sq(b1c, _pd), vidx) in
               set_st(b2, e_id, 1)
             ) : (err(b1c, 50))
           ) : (
-          (p2 < lim && gb(b, 2621440 + p2) == 40) ? (
+          (p2 < lim && buf_byte(b, 2621440 + p2) == 40) ? (
             let sid = lookup_builtin(b, p1, idlen) in
             sid == -1 ? (err(b, 45)) : (
               let p3 = w22_gs_o32_backend_3631be_skip_ws(b, p2 + 1, lim) in
-              (p3 < lim && gb(b, 2621440 + p3) == 41) ? (
+              (p3 < lim && buf_byte(b, 2621440 + p3) == 41) ? (
                 let b1 = w22_gs_o32_backend_3631be_emit_call(b, sid, 0) in
                 set_st(b1, p3 + 1, 0)
               ) : (
@@ -1929,13 +1929,13 @@ fn compile_expr_step(b:int, i:int) -> int =
             c == 44 ? (
               let b1 = flush_op0(b) in
               let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || gb(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
+            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
               let _c1 = op_pop_colon_step(b1, 0) in
               let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || gb(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
+              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
             ) in
               let top = buf_u64(b1c, 144) in
-              (top > 0 && gb(b1c, 212992 + (top - 1) * 8) == 5) ? (
+              (top > 0 && buf_byte(b1c, 212992 + (top - 1) * 8) == 5) ? (
                 let vidx = bslice_get_u32_le(b1c, 212992 + (top - 1) * 8 + 4) in
                 let _pd = buf_set_u64(b1c, 144, top - 1) in
                 let b2 = emit_store_var(sq(b1c, _pd), vidx) in
@@ -1954,11 +1954,11 @@ fn compile_expr_step(b:int, i:int) -> int =
               c == 41 ? (
                 let _tl = buf_u64(b, 144) in
                 let b1 = _tl <= 0 ? b : (
-                  gb(b, 212992 + (_tl - 1) * 8) == 2 ? sq(b, buf_set_u64(b, 144, _tl - 1)) : (
+                  buf_byte(b, 212992 + (_tl - 1) * 8) == 2 ? sq(b, buf_set_u64(b, 144, _tl - 1)) : (
                     let _l1 = op_pop_lparen_step(sq(b, buf_set_u64(b, 224, 0)), 0) in
                     let _tl2 = buf_u64(_l1, 144) in
                     (buf_u64(_l1, 224) != 0 || _tl2 <= 0) ? _l1 : (
-                      gb(_l1, 212992 + (_tl2 - 1) * 8) == 2 ? sq(_l1, buf_set_u64(_l1, 144, _tl2 - 1)) : iterate(op_pop_lparen_step, _tl2 < 128 ? _tl2 : 128, _l1)
+                      buf_byte(_l1, 212992 + (_tl2 - 1) * 8) == 2 ? sq(_l1, buf_set_u64(_l1, 144, _tl2 - 1)) : iterate(op_pop_lparen_step, _tl2 < 128 ? _tl2 : 128, _l1)
                     )
                   )
                 ) in
@@ -1993,13 +1993,13 @@ fn compile_expr_step(b:int, i:int) -> int =
                 c == 58 ? (
                   let b1 = flush_op0(b) in
                   let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || gb(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
+            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
               let _c1 = op_pop_colon_step(b1, 0) in
               let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || gb(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
+              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
             ) in
                   let top = buf_u64(b1c, 144) in
-                  (top > 0 && gb(b1c, 212992 + (top - 1) * 8) == 3) ? (
+                  (top > 0 && buf_byte(b1c, 212992 + (top - 1) * 8) == 3) ? (
                     let _pd = buf_set_u64(b1c, 144, top - 1) in
                     let tt = buf_u64(b1c, 344) - 1 in
                     let p_else = buf_u64(b1c, 258048 + tt * 8) in
@@ -2092,7 +2092,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
   (err != 0 || p >= blim) ? b : (
     let p1 = w22_gs_o32_backend_3631be_skip_ws(b, p, blim) in
     p1 >= blim ? (b_wr64(b, 240, blim)) : (
-      let c = gb(b, 2621440 + p1) in
+      let c = buf_byte(b, 2621440 + p1) in
       // Closing brace '}' -> close top control-flow frame (if_then, if_else, or while)
       c == 125 ? (
         let ct = buf_u64(b, 216) in
@@ -2170,7 +2170,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           // `if (<cond>) {`
           is_kw2(b, p1, idlen, 105, 102) == 1 ? (
             let po = w22_gs_o32_backend_3631be_skip_ws(b, e_id, blim) in
-            let has_p = (po < blim && gb(b, 2621440 + po) == 40) ? 1 : 0 in
+            let has_p = (po < blim && buf_byte(b, 2621440 + po) == 40) ? 1 : 0 in
             let pc = has_p == 1 ? match_paren(b, po, blim) : scan_until_char(b, po, blim, 123) in
             let pob = has_p == 1 ? w22_gs_o32_backend_3631be_skip_ws(b, pc + 1, blim) : pc in
             let b1 = compile_expr_range(b, has_p == 1 ? po + 1 : po, pc) in
@@ -2185,7 +2185,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           // `while (<cond>) {`
           is_kw5(b, p1, idlen, 119, 104, 105, 108, 101) == 1 ? (
             let po = w22_gs_o32_backend_3631be_skip_ws(b, e_id, blim) in
-            let has_p = (po < blim && gb(b, 2621440 + po) == 40) ? 1 : 0 in
+            let has_p = (po < blim && buf_byte(b, 2621440 + po) == 40) ? 1 : 0 in
             let pc = has_p == 1 ? match_paren(b, po, blim) : scan_until_char(b, po, blim, 123) in
             let pob = has_p == 1 ? w22_gs_o32_backend_3631be_skip_ws(b, pc + 1, blim) : pc in
             let loop_start = buf_u64(b, 128) in
@@ -2200,7 +2200,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           ) : (
           // Call statement `<fn>(...);` OR Assignment `<var> = <expr>;`
           let peq = w22_gs_o32_backend_3631be_skip_ws(b, e_id, blim) in
-          (peq < blim && gb(b, 2621440 + peq) == 40) ? (
+          (peq < blim && buf_byte(b, 2621440 + peq) == 40) ? (
             let psc = scan_until_char(b, peq + 1, blim, 59) in
             psc >= blim ? (err(b, 54)) : (
               let b1 = compile_expr_range(b, p1, psc) in
@@ -2210,7 +2210,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           ) : (
             let vidx = lookup_var(b, p1, idlen) in
             let psc = scan_until_char(b, peq + 1, blim, 59) in
-            (vidx < 0 || peq >= blim || gb(b, 2621440 + peq) != 61 || psc >= blim) ? (err(b, 53)) : (
+            (vidx < 0 || peq >= blim || buf_byte(b, 2621440 + peq) != 61 || psc >= blim) ? (err(b, 53)) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
               let disp = (256 - (vidx + 1) * 8) & 255 in
               let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
@@ -2228,13 +2228,13 @@ fn build_sym_path(b:int, sid:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _h =
-    sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 115) +
-    sb(b1, 5120 + slen + 2, 121) + sb(b1, 5120 + slen + 3, 109) +
-    sb(b1, 5120 + slen + 4, 95) in
+    buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 115) +
+    buf_set_byte(b1, 5120 + slen + 2, 121) + buf_set_byte(b1, 5120 + slen + 3, 109) +
+    buf_set_byte(b1, 5120 + slen + 4, 95) in
   let p1 = _h != 999999999 ? append_dec(b1, 5120 + slen + 5, sid) : 5120 in
   let _t =
-    sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 98) + sb(b1, p1 + 2, 105) +
-    sb(b1, p1 + 3, 110) + sb(b1, p1 + 4, 0) in
+    buf_set_byte(b1, p1 + 0, 46) + buf_set_byte(b1, p1 + 1, 98) + buf_set_byte(b1, p1 + 2, 105) +
+    buf_set_byte(b1, p1 + 3, 110) + buf_set_byte(b1, p1 + 4, 0) in
   let _len = buf_set_u64(b1, 224, p1 + 4 - 5120) in
   sq(b1, (_t + _len));
 
@@ -2244,13 +2244,13 @@ fn build_manifest_path(b:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _t =
-    sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 109) +
-    sb(b1, 5120 + slen + 2, 97) + sb(b1, 5120 + slen + 3, 110) +
-    sb(b1, 5120 + slen + 4, 105) + sb(b1, 5120 + slen + 5, 102) +
-    sb(b1, 5120 + slen + 6, 101) + sb(b1, 5120 + slen + 7, 115) +
-    sb(b1, 5120 + slen + 8, 116) + sb(b1, 5120 + slen + 9, 46) +
-    sb(b1, 5120 + slen + 10, 111) + sb(b1, 5120 + slen + 11, 51) +
-    sb(b1, 5120 + slen + 12, 50) + sb(b1, 5120 + slen + 13, 0) in
+    buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 109) +
+    buf_set_byte(b1, 5120 + slen + 2, 97) + buf_set_byte(b1, 5120 + slen + 3, 110) +
+    buf_set_byte(b1, 5120 + slen + 4, 105) + buf_set_byte(b1, 5120 + slen + 5, 102) +
+    buf_set_byte(b1, 5120 + slen + 6, 101) + buf_set_byte(b1, 5120 + slen + 7, 115) +
+    buf_set_byte(b1, 5120 + slen + 8, 116) + buf_set_byte(b1, 5120 + slen + 9, 46) +
+    buf_set_byte(b1, 5120 + slen + 10, 111) + buf_set_byte(b1, 5120 + slen + 11, 51) +
+    buf_set_byte(b1, 5120 + slen + 12, 50) + buf_set_byte(b1, 5120 + slen + 13, 0) in
   sq(b1, _t);
 
 effect(mmap)
@@ -2333,9 +2333,9 @@ fn append_reloc_step(b:int, i:int) -> int =
   let roff = bslice_get_u32_le(b, 327680 + i * 8) in
   let rtid = bslice_get_u32_le(b, 327680 + i * 8 + 4) in
   let mp = buf_u64(b, 112) in
-  let _s1 = sb(b, 393216 + mp, 32) in
+  let _s1 = buf_set_byte(b, 393216 + mp, 32) in
   let p1 = _s1 != 999999999 ? append_dec(b, 393216 + mp + 1, roff) : (393216 + mp + 1) in
-  let _s2 = sb(b, p1, 32) in
+  let _s2 = buf_set_byte(b, p1, 32) in
   let p2 = _s2 != 999999999 ? append_dec(b, p1 + 1, rtid) : (p1 + 1) in
   b_wr64(b, 112, p2 - 393216);
 
@@ -2350,11 +2350,11 @@ effect(mmap)
 fn build_slab_path(b:int, mid:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
-  let _m = sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 109) in
+  let _m = buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 109) in
   let p1 = _m != 999999999 ? append_dec(b1, 5120 + slen + 2, mid) : (5120 + slen + 2) in
   let _t =
-    sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 111) + sb(b1, p1 + 2, 51) +
-    sb(b1, p1 + 3, 50) + sb(b1, p1 + 4, 115) + sb(b1, p1 + 5, 0) in
+    buf_set_byte(b1, p1 + 0, 46) + buf_set_byte(b1, p1 + 1, 111) + buf_set_byte(b1, p1 + 2, 51) +
+    buf_set_byte(b1, p1 + 3, 50) + buf_set_byte(b1, p1 + 4, 115) + buf_set_byte(b1, p1 + 5, 0) in
   let _ln = buf_set_u64(b1, 224, p1 + 5 - 5120) in
   sq(b1, (_t + _ln));
 
@@ -2364,12 +2364,12 @@ fn build_slabs_man_path(b:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _t =
-    sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 115) +
-    sb(b1, 5120 + slen + 2, 108) + sb(b1, 5120 + slen + 3, 97) +
-    sb(b1, 5120 + slen + 4, 98) + sb(b1, 5120 + slen + 5, 115) +
-    sb(b1, 5120 + slen + 6, 46) + sb(b1, 5120 + slen + 7, 111) +
-    sb(b1, 5120 + slen + 8, 51) + sb(b1, 5120 + slen + 9, 50) +
-    sb(b1, 5120 + slen + 10, 0) in
+    buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 115) +
+    buf_set_byte(b1, 5120 + slen + 2, 108) + buf_set_byte(b1, 5120 + slen + 3, 97) +
+    buf_set_byte(b1, 5120 + slen + 4, 98) + buf_set_byte(b1, 5120 + slen + 5, 115) +
+    buf_set_byte(b1, 5120 + slen + 6, 46) + buf_set_byte(b1, 5120 + slen + 7, 111) +
+    buf_set_byte(b1, 5120 + slen + 8, 51) + buf_set_byte(b1, 5120 + slen + 9, 50) +
+    buf_set_byte(b1, 5120 + slen + 10, 0) in
   sq(b1, _t);
 
 effect(mmap, openat, write, close)
@@ -2379,8 +2379,8 @@ fn flush_mod_slab(b:int, mid:int) -> int =
   let plen = buf_u64(b, 720016) in
   (mid < 0 || nf <= 0) ? b : (
     let _h =
-      sb(b, 786432 + 0, 71) + sb(b, 786432 + 1, 83) +
-      sb(b, 786432 + 2, 51) + sb(b, 786432 + 3, 83) +
+      buf_set_byte(b, 786432 + 0, 71) + buf_set_byte(b, 786432 + 1, 83) +
+      buf_set_byte(b, 786432 + 2, 51) + buf_set_byte(b, 786432 + 3, 83) +
       bslice_put_u32_le(b, 786432 + 4, 1) +
       bslice_put_u32_le(b, 786432 + 8, nf) +
       bslice_put_u32_le(b, 786432 + 12, plen) in
@@ -2389,7 +2389,7 @@ fn flush_mod_slab(b:int, mid:int) -> int =
     let _w = w22_gs_o32_backend_3631be_write_nofollow(b1, 5120, 786432, 16 + plen, 420) in
     let sm = buf_u64(b1, 720024) in
     let b2 = _w >= 0 ? memcpy_buf(b1, 983040 + sm, 5120, sp_len) : b1 in
-    let _up = _w >= 0 ? (sb(b2, 983040 + sm + sp_len, 10) + buf_set_u64(b2, 720024, sm + sp_len + 1)) : 0 in
+    let _up = _w >= 0 ? (buf_set_byte(b2, 983040 + sm + sp_len, 10) + buf_set_u64(b2, 720024, sm + sp_len + 1)) : 0 in
     let _rs = buf_set_u64(b2, 720016, 0) + buf_set_u64(b2, 720032, 0) in
     sq(b2, (_up + _rs))
   );
@@ -2474,14 +2474,14 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
         let b6p = build_sym_path(b6s, sid) in
         let mp = buf_u64(b6p, 112) in
         let p1 = append_dec(b6p, 393216 + mp, sid) in
-        let _s1 = sb(b6p, p1, 32) in
+        let _s1 = buf_set_byte(b6p, p1, 32) in
         let b7 = _s1 != 999999999 ? memcpy_buf(b6p, p1 + 1, 5120, path_len) : b6p in
         let p2 = p1 + 1 + path_len in
-        let _s2 = sb(b7, p2, 32) in
+        let _s2 = buf_set_byte(b7, p2, 32) in
         let p3 = _s2 != 999999999 ? append_dec(b7, p2 + 1, n_rel) : (p2 + 1) in
         let b8 = iterate(append_reloc_step, n_rel, sq(b7, buf_set_u64(b7, 112, p3 - 393216))) in
         let mp2 = buf_u64(b8, 112) in
-        let _nl = sb(b8, 393216 + mp2, 10) +
+        let _nl = buf_set_byte(b8, 393216 + mp2, 10) +
                   buf_set_u64(b8, 112, mp2 + 1) +
                   buf_set_u64(b8, 80, buf_u64(b8, 80) + n_rel) +
                   buf_set_u64(b8, 88, buf_u64(b8, 88) + code_len) in
@@ -2502,12 +2502,12 @@ effect(mmap)
 /// Checks whether a module path refers to a top-level repo directory.
 fn imp_is_top_dir(b:int, off:int, plen:int) -> int =
   let rem = plen - off in
-  (rem >= 4 && gb(b, 5632 + off) == 115 && gb(b, 5632 + off + 1) == 116 && gb(b, 5632 + off + 2) == 100 && gb(b, 5632 + off + 3) == 47) ? 1 :
-  (rem >= 9 && gb(b, 5632 + off) == 101 && gb(b, 5632 + off + 1) == 120 && gb(b, 5632 + off + 2) == 97 && gb(b, 5632 + off + 3) == 109 && gb(b, 5632 + off + 4) == 112 && gb(b, 5632 + off + 5) == 108 && gb(b, 5632 + off + 6) == 101 && gb(b, 5632 + off + 7) == 115 && gb(b, 5632 + off + 8) == 47) ? 1 :
-  (rem >= 6 && gb(b, 5632 + off) == 116 && gb(b, 5632 + off + 1) == 111 && gb(b, 5632 + off + 2) == 111 && gb(b, 5632 + off + 3) == 108 && gb(b, 5632 + off + 4) == 115 && gb(b, 5632 + off + 5) == 47) ? 1 :
-  (rem >= 6 && gb(b, 5632 + off) == 116 && gb(b, 5632 + off + 1) == 101 && gb(b, 5632 + off + 2) == 115 && gb(b, 5632 + off + 3) == 116 && gb(b, 5632 + off + 4) == 115 && gb(b, 5632 + off + 5) == 47) ? 1 :
-  (rem >= 5 && gb(b, 5632 + off) == 97 && gb(b, 5632 + off + 1) == 112 && gb(b, 5632 + off + 2) == 112 && gb(b, 5632 + off + 3) == 115 && gb(b, 5632 + off + 4) == 47) ? 1 :
-  (rem >= 12 && gb(b, 5632 + off) == 105 && gb(b, 5632 + off + 1) == 110 && gb(b, 5632 + off + 2) == 116 && gb(b, 5632 + off + 3) == 101 && gb(b, 5632 + off + 4) == 103 && gb(b, 5632 + off + 5) == 114 && gb(b, 5632 + off + 6) == 97 && gb(b, 5632 + off + 7) == 116 && gb(b, 5632 + off + 8) == 105 && gb(b, 5632 + off + 9) == 111 && gb(b, 5632 + off + 10) == 110 && gb(b, 5632 + off + 11) == 47) ? 1 : 0;
+  (rem >= 4 && buf_byte(b, 5632 + off) == 115 && buf_byte(b, 5632 + off + 1) == 116 && buf_byte(b, 5632 + off + 2) == 100 && buf_byte(b, 5632 + off + 3) == 47) ? 1 :
+  (rem >= 9 && buf_byte(b, 5632 + off) == 101 && buf_byte(b, 5632 + off + 1) == 120 && buf_byte(b, 5632 + off + 2) == 97 && buf_byte(b, 5632 + off + 3) == 109 && buf_byte(b, 5632 + off + 4) == 112 && buf_byte(b, 5632 + off + 5) == 108 && buf_byte(b, 5632 + off + 6) == 101 && buf_byte(b, 5632 + off + 7) == 115 && buf_byte(b, 5632 + off + 8) == 47) ? 1 :
+  (rem >= 6 && buf_byte(b, 5632 + off) == 116 && buf_byte(b, 5632 + off + 1) == 111 && buf_byte(b, 5632 + off + 2) == 111 && buf_byte(b, 5632 + off + 3) == 108 && buf_byte(b, 5632 + off + 4) == 115 && buf_byte(b, 5632 + off + 5) == 47) ? 1 :
+  (rem >= 6 && buf_byte(b, 5632 + off) == 116 && buf_byte(b, 5632 + off + 1) == 101 && buf_byte(b, 5632 + off + 2) == 115 && buf_byte(b, 5632 + off + 3) == 116 && buf_byte(b, 5632 + off + 4) == 115 && buf_byte(b, 5632 + off + 5) == 47) ? 1 :
+  (rem >= 5 && buf_byte(b, 5632 + off) == 97 && buf_byte(b, 5632 + off + 1) == 112 && buf_byte(b, 5632 + off + 2) == 112 && buf_byte(b, 5632 + off + 3) == 115 && buf_byte(b, 5632 + off + 4) == 47) ? 1 :
+  (rem >= 12 && buf_byte(b, 5632 + off) == 105 && buf_byte(b, 5632 + off + 1) == 110 && buf_byte(b, 5632 + off + 2) == 116 && buf_byte(b, 5632 + off + 3) == 101 && buf_byte(b, 5632 + off + 4) == 103 && buf_byte(b, 5632 + off + 5) == 114 && buf_byte(b, 5632 + off + 6) == 97 && buf_byte(b, 5632 + off + 7) == 116 && buf_byte(b, 5632 + off + 8) == 105 && buf_byte(b, 5632 + off + 9) == 111 && buf_byte(b, 5632 + off + 10) == 110 && buf_byte(b, 5632 + off + 11) == 47) ? 1 : 0;
 
 effect(mmap)
 /// Walks upward one path component looking for the repository root.
@@ -2516,7 +2516,7 @@ fn imp_find_root_step(b:int, j:int) -> int =
   found > 0 ? b : (
     let plen = buf_u64(b, 3802232) in
     j >= plen ? b : (
-      let at_seg = (j > 0 && gb(b, 5632 + j - 1) == 47) ? 1 : 0 in
+      let at_seg = (j > 0 && buf_byte(b, 5632 + j - 1) == 47) ? 1 : 0 in
       (at_seg == 1 && imp_is_top_dir(b, j, plen) == 1) ? (
         let bc = memcpy_buf(b, 3802248, 5632, j) in
         b_wr64(bc, 3802240, j)
@@ -2548,7 +2548,7 @@ fn load_mod_step(b:int, i:int) -> int =
       let n = w22_gs_o32_backend_3631be_read_nofollow(sq(b1r, _sh), 5632, 2621440 + cur, avail) in
       n <= 0 ? (err(b1r, 50)) : (
         let end_off = cur + n + 1 in
-        sq(b1r, sb(b1r, 2621440 + cur + n, 10) + buf_set_u64(b1r, 56, end_off) + buf_set_u64(b1r, 720896 + i * 8, end_off))
+        sq(b1r, buf_set_byte(b1r, 2621440 + cur + n, 10) + buf_set_u64(b1r, 56, end_off) + buf_set_u64(b1r, 720896 + i * 8, end_off))
       )
     )
   );
@@ -2601,7 +2601,7 @@ fn cas_hash_b_step(b:int, i:int) -> int =
   let base_off = buf_u64(b, 3669976) in
   let h = buf_u64(b, 3669960) in
   let c = buf_u64(b, 3669968) in
-  let w = gb(b, base_off + i) in
+  let w = buf_byte(b, base_off + i) in
   sq(b, buf_set_u64(b, 3669960, cas_mix_h(h, w)) + buf_set_u64(b, 3669968, cas_mix_c(c, w)));
 
 effect(mmap)
@@ -2645,19 +2645,19 @@ fn build_cas_path(b:int, h_src:int) -> int =
   let clen = buf_u64(b, 96) in
   let b1 = memcpy_buf(b, 5120, 4096, clen) in
   let _p =
-    sb(b1, 5120 + clen + 0, 47) +
-    sb(b1, 5120 + clen + 1, 99) +
-    sb(b1, 5120 + clen + 2, 95) +
+    buf_set_byte(b1, 5120 + clen + 0, 47) +
+    buf_set_byte(b1, 5120 + clen + 1, 99) +
+    buf_set_byte(b1, 5120 + clen + 2, 95) +
     buf_set_u64(b1, 3669952, 5120 + clen + 3) +
     buf_set_u64(b1, 3669960, h_src) in
   let b2 = iterate(cas_hex_step, 16, sq(b1, _p)) in
   let _t =
-    sb(b2, 5120 + clen + 19, 46) +
-    sb(b2, 5120 + clen + 20, 111) +
-    sb(b2, 5120 + clen + 21, 51) +
-    sb(b2, 5120 + clen + 22, 50) +
-    sb(b2, 5120 + clen + 23, 99) +
-    sb(b2, 5120 + clen + 24, 0) in
+    buf_set_byte(b2, 5120 + clen + 19, 46) +
+    buf_set_byte(b2, 5120 + clen + 20, 111) +
+    buf_set_byte(b2, 5120 + clen + 21, 51) +
+    buf_set_byte(b2, 5120 + clen + 22, 50) +
+    buf_set_byte(b2, 5120 + clen + 23, 99) +
+    buf_set_byte(b2, 5120 + clen + 24, 0) in
   sq(b2, _t);
 
 effect(mmap)
@@ -2760,7 +2760,7 @@ fn imp_skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 3801160) in
   let lim = buf_u64(b, 3801168) in
   p >= lim ? b : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     (c == 32 || c == 9) ? b_wr64(b, 3801160, p + 1) : b
   );
 
@@ -2778,7 +2778,7 @@ fn imp_skip_eol_step(b:int, i:int) -> int =
   let done = buf_u64(b, 3801152) in
   (done != 0 || p >= lim) ? b : (
     (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 3801160, p + 8) : (
-      gb(b, 2621440 + p) == 10 ? sq(b, buf_set_u64(b, 3801160, p + 1) + buf_set_u64(b, 3801152, 1)) : b_wr64(b, 3801160, p + 1)
+      buf_byte(b, 2621440 + p) == 10 ? sq(b, buf_set_u64(b, 3801160, p + 1) + buf_set_u64(b, 3801152, 1)) : b_wr64(b, 3801160, p + 1)
     )
   );
 
@@ -2804,7 +2804,7 @@ fn imp_copy_tok_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 3801176) in
   let done = buf_u64(b, 3801152) in
   (done != 0 || p >= lim || dst >= 470) ? b : (
-    let c = gb(b, 2621440 + p) in
+    let c = buf_byte(b, 2621440 + p) in
     (c == 34 || c == 59 || c == 32 || c == 9 || c == 13 || c == 10) ? b_wr64(b, 3801152, 1) : (
       sq(b, sb(b, 5632 + dst, c) + buf_set_u64(b, 3801160, p + 1) + buf_set_u64(b, 3801176, dst + 1))
     )
@@ -2814,35 +2814,35 @@ effect(mmap)
 /// Checks whether the current line starts with an import keyword.
 fn imp_match_kw(b:int, p:int, lim:int) -> int =
   p + 7 > lim ? 0 : (
-  gb(b, 2621440 + p) != 105 ? 0 : (
-  gb(b, 2621440 + p + 1) != 109 ? 0 : (
-  gb(b, 2621440 + p + 2) != 112 ? 0 : (
-  gb(b, 2621440 + p + 3) != 111 ? 0 : (
-  gb(b, 2621440 + p + 4) != 114 ? 0 : (
-  gb(b, 2621440 + p + 5) != 116 ? 0 : (
-  (gb(b, 2621440 + p + 6) == 32 || gb(b, 2621440 + p + 6) == 9) ? 1 : 0)))))));
+  buf_byte(b, 2621440 + p) != 105 ? 0 : (
+  buf_byte(b, 2621440 + p + 1) != 109 ? 0 : (
+  buf_byte(b, 2621440 + p + 2) != 112 ? 0 : (
+  buf_byte(b, 2621440 + p + 3) != 111 ? 0 : (
+  buf_byte(b, 2621440 + p + 4) != 114 ? 0 : (
+  buf_byte(b, 2621440 + p + 5) != 116 ? 0 : (
+  (buf_byte(b, 2621440 + p + 6) == 32 || buf_byte(b, 2621440 + p + 6) == 9) ? 1 : 0)))))));
 
 effect(mmap)
 /// Checks whether an import path targets std/slice.gs.
 fn imp_is_std_slice(b:int, plen:int) -> int =
   plen != 12 ? 0 : (
-  gb(b, 5632) != 115 ? 0 : (
-  gb(b, 5633) != 116 ? 0 : (
-  gb(b, 5634) != 100 ? 0 : (
-  gb(b, 5635) != 47 ? 0 : (
-  gb(b, 5636) != 115 ? 0 : (
-  gb(b, 5637) != 108 ? 0 : (
-  gb(b, 5638) != 105 ? 0 : (
-  gb(b, 5639) != 99 ? 0 : (
-  gb(b, 5640) != 101 ? 0 : (
-  gb(b, 5641) != 46 ? 0 : (
-  gb(b, 5642) != 103 ? 0 : (
-  gb(b, 5643) != 115 ? 0 : 1))))))))))));
+  buf_byte(b, 5632) != 115 ? 0 : (
+  buf_byte(b, 5633) != 116 ? 0 : (
+  buf_byte(b, 5634) != 100 ? 0 : (
+  buf_byte(b, 5635) != 47 ? 0 : (
+  buf_byte(b, 5636) != 115 ? 0 : (
+  buf_byte(b, 5637) != 108 ? 0 : (
+  buf_byte(b, 5638) != 105 ? 0 : (
+  buf_byte(b, 5639) != 99 ? 0 : (
+  buf_byte(b, 5640) != 101 ? 0 : (
+  buf_byte(b, 5641) != 46 ? 0 : (
+  buf_byte(b, 5642) != 103 ? 0 : (
+  buf_byte(b, 5643) != 115 ? 0 : 1))))))))))));
 
 effect(mmap)
 /// Scans backward one byte looking for the last '/' in a path.
 fn imp_dir_scan_step(b:int, i:int) -> int =
-  let c = gb(b, 5632 + i) in
+  let c = buf_byte(b, 5632 + i) in
   c == 47 ? b_wr64(b, 3803504, i + 1) : b;
 
 effect(mmap)
@@ -2859,7 +2859,7 @@ effect(mmap)
 fn imp_build_sib_path(b:int, dlen:int, flen:int) -> int =
   let b1 = memcpy_buf(b, 3804024, 3803512, dlen) in
   let b2 = memcpy_buf(b1, 3804024 + dlen, 5632, flen) in
-  sq(b2, sb(b2, 3804024 + dlen + flen, 0));
+  sq(b2, buf_set_byte(b2, 3804024 + dlen + flen, 0));
 
 effect(mmap, openat, read, close)
 /// Appends a newly resolved module entry to the load queue.
@@ -2868,7 +2868,7 @@ fn imp_append_loaded(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> in
   sq(b,
     buf_set_u64(b, 3801216 + n_seen * 8, h) +
     buf_set_u64(b, 3801208, n_seen + 1) +
-    sb(b, 2621440 + cur + n, 10) +
+    buf_set_byte(b, 2621440 + cur + n, 10) +
     buf_set_u64(b, 56, end_off) +
     buf_set_u64(b, 720896 + n_mods * 8, end_off) +
     buf_set_u64(b, 720000, n_mods + 1));
@@ -2889,9 +2889,9 @@ fn auto_imp_try_sib(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int)
 effect(mmap, openat, read, close)
 /// Attempts to load an auto-discovered module from candidate paths.
 fn auto_imp_try_load(b:int, plen:int) -> int =
-  let has_ext = (plen >= 3 && gb(b, 5632 + plen - 3) == 46 && gb(b, 5632 + plen - 2) == 103 && gb(b, 5632 + plen - 1) == 115) ? 1 : 0 in
+  let has_ext = (plen >= 3 && buf_byte(b, 5632 + plen - 3) == 46 && buf_byte(b, 5632 + plen - 2) == 103 && buf_byte(b, 5632 + plen - 1) == 115) ? 1 : 0 in
   let flen = has_ext == 1 ? plen : (plen + 3) in
-  let _ex = has_ext == 1 ? sb(b, 5632 + plen, 0) : (sb(b, 5632 + plen, 46) + sb(b, 5632 + plen + 1, 103) + sb(b, 5632 + plen + 2, 115) + sb(b, 5632 + plen + 3, 0)) in
+  let _ex = has_ext == 1 ? buf_set_byte(b, 5632 + plen, 0) : (buf_set_byte(b, 5632 + plen, 46) + buf_set_byte(b, 5632 + plen + 1, 103) + buf_set_byte(b, 5632 + plen + 2, 115) + buf_set_byte(b, 5632 + plen + 3, 0)) in
   let b1 = sq(b, _ex) in
   imp_is_std_slice(b1, flen) == 1 ? b1 : (
     let h = imp_hash_buf(b1, 5632, flen) in
@@ -2903,7 +2903,7 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
       avail <= 16 ? b1 : (
         let n0 = w22_gs_o32_backend_3631be_read_nofollow(b1, 5632, 2621440 + cur, avail) in
         let rlen = buf_u64(b1, 3802240) in
-        let n = (n0 <= 0 && rlen > 0 && gb(b1, 5632) != 47 && (rlen + flen) < 478) ? (
+        let n = (n0 <= 0 && rlen > 0 && buf_byte(b1, 5632) != 47 && (rlen + flen) < 478) ? (
           let br = memcpy_buf(b1, 3802760, 3802248, rlen) in
           let br2 = memcpy_buf(br, 3802760 + rlen, 5632, flen + 1) in
           w22_gs_o32_backend_3631be_read_nofollow(br2, 3802760, 2621440 + cur, avail)
@@ -2920,14 +2920,14 @@ fn auto_imp_line_step(b:int, i:int) -> int =
   let p0 = buf_u64(b, 3801200) in
   let lim = buf_u64(b, 56) in
   p0 >= lim ? b : (
-    let at_sol = (p0 == 0 || gb(b, 2621440 + p0 - 1) == 10) ? 1 : 0 in
-    let p1 = (at_sol == 1 && (gb(b, 2621440 + p0) == 32 || gb(b, 2621440 + p0) == 9)) ? imp_skip_ws(b, p0, lim) : p0 in
+    let at_sol = (p0 == 0 || buf_byte(b, 2621440 + p0 - 1) == 10) ? 1 : 0 in
+    let p1 = (at_sol == 1 && (buf_byte(b, 2621440 + p0) == 32 || buf_byte(b, 2621440 + p0) == 9)) ? imp_skip_ws(b, p0, lim) : p0 in
     let is_imp = at_sol == 1 ? imp_match_kw(b, p1, lim) : 0 in
     let p_next = imp_skip_eol(b, p0, lim) in
     is_imp == 0 ? b_wr64(b, 3801200, p_next) : (
       let p2 = imp_skip_ws(b, p1 + 7, lim) in
-      let p3a = (p2 < lim && gb(b, 2621440 + p2) == 34) ? (p2 + 1) : p2 in
-      let p3 = (p3a + 2 < lim && gb(b, 2621440 + p3a) == 46 && gb(b, 2621440 + p3a + 1) == 47) ? (p3a + 2) : p3a in
+      let p3a = (p2 < lim && buf_byte(b, 2621440 + p2) == 34) ? (p2 + 1) : p2 in
+      let p3 = (p3a + 2 < lim && buf_byte(b, 2621440 + p3a) == 46 && buf_byte(b, 2621440 + p3a + 1) == 47) ? (p3a + 2) : p3a in
       let _s = buf_set_u64(b, 3801160, p3) + buf_set_u64(b, 3801168, lim) + buf_set_u64(b, 3801176, 0) + buf_set_u64(b, 3801152, 0) in
       let _bt1 = iterate(imp_copy_tok_step, 32, sq(b, _s)) in
       let _bt2 = (buf_u64(_bt1, 3801152) != 0 || buf_u64(_bt1, 3801160) >= lim || buf_u64(_bt1, 3801176) >= 470) ? _bt1 : iterate(imp_copy_tok_step, 64, _bt1) in
@@ -2957,9 +2957,9 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _sc =
-    sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 115) +
-    sb(b1, 4608 + cdir_len + 2, 101) + sb(b1, 4608 + cdir_len + 3, 99) +
-    sb(b1, 4608 + cdir_len + 4, 0) in
+    buf_set_byte(b1, 4608 + cdir_len + 0, 47) + buf_set_byte(b1, 4608 + cdir_len + 1, 115) +
+    buf_set_byte(b1, 4608 + cdir_len + 2, 101) + buf_set_byte(b1, 4608 + cdir_len + 3, 99) +
+    buf_set_byte(b1, 4608 + cdir_len + 4, 0) in
   let _mk2 = _sc != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let sec_len = cdir_len + 4 in
   let _in =
@@ -3030,12 +3030,12 @@ fn main() -> int =
     sys_exit(sq(2, _w))
   ) : (
     let b1 = w22_gs_o32_backend_3631be_copy_argv_z(b0, 1, 2560, 32) in
-    let is_emit = (gb(b1, 2560) == 101 && gb(b1, 2561) == 109 &&
-                   gb(b1, 2562) == 105 && gb(b1, 2563) == 116 && gb(b1, 2564) == 0) ? 1 : 0 in
-    let is_lib = (gb(b1, 2560) == 101 && gb(b1, 2561) == 109 &&
-                  gb(b1, 2562) == 105 && gb(b1, 2563) == 116 && gb(b1, 2564) == 45 &&
-                  gb(b1, 2565) == 108 && gb(b1, 2566) == 105 && gb(b1, 2567) == 98 &&
-                  gb(b1, 2568) == 0) ? 1 : 0 in
+    let is_emit = (buf_byte(b1, 2560) == 101 && buf_byte(b1, 2561) == 109 &&
+                   buf_byte(b1, 2562) == 105 && buf_byte(b1, 2563) == 116 && buf_byte(b1, 2564) == 0) ? 1 : 0 in
+    let is_lib = (buf_byte(b1, 2560) == 101 && buf_byte(b1, 2561) == 109 &&
+                  buf_byte(b1, 2562) == 105 && buf_byte(b1, 2563) == 116 && buf_byte(b1, 2564) == 45 &&
+                  buf_byte(b1, 2565) == 108 && buf_byte(b1, 2566) == 105 && buf_byte(b1, 2567) == 98 &&
+                  buf_byte(b1, 2568) == 0) ? 1 : 0 in
     (is_emit == 1 || is_lib == 1) ? (
       let b2 = w22_gs_o32_backend_3631be_copy_argv_z(b1, 2, 4096, 480) in
       let n_mods = argc - 3 in

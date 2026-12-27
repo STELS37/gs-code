@@ -7,10 +7,10 @@ effect(mmap) fn gh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Reads a 32-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn gh_u32_le(b:int, o:int) -> int =
-gh_ub(b, o) | (gh_ub(b, o + 1) << 8) | (gh_ub(b, o + 2) << 16) | (gh_ub(b, o + 3) << 24);
+buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 /// Reads a 32-bit big-endian unsigned integer from buffer `b` at offset `o`.
 effect(mmap) fn gh_u32_be(b:int, o:int) -> int =
-(gh_ub(b, o) << 24) | (gh_ub(b, o + 1) << 16) | (gh_ub(b, o + 2) << 8) | gh_ub(b, o + 3);
+(buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 /// Writes a 32-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn gh_p16_le(b:int, o:int, v:int) -> int = gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8);
 /// Writes a 16-bit big-endian integer v into buffer b at offset o.
@@ -30,14 +30,14 @@ fn gh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
 fn gh_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Iteration step that copies byte `i` from `src` to `dst` via `cfg`.
-effect(mmap) fn gh_zero_s(acc:int, i:int, dst:int) -> int = acc + (gh_sb(dst, i, 0) & 0);
+effect(mmap) fn gh_zero_s(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
 /// Zero-fills n bytes starting at destination buffer dst.
 effect(mmap) fn gh_zero(dst:int, n:int) -> int = iterate(gh_zero_s, n, 0, dst);
 /// Copies one byte during gateway HTTP buffer copy iteration.
 effect(mmap) fn gh_copy_s(acc:int, i:int, cfg:int) -> int =
 let dst = buf_u64(cfg, 0) in
 let src = buf_u64(cfg, 8) in
-acc + (gh_sb(dst, i, gh_ub(src, i)) & 0);
+acc + (gh_sb(dst, i, buf_byte(src, i)) & 0);
 /// Copies `n` bytes from `src` to `dst` using scratch config `cfg`.
 effect(mmap) fn gh_copy(dst:int, src:int, n:int, cfg:int) -> int =
 let _u = buf_set_u64(cfg, 0, dst) + buf_set_u64(cfg, 8, src) in
@@ -46,7 +46,7 @@ iterate(gh_copy_s, n, 0 + (_u & 0), cfg);
 effect(mmap) fn gh_ct_eq32_s(acc:int, i:int, cfg:int) -> int =
 let a = buf_u64(cfg, 0) in
 let b = buf_u64(cfg, 8) in
-acc | (gh_ub(a, i) ^ gh_ub(b, i));
+acc | (buf_byte(a, i) ^ buf_byte(b, i));
 /// Compares two 32-byte buffers in constant time; returns 1 if equal.
 effect(mmap) fn gh_ct_eq32(a:int, b:int, cfg:int) -> int =
 let _u = buf_set_u64(cfg, 0, a) + buf_set_u64(cfg, 8, b) in
@@ -65,10 +65,10 @@ let src = buf_u64(cfg, 0) in
 let dst = buf_u64(cfg, 8) in
 let q = i * 4 in
 let o = i * 3 in
-let v0 = gh_b64u_val(gh_ub(src, q)) in
-let v1 = gh_b64u_val(gh_ub(src, q + 1)) in
-let v2 = gh_b64u_val(gh_ub(src, q + 2)) in
-let v3 = gh_b64u_val(gh_ub(src, q + 3)) in
+let v0 = gh_b64u_val(buf_byte(src, q)) in
+let v1 = gh_b64u_val(buf_byte(src, q + 1)) in
+let v2 = gh_b64u_val(buf_byte(src, q + 2)) in
+let v3 = gh_b64u_val(buf_byte(src, q + 3)) in
 (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) ? (0 - 1) : (
 let w = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3 in
 let _u = gh_sb(dst, o, w >> 16) + gh_sb(dst, o + 1, w >> 8) + gh_sb(dst, o + 2, w) in
@@ -81,9 +81,9 @@ slen != 43 ? (0 - 1) : (
 let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, dst) in
 let r = iterate(gh_b64u_dec32_s, 10, 0 + (_u & 0), cfg) in
 r < 0 ? (0 - 1) : (
-let v0 = gh_b64u_val(gh_ub(src, 40)) in
-let v1 = gh_b64u_val(gh_ub(src, 41)) in
-let v2 = gh_b64u_val(gh_ub(src, 42)) in
+let v0 = gh_b64u_val(buf_byte(src, 40)) in
+let v1 = gh_b64u_val(buf_byte(src, 41)) in
+let v2 = gh_b64u_val(buf_byte(src, 42)) in
 (v0 < 0 || v1 < 0 || v2 < 0) ? (0 - 1) : (
 let w = (v0 << 12) | (v1 << 6) | v2 in
 let _u2 = gh_sb(dst, 30, w >> 10) + gh_sb(dst, 31, w >> 2) in
@@ -171,7 +171,7 @@ let _ub = iterate(gh_sha_blk_s, nfull, 0 + ((_ui + _u0) & 0), cfg) in
 let rem = slen - nfull * 64 in
 let _uz = gh_zero(pad, 128) in
 let _uc = rem > 0 ? gh_copy(pad, src + nfull * 64, rem, cfg + 32) : 0 in
-let _u1 = gh_sb(pad, rem, 128) in
+let _u1 = buf_set_byte(pad, rem, 128) in
 let tlen = rem < 56 ? 64 : 128 in
 let bl = slen * 8 in
 let _ul = gh_p32_be(pad, tlen - 4, bl) + gh_p32_be(pad, tlen - 8, bl >> 32) in
@@ -185,7 +185,7 @@ effect(mmap) fn gh_xor_pad_s(acc:int, i:int, cfg:int) -> int =
 let kbuf = buf_u64(cfg, 0) in
 let dst = buf_u64(cfg, 8) in
 let x = buf_u64(cfg, 16) in
-acc + (gh_sb(dst, i, gh_ub(kbuf, i) ^ x) & 0);
+acc + (gh_sb(dst, i, buf_byte(kbuf, i) ^ x) & 0);
 /// Computes HMAC-SHA256 of `msg[0..mlen]` under `key[0..klen]` into `out`.
 effect(mmap) fn gh_hmac_sha256(key:int, klen:int, msg:int, mlen:int, out:int, mem:int) -> int =
 let kbuf = mem + 36864 in
@@ -215,7 +215,7 @@ effect(mmap) fn gh_find_dot_s(acc:int, i:int, cfg:int) -> int =
 acc >= 0 ? acc : (
 let p = buf_u64(cfg, 0) in
 let start = buf_u64(cfg, 8) in
-gh_ub(p, start + i) == 46 ? (start + i) : (0 - 1)
+buf_byte(p, start + i) == 46 ? (start + i) : (0 - 1)
 );
 /// Verifies an HS256-signed JWT token against `key` using HMAC-SHA256.
 effect(mmap) fn gh_verify_jwt_hs256(tok:int, tlen:int, key:int, klen:int, mem:int) -> int =
@@ -243,7 +243,7 @@ effect(mmap) fn gh_parse_int_s(acc:int, i:int, buf:int) -> int =
 let val = acc >> 1 in
 let stop = acc & 1 in
 stop != 0 ? acc : (
-let c = gh_ub(buf, i) in
+let c = buf_byte(buf, i) in
 gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 1) | 0) : ((val << 1) | 1)
 );
 /// Parses a leading non-negative decimal integer from `buf[0..maxn]`.
@@ -254,7 +254,7 @@ effect(mmap) fn gh_find_ch_s(acc:int, i:int, cfg:int) -> int =
 acc >= 0 ? acc : (
 let buf = buf_u64(cfg, 0) in
 let ch = buf_u64(cfg, 8) in
-gh_ub(buf, i) == ch ? i : (0 - 1)
+buf_byte(buf, i) == ch ? i : (0 - 1)
 );
 /// Finds the first occurrence of byte `ch` in `buf[0..n]`, or -1.
 effect(mmap) fn gh_find_ch(buf:int, n:int, ch:int, cfg:int) -> int =
@@ -270,31 +270,31 @@ let q = gh_find_ch(p, l, 63, cfg) in
 q >= 0 ? q : l;
 /// Matches a request path against known gateway routes and returns its route ID.
 effect(mmap) fn gh_match_route(p:int, l:int) -> int =
-(l >= 16 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 99 &&
-gh_ub(p, 10) == 104 && gh_ub(p, 15) == 104) ? 99 :
-(l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 115 &&
-gh_ub(p, 11) == 45 && gh_ub(p, 16) == 112 && gh_ub(p, 24) == 108) ? 98 :
-(l >= 9 && buf_u64(p, 0) == 7597679419228713775 && gh_ub(p, 8) == 47) ? 2 :
-(l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 110 &&
-gh_ub(p, 6) == 111 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 105 &&
-gh_ub(p, 9) == 102 && gh_ub(p, 17) == 47) ? 25 :
-(l >= 17 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 117 && gh_ub(p, 10) == 108 &&
-gh_ub(p, 11) == 111 && gh_ub(p, 12) == 103) ? 20 :
-(l >= 19 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-gh_ub(p, 8) == 97 && gh_ub(p, 9) == 105) ? 1 :
-(l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-gh_ub(p, 8) == 115 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 111) ? 3 :
-(l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-gh_ub(p, 8) == 99 && gh_ub(p, 17) == 45 && gh_ub(p, 18) == 102) ? 15 :
-(l >= 23 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 14) == 45 &&
-gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
+(l >= 16 && buf_byte(p, 0) == 47 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 99 &&
+buf_byte(p, 10) == 104 && buf_byte(p, 15) == 104) ? 99 :
+(l >= 25 && buf_byte(p, 0) == 47 && buf_byte(p, 1) == 97 && buf_byte(p, 5) == 115 &&
+buf_byte(p, 11) == 45 && buf_byte(p, 16) == 112 && buf_byte(p, 24) == 108) ? 98 :
+(l >= 9 && buf_u64(p, 0) == 7597679419228713775 && buf_byte(p, 8) == 47) ? 2 :
+(l >= 18 && buf_byte(p, 0) == 47 && buf_byte(p, 1) == 97 && buf_byte(p, 5) == 110 &&
+buf_byte(p, 6) == 111 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 105 &&
+buf_byte(p, 9) == 102 && buf_byte(p, 17) == 47) ? 25 :
+(l >= 17 && buf_byte(p, 0) == 47 && buf_byte(p, 5) == 117 && buf_byte(p, 10) == 108 &&
+buf_byte(p, 11) == 111 && buf_byte(p, 12) == 103) ? 20 :
+(l >= 19 && buf_byte(p, 0) == 47 && buf_byte(p, 5) == 118 && buf_byte(p, 6) == 49 &&
+buf_byte(p, 8) == 97 && buf_byte(p, 9) == 105) ? 1 :
+(l >= 18 && buf_byte(p, 0) == 47 && buf_byte(p, 5) == 118 && buf_byte(p, 6) == 49 &&
+buf_byte(p, 8) == 115 && buf_byte(p, 14) == 45 && buf_byte(p, 15) == 111) ? 3 :
+(l >= 25 && buf_byte(p, 0) == 47 && buf_byte(p, 5) == 118 && buf_byte(p, 6) == 49 &&
+buf_byte(p, 8) == 99 && buf_byte(p, 17) == 45 && buf_byte(p, 18) == 102) ? 15 :
+(l >= 23 && buf_byte(p, 0) == 47 && buf_byte(p, 5) == 116 && buf_byte(p, 14) == 45 &&
+buf_byte(p, 19) == 115 && buf_byte(p, 22) == 110) ? 50 :
 (l >= 26 && buf_u64(p, 0) == 7021802516005282095 && buf_u64(p, 8) == 7002381030475723630 && buf_u64(p, 16) == 7956018234492150627 && (buf_u64(p, 24) & 65535) == 12135) ? 30 :
 (l >= 34 && buf_u64(p, 0) == 8245940488254808367 && buf_u64(p, 8) == 8372021748486460523 && buf_u64(p, 16) == 8390891584508289394 && buf_u64(p, 24) == 7598819921939882817 && (buf_u64(p, 32) & 65535) == 26478) ? 30 :
 (l >= 21 && buf_u64(p, 0) == 8030045053520081967 && buf_u64(p, 8) == 7959390389104899186 && (buf_u64(p, 16) & 1099511627775) == 203598752116) ? 30 :
 (l >= 15 && buf_u64(p, 0) == 7453294859209695535 && (buf_u64(p, 8) & 72057594037927935) == 13356194713596777) ? 35 :
 (l >= 11 && buf_u64(p, 0) == 7598825367824985135 && (buf_u64(p, 8) & 16777215) == 3109731) ? 35 :
 (l >= 10 && buf_u64(p, 0) == 7308901494692012335 && (buf_u64(p, 8) & 65535) == 12131) ? 40 :
-(l >= 13 && (buf_u64(p, 0) & 281474976710655) == 129946004513071 && (gh_ub(p, 6) == 49 || gh_ub(p, 6) == 50) && (buf_u64(p, 7) & 281474976710655) == 52103950004015) ? 40 :
+(l >= 13 && (buf_u64(p, 0) & 281474976710655) == 129946004513071 && (buf_byte(p, 6) == 49 || buf_byte(p, 6) == 50) && (buf_u64(p, 7) & 281474976710655) == 52103950004015) ? 40 :
 (l >= 10 && buf_u64(p, 0) == 7593470497123229999 && (buf_u64(p, 8) & 65535) == 12140) ? 45 :
 (l >= 13 && buf_u64(p, 0) == 3400629139645948207 && (buf_u64(p, 8) & 1099511627775) == 203682308461) ? 45 :
 (l >= 21 && buf_u64(p, 0) == 7596555726750769455 && buf_u64(p, 8) == 8462656715869154917 && (buf_u64(p, 16) & 1099511627775) == 203800474469) ? 50 :
@@ -340,8 +340,8 @@ effect(mmap) fn gh_hex_dec32_s(acc:int, i:int, cfg:int) -> int =
 acc < 0 ? acc : (
 let src = buf_u64(cfg, 0) in
 let dst = buf_u64(cfg, 8) in
-let hi = gh_hex_val(gh_ub(src, i * 2)) in
-let lo = gh_hex_val(gh_ub(src, i * 2 + 1)) in
+let hi = gh_hex_val(buf_byte(src, i * 2)) in
+let lo = gh_hex_val(buf_byte(src, i * 2 + 1)) in
 (hi < 0 || lo < 0) ? (0 - 1) : (
 let _u = gh_sb(dst, i, (hi << 4) | lo) in
 acc + (_u & 0)
@@ -359,19 +359,19 @@ fn gh_is_uuid_char(c:int) -> int =
 ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70) || c == 45) ? 1 : 0;
 /// Iteration step validating UUID segment characters.
 effect(mmap) fn gh_uuid_seg_s(acc:int, i:int, p:int) -> int =
-gh_is_uuid_char(gh_ub(p, i)) == 1 ? acc : 1;
+gh_is_uuid_char(buf_byte(p, i)) == 1 ? acc : 1;
 /// Returns 1 if `p[0..len]` is a non-empty `[0-9a-fA-F-]+` segment.
 effect(mmap) fn gh_is_uuid(p:int, len:int) -> int =
 (len > 0 && iterate(gh_uuid_seg_s, len, 0, p) == 0) ? 1 : 0;
 /// Matches `X-Slteshka-Client-Requests-Telegram-Token:` (42 B).
 effect(mmap) fn gh_hdr_cr_tg(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_lower(gh_ub(p, 2)) == 115 && gh_lower(gh_ub(p, 3)) == 108 && gh_lower(gh_ub(p, 4)) == 116 && gh_lower(gh_ub(p, 5)) == 101 && gh_lower(gh_ub(p, 6)) == 115 && gh_lower(gh_ub(p, 7)) == 104 && gh_lower(gh_ub(p, 8)) == 107 && gh_lower(gh_ub(p, 9)) == 97 && gh_ub(p, 10) == 45 && gh_lower(gh_ub(p, 11)) == 99 && gh_lower(gh_ub(p, 12)) == 108 && gh_lower(gh_ub(p, 13)) == 105 && gh_lower(gh_ub(p, 14)) == 101 && gh_lower(gh_ub(p, 15)) == 110 && gh_lower(gh_ub(p, 16)) == 116 && gh_ub(p, 17) == 45 && gh_lower(gh_ub(p, 18)) == 114 && gh_lower(gh_ub(p, 19)) == 101 && gh_lower(gh_ub(p, 20)) == 113 && gh_lower(gh_ub(p, 21)) == 117 && gh_lower(gh_ub(p, 22)) == 101 && gh_lower(gh_ub(p, 23)) == 115 && gh_lower(gh_ub(p, 24)) == 116 && gh_lower(gh_ub(p, 25)) == 115 && gh_ub(p, 26) == 45 && gh_lower(gh_ub(p, 27)) == 116 && gh_lower(gh_ub(p, 28)) == 101 && gh_lower(gh_ub(p, 29)) == 108 && gh_lower(gh_ub(p, 30)) == 101 && gh_lower(gh_ub(p, 31)) == 103 && gh_lower(gh_ub(p, 32)) == 114 && gh_lower(gh_ub(p, 33)) == 97 && gh_lower(gh_ub(p, 34)) == 109 && gh_ub(p, 35) == 45 && gh_lower(gh_ub(p, 36)) == 116 && gh_lower(gh_ub(p, 37)) == 111 && gh_lower(gh_ub(p, 38)) == 107 && gh_lower(gh_ub(p, 39)) == 101 && gh_lower(gh_ub(p, 40)) == 110 && gh_ub(p, 41) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 120 && buf_byte(p, 1) == 45 && gh_lower(buf_byte(p, 2)) == 115 && gh_lower(buf_byte(p, 3)) == 108 && gh_lower(buf_byte(p, 4)) == 116 && gh_lower(buf_byte(p, 5)) == 101 && gh_lower(buf_byte(p, 6)) == 115 && gh_lower(buf_byte(p, 7)) == 104 && gh_lower(buf_byte(p, 8)) == 107 && gh_lower(buf_byte(p, 9)) == 97 && buf_byte(p, 10) == 45 && gh_lower(buf_byte(p, 11)) == 99 && gh_lower(buf_byte(p, 12)) == 108 && gh_lower(buf_byte(p, 13)) == 105 && gh_lower(buf_byte(p, 14)) == 101 && gh_lower(buf_byte(p, 15)) == 110 && gh_lower(buf_byte(p, 16)) == 116 && buf_byte(p, 17) == 45 && gh_lower(buf_byte(p, 18)) == 114 && gh_lower(buf_byte(p, 19)) == 101 && gh_lower(buf_byte(p, 20)) == 113 && gh_lower(buf_byte(p, 21)) == 117 && gh_lower(buf_byte(p, 22)) == 101 && gh_lower(buf_byte(p, 23)) == 115 && gh_lower(buf_byte(p, 24)) == 116 && gh_lower(buf_byte(p, 25)) == 115 && buf_byte(p, 26) == 45 && gh_lower(buf_byte(p, 27)) == 116 && gh_lower(buf_byte(p, 28)) == 101 && gh_lower(buf_byte(p, 29)) == 108 && gh_lower(buf_byte(p, 30)) == 101 && gh_lower(buf_byte(p, 31)) == 103 && gh_lower(buf_byte(p, 32)) == 114 && gh_lower(buf_byte(p, 33)) == 97 && gh_lower(buf_byte(p, 34)) == 109 && buf_byte(p, 35) == 45 && gh_lower(buf_byte(p, 36)) == 116 && gh_lower(buf_byte(p, 37)) == 111 && gh_lower(buf_byte(p, 38)) == 107 && gh_lower(buf_byte(p, 39)) == 101 && gh_lower(buf_byte(p, 40)) == 110 && buf_byte(p, 41) == 58) ? 1 : 0;
 /// Matches `X-Slteshka-Client-Requests-Service-Token:` (41 B).
 effect(mmap) fn gh_hdr_cr_svc(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_lower(gh_ub(p, 2)) == 115 && gh_lower(gh_ub(p, 3)) == 108 && gh_lower(gh_ub(p, 4)) == 116 && gh_lower(gh_ub(p, 5)) == 101 && gh_lower(gh_ub(p, 6)) == 115 && gh_lower(gh_ub(p, 7)) == 104 && gh_lower(gh_ub(p, 8)) == 107 && gh_lower(gh_ub(p, 9)) == 97 && gh_ub(p, 10) == 45 && gh_lower(gh_ub(p, 11)) == 99 && gh_lower(gh_ub(p, 12)) == 108 && gh_lower(gh_ub(p, 13)) == 105 && gh_lower(gh_ub(p, 14)) == 101 && gh_lower(gh_ub(p, 15)) == 110 && gh_lower(gh_ub(p, 16)) == 116 && gh_ub(p, 17) == 45 && gh_lower(gh_ub(p, 18)) == 114 && gh_lower(gh_ub(p, 19)) == 101 && gh_lower(gh_ub(p, 20)) == 113 && gh_lower(gh_ub(p, 21)) == 117 && gh_lower(gh_ub(p, 22)) == 101 && gh_lower(gh_ub(p, 23)) == 115 && gh_lower(gh_ub(p, 24)) == 116 && gh_lower(gh_ub(p, 25)) == 115 && gh_ub(p, 26) == 45 && gh_lower(gh_ub(p, 27)) == 115 && gh_lower(gh_ub(p, 28)) == 101 && gh_lower(gh_ub(p, 29)) == 114 && gh_lower(gh_ub(p, 30)) == 118 && gh_lower(gh_ub(p, 31)) == 105 && gh_lower(gh_ub(p, 32)) == 99 && gh_lower(gh_ub(p, 33)) == 101 && gh_ub(p, 34) == 45 && gh_lower(gh_ub(p, 35)) == 116 && gh_lower(gh_ub(p, 36)) == 111 && gh_lower(gh_ub(p, 37)) == 107 && gh_lower(gh_ub(p, 38)) == 101 && gh_lower(gh_ub(p, 39)) == 110 && gh_ub(p, 40) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 120 && buf_byte(p, 1) == 45 && gh_lower(buf_byte(p, 2)) == 115 && gh_lower(buf_byte(p, 3)) == 108 && gh_lower(buf_byte(p, 4)) == 116 && gh_lower(buf_byte(p, 5)) == 101 && gh_lower(buf_byte(p, 6)) == 115 && gh_lower(buf_byte(p, 7)) == 104 && gh_lower(buf_byte(p, 8)) == 107 && gh_lower(buf_byte(p, 9)) == 97 && buf_byte(p, 10) == 45 && gh_lower(buf_byte(p, 11)) == 99 && gh_lower(buf_byte(p, 12)) == 108 && gh_lower(buf_byte(p, 13)) == 105 && gh_lower(buf_byte(p, 14)) == 101 && gh_lower(buf_byte(p, 15)) == 110 && gh_lower(buf_byte(p, 16)) == 116 && buf_byte(p, 17) == 45 && gh_lower(buf_byte(p, 18)) == 114 && gh_lower(buf_byte(p, 19)) == 101 && gh_lower(buf_byte(p, 20)) == 113 && gh_lower(buf_byte(p, 21)) == 117 && gh_lower(buf_byte(p, 22)) == 101 && gh_lower(buf_byte(p, 23)) == 115 && gh_lower(buf_byte(p, 24)) == 116 && gh_lower(buf_byte(p, 25)) == 115 && buf_byte(p, 26) == 45 && gh_lower(buf_byte(p, 27)) == 115 && gh_lower(buf_byte(p, 28)) == 101 && gh_lower(buf_byte(p, 29)) == 114 && gh_lower(buf_byte(p, 30)) == 118 && gh_lower(buf_byte(p, 31)) == 105 && gh_lower(buf_byte(p, 32)) == 99 && gh_lower(buf_byte(p, 33)) == 101 && buf_byte(p, 34) == 45 && gh_lower(buf_byte(p, 35)) == 116 && gh_lower(buf_byte(p, 36)) == 111 && gh_lower(buf_byte(p, 37)) == 107 && gh_lower(buf_byte(p, 38)) == 101 && gh_lower(buf_byte(p, 39)) == 110 && buf_byte(p, 40) == 58) ? 1 : 0;
 /// Matches `X-Real-IP:` (10 B).
 effect(mmap) fn gh_hdr_real_ip(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_lower(gh_ub(p, 2)) == 114 && gh_lower(gh_ub(p, 3)) == 101 && gh_lower(gh_ub(p, 4)) == 97 && gh_lower(gh_ub(p, 5)) == 108 && gh_ub(p, 6) == 45 && gh_lower(gh_ub(p, 7)) == 105 && gh_lower(gh_ub(p, 8)) == 112 && gh_ub(p, 9) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 120 && buf_byte(p, 1) == 45 && gh_lower(buf_byte(p, 2)) == 114 && gh_lower(buf_byte(p, 3)) == 101 && gh_lower(buf_byte(p, 4)) == 97 && gh_lower(buf_byte(p, 5)) == 108 && buf_byte(p, 6) == 45 && gh_lower(buf_byte(p, 7)) == 105 && gh_lower(buf_byte(p, 8)) == 112 && buf_byte(p, 9) == 58) ? 1 : 0;
 /// Matches `10.66.1.2` (9 B).
 effect(mmap) fn gh_ip_10_66_1_2(p:int) -> int =
 (buf_u64(p, 0) == 3328492409975615537 && (buf_u64(p, 8) & 255) == 50) ? 1 : 0;
@@ -440,15 +440,15 @@ effect(mmap) fn gh_suf_release(p:int) -> int =
 (buf_u64(p, 0) == 7310293708390625839) ? 1 : 0;
 /// Returns the suffix offset after `/api/client-requests` or `/slt-api/client-requests`, or -1.
 effect(mmap) fn gh_cr_sub_off(p:int, plen:int) -> int =
-(plen >= 20 && gh_pfx_api_cr(p) == 1 && (plen == 20 || gh_ub(p, 20) == 47)) ? 20 :
-(plen >= 24 && gh_pfx_slt_cr(p) == 1 && (plen == 24 || gh_ub(p, 24) == 47)) ? 24 :
+(plen >= 20 && gh_pfx_api_cr(p) == 1 && (plen == 20 || buf_byte(p, 20) == 47)) ? 20 :
+(plen >= 24 && gh_pfx_slt_cr(p) == 1 && (plen == 24 || buf_byte(p, 24) == 47)) ? 24 :
 (0 - 1);
 /// Returns 1 if path is a client-requests internal Telegram machine path.
 effect(mmap) fn gh_is_cr_tg_path(p:int, plen:int) -> int =
 let off = gh_cr_sub_off(p, plen) in
 off < 0 ? 0 : (
 let slen = plen - off in
-(slen >= 18 && gh_sub_int_tg(p + off) == 1 && (slen == 18 || gh_ub(p + off, 18) == 47)) ? 1 : 0
+(slen >= 18 && gh_sub_int_tg(p + off) == 1 && (slen == 18 || buf_byte(p + off, 18) == 47)) ? 1 : 0
 );
 /// Returns 1 if `(meth, path)` is permitted for the Telegram client-requests machine token.
 effect(mmap) fn gh_is_cr_tg_op(meth:int, p:int, plen:int) -> int =
@@ -532,19 +532,19 @@ let rip_ok = (has_rip == 1 && rip_len == 9 && gh_ip_10_66_1_2(rip_buf) == 1) ? 1
 (jwt_ok == 1 ? 200 : 401);
 /// Iteration step verifying every byte of `X-Request-Id` is allowed.
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
-bslice_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
+bslice_rid_char_ok(buf_byte(p, i)) == 1 ? acc : 1;
 /// Matches `content-length:` (15 B, case-insensitive).
 effect(mmap) fn gh_hdr_cl(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 99 && gh_lower(gh_ub(p, 1)) == 111 && gh_lower(gh_ub(p, 2)) == 110 && gh_lower(gh_ub(p, 3)) == 116 && gh_lower(gh_ub(p, 4)) == 101 && gh_lower(gh_ub(p, 5)) == 110 && gh_lower(gh_ub(p, 6)) == 116 && gh_ub(p, 7) == 45 && gh_lower(gh_ub(p, 8)) == 108 && gh_lower(gh_ub(p, 9)) == 101 && gh_lower(gh_ub(p, 10)) == 110 && gh_lower(gh_ub(p, 11)) == 103 && gh_lower(gh_ub(p, 12)) == 116 && gh_lower(gh_ub(p, 13)) == 104 && gh_ub(p, 14) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 99 && gh_lower(buf_byte(p, 1)) == 111 && gh_lower(buf_byte(p, 2)) == 110 && gh_lower(buf_byte(p, 3)) == 116 && gh_lower(buf_byte(p, 4)) == 101 && gh_lower(buf_byte(p, 5)) == 110 && gh_lower(buf_byte(p, 6)) == 116 && buf_byte(p, 7) == 45 && gh_lower(buf_byte(p, 8)) == 108 && gh_lower(buf_byte(p, 9)) == 101 && gh_lower(buf_byte(p, 10)) == 110 && gh_lower(buf_byte(p, 11)) == 103 && gh_lower(buf_byte(p, 12)) == 116 && gh_lower(buf_byte(p, 13)) == 104 && buf_byte(p, 14) == 58) ? 1 : 0;
 /// Matches `transfer-encoding:` (18 B, case-insensitive).
 effect(mmap) fn gh_hdr_te(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 116 && gh_lower(gh_ub(p, 1)) == 114 && gh_lower(gh_ub(p, 2)) == 97 && gh_lower(gh_ub(p, 3)) == 110 && gh_lower(gh_ub(p, 4)) == 115 && gh_lower(gh_ub(p, 5)) == 102 && gh_lower(gh_ub(p, 6)) == 101 && gh_lower(gh_ub(p, 7)) == 114 && gh_ub(p, 8) == 45 && gh_lower(gh_ub(p, 9)) == 101 && gh_lower(gh_ub(p, 10)) == 110 && gh_lower(gh_ub(p, 11)) == 99 && gh_lower(gh_ub(p, 12)) == 111 && gh_lower(gh_ub(p, 13)) == 100 && gh_lower(gh_ub(p, 14)) == 105 && gh_lower(gh_ub(p, 15)) == 110 && gh_lower(gh_ub(p, 16)) == 103 && gh_ub(p, 17) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 116 && gh_lower(buf_byte(p, 1)) == 114 && gh_lower(buf_byte(p, 2)) == 97 && gh_lower(buf_byte(p, 3)) == 110 && gh_lower(buf_byte(p, 4)) == 115 && gh_lower(buf_byte(p, 5)) == 102 && gh_lower(buf_byte(p, 6)) == 101 && gh_lower(buf_byte(p, 7)) == 114 && buf_byte(p, 8) == 45 && gh_lower(buf_byte(p, 9)) == 101 && gh_lower(buf_byte(p, 10)) == 110 && gh_lower(buf_byte(p, 11)) == 99 && gh_lower(buf_byte(p, 12)) == 111 && gh_lower(buf_byte(p, 13)) == 100 && gh_lower(buf_byte(p, 14)) == 105 && gh_lower(buf_byte(p, 15)) == 110 && gh_lower(buf_byte(p, 16)) == 103 && buf_byte(p, 17) == 58) ? 1 : 0;
 /// Matches `x-request-id:` (13 B, case-insensitive).
 effect(mmap) fn gh_hdr_rid(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 && gh_lower(gh_ub(p, 2)) == 114 && gh_lower(gh_ub(p, 3)) == 101 && gh_lower(gh_ub(p, 4)) == 113 && gh_lower(gh_ub(p, 5)) == 117 && gh_lower(gh_ub(p, 6)) == 101 && gh_lower(gh_ub(p, 7)) == 115 && gh_lower(gh_ub(p, 8)) == 116 && gh_ub(p, 9) == 45 && gh_lower(gh_ub(p, 10)) == 105 && gh_lower(gh_ub(p, 11)) == 100 && gh_ub(p, 12) == 58) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 120 && buf_byte(p, 1) == 45 && gh_lower(buf_byte(p, 2)) == 114 && gh_lower(buf_byte(p, 3)) == 101 && gh_lower(buf_byte(p, 4)) == 113 && gh_lower(buf_byte(p, 5)) == 117 && gh_lower(buf_byte(p, 6)) == 101 && gh_lower(buf_byte(p, 7)) == 115 && gh_lower(buf_byte(p, 8)) == 116 && buf_byte(p, 9) == 45 && gh_lower(buf_byte(p, 10)) == 105 && gh_lower(buf_byte(p, 11)) == 100 && buf_byte(p, 12) == 58) ? 1 : 0;
 /// Matches `authorization: bearer ` (22 B, case-insensitive).
 effect(mmap) fn gh_hdr_auth_bearer(p:int) -> int =
-(gh_lower(gh_ub(p, 0)) == 97 && gh_lower(gh_ub(p, 1)) == 117 && gh_lower(gh_ub(p, 2)) == 116 && gh_lower(gh_ub(p, 3)) == 104 && gh_lower(gh_ub(p, 4)) == 111 && gh_lower(gh_ub(p, 5)) == 114 && gh_lower(gh_ub(p, 6)) == 105 && gh_lower(gh_ub(p, 7)) == 122 && gh_lower(gh_ub(p, 8)) == 97 && gh_lower(gh_ub(p, 9)) == 116 && gh_lower(gh_ub(p, 10)) == 105 && gh_lower(gh_ub(p, 11)) == 111 && gh_lower(gh_ub(p, 12)) == 110 && gh_ub(p, 13) == 58 && gh_ub(p, 14) == 32 && gh_lower(gh_ub(p, 15)) == 98 && gh_lower(gh_ub(p, 16)) == 101 && gh_lower(gh_ub(p, 17)) == 97 && gh_lower(gh_ub(p, 18)) == 114 && gh_lower(gh_ub(p, 19)) == 101 && gh_lower(gh_ub(p, 20)) == 114 && gh_ub(p, 21) == 32) ? 1 : 0;
+(gh_lower(buf_byte(p, 0)) == 97 && gh_lower(buf_byte(p, 1)) == 117 && gh_lower(buf_byte(p, 2)) == 116 && gh_lower(buf_byte(p, 3)) == 104 && gh_lower(buf_byte(p, 4)) == 111 && gh_lower(buf_byte(p, 5)) == 114 && gh_lower(buf_byte(p, 6)) == 105 && gh_lower(buf_byte(p, 7)) == 122 && gh_lower(buf_byte(p, 8)) == 97 && gh_lower(buf_byte(p, 9)) == 116 && gh_lower(buf_byte(p, 10)) == 105 && gh_lower(buf_byte(p, 11)) == 111 && gh_lower(buf_byte(p, 12)) == 110 && buf_byte(p, 13) == 58 && buf_byte(p, 14) == 32 && gh_lower(buf_byte(p, 15)) == 98 && gh_lower(buf_byte(p, 16)) == 101 && gh_lower(buf_byte(p, 17)) == 97 && gh_lower(buf_byte(p, 18)) == 114 && gh_lower(buf_byte(p, 19)) == 101 && gh_lower(buf_byte(p, 20)) == 114 && buf_byte(p, 21) == 32) ? 1 : 0;
 /// Parses a single HTTP header line and updates request state in `mem`.
 effect(mmap) fn gh_scan_hdr_line(line:int, llen:int, mem:int) -> int =
 let cfg = mem + 39680 in
@@ -553,14 +553,14 @@ let rid_buf = mem + 32768 in
 let tok_buf = mem + 33792 in
 (llen >= 15 && gh_hdr_cl(line) == 1) ? (
 let vp = line + 15 in
-let s0 = gh_ub(vp, 0) == 32 ? 1 : 0 in
+let s0 = buf_byte(vp, 0) == 32 ? 1 : 0 in
 let clv = gh_parse_int(vp + s0, llen - 15 - s0) in
 let cc = buf_u64(st, 72) in
 buf_set_u64(st, 64, 1) + buf_set_u64(st, 72, cc + 1) + buf_set_u64(st, 80, clv)
 ) :
 (llen >= 18 && gh_hdr_te(line) == 1) ? buf_set_u64(st, 88, 1) :
 (llen >= 13 && gh_hdr_rid(line) == 1) ? (
-let s0 = gh_ub(line + 13, 0) == 32 ? 1 : 0 in
+let s0 = buf_byte(line + 13, 0) == 32 ? 1 : 0 in
 let vlen = llen - 13 - s0 in
 let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 13 + s0) : 1 in
 bad == 0 ? (gh_copy(rid_buf, line + 13 + s0, vlen, cfg) + buf_set_u64(st, 96, 1) + buf_set_u64(st, 104, vlen)) : 0
@@ -570,17 +570,17 @@ let vlen = llen - 22 in
 (vlen > 10 && vlen <= 960) ? (gh_copy(tok_buf, line + 22, vlen, cfg) + buf_set_u64(st, 112, 1) + buf_set_u64(st, 120, vlen)) : 0
 ) :
 (llen >= 42 && gh_hdr_cr_tg(line) == 1) ? (
-let s0 = gh_ub(line + 42, 0) == 32 ? 1 : 0 in
+let s0 = buf_byte(line + 42, 0) == 32 ? 1 : 0 in
 let vlen = llen - 42 - s0 in
 (vlen > 0 && vlen <= 255) ? (gh_copy(mem + 42000, line + 42 + s0, vlen, cfg) + buf_set_u64(mem + 42752, 0, 1) + buf_set_u64(mem + 42752, 8, vlen)) : 0
 ) :
 (llen >= 41 && gh_hdr_cr_svc(line) == 1) ? (
-let s0 = gh_ub(line + 41, 0) == 32 ? 1 : 0 in
+let s0 = buf_byte(line + 41, 0) == 32 ? 1 : 0 in
 let vlen = llen - 41 - s0 in
 (vlen > 0 && vlen <= 255) ? (gh_copy(mem + 42256, line + 41 + s0, vlen, cfg) + buf_set_u64(mem + 42752, 16, 1) + buf_set_u64(mem + 42752, 24, vlen)) : 0
 ) :
 (llen >= 10 && gh_hdr_real_ip(line) == 1) ? (
-let s0 = gh_ub(line + 10, 0) == 32 ? 1 : 0 in
+let s0 = buf_byte(line + 10, 0) == 32 ? 1 : 0 in
 let vlen = llen - 10 - s0 in
 (vlen > 0 && vlen <= 127) ? (gh_copy(mem + 42512, line + 10 + s0, vlen, cfg) + buf_set_u64(mem + 42752, 32, 1) + buf_set_u64(mem + 42752, 40, vlen)) : 0
 ) : 0;
@@ -593,7 +593,7 @@ let cfg = mem + 39680 in
 pos >= rlen ? pos : (
 let rel = gh_find_ch(req + pos, rlen - pos, 10, cfg) in
 rel < 0 ? rlen : (
-let raw_len = (rel > 0 && gh_ub(req, pos + rel - 1) == 13) ? (rel - 1) : rel in
+let raw_len = (rel > 0 && buf_byte(req, pos + rel - 1) == 13) ? (rel - 1) : rel in
 raw_len == 0 ? rlen : (
 let _s = gh_scan_hdr_line(req + pos, raw_len, mem) in
 pos + rel + 1 + ((_s + i) & 0)
@@ -703,7 +703,7 @@ ufd < 0 ? 502 : (
 let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
 let _f = gh_p16_le(sa_up, 0, 2) in
 let _p = gh_p16_be(sa_up, 2, up_port) in
-let _i = gh_sb(sa_up, 4, 127) + gh_sb(sa_up, 5, 0) + gh_sb(sa_up, 6, 0) + gh_sb(sa_up, 7, 1) in
+let _i = buf_set_byte(sa_up, 4, 127) + buf_set_byte(sa_up, 5, 0) + buf_set_byte(sa_up, 6, 0) + buf_set_byte(sa_up, 7, 1) in
 let cr = sys_connect(ufd, sa_up + ((_to + _f + _p + _i) & 0), 16) in
 cr < 0 ? (
 let _cl = sys_close(ufd) in
@@ -718,13 +718,13 @@ let tail_w = rlen - hdr_split in
 let req_tot = hdr_split + 14 + r_w + 34 + rw_w + tail_w in
 let _w0 = req_tot <= 16384 ? (
   let _c0 = gh_copy(up_resp, req, hdr_split, cfg) in
-  let _c1 = (buf_set_u64(up_resp, hdr_split + 0, 8315181416901127512) & 0) + gh_sb(up_resp, hdr_split + 8, 116) + gh_sb(up_resp, hdr_split + 9, 45) + gh_sb(up_resp, hdr_split + 10, 73) + gh_sb(up_resp, hdr_split + 11, 100) + gh_sb(up_resp, hdr_split + 12, 58) + gh_sb(up_resp, hdr_split + 13, 32) in
+  let _c1 = (buf_set_u64(up_resp, hdr_split + 0, 8315181416901127512) & 0) + buf_set_byte(up_resp, hdr_split + 8, 116) + buf_set_byte(up_resp, hdr_split + 9, 45) + buf_set_byte(up_resp, hdr_split + 10, 73) + buf_set_byte(up_resp, hdr_split + 11, 100) + buf_set_byte(up_resp, hdr_split + 12, 58) + buf_set_byte(up_resp, hdr_split + 13, 32) in
   let o2 = hdr_split + 14 in
-  let _c2 = rid_ok == 1 ? gh_copy(up_resp + o2, rid_buf, rid_len, cfg) : ((buf_set_u64(up_resp, o2 + 0, 3905801972286846823) & 0) + gh_sb(up_resp, o2 + 8, 49) + gh_sb(up_resp, o2 + 9, 45) + gh_sb(up_resp, o2 + 10, 103) + gh_sb(up_resp, o2 + 11, 101) + gh_sb(up_resp, o2 + 12, 110)) in
+  let _c2 = rid_ok == 1 ? gh_copy(up_resp + o2, rid_buf, rid_len, cfg) : ((buf_set_u64(up_resp, o2 + 0, 3905801972286846823) & 0) + buf_set_byte(up_resp, o2 + 8, 49) + buf_set_byte(up_resp, o2 + 9, 45) + buf_set_byte(up_resp, o2 + 10, 103) + buf_set_byte(up_resp, o2 + 11, 101) + buf_set_byte(up_resp, o2 + 12, 110)) in
   let o3 = o2 + r_w in
-  let _c3 = (buf_set_u64(up_resp, o3 + 0, 7310575053460474381) & 0) + (buf_set_u64(up_resp, o3 + 8, 7595160539978359159) & 0) + (buf_set_u64(up_resp, o3 + 16, 8803819733338711406) & 0) + (buf_set_u64(up_resp, o3 + 24, 7161402270812172901) & 0) + gh_sb(up_resp, o3 + 32, 13) + gh_sb(up_resp, o3 + 33, 10) in
+  let _c3 = (buf_set_u64(up_resp, o3 + 0, 7310575053460474381) & 0) + (buf_set_u64(up_resp, o3 + 8, 7595160539978359159) & 0) + (buf_set_u64(up_resp, o3 + 16, 8803819733338711406) & 0) + (buf_set_u64(up_resp, o3 + 24, 7161402270812172901) & 0) + buf_set_byte(up_resp, o3 + 32, 13) + buf_set_byte(up_resp, o3 + 33, 10) in
   let o4 = o3 + 34 in
-  let _c4 = is_rw == 1 ? ((buf_set_u64(up_resp, o4 + 0, 7023193694430244184) & 0) + (buf_set_u64(up_resp, o4 + 8, 8388361638080818553) & 0) + (buf_set_u64(up_resp, o4 + 16, 3416385355042011749) & 0) + gh_sb(up_resp, o4 + 24, 13) + gh_sb(up_resp, o4 + 25, 10)) : 0 in
+  let _c4 = is_rw == 1 ? ((buf_set_u64(up_resp, o4 + 0, 7023193694430244184) & 0) + (buf_set_u64(up_resp, o4 + 8, 8388361638080818553) & 0) + (buf_set_u64(up_resp, o4 + 16, 3416385355042011749) & 0) + buf_set_byte(up_resp, o4 + 24, 13) + buf_set_byte(up_resp, o4 + 25, 10)) : 0 in
   let o5 = o4 + rw_w in
   let _c5 = tail_w > 0 ? gh_copy(up_resp + o5, req + hdr_split, tail_w, cfg) : 0 in
   gh_write_all(ufd, up_resp + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5) & 0), req_tot, wctx)
@@ -762,13 +762,13 @@ effect(mmap) fn gh_is_opt(req:int, sp1:int) -> int =
 (sp1 == 7 && (buf_u64(req, 0) & 72057594037927935) == 23448525506629711) ? 1 : 0;
 /// Returns 1 if the HTTP request method slice is `GET`.
 effect(mmap) fn gh_is_get(req:int, sp1:int) -> int =
-(sp1 == 3 && gh_ub(req, 0) == 71 && gh_ub(req, 1) == 69 && gh_ub(req, 2) == 84) ? 1 : 0;
+(sp1 == 3 && buf_byte(req, 0) == 71 && buf_byte(req, 1) == 69 && buf_byte(req, 2) == 84) ? 1 : 0;
 /// Returns 1 if the HTTP request method slice is `PUT`.
 effect(mmap) fn gh_is_put(req:int, sp1:int) -> int =
-(sp1 == 3 && gh_ub(req, 0) == 80 && gh_ub(req, 1) == 85 && gh_ub(req, 2) == 84) ? 1 : 0;
+(sp1 == 3 && buf_byte(req, 0) == 80 && buf_byte(req, 1) == 85 && buf_byte(req, 2) == 84) ? 1 : 0;
 /// Returns 1 if the HTTP request method slice is `PATCH`.
 effect(mmap) fn gh_is_patch(req:int, sp1:int) -> int =
-(sp1 == 5 && gh_ub(req, 0) == 80 && gh_ub(req, 1) == 65 && gh_ub(req, 2) == 84 && gh_ub(req, 3) == 67 && gh_ub(req, 4) == 72) ? 1 : 0;
+(sp1 == 5 && buf_byte(req, 0) == 80 && buf_byte(req, 1) == 65 && buf_byte(req, 2) == 84 && buf_byte(req, 3) == 67 && buf_byte(req, 4) == 72) ? 1 : 0;
 /// Reads, validates, authenticates, routes, and proxies one HTTP client connection.
 effect(net_tcp, read, write, close, mmap)
 /// Handles one accepted gateway HTTP client connection end to end.
@@ -852,7 +852,7 @@ let opt = mem + 41024 in
 let _sig = gh_ignore_sigpipe(mem + 40832) in
 let _f = gh_p16_le(sa, 0, 2) in
 let _p = gh_p16_be(sa, 2, port) in
-let _i = gh_sb(sa, 4, 127) + gh_sb(sa, 5, 0) + gh_sb(sa, 6, 0) + gh_sb(sa, 7, 1) in
+let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
 let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
 let _o = gh_p32_le(opt, 0, 1) in
 let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
@@ -876,7 +876,7 @@ let pad = mem + 39424 in
 let cfg = mem + 39680 in
 let src = mem + 32000 in
 let out = mem + 35840 in
-let _ua = gh_sb(src, 0, 97) + gh_sb(src, 1, 98) + gh_sb(src, 2, 99) in
+let _ua = buf_set_byte(src, 0, 97) + buf_set_byte(src, 1, 98) + buf_set_byte(src, 2, 99) in
 let _h = gh_sha256(src, 3 + (_ua & 0), out, ctx, pad, cfg) in
 let t1 = ((buf_u64(out, 0) & 4294967295) == 3205920954) ? 1 : 0 in
 let t2 = bslice_http_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
@@ -891,23 +891,23 @@ let t8 = gh_route_upstream_port(25, mem + 41216) == 18096 ? 1 : 0 in
 let _pq0 = (buf_set_u64(src, 0, 3400629139645948207) & 0) in
 let _pq8 = (buf_set_u64(src, 8, 7449356623370086753) & 0) in
 let _pq16 = (buf_set_u64(src, 16, 7306916055160681061) & 0) in
-let _pq24 = gh_sb(src, 24, 61) + gh_sb(src, 25, 49) in
+let _pq24 = buf_set_byte(src, 24, 61) + buf_set_byte(src, 25, 49) in
 let _pqa = _pq0 + _pq8 + _pq16 + _pq24 in
 let t9 = (gh_path_nqs(src + (_pqa & 0), 26, cfg) == 19 && gh_match_route(src, 19) == 1) ? 1 : 0 in
 let _ph0 = (buf_set_u64(src, 0, 8031151192600174895) & 0) in
 let _ph8 = (buf_set_u64(src, 8, 7526760042811895666) & 0) in
 let _pha = _ph0 + _ph8 in
 let t10 = (gh_match_route(src + (_pha & 0), 16) == 99 && gh_match_route(src, 12) == 0) ? 1 : 0 in
-let _pta = (buf_set_u64(src, 0, 7021802516005282095) & 0) + (buf_set_u64(src, 8, 7002381030475723630) & 0) + (buf_set_u64(src, 16, 7956018234492150627) & 0) + gh_sb(src, 24, 103) + gh_sb(src, 25, 47) + gh_sb(src, 26, 112) + gh_sb(src, 27, 97) + gh_sb(src, 28, 103) + gh_sb(src, 29, 101) in
+let _pta = (buf_set_u64(src, 0, 7021802516005282095) & 0) + (buf_set_u64(src, 8, 7002381030475723630) & 0) + (buf_set_u64(src, 16, 7956018234492150627) & 0) + buf_set_byte(src, 24, 103) + buf_set_byte(src, 25, 47) + buf_set_byte(src, 26, 112) + buf_set_byte(src, 27, 97) + buf_set_byte(src, 28, 103) + buf_set_byte(src, 29, 101) in
 let t11 = gh_match_route(src + (_pta & 0), 30) == 30 ? 1 : 0 in
-let _plg = (buf_set_u64(src, 0, 7453294859209695535) & 0) + (buf_set_u64(src, 8, 7507345974658102121) & 0) + gh_sb(src, 16, 101) + gh_sb(src, 17, 97) + gh_sb(src, 18, 108) + gh_sb(src, 19, 116) + gh_sb(src, 20, 104) in
+let _plg = (buf_set_u64(src, 0, 7453294859209695535) & 0) + (buf_set_u64(src, 8, 7507345974658102121) & 0) + buf_set_byte(src, 16, 101) + buf_set_byte(src, 17, 97) + buf_set_byte(src, 18, 108) + buf_set_byte(src, 19, 116) + buf_set_byte(src, 20, 104) in
 let t12_m = gh_match_route(src + (_plg & 0), 21) == 35 ? 1 : 0 in
 let _mt = buf_set_u64(mem + 41216, 136, 18889) + buf_set_u64(mem + 41216, 144, 18890) in
 let t12_p = (gh_route_upstream_port(30, mem + 41216) == 18889 && gh_route_upstream_port(35, mem + 41216) == 18890) ? 1 : 0 in
 let t12 = (t12_m == 1 && t12_p == 1) ? 1 : 0 in
 let _po = (buf_set_u64(src, 0, 7308901494692012335) & 0) + (buf_set_u64(src, 8, 8319683848551214947) & 0) in
 let t13_m1 = gh_match_route(src + (_po & 0), 16) == 40 ? 1 : 0 in
-let _pov = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366345694831) & 0) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let _pov = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366345694831) & 0) + buf_set_byte(src, 16, 116) + buf_set_byte(src, 17, 117) + buf_set_byte(src, 18, 115) in
 let t13_m2 = gh_match_route(src + (_pov & 0), 19) == 40 ? 1 : 0 in
 let _mo1 = buf_set_u64(mem + 41216, 152, 18891) in
 let t13_p1 = gh_route_upstream_port(40, mem + 41216 + (_mo1 & 0)) == 18891 ? 1 : 0 in
@@ -916,16 +916,16 @@ let t13_p2 = gh_route_upstream_port(40, mem + 41216 + (_mo0 & 0)) == 18096 ? 1 :
 let t13 = (t13_m1 == 1 && t13_m2 == 1 && t13_p1 == 1 && t13_p2 == 1) ? 1 : 0 in
 let _pm = (buf_set_u64(src, 0, 7593470497123229999) & 0) + (buf_set_u64(src, 8, 8319683848551214956) & 0) in
 let t14_m1 = gh_match_route(src + (_pm & 0), 16) == 45 ? 1 : 0 in
-let _pmv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366496948589) & 0) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let _pmv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7022364366496948589) & 0) + buf_set_byte(src, 16, 116) + buf_set_byte(src, 17, 117) + buf_set_byte(src, 18, 115) in
 let t14_m2 = gh_match_route(src + (_pmv & 0), 19) == 45 ? 1 : 0 in
 let _mm1 = buf_set_u64(mem + 41216, 160, 18895) in
 let t14_p1 = gh_route_upstream_port(45, mem + 41216 + (_mm1 & 0)) == 18895 ? 1 : 0 in
 let _mm0 = buf_set_u64(mem + 41216, 160, 0) in
 let t14_p2 = gh_route_upstream_port(45, mem + 41216 + (_mm0 & 0)) == 18096 ? 1 : 0 in
 let t14 = (t14_m1 == 1 && t14_m2 == 1 && t14_p1 == 1 && t14_p2 == 1) ? 1 : 0 in
-let _pcr = (buf_set_u64(src, 0, 7596555726750769455) & 0) + (buf_set_u64(src, 8, 8462656715869154917) & 0) + (buf_set_u64(src, 16, 7310583747650548581) & 0) + gh_sb(src, 24, 109) + gh_sb(src, 25, 115) in
+let _pcr = (buf_set_u64(src, 0, 7596555726750769455) & 0) + (buf_set_u64(src, 8, 8462656715869154917) & 0) + (buf_set_u64(src, 16, 7310583747650548581) & 0) + buf_set_byte(src, 24, 109) + buf_set_byte(src, 25, 115) in
 let t15_m1 = gh_match_route(src + (_pcr & 0), 26) == 50 ? 1 : 0 in
-let _pcrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8227360111772396643) & 0) + (buf_set_u64(src, 16, 3419204581076595045) & 0) + gh_sb(src, 24, 105) + gh_sb(src, 25, 116) + gh_sb(src, 26, 101) + gh_sb(src, 27, 109) + gh_sb(src, 28, 115) in
+let _pcrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8227360111772396643) & 0) + (buf_set_u64(src, 16, 3419204581076595045) & 0) + buf_set_byte(src, 24, 105) + buf_set_byte(src, 25, 116) + buf_set_byte(src, 26, 101) + buf_set_byte(src, 27, 109) + buf_set_byte(src, 28, 115) in
 let t15_m2 = gh_match_route(src + (_pcrv & 0), 29) == 50 ? 1 : 0 in
 let _mcr1 = buf_set_u64(mem + 41216, 168, 18892) in
 let t15_p1 = gh_route_upstream_port(50, mem + 41216 + (_mcr1 & 0)) == 18892 ? 1 : 0 in
@@ -934,23 +934,23 @@ let t15_p2 = gh_route_upstream_port(50, mem + 41216 + (_mcr0 & 0)) == 18096 ? 1 
 let t15 = (t15_m1 == 1 && t15_m2 == 1 && t15_p1 == 1 && t15_p2 == 1) ? 1 : 0 in
 let _pia = (buf_set_u64(src, 0, 8389758808191164719) & 0) + (buf_set_u64(src, 8, 7957695015158966117) & 0) + (buf_set_u64(src, 16, 8319683848551214963) & 0) in
 let t16_m1 = gh_match_route(src + (_pia & 0), 24) == 55 ? 1 : 0 in
-let _piav = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8386109769549901417) & 0) + (buf_set_u64(src, 16, 7022364366614720361) & 0) + gh_sb(src, 24, 116) + gh_sb(src, 25, 117) + gh_sb(src, 26, 115) in
+let _piav = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8386109769549901417) & 0) + (buf_set_u64(src, 16, 7022364366614720361) & 0) + buf_set_byte(src, 24, 116) + buf_set_byte(src, 25, 117) + buf_set_byte(src, 26, 115) in
 let t16_m2 = gh_match_route(src + (_piav & 0), 27) == 55 ? 1 : 0 in
 let _mia1 = buf_set_u64(mem + 41216, 176, 18896) in
 let t16_p1 = gh_route_upstream_port(55, mem + 41216 + (_mia1 & 0)) == 18896 ? 1 : 0 in
 let _mia0 = buf_set_u64(mem + 41216, 176, 0) in
 let t16_p2 = gh_route_upstream_port(55, mem + 41216 + (_mia0 & 0)) == 18096 ? 1 : 0 in
 let t16 = (t16_m1 == 1 && t16_m2 == 1 && t16_p1 == 1 && t16_p2 == 1) ? 1 : 0 in
-let _pai = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7449356623370086753) & 0) + gh_sb(src, 16, 101) + gh_sb(src, 17, 114) + gh_sb(src, 18, 115) in
+let _pai = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7449356623370086753) & 0) + buf_set_byte(src, 16, 101) + buf_set_byte(src, 17, 114) + buf_set_byte(src, 18, 115) in
 let t17_m = gh_match_route(src + (_pai & 0), 19) == 1 ? 1 : 0 in
 let _mai1 = buf_set_u64(mem + 41216, 184, 18897) in
 let t17_p1 = gh_route_upstream_port(1, mem + 41216 + (_mai1 & 0)) == 18897 ? 1 : 0 in
 let _mai0 = buf_set_u64(mem + 41216, 184, 0) in
 let t17_p2 = gh_route_upstream_port(1, mem + 41216 + (_mai0 & 0)) == 18096 ? 1 : 0 in
 let t17 = (t17_m == 1 && t17_p1 == 1 && t17_p2 == 1) ? 1 : 0 in
-let _phr = (buf_set_u64(src, 0, 7882532104065540399) & 0) + (buf_set_u64(src, 8, 8028915850846105193) & 0) + gh_sb(src, 16, 121) + gh_sb(src, 17, 101) + gh_sb(src, 18, 101) + gh_sb(src, 19, 115) in
+let _phr = (buf_set_u64(src, 0, 7882532104065540399) & 0) + (buf_set_u64(src, 8, 8028915850846105193) & 0) + buf_set_byte(src, 16, 121) + buf_set_byte(src, 17, 101) + buf_set_byte(src, 18, 101) + buf_set_byte(src, 19, 115) in
 let t18_m1 = gh_match_route(src + (_phr & 0), 20) == 60 ? 1 : 0 in
-let _phrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8463496752512594536) & 0) + gh_sb(src, 16, 115) in
+let _phrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8463496752512594536) & 0) + buf_set_byte(src, 16, 115) in
 let t18_m2 = gh_match_route(src + (_phrv & 0), 17) == 60 ? 1 : 0 in
 let _mhr1 = buf_set_u64(mem + 41216, 192, 18894) in
 let t18_p1 = gh_route_upstream_port(60, mem + 41216 + (_mhr1 & 0)) == 18894 ? 1 : 0 in
@@ -965,50 +965,50 @@ let cr_cfg = mem + 42880 in
 let tp = mem + 43072 in
 let _w19a = ((buf_set_u64(tp, 0, 7377518724610744674) & 0) + (buf_set_u64(tp, 8, 7018128170539836984) & 0) + (buf_set_u64(tp, 16, 7306017496223723828) & 0) + (buf_set_u64(tp, 24, 3689066236800492597) & 0) + (buf_set_u64(tp, 32, 3702294477532049506) & 0) + (buf_set_u64(tp, 40, 7149852773204440633) & 0) + (buf_set_u64(tp, 48, 3546134345682072674) & 0) + (buf_set_u64(tp, 56, 7233120961911861862) & 0)) in
 let _hc19 = gh_hex_dec32(tp + (_w19a & 0), 64, src + 64, cfg) in
-let _w19u = ((buf_set_u64(tp + 128, 0, 4050765991979987505) & 0) + (buf_set_u64(tp + 128, 8, 3616721677975695661) & 0) + (buf_set_u64(tp + 128, 16, 3257284721162138675) & 0) + (buf_set_u64(tp + 128, 24, 4050765991979987505) & 0) + gh_sb(tp + 128, 32, 57) + gh_sb(tp + 128, 33, 97) + gh_sb(tp + 128, 34, 98) + gh_sb(tp + 128, 35, 99)) in
-let _w19b = (gh_sb(tp + 192, 0, 49) + gh_sb(tp + 192, 1, 50) + gh_sb(tp + 192, 2, 51) + gh_sb(tp + 192, 3, 47) + gh_sb(tp + 192, 4, 52) + gh_sb(tp + 192, 5, 53) + gh_sb(tp + 192, 6, 54)) in
+let _w19u = ((buf_set_u64(tp + 128, 0, 4050765991979987505) & 0) + (buf_set_u64(tp + 128, 8, 3616721677975695661) & 0) + (buf_set_u64(tp + 128, 16, 3257284721162138675) & 0) + (buf_set_u64(tp + 128, 24, 4050765991979987505) & 0) + buf_set_byte(tp + 128, 32, 57) + buf_set_byte(tp + 128, 33, 97) + buf_set_byte(tp + 128, 34, 98) + buf_set_byte(tp + 128, 35, 99)) in
+let _w19b = (buf_set_byte(tp + 192, 0, 49) + buf_set_byte(tp + 192, 1, 50) + buf_set_byte(tp + 192, 2, 51) + buf_set_byte(tp + 192, 3, 47) + buf_set_byte(tp + 192, 4, 52) + buf_set_byte(tp + 192, 5, 53) + buf_set_byte(tp + 192, 6, 54)) in
 let t19 = (_hc19 == 32 && gh_ct_eq32(out, src + 64, cfg) == 1 && gh_hex_dec32(tp, 4, src + 64, cfg) == (0 - 1) && gh_is_uuid(tp + 128 + (_w19u & 0), 36) == 1 && gh_is_uuid(tp + 192 + (_w19b & 0), 7) == 0) ? 1 : 0 in
 let _zcr = gh_zero(st_cr, 64) + gh_zero(cr_cfg, 128) in
-let _wp20 = ((buf_set_u64(tp, 0, 7596555726750769455) & 0) + (buf_set_u64(tp, 8, 8462656715869154917) & 0) + (buf_set_u64(tp, 16, 8030604434657801061) & 0) + gh_sb(tp, 24, 106) + gh_sb(tp, 25, 101) + gh_sb(tp, 26, 99) + gh_sb(tp, 27, 116) + gh_sb(tp, 28, 115)) in
+let _wp20 = ((buf_set_u64(tp, 0, 7596555726750769455) & 0) + (buf_set_u64(tp, 8, 8462656715869154917) & 0) + (buf_set_u64(tp, 16, 8030604434657801061) & 0) + buf_set_byte(tp, 24, 106) + buf_set_byte(tp, 25, 101) + buf_set_byte(tp, 26, 99) + buf_set_byte(tp, 27, 116) + buf_set_byte(tp, 28, 115)) in
 let t20 = (gh_cr_auth_code(2, tp + ((_zcr + _wp20) & 0), 29, 0, mem) == 401 && gh_cr_auth_code(2, tp, 29, 1, mem) == 200) ? 1 : 0 in
-let _tgc = (gh_sb(tg_buf, 0, 116) + gh_sb(tg_buf, 1, 103) + gh_sb(tg_buf, 2, 45) + gh_sb(tg_buf, 3, 116) + gh_sb(tg_buf, 4, 111) + gh_sb(tg_buf, 5, 107)) + gh_sha256(tg_buf, 6, cr_cfg, ctx, pad, cfg) + buf_set_u64(cr_cfg, 96, 1) + buf_set_u64(cr_cfg, 120, 17352970) in
-let _tgs = ((buf_set_u64(rip_buf, 0, 3328492409975615537) & 0) + gh_sb(rip_buf, 8, 50)) + buf_set_u64(st_cr, 0, 1) + buf_set_u64(st_cr, 8, 6) + buf_set_u64(st_cr, 32, 1) + buf_set_u64(st_cr, 40, 9) + buf_set_u64(st_cr, 48, 17352970) in
-let _wpcl = ((buf_set_u64(tp, 0, 7596555726750769455) & 0) + (buf_set_u64(tp, 8, 8462656715869154917) & 0) + (buf_set_u64(tp, 16, 8389758808359203685) & 0) + (buf_set_u64(tp, 24, 7310520237666759269) & 0) + (buf_set_u64(tp, 32, 7291166587034756460) & 0) + (buf_set_u64(tp, 40, 7810138351711708534) & 0) + gh_sb(tp, 48, 97) + gh_sb(tp, 49, 105) + gh_sb(tp, 50, 109)) in
-let _wpbn = ((buf_set_u64(tp + 128, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 128, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 128, 16, 8389758808359203685) & 0) + (buf_set_u64(tp + 128, 24, 7310520237666759269) & 0) + (buf_set_u64(tp + 128, 32, 7579396963186468204) & 0) + (buf_set_u64(tp + 128, 40, 3689065124639630708) & 0) + (buf_set_u64(tp + 128, 48, 3616721695222936884) & 0) + (buf_set_u64(tp + 128, 56, 3257284721162138675) & 0) + (buf_set_u64(tp + 128, 64, 3689065114988917297) & 0) + (buf_set_u64(tp + 128, 72, 7089010202065122612) & 0) + (buf_set_u64(tp + 128, 80, 7956000642103914339) & 0) + gh_sb(tp + 128, 88, 103)) in
+let _tgc = (buf_set_byte(tg_buf, 0, 116) + buf_set_byte(tg_buf, 1, 103) + buf_set_byte(tg_buf, 2, 45) + buf_set_byte(tg_buf, 3, 116) + buf_set_byte(tg_buf, 4, 111) + buf_set_byte(tg_buf, 5, 107)) + gh_sha256(tg_buf, 6, cr_cfg, ctx, pad, cfg) + buf_set_u64(cr_cfg, 96, 1) + buf_set_u64(cr_cfg, 120, 17352970) in
+let _tgs = ((buf_set_u64(rip_buf, 0, 3328492409975615537) & 0) + buf_set_byte(rip_buf, 8, 50)) + buf_set_u64(st_cr, 0, 1) + buf_set_u64(st_cr, 8, 6) + buf_set_u64(st_cr, 32, 1) + buf_set_u64(st_cr, 40, 9) + buf_set_u64(st_cr, 48, 17352970) in
+let _wpcl = ((buf_set_u64(tp, 0, 7596555726750769455) & 0) + (buf_set_u64(tp, 8, 8462656715869154917) & 0) + (buf_set_u64(tp, 16, 8389758808359203685) & 0) + (buf_set_u64(tp, 24, 7310520237666759269) & 0) + (buf_set_u64(tp, 32, 7291166587034756460) & 0) + (buf_set_u64(tp, 40, 7810138351711708534) & 0) + buf_set_byte(tp, 48, 97) + buf_set_byte(tp, 49, 105) + buf_set_byte(tp, 50, 109)) in
+let _wpbn = ((buf_set_u64(tp + 128, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 128, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 128, 16, 8389758808359203685) & 0) + (buf_set_u64(tp + 128, 24, 7310520237666759269) & 0) + (buf_set_u64(tp + 128, 32, 7579396963186468204) & 0) + (buf_set_u64(tp + 128, 40, 3689065124639630708) & 0) + (buf_set_u64(tp + 128, 48, 3616721695222936884) & 0) + (buf_set_u64(tp + 128, 56, 3257284721162138675) & 0) + (buf_set_u64(tp + 128, 64, 3689065114988917297) & 0) + (buf_set_u64(tp + 128, 72, 7089010202065122612) & 0) + (buf_set_u64(tp + 128, 80, 7956000642103914339) & 0) + buf_set_byte(tp + 128, 88, 103)) in
 let t21 = (gh_cr_auth_code(2, tp + ((_tgc + _tgs + _wpcl) & 0), 51, 0, mem) == 200 && gh_cr_auth_code(3, tp + 128 + (_wpbn & 0), 89, 0, mem) == 200 && gh_cr_auth_code(1, tp, 51, 0, mem) == 403) ? 1 : 0 in
 let _np = buf_set_u64(st_cr, 48, 16777343) in
 let t22_a = gh_cr_auth_code(2, tp, 51, 0, mem + (_np & 0)) == 401 ? 1 : 0 in
-let _nr = buf_set_u64(st_cr, 48, 17352970) + gh_sb(rip_buf, 8, 57) in
+let _nr = buf_set_u64(st_cr, 48, 17352970) + buf_set_byte(rip_buf, 8, 57) in
 let t22_b = gh_cr_auth_code(2, tp, 51, 0, mem + (_nr & 0)) == 401 ? 1 : 0 in
-let _nt = gh_sb(rip_buf, 8, 50) + gh_sb(tg_buf, 0, 120) in
+let _nt = buf_set_byte(rip_buf, 8, 50) + buf_set_byte(tg_buf, 0, 120) in
 let t22_c = gh_cr_auth_code(2, tp, 51, 0, mem + (_nt & 0)) == 401 ? 1 : 0 in
 let t22 = (t22_a == 1 && t22_b == 1 && t22_c == 1) ? 1 : 0 in
-let _sv0 = gh_zero(st_cr, 64) + ((buf_set_u64(rip_buf, 0, 3328492409975615537) & 0) + gh_sb(rip_buf, 8, 50)) + buf_set_u64(st_cr, 32, 1) + buf_set_u64(st_cr, 40, 9) + buf_set_u64(st_cr, 48, 17352970) in
-let _sv1 = (gh_sb(svc_buf, 0, 115) + gh_sb(svc_buf, 1, 97) + gh_sb(svc_buf, 2, 108) + gh_sb(svc_buf, 3, 101) + gh_sb(svc_buf, 4, 115) + gh_sb(svc_buf, 5, 45) + gh_sb(svc_buf, 6, 116)) + gh_sha256(svc_buf, 7, cr_cfg + 32, ctx, pad, cfg) + buf_set_u64(cr_cfg, 104, 1) in
-let _sv2 = (gh_sb(svc_buf, 0, 108) + gh_sb(svc_buf, 1, 111) + gh_sb(svc_buf, 2, 103) + gh_sb(svc_buf, 3, 105) + gh_sb(svc_buf, 4, 115) + gh_sb(svc_buf, 5, 45) + gh_sb(svc_buf, 6, 116)) + gh_sha256(svc_buf, 7, cr_cfg + 64, ctx, pad, cfg) + buf_set_u64(cr_cfg, 112, 1) in
-let _sv3 = (gh_sb(svc_buf, 0, 115) + gh_sb(svc_buf, 1, 97) + gh_sb(svc_buf, 2, 108) + gh_sb(svc_buf, 3, 101) + gh_sb(svc_buf, 4, 115) + gh_sb(svc_buf, 5, 45) + gh_sb(svc_buf, 6, 116)) + buf_set_u64(st_cr, 16, 1) + buf_set_u64(st_cr, 24, 7) in
-let _wppr = ((buf_set_u64(tp + 256, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 256, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 256, 16, 8030604434657801061) & 0) + gh_sb(tp + 256, 24, 106) + gh_sb(tp + 256, 25, 101) + gh_sb(tp + 256, 26, 99) + gh_sb(tp + 256, 27, 116) + gh_sb(tp + 256, 28, 115)) in
-let _wpof = ((buf_set_u64(tp + 320, 0, 7597679419228713775) & 0) + (buf_set_u64(tp + 320, 8, 3275364210844656431) & 0) + (buf_set_u64(tp + 320, 16, 8319401291259405682) & 0) + (buf_set_u64(tp + 320, 24, 3544178345454627119) & 0) + (buf_set_u64(tp + 320, 32, 3258415036362928946) & 0) + (buf_set_u64(tp + 320, 40, 3689065114988917297) & 0) + (buf_set_u64(tp + 320, 48, 3543545876300508468) & 0) + (buf_set_u64(tp + 320, 56, 4123106164818064178) & 0) + (buf_set_u64(tp + 320, 64, 7306640073177653857) & 0) + gh_sb(tp + 320, 72, 114) + gh_sb(tp + 320, 73, 115)) in
-let _wpvf = ((buf_set_u64(tp + 448, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 448, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 448, 16, 7378707289084293989) & 0) + (buf_set_u64(tp + 448, 24, 3761405300615377509) & 0) + (buf_set_u64(tp + 448, 32, 3689065115056289333) & 0) + (buf_set_u64(tp + 448, 40, 3543545876300508468) & 0) + (buf_set_u64(tp + 448, 48, 3761405300577678130) & 0) + (buf_set_u64(tp + 448, 56, 7161393255856682549) & 0) + gh_sb(tp + 448, 64, 47) + gh_sb(tp + 448, 65, 118) + gh_sb(tp + 448, 66, 101) + gh_sb(tp + 448, 67, 114) + gh_sb(tp + 448, 68, 105) + gh_sb(tp + 448, 69, 102) + gh_sb(tp + 448, 70, 121)) in
+let _sv0 = gh_zero(st_cr, 64) + ((buf_set_u64(rip_buf, 0, 3328492409975615537) & 0) + buf_set_byte(rip_buf, 8, 50)) + buf_set_u64(st_cr, 32, 1) + buf_set_u64(st_cr, 40, 9) + buf_set_u64(st_cr, 48, 17352970) in
+let _sv1 = (buf_set_byte(svc_buf, 0, 115) + buf_set_byte(svc_buf, 1, 97) + buf_set_byte(svc_buf, 2, 108) + buf_set_byte(svc_buf, 3, 101) + buf_set_byte(svc_buf, 4, 115) + buf_set_byte(svc_buf, 5, 45) + buf_set_byte(svc_buf, 6, 116)) + gh_sha256(svc_buf, 7, cr_cfg + 32, ctx, pad, cfg) + buf_set_u64(cr_cfg, 104, 1) in
+let _sv2 = (buf_set_byte(svc_buf, 0, 108) + buf_set_byte(svc_buf, 1, 111) + buf_set_byte(svc_buf, 2, 103) + buf_set_byte(svc_buf, 3, 105) + buf_set_byte(svc_buf, 4, 115) + buf_set_byte(svc_buf, 5, 45) + buf_set_byte(svc_buf, 6, 116)) + gh_sha256(svc_buf, 7, cr_cfg + 64, ctx, pad, cfg) + buf_set_u64(cr_cfg, 112, 1) in
+let _sv3 = (buf_set_byte(svc_buf, 0, 115) + buf_set_byte(svc_buf, 1, 97) + buf_set_byte(svc_buf, 2, 108) + buf_set_byte(svc_buf, 3, 101) + buf_set_byte(svc_buf, 4, 115) + buf_set_byte(svc_buf, 5, 45) + buf_set_byte(svc_buf, 6, 116)) + buf_set_u64(st_cr, 16, 1) + buf_set_u64(st_cr, 24, 7) in
+let _wppr = ((buf_set_u64(tp + 256, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 256, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 256, 16, 8030604434657801061) & 0) + buf_set_byte(tp + 256, 24, 106) + buf_set_byte(tp + 256, 25, 101) + buf_set_byte(tp + 256, 26, 99) + buf_set_byte(tp + 256, 27, 116) + buf_set_byte(tp + 256, 28, 115)) in
+let _wpof = ((buf_set_u64(tp + 320, 0, 7597679419228713775) & 0) + (buf_set_u64(tp + 320, 8, 3275364210844656431) & 0) + (buf_set_u64(tp + 320, 16, 8319401291259405682) & 0) + (buf_set_u64(tp + 320, 24, 3544178345454627119) & 0) + (buf_set_u64(tp + 320, 32, 3258415036362928946) & 0) + (buf_set_u64(tp + 320, 40, 3689065114988917297) & 0) + (buf_set_u64(tp + 320, 48, 3543545876300508468) & 0) + (buf_set_u64(tp + 320, 56, 4123106164818064178) & 0) + (buf_set_u64(tp + 320, 64, 7306640073177653857) & 0) + buf_set_byte(tp + 320, 72, 114) + buf_set_byte(tp + 320, 73, 115)) in
+let _wpvf = ((buf_set_u64(tp + 448, 0, 7596555726750769455) & 0) + (buf_set_u64(tp + 448, 8, 8462656715869154917) & 0) + (buf_set_u64(tp + 448, 16, 7378707289084293989) & 0) + (buf_set_u64(tp + 448, 24, 3761405300615377509) & 0) + (buf_set_u64(tp + 448, 32, 3689065115056289333) & 0) + (buf_set_u64(tp + 448, 40, 3543545876300508468) & 0) + (buf_set_u64(tp + 448, 48, 3761405300577678130) & 0) + (buf_set_u64(tp + 448, 56, 7161393255856682549) & 0) + buf_set_byte(tp + 448, 64, 47) + buf_set_byte(tp + 448, 65, 118) + buf_set_byte(tp + 448, 66, 101) + buf_set_byte(tp + 448, 67, 114) + buf_set_byte(tp + 448, 68, 105) + buf_set_byte(tp + 448, 69, 102) + buf_set_byte(tp + 448, 70, 121)) in
 let t23_a = (gh_cr_auth_code(2, tp + 256 + ((_sv0 + _sv1 + _sv2 + _sv3 + _wppr) & 0), 29, 0, mem) == 200 && gh_cr_auth_code(2, tp + 320 + (_wpof & 0), 74, 0, mem) == 403 && gh_cr_auth_code(2, tp, 51, 0, mem) == 401) ? 1 : 0 in
-let _sv4 = (gh_sb(svc_buf, 0, 108) + gh_sb(svc_buf, 1, 111) + gh_sb(svc_buf, 2, 103) + gh_sb(svc_buf, 3, 105) + gh_sb(svc_buf, 4, 115) + gh_sb(svc_buf, 5, 45) + gh_sb(svc_buf, 6, 116)) in
+let _sv4 = (buf_set_byte(svc_buf, 0, 108) + buf_set_byte(svc_buf, 1, 111) + buf_set_byte(svc_buf, 2, 103) + buf_set_byte(svc_buf, 3, 105) + buf_set_byte(svc_buf, 4, 115) + buf_set_byte(svc_buf, 5, 45) + buf_set_byte(svc_buf, 6, 116)) in
 let t23_b = (gh_cr_auth_code(2, tp + 448 + ((_sv4 + _wpvf) & 0), 71, 0, mem) == 200 && gh_cr_auth_code(2, tp + 256, 29, 0, mem) == 403) ? 1 : 0 in
 let t23 = (t23_a == 1 && t23_b == 1) ? 1 : 0 in
 let _un = buf_set_u64(cr_cfg, 112, 0) in
 let t24 = gh_cr_auth_code(2, tp + 448, 71, 0, mem + (_un & 0)) == 401 ? 1 : 0 in
-let _sp_a = gh_sb(src, 0, 65) + gh_sb(src, 1, 117) + gh_sb(src, 2, 88) + gh_sb(src, 3, 88) + gh_sb(src, 4, 88) + gh_sb(src, 5, 88) + gh_sb(src, 6, 88) + gh_sb(src, 7, 88) + gh_sb(src, 8, 88) + gh_sb(src, 9, 88) + gh_sb(src, 10, 88) + gh_sb(src, 11, 88) + gh_sb(src, 12, 88) + gh_sb(src, 13, 58) + gh_sb(src, 14, 32) + gh_sb(src, 15, 66) + gh_sb(src, 16, 69) + gh_sb(src, 17, 88) + gh_sb(src, 18, 88) + gh_sb(src, 19, 88) + gh_sb(src, 20, 114) + gh_sb(src, 21, 32) in
-let _sp_ok = gh_sb(src + 32, 0, 97) + gh_sb(src + 32, 1, 117) + gh_sb(src + 32, 2, 116) + gh_sb(src + 32, 3, 104) + gh_sb(src + 32, 4, 111) + gh_sb(src + 32, 5, 114) + gh_sb(src + 32, 6, 105) + gh_sb(src + 32, 7, 122) + gh_sb(src + 32, 8, 97) + gh_sb(src + 32, 9, 116) + gh_sb(src + 32, 10, 105) + gh_sb(src + 32, 11, 111) + gh_sb(src + 32, 12, 110) + gh_sb(src + 32, 13, 58) + gh_sb(src + 32, 14, 32) + gh_sb(src + 32, 15, 98) + gh_sb(src + 32, 16, 101) + gh_sb(src + 32, 17, 97) + gh_sb(src + 32, 18, 114) + gh_sb(src + 32, 19, 101) + gh_sb(src + 32, 20, 114) + gh_sb(src + 32, 21, 32) in
-let _sp_cl = gh_sb(src + 64, 0, 67) + gh_sb(src + 64, 1, 111) + gh_sb(src + 64, 2, 88) + gh_sb(src + 64, 3, 88) + gh_sb(src + 64, 4, 88) + gh_sb(src + 64, 5, 88) + gh_sb(src + 64, 6, 88) + gh_sb(src + 64, 7, 45) + gh_sb(src + 64, 8, 76) + gh_sb(src + 64, 9, 88) + gh_sb(src + 64, 10, 88) + gh_sb(src + 64, 11, 88) + gh_sb(src + 64, 12, 88) + gh_sb(src + 64, 13, 88) + gh_sb(src + 64, 14, 58) in
-let _sp_te = gh_sb(src + 96, 0, 84) + gh_sb(src + 96, 1, 114) + gh_sb(src + 96, 2, 88) + gh_sb(src + 96, 3, 88) + gh_sb(src + 96, 4, 88) + gh_sb(src + 96, 5, 88) + gh_sb(src + 96, 6, 88) + gh_sb(src + 96, 7, 88) + gh_sb(src + 96, 8, 45) + gh_sb(src + 96, 9, 69) + gh_sb(src + 96, 10, 88) + gh_sb(src + 96, 11, 88) + gh_sb(src + 96, 12, 88) + gh_sb(src + 96, 13, 88) + gh_sb(src + 96, 14, 88) + gh_sb(src + 96, 15, 88) + gh_sb(src + 96, 16, 88) + gh_sb(src + 96, 17, 58) in
-let _sp_ri = gh_sb(src + 128, 0, 88) + gh_sb(src + 128, 1, 45) + gh_sb(src + 128, 2, 82) + gh_sb(src + 128, 3, 88) + gh_sb(src + 128, 4, 88) + gh_sb(src + 128, 5, 88) + gh_sb(src + 128, 6, 88) + gh_sb(src + 128, 7, 88) + gh_sb(src + 128, 8, 88) + gh_sb(src + 128, 9, 45) + gh_sb(src + 128, 10, 73) + gh_sb(src + 128, 11, 100) + gh_sb(src + 128, 12, 58) in
+let _sp_a = buf_set_byte(src, 0, 65) + buf_set_byte(src, 1, 117) + buf_set_byte(src, 2, 88) + buf_set_byte(src, 3, 88) + buf_set_byte(src, 4, 88) + buf_set_byte(src, 5, 88) + buf_set_byte(src, 6, 88) + buf_set_byte(src, 7, 88) + buf_set_byte(src, 8, 88) + buf_set_byte(src, 9, 88) + buf_set_byte(src, 10, 88) + buf_set_byte(src, 11, 88) + buf_set_byte(src, 12, 88) + buf_set_byte(src, 13, 58) + buf_set_byte(src, 14, 32) + buf_set_byte(src, 15, 66) + buf_set_byte(src, 16, 69) + buf_set_byte(src, 17, 88) + buf_set_byte(src, 18, 88) + buf_set_byte(src, 19, 88) + buf_set_byte(src, 20, 114) + buf_set_byte(src, 21, 32) in
+let _sp_ok = buf_set_byte(src + 32, 0, 97) + buf_set_byte(src + 32, 1, 117) + buf_set_byte(src + 32, 2, 116) + buf_set_byte(src + 32, 3, 104) + buf_set_byte(src + 32, 4, 111) + buf_set_byte(src + 32, 5, 114) + buf_set_byte(src + 32, 6, 105) + buf_set_byte(src + 32, 7, 122) + buf_set_byte(src + 32, 8, 97) + buf_set_byte(src + 32, 9, 116) + buf_set_byte(src + 32, 10, 105) + buf_set_byte(src + 32, 11, 111) + buf_set_byte(src + 32, 12, 110) + buf_set_byte(src + 32, 13, 58) + buf_set_byte(src + 32, 14, 32) + buf_set_byte(src + 32, 15, 98) + buf_set_byte(src + 32, 16, 101) + buf_set_byte(src + 32, 17, 97) + buf_set_byte(src + 32, 18, 114) + buf_set_byte(src + 32, 19, 101) + buf_set_byte(src + 32, 20, 114) + buf_set_byte(src + 32, 21, 32) in
+let _sp_cl = buf_set_byte(src + 64, 0, 67) + buf_set_byte(src + 64, 1, 111) + buf_set_byte(src + 64, 2, 88) + buf_set_byte(src + 64, 3, 88) + buf_set_byte(src + 64, 4, 88) + buf_set_byte(src + 64, 5, 88) + buf_set_byte(src + 64, 6, 88) + buf_set_byte(src + 64, 7, 45) + buf_set_byte(src + 64, 8, 76) + buf_set_byte(src + 64, 9, 88) + buf_set_byte(src + 64, 10, 88) + buf_set_byte(src + 64, 11, 88) + buf_set_byte(src + 64, 12, 88) + buf_set_byte(src + 64, 13, 88) + buf_set_byte(src + 64, 14, 58) in
+let _sp_te = buf_set_byte(src + 96, 0, 84) + buf_set_byte(src + 96, 1, 114) + buf_set_byte(src + 96, 2, 88) + buf_set_byte(src + 96, 3, 88) + buf_set_byte(src + 96, 4, 88) + buf_set_byte(src + 96, 5, 88) + buf_set_byte(src + 96, 6, 88) + buf_set_byte(src + 96, 7, 88) + buf_set_byte(src + 96, 8, 45) + buf_set_byte(src + 96, 9, 69) + buf_set_byte(src + 96, 10, 88) + buf_set_byte(src + 96, 11, 88) + buf_set_byte(src + 96, 12, 88) + buf_set_byte(src + 96, 13, 88) + buf_set_byte(src + 96, 14, 88) + buf_set_byte(src + 96, 15, 88) + buf_set_byte(src + 96, 16, 88) + buf_set_byte(src + 96, 17, 58) in
+let _sp_ri = buf_set_byte(src + 128, 0, 88) + buf_set_byte(src + 128, 1, 45) + buf_set_byte(src + 128, 2, 82) + buf_set_byte(src + 128, 3, 88) + buf_set_byte(src + 128, 4, 88) + buf_set_byte(src + 128, 5, 88) + buf_set_byte(src + 128, 6, 88) + buf_set_byte(src + 128, 7, 88) + buf_set_byte(src + 128, 8, 88) + buf_set_byte(src + 128, 9, 45) + buf_set_byte(src + 128, 10, 73) + buf_set_byte(src + 128, 11, 100) + buf_set_byte(src + 128, 12, 58) in
 let t25 = (gh_hdr_auth_bearer(src + (_sp_a & 0)) == 0 && gh_hdr_auth_bearer(src + 32 + (_sp_ok & 0)) == 1 && gh_hdr_cl(src + 64 + (_sp_cl & 0)) == 0 && gh_hdr_te(src + 96 + (_sp_te & 0)) == 0 && gh_hdr_rid(src + 128 + (_sp_ri & 0)) == 0) ? 1 : 0 in
-let _tk = gh_sb(src + 160, 0, 97) + gh_sb(src + 160, 1, 97) + gh_sb(src + 160, 2, 97) + gh_sb(src + 160, 3, 46) + gh_sb(src + 160, 4, 98) + gh_sb(src + 160, 5, 98) + gh_sb(src + 160, 6, 98) + gh_sb(src + 160, 7, 46) + gh_sb(src + 160, 8, 99) + gh_sb(src + 160, 9, 99) + gh_sb(src + 160, 10, 99) in
+let _tk = buf_set_byte(src + 160, 0, 97) + buf_set_byte(src + 160, 1, 97) + buf_set_byte(src + 160, 2, 97) + buf_set_byte(src + 160, 3, 46) + buf_set_byte(src + 160, 4, 98) + buf_set_byte(src + 160, 5, 98) + buf_set_byte(src + 160, 6, 98) + buf_set_byte(src + 160, 7, 46) + buf_set_byte(src + 160, 8, 99) + buf_set_byte(src + 160, 9, 99) + buf_set_byte(src + 160, 10, 99) in
 let t26 = gh_verify_jwt_hs256(src + 160 + (_tk & 0), 11, src, 0, mem) == 0 ? 1 : 0 in
 let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + t25 + t26 + ((_h + _mu + _mz + _mt) & 0) in
 ok == 26 ? 0 : (10 + ok);
 /// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
-acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
+acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Returns the length of a NUL-terminated C string up to 128 bytes.
 effect(mmap) fn gh_cstr_len(p:int) -> int =
 let r = iterate(gh_cstr_len_s, 128, (0 - 1), p) in
@@ -1023,7 +1023,7 @@ let cfg = mem + 39680 in
 let st = mem + 41216 in
 let sec = mem + 41472 in
 let argc = cli_argc() in
-(argc >= 2 && (gh_ub(cli_argv_ptr(1), 0) == 45 && gh_ub(cli_argv_ptr(1), 1) == 45 && gh_ub(cli_argv_ptr(1), 2) == 115 && gh_ub(cli_argv_ptr(1), 3) == 101 && gh_ub(cli_argv_ptr(1), 4) == 108 && gh_ub(cli_argv_ptr(1), 5) == 102 && gh_ub(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
+(argc >= 2 && (buf_byte(cli_argv_ptr(1), 0) == 45 && buf_byte(cli_argv_ptr(1), 1) == 45 && buf_byte(cli_argv_ptr(1), 2) == 115 && buf_byte(cli_argv_ptr(1), 3) == 101 && buf_byte(cli_argv_ptr(1), 4) == 108 && buf_byte(cli_argv_ptr(1), 5) == 102 && buf_byte(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
 let rc = gh_selftest(mem) in
 let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=26\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
 sys_exit(rc + (_w & 0))

@@ -27,7 +27,7 @@ effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
 
 /// mesh_heartbeat: mh rd32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_rd32(b:int, o:int) -> int =
-  mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 /// mesh_heartbeat: mh wr64 [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
@@ -73,7 +73,7 @@ effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
   let src = buf_u64(b, 13368) in
   let dst = buf_u64(b, 13336) in
   let idx = buf_u64(b, 13352) in
-  let z0 = mh_sb(b, dst + idx, mh_gb(b, src + idx)) in
+  let z0 = mh_sb(b, dst + idx, buf_byte(b, src + idx)) in
   let z1 = buf_set_u64(b, 13352, idx + 1) in
   b + ((z0 + z1) & 0);
 
@@ -130,7 +130,7 @@ effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
   ok == 0 ? b : (
     let src = buf_u64(b, 13368) in
     let idx = buf_u64(b, 13352) in
-    let c = mh_gb(b, src + idx) in
+    let c = buf_byte(b, src + idx) in
     let is_d = (c >= 48 && c <= 57) ? 1 : 0 in
     let is_h = ((c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0 in
     let is_s = (c == 46 || c == 58) ? 1 : 0 in
@@ -279,9 +279,9 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_config_json
         let ok_u = mh_json_get_str(b, 1024, jlen, 14496, 9728, 64) in
         (ok_u != 1 || mh_cstr_eq(b, 9728, 14656, 64) != 1) ? mh_emit_err(b, 15504, 15632) : (
           let ok_i = mh_json_get_str(b, 1024, jlen, 14528, 9984, 512) in
-          (ok_i != 1 || mh_gb(b, 9984) != 47 || mh_file_exists(b, 9984) != 1) ? mh_emit_err(b, 15504, 15664) : (
+          (ok_i != 1 || buf_byte(b, 9984) != 47 || mh_file_exists(b, 9984) != 1) ? mh_emit_err(b, 15504, 15664) : (
             let ok_k = mh_json_get_str(b, 1024, jlen, 14560, 10496, 512) in
-            (ok_k != 1 || mh_gb(b, 10496) != 47 || mh_file_exists(b, 10496) != 1) ? mh_emit_err(b, 15504, 15696) : (
+            (ok_k != 1 || buf_byte(b, 10496) != 47 || mh_file_exists(b, 10496) != 1) ? mh_emit_err(b, 15504, 15696) : (
               let rc = mh_run_ssh(b) in
               rc != 0 ? mh_emit_err(b, 15728, 15760) : (
                 let rlen = buf_u64(b, 13376) in
@@ -997,7 +997,7 @@ effect(mmap) fn mbgc_cstr_len_step(acc:int, i:int) -> int =
   let done = acc & 1 in
   done != 0 ? acc : (
     let o = buf_u64(b, 19040) in
-    mh_gb(b, o + i) == 0 ? (let z = buf_set_u64(b, 19048, i) in b + 1 + (z & 0)) : acc
+    buf_byte(b, o + i) == 0 ? (let z = buf_set_u64(b, 19048, i) in b + 1 + (z & 0)) : acc
   );
 
 /// Computes NUL-terminated string length safely up to max_len.
@@ -1041,18 +1041,18 @@ effect(mmap) fn mbgc_wdec_step(b:int, i:int) -> int =
 effect(mmap) fn mbgc_wdec_rev(b:int, i:int) -> int =
   let len = buf_u64(b, 28696) in
   i >= len ? b : (
-    let c = mh_gb(b, 28704 + (len - 1 - i)) in
+    let c = buf_byte(b, 28704 + (len - 1 - i)) in
     let z = mh_sb(b, 28736 + i, c) in
     b + (z & 0)
   );
 
 /// Checks if a1 begins with "--mail-blob-gc" prefix (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn mbgc_is_mail_prefix(b:int, o:int) -> int =
-  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 109 &&
-  mh_gb(b, o + 3) == 97 && mh_gb(b, o + 4) == 105 && mh_gb(b, o + 5) == 108 &&
-  mh_gb(b, o + 6) == 45 && mh_gb(b, o + 7) == 98 && mh_gb(b, o + 8) == 108 &&
-  mh_gb(b, o + 9) == 111 && mh_gb(b, o + 10) == 98 && mh_gb(b, o + 11) == 45 &&
-  mh_gb(b, o + 12) == 103 && mh_gb(b, o + 13) == 99 ? 1 : 0;
+  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 109 &&
+  buf_byte(b, o + 3) == 97 && buf_byte(b, o + 4) == 105 && buf_byte(b, o + 5) == 108 &&
+  buf_byte(b, o + 6) == 45 && buf_byte(b, o + 7) == 98 && buf_byte(b, o + 8) == 108 &&
+  buf_byte(b, o + 9) == 111 && buf_byte(b, o + 10) == 98 && buf_byte(b, o + 11) == 45 &&
+  buf_byte(b, o + 12) == 103 && buf_byte(b, o + 13) == 99 ? 1 : 0;
 
 /// Executes `/usr/bin/docker exec slteshka-ms-mail-postgres-1 psql -v ON_ERROR_STOP=1 -U mail_app -d mail -Atc <sql_off>`.
 /// Captures stdout/stderr into b+20480 (max 4095 B), length in slot 18960.
@@ -1110,7 +1110,7 @@ effect(mmap) fn mbgc_parse_dec_step(acc:int, i:int) -> int =
     let o = buf_u64(b, 19056) in
     let n = buf_u64(b, 19064) in
     i >= n ? acc : (
-      let c = mh_gb(b, o + i) in
+      let c = buf_byte(b, o + i) in
       (c == 10 || c == 13 || c == 32 || c == 9) ? acc : (
         (c >= 48 && c <= 57) ? (
           let cur = buf_u64(b, 19072) in
@@ -1134,7 +1134,7 @@ effect(mmap) fn mbgc_trim_step(b:int, i:int) -> int =
   let n = buf_u64(b, 19088) in
   n <= 0 ? b : (
     let o = buf_u64(b, 19056) in
-    let c = mh_gb(b, o + n - 1) in
+    let c = buf_byte(b, o + n - 1) in
     (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = buf_set_u64(b, 19088, n - 1) in b + (z & 0)) : b
   );
 
@@ -1154,7 +1154,7 @@ effect(mmap) fn mbgc_parse_dec(b:int, o:int, n:int) -> int =
 effect(mmap) fn mbgc_is_guard_t(b:int, n:int) -> int =
   let z0 = buf_set_u64(b, 19056, 20480) in
   let tl = mbgc_trim_len(b, 20480, n) in
-  tl == 1 && mh_gb(b, 20480) == 116 ? 1 : 0;
+  tl == 1 && buf_byte(b, 20480) == 116 ? 1 : 0;
 
 /// One bounded batch step (max 20) calling mail_attachment_blob_gc_batch(500).
 effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) -> int =
@@ -1198,7 +1198,7 @@ effect(mmap) fn mbgc_find_sp_step(b:int, i:int) -> int =
   found >= 0 ? b : (
     let tl = buf_u64(b, 19104) in
     i >= tl ? b : (
-      mh_gb(b, 20480 + i) == 32 ? (let z = buf_set_u64(b, 19096, i) in b + (z & 0)) : b
+      buf_byte(b, 20480 + i) == 32 ? (let z = buf_set_u64(b, 19096, i) in b + (z & 0)) : b
     )
   );
 
@@ -1394,11 +1394,11 @@ effect(mmap) fn cfvp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--cfvpn-publish-preflight" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn cfvp_is_prefix(b:int, o:int) -> int =
-  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 99 &&
-  mh_gb(b, o + 3) == 102 && mh_gb(b, o + 4) == 118 && mh_gb(b, o + 5) == 112 &&
-  mh_gb(b, o + 6) == 110 && mh_gb(b, o + 7) == 45 && mh_gb(b, o + 8) == 112 &&
-  mh_gb(b, o + 9) == 117 && mh_gb(b, o + 10) == 98 && mh_gb(b, o + 11) == 108 &&
-  mh_gb(b, o + 12) == 105 && mh_gb(b, o + 13) == 115 && mh_gb(b, o + 14) == 104 ? 1 : 0;
+  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 99 &&
+  buf_byte(b, o + 3) == 102 && buf_byte(b, o + 4) == 118 && buf_byte(b, o + 5) == 112 &&
+  buf_byte(b, o + 6) == 110 && buf_byte(b, o + 7) == 45 && buf_byte(b, o + 8) == 112 &&
+  buf_byte(b, o + 9) == 117 && buf_byte(b, o + 10) == 98 && buf_byte(b, o + 11) == 108 &&
+  buf_byte(b, o + 12) == 105 && buf_byte(b, o + 13) == 115 && buf_byte(b, o + 14) == 104 ? 1 : 0;
 
 /// Runs read-only existence check across 7 non-secret CFVPN publish paths and tools.
 effect(mmap, openat, read, write, close) fn cfvp_run_preflight(b:int) -> int =
@@ -1552,7 +1552,7 @@ effect(mmap) fn mgsp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--mail-git-sync" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
-  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 109 && mh_gb(b, o + 3) == 97 && mh_gb(b, o + 4) == 105 && mh_gb(b, o + 5) == 108 && mh_gb(b, o + 6) == 45 && mh_gb(b, o + 7) == 103 && mh_gb(b, o + 8) == 105 && mh_gb(b, o + 9) == 116 && mh_gb(b, o + 10) == 45 && mh_gb(b, o + 11) == 115 && mh_gb(b, o + 12) == 121 && mh_gb(b, o + 13) == 110 && mh_gb(b, o + 14) == 99 ? 1 : 0;
+  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 109 && buf_byte(b, o + 3) == 97 && buf_byte(b, o + 4) == 105 && buf_byte(b, o + 5) == 108 && buf_byte(b, o + 6) == 45 && buf_byte(b, o + 7) == 103 && buf_byte(b, o + 8) == 105 && buf_byte(b, o + 9) == 116 && buf_byte(b, o + 10) == 45 && buf_byte(b, o + 11) == 115 && buf_byte(b, o + 12) == 121 && buf_byte(b, o + 13) == 110 && buf_byte(b, o + 14) == 99 ? 1 : 0;
 
 /// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
 effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
@@ -1745,7 +1745,7 @@ effect(mmap) fn sgcp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--storage-gc-" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn sgcp_is_prefix(b:int, o:int) -> int =
-  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 115 && mh_gb(b, o + 3) == 116 && mh_gb(b, o + 4) == 111 && mh_gb(b, o + 5) == 114 && mh_gb(b, o + 6) == 97 && mh_gb(b, o + 7) == 103 && mh_gb(b, o + 8) == 101 && mh_gb(b, o + 9) == 45 && mh_gb(b, o + 10) == 103 && mh_gb(b, o + 11) == 99 && mh_gb(b, o + 12) == 45 ? 1 : 0;
+  buf_byte(b, o + 0) == 45 && buf_byte(b, o + 1) == 45 && buf_byte(b, o + 2) == 115 && buf_byte(b, o + 3) == 116 && buf_byte(b, o + 4) == 111 && buf_byte(b, o + 5) == 114 && buf_byte(b, o + 6) == 97 && buf_byte(b, o + 7) == 103 && buf_byte(b, o + 8) == 101 && buf_byte(b, o + 9) == 45 && buf_byte(b, o + 10) == 103 && buf_byte(b, o + 11) == 99 && buf_byte(b, o + 12) == 45 ? 1 : 0;
 
 /// Runs read-only existence check across 12 paths for io-cache-tuner & myvpn-pending-staging.
 effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
@@ -2245,9 +2245,9 @@ effect(mmap) fn ict_init_pool(ib:int) -> int =
 
 /// mesh_heartbeat: ict is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn ict_is_prefix(ib:int, o:int) -> int =
-  mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 105 && mh_gb(ib, o + 3) == 111 &&
-  mh_gb(ib, o + 4) == 45 && mh_gb(ib, o + 5) == 99 && mh_gb(ib, o + 6) == 97 && mh_gb(ib, o + 7) == 99 &&
-  mh_gb(ib, o + 8) == 104 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 45 ? 1 : 0;
+  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 105 && buf_byte(ib, o + 3) == 111 &&
+  buf_byte(ib, o + 4) == 45 && buf_byte(ib, o + 5) == 99 && buf_byte(ib, o + 6) == 97 && buf_byte(ib, o + 7) == 99 &&
+  buf_byte(ib, o + 8) == 104 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 45 ? 1 : 0;
 
 /// mesh_heartbeat: ict copy argv step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn ict_copy_argv_step(ib:int, i:int) -> int =
@@ -2278,7 +2278,7 @@ effect(mmap) fn ict_copy_cstr_step(ib:int, i:int) -> int =
   let cur = buf_u64(ib, 3376) in
   let done = buf_u64(ib, 3368) in
   done != 0 ? ib : (
-    let c = mh_gb(ib, src + cur) in
+    let c = buf_byte(ib, src + cur) in
     c == 0 ? (let z1 = buf_set_byte(ib, dst + cur, 0) in let z2 = mh_wr64(ib, 3368, 1) in ib + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(ib, dst + cur, c) in let z2 = buf_set_u64(ib, 3376, cur + 1) in ib + ((z1 + z2) & 0)));
 
@@ -2322,7 +2322,7 @@ effect(mmap) fn ict_match_step(ib:int, i:int) -> int =
   ok == 0 ? ib : (
     let pos = buf_u64(ib, 3352) in
     let koff = buf_u64(ib, 3304) in
-    mh_gb(ib, pos + i) == mh_gb(ib, koff + i) ? ib : (let z = buf_set_u64(ib, 3408, 0) in ib + (z & 0)));
+    buf_byte(ib, pos + i) == buf_byte(ib, koff + i) ? ib : (let z = buf_set_u64(ib, 3408, 0) in ib + (z & 0)));
 
 /// mesh_heartbeat: ict match at [effect(mmap)] (ib, pos, key_off, klen) -> int.
 effect(mmap) fn ict_match_at(ib:int, pos:int, key_off:int, klen:int) -> int =
@@ -2339,7 +2339,7 @@ effect(mmap) fn ict_parse_uint_step(ib:int, i:int) -> int =
     let pos = buf_u64(ib, 3208) in
     let lim = buf_u64(ib, 3216) in
     pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
-      let c = mh_gb(ib, pos) in
+      let c = buf_byte(ib, pos) in
       c >= 48 && c <= 57 ? (
         let v = buf_u64(ib, 3232) in
         let z1 = buf_set_u64(ib, 3232, v * 10 + (c - 48)) in
@@ -2363,11 +2363,11 @@ effect(mmap) fn ict_parse_centi(ib:int, pos:int, lim:int) -> int =
   let ipart = ict_parse_uint(ib, pos, lim) in
   ipart < 0 ? -1 : (
     let p1 = buf_u64(ib, 3208) in
-    p1 < lim && mh_gb(ib, p1) == 46 ? (
+    p1 < lim && buf_byte(ib, p1) == 46 ? (
       let p2 = p1 + 1 in
-      let d0 = (p2 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57) ? (mh_gb(ib, p2) - 48) : 0 in
-      let d1 = (p2 + 1 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57 && mh_gb(ib, p2 + 1) >= 48 && mh_gb(ib, p2 + 1) <= 57) ? (mh_gb(ib, p2 + 1) - 48) : 0 in
-      let d2 = (p2 + 2 < lim && mh_gb(ib, p2) >= 48 && mh_gb(ib, p2) <= 57 && mh_gb(ib, p2 + 1) >= 48 && mh_gb(ib, p2 + 1) <= 57 && mh_gb(ib, p2 + 2) >= 48 && mh_gb(ib, p2 + 2) <= 57) ? (mh_gb(ib, p2 + 2) - 48) : 0 in
+      let d0 = (p2 < lim && buf_byte(ib, p2) >= 48 && buf_byte(ib, p2) <= 57) ? (buf_byte(ib, p2) - 48) : 0 in
+      let d1 = (p2 + 1 < lim && buf_byte(ib, p2) >= 48 && buf_byte(ib, p2) <= 57 && buf_byte(ib, p2 + 1) >= 48 && buf_byte(ib, p2 + 1) <= 57) ? (buf_byte(ib, p2 + 1) - 48) : 0 in
+      let d2 = (p2 + 2 < lim && buf_byte(ib, p2) >= 48 && buf_byte(ib, p2) <= 57 && buf_byte(ib, p2 + 1) >= 48 && buf_byte(ib, p2 + 1) <= 57 && buf_byte(ib, p2 + 2) >= 48 && buf_byte(ib, p2 + 2) <= 57) ? (buf_byte(ib, p2 + 2) - 48) : 0 in
       let frac = d0 * 10 + d1 + (d2 >= 5 ? 1 : 0) in
       ipart * 100 + frac
     ) : (ipart * 100));
@@ -2377,7 +2377,7 @@ effect(mmap) fn ict_skip_ws_step(ib:int, i:int) -> int =
   let pos = buf_u64(ib, 3208) in
   let lim = buf_u64(ib, 3216) in
   pos >= lim ? ib : (
-    let c = mh_gb(ib, pos) in
+    let c = buf_byte(ib, pos) in
     c == 32 || c == 9 ? (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0)) : ib);
 
 /// mesh_heartbeat: ict skip ws [effect(mmap)] (ib, pos, lim) -> int.
@@ -2394,7 +2394,7 @@ effect(mmap) fn ict_find_nl_step(ib:int, i:int) -> int =
     let pos = buf_u64(ib, 3208) in
     let lim = buf_u64(ib, 3216) in
     pos >= lim ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) : (
-      mh_gb(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
+      buf_byte(ib, pos) == 10 ? (let z = mh_wr64(ib, 3368, 1) in ib + (z & 0)) :
                              (let z = buf_set_u64(ib, 3208, pos + 1) in ib + (z & 0))));
 
 /// mesh_heartbeat: ict find nl [effect(mmap)] (ib, pos, lim) -> int.
@@ -2409,7 +2409,7 @@ effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
 effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi:int, is_bool:int) -> int =
   let klen = mh_cstr_len(ib, key_off, 64) in
   kstart + klen + 1 > lend ? 0 : (
-    mh_gb(ib, kstart + klen) != 58 ? 0 : (
+    buf_byte(ib, kstart + klen) != 58 ? 0 : (
       ict_match_at(ib, kstart, key_off, klen) == 0 ? 0 : (
         let vpos = ict_skip_ws(ib, kstart + klen + 1, lend) in
         is_bool == 1 ? (
@@ -2432,7 +2432,7 @@ effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
     sec == 2 ? ib : (
       let nl = ict_find_nl(ib, pos, lim) in
       let next_pos = nl < lim ? nl + 1 : lim in
-      let c0 = mh_gb(ib, pos) in
+      let c0 = buf_byte(ib, pos) in
       let z_next = buf_set_u64(ib, 3392, next_pos) in
       sec == 0 ? (
         nl - pos >= 15 && ict_match_at(ib, pos, 896, 15) == 1 ?
@@ -2565,7 +2565,7 @@ effect(mmap) fn ict_json_find_key_step(ib:int, i:int) -> int =
     pos + klen + 1 > lim ? ib : (
       ict_match_at(ib, pos, koff, klen) == 1 ? (
         let p1 = ict_skip_ws(ib, pos + klen, lim) in
-        p1 < lim && mh_gb(ib, p1) == 58 ? (
+        p1 < lim && buf_byte(ib, p1) == 58 ? (
           let p2 = ict_skip_ws(ib, p1 + 1, lim) in
           let v = ict_parse_uint(ib, p2, lim) in
           v >= 0 ? (let z1 = buf_set_u64(ib, 3232, v) in let z2 = buf_set_u64(ib, 3224, 1) in ib + ((z1 + z2) & 0)) :
@@ -3224,16 +3224,16 @@ effect(mmap) fn mps_init_pool(ib:int) -> int =
 
 /// mesh_heartbeat: mps is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn mps_is_prefix(ib:int, o:int) -> int =
-  mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 109 && mh_gb(ib, o + 3) == 121 &&
-  mh_gb(ib, o + 4) == 118 && mh_gb(ib, o + 5) == 112 && mh_gb(ib, o + 6) == 110 && mh_gb(ib, o + 7) == 45 &&
-  mh_gb(ib, o + 8) == 112 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 110 && mh_gb(ib, o + 11) == 100 &&
-  mh_gb(ib, o + 12) == 105 && mh_gb(ib, o + 13) == 110 && mh_gb(ib, o + 14) == 103 && mh_gb(ib, o + 15) == 45 ? 1 : 0;
+  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 109 && buf_byte(ib, o + 3) == 121 &&
+  buf_byte(ib, o + 4) == 118 && buf_byte(ib, o + 5) == 112 && buf_byte(ib, o + 6) == 110 && buf_byte(ib, o + 7) == 45 &&
+  buf_byte(ib, o + 8) == 112 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 110 && buf_byte(ib, o + 11) == 100 &&
+  buf_byte(ib, o + 12) == 105 && buf_byte(ib, o + 13) == 110 && buf_byte(ib, o + 14) == 103 && buf_byte(ib, o + 15) == 45 ? 1 : 0;
 
 /// mesh_heartbeat: mps is dot [effect(mmap)] (ib, name_off) -> int.
 effect(mmap) fn mps_is_dot(ib:int, name_off:int) -> int =
-  let c0 = mh_gb(ib, name_off) in
-  let c1 = mh_gb(ib, name_off + 1) in
-  let c2 = mh_gb(ib, name_off + 2) in
+  let c0 = buf_byte(ib, name_off) in
+  let c1 = buf_byte(ib, name_off + 1) in
+  let c2 = buf_byte(ib, name_off + 2) in
   (c0 == 46 && c1 == 0) || (c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0;
 
 /// mesh_heartbeat: mps classify status [effect(mmap)] (ib, s_off, slen) -> int.
@@ -3241,21 +3241,21 @@ effect(mmap) fn mps_classify_status(ib:int, s_off:int, slen:int) -> int =
   slen <= 0 ? 0 : (
     let p0 = ict_skip_ws(ib, s_off, s_off + slen) in
     let lim = s_off + slen in
-    lim - p0 >= 14 && ict_match_at(ib, p0, 108544, 14) == 1 && (p0 + 14 == lim || mh_gb(ib, p0 + 14) == 10 || mh_gb(ib, p0 + 14) == 13 || mh_gb(ib, p0 + 14) == 32) ? 1 : (
-      lim - p0 >= 16 && ict_match_at(ib, p0, 108608, 16) == 1 && (p0 + 16 == lim || mh_gb(ib, p0 + 16) == 10 || mh_gb(ib, p0 + 16) == 13 || mh_gb(ib, p0 + 16) == 32) ? 2 : 0
+    lim - p0 >= 14 && ict_match_at(ib, p0, 108544, 14) == 1 && (p0 + 14 == lim || buf_byte(ib, p0 + 14) == 10 || buf_byte(ib, p0 + 14) == 13 || buf_byte(ib, p0 + 14) == 32) ? 1 : (
+      lim - p0 >= 16 && ict_match_at(ib, p0, 108608, 16) == 1 && (p0 + 16 == lim || buf_byte(ib, p0 + 16) == 10 || buf_byte(ib, p0 + 16) == 13 || buf_byte(ib, p0 + 16) == 32) ? 2 : 0
     )
   );
 
 
 /// mesh_heartbeat: mps is root path [effect(mmap)] (ib, off) -> int.
 effect(mmap) fn mps_is_root_path(ib:int, off:int) -> int =
-  mh_gb(ib, off) == 47 && mh_gb(ib, off + 1) == 0 ? 1 : 0;
+  buf_byte(ib, off) == 47 && buf_byte(ib, off + 1) == 0 ? 1 : 0;
 
 /// mesh_heartbeat: mps trim nl step [effect(mmap)] (ib, i) -> int.
 effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
   let l = buf_u64(ib, 111312) in
   l <= 0 ? ib : (
-    let c = mh_gb(ib, 128640 + l - 1) in
+    let c = buf_byte(ib, 128640 + l - 1) in
     c == 10 || c == 13 || c == 32 ? (let z1 = buf_set_byte(ib, 128640 + l - 1, 0) in let z2 = buf_set_u64(ib, 111312, l - 1) in ib + ((z1 + z2) & 0)) : ib);
 
 /// Writes NUL-terminated literal for mps_k_entries into arena at o.
@@ -3282,7 +3282,7 @@ effect(mmap) fn vb_match_step(vb:int, i:int) -> int =
   buf_u64(vb, 10672) == 0 ? vb : (
     let pos = buf_u64(vb, 10680) in
     let koff = buf_u64(vb, 10576) in
-    mh_gb(vb, pos + i) == mh_gb(vb, koff + i) ? vb : (let z = buf_set_u64(vb, 10672, 0) in vb + (z & 0)));
+    buf_byte(vb, pos + i) == buf_byte(vb, koff + i) ? vb : (let z = buf_set_u64(vb, 10672, 0) in vb + (z & 0)));
 
 /// mesh_heartbeat: vb match [effect(mmap)] (vb, pos, koff, klen) -> int.
 effect(mmap) fn vb_match(vb:int, pos:int, koff:int, klen:int) -> int =
@@ -3297,7 +3297,7 @@ effect(mmap) fn vb_skip_ws_step(vb:int, i:int) -> int =
   let p = buf_u64(vb, 10600) in
   let lim = buf_u64(vb, 10568) in
   p >= lim ? vb : (
-    let c = mh_gb(vb, p) in
+    let c = buf_byte(vb, p) in
     c == 32 || c == 9 || c == 10 || c == 13 ? (let z = buf_set_u64(vb, 10600, p + 1) in vb + (z & 0)) : vb);
 
 /// mesh_heartbeat: vb skip ws [effect(mmap)] (vb, pos, lim) -> int.
@@ -3317,7 +3317,7 @@ effect(mmap) fn vb_find_key_step(vb:int, i:int) -> int =
     p + klen + 1 > lim ? vb : (
       vb_match(vb, p, koff, klen) == 1 ? (
         let p1 = vb_skip_ws(vb, p + klen, lim) in
-        p1 < lim && mh_gb(vb, p1) == 58 ? (
+        p1 < lim && buf_byte(vb, p1) == 58 ? (
           let p2 = vb_skip_ws(vb, p1 + 1, lim) in
           let z1 = buf_set_u64(vb, 10600, p2) in
           let z2 = buf_set_u64(vb, 10592, 1) in
@@ -3345,7 +3345,7 @@ effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
     let dst = buf_u64(vb, 10616) in
     let n = buf_u64(vb, 10608) in
     p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
-      let c = mh_gb(vb, p) in
+      let c = buf_byte(vb, p) in
       c == 34 ? (let z = buf_set_u64(vb, 10624, 1) in vb + (z & 0)) : (
         let z1 = mh_sb(vb, dst + n, c) in
         let z2 = buf_set_u64(vb, 10608, n + 1) in
@@ -3358,7 +3358,7 @@ effect(mmap) fn vb_copy_str_step(vb:int, i:int) -> int =
 /// mesh_heartbeat: vb get str [effect(mmap)] (vb, start, lim, koff, klen, dst) -> int.
 effect(mmap) fn vb_get_str(vb:int, start:int, lim:int, koff:int, klen:int, dst:int) -> int =
   let vp = vb_find_key(vb, start, lim, koff, klen) in
-  vp < 0 || vp >= lim || mh_gb(vb, vp) != 34 ? -1 : (
+  vp < 0 || vp >= lim || buf_byte(vb, vp) != 34 ? -1 : (
     let z0 = buf_set_u64(vb, 10600, vp + 1) in
     let z1 = buf_set_u64(vb, 10568, lim) in
     let z2 = buf_set_u64(vb, 10616, dst) in
@@ -3376,7 +3376,7 @@ effect(mmap) fn vb_parse_uint_step(vb:int, i:int) -> int =
     let p = buf_u64(vb, 10600) in
     let lim = buf_u64(vb, 10568) in
     p >= lim ? (let z = mh_wr64(vb, 10624, 1) in vb + (z & 0)) : (
-      let c = mh_gb(vb, p) in
+      let c = buf_byte(vb, p) in
       c >= 48 && c <= 57 ? (
         let z1 = buf_set_u64(vb, 10648, buf_u64(vb, 10648) * 10 + (c - 48)) in
         let z2 = buf_set_u64(vb, 10600, p + 1) in
@@ -3405,7 +3405,7 @@ effect(mmap) fn vb_find_close_step(vb:int, i:int) -> int =
     let p = buf_u64(vb, 10560) in
     let lim = buf_u64(vb, 10568) in
     p >= lim ? vb : (
-      let c = mh_gb(vb, p) in
+      let c = buf_byte(vb, p) in
       c == 125 ? (
         let z1 = buf_set_u64(vb, 10528, p) in
         let z2 = buf_set_u64(vb, 10592, 1) in
@@ -3420,7 +3420,7 @@ effect(mmap) fn vb_copy_batch_step(vb:int, i:int) -> int =
     let src = buf_u64(vb, 10680) in
     let dst = buf_u64(vb, 10616) in
     let n = buf_u64(vb, 10608) in
-    let c = mh_gb(vb, src + n) in
+    let c = buf_byte(vb, src + n) in
     c == 0 ? (let z1 = buf_set_byte(vb, dst + n, 0) in let z2 = mh_wr64(vb, 10624, 1) in vb + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(vb, dst + n, c) in let z2 = buf_set_u64(vb, 10608, n + 1) in vb + ((z1 + z2) & 0)));
 
@@ -3472,9 +3472,9 @@ effect(mmap, lstat) fn vb_entry_loop_step(vb:int, i:int) -> int =
     let lim = buf_u64(vb, 10512) in
     p >= lim ? vb : (
       let p1 = vb_skip_ws(vb, p, lim) in
-      p1 >= lim || mh_gb(vb, p1) == 93 ? (let z = mh_wr64(vb, 10504, lim) in vb + (z & 0)) : (
-        mh_gb(vb, p1) == 44 ? (let z = mh_wr64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
-          mh_gb(vb, p1) != 123 ? (let z = mh_wr64(vb, 10536, 0) in vb + (z & 0)) : (
+      p1 >= lim || buf_byte(vb, p1) == 93 ? (let z = mh_wr64(vb, 10504, lim) in vb + (z & 0)) : (
+        buf_byte(vb, p1) == 44 ? (let z = mh_wr64(vb, 10504, p1 + 1) in vb + (z & 0)) : (
+          buf_byte(vb, p1) != 123 ? (let z = mh_wr64(vb, 10536, 0) in vb + (z & 0)) : (
             let z0 = buf_set_u64(vb, 10560, p1 + 1) in
             let z1 = buf_set_u64(vb, 10568, lim) in
             let z2 = buf_set_u64(vb, 10592, 0) in
@@ -3511,7 +3511,7 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
     mlen <= 0 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc) & 0) : (
       let zn = buf_set_byte(vb, mlen, 0) in
       let ep = vb_find_key(vb, 0, mlen, 8192, 9) in
-      ep < 0 || ep >= mlen || mh_gb(vb, ep) != 91 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : (
+      ep < 0 || ep >= mlen || buf_byte(vb, ep) != 91 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl + zc + zn) & 0) : (
         let z0 = buf_set_u64(vb, 10504, ep + 1) in
         let z1 = buf_set_u64(vb, 10512, mlen) in
         let z2 = buf_set_u64(vb, 10536, 1) in
@@ -3574,9 +3574,9 @@ effect(lstat, mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:i
   let nr = buf_u64(ib, 111208) in
   pos >= nr ? ib : (
     let base = 111616 + pos in
-    let reclen = mh_gb(ib, base + 16) | (mh_gb(ib, base + 17) << 8) in
+    let reclen = buf_byte(ib, base + 16) | (buf_byte(ib, base + 17) << 8) in
     reclen <= 0 ? (let z = buf_set_u64(ib, 111216, nr) in ib + (z & 0)) : (
-      let dtype = mh_gb(ib, base + 18) in
+      let dtype = buf_byte(ib, base + 18) in
       let name_off = base + 19 in
       let z_next = buf_set_u64(ib, 111216, pos + reclen) in
       mps_is_dot(ib, name_off) == 1 ? ib + (z_next & 0) : (
@@ -3828,10 +3828,10 @@ effect(mmap) fn dpp_init_cli(ib:int) -> int =
 
 /// mesh_heartbeat: dpp is prefix [effect(mmap)] (ib, o) -> int.
 effect(mmap) fn dpp_is_prefix(ib:int, o:int) -> int =
-  mh_gb(ib, o + 0) == 45 && mh_gb(ib, o + 1) == 45 && mh_gb(ib, o + 2) == 100 && mh_gb(ib, o + 3) == 105 &&
-  mh_gb(ib, o + 4) == 115 && mh_gb(ib, o + 5) == 107 && mh_gb(ib, o + 6) == 45 && mh_gb(ib, o + 7) == 112 &&
-  mh_gb(ib, o + 8) == 114 && mh_gb(ib, o + 9) == 101 && mh_gb(ib, o + 10) == 115 && mh_gb(ib, o + 11) == 115 &&
-  mh_gb(ib, o + 12) == 117 && mh_gb(ib, o + 13) == 114 && mh_gb(ib, o + 14) == 101 && mh_gb(ib, o + 15) == 45 ? 1 : 0;
+  buf_byte(ib, o + 0) == 45 && buf_byte(ib, o + 1) == 45 && buf_byte(ib, o + 2) == 100 && buf_byte(ib, o + 3) == 105 &&
+  buf_byte(ib, o + 4) == 115 && buf_byte(ib, o + 5) == 107 && buf_byte(ib, o + 6) == 45 && buf_byte(ib, o + 7) == 112 &&
+  buf_byte(ib, o + 8) == 114 && buf_byte(ib, o + 9) == 101 && buf_byte(ib, o + 10) == 115 && buf_byte(ib, o + 11) == 115 &&
+  buf_byte(ib, o + 12) == 117 && buf_byte(ib, o + 13) == 114 && buf_byte(ib, o + 14) == 101 && buf_byte(ib, o + 15) == 45 ? 1 : 0;
 
 /// mesh_heartbeat: dpp err64 [effect(mmap, write)] (ib) -> int.
 effect(mmap, write) fn dpp_err64(ib:int) -> int =
@@ -3846,8 +3846,8 @@ effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
     let o = buf_u64(ib, 2280) in
     let len = buf_u64(ib, 2296) in
     i + 1 >= len ? ib : (
-      let c0 = mh_gb(ib, o + i) in
-      let c1 = mh_gb(ib, o + i + 1) in
+      let c0 = buf_byte(ib, o + i) in
+      let c1 = buf_byte(ib, o + i + 1) in
       (c0 == 46 && c1 == 46) ? (let z = buf_set_u64(ib, 2288, 1) in ib + (z & 0)) : ib
     )
   );
@@ -3856,7 +3856,7 @@ effect(mmap) fn dpp_dotdot_step(ib:int, i:int) -> int =
 effect(mmap) fn dpp_has_dotdot(ib:int, o:int) -> int =
   let len = mh_cstr_len(ib, o, 240) in
   len == 0 ? 1 : (
-    (len == 1 && mh_gb(ib, o) == 47) ? 1 : (
+    (len == 1 && buf_byte(ib, o) == 47) ? 1 : (
       let z0 = buf_set_u64(ib, 2280, o) in
       let z1 = buf_set_u64(ib, 2288, 0) in
       let z2 = buf_set_u64(ib, 2296, len) in
@@ -4245,7 +4245,7 @@ effect(mmap) fn dpp_out_cstr_step(db:int, i:int) -> int =
   let done = buf_u64(db, 4184) in
   done != 0 ? db : (
     let src = buf_u64(db, 4160) in
-    let c = mh_gb(db, src + i) in
+    let c = buf_byte(db, src + i) in
     c == 0 ? (let z = buf_set_u64(db, 4184, 1) in db + (z & 0)) : (
       let w = dpp_out_ch(db, c) in
       db + (w & 0)
@@ -4312,7 +4312,7 @@ effect(mmap) fn dpp_copy_rel_step(db:int, i:int) -> int =
   done != 0 ? db : (
     let rel = buf_u64(db, 4160) in
     let rlen = buf_u64(db, 4176) in
-    let c = mh_gb(db, rel + i) in
+    let c = buf_byte(db, rel + i) in
     let w = mh_sb(db, 2048 + rlen + i, c) in
     c == 0 ? (let z = buf_set_u64(db, 4184, 1) in db + ((w + z) & 0)) : db + (w & 0)
   );
@@ -4322,7 +4322,7 @@ effect(mmap) fn dpp_skip_sp_step(db:int, i:int) -> int =
   let pos = buf_u64(db, 4104) in
   let lim = buf_u64(db, 4112) in
   pos >= lim ? db : (
-    let c = mh_gb(db, pos) in
+    let c = buf_byte(db, pos) in
     (c == 32 || c == 9) ? (let z = buf_set_u64(db, 4104, pos + 1) in db + (z & 0)) : db
   );
 
@@ -4333,7 +4333,7 @@ effect(mmap) fn dpp_parse_int_step(db:int, i:int) -> int =
     let pos = buf_u64(db, 4104) in
     let lim = buf_u64(db, 4112) in
     pos >= lim ? (let z = mh_wr64(db, 4184, 1) in db + (z & 0)) : (
-      let c = mh_gb(db, pos) in
+      let c = buf_byte(db, pos) in
       (c >= 48 && c <= 57) ? (
         let z0 = buf_set_u64(db, 4144, buf_u64(db, 4144) * 10 + (c - 48)) in
         let z1 = buf_set_u64(db, 4152, buf_u64(db, 4152) + 1) in
@@ -4356,10 +4356,10 @@ effect(mmap) fn dpp_parse_centi(db:int, pos:int, lim:int) -> int =
   let acc = buf_u64(db, 4144) in
   let p = buf_u64(db, 4104) in
   cnt == 0 ? -1 + (s1 & 0) : (
-    (p < lim && mh_gb(db, p) == 46) ? (
-      let d1 = (p + 1 < lim) ? mh_gb(db, p + 1) : 0 in
+    (p < lim && buf_byte(db, p) == 46) ? (
+      let d1 = (p + 1 < lim) ? buf_byte(db, p + 1) : 0 in
       (d1 >= 48 && d1 <= 57) ? (
-        let d2 = (p + 2 < lim) ? mh_gb(db, p + 2) : 0 in
+        let d2 = (p + 2 < lim) ? buf_byte(db, p + 2) : 0 in
         (d2 >= 48 && d2 <= 57) ?
           acc * 100 + (d1 - 48) * 10 + (d2 - 48) + (s1 & 0) :
           acc * 100 + (d1 - 48) * 10 + (s1 & 0)
@@ -4377,7 +4377,7 @@ effect(mmap) fn dpp_match_sub_step(db:int, i:int) -> int =
       let lim = buf_u64(db, 4112) in
       let key = buf_u64(db, 4120) in
       pos + i >= lim ? (let z = mh_wr64(db, 4136, 0) in db + (z & 0)) : (
-        mh_gb(db, pos + i) == mh_gb(db, key + i) ? db : (let z = buf_set_u64(db, 4136, 0) in db + (z & 0))
+        buf_byte(db, pos + i) == buf_byte(db, key + i) ? db : (let z = buf_set_u64(db, 4136, 0) in db + (z & 0))
       )
     )
   );
@@ -4464,7 +4464,7 @@ effect(mmap) fn dpp_copy_ib_to_db_step(db:int, i:int) -> int =
   i >= rlen ? db : (
     let ib = buf_u64(db, 4168) in
     let ro = buf_u64(db, 4160) in
-    let w = mh_sb(db, 2048 + i, mh_gb(ib, ro + i)) in
+    let w = mh_sb(db, 2048 + i, buf_byte(ib, ro + i)) in
     db + (w & 0)
   );
 
@@ -4833,9 +4833,9 @@ effect(mmap, write) fn ugp_err64(ub:int) -> int =
 effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
   let st = buf_u64(ub, 3584) in
   st != 0 ? ub : (
-    let c = mh_gb(ub, 384 + i) in
+    let c = buf_byte(ub, 384 + i) in
     c == 0 ? ub + (mh_wr64(ub, 3584, 1) & 0) : (
-      let a = mh_gb(ub, 512 + i) in
+      let a = buf_byte(ub, 512 + i) in
       a != c ? ub + (mh_wr64(ub, 3584, -1) & 0) : ub
     )
   );
@@ -4853,13 +4853,13 @@ effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
   let found = buf_u64(ub, 3600) in
   let done = buf_u64(ub, 3608) in
   (found != 0 || done != 0) ? ub : (
-    let c0 = mh_gb(ub, base + i) in
+    let c0 = buf_byte(ub, base + i) in
     c0 == 0 ? ub + (mh_wr64(ub, 3608, 1) & 0) : (
       c0 == 46 ? (
-        let c1 = mh_gb(ub, base + i + 1) in
+        let c1 = buf_byte(ub, base + i + 1) in
         c1 == 46 ? (
-          let prev_ok = i == 0 ? 1 : (mh_gb(ub, base + i - 1) == 47 ? 1 : 0) in
-          let c2 = mh_gb(ub, base + i + 2) in
+          let prev_ok = i == 0 ? 1 : (buf_byte(ub, base + i - 1) == 47 ? 1 : 0) in
+          let c2 = buf_byte(ub, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
           (prev_ok == 1 && next_ok == 1) ? ub + (mh_wr64(ub, 3600, 1) & 0) : ub
         ) : ub
@@ -4880,7 +4880,7 @@ effect(mmap) fn ugp_has_dotdot(ub:int, off:int) -> int =
 effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
-    let c = mh_gb(ud, 4864 + i) in
+    let c = buf_byte(ud, 4864 + i) in
     c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
       let pos = buf_u64(ud, 4152) in
       pos >= 230 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
@@ -4896,7 +4896,7 @@ effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4160) in
   done != 0 ? ud : (
     let rel_off = buf_u64(ud, 4168) in
-    let c = mh_gb(ud, rel_off + i) in
+    let c = buf_byte(ud, rel_off + i) in
     c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
       let pos = buf_u64(ud, 4152) in
       pos >= 254 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
@@ -4911,7 +4911,7 @@ effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
 effect(mmap) fn ugp_copy_ub_to_ud_step(ud:int, i:int) -> int =
   let ub = buf_u64(ud, 4136) in
   let uboff = buf_u64(ud, 4144) in
-  let c = mh_gb(ub, uboff + i) in
+  let c = buf_byte(ub, uboff + i) in
   ud + (mh_sb(ud, 4864 + i, c) & 0);
 
 /// mesh_heartbeat: ugp join path [effect(mmap)] (ub, ud, root_off, rel_off) -> int.
@@ -4925,9 +4925,9 @@ effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int 
     let cr = iterate(ugp_copy_ub_to_ud_step, 230, ud + ((su + so) & 0)) in
     let tz = buf_set_byte(ud, 4864 + 230, 0) in
     let rlen0 = mh_cstr_len(ud, 4864, 230) in
-    let rlen = (rlen0 > 1 && mh_gb(ud, 4864 + rlen0 - 1) == 47) ? (
+    let rlen = (rlen0 > 1 && buf_byte(ud, 4864 + rlen0 - 1) == 47) ? (
       let tr = buf_set_byte(ud, 4864 + rlen0 - 1, 0) in rlen0 - 1 + (tr & 0)
-    ) : (rlen0 == 1 && mh_gb(ud, 4864) == 47 ? (let tr = buf_set_byte(ud, 4864, 0) in 0 + (tr & 0)) : rlen0) in
+    ) : (rlen0 == 1 && buf_byte(ud, 4864) == 47 ? (let tr = buf_set_byte(ud, 4864, 0) in 0 + (tr & 0)) : rlen0) in
     let cp = iterate(ugp_copy_root_step, 230, ud + ((cr + tz + rlen) & 0)) in
     cp & 0
   ) : 0 in
@@ -4979,8 +4979,8 @@ effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
       let jb = buf_u64(ud, 4112) in
       let idx = buf_u64(ud, 4192) in
       let koff = buf_u64(ud, 4120) in
-      let c1 = mh_gb(ud, jb + idx + i) in
-      let c2 = mh_gb(ud, koff + i) in
+      let c1 = buf_byte(ud, jb + idx + i) in
+      let c2 = buf_byte(ud, koff + i) in
       c1 != c2 ? ud + (mh_wr64(ud, 4248, 0) & 0) : ud
     )
   );
@@ -4993,7 +4993,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
     let jlen = buf_u64(ud, 4104) in
     idx >= jlen ? ud + (mh_wr64(ud, 4240, 3) & 0) : (
       let jb = buf_u64(ud, 4112) in
-      let c = mh_gb(ud, jb + idx) in
+      let c = buf_byte(ud, jb + idx) in
       mode == 2 ? (
         (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
           ud + (mh_wr64(ud, 4192, idx + 1) & 0) :
@@ -5055,7 +5055,7 @@ effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
                   depth == 1 ? (
                     let klen = buf_u64(ud, 4128) in
                     let has_room = (idx + 1 + klen < jlen) ? 1 : 0 in
-                    has_room == 1 && mh_gb(ud, jb + idx + 1 + klen) == 34 ? (
+                    has_room == 1 && buf_byte(ud, jb + idx + 1 + klen) == 34 ? (
                       let s0 = buf_set_u64(ud, 4248, 1) in
                       let si = buf_set_u64(ud, 4192, idx + 1) in
                       let m = iterate(ugp_key_match_step, 32, ud + ((s0 + si) & 0)) in
@@ -5128,7 +5128,7 @@ effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
   let done = buf_u64(ud, 4256) in
   done != 0 ? ud : (
     let soff = buf_u64(ud, 4280) in
-    let c = mh_gb(ud, soff + i) in
+    let c = buf_byte(ud, soff + i) in
     c == 0 ? ud + (mh_wr64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
   );
 
@@ -5154,7 +5154,7 @@ effect(mmap) fn ugp_out_uint_rev_step(ud:int, i:int) -> int =
 /// mesh_heartbeat: ugp out uint emit step [effect(mmap)] (ud, i) -> int.
 effect(mmap) fn ugp_out_uint_emit_step(ud:int, i:int) -> int =
   let d = buf_u64(ud, 4272) in
-  i >= d ? ud : ud + (ugp_out_byte(ud, mh_gb(ud, 4288 + d - 1 - i)) & 0);
+  i >= d ? ud : ud + (ugp_out_byte(ud, buf_byte(ud, 4288 + d - 1 - i)) & 0);
 
 /// mesh_heartbeat: ugp out uint [effect(mmap)] (ud, v) -> int.
 effect(mmap) fn ugp_out_uint(ud:int, v:int) -> int =
@@ -5212,7 +5212,7 @@ effect(mmap) fn ugp_copy_ud_to_ub_step(ud:int, i:int) -> int =
   let ub = buf_u64(ud, 4320) in
   let ud_off = buf_u64(ud, 4328) in
   let ub_off = buf_u64(ud, 4336) in
-  ud + (mh_sb(ub, ub_off + i, mh_gb(ud, ud_off + i)) & 0);
+  ud + (mh_sb(ub, ub_off + i, buf_byte(ud, ud_off + i)) & 0);
 
 /// mesh_heartbeat: ugp copy ud to ub [effect(mmap)] (ud, ud_off, ub, ub_off, n) -> int.
 effect(mmap) fn ugp_copy_ud_to_ub(ud:int, ud_off:int, ub:int, ub_off:int, n:int) -> int =
@@ -5246,7 +5246,7 @@ effect(mmap, write) fn ugp_selftest(ub:int) -> int =
   let z0 = buf_set_u64(ud, 4096, 0) in
   let fu0 = ugp_out_uint(ud, 0) in
   let fu1 = ugp_out_uint(ud, 73) in
-  let t5 = (buf_u64(ud, 4096) == 3 && mh_gb(ud, 5120) == 48 && mh_gb(ud, 5121) == 55 && mh_gb(ud, 5122) == 51) ? 1 : 0 in
+  let t5 = (buf_u64(ud, 4096) == 3 && buf_byte(ud, 5120) == 48 && buf_byte(ud, 5121) == 55 && buf_byte(ud, 5122) == 51) ? 1 : 0 in
   let ok = (t1 + t2 + t3 + t4 + t5 == 5) ? 1 : 0 in
   let soff = ok == 1 ? 1088 : 1152 in
   let slen = mh_cstr_len(ud, soff, 80) in
@@ -5597,9 +5597,9 @@ effect(mmap, write) fn gap_err64(gb:int) -> int =
 effect(mmap) fn gap_is_prefix_step(gb:int, i:int) -> int =
   let st = buf_u64(gb, 3584) in
   st != 0 ? gb : (
-    let c = mh_gb(gb, 384 + i) in
+    let c = buf_byte(gb, 384 + i) in
     c == 0 ? gb + (mh_wr64(gb, 3584, 1) & 0) : (
-      let a = mh_gb(gb, 512 + i) in
+      let a = buf_byte(gb, 512 + i) in
       a != c ? gb + (mh_wr64(gb, 3584, -1) & 0) : gb
     )
   );
@@ -5617,13 +5617,13 @@ effect(mmap) fn gap_has_dotdot_step(gb:int, i:int) -> int =
   let found = buf_u64(gb, 3600) in
   let done = buf_u64(gb, 3608) in
   (found != 0 || done != 0) ? gb : (
-    let c0 = mh_gb(gb, base + i) in
+    let c0 = buf_byte(gb, base + i) in
     c0 == 0 ? gb + (mh_wr64(gb, 3608, 1) & 0) : (
       c0 == 46 ? (
-        let c1 = mh_gb(gb, base + i + 1) in
+        let c1 = buf_byte(gb, base + i + 1) in
         c1 == 46 ? (
-          let prev_ok = i == 0 ? 1 : (mh_gb(gb, base + i - 1) == 47 ? 1 : 0) in
-          let c2 = mh_gb(gb, base + i + 2) in
+          let prev_ok = i == 0 ? 1 : (buf_byte(gb, base + i - 1) == 47 ? 1 : 0) in
+          let c2 = buf_byte(gb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
           (prev_ok == 1 && next_ok == 1) ? gb + (mh_wr64(gb, 3600, 1) & 0) : gb
         ) : gb
@@ -6044,9 +6044,9 @@ effect(mmap, write) fn dep_err64(eb:int) -> int =
 effect(mmap) fn dep_is_prefix_step(eb:int, i:int) -> int =
   let st = buf_u64(eb, 3584) in
   st != 0 ? eb : (
-    let c = mh_gb(eb, 384 + i) in
+    let c = buf_byte(eb, 384 + i) in
     c == 0 ? eb + (mh_wr64(eb, 3584, 1) & 0) : (
-      let a = mh_gb(eb, 512 + i) in
+      let a = buf_byte(eb, 512 + i) in
       a != c ? eb + (mh_wr64(eb, 3584, -1) & 0) : eb
     )
   );
@@ -6064,13 +6064,13 @@ effect(mmap) fn dep_has_dotdot_step(eb:int, i:int) -> int =
   let found = buf_u64(eb, 3600) in
   let done = buf_u64(eb, 3608) in
   (found != 0 || done != 0) ? eb : (
-    let c0 = mh_gb(eb, base + i) in
+    let c0 = buf_byte(eb, base + i) in
     c0 == 0 ? eb + (mh_wr64(eb, 3608, 1) & 0) : (
       c0 == 46 ? (
-        let c1 = mh_gb(eb, base + i + 1) in
+        let c1 = buf_byte(eb, base + i + 1) in
         c1 == 46 ? (
-          let prev_ok = i == 0 ? 1 : (mh_gb(eb, base + i - 1) == 47 ? 1 : 0) in
-          let c2 = mh_gb(eb, base + i + 2) in
+          let prev_ok = i == 0 ? 1 : (buf_byte(eb, base + i - 1) == 47 ? 1 : 0) in
+          let c2 = buf_byte(eb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
           (prev_ok == 1 && next_ok == 1) ? eb + (mh_wr64(eb, 3600, 1) & 0) : eb
         ) : eb
@@ -6097,7 +6097,7 @@ effect(mmap) fn dep_arr_step(ed:int, k:int) -> int =
     let alen = buf_u64(ed, 4360) in
     idx >= alen ? ed + (mh_wr64(ed, 4424, 1) & 0) : (
       let ab = buf_u64(ed, 4352) in
-      let c = mh_gb(ed, ab + idx) in
+      let c = buf_byte(ed, ab + idx) in
       let started = buf_u64(ed, 4416) in
       started == 0 ? (
         (c == 32 || c == 9 || c == 10 || c == 13) ?
@@ -6191,7 +6191,7 @@ effect(mmap) fn dep_sub_cmp_step(ed:int, j:int) -> int =
       let pos = buf_u64(ed, 4488) in
       let b = buf_u64(ed, 4440) in
       let noff = buf_u64(ed, 4456) in
-      mh_gb(ed, b + pos + j) != mh_gb(ed, noff + j) ? ed + (mh_wr64(ed, 4480, 0) & 0) : ed
+      buf_byte(ed, b + pos + j) != buf_byte(ed, noff + j) ? ed + (mh_wr64(ed, 4480, 0) & 0) : ed
     )
   );
 
@@ -6580,9 +6580,9 @@ effect(mmap, write) fn tap_err64(tb:int) -> int =
 effect(mmap) fn tap_is_prefix_step(tb:int, i:int) -> int =
   let st = buf_u64(tb, 3584) in
   st != 0 ? tb : (
-    let c = mh_gb(tb, 384 + i) in
+    let c = buf_byte(tb, 384 + i) in
     c == 0 ? tb + (mh_wr64(tb, 3584, 1) & 0) : (
-      let a = mh_gb(tb, 512 + i) in
+      let a = buf_byte(tb, 512 + i) in
       a != c ? tb + (mh_wr64(tb, 3584, -1) & 0) : tb
     )
   );
@@ -6600,13 +6600,13 @@ effect(mmap) fn tap_has_dotdot_step(tb:int, i:int) -> int =
   let found = buf_u64(tb, 3600) in
   let done = buf_u64(tb, 3608) in
   (found != 0 || done != 0) ? tb : (
-    let c0 = mh_gb(tb, base + i) in
+    let c0 = buf_byte(tb, base + i) in
     c0 == 0 ? tb + (mh_wr64(tb, 3608, 1) & 0) : (
       c0 == 46 ? (
-        let c1 = mh_gb(tb, base + i + 1) in
+        let c1 = buf_byte(tb, base + i + 1) in
         c1 == 46 ? (
-          let prev_ok = i == 0 ? 1 : (mh_gb(tb, base + i - 1) == 47 ? 1 : 0) in
-          let c2 = mh_gb(tb, base + i + 2) in
+          let prev_ok = i == 0 ? 1 : (buf_byte(tb, base + i - 1) == 47 ? 1 : 0) in
+          let c2 = buf_byte(tb, base + i + 2) in
           let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
           (prev_ok == 1 && next_ok == 1) ? tb + (mh_wr64(tb, 3600, 1) & 0) : tb
         ) : tb
@@ -6828,13 +6828,13 @@ effect(io, mmap) fn vtp_err64(b:int) -> int =
 
 /// mesh_heartbeat: vtp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 118 &&
-  mh_gb(b, 515) == 97 && mh_gb(b, 516) == 114 && mh_gb(b, 517) == 45 &&
-  mh_gb(b, 518) == 116 && mh_gb(b, 519) == 109 && mh_gb(b, 520) == 112 &&
-  mh_gb(b, 521) == 45 && mh_gb(b, 522) == 112 && mh_gb(b, 523) == 114 &&
-  mh_gb(b, 524) == 101 && mh_gb(b, 525) == 102 && mh_gb(b, 526) == 108 &&
-  mh_gb(b, 527) == 105 && mh_gb(b, 528) == 103 && mh_gb(b, 529) == 104 &&
-  mh_gb(b, 530) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 118 &&
+  buf_byte(b, 515) == 97 && buf_byte(b, 516) == 114 && buf_byte(b, 517) == 45 &&
+  buf_byte(b, 518) == 116 && buf_byte(b, 519) == 109 && buf_byte(b, 520) == 112 &&
+  buf_byte(b, 521) == 45 && buf_byte(b, 522) == 112 && buf_byte(b, 523) == 114 &&
+  buf_byte(b, 524) == 101 && buf_byte(b, 525) == 102 && buf_byte(b, 526) == 108 &&
+  buf_byte(b, 527) == 105 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 &&
+  buf_byte(b, 530) == 116 ? 1 : 0;
 
 /// mesh_heartbeat: vtp cp step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
@@ -6843,7 +6843,7 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 3016) in
   let done = buf_u64(b, 3024) in
   let r = done != 0 ? 0 : (
-    let c = mh_gb(b, src + i) in
+    let c = buf_byte(b, src + i) in
     c == 0 || pos >= 240 ? mh_wr64(b, 3024, 1) : (
       let s1 = mh_sb(b, dst + pos, c) in
       let s2 = buf_set_u64(b, 3016, pos + 1) in
@@ -6854,7 +6854,7 @@ effect(mmap) fn vtp_cp_step(b:int, i:int) -> int =
 
 /// mesh_heartbeat: vtp join path [effect(mmap)] (b, root_off, rel_off, dst_off) -> int.
 effect(mmap) fn vtp_join_path(b:int, root_off:int, rel_off:int, dst_off:int) -> int =
-  let r0 = mh_gb(b, root_off) in
+  let r0 = buf_byte(b, root_off) in
   let p0 = buf_set_u64(b, 3000, root_off) + mh_wr64(b, 3008, dst_off) + mh_wr64(b, 3016, 0) + mh_wr64(b, 3024, r0 == 0 ? 1 : 0) in
   let c1 = r0 == 0 ? 0 : iterate(vtp_cp_step, 120, b) in
   let p1 = buf_set_u64(b, 3000, rel_off) + mh_wr64(b, 3024, 0) in
@@ -6869,13 +6869,13 @@ effect(mmap) fn vtp_scan_step(b:int, i:int) -> int =
   let found = buf_u64(b, 3040) in
   let r = found != 0 || i + 7 > n ? 0 : (
     let o = 32768 + i in
-    let c0 = mh_gb(b, o) in
-    let c1 = mh_gb(b, o + 1) in
-    let c2 = mh_gb(b, o + 2) in
-    let c3 = mh_gb(b, o + 3) in
-    let c4 = mh_gb(b, o + 4) in
-    let c5 = mh_gb(b, o + 5) in
-    let c6 = mh_gb(b, o + 6) in
+    let c0 = buf_byte(b, o) in
+    let c1 = buf_byte(b, o + 1) in
+    let c2 = buf_byte(b, o + 2) in
+    let c3 = buf_byte(b, o + 3) in
+    let c4 = buf_byte(b, o + 4) in
+    let c5 = buf_byte(b, o + 5) in
+    let c6 = buf_byte(b, o + 6) in
     (c0 == 118 && c1 == 97 && c2 == 114 && (c3 == 95 || c3 == 45 || c3 == 47) && c4 == 116 && c5 == 109 && c6 == 112) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
@@ -6928,8 +6928,8 @@ effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
   let n = buf_u64(b, 3064) in
   let j = n - 1 - i in
   let r = i >= j ? 0 : (
-    let a = mh_gb(b, 3600 + i) in
-    let c = mh_gb(b, 3600 + j) in
+    let a = buf_byte(b, 3600 + i) in
+    let c = buf_byte(b, 3600 + j) in
     (mh_sb(b, 3600 + i, c) + mh_sb(b, 3600 + j, a)) & 0
   ) in
   b + (r & 0);
@@ -7015,7 +7015,7 @@ effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               vtp_run(b, 1024) + ((a2 + a3) & 0) :
               vtp_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7023,7 +7023,7 @@ effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 vtp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 vtp_err64(b) + ((a2 + a3 + a4) & 0)
             ) : vtp_err64(b)
@@ -7127,13 +7127,13 @@ effect(io, mmap) fn tgp_err64(b:int) -> int =
 
 /// mesh_heartbeat: tgp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 116 &&
-  mh_gb(b, 515) == 109 && mh_gb(b, 516) == 112 && mh_gb(b, 517) == 45 &&
-  mh_gb(b, 518) == 103 && mh_gb(b, 519) == 105 && mh_gb(b, 520) == 116 &&
-  mh_gb(b, 521) == 45 && mh_gb(b, 522) == 112 && mh_gb(b, 523) == 114 &&
-  mh_gb(b, 524) == 101 && mh_gb(b, 525) == 102 && mh_gb(b, 526) == 108 &&
-  mh_gb(b, 527) == 105 && mh_gb(b, 528) == 103 && mh_gb(b, 529) == 104 &&
-  mh_gb(b, 530) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 116 &&
+  buf_byte(b, 515) == 109 && buf_byte(b, 516) == 112 && buf_byte(b, 517) == 45 &&
+  buf_byte(b, 518) == 103 && buf_byte(b, 519) == 105 && buf_byte(b, 520) == 116 &&
+  buf_byte(b, 521) == 45 && buf_byte(b, 522) == 112 && buf_byte(b, 523) == 114 &&
+  buf_byte(b, 524) == 101 && buf_byte(b, 525) == 102 && buf_byte(b, 526) == 108 &&
+  buf_byte(b, 527) == 105 && buf_byte(b, 528) == 103 && buf_byte(b, 529) == 104 &&
+  buf_byte(b, 530) == 116 ? 1 : 0;
 
 
 
@@ -7143,10 +7143,10 @@ effect(mmap) fn tgp_scan_step(b:int, i:int) -> int =
   let found = buf_u64(b, 3040) in
   let r = found != 0 || i + 10 > n ? 0 : (
     let o = 32768 + i in
-    (mh_gb(b, o) == 116 && mh_gb(b, o + 1) == 109 && mh_gb(b, o + 2) == 112 &&
-     mh_gb(b, o + 3) == 95 && mh_gb(b, o + 4) == 103 && mh_gb(b, o + 5) == 105 &&
-     mh_gb(b, o + 6) == 116 && mh_gb(b, o + 7) == 95 && mh_gb(b, o + 8) == 103 &&
-     mh_gb(b, o + 9) == 99) ?
+    (buf_byte(b, o) == 116 && buf_byte(b, o + 1) == 109 && buf_byte(b, o + 2) == 112 &&
+     buf_byte(b, o + 3) == 95 && buf_byte(b, o + 4) == 103 && buf_byte(b, o + 5) == 105 &&
+     buf_byte(b, o + 6) == 116 && buf_byte(b, o + 7) == 95 && buf_byte(b, o + 8) == 103 &&
+     buf_byte(b, o + 9) == 99) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7241,7 +7241,7 @@ effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               tgp_run(b, 1024) + ((a2 + a3) & 0) :
               tgp_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7249,7 +7249,7 @@ effect(io, mmap) fn tgp_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 tgp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 tgp_err64(b) + ((a2 + a3 + a4) & 0)
             ) : tgp_err64(b)
@@ -7296,7 +7296,7 @@ effect(mmap) fn hcp_init_all(b:int) -> int =
 
 /// mesh_heartbeat: hcp is prefix [effect(mmap)] (b) -> int.
 effect(mmap) fn hcp_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 104 && mh_gb(b, 515) == 111 && mh_gb(b, 516) == 115 && mh_gb(b, 517) == 116 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 99 && mh_gb(b, 520) == 97 && mh_gb(b, 521) == 99 && mh_gb(b, 522) == 104 && mh_gb(b, 523) == 101 && mh_gb(b, 524) == 45 && mh_gb(b, 525) == 112 && mh_gb(b, 526) == 114 && mh_gb(b, 527) == 101 && mh_gb(b, 528) == 102 && mh_gb(b, 529) == 108 && mh_gb(b, 530) == 105 && mh_gb(b, 531) == 103 && mh_gb(b, 532) == 104 && mh_gb(b, 533) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 104 && buf_byte(b, 515) == 111 && buf_byte(b, 516) == 115 && buf_byte(b, 517) == 116 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 99 && buf_byte(b, 520) == 97 && buf_byte(b, 521) == 99 && buf_byte(b, 522) == 104 && buf_byte(b, 523) == 101 && buf_byte(b, 524) == 45 && buf_byte(b, 525) == 112 && buf_byte(b, 526) == 114 && buf_byte(b, 527) == 101 && buf_byte(b, 528) == 102 && buf_byte(b, 529) == 108 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 103 && buf_byte(b, 532) == 104 && buf_byte(b, 533) == 116 ? 1 : 0;
 
 /// mesh_heartbeat: hcp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
@@ -7305,7 +7305,7 @@ effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (mh_gb(b, p + 0) == 104 && mh_gb(b, p + 1) == 111 && mh_gb(b, p + 2) == 115 && mh_gb(b, p + 3) == 116 && mh_gb(b, p + 4) == 95 && mh_gb(b, p + 5) == 99 && mh_gb(b, p + 6) == 97 && mh_gb(b, p + 7) == 99 && mh_gb(b, p + 8) == 104 && mh_gb(b, p + 9) == 101 && mh_gb(b, p + 10) == 95 && mh_gb(b, p + 11) == 99 && mh_gb(b, p + 12) == 111 && mh_gb(b, p + 13) == 111 && mh_gb(b, p + 14) == 108 && mh_gb(b, p + 15) == 100 && mh_gb(b, p + 16) == 111 && mh_gb(b, p + 17) == 119 && mh_gb(b, p + 18) == 110 && mh_gb(b, p + 19) == 95 && mh_gb(b, p + 20) == 115 && mh_gb(b, p + 21) == 101 && mh_gb(b, p + 22) == 99 && mh_gb(b, p + 23) == 111 && mh_gb(b, p + 24) == 110 && mh_gb(b, p + 25) == 100 && mh_gb(b, p + 26) == 115) ?
+    (buf_byte(b, p + 0) == 104 && buf_byte(b, p + 1) == 111 && buf_byte(b, p + 2) == 115 && buf_byte(b, p + 3) == 116 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 99 && buf_byte(b, p + 6) == 97 && buf_byte(b, p + 7) == 99 && buf_byte(b, p + 8) == 104 && buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 95 && buf_byte(b, p + 11) == 99 && buf_byte(b, p + 12) == 111 && buf_byte(b, p + 13) == 111 && buf_byte(b, p + 14) == 108 && buf_byte(b, p + 15) == 100 && buf_byte(b, p + 16) == 111 && buf_byte(b, p + 17) == 119 && buf_byte(b, p + 18) == 110 && buf_byte(b, p + 19) == 95 && buf_byte(b, p + 20) == 115 && buf_byte(b, p + 21) == 101 && buf_byte(b, p + 22) == 99 && buf_byte(b, p + 23) == 111 && buf_byte(b, p + 24) == 110 && buf_byte(b, p + 25) == 100 && buf_byte(b, p + 26) == 115) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7391,7 +7391,7 @@ effect(io, mmap) fn hcp_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               hcp_run(b, 1024) + ((a2 + a3) & 0) :
               hcp_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7399,7 +7399,7 @@ effect(io, mmap) fn hcp_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 hcp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 hcp_err64(b) + ((a2 + a3 + a4) & 0)
             ) : hcp_err64(b)
@@ -7443,7 +7443,7 @@ effect(mmap) fn msm_init_all(b:int) -> int =
 
 /// Checks whether argv[1] starts with --mail-storage-monitor-preflight.
 effect(mmap) fn msm_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 109 && mh_gb(b, 515) == 97 && mh_gb(b, 516) == 105 && mh_gb(b, 517) == 108 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 115 && mh_gb(b, 520) == 116 && mh_gb(b, 521) == 111 && mh_gb(b, 522) == 114 && mh_gb(b, 523) == 97 && mh_gb(b, 524) == 103 && mh_gb(b, 525) == 101 && mh_gb(b, 526) == 45 && mh_gb(b, 527) == 109 && mh_gb(b, 528) == 111 && mh_gb(b, 529) == 110 && mh_gb(b, 530) == 105 && mh_gb(b, 531) == 116 && mh_gb(b, 532) == 111 && mh_gb(b, 533) == 114 && mh_gb(b, 534) == 45 && mh_gb(b, 535) == 112 && mh_gb(b, 536) == 114 && mh_gb(b, 537) == 101 && mh_gb(b, 538) == 102 && mh_gb(b, 539) == 108 && mh_gb(b, 540) == 105 && mh_gb(b, 541) == 103 && mh_gb(b, 542) == 104 && mh_gb(b, 543) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 97 && buf_byte(b, 516) == 105 && buf_byte(b, 517) == 108 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 115 && buf_byte(b, 520) == 116 && buf_byte(b, 521) == 111 && buf_byte(b, 522) == 114 && buf_byte(b, 523) == 97 && buf_byte(b, 524) == 103 && buf_byte(b, 525) == 101 && buf_byte(b, 526) == 45 && buf_byte(b, 527) == 109 && buf_byte(b, 528) == 111 && buf_byte(b, 529) == 110 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 116 && buf_byte(b, 532) == 111 && buf_byte(b, 533) == 114 && buf_byte(b, 534) == 45 && buf_byte(b, 535) == 112 && buf_byte(b, 536) == 114 && buf_byte(b, 537) == 101 && buf_byte(b, 538) == 102 && buf_byte(b, 539) == 108 && buf_byte(b, 540) == 105 && buf_byte(b, 541) == 103 && buf_byte(b, 542) == 104 && buf_byte(b, 543) == 116 ? 1 : 0;
 
 /// Single iterate step scanning policy bytes for mailbox_external_recovery_required.
 effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
@@ -7452,7 +7452,7 @@ effect(mmap) fn msm_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (mh_gb(b, p + 0) == 109 && mh_gb(b, p + 1) == 97 && mh_gb(b, p + 2) == 105 && mh_gb(b, p + 3) == 108 && mh_gb(b, p + 4) == 98 && mh_gb(b, p + 5) == 111 && mh_gb(b, p + 6) == 120 && mh_gb(b, p + 7) == 95 && mh_gb(b, p + 8) == 101 && mh_gb(b, p + 9) == 120 && mh_gb(b, p + 10) == 116 && mh_gb(b, p + 11) == 101 && mh_gb(b, p + 12) == 114 && mh_gb(b, p + 13) == 110 && mh_gb(b, p + 14) == 97 && mh_gb(b, p + 15) == 108 && mh_gb(b, p + 16) == 95 && mh_gb(b, p + 17) == 114 && mh_gb(b, p + 18) == 101 && mh_gb(b, p + 19) == 99 && mh_gb(b, p + 20) == 111 && mh_gb(b, p + 21) == 118 && mh_gb(b, p + 22) == 101 && mh_gb(b, p + 23) == 114 && mh_gb(b, p + 24) == 121 && mh_gb(b, p + 25) == 95 && mh_gb(b, p + 26) == 114 && mh_gb(b, p + 27) == 101 && mh_gb(b, p + 28) == 113 && mh_gb(b, p + 29) == 117 && mh_gb(b, p + 30) == 105 && mh_gb(b, p + 31) == 114 && mh_gb(b, p + 32) == 101 && mh_gb(b, p + 33) == 100) ?
+    (buf_byte(b, p + 0) == 109 && buf_byte(b, p + 1) == 97 && buf_byte(b, p + 2) == 105 && buf_byte(b, p + 3) == 108 && buf_byte(b, p + 4) == 98 && buf_byte(b, p + 5) == 111 && buf_byte(b, p + 6) == 120 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 101 && buf_byte(b, p + 9) == 120 && buf_byte(b, p + 10) == 116 && buf_byte(b, p + 11) == 101 && buf_byte(b, p + 12) == 114 && buf_byte(b, p + 13) == 110 && buf_byte(b, p + 14) == 97 && buf_byte(b, p + 15) == 108 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 114 && buf_byte(b, p + 18) == 101 && buf_byte(b, p + 19) == 99 && buf_byte(b, p + 20) == 111 && buf_byte(b, p + 21) == 118 && buf_byte(b, p + 22) == 101 && buf_byte(b, p + 23) == 114 && buf_byte(b, p + 24) == 121 && buf_byte(b, p + 25) == 95 && buf_byte(b, p + 26) == 114 && buf_byte(b, p + 27) == 101 && buf_byte(b, p + 28) == 113 && buf_byte(b, p + 29) == 117 && buf_byte(b, p + 30) == 105 && buf_byte(b, p + 31) == 114 && buf_byte(b, p + 32) == 101 && buf_byte(b, p + 33) == 100) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7535,7 +7535,7 @@ effect(io, mmap) fn msm_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               msm_run(b, 1024) + ((a2 + a3) & 0) :
               msm_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7543,7 +7543,7 @@ effect(io, mmap) fn msm_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 msm_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 msm_err64(b) + ((a2 + a3 + a4) & 0)
             ) : msm_err64(b)
@@ -7590,7 +7590,7 @@ effect(mmap) fn mbp_init_all(b:int) -> int =
 
 /// Checks whether argv[1] starts with --mexc-browser-park-preflight.
 effect(mmap) fn mbp_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 109 && mh_gb(b, 515) == 101 && mh_gb(b, 516) == 120 && mh_gb(b, 517) == 99 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 98 && mh_gb(b, 520) == 114 && mh_gb(b, 521) == 111 && mh_gb(b, 522) == 119 && mh_gb(b, 523) == 115 && mh_gb(b, 524) == 101 && mh_gb(b, 525) == 114 && mh_gb(b, 526) == 45 && mh_gb(b, 527) == 112 && mh_gb(b, 528) == 97 && mh_gb(b, 529) == 114 && mh_gb(b, 530) == 107 && mh_gb(b, 531) == 45 && mh_gb(b, 532) == 112 && mh_gb(b, 533) == 114 && mh_gb(b, 534) == 101 && mh_gb(b, 535) == 102 && mh_gb(b, 536) == 108 && mh_gb(b, 537) == 105 && mh_gb(b, 538) == 103 && mh_gb(b, 539) == 104 && mh_gb(b, 540) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 101 && buf_byte(b, 516) == 120 && buf_byte(b, 517) == 99 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 98 && buf_byte(b, 520) == 114 && buf_byte(b, 521) == 111 && buf_byte(b, 522) == 119 && buf_byte(b, 523) == 115 && buf_byte(b, 524) == 101 && buf_byte(b, 525) == 114 && buf_byte(b, 526) == 45 && buf_byte(b, 527) == 112 && buf_byte(b, 528) == 97 && buf_byte(b, 529) == 114 && buf_byte(b, 530) == 107 && buf_byte(b, 531) == 45 && buf_byte(b, 532) == 112 && buf_byte(b, 533) == 114 && buf_byte(b, 534) == 101 && buf_byte(b, 535) == 102 && buf_byte(b, 536) == 108 && buf_byte(b, 537) == 105 && buf_byte(b, 538) == 103 && buf_byte(b, 539) == 104 && buf_byte(b, 540) == 116 ? 1 : 0;
 
 /// Single iterate step scanning browser_idle_park.py bytes for DEFAULT_CDP_URL.
 effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
@@ -7599,7 +7599,7 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (mh_gb(b, p + 0) == 68 && mh_gb(b, p + 1) == 69 && mh_gb(b, p + 2) == 70 && mh_gb(b, p + 3) == 65 && mh_gb(b, p + 4) == 85 && mh_gb(b, p + 5) == 76 && mh_gb(b, p + 6) == 84 && mh_gb(b, p + 7) == 95 && mh_gb(b, p + 8) == 67 && mh_gb(b, p + 9) == 68 && mh_gb(b, p + 10) == 80 && mh_gb(b, p + 11) == 95 && mh_gb(b, p + 12) == 85 && mh_gb(b, p + 13) == 82 && mh_gb(b, p + 14) == 76) ?
+    (buf_byte(b, p + 0) == 68 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 70 && buf_byte(b, p + 3) == 65 && buf_byte(b, p + 4) == 85 && buf_byte(b, p + 5) == 76 && buf_byte(b, p + 6) == 84 && buf_byte(b, p + 7) == 95 && buf_byte(b, p + 8) == 67 && buf_byte(b, p + 9) == 68 && buf_byte(b, p + 10) == 80 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 85 && buf_byte(b, p + 13) == 82 && buf_byte(b, p + 14) == 76) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7682,7 +7682,7 @@ effect(io, mmap) fn mbp_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               mbp_run(b, 1024) + ((a2 + a3) & 0) :
               mbp_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7690,7 +7690,7 @@ effect(io, mmap) fn mbp_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 mbp_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 mbp_err64(b) + ((a2 + a3 + a4) & 0)
             ) : mbp_err64(b)
@@ -7737,7 +7737,7 @@ effect(mmap) fn mxb_init_all(b:int) -> int =
 
 /// Checks whether argv[1] starts with --mexc-bot-preflight.
 effect(mmap) fn mxb_is_prefix(b:int) -> int =
-  mh_gb(b, 512) == 45 && mh_gb(b, 513) == 45 && mh_gb(b, 514) == 109 && mh_gb(b, 515) == 101 && mh_gb(b, 516) == 120 && mh_gb(b, 517) == 99 && mh_gb(b, 518) == 45 && mh_gb(b, 519) == 98 && mh_gb(b, 520) == 111 && mh_gb(b, 521) == 116 && mh_gb(b, 522) == 45 && mh_gb(b, 523) == 112 && mh_gb(b, 524) == 114 && mh_gb(b, 525) == 101 && mh_gb(b, 526) == 102 && mh_gb(b, 527) == 108 && mh_gb(b, 528) == 105 && mh_gb(b, 529) == 103 && mh_gb(b, 530) == 104 && mh_gb(b, 531) == 116 ? 1 : 0;
+  buf_byte(b, 512) == 45 && buf_byte(b, 513) == 45 && buf_byte(b, 514) == 109 && buf_byte(b, 515) == 101 && buf_byte(b, 516) == 120 && buf_byte(b, 517) == 99 && buf_byte(b, 518) == 45 && buf_byte(b, 519) == 98 && buf_byte(b, 520) == 111 && buf_byte(b, 521) == 116 && buf_byte(b, 522) == 45 && buf_byte(b, 523) == 112 && buf_byte(b, 524) == 114 && buf_byte(b, 525) == 101 && buf_byte(b, 526) == 102 && buf_byte(b, 527) == 108 && buf_byte(b, 528) == 105 && buf_byte(b, 529) == 103 && buf_byte(b, 530) == 104 && buf_byte(b, 531) == 116 ? 1 : 0;
 
 /// Single iterate step scanning run_bot.sh bytes for MEXC_GLOBAL_LOCK_HELD.
 effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
@@ -7746,7 +7746,7 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (mh_gb(b, p + 0) == 77 && mh_gb(b, p + 1) == 69 && mh_gb(b, p + 2) == 88 && mh_gb(b, p + 3) == 67 && mh_gb(b, p + 4) == 95 && mh_gb(b, p + 5) == 71 && mh_gb(b, p + 6) == 76 && mh_gb(b, p + 7) == 79 && mh_gb(b, p + 8) == 66 && mh_gb(b, p + 9) == 65 && mh_gb(b, p + 10) == 76 && mh_gb(b, p + 11) == 95 && mh_gb(b, p + 12) == 76 && mh_gb(b, p + 13) == 79 && mh_gb(b, p + 14) == 67 && mh_gb(b, p + 15) == 75 && mh_gb(b, p + 16) == 95 && mh_gb(b, p + 17) == 72 && mh_gb(b, p + 18) == 69 && mh_gb(b, p + 19) == 76 && mh_gb(b, p + 20) == 68) ?
+    (buf_byte(b, p + 0) == 77 && buf_byte(b, p + 1) == 69 && buf_byte(b, p + 2) == 88 && buf_byte(b, p + 3) == 67 && buf_byte(b, p + 4) == 95 && buf_byte(b, p + 5) == 71 && buf_byte(b, p + 6) == 76 && buf_byte(b, p + 7) == 79 && buf_byte(b, p + 8) == 66 && buf_byte(b, p + 9) == 65 && buf_byte(b, p + 10) == 76 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 76 && buf_byte(b, p + 13) == 79 && buf_byte(b, p + 14) == 67 && buf_byte(b, p + 15) == 75 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 72 && buf_byte(b, p + 18) == 69 && buf_byte(b, p + 19) == 76 && buf_byte(b, p + 20) == 68) ?
       mh_wr64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7829,7 +7829,7 @@ effect(io, mmap) fn mxb_dispatch(b:int, argc:int) -> int =
           argc == 4 ? (
             let a2 = ict_copy_argv(b, 2, 768, 240) in
             let a3 = ict_copy_argv(b, 3, 1024, 240) in
-            mh_cstr_eq(b, 768, 192, 64) == 1 && mh_gb(b, 1024) != 0 ?
+            mh_cstr_eq(b, 768, 192, 64) == 1 && buf_byte(b, 1024) != 0 ?
               mxb_run(b, 1024) + ((a2 + a3) & 0) :
               mxb_err64(b) + ((a2 + a3) & 0)
           ) : (
@@ -7837,7 +7837,7 @@ effect(io, mmap) fn mxb_dispatch(b:int, argc:int) -> int =
               let a2 = ict_copy_argv(b, 2, 768, 240) in
               let a3 = ict_copy_argv(b, 3, 1024, 240) in
               let a4 = ict_copy_argv(b, 4, 3712, 240) in
-              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && mh_gb(b, 3712) != 0 ?
+              mh_cstr_eq(b, 768, 128, 64) == 1 && mh_cstr_eq(b, 1024, 192, 64) == 1 && buf_byte(b, 3712) != 0 ?
                 mxb_run(b, 3712) + ((a2 + a3 + a4) & 0) :
                 mxb_err64(b) + ((a2 + a3 + a4) & 0)
             ) : mxb_err64(b)
