@@ -1622,6 +1622,395 @@ effect(mmap, write) fn tr_do_usage_graph_phase_b_selftest() -> int =
   let ok = (ok_m1 == 1 && ok_m2 == 1 && ok_r1 == 1 && ok_r2 == 1 && ok_d1 == 1 && ok_d2 == 1 && ok_cg == 1) ? 1 : 0 in
   ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_B_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_B_SELFTEST=FAIL\n", 34) & 0));
 
+
+// === --usage-graph-phase-c & --usage-graph-phase-c-selftest (pure-GS zero-libc schema-v1 JSON atomic writer) ===
+/// Write static JSON fields for a single node object.
+effect(mmap) fn ugc_w_node_tail(d:int, o:int) -> int = o + 191 + ((buf_set_u64(d, o + 0, 8030594761032940066) + buf_set_u64(d, o + 8, 3196811615747141749) + buf_set_u64(d, o + 16, 7955997369423586082) + buf_set_u64(d, o + 24, 3196811615747142245) + buf_set_u64(d, o + 32, 7018360988960253986) + buf_set_u64(d, o + 40, 8390039126797546348) + buf_set_u64(d, o + 48, 8317708103145845343) + buf_set_u64(d, o + 56, 8027703909728074274) + buf_set_u64(d, o + 64, 7164780001436594805) + buf_set_u64(d, o + 72, 4189031985180794725) + buf_set_u64(d, o + 80, 7020023493356713326) + buf_set_u64(d, o + 88, 6876545167443063923) + buf_set_u64(d, o + 96, 3475127894209949797) + buf_set_u64(d, o + 104, 8391157647779049518) + buf_set_u64(d, o + 112, 8391718408426976095) + buf_set_u64(d, o + 120, 3201052686769857123) + buf_set_u64(d, o + 128, 7449340160881291298) + buf_set_u64(d, o + 136, 2482453668317126501) + buf_set_u64(d, o + 144, 7959305489629458490) + buf_set_u64(d, o + 152, 3196811615747142761) + buf_set_u64(d, o + 160, 7366237993983637282) + buf_set_u64(d, o + 168, 7023119717983546465) + buf_set_u64(d, o + 176, 8030869648870174066) + buf_set_u64(d, o + 184, 35287018487575406)) & 0);
+
+/// Write JSON header up to gc_slice_freezer value.
+effect(mmap) fn ugc_w_hdr(d:int, o:int) -> int = o + 56 + ((buf_set_u64(d, o + 0, 8243112767786328699) + buf_set_u64(d, o + 8, 8458923574048799266) + buf_set_u64(d, o + 16, 8313484861938884978) + buf_set_u64(d, o + 24, 4189037478594700133) + buf_set_u64(d, o + 32, 6873450852765412912) + buf_set_u64(d, o + 40, 8243381057012460659) + buf_set_u64(d, o + 48, 2466321620662904165)) & 0);
+
+/// Write JSON generated_epoch key.
+effect(mmap) fn ugc_w_mid1(d:int, o:int) -> int = o + 20 + ((buf_set_u64(d, o + 0, 8243116074772605986) + buf_set_u64(d, o + 8, 8030029595982263393) + buf_set_u64(d, o + 16, 975333475)) & 0);
+
+/// Write JSON generated_utc, hot_nodes, node_count prefix.
+effect(mmap) fn ugc_w_mid2(d:int, o:int) -> int = o + 47 + ((buf_set_u64(d, o + 0, 7021786293846090284) + buf_set_u64(d, o + 8, 2477952267444315508) + buf_set_u64(d, o + 16, 8390039126793134650) + buf_set_u64(d, o + 24, 4189037482721898079) + buf_set_u64(d, o + 32, 6874010836002810928) + buf_set_u64(d, o + 40, 16363432113958755)) & 0);
+
+/// Write JSON nodes object opening.
+effect(mmap) fn ugc_w_mid3(d:int, o:int) -> int = o + 10 + ((buf_set_u64(d, o + 0, 2482439301651898924) + buf_set_u64(d, o + 8, 31546)) & 0);
+
+/// Write JSON notes and project_root prefix.
+effect(mmap) fn ugc_w_mid4(d:int, o:int) -> int = o + 56 + ((buf_set_u64(d, o + 0, 8315180308947414141) + buf_set_u64(d, o + 8, 7310034269648927266) + buf_set_u64(d, o + 16, 8314041217892706093) + buf_set_u64(d, o + 24, 7307199741524389221) + buf_set_u64(d, o + 32, 3196748906334347629) + buf_set_u64(d, o + 40, 8386658438904705058) + buf_set_u64(d, o + 48, 2466321629419893343)) & 0);
+
+/// Write JSON schema, units, warm_nodes, workspace_candidates opening.
+effect(mmap) fn ugc_w_mid5(d:int, o:int) -> int = o + 87 + ((buf_set_u64(d, o + 0, 7310590632427400226) + buf_set_u64(d, o + 8, 7310028700184310883) + buf_set_u64(d, o + 16, 8879447494333327718) + buf_set_u64(d, o + 24, 7882821499124591741) + buf_set_u64(d, o + 32, 7959305489647018593) + buf_set_u64(d, o + 40, 3205853999373972585) + buf_set_u64(d, o + 48, 8029460109323237154) + buf_set_u64(d, o + 56, 2462396122509043044) + buf_set_u64(d, o + 64, 7161128523522010999) + buf_set_u64(d, o + 72, 7235424701590495077) + buf_set_u64(d, o + 80, 34685341774738529)) & 0);
+
+/// Write JSON freezer state running.
+effect(mmap) fn ugc_w_run(d:int, o:int) -> int = o + 7 + ((buf_set_u64(d, o + 0, 29113321704551794)) & 0);
+
+/// Write JSON freezer state frozen.
+effect(mmap) fn ugc_w_frz(d:int, o:int) -> int = o + 6 + ((buf_set_u64(d, o + 0, 121382124876390)) & 0);
+
+/// Write JSON freezer state unknown.
+effect(mmap) fn ugc_w_unk(d:int, o:int) -> int = o + 7 + ((buf_set_u64(d, o + 0, 31093567915781749)) & 0);
+
+/// Return 1 if CLI arg matches "--usage-graph-phase-c".
+effect(mmap) fn ugc_eq_flag(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 99 && tr_ub(p, 21) == 0 ? 1 : 0);
+
+/// Return 1 if CLI arg matches "--usage-graph-phase-c-selftest".
+effect(mmap) fn ugc_eq_selftest(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236524139082593 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+
+/// Return 1 if CLI arg matches "--out".
+effect(mmap) fn ugc_eq_out(p:int) -> int =
+  p == 0 ? 0 : (tr_ub(p, 0) == 45 && tr_ub(p, 1) == 45 && tr_ub(p, 2) == 111 && tr_ub(p, 3) == 117 && tr_ub(p, 4) == 116 && tr_ub(p, 5) == 0 ? 1 : 0);
+
+/// Step helper copying bytes from src into dst using state struct st.
+effect(mmap) fn ugc_cp_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 16) in
+  i >= n ? st : (
+    let _w = buf_set_byte(buf_u64(st, 0), buf_u64(st, 24) + i, tr_ub(buf_u64(st, 8), i)) in
+    st + (_w & 0)
+  );
+
+/// Copy n bytes from s to d+off and return new offset.
+effect(mmap) fn ugc_ap_mem(d:int, off:int, s:int, n:int, st:int) -> int =
+  n <= 0 ? off : (
+    let _z = buf_set_u64(st, 0, d) + buf_set_u64(st, 8, s) + buf_set_u64(st, 16, n) + buf_set_u64(st, 24, off) in
+    let _r = iterate(ugc_cp_step, 4096, st + (_z & 0), 0) in
+    off + n + (_r & 0)
+  );
+
+/// Append a single byte b at d+off and return off+1.
+effect(mmap) fn ugc_ap_b(d:int, off:int, b:int) -> int =
+  off + 1 + (buf_set_byte(d, off, b) & 0);
+
+/// Append a decimal unsigned integer v at d+off and return new offset.
+effect(mmap) fn ugc_ap_dec(d:int, off:int, v:int, sc:int) -> int =
+  tr_wr_dec(d, off, v, sc);
+
+/// Append a null-terminated C string s at d+off and return new offset.
+effect(mmap) fn ugc_ap_cstr(d:int, off:int, s:int, st:int) -> int =
+  ugc_ap_mem(d, off, s, cl_slen(s), st);
+
+/// Append JSON-escaped string bytes from s[0..n) to d+off and return new offset.
+effect(mmap) fn ugc_esc_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 16) in
+  i >= n ? st : (
+    let ch = tr_ub(buf_u64(st, 8), i) in
+    let d = buf_u64(st, 0) in
+    let off = buf_u64(st, 24) in
+    let n_off = (ch == 34 || ch == 92) ? (
+      let _w = buf_set_byte(d, off, 92) + buf_set_byte(d, off + 1, ch) in
+      off + 2 + (_w & 0)
+    ) : (
+      ch < 32 ? off : (off + 1 + (buf_set_byte(d, off, ch) & 0))
+    ) in
+    st + (buf_set_u64(st, 24, n_off) & 0)
+  );
+
+/// Append JSON-escaped slice s[0..n) to d+off and return new offset.
+effect(mmap) fn ugc_ap_esc(d:int, off:int, s:int, n:int, st:int) -> int =
+  n <= 0 ? off : (
+    let _z = buf_set_u64(st, 0, d) + buf_set_u64(st, 8, s) + buf_set_u64(st, 16, n) + buf_set_u64(st, 24, off) in
+    let _r = iterate(ugc_esc_step, 4096, st + (_z & 0), 0) in
+    buf_u64(st, 24) + (_r & 0)
+  );
+
+/// Build "<out>.tmp.<pid>\0" in dst and return length.
+effect(mmap) fn ugc_build_tmp(dst:int, out_p:int, pid:int, st:int) -> int =
+  let p0 = ugc_ap_cstr(dst, 0, out_p, st) in
+  let p1 = ugc_ap_b(dst, p0, 46) in
+  let p2 = ugc_ap_b(dst, p1, 116) in
+  let p3 = ugc_ap_b(dst, p2, 109) in
+  let p4 = ugc_ap_b(dst, p3, 112) in
+  let p5 = ugc_ap_b(dst, p4, 46) in
+  let p6 = ugc_ap_dec(dst, p5, pid, st + 64) in
+  p6 + (buf_set_byte(dst, p6, 0) & 0);
+
+/// Atomically write data[0..dlen) to dst via temp file tmp with mode 0600, fsync, and rename.
+effect(mmap, fs_rw, openat, write, close) fn ugc_write_atomic(dst:int, tmp:int, data:int, dlen:int) -> int =
+  let u0 = sys_unlinkat(0 - 100, tmp, 0) in
+  let fd = sys_openat(0 - 100, tmp, 1 | 64 | 128 | 524288 | 131072, 384) in
+  fd < 0 ? ((0 - 1) + (u0 & 0)) : (
+    let w = sys_write(fd, data, dlen) in
+    let fm = w == dlen ? sys_fchmod(fd, 384) : (0 - 1) in
+    let fs = fm == 0 ? sys_fsync(fd) : (0 - 1) in
+    let cl = sys_close(fd + ((w + fm + fs) & 0)) in
+    fs != 0 ? (let u1 = sys_unlinkat(0 - 100, tmp, 0) in (0 - 1) + ((cl + u1) & 0)) : (
+      let rn = sys_rename(tmp, dst) in
+      rn != 0 ? (let u2 = sys_unlinkat(0 - 100, tmp, 0) in (0 - 1) + ((cl + u2) & 0)) : (0 + ((cl + rn) & 0))
+    )
+  );
+
+/// Parse CLI flags for --usage-graph-phase-c into ug state struct.
+effect(mmap) fn ugc_parse_step(ug:int, _k:int, _u:int) -> int =
+  let i = buf_u64(ug, 0) in
+  let argc = buf_u64(ug, 8) in
+  let err = buf_u64(ug, 40) in
+  (err != 0 || i >= argc) ? ug : (
+    let ap = cli_argv_ptr(i) in
+    ug_eq_dry(ap) == 1 ? (
+      ug + ((buf_set_u64(ug, 16, 1) + buf_set_u64(ug, 0, i + 1)) & 0)
+    ) : (
+    ug_eq_root(ap) == 1 ? (
+      i + 1 >= argc ? (ug + (buf_set_u64(ug, 40, 64) & 0)) : (
+        ug + ((buf_set_u64(ug, 24, 1) + buf_set_u64(ug, 32, cli_argv_ptr(i + 1)) + buf_set_u64(ug, 0, i + 2)) & 0)
+      )
+    ) : (
+    ugc_eq_out(ap) == 1 ? (
+      i + 1 >= argc ? (ug + (buf_set_u64(ug, 40, 64) & 0)) : (
+        ug + ((buf_set_u64(ug, 48, 1) + buf_set_u64(ug, 56, cli_argv_ptr(i + 1)) + buf_set_u64(ug, 0, i + 2)) & 0)
+      )
+    ) : (
+      ug + (buf_set_u64(ug, 40, 64) & 0)
+    )))
+  );
+
+/// Collect one directory entry name from getdents64 batch into proj_names buffer.
+effect(mmap) fn ugc_pdir_ent_step(st:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(st, 8) in
+  let n = buf_u64(st, 16) in
+  pos >= n ? st : (
+    let db = buf_u64(st, 24) in
+    let reclen = (tr_ub(db, pos + 16) | (tr_ub(db, pos + 17) << 8)) in
+    reclen <= 0 ? (st + (buf_set_u64(st, 8, n) & 0)) : (
+      let dtype = tr_ub(db, pos + 18) in
+      let np = db + pos + 19 in
+      let nl = cl_slen(np) in
+      let inc = (dtype == 4 && ug_is_dot(np, nl) == 0) ? 1 : 0 in
+      let _w = inc == 1 ? (
+        let nb = buf_u64(st, 32) in
+        let npos = buf_u64(st, 40) in
+        let ncap = buf_u64(st, 48) in
+        (npos + nl + 2 < ncap) ? (
+          let p1 = ugc_ap_mem(nb, npos, np, nl, st + 64) in
+          let p2 = ugc_ap_b(nb, p1, 10) in
+          buf_set_u64(st, 40, p2) + buf_set_u64(st, 56, buf_u64(st, 56) + 1)
+        ) : 0
+      ) : 0 in
+      st + ((buf_set_u64(st, 8, pos + reclen) + _w) & 0)
+    )
+  );
+
+/// Read one getdents64 batch from project root directory fd.
+effect(mmap, fs_ro, getdents64) fn ugc_pdir_batch_step(st:int, _k:int, _u:int) -> int =
+  let fd = buf_u64(st, 0) in
+  let db = buf_u64(st, 24) in
+  let n = sys_getdents64(fd, db, 32768) in
+  n <= 0 ? st : (
+    let _z = buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, n) in
+    let _r = iterate(ugc_pdir_ent_step, 1024, st + (_z & 0), 0) in
+    st + (_r & 0)
+  );
+
+/// Scan directory dir_path and record top-level subdir names separated by LF into nbuf.
+effect(mmap, fs_ro, openat, close, getdents64) fn ugc_scan_proj_names(dir_path:int, dbuf:int, nbuf:int, ncap:int, st:int) -> int =
+  let fd = sys_openat(0 - 100, dir_path, 196608, 0) in
+  fd < 0 ? 0 : (
+    let _z = buf_set_u64(st, 0, fd) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) +
+             buf_set_u64(st, 24, dbuf) + buf_set_u64(st, 32, nbuf) + buf_set_u64(st, 40, 0) +
+             buf_set_u64(st, 48, ncap) + buf_set_u64(st, 56, 0) in
+    let _r = iterate(ugc_pdir_batch_step, 16, st + (_z & 0), 0) in
+    let _cl = sys_close(fd) in
+    buf_u64(st, 40) + ((_r + _cl) & 0)
+  );
+
+/// Emit one node JSON object entry for key k[0..kl).
+effect(mmap) fn ugc_emit_node_entry(jb:int, off:int, pfx:int, pl:int, k:int, kl:int, first:int, st:int) -> int =
+  let p0 = first == 1 ? off : ugc_ap_b(jb, off, 44) in
+  let p1 = ugc_ap_b(jb, p0, 34) in
+  let p2 = pl > 0 ? (
+    let q0 = ugc_ap_esc(jb, p1, pfx, pl, st) in
+    let q1 = ugc_ap_b(jb, q0, 47) in
+    ugc_ap_esc(jb, q1, k, kl, st)
+  ) : ugc_ap_esc(jb, p1, k, kl, st) in
+  ugc_w_node_tail(jb, p2);
+
+/// Emit all LF-delimited project dir entries from pbuf[0..plen) into nodes object.
+effect(mmap) fn ugc_emit_pdir_step(ctx:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ctx, 16) in
+  let plen = buf_u64(ctx, 24) in
+  pos >= plen ? ctx : (
+    let pbuf = buf_u64(ctx, 8) in
+    let nl_i = buf_u64(ctx, 32) in
+    let endp = pos + nl_i in
+    (endp >= plen || tr_ub(pbuf, endp) == 10) ? (
+      let kl = nl_i in
+      let _e = kl > 0 ? (
+        let jb = buf_u64(ctx, 0) in
+        let off = buf_u64(ctx, 40) in
+        let pfx = buf_u64(ctx, 48) in
+        let pl = buf_u64(ctx, 56) in
+        let first = buf_u64(ctx, 64) in
+        let noff = ugc_emit_node_entry(jb, off, pfx, pl, pbuf + pos, kl, first, ctx + 96) in
+        buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
+      ) : 0 in
+      ctx + ((buf_set_u64(ctx, 16, endp + 1) + buf_set_u64(ctx, 32, 0) + _e) & 0)
+    ) : (
+      ctx + (buf_set_u64(ctx, 32, nl_i + 1) & 0)
+    )
+  );
+
+/// Emit workspace candidate entries (path TAB parent LF) into nodes (mode=0) or workspace_candidates (mode=1).
+effect(mmap) fn ugc_emit_ws_step(ctx:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ctx, 16) in
+  let wlen = buf_u64(ctx, 24) in
+  pos >= wlen ? ctx : (
+    let wb = buf_u64(ctx, 8) in
+    let i = buf_u64(ctx, 32) in
+    let tab = buf_u64(ctx, 72) in
+    let cur = pos + i in
+    let ch = cur >= wlen ? 10 : tr_ub(wb, cur) in
+    ch == 9 ? (
+      ctx + ((buf_set_u64(ctx, 72, i) + buf_set_u64(ctx, 32, i + 1)) & 0)
+    ) : (
+    ch == 10 ? (
+      let kl = tab > 0 ? tab : i in
+      let _e = (kl > 0 && tr_ub(wb, pos) == 47) ? (
+        let jb = buf_u64(ctx, 0) in
+        let off = buf_u64(ctx, 40) in
+        let first = buf_u64(ctx, 64) in
+        let mode = buf_u64(ctx, 80) in
+        let noff = mode == 0 ? (
+          ugc_emit_node_entry(jb, off, 0, 0, wb + pos, kl, first, ctx + 96)
+        ) : (
+          let p0 = first == 1 ? off : ugc_ap_b(jb, off, 44) in
+          let p1 = ugc_ap_b(jb, p0, 34) in
+          let p2 = ugc_ap_esc(jb, p1, wb + pos, kl, ctx + 96) in
+          let p3 = ugc_ap_b(jb, ugc_ap_b(jb, ugc_ap_b(jb, p2, 34), 58), 34) in
+          let vl = tab > 0 ? (i - tab - 1) : 0 in
+          let p4 = tab > 0 ? ugc_ap_esc(jb, p3, wb + pos + tab + 1, vl, ctx + 96) : p3 in
+          ugc_ap_b(jb, p4, 34)
+        ) in
+        buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
+      ) : 0 in
+      ctx + ((buf_set_u64(ctx, 16, cur + 1) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 72, 0) + _e) & 0)
+    ) : (
+      ctx + (buf_set_u64(ctx, 32, i + 1) & 0)
+    ))
+  );
+
+/// Emit complete schema-v1 usage-graph JSON into jb and return byte length.
+effect(mmap) fn ugc_emit_json(jb:int, proj_root:int, pbuf:int, plen:int, wb:int, wlen:int, np:int, wsc:int, frz:int, epoch:int, ctx:int) -> int =
+  let st = ctx + 96 in
+  let p0 = ugc_w_hdr(jb, 0) in
+  let p1 = frz == 0 ? ugc_w_run(jb, p0) : (frz == 1 ? ugc_w_frz(jb, p0) : ugc_w_unk(jb, p0)) in
+  let p2 = ugc_w_mid1(jb, p1) in
+  let p3 = ugc_ap_dec(jb, p2, epoch, st + 64) in
+  let p4 = ugc_w_mid2(jb, p3) in
+  let p5 = ugc_ap_dec(jb, p4, np + wsc, st + 64) in
+  let p6 = ugc_w_mid3(jb, p5) in
+  let _c1 = buf_set_u64(ctx, 0, jb) + buf_set_u64(ctx, 8, pbuf) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, plen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, p6) +
+            buf_set_u64(ctx, 48, proj_root) + buf_set_u64(ctx, 56, cl_slen(proj_root)) + buf_set_u64(ctx, 64, 1) in
+  let _r1 = iterate(ugc_emit_pdir_step, 8192, ctx + (_c1 & 0), 0) in
+  let p7 = buf_u64(ctx, 40) + (_r1 & 0) in
+  let first_after_p = buf_u64(ctx, 64) in
+  let _c2 = buf_set_u64(ctx, 0, jb) + buf_set_u64(ctx, 8, wb) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, wlen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, p7) +
+            buf_set_u64(ctx, 64, first_after_p) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) in
+  let _r2 = iterate(ugc_emit_ws_step, 16384, ctx + (_c2 & 0), 0) in
+  let p8 = buf_u64(ctx, 40) + (_r2 & 0) in
+  let p9 = ugc_w_mid4(jb, p8) in
+  let pa = ugc_ap_esc(jb, p9, proj_root, cl_slen(proj_root), st) in
+  let pb = ugc_w_mid5(jb, pa) in
+  let _c3 = buf_set_u64(ctx, 0, jb) + buf_set_u64(ctx, 8, wb) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, wlen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, pb) +
+            buf_set_u64(ctx, 64, 1) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 1) in
+  let _r3 = iterate(ugc_emit_ws_step, 16384, ctx + (_c3 & 0), 0) in
+  let pc = buf_u64(ctx, 40) + (_r3 & 0) in
+  ugc_ap_b(jb, ugc_ap_b(jb, ugc_ap_b(jb, pc, 125), 125), 10);
+
+/// CLI handler for --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>].
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4) fn tr_do_usage_graph_phase_c(argc:int) -> int =
+  let ug = sys_mmap_rw(1572864) in
+  let _init = buf_set_u64(ug, 0, 2) + buf_set_u64(ug, 8, argc) + buf_set_u64(ug, 16, 0) +
+              buf_set_u64(ug, 24, 0) + buf_set_u64(ug, 32, 0) + buf_set_u64(ug, 40, 0) +
+              buf_set_u64(ug, 48, 0) + buf_set_u64(ug, 56, 0) in
+  let _pa = iterate(ugc_parse_step, 16, ug + (_init & 0), 0) in
+  let err = buf_u64(ug, 40) in
+  let has_out = buf_u64(ug, 48) in
+  (err != 0 || has_out == 0) ? (
+    64 + (sys_write(2, "WHAT: invalid arguments\nWHY: missing --out <path> or unknown flag\nFIX: use --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>]\n", 144) & 0)
+  ) : (
+    let sc = ug + 4608 in
+    let rel = ug + 5632 in
+    let is_custom = buf_u64(ug, 24) in
+    let pbb = sys_mmap_rw(524288) in
+    let proc_root = pbb + 69632 in
+    let _rp = is_custom == 0 ? (
+      ug_p_proj_def(ug + 1024) + ug_p_etc_def(ug + 1536) + ug_p_frz_def(ug + 2048) + ug_p_st_def(ug + 2560) + ugb_w_proc_def(proc_root)
+    ) : (
+      let rb = buf_u64(ug, 32) in
+      let rl = cl_slen(rb) in
+      let _a = ug_p_proj_rel(rel) + ug_cat(ug + 1024, rb, rl, rel, sc) in
+      let _b = ug_p_etc_rel(rel) + ug_cat(ug + 1536, rb, rl, rel, sc) in
+      let _c = ug_p_frz_rel(rel) + ug_cat(ug + 2048, rb, rl, rel, sc) in
+      let _d = ug_p_st_rel(rel) + ug_cat(ug + 2560, rb, rl, rel, sc) in
+      let _e = ugb_w_proc_rel(rel) + ug_cat(proc_root, rb, rl, rel, sc) in
+      (_a + _b + _c + _d + _e) & 0
+    ) in
+    let rc_a = ug_exec_phase_a(ug + ((_pa + _rp) & 0), buf_u64(ug, 16), 0) in
+    rc_a != 0 ? rc_a : (
+      let ws_elf = pbb + 70144 in
+      let ws_arg = pbb + 70656 in
+      let ws_buf = pbb + 71680 in
+      let _we = ugb_w_ws_elf(ws_elf) + ugb_w_ws_arg(ws_arg) in
+      let wsc = is_custom == 1 ? 0 : ugb_run_ws_candidates(pbb, ws_elf + (_we & 0), ws_arg, ws_buf, 16384, pbb + 88064) in
+      let wlen = (is_custom == 1 || wsc <= 0) ? 0 : cl_slen(ws_buf) in
+      let prc = ugb_scan_proc(pbb, proc_root) in
+      let ugc_ctx = pbb + 98304 in
+      let tmp_path = pbb + 102400 in
+      let proj_db = pbb + 106496 in
+      let proj_nb = pbb + 139264 in
+      let jb = pbb + 204800 in
+      let plen = ugc_scan_proj_names(ug + 1024, proj_db, proj_nb, 65536, ugc_ctx) in
+      let np = buf_u64(ug, 400) in
+      let frz = buf_u64(ug, 432) in
+      let _clk = sys_clock_gettime(0, ugc_ctx + 256) in
+      let epoch = buf_u64(ugc_ctx + 256, 0) + (_clk & 0) in
+      let jlen = ugc_emit_json(jb, ug + 1024, proj_nb, plen, ws_buf, wlen, np, wsc, frz, epoch, ugc_ctx) in
+      let out_p = buf_u64(ug, 56) in
+      let _tp = ugc_build_tmp(tmp_path, out_p, sys_getpid(), ugc_ctx + 96) in
+      let dry = buf_u64(ug, 16) in
+      let wrc = dry == 1 ? 0 : ugc_write_atomic(out_p, tmp_path + (_tp & 0), jb, jlen) in
+      wrc != 0 ? (
+        1 + (sys_write(2, "WHAT: atomic write failed\nWHY: temp create, write, fsync, or rename failed\nFIX: check target directory permissions\n", 115) & 0)
+      ) : (
+        let ob = ug + 6144 in
+        let _o0 = sys_write(1, "USAGE_GRAPH_PHASE_C ok=true bytes=", 34) in
+        let _o1 = sys_write(1, ob, tr_wr_dec(ob, 0, jlen, sc)) + sys_write(1, " total_nodes=", 13) in
+        let _o2 = sys_write(1, ob, tr_wr_dec(ob, 0, np + wsc, sc)) + sys_write(1, " ws_candidates=", 15) in
+        let _o3 = sys_write(1, ob, tr_wr_dec(ob, 0, wsc, sc)) + sys_write(1, " dry_run=", 9) in
+        let _o4 = (dry == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, "\n", 1) in
+        0 + ((prc + _o0 + _o1 + _o2 + _o3 + _o4) & 0)
+      )
+    )
+  );
+
+/// Self-test for --usage-graph-phase-c JSON emitter and CLI matchers.
+effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
+  let mem = sys_mmap_rw(32768) in
+  let ctx = mem in
+  let jb = mem + 1024 in
+  let pbuf = mem + 16384 in
+  let wbuf = mem + 17408 in
+  let pr = mem + 18432 in
+  let _pr = buf_set_u64(pr, 0, 8030604434708001583) + buf_set_u64(pr, 8, 495873910122) in
+  let _pb = buf_set_byte(pbuf, 0, 97) + buf_set_byte(pbuf, 1, 112) + buf_set_byte(pbuf, 2, 112) + buf_set_byte(pbuf, 3, 10) in
+  let _wb = buf_set_byte(wbuf, 0, 47) + buf_set_byte(wbuf, 1, 119) + buf_set_byte(wbuf, 2, 47) + buf_set_byte(wbuf, 3, 97) + buf_set_byte(wbuf, 4, 9) + buf_set_byte(wbuf, 5, 47) + buf_set_byte(wbuf, 6, 119) + buf_set_byte(wbuf, 7, 10) in
+  let jlen = ugc_emit_json(jb, pr + ((_pr + _pb + _wb) & 0), pbuf, 4, wbuf, 8, 1, 1, 0, 1700000000, ctx) in
+  let ok_j = (jlen > 200 && tr_ub(jb, 0) == 123 && tr_ub(jb, jlen - 1) == 10 && tr_ub(jb, jlen - 2) == 125) ? 1 : 0 in
+  let f1 = mem + 19456 in
+  let _f1 = buf_set_u64(f1, 0, 3271134372601081133) + buf_set_u64(f1, 8, 7525564903921381991) + buf_set_u64(f1, 16, 425963385697) in
+  let f2 = mem + 19520 in
+  let _f2 = buf_set_u64(f2, 0, 500186426669) in
+  let ok_f = (ugc_eq_flag(f1 + (_f1 & 0)) == 1 && ugc_eq_out(f2 + (_f2 & 0)) == 1) ? 1 : 0 in
+  let ok = (ok_j == 1 && ok_f == 1) ? 1 : 0 in
+  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_C_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_C_SELFTEST=FAIL\n", 34) & 0));
+
 effect(mmap) fn od_eq_flag(p:int) -> int =
   p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && tr_ub(p, 16) == 108 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 110 && tr_ub(p, 19) == 0 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-db-plan-selftest".
@@ -3518,6 +3907,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
     ug_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a_selftest()) : (
     ugb_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_b(argc)) : (
     ugb_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_b_selftest()) : (
+    ugc_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_c(argc)) : (
+    ugc_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_c_selftest()) : (
     ptg_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_guard(argc)) : (
     ptg_eq_selftest_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_selftest()) : (
     od_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan(argc)) : (
@@ -3535,6 +3926,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
 
       let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
       sys_exit(64 + (_e & 0))
+    )
+    )
     )
     )
     )
