@@ -8,19 +8,24 @@
 
 import "std/slice.gs"
 
+/// Reads an unsigned byte at offset o from arena buffer b.
 effect(mmap) fn w28_casb_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes an unsigned byte v at offset o in arena buffer b.
 effect(mmap) fn w28_casb_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
+/// Reads a 64-bit integer at offset o from arena buffer b.
 effect(mmap) fn w28_casb_rd64(b:int, o:int) -> int =
   w28_casb_ub(b, o) | (w28_casb_ub(b, o + 1) << 8) | (w28_casb_ub(b, o + 2) << 16) | (w28_casb_ub(b, o + 3) << 24) |
   (w28_casb_ub(b, o + 4) << 32) | (w28_casb_ub(b, o + 5) << 40) | (w28_casb_ub(b, o + 6) << 48) | (w28_casb_ub(b, o + 7) << 56);
 
+/// Writes a 64-bit integer v at offset o in arena buffer b.
 effect(mmap) fn w28_casb_wr64(b:int, o:int, v:int) -> int =
   (w28_casb_sb(b, o, v & 255) + w28_casb_sb(b, o + 1, (v >> 8) & 255) +
    w28_casb_sb(b, o + 2, (v >> 16) & 255) + w28_casb_sb(b, o + 3, (v >> 24) & 255) +
    w28_casb_sb(b, o + 4, (v >> 32) & 255) + w28_casb_sb(b, o + 5, (v >> 40) & 255) +
    w28_casb_sb(b, o + 6, (v >> 48) & 255) + w28_casb_sb(b, o + 7, (v >> 56) & 255)) & 0;
 
+/// Applies a 64-bit SplitMix-style mixing function to value x.
 effect(mmap) fn w28_casb_mix64(x:int) -> int =
   let a = x ^ ((x >> 30) & 17179869183) in
   let b = a * 2654435761 in
@@ -28,8 +33,10 @@ effect(mmap) fn w28_casb_mix64(x:int) -> int =
   let d = c * 2246822519 in
   d ^ ((d >> 31) & 8589934591);
 
+/// Computes a keyed 64-bit authentication tag from key, challenge, and value.
 effect(mmap) fn auth_tag(key:int, chal:int, val:int) -> int = w28_casb_mix64(w28_casb_mix64(key ^ chal) ^ (val + 9973));
 
+/// Writes the default gsd-ipc Unix socket path literal into dst.
 effect(mmap) fn write_sock_path(dst:int) -> int =
   let a = w28_casb_sb(dst, 0, 47) + w28_casb_sb(dst, 1, 114) + w28_casb_sb(dst, 2, 117) + w28_casb_sb(dst, 3, 110) in
   let b = w28_casb_sb(dst, 4, 47) + w28_casb_sb(dst, 5, 103) + w28_casb_sb(dst, 6, 115) + w28_casb_sb(dst, 7, 100) in
@@ -38,6 +45,7 @@ effect(mmap) fn write_sock_path(dst:int) -> int =
   let e = w28_casb_sb(dst, 16, 107) + w28_casb_sb(dst, 17, 0) in
   17 + ((a + b + c + d + e) & 0);
 
+/// Writes the default cluster auth key path literal into dst.
 effect(mmap) fn write_key_path(dst:int) -> int =
   let a = w28_casb_sb(dst, 0, 47) + w28_casb_sb(dst, 1, 118) + w28_casb_sb(dst, 2, 97) + w28_casb_sb(dst, 3, 114) in
   let b = w28_casb_sb(dst, 4, 47) + w28_casb_sb(dst, 5, 108) + w28_casb_sb(dst, 6, 105) + w28_casb_sb(dst, 7, 98) in
@@ -47,10 +55,12 @@ effect(mmap) fn write_key_path(dst:int) -> int =
   let f = w28_casb_sb(dst, 20, 121) + w28_casb_sb(dst, 21, 0) in
   21 + ((a + b + c + d + e + f) & 0);
 
+/// Reads monotonic clock time in microseconds using timespec buffer ts.
 effect(mmap, time, clock_gettime) fn w28_casb_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   w28_casb_rd64(ts, 0) * 1000000 + (w28_casb_rd64(ts, 8) / 1000) + (r & 0);
 
+/// Fold step that reads remaining exact bytes from a socket or file descriptor.
 effect(mmap, read) fn w28_casb_read_exact_step(got:int, i:int, ctx:int) -> int =
   let fd = w28_casb_rd64(ctx, 0) in
   let buf = w28_casb_rd64(ctx, 8) in
@@ -61,6 +71,7 @@ effect(mmap, read) fn w28_casb_read_exact_step(got:int, i:int, ctx:int) -> int =
     n <= 0 ? (let u = w28_casb_sb(ctx, 24, 1) in got + (u & 0)) : (got + n)
   );
 
+/// Fold step that writes remaining exact bytes to a socket or file descriptor.
 effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
   let fd = w28_casb_rd64(ctx, 0) in
   let buf = w28_casb_rd64(ctx, 8) in
@@ -73,10 +84,13 @@ effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
 
 // ---- Native 64-bit FIPS 202 Keccak-f[1600] / SHAKE256 (rate = 136 B, suffix = 31) ----
 // Arena at kb: 0..199 A[25], 240..439 B[25], 440..639 RC[24], 640..775 block[136]
+/// Rotates a 64-bit lane x left by n bits.
 fn w23_gsd_cas_bridge_21e0ea_pk64_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
+/// Writes a 64-bit integer lane v at offset off in Keccak buffer b.
 effect(mmap) fn pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
+/// Initializes the 24 Keccak-f[1600] round constants in buffer kb.
 effect(mmap) fn w28_casb_pk_init_rc(kb:int) -> int =
   let _0 = pk64_put(kb, 440, 1) + pk64_put(kb, 448, 32898) +
            pk64_put(kb, 456, -9223372036854742902) + pk64_put(kb, 464, -9223372034707259392) +
@@ -92,8 +106,10 @@ effect(mmap) fn w28_casb_pk_init_rc(kb:int) -> int =
            pk64_put(kb, 616, 2147483649) + pk64_put(kb, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Fold step that zeroes one Keccak state lane in buffer kb.
 effect(mmap) fn pk_zero_a(acc:int, i:int, kb:int) -> int = acc + pk64_put(kb, i * 8, 0);
 
+/// Executes one Keccak-f[1600] round r on state buffer kb.
 effect(mmap) fn w28_casb_pk_round_step(acc:int, r:int, kb:int) -> int =
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
   let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
@@ -153,14 +169,17 @@ effect(mmap) fn w28_casb_pk_round_step(acc:int, r:int, kb:int) -> int =
            pk64_put(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((z1 + z2 + z3 + z4 + z5) & 0);
 
+/// Applies the full 24-round Keccak-f[1600] permutation to state buffer kb.
 effect(mmap) fn pk_keccak_f(kb:int) -> int = iterate(w28_casb_pk_round_step, 24, 0, kb);
 
 // XOR 136-byte full block at ptr into state A[0..16] and permute
+/// Fold step that XOR-absorbs one byte of a 136-byte SHAKE256 rate block.
 effect(mmap) fn pk_xor_136_step(acc:int, i:int, ctx:int) -> int =
   let kb = w28_casb_rd64(ctx, 0) in
   let src = w28_casb_rd64(ctx, 8) in
   acc + pk64_put(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
 
+/// Fold step that absorbs one full 136-byte input block into the sponge state.
 effect(mmap) fn pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
   let kb = w28_casb_rd64(ctx, 0) in
   let base = w28_casb_rd64(ctx, 8) in
@@ -172,17 +191,20 @@ effect(mmap) fn pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
     pos + 136 + ((_x + _f) & 0)
   );
 
+/// Fold step that XOR-absorbs remaining tail bytes into the sponge state.
 effect(mmap) fn pk_xor_tail_step(acc:int, i:int, ctx:int) -> int =
   let kb = w28_casb_rd64(ctx, 0) in
   let src = w28_casb_rd64(ctx, 8) in
   acc + w28_casb_sb(kb, i, w28_casb_ub(kb, i) ^ w28_casb_ub(src, i));
 
+/// Fold step that extracts one byte of the 32-byte SHAKE256 digest.
 effect(mmap) fn pk_out32_step(acc:int, i:int, ctx:int) -> int =
   let kb = w28_casb_rd64(ctx, 0) in
   let dst = w28_casb_rd64(ctx, 8) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(kb, i));
 
 // SHAKE256(src[0..len]) -> dst[0..31] (rate=136, domain=0x1f, supports up to ~1.1 MB)
+/// Computes a 32-byte SHAKE256 digest of src[0..len] into dst.
 effect(mmap) fn shake256_32(mem:int, src:int, len:int, dst:int) -> int =
   let kb = mem + 4096 in
   let ctx = mem + 5120 in
@@ -199,11 +221,13 @@ effect(mmap) fn shake256_32(mem:int, src:int, len:int, dst:int) -> int =
   let _o0 = w28_casb_wr64(ctx, 0, kb) + w28_casb_wr64(ctx, 8, dst) in
   iterate(pk_out32_step, 32, 0 + ((_f + _o0) & 0), ctx) & 0;
 
+/// Fold step that copies one byte from source to destination buffer.
 effect(mmap) fn copy_step(acc:int, i:int, ctx:int) -> int =
   let s = w28_casb_rd64(ctx, 0) in
   let d = w28_casb_rd64(ctx, 8) in
   acc + w28_casb_sb(d, i, w28_casb_ub(s, i));
 
+/// Copies n bytes from src to dst using context ctx.
 effect(mmap) fn w28_casb_copy_b(ctx:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (
     let _u = w28_casb_wr64(ctx, 0, src) + w28_casb_wr64(ctx, 8, dst) in
@@ -212,6 +236,7 @@ effect(mmap) fn w28_casb_copy_b(ctx:int, dst:int, src:int, n:int) -> int =
 
 // Compute keyed PQC-Only tag:
 //   tag[32] = SHAKE256(k_eff[32] || "GSCASQ1\0" || size_le64[8] || key_hex[32] || elf_shake[32], 32)
+/// Computes the keyed 32-byte PQC MAC tag over size, key_hex, and elf_shake.
 effect(mmap) fn compute_pqc_tag(mem:int, k_eff:int, size:int, key_hex:int, elf_shake:int, dst:int) -> int =
   let mb = mem + 5376 in
   let cp = mem + 5568 in
@@ -223,34 +248,43 @@ effect(mmap) fn compute_pqc_tag(mem:int, k_eff:int, size:int, key_hex:int, elf_s
   let _4 = w28_casb_copy_b(cp, mb + 80, elf_shake, 32) in
   shake256_32(mem, mb + ((_0 + _1 + _1b + _2 + _3 + _4) & 0), 112, dst);
 
+/// Fold step that accumulates constant-time XOR differences across 32 bytes.
 effect(mmap) fn w28_casb_eq32_step(acc:int, i:int, ctx:int) -> int = acc | (w28_casb_ub(w28_casb_rd64(ctx, 0), i) ^ w28_casb_ub(w28_casb_rd64(ctx, 8), i));
 
+/// Returns nonzero when the two 32-byte buffers a and b match in constant time.
 effect(mmap) fn ct_eq32(ctx:int, a:int, b:int) -> int =
   let _u = w28_casb_wr64(ctx, 0, a) + w28_casb_wr64(ctx, 8, b) in
   iterate(w28_casb_eq32_step, 32, 0 + (_u & 0), ctx) == 0 ? 1 : 0;
 
+/// Fold step that validates one character of a 32-character lowercase hex key.
 effect(mmap) fn w28_casb_is_hex32_step(acc:int, i:int, p:int) -> int =
   let c = w28_casb_ub(p, i) in
   let ok = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0 in
   (acc == 1 && ok == 1) ? 1 : 0;
 
+/// Returns nonzero when p points to a valid 32-character hex digest key.
 effect(mmap) fn w28_casb_is_hex32(p:int) -> int = iterate(w28_casb_is_hex32_step, 32, 1, p);
 
+/// Returns nonzero when buf[0..sz] passes basic ELF64 header checks.
 effect(mmap) fn is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && sz <= 1048576 && w28_casb_ub(buf, 0) == 127 && w28_casb_ub(buf, 1) == 69 &&
    w28_casb_ub(buf, 2) == 76 && w28_casb_ub(buf, 3) == 70 && w28_casb_ub(buf, 4) == 2) ? 1 : 0;
 
+/// Returns the byte length of the NUL-terminated string at p.
 effect(mmap) fn w28_casb_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
+/// Fold step that parses one ASCII decimal digit into an unsigned 64-bit value.
 effect(mmap) fn w28_casb_parse_u64_step(acc:int, i:int, p:int) -> int =
   let c = w28_casb_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses an ASCII decimal string at p into an unsigned 64-bit integer.
 effect(mmap) fn w28_casb_parse_u64(p:int) -> int =
   let n = w28_casb_cstr_len(p) in
   iterate(w28_casb_parse_u64_step, n > 16 ? 16 : n, 0, p);
 
 // Parse IPv4 dotted quad at p into 4 bytes at dst
+/// Fold step that parses dotted-quad IPv4 octets into network byte order.
 effect(mmap) fn parse_ip_step(st:int, i:int, ctx:int) -> int =
   let p = w28_casb_rd64(ctx, 0) in
   let dst = w28_casb_rd64(ctx, 8) in
@@ -261,6 +295,7 @@ effect(mmap) fn parse_ip_step(st:int, i:int, ctx:int) -> int =
   c == 46 ? (let _s = w28_casb_sb(dst, oct, cur) in ((oct + 1) & 3) + (_s & 0)) :
   (c >= 48 && c <= 57) ? (((cur * 10 + (c - 48)) << 8) | oct) : st;
 
+/// Populates an IPv4 sockaddr_in structure at sa for ip_ptr and port.
 effect(mmap) fn make_sockaddr_in(mem:int, sa:int, ip_ptr:int, port:int) -> int =
   let _0 = w28_casb_sb(sa, 0, 2) + w28_casb_sb(sa, 1, 0) + w28_casb_sb(sa, 2, (port >> 8) & 255) + w28_casb_sb(sa, 3, port & 255) in
   let _z = w28_casb_wr64(sa, 8, 0) in
@@ -271,6 +306,7 @@ effect(mmap) fn make_sockaddr_in(mem:int, sa:int, ip_ptr:int, port:int) -> int =
     (_0 + _z + _r) & 0
   );
 
+/// Reads the effective cluster authentication key from key_path into k_eff.
 effect(mmap, fs_ro, read) fn read_key_eff(mem:int, key_path:int, k_eff:int) -> int =
   let fd = sys_openat(0 - 100, key_path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -280,6 +316,7 @@ effect(mmap, fs_ro, read) fn read_key_eff(mem:int, key_path:int, k_eff:int) -> i
     n <= 0 ? ((0 - 2) + (cl & 0)) : (shake256_32(mem, rb, n, k_eff) + (cl & 0))
   );
 
+/// Fold step that reads one chunk from an open file descriptor into dst.
 effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
   w28_casb_ub(ctx, 24) != 0 ? acc :
@@ -294,6 +331,7 @@ effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   n == 0 ? (let _d = w28_casb_sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
+/// Reads up to cap bytes from path into dst and returns the byte count.
 effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -304,6 +342,7 @@ effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) 
     n + (cl & 0)
   );
 
+/// Creates path with mode and writes n bytes from buf.
 effect(mmap, fs_rw, write) fn w28_casb_write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (
@@ -315,19 +354,24 @@ effect(mmap, fs_rw, write) fn w28_casb_write_file_all(mem:int, path:int, buf:int
   );
 
 // Magic constants: "GSCASQ1\0" and "GSCASR1\0"
+/// Writes the 8-byte CAS fetch request magic header at p.
 effect(mmap) fn write_q_magic(p:int) -> int = (w28_casb_wr64(p, 0, 13881691877888839)) & 0;
 
+/// Writes the 8-byte CAS fetch response magic header at p.
 effect(mmap) fn write_r_magic(p:int) -> int = (w28_casb_wr64(p, 0, 13882791389516615)) & 0;
 
+/// Returns nonzero when p matches the CAS fetch request magic header.
 effect(mmap) fn eq_q_magic(p:int) -> int =
   (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
    w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 81 && w28_casb_ub(p, 6) == 49 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
 
+/// Returns nonzero when p matches the CAS fetch response magic header.
 effect(mmap) fn eq_r_magic(p:int) -> int =
   (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
    w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 82 && w28_casb_ub(p, 6) == 49 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
 
 // ---- Mode 1: PQC-Only SHAKE256 CAS Server (--serve <port> <cas_dir> <key_file>) ----
+/// Handles a single incoming CAS TCP client request on socket cfd.
 effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int) -> int =
   let req = mem + 5760 in
   let resp = mem + 5824 in
@@ -361,6 +405,7 @@ effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int)
     )
   );
 
+/// Fold step that accepts and serves one incoming CAS TCP connection.
 effect(mmap, net_tcp, accept, fs_ro, read, write, close) fn w28_casb_serve_step(acc:int, i:int, mem:int) -> int =
   let srv = w28_casb_rd64(mem, 5992) in
   let cfd = sys_accept(srv, 0, 0) in
@@ -375,6 +420,7 @@ effect(mmap, net_tcp, accept, fs_ro, read, write, close) fn w28_casb_serve_step(
     acc + 1 + ((_h + _c) & 0)
   );
 
+/// Runs the CAS TCP server loop bound to port serving artifacts from cdir.
 effect(mmap, net_tcp, socket, bind, listen, accept, fs_ro, read, write, close) fn run_serve(mem:int, port:int, cdir:int, key_path:int) -> int =
   let _rk = w28_casb_pk_init_rc(mem + 4096) in
   let _kf = read_key_eff(mem, key_path, mem + 6016) in
@@ -398,19 +444,23 @@ effect(mmap, net_tcp, socket, bind, listen, accept, fs_ro, read, write, close) f
   );
 
 // ---- Mode 2: PQC-Only SHAKE256 CAS Fetch (--fetch <ip> <port> <key_hex> <out_elf> <key_file> [tamper]) ----
+/// Converts a 4-bit nibble n to its lowercase hexadecimal ASCII byte.
 effect(mmap) fn w28_casb_hex_ch(n:int) -> int =
   let d = n & 15 in d < 10 ? (48 + d) : (87 + d);
 
+/// Fold step that formats one nibble of a 64-bit value into hex.
 effect(mmap) fn w28_casb_fmt_hex16_step(pos:int, i:int, ctx:int) -> int =
   let dst = w28_casb_rd64(ctx, 0) in
   let v = w28_casb_rd64(ctx, 8) in
   let u = w28_casb_sb(dst, pos, w28_casb_hex_ch(v >> ((15 - i) * 4))) in
   pos + 1 + (u & 0);
 
+/// Appends a 16-character lowercase hex representation of v to dst+pos.
 effect(mmap) fn w28_casb_append_hex16(ctx:int, dst:int, pos:int, v:int) -> int =
   let u = w28_casb_wr64(ctx, 0, dst) + w28_casb_wr64(ctx, 8, v) in
   iterate(w28_casb_fmt_hex16_step, 16, pos + (u & 0), ctx);
 
+/// Fold step that extracts one decimal digit while formatting an integer.
 effect(mmap) fn w28_casb_dec_step(st:int, i:int, mem:int) -> int =
   let v = st >> 8 in
   let c = st & 255 in
@@ -420,11 +470,13 @@ effect(mmap) fn w28_casb_dec_step(st:int, i:int, mem:int) -> int =
     ((v / 10) << 8) | (c + 1) + (u & 0)
   );
 
+/// Fold step that writes extracted decimal digits in forward order.
 effect(mmap) fn w28_casb_rev_step(acc:int, i:int, mem:int) -> int =
   let dst = w28_casb_rd64(mem, 928) in
   let cnt = w28_casb_rd64(mem, 936) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(mem + 960, cnt - 1 - i));
 
+/// Appends unsigned decimal integer val to dst+pos and returns the new position.
 effect(mmap) fn w28_casb_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
   let st = iterate(w28_casb_dec_step, 18, v << 8, mem) in
@@ -435,6 +487,7 @@ effect(mmap) fn w28_casb_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
 
 // Parse idx-th comma-separated peer from spec ("ip" or "ip:port") into out_ip (null-terminated).
 // Returns effective port (>0), or 0 if idx is past end of list.
+/// Fold step that advances past a comma delimiter in a peer list.
 effect(mmap) fn skip_comma_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 15) & 1 in
   done == 1 ? st : (
@@ -448,6 +501,7 @@ effect(mmap) fn skip_comma_step(st:int, i:int, ctx:int) -> int =
     ((cur_idx << 16) | (i + 1))
   );
 
+/// Fold step that copies the host/IP portion of a peer spec entry.
 effect(mmap) fn copy_peer_ip_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 16) & 1 in
   done == 1 ? st : (
@@ -465,6 +519,7 @@ effect(mmap) fn copy_peer_ip_step(st:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Fold step that parses the optional port portion of a peer spec entry.
 effect(mmap) fn parse_peer_port_step(st:int, i:int, ctx:int) -> int =
   let done = (st >> 32) & 1 in
   done == 1 ? st : (
@@ -477,6 +532,7 @@ effect(mmap) fn parse_peer_port_step(st:int, i:int, ctx:int) -> int =
     ((1 << 32) | p)
   );
 
+/// Extracts the IP and port of peer idx from a comma-separated peer specification.
 effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:int) -> int =
   let ctx = mem + 5568 in
   let _u0 = w28_casb_wr64(ctx, 0, spec) + w28_casb_wr64(ctx, 8, idx) in
@@ -497,6 +553,7 @@ effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:i
     )
   );
 
+/// Connects to one CAS peer, verifies the PQC MAC, and stores the fetched ELF.
 effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_idx:int) -> int =
   let tamper = w28_casb_rd64(mem, 6056) in
   let fd = sys_socket(2, 1, 0) in
@@ -551,6 +608,7 @@ effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_p
     )
   );
 
+/// Fold step that attempts to fetch a CAS artifact from the indexed peer.
 effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_peer_step(st:int, i:int, mem:int) -> int =
   (st == 0 || st == 24 || st == 25 || st == 26) ? st : (
     let spec = w28_casb_rd64(mem, 6064) in
@@ -562,6 +620,7 @@ effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_peer_
     p <= 0 ? st : fetch_one_peer(mem, ip_buf, p, key_hex, out_elf, i)
   );
 
+/// Fetches a verified CAS ELF artifact by key_hex from one or more peers.
 effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close) fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:int) -> int =
   w28_casb_is_hex32(key_hex) != 1 ? 20 :
   let _rk = w28_casb_pk_init_rc(mem + 4096) in
@@ -572,6 +631,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close) fn run_
   );
 
 // ---- Mode 0 (legacy compatible): AF_UNIX Authenticated GHB3 Probe ----
+/// Sends one authenticated probe request over the gsd-ipc Unix socket.
 effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime) fn probe_once(mem:int, key:int, slen:int, term:int) -> int =
   let sa = mem + 128 in
   let req = mem + 512 in
@@ -609,6 +669,7 @@ effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime)
     )
   );
 
+/// Verifies that the gsd-ipc daemon rejects a probe with a tampered MAC.
 effect(mmap, net_unix, socket, connect, read, write, close) fn probe_bad_mac(mem:int, key:int, slen:int) -> int =
   let sa = mem + 128 in
   let req = mem + 512 in
@@ -628,6 +689,7 @@ effect(mmap, net_unix, socket, connect, read, write, close) fn probe_bad_mac(mem
     )
   );
 
+/// Fold step that runs one timed iteration of the Unix socket probe benchmark.
 effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime) fn bench_step(acc:int, i:int, mem:int) -> int =
   acc < 0 ? acc : (
     let key = w28_casb_rd64(mem, 816) in
@@ -642,10 +704,12 @@ effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime)
     )
   );
 
+/// Writes the literal protocol header string into arena offset o.
 effect(mmap) fn put_lit_hdr(o:int) -> int =
   let a = w28_casb_wr64(o, 0, 6868905614287065927) + w28_casb_wr64(o, 8, 5719366224174469698) + w28_casb_wr64(o, 16, 8315160517810331723) + w28_casb_wr64(o, 24, 8171063681018245437) + w28_casb_sb(o, 32, 61) in
   33 + (a & 0);
 
+/// Executes the gsd-ipc Unix socket probe suite and negative MAC check.
 effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_gettime) fn run_unix_probe(mem:int) -> int =
   let sa = mem + 128 in
   let u_fam = w28_casb_sb(sa, 0, 1) + w28_casb_sb(sa, 1, 0) in
@@ -697,25 +761,31 @@ effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_g
     )
   );
 
+/// Returns nonzero when CLI argument a equals 'serve'.
 effect(mmap) fn is_serve_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 115 && w28_casb_ub(a, 3) == 101 &&
    w28_casb_ub(a, 4) == 114 && w28_casb_ub(a, 5) == 118 && w28_casb_ub(a, 6) == 101 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
 
+/// Returns nonzero when CLI argument a equals 'fetch'.
 effect(mmap) fn is_fetch_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 102 && w28_casb_ub(a, 3) == 101 &&
    w28_casb_ub(a, 4) == 116 && w28_casb_ub(a, 5) == 99 && w28_casb_ub(a, 6) == 104 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
 
 // ---- Mode 3: Safe CAS GC (--gc <cas_dir> <manifest_jsonl> [--dry-run|--apply]) ----
+/// Returns nonzero when CLI argument a equals 'gc'.
 effect(mmap) fn is_gc_arg(a:int) -> int = (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 103 && w28_casb_ub(a, 3) == 99 && w28_casb_ub(a, 4) == 0) ? 1 : 0;
 
+/// Returns nonzero when CLI argument a equals '--apply'.
 effect(mmap) fn is_apply_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 97 && w28_casb_ub(a, 3) == 112 &&
    w28_casb_ub(a, 4) == 112 && w28_casb_ub(a, 5) == 108 && w28_casb_ub(a, 6) == 121 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
 
+/// Returns nonzero when directory entry name is a 32-hex CAS ELF filename.
 effect(mmap) fn gc_is_cas_elf_name(name:int) -> int =
   (w28_casb_is_hex32(name) == 1 && w28_casb_ub(name, 32) == 46 && w28_casb_ub(name, 33) == 101 &&
    w28_casb_ub(name, 34) == 108 && w28_casb_ub(name, 35) == 102 && w28_casb_ub(name, 36) == 0) ? 1 : 0;
 
+/// Returns nonzero when hay[off..off+32] equals the 32-byte needle.
 effect(mmap) fn gc_eq32_at(hay:int, off:int, needle:int) -> int =
   let ctx_dummy = 0 in
   (w28_casb_ub(hay, off) == w28_casb_ub(needle, 0) && w28_casb_ub(hay, off + 1) == w28_casb_ub(needle, 1) &&
@@ -735,6 +805,7 @@ effect(mmap) fn gc_eq32_at(hay:int, off:int, needle:int) -> int =
    w28_casb_ub(hay, off + 28) == w28_casb_ub(needle, 28) && w28_casb_ub(hay, off + 29) == w28_casb_ub(needle, 29) &&
    w28_casb_ub(hay, off + 30) == w28_casb_ub(needle, 30) && w28_casb_ub(hay, off + 31) == w28_casb_ub(needle, 31)) ? (1 + (ctx_dummy & 0)) : 0;
 
+/// Fold step that searches a manifest buffer for a 32-hex key match.
 effect(mmap) fn gc_find32_step(found:int, i:int, ctx:int) -> int =
   found != 0 ? 1 : (
     let hay = w28_casb_rd64(ctx, 0) in
@@ -742,6 +813,7 @@ effect(mmap) fn gc_find32_step(found:int, i:int, ctx:int) -> int =
     gc_eq32_at(hay, i, needle)
   );
 
+/// Returns nonzero when key32 appears in the loaded manifest buffer.
 effect(mmap) fn gc_is_pinned(mem:int, man_buf:int, man_len:int, key32:int) -> int =
   man_len < 32 ? 0 : (
     let ctx = mem + 5568 in
@@ -751,6 +823,7 @@ effect(mmap) fn gc_is_pinned(mem:int, man_buf:int, man_len:int, key32:int) -> in
   );
 
 // cfg at mem + 6200: +0 dbuf, +8 nbytes, +16 mem, +24 man_buf, +32 man_len, +40 cdir, +48 apply, +56 total, +64 kept, +72 unpinned, +80 deleted
+/// Fold step that inspects one getdents64 entry during CAS garbage collection.
 effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
   let nbytes = w28_casb_rd64(cfg, 8) in
   off + 19 >= nbytes ? nbytes : (
@@ -786,6 +859,7 @@ effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:
     )
   );
 
+/// Fold step that reads directory entry batches from cdir during GC.
 effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn gc_loop_step(done:int, i:int, cfg:int) -> int =
   done != 0 ? 1 : (
     let dfd = w28_casb_rd64(cfg, 88) in
@@ -798,6 +872,7 @@ effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, cl
     )
   );
 
+/// Scans cdir and reports or deletes unpinned CAS ELF files when do_apply is set.
 effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn run_gc(mem:int, cdir:int, man_path:int, do_apply:int) -> int =
   let man_buf = mem + 16384 in
   let man_len = read_file_all(mem, man_path, man_buf, 131072) in
@@ -836,15 +911,18 @@ effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, cl
 
 // ---- Mode 4: PQC-Only SHAKE256 Multi-Peer Pull Sync ----
 // --sync <peer_list> <port> <cas_dir> <key_path> <keys_file>
+/// Returns nonzero when CLI argument a equals 'sync'.
 effect(mmap) fn is_sync_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 115 &&
    w28_casb_ub(a, 3) == 121 && w28_casb_ub(a, 4) == 110 && w28_casb_ub(a, 5) == 99 && w28_casb_ub(a, 6) == 0) ? 1 : 0;
 
+/// Fold step that copies one byte of a key or path during CAS sync.
 effect(mmap) fn sync_copy_step(acc:int, i:int, ctx:int) -> int =
   let dst = w28_casb_rd64(ctx, 0) in
   let src = w28_casb_rd64(ctx, 8) in
   acc + w28_casb_sb(dst, i, w28_casb_ub(src, i));
 
+/// Fold step that locates the next newline delimiter in a keys file buffer.
 effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
   pos >= 0 ? pos : (
     let buf = w28_casb_rd64(ctx, 0) in
@@ -854,6 +932,7 @@ effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
     p >= len ? len : (w28_casb_ub(buf, p) == 10 ? p : pos)
   );
 
+/// Builds the full destination path cdir/<key> in out_p.
 effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> int =
   let clen = bslice_cstr_len(cdir, 256) in
   let cctx = mem + 1101000 in
@@ -866,6 +945,7 @@ effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> in
            w28_casb_sb(out_p, clen + 35, 108) + w28_casb_sb(out_p, clen + 36, 102) + w28_casb_sb(out_p, clen + 37, 0) in
   (_c0 + _s + _c1 + _e) & 0;
 
+/// Fold step that processes one key line and fetches missing artifacts from peers.
 effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close) fn sync_line_step(st:int, i:int, scfg:int) -> int =
   st != 0 ? st : (
     let pos = w28_casb_rd64(scfg, 8) in
@@ -906,6 +986,7 @@ effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
     )
   );
 
+/// Synchronizes all keys listed in keys_file from peers into local CAS directory cdir.
 effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close) fn run_sync(mem:int, peers:int, port:int, cdir:int, key_path:int, keys_file:int) -> int =
   let kbuf = mem + 1064960 in
   let klen = read_file_all(mem, keys_file, kbuf, 32768) in
@@ -933,14 +1014,17 @@ effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
   );
 
 // ---- Mode 5: Safe 0600 keys refresh (--refresh-keys <cas_dir> <keys_file>) ----
+/// Returns nonzero when CLI argument a equals 'refresh-keys'.
 effect(mmap) fn is_rk_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 114 && w28_casb_ub(a, 3) == 101 &&
    w28_casb_ub(a, 4) == 102 && w28_casb_ub(a, 5) == 114 && w28_casb_ub(a, 6) == 101 && w28_casb_ub(a, 7) == 115 &&
    w28_casb_ub(a, 8) == 104 && w28_casb_ub(a, 9) == 45 && w28_casb_ub(a, 10) == 107 && w28_casb_ub(a, 11) == 101 &&
    w28_casb_ub(a, 12) == 121 && w28_casb_ub(a, 13) == 115 && w28_casb_ub(a, 14) == 0) ? 1 : 0;
 
+/// Fold step that compares two 32-hex keys byte-by-byte.
 effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int = acc == 0 ? 0 : (w28_casb_ub(w28_casb_rd64(ctx, 0), i) == w28_casb_ub(w28_casb_rd64(ctx, 8), i) ? 1 : 0);
 
+/// Fold step that checks whether a key is already present in the refresh buffer.
 effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
   found != 0 ? 1 : (
     let cnt = w28_casb_rd64(ctx, 16) in
@@ -953,6 +1037,7 @@ effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Appends a unique 32-hex key kp into the refresh-keys output buffer.
 effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
   let outb = w28_casb_rd64(rcfg, 24) in
   let cnt = w28_casb_rd64(rcfg, 32) in
@@ -972,6 +1057,7 @@ effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
     )
   );
 
+/// Fold step that parses one key line from text during refresh-keys.
 effect(mmap) fn rk_line_step(st:int, i:int, rcfg:int) -> int =
   st != 0 ? st : (
     let pos = w28_casb_rd64(rcfg, 8) in
@@ -999,6 +1085,7 @@ effect(mmap) fn rk_line_step(st:int, i:int, rcfg:int) -> int =
     )
   );
 
+/// Fold step that processes one getdents64 entry while scanning CAS keys.
 effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
   let dlen = w28_casb_rd64(rcfg, 64) in
   off >= dlen ? off : (
@@ -1016,6 +1103,7 @@ effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
     )
   );
 
+/// Fold step that reads directory batches from cdir during refresh-keys.
 effect(mmap, fs_dir, getdents64) fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
   done != 0 ? 1 : (
     let dfd = w28_casb_rd64(rcfg, 72) in
@@ -1028,6 +1116,7 @@ effect(mmap, fs_dir, getdents64) fn rk_loop_step(done:int, i:int, rcfg:int) -> i
     )
   );
 
+/// Builds a temporary sibling path for atomic keys_file replacement.
 effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
   let slen = bslice_cstr_len(src, 256) in
   let cctx = mem + 1101000 in
@@ -1037,6 +1126,7 @@ effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
            w28_casb_sb(dst, slen + 3, 112) + w28_casb_sb(dst, slen + 4, 0) in
   (_c + _s) & 0;
 
+/// Atomically writes cnt unique keys from outb to keys_file via temp file and rename.
 effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn rk_write_atomic(mem:int, keys_file:int, outb:int, cnt:int) -> int =
   let tmp_p = mem + 1100000 in
   let _tp = rk_build_tmp_path(mem, tmp_p, keys_file) in
@@ -1059,6 +1149,7 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn rk_w
     )
   );
 
+/// Rebuilds keys_file from the union of local CAS files and existing entries.
 effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
   let inb = mem + 1064960 in
   let outb = mem + 1081344 in
@@ -1093,24 +1184,29 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, w
   );
 
 // ---- Mode 6: PQC-Only authenticated gossip key discovery (--discover-keys <peer_list> <port> <keys_file> [key_file] [bad-sig|bad-trunc]) ----
+/// Returns nonzero when CLI argument a equals 'discover-keys'.
 effect(mmap) fn is_dk_arg(a:int) -> int =
   (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 105 &&
    w28_casb_ub(a, 4) == 115 && w28_casb_ub(a, 5) == 99 && w28_casb_ub(a, 6) == 111 && w28_casb_ub(a, 7) == 118 &&
    w28_casb_ub(a, 8) == 101 && w28_casb_ub(a, 9) == 114 && w28_casb_ub(a, 10) == 45 && w28_casb_ub(a, 11) == 107 &&
    w28_casb_ub(a, 12) == 101 && w28_casb_ub(a, 13) == 121 && w28_casb_ub(a, 14) == 115 && w28_casb_ub(a, 15) == 0) ? 1 : 0;
 
+/// Returns nonzero when p matches the L2 key-discovery protocol magic.
 effect(mmap) fn eq_l2_magic(p:int) -> int =
   (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
    w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 76 && w28_casb_ub(p, 6) == 50 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
 
+/// Writes the default peer key-list file path literal into dst.
 effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0"
   (w28_casb_wr64(dst, 0, 7091318039309809199) + w28_casb_wr64(dst, 8, 8391720336851429167) + w28_casb_sb(dst, 16, 104) + w28_casb_sb(dst, 17, 46) + w28_casb_sb(dst, 18, 107) + w28_casb_sb(dst, 19, 101) + w28_casb_sb(dst, 20, 121) + w28_casb_sb(dst, 21, 0)) & 0;
 
+/// Scans a loaded text buffer to merge existing 32-hex keys into rcfg.
 effect(mmap) fn rk_scan_text(rcfg:int, buf:int, sz:int) -> int =
   let _u = w28_casb_wr64(rcfg, 8, 0) + w28_casb_wr64(rcfg, 16, sz) + w28_casb_wr64(rcfg, 48, buf) in
   iterate(rk_line_step, 256, 0 + (_u & 0), rcfg);
 
+/// Verifies the PQC authentication tag on a peer key-discovery response.
 effect(mmap) fn dk_verify_tag(mem:int, k_eff:int, pbuf:int, rsz:int, hdr:int, tamper:int) -> int =
   let mb = mem + 32768 in
   let cp = mem + 5568 in
@@ -1124,6 +1220,7 @@ effect(mmap) fn dk_verify_tag(mem:int, k_eff:int, pbuf:int, rsz:int, hdr:int, ta
   let _sh = shake256_32(mem, mb + ((_m0 + _m1 + _m2 + _tp) & 0), 48 + rsz, exp_tag) in
   ct_eq32(cp, hdr + 16, exp_tag + (_sh & 0));
 
+/// Performs the key-discovery request/response exchange over connected socket fd.
 effect(mmap, read, write, close) fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
   let req = mem + 1101360 in
   let ctx = mem + 5568 in
@@ -1159,6 +1256,7 @@ effect(mmap, read, write, close) fn dk_exchange(mem:int, fd:int, dcfg:int) -> in
     )
   );
 
+/// Fold step that connects to one peer and merges discovered CAS keys.
 effect(mmap, net_tcp, socket, connect, read, write, close) fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
   let mem = w28_casb_rd64(dcfg, 0) in
   let peers = w28_casb_rd64(dcfg, 8) in
@@ -1176,6 +1274,7 @@ effect(mmap, net_tcp, socket, connect, read, write, close) fn dk_peer_step(acc:i
     )
   );
 
+/// Discovers and merges 32-hex CAS keys from peers into keys_file.
 effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int, key_file:int, tamper:int) -> int =
   let _rk = w28_casb_pk_init_rc(mem + 4096) in
   let kp_buf = mem + 6144 in
@@ -1221,16 +1320,19 @@ effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, r
     )
   );
 
+/// Parses the optional '--tamper' flag argument for negative discovery tests.
 effect(mmap) fn parse_tamper(a:int) -> int =
   (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 115 && w28_casb_ub(a, 5) == 105 && w28_casb_ub(a, 6) == 103 && w28_casb_ub(a, 7) == 0) ? 1 :
   (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 104 && w28_casb_ub(a, 5) == 97 && w28_casb_ub(a, 6) == 115 && w28_casb_ub(a, 7) == 104 && w28_casb_ub(a, 8) == 0) ? 2 :
   (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 116 && w28_casb_ub(a, 5) == 114 && w28_casb_ub(a, 6) == 117 && w28_casb_ub(a, 7) == 110 && w28_casb_ub(a, 8) == 99 && w28_casb_ub(a, 9) == 0) ? 2 : 0;
 
+/// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, proc) fn w28_casb_ignore_sigpipe(act:int) -> int =
   let z0 = w28_casb_wr64(act, 0, 1) in let z1 = w28_casb_wr64(act, 8, 0) in
   let z2 = w28_casb_wr64(act, 16, 0) in let z3 = w28_casb_wr64(act, 24, 0) in
   sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
 
+/// Allocates arena memory, ignores SIGPIPE, and dispatches gsd_cas_bridge subcommands.
 effect(proc, mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
