@@ -23,8 +23,8 @@ fn rd_u16_le(base:int, off:int) -> int =
 /// gs_verify_io_common: rd u64 le (base, off) -> int =.
 fn rd_u64_le(base:int, off:int) -> int =
   rd_u32_le(base, off) | (rd_u32_le(base, off + 4) << 32);
-/// gs_verify_io_common: sys open ro (path) -> int = sys_openat(0 - 100, path, 131072, 0);.
-effect(openat) fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 131072, 0);
+/// gs_verify_io_common: sys open ro (path) -> int = sys_openat(0 - 100, path, 655360, 0);.
+effect(openat) fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 655360, 0);
 /// gs_verify_io_common: pool reset (st) -> int = wr_u64_le(st, 0, 4096);.
 fn pool_reset(st:int) -> int = wr_u64_le(st, 0, 4096);
 /// gs_verify_io_common: bp set (st, base, pos) -> int =.
@@ -306,7 +306,7 @@ fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));
 
 /// gs_verify_io_common: file exists nonempty (p, st) -> int =.
 effect(openat, read) fn file_exists_nonempty(p:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 8192, 64) in
   let c = sys_close(fd) in

@@ -104,7 +104,7 @@ fn write_cstr_file(st:int, path:int, data:int) -> int =
 effect(openat, read, close, mmap)
 /// gs_continuation_suite: read out file (st, path) -> int =.
 fn read_out_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 4096, 65535) in
   let cl = sys_close(fd + (n & 0)) in

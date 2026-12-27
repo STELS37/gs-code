@@ -91,7 +91,7 @@ effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
 
 /// gs_ci_catalog: read file [effect(openat, read, close, mem)] (st, path) -> int =.
 effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
   let n = iterate(read_fd_step, 64, 0, s0) in
