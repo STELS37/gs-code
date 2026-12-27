@@ -54,10 +54,10 @@ fn bslice_put_u16_le(buf:int, off:int, v:int) -> int =
 effect(mmap)
 /// [slice] bslice get u32 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_le(buf:int, off:int) -> int =
-  (buf_byte(buf, off) & 255) |
-  ((buf_byte(buf, off + 1) & 255) << 8) |
-  ((buf_byte(buf, off + 2) & 255) << 16) |
-  ((buf_byte(buf, off + 3) & 255) << 24);
+  buf_byte(buf, off) |
+  (buf_byte(buf, off + 1) << 8) |
+  (buf_byte(buf, off + 2) << 16) |
+  (buf_byte(buf, off + 3) << 24);
 
 effect(mmap)
 /// [slice] bslice put u32 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
@@ -230,8 +230,8 @@ fn bslice_get_u16_be(buf:int, off:int) -> int =
 effect(mmap)
 /// [slice] bslice get u32 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_be(buf:int, off:int) -> int =
-  ((buf_byte(buf, off) & 255) << 24) | ((buf_byte(buf, off + 1) & 255) << 16) |
-  ((buf_byte(buf, off + 2) & 255) << 8) | (buf_byte(buf, off + 3) & 255);
+  (buf_byte(buf, off) << 24) | (buf_byte(buf, off + 1) << 16) |
+  (buf_byte(buf, off + 2) << 8) | buf_byte(buf, off + 3);
 
 effect(mmap)
 /// [slice] bslice get u64 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).

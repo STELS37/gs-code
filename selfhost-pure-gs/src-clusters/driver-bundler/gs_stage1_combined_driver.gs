@@ -52,17 +52,11 @@ fn s1cd18_EF_NET_UDP() -> int = 512;
 /// SHA-256 helper: hex nib.
 fn s1cd18_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
-/// SHA-256 helper: get u32.
-effect(mmap) fn s1cd18_s256_get_u32(b:int, o:int) -> int = (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
-
 /// Read a little-endian 16-bit unsigned integer from a buffer.
 effect(mmap) fn s1cd18_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
-/// Read a little-endian 32-bit unsigned integer from a buffer.
-effect(mmap) fn s1cd18_rd_u32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
-
 /// Read a little-endian 64-bit unsigned integer from a buffer.
-effect(mmap) fn s1cd18_rd_u64_le(b:int, o:int) -> int = s1cd18_rd_u32_le(b, o) | (s1cd18_rd_u32_le(b, o + 4) << 32);
+effect(mmap) fn s1cd18_rd_u64_le(b:int, o:int) -> int = bslice_get_u32_le(b, o) | (bslice_get_u32_le(b, o + 4) << 32);
 
 /// Write a little-endian 64-bit unsigned integer into a buffer.
 effect(mmap) fn s1cd18_wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
@@ -84,31 +78,31 @@ effect(mmap) fn s1cd18_s256_init(c:int) -> int =
 
 /// SHA-256 helper: load w step.
 effect(mmap) fn s1cd_s256_load_w_step(acc:int, i:int, c:int) -> int =
-  let w = s1cd18_s256_get_u32(c, 32 + i * 4) in
+  let w = bslice_get_u32_be(c, 32 + i * 4) in
   let _s = s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
 /// SHA-256 helper: exp w step.
 effect(mmap) fn s1cd_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
-  let w15 = s1cd18_s256_get_u32(c, 640 + (idx - 15) * 4) in
-  let w2 = s1cd18_s256_get_u32(c, 640 + (idx - 2) * 4) in
+  let w15 = bslice_get_u32_be(c, 640 + (idx - 15) * 4) in
+  let w2 = bslice_get_u32_be(c, 640 + (idx - 2) * 4) in
   let s0 = s256_rotr32(w15, 7) ^ s256_rotr32(w15, 18) ^ (w15 >> 3) in
   let s1 = s256_rotr32(w2, 17) ^ s256_rotr32(w2, 19) ^ (w2 >> 10) in
-  let w16 = s1cd18_s256_get_u32(c, 640 + (idx - 16) * 4) in
-  let w7 = s1cd18_s256_get_u32(c, 640 + (idx - 7) * 4) in
+  let w16 = bslice_get_u32_be(c, 640 + (idx - 16) * 4) in
+  let w7 = bslice_get_u32_be(c, 640 + (idx - 7) * 4) in
   let _s = s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
   acc + (_s & 0);
 
 /// SHA-256 helper: round step.
 effect(mmap) fn s1cd_s256_round_step(acc:int, i:int, c:int) -> int =
-  let a = s1cd18_s256_get_u32(c, 128) in let b = s1cd18_s256_get_u32(c, 132) in
-  let cv = s1cd18_s256_get_u32(c, 136) in let d = s1cd18_s256_get_u32(c, 140) in
-  let e = s1cd18_s256_get_u32(c, 144) in let f = s1cd18_s256_get_u32(c, 148) in
-  let g = s1cd18_s256_get_u32(c, 152) in let h = s1cd18_s256_get_u32(c, 156) in
+  let a = bslice_get_u32_be(c, 128) in let b = bslice_get_u32_be(c, 132) in
+  let cv = bslice_get_u32_be(c, 136) in let d = bslice_get_u32_be(c, 140) in
+  let e = bslice_get_u32_be(c, 144) in let f = bslice_get_u32_be(c, 148) in
+  let g = bslice_get_u32_be(c, 152) in let h = bslice_get_u32_be(c, 156) in
   let S1 = s256_rotr32(e, 6) ^ s256_rotr32(e, 11) ^ s256_rotr32(e, 25) in
   let ch = (e & f) ^ (s256_m32(0 - 1 - e) & g) in
-  let t1 = s256_m32(h + S1 + ch + s1cd18_s256_get_u32(c, 320 + i * 4) + s1cd18_s256_get_u32(c, 640 + i * 4)) in
+  let t1 = s256_m32(h + S1 + ch + bslice_get_u32_be(c, 320 + i * 4) + bslice_get_u32_be(c, 640 + i * 4)) in
   let S0 = s256_rotr32(a, 2) ^ s256_rotr32(a, 13) ^ s256_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
   let t2 = s256_m32(S0 + maj) in
@@ -125,11 +119,11 @@ effect(mmap) fn s256_ldw_ptr_s(acc:int, i:int, c:int) -> int =
   src + (_s & 0);
 /// Copy the 8-word SHA-256 hash state vector.
 effect(mmap) fn s256_hv_cp_s(acc:int, i:int, c:int) -> int =
-  let _s = s256_set_u32(c, 128 + i * 4, s1cd18_s256_get_u32(c, i * 4)) in acc + (_s & 0);
+  let _s = s256_set_u32(c, 128 + i * 4, bslice_get_u32_be(c, i * 4)) in acc + (_s & 0);
 /// Add the working SHA-256 state words back into the hash accumulator.
 effect(mmap) fn s256_hv_add_s(acc:int, i:int, c:int) -> int =
   let o = i * 4 in
-  let _s = s256_set_u32(c, o, s256_m32(s1cd18_s256_get_u32(c, o) + s1cd18_s256_get_u32(c, 128 + o))) in acc + (_s & 0);
+  let _s = s256_set_u32(c, o, s256_m32(bslice_get_u32_be(c, o) + bslice_get_u32_be(c, 128 + o))) in acc + (_s & 0);
 /// SHA-256 helper: compress ptr.
 effect(mmap) fn s1cd18_s256_compress_ptr(c:int, src:int) -> int =
   let _l = iterate(s256_ldw_ptr_s, 16, src, c) in
@@ -1396,7 +1390,7 @@ effect(write) fn dcli_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sy
 /// Inspect one ELF64 program header entry for zero-libc validation.
 effect(mmap) fn s1cd_elf_phdr_step(st:int, i:int, fb:int, phoff:int, phentsz:int) -> int =
   st < 0 ? st :
-  let pt = s1cd18_rd_u32_le(fb, phoff + i * phentsz) in
+  let pt = bslice_get_u32_le(fb, phoff + i * phentsz) in
   (pt == 2 || pt == 3) ? -1 :
   pt == 1 ? 1 : st;
 

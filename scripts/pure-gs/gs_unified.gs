@@ -491,10 +491,6 @@ effect(mmap) fn gu_is_audit_tree(p:int) -> int =
 effect(mmap) fn gu_rd_u16_le(p:int, off:int) -> int =
   buf_byte(p, off) | (buf_byte(p, off + 1) << 8);
 
-/// Internal gs_unified helper for rd u32 le.
-effect(mmap) fn gu_rd_u32_le(p:int, off:int) -> int =
-  buf_byte(p, off) | (buf_byte(p, off + 1) << 8) | (buf_byte(p, off + 2) << 16) | (buf_byte(p, off + 3) << 24);
-
 /// Internal gs_unified helper for ae ph step.
 effect(mmap) fn gu_ae_ph_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
@@ -506,7 +502,7 @@ effect(mmap) fn gu_ae_ph_step(acc:int, i:int, b:int) -> int =
   let flen = rd_u64_le(vctx, 24) in
   let off = phoff + i * phent in
   (off + 4 > flen) ? (acc | 262144) : (
-    let pt = gu_rd_u32_le(mbuf, off) in
+    let pt = bslice_get_u32_le(mbuf, off) in
     let r1 = pt == 3 ? (acc + 1) : acc in
     pt == 2 ? (r1 + 256) : r1
   );

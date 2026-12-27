@@ -33,10 +33,6 @@ fn w30_pkg_work_4_s256_m32(x:int) -> int = x & 4294967295;
 fn w30_pkg_work_4_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
 effect(mmap)
-/// SHA-256 helper: get u32.
-fn w30_pkg_work_4_s256_get_u32(b:int, o:int) -> int =
-  (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
-
 effect(mmap)
 /// SHA-256 helper: set u32.
 fn w30_pkg_work_4_s256_set_u32(b:int, o:int, v:int) -> int =
@@ -149,7 +145,7 @@ fn w30_pkg_work_4_s256_init(c:int) -> int =
 effect(mmap)
 /// SHA-256 helper: load w step.
 fn w30_pkg_work_4_s256_load_w_step(acc:int, i:int, c:int) -> int =
-  let w = w30_pkg_work_4_s256_get_u32(c, 32 + i * 4) in
+  let w = bslice_get_u32_be(c, 32 + i * 4) in
   let _s = w30_pkg_work_4_s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
@@ -157,25 +153,25 @@ effect(mmap)
 /// SHA-256 helper: exp w step.
 fn w30_pkg_work_4_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
-  let w15 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 15) * 4) in
-  let w2 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 2) * 4) in
+  let w15 = bslice_get_u32_be(c, 640 + (idx - 15) * 4) in
+  let w2 = bslice_get_u32_be(c, 640 + (idx - 2) * 4) in
   let s0 = bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ (w15 >> 3) in
   let s1 = bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ (w2 >> 10) in
-  let w16 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 16) * 4) in
-  let w7 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 7) * 4) in
+  let w16 = bslice_get_u32_be(c, 640 + (idx - 16) * 4) in
+  let w7 = bslice_get_u32_be(c, 640 + (idx - 7) * 4) in
   let _s = w30_pkg_work_4_s256_set_u32(c, 640 + idx * 4, w30_pkg_work_4_s256_m32(w16 + s0 + w7 + s1)) in
   acc + (_s & 0);
 
 effect(mmap)
 /// SHA-256 helper: round step.
 fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
-  let a = w30_pkg_work_4_s256_get_u32(c, 128) in let b = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let cv = w30_pkg_work_4_s256_get_u32(c, 136) in let d = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let e = w30_pkg_work_4_s256_get_u32(c, 144) in let f = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let g = w30_pkg_work_4_s256_get_u32(c, 152) in let h = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let a = bslice_get_u32_be(c, 128) in let b = bslice_get_u32_be(c, 132) in
+  let cv = bslice_get_u32_be(c, 136) in let d = bslice_get_u32_be(c, 140) in
+  let e = bslice_get_u32_be(c, 144) in let f = bslice_get_u32_be(c, 148) in
+  let g = bslice_get_u32_be(c, 152) in let h = bslice_get_u32_be(c, 156) in
   let S1 = bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25) in
   let ch = (e & f) ^ (w30_pkg_work_4_s256_m32(0 - 1 - e) & g) in
-  let t1 = w30_pkg_work_4_s256_m32(h + S1 + ch + w30_pkg_work_4_s256_get_u32(c, 320 + i * 4) + w30_pkg_work_4_s256_get_u32(c, 640 + i * 4)) in
+  let t1 = w30_pkg_work_4_s256_m32(h + S1 + ch + bslice_get_u32_be(c, 320 + i * 4) + bslice_get_u32_be(c, 640 + i * 4)) in
   let S0 = bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
   let t2 = w30_pkg_work_4_s256_m32(S0 + maj) in
@@ -213,296 +209,296 @@ fn s256_ldw1(c:int, src:int) -> int =
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 0.
 fn s256_exp0(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 644) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 696) in
+  let x15_0 = bslice_get_u32_be(c, 644) in
+  let x2_0 = bslice_get_u32_be(c, 696) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 704, (w30_pkg_work_4_s256_get_u32(c, 640) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 676) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 648) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 700) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 704, (bslice_get_u32_be(c, 640) + s0_0 + bslice_get_u32_be(c, 676) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 648) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 700) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 708, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 644) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 680) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 652) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 704) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 708, (bslice_get_u32_be((c + (_w0 & 0)), 644) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 680) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 652) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 704) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 712, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 648) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 684) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 656) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 708) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 712, (bslice_get_u32_be((c + (_w1 & 0)), 648) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 684) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 656) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 708) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 716, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 652) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 688) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 660) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 712) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 716, (bslice_get_u32_be((c + (_w2 & 0)), 652) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 688) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 660) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 712) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 720, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 656) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 692) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 664) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 716) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 720, (bslice_get_u32_be((c + (_w3 & 0)), 656) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 692) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 664) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 716) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 724, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 660) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 696) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 668) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 720) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 724, (bslice_get_u32_be((c + (_w4 & 0)), 660) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 696) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 668) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 720) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 728, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 664) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 700) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 672) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 724) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 728, (bslice_get_u32_be((c + (_w5 & 0)), 664) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 700) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 672) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 724) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 732, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 668) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 704) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 732, (bslice_get_u32_be((c + (_w6 & 0)), 668) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 704) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 1.
 fn s256_exp1(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 676) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 728) in
+  let x15_0 = bslice_get_u32_be(c, 676) in
+  let x2_0 = bslice_get_u32_be(c, 728) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 736, (w30_pkg_work_4_s256_get_u32(c, 672) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 708) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 680) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 732) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 736, (bslice_get_u32_be(c, 672) + s0_0 + bslice_get_u32_be(c, 708) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 680) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 732) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 740, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 676) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 712) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 684) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 736) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 740, (bslice_get_u32_be((c + (_w0 & 0)), 676) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 712) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 684) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 736) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 744, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 680) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 716) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 688) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 740) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 744, (bslice_get_u32_be((c + (_w1 & 0)), 680) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 716) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 688) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 740) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 748, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 684) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 720) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 692) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 744) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 748, (bslice_get_u32_be((c + (_w2 & 0)), 684) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 720) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 692) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 744) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 752, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 688) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 724) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 696) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 748) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 752, (bslice_get_u32_be((c + (_w3 & 0)), 688) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 724) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 696) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 748) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 756, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 692) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 728) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 700) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 752) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 756, (bslice_get_u32_be((c + (_w4 & 0)), 692) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 728) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 700) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 752) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 760, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 696) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 732) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 704) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 756) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 760, (bslice_get_u32_be((c + (_w5 & 0)), 696) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 732) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 704) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 756) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 764, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 700) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 736) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 764, (bslice_get_u32_be((c + (_w6 & 0)), 700) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 736) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 2.
 fn s256_exp2(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 708) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 760) in
+  let x15_0 = bslice_get_u32_be(c, 708) in
+  let x2_0 = bslice_get_u32_be(c, 760) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 768, (w30_pkg_work_4_s256_get_u32(c, 704) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 740) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 712) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 764) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 768, (bslice_get_u32_be(c, 704) + s0_0 + bslice_get_u32_be(c, 740) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 712) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 764) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 772, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 708) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 744) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 716) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 768) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 772, (bslice_get_u32_be((c + (_w0 & 0)), 708) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 744) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 716) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 768) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 776, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 712) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 748) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 720) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 772) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 776, (bslice_get_u32_be((c + (_w1 & 0)), 712) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 748) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 720) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 772) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 780, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 716) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 752) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 724) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 776) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 780, (bslice_get_u32_be((c + (_w2 & 0)), 716) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 752) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 724) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 776) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 784, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 720) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 756) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 728) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 780) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 784, (bslice_get_u32_be((c + (_w3 & 0)), 720) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 756) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 728) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 780) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 788, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 724) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 760) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 732) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 784) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 788, (bslice_get_u32_be((c + (_w4 & 0)), 724) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 760) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 732) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 784) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 792, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 728) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 764) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 736) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 788) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 792, (bslice_get_u32_be((c + (_w5 & 0)), 728) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 764) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 736) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 788) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 796, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 732) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 768) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 796, (bslice_get_u32_be((c + (_w6 & 0)), 732) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 768) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 3.
 fn s256_exp3(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 740) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 792) in
+  let x15_0 = bslice_get_u32_be(c, 740) in
+  let x2_0 = bslice_get_u32_be(c, 792) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 800, (w30_pkg_work_4_s256_get_u32(c, 736) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 772) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 744) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 796) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 800, (bslice_get_u32_be(c, 736) + s0_0 + bslice_get_u32_be(c, 772) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 744) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 796) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 804, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 740) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 776) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 748) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 800) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 804, (bslice_get_u32_be((c + (_w0 & 0)), 740) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 776) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 748) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 800) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 808, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 744) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 780) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 752) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 804) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 808, (bslice_get_u32_be((c + (_w1 & 0)), 744) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 780) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 752) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 804) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 812, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 748) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 784) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 756) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 808) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 812, (bslice_get_u32_be((c + (_w2 & 0)), 748) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 784) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 756) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 808) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 816, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 752) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 788) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 760) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 812) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 816, (bslice_get_u32_be((c + (_w3 & 0)), 752) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 788) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 760) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 812) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 820, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 756) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 792) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 764) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 816) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 820, (bslice_get_u32_be((c + (_w4 & 0)), 756) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 792) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 764) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 816) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 824, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 760) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 796) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 768) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 820) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 824, (bslice_get_u32_be((c + (_w5 & 0)), 760) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 796) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 768) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 820) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 828, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 764) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 800) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 828, (bslice_get_u32_be((c + (_w6 & 0)), 764) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 800) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 4.
 fn s256_exp4(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 772) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 824) in
+  let x15_0 = bslice_get_u32_be(c, 772) in
+  let x2_0 = bslice_get_u32_be(c, 824) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 832, (w30_pkg_work_4_s256_get_u32(c, 768) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 804) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 776) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 828) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 832, (bslice_get_u32_be(c, 768) + s0_0 + bslice_get_u32_be(c, 804) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 776) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 828) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 836, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 772) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 808) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 780) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 832) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 836, (bslice_get_u32_be((c + (_w0 & 0)), 772) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 808) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 780) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 832) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 840, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 776) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 812) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 784) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 836) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 840, (bslice_get_u32_be((c + (_w1 & 0)), 776) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 812) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 784) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 836) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 844, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 780) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 816) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 788) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 840) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 844, (bslice_get_u32_be((c + (_w2 & 0)), 780) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 816) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 788) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 840) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 848, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 784) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 820) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 792) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 844) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 848, (bslice_get_u32_be((c + (_w3 & 0)), 784) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 820) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 792) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 844) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 852, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 788) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 824) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 796) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 848) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 852, (bslice_get_u32_be((c + (_w4 & 0)), 788) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 824) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 796) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 848) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 856, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 792) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 828) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 800) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 852) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 856, (bslice_get_u32_be((c + (_w5 & 0)), 792) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 828) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 800) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 852) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 860, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 796) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 832) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 860, (bslice_get_u32_be((c + (_w6 & 0)), 796) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 832) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Expand SHA-256 message schedule word batch 5.
 fn s256_exp5(c:int) -> int =
-  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 804) in
-  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 856) in
+  let x15_0 = bslice_get_u32_be(c, 804) in
+  let x2_0 = bslice_get_u32_be(c, 856) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = w30_pkg_work_4_s256_set_u32(c, 864, (w30_pkg_work_4_s256_get_u32(c, 800) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 836) + s1_0) & 4294967295) in
-  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 808) in
-  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 860) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 864, (bslice_get_u32_be(c, 800) + s0_0 + bslice_get_u32_be(c, 836) + s1_0) & 4294967295) in
+  let x15_1 = bslice_get_u32_be((c + (_w0 & 0)), 808) in
+  let x2_1 = bslice_get_u32_be((c + (_w0 & 0)), 860) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 868, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 804) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 840) + s1_1) & 4294967295) in
-  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 812) in
-  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 864) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 868, (bslice_get_u32_be((c + (_w0 & 0)), 804) + s0_1 + bslice_get_u32_be((c + (_w0 & 0)), 840) + s1_1) & 4294967295) in
+  let x15_2 = bslice_get_u32_be((c + (_w1 & 0)), 812) in
+  let x2_2 = bslice_get_u32_be((c + (_w1 & 0)), 864) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 872, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 808) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 844) + s1_2) & 4294967295) in
-  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 816) in
-  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 868) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 872, (bslice_get_u32_be((c + (_w1 & 0)), 808) + s0_2 + bslice_get_u32_be((c + (_w1 & 0)), 844) + s1_2) & 4294967295) in
+  let x15_3 = bslice_get_u32_be((c + (_w2 & 0)), 816) in
+  let x2_3 = bslice_get_u32_be((c + (_w2 & 0)), 868) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 876, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 812) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 848) + s1_3) & 4294967295) in
-  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 820) in
-  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 872) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 876, (bslice_get_u32_be((c + (_w2 & 0)), 812) + s0_3 + bslice_get_u32_be((c + (_w2 & 0)), 848) + s1_3) & 4294967295) in
+  let x15_4 = bslice_get_u32_be((c + (_w3 & 0)), 820) in
+  let x2_4 = bslice_get_u32_be((c + (_w3 & 0)), 872) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 880, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 816) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 852) + s1_4) & 4294967295) in
-  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 824) in
-  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 876) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 880, (bslice_get_u32_be((c + (_w3 & 0)), 816) + s0_4 + bslice_get_u32_be((c + (_w3 & 0)), 852) + s1_4) & 4294967295) in
+  let x15_5 = bslice_get_u32_be((c + (_w4 & 0)), 824) in
+  let x2_5 = bslice_get_u32_be((c + (_w4 & 0)), 876) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 884, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 820) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 856) + s1_5) & 4294967295) in
-  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 828) in
-  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 880) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 884, (bslice_get_u32_be((c + (_w4 & 0)), 820) + s0_5 + bslice_get_u32_be((c + (_w4 & 0)), 856) + s1_5) & 4294967295) in
+  let x15_6 = bslice_get_u32_be((c + (_w5 & 0)), 828) in
+  let x2_6 = bslice_get_u32_be((c + (_w5 & 0)), 880) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 888, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 824) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 860) + s1_6) & 4294967295) in
-  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 832) in
-  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 884) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 888, (bslice_get_u32_be((c + (_w5 & 0)), 824) + s0_6 + bslice_get_u32_be((c + (_w5 & 0)), 860) + s1_6) & 4294967295) in
+  let x15_7 = bslice_get_u32_be((c + (_w6 & 0)), 832) in
+  let x2_7 = bslice_get_u32_be((c + (_w6 & 0)), 884) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 892, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 828) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 864) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 892, (bslice_get_u32_be((c + (_w6 & 0)), 828) + s0_7 + bslice_get_u32_be((c + (_w6 & 0)), 864) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 /// Execute SHA-256 compression round batch 0.
 fn s256_rnd0(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1116352408 + w30_pkg_work_4_s256_get_u32(c, 640)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1116352408 + bslice_get_u32_be(c, 640)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 1899447441 + w30_pkg_work_4_s256_get_u32(c, 644)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 1899447441 + bslice_get_u32_be(c, 644)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3049323471 + w30_pkg_work_4_s256_get_u32(c, 648)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3049323471 + bslice_get_u32_be(c, 648)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3921009573 + w30_pkg_work_4_s256_get_u32(c, 652)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3921009573 + bslice_get_u32_be(c, 652)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 961987163 + w30_pkg_work_4_s256_get_u32(c, 656)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 961987163 + bslice_get_u32_be(c, 656)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1508970993 + w30_pkg_work_4_s256_get_u32(c, 660)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1508970993 + bslice_get_u32_be(c, 660)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2453635748 + w30_pkg_work_4_s256_get_u32(c, 664)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2453635748 + bslice_get_u32_be(c, 664)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2870763221 + w30_pkg_work_4_s256_get_u32(c, 668)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2870763221 + bslice_get_u32_be(c, 668)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -513,32 +509,32 @@ fn s256_rnd0(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 1.
 fn s256_rnd1(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3624381080 + w30_pkg_work_4_s256_get_u32(c, 672)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3624381080 + bslice_get_u32_be(c, 672)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 310598401 + w30_pkg_work_4_s256_get_u32(c, 676)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 310598401 + bslice_get_u32_be(c, 676)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 607225278 + w30_pkg_work_4_s256_get_u32(c, 680)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 607225278 + bslice_get_u32_be(c, 680)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1426881987 + w30_pkg_work_4_s256_get_u32(c, 684)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1426881987 + bslice_get_u32_be(c, 684)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1925078388 + w30_pkg_work_4_s256_get_u32(c, 688)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1925078388 + bslice_get_u32_be(c, 688)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2162078206 + w30_pkg_work_4_s256_get_u32(c, 692)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2162078206 + bslice_get_u32_be(c, 692)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2614888103 + w30_pkg_work_4_s256_get_u32(c, 696)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2614888103 + bslice_get_u32_be(c, 696)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3248222580 + w30_pkg_work_4_s256_get_u32(c, 700)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3248222580 + bslice_get_u32_be(c, 700)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -549,32 +545,32 @@ fn s256_rnd1(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 2.
 fn s256_rnd2(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3835390401 + w30_pkg_work_4_s256_get_u32(c, 704)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3835390401 + bslice_get_u32_be(c, 704)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 4022224774 + w30_pkg_work_4_s256_get_u32(c, 708)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 4022224774 + bslice_get_u32_be(c, 708)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 264347078 + w30_pkg_work_4_s256_get_u32(c, 712)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 264347078 + bslice_get_u32_be(c, 712)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 604807628 + w30_pkg_work_4_s256_get_u32(c, 716)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 604807628 + bslice_get_u32_be(c, 716)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 770255983 + w30_pkg_work_4_s256_get_u32(c, 720)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 770255983 + bslice_get_u32_be(c, 720)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1249150122 + w30_pkg_work_4_s256_get_u32(c, 724)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1249150122 + bslice_get_u32_be(c, 724)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1555081692 + w30_pkg_work_4_s256_get_u32(c, 728)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1555081692 + bslice_get_u32_be(c, 728)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1996064986 + w30_pkg_work_4_s256_get_u32(c, 732)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1996064986 + bslice_get_u32_be(c, 732)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -585,32 +581,32 @@ fn s256_rnd2(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 3.
 fn s256_rnd3(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2554220882 + w30_pkg_work_4_s256_get_u32(c, 736)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2554220882 + bslice_get_u32_be(c, 736)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2821834349 + w30_pkg_work_4_s256_get_u32(c, 740)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2821834349 + bslice_get_u32_be(c, 740)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2952996808 + w30_pkg_work_4_s256_get_u32(c, 744)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2952996808 + bslice_get_u32_be(c, 744)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3210313671 + w30_pkg_work_4_s256_get_u32(c, 748)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3210313671 + bslice_get_u32_be(c, 748)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3336571891 + w30_pkg_work_4_s256_get_u32(c, 752)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3336571891 + bslice_get_u32_be(c, 752)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3584528711 + w30_pkg_work_4_s256_get_u32(c, 756)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3584528711 + bslice_get_u32_be(c, 756)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 113926993 + w30_pkg_work_4_s256_get_u32(c, 760)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 113926993 + bslice_get_u32_be(c, 760)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 338241895 + w30_pkg_work_4_s256_get_u32(c, 764)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 338241895 + bslice_get_u32_be(c, 764)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -621,33 +617,33 @@ fn s256_rnd3(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 4.
 fn s256_rnd4(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 666307205 + w30_pkg_work_4_s256_get_u32(c, 768)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 666307205 + bslice_get_u32_be(c, 768)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 773529912 + w30_pkg_work_4_s256_get_u32(c, 772)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 773529912 + bslice_get_u32_be(c, 772)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
 
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 1294757372 + w30_pkg_work_4_s256_get_u32(c, 776)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 1294757372 + bslice_get_u32_be(c, 776)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1396182291 + w30_pkg_work_4_s256_get_u32(c, 780)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1396182291 + bslice_get_u32_be(c, 780)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1695183700 + w30_pkg_work_4_s256_get_u32(c, 784)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1695183700 + bslice_get_u32_be(c, 784)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1986661051 + w30_pkg_work_4_s256_get_u32(c, 788)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1986661051 + bslice_get_u32_be(c, 788)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2177026350 + w30_pkg_work_4_s256_get_u32(c, 792)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2177026350 + bslice_get_u32_be(c, 792)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2456956037 + w30_pkg_work_4_s256_get_u32(c, 796)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2456956037 + bslice_get_u32_be(c, 796)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -658,32 +654,32 @@ fn s256_rnd4(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 5.
 fn s256_rnd5(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2730485921 + w30_pkg_work_4_s256_get_u32(c, 800)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2730485921 + bslice_get_u32_be(c, 800)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2820302411 + w30_pkg_work_4_s256_get_u32(c, 804)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2820302411 + bslice_get_u32_be(c, 804)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3259730800 + w30_pkg_work_4_s256_get_u32(c, 808)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3259730800 + bslice_get_u32_be(c, 808)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3345764771 + w30_pkg_work_4_s256_get_u32(c, 812)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3345764771 + bslice_get_u32_be(c, 812)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3516065817 + w30_pkg_work_4_s256_get_u32(c, 816)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3516065817 + bslice_get_u32_be(c, 816)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3600352804 + w30_pkg_work_4_s256_get_u32(c, 820)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3600352804 + bslice_get_u32_be(c, 820)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 4094571909 + w30_pkg_work_4_s256_get_u32(c, 824)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 4094571909 + bslice_get_u32_be(c, 824)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 275423344 + w30_pkg_work_4_s256_get_u32(c, 828)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 275423344 + bslice_get_u32_be(c, 828)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -694,32 +690,32 @@ fn s256_rnd5(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 6.
 fn s256_rnd6(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 430227734 + w30_pkg_work_4_s256_get_u32(c, 832)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 430227734 + bslice_get_u32_be(c, 832)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 506948616 + w30_pkg_work_4_s256_get_u32(c, 836)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 506948616 + bslice_get_u32_be(c, 836)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 659060556 + w30_pkg_work_4_s256_get_u32(c, 840)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 659060556 + bslice_get_u32_be(c, 840)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 883997877 + w30_pkg_work_4_s256_get_u32(c, 844)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 883997877 + bslice_get_u32_be(c, 844)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 958139571 + w30_pkg_work_4_s256_get_u32(c, 848)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 958139571 + bslice_get_u32_be(c, 848)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1322822218 + w30_pkg_work_4_s256_get_u32(c, 852)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1322822218 + bslice_get_u32_be(c, 852)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1537002063 + w30_pkg_work_4_s256_get_u32(c, 856)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1537002063 + bslice_get_u32_be(c, 856)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1747873779 + w30_pkg_work_4_s256_get_u32(c, 860)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1747873779 + bslice_get_u32_be(c, 860)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -730,32 +726,32 @@ fn s256_rnd6(c:int) -> int =
 effect(mmap)
 /// Execute SHA-256 compression round batch 7.
 fn s256_rnd7(c:int) -> int =
-  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
-  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
-  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
-  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1955562222 + w30_pkg_work_4_s256_get_u32(c, 864)) & 4294967295 in
+  let h0 = bslice_get_u32_be(c, 128) in let h1 = bslice_get_u32_be(c, 132) in
+  let h2 = bslice_get_u32_be(c, 136) in let h3 = bslice_get_u32_be(c, 140) in
+  let h4 = bslice_get_u32_be(c, 144) in let h5 = bslice_get_u32_be(c, 148) in
+  let h6 = bslice_get_u32_be(c, 152) in let h7 = bslice_get_u32_be(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1955562222 + bslice_get_u32_be(c, 864)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2024104815 + w30_pkg_work_4_s256_get_u32(c, 868)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2024104815 + bslice_get_u32_be(c, 868)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2227730452 + w30_pkg_work_4_s256_get_u32(c, 872)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2227730452 + bslice_get_u32_be(c, 872)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 2361852424 + w30_pkg_work_4_s256_get_u32(c, 876)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 2361852424 + bslice_get_u32_be(c, 876)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 2428436474 + w30_pkg_work_4_s256_get_u32(c, 880)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 2428436474 + bslice_get_u32_be(c, 880)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2756734187 + w30_pkg_work_4_s256_get_u32(c, 884)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2756734187 + bslice_get_u32_be(c, 884)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 3204031479 + w30_pkg_work_4_s256_get_u32(c, 888)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 3204031479 + bslice_get_u32_be(c, 888)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3329325298 + w30_pkg_work_4_s256_get_u32(c, 892)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3329325298 + bslice_get_u32_be(c, 892)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
@@ -771,28 +767,28 @@ fn w30_pkg_work_4_s256_compress_ptr(c:int, src:int) -> int =
   let _e2 = s256_exp2(c + (_e1 & 0)) in let _e3 = s256_exp3(c + (_e2 & 0)) in
   let _e4 = s256_exp4(c + (_e3 & 0)) in let _e5 = s256_exp5(c + (_e4 & 0)) in
   let c1 = c + (_e5 & 0) in
-  let _0 = w30_pkg_work_4_s256_set_u32(c1, 128, w30_pkg_work_4_s256_get_u32(c1, 0)) in
-  let _1 = w30_pkg_work_4_s256_set_u32(c1 + (_0 & 0), 132, w30_pkg_work_4_s256_get_u32(c1, 4)) in
-  let _2 = w30_pkg_work_4_s256_set_u32(c1 + (_1 & 0), 136, w30_pkg_work_4_s256_get_u32(c1, 8)) in
-  let _3 = w30_pkg_work_4_s256_set_u32(c1 + (_2 & 0), 140, w30_pkg_work_4_s256_get_u32(c1, 12)) in
-  let _4 = w30_pkg_work_4_s256_set_u32(c1 + (_3 & 0), 144, w30_pkg_work_4_s256_get_u32(c1, 16)) in
-  let _5 = w30_pkg_work_4_s256_set_u32(c1 + (_4 & 0), 148, w30_pkg_work_4_s256_get_u32(c1, 20)) in
-  let _6 = w30_pkg_work_4_s256_set_u32(c1 + (_5 & 0), 152, w30_pkg_work_4_s256_get_u32(c1, 24)) in
-  let _7 = w30_pkg_work_4_s256_set_u32(c1 + (_6 & 0), 156, w30_pkg_work_4_s256_get_u32(c1, 28)) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c1, 128, bslice_get_u32_be(c1, 0)) in
+  let _1 = w30_pkg_work_4_s256_set_u32(c1 + (_0 & 0), 132, bslice_get_u32_be(c1, 4)) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c1 + (_1 & 0), 136, bslice_get_u32_be(c1, 8)) in
+  let _3 = w30_pkg_work_4_s256_set_u32(c1 + (_2 & 0), 140, bslice_get_u32_be(c1, 12)) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c1 + (_3 & 0), 144, bslice_get_u32_be(c1, 16)) in
+  let _5 = w30_pkg_work_4_s256_set_u32(c1 + (_4 & 0), 148, bslice_get_u32_be(c1, 20)) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c1 + (_5 & 0), 152, bslice_get_u32_be(c1, 24)) in
+  let _7 = w30_pkg_work_4_s256_set_u32(c1 + (_6 & 0), 156, bslice_get_u32_be(c1, 28)) in
   let c2 = c1 + (_7 & 0) in
   let _r0 = s256_rnd0(c2) in let _r1 = s256_rnd1(c2 + (_r0 & 0)) in
   let _r2 = s256_rnd2(c2 + (_r1 & 0)) in let _r3 = s256_rnd3(c2 + (_r2 & 0)) in
   let _r4 = s256_rnd4(c2 + (_r3 & 0)) in let _r5 = s256_rnd5(c2 + (_r4 & 0)) in
   let _r6 = s256_rnd6(c2 + (_r5 & 0)) in let _r7 = s256_rnd7(c2 + (_r6 & 0)) in
   let c3 = c2 + (_r7 & 0) in
-  let _a0 = w30_pkg_work_4_s256_set_u32(c3, 0, (w30_pkg_work_4_s256_get_u32(c3, 0) + w30_pkg_work_4_s256_get_u32(c3, 128)) & 4294967295) in
-  let _a1 = w30_pkg_work_4_s256_set_u32(c3 + (_a0 & 0), 4, (w30_pkg_work_4_s256_get_u32(c3, 4) + w30_pkg_work_4_s256_get_u32(c3, 132)) & 4294967295) in
-  let _a2 = w30_pkg_work_4_s256_set_u32(c3 + (_a1 & 0), 8, (w30_pkg_work_4_s256_get_u32(c3, 8) + w30_pkg_work_4_s256_get_u32(c3, 136)) & 4294967295) in
-  let _a3 = w30_pkg_work_4_s256_set_u32(c3 + (_a2 & 0), 12, (w30_pkg_work_4_s256_get_u32(c3, 12) + w30_pkg_work_4_s256_get_u32(c3, 140)) & 4294967295) in
-  let _a4 = w30_pkg_work_4_s256_set_u32(c3 + (_a3 & 0), 16, (w30_pkg_work_4_s256_get_u32(c3, 16) + w30_pkg_work_4_s256_get_u32(c3, 144)) & 4294967295) in
-  let _a5 = w30_pkg_work_4_s256_set_u32(c3 + (_a4 & 0), 20, (w30_pkg_work_4_s256_get_u32(c3, 20) + w30_pkg_work_4_s256_get_u32(c3, 148)) & 4294967295) in
-  let _a6 = w30_pkg_work_4_s256_set_u32(c3 + (_a5 & 0), 24, (w30_pkg_work_4_s256_get_u32(c3, 24) + w30_pkg_work_4_s256_get_u32(c3, 152)) & 4294967295) in
-  let _a7 = w30_pkg_work_4_s256_set_u32(c3 + (_a6 & 0), 28, (w30_pkg_work_4_s256_get_u32(c3, 28) + w30_pkg_work_4_s256_get_u32(c3, 156)) & 4294967295) in
+  let _a0 = w30_pkg_work_4_s256_set_u32(c3, 0, (bslice_get_u32_be(c3, 0) + bslice_get_u32_be(c3, 128)) & 4294967295) in
+  let _a1 = w30_pkg_work_4_s256_set_u32(c3 + (_a0 & 0), 4, (bslice_get_u32_be(c3, 4) + bslice_get_u32_be(c3, 132)) & 4294967295) in
+  let _a2 = w30_pkg_work_4_s256_set_u32(c3 + (_a1 & 0), 8, (bslice_get_u32_be(c3, 8) + bslice_get_u32_be(c3, 136)) & 4294967295) in
+  let _a3 = w30_pkg_work_4_s256_set_u32(c3 + (_a2 & 0), 12, (bslice_get_u32_be(c3, 12) + bslice_get_u32_be(c3, 140)) & 4294967295) in
+  let _a4 = w30_pkg_work_4_s256_set_u32(c3 + (_a3 & 0), 16, (bslice_get_u32_be(c3, 16) + bslice_get_u32_be(c3, 144)) & 4294967295) in
+  let _a5 = w30_pkg_work_4_s256_set_u32(c3 + (_a4 & 0), 20, (bslice_get_u32_be(c3, 20) + bslice_get_u32_be(c3, 148)) & 4294967295) in
+  let _a6 = w30_pkg_work_4_s256_set_u32(c3 + (_a5 & 0), 24, (bslice_get_u32_be(c3, 24) + bslice_get_u32_be(c3, 152)) & 4294967295) in
+  let _a7 = w30_pkg_work_4_s256_set_u32(c3 + (_a6 & 0), 28, (bslice_get_u32_be(c3, 28) + bslice_get_u32_be(c3, 156)) & 4294967295) in
   _a7 & 0;
 
 effect(mmap)

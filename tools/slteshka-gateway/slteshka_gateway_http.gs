@@ -5,9 +5,6 @@ import "std/sha256.gs"
 effect(mmap) fn gh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn gh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Reads a 32-bit little-endian integer from buffer b at offset o.
-effect(mmap) fn gh_u32_le(b:int, o:int) -> int =
-buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 /// Reads a 32-bit big-endian unsigned integer from buffer `b` at offset `o`.
 effect(mmap) fn gh_u32_be(b:int, o:int) -> int =
 (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
@@ -104,27 +101,27 @@ acc + (gh_p32_le(w, i * 4, gh_u32_be(blk, i * 4)) & 0);
 /// Iteration step expanding SHA-256 message schedule words 16..63.
 effect(mmap) fn gh_sha_exp_s(acc:int, i:int, w:int) -> int =
 let idx = i + 16 in
-let w15 = gh_u32_le(w, (idx - 15) * 4) in
-let w2 = gh_u32_le(w, (idx - 2) * 4) in
+let w15 = bslice_get_u32_le(w, (idx - 15) * 4) in
+let w2 = bslice_get_u32_le(w, (idx - 2) * 4) in
 let s0 = gh_rotr(w15, 7) ^ gh_rotr(w15, 18) ^ (w15 >> 3) in
 let s1 = gh_rotr(w2, 17) ^ gh_rotr(w2, 19) ^ (w2 >> 10) in
-let val = gh_u32(gh_u32_le(w, (idx - 16) * 4) + s0 + gh_u32_le(w, (idx - 7) * 4) + s1) in
+let val = gh_u32(bslice_get_u32_le(w, (idx - 16) * 4) + s0 + bslice_get_u32_le(w, (idx - 7) * 4) + s1) in
 acc + (gh_p32_le(w, idx * 4, val) & 0);
 /// Iteration step executing one SHA-256 compression round.
 effect(mmap) fn gh_sha_rnd_s(acc:int, i:int, ctx:int) -> int =
 let tv = ctx + 64 in
 let w = ctx + 128 in
-let a = gh_u32_le(tv, 0) in
-let b = gh_u32_le(tv, 4) in
-let c = gh_u32_le(tv, 8) in
-let d = gh_u32_le(tv, 12) in
-let e = gh_u32_le(tv, 16) in
-let f = gh_u32_le(tv, 20) in
-let g = gh_u32_le(tv, 24) in
-let h = gh_u32_le(tv, 28) in
+let a = bslice_get_u32_le(tv, 0) in
+let b = bslice_get_u32_le(tv, 4) in
+let c = bslice_get_u32_le(tv, 8) in
+let d = bslice_get_u32_le(tv, 12) in
+let e = bslice_get_u32_le(tv, 16) in
+let f = bslice_get_u32_le(tv, 20) in
+let g = bslice_get_u32_le(tv, 24) in
+let h = bslice_get_u32_le(tv, 28) in
 let S1 = gh_rotr(e, 6) ^ gh_rotr(e, 11) ^ gh_rotr(e, 25) in
 let ch = (e & f) ^ ((gh_u32(4294967295 ^ e)) & g) in
-let t1 = gh_u32(h + S1 + ch + gh_k(i) + gh_u32_le(w, i * 4)) in
+let t1 = gh_u32(h + S1 + ch + gh_k(i) + bslice_get_u32_le(w, i * 4)) in
 let S0 = gh_rotr(a, 2) ^ gh_rotr(a, 13) ^ gh_rotr(a, 22) in
 let maj = (a & b) ^ (a & c) ^ (b & c) in
 let t2 = gh_u32(S0 + maj) in
@@ -136,7 +133,7 @@ acc + (_u & 0);
 /// Iteration step adding working variables back into the SHA-256 digest state.
 effect(mmap) fn gh_sha_acc_s(acc:int, i:int, ctx:int) -> int =
 let tv = ctx + 64 in
-let nv = gh_u32(gh_u32_le(ctx, i * 4) + gh_u32_le(tv, i * 4)) in
+let nv = gh_u32(bslice_get_u32_le(ctx, i * 4) + bslice_get_u32_le(tv, i * 4)) in
 acc + (gh_p32_le(ctx, i * 4, nv) & 0);
 /// Compresses one 64-byte block `blk` into SHA-256 state `ctx`.
 effect(mmap) fn gh_sha_compress(ctx:int, blk:int, cfg:int) -> int =
@@ -152,7 +149,7 @@ iterate(gh_sha_acc_s, 8, 0 + (_u4 & 0), ctx);
 effect(mmap) fn gh_sha_out_s(acc:int, i:int, cfg:int) -> int =
 let ctx = buf_u64(cfg, 0) in
 let out = buf_u64(cfg, 8) in
-acc + (gh_p32_be(out, i * 4, gh_u32_le(ctx, i * 4)) & 0);
+acc + (gh_p32_be(out, i * 4, bslice_get_u32_le(ctx, i * 4)) & 0);
 /// Iteration step compressing full 64-byte input blocks into `ctx`.
 effect(mmap) fn gh_sha_blk_s(acc:int, i:int, cfg:int) -> int =
 let ctx = buf_u64(cfg, 0) in
@@ -1137,7 +1134,7 @@ let ufd = buf_u64(sm, 16) in
 let so_err = mem + 66624 in
 let _si = buf_set_u64(so_err, 0, 0) + buf_set_u64(so_err, 8, 4) in
 let gr = sys_getsockopt(ufd, 1, 4, so_err + (_si & 0), so_err + 8) in
-(gr < 0 || gh_u32_le(so_err, 0) != 0) ? gh_ep_close_slot(epctx, idx, 502) :
+(gr < 0 || bslice_get_u32_le(so_err, 0) != 0) ? gh_ep_close_slot(epctx, idx, 502) :
 gh_ep_up_write(epctx, idx, 0);
 
 /// Non-blocking write step draining buffered response bytes to client socket (`CLI_WRITE`).
@@ -1400,7 +1397,7 @@ let _si =
   buf_set_u64(sm, 48, now_s) +
   buf_set_u64(sm, 56, 0) +
   buf_set_u64(sm, 64, 0) +
-  buf_set_u64(sm, 112, gh_u32_le(sa_cli, 4)) in
+  buf_set_u64(sm, 112, bslice_get_u32_le(sa_cli, 4)) in
 let _ea = gh_ep_ctl(ep, 1, cfd, 1, idx << 1, mem + 66560) in
 let nact = buf_u64(epctx, 48) + 1 in
 let _ia = buf_set_u64(epctx, 32, buf_u64(epctx, 32) + 1) + buf_set_u64(epctx, 48, nact) in
@@ -1434,7 +1431,7 @@ effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_dispatch_s(acc:int, i:int, epctx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let e = mem + 65536 + i * 12 in
-let ev_mask = gh_u32_le(e, 0) in
+let ev_mask = bslice_get_u32_le(e, 0) in
 let ev_data = buf_u64(e, 4) in
 ev_data == 128 ? (
   let _na = iterate(gh_ep_accept_s, 64, 0, epctx) in
