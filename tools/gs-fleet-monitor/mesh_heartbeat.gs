@@ -3001,6 +3001,78 @@ effect(mmap) fn mps_s_slash(b:int, o:int) -> int =
   let w0 = mh_sb_u64(b, o + 0, 47, 2) in
   (w0) & 0;
 
+/// Writes NUL-terminated literal for mps_s_apply into arena at o.
+effect(mmap) fn mps_s_apply(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 34177702359543085, 8) in
+  (w0) & 0;
+
+/// Writes NUL-terminated literal for mps_s_lck into arena at o.
+effect(mmap) fn mps_s_lck(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 8243124926671957867, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 7306916064555987757, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 8103798089319671597, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 3343193074437401966, 8) in
+  let w5 = mh_sb_u64(b, o + 40, 1801678700, 5) in
+  (w0 + w1 + w2 + w3 + w4 + w5) & 0;
+
+/// Writes NUL-terminated literal for mps_s_src into arena at o.
+effect(mmap) fn mps_s_src(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 3343187641640121135, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7633012, 4) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for mps_s_man into arena at o.
+effect(mmap) fn mps_s_man(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8315164890018966831, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 121424956763764, 7) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for mps_s_mark into arena at o.
+effect(mmap) fn mps_s_mark(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7957689491829973295, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7165919078634054757, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8243121572520406373, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 32783537688307062, 8) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for mps_s_ab into arena at o.
+effect(mmap) fn mps_s_ab(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7308901722408182369, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7305808869231635812, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8534995790118154285, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 681061, 4) in
+  (w0 + w1 + w2 + w3) & 0;
+
+/// Writes NUL-terminated literal for mps_s_mtxt into arena at o.
+effect(mmap) fn mps_s_mtxt(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8083228383996374899, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 7234318610140980594, 8) in
+  let w2 = mh_sb_u64(b, o + 16, 8011185091964204333, 8) in
+  let w3 = mh_sb_u64(b, o + 24, 7165064474618326647, 8) in
+  let w4 = mh_sb_u64(b, o + 32, 3273961234287836011, 8) in
+  let w5 = mh_sb_u64(b, o + 40, 8102082521373763948, 8) in
+  let w6 = mh_sb_u64(b, o + 48, 686444, 4) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
+
+/// Writes NUL-terminated literal for mps_s_jab into arena at o.
+effect(mmap) fn mps_s_jab(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 8026661800422482476, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 249685108078, 6) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for mps_s_jap into arena at o.
+effect(mmap) fn mps_s_jap(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 2484135899649090092, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 58, 2) in
+  (w0 + w1) & 0;
+
+/// Writes NUL-terminated literal for mps_s_jlk into arena at o.
+effect(mmap) fn mps_s_jlk(b:int, o:int) -> int =
+  let w0 = mh_sb_u64(b, o + 0, 7234306451255861804, 8) in
+  let w1 = mh_sb_u64(b, o + 8, 14882, 3) in
+  (w0 + w1) & 0;
+
 effect(mmap) fn mps_init_pool(ib:int) -> int =
   let m0 = mps_s_flag(ib, 108032) in
   let m1 = mps_s_st(ib, 108096) in
@@ -3027,7 +3099,17 @@ effect(mmap) fn mps_init_pool(ib:int) -> int =
   let m22 = mps_s_true(ib, 109440) in
   let m23 = mps_s_false(ib, 109504) in
   let m24 = mps_s_slash(ib, 109568) in
-  (m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24) & 0;
+  let e0 = mps_s_apply(ib, 128000) in
+  let e1 = mps_s_lck(ib, 128064) in
+  let e2 = mps_s_src(ib, 128128) in
+  let e3 = mps_s_man(ib, 128192) in
+  let e4 = mps_s_mark(ib, 128256) in
+  let e5 = mps_s_ab(ib, 128320) in
+  let e6 = mps_s_mtxt(ib, 128384) in
+  let e7 = mps_s_jab(ib, 128448) in
+  let e8 = mps_s_jap(ib, 128512) in
+  let e9 = mps_s_jlk(ib, 128576) in
+  (m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9) & 0;
 
 
 effect(mmap) fn mps_is_prefix(ib:int, o:int) -> int =
@@ -3051,7 +3133,46 @@ effect(mmap) fn mps_classify_status(ib:int, s_off:int, slen:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close) fn mps_check_capsule_status(ib:int, name_off:int) -> int =
+
+effect(mmap) fn mps_is_root_path(ib:int, off:int) -> int =
+  mh_gb(ib, off) == 47 && mh_gb(ib, off + 1) == 0 ? 1 : 0;
+
+effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
+  let l = mh_rd64(ib, 111312) in
+  l <= 0 ? ib : (
+    let c = mh_gb(ib, 128640 + l - 1) in
+    c == 10 || c == 13 || c == 32 ? (let z1 = mh_sb(ib, 128640 + l - 1, 0) in let z2 = mh_wr64(ib, 111312, l - 1) in ib + ((z1 + z2) & 0)) : ib);
+
+// Verify source.txt -> <batch>/manifest.json exists & non-empty, then write marker (0644) + atomic status (0644).
+effect(mmap, openat, read, write, close) fn mps_try_abandon_capsule(ib:int, name_off:int) -> int =
+  mh_rd64(ib, 111288) != 0 ? 0 : (
+    let l0 = ict_copy_cstr(ib, 109888, 129152, 240) in
+    let l1 = ict_copy_cstr(ib, 109568, 129152 + l0, 8) in
+    let l2 = ict_copy_cstr(ib, name_off, 129152 + l0 + l1, 200) in
+    let base_len = l0 + l1 + l2 in
+    let ls = ict_copy_cstr(ib, 128128, 129152 + base_len, 16) in
+    let slen = ict_read_file(ib, 129152, 128640, 240) in
+    slen <= 0 ? 0 : (
+      let ztl = mh_wr64(ib, 111312, slen) in
+      let ztr = iterate(mps_trim_nl_step, 8, ib + (ztl & 0)) in
+      let blen = mh_rd64(ztr, 111312) in
+      blen <= 0 ? 0 : (
+        let lm = ict_copy_cstr(ib, 128192, 128640 + blen, 24) in
+        let mlen = ict_read_file(ib, 128640, 129664, 1024) in
+        mlen <= 0 ? 0 : (
+          let lmk = ict_copy_cstr(ib, 128256, 129152 + base_len, 40) in
+          let mtxt_len = mh_cstr_len(ib, 128384, 64) in
+          let wm = ict_write_atomic(ib, 129152, 128384, mtxt_len) in
+          let lst = ict_copy_cstr(ib, 108480, 129152 + base_len, 16) in
+          let st_len = mh_cstr_len(ib, 128320, 64) in
+          let ws = wm == 0 ? ict_write_atomic(ib, 129152, 128320, st_len) : -1 in
+          ws == 0 ? (let za = mh_wr64(ib, 111288, 1) in 1 + ((ls + lm + lmk + lst + za) & 0)) : 0
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, write, close) fn mps_check_capsule_status(ib:int, name_off:int) -> int =
   let l0 = ict_copy_cstr(ib, 109888, 110144, 240) in
   let l1 = ict_copy_cstr(ib, 109568, 110144 + l0, 8) in
   let l2 = ict_copy_cstr(ib, name_off, 110144 + l0 + l1, 200) in
@@ -3060,9 +3181,10 @@ effect(mmap, openat, read, close) fn mps_check_capsule_status(ib:int, name_off:i
   let cls = mps_classify_status(ib, 110656, slen) in
   let z_up = cls == 1 ? mh_wr64(ib, 111240, mh_rd64(ib, 111240) + 1) : 0 in
   let z_lv = cls == 2 ? mh_wr64(ib, 111248, mh_rd64(ib, 111248) + 1) : 0 in
-  (l3 + z_up + z_lv) & 0;
+  let z_ab = (mh_rd64(ib, 111280) == 1 && (cls == 1 || cls == 2)) ? mps_try_abandon_capsule(ib, name_off) : 0 in
+  (l3 + z_up + z_lv + z_ab) & 0;
 
-effect(mmap, openat, read, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
+effect(mmap, openat, read, write, close) fn mps_gd_entry_step(ib:int, i:int) -> int =
   let pos = mh_rd64(ib, 111216) in
   let nr = mh_rd64(ib, 111208) in
   pos >= nr ? ib : (
@@ -3142,7 +3264,12 @@ effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
               vl <= 0 || vl >= 199 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
               (let z1 = mh_wr64(ib, 111176, 1) in let z2 = mh_wr64(ib, 111192, aidx + 2) in ib + ((z1 + z2) & 0))
             )
-          ) : (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0))
+          ) : (
+            mh_cstr_eq(ib, 2816, 128000, 64) == 1 ? (
+              mh_rd64(ib, 111280) == 1 ? (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0)) :
+              (let z1 = mh_wr64(ib, 111280, 1) in let z2 = mh_wr64(ib, 111192, aidx + 1) in ib + ((z1 + z2) & 0))
+            ) : (let z = mh_wr64(ib, 111184, 1) in ib + (z & 0))
+          )
         )
       )
     )
@@ -3150,6 +3277,38 @@ effect(mmap) fn mps_parse_cli_step(ib:int, i:int) -> int =
 
 effect(mmap) fn mps_build_path(ib:int, has_root:int, suffix_off:int, dst:int) -> int =
   has_root == 1 ? ict_cat2(ib, 109632, suffix_off, dst) : ict_copy_cstr(ib, suffix_off, dst, 240);
+
+effect(getdents64, openat, read, write, close, mmap) fn mps_run_locked(ib:int, hr:int, dry:int, app:int, lkd:int) -> int =
+  let lp0 = mps_build_path(ib, hr, 108288, 110144) in
+  let s0 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 1) in
+  let lp1 = mps_build_path(ib, hr, 108352, 110144) in
+  let s1 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 0) in
+  let lp2 = mps_build_path(ib, hr, 108416, 110144) in
+  let s2 = lkd == 1 ? 0 : mps_scan_dir(ib, 110144, 2) in
+  let zr = mh_wr64(ib, 3240, 0) in
+  let j0 = ict_out_cstr(ib, 108928) in
+  let j1 = ict_out_uint(ib, mh_rd64(ib, 111264)) in
+  let j2 = ict_out_cstr(ib, 108992) in
+  let j3 = ict_out_uint(ib, mh_rd64(ib, 111232)) in
+  let j4 = ict_out_cstr(ib, 109056) in
+  let j5 = ict_out_cstr(ib, app == 1 ? 109504 : ((dry == 1 || hr == 1) ? 109440 : 109504)) in
+  let j6 = ict_out_cstr(ib, 109120) in
+  let j7 = ict_out_uint(ib, mh_rd64(ib, 111248)) in
+  let j8 = ict_out_cstr(ib, 109184) in
+  let j9 = ict_out_cstr(ib, 109248) in
+  let j10 = ict_out_uint(ib, mh_rd64(ib, 111256)) in
+  let j11 = ict_out_cstr(ib, 109312) in
+  let j12 = ict_out_uint(ib, mh_rd64(ib, 111240)) in
+  let ja0 = app == 1 ? ict_out_cstr(ib, 128448) : 0 in
+  let ja1 = app == 1 ? ict_out_uint(ib, mh_rd64(ib, 111288)) : 0 in
+  let ja2 = app == 1 ? ict_out_cstr(ib, 128512) : 0 in
+  let ja3 = app == 1 ? ict_out_cstr(ib, 109440) : 0 in
+  let ja4 = app == 1 ? ict_out_cstr(ib, 128576) : 0 in
+  let ja5 = app == 1 ? ict_out_cstr(ib, lkd == 1 ? 109440 : 109504) : 0 in
+  let j13 = ict_out_cstr(ib, 109376) in
+  let jlen = mh_rd64(ib, 3240) in
+  let wo = sys_write(1, ib + 102400, jlen) in
+  0 + ((lp0 + s0 + lp1 + s1 + lp2 + s2 + zr + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + j10 + j11 + j12 + ja0 + ja1 + ja2 + ja3 + ja4 + ja5 + j13 + wo) & 0);
 
 effect(getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
   let z0 = mh_wr64(ib, 111168, 0) in
@@ -3161,34 +3320,33 @@ effect(getdents64, openat, read, write, close, mmap) fn mps_run(ib:int) -> int =
   let z6 = mh_wr64(ib, 111248, 0) in
   let z7 = mh_wr64(ib, 111256, 0) in
   let z8 = mh_wr64(ib, 111264, 0) in
-  let z9 = iterate(mps_parse_cli_step, 16, ib + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0)) in
-  mh_rd64(z9, 111184) != 0 ? mps_err64(z9) : (
-    let hr = mh_rd64(z9, 111176) in
-    let dry = mh_rd64(z9, 111168) in
-    let lp0 = mps_build_path(z9, hr, 108288, 110144) in
-    let s0 = mps_scan_dir(z9, 110144, 1) in
-    let lp1 = mps_build_path(z9, hr, 108352, 110144) in
-    let s1 = mps_scan_dir(z9, 110144, 0) in
-    let lp2 = mps_build_path(z9, hr, 108416, 110144) in
-    let s2 = mps_scan_dir(z9, 110144, 2) in
-    let zr = mh_wr64(z9, 3240, 0) in
-    let j0 = ict_out_cstr(z9, 108928) in
-    let j1 = ict_out_uint(z9, mh_rd64(z9, 111264)) in
-    let j2 = ict_out_cstr(z9, 108992) in
-    let j3 = ict_out_uint(z9, mh_rd64(z9, 111232)) in
-    let j4 = ict_out_cstr(z9, 109056) in
-    let j5 = ict_out_cstr(z9, (dry == 1 || hr == 1) ? 109440 : 109504) in
-    let j6 = ict_out_cstr(z9, 109120) in
-    let j7 = ict_out_uint(z9, mh_rd64(z9, 111248)) in
-    let j8 = ict_out_cstr(z9, 109184) in
-    let j9 = ict_out_cstr(z9, 109248) in
-    let j10 = ict_out_uint(z9, mh_rd64(z9, 111256)) in
-    let j11 = ict_out_cstr(z9, 109312) in
-    let j12 = ict_out_uint(z9, mh_rd64(z9, 111240)) in
-    let j13 = ict_out_cstr(z9, 109376) in
-    let jlen = mh_rd64(z9, 3240) in
-    let wo = sys_write(1, z9 + 102400, jlen) in
-    0 + ((lp0 + s0 + lp1 + s1 + lp2 + s2 + zr + j0 + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + j10 + j11 + j12 + j13 + wo) & 0)
+  let za = mh_wr64(ib, 111280, 0) in
+  let zb = mh_wr64(ib, 111288, 0) in
+  let zc = mh_wr64(ib, 111296, 0) in
+  let z9 = iterate(mps_parse_cli_step, 16, ib + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + za + zb + zc) & 0)) in
+  let bad = mh_rd64(z9, 111184) in
+  let hr = mh_rd64(z9, 111176) in
+  let dry = mh_rd64(z9, 111168) in
+  let app = mh_rd64(z9, 111280) in
+  (bad != 0) || (app == 1 && (hr == 0 || dry == 1 || mps_is_root_path(z9, 109632) == 1)) ? mps_err64(z9) : (
+    app == 0 ? mps_run_locked(z9, hr, dry, 0, 0) : (
+      let ll = mps_build_path(z9, hr, 128064, 110144) in
+      // O_RDWR|O_CREAT|O_NOFOLLOW = 0x20042 = 131138
+      let lfd = sys_openat(-100, z9 + 110144, 131138, 420) in
+      lfd < 0 ? 2 + (ll & 0) : (
+        let fl = sys_flock(lfd, 6) in
+        fl < 0 ? (
+          let rc = mps_run_locked(z9, hr, dry, 1, 1) in
+          let zcl = sys_close(lfd) in
+          rc + ((ll + zcl) & 0)
+        ) : (
+          let rc = mps_run_locked(z9, hr, dry, 1, 0) in
+          let ul = sys_flock(lfd, 8) in
+          let zcl = sys_close(lfd) in
+          rc + ((ll + ul + zcl) & 0)
+        )
+      )
+    )
   );
 
 effect(mmap, write) fn mps_selftest(ib:int) -> int =
