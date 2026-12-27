@@ -6221,11 +6221,190 @@ effect(fs_rw) fn wgk_run_mh_gate(ac: int) -> int =
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_mh_exec(cfgp, upp, tplp, rbuf + _dep);
 
+/// Match --mexc-park-gate CLI flag.
+fn wgk_is_mp_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 120 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 112 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 107 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 0) ? 1 : 0;
+
+/// Match --mexc-park-gate-selftest CLI flag.
+fn wgk_is_mp_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 120 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 112 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 107 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 115 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 108 && (cli_argv_byte(idx, 20) & 255) == 102 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 101 && (cli_argv_byte(idx, 23) & 255) == 115 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
+
+/// Match --unit CLI flag.
+fn wgk_is_mp_unit_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 116 && (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
+
+/// Write default path /srv/projects/mexc/tools/browser_idle_park.py.
+effect(fs_rw) fn wgk_write_default_mp_scr(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 115) +
+  wgk_sb(p, 2, 114) +
+  wgk_sb(p, 3, 118) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 112) +
+  wgk_sb(p, 6, 114) +
+  wgk_sb(p, 7, 111) +
+  wgk_sb(p, 8, 106) +
+  wgk_sb(p, 9, 101) +
+  wgk_sb(p, 10, 99) +
+  wgk_sb(p, 11, 116) +
+  wgk_sb(p, 12, 115) +
+  wgk_sb(p, 13, 47) +
+  wgk_sb(p, 14, 109) +
+  wgk_sb(p, 15, 101) +
+  wgk_sb(p, 16, 120) +
+  wgk_sb(p, 17, 99) +
+  wgk_sb(p, 18, 47) +
+  wgk_sb(p, 19, 116) +
+  wgk_sb(p, 20, 111) +
+  wgk_sb(p, 21, 111) +
+  wgk_sb(p, 22, 108) +
+  wgk_sb(p, 23, 115) +
+  wgk_sb(p, 24, 47) +
+  wgk_sb(p, 25, 98) +
+  wgk_sb(p, 26, 114) +
+  wgk_sb(p, 27, 111) +
+  wgk_sb(p, 28, 119) +
+  wgk_sb(p, 29, 115) +
+  wgk_sb(p, 30, 101) +
+  wgk_sb(p, 31, 114) +
+  wgk_sb(p, 32, 95) +
+  wgk_sb(p, 33, 105) +
+  wgk_sb(p, 34, 100) +
+  wgk_sb(p, 35, 108) +
+  wgk_sb(p, 36, 101) +
+  wgk_sb(p, 37, 95) +
+  wgk_sb(p, 38, 112) +
+  wgk_sb(p, 39, 97) +
+  wgk_sb(p, 40, 114) +
+  wgk_sb(p, 41, 107) +
+  wgk_sb(p, 42, 46) +
+  wgk_sb(p, 43, 112) +
+  wgk_sb(p, 44, 121) +
+  wgk_sb(p, 45, 0) in
+  45 + (_w & 0);
+
+/// Write default path /etc/systemd/system/mexc-browser.service.
+effect(fs_rw) fn wgk_write_default_mp_unit(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 101) +
+  wgk_sb(p, 2, 116) +
+  wgk_sb(p, 3, 99) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 115) +
+  wgk_sb(p, 6, 121) +
+  wgk_sb(p, 7, 115) +
+  wgk_sb(p, 8, 116) +
+  wgk_sb(p, 9, 101) +
+  wgk_sb(p, 10, 109) +
+  wgk_sb(p, 11, 100) +
+  wgk_sb(p, 12, 47) +
+  wgk_sb(p, 13, 115) +
+  wgk_sb(p, 14, 121) +
+  wgk_sb(p, 15, 115) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 101) +
+  wgk_sb(p, 18, 109) +
+  wgk_sb(p, 19, 47) +
+  wgk_sb(p, 20, 109) +
+  wgk_sb(p, 21, 101) +
+  wgk_sb(p, 22, 120) +
+  wgk_sb(p, 23, 99) +
+  wgk_sb(p, 24, 45) +
+  wgk_sb(p, 25, 98) +
+  wgk_sb(p, 26, 114) +
+  wgk_sb(p, 27, 111) +
+  wgk_sb(p, 28, 119) +
+  wgk_sb(p, 29, 115) +
+  wgk_sb(p, 30, 101) +
+  wgk_sb(p, 31, 114) +
+  wgk_sb(p, 32, 46) +
+  wgk_sb(p, 33, 115) +
+  wgk_sb(p, 34, 101) +
+  wgk_sb(p, 35, 114) +
+  wgk_sb(p, 36, 118) +
+  wgk_sb(p, 37, 105) +
+  wgk_sb(p, 38, 99) +
+  wgk_sb(p, 39, 101) +
+  wgk_sb(p, 40, 0) in
+  40 + (_w & 0);
+
+/// Self-test for --mexc-park-gate helpers (6/6).
+effect(fs_rw) fn wgk_run_mp_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let l1 = wgk_write_default_mp_scr(b) in
+  let l2 = wgk_write_default_mp_unit(b + 512) in
+  let t1 = (l1 == 45 && wgk_ub(b, 0) == 47 && wgk_ub(b, 44) == 121 && wgk_ub(b, 45) == 0) ? 1 : 0 in
+  let t2 = (l2 == 40 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 39) == 101 && wgk_ub(b + 512, 40) == 0) ? 1 : 0 in
+  let t3 = (wgk_wf_classify_fd(3) == 1 && wgk_wf_classify_fd(0 - 2) == 0 && wgk_wf_classify_fd(0 - 40) == 2 && wgk_wf_classify_fd(0 - 13) == 2) ? 1 : 0 in
+  let _s0 = wgk_sb(b + 1024, 0, 91) in
+  let t4 = (wgk_wf_state_ok(b + 1024, 1) == 1) ? 1 : 0 in
+  let t5 = (wgk_wf_state_ok(b + 1024, 0) == 0) ? 1 : 0 in
+  let t6 = (wgk_ub(b, 0) == wgk_ub(b + 512, 0)) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + (_s0 & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_MEXC_PARK_GATE_SELFTEST=PASS 6/6\n", 36) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_MEXC_PARK_GATE_SELFTEST=FAIL\n", 32) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --mexc-park-gate read-only check on NUL-terminated script and unit paths.
+effect(fs_rw) fn wgk_mp_exec(scrp: int, unitp: int, rbuf: int) -> int =
+  let c1 = wgk_wf_check_iface(scrp, rbuf) in
+  (c1 != 0) ? (
+    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let c2 = wgk_wf_check_iface(unitp, rbuf) in
+    (c2 != 0) ? (
+      let o = sys_write(2, "status=error reason=unit_open_failed\n", 37) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "status=ok executed=false reason=mexc_park_inputs_ready\n", 55) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Parse strict CLI flags for --mexc-park-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_mp_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let unitp = b + 512 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_mp_scr(scrp) in
+  let _d1 = wgk_write_default_mp_unit(unitp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 148, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 148, 1)
+      ) : (
+        (wgk_is_mp_unit_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(unitp, st, i + 1) in
+          (cp > 0 && wgk_ub(unitp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 148, 1)
+        ) : wgk_s32(st, 148, 1)
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 148) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_mp_exec(scrp, unitp, rbuf + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest|--sess-cont-gate [--dry-run] [--script <abs>] [--report <abs>]|--sess-cont-gate-selftest|--docker-gc-gate [--dry-run] [--script <abs>] [--policy <abs>] [--wrapper <abs>]|--docker-gc-gate-selftest|--gc-auto-gate [--dry-run] [--script <abs>] [--policy <abs>] [--status <abs>]|--gc-auto-gate-selftest|--lmkd-watchdog-gate [--dry-run] [--script <abs>] [--json <abs>] [--prom <abs>]|--lmkd-watchdog-gate-selftest|--mcp-hc-gate [--dry-run] [--config <abs>] [--upstream <abs>] [--template <abs>]|--mcp-hc-gate-selftest]\n", 2073) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest|--sess-cont-gate [--dry-run] [--script <abs>] [--report <abs>]|--sess-cont-gate-selftest|--docker-gc-gate [--dry-run] [--script <abs>] [--policy <abs>] [--wrapper <abs>]|--docker-gc-gate-selftest|--gc-auto-gate [--dry-run] [--script <abs>] [--policy <abs>] [--status <abs>]|--gc-auto-gate-selftest|--lmkd-watchdog-gate [--dry-run] [--script <abs>] [--json <abs>] [--prom <abs>]|--lmkd-watchdog-gate-selftest|--mcp-hc-gate [--dry-run] [--config <abs>] [--upstream <abs>] [--template <abs>]|--mcp-hc-gate-selftest|--mexc-park-gate [--dry-run] [--script <abs>] [--unit <abs>]|--mexc-park-gate-selftest]\n", 2160) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -6270,4 +6449,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_lw_gate(1) == 1) ? wgk_run_lw_gate(ac) :
   (ac == 2 && wgk_is_mh_selftest(1) == 1) ? wgk_run_mh_selftest() :
   (ac >= 2 && wgk_is_mh_gate(1) == 1) ? wgk_run_mh_gate(ac) :
+  (ac == 2 && wgk_is_mp_selftest(1) == 1) ? wgk_run_mp_selftest() :
+  (ac >= 2 && wgk_is_mp_gate(1) == 1) ? wgk_run_mp_gate(ac) :
   wgk_emit_invalid();
