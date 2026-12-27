@@ -1487,6 +1487,11 @@ effect(mmap) fn mgsp_init_pool(b:int) -> int =
 effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
   mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 109 && mh_gb(b, o + 3) == 97 && mh_gb(b, o + 4) == 105 && mh_gb(b, o + 5) == 108 && mh_gb(b, o + 6) == 45 && mh_gb(b, o + 7) == 103 && mh_gb(b, o + 8) == 105 && mh_gb(b, o + 9) == 116 && mh_gb(b, o + 10) == 45 && mh_gb(b, o + 11) == 115 && mh_gb(b, o + 12) == 121 && mh_gb(b, o + 13) == 110 && mh_gb(b, o + 14) == 99 ? 1 : 0;
 
+/// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
+effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
+  let fd = sys_openat(-100, b + o, 0, 0) in
+  fd >= 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (fd == -40 ? 1 : 0);
+
 /// Runs read-only existence check across 9 non-secret globalsystem-mail git-sync paths and tools.
 effect(mmap, openat, read, write, close) fn mgsp_run_preflight(b:int) -> int =
   let c0 = mh_file_exists(b, 32832) in
@@ -1496,7 +1501,7 @@ effect(mmap, openat, read, write, close) fn mgsp_run_preflight(b:int) -> int =
   let c4 = mh_file_exists(b, 33088) in
   let c5 = mh_file_exists(b, 33152) in
   let c6 = mh_file_exists(b, 33216) in
-  let c7 = mh_file_exists(b, 33280) in
+  let c7 = mgsp_path_exists(b, 33280) in
   let c8 = mh_file_exists(b, 33344) in
   let ok = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 in
   let miss = 9 - ok in
