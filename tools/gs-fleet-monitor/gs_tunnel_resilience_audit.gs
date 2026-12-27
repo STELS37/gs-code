@@ -1313,6 +1313,314 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usag
 
 // === --omniroute-db-plan & --omniroute-hc-eval (pure-GS zero-libc P1 ports) ===
 /// Return 1 if CLI arg matches "--omniroute-db-plan".
+
+// === Usage Graph Phase B (read-only zero-libc sampler) ===
+/// Exact CLI flag check for --usage-graph-phase-b.
+effect(mmap) fn ugb_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 98 && tr_ub(p, 21) == 0 ? 1 : 0);
+/// Exact CLI flag check for --usage-graph-phase-b-selftest.
+effect(mmap) fn ugb_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236519844115297 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+effect(mmap) fn ugb_w_ws_elf(d:int) -> int = ((buf_set_u64(d, 0, 8243121340625743663) + buf_set_u64(d, 8, 8245937480771200374) + buf_set_u64(d, 16, 7074982834416740193) + buf_set_u64(d, 24, 6873451201848897129) + buf_set_u64(d, 32, 7161128523522010999) + buf_set_u64(d, 40, 3347132607453683557) + buf_set_u64(d, 48, 6712421)) & 0) + 51;
+effect(mmap) fn ugb_w_ws_arg(d:int) -> int = ((buf_set_u64(d, 0, 8386094384959873379) + buf_set_u64(d, 8, 32484471381962085)) & 0) + 15;
+effect(mmap) fn ugb_w_proc_def(d:int) -> int = ((buf_set_u64(d, 0, 427071533103)) & 0) + 5;
+effect(mmap) fn ugb_w_proc_rel(d:int) -> int = ((buf_set_u64(d, 0, 427071533103)) & 0) + 5;
+effect(mmap) fn ugb_w_cg_sfx(d:int) -> int = ((buf_set_u64(d, 0, 31654318912791343)) & 0) + 7;
+effect(mmap) fn ugb_w_cwd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 1685545775)) & 0) + 4;
+effect(mmap) fn ugb_w_fd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 6579759)) & 0) + 3;
+/// Match exact MAINT_UNIT_RE from usage-graph.py.
+effect(mmap) fn ugb_is_maint_unit(p:int, n:int) -> int =
+  (n >= 18 ? ((buf_u64(p, 0) == 8299415468418164083 && buf_u64(p, 8) == 7434710054549483380 && tr_ub(p, 16) == 99 && tr_ub(p, 17) == 45) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 19 ? ((buf_u64(p, 0) == 7017282731934507885 && buf_u64(p, 8) == 8675390231097009511 && tr_ub(p, 16) == 101 && tr_ub(p, 17) == 99 && tr_ub(p, 18) == 45) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 21 ? ((buf_u64(p, 0) == 7017282731934507885 && buf_u64(p, 8) == 8462032198750332263 && tr_ub(p, 16) == 116 && tr_ub(p, 17) == 112 && tr_ub(p, 18) == 117 && tr_ub(p, 19) == 116 && tr_ub(p, 20) == 45) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 15 ? (tr_ub(p, n - 15) == 99 && tr_ub(p, n - 14) == 108 && tr_ub(p, n - 13) == 101 && tr_ub(p, n - 12) == 97 && tr_ub(p, n - 11) == 110 && tr_ub(p, n - 10) == 117 && tr_ub(p, n - 9) == 112 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 15 ? (tr_ub(p, n - 15) == 106 && tr_ub(p, n - 14) == 97 && tr_ub(p, n - 13) == 110 && tr_ub(p, n - 12) == 105 && tr_ub(p, n - 11) == 116 && tr_ub(p, n - 10) == 111 && tr_ub(p, n - 9) == 114 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 17 ? (tr_ub(p, n - 17) == 114 && tr_ub(p, n - 16) == 101 && tr_ub(p, n - 15) == 116 && tr_ub(p, n - 14) == 101 && tr_ub(p, n - 13) == 110 && tr_ub(p, n - 12) == 116 && tr_ub(p, n - 11) == 105 && tr_ub(p, n - 10) == 111 && tr_ub(p, n - 9) == 110 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
+  (n >= 10 ? (tr_ub(p, n - 10) == 103 && tr_ub(p, n - 9) == 99 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : 0))))));
+
+effect(mmap) fn ugb_dig_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 8) in
+  i >= n ? st : (
+    let ch = tr_ub(buf_u64(st, 0), i) in
+    let _s = (ch < 48 || ch > 57) ? buf_set_u64(st, 16, 0) : 0 in
+    st + (_s & 0)
+  );
+
+effect(mmap) fn ugb_is_digits(p:int, n:int, st:int) -> int =
+  n <= 0 || n > 12 ? 0 : (
+    let _i = buf_set_u64(st, 0, p) + buf_set_u64(st, 8, n) + buf_set_u64(st, 16, 1) in
+    let _r = iterate(ugb_dig_step, 12, st + (_i & 0), 0) in
+    buf_u64(st, 16) + (_r & 0)
+  );
+
+/// Return 1 if resolved path is under /srv/projects/, /a0/usr/projects/, or /srv/worktrees/.
+effect(mmap) fn ugb_is_monitored_ref(p:int, n:int) -> int =
+  let n2 = n >= 10 ? ((tr_ub(p, n - 10) == 32 && tr_ub(p, n - 9) == 40 && tr_ub(p, n - 8) == 100 && tr_ub(p, n - 1) == 41) ? (n - 10) : n) : n in
+  (n2 >= 14 ? ((buf_u64(p, 0) == 8030604434708001583 && tr_ub(p, 8) == 106 && tr_ub(p, 9) == 101 && tr_ub(p, 10) == 99 && tr_ub(p, 11) == 116 && tr_ub(p, 12) == 115 && tr_ub(p, 13) == 47) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n2 >= 17 ? ((buf_u64(p, 0) == 3418922014267695407 && buf_u64(p, 8) == 8319383698888684144 && tr_ub(p, 16) == 47) ? 1 : 0) : 0) == 1 ? 1 : (
+  (n2 >= 15 ? ((buf_u64(p, 0) == 8245940488473047855 && tr_ub(p, 8) == 107 && tr_ub(p, 9) == 116 && tr_ub(p, 10) == 114 && tr_ub(p, 11) == 101 && tr_ub(p, 12) == 101 && tr_ub(p, 13) == 115 && tr_ub(p, 14) == 47) ? 1 : 0) : 0) == 1 ? 1 : 0));
+
+effect(mmap) fn ugb_cg_nl_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 8) in
+  let done = buf_u64(st, 16) in
+  done != 0 || i >= n ? st : (
+    let ch = tr_ub(buf_u64(st, 0), i) in
+    let _s = ch == 10 ? buf_set_u64(st, 16, 1) : (
+      let _sl = ch == 47 ? buf_set_u64(st, 24, i + 1) : 0 in
+      buf_set_u64(st, 32, i + 1) + (_sl & 0)
+    ) in
+    st + (_s & 0)
+  );
+
+effect(mmap) fn ugb_cg_cp_step(st:int, i:int, _u:int) -> int =
+  let clen = buf_u64(st, 40) in
+  let _s = i >= clen ? 0 : tr_sb(buf_u64(st, 48), i, tr_ub(buf_u64(st, 0), buf_u64(st, 24) + i)) in
+  st + (_s & 0);
+
+/// Extract systemd unit basename from first line of /proc/<pid>/cgroup.
+effect(mmap) fn ugb_extract_cg_unit(buf:int, blen:int, dst:int, st:int) -> int =
+  blen <= 0 ? 0 : (
+    let _i = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, blen) + buf_set_u64(st, 16, 0) +
+             buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 48, dst) in
+    let _f = iterate(ugb_cg_nl_step, 512, st + (_i & 0), 0) in
+    let start = buf_u64(st, 24) in
+    let endp = buf_u64(st, 32) in
+    let raw_len = endp - start in
+    let clen = raw_len > 120 ? 120 : (raw_len < 0 ? 0 : raw_len) in
+    let _s = buf_set_u64(st, 40, clen) in
+    let _c = iterate(ugb_cg_cp_step, 128, st + ((_f + _s) & 0), 0) in
+    let _z = tr_sb(dst, clen, 0) in
+    clen + ((_c + _z) & 0)
+  );
+
+effect(mmap) fn ugb_cnt_ws_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 8) in
+  i >= n ? st : (
+    let b = buf_u64(st, 0) in
+    let ch = tr_ub(b, i) in
+    let at_sol = buf_u64(st, 16) in
+    let _s = at_sol == 1 ? (
+      let _c = ch == 47 ? buf_set_u64(st, 24, buf_u64(st, 24) + 1) : 0 in
+      buf_set_u64(st, 16, ch == 10 ? 1 : 0) + (_c & 0)
+    ) : (
+      buf_set_u64(st, 16, ch == 10 ? 1 : 0)
+    ) in
+    st + (_s & 0)
+  );
+
+effect(mmap, fs_ro, openat, read, write, close, proc, fork, dup2, execve, wait4) fn ugb_run_ws_candidates(ug:int, bin_p:int, arg_p:int, obuf:int, ocap:int, sc:int) -> int =
+  let pfds = sc in
+  let prc = sys_pipe2(pfds, 0) in
+  prc < 0 ? 0 : (
+    let pr = buf_u64(pfds, 0) & 4294967295 in
+    let pw = (buf_u64(pfds, 0) >> 32) & 4294967295 in
+    let argv = sc + 32 in
+    let envp = sc + 64 in
+    let _av = buf_set_u64(argv, 0, bin_p) + buf_set_u64(argv, 8, arg_p) + buf_set_u64(argv, 16, 0) + buf_set_u64(envp, 0, 0) in
+    let pid = sys_fork() + (_av & 0) in
+    pid < 0 ? (0 + ((sys_close(pr) + sys_close(pw)) & 0)) : (
+      pid == 0 ? (
+        let _cr = sys_close(pr) in
+        let _d1 = sys_dup2(pw + (_cr & 0), 1) in
+        let _cw = sys_close(pw + (_d1 & 0)) in
+        let _ex = sys_execve(bin_p + (_cw & 0), argv, envp) in
+        let _e = sys_exit(127 + (_ex & 0)) in
+        0
+      ) : (
+        let _cw = sys_close(pw) in
+        let nr = sys_read(pr + (_cw & 0), obuf, ocap - 1) in
+        let _cr = sys_close(pr) in
+        let wstat = sc + 80 in
+        let _wp = sys_wait4(pid, wstat, 0, 0) in
+        let ecode = ((buf_u64(wstat, 0) & 4294967295) >> 8) & 255 in
+        (nr <= 0 || ecode != 0) ? (0 + ((_cr + _wp) & 0)) : (
+          let st = sc + 96 in
+          let _z = tr_sb(obuf, nr, 0) + buf_set_u64(st, 0, obuf) + buf_set_u64(st, 8, nr) + buf_set_u64(st, 16, 1) + buf_set_u64(st, 24, 0) in
+          let _c = iterate(ugb_cnt_ws_step, 4096, st + ((_z + _cr + _wp) & 0), 0) in
+          buf_u64(st, 24) + (_c & 0)
+        )
+      )
+    )
+  );
+
+effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
+  let st = ug + 330496 in
+  let dn = buf_u64(st, 80) in
+  let pos = buf_u64(st, 88) in
+  let seen = buf_u64(st, 96) in
+  (pos >= dn || seen >= 512) ? ug : (
+    let ent = ug + 294912 + pos in
+    let reclen = tr_u16(ent, 16) in
+    reclen <= 0 ? (ug + (buf_set_u64(st, 88, dn) & 0)) : (
+      let np = buf_set_u64(st, 88, pos + reclen) in
+      let nm = ent + 19 in
+      let nl = cl_slen(nm) in
+      ug_is_dot(nm, nl) == 1 ? (ug + (np & 0)) : (
+        let _ns = buf_set_u64(st, 96, seen + 1) in
+        let base = ug + 328192 in
+        let bl = cl_slen(base) in
+        let lp = ug + 328704 in
+        let _jn = ug_join(lp, base, bl, nm, nl, ug + 331072) in
+        let lbuf = ug + 329984 in
+        let rn = sys_readlink(lp + ((np + _ns + _jn) & 0), lbuf, 511) in
+        let _fi = rn > 0 ? (ugb_is_monitored_ref(lbuf, rn) == 1 ? buf_set_u64(st, 64, buf_u64(st, 64) + 1) : 0) : 0 in
+        ug + (_fi & 0)
+      )
+    )
+  );
+
+effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_ent_step(ug:int, _k:int, _u:int) -> int =
+  let st = ug + 330496 in
+  let dn = buf_u64(st, 8) in
+  let pos = buf_u64(st, 16) in
+  pos >= dn ? ug : (
+    let ent = ug + 262144 + pos in
+    let reclen = tr_u16(ent, 16) in
+    reclen <= 0 ? (ug + (buf_set_u64(st, 16, dn) & 0)) : (
+      let np = buf_set_u64(st, 16, pos + reclen) in
+      let nm = ent + 19 in
+      let nl = cl_slen(nm) in
+      ugb_is_digits(nm, nl, ug + 330752) == 0 ? (ug + (np & 0)) : (
+        let _pinc = buf_set_u64(st, 40, buf_u64(st, 40) + 1) in
+        let pdir = ug + 327680 in
+        let pl = ug_join(pdir, buf_u64(st, 24), buf_u64(st, 32), nm, nl, ug + 331072) in
+        let sub = ug + 328192 in
+        let sfx = ug + 331008 in
+        let _cs = ugb_w_cg_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
+        let cfd = sys_openat(0 - 100, sub + ((np + _pinc + _cs) & 0), 131072, 0) in
+        let is_m = cfd < 0 ? 0 : (
+          let cn = sys_read(cfd, ug + 328704, 1023) in
+          let _cc = sys_close(cfd) in
+          cn <= 0 ? (0 + (_cc & 0)) : (
+            let ulen = ugb_extract_cg_unit(ug + 328704, cn, ug + 329728, ug + 330752) in
+            ugb_is_maint_unit(ug + 329728, ulen) + (_cc & 0)
+          )
+        ) in
+        let _done = is_m == 1 ? buf_set_u64(st, 48, buf_u64(st, 48) + 1) : (
+          let _ws = ugb_w_cwd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
+          let lbuf = ug + 329984 in
+          let cr = sys_readlink(sub + (_ws & 0), lbuf, 511) in
+          let _cw = cr > 0 ? (ugb_is_monitored_ref(lbuf, cr) == 1 ? buf_set_u64(st, 56, buf_u64(st, 56) + 1) : 0) : 0 in
+          let _fs = ugb_w_fd_sfx(sfx) + ug_cat(sub, pdir, pl, sfx, ug + 331072) in
+          let fdfd = sys_openat(0 - 100, sub + ((_cw + _fs) & 0), 196608, 0) in
+          fdfd < 0 ? 0 : (
+            let fdn = sys_getdents64(fdfd, ug + 294912, 32768) in
+            let _fcl = sys_close(fdfd) in
+            fdn <= 0 ? (0 + (_fcl & 0)) : (
+              let _fi = buf_set_u64(st, 80, fdn) + buf_set_u64(st, 88, 0) + buf_set_u64(st, 96, 0) in
+              let _fe = iterate(ugb_fd_ent_step, 520, ug + ((_fi + _fcl) & 0), 0) in
+              0 + (_fe & 0)
+            )
+          )
+        ) in
+        ug + (_done & 0)
+      )
+    )
+  );
+
+effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_batch_step(ug:int, _k:int, _u:int) -> int =
+  let st = ug + 330496 in
+  let fd = buf_u64(st, 0) in
+  let dn = sys_getdents64(fd, ug + 262144, 32768) in
+  dn <= 0 ? ug : (
+    let _si = buf_set_u64(st, 8, dn) + buf_set_u64(st, 16, 0) in
+    let _pe = iterate(ugb_proc_ent_step, 1024, ug + (_si & 0), 0) in
+    ug + (_pe & 0)
+  );
+
+/// Scan /proc/<pid>/{cgroup,cwd,fd} (cap 512 fds/pid, never reads cmdline).
+effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_scan_proc(ug:int, proc_root:int) -> int =
+  let st = ug + 330496 in
+  let _z = buf_set_u64(st, 24, proc_root) + buf_set_u64(st, 32, cl_slen(proc_root)) +
+           buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) in
+  let fd = sys_openat(0 - 100, proc_root + (_z & 0), 196608, 0) in
+  fd < 0 ? (0 - 1) : (
+    let _sf = buf_set_u64(st, 0, fd) in
+    let _b = iterate(ugb_proc_batch_step, 32, ug + (_sf & 0), 0) in
+    let _cl = sys_close(fd) in
+    0 + ((_b + _cl) & 0)
+  );
+
+/// CLI handler for --usage-graph-phase-b [--dry-run] [--check-root <dir>].
+effect(mmap, fs_ro, openat, read, write, close, getdents64, readlink, proc, fork, dup2, execve, wait4) fn tr_do_usage_graph_phase_b(argc:int) -> int =
+  let ug = sys_mmap_rw(1572864) in
+  let _init = buf_set_u64(ug, 0, 2) + buf_set_u64(ug, 8, argc) + buf_set_u64(ug, 16, 0) +
+              buf_set_u64(ug, 24, 0) + buf_set_u64(ug, 32, 0) + buf_set_u64(ug, 40, 0) in
+  let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
+  let err = buf_u64(ug, 40) in
+  err != 0 ? (
+    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-b [--dry-run] [--check-root <dir>]\n", 136) & 0)
+  ) : (
+    let sc = ug + 4608 in
+    let rel = ug + 5632 in
+    let is_custom = buf_u64(ug, 24) in
+    let proc_root = ug + 331776 in
+    let _rp = is_custom == 0 ? (
+      ug_p_proj_def(ug + 1024) + ug_p_etc_def(ug + 1536) + ug_p_frz_def(ug + 2048) + ug_p_st_def(ug + 2560) + ugb_w_proc_def(proc_root)
+    ) : (
+      let rb = buf_u64(ug, 32) in
+      let rl = cl_slen(rb) in
+      let _a = ug_p_proj_rel(rel) + ug_cat(ug + 1024, rb, rl, rel, sc) in
+      let _b = ug_p_etc_rel(rel) + ug_cat(ug + 1536, rb, rl, rel, sc) in
+      let _c = ug_p_frz_rel(rel) + ug_cat(ug + 2048, rb, rl, rel, sc) in
+      let _d = ug_p_st_rel(rel) + ug_cat(ug + 2560, rb, rl, rel, sc) in
+      let _e = ugb_w_proc_rel(rel) + ug_cat(proc_root, rb, rl, rel, sc) in
+      (_a + _b + _c + _d + _e) & 0
+    ) in
+    let rc_a = ug_exec_phase_a(ug + ((_pa + _rp) & 0), buf_u64(ug, 16), 0) in
+    rc_a != 0 ? rc_a : (
+      let ws_elf = ug + 332288 in
+      let ws_arg = ug + 332800 in
+      let _we = ugb_w_ws_elf(ws_elf) + ugb_w_ws_arg(ws_arg) in
+      let wsc = is_custom == 1 ? 0 : ugb_run_ws_candidates(ug, ws_elf + (_we & 0), ws_arg, ug + 333824, 16384, ug + 350208) in
+      let prc = ugb_scan_proc(ug, proc_root) in
+      let st = ug + 330496 in
+      let np = buf_u64(ug, 400) in
+      let nw = buf_u64(ug, 408) in
+      let ps = buf_u64(ug, 416) in
+      let pb = buf_u64(ug, 424) in
+      let frz = buf_u64(ug, 432) in
+      let dry = buf_u64(ug, 16) in
+      let ob = ug + 6144 in
+      let _o0 = sys_write(1, "USAGE_GRAPH_PHASE_B ok=true proj_dirs=", 38) in
+      let _o1 = sys_write(1, ob, tr_wr_dec(ob, 0, np, sc)) + sys_write(1, " ws_candidates=", 15) in
+      let _o2 = sys_write(1, ob, tr_wr_dec(ob, 0, wsc, sc)) + sys_write(1, " total_nodes=", 13) in
+      let _o3 = sys_write(1, ob, tr_wr_dec(ob, 0, np + wsc, sc)) + sys_write(1, " wants_links=", 13) in
+      let _o4 = sys_write(1, ob, tr_wr_dec(ob, 0, nw, sc)) + sys_write(1, " prev_seen=", 11) in
+      let _o5 = sys_write(1, ob, tr_wr_dec(ob, 0, ps, sc)) + sys_write(1, " prev_bytes=", 12) in
+      let _o6 = sys_write(1, ob, tr_wr_dec(ob, 0, pb, sc)) + sys_write(1, " freezer=", 9) in
+      let _o7 = frz == 0 ? sys_write(1, "running", 7) : (frz == 1 ? sys_write(1, "frozen", 6) : sys_write(1, "unknown", 7)) in
+      let _o8 = sys_write(1, " pids=", 6) + sys_write(1, ob, tr_wr_dec(ob, 0, buf_u64(st, 40), sc)) in
+      let _o9 = sys_write(1, " maint_pids=", 12) + sys_write(1, ob, tr_wr_dec(ob, 0, buf_u64(st, 48), sc)) in
+      let _oa = sys_write(1, " cwd_refs=", 10) + sys_write(1, ob, tr_wr_dec(ob, 0, buf_u64(st, 56), sc)) in
+      let _ob = sys_write(1, " fd_refs=", 9) + sys_write(1, ob, tr_wr_dec(ob, 0, buf_u64(st, 64), sc)) in
+      let _oc = sys_write(1, " dry_run=", 9) + (dry == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, "\n", 1) in
+      0 + ((prc + _o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _oa + _ob + _oc) & 0)
+    )
+  );
+
+/// Self-test for --usage-graph-phase-b pure classifiers and cgroup extractor.
+effect(mmap, write) fn tr_do_usage_graph_phase_b_selftest() -> int =
+  let mem = sys_mmap_rw(16384) in
+  let b = mem in
+  let dst = mem + 2048 in
+  let st = mem + 4096 in
+  let _m1 = buf_set_u64(b, 0, 8299415468418164083) + buf_set_u64(b, 8, 7434710054549483380) + buf_set_u64(b, 16, 11619) in
+  let ok_m1 = ugb_is_maint_unit(b, 18 + (_m1 & 0)) in
+  let _m2 = buf_set_u64(b, 0, 8534995789195210598) + buf_set_u64(b, 8, 6644585) in
+  let ok_m2 = ugb_is_maint_unit(b, 11 + (_m2 & 0)) == 0 ? 1 : 0 in
+  let _r1 = buf_set_u64(b, 0, 8030604434708001583) + buf_set_u64(b, 8, 27355245661349226) + buf_set_u64(b, 16, 0) in
+  let ok_r1 = ugb_is_monitored_ref(b, 15 + (_r1 & 0)) in
+  let _r2 = buf_set_u64(b, 0, 8314049735936992559) + buf_set_u64(b, 8, 6584179) in
+  let ok_r2 = ugb_is_monitored_ref(b, 11 + (_r2 & 0)) == 0 ? 1 : 0 in
+  let _d2 = tr_sb(b, 0, 49) + tr_sb(b, 1, 50) + tr_sb(b, 2, 51) + tr_sb(b, 3, 0) in
+  let ok_d1 = ugb_is_digits(b, 3 + (_d2 & 0), st) in
+  let _d3 = tr_sb(b, 0, 49) + tr_sb(b, 1, 97) + tr_sb(b, 2, 0) in
+  let ok_d2 = ugb_is_digits(b, 2 + (_d3 & 0), st) == 0 ? 1 : 0 in
+  let _cg = tr_sb(b, 0, 48) + tr_sb(b, 1, 58) + tr_sb(b, 2, 58) + tr_sb(b, 3, 47) + tr_sb(b, 4, 102) + tr_sb(b, 5, 46) + tr_sb(b, 6, 115) + tr_sb(b, 7, 10) in
+  let cl = ugb_extract_cg_unit(b, 8 + (_cg & 0), dst, st) in
+  let ok_cg = (cl == 3 && tr_ub(dst, 0) == 102 && tr_ub(dst, 1) == 46 && tr_ub(dst, 2) == 115) ? 1 : 0 in
+  let ok = (ok_m1 == 1 && ok_m2 == 1 && ok_r1 == 1 && ok_r2 == 1 && ok_d1 == 1 && ok_d2 == 1 && ok_cg == 1) ? 1 : 0 in
+  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_B_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_B_SELFTEST=FAIL\n", 34) & 0));
+
 effect(mmap) fn od_eq_flag(p:int) -> int =
   p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && tr_ub(p, 16) == 108 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 110 && tr_ub(p, 19) == 0 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-db-plan-selftest".
@@ -2432,13 +2740,15 @@ effect(mmap, write) fn tr_do_omniroute_provider_limits_refresh_selftest() -> int
   );
 
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc >= 2 ? (
     cl_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs(argc)) : (
     cl_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs_selftest()) : (
     ug_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a(argc)) : (
     ug_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a_selftest()) : (
+    ugb_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_b(argc)) : (
+    ugb_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_b_selftest()) : (
     ptg_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_guard(argc)) : (
     ptg_eq_selftest_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_selftest()) : (
     od_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan(argc)) : (
@@ -2453,6 +2763,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     p1_eq_flag_opl_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_provider_limits_refresh_selftest()) : (
       let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
       sys_exit(64 + (_e & 0))
+    )
+    )
     )
     )
     )
