@@ -15,7 +15,7 @@
 .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_cpk1_repl_e2e.gs	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/compute_pool_crash_recovery_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_crash_recovery_e2e.gs	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/compute_pool_merkle_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_merkle_e2e.gs	.gs-cache/cas/compute_pool_merkle_e2e.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/compute_pool_multiproc_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_multiproc_e2e.gs	.gs-cache/cas/compute_pool_multiproc_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_multiproc_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_multiproc_e2e.gs	.gs-cache/cas/compute_pool_multiproc_e2e.elf	--cli	--regions	0	--scalars	0	--dep	std/compute_pool_cpk1_wire.gs
 .gs-cache/cas/compute_pool_wal_compact_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_wal_compact_e2e.gs	.gs-cache/cas/compute_pool_wal_compact_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/compute_worker_daemon_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_worker_daemon_e2e.gs	.gs-cache/cas/compute_worker_daemon_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/cross_platform_suite_gate.elf	default	0	@GS_SEED@	--det-compile	integration/cross-platform-suite/cross_platform_suite_gate.gs	.gs-cache/cas/cross_platform_suite_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
@@ -186,8 +186,8 @@
 .gs-cache/cas/prod_frame_sessions_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs	.gs-cache/cas/prod_frame_sessions_gate.elf	--cli
 .gs-cache/cas/session_pool_supervisor.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/session_pool_supervisor.gs	.gs-cache/cas/session_pool_supervisor.elf	--cli
 .gs-cache/cas/native_session_supervisor_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/native_session_supervisor_gate.gs	.gs-cache/cas/native_session_supervisor_gate.elf	--cli
-.gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	std/gs_multicall.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	std/gs_multicall.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0	--dep	std/gmc_core.gs	--dep	std/gmc_oracle.gs	--dep	std/gmc_mcp.gs
+.gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--cli	--regions	0	--scalars	0	--dep	std/slice.gs
 .gs-cache/cas/gs_mcp_gmc_ci_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	--cli
 .gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
 .gs-cache/cas/gs_projects_paths_check.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_projects_paths_check.gs	.gs-cache/cas/gs_projects_paths_check.elf	--cli
@@ -263,7 +263,7 @@
 .gs-cache/cas/gs_new_service.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_new_service.gs	.gs-cache/cas/gs_new_service.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_patch.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_patch.gs	.gs-cache/cas/gs_patch.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_rebuild_kernels.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_rebuild_kernels.gs	.gs-cache/cas/gs_rebuild_kernels.elf	--cli
-.gs-cache/cas/gs_record_lower.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_record_lower.gs	.gs-cache/cas/gs_record_lower.elf	--cli
+.gs-cache/cas/gs_record_lower.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_record_lower.gs	.gs-cache/cas/gs_record_lower.elf	--cli	--dep	std/slice.gs
 .gs-cache/cas/gs_record_lower_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_record_lower_cli.gs	.gs-cache/cas/gs_record_lower_cli.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_replay_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_replay_cli.gs	.gs-cache/cas/gs_replay_cli.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_resolve_ordinal.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_resolve_ordinal.gs	.gs-cache/cas/gs_resolve_ordinal.elf	--cli
@@ -313,7 +313,7 @@
 .gs-cache/cas/gs_wg_keepalive_run.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/gs_wg_keepalive_run.gs	.gs-cache/cas/gs_wg_keepalive_run.elf	--cli
 .gs-cache/cas/xray_socks_pool_verify.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/xray_socks_pool_verify.gs	.gs-cache/cas/xray_socks_pool_verify.elf	--cli
 .gs-cache/cas/myvpn_d3_raw_owner_guard.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_d3_raw_owner_guard.gs	.gs-cache/cas/myvpn_d3_raw_owner_guard.elf
-.gs-cache/cas/myvpn_retention_rollback_rotate.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_retention_rollback_rotate.gs	.gs-cache/cas/myvpn_retention_rollback_rotate.elf
+.gs-cache/cas/myvpn_retention_rollback_rotate.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_retention_rollback_rotate.gs	.gs-cache/cas/myvpn_retention_rollback_rotate.elf	--dep	std/slice.gs
 .gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_hard_boundary_promoter_guard.gs	.gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	--cli
 .gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs	.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	--cli
 .gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_ati_messenger_poll_guard.gs	.gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	--cli
