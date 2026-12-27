@@ -836,7 +836,7 @@ fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
 effect(mmap)
 /// Implements step eq.
 fn step_eq(b:int, i:int) -> int =
-  buf_byte(b, buf_u64(b, 85280) + i) == buf_byte(b, buf_u64(b, 85288) + i) ? b : bslice_put_u64_le_ret(b, 85296, 0);
+  buf_byte(b, buf_u64(b, 85280) + i) == buf_byte(b, buf_u64(b, 85288) + i) ? b : (let _bsw24 = buf_set_u64(b, 85296, 0) in b);
 
 effect(mmap)
 /// Implements bytes eq.
@@ -1196,7 +1196,7 @@ fn step_read_src(b:int, i:int) -> int =
   let pos = buf_u64(b, 85312) in
   pos >= 524288 ? b : (
     let n = fx_read(fd, b + 131072 + pos, 524288 - pos) in
-    n <= 0 ? b : bslice_put_u64_le_ret(b, 85312, pos + n)
+    n <= 0 ? b : (let _bsw25 = buf_set_u64(b, 85312, pos + n) in b)
   );
 
 effect(mmap)
@@ -1217,7 +1217,7 @@ fn init_cn_split(b:int) -> int =
   let _u13 = buf_set_u64(b, 707008, 3271701783884230505) in
   let _u14 = buf_set_u64(b, 707016, 7435288396792687715) in
   let _u15 = buf_set_u64(b, 707024, 7810191076579368819) in
-  let sp_707000_4 = bslice_put_u64_le_ret(b, 707032, 1936141929) in  let sp_707064_0 = bslice_put_u64_le_ret(sp_707000_4, 707064, 8386109769549901417) in
+  let sp_707000_4 = (let _bsw26 = buf_set_u64(b, 707032, 1936141929) in b) in  let sp_707064_0 = (let _bsw27 = buf_set_u64(sp_707000_4, 707064, 8386109769549901417) in sp_707000_4) in
   let _u16 = buf_set_u64(sp_707064_0, 707072, 3271701783884230505) in
   let _u17 = buf_set_u64(sp_707064_0, 707080, 8083806743134039139) in
   let _u18 = buf_set_u64(sp_707064_0, 707088, 7160557846786959211) in

@@ -17,7 +17,7 @@ fn w28_ascg_pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 effect(write, mmap)
 /// Formats signed 64-bit integer v in decimal ASCII and writes it out.
 fn w28_ascg_emit_i64(b:int, v:int) -> int =
-  w28_ascg_fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
+  w28_ascg_fx_write(1, (let _bsw42 = buf_set_u64(b, 0, v) in b), 8) == 8 ? 0 : 1;
 
 /// Parses CLI argv[idx] as a non-negative integer argument.
 fn w28_ascg_parse_arg(idx:int) -> int =

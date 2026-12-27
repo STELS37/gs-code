@@ -96,12 +96,12 @@ fn parse_int_step(acc:int, i:int, ctx:int) -> int =
   buf_u64(ctx, 8) != 0 ? acc :
   let p = buf_u64(ctx, 0) in
   let b = ub(p, i) in
-  (b < 48 || b > 57) ? (let u = bslice_put_u64_le_ret(ctx, 8, 1) in acc + (u & 0)) :
+  (b < 48 || b > 57) ? (let u = (let _bsw37 = buf_set_u64(ctx, 8, 1) in ctx) in acc + (u & 0)) :
   (acc * 10 + (b - 48));
 
 /// gs_symbol_store: parse uint (st, p) -> int =.
 fn parse_uint(st:int, p:int) -> int =
-  let s0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(st, 560, p), 568, 0) in
+  let s0 = (let _bsw38 = buf_set_u64(st, 560, p) in let _bsw39 = buf_set_u64(st, 568, 0) in st) in
   iterate(parse_int_step, 20, 0, s0 + 560);
 
 /// gs_symbol_store: is flag selftest (a) -> int =.

@@ -451,7 +451,7 @@ effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int 
 effect(mem) fn swap_if(b:int, i:int, j:int) -> int =
   let a = buf_u64(b, 216 + i * 8) in
   let c = buf_u64(b, 216 + j * 8) in
-  a > c ? (bslice_put_u64_le_ret(b, 216 + i * 8, c) + bslice_put_u64_le_ret(b, 216 + j * 8, a)) : 0;
+  a > c ? ((let _bsw40 = buf_set_u64(b, 216 + i * 8, c) in b) + (let _bsw41 = buf_set_u64(b, 216 + j * 8, a) in b)) : 0;
 
 /// Sorts 5 benchmark timing samples in place and returns the median value.
 effect(mem) fn median5(b:int) -> int =

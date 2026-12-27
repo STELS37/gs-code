@@ -15,7 +15,7 @@ effect(write)
 effect(write, mmap)
 /// Write signed 64-bit integer v in decimal into output buffer b.
 fn emit_i64(b:int, v:int) -> int =
-  fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
+  fx_write(1, (let _bsw43 = buf_set_u64(b, 0, v) in b), 8) == 8 ? 0 : 1;
 
 /// Validate Content-Length, Transfer-Encoding, and length limits for an HTTP request.
 fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =

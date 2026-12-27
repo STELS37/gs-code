@@ -77,11 +77,11 @@ fn check_manifest_nonempty(b:int, path_off:int) -> int =
 effect(close, proc, exit_group, mmap)
 /// Spawns pure-GS ELF path_off with --selftest and returns its exit code.
 fn spawn_selftest(b:int, path_off:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 512, b + path_off) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 520, b + 8512) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 528, 0) : 0 in
-  let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 560, 0) : 0 in
-  let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 576, 0) : 0 in
+  let z0 = (let _bsw19 = buf_set_u64(b, 512, b + path_off) in b) in
+  let z1 = z0 != 999999999 ? (let _bsw20 = buf_set_u64(b, 520, b + 8512) in b) : 0 in
+  let z2 = z1 != 999999999 ? (let _bsw21 = buf_set_u64(b, 528, 0) in b) : 0 in
+  let z3 = z2 != 999999999 ? (let _bsw22 = buf_set_u64(b, 560, 0) in b) : 0 in
+  let z4 = z3 != 999999999 ? (let _bsw23 = buf_set_u64(b, 576, 0) in b) : 0 in
   let pid = z4 != 999999999 ? w27_iccl_fx_fork() : (0 - 1) in
   pid < 0 ? 0 : (
     pid == 0 ? (

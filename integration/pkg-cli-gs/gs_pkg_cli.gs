@@ -104,7 +104,7 @@ fn step_build_envp(b:int, i:int) -> int =
   (i >= ln || cnt >= 126) ? b : (
     let ch = buf_byte(b, 776088 + i) in
     let at_s = buf_u64(b, 775048) in
-    ch == 0 ? bslice_put_u64_le_ret(b, 775048, 1) : (
+    ch == 0 ? (let _bsw10 = buf_set_u64(b, 775048, 1) in b) : (
       at_s == 1 ? (
         let _u1 = buf_set_u64(b, 775064 + cnt * 8, b + 776088 + i) in
         let _u2 = buf_set_u64(b, 775040, cnt + 1) in
@@ -132,7 +132,7 @@ fn build_forwarded_envp(b:int) -> int =
       let _u8 = buf_set_u64(b0, 775048, 1) in
       let b4 = iterate(step_build_envp, n, b0) in
       let cnt = buf_u64(b4, 775040) in
-      bslice_put_u64_le_ret(b4, 775064 + cnt * 8, 0)
+      (let _bsw11 = buf_set_u64(b4, 775064 + cnt * 8, 0) in b4)
     )
   );
 
@@ -187,7 +187,7 @@ effect(mmap)
 /// Counts newline characters across one step of a buffer slice.
 fn step_count_lines(b:int, i:int) -> int =
   let base_off = buf_u64(b, 198016) in
-  buf_byte(b, base_off + i) == 10 ? bslice_put_u64_le_ret(b, 198024, buf_u64(b, 198024) + 1) : b;
+  buf_byte(b, base_off + i) == 10 ? (let _bsw12 = buf_set_u64(b, 198024, buf_u64(b, 198024) + 1) in b) : b;
 
 effect(mmap)
 /// Returns the total number of newline-delimited lines in a buffer slice.
@@ -202,7 +202,7 @@ effect(mmap)
 fn step_skip_ws_buf(b:int, i:int) -> int =
   buf_u64(b, 198032) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 198040) + i) in
-    is_ws(c) == 1 ? b : bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 198048, c), 198032, 1)
+    is_ws(c) == 1 ? b : (let _bsw13 = buf_set_u64(b, 198048, c) in let _bsw14 = buf_set_u64(b, 198032, 1) in b)
   );
 
 effect(mmap)
@@ -612,7 +612,7 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let _i = s256_init(c) in
   let _u = sha256_feed_fast(c + (_i & 0), b + src_off, src_len) in
   let _f = s256_final_hex(c + (_u & 0)) in
-  let _s0 = bslice_put_u64_le_ret(b + (_f & 0), 772112, 771312) in
+  let _s0 = (let _bsw15 = b + (_f & 0) in let _bsw16 = buf_set_u64(_bsw15, 772112, 771312) in _bsw15) in
   let _u1 = buf_set_u64(_s0, 772120, dst_off) in
   iterate(step_s256_cp64, 64, _s0);
 
@@ -876,9 +876,9 @@ fn step_stream_fd(b:int, i:int) -> int =
   buf_u64(b, 773408) != 0 ? (b + (i & 0)) : (
     let fd = buf_u64(b, 773400) in
     let n = fx_read(fd, b, 65536) in
-    n <= 0 ? bslice_put_u64_le_ret(b, 773408, n < 0 ? 2 : 1) : (
+    n <= 0 ? (let _bsw17 = buf_set_u64(b, 773408, n < 0 ? 2 : 1) in b) : (
       let w = fx_write(1, b, n) in
-      w < 0 ? bslice_put_u64_le_ret(b, 773408, 2) : (b + (w & 0))
+      w < 0 ? (let _bsw18 = buf_set_u64(b, 773408, 2) in b) : (b + (w & 0))
     )
   );
 

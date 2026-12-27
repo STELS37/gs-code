@@ -49,7 +49,7 @@ fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let src = buf_u64(ctx, 8) in
   let b = ub(src, i) in
-  b == 0 ? (let u = bslice_put_u64_le_ret(ctx, 16, 1) in acc + (u & 0)) :
+  b == 0 ? (let u = (let _bsw28 = buf_set_u64(ctx, 16, 1) in ctx) in acc + (u & 0)) :
   let u = wr_b(dst, acc, b) in
   (acc + 1) + (u & 0);
 
@@ -200,8 +200,8 @@ fn record_src(st:int, s:int, len:int) -> int =
   let ns = sget(st, 46) in
   ns >= 1024 ? st :
   let off = 1200000 + ns * 16 in
-  let u1 = bslice_put_u64_le_ret(st, off, s) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
+  let u1 = (let _bsw29 = buf_set_u64(st, off, s) in st) in
+  let u2 = (let _bsw30 = buf_set_u64(u1, off + 8, len) in u1) in
   sset(u2, 46, ns + 1);
 
 /// gs_catalog_gate: on str token [effect(openat, read, close)] (st, s, len) -> int =.
@@ -341,7 +341,7 @@ fn edge_deg_step(acc:int, e:int, st:int) -> int =
 /// gs_catalog_gate: remove zero step (acc, i, st) -> int =.
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
   (buf_u64(st, 1124000 + i * 8) == 0 && buf_u64(st, 1128100 + i * 8) == 0) ?
-    (let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
+    (let u = (let _bsw31 = buf_set_u64(st, 1124000 + i * 8, 2) in st) in (acc + 1) + (u & 0)) : acc;
 
 /// gs_catalog_gate: kahn round step (rem, r, st) -> int =.
 fn kahn_round_step(rem:int, r:int, st:int) -> int =

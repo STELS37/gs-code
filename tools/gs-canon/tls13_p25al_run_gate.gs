@@ -83,7 +83,7 @@ fn run_parent(mem:int, pid:int, in_r:int, in_w:int, out_r:int, out_w:int) -> int
   let c2 = sys_close(in_w + (w1 & 0)) in
   let rd = iterate(read_loop_step, 64, 0, out_r + (c1 & 0) + (c2 & 0), outbuf, 40960) in
   let c3 = sys_close(out_r + (rd & 0)) in
-  let zw = bslice_put_u64_le_ret(mem + (c3 & 0), 224, 0) in
+  let zw = (let _bsw32 = mem + (c3 & 0) in let _bsw33 = buf_set_u64(_bsw32, 224, 0) in _bsw32) in
   let wp = sys_wait4(pid + (zw & 0), wstat, 0, 0) in
   let st = bslice_get_u32_le(wstat, 0) in
   w0 != 8 ? 4 :
@@ -125,9 +125,9 @@ fn run_main(mem:int) -> int =
   let bin = argc >= 2 ? cli_argv_ptr(1) : (mem + (zdef & 0)) in
   let pin = mem + 128 in
   let pout = mem + 144 in
-  let u1 = bslice_put_u64_le_ret(mem, 160, bin) in
-  let u2 = bslice_put_u64_le_ret(u1, 168, 0) in
-  let u3 = bslice_put_u64_le_ret(u2, 192, 0) in
+  let u1 = (let _bsw34 = buf_set_u64(mem, 160, bin) in mem) in
+  let u2 = (let _bsw35 = buf_set_u64(u1, 168, 0) in u1) in
+  let u3 = (let _bsw36 = buf_set_u64(u2, 192, 0) in u2) in
   let z1 = put_u8(u3 + 256, 0, 0) + put_u8(u3 + 256, 1, 40) in
   let r0 = sys_pipe2(pin + (z1 & 0), 0) in
   let r1 = sys_pipe2(pout, 0) in

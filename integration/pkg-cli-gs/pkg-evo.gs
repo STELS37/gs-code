@@ -98,7 +98,7 @@ fn step_ev_dir_inner(b:int, step:int) -> int =
     let c2 = buf_byte(b, name_off + 2) in
     let is_dot = (c0 == 46 && c1 == 0) ? 1 : 0 in
     let is_dotdot = (c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0 in
-    (is_dot == 1 || is_dotdot == 1) ? b : bslice_put_u64_le_ret(b, 198072, buf_u64(b, 198072) + 1)
+    (is_dot == 1 || is_dotdot == 1) ? b : (let _bsw0 = buf_set_u64(b, 198072, buf_u64(b, 198072) + 1) in b)
   );
 
 effect(mmap, openat, close)
@@ -163,7 +163,7 @@ fn step_evj_wr_hex64(b:int, i:int) -> int =
   let ch = nib < 10 ? (48 + nib) : (87 + nib) in
   let pos = buf_u64(b, 342024) in
   let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, ch) in
-  z0 != 999999999 ? bslice_put_u64_le_ret(b, 342024, pos + 1) : b;
+  z0 != 999999999 ? (let _bsw1 = buf_set_u64(b, 342024, pos + 1) in b) : b;
 
 effect(mmap)
 /// Appends 64-bit value v as 16 lowercase hexadecimal characters to the journal buffer.
@@ -204,7 +204,7 @@ fn step_evj_write_loop(b:int, k:int) -> int =
     let rem = buf_u64(b, 342112) - done in
     let chunk = rem > 65536 ? 65536 : rem in
     let w = fx_write(buf_u64(b, 342104), b + buf_u64(b, 342032) + done, chunk) in
-    w <= 0 ? bslice_put_u64_le_ret(b, 342128, 1) : bslice_put_u64_le_ret(b, 342120, done + w)
+    w <= 0 ? (let _bsw2 = buf_set_u64(b, 342128, 1) in b) : (let _bsw3 = buf_set_u64(b, 342120, done + w) in b)
   );
 
 effect(mmap, openat, write, fsync, rename, unlinkat, close)
@@ -252,13 +252,13 @@ fn step_evj_scan(b:int, i:int) -> int =
   buf_u64(b, 342080) != 0 ? b : (
     let rev = i + 1 in
     let sz = evj_read_commit(b, 150528, rev, 344064, 65536) in
-    sz == (0 - 1) ? bslice_put_u64_le_ret(b, 342080, 1) : (
-      sz == (0 - 2) ? bslice_put_u64_le_ret(b, 342080, 2) : (
+    sz == (0 - 1) ? (let _bsw4 = buf_set_u64(b, 342080, 1) in b) : (
+      sz == (0 - 2) ? (let _bsw5 = buf_set_u64(b, 342080, 2) in b) : (
         let h = fnv1a_64(b, 344064, sz) in
         let _u1 = buf_set_u64(b, 342048, rev) in
         let _u2 = buf_set_u64(b, 342056, buf_u64(b, 342056) + 1) in
         let _u3 = buf_set_u64(b, 342064, h) in
-        bslice_put_u64_le_ret(b, 342072, sz)
+        (let _bsw6 = buf_set_u64(b, 342072, sz) in b)
       )
     )
   );
@@ -320,7 +320,7 @@ fn step_evj_find_item(b:int, i:int) -> int =
                put_s(b, 328440, 12) +
                put_hex64(b, h) +
                put_s(b, 328456, 2) in
-      _p != 999999999 ? bslice_put_u64_le_ret(b, 342096, em + 1) : b
+      _p != 999999999 ? (let _bsw7 = buf_set_u64(b, 342096, em + 1) in b) : b
     )
   );
 
@@ -396,7 +396,7 @@ fn step_evj_get_match(b:int, i:int) -> int =
     sz < 0 ? b : (
       let id_len = st_len(b, 152576) in
       (id_len > 0 && find_sub(b, 344064, sz, 152576, id_len) == 1) ? (
-        bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 342152, rev), 342160, sz)
+        (let _bsw8 = buf_set_u64(b, 342152, rev) in let _bsw9 = buf_set_u64(b, 342160, sz) in b)
       ) : b
     )
   );
