@@ -1,125 +1,178 @@
 // Canonical typed record frontend for the selected linear owner grammar.
 // s[0..]: status, job depth, code count, function ordinal, new labels.
 // jobs [7900,10970); label -> row index [1200,7200); tp_mark [7300,7812); typed record ops at 11008.
+/// Computes typed-record frontend n.
 fn tf_n(g:ints,id:int,k:int) -> int = id<1 || id>ints_get(g, 1, 0) ? 0 : ints_get(g, 9+26*(id-1)+k, 0);
+/// Computes typed-record frontend f.
 fn tf_f(g:ints,id:int,k:int) -> int = id<1 || id>ints_get(g, 2, 0) ? 0 : ints_get(g, 9+26*ints_get(g, 1, 0)+44*(id-1)+k, 0);
+/// Computes typed-record frontend qualifier tag.
 fn tf_qt(g:ints,f:int,p:int) -> int = tf_f(g,f,24+p);
+/// Runs iteration for typed-record frontend param record set.
 fn tf_pr_s(a:int,i:int,g:ints,f:int) -> int = (tf_qt(g,f,i)==3 || tf_qt(g,f,i)==5) ? a+1 : a;
+/// Runs iteration for typed-record frontend return record set.
 fn tf_rr_s(a:int,i:int,g:ints,f:int) -> int = tf_qt(g,f,i)==3 ? a+1 : a;
+/// Runs iteration for typed-record frontend return record.
 fn tf_rr(g:ints,f:int,j:int) -> int = iterate(tf_rr_s,j,0,g,f);
+/// Runs iteration for typed-record frontend param record.
 fn tf_pr(g:ints,f:int,j:int) -> int = j+iterate(tf_pr_s,j,0,g,f);
+/// Runs iteration for typed-record frontend parameter count.
 fn tf_np(g:ints,id:int) -> int = tf_pr(g,id,tf_f(g,id,2));
+/// Runs iteration for typed-record frontend function argument set.
 fn tf_farg_s(old:int,k:int,g:ints,f:int,name:int) -> int = old>=0 ? old : tf_f(g,f,k+4)==name ? k : -1;
+/// Runs iteration for typed-record frontend function argument.
 fn tf_farg(g:ints,f:int,name:int) -> int = iterate(tf_farg_s,tf_f(g,f,2),-1,g,f,name);
+/// Computes typed-record frontend slot.
 fn tf_slot(g:ints,f:int,name:int) -> int =
  let j=tf_farg(g,f,name) in j<0 ? -1 : tf_pr(g,f,j);
+/// Computes typed-record frontend region.
 fn tf_region(g:ints,f:int,id:int) -> int =
  let j=tf_farg(g,f,tf_n(g,id,2)) in j<0 || tf_n(g,id,0)!=1 || tf_n(g,id,1)!=3 ||
  tf_qt(g,f,j)!=3 ? -1 : tf_pr(g,f,j);
+/// Computes typed-record frontend find.
 fn tf_find(old:int,i:int,g:ints,name:int) -> int =
   tf_f(g,i+1,0)==name ? (old==0 ? i+1 : -1) : old;
+/// Computes typed-record projection byte 0.
 fn tp_b0(s:ints) -> int = ints_len(s)==4194304 ? 1070000 : 912000;
+/// Computes typed-record projection byte 1.
 fn tp_b1(s:ints) -> int = ints_len(s)==4194304 ? 1080000 : 914048;
+/// Computes typed-record projection byte 2.
 fn tp_b2(s:ints) -> int = ints_len(s)==4194304 ? 1090000 : 916096;
+/// Computes typed-record projection byte 3.
 fn tp_b3(s:ints) -> int = ints_len(s)==4194304 ? 1100000 : 918144;
+/// Computes typed-record projection byte 4.
 fn tp_b4(s:ints) -> int = ints_len(s)==4194304 ? 1110000 : 920192;
+/// Computes typed-record projection byte 5.
 fn tp_b5(s:ints) -> int = ints_len(s)==4194304 ? 1130000 : 980000;
+/// Computes typed-record projection stk.
 fn tp_stk(s:ints) -> int = ints_len(s)==4194304 ? 1160000 : 10256;
+/// Computes typed-record projection wc.
 fn tp_wc(s:ints) -> int = ints_len(s)==4194304 ? 8192 : 2048;
+/// Computes typed-record projection pk.
 fn tp_pk(s:ints) -> int = ints_len(s)==4194304 ? 32768 : 4096;
+/// Updates state for typed-record projection fill.
 fn tp_fill(s:ints,i:int,b:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s,b+i,v);
+/// Updates state for typed-record frontend index function step.
 fn tf_idx_fn_step(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = let nm=tf_f(g,i+1,0),b=ints_len(s)==4194304 ? 1048576 : 2064,c=ints_len(s)==4194304 ? 16384 : 4096 in nm>=0 && nm<c ? ints_set(s,b+nm,ints_get(s, b+nm, 0)==0 ? i+1 : -1) : s;
+/// Runs iteration for typed-record frontend find function.
 fn tf_find_fn(s:ints,g:ints,name:int) -> int =
   let b=ints_len(s)==4194304 ? 1048576 : 2064,c=ints_len(s)==4194304 ? 16384 : 4096 in name>=0 && name<c ? ints_get(s, b+name, 0) : iterate(tf_find,ints_get(g, 2, 0),0,g,name);
+/// Computes typed-record frontend dynamic set.
 fn tf_dyn_s(old:int,i:int,g:ints) -> int =
  let op=tf_n(g,i+1,0) in old==1 || op==46 || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
+/// Updates state for typed-record frontend label now.
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = id<1 || id>53000 ? ints_set(s, 0, 0) : ints_set(s,(985000+id),ints_get(s, 2, 0));
+/// Computes updated state for typed-record frontend token.
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=ints_get(s, 2, 0),p=(11008+5*i),f=ints_get(s, 3, 0) in
    i<0 || i>=180000 || f<1 || f>(ints_len(s)==4194304?8192:ints_len(s)==2097152?4095:2048) ? ints_set(s, 0, 0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
+/// Updates state for typed-record frontend set 5 slots.
 fn tf_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = ints_set(ints_set(ints_set(ints_set(ints_set(s, o, a), o+1, b), o+2, c), o+3, d),o+4,e);
+/// Computes updated state for typed-record frontend t0.
 fn tf_t0(s:ints,op:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(s,op,0,0,0);
+/// Computes updated state for typed-record frontend t1.
 fn tf_t1(s:ints,op:int,a:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(s,op,a,0,0);
+/// Computes updated state for typed-record frontend tok4.
 fn tf_tok4(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_tok(tf_tok(tf_tok(s,o0,a0,b0,c0),o1,a1,b1,c1),o2,a2,b2,c2),o3,a3,b3,c3);
+/// Updates state for typed-record frontend job.
 fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let z=ints_get(s, 1, 0),p=925000+5*z in z<0 || z>=8192 ? ints_set(s, 0, 0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,k),p+1,a),p+2,b),p+3,c),p+4,d),1,z+1);
+/// Updates state for typed-record frontend node.
 fn tf_node(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = id<1 ? ints_set(s, 0, 0) : tf_job(s,1,id,0,0,0);
+/// Computes updated state for typed-record frontend write.
 fn tf_put(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_job(s,2,op,a,b,c);
+/// Computes updated state for typed-record frontend p0.
 fn tf_p0(s:ints,op:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_put(s,op,0,0,0);
+/// Computes updated state for typed-record frontend p1.
 fn tf_p1(s:ints,op:int,a:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_put(s,op,a,0,0);
+/// Computes updated state for typed-record frontend tag.
 fn tf_tag(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_job(s,3,id,0,0,0);
+/// Computes updated state for typed-record frontend bv.
 fn tf_bv(q:ints,op:int,b:int,c:int) -> ints ensures ints_len(result)==ints_len(q) = op==19 ? tf_p0(q,65) : op==20 ? tf_node(q,b) : tf_node(q,c);
+/// Computes updated state for typed-record frontend by.
 fn tf_by(w:ints,op:int,b:int) -> ints ensures ints_len(result)==ints_len(w) = op==19 ? tf_node(w,b) : op==20 ? tf_p1(w,65,1) : tf_node(w,b);
 
+/// Computes updated state for typed-record frontend ld2.
 fn tf_ld2(s:ints,a:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t1(tf_t1(s,32,a),32,a+1);
+/// Computes updated state for typed-record frontend st2.
 fn tf_st2(s:ints,a:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t1(tf_t1(s,33,a+1),33,a);
+/// Computes updated state for typed-record frontend mv.
 fn tf_mv(s:ints,a:int,b:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t1(tf_t1(s,32,a),33,b);
+/// Computes updated state for typed-record frontend l66.
 fn tf_l66(s:ints,a:int,v:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t1(tf_t1(s,32,a),66,v);
+/// Updates state for typed-record frontend variable continue.
 fn tf_var_go(s:ints,t:int,i:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = i<0 ? ints_set(s, 0, 0) : t==3 ? s : t==5 ? tf_ld2(s,i) : tf_t1(s,32,i);
 
+/// Computes updated state for typed-record frontend variable.
 fn tf_var(s:ints,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_var_go(s,tf_n(g,id,1),tf_slot(g,ints_get(s, 3, 0),tf_n(g,id,2)));
+/// Computes updated state for typed-record frontend literal.
 fn tf_lit(s:ints,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let v=tf_n(g,id,3),t=tf_n(g,id,1) in
    t==2 ? tf_t1(s,65,v) : t==1 ? tf_tok(s,66,v,tf_n(g,id,6),0) : t==5 ? tf_t1(tf_t1(s,27,v),66,tf_n(g,id,6)) : ints_set(s, 0, 0);
+/// Computes updated state for typed-record frontend tk4.
 fn tf_tk4(s:ints,o0:int,a0:int,o1:int,a1:int,o2:int,a2:int,o3:int,a3:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_tok4(s,o0,a0,0,0,o1,a1,0,0,o2,a2,0,0,o3,a3,0,0);
+/// Computes updated state for typed-record frontend safe addr.
 fn tf_safe_addr(s:ints,k:int,r:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tk4(tf_l66(s,k,4),126,0,32,r+1,124,0,167,0);
+/// Updates state for typed-record frontend store tail byte.
 fn tf_store_tail_b(s:ints,k:int,v:int,l:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_label_now(tf_st3(tf_safe_addr(tf_tok(tf_t0(tf_tk4(tf_tok4(tf_tk4(ints_set(s,4,l),33,v,33,k,32,k,32,0),84,0,0,0,4,0,0,l,32,v,0,0,66,-2147483648,-1,0),83,0,32,v,66,2147483647,85,0),114),13,0,0,trap),k,0),v,trap),l);
 
+/// Updates state for typed-record frontend call arg continue.
 fn tf_call_arg_go(s:ints,g:ints,j:int,id:int,p:int,ty:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = ty!=tf_n(g,id,1) ? ints_set(s, 0, 0) : ty!=3 ? tf_node(s,id) :
    p>=0 ? tf_p1(tf_p1(s,32,p+1),32,p) :
    ty==3 && j==0 && tf_f(g,ints_get(s, 3, 0),3)==3 ? tf_p0(tf_p1(s,32,1),32) : ints_set(s, 0, 0);
 
+/// Computes updated state for typed-record frontend call arg.
 fn tf_call_arg(s:ints,i:int,g:ints,node:int,n:int,callee:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let j=n-1-i,id=tf_n(g,node,6+j) in
    tf_call_arg_go(s,g,j,id,tf_region(g,ints_get(s, 3, 0),id),tf_qt(g,callee,j));
+/// Computes updated state for typed-record frontend apply continue.
 fn tf_apply_go(s:ints,g:ints,id:int,f:int,r:int,n:int,np:int,a:int) -> ints ensures ints_len(result)==ints_len(s) =
 let fnm=ints_get(s, 3, 0),ft=tf_f(g,fnm,3),ra=tf_region(g,fnm,a),
  seed=tf_qt(g,f,0)==3 && ft==3 && ra<0,
@@ -128,147 +181,192 @@ f<1 || f>=fnm || r!=tf_n(g,id,1) || n!=tf_f(g,f,2) || n<1 || n>20 || np<1 || np>
 iterate(tf_call_arg,n,(let c=tf_put(r==3?tf_p0(s,26):(r==5?tf_p0(s,22):s),303,np,320+fnm,f) in seed?tf_node(c,a):c),g,id,n,f);
 
 
+/// Computes updated state for typed-record frontend count gate.
 fn tf_count_gate(s:ints,k:int,t:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_t0(tf_l66(s,k,1073741824),86),13,0,0,t);
+/// Computes updated state for typed-record frontend spill capture.
 fn tf_spill_capture(s:ints,i:int,g:ints,node:int,n:int,k:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let j=n-1-i,ty=tf_n(g,tf_n(g,node,8+j),1) in
    ty==3 ? s : ty==5 ? tf_st2(s,k+2+2*j) : tf_t1(s,33,k+2+2*j);
+/// Updates state for typed-record frontend load capacity continue.
 fn tf_load_cap_go(s:ints,i:int,k:int,ty:int,p:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = ty==3 ? (p<0 ? ints_set(s, 0, 0) : tf_ld2(s,p)) :
      ty==5 ? tf_ld2(s,k+2+2*i) : tf_t1(s,32,k+2+2*i);
 
+/// Computes updated state for typed-record frontend load capture.
 fn tf_load_capture(s:ints,i:int,g:ints,node:int,k:int,f:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let id=tf_n(g,node,8+i) in
    tf_load_cap_go(s,i,k,tf_n(g,id,1),tf_region(g,f,id));
+/// Updates state for typed-record frontend stage capacity.
 fn tf_stage_cap(s:ints,i:int,g:ints,node:int,n:int,step:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let j=n-1-i,id=tf_n(g,node,8+j) in (let __i145_5=tf_n(g,id,1) in __i145_5!=tf_qt(g,step,j+d) ? ints_set(s, 0, 0) : __i145_5==3 ? s : tf_node(s,id));
+/// Computes updated state for typed-record frontend iter save.
 fn tf_iter_save(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned ? s : f5 ? tf_st2(s,acc) : tf_t1(s,33,acc);
+/// Computes updated state for typed-record frontend iter pop.
 fn tf_iter_pop(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned ? tf_t0(s,26) : f5 ? tf_st2(tf_t0(s,22),acc) : tf_t1(s,33,acc);
+/// Computes updated state for typed-record frontend iter load.
 fn tf_iter_load(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned ? tf_t1(tf_t0(s,32),32,1) : f5 ? tf_ld2(s,acc) : tf_t1(s,32,acc);
+/// Computes updated state for typed-record frontend iter done.
 fn tf_iter_done(s:ints,owned:bool,f5:bool,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned ? s : f5 ? tf_ld2(s,acc) : tf_t1(s,32,acc);
+/// Computes updated state for typed-record frontend ld4.
 fn tf_ld4(s:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_tk4(s,32,0,66,4,126,0,167,0);
+/// Computes updated state for typed-record frontend put4.
 fn tf_put4(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_put(tf_put(tf_put(tf_put(s,o0,a0,b0,c0),o1,a1,b1,c1),o2,a2,b2,c2),o3,a3,b3,c3);
+/// Computes updated state for typed-record frontend ld4 p.
 fn tf_ld4_p(s:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_put4(s,167,0,0,0,126,0,0,0,66,4,0,0,32,0,0,0);
+/// Computes updated state for typed-record frontend st3.
 fn tf_st3(s:ints,v:int,trap:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_tok(tf_t0(tf_t1(s,32,v),167),54,0,trap,0);
+/// Computes updated state for typed-record frontend header index.
 fn tf_hdr_idx(s:ints,trap:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_ld4_p(tf_put(tf_p0(s,172),40,0,trap,0));
+/// Computes updated state for typed-record frontend loop header.
 fn tf_loop_hdr(c:ints,q:int,k:int,z:int) -> ints
 ensures ints_len(result)==ints_len(c)
 = tf_tok4(c,32,q,0,0,32,k,0,0,89,0,0,0,13,0,0,z);
+/// Computes updated state for typed-record frontend loop inc.
 fn tf_loop_inc(w:ints,q:int,l:int,z:int) -> ints
 ensures ints_len(result)==ints_len(w)
 = tf_label_now(tf_tok(tf_tk4(w,32,q,66,1,124,0,33,q),12,0,0,l),z);
+/// Computes updated state for typed-record frontend iter z.
 fn tf_iter_z(b0:ints,g:ints,fnm:int,node:int,owned:bool,trap:int) -> ints
  ensures ints_len(result)==ints_len(b0)
  = owned && tf_f(g,fnm,3)==3 && tf_n(g,tf_n(g,node,7),0)==42 && tf_n(g,tf_n(g,node,7),3)==0 ?
      tf_tok(tf_t0(tf_t0(tf_ld4(b0),66),167),54,0,trap,0) : b0;
+/// Computes typed-record frontend il opcode.
 fn tf_il_op(op:int) -> int =
   op>=9 && op<=11 ? op+115 : op==22 ? 130 : op>=23 && op<=24 ? op+110 : op>=32 && op<=34 ? op+95 : op>=48 && op<=52 ? op+87 : 0;
+/// Computes typed-record frontend il slot.
 fn tf_il_slot(j:int,k:int,q:int,acc:int) -> int =
   j==0 ? acc : j==1 ? q : k+2+2*(j-2);
+/// Returns whether typed-record frontend il ok0.
 fn tf_il_ok0(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1) in
   (op==1 && ty==1 && tf_farg(g,f,tf_n(g,id,2))>=0) || (op==2 && ty==1);
+/// Computes updated state for typed-record frontend il e0.
 fn tf_il_e0(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0) in
    op==1 ? tf_t1(s,32,tf_il_slot(tf_farg(g,f,tf_n(g,id,2)),k,q,acc)) :
    tf_tok(s,66,tf_n(g,id,3),tf_n(g,id,6),0);
+/// Returns whether typed-record frontend il ok1.
 fn tf_il_ok1(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_il_ok0(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_il_ok0(g,f,a) && tf_il_ok0(g,f,b));
+/// Computes updated state for typed-record frontend il e1.
 fn tf_il_e1(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),iop=tf_il_op(op) in
    iop==0 ? tf_il_e0(s,g,f,id,k,q,acc) :
    tf_t0(tf_il_e0(tf_il_e0(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
+/// Returns whether typed-record frontend il ok2.
 fn tf_il_ok2(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_il_ok1(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_il_ok1(g,f,a) && tf_il_ok1(g,f,b));
+/// Computes updated state for typed-record frontend il e2.
 fn tf_il_e2(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),iop=tf_il_op(op) in
    iop==0 ? tf_il_e0(s,g,f,id,k,q,acc) :
    tf_t0(tf_il_e1(tf_il_e1(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
+/// Returns whether typed-record frontend il ok3.
 fn tf_il_ok3(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_il_ok2(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_il_ok2(g,f,a) && tf_il_ok2(g,f,b));
+/// Computes updated state for typed-record frontend il e3.
 fn tf_il_e3(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),iop=tf_il_op(op) in
    iop==0 ? tf_il_e0(s,g,f,id,k,q,acc) :
    tf_t0(tf_il_e2(tf_il_e2(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
+/// Returns whether typed-record frontend il ok4.
 fn tf_il_ok4(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_il_ok3(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_il_ok3(g,f,a) && tf_il_ok3(g,f,b));
+/// Computes updated state for typed-record frontend il e4.
 fn tf_il_e4(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),iop=tf_il_op(op) in
    iop==0 ? tf_il_e0(s,g,f,id,k,q,acc) :
    tf_t0(tf_il_e3(tf_il_e3(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
+/// Returns whether typed-record frontend il ok5.
 fn tf_il_ok5(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_il_ok4(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_il_ok4(g,f,a) && tf_il_ok4(g,f,b));
+/// Computes updated state for typed-record frontend il e5.
 fn tf_il_e5(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let op=tf_n(g,id,0),a=tf_n(g,id,6),b=tf_n(g,id,7),iop=tf_il_op(op) in
    iop==0 ? tf_il_e0(s,g,f,id,k,q,acc) :
    tf_t0(tf_il_e4(tf_il_e4(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
+/// Returns whether typed-record frontend iter can inline.
 fn tf_iter_can_inline(g:ints,f:int,count:int,owned:bool,f5:bool) -> bool =
   !owned && !f5 && tf_f(g,f,3)==1 && tf_f(g,f,2)==count+2 && count>=0 && count<=2 && tf_il_ok5(g,f,tf_f(g,f,1));
+/// Computes typed-record frontend ee compare token.
 fn tf_ee_cmp_tok(op:int) -> int =
   op==13 ? 81 : op==14 ? 82 : op==15 ? 83 : op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : 0;
+/// Computes typed-record frontend ee flip opcode.
 fn tf_ee_flip_op(op:int) -> int =
   op==13 ? 13 : op==14 ? 14 : op==15 ? 17 : op==16 ? 18 : op==17 ? 15 : op==18 ? 16 : 0;
+/// Computes typed-record frontend ee inv opcode.
 fn tf_ee_inv_op(op:int) -> int =
   op==13 ? 14 : op==14 ? 13 : op==15 ? 18 : op==16 ? 17 : op==17 ? 16 : op==18 ? 15 : 0;
+/// Returns whether typed-record frontend ee is variable nm.
 fn tf_ee_is_var_nm(g:ints,f:int,id:int,nm:int) -> bool =
   tf_n(g,id,0)==1 && tf_n(g,id,1)==1 && (nm<0 ? tf_farg(g,f,tf_n(g,id,2))==0 : tf_n(g,id,2)==nm);
+/// Returns whether typed-record frontend ee is acc.
 fn tf_ee_is_acc(g:ints,f:int,id:int) -> bool =
   tf_ee_is_var_nm(g,f,id,-1);
+/// Returns whether typed-record frontend ee is noop.
 fn tf_ee_is_noop(g:ints,f:int,arm:int,cop:int,lit:int) -> bool =
   tf_ee_is_acc(g,f,arm) || (cop==13 && tf_n(g,arm,0)==2 && tf_n(g,arm,1)==1 && tf_n(g,arm,3)==lit && tf_n(g,arm,6)==0);
+/// Returns whether typed-record frontend ee ok0.
 fn tf_ee_ok0(g:ints,f:int,id:int) -> bool =
   tf_ee_is_acc(g,f,id) || (tf_n(g,id,0)==2 && tf_n(g,id,1)==1);
+/// Computes updated state for typed-record frontend ee e0.
 fn tf_ee_e0(s:ints,g:ints,f:int,id:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_n(g,id,0)==1 ? tf_t1(s,32,acc) : tf_tok(s,66,tf_n(g,id,3),tf_n(g,id,6),0);
+/// Returns whether typed-record frontend ee ok1.
 fn tf_ee_ok1(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_ee_ok0(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_ee_ok0(g,f,a) && tf_ee_ok0(g,f,b));
+/// Computes updated state for typed-record frontend ee e1.
 fn tf_ee_e1(s:ints,g:ints,f:int,id:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let iop=tf_il_op(tf_n(g,id,0)),a=tf_n(g,id,6),b=tf_n(g,id,7) in
    iop==0 ? tf_ee_e0(s,g,f,id,acc) : tf_t0(tf_ee_e0(tf_ee_e0(s,g,f,a,acc),g,f,b,acc),iop);
+/// Returns whether typed-record frontend ee ok2.
 fn tf_ee_ok2(g:ints,f:int,id:int) -> bool =
   let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
   tf_ee_ok1(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_ee_ok1(g,f,a) && tf_ee_ok1(g,f,b));
+/// Computes updated state for typed-record frontend ee e2.
 fn tf_ee_e2(s:ints,g:ints,f:int,id:int,acc:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let iop=tf_il_op(tf_n(g,id,0)),a=tf_n(g,id,6),b=tf_n(g,id,7) in
    iop==0 ? tf_ee_e0(s,g,f,id,acc) : tf_t0(tf_ee_e1(tf_ee_e1(s,g,f,a,acc),g,f,b,acc),iop);
+/// Computes updated state for typed-record frontend ee emit body.
 fn tf_ee_emit_body(s:ints,g:ints,f:int,body:int,nm:int,rhs:int,acc:int,z:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_n(g,body,0)!=5 ? s :
@@ -287,6 +385,7 @@ fn tf_ee_emit_body(s:ints,g:ints,f:int,body:int,nm:int,rhs:int,acc:int,z:int) ->
    btok==0 ? s :
    nm<0 ? tf_tok4(s,32,acc,0,0,66,lv,lh,0,btok,0,0,0,13,0,0,z) :
    tf_tok(tf_t0(tf_tok(tf_ee_e2(s,g,f,rhs,acc),66,lv,lh,0),btok),13,0,0,z);
+/// Computes updated state for typed-record frontend iter ee guard.
 fn tf_iter_ee_guard(s:ints,g:ints,f:int,owned:bool,f5:bool,acc:int,z:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = owned || f5 || tf_f(g,f,3)!=1 ? s :
@@ -294,6 +393,7 @@ fn tf_iter_ee_guard(s:ints,g:ints,f:int,owned:bool,f5:bool,acc:int,z:int) -> int
    tf_n(g,b,0)==5 ? tf_ee_emit_body(s,g,f,b,-1,0,acc,z) :
    tf_n(g,b,0)==7 && tf_n(g,tf_n(g,b,6),0)==1 && tf_n(g,tf_n(g,b,6),1)==1 && tf_ee_ok2(g,f,tf_n(g,b,7)) ?
      tf_ee_emit_body(s,g,f,tf_n(g,b,8),tf_n(g,tf_n(g,b,6),2),tf_n(g,b,7),acc,z) : s;
+/// Computes updated state for typed-record frontend iter tail2.
 fn tf_iter_tail2(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,f5:bool,k:int,q:int,acc:int,l:int,z:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_iter_can_inline(g,f,count,owned,f5) ?
@@ -302,34 +402,44 @@ fn tf_iter_tail2(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:boo
 
 
 
+/// Computes updated state for typed-record frontend fe addr.
 fn tf_fe_addr(d:ints,use_scr:bool,q:int,sr:int,soff:int,trap:int) -> ints ensures ints_len(result)==ints_len(d) = use_scr ? tf_t0(tf_t0(tf_tk4(d,32,q,66,4,126,0,32,soff),124),167) : tf_safe_addr(tf_tok4(d,32,q,0,0,32,sr,0,0,84,0,0,0,4,0,0,trap),q,sr);
+/// Computes updated state for typed-record frontend fe end.
 fn tf_fe_end(el0:ints,use_scr:bool,elem:int,z:int) -> ints ensures ints_len(result)==ints_len(el0) = use_scr ? tf_tok4(el0,32,elem,0,0,66,0,0,0,81,0,0,0,13,0,0,z) : el0;
 
+/// Computes updated state for typed-record frontend fold end.
 fn tf_fold_end(h0:ints,use_scr:bool,dep:int,q:int,lpz:int,zpz:int,trap:int) -> ints
 ensures ints_len(result)==ints_len(h0)
 = use_scr ? (tf_label_now(tf_tok(tf_t1(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_label_now(tf_tok4(tf_tok4(tf_tok4(tf_tk4(tf_tk4(h0,32,0,66,4,126,0,66,4),124,0,167,0,32,dep,167,0),54,0,trap,0,32,dep,0,0,66,0,0,0,81,0,0,0),4,0,0,zpz,32,0,0,0,66,4,0,0,126,0,0,0),167,0,0,0,40,0,trap,0,172,0,0,0,33,q,0,0),lpz),32,q,0,0,32,0,0,0,89,0,0,0,13,0,0,zpz),32,q,66,4,126,0,32,1),124,0,167,0,66,0,167,0),54,0,trap,0,32,q,0,0,66,1,0,0,124,0,0,0),33,q),12,0,0,lpz),zpz)) : h0;
+/// Computes updated state for typed-record frontend function slot base scr.
 fn tf_fb_scr(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)==ints_len(b0) = use_scr ? (tf_st3(tf_ld4(tf_label_now(tf_tok(tf_tk4(tf_tok4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_label_now(tf_t1(tf_t0((tf_label_now(tf_t1(tf_t0(tf_t1(tf_tok4(tf_tk4(tf_tok4(tf_tok4(tf_tk4(tf_t0(tf_tk4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(b0,32,0,66,4,126,0,66,4),124,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),33,dep,32,0,66,4,126,0),66,4,124,0,167,0,32,dep),66,1,0,0,124,0,0,0,167,0,0,0,54,0,trap,0),32,0,66,4,126,0,66,8),124,0,32,dep,32,0,66,4),126,0,126,0,124,0,33,soff),66),33,base,32,dep,66,0,81,0),13,0,0,lk,32,0,0,0,66,12,0,0,126,0,0,0),66,8,0,0,124,0,0,0,167,0,0,0,40,0,trap,0),172,0,33,base,32,0,66,4),126,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),32,base),125),33,k),lk)),66),33,q),lcp),32,q,0,0,32,k,0,0,89,0,0,0,13,0,0,zcp),32,base,32,q,124,0,66,4),126,0,32,1,124,0,167,0),40,0,trap,0,172,0,0,0,33,elem,0,0,32,q,0,0),66,4,126,0,32,soff,124,0),167,0,0,0,32,elem,0,0,167,0,0,0,54,0,trap,0),32,q,66,1,124,0,33,q),12,0,0,lcp),zcp)),base,trap)) : b0;
+/// Computes updated state for typed-record frontend fold tail continue.
 fn tf_fold_tail_go(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let q__99115=k+1,acc=k+10,elem=k+11,soff=k+12,dep=k+13,base=k+14,lcp=z+1,zcp=lcp+1,lk=zcp+1,lpz=z+4,zpz=lpz+1,trap=320+fnm in
   tf_iter_done(tf_fold_end(tf_loop_inc(tf_iter_pop(tf_tok(iterate(tf_load_capture,count,tf_t1(tf_t1(tf_iter_load((tf_fe_end(tf_t1(tf_t0(tf_tok(tf_fe_addr((tf_loop_hdr(tf_label_now(tf_t1(tf_t0((tf_fb_scr(tf_count_gate(tf_mv(tf_iter_save(iterate(tf_spill_capture,count,(ints_set(s,4,use_scr ? z+5 : z)),g,node,count,k),owned,false,acc),sr,k),k,trap),use_scr,dep,soff,base,q__99115,k,lk,elem,lcp,zcp,trap)),66),33,q__99115),l),q__99115,k,z)),use_scr,q__99115,sr,soff,trap),40,0,trap,0),172),33,elem),use_scr,elem,z)),owned,false,acc),32,elem),32,q__99115),g,node,k,fnm),303,np,trap,f),owned,false,acc),q__99115,l,z),use_scr,dep,q__99115,lpz,zpz,trap),owned,false,acc);
 
+/// Updates state for typed-record frontend fold tail byte.
 fn tf_fold_tail_b(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = sr<0 ? ints_set(s, 0, 0) :
   tf_fold_tail_go(s,g,f,node,fnm,tf_n(g,node,5)-2,tf_np(g,f),owned,sr,owned && sr==0 && tf_f(g,fnm,3)==3,tf_np(g,fnm)+2,ints_get(s, 4, 0)+1,ints_get(s, 4, 0)+2);
 
+/// Computes updated state for typed-record frontend prepend tail2.
 fn tf_prepend_tail2(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_tok(tf_tk4(tf_ld4(tf_st3(tf_safe_addr(tf_t1(tf_t0(tf_label_now(tf_tok(tf_t1(tf_tok4(tf_t0(tf_t1(tf_safe_addr(tf_t1(tf_t0(tf_tok(tf_safe_addr(tf_tk4(tf_tok4(s,32,idx,0,0,66,0,0,0,85,0,0,0,4,0,0,z),32,idx,66,1,125,0,33,tmp),tmp,0),40,0,trap,0),172),33,k),idx,0),32,k),167),54,0,trap,0,32,idx,0,0,66,1,0,0,125,0,0,0),33,idx),12,0,0,l),z),66),33,idx),idx,0),val,trap)),32,len,66,1,124,0,167,0),54,0,trap,0);
 
 
 
+/// Computes updated state for typed-record frontend ce index.
 fn tf_ce_idx(j:ints,k:int,trap:int) -> ints ensures ints_len(result)==ints_len(j) = k==0 ? tf_hdr_idx(j,trap) : tf_hdr_idx(tf_p1(tf_p0(j,124),66,k),trap);
+/// Computes updated state for typed-record frontend concat elem.
 fn tf_concat_elem(s:ints,i:int,g:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let argc=tf_n(g,id,3),k=argc-1-i,v=tf_n(g,id,8+k),b=tf_n(g,id,7),trap=320+ints_get(s, 3, 0) in
    tf_node(tf_ce_idx(tf_node(tf_job((i==0 ? tf_ld4_p(tf_hdr_idx(tf_put4(s,54,0,trap,0,167,0,0,0,124,0,0,0,66,argc,0,0),trap)) : s),5,0,0,0,0),v),k,trap),b);
+/// Computes updated state for typed-record frontend binary.
 fn tf_bin(s:ints,op:int,a:int,b:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_node(tf_node(tf_p0(s,op),b),a);
@@ -337,23 +447,29 @@ ensures ints_len(result)==ints_len(s)
 
 
 
+/// Computes updated state for typed-record frontend op7 end.
 fn tf_op7_end(z0:ints,r:int,a:int) -> ints ensures ints_len(result)==ints_len(z0) = r>=0 ? z0 : tf_node(z0,a);
 
 
 
 
 
+/// Computes updated state for typed-record frontend 46 end.
 fn tf_46_end(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)==ints_len(z) = f46==1 && tf_f(g,fnm,3)==3 && tf_f(g,f,3)==3 ? tf_p0(tf_p1(tf_put4(tf_hdr_idx(tf_p0(tf_put(z,54,0,320+fnm,0),167),320+fnm),167,0,0,0,124,0,0,0,66,8,0,0,126,0,0,0),66,12),32) : z;
+/// Computes updated state for typed-record frontend op4 46 continue.
 fn tf_op4_46_go(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = f<1 || f>=ints_get(s, 3, 0) || tf_f(g,f,3)!=ty || tf_qt(g,f,0)!=ty || tf_qt(g,f,1)!=1 || (f46==1 && tf_qt(g,f,2)!=1) || tf_n(g,b,1)!=ty ||
    tf_n(g,a,1)!=1+2*f46 || n<2 || n>20-f46 || tf_f(g,f,2)!=n+f46 || tf_np(g,f)>24 ? ints_set(s, 0, 0) :
    tf_46_end(tf_node(tf_node((iterate(tf_stage_cap,n-2,tf_job(s,6+f46,f,id,0,0),g,id,n-2,f,2+f46)),b),a),g,f46,ints_get(s, 3, 0),f);
 
+/// Computes typed-record frontend base offset register set.
 fn tf_base_reg_s(cur:int,i:int,g:ints) -> int =
   tf_n(g,cur,0)==8 && tf_n(g,cur,1)==3 ? tf_n(g,cur,6) : cur;
+/// Runs iteration for typed-record frontend base offset register.
 fn tf_base_reg(g:ints,fnm:int,id:int) -> int =
   tf_region(g,fnm,iterate(tf_base_reg_s,32,id,g));
+/// Computes updated state for typed-record frontend register length.
 fn tf_reg_len(s:ints,g:ints,fnm:int,x:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let rx=tf_region(g,fnm,x) in
@@ -361,9 +477,11 @@ ensures ints_len(result)==ints_len(s)
   tf_n(g,x,0)==42 && tf_n(g,x,1)==3 ? tf_t1(s,66,tf_n(g,x,3)) :
   tf_n(g,x,0)==8 && tf_n(g,x,1)==3 ? (let br=tf_base_reg(g,fnm,tf_n(g,x,6)) in br<0 ? ints_set(s, 0, 0) : tf_t1(s,32,br)) :
   ints_set(s, 0, 0);
+/// Computes updated state for typed-record frontend op6 47.
 fn tf_op6_47(s:ints,g:ints,fnm:int,a:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_t0(tf_reg_len(tf_reg_len(s,g,fnm,tf_n(g,a,6)),g,fnm,tf_n(g,a,7)),124);
+/// Computes updated state for typed-record frontend op7 cat.
 fn tf_op7_cat(s:ints,g:ints,fnm:int,rl:int,rr:int,b:int,c:int,l:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let np=tf_np(g,fnm),m=l+1,z=m+1 in
@@ -376,6 +494,7 @@ ensures ints_len(result)==ints_len(s)
       4,m,rl,z,0),
     32,np),4,0,0,l),89),66,0),32,np),33,np),
   b);
+/// Computes updated state for typed-record frontend op7 continue.
 fn tf_op7_go(s:ints,g:ints,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let fnm=ints_get(s, 3, 0),rx=tf_region(g,fnm,a),l=ints_get(s, 4, 0)+1,z=l+1 in
@@ -388,6 +507,7 @@ fn tf_op7_go(s:ints,g:ints,a:int,b:int,c:int) -> ints
      (let rl=tf_region(g,fnm,tf_n(g,a,6)),rr=tf_region(g,fnm,tf_n(g,a,7)) in
      rl<0 || rr<0 ? ints_set(s, 0, 0) : tf_op7_cat(s,g,fnm,rl,rr,b,c,l)) :
    ints_set(s, 0, 0);
+/// Computes updated state for typed-record frontend expression continue.
 fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = op==1 ? tf_var(s,g,id) : op==2 ? tf_lit(s,g,id) :
@@ -532,6 +652,7 @@ op==175 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s
    op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : op>=22 && op<=24 ? (op==22 ? 130 : op+110) : op>=32 && op<=34 ? op+95 : op>=48 && op<=52 ? op+87 : 0) in k__98039==0 || n!=2 ? ints_set(s, 0, 0) : tf_bin(s,k__98039,a,b));
 
 
+/// Computes updated state for typed-record frontend dispatch byte.
 fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = k==1 ? (a>=1 && a<=ints_get(g, 1, 0) ? (let nb=9+26*(a-1) in tf_expr_go(s,g,a,ints_get(g, nb, 0),ints_get(g, nb+1, 0),ints_get(g, nb+6, 0),ints_get(g, nb+7, 0),ints_get(g, nb+8, 0),ints_get(g, nb+5, 0))) : tf_expr_go(s,g,a,0,0,0,0,0,0)) : k==2 ? tf_tok(s,a,b,c,d) : k==3 ? tf_label_now(s,a) :
@@ -545,51 +666,64 @@ fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
   tf_fold_tail_b(s,g,a,b,fnm__97032,owned,r>=0 ? r : (owned ? 0 : 0-1))) : k==8 ? (let fnm__98038=ints_get(s, 3, 0),k=tf_np(g,fnm__98038)+2,val=k+13,len=k+14,idx=k+15,tmp=k+16,
      l=ints_get(s, 4, 0)+1,z=l+1,trap=320+fnm__98038 in
   tf_prepend_tail2(tf_label_now(tf_t1(tf_t1(tf_t1(tf_tk4(tf_tk4(tf_t0(tf_tok(tf_ld4(tf_t1(ints_set(s,4,z),33,val)),40,0,trap,0),172),33,len,32,val,32,val,32,len),66,1,124,0,81,0,125,0),33,val),32,len),33,idx),l),k,val,len,idx,tmp,l,z,trap)) : k==9 ? tf_op7_go(s,g,a,b,c) : ints_set(s, 0, 0);
+/// Computes updated state for typed-record frontend dispatch.
 fn tf_dispatch(s:ints,g:ints,p:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_dispatch_b(s,g,ints_get(s, p, 0),ints_get(s, p+1, 0),ints_get(s, p+2, 0),ints_get(s, p+3, 0),ints_get(s, p+4, 0));
+/// Computes updated state for typed-record frontend tick.
 fn tf_tick(s:ints,i:int,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let z=ints_get(s, 1, 0) in
    z==0 || ints_get(s, 0, 0)!=1 ? s : tf_dispatch(ints_set(s,1,z-1),g,925000+5*(z-1));
+/// Computes updated state for typed-record frontend extent compare equal.
 fn tf_extent_eq(s:ints,slot:int,exact:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_t0(tf_l66(s,slot,exact),85),13,0,0,trap);
+/// Computes typed-record frontend register sz.
 fn tf_reg_sz(g:ints,r:int) -> int =
   r>=0 && r<=2 ? ints_get(g, 5+r, 0) :
   r>=3 && r<=7 && ints_get(g, 4, 0)<-3 && ints_get(g, 4, 0)>-1000 ? ints_get(g, 9+26*ints_get(g, 1, 0)+44*ints_get(g, 2, 0)+r-3, 0) : 0;
+/// Computes typed-record frontend register offset set.
 fn tf_reg_off_s(a:int,k:int,g:ints) -> int = a+tf_reg_sz(g,k);
+/// Updates state for typed-record frontend gate loan continue.
 fn tf_gate_loan_go(s:ints,g:ints,i:int,f:int,region:int,t:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_qt(g,f,i)!=3 ? s : region<0 || region>7 ? ints_set(s, 0, 0) :
   let p=region+region,n=tf_reg_sz(g,region),at=4*iterate(tf_reg_off_s,region,0,g) in
   n<1 ? ints_set(s, 0, 0) : tf_extent_eq(tf_extent_eq(s,p,n,t),p+1,at,t);
 
+/// Computes updated state for typed-record frontend gate loan.
 fn tf_gate_loan(s:ints,i:int,g:ints,f:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_gate_loan_go(s,g,i,f,tf_rr(g,f,i),320+f);
+/// Updates state for typed-record frontend gate byte.
 fn tf_gate_b(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = owner<1 || owner>4194304 || a<0 || a>4194304 || (b<0 || b>524288) || (c<0 || c>524288) || (d<0 || d>524288) || (e<0 || e>524288) || (f2<0 || f2>524288) || (g2<0 || g2>524288) || extent!=4*(owner+a+b+c+d+e+f2+g2) ? ints_set(s, 0, 0) :
   tf_tok4(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0,66,extent==4*owner ? (tf_f(g,f,3)==3 && extent>32768 ? 4*extent : extent<131072 ? 131072 : extent) : extent,0,0,85,0,0,0,13,0,0,320+f);
 // Public record vectors group region descriptors before scalar parameters.
 // Normalize them into the internal logical order once, at the root entry.
+/// Computes updated state for typed-record frontend public save.
 fn tf_public_save(s:ints,i:int,np:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_mv(s,i,np+i);
+/// Computes updated state for typed-record frontend pp hi.
 fn tf_pp_hi(a:ints,hi:bool,np:int,incoming:int,p:int) -> ints
  ensures ints_len(result)==ints_len(a)
  = hi ? tf_mv(a,np+incoming+1,p+1) : a;
+/// Computes updated state for typed-record frontend pp emit.
 fn tf_pp_emit(s:ints,g:ints,f:int,i:int,np:int,p:int,r:int,total:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let incoming=tf_qt(g,f,i)==3 ? r+r : (total+total)+p-(r+r) in
    tf_pp_hi(tf_mv(s,np+incoming,p),tf_qt(g,f,i)==3 || tf_qt(g,f,i)==5,np,incoming,p);
 
+/// Computes updated state for typed-record frontend public param.
 fn tf_public_param(s:ints,i:int,g:ints,f:int,np:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let p=tf_pr(g,f,i),r=tf_rr(g,f,i),total=tf_rr(g,f,tf_f(g,f,2)) in
    r<0 || r>2147483647 || total<0 || total>2147483647 ? ints_set(s, 0, 0) :
    tf_pp_emit(s,g,f,i,np,p,r,total);
+/// Updates state for typed-record frontend done.
 fn tf_done(s:ints,own:bool,is5:bool,f:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = ints_get(s, 0, 0)!=1 || ints_get(s, 1, 0)!=0 ? ints_set(s, 0, 0) :
@@ -598,15 +732,18 @@ fn tf_done(s:ints,own:bool,is5:bool,f:int) -> ints
 // short-circuit bool ops, and calls to earlier scalar helpers. Mark backward
 // in a 512-node window [lo,root], assign compact frame slots in s[16..527],
 // and emit each marked node once. Falls back cleanly to tf_tick when ineligible.
+/// Computes updated state for typed-record projection mark arg.
 fn tp_mark_arg(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let x=tf_n(g,id,6+j) in
   ints_get(s, 5, 0)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,tp_b1(s)+(x-lo),1);
+/// Updates state for typed-record projection mark set.
 fn tp_mark_set(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_set(s,tp_b1(s)+(tf_n(g,id,6+j)-lo),1);
 
 
+/// Computes updated state for typed-record projection mark d.
 fn tp_mark_d(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 5, 0)!=1 || (ints_get(s, tp_b1(s)+(id-lo), 0)!=1 && k!=67 && k!=150 && k!=151 && (k!=3 || ints_get(s, 911999, 0)!=0)) ? s :
@@ -623,28 +760,35 @@ ensures ints_len(result)==ints_len(s)
     ints_set(s,5,0) :
   ((k==67||k==150||k==151) ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),tp_b1(s)+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104||k==142||k==144?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129||k==143||k==146||k==147||k==148||k==175?4:(arity<3?arity:3)),s,g,id,lo)));
 
+/// Computes updated state for typed-record projection mark.
 fn tp_mark(s:ints,i:int,g:ints,n:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let id=n-i in
   tp_mark_d(s,g,id,ints_get(s, 6, 0),tf_n(g,id,5),tf_n(g,id,0));
+/// Computes updated state for typed-record projection assign.
 fn tp_assign(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, tp_b1(s)+i, 0)!=1 ? s :
   let c=ints_get(s, 7, 0),lo=ints_get(s, 6, 0),nd=lo+i,step=tf_n(g,nd,0)==4?18:(tf_n(g,nd,1)==5?2:1) in
   ints_set(ints_set(s, tp_b0(s)+i, c), 7, c+step);
+/// Computes updated state for typed-record projection cond arm.
 fn tp_cond_arm(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)==ints_len(s) = ty5 ? tf_ld2(s,v) : tf_t1(s,32,v);
+/// Computes updated state for typed-record projection boolean arm.
 fn tp_bool_arm(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)==ints_len(s) = is_v ? tf_t1(s,32,v) : (k==1 ? tf_t1(s,65,1) : tf_t0(s,65));
 
+/// Computes updated state for typed-record projection push arg.
 fn tp_push_arg(s:ints,j:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),x=tf_n(g,id,6+j) in
   let slot=np+ints_get(s, tp_b0(s)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
 
 
+/// Computes updated state for typed-record projection iter push capacity.
 fn tp_iter_push_cap(s:ints,i:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),x=tf_n(g,id,8+i) in
   let slot=np+ints_get(s, tp_b0(s)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+/// Computes updated state for typed-record projection opcode continue.
 fn tp_op_go(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = k==5 ? (let __ia1078_4=tf_n(g,id,1)==5 in let __lv1078_0=ints_get(s, 4, 0)+1,__lv1078_1=__lv1078_0+1 in
@@ -781,51 +925,66 @@ k==175 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, tp_
    k==16 ? 87 : k==17 ? 85 : k==18 ? 89 : k>=22 && k<=24 ? (k==22 ? 130 : k+110) : k>=32 && k<=34 ? k+95 : k>=48 && k<=52 ? k+87 : 0) in op__98043==0 ? ints_set(s, 0, 0) :
   tf_t0(tf_t1(tf_t1(s,32,a),32,b),op__98043));
 
+/// Computes updated state for typed-record projection opcode.
 fn tp_op(s:ints,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),k=tf_n(g,id,0) in
   k==2 ? tf_lit(s,g,id) : k==1 ? tf_var(s,g,id) :
   tp_op_go(s,g,id,np,k,np+ints_get(s, tp_b0(s)+(tf_n(g,id,6)-lo), 0),np+ints_get(s, tp_b0(s)+(tf_n(g,id,7)-lo), 0),np+ints_get(s, tp_b0(s)+(tf_n(g,id,8)-lo), 0));
 
+/// Computes updated state for typed-record projection row st.
 fn tp_row_st(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)==ints_len(v) = ty==5 ? tf_st2(v,slot) : tf_t1(v,33,slot);
+/// Computes updated state for typed-record projection row.
 fn tp_row(s:ints,i:int,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 || ints_get(s, tp_b1(s)+i, 0)!=1 ? s :
   let id=lo+i,slot=np+ints_get(s, tp_b0(s)+i, 0) in
   tp_row_st(tp_op(s,g,id,np),tf_n(g,id,1),slot);
+/// Computes typed-record projection is br.
 fn tp_is_br(k:int) -> int = (k==5 || k==19 || k==20 || k==158) ? 1 : 0;
+/// Computes typed-record projection has br set.
 fn tp_has_br_s(a:int,i:int,g:ints,lo:int,s:ints) -> int = a==1 ? 1 : (ints_get(s, tp_b1(s)+i, 0)==1 && tp_is_br(tf_n(g,lo+i,0))==1 ? 1 : 0);
+/// Computes typed-record projection any br set.
 fn tp_any_br_s(a:int,i:int,g:ints,lo:int) -> int = a==1 ? 1 : tp_is_br(tf_n(g,lo+i,0));
+/// Computes updated state for typed-record projection le copy.
 fn tp_le_copy(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = src==dst || src<lo || dst<lo ? s :
   let ss=np+ints_get(s, tp_b0(s)+(src-lo), 0),sd=np+ints_get(s, tp_b0(s)+(dst-lo), 0) in
   tf_n(g,dst,1)==5 ? tf_st2(tf_ld2(s,ss),sd) : tf_t1(tf_t1(s,32,ss),33,sd);
+/// Computes updated state for typed-record projection ld root.
 fn tp_ld_root(s:ints,g:ints,root:int,slot:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tf_n(g,root,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+/// Computes typed-record projection sh lca step.
 fn tp_sh_lca_step(a:int,i:int,s:ints) -> int =
   let pk=tp_pk(s),b1=(a/pk)-1,b2=(a%pk)-1 in
   b1==b2 || b1==-1 || b2==-1 ? a :
   b1<b2 ? (ints_get(s, tp_b2(s)+((b1/2)-1), 0)+1)*pk+(b2+1) :
   (b1+1)*pk+(ints_get(s, tp_b2(s)+((b2/2)-1), 0)+1);
+/// Returns whether typed-record projection sh lca done.
 fn tp_sh_lca_done(s:ints,res:int) -> bool =
   let pk=tp_pk(s),r1=(res/pk)-1,r2=(res%pk)-1 in r1==r2 || r1==-1 || r2==-1;
+/// Runs iteration for typed-record projection sh lca more.
 fn tp_sh_lca_more(s:ints,res:int) -> int =
   tp_sh_lca_done(s,res) ? res : iterate(tp_sh_lca_step,224,res,s);
+/// Runs iteration for typed-record projection sh lca.
 fn tp_sh_lca(s:ints,b1:int,b2:int) -> int =
   b1==0 ? b2 : b2==0 ? b1 : b1==b2 ? b1 : b1==-1 || b2==-1 ? -1 :
   let pk=tp_pk(s),res=tp_sh_lca_more(s,iterate(tp_sh_lca_step,32,(b1+1)*pk+(b2+1),s)) in
   let r1=(res/pk)-1,r2=(res%pk)-1 in
   r1==r2 ? r1 : -1;
+/// Computes updated state for typed-record projection sh merge.
 fn tp_sh_merge(s:ints,x:int,lo:int,id:int,blk:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = x<lo || x>=id || ints_get(s, tp_b1(s)+(x-lo), 0)!=1 ? s :
   let xi=x-lo,old=ints_get(s, tp_b2(s)+xi, 0) in
   old==blk ? s : ints_set(s,tp_b2(s)+xi,tp_sh_lca(s,old,blk));
+/// Computes updated state for typed-record projection sh merge j.
 fn tp_sh_merge_j(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tp_sh_merge(s,tf_n(g,id,6+j),lo,id,blk);
+/// Computes updated state for typed-record projection sh dom one.
 fn tp_sh_dom_one(s:ints,i:int,g:ints,lo:int,root:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let idx=(root-lo)-i,id=lo+idx,d=ints_get(s, tp_b2(s)+idx, 0) in
@@ -833,6 +992,7 @@ ensures ints_len(result)==ints_len(s)
   let k=tf_n(g,id,0),ar=tf_n(g,id,5),base=2*(idx+1),dd=(d==0 ? -1 : d) in
   tp_is_br(k)==1 ? (k==158 ? tp_sh_merge(s,tf_n(g,id,6),lo,id,base) : tp_sh_merge(tp_sh_merge(k==5 ? tp_sh_merge(s,tf_n(g,id,8),lo,id,base+1) : s,tf_n(g,id,7),lo,id,k==20?base+1:base),tf_n(g,id,6),lo,id,dd)) :
   iterate(tp_sh_merge_j,k==3||k==4||k==59||k==70||k==74||k==87||k==92||k==104||k==142||k==143||k==144||k==146||k==147||k==148||k==175?ar:(ar<3?ar:3),(k==67||k==148||k==150||k==151||(k==3&&ints_get(s,911999,0)==0))&&d==0?ints_set(s,tp_b2(s)+idx,-1):s,g,id,lo,dd);
+/// Computes updated state for typed-record projection sh link one.
 fn tp_sh_link_one(s:ints,i:int,span:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let idx=(span-1)-i,d=ints_get(s, tp_b2(s)+idx, 0) in
@@ -840,26 +1000,32 @@ ensures ints_len(result)==ints_len(s)
   d==-1 ? ints_set(ints_set(s, tp_b3(s)+idx, ints_get(s, 10, 0)), 10, idx) :
   let slot=tp_b4(s)+(d-2) in
   ints_set(ints_set(s, tp_b3(s)+idx, ints_get(s, slot, 0)), slot, idx);
+/// Computes updated state for typed-record projection sh push.
 fn tp_sh_push(s:ints,kind:int,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let sp=ints_get(s, 9, 0) in
   ints_get(s, 0, 0)!=1 || sp<0 || sp>=(ints_len(s)==4194304?4096:740) ? ints_set(s, 0, 0) :
   ints_set(ints_set(s, tp_stk(s)+sp, 8*arg+kind), 9, sp+1);
+/// Computes updated state for typed-record projection sh push opt.
 fn tp_sh_push_opt(s:ints,idx:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = idx<0 ? s : tp_sh_push(s,0,idx);
+/// Computes updated state for typed-record projection sh br push.
 fn tp_sh_br_push(s:ints,idx:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tp_sh_push_opt(tp_sh_push(tp_sh_push(tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s,ints_get(s, tp_b3(s)+idx, 0)),3,idx),ints_get(s, tp_b4(s)+2*idx+1, 0)),2,idx),1,idx),ints_get(s, tp_b4(s)+2*idx, 0));
+/// Computes updated state for typed-record projection sh arm end.
 fn tp_sh_arm_end(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let id=lo+idx,k=tf_n(g,id,0),l=ints_get(s, tp_b2(s)+idx, 0),z=l+1,sid=np+ints_get(s, tp_b0(s)+idx, 0) in
   arm==0 ?
     tf_tok(k==20 ? tf_t1(tf_t1(s,65,1),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,7),id),5,0,0,z) :
     tf_label_now(k==19 ? tf_t1(tf_t0(s,65),33,sid) : tp_le_copy(s,g,lo,np,tf_n(g,id,k==5?8:7),id),z);
+/// Updates state for typed-record projection loop set.
 fn tp_loop_set(s:ints,lc:int,lb:int,rs:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_set(ints_set(ints_set(s,980990,lc),980991,lb),980992,rs);
+/// Computes updated state for typed-record projection loop enter2.
 fn tp_loop_enter2(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let sb=tp_b5(s)+3*arg in
@@ -867,17 +1033,21 @@ ensures ints_len(result)==ints_len(s)
   let s2=ints_set(ints_set(tp_loop_set(s1,lc,lb,rs),4,lb),tp_b2(s1)+arg,lc) in
   let s4=tf_label_now(tf_t1(tf_t1(s2,66,0),33,rs),lc) in
   tp_sh_push_opt(tp_sh_push(tp_sh_push_opt(s4,ints_get(s4,tp_b3(s4)+arg,0)),4,arg),ints_get(s4,tp_b4(s4)+2*arg,0));
+/// Computes updated state for typed-record projection loop enter.
 fn tp_loop_enter(s:ints,arg:int,rs:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lc=ints_get(s,4,0)+1 in
   tp_loop_enter2(s,arg,rs,lc,lc+1,ints_get(s,980990,0),ints_get(s,980991,0),ints_get(s,980992,0));
+/// Computes updated state for typed-record projection loop exit2.
 fn tp_loop_exit2(s:ints,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tp_loop_set(tf_label_now(tf_tok(s,12,0,0,lc),lb),pc,pb,pr);
+/// Computes updated state for typed-record projection loop exit.
 fn tp_loop_exit(s:ints,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lc=ints_get(s,tp_b2(s)+arg,0),sb=tp_b5(s)+3*arg in
   tp_loop_exit2(s,lc,lc+1,ints_get(s,sb,0),ints_get(s,sb+1,0),ints_get(s,sb+2,0));
+/// Computes updated state for typed-record projection sh exec.
 fn tp_sh_exec(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = kind==0 ? (let __lv1083_0=lo+arg,__lv1083_1=tf_n(g,__lv1083_0,0),__lv1083_2=np+ints_get(s, tp_b0(s)+arg, 0) in
@@ -890,42 +1060,53 @@ ensures ints_len(result)==ints_len(s)
   kind==3 ? tp_sh_arm_end(s,g,lo,np,arg,1) :
   kind==4 ? tp_loop_exit(s,arg) :
   ints_set(s, 0, 0);
+/// Computes updated state for typed-record projection sh step.
 fn tp_sh_step(s:ints,i:int,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let sp=ints_get(s, 9, 0) in
   ints_get(s, 0, 0)!=1 || sp<=0 ? s :
   let fr=ints_get(s, tp_stk(s)+(sp-1), 0) in
   tp_sh_exec(ints_set(s,9,sp-1),g,lo,np,fr%8,fr/8);
+/// Updates state for typed-record projection shbr end.
 fn tp_shbr_end(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
 = ints_get(s1, 9, 0)!=0 ? ints_set(s1, 0, 0) : tp_ld_root(s1,g,root,np+ints_get(s1, tp_b0(s1)+(root-lo), 0));
+/// Computes updated state for typed-record projection shbr more.
 fn tp_shbr_more(s:ints,g:ints,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 || ints_get(s, 9, 0)<=0 ? s : iterate(tp_sh_step,ints_len(s)==4194304?32768:4992,s,g,lo,np);
+/// Updates state for typed-record projection shbr run.
 fn tp_shbr_run(s1:ints,g:ints,root:int,lo:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s1)
 = tp_shbr_end(tp_shbr_more(iterate(tp_sh_step,128,tp_sh_push_opt(ints_set(s1,9,0),ints_get(s1, 10, 0)),g,lo,np),g,lo,np),g,root,lo,np);
+/// Updates state for typed-record projection shbr root.
 fn tp_shbr_root(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = tp_shbr_run(iterate(tp_sh_link_one,span,ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,2*span,iterate(tp_sh_dom_one,span,ints_set(iterate(tp_fill,span,s,tp_b2(s),0),tp_b2(s)+(root-lo),-1),g,lo,root),tp_b4(s),-1),10,-1),980990,0),980991,0),980992,0),span),g,root,lo,np);
+/// Computes updated state for typed-record projection root.
 fn tp_root(s:ints,g:ints,root:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),span=root-lo+1 in
   iterate(tp_has_br_s,span,0,g,lo,s)==1 ? tp_shbr_root(s,g,root,lo,span,np) :
   tp_ld_root(iterate(tp_row,span,s,g,lo,np),g,root,np+ints_get(s, tp_b0(s)+(root-lo), 0));
+/// Computes updated state for typed-record projection assign conditional.
 fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 5, 0)==1 ? iterate(tp_assign,span,s,g) : s;
+/// Computes updated state for typed-record frontend prologue.
 fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)==ints_len(s) =
  pub ? (iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,(tf_gate_b(tf_tok(s,307,np,cnt,0),f,g,ints_get(g, 5, 0),ints_get(g, 6, 0),ints_get(g, 7, 0),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),ints_get(g, 8, 0))),np),g,f,np)) : tf_tok(s,302,np,cnt,0);
 
+/// Computes updated state for typed-record frontend tick blk.
 fn tf_tick_blk(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 || ints_get(s, 1, 0)==0 ? s : iterate(tf_tick,64,s,g);
+/// Updates state for typed-record frontend body.
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=ints_get(s, 5, 0)==1,cnt=ints_get(s, 7, 0) in
  ((forced && !ok) || (!own && ok && np+cnt>tp_wc(s)) ? ints_set(s, 0, 0) :
  tf_done((forced || (!own && ok && np+cnt<=tp_wc(s))) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
+/// Computes updated state for typed-record frontend prep.
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :
@@ -934,33 +1115,39 @@ ensures ints_len(result)==ints_len(s)
       lo=(pr>=lo0 && pr<root) ? pr+1 : lo0,
       span=root-lo+1 in
   tf_body(tp_assign_if(iterate(tp_mark,span,ints_set(ints_set(ints_set(ints_set(ints_set(iterate(tp_fill,span,s,tp_b1(s),0), 5, 1), 6, lo), 7, 0), 911999, iterate(tp_any_br_s,span,0,g,lo)), tp_b1(s)+(root-lo), 1),g,root),span,g),g,f,root,np,pub,own,forced);
+/// Computes updated state for typed-record frontend function continue.
 fn tf_function_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 ? s :
   root<1 || np<1 || np>24 || forced && (np!=1 || own || root>512) ? ints_set(tf_label_now(ints_set(s,3,f),f),0,0) :
   tf_prep(tf_label_now(ints_set(s,3,f),f),g,f,root,np,pub,own,forced);
 
+/// Computes updated state for typed-record frontend function.
 fn tf_function(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = let f=i+1 in
   tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),(f==ints_get(g, 3, 0) || (f==(ints_get(g, 3, 0)&65535) && tf_f(g,f,3)==3)),tf_f(g,f,3)==3,f==ints_get(g, 4, 0));
+/// Computes updated state for typed-record frontend fix byte.
 fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = (op==0 || op==40 || op==54 || op==303) ?
      ints_set(op==303 ? ints_set(s,p+3,ints_get(s, 985000+c, 0)) : s,p+2,ints_get(s, 985000+b, 0)) :
    (op>=4 && op<=5 || op>=12 && op<=13) ?
      ints_set(s,p+3,ints_get(s, 985000+c, 0)) : s;
+/// Computes updated state for typed-record frontend fix.
 fn tf_fix(s:ints,i:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let p=(11008+5*i),op=ints_get(s, p, 0) in
    (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? s :
    (op==4 || op==5 || op==12 || op==13) ? ints_set(s,p+3,ints_get(s, 985000+ints_get(s, p+3, 0), 0)) :
    ints_set(op==303 ? ints_set(s,p+3,ints_get(s, 985000+ints_get(s, p+3, 0), 0)) : s,p+2,ints_get(s, 985000+ints_get(s, p+2, 0), 0));
+/// Computes updated state for typed-record frontend finalize.
 fn tf_finish(s:ints,entry:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let count=ints_get(s, 2, 0),start=ints_get(s, (985000+entry), 0) in
    ints_get(s, 0, 0)!=1 || count<1 || start<0 || start>=count ? s :
    ints_set(ints_set(ints_set(ints_set(iterate(tf_fix,count,s), 11004, 91001), 11005, count), 11006, start), 11007, n);
+/// Computes updated state for GS compiler lower owned layout source.
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let n=ints_get(g, 1, 0),f=ints_get(g, 2, 0),e0=ints_get(g, 3, 0),e=e0&65535,eff=e0>>16 in
