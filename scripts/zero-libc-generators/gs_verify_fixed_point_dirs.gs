@@ -133,7 +133,7 @@ fn run_ab(da:int, db:int, b:int) -> int =
 
 /// Return 1 if CLI argument equals the SHA-256 flag.
 fn is_flag_s(p:int) -> int =
-  (bslice_cstr_len(p, 32) == 8 && buf_u64(p, 0) == 3906083645759368493) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0) ? 1 : 0;
 
 /// Return 1 if CLI argument equals the dir-A flag.
 fn is_flag_da(p:int) -> int =
