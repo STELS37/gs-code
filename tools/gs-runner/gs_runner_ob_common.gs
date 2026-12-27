@@ -132,7 +132,7 @@ fn run_once(st:int, bin:int) -> int =
   let n = sys_read(out_r + (c0 & 0), st + 4096, 65536) in
   let nsafe = n > 0 ? n : 0 in
   let c1 = sys_close(out_r + (n & 0)) in
-  let zw = bslice_put_u64_le_ret(st + (c1 & 0), 528, 0) in
+  let zw = buf_set_u64(st + (c1 & 0), 528, 0) in
   let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
   let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528)) in
   let u5 = w34_rob_sset(st, 5, rc) in
@@ -141,20 +141,20 @@ fn run_once(st:int, bin:int) -> int =
 
 /// Fork and directly execute binary `bin` with explicit `argv_ptr` vector, storing exit status in `st`.
 fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
-  let u0 = bslice_put_u64_le_ret(st, 576, 0) in
+  let u0 = buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
   pid < 0 ? 254 :
   pid == 0 ? (
     let ex = sys_execve(bin, argv_ptr, st + 576) in
     sys_exit(127 + (ex & 0))
   ) :
-  let zw = bslice_put_u64_le_ret(st, 528, 0) in
+  let zw = buf_set_u64(st, 528, 0) in
   let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
 /// Populate one direct-exec `argv` slot in `st + 16384` from CLI argument `idx + 2`.
 fn fill_cli_argv_step(acc:int, idx:int, st:int) -> int =
-  let u = bslice_put_u64_le_ret(st, 16384 + idx * 8, cli_argv_ptr(idx + 2)) in
+  let u = buf_set_u64(st, 16384 + idx * 8, cli_argv_ptr(idx + 2)) in
   acc + (u & 0);
 
 /// Build an `argv` array from CLI arguments and invoke `run_direct_argv` without a shell.
@@ -162,7 +162,7 @@ fn run_direct_exec_cli(st:int, argc:int) -> int =
   argc < 3 ? 201 :
   let n = (argc - 2) > 63 ? 63 : (argc - 2) in
   let r0 = iterate(fill_cli_argv_step, n, 0, st) in
-  let z = bslice_put_u64_le_ret(st + (r0 & 0), 16384 + n * 8, 0) in
+  let z = buf_set_u64(st + (r0 & 0), 16384 + n * 8, 0) in
   let bin = cli_argv_ptr(2) in
   run_direct_argv(st + (z & 0), bin, st + 16384);
 
@@ -324,7 +324,7 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
     (has_shell_meta(sd, 256) != 0 || is_sh_tok_cstr(sd) != 0) ? (
       let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)
     ) :
-    let ap = bslice_put_u64_le_ret(sf, 16384, sd) in
+    let ap = buf_set_u64(sf, 16384, sd) in
     let s1 = w34_rob_sset(sf + (ap & 0), 17, 1) in
     next_p + (s1 & 0)
   ) :
@@ -338,7 +338,7 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   (has_shell_meta(dst + (z0 & 0), flen + 1) != 0 || (argc == 0 && is_sh_tok_cstr(dst) != 0)) ? (
     let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)
   ) :
-  let ap = bslice_put_u64_le_ret(sf, 16384 + argc * 8, dst) in
+  let ap = buf_set_u64(sf, 16384 + argc * 8, dst) in
   let s1 = w34_rob_sset(w34_rob_sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
   next_p + (s1 & 0);
 
@@ -359,7 +359,7 @@ fn run_capture_argv(st:int, argc:int) -> int =
   let bin = bslice_get_u64_le(st, 16384 + 16) in
   let ofd = sys_openat(0 - 100, outp, 131649, 420) in
   ofd < 0 ? 1 :
-  let u0 = bslice_put_u64_le_ret(st, 576, 0) in
+  let u0 = buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
   pid < 0 ? (254 + (sys_close(ofd) & 0)) :
   pid == 0 ? (
@@ -369,7 +369,7 @@ fn run_capture_argv(st:int, argc:int) -> int =
     sys_exit(127 + (ex & 0))
   ) :
   let cl = sys_close(ofd) in
-  let zw = bslice_put_u64_le_ret(st, 528, 0) in
+  let zw = buf_set_u64(st, 528, 0) in
   let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
@@ -387,7 +387,7 @@ fn run_stdin_argv(st:int, argc:int) -> int =
   let bin = bslice_get_u64_le(st, 16384 + 16) in
   let ifd = sys_openat(0 - 100, inp, 131072, 0) in
   ifd < 0 ? 1 :
-  let u0 = bslice_put_u64_le_ret(st, 576, 0) in
+  let u0 = buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
   pid < 0 ? (254 + (sys_close(ifd) & 0)) :
   pid == 0 ? (
@@ -397,7 +397,7 @@ fn run_stdin_argv(st:int, argc:int) -> int =
     sys_exit(127 + (ex & 0))
   ) :
   let cl = sys_close(ifd) in
-  let zw = bslice_put_u64_le_ret(st, 528, 0) in
+  let zw = buf_set_u64(st, 528, 0) in
   let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
@@ -468,7 +468,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
     next_pos + (s2 & 0)
   ) :
   let s2 = w34_rob_sset(s1, 10, w24_rob_sget(s1, 10) + 1) in
-  let z = bslice_put_u64_le_ret(s2, 16384 + argc * 8, 0) in
+  let z = buf_set_u64(s2, 16384 + argc * 8, 0) in
   let bin = bslice_get_u64_le(s2 + (z & 0), 16384) in
   let want_rc = w24_rob_sget(s2, 34) in
   let is_cat = is_cat_bin(bin) in
