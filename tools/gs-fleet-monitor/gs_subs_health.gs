@@ -1229,8 +1229,7 @@ fn sh_rc_key_mode_ok(mode:int) -> int =
 
 effect(mmap)
 /// Reads u32 little-endian from buf at off.
-fn sh_rc_u32(buf:int, off:int) -> int =
-  sh_cb(buf, off) | (sh_cb(buf, off + 1) << 8) | (sh_cb(buf, off + 2) << 16) | (sh_cb(buf, off + 3) << 24);
+fn sh_rc_u32(buf:int, off:int) -> int = buf_u64(buf, off) & 4294967295;
 
 effect(openat, read, close, mmap)
 /// Checks if "<prefix><tool>\0" exists via sys_stat (follows symlinks cleanly).

@@ -222,10 +222,7 @@ effect(mmap)
 fn ssl_sha_w_load(b:int, i:int) -> int =
   let blk = buf_u64(b, 896) in
   let o = blk + i * 4 in
-  let w = ((buf_byte(b, o) & 255) << 24) |
-          ((buf_byte(b, o + 1) & 255) << 16) |
-          ((buf_byte(b, o + 2) & 255) << 8) |
-          (buf_byte(b, o + 3) & 255) in
+  let w = bslice_get_u32_be(b, o) in
   let z = bslice_put_u32_le(b, 576 + i * 4, w) in
   b + (z & 0);
 
