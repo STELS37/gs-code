@@ -1,4 +1,5 @@
 // std/gmc_mcp.gs — MCP JSON-RPC 2.0 handlers, watchdog & symstore/cas tools.
+import "std/slice.gs"
 /// GMC MCP protocol framing/dispatch: gmc tool eq doctor. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_doctor(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
@@ -673,7 +674,7 @@ effect(openat, close, time, mem, proc)
 /// [gmc mcp] gmc resolve impact path. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_resolve_impact_path(st:int, off:int) -> int =
 let s0 = gmc_put_impact_rel_path(st, off) in
-let fd0 = sys_openat(0 - 100, s0 + off, 131072, 0) in
+let fd0 = sys_openat(0 - 100, s0 + off, 655360, 0) in
 fd0 >= 0 ? (let c0 = sys_close(fd0) in s0 + (c0 & 0)) :
 gmc_put_impact_abs_path(s0, off);
 /// GMC MCP protocol framing/dispatch: gmc capture impact. params: (st:int, has_store:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
