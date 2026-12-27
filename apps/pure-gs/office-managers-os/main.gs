@@ -33,7 +33,9 @@ machine OmGovernanceFsm {
 }
 
 node(DomainRouter)
+/// Evaluates om gov eval.
 fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=((a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||((a4 | a5) & -2) != 0)?1:0)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
+/// Evaluates om gov governance milestone 120 gate.
 fn om_gov_governance_milestone_120_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, rollback_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
 (tiers_ok & -2) != 0 || err_cnt < 0 || max_err < 0 ||
@@ -42,6 +44,7 @@ ensures (result >= -1 && result <= 4) =
 (rollback_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
 (err_cnt > 0 ? 3 : 4))));
+/// Evaluates om gov webhook sig skew guard.
 fn om_gov_webhook_sig_skew_guard(skew_sec:int, max_skew:int, sig_ok:int, replay_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_sec < 0 || max_skew < 0 ||
@@ -50,6 +53,7 @@ skew_sec < 0 || max_skew < 0 ||
 (skew_sec > max_skew && grace_flag == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 1 ? 2 :
 (skew_sec > 0 ? 3 : 4))));
+/// Evaluates om gov backup verify restore gate.
 fn om_gov_backup_verify_restore_gate(rpo_min:int, max_rpo:int, hash_ok:int, drill_ok:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rpo_min < 0 || max_rpo < 0 ||
@@ -59,6 +63,7 @@ rpo_min < 0 || max_rpo < 0 ||
 (drill_ok == 0 ? 1 :
 (rpo_min > max_rpo && exempt_flag == 1 ? 2 :
 (rpo_min > 0 ? 3 : 4)))));
+/// Evaluates om gov rate limit adaptive guard.
 fn om_gov_rate_limit_adaptive_guard(rps_pct:int, max_pct:int, burst_ok:int, ddosed_flag:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rps_pct < 0 || max_pct < 0 ||
@@ -68,6 +73,7 @@ rps_pct < 0 || max_pct < 0 ||
 (burst_ok == 0 ? 1 :
 (rps_pct > max_pct && grace_flag == 1 ? 2 :
 (rps_pct > 0 ? 3 : 4)))));
+/// Evaluates om gov dispatch v6 c2.
 fn om_gov_dispatch_v6_c2(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 25 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 <= a1 ? 4 :
@@ -116,6 +122,7 @@ fn om_gov_dispatch_v6_c2(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5
 (a5 == 0 ? 4 :
 (a4 == 1 ? 3 : 0)))))) : -1)))))));
 
+/// Evaluates om gov dispatch v6 c1.
 fn om_gov_dispatch_v6_c1(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 13 ? (((a0 | a1 | a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 == 1 || a4 == 1 ? 0 :
@@ -182,6 +189,7 @@ fn om_gov_dispatch_v6_c1(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5
 (a1 == 2 && a0 <= 2 ? 2 : 3))))) :
   om_gov_dispatch_v6_c2(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v6.
 fn om_gov_dispatch_v6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 1 ? (std_in_range(a0, 0, 10) == 0 || std_in_range(a1, 0, 10) == 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a5 == 1 ? 0 :
@@ -247,6 +255,7 @@ fn om_gov_dispatch_v6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:in
 (a1 >= a2 ? 0 : 4))))))) :
   om_gov_dispatch_v6_c1(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v8.
 fn om_gov_dispatch_v8(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 37 ? (a0 < 0 || a1 <= 0 || ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
 (a2 == 1 || (a0 > a1 && a3 == 0) ? 0 :
@@ -296,6 +305,7 @@ std_in_range(a2, 1, 100) == 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a0 >= 85 && a1 >= a2 && a4 == 1 ? 2 :
 (a0 >= 85 && a5 == 0 ? 3 : 4))))) :
 om_gov_dispatch_v6(dom_eff, a0, a1, a2, a3, a4, a5))))))));
+/// Evaluates om gov dispatch v11.
 fn om_gov_dispatch_v11(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 49 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
 a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
@@ -367,6 +377,7 @@ a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a2 < a3 && a0 >= 100 ? 2 :
 (a0 >= 50 || a1 >= 1 ? 3 : 4))))) :
 om_gov_dispatch_v8(dom_eff, a0, a1, a2, a3, a4, a5))))))))))));
+/// Evaluates om gov dispatch v16 c1.
 fn om_gov_dispatch_v16_c1(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 57 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a2 > 3 ||
 (a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
@@ -429,6 +440,7 @@ a3 < 0 || a3 > 1000 || a4 < 0 || a5 <= 0 ? -1 :
 (a3 > 25 ? 3 : 4))))) :
 om_gov_dispatch_v11(dom_eff, a0, a1, a2, a3, a4, a5))))))));
 
+/// Evaluates om gov dispatch v16.
 fn om_gov_dispatch_v16(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 69 ? (a0 < 0 || a1 <= 0 || a2 < 0 || a3 <= 0 ||
 a4 < 0 || a4 > 3 || (a5 & -2) != 0 ? -1 :
@@ -516,6 +528,7 @@ a3 < 0 || a3 > 3 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a4 > a5 ? 3 : 4)))))) :
   om_gov_dispatch_v16_c1(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v18.
 fn om_gov_dispatch_v18(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 77 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
 a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
@@ -579,6 +592,7 @@ a4 < 0 || a5 < 0 ? -1 :
 (a2 > a3 ? 2 :
 (a5 > 0 ? 3 : 4)))))) :
 om_gov_dispatch_v16(dom_eff, a0, a1, a2, a3, a4, a5))))))));
+/// Evaluates om gov dispatch v21.
 fn om_gov_dispatch_v21(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 89 ? (a0 < 0 || a1 <= 0 || (a2 & -2) != 0 ||
 a3 < 0 || a4 < 0 || a5 <= 0 ? -1 :
@@ -676,6 +690,7 @@ a3 <= 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
 (a2 * 2 >= a3 ? 2 :
 (a4 < 2 ? 3 : 4))))))) :
 om_gov_dispatch_v18(dom_eff, a0, a1, a2, a3, a4, a5))))))))))));
+/// Evaluates om gov dispatch v23.
 fn om_gov_dispatch_v23(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 dom_eff == 97 ? (a0 < 0 || a1 <= 0 || a2 < 0 || ((a3 | a4 | a5) & -2) != 0 ? -1 :
 (a4 == 1 || a3 == 0 ? 0 :
@@ -736,6 +751,7 @@ a2 < 0 || a3 < 0 || a4 <= 0 || (a5 & -2) != 0 ? -1 :
 (a3 > a4 ? 2 :
 (a0 >= 75 ? 3 : 4)))))) :
 om_gov_dispatch_v21(dom_eff, a0, a1, a2, a3, a4, a5))))))));
+/// Evaluates om gov dispatch v25 30 c2.
 fn om_gov_dispatch_v25_30_c2(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 101 ? (((a0 | a1) & -2) != 0 || a2 < 0 ||
 a3 <= 0 || ((a4 | a5) & -2) != 0 ? -1 :
@@ -766,6 +782,7 @@ a3 < 0 || a3 > 100 || ((a4 | a5) & -2) != 0 ? -1 :
 (a0 == a1 ? 3 : 4)))))) :
 om_gov_dispatch_v23(dom_eff, a0, a1, a2, a3, a4, a5))));
 
+/// Evaluates om gov dispatch v25 30 c1.
 fn om_gov_dispatch_v25_30_c1(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 117 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
 ((a3 | a4 | a5) & -2) != 0 ? -1 :
@@ -835,6 +852,7 @@ a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
   dom_eff == 128 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v25_30_c2(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v25 30.
 fn om_gov_dispatch_v25_30(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 105 ? ((a0 & -2) != 0 || a1 < 0 || a2 <= 0 ||
 (a3 & -2) != 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
@@ -909,6 +927,7 @@ a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
 (a2 < a3 ? 3 : 4))))) :
   om_gov_dispatch_v25_30_c1(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c10.
 fn om_gov_dispatch_v31_62_c10(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 249 ? om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,52,10,38) :
 (dom_eff == 250 ? om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36) :
@@ -923,6 +942,7 @@ fn om_gov_dispatch_v31_62_c10(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:in
 (dom_eff == 259 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,11,58) :
 (dom_eff == 260 ? om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35) : om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))))))))))));
 
+/// Evaluates om gov dispatch v31 62 c9.
 fn om_gov_dispatch_v31_62_c9(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 237 ? om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,80,35,55,12,40) :
   dom_eff == 238 ? om_gov_eval(a0,a1,a2,a3,a4,a5,85,80,50,70,25,45,10,35) :
@@ -938,6 +958,7 @@ fn om_gov_dispatch_v31_62_c9(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 248 ? om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35) :
   om_gov_dispatch_v31_62_c10(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c8.
 fn om_gov_dispatch_v31_62_c8(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 225 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 226 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
@@ -953,6 +974,7 @@ fn om_gov_dispatch_v31_62_c8(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 236 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c9(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c7.
 fn om_gov_dispatch_v31_62_c7(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 213 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 214 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
@@ -968,6 +990,7 @@ fn om_gov_dispatch_v31_62_c7(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 224 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c8(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c6.
 fn om_gov_dispatch_v31_62_c6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 201 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 202 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
@@ -983,6 +1006,7 @@ fn om_gov_dispatch_v31_62_c6(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 212 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c7(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c5.
 fn om_gov_dispatch_v31_62_c5(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 189 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 190 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
@@ -998,6 +1022,7 @@ fn om_gov_dispatch_v31_62_c5(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 200 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c6(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c4.
 fn om_gov_dispatch_v31_62_c4(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 177 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 178 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
@@ -1013,6 +1038,7 @@ fn om_gov_dispatch_v31_62_c4(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 188 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c5(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c3.
 fn om_gov_dispatch_v31_62_c3(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 165 ? om_gov_backup_verify_restore_gate(a0, a1, a2, a3, a4, a5) :
   dom_eff == 166 ? om_gov_rate_limit_adaptive_guard(a0, a1, a2, a3, a4, a5) :
@@ -1028,6 +1054,7 @@ fn om_gov_dispatch_v31_62_c3(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 176 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c4(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c2.
 fn om_gov_dispatch_v31_62_c2(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 153 ? (a0 < 0 || a1 < 0 ||
 ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
@@ -1056,6 +1083,7 @@ fn om_gov_dispatch_v31_62_c2(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int
   dom_eff == 164 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c3(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62 c1.
 fn om_gov_dispatch_v31_62_c1(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 141 ? (a0 < 0 || a1 <= 0 ||
 ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
@@ -1120,6 +1148,7 @@ a3 < 0 || ((a4 | a5) & -2) != 0 ? -1 :
   dom_eff == 152 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c2(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov dispatch v31 62.
 fn om_gov_dispatch_v31_62(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   dom_eff == 129 ? (a0 < 0 || a1 < 0 ||
 ((a2 | a3 | a4 | a5) & -2) != 0 ? -1 :
@@ -1203,12 +1232,16 @@ a3 < 0 || a4 < 0 || (a5 & -2) != 0 ? -1 :
   dom_eff == 140 ? om_gov_governance_milestone_120_gate(a0, a1, a2, a3, a4, a5) :
   om_gov_dispatch_v31_62_c1(dom_eff, a0, a1, a2, a3, a4, a5);
 
+/// Evaluates om gov d 261 336.
 fn om_gov_d_261_336(d:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (d <= 268 ? (d <= 264 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,52,10,38) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,51,10,37) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,11,58)))) : (d <= 288 ? (((d - 269) & 4) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,51,10,39) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,9,37) : om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56)))) : (((d - 289) & 4) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,91,87,61,77,31,49,10,37) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,87,81,53,71,27,45,9,35) : om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,50,11,56))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,92,88,62,78,32,50,10,38) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,88,82,54,72,28,46,9,36) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,51,11,57))))));
+/// Evaluates om gov d 337 472.
 fn om_gov_d_337_472(d:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (d <= 432 ? (d <= 416 ? (d <= 408 ? (d <= 344 ? (d <= 340 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,93,89,63,79,33,51,11,39) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,89,83,55,73,29,47,10,37) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,52,12,58))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,94,90,64,80,34,52,11,40) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,90,84,56,74,30,48,10,38) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,67,83,37,53,12,59)))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,35,53,11,41) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,91,85,57,75,31,49,10,39) : om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,68,84,38,54,12,60)))) : (d <= 412 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,36,54,11,42) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,92,86,58,76,32,50,10,40) : om_gov_eval(a0,a1,a2,a3,a4,a5,94,89,64,80,34,52,12,58))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,64,80,34,52,11,41) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,93,87,59,77,33,51,10,41) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,12,59))))) : (d <= 424 ? (d <= 420 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,67,83,37,55,11,43) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,94,88,60,78,34,52,10,42) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,65,81,35,53,12,57))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,11,42) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,93,87,59,77,33,51,10,41) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,65,81,35,53,12,58)))) : (d <= 428 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,67,83,37,55,11,43) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,94,88,60,78,34,52,10,42) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,12,59))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,11,42) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,93,87,59,77,33,51,10,41) : om_gov_eval(a0,a1,a2,a3,a4,a5,95,90,65,81,35,53,12,58)))))) : (d <= 456 ? (d <= 440 ? (d <= 436 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,67,83,37,55,11,43) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,94,88,60,78,34,52,10,42) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,66,82,36,54,12,59))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,93,68,84,38,56,12,44) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,95,89,61,79,35,53,11,43) : om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,67,83,37,55,13,60)))) : (d <= 444 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,99,94,69,85,39,57,13,45) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,90,62,80,36,54,12,44) : om_gov_eval(a0,a1,a2,a3,a4,a5,98,93,68,84,38,56,14,61))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,14,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,91,63,81,37,55,13,45) : om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,69,85,39,57,15,62))))) : (d <= 464 ? (d <= 460 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,93,68,84,38,56,14,48) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,90,62,80,36,54,13,44) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,71,86,40,58,15,60))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,66,82,37,55,13,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,38,56,14,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,15,62)))) : (d <= 468 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,93,67,83,38,55,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,91,64,81,36,54,13,45) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,15,61))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,38,56,14,48) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,65,81,37,55,13,46) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,71,86,40,58,15,62)))))));
+/// Evaluates om gov d 473 700.
 fn om_gov_d_473_700(d:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (d <= 564 ? (d <= 540 ? (d <= 536 ? (d <= 508 ? ((d & 3) == 3 ? om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,15,60+((d-473)>>2)) : ((((d-473)>>2) & 1) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,69,85,39,57,14,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,65,81,37,55,13,46)) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,38,56,14,47) : om_gov_eval(a0,a1,a2,a3,a4,a5,97,91,64,80,36,54,13,45)))) : (((d - 509) & 4) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,49) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,16,69))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,14,48) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,92,66,82,37,55,13,46) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,15,68))))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,48) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,50) : om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,37,55,13,46)))) : (d <= 544 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,49) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,16,68))) : ((((d-545)>>2) & 1) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,37,55,13,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,51+((d-545)>>3)))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,49) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,70,86,40,58,16,67-((d-545)>>3))))))) : (d <= 620 ? (d <= 592 ? (((d - 565) & 4) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,95,91,65,81,36,54,12,45) : om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,50))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,37,55,13,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,52)))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,37,55,13,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,52)))) : (d <= 644 ? (((d - 621) & 4) == 0 ? ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,49) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,51))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,96,92,66,82,37,55,13,46) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,48) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,50)))) : ((d & 3) == 1 ? om_gov_eval(a0,a1,a2,a3,a4,a5,97,93,67,83,38,56,14,47) : ((d & 3) == 2 ? om_gov_eval(a0,a1,a2,a3,a4,a5,98,94,68,84,39,57,15,49) : om_gov_eval(a0,a1,a2,a3,a4,a5,99,95,69,85,40,58,16,51))))));
+/// Evaluates om gov dispatch v31 108.
 fn om_gov_dispatch_v31_108(dom_eff:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (dom_eff <= 260 ? om_gov_dispatch_v31_62(dom_eff, a0, a1, a2, a3, a4, a5) :
 (dom_eff <= 700 ? ((dom_eff & 3) == 0 ? om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35) :
@@ -1221,6 +1254,7 @@ om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))));
 // precedes 1501..1872 (audit_mode=1, dom_eff=domain_id-800) to preserve 17052/17052
 
 // bit-exact parity with om_gs_governance_v267; effective audit=1 range is 1773..1872.
+/// Evaluates om gov dom eff v113.
 fn om_gov_dom_eff_v113(d:int) -> int =
 d < 1 || d > 1872 ? -1 :
 (d <= 100 ? d :
@@ -1231,6 +1265,7 @@ d < 1 || d > 1872 ? -1 :
 (d <= 1100 ? d - 500 :
 (d <= 1300 ? d - 600 :
 (d <= 1772 ? d - 700 : d - 800))))))));
+/// Evaluates om gov audit mode v113.
 fn om_gov_audit_mode_v113(d:int) -> int =
 d <= 100 ? 0 :
 (d <= 300 ? 1 :
@@ -1246,6 +1281,7 @@ d <= 100 ? 0 :
 (d <= 1400 ? 1 :
 (d <= 1772 ? 0 : 1))))))))))));
 node(GovernanceIngress)
+/// Evaluates om gs governance v113.
 fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
 (global_emergency & -2) != 0 || domain_id < 1 || domain_id > 1872 ? -1 :
 (global_emergency == 1 ?
