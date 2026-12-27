@@ -3936,6 +3936,14 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
         (let _w = buf_set_u64(st, 40, buf_u64(st, 96)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
       )
     ) :
+    // --max-age-days
+    (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==109 && tr_ub(a,3)==97 && tr_ub(a,4)==120 && tr_ub(a,5)==45 && tr_ub(a,6)==97 && tr_ub(a,7)==103 && tr_ub(a,8)==101 && tr_ub(a,9)==45 && tr_ub(a,10)==100 && tr_ub(a,11)==97 && tr_ub(a,12)==121 && tr_ub(a,13)==115 && tr_ub(a,14)==0) ? (
+      (i + 1 >= argc) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) : (
+        let ok = om_parse_u64(cli_argv_ptr(i + 1), st + 96) in
+        (ok == 0 || buf_u64(st, 96) < 1) ? (let _w = buf_set_u64(st, 64, 1) in st + (_w & 0)) :
+        (let _w = buf_set_u64(st, 136, buf_u64(st, 96)) + buf_set_u64(st, 80, i + 2) in st + (_w & 0))
+      )
+    ) :
     // --dry-run
     (tr_ub(a,0)==45 && tr_ub(a,1)==45 && tr_ub(a,2)==100 && tr_ub(a,3)==114 && tr_ub(a,4)==121 && tr_ub(a,5)==45 && tr_ub(a,6)==114 && tr_ub(a,7)==117 && tr_ub(a,8)==110 && tr_ub(a,9)==0) ? (
       let _w = buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, i + 1) in st + (_w & 0)
@@ -3958,8 +3966,23 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
     )
   );
 
-/// Scan one getdents64 entry, counting profile-prefixed entries and rotating excess in execute mode.
-effect(mmap, fs_rw) fn bko_scan_step(pos:int, _i:int, cfg:int) -> int =
+/// Unlink matching .meta and .sha256 sidecars for a rotated keycloak dump path jp[0..jlen); returns removed count.
+effect(mmap, fs_rw) fn bko_unlink_sidecars(jp:int, jlen:int) -> int =
+  let _m = tr_sb(jp,jlen,46)+tr_sb(jp,jlen+1,109)+tr_sb(jp,jlen+2,101)+tr_sb(jp,jlen+3,116)+tr_sb(jp,jlen+4,97)+tr_sb(jp,jlen+5,0) in
+  let rm = sys_unlinkat(0 - 100, jp, 0) == 0 ? 1 : 0 in
+  let _s = tr_sb(jp,jlen,46)+tr_sb(jp,jlen+1,115)+tr_sb(jp,jlen+2,104)+tr_sb(jp,jlen+3,97)+tr_sb(jp,jlen+4,50)+tr_sb(jp,jlen+5,53)+tr_sb(jp,jlen+6,54)+tr_sb(jp,jlen+7,0) in
+  let rs = sys_unlinkat(0 - 100, jp, 0) == 0 ? 1 : 0 in
+  let _z = tr_sb(jp, jlen, 0) in
+  rm + rs + ((_m + _s + _z) & 0);
+
+/// Return 1 if file at jp has mtime strictly older than now_sec - max_age_sec.
+effect(mmap, fs_ro) fn bko_is_expired(jp:int, now_sec:int, max_age_sec:int, sbuf:int) -> int =
+  (max_age_sec <= 0 || now_sec <= 0) ? 0 : (
+    sys_lstat(jp, sbuf) < 0 ? 0 : ((now_sec - buf_u64(sbuf, 88)) > max_age_sec ? 1 : 0)
+  );
+
+/// Scan one getdents64 entry, counting profile-matched entries and rotating excess/expired backups (+ keycloak sidecars).
+effect(mmap, fs_ro, fs_rw) fn bko_scan_step(pos:int, _i:int, cfg:int) -> int =
   let dn = buf_u64(cfg, 0) in
   pos >= dn ? pos : (
     let dbuf = buf_u64(cfg, 8) in
@@ -3972,19 +3995,31 @@ effect(mmap, fs_rw) fn bko_scan_step(pos:int, _i:int, cfg:int) -> int =
       let st = buf_u64(cfg, 40) in
       let sfx = buf_u64(cfg, 56) in
       let sfx_len = buf_u64(cfg, 64) in
+      let prof = buf_u64(cfg, 72) in
+      let max_age_sec = buf_u64(cfg, 80) in
+      let now_sec = buf_u64(cfg, 88) in
+      let sbuf = buf_u64(cfg, 96) in
       let matched = (bko_has_pfx(name, pfx, pfx_len, sc) == 1 && bko_has_sfx(name, sfx, sfx_len, sc) == 1) ? 1 : 0 in
       let _cnt = matched == 0 ? 0 : (
         let cur = buf_u64(st, 104) in
         let _w0 = buf_set_u64(st, 104, cur + 1) in
         let dry = buf_u64(st, 48) in
         let keep = buf_u64(st, 32) in
-        let _rot = (dry == 0 && cur >= keep) ? (
-          let jp = buf_u64(cfg, 48) in
-          let _jl = bko_join_path(jp, buf_u64(st, 8), name, sc) in
+        let jp = buf_u64(cfg, 48) in
+        let jlen = (max_age_sec > 0 || (dry == 0 && cur >= keep)) ? bko_join_path(jp, buf_u64(st, 8), name, sc) : 0 in
+        let expired = max_age_sec > 0 ? bko_is_expired(jp, now_sec, max_age_sec, sbuf) : 0 in
+        let should_rot = (cur >= keep || expired == 1) ? 1 : 0 in
+        let _wp = should_rot == 1 ? buf_set_u64(st, 152, buf_u64(st, 152) + 1) : 0 in
+        let _rot = (dry == 0 && should_rot == 1) ? (
+          let jl = jlen > 0 ? jlen : bko_join_path(jp, buf_u64(st, 8), name, sc) in
           let ur = sys_unlinkat(0 - 100, jp, 0) in
-          ur == 0 ? buf_set_u64(st, 112, buf_u64(st, 112) + 1) : 0
+          ur == 0 ? (
+            let _wr = buf_set_u64(st, 112, buf_u64(st, 112) + 1) in
+            let _ws = prof == 2 ? buf_set_u64(st, 160, buf_u64(st, 160) + bko_unlink_sidecars(jp, jl)) : 0 in
+            (_wr + _ws) & 0
+          ) : 0
         ) : 0 in
-        (_w0 + _rot) & 0
+        (_w0 + _wp + _rot) & 0
       ) in
       pos + reclen + (_cnt & 0)
     )
@@ -4166,7 +4201,7 @@ effect(mmap) fn bko_verify_receipt(rbuf:int, rlen:int, prof:int, op_id:int, out_
   );
 
 /// Execute --backup-orchestrate with fail-closed symlink, statfs, flock, chmod, fsync, and rotation checks.
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_backup_orchestrate(argc:int) -> int =
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_do_backup_orchestrate(argc:int) -> int =
   let mem = sys_mmap_rw(131072) in
   let st = mem in
   let rl = mem + 1024 in
@@ -4185,7 +4220,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
               buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) +
               buf_set_u64(st, 72, argc) + buf_set_u64(st, 80, 2) +
               buf_set_u64(st, 104, 0) + buf_set_u64(st, 112, 0) +
-              buf_set_u64(st, 120, 0) + buf_set_u64(st, 128, 0) in
+              buf_set_u64(st, 120, 0) + buf_set_u64(st, 128, 0) +
+              buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) +
+              buf_set_u64(st, 152, 0) + buf_set_u64(st, 160, 0) in
   let _p = iterate(bko_parse_step, 32, st, 0) in
   let prof = buf_u64(st, 0) in
   let dir = buf_u64(st, 8) in
@@ -4280,16 +4317,23 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
               let sfx = pfx + 512 in
               let sfx_len = bko_write_sfx(sfx, prof) in
               let dn = sys_getdents64(dfd, dbuf, 65536) in
+              let max_age_days = buf_u64(st, 136) in
+              let sbuf = jp + 1024 in
+              let _clk = max_age_days > 0 ? sys_clock_gettime(0, sbuf) : 0 in
+              let now_sec = max_age_days > 0 ? buf_u64(sbuf, 0) : 0 in
               let cfg = sc + 256 in
               let _c0 = buf_set_u64(cfg, 0, dn > 0 ? dn : 0) + buf_set_u64(cfg, 8, dbuf) +
                         buf_set_u64(cfg, 16, pfx) + buf_set_u64(cfg, 24, pfx_len) +
                         buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, jp) +
-                        buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) in
+                        buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) +
+                        buf_set_u64(cfg, 72, prof) + buf_set_u64(cfg, 80, max_age_days * 86400) +
+                        buf_set_u64(cfg, 88, now_sec) + buf_set_u64(cfg, 96, sbuf) in
               let _sc = dn <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
               let _ds = (dry == 0 && buf_u64(st, 112) > 0) ? sys_fsync(dfd) : 0 in
               let existing = buf_u64(st, 104) in
               let rotated = buf_u64(st, 112) in
-              let rot_plan = existing > keep ? (existing - keep) : 0 in
+              let rot_plan = buf_u64(st, 152) in
+              let sc_rem = buf_u64(st, 160) in
               let rw_rc = (dry == 1 || rcpt == 0) ? 0 : (
                 let rtmpl = bko_mk_tmp_path(rtmp, rcpt, sc) in
                 (rtmpl < 0 || bko_is_symlink(rtmp, rl) == 1) ? 78 : (
@@ -4331,8 +4375,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_back
                 let _w11 = sys_write(1, ob, tr_wr_dec(ob, 0, rot_plan, sc)) in
                 let _w12 = sys_write(1, ",\"rotated\":", 11) in
                 let _w13 = sys_write(1, ob, tr_wr_dec(ob, 0, rotated, sc)) in
-                let _w14 = sys_write(1, ",\"symlink_checked\":1}\n", 22) in
-                _w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14
+                let _w14 = sys_write(1, ",\"symlink_checked\":1,\"sidecars_removed\":", 40) in
+                let _w15 = sys_write(1, ob, tr_wr_dec(ob, 0, sc_rem, sc)) in
+                let _w16 = sys_write(1, ",\"max_age_days\":", 16) in
+                let _w17 = sys_write(1, ob, tr_wr_dec(ob, 0, max_age_days, sc)) in
+                let _w18 = sys_write(1, "}\n", 2) in
+                _w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14+_w15+_w16+_w17+_w18
               ) : (
                 let _w0 = sys_write(1, "BACKUP_ORCH=OK profile=", 23) in
                 let _w1 = prof == 1 ? sys_write(1, "omniroute", 9) : sys_write(1, "keycloak", 8) in
@@ -4414,7 +4462,9 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let _c0 = buf_set_u64(cfg, 0, dn > 0 ? dn : 0) + buf_set_u64(cfg, 8, dbuf) +
             buf_set_u64(cfg, 16, pfx) + buf_set_u64(cfg, 24, pfx_len) +
             buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, mem + 8192) +
-            buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) in
+            buf_set_u64(cfg, 56, sfx) + buf_set_u64(cfg, 64, sfx_len) +
+            buf_set_u64(cfg, 72, 1) + buf_set_u64(cfg, 80, 0) +
+            buf_set_u64(cfg, 88, 0) + buf_set_u64(cfg, 96, mem + 9216) in
   let _sc = dn <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   let ex = buf_u64(st, 104) in
@@ -4434,9 +4484,32 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let orig_b = tr_ub(r_raw, 0) in
   let _tb = tr_sb(r_raw, 0, orig_b ^ 1) in
   let t8 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
-  let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1 && t7 == 1 && t8 == 1) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=8/8\n", 37) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
-  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _w) & 0)) : (99 + (_w & 0));
+  let kd = mem + 13568 in
+  let km = mem + 13632 in
+  let ks = mem + 13696 in
+  let um = mem + 13760 in
+  let us = mem + 13824 in
+  let _kf = (tr_sb(kd,0,47)+tr_sb(kd,1,116)+tr_sb(kd,2,109)+tr_sb(kd,3,112)+tr_sb(kd,4,47)+tr_sb(kd,5,107)+tr_sb(kd,6,101)+tr_sb(kd,7,121)+tr_sb(kd,8,99)+tr_sb(kd,9,108)+tr_sb(kd,10,111)+tr_sb(kd,11,97)+tr_sb(kd,12,107)+tr_sb(kd,13,45)+tr_sb(kd,14,115)+tr_sb(kd,15,49)+tr_sb(kd,16,46)+tr_sb(kd,17,100)+tr_sb(kd,18,117)+tr_sb(kd,19,109)+tr_sb(kd,20,112)+tr_sb(kd,21,0)) +
+            (tr_sb(km,0,47)+tr_sb(km,1,116)+tr_sb(km,2,109)+tr_sb(km,3,112)+tr_sb(km,4,47)+tr_sb(km,5,107)+tr_sb(km,6,101)+tr_sb(km,7,121)+tr_sb(km,8,99)+tr_sb(km,9,108)+tr_sb(km,10,111)+tr_sb(km,11,97)+tr_sb(km,12,107)+tr_sb(km,13,45)+tr_sb(km,14,115)+tr_sb(km,15,49)+tr_sb(km,16,46)+tr_sb(km,17,100)+tr_sb(km,18,117)+tr_sb(km,19,109)+tr_sb(km,20,112)+tr_sb(km,21,46)+tr_sb(km,22,109)+tr_sb(km,23,101)+tr_sb(km,24,116)+tr_sb(km,25,97)+tr_sb(km,26,0)) +
+            (tr_sb(ks,0,47)+tr_sb(ks,1,116)+tr_sb(ks,2,109)+tr_sb(ks,3,112)+tr_sb(ks,4,47)+tr_sb(ks,5,107)+tr_sb(ks,6,101)+tr_sb(ks,7,121)+tr_sb(ks,8,99)+tr_sb(ks,9,108)+tr_sb(ks,10,111)+tr_sb(ks,11,97)+tr_sb(ks,12,107)+tr_sb(ks,13,45)+tr_sb(ks,14,115)+tr_sb(ks,15,49)+tr_sb(ks,16,46)+tr_sb(ks,17,100)+tr_sb(ks,18,117)+tr_sb(ks,19,109)+tr_sb(ks,20,112)+tr_sb(ks,21,46)+tr_sb(ks,22,115)+tr_sb(ks,23,104)+tr_sb(ks,24,97)+tr_sb(ks,25,50)+tr_sb(ks,26,53)+tr_sb(ks,27,54)+tr_sb(ks,28,0)) +
+            (tr_sb(um,0,47)+tr_sb(um,1,116)+tr_sb(um,2,109)+tr_sb(um,3,112)+tr_sb(um,4,47)+tr_sb(um,5,107)+tr_sb(um,6,101)+tr_sb(um,7,121)+tr_sb(um,8,99)+tr_sb(um,9,108)+tr_sb(um,10,111)+tr_sb(um,11,97)+tr_sb(um,12,107)+tr_sb(um,13,45)+tr_sb(um,14,107)+tr_sb(um,15,112)+tr_sb(um,16,46)+tr_sb(um,17,100)+tr_sb(um,18,117)+tr_sb(um,19,109)+tr_sb(um,20,112)+tr_sb(um,21,46)+tr_sb(um,22,109)+tr_sb(um,23,101)+tr_sb(um,24,116)+tr_sb(um,25,97)+tr_sb(um,26,0)) +
+            (tr_sb(us,0,47)+tr_sb(us,1,116)+tr_sb(us,2,109)+tr_sb(us,3,112)+tr_sb(us,4,47)+tr_sb(us,5,107)+tr_sb(us,6,101)+tr_sb(us,7,121)+tr_sb(us,8,99)+tr_sb(us,9,108)+tr_sb(us,10,111)+tr_sb(us,11,97)+tr_sb(us,12,107)+tr_sb(us,13,45)+tr_sb(us,14,107)+tr_sb(us,15,112)+tr_sb(us,16,46)+tr_sb(us,17,100)+tr_sb(us,18,117)+tr_sb(us,19,109)+tr_sb(us,20,112)+tr_sb(us,21,46)+tr_sb(us,22,115)+tr_sb(us,23,104)+tr_sb(us,24,97)+tr_sb(us,25,50)+tr_sb(us,26,53)+tr_sb(us,27,54)+tr_sb(us,28,0)) in
+  let fk1 = sys_openat(0 - 100, kd, 655426, 384) in
+  let fk2 = sys_openat(0 - 100, km, 655426, 384) in
+  let fk3 = sys_openat(0 - 100, ks, 655426, 384) in
+  let fk4 = sys_openat(0 - 100, um, 655426, 384) in
+  let fk5 = sys_openat(0 - 100, us, 655426, 384) in
+  let _fkc = (fk1 >= 0 ? sys_close(fk1) : 0) + (fk2 >= 0 ? sys_close(fk2) : 0) + (fk3 >= 0 ? sys_close(fk3) : 0) + (fk4 >= 0 ? sys_close(fk4) : 0) + (fk5 >= 0 ? sys_close(fk5) : 0) in
+  let sbuf_t = mem + 9216 in
+  let sc_rm = bko_unlink_sidecars(kd, 21) in
+  let u_kd = sys_unlinkat(0 - 100, kd, 0) in
+  let t9 = (fk1 >= 0 && sc_rm == 2 && u_kd == 0 && sys_lstat(kd, sbuf_t) < 0 && sys_lstat(km, sbuf_t) < 0 && sys_lstat(ks, sbuf_t) < 0 && sys_lstat(um, sbuf_t) == 0 && sys_lstat(us, sbuf_t) == 0) ? 1 : 0 in
+  let mt_um = buf_u64(sbuf_t, 88) in
+  let t10 = (bko_is_expired(um, mt_um + 100, 0, sbuf_t) == 0 && bko_is_expired(um, mt_um + 100, 14 * 86400, sbuf_t) == 0 && bko_is_expired(um, mt_um + 15 * 86400, 14 * 86400, sbuf_t) == 1) ? 1 : 0 in
+  let _kul = sys_unlinkat(0 - 100, um, 0) + sys_unlinkat(0 - 100, us, 0) + sys_unlinkat(0 - 100, kd, 0) + sys_unlinkat(0 - 100, km, 0) + sys_unlinkat(0 - 100, ks, 0) in
+  let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1 && t7 == 1 && t8 == 1 && t9 == 1 && t10 == 1) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=10/10\n", 39) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
+  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _kf + _fkc + _kul + _w) & 0)) : (99 + (_w & 0));
 
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4, exit_group) fn main() -> int =
