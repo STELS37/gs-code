@@ -592,16 +592,16 @@ fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let aa = sys_write(1, "\",\"transitive_effects\":\"", 24) in
   let ab = nte == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_list_step, nte, 0, b) in
   let ac = sys_write(1, "\",\"callers\":[", 13) in
-  let u0 = bslice_put_u32_le(b, 456, 58368) in
-  let u1 = bslice_put_u32_le(b, 460, 4096) in
+  let u0 = buf_set_u64(b, 456, 17592186102784) in
+  let u1 = 0 in
   let ad = iterate(wr_list_json_step, nc + (u0 + u1) * 0, 0, b) in
   let ae = sys_write(1, "],\"callees\":[", 13) in
-  let u2 = bslice_put_u32_le(b, 456, 58880) in
-  let u3 = bslice_put_u32_le(b, 460, 4096) in
+  let u2 = buf_set_u64(b, 456, 17592186103296) in
+  let u3 = 0 in
   let af = iterate(wr_list_json_step, ne + (u2 + u3) * 0, 0, b) in
   let ag = sys_write(1, "],\"laws\":[", 10) in
-  let u4 = bslice_put_u32_le(b, 456, 59392) in
-  let u5 = bslice_put_u32_le(b, 460, 53248) in
+  let u4 = buf_set_u64(b, 456, 228698418636800) in
+  let u5 = 0 in
   let ah = iterate(wr_list_json_step, nl + (u4 + u5) * 0, 0, b) in
   let ai = sys_write(1, "]}\n", 3) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
@@ -626,16 +626,16 @@ fn emit_text(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let aa = sys_write(1, "\n  EFF_TRANSITIVE: ", 19) in
   let ab = nte == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_list_step, nte, 0, b) in
   let ac = sys_write(1, "\n  CALLERS:", 11) in
-  let u0 = bslice_put_u32_le(b, 456, 58368) in
-  let u1 = bslice_put_u32_le(b, 460, 4096) in
+  let u0 = buf_set_u64(b, 456, 17592186102784) in
+  let u1 = 0 in
   let ad = nc == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, nc + (u0 + u1) * 0, 0, b) in
   let ae = sys_write(1, "\n  CALLEES:", 11) in
-  let u2 = bslice_put_u32_le(b, 456, 58880) in
-  let u3 = bslice_put_u32_le(b, 460, 4096) in
+  let u2 = buf_set_u64(b, 456, 17592186103296) in
+  let u3 = 0 in
   let af = ne == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, ne + (u2 + u3) * 0, 0, b) in
   let ag = sys_write(1, "\n  LAWS:", 8) in
-  let u4 = bslice_put_u32_le(b, 456, 59392) in
-  let u5 = bslice_put_u32_le(b, 460, 53248) in
+  let u4 = buf_set_u64(b, 456, 228698418636800) in
+  let u5 = 0 in
   let ah = nl == 0 ? sys_write(1, " (none)", 7) : iterate(wr_list_txt_step, nl + (u4 + u5) * 0, 0, b) in
   let ai = sys_write(1, "\n", 1) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
