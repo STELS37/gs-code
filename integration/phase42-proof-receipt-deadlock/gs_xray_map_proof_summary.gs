@@ -38,18 +38,23 @@
 //   17 = ERR_INVALID_OP_KIND
 //   18 = ERR_MISSING_REPLAY_HASH
 
+/// Masks integer value x to the lower 31 bits.
 fn xm_mask31(x:int) -> int
   = x & 2147483647;
 
+/// Returns the combined bitmask of all supported effect permissions.
 fn xm_eff_all() -> int
   = 504;
 
+/// Computes deterministic digest over the BPF program for eff_mask.
 fn xm_bpf_digest(eff_mask:int) -> int
   = xm_mask31(((eff_mask * 2654435761) ^ 1013904223) + (eff_mask * 131));
 
+/// Mixes value v and constant k into rolling proof hash accumulator acc.
 fn xm_mix(acc:int, v:int, k:int) -> int
   = xm_mask31((acc * 16777619) ^ (xm_mask31(v) + k));
 
+/// Computes integrity tag for a proof patch descriptor tuple.
 fn xm_patch_tag(op_kind:int, symbol_h:int, law_h:int, eff_mask:int, bpf_dig:int, replay_h:int) -> int
   = xm_mix(
       xm_mix(
@@ -63,9 +68,11 @@ fn xm_patch_tag(op_kind:int, symbol_h:int, law_h:int, eff_mask:int, bpf_dig:int,
         bpf_dig, 97),
       replay_h, 193);
 
+/// Computes integrity tag over complete xray map proof summary fields.
 fn xm_summary_tag(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
   = xm_mix(xm_patch_tag(op_kind, symbol_h, law_h, eff_mask, bpf_dig, replay_h), fsm_rc, 251);
 
+/// Verifies proof summary tag and invariant flags for consistency.
 fn xm_verify_summary(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
   = (op_kind < 1 || op_kind > 4) ? 17 :
     ((symbol_h <= 0) ? 15 :
@@ -75,11 +82,13 @@ fn xm_verify_summary(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:
     ((bpf_dig != xm_bpf_digest(eff_mask)) ? 12 :
     ((fsm_rc != 0) ? 14 : 0))))));
 
+/// Packs proof summary status and tag fields into one integer word.
 fn xm_pack_word(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
   = (fsm_rc & 31) |
     ((eff_mask & 511) << 5) |
     (((xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) == 0) ? 1 : 0) << 14);
 
+/// Runs built-in self-tests for xray map proof summary verification.
 fn xm_selftest() -> int
   = (xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 0) ? 10 :
     ((xm_verify_summary(0, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 15) ? 10 :
@@ -91,6 +100,7 @@ fn xm_selftest() -> int
     ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 0, 0, 303) != 17) ? 10 :
     ((xm_pack_word(101, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 17152) ? 10 : 0))))))));
 
+/// Evaluates xray map proof summary in the requested mode.
 fn gs_xray_map_proof_summary_eval(mode:int, symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
   = (mode == 0) ? xm_selftest() :
     ((mode == 1) ? xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) :

@@ -7,27 +7,33 @@
 //   <shared_root>   -> explicit shared directory (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn rs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn rs_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn rs_is_selftest(p:int) -> int =
   (rs_ub(p, 0) == 45 && rs_ub(p, 1) == 45 && rs_ub(p, 2) == 115 &&
    rs_ub(p, 3) == 101 && rs_ub(p, 4) == 108 && rs_ub(p, 5) == 102 &&
    rs_ub(p, 6) == 116 && rs_ub(p, 7) == 101 && rs_ub(p, 8) == 115 &&
    rs_ub(p, 9) == 116 && rs_ub(p, 10) == 0) ? 1 : 0;
 
+/// Skips leading ASCII whitespace bytes at current buffer position.
 effect(mmap) fn rs_skip_step(acc:int, _k:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = rs_ub(b, acc) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? (acc + 1) : (0 - 1 - acc)
   );
 
+/// Checks whether trimmed buffer content starts with a JSON object brace.
 effect(mmap) fn rs_is_json_obj_start(b:int, n:int) -> int =
   let limit = n > 64 ? 64 : n in
   let r = iterate(rs_skip_step, limit, 0, b) in
   let i = r < 0 ? (0 - 1 - r) : r in
   (i < n && rs_ub(b, i) == 123) ? 1 : 0;
 
+/// Validates runtime sweeper registry JSON under root fd rfd.
 effect(openat, read, close, mmap) fn rs_check_registry_fd(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "manager_registry.json\0", 131072, 0) in
   fd < 0 ? 1 : (
@@ -36,6 +42,7 @@ effect(openat, read, close, mmap) fn rs_check_registry_fd(rfd:int, buf:int) -> i
     (n <= 0 ? 1 : (rs_is_json_obj_start(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
+/// Validates optional runtime sweeper script accessibility.
 effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
   let fd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/runtime.py\0", 131072, 0) in
   fd < 0 ? 1 : (
@@ -44,6 +51,7 @@ effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
     (n > 0 ? 0 : 1) + (_c & 0)
   );
 
+/// Validates office logistics runtime sweeper root directory invariants.
 effect(openat, read, close, mmap, write, exit_group) fn rs_check_root(rfd:int, check_opt:int, buf:int) -> int =
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"IO_ERR\"}\n", 97) in
@@ -61,6 +69,7 @@ effect(openat, read, close, mmap, write, exit_group) fn rs_check_root(rfd:int, c
     )
   );
 
+/// Runs built-in self-tests for runtime sweeper guard checks.
 effect(mmap, write, exit_group) fn rs_selftest(buf:int) -> int =
   let _0 = rs_sb(buf, 0, 10) in
   let _1 = rs_sb(buf, 1, 32) in
@@ -78,6 +87,7 @@ effect(mmap, write, exit_group) fn rs_selftest(buf:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
+/// CLI entry point dispatching runtime sweeper guard or self-tests.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :

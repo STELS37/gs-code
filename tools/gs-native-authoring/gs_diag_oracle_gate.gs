@@ -5,13 +5,17 @@
 // Maps each FNV-1a-62 code hash -> non-zero fix/autofix class (1..12) via balanced BST.
 // Compile: gs_driver_p3.elf --compile gs_diag_oracle_gate.gs out.elf --no-isolate
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn dg_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn dg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Reads a 64-bit word from buffer b at offset o.
 effect(mmap) fn dg_get64(b:int, o:int) -> int =
   dg_u8(b, o) | (dg_u8(b, o + 1) << 8) | (dg_u8(b, o + 2) << 16) | (dg_u8(b, o + 3) << 24)
   | (dg_u8(b, o + 4) << 32) | (dg_u8(b, o + 5) << 40) | (dg_u8(b, o + 6) << 48) | (dg_u8(b, o + 7) << 56);
 
+/// Writes a 64-bit word v into buffer b at offset o.
 effect(mmap) fn dg_put64(b:int, o:int, v:int) -> int =
   let _0 = dg_sb(b, o, v & 255) in
   let _1 = dg_sb(b, o + 1, (v >> 8) & 255) in
@@ -24,6 +28,7 @@ effect(mmap) fn dg_put64(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // Balanced BST lookup over all 41/41 active E_* FNV-1a-62 hashes -> fix class 1..12 (0 = unknown/fail-closed)
+/// Maps a diagnostic message hash to its expected oracle category ID.
 fn dg_classify_hash(h:int) -> int =
   (h < 1873747834827761355 ?
   (h < 1071469465585721091 ?
@@ -108,6 +113,7 @@ fn dg_classify_hash(h:int) -> int =
             (h == 4326473158684192029 ? 12 : 0)))))));
 
 // FNV-1a-62 step over GS_ERR|<code>| line starting at offset 7 until '|' (124) or end
+/// Updates hash accumulator with one byte from diagnostic line buffer.
 effect(mmap) fn dg_hash_step(st:int, i:int, buf:int) -> int =
   let h = st & 4611686018427387903 in
   let done = (st >> 62) & 1 in
@@ -117,6 +123,7 @@ effect(mmap) fn dg_hash_step(st:int, i:int, buf:int) -> int =
   nh | (nd << 62);
 
 // Parse "GS_ERR|<code>|<file>:<line>:<col>|<hint>" -> fix class (0 if malformed or unknown code)
+/// Hashes a diagnostic line slice and returns its oracle category ID.
 effect(mmap) fn dg_classify_line(buf:int, len:int) -> int =
   let hdr = (len >= 9
     && dg_u8(buf, 0) == 71 && dg_u8(buf, 1) == 83 && dg_u8(buf, 2) == 95
@@ -129,12 +136,14 @@ effect(mmap) fn dg_classify_line(buf:int, len:int) -> int =
   (hdr == 1 && done == 1) ? dg_classify_hash(h) : 0;
 
 // Check all 41 canonical hashes stored in table return non-zero unique-class mapping
+/// Validates one diagnostic hash table entry against the oracle classifier.
 effect(mmap) fn dg_check_one_hash(acc:int, i:int, tbl:int) -> int =
   let h = dg_get64(tbl, i * 8) in
   let fc = dg_classify_hash(h) in
   acc + (fc >= 1 && fc <= 12 ? 1 : 0);
 
 // Store all 41 hashes in memory table
+/// Populates the diagnostic oracle reference hash table buffer.
 effect(mmap) fn dg_fill_table(tbl:int) -> int =
   let _0 = dg_put64(tbl, 0, 135105772066731236) in
   let _1 = dg_put64(tbl, 8, 152433188463499725) in
@@ -180,6 +189,7 @@ effect(mmap) fn dg_fill_table(tbl:int) -> int =
   tbl + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40) & 0);
 
 // Write ASCII "DIAG_ORACLE=PASS codes=41 neg_ok=2\n" or FAIL
+/// Writes the diagnostic oracle gate PASS or FAIL result line.
 effect(write, mmap) fn dg_emit(out:int, pass:int) -> int =
   let _0 = dg_sb(out, 0, 68) in let _1 = dg_sb(out, 1, 73) in let _2 = dg_sb(out, 2, 65) in
   let _3 = dg_sb(out, 3, 71) in let _4 = dg_sb(out, 4, 95) in let _5 = dg_sb(out, 5, 79) in
@@ -203,6 +213,7 @@ effect(write, mmap) fn dg_emit(out:int, pass:int) -> int =
 
 // Positive round-trip: read GS_ERR|<code>|... from stdin (after Frame-ABI 8B header) when len > 0;
 // otherwise run full 41/41 table + 2 fail-closed negative self-tests.
+/// CLI entry point executing the diagnostic oracle verification gate.
 effect(read, write, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let tbl = mem in

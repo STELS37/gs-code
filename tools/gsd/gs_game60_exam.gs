@@ -3,6 +3,7 @@ import "gsd_common.gs"
 // Fixed-timestep physics + AABB collision + state checksum over 1,000 frames
 // Zero allocations per frame (single pre-allocated 64 KiB mmap arena), <16.67 ms/frame budget.
 
+/// Writes a 6-digit decimal representation of x into buffer b at pos.
 effect(mmap) fn put_u6(b:int, pos:int, x:int) -> int =
   let d5 = (x / 100000) % 10 in
   let d4 = (x / 10000) % 10 in
@@ -17,6 +18,7 @@ effect(mmap) fn put_u6(b:int, pos:int, x:int) -> int =
   let p1 = x >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
 
+/// Reads monotonic timestamp in nanoseconds via clock_gettime.
 effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 56000) in
   let sec = rd_u64(b + (_r & 0), 56000) in
@@ -30,12 +32,15 @@ effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
 // 56000..56063: clock_gettime timespec
 // 57344..57855: output scratch buffer
 
+/// Reads field f of simulation entity i from state buffer b.
 effect(mmap) fn ent_get(b:int, i:int, f:int) -> int =
   rd_u64(b, i * 64 + f);
 
+/// Writes value v into field f of simulation entity i in buffer b.
 effect(mmap) fn ent_set(b:int, i:int, f:int, v:int) -> int =
   wr_u64(b, i * 64 + f, v);
 
+/// Initializes deterministic state fields for simulation entity i.
 effect(mmap) fn init_ent_step(acc:int, i:int, b:int) -> int =
   let b1 = ent_set(b, i, 0, (i * 157) % 10000) in
   let b2 = ent_set(b1, i, 8, (i * 233) % 10000) in
@@ -46,6 +51,7 @@ effect(mmap) fn init_ent_step(acc:int, i:int, b:int) -> int =
   acc + (b6 & 0);
 
 // Fixed-timestep physics + boundary bounce + AABB proximity collision against entity 0 (player)
+/// Advances physics/state for simulation entity i by one frame.
 effect(mmap) fn tick_ent(b:int, i:int) -> int =
   let x = ent_get(b, i, 0) in
   let y = ent_get(b, i, 8) in
@@ -67,6 +73,7 @@ effect(mmap) fn tick_ent(b:int, i:int) -> int =
   mix64(nx ^ (ny << 1) ^ hit ^ i) + (b3 & 0);
 
 // Update 8 entities per group (no nested iterate!)
+/// Advances a group of simulation entities starting at index base.
 effect(mmap) fn tick_grp(b:int, base:int) -> int =
   let h0 = tick_ent(b, base + 0) in
   let h1 = tick_ent(b + (h0 & 0), base + 1) in
@@ -79,6 +86,7 @@ effect(mmap) fn tick_grp(b:int, base:int) -> int =
   mix64(h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7);
 
 // One full 60 FPS fixed-timestep frame across all 64 entities
+/// Executes one 60 FPS exam frame step and folds state into acc_h.
 effect(mmap, clock_gettime) fn frame_step(acc_h:int, f:int, b:int) -> int =
   let t0 = now_ns(b) in
   let g0 = tick_grp(b + (t0 & 0), 0) in
@@ -98,6 +106,7 @@ effect(mmap, clock_gettime) fn frame_step(acc_h:int, f:int, b:int) -> int =
   let b4 = dt >= 16670000 ? wr_u64(b3, 20504, rd_u64(b3, 20504) + 1) : b3 in
   mix64(acc_h ^ g0 ^ g1 ^ g2 ^ g3 ^ g4 ^ g5 ^ g6 ^ g7 ^ f) + (b4 & 0);
 
+/// Writes the game60 exam hash and PASS or FAIL report line.
 effect(write, mmap) fn emit_report(b:int, h:int, pass:int) -> int =
   let col = rd_u64(b, 20480) in
   let max_us = rd_u64(b, 20488) / 1000 in
@@ -141,6 +150,7 @@ effect(write, mmap) fn emit_report(b:int, h:int, pass:int) -> int =
   let _w = sys_write(pass == 1 ? 1 : 2, b + base, p32 - base) in
   0 + (_w & 0);
 
+/// Runs the full 60 FPS simulation exam and verifies deterministic hash.
 effect(write, clock_gettime, mmap, exit_group) fn run_exam(b:int) -> int =
   let _i = iterate(init_ent_step, 64, 0, b) in
   let h = iterate(frame_step, 1000, 1469598103934665603, b + (_i & 0)) in
@@ -150,6 +160,7 @@ effect(write, clock_gettime, mmap, exit_group) fn run_exam(b:int) -> int =
   let _e = emit_report(b, h, pass) in
   (pass == 1 ? 0 : 1) + (_e & 0);
 
+/// CLI entry point executing the gs_game60_exam benchmark gate.
 effect(write, clock_gettime, mmap, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let argc = cli_argc() in
