@@ -206,7 +206,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _s6 = buf_set_u64(st, 72, 1) in
   let _s7 = buf_set_u64(st, 80, 0) in
   let argc = cli_argc() + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7) & 0) in
-  let fd = argc >= 2 ? sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) : sys_openat(0 - 100, "ci/checks.tsv", 131072, 0) in
+  let fd = argc >= 2 ? sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) : sys_openat(0 - 100, "ci/checks.tsv", 655360, 0) in
   fd < 0 ? (
     let _o = sys_write(1, "CHECKS_TSV_GUARD=FAIL reason=open\n", 34) in
     sys_exit(2 + (_o & 0))

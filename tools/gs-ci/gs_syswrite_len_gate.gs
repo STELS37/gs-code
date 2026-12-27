@@ -134,7 +134,7 @@ effect(mmap) fn swl_scan_buf(st:int, buf:int, n:int) -> int =
 
 /// Opens, reads, and scans a single source file for sys_write mismatches.
 effect(mmap, fs_ro, openat, read, close) fn swl_scan_file(st:int, buf:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path,131072, 0) in
+  let fd = sys_openat(0 - 100, path,655360, 0) in
   fd < 0 ? (0 - 1) : (
     let nr = sys_read(fd, buf, 524288) in
     let zc = sys_close(fd) in

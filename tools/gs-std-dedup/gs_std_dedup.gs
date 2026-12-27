@@ -69,7 +69,7 @@ fn gsd18_rotr32(x:int, k:int) -> int =
   ((u >> k) | (u << (32 - k))) & 4294967295;
 
 /// Open a file read-only via syscall.
-effect(openat)   fn w27_sdd_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat)   fn w27_sdd_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Open or create a file for writing with truncation via syscall.
 effect(openat)   fn fx_open_wf(p:int) -> int = sys_openat(0 - 100, p, 655937, 420);
 /// Read bytes from a file descriptor via syscall.

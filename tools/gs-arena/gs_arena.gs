@@ -873,7 +873,7 @@ fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
 
 /// GS arena helper: read file.
 effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = gar_rd_all(fd, buf, cap, 0) in
   let c = sys_close(fd + (n & 0)) in
@@ -889,12 +889,12 @@ effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
 
 /// GS arena helper: file exists.
 effect(fs_ro) fn gar_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 /// GS arena internal helper: file size.
 effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let r = sys_fstat(fd, st) in
   let sz = r == 0 ? buf_u64(st, 48) : (0 - 1) in

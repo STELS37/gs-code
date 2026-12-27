@@ -94,7 +94,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
   let pid = sys_fork() + (ev & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
-      let fd = sys_openat(0 - 100, in_path, 131072, 0) in
+      let fd = sys_openat(0 - 100, in_path, 655360, 0) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
     ) in
     let so = out_path == 0 ? (si & 0) : (
@@ -115,7 +115,7 @@ fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, 
   let pid = sys_fork() + (ev & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
-      let fd = sys_openat(0 - 100, in_path, 131072, 0) in
+      let fd = sys_openat(0 - 100, in_path, 655360, 0) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
     ) in
     let so = out_path == 0 ? (si & 0) : (

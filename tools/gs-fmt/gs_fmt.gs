@@ -312,7 +312,7 @@ fn main(argc_dummy:int) -> int =
   argc < 3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
   let is_stdin = (bslice_ub(path, 0) == 45 && bslice_ub(path, 1) == 0) ? 1 : 0 in
-  let fd = is_stdin == 1 ? 0 : sys_openat(0 - 100, path, 131072, 0) in
+  let fd = is_stdin == 1 ? 0 : sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(201) :
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 23, fd), 24, 0) in
   let total = iterate(w22_gs_fmt_16aa5b_read_all_step, 64 + (s0 & 0), 0, s0) in

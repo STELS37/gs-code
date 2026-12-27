@@ -174,7 +174,7 @@ effect(read, mem) fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =
 
 /// Opens a file read-only and reads its contents into `b[dst..]`.
 effect(fs_ro, read, close, mem) fn read_file_to(b:int, path_off:int, dst:int, max_n:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 :
   let n = read_fd_all(b, fd, dst, max_n) in
   let c = sys_close(fd) in
@@ -208,7 +208,7 @@ effect(fs_rw, write, fsync, close, mem) fn write_file_from(b:int, path_off:int, 
 effect(fs_ro, fsync, close, mem) fn fsync_store_dir(b:int, store_len:int) -> int =
   let n0 = copy_buf(b, 394560, 3072, store_len) in
   let z = buf_set_byte(b, 394560 + n0, 0) in
-  let dfd = sys_openat(-100, b + 394560, 131072, 0) in
+  let dfd = sys_openat(-100, b + 394560, 655360, 0) in
   dfd < 0 ? (-1 + (n0 + z) * 0) :
   let fs = sys_fsync(dfd) in
   let c = sys_close(dfd) in
