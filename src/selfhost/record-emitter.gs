@@ -234,11 +234,11 @@ fn rs_emit_pin_ls(s:ints,i:int,p:int,ld:int) -> ints
 /// Updates state for register-state set 3 slots.
 fn rs_s3(s:ints,o:int,a:int,b:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_set(rs_b2(s,o,a,b),o+2,c);
+  = ints_set(ints_set(ints_set(s,o,a),o+1,b),o+2,c);
 /// Updates state for register-state set 4 slots.
 fn rs_s4(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_set(rs_s3(s,o,a,b,c),o+3,d);
+  = ints_set(ints_set(ints_set(ints_set(s,o,a),o+1,b),o+2,c),o+3,d);
 /// Updates state for register-state set 2 slots.
 fn rs_set2(s:ints,a:int,b:int,c:int,d:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -246,19 +246,22 @@ fn rs_set2(s:ints,a:int,b:int,c:int,d:int) -> ints
 /// Computes updated state for register-state byte 2.
 fn rs_b2(s:ints,o:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_set2(s,o,a,o+1,b);
+  = ints_set(ints_set(s,o,a),o+1,b);
 /// Updates state for register-state b1w.
 fn rs_b1w(s:ints,o:int,a:int,v:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_put_i32(ints_set(s,o,a),o+1,v);
+  = let y=(v<(-2147483648) || v>2147483647 ? 0 : v) in
+    ints_set(ints_set(ints_set(ints_set(ints_set(s,o,a),o+1,(y & 255)),o+2,((y >> 8) & 255)),o+3,((y >> 16) & 255)),o+4,((y >> 24) & 255));
 /// Updates state for register-state w1b.
 fn rs_w1b(s:ints,o:int,v:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_set(rs_put_i32(s,o,v),o+4,b);
+  = let y=(v<(-2147483648) || v>2147483647 ? 0 : v) in
+    ints_set(ints_set(ints_set(ints_set(ints_set(s,o,(y & 255)),o+1,((y >> 8) & 255)),o+2,((y >> 16) & 255)),o+3,((y >> 24) & 255)),o+4,b);
 /// Computes updated state for register-state w2.
 fn rs_w2(s:ints,o:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_put_i32(rs_put_i32(s,o,a),o+4,b);
+  = let y0=(a<(-2147483648) || a>2147483647 ? 0 : a),y1=(b<(-2147483648) || b>2147483647 ? 0 : b) in
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,o,(y0 & 255)),o+1,((y0 >> 8) & 255)),o+2,((y0 >> 16) & 255)),o+3,((y0 >> 24) & 255)),o+4,(y1 & 255)),o+5,((y1 >> 8) & 255)),o+6,((y1 >> 16) & 255)),o+7,((y1 >> 24) & 255));
 /// Computes updated state for register-state w3.
 fn rs_w3(s:ints,o:int,a:int,b:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -315,7 +318,7 @@ fn rs_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints
 fn rs_put_i32(s:ints,b:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let y=(x<(-2147483648) || x>2147483647 ? 0 : x) in
-    rs_s4(s,b,(y & 255),((y >> 8) & 255),((y >> 16) & 255),((y >> 24) & 255));
+    ints_set(ints_set(ints_set(ints_set(s,b,(y & 255)),b+1,((y >> 8) & 255)),b+2,((y >> 16) & 255)),b+3,((y >> 24) & 255));
 /// Updates state for register-state dr set.
 fn rs_dr_set(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = dr==want ? ints_set(s,o+off,v) : s;
 /// Updates state for register-state emit 66 continue.
