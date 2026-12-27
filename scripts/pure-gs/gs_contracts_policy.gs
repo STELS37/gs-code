@@ -33,18 +33,7 @@ fn cp_is_ws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
 /// Match literal "buf_set_u64(" at buf[pos..pos+12).
 fn cp_at_bsu64(buf:int, pos:int, end:int) -> int =
   (pos + 12 <= end
-    && bslice_u8(buf, pos) == 98
-    && bslice_u8(buf, pos + 1) == 117
-    && bslice_u8(buf, pos + 2) == 102
-    && bslice_u8(buf, pos + 3) == 95
-    && bslice_u8(buf, pos + 4) == 115
-    && bslice_u8(buf, pos + 5) == 101
-    && bslice_u8(buf, pos + 6) == 116
-    && bslice_u8(buf, pos + 7) == 95
-    && bslice_u8(buf, pos + 8) == 117
-    && bslice_u8(buf, pos + 9) == 54
-    && bslice_u8(buf, pos + 10) == 52
-    && bslice_u8(buf, pos + 11) == 40) ? 1 : 0;
+    && buf_u64(buf, pos) == 6878234077097784674 && buf_u64(buf, pos + 4) == 2897000338046608755) ? 1 : 0;
 
 /// Skip horizontal whitespace forward from slot 144 up to slot 80.
 fn cp_skip_ws_fwd_step(b:int, _i:int) -> int =

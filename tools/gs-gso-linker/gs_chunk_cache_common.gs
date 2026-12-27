@@ -915,10 +915,7 @@ fn derive_slabs_path(b:int) -> int =
   let mlen = bslice_cstr_len(b + 5120, 480) in
   mlen < 12 ? 0 : (
     let p = 5120 + mlen - 12 in
-    (gb(b, p + 0) == 109 && gb(b, p + 1) == 97 && gb(b, p + 2) == 110 &&
-     gb(b, p + 3) == 105 && gb(b, p + 4) == 102 && gb(b, p + 5) == 101 &&
-     gb(b, p + 6) == 115 && gb(b, p + 7) == 116 && gb(b, p + 8) == 46 &&
-     gb(b, p + 9) == 111 && gb(b, p + 10) == 51 && gb(b, p + 11) == 50) ? (
+    (buf_u64(b, p) == 8391162021251277165 && buf_u64(b, p + 4) == 3617357171021538662) ? (
       let b1 = memcpy_buf(b, 920000, 5120, mlen - 12) in
       let q = 920000 + mlen - 12 in
       let _s =
