@@ -3752,10 +3752,30 @@ effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
     (ep == 0 || (st < 8 && now_s >= exp)) ? i : (0 - 1)
   );
 
-/// Return the first free or expired lease-table slot index, or -1.
+/// Inspect one lease-table slot to find the oldest terminal (st>=8) tombstone by epoch.
+effect(mmap) fn gsd_lt_find_oldest_tomb_step(acc:int, i:int, mem:int) -> int =
+  let base = mem + 73565536 + i * 256 in
+  let ep = gsd_get_u64(base, 0) in
+  let st = gsd_get_u64(base, 8) in
+  (ep <= 0 || st < 8) ? acc : (
+    let best_slot = gsd_get_u64(mem + 75496768, 32) in
+    let best_ep = gsd_get_u64(mem + 75496768, 40) in
+    (best_slot < 0 || ep < best_ep) ? (
+      let u = gsd_put_u64(mem + 75496768, 32, i) + gsd_put_u64(mem + 75496768, 40, ep) in
+      i + (u & 0)
+    ) : acc
+  );
+
+/// Return the oldest terminal (st>=8) tombstone slot index for GC eviction, or -1.
+effect(mmap) fn gsd_lt_find_oldest_tomb(mem:int) -> int =
+  let u = gsd_put_u64(mem + 75496768, 32, 0 - 1) + gsd_put_u64(mem + 75496768, 40, 0) in
+  iterate(gsd_lt_find_oldest_tomb_step, 64, (0 - 1) + (u & 0), mem);
+
+/// Return the first free or expired slot, falling back to oldest st>=8 tombstone only when all 64 slots are occupied.
 effect(mmap) fn gsd_lt_find_free(mem:int, now_s:int) -> int =
   let u = gsd_put_u64(mem + 75496768, 24, now_s) in
-  iterate(gsd_lt_find_free_step, 64, (0 - 1) + (u & 0), mem);
+  let s = iterate(gsd_lt_find_free_step, 64, (0 - 1) + (u & 0), mem) in
+  s >= 0 ? s : gsd_lt_find_oldest_tomb(mem);
 
 /// Advance while scanning for an ASCII space delimiter in a slice.
 effect(mmap) fn gsd_lt_find_sp_step(found:int, i:int, ctx:int) -> int =
@@ -4056,6 +4076,22 @@ effect(mmap) fn gsd_atlas_confirm_ipc(mem:int, n:int) -> int =
     )
   );
 
+/// Zero one lease-table slot during selftest cleanup.
+effect(mmap) fn gsd_st_lt_clear_step(acc:int, i:int, mem:int) -> int =
+  acc + (gsd_lt_zero_slot(mem, i) & 0);
+
+/// Seed one lease-table slot as a completed tombstone (ep=i+1, st=8, exp=9999).
+effect(mmap) fn gsd_st_lt_fill_tomb_step(acc:int, i:int, mem:int) -> int =
+  let base = mem + 73565536 + i * 256 in
+  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 8) + gsd_put_u64(base, 16, 9999) in
+  acc + (u & 0);
+
+/// Seed one lease-table slot as an active unexpired lease (ep=i+1, st=5, exp=9999).
+effect(mmap) fn gsd_st_lt_fill_active_step(acc:int, i:int, mem:int) -> int =
+  let base = mem + 73565536 + i * 256 in
+  let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 5) + gsd_put_u64(base, 16, 9999) in
+  acc + (u & 0);
+
 /// End-to-end selftest for fenced lease triad (claim -> accept -> expire -> resume -> reject stale -> parallel disjoint -> idempotent retry + TTL clamp).
 effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let sav_rl = gsd_get_u64(mem, 568) in
@@ -4090,8 +4126,20 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cm_ok = gsd_is_confirm_cmd(cb + (uc & 0), 15) in
   let ub = buf_set_byte(cb, 8, 70) in
   let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
-  let ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
-  let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + gsd_lt_zero_slot(mem, 0) + gsd_lt_zero_slot(mem, 1) in
+  let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
+  let zf = iterate(gsd_st_lt_fill_tomb_step, 64, 0, mem) in
+  let b63 = mem + 73565536 + 63 * 256 in
+  let u_live = gsd_put_u64(b63, 8, 5) + (zf & 0) in
+  let gc0 = gsd_lt_find_free(mem + (u_live & 0), 100) in
+  let u_r65 = gsd_put_u64(mem + 73565536, 0, 65) + gsd_put_u64(mem + 73565536, 8, 8) in
+  let gc1 = gsd_lt_find_free(mem + (u_r65 & 0), 100) in
+  let live_ok = (gsd_get_u64(b63, 0) == 64 && gsd_get_u64(b63, 8) == 5) ? 1 : 0 in
+  let za = iterate(gsd_st_lt_fill_active_step, 64, 0, mem) in
+  let gc_full = gsd_lt_find_free(mem + (za & 0), 100) in
+  let gc_ok = (gc0 == 0 && gc1 == 1 && live_ok == 1 && gc_full == (0 - 1)) ? 1 : 0 in
+  let ok = (base_ok == 1 && gc_ok == 1) ? 1 : 0 in
+  let clr = iterate(gsd_st_lt_clear_step, 64, 0, mem) in
+  let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + (clr & 0) in
   ok + (rst & 0);
 
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
