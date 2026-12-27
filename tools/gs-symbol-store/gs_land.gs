@@ -332,8 +332,9 @@ effect(mmap, write) fn w28_land_write_all_step(st:int, i:int, fd:int, base:int, 
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let pos = w23_gs_land_d99c9f_sget(st, 1) in
    pos >= total ? w28_land_sset(st, 0, 1) :
-   (let n = sys_write(fd, st + base + pos, total - pos) in
-    n <= 0 ? w28_land_sset(st, 0, 2) : w28_land_sset(st, 1, pos + n)));
+   (let rem = total - pos in
+    let n = sys_write(fd, st + base + pos, rem) in
+    (n <= 0 || n > rem) ? w28_land_sset(st, 0, 2) : w28_land_sset(st, 1, pos + n)));
 
 /// Flush buffered output bytes to destination descriptor.
 effect(mmap, write) fn wbuf_flush(st:int) -> int =
@@ -409,7 +410,7 @@ effect(openat, close, mmap, write, getpid) fn write_pid_to_lock(st:int, fd:int) 
   let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let z = buf_set_byte(st2, 4201, 10) in
   let w = sys_write(fd, st2 + (4201 - n) + (z & 0), n + 1) in
-  w >= 0 ? 0 : (0 - 1);
+  w == (n + 1) ? 0 : (0 - 1);
 
 /// Trim trailing non-digit bytes from decimal PID buffer.
 effect(pure) fn trim_dec_len(st:int, off:int, n:int) -> int =

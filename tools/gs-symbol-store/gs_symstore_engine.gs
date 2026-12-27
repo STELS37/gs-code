@@ -81,7 +81,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng
 /// Perform w28 sseng out flush (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_out_flush(b:int, fd:int) -> int =
   let len = buf_u64(b, 32) in
-  len <= 0 ? 0 : sys_write(fd, b + 6144, len);
+  len <= 0 ? 0 : (let w = sys_write(fd, b + 6144, len) in w == len ? w : (0 - 1));
 
 /// Perform buf byte app (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn buf_byte_app(b:int, base:int, pos:int, ch:int) -> int =
@@ -486,7 +486,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn append_wa
    let p21 = buf_byte_app(b, 1064960, p20, 32) in
    let p22 = w28_sseng_buf_append_i64(b, 1064960, p21, chain) in
    let p23 = buf_byte_app(b, 1064960, p22, 10) in
-   sys_write(fd, b + 1064960, p23));
+   (let w = sys_write(fd, b + 1064960, p23) in w == p23 ? w : (0 - 1)));
 
 /// Iterative step helper for flush dirty.
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn flush_dirty_step(b:int, sid:int) -> int =
