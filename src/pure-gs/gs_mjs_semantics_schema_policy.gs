@@ -1,5 +1,6 @@
 // Pure-GS zero-libc policy core for src/{native-semantics,zero-dep-schema}.mjs
 effect(write)
+/// Writes n bytes from buf to file descriptor fd via sys_write.
 fn msem_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
@@ -18,11 +19,13 @@ effect(mmap) fn msem_step_parse_nn(b:int, i:int) -> int =
     )
   );
 
+/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
 fn msem_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(msem_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
+/// Compares one byte of the staged CLI argument against literal soff.
 fn msem_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -32,6 +35,7 @@ fn msem_step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
+/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
 fn msem_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
@@ -41,10 +45,12 @@ fn msem_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
+/// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn msem_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = msem_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
+/// Populates static policy output string literals in arena buffer b.
 fn msem_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 83) + buf_set_byte(b, 4101, 69) + buf_set_byte(b, 4102, 77) + buf_set_byte(b, 4103, 65) + buf_set_byte(b, 4104, 78) + buf_set_byte(b, 4105, 84) + buf_set_byte(b, 4106, 73) + buf_set_byte(b, 4107, 67) + buf_set_byte(b, 4108, 83) + buf_set_byte(b, 4109, 95) + buf_set_byte(b, 4110, 83) + buf_set_byte(b, 4111, 67) + buf_set_byte(b, 4112, 72) + buf_set_byte(b, 4113, 69) + buf_set_byte(b, 4114, 77) + buf_set_byte(b, 4115, 65) + buf_set_byte(b, 4116, 95) + buf_set_byte(b, 4117, 80) + buf_set_byte(b, 4118, 79) + buf_set_byte(b, 4119, 76) + buf_set_byte(b, 4120, 73) + buf_set_byte(b, 4121, 67) + buf_set_byte(b, 4122, 89) + buf_set_byte(b, 4123, 95) + buf_set_byte(b, 4124, 83) + buf_set_byte(b, 4125, 69) + buf_set_byte(b, 4126, 76) + buf_set_byte(b, 4127, 70) + buf_set_byte(b, 4128, 84) + buf_set_byte(b, 4129, 69) + buf_set_byte(b, 4130, 83) + buf_set_byte(b, 4131, 84) + buf_set_byte(b, 4132, 61) + buf_set_byte(b, 4133, 80) + buf_set_byte(b, 4134, 65) + buf_set_byte(b, 4135, 83) + buf_set_byte(b, 4136, 83) + buf_set_byte(b, 4137, 32) + buf_set_byte(b, 4138, 112) + buf_set_byte(b, 4139, 97) + buf_set_byte(b, 4140, 115) + buf_set_byte(b, 4141, 115) + buf_set_byte(b, 4142, 61) + buf_set_byte(b, 4143, 49) + buf_set_byte(b, 4144, 52) + buf_set_byte(b, 4145, 32) + buf_set_byte(b, 4146, 102) + buf_set_byte(b, 4147, 97) + buf_set_byte(b, 4148, 105) + buf_set_byte(b, 4149, 108) + buf_set_byte(b, 4150, 61) + buf_set_byte(b, 4151, 48) + buf_set_byte(b, 4152, 10) in
   let _s_ok = buf_set_byte(b, 4160, 77) + buf_set_byte(b, 4161, 74) + buf_set_byte(b, 4162, 83) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 83) + buf_set_byte(b, 4165, 69) + buf_set_byte(b, 4166, 77) + buf_set_byte(b, 4167, 65) + buf_set_byte(b, 4168, 78) + buf_set_byte(b, 4169, 84) + buf_set_byte(b, 4170, 73) + buf_set_byte(b, 4171, 67) + buf_set_byte(b, 4172, 83) + buf_set_byte(b, 4173, 95) + buf_set_byte(b, 4174, 83) + buf_set_byte(b, 4175, 67) + buf_set_byte(b, 4176, 72) + buf_set_byte(b, 4177, 69) + buf_set_byte(b, 4178, 77) + buf_set_byte(b, 4179, 65) + buf_set_byte(b, 4180, 95) + buf_set_byte(b, 4181, 80) + buf_set_byte(b, 4182, 79) + buf_set_byte(b, 4183, 76) + buf_set_byte(b, 4184, 73) + buf_set_byte(b, 4185, 67) + buf_set_byte(b, 4186, 89) + buf_set_byte(b, 4187, 61) + buf_set_byte(b, 4188, 80) + buf_set_byte(b, 4189, 65) + buf_set_byte(b, 4190, 83) + buf_set_byte(b, 4191, 83) + buf_set_byte(b, 4192, 10) in
@@ -56,15 +62,19 @@ fn msem_init_strings(b:int) -> int =
   let _s_flazy = buf_set_byte(b, 4384, 45) + buf_set_byte(b, 4385, 45) + buf_set_byte(b, 4386, 108) + buf_set_byte(b, 4387, 97) + buf_set_byte(b, 4388, 122) + buf_set_byte(b, 4389, 121) + buf_set_byte(b, 4390, 45) + buf_set_byte(b, 4391, 115) + buf_set_byte(b, 4392, 101) + buf_set_byte(b, 4393, 108) + buf_set_byte(b, 4394, 101) + buf_set_byte(b, 4395, 99) + buf_set_byte(b, 4396, 116) + buf_set_byte(b, 4397, 0) in
   (_s_st + _s_ok + _s_fail + _s_arg + _s_fst + _s_fcl + _s_fsch + _s_flazy) != 999999999 ? b : b;
 
+/// Returns 1 if the semantic clause tag is recognized.
 fn clause_valid(tag:int) -> int =
   (tag == 13 || tag == 14 || tag == 15) ? 1 : 0;
 
+/// Checks that schema value val falls within inclusive bounds [lo, hi].
 fn schema_bounds_ok(val:int, lo:int, hi:int) -> int =
   (lo <= hi && val >= lo && val <= hi) ? 1 : 0;
 
+/// Evaluates lazy branch selection policy for operator op and condition cond.
 fn lazy_select(op:int, cond:int) -> int =
   op == 0 ? (cond != 0 ? 1 : 0) : (op == 1 ? 1 : (0 - 1));
 
+/// Runs built-in semantics/schema policy assertions and returns pass count.
 fn sem_selftest() -> int =
   (clause_valid(13) == 1 ? 1 : 0) +
   (clause_valid(14) == 1 ? 1 : 0) +
@@ -82,6 +92,7 @@ fn sem_selftest() -> int =
   (lazy_select(2, 0) == (0 - 1) ? 1 : 0);
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the clause validity policy check.
 fn run_cl(b:int) -> int =
   let t = msem_parse_nn(b, 2) in
   t < 0 ? msem_emit_str(b, 4256, 15, 2)
@@ -90,6 +101,7 @@ fn run_cl(b:int) -> int =
           : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the schema bounds policy check.
 fn run_sch(b:int) -> int =
   let v = msem_parse_nn(b, 2) in
   let lo = msem_parse_nn(b, 3) in
@@ -101,6 +113,7 @@ fn run_sch(b:int) -> int =
       : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the lazy select policy check.
 fn run_lazy(b:int) -> int =
   let op = msem_parse_nn(b, 2) in
   let cond = msem_parse_nn(b, 3) in
@@ -112,6 +125,7 @@ fn run_lazy(b:int) -> int =
       : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
+/// Dispatches semantics/schema policy CLI subcommands from argv.
 fn msem_dispatch(b:int, ac:int) -> int =
   ac < 2 ? msem_emit_str(b, 4256, 15, 2) : (
     msem_eq_arg(b, 1, 4288) == 1
@@ -126,6 +140,7 @@ fn msem_dispatch(b:int, ac:int) -> int =
   );
 
 effect(mmap, write)
+/// Allocates the arena, initializes string literals, and dispatches the CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = msem_init_strings(b) in

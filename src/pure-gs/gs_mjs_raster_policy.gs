@@ -1,5 +1,6 @@
 // Pure-GS zero-libc policy core for src/native-{raster-geometry,raster-pixels,linear}.mjs
 effect(write)
+/// Writes n bytes from buf to file descriptor fd via sys_write.
 fn mrast_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
@@ -18,11 +19,13 @@ effect(mmap) fn mrast_step_parse_nn(b:int, i:int) -> int =
     )
   );
 
+/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
 fn mrast_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(mrast_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
+/// Compares one byte of the staged CLI argument against literal soff.
 fn mrast_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -32,6 +35,7 @@ fn mrast_step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
+/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
 fn mrast_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
@@ -41,10 +45,12 @@ fn mrast_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
+/// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn mrast_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mrast_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
+/// Populates static policy output string literals in arena buffer b.
 fn mrast_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 82) + buf_set_byte(b, 4101, 65) + buf_set_byte(b, 4102, 83) + buf_set_byte(b, 4103, 84) + buf_set_byte(b, 4104, 69) + buf_set_byte(b, 4105, 82) + buf_set_byte(b, 4106, 95) + buf_set_byte(b, 4107, 80) + buf_set_byte(b, 4108, 79) + buf_set_byte(b, 4109, 76) + buf_set_byte(b, 4110, 73) + buf_set_byte(b, 4111, 67) + buf_set_byte(b, 4112, 89) + buf_set_byte(b, 4113, 95) + buf_set_byte(b, 4114, 83) + buf_set_byte(b, 4115, 69) + buf_set_byte(b, 4116, 76) + buf_set_byte(b, 4117, 70) + buf_set_byte(b, 4118, 84) + buf_set_byte(b, 4119, 69) + buf_set_byte(b, 4120, 83) + buf_set_byte(b, 4121, 84) + buf_set_byte(b, 4122, 61) + buf_set_byte(b, 4123, 80) + buf_set_byte(b, 4124, 65) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 83) + buf_set_byte(b, 4127, 32) + buf_set_byte(b, 4128, 112) + buf_set_byte(b, 4129, 97) + buf_set_byte(b, 4130, 115) + buf_set_byte(b, 4131, 115) + buf_set_byte(b, 4132, 61) + buf_set_byte(b, 4133, 49) + buf_set_byte(b, 4134, 52) + buf_set_byte(b, 4135, 32) + buf_set_byte(b, 4136, 102) + buf_set_byte(b, 4137, 97) + buf_set_byte(b, 4138, 105) + buf_set_byte(b, 4139, 108) + buf_set_byte(b, 4140, 61) + buf_set_byte(b, 4141, 48) + buf_set_byte(b, 4142, 10) in
   let _s_ok = buf_set_byte(b, 4160, 77) + buf_set_byte(b, 4161, 74) + buf_set_byte(b, 4162, 83) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 82) + buf_set_byte(b, 4165, 65) + buf_set_byte(b, 4166, 83) + buf_set_byte(b, 4167, 84) + buf_set_byte(b, 4168, 69) + buf_set_byte(b, 4169, 82) + buf_set_byte(b, 4170, 95) + buf_set_byte(b, 4171, 80) + buf_set_byte(b, 4172, 79) + buf_set_byte(b, 4173, 76) + buf_set_byte(b, 4174, 73) + buf_set_byte(b, 4175, 67) + buf_set_byte(b, 4176, 89) + buf_set_byte(b, 4177, 61) + buf_set_byte(b, 4178, 80) + buf_set_byte(b, 4179, 65) + buf_set_byte(b, 4180, 83) + buf_set_byte(b, 4181, 83) + buf_set_byte(b, 4182, 10) in
@@ -56,9 +62,11 @@ fn mrast_init_strings(b:int) -> int =
   let _s_flin = buf_set_byte(b, 4384, 45) + buf_set_byte(b, 4385, 45) + buf_set_byte(b, 4386, 108) + buf_set_byte(b, 4387, 105) + buf_set_byte(b, 4388, 110) + buf_set_byte(b, 4389, 101) + buf_set_byte(b, 4390, 97) + buf_set_byte(b, 4391, 114) + buf_set_byte(b, 4392, 45) + buf_set_byte(b, 4393, 99) + buf_set_byte(b, 4394, 111) + buf_set_byte(b, 4395, 112) + buf_set_byte(b, 4396, 114) + buf_set_byte(b, 4397, 105) + buf_set_byte(b, 4398, 109) + buf_set_byte(b, 4399, 101) + buf_set_byte(b, 4400, 0) in
   (_s_st + _s_ok + _s_fail + _s_arg + _s_fst + _s_fgeo + _s_fpix + _s_flin) != 999999999 ? b : b;
 
+/// Checks whether encoded geometry coordinate enc is within valid bounds.
 fn geom_coord_ok(enc:int) -> int =
   (enc >= 0 && enc <= 16777215) ? 1 : 0;
 
+/// Validates sample count, command count, and phase_end against pixel budget.
 fn pixel_budget_ok(samples:int, cmds:int, phase_end:int) -> int =
   (samples >= 0 && samples <= 4096 && cmds >= 0 && cmds <= 256 && phase_end >= 6912 && phase_end <= 12224) ? 1 : 0;
 
@@ -71,6 +79,7 @@ effect(mmap) fn gcd_step(b:int, i:int) -> int =
     z != 999999999 ? b : b
   );
 
+/// Computes the greatest common divisor of a and c using arena buffer b.
 fn gcd_val(b:int, a:int, c:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, a) + bslice_put_u64_le_ret(b, 8, c) in
   let z1 = z != 999999999 ? iterate(gcd_step, 64, b) : 0 in
@@ -93,6 +102,7 @@ effect(fs_rw, mmap) fn rast_selftest(b:int) -> int =
   (gcd_val(b, 100, 25) == 25 ? 1 : 0);
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the geometry coordinate policy check.
 fn run_geo(b:int) -> int =
   let v = mrast_parse_nn(b, 2) in
   v < 0 ? mrast_emit_str(b, 4256, 15, 2)
@@ -101,6 +111,7 @@ fn run_geo(b:int) -> int =
           : mrast_emit_str(b, 4208, 23, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the pixel budget policy check.
 fn run_pix(b:int) -> int =
   let s = mrast_parse_nn(b, 2) in
   let c = mrast_parse_nn(b, 3) in
@@ -112,6 +123,7 @@ fn run_pix(b:int) -> int =
       : mrast_emit_str(b, 4208, 23, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the line rasterization GCD policy check.
 fn run_lin(b:int) -> int =
   let a = mrast_parse_nn(b, 2) in
   let c = mrast_parse_nn(b, 3) in
@@ -122,6 +134,7 @@ fn run_lin(b:int) -> int =
       : mrast_emit_str(b, 4208, 23, 1));
 
 effect(write, mmap)
+/// Dispatches raster policy CLI subcommands from argv.
 fn mrast_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mrast_emit_str(b, 4256, 15, 2) : (
     mrast_eq_arg(b, 1, 4288) == 1
@@ -136,6 +149,7 @@ fn mrast_dispatch(b:int, ac:int) -> int =
   );
 
 effect(mmap, write)
+/// Allocates the arena, initializes string literals, and dispatches the CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mrast_init_strings(b) in

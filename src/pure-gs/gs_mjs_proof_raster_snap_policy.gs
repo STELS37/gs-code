@@ -1,5 +1,6 @@
 // Pure-GS zero-libc policy core for src/{native-proof,native-raster,native-record-buffer,snapshot}.mjs
 effect(write)
+/// Writes n bytes from buf to file descriptor fd via sys_write.
 fn mprsn_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
@@ -18,11 +19,13 @@ effect(mmap) fn mprsn_step_parse_nn(b:int, i:int) -> int =
     )
   );
 
+/// Parses CLI argv[arg_idx] as a non-negative decimal integer.
 fn mprsn_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(mprsn_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
+/// Compares one byte of the staged CLI argument against literal soff.
 fn mprsn_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -32,6 +35,7 @@ fn mprsn_step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
+/// Returns 1 if CLI argv[arg_idx] equals the string literal at soff.
 fn mprsn_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
@@ -41,10 +45,12 @@ fn mprsn_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
+/// Writes the literal slice b[off..off+len) to stdout and returns rc.
 fn mprsn_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mprsn_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
+/// Populates static policy output string literals in arena buffer b.
 fn mprsn_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 80) + buf_set_byte(b, 4101, 82) + buf_set_byte(b, 4102, 79) + buf_set_byte(b, 4103, 79) + buf_set_byte(b, 4104, 70) + buf_set_byte(b, 4105, 95) + buf_set_byte(b, 4106, 82) + buf_set_byte(b, 4107, 65) + buf_set_byte(b, 4108, 83) + buf_set_byte(b, 4109, 84) + buf_set_byte(b, 4110, 69) + buf_set_byte(b, 4111, 82) + buf_set_byte(b, 4112, 95) + buf_set_byte(b, 4113, 83) + buf_set_byte(b, 4114, 78) + buf_set_byte(b, 4115, 65) + buf_set_byte(b, 4116, 80) + buf_set_byte(b, 4117, 95) + buf_set_byte(b, 4118, 80) + buf_set_byte(b, 4119, 79) + buf_set_byte(b, 4120, 76) + buf_set_byte(b, 4121, 73) + buf_set_byte(b, 4122, 67) + buf_set_byte(b, 4123, 89) + buf_set_byte(b, 4124, 95) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 69) + buf_set_byte(b, 4127, 76) + buf_set_byte(b, 4128, 70) + buf_set_byte(b, 4129, 84) + buf_set_byte(b, 4130, 69) + buf_set_byte(b, 4131, 83) + buf_set_byte(b, 4132, 84) + buf_set_byte(b, 4133, 61) + buf_set_byte(b, 4134, 80) + buf_set_byte(b, 4135, 65) + buf_set_byte(b, 4136, 83) + buf_set_byte(b, 4137, 83) + buf_set_byte(b, 4138, 32) + buf_set_byte(b, 4139, 112) + buf_set_byte(b, 4140, 97) + buf_set_byte(b, 4141, 115) + buf_set_byte(b, 4142, 115) + buf_set_byte(b, 4143, 61) + buf_set_byte(b, 4144, 49) + buf_set_byte(b, 4145, 52) + buf_set_byte(b, 4146, 32) + buf_set_byte(b, 4147, 102) + buf_set_byte(b, 4148, 97) + buf_set_byte(b, 4149, 105) + buf_set_byte(b, 4150, 108) + buf_set_byte(b, 4151, 61) + buf_set_byte(b, 4152, 48) + buf_set_byte(b, 4153, 10) in
   let _s_ok = buf_set_byte(b, 4168, 77) + buf_set_byte(b, 4169, 74) + buf_set_byte(b, 4170, 83) + buf_set_byte(b, 4171, 95) + buf_set_byte(b, 4172, 80) + buf_set_byte(b, 4173, 82) + buf_set_byte(b, 4174, 79) + buf_set_byte(b, 4175, 79) + buf_set_byte(b, 4176, 70) + buf_set_byte(b, 4177, 95) + buf_set_byte(b, 4178, 82) + buf_set_byte(b, 4179, 65) + buf_set_byte(b, 4180, 83) + buf_set_byte(b, 4181, 84) + buf_set_byte(b, 4182, 69) + buf_set_byte(b, 4183, 82) + buf_set_byte(b, 4184, 95) + buf_set_byte(b, 4185, 83) + buf_set_byte(b, 4186, 78) + buf_set_byte(b, 4187, 65) + buf_set_byte(b, 4188, 80) + buf_set_byte(b, 4189, 95) + buf_set_byte(b, 4190, 80) + buf_set_byte(b, 4191, 79) + buf_set_byte(b, 4192, 76) + buf_set_byte(b, 4193, 73) + buf_set_byte(b, 4194, 67) + buf_set_byte(b, 4195, 89) + buf_set_byte(b, 4196, 61) + buf_set_byte(b, 4197, 80) + buf_set_byte(b, 4198, 65) + buf_set_byte(b, 4199, 83) + buf_set_byte(b, 4200, 83) + buf_set_byte(b, 4201, 10) in
@@ -56,15 +62,19 @@ fn mprsn_init_strings(b:int) -> int =
   let _s_frec = buf_set_byte(b, 4368, 45) + buf_set_byte(b, 4369, 45) + buf_set_byte(b, 4370, 114) + buf_set_byte(b, 4371, 101) + buf_set_byte(b, 4372, 99) + buf_set_byte(b, 4373, 111) + buf_set_byte(b, 4374, 114) + buf_set_byte(b, 4375, 100) + buf_set_byte(b, 4376, 45) + buf_set_byte(b, 4377, 112) + buf_set_byte(b, 4378, 114) + buf_set_byte(b, 4379, 111) + buf_set_byte(b, 4380, 111) + buf_set_byte(b, 4381, 102) + buf_set_byte(b, 4382, 45) + buf_set_byte(b, 4383, 103) + buf_set_byte(b, 4384, 97) + buf_set_byte(b, 4385, 116) + buf_set_byte(b, 4386, 101) + buf_set_byte(b, 4387, 0) in
   (_s_st + _s_ok + _s_fail + _s_arg + _s_fst + _s_frast + _s_fsnap + _s_frec) != 999999999 ? b : b;
 
+/// Validates raster quantization value q against tile and half bounds.
 fn raster_quant_ok(q:int, tile:int, half:int) -> int =
   (q == 256 && tile == 32 && half == 128) ? 1 : 0;
 
+/// Checks that snapshot key index idx lies within the allowed limit.
 fn snap_key_idx_ok(idx:int, limit:int) -> int =
   (idx >= 0 && idx < 4294967295 && limit > 0 && idx < limit) ? 1 : 0;
 
+/// Validates field count, total_ok, and goals_ok flags for a record proof.
 fn record_proof_ok(fields:int, total_ok:int, goals_ok:int) -> int =
   (fields >= 0 && total_ok == 1 && goals_ok == 1) ? 1 : 0;
 
+/// Runs built-in proof/raster/snapshot policy assertions and returns pass count.
 fn pr_selftest() -> int =
   (raster_quant_ok(256, 32, 128) == 1 ? 1 : 0) +
   (raster_quant_ok(128, 32, 128) == 0 ? 1 : 0) +
@@ -82,6 +92,7 @@ fn pr_selftest() -> int =
   (record_proof_ok(16, 0, 0) == 0 ? 1 : 0);
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the raster quantization policy check.
 fn run_rast(b:int) -> int =
   let q = mprsn_parse_nn(b, 2) in
   let t = mprsn_parse_nn(b, 3) in
@@ -93,6 +104,7 @@ fn run_rast(b:int) -> int =
       : mprsn_emit_str(b, 4208, 34, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the snapshot key index policy check.
 fn run_snap(b:int) -> int =
   let i = mprsn_parse_nn(b, 2) in
   let l = mprsn_parse_nn(b, 3) in
@@ -103,6 +115,7 @@ fn run_snap(b:int) -> int =
       : mprsn_emit_str(b, 4208, 34, 1));
 
 effect(write, mmap)
+/// Parses CLI arguments and runs the record proof policy check.
 fn run_rec(b:int) -> int =
   let f = mprsn_parse_nn(b, 2) in
   let t = mprsn_parse_nn(b, 3) in
@@ -114,6 +127,7 @@ fn run_rec(b:int) -> int =
       : mprsn_emit_str(b, 4208, 34, 1));
 
 effect(write, mmap)
+/// Dispatches proof/raster/snapshot policy CLI subcommands from argv.
 fn mprsn_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mprsn_emit_str(b, 4248, 15, 2) : (
     mprsn_eq_arg(b, 1, 4280) == 1
@@ -128,6 +142,7 @@ fn mprsn_dispatch(b:int, ac:int) -> int =
   );
 
 effect(mmap, write)
+/// Allocates the arena, initializes string literals, and dispatches the CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mprsn_init_strings(b) in
