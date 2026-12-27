@@ -20,9 +20,9 @@ effect(mmap) fn emo_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Validates optional executive onboarding artifact slot 0.
 effect(openat, read, close) fn emo_check_opt0(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Executive Manager/src\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Executive Manager/src\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "max_autonomous_onboarding.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "max_autonomous_onboarding.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -70,8 +70,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? emo_selftest(buf) :
-  argc == 1 ? emo_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Executive Manager/state\0", 196608, 0), 1, buf) :
-  argc == 2 ? emo_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? emo_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Executive Manager/state\0", 720896, 0), 1, buf) :
+  argc == 2 ? emo_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_executive_max_onboarding_guard\",\"salt\":137222,\"state\":\"ARGS_ERR\"}\n", 98) in
     sys_exit(2 + (w & 0))
   );

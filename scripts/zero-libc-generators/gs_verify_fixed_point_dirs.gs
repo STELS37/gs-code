@@ -106,8 +106,8 @@ fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Run fixed-point directory parity check under repository root fd.
 fn run_root(rfd:int, b:int) -> int =
-  let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 196608, 0) : (0 - 1) in
-  let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 196608, 0) : (0 - 1) in
+  let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 720896, 0) : (0 - 1) in
+  let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 720896, 0) : (0 - 1) in
   let _c = rfd >= 0 ? sys_close(rfd) : 0 in
   (gen_fd < 0 || seed_fd < 0 || _c != 0) ? sys_exit(emit_fp(0, 0, 0, 6)) :
   run_pair(gen_fd, gen_fd, seed_fd, b);
@@ -131,9 +131,9 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
-  ac == 1 ? run_root(sys_openat(0 - 100, ".\0", 196608, 0), b) :
+  ac == 1 ? run_root(sys_openat(0 - 100, ".\0", 720896, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1 ? do_sha256_cli(cli_argv_ptr(2), b) :
-  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? run_root(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), b) :
-  ac == 5 && is_flag_da(cli_argv_ptr(1)) == 1 && is_flag_db(cli_argv_ptr(3)) == 1 ? run_ab(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), sys_openat(0 - 100, cli_argv_ptr(4), 196608, 0), b) :
+  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? run_root(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), b) :
+  ac == 5 && is_flag_da(cli_argv_ptr(1)) == 1 && is_flag_db(cli_argv_ptr(3)) == 1 ? run_ab(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), sys_openat(0 - 100, cli_argv_ptr(4), 720896, 0), b) :
   bslice_exit_bad_args_json(ac);

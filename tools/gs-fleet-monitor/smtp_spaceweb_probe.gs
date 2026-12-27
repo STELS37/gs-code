@@ -638,7 +638,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
             buf_set_u64(argv, 0, p_bin) + buf_set_u64(argv, 8, p_shw) +
             buf_set_u64(argv, 16, p_wg0) + buf_set_u64(argv, 24, p_dmp) +
             buf_set_u64(argv, 32, 0) + buf_set_u64(envp, 0, 0) + buf_set_u64(stbuf, 0, 0) in
-    let fd_w = sys_openat(0 - 100, p_tmp, 131649, 384) in
+    let fd_w = sys_openat(0 - 100, p_tmp, 655937, 384) in
     let fd_r = fd_w < 0 ? (0 - 1) : sys_openat(0 - 100, p_tmp, 655360, 0) in
     let zu = sys_unlinkat(0 - 100, p_tmp, 0) in
     (fd_w < 0 || fd_r < 0) ? (
@@ -699,7 +699,7 @@ fn st_check_marked_route(mem:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? (0 + (z & 0)) : (
     pid == 0 ? (
-      let dn = sys_openat(0 - 100, p_dev, 131073, 0) in
+      let dn = sys_openat(0 - 100, p_dev, 655361, 0) in
       let zd1 = dn >= 0 ? sys_dup2(dn, 1) : 0 in
       let zd2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
       let c0 = dn >= 0 ? sys_close(dn) : 0 in
@@ -938,7 +938,7 @@ fn dg_run_disk_guard(mem:int) -> int =
           buf_set_u64(argv, 0, p_bin) + buf_set_u64(argv, 8, p_opt) +
           buf_set_u64(argv, 16, p_rt) + buf_set_u64(argv, 24, 0) +
           buf_set_u64(envp, 0, 0) + buf_set_u64(stbuf, 0, 0) in
-  let fd_w = sys_openat(0 - 100, p_tmp, 131649, 384) in
+  let fd_w = sys_openat(0 - 100, p_tmp, 655937, 384) in
   fd_w < 0 ? (
     let w = sys_write(1, "DISK_GUARD=FAIL reason=df_tmp shadow=1 restart=0\n", 49) in
     12 + ((z + w) & 0)
@@ -958,7 +958,7 @@ fn dg_run_disk_guard(mem:int) -> int =
         12 + ((z + u + c1 + c2 + w) & 0)
       ) : (
         pid == 0 ? (
-          let dn = sys_openat(0 - 100, p_dev, 131074, 0) in
+          let dn = sys_openat(0 - 100, p_dev, 655362, 0) in
           let d1 = sys_dup2(fd_w, 1) in
           let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
           let er = sys_execve(p_bin, argv, envp) in

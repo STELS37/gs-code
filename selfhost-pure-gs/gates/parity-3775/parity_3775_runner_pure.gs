@@ -480,7 +480,7 @@ fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
 effect(openat, write, close, mmap)
 /// Writes/updates write all to file (5 args) -> int.
 fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, mode) in
+  let fd = sys_openat(0 - 100, path, 655937, mode) in
   (fd < 0) ? (0 - 1) :
   (let w = p3775_w_all(fd, buf, n, scr) in
    let _cl = sys_close(fd + (w & 0)) in
@@ -498,7 +498,7 @@ fn write_pad_step(st:int, _i:int) -> int =
 effect(openat, write, close, mmap)
 /// Writes/updates write s3 file (6 args) -> int.
 fn write_s3_file(path:int, h3:int, s2_buf:int, s2_len:int, zbuf:int, scr:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 384) in
+  let fd = sys_openat(0 - 100, path, 655937, 384) in
   (fd < 0) ? (0 - 1) :
   (let _w1 = p3775_w_all(fd, h3, 16, scr) in
    let _w2 = p3775_w_all(fd + (_w1 & 0), s2_buf, s2_len * 4, scr) in
@@ -555,9 +555,9 @@ fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int)
   (pid == 0) ?
     (let in_fd = sys_openat(0 - 100, in_p, 655360, 0) in
      (in_fd < 0) ? sys_exit(126) :
-     (let out_fd = sys_openat(0 - 100, out_p, 131649, 384) in
+     (let out_fd = sys_openat(0 - 100, out_p, 655937, 384) in
       (out_fd < 0) ? sys_exit(126) :
-      (let dn = sys_openat(0 - 100, s_devnull(scr), 1, 0) in
+      (let dn = sys_openat(0 - 100, s_devnull(scr), 524289, 0) in
        let _d0 = w27_p3775_fx_dup2(in_fd, 0) in
        let _d1 = w27_p3775_fx_dup2(out_fd, 1) in
        let _d2 = (dn >= 0) ? w27_p3775_fx_dup2(dn, 2) : 0 in

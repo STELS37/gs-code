@@ -31,7 +31,7 @@ effect(mmap) fn rs_is_json_obj_start(b:int, n:int) -> int =
 
 /// Validates runtime sweeper registry JSON under root fd rfd.
 effect(openat, read, close, mmap) fn rs_check_registry_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "manager_registry.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "manager_registry.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -40,7 +40,7 @@ effect(openat, read, close, mmap) fn rs_check_registry_fd(rfd:int, buf:int) -> i
 
 /// Validates optional runtime sweeper script accessibility.
 effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/runtime.py\0", 131072, 0) in
+  let fd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/runtime.py\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -87,8 +87,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? rs_selftest(buf) :
-  argc == 1 ? rs_check_root(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? rs_check_root(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"ARGS_ERR\"}\n", 99) in
     sys_exit(2 + (w & 0))
   );

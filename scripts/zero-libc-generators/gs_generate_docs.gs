@@ -386,14 +386,14 @@ fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
   ) :
   ac == 2 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, 0, b) :
   ac == 2 && is_flag_req_art(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 0, 1, b) :
-  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, 0, b) :
+  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), 0, 0, b) :
   ac == 3 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_req_art(cli_argv_ptr(2)) == 1 ? run_docs(0 - 100, 1, 1, b) :
   ac == 3 && is_flag_req_art(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(2)) == 1 ? run_docs(0 - 100, 1, 1, b) :
-  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, 0, b) :
-  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 1, 0, b) :
-  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && is_flag_req_art(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, 1, b) :
-  ac == 4 && is_flag_req_art(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 0, 1, b) :
-  ac == 5 && is_flag_root(cli_argv_ptr(1)) == 1 && ((w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 && is_flag_req_art(cli_argv_ptr(4)) == 1) || (is_flag_req_art(cli_argv_ptr(3)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(4)) == 1)) ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, 1, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), 1, 0, b) :
+  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 720896, 0), 1, 0, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && is_flag_req_art(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), 0, 1, b) :
+  ac == 4 && is_flag_req_art(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 720896, 0), 0, 1, b) :
+  ac == 5 && is_flag_root(cli_argv_ptr(1)) == 1 && ((w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 && is_flag_req_art(cli_argv_ptr(4)) == 1) || (is_flag_req_art(cli_argv_ptr(3)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(4)) == 1)) ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0), 1, 1, b) :
   let w = sys_write(2, "ERR: unknown argument\n", 22) in
   sys_exit(w >= 0 ? 2 : 2);
 

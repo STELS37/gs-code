@@ -38,7 +38,7 @@ effect(mmap) fn bt_is_json_obj_start(b:int, n:int) -> int =
 
 /// Validates browser topology registry file under root fd rfd.
 effect(openat, read, close, mmap) fn bt_check_registry_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "manager_registry.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "manager_registry.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -47,7 +47,7 @@ effect(openat, read, close, mmap) fn bt_check_registry_fd(rfd:int, buf:int) -> i
 
 /// Verifies absence of forbidden remote-only topology marker under rfd.
 effect(openat, close) fn bt_check_no_remote_only(rfd:int) -> int =
-  let fd = sys_openat(rfd, "env/remote-only\0", 196608, 0) in
+  let fd = sys_openat(rfd, "env/remote-only\0", 720896, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 /// Validates browser topology root directory and registry invariants.
@@ -94,8 +94,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? bt_selftest(buf) :
   (argc == 2 && bt_is_recover(cli_argv_ptr(1)) == 1) ? bt_recover_stale_freezes() :
-  argc == 1 ? bt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 196608, 0), buf) :
-  argc == 2 ? bt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), buf) : (
+  argc == 1 ? bt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 720896, 0), buf) :
+  argc == 2 ? bt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_browser_topology_guard\",\"salt\":136360,\"state\":\"ARGS_ERR\"}\n", 93) in
     sys_exit(2 + (w & 0))
   );
