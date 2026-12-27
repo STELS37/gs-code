@@ -22,6 +22,7 @@
 //   13 = BRIDGE_FAIL_HTTP_TIMEOUT
 //   14 = BRIDGE_FAIL_INVALID_ARGS
 
+/// Evaluate SMTP Spaceweb probe status and return check result.
 fn eval_mail_probe(port:int, banner:int, send_rc:int, verify_rc:int, routing_rc:int) -> int =
   let bad = send_rc + verify_rc + routing_rc in
   (port != 465 || banner != 220) ? 2 :
@@ -31,9 +32,13 @@ fn eval_mail_probe(port:int, banner:int, send_rc:int, verify_rc:int, routing_rc:
 import "std/arena.gs"
 import "std/slice.gs"
 
+/// Read unsigned byte from bridge probe buffer at offset.
 effect(mmap) fn bp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Store byte value into bridge probe buffer at offset.
 effect(mmap) fn bp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Read little-endian 64-bit integer from bridge probe buffer.
 effect(mmap) fn bp_rd64(b:int, o:int) -> int = buf_u64(b, o);
+/// Write little-endian 64-bit integer into bridge probe buffer.
 effect(mmap) fn bp_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 effect(mmap)
@@ -47,6 +52,7 @@ fn bp_streq_n(a:int, b:int, n:int, sc:int) -> int =
 
 // Full \0-terminated exact CLI flag comparison (fail-closed against prefix/truncation spoofing)
 effect(mmap)
+/// Compare bridge probe buffer slice against NUL-terminated C string.
 fn bp_streq_cstr(a:int, b:int, n:int, sc:int) -> int =
   (bp_ub(a, n) != 0 || bp_ub(b, n) != 0) ? 0 : bp_streq_n(a, b, n, sc);
 
@@ -66,14 +72,17 @@ fn bp_parse_uint(p:int, min_v:int, max_v:int, scr:int) -> int =
 // Strict unit name validation: first char [A-Za-z0-9_] (blocks systemctl flag injection),
 // remaining [A-Za-z0-9_.@-], length 1..127, no ".." substring.
 effect(mmap)
+/// Validate first character of systemd service name.
 fn bp_svc_first_ok(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 effect(mmap)
+/// Validate subsequent character of systemd service name.
 fn bp_svc_char_ok(c:int) -> int =
   (bp_svc_first_ok(c) == 1 || c == 45 || c == 46 || c == 64) ? 1 : 0;
 
 effect(mmap)
+/// Check one character position in systemd service name validation.
 fn bp_svc_ok_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (
     let c = bp_ub(p, i) in
@@ -81,6 +90,7 @@ fn bp_svc_ok_step(acc:int, i:int, p:int) -> int =
       (i > 0 && c == 46 && bp_ub(p, i - 1) == 46) ? 0 : 1));
 
 effect(mmap)
+/// Return 1 if systemd service name contains only safe characters.
 fn bp_svc_valid(p:int) -> int =
   let n = bp_cstr_len(p, 128) in
   (n <= 0 || n >= 128) ? 0 : (
@@ -88,18 +98,21 @@ fn bp_svc_valid(p:int) -> int =
 
 // Check for complete HTTP header terminator "\r\n\r\n" within [0..n-4]
 effect(mmap)
+/// Check one offset for HTTP header terminator CRLFCRLF.
 fn bp_has_crlfcrlf_step(acc:int, i:int, buf:int) -> int =
   acc == 1 ? 1 : (
     (bp_ub(buf, i) == 13 && bp_ub(buf, i + 1) == 10 &&
      bp_ub(buf, i + 2) == 13 && bp_ub(buf, i + 3) == 10) ? 1 : 0);
 
 effect(mmap)
+/// Return 1 if HTTP response buffer contains CRLFCRLF terminator.
 fn bp_has_crlfcrlf(buf:int, n:int) -> int =
   n < 4 ? 0 : iterate(bp_has_crlfcrlf_step, n - 3, 0, buf);
 
 // Strict HTTP status line check: "HTTP/1.x 200" followed by ' ', '\r', or '\n',
 // AND complete header terminator "\r\n\r\n" in the received buffer.
 effect(mmap)
+/// Return 1 if HTTP response status line indicates 200 OK.
 fn bp_http_is_200(buf:int, n:int) -> int =
   n < 17 ? 0 : (
     (bp_ub(buf, 0) == 72 && bp_ub(buf, 1) == 84 && bp_ub(buf, 2) == 84 &&
@@ -112,6 +125,7 @@ fn bp_http_is_200(buf:int, n:int) -> int =
 
 // Pure string builders in arena
 effect(mmap)
+/// Write --check flag string into bridge probe buffer.
 fn bp_put_flag_chk(p:int) -> int =
   // "--check-myvpn-gateway-bridge\0" (28 chars)
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
@@ -125,6 +139,7 @@ fn bp_put_flag_chk(p:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap)
+/// Write --selftest flag string into bridge probe buffer.
 fn bp_put_flag_self(p:int) -> int =
   // "--selftest\0" (10 chars)
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 115) + bp_sb(p, 3, 101) +
@@ -133,6 +148,7 @@ fn bp_put_flag_self(p:int) -> int =
   (z0 + z1) & 0;
 
 effect(mmap)
+/// Write --service flag string into bridge probe buffer.
 fn bp_put_flag_svc(p:int) -> int =
   // "--service\0" (9 chars)
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 115) + bp_sb(p, 3, 101) +
@@ -141,6 +157,7 @@ fn bp_put_flag_svc(p:int) -> int =
   (z0 + z1) & 0;
 
 effect(mmap)
+/// Write --port flag string into bridge probe buffer.
 fn bp_put_flag_port(p:int) -> int =
   // "--port\0" (6 chars)
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 112) + bp_sb(p, 3, 111) +
@@ -148,6 +165,7 @@ fn bp_put_flag_port(p:int) -> int =
   z0 & 0;
 
 effect(mmap)
+/// Write --timeout flag string into bridge probe buffer.
 fn bp_put_flag_tmo(p:int) -> int =
   // "--timeout-ms\0" (12 chars)
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 116) + bp_sb(p, 3, 105) +
@@ -157,6 +175,7 @@ fn bp_put_flag_tmo(p:int) -> int =
   (z0 + z1) & 0;
 
 effect(mmap)
+/// Write default bridge systemd service name into buffer.
 fn bp_put_def_svc(p:int) -> int =
   // "myvpn-gateway-bridge.service\0" (28 chars)
   let z0 = bp_sb(p, 0, 109) + bp_sb(p, 1, 121) + bp_sb(p, 2, 118) + bp_sb(p, 3, 112) +
@@ -170,6 +189,7 @@ fn bp_put_def_svc(p:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap)
+/// Write /usr/bin/systemctl path literal into buffer.
 fn bp_put_systemctl_usr(p:int) -> int =
   // "/usr/bin/systemctl\0"
   let z0 = bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
@@ -180,6 +200,7 @@ fn bp_put_systemctl_usr(p:int) -> int =
   (z0 + z1 + z2) & 0;
 
 effect(mmap)
+/// Write /bin/systemctl path literal into buffer.
 fn bp_put_systemctl_bin(p:int) -> int =
   // "/bin/systemctl\0"
   let z0 = bp_sb(p, 0, 47) + bp_sb(p, 1, 98) + bp_sb(p, 2, 105) + bp_sb(p, 3, 110) +
@@ -189,6 +210,7 @@ fn bp_put_systemctl_bin(p:int) -> int =
   (z0 + z1) & 0;
 
 effect(mmap)
+/// Write systemctl is-active argument literal into buffer.
 fn bp_put_arg_isactive(p:int) -> int =
   // "is-active\0"
   let z0 = bp_sb(p, 0, 105) + bp_sb(p, 1, 115) + bp_sb(p, 2, 45) + bp_sb(p, 3, 97) +
@@ -197,6 +219,7 @@ fn bp_put_arg_isactive(p:int) -> int =
   (z0 + z1) & 0;
 
 effect(mmap)
+/// Write systemctl --quiet argument literal into buffer.
 fn bp_put_arg_quiet(p:int) -> int =
   // "--quiet\0"
   let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 113) + bp_sb(p, 3, 117) +
@@ -206,6 +229,7 @@ fn bp_put_arg_quiet(p:int) -> int =
 // Check systemd unit active state via fork+execve systemctl is-active --quiet <svc>
 // Returns 1 if active (rc==0), 0 otherwise (fail-closed, NO restart).
 effect(proc, mmap, fs_rw)
+/// Check whether target systemd service is active via execve.
 fn bp_systemctl_is_active(mem:int, svc_ptr:int) -> int =
   let p_usr = mem + 1024 in
   let p_bin = mem + 1056 in
@@ -239,6 +263,7 @@ fn bp_systemctl_is_active(mem:int, svc_ptr:int) -> int =
 
 // Poll helper: returns 1 if fd ready for events mask within timeout_ms, 0 timeout, -1 error
 effect(fs_rw, mmap)
+/// Wait for socket descriptor readiness using poll with timeout.
 fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
   let pfd = mem + 1408 in
   let z = bp_sb(pfd, 0, fd & 255) + bp_sb(pfd, 1, (fd >> 8) & 255) +
@@ -254,6 +279,7 @@ fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
 // Direct zero-libc HTTP/1.1 GET /health probe on 127.0.0.1:<port>
 // Returns: 0 = HTTP 200 with complete headers, 11 = connect fail, 12 = HTTP status/IO fail, 13 = timeout
 effect(net_tcp, mmap, fs_rw)
+/// Perform bounded HTTP health probe against localhost bridge port.
 fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let rx = mem + 4096 in
@@ -303,6 +329,7 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
   );
 
 effect(proc, net_tcp, mmap, fs_rw)
+/// Run combined systemd and HTTP health check for bridge service.
 fn bp_run_bridge_check(mem:int, svc_ptr:int, port:int, timeout_ms:int) -> int =
   let active = bp_systemctl_is_active(mem, svc_ptr) in
   active != 1 ? (
@@ -332,6 +359,7 @@ fn bp_run_bridge_check(mem:int, svc_ptr:int, port:int, timeout_ms:int) -> int =
 // Parse optional args starting at idx=2: --service <unit>, --port <1..65535>, --timeout-ms <1..30000>
 // State in mem+1536: [0]=svc_ptr, [8]=port, [16]=timeout_ms, [24]=err, [32]=idx, [40]=seen_mask
 effect(fs_rw, mmap)
+/// Parse one CLI option token for bridge probe mode.
 fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
   let st = mem + 1536 in
   let err = bp_rd64(st, 24) in
@@ -384,6 +412,7 @@ fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
   );
 
 effect(fs_rw, mmap)
+/// Execute built-in self-test for HTTP response parsing.
 fn bp_selftest_http(mem:int) -> int =
   let b = mem + 2048 in
   let sc = mem + 64 in
@@ -434,6 +463,7 @@ fn bp_selftest_http(mem:int) -> int =
 // =====================================================================
 
 effect(mmap)
+/// Write --stack-check flag string into stack probe buffer.
 fn st_put_flag_stack(p:int) -> int =
   let z = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
           bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
@@ -443,6 +473,7 @@ fn st_put_flag_stack(p:int) -> int =
   z & 0;
 
 effect(mmap)
+/// Write /dev/null path literal into stack probe buffer.
 fn st_put_cstr_devnull(p:int) -> int =
   let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 100) + bp_sb(p, 2, 101) + bp_sb(p, 3, 118) +
           bp_sb(p, 4, 47) + bp_sb(p, 5, 110) + bp_sb(p, 6, 117) + bp_sb(p, 7, 108) +
@@ -450,6 +481,7 @@ fn st_put_cstr_devnull(p:int) -> int =
   z & 0;
 
 effect(mmap)
+/// Write WireGuard temporary output path into buffer.
 fn st_put_cstr_wgtmp(p:int) -> int =
   let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 116) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) +
           bp_sb(p, 4, 47) + bp_sb(p, 5, 46) + bp_sb(p, 6, 103) + bp_sb(p, 7, 115) +
@@ -459,6 +491,7 @@ fn st_put_cstr_wgtmp(p:int) -> int =
   z & 0;
 
 effect(mmap)
+/// Write wg binary path literal into buffer.
 fn st_put_wg_bin(p:int) -> int =
   let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
           bp_sb(p, 4, 47) + bp_sb(p, 5, 98) + bp_sb(p, 6, 105) + bp_sb(p, 7, 110) +
@@ -466,21 +499,25 @@ fn st_put_wg_bin(p:int) -> int =
   z & 0;
 
 effect(mmap)
+/// Write "show" subcommand literal for wg.
 fn st_put_wg_show(p:int) -> int =
   let z = bp_sb(p, 0, 115) + bp_sb(p, 1, 104) + bp_sb(p, 2, 111) + bp_sb(p, 3, 119) + bp_sb(p, 4, 0) in
   z & 0;
 
 effect(mmap)
+/// Write "wg0" interface name literal.
 fn st_put_wg_wg0(p:int) -> int =
   let z = bp_sb(p, 0, 119) + bp_sb(p, 1, 103) + bp_sb(p, 2, 48) + bp_sb(p, 3, 0) in
   z & 0;
 
 effect(mmap)
+/// Write "dump" argument literal for wg show.
 fn st_put_wg_dump(p:int) -> int =
   let z = bp_sb(p, 0, 100) + bp_sb(p, 1, 117) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) + bp_sb(p, 4, 0) in
   z & 0;
 
 effect(mmap)
+/// Write ip binary path literal into buffer.
 fn st_put_ip_bin(p:int) -> int =
   let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
           bp_sb(p, 4, 47) + bp_sb(p, 5, 115) + bp_sb(p, 6, 98) + bp_sb(p, 7, 105) +
@@ -489,33 +526,39 @@ fn st_put_ip_bin(p:int) -> int =
   z & 0;
 
 effect(mmap)
+/// Write "route" subcommand literal for ip.
 fn st_put_ip_route(p:int) -> int =
   let z = bp_sb(p, 0, 114) + bp_sb(p, 1, 111) + bp_sb(p, 2, 117) + bp_sb(p, 3, 116) +
           bp_sb(p, 4, 101) + bp_sb(p, 5, 0) in
   z & 0;
 
 effect(mmap)
+/// Write "get" subcommand literal for ip route.
 fn st_put_ip_get(p:int) -> int =
   let z = bp_sb(p, 0, 103) + bp_sb(p, 1, 101) + bp_sb(p, 2, 116) + bp_sb(p, 3, 0) in
   z & 0;
 
 effect(mmap)
+/// Write target destination IP literal for route check.
 fn st_put_ip_dst(p:int) -> int =
   let z = bp_sb(p, 0, 49) + bp_sb(p, 1, 46) + bp_sb(p, 2, 49) + bp_sb(p, 3, 46) +
           bp_sb(p, 4, 49) + bp_sb(p, 5, 46) + bp_sb(p, 6, 49) + bp_sb(p, 7, 0) in
   z & 0;
 
 effect(mmap)
+/// Write "mark" keyword literal for ip route.
 fn st_put_ip_mark_kw(p:int) -> int =
   let z = bp_sb(p, 0, 109) + bp_sb(p, 1, 97) + bp_sb(p, 2, 114) + bp_sb(p, 3, 107) + bp_sb(p, 4, 0) in
   z & 0;
 
 effect(mmap)
+/// Write fwmark value literal for policy route check.
 fn st_put_ip_mark_val(p:int) -> int =
   let z = bp_sb(p, 0, 49) + bp_sb(p, 1, 48) + bp_sb(p, 2, 50) + bp_sb(p, 3, 0) in
   z & 0;
 
 effect(mmap)
+/// Check whether slice at offset matches default IPv4 pattern.
 fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
   off + 9 > end ? 0 : (
     bp_ub(buf, off) == 48 && bp_ub(buf, off + 1) == 46 &&
@@ -529,6 +572,7 @@ fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
   );
 
 effect(mmap)
+/// Advance scan searching for default IPv4 marker.
 fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
   acc == 1 ? 1 : (
     let buf = bp_rd64(st, 0) in
@@ -542,6 +586,7 @@ fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Return 1 if buffer contains default IPv4 route marker.
 fn st_has_def_ip4(buf:int, start:int, end:int, sc:int) -> int =
   let len = end - start in
   len < 9 ? 0 : (
@@ -551,6 +596,7 @@ fn st_has_def_ip4(buf:int, start:int, end:int, sc:int) -> int =
   );
 
 effect(mmap)
+/// Accumulate one decimal digit in stack probe parser.
 fn st_dec_step(acc:int, i:int, sc:int) -> int =
   acc < 0 ? acc : (
     let buf = bp_rd64(sc, 0) in
@@ -564,6 +610,7 @@ fn st_dec_step(acc:int, i:int, sc:int) -> int =
   );
 
 effect(mmap)
+/// Parse unsigned decimal integer from stack probe buffer.
 fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
   let len = end - start in
   (len <= 0 || len > 18) ? (0 - 1) : (
@@ -572,6 +619,7 @@ fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
   );
 
 effect(mmap)
+/// Scan one byte of wg show dump output.
 fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = bp_rd64(psc, 0) in
   let n = bp_rd64(psc, 8) in
@@ -599,6 +647,7 @@ fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
   );
 
 effect(mmap)
+/// Verify WireGuard dump output shows active healthy peer.
 fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
   n <= 0 ? 0 : (
     let cap = n > 4096 ? 4096 : n in
@@ -614,6 +663,7 @@ fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
   );
 
 effect(proc, mmap, fs_rw)
+/// Execute wg0 dump inspection for tunnel readiness.
 fn st_check_wg0(mem:int, max_age:int) -> int =
   let ts = mem + 3072 in
   let zts = bp_wr64(ts, 0, 0) + bp_wr64(ts, 8, 0) in
@@ -673,6 +723,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
   );
 
 effect(proc, mmap, fs_rw)
+/// Verify fwmark policy route exists via ip route get.
 fn st_check_marked_route(mem:int) -> int =
   let p_dev = mem + 3104 in
   let p_ip  = mem + 3136 in
@@ -713,6 +764,7 @@ fn st_check_marked_route(mem:int) -> int =
   );
 
 effect(net_tcp, mmap, fs_rw)
+/// Probe local SOCKS5 listener on port 18086.
 fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let tx = mem + 3584 in
@@ -754,6 +806,7 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
   );
 
 effect(net_tcp, mmap, fs_rw)
+/// Verify TCP egress reachability over marked route.
 fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let opt = mem + 3616 in
@@ -778,6 +831,7 @@ fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
   );
 
 effect(proc, net_tcp, mmap, fs_rw)
+/// Run full WireGuard/route/SOCKS5 stack health check.
 fn st_run_stack_check(mem:int) -> int =
   st_check_wg0(mem, 180) != 1 ? (
     let w = sys_write(1, "STACK_HEALTH=FAIL reason=wg0_handshake shadow=1 restart=0\n", 58) in
@@ -803,6 +857,7 @@ fn st_run_stack_check(mem:int) -> int =
   );
 
 effect(mmap)
+/// Execute built-in self-test for WireGuard dump parser.
 fn st_selftest_wg(mem:int) -> int =
   let b = mem + 3712 in
   let psc = mem + 3360 in
@@ -822,6 +877,7 @@ fn st_selftest_wg(mem:int) -> int =
 
 
 effect(mmap)
+/// Write --disk-guard flag string into disk guard buffer.
 fn dg_put_flag_disk(p:int) -> int =
   bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
   bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
@@ -831,6 +887,7 @@ fn dg_put_flag_disk(p:int) -> int =
   bp_sb(p, 20, 100) + bp_sb(p, 21, 0);
 
 effect(mmap)
+/// Write df temporary output path literal into buffer.
 fn dg_put_cstr_dftmp(p:int) -> int =
   bp_sb(p, 0, 47) + bp_sb(p, 1, 116) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) +
   bp_sb(p, 4, 47) + bp_sb(p, 5, 46) + bp_sb(p, 6, 103) + bp_sb(p, 7, 115) +
@@ -838,20 +895,24 @@ fn dg_put_cstr_dftmp(p:int) -> int =
   bp_sb(p, 12, 111) + bp_sb(p, 13, 117) + bp_sb(p, 14, 116) + bp_sb(p, 15, 0);
 
 effect(mmap)
+/// Write df binary path literal into buffer.
 fn dg_put_df_bin(p:int) -> int =
   bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
   bp_sb(p, 4, 47) + bp_sb(p, 5, 98) + bp_sb(p, 6, 105) + bp_sb(p, 7, 110) +
   bp_sb(p, 8, 47) + bp_sb(p, 9, 100) + bp_sb(p, 10, 102) + bp_sb(p, 11, 0);
 
 effect(mmap)
+/// Write "-P" POSIX format flag literal for df.
 fn dg_put_df_P(p:int) -> int =
   bp_sb(p, 0, 45) + bp_sb(p, 1, 80) + bp_sb(p, 2, 0);
 
 effect(mmap)
+/// Write "/" root mount target literal for df.
 fn dg_put_df_root(p:int) -> int =
   bp_sb(p, 0, 47) + bp_sb(p, 1, 0);
 
 effect(mmap)
+/// Scan one byte of df -P output to locate capacity field.
 fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = bp_rd64(psc, 0) in
   let n = bp_rd64(psc, 8) in
@@ -892,6 +953,7 @@ fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
   );
 
 effect(mmap)
+/// Parse root filesystem usage percentage from df -P output.
 fn dg_parse_df(buf:int, n:int, psc:int) -> int =
   n <= 0 ? (0 - 1) : (
     let cap = n > 2048 ? 2048 : n in
@@ -906,6 +968,7 @@ fn dg_parse_df(buf:int, n:int, psc:int) -> int =
   );
 
 effect(proc)
+/// Emit formatted disk guard usage and status report.
 fn dg_report(pct:int) -> int =
   pct < 0 ? (
     let w = sys_write(1, "DISK_GUARD=FAIL reason=df_parse shadow=1 restart=0\n", 51) in
@@ -922,6 +985,7 @@ fn dg_report(pct:int) -> int =
   );
 
 effect(proc, mmap, fs_rw)
+/// Run df -P disk usage guard against threshold.
 fn dg_run_disk_guard(mem:int) -> int =
   let p_tmp = mem + 3104 in
   let p_bin = mem + 3136 in
@@ -982,6 +1046,7 @@ fn dg_run_disk_guard(mem:int) -> int =
   );
 
 effect(mmap)
+/// Execute built-in self-test for df -P parser.
 fn dg_selftest_df(mem:int) -> int =
   let b = mem + 5120 in
   let psc = mem + 5632 in
@@ -1005,6 +1070,7 @@ fn dg_selftest_df(mem:int) -> int =
   (ok47 == 47 && ok82 == 82 && ok90 == 90 && bad_mnt < 0 && bad_emp < 0 && bad_101 < 0) ? (1 + ((z1 + z2 + z3 + z4 + z5) & 0)) : 0;
 
 effect(proc, mmap, fs_rw)
+/// Dispatch --disk-guard mode if requested in CLI args.
 fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
   let f_dsk = mem + 512 in
   let zd = dg_put_flag_disk(f_dsk) in
@@ -1034,6 +1100,7 @@ fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
 //   14 = invalid CLI args
 
 effect(mmap)
+/// Write --edge-watch flag string into mesh watch buffer.
 fn mw_put_flag_edge(p:int) -> int =
   bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
   bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
@@ -1043,6 +1110,7 @@ fn mw_put_flag_edge(p:int) -> int =
   bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
 
 effect(mmap)
+/// Write --auth-watch flag string into mesh watch buffer.
 fn mw_put_flag_auth(p:int) -> int =
   bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
   bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
@@ -1052,6 +1120,7 @@ fn mw_put_flag_auth(p:int) -> int =
   bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
 
 effect(mmap)
+/// Write edge service unit name literal into buffer.
 fn mw_put_svc_edge(p:int) -> int =
   bp_sb(p, 0, 109) + bp_sb(p, 1, 99) + bp_sb(p, 2, 112) + bp_sb(p, 3, 45) +
   bp_sb(p, 4, 119) + bp_sb(p, 5, 101) + bp_sb(p, 6, 98) + bp_sb(p, 7, 97) +
@@ -1066,6 +1135,7 @@ fn mw_put_svc_edge(p:int) -> int =
   bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
 
 effect(mmap)
+/// Write auth service unit name literal into buffer.
 fn mw_put_svc_auth(p:int) -> int =
   bp_sb(p, 0, 109) + bp_sb(p, 1, 99) + bp_sb(p, 2, 112) + bp_sb(p, 3, 45) +
   bp_sb(p, 4, 119) + bp_sb(p, 5, 101) + bp_sb(p, 6, 98) + bp_sb(p, 7, 97) +
@@ -1080,6 +1150,7 @@ fn mw_put_svc_auth(p:int) -> int =
   bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
 
 effect(mmap)
+/// Write edge HTTP ready endpoint path into buffer.
 fn mw_put_path_edge(p:int) -> int =
   bp_sb(p, 0, 47) + bp_sb(p, 1, 114) + bp_sb(p, 2, 117) + bp_sb(p, 3, 110) +
   bp_sb(p, 4, 47) + bp_sb(p, 5, 109) + bp_sb(p, 6, 99) + bp_sb(p, 7, 112) +
@@ -1095,6 +1166,7 @@ fn mw_put_path_edge(p:int) -> int =
   bp_sb(p, 44, 0);
 
 effect(mmap)
+/// Write auth HTTP ready endpoint path into buffer.
 fn mw_put_path_auth(p:int) -> int =
   bp_sb(p, 0, 47) + bp_sb(p, 1, 114) + bp_sb(p, 2, 117) + bp_sb(p, 3, 110) +
   bp_sb(p, 4, 47) + bp_sb(p, 5, 109) + bp_sb(p, 6, 99) + bp_sb(p, 7, 112) +
@@ -1111,6 +1183,7 @@ fn mw_put_path_auth(p:int) -> int =
 
 // Strict match for `"healthy":true` followed by JSON delimiter (',', '}', or ws)
 effect(mmap)
+/// Check whether slice at offset matches healthy JSON marker.
 fn mw_healthy_at(buf:int, off:int, n:int) -> int =
   off + 14 > n ? 0 : (
     let ok = (bp_ub(buf, off + 0) == 34 && bp_ub(buf, off + 1) == 104 &&
@@ -1129,6 +1202,7 @@ fn mw_healthy_at(buf:int, off:int, n:int) -> int =
   );
 
 effect(mmap)
+/// Scan one offset for healthy status marker in JSON body.
 fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
   found == 1 ? 1 : (
     let buf = bp_rd64(psc, 0) in
@@ -1137,6 +1211,7 @@ fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
   );
 
 effect(mmap)
+/// Return 1 if response body reports healthy:true.
 fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
   n < 14 ? 0 : (
     let z = bp_wr64(psc, 0, buf) + bp_wr64(psc, 8, n) in
@@ -1145,6 +1220,7 @@ fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
   );
 
 effect(net_tcp, mmap, fs_rw)
+/// Perform HTTP readiness probe against mesh watch endpoint.
 fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let rx = mem + 4096 in
@@ -1193,6 +1269,7 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
   );
 
 effect(proc, mmap, fs_rw)
+/// Run edge service health and readiness check.
 fn mw_run_edge_watch(mem:int) -> int =
   let svc = mem + 608 in
   let pth = mem + 736 in
@@ -1227,6 +1304,7 @@ fn mw_run_edge_watch(mem:int) -> int =
   );
 
 effect(proc, net_tcp, mmap, fs_rw)
+/// Run auth service health and readiness check.
 fn mw_run_auth_watch(mem:int) -> int =
   let svc = mem + 672 in
   let pth = mem + 800 in
@@ -1261,6 +1339,7 @@ fn mw_run_auth_watch(mem:int) -> int =
   );
 
 effect(mmap)
+/// Execute built-in self-test for mesh watch JSON parser.
 fn mw_selftest(mem:int) -> int =
   let b = mem + 6208 in
   let psc = mem + 6144 in
@@ -1279,6 +1358,7 @@ fn mw_selftest(mem:int) -> int =
   (ok1 == 1 && ok2 == 1 && bad_bnd == 0 && bad_false == 0 && bad_emp == 0) ? (1 + ((z1 + z2 + z3 + z4) & 0)) : 0;
 
 effect(proc, net_tcp, mmap, fs_rw)
+/// Dispatch edge-watch or auth-watch mode if requested.
 fn mw_try_dispatch(mem:int, argc:int, sc:int) -> int =
   let f_edge = mem + 544 in
   let f_auth = mem + 576 in
@@ -1304,6 +1384,7 @@ fn mw_try_dispatch(mem:int, argc:int, sc:int) -> int =
   );
 
 effect(proc, net_tcp, mmap, fs_rw)
+/// Parse CLI arguments and dispatch mail, bridge, stack, disk, or watch probes.
 fn main() -> int =
   let mem = sys_mmap_rw(8192) in
   mem < 0 ? sys_exit(98) : (
