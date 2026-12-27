@@ -4484,32 +4484,52 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let orig_b = tr_ub(r_raw, 0) in
   let _tb = tr_sb(r_raw, 0, orig_b ^ 1) in
   let t8 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
+  let tdir = mem + 13504 in
   let kd = mem + 13568 in
   let km = mem + 13632 in
   let ks = mem + 13696 in
   let um = mem + 13760 in
   let us = mem + 13824 in
-  let _kf = (tr_sb(kd,0,47)+tr_sb(kd,1,116)+tr_sb(kd,2,109)+tr_sb(kd,3,112)+tr_sb(kd,4,47)+tr_sb(kd,5,107)+tr_sb(kd,6,101)+tr_sb(kd,7,121)+tr_sb(kd,8,99)+tr_sb(kd,9,108)+tr_sb(kd,10,111)+tr_sb(kd,11,97)+tr_sb(kd,12,107)+tr_sb(kd,13,45)+tr_sb(kd,14,115)+tr_sb(kd,15,49)+tr_sb(kd,16,46)+tr_sb(kd,17,100)+tr_sb(kd,18,117)+tr_sb(kd,19,109)+tr_sb(kd,20,112)+tr_sb(kd,21,0)) +
-            (tr_sb(km,0,47)+tr_sb(km,1,116)+tr_sb(km,2,109)+tr_sb(km,3,112)+tr_sb(km,4,47)+tr_sb(km,5,107)+tr_sb(km,6,101)+tr_sb(km,7,121)+tr_sb(km,8,99)+tr_sb(km,9,108)+tr_sb(km,10,111)+tr_sb(km,11,97)+tr_sb(km,12,107)+tr_sb(km,13,45)+tr_sb(km,14,115)+tr_sb(km,15,49)+tr_sb(km,16,46)+tr_sb(km,17,100)+tr_sb(km,18,117)+tr_sb(km,19,109)+tr_sb(km,20,112)+tr_sb(km,21,46)+tr_sb(km,22,109)+tr_sb(km,23,101)+tr_sb(km,24,116)+tr_sb(km,25,97)+tr_sb(km,26,0)) +
-            (tr_sb(ks,0,47)+tr_sb(ks,1,116)+tr_sb(ks,2,109)+tr_sb(ks,3,112)+tr_sb(ks,4,47)+tr_sb(ks,5,107)+tr_sb(ks,6,101)+tr_sb(ks,7,121)+tr_sb(ks,8,99)+tr_sb(ks,9,108)+tr_sb(ks,10,111)+tr_sb(ks,11,97)+tr_sb(ks,12,107)+tr_sb(ks,13,45)+tr_sb(ks,14,115)+tr_sb(ks,15,49)+tr_sb(ks,16,46)+tr_sb(ks,17,100)+tr_sb(ks,18,117)+tr_sb(ks,19,109)+tr_sb(ks,20,112)+tr_sb(ks,21,46)+tr_sb(ks,22,115)+tr_sb(ks,23,104)+tr_sb(ks,24,97)+tr_sb(ks,25,50)+tr_sb(ks,26,53)+tr_sb(ks,27,54)+tr_sb(ks,28,0)) +
-            (tr_sb(um,0,47)+tr_sb(um,1,116)+tr_sb(um,2,109)+tr_sb(um,3,112)+tr_sb(um,4,47)+tr_sb(um,5,107)+tr_sb(um,6,101)+tr_sb(um,7,121)+tr_sb(um,8,99)+tr_sb(um,9,108)+tr_sb(um,10,111)+tr_sb(um,11,97)+tr_sb(um,12,107)+tr_sb(um,13,45)+tr_sb(um,14,107)+tr_sb(um,15,112)+tr_sb(um,16,46)+tr_sb(um,17,100)+tr_sb(um,18,117)+tr_sb(um,19,109)+tr_sb(um,20,112)+tr_sb(um,21,46)+tr_sb(um,22,109)+tr_sb(um,23,101)+tr_sb(um,24,116)+tr_sb(um,25,97)+tr_sb(um,26,0)) +
-            (tr_sb(us,0,47)+tr_sb(us,1,116)+tr_sb(us,2,109)+tr_sb(us,3,112)+tr_sb(us,4,47)+tr_sb(us,5,107)+tr_sb(us,6,101)+tr_sb(us,7,121)+tr_sb(us,8,99)+tr_sb(us,9,108)+tr_sb(us,10,111)+tr_sb(us,11,97)+tr_sb(us,12,107)+tr_sb(us,13,45)+tr_sb(us,14,107)+tr_sb(us,15,112)+tr_sb(us,16,46)+tr_sb(us,17,100)+tr_sb(us,18,117)+tr_sb(us,19,109)+tr_sb(us,20,112)+tr_sb(us,21,46)+tr_sb(us,22,115)+tr_sb(us,23,104)+tr_sb(us,24,97)+tr_sb(us,25,50)+tr_sb(us,26,53)+tr_sb(us,27,54)+tr_sb(us,28,0)) in
+  let kpfx = mem + 13888 in
+  let ksfx = mem + 13920 in
+  let _kf = (tr_sb(tdir,0,47)+tr_sb(tdir,1,116)+tr_sb(tdir,2,109)+tr_sb(tdir,3,112)+tr_sb(tdir,4,47)+tr_sb(tdir,5,98)+tr_sb(tdir,6,107)+tr_sb(tdir,7,111)+tr_sb(tdir,8,95)+tr_sb(tdir,9,116)+tr_sb(tdir,10,57)+tr_sb(tdir,11,95)+tr_sb(tdir,12,100)+tr_sb(tdir,13,0)) +
+            (tr_sb(kd,0,47)+tr_sb(kd,1,116)+tr_sb(kd,2,109)+tr_sb(kd,3,112)+tr_sb(kd,4,47)+tr_sb(kd,5,98)+tr_sb(kd,6,107)+tr_sb(kd,7,111)+tr_sb(kd,8,95)+tr_sb(kd,9,116)+tr_sb(kd,10,57)+tr_sb(kd,11,95)+tr_sb(kd,12,100)+tr_sb(kd,13,47)+tr_sb(kd,14,107)+tr_sb(kd,15,101)+tr_sb(kd,16,121)+tr_sb(kd,17,99)+tr_sb(kd,18,108)+tr_sb(kd,19,111)+tr_sb(kd,20,97)+tr_sb(kd,21,107)+tr_sb(kd,22,45)+tr_sb(kd,23,115)+tr_sb(kd,24,49)+tr_sb(kd,25,46)+tr_sb(kd,26,100)+tr_sb(kd,27,117)+tr_sb(kd,28,109)+tr_sb(kd,29,112)+tr_sb(kd,30,0)) +
+            (tr_sb(km,0,47)+tr_sb(km,1,116)+tr_sb(km,2,109)+tr_sb(km,3,112)+tr_sb(km,4,47)+tr_sb(km,5,98)+tr_sb(km,6,107)+tr_sb(km,7,111)+tr_sb(km,8,95)+tr_sb(km,9,116)+tr_sb(km,10,57)+tr_sb(km,11,95)+tr_sb(km,12,100)+tr_sb(km,13,47)+tr_sb(km,14,107)+tr_sb(km,15,101)+tr_sb(km,16,121)+tr_sb(km,17,99)+tr_sb(km,18,108)+tr_sb(km,19,111)+tr_sb(km,20,97)+tr_sb(km,21,107)+tr_sb(km,22,45)+tr_sb(km,23,115)+tr_sb(km,24,49)+tr_sb(km,25,46)+tr_sb(km,26,100)+tr_sb(km,27,117)+tr_sb(km,28,109)+tr_sb(km,29,112)+tr_sb(km,30,46)+tr_sb(km,31,109)+tr_sb(km,32,101)+tr_sb(km,33,116)+tr_sb(km,34,97)+tr_sb(km,35,0)) +
+            (tr_sb(ks,0,47)+tr_sb(ks,1,116)+tr_sb(ks,2,109)+tr_sb(ks,3,112)+tr_sb(ks,4,47)+tr_sb(ks,5,98)+tr_sb(ks,6,107)+tr_sb(ks,7,111)+tr_sb(ks,8,95)+tr_sb(ks,9,116)+tr_sb(ks,10,57)+tr_sb(ks,11,95)+tr_sb(ks,12,100)+tr_sb(ks,13,47)+tr_sb(ks,14,107)+tr_sb(ks,15,101)+tr_sb(ks,16,121)+tr_sb(ks,17,99)+tr_sb(ks,18,108)+tr_sb(ks,19,111)+tr_sb(ks,20,97)+tr_sb(ks,21,107)+tr_sb(ks,22,45)+tr_sb(ks,23,115)+tr_sb(ks,24,49)+tr_sb(ks,25,46)+tr_sb(ks,26,100)+tr_sb(ks,27,117)+tr_sb(ks,28,109)+tr_sb(ks,29,112)+tr_sb(ks,30,46)+tr_sb(ks,31,115)+tr_sb(ks,32,104)+tr_sb(ks,33,97)+tr_sb(ks,34,50)+tr_sb(ks,35,53)+tr_sb(ks,36,54)+tr_sb(ks,37,0)) +
+            (tr_sb(um,0,47)+tr_sb(um,1,116)+tr_sb(um,2,109)+tr_sb(um,3,112)+tr_sb(um,4,47)+tr_sb(um,5,98)+tr_sb(um,6,107)+tr_sb(um,7,111)+tr_sb(um,8,95)+tr_sb(um,9,116)+tr_sb(um,10,57)+tr_sb(um,11,95)+tr_sb(um,12,100)+tr_sb(um,13,47)+tr_sb(um,14,107)+tr_sb(um,15,101)+tr_sb(um,16,121)+tr_sb(um,17,99)+tr_sb(um,18,108)+tr_sb(um,19,111)+tr_sb(um,20,97)+tr_sb(um,21,107)+tr_sb(um,22,45)+tr_sb(um,23,107)+tr_sb(um,24,112)+tr_sb(um,25,46)+tr_sb(um,26,100)+tr_sb(um,27,117)+tr_sb(um,28,109)+tr_sb(um,29,112)+tr_sb(um,30,46)+tr_sb(um,31,109)+tr_sb(um,32,101)+tr_sb(um,33,116)+tr_sb(um,34,97)+tr_sb(um,35,0)) +
+            (tr_sb(us,0,47)+tr_sb(us,1,116)+tr_sb(us,2,109)+tr_sb(us,3,112)+tr_sb(us,4,47)+tr_sb(us,5,98)+tr_sb(us,6,107)+tr_sb(us,7,111)+tr_sb(us,8,95)+tr_sb(us,9,116)+tr_sb(us,10,57)+tr_sb(us,11,95)+tr_sb(us,12,100)+tr_sb(us,13,47)+tr_sb(us,14,107)+tr_sb(us,15,101)+tr_sb(us,16,121)+tr_sb(us,17,99)+tr_sb(us,18,108)+tr_sb(us,19,111)+tr_sb(us,20,97)+tr_sb(us,21,107)+tr_sb(us,22,45)+tr_sb(us,23,107)+tr_sb(us,24,112)+tr_sb(us,25,46)+tr_sb(us,26,100)+tr_sb(us,27,117)+tr_sb(us,28,109)+tr_sb(us,29,112)+tr_sb(us,30,46)+tr_sb(us,31,115)+tr_sb(us,32,104)+tr_sb(us,33,97)+tr_sb(us,34,50)+tr_sb(us,35,53)+tr_sb(us,36,54)+tr_sb(us,37,0)) +
+            (tr_sb(kpfx,0,107)+tr_sb(kpfx,1,101)+tr_sb(kpfx,2,121)+tr_sb(kpfx,3,99)+tr_sb(kpfx,4,108)+tr_sb(kpfx,5,111)+tr_sb(kpfx,6,97)+tr_sb(kpfx,7,107)+tr_sb(kpfx,8,45)+tr_sb(kpfx,9,0)) +
+            (tr_sb(ksfx,0,46)+tr_sb(ksfx,1,100)+tr_sb(ksfx,2,117)+tr_sb(ksfx,3,109)+tr_sb(ksfx,4,112)+tr_sb(ksfx,5,0)) in
+  let _mk9 = sys_mkdir(tdir, 448) in
   let fk1 = sys_openat(0 - 100, kd, 655426, 384) in
   let fk2 = sys_openat(0 - 100, km, 655426, 384) in
   let fk3 = sys_openat(0 - 100, ks, 655426, 384) in
   let fk4 = sys_openat(0 - 100, um, 655426, 384) in
   let fk5 = sys_openat(0 - 100, us, 655426, 384) in
   let _fkc = (fk1 >= 0 ? sys_close(fk1) : 0) + (fk2 >= 0 ? sys_close(fk2) : 0) + (fk3 >= 0 ? sys_close(fk3) : 0) + (fk4 >= 0 ? sys_close(fk4) : 0) + (fk5 >= 0 ? sys_close(fk5) : 0) in
+  let _st9 = buf_set_u64(st, 8, tdir) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 48, 0) +
+             buf_set_u64(st, 104, 0) + buf_set_u64(st, 112, 0) + buf_set_u64(st, 152, 0) + buf_set_u64(st, 160, 0) in
+  let dfd9 = sys_openat(0 - 100, tdir, 591872, 0) in
+  let dn9 = dfd9 >= 0 ? sys_getdents64(dfd9, dbuf, 65536) : 0 in
   let sbuf_t = mem + 9216 in
-  let sc_rm = bko_unlink_sidecars(kd, 21) in
-  let u_kd = sys_unlinkat(0 - 100, kd, 0) in
-  let t9 = (fk1 >= 0 && sc_rm == 2 && u_kd == 0 && sys_lstat(kd, sbuf_t) < 0 && sys_lstat(km, sbuf_t) < 0 && sys_lstat(ks, sbuf_t) < 0 && sys_lstat(um, sbuf_t) == 0 && sys_lstat(us, sbuf_t) == 0) ? 1 : 0 in
+  let _c9 = buf_set_u64(cfg, 0, dn9 > 0 ? dn9 : 0) + buf_set_u64(cfg, 8, dbuf) +
+            buf_set_u64(cfg, 16, kpfx) + buf_set_u64(cfg, 24, 9) +
+            buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, st) + buf_set_u64(cfg, 48, mem + 8192) +
+            buf_set_u64(cfg, 56, ksfx) + buf_set_u64(cfg, 64, 5) +
+            buf_set_u64(cfg, 72, 2) + buf_set_u64(cfg, 80, 0) +
+            buf_set_u64(cfg, 88, 0) + buf_set_u64(cfg, 96, sbuf_t) in
+  let _sc9 = dn9 <= 0 ? 0 : iterate(bko_scan_step, 1024, 0, cfg) in
+  let _cd9 = dfd9 >= 0 ? sys_close(dfd9) : 0 in
+  let ex9 = buf_u64(st, 104) in
+  let rot9 = buf_u64(st, 112) in
+  let sc_rm = buf_u64(st, 160) in
+  let t9 = (fk1 >= 0 && ex9 == 1 && rot9 == 1 && sc_rm == 2 && sys_lstat(kd, sbuf_t) < 0 && sys_lstat(km, sbuf_t) < 0 && sys_lstat(ks, sbuf_t) < 0 && sys_lstat(um, sbuf_t) == 0 && sys_lstat(us, sbuf_t) == 0) ? 1 : 0 in
   let mt_um = buf_u64(sbuf_t, 88) in
   let t10 = (bko_is_expired(um, mt_um + 100, 0, sbuf_t) == 0 && bko_is_expired(um, mt_um + 100, 14 * 86400, sbuf_t) == 0 && bko_is_expired(um, mt_um + 15 * 86400, 14 * 86400, sbuf_t) == 1) ? 1 : 0 in
-  let _kul = sys_unlinkat(0 - 100, um, 0) + sys_unlinkat(0 - 100, us, 0) + sys_unlinkat(0 - 100, kd, 0) + sys_unlinkat(0 - 100, km, 0) + sys_unlinkat(0 - 100, ks, 0) in
+  let _kul = sys_unlinkat(0 - 100, um, 0) + sys_unlinkat(0 - 100, us, 0) + sys_unlinkat(0 - 100, kd, 0) + sys_unlinkat(0 - 100, km, 0) + sys_unlinkat(0 - 100, ks, 0) + sys_unlinkat(0 - 100, tdir, 512) in
   let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1 && t7 == 1 && t8 == 1 && t9 == 1 && t10 == 1) ? 1 : 0 in
   let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=10/10\n", 39) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
-  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _kf + _fkc + _kul + _w) & 0)) : (99 + (_w & 0));
+  ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _kf + _mk9 + _fkc + _st9 + _c9 + _sc9 + _cd9 + _kul + _w) & 0)) : (99 + (_w & 0));
 
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, time, proc, fork, dup2, execve, wait4, exit_group) fn main() -> int =
