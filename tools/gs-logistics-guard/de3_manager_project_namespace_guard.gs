@@ -1088,6 +1088,27 @@ effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, ol
     )
   );
 
+effect(mmap) fn pn_app_dotgit(b:int, o:int) -> int =
+  let _b0 = pn_sb(b, o + 0, 47) in
+  let _b1 = pn_sb(b, o + 1, 46) in
+  let _b2 = pn_sb(b, o + 2, 103) in
+  let _b3 = pn_sb(b, o + 3, 105) in
+  let _b4 = pn_sb(b, o + 4, 116) in
+  let _b5 = pn_sb(b, o + 5, 0) in
+  o + 5 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5) & 0);
+
+// Returns 1 if <path>/.git is a regular file or directory (atomic git worktree/repo boundary).
+effect(openat, mmap) fn pn_has_git_marker(st:int, cbuf:int, clen:int) -> int =
+  let tbuf = st + 49152 in
+  let _c = pn_copy_cstr(st, cbuf, tbuf, 3900) in
+  let gl = pn_app_dotgit(tbuf, clen) in
+  let sbuf = st + 55296 in
+  let sr = sys_lstat(tbuf, sbuf) in
+  sr < 0 ? (0 + ((_c + gl) & 0)) : (
+    let mode = pn_r64(sbuf, 24) & 61440 in
+    ((mode == 16384 || mode == 32768) ? 1 : 0) + ((_c + gl) & 0)
+  );
+
 effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
   (acc != 0 || pn_r64(st, 240) != 0) ? acc : (
     let pos = pn_r64(st, 112) in
@@ -1125,10 +1146,12 @@ effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
                       )
                     ) in
                     is_dir == 0 ? (0 + ((_p + _ec) & 0)) : (
-                      let ndepth = pn_r64(st, 208) + 1 in
-                      ndepth > 12 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
-                        let pr = pn_stk_push(st, ndepth, cbuf) in
-                        pr < 0 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (0 + ((_p + _ec + pr) & 0))
+                      (is_root == 0 && pn_has_git_marker(st, cbuf, clen) == 1) ? (0 + ((_p + _ec) & 0)) : (
+                        let ndepth = pn_r64(st, 208) + 1 in
+                        ndepth > 12 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (
+                          let pr = pn_stk_push(st, ndepth, cbuf) in
+                          pr < 0 ? (let _e = pn_w64(st, 240, 2) in 2 + ((_p + _ec + _e) & 0)) : (0 + ((_p + _ec + pr) & 0))
+                        )
                       )
                     )
                   )
