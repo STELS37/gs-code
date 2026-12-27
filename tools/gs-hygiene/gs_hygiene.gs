@@ -2170,20 +2170,288 @@ effect(mmap) fn cva_jqkey(obuf:int, pos:int, kp:int, klen:int, sc:int) -> int =
   let p3 = cva_jb(obuf, p2, 34) in
   cva_jb(obuf, p3, 58);
 
-/// Write {"last_value":<v>,"zero_streak":<s>} into obuf at pos; returns new pos.
+/// Write ASCII literal 'inventory_fingerprint' into dst buffer.
+effect(mmap) fn cva_s_k_inv_fp(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 105) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 101) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 116) in
+  let _s6 = buf_set_byte(dst, 6, 111) + buf_set_byte(dst, 7, 114) + buf_set_byte(dst, 8, 121) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 102) + buf_set_byte(dst, 11, 105) in
+  let _s12 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 103) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 114) + buf_set_byte(dst, 16, 112) + buf_set_byte(dst, 17, 114) in
+  let _s18 = buf_set_byte(dst, 18, 105) + buf_set_byte(dst, 19, 110) + buf_set_byte(dst, 20, 116) in
+  21 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'last_marker' into dst buffer.
+effect(mmap) fn cva_s_k_last_marker(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 108) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 109) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 114) + buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) in
+  11 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'last_value' into dst buffer.
+effect(mmap) fn cva_s_k_last_value(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 108) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 118) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 108) + buf_set_byte(dst, 8, 117) + buf_set_byte(dst, 9, 101) in
+  10 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'definition' into dst buffer.
+effect(mmap) fn cva_s_k_definition(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 102) + buf_set_byte(dst, 3, 105) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 105) in
+  let _s6 = buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 105) + buf_set_byte(dst, 8, 111) + buf_set_byte(dst, 9, 110) in
+  10 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'all hard backlogs zero and rotating cleanup sweeps zero for 3 fresh runs' into dst buffer.
+effect(mmap) fn cva_s_v_definition(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 97) + buf_set_byte(dst, 1, 108) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 32) + buf_set_byte(dst, 4, 104) + buf_set_byte(dst, 5, 97) in
+  let _s6 = buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 100) + buf_set_byte(dst, 8, 32) + buf_set_byte(dst, 9, 98) + buf_set_byte(dst, 10, 97) + buf_set_byte(dst, 11, 99) in
+  let _s12 = buf_set_byte(dst, 12, 107) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 111) + buf_set_byte(dst, 15, 103) + buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 32) in
+  let _s18 = buf_set_byte(dst, 18, 122) + buf_set_byte(dst, 19, 101) + buf_set_byte(dst, 20, 114) + buf_set_byte(dst, 21, 111) + buf_set_byte(dst, 22, 32) + buf_set_byte(dst, 23, 97) in
+  let _s24 = buf_set_byte(dst, 24, 110) + buf_set_byte(dst, 25, 100) + buf_set_byte(dst, 26, 32) + buf_set_byte(dst, 27, 114) + buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 116) in
+  let _s30 = buf_set_byte(dst, 30, 97) + buf_set_byte(dst, 31, 116) + buf_set_byte(dst, 32, 105) + buf_set_byte(dst, 33, 110) + buf_set_byte(dst, 34, 103) + buf_set_byte(dst, 35, 32) in
+  let _s36 = buf_set_byte(dst, 36, 99) + buf_set_byte(dst, 37, 108) + buf_set_byte(dst, 38, 101) + buf_set_byte(dst, 39, 97) + buf_set_byte(dst, 40, 110) + buf_set_byte(dst, 41, 117) in
+  let _s42 = buf_set_byte(dst, 42, 112) + buf_set_byte(dst, 43, 32) + buf_set_byte(dst, 44, 115) + buf_set_byte(dst, 45, 119) + buf_set_byte(dst, 46, 101) + buf_set_byte(dst, 47, 101) in
+  let _s48 = buf_set_byte(dst, 48, 112) + buf_set_byte(dst, 49, 115) + buf_set_byte(dst, 50, 32) + buf_set_byte(dst, 51, 122) + buf_set_byte(dst, 52, 101) + buf_set_byte(dst, 53, 114) in
+  let _s54 = buf_set_byte(dst, 54, 111) + buf_set_byte(dst, 55, 32) + buf_set_byte(dst, 56, 102) + buf_set_byte(dst, 57, 111) + buf_set_byte(dst, 58, 114) + buf_set_byte(dst, 59, 32) in
+  let _s60 = buf_set_byte(dst, 60, 51) + buf_set_byte(dst, 61, 32) + buf_set_byte(dst, 62, 102) + buf_set_byte(dst, 63, 114) + buf_set_byte(dst, 64, 101) + buf_set_byte(dst, 65, 115) in
+  let _s66 = buf_set_byte(dst, 66, 104) + buf_set_byte(dst, 67, 32) + buf_set_byte(dst, 68, 114) + buf_set_byte(dst, 69, 117) + buf_set_byte(dst, 70, 110) + buf_set_byte(dst, 71, 115) in
+  72 + ((_s0 + _s6 + _s12 + _s18 + _s24 + _s30 + _s36 + _s42 + _s48 + _s54 + _s60 + _s66) & 0);
+
+/// Write ASCII literal 'generated_epoch' into dst buffer.
+effect(mmap) fn cva_s_k_gen_epoch(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 103) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 110) + buf_set_byte(dst, 3, 101) + buf_set_byte(dst, 4, 114) + buf_set_byte(dst, 5, 97) in
+  let _s6 = buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 101) + buf_set_byte(dst, 8, 100) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 112) in
+  let _s12 = buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 99) + buf_set_byte(dst, 14, 104) in
+  15 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'hard_backlogs' into dst buffer.
+effect(mmap) fn cva_s_k_hard_backlogs(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 104) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 100) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 98) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) + buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 111) + buf_set_byte(dst, 11, 103) in
+  let _s12 = buf_set_byte(dst, 12, 115) in
+  13 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'known' into dst buffer.
+effect(mmap) fn cva_s_k_known(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 107) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 119) + buf_set_byte(dst, 4, 110) in
+  5 + ((_s0) & 0);
+
+/// Write ASCII literal 'marker' into dst buffer.
+effect(mmap) fn cva_s_k_marker(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 114) in
+  6 + ((_s0) & 0);
+
+/// Write ASCII literal 'name' into dst buffer.
+effect(mmap) fn cva_s_k_name(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 110) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 109) + buf_set_byte(dst, 3, 101) in
+  4 + ((_s0) & 0);
+
+/// Write ASCII literal 'path' into dst buffer.
+effect(mmap) fn cva_s_k_path(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 112) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 104) in
+  4 + ((_s0) & 0);
+
+/// Write ASCII literal 'value' into dst buffer.
+effect(mmap) fn cva_s_k_value(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 118) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 117) + buf_set_byte(dst, 4, 101) in
+  5 + ((_s0) & 0);
+
+/// Write ASCII literal 'zero' into dst buffer.
+effect(mmap) fn cva_s_k_zero(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 122) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 111) in
+  4 + ((_s0) & 0);
+
+/// Write ASCII literal 'candidates_seen' into dst buffer.
+effect(mmap) fn cva_s_k_cands_seen(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 99) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 110) + buf_set_byte(dst, 3, 100) + buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 100) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 116) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 95) + buf_set_byte(dst, 11, 115) in
+  let _s12 = buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 110) in
+  15 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'cache_age_seconds' into dst buffer.
+effect(mmap) fn cva_s_k_cache_age_s(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 99) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 104) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 103) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 99) + buf_set_byte(dst, 13, 111) + buf_set_byte(dst, 14, 110) + buf_set_byte(dst, 15, 100) + buf_set_byte(dst, 16, 115) in
+  17 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'cache_hit' into dst buffer.
+effect(mmap) fn cva_s_k_cache_hit(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 99) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 104) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 104) + buf_set_byte(dst, 7, 105) + buf_set_byte(dst, 8, 116) in
+  9 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'historical_nested_proof_count' into dst buffer.
+effect(mmap) fn cva_s_k_hist_nested(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 104) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 111) + buf_set_byte(dst, 5, 114) in
+  let _s6 = buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 99) + buf_set_byte(dst, 8, 97) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 95) + buf_set_byte(dst, 11, 110) in
+  let _s12 = buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 115) + buf_set_byte(dst, 14, 116) + buf_set_byte(dst, 15, 101) + buf_set_byte(dst, 16, 100) + buf_set_byte(dst, 17, 95) in
+  let _s18 = buf_set_byte(dst, 18, 112) + buf_set_byte(dst, 19, 114) + buf_set_byte(dst, 20, 111) + buf_set_byte(dst, 21, 111) + buf_set_byte(dst, 22, 102) + buf_set_byte(dst, 23, 95) in
+  let _s24 = buf_set_byte(dst, 24, 99) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 117) + buf_set_byte(dst, 27, 110) + buf_set_byte(dst, 28, 116) in
+  29 + ((_s0 + _s6 + _s12 + _s18 + _s24) & 0);
+
+/// Write ASCII literal 'protected_summary' into dst buffer.
+effect(mmap) fn cva_s_k_prot_summary(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 112) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 99) in
+  let _s6 = buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 101) + buf_set_byte(dst, 8, 100) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 117) in
+  let _s12 = buf_set_byte(dst, 12, 109) + buf_set_byte(dst, 13, 109) + buf_set_byte(dst, 14, 97) + buf_set_byte(dst, 15, 114) + buf_set_byte(dst, 16, 121) in
+  17 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'workspace_generated_protected' into dst buffer.
+effect(mmap) fn cva_s_k_wg_prot(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) + buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 103) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 97) + buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) in
+  let _s18 = buf_set_byte(dst, 18, 100) + buf_set_byte(dst, 19, 95) + buf_set_byte(dst, 20, 112) + buf_set_byte(dst, 21, 114) + buf_set_byte(dst, 22, 111) + buf_set_byte(dst, 23, 116) in
+  let _s24 = buf_set_byte(dst, 24, 101) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 116) + buf_set_byte(dst, 27, 101) + buf_set_byte(dst, 28, 100) in
+  29 + ((_s0 + _s6 + _s12 + _s18 + _s24) & 0);
+
+/// Write ASCII literal 'workspace_stale_deleted' into dst buffer.
+effect(mmap) fn cva_s_k_ws_del(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) + buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 116) in
+  let _s12 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 95) + buf_set_byte(dst, 16, 100) + buf_set_byte(dst, 17, 101) in
+  let _s18 = buf_set_byte(dst, 18, 108) + buf_set_byte(dst, 19, 101) + buf_set_byte(dst, 20, 116) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 100) in
+  23 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'workspace_stale_evaluated' into dst buffer.
+effect(mmap) fn cva_s_k_ws_eval(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) + buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) in
+  let _s6 = buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 116) in
+  let _s12 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 95) + buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 118) in
+  let _s18 = buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 108) + buf_set_byte(dst, 20, 117) + buf_set_byte(dst, 21, 97) + buf_set_byte(dst, 22, 116) + buf_set_byte(dst, 23, 101) in
+  let _s24 = buf_set_byte(dst, 24, 100) in
+  25 + ((_s0 + _s6 + _s12 + _s18 + _s24) & 0);
+
+/// Write ASCII literal 'root_available_bytes' into dst buffer.
+effect(mmap) fn cva_s_k_root_avail(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 97) in
+  let _s6 = buf_set_byte(dst, 6, 118) + buf_set_byte(dst, 7, 97) + buf_set_byte(dst, 8, 105) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 97) + buf_set_byte(dst, 11, 98) in
+  let _s12 = buf_set_byte(dst, 12, 108) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 95) + buf_set_byte(dst, 15, 98) + buf_set_byte(dst, 16, 121) + buf_set_byte(dst, 17, 116) in
+  let _s18 = buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 115) in
+  20 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'root_used_percent' into dst buffer.
+effect(mmap) fn cva_s_k_root_used_pct(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 117) in
+  let _s6 = buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 101) + buf_set_byte(dst, 8, 100) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 112) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 99) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 110) + buf_set_byte(dst, 16, 116) in
+  17 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'safe_converged' into dst buffer.
+effect(mmap) fn cva_s_k_safe_conv(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 115) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 102) + buf_set_byte(dst, 3, 101) + buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 99) in
+  let _s6 = buf_set_byte(dst, 6, 111) + buf_set_byte(dst, 7, 110) + buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 103) in
+  let _s12 = buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 100) in
+  14 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'schema' into dst buffer.
+effect(mmap) fn cva_s_k_schema(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 115) + buf_set_byte(dst, 1, 99) + buf_set_byte(dst, 2, 104) + buf_set_byte(dst, 3, 101) + buf_set_byte(dst, 4, 109) + buf_set_byte(dst, 5, 97) in
+  6 + ((_s0) & 0);
+
+/// Write ASCII literal 'sweeps' into dst buffer.
+effect(mmap) fn cva_s_k_sweeps(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 115) + buf_set_byte(dst, 1, 119) + buf_set_byte(dst, 2, 101) + buf_set_byte(dst, 3, 101) + buf_set_byte(dst, 4, 112) + buf_set_byte(dst, 5, 115) in
+  6 + ((_s0) & 0);
+
+/// Write ASCII literal 'converged' into dst buffer.
+effect(mmap) fn cva_s_k_converged(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 99) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 110) + buf_set_byte(dst, 3, 118) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 114) in
+  let _s6 = buf_set_byte(dst, 6, 103) + buf_set_byte(dst, 7, 101) + buf_set_byte(dst, 8, 100) in
+  9 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'github_local_salvage' into dst buffer.
+effect(mmap) fn cva_s_n_gh_salvage(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 103) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 104) + buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 98) in
+  let _s6 = buf_set_byte(dst, 6, 95) + buf_set_byte(dst, 7, 108) + buf_set_byte(dst, 8, 111) + buf_set_byte(dst, 9, 99) + buf_set_byte(dst, 10, 97) + buf_set_byte(dst, 11, 108) in
+  let _s12 = buf_set_byte(dst, 12, 95) + buf_set_byte(dst, 13, 115) + buf_set_byte(dst, 14, 97) + buf_set_byte(dst, 15, 108) + buf_set_byte(dst, 16, 118) + buf_set_byte(dst, 17, 97) in
+  let _s18 = buf_set_byte(dst, 18, 103) + buf_set_byte(dst, 19, 101) in
+  20 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'trading_public_data' into dst buffer.
+effect(mmap) fn cva_s_n_trading(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 116) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 100) + buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 110) in
+  let _s6 = buf_set_byte(dst, 6, 103) + buf_set_byte(dst, 7, 95) + buf_set_byte(dst, 8, 112) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 98) + buf_set_byte(dst, 11, 108) in
+  let _s12 = buf_set_byte(dst, 12, 105) + buf_set_byte(dst, 13, 99) + buf_set_byte(dst, 14, 95) + buf_set_byte(dst, 15, 100) + buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 116) in
+  let _s18 = buf_set_byte(dst, 18, 97) in
+  19 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'myvpn_direct' into dst buffer.
+effect(mmap) fn cva_s_n_myvpn_direct(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 100) + buf_set_byte(dst, 7, 105) + buf_set_byte(dst, 8, 114) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) in
+  12 + ((_s0 + _s6) & 0);
+
+/// Write ASCII literal 'myvpn_recovery' into dst buffer.
+effect(mmap) fn cva_s_n_myvpn_rec(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 101) + buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 111) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 121) in
+  14 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'myvpn_source_vault' into dst buffer.
+effect(mmap) fn cva_s_n_myvpn_src(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 111) + buf_set_byte(dst, 8, 117) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 95) + buf_set_byte(dst, 13, 118) + buf_set_byte(dst, 14, 97) + buf_set_byte(dst, 15, 117) + buf_set_byte(dst, 16, 108) + buf_set_byte(dst, 17, 116) in
+  18 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'myvpn_dataset_vault' into dst buffer.
+effect(mmap) fn cva_s_n_myvpn_ds(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 95) in
+  let _s6 = buf_set_byte(dst, 6, 100) + buf_set_byte(dst, 7, 97) + buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 97) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 101) in
+  let _s12 = buf_set_byte(dst, 12, 116) + buf_set_byte(dst, 13, 95) + buf_set_byte(dst, 14, 118) + buf_set_byte(dst, 15, 97) + buf_set_byte(dst, 16, 117) + buf_set_byte(dst, 17, 108) in
+  let _s18 = buf_set_byte(dst, 18, 116) in
+  19 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Write ASCII literal 'github_workspace_existing_proofs' into dst buffer.
+effect(mmap) fn cva_s_n_gh_proofs(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 103) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 104) + buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 98) in
+  let _s6 = buf_set_byte(dst, 6, 95) + buf_set_byte(dst, 7, 119) + buf_set_byte(dst, 8, 111) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 107) + buf_set_byte(dst, 11, 115) in
+  let _s12 = buf_set_byte(dst, 12, 112) + buf_set_byte(dst, 13, 97) + buf_set_byte(dst, 14, 99) + buf_set_byte(dst, 15, 101) + buf_set_byte(dst, 16, 95) + buf_set_byte(dst, 17, 101) in
+  let _s18 = buf_set_byte(dst, 18, 120) + buf_set_byte(dst, 19, 105) + buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 116) + buf_set_byte(dst, 22, 105) + buf_set_byte(dst, 23, 110) in
+  let _s24 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 95) + buf_set_byte(dst, 26, 112) + buf_set_byte(dst, 27, 114) + buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 111) in
+  let _s30 = buf_set_byte(dst, 30, 102) + buf_set_byte(dst, 31, 115) in
+  32 + ((_s0 + _s6 + _s12 + _s18 + _s24 + _s30) & 0);
+
+/// Write ASCII literal 'docker_pending' into dst buffer.
+effect(mmap) fn cva_s_n_docker(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 107) + buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 114) in
+  let _s6 = buf_set_byte(dst, 6, 95) + buf_set_byte(dst, 7, 112) + buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 110) + buf_set_byte(dst, 10, 100) + buf_set_byte(dst, 11, 105) in
+  let _s12 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 103) in
+  14 + ((_s0 + _s6 + _s12) & 0);
+
+/// Write ASCII literal 'github-workspace-archive' into dst buffer.
+effect(mmap) fn cva_s_f_gh_archive(dst:int) -> int =
+  let _s0 = buf_set_byte(dst, 0, 103) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 104) + buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 98) in
+  let _s6 = buf_set_byte(dst, 6, 45) + buf_set_byte(dst, 7, 119) + buf_set_byte(dst, 8, 111) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 107) + buf_set_byte(dst, 11, 115) in
+  let _s12 = buf_set_byte(dst, 12, 112) + buf_set_byte(dst, 13, 97) + buf_set_byte(dst, 14, 99) + buf_set_byte(dst, 15, 101) + buf_set_byte(dst, 16, 45) + buf_set_byte(dst, 17, 97) in
+  let _s18 = buf_set_byte(dst, 18, 114) + buf_set_byte(dst, 19, 99) + buf_set_byte(dst, 20, 104) + buf_set_byte(dst, 21, 105) + buf_set_byte(dst, 22, 118) + buf_set_byte(dst, 23, 101) in
+  24 + ((_s0 + _s6 + _s12 + _s18) & 0);
+
+/// Append quoted JSON string value into obuf at pos; returns new pos.
+effect(mmap) fn cva_jqstr(obuf:int, pos:int, vp:int, vlen:int, sc:int) -> int =
+  let p1 = cva_jb(obuf, pos, 34) in
+  let p2 = cva_jcopy(obuf, p1, vp, vlen, sc) in
+  cva_jb(obuf, p2, 34);
+
+/// Append "<dir>/<file>" as a quoted JSON string into obuf at pos.
+effect(mmap) fn cva_jqpath(obuf:int, pos:int, dirp:int, dl:int, fp:int, fl:int, sc:int) -> int =
+  let p1 = cva_jb(obuf, pos, 34) in
+  let p2 = cva_jcopy(obuf, p1, dirp, dl, sc) in
+  let p3 = cva_jb(obuf, p2, 47) in
+  let p4 = cva_jcopy(obuf, p3, fp, fl, sc) in
+  cva_jb(obuf, p4, 34);
+
+/// Append "0.0" JSON float literal into obuf at pos.
+effect(mmap) fn cva_jzero_float(obuf:int, pos:int) -> int =
+  cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, pos, 48), 46), 48);
+
+/// Write one sweep tracking object matching exhaustive-convergence-track.json schema.
 effect(mmap) fn cva_fmt_sweep_body(obuf:int, pos:int, val:int, streak:int, sc:int) -> int =
+  let kb = sc + 256 in
   let p0 = cva_jb(obuf, pos, 123) in
-  let p1 = cva_jb(obuf, p0, 34) in
-  let p2 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p1, 108), 97), 115), 116) in
-  let p3 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p2, 95), 118), 97), 108), 117), 101) in
-  let p4 = cva_jb(obuf, cva_jb(obuf, p3, 34), 58) in
-  let p5 = cva_jint(obuf, p4, val, sc) in
-  let p6 = cva_jb(obuf, cva_jb(obuf, p5, 44), 34) in
-  let kl = cva_s_zero_streak(sc + 256) in
-  let p7 = cva_jcopy(obuf, p6, sc + 256, kl, sc) in
-  let p8 = cva_jb(obuf, cva_jb(obuf, p7, 34), 58) in
-  let p9 = cva_jint(obuf, p8, streak, sc) in
-  cva_jb(obuf, p9, 125);
+  let p1 = cva_jqstr(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_inv_fp(kb), sc), kb, 0, sc) in
+  let p2 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p1, 44), kb, cva_s_k_last_marker(kb), sc), kb, 0, sc) in
+  let p3 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_last_value(kb), sc), val, sc) in
+  let p4 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p3, 44), kb, cva_s_zero_streak(kb), sc), streak, sc) in
+  cva_jb(obuf, p4, 125);
 
 /// Format exhaustive-convergence-track.json into obuf and return length.
 effect(mmap) fn cva_fmt_track(obuf:int, sv:int, st_streak:int, gv:int, gn_streak:int, sc:int) -> int =
@@ -2196,27 +2464,81 @@ effect(mmap) fn cva_fmt_track(obuf:int, sv:int, st_streak:int, gv:int, gn_streak
   let p4 = cva_jb(obuf, p3, 125) in
   cva_jb(obuf, p4, 10);
 
-/// Format exhaustive-convergence.json summary into obuf and return length.
-effect(mmap) fn cva_fmt_out(obuf:int, now_ep:int, safe:int, hnz:int, huk:int, sp:int, sv:int, st_s:int, gv:int, gn_s:int, sc:int) -> int =
+/// Write one hard_backlogs object base fields; if extra_kind==1 adds myvpn_direct fields, if 2 adds github_workspace_existing_proofs fields.
+effect(mmap) fn cva_fmt_backlog_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:int, np:int, file_len:int, fp:int, val:int, extra_kind:int, c3:int, d3:int, sc:int) -> int =
+  let kb = sc + 256 in
+  let known = val >= 0 ? 1 : 0 in
+  let out_v = val >= 0 ? val : 0 in
+  let is_z = (val == 0) ? 1 : 0 in
+  let p0 = cva_jb(obuf, pos, 123) in
+  let p1 = extra_kind == 1 ? (
+    let e0 = cva_jint(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_cands_seen(kb), sc), c3 >= 0 ? c3 : 0, sc) in
+    let e1 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, e0, 44), kb, cva_s_deleted(kb), sc), d3, sc) in
+    cva_jb(obuf, e1, 44)
+  ) : extra_kind == 2 ? (
+    let e0 = cva_jint(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_cache_age_s(kb), sc), 0, sc) in
+    let e1 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, e0, 44), kb, cva_s_k_cache_hit(kb), sc), 0) in
+    let e2 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, e1, 44), kb, cva_s_k_hist_nested(kb), sc), 0, sc) in
+    cva_jb(obuf, e2, 44)
+  ) : p0 in
+  let p2 = cva_jbool(obuf, cva_jqkey(obuf, p1, kb, cva_s_k_known(kb), sc), known) in
+  let p3 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_marker(kb), sc), kb, 0, sc) in
+  let p4 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p3, 44), kb, cva_s_k_name(kb), sc), np, name_len, sc) in
+  let p5 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_path(kb), sc), dirp, dl, fp, file_len, sc) in
+  let p6 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p5, 44), kb, cva_s_k_value(kb), sc), out_v, sc) in
+  let p7 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p6, 44), kb, cva_s_k_zero(kb), sc), is_z) in
+  cva_jb(obuf, p7, 125);
+
+/// Write one sweeps array object matching exhaustive-convergence.json schema.
+effect(mmap) fn cva_fmt_sweep_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:int, np:int, file_len:int, fp:int, val:int, streak:int, cmp:int, conv:int, sc:int) -> int =
+  let kb = sc + 256 in
+  let known = val >= 0 ? 1 : 0 in
+  let out_v = val >= 0 ? val : 0 in
+  let p0 = cva_jb(obuf, pos, 123) in
+  let p1 = cva_jbool(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_converged(kb), sc), conv) in
+  let p2 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p1, 44), kb, cva_s_inventory_complete(kb), sc), cmp) in
+  let p3 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_known(kb), sc), known) in
+  let p4 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p3, 44), kb, cva_s_k_marker(kb), sc), kb, 0, sc) in
+  let p5 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_name(kb), sc), np, name_len, sc) in
+  let p6 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p5, 44), kb, cva_s_k_path(kb), sc), dirp, dl, fp, file_len, sc) in
+  let p7 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p6, 44), kb, cva_s_k_value(kb), sc), out_v, sc) in
+  let p8 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p7, 44), kb, cva_s_zero_streak(kb), sc), streak, sc) in
+  cva_jb(obuf, p8, 125);
+
+/// Format exhaustive-convergence.json 1-to-1 with exhaustive-convergence.py schema; returns length.
+/// Reads per-backlog metrics from meta buffer (u64 slots):
+///   0:v1 8:v2 16:v3 24:c3 32:d3 40:v4 48:v5 56:v6 64:v7 72:scmp 80:sconv 88:gcmp 96:gconv
+effect(mmap) fn cva_fmt_out(obuf:int, dirp:int, dl:int, now_ep:int, safe:int, sv:int, st_s:int, gv:int, gn_s:int, meta:int, sc:int) -> int =
+  let kb = sc + 256 in
+  let np = sc + 512 in
+  let fp = sc + 768 in
   let p0 = cva_jb(obuf, 0, 123) in
-  let p1 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p0, 34), 101), 112), 34) in
-  let p2 = cva_jint(obuf, cva_jb(obuf, p1, 58), now_ep, sc) in
-  let p3 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p2, 44), 34), 104), 110), 122) in
-  let p4 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p3, 34), 58), hnz, sc) in
-  let p5 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p4, 44), 34), 104), 117), 107) in
-  let p6 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p5, 34), 58), huk, sc) in
-  let p7 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p6, 44), 34), 115), 97), 102), 101) in
-  let p8 = cva_jbool(obuf, cva_jb(obuf, cva_jb(obuf, p7, 34), 58), safe) in
-  let p9 = cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, cva_jb(obuf, p8, 44), 34), 115), 112) in
-  let p10 = cva_jint(obuf, cva_jb(obuf, cva_jb(obuf, p9, 34), 58), sp, sc) in
-  let p11 = cva_jb(obuf, p10, 44) in
-  let gkl = cva_s_workspace_generated(sc + 256) in
-  let p12 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p11, sc + 256, gkl, sc), gv, gn_s, sc) in
-  let p13 = cva_jb(obuf, p12, 44) in
-  let skl = cva_s_workspace_stale(sc + 256) in
-  let p14 = cva_fmt_sweep_body(obuf, cva_jqkey(obuf, p13, sc + 256, skl, sc), sv, st_s, sc) in
-  let p15 = cva_jb(obuf, p14, 125) in
-  cva_jb(obuf, p15, 10);
+  let p1 = cva_jqstr(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_definition(kb), sc), np, cva_s_v_definition(np), sc) in
+  let p2 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p1, 44), kb, cva_s_k_gen_epoch(kb), sc), now_ep, sc) in
+  let p3 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_hard_backlogs(kb), sc), 91) in
+  let b1 = cva_fmt_backlog_obj(obuf, p3, dirp, dl, cva_s_n_gh_salvage(np), np, cva_s_github_salvage_offload_json(fp), fp, buf_u64(meta, 0), 0, 0, 0, sc) in
+  let b2 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b1, 44), dirp, dl, cva_s_n_trading(np), np, cva_s_trading_public_data_gc_json(fp), fp, buf_u64(meta, 8), 0, 0, 0, sc) in
+  let b3 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b2, 44), dirp, dl, cva_s_n_myvpn_direct(np), np, cva_s_myvpn_cache_direct_json(fp), fp, buf_u64(meta, 16), 1, buf_u64(meta, 24), buf_u64(meta, 32), sc) in
+  let b4 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b3, 44), dirp, dl, cva_s_n_myvpn_rec(np), np, cva_s_myvpn_cache_recovery_json(fp), fp, buf_u64(meta, 40), 0, 0, 0, sc) in
+  let b5 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b4, 44), dirp, dl, cva_s_n_myvpn_src(np), np, cva_s_myvpn_source_vault_offload_json(fp), fp, buf_u64(meta, 48), 0, 0, 0, sc) in
+  let b6 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b5, 44), dirp, dl, cva_s_n_myvpn_ds(np), np, cva_s_myvpn_dataset_vault_offload_json(fp), fp, buf_u64(meta, 56), 0, 0, 0, sc) in
+  let b7 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b6, 44), dirp, dl, cva_s_n_gh_proofs(np), np, cva_s_f_gh_archive(fp), fp, 0, 2, 0, 0, sc) in
+  let b8 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b7, 44), dirp, dl, cva_s_n_docker(np), np, cva_s_docker_gc_pending_json(fp), fp, buf_u64(meta, 64), 0, 0, 0, sc) in
+  let p4 = cva_jb(obuf, b8, 93) in
+  let p5 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_prot_summary(kb), sc), 123) in
+  let ps1 = cva_jint(obuf, cva_jqkey(obuf, p5, kb, cva_s_k_wg_prot(kb), sc), 0, sc) in
+  let ps2 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, ps1, 44), kb, cva_s_k_ws_del(kb), sc), 0, sc) in
+  let ps3 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, ps2, 44), kb, cva_s_k_ws_eval(kb), sc), 0, sc) in
+  let p6 = cva_jb(obuf, ps3, 125) in
+  let p7 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p6, 44), kb, cva_s_k_root_avail(kb), sc), 0, sc) in
+  let p8 = cva_jzero_float(obuf, cva_jqkey(obuf, cva_jb(obuf, p7, 44), kb, cva_s_k_root_used_pct(kb), sc)) in
+  let p9 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p8, 44), kb, cva_s_k_safe_conv(kb), sc), safe) in
+  let p10 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p9, 44), kb, cva_s_k_schema(kb), sc), 1, sc) in
+  let p11 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p10, 44), kb, cva_s_k_sweeps(kb), sc), 91) in
+  let sw1 = cva_fmt_sweep_obj(obuf, p11, dirp, dl, cva_s_workspace_stale(np), np, cva_s_workspace_stale_gc_json(fp), fp, sv, st_s, buf_u64(meta, 72), buf_u64(meta, 80), sc) in
+  let sw2 = cva_fmt_sweep_obj(obuf, cva_jb(obuf, sw1, 44), dirp, dl, cva_s_workspace_generated(np), np, cva_s_workspace_generated_gc_json(fp), fp, gv, gn_s, buf_u64(meta, 88), buf_u64(meta, 96), sc) in
+  let p12 = cva_jb(obuf, cva_jb(obuf, sw2, 93), 125) in
+  cva_jb(obuf, p12, 10);
 
 /// Run --convergence-audit mode (--dry-run default, --apply atomic write); returns 0 OK, 64 bad flags, 65 write error.
 effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva_run(st:int, argc:int) -> int =
@@ -2324,7 +2646,11 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
           let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_track\n", 46) in
           65 + ((_cd + _fl1 + ew) & 0)
         ) : (
-          let olen = cva_fmt_out(obuf, now_ep, safe, hnz, huk, sp, sv, eff_st_streak, gv, eff_gn_streak, fsc) in
+          let meta = base + 202064 in
+          let _m0 = buf_set_u64(meta, 0, v1) + buf_set_u64(meta, 8, v2) + buf_set_u64(meta, 16, v3) + buf_set_u64(meta, 24, c3) + buf_set_u64(meta, 32, d3) in
+          let _m1 = buf_set_u64(meta, 40, v4) + buf_set_u64(meta, 48, v5) + buf_set_u64(meta, 56, v6) + buf_set_u64(meta, 64, v7) in
+          let _m2 = buf_set_u64(meta, 72, scmp) + buf_set_u64(meta, 80, sconv) + buf_set_u64(meta, 88, gcmp) + buf_set_u64(meta, 96, gconv) in
+          let olen = cva_fmt_out(obuf, base, dl + ((_m0 + _m1 + _m2) & 0), now_ep, safe, sv, eff_st_streak, gv, eff_gn_streak, meta, fsc) in
           let wr_out = cva_write_atomic(base, kb, cva_s_out_json(kb), obuf, olen) in
           wr_out != 0 ? (
             let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_out\n", 44) in
