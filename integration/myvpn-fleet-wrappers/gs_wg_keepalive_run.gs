@@ -976,7 +976,7 @@ effect(mmap) fn wpe_parse_ipv4(p:int, out4:int) -> int =
 
 /// Read file from the input buffer or path.
 effect(openat, read, close, mmap) fn wpe_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   (let n = sys_read(fd, buf, cap - 1) in
    let _c = sys_close(fd) in
