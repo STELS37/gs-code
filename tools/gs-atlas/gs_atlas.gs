@@ -348,38 +348,84 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
   );
 
 // --- Live substring search over evolution/atlas-symbols.tsv ---
-/// Iteration step searching atlas records for a matching target key.
-effect(mmap, fs_rw) fn ga_find_step(st:int, i:int, buf:int) -> int =
-  let c = buf_byte(buf, i) in let qptr = buf_u64(st, 0) in
-  let qlen = buf_u64(st, 8) in let lstart = buf_u64(st, 16) in
-  let matches = buf_u64(st, 24) in let mpos = buf_u64(st, 32) in
-  let lhit = buf_u64(st, 40) in let qc = (mpos < qlen) ? buf_byte(qptr, mpos) : 0 in
-  let nmpos = (lhit == 1) ? qlen : (c == qc ? (mpos + 1) : (c == buf_byte(qptr, 0) ? 1 : 0)) in
-  let nhit = (lhit == 1 || nmpos >= qlen) ? 1 : 0 in let is_nl = c == 10 ? 1 : 0 in
-  let do_out = (is_nl == 1 && nhit == 1 && matches < 50) ? 1 : 0 in
-  let u_w = do_out == 1 ? sys_write(1, buf + lstart, (i - lstart) + 1) : 0 in let u0 = ga_put64(st, 16, is_nl == 1 ? (i + 1) : lstart) in
-  let u1 = ga_put64(st, 24, matches + do_out) in let u2 = ga_put64(st, 32, is_nl == 1 ? 0 : nmpos) in
-  let u3 = ga_put64(st, 40, is_nl == 1 ? 0 : nhit) in
-  st + ((u_w + u0 + u1 + u2 + u3) & 0);
+/// Byte-equality step comparing buf[st[72] + i] with q[i].
+effect(mmap) fn ga_find_eq_step(st:int, i:int, buf:int) -> int =
+  buf_u64(st, 64) == 0 ? st : (
+    buf_byte(buf, buf_u64(st, 72) + i) == buf_byte(buf_u64(st, 0), i) ? st :
+    (st + (ga_put64(st, 64, 0) & 0))
+  );
 
-/// Byte step at offset (st[64] + i) used by SWAR ga_find_word_step.
-effect(mmap, fs_rw) fn ga_find_step_at(st:int, i:int, buf:int) -> int =
-  ga_find_step(st, buf_u64(st, 64) + i, buf);
+/// Backward newline scan step to find line start for a confirmed match.
+effect(mmap) fn ga_find_prev_nl_step(st:int, i:int, buf:int) -> int =
+  buf_u64(st, 80) == 1 ? st : (
+    let p = buf_u64(st, 88) - 1 in
+    p < 0 ? (st + (ga_put64(st, 80, 1) & 0)) :
+    buf_byte(buf, p) == 10 ? (st + (ga_put64(st, 80, 1) & 0)) :
+    (st + (ga_put64(st, 88, p) & 0))
+  );
 
-/// SWAR 8-byte word step for ga_do_find: skips words with no match for q[0] and no newline.
+/// Forward newline scan step to find line end for a confirmed match.
+effect(mmap) fn ga_find_next_nl_step(st:int, i:int, buf:int) -> int =
+  buf_u64(st, 80) == 1 ? st : (
+    let c = buf_u64(st, 104) in let n = buf_u64(st, 16) in
+    c >= n ? (st + (ga_put64(st, 80, 1) & 0)) :
+    buf_byte(buf, c) == 10 ? (st + ((ga_put64(st, 96, c) + ga_put64(st, 80, 1)) & 0)) :
+    (st + (ga_put64(st, 104, c + 1) & 0))
+  );
+
+/// Confirm candidate match at pos and emit its enclosing newline-terminated line once.
+effect(mmap, fs_rw) fn ga_find_emit_at(st:int, pos:int, buf:int) -> int =
+  let qlen = buf_u64(st, 8) in let n = buf_u64(st, 16) in
+  let matches = buf_u64(st, 24) in let skip = buf_u64(st, 32) in
+  (matches >= 50 || pos < skip || pos + qlen > n) ? st : (
+    let qw = buf_u64(st, 56) in
+    (qlen >= 8 && buf_u64(buf, pos) != qw) ? st : (
+      let u0 = ga_put64(st, 64, 1) + ga_put64(st, 72, pos) in
+      let sr = iterate(ga_find_eq_step, qlen, st + (u0 & 0), buf) in
+      buf_u64(sr, 64) == 0 ? sr : (
+        let u1 = ga_put64(sr, 80, 0) + ga_put64(sr, 88, pos) in
+        let lb = pos < 8192 ? pos : 8192 in
+        let r1 = iterate(ga_find_prev_nl_step, lb, sr + (u1 & 0), buf) in
+        let lstart = buf_u64(r1, 88) in
+        let cur0 = pos + qlen in let rem = n - cur0 in
+        let rb = rem < 8192 ? rem : 8192 in
+        let u2 = ga_put64(r1, 80, 0) + ga_put64(r1, 96, n) + ga_put64(r1, 104, cur0) in
+        let r2 = iterate(ga_find_next_nl_step, rb, r1 + (u2 & 0), buf) in
+        let lend = buf_u64(r2, 96) in
+        lend >= n ? r2 : (
+          let w = sys_write(1, buf + lstart, (lend - lstart) + 1) in
+          let u3 = ga_put64(r2, 24, matches + 1) + ga_put64(r2, 32, lend + 1) in
+          r2 + ((w + u3) & 0)
+        )
+      )
+    )
+  );
+
+/// Check each flagged byte lane j in the 8-byte SWAR match mask st[120].
+effect(mmap, fs_rw) fn ga_find_hit_step(st:int, j:int, buf:int) -> int =
+  let hm = buf_u64(st, 120) in
+  let bit = (hm >> ((j * 8) + 7)) & 1 in
+  bit == 0 ? st : ga_find_emit_at(st, buf_u64(st, 112) + j, buf);
+
+/// 2-byte SWAR 64-bit word step: skips non-matching words without newline tracking.
 effect(mmap, fs_rw) fn ga_find_word_step(st:int, wi:int, buf:int) -> int =
   let matches = buf_u64(st, 24) in
   matches >= 50 ? st : (
     let off = wi * 8 in let w = buf_u64(buf, off) in
     let ones = 72340172838076673 in let hi = 128 * ones in
-    let qmask = buf_u64(st, 48) in let lhit = buf_u64(st, 40) in
-    let xnl = w ^ (10 * ones) in let hnl = (xnl - ones) & (0 - 1 - xnl) & hi in
-    let xq = w ^ qmask in let hq = (xq - ones) & (0 - 1 - xq) & hi in
-    let mpos = buf_u64(st, 32) in
-    (hnl == 0 && hq == 0 && lhit == 0 && mpos == 0) ? st : (
-      let end = buf_u64(st, 56) in let rem = end - off in
-      let cnt = rem < 8 ? rem : 8 in
-      iterate(ga_find_step_at, cnt, st + (ga_put64(st, 64, off) & 0), buf)
+    let xq = w ^ buf_u64(st, 40) in let hq = (xq - ones) & (0 - 1 - xq) & hi in
+    hq == 0 ? st : (
+      let qlen = buf_u64(st, 8) in
+      let hm = qlen < 2 ? hq : (
+        let w1 = ((w >> 8) & 72057594037927935) | (buf_byte(buf, off + 8) << 56) in
+        let x1 = w1 ^ buf_u64(st, 48) in
+        let h1 = (x1 - ones) & (0 - 1 - x1) & hi in
+        hq & h1
+      ) in
+      hm == 0 ? st : (
+        let u = ga_put64(st, 112, off) + ga_put64(st, 120, hm) in
+        iterate(ga_find_hit_step, 8, st + (u & 0), buf)
+      )
     )
   );
 
@@ -413,11 +459,16 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
           1 + ((w + cl) & 0)
         ) : (
           let q0 = buf_byte(q, 0) in
-          let st = mem + 512 in let u0 = ga_put64(st, 0, q) + ga_put64(st, 8, qlen) + ga_put64(st, 16, 0) in
-          let u1 = ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) in
-          let u2 = ga_put64(st, 48, q0 * 72340172838076673) + ga_put64(st, 56, n) + ga_put64(st, 64, 0) in
+          let q1 = qlen >= 2 ? buf_byte(q, 1) : 0 in
+          let qw = qlen >= 8 ? buf_u64(q, 0) : 0 in
+          let ones = 72340172838076673 in
+          let st = mem + 512 in
+          let u0 = ga_put64(st, 0, q) + ga_put64(st, 8, qlen) + ga_put64(st, 16, n) in
+          let u1 = ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, q0 * ones) in
+          let u2 = ga_put64(st, 48, q1 * ones) + ga_put64(st, 56, qw) in
           let nw = (n + 7) >> 3 in
-          let sr = iterate(ga_find_word_step, nw, st + ((u0 + u1 + u2) & 0), buf) in let m = buf_u64(sr, 24) in
+          let sr = iterate(ga_find_word_step, nw, st + ((u0 + u1 + u2) & 0), buf) in
+          let m = buf_u64(sr, 24) in
           m >= 0 ? (0 + (cl & 0)) : 1
         )
       )
@@ -5112,9 +5163,13 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
 
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(134217728) in let buf = mem + 4096 in
-  let p = mem + 2048 in let ac = cli_argc() in
+  let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
+  let arena_sz = (cmd <= 3 || cmd == 7) ? 1048576 :
+                 cmd == 4 ? 67125248 :
+                 (cmd == 5 || cmd == 16) ? 50331648 : 134217728 in
+  let mem = sys_mmap_rw(arena_sz) in let buf = mem + 4096 in
+  let p = mem + 2048 in
   let rc =
     cmd == 0 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 0), 131072, 0), buf, 65535) :
     cmd == 1 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0), buf, 65535) :
