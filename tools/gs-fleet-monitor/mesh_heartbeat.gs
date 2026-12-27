@@ -1015,7 +1015,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run_psql(b:int, sql_off:i
         let d1 = sys_dup2(wfd, 1) in
         let d2 = sys_dup2(wfd, 2) in
         let cw = sys_close(wfd) in
-        let dn = sys_openat(-100, b + 16992, 524288, 0) in
+        let dn = sys_openat(-100, b + 16992, 655360, 0) in
         let d0 = dn >= 0 ? sys_dup2(dn, 0) : 0 in
         let cd = dn >= 0 ? sys_close(dn) : 0 in
         let ex = sys_execve(b + 16640, b + 18688, b + 18800) in
@@ -1137,7 +1137,7 @@ effect(mmap) fn mbgc_find_sp_step(b:int, i:int) -> int =
 
 /// Runs full --mail-blob-gc workflow (dry_run=1 skips destructive batch calls and writes to stdout).
 effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -> int =
-  let lfd = dry_run == 1 ? 1 : sys_openat(-100, b + 16928, 525377, 416) in
+  let lfd = dry_run == 1 ? 1 : sys_openat(-100, b + 16928, 656449, 416) in
   lfd < 0 ? (let z = mbgc_wstr(2, b, 19968) in 2) : (
     let z_lfd = mh_wr64(b, 19000, lfd) in
     let z_tot = mh_wr64(b, 18968, 0) in
@@ -1489,7 +1489,7 @@ effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
 
 /// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
 effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
-  let fd = sys_openat(-100, b + o, 0, 0) in
+  let fd = sys_openat(-100, b + o, 131072, 0) in
   fd >= 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (fd == -40 ? 1 : 0);
 
 /// Runs read-only existence check across 9 non-secret globalsystem-mail git-sync paths and tools.
@@ -2624,7 +2624,7 @@ effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off
 
 effect(mmap, openat, write, close) fn ict_write_atomic(ib:int, path_off:int, data_off:int, data_len:int) -> int =
   let tl = ict_cat2(ib, path_off, 1664, 106496) in
-  let fd = sys_openat(-100, ib + 106496, 577, 420) in
+  let fd = sys_openat(-100, ib + 106496, 131649, 420) in
   fd < 0 ? -1 : (
     let nw = sys_write(fd, ib + data_off, data_len) in
     let zc = sys_close(fd) in
@@ -2639,7 +2639,7 @@ effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:in
   let z0 = ict_out_uint(ib, val) in
   let z1 = ict_out_ch(ib, 10) in
   let n = mh_rd64(ib, 3240) in
-  let fd = sys_openat(-100, ib + path_off, 577, 420) in
+  let fd = sys_openat(-100, ib + path_off, 131649, 420) in
   fd < 0 ? -1 : (
     let nw = sys_write(fd, ib + 102400, n) in
     let zc = sys_close(fd) in
@@ -2758,7 +2758,7 @@ effect(mmap, openat, read, write, close) fn ict_run(ib:int) -> int =
   mh_rd64(z6, 3344) != 0 ? ict_err64(z6) : (
     let ro_mode = (mh_rd64(z6, 3072) == 1 || mh_rd64(z6, 3080) == 1) ? 1 : 0 in
     ro_mode == 1 ? ict_execute_core(z6) : (
-      let lfd = sys_openat(-100, z6 + 512, 66, 420) in
+      let lfd = sys_openat(-100, z6 + 512, 131138, 420) in
       lfd < 0 ? 2 : (
         let fl = sys_flock(lfd, 6) in
         fl < 0 ? (let zc = sys_close(lfd) in 0 + (zc & 0)) : (
