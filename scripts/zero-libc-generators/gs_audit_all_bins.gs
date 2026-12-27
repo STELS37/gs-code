@@ -30,20 +30,6 @@ fn w22_gs_audit_all_bins_135d20_ends_with_elf(p:int) -> int =
   (buf_byte(p, l - 4) == 46 && buf_byte(p, l - 3) == 101 && buf_byte(p, l - 2) == 108 && buf_byte(p, l - 1) == 102) ? 1 : 0;
 
 effect(mmap)
-fn w22_gs_audit_all_bins_135d20_join_into(dst:int, dir:int, name:int) -> int =
-  let dl = bslice_cstr_len(dir, 512) in
-  let nl = bslice_cstr_len(name, 512) in
-  let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
-  let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
-  let total = dl1 + need + nl in
-  total >= 511 ? (0 - 1) :
-  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
-  let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
-  let _z = buf_set_byte(dst, total, 0) in
-  (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
-
-effect(mmap)
 fn w22_gs_audit_all_bins_135d20_push_stack(b:int, path:int) -> int =
   let sp = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -125,7 +111,7 @@ fn record_elf(b:int, path:int) -> int =
 effect(openat, read, close, mmap)
 fn w22_gs_audit_all_bins_135d20_handle_dent_entry(b:int, name:int, dtype:int) -> int =
   w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(name) == 1 ? 0 :
-  let jl = w22_gs_audit_all_bins_135d20_join_into(b + 25600, b + 26624, name) in
+  let jl = bslice_path_join_trim(b + 25600, b + 26624, name) in
   jl < 0 ? 0 :
   dtype == 4 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) :
   ((dtype == 8 || dtype == 0) && w22_gs_audit_all_bins_135d20_ends_with_elf(name) == 1) ? record_elf(b, b + 25600) : 0;
@@ -238,13 +224,13 @@ fn w22_gs_audit_all_bins_135d20_run_root(b:int, root:int) -> int =
   let _z4 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8480, 0) in
   let _z5 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8488, 0) in
   let _s0 = wr_s_src_gen(b + 27648) in
-  let j0 = w22_gs_audit_all_bins_135d20_join_into(b + 25600, root, b + 27648) in
+  let j0 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p0 = j0 >= 0 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) : 0 in
   let _s1 = wr_s_spg_bin(b + 27648) in
-  let j1 = w22_gs_audit_all_bins_135d20_join_into(b + 25600, root, b + 27648) in
+  let j1 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p1 = j1 >= 0 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) : 0 in
   let _s2 = w22_gs_audit_all_bins_135d20_wr_s_zlg(b + 27648) in
-  let j2 = w22_gs_audit_all_bins_135d20_join_into(b + 25600, root, b + 27648) in
+  let j2 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p2 = j2 >= 0 ? w22_gs_audit_all_bins_135d20_push_stack(b, b + 25600) : 0 in
   run_dfs_and_emit(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _s0 + _s1 + _s2 + p0 + p1 + p2) & 0));
 

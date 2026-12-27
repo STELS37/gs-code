@@ -758,3 +758,30 @@ fn bslice_eq_flag_check_elf64(a:int) -> int =
    buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
    buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
+
+effect(mmap)
+/// [slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns length or -1 on overflow.
+fn bslice_path_join_trim(dst:int, dir:int, name:int) -> int =
+  let dl = bslice_cstr_len(dir, 512) in
+  let nl = bslice_cstr_len(name, 512) in
+  let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
+  let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
+  let total = dl1 + need + nl in
+  total >= 511 ? (0 - 1) :
+  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
+  let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
+  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
+  let _z = buf_set_byte(dst, total, 0) in
+  (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
+fn bslice_path_join_raw(dst:int, a:int, b:int) -> int =
+  let la = bslice_cstr_len(a, 512) in
+  let lb = bslice_cstr_len(b, 512) in
+  (la + lb + 2 > 511) ? (0 - 1) :
+  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
+  let _1 = buf_set_byte(dst, la, 47) in
+  let _2 = bslice_copy_n(dst + la + 1, 0, b, 0, lb) in
+  let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
+  (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);

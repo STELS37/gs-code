@@ -69,20 +69,6 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(p:int) -> int =
   ends4(p, 46, 101, 108, 102);
 
 effect(mmap)
-fn w21_a0ab8f_join_into(dst:int, dir:int, name:int) -> int =
-  let dl = bslice_cstr_len(dir, 512) in
-  let nl = bslice_cstr_len(name, 512) in
-  let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
-  let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
-  let total = dl1 + need + nl in
-  total >= 511 ? (0 - 1) :
-  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
-  let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
-  let _z = buf_set_byte(dst, total, 0) in
-  (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
-
-effect(mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
@@ -150,7 +136,7 @@ fn w21_a0ab8f_hash_file_path(b:int, path:int) -> int =
 
 effect(openat, read, close, mmap)
 fn check_rt_mod(b:int, name:int) -> int =
-  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
+  let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
   jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -210,7 +196,7 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let _ce = bslice_copy_n(b + 10240, 0, base, 0, 64) in
   let _cf = bslice_copy_n(b + 10304, 0, base + foff, 0, flen) in
   let _zf = buf_set_byte(b + 10304 + (_cf & 0), flen, 0) in
-  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
+  let jl = bslice_path_join_trim(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
   jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let hrc = w21_a0ab8f_hash_file_path(b + (jl & 0), b + 9216 + (jl & 0)) in
   hrc != 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
@@ -255,7 +241,7 @@ fn write_sha256sums_name(p:int) -> int =
 effect(openat, read, close, mmap)
 fn verify_sums(b:int) -> int =
   let _wn = write_sha256sums_name(b + 9728) in
-  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
+  let jl = bslice_path_join_trim(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
   jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216 + (jl & 0), 655360, 0) in
   fd < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
@@ -277,7 +263,7 @@ fn handle_dent(b:int, name:int) -> int =
   w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(name) == 1 ? 0 :
   w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(name) == 1 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8472) :
   w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(name) == 0 ? 0 :
-  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
+  let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
   jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let _ec = w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8464) in
   let ok = w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b, b + 9216) in
@@ -343,7 +329,7 @@ fn w21_a0ab8f_run_root(b:int, root:int) -> int =
   let _z3 = wr_u64_le(b, 8472, 0) in
   let _z4 = wr_u64_le(b, 8480, 0) in
   let _wr = write_rt_rel(b + 9728 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0)) in
-  let jl = w21_a0ab8f_join_into(b + 8704, root, b + 9728 + (_wr & 0)) in
+  let jl = bslice_path_join_trim(b + 8704, root, b + 9728 + (_wr & 0)) in
   jl < 0 ? sys_exit(1) :
   let _m = check_all_rt_mods(b + (jl & 0)) in
   let _s = verify_sums(b + (_m & 0)) in

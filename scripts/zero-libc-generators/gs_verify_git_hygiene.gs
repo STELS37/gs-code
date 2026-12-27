@@ -68,20 +68,6 @@ fn is_cache_residue(p:int) -> int =
   (c1 == 115 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 108 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 46) ? 1 : 0;
 
 effect(mmap)
-fn w22_gs_verify_git_hygiene_814b4a_join_into(dst:int, dir:int, name:int) -> int =
-  let dl = bslice_cstr_len(dir, 512) in
-  let nl = bslice_cstr_len(name, 512) in
-  let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
-  let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
-  let total = dl1 + need + nl in
-  total >= 511 ? (0 - 1) :
-  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
-  let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
-  let _z = buf_set_byte(dst, total, 0) in
-  (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
-
-effect(mmap)
 fn w22_gs_verify_git_hygiene_814b4a_push_stack(b:int, path:int) -> int =
   let sp = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -115,7 +101,7 @@ fn record_file(b:int, name:int) -> int =
 effect(openat, read, close, mmap)
 fn handle_pure_entry(b:int, name:int, dtype:int) -> int =
   is_dot_or_skip(name) == 1 ? 0 :
-  dtype == 4 ? (w22_gs_verify_git_hygiene_814b4a_join_into(b + 25600, b + 26624, name) >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0) :
+  dtype == 4 ? (bslice_path_join_trim(b + 25600, b + 26624, name) >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0) :
   record_file(b, name);
 
 effect(mmap)
@@ -307,17 +293,17 @@ fn w22_gs_verify_git_hygiene_814b4a_run_root(b:int, root:int) -> int =
   let _z3 = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8472, 0) in
   let _z4 = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8480, 0) in
   let _s0 = wr_s_spg(b + 27648) in
-  let j0 = w22_gs_verify_git_hygiene_814b4a_join_into(b + 25600, root, b + 27648) in
+  let j0 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p0 = j0 >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0 in
   let _s1 = wr_s_apps(b + 27648) in
-  let j1 = w22_gs_verify_git_hygiene_814b4a_join_into(b + 25600, root, b + 27648) in
+  let j1 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p1 = j1 >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0 in
   let _s2 = w22_gs_verify_git_hygiene_814b4a_wr_s_zlg(b + 27648) in
-  let j2 = w22_gs_verify_git_hygiene_814b4a_join_into(b + 25600, root, b + 27648) in
+  let j2 = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let p2 = j2 >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0 in
   let _d = iterate(w22_gs_verify_git_hygiene_814b4a_dfs_step, 4096, 0, b) in
   let _sc = wr_s_cache(b + 27648) in
-  let jc = w22_gs_verify_git_hygiene_814b4a_join_into(b + 25600, root, b + 27648) in
+  let jc = bslice_path_join_trim(b + 25600, root, b + 27648) in
   let _c = jc >= 0 ? scan_cache_dir(b, b + 25600) : 0 in
   emit_hygiene(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _s0 + _s1 + _s2 + _sc + p0 + p1 + p2 + _d + _c) & 0));
 

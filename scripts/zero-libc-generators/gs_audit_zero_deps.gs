@@ -48,17 +48,6 @@ fn w21_bdd613_hash_file_path(b:int, path:int) -> int =
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
 
 effect(mmap)
-fn w21_bdd613_join_into(dst:int, a:int, b:int) -> int =
-  let la = bslice_cstr_len(a, 512) in
-  let lb = bslice_cstr_len(b, 512) in
-  (la + lb + 2 > 511) ? (0 - 1) :
-  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
-  let _1 = buf_set_byte(dst, la, 47) in
-  let _2 = bslice_copy_n(dst + la + 1, 0, b, 0, lb) in
-  let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
-  (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
-
-effect(mmap)
 fn w21_bdd613_push_stack(b:int, p:int, dir_idx:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -276,7 +265,7 @@ fn w21_bdd613_dent_step(acc:int, i:int, b:int) -> int =
   let _no = wr_u64_le(b, 8504, off + reclen) in
   w21_bdd613_is_skip_dir(name) == 1 ? (_no & 0) :
   let dir_idx = rd_u64_le(b, 8464) in
-  let _jn = w21_bdd613_join_into(b + 9232, b + 8720, name) in
+  let _jn = bslice_path_join_raw(b + 9232, b + 8720, name) in
   _jn < 0 ? ((_no + _jn) & 0) :
   dtype == 4 ? w21_bdd613_push_stack(b, b + 9232 + ((_no + _jn) & 0), dir_idx) :
   dtype == 8 ? (is_code_file(name) == 1 ? w23_gs_audit_zero_deps_bdd613_scan_file(b, b + 9232 + ((_no + _jn) & 0), dir_idx) : 0) :
@@ -419,18 +408,18 @@ fn w21_bdd613_run_root(b:int, root:int) -> int =
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _s0 = buf_set_byte(b + 9232, 0, 115) in let _s1 = buf_set_byte(b + 9232, 1, 114) in
   let _s2 = buf_set_byte(b + 9232, 2, 99) in let _s3 = buf_set_byte(b + 9232, 3, 0) in
-  let _j0 = w21_bdd613_join_into(b + 8720, b + 9744 + ((_cp + _zr) & 0), b + 9232 + ((_s0 + _s1 + _s2 + _s3) & 0)) in
+  let _j0 = bslice_path_join_raw(b + 8720, b + 9744 + ((_cp + _zr) & 0), b + 9232 + ((_s0 + _s1 + _s2 + _s3) & 0)) in
   let _p0 = _j0 >= 0 ? w21_bdd613_push_stack(b, b + 8720 + (_j0 & 0), 0) : 0 in
   let _c0 = buf_set_byte(b + 9232, 0, 115) in let _c1 = buf_set_byte(b + 9232, 1, 99) in
   let _c2 = buf_set_byte(b + 9232, 2, 114) in let _c3 = buf_set_byte(b + 9232, 3, 105) in
   let _c4 = buf_set_byte(b + 9232, 4, 112) in let _c5 = buf_set_byte(b + 9232, 5, 116) in
   let _c6 = buf_set_byte(b + 9232, 6, 115) in let _c7 = buf_set_byte(b + 9232, 7, 0) in
-  let _j1 = w21_bdd613_join_into(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7) & 0)) in
+  let _j1 = bslice_path_join_raw(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7) & 0)) in
   let _p1 = _j1 >= 0 ? w21_bdd613_push_stack(b, b + 8720 + (_j1 & 0), 1) : 0 in
   let _t0 = buf_set_byte(b + 9232, 0, 116) in let _t1 = buf_set_byte(b + 9232, 1, 101) in
   let _t2 = buf_set_byte(b + 9232, 2, 115) in let _t3 = buf_set_byte(b + 9232, 3, 116) in
   let _t4 = buf_set_byte(b + 9232, 4, 0) in
-  let _j2 = w21_bdd613_join_into(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0 + _t1 + _t2 + _t3 + _t4) & 0)) in
+  let _j2 = bslice_path_join_raw(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0 + _t1 + _t2 + _t3 + _t4) & 0)) in
   let _p2 = _j2 >= 0 ? w21_bdd613_push_stack(b, b + 8720 + (_j2 & 0), 2) : 0 in
   let _d = iterate(w21_bdd613_dfs_step, 4096, 0, b + (_p2 & 0)) in
   w21_bdd613_emit_summary(b + (_d & 0));

@@ -64,20 +64,6 @@ fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =
    buf_byte(p, 9) == 83 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(mmap)
-fn w21_d7e827_join_into(dst:int, dir:int, name:int) -> int =
-  let dl = bslice_cstr_len(dir, 65536) in
-  let nl = bslice_cstr_len(name, 65536) in
-  let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
-  let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
-  let total = dl1 + need + nl in
-  total >= 511 ? (0 - 1) :
-  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
-  let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
-  let _z = buf_set_byte(dst, total, 0) in
-  (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
-
-effect(mmap)
 fn w21_d7e827_push_stack(b:int, path:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -181,7 +167,7 @@ fn verify_one_line(b:int, start:int, len:int) -> int =
   let _ce = bslice_copy_n(b + 11264, 0, base, 0, 64) in
   let _cr = bslice_copy_n(b + 10752, 0, base + p_off + skip, 0, rlen) in
   let _zr = buf_set_byte(b + 10752 + (_cr & 0), rlen, 0) in
-  let jl = w21_d7e827_join_into(b + 10240, b + 8704, b + 10752 + ((_ce + _cr + _zr) & 0)) in
+  let jl = bslice_path_join_trim(b + 10240, b + 8704, b + 10752 + ((_ce + _cr + _zr) & 0)) in
   jl < 0 ? emit_fail_str(b, 5) :
   let _en = inc_u64(b, 8464) in
   let hrc = w21_d7e827_hash_file_path(b + ((jl + _en) & 0), b + 10240 + ((jl + _en) & 0)) in
@@ -224,7 +210,7 @@ fn verify_manifest(b:int, mpath:int) -> int =
 effect(openat, read, write, close, mmap)
 fn handle_dent_entry(b:int, name:int, dtype:int) -> int =
   w21_d7e827_is_skip_dir(name) == 1 ? 0 :
-  let jl = w21_d7e827_join_into(b + 9216, b + 8704, name) in
+  let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
   jl < 0 ? 0 :
   dtype == 4 ? w21_d7e827_push_stack(b, b + 9216) :
   ((dtype == 8 || dtype == 0) && w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(name) == 1) ? verify_manifest(b, b + 9216) : 0;
