@@ -2242,55 +2242,55 @@ effect(mmap) fn gsd_format_atlas_empty_err(out:int) -> int =
   p;
 /// Exact delimiter check for ATLAS_ROADMAP command.
 effect(mmap) fn gsd_is_roadmap_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 82 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 65 && (buf_byte(rx, 12) & 255) == 80 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 5715735688269026369 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 65 && (buf_byte(rx, 12) & 255) == 80 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_DEBT command.
 effect(mmap) fn gsd_is_debt_cmd(rx:int, n:int) -> int =
-  (n >= 10 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 68 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 66 && (buf_byte(rx, 9) & 255) == 84 && (n == 10 || (buf_byte(rx, 10) & 255) == 10 || (buf_byte(rx, 10) & 255) == 13 || (buf_byte(rx, 10) & 255) == 0)) ? 1 : 0;
+  (n >= 10 && buf_u64(rx, 0) == 4991219098215797825 && (buf_byte(rx, 8) & 255) == 66 && (buf_byte(rx, 9) & 255) == 84 && (n == 10 || (buf_byte(rx, 10) & 255) == 10 || (buf_byte(rx, 10) & 255) == 13 || (buf_byte(rx, 10) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_VERSION command.
 effect(mmap) fn gsd_is_ver_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 86 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 82 && (buf_byte(rx, 9) & 255) == 83 && (buf_byte(rx, 10) & 255) == 73 && (buf_byte(rx, 11) & 255) == 79 && (buf_byte(rx, 12) & 255) == 78 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 4996285647796589633 && (buf_byte(rx, 8) & 255) == 82 && (buf_byte(rx, 9) & 255) == 83 && (buf_byte(rx, 10) & 255) == 73 && (buf_byte(rx, 11) & 255) == 79 && (buf_byte(rx, 12) & 255) == 78 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_RELOAD command.
 effect(mmap) fn gsd_is_reload_cmd(rx:int, n:int) -> int =
-  (n >= 12 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 82 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 76 && (buf_byte(rx, 9) & 255) == 79 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 68 && (n == 12 || (buf_byte(rx, 12) & 255) == 10 || (buf_byte(rx, 12) & 255) == 13 || (buf_byte(rx, 12) & 255) == 0)) ? 1 : 0;
+  (n >= 12 && buf_u64(rx, 0) == 4995159747889747009 && (buf_byte(rx, 8) & 255) == 76 && (buf_byte(rx, 9) & 255) == 79 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 68 && (n == 12 || (buf_byte(rx, 12) & 255) == 10 || (buf_byte(rx, 12) & 255) == 13 || (buf_byte(rx, 12) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_STATS RESET command.
 effect(mmap) fn gsd_is_stats_reset_cmd(rx:int, n:int) -> int =
-  (n >= 17 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 84 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 84 && (buf_byte(rx, 10) & 255) == 83 && (buf_byte(rx, 11) & 255) == 32 && (buf_byte(rx, 12) & 255) == 82 && (buf_byte(rx, 13) & 255) == 69 && (buf_byte(rx, 14) & 255) == 83 && (buf_byte(rx, 15) & 255) == 69 && (buf_byte(rx, 16) & 255) == 84 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
+  (n >= 17 && buf_u64(rx, 0) == 6076305133435376705 && buf_u64(rx, 8) == 4995412630715978817 && (buf_byte(rx, 16) & 255) == 84 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_STATS command.
 effect(mmap) fn gsd_is_stats_cmd(rx:int, n:int) -> int =
-  (n >= 11 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 84 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 84 && (buf_byte(rx, 10) & 255) == 83 && (n == 11 || (buf_byte(rx, 11) & 255) == 10 || (buf_byte(rx, 11) & 255) == 13 || (buf_byte(rx, 11) & 255) == 0)) ? 1 : 0;
+  (n >= 11 && buf_u64(rx, 0) == 6076305133435376705 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 84 && (buf_byte(rx, 10) & 255) == 83 && (n == 11 || (buf_byte(rx, 11) & 255) == 10 || (buf_byte(rx, 11) & 255) == 13 || (buf_byte(rx, 11) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_COMPACT command.
 effect(mmap) fn gsd_is_compact_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 67 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 77 && (buf_byte(rx, 9) & 255) == 80 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 67 && (buf_byte(rx, 12) & 255) == 84 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 77 && (buf_byte(rx, 9) & 255) == 80 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 67 && (buf_byte(rx, 12) & 255) == 84 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
 
 /// Exact delimiter check for ATLAS_SWARM_READY command.
 effect(mmap) fn gsd_is_swarm_ready_cmd(rx:int, n:int) -> int =
-  (n >= 17 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 87 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 82 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 95 && (buf_byte(rx, 12) & 255) == 82 && (buf_byte(rx, 13) & 255) == 69 && (buf_byte(rx, 14) & 255) == 65 && (buf_byte(rx, 15) & 255) == 68 && (buf_byte(rx, 16) & 255) == 89 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
+  (n >= 17 && buf_u64(rx, 0) == 6292477915549160513 && buf_u64(rx, 8) == 4918288488153829953 && (buf_byte(rx, 16) & 255) == 89 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
 
 /// Exact prefix+space check for ATLAS_PATCH command.
 effect(mmap) fn gsd_is_patch_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 80 && (buf_byte(rx, 7) & 255) == 65 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 67 && (buf_byte(rx, 10) & 255) == 72 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 4706366421784613953 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 67 && (buf_byte(rx, 10) & 255) == 72 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
 /// Exact prefix+space check for ATLAS_QUERY command.
 effect(mmap) fn gsd_is_query_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 81 && (buf_byte(rx, 7) & 255) == 85 && (buf_byte(rx, 8) & 255) == 69 && (buf_byte(rx, 9) & 255) == 82 && (buf_byte(rx, 10) & 255) == 89 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 6147799777519883329 && (buf_byte(rx, 8) & 255) == 69 && (buf_byte(rx, 9) & 255) == 82 && (buf_byte(rx, 10) & 255) == 89 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
 /// Exact prefix+space check for ATLAS_HOVER command.
 effect(mmap) fn gsd_is_hover_cmd(rx:int, n:int) -> int =
-  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 72 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 86 && (buf_byte(rx, 9) & 255) == 69 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+  (n >= 13 && buf_u64(rx, 0) == 5712920938501919809 && (buf_byte(rx, 8) & 255) == 86 && (buf_byte(rx, 9) & 255) == 69 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
 /// Exact prefix+space check for ATLAS_OUTGOING command.
 effect(mmap) fn gsd_is_outgoing_cmd(rx:int, n:int) -> int =
-  (n >= 16 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 79 && (buf_byte(rx, 7) & 255) == 85 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 71 && (buf_byte(rx, 10) & 255) == 79 && (buf_byte(rx, 11) & 255) == 73 && (buf_byte(rx, 12) & 255) == 78 && (buf_byte(rx, 13) & 255) == 71 && (buf_byte(rx, 14) & 255) == 32) ? 1 : 0;
+  (n >= 16 && buf_u64(rx, 0) == 6147236827566462017 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 71 && (buf_byte(rx, 10) & 255) == 79 && (buf_byte(rx, 11) & 255) == 73 && (buf_byte(rx, 12) & 255) == 78 && (buf_byte(rx, 13) & 255) == 71 && (buf_byte(rx, 14) & 255) == 32) ? 1 : 0;
 
 /// Exact prefix+space check for ATLAS_FIND command.
 effect(mmap) fn gsd_is_find_cmd(rx:int, n:int) -> int =
-  (n >= 12 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 70 && (buf_byte(rx, 7) & 255) == 73 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 32) ? 1 : 0;
+  (n >= 12 && buf_u64(rx, 0) == 5280012424320930881 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 32) ? 1 : 0;
 
 
 /// Count tab characters in a single line range [s, s+llen) of roadmap_buf.
