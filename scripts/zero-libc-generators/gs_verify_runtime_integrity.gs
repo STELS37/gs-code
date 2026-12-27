@@ -235,13 +235,10 @@ fn read_sums_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 /// Write SHA256SUMS manifest filename into buffer.
 fn write_sha256sums_name(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 83) in let _1 = buf_set_byte(p, 1, 72) in
-  let _2 = buf_set_byte(p, 2, 65) in let _3 = buf_set_byte(p, 3, 50) in
-  let _4 = buf_set_byte(p, 4, 53) in let _5 = buf_set_byte(p, 5, 54) in
-  let _6 = buf_set_byte(p, 6, 83) in let _7 = buf_set_byte(p, 7, 85) in
+  let _0 = buf_set_u64(p, 0, 6148317518395164755) in
   let _8 = buf_set_byte(p, 8, 77) in let _9 = buf_set_byte(p, 9, 83) in
   let _z = buf_set_byte(p, 10, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _z) >= 0 ? 0 : 1;
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + _9 + _z) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
 /// Verify all SHA-256 entries listed in the runtime manifest.
@@ -317,20 +314,11 @@ fn scan_rt_dir(b:int) -> int =
 effect(mmap)
 /// Write relative runtime directory path into buffer.
 fn write_rt_rel(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 101) in
-  let _2 = buf_set_byte(p, 2, 108) in let _3 = buf_set_byte(p, 3, 102) in
-  let _4 = buf_set_byte(p, 4, 104) in let _5 = buf_set_byte(p, 5, 111) in
-  let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 116) in
-  let _8 = buf_set_byte(p, 8, 45) in let _9 = buf_set_byte(p, 9, 112) in
-  let _10 = buf_set_byte(p, 10, 117) in let _11 = buf_set_byte(p, 11, 114) in
-  let _12 = buf_set_byte(p, 12, 101) in let _13 = buf_set_byte(p, 13, 45) in
-  let _14 = buf_set_byte(p, 14, 103) in let _15 = buf_set_byte(p, 15, 115) in
-  let _16 = buf_set_byte(p, 16, 47) in let _17 = buf_set_byte(p, 17, 114) in
-  let _18 = buf_set_byte(p, 18, 117) in let _19 = buf_set_byte(p, 19, 110) in
-  let _20 = buf_set_byte(p, 20, 116) in let _21 = buf_set_byte(p, 21, 105) in
-  let _22 = buf_set_byte(p, 22, 109) in let _23 = buf_set_byte(p, 23, 101) in
+  let _0 = buf_set_u64(p, 0, 8391173024907027827) in
+  let _8 = buf_set_u64(p, 8, 8315665150698156077) in
+  let _16 = buf_set_u64(p, 16, 7308613719082496559) in
   let _z = buf_set_byte(p, 24, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _z) >= 0 ? 0 : 1;
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _16 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _z) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Run runtime integrity verification rooted at given path.

@@ -261,31 +261,27 @@ fn emit_hygiene(b:int) -> int =
 effect(mmap)
 /// Write the selfhost-pure-gs relative root path into buffer.
 fn wr_s_spg(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 108) in let _3 = buf_set_byte(p, 3, 102) in
-  let _4 = buf_set_byte(p, 4, 104) in let _5 = buf_set_byte(p, 5, 111) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 116) in
-  let _8 = buf_set_byte(p, 8, 45) in let _9 = buf_set_byte(p, 9, 112) in let _a = buf_set_byte(p, 10, 117) in let _b = buf_set_byte(p, 11, 114) in
-  let _c = buf_set_byte(p, 12, 101) in let _d = buf_set_byte(p, 13, 45) in let _e = buf_set_byte(p, 14, 103) in let _f = buf_set_byte(p, 15, 115) in
+  let _0 = buf_set_u64(p, 0, 8391173024907027827) in
+  let _8 = buf_set_u64(p, 8, 8315665150698156077) in
   let _g = buf_set_byte(p, 16, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g) >= 0 ? 0 : 1;
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _g) >= 0 ? 0 : 1;
 
 effect(mmap)
 /// Write the apps/pure-gs relative root path into buffer.
 fn wr_s_apps(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 97) in let _1 = buf_set_byte(p, 1, 112) in let _2 = buf_set_byte(p, 2, 112) in let _3 = buf_set_byte(p, 3, 115) in
-  let _4 = buf_set_byte(p, 4, 47) in let _5 = buf_set_byte(p, 5, 112) in let _6 = buf_set_byte(p, 6, 117) in let _7 = buf_set_byte(p, 7, 114) in
+  let _0 = buf_set_u64(p, 0, 8247621641701453921) in
   let _8 = buf_set_byte(p, 8, 101) in let _9 = buf_set_byte(p, 9, 45) in let _a = buf_set_byte(p, 10, 103) in let _b = buf_set_byte(p, 11, 115) in
   let _c = buf_set_byte(p, 12, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) >= 0 ? 0 : 1;
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + _9 + _a + _b + _c) >= 0 ? 0 : 1;
 
 effect(mmap)
 
 effect(mmap)
 /// Write the cache directory relative path into buffer.
 fn wr_s_cache(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 46) in let _1 = buf_set_byte(p, 1, 103) in let _2 = buf_set_byte(p, 2, 115) in let _3 = buf_set_byte(p, 3, 45) in
-  let _4 = buf_set_byte(p, 4, 99) in let _5 = buf_set_byte(p, 5, 97) in let _6 = buf_set_byte(p, 6, 99) in let _7 = buf_set_byte(p, 7, 104) in
+  let _0 = buf_set_u64(p, 0, 7521962881231054638) in
   let _8 = buf_set_byte(p, 8, 101) in let _9 = buf_set_byte(p, 9, 0) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) >= 0 ? 0 : 1;
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + _9) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Run git hygiene verification starting from the given repository root.

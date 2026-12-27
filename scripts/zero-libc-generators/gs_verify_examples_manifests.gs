@@ -374,14 +374,11 @@ fn set_key_schema(b:int) -> int =
 effect(mmap)
 /// Write the NUL-terminated key literal `documentation` into key buffer `b + 12048`.
 fn set_key_documentation(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 100) in let _1 = buf_set_byte(b, 12049, 111) in
-  let _2 = buf_set_byte(b, 12050, 99) in let _3 = buf_set_byte(b, 12051, 117) in
-  let _4 = buf_set_byte(b, 12052, 109) in let _5 = buf_set_byte(b, 12053, 101) in
-  let _6 = buf_set_byte(b, 12054, 110) in let _7 = buf_set_byte(b, 12055, 116) in
+  let _0 = buf_set_u64(b, 12048, 8389754676633104228) in
   let _8 = buf_set_byte(b, 12056, 97) in let _9 = buf_set_byte(b, 12057, 116) in
   let _a = buf_set_byte(b, 12058, 105) in let _b = buf_set_byte(b, 12059, 111) in
   let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d) & 0;
+  (_0+0+0+0+0+0+0+0+_8+_9+_a+_b+_c+_d) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `target` into key buffer `b + 12048`.
@@ -394,52 +391,37 @@ fn set_key_target(b:int) -> int =
 effect(mmap)
 /// Write the NUL-terminated key literal `contracts` into key buffer `b + 12048`.
 fn set_key_contracts(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 99) in let _1 = buf_set_byte(b, 12049, 111) in
-  let _2 = buf_set_byte(b, 12050, 110) in let _3 = buf_set_byte(b, 12051, 116) in
-  let _4 = buf_set_byte(b, 12052, 114) in let _5 = buf_set_byte(b, 12053, 97) in
-  let _6 = buf_set_byte(b, 12054, 99) in let _7 = buf_set_byte(b, 12055, 116) in
+  let _0 = buf_set_u64(b, 12048, 8386654075301556067) in
   let _8 = buf_set_byte(b, 12056, 115) in let _9 = buf_set_byte(b, 12057, 0) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9) & 0;
+  (_0+0+0+0+0+0+0+0+_8+_9) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `specification` into key buffer `b + 12048`.
 fn set_key_specification(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 115) in let _1 = buf_set_byte(b, 12049, 112) in
-  let _2 = buf_set_byte(b, 12050, 101) in let _3 = buf_set_byte(b, 12051, 99) in
-  let _4 = buf_set_byte(b, 12052, 105) in let _5 = buf_set_byte(b, 12053, 102) in
-  let _6 = buf_set_byte(b, 12054, 105) in let _7 = buf_set_byte(b, 12055, 99) in
+  let _0 = buf_set_u64(b, 12048, 7163369285134676083) in
   let _8 = buf_set_byte(b, 12056, 97) in let _9 = buf_set_byte(b, 12057, 116) in
   let _a = buf_set_byte(b, 12058, 105) in let _b = buf_set_byte(b, 12059, 111) in
   let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d) & 0;
+  (_0+0+0+0+0+0+0+0+_8+_9+_a+_b+_c+_d) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `bindings` into key buffer `b + 12048`.
 fn set_key_bindings(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 98) in let _1 = buf_set_byte(b, 12049, 105) in
-  let _2 = buf_set_byte(b, 12050, 110) in let _3 = buf_set_byte(b, 12051, 100) in
-  let _4 = buf_set_byte(b, 12052, 105) in let _5 = buf_set_byte(b, 12053, 110) in
-  let _6 = buf_set_byte(b, 12054, 103) in let _7 = buf_set_byte(b, 12055, 115) in
-  let _8 = buf_set_byte(b, 12056, 0) in (_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0;
+  let _0 = buf_set_u64(b, 12048, 8315736635898489186) in
+  let _8 = buf_set_byte(b, 12056, 0) in (_0+0+0+0+0+0+0+0+_8) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `components` into key buffer `b + 12048`.
 fn set_key_components(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 99) in let _1 = buf_set_byte(b, 12049, 111) in
-  let _2 = buf_set_byte(b, 12050, 109) in let _3 = buf_set_byte(b, 12051, 112) in
-  let _4 = buf_set_byte(b, 12052, 111) in let _5 = buf_set_byte(b, 12053, 110) in
-  let _6 = buf_set_byte(b, 12054, 101) in let _7 = buf_set_byte(b, 12055, 110) in
+  let _0 = buf_set_u64(b, 12048, 7954885741726494563) in
   let _8 = buf_set_byte(b, 12056, 116) in let _9 = buf_set_byte(b, 12057, 115) in
-  let _a = buf_set_byte(b, 12058, 0) in (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a) & 0;
+  let _a = buf_set_byte(b, 12058, 0) in (_0+0+0+0+0+0+0+0+_8+_9+_a) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `manifest` into key buffer `b + 12048`.
 fn set_key_manifest(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 109) in let _1 = buf_set_byte(b, 12049, 97) in
-  let _2 = buf_set_byte(b, 12050, 110) in let _3 = buf_set_byte(b, 12051, 105) in
-  let _4 = buf_set_byte(b, 12052, 102) in let _5 = buf_set_byte(b, 12053, 101) in
-  let _6 = buf_set_byte(b, 12054, 115) in let _7 = buf_set_byte(b, 12055, 116) in
-  let _8 = buf_set_byte(b, 12056, 0) in (_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0;
+  let _0 = buf_set_u64(b, 12048, 8391162021251277165) in
+  let _8 = buf_set_byte(b, 12056, 0) in (_0+0+0+0+0+0+0+0+_8) & 0;
 
 effect(mmap)
 /// Return 1 if the staged path buffer `b + 11280` begins with `gs-code/`.
