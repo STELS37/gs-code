@@ -2707,8 +2707,6 @@ effect(mmap) fn dcp_eq(a:int, b:int, n:int, scr:int) -> int =
 fn dcp_is_sp(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
 
 /// Return 1 if byte is ASCII digit 0..9.
-fn dcp_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Step helper to trim leading spaces/tabs in a slice.
 effect(mmap) fn dcp_ltrim_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
@@ -2741,7 +2739,7 @@ effect(mmap) fn dcp_uint_step(acc:int, i:int, st:int) -> int =
   done != 0 ? acc :
   let p = buf_u64(st, 0) in
   let c = ub(p, i) in
-  dcp_is_dig(c) == 1 ? (acc * 10 + (c - 48)) :
+  bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) :
   let _d = buf_set_u64(st, 16, 1) in
   (i == 0 ? (0 - 1) : acc) + (_d & 0);
 
@@ -2749,7 +2747,7 @@ effect(mmap) fn dcp_uint_step(acc:int, i:int, st:int) -> int =
 effect(mmap) fn dcp_parse_uint(p:int, n:int, scr:int) -> int =
   n <= 0 ? (0 - 1) :
   let c0 = ub(p, 0) in
-  dcp_is_dig(c0) == 0 ? (0 - 1) :
+  bslice_is_digit(c0) == 0 ? (0 - 1) :
   let _a = buf_set_u64(scr, 0, p) in
   let _z = buf_set_u64(scr, 16, 0) in
   let r = iterate(dcp_uint_step, n, 0, scr) in

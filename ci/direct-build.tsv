@@ -31,7 +31,7 @@
 .gs-cache/cas/canonical_stack_seccomp_gate.elf	default	0	@GS_SEED@	--det-compile	integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs	.gs-cache/cas/canonical_stack_seccomp_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_autofix_policy_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-native-authoring/gs_autofix_policy_gate.gs	.gs-cache/cas/gs_autofix_policy_gate.elf
 .gs-cache/cas/gs_autofix_smoke_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-native-authoring/gs_autofix.gs	.gs-cache/cas/gs_autofix_smoke_gate.elf
-.gs-cache/cas/gs_canon_path_and_import_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_canon_path_and_import_gate.gs	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_canon_path_and_import_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_canon_path_and_import_gate.gs	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_ci_catalog.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_ci_catalog_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_cli_router_selftest.elf	default	0	@GS_SEED@	--det-compile	std/gs_cli_router.gs	.gs-cache/cas/gs_cli_router_selftest.elf	--regions	0	--scalars	0
@@ -240,7 +240,7 @@
 .gs-cache/cas/gs_game_60fps_exam.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-exam-60fps/gs_game_60fps_exam.gs	.gs-cache/cas/gs_game_60fps_exam.elf	--cli
 .gs-cache/cas/pqc_vpn_tun_probe.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_tun_probe.gs	.gs-cache/cas/pqc_vpn_tun_probe.elf	--cli
 .gs-cache/cas/pqc_vpn_udp_live.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_udp_live.gs	.gs-cache/cas/pqc_vpn_udp_live.elf	--cli
-.gs-cache/cas/gs_m52_chaos_harness.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/gs_m52_chaos_harness.gs	.gs-cache/cas/gs_m52_chaos_harness.elf	--cli
+.gs-cache/cas/gs_m52_chaos_harness.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/gs_m52_chaos_harness.gs	.gs-cache/cas/gs_m52_chaos_harness.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/ref_http_wal_server.elf	default	0	@GS_SEED@	--det-compile	integration/contour4-ref-daemon/ref_http_wal_server.gs	.gs-cache/cas/ref_http_wal_server.elf	--cli
 .gs-cache/cas/gs_bench_mcp_zero_libc.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_bench_mcp_zero_libc.gs	.gs-cache/cas/gs_bench_mcp_zero_libc.elf	--cli
 .gs-cache/cas/gs_build_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_build_cli.gs	.gs-cache/cas/gs_build_cli.elf	--cli
@@ -294,7 +294,7 @@
 .gs-cache/cas/slteshka_mail_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-mail/slteshka_mail_core.gs	.gs-cache/cas/slteshka_mail_core.elf	--cli
 .gs-cache/cas/slteshka_client_request_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-client-request/slteshka_client_request_daemon.gs	.gs-cache/cas/slteshka_client_request_daemon.elf	--cli
 .gs-cache/cas/slteshka_mail_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-mail/slteshka_mail_daemon.gs	.gs-cache/cas/slteshka_mail_daemon.elf	--cli
-.gs-cache/cas/de3_logistics_lineage_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_lineage_guard.gs	.gs-cache/cas/de3_logistics_lineage_guard.elf	--cli
+.gs-cache/cas/de3_logistics_lineage_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_lineage_guard.gs	.gs-cache/cas/de3_logistics_lineage_guard.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/de3_logistics_business_inbox_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_business_inbox_guard.gs	.gs-cache/cas/de3_logistics_business_inbox_guard.elf	--cli
 .gs-cache/cas/de3_manager_project_namespace_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_manager_project_namespace_guard.gs	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--cli
 .gs-cache/cas/de3_logistics_browser_topology_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_browser_topology_guard.gs	.gs-cache/cas/de3_logistics_browser_topology_guard.elf	--cli
@@ -318,7 +318,7 @@
 .gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs	.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	--cli
 .gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_ati_messenger_poll_guard.gs	.gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	--cli
 .gs-cache/cas/de3_logistics_platform_messenger_recovery_oleg_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_platform_messenger_recovery_oleg_guard.gs	.gs-cache/cas/de3_logistics_platform_messenger_recovery_oleg_guard.elf	--cli
-.gs-cache/cas/gs_hygiene.elf	default	0	@GS_SEED@	--det-compile	tools/gs-hygiene/gs_hygiene.gs	.gs-cache/cas/gs_hygiene.elf
+.gs-cache/cas/gs_hygiene.elf	default	0	@GS_SEED@	--det-compile	tools/gs-hygiene/gs_hygiene.gs	.gs-cache/cas/gs_hygiene.elf	--dep	std/slice.gs
 .gs-cache/cas/gs_o32_cas_build.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_o32_cas_build.gs	.gs-cache/cas/gs_o32_cas_build.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/slteshka_gateway_http.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-gateway/slteshka_gateway_http.gs	.gs-cache/cas/slteshka_gateway_http.elf
 .gs-cache/cas/slteshka_mesh_probe.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-gateway/slteshka_mesh_probe.gs	.gs-cache/cas/slteshka_mesh_probe.elf

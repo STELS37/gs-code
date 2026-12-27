@@ -8,16 +8,15 @@ fn w31_m52_chaos__1_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 /// Returns 1 when byte c is an ASCII decimal digit '0'..'9'.
-fn d_is(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Parses a 4-digit unsigned decimal integer from buffer p.
 fn parse_u4(p:int) -> int =
-  let c0 = w31_m52_chaos__1_ub(p, 0) in d_is(c0) == 0 ? 0 :
+  let c0 = w31_m52_chaos__1_ub(p, 0) in bslice_is_digit(c0) == 0 ? 0 :
   let v0 = c0 - 48 in
-  let c1 = w31_m52_chaos__1_ub(p, 1) in d_is(c1) == 0 ? v0 :
+  let c1 = w31_m52_chaos__1_ub(p, 1) in bslice_is_digit(c1) == 0 ? v0 :
   let v1 = v0 * 10 + (c1 - 48) in
-  let c2 = w31_m52_chaos__1_ub(p, 2) in d_is(c2) == 0 ? v1 :
+  let c2 = w31_m52_chaos__1_ub(p, 2) in bslice_is_digit(c2) == 0 ? v1 :
   let v2 = v1 * 10 + (c2 - 48) in
-  let c3 = w31_m52_chaos__1_ub(p, 3) in d_is(c3) == 0 ? v2 :
+  let c3 = w31_m52_chaos__1_ub(p, 3) in bslice_is_digit(c3) == 0 ? v2 :
   v2 * 10 + (c3 - 48);
 
 /// Evaluates latency SLA thresholds against p95, warm, and CPU milliseconds.

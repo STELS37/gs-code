@@ -13,8 +13,6 @@ effect(mmap) fn lg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn lg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Returns 1 if byte b is a lowercase ASCII hexadecimal digit.
-fn lg_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 /// Compares one byte position between two buffers at index i.
 effect(mmap) fn lg_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i) == lg_ub(buf_u64(st, 16), buf_u64(st, 24) + i) ? 1 : 0);
@@ -26,7 +24,7 @@ effect(mmap) fn lg_eq_at(st:int, b1:int, o1:int, b2:int, o2:int, n:int) -> int =
 
 /// Checks one byte position in a 40-character hex digest.
 effect(mmap) fn lg_hex_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 : lg_is_hex(lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i));
+  acc == 0 ? 0 : bslice_is_hex_lower(lg_ub(buf_u64(st, 0), buf_u64(st, 8) + i));
 /// Validates that a slice holds a 40-character lowercase hex SHA-1.
 effect(mmap) fn lg_check_hex40(st:int, buf:int, off:int) -> int =
   let _0 = buf_set_u64(st, 0, buf) in let _1 = buf_set_u64(st, 8, off) in

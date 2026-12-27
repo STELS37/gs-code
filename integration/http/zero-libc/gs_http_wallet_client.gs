@@ -11,13 +11,7 @@ fn w23_gs_http_wallet_client_59ae38_wr_u32(b:int, off:int, v:int) -> int =
   z3 != 999999999 ? 0 : 0;
 
 /// Implements w28 hwc is ws (1 arg) -> int.
-fn w28_hwc_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
-
 /// Implements w28 hwc is digit (1 arg) -> int.
-fn w28_hwc_is_digit(c:int) -> int =
-  (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Checks predicate is esc (1 arg) -> int.
 fn is_esc(c:int) -> int =
   (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116) ? 1 : 0;
@@ -616,7 +610,7 @@ effect(mmap)
 fn w28_hwc_skip_ws_step(b:int, k:int) -> int =
   let i = buf_u64(b, 141008) in
   let len = buf_u64(b, 141016) in
-  (i < len && w28_hwc_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + buf_set_u64(b, 141008, i + 1) * 0) : b;
+  (i < len && bslice_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + buf_set_u64(b, 141008, i + 1) * 0) : b;
 
 effect(mmap)
 /// Implements w23 gs http wallet client 59ae38 skip ws (1 arg) -> int.
@@ -667,7 +661,7 @@ effect(mmap)
 fn step_scan_digits(b:int, k:int) -> int =
   let i = buf_u64(b, 141008) in
   let len = buf_u64(b, 141016) in
-  (i < len && w28_hwc_is_digit(buf_byte(b, 102400 + i)) == 1) ? (
+  (i < len && bslice_is_digit(buf_byte(b, 102400 + i)) == 1) ? (
     b + (buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141240, buf_u64(b, 141240) + 1)) * 0
   ) : b;
 
@@ -810,7 +804,7 @@ fn step_json_validate(b:int, k:int) -> int =
             let z0 = buf_set_u64(b, 141008, i + 4) in b + (z0 + after_value(b)) * 0
           ) : (b + buf_set_u64(b, 141024, 1) * 0)
         ) :
-        (c == 45 || w28_hwc_is_digit(c) == 1) ? (
+        (c == 45 || bslice_is_digit(c) == 1) ? (
           scan_json_num(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (b + after_value(b) * 0)
         ) : (b + buf_set_u64(b, 141024, 1) * 0)
       )
@@ -898,7 +892,7 @@ fn step_parse_bal_digits(b:int, k:int) -> int =
     let len = buf_u64(b, 141016) in
     i >= len ? (b + buf_set_u64(b, 141296, 1) * 0) : (
       let c = buf_byte(b, 102400 + i) in
-      w28_hwc_is_digit(c) == 1 ? (
+      bslice_is_digit(c) == 1 ? (
         let acc = buf_u64(b, 141056) * 10 + (c - 48) in
         acc > 9000000000000000 ? (
           b + (buf_set_u64(b, 141344, 3) + buf_set_u64(b, 141296, 1)) * 0
@@ -960,7 +954,7 @@ fn step_find_balance(b:int, k:int) -> int =
         is_key_balance(b, ks, kl) == 1 ? (
           let neg = (i2 < len && buf_byte(b, 102400 + i2) == 45) ? 1 : 0 in
           let j1 = neg == 1 ? (i2 + 1) : i2 in
-          (j1 >= len || w28_hwc_is_digit(buf_byte(b, 102400 + j1)) == 0) ? (
+          (j1 >= len || bslice_is_digit(buf_byte(b, 102400 + j1)) == 0) ? (
             b + buf_set_u64(b, 141344, 3) * 0
           ) : (
             let z2 = buf_set_u64(b, 141008, j1) + buf_set_u64(b, 141056, 0) + buf_set_u64(b, 141296, 0) in
@@ -1039,7 +1033,7 @@ fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
     let idx = buf_u64(b, 141168) in
     let c = cli_argv_byte(idx, p) in
     c == 0 ? (b + buf_set_u64(b, 141320, 1) * 0) :
-    (p >= 18 || w28_hwc_is_digit(c) == 0) ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141320, 1)) * 0) : (
+    (p >= 18 || bslice_is_digit(c) == 0) ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141320, 1)) * 0) : (
       b + (buf_set_u64(b, 141056, buf_u64(b, 141056) * 10 + (c - 48)) + buf_set_u64(b, 141176, p + 1)) * 0
     )
   );

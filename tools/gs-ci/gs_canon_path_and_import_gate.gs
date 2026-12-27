@@ -793,12 +793,9 @@ effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
   (r == (0 - 10) ? 0 : 0 - 2) + ((ui + uc) & 0);
 
 /// Returns nonzero when byte c is a lowercase hexadecimal ASCII character.
-effect(mmap) fn pf_is_hex_lower(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 /// Fold step that checks whether byte i of p is a lowercase hex digit.
 effect(mmap) fn pf_check_hex_step(i:int, k:int, p:int) -> int =
-  i < 0 || i >= 64 ? i : (pf_is_hex_lower(cb(p, i)) == 1 ? i + 1 : 0 - 1);
+  i < 0 || i >= 64 ? i : (bslice_is_hex_lower(cb(p, i)) == 1 ? i + 1 : 0 - 1);
 
 /// Reads the expected 64-hex SHA-256 digest from sha_path into arena mem.
 effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> int =
