@@ -188,7 +188,7 @@ effect(mmap, open, read, close) fn s4_count_fds(mem:int) -> int =
   let dctx = mem + 24576 in
   let _wp = s4_w_procfd(pbuf) in
   // O_RDONLY | O_DIRECTORY = 65536
-  let dfd = sys_openat(0 - 100, pbuf + (_wp & 0), 65536, 0) in
+  let dfd = sys_openat(0 - 100, pbuf + (_wp & 0), 720896, 0) in
   dfd < 0 ? (0 - 1) : (
     let n = sys_getdents64(dfd, dbuf, 8192) in
     let _c = sys_close(dfd) in
@@ -351,7 +351,7 @@ effect(mmap, net_tcp, write, read, close, fork, exit) fn s4_spawn_ghb3_step(acc:
 /// Write a fixture file atomically for compiler chaos tests.
 effect(mmap, open, write, close, read) fn s4_write_file(path:int, data:int, len:int) -> int =
   // O_WRONLY|O_CREAT|O_TRUNC = 577, mode 0644 = 420
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 655937, 420) in
   fd < 0 ? 0 : (
     let nw = len > 0 ? sys_write(fd, data, len) : 0 in
     let _c = sys_close(fd) in

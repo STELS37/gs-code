@@ -119,7 +119,7 @@ fn mh_path_exec_w32(b:int, is_2:int) -> int =
 effect(openat,read,close)
 /// Reads up to cap bytes from path into buf; returns bytes read or negative on error.
 fn mh_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
   let n = sys_read(fd, buf, cap) in
   let _cl = sys_close(fd + (n & 0)) in
