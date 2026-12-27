@@ -1180,6 +1180,337 @@ effect(openat, close, getdents64, lstat, clock_gettime, unlinkat, write, mmap) f
     )
   );
 
+
+
+// ============================================================================
+// --project-namespace-audit: pure-GS zero-libc port of project-namespace-gs.sh --audit
+// Read-only top-level namespace audit of <root> (default /srv/projects) against
+// hardcoded allowlist (AGENTS.md, AGENT_BACKLOG.md) + YAML allowed_top_level_files.
+// Scratch layout inside base = st + 3145728:
+//   +0     (16 B):    timespec
+//   +16    (256 B):   struct stat
+//   +272   (512 B):   dir_buf
+//   +784   (1024 B):  full_path
+//   +1808  (4096 B):  getdents64 buffer
+//   +5904  (192 B):   u64 slots
+//   +6096  (64 B):    copy scratch
+//   +6160  (512 B):   policy_path
+//   +6672  (65536 B): policy_buf
+// ============================================================================
+
+/// Exact NUL-terminated match for --project-namespace-audit flag.
+fn is_project_namespace_audit(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 &&
+   ub(p, 4) == 111 && ub(p, 5) == 106 && ub(p, 6) == 101 && ub(p, 7) == 99 &&
+   ub(p, 8) == 116 && ub(p, 9) == 45 && ub(p, 10) == 110 && ub(p, 11) == 97 &&
+   ub(p, 12) == 109 && ub(p, 13) == 101 && ub(p, 14) == 115 && ub(p, 15) == 112 &&
+   ub(p, 16) == 97 && ub(p, 17) == 99 && ub(p, 18) == 101 && ub(p, 19) == 45 &&
+   ub(p, 20) == 97 && ub(p, 21) == 117 && ub(p, 22) == 100 && ub(p, 23) == 105 &&
+   ub(p, 24) == 116 && ub(p, 25) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --check-root flag.
+fn pna_is_check_root(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 104 &&
+   ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 45 &&
+   ub(p, 8) == 114 && ub(p, 9) == 111 && ub(p, 10) == 111 && ub(p, 11) == 116 &&
+   ub(p, 12) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --policy flag.
+fn pna_is_policy(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 111 &&
+   ub(p, 4) == 108 && ub(p, 5) == 105 && ub(p, 6) == 99 && ub(p, 7) == 121 &&
+   ub(p, 8) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --grace flag.
+fn pna_is_grace(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 103 && ub(p, 3) == 114 &&
+   ub(p, 4) == 97 && ub(p, 5) == 99 && ub(p, 6) == 101 && ub(p, 7) == 0) ? 1 : 0;
+
+/// Write default "/srv/projects" root path into dst and return length 13.
+effect(mmap) fn pna_put_default_dir(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 111) in
+  let _2 = buf_set_byte(dst, 8, 106) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) in
+  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 0) in
+  13 + ((_0 + _1 + _2 + _3) & 0);
+
+/// Write default "/opt/server-storage-gc/policy.yaml" path into dst and return length 34.
+effect(mmap) fn pna_put_default_policy(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 101) + buf_set_byte(dst, 7, 114) in
+  let _2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 45) in
+  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 116) + buf_set_byte(dst, 14, 111) + buf_set_byte(dst, 15, 114) in
+  let _4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 45) in
+  let _5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 47) + buf_set_byte(dst, 23, 112) in
+  let _6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 108) + buf_set_byte(dst, 26, 105) + buf_set_byte(dst, 27, 99) in
+  let _7 = buf_set_byte(dst, 28, 121) + buf_set_byte(dst, 29, 46) + buf_set_byte(dst, 30, 121) + buf_set_byte(dst, 31, 97) in
+  let _8 = buf_set_byte(dst, 32, 109) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 0) in
+  34 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Hardcoded fail-safe allowlist for AGENTS.md and AGENT_BACKLOG.md.
+fn pna_is_hardcoded_allowed(p:int, nlen:int) -> int =
+  (nlen == 9 &&
+   ub(p, 0) == 65 && ub(p, 1) == 71 && ub(p, 2) == 69 && ub(p, 3) == 78 &&
+   ub(p, 4) == 84 && ub(p, 5) == 83 && ub(p, 6) == 46 && ub(p, 7) == 109 &&
+   ub(p, 8) == 100) ? 1 :
+  (nlen == 16 &&
+   ub(p, 0) == 65 && ub(p, 1) == 71 && ub(p, 2) == 69 && ub(p, 3) == 78 &&
+   ub(p, 4) == 84 && ub(p, 5) == 95 && ub(p, 6) == 66 && ub(p, 7) == 65 &&
+   ub(p, 8) == 67 && ub(p, 9) == 75 && ub(p, 10) == 76 && ub(p, 11) == 79 &&
+   ub(p, 12) == 71 && ub(p, 13) == 46 && ub(p, 14) == 109 && ub(p, 15) == 100) ? 1 : 0;
+
+/// Returns 1 if buf[pos..] starts with "  allowed_top_level_files:".
+fn pna_line_is_allowed_sec(buf:int, pos:int, blen:int) -> int =
+  (pos + 26 <= blen &&
+   ub(buf, pos) == 32 && ub(buf, pos + 1) == 32 && ub(buf, pos + 2) == 97 &&
+   ub(buf, pos + 3) == 108 && ub(buf, pos + 4) == 108 && ub(buf, pos + 5) == 111 &&
+   ub(buf, pos + 6) == 119 && ub(buf, pos + 7) == 101 && ub(buf, pos + 8) == 100 &&
+   ub(buf, pos + 9) == 95 && ub(buf, pos + 10) == 116 && ub(buf, pos + 11) == 111 &&
+   ub(buf, pos + 12) == 112 && ub(buf, pos + 13) == 95 && ub(buf, pos + 14) == 108 &&
+   ub(buf, pos + 15) == 101 && ub(buf, pos + 16) == 118 && ub(buf, pos + 17) == 101 &&
+   ub(buf, pos + 18) == 108 && ub(buf, pos + 19) == 95 && ub(buf, pos + 20) == 102 &&
+   ub(buf, pos + 21) == 105 && ub(buf, pos + 22) == 108 && ub(buf, pos + 23) == 101 &&
+   ub(buf, pos + 24) == 115 && ub(buf, pos + 25) == 58) ? 1 : 0;
+
+/// Returns 1 if byte is ASCII lowercase letter or underscore.
+fn pna_is_key_char(c:int) -> int =
+  ((c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+
+/// Returns 1 if byte is whitespace or YAML quote stripped by project-namespace-gs.sh.
+fn pna_is_strip_char(c:int) -> int =
+  (c == 32 || c == 34 || c == 39 || c == 13) ? 1 : 0;
+
+/// Advance index to end of line (LF or blen).
+effect(mmap) fn pna_find_eol_step(pos:int, i:int, cfg:int) -> int =
+  let blen = buf_u64(cfg, 112) in
+  (pos >= blen || ub(buf_u64(cfg, 152), pos) == 10) ? pos : (pos + 1);
+
+/// Compare one YAML list item line buf[start..eol) (stripping space/quote/CR) against name.
+effect(mmap) fn pna_item_cmp_step(state:int, i:int, cfg:int) -> int =
+  let pos = state & 65535 in
+  let matched = (state >> 16) & 255 in
+  let bad = state >> 24 in
+  bad != 0 ? state : (
+    let buf = buf_u64(cfg, 152) in
+    let eol = buf_u64(cfg, 160) in
+    let p = pos + i in
+    p >= eol ? state : (
+      let c = ub(buf, p) in
+      pna_is_strip_char(c) == 1 ? state : (
+        let nlen = buf_u64(cfg, 144) in
+        let np = buf_u64(cfg, 136) in
+        (matched >= nlen || ub(np, matched) != c) ? ((1 << 24) | (matched << 16) | pos) :
+        (((matched + 1) << 16) | pos)
+      )
+    )
+  );
+
+/// Check whether buf[start..eol) matches name after stripping space/quotes/CR.
+effect(mmap) fn pna_match_item(buf:int, start:int, eol:int, slots:int) -> int =
+  let len = eol - start in
+  (len <= 0 || len > 512) ? 0 : (
+    let _c = buf_set_u64(slots, 152, buf) + buf_set_u64(slots, 160, eol) in
+    let st = iterate(pna_item_cmp_step, len, start & 65535, slots) in
+    let bad = st >> 24 in
+    let matched = (st >> 16) & 255 in
+    let nlen = buf_u64(slots, 144) in
+    (bad == 0 && matched == nlen) ? 1 : (0 + (_c & 0))
+  );
+
+/// One line step scanning policy_buf for target basename inside allowed_top_level_files.
+effect(mmap) fn pna_policy_line_step(pos:int, i:int, base:int) -> int =
+  let slots = base + 5904 in
+  let blen = buf_u64(slots, 112) in
+  (pos >= blen || buf_u64(slots, 128) != 0) ? pos : (
+    let pbuf = base + 6672 in
+    let _s = buf_set_u64(slots, 152, pbuf) in
+    let eol = iterate(pna_find_eol_step, 512, pos, slots) in
+    let next_pos = eol < blen ? (eol + 1) : blen in
+    let in_sec = buf_u64(slots, 120) in
+    pna_line_is_allowed_sec(pbuf, pos, blen) == 1 ? (
+      next_pos + ((buf_set_u64(slots, 120, 1) + _s) & 0)
+    ) :
+    in_sec == 0 ? (next_pos + (_s & 0)) : (
+      (pos + 4 <= eol &&
+       ub(pbuf, pos) == 32 && ub(pbuf, pos + 1) == 32 &&
+       ub(pbuf, pos + 2) == 45 && ub(pbuf, pos + 3) == 32) ? (
+        let m = pna_match_item(pbuf, pos + 4, eol, slots) in
+        let _f = m == 1 ? buf_set_u64(slots, 128, 1) : 0 in
+        next_pos + ((_f + _s) & 0)
+      ) :
+      (pos + 3 <= eol &&
+       ub(pbuf, pos) == 32 && ub(pbuf, pos + 1) == 32 &&
+       pna_is_key_char(ub(pbuf, pos + 2)) == 1) ? (
+        next_pos + ((buf_set_u64(slots, 120, 0) + _s) & 0)
+      ) : (next_pos + (_s & 0))
+    )
+  );
+
+/// Returns 1 if basename is allowed either hardcoded or via policy_buf.
+effect(mmap) fn pna_is_allowed(base:int, namep:int, nlen:int) -> int =
+  pna_is_hardcoded_allowed(namep, nlen) == 1 ? 1 : (
+    let slots = base + 5904 in
+    let blen = buf_u64(slots, 112) in
+    blen <= 0 ? 0 : (
+      let _i = buf_set_u64(slots, 120, 0) + buf_set_u64(slots, 128, 0) + buf_set_u64(slots, 136, namep) + buf_set_u64(slots, 144, nlen) in
+      let _sc = iterate(pna_policy_line_step, 1024, 0, base) in
+      buf_u64(slots, 128) + ((_i + _sc) & 0)
+    )
+  );
+
+/// Parse one CLI argument at index (i + 2) for --project-namespace-audit mode.
+effect(mmap) fn pna_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let slots = base + 5904 in
+  buf_u64(slots, 80) != 0 ? acc : (
+    let p = cli_argv_ptr(i + 2) in
+    let exp = buf_u64(slots, 88) in
+    exp == 1 ? (
+      let dl = bslice_cstr_len(p, 512) in
+      (dl <= 0 || dl >= 512) ? (acc + (buf_set_u64(slots, 80, 1) & 0)) : (
+        let _cp = sogc_copy_cstr(base + 272, p, dl, base + 6096) in
+        acc + ((buf_set_u64(slots, 0, dl) + buf_set_u64(slots, 88, 0) + _cp) & 0)
+      )
+    ) :
+    exp == 2 ? (
+      let pl = bslice_cstr_len(p, 512) in
+      (pl <= 0 || pl >= 512) ? (acc + (buf_set_u64(slots, 80, 1) & 0)) : (
+        let _cp = sogc_copy_cstr(base + 6160, p, pl, base + 6096) in
+        acc + ((buf_set_u64(slots, 104, pl) + buf_set_u64(slots, 88, 0) + _cp) & 0)
+      )
+    ) :
+    exp == 3 ? (
+      let v = sogc_parse_uint_strict(p) in
+      v < 0 ? (acc + (buf_set_u64(slots, 80, 1) & 0)) :
+      (acc + ((buf_set_u64(slots, 8, v) + buf_set_u64(slots, 88, 0)) & 0))
+    ) :
+    sogc_is_dry_run(p) == 1 ? (acc + (buf_set_u64(slots, 16, 1) & 0)) :
+    (pna_is_check_root(p) == 1 || sogc_is_dir(p) == 1) ? (acc + (buf_set_u64(slots, 88, 1) & 0)) :
+    pna_is_policy(p) == 1 ? (acc + (buf_set_u64(slots, 88, 2) & 0)) :
+    pna_is_grace(p) == 1 ? (acc + (buf_set_u64(slots, 88, 3) & 0)) :
+    (acc + (buf_set_u64(slots, 80, 1) & 0))
+  );
+
+/// Process one directory entry inside getdents64 buffer for --project-namespace-audit.
+effect(mmap) fn pna_entry_step(acc:int, i:int, st:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  let pos = buf_u64(slots, 64) in
+  let nread = buf_u64(slots, 72) in
+  pos >= nread ? acc : (
+    let dent = base + 1808 + pos in
+    let reclen = ub(dent, 16) + ub(dent, 17) * 256 in
+    reclen <= 0 ? (acc + (buf_set_u64(slots, 64, nread) & 0)) : (
+      let _np = buf_set_u64(slots, 64, pos + reclen) in
+      let namep = dent + 19 in
+      let nlen = bslice_cstr_len(namep, 256) in
+      (nlen <= 0 || ub(namep, 0) == 46) ? (acc + (_np & 0)) : (
+        let dirp = base + 272 in
+        let dl = buf_u64(slots, 0) in
+        let fp = base + 784 in
+        (dl + 1 + nlen >= 1024) ? (acc + (_np & 0)) : (
+          let _c0 = sogc_copy_cstr(fp, dirp, dl, base + 6096) in
+          let _sl = buf_set_byte(fp, dl, 47) in
+          let _c1 = sogc_copy_cstr(fp + dl + 1, namep, nlen, base + 6096) in
+          let sb = base + 16 in
+          let lr = sys_lstat(fp, sb) in
+          lr != 0 ? (acc + ((_np + _c0 + _sl + _c1) & 0)) : (
+            let mode = ub(sb, 24) + ub(sb, 25) * 256 + ub(sb, 26) * 65536 + ub(sb, 27) * 16777216 in
+            let ftype = mode & 61440 in
+            (ftype == 40960 || ftype == 16384) ? (
+              let _k = buf_set_u64(slots, 32, buf_u64(slots, 32) + 1) in
+              acc + ((_np + _c0 + _sl + _c1 + _k) & 0)
+            ) :
+            ftype != 32768 ? (acc + ((_np + _c0 + _sl + _c1) & 0)) : (
+              let allowed = pna_is_allowed(base, namep, nlen) in
+              let mtime = buf_u64(sb, 88) in
+              let now = buf_u64(slots, 24) in
+              let raw_age = now - mtime in
+              let age = raw_age < 0 ? 0 : raw_age in
+              let grace = buf_u64(slots, 8) in
+              (allowed == 1 || age < grace) ? (
+                let _k = buf_set_u64(slots, 32, buf_u64(slots, 32) + 1) in
+                acc + ((_np + _c0 + _sl + _c1 + _k) & 0)
+              ) : (
+                let _q = buf_set_u64(slots, 40, buf_u64(slots, 40) + 1) in
+                let _w0 = sys_write(1, "QUARANTINE_CANDIDATE file=", 26) in
+                let _w1 = sys_write(1, namep, nlen) in
+                let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 32, 97, 103, 101) in
+                let o1 = w24_rob_ob_put(o0, 61) in
+                let o2 = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put_int(o1, age), 115), 10) in
+                let _fl = w24_rob_ob_flush(o2) in
+                acc + ((_np + _c0 + _sl + _c1 + _q + _w0 + _w1 + _fl) & 0)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Read one getdents64 chunk and process entries for --project-namespace-audit.
+effect(mmap) fn pna_read_dir_step(acc:int, i:int, st:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  buf_u64(slots, 72) == (0 - 1) ? acc : (
+    let fd = buf_u64(slots, 56) in
+    let nread = sys_getdents64(fd, base + 1808, 4096) in
+    nread <= 0 ? (acc + (buf_set_u64(slots, 72, 0 - 1) & 0)) : (
+      let _s = buf_set_u64(slots, 64, 0) + buf_set_u64(slots, 72, nread) in
+      let _e = iterate(pna_entry_step, 512, 0, st) in
+      acc + ((_s + _e) & 0)
+    )
+  );
+
+/// Run --project-namespace-audit mode and return exit code (0 OK, 64 bad flags / open error).
+effect(mmap) fn pna_run(st:int, argc:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  let d0 = pna_put_default_dir(base + 272) in
+  let p0 = pna_put_default_policy(base + 6160) in
+  let _i0 = buf_set_u64(slots, 0, d0) + buf_set_u64(slots, 8, 600) + buf_set_u64(slots, 16, 1) in
+  let _i1 = buf_set_u64(slots, 32, 0) + buf_set_u64(slots, 40, 0) + buf_set_u64(slots, 72, 0) in
+  let _i2 = buf_set_u64(slots, 80, 0) + buf_set_u64(slots, 88, 0) + buf_set_u64(slots, 104, p0) + buf_set_u64(slots, 112, 0) in
+  let _pa = argc > 2 ? iterate(pna_parse_arg_step, argc - 2, 0, base) : 0 in
+  let perr = buf_u64(slots, 80) + buf_u64(slots, 88) + ((_i0 + _i1 + _i2 + _pa) & 0) in
+  perr != 0 ? (
+    let _e = sys_write(2, "FAIL[project-namespace-audit]: invalid or incomplete arguments | WHY: strict parser rejected CLI flags | FIX: use --project-namespace-audit [--dry-run] [--check-root <dir>] [--policy <path>] [--grace <sec>]\n", 207) in
+    64 + (_e & 0)
+  ) : (
+    let dirp = base + 272 in
+    let dl = buf_u64(slots, 0) in
+    let polp = base + 6160 in
+    let pfd = sys_openat(0 - 100, polp, 131072, 0) in
+    let plen = pfd < 0 ? 0 : (
+      let nr = sys_read(pfd, base + 6672, 65535) in
+      let _cl = sys_close(pfd) in
+      (nr > 0 ? nr : 0) + (_cl & 0)
+    ) in
+    let _pb = buf_set_u64(slots, 112, plen) in
+    let fd = sys_openat(0 - 100, dirp, 720896, 0) in
+    fd < 0 ? (
+      let _e = sys_write(2, "FAIL[project-namespace-audit]: cannot open target root directory | WHY: openat(O_DIRECTORY|O_NOFOLLOW) failed | FIX: verify --check-root is a real readable directory\n", 166) in
+      64 + ((_e + _pb) & 0)
+    ) : (
+      let ts = base in
+      let _ct = sys_clock_gettime(0, ts) in
+      let now = buf_u64(ts, 0) + (_ct & 0) in
+      let _s = buf_set_u64(slots, 24, now) + buf_set_u64(slots, 56, fd) in
+      let _rd = iterate(pna_read_dir_step, 512, 0, st) in
+      let _cl = sys_close(fd + ((_s + _rd + _pb) & 0)) in
+      let _w0 = sys_write(1, "PROJECT_NAMESPACE_GS_AUDIT=OK root=", 35) in
+      let _w1 = sys_write(1, dirp, dl) in
+      let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 32, 107, 101, 101) in
+      let o1 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o0, 112), 61), buf_u64(slots, 32)) in
+      let o2 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o1, 32, 113, 117, 97), 114, 97, 110, 116), 105, 110, 101, 95) in
+      let o3 = w24_rob_ob_put4(w24_rob_ob_put4(o2, 99, 97, 110, 100), 105, 100, 97, 116) in
+      let o4 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o3, 101), 115), 61), buf_u64(slots, 40)) in
+      let o5 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o4, 32, 119, 116, 95), 109, 111, 118, 101), 61, 48, 32, 114) in
+      let o6 = w24_rob_ob_put4(w24_rob_ob_put4(o5, 101, 118, 105, 101), 119, 61, 48, 10) in
+      let _fl = w24_rob_ob_flush(o6) in
+      (_cl + _w0 + _w1 + _fl) & 0
+    )
+  );
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -1192,6 +1523,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   is_state_orphan_gc(a1) == 1 ? (
     let rc = sogc_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  is_project_namespace_audit(a1) == 1 ? (
+    let rc = pna_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
