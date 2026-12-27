@@ -1751,7 +1751,7 @@ effect(mmap) fn idfs_emit_nonimport_file(b:int, buf_off:int, buf_len:int, fidx:i
 
 /// Copy raw import path and optionally append ".gs" for bare module fallback.
 effect(mmap) fn v91_set_gs_ext(b:int, off:int, plen:int) -> int =
-  sq(b, sb(b, off + plen, 46) + sb(b, off + plen + 1, 103) + sb(b, off + plen + 2, 115) + sb(b, off + plen + 3, 0));
+  sq(b, bslice_put_u32_le(b, off + plen, 7563054));
 
 /// Read import target trying parent-dir path, parent-dir+".gs", cwd path, and cwd+".gs".
 effect(mmap, openat, read, close) fn v91_read_imp_fb(b:int, ch_p:int, dlen:int, p_s:int, plen:int, is_abs:int, ch_buf:int) -> int =
@@ -2020,7 +2020,7 @@ effect(mmap) fn bg_build_cache_path(b:int) -> int =
   let b2 = sq(b1, sb(b1, 882700 + dlen, 47)) in
   let b3 = iterate(bg_copy_bytes_step, 64,
     sq(b2, buf_set_u64(b2, 882056, 882700 + dlen + 1) + buf_set_u64(b2, 882064, 880664) + buf_set_u64(b2, 882072, 64))) in
-  sq(b3, sb(b3, 882700 + dlen + 65, 46) + sb(b3, 882700 + dlen + 66, 103) + sb(b3, 882700 + dlen + 67, 115) + sb(b3, 882700 + dlen + 68, 0));
+  sq(b3, bslice_put_u32_le(b3, 882700 + dlen  + 65, 7563054));
 
 /// Formats and emits one dependency graph line.
 effect(mmap) fn bg_emit_line_step(b:int, i:int) -> int =
