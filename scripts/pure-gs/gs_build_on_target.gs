@@ -68,10 +68,10 @@ effect(mmap) fn bot_put_slash(dst:int, off:int) -> int =
 
 /// Writes the literal '/bin' directory suffix into the destination buffer.
 effect(mmap) fn bot_put_bin(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 47) in
-  let _p1 = buf_set_byte(dst, off + 1, 98) in
-  let _p2 = buf_set_byte(dst, off + 2, 105) in
-  let _p3 = buf_set_byte(dst, off + 3, 110) in
+  let _p0 = bslice_put_u32_le(dst, off + 0, 1852400175) in
+  let _p1 = 0 in
+  let _p2 = 0 in
+  let _p3 = 0 in
   let _pz = buf_set_byte(dst, off + 4, 0) in
   off + 4 + ((_p0 + _p1 + _p2 + _p3 + _pz) & 0);
 
@@ -95,12 +95,12 @@ effect(mmap) fn bot_put_state(dst:int, off:int) -> int =
 
 /// Writes the second deterministic build output suffix path into the destination buffer.
 effect(mmap) fn bot_put_det2(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 46) in
-  let _p1 = buf_set_byte(dst, off + 1, 100) in
-  let _p2 = buf_set_byte(dst, off + 2, 101) in
-  let _p3 = buf_set_byte(dst, off + 3, 116) in
-  let _p4 = buf_set_byte(dst, off + 4, 50) in
-  let _pz = buf_set_byte(dst, off + 5, 0) in
+  let _p0 = bslice_put_u32_le(dst, off + 0, 1952801838) in
+  let _p1 = bslice_put_u32_le(dst, off + 2, 3306597) in
+  let _p2 = 0 in
+  let _p3 = 0 in
+  let _p4 = 0 in
+  let _pz = 0 in
   off + 5 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _pz) & 0);
 
 /// Writes the '--det-compile' flag literal into the argv buffer.
@@ -111,10 +111,10 @@ effect(mmap) fn bot_put_det_flag(dst:int, off:int) -> int =
 
 /// Writes the literal 'none' placeholder string into the destination buffer.
 effect(mmap) fn bot_put_none(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 78) in
-  let _p1 = buf_set_byte(dst, off + 1, 79) in
-  let _p2 = buf_set_byte(dst, off + 2, 78) in
-  let _p3 = buf_set_byte(dst, off + 3, 69) in
+  let _p0 = bslice_put_u32_le(dst, off + 0, 1162760014) in
+  let _p1 = 0 in
+  let _p2 = 0 in
+  let _p3 = 0 in
   let _pz = buf_set_byte(dst, off + 4, 0) in
   off + 4 + ((_p0 + _p1 + _p2 + _p3 + _pz) & 0);
 
