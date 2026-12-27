@@ -45,19 +45,6 @@ fn out_w8(b:int, v:int) -> int =
   s256_set_u32(b, 4356, op + 8) + (_w & 0);
 
 effect(mmap)
-/// Write n little-endian bytes of a 64-bit value at buffer offset.
-fn wr_u64_at(b:int, off:int, v:int, n:int) -> int =
-  let _0 = n > 0 ? buf_set_byte(b, off, v & 255) : 0 in
-  let _1 = n > 1 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let _2 = n > 2 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let _3 = n > 3 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  let _4 = n > 4 ? buf_set_byte(b, off + 4, (v >> 32) & 255) : 0 in
-  let _5 = n > 5 ? buf_set_byte(b, off + 5, (v >> 40) & 255) : 0 in
-  let _6 = n > 6 ? buf_set_byte(b, off + 6, (v >> 48) & 255) : 0 in
-  let _7 = n > 7 ? buf_set_byte(b, off + 7, (v >> 56) & 255) : 0 in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) >= 0 ? 0 : 1;
-
-effect(mmap)
 /// Emit top-level Markdown heading literal into output buffer.
 fn lit_hdr1(b:int) -> int =
   out_w8(b, 5125146047801985546) + out_w8(b, 7234316338320469605) + out_w8(b, 8026576090274358816) + out_w8(b, 8028074707556201315) +
@@ -231,13 +218,13 @@ effect(mmap)
 /// Render the complete vision document from parsed JSON metadata.
 fn render_vision(b:int) -> int =
   let _r = s256_set_u32(b, 4356, 0) in
-  let _0 = out_u64(b, 8227, 2) + wr_u64_at(b, 4416, 435611265396, 5) + j_find_key_buf(b, 5) + j_emit_str(b) in
-  let _1 = lit_hdr1(b) + wr_u64_at(b, 4416, 31084746137364845, 7) + j_find_key_buf(b, 7) + j_emit_str(b) in
-  let _2 = lit_agent(b) + buf_set_u64(b, 4416, 7887302081942742881) + wr_u64_at(b, 4424, 2037539181, 4) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
-  let _3 = lit_princ(b) + buf_set_u64(b, 4416, 7813861229262893680) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _4 = lit_mile(b) + buf_set_u64(b, 4416, 7957707105558620525) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _5 = lit_bound(b) + buf_set_u64(b, 4416, 7598242605305261922) + wr_u64_at(b, 4424, 29541, 2) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _6 = lit_metr(b) + wr_u64_at(b, 4416, 32478926864672109, 7) + j_find_key_buf(b, 7) + j_expect(b, 91) + emit_metrics_loop(b) in
+  let _0 = out_u64(b, 8227, 2) + buf_set_u64(b, 4416, 435611265396) + j_find_key_buf(b, 5) + j_emit_str(b) in
+  let _1 = lit_hdr1(b) + buf_set_u64(b, 4416, 31084746137364845) + j_find_key_buf(b, 7) + j_emit_str(b) in
+  let _2 = lit_agent(b) + buf_set_u64(b, 4416, 7887302081942742881) + buf_set_u64(b, 4424, 2037539181) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
+  let _3 = lit_princ(b) + buf_set_u64(b, 4416, 7813861229262893680) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _4 = lit_mile(b) + buf_set_u64(b, 4416, 7957707105558620525) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _5 = lit_bound(b) + buf_set_u64(b, 4416, 7598242605305261922) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _6 = lit_metr(b) + buf_set_u64(b, 4416, 32478926864672109) + j_find_key_buf(b, 7) + j_expect(b, 91) + emit_metrics_loop(b) in
   let _7 = lit_rel_a(b) + lit_rel_b(b) in
   (_r + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) == 0 ? 1 : 0;
 
@@ -272,10 +259,10 @@ fn check_art_fd(fd:int, b:int, is_js:int) -> int =
   let _m = is_js == 1 ? (
     buf_set_u64(b, 4416, 2477381552340955938) + buf_set_u64(b, 4424, 8026308934579134522) +
     buf_set_u64(b, 4432, 8389754650524345700) + buf_set_u64(b, 4440, 8515573952367912749) +
-    wr_u64_at(b, 4448, 8753, 2)
+    buf_set_u64(b, 4448, 8753)
   ) : (
     buf_set_u64(b, 4416, 7954842520342307132) + buf_set_u64(b, 4424, 7070761801878696549) +
-    buf_set_u64(b, 4432, 7237076932322861177) + wr_u64_at(b, 4440, 11877, 2)
+    buf_set_u64(b, 4432, 7237076932322861177) + buf_set_u64(b, 4440, 11877)
   ) in
   let _l = s256_set_u32(b, 4376, mlen) in
   iterate(has_sub_step, got - mlen + 1 + ((_m + _l) & 0), 0, b);
@@ -352,7 +339,7 @@ fn gd_is_flag_selftest(p:int) -> int =
 effect(mmap)
 /// [docs gen] Copy NUL-terminated literal byte sequence into b+8192 for selftest JSON.
 fn gd_load_title_key(b:int) -> int =
-  let _w = wr_u64_at(b, 4416, 435611265396, 5) in
+  let _w = buf_set_u64(b, 4416, 435611265396) in
   _w & 0;
 
 effect(write, mmap, exit_group)
