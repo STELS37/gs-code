@@ -15,16 +15,10 @@ effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int =
   b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
 /// Stores a 64-bit unsigned integer in little-endian order.
-effect(mmap) fn gepw16_ge_put_u64_le(base:int, off:int, v:int) -> int =
-  let l0 = gsd_c_put_u32_le(base, off, v) in
-  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
-  (l0 + l1) & 0;
+effect(mmap) fn gepw16_ge_put_u64_le(base:int, off:int, v:int) -> int = buf_set_u64(base, off, v) & 0;
 
 /// Reads a 64-bit unsigned integer in little-endian order.
-effect(mmap) fn gepw16_ge_get_u64_le(base:int, off:int) -> int =
-  let lo = gepw16_ge_get_u32_le(base, off) in
-  let hi = gepw16_ge_get_u32_le(base, off + 4) in
-  lo | (hi << 32);
+effect(mmap) fn gepw16_ge_get_u64_le(base:int, off:int) -> int = buf_u64(base, off);
 
 /// Copies one byte between source and destination buffers.
 effect(mmap) fn ge_copy_step(dst:int, i:int, src:int) -> int =
