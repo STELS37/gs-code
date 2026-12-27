@@ -12,19 +12,13 @@ import "std/arena.gs"
 
 
 effect(mmap)
-fn wc_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 8) in
-  i >= len ? acc :
-  let buf = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 12) in
-  cw_fnv_step(acc, kb(buf, off + i));
 
 effect(mmap)
 fn wc_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, buf) in
   let _1 = k_put_u32_le(ctx, 8, len) in
   let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(wc_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
+  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
 fn wc_epoch_key(epoch:int, gen:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
@@ -36,13 +30,11 @@ fn wc_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
   let h3 = cw_fnv_u32(h2, wid) in
   cw_fnv_u32(h3, lid);
 
-fn wc_merkle_next(prev_r:int, mac:int) -> int =
-  cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap)
 fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = wc_sign(epoch, gen, prev_r, task_h, wid, lid) in
-  let nroot = wc_merkle_next(prev_r, mac) in
+  let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
   let _1 = k_put_u32_le(wal, off + 4, seq) in
   let _2 = k_put_u32_le(wal, off + 8, prev_r) in
@@ -114,7 +106,7 @@ fn wc_tail_step(count:int, i:int, rctx:int) -> int =
   let rec_crc = k_get_u32_le(buf, off + 40) in
   let exp_crc = wc_fnv_buf(buf, off, 40, fctx) in
   let exp_mac = wc_sign(ep, gen, rec_prev, task_h, wid, lid) in
-  let exp_root = wc_merkle_next(rec_prev, mac) in
+  let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || ep < min_ep || mac != exp_mac || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in
     count + (_e & 0) :

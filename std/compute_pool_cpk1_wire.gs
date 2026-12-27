@@ -889,3 +889,11 @@ fn main(argc_dummy:int) -> int =
     let r1 = cw_q3_selftest(mem) in
     (r0 == 0 && r1 == 0) ? 0 : 1 in
   rc + ((_ai + argc_dummy) & 0);
+
+/// FNV-1a 32-bit buffer step over `ctx` = {buf:u64@0, len:u32@8, off:u32@12}. Returns updated hash accumulator.
+fn cw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
+  let len = k_get_u32_le(ctx, 8) in
+  i >= len ? acc :
+  let buf = k_get_u64_le(ctx, 0) in
+  let off = k_get_u32_le(ctx, 12) in
+  cw_fnv_step(acc, kb(buf, off + i));

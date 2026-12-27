@@ -12,19 +12,13 @@ import "std/arena.gs"
 
 
 effect(mmap)
-fn cr_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 8) in
-  i >= len ? acc :
-  let buf = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 12) in
-  cw_fnv_step(acc, kb(buf, off + i));
 
 effect(mmap)
 fn cr_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, buf) in
   let _1 = k_put_u32_le(ctx, 8, len) in
   let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(cr_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
+  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
 fn cr_epoch_key(epoch:int, gen:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
@@ -36,13 +30,11 @@ fn cr_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
   let h3 = cw_fnv_u32(h2, wid) in
   cw_fnv_u32(h3, lid);
 
-fn cr_merkle_next(prev_r:int, mac:int) -> int =
-  cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap)
 fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
   let mac = cr_sign(epoch, gen, prev_r, task_h, wid, lid) in
-  let nroot = cr_merkle_next(prev_r, mac) in
+  let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
   let _1 = k_put_u32_le(wal, off + 4, seq) in
   let _2 = k_put_u32_le(wal, off + 8, prev_r) in
@@ -113,7 +105,7 @@ fn cr_tail_step(count:int, i:int, rctx:int) -> int =
   let rec_crc = k_get_u32_le(buf, off + 40) in
   let exp_crc = cr_fnv_buf(buf, off, 40, fctx) in
   let exp_mac = cr_sign(ep, gen, rec_prev, task_h, wid, lid) in
-  let exp_root = cr_merkle_next(rec_prev, mac) in
+  let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || mac != exp_mac || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in
     count + (_e & 0) :
@@ -215,7 +207,7 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let min_gen = k_get_u32_le(sctx, 64) in
     let exp_m = cr_sign(ep, gen, cur_r, task_h, wid, lid) in
     let st = rn2 != 24 ? 500 : gen < min_gen ? 409 : ep != cur_ep ? 401 : mac != exp_m ? 401 : 0 in
-    let nr = st == 0 ? cr_merkle_next(cur_r, mac) : cur_r in
+    let nr = st == 0 ? cw_merkle_next(cur_r, mac) : cur_r in
     let _ur = st == 0 ? k_put_u32_le(sctx, 56, nr) : 0 in
     let _o0 = k_put_u32_le(buf + 64, 0, st) in
     let _o1 = k_put_u32_le(buf + 64, 4, nr) in
@@ -365,7 +357,7 @@ fn main(argc_dummy:int) -> int =
   let m6 = cr_sign(2, 2, r5, 6006, 1, 406) in
   let w6_st = w5_st == 0 ? cr_rpc_write(addr1, 6006, 1, 2, 2, 406, m6, out, buf, ioctx) : 999 in
   let r6 = k_get_u32_le(out, 4) in
-  let exp_r6 = cr_merkle_next(cr_merkle_next(r4, m5), m6) in
+  let exp_r6 = cw_merkle_next(cw_merkle_next(r4, m5), m6) in
 
   let m_rev = cr_sign(1, 2, r6, 6007, 1, 407) in
   let neg_rev = cr_rpc_write(addr1, 6007, 1, 1, 2, 407, m_rev, out, buf, ioctx) == 401 ? 1 : 0 in

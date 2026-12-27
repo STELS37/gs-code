@@ -11,19 +11,13 @@ import "std/arena.gs"
 
 
 effect(mmap)
-fn cpr_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 8) in
-  i >= len ? acc :
-  let buf = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 12) in
-  cw_fnv_step(acc, kb(buf, off + i));
 
 effect(mmap)
 fn cpr_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, buf) in
   let _1 = k_put_u32_le(ctx, 8, len) in
   let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(cpr_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
+  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
 fn cpr_gen_key(gen:int) -> int = cw_fnv_u32(2166136261, gen ^ 2654435761);
 
@@ -35,8 +29,6 @@ fn cpr_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease
   let h4 = cw_fnv_u32(h3, delta_h) in
   cw_fnv_u32(h4, lease_id);
 
-fn cpr_merkle_next(prev_r:int, mac:int) -> int =
-  cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap)
 fn cpr_idem_seen_step(acc:int, i:int, ctx:int) -> int =
@@ -78,7 +70,7 @@ fn cpr_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h
   let wid = k_get_u32_le(outp, 4) in
   let gen = k_get_u32_le(outp, 8) in
   let mac = k_get_u32_le(outp, 12) in
-  let nroot = cpr_merkle_next(prev_r, mac) in
+  let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
   let _1 = k_put_u32_le(wal, off + 4, seq) in
   let _2 = k_put_u32_le(wal, off + 8, prev_r) in
@@ -112,7 +104,7 @@ fn cpr_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let rec_root = k_get_u32_le(wal, off + 32) in
   let rec_crc = k_get_u32_le(wal, off + 40) in
   let exp_crc = cpr_fnv_buf(wal, off, 40, fctx) in
-  let exp_root = cpr_merkle_next(rec_prev, mac) in
+  let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in
     count + (_e & 0) :
@@ -161,7 +153,7 @@ fn cpr_worker_step(acc:int, i:int, wctx:int) -> int =
   let is_drain = (rn == 24 && cmd == 1) ? 1 : 0 in
   let status = rn != 24 ? 500 : is_drain == 1 ? 200 : 0 in
   let mac = status == 0 ? cpr_sign_receipt(gen, prev_r, task_h, wid, delta_h, lid) : 0 in
-  let nroot = status == 0 ? cpr_merkle_next(prev_r, mac) : prev_r in
+  let nroot = status == 0 ? cw_merkle_next(prev_r, mac) : prev_r in
   let _r0 = k_put_u32_le(rsp, 0, status) in
   let _r1 = k_put_u32_le(rsp, 4, wid) in
   let _r2 = k_put_u32_le(rsp, 8, gen) in

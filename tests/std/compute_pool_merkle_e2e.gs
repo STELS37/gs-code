@@ -2,6 +2,7 @@
 // Stateless 4-worker least-loaded pool + keyed chained Merkle receipts + shared CAS handoff
 // + live TCP loopback + persistent WAL receipt chain recovery & fail-closed tamper rejects.
 import "std/arena.gs"
+import "std/compute_pool_cpk1_wire.gs"
 import "std/kv_wal_core.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
@@ -91,8 +92,6 @@ fn cpm_sign_receipt(prev_root:int, task_hash:int, worker_id:int, delta_hash:int,
   let h3 = cpm_mix(h2, delta_hash) in
   cpm_mix(h3, lease_exp);
 
-fn cpm_merkle_next(prev_root:int, mac:int) -> int =
-  cpm_mix(cpm_mix(2166136261, prev_root), mac);
 
 // Receipt WAL record (48 B): 28 B std/kv_wal hdr + 20 B payload [prev_root, task_hash, worker_id, delta_hash, mac]
 effect(mmap)
@@ -143,7 +142,7 @@ fn cpm_wal_replay_step(acc:int, i:int, rctx:int) -> int =
   let r = wal + off in
   let chain_ok = (halted == 0 && at_eof == 0 && v_rc == 0 && k_get_u32_le(r, 28) == root) ? 1 : 0 in
   let do_halt = (halted == 1 || at_eof == 1 || v_rc != 0 || chain_ok == 0) ? 1 : 0 in
-  let nroot = do_halt == 0 ? cpm_merkle_next(root, k_get_u32_le(r, 44)) : root in
+  let nroot = do_halt == 0 ? cw_merkle_next(root, k_get_u32_le(r, 44)) : root in
   let _no = do_halt == 0 ? k_put_u32_le(rctx, 12, off + 48) : 0 in
   let _ps = do_halt == 0 ? k_put_u32_le(rctx, 16, k_get_u32_le(r, 12)) : 0 in
   let _nr = do_halt == 0 ? k_put_u32_le(rctx, 28, nroot) : 0 in
@@ -205,7 +204,7 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let expired = k_get_u32_le(rcv, 12) > k_get_u32_le(rcv, 8) ? 1 : 0 in
   let status = rn != 20 ? 500 : expired == 1 ? 403 : 0 in
   let mac = status == 0 ? cpm_sign_receipt(k_get_u32_le(rcv, 16), k_get_u32_le(rcv, 0), wid, k_get_u32_le(rcv, 4), k_get_u32_le(rcv, 8)) : 0 in
-  let nroot = status == 0 ? cpm_merkle_next(k_get_u32_le(rcv, 16), mac) : prev_root in
+  let nroot = status == 0 ? cw_merkle_next(k_get_u32_le(rcv, 16), mac) : prev_root in
   let _lw = status == 0 ? k_put_u32_le(loads, wid * 4, k_get_u32_le(loads, wid * 4) + 1) : 0 in
   let _r0 = k_put_u32_le(rsp, 0, status) in
   let _r1 = k_put_u32_le(rsp, 4, wid) in
