@@ -6,7 +6,7 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // entries in apps/pure-gs/gs.projects.jsonl under env -i PATH="" & seccomp-BPF.
 // Zero direct recursion: all loops use iterate(...).
 //
-// Buffer layout inside sys_mmap_rw(2097152):
+// Buffer layout inside sys_mmap_rw(2162688):
 //   b +      0 ..   4095 : SHA-256 ctx (hex digest at b + 240 .. b + 303)
 //   b +   4096 ..   4351 : stat buf (256 B)
 //   b +   4352 ..   4863 : rel_path C-string (512 B)
@@ -460,8 +460,8 @@ effect(mmap) fn ctx_h2_step(h:int, i:int, b:int) -> int =
 effect(mmap) fn ctx_seen_step(found:int, i:int, b:int) -> int =
   found == 1 ? 1 :
   i >= st_get(b, 6136) ? 0 :
-  let off = 409600 + i * 16 in
-  (rd_u64_le(b, off) == rd_u64_le(b, 409584) && rd_u64_le(b, off + 8) == rd_u64_le(b, 409592)) ? 1 : 0;
+  let off = 2097168 + i * 16 in
+  (rd_u64_le(b, off) == rd_u64_le(b, 2097152) && rd_u64_le(b, off + 8) == rd_u64_le(b, 2097160)) ? 1 : 0;
 
 /// gs_passport_integrity: record context hash and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
@@ -473,13 +473,13 @@ effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
   let _sl = st_set(b, 6140, vlen) in
   let h1 = iterate(ctx_h1_step, 4096, 1469598103, b) in
   let h2 = iterate(ctx_h2_step, 4096, 2166136261, b) in
-  let _sh1 = wr_u64_le(b, 409584, h1) in
-  let _sh2 = wr_u64_le(b, 409592, h2) in
+  let _sh1 = wr_u64_le(b, 2097152, h1) in
+  let _sh2 = wr_u64_le(b, 2097160, h2) in
   let cnt = st_get(b, 6136) in
   let seen = iterate(ctx_seen_step, 2048, 0, b) in
   seen == 1 ? 1 + ((_w + _sl + _sh1 + _sh2) & 0) :
   cnt >= 2048 ? 0 + ((_w + _sl + _sh1 + _sh2) & 0) :
-  let off = 409600 + cnt * 16 in
+  let off = 2097168 + cnt * 16 in
   let _w1 = wr_u64_le(b, off, h1) in
   let _w2 = wr_u64_le(b, off + 8, h2) in
   let _wc = st_set(b, 6136, cnt + 1) in
@@ -633,7 +633,7 @@ fn is_selftest(p:int) -> int =
 /// gs_passport_integrity: main [effect(openat, read, close, getdents64, write, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, getdents64, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let ac = cli_argc() in
-  let b = sys_mmap_rw(2097152) in
+  let b = sys_mmap_rw(2162688) in
   b <= 0 ? sys_exit(202) :
   let _is = init_strs(b) in
   ac == 1 ? sys_exit(run_verify_passport(b, b + 6320 + (_is & 0))) :
