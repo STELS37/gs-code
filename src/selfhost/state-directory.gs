@@ -12,6 +12,7 @@ fn state_chunk_stride(n:int)->int
     n<=33554432 ? 1048576 :
     n<=1073741824 ? 33554432 : 1073741824;
 
+/// Return word stride required for state directory ordinal table.
 fn state_ordinal_stride(n:int)->int
   requires n>=0 && n<=4294967295
   ensures result>=1024 && n<=32*result
@@ -35,6 +36,7 @@ fn state_rank_lo(lo:int,mid:int,hi:int,skip:bool)->int
   ensures result>=lo && result<=hi
   ensures skip ? result==mid+1 : result==lo
   = skip ? mid+1 : lo;
+/// Update upper search bound for state directory rank lookup.
 fn state_rank_hi(lo:int,mid:int,hi:int,skip:bool)->int
   requires lo>=0 && lo<=mid && mid<hi
   ensures result>=lo && result<=hi

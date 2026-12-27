@@ -112,8 +112,10 @@ fn rra_base(off:int) -> int =
   (off == 236) ? 103 :
   (off == 237) ? 128 :
   0;
+/// Return RISC-V64 recursive-ABI ELF template byte at offset.
 fn rra_byte(off:int, n:int) -> int =
   (off == 123) ? 0 : (off == 122) ? (n * 16) : rra_base(off);
+/// Emit one RISC-V64 recursive-ABI ELF entry record.
 fn rra_emit_entry(off:int, n:int) -> int
   requires off >= -1000 && off <= 1000 && n >= -1000 && n <= 1000
 = ((off >= 0) && (off < 240) && (n >= 0) && (n <= 15)) ? rra_byte(off, n) : -1;

@@ -40,6 +40,7 @@ effect(mmap) fn s4_dec_step(pos:int, i:int, ctx:int) -> int =
     pos + 1 + ((_0 + _1 + _2 + (i & 0)) & 0)
   );
 
+/// Reverse one digit byte step during decimal formatting.
 effect(mmap) fn s4_rev_step(k:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let tmp = buf_u64(ctx, 8) in
@@ -50,6 +51,7 @@ effect(mmap) fn s4_rev_step(k:int, i:int, ctx:int) -> int =
     k + 1 + (_u & 0)
   );
 
+/// Format unsigned integer v as decimal bytes appended at dst[pos..].
 effect(mmap) fn s4_append_dec(ctx:int, tmp:int, dst:int, pos:int, v:int) -> int =
   let _0 = buf_set_u64(ctx, 0, v) in
   let _1 = buf_set_u64(ctx, 8, tmp) in
@@ -179,6 +181,7 @@ effect(mmap) fn s4_dent_count_step(acc:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Count currently open file descriptors in /proc/self/fd.
 effect(mmap, open, read, close) fn s4_count_fds(mem:int) -> int =
   let pbuf = mem + 4096 in
   let dbuf = mem + 8192 in

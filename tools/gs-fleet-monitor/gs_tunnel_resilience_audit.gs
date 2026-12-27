@@ -1952,11 +1952,17 @@ effect(mmap) fn ugd_l_j_wc(d:int, o:int) -> int = o + 25 + ((buf_set_u64(d, o + 
 
 /// Key literal helpers for prev JSON lookups.
 effect(mmap) fn ugd_k_nodes(d:int) -> int = 5 + ((tr_sb(d,0,110)+tr_sb(d,1,111)+tr_sb(d,2,100)+tr_sb(d,3,101)+tr_sb(d,4,115)) & 0);
+/// Write JSON key literal for docker usage graph node count.
 effect(mmap) fn ugd_k_docker(d:int) -> int = 6 + ((tr_sb(d,0,100)+tr_sb(d,1,111)+tr_sb(d,2,99)+tr_sb(d,3,107)+tr_sb(d,4,101)+tr_sb(d,5,114)) & 0);
+/// Write JSON key literal for systemd units usage graph node count.
 effect(mmap) fn ugd_k_units(d:int) -> int = 5 + ((tr_sb(d,0,117)+tr_sb(d,1,110)+tr_sb(d,2,105)+tr_sb(d,3,116)+tr_sb(d,4,115)) & 0);
+/// Write JSON key literal for pending-prune usage graph count.
 effect(mmap) fn ugd_k_pp(d:int) -> int = 18 + ((tr_sb(d,0,112)+tr_sb(d,1,114)+tr_sb(d,2,111)+tr_sb(d,3,116)+tr_sb(d,4,101)+tr_sb(d,5,99)+tr_sb(d,6,116)+tr_sb(d,7,101)+tr_sb(d,8,100)+tr_sb(d,9,95)+tr_sb(d,10,112)+tr_sb(d,11,114)+tr_sb(d,12,101)+tr_sb(d,13,102)+tr_sb(d,14,105)+tr_sb(d,15,120)+tr_sb(d,16,101)+tr_sb(d,17,115)) & 0);
+/// Write JSON key literal for hot-set usage graph count.
 effect(mmap) fn ugd_k_hot(d:int) -> int = 3 + ((tr_sb(d,0,104)+tr_sb(d,1,111)+tr_sb(d,2,116)) & 0);
+/// Write JSON key literal for warm-set usage graph count.
 effect(mmap) fn ugd_k_warm(d:int) -> int = 4 + ((tr_sb(d,0,119)+tr_sb(d,1,97)+tr_sb(d,2,114)+tr_sb(d,3,109)) & 0);
+/// Write JSON key literal for last-seen epoch usage graph field.
 effect(mmap) fn ugd_k_lse(d:int) -> int = 15 + ((tr_sb(d,0,108)+tr_sb(d,1,97)+tr_sb(d,2,115)+tr_sb(d,3,116)+tr_sb(d,4,95)+tr_sb(d,5,115)+tr_sb(d,6,101)+tr_sb(d,7,101)+tr_sb(d,8,110)+tr_sb(d,9,95)+tr_sb(d,10,101)+tr_sb(d,11,112)+tr_sb(d,12,111)+tr_sb(d,13,99)+tr_sb(d,14,104)) & 0);
 
 /// Offset-safe decimal writer (avoids tr_wr_dec 16-bit offset limit on buffers > 64 KiB).

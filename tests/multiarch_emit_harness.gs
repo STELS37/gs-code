@@ -6,7 +6,9 @@
 // Compile: bootstrap/gs-seed.x86_64.elf --det-compile tests/multiarch_emit_harness.gs /tmp/ma_harness.elf --cli --scalar-result
 // Returns 0 on PASS, distinct non-zero exit code on failure.
 
+/// Read unsigned byte from multiarch emit harness buffer at offset.
 effect(mmap) fn mh_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write unsigned byte into multiarch emit harness buffer at offset.
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)

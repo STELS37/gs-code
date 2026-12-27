@@ -5,10 +5,12 @@ fn raster_over(src:int,dst:int,alpha:int)->int
   ensures result == src*alpha+dst*(255-alpha)
   = dst*255+(src-dst)*alpha;
 
+/// Compute horizontal scanline crossing coordinate for edge segment.
 fn raster_crossing(x0:int,y0:int,x1:int,y1:int,y:int)->int
   ensures result == x0*(y1-y0)+(y-y0)*(x1-x0)
   = x0*(y1-y)+x1*(y-y0);
 
+/// Compute horizontal half-width limit of ellipse at offset dy.
 fn raster_ellipse_limit(w:int,h:int,dy:int)->int
   ensures result == w*w*(h*h-dy*dy)
   = w*w*(h-dy)*(h+dy);

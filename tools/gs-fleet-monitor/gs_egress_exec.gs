@@ -102,6 +102,7 @@ fn egress_is_selftest_flag(idx: int) -> int =
    (cli_argv_byte(idx, 9) & 255) == 116 &&
    (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
+/// Return 1 if argv[idx] matches the profile mode flag.
 fn egress_is_profile_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -288,10 +289,12 @@ fn egress_selftest(seed: int) -> int =
   let e17 = (egress_exit_code(5) == 5) ? 0 : 131072 in
   e0 | e1 | e2 | e3 | e4 | e5 | e6 | e7 | e8 | e9 | e10 | e11 | e12 | e13 | e14 | e15 | e16 | e17 | z;
 
+/// Write invalid-input JSON diagnostic to stdout.
 effect(fs_rw) fn emit_invalid() -> int =
   let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"code\":5,\"reason\":\"invalid_profile_or_contract\"}\n", 99) in
   sys_exit(5 + (o & 0));
 
+/// Write profile check JSON result with profile ID and reason code.
 effect(fs_rw) fn emit_profile_result(profile_id: int, reason_code: int) -> int =
   let ec = egress_exit_code(reason_code) in
   (profile_id == 1 && reason_code == 0) ? (
@@ -332,6 +335,7 @@ effect(fs_rw) fn emit_profile_result(profile_id: int, reason_code: int) -> int =
   ) :
   emit_invalid();
 
+/// Run built-in egress exec self-tests.
 effect(fs_rw) fn run_selftest() -> int =
   let mask = egress_selftest(131721) in
   (mask != 0) ? (
@@ -342,6 +346,7 @@ effect(fs_rw) fn run_selftest() -> int =
     sys_exit(0 + (o & 0))
   );
 
+/// Execute profile check CLI subcommand.
 effect(fs_rw) fn run_profile_cli(argc: int) -> int =
   (argc < 3 || argc > 6) ? emit_invalid() : (
     let pid = egress_parse_profile_id(2) in
@@ -4500,6 +4505,7 @@ effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
   );
 
 
+/// CLI entrypoint for egress exec utility.
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :

@@ -4,6 +4,7 @@ fn integer_abs(value:int) -> int
   ensures result == value || result == -value
   = value < 0 ? -value : value;
 
+/// Compute linear combination a*x + b*y.
 fn linear_combination(a:int,b:int,x:int,y:int) -> int
   ensures result == (a*x + b*y)
   = a*x + b*y;

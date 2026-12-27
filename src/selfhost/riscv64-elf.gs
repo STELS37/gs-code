@@ -3,6 +3,7 @@
 // and exiting via Linux riscv64 SYS_exit=93 (ecall).
 // Pure scalar GS, zero libc, <=6 register args, fail-closed on invalid target/range.
 
+/// Return base byte of minimal RISC-V64 ELF template at offset.
 fn rv64_base_byte(off:int) -> int =
   (off == 0) ? 127 :
   (off == 1) ? 69 :
@@ -62,14 +63,18 @@ fn rv64_base_byte(off:int) -> int =
   (off == 165) ? 128 :
   0;
 
+/// Return high byte of 16-bit RISC-V64 ELF count field.
 fn rv64_n_hi(n:int) -> int = (n >= 16) ? 1 : 0;
+/// Return low byte of 16-bit RISC-V64 ELF count field.
 fn rv64_n_lo(n:int) -> int = n - rv64_n_hi(n) * 16;
 
+/// Return RISC-V64 ELF template byte at offset for parameter n.
 fn rv64_byte_at(off:int, n:int) -> int =
   (off == 122) ? (rv64_n_lo(n) * 16) :
   (off == 123) ? rv64_n_hi(n) :
   rv64_base_byte(off);
 
+/// Emit one minimal RISC-V64 ELF entry record.
 fn rv64_emit_entry(op:int, tid:int, off:int, n:int) -> int
   requires op >= -1000 && op <= 1000 && tid >= -1000 && tid <= 1000 && off >= -1000 && off <= 1000 && n >= -1000 && n <= 1000
 =

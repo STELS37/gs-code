@@ -7,7 +7,9 @@
 // Emits /tmp/gs_emit_sum_{x86_64_hi,x86_64_lo,aarch64_hi,aarch64_lo}.elf and /tmp/gs_emit_sum_wasm32.wasm.
 // Compile sequentially with nice -n 10 using --cli (preserves REPO_ELF_COUNT=7).
 
+/// Read unsigned byte from target emit buffer at offset.
 effect(mmap) fn temit_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write unsigned byte into target emit buffer at offset.
 effect(mmap) fn temit_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)

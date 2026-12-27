@@ -9,5 +9,6 @@ fn ordered_page_step(state:int,i:int,values:ints,needle:int,start:int,stride:int
     lo>=hi?state:
       let v=ints_get(values,start+stride*mid,0) in
       (v<needle || (upper && v==needle))?(mid+1)*256+hi:lo*256+mid;
+/// Binary-search ordered page slice for lower or upper bound of needle.
 fn ordered_page_bound(values:ints,needle:int,start:int,stride:int,n:int,upper:bool)->int
   = u32_and(u32_shr(iterate(ordered_page_step,8,n,values,needle,start,stride,upper),8),255);

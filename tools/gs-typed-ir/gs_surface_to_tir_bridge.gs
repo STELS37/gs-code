@@ -104,9 +104,13 @@ fn w28_sttb_zero_mem(m:int, dst:int, n:int) -> int =
 // Phase 6H: copy_bytes migrated to std/slice.gs::bslice_copy_n
 
 // === Output Buffer Writers ===
+/// Copy one byte step from source buffer to destination buffer.
 effect(mmap) fn sttb_cp_s(acc:int, i:int, dst:int, src:int) -> int = (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0) + acc;
+/// Copy n bytes from src[soff..] into dst[doff..].
 effect(mmap) fn sttb_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int = (n <= 0) ? 0 : iterate(sttb_cp_s, n, 0, dst + doff, src + soff);
+/// Advance C-string length scan step until NUL terminator.
 effect(mmap) fn sttb_cstr_s(acc:int, i:int, p:int) -> int = (acc >= 0) ? acc : (((buf_byte(p, i) & 255) == 0) ? i : acc);
+/// Return length of NUL-terminated string up to max_l bytes.
 effect(mmap) fn sttb_cstr_len(p:int, max_l:int) -> int = let r = iterate(sttb_cstr_s, max_l, 0 - 1, p) in (r >= 0) ? r : max_l;
 
 effect(mmap)
@@ -694,7 +698,9 @@ fn w28_sttb_str_eq(m:int, a_slot:int, b_slot:int) -> int =
   );
 
 
+/// Return 1 if slice matches a surface language keyword.
 effect(mmap) fn is_kw_str(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114) ? 1 : 0;
+/// Compare slice against keyword string literal.
 effect(mmap) fn is_kw_str_eq(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 113) ? 1 : 0;
 
 // Struct field registry: st+256 = count

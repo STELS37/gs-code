@@ -2,6 +2,7 @@
 // _start calls sum_even(n), which loops 1..n calling is_even(i) and branches on parity.
 // Emits static 200-byte zero-libc RV64I ELF64 exiting via SYS_exit=93.
 
+/// Return base byte offset for RISC-V64 branch-loop ELF template.
 fn rbl_base(off:int) -> int =
   (off == 0) ? 127 :
   (off == 1) ? 69 :
@@ -84,14 +85,18 @@ fn rbl_base(off:int) -> int =
   (off == 197) ? 128 :
   0;
 
+/// Return high byte of 16-bit instruction/value count.
 fn rbl_n_hi(n:int) -> int = (n >= 16) ? 1 : 0;
+/// Return low byte of 16-bit instruction/value count.
 fn rbl_n_lo(n:int) -> int = n - rbl_n_hi(n) * 16;
 
+/// Return encoded template byte at offset for parameter n.
 fn rbl_byte(off:int, n:int) -> int =
   (off == 122) ? (rbl_n_lo(n) * 16) :
   (off == 123) ? rbl_n_hi(n) :
   rbl_base(off);
 
+/// Emit one branch-loop ELF template entry record.
 fn rbl_emit_entry(op:int, tid:int, off:int, n:int) -> int
   requires op >= -1000 && op <= 1000 && tid >= -1000 && tid <= 1000 && off >= -1000 && off <= 1000 && n >= -1000 && n <= 1000
 =
