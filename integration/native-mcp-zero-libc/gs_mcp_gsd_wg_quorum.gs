@@ -8,14 +8,17 @@
 //   phase-c <ip> <port>                 -> neg probes (94/93/96) + term=2,kep=2 catch-up + shutdown
 
 effect(mmap)
+/// Read an unsigned byte (0..255) from `buf` at offset `off`.
 fn wq_get_u8(buf:int, off:int) -> int =
   buf_byte(buf, off) & 255;
 
 effect(mmap)
+/// Write the low 8 bits of `v` into `buf` at offset `off`.
 fn wq_put_u8(buf:int, off:int, v:int) -> int =
   buf_set_byte(buf, off, v & 255);
 
 effect(mmap)
+/// Encode a 32-bit little-endian integer `v` into `buf` at offset `off`.
 fn wq_put_u32_le(buf:int, off:int, v:int) -> int =
   let a1 = wq_put_u8(buf, off, v & 255) in
   let a2 = wq_put_u8(buf, off + 1, (v >> 8) & 255) in
@@ -23,6 +26,7 @@ fn wq_put_u32_le(buf:int, off:int, v:int) -> int =
   let a4 = wq_put_u8(buf, off + 3, (v >> 24) & 255) in 0;
 
 effect(mmap)
+/// Decode a 32-bit little-endian integer from `buf` at offset `off`.
 fn wq_get_u32_le(buf:int, off:int) -> int =
   wq_get_u8(buf, off)
   | (wq_get_u8(buf, off + 1) << 8)
@@ -30,39 +34,48 @@ fn wq_get_u32_le(buf:int, off:int) -> int =
   | (wq_get_u8(buf, off + 3) << 24);
 
 effect(mmap)
+/// Encode a 64-bit little-endian integer `v` into `buf` at offset `off`.
 fn wq_put_u64_le(buf:int, off:int, v:int) -> int =
   let a1 = wq_put_u32_le(buf, off, v & 4294967295) in
   let a2 = wq_put_u32_le(buf, off + 4, (v >> 32) & 4294967295) in 0;
 
 effect(mmap)
+/// Decode a 64-bit little-endian integer from `buf` at offset `off`.
 fn wq_get_u64_le(buf:int, off:int) -> int =
   wq_get_u32_le(buf, off) | (wq_get_u32_le(buf, off + 4) << 32);
 
 effect(mmap)
+/// Encode a 16-bit big-endian integer `v` into `buf` at offset `off`.
 fn wq_put_u16_be(buf:int, off:int, v:int) -> int =
   let a1 = wq_put_u8(buf, off, (v >> 8) & 255) in
   let a2 = wq_put_u8(buf, off + 1, v & 255) in 0;
 
 effect(mmap)
+/// Write an `epoll_event` struct with `events` mask and `fd` data at `ev`.
 fn wq_put_ev(ev:int, events:int, fd:int) -> int =
   let a1 = wq_put_u32_le(ev, 0, events) in
   let a2 = wq_put_u64_le(ev, 4, fd) in 0;
 
 effect(mmap)
+/// Zero byte `i` of buffer `dummy` in an `iterate` loop.
 fn wq_zero_step(base:int, i:int, dummy:int) -> int =
   let a1 = wq_put_u8(dummy, i, 0) in base;
 
 effect(mmap)
+/// Zero `n` bytes starting at buffer `buf`.
 fn wq_zero(buf:int, n:int) -> int =
   let a1 = iterate(wq_zero_step, n, 0, buf) in 0;
 
+/// Fold one byte `b` into FNV-1a hash accumulator `h`.
 fn wq_fnv_step(h:int, b:int) -> int =
   (h ^ (b & 255)) * 1099511628211;
 
+/// Return the symmetric quorum key associated with key epoch `ep`, or 0 if unknown.
 fn wq_epoch_key(ep:int) -> int =
   ep == 1 ? 73915472819374651 :
   ep == 2 ? 91827364556473829 : 0;
 
+/// Compute an authentication MAC from `nonce` and epoch `key` using FNV-1a.
 fn wq_auth_mac(nonce:int, key:int) -> int =
   let h0 = wq_fnv_step(1469598103934665603, nonce) in
   let h1 = wq_fnv_step(h0, key) in
@@ -71,26 +84,31 @@ fn wq_auth_mac(nonce:int, key:int) -> int =
   h3 ^ (key * 11400714819323198485);
 
 effect(mmap)
+/// Fold byte `i` of `buf` into the frame MAC accumulator `acc`.
 fn wq_mac_step(acc:int, i:int, buf:int) -> int =
   wq_fnv_step(acc, wq_get_u8(buf, i));
 
 effect(mmap)
+/// Compute the FNV-1a MAC over `len` bytes of `buf` keyed by `key`.
 fn wq_frame_mac(buf:int, len:int, key:int) -> int =
   let h = iterate(wq_mac_step, len, 1469598103934665603 ^ key, buf) in
   h ^ (key * 11400714819323198485);
 
 effect(mmap)
+/// Advance the LCG keystream state `ks` and XOR byte `i` of `buf` in place.
 fn wq_xcrypt_step(ks:int, i:int, buf:int) -> int =
   let nks = (ks * 6364136223846793005) + 1442695040888963407 in
   let b = wq_get_u8(buf, i) in
   let a1 = wq_put_u8(buf, i, b ^ ((nks >> 33) & 255)) in nks;
 
 effect(mmap)
+/// XOR-encrypt or decrypt `len` bytes of `buf + off` using `key` and `nonce`.
 fn wq_xcrypt(buf:int, off:int, len:int, key:int, nonce:int) -> int =
   let a1 = iterate(wq_xcrypt_step, len, key ^ (nonce * 11400714819323198485), buf + off) in 0;
 
 // Commutative revision-tagged TREE_HEAD (64 shards, 8 bytes each)
 effect(mmap)
+/// Update shard slot `sym & 63` in `shards` with revision `rev`.
 fn wq_apply_shard(shards:int, sym:int, rev:int) -> int =
   let idx = sym & 63 in
   let off = idx * 8 in
@@ -99,15 +117,18 @@ fn wq_apply_shard(shards:int, sym:int, rev:int) -> int =
   let a1 = wq_put_u64_le(shards, off, cur + tag) in 0;
 
 effect(mmap)
+/// Fold shard slot `i` into the cumulative tree-head hash accumulator `acc`.
 fn wq_th_step(acc:int, i:int, shards:int) -> int =
   let v = wq_get_u64_le(shards, i * 8) in
   wq_fnv_step(acc, v ^ (i * 2654435761));
 
 effect(mmap)
+/// Compute the 64-shard tree-head hash across `shards`.
 fn wq_tree_head(shards:int) -> int =
   iterate(wq_th_step, 64, 1469598103934665603, shards);
 
 effect(mmap, read)
+/// Read remaining bytes from `fd` into `dst` until `need` bytes are received or EOF/error.
 fn wq_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = wq_get_u64_le(ctx, 0) in
   let dst = wq_get_u64_le(ctx, 8) in
@@ -118,6 +139,7 @@ fn wq_read_exact_step(done:int, k:int, ctx:int) -> int =
   );
 
 effect(mmap, read)
+/// Read exactly `need` bytes from `fd` into `dst` using scratch context `ctx`.
 fn wq_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
   let c0 = wq_put_u64_le(ctx, 0, fd) in
   let c1 = wq_put_u64_le(ctx, 8, dst) in
@@ -125,6 +147,7 @@ fn wq_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
   iterate(wq_read_exact_step, 16, 0, ctx + ((c0 + c1 + c2) & 0));
 
 effect(mmap, write)
+/// Write remaining bytes from `src` to `fd` until `need` bytes are sent or error.
 fn wq_write_all_step(done:int, k:int, ctx:int) -> int =
   let fd = wq_get_u64_le(ctx, 0) in
   let src = wq_get_u64_le(ctx, 8) in
@@ -135,6 +158,7 @@ fn wq_write_all_step(done:int, k:int, ctx:int) -> int =
   );
 
 effect(mmap, write)
+/// Write all `need` bytes from `src` to `fd` using scratch context `ctx`.
 fn wq_write_all(fd:int, src:int, need:int, ctx:int) -> int =
   let c0 = wq_put_u64_le(ctx, 0, fd) in
   let c1 = wq_put_u64_le(ctx, 8, src) in
@@ -142,6 +166,7 @@ fn wq_write_all(fd:int, src:int, need:int, ctx:int) -> int =
   iterate(wq_write_all_step, 16, 0, ctx + ((c0 + c1 + c2) & 0));
 
 effect(mmap)
+/// Parse one character of a dotted-quad IPv4 address string into packed octets in `st`.
 fn wq_parse_ip_step(acc:int, i:int, st:int) -> int =
   let p = wq_get_u64_le(st, 0) in
   let pos = wq_get_u64_le(st, 8) in
@@ -168,6 +193,7 @@ fn wq_parse_ip_step(acc:int, i:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Populate an IPv4 `sockaddr_in` struct at `sa` from C-string `ip_ptr` and `port`.
 fn wq_fill_sa(sa:int, ip_ptr:int, port:int, st:int) -> int =
   let a1 = wq_zero(sa, 16) in
   let a2 = wq_put_u8(sa, 0, 2) in
@@ -182,6 +208,7 @@ fn wq_fill_sa(sa:int, ip_ptr:int, port:int, st:int) -> int =
   let a11 = iterate(wq_parse_ip_step, 32, 0, st) in 0;
 
 effect(mmap)
+/// Populate an IPv4 `sockaddr_in` struct at `sa` for `127.0.0.1:port`.
 fn wq_fill_sa_loopback(sa:int, port:int) -> int =
   let a1 = wq_zero(sa, 16) in
   let a2 = wq_put_u8(sa, 0, 2) in
@@ -190,6 +217,7 @@ fn wq_fill_sa_loopback(sa:int, port:int) -> int =
   let a5 = wq_put_u8(sa, 7, 1) in 0;
 
 effect(mmap)
+/// Accumulate one ASCII decimal digit while parsing an integer in `st`.
 fn wq_parse_int_step(acc:int, i:int, st:int) -> int =
   let p = wq_get_u64_le(st, 0) in
   let pos = wq_get_u64_le(st, 8) in
@@ -206,6 +234,7 @@ fn wq_parse_int_step(acc:int, i:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Parse an unsigned decimal integer from C-string `p` using scratch buffer `st`.
 fn wq_parse_int(p:int, st:int) -> int =
   let a1 = wq_put_u64_le(st, 0, p) in
   let a2 = wq_put_u64_le(st, 8, 0) in
@@ -215,18 +244,21 @@ fn wq_parse_int(p:int, st:int) -> int =
   wq_get_u64_le(st, 16);
 
 effect(mmap)
+/// Return 1 if C-string `p` matches the 7-byte mode token `(c0..c6)`.
 fn wq_mode_is(p:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   (wq_get_u8(p, 0) == c0 && wq_get_u8(p, 1) == c1 && wq_get_u8(p, 2) == c2 &&
    wq_get_u8(p, 3) == c3 && wq_get_u8(p, 4) == c4 && wq_get_u8(p, 5) == c5 &&
    wq_get_u8(p, 6) == c6) ? 1 : 0;
 
 effect(mmap)
+/// Copy byte `i` from `src` to `dst` using pointers stored in `st`.
 fn wq_copy_step(acc:int, i:int, st:int) -> int =
   let dst = wq_get_u64_le(st, 0) in
   let src = wq_get_u64_le(st, 8) in
   let a1 = wq_put_u8(dst, i, wq_get_u8(src, i)) in acc;
 
 effect(mmap)
+/// Copy `n` bytes from `src` to `dst` using scratch buffer `st`.
 fn wq_copy_buf(dst:int, src:int, n:int, st:int) -> int =
   let a1 = wq_put_u64_le(st, 0, dst) in
   let a2 = wq_put_u64_le(st, 8, src) in
@@ -234,6 +266,7 @@ fn wq_copy_buf(dst:int, src:int, n:int, st:int) -> int =
 
 // Persist WQS1 state: magic(4) + ver(4) + term(8) + kep(8) + cnt(8) + shards(512) = 544 bytes
 effect(mmap, openat, read, write, fsync, close)
+/// Persist quorum metadata `(term, kep, cnt)` and shard array to `path`.
 fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:int) -> int =
   let a1 = wq_put_u8(buf, 0, 87) in
   let a2 = wq_put_u8(buf, 1, 81) in
@@ -253,6 +286,7 @@ fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:i
   );
 
 effect(mmap, openat, read, close)
+/// Load persisted quorum metadata and shard array from `path` into `meta` and `shards`.
 fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
@@ -270,6 +304,7 @@ fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Extract the next decimal digit of a 64-bit integer into a temporary reverse buffer.
 fn wq_u64_rev_step(acc:int, i:int, st:int) -> int =
   let v = wq_get_u64_le(st, 0) in
   let pos = wq_get_u64_le(st, 8) in
@@ -282,6 +317,7 @@ fn wq_u64_rev_step(acc:int, i:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Copy one reversed decimal digit into the output buffer at `out`.
 fn wq_u64_emit_step(acc:int, i:int, st:int) -> int =
   let pos = wq_get_u64_le(st, 8) in
   let tmp = wq_get_u64_le(st, 16) in
@@ -294,6 +330,7 @@ fn wq_u64_emit_step(acc:int, i:int, st:int) -> int =
   );
 
 effect(mmap)
+/// Format unsigned 64-bit integer `v` in decimal into `out + opos` and return the new offset.
 fn wq_put_u64_dec(out:int, opos:int, v:int, tmp:int, st:int) -> int =
   let a1 = wq_put_u64_le(st, 0, v) in
   let a2 = wq_put_u64_le(st, 8, 0) in
@@ -305,6 +342,7 @@ fn wq_put_u64_dec(out:int, opos:int, v:int, tmp:int, st:int) -> int =
   wq_get_u64_le(st, 32);
 
 effect(mmap, write)
+/// Emit a `key=value` line with 3-byte key `(c0, c1, c2)` and unsigned integer `v`.
 fn wq_emit_kv_u64(buf:int, c0:int, c1:int, c2:int, v:int) -> int =
   let a1 = wq_put_u8(buf, 0, c0) in
   let a2 = wq_put_u8(buf, 1, c1) in
@@ -315,6 +353,7 @@ fn wq_emit_kv_u64(buf:int, c0:int, c1:int, c2:int, v:int) -> int =
   sys_write(1, buf, end + 1);
 
 effect(mmap, write)
+/// Emit the quorum verification OK summary line with tree heads `tha` and `thc`.
 fn wq_emit_ok_summary(buf:int, tha:int, thc:int) -> int =
   let a0 = wq_put_u8(buf, 0, 87) in let a1 = wq_put_u8(buf, 1, 71) in
   let a2 = wq_put_u8(buf, 2, 95) in let a3 = wq_put_u8(buf, 3, 81) in
@@ -347,6 +386,7 @@ fn wq_emit_ok_summary(buf:int, tha:int, thc:int) -> int =
   sys_write(1, buf, end + 1) + ((tha & 0) + (a0 & 0));
 
 effect(mmap)
+/// Serialize a 64-byte quorum request frame with optional key override and MAC tamper flag.
 fn wq_build_req(buf:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_override:int, tamper_mac:int) -> int =
   let key = key_override > 0 ? key_override : wq_epoch_key(kep) in
   let a1 = wq_put_u8(buf, 0, 87) in
@@ -367,6 +407,7 @@ fn wq_build_req(buf:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int,
 // Persistent TCP client with automatic single reconnect on broken pipe / peer close.
 // fd_slot stores (fd + 1); 0 means disconnected.
 effect(mmap, net_tcp, read, write, close)
+/// Send the 64-byte request frame in `buf` over `fd` and read the 64-byte response into `resp`.
 fn wq_send_on_fd(fd:int, buf:int, resp:int, ioctx:int) -> int =
   let w = wq_write_all(fd, buf, 64, ioctx) in
   w != 64 ? (0 - 20) : (
@@ -375,6 +416,7 @@ fn wq_send_on_fd(fd:int, buf:int, resp:int, ioctx:int) -> int =
   );
 
 effect(mmap, net_tcp, read, write, close)
+/// Send a quorum request over a persistent cached connection socket, reconnecting if needed.
 fn wq_send_persist(sa:int, fd_slot:int, buf:int, resp:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_ov:int, tamper:int, ioctx:int) -> int =
   let b1 = wq_build_req(buf, op, term, kep, nonce, sym, rev, key_ov, tamper) in
   let cur_enc = wq_get_u64_le(fd_slot, 0) in
@@ -395,6 +437,7 @@ fn wq_send_persist(sa:int, fd_slot:int, buf:int, resp:int, op:int, term:int, kep
   );
 
 effect(mmap, net_tcp, read, write, close)
+/// Close the socket descriptor stored in `fd_slot` if active and clear the slot.
 fn wq_close_slot(fd_slot:int) -> int =
   let cur_enc = wq_get_u64_le(fd_slot, 0) in
   cur_enc > 0 ? (
@@ -405,6 +448,7 @@ fn wq_close_slot(fd_slot:int) -> int =
 // Handle one WGQ1 frame on persistent client fd.
 // Returns: 0 = keep open, 1 = clean shutdown requested, 2 = close client fd (EOF/error)
 effect(mmap, net_tcp, openat, read, write, fsync, close)
+/// Handle one client request on accepted socket `cfd` against replica state and optional state file.
 fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
   let req = mem + 2048 in
   let resp = mem + 2176 in
@@ -460,6 +504,7 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
 
 // Async epoll event dispatch step across ready events
 effect(mmap, net_tcp, openat, read, write, fsync, close)
+/// Process one ready `epoll` event entry at `idx` inside the replica event loop.
 fn wq_ep_ev_step(stop:int, idx:int, ctx:int) -> int =
   stop != 0 ? stop : (
     let ep = wq_get_u64_le(ctx, 0) in
@@ -491,6 +536,7 @@ fn wq_ep_ev_step(stop:int, idx:int, ctx:int) -> int =
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close)
+/// Run one `epoll_wait` tick of the replica event loop using context `ctx`.
 fn wq_ep_tick(stop:int, k:int, ctx:int) -> int =
   stop != 0 ? stop : (
     let ep = wq_get_u64_le(ctx, 0) in
@@ -500,6 +546,7 @@ fn wq_ep_tick(stop:int, k:int, ctx:int) -> int =
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close)
+/// Serve the quorum replica event loop on an already-bound listening socket `lfd`.
 fn wq_run_replica_fd(mem:int, lfd:int, state_path:int, has_state:int) -> int =
   let meta = mem + 2304 in
   let shards = mem + 2560 in
@@ -534,6 +581,7 @@ fn wq_run_replica_fd(mem:int, lfd:int, state_path:int, has_state:int) -> int =
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close)
+/// Bind a TCP listening socket for `sa` and start the quorum replica event loop.
 fn wq_run_replica(mem:int, sa:int, state_path:int, has_state:int) -> int =
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 12 : (
@@ -548,6 +596,7 @@ fn wq_run_replica(mem:int, sa:int, state_path:int, has_state:int) -> int =
   );
 
 effect(mmap)
+/// Compute the expected tree-head hash for Phase A test shard mutations.
 fn wq_exp_th_a(shards:int) -> int =
   let a1 = wq_zero(shards, 512) in
   let a2 = wq_apply_shard(shards, 1, 101) in
@@ -557,6 +606,7 @@ fn wq_exp_th_a(shards:int) -> int =
   wq_tree_head(shards);
 
 effect(mmap)
+/// Compute the expected tree-head hash for Phase C catch-up shard mutations.
 fn wq_exp_th_c(shards:int) -> int =
   let a1 = wq_zero(shards, 512) in
   let a2 = wq_apply_shard(shards, 1, 101) in
@@ -569,6 +619,7 @@ fn wq_exp_th_c(shards:int) -> int =
   wq_tree_head(shards);
 
 effect(mmap, net_tcp, read, write, close)
+/// Execute Phase A live quorum replication checks against replica address `sa`.
 fn wq_phase_a(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
@@ -588,6 +639,7 @@ fn wq_phase_a(sa:int, mem:int, emit:int) -> int =
   ) : 21;
 
 effect(mmap, net_tcp, read, write, close)
+/// Execute Phase B replica-down resilience checks against address `sa`.
 fn wq_phase_b_down(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
@@ -601,6 +653,7 @@ fn wq_phase_b_down(sa:int, mem:int, emit:int) -> int =
   ) : 22;
 
 effect(mmap, net_tcp, read, write, close)
+/// Execute Phase C replica catch-up and convergence checks against address `sa`.
 fn wq_phase_c_catchup(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
@@ -636,6 +689,7 @@ fn wq_phase_c_catchup(sa:int, mem:int, emit:int) -> int =
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, proc, exit_group)
+/// Run the end-to-end loopback quorum self-test suite using scratch buffer `mem`.
 fn wq_selftest(mem:int) -> int =
   let sa = mem + 64 in
   let a1 = wq_fill_sa_loopback(sa, 39422) in
@@ -694,6 +748,7 @@ fn wq_selftest(mem:int) -> int =
   ) : rc3;
 
 effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, proc, exit_group)
+/// Entrypoint allocating the 16 KiB scratch buffer and dispatching replica, client, or self-test modes.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? sys_exit(1) : (
