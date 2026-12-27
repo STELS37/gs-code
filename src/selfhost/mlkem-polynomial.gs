@@ -3,6 +3,7 @@
 // A[0..255], B[256..511], zeta table[512..639], gamma[640..767].
 // Twiddles are powers of 17 in seven-bit-reversed order. No secret
 // coefficient is used as an address or a loop bound.
+/// Computes updated state for mlkem-polynomial ML-KEM workspace.
 fn mlkem_workspace()->ints
   ensures ints_len(result)==768
   =
@@ -58,6 +59,7 @@ fn mlkem_workspace()->ints
   );
 // For 0 <= n < 2q, the sign bit of n-q selects the correction.
 // All arithmetic here denotes unsigned machine words explicitly.
+/// Computes mlkem-polynomial ML-KEM reduce once.
 fn mlkem_reduce_once(n:int)->int
   =
     let d=u32_sub(n,3329) in
@@ -65,71 +67,93 @@ fn mlkem_reduce_once(n:int)->int
 // For 0 <= n < 2^24, split n*5039 into base-4096 limbs.
 // 5039=floor(2^24/3329); the quotient estimate errs by at most 1.
 // A product of two canonical residues fits the admitted domain.
+/// Computes mlkem-polynomial ML-KEM reduce product.
 fn mlkem_reduce_product(n:int)->int
   =
     let high=u32_shr(n,12)*5039 in
     let quotient=u32_shr(high,12)+u32_shr(u32_and(high,4095)*4096+u32_and(n,4095)*5039,24) in
     mlkem_reduce_once(n-quotient*3329);
+/// Computes mlkem-polynomial ML-KEM add.
 fn mlkem_add(a:int,b:int)->int=mlkem_reduce_once(a+b);
+/// Computes mlkem-polynomial ML-KEM subtract.
 fn mlkem_sub(a:int,b:int)->int=mlkem_reduce_once(a+3329-b);
+/// Computes mlkem-polynomial ML-KEM multiply.
 fn mlkem_mul(a:int,b:int)->int=mlkem_reduce_product(u32_mul(a,b));
 // The same butterfly is used by both flattened and contiguous spans.
 // Grouped stages expose independent lane intervals without changing
 // the mathematical order, including aliases and out-of-range reads.
+/// Computes updated state for mlkem-polynomial ML-KEM forward lane.
 fn mlkem_forward_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
     let a=arena_get(s,left+i) in
     let b=mlkem_mul(arena_get(s,zIndex),arena_get(s,right+i)) in
     ints_set(ints_set(s,left+i,mlkem_add(a,b)),right+i,mlkem_sub(a,b));
+/// Computes updated state for mlkem-polynomial ML-KEM forward span.
 fn mlkem_forward_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mlkem_forward_lane,width,s,left,right,zIndex);
+/// Computes updated state for mlkem-polynomial ML-KEM forward butterfly.
 fn mlkem_forward_butterfly(s:ints,i:int,base:int,stage:int)->ints
   =
     let width=u32_shr(128,stage) in
     let group=u32_shr(i,7-stage) in
     let j=base+2*width*group+u32_and(i,width-1) in
     mlkem_forward_lane(s,0,j,j+width,512+u32_shl(1,stage)+group);
+/// Computes updated state for mlkem-polynomial ML-KEM forward group.
 fn mlkem_forward_group(s:ints,group:int,base:int,width:int,zBase:int)->ints
   =
     let j=base+2*width*group in
     mlkem_forward_span(s,j,j+width,zBase+group,width);
+/// Computes updated state for mlkem-polynomial ML-KEM forward stage.
 fn mlkem_forward_stage(s:ints,stage:int,base:int)->ints
   = stage>=0 && stage<=4?
     iterate(mlkem_forward_group,u32_shl(1,stage),s,base,u32_shr(128,stage),512+u32_shl(1,stage)):
     iterate(mlkem_forward_butterfly,128,s,base,stage);
+/// Computes updated state for mlkem-polynomial ML-KEM forward at.
 fn mlkem_forward_at(s:ints,base:int)->ints=iterate(mlkem_forward_stage,7,s,base);
+/// Computes updated state for mlkem-polynomial ML-KEM forward.
 fn mlkem_forward(s:ints)->ints=mlkem_forward_at(s,0);
+/// Computes updated state for mlkem-polynomial ML-KEM inverse lane.
 fn mlkem_inverse_lane(s:ints,i:int,left:int,right:int,zIndex:int)->ints
   =
     let a=arena_get(s,left+i) in
     let b=arena_get(s,right+i) in
     let z=arena_get(s,zIndex) in
     ints_set(ints_set(s,left+i,mlkem_add(a,b)),right+i,mlkem_mul(z,mlkem_sub(b,a)));
+/// Computes updated state for mlkem-polynomial ML-KEM inverse span.
 fn mlkem_inverse_span(s:ints,left:int,right:int,zIndex:int,width:int)->ints
   = iterate(mlkem_inverse_lane,width,s,left,right,zIndex);
+/// Computes updated state for mlkem-polynomial ML-KEM inverse butterfly.
 fn mlkem_inverse_butterfly(s:ints,i:int,base:int,stage:int)->ints
   =
     let width=u32_shl(2,stage) in
     let group=u32_shr(i,1+stage) in
     let j=base+2*width*group+u32_and(i,width-1) in
     mlkem_inverse_lane(s,0,j,j+width,512+u32_shr(128,stage)-1-group);
+/// Computes updated state for mlkem-polynomial ML-KEM inverse group.
 fn mlkem_inverse_group(s:ints,group:int,base:int,width:int,zBase:int)->ints
   =
     let j=base+2*width*group in
     mlkem_inverse_span(s,j,j+width,zBase-group,width);
+/// Computes updated state for mlkem-polynomial ML-KEM inverse stage.
 fn mlkem_inverse_stage(s:ints,stage:int,base:int)->ints
   = stage>=2 && stage<=6?
     iterate(mlkem_inverse_group,u32_shr(64,stage),s,base,u32_shl(2,stage),512+u32_shr(128,stage)-1):
     iterate(mlkem_inverse_butterfly,128,s,base,stage);
+/// Updates state for mlkem-polynomial ML-KEM scale.
 fn mlkem_scale(s:ints,i:int,base:int)->ints
   = ints_set(s,base+i,mlkem_mul(arena_get(s,base+i),3303));
+/// Computes updated state for mlkem-polynomial ML-KEM inverse at.
 fn mlkem_inverse_at(s:ints,base:int)->ints
   = iterate(mlkem_scale,256,iterate(mlkem_inverse_stage,7,s,base),base);
+/// Computes updated state for mlkem-polynomial ML-KEM inverse.
 fn mlkem_inverse(s:ints)->ints=mlkem_inverse_at(s,0);
+/// Computes mlkem-polynomial ML-KEM pair even.
 fn mlkem_pair_even(a:int,b:int,c:int,d:int,gamma:int)->int
   = mlkem_add(mlkem_mul(a,c),mlkem_mul(gamma,mlkem_mul(b,d)));
+/// Computes mlkem-polynomial ML-KEM pair odd.
 fn mlkem_pair_odd(a:int,b:int,c:int,d:int)->int
   = mlkem_add(mlkem_mul(a,d),mlkem_mul(b,c));
+/// Computes updated state for mlkem-polynomial ML-KEM pair.
 fn mlkem_pair(s:ints,i:int)->ints
   =
     let a=arena_get(s,2*i) in
@@ -138,56 +162,74 @@ fn mlkem_pair(s:ints,i:int)->ints
     let d=arena_get(s,257+2*i) in
     let gamma=arena_get(s,640+i) in
     ints_set(ints_set(s,2*i,mlkem_pair_even(a,b,c,d,gamma)),2*i+1,mlkem_pair_odd(a,b,c,d));
+/// Computes updated state for mlkem-polynomial ML-KEM multiply ntts.
 fn mlkem_multiply_ntts(s:ints)->ints=iterate(mlkem_pair,128,s);
+/// Computes updated state for mlkem-polynomial ML-KEM multiply.
 fn mlkem_multiply(s:ints)->ints
   = mlkem_inverse(mlkem_multiply_ntts(mlkem_forward_at(mlkem_forward(s),256)));
 
 // Canonical ring operations and the remaining coefficient transforms.
 // The protocol supplies public d/eta values and canonical inputs.
+/// Updates state for mlkem-polynomial ML-KEM add step.
 fn mlkem_add_step(s:ints,i:int)->ints
   = ints_set(s,i,mlkem_add(arena_get(s,i),arena_get(s,256+i)));
+/// Updates state for mlkem-polynomial ML-KEM subtract step.
 fn mlkem_sub_step(s:ints,i:int)->ints
   = ints_set(s,i,mlkem_sub(arena_get(s,i),arena_get(s,256+i)));
+/// Computes updated state for mlkem-polynomial ML-KEM polynomial add.
 fn mlkem_poly_add(s:ints)->ints=iterate(mlkem_add_step,256,s);
+/// Computes updated state for mlkem-polynomial ML-KEM polynomial subtract.
 fn mlkem_poly_sub(s:ints)->ints=iterate(mlkem_sub_step,256,s);
 
 // Exact floor(n/q) for the bounded unsigned numerator used by FIPS 203.
 // The estimate from the split reciprocal is at most one too small.
+/// Computes mlkem-polynomial ML-KEM quotient.
 fn mlkem_quotient(n:int)->int
   =
     let high=u32_shr(n,12)*5039 in
     let estimate=u32_shr(high,12)+u32_shr(u32_and(high,4095)*4096+u32_and(n,4095)*5039,24) in
     estimate+u32_shr(u32_sub(3328,n-estimate*3329),31);
+/// Computes mlkem-polynomial ML-KEM compress coefficient.
 fn mlkem_compress_coefficient(x:int,bits:int)->int
   = u32_and(mlkem_quotient(u32_shl(x,bits)+1664),u32_shl(1,bits)-1);
+/// Computes mlkem-polynomial ML-KEM decompress coefficient.
 fn mlkem_decompress_coefficient(x:int,bits:int)->int
   = u32_shr(3329*x+u32_shl(1,bits-1),bits);
+/// Updates state for mlkem-polynomial ML-KEM compress step.
 fn mlkem_compress_step(s:ints,i:int,bits:int)->ints
   = ints_set(s,i,mlkem_compress_coefficient(arena_get(s,i),bits));
+/// Updates state for mlkem-polynomial ML-KEM decompress step.
 fn mlkem_decompress_step(s:ints,i:int,bits:int)->ints
   = ints_set(s,i,mlkem_decompress_coefficient(arena_get(s,i),bits));
+/// Computes updated state for mlkem-polynomial ML-KEM compress polynomial.
 fn mlkem_compress_poly(s:ints,bits:int)->ints=iterate(mlkem_compress_step,256,s,bits);
+/// Computes updated state for mlkem-polynomial ML-KEM decompress polynomial.
 fn mlkem_decompress_poly(s:ints,bits:int)->ints=iterate(mlkem_decompress_step,256,s,bits);
 
 // The PRF byte stream is placed in the second polynomial region.
 // The noise distribution is formed with fixed-address public bit clocks.
+/// Computes mlkem-polynomial ML-KEM noise bit.
 fn mlkem_noise_bit(s:ints,i:int)->int
   = u32_and(u32_shr(arena_get(s,256+u32_shr(i,3)),u32_and(i,7)),1);
+/// Computes mlkem-polynomial ML-KEM centered binomial distribution value.
 fn mlkem_cbd_value(v:int,eta:int)->int
   =
     let a=u32_and(v,1)+u32_and(u32_shr(v,1),1)+(eta==3?u32_and(u32_shr(v,2),1):0) in
     let b=u32_and(u32_shr(v,eta),1)+u32_and(u32_shr(v,eta+1),1)+(eta==3?u32_and(u32_shr(v,eta+2),1):0) in
     mlkem_reduce_once(a+3329-b);
+/// Computes updated state for mlkem-polynomial ML-KEM noise step.
 fn mlkem_noise_step(s:ints,i:int,eta:int)->ints
   =
     let j=2*eta*i in
     let value=mlkem_noise_bit(s,j)+2*mlkem_noise_bit(s,j+1)+4*mlkem_noise_bit(s,j+2)+8*mlkem_noise_bit(s,j+3)
       +(eta==3?16*mlkem_noise_bit(s,j+4)+32*mlkem_noise_bit(s,j+5):0) in
     ints_set(s,i,mlkem_cbd_value(value,eta));
+/// Computes updated state for mlkem-polynomial ML-KEM noise.
 fn mlkem_noise(s:ints,eta:int)->ints=iterate(mlkem_noise_step,256,s,eta);
 
 // Fused inner product uses exactly the same degree-one multiplication
 // law as mlkem_pair. Packed operand vectors follow the public tables.
+/// Computes updated state for mlkem-polynomial ML-KEM accumulate pair.
 fn mlkem_accumulate_pair(s:ints,i:int,leftBase:int,rightBase:int,dst:int)->ints
   =
     let left=leftBase+2*i in
@@ -200,11 +242,15 @@ fn mlkem_accumulate_pair(s:ints,i:int,leftBase:int,rightBase:int,dst:int)->ints
     let gamma=arena_get(s,640+i) in
     ints_set(ints_set(s,at,mlkem_add(arena_get(s,at),mlkem_pair_even(a,b,c,d,gamma))),
       at+1,mlkem_add(arena_get(s,at+1),mlkem_pair_odd(a,b,c,d)));
+/// Computes updated state for mlkem-polynomial ML-KEM accumulate.
 fn mlkem_accumulate(s:ints,left:int,right:int,dst:int)->ints
   = iterate(mlkem_accumulate_pair,128,s,left,right,dst);
+/// Computes updated state for mlkem-polynomial ML-KEM dot step.
 fn mlkem_dot_step(s:ints,i:int,column:int,count:int)->ints
   = mlkem_accumulate_pair(s,i,768+256*column,768+256*(count+column),0);
+/// Computes updated state for mlkem-polynomial ML-KEM dot column.
 fn mlkem_dot_column(s:ints,column:int,count:int)->ints
   = iterate(mlkem_dot_step,128,s,column,count);
+/// Computes updated state for mlkem-polynomial ML-KEM dot.
 fn mlkem_dot(s:ints,count:int)->ints
   = iterate(mlkem_dot_column,count,iterate(arena_zero,256,s),count);
