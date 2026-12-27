@@ -1960,11 +1960,254 @@ effect(fs_rw) fn wgk_run_cp_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_cp_exec(leasep, slicep, dents, st, dry + _dep);
 
+// =========================================================================
+// Pure-GS zero-libc --critical-watchdog-gate (critical-process-watchdog.timer
+// preflight, 5760x/day). Read-only fail-closed checks:
+//   1. Config (/etc/server-guard/critical-services.json) via
+//      openat(AT_FDCWD, cfg, O_RDONLY|O_NOFOLLOW|O_CLOEXEC, 0) + read(4096)
+//      + JSON object lead-byte sanity ('{' after whitespace, len > 2).
+//   2. Runtime dir (/run/server-guard) via
+//      openat(AT_FDCWD, rdir, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC, 0).
+//
+// Return codes:
+//   0  config_and_runtime_ready (or --dry-run)
+//   2  open_failed (incl. symlink under O_NOFOLLOW or ENOTDIR)
+//   3  config_invalid (empty or non-JSON-object)
+//   64 bad_args (strict NUL-terminated CLI parser)
+// =========================================================================
+
+/// Match literal "--critical-watchdog-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cw_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 114 &&
+   (cli_argv_byte(idx, 4) & 255) == 105 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 99 &&
+   (cli_argv_byte(idx, 8) & 255) == 97 &&
+   (cli_argv_byte(idx, 9) & 255) == 108 &&
+   (cli_argv_byte(idx, 10) & 255) == 45 &&
+   (cli_argv_byte(idx, 11) & 255) == 119 &&
+   (cli_argv_byte(idx, 12) & 255) == 97 &&
+   (cli_argv_byte(idx, 13) & 255) == 116 &&
+   (cli_argv_byte(idx, 14) & 255) == 99 &&
+   (cli_argv_byte(idx, 15) & 255) == 104 &&
+   (cli_argv_byte(idx, 16) & 255) == 100 &&
+   (cli_argv_byte(idx, 17) & 255) == 111 &&
+   (cli_argv_byte(idx, 18) & 255) == 103 &&
+   (cli_argv_byte(idx, 19) & 255) == 45 &&
+   (cli_argv_byte(idx, 20) & 255) == 103 &&
+   (cli_argv_byte(idx, 21) & 255) == 97 &&
+   (cli_argv_byte(idx, 22) & 255) == 116 &&
+   (cli_argv_byte(idx, 23) & 255) == 101 &&
+   (cli_argv_byte(idx, 24) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--critical-watchdog-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cw_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 114 &&
+   (cli_argv_byte(idx, 4) & 255) == 105 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 99 &&
+   (cli_argv_byte(idx, 8) & 255) == 97 &&
+   (cli_argv_byte(idx, 9) & 255) == 108 &&
+   (cli_argv_byte(idx, 10) & 255) == 45 &&
+   (cli_argv_byte(idx, 11) & 255) == 119 &&
+   (cli_argv_byte(idx, 12) & 255) == 97 &&
+   (cli_argv_byte(idx, 13) & 255) == 116 &&
+   (cli_argv_byte(idx, 14) & 255) == 99 &&
+   (cli_argv_byte(idx, 15) & 255) == 104 &&
+   (cli_argv_byte(idx, 16) & 255) == 100 &&
+   (cli_argv_byte(idx, 17) & 255) == 111 &&
+   (cli_argv_byte(idx, 18) & 255) == 103 &&
+   (cli_argv_byte(idx, 19) & 255) == 45 &&
+   (cli_argv_byte(idx, 20) & 255) == 103 &&
+   (cli_argv_byte(idx, 21) & 255) == 97 &&
+   (cli_argv_byte(idx, 22) & 255) == 116 &&
+   (cli_argv_byte(idx, 23) & 255) == 101 &&
+   (cli_argv_byte(idx, 24) & 255) == 45 &&
+   (cli_argv_byte(idx, 25) & 255) == 115 &&
+   (cli_argv_byte(idx, 26) & 255) == 101 &&
+   (cli_argv_byte(idx, 27) & 255) == 108 &&
+   (cli_argv_byte(idx, 28) & 255) == 102 &&
+   (cli_argv_byte(idx, 29) & 255) == 116 &&
+   (cli_argv_byte(idx, 30) & 255) == 101 &&
+   (cli_argv_byte(idx, 31) & 255) == 115 &&
+   (cli_argv_byte(idx, 32) & 255) == 116 &&
+   (cli_argv_byte(idx, 33) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--config" at argv[idx] (strict NUL-terminated).
+fn wgk_is_config_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 111 &&
+   (cli_argv_byte(idx, 4) & 255) == 110 &&
+   (cli_argv_byte(idx, 5) & 255) == 102 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 103 &&
+   (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--runtime-dir" at argv[idx] (strict NUL-terminated).
+fn wgk_is_runtime_dir_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 114 &&
+   (cli_argv_byte(idx, 3) & 255) == 117 &&
+   (cli_argv_byte(idx, 4) & 255) == 110 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 105 &&
+   (cli_argv_byte(idx, 7) & 255) == 109 &&
+   (cli_argv_byte(idx, 8) & 255) == 101 &&
+   (cli_argv_byte(idx, 9) & 255) == 45 &&
+   (cli_argv_byte(idx, 10) & 255) == 100 &&
+   (cli_argv_byte(idx, 11) & 255) == 105 &&
+   (cli_argv_byte(idx, 12) & 255) == 114 &&
+   (cli_argv_byte(idx, 13) & 255) == 0) ? 1 : 0;
+
+/// Write default config "/etc/server-guard/critical-services.json\0" (40 bytes).
+effect(mmap) fn wgk_write_default_cw_config(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 101) + wgk_sb(dst, 2, 116) + wgk_sb(dst, 3, 99) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
+  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
+  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
+  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 114) in
+  let _5 = wgk_sb(dst, 20, 105) + wgk_sb(dst, 21, 116) + wgk_sb(dst, 22, 105) + wgk_sb(dst, 23, 99) in
+  let _6 = wgk_sb(dst, 24, 97) + wgk_sb(dst, 25, 108) + wgk_sb(dst, 26, 45) + wgk_sb(dst, 27, 115) in
+  let _7 = wgk_sb(dst, 28, 101) + wgk_sb(dst, 29, 114) + wgk_sb(dst, 30, 118) + wgk_sb(dst, 31, 105) in
+  let _8 = wgk_sb(dst, 32, 99) + wgk_sb(dst, 33, 101) + wgk_sb(dst, 34, 115) + wgk_sb(dst, 35, 46) in
+  let _9 = wgk_sb(dst, 36, 106) + wgk_sb(dst, 37, 115) + wgk_sb(dst, 38, 111) + wgk_sb(dst, 39, 110) in
+  let _a = wgk_sb(dst, 40, 0) in
+  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+
+/// Write default runtime dir "/run/server-guard\0" (17 bytes).
+effect(mmap) fn wgk_write_default_cw_runtime_dir(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 114) + wgk_sb(dst, 2, 117) + wgk_sb(dst, 3, 110) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
+  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
+  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
+  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 0) in
+  17 + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// Return 1 if buf[0..n) starts with a JSON object ('{' after optional ASCII whitespace) and n > 2.
+effect(mmap) fn wgk_cw_is_json_obj(buf: int, st: int, n: int) -> int =
+  (n <= 2) ? 0 : (
+    let _0 = wgk_s32(st, 0, 0) in
+    let _w = while (wgk_g32(st, 0) < n &&
+                    (wgk_ub(buf, wgk_g32(st, 0)) == 32 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 9 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 10 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 13)) {
+      wgk_s32(st, 0, wgk_g32(st, 0) + 1)
+    } in
+    let _dep = (_0 + _w) & 0 in
+    let i = wgk_g32(st, 0) in
+    (i < n && wgk_ub(buf, i) == 123) ? (1 + _dep) : (0 + _dep)
+  );
+
+/// Run 6 deterministic self-tests for --critical-watchdog-gate.
+effect(fs_rw) fn wgk_run_cw_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let st = b + 2048 in
+  let clen = wgk_write_default_cw_config(b) in
+  let rlen = wgk_write_default_cw_runtime_dir(b + 512) in
+  let t1 = (clen == 40 && wgk_ub(b, 0) == 47 && wgk_ub(b, 39) == 110 && wgk_ub(b, 40) == 0) ? 1 : 0 in
+  let t2 = (rlen == 17 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 16) == 100 && wgk_ub(b + 512, 17) == 0) ? 1 : 0 in
+  // 3) empty buffer -> 0
+  let t3 = (wgk_cw_is_json_obj(b + 1024, st, 0) == 0) ? 1 : 0 in
+  // 4) "  \n{a}" -> 1
+  let _j0 = wgk_sb(b + 1024, 0, 32) + wgk_sb(b + 1024, 1, 10) + wgk_sb(b + 1024, 2, 123) + wgk_sb(b + 1024, 3, 125) in
+  let t4 = (wgk_cw_is_json_obj(b + 1024, st, 4) == 1) ? 1 : 0 in
+  // 5) "  [1]" -> 0
+  let _j1 = wgk_sb(b + 1024, 2, 91) + wgk_sb(b + 1024, 3, 49) + wgk_sb(b + 1024, 4, 93) in
+  let t5 = (wgk_cw_is_json_obj(b + 1024, st, 5) == 0) ? 1 : 0 in
+  // 6) "{}" (len==2) -> 0
+  let _j2 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 125) in
+  let t6 = (wgk_cw_is_json_obj(b + 1024, st, 2) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_j0 + _j1 + _j2) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_CRITICAL_WATCHDOG_GATE_SELFTEST=PASS 6/6\n", 44) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CRITICAL_WATCHDOG_GATE_SELFTEST=FAIL\n", 40) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --critical-watchdog-gate check on NUL-terminated cfgp and rdirp.
+effect(fs_rw) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
+  let cfd = sys_openat(0 - 100, cfgp, 655360, 0) in
+  (cfd < 0) ? (
+    let o = sys_write(2, "status=error reason=config_open_failed\n", 39) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let nr = sys_read(cfd, rbuf, 4096) in
+    let _cl = sys_close(cfd + (nr & 0)) in
+    let okj = (nr > 0) ? wgk_cw_is_json_obj(rbuf, st, nr) : 0 in
+    (okj == 0) ? (
+      let o = sys_write(2, "status=error reason=config_invalid\n", 35) in
+      sys_exit(3 + ((o + _cl) & 0))
+    ) : (
+      // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
+      let rfd = sys_openat(0 - 100, rdirp, 720896, 0) in
+      (rfd < 0) ? (
+        let o = sys_write(2, "status=error reason=runtime_dir_open_failed\n", 44) in
+        sys_exit(2 + ((o + _cl) & 0))
+      ) : (
+        let _cr = sys_close(rfd) in
+        let o = (dry == 1) ?
+          sys_write(1, "status=ok executed=false reason=config_and_runtime_ready\n", 57) :
+          sys_write(1, "status=ok executed=false reason=config_and_runtime_ready\n", 57) in
+        sys_exit(0 + ((o + _cl + _cr) & 0))
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --critical-watchdog-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_cw_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let cfgp = b in
+  let rdirp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_cw_config(cfgp) in
+  let _d1 = wgk_write_default_cw_runtime_dir(rdirp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_config_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(cfgp, st, i + 1) in
+        (cp > 0 && wgk_ub(cfgp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 144, 1)
+      ) : (
+        (wgk_is_runtime_dir_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(rdirp, st, i + 1) in
+          (cp > 0 && wgk_ub(rdirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 144, 1)
+        ) : wgk_s32(st, 144, 1)
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 144) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_cw_exec(cfgp, rdirp, rbuf, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest]\n", 307) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest]\n", 417) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -1975,4 +2218,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_salvage_gate(1) == 1) ? wgk_run_salvage_gate(ac) :
   (ac == 2 && wgk_is_cp_selftest(1) == 1) ? wgk_run_cp_selftest() :
   (ac >= 2 && wgk_is_cp_gate(1) == 1) ? wgk_run_cp_gate(ac) :
+  (ac == 2 && wgk_is_cw_selftest(1) == 1) ? wgk_run_cw_selftest() :
+  (ac >= 2 && wgk_is_cw_gate(1) == 1) ? wgk_run_cw_gate(ac) :
   wgk_emit_invalid();
