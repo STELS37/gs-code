@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-swarm-daemon/gsd_bridge_lease_halfopen.gs
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
