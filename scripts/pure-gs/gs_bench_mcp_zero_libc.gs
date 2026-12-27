@@ -157,7 +157,6 @@ effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
 /// Stores byte value v at offset off inside static benchmark pool buffer p.
-fn w21_0ad3d6_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.
 fn w21_0ad3d6_init_c_0(p:int) -> int = buf_set_u64(p, 0, 8030604434708001583) + buf_set_u64(p, 8, 8315667409883325802) + buf_set_u64(p, 16, 8299853073743831853) + buf_set_u64(p, 24, 7307775882661164658);
 /// Initializes embedded script pool byte chunk 1 inside buffer p.
@@ -263,7 +262,7 @@ fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_50(p:int) -> int = buf_set_u64(p, 16
 /// Initializes embedded script pool byte chunk 51 inside buffer p.
 fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_51(p:int) -> int = buf_set_u64(p, 1632, 4414444942334578514) + buf_set_u64(p, 1640, 8675384376383062342) + buf_set_u64(p, 1648, 3684054882096211312) + buf_set_u64(p, 1656, 3474019357944722223);
 /// Initializes embedded script pool byte chunk 52 inside buffer p.
-fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_52(p:int) -> int = buf_set_u64(p, 1664, 8386658438736912434) + w21_0ad3d6_set_b(p, 1672, 105) + w21_0ad3d6_set_b(p, 1673, 111) + w21_0ad3d6_set_b(p, 1674, 110) + w21_0ad3d6_set_b(p, 1675, 115) + w21_0ad3d6_set_b(p, 1676, 41) + w21_0ad3d6_set_b(p, 1677, 10) + w21_0ad3d6_set_b(p, 1678, 0);
+fn w22_gs_bench_mcp_zero_libc_0ad3d6_init_c_52(p:int) -> int = buf_set_u64(p, 1664, 8386658438736912434) + buf_set_byte(p, 1672, 105) + buf_set_byte(p, 1673, 111) + buf_set_byte(p, 1674, 110) + buf_set_byte(p, 1675, 115) + buf_set_byte(p, 1676, 41) + buf_set_byte(p, 1677, 10) + buf_set_byte(p, 1678, 0);
 /// Initializes embedded script pool chunk group 0 inside buffer p.
 fn w21_0ad3d6_init_g_0(p:int) -> int = w21_0ad3d6_init_c_0(p) + w21_0ad3d6_init_c_1(p) + w21_0ad3d6_init_c_2(p) + w21_0ad3d6_init_c_3(p) + w21_0ad3d6_init_c_4(p) + w21_0ad3d6_init_c_5(p) + w21_0ad3d6_init_c_6(p) + w21_0ad3d6_init_c_7(p) + w21_0ad3d6_init_c_8(p) + w21_0ad3d6_init_c_9(p) + w21_0ad3d6_init_c_10(p) + w21_0ad3d6_init_c_11(p) + w21_0ad3d6_init_c_12(p) + w21_0ad3d6_init_c_13(p) + w21_0ad3d6_init_c_14(p) + w21_0ad3d6_init_c_15(p);
 /// Initializes embedded script pool chunk group 1 inside buffer p.

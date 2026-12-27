@@ -4,7 +4,6 @@ import "fleet_watchdog_helpers.gs"
 import "std/slice.gs"
 
 /// Store a single byte into destination buffer at offset.
-effect(mmap) fn oc_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
@@ -25,10 +24,10 @@ effect(mmap) fn oc_b64u_step(acc:int, i:int, cfg:int) -> int =
   let a = buf_byte(src, si) & 255 in
   let b = buf_byte(src, si + 1) & 255 in
   let c = buf_byte(src, si + 2) & 255 in
-  let w0 = oc_sb(dst, di, oc_b64u_ch((a >> 2) & 63)) in
-  let w1 = oc_sb(dst, di + 1, oc_b64u_ch(((a & 3) << 4) | ((b >> 4) & 15))) in
-  let w2 = oc_sb(dst, di + 2, oc_b64u_ch(((b & 15) << 2) | ((c >> 6) & 3))) in
-  let w3 = oc_sb(dst, di + 3, oc_b64u_ch(c & 63)) in
+  let w0 = buf_set_byte(dst, di, oc_b64u_ch((a >> 2) & 63)) in
+  let w1 = buf_set_byte(dst, di + 1, oc_b64u_ch(((a & 3) << 4) | ((b >> 4) & 15))) in
+  let w2 = buf_set_byte(dst, di + 2, oc_b64u_ch(((b & 15) << 2) | ((c >> 6) & 3))) in
+  let w3 = buf_set_byte(dst, di + 3, oc_b64u_ch(c & 63)) in
   acc + ((w0 + w1 + w2 + w3) & 0);
 
 /// Encode 48 raw random bytes into a 64-byte base64url token.
@@ -92,42 +91,42 @@ effect(mmap) fn oc_w_urandom(dst:int) -> int =
 
 /// Write self-test temporary file path into destination buffer.
 effect(mmap) fn oc_w_selftest_path(dst:int) -> int =
-  (buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 8606483841661494127) + oc_sb(dst, 16, 0)) & 0;
+  (buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 8606483841661494127) + buf_set_byte(dst, 16, 0)) & 0;
 
 /// Write runtime state directory path into destination buffer.
 effect(mmap) fn oc_w_rundir(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + oc_sb(dst, 24, 100) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0)) & 0;
+  (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + buf_set_byte(dst, 24, 100) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 0)) & 0;
 
 /// Write generated password file path into destination buffer.
 effect(mmap) fn oc_w_pwpath(dst:int) -> int =
   let u0 = oc_w_rundir(dst) in
-  let w = buf_set_u64(dst, 26, 8245940780479377455) + oc_sb(dst, 34, 100) + oc_sb(dst, 35, 0) in
+  let w = buf_set_u64(dst, 26, 8245940780479377455) + buf_set_byte(dst, 34, 100) + buf_set_byte(dst, 35, 0) in
   (u0 + w) & 0;
 
 /// Write environment file path into destination buffer.
 effect(mmap) fn oc_w_epath(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + oc_sb(dst, 16, 111) + oc_sb(dst, 17, 110) + oc_sb(dst, 18, 0)) & 0;
+  (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 110) + buf_set_byte(dst, 18, 0)) & 0;
 
 /// Write target OpenCode executable path into destination buffer.
 effect(mmap) fn oc_w_bin(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + oc_sb(dst, 16, 101) + oc_sb(dst, 17, 0)) & 0;
+  (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 0)) & 0;
 
 /// Write OPENCODE_SERVER_PASSWORD= prefix at buffer offset.
 effect(mmap) fn oc_w_opencode_eq(dst:int, off:int) -> int =
-  (buf_set_u64(dst, off, 4991201437527920719) + oc_sb(dst, off + 8, 95)) & 0;
+  (buf_set_u64(dst, off, 4991201437527920719) + buf_set_byte(dst, off + 8, 95)) & 0;
 
 /// Write first unprivileged runtime environment assignment string.
 effect(mmap) fn oc_w_env_u0(dst:int) -> int =
   // OPENCODE_SERVER_USERNAME=opencode\0 (34 B)
   let p = oc_w_opencode_eq(dst, 0) in
-  let w = buf_set_u64(dst, 9, 6151726073765840211) + buf_set_u64(dst, 17, 4415019952588866899) + buf_set_u64(dst, 25, 7306086968346374255) + oc_sb(dst, 33, 0) in
+  let w = buf_set_u64(dst, 9, 6151726073765840211) + buf_set_u64(dst, 17, 4415019952588866899) + buf_set_u64(dst, 25, 7306086968346374255) + buf_set_byte(dst, 33, 0) in
   (p + w) & 0;
 
 /// Write second unprivileged runtime environment assignment string.
 effect(mmap) fn oc_w_env_u1(dst:int) -> int =
   // OPENCODE_USERNAME=opencode\0 (27 B)
   let p = oc_w_opencode_eq(dst, 0) in
-  let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0) in
+  let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 0) in
   (p + w) & 0;
 
 /// Build primary password environment entry using generated token.
@@ -136,23 +135,23 @@ effect(mmap) fn oc_w_env_p0(dst:int, raw:int, cfg:int) -> int =
   let p = oc_w_opencode_eq(dst, 0) in
   let c0 = buf_set_u64(dst, 9, 5791438103576200531) + buf_set_u64(dst, 17, 4414744035450901313) in
   let b = oc_b64u_48(raw, dst + 25, cfg) in
-  let z = oc_sb(dst, 89, 0) in
+  let z = buf_set_byte(dst, 89, 0) in
   (p + c0 + b + z) & 0;
 
 /// Build secondary password environment entry using generated token.
 effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
   // OPENCODE_PASSWORD=<64>\0
   let p = oc_w_opencode_eq(dst, 0) in
-  let c1 = buf_set_u64(dst, 9, 4923084579148087632) + oc_sb(dst, 17, 61) in
+  let c1 = buf_set_u64(dst, 9, 4923084579148087632) + buf_set_byte(dst, 17, 61) in
   let b = oc_b64u_48(raw, dst + 18, cfg) in
-  let z = oc_sb(dst, 82, 0) in
+  let z = buf_set_byte(dst, 82, 0) in
   (p + c1 + b + z) & 0;
 
 /// Populate execve argv array slots for the wrapped binary.
 effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x1 = buf_set_u64(a1,0,435778905459) in
-  let x2 = buf_set_u64(a2, 0, 7020676908256341293) + oc_sb(a2, 8, 109) + oc_sb(a2, 9, 101) + oc_sb(a2, 10, 0) in
-  let x3 = buf_set_u64(a3, 0, 3328210909095473713) + oc_sb(a3, 8, 49) + oc_sb(a3, 9, 0) in
+  let x2 = buf_set_u64(a2, 0, 7020676908256341293) + buf_set_byte(a2, 8, 109) + buf_set_byte(a2, 9, 101) + buf_set_byte(a2, 10, 0) in
+  let x3 = buf_set_u64(a3, 0, 3328210909095473713) + buf_set_byte(a3, 8, 49) + buf_set_byte(a3, 9, 0) in
   let x4 = buf_set_u64(a4,0,128034844716333) in
   let x5 = buf_set_u64(a5,0,909717556) in
   (x1 + x2 + x3 + x4 + x5) & 0;
@@ -228,7 +227,7 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
           let efd = sys_openat(0 - 100, epath + (ep0 & 0), 131072, 0) in
           let enr = efd >= 0 ? sys_read(efd, eraw, 32760) : 0 in
           let ecl = efd >= 0 ? sys_close(efd) : 0 in
-          let eterm = enr > 0 ? oc_sb(eraw, enr, 0) : 0 in
+          let eterm = enr > 0 ? buf_set_byte(eraw, enr, 0) : 0 in
           let c0 = fw_put64(cfg, 0, eraw) in
           let c1 = fw_put64(cfg, 8, enr > 0 ? enr : 0) in
           let c2 = fw_put64(cfg, 16, envp) in

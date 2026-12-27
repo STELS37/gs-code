@@ -58,7 +58,6 @@ fn w30_pkg_work_4_rd_u32_le(b:int, o:int) -> int =
 
 effect(mmap)
 /// Helper function for rd u64 le.
-fn w30_pkg_work_4_rd_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap)
 /// Helper function for wr u64 le.
@@ -809,7 +808,7 @@ effect(mmap)
 /// SHA-256 helper: feed step.
 fn w30_pkg_work_4_s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
-  let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
+  let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
   let nbl = bl + 1 in
   nbl == 64 ?
@@ -822,7 +821,7 @@ fn w30_pkg_work_4_s256_feed_step(acc:int, i:int, c:int) -> int =
 effect(mmap)
 /// SHA-256 helper: update.
 fn w30_pkg_work_4_s256_update(c:int, src:int, n:int) -> int =
-  let tl = w30_pkg_work_4_rd_u64_le(c, 96) + n * 8 in
+  let tl = buf_u64(c, 96) + n * 8 in
   let _wt = w30_pkg_work_4_wr_u64_le(c, 96, tl) in
   let _f = n > 0 ? iterate(w30_pkg_work_4_s256_feed_step, n, src, c + (_wt & 0)) : 0 in
   (_wt + _f) & 0;
@@ -830,7 +829,7 @@ fn w30_pkg_work_4_s256_update(c:int, src:int, n:int) -> int =
 effect(mmap)
 /// SHA-256 helper: zero pad step.
 fn w30_pkg_work_4_s256_zero_pad_step(acc:int, i:int, c:int) -> int =
-  let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
+  let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
@@ -845,8 +844,8 @@ fn w30_pkg_work_4_s256_hex_step(acc:int, i:int, c:int) -> int =
 effect(mmap)
 /// SHA-256 helper: final hex.
 fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
-  let bits = w30_pkg_work_4_rd_u64_le(c, 96) in
-  let bl0 = w30_pkg_work_4_rd_u64_le(c, 104) in
+  let bits = buf_u64(c, 96) in
+  let bl0 = buf_u64(c, 104) in
   let _p1 = buf_set_byte(c, 32 + bl0, 128) in
   let bl1 = bl0 + 1 in
   let c1 = c + (_p1 & 0) in
@@ -857,7 +856,7 @@ fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
      let _w0 = w30_pkg_work_4_wr_u64_le(c1 + (_cm & 0), 104, 0) in
      c1 + (_w0 & 0)) :
     (c1 + (_wb1 & 0)) in
-  let bl2 = w30_pkg_work_4_rd_u64_le(c2, 104) in
+  let bl2 = buf_u64(c2, 104) in
   let _z2 = (56 - bl2) > 0 ? iterate(w30_pkg_work_4_s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
   let c3 = c2 + (_z2 & 0) in
   let _t0 = w30_pkg_work_4_s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
@@ -869,7 +868,6 @@ fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
 
 effect(mmap)
 /// Read a little-endian 64-bit integer from memory at offset.
-fn rd64(b:int, off:int) -> int = buf_u64(b, off);
 
 effect(mmap)
 /// Read a little-endian 16-bit integer from memory at offset.
@@ -5761,10 +5759,10 @@ effect(mmap)
 /// SHA-256 helper: feed fast.
 fn w30_pkg_work_4_sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
-  (w30_pkg_work_4_rd_u64_le(ctx, 104) == 0 && n >= 64) ?
+  (buf_u64(ctx, 104) == 0 && n >= 64) ?
     (let nblk = n >> 6 in
      let _b = iterate(w30_pkg_work_4_s256_blk_s, nblk, ptr, ctx) in
-     let _wt = w30_pkg_work_4_wr_u64_le(ctx + (_b & 0), 96, w30_pkg_work_4_rd_u64_le(ctx, 96) + (nblk << 9)) in
+     let _wt = w30_pkg_work_4_wr_u64_le(ctx + (_b & 0), 96, buf_u64(ctx, 96) + (nblk << 9)) in
      let tail = n & 63 in
      tail > 0 ? w30_pkg_work_4_s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
     w30_pkg_work_4_s256_update(ctx, ptr, n);

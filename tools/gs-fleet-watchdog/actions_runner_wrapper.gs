@@ -5,7 +5,6 @@ import "fleet_watchdog_helpers.gs"
 import "std/slice.gs"
 
 /// Writes byte v into buffer dst at offset off.
-effect(mmap) fn ar_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
@@ -56,7 +55,7 @@ effect(mmap) fn ar_w_dotpath(d:int) -> int = (buf_set_u64(d,0,448629141550)) & 0
 effect(mmap) fn ar_w_ep(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 7310238724270485551) in
   let c1 = buf_set_u64(d, 8, 8244250809394488940) in
-  let c2 = ar_sb(d,16,111) + ar_sb(d,17,110) + ar_sb(d,18,0) in
+  let c2 = buf_set_byte(d,16,111) + buf_set_byte(d,17,110) + buf_set_byte(d,18,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes the node executable path literal into buffer d.
@@ -107,7 +106,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let pcl = pfd >= 0 ? sys_close(pfd) : 0 in
   let plen = pnr > 0 ? ar_trim_len(pstr + 5, pnr + (pcl & 0)) : 0 in
   let has_p = plen > 0 ? 1 : 0 in
-  let pterm = has_p == 1 ? ar_sb(pstr, 5 + plen, 0) : 0 in
+  let pterm = has_p == 1 ? buf_set_byte(pstr, 5 + plen, 0) : 0 in
   let plog1 = has_p == 1 ? sys_write(1, ".path=", 6) : 0 in
   let plog2 = has_p == 1 ? sys_write(1, pstr + 5, plen) : 0 in
   let plog3 = has_p == 1 ? sys_write(1, "\n", 1) : 0 in
@@ -115,7 +114,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let efd = sys_openat(0 - 100, ep + ((wep + pterm + plog1 + plog2 + plog3) & 0), 131072, 0) in
   let enr = efd >= 0 ? sys_read(efd, eraw, 24000) : 0 in
   let ecl = efd >= 0 ? sys_close(efd) : 0 in
-  let eterm = enr > 0 ? ar_sb(eraw, enr, 0) : 0 in
+  let eterm = enr > 0 ? buf_set_byte(eraw, enr, 0) : 0 in
   let c0 = fw_put64(cfg, 0, eraw) in
   let c1 = fw_put64(cfg, 8, enr > 0 ? enr : 0) in
   let c2 = fw_put64(cfg, 16, envp) in

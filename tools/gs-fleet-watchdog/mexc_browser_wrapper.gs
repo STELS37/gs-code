@@ -5,7 +5,6 @@ import "fleet_watchdog_helpers.gs"
 import "std/slice.gs"
 
 /// Writes a single byte value v to raw memory at offset o.
-effect(mmap) fn mb_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
@@ -98,7 +97,7 @@ effect(mmap) fn mb_w_tcp6(d:int)->int =
 effect(mmap) fn mb_w_ep(d:int)->int =
   let c0=buf_set_u64(d, 0, 7310238724270485551) in
   let c1=buf_set_u64(d, 8, 8244250809394488940) in
-  let c2=mb_sb(d,16,111) + mb_sb(d,17,110) + mb_sb(d,18,0) in
+  let c2=buf_set_byte(d,16,111) + buf_set_byte(d,17,110) + buf_set_byte(d,18,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes browser candidate binary path segment 0.
@@ -118,7 +117,7 @@ effect(mmap) fn mb_w_b0(d:int)->int =
 effect(mmap) fn mb_w_b1(d:int)->int =
   let c0=buf_set_u64(d, 0, 7955998172649846063) in
   let c1=buf_set_u64(d, 8, 8460413700420428591) in
-  let c2=mb_sb(d,16,109) + mb_sb(d,17,0) in
+  let c2=buf_set_byte(d,16,109) + buf_set_byte(d,17,0) in
   (c0 + c1 + c2) & 0;
 
 /// Writes browser candidate binary path segment 2.
@@ -179,7 +178,7 @@ effect(mmap) fn mb_w_a7(d:int)->int =
   let c0=buf_set_u64(d, 0, 7378413710822223149) in
   let c1=buf_set_u64(d, 8, 8030589032921331041) in
   let c2=buf_set_u64(d, 16, 7307199442252559223) in
-  let c3=mb_sb(d,24,99) + mb_sb(d,25,107) + mb_sb(d,26,0) in
+  let c3=buf_set_byte(d,24,99) + buf_set_byte(d,25,107) + buf_set_byte(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 8.
@@ -203,7 +202,7 @@ effect(mmap) fn mb_w_a10(d:int)->int =
   let c2=buf_set_u64(d, 16, 7308549921755508541) in
   let c3=buf_set_u64(d, 24, 7885647265215112056) in
   let c4=buf_set_u64(d, 32, 7521962881230665065) in
-  let c5=mb_sb(d,40,101) + mb_sb(d,41,0) in
+  let c5=buf_set_byte(d,40,101) + buf_set_byte(d,41,0) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
 /// Writes Chromium launch argument literal 11.
@@ -211,7 +210,7 @@ effect(mmap) fn mb_w_a11(d:int)->int =
   let c0=buf_set_u64(d, 0, 7146486327140429101) in
   let c1=buf_set_u64(d, 8, 8820707983993889633) in
   let c2=buf_set_u64(d, 16, 4051040852757593445) in
-  let c3=mb_sb(d,24,54) + mb_sb(d,25,52) + mb_sb(d,26,0) in
+  let c3=buf_set_byte(d,24,54) + buf_set_byte(d,25,52) + buf_set_byte(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 12.
@@ -236,7 +235,7 @@ effect(mmap) fn mb_w_a14(d:int)->int =
   let c0=buf_set_u64(d, 0, 8243105118282722605) in
   let c1=buf_set_u64(d, 8, 7305805557824057957) in
   let c2=buf_set_u64(d, 16, 8388356080508171123) in
-  let c3=mb_sb(d,24,61) + mb_sb(d,25,52) + mb_sb(d,26,0) in
+  let c3=buf_set_byte(d,24,61) + buf_set_byte(d,25,52) + buf_set_byte(d,26,0) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 15.
@@ -315,7 +314,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let w1 = buf_set_u64(tbuf,6,35391339638832) in
   let w2 = buf_set_u64(tbuf,12,169886000) in
   let hit = mb_has_port_19224(tbuf, 16 + ((w0 + w1 + w2) & 0), cfg) in
-  let m0 = mb_sb(tbuf, 13, 54) in
+  let m0 = buf_set_byte(tbuf, 13, 54) in
   let miss = mb_has_port_19224(tbuf, 16 + (m0 & 0), cfg) in
   let p0 = fw_put64(cfg, 24, tbuf) in
   let pf = iterate(mb_fill_pad_step, 31796, p0 & 0, cfg) in
@@ -372,7 +371,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let efd = sys_openat(0 - 100, epath + (ep0 & 0), 131072, 0) in
   let enr = efd >= 0 ? sys_read(efd, eraw, 24000) : 0 in
   let ecl = efd >= 0 ? sys_close(efd) : 0 in
-  let eterm = enr > 0 ? mb_sb(eraw, enr, 0) : 0 in
+  let eterm = enr > 0 ? buf_set_byte(eraw, enr, 0) : 0 in
   let c0 = fw_put64(cfg, 0, eraw) in
   let c1 = fw_put64(cfg, 8, enr > 0 ? enr : 0) in
   let c2 = fw_put64(cfg, 16, envp) in

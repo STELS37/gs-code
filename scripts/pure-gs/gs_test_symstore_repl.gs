@@ -42,7 +42,6 @@ effect(proc, fs_ro, fs_rw, mmap)
 /// Writes failure message msg and returns non-zero exit code rc.
 
 /// Stores byte value v at offset off inside static pool buffer p.
-fn w21_d61411_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.
 fn w21_d61411_init_c_0(p:int) -> int = buf_set_u64(p, 0, 29400045130965551) + buf_set_u64(p, 8, 30806320502891055) + buf_set_u64(p, 16, 8319607826889851216) + buf_set_u64(p, 24, 3417213296966381426);
 /// Initializes embedded script pool byte chunk 1 inside buffer p.
@@ -122,7 +121,7 @@ fn w21_d61411_init_c_37(p:int) -> int = buf_set_u64(p, 1184, 8030038417845329995
 /// Initializes embedded script pool byte chunk 38 inside buffer p.
 fn w21_d61411_init_c_38(p:int) -> int = buf_set_u64(p, 1216, 7596551603732445728) + buf_set_u64(p, 1224, 6000765072270254946) + buf_set_u64(p, 1232, 5931051951026951007) + buf_set_u64(p, 1240, 5061285463878426437);
 /// Initializes embedded script pool byte chunk 39 inside buffer p.
-fn w21_d61411_init_c_39(p:int) -> int = w21_d61411_set_b(p, 1248, 65) + w21_d61411_set_b(p, 1249, 73) + w21_d61411_set_b(p, 1250, 76) + w21_d61411_set_b(p, 1251, 10) + w21_d61411_set_b(p, 1252, 0);
+fn w21_d61411_init_c_39(p:int) -> int = buf_set_byte(p, 1248, 65) + buf_set_byte(p, 1249, 73) + buf_set_byte(p, 1250, 76) + buf_set_byte(p, 1251, 10) + buf_set_byte(p, 1252, 0);
 /// Initializes embedded script pool chunk group 0 inside buffer p.
 fn w21_d61411_init_g_0(p:int) -> int = w21_d61411_init_c_0(p) + w21_d61411_init_c_1(p) + w21_d61411_init_c_2(p) + w21_d61411_init_c_3(p) + w21_d61411_init_c_4(p) + w21_d61411_init_c_5(p) + w21_d61411_init_c_6(p) + w21_d61411_init_c_7(p) + w21_d61411_init_c_8(p) + w21_d61411_init_c_9(p) + w21_d61411_init_c_10(p) + w21_d61411_init_c_11(p) + w21_d61411_init_c_12(p) + w21_d61411_init_c_13(p) + w21_d61411_init_c_14(p) + w21_d61411_init_c_15(p);
 /// Initializes embedded script pool chunk group 1 inside buffer p.
@@ -132,11 +131,11 @@ fn w21_d61411_init_g_2(p:int) -> int = w21_d61411_init_c_32(p) + w21_d61411_init
 /// Initializes extended script pool byte chunk 0 inside buffer p.
 fn init_ext_0(p:int) -> int = buf_set_u64(p, 1280, 32497592573780591);
 /// Initializes extended script pool byte chunk 1 inside buffer p.
-fn init_ext_1(p:int) -> int = buf_set_u64(p, 1296, 7362652524935392557) + w21_d61411_set_b(p, 1304, 105) + w21_d61411_set_b(p, 1305, 108) + w21_d61411_set_b(p, 1306, 101) + w21_d61411_set_b(p, 1307, 0);
+fn init_ext_1(p:int) -> int = buf_set_u64(p, 1296, 7362652524935392557) + buf_set_byte(p, 1304, 105) + buf_set_byte(p, 1305, 108) + buf_set_byte(p, 1306, 101) + buf_set_byte(p, 1307, 0);
 /// Initializes extended script pool byte chunk 2 inside buffer p.
-fn init_ext_2(p:int) -> int = buf_set_u64(p, 1312, 3275074807475827759) + buf_set_u64(p, 1320, 7310027691119180147) + buf_set_u64(p, 1328, 8315665180728324653) + buf_set_u64(p, 1336, 8679613395162458159) + w21_d61411_set_b(p, 1344, 116) + w21_d61411_set_b(p, 1345, 0);
+fn init_ext_2(p:int) -> int = buf_set_u64(p, 1312, 3275074807475827759) + buf_set_u64(p, 1320, 7310027691119180147) + buf_set_u64(p, 1328, 8315665180728324653) + buf_set_u64(p, 1336, 8679613395162458159) + buf_set_byte(p, 1344, 116) + buf_set_byte(p, 1345, 0);
 /// Initializes extended script pool byte chunk 3 inside buffer p.
-fn init_ext_3(p:int) -> int = buf_set_u64(p, 1360, 3275074807475827759) + buf_set_u64(p, 1368, 7310027691119180147) + buf_set_u64(p, 1376, 8315665180728324653) + buf_set_u64(p, 1384, 8315666241553003311) + w21_d61411_set_b(p, 1392, 115) + w21_d61411_set_b(p, 1393, 114) + w21_d61411_set_b(p, 1394, 0);
+fn init_ext_3(p:int) -> int = buf_set_u64(p, 1360, 3275074807475827759) + buf_set_u64(p, 1368, 7310027691119180147) + buf_set_u64(p, 1376, 8315665180728324653) + buf_set_u64(p, 1384, 8315666241553003311) + buf_set_byte(p, 1392, 115) + buf_set_byte(p, 1393, 114) + buf_set_byte(p, 1394, 0);
 /// Populates the complete embedded script pool inside buffer p.
 fn w21_d61411_init_pool(p:int) -> int = w21_d61411_init_g_0(p) + w21_d61411_init_g_1(p) + w21_d61411_init_g_2(p) + init_ext_0(p) + init_ext_1(p) + init_ext_2(p) + init_ext_3(p);
 
