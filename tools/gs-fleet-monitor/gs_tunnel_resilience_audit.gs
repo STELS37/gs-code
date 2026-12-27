@@ -1303,6 +1303,267 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usag
     1 + ((_e1 + _e2 + _e3 + _e4 + _e5 + _cl) & 0)
   );
 
+
+// === --omniroute-db-plan & --omniroute-hc-eval (pure-GS zero-libc P1 ports) ===
+/// Return 1 if CLI arg matches "--omniroute-db-plan".
+effect(mmap) fn od_eq_flag(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && tr_ub(p, 16) == 108 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 110 && tr_ub(p, 19) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--omniroute-db-plan-selftest".
+effect(mmap) fn od_eq_selftest(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && buf_u64(p, 16) == 7380385434711253356 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--omniroute-hc-eval".
+effect(mmap) fn oh_eq_flag(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && tr_ub(p, 16) == 118 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 108 && tr_ub(p, 19) == 0 ? 1 : 0);
+/// Return 1 if CLI arg matches "--omniroute-hc-eval-selftest".
+effect(mmap) fn oh_eq_selftest(p:int) -> int =
+  p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7290592670872073333 && buf_u64(p, 16) == 7380385434711122294 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+
+/// Parse unsigned decimal integer from NUL-terminated string into st[0]; return 1 if valid.
+effect(mmap) fn om_parse_u64_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc : (
+    let c = tr_ub(p, i) in
+    c == 0 ? (0 - 2 - acc) : (
+      (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1)
+    )
+  );
+
+/// Return 1 if NUL-terminated decimal string parses cleanly into st[0].
+effect(mmap) fn om_parse_u64(p:int, st:int) -> int =
+  p == 0 ? 0 : (
+    let c0 = tr_ub(p, 0) in
+    (c0 < 48 || c0 > 57) ? 0 : (
+      let v = iterate(om_parse_u64_step, 20, 0, p) in
+      v > (0 - 2) ? 0 : (
+        let _s = buf_set_u64(st, 0, 0 - 2 - v) in
+        1 + (_s & 0)
+      )
+    )
+  );
+
+/// Write zero-padded 2-digit decimal number at dst+o; return o+2.
+effect(mmap) fn om_wr_d2(dst:int, o:int, v:int) -> int =
+  let _w = tr_sb(dst, o, 48 + ((v / 10) % 10)) + tr_sb(dst, o + 1, 48 + (v % 10)) in
+  (o + 2) + (_w & 0);
+
+/// Write zero-padded 4-digit decimal number at dst+o; return o+4.
+effect(mmap) fn om_wr_d4(dst:int, o:int, v:int) -> int =
+  let _w = tr_sb(dst, o, 48 + ((v / 1000) % 10)) +
+           tr_sb(dst, o + 1, 48 + ((v / 100) % 10)) +
+           tr_sb(dst, o + 2, 48 + ((v / 10) % 10)) +
+           tr_sb(dst, o + 3, 48 + (v % 10)) in
+  (o + 4) + (_w & 0);
+
+/// Format UTC epoch seconds as YYYY-MM-DDTHH:MM:SS.000Z at dst+o; return o+24.
+effect(mmap) fn om_fmt_utc(dst:int, o:int, epoch:int) -> int =
+  let z0 = (epoch / 86400) + 719468 in
+  let sod = epoch % 86400 in
+  let era = (z0 >= 0 ? z0 : (z0 - 146096)) / 146097 in
+  let doe = z0 - era * 146097 in
+  let yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365 in
+  let y0 = yoe + era * 400 in
+  let doy = doe - (365 * yoe + (yoe / 4) - (yoe / 100)) in
+  let mp = (5 * doy + 2) / 153 in
+  let d = doy - ((153 * mp + 2) / 5) + 1 in
+  let m = mp < 10 ? (mp + 3) : (mp - 9) in
+  let y = m <= 2 ? (y0 + 1) : y0 in
+  let hh = sod / 3600 in
+  let mm = (sod % 3600) / 60 in
+  let ss = sod % 60 in
+  let o1 = om_wr_d4(dst, o, y) in
+  let _d1 = tr_sb(dst, o1, 45) in
+  let o2 = om_wr_d2(dst, o1 + 1, m) in
+  let _d2 = tr_sb(dst, o2, 45) in
+  let o3 = om_wr_d2(dst, o2 + 1, d) in
+  let _t = tr_sb(dst, o3, 84) in
+  let o4 = om_wr_d2(dst, o3 + 1, hh) in
+  let _c1 = tr_sb(dst, o4, 58) in
+  let o5 = om_wr_d2(dst, o4 + 1, mm) in
+  let _c2 = tr_sb(dst, o5, 58) in
+  let o6 = om_wr_d2(dst, o5 + 1, ss) in
+  let _ms = buf_set_u64(dst, o6, 387355521070) in
+  (o6 + 5) + ((_d1 + _d2 + _t + _c1 + _c2 + _ms) & 0);
+
+/// Pure decision function for omniroute-db-maintenance retention loop; return 1 to continue, 0 to stop, -1 invalid.
+fn od_eval_continue(now_ep:int, ret_days:int, batch:int, last_del:int) -> int =
+  (now_ep < 0 || ret_days < 0 || batch <= 0 || last_del < 0 || now_ep < ret_days * 86400) ? (0 - 1) : (
+    last_del == batch ? 1 : 0
+  );
+
+/// Pure decision function for omniroute-healthcheck-safe policy; writes action_id/failures/remaining to st.
+effect(mmap) fn oh_eval_policy(http_c:int, age_s:int, grace_s:int, prev_f:int, max_f:int, now_ep:int, last_r:int, cool_s:int, st:int) -> int =
+  (max_f <= 0 || http_c < 0 || age_s < 0 || grace_s < 0 || prev_f < 0 || now_ep < 0 || last_r < 0 || cool_s < 0) ? (0 - 1) : (
+    (http_c >= 200 && http_c <= 299) ? (
+      let _w = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) in 0 + (_w & 0)
+    ) : (
+      age_s < grace_s ? (
+        let _w = buf_set_u64(st, 0, 1) + buf_set_u64(st, 8, prev_f) + buf_set_u64(st, 16, 0) in 1 + (_w & 0)
+      ) : (
+        let nf = prev_f + 1 in
+        nf < max_f ? (
+          let _w = buf_set_u64(st, 0, 2) + buf_set_u64(st, 8, nf) + buf_set_u64(st, 16, 0) in 2 + (_w & 0)
+        ) : (
+          (last_r > 0 && now_ep >= last_r && (now_ep - last_r) < cool_s) ? (
+            let rem = cool_s - (now_ep - last_r) in
+            let _w = buf_set_u64(st, 0, 3) + buf_set_u64(st, 8, nf) + buf_set_u64(st, 16, rem) in 3 + (_w & 0)
+          ) : (
+            let _w = buf_set_u64(st, 0, 4) + buf_set_u64(st, 8, nf) + buf_set_u64(st, 16, 0) in 4 + (_w & 0)
+          )
+        )
+      )
+    )
+  );
+/// Append "'OMNIROUTE_DB_PLAN cutoff='" bytes at dst+o.
+effect(mmap) fn od_w_hdr(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 6076850487042133327) + buf_set_u64(dst, o + 8, 4705224080759217989) + buf_set_u64(dst, o + 16, 7378707585469456462) + tr_sb(dst, o + 24, 61) in (o + 25) + (_w & 0);
+/// Append "' retention_days='" bytes at dst+o.
+effect(mmap) fn od_w_rd(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7598819853304427040) + buf_set_u64(dst, o + 8, 4428016317838093935) in (o + 16) + (_w & 0);
+/// Append "' batch_size='" bytes at dst+o.
+effect(mmap) fn od_w_bs(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 8313478213512815136) + tr_sb(dst, o + 8, 105) + tr_sb(dst, o + 9, 122) + tr_sb(dst, o + 10, 101) + tr_sb(dst, o + 11, 61) in (o + 12) + (_w & 0);
+/// Append "' last_deleted='" bytes at dst+o.
+effect(mmap) fn od_w_ld(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7306069449258396704) + tr_sb(dst, o + 8, 108) + tr_sb(dst, o + 9, 101) + tr_sb(dst, o + 10, 116) + tr_sb(dst, o + 11, 101) + tr_sb(dst, o + 12, 100) + tr_sb(dst, o + 13, 61) in (o + 14) + (_w & 0);
+/// Append "' continue='" bytes at dst+o.
+effect(mmap) fn od_w_ct(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 8461816698665657120) + tr_sb(dst, o + 8, 101) + tr_sb(dst, o + 9, 61) in (o + 10) + (_w & 0);
+/// Append "'{"action":"'" bytes at dst+o.
+effect(mmap) fn oh_w_j0(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7957695015191388795) + tr_sb(dst, o + 8, 34) + tr_sb(dst, o + 9, 58) + tr_sb(dst, o + 10, 34) in (o + 11) + (_w & 0);
+/// Append "'ok'" bytes at dst+o.
+effect(mmap) fn oh_w_ok(dst:int, o:int) -> int =
+  let _w = tr_sb(dst, o + 0, 111) + tr_sb(dst, o + 1, 107) in (o + 2) + (_w & 0);
+/// Append "'grace_skip'" bytes at dst+o.
+effect(mmap) fn oh_w_gs(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7742637073443680871) + tr_sb(dst, o + 8, 105) + tr_sb(dst, o + 9, 112) in (o + 10) + (_w & 0);
+/// Append "'wait'" bytes at dst+o.
+effect(mmap) fn oh_w_wt(dst:int, o:int) -> int =
+  let _w = tr_sb(dst, o + 0, 119) + tr_sb(dst, o + 1, 97) + tr_sb(dst, o + 2, 105) + tr_sb(dst, o + 3, 116) in (o + 4) + (_w & 0);
+/// Append "'cooldown'" bytes at dst+o.
+effect(mmap) fn oh_w_cd(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7959953343507296099) in (o + 8) + (_w & 0);
+/// Append "'restart'" bytes at dst+o.
+effect(mmap) fn oh_w_rs(dst:int, o:int) -> int =
+  let _w = tr_sb(dst, o + 0, 114) + tr_sb(dst, o + 1, 101) + tr_sb(dst, o + 2, 115) + tr_sb(dst, o + 3, 116) + tr_sb(dst, o + 4, 97) + tr_sb(dst, o + 5, 114) + tr_sb(dst, o + 6, 116) in (o + 7) + (_w & 0);
+/// Append "'","failures":'" bytes at dst+o.
+effect(mmap) fn oh_w_j1(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 8461253666968579106) + tr_sb(dst, o + 8, 114) + tr_sb(dst, o + 9, 101) + tr_sb(dst, o + 10, 115) + tr_sb(dst, o + 11, 34) + tr_sb(dst, o + 12, 58) in (o + 13) + (_w & 0);
+/// Append "',"remaining":'" bytes at dst+o.
+effect(mmap) fn oh_w_j2(dst:int, o:int) -> int =
+  let _w = buf_set_u64(dst, o + 0, 7955997339208000044) + tr_sb(dst, o + 8, 105) + tr_sb(dst, o + 9, 110) + tr_sb(dst, o + 10, 103) + tr_sb(dst, o + 11, 34) + tr_sb(dst, o + 12, 58) in (o + 13) + (_w & 0);
+
+/// Handle --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>.
+effect(mmap, write) fn tr_do_omniroute_db_plan(argc:int) -> int =
+  argc != 6 ? (
+    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 4 numeric args\nFIX: --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>\n", 137) in
+    64 + (_e & 0)
+  ) : (
+    let mem = sys_mmap_rw(16384) in
+    let st = mem in
+    let out = mem + 4096 in
+    let sc = mem + 8192 in
+    let ok0 = om_parse_u64(cli_argv_ptr(2), st) in
+    let now_ep = buf_u64(st, 0) in
+    let ok1 = om_parse_u64(cli_argv_ptr(3), st) in
+    let ret_d = buf_u64(st, 0) in
+    let ok2 = om_parse_u64(cli_argv_ptr(4), st) in
+    let batch = buf_u64(st, 0) in
+    let ok3 = om_parse_u64(cli_argv_ptr(5), st) in
+    let last_d = buf_u64(st, 0) in
+    let cont = (ok0 == 1 && ok1 == 1 && ok2 == 1 && ok3 == 1) ? od_eval_continue(now_ep, ret_d, batch, last_d) : (0 - 1) in
+    cont < 0 ? (
+      let _e = sys_write(2, "WHAT: invalid db plan parameters\nWHY: non-numeric, batch_size=0, or cutoff underflow\nFIX: pass valid non-negative integers with batch_size>=1\n", 142) in
+      64 + (_e & 0)
+    ) : (
+      let o0 = od_w_hdr(out, 0) in
+      let o1 = om_fmt_utc(out, o0, now_ep - ret_d * 86400) in
+      let o2 = od_w_rd(out, o1) in
+      let o3 = tr_wr_dec(out, o2, ret_d, sc) in
+      let o4 = od_w_bs(out, o3) in
+      let o5 = tr_wr_dec(out, o4, batch, sc) in
+      let o6 = od_w_ld(out, o5) in
+      let o7 = tr_wr_dec(out, o6, last_d, sc) in
+      let o8 = od_w_ct(out, o7) in
+      let o9 = tr_wr_dec(out, o8, cont, sc) in
+      let _nl = tr_sb(out, o9, 10) in
+      let _w = sys_write(1, out, o9 + 1) in
+      0 + ((_nl + _w) & 0)
+    )
+  );
+
+/// Run deterministic positive and negative selftests for --omniroute-db-plan.
+effect(mmap, write) fn tr_do_omniroute_db_plan_selftest() -> int =
+  let mem = sys_mmap_rw(4096) in
+  let p1 = od_eval_continue(1766820000, 7, 25000, 25000) == 1 ? 1 : 0 in
+  let p2 = od_eval_continue(1766820000, 7, 25000, 123) == 0 ? 1 : 0 in
+  let n1 = od_eval_continue(1766820000, 7, 0, 0) == (0 - 1) ? 1 : 0 in
+  let n2 = od_eval_continue(100, 7, 25000, 0) == (0 - 1) ? 1 : 0 in
+  let _f = om_fmt_utc(mem, 0, 1709164800) in
+  let leap_ok = (buf_u64(mem, 0) == 3256718451249655858 && tr_ub(mem, 8) == 50 && tr_ub(mem, 9) == 57 && tr_ub(mem, 19) == 46 && tr_ub(mem, 20) == 48 && tr_ub(mem, 21) == 48 && tr_ub(mem, 22) == 48 && tr_ub(mem, 23) == 90) ? 1 : 0 in
+  let ok = (p1 + p2 + n1 + n2 + leap_ok) == 5 ? 1 : 0 in
+  ok == 1 ? (
+    let _w = sys_write(1, "OMNIROUTE_DB_PLAN_SELFTEST=PASS\n", 32) in 0 + (_w & 0)
+  ) : (
+    let _w = sys_write(2, "OMNIROUTE_DB_PLAN_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
+  );
+
+/// Handle --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>.
+effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
+  argc != 10 ? (
+    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 8 numeric args\nFIX: --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>\n", 155) in
+    64 + (_e & 0)
+  ) : (
+    let mem = sys_mmap_rw(16384) in
+    let st = mem in
+    let out = mem + 4096 in
+    let sc = mem + 8192 in
+    let k0 = om_parse_u64(cli_argv_ptr(2), st) in let http_c = buf_u64(st, 0) in
+    let k1 = om_parse_u64(cli_argv_ptr(3), st) in let age_s = buf_u64(st, 0) in
+    let k2 = om_parse_u64(cli_argv_ptr(4), st) in let grace_s = buf_u64(st, 0) in
+    let k3 = om_parse_u64(cli_argv_ptr(5), st) in let prev_f = buf_u64(st, 0) in
+    let k4 = om_parse_u64(cli_argv_ptr(6), st) in let max_f = buf_u64(st, 0) in
+    let k5 = om_parse_u64(cli_argv_ptr(7), st) in let now_ep = buf_u64(st, 0) in
+    let k6 = om_parse_u64(cli_argv_ptr(8), st) in let last_r = buf_u64(st, 0) in
+    let k7 = om_parse_u64(cli_argv_ptr(9), st) in let cool_s = buf_u64(st, 0) in
+    let act = (k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7) == 8 ?
+      oh_eval_policy(http_c, age_s, grace_s, prev_f, max_f, now_ep, last_r, cool_s, st + 64) : (0 - 1) in
+    act < 0 ? (
+      let _e = sys_write(2, "WHAT: invalid healthcheck parameters\nWHY: non-numeric input or max_failures=0\nFIX: pass 8 valid non-negative integers with max_failures>=1\n", 139) in
+      64 + (_e & 0)
+    ) : (
+      let fl = buf_u64(st + 64, 8) in
+      let rm = buf_u64(st + 64, 16) in
+      let o0 = oh_w_j0(out, 0) in
+      let o1 = act == 0 ? oh_w_ok(out, o0) : (
+               act == 1 ? oh_w_gs(out, o0) : (
+               act == 2 ? oh_w_wt(out, o0) : (
+               act == 3 ? oh_w_cd(out, o0) : oh_w_rs(out, o0)))) in
+      let o2 = oh_w_j1(out, o1) in
+      let o3 = tr_wr_dec(out, o2, fl, sc) in
+      let o4 = oh_w_j2(out, o3) in
+      let o5 = tr_wr_dec(out, o4, rm, sc) in
+      let _cl = tr_sb(out, o5, 125) + tr_sb(out, o5 + 1, 10) in
+      let _w = sys_write(1, out, o5 + 2) in
+      0 + ((_cl + _w) & 0)
+    )
+  );
+
+/// Run deterministic positive and negative selftests for --omniroute-hc-eval.
+effect(mmap, write) fn tr_do_omniroute_hc_eval_selftest() -> int =
+  let st = sys_mmap_rw(4096) in
+  let c0 = oh_eval_policy(200, 300, 180, 2, 3, 2000, 1000, 900, st) == 0 && buf_u64(st, 8) == 0 ? 1 : 0 in
+  let c1 = oh_eval_policy(503, 10, 180, 0, 3, 2000, 0, 900, st) == 1 ? 1 : 0 in
+  let c2 = oh_eval_policy(503, 300, 180, 1, 3, 2000, 0, 900, st) == 2 && buf_u64(st, 8) == 2 ? 1 : 0 in
+  let c3 = oh_eval_policy(0, 300, 180, 2, 3, 2000, 1500, 900, st) == 3 && buf_u64(st, 16) == 400 ? 1 : 0 in
+  let c4 = oh_eval_policy(500, 300, 180, 2, 3, 2500, 1500, 900, st) == 4 && buf_u64(st, 16) == 0 ? 1 : 0 in
+  let n0 = oh_eval_policy(200, 300, 180, 0, 0, 2000, 0, 900, st) == (0 - 1) ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + n0) == 6 ? 1 : 0 in
+  ok == 1 ? (
+    let _w = sys_write(1, "OMNIROUTE_HC_EVAL_SELFTEST=PASS\n", 32) in 0 + (_w & 0)
+  ) : (
+    let _w = sys_write(2, "OMNIROUTE_HC_EVAL_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
+  );
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
@@ -1311,8 +1572,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     cl_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs_selftest()) : (
     ug_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a(argc)) : (
     ug_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a_selftest()) : (
-      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, or --usage-graph-phase-a\n", 136) in
+    od_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan(argc)) : (
+    od_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan_selftest()) : (
+    oh_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval(argc)) : (
+    oh_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval_selftest()) : (
+      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, or --omniroute-hc-eval\n", 177) in
       sys_exit(64 + (_e & 0))
+    )
+    )
+    )
+    )
     )
     )
     )
