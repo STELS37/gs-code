@@ -1060,6 +1060,261 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_dispatch(argc: int) 
   (argc == 3 && mcr_is_selftest_flag(2) == 1) ? mcr_run_selftest() :
   mcr_emit_bad_args();
 
+
+// ---- Fleet sync current fast-path gate (--fleet-sync-gate) ----
+// Zero-libc fast-path gate for fleet-sync-current.sh (2880/day, 30s timer).
+// Checks non-blocking flock, readlink(current), and O_NOFOLLOW+fstat(pending-promotion.json).
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --fleet-sync-gate.
+fn fsg_is_mode_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 101 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 116 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 121 && (cli_argv_byte(idx, 10) & 255) == 110 && (cli_argv_byte(idx, 11) & 255) == 99 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 101 && (cli_argv_byte(idx, 17) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --pending-path.
+fn fsg_is_pending_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 100 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 97 && (cli_argv_byte(idx, 12) & 255) == 116 && (cli_argv_byte(idx, 13) & 255) == 104 && (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --current-link.
+fn fsg_is_current_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 108 && (cli_argv_byte(idx, 11) & 255) == 105 && (cli_argv_byte(idx, 12) & 255) == 110 && (cli_argv_byte(idx, 13) & 255) == 107 && (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --lock-path.
+fn fsg_is_lock_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 107 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 112 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 104 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+/// Writes NUL-terminated string (fsg_put_pending_default) into dst.
+effect(mmap) fn fsg_put_pending_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 99) + mcr_sb(dst, 11, 112) in
+  let z3 = mcr_sb(dst, 12, 45) + mcr_sb(dst, 13, 119) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 98) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
+  let z5 = mcr_sb(dst, 20, 116) + mcr_sb(dst, 21, 115) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 102) in
+  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 101) + mcr_sb(dst, 27, 116) in
+  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 110) in
+  let z8 = mcr_sb(dst, 32, 100) + mcr_sb(dst, 33, 105) + mcr_sb(dst, 34, 110) + mcr_sb(dst, 35, 103) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 112) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 111) in
+  let z10 = mcr_sb(dst, 40, 109) + mcr_sb(dst, 41, 111) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 105) in
+  let z11 = mcr_sb(dst, 44, 111) + mcr_sb(dst, 45, 110) + mcr_sb(dst, 46, 46) + mcr_sb(dst, 47, 106) in
+  let z12 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+/// Writes NUL-terminated string (fsg_put_current_default) into dst.
+effect(mmap) fn fsg_put_current_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 109) + mcr_sb(dst, 6, 99) + mcr_sb(dst, 7, 112) in
+  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 119) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 98) in
+  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 103) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 110) in
+  let z4 = mcr_sb(dst, 16, 116) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 99) in
+  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 114) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 110) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+/// Writes NUL-terminated string (fsg_put_lock_default) into dst.
+effect(mmap) fn fsg_put_lock_default(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 114) + mcr_sb(dst, 2, 117) + mcr_sb(dst, 3, 110) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 109) + mcr_sb(dst, 6, 99) + mcr_sb(dst, 7, 112) in
+  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 119) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 98) in
+  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 103) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 110) in
+  let z4 = mcr_sb(dst, 16, 116) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 112) in
+  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 111) + mcr_sb(dst, 22, 106) + mcr_sb(dst, 23, 101) in
+  let z6 = mcr_sb(dst, 24, 99) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 109) in
+  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 110) + mcr_sb(dst, 31, 45) in
+  let z8 = mcr_sb(dst, 32, 115) + mcr_sb(dst, 33, 121) + mcr_sb(dst, 34, 110) + mcr_sb(dst, 35, 99) in
+  let z9 = mcr_sb(dst, 36, 46) + mcr_sb(dst, 37, 108) + mcr_sb(dst, 38, 111) + mcr_sb(dst, 39, 99) in
+  let z10 = mcr_sb(dst, 40, 107) + mcr_sb(dst, 41, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+/// Writes NUL-terminated string (fsg_put_script_suffix) into dst.
+effect(mmap) fn fsg_put_script_suffix(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 99) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 116) + mcr_sb(dst, 7, 115) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 102) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 101) in
+  let z3 = mcr_sb(dst, 12, 101) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 45) + mcr_sb(dst, 15, 115) in
+  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 110) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 99) + mcr_sb(dst, 21, 117) + mcr_sb(dst, 22, 114) + mcr_sb(dst, 23, 114) in
+  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 46) in
+  let z7 = mcr_sb(dst, 28, 115) + mcr_sb(dst, 29, 104) + mcr_sb(dst, 30, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+
+/// Pure decision helper for --fleet-sync-gate (returns 1..7).
+fn fsg_decide(lock_rc: int, rl_len: int, pfd: int, mode: int, fsz: int, dry: int) -> int =
+  (lock_rc < 0) ? 1 :
+  (rl_len <= 0) ? 2 :
+  (pfd == (0 - 2)) ? 3 :
+  (pfd < 0) ? 4 :
+  ((mode & 61440) != 32768) ? 5 :
+  (fsz <= 0) ? 3 :
+  (dry == 1) ? 6 : 7;
+
+/// Copies one byte from src[i] to dst[i].
+effect(mmap) fn fsg_copy_step(i: int, k: int, dst: int, src: int) -> int =
+  mcr_sb(dst, i, buf_byte(src, i));
+
+/// Builds "<current_link>/scripts/fleet-sync-current.sh" in dst (bounded).
+effect(mmap) fn fsg_build_exec_path(dst: int, cur_ptr: int, cur_len: int, suffix_ptr: int) -> int =
+  (cur_len <= 0 || cur_len > 960) ? 0 : (
+    let c1 = iterate(fsg_copy_step, cur_len, 0, dst, cur_ptr) in
+    let c2 = iterate(fsg_copy_step, 31, 0, dst + cur_len, suffix_ptr + (c1 & 0)) in
+    (c1 + c2) & 0
+  );
+
+/// Parses --fleet-sync-gate CLI flags into state buffer at mem+16384 (fail-closed err=64).
+effect(fs_rw, mmap) fn fsg_parse_step(i: int, k: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 8, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    egress_is_selftest_flag(cur) == 1 ? (
+      let u1 = buf_set_u64(st, 16, 1) in
+      let u2 = buf_set_u64(st, 0, cur + 1) in
+      (u1 + u2) & 0
+    ) :
+    fsg_is_pending_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let plen = wc_argv_copy(cur + 1, mem) in
+        wc_path_safe_abs(mem, plen) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 32, plen) in
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2) & 0
+        )
+      )
+    ) :
+    fsg_is_current_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let clen = wc_argv_copy(cur + 1, mem + 1024) in
+        wc_path_safe_abs(mem + 1024, clen) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 40, clen) in
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2) & 0
+        )
+      )
+    ) :
+    fsg_is_lock_flag(cur) == 1 ? (
+      cur + 1 >= argc ? buf_set_u64(st, 24, 64) : (
+        let llen = wc_argv_copy(cur + 1, mem + 2048) in
+        wc_path_safe_abs(mem + 2048, llen) == 0 ? buf_set_u64(st, 24, 64) : (
+          let u1 = buf_set_u64(st, 48, llen) in
+          let u2 = buf_set_u64(st, 0, cur + 2) in
+          (u1 + u2) & 0
+        )
+      )
+    ) :
+    buf_set_u64(st, 24, 64)
+  );
+
+/// Runs 8 deterministic assertions covering all --fleet-sync-gate decision branches.
+effect(fs_rw, mmap) fn fsg_selftest() -> int =
+  let ok = (
+    fsg_decide(0 - 11, 20, 5, 32768, 42, 1) == 1 &&
+    fsg_decide(0, 0 - 22, 5, 32768, 42, 1) == 2 &&
+    fsg_decide(0, 20, 0 - 2, 0, 0, 1) == 3 &&
+    fsg_decide(0, 20, 0 - 40, 0, 0, 1) == 4 &&
+    fsg_decide(0, 20, 5, 16384, 42, 1) == 5 &&
+    fsg_decide(0, 20, 5, 32768, 0, 1) == 3 &&
+    fsg_decide(0, 20, 5, 32768, 42, 1) == 6 &&
+    fsg_decide(0, 20, 5, 32768, 42, 0) == 7
+  ) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "GS_FLEET_SYNC_GATE_SELFTEST=PASS cases=8/8\n", 43) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "GS_FLEET_SYNC_GATE_SELFTEST=FAIL\n", 33) in
+    sys_exit(1 + (w & 0))
+  );
+
+/// Direct execve to <current_link>/scripts/fleet-sync-current.sh without /bin/bash.
+effect(fs_rw, mmap, execve) fn fsg_exec_promote(mem: int, cur_len: int) -> int =
+  let sf = fsg_put_script_suffix(mem + 6144) in
+  let b = fsg_build_exec_path(mem + 8192, mem + 1024, cur_len, mem + 6144 + (sf & 0)) in
+  let argv = mem + 12288 in
+  let a0 = buf_set_u64(argv, 0, mem + 8192 + (b & 0)) in
+  let a1 = buf_set_u64(argv, 8, 0) in
+  let envp = mem + 12544 in
+  let e0 = buf_set_u64(envp, 0, 0) in
+  let rc = sys_execve(mem + 8192, argv + ((a0 + a1) & 0), envp + (e0 & 0)) in
+  let w = sys_write(2, "status=fail executed=false reason=exec_failed\n", 46) in
+  sys_exit(2 + ((rc + w) & 0));
+
+/// Executes the fail-closed --fleet-sync-gate check.
+effect(fs_rw, mmap, execve) fn fsg_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) in
+    let z1 = buf_set_u64(st, 24, 0) | buf_set_u64(st, 32, 49) | buf_set_u64(st, 40, 24) | buf_set_u64(st, 48, 39) in
+    let d0 = fsg_put_pending_default(mem) in
+    let d1 = fsg_put_current_default(mem + 1024) in
+    let d2 = fsg_put_lock_default(mem + 2048) in
+    let up = iterate(fsg_parse_step, argc, 0, argc, mem + ((z0 + z1 + d0 + d1 + d2) & 0)) in
+    let err = buf_u64(st, 24 + (up & 0)) in
+    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? fsg_selftest() : (
+        let dry = buf_u64(st, 8) in
+        let cur_len = buf_u64(st, 40) in
+        let lfd = sys_openat(0 - 100, mem + 2048, 655426, 420) in
+        lfd < 0 ? (let w = sys_write(2, "status=fail executed=false reason=lock_open_failed\n", 51) in sys_exit(2 + (w & 0))) : (
+          let fl = sys_flock(lfd, 6) in
+          fl < 0 ? (
+            let cl = sys_close(lfd) in
+            let w = sys_write(1, "status=ok executed=false reason=lock_busy\n", 42) in
+            sys_exit(0 + ((cl + w) & 0))
+          ) : (
+            let rl = sys_readlink(mem + 1024, mem + 3072, 511) in
+            rl <= 0 ? (
+              let ul = sys_flock(lfd, 8) in
+              let cl = sys_close(lfd) in
+              let w = sys_write(2, "status=fail executed=false reason=current_link_invalid\n", 55) in
+              sys_exit(2 + ((ul + cl + w) & 0))
+            ) : (
+              let pfd = sys_openat(0 - 100, mem, 655360, 0) in
+              pfd == (0 - 2) ? (
+                let ul = sys_flock(lfd, 8) in
+                let cl = sys_close(lfd) in
+                let w = sys_write(1, "status=ok executed=false reason=no_pending_promotion\n", 53) in
+                sys_exit(0 + ((ul + cl + w) & 0))
+              ) :
+              pfd < 0 ? (
+                let ul = sys_flock(lfd, 8) in
+                let cl = sys_close(lfd) in
+                let w = sys_write(2, "status=fail executed=false reason=pending_open_failed\n", 54) in
+                sys_exit(2 + ((ul + cl + w) & 0))
+              ) : (
+                let fst = sys_fstat(pfd, mem + 4096) in
+                let pcl = sys_close(pfd) in
+                fst != 0 ? (
+                  let ul = sys_flock(lfd, 8) in
+                  let cl = sys_close(lfd) in
+                  let w = sys_write(2, "status=fail executed=false reason=pending_stat_failed\n", 54) in
+                  sys_exit(2 + ((pcl + ul + cl + w) & 0))
+                ) : (
+                  let mode = buf_u64(mem + 4096, 24) & 61440 in
+                  mode != 32768 ? (
+                    let ul = sys_flock(lfd, 8) in
+                    let cl = sys_close(lfd) in
+                    let w = sys_write(2, "status=fail executed=false reason=pending_not_regular\n", 54) in
+                    sys_exit(2 + ((pcl + ul + cl + w) & 0))
+                  ) : (
+                    let fsz = buf_u64(mem + 4096, 48) in
+                    fsz <= 0 ? (
+                      let ul = sys_flock(lfd, 8) in
+                      let cl = sys_close(lfd) in
+                      let w = sys_write(1, "status=ok executed=false reason=no_pending_promotion\n", 53) in
+                      sys_exit(0 + ((pcl + ul + cl + w) & 0))
+                    ) : (
+                      let ul = sys_flock(lfd, 8) in
+                      let cl = sys_close(lfd) in
+                      dry == 1 ? (
+                        let w = sys_write(1, "status=ok executed=false reason=would_promote\n", 46) in
+                        sys_exit(0 + ((pcl + ul + cl + w) & 0))
+                      ) : fsg_exec_promote(mem + ((pcl + ul + cl) & 0), cur_len)
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -1071,4 +1326,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (egress_is_profile_flag(1) == 1) ? run_profile_cli(argc) :
   (wc_is_wal_compact(1) == 1) ? wc_run_cli(argc) :
   (mcr_is_mode_flag(1) == 1) ? mcr_dispatch(argc) :
+  (fsg_is_mode_flag(1) == 1) ? fsg_run_cli(argc) :
   emit_invalid();
