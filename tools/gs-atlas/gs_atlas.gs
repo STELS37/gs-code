@@ -5835,10 +5835,10 @@ effect(mmap) fn ga_ls_app(mem:int, dst:int, pos:int, src:int, slen:int) -> int =
   let r = iterate(ga_ls_copy_step, slen, pos, st + (u0 & 0)) in
   r + slen;
 
-/// Send one IPC request over gsd.sock (fallback gsd-ipc.sock), print reply, return 0 on OK else 1.
+/// Send one IPC request over gsd-ipc.sock (fallback gsd.sock), print reply, return 0 on OK else 1.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_ipc_send_print(mem:int, req:int, rlen:int) -> int =
-  let fd0 = ga_ipc_connect(mem, 0) in
-  let fd = fd0 >= 0 ? fd0 : ga_ipc_connect(mem, 1) in
+  let fd0 = ga_ipc_connect(mem, 1) in
+  let fd = fd0 >= 0 ? fd0 : ga_ipc_connect(mem, 0) in
   fd < 0 ? (let w = sys_write(2, "ERR gsd_ipc_connect\n", 20) in 1 + (w & 0)) : (
     let w = sys_write(fd, req, rlen) in
     let rx = mem + 65536 in
