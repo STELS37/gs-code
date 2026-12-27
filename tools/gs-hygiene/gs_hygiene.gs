@@ -1511,6 +1511,644 @@ effect(mmap) fn pna_run(st:int, argc:int) -> int =
     )
   );
 
+
+/// Exact NUL-terminated match for --convergence-audit flag.
+fn is_convergence_audit(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 111 &&
+   ub(p, 4) == 110 && ub(p, 5) == 118 && ub(p, 6) == 101 && ub(p, 7) == 114 &&
+   ub(p, 8) == 103 && ub(p, 9) == 101 && ub(p, 10) == 110 && ub(p, 11) == 99 &&
+   ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 97 && ub(p, 15) == 117 &&
+   ub(p, 16) == 100 && ub(p, 17) == 105 && ub(p, 18) == 116 && ub(p, 19) == 0) ? 1 : 0;
+
+/// True iff byte is JSON whitespace (space, tab, LF, CR).
+fn cva_is_ws(c:int) -> int =
+  (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+
+/// Internal step for cva_skip_ws using scratch block sc.
+effect(mmap) fn cva_skip_ws_step_sc(pos:int, i:int, sc:int) -> int =
+  let blen = buf_u64(sc, 0) in
+  let buf = buf_u64(sc, 8) in
+  pos >= blen ? pos : (cva_is_ws(ub(buf, pos)) == 1 ? (pos + 1) : pos);
+
+/// Return first non-whitespace index >= pos in buf[0..blen), using slot sc.
+effect(mmap) fn cva_skip_ws(buf:int, pos:int, blen:int, sc:int) -> int =
+  let _e = buf_set_u64(sc, 0, blen) in
+  let _b = buf_set_u64(sc, 8, buf) in
+  let rem = blen > pos ? (blen - pos) : 0 in
+  let cap = rem > 4096 ? 4096 : rem in
+  let _s = buf_set_u64(sc, 16, pos) in
+  let r = iterate(cva_skip_ws_step_sc, cap, pos, sc) in
+  r + ((_e + _b + _s) & 0);
+
+/// Compare key[0..klen) against buf[pos..pos+klen).
+effect(mmap) fn cva_eq_key_step(acc:int, j:int, sc:int) -> int =
+  acc == 0 ? 0 : (
+    let buf = buf_u64(sc, 8) in
+    let pos = buf_u64(sc, 24) in
+    let kp = buf_u64(sc, 32) in
+    ub(buf, pos + j) == ub(kp, j) ? 1 : 0
+  );
+
+/// Scan buf[start..end) for JSON key "key": and return index right after ':', or -1.
+effect(mmap) fn cva_find_key_step(acc:int, i:int, sc:int) -> int =
+  acc >= 0 ? acc : (
+    let buf = buf_u64(sc, 8) in
+    let end = buf_u64(sc, 0) in
+    let start = buf_u64(sc, 16) in
+    let klen = buf_u64(sc, 40) in
+    let p = start + i in
+    (p + klen + 2 >= end) ? (0 - 1) : (
+      (ub(buf, p) != 34 || ub(buf, p + klen + 1) != 34) ? (0 - 1) : (
+        let _p = buf_set_u64(sc, 24, p + 1) in
+        let eq = iterate(cva_eq_key_step, klen, 1, sc) in
+        eq == 0 ? ((0 - 1) + (_p & 0)) : (
+          let after_q = p + klen + 2 in
+          let cpos = cva_skip_ws(buf, after_q, end, sc + 48) in
+          (cpos < end && ub(buf, cpos) == 58) ? (cpos + 1 + (_p & 0)) : ((0 - 1) + (_p & 0))
+        )
+      )
+    )
+  );
+
+/// Find byte offset immediately after ':' (whitespace skipped) for JSON key, or -1.
+effect(mmap) fn cva_find_val_pos(buf:int, start:int, end:int, kp:int, klen:int, sc:int) -> int =
+  let _0 = buf_set_u64(sc, 0, end) + buf_set_u64(sc, 8, buf) + buf_set_u64(sc, 16, start) in
+  let _1 = buf_set_u64(sc, 32, kp) + buf_set_u64(sc, 40, klen) in
+  let span = end > start ? (end - start) : 0 in
+  let colon_after = iterate(cva_find_key_step, span, 0 - 1, sc) in
+  colon_after < 0 ? ((0 - 1) + ((_0 + _1) & 0)) : (
+    cva_skip_ws(buf, colon_after, end, sc + 48) + ((_0 + _1) & 0)
+  );
+
+/// Parse one decimal digit into accumulator (sc[0]=buf, sc[8]=end, sc[16]=pos, sc[24]=digits, sc[32]=neg).
+effect(mmap) fn cva_pint_step(acc:int, i:int, sc:int) -> int =
+  let buf = buf_u64(sc, 0) in
+  let end = buf_u64(sc, 8) in
+  let p = buf_u64(sc, 16) in
+  p >= end ? acc : (
+    let c = ub(buf, p) in
+    (c < 48 || c > 57) ? acc : (
+      let _p = buf_set_u64(sc, 16, p + 1) + buf_set_u64(sc, 24, buf_u64(sc, 24) + 1) in
+      acc * 10 + (c - 48) + (_p & 0)
+    )
+  );
+
+/// Parse signed integer at buf[pos..end); returns value and writes found (0/1) to sc[40].
+effect(mmap) fn cva_parse_int_at(buf:int, pos:int, end:int, sc:int) -> int =
+  (pos < 0 || pos >= end) ? (let _f = buf_set_u64(sc, 40, 0) in 0 + (_f & 0)) : (
+    let neg = ub(buf, pos) == 45 ? 1 : 0 in
+    let p0 = pos + neg in
+    let _0 = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, end) + buf_set_u64(sc, 16, p0) + buf_set_u64(sc, 24, 0) in
+    let v = iterate(cva_pint_step, 20, 0, sc) in
+    let digits = buf_u64(sc, 24) in
+    digits == 0 ? (let _f = buf_set_u64(sc, 40, 0) in 0 + ((_0 + _f) & 0)) : (
+      let _f = buf_set_u64(sc, 40, 1) in
+      (neg == 1 ? (0 - v) : v) + ((_0 + _f) & 0)
+    )
+  );
+
+/// Read integer field from JSON range [start, end), returning dflt if missing/non-int.
+effect(mmap) fn cva_json_int_or(buf:int, start:int, end:int, kp:int, klen:int, dflt:int, sc:int) -> int =
+  let vp = cva_find_val_pos(buf, start, end, kp, klen, sc) in
+  vp < 0 ? dflt : (
+    let v = cva_parse_int_at(buf, vp, end, sc + 128) in
+    buf_u64(sc + 128, 40) == 1 ? v : dflt
+  );
+
+/// Check whether JSON field "kp" in [start, end) has literal value true.
+effect(mmap) fn cva_json_bool_true(buf:int, start:int, end:int, kp:int, klen:int, sc:int) -> int =
+  let vp = cva_find_val_pos(buf, start, end, kp, klen, sc) in
+  (vp < 0 || vp + 4 > end) ? 0 : (
+    (ub(buf, vp) == 116 && ub(buf, vp + 1) == 114 && ub(buf, vp + 2) == 117 && ub(buf, vp + 3) == 101) ? 1 : 0
+  );
+
+/// Check whether JSON field "kp" in [start, end) has a non-empty quoted string value.
+effect(mmap) fn cva_json_nonempty_str(buf:int, start:int, end:int, kp:int, klen:int, sc:int) -> int =
+  let vp = cva_find_val_pos(buf, start, end, kp, klen, sc) in
+  (vp < 0 || vp + 2 > end) ? 0 : (
+    (ub(buf, vp) == 34 && ub(buf, vp + 1) != 34) ? 1 : 0
+  );
+
+/// Step to find matching '}' for an object starting at sc[0]=buf, sc[8]=end, sc[16]=pos.
+effect(mmap) fn cva_obj_end_step(depth:int, i:int, sc:int) -> int =
+  depth <= 0 ? 0 : (
+    let buf = buf_u64(sc, 0) in
+    let end = buf_u64(sc, 8) in
+    let p = buf_u64(sc, 16) in
+    p >= end ? 0 : (
+      let c = ub(buf, p) in
+      let _p = buf_set_u64(sc, 16, p + 1) in
+      let _e = c == 125 && depth == 1 ? buf_set_u64(sc, 24, p + 1) : 0 in
+      let nd = c == 123 ? (depth + 1) : (c == 125 ? (depth - 1) : depth) in
+      nd + ((_p + _e) & 0)
+    )
+  );
+
+/// Return start..end of nested JSON object under key "kp" (written to sc[32], sc[40]); returns 1 if found.
+effect(mmap) fn cva_find_obj_range(buf:int, start:int, end:int, kp:int, klen:int, sc:int) -> int =
+  let vp = cva_find_val_pos(buf, start, end, kp, klen, sc + 64) in
+  (vp < 0 || vp >= end || ub(buf, vp) != 123) ? 0 : (
+    let _0 = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, end) + buf_set_u64(sc, 16, vp + 1) + buf_set_u64(sc, 24, 0) in
+    let span = end > (vp + 1) ? (end - vp - 1) : 0 in
+    let _r = iterate(cva_obj_end_step, span, 1, sc) in
+    let oe = buf_u64(sc, 24) in
+    oe <= vp ? (0 + ((_0 + _r) & 0)) : (
+      let _s = buf_set_u64(sc, 32, vp) + buf_set_u64(sc, 40, oe) in
+      1 + ((_0 + _r + _s) & 0)
+    )
+  );
+
+/// Count top-level keys in a JSON object; non-dict JSON (e.g. []) yields 0 matching Python load().
+effect(mmap) fn cva_docker_key_step(acc:int, i:int, sc:int) -> int =
+  let buf = buf_u64(sc, 0) in
+  let end = buf_u64(sc, 8) in
+  let p = buf_u64(sc, 16) in
+  let depth = buf_u64(sc, 24) in
+  p >= end ? acc : (
+    let c = ub(buf, p) in
+    let _p = buf_set_u64(sc, 16, p + 1) in
+    let in_str = buf_u64(sc, 32) in
+    let esc = buf_u64(sc, 40) in
+    in_str == 1 ? (
+      esc == 1 ? (let _e = buf_set_u64(sc, 40, 0) in acc + ((_p + _e) & 0)) :
+      c == 92 ? (let _e = buf_set_u64(sc, 40, 1) in acc + ((_p + _e) & 0)) :
+      c == 34 ? (let _s = buf_set_u64(sc, 32, 0) in acc + ((_p + _s) & 0)) :
+      acc + (_p & 0)
+    ) : (
+      c == 34 ? (let _s = buf_set_u64(sc, 32, 1) in acc + ((_p + _s) & 0)) :
+      c == 123 ? (let _d = buf_set_u64(sc, 24, depth + 1) in acc + ((_p + _d) & 0)) :
+      c == 125 ? (let _d = buf_set_u64(sc, 24, depth > 0 ? (depth - 1) : 0) in acc + ((_p + _d) & 0)) :
+      (c == 58 && depth == 1) ? (acc + 1 + (_p & 0)) :
+      acc + (_p & 0)
+    )
+  );
+
+/// Return docker_pending count from docker-gc-pending.json bytes.
+effect(mmap) fn cva_docker_pending_cnt(buf:int, blen:int, sc:int) -> int =
+  let p0 = cva_skip_ws(buf, 0, blen, sc + 64) in
+  (p0 >= blen || ub(buf, p0) != 123) ? 0 : (
+    let _0 = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) + buf_set_u64(sc, 16, p0) in
+    let _1 = buf_set_u64(sc, 24, 0) + buf_set_u64(sc, 32, 0) + buf_set_u64(sc, 40, 0) in
+    let span = blen > p0 ? (blen - p0) : 0 in
+    iterate(cva_docker_key_step, span, 0, sc) + ((_0 + _1) & 0)
+  );
+
+/// One read() chunk into dst[total..max_len) for cva_read_file.
+effect(openat, read, close, mmap) fn cva_read_step(total:int, i:int, sc:int) -> int =
+  let fd = buf_u64(sc, 0) in
+  let dst = buf_u64(sc, 8) in
+  let max_len = buf_u64(sc, 16) in
+  let done = buf_u64(sc, 24) in
+  (done == 1 || total >= max_len) ? total : (
+    let n = sys_read(fd, dst + total, max_len - total) in
+    n <= 0 ? (let _d = buf_set_u64(sc, 24, 1) in total + (_d & 0)) : (total + n)
+  );
+
+/// Read <dir>/<fname> into dst[0..max_len); returns byte count or -1 if open failed.
+effect(openat, read, close, mmap) fn cva_read_rel(base:int, fname_ptr:int, flen:int, dst:int, max_len:int) -> int =
+  let slots = base + 1600 in
+  let dirp = base in
+  let dl = buf_u64(slots, 0) in
+  let fp = base + 512 in
+  let sc = base + 1536 in
+  (dl + 1 + flen >= 1024) ? (0 - 1) : (
+    let _c0 = sogc_copy_cstr(fp, dirp, dl, sc) in
+    let _sl = buf_set_byte(fp, dl, 47) in
+    let _c1 = sogc_copy_cstr(fp + dl + 1, fname_ptr, flen, sc) in
+    let fd = sys_openat(0 - 100, fp, 0, 0) in
+    fd < 0 ? ((0 - 1) + ((_c0 + _sl + _c1) & 0)) : (
+      let rsc = base + 1856 in
+      let _0 = buf_set_u64(rsc, 0, fd) + buf_set_u64(rsc, 8, dst) + buf_set_u64(rsc, 16, max_len) + buf_set_u64(rsc, 24, 0) in
+      let n = iterate(cva_read_step, 32, 0, rsc) in
+      let _cl = sys_close(fd + ((_0 + _c0 + _sl + _c1) & 0)) in
+      n + (_cl & 0)
+    )
+  );
+
+/// Parse one CLI argument for --convergence-audit (--dry-run, --dir <path>, --selftest).
+effect(mmap) fn cva_parse_arg_step(acc:int, i:int, st:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 1600 in
+  let err = buf_u64(slots, 24) in
+  err != 0 ? acc : (
+    let skip = buf_u64(slots, 112) in
+    skip == 1 ? (acc + (buf_set_u64(slots, 112, 0) & 0)) : (
+      let idx = i + 2 in
+      let argc = buf_u64(slots, 120) in
+      let ap = cli_argv_ptr(idx) in
+      sogc_is_dry_run(ap) == 1 ? (acc + (buf_set_u64(slots, 8, 1) & 0)) :
+      w24_rob_is_selftest_arg(ap) == 1 ? (acc + (buf_set_u64(slots, 16, 1) & 0)) :
+      sogc_is_dir(ap) == 1 ? (
+        idx + 1 >= argc ? (acc + (buf_set_u64(slots, 24, 64) & 0)) : (
+          let vp = cli_argv_ptr(idx + 1) in
+          let vl = bslice_cstr_len(vp, 512) in
+          (vl <= 0 || vl >= 512) ? (acc + (buf_set_u64(slots, 24, 64) & 0)) : (
+            let _c = sogc_copy_cstr(base, vp, vl, base + 1536) in
+            let _s = buf_set_u64(slots, 0, vl) + buf_set_u64(slots, 112, 1) in
+            acc + ((_c + _s) & 0)
+          )
+        )
+      ) : (acc + (buf_set_u64(slots, 24, 64) & 0))
+    )
+  );
+
+/// Write literal "rem" into dst and return length 3.
+effect(mmap) fn cva_s_rem(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 109) in
+  let _cn = buf_set_byte(dst, 3, 0) in
+  3 + ((_c0 + _cn) & 0);
+
+/// Write literal "miss" into dst and return length 4.
+effect(mmap) fn cva_s_miss(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 115) in
+  let _cn = buf_set_byte(dst, 4, 0) in
+  4 + ((_c0 + _cn) & 0);
+
+/// Write literal "ok" into dst and return length 2.
+effect(mmap) fn cva_s_ok(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 111) + buf_set_byte(dst, 1, 107) in
+  let _cn = buf_set_byte(dst, 2, 0) in
+  2 + ((_c0 + _cn) & 0);
+
+/// Write literal "fp" into dst and return length 2.
+effect(mmap) fn cva_s_fp(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 102) + buf_set_byte(dst, 1, 112) in
+  let _cn = buf_set_byte(dst, 2, 0) in
+  2 + ((_c0 + _cn) & 0);
+
+/// Write literal "github-salvage-offload.json" into dst and return length 27.
+effect(mmap) fn cva_s_github_salvage_offload_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 103) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 104) in
+  let _c1 = buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 98) + buf_set_byte(dst, 6, 45) + buf_set_byte(dst, 7, 115) in
+  let _c2 = buf_set_byte(dst, 8, 97) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 97) in
+  let _c3 = buf_set_byte(dst, 12, 103) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 45) + buf_set_byte(dst, 15, 111) in
+  let _c4 = buf_set_byte(dst, 16, 102) + buf_set_byte(dst, 17, 102) + buf_set_byte(dst, 18, 108) + buf_set_byte(dst, 19, 111) in
+  let _c5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 100) + buf_set_byte(dst, 22, 46) + buf_set_byte(dst, 23, 106) in
+  let _c6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) in
+  let _cn = buf_set_byte(dst, 27, 0) in
+  27 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _cn) & 0);
+
+/// Write literal "remaining_dirs" into dst and return length 14.
+effect(mmap) fn cva_s_remaining_dirs(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 109) + buf_set_byte(dst, 3, 97) in
+  let _c1 = buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 110) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 110) in
+  let _c2 = buf_set_byte(dst, 8, 103) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 100) + buf_set_byte(dst, 11, 105) in
+  let _c3 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 115) in
+  let _cn = buf_set_byte(dst, 14, 0) in
+  14 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "trading-public-data-gc.json" into dst and return length 27.
+effect(mmap) fn cva_s_trading_public_data_gc_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 116) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 100) in
+  let _c1 = buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 110) + buf_set_byte(dst, 6, 103) + buf_set_byte(dst, 7, 45) in
+  let _c2 = buf_set_byte(dst, 8, 112) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 98) + buf_set_byte(dst, 11, 108) in
+  let _c3 = buf_set_byte(dst, 12, 105) + buf_set_byte(dst, 13, 99) + buf_set_byte(dst, 14, 45) + buf_set_byte(dst, 15, 100) in
+  let _c4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 45) in
+  let _c5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 46) + buf_set_byte(dst, 23, 106) in
+  let _c6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) in
+  let _cn = buf_set_byte(dst, 27, 0) in
+  27 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _cn) & 0);
+
+/// Write literal "candidate_count" into dst and return length 15.
+effect(mmap) fn cva_s_candidate_count(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 99) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 110) + buf_set_byte(dst, 3, 100) in
+  let _c1 = buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 100) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 116) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 111) in
+  let _c3 = buf_set_byte(dst, 12, 117) + buf_set_byte(dst, 13, 110) + buf_set_byte(dst, 14, 116) in
+  let _cn = buf_set_byte(dst, 15, 0) in
+  15 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "backlog_count" into dst and return length 13.
+effect(mmap) fn cva_s_backlog_count(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 98) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 108) + buf_set_byte(dst, 5, 111) + buf_set_byte(dst, 6, 103) + buf_set_byte(dst, 7, 95) in
+  let _c2 = buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 111) + buf_set_byte(dst, 10, 117) + buf_set_byte(dst, 11, 110) in
+  let _c3 = buf_set_byte(dst, 12, 116) in
+  let _cn = buf_set_byte(dst, 13, 0) in
+  13 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "myvpn-cache-direct.json" into dst and return length 23.
+effect(mmap) fn cva_s_myvpn_cache_direct_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 97) in
+  let _c2 = buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 104) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 45) in
+  let _c3 = buf_set_byte(dst, 12, 100) + buf_set_byte(dst, 13, 105) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 101) in
+  let _c4 = buf_set_byte(dst, 16, 99) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 46) + buf_set_byte(dst, 19, 106) in
+  let _c5 = buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 111) + buf_set_byte(dst, 22, 110) in
+  let _cn = buf_set_byte(dst, 23, 0) in
+  23 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _cn) & 0);
+
+/// Write literal "direct_count" into dst and return length 12.
+effect(mmap) fn cva_s_direct_count(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 105) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 99) + buf_set_byte(dst, 5, 116) + buf_set_byte(dst, 6, 95) + buf_set_byte(dst, 7, 99) in
+  let _c2 = buf_set_byte(dst, 8, 111) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 110) + buf_set_byte(dst, 11, 116) in
+  let _cn = buf_set_byte(dst, 12, 0) in
+  12 + ((_c0 + _c1 + _c2 + _cn) & 0);
+
+/// Write literal "deleted" into dst and return length 7.
+effect(mmap) fn cva_s_deleted(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 116) + buf_set_byte(dst, 5, 101) + buf_set_byte(dst, 6, 100) in
+  let _cn = buf_set_byte(dst, 7, 0) in
+  7 + ((_c0 + _c1 + _cn) & 0);
+
+/// Write literal "myvpn-cache-recovery.json" into dst and return length 25.
+effect(mmap) fn cva_s_myvpn_cache_recovery_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 97) in
+  let _c2 = buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 104) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 45) in
+  let _c3 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 99) + buf_set_byte(dst, 15, 111) in
+  let _c4 = buf_set_byte(dst, 16, 118) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 114) + buf_set_byte(dst, 19, 121) in
+  let _c5 = buf_set_byte(dst, 20, 46) + buf_set_byte(dst, 21, 106) + buf_set_byte(dst, 22, 115) + buf_set_byte(dst, 23, 111) in
+  let _c6 = buf_set_byte(dst, 24, 110) in
+  let _cn = buf_set_byte(dst, 25, 0) in
+  25 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _cn) & 0);
+
+/// Write literal "recovery_count" into dst and return length 14.
+effect(mmap) fn cva_s_recovery_count(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 111) in
+  let _c1 = buf_set_byte(dst, 4, 118) + buf_set_byte(dst, 5, 101) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 121) in
+  let _c2 = buf_set_byte(dst, 8, 95) + buf_set_byte(dst, 9, 99) + buf_set_byte(dst, 10, 111) + buf_set_byte(dst, 11, 117) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 116) in
+  let _cn = buf_set_byte(dst, 14, 0) in
+  14 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "myvpn-source-vault-offload.json" into dst and return length 31.
+effect(mmap) fn cva_s_myvpn_source_vault_offload_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 111) in
+  let _c2 = buf_set_byte(dst, 8, 117) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 45) + buf_set_byte(dst, 13, 118) + buf_set_byte(dst, 14, 97) + buf_set_byte(dst, 15, 117) in
+  let _c4 = buf_set_byte(dst, 16, 108) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 45) + buf_set_byte(dst, 19, 111) in
+  let _c5 = buf_set_byte(dst, 20, 102) + buf_set_byte(dst, 21, 102) + buf_set_byte(dst, 22, 108) + buf_set_byte(dst, 23, 111) in
+  let _c6 = buf_set_byte(dst, 24, 97) + buf_set_byte(dst, 25, 100) + buf_set_byte(dst, 26, 46) + buf_set_byte(dst, 27, 106) in
+  let _c7 = buf_set_byte(dst, 28, 115) + buf_set_byte(dst, 29, 111) + buf_set_byte(dst, 30, 110) in
+  let _cn = buf_set_byte(dst, 31, 0) in
+  31 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _cn) & 0);
+
+/// Write literal "remaining_candidates" into dst and return length 20.
+effect(mmap) fn cva_s_remaining_candidates(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 114) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 109) + buf_set_byte(dst, 3, 97) in
+  let _c1 = buf_set_byte(dst, 4, 105) + buf_set_byte(dst, 5, 110) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 110) in
+  let _c2 = buf_set_byte(dst, 8, 103) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 97) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 100) + buf_set_byte(dst, 14, 105) + buf_set_byte(dst, 15, 100) in
+  let _c4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 115) in
+  let _cn = buf_set_byte(dst, 20, 0) in
+  20 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _cn) & 0);
+
+/// Write literal "myvpn-dataset-vault-offload.json" into dst and return length 32.
+effect(mmap) fn cva_s_myvpn_dataset_vault_offload_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 109) + buf_set_byte(dst, 1, 121) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 112) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 100) + buf_set_byte(dst, 7, 97) in
+  let _c2 = buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 97) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 116) + buf_set_byte(dst, 13, 45) + buf_set_byte(dst, 14, 118) + buf_set_byte(dst, 15, 97) in
+  let _c4 = buf_set_byte(dst, 16, 117) + buf_set_byte(dst, 17, 108) + buf_set_byte(dst, 18, 116) + buf_set_byte(dst, 19, 45) in
+  let _c5 = buf_set_byte(dst, 20, 111) + buf_set_byte(dst, 21, 102) + buf_set_byte(dst, 22, 102) + buf_set_byte(dst, 23, 108) in
+  let _c6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 97) + buf_set_byte(dst, 26, 100) + buf_set_byte(dst, 27, 46) in
+  let _c7 = buf_set_byte(dst, 28, 106) + buf_set_byte(dst, 29, 115) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 110) in
+  let _cn = buf_set_byte(dst, 32, 0) in
+  32 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _cn) & 0);
+
+/// Write literal "docker-gc-pending.json" into dst and return length 22.
+effect(mmap) fn cva_s_docker_gc_pending_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 99) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 114) + buf_set_byte(dst, 6, 45) + buf_set_byte(dst, 7, 103) in
+  let _c2 = buf_set_byte(dst, 8, 99) + buf_set_byte(dst, 9, 45) + buf_set_byte(dst, 10, 112) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 100) + buf_set_byte(dst, 14, 105) + buf_set_byte(dst, 15, 110) in
+  let _c4 = buf_set_byte(dst, 16, 103) + buf_set_byte(dst, 17, 46) + buf_set_byte(dst, 18, 106) + buf_set_byte(dst, 19, 115) in
+  let _c5 = buf_set_byte(dst, 20, 111) + buf_set_byte(dst, 21, 110) in
+  let _cn = buf_set_byte(dst, 22, 0) in
+  22 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _cn) & 0);
+
+/// Write literal "exhaustive-convergence-track.json" into dst and return length 33.
+effect(mmap) fn cva_s_exhaustive_convergence_track_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 101) + buf_set_byte(dst, 1, 120) + buf_set_byte(dst, 2, 104) + buf_set_byte(dst, 3, 97) in
+  let _c1 = buf_set_byte(dst, 4, 117) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 105) in
+  let _c2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 45) + buf_set_byte(dst, 11, 99) in
+  let _c3 = buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 110) + buf_set_byte(dst, 14, 118) + buf_set_byte(dst, 15, 101) in
+  let _c4 = buf_set_byte(dst, 16, 114) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 110) in
+  let _c5 = buf_set_byte(dst, 20, 99) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 45) + buf_set_byte(dst, 23, 116) in
+  let _c6 = buf_set_byte(dst, 24, 114) + buf_set_byte(dst, 25, 97) + buf_set_byte(dst, 26, 99) + buf_set_byte(dst, 27, 107) in
+  let _c7 = buf_set_byte(dst, 28, 46) + buf_set_byte(dst, 29, 106) + buf_set_byte(dst, 30, 115) + buf_set_byte(dst, 31, 111) in
+  let _c8 = buf_set_byte(dst, 32, 110) in
+  let _cn = buf_set_byte(dst, 33, 0) in
+  33 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _cn) & 0);
+
+/// Write literal "workspace_stale" into dst and return length 15.
+effect(mmap) fn cva_s_workspace_stale(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 116) in
+  let _c3 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 101) in
+  let _cn = buf_set_byte(dst, 15, 0) in
+  15 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "zero_streak" into dst and return length 11.
+effect(mmap) fn cva_s_zero_streak(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 122) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 111) in
+  let _c1 = buf_set_byte(dst, 4, 95) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 114) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 97) + buf_set_byte(dst, 10, 107) in
+  let _cn = buf_set_byte(dst, 11, 0) in
+  11 + ((_c0 + _c1 + _c2 + _cn) & 0);
+
+/// Write literal "workspace_generated" into dst and return length 19.
+effect(mmap) fn cva_s_workspace_generated(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 103) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 97) in
+  let _c4 = buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 100) in
+  let _cn = buf_set_byte(dst, 19, 0) in
+  19 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _cn) & 0);
+
+/// Write literal "workspace-stale-gc.json" into dst and return length 23.
+effect(mmap) fn cva_s_workspace_stale_gc_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 45) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 116) in
+  let _c3 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 45) in
+  let _c4 = buf_set_byte(dst, 16, 103) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 46) + buf_set_byte(dst, 19, 106) in
+  let _c5 = buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 111) + buf_set_byte(dst, 22, 110) in
+  let _cn = buf_set_byte(dst, 23, 0) in
+  23 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _cn) & 0);
+
+/// Write literal "deleted_bytes" into dst and return length 13.
+effect(mmap) fn cva_s_deleted_bytes(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 116) + buf_set_byte(dst, 5, 101) + buf_set_byte(dst, 6, 100) + buf_set_byte(dst, 7, 95) in
+  let _c2 = buf_set_byte(dst, 8, 98) + buf_set_byte(dst, 9, 121) + buf_set_byte(dst, 10, 116) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 115) in
+  let _cn = buf_set_byte(dst, 13, 0) in
+  13 + ((_c0 + _c1 + _c2 + _c3 + _cn) & 0);
+
+/// Write literal "freed_bytes" into dst and return length 11.
+effect(mmap) fn cva_s_freed_bytes(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 102) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 101) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 100) + buf_set_byte(dst, 5, 95) + buf_set_byte(dst, 6, 98) + buf_set_byte(dst, 7, 121) in
+  let _c2 = buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 115) in
+  let _cn = buf_set_byte(dst, 11, 0) in
+  11 + ((_c0 + _c1 + _c2 + _cn) & 0);
+
+/// Write literal "inventory_complete" into dst and return length 18.
+effect(mmap) fn cva_s_inventory_complete(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 105) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 116) + buf_set_byte(dst, 6, 111) + buf_set_byte(dst, 7, 114) in
+  let _c2 = buf_set_byte(dst, 8, 121) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 111) in
+  let _c3 = buf_set_byte(dst, 12, 109) + buf_set_byte(dst, 13, 112) + buf_set_byte(dst, 14, 108) + buf_set_byte(dst, 15, 101) in
+  let _c4 = buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) in
+  let _cn = buf_set_byte(dst, 18, 0) in
+  18 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _cn) & 0);
+
+/// Write literal "inventory_fingerprint" into dst and return length 21.
+effect(mmap) fn cva_s_inventory_fingerprint(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 105) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 118) + buf_set_byte(dst, 3, 101) in
+  let _c1 = buf_set_byte(dst, 4, 110) + buf_set_byte(dst, 5, 116) + buf_set_byte(dst, 6, 111) + buf_set_byte(dst, 7, 114) in
+  let _c2 = buf_set_byte(dst, 8, 121) + buf_set_byte(dst, 9, 95) + buf_set_byte(dst, 10, 102) + buf_set_byte(dst, 11, 105) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 103) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 114) in
+  let _c4 = buf_set_byte(dst, 16, 112) + buf_set_byte(dst, 17, 114) + buf_set_byte(dst, 18, 105) + buf_set_byte(dst, 19, 110) in
+  let _c5 = buf_set_byte(dst, 20, 116) in
+  let _cn = buf_set_byte(dst, 21, 0) in
+  21 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _cn) & 0);
+
+/// Write literal "workspace-generated-gc.json" into dst and return length 27.
+effect(mmap) fn cva_s_workspace_generated_gc_json(dst:int) -> int =
+  let _c0 = buf_set_byte(dst, 0, 119) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 107) in
+  let _c1 = buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _c2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 45) + buf_set_byte(dst, 10, 103) + buf_set_byte(dst, 11, 101) in
+  let _c3 = buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 97) in
+  let _c4 = buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 100) + buf_set_byte(dst, 19, 45) in
+  let _c5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 46) + buf_set_byte(dst, 23, 106) in
+  let _c6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) in
+  let _cn = buf_set_byte(dst, 27, 0) in
+  27 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _cn) & 0);
+
+/// Run built-in synthetic selftest for --convergence-audit (6/6 assertions).
+effect(write, mmap) fn cva_run_selftest(base:int) -> int =
+  let sc = base + 133120 + 60000 in
+  let buf = base + 2048 in
+  let _0 = buf_set_byte(buf, 0, 123) + buf_set_byte(buf, 1, 34) + buf_set_byte(buf, 2, 114) + buf_set_byte(buf, 3, 101) in
+  let _1 = buf_set_byte(buf, 4, 109) + buf_set_byte(buf, 5, 34) + buf_set_byte(buf, 6, 58) + buf_set_byte(buf, 7, 32) in
+  let _2 = buf_set_byte(buf, 8, 52) + buf_set_byte(buf, 9, 50) + buf_set_byte(buf, 10, 44) + buf_set_byte(buf, 11, 34) in
+  let _3 = buf_set_byte(buf, 12, 111) + buf_set_byte(buf, 13, 107) + buf_set_byte(buf, 14, 34) + buf_set_byte(buf, 15, 58) in
+  let _4 = buf_set_byte(buf, 16, 116) + buf_set_byte(buf, 17, 114) + buf_set_byte(buf, 18, 117) + buf_set_byte(buf, 19, 101) in
+  let _5 = buf_set_byte(buf, 20, 44) + buf_set_byte(buf, 21, 34) + buf_set_byte(buf, 22, 102) + buf_set_byte(buf, 23, 112) in
+  let _6 = buf_set_byte(buf, 24, 34) + buf_set_byte(buf, 25, 58) + buf_set_byte(buf, 26, 34) + buf_set_byte(buf, 27, 97) in
+  let _7 = buf_set_byte(buf, 28, 34) + buf_set_byte(buf, 29, 125) in
+  let t1 = cva_json_int_or(buf, 0, 30, buf + 192, cva_s_rem(buf + 192), 0 - 1, sc) == 42 ? 1 : 0 in
+  let t2 = cva_json_int_or(buf, 0, 30, buf + 192, cva_s_miss(buf + 192), 0 - 1, sc) == (0 - 1) ? 1 : 0 in
+  let t3 = cva_json_bool_true(buf, 0, 30, buf + 192, cva_s_ok(buf + 192), sc) == 1 ? 1 : 0 in
+  let t4 = cva_json_nonempty_str(buf, 0, 30, buf + 192, cva_s_fp(buf + 192), sc) == 1 ? 1 : 0 in
+  let b2 = buf + 64 in
+  let _a = buf_set_byte(b2, 0, 91) + buf_set_byte(b2, 1, 93) in
+  let t5 = cva_docker_pending_cnt(b2, 2, sc) == 0 ? 1 : 0 in
+  let b3 = buf + 128 in
+  let _b = buf_set_byte(b3, 0, 123) + buf_set_byte(b3, 1, 34) + buf_set_byte(b3, 2, 120) + buf_set_byte(b3, 3, 34) + buf_set_byte(b3, 4, 58) + buf_set_byte(b3, 5, 49) + buf_set_byte(b3, 6, 125) in
+  let t6 = cva_docker_pending_cnt(b3, 7, sc) == 1 ? 1 : 0 in
+  let pass = t1 + t2 + t3 + t4 + t5 + t6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _a + _b) & 0) in
+  pass == 6 ? (let w = sys_write(1, "CONVERGENCE_AUDIT_SELFTEST=PASS 6/6\n", 36) in 0 + (w & 0)) :
+              (let w = sys_write(2, "CONVERGENCE_AUDIT_SELFTEST=FAIL\n", 32) in 1 + (w & 0));
+
+/// Evaluate one hard backlog entry and bump hard_nonzero / hard_unknown slots.
+effect(mmap) fn cva_record_backlog(slots:int, val:int) -> int =
+  val < 0 ? buf_set_u64(slots, 40, buf_u64(slots, 40) + 1) :
+  val > 0 ? buf_set_u64(slots, 32, buf_u64(slots, 32) + 1) : 0;
+
+/// Run read-only --convergence-audit mode and return exit code (0 OK, 64 bad flags / dir error).
+effect(openat, read, close, write, mmap) fn cva_run(st:int, argc:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 1600 in
+  let d0 = pna_put_default_dir(base) in
+  let _i0 = buf_set_u64(slots, 0, d0) + buf_set_u64(slots, 8, 1) + buf_set_u64(slots, 16, 0) in
+  let _i1 = buf_set_u64(slots, 24, 0) + buf_set_u64(slots, 32, 0) + buf_set_u64(slots, 40, 0) + buf_set_u64(slots, 48, 0) in
+  let _i2 = buf_set_u64(slots, 112, 0) + buf_set_u64(slots, 120, argc) in
+  let _pa = argc > 2 ? iterate(cva_parse_arg_step, argc - 2, 0, st) : 0 in
+  buf_u64(slots, 24) != 0 ? (
+    let w = sys_write(2, "CONVERGENCE_AUDIT=ERR code=64 msg=bad_args\n", 43) in
+    64 + ((_i0 + _i1 + _i2 + _pa + w) & 0)
+  ) :
+  buf_u64(slots, 16) == 1 ? (cva_run_selftest(base) + ((_i0 + _i1 + _i2 + _pa) & 0)) : (
+    let dl = buf_u64(slots, 0) in
+    let dfd = sys_openat(0 - 100, base, 589824, 0) in
+    dfd < 0 ? (
+      let w = sys_write(2, "CONVERGENCE_AUDIT=ERR code=64 msg=open_dir\n", 43) in
+      64 + ((_i0 + _i1 + _i2 + _pa + w) & 0)
+    ) : (
+      let _cd = sys_close(dfd) in
+      let fb = base + 2048 in
+      let tb = base + 133120 in
+      let sc = base + 195000 in
+      let osc = base + 196000 in
+      let kb = base + 194000 in
+      let n1 = cva_read_rel(base, kb, cva_s_github_salvage_offload_json(kb), fb, 131072) in
+      let v1 = n1 > 0 ? cva_json_int_or(fb, 0, n1, kb, cva_s_remaining_dirs(kb), 0 - 1, sc) : (0 - 1) in
+      let _r1 = cva_record_backlog(slots, v1) in
+      let n2 = cva_read_rel(base, kb, cva_s_trading_public_data_gc_json(kb), fb, 131072) in
+      let v2a = n2 > 0 ? cva_json_int_or(fb, 0, n2, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let v2 = (v2a >= 0 || n2 <= 0) ? v2a : cva_json_int_or(fb, 0, n2, kb, cva_s_backlog_count(kb), 0 - 1, sc) in
+      let _r2 = cva_record_backlog(slots, v2) in
+      let n3 = cva_read_rel(base, kb, cva_s_myvpn_cache_direct_json(kb), fb, 131072) in
+      let c3a = n3 > 0 ? cva_json_int_or(fb, 0, n3, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let c3 = (c3a >= 0 || n3 <= 0) ? c3a : cva_json_int_or(fb, 0, n3, kb, cva_s_direct_count(kb), 0 - 1, sc) in
+      let d3 = n3 > 0 ? cva_json_int_or(fb, 0, n3, kb, cva_s_deleted(kb), 0, sc) : 0 in
+      let v3 = c3 >= 0 ? (c3 > d3 ? (c3 - d3) : 0) : (0 - 1) in
+      let _r3 = cva_record_backlog(slots, v3) in
+      let n4 = cva_read_rel(base, kb, cva_s_myvpn_cache_recovery_json(kb), fb, 131072) in
+      let v4a = n4 > 0 ? cva_json_int_or(fb, 0, n4, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let v4 = (v4a >= 0 || n4 <= 0) ? v4a : cva_json_int_or(fb, 0, n4, kb, cva_s_recovery_count(kb), 0 - 1, sc) in
+      let _r4 = cva_record_backlog(slots, v4) in
+      let n5 = cva_read_rel(base, kb, cva_s_myvpn_source_vault_offload_json(kb), fb, 131072) in
+      let v5 = n5 > 0 ? cva_json_int_or(fb, 0, n5, kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
+      let _r5 = cva_record_backlog(slots, v5) in
+      let n6 = cva_read_rel(base, kb, cva_s_myvpn_dataset_vault_offload_json(kb), fb, 131072) in
+      let v6 = n6 > 0 ? cva_json_int_or(fb, 0, n6, kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
+      let _r6 = cva_record_backlog(slots, v6) in
+      let n7 = cva_read_rel(base, kb, cva_s_docker_gc_pending_json(kb), fb, 131072) in
+      let v7 = n7 > 0 ? cva_docker_pending_cnt(fb, n7, sc) : 0 in
+      let _r7 = cva_record_backlog(slots, v7) in
+      let nt = cva_read_rel(base, kb, cva_s_exhaustive_convergence_track_json(kb), tb, 65536) in
+      let has_st = nt > 0 ? cva_find_obj_range(tb, 0, nt, kb, cva_s_workspace_stale(kb), osc) : 0 in
+      let st_streak = has_st == 1 ? cva_json_int_or(tb, buf_u64(osc, 32), buf_u64(osc, 40), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
+      let has_gn = nt > 0 ? cva_find_obj_range(tb, 0, nt, kb, cva_s_workspace_generated(kb), osc) : 0 in
+      let gn_streak = has_gn == 1 ? cva_json_int_or(tb, buf_u64(osc, 32), buf_u64(osc, 40), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
+      let ns = cva_read_rel(base, kb, cva_s_workspace_stale_gc_json(kb), fb, 131072) in
+      let sva = ns > 0 ? cva_json_int_or(fb, 0, ns, kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
+      let sv = (sva >= 0 || ns <= 0) ? sva : cva_json_int_or(fb, 0, ns, kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
+      let scmp = (ns > 0 && cva_json_bool_true(fb, 0, ns, kb, cva_s_inventory_complete(kb), sc) == 1 && cva_json_nonempty_str(fb, 0, ns, kb, cva_s_inventory_fingerprint(kb), sc) == 1) ? 1 : 0 in
+      let sconv = (scmp == 1 && sv == 0 && st_streak >= 3) ? 1 : 0 in
+      let ng = cva_read_rel(base, kb, cva_s_workspace_generated_gc_json(kb), fb, 131072) in
+      let gva = ng > 0 ? cva_json_int_or(fb, 0, ng, kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
+      let gv = (gva >= 0 || ng <= 0) ? gva : cva_json_int_or(fb, 0, ng, kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
+      let gcmp = (ng > 0 && cva_json_bool_true(fb, 0, ng, kb, cva_s_inventory_complete(kb), sc) == 1 && cva_json_nonempty_str(fb, 0, ng, kb, cva_s_inventory_fingerprint(kb), sc) == 1) ? 1 : 0 in
+      let gconv = (gcmp == 1 && gv == 0 && gn_streak >= 3) ? 1 : 0 in
+      let sp = (sconv == 0 ? 1 : 0) + (gconv == 0 ? 1 : 0) in
+      let hnz = buf_u64(slots, 32) in
+      let huk = buf_u64(slots, 40) in
+      let safe = (hnz == 0 && huk == 0 && sp == 0) ? 1 : 0 in
+      let _w0 = sys_write(1, "CONVERGENCE_AUDIT safe_converged=", 33) in
+      let o0 = w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), safe) in
+      let o1 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o0, 32, 104, 97, 114), 100, 95, 110, 111), 110, 122, 101, 114) in
+      let o2 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o1, 111), 61), hnz) in
+      let o3 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o2, 32, 104, 97, 114), 100, 95, 117, 110), 107, 110, 111, 119) in
+      let o4 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o3, 110), 61), huk) in
+      let o5 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o4, 32, 115, 119, 101), 101, 112, 115, 95), 112, 101, 110, 100) in
+      let o6 = w24_rob_ob_put_int(w24_rob_ob_put4(o5, 105, 110, 103, 61), sp) in
+      let o7 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o6, 32, 115, 116, 97), 108, 101, 95, 115), 116, 114, 101, 97) in
+      let o8 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o7, 107), 61), st_streak) in
+      let o9 = w24_rob_ob_put4(w24_rob_ob_put4(w24_rob_ob_put4(o8, 32, 103, 101, 110), 95, 115, 116, 114), 101, 97, 107, 61) in
+      let o10 = w24_rob_ob_put_int(o9, gn_streak) in
+      let o11 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put4(w24_rob_ob_put4(o10, 32, 115, 116, 97), 108, 101, 95, 118), 97), 108), 61), sv), 32) in
+      let _fl0 = w24_rob_ob_flush(o11) in
+      let _w1 = sys_write(1, "stale_cmp=", 10) in
+      let p0 = w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), scmp) in
+      let p1 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put4(w24_rob_ob_put4(p0, 32, 103, 101, 110), 95, 99, 109, 112), 61), gcmp) in
+      let p2 = w24_rob_ob_put_int(w24_rob_ob_put4(w24_rob_ob_put4(p1, 32, 100, 111, 99), 107, 101, 114, 61), v7) in
+      let p3 = w24_rob_ob_put(p2, 10) in
+      let _fl1 = w24_rob_ob_flush(p3) in
+      (_cd + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7 + _w0 + _fl0 + _w1 + _fl1 + dl) & 0
+    )
+  );
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -1527,6 +2165,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   is_project_namespace_audit(a1) == 1 ? (
     let rc = pna_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  is_convergence_audit(a1) == 1 ? (
+    let rc = cva_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
