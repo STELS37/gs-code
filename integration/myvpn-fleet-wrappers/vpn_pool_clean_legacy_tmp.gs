@@ -65,14 +65,14 @@ effect(mmap) fn s_tmp(b:int) -> int =
 
 /// Writes the --selftest CLI flag literal into the buffer.
 effect(mmap) fn s_selftest(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 45) in
-  let _1 = vpc_sb(b, 1, 45) in
-  let _2 = vpc_sb(b, 2, 115) in
-  let _3 = vpc_sb(b, 3, 101) in
-  let _4 = vpc_sb(b, 4, 108) in
-  let _5 = vpc_sb(b, 5, 102) in
-  let _6 = vpc_sb(b, 6, 116) in
-  let _7 = vpc_sb(b, 7, 101) in
+  let _0 = (buf_set_u64(b, 0, 7310580710873705773) & 0) in
+  let _1 = 0 in
+  let _2 = 0 in
+  let _3 = 0 in
+  let _4 = 0 in
+  let _5 = 0 in
+  let _6 = 0 in
+  let _7 = 0 in
   let _8 = vpc_sb(b, 8, 115) in
   let _9 = vpc_sb(b, 9, 116) in
   let _10 = vpc_sb(b, 10, 0) in
@@ -91,56 +91,56 @@ effect(mmap) fn s_dir(b:int) -> int =
 // "[vpnpool] removed " (18 bytes)
 /// Writes the removed-count prefix string into the buffer.
 effect(mmap) fn s_rem_pre(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 91) in let _1 = vpc_sb(b, 1, 118) in let _2 = vpc_sb(b, 2, 112) in
-  let _3 = vpc_sb(b, 3, 110) in let _4 = vpc_sb(b, 4, 112) in let _5 = vpc_sb(b, 5, 111) in
-  let _6 = vpc_sb(b, 6, 111) in let _7 = vpc_sb(b, 7, 108) in let _8 = vpc_sb(b, 8, 93) in
-  let _9 = vpc_sb(b, 9, 32) in let _10 = vpc_sb(b, 10, 114) in let _11 = vpc_sb(b, 11, 101) in
-  let _12 = vpc_sb(b, 12, 109) in let _13 = vpc_sb(b, 13, 111) in let _14 = vpc_sb(b, 14, 118) in
-  let _15 = vpc_sb(b, 15, 101) in let _16 = vpc_sb(b, 16, 100) in let _17 = vpc_sb(b, 17, 32) in
+  let _0 = (buf_set_u64(b, 0, 7813586407190984283) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7311153560726675549) & 0) in
+  let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in
+  let _15 = 0 in let _16 = vpc_sb(b, 16, 100) in let _17 = vpc_sb(b, 17, 32) in
   18 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17) & 0);
 
 // " legacy /tmp config files\n" (26 bytes)
 /// Writes the removed-count suffix string into the buffer.
 effect(mmap) fn s_rem_suf(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 32) in let _1 = vpc_sb(b, 1, 108) in let _2 = vpc_sb(b, 2, 101) in
-  let _3 = vpc_sb(b, 3, 103) in let _4 = vpc_sb(b, 4, 97) in let _5 = vpc_sb(b, 5, 99) in
-  let _6 = vpc_sb(b, 6, 121) in let _7 = vpc_sb(b, 7, 32) in let _8 = vpc_sb(b, 8, 47) in
-  let _9 = vpc_sb(b, 9, 116) in let _10 = vpc_sb(b, 10, 109) in let _11 = vpc_sb(b, 11, 112) in
-  let _12 = vpc_sb(b, 12, 32) in let _13 = vpc_sb(b, 13, 99) in let _14 = vpc_sb(b, 14, 111) in
-  let _15 = vpc_sb(b, 15, 110) in let _16 = vpc_sb(b, 16, 102) in let _17 = vpc_sb(b, 17, 105) in
-  let _18 = vpc_sb(b, 18, 103) in let _19 = vpc_sb(b, 19, 32) in let _20 = vpc_sb(b, 20, 102) in
-  let _21 = vpc_sb(b, 21, 105) in let _22 = vpc_sb(b, 22, 108) in let _23 = vpc_sb(b, 23, 101) in
+  let _0 = (buf_set_u64(b, 0, 2340010751393360928) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7957688057563280431) & 0) in
+  let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in
+  let _15 = 0 in let _16 = (buf_set_u64(b, 16, 7308332182666701158) & 0) in let _17 = 0 in
+  let _18 = 0 in let _19 = 0 in let _20 = 0 in
+  let _21 = 0 in let _22 = 0 in let _23 = 0 in
   let _24 = vpc_sb(b, 24, 115) in let _25 = vpc_sb(b, 25, 10) in
   26 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25) & 0);
 
 // "VPN_POOL_CLEAN_SELFTEST=PASS 10/10\n" (35 bytes)
 /// Writes the selftest OK message into the buffer.
 effect(mmap) fn s_st_ok(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 86) in let _1 = vpc_sb(b, 1, 80) in let _2 = vpc_sb(b, 2, 78) in
-  let _3 = vpc_sb(b, 3, 95) in let _4 = vpc_sb(b, 4, 80) in let _5 = vpc_sb(b, 5, 79) in
-  let _6 = vpc_sb(b, 6, 79) in let _7 = vpc_sb(b, 7, 76) in let _8 = vpc_sb(b, 8, 95) in
-  let _9 = vpc_sb(b, 9, 67) in let _10 = vpc_sb(b, 10, 76) in let _11 = vpc_sb(b, 11, 69) in
-  let _12 = vpc_sb(b, 12, 65) in let _13 = vpc_sb(b, 13, 78) in let _14 = vpc_sb(b, 14, 95) in
-  let _15 = vpc_sb(b, 15, 83) in let _16 = vpc_sb(b, 16, 69) in let _17 = vpc_sb(b, 17, 76) in
-  let _18 = vpc_sb(b, 18, 70) in let _19 = vpc_sb(b, 19, 84) in let _20 = vpc_sb(b, 20, 69) in
-  let _21 = vpc_sb(b, 21, 83) in let _22 = vpc_sb(b, 22, 84) in let _23 = vpc_sb(b, 23, 61) in
-  let _24 = vpc_sb(b, 24, 80) in let _25 = vpc_sb(b, 25, 65) in let _26 = vpc_sb(b, 26, 83) in
-  let _27 = vpc_sb(b, 27, 83) in let _28 = vpc_sb(b, 28, 32) in let _29 = vpc_sb(b, 29, 49) in
-  let _30 = vpc_sb(b, 30, 48) in let _31 = vpc_sb(b, 31, 47) in let _32 = vpc_sb(b, 32, 49) in
+  let _0 = (buf_set_u64(b, 0, 5498700876657610838) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6007606470177997663) & 0) in
+  let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in
+  let _15 = 0 in let _16 = (buf_set_u64(b, 16, 4419248691589041221) & 0) in let _17 = 0 in
+  let _18 = 0 in let _19 = 0 in let _20 = 0 in
+  let _21 = 0 in let _22 = 0 in let _23 = 0 in
+  let _24 = (buf_set_u64(b, 24, 3400271733571404112) & 0) in let _25 = 0 in let _26 = 0 in
+  let _27 = 0 in let _28 = 0 in let _29 = 0 in
+  let _30 = 0 in let _31 = 0 in let _32 = vpc_sb(b, 32, 49) in
   let _33 = vpc_sb(b, 33, 48) in let _34 = vpc_sb(b, 34, 10) in
   35 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34) & 0);
 
 // "VPN_POOL_CLEAN_SELFTEST=FAIL\n" (29 bytes)
 /// Writes the selftest FAIL message into the buffer.
 effect(mmap) fn s_st_fail(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 86) in let _1 = vpc_sb(b, 1, 80) in let _2 = vpc_sb(b, 2, 78) in
-  let _3 = vpc_sb(b, 3, 95) in let _4 = vpc_sb(b, 4, 80) in let _5 = vpc_sb(b, 5, 79) in
-  let _6 = vpc_sb(b, 6, 79) in let _7 = vpc_sb(b, 7, 76) in let _8 = vpc_sb(b, 8, 95) in
-  let _9 = vpc_sb(b, 9, 67) in let _10 = vpc_sb(b, 10, 76) in let _11 = vpc_sb(b, 11, 69) in
-  let _12 = vpc_sb(b, 12, 65) in let _13 = vpc_sb(b, 13, 78) in let _14 = vpc_sb(b, 14, 95) in
-  let _15 = vpc_sb(b, 15, 83) in let _16 = vpc_sb(b, 16, 69) in let _17 = vpc_sb(b, 17, 76) in
-  let _18 = vpc_sb(b, 18, 70) in let _19 = vpc_sb(b, 19, 84) in let _20 = vpc_sb(b, 20, 69) in
-  let _21 = vpc_sb(b, 21, 83) in let _22 = vpc_sb(b, 22, 84) in let _23 = vpc_sb(b, 23, 61) in
+  let _0 = (buf_set_u64(b, 0, 5498700876657610838) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6007606470177997663) & 0) in
+  let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in
+  let _15 = 0 in let _16 = (buf_set_u64(b, 16, 4419248691589041221) & 0) in let _17 = 0 in
+  let _18 = 0 in let _19 = 0 in let _20 = 0 in
+  let _21 = 0 in let _22 = 0 in let _23 = 0 in
   let _24 = vpc_sb(b, 24, 70) in let _25 = vpc_sb(b, 25, 65) in let _26 = vpc_sb(b, 26, 73) in
   let _27 = vpc_sb(b, 27, 76) in let _28 = vpc_sb(b, 28, 10) in
   29 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0);
@@ -148,9 +148,9 @@ effect(mmap) fn s_st_fail(b:int) -> int =
 // "bad_arg\n" (8 bytes)
 /// Writes the bad-argument error message into the buffer.
 effect(mmap) fn s_bad_arg(b:int) -> int =
-  let _0 = vpc_sb(b, 0, 98) in let _1 = vpc_sb(b, 1, 97) in let _2 = vpc_sb(b, 2, 100) in
-  let _3 = vpc_sb(b, 3, 95) in let _4 = vpc_sb(b, 4, 97) in let _5 = vpc_sb(b, 5, 114) in
-  let _6 = vpc_sb(b, 6, 103) in let _7 = vpc_sb(b, 7, 10) in
+  let _0 = (buf_set_u64(b, 0, 749693625518285154) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in
   8 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 /// Advances the length counter by one non-NUL byte.
@@ -327,9 +327,9 @@ effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_clean_dir(dir_p
 
 /// Populates the buffer with the default VPN pool path.
 effect(mmap) fn fill_vpnpool(b:int, dlen:int, dbyte:int) -> int =
-  let _0 = vpc_sb(b, 0, 118) in let _1 = vpc_sb(b, 1, 112) in let _2 = vpc_sb(b, 2, 110) in
-  let _3 = vpc_sb(b, 3, 112) in let _4 = vpc_sb(b, 4, 111) in let _5 = vpc_sb(b, 5, 111) in
-  let _6 = vpc_sb(b, 6, 108) in let _7 = vpc_sb(b, 7, 95) in
+  let _0 = (buf_set_u64(b, 0, 6875993255506243702) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in
   let _d0 = vpc_sb(b, 8, dlen >= 1 ? 49 : 0) in
   let _d1 = vpc_sb(b, 9, dlen >= 2 ? 50 : 0) in
   let _d2 = vpc_sb(b, 10, dlen >= 3 ? dbyte : 0) in
