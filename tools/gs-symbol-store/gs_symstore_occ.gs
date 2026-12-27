@@ -671,7 +671,10 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
    (let b1 = make_sym_paths(b, store_off, sym_off) in
     let b2 = sso_sha256_hex_at(b1, 262144, src_len, 13184) in
     let b3 = join3(b2, 11136, store_off, 16512, 13184) in
-    acquire_lease_once(b3, 10624) != 0 ? 3 :
+    acquire_lease_once(b3, 10624) != 0 ?
+      (let hp = read_ref_hash(b3, 10112, 13568) in
+       let z = buf_set_u64(b3 + (hp & 0), 2120, hp) in
+       3) :
     (let has_prev = read_ref_hash(b3, 10112, 13568) in
      let b3p = b3 + (has_prev & 0) in
      let base_ok = ((has_prev == 0 && buf_byte(b3p, base_off) == 0) || seq_at(b3p, base_off, 13568, 80) != 0) ? 1 : 0 in
