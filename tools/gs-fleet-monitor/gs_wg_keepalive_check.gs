@@ -6661,11 +6661,348 @@ effect(fs_rw) fn wgk_run_sw_gate(ac: int) -> int =
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_sw_exec(scrp, ru1p, ru2p, rbuf + _dep);
 
+/// Match --mcp-maint-gate CLI flag.
+fn wgk_is_mm_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 99 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 109 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 0) ? 1 : 0;
+
+/// Match --mcp-maint-gate-selftest CLI flag.
+fn wgk_is_mm_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 99 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 109 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 97 && (cli_argv_byte(idx, 14) & 255) == 116 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 115 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 108 && (cli_argv_byte(idx, 20) & 255) == 102 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 101 && (cli_argv_byte(idx, 23) & 255) == 115 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
+
+/// Match --runtime-dir CLI flag.
+fn wgk_is_mm_rt_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 116 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 109 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 100 && (cli_argv_byte(idx, 11) & 255) == 105 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 0) ? 1 : 0;
+
+/// Match --audit-dir CLI flag.
+fn wgk_is_mm_au_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 100 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 116 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 100 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 114 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Match --hot-dir CLI flag.
+fn wgk_is_mm_hs_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 104 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 105 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match --sqlite-dir CLI flag.
+fn wgk_is_mm_sq_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 113 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 116 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
+
+/// Match --metrics-dir CLI flag.
+fn wgk_is_mm_wm_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 100 && (cli_argv_byte(idx, 11) & 255) == 105 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 0) ? 1 : 0;
+
+/// Write default path /a0/usr/projects/mcp_webagents/runtime.
+effect(fs_rw) fn wgk_write_default_mm_rt(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 97) +
+  wgk_sb(p, 2, 48) +
+  wgk_sb(p, 3, 47) +
+  wgk_sb(p, 4, 117) +
+  wgk_sb(p, 5, 115) +
+  wgk_sb(p, 6, 114) +
+  wgk_sb(p, 7, 47) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 114) +
+  wgk_sb(p, 10, 111) +
+  wgk_sb(p, 11, 106) +
+  wgk_sb(p, 12, 101) +
+  wgk_sb(p, 13, 99) +
+  wgk_sb(p, 14, 116) +
+  wgk_sb(p, 15, 115) +
+  wgk_sb(p, 16, 47) +
+  wgk_sb(p, 17, 109) +
+  wgk_sb(p, 18, 99) +
+  wgk_sb(p, 19, 112) +
+  wgk_sb(p, 20, 95) +
+  wgk_sb(p, 21, 119) +
+  wgk_sb(p, 22, 101) +
+  wgk_sb(p, 23, 98) +
+  wgk_sb(p, 24, 97) +
+  wgk_sb(p, 25, 103) +
+  wgk_sb(p, 26, 101) +
+  wgk_sb(p, 27, 110) +
+  wgk_sb(p, 28, 116) +
+  wgk_sb(p, 29, 115) +
+  wgk_sb(p, 30, 47) +
+  wgk_sb(p, 31, 114) +
+  wgk_sb(p, 32, 117) +
+  wgk_sb(p, 33, 110) +
+  wgk_sb(p, 34, 116) +
+  wgk_sb(p, 35, 105) +
+  wgk_sb(p, 36, 109) +
+  wgk_sb(p, 37, 101) +
+  wgk_sb(p, 38, 0) in
+  38 + (_w & 0);
+
+/// Write default path /var/tmp/mcp-webagents/audit.
+effect(fs_rw) fn wgk_write_default_mm_au(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 118) +
+  wgk_sb(p, 2, 97) +
+  wgk_sb(p, 3, 114) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 116) +
+  wgk_sb(p, 6, 109) +
+  wgk_sb(p, 7, 112) +
+  wgk_sb(p, 8, 47) +
+  wgk_sb(p, 9, 109) +
+  wgk_sb(p, 10, 99) +
+  wgk_sb(p, 11, 112) +
+  wgk_sb(p, 12, 45) +
+  wgk_sb(p, 13, 119) +
+  wgk_sb(p, 14, 101) +
+  wgk_sb(p, 15, 98) +
+  wgk_sb(p, 16, 97) +
+  wgk_sb(p, 17, 103) +
+  wgk_sb(p, 18, 101) +
+  wgk_sb(p, 19, 110) +
+  wgk_sb(p, 20, 116) +
+  wgk_sb(p, 21, 115) +
+  wgk_sb(p, 22, 47) +
+  wgk_sb(p, 23, 97) +
+  wgk_sb(p, 24, 117) +
+  wgk_sb(p, 25, 100) +
+  wgk_sb(p, 26, 105) +
+  wgk_sb(p, 27, 116) +
+  wgk_sb(p, 28, 0) in
+  28 + (_w & 0);
+
+/// Write default path /run/mcp-webagents/hot-state.
+effect(fs_rw) fn wgk_write_default_mm_hs(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 114) +
+  wgk_sb(p, 2, 117) +
+  wgk_sb(p, 3, 110) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 109) +
+  wgk_sb(p, 6, 99) +
+  wgk_sb(p, 7, 112) +
+  wgk_sb(p, 8, 45) +
+  wgk_sb(p, 9, 119) +
+  wgk_sb(p, 10, 101) +
+  wgk_sb(p, 11, 98) +
+  wgk_sb(p, 12, 97) +
+  wgk_sb(p, 13, 103) +
+  wgk_sb(p, 14, 101) +
+  wgk_sb(p, 15, 110) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 115) +
+  wgk_sb(p, 18, 47) +
+  wgk_sb(p, 19, 104) +
+  wgk_sb(p, 20, 111) +
+  wgk_sb(p, 21, 116) +
+  wgk_sb(p, 22, 45) +
+  wgk_sb(p, 23, 115) +
+  wgk_sb(p, 24, 116) +
+  wgk_sb(p, 25, 97) +
+  wgk_sb(p, 26, 116) +
+  wgk_sb(p, 27, 101) +
+  wgk_sb(p, 28, 0) in
+  28 + (_w & 0);
+
+/// Write default path /var/tmp/mcp-webagents/state-index.
+effect(fs_rw) fn wgk_write_default_mm_sq(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 118) +
+  wgk_sb(p, 2, 97) +
+  wgk_sb(p, 3, 114) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 116) +
+  wgk_sb(p, 6, 109) +
+  wgk_sb(p, 7, 112) +
+  wgk_sb(p, 8, 47) +
+  wgk_sb(p, 9, 109) +
+  wgk_sb(p, 10, 99) +
+  wgk_sb(p, 11, 112) +
+  wgk_sb(p, 12, 45) +
+  wgk_sb(p, 13, 119) +
+  wgk_sb(p, 14, 101) +
+  wgk_sb(p, 15, 98) +
+  wgk_sb(p, 16, 97) +
+  wgk_sb(p, 17, 103) +
+  wgk_sb(p, 18, 101) +
+  wgk_sb(p, 19, 110) +
+  wgk_sb(p, 20, 116) +
+  wgk_sb(p, 21, 115) +
+  wgk_sb(p, 22, 47) +
+  wgk_sb(p, 23, 115) +
+  wgk_sb(p, 24, 116) +
+  wgk_sb(p, 25, 97) +
+  wgk_sb(p, 26, 116) +
+  wgk_sb(p, 27, 101) +
+  wgk_sb(p, 28, 45) +
+  wgk_sb(p, 29, 105) +
+  wgk_sb(p, 30, 110) +
+  wgk_sb(p, 31, 100) +
+  wgk_sb(p, 32, 101) +
+  wgk_sb(p, 33, 120) +
+  wgk_sb(p, 34, 0) in
+  34 + (_w & 0);
+
+/// Write default path /run/mcp-webagents/worker-metrics.
+effect(fs_rw) fn wgk_write_default_mm_wm(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 114) +
+  wgk_sb(p, 2, 117) +
+  wgk_sb(p, 3, 110) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 109) +
+  wgk_sb(p, 6, 99) +
+  wgk_sb(p, 7, 112) +
+  wgk_sb(p, 8, 45) +
+  wgk_sb(p, 9, 119) +
+  wgk_sb(p, 10, 101) +
+  wgk_sb(p, 11, 98) +
+  wgk_sb(p, 12, 97) +
+  wgk_sb(p, 13, 103) +
+  wgk_sb(p, 14, 101) +
+  wgk_sb(p, 15, 110) +
+  wgk_sb(p, 16, 116) +
+  wgk_sb(p, 17, 115) +
+  wgk_sb(p, 18, 47) +
+  wgk_sb(p, 19, 119) +
+  wgk_sb(p, 20, 111) +
+  wgk_sb(p, 21, 114) +
+  wgk_sb(p, 22, 107) +
+  wgk_sb(p, 23, 101) +
+  wgk_sb(p, 24, 114) +
+  wgk_sb(p, 25, 45) +
+  wgk_sb(p, 26, 109) +
+  wgk_sb(p, 27, 101) +
+  wgk_sb(p, 28, 116) +
+  wgk_sb(p, 29, 114) +
+  wgk_sb(p, 30, 105) +
+  wgk_sb(p, 31, 99) +
+  wgk_sb(p, 32, 115) +
+  wgk_sb(p, 33, 0) in
+  33 + (_w & 0);
+
+/// Verify path is an existing directory without following symlinks (O_RDONLY|O_DIRECTORY|O_NOFOLLOW).
+effect(fs_rw) fn wgk_mm_check_dir(path: int) -> int =
+  let fd = sys_openat(-100, path, 196608, 0) in
+  (fd < 0) ? 2 : (
+    let _c = sys_close(fd) in
+    0 + (_c & 0)
+  );
+
+/// Run 6/6 deterministic self-tests for --mcp-maint-gate.
+effect(fs_rw) fn wgk_run_mm_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let p = b in
+  let n0 = wgk_write_default_mm_rt(p) in
+  let ok0 = (n0 == 38 && wgk_ub(p, 0) == 47 && wgk_ub(p, 37) == 101 && wgk_ub(p, 38) == 0) ? 1 : 0 in
+  let n1 = wgk_write_default_mm_au(p) in
+  let ok1 = (n1 == 28 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 116 && wgk_ub(p, 28) == 0) ? 1 : 0 in
+  let n2 = wgk_write_default_mm_hs(p) in
+  let ok2 = (n2 == 28 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 101 && wgk_ub(p, 28) == 0) ? 1 : 0 in
+  let n3 = wgk_write_default_mm_sq(p) in
+  let ok3 = (n3 == 34 && wgk_ub(p, 0) == 47 && wgk_ub(p, 33) == 120 && wgk_ub(p, 34) == 0) ? 1 : 0 in
+  let n4 = wgk_write_default_mm_wm(p) in
+  let ok4 = (n4 == 33 && wgk_ub(p, 0) == 47 && wgk_ub(p, 32) == 115 && wgk_ub(p, 33) == 0) ? 1 : 0 in
+  let _w = wgk_sb(p, 0, 47) + wgk_sb(p, 1, 110) + wgk_sb(p, 2, 111) + wgk_sb(p, 3, 110) + wgk_sb(p, 4, 101) + wgk_sb(p, 5, 45) + wgk_sb(p, 6, 109) + wgk_sb(p, 7, 109) + wgk_sb(p, 8, 0) in
+  let ok5 = (wgk_mm_check_dir(p) == 2 + (_w & 0)) ? 1 : 0 in
+  let total = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 in
+  (total == 6) ? (
+    let o = sys_write(1, "GS_MCP_MAINT_GATE_SELFTEST=PASS 6/6\n", 36) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_MCP_MAINT_GATE_SELFTEST=FAIL\n", 32) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute read-only O_DIRECTORY|O_NOFOLLOW preflight checks for mcp-webagents-maintenance.
+effect(fs_rw) fn wgk_mm_exec(rtp: int, aup: int, hsp: int, sqp: int, wmp: int) -> int =
+  (wgk_mm_check_dir(rtp) != 0) ? (
+    let o = sys_write(2, "status=error reason=runtime_dir_open_failed\n", 44) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(aup) != 0) ? (
+      let o = sys_write(2, "status=error reason=audit_dir_open_failed\n", 42) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(hsp) != 0) ? (
+        let o = sys_write(2, "status=error reason=hot_dir_open_failed\n", 40) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        (wgk_mm_check_dir(sqp) != 0) ? (
+          let o = sys_write(2, "status=error reason=sqlite_dir_open_failed\n", 43) in
+          sys_exit(2 + (o & 0))
+        ) : (
+          (wgk_mm_check_dir(wmp) != 0) ? (
+            let o = sys_write(2, "status=error reason=metrics_dir_open_failed\n", 44) in
+            sys_exit(2 + (o & 0))
+          ) : (
+            let o = sys_write(1, "status=ok executed=false reason=mcp_maint_inputs_ready\n", 55) in
+            sys_exit(0 + (o & 0))
+          )
+        )
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --mcp-maint-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_mm_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let rtp = b in
+  let aup = b + 512 in
+  let hsp = b + 1024 in
+  let sqp = b + 1536 in
+  let wmp = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_mm_rt(rtp) in
+  let _d1 = wgk_write_default_mm_au(aup) in
+  let _d2 = wgk_write_default_mm_hs(hsp) in
+  let _d3 = wgk_write_default_mm_sq(sqp) in
+  let _d4 = wgk_write_default_mm_wm(wmp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) + wgk_s32(st, 152, 0) + wgk_s32(st, 156, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_mm_rt_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(rtp, st, i + 1) in
+        (cp > 0 && wgk_ub(rtp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_mm_au_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(aup, st, i + 1) in
+          (cp > 0 && wgk_ub(aup, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_mm_hs_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(hsp, st, i + 1) in
+            (cp > 0 && wgk_ub(hsp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : (
+            (wgk_is_mm_sq_flag(i) == 1 && wgk_g32(st, 148) == 0 && i + 1 < ac) ? (
+              let cp = wgk_copy_argv(sqp, st, i + 1) in
+              (cp > 0 && wgk_ub(sqp, 0) == 47) ? (
+                wgk_s32(st, 148, 1) + wgk_s32(st, 128, i + 2)
+              ) : wgk_s32(st, 156, 1)
+            ) : (
+              (wgk_is_mm_wm_flag(i) == 1 && wgk_g32(st, 152) == 0 && i + 1 < ac) ? (
+                let cp = wgk_copy_argv(wmp, st, i + 1) in
+                (cp > 0 && wgk_ub(wmp, 0) == 47) ? (
+                  wgk_s32(st, 152, 1) + wgk_s32(st, 128, i + 2)
+                ) : wgk_s32(st, 156, 1)
+              ) : wgk_s32(st, 156, 1)
+            )
+          )
+        )
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _d2 + _d3 + _d4 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 156) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_mm_exec(rtp, aup, hsp, sqp, wmp + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest|--sess-cont-gate [--dry-run] [--script <abs>] [--report <abs>]|--sess-cont-gate-selftest|--docker-gc-gate [--dry-run] [--script <abs>] [--policy <abs>] [--wrapper <abs>]|--docker-gc-gate-selftest|--gc-auto-gate [--dry-run] [--script <abs>] [--policy <abs>] [--status <abs>]|--gc-auto-gate-selftest|--lmkd-watchdog-gate [--dry-run] [--script <abs>] [--json <abs>] [--prom <abs>]|--lmkd-watchdog-gate-selftest|--mcp-hc-gate [--dry-run] [--config <abs>] [--upstream <abs>] [--template <abs>]|--mcp-hc-gate-selftest|--mexc-park-gate [--dry-run] [--script <abs>] [--unit <abs>]|--mexc-park-gate-selftest|--spaceweb-rec-gate [--dry-run] [--script <abs>] [--ru1-cfg <abs>] [--ru2-cfg <abs>]|--spaceweb-rec-gate-selftest]\n", 2274) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest|--anon-direct-gate [--dry-run] [--runtime-topology <abs>] [--health <abs>]|--anon-direct-gate-selftest|--prom-apt-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-apt-gate-selftest|--prom-nvme-gate [--dry-run] [--script <abs>] [--prom <abs>]|--prom-nvme-gate-selftest|--emerg-ingress-gate [--dry-run] [--topology <abs>] [--server-cfg <abs>] [--sharelink <abs>] [--state <abs>]|--emerg-ingress-gate-selftest|--sess-cont-gate [--dry-run] [--script <abs>] [--report <abs>]|--sess-cont-gate-selftest|--docker-gc-gate [--dry-run] [--script <abs>] [--policy <abs>] [--wrapper <abs>]|--docker-gc-gate-selftest|--gc-auto-gate [--dry-run] [--script <abs>] [--policy <abs>] [--status <abs>]|--gc-auto-gate-selftest|--lmkd-watchdog-gate [--dry-run] [--script <abs>] [--json <abs>] [--prom <abs>]|--lmkd-watchdog-gate-selftest|--mcp-hc-gate [--dry-run] [--config <abs>] [--upstream <abs>] [--template <abs>]|--mcp-hc-gate-selftest|--mexc-park-gate [--dry-run] [--script <abs>] [--unit <abs>]|--mexc-park-gate-selftest|--spaceweb-rec-gate [--dry-run] [--script <abs>] [--ru1-cfg <abs>] [--ru2-cfg <abs>]|--spaceweb-rec-gate-selftest|--mcp-maint-gate [--dry-run] [--runtime-dir <abs>] [--audit-dir <abs>] [--hot-dir <abs>] [--sqlite-dir <abs>] [--metrics-dir <abs>]|--mcp-maint-gate-selftest]\n", 2432) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -6714,4 +7051,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_mp_gate(1) == 1) ? wgk_run_mp_gate(ac) :
   (ac == 2 && wgk_is_sw_selftest(1) == 1) ? wgk_run_sw_selftest() :
   (ac >= 2 && wgk_is_sw_gate(1) == 1) ? wgk_run_sw_gate(ac) :
+  (ac == 2 && wgk_is_mm_selftest(1) == 1) ? wgk_run_mm_selftest() :
+  (ac >= 2 && wgk_is_mm_gate(1) == 1) ? wgk_run_mm_gate(ac) :
   wgk_emit_invalid();
