@@ -4,11 +4,13 @@
 //   - office-manager-hygiene.timer (10min / 144/d, default mode)
 //   - office-manager-skill-maintenance.timer (6h / 4/d, --skill-maintenance)
 //   - green-chat-catalog-promotion.timer (2min / 720/d, --gc-catalog-promo)
+//   - green-chat-desktop-promotion.timer (2min / 720/d, --gc-desktop-promo)
 // Modes (strict \0-terminated CLI flags):
 //   --selftest
 //   --dry-run                    (default if no flags)
 //   --skill-maintenance          (_state/skills + skill_runtime.py checks)
 //   --gc-catalog-promo           (/srv/projects/green_chat catalog promotion scripts & lock)
+//   --gc-desktop-promo           (/srv/projects/green_chat desktop promotion scripts, downloads.json & lock)
 //   --root <root_dir>
 //   --lock <lock_path>
 //   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
@@ -30,6 +32,9 @@ effect(mmap) fn mh_is_skill_maint(b:int) -> int =
 
 effect(mmap) fn mh_is_gc_promo(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 99 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 116 && mh_ub(b, 8) == 97 && mh_ub(b, 9) == 108 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 103 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
+
+effect(mmap) fn mh_is_gc_desktop(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 107 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
 
 effect(mmap) fn mh_is_root(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 111 && mh_ub(b, 5) == 116 && mh_ub(b, 6) == 0) ? 1 : 0;
@@ -249,6 +254,53 @@ effect(openat, read, close, mmap) fn mh_check_sqlite_rt(sfd:int, buf:int) -> int
   let fd = sys_openat(sfd, "skill_runtime.sqlite3\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (mh_is_sqlite_hdr(buf, n) == 1 ? 0 : 1) + (_c & 0));
 
+effect(openat, read, close) fn mh_check_gc_d_harvest(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/desktop-harvest-runner.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_d_rec_win(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/reconcile-windows-harvest-evidence.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_d_rec_lin(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/reconcile-linux-harvest-evidence.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_d_keeper(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/desktop-promotion-keeper.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, read, close) fn mh_check_gc_d_downloads(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "clients/web/dist/downloads.json\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:int, buf:int) -> int =
+  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = mh_check_gc_agent_lock(rfd, buf) in
+    let c1 = c0 == 0 ? mh_check_gc_d_harvest(rfd, buf) : c0 in
+    let c2 = c1 == 0 ? mh_check_gc_d_rec_win(rfd, buf) : c1 in
+    let c3 = c2 == 0 ? mh_check_gc_d_rec_lin(rfd, buf) : c2 in
+    let c4 = c3 == 0 ? mh_check_gc_d_keeper(rfd, buf) : c3 in
+    let c5 = c4 == 0 ? mh_check_gc_sync(rfd, buf) : c4 in
+    let c6 = c5 == 0 ? mh_check_gc_d_downloads(rfd, buf) : c5 in
+    let c7 = c6 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : mh_check_gc_lock(rfd)) : c6 in
+    let _cr = sys_close(rfd) in
+    c7 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
+
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_promo(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
   let lptr = mh_r64(st, 64) in
@@ -368,6 +420,8 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
       let _m = mh_w64(st, 80, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_promo(arg) == 1 ? (
       let _m = mh_w64(st, 88, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_gc_desktop(arg) == 1 ? (
+      let _m = mh_w64(st, 104, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
@@ -408,13 +462,17 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _10 = mh_w64(st, 80, 0) in
   let _11 = mh_w64(st, 88, 0) in
   let _12 = mh_w64(st, 96, gcroot) in
+  let _13 = mh_w64(st, 104, 0) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12) & 0), st) in
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13) & 0), st) in
     let sm = mh_r64(st, 80) in
     let gc = mh_r64(st, 88) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || (sm == 1 && gc == 1)) ? mh_args_err() : (
-      gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
-        sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+    let gd = mh_r64(st, 104) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd) > 1)) ? mh_args_err() : (
+      gd == 1 ? (mh_check_gc_desktop(st, buf) + (_p & 0)) : (
+        gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
+          sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+        )
       )
     )
   );
